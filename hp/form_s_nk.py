@@ -84,6 +84,23 @@ def q_axpy(c, x, y):
     return tuple(np.ascontiguousarray(np.asarray(p)) for p in y)
 
 
+def o_axpy(c, x, y):
+    """y + c x in octo-double, c a double-double scalar (hi, lo), x and y eight parts (fewer are padded with zeros)"""
+    from multidouble import od_axpy
+    x, y = parts_n(x, 8), parts_n(y, 8)
+    y = od_axpy(float(c[0]), *x, *y)
+    if c[1] != 0.0:
+        y = od_axpy(float(c[1]), *x, *y)
+    return _o8(y)
+
+
+def o_scale(x, a):
+    """a x in octo-double, a an f64 scalar"""
+    from multidouble import od_axpy
+    z = np.zeros(len(x[0]))
+    return _o8(od_axpy(float(a), *parts_n(x, 8), *([z] * 8)))
+
+
 def q_scale(x, a):
     """a x in quad-double, a an f64 scalar"""
     from multidouble import qd_axpy
@@ -117,7 +134,8 @@ FS_MUT_JVP_DELTA = 58  # form_s.rs's jvp_s control: v's Delta entry not seeded (
 
 class JvpExact:
     """J u at z8 by the kernel's exact form-S product (Solver.jvp_s, multishoot's Shooting::jvp; PR #1118) at `parts`
-    parts (4: quad-double duals at z8's leading four parts; 8: octo-double), u as that many parts. mutate "delta":
+    parts (4: quad-double duals at z8's leading four parts, and u's parts 4-7, when not zero, by a second product in
+    double-double, counted in n_lo; 8: octo-double). mutate "delta":
     the kernel's control FS_MUT_JVP_DELTA (v's Delta entry not seeded); "scale": J u times 1 + 1e-3. Counts its
     products as `n` and their seconds."""
 
@@ -129,13 +147,24 @@ class JvpExact:
         self.parts = int(parts)
         self.z = [np.ascontiguousarray(p) for p in parts_n(z8, self.parts)]
         self.mutate = mutate
-        self.n, self.t = 0, 0.0
+        self.n, self.t, self.n_lo = 0, 0.0, 0
 
     def __call__(self, u):
+        from multidouble import od_axpy
         t0 = time.time()
         mu = FS_MUT_JVP_DELTA if self.mutate == "delta" else self.mu
-        out = self.base.jvp_s(self.z, [np.ascontiguousarray(p) for p in parts_n(u, self.parts)], mu)
+        u8 = parts_n(u, 8)
+        out = self.base.jvp_s(self.z, [np.ascontiguousarray(p) for p in u8[:self.parts]], mu)
         jv = parts_n(out[:self.parts], 8)
+        if self.parts == 4 and any(np.any(p) for p in u8[4:]):
+            # u's lower four parts (2^-212 |u| and below, but |u| reaches 1e30-1e40 along the near-null directions):
+            # their product in double-double, from their leading two (the sum of parts 4..7 as hi + lo)
+            from multidouble import dd_add
+            rh, rl = dd_add(u8[4], u8[5], u8[6] + u8[7], np.zeros(len(u8[0])))
+            zd = [self.z[0], self.z[1]]
+            o2 = self.base.jvp_s(zd, [np.ascontiguousarray(np.asarray(rh)), np.ascontiguousarray(np.asarray(rl))], mu)
+            jv = _o8(od_axpy(1.0, *parts_n(o2[:2], 8), *jv))
+            self.n_lo += 1
         if self.mutate == "scale":
             from multidouble import od_axpy
             jv = _o8(od_axpy(1e-3, *jv, *jv))
@@ -241,18 +270,23 @@ class Pc:
         return cls([np.asarray(d[f"J{q}"]) for q in range(4)], json.loads(str(d["meta"])))
 
 
-def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, verbose=False):
+def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, verbose=False, stall=0):
     """x with A x = b, b four parts (quad-double), by GCR on A M^-1: each iteration u = M^-1 r, w = A u (apply returns
     any number of parts; four are kept), w orthogonalized twice against the earlier w's with the same coefficients on
     u, both scaled to |w|_2 = 1, then x += c u, r -= c w with c = w.r / w.w. The coefficients are double-double (from
-    the leading two parts); u, w, x and r are quad-double and updated with the same coefficients, so r stays b - A x to
-    quad-double rounding of the products given. Stops when |r|_2 <= res_tol |b|_2 and the update |c u| <= step_tol |x|
+    the leading two parts). w and r are quad-double; u and x are octo-double, and apply gets u's eight parts: u = M^-1 r
+    reaches 1e30-1e40 times |r| along the near-null directions while w = A u is of order one, so a quad-double u breaks
+    w = A u at about 2^-212 |A| |u|, which held a planted cond-1e30 solve's true residual at 1e-19 while its own r was
+    at 1e-32 (form_s_nk_test.py). All are updated with the same coefficients, so r stays b - A x to the rounding of
+    the products given. Stops when |r|_2 <= res_tol |b|_2 and the update |c u| <= step_tol |x|
     (the residual barely shows an error along a weak direction, notes/MIXED_PRECISION.md item 7), or after
-    max_products products, or at a stagnation (from the 6th product on, |r| above half its value 3 products earlier;
-    not converged). Returns (x, info): products, res (|r| / |b| after each), changes, converged, seconds."""
+    max_products products, or at a stall (|r| above half its value `stall` products earlier; not converged; 0, the
+    default: never, since GMRES's residual can sit on a plateau for as many products as the preconditioned operator
+    has outlying eigenvalues before it falls: 11-13 products in form_s_nk_test.py's planted cases). Returns (x, info):
+    products, res (|r| / |b| after each), changes, converged, seconds; x in eight parts."""
     L = len(b4[0])
     zero = np.zeros(L)
-    x = (zero,) * 4
+    x = (zero,) * 8
     r = parts_n(b4, 4)
     nb = float(np.linalg.norm(r[0] + r[1]))
     U, W, WW = [], [], []
@@ -262,7 +296,7 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
         return x, info
     while info["products"] < max_products:
         t0 = time.time()
-        u = precond(r)
+        u = parts_n(precond(r), 8)
         info["t_pc"] += time.time() - t0
         t0 = time.time()
         w = parts_n(apply(u), 4)
@@ -273,14 +307,14 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
                 be = dd_div(dd_dot2(Wj, w), wwj)
                 nbe = (-be[0], -be[1])
                 w = q_axpy(nbe, Wj, w)
-                u = q_axpy(nbe, Uj, u)
+                u = o_axpy(nbe, Uj, u)
         nw = float(np.linalg.norm(w[0] + w[1]))
         if not nw > 0:
             break
-        w, u = q_scale(w, 1.0 / nw), q_scale(u, 1.0 / nw)
+        w, u = q_scale(w, 1.0 / nw), o_scale(u, 1.0 / nw)
         ww = dd_dot2(w, w)
         c = dd_div(dd_dot2(w, r), ww)
-        x = q_axpy(c, u, x)
+        x = o_axpy(c, u, x)
         r = q_axpy((-c[0], -c[1]), w, r)
         U.append(u)
         W.append(w)
@@ -294,8 +328,8 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
         if rr <= res_tol and ch <= step_tol:
             info["converged"] = True
             break
-        if len(info["res"]) >= 6 and rr > 0.5 * info["res"][-4]:
-            info["stagnated"] = True
+        if stall and len(info["res"]) > stall and rr > 0.5 * info["res"][-1 - stall]:
+            info["stalled"] = True
             break
     return x, info
 
