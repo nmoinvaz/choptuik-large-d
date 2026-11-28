@@ -12,9 +12,10 @@ The Newton step d solves J d = −F, with F the octo-double residual of the held
 inexact Newton method[^des] (the linear system solved only to a set relative residual) with a Krylov solver and no
 fresh Jacobian[^kk]:
 
-- **Krylov method:** GCR, the GCR form of right-preconditioned GMRES[^gmres] (`form_s_nk.gcr_q`). Its vectors u, w, x
-  and r are quad-double. Its coefficients are double-double, from the leading two parts. Because u, w, x and r are
-  updated with the same coefficients, r stays b − A x to quad-double rounding without being recomputed.
+- **Krylov method:** GCR, the GCR form of right-preconditioned GMRES[^gmres] (`form_s_nk.gcr_q`). Its vectors w and r
+  are quad-double, u and x octo-double, and its coefficients double-double, from the leading two parts. Because all
+  four are updated with the same coefficients, r stays b − A x without being recomputed. u = M⁻¹ r reaches 10³⁰–10⁴⁰
+  times |r| along the near-null directions while w = A u stays of order one, so u needs more digits than w.
 - **Preconditioner:** the quad-double LU (multidouble's `QDLu`) of a quad-double Jacobian formed once
   (`form_s_nk.Pc`). The systems of one release differ from each other only in the horizon block's p rows. Raising
   kfreeze by 2 adds the projector onto one more harmonic there, a change of rank 2, which GCR absorbs in about 2 extra
@@ -31,8 +32,8 @@ fresh Jacobian[^kk]:
   costs about 289 two-column passes.
 - **Stopping rule of the linear solve:** |r| ≤ η |b|, together with an update |c u| ≤ 10⁻¹² |x| (the residual barely
   shows an error along a weak direction, notes/MIXED_PRECISION.md item 7). The forcing term is η = min(10⁻³, max(10⁻²⁶,
-  0.1 tol / max |F|)). Products are capped at 25, and a solve that stagnates (from the 6th product on, |r| above half
-  its value 3 products earlier) stops unconverged.
+  0.1 tol / max |F|)). Products are capped at 25. There is no stall stop: the residual can sit on a plateau for as many
+  products as the preconditioned operator has outlying eigenvalues before it falls.
 - **Newton loop** (`form_s_nk.NK.newton`): newton_o_s's rules. The step is halved while max |F| does not fall, the
   solve has converged at max |F| ≤ tol, and a floor is an accepted full step that cuts max |F| by less than 10× with
   max |dz| ≤ 10⁻¹². Its records have the keys `release_ls` reads (`F_new`, `floor`), so the outer logic is unchanged.
@@ -109,6 +110,24 @@ Costs at D 1291 (h5's inner system, M 32, L 577), dh610, 2 threads, from the sam
 | double-double residual | 3.8 |
 
 So a difference product costs about 1/45 of a Jacobian.
+
+**Planted GCR** (`hp/form_s_nk_test.py`, on the Mac, seconds). A x = b with A = U diag(σ) Vᵀ, a bulk of σ from 1 to
+10⁻³ and 4 (or 6) near-null σ down to 10⁻³⁰. The preconditioner is the QDLu of A with two rows changed by 10⁻³ (the
+kfreeze change) and every entry drifted by a relative 10⁻⁸ (10⁻⁷, 10⁻¹⁰). The products are exact at 120 digits, and the
+true residual is computed apart from GCR's own. Bar 10⁻²⁴.
+
+| Case | Products | GCR's \|r\|/\|b\| | True \|b − A x\|/\|b\| |
+|---|---|---|---|
+| n 30, 4 weak, drift 10⁻⁸, u and x quad-double | 16 | 4.1×10⁻³² | 1.0×10⁻¹⁹ (FAIL) |
+| n 30, 4 weak, drift 10⁻⁸ | 16 | 4.1×10⁻³² | 4.1×10⁻³² |
+| n 40, 4 weak, drift 10⁻⁷ | 18 | 5.3×10⁻²⁸ | 5.3×10⁻²⁸ |
+| n 40, 6 weak, drift 10⁻¹⁰ | 16 | 3.0×10⁻³² | 3.0×10⁻³² |
+| n 30, 4 weak, rank-2 change only | 5 | 6.2×10⁻³³ | 6.2×10⁻³³ |
+| control: one column of A u off by 10⁻⁶ | 16 | 1.0×10⁻³⁰ | 1.8×10²¹ (fires) |
+
+The first row is why u and x are octo-double. The control shows that GCR's own residual cannot see a wrong product,
+so Newton's next residual is the check. The residual stays near |b| for 11–13 products, then falls by about 10⁷ per
+product. A stall stop after 10 products would have ended the drift 10⁻⁷ case, which converged at 18.
 
 ## References
 
