@@ -52,11 +52,34 @@ Two variants were tried and rejected on the float64 grid, before any double-doub
 
 ## Results
 
-(pending: the double-double k_c 55 runs)
+The bars are in the README of the raw folder `I1111-mac-s2/`, written before the results they judge. Their revision
+at 16:31 UTC (the method change) came before any double-double k_c 55 root existed.
+
+| check | result | bar | verdict |
+|---|---|---|---|
+| `selftest`: planted root r, eight near-solutions at ρ 1e-5 … 1e-14, two noisy states | P1 3.2e-13 from r; P2 3.2e-13 and 3.2e-13 from r; P3 det M scattered (one root out of the bracket, the other 4.8e-3 off) | P1 ≤ 1e-9, P2 ≤ 1e-8, P3 > 1e-5 | PASS |
+| controls `keepall`, `cutplus`, `lref` | each exits 1 | must fail | fire |
+| k_c 31, D 10.5, floor 3e-5: against `d18_secant.py run` (hybrid det M) | 2.873007316352323 against 2.87300731635342 (det-linear), 1.1e-12 apart; nothing dropped (ρ_max ≥ 1.3e-2) | ≤ 1e-8 | PASS |
+| k_c 31 control: floor 0.2 drops all 31 decaying directions | no root left in (2.870, 2.876) | moves > 1e-8 | fires |
+| k_c 55, D 16, floor 3e-5, λ_ref lo: K35 against chord-all | 2.2449455100 and 2.2449455094, 6.6e-10 apart | ≤ 1e-5 | PASS |
+| k_c 55 control: det M (floor 0) | no root in (2.2436, 2.2469) for either state; #1101's hybrid roots 2.24897 and (2.2416, 2.2456) | > 1e-5 apart or none | fires |
+| interpolation check (9 nodes, every block) | ≤ 4.5e-15 (k_c 55), ≤ 3.7e-15 (k_c 31) | ≤ 1e-12 | PASS |
+
+At k_c 55 the near-solution gap is the same in both states: ρ_max is 1.09e-6 at the cut (44 deepest directions)
+and 7.7e-4 with one more pair. Every floor from 1e-5 to 1e-4 gives the same cut and the same root. At the root the
+over-determined matching's smallest singular value is 6.2e-12 to 6.6e-12, and the next singular value of P^T A is
+6.6e-7.
 
 ## Systematic
 
-(pending)
+- **λ_ref** (the fixed projection P): the roots at λ_ref = 2.2436, 2.2469 and 2.2450 span 1.5e-7 (K35) and 1.3e-7
+  (chord-all). The largest deviation comes from 2.2450, 5.5e-5 from the root. A λ_ref within about 1e-4 of the
+  root is worse with a cut outside the gap (the float64 grid tests), so λ_ref should be a bracket end.
+- **The floor** inside the gap does not move the root, because it does not move the cut. A floor inside the
+  near-solution band (1e-6 at k_c 55) drops an incomplete set, and the roots scatter by up to 1.8e-4 between the
+  states. So the defined root needs the gap, and every root record carries ρ_max at the cut and one past it.
+- **What this root is.** It is the root of the matching with the near-solutions removed. It is not det M's root,
+  which is not determined by states converged to |F| ≈ 2e-10. Its RK convergence in κ is the next test (below).
 
 ## Open
 
@@ -68,4 +91,12 @@ Two variants were tried and rejected on the float64 grid, before any double-doub
 
 ## Proposed text for matter/ELL.md §6 (not applied)
 
-(pending)
+**A root without the near-solution ladder (#1111 stage 2, `ell_orth.py`, raw `I1111-mac-s2/`, numerical evidence).**
+det M reduces exactly to the matching at the last node, so any exactly equivalent formulation keeps its root
+scatter. At k_c 55, D 16 the ladder is a set of near-solutions. The images of the 44 deepest decaying directions of
+the centre map, the ψ datum at harmonics 9 to 55, lie within span[the other centre images, the horizon basis] to
+1.1e-6 or less at every λ, and the state difference of #1101 changes these residuals. λ₁'s own matching value is of
+order 1e-12 beneath them. Dropping those directions and projecting the matching onto its span at a reference λ gives
+λ₁ = 2.2449455100 for K35 and 2.2449455094 for chord-all, 6.6e-10 apart, against ≥ 3.4e-3 for det M. The cut sits
+in a gap of the residuals, 1.1e-6 to 7.7e-4. At k_c 31, D 10.5 there are no near-solutions (residuals ≥ 1.3e-2),
+and the root is det M's to 1.1e-12.
