@@ -1166,6 +1166,9 @@ def resolvecmd(argv):
 
 def report(C, res, o, D, st, info, binfo, rt, extra=None):
     out = o.get("out")
+    if out and res:                                                         # the eigenvector nearest sigma, with its mesh
+        np.savez(os.path.splitext(out)[0] + f"_{o.get('tag', 'run')}_vec.npz", v=res[0]["v"], lam=res[0]["lam"],
+                 x=C.mesh.x, sizes=np.array(C.tau.sizes), kc=C.tau.kc, nC=C.nC, K=C.K)
     for r in res:
         hs = C.harmonic_spectrum(np.abs(r["v"]))
         tot = np.sqrt((hs ** 2).sum(0))
@@ -1190,6 +1193,7 @@ def eigcmd(argv):
     C, S, z, info, binfo = build_from_state(rec, st, D, o)
     if o.get("condensed", "0") == "1":
         res, Cd = eig_condensed(C, sigma, nev=int(o.get("nev", 12)))
+        Cd.lu = None                                                        # free the shift LU before cond's LU
         if o.get("left", "1") != "0" and abs(res[0]["lam"].imag) == 0:
             res[0]["cond"] = cond_condensed(C, res[0]["lam"].real, res[0]["v"])
         vt = C.translation_vector()
@@ -1207,6 +1211,34 @@ def eigcmd(argv):
         extra["cond_reduced"] = cond_condensed(C, res[0]["lam"].real, res[0]["v"])
     report(C, res, o, D, st, info, binfo, rt, extra=extra)
 
+def profilecmd(argv):
+    """where in x an eigenvector's harmonic bands live: |v| per band (k <= 9, 11-29, >= 31) over x bins, and the
+    horizon element's share"""
+    d = np.load(argv[0])
+    v, x, sizes, kc, nC = d["v"], d["x"], d["sizes"], int(d["kc"]), int(d["nC"])
+    b = int(sizes.sum()); off = np.concatenate([[0], np.cumsum(sizes)])
+    V = np.abs(v[:nC]).reshape(len(x), b)
+    T = np.abs(v[nC:])
+    print(f"lambda {complex(d['lam']):.12f}; |v| Chebyshev {np.linalg.norm(V):.3e}, horizon element {np.linalg.norm(T):.3e}")
+    edges = [0, 0.02, 0.05, 0.1, 0.2, 0.3, 0.5, 0.7, 0.85, 1.0]
+    for i, f in enumerate(FIELDS):
+        par = PARF[i]
+        ks = np.arange(1, kc + 1, 2) if par == "odd" else np.arange(2, kc + 1, 2)
+        blk = V[:, off[i]:off[i + 1]]
+        if par == "even":
+            blk = blk[:, 1:]
+        m = len(ks)
+        amp = np.sqrt(blk[:, :m] ** 2 + blk[:, m:] ** 2)               # (points, harmonics)
+        bands = [(ks <= 9), (ks > 9) & (ks < 31), (ks >= 31)]
+        row = []
+        for bnd in bands:
+            vals = [np.sqrt((amp[(x >= a) & (x < b_)][:, bnd] ** 2).sum()) for a, b_ in zip(edges[:-1], edges[1:])]
+            row.append(" ".join(f"{v_:.1e}" for v_ in vals))
+        print(f"  {f}: bins x = {edges}")
+        for name, r_ in zip(("k<=9 ", "11-29", ">=31 "), row):
+            print(f"     {name}: {r_}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "planted":
@@ -1217,6 +1249,8 @@ if __name__ == "__main__":
         resolvecmd(sys.argv[2:])
     elif cmd == "check":
         checkcmd(sys.argv[2:])
+    elif cmd == "profile":
+        profilecmd(sys.argv[2:])
     else:
         print(__doc__)
         sys.exit(2)
