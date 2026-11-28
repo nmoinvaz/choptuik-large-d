@@ -554,6 +554,13 @@ def run(stage, mutate=None):
     Ac, wc = centre_of(nodes, kb)
     xc = Ac * Ac
     print(f"centre (the zero of the midpoint model): A_c {Ac.str(13)}, w_c {wc.str(13)}, x_c {xc.str(13)}")
+    s0, z0 = nodes[1]["mid"], kb * acb(xc)
+    Es = [sum(((-z0) ** j / math.factorial(j) for j in range(n + 1)), acb(0)) for n in range(K_MAIN + 1)]
+    wts = [float((s0[m] * acb(xc) ** m * Es[K_MAIN - m]).abs_upper()) for m in range(K_MAIN + 1)]
+    wtrue = sum(float((s0[m] * acb(xc) ** m).abs_upper()) for m in range(K_MAIN + 1)) * float((-z0).exp().abs_upper())
+    print(f"   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest "
+          f"{max(wts):.3g} at m {wts.index(max(wts))}, sum {sum(wts):.3g}; in G itself, sum |s_m x^m| |e^(-kbar x)| "
+          f"{wtrue:.3g}")
     M, mraw = hw_rule(nodes, five, kb, xc)
     if mutate == "homega":
         M = M * 10 ** 4
@@ -588,9 +595,11 @@ def run(stage, mutate=None):
                     - P19[j](acb(x.mid()))).abs_upper()
             E3, _, _ = hermite(M, [ts5[i] for i in three], acb(t), (x - xc).abs_upper())
             worst3.append(float(miss / E3))
+    Eh = max(float(hermite(M, model.ts, acb(nd["t"]), arb(0))[0]) for nd in hold)
     check("T2", all(o for o, _, _ in worst2), f"the interpolated and the direct enclosures of G(x, +-1/2) meet at all"
                                              f" {len(worst2)} points (largest |difference of midpoints| "
-                                             f"{max(v for _, v, _ in worst2):.3g})")
+                                             f"{max(v for _, v, _ in worst2):.3g}; the (H_omega) remainder bound there "
+                                             f"{Eh:.3g})")
     check("T3", max(worst3) <= 1, f"the computed miss of the three-node quadratic of G_19 at t = +-1/2 is "
                                   f"{min(worst3):.3g}-{max(worst3):.3g} of the (H_omega) remainder bound there")
     vals = [P19[i](acb(xc)) for i in range(5)]
