@@ -1225,7 +1225,7 @@ def cmd_release_ls(argv):
     allow = pop_allow(argv)
     pos, o = opts(argv, dict(harm="5", outer="6", tol="1e-40", tol_h="1e-38", it_in="6", halvings="6", threads="2",
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
-                             ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="200",
+                             ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="210",
                              nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff"))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)

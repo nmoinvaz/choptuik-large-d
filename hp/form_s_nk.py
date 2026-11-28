@@ -32,6 +32,7 @@ sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 
 ETA_MIN = 1e-26  # the forcing term's floor, clear of the double-double coefficients' floor near 1e-32
+HEXP = 210  # h = 2^-210: the difference jvp's columns within 1e-63 of the qd Jacobian's at D 1291, m_h's within 8e-54
 
 
 def _o8(z):
@@ -143,7 +144,7 @@ class JvpExact:
         return jv
 
 
-def make_jvp(s, z8, F8, jvp="diff", hexp=200, central=False, mutate="none"):
+def make_jvp(s, z8, F8, jvp="diff", hexp=HEXP, central=False, mutate="none"):
     """the product for nk_solve: "diff" (Jvp, octo-double differences), "exact" (JvpExact at four parts, quad-double),
     "exact8" (JvpExact at eight parts); an exact one on a kernel without jvp_s falls back to "diff" with a notice"""
     if jvp in ("exact", "exact8"):
@@ -163,7 +164,7 @@ class Jvp:
     state's (about 2^-424 |z| / h relative). mutate "delta": u's Delta entry dropped (the Delta column then reads 0);
     "scale": J u times 1 + 1e-3. Counts its residual evaluations and their seconds."""
 
-    def __init__(self, s, z8, F8, hexp=200, central=False, mutate="none"):
+    def __init__(self, s, z8, F8, hexp=HEXP, central=False, mutate="none"):
         self.s, self.z8, self.F8 = s, _o8(z8), _o8(parts_n(F8, 8))
         self.h = 2.0 ** -int(hexp)
         self.central, self.mutate = bool(central), mutate
@@ -299,7 +300,7 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
     return x, info
 
 
-def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=200, central=False,
+def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=HEXP, central=False,
              mutate="none", verbose=False, jvp="diff"):
     """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
     scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
@@ -327,7 +328,7 @@ class NK:
     and per preconditioner in log (jsonl). meta: the start state's (D_str and the layout, for the saved
     preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs."""
 
-    def __init__(self, log, meta, hexp=200, central=False, max_products=25, pc_parts=4, pc_path="", mutate="none",
+    def __init__(self, log, meta, hexp=HEXP, central=False, max_products=25, pc_parts=4, pc_path="", mutate="none",
                  verbose=True, jvp="diff"):
         self.log, self.meta, self.jvp = log, meta, jvp
         self.hexp, self.central, self.max_products = int(hexp), bool(central), int(max_products)
@@ -719,7 +720,7 @@ def cmd_probe(argv):
     from raw_out import pop_allow, require_raw
     argv = list(argv)
     allow = pop_allow(argv)
-    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", pc_from="", pc_parts="4", hexp="200", central="0",
+    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", pc_from="", pc_parts="4", hexp=str(HEXP), central="0",
                              max_products="25"))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
