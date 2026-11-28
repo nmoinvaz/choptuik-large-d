@@ -198,10 +198,11 @@ def real_data():
         r = json.load(open(fn))
         five.append(node(r["wf"], to_acb(r["sigma_str"]), [arb(0)] * len(r["sigma_str"]), K_HOLD))
     k49 = {}
-    for lab, fn in K49.items():
+    for (lab, fn), ref in zip(K49.items(), (MAIN[1.0], J15_TOP)):
         ss = strs(fn)
-        same = sum(ss[k] == strs(MAIN[1.0])[k] for k in range(K_MAIN + 1))
-        check("K49", same == K_MAIN + 1, f"{lab}: sigma_0..sigma_22 equal scan45J1250's w_inf strings ({same} of 23)")
+        same = sum(ss[k] == strs(ref)[k] for k in range(K_MAIN + 1))
+        check("K49", same == K_MAIN + 1, f"{lab}: sigma_0..sigma_22 equal {ref.split('/')[0]}'s w_inf strings "
+                                         f"({same} of 23)")
         k49[lab] = to_acb(ss)
     print("(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: "
           + ", ".join(f"wf {wf}: {max(v):.1e} (k {v.index(max(v))})" for wf, v in info.items()))
@@ -614,6 +615,14 @@ def run(stage, mutate=None):
     if ok:
         res["K_head"] = [outward(Kx[0]), outward(Kx[1])]
         print(f"   the zero lies in A in [{', '.join(res['K_head'][0])}], w in [{', '.join(res['K_head'][1])}]")
+    for nd in nodes:
+        d, dp = delta(nd["rad"], kb, K_MAIN, acb(xc))
+        R = acb(xc).abs_upper()
+        print(f"   at x_c, node wf {nd['wf']}: (H_sigma) delta {float(d):.2e}, delta' {float(dp):.2e}; (H_T) tail "
+              f"{float(tail(HT, R)):.2e}, tail' {float(tail(HT, R, 1)):.2e}")
+    E0, Et0, Ex0 = hermite(M, model.ts, acb((wc - 1) * 100), arb(0))
+    print(f"   at the centre, (H_omega) remainder bounds: |E| {float(E0):.2e}, |dE/dw| = 100 |dE/dt| {100 * float(Et0):.2e},"
+          f" |dE/dA| = 2A |dE/dx| {float(2 * Ac * Ex0):.2e}")
     if mutate is None:
         scan = {}
         for h in H_SCAN:

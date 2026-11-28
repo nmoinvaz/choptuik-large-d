@@ -1,0 +1,264 @@
+# entire_cert_omega.py real, 2026-11-28 16:37 UTC, 78d01761
+entire_cert_omega real; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0015, 0.08676 +- 0.016], [-0.08546 +- 0.0028, 0.1286 +- 0.017]]; K(X) in X with margins 6.82e-05, 8.08e-05 of 0.0001: CERTIFIED
+  PASS  C1: K(X) in the interior of X at h = 0.0001
+   the zero lies in A in [2.71917357062, 2.71923708004], w in [0.99998079451, 1.00001919054]
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+   h 1e-06: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 1.7e-05, 0.08676 +- 0.013], [-0.08546 +- 2.9e-05, 0.1286 +- 0.013]]; K(X) in X with margins -9.15e-07, -1.66e-07 of 1e-06: NOT certified
+   h 1e-05: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.00015, 0.08676 +- 0.013], [-0.08546 +- 0.00028, 0.1286 +- 0.014]]; K(X) in X with margins 6.07e-06, 7.61e-06 of 1e-05: CERTIFIED
+   h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0015, 0.08676 +- 0.016], [-0.08546 +- 0.0028, 0.1286 +- 0.017]]; K(X) in X with margins 6.82e-05, 8.08e-05 of 0.0001: CERTIFIED
+   h 0.001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.017, 0.08676 +- 0.043], [-0.08546 +- 0.03, 0.1286 +- 0.057]]; K(X) in X with margins -0.000149, 0.000315 of 0.001: NOT certified
+   h 0.002: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.037, 0.08676 +- 0.077], [-0.08546 +- 0.066, 0.1286 +- 0.11]]; K(X) in X with margins -0.00249, -0.00067 of 0.002: NOT certified
+   h 0.005: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.13, 0.08676 +- 0.21], [-0.08546 +- 0.22, 0.1286 +- 0.31]]; K(X) in X with margins -0.0288, -0.0151 of 0.005: NOT certified
+   tightest enclosure (h = 1e-05): A in [2.719201396188, 2.719209254465], w in [0.999997601690, 1.000002383362]
+   robustness at h = 0.0001: C1 still passes with the (H_T) constant C x 32, M x 4, the (H_sigma) radii x 128 (largest power of 2 tried up to 2^20)
+written logs/entire_cert_omega_real.json
+ALL PASS: the zero is certified (given H_sigma, H_T, H_omega)
+exit 0
+
+=== mutate: box
+entire_cert_omega real, mutate box; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 5.23e-05 (radius 4.08e-06); J(X) [[0.04548 +- 0.002, 0.08729 +- 0.016], [-0.08565 +- 0.0033, 0.1287 +- 0.017]]; K(X) in X with margins 2.32e-06, -0.000258 of 0.0001: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation box: C1 expected to fail, it did; other checks failing: none)
+exit 0
+
+=== mutate: tail
+entire_cert_omega real, mutate tail; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 0.0105 (radius 7.44e-03); J(X) [[0.04564 +- 0.13, 0.08676 +- 0.79], [-0.08546 +- 0.13, 0.1286 +- 0.79]]; K(X) in X with margins -0.122, -0.0742 of 0.0001: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-03, tail' 2.34e-02
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-03, tail' 2.34e-02
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-03, tail' 2.34e-02
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation tail: C1 expected to fail, it did; other checks failing: none)
+exit 0
+
+=== mutate: homega
+entire_cert_omega real, mutate homega; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 1.65e-06-1.68e-06 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 1.45e-05, 8.59e-06, 2.17e-06, 3.13e-07
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.54e-06 (radius 1.09e-06); J(X) [[0.04564 +- 1.5, 0.08676 +- 1.4e+02], [-0.08546 +- 1.5, 0.1286 +- 1.4e+02]]; K(X) in X with margins -0.226, -0.137 of 0.0001: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-07, |dE/dw| = 100 |dE/dt| 1.32e+02, |dE/dA| = 2A |dE/dx| 1.07e-04
+PASS (mutation homega: C1 expected to fail, it did; other checks failing: none)
+exit 0
+
+=== mutate: holdout
+entire_cert_omega real, mutate holdout; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  FAIL  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 165-168 of the (H_omega) remainder bound there
+  FAIL  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 1.45e+03, 859, 217, 31.3
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0014, 0.08676 +- 0.0022], [-0.08546 +- 0.0026, 0.1286 +- 0.0035]]; K(X) in X with margins 9.08e-05, 9.45e-05 of 0.0001: CERTIFIED
+  PASS  C1: K(X) in the interior of X at h = 0.0001
+   the zero lies in A in [2.71919613261, 2.71921451804], w in [0.99999453092, 1.00000545413]
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-15, |dE/dw| = 100 |dE/dt| 1.32e-06, |dE/dA| = 2A |dE/dx| 1.07e-12
+PASS (mutation holdout: T3 expected to fail, it did; other checks failing: T4)
+exit 0
+
+=== mutate: node
+entire_cert_omega real, mutate node; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 28.3 at wf 0.995 k 4, C = 2 x max = [56.70 +/- 1e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0395, wf 0.99 k 21: 0.00426, wf 0.99 k 22: 0.0542, wf 1.0 k 20: 0.0348, wf 1.0 k 21: 1.26e-06, wf 1.0 k 22: 0.0473, wf 1.01 k 20: 0.0306, wf 1.01 k 21: 0.00314, wf 1.01 k 22: 0.0432
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0265, J1250 k 24: 0.0519, J1500 k 23: 0.0327, J1500 k 24: 0.054
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 45.57, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  FAIL  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00103)
+  FAIL  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0167-19.7 of the (H_omega) remainder bound there
+  FAIL  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.239, 1.83, 9.45, 189
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0015, 0.08676 +- 0.016], [-0.08546 +- 0.0028, 0.1286 +- 0.017]]; K(X) in X with margins 6.82e-05, 8.08e-05 of 0.0001: CERTIFIED
+  PASS  C1: K(X) in the interior of X at h = 0.0001
+   the zero lies in A in [2.71917357062, 2.71923708004], w in [0.99998079451, 1.00001919054]
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation node: T2 expected to fail, it did; other checks failing: T3, T4)
+exit 0
+
+=== mutate: node10
+entire_cert_omega real, mutate node10; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 7.81e+05 at wf 1.01 k 22, C = 2 x max = 1.570e+6
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 1.32e-06, J1250 k 24: 2.55e-06, J1500 k 23: 1.63e-06, J1500 k 24: 2.65e-06
+  FAIL  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 2.53e+03, wf 1.01 k 21: 7.16e+03, wf 1.01 k 22: 1.93e+04
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205331235 +/- 1e-17], w_c [0.9999999925999 +/- 1e-18], x_c [7.394077633417 +/- 1.54e-13]
+(H_omega) rule: x_c [7.39407763342 +/- 3.16e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.105 (of the five-node quartic 0.02916, not used); M = 4 x 0.105 = [0.4200 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.000621)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.00421-0.00428 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.0369, 0.0219, 0.00552, 0.000796
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 0.00353 (radius 2.50e-03); J(X) [[0.04564 +- 0.046, 0.1241 +- 0.32], [-0.08546 +- 0.047, 0.06163 +- 0.32]]; K(X) in X with margins -0.0349, -0.0246 of 0.0001: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 2.50e-03, tail' 7.86e-03
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 2.50e-03, tail' 7.86e-03
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 2.50e-03, tail' 7.86e-03
+   at the centre, (H_omega) remainder bounds: |E| 3.84e-10, |dE/dw| = 100 |dE/dt| 5.19e-02, |dE/dA| = 2A |dE/dx| 4.17e-08
+PASS (mutation node10: T1b expected to fail, it did; other checks failing: C1)
+exit 0
+
+=== mutate: holdT
+entire_cert_omega real, mutate holdT; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  FAIL  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 10.2, J1250 k 24: 350, J1500 k 23: 10.2, J1500 k 24: 350
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  FAIL  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 12, J1250 k 24: 417, J1500 k 23: 12, J1500 k 24: 417
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.0015, 0.08676 +- 0.016], [-0.08546 +- 0.0028, 0.1286 +- 0.017]]; K(X) in X with margins 6.82e-05, 8.08e-05 of 0.0001: CERTIFIED
+  PASS  C1: K(X) in the interior of X at h = 0.0001
+   the zero lies in A in [2.71917357062, 2.71923708004], w in [0.99998079451, 1.00001919054]
+   at x_c, node wf 0.99: (H_sigma) delta 3.18e-08, delta' 9.65e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 3.04e-08, delta' 9.21e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 2.29e-08, delta' 6.94e-08; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation holdT: T1 expected to fail, it did; other checks failing: T1b)
+exit 0
+
+=== mutate: coef
+entire_cert_omega real, mutate coef; python-flint 0.9.0, FLINT 3.6.0, 300 bits
+  PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
+  PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
+(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: wf 0.99: 1.4e-11 (k 22), wf 1.0: 1.5e-11 (k 22), wf 1.01: 1.7e-11 (k 22), wf 0.995: 7.4e-10 (k 19), wf 1.005: 1.2e-10 (k 19)
+(H_T) rule at K 22 (the three nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4598+1.1113j (|t - kbar| 0.8900; Prony points 5), b from the fits 4.79, 5.66, 4.81, 5.66, 4.83, 5.67; r [0.89000 +/- 1e-10], b [4.790 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 23.4 at wf 0.99 k 4, C = 2 x max = [46.80 +/- 3e-7]
+(H_T) rule at K 19 (the five nodes), kbar [1.05123 +/- 1e-10] + [0.320662 +/- 1e-11]j: far end 1.4195+1.1055j (|t - kbar| 0.8669; Prony points 5), b from the fits 4.52, 5.30, 4.53, 5.30, 4.54, 5.31, 4.55, 5.31, 4.56, 5.31; r [0.86700 +/- 1e-10], b [4.510 +/- 1e-8], max |g_k| Gamma(k + b)/r^k = 14.4 at wf 0.99 k 4, C = 2 x max = [28.90 +/- 3e-7]
+checks of (H_T) on held-out orders
+  PASS  T1: (H_T) at K 22 on the held-out orders: |g_k| / bound = J1250 k 23: 0.0443, J1250 k 24: 0.0854, J1500 k 23: 0.0547, J1500 k 24: 0.0888
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = wf 0.99 k 20: 0.0775, wf 0.99 k 21: 0.00835, wf 0.99 k 22: 0.106, wf 1.0 k 20: 0.0682, wf 1.0 k 21: 2.48e-06, wf 1.0 k 22: 0.0929, wf 1.01 k 20: 0.0601, wf 1.01 k 21: 0.00617, wf 1.01 k 22: 0.0848
+  PASS  T1b: (H_T) at K 19 on the held-out orders: |g_k| / bound = J1250 k 23: 0.052, J1250 k 24: 0.102, J1500 k 23: 0.0641, J1500 k 24: 0.106
+centre (the zero of the midpoint model): A_c [2.719205325327 +/- 1e-17], w_c [0.9999999925260 +/- 1e-18], x_c [7.394077601287 +/- 2.85e-13]
+(H_omega) rule: x_c [7.39407760129 +/- 3.29e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 0.02651 (of the five-node quartic 0.02916, not used); M = 4 x 0.02651 = [0.1070 +/- 1e-9]
+checks of (H_omega) at the held-out nodes 0.995, 1.005
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 1.05e-06)
+  PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0165-0.0168 of the (H_omega) remainder bound there
+  PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.145, 0.0859, 0.0217, 0.00313
+  PASS  T5: RHO_T 10 <= R_min / 3 = 20.52 (homega_interp.json, k = 5..19)
+the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
+   C1: h 0.0001: |G(y)| <= 1.68 (radius 1.18e+00); J(X) [[0.04564 +- 20, 0.08676 +- 1.2e+02], [-0.08546 +- 20, 0.1286 +- 1.2e+02]]; K(X) in X with margins -19.4, -11.8 of 0.0001: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 1.22e+00, delta' 3.62e+00; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.0: (H_sigma) delta 1.18e+00, delta' 3.52e+00; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at x_c, node wf 1.01: (H_sigma) delta 1.15e+00, delta' 3.43e+00; (H_T) tail 7.44e-08, tail' 2.34e-07
+   at the centre, (H_omega) remainder bounds: |E| 9.87e-11, |dE/dw| = 100 |dE/dt| 1.32e-02, |dE/dA| = 2A |dE/dx| 1.07e-08
+PASS (mutation coef: C1 expected to fail, it did; other checks failing: none)
+exit 0

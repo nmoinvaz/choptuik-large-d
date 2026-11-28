@@ -1,4 +1,4 @@
-# entire_cert_omega.py planted, 2026-11-28 16:36 UTC, 82e991a0
+# entire_cert_omega.py planted, 2026-11-28 16:37 UTC, 78d01761
 entire_cert_omega planted; python-flint 0.9.0, FLINT 3.6.0, 300 bits
 (H_T) rule at K 22 (the three nodes), kbar [0.886775 +/- 3e-11] + [0.509322 +/- 3e-11]j: far end 1.3356+1.1942j (|t - kbar| 0.8189; Prony points 0), b from the fits 1.98, 1.00, 2.10, 0.99, 2.23, 0.99; r [0.81890 +/- 3e-10], b [0.9910 +/- 1e-9], max |g_k| Gamma(k + b)/r^k = 2.23 at wf 1.01 k 4, C = 2 x max = [4.460 +/- 3e-8]
 (H_T) rule at K 19 (the five nodes), kbar [0.886775 +/- 3e-11] + [0.509322 +/- 3e-11]j: far end 1.3395+1.2686j (|t - kbar| 0.8840; Prony points 0), b from the fits 2.24, 1.00, 2.32, 1.00, 2.40, 1.00, 2.48, 1.00, 2.56, 0.99; r [0.88400 +/- 3e-10], b [0.9930 +/- 3e-9], max |g_k| Gamma(k + b)/r^k = 1.65 at wf 1.01 k 4, C = 2 x max = [3.300 +/- 3e-8]
@@ -20,6 +20,10 @@ the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.000635 (radius 4.49e-04); J(X) [[30.7 +- 1.1, 163.2 +- 19], [-115.1 +- 3.7, 44.12 +- 18]]; K(X) in X with margins 7.36e-05, 8.19e-05 of 0.0001: CERTIFIED
   PASS  C1: K(X) in the interior of X at h = 0.0001
    the zero lies in A in [2.72026773566, 2.72032051696], w in [0.99998485441, 1.00002110137]
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-05, |dE/dw| = 100 |dE/dt| 1.49e+01, |dE/dA| = 2A |dE/dx| 4.84e-03
    h 1e-06: |G(y)| <= 0.000635 (radius 4.49e-04); J(X) [[30.7 +- 0.023, 163.2 +- 15], [-115.1 +- 0.048, 44.12 +- 15]]; K(X) in X with margins -3.77e-06, -2.36e-06 of 1e-06: NOT certified
    h 1e-05: |G(y)| <= 0.000635 (radius 4.49e-04); J(X) [[30.7 +- 0.12, 163.2 +- 15], [-115.1 +- 0.38, 44.12 +- 15]]; K(X) in X with margins 3.77e-06, 5.63e-06 of 1e-05: CERTIFIED
    h 0.0001: |G(y)| <= 0.000635 (radius 4.49e-04); J(X) [[30.7 +- 1.1, 163.2 +- 19], [-115.1 +- 3.7, 44.12 +- 18]]; K(X) in X with margins 7.36e-05, 8.19e-05 of 0.0001: CERTIFIED
@@ -56,6 +60,10 @@ checks of (H_omega) at the held-out nodes 0.995, 1.005
 the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.057 (radius 4.95e-03); J(X) [[30.71 +- 1.6, 163.9 +- 19], [-115.3 +- 4.2, 44.07 +- 18]]; K(X) in X with margins 2.65e-05, -0.00025 of 0.0001: NOT certified
   FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-05, |dE/dw| = 100 |dE/dt| 1.49e+01, |dE/dA| = 2A |dE/dx| 4.84e-03
 PASS (mutation box: C1 expected to fail, it did; other checks failing: none)
 exit 0
 
@@ -80,6 +88,10 @@ checks of (H_omega) at the held-out nodes 0.995, 1.005
 the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 33.2 (radius 2.35e+01); J(X) [[30.7 +- 4.2e+02, 163.2 +- 2.5e+03], [-115.1 +- 4.2e+02, 44.12 +- 2.5e+03]]; K(X) in X with margins -0.244, -0.172 of 0.0001: NOT certified
   FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e+01, tail' 7.40e+01
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e+01, tail' 7.40e+01
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e+01, tail' 7.40e+01
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-05, |dE/dw| = 100 |dE/dt| 1.49e+01, |dE/dA| = 2A |dE/dx| 4.84e-03
 PASS (mutation tail: C1 expected to fail, it did; other checks failing: none)
 exit 0
 
@@ -104,6 +116,10 @@ checks of (H_omega) at the held-out nodes 0.995, 1.005
 the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.63 (radius 4.45e-01); J(X) [[30.7 +- 1.7e+03, 163.2 +- 1.6e+05], [-115.1 +- 1.7e+03, 44.12 +- 1.6e+05]]; K(X) in X with margins -0.167, -0.117 of 0.0001: NOT certified
   FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-01, |dE/dw| = 100 |dE/dt| 1.49e+05, |dE/dA| = 2A |dE/dx| 4.84e+01
 PASS (mutation homega: C1 expected to fail, it did; other checks failing: none)
 exit 0
 
@@ -129,6 +145,10 @@ the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.000572 (radius 4.04e-04); J(X) [[30.7 +- 0.95, 163.2 +- 3.6], [-115.1 +- 3.5, 44.12 +- 2.1]]; K(X) in X with margins 9.03e-05, 9.36e-05 of 0.0001: CERTIFIED
   PASS  C1: K(X) in the interior of X at h = 0.0001
    the zero lies in A in [2.72028439710, 2.72030385553], w in [0.99999657307, 1.00000938271]
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-09, |dE/dw| = 100 |dE/dt| 1.49e-03, |dE/dA| = 2A |dE/dx| 4.84e-07
 PASS (mutation holdout: T3 expected to fail, it did; other checks failing: P3, T4)
 exit 0
 
@@ -154,6 +174,10 @@ the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.000635 (radius 4.49e-04); J(X) [[30.7 +- 1.1, 163.2 +- 19], [-115.1 +- 3.7, 44.12 +- 18]]; K(X) in X with margins 7.36e-05, 8.19e-05 of 0.0001: CERTIFIED
   PASS  C1: K(X) in the interior of X at h = 0.0001
    the zero lies in A in [2.72026773566, 2.72032051696], w in [0.99998485441, 1.00002110137]
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-05, |dE/dw| = 100 |dE/dt| 1.49e+01, |dE/dA| = 2A |dE/dx| 4.84e-03
 PASS (mutation node: T2 expected to fail, it did; other checks failing: T3, T4)
 exit 0
 
@@ -178,6 +202,10 @@ checks of (H_omega) at the held-out nodes 0.995, 1.005
 the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.175 (radius 1.24e-01); J(X) [[30.7 +- 3.3, 165.6 +- 33], [-115.1 +- 5.9, 46.52 +- 32]]; K(X) in X with margins -0.00122, -0.000808 of 0.0001: NOT certified
   FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 1.24e-01, tail' 3.90e-01
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 1.24e-01, tail' 3.90e-01
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 1.24e-01, tail' 3.90e-01
+   at the centre, (H_omega) remainder bounds: |E| 4.73e-05, |dE/dw| = 100 |dE/dt| 1.62e+01, |dE/dA| = 2A |dE/dx| 5.15e-03
 PASS (mutation node10: T1b expected to fail, it did; other checks failing: C1)
 exit 0
 
@@ -203,6 +231,10 @@ the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 0.000635 (radius 4.49e-04); J(X) [[30.7 +- 1.1, 163.2 +- 19], [-115.1 +- 3.7, 44.12 +- 18]]; K(X) in X with margins 7.36e-05, 8.19e-05 of 0.0001: CERTIFIED
   PASS  C1: K(X) in the interior of X at h = 0.0001
    the zero lies in A in [2.72026773566, 2.72032051696], w in [0.99998485441, 1.00002110137]
+   at x_c, node wf 0.99: (H_sigma) delta 1.65e-04, delta' 5.03e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 1.70e-04, delta' 5.17e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 1.74e-04, delta' 5.31e-04; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-05, |dE/dw| = 100 |dE/dt| 1.49e+01, |dE/dA| = 2A |dE/dx| 4.84e-03
 PASS (mutation holdT: T1 expected to fail, it did; other checks failing: T1b)
 exit 0
 
@@ -227,5 +259,9 @@ checks of (H_omega) at the held-out nodes 0.995, 1.005
 the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    C1: h 0.0001: |G(y)| <= 1.35e+03 (radius 9.51e+02); J(X) [[30.7 +- 1.6e+04, 163.2 +- 9.9e+04], [-115.1 +- 1.6e+04, 44.12 +- 9.9e+04]]; K(X) in X with margins -9.91, -6.97 of 0.0001: NOT certified
   FAIL  C1: K(X) in the interior of X at h = 0.0001
+   at x_c, node wf 0.99: (H_sigma) delta 9.14e+02, delta' 2.72e+03; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.0: (H_sigma) delta 9.51e+02, delta' 2.83e+03; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at x_c, node wf 1.01: (H_sigma) delta 9.92e+02, delta' 2.95e+03; (H_T) tail 2.35e-04, tail' 7.40e-04
+   at the centre, (H_omega) remainder bounds: |E| 4.45e-05, |dE/dw| = 100 |dE/dt| 1.49e+01, |dE/dA| = 2A |dE/dx| 4.84e-03
 PASS (mutation coef: C1 expected to fail, it did; other checks failing: none)
 exit 0
