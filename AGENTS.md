@@ -136,7 +136,7 @@ Conventions for the Claude sessions (cloud and local) that run computations here
 - **References:** verify every bibliographic entry against the publisher, arXiv or INSPIRE before adding it
   (notes/REF_CHECK.md); mark what could not be verified as *(unverified)*.
 - **Authorship:** the papers have one author, Nathan Moinvaziri. Never list Claude or Anthropic as an author; the use of
-  AI is disclosed in the "How this work was done" sections.
+  AI is disclosed in the opening lines of the "Computations and checks" sections, in plain words and no set formula.
 - **One canonical place per fact.** State each fact once, where a reader would look for it, and point to it elsewhere
   (notes/README_REDUNDANCY.md records the last consolidation). The top of the README may summarize.
 - **Status words:** use them consistently: *proved* (by hand), *checked symbolically* (sympy), *certified*

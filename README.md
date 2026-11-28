@@ -79,7 +79,7 @@ How it is done:
   with the scripts that check each step.
 - **Layout.** The physics is in this file, and the software is described at the end.
 - **Authorship.** The computations, derivations and text were produced by Claude (Anthropic) under Nathan Moinvaziri's
-  direction, and have not yet been reviewed by an expert ([How this work was done](#how-this-work-was-done)).
+  direction, and have not yet been reviewed by an expert ([Computations and checks](#computations-and-checks)).
 
 ## Main results
 
@@ -173,7 +173,7 @@ Contents
   - [Other matter at large D](#other-matter-at-large-d)
 - [Limits and open problems](#limits-and-open-problems)
   - [Further references](#further-references)
-- [How this work was done](#how-this-work-was-done)
+- [Computations and checks](#computations-and-checks)
 - [Reproduce](#reproduce)
   - [Software: the Rust kernel](#software-the-rust-kernel)
   - [Raw data](#raw-data)
@@ -2131,16 +2131,12 @@ Cited above without a footnote:
 
 The other references are the footnotes below.
 
-## How this work was done
+## Computations and checks
+<a id="how-this-work-was-done"></a>
 
-Nathan Moinvaziri chose the problem, set the direction at each step and ran the long computations on his own machines
-(two Windows computers, two Macs and two Linux computers). The code, the computations, the derivations, the proofs and
-the text in this repository were produced by Claude, Anthropic's AI model, working as a set of coordinated agents.
-These were cloud sessions at first, then a coordinating session on one Mac, runner sessions on the other machines, and
-subagents for separate tasks. The commits up to 5 November 2026 are marked as co-authored. He has not checked the
-mathematics himself.
-
-What has been checked, and how:
+The code, the derivations, the proofs and the text in this repository were written by Claude (Anthropic), running as
+agents on Nathan Moinvaziri's machines: two Windows computers, two Macs and two Linux computers. The commits up to
+5 November 2026 are marked as co-authored. The results were then checked as follows.
 
 - **Numerics.** Two independent solvers (f64 and double-double) agree where they overlap. Two machines with separate
   builds agree to 7×10⁻¹⁸ rms. An independent review re-derived the solver's equations, re-evaluated its residual in

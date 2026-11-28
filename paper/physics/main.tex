@@ -44,7 +44,7 @@ the $D = \infty$ equations alone, gives $\Dinf \approx 1.644$ and the shape of t
 the axion--dilaton, whose large-$D$ equations keep the symmetry, $\gamma \to 1/2$ (computed to $D = 80$); for matter with
 a centrifugal term, which breaks it, the computations so far do not decide $\gamma_\infty$. The work was done
 by an AI model (Claude, Anthropic) under the author's direction and has not been reviewed by a human expert
-(Sec.~\ref{sec:how}).
+(Sec.~\ref{sec:checks}).
 \end{abstract}
 
 \maketitle
@@ -810,13 +810,11 @@ beyond $D = 9$ and the $\sigma$-model's DSS branch beyond $D = 11$, which would 
 from $1/2$.
 
 % =====================================================================================================
-\section{How this work was done}
-\label{sec:how}
+\section{Computations and checks}
+\label{sec:checks}
 
-N.~M. chose the problem, set the direction at each step and ran the long computations on his own machines. The code, the
-computations, the derivations, the proofs and the text, including this paper, were produced by Claude, Anthropic's AI
-model, working as a set of coordinated agents. N.~M. has not checked the mathematics himself, and no human expert has
-reviewed the work.
+The code, the derivations, the proofs and this text were written by Claude (Anthropic), running as agents on the
+author's machines. Their results were then checked as follows.
 
 \emph{Checks of the results.} Two independent solvers agree where they overlap; two machines with separate builds agree
 to $7\times10^{-18}$ rms; an independent review re-derived the solver's equations and re-evaluated its residual in
@@ -831,7 +829,8 @@ and its companion~\cite{math} were split. The citations of that draft were check
 and its novelty claims against the closest prior work, read rather than recalled; the references added since were checked
 by web search against arXiv, publisher or catalogue records, and the fields that could not be confirmed are marked. After
 the split, the numbers in the two papers were cross-checked against the repository (every number of three or more
-significant digits was found in a repository file), and the two papers against each other. Corrections are welcome.
+significant digits was found in a repository file), and the two papers against each other. No human expert has reviewed
+the work, and corrections are welcome.
 
 \emph{Data and code.} All data, code and derivation scripts are at
 \url{https://github.com/nmoinvaz/choptuik-large-d}, with a reproduction script (\texttt{./reproduce.sh}); the

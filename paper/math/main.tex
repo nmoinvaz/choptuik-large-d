@@ -2226,13 +2226,11 @@ companion paper reports the tests~\cite{companion}: for the axion--dilaton, whos
 $\gamma \to 1/2$; for the $\ell = 1$ scalar multiplet the computations to $D = 9$ do not decide $\gamma_\infty$; and the
 continuously self-similar branch of the $\sigma$-model ends at a fold near $D = 8.54$, before large $D$ is reached.
 
-\section*{How this work was done}
-\label{sec:how}
+\section*{Computations and checks}
+\label{sec:checks}
 
-N.~M. chose the problem, set the direction at each step and ran the long computations on his own machine. The code, the
-computations, the derivations, the proofs and the text, including this paper, were produced by Claude, Anthropic's AI
-model, working as a set of coordinated agents. N.~M. has not checked the mathematics himself, and no human expert has
-reviewed the work.
+The code, the derivations, the proofs and this text were written by Claude (Anthropic), running as agents on the
+author's machine. Their results were then checked as follows.
 
 \emph{Checks of the results.} Propositions~\ref{prop:1}--\ref{prop:3} and the inner equations were re-derived by separate
 agents that had not written them, with sympy where possible; the inner Stokes multiplier was computed by two
@@ -2248,8 +2246,8 @@ and its companion~\cite{companion} were split. The citations of that draft were 
 records, and its novelty claims against the closest prior work, read rather than recalled; the references added since
 were checked by web search against arXiv, publisher or catalogue records, and the fields that could not be confirmed are
 marked. After the split, the numbers in the two papers were cross-checked against the repository (every number of three
-or more significant digits was found in a repository file), and the two papers against each other. Corrections are
-welcome.
+or more significant digits was found in a repository file), and the two papers against each other. No human expert
+has reviewed the work, and corrections are welcome.
 
 \emph{Data and code.} All data, code and derivation scripts are at \url{https://github.com/nmoinvaz/choptuik-large-d}; the
 certificate is reproduced by the commands in \repo{proof/A\_certify.md}, and the statements of the proof roadmap are in

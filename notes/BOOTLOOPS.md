@@ -71,7 +71,7 @@ our proof certificate, our $`\Delta_\infty`$ error bar and our README numbers.
 
 - **Same way of working, different shape.** Both projects are Claude working under one scientist's direction, and both
   disclose it: their "Status, provenance and responsible use" ([README][readme]) corresponds to our
-  [How this work was done](../README.md#how-this-work-was-done).
+  [Computations and checks](../README.md#computations-and-checks).
   - **BootLoops** is one agent, a toolkit and protocols, with the human approving a plan before anything runs.
   - **We** coordinate cloud and local sessions through `comms.txt`, agents in worktrees, and
     [AGENTS.md](../AGENTS.md) conventions.
