@@ -1,0 +1,442 @@
+#!/usr/bin/env python3
+"""Newton-Krylov steps for form S's held solves (#1117, notes/FORM_S_NK.md): the Newton step J d = -F solved by GCR,
+GMRES in its GCR form (Saad and Schultz, SIAM J. Sci. Stat. Comput. 7 (1986) 856, doi:10.1137/0907058; Eisenstat,
+Elman and Schultz, SIAM J. Numer. Anal. 20 (1983) 345, doi:10.1137/0720023), right-preconditioned by the quad-double
+LU of a Jacobian formed once and reused, with J u from a forward difference of octo-double residuals (an inexact
+Newton method, Dembo, Eisenstat and Steihaug, SIAM J. Numer. Anal. 19 (1982) 400, doi:10.1137/0719025; matrix-free,
+Knoll and Keyes, J. Comput. Phys. 193 (2004) 357, doi:10.1016/j.jcp.2003.08.010).
+
+    python3 form_s_nk.py jvpcheck STATE.npz OUTDIR [--harm 5] [--kmax 13] [--threads 2] [--hexp 170,200,230]
+        [--central 0] [--mutate none|delta|scale] [--bar 1e-45]
+    python3 form_s_nk.py probe STATE.npz OUTDIR [--harm 5] [--kmax 13] [--threads 2] [--pc_from STATE2.npz]
+        [--pc_parts 4] [--hexp 200]
+
+jvpcheck: at STATE (form_s.py release_ls's systems for harmonic --harm: the inner one, kfreeze harm - 2 with harm..kmax
+held), the difference jvp of columns e_j against the quad-double Jacobian's columns j, for one column of each group
+(p1, c0, the first and last node's p, m, c, m_h, Delta), max |jvp - J e_j| / max |J e_j| per column, at each --hexp
+(h = 2^-hexp); exit 1 when the best h's worst column is above --bar. --mutate delta drops u's Delta entry from the
+difference (the Delta column then reads 0) and must fail; scale multiplies J u by 1 + 1e-3.
+probe: the costs (an octo-, quad- and double-double residual, the double- and quad-double Jacobians, QDLu's factors and
+one solve) and the GCR step of the target system (kfreeze harm) against its quad-double LU solve, with the
+preconditioner from the inner system at STATE and, with --pc_from, from the inner system at another state.
+One JSON record per check in OUTDIR/nk_probe.jsonl or nk_jvpcheck.jsonl.
+"""
+import hashlib
+import json
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import numpy as np  # noqa: E402
+
+
+def _o8(z):
+    from octo_corrector import o8
+    return o8(z)
+
+
+def parts_n(z, n):
+    """z's first n parts as contiguous float64 arrays, zeros past its own count"""
+    L = len(z[0])
+    return tuple(np.ascontiguousarray(np.asarray(z[q], dtype=float)) if q < len(z) else np.zeros(L) for q in range(n))
+
+
+def pow2_of(x):
+    """the power of two 2^e with max |x| in [2^(e-1), 2^e) (1 for x = 0): scaling by it is exact"""
+    m = float(np.abs(np.asarray(x)).max())
+    return float(2.0 ** np.frexp(m)[1]) if m > 0 else 1.0
+
+
+def scale_parts(z, a):
+    """a z part by part; exact when a is a power of two"""
+    return tuple(np.ascontiguousarray(np.asarray(p) * a) for p in z)
+
+
+def maxabs(F):
+    return float(np.abs(np.asarray(F[0]) + np.asarray(F[1])).max())
+
+
+def dd_div(a, b):
+    """a / b for double-double scalars (hi, lo), multidouble's elementwise div"""
+    from multidouble import div
+    h, l = div(np.array([a[0]]), np.array([a[1]]), np.array([b[0]]), np.array([b[1]]))
+    return float(np.asarray(h)[0]), float(np.asarray(l)[0])
+
+
+def dd_dot2(x, y):
+    """x . y in double-double from the leading two parts of each"""
+    from multidouble import dd_dot
+    r = dd_dot(x[0], x[1], y[0], y[1])
+    return float(r[0]), float(r[1])
+
+
+def q_axpy(c, x, y):
+    """y + c x in quad-double, c a double-double scalar (hi, lo): two quad-double axpys"""
+    from multidouble import qd_axpy
+    y = qd_axpy(float(c[0]), *x, *y)
+    if c[1] != 0.0:
+        y = qd_axpy(float(c[1]), *x, *y)
+    return tuple(np.ascontiguousarray(np.asarray(p)) for p in y)
+
+
+def q_scale(x, a):
+    """a x in quad-double, a an f64 scalar"""
+    from multidouble import qd_axpy
+    z = np.zeros(len(x[0]))
+    return tuple(np.ascontiguousarray(np.asarray(p)) for p in qd_axpy(float(a), *x, z, z, z, z))
+
+
+def q4(z8):
+    """an octo-double vector rounded to quad-double (octo_corrector.q4_of_o)"""
+    from octo_corrector import q4_of_o
+    return q4_of_o(z8)
+
+
+def blob8(z):
+    """sha1 of a state's parts (bytes of the eight float64 arrays), naming the state a preconditioner was formed at"""
+    h = hashlib.sha1()
+    for p in parts_n(z, 8):
+        h.update(np.ascontiguousarray(p).tobytes())
+    return h.hexdigest()
+
+
+def layout_hash(meta):
+    """sha1 of the layout a Jacobian belongs to: M, D_str, nodes, kt, kc, ks, segs and the Moebius a"""
+    key = dict(M=int(meta["M"]), D=str(meta["D_str"]), nodes=[float(x) for x in meta["nodes"]], kt=meta.get("kt", 36),
+               kc=meta["kc"], ks=meta["ks"], segs=meta.get("segs"), hmob=meta.get("hmob", 0.0))
+    return hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()
+
+
+class Jvp:
+    """J u at z8 for form S's (held) system s: (F(z + h u') - F(z)) / h times 2^e, u' = u / 2^e with max |u'| in
+    [1/2, 1), h = 2^-hexp, F the octo-double residual (F8 its value at z8, passed in); central: (F(z + h u') - F(z -
+    h u')) / 2h. Every scaling is by a power of two, so the only roundings are the residuals' and the octo-double
+    state's (about 2^-424 |z| / h relative). mutate "delta": u's Delta entry dropped (the Delta column then reads 0);
+    "scale": J u times 1 + 1e-3. Counts its residual evaluations and their seconds."""
+
+    def __init__(self, s, z8, F8, hexp=200, central=False, mutate="none"):
+        self.s, self.z8, self.F8 = s, _o8(z8), _o8(parts_n(F8, 8))
+        self.h = 2.0 ** -int(hexp)
+        self.central, self.mutate = bool(central), mutate
+        self.n, self.t = 0, 0.0
+
+    def resid(self, z):
+        t0 = time.time()
+        F = self.s.residual_s([np.ascontiguousarray(p) for p in z])
+        self.t += time.time() - t0
+        self.n += 1
+        return _o8(parts_n(F, 8))
+
+    def __call__(self, u):
+        from multidouble import od_axpy
+        u8 = parts_n(u, 8)
+        a = pow2_of(u8[0])
+        un = [np.array(p) for p in scale_parts(u8, 1.0 / a)]
+        if self.mutate == "delta":
+            for p in un:
+                p[-1] = 0.0
+        un = tuple(np.ascontiguousarray(p) for p in un)
+        Fp = self.resid(_o8(od_axpy(self.h, *un, *self.z8)))
+        if self.central:
+            Fm = self.resid(_o8(od_axpy(-self.h, *un, *self.z8)))
+            d, fac = od_axpy(-1.0, *Fm, *Fp), a / (2.0 * self.h)
+        else:
+            d, fac = od_axpy(-1.0, *self.F8, *Fp), a / self.h
+        out = scale_parts(d, fac)
+        if self.mutate == "scale":
+            out = _o8(od_axpy(1e-3, *out, *out))
+        return out
+
+
+class Pc:
+    """the preconditioner: the quad-double LU (multidouble's QDLu) of form S's Jacobian at z8 (jacobian_s at `parts`
+    parts of z8: 2, the double-double Jacobian; 4, the quad-double one), kept with where it was formed (the state's
+    blob8, the system's kfreeze, the layout's hash) and its seconds. Saved as npz (J's parts, meta) for restarts."""
+
+    def __init__(self, J=None, meta=None):
+        self.J, self.meta = J, dict(meta or {})
+        self.lu, self.t_lu = None, 0.0
+        if J is not None:
+            self.factor()
+
+    @classmethod
+    def form(cls, s, z8, parts=4, meta=None):
+        from form_s import base_solver
+        base, mu = base_solver(s)
+        L = len(z8[0])
+        t0 = time.time()
+        J = base.jacobian_s([np.ascontiguousarray(z8[q]) for q in range(parts)], mu)
+        tj = time.time() - t0
+        Jq = [np.ascontiguousarray(np.asarray(J[q])) if q < len(J) else np.zeros((L, L)) for q in range(4)]
+        pc = cls(Jq, dict(meta or {}, parts=parts, state=blob8(z8), t_jac=round(tj, 2),
+                          utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())))
+        return pc
+
+    def factor(self):
+        from multidouble import QDLu
+        t0 = time.time()
+        self.lu = QDLu(*[np.ascontiguousarray(p) for p in self.J])
+        self.t_lu = time.time() - t0
+        self.meta["t_lu"] = round(self.t_lu, 2)
+
+    def __call__(self, r4):
+        return tuple(np.ascontiguousarray(np.asarray(p)) for p in self.lu.solve(*parts_n(r4, 4)))
+
+    def save(self, path):
+        np.savez(path, J0=self.J[0], J1=self.J[1], J2=self.J[2], J3=self.J[3], meta=json.dumps(self.meta))
+
+    @classmethod
+    def load(cls, path):
+        d = np.load(path)
+        return cls([np.asarray(d[f"J{q}"]) for q in range(4)], json.loads(str(d["meta"])))
+
+
+def gcr_q(apply, precond, b4, max_products=25, res_tol=1e-30, step_tol=1e-12, verbose=False):
+    """x with A x = b, b four parts (quad-double), by GCR on A M^-1: each iteration u = M^-1 r, w = A u (apply returns
+    any number of parts; four are kept), w orthogonalized twice against the earlier w's with the same coefficients on
+    u, both scaled to |w|_2 = 1, then x += c u, r -= c w with c = w.r / w.w. The coefficients are double-double (from
+    the leading two parts); u, w, x and r are quad-double and updated with the same coefficients, so r stays b - A x to
+    quad-double rounding of the products given. Stops when |r|_2 <= res_tol |b|_2 and the update |c u| <= step_tol |x|
+    (the residual barely shows an error along a weak direction, notes/MIXED_PRECISION.md item 7), or after
+    max_products products. Returns (x, info): products, res (|r| / |b| after each), changes, converged, seconds."""
+    L = len(b4[0])
+    zero = np.zeros(L)
+    x = (zero,) * 4
+    r = parts_n(b4, 4)
+    nb = float(np.linalg.norm(r[0] + r[1]))
+    U, W, WW = [], [], []
+    info = dict(products=0, res=[], changes=[], converged=False, t_apply=0.0, t_pc=0.0)
+    if not nb > 0:
+        info["converged"] = True
+        return x, info
+    while info["products"] < max_products:
+        t0 = time.time()
+        u = precond(r)
+        info["t_pc"] += time.time() - t0
+        t0 = time.time()
+        w = parts_n(apply(u), 4)
+        info["t_apply"] += time.time() - t0
+        info["products"] += 1
+        for _ in range(2):
+            for Uj, Wj, wwj in zip(U, W, WW):
+                be = dd_div(dd_dot2(Wj, w), wwj)
+                nbe = (-be[0], -be[1])
+                w = q_axpy(nbe, Wj, w)
+                u = q_axpy(nbe, Uj, u)
+        nw = float(np.linalg.norm(w[0] + w[1]))
+        if not nw > 0:
+            break
+        w, u = q_scale(w, 1.0 / nw), q_scale(u, 1.0 / nw)
+        ww = dd_dot2(w, w)
+        c = dd_div(dd_dot2(w, r), ww)
+        x = q_axpy(c, u, x)
+        r = q_axpy((-c[0], -c[1]), w, r)
+        U.append(u)
+        W.append(w)
+        WW.append(ww)
+        ch = abs(c[0]) * float(np.linalg.norm(u[0] + u[1])) / max(float(np.linalg.norm(x[0] + x[1])), 1e-300)
+        rr = float(np.linalg.norm(r[0] + r[1])) / nb
+        info["changes"].append(ch)
+        info["res"].append(rr)
+        if verbose:
+            print(f"      gcr {len(U)}: |r|/|b| {rr:.2e}, change {ch:.2e}", flush=True)
+        if rr <= res_tol and ch <= step_tol:
+            info["converged"] = True
+            break
+    return x, info
+
+
+def nk_solve(s, z8, F8, pc, res_tol=1e-30, step_tol=1e-12, max_products=25, hexp=200, central=False,
+             mutate="none", verbose=False):
+    """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
+    scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
+    residual count and seconds"""
+    a = pow2_of(np.asarray(F8[0]))
+    b4 = scale_parts(parts_n(F8, 4), -1.0 / a)
+    jv = Jvp(s, z8, F8, hexp=hexp, central=central, mutate=mutate)
+    x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose)
+    info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2))
+    return parts_n(scale_parts(x, a), 8), info
+
+
+def systems(path, harm, kmax, threads):
+    """release_ls's two systems for harmonic harm at the state in path: the inner one (kfreeze harm - 2, harm..kmax
+    held at the state's values) and the target one (kfreeze harm, harm + 2..kmax held); (z8, meta, s_in, s_tg)"""
+    import mpmath as mp
+    from form_s import HeldS, make_solver_s
+    from octo_corrector import load_o
+    from pinning import band_coeffs, band_field
+    z8, meta = load_o(path)
+    M, nodes = int(meta["M"]), list(meta["nodes"])
+    K = len(nodes)
+    with mp.workdps(60):
+        D = mp.mpf(meta["D_str"])
+    kw = dict(kt=meta.get("kt", 36), kc=meta["kc"], ks=meta["ks"], threads=threads, segs=meta["segs"],
+              mob=meta.get("hmob", 0.0))
+    held_in = list(range(harm, kmax + 1, 2))
+    held_tg = list(range(harm + 2, kmax + 1, 2))
+    co = band_coeffs(np.asarray(z8[0])[:M], np.asarray(z8[1])[:M], M, held_in, exact=True,
+                     rest=[np.asarray(p)[:M] for p in z8[2:]])
+    s_in0 = make_solver_s(D, M, nodes, kfreeze=harm - 2, **kw)
+    s_tg0 = make_solver_s(D, M, nodes, kfreeze=harm, **kw)
+    s_in = HeldS(s_in0, M, K, band_field(co, held_in, M, parts=8))
+    s_tg = HeldS(s_tg0, M, K, band_field(co[1:], held_tg, M, parts=8)) if held_tg else s_tg0
+    return z8, meta, s_in, s_tg
+
+
+def columns(meta):
+    """one unknown of each group of form S's layout (form_s.groups_s): name -> index"""
+    from form_s import groups_s
+    M, K = int(meta["M"]), len(meta["nodes"])
+    g = groups_s(M, K)
+    cols = dict(p1=g["p1"].start, c0=g["c0"].start + 1)
+    for f in "pmc":
+        cols[f"n0{f}"] = g[f"n0{f}"].start + 2
+        cols[f"n{K - 1}{f}"] = g[f"n{K - 1}{f}"].start + 3
+    cols["mh"] = g["mh"].start + 1
+    cols["Delta"] = 2 * M + 3 * M * K + M  # the last unknown
+    return cols
+
+
+def opts(argv, d):
+    from form_s import opts as fo
+    return fo(argv, d)
+
+
+def write(path, rec):
+    with open(path, "a") as fh:
+        fh.write(json.dumps(rec) + "\n")
+
+
+def cmd_jvpcheck(argv):
+    from raw_out import pop_allow, require_raw
+    argv = list(argv)
+    allow = pop_allow(argv)
+    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", hexp="170,200,230", central="0", mutate="none",
+                             bar="1e-45"))
+    path, outdir = pos[0], pos[1]
+    os.makedirs(outdir, exist_ok=True)
+    log = os.path.join(outdir, "nk_jvpcheck.jsonl")
+    require_raw(log, allow=allow)
+    z8, meta, s_in, s_tg = systems(path, int(o["harm"]), int(o["kmax"]), int(o["threads"]))
+    L = len(z8[0])
+    t0 = time.time()
+    F8 = _o8(parts_n(s_in.residual_s(list(z8)), 8))
+    t_res = time.time() - t0
+    from form_s import base_solver
+    base, mu = base_solver(s_in)
+    t0 = time.time()
+    J = base.jacobian_s([np.ascontiguousarray(z8[q]) for q in range(4)], mu)
+    t_jac = time.time() - t0
+    cols = columns(meta)
+    print(f"jvpcheck at {os.path.basename(path)}: D {meta['D_str']}, inner system of h{o['harm']}, L {L}; od residual "
+          f"{t_res:.1f} s, qd Jacobian {t_jac:.1f} s; columns {cols}", flush=True)
+    best = None
+    for he in [int(x) for x in o["hexp"].split(",")]:
+        jv = Jvp(s_in, z8, F8, hexp=he, central=o["central"] == "1", mutate=o["mutate"])
+        errs = {}
+        for nm, j in cols.items():
+            e = np.zeros(L)
+            e[j] = 1.0
+            y = jv(e)
+            from multidouble import qd_axpy
+            col = [np.ascontiguousarray(np.asarray(J[q])[:, j]) for q in range(4)]
+            diff = qd_axpy(-1.0, *col, *parts_n(y, 4))
+            dv = np.asarray(diff[0]) + np.asarray(diff[1])
+            scale = float(np.abs(np.asarray(col[0])).max())
+            errs[nm] = float(np.abs(dv).max() / scale) if scale > 0 else float(np.abs(dv).max())
+        worst = max(errs.values())
+        rec = dict(check="jvp", state=os.path.basename(path), D=meta["D_str"], harm=int(o["harm"]), hexp=he,
+                   central=o["central"] == "1", mutate=o["mutate"], errs=errs, worst=worst, t_res=round(t_res, 2),
+                   t_jac=round(t_jac, 2), t_jvp=round(jv.t / max(jv.n, 1), 2),
+                   utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+        write(log, rec)
+        print(f"  h = 2^-{he}{' central' if o['central'] == '1' else ''}: worst column error {worst:.2e} ("
+              + ", ".join(f"{k} {v:.1e}" for k, v in errs.items()) + f"); {rec['t_jvp']} s per difference", flush=True)
+        best = worst if best is None else min(best, worst)
+    ok = best <= float(o["bar"])
+    print(f"jvp check {'PASS' if ok else 'FAIL'}: best worst-column error {best:.2e} against bar {o['bar']}"
+          f"{' (mutate ' + o['mutate'] + ')' if o['mutate'] != 'none' else ''}", flush=True)
+    return 0 if ok else 1
+
+
+def cmd_probe(argv):
+    from multidouble import od_axpy, qd_axpy
+    from raw_out import pop_allow, require_raw
+    argv = list(argv)
+    allow = pop_allow(argv)
+    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", pc_from="", pc_parts="4", hexp="200", central="0",
+                             max_products="25"))
+    path, outdir = pos[0], pos[1]
+    os.makedirs(outdir, exist_ok=True)
+    log = os.path.join(outdir, "nk_probe.jsonl")
+    require_raw(log, allow=allow)
+    harm, kmax, th = int(o["harm"]), int(o["kmax"]), int(o["threads"])
+    z8, meta, s_in, s_tg = systems(path, harm, kmax, th)
+    L = len(z8[0])
+    tm = {}
+    for npart in (8, 4, 2):
+        t0 = time.time()
+        s_tg.residual_s([np.ascontiguousarray(z8[q]) for q in range(npart)])
+        tm[f"res{npart}"] = round(time.time() - t0, 2)
+    F8 = _o8(parts_n(s_tg.residual_s(list(z8)), 8))
+    nF = maxabs(F8)
+    print(f"probe at {os.path.basename(path)}: D {meta['D_str']}, h{harm} target |F| {nF:.2e}; residuals od "
+          f"{tm['res8']} s, qd {tm['res4']} s, dd {tm['res2']} s", flush=True)
+    # the target's step by its own quad-double LU (the reference: release_ls's qq step)
+    pc_tg = Pc.form(s_tg, z8, parts=4, meta=dict(kfreeze=harm, role="target"))
+    tm["jac4"], tm["qdlu"] = pc_tg.meta["t_jac"], pc_tg.meta["t_lu"]
+    t0 = time.time()
+    a = pow2_of(np.asarray(F8[0]))
+    xr = pc_tg(scale_parts(parts_n(F8, 4), -1.0 / a))
+    tm["qdlu_solve"] = round(time.time() - t0, 3)
+    dref = scale_parts(xr, a)
+    print(f"  qd Jacobian {tm['jac4']} s, QDLu factors {tm['qdlu']} s, one solve {tm['qdlu_solve']} s; "
+          f"reference step |d| {float(np.abs(dref[0]).max()):.2e}, dDelta {float(dref[0][-1]):+.3e}", flush=True)
+    write(log, dict(check="costs", state=os.path.basename(path), D=meta["D_str"], harm=harm, L=L, threads=th, **tm,
+                    F=nF, utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())))
+    pcs = []
+    pc_in = Pc.form(s_in, z8, parts=int(o["pc_parts"]), meta=dict(kfreeze=harm - 2, role="inner"))
+    print(f"  the inner system's {pc_in.meta['parts']}-part Jacobian {pc_in.meta['t_jac']} s", flush=True)
+    write(log, dict(check="costs", state=os.path.basename(path), harm=harm, **{f"jac{o['pc_parts']}_inner":
+                                                                              pc_in.meta["t_jac"]}))
+    pcs.append(("inner Jacobian at the state", pc_in))
+    if o["pc_from"]:
+        z8b, _, s_inb, _ = systems(o["pc_from"], harm, kmax, th)
+        pcs.append((f"inner Jacobian at {os.path.basename(o['pc_from'])}",
+                    Pc.form(s_inb, z8b, parts=int(o["pc_parts"]), meta=dict(kfreeze=harm - 2, role="other state"))))
+    from pinning import band_coeffs
+    M = int(meta["M"])
+    for nm, pc in pcs:
+        d, info = nk_solve(s_tg, z8, F8, pc, max_products=int(o["max_products"]), hexp=int(o["hexp"]),
+                           central=o["central"] == "1", verbose=True)
+        diff = qd_axpy(-1.0, *parts_n(dref, 4), *parts_n(d, 4))
+        dv = np.asarray(diff[0]) + np.asarray(diff[1])
+        e_rel = float(np.abs(dv).max() / np.abs(np.asarray(dref[0])).max())
+        dk = band_coeffs(np.asarray(dv)[:M], np.zeros(M), M, [harm], exact=False)[0]
+        dk_ref = band_coeffs(np.asarray(dref[0])[:M], np.asarray(dref[1])[:M], M, [harm], exact=False)[0]
+        F_after = maxabs(s_tg.residual_s(list(_o8(od_axpy(1.0, *d, *z8)))))
+        rec = dict(check="gcr", pc=nm, state=os.path.basename(path), D=meta["D_str"], harm=harm,
+                   pc_state=pc.meta.get("state"), pc_parts=pc.meta.get("parts"), products=info["products"],
+                   res=info["res"], changes=info["changes"], converged=info["converged"], err_rel=e_rel,
+                   err_dDelta=float(dv[-1]), err_harm=float(max(abs(dk[0]), abs(dk[1]))),
+                   harm_ref=float(max(abs(dk_ref[0]), abs(dk_ref[1]))), F_before=nF, F_after=F_after,
+                   t_jvp=info["t_jvp"], jvp_resid=info["jvp_resid"], t_pc=round(info["t_pc"], 2),
+                   utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+        write(log, rec)
+        print(f"  GCR with the {nm}: {info['products']} products ({info['t_jvp']} s of residuals, {rec['t_pc']} s of "
+              f"solves), |r|/|b| {info['res'][-1] if info['res'] else float('nan'):.1e}; step error {e_rel:.2e} "
+              f"relative, dDelta error {rec['err_dDelta']:.1e}, harmonic-{harm} error {rec['err_harm']:.1e} (of "
+              f"{rec['harm_ref']:.1e}); |F| after the step {F_after:.2e} (from {nF:.2e})", flush=True)
+    return 0
+
+
+def main():
+    cmd = sys.argv[1]
+    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe)[cmd](sys.argv[2:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
