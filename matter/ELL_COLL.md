@@ -1,0 +1,126 @@
+# ℓ = 1 eigenvalues by global Chebyshev–Fourier collocation (#1116): design
+
+The code is `solver/matter/ell_coll.py`. Raw output is in `I1116-<machine>/` of the raw-data repository. This note
+was written before any run on a real state. Its only data are the flat-background toys in `I1116-mac/toy/`
+and three measurements of the states (§4).
+
+## 1. The problem
+
+The background is a DSS solution z of `DSSEll` (ℓ = 1, harmonics k ≤ k_c, parities p, m, ψ odd and a, c even). A
+perturbation δy = e^{λτ} v(τ, x) with v periodic, of the background's parity and with Δ fixed, obeys the linearized
+5-field system. The τ-derivative enters only the p and m equations, as ∂_τ → ∂_τ + λ. So λ enters linearly, and the
+discrete problem is a generalized eigenproblem A v = λ B v. B is singular: it has no rows for a, c, ψ or for the
+boundary rows.
+
+**τ.** The τ discretization is `DSSEll`'s: Galerkin truncation to k ≤ k_c with the parity's harmonics, products formed
+on its N-point grid (N = 4⌈(3k_c + 2)/4⌉) and truncated after every right-hand side. Per x point, the unknowns are
+b = 3(k_c + 1) + 2k_c real coefficients. The transforms are written anew; they share no code with `spec.py`.
+
+**x, interior.** E Chebyshev–Lobatto elements of degree P on [0, x_T], x_T = 1 − u_L, with shared interface values.
+The equations are the divided form y_x = T f(x, y) of `DSSEll.rhs`, linearized analytically and collocated per field:
+- p at each element's points 0 … P−1. Its information comes from the horizon.
+- m, a, c, ψ at points 1 … P.
+
+**x = 0** (multiplied forms; x = 0 is a regular singular point):
+- The rows of x·E_a, x·E_p and x·E_m at x = 0 give δa(0) = 0 and δp(0) = δm(0) = 0. The second solution, x^(−n), is
+  not a polynomial, so the basis excludes it.
+- ψ's row at x = 0 is replaced by the constraint K = 0, which at the centre reads (δp − δm)_x(0) = 0. K is
+  x-independent, so this one row imposes it everywhere. Without it the matrix is singular at every λ
+  (`toy/flat_rows.log`, scheme `all`: σ_min/σ_max ≈ 1e-19).
+- c has no row at x = 0. Its row there is a multiple of a's, and its condition is δc(1) = 0 (c = 1 on the horizon).
+
+**x ∈ [x_T, 1], the horizon element.** This is the regular horizon series to order K. Its unknowns are the Taylor
+coefficients in u = 1 − x, scaled by u_L^j. Its rows are the linearized recursion: p at orders 0 … K, and m, a, c, ψ at
+orders 0 … K−1. Its free data are δm, δa, δψ at x = 1, with δc_0 = 0. Five continuity rows join it at x_T. The
+background's own series coefficients enter the recursion. The rows are triangular in the order, so solves eliminate
+the element by recursion. Only the map Y from free data to coefficients is stored. That is (K + 1) b × (2k_c + 2 +
+k_c), at most 0.15 GB at k_c 127.
+
+**Why the horizon element is needed** (toys, `I1116-mac/toy/`, raw 814868ff7). The second horizon solution is
+p ~ u^μ, with μ = (n/2 − 1 − C₁ − λ − ikω)/(1 + C₁) and C₁ = −c_x(τ, 1). For non-integer μ with Re μ > 0 it is
+bounded and C^⌊Re μ⌋. Polynomials approximate it, and plain collocation loses the horizon condition. On a flat
+background, where the exact spectrum is λ = −(ℓ + j), plain collocation recovers none of −1 … −5, and at n = 14.3
+σ_min/σ_max is 1e-18 at a non-eigenvalue. With the horizon element the errors are 1e-13 to 3e-8 at u_L 0.2. The
+condition that separates the two solutions has strength about u_L^Re μ. At n = 21.3 it fails with u_L 0.05
+(0.05^10.6 ≈ 1e-14) and works with u_L 0.2.
+
+**Eigenvalues.** Shift-invert Arnoldi (ARPACK) is applied to C = (A − σB)^{-1}B, whose eigenvalues are 1/(λ − σ).
+The solve uses a sparse LU of the Chebyshev part bordered by the horizon map (SuperLU), with the horizon element
+eliminated by its recursion. For each eigenvalue the code reports:
+- the residual ‖(A − λB)v‖ / (‖A‖‖v‖);
+- the eigenvalue condition ‖w‖‖v‖/|wᵀBv|, with w from the transposed solve;
+- the harmonic spectrum of v: the norm of each harmonic k over x, per field.
+
+## 2. What this code shares with the shooting path
+
+- the equations (`ell_equations.py`, checked symbolically);
+- the background state z;
+- `DSSEll`'s maps, which evaluate that state between its nodes: the centre series to x₀, its RK4 steps from the
+  nodes, and its horizon series. This gives the background at the Chebyshev points and the background's Taylor
+  coefficients at x = 1.
+
+Nothing else: not the mode matrix, its blocks, the determinant, `ell_orth`'s matching or `ell_eigs`' contour. The
+τ transforms, the operator, its boundary rows, the horizon recursion of the perturbation, the solver and the
+eigensolver are new code.
+
+## 3. Sizes
+
+The x resolution is set by the outgoing (m) wave of the top harmonic, whose wavenumber is k_c ω/(x + c). Across
+[0, 1] it makes 26, 41 and 80 wavelengths at k_c 31 (D 10.5), 55 (D 16) and 127 (D 23) (`I1116-mac/diag/phase.log`).
+At 6 to 10 points per wavelength, that is N_x ≈ 200 to 300, 300 to 450 and 600 to 900. The memory below assumes
+float64 and the banded fill of an LU in x order, 16 N_x P b² bytes.
+
+| k_c | b | N_x | P | unknowns | local τ blocks (GB) | LU fill (GB) | horizon map Y (GB) |
+|---|---|---|---|---|---|---|---|
+| 31 | 158 | 200 | 8 | 31,600 | 0.04 | 0.6 | 0.01 |
+| 31 | 158 | 300 | 12 | 47,400 | 0.06 | 1.3 | 0.01 |
+| 55 | 278 | 300 | 8 | 83,400 | 0.17 | 2.8 | 0.02 |
+| 55 | 278 | 450 | 12 | 125,100 | 0.26 | 6.2 | 0.02 |
+| 127 | 638 | 600 | 8 | 382,800 | 1.82 | 29.1 | 0.15 |
+| 127 | 638 | 900 | 12 | 574,200 | 2.73 | 65.5 | 0.15 |
+
+So k_c 31 and 55 fit on macm3 (21 GB free). k_c 127 needs 30 to 65 GB in this layout. That is more than macm3 has,
+and dh610's 62 GB at the upper end.
+
+## 4. What limits the horizon at large D (measured on the states)
+
+The background's horizon series converges to a radius R (`I1116-mac/diag/hradius.log`: the smallest |c_k|^(−1/k) over the five fields at k = 60). The
+sign pattern of its coefficients (+ + − −, period 4 in k) puts the nearest singularities at u ≈ ±iR, off the real
+axis (`hsing_d23.log`). So the horizon element must have u_L < R. The separation strength is u_L^Re μ, with Re μ at
+λ near λ₁:
+
+| state | R | 1 + C₁ (mean) | Re μ near λ₁ | u_L | u_L^Re μ |
+|---|---|---|---|---|---|
+| k_c 31, D 10.5 | 0.25 | 0.825 | 0.7 | 0.13 | 0.24 |
+| k_c 55, D 16 | 0.17 | 0.835 | 4.7 | 0.09 | 1e-5 |
+| k_c 127, D 23 | 0.087 | 0.984 | 9.6 | 0.06 | 2e-12 |
+
+At D 23 the eigen-condition at the horizon is weak in float64, whatever the method. A shooting matching at u = 0.1
+sees the same factor, 0.1^9.6 ≈ 3e-10. This collocation can at best match the shooting there, unless the horizon
+element runs in higher precision.
+
+## 5. Pass criteria (written before any real-state run)
+
+1. **Planted, flat background** (a = 1, c = 1, p = m = ψ = 0), through the same assembly at k_c 7, n = 14.3 and 21.3.
+   The eigenvalues in the box −5.5 < Re λ < 0.5, |Im λ| < 1.5ω are exactly −(1 + j) − ikω, for j = 0 … 4 and every
+   odd |k| ≤ 1. Each is within 1e-8, and nothing else lies in the box.
+   - Control `--mutate=plain`: the horizon element is replaced by collocation at x = 1. It must fail the bar.
+   - Control `--mutate=noK`: ψ's x = 0 row is restored in place of K. It must fail the bar.
+2. **Translation mode** on a real background. λ = 0 is an exact eigenvalue of the continuous problem
+   (v = ∂_τ y). It is reported with its distance from 0. That distance measures how far the evaluated background is
+   from a solution of this discretization. It is not judged.
+3. **k_c 31, D 10.5** (`I1025-mac/out/sol_l1kc31r1025_D10.5000.npy`, κ 0.7):
+   - λ₁ converges in N_x: two resolutions 1.5× apart agree to 1e-9. This is the Chebyshev convergence bar.
+   - The difference from the shooting root of the same state, 2.873007316352 (`ell_orth.py`, double-double block 12;
+     det M root), is reported. No κ series exists at k_c 31, so this compares a κ 0.7 shooting value with an
+     x-converged one.
+4. **k_c 55, D 16** (K35 and chord-all, κ 0.35):
+   - λ₁ converges in N_x to 1e-9.
+   - Against the κ-extrapolated shooting value r₀ = 2.24494752: PASS if |λ₁ − r₀| ≤ |root(K35) − r₀| = 2.0e-6, that
+     is, if the x-converged value on K35's background is at least as close to r₀ as the shooting at κ 0.35. A larger
+     difference is reported as a discrepancy.
+   - **Two states:** |λ₁(K35) − λ₁(chord-all)| ≤ 1e-8. det M's roots differ by ≥ 3.4e-3 there, and `ell_orth`'s by
+     6.6e-10. If this fails, the global eigenvalue carries the strong-band sensitivity itself.
+5. **k_c 127, D 23** (R0): the eigenvalues in the disc |λ − 0.08| < 0.06, each with its residual, condition number and
+   harmonic spectrum (decaying in k, or peaked near k_c). If the sizes block it, the blocking size with its memory
+   figures.
