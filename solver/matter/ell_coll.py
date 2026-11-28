@@ -444,7 +444,7 @@ class Coll:
         R = np.concatenate(rows); Cc = np.concatenate(cols)
         A = sps.csr_matrix((np.concatenate(va), (R, Cc)), shape=(n, n))
         B = sps.csr_matrix((np.concatenate(vb), (R, Cc)), shape=(n, n))
-        A.sum_duplicates(); B.sum_duplicates()
+        A.sum_duplicates(); B.sum_duplicates(); B.eliminate_zeros()
         log(f"assembled {n} unknowns (Chebyshev {self.nC}, horizon {self.nT}), nnz A {A.nnz}, B {B.nnz}, "
             f"{time.time() - t0:.1f} s")
         # row equilibration (eigenvalues unchanged)
@@ -637,7 +637,9 @@ def eig_near(A, B, sigma, nev=12, tol=1e-13, log=print, left=True, v0=None):
     lam = sigma + 1 / mu
     order = np.argsort(np.abs(lam - sigma))
     lam, V = lam[order], V[:, order]
-    log(f"Arnoldi: {nev} eigenvalues, {time.time() - t0:.1f} s")
+    import resource
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2 ** 30 if sys.platform == "darwin" else 2 ** 20)
+    log(f"Arnoldi: {nev} eigenvalues, {time.time() - t0:.1f} s; peak RSS so far {rss:.2f} GB")
     out = []
     nA = spl.norm(A, 1)
     for i in range(len(lam)):
@@ -646,8 +648,10 @@ def eig_near(A, B, sigma, nev=12, tol=1e-13, log=print, left=True, v0=None):
         res = float(np.linalg.norm(r) / (nA * np.linalg.norm(v)))
         cond = None
         if left not in (None, False, "0") and (left == "all" or i == 0):
-            luT = spl.splu((A - lam[i] * B).T.astype(complex).tocsc(), permc_spec="COLAMD")
-            w = np.random.default_rng(1).standard_normal(A.shape[0]).astype(complex)
+            real = abs(lam[i].imag) == 0.0
+            Mt = (A - lam[i].real * B) if real else (A - lam[i] * B).astype(complex)
+            luT = spl.splu(Mt.T.tocsc(), permc_spec="COLAMD")
+            w = np.random.default_rng(1).standard_normal(A.shape[0]).astype(float if real else complex)
             for _ in range(3):
                 w = luT.solve(w); w /= np.linalg.norm(w)
             den = abs(w.conj() @ (B @ v))
