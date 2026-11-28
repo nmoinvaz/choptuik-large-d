@@ -498,6 +498,11 @@ def cmd_jvpcheck(argv):
     t0 = time.time()
     F8 = _o8(parts_n(s_in.residual_s(list(z8)), 8))
     t_res = time.time() - t0
+    t_lo = {}
+    for npart in (4, 2):
+        t0 = time.time()
+        s_in.residual_s([np.ascontiguousarray(z8[q]) for q in range(npart)])
+        t_lo[npart] = round(time.time() - t0, 2)
     from form_s import base_solver
     base, mu = base_solver(s_in)
     t0 = time.time()
@@ -505,7 +510,7 @@ def cmd_jvpcheck(argv):
     t_jac = time.time() - t0
     cols = columns(meta)
     print(f"jvpcheck at {os.path.basename(path)}: D {meta['D_str']}, inner system of h{o['harm']}, L {L}; od residual "
-          f"{t_res:.1f} s, qd Jacobian {t_jac:.1f} s; columns {cols}", flush=True)
+          f"{t_res:.1f} s (qd {t_lo[4]} s, dd {t_lo[2]} s), qd Jacobian {t_jac:.1f} s; columns {cols}", flush=True)
     best = None
     for he in [int(x) for x in o["hexp"].split(",")]:
         jv = Jvp(s_in, z8, F8, hexp=he, central=o["central"] == "1", mutate=o["mutate"])
@@ -513,7 +518,7 @@ def cmd_jvpcheck(argv):
         for nm, j in cols.items():
             e = np.zeros(L)
             e[j] = 1.0
-            y = jv(e)
+            y = jv((e,))
             from multidouble import qd_axpy
             col = [np.ascontiguousarray(np.asarray(J[q])[:, j]) for q in range(4)]
             diff = qd_axpy(-1.0, *col, *parts_n(y, 4))
@@ -523,6 +528,7 @@ def cmd_jvpcheck(argv):
         worst = max(errs.values())
         rec = dict(check="jvp", state=os.path.basename(path), D=meta["D_str"], harm=int(o["harm"]), hexp=he,
                    central=o["central"] == "1", mutate=o["mutate"], errs=errs, worst=worst, t_res=round(t_res, 2),
+                   t_res_qd=t_lo[4], t_res_dd=t_lo[2],
                    t_jac=round(t_jac, 2), t_jvp=round(jv.t / max(jv.n, 1), 2),
                    utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
         write(log, rec)
