@@ -209,6 +209,11 @@ Real data:
     fit choices, not an error bar.
   - Otherwise: "not a regular κ series at these states' resolution", with the roots.
   - Beside it, not a bar: the unrefined roots (0.0455917, 0.09500769, 0.117824909, K25 none in [0.105, 0.155]).
+  - Where it runs (t5, 2026-11-28 22:45 UTC): the refinements on macm3 (one thread, while R3's roots run), and the
+    three roots on the laptop (surface-laptop-4, its worktree at 0ee1d95d, whose root code is blob for blob this
+    branch's), started before R3's verdict. They are used only if R3 passes by its bar as written; otherwise they
+    are reported as unused. A root on the laptop and one on macm3 can differ by the root determination's own
+    1.8e-5 (#1112 (iv)), which is far below the κ steps (about 0.02 to 0.05) and is added to the per-point error.
 
 Every value the λ-independent lift gives on real data (R1, R2) is labeled *conditional on the reduced operator* here
 and in the posts: it is M's eigenvalue only if the couplings between λ₁ and the lifted floor are negligible in the
