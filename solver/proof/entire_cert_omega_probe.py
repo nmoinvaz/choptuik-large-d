@@ -161,6 +161,9 @@ def q3(rads):
             rows.append((k, float(d / abs(mpc(p1280[k]))), float(d / mp.mpf(rads[1.0][k]))))
         print("    at w_inf and J 1250, |s(960 bits) - s(1280 bits)| / |s| and / rad, where nonzero: "
               + "; ".join(f"k {k}: {v:.2e}, {u:.3g}" for k, v, u in rows if v > 0))
+        e960 = json.load(open(os.path.join(AMP, "scan39J1250p960/sigF_w1.0000_K39_J1250_p960.json")))["sigma_err"]
+        print("    the 960-bit file's stored sigma_err / |s| there: "
+              + "; ".join(f"k {k}: {float(e960[k] / abs(mpc(p1280[k]))):.3g}" for k, v, u in rows if v > 0))
 
 
 def q4(rads):
@@ -187,6 +190,9 @@ def q4(rads):
             u = float(dg / mp.mpf(float(bound)))
             rows.append((k, v, u))
         print("    " + "  ".join(f"k {k}: {v:.3g} (+- {u:.2g})" for k, v, u in rows))
+        b23 = C * r ** 23 / (arb(23) + b).gamma()
+        print(f"    the bound at k = 23 is {b23.str(4)}; the holdT control (sigma_23 x (1 + 1e-6)) moves g_23 by "
+              f"{float(sig[23].abs_upper() * arb('1e-6') / b23):.3g} times it")
 
 
 def main():
