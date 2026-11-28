@@ -186,6 +186,24 @@ Real data:
     the refined states. If it fails with the strong part of F_dd at its floor, the scatter is not the strong band's
     float64 residual.
 
+- **R4, the state-clean κ series at k_c 127, D 23** (t5's go, 2026-11-28; runs only if R3 passes by its criteria above,
+  and otherwise stops with a report). Written before any of its roots.
+  - States: R0 (κ 0.7, 4179 steps; 90d3e655, record d1a3a641), R1 (κ 0.5, 5847; 0124dbd2, 944a8179), R2 (κ 0.35,
+    8351; R3's refined it 1) and K25 (κ 0.25, 11687; #1101's mm5 re-solve, a6360ccc, 19848ea0, named "R3" there).
+  - Each of R0, R1 and K25 is refined as R3 did: `ell_eig_refine.py refine` on `svd_r0`, the same stop rule. Its
+    det M root comes from `i1101_weakdir.py root` (Rust block 12, tol 1e-6) at the refined state, in a bracket
+    around its unrefined root: R0 (0.02, 0.08), R1 (0.06, 0.14), K25 (0.10, 0.22) (K25 had no sign change in
+    [0.105, 0.155], #1101). A bracket without a sign change is widened once to (0.02, 0.25); if it still has none,
+    that point is missing and the series is reported without it.
+  - Per-point error: the larger of R3's two measured values (the refined R2 − chord035 difference and the larger
+    idempotence move). Assumed the same at every κ; that assumption is named in the result.
+  - Pass (a regular κ series): the four roots monotone in κ; the two three-point orders p(0.7, 0.5, 0.35) and
+    p(0.5, 0.35, 0.25) each in [1, 8], and within 0.5 of each other (k_c 55: 3.69 and 3.63). Then r₀ and p by the
+    least-squares fit r₀ + A κ^p (`i1101_weakdir.py order`), with the two triples' extrapolations as a spread over
+    fit choices, not an error bar.
+  - Otherwise: "not a regular κ series at these states' resolution", with the roots.
+  - Beside it, not a bar: the unrefined roots (0.0455917, 0.09500769, 0.117824909, K25 none in [0.105, 0.155]).
+
 Every value the λ-independent lift gives on real data (R1, R2) is labeled *conditional on the reduced operator* here
 and in the posts: it is M's eigenvalue only if the couplings between λ₁ and the lifted floor are negligible in the
 exact problem.
