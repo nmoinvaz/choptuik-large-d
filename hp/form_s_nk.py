@@ -7,7 +7,7 @@ Newton method, Dembo, Eisenstat and Steihaug, SIAM J. Numer. Anal. 19 (1982) 400
 Knoll and Keyes, J. Comput. Phys. 193 (2004) 357, doi:10.1016/j.jcp.2003.08.010).
 
     python3 form_s_nk.py jvpcheck STATE.npz OUTDIR [--harm 5] [--kmax 13] [--threads 2] [--hexp 170,200,230]
-        [--central 0] [--mutate none|delta|scale] [--bar 1e-45]
+        [--central 0] [--mutate none|delta|scale] [--bar 1e-45] [--jac_from DUMP.npz]
     python3 form_s_nk.py probe STATE.npz OUTDIR [--harm 5] [--kmax 13] [--threads 2] [--pc_from STATE2.npz]
         [--pc_parts 4] [--hexp 200]
 
@@ -540,7 +540,7 @@ def cmd_jvpcheck(argv):
     argv = list(argv)
     allow = pop_allow(argv)
     pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", hexp="170,200,230", central="0", mutate="none",
-                             bar="1e-45"))
+                             bar="1e-45", jac_from=""))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "nk_jvpcheck.jsonl")
@@ -558,7 +558,15 @@ def cmd_jvpcheck(argv):
     from form_s import base_solver
     base, mu = base_solver(s_in)
     t0 = time.time()
-    J = base.jacobian_s([np.ascontiguousarray(z8[q]) for q in range(4)], mu)
+    if o["jac_from"]:
+        # a dump's quad-double Jacobian of the same system at the same state (form_s_nk.py dump, by any kernel that
+        # bitcmp found equal)
+        dj = np.load(o["jac_from"])
+        if json.loads(str(dj["meta"]))["state"] != os.path.basename(path):
+            raise SystemExit(f"{o['jac_from']} is a dump at another state")
+        J = [np.asarray(dj[f"jac4_{q}"]) for q in range(4)]
+    else:
+        J = base.jacobian_s([np.ascontiguousarray(z8[q]) for q in range(4)], mu)
     t_jac = time.time() - t0
     cols = columns(meta)
     print(f"jvpcheck at {os.path.basename(path)}: D {meta['D_str']}, inner system of h{o['harm']}, L {L}; od residual "
