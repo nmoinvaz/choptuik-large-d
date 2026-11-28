@@ -172,3 +172,27 @@ The size is chosen before the run. Nothing watches memory and kills the process.
      for the κ → 0 eigenvalue. If it is about 0.07, the backgrounds themselves differ by that much in effect, and
      the collocation inherits it.
 6. Each eigenvalue's harmonic spectrum is reported: decaying in k, or peaked near k_c.
+
+**Pilot on macm3** (t5, 2026-11-28, written before it runs). It runs after the k_c 55 series: 3 threads, nice 10, a 3 h
+cap for the pair. It starts only when macm3 shows at least 17 GB free; `vm_stat` and `memory_pressure` are logged every
+60 s beside it, and nothing watches memory to kill anything. Two runs on R0, condensed, P 12, u_L 0.06, K 100,
+σ 0.08, nev 10: E 16 (193 points, about 12 GB by the model) and then E 20 (241 points, about 15 GB).
+
+What 241 points can show:
+- That the k_c 127 problem runs at this size: memory per point and time, to size the main run.
+- Whether the two known eigenvalues appear: the translation mode at λ = 0 and the gauge mode at R0's mean of
+  1 − c_x(1), 0.9836 (`I1116-mac/diag/hradius.log`). At k_c 31 the gauge mode came out at that mean (0.825080 against
+  0.8250). At 25 points neither appeared.
+- The eigenvalues in the disc |λ − 0.08| < 0.06, with residuals, the reduced-problem condition and harmonic spectra.
+- How far λ₁ moves from 193 to 241 points.
+
+What it cannot show: convergence in N_x. 241 points give about 3 points per wavelength of the top harmonic (80
+wavelengths), and the convergence bar needs at least 450. Nor R2's value, nor a final reading for #1112.
+
+Pass criteria:
+- P-a: both runs finish inside the cap; peak RSS per point reported.
+- P-b: every reported eigenvalue has relative residual ≤ 1e-10.
+- P-c: the translation mode within 1e-3 of 0 and the gauge mode within 1e-3 of 0.9836. If either is missing, the
+  pilot is under-resolved, and no eigenvalue is read against #1112.
+- P-d: if P-c holds and |λ₁(241) − λ₁(193)| < 1e-3, λ₁ is compared with 0.0456 and 0.1178 as a provisional,
+  unconverged reading. Otherwise the pilot reads nothing about #1112.
