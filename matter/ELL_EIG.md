@@ -1,0 +1,173 @@
+# ℓ = 1 eigenvalues without det M: design (#1115)
+
+Status: design note, written before the prototype and before any run it judges. The diagnostics it cites are in
+`I1115-mac/diag/` of the raw-data repository (`ladder.py`, `ladder.log`). The issue is #1115; the notes it builds on
+are [ELL_ORTH.md](ELL_ORTH.md) (#1111 stage 2) and [ELL.md](ELL.md) §6.
+
+## 1. Why M's small singular values do not depend on λ
+
+The question of the issue: bad column scaling of the centre's high harmonics, which an equilibration fixes, or
+near-dependent solutions, which need a reformulation. The data say near-dependent solutions.
+
+The tests ran on the float64 block caches of #1111 stage 2 at k_c 55, D 16 (block 12 in double-double, rounded), with
+k_c 31, D 10.5 beside them (`ladder.log`):
+
+| test | result | reading |
+|---|---|---|
+| (1) the centre map G's decaying singular values for κ 0.7, 0.5, 0.35, 0.25 (2565 to 7173 RK4 steps) | equal to 0.01 in log10 | not RK dissipation |
+| (2) the matching A = [−Q_G, Q_H] (orthonormal bases at node 11) at λ 2.2435, 2.2448, 2.2470 | its 11 values from 1e-8.8 to 1e-10.8 move by ≤ 0.01 in log10 with λ; K35 and chord-all agree to 0.01 | the ladder is fixed in λ and in the state |
+| (2), κ dependence | the deepest value is 1e-9.6 at κ 0.7 and 1e-10.8 to 1e-11.1 at κ ≤ 0.5 | the bottom of the ladder moves with the RK step |
+| (3) each centre column's image at node 11, alone | residual outside span(H) between 0.28 and 0.58 for all 111 columns; q harmonic 55's image is 1.2e-4 of the largest | no single harmonic is near-regular at the horizon |
+| (4) G with its columns normalized | the decaying values rise by about 2 decades (bottom 1e-8.5 to 1e-6.4, k_c 55; 1e-7.0 to 1e-3.9, k_c 31) | column scale is a part of the decay; most of it is cancellation |
+
+A is built from orthonormal bases, so no scaling of the centre data, the nodes or the horizon data enters it. Its
+ladder is therefore a set of near-intersections of the centre-regular and horizon-regular subspaces at node 11:
+combinations of high-harmonic ψ data whose images lie close to span[the other images, the horizon basis]. #1025 found
+the same in M: normalizing the centre columns changed nothing.
+
+## 2. Solve conditioning or eigenvalue conditioning
+
+Two different failures can make an eigensolver on M(λ) miss λ₁.
+
+- **Solve conditioning.** The exact M(λ) has a well-conditioned eigenvalue, but the computed M(λ)⁻¹V is wrong because M
+  has small singular values that float64 does not resolve. Beyn's A₀ then fills with noise and its rank saturates.
+  This is `planted_ill`: the floor is a direct summand (or a Schur complement of a well-conditioned chain) with no
+  eigenvalue of its own and no coupling to the true one.
+- **Eigenvalue conditioning.** The exact M(λ; z) has the eigenvalue, but the eigenvalue moves with the state z by more
+  than the tolerance. No solve repairs this, because the exact answer itself moves.
+
+The data at k_c 55 and 127 are of the second kind:
+
+- Stage 1 of #1111 built M in double-double from each float64 state. ln|det M(2.238)| is −1591.07158 for K35 and
+  −1591.88364 for chord-all, with the five LU variants within 3e-12, and the roots are ≥ 3.4e-3 apart. So the exact
+  operators of the two states have different zeros.
+- #1112 case (i) moved R0 (k_c 127, D 23) by one chord step on its own map: |dz| 8.07e-13, all in the strong band. det
+  M's root moved by 5.3e-4, about 6.6e8 per unit |dz|.
+- #1105 (k_c 55, D 16): the states' |F| ≈ 1.8e-10 lies in the weak selection pair, and blocks 0–9 carry 2e-14 in
+  float64 and in double-double alike. So the strong band is pinned only at the float64 rounding of the residual, and
+  a strong-band move of 1e-12 is within that.
+- #1025: λ₁'s zero sits at the ladder's bottom. Its singular value passes down through the ladder and the member that
+  goes to zero is a hybrid. The floor lift by size alone moved the root by a fixed +1.44e-2, the same at references
+  0.1, 0.01 and 0.001 from the root, because it lifted that member.
+
+So λ₁ of M(z) is ill-conditioned in z: it hybridizes with the ladder, and the couplings are set at the level of the
+state's rounding. Beyn's method with an exact solve returns the zeros of det M(λ; z), which scatter between states as
+det M's roots do.
+
+**Consequence for the candidate fixes of the issue.** Each is exactly equivalent to M, so each keeps M's eigenvalues:
+
+| fix | what it changes | why it cannot meet acceptance 3 |
+|---|---|---|
+| per-harmonic scaling of the centre data | the rounding of the solve | A is already scale-free and has the ladder; (4) lifts it 2 decades only |
+| more shooting nodes | the rounding of the products | det M = det[−G, H] for any node set (ELL_ORTH.md) |
+| an orthonormal (Riccati) transfer per block | the rounding of the subspace | this is `ell_orth.py`'s sweep; its floor-0 roots are det M's (#1111: 0.11782, 0.12759) |
+| a matched inward/outward split (#1083) | where the matching is formed | det of the matching at another node is det M times a nonzero analytic factor; #1083 fixed a cancellation in forming det at low D |
+
+They remain useful for the solve inside the eigensolver, where they decide whether Beyn's A₀ is noise.
+
+What can change λ₁ is a change of the state or of the operator:
+
+- **(S) a refined state.** The cause is the state's strong-band indeterminacy. A double-double residual
+  (`i1101_weakdir.py ddres` exists) and chord steps on the stored SVD's strong band would pin the strong coordinates
+  below 1e-15. With the measured 6.6e8 per unit |dz| that would bound the scatter by about 1e-6. This changes no
+  operator: λ₁ stays the discrete eigenvalue of M.
+- **(R) a reduced operator.** Remove the near-solutions from the matching. The tail drop of #1111 does this by the gap
+  in the residuals ρ, which exists at k_c 55 and not at k_c 127. A lift of the floor (below) does it by λ-independence
+  instead, which has not been tested at k_c 127. A reduced root is the root with the hybridization removed. It equals
+  M's eigenvalue only if the couplings are negligible in the exact problem, so it is *conditional* on that.
+
+## 3. The prototype (`solver/matter/ell_eig.py`)
+
+A nonlinear eigensolver for an analytic T(λ) on a disc, generic over a solve of T(z)X = V:
+
+1. **Beyn's contour integral** (Beyn 2012): the moments A_k = (2πi)⁻¹ ∮ λ^k T(λ)⁻¹V dλ by the trapezoid rule on N
+   points (conjugate symmetry halves them for a real T), rank by the singular values of A₀ above a relative and an
+   absolute bar, the eigenvalues from the reduced pencil, and the N/2 rule as an error estimate.
+2. **Polish** of each one by residual inverse iteration (Neumaier 1985) and by Newton's method on the bordered system
+   [T(λ), T′(λ)x; uᴴ, 0] (Ruhe 1973's successive linear problems are the fallback already in `ell_eigs.py`).
+3. **The fix for the solve: a lift selected by λ-independence.** At two real references λ_a, λ_b on the disc's
+   diameter, the singular triplets of T with σ < τ σ_max at both. A triplet is lifted only if its σ agrees between the
+   references within δ_σ in log10 and its left and right vectors span the same subspaces there (largest principal angle
+   below θ). The lift is W = σ_max U_f V_fᴴ, fixed, so T + W stays analytic. A floor that is λ-independent and
+   decoupled keeps every eigenvalue under the lift (det(T + W) = det T times a nonzero factor), while the solve becomes
+   well-conditioned. λ₁'s hybrid member, which moves with λ, is not lifted. This differs from `ell_eigs.floor_lift`
+   (size alone), which lifted that member at k_c 55, D 17.
+
+Real-data operator: T(λ) = M(λ), assembled from the 13 blocks, each a barycentric Chebyshev interpolant in λ of the
+cached real blocks (every block is an entire function of λ; `ell_orth.ChebAll`). Complex λ comes from the interpolant,
+checked by a second node count. T′ comes from the interpolant's derivative.
+
+## 4. Pass criteria (fixed here, before any data)
+
+Planted (the same code path as the real data):
+
+- **P1** `planted` (`ell_eigs.py`'s quadratic family, n 40): every true eigenvalue inside found within 1e-10 after the
+  polish, none extra. Control `--mutate=beyn` (λ weight dropped from A₁) must fail.
+- **P2** `planted_ill` at rel 1e-2, 1e-13, 1e-17, decoupled and coupled, the cases and bar of `ell_eigs.py` (polished
+  eigenvalues inside, merged within 1e-8, equal to the true ones inside within 1e-8): all 12 pass with the
+  λ-independent lift, and at least one of the 1e-13 or 1e-17 cases fails without it (`--mutate=nolift`).
+- **P3** `planted_hyb` (new): planted_ill's decoupled operator at rel 1e-13 with the floor coupled to T₀ at strength
+  η, chosen so that the Schur shift (η²/ε)|C||D| is 1e-4 of |T₀|. The exact eigenvalue near T₀'s then comes from the
+  Schur complement T₀ − η² C (εE)⁻¹ D of the planted factors, which is well-conditioned. Pass: that exact eigenvalue
+  differs from T₀'s by more than 1e-6, and the lifted eigenvalue is T₀'s within 1e-8. This states what the lift computes when the floor is hybridized. A second control,
+  `--mutate=sizelift` (selection by size alone, as `floor_lift`), must lift the hybrid member and miss T₀'s eigenvalue
+  by more than 1e-6.
+
+Real data:
+
+- **R1** k_c 55, D 16, K35 and chord-all on their cached blocks (9 Chebyshev nodes on [2.2435, 2.2470]):
+  - the interpolant at the disc's points differs from a 7-node interpolant by ≤ 1e-12 of max |block|, else refused;
+  - Beyn with the λ-independent lift, disc |λ − 2.24525| = 1.5e-3: the eigenvalues inside, their count and their
+    N/2-rule differences;
+  - pass if one real eigenvalue inside is within 1e-8 of the tail-drop root of its state (K35 2.2449455100, chord-all
+    2.2449455094, λ_ref lo) and the two states' values are within 1e-8 of each other. This is the issue's
+    "reproduce k_c 55's λ₁ to 1e-8". If the lifted value differs from the tail drop by more than 1e-8 but agrees
+    between the states, it is reported as a second reduction, with the difference: the tail drop's own λ_ref spread
+    is 1.5e-7, and the two need not coincide.
+  - control: the same run without the lift. Its eigenvalues inside are reported; none is expected within 1e-5 of the
+    tail-drop root (det M has no root in (2.2436, 2.2469) for either state, ELL_ORTH.md).
+- **R2** k_c 127, D 23 on R0, R1, R2 and chord035 (chord035 and R2 share the 8351-step map):
+  - the count and places of the eigenvalues in the disc 0.04–0.13 (centre 0.085, radius 0.05), with and without the
+    lift;
+  - the lift's selection reported per state (how many triplets pass each criterion, and the gap between lifted and
+    kept in log10 σ and in λ-variation); a selection without a factor-10 gap in λ-variation is reported as no clean
+    floor, as the tail drop's ρ was;
+  - pass (the issue's acceptance 3) if R2 and chord035 have an eigenvalue within 1e-6 of each other. R0 and R1 lie on
+    other step maps, so their κ difference enters; their agreement is reported against the κ spread of k_c 55
+    (2.1e-5 between κ 0.7 and 0.35), not held to 1e-6.
+  - otherwise the stated reason, from the data of §2: the eigenvalue's sensitivity to the state times the state's
+    strong-band indeterminacy.
+- **R3 (proposed, needs t5's word)** the refined-state test (S): R2 and chord035, each refined by chord steps on R0's
+  stored SVD (strong band, s/s_max ≥ 1e-5) with the double-double residual, until the strong part of F_dd stops
+  falling by 2× per step (at most 6 steps). Pass if their det M roots then agree to 1e-5, and each refined root moves
+  by less than 1e-5 under one more step (idempotence). Control: the same steps with the float64 residual must leave
+  the roots ≥ 1e-3 apart (#1110's 9.8e-3). If (S) passes, λ₁ of M is fixed for the discrete system, and R2's
+  eigensolver run is repeated on the refined states.
+
+## 5. multisolver `eig`
+
+A module `eig` in `~/Source/multisolver` on a branch, generic over a trait that solves T(z)X = V at complex z:
+
+- `trait Pencil { fn n(&self) -> usize; fn solve(&self, z: C64, v: &[C64], p: usize) -> Result<Vec<C64>, String>;
+  fn apply(&self, z: C64, x: &[C64]) -> Result<Vec<C64>, String>; fn deriv(&self, z: C64, x: &[C64]) -> ... }`
+  (solve for Beyn and the residual inverse iteration, apply and deriv for the residual and the bordered Newton);
+- `beyn(&P, centre, radius, n_points, probes, opts) -> BeynReport` (eigenvalues, the singular values of A₀, the rank,
+  the N/2-rule estimate);
+- `rii` (residual inverse iteration) and `bordered_newton` for one eigenpair;
+- planted tests: a quadratic family against its companion linearization; a planted floor that is decoupled (as P2);
+  each with a control that must fail (the λ weight dropped from A₁; the rank bar set to 0; the polish without the
+  derivative). Complex arithmetic in f64, as `winding` does; the precision traits are not needed for this step.
+
+A pull request, not merged by this task, and no release.
+
+## 6. multishoot
+
+Step 4 of the issue applies only if step 2 shows the fix belongs in the engine. By §2 the fix for acceptance 3 is not
+in the solve, so step 4 is not taken unless R2 or R3 says otherwise.
+
+## References
+
+W.-J. Beyn, An integral method for solving nonlinear eigenvalue problems, Linear Algebra Appl. 436 (2012) 3839;
+A. Neumaier, Residual inverse iteration for the nonlinear eigenvalue problem, SIAM J. Numer. Anal. 22 (1985) 914;
+A. Ruhe, Algorithms for the nonlinear eigenvalue problem, SIAM J. Numer. Anal. 10 (1973) 674 (as cited in
+`ell_eigs.py`).
