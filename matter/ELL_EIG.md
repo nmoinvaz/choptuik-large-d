@@ -215,3 +215,32 @@ W.-J. Beyn, An integral method for solving nonlinear eigenvalue problems, Linear
 A. Neumaier, Residual inverse iteration for the nonlinear eigenvalue problem, SIAM J. Numer. Anal. 22 (1985) 914;
 A. Ruhe, Algorithms for the nonlinear eigenvalue problem, SIAM J. Numer. Anal. 10 (1973) 674 (as cited in
 `ell_eigs.py`).
+
+## Results (in progress)
+
+Raw output: `I1115-mac/` (diagnostics, the refinement pilot, R1) and `I1115-macm3/` (R2, R3). Status: numerical
+evidence.
+
+**Planted tests** (`ell_eig.py`, the Mac):
+
+| test | result | verdict |
+|---|---|---|
+| P1 `planted`, 6 eigenvalues inside | 6 found within 1e-10, none extra; `--mutate=beyn` and `nopolish` exit 1 | PASS |
+| P2 `planted_ill`, λ-independent lift | 12 of 12 cases; `--mutate=nolift` exits 1 | PASS |
+| P3a `planted_hyb`, coupled floor | λ-independent lift 2.6e-5 from the exact eigenvalue (bar 1e-8) | FAIL (the finding of §3) |
+| P3b `planted_hyb`, weak eigenvalue | λ-independent lift 2.7e-11 from T₀'s; `--mutate=sizelift` loses it | PASS |
+
+**R1, k_c 55, D 16** (node-11 family, disc |λ − 2.24525| = 1.5e-3, N 32, p 12; interpolation check 1.8e-13):
+
+| state, lift | eigenvalues inside, converged |
+|---|---|
+| K35, λ-independent (36 of 54 lifted, 18 excluded) | 2.2453056, 2.2454041, 2.2455219, 2.2457338, 2.2462532 |
+| chord-all, λ-independent (36 of 54) | the same five, 2e-10 to 6e-9 from K35's |
+| K35, size (54 of 54; rank saturated at 12) | 12 values from 2.245272 to 2.246569 |
+| K35, none | rank 7, no polish converged (residual 4e-6) |
+
+R1 fails its bar: no eigenvalue is within 1e-8 of the tail-drop root 2.2449455100. The lifted values are
+*conditional on the reduced operator* and, by §3's rule (18 excluded members), ambiguous. In the node-11 form the
+deep columns turn with λ (ELL_ORTH.md: up to 7e3 per unit λ), so a lift fixed at one point does not stay aligned
+with the floor across the disc and makes eigenvalues of its own. They agree between the two states because the
+ladder does.
