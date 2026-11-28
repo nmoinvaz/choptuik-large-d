@@ -163,19 +163,37 @@ def det_M(B):
 
 
 class Reduced:
-    """f(lam) = det(P^T [-Q_d(lam), Q_H(lam)]) with V_d and P fixed at a reference lam (module docstring)"""
+    """f(lam) = det(P^T [-Q_d(lam), Q_H(lam)]), V_d and P fixed at a reference lam (module docstring):
+    theta0 splits the centre map's singular values (relative) into regular (kept) and decaying; of the decaying
+    images, the combinations whose residual outside span[regular images, horizon] is at least floor are kept too"""
 
-    def __init__(self, Bref, theta, lref=None):
-        self.theta = 0.0 if MUTATE == "keepall" else float(theta)
-        self.lref = lref
+    def __init__(self, Bref, theta0=1e-2, floor=1e-7):
+        self.theta0, self.floor = float(theta0), float(floor)
+        if MUTATE == "keepall":
+            self.floor = 0.0
         Q, T, self.logdiag = centre_map(Bref)
         U, s, Vt = np.linalg.svd(T)
         self.s = s / s[0]
-        keep = self.s >= self.theta
-        if MUTATE == "nodrop":
-            keep[:] = True
-        self.Vd = Vt[keep].T.copy()
-        self.n_d = int(keep.sum())
+        reg = self.s >= self.theta0
+        V0, Vl = Vt[reg].T, Vt[~reg].T
+        self.n_reg = int(reg.sum())
+        QH, _ = qrp(Bref[-1])
+        if Vl.shape[1]:
+            Q0, _ = sweep(Bref, V0)
+            Pi = np.linalg.qr(np.hstack([Q0, QH]))[0]
+            Y = Q @ U[:, ~reg]                                  # the decaying images G v_j / s_j, orthonormal
+            _, rho, Wt = np.linalg.svd(Y - Pi @ (Pi.T @ Y), full_matrices=False)
+            keep = rho >= self.floor
+            if MUTATE == "nodrop":
+                keep[:] = True
+            self.rho = rho
+            # centre directions of the kept combinations: Y W^T = G Vl diag(1/s) W^T
+            Vk = Vl @ (Wt[keep] / self.s[~reg]).T
+            self.Vd = np.hstack([V0, Vk / np.linalg.norm(Vk, axis=0)]) if keep.any() else V0
+        else:
+            self.rho = np.zeros(0)
+            self.Vd = V0
+        self.n_d = self.Vd.shape[1]
         self.P = np.linalg.qr(self.A(Bref))[0]
 
     def A(self, B):
@@ -184,11 +202,15 @@ class Reduced:
         return np.hstack([-Qd, QH])
 
     def f(self, B):
+        """(sign, ln|f|, smallest singular value of A (the over-determined residual), smallest and next singular
+        values of P^T A)"""
         A = self.A(B)
         P = np.linalg.qr(A)[0] if MUTATE == "lref" else self.P
-        s, l = np.linalg.slogdet(P.T @ A)
+        PA = P.T @ A
+        s, l = np.linalg.slogdet(PA)
         sv = np.linalg.svd(A, compute_uv=False)
-        return float(s), float(l), float(sv[-1]), float(sv[-2])
+        sp = np.linalg.svd(PA, compute_uv=False)
+        return float(s), float(l), float(sv[-1]), float(sp[-1]), float(sp[-2])
 
 
 def brent(g, lo, hi, tol, maxev, glo=None, ghi=None):
@@ -226,6 +248,114 @@ def opts(argv):
                                                              if a.startswith("--") and "=" in a)
 
 
+class BlockCache:
+    """the blocks of one system by lam, computed once and kept in memory and (with a directory) on disk"""
+
+    def __init__(self, S, z, info, b12="f64", cache=None, tag="state", log=print):
+        self.S, self.z, self.info, self.b12, self.cache, self.tag, self.log = S, z, info, b12, cache, tag, log
+        self.mem = {}
+        self.E = None
+        self.n_new = 0
+        self.sec = 0.0
+        self.cheb = None
+        self.direct_b12 = b12
+        if b12 != "f64":
+            import ell_ddm
+            self.E = ell_ddm.DDEll(S)
+        if cache:
+            os.makedirs(cache, exist_ok=True)
+        if b12.startswith("cheb"):
+            _, a, b, m = b12.split(":")
+            self.direct_b12 = "fast"
+            self.cheb = Cheb12(self, float(a), float(b), int(m))
+
+    def fn(self, lam, b12):
+        return os.path.join(self.cache, f"{self.tag}_{b12}_lam{float(lam)!r}.npz") if self.cache else None
+
+    def direct(self, lam, b12=None):
+        """the blocks computed (or loaded) with block 12 by b12 (default: the direct kind, f64 or fast/ddm)"""
+        b12 = b12 or self.direct_b12
+        lam = float(lam)
+        key = (lam, b12)
+        if key in self.mem:
+            return self.mem[key]
+        fn = self.fn(lam, b12)
+        if fn and os.path.exists(fn):
+            d = np.load(fn)
+            if float(d["F"]) == self.info["F"] and int(d["steps"]) == self.info["steps"]:
+                self.mem[key] = [d[f"arr_{i}"] for i in range(NB)]
+                return self.mem[key]
+        t0 = time.time()
+        B, dd12 = blocks_at(self.S, self.z, lam, b12, self.E)
+        dt = time.time() - t0
+        self.sec += dt
+        self.n_new += 1
+        self.log(f"    blocks at lam {lam!r}: {dt:.0f} s (b12 {b12})")
+        if fn:
+            np.savez(fn, *B, lam=lam, F=self.info["F"], steps=self.info["steps"])
+        self.mem[key] = B
+        return B
+
+    def __call__(self, lam):
+        if self.cheb is None:
+            return self.direct(lam)
+        lam = float(lam)
+        B = list(self.direct(lam, "f64")[:NB - 1])
+        return B + [self.cheb(lam)]
+
+
+class Cheb12:
+    """block 12 in double-double at m Chebyshev points of the first kind on [a, b], interpolated in lam by the
+    barycentric formula (block 12 is an entire function of lam); check() compares one more direct block with it"""
+
+    def __init__(self, cache, a, b, m=9):
+        self.a, self.b, self.m = float(a), float(b), int(m)
+        k = np.arange(m)
+        th = (2 * k + 1) * np.pi / (2 * m)
+        self.x = 0.5 * (a + b) + 0.5 * (b - a) * np.cos(th)
+        self.w = (-1.0) ** k * np.sin(th)
+        self.V = [cache.direct(float(x))[-1] for x in self.x]
+
+    def __call__(self, lam):
+        d = lam - self.x
+        if np.any(d == 0):
+            return self.V[int(np.argmin(np.abs(d)))].copy()
+        c = self.w / d
+        out = np.zeros_like(self.V[0])
+        for ci, Vi in zip(c, self.V):
+            out += ci * Vi
+        return out / np.sum(c)
+
+    def check(self, cache, lam):
+        Bd = cache.direct(float(lam))[-1]
+        return float(np.max(np.abs(self(lam) - Bd)) / np.max(np.abs(Bd)))
+
+
+def root_one(R, cache, lo, hi, tol, maxev, out=None):
+    """the root of R's f in (lo, hi) by Brent on sign exp(ln|f| - ref), ref the larger end's ln|f|; returns a record"""
+    t0 = time.time()
+    recs = {}
+
+    def ev(lam):
+        if lam not in recs:
+            s, l, smin, p1, p2 = R.f(cache(lam))
+            recs[lam] = dict(lam=lam, sign=s, ln=l, smin_A=smin, smin_PA=p1, next_PA=p2)
+            if out:
+                out(dict(kind="eval", **recs[lam]))
+        return recs[lam]
+    a, b = ev(lo), ev(hi)
+    ref = max(a["ln"], b["ln"])
+    g = lambda lam: ev(lam)["sign"] * np.exp(ev(lam)["ln"] - ref)
+    root, br, evs = brent(g, lo, hi, tol, maxev, g(lo), g(hi))
+    rec = dict(kind="root", root=root, bracket=list(br), width=br[1] - br[0], n_eval=len(recs),
+               status="tol" if root is not None else ("nosign" if a["sign"] == b["sign"] else "maxev"),
+               sec=round(time.time() - t0, 1))
+    if root is not None:
+        e = recs[min(recs, key=lambda x: abs(x - root))]
+        rec.update(smin_A_at_root=e["smin_A"], next_PA_at_root=e["next_PA"])
+    return rec
+
+
 def blockscmd(argv):
     args, o = opts(argv)
     src, st, D, lams, outd = args[0], args[1], float(args[2]), [float(v) for v in args[3].split(",")], args[4]
@@ -260,9 +390,79 @@ def blockscmd(argv):
     return 0
 
 
+def blob(path):
+    import subprocess
+    return subprocess.run(["git", "hash-object", "--no-filters", path], capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def rootcmd(argv):
+    args, o = opts(argv)
+    src, st, D, lo, hi, outf = args[0], args[1], float(args[2]), float(args[3]), float(args[4]), args[5]
+    if "pin" in o:
+        pst, psrc = o["pin"].split(",")
+        bst, bsrc = blob(st), blob(src)
+        print(f"pins: state {bst} (wanted {pst}), stub or map {bsrc} (wanted {psrc})", flush=True)
+        if not (bst.startswith(pst) and bsrc.startswith(psrc)):
+            print("a pin differs: refused", flush=True)
+            return 3
+    theta0 = float(o.get("theta0", 1e-2))
+    floors = [float(v) for v in o.get("floors", "1e-7").split(",")]
+    lrefs = [lo if v == "lo" else hi if v == "hi" else float(v) for v in o.get("lrefs", "lo").split(",")]
+    tol, maxev, b12 = float(o.get("tol", 1e-10)), int(o.get("maxev", 30)), o.get("b12", "f64")
+    tag = o.get("tag", os.path.basename(st).replace(".npy", ""))
+    S, z, info = load(src, st, D)
+    print(info["msg"], flush=True)
+    if not info["same"]:
+        return 3
+    cache = BlockCache(S, z, info, b12, o.get("cache"), tag, log=lambda m: print(m, flush=True))
+    if cache.cheb is not None:
+        xc = cache.cheb.a + 0.37 * (cache.cheb.b - cache.cheb.a)
+        err = cache.cheb.check(cache, xc)
+        print(f"block 12 interpolated from {cache.cheb.m} double-double nodes on [{cache.cheb.a!r}, {cache.cheb.b!r}]: "
+              f"at lam {xc!r} max |interpolated - direct| / max |direct| = {err:.2e} (bar 1e-12)", flush=True)
+        if not err <= 1e-12:
+            print("the interpolation misses its bar: refused", flush=True)
+            return 3
+        if not (cache.cheb.a <= lo and hi <= cache.cheb.b):
+            print("the bracket is not inside the interpolation interval: refused", flush=True)
+            return 3
+    print(f"bracket ({lo!r}, {hi!r}), theta0 {theta0:g}, floors {floors}, lam_ref {lrefs}, tol {tol:g}, b12 {b12}, "
+          f"mutate {MUTATE or 'none'}", flush=True)
+    rc = 0
+    with open(outf, "a") as fo:
+        def out(r):
+            fo.write(json.dumps(r) + "\n")
+            fo.flush()
+        for lref in lrefs:
+            for fl in floors:
+                t0 = time.time()
+                R = Reduced(cache(lref), theta0, fl)
+                head = dict(D=D, kc=info["kc"], state=os.path.basename(st), tag=tag, steps=info["steps"], F=info["F"],
+                            theta0=theta0, floor=R.floor, lref=lref, b12=b12, mutate=MUTATE, n_reg=R.n_reg,
+                            n_d=R.n_d, n_dropped=int(np.sum(R.rho < R.floor)),
+                            rho_kept_min=float(R.rho[R.rho >= R.floor].min()) if np.any(R.rho >= R.floor) else None,
+                            rho_dropped_max=float(R.rho[R.rho < R.floor].max()) if np.any(R.rho < R.floor) else None,
+                            rho=[float(v) for v in R.rho])
+                rec = root_one(R, cache, lo, hi, tol, maxev, out=lambda r: out(dict(head, **r)))
+                rec = dict(head, **rec, sec_total=round(time.time() - t0, 1))
+                out(rec)
+                print(f"  lam_ref {lref!r} floor {R.floor:g}: n_reg {R.n_reg}, n_d {R.n_d} ({rec['n_dropped']} dropped, "
+                      f"kept rho >= {rec['rho_kept_min']}, dropped rho <= {rec['rho_dropped_max']}): root "
+                      f"{rec['root']!r} ({rec['status']}, bracket width {rec['width']:.1e}, {rec['n_eval']} evaluations); "
+                      f"at the root: smallest sv of A {rec.get('smin_A_at_root', float('nan')):.2e}, next sv of P^T A "
+                      f"{rec.get('next_PA_at_root', float('nan')):.2e}", flush=True)
+                if rec["status"] != "tol":
+                    rc = 4
+    print(f"blocks computed {cache.n_new} ({cache.sec:.0f} s)", flush=True)
+    return rc
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "blocks":
         sys.exit(blockscmd(sys.argv[2:]))
+    if cmd == "root":
+        sys.exit(rootcmd(sys.argv[2:]))
     print(__doc__)
     sys.exit(2)
