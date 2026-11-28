@@ -128,3 +128,39 @@ element runs in higher precision.
 5. **k_c 127, D 23** (R0): the eigenvalues in the disc |λ − 0.08| < 0.06, each with its residual, condition number and
    harmonic spectrum (decaying in k, or peaked near k_c). If the sizes block it, the blocking size with its memory
    figures.
+
+## 6. The k_c 127 run: plan and pass criteria (written before it runs; t5 assigns the machine)
+
+**Code.** The condensed horizon element (`eig --condensed=1`; classes `HorizonRec` and `Condensed`). The horizon rows
+are solved order by order, and only the map Y from the free data is kept. The Chebyshev part is factored with Y as a
+dense border. At k_c 31, 81 points it gives the explicit assembly's λ₁ to every printed digit, 2.873006899400, with
+19 million nonzeros in the LU against 65 million and 0.68 GB peak against 2.4 GB. It computes no condition number,
+since it has no transposed solve.
+
+**Settings.**
+- R0: `I1101-dh170/in/sol_l1kc127k070w2_D23.0000.npy` (90d3e655, record d1a3a641).
+- u_L 0.06 and K 100, so (u_L/R)^K ≈ 7e-17; σ 0.08, nev 10, P 12.
+- If time allows, R2 (25ba3a91, record 9111bfca) on the same settings.
+
+**Memory model**, measured at k_c 31 (condensed): the LU holds 9.4 b² nonzeros per point and A about 1 b², at 12 bytes
+each. At b = 638 that is about 51 MB per point: 13 GB at 250 points and 23 GB at 450.
+
+**Pilot.** E 20, P 12 (241 points) on the assigned machine: nice 10, threads as t5 sets, a 3 h wall cap (perl alarm).
+Its peak RSS per point replaces the model.
+
+**Main run.** The largest E at P 12 whose predicted peak is at most 0.8 of the machine's free memory, with an 8 h cap.
+The size is chosen before the run. Nothing watches memory and kills the process.
+
+**Pass criteria.**
+1. The pilot finishes inside its cap, with its assembly, LU and Arnoldi lines in the log. Otherwise the blocking
+   stage and its memory are the result.
+2. Every reported eigenvalue has relative residual ≤ 1e-10.
+3. The translation mode appears near λ = 0, and its distance from 0 is reported.
+4. Pilot and main run are compared eigenvalue by eigenvalue in the disc |λ − 0.08| < 0.06. The main run's λ₁ is
+   quoted with max(|λ_main − λ_pilot|, the float64 bound) as its uncertainty, an estimate and not an enclosure. The
+   float64 bound is stated in §7 from the k_c 55 condition numbers before the k_c 127 run.
+5. For #1112: det M's roots are 0.0456 for R0 (κ 0.7) and 0.1178 for R2 (κ 0.35). The collocation λ₁ on R0's
+   background is compared with both. A value good to 1e-3 settles which of them, if either, is the eigenvalue of
+   R0's background. If R2 also runs, the difference of the two collocation values is the backgrounds' κ effect on the
+   eigenvalue, separate from the shooting operator's.
+6. Each eigenvalue's harmonic spectrum is reported: decaying in k, or peaked near k_c.
