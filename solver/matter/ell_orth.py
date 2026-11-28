@@ -29,7 +29,7 @@ With m = 0 (floor 0, or no near-solutions) A is square and f = det(P^T) det A: d
 --mutate=keepall). With m > 0 the matching is over-determined by m rows; P keeps the rows that A(lam_ref) spans. So
 the dropped near-solutions and their residual directions leave the condition, which becomes: span[kept centre
 images] and E_h have a direction in common. Whole singular directions of G are dropped, never combinations of them:
-a combination weighted by 1/s turns with lam at up to 6e3 per unit lam at k_c 55 (the deep images' sensitivity),
+a combination weighted by 1/s turns with lam at up to 7e3 per unit lam at k_c 55 (the deep images' sensitivity),
 and its root then depends on lam_ref by 1e-2 (float64 grid test of #1111 stage 2). The floor belongs in the gap of
 rho_max: at k_c 55, D 16 rho_max is <= 1e-6.0 for the 44 deepest and 7.9e-4 with the next pair (s = 1e-6.0), and
 the default 3e-5 lies in it. A floor inside the near-solution band (1e-6 there) drops an incomplete set, and the root
