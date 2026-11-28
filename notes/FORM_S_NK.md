@@ -95,6 +95,7 @@ Each is a check that can fail.
 | Criterion | Run (raw folder) | Measured | Verdict |
 |---|---|---|---|
 | 1, jvp | `I1117-dh610/jvpcheck/jvp2.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵) | PASS; control pending |
+| 2, release h5 | `I1117-mm5/h5_A`, `h5_B`, `compare.jsonl` | \|Δ_B − Δ_A\| 1.08×10⁻⁴⁸; B's target \|F\| 2.50×10⁻⁵⁰; inner solve 240 s against 908 s | PASS |
 
 At hexp 210 every column but m_h is within 10⁻⁶³ of the Jacobian's. The m_h column stays near 6×10⁻⁵⁴ from hexp 210 to
 240, while the truncation falls by 2³⁰, so that level is the reference's, not the difference's. hexp 210 is the default.
@@ -110,6 +111,22 @@ Costs at D 1291 (h5's inner system, M 32, L 577), dh610, 2 threads, from the sam
 | double-double residual | 3.8 |
 
 So a difference product costs about 1/45 of a Jacobian.
+
+**Criterion 2 in detail** (D 1291, h5, mm5, 2 threads, from the two `rls.log`s):
+
+| | A: qd Jacobians, chord-free | B: Newton–Krylov, difference jvp |
+|---|---|---|
+| outer steps to release | 4 | 4 |
+| target steps (s) | 361, 432, 412, 374 | 498 (of which 449 the preconditioner), 115, 118, 88 |
+| inner solves (s) | 1341, 899, 484 | 321, 269, 131 |
+| inner Newton steps | 3, 2, 1 | 3, 2, 1 |
+| products per solve | none | 2–7, 54 in all over 10 solves |
+| wall time | 4303 s | 1540 s |
+| released at | target \|F\| 1.12×10⁻⁵², pending dΔ 6.87×10⁻⁵² | target \|F\| 2.50×10⁻⁵⁰, pending dΔ 1.08×10⁻⁴⁸ |
+
+One preconditioner, formed at the first target step (kfreeze 5), served every solve, including the inner system's
+(kfreeze 3, the rank-2 change). No solve hit its cap. A's path is the ladder's: the same Δ after outer 0 to the 40
+digits printed. The two released Δ differ by B's own pending step.
 
 **Planted GCR** (`hp/form_s_nk_test.py`, on the Mac, seconds). A x = b with A = U diag(σ) Vᵀ, a bulk of σ from 1 to
 10⁻³ and 4 (or 6) near-null σ down to 10⁻³⁰. The preconditioner is the QDLu of A with two rows changed by 10⁻³ (the
