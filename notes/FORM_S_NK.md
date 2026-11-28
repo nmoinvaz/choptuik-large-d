@@ -24,8 +24,11 @@ fresh Jacobian[^kk]:
   u′ = u / 2^e has max |u′| in [1/2, 1) and h = 2^−hexp (`form_s_nk.Jvp`). Every scaling is a power of two. The
   error is the truncation, about h |F″|, plus the residual's rounding divided by h. Each product costs one octo-double
   residual. hp exposes no form-S jvp: `Solver.jvp` is form A's, in double-double. multishoot's `Shooting::jvp::<P>` is
-  generic over the precision, so an exact form-S jvp would be a short Rust change, but it needs a release build of hp.
-  The difference jvp needs none, so the fastmul7 builds of the far points run it as they are.
+  generic over the precision, so an exact form-S jvp is a short Rust change, but it needs a release build of hp. The
+  difference jvp needs none, so the fastmul7 builds of the far points run it as they are. The exact product is
+  `Solver.jvp_s` (draft PR #1118, c21ba40d plus jvp_s only), used by `--nk_jvp exact` (`form_s_nk.JvpExact`, quad-double
+  duals at the state's leading four parts). It costs one dual pass per block, K + 1 = 6 at M 32, where the Jacobian
+  costs about 289 two-column passes.
 - **Stopping rule of the linear solve:** |r| ≤ η |b|, together with an update |c u| ≤ 10⁻¹² |x| (the residual barely
   shows an error along a weak direction, notes/MIXED_PRECISION.md item 7). The forcing term is η = min(10⁻³, max(10⁻²⁶,
   0.1 tol / max |F|)). Products are capped at 25, and a solve that stagnates (from the 6th product on, |r| above half
@@ -36,12 +39,12 @@ fresh Jacobian[^kk]:
 
 ## 2. When the preconditioner is refreshed
 
-A fresh Jacobian is formed at the current state of the system in use, and the step is solved again, when:
-
-- a GCR solve reaches its product cap without meeting its stopping rule;
-- a Newton step is rejected (no halving lowers max |F|) or ends at a floor above tol.
-
-A step is refreshed at most once. Each refresh is logged with its reason.
+A fresh Jacobian is formed at the current state of the system in use, and the step is solved again, when a GCR solve
+reaches its product cap or stagnates without meeting its stopping rule. A step is refreshed at most once. A Newton step
+that is rejected (no halving lowers max |F|) or ends at a floor above tol is solved again with a more accurate
+product instead, since the preconditioner changes only the speed of the solve and not its answer: the central
+difference, or after the quad-double exact product the octo-double one. That product then stays on for the run. Each
+refresh and each change of product is logged with its reason (`nk.jsonl`).
 
 ## 3. What is saved for restarts
 
@@ -76,6 +79,36 @@ Each is a check that can fail.
 5. **D 8000.** On dh370 when it is free: run B at D 8000's h5 start (raw `I1098-mm5/ladder/D8000/jump/jump_ks8600.npz`)
    with criterion 2's options, against a run A there, or against the logged run with its pending dDelta named; time
    per inner solve against the logged seconds.
+
+### 4b. Added before their runs (2026-11-28 22:00 UTC): the exact product
+
+6. **Build.** The build of PR #1118 (`site_nk` on dh610) gives the same bits as `site_z` for the octo-double residual
+   and the quad-double Jacobian of criterion 1's system at its state (`form_s_nk.py dump` by each kernel, then
+   `bitcmp`). Control: a dump by `site_z` with `--mutate 51` (form_s.rs FS_MUT_FLUX) must differ.
+7. **jvp_s.** `hp/jvp_s_check.py` at the same state passes, in double- (bar 10⁻²⁸) and quad-double (bar 10⁻⁵⁸).
+   Control: `--mutate 58` must fail.
+8. Criteria 2–4 again with `--nk_jvp exact`.
+
+## 5. Results
+
+| Criterion | Run (raw folder) | Measured | Verdict |
+|---|---|---|---|
+| 1, jvp | `I1117-dh610/jvpcheck/jvp2.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵) | PASS; control pending |
+
+At hexp 210 every column but m_h is within 10⁻⁶³ of the Jacobian's. The m_h column stays near 6×10⁻⁵⁴ from hexp 210 to
+240, while the truncation falls by 2³⁰, so that level is the reference's, not the difference's. hexp 210 is the default.
+
+Costs at D 1291 (h5's inner system, M 32, L 577), dh610, 2 threads, from the same log:
+
+| Item | Seconds |
+|---|---|
+| quad-double Jacobian | 722.7 |
+| octo-double residual, first call | 50.9 |
+| octo-double residual, each difference | 15.7–16.7 |
+| quad-double residual | 16.2 |
+| double-double residual | 3.8 |
+
+So a difference product costs about 1/45 of a Jacobian.
 
 ## References
 
