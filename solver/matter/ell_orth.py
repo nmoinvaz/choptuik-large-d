@@ -12,9 +12,9 @@ Structure (k_c 55, D 16, the #1111 progress comments): with orthonormal bases Q_
 Q_H of the horizon-regular one at node 11, A = [-Q_G, Q_H] has 54 singular values from 1e-5 to 1e-13 and then a gap
 to 1e-1. 53 of them are the same at every lam and for both states. They are near-solutions: the images of the
 deepest decaying centre directions (G's singular values 1e-6.2 to 1e-8.8 of the largest) lie within span[the other
-images, the horizon basis] to a residual of 1e-6 or less, at every lam. The state difference changes those
+images, the horizon basis] to a residual of 1.1e-6 or less, at every lam. The state difference changes those
 residuals. The 54th is lam_1's own and carries the root. det M = prod of all singular values (signed), so its root
-moves with the near-solutions' residuals. At k_c 31, D 10.5 no decaying image is within 2e-4 of the others' span,
+X
 so nothing is dropped below and the root is det M's.
 
 The method (Godunov's orthonormalization: QR after every block, the diagonal of R kept positive):
@@ -31,7 +31,7 @@ the dropped near-solutions and their residual directions leave the condition, wh
 images] and E_h have a direction in common. Whole singular directions of G are dropped, never combinations of them:
 a combination weighted by 1/s turns with lam at up to 7e3 per unit lam at k_c 55 (the deep images' sensitivity),
 and its root then depends on lam_ref by 1e-2 (float64 grid test of #1111 stage 2). The floor belongs in the gap of
-rho_max: at k_c 55, D 16 rho_max is <= 1e-6.0 for the 44 deepest and 7.9e-4 with the next pair (s = 1e-6.0), and
+rho_max: at k_c 55, D 16 rho_max is 1.1e-6 for the 44 deepest and 7.7e-4 with the next pair (s = 1e-6.0), and
 the default 3e-5 lies in it. A floor inside the near-solution band (1e-6 there) drops an incomplete set, and the root
 scatters again. The checks: the root's spread over lam_ref and over floors inside the gap, and the gap itself (the
 root records carry rho_max at the cut and one past it).
