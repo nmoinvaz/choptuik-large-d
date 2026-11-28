@@ -144,6 +144,15 @@ certifies one zero in the same discs at each node with (δ + tail)/min |P| = 0.1
 ≈ 1.5–1.9×10⁻⁶ against a minimum of 1.5–1.7×10⁻⁵). One order more lowers the tail by 2.7 and the circle minimum by
 1.8, so the margin improves slowly with K; the (H_ω) step, not K, is what the certificate now waits on.
 
+**The step across ω, done** (2026-11-28, #353, `solver/proof/entire_cert_omega.py`, [P5_cert.md](P5_cert.md)). At
+K = 22, a Krawczyk test in (A, ω/ω∞) certifies exactly one zero of S₁, simple, in the box of half-width 10⁻⁴ around
+A 2.719205325, ω/ω∞ 0.99999999. It is *conditional* on three hypotheses:
+- (H_σ);
+- (H_T) at the three nodes, with r 0.890 and b 4.79;
+- (H_ω), stated on G itself: G is analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107.
+
+Held-out orders and nodes test the hypotheses. P5_cert.md has the numbers, the checks and what remains open.
+
 ## 3. The closest published tools
 
 - **Entire functions of exponential type.** Pólya's theorem (Borel transform, conjugate indicator diagram) and the
@@ -234,7 +243,7 @@ certifies one zero in the same discs at each node with (δ + tail)/min |P| = 0.1
 
 | step | item | who | cost | decides |
 |---|---|---|---|---|
-| 1 | the conditional certificate (4.1) at K = 17, rerun at K = 18 | coordinator | 2–4 days; the fixed-ω part done at K = 17 and 18 on 2026-10-28 (section 2), the (A, ω) Krawczyk with (H_ω) remains | the box radius the route gives, with (H_T)'s constants fixed and falsifiable |
+| 1 | the conditional certificate (4.1) at K = 17, rerun at K = 18 | coordinator | 2–4 days; the fixed-ω part done at K = 17 and 18 on 2026-10-28 (section 2), the (A, ω) Krawczyk with (H_ω) done at K = 22 on 2026-11-28 ([P5_cert.md](P5_cert.md)) | the box radius the route gives, with (H_T)'s constants fixed and falsifiable |
 | 2 | the σ₁₈, σ₁₉ tests of (H_T) (section 2, item 3) | the Mac (T87, T88) | σ₁₈ and σ₁₉ passed at 0.90 of the bound at all three nodes (2026-10-28); the k ≤ 12 constant is at 0.965 at wf 0.99 and rising; σ₂₀ (T89, J raised) next | whether the calibrated bound keeps its margin |
 | 3 | the (H_ω) measurement (4.2) | the Mac, after T88 | 8 h | the number of nodes a radius-10⁻⁴ box needs; done 2026-10-31 (T93): 3 nodes, with the three-node midpoint error 1.5×10⁻⁵ of σ₁₉ and the radius of analyticity 0.62 in ω/ω∞ |
 | 4 | the order-3 and order-5 Borel structure (4.4) | cloud agent | days, then 1–2 weeks | whether (H_T) is a theorem in reach or stays a hypothesis |

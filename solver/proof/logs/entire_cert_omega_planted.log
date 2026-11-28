@@ -1,4 +1,4 @@
-# entire_cert_omega.py planted, 2026-11-28 16:41 UTC, 867d3104
+# entire_cert_omega.py planted, 2026-11-28 16:44 UTC, 1616bfdd
 entire_cert_omega planted; python-flint 0.9.0, FLINT 3.6.0, 300 bits
 (H_T) rule at K 22 (the three nodes), kbar [0.886775 +/- 3e-11] + [0.509322 +/- 3e-11]j: far end 1.3356+1.1942j (|t - kbar| 0.8189; Prony points 0), b from the fits 1.98, 1.00, 2.10, 0.99, 2.23, 0.99; r [0.81890 +/- 3e-10], b [0.9910 +/- 1e-9], max |g_k| Gamma(k + b)/r^k = 2.23 at wf 1.01 k 4, C = 2 x max = [4.460 +/- 3e-8]
 (H_T) rule at K 19 (the five nodes), kbar [0.886775 +/- 3e-11] + [0.509322 +/- 3e-11]j: far end 1.3395+1.2686j (|t - kbar| 0.8840; Prony points 0), b from the fits 2.24, 1.00, 2.32, 1.00, 2.40, 1.00, 2.48, 1.00, 2.56, 0.99; r [0.88400 +/- 3e-10], b [0.9930 +/- 3e-9], max |g_k| Gamma(k + b)/r^k = 1.65 at wf 1.01 k 4, C = 2 x max = [3.300 +/- 3e-8]
@@ -9,10 +9,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 121.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 0.059)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0334-0.0348 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.139, 0.0934, 0.0444, 0.0183
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -58,10 +59,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 121.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 0.059)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0334-0.0348 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.139, 0.0934, 0.0444, 0.0183
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -86,10 +88,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 121.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 0.059)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0334-0.0348 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.139, 0.0934, 0.0444, 0.0183
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -114,10 +117,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 1.210e+6
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 590)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 3.34e-06-3.48e-06 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 1.39e-05, 9.34e-06, 4.44e-06, 1.83e-06
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -142,10 +146,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   FAIL  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M [0.01210 +/- 3e-10]
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 5.9e-06)
   FAIL  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 334-348 of the (H_omega) remainder bound there
   FAIL  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 1.39e+03, 934, 444, 183
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -171,10 +176,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 5.238e+04, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 121.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  FAIL  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.979)
+  FAIL  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.979; the (H_omega) remainder bound there 0.059)
   FAIL  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0348-16.6 of the (H_omega) remainder bound there
   FAIL  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.229, 1.72, 8.97, 180
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -200,10 +206,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00164)
 centre (the zero of the midpoint model): A_c [2.720294167596 +/- 1e-17], w_c [1.000002926892 +/- 3e-17], x_c [7.400000358257 +/- 1.86e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000035826 +/- 3.19e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 32.55 (of the five-node quartic 37.89, not used); M = 4 x 32.55 = 131.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 131.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.0284)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.0284; the (H_omega) remainder bound there 0.0638)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0309-0.0322 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.129, 0.0863, 0.041, 0.0169
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -228,10 +235,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 121.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 0.059)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0334-0.0348 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.139, 0.0934, 0.0444, 0.0183
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
@@ -257,10 +265,11 @@ checks of (H_T) on held-out orders
 planted: the rule constants against the exact coefficients
   PASS  P2: the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes (largest ratio 0.00336)
 centre (the zero of the midpoint model): A_c [2.720294126312 +/- 3e-17], w_c [1.000002977890 +/- 3e-17], x_c [7.400000133648 +/- 4.33e-13]
+   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest 2.91e+06 at m 14, sum 1.69e+07; in G itself, sum |s_m x^m| |e^(-kbar x)| 351
 (H_omega) rule: x_c [7.40000013365 +/- 2.44e-12], RHO_X 0.05, RHO_T 10; max on the torus of the three-node quadratic 30.22 (of the five-node quartic 37.89, not used); M = 4 x 30.22 = 121.0
   PASS  P3: a rigorous bound of |G| on the torus, [45.37 +/- 3e-7], is below the rule's M 121.0
 checks of (H_omega) at the held-out nodes 0.995, 1.005
-  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212)
+  PASS  T2: the interpolated and the direct enclosures of G(x, +-1/2) meet at all 10 points (largest |difference of midpoints| 0.00212; the (H_omega) remainder bound there 0.059)
   PASS  T3: the computed miss of the three-node quadratic of G_19 at t = +-1/2 is 0.0334-0.0348 of the (H_omega) remainder bound there
   PASS  T4: the quartic's |a_j| RHO_T^j / M, j = 1..4: 0.139, 0.0934, 0.0444, 0.0183
   PASS  T5: RHO_T 10 <= the planted pole 40 / 3
