@@ -27,9 +27,10 @@ fresh Jacobian[^kk]:
   generic over the precision, so an exact form-S jvp would be a short Rust change, but it needs a release build of hp.
   The difference jvp needs none, so the fastmul7 builds of the far points run it as they are.
 - **Stopping rule of the linear solve:** |r| ≤ η |b|, together with an update |c u| ≤ 10⁻¹² |x| (the residual barely
-  shows an error along a weak direction, notes/MIXED_PRECISION.md item 7). The forcing term is
-  η = min(10⁻³, max(10⁻³⁰, 0.1 tol / max |F|)). Products are capped at 25.
-- **Newton loop** (`form_s_nk.newton_nk`): newton_o_s's rules. The step is halved while max |F| does not fall, the
+  shows an error along a weak direction, notes/MIXED_PRECISION.md item 7). The forcing term is η = min(10⁻³, max(10⁻²⁶,
+  0.1 tol / max |F|)). Products are capped at 25, and a solve that stagnates (from the 6th product on, |r| above half
+  its value 3 products earlier) stops unconverged.
+- **Newton loop** (`form_s_nk.NK.newton`): newton_o_s's rules. The step is halved while max |F| does not fall, the
   solve has converged at max |F| ≤ tol, and a floor is an accepted full step that cuts max |F| by less than 10× with
   max |dz| ≤ 10⁻¹². Its records have the keys `release_ls` reads (`F_new`, `floor`), so the outer logic is unchanged.
 

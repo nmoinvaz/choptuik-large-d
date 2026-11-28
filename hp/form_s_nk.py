@@ -31,6 +31,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 
+ETA_MIN = 1e-26  # the forcing term's floor, clear of the double-double coefficients' floor near 1e-32
+
 
 def _o8(z):
     from octo_corrector import o8
@@ -193,14 +195,15 @@ class Pc:
         return cls([np.asarray(d[f"J{q}"]) for q in range(4)], json.loads(str(d["meta"])))
 
 
-def gcr_q(apply, precond, b4, max_products=25, res_tol=1e-30, step_tol=1e-12, verbose=False):
+def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, verbose=False):
     """x with A x = b, b four parts (quad-double), by GCR on A M^-1: each iteration u = M^-1 r, w = A u (apply returns
     any number of parts; four are kept), w orthogonalized twice against the earlier w's with the same coefficients on
     u, both scaled to |w|_2 = 1, then x += c u, r -= c w with c = w.r / w.w. The coefficients are double-double (from
     the leading two parts); u, w, x and r are quad-double and updated with the same coefficients, so r stays b - A x to
     quad-double rounding of the products given. Stops when |r|_2 <= res_tol |b|_2 and the update |c u| <= step_tol |x|
     (the residual barely shows an error along a weak direction, notes/MIXED_PRECISION.md item 7), or after
-    max_products products. Returns (x, info): products, res (|r| / |b| after each), changes, converged, seconds."""
+    max_products products, or at a stagnation (from the 6th product on, |r| above half its value 3 products earlier;
+    not converged). Returns (x, info): products, res (|r| / |b| after each), changes, converged, seconds."""
     L = len(b4[0])
     zero = np.zeros(L)
     x = (zero,) * 4
@@ -245,10 +248,13 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=1e-30, step_tol=1e-12, ve
         if rr <= res_tol and ch <= step_tol:
             info["converged"] = True
             break
+        if len(info["res"]) >= 6 and rr > 0.5 * info["res"][-4]:
+            info["stagnated"] = True
+            break
     return x, info
 
 
-def nk_solve(s, z8, F8, pc, res_tol=1e-30, step_tol=1e-12, max_products=25, hexp=200, central=False,
+def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=200, central=False,
              mutate="none", verbose=False):
     """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
     scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
@@ -262,8 +268,8 @@ def nk_solve(s, z8, F8, pc, res_tol=1e-30, step_tol=1e-12, max_products=25, hexp
 
 
 def eta_of(tol, nF):
-    """the forcing term: the linear solve's relative residual, min(1e-3, max(1e-30, 0.1 tol / max |F|))"""
-    return min(1e-3, max(1e-30, 0.1 * tol / nF)) if nF > 0 else 1e-30
+    """the forcing term: the linear solve's relative residual, min(1e-3, max(ETA_MIN, 0.1 tol / max |F|))"""
+    return min(1e-3, max(ETA_MIN, 0.1 * tol / nF)) if nF > 0 else ETA_MIN
 
 
 class NK:
@@ -351,7 +357,7 @@ class NK:
                        t_pc=round(info["t_pc"], 2), s=info["s"], dDelta=float(np.asarray(d[0])[-1])))
         return d, info
 
-    def step(self, s, z8, F, kf, tag, eta=1e-30):
+    def step(self, s, z8, F, kf, tag, eta=ETA_MIN):
         """release_ls's target step: d with J d = -F to relative residual eta (F's octo-double parts)"""
         if len(F) != 8:
             raise ValueError("nk: the difference jvp needs the octo-double residual (--res od)")
