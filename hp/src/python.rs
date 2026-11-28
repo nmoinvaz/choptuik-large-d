@@ -131,6 +131,9 @@ trait Api: Send + Sync {
     /// form S's exact Jacobian in z's precision: its part arrays, column-major with leading dimension ld, and ld;
     /// tangents: the octo-double columns per evaluation (1 or 2)
     fn jacobian_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, usize), String>;
+    /// form S's exact J v and residual F at z in z's precision (2, 4 or 8 parts; v the same count): (J v's parts, F's)
+    #[allow(clippy::type_complexity)]
+    fn jvp_s(&mut self, z: &[&[f64]], v: &[&[f64]], mutate: u8) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>), String>;
     /// form S's Newton step in z's precision: dz's parts, F's parts, the LU's pivot range, and the LU when z has eight
     /// parts (for olu_solve)
     #[allow(clippy::type_complexity)]
@@ -636,6 +639,18 @@ impl<const B: usize> Api for Ctx<B> {
             4 => jacobian_s_in::<Quad, _>(c, z, true),
             8 => jacobian_s_o::<_>(c, z, true, tangents),
             n => Err(format!("jacobian_s: z must be 2, 4 or 8 part arrays, not {n}")),
+        })
+    }
+    fn jvp_s(&mut self, z: &[&[f64]], v: &[&[f64]], mutate: u8) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>), String> {
+        use crate::form_s::jvp_s_in;
+        if v.len() != z.len() {
+            return Err(format!("jvp_s: v has {} parts and z {}", v.len(), z.len()));
+        }
+        fs_sizes!(self, mutate, |c| match z.len() {
+            2 => jvp_s_in::<Double, _>(c, z, v, true).map(|(j, f)| (dd_part_vecs(&j), dd_part_vecs(&f))),
+            4 => jvp_s_in::<Quad, _>(c, z, v, true).map(|(j, f)| (qd_part_vecs(&j), qd_part_vecs(&f))),
+            8 => jvp_s_in::<Octo, _>(c, z, v, true).map(|(j, f)| (od_part_vecs(&j), od_part_vecs(&f))),
+            n => Err(format!("jvp_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
     }
     fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODLu>), String> {
@@ -1723,6 +1738,22 @@ impl Solver {
         let (api, pool) = (&mut self.api, &self.pool);
         let (c, ld) = py.detach(|| pool.install(|| api.jacobian_s(&zs, mutate, tangents))).map_err(PyValueError::new_err)?;
         Ok(c.iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect())
+    }
+
+    /// form S's exact Jacobian-vector product at z along v (2, 4 or 8 part arrays each, the same count, length
+    /// size_s): J v's parts then the residual F's parts at z, from one dual pass per block (multishoot's
+    /// Shooting::jvp). J v equals jacobian_s(z) times v to the precision's rounding.
+    #[pyo3(signature = (z, v, mutate=0))]
+    fn jvp_s<'py>(&mut self, py: Python<'py>, z: Vec<PyReadonlyArray1<'py, f64>>, v: Vec<PyReadonlyArray1<'py, f64>>, mutate: u8) -> PyResult<Vec<A1<'py>>> {
+        let n = self.api.len_s();
+        let zs: Vec<&[f64]> = z.iter().map(|a| slice(a, "z")).collect::<PyResult<_>>()?;
+        let vs: Vec<&[f64]> = v.iter().map(|a| slice(a, "v")).collect::<PyResult<_>>()?;
+        if zs.iter().chain(vs.iter()).any(|p| p.len() != n) {
+            return Err(PyValueError::new_err(format!("each part must have length {n}")));
+        }
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (j, f) = py.detach(|| pool.install(|| api.jvp_s(&zs, &vs, mutate))).map_err(PyValueError::new_err)?;
+        Ok(j.into_iter().chain(f).map(|p| arr(py, p)).collect())
     }
 
     /// One Newton step of form S at z (2, 4 or 8 part arrays): (dz's parts, F's parts, min |u_kk|, max |u_kk|). With

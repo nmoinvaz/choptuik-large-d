@@ -1013,6 +1013,21 @@ pub fn residual_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[
     ctx.shooting_s().residual::<P>(z, par)
 }
 
+/// `jvp_s` control (Ctx::mutate): v's Delta entry not seeded (multishoot's `Control::DropColumn` at the last unknown),
+/// so J v misses the Delta column's block derivatives; hp/jvp_s_check.py must fail with it
+pub const FS_MUT_JVP_DELTA: u8 = 58;
+
+/// form S's exact Jacobian-vector product J v and residual F at z in P (multishoot's `Shooting::jvp`: one dual pass
+/// per block, v's entries as the tangents), one scalar per row each: (J v, F). z and v have P's part count.
+#[allow(clippy::type_complexity)]
+pub fn jvp_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], v: &[&[f64]], par: bool) -> Result<(Vec<P::Scalar>, Vec<P::Scalar>), String> {
+    let mut sh = ctx.shooting_s();
+    if ctx.mutate == FS_MUT_JVP_DELTA {
+        sh.set_control(multishoot::control::Control::DropColumn(ctx.len_s() - 1));
+    }
+    sh.jvp::<P>(z, v, par)
+}
+
 /// form S's exact Jacobian in P (PARTS column-major part arrays with leading dimension ld, ld)
 pub fn jacobian_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
     ctx.shooting_s().jacobian::<P>(z, par)
