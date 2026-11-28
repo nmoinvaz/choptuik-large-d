@@ -14,7 +14,8 @@ to 1e-1. 53 of them are the same at every lam and for both states. They are near
 deepest decaying centre directions (G's singular values 1e-6.2 to 1e-8.8 of the largest) lie within span[the other
 images, the horizon basis] to a residual of 1.1e-6 or less, at every lam. The state difference changes those
 residuals. The 54th is lam_1's own and carries the root. det M = prod of all singular values (signed), so its root
-X
+moves with the near-solutions' residuals. At k_c 31, D 10.5 rho_max (below) is 1.3e-2 already for the deepest
+direction, so nothing is dropped below and the root is det M's.
 so nothing is dropped below and the root is det M's.
 
 The method (Godunov's orthonormalization: QR after every block, the diagonal of R kept positive):
