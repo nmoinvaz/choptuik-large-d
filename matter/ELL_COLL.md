@@ -134,8 +134,9 @@ element runs in higher precision.
 **Code.** The condensed horizon element (`eig --condensed=1`; classes `HorizonRec` and `Condensed`). The horizon rows
 are solved order by order, and only the map Y from the free data is kept. The Chebyshev part is factored with Y as a
 dense border. At k_c 31, 81 points it gives the explicit assembly's λ₁ to every printed digit, 2.873006899400, with
-19 million nonzeros in the LU against 65 million and 0.68 GB peak against 2.4 GB. It computes no condition number,
-since it has no transposed solve.
+19 million nonzeros in the LU against 65 million and 0.68 GB peak against 2.4 GB. Its condition number is that of
+the reduced problem M(λ)u = 0: z from transposed solves, M′ from a complex step in λ through the horizon recursion.
+On the same k_c 31 eigenvalue it gives 7.9e4, against the full pencil's 8.2e4.
 
 **Settings.**
 - R0: `I1101-dh170/in/sol_l1kc127k070w2_D23.0000.npy` (90d3e655, record d1a3a641).

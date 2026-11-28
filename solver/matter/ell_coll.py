@@ -883,6 +883,42 @@ class Condensed:
         return np.concatenate([np.ravel(p_) for p_ in parts])
 
 
+def cond_condensed(C, lam, v, log=print, h=1e-20):
+    """condition of a real eigenvalue lam of the reduced problem M(lam) u = 0 (the bordered Chebyshev system with the
+    horizon element eliminated): |u| |z| / |z^T M'(lam) u|, z the left null vector (transposed SuperLU solves at lam),
+    M' by a complex step in lam through the horizon recursion. Not the full pencil's condition (the horizon unknowns
+    are eliminated); cond_check compares the two at k_c 31."""
+    lam = float(np.real(lam))
+    Cd = Condensed(C, lam, log=lambda s_: None)
+    tau, nc, b = C.tau, C.mesh.nc, C.tau.b
+    vC, X = Cd.split(np.real(v) if np.max(np.abs(np.imag(v))) < 1e-8 * np.max(np.abs(v)) else v)
+    u = np.concatenate([vC, X["m"][0][0], X["a"][0][0], X["q"][0][0]])
+    z = np.random.default_rng(2).standard_normal(len(u))
+    for _ in range(3):
+        z = Cd.lu.solve(z, trans="T"); z /= np.linalg.norm(z)
+    # M' u: Chebyshev rows -Bc vC (scaled rows), border rows -dEY/dlam h
+    Hc = HorizonRec(C); Hc.factor(lam + 1j * h)
+    no, ne = tau.n["odd"], tau.n["even"]
+    nh = 2 * no + ne
+    I = np.eye(nh, dtype=complex)
+    zr = {f: np.zeros((C.K + 1, nh, tau.n[PARF[i]]), complex) for i, f in enumerate(FIELDS)}
+    Yc = Hc.solve(zr, (I[:, :no], I[:, no:no + ne], I[:, no + ne:]), np.zeros((nh, ne), complex))
+    dEY = {f: Yc[f].sum(0).imag / h for f in FIELDS}
+    hv = u[C.nC:]
+    top = -(Cd.Bc @ vC)
+    off = tau.off
+    for f in ("p", "c"):
+        i = FIELDS.index(f)
+        r0 = ((nc - 1) * b + off[0]) if f == "p" else off[3]
+        top[r0:r0 + tau.sizes[i]] += -(dEY[f].T @ hv) / Cd.rs[r0:r0 + tau.sizes[i]]
+    bot = np.concatenate([-(dEY[f].T @ hv) for f in ("m", "a", "q")])
+    Mpu = np.concatenate([top, bot]) / Cd.sr2
+    den = abs(z @ Mpu)
+    kap = float(np.linalg.norm(u) * np.linalg.norm(z) / den) if den > 0 else np.inf
+    log(f"condition (reduced problem) at lam {lam:.12f}: {kap:.2e}")
+    return kap
+
+
 def eig_condensed(C, sigma, nev=6, tol=1e-13, log=print):
     t0 = time.time()
     Cd = Condensed(C, sigma, log=log)
@@ -1140,6 +1176,8 @@ def eigcmd(argv):
     C, S, z, info, binfo = build_from_state(rec, st, D, o)
     if o.get("condensed", "0") == "1":
         res, Cd = eig_condensed(C, sigma, nev=int(o.get("nev", 12)))
+        if o.get("left", "1") != "0" and abs(res[0]["lam"].imag) == 0:
+            res[0]["cond"] = cond_condensed(C, res[0]["lam"].real, res[0]["v"])
         vt = C.translation_vector()
         rt = float(np.linalg.norm(Cd.residual(vt, 0.0)) / (spl.norm(sps.diags(Cd.rs) @ Cd.Ac, 1) * np.linalg.norm(vt)))
         print(f"translation mode (lam = 0): relative residual {rt:.2e}")
@@ -1150,7 +1188,10 @@ def eigcmd(argv):
     rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
     print(f"translation mode (lam = 0): relative residual {rt:.2e}")
     res, lu = eig_near(A, B, sigma, nev=int(o.get("nev", 12)), left=o.get("left", "1"))
-    report(C, res, o, D, st, info, binfo, rt, extra=dict(sigma=sigma))
+    extra = dict(sigma=sigma)
+    if o.get("condred", "0") == "1" and abs(res[0]["lam"].imag) == 0:        # calibration of cond_condensed
+        extra["cond_reduced"] = cond_condensed(C, res[0]["lam"].real, res[0]["v"])
+    report(C, res, o, D, st, info, binfo, rt, extra=extra)
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
