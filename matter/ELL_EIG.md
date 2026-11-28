@@ -298,3 +298,15 @@ ladder does.
 to R4's refinements. The lifted runs did not start. Reading: at k_c 127 the near-null set of the node-11 family is a
 continuum, so no lift selection can be clean (R1's artifact cluster at k_c 55 came from 54 candidates). R2 gives no
 eigenvalue count; acceptance 3 is answered by R3.
+
+**Run notes (2026-11-28, 23:10 UTC).**
+- R3's first driver capped each root at 9000 s, my error. One evaluation takes 1083 to 1222 s on one macm3 thread,
+  and after three each root's bracket was still (0.03, 0.1699995). A second driver (`r3b.sh`) reruns a root the cap
+  cuts off from its last robust bracket, with a 6 h cap. It then runs the extra-step roots in a ±0.003 bracket
+  around the refined root, widened once to (0.03, 0.17) on refusal. The bars are unchanged.
+- The laptop refused R4's r1ref and k25ref (exit 3, no evaluation): its float64 rebuild of their saved systems gives
+  |F| 3.3055e-10 against 3.1317e-10 (+5.5%) and 3.4427e-10 against 3.1141e-10 (+10.6%), against the tool's 1e-2
+  bar. r0ref rebuilt there within 0.1% (3.1962e-10 against 3.1992e-10) and runs. The float64 residual of these
+  refined states thus moves by 5 to 10% between platforms, while their double-double strong part is 4e-13 to 8e-13.
+  The float64 residual's platform rounding is of order 1e-11 here, far above the strong-band level that R3 resolves.
+  The two refused roots run on macm3 (`r4b.sh`).
