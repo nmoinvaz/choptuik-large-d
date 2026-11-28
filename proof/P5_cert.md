@@ -1,9 +1,10 @@
-# P5 step 1: the S₁ zero across ω, conditional on (H_σ), (H_T) and (H_ω)
+# P5 step 1: the S₁ zero across ω, conditional on (H₀), (H_σ), (H_T) and (H_ω)
 
 Step 1 of [P5_scope.md](P5_scope.md) (issue #353). [P5_scope.md](P5_scope.md) §2 certified the zero at fixed ω, one
 node at a time (`entire_cert_rig.py`). This note carries the certificate across ω: a Krawczyk test in (A, ω/ω∞) for the
-real zero of S₁. Written 2026-11-28 by Claude (Anthropic) under Nathan Moinvaziri's direction. **Not reviewed:** the
-certificate needs an independent review before anything relies on it.
+real zero of S₁. Written 2026-11-28 by Claude (Anthropic) under Nathan Moinvaziri's direction. Reviewed independently in
+[P5_cert_review.md](P5_cert_review.md), with a second implementation (`solver/proof/entire_cert_omega_check.py`, mpmath
+intervals, no code shared) that certifies the same box at h = 10⁻⁴ and 10⁻⁵.
 
 Code: `solver/proof/entire_cert_omega.py`. Logs: `solver/proof/logs/entire_cert_omega_{planted,real}.{log,json}`, with
 copies and the reruns in the raw-data repository's `I353-mac/`. Python 3.14, python-flint 0.9.0, FLINT 3.6.0, 300-bit
@@ -23,14 +24,16 @@ Notation:
 - G(x, t) = e^{−κ̄x} S₁/S₁⁽¹⁾ = e^{−κ̄x} Σ σ_k(t) xᵏ, with κ̄ = 1.05123 + 0.320662i fixed.
 - G_K is the truncation of G at xᴷ, with K = 22.
 
-**Statement (conditional).** Assume (H_σ), (H_T) at the three nodes and (H_ω), as stated in section 2. Then S₁(A, ω)
+**Statement (conditional).** Assume (H₀), (H_σ), (H_T) at the three nodes and (H_ω), as stated in section 2. Then S₁(A, ω)
 has exactly one zero with A real in the box
 
 ```math
 |A - 2.719205325327| \le 10^{-4},\qquad |w - 0.9999999925260| \le 10^{-4},
 ```
 
-That zero is simple. The Krawczyk image encloses it, with endpoints rounded outward:
+That zero is simple: the real 2×2 Jacobian of (Re S₁, Im S₁) in (A, ω) is nonsingular there. K(X) ⊂ int X makes every
+matrix in J(X) nonsingular, and at a zero the Jacobians of G and S₁ differ by the nonzero factor e^{κ̄x}S₁⁽¹⁾. The
+Krawczyk image encloses it, with endpoints rounded outward:
 - in the h = 10⁻⁴ run: A ∈ [2.71917357062, 2.71923708004], w ∈ [0.99998079451, 1.00001919054];
 - in the h = 10⁻⁵ run, which encloses the same zero: A ∈ [2.719201396188, 2.719209254465],
   w ∈ [0.999997601690, 1.000002383362].
@@ -47,26 +50,36 @@ That zero is simple. The Krawczyk image encloses it, with endpoints rounded outw
   terms of G_K at x₀ (up to 2×10⁴) would cancel inside the ball arithmetic and the enclosures would be useless.
 - The Krawczyk test is K(X) = y − Y F(y) + (I − Y F′(X))(X − y) ⊂ int X, with F = (Re G, Im G)(A², w) (Krawczyk 1969,
   `krawczyk.krawczyk`).
-- S₁⁽¹⁾ = −i/(Γ(a)Γ(b)) and e^{−κ̄x} have no zeros, so G and S₁ have the same zeros.
+- S₁⁽¹⁾ = −i/(Γ(a)Γ(b)), with a = (1 + iω)/2 and b = (2 + iω)/2, is the linear term of `amp_flint.py`'s construction
+  (its j = 0 factor 1/(Γ(a + j)Γ(b + j))). It is assumed here, not derived. It has no zeros at real ω, since Re a = ½,
+  Re b = 1 and 1/Γ vanishes only at 0, −1, −2, …. Nor has e^{−κ̄x}, so G and S₁ have the same zeros.
 
 **What it does not prove.**
-- Nothing without the three hypotheses. Each is numerical evidence, not a theorem.
+- Nothing without the four hypotheses. (H_σ), (H_T) and (H_ω) are numerical evidence, not theorems.
 - That the zero is at ω∞, or that it is the selected one. Layer C's selection theorem is separate. The w-enclosure
   contains 1, and containing a value is not proving equality to it.
 - Anything about other zeros outside the box.
 
 **The theorem it serves.** Theorem A(∞) of [P5_scope.md](P5_scope.md) §1: the untruncated harmonic-1 multiplier has a
-simple real zero near (2.7192, ω∞). With this step its status is *conditional*, on (H_σ), (H_T) and (H_ω).
+simple real zero near (2.7192, ω∞). With this step its status is *conditional*, on (H₀), (H_σ), (H_T) and (H_ω).
 
 ## 2. The hypotheses, with the numbers
 
-All three rules are in the script's docstring. They were committed in 78d01761 (2026-11-28 16:36 UTC), before the
-real data went through the code.
+The rules of (H_σ), (H_T) and (H_ω) are in the script's docstring. They were committed in 78d01761 (2026-11-28
+16:36 UTC), 79 s before the real data went through the code. The K = 19 and K = 22 node data had been explored in
+scratch before that, so the constants (μ_σ = 10, μ_T = 2, μ_W = 4, ρ_t = 10, h = 10⁻⁴) were chosen with the data in
+view. None sits at the edge of passing: ρ_t ≥ 6 passes, and so do C × 32 and the radii × 128.
+
+- **(H₀), the series is S₁.** At each node, S₁(·, ωᵢ)/S₁⁽¹⁾(ωᵢ) is analytic on a connected set containing 0 and
+  |x − x_c| ≤ 0.05, with Taylor coefficients σ_m(ωᵢ) at 0. On the polydisc of (H_ω), G is the continuation in ω of
+  e^{−κ̄x}S₁/S₁⁽¹⁾. The code works only with Σ σ_k xᵏ; (H₀) carries its result to S₁. P5_scope.md §1's (H_T) contains
+  it ("S₁(·, ω) is entire of exponential type").
 
 - **(H_σ), the coefficients.** At each node and for every m ≤ 22, |σ_m − s_m| ≤ rad_m. Here s_m is the file's 20-digit
   value and rad_m = 10 × (fit error + J spread).
   - The fit error comes from `sigma_err_fit.recompute`, with a1 taken from `scan39J1000` at the same w.
-  - The J spread is |s(J 1250) − s(J 1500)|: `scan43J1500` for m ≤ 21, and `scan45J1500` at w = 1 for m = 22.
+  - The J spread is |s(J 1250) − s(J 1500)|: `scan43J1500` for m ≤ 21, and `scan45J1500` at w = 1 for m = 22. At
+    w = 0.99 and 1.01 there is no J 1500 file for m = 22, so its J spread is ω∞'s relative spread times |s₂₂|.
   - The largest radius is 1.4–1.7×10⁻¹¹ of |s_m|, at m = 22.
   - Source files: `scan45J1250`, at 0.99, 1.00 and 1.01.
 - **(H_T), the type bound, at the three real nodes only.** For every k > 22, |g_k(tᵢ)| ≤ C r^k/Γ(k + b).
@@ -78,7 +91,7 @@ real data went through the code.
     k = 4, w = 0.99.
   - At x_c the tail is 7.44×10⁻⁸ and its x-derivative 2.34×10⁻⁷.
 - **(H_ω), analyticity in ω.** G is analytic on a neighbourhood of the polydisc |x − x_c| ≤ 0.05, |t| ≤ 10, and
-  |G| ≤ M = 0.1070 there.
+  |G| ≤ M = 0.1070 there. The code takes ρ_x as the double 0.05 + 2.8×10⁻¹⁸, so (H_ω) is assumed on that polydisc.
   - |t| ≤ 10 means |w − 1| ≤ 0.1. That is a sixth of the radius of analyticity 0.62 that `homega_interp.py` measured on
     the late σ_k.
   - M is 4 × 0.02651, the largest value of the three-node quadratic in t on the torus.
@@ -113,7 +126,7 @@ Each check can fail. Each has a mutation that was seen to make it fire, on the p
 | check | what it tests | real data | its mutation |
 |---|---|---|---|
 | C1 | K(X) ⊂ int X at h = 10⁻⁴ | margins 6.8×10⁻⁵ and 8.1×10⁻⁵ of 10⁻⁴: pass | `box` (centre moved 3h in w), `tail` (C × 10⁵), `homega` (M × 10⁴), `coef` (rad₂₂ = \|σ₂₂\|): each fails C1 |
-| T1 | (H_T) at K = 22 on the held-out g₂₃, g₂₄ at ω∞ (the K 49 files, J 1250 and J 1500) | 0.044–0.089 of the bound: pass | `holdT` (σ₂₃ × (1 + 10⁻⁶)) fails T1 |
+| T1 | (H_T) at K = 22 on the held-out g₂₃, g₂₄ at ω∞ (the K 49 files, J 1250 and J 1500) | 0.044–0.089 of the bound from the midpoints: pass. Under the (H_σ) radii, g₂₃ and g₂₄ are uncertain by 1.2 and 6.6 times the bound, so T1 is evidence at the J-spread level (J 1250 and J 1500 agree to 0.010 and 0.003 of the bound) | `holdT` (σ₂₃ × (1 + 10⁻⁶)) fails T1 |
 | T1b | the same rule at K = 19, calibrated on the five nodes, on the held-out g₂₀–g₂₂ (three nodes) and g₂₃, g₂₄ (ω∞) | at most 0.106 of the bound: pass | `node10` (σ₁₀ at 1.01 × (1 + 10⁻⁷)) fails T1b |
 | T2 | the held-out nodes 0.995 and 1.005: the interpolated enclosure of G(x, ±½) meets the direct one, G₁₉ ± (δ + the K = 19 tail), at 5 x-points each | pass (largest midpoint difference 1.05×10⁻⁶) | `node` (0.995 × 2) fails T2 |
 | T3 | the computed miss of the three-node quadratic of G₁₉ at t = ±½, against the (H_ω) remainder bound there | 0.0165–0.0168 of the bound: pass | `holdout` (M/10⁴) fails T3 |
@@ -178,7 +191,8 @@ real zero is within 2.4×10⁻⁶ of ω∞, conditionally.
    - The certificate needs (H_T) only through two sums on the box, |x| ≤ 7.395, at the three nodes:
      |Σ_{k>22} g_k x^k| and |Σ_{k>22} k g_k x^{k−1}|.
    - These may be 32 times the rule's values, 2.4×10⁻⁶ and 7.5×10⁻⁶. A weaker hypothesis of that form would suffice.
-   - σ₂₃ and σ₂₄ (T1) are the only orders tested that the K = 22 rule did not see.
+   - σ₂₃ and σ₂₄ (T1) are the only orders tested that the K = 22 rule did not see, and T1 tests them at the J-spread
+     level only (section 3).
 2. **(H_ω) is evidence.**
    - The radius 0.62 comes from |a₃/a₄| of five-node interpolants of the coefficients.
    - The bound M comes from a quadratic's values on |t| = 10, with a factor 4. T3 says the data's third-derivative scale
@@ -188,17 +202,22 @@ real zero is within 2.4×10⁻⁶ of ω∞, conditionally.
      recursion (P5_scope.md §4.2).
 3. **(H_σ) is the fitted coefficients** (#362). Only σ₁ is enclosed rigorously (D_entire.md §6), and C1 tolerates radii
    128 times the rule's.
+   - (H_σ) has no precision term. At ω∞ and J 1250, going from 960 to 1280 bits moves σ₁₉ by 1.53 times the rule's
+     radius and σ₁₆ by 0.050 (P5_cert_review.md, probe Q3). Nothing compares 1280 bits with a higher precision.
+   - At w = 0.99, k = 15 and w = 1.00, k = 16, the J 1250 → 1500 change exceeds the J 1000 → 1250 change, so there the
+     J spread measures fit noise. Over k = 5–19 it is at most 0.050 of the radius, and the fit step sets the radii.
 4. **The box.** The mean-value form certifies h = 10⁻⁵ and 10⁻⁴. It fails at 10⁻⁶, where |G(y)|'s radius 1.05×10⁻⁷ over
    s_min exceeds h. It fails at h ≥ 10⁻³, where the Jacobian varies too much across the box. Uniqueness in a larger
    region would need a second-order form or subdivision.
-5. **Independent review** of `entire_cert_omega.py`: the Hermite and Cauchy bounds, the Taylor-shifted enclosures and
-   the Krawczyk call. A second implementation would be better still.
+5. **The review's open items** ([P5_cert_review.md](P5_cert_review.md)). Its probes of the enclosures (Q1, Hermite's
+   bounds against an exact remainder; Q2, the model against exact values) pass and should move into the planted stage.
+   The tail cache keys on 30 digits of the radius (no result affected).
 
 ## 6. Proposed text (not applied; the README and the papers are the author's)
 
 For notes/PROOF_QUEUE.md, row P5, after "the step across ω (H_ω) is next":
 
-> the (A, ω) step is done (2026-11-28, #353, `solver/proof/entire_cert_omega.py`, [proof/P5_cert.md](../proof/P5_cert.md)): given (H_σ), (H_T) at the three nodes (C 46.8, r 0.890, b 4.79, κ̄ 1.05123 + 0.320662i) and (H_ω) (G analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107), S₁ has exactly one zero, simple, in |A − 2.719205325| ≤ 10⁻⁴, |ω/ω∞ − 0.99999999| ≤ 10⁻⁴, inside A ∈ [2.719201396, 2.719209255], ω/ω∞ ∈ [0.9999976, 1.0000024]; held-out σ₂₃, σ₂₄ at 0.04–0.09 of the type bound, held-out nodes 0.995, 1.005 at 0.017 of the (H_ω) remainder; planted test and eight mutations; not reviewed
+> the (A, ω) step is done (2026-11-28, #353, `solver/proof/entire_cert_omega.py`, [proof/P5_cert.md](../proof/P5_cert.md)): given (H₀), (H_σ), (H_T) at the three nodes (C 46.8, r 0.890, b 4.79, κ̄ 1.05123 + 0.320662i) and (H_ω) (G analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107), S₁ has exactly one zero, simple, in |A − 2.719205325| ≤ 10⁻⁴, |ω/ω∞ − 0.99999999| ≤ 10⁻⁴, inside A ∈ [2.719201396, 2.719209255], ω/ω∞ ∈ [0.9999976, 1.0000024]; held-out σ₂₃, σ₂₄ at 0.04–0.09 of the type bound (evidence at the J-spread level), held-out nodes 0.995, 1.005 at 0.017 of the (H_ω) remainder; planted test and eight mutations; reviewed with a second implementation ([proof/P5_cert_review.md](../proof/P5_cert_review.md))
 
 For the README's layer A paragraph, if the author wants one sentence:
 
