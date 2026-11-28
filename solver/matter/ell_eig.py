@@ -474,6 +474,11 @@ class BlockFamily:
         w = (-1.0) ** k * np.sin(th)
         sel = np.arange(m) if nodes_sel is None else np.asarray(nodes_sel)
         self.x, self.w = x[sel], w[sel]
+        if nodes_sel is not None:                       # a subset: the general weights 1 / prod (x_j - x_k)
+            d = self.x[:, None] - self.x[None, :]
+            np.fill_diagonal(d, 1.0)
+            self.w = 1.0 / np.prod(d, axis=1)
+            self.w = self.w / np.max(np.abs(self.w))
         self.V = []
         for xi in self.x:
             d = np.load(os.path.join(cache, f"{tag}_{b12}_lam{float(xi)!r}.npz"))
