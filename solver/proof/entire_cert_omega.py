@@ -385,10 +385,10 @@ def lagrange(ts, t):
     return L, Lp
 
 
-def hermite(M, ts, t, dx):
+def hermite(M, ts, t, dx, rho_t=RHO_T):
     """Hermite's remainder of the interpolation through the nodes ts at t, for |G| <= M on the polydisc: upper bounds
     of |E|, |dE/dt| and |dE/dx| (the last by Cauchy on |x' - x| <= RHO_X - dx)"""
-    rho, rx = arb(RHO_T), arb(RHO_X)
+    rho, rx = arb(rho_t), arb(RHO_X)
     mw = arb(1)
     for ti in ts:
         mw *= (rho - abs(ti)).lower()                         # min over |z| = rho of |omega(z)|
@@ -409,8 +409,8 @@ def hermite(M, ts, t, dx):
 class Model:
     """G(x, t) = sum_i L_i(t) G(x, t_i) + E(x, t) with the node values G(x, t_i) in P_i(x) +- (delta + tail)"""
 
-    def __init__(self, nodes, kb, HT, M, xc):
-        self.nodes, self.kb, self.HT, self.M, self.xc = nodes, kb, HT, M, xc
+    def __init__(self, nodes, kb, HT, M, xc, rho_t=RHO_T):
+        self.nodes, self.kb, self.HT, self.M, self.xc, self.rho_t = nodes, kb, HT, M, xc, rho_t
         self.ts = [nd["t"] for nd in nodes]
         self.P = [acb_poly(gcoef(nd["mid"], kb, nd["K"])) for nd in nodes]
         self.Q = [p(acb_poly([acb(xc), acb(1)])) for p in self.P]              # P_i(x_c + u)
@@ -431,7 +431,7 @@ class Model:
         x = acb(A * A)
         t = (w - 1) * 100
         dx = (x - self.xc).abs_upper()
-        E, Et, Ex = hermite(self.M, self.ts, acb(t), dx)
+        E, Et, Ex = hermite(self.M, self.ts, acb(t), dx, self.rho_t)
         L, Lp = lagrange(self.ts, acb(t))
         G, Gx, Gt = acb(0), acb(0), acb(0)
         for i in range(len(self.nodes)):
@@ -464,10 +464,10 @@ def centre_of(nodes, kb):
     return Ac, wc
 
 
-def hw_rule(nodes, five, kb, xc):
+def hw_rule(nodes, five, kb, xc, rho_t=RHO_T, verbose=True):
     """M = MU_W max over the torus of the node interpolants of the computed G (midpoints, double precision)"""
     xs = float(xc.mid()) + RHO_X * np.exp(2j * np.pi * np.arange(NTH) / NTH)
-    ts = RHO_T * np.exp(2j * np.pi * (np.arange(NPH) + 0.5) / NPH)
+    ts = rho_t * np.exp(2j * np.pi * (np.arange(NPH) + 0.5) / NPH)
     out = []
     for group in (nodes, five):
         tt = [float(nd["t"].mid()) for nd in group]
@@ -485,8 +485,9 @@ def hw_rule(nodes, five, kb, xc):
             p += vals[i][:, None] * Li[None, :]
         out.append(float(np.abs(p).max()))
     M = arb(up(MU_W * out[0], 3))
-    print(f"(H_omega) rule: x_c {xc.str(12)}, RHO_X {RHO_X}, RHO_T {RHO_T}; max on the torus of the three-node quadratic"
-          f" {out[0]:.4g} (of the five-node quartic {out[1]:.4g}, not used); M = {MU_W} x {out[0]:.4g} = {M.str(4)}")
+    if verbose:
+        print(f"(H_omega) rule: x_c {xc.str(12)}, RHO_X {RHO_X}, RHO_T {rho_t}; max on the torus of the three-node quadratic"
+              f" {out[0]:.4g} (of the five-node quartic {out[1]:.4g}, not used); M = {MU_W} x {out[0]:.4g} = {M.str(4)}")
     return M, out
 
 
@@ -633,6 +634,7 @@ def run(stage, mutate=None):
         if best:
             print(f"   tightest enclosure (h = {best:g}): A in [{', '.join(scan[best][2])}], w in [{', '.join(scan[best][3])}]")
         res["robust"] = robustness(nodes, kb, HT, M, xc, Ac, wc)
+        res["sensitivity"] = sensitivity(nodes, five, kb, HT, M, xc, Ac, wc)
         if P:
             true = (arb(7.4).sqrt(), 1 + P.tstar / 100)
             inside = all(abs(true[i] - [Ac, wc][i]) < H_HEAD for i in range(2)) and \
@@ -689,6 +691,33 @@ def robustness(nodes, kb, HT, M, xc, Ac, wc):
         out[what] = last
     print(f"   robustness at h = {H_HEAD:g}: C1 still passes with the (H_T) constant C x {out['C']}, M x {out['M']}, "
           f"the (H_sigma) radii x {out['rad']} (largest power of 2 tried up to 2^20)")
+    return out
+
+
+def sensitivity(nodes, five, kb, HT, M, xc, Ac, wc):
+    """post hoc, not pre-registered: C1 at h = 1e-4 when (H_T)'s r and b, or (H_omega)'s RHO_T, take other values, each
+    with C or M recalibrated by its rule"""
+    out = {"HT": [], "rho_t": []}
+    for rr in [HT["r"]] + [arb(v) for v in ("0.95", "1.0", "1.1", "1.2", "1.5")]:
+        row = []
+        for bb in [HT["b"]] + [arb(v) for v in ("4", "3", "2", "1")]:
+            r, b = float(rr), float(bb)
+            Craw = max(gcoef(nd["mid"], kb, K_MAIN)[k].abs_upper() * (arb(k) + bb).gamma() / rr ** k
+                       for nd in nodes for k in range(KMIN_T, K_MAIN + 1))
+            H = dict(HT, C=arb(up(MU_T * float(Craw.upper()), 3)), r=rr, b=bb)
+            ok, _, _ = certify(Model(nodes, kb, H, M, xc), Ac, wc, H_HEAD, verbose=False)
+            row.append((r, b, float(H["C"]), float(tail(H, acb(xc).abs_upper())), ok))
+        out["HT"].append(row)
+    for rho in (5, 6, 7, 8, 9, 10, 20, 30):
+        Mr, _ = hw_rule(nodes, five, kb, xc, rho, verbose=False)
+        ok, _, _ = certify(Model(nodes, kb, HT, Mr, xc, rho), Ac, wc, H_HEAD, verbose=False)
+        out["rho_t"].append((rho, float(Mr), ok))
+    print("   sensitivity (post hoc): C1 at h = 1e-4 with (H_T)'s r and b changed (C recalibrated; tail at x_c):")
+    for row in out["HT"]:
+        print("      " + "; ".join(f"r {r:.3g}, b {b:.3g}: C {C:.3g}, tail {t:.2e}, {'pass' if ok else 'FAIL'}"
+                                   for r, b, C, t, ok in row))
+    print("      with (H_omega)'s RHO_T changed (M recalibrated): " + "; ".join(
+        f"RHO_T {rho}: M {Mr:.3g}, {'pass' if ok else 'FAIL'}" for rho, Mr, ok in out["rho_t"]))
     return out
 
 
