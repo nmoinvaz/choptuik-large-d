@@ -292,6 +292,8 @@ class Coll:
         C["c"] = dict(p=Z, m=Z, a=c * dFa / x, c=F / x, q=c * dFq / x)
         C["q"] = dict(p=Z + 1 / (2 * x), m=Z + 1 / (2 * x), a=Z, c=Z, q=Z)
         Dco = dict(p=-ip, m=-im)
+        if MUTATE == "lin":                                                 # the check's control
+            C["p"]["q"] = C["p"]["q"] * (1 + 1e-6)
         return C, Dco
 
     def centre_coefs(self, bg):
@@ -474,7 +476,7 @@ class Coll:
                             acc.setdefault((c, g), 0.0)
                             acc[(c, g)] = acc[(c, g)] + ser[j - c]
                     elif kind == "deriv":
-                        for c in range(1, j + 2):
+                        for c in range(1, min(j + 1 if f != "p" else j, K) + 1):
                             acc.setdefault((c, g), 0.0)
                             acc[(c, g)] = acc[(c, g)] + ser[j - c + 1] * c
                     elif kind == "D":                                       # X (D + lam): (j, j) +, (j, j-1) -
@@ -497,6 +499,99 @@ class Coll:
             diag(r0, xT_idx * b + off[fi[f]], tau.n[pf], 1.0)
             for c in range(K + 1):
                 diag(r0, tcol(c, f), tau.n[pf], -1.0)
+
+    # ---- the nonlinear residual (lam = 0), complex-safe: the linearization check and the background's consistency
+    def bg_vector(self):
+        tau, b = self.tau, self.tau.b
+        Y = np.zeros(self.ntot)
+        for g in range(self.mesh.nc):
+            for i in range(5):
+                Y[g * b + tau.off[i]: g * b + tau.off[i + 1]] = tau.spec(self.vals[i, g], PARF[i])
+        if not self.plain:
+            for j in range(self.K + 1):
+                for i in range(5):
+                    Y[self.nC + j * b + tau.off[i]: self.nC + j * b + tau.off[i + 1]] = \
+                        tau.spec(self.taylor[i, j], PARF[i]) * self.uL ** j
+        return Y
+
+    def residual(self, Y):
+        """rows in the assembled layout (before equilibration) of the nonlinear equations at the fields Y"""
+        tau, mesh, b, n, L = self.tau, self.mesh, self.tau.b, self.n, self.L
+        off = tau.off
+        fi = {f: i for i, f in enumerate(FIELDS)}
+        R = np.zeros(self.ntot, dtype=np.result_type(Y, float))
+        Yc = Y[:self.nC].reshape(mesh.nc, b)
+        co = [Yc[:, off[i]:off[i + 1]] for i in range(5)]                  # coefficients per field (nc, n_f)
+        ph = [tau.phys(co[i], PARF[i]) for i in range(5)]                  # physical (nc, N)
+        Dph = [tau.phys(co[i] @ tau.Dm[PARF[i]].T, PARF[i]) for i in (0, 1)]
+        p, m, a, c, q = ph
+        xs = mesh.x[:, None]
+        with np.errstate(divide="ignore", invalid="ignore"):
+            a2 = a * a
+            F = (n - 1) * (a2 - 1) - 2 * L * a2 * q * q
+            cx = c * F / xs
+            f = {}
+            f["p"] = (-Dph[0] + cx * p - c * p / xs + n * c * (p + m) / (2 * xs) - L * c * a2 * q / xs) / (xs - c)
+            f["m"] = (-Dph[1] - cx * m + c * m / xs - n * c * (p + m) / (2 * xs) + L * c * a2 * q / xs) / (xs + c)
+            f["a"] = a * (p * p + m * m + 2 * L * a2 * q * q + (n - 1) * (1 - a2)) / (2 * xs)
+            f["c"] = cx
+            f["q"] = (p + m) / (2 * xs)
+        nc = mesh.nc
+        for e in range(mesh.E):
+            De = mesh.D[e]
+            gl = [mesh.gidx(e, j) for j in range(mesh.P + 1)]
+            for j in range(mesh.P + 1):
+                g = gl[j]
+                here = (["p"] if (j <= mesh.P - 1 and g != 0) else []) + (["m", "a", "c", "q"] if j >= 1 else [])
+                for f_ in here:
+                    i = fi[f_]
+                    R[g * b + off[i]: g * b + off[i + 1]] = De[j] @ co[i][gl] - tau.spec(f[f_][g], PARF[i])
+        # x = 0
+        p0, m0, a0, c0, q0 = [v[0] for v in ph]
+        a20 = a0 * a0
+        F0 = (n - 1) * (a20 - 1) - 2 * L * a20 * q0 * q0
+        Ga0 = p0 * p0 + m0 * m0 + 2 * L * a20 * q0 * q0 + (n - 1) * (1 - a20)
+        R[off[2]:off[3]] = tau.spec(-(a0 / 2) * Ga0, "even")
+        R[off[0]:off[1]] = tau.spec(-c0 * F0 * p0 + c0 * p0 - (n / 2) * c0 * (p0 + m0) + L * c0 * a20 * q0, "odd")
+        R[off[1]:off[2]] = tau.spec(c0 * F0 * m0 - c0 * m0 + (n / 2) * c0 * (p0 + m0) - L * c0 * a20 * q0, "odd")
+        gl0 = [mesh.gidx(0, j) for j in range(mesh.P + 1)]
+        R[off[4]:off[5]] = tau.spec(-(p0 + m0) / 2, "odd") if self.noK else mesh.D[0][0] @ (co[0][gl0] - co[1][gl0])
+        if self.plain:
+            raise NotImplementedError("residual: --mutate=plain")
+        base, K, uL = self.nC, self.K, self.uL
+        G = [Y[base + j * b: base + (j + 1) * b] for j in range(K + 1)]
+        ser = [np.array([tau.phys(G[j][off[i]:off[i + 1]], PARF[i]) / uL ** j for j in range(K + 1)]) for i in range(5)]
+        Dser = [np.array([tau.phys((G[j][off[i]:off[i + 1]] @ tau.Dm["odd"].T), "odd") / uL ** j for j in range(K + 1)])
+                for i in (0, 1)]
+        P_, M_, A_, C_, Q_ = ser
+        X = np.zeros_like(A_); X[0] = 1.0; X[1] = -1.0
+        d0 = np.zeros_like(A_); d0[0] = 1.0
+        A2 = cprod(A_, A_); Q2 = cprod(Q_, Q_); H = cprod(A2, Q_)
+        Fs = (n - 1) * (A2 - d0) - 2 * L * cprod(A2, Q2)
+        Ga = cprod(P_, P_) + cprod(M_, M_) + 2 * L * cprod(A2, Q2) + (n - 1) * (d0 - A2)
+        W = cprod(X, X - C_); V = cprod(X, X + C_)
+        CF = cprod(C_, Fs)
+        E = {}
+        E["p"] = -cprod(W, sderiv(P_)) + cprod(X, Dser[0]) - cprod(CF, P_) + cprod(C_, P_) - (n / 2) * cprod(C_, P_ + M_) \
+            + L * cprod(C_, H)
+        E["m"] = -cprod(V, sderiv(M_)) + cprod(X, Dser[1]) + cprod(CF, M_) - cprod(C_, M_) + (n / 2) * cprod(C_, P_ + M_) \
+            - L * cprod(C_, H)
+        E["a"] = -cprod(X, sderiv(A_)) - 0.5 * cprod(A_, Ga)
+        E["c"] = -cprod(X, sderiv(C_)) - CF
+        E["q"] = -cprod(X, sderiv(Q_)) - (P_ + M_) / 2
+        for f_ in FIELDS:
+            i = fi[f_]
+            jmax = K if f_ == "p" else K - 1
+            for j in range(jmax + 1):
+                slot = j if f_ == "p" else j + 1
+                rexp = j if f_ == "p" else j + 1
+                R[base + slot * b + off[i]: base + slot * b + off[i + 1]] = tau.spec(E[f_][j], PARF[i]) * uL ** rexp
+        R[base + off[3]: base + off[4]] = G[0][off[3]:off[4]] - tau.spec(np.ones(tau.N), "even")   # c(tau, 1) = 1
+        for f_ in FIELDS:
+            i = fi[f_]
+            r0 = ((nc - 1) * b + off[0]) if f_ == "p" else (off[3] if f_ == "c" else base + off[i])
+            R[r0: r0 + tau.sizes[i]] = co[i][nc - 1] - sum(G[j][off[i]:off[i + 1]] for j in range(K + 1))
+        return R
 
     # ---- vectors
     def translation_vector(self):
@@ -629,8 +724,56 @@ def build_from_state(rec, st, D, o, log=print):
     log(f"background at {mesh.nc} points, horizon series to order {K}: {time.time() - t0:.1f} s; node mismatch of the "
         f"refined steps: max {max(binfo['node_mismatch']):.2e}")
     tau = Tau(S.kc, S.N, f["Delta"])
+    # band-limit the background to its parity's harmonics k <= k_c: DSSEll's horizon series forms its products
+    # without truncation, and the operator is Galerkin in the background too
+    for i in range(5):
+        vals[i] = tau.phys(tau.spec(vals[i], PARF[i]), PARF[i])
+        taylor[i] = tau.phys(tau.spec(taylor[i], PARF[i]), PARF[i])
+    taylor[3, 0] = 1.0                                                      # c(tau, 1) = 1 exactly (W_0 = 0)
     C = Coll(tau, D - 2, 1, mesh, vals, taylor, uL, K, plain=plain, noK=MUTATE == "noK")
     return C, S, z, info, binfo
+
+
+def row_labels(C):
+    lab = []
+    for g in range(C.mesh.nc):
+        for i, f in enumerate(FIELDS):
+            lab += [("x=0 " if g == 0 else ("x_T " if g == C.mesh.nc - 1 else "cheb ")) + f] * C.tau.sizes[i]
+    for j in range(C.K + 1 if not C.plain else 0):
+        for i, f in enumerate(FIELDS):
+            lab += [("hor0 " if j == 0 else "hor ") + f] * C.tau.sizes[i]
+    return np.array(lab)
+
+
+def checkcmd(argv):
+    args = [a for a in argv if not a.startswith("--")]
+    o = opts(argv)
+    rec, st, D = args[0], args[1], float(args[2])
+    C, S, z, info, binfo = build_from_state(rec, st, D, o)
+    A, B = C.assemble()
+    A0 = (sps.diags(C.rowscale) @ A).tocsr()                              # unequilibrated
+    Y = C.bg_vector()
+    R0 = C.residual(Y)
+    lab = row_labels(C)
+    rng = np.random.default_rng(3)
+    v = rng.standard_normal(C.ntot)
+    h = 1e-20
+    Jv = C.residual(Y + 1j * h * v).imag / h
+    Av = A0 @ v
+    worst = 0.0
+    print("row family     rows   |R(bg)|max   |Jv - Av|/max|Av| (complex step against the assembled A)")
+    for L_ in sorted(set(lab)):
+        sel = lab == L_
+        den = max(np.max(np.abs(Av[sel])), 1e-300)
+        d = float(np.max(np.abs(Jv[sel] - Av[sel])) / den)
+        worst = max(worst, d)
+        print(f"  {L_:10s} {sel.sum():6d}   {np.max(np.abs(R0[sel])):.2e}    {d:.2e}")
+    vt = C.translation_vector()
+    rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
+    print(f"translation mode (lam = 0): relative residual {rt:.2e}")
+    ok = worst <= 1e-8
+    print(f"check: {'PASS' if ok else 'FAIL'} (worst relative linearization difference {worst:.2e}, bar 1e-8)")
+    sys.exit(0 if ok else 1)
 
 
 def eigcmd(argv):
@@ -666,6 +809,8 @@ if __name__ == "__main__":
         planted(sys.argv[2:])
     elif cmd == "eig":
         eigcmd(sys.argv[2:])
+    elif cmd == "check":
+        checkcmd(sys.argv[2:])
     else:
         print(__doc__)
         sys.exit(2)
