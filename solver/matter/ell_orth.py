@@ -36,16 +36,23 @@ by a lam_ref scan); it no longer depends on the dropped residuals.
         record (.jsonl, ell_fastm.load_system's record-system check) or a chord state's .map.json (as
         i1101_weakdir.py root rebuilds it).
     python ell_orth.py root STUB_OR_MAP STATE D LO HI OUT.jsonl [--theta0=1e-2] [--floors=1e-7,...]
-                       [--lrefs=lo,hi,L,...] [--tol=1e-10] [--maxev=30] [--b12=f64|fast|ddm|cheb:A:B:M]
-                       [--cache=DIR] [--tag=NAME] [--pin=STATEBLOB,SRCBLOB] [--mutate=keepall|wrongdrop|lref]
+                       [--lrefs=lo,hi,L,...] [--tol=1e-10] [--maxev=30] [--b12=f64|fast|ddm|rust|cheb:A:B:M]
+                       [--interp=A:B:M] [--cache=DIR] [--tag=NAME] [--pin=STATEBLOB,SRCBLOB]
+                       [--mutate=keepall|wrongdrop|lref]
         the root of f in (LO, HI) for every lam_ref and floor, by Brent (tolerance tol); one record per evaluation
         (kind eval) and one per root (kind root: the root, its bracket, n_reg, n_d, the residuals rho, the largest
         dropped and smallest kept rho, A's smallest singular value at the root), appended. --b12=cheb:A:B:M takes
         blocks 0-11 in float64 and block 12 by barycentric interpolation of M double-double blocks (ell_fastdd) at
         Chebyshev points of [A, B], checked against one more direct block at A + 0.37 (B - A) (bar 1e-12 relative;
-        refused otherwise, and refused unless (LO, HI) lies in [A, B]); --cache keeps the blocks on disk.
+        refused otherwise, and refused unless (LO, HI) lies in [A, B]); --interp=A:B:M interpolates all 13 blocks
+        the same way from M nodes (block 12 by --b12 at the nodes; the check covers every block); --b12=rust takes
+        ellrs's block 12 (ell_b12rs, DDEll's bits; ELL_ORTH_B12_THREADS threads); --cache keeps the blocks on disk.
         Exit 0 if every root reached tol, 4 if one did not, 3 if refused (not the saved system, a pin, the
         interpolation check).
+    python ell_orth.py plant REC STATE D OTHER.npy OUT.npy [--eps=1e-11] [--nodes=1,2,3] [--fields=p,m,q]
+        STATE moved by eps along the unit vector of (OTHER - STATE) restricted to those nodes' fields (a strong inner
+        direction: #1101's state difference has its strong part there), saved with a stub record OUT.jsonl (the
+        record of D with |F| recomputed) so that ell_fastm.load_system rebuilds it.
     python ell_orth.py selftest [--mutate=keepall|wrongdrop|lref]
         the planted cases below; exit 0 only if every case reads as written.
 
@@ -68,11 +75,12 @@ Bracket (r - 0.004, r + 0.006), theta0 1e-2/3, lam_ref the bracket's low end.
   combinations below the floor kept and the others dropped: P1 and P2 fail), lref (P recomputed at every lam:
   P1 and P2 fail).
 
-References: S. K. Godunov, On the numerical solution of boundary-value problems for systems of linear ordinary
-differential equations, Uspekhi Mat. Nauk 16(3), 171 (1961) *(unverified)*; S. D. Conte, The numerical solution of
-linear boundary value problems, SIAM Rev. 8, 309 (1966) *(unverified)*; R. P. Brent, Algorithms for Minimization
-without Derivatives (Prentice-Hall, 1973), ch. 4 *(unverified)*, as scipy's brentq; barycentric Chebyshev
-interpolation, J.-P. Berrut and L. N. Trefethen, SIAM Rev. 46, 501 (2004) *(unverified)*."""
+References (checked 2026-11-28 against Math-Net.Ru, SIAM's DOI pages and a copy of the paper): S. K. Godunov,
+Numerical solution of boundary-value problems for systems of linear ordinary differential equations, Uspekhi Mat.
+Nauk 16:3(99), 171-174 (1961) (Russ. Math. Surveys 16:3); S. D. Conte, The numerical solution of linear boundary
+value problems, SIAM Rev. 8(3), 309-321 (1966), doi:10.1137/1008063; J.-P. Berrut and L. N. Trefethen, Barycentric
+Lagrange interpolation, SIAM Rev. 46(3), 501-517 (2004), doi:10.1137/S0036144502417715; R. P. Brent, Algorithms for
+Minimization without Derivatives (Prentice-Hall, 1973), ch. 4 *(unverified)*, as scipy's brentq."""
 import json
 import os
 import sys
@@ -132,13 +140,16 @@ def blocks_at(S, z, lam, b12="f64", E=None):
             from ell_fastdd import DDJac
             dc = DDJac(E).block12(z, lam)
             dd12 = (np.ascontiguousarray(dc.h.T), np.ascontiguousarray(dc.l.T))
+        elif b12 == "rust":
+            t, _ = E.rs.block12(z, lam)
+            dd12 = (np.ascontiguousarray(t.h.T), np.ascontiguousarray(t.l.T))
         elif b12 == "ddm":
             Md = E.mode_matrix(z, lam, only=[NB - 1])
             blk = 3 * S.n_odd + 2 * S.n_even
             r0 = (NB - 1) * blk
             dd12 = (Md.h[r0:r0 + blk, c0:c0 + nf].copy(), Md.l[r0:r0 + blk, c0:c0 + nf].copy())
         else:
-            raise ValueError(f"--b12={b12}: f64, fast or ddm")
+            raise ValueError(f"--b12={b12}: f64, fast, ddm or rust")
         B.append(dd12[0] + dd12[1])
     return B, dd12
 
@@ -270,7 +281,7 @@ def opts(argv):
 class BlockCache:
     """the blocks of one system by lam, computed once and kept in memory and (with a directory) on disk"""
 
-    def __init__(self, S, z, info, b12="f64", cache=None, tag="state", log=print):
+    def __init__(self, S, z, info, b12="f64", cache=None, tag="state", log=print, interp=None):
         self.S, self.z, self.info, self.b12, self.cache, self.tag, self.log = S, z, info, b12, cache, tag, log
         self.mem = {}
         self.E = None
@@ -281,8 +292,16 @@ class BlockCache:
         if b12 != "f64":
             import ell_ddm
             self.E = ell_ddm.DDEll(S)
+        if b12 == "rust":
+            from ell_b12rs import RsB12
+            self.E.rs = RsB12(S, self.E, threads=int(os.environ.get("ELL_ORTH_B12_THREADS", "0")))
+            log(f"block 12 by ellrs, {self.E.rs.R.threads} threads")
         if cache:
             os.makedirs(cache, exist_ok=True)
+        self.interp = None
+        if interp:
+            a, b, m = interp.split(":")
+            self.interp = ChebAll(self, float(a), float(b), int(m))
         if b12.startswith("cheb"):
             _, a, b, m = b12.split(":")
             self.direct_b12 = "fast"
@@ -316,6 +335,8 @@ class BlockCache:
         return B
 
     def __call__(self, lam):
+        if self.interp is not None:
+            return self.interp(float(lam))
         if self.cheb is None:
             return self.direct(lam)
         lam = float(lam)
@@ -348,6 +369,33 @@ class Cheb12:
     def check(self, cache, lam):
         Bd = cache.direct(float(lam))[-1]
         return float(np.max(np.abs(self(lam) - Bd)) / np.max(np.abs(Bd)))
+
+
+class ChebAll:
+    """all 13 blocks at m Chebyshev points of the first kind on [a, b] (block 12 by the cache's direct kind),
+    interpolated in lam by the barycentric formula (every block is an entire function of lam)"""
+
+    def __init__(self, cache, a, b, m=9):
+        self.a, self.b, self.m = float(a), float(b), int(m)
+        k = np.arange(m)
+        th = (2 * k + 1) * np.pi / (2 * m)
+        self.x = 0.5 * (a + b) + 0.5 * (b - a) * np.cos(th)
+        self.w = (-1.0) ** k * np.sin(th)
+        self.V = [cache.direct(float(x)) for x in self.x]
+
+    def __call__(self, lam):
+        d = lam - self.x
+        if np.any(d == 0):
+            return [B.copy() for B in self.V[int(np.argmin(np.abs(d)))]]
+        c = self.w / d
+        c = c / np.sum(c)
+        return [sum(ci * Vi[j] for ci, Vi in zip(c, self.V)) for j in range(NB)]
+
+    def check(self, cache, lam):
+        """per block max |interpolated - direct| / max |direct| at lam"""
+        Bd = cache.direct(float(lam))
+        Bi = self(float(lam))
+        return [float(np.max(np.abs(x - y)) / np.max(np.abs(y))) for x, y in zip(Bi, Bd)]
 
 
 def root_one(R, cache, lo, hi, tol, maxev, out=None):
@@ -415,6 +463,44 @@ def blob(path):
                           check=True).stdout.strip()
 
 
+def plantcmd(argv):
+    """a state moved by eps along the inner-node part of another state's difference (a strong inner vector), with a
+    stub record that rebuilds its system"""
+    args, o = opts(argv)
+    recf, st, D, other, outp = args[0], args[1], float(args[2]), args[3], args[4]
+    eps = float(o.get("eps", 1e-11))
+    nodes = [int(v) for v in o.get("nodes", "1,2,3").split(",")]
+    fields = o.get("fields", "p,m,q").split(",")
+    S, z, info = load(recf, st, D)
+    print(info["msg"], flush=True)
+    if not info["same"]:
+        return 3
+    zo = np.load(other)
+    sizes, K, L = S.layout()
+    offs = np.concatenate([[0], np.cumsum(sizes)])
+    names = ("p", "m", "a", "c", "q")
+    mask = np.zeros(L, bool)
+    for i in nodes:
+        for f in fields:
+            j = 2 + 5 * i + names.index(f)
+            mask[offs[j]:offs[j + 1]] = True
+    dz = np.where(mask, zo - z, 0.0)
+    v = dz / np.linalg.norm(dz)
+    zp = z + eps * v
+    np.save(outp, zp)
+    with np.errstate(all="ignore"):
+        F = float(np.linalg.norm(S.residual(zp[None, :])[0]))
+    rec = [json.loads(l) for l in open(recf) if l.strip() and json.loads(l).get("D") == D][-1]
+    rec = dict(rec, F=F, src=f"{os.path.basename(st)} + {eps:g} along the inner part of {os.path.basename(other)} - it",
+               plant=dict(eps=eps, nodes=nodes, fields=fields, frac_of_difference=float(np.linalg.norm(dz) /
+                                                                                     np.linalg.norm(zo - z))))
+    stub = outp.replace(".npy", ".jsonl")
+    open(stub, "w").write(json.dumps(rec) + "\n")
+    print(f"planted: |dz| {eps:g} along nodes {nodes} fields {fields} ({rec['plant']['frac_of_difference']:.3f} of "
+          f"|other - state|); |F| {F:.10e} (state {info['F']:.10e}); saved {outp} and {stub}", flush=True)
+    return 0
+
+
 def rootcmd(argv):
     args, o = opts(argv)
     src, st, D, lo, hi, outf = args[0], args[1], float(args[2]), float(args[3]), float(args[4]), args[5]
@@ -434,7 +520,21 @@ def rootcmd(argv):
     print(info["msg"], flush=True)
     if not info["same"]:
         return 3
-    cache = BlockCache(S, z, info, b12, o.get("cache"), tag, log=lambda m: print(m, flush=True))
+    cache = BlockCache(S, z, info, b12, o.get("cache"), tag, log=lambda m: print(m, flush=True),
+                       interp=o.get("interp"))
+    if cache.interp is not None:
+        ci = cache.interp
+        xc = ci.a + 0.37 * (ci.b - ci.a)
+        err = ci.check(cache, xc)
+        print(f"all blocks interpolated from {ci.m} nodes on [{ci.a!r}, {ci.b!r}] (block 12 {cache.direct_b12}): at lam "
+              f"{xc!r} max |interpolated - direct| / max |direct| per block: {' '.join(f'{v:.1e}' for v in err)} "
+              f"(bar 1e-12)", flush=True)
+        if not max(err) <= 1e-12:
+            print("the interpolation misses its bar: refused", flush=True)
+            return 3
+        if not (ci.a <= lo and hi <= ci.b):
+            print("the bracket is not inside the interpolation interval: refused", flush=True)
+            return 3
     if cache.cheb is not None:
         xc = cache.cheb.a + 0.37 * (cache.cheb.b - cache.cheb.a)
         err = cache.cheb.check(cache, xc)
@@ -588,5 +688,7 @@ if __name__ == "__main__":
         sys.exit(rootcmd(sys.argv[2:]))
     if cmd == "selftest":
         sys.exit(selftest())
+    if cmd == "plant":
+        sys.exit(plantcmd(sys.argv[2:]))
     print(__doc__)
     sys.exit(2)
