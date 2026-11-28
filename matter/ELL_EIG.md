@@ -111,8 +111,11 @@ Planted (the same code path as the real data):
   Schur complement T₀ − η² C (εE)⁻¹ D of the planted factors, which is well-conditioned. Pass: that exact eigenvalue
   differs from T₀'s by more than 1e-6, and the lifted eigenvalue is T₀'s within 1e-8. This states what the lift
   computes when the floor is hybridized. In a second case T₀'s eigenvalue is made weak, as λ₁'s is in M: T₀ is
-  multiplied on the left by a constant matrix that scales its left eigen-direction by 1e-11, which keeps every
-  eigenvalue, so that its singular value lies inside the floor's range at the references. Pass: the λ-independent lift
+  multiplied on the left by a constant matrix that scales its left eigen-direction by 1e-6, which keeps every
+  eigenvalue, so that its singular value (about 1.7e-8 of σ_max at the references) lies inside the lift's candidate
+  range. (First written as 1e-11. Corrected before any run: the random orthogonal mixing rounds every entry at
+  u|T₀|, so a direction scaled by δ is known only to u/δ, and at 1e-11 the eigenvalue itself would move by about 3e-5.
+  The bar would then test rounding, not the lift.) Pass: the λ-independent lift
   keeps it (lifted eigenvalue T₀'s within 1e-8). Control `--mutate=sizelift` (selection by size alone, as
   `floor_lift`) must lift that direction and miss T₀'s eigenvalue by more than 1e-6.
 
