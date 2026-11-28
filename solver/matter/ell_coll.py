@@ -1037,7 +1037,18 @@ def build_from_state(rec, st, D, o, log=print):
     f = S.fields(z)
     xs_c = np.array([0.0] + list(S.nodes) + [1.0])
     cm = np.array([f["c0"].mean()] + [s_[3].mean() for s_ in f["states"]] + [1.0])
-    mesh = Mesh(phase_breaks(xs_c, cm, xT, E), P)
+    if "refine0" in o:                                                      # a fraction F of the elements on [0, X0]
+        X0, Fr = (float(v) for v in o["refine0"].split(":"))
+        E0 = max(1, min(E - 1, int(round(E * Fr))))
+        xf = np.linspace(X0, xT, 4001)
+        cf = np.interp(xf, xs_c, cm)
+        ph = np.concatenate([[0], np.cumsum(np.diff(xf) * 0.5 * (1 / (xf[1:] + cf[1:]) + 1 / (xf[:-1] + cf[:-1])))])
+        b2 = np.interp(np.linspace(0, ph[-1], E - E0 + 1), ph, xf)       # equal phase on [X0, xT]
+        br = np.concatenate([phase_breaks(xs_c, cm, X0, E0), b2[1:]])
+        br[-1] = xT
+        mesh = Mesh(br, P)
+    else:
+        mesh = Mesh(phase_breaks(xs_c, cm, xT, E), P)
     t0 = time.time()
     with np.errstate(all="ignore"):
         vals, taylor, binfo = bg_from_state(S, z, mesh.x, K, refine=int(o.get("refine", 4)))
