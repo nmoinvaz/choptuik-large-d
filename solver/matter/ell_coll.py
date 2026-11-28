@@ -368,7 +368,7 @@ class Coll:
         return T
 
     # ---- assembly
-    def assemble(self, log=print):
+    def assemble(self, log=print, condensed=False):
         tau, mesh, b = self.tau, self.mesh, self.tau.b
         off = tau.off
         fi = {f: i for i, f in enumerate(FIELDS)}
@@ -444,9 +444,15 @@ class Coll:
             put(r0, xT_idx * b, tau.Dm["odd"])                                # -(delta g_p) has +(D + lam) delta p
             diag(r0, xT_idx * b, tau.n["odd"], -1.0, "b")                     # so B = -I there
             diag(off[fi["c"]], xT_idx * b + off[fi["c"]], tau.n["even"], 1.0)
+        elif condensed:
+            # the Chebyshev part only (class HorizonRec): the continuity rows of p (slot nc - 1) and c (slot (0, c))
+            # carry +I on x_T; their horizon part is the border of the reduced system
+            for f in ("p", "c"):
+                r0 = (xT_idx * b + off[0]) if f == "p" else off[fi["c"]]
+                diag(r0, xT_idx * b + off[fi[f]], tau.n[PARF[fi[f]]], 1.0)
         else:
             self._assemble_taylor(put, diag, xT_idx, log)
-        n = self.ntot
+        n = self.nC if condensed else self.ntot
 
         def build(which):
             rr, cc, vv = lists[which]
@@ -654,6 +660,247 @@ class Coll:
             for t, k in enumerate(ks):
                 out[i, k] = np.sqrt(np.linalg.norm(blk[:, t]) ** 2 + np.linalg.norm(blk[:, mk + t]) ** 2)
         return out
+
+
+# ------------------------------------------------------------------ the horizon element, condensed (k_c 127)
+class HorizonRec:
+    """The horizon element's rows applied matrix-free and solved order by order (no stored blocks): the same rows as
+    Coll._assemble_taylor, with products formed pointwise in tau. Rows: p at orders j = 0 .. K (slot (j, p)), m, a, c,
+    psi at j = 0 .. K-1 (slot (j + 1, f)), c_0 = r (slot (0, c)). Free data: the order-0 m, a, psi (slots (0, m),
+    (0, a), (0, psi) carry the continuity rows). Arrays X[f]: (K + 1, ncol, n_f), scaled coefficients."""
+
+    def __init__(self, C):
+        self.C, self.tau, self.K, self.uL = C, C.tau, C.K, C.uL
+        T = C.taylor_terms()
+        sc = self.uL ** np.arange(self.K + 1)
+        self.terms = {f: [(g, kind, None if ser is None or kind == "D" else ser * sc[:, None]) for (g, kind, ser) in T[f]]
+                      for f in FIELDS}
+        self.e = {f: (0 if f == "p" else 1) for f in FIELDS}               # rexp - j
+        self.fi = {f: i for i, f in enumerate(FIELDS)}
+        self.s0 = {}
+        for f in ("m", "a", "c", "q"):
+            ser = [t for t in self.terms[f] if t[1] == "deriv" and t[0] == f][0][2]
+            assert np.ptp(ser[0]) < 1e-12, "the leading derivative coefficient must be constant in tau"
+            self.s0[f] = float(ser[0][0])
+        self.Kp = None
+
+    def _phys(self, f, X):
+        return self.tau.phys(X, PARF[self.fi[f]])
+
+    def row(self, f, j, X, PH, lam):
+        """row (f, j) at the coefficients X (physical PH), (ncol, n_f)"""
+        tau, uL, e, K = self.tau, self.uL, self.e[f], self.K
+        acc = 0.0
+        out = 0.0
+        for (g, kind, s) in self.terms[f]:
+            if kind == "prod":
+                acc = acc + uL ** e * np.einsum("cN,cbN->bN", s[j::-1], PH[g][:j + 1])
+            elif kind == "deriv":
+                cmax = j if f == "p" else min(j + 1, K)
+                if cmax >= 1:
+                    cs = np.arange(1, cmax + 1)
+                    acc = acc + uL ** (e - 1) * np.einsum("cN,c,cbN->bN", s[j + 1 - cs], cs.astype(float), PH[g][1:cmax + 1])
+            elif kind == "D":
+                pg = PARF[self.fi[g]]
+                Dl = tau.Dm[pg].T
+                v = uL ** e * X[g][j]
+                if j >= 1:
+                    v = v - uL ** (e + 1) * X[g][j - 1]
+                out = out + v @ Dl + lam * v
+        return tau.spec(acc, PARF[self.fi[f]]) + out if not np.isscalar(acc) else out
+
+    def zeros(self, ncol, dtype):
+        X = {f: np.zeros((self.K + 1, ncol, self.tau.n[PARF[self.fi[f]]]), dtype) for f in FIELDS}
+        PH = {f: np.zeros((self.K + 1, ncol, self.tau.N), dtype) for f in FIELDS}
+        return X, PH
+
+    def _setc(self, X, PH, f, j, v):
+        X[f][j] = v
+        PH[f][j] = self._phys(f, v)
+
+    def factor(self, lam):
+        """the p operators K_j (row (p, j) on column (p, j)) at lam"""
+        n = self.tau.n["odd"]
+        dt = np.result_type(lam, float)
+        self.Kp, self.lam = [], lam
+        import scipy.linalg as sla
+        for j in range(self.K + 1):
+            X, PH = self.zeros(n, dt)
+            self._setc(X, PH, "p", j, np.eye(n, dtype=dt))
+            Kj = self.row("p", j, X, PH, lam).T
+            self.Kp.append(sla.lu_factor(Kj))
+
+    def solve(self, rT, h, rbc):
+        """the coefficients from the rows' right sides rT[f] ((K + 1, ncol, n_f); for f != p index j + 1 holds row j),
+        the free data h = (m_0, a_0, psi_0) ((ncol, n) each) and c_0 = rbc"""
+        import scipy.linalg as sla
+        lam = self.lam
+        ncol = h[0].shape[0]
+        dt = np.result_type(lam, h[0], rT["p"], float)
+        X, PH = self.zeros(ncol, dt)
+        self._setc(X, PH, "m", 0, h[0]); self._setc(X, PH, "a", 0, h[1]); self._setc(X, PH, "q", 0, h[2])
+        self._setc(X, PH, "c", 0, rbc)
+        for j in range(self.K + 1):
+            rest = self.row("p", j, X, PH, lam)
+            self._setc(X, PH, "p", j, sla.lu_solve(self.Kp[j], (rT["p"][j] - rest).T).T)
+            if j == self.K:
+                break
+            for f in ("c", "a", "m", "q"):
+                rest = self.row(f, j, X, PH, lam)
+                self._setc(X, PH, f, j + 1, (rT[f][j + 1] - rest) / (self.s0[f] * (j + 1)))
+        return X
+
+    def apply(self, X, lam):
+        """all rows (as rT) at X"""
+        PH = {f: self._phys(f, X[f]) for f in FIELDS}
+        R = {f: np.zeros_like(X[f]) for f in FIELDS}
+        for j in range(self.K + 1):
+            R["p"][j] = self.row("p", j, X, PH, lam)
+            if j < self.K:
+                for f in ("c", "a", "m", "q"):
+                    R[f][j + 1] = self.row(f, j, X, PH, lam)
+        return R
+
+
+class Condensed:
+    """A - sigma B with the horizon element eliminated: the Chebyshev part (sparse) bordered by E Y, E the sum over
+    orders at u_L and Y the horizon coefficients of unit free data. Vectors are full (Chebyshev + horizon)."""
+
+    def __init__(self, C, sigma, log=print):
+        self.C, self.sigma = C, sigma
+        tau, b, K = C.tau, C.tau.b, C.K
+        t0 = time.time()
+        Ac, Bc = C.assemble(log=log, condensed=True)
+        self.rs = C.rowscale                                                  # Chebyshev row scale
+        self.Ac, self.Bc = Ac, Bc
+        self.H = HorizonRec(C)
+        self.H.factor(sigma)
+        no, ne = tau.n["odd"], tau.n["even"]
+        nh = 2 * no + ne
+        self.nh = nh
+        dt = np.result_type(sigma, float)
+        I = np.eye(nh, dtype=dt)
+        h = (I[:, :no], I[:, no:no + ne], I[:, no + ne:])
+        zr = {f: np.zeros((K + 1, nh, tau.n[PARF[i]]), dt) for i, f in enumerate(FIELDS)}
+        self.Y = self.H.solve(zr, h, np.zeros((nh, ne), dt))                    # (K + 1, nh, n_f) per field
+        EY = {f: self.Y[f].sum(0) for f in FIELDS}                            # (nh, n_f)
+        # reduced matrix: Chebyshev rows (scaled) + 3 continuity rows (m, a, psi); columns x_C, h
+        nc = C.mesh.nc
+        off = tau.off
+        rows_b, extra = [], []
+        Bd = np.zeros((C.nC, nh), dt)
+        for f in ("p", "c"):
+            i = FIELDS.index(f)
+            r0 = ((nc - 1) * b + off[0]) if f == "p" else off[3]
+            Bd[r0:r0 + tau.sizes[i]] = -EY[f].T
+        Bd = Bd / self.rs[:, None]
+        Mcc = (Ac - sigma * Bc)
+        bot = []
+        for f in ("m", "a", "q"):
+            i = FIELDS.index(f)
+            sel = sps.csr_matrix((np.ones(tau.sizes[i]), (np.arange(tau.sizes[i]),
+                                  (nc - 1) * b + off[i] + np.arange(tau.sizes[i]))), shape=(tau.sizes[i], C.nC))
+            bot.append((sel, -EY[f].T))
+        S_bot = sps.vstack([s_ for s_, _ in bot])
+        D_bot = np.vstack([d_ for _, d_ in bot])
+        M = sps.bmat([[Mcc, sps.csr_matrix(Bd)], [S_bot, sps.csr_matrix(D_bot)]]).tocsc()
+        sr = np.asarray(abs(M).max(axis=1).todense()).ravel(); sr[sr == 0] = 1
+        self.sr2 = sr
+        self.lu = spl.splu((sps.diags(1 / sr) @ M).tocsc(), permc_spec="COLAMD")
+        log(f"condensed: reduced n {M.shape[0]} (Chebyshev {C.nC}, border {nh}), nnz(L + U) "
+            f"{self.lu.L.nnz + self.lu.U.nnz}, horizon map Y {sum(v.nbytes for v in self.Y.values()) / 2**30:.2f} GB, "
+            f"{time.time() - t0:.1f} s")
+
+    def split(self, v):
+        C, tau, b, K = self.C, self.C.tau, self.C.tau.b, self.C.K
+        vC = v[:C.nC]
+        T = v[C.nC:].reshape(K + 1, b)
+        X = {f: T[:, None, tau.off[i]:tau.off[i + 1]].copy() for i, f in enumerate(FIELDS)}
+        return vC, X
+
+    def join(self, vC, X):
+        C, b, K = self.C, self.C.tau.b, self.C.K
+        T = np.concatenate([X[f][:, 0, :] for f in FIELDS], axis=1)
+        return np.concatenate([vC, T.ravel()])
+
+    def Bv(self, v):
+        """B v in the full row layout: Chebyshev rows (unscaled) and the horizon rows' lam part"""
+        C, uL = self.C, self.C.uL
+        vC, X = self.split(v)
+        wC = (sps.diags(self.rs) @ self.Bc) @ vC
+        W = {f: np.zeros_like(X[f]) for f in FIELDS}
+        for j in range(C.K + 1):                                            # row (p, j): -(x_j - u_L x_{j-1})
+            W["p"][j] = -(X["p"][j] - (uL * X["p"][j - 1] if j >= 1 else 0))
+        for j in range(C.K):                                                # row (m, j), slot j + 1
+            W["m"][j + 1] = -uL * (X["m"][j] - (uL * X["m"][j - 1] if j >= 1 else 0))
+        return wC, W
+
+    def solve(self, wC, W):
+        """(A - sigma B) x = (wC, W): W in the horizon slot layout (rows), continuity rows of m, a, psi in W[f][0]"""
+        C, tau, nc, b = self.C, self.C.tau, self.C.mesh.nc, self.C.tau.b
+        off = tau.off
+        dt = np.result_type(wC, W["p"], self.sigma)
+        rT = {f: W[f] for f in FIELDS}
+        no, ne = tau.n["odd"], tau.n["even"]
+        z = lambda n_: np.zeros((1, n_), dt)
+        Xp = self.H.solve(rT, (z(no), z(ne), z(no)), W["c"][0])
+        EXp = {f: Xp[f].sum(0)[0] for f in FIELDS}
+        rhsC = wC.astype(dt).copy()
+        for f in ("p", "c"):
+            i = FIELDS.index(f)
+            r0 = ((nc - 1) * b + off[0]) if f == "p" else off[3]
+            rhsC[r0:r0 + tau.sizes[i]] += EXp[f]
+        rhsC = rhsC / self.rs
+        rb = np.concatenate([W[f][0][0] + EXp[f] for f in ("m", "a", "q")])
+        sol = self.lu.solve(np.concatenate([rhsC, rb]) / self.sr2)
+        xC, h = sol[:C.nC], sol[C.nC:]
+        X = {f: Xp[f] + np.einsum("jhn,h->jn", self.Y[f], h)[:, None, :] for f in FIELDS}
+        return xC, X
+
+    def op(self, v):
+        wC, W = self.Bv(v)
+        xC, X = self.solve(wC, W)
+        return self.join(xC, X)
+
+    def residual(self, v, lam):
+        """(A - lam B) v in the full row layout, its norm against |A| v-scale"""
+        C, tau, nc, b = self.C, self.C.tau, self.C.mesh.nc, self.C.tau.b
+        off = tau.off
+        vC, X = self.split(v)
+        Aun = sps.diags(self.rs) @ self.Ac
+        Bun = sps.diags(self.rs) @ self.Bc
+        rC = Aun @ vC - lam * (Bun @ vC)
+        EX = {f: X[f].sum(0)[0] for f in FIELDS}
+        for f in ("p", "c"):
+            i = FIELDS.index(f)
+            r0 = ((nc - 1) * b + off[0]) if f == "p" else off[3]
+            rC[r0:r0 + tau.sizes[i]] -= EX[f]
+        R = self.H.apply(X, lam)
+        rcont = [vC[(nc - 1) * b + off[FIELDS.index(f)]:(nc - 1) * b + off[FIELDS.index(f) + 1]] - EX[f]
+                 for f in ("m", "a", "q")]
+        rbc = X["c"][0][0]
+        parts = [rC / self.rs] + [R[f][1:].ravel() for f in ("m", "a", "c", "q")] + [R["p"].ravel()] + rcont + [rbc]
+        return np.concatenate([np.ravel(p_) for p_ in parts])
+
+
+def eig_condensed(C, sigma, nev=6, tol=1e-13, log=print):
+    t0 = time.time()
+    Cd = Condensed(C, sigma, log=log)
+    n = C.ntot
+    op = spl.LinearOperator((n, n), matvec=Cd.op, dtype=float)
+    mu, V = spl.eigs(op, k=nev, which="LM", tol=tol, maxiter=5000)
+    lam = sigma + 1 / mu
+    order = np.argsort(np.abs(lam - sigma))
+    import resource
+    rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / (2 ** 30 if sys.platform == "darwin" else 2 ** 20)
+    log(f"Arnoldi (condensed): {nev} eigenvalues, {time.time() - t0:.1f} s; peak RSS so far {rss:.2f} GB")
+    out = []
+    nA = spl.norm(sps.diags(Cd.rs) @ Cd.Ac, 1)
+    for i in order:
+        v = V[:, i]
+        r = Cd.residual(v, lam[i])
+        out.append(dict(lam=complex(lam[i]), res=float(np.linalg.norm(r) / (nA * np.linalg.norm(v))), cond=None, v=v))
+    return out, Cd
 
 
 # ------------------------------------------------------------------ eigen-solve
@@ -891,6 +1138,13 @@ def eigcmd(argv):
     o = opts(argv)
     rec, st, D, sigma = args[0], args[1], float(args[2]), float(args[3])
     C, S, z, info, binfo = build_from_state(rec, st, D, o)
+    if o.get("condensed", "0") == "1":
+        res, Cd = eig_condensed(C, sigma, nev=int(o.get("nev", 12)))
+        vt = C.translation_vector()
+        rt = float(np.linalg.norm(Cd.residual(vt, 0.0)) / (spl.norm(sps.diags(Cd.rs) @ Cd.Ac, 1) * np.linalg.norm(vt)))
+        print(f"translation mode (lam = 0): relative residual {rt:.2e}")
+        report(C, res, o, D, st, info, binfo, rt, extra=dict(sigma=sigma, condensed=True))
+        return
     A, B = C.assemble()
     vt = C.translation_vector()
     rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
