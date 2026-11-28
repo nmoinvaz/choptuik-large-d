@@ -6,13 +6,20 @@ term in the c equation) ever constrain lambda or the perturbation profile f(thet
 Fields are dual numbers (background, perturbation) with eta^2 = 0. Perturbation data: dD_0 = 2 x f(theta), free dK_k,
 lambda = sum eps^k lam_k.  Prints the perturbation's first orders and any CONDITION found.
 
-    python3 expand_pert.py [NORD]
+    python3 expand_pert.py [NORD] [--mutate=gsign]
+
+Each order also checks E1 itself: with c = 1 - sum eps^k G_k (cser), E1 at order k + 1 reads x (c_k)_x = [(1 - eps) c B]_{k+1},
+so G_k = -int_1^x [(1 - eps) c B]_{k+1} / x dx, as in solver/largeD_expand.py. The residual x (c_k)_x - [(1 - eps) c B]_{k+1},
+background and perturbation, must vanish; the script exits 1 if it does not. --mutate=gsign integrates +rhs/x (the sign
+this file had before #1113) and must fail that check.
 """
 import sys
 import sympy as sp
 
 x, th = sp.symbols("x theta")
-NORD = int(sys.argv[1]) if len(sys.argv) > 1 else 2
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+NORD = int(ARGS[0]) if ARGS else 2
+GSIGN = 1 if "--mutate=gsign" in sys.argv else -1     # E1: -x G_k,x = [(1-eps) c B]_{k+1}, so G_k = -int rhs/x
 F = sp.Function("F")(th)
 f = sp.Function("f")(th)
 w = sp.symbols(f"w0:{NORD + 3}")
@@ -98,6 +105,7 @@ def sinv(a):
 S = [Z] * N
 D = [Du(2 * x * F, 2 * x * f)] + [Z] * (N - 1)
 G = [Z] * N
+e1res = []
 Bs = [Z] * N
 one_m_eps = [Du(1), Du(-1)]
 conds = []
@@ -125,9 +133,13 @@ for k in range(1, NORD + 1):
         r0 = sp.simplify(val.subs(x, 0))
         if r0 != 0:
             conds.append((f"E1 order {k + 1} {part}: x^0 term", r0))
-    Ga = sp.expand(sp.integrate(sp.expand(rhs.a / x), (x, 1, x)))
-    Gb = sp.expand(sp.integrate(sp.expand(rhs.b / x), (x, 1, x)))
+    Ga = sp.expand(sp.integrate(sp.expand(GSIGN * rhs.a / x), (x, 1, x)))
+    Gb = sp.expand(sp.integrate(sp.expand(GSIGN * rhs.b / x), (x, 1, x)))
     G[k] = Du(Ga, Gb)
+    # E1 at order k + 1, with c now carrying G_k: x (c_k)_x - [(1-eps) c B]_{k+1} must vanish in both parts
+    cc = cser()
+    r1 = smul(one_m_eps, smul(cc, Bs))[k + 1]
+    e1res.append((k + 1, sp.simplify(x * sp.diff(cc[k].a, x) - r1.a), sp.simplify(x * sp.diff(cc[k].b, x) - r1.b)))
     c = cser()
     num = sadd(sscale(sdx(D), x ** 2), sscale(smul(c, sdx(S)), -x), sscale(tau_d(D), x))
     den = smul(c, smul(one_m_eps, onepB))
@@ -157,3 +169,8 @@ for k in range(1, NORD + 1):
 print("\nconditions found:", len(conds))
 for name, cnd in conds:
     print("CONDITION", name, ":\n   ", cnd)
+bad = [(o, a, b) for o, a, b in e1res if a != 0 or b != 0]
+for o, a, b in e1res:
+    print(f"E1 residual at order {o}: background {a}, perturbation {b}: {'ok' if a == 0 and b == 0 else 'FAIL'}")
+print(f"E1 check ({'mutate gsign' if GSIGN == 1 else 'G_k = -int rhs/x'}): {'PASS' if not bad else 'FAIL'}")
+sys.exit(1 if bad else 0)
