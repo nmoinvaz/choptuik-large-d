@@ -42,7 +42,7 @@ def tail_bound(C, r, b, K, R):
     for k in range(K + 1, N + 1):
         term = C * q0 ** k / arb(k + b).gamma()
         s += term
-    q = q0 / arb(N + 1 + b)
+    q = q0 / (N + b)                              # term_(k+1) / term_k = rR / (k + b) <= q for k >= N
     if not (q < 1):
         raise ValueError("the tail terms do not decrease yet at N; raise N")
     s += term * q / (1 - q)
