@@ -9,7 +9,9 @@ Generic over a solve of T(z) X = V:
      the eigenvalues are those of U_0^H A_1 W_0 S_0^-1, the eigenvectors U_0 times its eigenvectors. The rule on every
      other point gives a second set (half_diff, an error estimate).
   2. polish: Newton's method on the bordered system [[T(lam), T'(lam) x], [u^H, 0]] [dx; dlam] = -[T x; u^H x - 1]
-     (u the start vector), and residual inverse iteration (Neumaier 1985) when Newton does not converge.
+     (u the start vector), and residual inverse iteration (Neumaier 1985) when Newton does not converge. Converged:
+     a step below 1e-12 relative, or a step below STALL (1e-8) that stops halving after 3 steps (rounding-limited;
+     the last step is recorded as last_dlam).
   3. lift: the floor's singular triplets (sigma < tau sigma_max) at five real points of the diameter, c + r t,
      t = -1, -1/2, 0, 1/2, 1. A triplet of the point t = -1 is lam-independent when every other point has a candidate
      value within dsig of its value in log10 (absolute values, nearest unmatched, greedy; sigma_max moves with lam). The lift is W = sigma_max U_f V_f^H over the
@@ -34,9 +36,12 @@ eigenvalue is the one with the couplings removed, conditional on their being neg
         ell_eigs.planted_ill and its bar (polished converged eigenvalues inside, merged within 1e-8, equal to the true
         ones inside within 1e-8), with the lam-independent lift (P2). --mutate=nolift must fail.
     python ell_eig.py planted_hyb [--mutate=sizelift|nolift]
-        (P3) (a) ill_operator's decoupled form at rel 1e-13 with the floor coupled to T0 at strength eta, the Schur shift
+        (P3) (a) ill_operator's decoupled form at rel 1e-10 with the floor coupled to T0 at strength eta, the Schur shift
         (eta^2/eps)|C||D| 1e-4 of |T0|: the exact eigenvalue near T0's (from the Schur complement of the planted
-        factors) must differ from T0's by more than 1e-6, and the lifted one must be T0's within 1e-8; (b) T0's
+        factors) must differ from T0's by more than 1e-6, and the lam-independent lift must return the exact one
+        within 1e-8 (it keeps the floor member that carries the zero: a solve fix); the size lift's value, the
+        decoupled one, is printed for reading. (First written at rel 1e-13 with the bar "the lifted eigenvalue is
+        T0's within 1e-8", which has the two lifts reversed; revised after its first run, before any real data.) (b) T0's
         eigenvalue made weak (T0 times a constant left factor that scales its left eigen-direction by 1e-6, which
         keeps every eigenvalue; 1e-11 would leave it known only to u/1e-11 after the mixing): the lifted eigenvalue must be T0's within 1e-8. --mutate=sizelift must miss (b) by
         more than 1e-6.
@@ -44,9 +49,12 @@ eigenvalue is the one with the couplings removed, conditional on their being neg
         a real family from cached blocks (ell_orth BlockCache files TAG_<b12>_lam<lam>.npz at the m Chebyshev points
         of [A, B]): M(lam) assembled as DSSEll.mode_matrix from the 13 blocks, each a barycentric interpolant in lam,
         M' its derivative. --check compares the interpolant against a direct block file at X.
-    python ell_eig.py disc CACHE TAG A B M C R OUT.jsonl [--N=32] [--p=12] [--tau=1e-8] [--dsig=0.05] [--nolift]
-        Beyn on M (+ W) in the disc |lam - C| = R, polished; the interpolant at the disc's points against an m2-node
-        one (refused above 1e-12 of max |block|); one record with the lift's selection and every eigenvalue.
+    python ell_eig.py disc CACHE TAG A B M C R OUT.jsonl [--N=32] [--p=12] [--op=node11|M] [--lift=lamind|size|none]
+                          [--tau=1e-4] [--dsig=0.05] [--b12=rust|fast]
+        Beyn on the family (+ W) in the disc |lam - C| = R, polished; the interpolant at the disc's top point against
+        the one on the m - 2 inner nodes (refused above 1e-12 of max |block|); one record with the lift's selection
+        and every eigenvalue. --op=node11 (default): Node11Family with lam_r = C (in M, lam_1's member lies near
+        rounding, #1025); --op=M: the full mode matrix. Every lifted value is conditional on the reduced operator.
 
 References: W.-J. Beyn, An integral method for solving nonlinear eigenvalue problems, Linear Algebra Appl. 436 (2012)
 3839; A. Neumaier, Residual inverse iteration for the nonlinear eigenvalue problem, SIAM J. Numer. Anal. 22 (1985) 914;
@@ -123,13 +131,22 @@ def bordered_newton(Tf, dTf, lam, x, tol=1e-12, maxit=20):
         except (sl.LinAlgError, ValueError):
             return lam, x, it, dl, False
         x = x + d[:n]
-        dl = abs(d[n])
+        dl0, dl = dl, abs(d[n])
         lam = lam + d[n]
         if not np.isfinite(lam):
             return lam, x, it + 1, dl, False
-        if dl < tol * max(1.0, abs(lam)):
+        if dl < tol * max(1.0, abs(lam)) or stalled(it, dl, dl0, lam):
             return lam, x, it + 1, dl, True
     return lam, x, maxit, dl, False
+
+
+STALL = 1e-8                                          # a step below this (relative) that stops shrinking: converged
+
+
+def stalled(it, dl, dl0, lam):
+    """rounding-limited convergence: after 3 steps the step no longer halves and is below STALL relative (an
+    ill-conditioned eigenvalue is fixed only to its condition times u; the last step is reported as its accuracy)"""
+    return it >= 3 and dl >= 0.5 * dl0 and dl < STALL * max(1.0, abs(lam))
 
 
 def rii(Tf, dTf, lam, x, tol=1e-12, maxit=40):
@@ -152,10 +169,10 @@ def rii(Tf, dTf, lam, x, tol=1e-12, maxit=40):
             x = x / (u.conj() @ x)
         except (ValueError, sl.LinAlgError, FloatingPointError):
             return lam, x, it, dl, False
-        dl = abs(lam - l0)
+        dl0, dl = dl, abs(lam - l0)
         if not (np.isfinite(lam) and np.all(np.isfinite(x))):
             return lam, x, it + 1, dl, False
-        if dl < tol * max(1.0, abs(lam)):
+        if dl < tol * max(1.0, abs(lam)) or stalled(it, dl, dl0, lam):
             return lam, x, it + 1, dl, True
     return lam, x, maxit, dl, False
 
@@ -404,8 +421,8 @@ def schur_root(info, lt):
 
 def planted_hyb():
     ok_all = True
-    rel = 1e-13
-    # (a) hybridized floor: eta with (eta^2/eps)|C||D| = 1e-4 |T0|
+    # (a) hybridized floor at rel 1e-10 (resolved): eta with (eta^2/eps)|C||D| = 1e-4 |T0|
+    rel = 1e-10
     T, dT, true, lt, info = ill_family(rel, False)
     eps = info["eps"]
     rng = np.random.default_rng(11)
@@ -417,13 +434,19 @@ def planted_hyb():
     shift = abs(lex - lt)
     c, r = [x for x in circles(true) if x[0] == "one"][0][1:]
     got, res, li = run_case(T, dT, info["n"], c, r)
-    near = min((abs(g - lt) for g in got), default=np.inf)
+    near = min((abs(g - lex) for g in got), default=np.inf)
+    W2, li2 = lift_select(T, c, r, mode="size")
+    T2 = lifted(T, W2)
+    got2 = inside_set(polish_all(T2, dT, beyn(lu_solver(T2), info["n"], c, r, 24, 12), c, r))
+    near2 = min((abs(g - lt) for g in got2), default=np.inf)
     ok_a = conv and shift > 1e-6 and near < 1e-8
     ok_all &= ok_a
-    print(f"planted_hyb (P3a): eta {eta:.2e}, eps {eps:.2e}: exact eigenvalue {lex.real:.12f} ({'converged' if conv else 'NOT converged'}), "
-          f"{shift:.2e} from T0's {lt:.12f} (bar > 1e-6); lift {li['mode']} {li.get('n_lift', 0)} of {li['n_cand']}; "
-          f"lifted eigenvalue {near:.1e} from T0's (bar 1e-8) ({'OK' if ok_a else 'BAD'})"
-          + (f"  [MUTATION {MUT}]" if MUT else ""), flush=True)
+    print(f"planted_hyb (P3a): rel {rel:.0e}, eta {eta:.2e}, eps {eps:.2e}: exact eigenvalue {lex.real:.12f} "
+          f"({'converged' if conv else 'NOT converged'}), {shift:.2e} from T0's {lt:.12f} (bar > 1e-6); lift "
+          f"{li['mode']} {li.get('n_lift', 0)} of {li['n_cand']}: eigenvalue {near:.1e} from the exact one (bar 1e-8) "
+          f"({'OK' if ok_a else 'BAD'}); for reading, the size lift ({li2.get('n_lift', 0)} of {li2['n_cand']}) "
+          f"gives one {near2:.1e} from T0's: the decoupled value" + (f"  [MUTATION {MUT}]" if MUT else ""), flush=True)
+    rel = 1e-13
     # (b) weak eigenvalue: T0's left eigen-direction scaled by 1e-6
     T, dT, true, lt, info = ill_family(rel, False, weak=1e-6)
     got, res, li = run_case(T, dT, info["n"], c, r)
@@ -510,6 +533,42 @@ class BlockFamily:
         return self.assemble(self.blocks(complex(lam), True), with_eye=False)
 
 
+class Node11Family:
+    """the matching at node 11 as an analytic family, from a BlockFamily: T(lam) = [-G(lam) T_r^-1, H(lam) R_r^-1],
+    G = Phi_11 ... Phi_1 C0 by the sweep (G = Q R_11 ... R_0, unnormalized QR at every block, so complex lam is
+    allowed and G = Q T exactly), H = Q_H R_H; T_r and R_r the triangular factors at the real reference lam_r. At
+    lam_r, T = [-Q_G, Q_H], ell_orth's orthonormal matching A; det T = det M times a constant, so T has M's
+    eigenvalues. T' by the four-point difference with step h."""
+
+    def __init__(self, BF, lam_r, h=1e-5):
+        self.BF, self.lam_r, self.h = BF, float(lam_r), float(h)
+        self.n = BF.blk
+        Q, Tt, QH, RH = self._parts(self.lam_r)
+        self.Tri = Tt
+        self.RHi = RH
+
+    def _parts(self, lam):
+        B = self.BF.blocks(lam)
+        Q, R = np.linalg.qr(B[0])
+        Tt = R
+        for i in range(1, NB - 1):
+            Q, R = np.linalg.qr(B[i] @ Q)
+            Tt = R @ Tt
+        QH, RH = np.linalg.qr(B[NB - 1])
+        return Q, Tt, QH, RH
+
+    def T(self, lam):
+        Q, Tt, QH, RH = self._parts(lam)
+        a = sl.solve_triangular(self.Tri.T, Tt.T, lower=True).T          # Tt Tri^-1
+        b = sl.solve_triangular(self.RHi.T, RH.T, lower=True).T
+        return np.hstack([-Q @ a, QH @ b])
+
+    def dT(self, lam):
+        h = self.h * max(1.0, abs(lam))
+        f = self.T
+        return (-f(lam + 2 * h) + 8 * f(lam + h) - 8 * f(lam - h) + f(lam - 2 * h)) / (12 * h)
+
+
 def blockscmd(argv):
     args = [a for a in argv if not a.startswith("--")]
     o = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
@@ -537,11 +596,7 @@ def disccmd(argv):
     N, p = int(o.get("N", 32)), int(o.get("p", 12))
     t0 = time.time()
     Fm = BlockFamily(cache, tag, a, b, m, b12=o.get("b12", "rust"))
-    m2 = int(o.get("m2", 7))
-    F2 = BlockFamily(cache, tag, a, b, m, b12=o.get("b12", "rust"),
-                     nodes_sel=None) if m2 >= m else None
-    # interpolation check at the disc's top point: m nodes against every other node subset of m2 points is not a
-    # Chebyshev set, so the check is against the interpolant with the outermost nodes dropped
+    # interpolation check at the disc's top point: against the interpolant on the m - 2 inner nodes
     z = complex(c, r)
     B1 = Fm.blocks(z)
     sub = BlockFamily(cache, tag, a, b, m, b12=o.get("b12", "rust"), nodes_sel=np.arange(1, m - 1))
@@ -554,15 +609,18 @@ def disccmd(argv):
         rec.update(status="refused")
         open(outf, "a").write(json.dumps(rec) + "\n")
         return 3
-    tau, dsig = float(o.get("tau", 1e-8)), float(o.get("dsig", 0.05))
-    W, li = lift_select(Fm.T, c, r, tau=tau, dsig=dsig, mode="none" if "--nolift" in argv else None)
+    op = o.get("op", "node11")
+    Fo = Node11Family(Fm, c) if op == "node11" else Fm
+    rec.update(op=op, n=Fo.n)
+    tau, dsig = float(o.get("tau", 1e-4)), float(o.get("dsig", 0.05))
+    W, li = lift_select(Fo.T, c, r, tau=tau, dsig=dsig, mode=o.get("lift", "lamind"))
     print(f"lift: {li['mode']}, {li.get('n_lift', 0)} of {li['n_cand']} candidates below {tau:g} sigma_max "
           f"({time.time() - t0:.0f} s)", flush=True)
-    Tl = lifted(Fm.T, W)
-    res = beyn(lu_solver(Tl), Fm.n, c, r, N, p)
+    Tl = lifted(Fo.T, W)
+    res = beyn(lu_solver(Tl), Fo.n, c, r, N, p)
     print(f"Beyn: A_0 rank {res['rank']} of p {p}; sv {', '.join(f'{v:.2e}' for v in res['sv'])} ({time.time() - t0:.0f} s)",
           flush=True)
-    recs = polish_all(Tl, Fm.dT, res, c, r)
+    recs = polish_all(Tl, Fo.dT, res, c, r)
     for q in recs:
         print(f"  {complex(*q['beyn']):.10f} -> {complex(*q['lam']):.12f} ({q['how']}, {q['its']} its, converged "
               f"{q['converged']}, resid {q['resid']:.1e}, half_diff {q['half_diff']:.1e}, inside {q['inside']})", flush=True)

@@ -93,9 +93,28 @@ A nonlinear eigensolver for an analytic T(λ) on a disc, generic over a solve of
    well-conditioned. λ₁'s hybrid member, which moves with λ, is not lifted. This differs from `ell_eigs.floor_lift`
    (size alone), which lifted that member at k_c 55, D 17.
 
-Real-data operator: T(λ) = M(λ), assembled from the 13 blocks, each a barycentric Chebyshev interpolant in λ of the
-cached real blocks (every block is an entire function of λ; `ell_orth.ChebAll`). Complex λ comes from the interpolant,
-checked by a second node count. T′ comes from the interpolant's derivative.
+Real-data operator (changed before any real-data run): the matching at node 11 as an analytic family,
+T(λ) = [−G(λ)T_r⁻¹, H(λ)R_r⁻¹], with G = Φ₁₁⋯Φ₁C₀ formed by the sweep (G = Q R₁₁⋯R₀ exactly) and T_r, R_r the
+triangular factors at the disc's centre. At the centre T equals the orthonormal A of §1, and det T is det M times a
+constant, so T has M's eigenvalues. M itself was the first choice; in M λ₁'s member lies near float64 rounding from
+D 16.5 on (#1025), so a float64 solve cannot resolve it there, while in A it sits at 1e-12 to 1e-13. Each of the 13
+blocks is a barycentric Chebyshev interpolant in λ of the cached real blocks (every block is an entire function of λ;
+`ell_orth.ChebAll`'s nodes), checked at the disc's top point against the interpolant on the inner m − 2 nodes. T′ is
+a four-point difference.
+
+**What the planted tests showed the lifts mean** (P3, first runs; the bars were revised as recorded under P3):
+
+| lift | decoupled floor (P2) | floor coupled to the eigenvalue (P3a, rel 1e-10) |
+|---|---|---|
+| none | fails once the floor is below rounding | the exact eigenvalue (1.9e-11 off) |
+| by size (`floor_lift`'s rule) | passes | T₀'s decoupled eigenvalue (1.7e-12 off T₀'s, 2.1e-5 off the exact one) |
+| by λ-independence | passes | neither: it kept 2 of 8 members and gave a value 2.6e-5 off the exact one |
+
+So under coupling every lift is an operator change. Only the full decoupling (every coupled member lifted) has a
+clean meaning, the decoupled eigenvalue, which is *conditional*. The λ-independent lift is a full decoupling exactly
+when it excludes one candidate per eigenvalue (that eigenvalue's own member) and lifts the rest. On real data each
+run reports the excluded count, and a value with more excluded members than eigenvalues inside is reported as
+ambiguous, not as a root.
 
 ## 4. Pass criteria (fixed here, before any data)
 
@@ -106,10 +125,14 @@ Planted (the same code path as the real data):
 - **P2** `planted_ill` at rel 1e-2, 1e-13, 1e-17, decoupled and coupled, the cases and bar of `ell_eigs.py` (polished
   eigenvalues inside, merged within 1e-8, equal to the true ones inside within 1e-8): all 12 pass with the
   λ-independent lift, and at least one of the 1e-13 or 1e-17 cases fails without it (`--mutate=nolift`).
-- **P3** `planted_hyb` (new): planted_ill's decoupled operator at rel 1e-13 with the floor coupled to T₀ at strength
-  η, chosen so that the Schur shift (η²/ε)|C||D| is 1e-4 of |T₀|. The exact eigenvalue near T₀'s then comes from the
-  Schur complement T₀ − η² C (εE)⁻¹ D of the planted factors, which is well-conditioned. Pass: that exact eigenvalue
-  differs from T₀'s by more than 1e-6, and the lifted eigenvalue is T₀'s within 1e-8. This states what the lift
+- **P3** `planted_hyb` (new): planted_ill's decoupled operator with the floor coupled to T₀ at strength η, chosen
+  so that the Schur shift (η²/ε)|C||D| is 1e-4 of |T₀|. The exact eigenvalue near T₀'s then comes from the Schur
+  complement T₀ − η² C (εE)⁻¹ D of the planted factors, which is well-conditioned. As first written (rel 1e-13): pass
+  if that exact eigenvalue differs from T₀'s by more than 1e-6 and the lifted eigenvalue is T₀'s within 1e-8. Its
+  first run failed: the λ-independent lift kept one member and returned no converged eigenvalue. That showed the bar
+  had the two lifts' roles reversed. Revised once (rel 1e-10, so that the floor is resolved): the λ-independent lift
+  must return the exact eigenvalue within 1e-8. That failed too (2.6e-5), which is the finding of the table in §3:
+  a partial lift moves a coupled eigenvalue. P3a is recorded as failed and is not tuned further. This states what the lift
   computes when the floor is hybridized. In a second case T₀'s eigenvalue is made weak, as λ₁'s is in M: T₀ is
   multiplied on the left by a constant matrix that scales its left eigen-direction by 1e-6, which keeps every
   eigenvalue, so that its singular value (about 1.7e-8 of σ_max at the references) lies inside the lift's candidate
