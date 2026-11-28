@@ -129,6 +129,14 @@ One preconditioner, formed at the first target step (kfreeze 5), served every so
 (kfreeze 3, the rank-2 change). No solve hit its cap. A's path is the ladder's: the same Δ after outer 0 to the 40
 digits printed. The two released Δ differ by B's own pending step.
 
+**Restart and reuse across harmonics** (`I1117-mm5/h7_B`, raw bda7429d). h7 by Newton–Krylov from run B's released
+h5 state loaded the preconditioner saved beside it (`--nk_pc auto`, layout hash checked, factored in 0.12 s) and formed
+none. It released h7 at outer 3 (target \|F\| 1.49×10⁻⁵⁵, harmonic-7 step 6.6×10⁻⁶⁴, pending dΔ −9.5×10⁻⁵¹) in 1549 s,
+with 79 products over 10 solves. The target steps took 11–12 products (186–203 s), against 2–6 within h5, since the
+kfreeze 7 system is two rank-2 steps from the kfreeze 5 Jacobian, and the state has moved. The inner Newton steps took
+5–6 products each. Its Δ differs from the ladder's released h7 (fastmul6, `--tol 1e-36`) by 7.24×10⁻³⁵, which is the
+ladder's own pending step there.
+
 The control (criterion 4, u's Δ entry dropped from the difference) took the target step with dΔ 1.4×10⁴⁵. The inner
 Newton step had |dz| 3.5×10⁷⁰. Every halving failed (the slaving LU of a Taylor step met a NaN pivot), so the step
 was rejected, and the central difference was rejected too. The inner solve did not converge and h5 was not released.
