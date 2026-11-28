@@ -103,8 +103,12 @@ def beyn(solve, n, c, r, N=24, p=12, real=True, seed=7, rank_rel=1e-9, abs_tol=1
         else:
             a0, a1 = X, w1
         A[0] += a0; A[1] += a1
+        # the rule on every other point: point j if j is even; for a real family the conjugate point N - 1 - j
+        # stands for itself, and it is even when j is odd (the pair's sum is not this rule's)
         if j % 2 == 0:
-            A[2] += 2 * a0; A[3] += 2 * a1
+            A[2] += 2 * X; A[3] += 2 * w1
+        elif real:
+            A[2] += 2 * X.conj(); A[3] += 2 * w1.conj()
     fl = abs_tol * N * xs
     ev, vec, s = _beyn_eigs(A[0], A[1], rank_rel, fl)
     evh = _beyn_eigs(A[2], A[3], rank_rel, fl)[0]
