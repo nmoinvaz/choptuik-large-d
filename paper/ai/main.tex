@@ -5,6 +5,7 @@
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
 \usepackage{array}
+\usepackage{longtable}
 \usepackage{enumitem}
 \setlist[itemize]{nosep, leftmargin=1.4em, topsep=2pt}
 \usepackage{xurl}
@@ -23,6 +24,7 @@
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 \newcommand{\file}[1]{\texttt{#1}}
 \newcommand{\prompt}[1]{``\textit{#1}''}
+\raggedbottom % a short page ends early rather than stretching the space between paragraphs
 
 \begin{document}
 
@@ -839,13 +841,13 @@ record is marked. No human expert has reviewed it, and corrections are welcome.
 In the column ``moved by'', a quotation is a prompt of mine, ``relayed'' marks one known through the log, and the
 other entries name the coordinator's diagnosis or another session. Sources for every row are in \file{SOURCES.md}.
 
-\begin{center}
-\scriptsize
+{\scriptsize % a longtable, so the list of stuck points runs on from the appendix heading across pages
 \setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{rL{1.05cm}L{3.5cm}L{3.9cm}L{3.6cm}L{3.3cm}}
+\begin{longtable}{rL{1.05cm}L{3.5cm}L{3.9cm}L{3.6cm}L{3.3cm}}
 \toprule
 & when & what stuck & moved by & resolution & what changed\\
 \midrule
+\endhead
 1 & 18 Oct & toy simulation's $\Delta$ 4\% low, one echo resolved & \prompt{Explain the collapse numbers} & literature check; the solution computed directly, 9 digits at $D = 4$ & reproduce published values first\\
 2 & 18 Oct & no formula from the first fits & \prompt{\dots don't give up. It exists}; \prompt{Could it be a sum?} & suggested forms fitted and tested on unseen $D$ & held-out tests\\
 3 & 18 Oct & scan stalls near $D = 9.3$ & \prompt{Continue searching}, then Claude's diagnosis & selection strength falls exponentially with $D$ & no plain $1/D$ series; more precision\\
@@ -878,8 +880,7 @@ other entries name the coordinator's diagnosis or another session. Sources for e
 30 & 6 Nov & hang above 188.02 & a runner held it and dumped the stack & fail-fast; armed hang rule & dump before kill\\
 31 & 6 Nov & quad-double floor at 193.77 & \prompt{we can push past D=200 and go as large as we can} & stall rule with a flag; octo-double corrector & explicit, flagged acceptance\\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}}
 
 \section{The later turning points}
 \label{app:stuck2}
@@ -915,7 +916,7 @@ first commit, of 19 October 2026. The second is at a42fd6c8 and b6c344480, 37 da
 and launches are those between the two.
 
 \begin{center}
-\small
+\scriptsize % as the tables of Appendices A and B
 \begin{tabular}{L{4.0cm}L{5.7cm}L{5.9cm}}
 \toprule
 quantity & at 19 days & at 37 days\\
