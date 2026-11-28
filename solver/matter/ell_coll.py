@@ -806,7 +806,8 @@ class Condensed:
         M = sps.bmat([[Mcc, sps.csr_matrix(Bd)], [S_bot, sps.csr_matrix(D_bot)]]).tocsc()
         sr = np.asarray(abs(M).max(axis=1).todense()).ravel(); sr[sr == 0] = 1
         self.sr2 = sr
-        self.lu = spl.splu((sps.diags(1 / sr) @ M).tocsc(), permc_spec="COLAMD")
+        self.M = (sps.diags(1 / sr) @ M).tocsc()                             # the row-scaled reduced matrix
+        self.lu = spl.splu(self.M, permc_spec="COLAMD")
         log(f"condensed: reduced n {M.shape[0]} (Chebyshev {C.nC}, border {nh}), nnz(L + U) "
             f"{self.lu.L.nnz + self.lu.U.nnz}, horizon map Y {sum(v.nbytes for v in self.Y.values()) / 2**30:.2f} GB, "
             f"{time.time() - t0:.1f} s")
@@ -1211,6 +1212,35 @@ def eigcmd(argv):
         extra["cond_reduced"] = cond_condensed(C, res[0]["lam"].real, res[0]["v"])
     report(C, res, o, D, st, info, binfo, rt, extra=extra)
 
+def psmincmd(argv):
+    """pseudospectrum of the reduced problem: sigma_min / sigma_max of M(z) (row-scaled) at the real points z of
+    ZLIST, sigma_min by inverse iteration through the LU, sigma_max by power iteration"""
+    args = [a for a in argv if not a.startswith("--")]
+    o = opts(argv)
+    rec, st, D = args[0], args[1], float(args[2])
+    zs = [float(v) for v in args[3].split(",")]
+    C, S, z, info, binfo = build_from_state(rec, st, D, o)
+    out = o.get("out")
+    for zz in zs:
+        t0 = time.time()
+        Cd = Condensed(C, zz, log=lambda s_: None)
+        n = Cd.M.shape[0]
+        rng = np.random.default_rng(5)
+        x = rng.standard_normal(n); x /= np.linalg.norm(x)
+        for _ in range(12):                                                  # sigma_min: x <- M^-1 M^-T x
+            x = Cd.lu.solve(Cd.lu.solve(x, trans="T")); smin2 = 1 / np.linalg.norm(x); x /= np.linalg.norm(x)
+        y = rng.standard_normal(n)
+        for _ in range(30):                                                  # sigma_max
+            y = Cd.M.T @ (Cd.M @ y); smax2 = np.linalg.norm(y); y /= smax2
+        smin, smax = np.sqrt(smin2), np.sqrt(smax2)
+        print(f"z {zz:+.6f}: sigma_min {smin:.3e}, sigma_max {smax:.3e}, ratio {smin / smax:.3e} ({time.time() - t0:.0f} s)",
+              flush=True)
+        if out:
+            open(out, "a").write(json.dumps(dict(kind="psmin", D=D, kc=C.tau.kc, state=os.path.basename(st), z=zz,
+                                                 nc=C.mesh.nc, E=C.mesh.E, P=C.mesh.P, uL=C.uL, K=C.K, smin=smin,
+                                                 smax=smax, tag=o.get("tag", ""))) + "\n")
+
+
 def profilecmd(argv):
     """where in x an eigenvector's harmonic bands live: |v| per band (k <= 9, 11-29, >= 31) over x bins, and the
     horizon element's share"""
@@ -1249,6 +1279,8 @@ if __name__ == "__main__":
         resolvecmd(sys.argv[2:])
     elif cmd == "check":
         checkcmd(sys.argv[2:])
+    elif cmd == "psmin":
+        psmincmd(sys.argv[2:])
     elif cmd == "profile":
         profilecmd(sys.argv[2:])
     else:
