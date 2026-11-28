@@ -50,7 +50,7 @@ eigenvalue is the one with the couplings removed, conditional on their being neg
         of [A, B]): M(lam) assembled as DSSEll.mode_matrix from the 13 blocks, each a barycentric interpolant in lam,
         M' its derivative. --check compares the interpolant against a direct block file at X.
     python ell_eig.py disc CACHE TAG A B M C R OUT.jsonl [--N=32] [--p=12] [--op=node11|M] [--lift=lamind|size|none]
-                          [--tau=1e-4] [--dsig=0.05] [--b12=rust|fast]
+                          [--tau=1e-4] [--dsig=0.05] [--b12=rust|fast] [--rii_max=15]
         Beyn on the family (+ W) in the disc |lam - C| = R, polished; the interpolant at the disc's top point against
         the one on the m - 2 inner nodes (refused above 1e-12 of max |block|); one record with the lift's selection
         and every eigenvalue. --op=node11 (default): Node11Family with lam_r = C (in M, lam_1's member lies near
@@ -177,7 +177,7 @@ def rii(Tf, dTf, lam, x, tol=1e-12, maxit=40):
     return lam, x, maxit, dl, False
 
 
-def polish_all(Tf, dTf, res, c, r, tol=1e-12):
+def polish_all(Tf, dTf, res, c, r, tol=1e-12, rii_max=40):
     """polish every Beyn eigenvalue within 1.5 r (bordered Newton, then RII if it fails); upper half plane only for a
     real family (conjugates added). Returns records."""
     out = []
@@ -192,7 +192,7 @@ def polish_all(Tf, dTf, res, c, r, tol=1e-12):
             lam, x, it, dl, conv = bordered_newton(Tf, dTf, complex(e), x0, tol)
             how = "newton"
             if not conv or abs(lam - e) > r:
-                lam, x, it, dl, conv = rii(Tf, dTf, complex(e), x0, tol)
+                lam, x, it, dl, conv = rii(Tf, dTf, complex(e), x0, tol, maxit=rii_max)
                 how = "rii"
             if real and conv:
                 lam = complex(lam.real, 0.0) if abs(lam.imag) < 1e-10 * max(1.0, abs(lam)) else lam
@@ -625,7 +625,7 @@ def disccmd(argv):
     res = beyn(lu_solver(Tl), Fo.n, c, r, N, p)
     print(f"Beyn: A_0 rank {res['rank']} of p {p}; sv {', '.join(f'{v:.2e}' for v in res['sv'])} ({time.time() - t0:.0f} s)",
           flush=True)
-    recs = polish_all(Tl, Fo.dT, res, c, r)
+    recs = polish_all(Tl, Fo.dT, res, c, r, rii_max=int(o.get("rii_max", 15)))
     for q in recs:
         print(f"  {complex(*q['beyn']):.10f} -> {complex(*q['lam']):.12f} ({q['how']}, {q['its']} its, converged "
               f"{q['converged']}, resid {q['resid']:.1e}, half_diff {q['half_diff']:.1e}, inside {q['inside']})", flush=True)
