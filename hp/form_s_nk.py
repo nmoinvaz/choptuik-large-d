@@ -111,6 +111,51 @@ def layout_hash(meta):
     return hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()
 
 
+FS_MUT_JVP_DELTA = 58  # form_s.rs's jvp_s control: v's Delta entry not seeded (wip/i1117-jvp-s, PR #1118)
+
+
+class JvpExact:
+    """J u at z8 by the kernel's exact form-S product (Solver.jvp_s, multishoot's Shooting::jvp; PR #1118) at `parts`
+    parts (4: quad-double duals at z8's leading four parts; 8: octo-double), u as that many parts. mutate "delta":
+    the kernel's control FS_MUT_JVP_DELTA (v's Delta entry not seeded); "scale": J u times 1 + 1e-3. Counts its
+    products as `n` and their seconds."""
+
+    def __init__(self, s, z8, parts=4, mutate="none"):
+        from form_s import base_solver
+        self.base, self.mu = base_solver(s)
+        if not hasattr(self.base, "jvp_s"):
+            raise AttributeError("this hpkernel has no jvp_s (#1117, PR #1118)")
+        self.parts = int(parts)
+        self.z = [np.ascontiguousarray(p) for p in parts_n(z8, self.parts)]
+        self.mutate = mutate
+        self.n, self.t = 0, 0.0
+
+    def __call__(self, u):
+        t0 = time.time()
+        mu = FS_MUT_JVP_DELTA if self.mutate == "delta" else self.mu
+        out = self.base.jvp_s(self.z, [np.ascontiguousarray(p) for p in parts_n(u, self.parts)], mu)
+        jv = parts_n(out[:self.parts], 8)
+        if self.mutate == "scale":
+            from multidouble import od_axpy
+            jv = _o8(od_axpy(1e-3, *jv, *jv))
+        self.t += time.time() - t0
+        self.n += 1
+        return jv
+
+
+def make_jvp(s, z8, F8, jvp="diff", hexp=200, central=False, mutate="none"):
+    """the product for nk_solve: "diff" (Jvp, octo-double differences), "exact" (JvpExact at four parts, quad-double),
+    "exact8" (JvpExact at eight parts); an exact one on a kernel without jvp_s falls back to "diff" with a notice"""
+    if jvp in ("exact", "exact8"):
+        try:
+            return JvpExact(s, z8, parts=8 if jvp == "exact8" else 4, mutate=mutate)
+        except AttributeError as e:
+            if not getattr(make_jvp, "noted", False):
+                make_jvp.noted = True
+                print(f"note: {e}; the difference jvp instead", flush=True)
+    return Jvp(s, z8, F8, hexp=hexp, central=central, mutate=mutate)
+
+
 class Jvp:
     """J u at z8 for form S's (held) system s: (F(z + h u') - F(z)) / h times 2^e, u' = u / 2^e with max |u'| in
     [1/2, 1), h = 2^-hexp, F the octo-double residual (F8 its value at z8, passed in); central: (F(z + h u') - F(z -
@@ -255,15 +300,15 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
 
 
 def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=200, central=False,
-             mutate="none", verbose=False):
+             mutate="none", verbose=False, jvp="diff"):
     """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
     scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
     residual count and seconds"""
     a = pow2_of(np.asarray(F8[0]))
     b4 = scale_parts(parts_n(F8, 4), -1.0 / a)
-    jv = Jvp(s, z8, F8, hexp=hexp, central=central, mutate=mutate)
+    jv = make_jvp(s, z8, F8, jvp=jvp, hexp=hexp, central=central, mutate=mutate)
     x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose)
-    info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2))
+    info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2), jvp=type(jv).__name__)
     return parts_n(scale_parts(x, a), 8), info
 
 
@@ -281,8 +326,8 @@ class NK:
     preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs."""
 
     def __init__(self, log, meta, hexp=200, central=False, max_products=25, pc_parts=4, pc_path="", mutate="none",
-                 verbose=True):
-        self.log, self.meta = log, meta
+                 verbose=True, jvp="diff"):
+        self.log, self.meta, self.jvp = log, meta, jvp
         self.hexp, self.central, self.max_products = int(hexp), bool(central), int(max_products)
         self.pc_parts, self.mutate, self.verbose = int(pc_parts), mutate, verbose
         self.layout = layout_hash(meta)
@@ -334,7 +379,7 @@ class NK:
             self.refresh(s, z8, kf, "first use", tag)
         t0 = time.time()
         d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=self.max_products,
-                           hexp=self.hexp, central=self.central, mutate=self.mutate)
+                           hexp=self.hexp, central=self.central, mutate=self.mutate, jvp=self.jvp)
         refreshed = False
         if not info["converged"]:
             self.refresh(s, z8, kf, f"GCR at {info['products']} products, |r|/|b| "
@@ -342,7 +387,7 @@ class NK:
             refreshed = True
             first = info
             d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=self.max_products,
-                               hexp=self.hexp, central=self.central, mutate=self.mutate)
+                               hexp=self.hexp, central=self.central, mutate=self.mutate, jvp=self.jvp)
             info["first"] = dict(products=first["products"], res=first["res"][-1] if first["res"] else None)
         c = self.counts
         c["solves"] += 1
