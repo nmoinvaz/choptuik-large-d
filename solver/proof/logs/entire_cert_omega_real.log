@@ -1,4 +1,4 @@
-# entire_cert_omega.py real, 2026-11-28 16:37 UTC, 78d01761
+# entire_cert_omega.py real, 2026-11-28 16:40 UTC, 867d3104
 entire_cert_omega real; python-flint 0.9.0, FLINT 3.6.0, 300 bits
   PASS  K49: J1250: sigma_0..sigma_22 equal scan45J1250's w_inf strings (23 of 23)
   PASS  K49: J1500: sigma_0..sigma_22 equal scan45J1500's w_inf strings (23 of 23)
@@ -32,6 +32,14 @@ the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)
    h 0.005: |G(y)| <= 1.48e-07 (radius 1.05e-07); J(X) [[0.04564 +- 0.13, 0.08676 +- 0.21], [-0.08546 +- 0.22, 0.1286 +- 0.31]]; K(X) in X with margins -0.0288, -0.0151 of 0.005: NOT certified
    tightest enclosure (h = 1e-05): A in [2.719201396188, 2.719209254465], w in [0.999997601690, 1.000002383362]
    robustness at h = 0.0001: C1 still passes with the (H_T) constant C x 32, M x 4, the (H_sigma) radii x 128 (largest power of 2 tried up to 2^20)
+   sensitivity (post hoc): C1 at h = 1e-4 with (H_T)'s r and b changed (C recalibrated; tail at x_c):
+      r 0.89, b 4.79: C 46.8, tail 7.44e-08, pass; r 0.89, b 4: C 9.15, tail 1.98e-07, pass; r 0.89, b 3: C 1.31, tail 7.45e-07, pass; r 0.89, b 2: C 0.218, tail 3.14e-06, pass; r 0.89, b 1: C 0.0436, tail 1.53e-05, FAIL
+      r 0.95, b 4.79: C 36.1, tail 2.63e-07, pass; r 0.95, b 4: C 7.05, tail 6.98e-07, pass; r 0.95, b 3: C 1.01, tail 2.63e-06, pass; r 0.95, b 2: C 0.168, tail 1.11e-05, FAIL; r 0.95, b 1: C 0.0336, tail 5.41e-05, FAIL
+      r 1, b 4.79: C 29.4, tail 7.08e-07, pass; r 1, b 4: C 5.74, tail 1.88e-06, pass; r 1, b 3: C 0.82, tail 7.09e-06, FAIL; r 1, b 2: C 0.137, tail 3.01e-05, FAIL; r 1, b 1: C 0.0274, tail 1.47e-04, FAIL
+      r 1.1, b 4.79: C 20.1, tail 4.49e-06, FAIL; r 1.1, b 4: C 3.92, tail 1.19e-05, FAIL; r 1.1, b 3: C 0.56, tail 4.51e-05, FAIL; r 1.1, b 2: C 0.0934, tail 1.91e-04, FAIL; r 1.1, b 1: C 0.0187, tail 9.36e-04, FAIL
+      r 1.2, b 4.79: C 14.2, tail 2.44e-05, FAIL; r 1.2, b 4: C 2.77, tail 6.49e-05, FAIL; r 1.2, b 3: C 0.396, tail 2.45e-04, FAIL; r 1.2, b 2: C 0.0659, tail 1.04e-03, FAIL; r 1.2, b 1: C 0.0132, tail 5.11e-03, FAIL
+      r 1.5, b 4.79: C 5.8, tail 1.90e-03, FAIL; r 1.5, b 4: C 1.14, tail 5.11e-03, FAIL; r 1.5, b 3: C 0.162, tail 1.94e-02, FAIL; r 1.5, b 2: C 0.027, tail 8.29e-02, FAIL; r 1.5, b 1: C 0.0054, tail 4.10e-01, FAIL
+      with (H_omega)'s RHO_T changed (M recalibrated): RHO_T 5: M 0.0455, FAIL; RHO_T 6: M 0.0561, pass; RHO_T 7: M 0.0675, pass; RHO_T 8: M 0.0796, pass; RHO_T 9: M 0.0925, pass; RHO_T 10: M 0.107, pass; RHO_T 20: M 0.284, pass; RHO_T 30: M 0.537, pass
 written logs/entire_cert_omega_real.json
 ALL PASS: the zero is certified (given H_sigma, H_T, H_omega)
 exit 0
