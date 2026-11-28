@@ -106,6 +106,10 @@ element runs in higher precision.
    odd |k| ≤ 1. Each is within 1e-8, and nothing else lies in the box.
    - Control `--mutate=plain`: the horizon element is replaced by collocation at x = 1. It must fail the bar.
    - Control `--mutate=noK`: ψ's x = 0 row is restored in place of K. It must fail the bar.
+   - Added after the first planted runs, before any real-state run. The pencil must be regular: σ_min/σ_max of
+     A − λB is at least 1e-10 at three non-eigenvalues (the same assembly at k_c 1, dense SVD). Without this bar
+     `noK` passed at n = 14.3 (max error 2e-12). Its K-mode is a common null vector of A and B, so the pencil is
+     singular (σ_min/σ_max 5e-18), but shift-invert still returns the planted values.
 2. **Translation mode** on a real background. λ = 0 is an exact eigenvalue of the continuous problem
    (v = ∂_τ y). It is reported with its distance from 0. That distance measures how far the evaluated background is
    from a solution of this discretization. It is not judged.
