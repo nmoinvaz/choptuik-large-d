@@ -16,7 +16,6 @@ images, the horizon basis] to a residual of 1.1e-6 or less, at every lam. The st
 residuals. The 54th is lam_1's own and carries the root. det M = prod of all singular values (signed), so its root
 moves with the near-solutions' residuals. At k_c 31, D 10.5 rho_max (below) is 1.3e-2 already for the deepest
 direction, so nothing is dropped below and the root is det M's.
-so nothing is dropped below and the root is det M's.
 
 The method (Godunov's orthonormalization: QR after every block, the diagonal of R kept positive):
     1. at a reference lam_ref: G = Q T by the QR sweep and T = U diag(s) V^T (s descending). The decaying directions
