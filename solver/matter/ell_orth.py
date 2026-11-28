@@ -8,40 +8,45 @@ derivative of DSSEll's discrete block map (ell_fastm.block_lin, the variational 
 double-double, ell_fastdd). Any formulation exactly equivalent to det M has det M's roots, and so its scatter
 (stage 1: the scatter is the exact discrete operator's), whatever the arithmetic. This one changes what is matched.
 
-Structure (k_c 55, D 16, #1111 progress comments): with orthonormal bases Q_G of the centre-regular subspace and Q_H
-of the horizon-regular one at node 11, A = [-Q_G, Q_H] has 54 singular values from 1e-5 to 1e-13 and then a gap to
-1e-1. 53 of them are the same at every lam and for both states: combinations of the decaying centre images (G's
-singular values 1e-2.6 to 1e-8.8) that lie within span[regular images, horizon] to a residual rho of 1e-6 to 1e-11.
-These are near-solutions regular at both ends for every lam, and the state difference changes their residuals.
-The 54th is lam_1's own and carries the root. det M = prod of all singular values (signed), so its root moves with
-the near-solutions' residuals. At k_c 31, D 10.5 every residual is >= 2e-4, and nothing is dropped below.
+Structure (k_c 55, D 16, the #1111 progress comments): with orthonormal bases Q_G of the centre-regular subspace and
+Q_H of the horizon-regular one at node 11, A = [-Q_G, Q_H] has 54 singular values from 1e-5 to 1e-13 and then a gap
+to 1e-1. 53 of them are the same at every lam and for both states. They are near-solutions: the images of the
+deepest decaying centre directions (G's singular values 1e-6.2 to 1e-8.8 of the largest) lie within span[the other
+images, the horizon basis] to a residual of 1e-6 or less, at every lam. The state difference changes those
+residuals. The 54th is lam_1's own and carries the root. det M = prod of all singular values (signed), so its root
+moves with the near-solutions' residuals. At k_c 31, D 10.5 no decaying image is within 2e-4 of the others' span,
+so nothing is dropped below and the root is det M's.
 
 The method (Godunov's orthonormalization: QR after every block, the diagonal of R kept positive):
-    1. at a reference lam_ref: G = Q T by the QR sweep and T = U diag(s) V^T; regular directions V_0 = those with
-       s / s[0] >= theta0; the decaying images Y = Q U_l (orthonormal); their residual outside span[Q_0, Q_H], the SVD
-       (I - Pi) Y = U_r diag(rho) W^T; keep the combinations with rho >= floor: V_d = [V_0, V_l diag(1/s_l) W_kept^T]
-       (the centre directions of the kept images);
+    1. at a reference lam_ref: G = Q T by the QR sweep and T = U diag(s) V^T (s descending). The decaying directions
+       are those with s / s[0] < theta0. For k = 1, 2, ... of them, deepest first, rho_max(k) is the norm of the
+       residual of their images Q U[:, nc-k:] outside span[Q U[:, :nc-k], Q_H]. It does not decrease with k. The
+       deepest m are dropped, m the largest k with rho_max(k) < floor, and V_d = V[:, :nc-m] is kept;
     2. at each lam: A(lam) = [-Q_d(lam), Q_H(lam)], Q_d the QR sweep of C0 V_d, Q_H the QR of H;
        P = the Q factor of A(lam_ref), fixed; f(lam) = det(P^T A(lam)), carried as (sign, ln|f|);
     3. lam_1 = the root of f by Brent's method on sign exp(ln|f| - ref).
-Without dropped combinations (floor 0, or every rho >= floor) A is square and f = det(P^T) det A: det M's sign and
-roots (the control --mutate=keepall). With dropped ones the matching is over-determined; P keeps the rows that
-A(lam_ref) spans, so the dropped near-solutions and their residual directions leave the condition. What is then
-matched: span[kept centre images] + E_h has an extra direction in common. The root moves with the floor by the kept
-combinations' couplings (a systematic, measured by a floor scan), and with lam_ref by second-order terms (measured
-by a lam_ref scan); it no longer depends on the dropped residuals.
+With m = 0 (floor 0, or no near-solutions) A is square and f = det(P^T) det A: det M's sign and roots (the control
+--mutate=keepall). With m > 0 the matching is over-determined by m rows; P keeps the rows that A(lam_ref) spans. So
+the dropped near-solutions and their residual directions leave the condition, which becomes: span[kept centre
+images] and E_h have a direction in common. Whole singular directions of G are dropped, never combinations of them:
+a combination weighted by 1/s turns with lam at up to 6e3 per unit lam at k_c 55 (the deep images' sensitivity),
+and its root then depends on lam_ref by 1e-2 (float64 grid test, 16:40 UTC). The floor belongs in the gap of
+rho_max: at k_c 55, D 16 rho_max is <= 1e-6.0 for the 44 deepest and 7.9e-4 with the next pair (s = 1e-6.0), and
+the default 3e-5 lies in it. A floor inside the near-solution band (1e-6 there) drops an incomplete set, and the root
+scatters again. The checks: the root's spread over lam_ref and over floors inside the gap, and the gap itself (the
+root records carry rho_max at the cut and one past it).
 
     python ell_orth.py blocks STUB_OR_MAP STATE D LAMS OUTDIR [--b12=f64|fast|ddm] [--tag=NAME]
         the 13 blocks at each lam of LAMS (comma-separated) saved to OUTDIR/<tag>_lam<lam>.npz. STUB_OR_MAP: a stub
         record (.jsonl, ell_fastm.load_system's record-system check) or a chord state's .map.json (as
         i1101_weakdir.py root rebuilds it).
-    python ell_orth.py root STUB_OR_MAP STATE D LO HI OUT.jsonl [--theta0=1e-2] [--floors=1e-7,...]
+    python ell_orth.py root STUB_OR_MAP STATE D LO HI OUT.jsonl [--theta0=1e-2] [--floors=3e-5,...]
                        [--lrefs=lo,hi,L,...] [--tol=1e-10] [--maxev=30] [--b12=f64|fast|ddm|rust|cheb:A:B:M]
                        [--interp=A:B:M] [--cache=DIR] [--tag=NAME] [--pin=STATEBLOB,SRCBLOB]
-                       [--mutate=keepall|wrongdrop|lref]
+                       [--mutate=keepall|cutplus|lref]
         the root of f in (LO, HI) for every lam_ref and floor, by Brent (tolerance tol); one record per evaluation
-        (kind eval) and one per root (kind root: the root, its bracket, n_reg, n_d, the residuals rho, the largest
-        dropped and smallest kept rho, A's smallest singular value at the root), appended. --b12=cheb:A:B:M takes
+        (kind eval) and one per root (kind root: the root, its bracket, n_reg, n_d, the dropped count, rho_max(k) for
+        every k with its value at the cut and one past it, A's smallest singular value at the root), appended. --b12=cheb:A:B:M takes
         blocks 0-11 in float64 and block 12 by barycentric interpolation of M double-double blocks (ell_fastdd) at
         Chebyshev points of [A, B], checked against one more direct block at A + 0.37 (B - A) (bar 1e-12 relative;
         refused otherwise, and refused unless (LO, HI) lies in [A, B]); --interp=A:B:M interpolates all 13 blocks
@@ -53,27 +58,28 @@ by a lam_ref scan); it no longer depends on the dropped residuals.
         STATE moved by eps along the unit vector of (OTHER - STATE) restricted to those nodes' fields (a strong inner
         direction: #1101's state difference has its strong part there), saved with a stub record OUT.jsonl (the
         record of D with |F| recomputed) so that ell_fastm.load_system rebuilds it.
-    python ell_orth.py selftest [--mutate=keepall|wrongdrop|lref]
+    python ell_orth.py selftest [--mutate=keepall|cutplus|lref]
         the planted cases below; exit 0 only if every case reads as written.
 
-Planted cases (planted_system; revised twice while the selftest was written, before any real-data run used it: the
-near-solutions first lay in span[H] alone, where det M's root does not move, then with a residual floor too shallow
-for det M's root to move by 1e-5). At node 11: regular images G0 (12), two decaying images Yr with an O(1)
-residual and the horizon basis H (38) are R K(lam), R a 52-dimensional subspace of R^60 and det K = (lam - r) times
-a positive function, r = 2.2449011058; eight decaying images Yn = G0 A + H Gamma + N Zn diag(rho), N the complement
-of R, rho = 1e-5, 1e-6, 3e-7, 1e-8, 1e-10, 1e-12, 1e-13, 1e-14 (near-solutions regular at both ends). The centre
-map is [G0, Yr, Yn] diag(S) Vc^T (S = 1 for the regular, 1e-2 to 1e-5 for the decaying images, Vc random
-orthogonal), blocks 1-11 random orthogonal, block 0 = (Phi_11 ... Phi_1)^T times the centre map. det M's root is r
-in exact arithmetic. A "state" (seed 1, 2) adds 1e-14 N E to Yn and 1e-16 E max|B| to every block (E normal).
-Bracket (r - 0.004, r + 0.006), theta0 1e-2/3, lam_ref the bracket's low end.
-  P1 noise-free, floor 1e-7: f's root within 1e-9 of r (det M's root is reported, not judged: float64 rounding is
-     already a state noise against rho 1e-14).
-  P2 seeds 1 and 2, floor 1e-7: f's roots within 1e-8 of r and of each other.
-  P3 seeds 1 and 2, floor 0 (det M): the two roots differ by more than 1e-5, or one has left the bracket (the
-     planted ladder scatters det M; if not, P2 means nothing).
-  Controls (each must make the selftest exit 1): keepall (floor forced to 0: P1 and P2 fail), wrongdrop (the
-  combinations below the floor kept and the others dropped: P1 and P2 fail), lref (P recomputed at every lam:
-  P1 and P2 fail).
+Planted cases (planted_system; revised while the selftest was written, before any real-data run used it: first the
+near-solutions lay in span[H] alone, where det M's root does not move; then their residuals were too shallow for
+det M's root to move by 1e-5; then the method changed from residual-floored combinations to the tail drop, the floor
+from 1e-7 to 3e-5 and the control wrongdrop, which did not fire on this model, to cutplus). At node 11: regular
+images G0 (12), two decaying images Yr with an O(1) residual and the horizon basis H (38) are R K(lam). R is a
+52-dimensional subspace of R^60 and det K = (lam - r) times a positive function, r = 2.2449011058. Eight decaying
+images Yn = G0 A + H Gamma + N Zn diag(rho), N the complement of R, rho = 1e-5, 1e-6, 3e-7, 1e-8, 1e-10, 1e-12,
+1e-13, 1e-14: near-solutions regular at both ends. The centre map is [G0, Yr, Yn] diag(S) Vc^T, S = 1 for the
+regular and 1e-2 to 1e-5 for the decaying images, Vc random orthogonal. Blocks 1-11 are random orthogonal, block 0 =
+(Phi_11 ... Phi_1)^T times the centre map. det M's root is r in exact arithmetic. A "state" (seed 1, 2) adds
+1e-14 N E to Yn and 1e-16 E max|B| to every block (E normal). Bracket (r - 0.004, r + 0.006), theta0 0.1, floor
+3e-5, lam_ref the bracket's low end.
+  P1 noise-free: f's root within 1e-9 of r. det M's root is reported, not judged: float64 rounding is already a
+     state noise against rho 1e-14.
+  P2 seeds 1 and 2: f's roots within 1e-8 of r and of each other.
+  P3 seeds 1 and 2, floor 0 (det M): the two roots differ by more than 1e-5, or one has left the bracket. This
+     checks that the planted ladder scatters det M; if it does not, P2 means nothing.
+  Controls (each must make the selftest exit 1): keepall (floor forced to 0: P1 and P2 fail), cutplus (one decaying
+  direction past the cut dropped too: no root, P1 and P2 fail), lref (P recomputed at every lam: P1 and P2 fail).
 
 References (checked 2026-11-28 against Math-Net.Ru, SIAM's DOI pages and a copy of the paper): S. K. Godunov,
 Numerical solution of boundary-value problems for systems of linear ordinary differential equations, Uspekhi Mat.
@@ -193,36 +199,34 @@ def det_M(B):
 
 
 class Reduced:
-    """f(lam) = det(P^T [-Q_d(lam), Q_H(lam)]), V_d and P fixed at a reference lam (module docstring):
-    theta0 splits the centre map's singular values (relative) into regular (kept) and decaying; of the decaying
-    images, the combinations whose residual outside span[regular images, horizon] is at least floor are kept too"""
+    """f(lam) = det(P^T [-Q_d(lam), Q_H(lam)]), V_d and P fixed at a reference lam (module docstring): of the centre
+    map's decaying directions (singular value below theta0 of the largest), the deepest m are dropped, m the largest
+    count whose images lie within span[the other images, horizon] to a residual below floor (rho_max(m) < floor)"""
 
-    def __init__(self, Bref, theta0=1e-2, floor=1e-7):
+    def __init__(self, Bref, theta0=1e-2, floor=3e-5):
         self.theta0, self.floor = float(theta0), float(floor)
         if MUTATE == "keepall":
             self.floor = 0.0
         Q, T, self.logdiag = centre_map(Bref)
         U, s, Vt = np.linalg.svd(T)
         self.s = s / s[0]
-        reg = self.s >= self.theta0
-        V0, Vl = Vt[reg].T, Vt[~reg].T
-        self.n_reg = int(reg.sum())
+        nc = len(s)
+        self.n_reg = int(np.sum(self.s >= self.theta0))
         QH, _ = qrp(Bref[-1])
-        if Vl.shape[1]:
-            Q0, _ = sweep(Bref, V0)
-            Pi = np.linalg.qr(np.hstack([Q0, QH]))[0]
-            Y = Q @ U[:, ~reg]                                  # the decaying images G v_j / s_j, orthonormal
-            _, rho, Wt = np.linalg.svd(Y - Pi @ (Pi.T @ Y), full_matrices=False)
-            keep = rho >= self.floor
-            if MUTATE == "wrongdrop":                       # control: keep the near-solutions, drop the rest
-                keep = rho < self.floor
-            self.rho = rho
-            # centre directions of the kept combinations: Y W^T = G Vl diag(1/s) W^T
-            Vk = Vl @ (Wt[keep] / self.s[~reg]).T
-            self.Vd = np.hstack([V0, Vk / np.linalg.norm(Vk, axis=0)]) if keep.any() else V0
-        else:
-            self.rho = np.zeros(0)
-            self.Vd = V0
+        rho = []
+        m = 0
+        for k in range(1, nc - self.n_reg + 1):
+            Pi = np.linalg.qr(np.hstack([Q @ U[:, :nc - k], QH]))[0]
+            Yd = Q @ U[:, nc - k:]
+            rho.append(float(np.linalg.norm(Yd - Pi @ (Pi.T @ Yd), 2)))
+            if rho[-1] < self.floor:
+                m = k
+        if MUTATE == "cutplus" and m < nc - self.n_reg:    # control: one decaying mode past the cut dropped too
+            m += 1
+        keep = np.arange(nc - m)
+        self.rho = np.array(rho)                            # rho_max(k): the k deepest dropped, k = 1 ...
+        self.m = m
+        self.Vd = Vt[keep].T.copy()
         self.n_d = self.Vd.shape[1]
         self.P = np.linalg.qr(self.A(Bref))[0]
 
@@ -512,7 +516,7 @@ def rootcmd(argv):
             print("a pin differs: refused", flush=True)
             return 3
     theta0 = float(o.get("theta0", 1e-2))
-    floors = [float(v) for v in o.get("floors", "1e-7").split(",")]
+    floors = [float(v) for v in o.get("floors", "3e-5").split(",")]
     lrefs = [lo if v == "lo" else hi if v == "hi" else float(v) for v in o.get("lrefs", "lo").split(",")]
     tol, maxev, b12 = float(o.get("tol", 1e-10)), int(o.get("maxev", 30)), o.get("b12", "f64")
     tag = o.get("tag", os.path.basename(st).replace(".npy", ""))
@@ -559,15 +563,14 @@ def rootcmd(argv):
                 R = Reduced(cache(lref), theta0, fl)
                 head = dict(D=D, kc=info["kc"], state=os.path.basename(st), tag=tag, steps=info["steps"], F=info["F"],
                             theta0=theta0, floor=R.floor, lref=lref, b12=b12, mutate=MUTATE, n_reg=R.n_reg,
-                            n_d=R.n_d, n_dropped=int(np.sum(R.rho < R.floor)),
-                            rho_kept_min=float(R.rho[R.rho >= R.floor].min()) if np.any(R.rho >= R.floor) else None,
-                            rho_dropped_max=float(R.rho[R.rho < R.floor].max()) if np.any(R.rho < R.floor) else None,
-                            rho=[float(v) for v in R.rho])
+                            n_d=R.n_d, n_dropped=R.m, rho_at_cut=float(R.rho[R.m - 1]) if R.m else None,
+                            rho_next=float(R.rho[R.m]) if R.m < len(R.rho) else None,
+                            rho=[float(v) for v in R.rho], s_dropped_max=float(R.s[len(R.s) - R.m]) if R.m else None)
                 rec = root_one(R, cache, lo, hi, tol, maxev, out=lambda r: out(dict(head, **r)))
                 rec = dict(head, **rec, sec_total=round(time.time() - t0, 1))
                 out(rec)
-                print(f"  lam_ref {lref!r} floor {R.floor:g}: n_reg {R.n_reg}, n_d {R.n_d} ({rec['n_dropped']} dropped, "
-                      f"kept rho >= {rec['rho_kept_min']}, dropped rho <= {rec['rho_dropped_max']}): root "
+                print(f"  lam_ref {lref!r} floor {R.floor:g}: n_reg {R.n_reg}, n_d {R.n_d} ({rec['n_dropped']} dropped; "
+                      f"rho_max at the cut {rec['rho_at_cut']}, with one more {rec['rho_next']}): root "
                       f"{rec['root']!r} ({rec['status']}, bracket width {rec['width']:.1e}, {rec['n_eval']} evaluations); "
                       f"at the root: smallest sv of A {rec.get('smin_A_at_root', float('nan')):.2e}, next sv of P^T A "
                       f"{rec.get('next_PA_at_root', float('nan')):.2e}", flush=True)
@@ -640,14 +643,14 @@ def selftest():
 
     def run(seed, floor):
         c = FnCache(planted_system(seed))
-        R = Reduced(c(lo), 1e-2 / 3, floor)
+        R = Reduced(c(lo), 0.1, floor)
         rec = root_one(R, c, lo, hi, 1e-13, 40)
         return rec, R
     print(f"planted root r = {r!r}, bracket ({lo!r}, {hi!r}); mutate {MUTATE or 'none'}", flush=True)
-    rec, R = run(0, 1e-7)
+    rec, R = run(0, 3e-5)
     good = rec["root"] is not None and abs(rec["root"] - r) <= 1e-9
     ok &= good
-    print(f"P1 noise-free, floor 1e-7: n_reg {R.n_reg}, n_d {R.n_d}, rho {' '.join(f'{v:.1e}' for v in R.rho)}; root "
+    print(f"P1 noise-free, floor 3e-5: n_reg {R.n_reg}, dropped {R.m}, rho_max {' '.join(f'{v:.1e}' for v in R.rho)}; root "
           f"{rec['root']!r}, |root - r| {abs(rec['root'] - r) if rec['root'] is not None else float('nan'):.1e} "
           f"(<= 1e-9) {'ok' if good else 'FAIL'}", flush=True)
     rec0, _ = run(0, 0.0)
@@ -656,13 +659,13 @@ def selftest():
           f"reported only)", flush=True)
     roots = []
     for seed in (1, 2):
-        rec, R = run(seed, 1e-7)
+        rec, R = run(seed, 3e-5)
         roots.append(rec["root"])
-        print(f"   seed {seed}, floor 1e-7: n_d {R.n_d}, rho {' '.join(f'{v:.1e}' for v in R.rho)}; root {rec['root']!r}",
+        print(f"   seed {seed}, floor 3e-5: dropped {R.m}, rho_max {' '.join(f'{v:.1e}' for v in R.rho)}; root {rec['root']!r}",
               flush=True)
     good = all(v is not None and abs(v - r) <= 1e-8 for v in roots) and abs(roots[0] - roots[1]) <= 1e-8
     ok &= good
-    print(f"P2 noisy states, floor 1e-7: |root - r| {[abs(v - r) if v is not None else None for v in roots]}, "
+    print(f"P2 noisy states, floor 3e-5: |root - r| {[abs(v - r) if v is not None else None for v in roots]}, "
           f"between seeds {abs(roots[0] - roots[1]) if None not in roots else None} (each <= 1e-8) "
           f"{'ok' if good else 'FAIL'}", flush=True)
     dm = []
