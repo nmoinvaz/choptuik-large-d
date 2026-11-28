@@ -1215,7 +1215,8 @@ def cmd_release_ls(argv):
     residuals, preconditioned by one reused Jacobian's QDLu); --target nk: the target step too (NK.step); both need --res
     od, and default off (notes/FORM_S_NK.md). The preconditioner is saved beside each step state (_step_pc.npz) when
     one was formed since the last save; --nk_pc PATH starts from a saved one, by default the _pc.npz beside the start
-    state when it exists. --nk_hexp (h = 2^-hexp), --nk_central, --nk_max (products per solve), --nk_mutate
+    state when it exists. --nk_jvp diff (octo-double differences, the default) or exact (the kernel's jvp_s in
+    quad-double, PR #1118), --nk_hexp (h = 2^-hexp), --nk_central, --nk_max (products per solve), --nk_mutate
     none|delta|scale (the jvp's controls)."""
     from octo_corrector import delta_digits, load_o, save_o
     from pinning import band_coeffs, band_field
@@ -1225,7 +1226,7 @@ def cmd_release_ls(argv):
     pos, o = opts(argv, dict(harm="5", outer="6", tol="1e-40", tol_h="1e-38", it_in="6", halvings="6", threads="2",
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
                              ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="200",
-                             nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none"))
+                             nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff"))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
@@ -1265,7 +1266,7 @@ def cmd_release_ls(argv):
         if pcp == "auto":
             pcp = path[:-4] + "_pc.npz" if os.path.exists(path[:-4] + "_pc.npz") else ""
         nk = NK(os.path.join(outdir, "nk.jsonl"), meta, hexp=int(o["nk_hexp"]), central=o["nk_central"] == "1",
-                max_products=int(o["nk_max"]), pc_path=pcp, mutate=o["nk_mutate"])
+                max_products=int(o["nk_max"]), pc_path=pcp, mutate=o["nk_mutate"], jvp=o["nk_jvp"])
 
     def resid(sx, z):
         return sx.residual_s([np.ascontiguousarray(z[q]) for q in range(npart)])

@@ -321,7 +321,9 @@ class NK:
     """The Newton-Krylov state of one release_ls run (form_s.py --inner nk, --target nk): one preconditioner (Pc),
     formed at the first step that needs it and reused across inner steps, trials, outer steps and harmonics; formed
     again, and the step solved again, when a GCR solve reaches max_products. A Newton step that is rejected or ends at a
-    floor above tol is solved again with the central difference, which then stays on for the run. One record per solve
+    floor above tol is solved again with a more accurate product (the central difference, or after the quad-double
+    exact product the octo-double one), which then stays on for the run. jvp: make_jvp's "diff", "exact" or "exact8".
+    One record per solve
     and per preconditioner in log (jsonl). meta: the start state's (D_str and the layout, for the saved
     preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs."""
 
@@ -451,15 +453,19 @@ class NK:
                     lam *= 0.5
                 cut = nF / nt if acc else float("nan")
                 floor = bool(acc and floor_cut > 0 and cut < floor_cut and lam == 1.0 and nt > tol and dz <= floor_dz)
-                if (acc and not floor) or attempt == 1 or self.central:
+                if (acc and not floor) or attempt == 1 or self.central or self.jvp == "exact8":
                     break
-                # a rejected step or a floor above tol: the central difference from here on (its truncation is
-                # h^2 |F'''| where the forward one's is h |F''|)
-                self.central = True
-                self._rec(dict(event="central", tag=f"{tag} it {it}", why="rejected" if not acc else f"floor, cut {cut:.2f}x"))
+                # a rejected step or a floor above tol: a more accurate product from here on, the central difference
+                # (its truncation is h^2 |F'''| where the forward one's is h |F''|) or the octo-double exact one
+                if self.jvp == "exact":
+                    self.jvp, what = "exact8", "the octo-double exact product"
+                else:
+                    self.central, what = True, "the central difference"
+                self._rec(dict(event="escalate", to=what, tag=f"{tag} it {it}",
+                               why="rejected" if not acc else f"floor, cut {cut:.2f}x"))
                 if self.verbose:
-                    print(f"    nk {tag} it {it}: step {'rejected' if not acc else f'cut |F| {cut:.2f}x'}; the central "
-                          f"difference from here on", flush=True)
+                    print(f"    nk {tag} it {it}: step {'rejected' if not acc else f'cut |F| {cut:.2f}x'}; {what} from "
+                          f"here on", flush=True)
             rec = dict(it=it, F=nF, dz=dz, dDelta=float(np.asarray(d[0])[-1]), products=info["products"],
                        gcr_res=info["res"][-1] if info["res"] else None, eta=eta, refreshed=info["refreshed"],
                        central=self.central, trials=trials, accepted=acc, nk=True)
