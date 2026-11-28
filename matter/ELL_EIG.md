@@ -162,8 +162,10 @@ Real data:
     kept in log10 σ and in λ-variation); a selection without a factor-10 gap in λ-variation is reported as no clean
     floor, as the tail drop's ρ was;
   - pass (the issue's acceptance 3) if R2 and chord035 have an eigenvalue within 1e-6 of each other. R0 and R1 lie on
-    other step maps, so their κ difference enters; their agreement is reported against the κ spread of k_c 55
-    (2.1e-5 between κ 0.7 and 0.35), not held to 1e-6.
+    other step maps, so their κ difference enters. First written: "their agreement is reported against the κ spread
+    of k_c 55 (2.1e-5 between κ 0.7 and 0.35), not held to 1e-6". Amended before any R0 or R1 data, on #1112's laptop
+    cases (t5, 22:18 UTC): R2 re-solved onto R0's κ 0.7 map has det M's root at 0.04529076, against 0.11782 on its
+    own map. The map alone moves the root by 0.07, so no comparison across maps is a criterion here.
   - otherwise the stated reason, from the data of §2: the eigenvalue's sensitivity to the state times the state's
     strong-band indeterminacy.
 - **R3** the refined-state test (S), `solver/matter/ell_eig_refine.py` (t5's go, 2026-11-28). R2 and chord035 (both on
@@ -176,8 +178,8 @@ Real data:
   - Pass if the two refined states' det M roots (`i1101_weakdir.py root`, Rust block 12, tol 1e-6) agree to 1e-5,
     and each refined root moves by less than 1e-5 under one more refinement step (idempotence).
   - Control: the same states' float64 fixed points must be ≥ 1e-3 apart. They exist and are not rerun: R2 0.117824909
-    and chord035 0.12759126742940735 (#1110, 9.8e-3 apart), with #1112 (iv) (R2's float64 self-chord, laptop) added
-    when it lands.
+    and chord035 0.12759126742940735 (#1110, 9.8e-3 apart). #1112 (iv), R2's float64 self-chord on its own map
+    (laptop), gave 0.11780681, −1.8e-5 from R2's root: a float64 re-solve on one map leaves the 9.8e-3 in place.
   - Also recorded: the refined states' distance from the unrefined ones by band (`coords`), and |F_dd| by band at
     every step.
   - If (S) passes, λ₁ of M is fixed for the discrete system at that map, and R2's eigensolver run (R2) is repeated on
