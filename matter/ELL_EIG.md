@@ -270,3 +270,18 @@ R1 fails its bar: no eigenvalue is within 1e-8 of the tail-drop root 2.244945510
 deep columns turn with λ (ELL_ORTH.md: up to 7e3 per unit λ), so a lift fixed at one point does not stay aligned
 with the floor across the disc and makes eigenvalues of its own. They agree between the two states because the
 ladder does.
+
+**Exploratory, after R1 failed: Beyn on M itself at k_c 55** (`--op=M`, the same disc, the size lift below 1e-14
+σ_max as `ell_eigs.floor_lift`; *conditional on the reduced operator*; raw `I1115-mac/r1m/`):
+
+| state | lift | converged eigenvalue in the disc | residual | from its tail-drop root |
+|---|---|---|---|---|
+| K35 | size, 36 of 36 | 2.2449481299 | 1.9e-15 | +2.6e-6 |
+| chord-all | size, 36 of 36 | 2.2449462412 | 3.0e-15 | +7.3e-7 |
+| K35 | none | none (rank saturated, 12 of 12) | | |
+
+- The size lift in M cuts the state scatter from det M's ≥ 3.4e-3 to 1.9e-6, and it makes no artifact cluster,
+  unlike the node-11 form. It is a decoupling reduction close to the tail drop's (0.7e-6 to 2.6e-6 above it), but
+  not the same one: its two states differ by 1.9e-6, where the tail drop's differ by 6.6e-10.
+- One more value in K35's disc (Beyn 2.2449895) did not converge under residual inverse iteration (60 steps,
+  residual 5e-10) and is not counted.
