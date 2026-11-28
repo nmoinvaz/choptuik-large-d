@@ -535,6 +535,79 @@ def cmd_jvpcheck(argv):
     return 0 if ok else 1
 
 
+def run_summary(d, harm):
+    """one release_ls run's harmonic harm from its folder: released, outer steps, the last record's target |F| and
+    pending dDelta, Delta of the final state (all eight parts, mpf), and from rls.log the seconds of each target step
+    and each inner solve (a trial's print time less the one before it in that outer step)"""
+    import glob
+    import re
+    import mpmath as mp
+    from octo_corrector import load_o
+    recs = [json.loads(x) for x in open(os.path.join(d, "release_ls.jsonl")) if x.strip()]
+    recs = [r for r in recs if r.get("harm") == harm]
+    last = recs[-1] if recs else {}
+    fin = [p for p in glob.glob(os.path.join(d, f"release_ls_h{harm}_D*.npz")) if not p.endswith(("_step.npz", "_pc.npz"))]
+    delta = None
+    if fin:
+        z, _ = load_o(fin[0])
+        with mp.workprec(64 * 53):
+            delta = mp.fsum(mp.mpf(float(np.asarray(p)[-1])) for p in z)
+    tgt, inner = [], []
+    logp = os.path.join(d, "rls.log")
+    if os.path.exists(logp):
+        prev = None
+        for line in open(logp):
+            m = re.match(rf"\s+h{harm} outer (\d+): target \|F\| \S+, harmonic-{harm} step \S+ \((\d+) s\)", line)
+            if m:
+                prev = int(m.group(2))
+                tgt.append(prev)
+                continue
+            m = re.match(rf"\s+h{harm} outer (\d+) trial lam \S+: inner .* \((\d+) s\)", line)
+            if m and prev is not None:
+                inner.append(int(m.group(2)) - prev)
+                prev = int(m.group(2))
+    return dict(dir=d, released=bool(last.get("done")), outer=len(recs), F=last.get("F"), pending=last.get("dDelta_full"),
+                delta=delta, target_s=tgt, inner_s=inner, total_s=sum(r.get("s", 0) for r in recs))
+
+
+def cmd_compare(argv):
+    """compare DIR_A DIR_B --harm K --tol T --bar B: pass criteria 2-4 of notes/FORM_S_NK.md for runs A (reference)
+    and B (Newton-Krylov) of one harmonic: (a) B released, (b) |Delta_B - Delta_A| <= bar, (c) B's last target |F| <=
+    tol, (d) B's mean seconds per inner solve below A's. Exit 1 when one fails."""
+    import mpmath as mp
+    pos, o = opts(argv, dict(harm="5", tol="1e-48", bar="1e-40", out=""))
+    k = int(o["harm"])
+    A, B = run_summary(pos[0], k), run_summary(pos[1], k)
+
+    def mean(v):
+        return sum(v) / len(v) if v else float("nan")
+    for nm, r in (("A", A), ("B", B)):
+        print(f"{nm} {r['dir']}: {'released' if r['released'] else 'NOT released'} after {r['outer']} outer records, "
+              f"last target |F| {r['F']:.2e}, pending dDelta {r['pending']:+.2e}, Delta "
+              f"{mp.nstr(r['delta'], 50) if r['delta'] is not None else 'none'}; target steps {r['target_s']} s, inner "
+              f"solves {r['inner_s']} s (mean {mean(r['inner_s']):.0f} s), total {r['total_s']:.0f} s", flush=True)
+    dd = float(abs(B["delta"] - A["delta"])) if A["delta"] is not None and B["delta"] is not None else float("inf")
+    ca = B["released"]
+    cb = dd <= float(o["bar"])
+    cc = B["F"] is not None and B["F"] <= float(o["tol"])
+    cd = mean(B["inner_s"]) < mean(A["inner_s"])
+    ok = ca and cb and cc and cd
+    print(f"(a) B released: {'PASS' if ca else 'FAIL'}; (b) |Delta_B - Delta_A| {dd:.2e} against {o['bar']}: "
+          f"{'PASS' if cb else 'FAIL'}; (c) B's target |F| {B['F']:.2e} against {o['tol']}: {'PASS' if cc else 'FAIL'}; "
+          f"(d) mean inner solve B {mean(B['inner_s']):.0f} s against A {mean(A['inner_s']):.0f} s "
+          f"(x{mean(A['inner_s']) / mean(B['inner_s']):.2f}): {'PASS' if cd else 'FAIL'}; overall {'PASS' if ok else 'FAIL'}",
+          flush=True)
+    if o["out"]:
+        write(o["out"], dict(check="compare", harm=k, A=A["dir"], B=B["dir"], dDelta=dd, a=ca, b=cb, c=cc, d=cd, ok=ok,
+                             A_inner_s=A["inner_s"], B_inner_s=B["inner_s"], A_target_s=A["target_s"],
+                             B_target_s=B["target_s"], A_total_s=A["total_s"], B_total_s=B["total_s"],
+                             A_F=A["F"], B_F=B["F"], A_pending=A["pending"], B_pending=B["pending"],
+                             A_delta=mp.nstr(A["delta"], 60) if A["delta"] is not None else None,
+                             B_delta=mp.nstr(B["delta"], 60) if B["delta"] is not None else None,
+                             utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime())))
+    return 0 if ok else 1
+
+
 def cmd_probe(argv):
     from multidouble import od_axpy, qd_axpy
     from raw_out import pop_allow, require_raw
@@ -608,7 +681,7 @@ def cmd_probe(argv):
 
 def main():
     cmd = sys.argv[1]
-    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe)[cmd](sys.argv[2:])
+    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
