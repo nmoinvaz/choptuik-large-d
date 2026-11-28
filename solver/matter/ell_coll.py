@@ -1110,6 +1110,9 @@ def newton_bg(C, log=print, tol=1e-12, maxit=12):
         log(f"   newton {it}: max|R| {nR:.3e}, phase {rp:.1e}, Delta {C.tau.Delta:.13f}")
         if nR < tol:
             break
+        if it >= 2 and nR < 1e-10 and nR > 0.5 * hist[-2]["R"]:            # stalled at the rounding floor
+            log(f"   newton: stalled at {nR:.2e}, stop")
+            break
         if it == maxit:
             break
         C.set_from_vector(Y)
