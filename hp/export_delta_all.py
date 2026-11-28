@@ -54,8 +54,9 @@ double-double); M, the number of harmonics in theta of the solve (the state's me
 name, lowD-M384; empty where the source does not state it, as for the other dd runs and the series fits; --verify checks
 it against the source and --mutate=M is its control); kind; seconds, the wall-clock time of the solve that produced
 the value, from its source record (row_seconds: one solve from its predecessor in D, not the continuation that led
-there; empty for the cloud dd runs, whose records are lost, for direct rows, whose records state clock times only, and
-for series rows; --verify checks it and --mutate=seconds is its control); err and err_kind; the source record; published_ref,
+there; for a ladder record's direct row, the finished steps' seconds over its stage logs, data/ladder_seconds.csv
+(ladder_seconds.py); empty for the cloud dd runs, whose records are lost, for #1088's other direct rows, whose records
+state clock times only, and for series rows; --verify checks it and --mutate=seconds is its control); err and err_kind; the source record; published_ref,
 published_Delta and published_diff, the most precise value of data/published_delta.csv at this D (6 decimals), as
 printed, and this row's Delta minus it (empty where none is listed); the state file (relative to RAWDIR, empty where
 none was stored). The kinds, in order of precedence where two share a D:
@@ -260,6 +261,7 @@ def fmt(x):
 
 
 DD_SECONDS = {}         # (D, run) -> the solve's seconds in data/delta_dd.csv (export_dd.py)
+LADDER_SECONDS = {}     # D -> a ladder point's seconds in data/ladder_seconds.csv (ladder_seconds.py)
 
 
 def dd_rows():
@@ -939,8 +941,10 @@ def row_seconds(r):
     """the wall-clock seconds of the solve that produced a row's value, from its source record: a dd row's from
     delta_dd.csv (export_dd.py carries its record's seconds; the cloud runs' records are lost); a qd row's from the raw
     record its source names (file:state); a pinned row's from its pin file's record at that D; a chain_fit or chain
-    row's from its state's anm_run.py step (chain_wall); empty for a direct row (form S's records state clock times,
-    not durations) and a series row (a fit). One solve from its predecessor in D, not the continuation that led there"""
+    row's from its state's anm_run.py step (chain_wall); a ladder record's direct row from data/ladder_seconds.csv (its
+    stage logs' finished steps, ladder_seconds.py); empty for #1088's other direct rows (form S's records state clock
+    times, not durations) and a series row (a fit). One solve from its predecessor in D, not the continuation that led
+    there"""
     k, src = r["kind"], r["source"]
     if k == "dd":
         if not DD_SECONDS:                                  # --verify reads delta_dd.csv here, not by dd_rows()
@@ -966,6 +970,11 @@ def row_seconds(r):
                                              or round(float(a.get("D", -1)), 9) == round(float(m["D"]), 9))
                       for a in x.get("attempts") or [])]
         return chain_wall(hit[-1]) if hit else ""
+    if k == "direct" and "/ladder_records/" in src:
+        if not LADDER_SECONDS:
+            for x in csv.DictReader(open(os.path.join(HERE, "data", "ladder_seconds.csv"))):
+                LADDER_SECONDS[round(float(x["D"]), 6)] = x["seconds"]
+        return LADDER_SECONDS.get(round(float(r["D"]), 6), "")
     return ""
 
 
