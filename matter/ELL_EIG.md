@@ -285,3 +285,11 @@ ladder does.
   not the same one: its two states differ by 1.9e-6, where the tail drop's differ by 6.6e-10.
 - One more value in K35's disc (Beyn 2.2449895) did not converge under residual inverse iteration (60 steps,
   residual 5e-10) and is not counted.
+
+**R2, k_c 127, D 23** (macm3; node-11 family of R2 from #1111 stage 2's caches, 9 nodes on [0.094, 0.151], disc
+|λ − 0.1225| = 0.025 inside them, not the note's 0.035–0.135, which would need new block sets; interpolation check
+2.9e-13). The unlifted run found 573 of the 638 singular values below 1e-4 σ_max, and A₀'s rank saturated at 16 of
+16 probes (5.7e13 down to 5.0e5, no gap). It was stopped at 22:41 UTC while polishing, to give its thread and memory
+to R4's refinements. The lifted runs did not start. Reading: at k_c 127 the near-null set of the node-11 family is a
+continuum, so no lift selection can be clean (R1's artifact cluster at k_c 55 came from 54 candidates). R2 gives no
+eigenvalue count; acceptance 3 is answered by R3.
