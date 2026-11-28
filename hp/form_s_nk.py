@@ -261,6 +261,173 @@ def nk_solve(s, z8, F8, pc, res_tol=1e-30, step_tol=1e-12, max_products=25, hexp
     return parts_n(scale_parts(x, a), 8), info
 
 
+def eta_of(tol, nF):
+    """the forcing term: the linear solve's relative residual, min(1e-3, max(1e-30, 0.1 tol / max |F|))"""
+    return min(1e-3, max(1e-30, 0.1 * tol / nF)) if nF > 0 else 1e-30
+
+
+class NK:
+    """The Newton-Krylov state of one release_ls run (form_s.py --inner nk, --target nk): one preconditioner (Pc),
+    formed at the first step that needs it and reused across inner steps, trials, outer steps and harmonics; formed
+    again, and the step solved again, when a GCR solve reaches max_products. A Newton step that is rejected or ends at a
+    floor above tol is solved again with the central difference, which then stays on for the run. One record per solve
+    and per preconditioner in log (jsonl). meta: the start state's (D_str and the layout, for the saved
+    preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs."""
+
+    def __init__(self, log, meta, hexp=200, central=False, max_products=25, pc_parts=4, pc_path="", mutate="none",
+                 verbose=True):
+        self.log, self.meta = log, meta
+        self.hexp, self.central, self.max_products = int(hexp), bool(central), int(max_products)
+        self.pc_parts, self.mutate, self.verbose = int(pc_parts), mutate, verbose
+        self.layout = layout_hash(meta)
+        self.pc, self.saved = None, True
+        self.counts = dict(solves=0, products=0, jvp_resid=0, t_jvp=0.0, t_pc=0.0, refresh=0, t_form=0.0)
+        if pc_path:
+            pc = Pc.load(pc_path)
+            if pc.meta.get("layout") != self.layout:
+                raise SystemExit(f"{pc_path}: preconditioner of layout {pc.meta.get('layout')}, not this state's "
+                                 f"{self.layout}")
+            self.pc = pc
+            self._rec(dict(event="pc_loaded", path=os.path.basename(pc_path), t_lu=pc.meta.get("t_lu"),
+                           kfreeze=pc.meta.get("kfreeze"), state=pc.meta.get("state")))
+            if verbose:
+                print(f"    nk: preconditioner loaded from {os.path.basename(pc_path)} (kfreeze {pc.meta.get('kfreeze')}, "
+                      f"factored in {pc.meta.get('t_lu')} s)", flush=True)
+
+    def _rec(self, rec):
+        rec.setdefault("utc", time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+        if self.log:
+            write(self.log, rec)
+
+    def refresh(self, s, z8, kf, why, tag=""):
+        t0 = time.time()
+        self.pc = Pc.form(s, z8, parts=self.pc_parts, meta=dict(kfreeze=kf, layout=self.layout, D_str=self.meta["D_str"],
+                                                                 why=why, tag=tag))
+        self.saved = False
+        self.counts["refresh"] += 1
+        self.counts["t_form"] += time.time() - t0
+        self._rec(dict(event="pc_formed", why=why, tag=tag, kfreeze=kf, t_jac=self.pc.meta["t_jac"],
+                       t_lu=self.pc.meta["t_lu"], state=self.pc.meta["state"]))
+        if self.verbose:
+            print(f"    nk: preconditioner formed ({why}; kfreeze {kf}, {tag}): Jacobian {self.pc.meta['t_jac']} s, "
+                  f"QDLu {self.pc.meta['t_lu']} s", flush=True)
+
+    def save_beside(self, step_path):
+        """the preconditioner beside a saved step state (its name with _pc), when one was formed since the last save"""
+        if self.pc is None or self.saved:
+            return None
+        out = step_path[:-4] + "_pc.npz" if step_path.endswith(".npz") else step_path + "_pc.npz"
+        self.pc.save(out)
+        self.saved = True
+        self._rec(dict(event="pc_saved", path=os.path.basename(out), beside=os.path.basename(step_path)))
+        return out
+
+    def solve(self, s, z8, F8, eta, kf, tag, step_tol=1e-12):
+        """the Newton step at z8 (F8 its octo-double residual) to relative residual eta; (d, info)"""
+        if self.pc is None:
+            self.refresh(s, z8, kf, "first use", tag)
+        t0 = time.time()
+        d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=self.max_products,
+                           hexp=self.hexp, central=self.central, mutate=self.mutate)
+        refreshed = False
+        if not info["converged"]:
+            self.refresh(s, z8, kf, f"GCR at {info['products']} products, |r|/|b| "
+                                    f"{info['res'][-1] if info['res'] else float('nan'):.1e}", tag)
+            refreshed = True
+            first = info
+            d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=self.max_products,
+                               hexp=self.hexp, central=self.central, mutate=self.mutate)
+            info["first"] = dict(products=first["products"], res=first["res"][-1] if first["res"] else None)
+        c = self.counts
+        c["solves"] += 1
+        c["products"] += info["products"] + (info["first"]["products"] if refreshed else 0)
+        c["jvp_resid"] += info["jvp_resid"]
+        c["t_jvp"] += info["t_jvp"]
+        c["t_pc"] += info["t_pc"]
+        info.update(refreshed=refreshed, eta=eta, central=self.central, s=round(time.time() - t0, 2))
+        self._rec(dict(event="solve", tag=tag, kfreeze=kf, F=maxabs(F8), eta=eta, products=info["products"],
+                       res=info["res"][-1] if info["res"] else None, change=info["changes"][-1] if info["changes"] else None,
+                       converged=info["converged"], refreshed=refreshed, central=self.central, t_jvp=info["t_jvp"],
+                       t_pc=round(info["t_pc"], 2), s=info["s"], dDelta=float(np.asarray(d[0])[-1])))
+        return d, info
+
+    def step(self, s, z8, F, kf, tag, eta=1e-30):
+        """release_ls's target step: d with J d = -F to relative residual eta (F's octo-double parts)"""
+        if len(F) != 8:
+            raise ValueError("nk: the difference jvp needs the octo-double residual (--res od)")
+        d, info = self.solve(s, z8, _o8(F), eta, kf, tag)
+        if self.verbose:
+            print(f"    nk {tag}: {info['products']} products, |r|/|b| "
+                  f"{info['res'][-1] if info['res'] else float('nan'):.1e}, {info['s']} s"
+                  f"{' (refreshed)' if info['refreshed'] else ''}", flush=True)
+        return d
+
+    def newton(self, s, z8, tol, it_max, halvings, kf, tag, floor_cut=10.0, floor_dz=1e-12):
+        """newton_o_s's loop with the Newton-Krylov step, octo-double residual: (z8, converged, records), the records
+        with newton_o_s's keys F, F_new, dz, dDelta, accepted, floor, cut"""
+        from multidouble import od_axpy
+        from octo_corrector import delta_digits
+        z8 = _o8(z8)
+
+        def resid(z):
+            return _o8(parts_n(s.residual_s([np.ascontiguousarray(p) for p in z]), 8))
+        F = resid(z8)
+        nF = maxabs(F)
+        conv = nF <= tol
+        recs = []
+        for it in range(it_max):
+            if conv:
+                break
+            t0 = time.time()
+            eta = eta_of(tol, nF)
+            for attempt in range(2):
+                d, info = self.solve(s, z8, F, eta, kf, f"{tag} it {it}")
+                dz = float(np.abs(np.asarray(d[0])).max())
+                lam, acc, trials = 1.0, False, []
+                for _ in range(halvings + 1):
+                    zt = _o8(od_axpy(lam, *d, *z8))
+                    try:
+                        Ft = resid(zt)
+                        nt = maxabs(Ft)
+                    except BaseException as e:  # a trial whose slaving or horizon LU fails
+                        if isinstance(e, KeyboardInterrupt):
+                            raise
+                        Ft, nt = None, float("inf")
+                    trials.append(dict(lam=lam, F=nt))
+                    if np.isfinite(nt) and nt < nF:
+                        acc = True
+                        break
+                    lam *= 0.5
+                cut = nF / nt if acc else float("nan")
+                floor = bool(acc and floor_cut > 0 and cut < floor_cut and lam == 1.0 and nt > tol and dz <= floor_dz)
+                if (acc and not floor) or attempt == 1 or self.central:
+                    break
+                # a rejected step or a floor above tol: the central difference from here on (its truncation is
+                # h^2 |F'''| where the forward one's is h |F''|)
+                self.central = True
+                self._rec(dict(event="central", tag=f"{tag} it {it}", why="rejected" if not acc else f"floor, cut {cut:.2f}x"))
+                if self.verbose:
+                    print(f"    nk {tag} it {it}: step {'rejected' if not acc else f'cut |F| {cut:.2f}x'}; the central "
+                          f"difference from here on", flush=True)
+            rec = dict(it=it, F=nF, dz=dz, dDelta=float(np.asarray(d[0])[-1]), products=info["products"],
+                       gcr_res=info["res"][-1] if info["res"] else None, eta=eta, refreshed=info["refreshed"],
+                       central=self.central, trials=trials, accepted=acc, nk=True)
+            if acc:
+                z8, nF, F = zt, nt, Ft
+                conv = nF <= tol
+            rec.update(F_new=nF, cut=cut, floor=floor and not conv, Delta=delta_digits(z8, 40), s=round(time.time() - t0, 1),
+                       utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+            recs.append(rec)
+            self._rec(dict(event="newton", tag=tag, kfreeze=kf, **{k: v for k, v in rec.items() if k != "trials"},
+                           lam=lam if acc else 0.0))
+            if self.verbose:
+                print(f"    nk {tag} it {it}: |F| {rec['F']:.2e} -> {nF:.2e}, {info['products']} products, |dz| {dz:.1e}, "
+                      f"lam {lam if acc else 0:g}, {rec['s']} s", flush=True)
+            if rec["floor"] or not acc:
+                break
+        return z8, conv, recs
+
+
 def systems(path, harm, kmax, threads):
     """release_ls's two systems for harmonic harm at the state in path: the inner one (kfreeze harm - 2, harm..kmax
     held at the state's values) and the target one (kfreeze harm, harm + 2..kmax held); (z8, meta, s_in, s_tg)"""
