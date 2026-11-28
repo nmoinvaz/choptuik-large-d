@@ -16,10 +16,11 @@ Written differently from it:
     delta weight x^m E_(K-m)(kbar x)) is re-expanded at x_c in interval arithmetic before it is evaluated on the box;
   - the delta weights are evaluated on the box as polynomials, not as products of interval factors.
 
-    python3 entire_cert_omega_check.py real [--mutate=box|tail|homega|coef]
+    python3 entire_cert_omega_check.py real [--mutate=box|tail|homega|coef|stated]
     python3 entire_cert_omega_check.py planted [--mutate=box|tail|homega|coef|hermite]
 Exit 0: no mutation and every check passes, or a mutation and its check fires (C1 for box, tail, homega, coef; D1 for
-hermite). Exit 1 otherwise.
+hermite, R1-R5 for stated: each stated constant one unit off in its last digit and the radii 1% off). Exit 1
+otherwise.
 
 Checks. C1: K(X) in the interior of X at h = 1e-4 (and the scan h = 1e-5). R1-R5 (real): the rule's constants
 recomputed from the files (non-rigorous floats; they say whether the rules were applied as written). P1 (planted): the
@@ -681,9 +682,14 @@ def main():
         print(__doc__)
         sys.exit(2)
     stage = args[0]
-    want = {"box": "C1", "tail": "C1", "homega": "C1", "coef": "C1", "hermite": "D1"}
-    if mutate is not None and (mutate not in want or (mutate == "hermite" and stage == "real")):
-        raise SystemExit(f"mutations: {', '.join(want)} (hermite: planted only)")
+    global HT, M_STATED, A_C
+    want = {"box": ("C1",), "tail": ("C1",), "homega": ("C1",), "coef": ("C1",), "hermite": ("D1",),
+            "stated": ("R1", "R2", "R3", "R4", "R5")}
+    if mutate is not None and (mutate not in want or (mutate == "hermite" and stage == "real")
+                               or (mutate == "stated" and stage == "planted")):
+        raise SystemExit(f"mutations: {', '.join(want)} (hermite: planted only; stated: real only)")
+    if mutate == "stated":                                  # each stated constant one unit off in its last digit
+        HT, M_STATED, A_C = {"C": "46.9", "r": "0.891", "b": "4.80"}, "0.108", "2.719205325337"
     print(f"entire_cert_omega_check {stage}" + (f", mutate {mutate}" if mutate else "")
           + f"; mpmath {mp.__version__}, iv.prec {iv.prec}; python {sys.version.split()[0]}")
     assert "flint" not in sys.modules
@@ -692,6 +698,8 @@ def main():
         kb = CI(iv.mpf(KBAR[0]), iv.mpf(KBAR[1]))
         coef = (lambda s, rad: rad[:K] + [iv.mpf(s[K].absup())]) if mutate == "coef" else None
         nodes, rads, info = real_nodes(coef)
+        if mutate == "stated":
+            info = {w: [v * 1.01 for v in vals] for w, vals in info.items()}
         rules_check(nodes, rads, info, kb)
         Ac, wc = A_C, W_C
         An, wn = newton_centre(nodes, kb)
@@ -744,9 +752,9 @@ def main():
         ok = all(CHECKS.values())
         print("ALL PASS" if ok else "NOT all checks pass: " + ", ".join(k for k, v in CHECKS.items() if not v))
     else:
-        fired = not CHECKS.get(want[mutate], True)
-        print(f"{'PASS' if fired else 'FAIL'} (mutation {mutate}: {want[mutate]} expected to fail, "
-              f"{'it did' if fired else 'it did not'})")
+        fired = all(not CHECKS.get(n, True) for n in want[mutate])
+        print(f"{'PASS' if fired else 'FAIL'} (mutation {mutate}: {', '.join(want[mutate])} expected to fail, "
+              f"{'they did' if fired else 'not all did'})")
         ok = fired
     sys.exit(0 if ok else 1)
 

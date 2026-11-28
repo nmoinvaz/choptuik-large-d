@@ -1,0 +1,93 @@
+# entire_cert_omega_check.py real, 2026-11-28 19:49 UTC, on 07a47895 plus the stated control (uncommitted at run time)
+entire_cert_omega_check real; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
+  PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
+  PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+  PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
+  PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
+(H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
+   C1: h 1e-4: |G(y)| <= 1.49e-7; J(X) entries 0.045649 +- 0.0015; 0.086769 +- 0.016; -0.085468 +- 0.0028; 0.12859 +- 0.017; margins 6.83e-5, 8.08e-5: CERTIFIED
+      K(X): A in [2.71917359800, 2.71923705266], w in [0.99998081067, 1.00001917438]
+  PASS  C1: K(X) in the interior of X at h = 1e-4
+   scan: h 1e-5: |G(y)| <= 1.49e-7; J(X) entries 0.045644 +- 0.00015; 0.08676 +- 0.013; -0.085458 +- 0.00028; 0.12857 +- 0.014; margins 6.06e-6, 7.6e-6: CERTIFIED
+      K(X): A in [2.71920138873, 2.71920926192], w in [0.99999759715, 1.00000238791]
+ALL PASS
+exit 0
+
+=== mutate: box
+entire_cert_omega_check real, mutate box; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
+  PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
+  PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+  PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
+  PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
+(H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
+   C1: h 1e-4: |G(y)| <= 5.23e-5; J(X) entries 0.045488 +- 0.002; 0.087303 +- 0.016; -0.085657 +- 0.0032; 0.12873 +- 0.017; margins 2.38e-6, -0.000258: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation box: C1 expected to fail, they did)
+exit 0
+
+=== mutate: tail
+entire_cert_omega_check real, mutate tail; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
+  PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
+  PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+  PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
+  PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_T) tail at x_c 0.00748, its x-derivative 0.0236
+(H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
+   C1: h 1e-4: |G(y)| <= 0.0106; J(X) entries 0.046563 +- 0.13; 0.088495 +- 0.79; -0.087179 +- 0.13; 0.13115 +- 0.79; margins -0.12, -0.0732: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation tail: C1 expected to fail, they did)
+exit 0
+
+=== mutate: homega
+entire_cert_omega_check real, mutate homega; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
+  PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
+  PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+  PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
+  PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
+(H_omega) at the centre: |E| <= 9.87e-7, |dE/dw| <= 132.0
+   C1: h 1e-4: |G(y)| <= 1.55e-6; J(X) entries 0.045651 +- 1.5; 0.086769 +- 1.4e+2; -0.085471 +- 1.5; 0.12859 +- 1.4e+2; margins -0.226, -0.137: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation homega: C1 expected to fail, they did)
+exit 0
+
+=== mutate: coef
+entire_cert_omega_check real, mutate coef; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
+  PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
+  PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+  PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
+  PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
+(H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
+   C1: h 1e-4: |G(y)| <= 1.68; J(X) entries 0.046563 +- 20.0; 0.088495 +- 1.2e+2; -0.087179 +- 20.0; 0.13115 +- 1.2e+2; margins -19.0, -11.6: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation coef: C1 expected to fail, they did)
+exit 0
+
+=== mutate: stated
+entire_cert_omega_check real, mutate stated; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  FAIL  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 1.0e-02 relative (largest 1.71e-11 of |s_m|)
+  FAIL  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.891), b 4.79 (stated 4.80); the m = 5 Prony points are not recomputed here
+  FAIL  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 47.6 (stated 46.9; max at wf 0.99, k 4)
+  FAIL  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325337, 0.9999999925260)
+  FAIL  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.108)
+(H_T) tail at x_c 7.45e-8, its x-derivative 2.35e-7
+(H_omega) at the centre: |E| <= 9.97e-11, |dE/dw| <= 0.0133
+   C1: h 1e-4: |G(y)| <= 1.48e-7; J(X) entries 0.045649 +- 0.0015; 0.086769 +- 0.016; -0.085468 +- 0.0028; 0.12859 +- 0.017; margins 6.81e-5, 8.07e-5: CERTIFIED
+      K(X): A in [2.71917339310, 2.71923725755], w in [0.99998068592, 1.00001929913]
+  PASS  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation stated: R1, R2, R3, R4, R5 expected to fail, they did)
+exit 0

@@ -1,0 +1,81 @@
+# entire_cert_omega_check.py planted, 2026-11-28 19:49 UTC, on 07a47895 plus the stated control (uncommitted at run time)
+entire_cert_omega_check planted; mpmath 1.3.0, iv.prec 320; python 3.14.7
+planted: kbar 1.01 + 0.625i; exact (H_T) C 79.7141, r 0.516838, b 1; rigorous torus bound M 16.73; centre 2.720294425797, 1.000003144453
+  PASS  D1: Hermite's bounds dominate the exact remainder of e^(x - x_c)/(15 - t) at 24 points: largest |true|/bound for E, dE/dt, dE/dx 0.0799, 0.0799, 0.00382
+  PASS  D2: the node enclosures G_K +- (delta + tail) contain the exact planted G and dG/dx at the nodes
+  PASS  D3: the model's enclosures of G, dG/dA, dG/dw contain the exact planted values at 9 points of the box
+(H_T) tail at x_c 9.23e-8, its x-derivative 2.89e-7
+(H_omega) at the centre: |E| <= 6.49e-6, |dE/dw| <= 2.07
+   C1: h 1e-4: |G(y)| <= 0.000934; J(X) entries -26.85 +- 0.85; 56.377 +- 3.6; -39.638 +- 1.2; -37.915 +- 3.4; margins 6.77e-5, 7.72e-5: CERTIFIED
+      K(X): A in [2.72026207629, 2.72032677530], w in [0.99998039118, 1.00002589773]
+  PASS  C1: K(X) in the interior of X at h = 1e-4
+  PASS  P1: the planted zero (sqrt 7.4, 1.000003) lies in K(X)
+   scan: h 1e-5: |G(y)| <= 0.000934; J(X) entries -26.847 +- 0.095; 56.37 +- 2.3; -39.634 +- 0.13; -37.906 +- 2.3; margins -9.84e-6, -3.99e-6: NOT certified
+ALL PASS
+exit 0
+
+=== mutate: box
+entire_cert_omega_check planted, mutate box; mpmath 1.3.0, iv.prec 320; python 3.14.7
+planted: kbar 1.01 + 0.625i; exact (H_T) C 79.7141, r 0.516838, b 1; rigorous torus bound M 16.73; centre 2.720294425797, 1.000003144453
+  PASS  D1: Hermite's bounds dominate the exact remainder of e^(x - x_c)/(15 - t) at 24 points: largest |true|/bound for E, dE/dt, dE/dx 0.0799, 0.0799, 0.00382
+  PASS  D2: the node enclosures G_K +- (delta + tail) contain the exact planted G and dG/dx at the nodes
+  PASS  D3: the model's enclosures of G, dG/dA, dG/dw contain the exact planted values at 9 points of the box
+(H_T) tail at x_c 9.23e-8, its x-derivative 2.89e-7
+(H_omega) at the centre: |E| <= 6.49e-6, |dE/dw| <= 2.07
+   C1: h 1e-4: |G(y)| <= 0.0222; J(X) entries -26.929 +- 0.92; 56.538 +- 3.7; -39.695 +- 1.3; -38.136 +- 3.4; margins 4.85e-5, -0.000235: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation box: C1 expected to fail, they did)
+exit 0
+
+=== mutate: tail
+entire_cert_omega_check planted, mutate tail; mpmath 1.3.0, iv.prec 320; python 3.14.7
+planted: kbar 1.01 + 0.625i; exact (H_T) C 79.7141, r 0.516838, b 1; rigorous torus bound M 16.73; centre 2.720294425797, 1.000003144453
+  PASS  D1: Hermite's bounds dominate the exact remainder of e^(x - x_c)/(15 - t) at 24 points: largest |true|/bound for E, dE/dt, dE/dx 0.0799, 0.0799, 0.00382
+  PASS  D2: the node enclosures G_K +- (delta + tail) contain the exact planted G and dG/dx at the nodes
+  PASS  D3: the model's enclosures of G, dG/dA, dG/dw contain the exact planted values at 9 points of the box
+(H_T) tail at x_c 0.00923, its x-derivative 0.0289
+(H_omega) at the centre: |E| <= 6.49e-6, |dE/dw| <= 2.07
+   C1: h 1e-4: |G(y)| <= 0.014; J(X) entries -26.853 +- 1.0; 56.396 +- 4.6; -39.641 +- 1.4; -37.934 +- 4.3; margins -0.000203, -0.000114: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation tail: C1 expected to fail, they did)
+exit 0
+
+=== mutate: homega
+entire_cert_omega_check planted, mutate homega; mpmath 1.3.0, iv.prec 320; python 3.14.7
+planted: kbar 1.01 + 0.625i; exact (H_T) C 79.7141, r 0.516838, b 1; rigorous torus bound M 16.73; centre 2.720294425797, 1.000003144453
+  PASS  D1: Hermite's bounds dominate the exact remainder of e^(x - x_c)/(15 - t) at 24 points: largest |true|/bound for E, dE/dt, dE/dx 0.0799, 0.0799, 0.00382
+  PASS  D2: the node enclosures G_K +- (delta + tail) contain the exact planted G and dG/dx at the nodes
+  PASS  D3: the model's enclosures of G, dG/dA, dG/dw contain the exact planted values at 9 points of the box
+(H_T) tail at x_c 9.23e-8, its x-derivative 2.89e-7
+(H_omega) at the centre: |E| <= 0.0649, |dE/dw| <= 2.07e+4
+   C1: h 1e-4: |G(y)| <= 0.0928; J(X) entries -26.851 +- 2.4e+2; 56.377 +- 2.2e+4; -39.64 +- 2.4e+2; -37.915 +- 2.2e+4; margins -0.0649, -0.0457: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation homega: C1 expected to fail, they did)
+exit 0
+
+=== mutate: coef
+entire_cert_omega_check planted, mutate coef; mpmath 1.3.0, iv.prec 320; python 3.14.7
+planted: kbar 1.01 + 0.625i; exact (H_T) C 79.7141, r 0.516838, b 1; rigorous torus bound M 16.73; centre 2.720294425797, 1.000003144453
+  PASS  D1: Hermite's bounds dominate the exact remainder of e^(x - x_c)/(15 - t) at 24 points: largest |true|/bound for E, dE/dt, dE/dx 0.0799, 0.0799, 0.00382
+  PASS  D2: the node enclosures G_K +- (delta + tail) contain the exact planted G and dG/dx at the nodes
+  PASS  D3: the model's enclosures of G, dG/dA, dG/dw contain the exact planted values at 9 points of the box
+(H_T) tail at x_c 9.23e-8, its x-derivative 2.89e-7
+(H_omega) at the centre: |E| <= 6.49e-6, |dE/dw| <= 2.07
+   C1: h 1e-4: |G(y)| <= 1.35e+3; J(X) entries -27.414 +- 1.6e+4; 57.498 +- 9.9e+4; -40.451 +- 1.6e+4; -38.664 +- 9.9e+4; margins -27.4, -19.3: NOT certified
+  FAIL  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation coef: C1 expected to fail, they did)
+exit 0
+
+=== mutate: hermite
+entire_cert_omega_check planted, mutate hermite; mpmath 1.3.0, iv.prec 320; python 3.14.7
+planted: kbar 1.01 + 0.625i; exact (H_T) C 79.7141, r 0.516838, b 1; rigorous torus bound M 16.73; centre 2.720294425797, 1.000003144453
+  FAIL  D1: Hermite's bounds dominate the exact remainder of e^(x - x_c)/(15 - t) at 24 points: largest |true|/bound for E, dE/dt, dE/dx 2.4, 2.4, 0.115
+  PASS  D2: the node enclosures G_K +- (delta + tail) contain the exact planted G and dG/dx at the nodes
+  PASS  D3: the model's enclosures of G, dG/dA, dG/dw contain the exact planted values at 9 points of the box
+(H_T) tail at x_c 9.23e-8, its x-derivative 2.89e-7
+(H_omega) at the centre: |E| <= 6.49e-6, |dE/dw| <= 2.07
+   C1: h 1e-4: |G(y)| <= 0.000934; J(X) entries -26.85 +- 0.85; 56.377 +- 3.6; -39.638 +- 1.2; -37.915 +- 3.4; margins 6.77e-5, 7.72e-5: CERTIFIED
+      K(X): A in [2.72026207629, 2.72032677530], w in [0.99998039118, 1.00002589773]
+  PASS  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation hermite: D1 expected to fail, they did)
+exit 0

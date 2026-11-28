@@ -8,9 +8,9 @@ this script imports the first code and tests its functions and its inputs:
       the enclosures of G, dG/dA, dG/dw at 9 points of the box h = 1e-4 and the node enclosures at x_c, x_c +- 0.04 must
       contain the exact values (derivatives by mpmath.diff at 60 digits); the control scales the planted midpoints by
       1 + 1e-9 at one order, which the (H_sigma) radii (1e-11 relative) do not cover;
-  Q3  (H_sigma): the J dependence of the node files, |s(J1000) - s(J1250)| / |s(J1250) - s(J1500)| for k = 5..19, the
-      exponent p of a J^-p law it implies, and the extrapolated error of s(J1250), d2 / (1 - (1250/1500)^p), as a
-      fraction of the rule's radius;
+  Q3  (H_sigma): the J dependence of the node files, d1 = |s(J1000) - s(J1250)| against d2 = |s(J1250) - s(J1500)| for
+      k = 5..19 (the J1000 files are at 960 bits), and at w_inf the precision dependence |s(960) - s(1280)| at J 1250,
+      each against the rule's radius (measurements, no pass criterion);
   Q4  (H_T): the resolution of T1, the (H_sigma) uncertainty of g_23, g_24 at w_inf (the rule's radii for m <= 22,
       10 x (J spread + fit step) for m = 23, 24) against the bound, and the calibration ratio
       |g_k| Gamma(k + b) / (C r^k) for k = 4..24 at w_inf.
@@ -136,31 +136,31 @@ def mpc(p):
 
 
 def q3(rads):
-    print("Q3  (H_sigma): J dependence, d1 = |s(J1000) - s(J1250)|, d2 = |s(J1250) - s(J1500)|, k = 5..19")
-    print("    wf    k   d1/|s|     d2/|s|     d1/d2   p (J^-p)  err(J1250)/rad")
-    worst = 0.0
+    """the J and precision dependence of the node files against the rule's radii"""
+    print("Q3  (H_sigma): d1 = |s(J1000, 960 bits) - s(J1250)|, d2 = |s(J1250) - s(J1500)| (1280 bits), rad the rule's")
+    print("    wf    k   d1/|s|     d2/|s|     rad/|s|    d1/d2      d2/rad")
+    rev, worst = [], 0.0
     with mp.workdps(40):
         for wf in (0.99, 1.0, 1.01):
             s10, s12, s15 = strs(EO.A1[wf]), strs(EO.MAIN[wf]), strs(EO.J15[wf])
             for k in range(5, 20):
                 a, b, c = mpc(s10[k]), mpc(s12[k]), mpc(s15[k])
-                d1, d2 = abs(a - b), abs(b - c)
-                if d2 == 0:
-                    print(f"    {wf:<5} {k:3d}  {float(d1 / abs(b)):.2e}   0 (the 20-digit strings are equal)")
-                    continue
-                rho = d1 / d2
-                f = lambda p: (mp.mpf(1000) ** -p - mp.mpf(1250) ** -p) / (mp.mpf(1250) ** -p - mp.mpf(1500) ** -p) - rho
-                try:
-                    p = mp.findroot(f, 2) if rho > mp.mpf("1.2") else mp.mpf("nan")
-                except (ValueError, ZeroDivisionError):
-                    p = mp.mpf("nan")
-                err = d2 / (1 - (mp.mpf(1250) / 1500) ** p) if p == p and p > 0 else mp.mpf("inf")
-                ratio = float(err / mp.mpf(rads[wf][k]))
-                worst = max(worst, ratio)
-                if k in (5, 10, 15, 17, 19) or ratio > 0.5:
-                    print(f"    {wf:<5} {k:3d}  {float(d1 / abs(b)):.2e}   {float(d2 / abs(b)):.2e}   "
-                          f"{float(rho):6.3g}  {float(p):7.3g}   {ratio:.3g}")
-    print(f"    largest err(J1250)/rad over k = 5..19 and the three nodes: {worst:.3g}")
+                d1, d2, rad = abs(a - b), abs(b - c), mp.mpf(rads[wf][k])
+                worst = max(worst, float(d2 / rad))
+                rho = float(d1 / d2) if d2 else float("inf")
+                if rho < 1:
+                    rev.append((wf, k))
+                print(f"    {wf:<5} {k:3d}  {float(d1 / abs(b)):.2e}   {float(d2 / abs(b)):.2e}   {float(rad / abs(b)):.2e}"
+                      f"   {rho:9.3g}  {float(d2 / rad):.3g}")
+        print(f"    largest d2/rad {worst:.3g}; orders with d1 < d2 (J1250 -> J1500 larger than J1000 -> J1250): "
+              + ", ".join(f"wf {w} k {k}" for w, k in rev))
+        p960, p1280 = strs("scan39J1250p960/sigF_w1.0000_K39_J1250_p960.json"), strs(EO.MAIN[1.0])
+        rows = []
+        for k in range(5, 20):
+            d = abs(mpc(p960[k]) - mpc(p1280[k]))
+            rows.append((k, float(d / abs(mpc(p1280[k]))), float(d / mp.mpf(rads[1.0][k]))))
+        print("    at w_inf and J 1250, |s(960 bits) - s(1280 bits)| / |s| and / rad, where nonzero: "
+              + "; ".join(f"k {k}: {v:.2e}, {u:.3g}" for k, v, u in rows if v > 0))
 
 
 def q4(rads):
