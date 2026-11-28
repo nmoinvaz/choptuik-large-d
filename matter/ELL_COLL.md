@@ -159,8 +159,15 @@ The size is chosen before the run. Nothing watches memory and kills the process.
 4. Pilot and main run are compared eigenvalue by eigenvalue in the disc |λ − 0.08| < 0.06. The main run's λ₁ is
    quoted with max(|λ_main − λ_pilot|, the float64 bound) as its uncertainty, an estimate and not an enclosure. The
    float64 bound is stated in §7 from the k_c 55 condition numbers before the k_c 127 run.
-5. For #1112: det M's roots are 0.0456 for R0 (κ 0.7) and 0.1178 for R2 (κ 0.35). The collocation λ₁ on R0's
-   background is compared with both. A value good to 1e-3 settles which of them, if either, is the eigenvalue of
-   R0's background. If R2 also runs, the difference of the two collocation values is the backgrounds' κ effect on the
-   eigenvalue, separate from the shooting operator's.
+5. For #1112: det M's roots are 0.0456 for R0 (κ 0.7) and 0.1178 for R2 (κ 0.35). #1112's cases (iii) and (iv)
+   (t5, 22:18 UTC, added here before any k_c 127 run) show that the root follows the RK map, not the state. R2
+   chord-re-solved onto R0's map has root 0.04529, and R2 on its own map 0.11781. This collocation does not use the
+   map's operator: it evaluates each state between its nodes at 4 times the map's step density and discretizes the
+   perturbation spectrally. So:
+   - The collocation λ₁ on R0's background is compared with both roots, and a value good to 1e-3 is read against
+     them.
+   - If R2 also runs, |λ₁(R0) − λ₁(R2)| is the backgrounds' own effect. If it is under 1e-3 while det M's roots
+     differ by 0.072, the shooting scatter belongs to the map's operator, and the collocation value is the candidate
+     for the κ → 0 eigenvalue. If it is about 0.07, the backgrounds themselves differ by that much in effect, and
+     the collocation inherits it.
 6. Each eigenvalue's harmonic spectrum is reported: decaying in k, or peaked near k_c.
