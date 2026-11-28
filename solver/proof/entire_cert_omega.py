@@ -1,0 +1,716 @@
+#!/usr/bin/env python3
+"""The zero of S_1(A, w) across w: a Krawczyk test in (A, w/w_inf) for the amplitude series in G form, conditional
+on three named hypotheses (proof/P5_scope.md step 1, issue #353; the fixed-w Rouche step is entire_cert_rig.py).
+
+Notation. x = A^2, w = omega/omega_inf (the scans' wf, omega = wf 2 pi / 1.64389375), t = (w - 1)/0.01, so the nodes
+w = 0.99, 1.00, 1.01 are t = -1, 0, 1 (exactly the binary values of the files' wf floats). S_1/S_1^(1) = sum_k sigma_k(w)
+x^k, and G(x, t) = e^{-kbar x} S_1/S_1^(1) with kbar a fixed complex number (it has the zeros of S_1: e^{-kbar x} and
+S_1^(1) = -i/(Gamma(a) Gamma(b)) do not vanish). G_K(x, t) = sum_(m<=K) sigma_m(t) x^m E_(K-m)(kbar x), E_n(z) =
+sum_(j<=n) (-z)^j/j!, is its Taylor truncation in x (the g_k of entire_cert_rig.py summed by m).
+
+The hypotheses, each a named assumption (the code proves nothing about them; the checks below can falsify them):
+  (H_sigma) At each node t_i and each m <= K, |sigma_m(t_i) - s_m(t_i)| <= rad_m(t_i), s the file's 20-digit value and
+      rad = MU_SIGMA (fit error + J spread): the fit error from sigma_err_fit.recompute (a1 from the 960-bit scan39J1000
+      file at the same wf) or the stored sigma_err, the J spread |s(J 1250) - s(J 1500)| at the same wf where both
+      exist, else the largest relative spread at that order over the nodes that have one, times |s_m(t_i)|.
+  (H_T) At each node t_i and every k > K, |g_k(t_i)| <= C r^k / Gamma(k + b), g_k the x^k coefficient of G(., t_i).
+      Rule, fixed before the run: kbar = entire_cert.best_kbar on the w_inf series at K, rounded to 6 digits; r = the
+      largest |kappa - kbar| over the ratio-law far ends kappa (entire_cert.ratio_fit over k = 6..K-1 and the late
+      window k = 12..K-1, at every node) and the m = 5 Prony exponents at w_inf (when that solve is regular; a smaller m
+      gave spurious far exponents on the planted function), rounded up to 4 digits; b = the
+      smallest Re beta of those fits, rounded down to 3 digits; C = MU_T max_(4<=k<=K, nodes) |g_k| Gamma(k + b) / r^k,
+      rounded up to 3 digits. Larger r and smaller b extrapolate more conservatively than the fit.
+  (H_omega) G is analytic on a neighbourhood of the closed polydisc P = {|x - x_c| <= RHO_X} x {|t| <= RHO_T} and
+      |G| <= M there. Rule, fixed before the run: x_c = A_c^2 at the computed zero, RHO_X = 0.05, RHO_T = 10 (|w - 1|
+      <= 0.1, a sixth of the radius of analyticity 0.62 that homega_interp.py measured on the late sigma_k), and
+      M = MU_W max over the torus |x - x_c| = RHO_X, |t| = RHO_T (NTH x NPH samples) of the quadratic in t through the
+      computed G_22 at t = -1, 0, 1, rounded up to 3 digits (the quartic through G_19 at all five nodes is printed
+      beside it and not used, so that the nodes 0.995 and 1.005 stay held out: with it, a corrupted held-out node
+      inflated M and passed T2 and T3 on the planted function).
+
+What the code proves, given the three: G(x, t) = sum_i L_i(t) G(x, t_i) + E(x, t) with E Hermite's remainder
+(1/2 pi i) closed integral over |z| = RHO_T of G(x, z) omega(t) / (omega(z) (z - t)) dz, omega(t) = prod (t - t_i),
+bounded with M and its t- and x-derivatives (the x one by Cauchy on |x' - x| <= RHO_X - |x - x_c|); G(x, t_i) is G_K
+plus at most delta + tail, delta = sum_m rad_m |x^m E_(K-m)(kbar x)| (and its x-derivative) and tail the (H_T) sum.
+The node polynomials are Taylor-shifted to x_c and evaluated on the box in arb, so the enclosures do not suffer the
+cancellation of the G_K terms (|sigma_m| x^m |E_(K-m)| reaches 2e4). In the box X = [A_c +- h] x [w_c +- h], with
+F = (Re G, Im G)(A^2, w), the Krawczyk image K(X) = y - Y F(y) + (I - Y F'(X))(X - y) (krawczyk.krawczyk, Krawczyk
+1969) lies in the interior of X: S_1(A, w) has exactly one zero in X, it is simple, and it lies in K(X). Nothing is
+proved without (H_sigma), (H_T) at the three nodes and (H_omega); the status word is *conditional*.
+
+The checks that can falsify a hypothesis or the code (each has a mutation that must make it fire):
+  C1  the Krawczyk inclusion at the pre-registered box h = 1e-4 (mutations box, tail, homega, coef);
+  T1  (H_T) at K = 22 on the held-out orders g_23, g_24 at w_inf (the K 49 files, J 1250 and J 1500), and T1b the same
+      rule at K = 19 (calibrated on the five nodes) on the held-out g_20..g_22 at the three nodes and g_23, g_24 at
+      w_inf: |g_k| / bound < 1 (mutations holdT: sigma_23 at w_inf scaled by 1 + 1e-6, for T1; node10: sigma_10 at
+      1.01 scaled by 1 + 1e-7, for T1b);
+  T2  (H_omega) at the held-out nodes 0.995, 1.005: the enclosure of G(x, +-1/2) by interpolation through the three
+      nodes and E must meet the direct one, G_19 +- (delta + tail of the K = 19 rule), at x_c, x_c +- RHO_X/2,
+      x_c +- i RHO_X/2 (mutation node: the held-out node 0.995 scaled by 2 at every order; T2 resolves a
+      discrepancy above the remainder bound at t = +-1/2, 4.9e-4 M, so it is weaker than T3);
+  T3  the computed (midpoint) miss of the three-node quadratic of G_19 at t = +-1/2 is below the (H_omega) remainder
+      bound there (mutation holdout: M / 1e4);
+  T4  the quartic through the five G_19(x_c, t_j) has |a_j| <= M / RHO_T^j, j = 1..4 (Cauchy's estimate; evidence);
+  T5  RHO_T <= R_min / 3, R_min the smallest radius |a3/a4| of logs/homega_interp.json over k = 5..19 (the planted
+      run checks its own pole instead).
+The planted stage runs the same code on S(x, t) = e^{k1(t) x} + c(t) e^{k2(t) x}, k1 with a pole at t = 40 and c(t)
+placing the zero at x = xi(t) = 7.4 + (0.0004 - 0.077i)(t - t*), real only at t* = 0.0003: the true zero
+(A, w) = (sqrt 7.4, 1.000003) must lie in the certified box, the rule constants must dominate the exact ones (P2: the
+(H_T) rule against |g_k| for k = K+1..K+60 at the nodes; P3: M against a rigorous arb bound of |G| on the torus), and
+the certificate must also pass with the exact constants (P4, an unconditional certificate of the planted zero).
+
+    python3 entire_cert_omega.py planted [--mutate=box|tail|homega|holdout|node|node10|holdT|coef]
+    python3 entire_cert_omega.py real    [--mutate=...]
+Exit 0: no mutation and every check passes, or a mutation and its check fires. Exit 1 otherwise.
+"""
+import contextlib
+import io
+import json
+import math
+import os
+import sys
+from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
+
+import mpmath as mp
+import numpy as np
+from flint import acb, acb_poly, arb, ctx
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+AMP = os.path.join(HERE, "..", "inner_amp")
+sys.path.insert(0, HERE)
+sys.path.insert(0, AMP)
+import entire_cert as EC                     # noqa: E402  best_kbar, ratio_fit, prony
+import entire_cert_rig                       # noqa: E402,F401  (sets ctx.prec = 300)
+import homega_interp as HI                   # noqa: E402  the five J 1250 node files
+import sigma_err_fit as SEF                  # noqa: E402
+from krawczyk import krawczyk                # noqa: E402
+
+ctx.prec = 300
+mp.mp.dps = 60
+U = acb(arb(0, 1), arb(0, 1))               # e U contains the disc of radius e
+
+K_MAIN, K_HOLD = 22, 19
+MU_SIGMA, MU_T, KMIN_T, WIN_LATE = 10, 2, 4, 12
+RHO_T, RHO_X, MU_W, NTH, NPH = 10, 0.05, 4, 64, 256
+H_HEAD = 1e-4
+H_SCAN = (1e-6, 1e-5, 1e-4, 1e-3, 2e-3, 5e-3)
+MUTS = {"box": "C1", "tail": "C1", "homega": "C1", "coef": "C1", "holdT": "T1", "node10": "T1b", "node": "T2",
+        "holdout": "T3"}
+
+MAIN = {0.99: "scan45J1250/sigF_w0.9900_K45_J1250_p1280.json", 1.0: "scan45J1250/sigF_w1.0000_K45_J1250_p1280.json",
+        1.01: "scan45J1250/sigF_w1.0100_K45_J1250_p1280.json"}
+J15 = {0.99: "scan43J1500/sigF_w0.9900_K43_J1500_p1280.json", 1.0: "scan43J1500/sigF_w1.0000_K43_J1500_p1280.json",
+       1.01: "scan43J1500/sigF_w1.0100_K43_J1500_p1280.json"}
+J15_TOP = "scan45J1500/sigF_w1.0000_K45_J1500_p1280.json"
+A1 = {0.99: "scan39J1000/sigF_w0.9900_K39_J1000_p960.json", 1.0: "scan39J1000/sigF_w1.0000_K39_J1000_p960.json",
+      1.01: "scan39J1000/sigF_w1.0100_K39_J1000_p960.json"}
+HOLD = {0.995: "scan39J1250p960/sigF_w0.9950_K39_J1250_p960.json",
+        1.005: "scan39J1250p960/sigF_w1.0050_K39_J1250_p960.json"}
+K49 = {"J1250": "scan49J1250/sigF_w1.0000_K49_J1250_p1280.json", "J1500": "scan49J1500/sigF_w1.0000_K49_J1500_p1280.json"}
+CHECKS = {}
+
+
+def check(name, ok, msg):
+    CHECKS[name] = CHECKS.get(name, True) and bool(ok)
+    print(f"  {'PASS' if ok else 'FAIL'}  {name}: {msg}", flush=True)
+    return ok
+
+
+def up(x, n):
+    """x rounded up to n significant digits, as a decimal string"""
+    d = Decimal(repr(float(x) * (1 + 1e-12)))
+    q = Decimal(1).scaleb(d.adjusted() - n + 1)
+    return str(d.quantize(q, rounding=ROUND_CEILING))
+
+
+def down(x, n):
+    d = Decimal(repr(float(x) * (1 - 1e-12) if x > 0 else float(x) * (1 + 1e-12)))
+    q = Decimal(1).scaleb(d.adjusted() - n + 1)
+    return str(d.quantize(q, rounding=ROUND_FLOOR))
+
+
+def outward(a, n=12):
+    """the arb a as [lo, hi] with n significant digits, rounded outward"""
+    lo, hi = math.nextafter(float(a.lower()), -math.inf), math.nextafter(float(a.upper()), math.inf)
+    q = Decimal(1).scaleb(Decimal(repr(abs(hi) if hi else 1.0)).adjusted() - n + 1)
+    return (str(Decimal(repr(lo)).quantize(q, rounding=ROUND_FLOOR)),
+            str(Decimal(repr(hi)).quantize(q, rounding=ROUND_CEILING)))
+
+
+# ---------------------------------------------------------------------------------------------------------- data
+
+def t_of(wf):
+    return (arb(wf) - 1) * 100                # exact: the file's wf is a binary float
+
+
+def node(wf, mid, rad, K):
+    return {"wf": wf, "t": t_of(wf), "mid": mid[:K + 1], "rad": rad[:K + 1], "K": K,
+            "mp": [mp.mpc(mp.mpf(z.real.mid().str(40, radius=False)), mp.mpf(z.imag.mid().str(40, radius=False)))
+                   for z in mid]}
+
+
+def strs(fn):
+    return json.load(open(os.path.join(AMP, fn)))["sigma_str"]
+
+
+def to_acb(ss):
+    return [acb(arb(a), arb(b)) for a, b in ss]
+
+
+def mpabs(a, b):
+    with mp.workdps(40):
+        return float(abs(mp.mpc(mp.mpf(a[0]), mp.mpf(a[1])) - mp.mpc(mp.mpf(b[0]), mp.mpf(b[1]))))
+
+
+def real_data():
+    """the node files, the (H_sigma) radii by the rule, the held-out nodes, the five-node set and the K 49 series"""
+    spread, rel = {}, {}
+    for wf, fn in MAIN.items():
+        s12, s15 = strs(fn), strs(J15[wf])
+        spread[wf] = [mpabs(s12[k], s15[k]) for k in range(len(s15))]
+        rel[wf] = [spread[wf][k] / float(abs(mp.mpc(*map(mp.mpf, s12[k])))) for k in range(len(s15))]
+    s12, s15 = strs(MAIN[1.0]), strs(J15_TOP)
+    top_rel = mpabs(s12[K_MAIN], s15[K_MAIN]) / float(abs(mp.mpc(*map(mp.mpf, s12[K_MAIN]))))
+    relmax = [max(rel[wf][k] for wf in rel) for k in range(K_MAIN)] + [top_rel]
+    nodes, info = [], {}
+    for wf, fn in MAIN.items():
+        r = json.load(open(os.path.join(AMP, fn)))
+        a1 = SEF.a1_of(json.load(open(os.path.join(AMP, A1[wf]))))
+        rows = SEF.recompute(r, a1)
+        mid = to_acb(r["sigma_str"])
+        rad = []
+        for k in range(K_MAIN + 1):
+            fit = rows[k][2] + rows[k][3]
+            sp = spread[wf][k] if k < len(spread[wf]) else (top_rel * float(abs(mid[k])) if wf != 1.0 else
+                                                           mpabs(r["sigma_str"][k], strs(J15_TOP)[k]))
+            rad.append(arb(up(MU_SIGMA * (fit + sp), 3)))
+        nodes.append(node(wf, mid, rad, K_MAIN))
+        info[wf] = [float(rad[k]) / float(abs(mid[k])) for k in range(K_MAIN + 1)]
+    hold = []
+    for wf, fn in HOLD.items():
+        r = json.load(open(os.path.join(AMP, fn)))
+        mid = to_acb(r["sigma_str"])
+        rad = [arb(up(MU_SIGMA * (r["sigma_err"][k] + relmax[k] * float(abs(mid[k]))), 3)) for k in range(K_HOLD + 1)]
+        hold.append(node(wf, mid, rad, K_HOLD))
+        info[wf] = [float(rad[k]) / float(abs(mid[k])) for k in range(K_HOLD + 1)]
+    five = []
+    for tl, fn in sorted(HI.FILES.items()):
+        r = json.load(open(fn))
+        five.append(node(r["wf"], to_acb(r["sigma_str"]), [arb(0)] * len(r["sigma_str"]), K_HOLD))
+    k49 = {}
+    for lab, fn in K49.items():
+        ss = strs(fn)
+        same = sum(ss[k] == strs(MAIN[1.0])[k] for k in range(K_MAIN + 1))
+        check("K49", same == K_MAIN + 1, f"{lab}: sigma_0..sigma_22 equal scan45J1250's w_inf strings ({same} of 23)")
+        k49[lab] = to_acb(ss)
+    print("(H_sigma) radii / |s_k|, by the rule (10 (fit error + J spread)), largest over k: "
+          + ", ".join(f"wf {wf}: {max(v):.1e} (k {v.index(max(v))})" for wf, v in info.items()))
+    return {"nodes": nodes, "hold": hold, "five": five, "k49": k49, "radinfo": info}
+
+
+class Planted:
+    """S(x, t) = e^{k1 x} + c e^{k2 x}, zero at x = xi(t), real at t* only; k1 has a pole at t = 40"""
+    tstar = arb("0.0003")
+    lam = acb("0.0004", "-0.077")
+
+    def k1(self, t):
+        return acb("1.30", "1.05") + acb("0.004") * t / (1 - t / 40)
+
+    def k2(self, t):
+        return acb("0.72", "0.20") + acb("0.003") * t
+
+    def xi(self, t):
+        return 7.4 + self.lam * (t - self.tstar)
+
+    def c(self, t):
+        return -((self.k1(t) - self.k2(t)) * self.xi(t)).exp()
+
+    def sigma(self, t, kmax):
+        a, b, c = self.k1(t), self.k2(t), self.c(t)
+        return [(a ** k + c * b ** k) / math.factorial(k) for k in range(kmax + 1)]
+
+    def G(self, x, t, kb):
+        return ((self.k1(t) - kb) * x).exp() + self.c(t) * ((self.k2(t) - kb) * x).exp()
+
+    def gk(self, t, kb, k):
+        return ((self.k1(t) - kb) ** k + self.c(t) * (self.k2(t) - kb) ** k) / math.factorial(k)
+
+
+def measured(sig, k_err=1e-12):
+    """the planted (H_sigma): midpoints off by 3e-13 relative (alternating sign), radii 10 x 1e-12 relative"""
+    mid = [acb(z.real.mid(), z.imag.mid()) * (1 + 3e-13 * (-1) ** k) for k, z in enumerate(sig)]
+    mid = [acb(z.real.mid(), z.imag.mid()) for z in mid]
+    rad = [arb(up(MU_SIGMA * k_err * float(abs(z)), 3)) for z in sig]
+    return mid, rad
+
+
+def planted_data(P):
+    nodes, hold, five = [], [], []
+    for wf in (0.99, 1.0, 1.01):
+        mid, rad = measured(P.sigma(t_of(wf), K_MAIN + 2))
+        nodes.append(node(wf, mid, rad, K_MAIN))
+    for wf in (0.995, 1.005):
+        mid, rad = measured(P.sigma(t_of(wf), K_HOLD))
+        hold.append(node(wf, mid, rad, K_HOLD))
+    for wf in (0.99, 0.995, 1.0, 1.005, 1.01):
+        mid, _ = measured(P.sigma(t_of(wf), K_HOLD))
+        five.append(node(wf, mid, [arb(0)] * (K_HOLD + 1), K_HOLD))
+    mid49, _ = measured(P.sigma(t_of(1.0), K_MAIN + 2))
+    return {"nodes": nodes, "hold": hold, "five": five, "k49": {"exact": mid49}, "radinfo": {}}
+
+
+# ------------------------------------------------------------------------------------------------- the pieces
+
+def gcoef(mid, kb, kmax):
+    e = [(-kb) ** j / math.factorial(j) for j in range(kmax + 1)]
+    return [sum((mid[m] * e[k - m] for m in range(k + 1)), acb(0)) for k in range(kmax + 1)]
+
+
+def ratio_fit_w(sig, K, k0):
+    rat = [complex(sig[k] / sig[k + 1]) for k in range(K)]
+    ks = np.arange(k0, K)
+    A = np.vstack([ks, np.ones_like(ks)]).T.astype(complex)
+    c = np.linalg.lstsq(A, np.array(rat[k0:K]), rcond=None)[0]
+    return 1 / c[0], c[1] / c[0]
+
+
+def kbar_rule(centre, K):
+    kb, _ = EC.best_kbar(centre["mp"][:K + 1], K)
+    return acb(mp.nstr(kb.real, 6), mp.nstr(kb.imag, 6))
+
+
+def ht_rule(nodes, kb, K, label):
+    """(H_T)'s constants by the rule of the docstring, calibrated on the given nodes at orders k <= K"""
+    kbc = complex(kb.real.mid(), kb.imag.mid())
+    cands, bs = [], []
+    for nd in nodes:
+        for k0 in (6, WIN_LATE):
+            kap, beta = ratio_fit_w(nd["mp"], K, k0)
+            cands.append(kap)
+            bs.append(beta.real)
+    centre = min(nodes, key=lambda nd: abs(float(nd["t"].mid())))
+    arc = []
+    try:                                                      # the m = 5 Prony exponents, when that solve is regular
+        with contextlib.redirect_stdout(io.StringIO()):
+            arc = EC.prony({1.0: centre["mp"][:K + 1]}, ms=(5,))
+    except (ValueError, ZeroDivisionError):
+        pass
+    cands += [complex(z) for z in arc]
+    far = max(cands, key=lambda z: abs(z - kbc))
+    r_raw, b_raw = abs(far - kbc), min(bs)
+    r, b = arb(up(r_raw, 4)), arb(down(b_raw, 3))
+    Craw, arg = arb(0), None
+    for nd in nodes:
+        g = gcoef(nd["mid"], kb, K)
+        for k in range(KMIN_T, K + 1):
+            v = g[k].abs_upper() * (arb(k) + b).gamma() / r ** k
+            if v > Craw:
+                Craw, arg = v, (nd["wf"], k)
+    C = arb(up(MU_T * float(Craw.upper()), 3))
+    print(f"(H_T) rule at K {K} ({label}), kbar {kb.str(6)}: far end {far:.4f} (|t - kbar| {r_raw:.4f}; Prony points"
+          f" {len(arc)}), b from the fits"
+          f" {', '.join(f'{v:.2f}' for v in bs)}; r {r.str(5)}, b {b.str(4)}, max |g_k| Gamma(k + b)/r^k = "
+          f"{float(Craw):.3g} at wf {arg[0]} k {arg[1]}, C = {MU_T} x max = {C.str(4)}")
+    return {"C": C, "r": r, "b": b, "K": K, "far": [far.real, far.imag], "C_raw": float(Craw), "r_raw": r_raw,
+            "b_raw": b_raw}
+
+
+def ht_test(HT, series, kb, ks, name):
+    """|g_k| / (C r^k / Gamma(k + b)) for the held-out orders; series: {label: mid list}"""
+    worst, out = 0.0, []
+    for lab, mid in series.items():
+        g = gcoef(mid, kb, max(ks))
+        for k in ks:
+            ratio = g[k].abs_upper() / (HT["C"] * HT["r"] ** k / (arb(k) + HT["b"]).gamma())
+            out.append((lab, k, float(ratio.upper())))
+            worst = max(worst, float(ratio.upper()))
+    check(name, worst < 1, f"(H_T) at K {HT['K']} on the held-out orders: |g_k| / bound = "
+                           + ", ".join(f"{lab} k {k}: {v:.3g}" for lab, k, v in out))
+    return out
+
+
+_tail_cache = {}
+
+
+def tail(HT, R, deriv=0):
+    """an arb upper bound of sum_(k>K) C r^k R^k / Gamma(k + b), or of sum k C r^k R^(k-1) / Gamma(k + b)"""
+    key = (HT["C"].str(20), HT["r"].str(20), HT["b"].str(20), HT["K"], R.str(30), deriv)
+    if key in _tail_cache:
+        return _tail_cache[key]
+    C, b, q0, K = HT["C"], HT["b"], HT["r"] * R, HT["K"]
+    N = K + 300
+    s, term = arb(0), None
+    for k in range(K + 1, N + 1):
+        term = C * q0 ** k / (arb(k) + b).gamma() * (arb(k) / R if deriv else 1)
+        s += term
+    q = q0 / (N + b) * (arb(N + 1) / N if deriv else 1)        # the ratio of consecutive terms past N
+    if not (q < 1):
+        raise ValueError("the tail terms do not decrease yet at N")
+    s += term * q / (1 - q)
+    _tail_cache[key] = s.upper()
+    return _tail_cache[key]
+
+
+def delta(rad, kb, K, x):
+    """upper bounds of |G_K - P| and |G_K' - P'| at x from the (H_sigma) radii: sum_m rad_m |x^m E_(K-m)(kbar x)| and
+    sum_m rad_m |m x^(m-1) E_(K-m) - kbar x^m E_(K-m-1)|"""
+    z = kb * x
+    E, s, term = [acb(0)], acb(0), acb(1)
+    for j in range(K + 1):
+        s += term
+        E.append(s)                                           # E[n + 1] = E_n(z)
+        term = term * (-z) / (j + 1)
+    xp = [acb(1)]
+    for m in range(1, K + 1):
+        xp.append(xp[-1] * x)
+    d, dp = arb(0), arb(0)
+    for m in range(K + 1):
+        d += rad[m] * (xp[m] * E[K - m + 1]).abs_upper()
+        dp += rad[m] * ((m * xp[m - 1] if m else acb(0)) * E[K - m + 1] - kb * xp[m] * E[K - m]).abs_upper()
+    return d.upper(), dp.upper()
+
+
+def lagrange(ts, t):
+    L, Lp = [], []
+    for i, ti in enumerate(ts):
+        den, num, dnum = arb(1), acb(1), acb(0)
+        for j, tj in enumerate(ts):
+            if j != i:
+                den *= ti - tj
+                dnum = dnum * (t - tj) + num
+                num = num * (t - tj)
+        L.append(num / den)
+        Lp.append(dnum / den)
+    return L, Lp
+
+
+def hermite(M, ts, t, dx):
+    """Hermite's remainder of the interpolation through the nodes ts at t, for |G| <= M on the polydisc: upper bounds
+    of |E|, |dE/dt| and |dE/dx| (the last by Cauchy on |x' - x| <= RHO_X - dx)"""
+    rho, rx = arb(RHO_T), arb(RHO_X)
+    mw = arb(1)
+    for ti in ts:
+        mw *= (rho - abs(ti)).lower()                         # min over |z| = rho of |omega(z)|
+    om, dom = acb(1), acb(0)
+    for ti in ts:
+        dom = dom * (t - ti) + om
+        om = om * (t - ti)
+    at = acb(t).abs_upper()
+    if not (at < rho and mw > 0 and dx < rx):
+        raise ValueError("the point is not inside the (H_omega) polydisc")
+    om, dom = om.abs_upper(), dom.abs_upper()
+    E = M * rho * om / (mw * (rho - at))
+    Et = M * rho / mw * (dom / (rho - at) + om / (rho - at) ** 2)
+    Ex = E / (rx - dx)
+    return E.upper(), Et.upper(), Ex.upper()
+
+
+class Model:
+    """G(x, t) = sum_i L_i(t) G(x, t_i) + E(x, t) with the node values G(x, t_i) in P_i(x) +- (delta + tail)"""
+
+    def __init__(self, nodes, kb, HT, M, xc):
+        self.nodes, self.kb, self.HT, self.M, self.xc = nodes, kb, HT, M, xc
+        self.ts = [nd["t"] for nd in nodes]
+        self.P = [acb_poly(gcoef(nd["mid"], kb, nd["K"])) for nd in nodes]
+        self.Q = [p(acb_poly([acb(xc), acb(1)])) for p in self.P]              # P_i(x_c + u)
+        self.Qp = [q.derivative() for q in self.Q]
+
+    def nodeval(self, i, x, deriv=False):
+        """an enclosure of G(x, t_i) (or of its x-derivative) at the ball x"""
+        nd = self.nodes[i]
+        u = x - self.xc
+        d, dp = delta(nd["rad"], self.kb, nd["K"], x)
+        R = x.abs_upper()
+        if deriv:
+            return self.Qp[i](u) + (dp + tail(self.HT, R, 1)) * U
+        return self.Q[i](u) + (d + tail(self.HT, R)) * U
+
+    def enclose(self, A, w):
+        """enclosures of G, dG/dA, dG/dw over the ball (A, w)"""
+        x = acb(A * A)
+        t = (w - 1) * 100
+        dx = (x - self.xc).abs_upper()
+        E, Et, Ex = hermite(self.M, self.ts, acb(t), dx)
+        L, Lp = lagrange(self.ts, acb(t))
+        G, Gx, Gt = acb(0), acb(0), acb(0)
+        for i in range(len(self.nodes)):
+            N, Np = self.nodeval(i, x), self.nodeval(i, x, True)
+            G += L[i] * N
+            Gx += L[i] * Np
+            Gt += Lp[i] * N
+        return G + E * U, 2 * A * (Gx + Ex * U), 100 * (Gt + Et * U)
+
+
+def centre_of(nodes, kb):
+    """the zero of the midpoint model sum_i L_i(t) P_i(A^2) by Newton in (A, t), rounded to 13 digits"""
+    P = [acb_poly(gcoef(nd["mid"], kb, nd["K"])) for nd in nodes]
+    Pp = [p.derivative() for p in P]
+    ts = [nd["t"] for nd in nodes]
+    A, t = arb("2.7192"), arb(0)
+    for _ in range(40):
+        x = acb(A * A)
+        L, Lp = lagrange(ts, acb(t))
+        f = sum((L[i] * P[i](x) for i in range(3)), acb(0))
+        fA = 2 * A * sum((L[i] * Pp[i](x) for i in range(3)), acb(0))
+        ft = sum((Lp[i] * P[i](x) for i in range(3)), acb(0))
+        J = mp.matrix([[mp.mpf(fA.real.mid().str(40, radius=False)), mp.mpf(ft.real.mid().str(40, radius=False))],
+                       [mp.mpf(fA.imag.mid().str(40, radius=False)), mp.mpf(ft.imag.mid().str(40, radius=False))]])
+        rhs = mp.matrix([-mp.mpf(f.real.mid().str(40, radius=False)), -mp.mpf(f.imag.mid().str(40, radius=False))])
+        dA, dt = mp.lu_solve(J, rhs)
+        A, t = arb(A.mid()) + arb(mp.nstr(dA, 30)), arb(t.mid()) + arb(mp.nstr(dt, 30))
+    Ac = arb(A.mid().str(13, radius=False))
+    wc = arb((1 + t / 100).mid().str(13, radius=False))
+    return Ac, wc
+
+
+def hw_rule(nodes, five, kb, xc):
+    """M = MU_W max over the torus of the node interpolants of the computed G (midpoints, double precision)"""
+    xs = float(xc.mid()) + RHO_X * np.exp(2j * np.pi * np.arange(NTH) / NTH)
+    ts = RHO_T * np.exp(2j * np.pi * (np.arange(NPH) + 0.5) / NPH)
+    out = []
+    for group in (nodes, five):
+        tt = [float(nd["t"].mid()) for nd in group]
+        vals = []
+        for nd in group:
+            g = gcoef(nd["mid"], kb, nd["K"])
+            c = np.array([complex(z.real.mid(), z.imag.mid()) for z in g])
+            vals.append(np.polyval(c[::-1], xs))
+        p = np.zeros((NTH, NPH), complex)
+        for i, ti in enumerate(tt):
+            Li = np.ones(NPH, complex)
+            for j, tj in enumerate(tt):
+                if j != i:
+                    Li *= (ts - tj) / (ti - tj)
+            p += vals[i][:, None] * Li[None, :]
+        out.append(float(np.abs(p).max()))
+    M = arb(up(MU_W * out[0], 3))
+    print(f"(H_omega) rule: x_c {xc.str(12)}, RHO_X {RHO_X}, RHO_T {RHO_T}; max on the torus of the three-node quadratic"
+          f" {out[0]:.4g} (of the five-node quartic {out[1]:.4g}, not used); M = {MU_W} x {out[0]:.4g} = {M.str(4)}")
+    return M, out
+
+
+def g19(nd, kb, x, HT19):
+    """an enclosure of G(x, t) at a held-out node from G_19 and the K = 19 rule's tail"""
+    P = acb_poly(gcoef(nd["mid"], kb, K_HOLD))
+    d, _ = delta(nd["rad"], kb, K_HOLD, x)
+    return P(x) + (d + tail(HT19, x.abs_upper())) * U
+
+
+def certify(model, Ac, wc, h, label="", verbose=True):
+    y = [Ac, wc]
+    G0, _, _ = model.enclose(Ac, wc)
+    X = [Ac + arb(0, h), wc + arb(0, h)]
+    _, GA, Gw = model.enclose(X[0], X[1])
+    JX = [[GA.real, Gw.real], [GA.imag, Gw.imag]]
+    ok, Kx, margins = krawczyk(y, [G0.real, G0.imag], JX, [arb(h), arb(h)])
+    if verbose:
+        b = lambda z: f"{float(z.mid()):.4g} +- {float(z.rad()):.2g}"
+        print(f"   {label}h {h:g}: |G(y)| <= {float(G0.abs_upper()):.3g} (radius {float(G0.real.rad()):.2e}); J(X) "
+              f"[[{b(GA.real)}, {b(Gw.real)}], [{b(GA.imag)}, {b(Gw.imag)}]]; K(X) in X with margins"
+              f" {margins[0]:.3g}, {margins[1]:.3g} of {h:g}: {'CERTIFIED' if ok else 'NOT certified'}")
+    return ok, Kx, margins
+
+
+# --------------------------------------------------------------------------------------------------------- run
+
+def run(stage, mutate=None):
+    print(f"entire_cert_omega {stage}" + (f", mutate {mutate}" if mutate else "")
+          + f"; python-flint {__import__('flint').__version__}, FLINT {__import__('flint').__FLINT_VERSION__},"
+            f" {ctx.prec} bits")
+    P = Planted() if stage == "planted" else None
+    D = planted_data(P) if P else real_data()
+    nodes, hold, five, k49 = D["nodes"], D["hold"], D["five"], D["k49"]
+    if mutate == "node10":                                    # sigma_10 at the node 1.01 scaled by 1 + 1e-7
+        nodes[2]["mid"][10] = nodes[2]["mid"][10] * (1 + arb("1e-7"))
+    if mutate == "node":                                      # the held-out node 0.995 scaled by 2 at every order
+        hold[0]["mid"] = [z * 2 for z in hold[0]["mid"]]
+        five[1]["mid"] = [z * 2 for z in five[1]["mid"]]
+    if mutate == "coef":                                      # the last coefficient unknown at every node
+        for nd in nodes:
+            nd["rad"][K_MAIN] = nd["mid"][K_MAIN].abs_upper()
+    if mutate == "holdT":                                     # sigma_23 at w_inf scaled by 1 + 1e-6
+        for lab in k49:
+            k49[lab][23] = k49[lab][23] * (1 + arb("1e-6"))
+    centre = nodes[1]
+    kb = kbar_rule(centre, K_MAIN)
+    HT = ht_rule(nodes, kb, K_MAIN, "the three nodes")
+    HT19 = ht_rule(five, kb, K_HOLD, "the five nodes")
+    print("checks of (H_T) on held-out orders")
+    t1 = ht_test(HT, {lab: s for lab, s in k49.items()}, kb, (23, 24), "T1")
+    t1b = ht_test(HT19, {**{f"wf {nd['wf']}": nd["mid"] for nd in nodes}},
+                  kb, (20, 21, 22), "T1b")
+    t1b += ht_test(HT19, {lab: s for lab, s in k49.items()}, kb, (23, 24), "T1b")
+    if P:
+        print("planted: the rule constants against the exact coefficients")
+        worst = 0.0
+        for nd, H, kk in [(n, HT, K_MAIN) for n in nodes] + [(n, HT19, K_HOLD) for n in hold]:
+            for k in range(kk + 1, kk + 61):
+                v = P.gk(nd["t"], kb, k).abs_upper() / (H["C"] * H["r"] ** k / (arb(k) + H["b"]).gamma())
+                worst = max(worst, float(v.upper()))
+        check("P2", worst < 1, f"the (H_T) rule's bound dominates the exact |g_k| for k = K+1..K+60 at the nodes"
+                               f" (largest ratio {worst:.3g})")
+    Ac, wc = centre_of(nodes, kb)
+    xc = Ac * Ac
+    print(f"centre (the zero of the midpoint model): A_c {Ac.str(13)}, w_c {wc.str(13)}, x_c {xc.str(13)}")
+    M, mraw = hw_rule(nodes, five, kb, xc)
+    if mutate == "homega":
+        M = M * 10 ** 4
+    if mutate == "holdout":
+        M = M / 10 ** 4
+    if mutate == "tail":
+        HT = dict(HT, C=HT["C"] * 10 ** 5)
+    model = Model(nodes, kb, HT, M, xc)
+    if P:
+        Mtrue = torus_bound(P, kb, xc)
+        check("P3", Mtrue < M, f"a rigorous bound of |G| on the torus, {Mtrue.str(4)}, is below the rule's M {M.str(4)}")
+    print("checks of (H_omega) at the held-out nodes 0.995, 1.005")
+    xs = [acb(xc)] + [acb(xc) + RHO_X / 2 * acb(c) for c in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    worst2, worst3 = [], []
+    ts5 = [nd["t"] for nd in five]
+    P19 = [acb_poly(gcoef(nd["mid"], kb, K_HOLD)) for nd in five]
+    for nd in hold:
+        t = nd["t"]
+        L, _ = lagrange(model.ts, acb(t))
+        for x in xs:
+            E, _, _ = hermite(M, model.ts, acb(t), (x - xc).abs_upper())
+            via = sum((L[i] * model.nodeval(i, x) for i in range(3)), acb(0)) + E * U
+            direct = g19(nd, kb, x, HT19)
+            d = via - direct
+            overlap = d.real.contains(0) and d.imag.contains(0)
+            worst2.append((overlap, float(abs(d.mid()).abs_upper()), float(d.rad()) if hasattr(d, 'rad') else 0.0))
+            # T3: the midpoint miss of the quadratic of G_19 through t = -1, 0, 1 (the five-node set's outer and centre)
+            j = [i for i, s in enumerate(ts5) if abs(float((s - t).mid())) < 1e-9][0]
+            three = [0, 2, 4]
+            L3, _ = lagrange([ts5[i] for i in three], acb(t))
+            miss = (sum((L3[a] * P19[i](acb(x.mid())) for a, i in enumerate(three)), acb(0))
+                    - P19[j](acb(x.mid()))).abs_upper()
+            E3, _, _ = hermite(M, [ts5[i] for i in three], acb(t), (x - xc).abs_upper())
+            worst3.append(float(miss / E3))
+    check("T2", all(o for o, _, _ in worst2), f"the interpolated and the direct enclosures of G(x, +-1/2) meet at all"
+                                             f" {len(worst2)} points (largest |difference of midpoints| "
+                                             f"{max(v for _, v, _ in worst2):.3g})")
+    check("T3", max(worst3) <= 1, f"the computed miss of the three-node quadratic of G_19 at t = +-1/2 is "
+                                  f"{min(worst3):.3g}-{max(worst3):.3g} of the (H_omega) remainder bound there")
+    vals = [P19[i](acb(xc)) for i in range(5)]
+    with mp.workdps(40):
+        Vm = mp.matrix([[mp.mpf(float(s.mid())) ** j for j in range(5)] for s in ts5])
+        a = mp.lu_solve(Vm, mp.matrix([mp.mpc(float(v.real.mid()), float(v.imag.mid())) for v in vals]))
+        rat = [float(abs(a[j]) * RHO_T ** j / float(M.mid())) for j in range(1, 5)]
+    check("T4", max(rat) <= 1, "the quartic's |a_j| RHO_T^j / M, j = 1..4: " + ", ".join(f"{v:.3g}" for v in rat))
+    if P:
+        check("T5", RHO_T <= 40 / 3, f"RHO_T {RHO_T} <= the planted pole 40 / 3")
+    else:
+        rows = json.load(open(os.path.join(HERE, "logs", "homega_interp.json")))["rows"]
+        Rmin = min(r["R34"] for r in rows if 5 <= r["k"] <= 19)
+        check("T5", RHO_T <= Rmin / 3, f"RHO_T {RHO_T} <= R_min / 3 = {Rmin / 3:.2f} (homega_interp.json, k = 5..19)")
+    print("the Krawczyk test (C1 at the pre-registered box h = 1e-4, then the scan)")
+    wc_box = wc + 3 * H_HEAD if mutate == "box" else wc
+    ok, Kx, margins = certify(model, Ac, wc_box, H_HEAD, "C1: ")
+    check("C1", ok, f"K(X) in the interior of X at h = {H_HEAD:g}")
+    res = {"stage": stage, "mutate": mutate, "kbar": [kb.real.str(8), kb.imag.str(8)],
+           "HT": {k: (v.str(6) if isinstance(v, arb) else v) for k, v in HT.items()},
+           "HT19": {k: (v.str(6) if isinstance(v, arb) else v) for k, v in HT19.items()}, "M": M.str(6), "Mraw": mraw,
+           "centre": [Ac.str(14), wc.str(14)], "T1": t1, "T1b": t1b, "radinfo": D["radinfo"]}
+    if ok:
+        res["K_head"] = [outward(Kx[0]), outward(Kx[1])]
+        print(f"   the zero lies in A in [{', '.join(res['K_head'][0])}], w in [{', '.join(res['K_head'][1])}]")
+    if mutate is None:
+        scan = {}
+        for h in H_SCAN:
+            okh, Kh, mh = certify(model, Ac, wc, h)
+            scan[h] = [okh, mh] + ([outward(Kh[0], 13), outward(Kh[1], 13)] if okh else [])
+        res["scan"] = {str(h): v for h, v in scan.items()}
+        best = min((h for h in H_SCAN if scan[h][0]), default=None)
+        if best:
+            print(f"   tightest enclosure (h = {best:g}): A in [{', '.join(scan[best][2])}], w in [{', '.join(scan[best][3])}]")
+        res["robust"] = robustness(nodes, kb, HT, M, xc, Ac, wc)
+        if P:
+            true = (arb(7.4).sqrt(), 1 + P.tstar / 100)
+            inside = all(abs(true[i] - [Ac, wc][i]) < H_HEAD for i in range(2)) and \
+                all(Kx[i].overlaps(true[i]) for i in range(2))
+            check("P1", ok and inside, f"the planted zero (sqrt 7.4, {(1 + P.tstar / 100).str(10)}) lies in X and in K(X)")
+            HTx = {"C": arb(up(float((1 + max(P.c(nd["t"]).abs_upper() for nd in nodes)).upper()), 6)),
+                   "r": arb(up(max(float(max((P.k1(nd["t"]) - kb).abs_upper(), (P.k2(nd["t"]) - kb).abs_upper()).upper())
+                                   for nd in nodes), 6)), "b": arb(1), "K": K_MAIN}
+            Mx = torus_bound(P, kb, xc)
+            okx, Kxx, _ = certify(Model(nodes, kb, HTx, Mx, xc), Ac, wc, H_HEAD, "P4 (exact constants C "
+                                  f"{HTx['C'].str(4)}, r {HTx['r'].str(5)}, b 1, M {Mx.str(4)}): ")
+            check("P4", okx and all(Kxx[i].overlaps(true[i]) for i in range(2)),
+                  "the certificate with the planted function's exact constants contains the planted zero")
+    return res
+
+
+def torus_bound(P, kb, xc, n0=(32, 128), depth=7):
+    """a rigorous upper bound of max |G| on the torus |x - x_c| = RHO_X, |t| = RHO_T for the planted G (arcs as balls,
+    bisected where the bound exceeds 1.25 times the sampled maximum)"""
+    two_pi = 2 * arb.pi()
+    samp = max(float(P.G(acb(xc) + RHO_X * acb(0, 2 * math.pi * i / 64).exp(),
+                         RHO_T * acb(0, 2 * math.pi * (j + 0.5) / 128).exp(), kb).abs_upper())
+               for i in range(64) for j in range(128))
+    cap = 1.25 * samp
+    best = arb(0)
+    stack = [(i, n0[0], j, n0[1], 0) for i in range(n0[0]) for j in range(n0[1])]
+    while stack:
+        i, ni, j, nj, dep = stack.pop()
+        th = arb(2 * i + 1) / (2 * ni) * two_pi + arb(0, 1) * (two_pi / (2 * ni)) * (1 + arb("1e-10"))
+        ph = arb(2 * j + 1) / (2 * nj) * two_pi + arb(0, 1) * (two_pi / (2 * nj)) * (1 + arb("1e-10"))
+        x = acb(xc) + RHO_X * (acb(0, 1) * th).exp()
+        t = RHO_T * (acb(0, 1) * ph).exp()
+        v = P.G(x, t, kb).abs_upper()
+        if v > cap and dep < depth:
+            stack += [(2 * i + a, 2 * ni, 2 * j + c, 2 * nj, dep + 1) for a in (0, 1) for c in (0, 1)]
+            continue
+        best = v if v > best else best
+    return arb(up(float(best.upper()), 4))
+
+
+def robustness(nodes, kb, HT, M, xc, Ac, wc):
+    """the largest factors (powers of 2 up to 2^20) by which C, M and the (H_sigma) radii can each grow with C1 kept"""
+    out = {}
+    for what in ("C", "M", "rad"):
+        last = 1
+        for p in range(1, 21):
+            f = 2 ** p
+            H = dict(HT, C=HT["C"] * f) if what == "C" else HT
+            ns = [dict(nd, rad=[r * f for r in nd["rad"]]) for nd in nodes] if what == "rad" else nodes
+            ok, _, _ = certify(Model(ns, kb, H, M * f if what == "M" else M, xc), Ac, wc, H_HEAD, verbose=False)
+            if not ok:
+                break
+            last = f
+        out[what] = last
+    print(f"   robustness at h = {H_HEAD:g}: C1 still passes with the (H_T) constant C x {out['C']}, M x {out['M']}, "
+          f"the (H_sigma) radii x {out['rad']} (largest power of 2 tried up to 2^20)")
+    return out
+
+
+def main():
+    a = sys.argv[1:]
+    opts = {k[2:].split("=")[0]: (k.split("=")[1] if "=" in k else True) for k in a if k.startswith("--")}
+    a = [k for k in a if not k.startswith("--")]
+    if not a or a[0] not in ("planted", "real"):
+        print(__doc__)
+        sys.exit(2)
+    mutate = opts.get("mutate")
+    if mutate is not None and mutate not in MUTS:
+        raise SystemExit(f"mutations: {', '.join(MUTS)}")
+    res = run(a[0], mutate)
+    res["checks"] = CHECKS
+    if mutate is None:
+        out = os.path.join(HERE, "logs", f"entire_cert_omega_{a[0]}.json")
+        json.dump(res, open(out, "w"), indent=1, default=str)
+        print(f"written {os.path.relpath(out, HERE)}")
+        ok = all(CHECKS.values())
+        print("ALL PASS: " + ("the zero is certified (given H_sigma, H_T, H_omega)" if a[0] == "real" else
+                              "the planted zero is certified") if ok else "NOT all checks pass: " +
+              ", ".join(k for k, v in CHECKS.items() if not v))
+    else:
+        fired = not CHECKS.get(MUTS[mutate], True)
+        others = [k for k, v in CHECKS.items() if not v and k != MUTS[mutate]]
+        ok = fired
+        print(f"{'PASS' if fired else 'FAIL'} (mutation {mutate}: {MUTS[mutate]} expected to fail, "
+              f"{'it did' if fired else 'it did not'}; other checks failing: {', '.join(others) or 'none'})")
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()
