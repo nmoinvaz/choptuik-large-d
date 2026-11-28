@@ -109,9 +109,12 @@ Planted (the same code path as the real data):
 - **P3** `planted_hyb` (new): planted_ill's decoupled operator at rel 1e-13 with the floor coupled to T₀ at strength
   η, chosen so that the Schur shift (η²/ε)|C||D| is 1e-4 of |T₀|. The exact eigenvalue near T₀'s then comes from the
   Schur complement T₀ − η² C (εE)⁻¹ D of the planted factors, which is well-conditioned. Pass: that exact eigenvalue
-  differs from T₀'s by more than 1e-6, and the lifted eigenvalue is T₀'s within 1e-8. This states what the lift computes when the floor is hybridized. A second control,
-  `--mutate=sizelift` (selection by size alone, as `floor_lift`), must lift the hybrid member and miss T₀'s eigenvalue
-  by more than 1e-6.
+  differs from T₀'s by more than 1e-6, and the lifted eigenvalue is T₀'s within 1e-8. This states what the lift
+  computes when the floor is hybridized. In a second case T₀'s eigenvalue is made weak, as λ₁'s is in M: T₀ is
+  multiplied on the left by a constant matrix that scales its left eigen-direction by 1e-11, which keeps every
+  eigenvalue, so that its singular value lies inside the floor's range at the references. Pass: the λ-independent lift
+  keeps it (lifted eigenvalue T₀'s within 1e-8). Control `--mutate=sizelift` (selection by size alone, as
+  `floor_lift`) must lift that direction and miss T₀'s eigenvalue by more than 1e-6.
 
 Real data:
 
@@ -137,12 +140,27 @@ Real data:
     (2.1e-5 between κ 0.7 and 0.35), not held to 1e-6.
   - otherwise the stated reason, from the data of §2: the eigenvalue's sensitivity to the state times the state's
     strong-band indeterminacy.
-- **R3 (proposed, needs t5's word)** the refined-state test (S): R2 and chord035, each refined by chord steps on R0's
-  stored SVD (strong band, s/s_max ≥ 1e-5) with the double-double residual, until the strong part of F_dd stops
-  falling by 2× per step (at most 6 steps). Pass if their det M roots then agree to 1e-5, and each refined root moves
-  by less than 1e-5 under one more step (idempotence). Control: the same steps with the float64 residual must leave
-  the roots ≥ 1e-3 apart (#1110's 9.8e-3). If (S) passes, λ₁ of M is fixed for the discrete system, and R2's
-  eigensolver run is repeated on the refined states.
+- **R3** the refined-state test (S), `solver/matter/ell_eig_refine.py` (t5's go, 2026-11-28). R2 and chord035 (both on
+  R2's 8351-step map) are each refined by chord steps on R0's stored SVD (#1110's `svd_r0`, strong band
+  s/s_max ≥ 1e-5, weak and null coordinates kept) with the double-double residual (ell_ddm's blocks, values only, as
+  `i1101_weakdir.py ddres`), until the strong part of F_dd stops falling by 2× per step (at most 6 steps). What R3
+  adds is the double-double residual: #1112's cases (i)–(v) are chord re-solves with the float64 residual, and they
+  are not repeated. At k_c 55 the float64 residual's strong part is off by 3.2e-13 from the double-double one, mostly
+  in block 12 (#1105, `I1101-mac-weakdir/A/ddres_u40.log`).
+  - Pass if the two refined states' det M roots (`i1101_weakdir.py root`, Rust block 12, tol 1e-6) agree to 1e-5,
+    and each refined root moves by less than 1e-5 under one more refinement step (idempotence).
+  - Control: the same states' float64 fixed points must be ≥ 1e-3 apart. They exist and are not rerun: R2 0.117824909
+    and chord035 0.12759126742940735 (#1110, 9.8e-3 apart), with #1112 (iv) (R2's float64 self-chord, laptop) added
+    when it lands.
+  - Also recorded: the refined states' distance from the unrefined ones by band (`coords`), and |F_dd| by band at
+    every step.
+  - If (S) passes, λ₁ of M is fixed for the discrete system at that map, and R2's eigensolver run (R2) is repeated on
+    the refined states. If it fails with the strong part of F_dd at its floor, the scatter is not the strong band's
+    float64 residual.
+
+Every value the λ-independent lift gives on real data (R1, R2) is labeled *conditional on the reduced operator* here
+and in the posts: it is M's eigenvalue only if the couplings between λ₁ and the lifted floor are negligible in the
+exact problem.
 
 ## 5. multisolver `eig`
 
