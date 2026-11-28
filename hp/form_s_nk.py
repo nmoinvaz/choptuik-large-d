@@ -665,6 +665,55 @@ def cmd_compare(argv):
     return 0 if ok else 1
 
 
+def cmd_dump(argv):
+    """dump STATE OUT.npz [--harm 5 --kmax 13 --threads 2 --what res8,jac4 --mutate 0]: the inner system's (release_ls's
+    for --harm) residual and Jacobian at STATE, by the kernel on PYTHONPATH, for bitcmp; with the kernel's file and
+    the mutate code in the meta"""
+    import hpkernel
+    from form_s import base_solver
+    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", what="res8,jac4", mutate="0"))
+    z8, meta, s_in, _ = systems(pos[0], int(o["harm"]), int(o["kmax"]), int(o["threads"]))
+    base, _ = base_solver(s_in)
+    mu = int(o["mutate"])
+    out, tm = {}, {}
+    for w in o["what"].split(","):
+        n = int(w[3:])
+        zp = [np.ascontiguousarray(z8[q]) for q in range(n)]
+        t0 = time.time()
+        if w.startswith("res"):
+            for q, p in enumerate(base.residual_s(zp, mu)):
+                out[f"{w}_{q}"] = np.asarray(p)
+        else:
+            for q, p in enumerate(base.jacobian_s(zp, mu)):
+                out[f"{w}_{q}"] = np.asarray(p)
+        tm[w] = round(time.time() - t0, 1)
+        print(f"  {w}: {tm[w]} s", flush=True)
+    np.savez(pos[1], meta=json.dumps(dict(state=os.path.basename(pos[0]), kernel=hpkernel.__file__, mutate=mu,
+                                          harm=int(o["harm"]), seconds=tm)), **out)
+    print(f"dump {pos[1]}: {', '.join(sorted(out))} by {hpkernel.__file__}", flush=True)
+    return 0
+
+
+def cmd_bitcmp(argv):
+    """bitcmp A.npz B.npz [--expect same|differ]: whether two dumps' arrays are equal bit for bit; exit 1 when the
+    outcome is not --expect (same: every array equal; differ: some array differs, the control)"""
+    pos, o = opts(argv, dict(expect="same"))
+    a, b = np.load(pos[0]), np.load(pos[1])
+    keys = sorted(k for k in a.files if k != "meta")
+    same = True
+    for k in keys:
+        x, y = np.asarray(a[k]), np.asarray(b[k])
+        eq = x.shape == y.shape and x.tobytes() == y.tobytes()
+        nd = int(np.count_nonzero(x != y)) if x.shape == y.shape else -1
+        print(f"  {k}: {'bit for bit' if eq else f'{nd} entries differ, max |diff| {float(np.abs(x - y).max()):.1e}'}",
+              flush=True)
+        same = same and eq
+    ok = same == (o["expect"] == "same")
+    print(f"bitcmp {os.path.basename(pos[0])} against {os.path.basename(pos[1])}: {'same' if same else 'differ'} "
+          f"(expected {o['expect']}): {'PASS' if ok else 'FAIL'}", flush=True)
+    return 0 if ok else 1
+
+
 def cmd_probe(argv):
     from multidouble import od_axpy, qd_axpy
     from raw_out import pop_allow, require_raw
@@ -738,7 +787,8 @@ def cmd_probe(argv):
 
 def main():
     cmd = sys.argv[1]
-    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare)[cmd](sys.argv[2:])
+    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare, dump=cmd_dump, bitcmp=cmd_bitcmp)[cmd](
+        sys.argv[2:])
 
 
 if __name__ == "__main__":
