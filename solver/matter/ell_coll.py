@@ -365,14 +365,13 @@ class Coll:
         tau, mesh, b = self.tau, self.mesh, self.tau.b
         off = tau.off
         fi = {f: i for i, f in enumerate(FIELDS)}
-        rows, cols, va, vb = [], [], [], []
+        lists = {"a": ([], [], []), "b": ([], [], [])}                    # rows, cols, values (int32 indices)
 
         def put(r0, c0, blk, which="a"):
             blk = np.asarray(blk)
             nz = np.nonzero(blk)
-            rows.append(r0 + nz[0]); cols.append(c0 + nz[1])
-            (va if which == "a" else vb).append(blk[nz])
-            (vb if which == "a" else va).append(np.zeros(len(nz[0])))
+            rr, cc, vv = lists[which]
+            rr.append((r0 + nz[0]).astype(np.int32)); cc.append((c0 + nz[1]).astype(np.int32)); vv.append(blk[nz])
 
         def diag(r0, c0, nn, val, which="a"):
             put(r0, c0, val * np.eye(nn), which)
@@ -441,10 +440,14 @@ class Coll:
         else:
             self._assemble_taylor(put, diag, xT_idx, log)
         n = self.ntot
-        R = np.concatenate(rows); Cc = np.concatenate(cols)
-        A = sps.csr_matrix((np.concatenate(va), (R, Cc)), shape=(n, n))
-        B = sps.csr_matrix((np.concatenate(vb), (R, Cc)), shape=(n, n))
-        A.sum_duplicates(); B.sum_duplicates(); B.eliminate_zeros()
+
+        def build(which):
+            rr, cc, vv = lists[which]
+            M = sps.coo_matrix((np.concatenate(vv), (np.concatenate(rr), np.concatenate(cc))), shape=(n, n)).tocsr()
+            rr.clear(); cc.clear(); vv.clear()
+            M.sum_duplicates(); M.eliminate_zeros()
+            return M
+        A = build("a"); B = build("b")
         log(f"assembled {n} unknowns (Chebyshev {self.nC}, horizon {self.nT}), nnz A {A.nnz}, B {B.nnz}, "
             f"{time.time() - t0:.1f} s")
         # row equilibration (eigenvalues unchanged)
