@@ -645,7 +645,7 @@ def eig_near(A, B, sigma, nev=12, tol=1e-13, log=print, left=True, v0=None):
         r = A @ v - lam[i] * (B @ v)
         res = float(np.linalg.norm(r) / (nA * np.linalg.norm(v)))
         cond = None
-        if left:
+        if left not in (None, False, "0") and (left == "all" or i == 0):
             luT = spl.splu((A - lam[i] * B).T.astype(complex).tocsc(), permc_spec="COLAMD")
             w = np.random.default_rng(1).standard_normal(A.shape[0]).astype(complex)
             for _ in range(3):
@@ -785,7 +785,7 @@ def eigcmd(argv):
     vt = C.translation_vector()
     rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
     print(f"translation mode (lam = 0): relative residual {rt:.2e}")
-    res, lu = eig_near(A, B, sigma, nev=int(o.get("nev", 12)), left=o.get("left", "1") == "1")
+    res, lu = eig_near(A, B, sigma, nev=int(o.get("nev", 12)), left=o.get("left", "1"))
     out = o.get("out")
     for r in res:
         hs = C.harmonic_spectrum(np.abs(r["v"]))
