@@ -76,9 +76,16 @@ class Tau:
                 P = np.hstack([np.ones((N, 1)), P]); S = np.vstack([np.ones((1, N)) / N, S])
                 D = np.pad(D, ((1, 0), (1, 0)))
             self.Pm[par], self.Sm[par], self.Dm[par], self.n[par] = P, S, D, P.shape[1]
+        self.Dm1 = {par: self.Dm[par] / self.om for par in self.Dm}
         self.sizes = [self.n[p] for p in PARF]
         self.off = np.concatenate([[0], np.cumsum(self.sizes)])
         self.b = int(self.off[-1])
+
+    def set_omega(self, om):
+        """d/dtau at a new omega, rebuilt from omega = 1 (complex allowed: the complex step in Delta)"""
+        for par in ("odd", "even"):
+            self.Dm[par] = self.Dm1[par] * om
+        self.om = om
 
     def phys(self, c, par):
         return c @ self.Pm[par].T
@@ -517,6 +524,27 @@ class Coll:
                         tau.spec(self.taylor[i, j], PARF[i]) * self.uL ** j
         return Y
 
+    def set_from_vector(self, Y):
+        """the background (vals, taylor) from a vector in this layout"""
+        tau, b = self.tau, self.tau.b
+        Yc = Y[:self.nC].reshape(self.mesh.nc, b)
+        for i in range(5):
+            self.vals[i] = tau.phys(Yc[:, tau.off[i]:tau.off[i + 1]], PARF[i])
+        for j in range(self.K + 1):
+            G = Y[self.nC + j * b: self.nC + (j + 1) * b]
+            for i in range(5):
+                self.taylor[i, j] = tau.phys(G[tau.off[i]:tau.off[i + 1]], PARF[i]) / self.uL ** j
+
+    def phase_row(self):
+        """Im of harmonic 1 of psi_x at x = 0 (the shooting's phase condition, Im q_1 = 0)"""
+        tau, b = self.tau, self.tau.b
+        r = np.zeros(self.ntot)
+        m1 = len(tau.k["odd"])
+        D0 = self.mesh.D[0]
+        for j in range(self.mesh.P + 1):
+            r[self.mesh.gidx(0, j) * b + tau.off[4] + m1] = D0[0, j]
+        return r
+
     def residual(self, Y):
         """rows in the assembled layout (before equilibration) of the nonlinear equations at the fields Y"""
         tau, mesh, b, n, L = self.tau, self.mesh, self.tau.b, self.n, self.L
@@ -638,6 +666,8 @@ def eig_near(A, B, sigma, nev=12, tol=1e-13, log=print, left=True, v0=None):
     t0 = time.time()
     mu, V = spl.eigs(op, k=nev, which="LM", tol=tol, v0=v0, maxiter=5000)
     lam = sigma + 1 / mu
+    del op, lu, Ms                                                          # free the shift LU before the left solves
+    lu = None
     order = np.argsort(np.abs(lam - sigma))
     lam, V = lam[order], V[:, order]
     import resource
@@ -783,16 +813,61 @@ def checkcmd(argv):
     sys.exit(0 if ok else 1)
 
 
-def eigcmd(argv):
+def newton_bg(C, log=print, tol=1e-12, maxit=12):
+    """Newton for this discretization's own background: unknowns (Y, Delta), the residual of Coll.residual and the
+    phase row; the Jacobian in Y is the assembled operator at lam = 0, in Delta a complex step of the residual."""
+    Y = C.bg_vector()
+    ph = C.phase_row()
+    hist = []
+    for it in range(maxit + 1):
+        R = C.residual(Y)
+        rp = float(ph @ Y)
+        nR = float(np.max(np.abs(R)))
+        hist.append(dict(it=it, R=nR, phase=rp, Delta=C.tau.Delta))
+        log(f"   newton {it}: max|R| {nR:.3e}, phase {rp:.1e}, Delta {C.tau.Delta:.13f}")
+        if nR < tol:
+            break
+        if it == maxit:
+            break
+        C.set_from_vector(Y)
+        A, _ = C.assemble(log=lambda s_: None)
+        A0 = (sps.diags(C.rowscale) @ A).tocsr()
+        om, h = C.tau.om, 1e-20
+        C.tau.set_omega(om * (1 + 1j * h))
+        dRdom = C.residual(Y.astype(complex)).imag / (h * om)
+        C.tau.set_omega(float(om))
+        dRdD = dRdom * (-om / C.tau.Delta)                                   # d omega / d Delta = -omega / Delta
+        J = sps.bmat([[A0, sps.csr_matrix(dRdD[:, None])], [sps.csr_matrix(ph[None, :]), None]]).tocsc()
+        s_ = np.asarray(abs(J).max(axis=1).todense()).ravel(); s_[s_ == 0] = 1
+        dz = spl.splu((sps.diags(1 / s_) @ J).tocsc()).solve(-np.concatenate([R, [rp]]) / s_)
+        Y = Y + dz[:-1]
+        D_new = C.tau.Delta + dz[-1]
+        C.tau.set_omega(2 * np.pi / D_new); C.tau.Delta = D_new
+    C.set_from_vector(Y)
+    return Y, hist
+
+
+def resolvecmd(argv):
     args = [a for a in argv if not a.startswith("--")]
     o = opts(argv)
     rec, st, D, sigma = args[0], args[1], float(args[2]), float(args[3])
     C, S, z, info, binfo = build_from_state(rec, st, D, o)
+    D0 = C.tau.Delta
+    Y, hist = newton_bg(C)
+    print(f"re-solved background: max|R| {hist[-1]['R']:.3e}, Delta {C.tau.Delta:.13f} (state {D0:.13f}, "
+          f"difference {C.tau.Delta - D0:+.3e})")
+    if o.get("save"):
+        np.save(o["save"], np.concatenate([Y, [C.tau.Delta]]))
+    o2 = dict(o); o2.setdefault("tag", "resolved")
     A, B = C.assemble()
     vt = C.translation_vector()
     rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
     print(f"translation mode (lam = 0): relative residual {rt:.2e}")
-    res, lu = eig_near(A, B, sigma, nev=int(o.get("nev", 12)), left=o.get("left", "1"))
+    res, lu = eig_near(A, B, sigma, nev=int(o.get("nev", 6)), left=o.get("left", "1"))
+    report(C, res, o2, D, st, info, binfo, rt, extra=dict(sigma=sigma, resolved=True, newton=hist, Delta_state=D0))
+
+
+def report(C, res, o, D, st, info, binfo, rt, extra=None):
     out = o.get("out")
     for r in res:
         hs = C.harmonic_spectrum(np.abs(r["v"]))
@@ -803,12 +878,25 @@ def eigcmd(argv):
               f"harmonics: |v_k| at k = 1, 5, 11, kc: {tot[1]:.1e} {tot[min(5, C.tau.kc)]:.1e} {tot[min(11, C.tau.kc)]:.1e} "
               f"{tot[C.tau.kc]:.1e}, peak k {kpk}")
         if out:
-            rec_ = dict(kind="eig", D=D, kc=C.tau.kc, state=os.path.basename(st), sigma=sigma, E=C.mesh.E, P=C.mesh.P,
+            rec_ = dict(kind="eig", D=D, kc=C.tau.kc, state=os.path.basename(st), E=C.mesh.E, P=C.mesh.P,
                         nc=C.mesh.nc, uL=C.uL, K=C.K, mutate=MUTATE, lam_re=r["lam"].real, lam_im=r["lam"].imag,
-                        res=r["res"], cond=r["cond"], harm=tot.tolist(), tag=o.get("tag", ""),
-                        F=info["F"], steps=info["steps"], node_mismatch=binfo["node_mismatch"], trans_res=rt)
+                        res=r["res"], cond=r["cond"], harm=tot.tolist(), tag=o.get("tag", ""), Delta=C.tau.Delta,
+                        F=info["F"], steps=info["steps"], node_mismatch=binfo["node_mismatch"], trans_res=rt,
+                        **(extra or {}))
             open(out, "a").write(json.dumps(rec_) + "\n")
 
+
+def eigcmd(argv):
+    args = [a for a in argv if not a.startswith("--")]
+    o = opts(argv)
+    rec, st, D, sigma = args[0], args[1], float(args[2]), float(args[3])
+    C, S, z, info, binfo = build_from_state(rec, st, D, o)
+    A, B = C.assemble()
+    vt = C.translation_vector()
+    rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
+    print(f"translation mode (lam = 0): relative residual {rt:.2e}")
+    res, lu = eig_near(A, B, sigma, nev=int(o.get("nev", 12)), left=o.get("left", "1"))
+    report(C, res, o, D, st, info, binfo, rt, extra=dict(sigma=sigma))
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -816,6 +904,8 @@ if __name__ == "__main__":
         planted(sys.argv[2:])
     elif cmd == "eig":
         eigcmd(sys.argv[2:])
+    elif cmd == "resolve":
+        resolvecmd(sys.argv[2:])
     elif cmd == "check":
         checkcmd(sys.argv[2:])
     else:
