@@ -321,11 +321,16 @@ strong-band difference between R2 and chord035 (6.644e-11 to 2.836e-13). Their r
 
 - The two robust brackets are disjoint: the roots differ by at least 5.3e-3, against the bar of 1e-5 (and 9.8e-3
   unrefined).
-- So the strong band's float64 error does not carry the scatter, or not most of it. After refinement the states
-  differ only in their weak (9.865e-7) and null (2.346e-7) coordinates. Those are J's selection pair and its
-  125-direction null ladder, where F = 0 does not fix the state.
-- **λ₁ of M depends on coordinates of the state that the discrete problem leaves free.** No eigensolver, no solve
-  precision and no refinement of the residual can fix λ₁ there.
+- What the data do and do not separate (corrected the same night; the first version said that the strong band does
+  not carry the scatter, which they do not show). After refinement the states differ in three bands: strong
+  2.836e-13, weak 9.865e-7, null 2.346e-7. The weak and null coordinates are J's selection pair and its
+  125-direction null ladder, where F = 0 does not fix the state. The refinement's own amplification (next item) is
+  up to 2.7e10 per unit |dz| in the strong band, so the 2.8e-13 left there can give about 7.6e-3 by itself, more than
+  the ≥ 5.3e-3 observed. The leftover strong difference and the weak and null coordinates are therefore not
+  separated by R3.
+- Either way λ₁ of M at k_c 127 is not fixed by these states: a strong-band difference at the refinement's floor
+  (the chord on R0's SVD stalls at a strong part of F_dd of 4e-13 to 9e-13) is enough to move it by 1e-3 to 1e-2.
+  Separating the two needs each state refined on its own SVD, which reached 7.9e-16 for R0, and then a root.
 - The refinement itself moved the roots: chord035 by −0.0453 for a strong-band move of 1.692e-12 (about 2.7e10
   per unit |dz|), R2 by about −0.03 for 6.637e-11.
 - Near chord035's root det M dips by about 3 in ln|det| within 4.5e-5 of 0.08228, where the sign is within the
