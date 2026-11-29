@@ -310,3 +310,27 @@ eigenvalue count; acceptance 3 is answered by R3.
   refined states thus moves by 5 to 10% between platforms, while their double-double strong part is 4e-13 to 8e-13.
   The float64 residual's platform rounding is of order 1e-11 here, far above the strong-band level that R3 resolves.
   The two refused roots run on macm3 (`r4b.sh`).
+
+**R3, k_c 127, D 23: FAIL** (macm3, 2026-11-29; raw `I1115-macm3/r3/`). The double-double refinement removed the
+strong-band difference between R2 and chord035 (6.644e-11 to 2.836e-13). Their refined roots are still far apart:
+
+| state | det M root, unrefined | refined (it 1): robust bracket | det-linear root | status |
+|---|---|---|---|---|
+| chord035 | 0.12759127 | [0.08223922, 0.08258156] | 0.08228421 | nonrobust (4 evaluations of the restart) |
+| R2 | 0.11782491 | (0.08786222, 0.08872175), still converging | | |
+
+- The two robust brackets are disjoint: the roots differ by at least 5.3e-3, against the bar of 1e-5 (and 9.8e-3
+  unrefined).
+- So the strong band's float64 error does not carry the scatter, or not most of it. After refinement the states
+  differ only in their weak (9.865e-7) and null (2.346e-7) coordinates. Those are J's selection pair and its
+  125-direction null ladder, where F = 0 does not fix the state.
+- **λ₁ of M depends on coordinates of the state that the discrete problem leaves free.** No eigensolver, no solve
+  precision and no refinement of the residual can fix λ₁ there.
+- The refinement itself moved the roots: chord035 by −0.0453 for a strong-band move of 1.692e-12 (about 2.7e10
+  per unit |dz|), R2 by about −0.03 for 6.637e-11.
+- Near chord035's root det M dips by about 3 in ln|det| within 4.5e-5 of 0.08228, where the sign is within the
+  noise test's spread (dln 0.13). The root determination resolves it to a few 1e-5 there.
+
+**R4: stopped by its rule** (R3 failed). For the record, refined R1 (κ 0.5): robust bracket [0.09220336, 0.09252409],
+det-linear 0.09252066 (nonrobust), against 0.09500769 unrefined (−2.49e-3). The K25 root (macm3) was stopped after
+one evaluation; r0ref (laptop) is stopped by t5.
