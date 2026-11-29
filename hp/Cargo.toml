@@ -10,6 +10,8 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 python = ["dep:pyo3", "dep:numpy"]
+# a counting global allocator and its report (src/memprof.rs, #1119); off in every build but the memory profile
+memprof = []
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module"], optional = true }
