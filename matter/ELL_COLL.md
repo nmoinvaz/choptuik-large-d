@@ -196,3 +196,46 @@ Pass criteria:
   pilot is under-resolved, and no eigenvalue is read against #1112.
 - P-d: if P-c holds and |λ₁(241) − λ₁(193)| < 1e-3, λ₁ is compared with 0.0456 and 0.1178 as a provisional,
   unconverged reading. Otherwise the pilot reads nothing about #1112.
+
+## 7. Results (numerical evidence; written as the runs finish, latest 2026-11-29 00:5x UTC)
+
+Raw: `I1116-mac/` (toys, planted, checks, diagnostics) and `I1116-macm3/` (`kc31/`, `kc55/`, later `kc55d/`,
+`kc55z/`, `psmin/`). Each number below is in a log there.
+
+**Checks (§5.1, §5.2).**
+- Planted flat spectrum: PASS at n 14.3 and 21.3 (max errors 5e-12 and 2.5e-9), and in the mapped variable ζ (8e-11
+  and 6e-10). Both controls fail, as they must.
+- The linearization agrees with complex steps of the nonlinear residual to 1e-14 in every row family. Its control
+  (`lin`) fails with 8.8e-7.
+
+**k_c 31, D 10.5 (§5.3), on the state's background.**
+- λ₁ = 2.873006904952 at 385 points. 289 → 385 moves it by 2.2e-11, and P 12 against P 16 by 1.6e-10. The bar is
+  PASS.
+- That is 4.11e-7 below the shooting root of the same state (κ 0.7).
+- The gauge mode appears at the state's mean of 1 − c_x(1) (0.825080 against 0.8250).
+- Moving the horizon element (u_L 0.08 to 0.16) moves λ₁ by 1.7e-8. The state's horizon series and its RK continuation
+  meet at x_T with the state's own mismatch.
+
+**k_c 55, D 16 (§5.4).** The horizon element decides everything here. The second horizon solution has Re μ ≈ 4.7, so
+its exclusion has strength u_L^4.7. u_L is capped by how far the background's float64 series is valid: 5e-12 against
+the converged RK continuation at u 0.10, 6.8e-9 at 0.12 (`series_vs_rk_k35.log`).
+- u_L 0.08 (strength 7e-6): λ₁ drifts up with N_x by 1.3e-5 to 2.3e-5 per step and passes r₀ (2.2448814 at 193
+  points, 2.2449536 at 769). The eigenvector's top harmonic grows from 1e-4 to 1.4e-3. A finer basis approximates
+  the second horizon solution better.
+- u_L at a fixed 385 points: 2.2448818 (0.06), 2.2449169 (0.08), 2.2449474 (0.10), with the condition falling from
+  3.9e8 to 3.1e7. At u_L 0.12, beyond the series' validity, λ₁ jumps to 2.2452560.
+- u_L 0.10 (strength 2e-5):
+
+| points | λ₁ (K35) | λ₁ (chord-all) | chord-all − K35 | K35 − r₀ | condition (reduced) |
+|---|---|---|---|---|---|
+| 385 | 2.244947355895 | 2.244947356268 | +3.7e-10 | −1.6e-7 | 3.1e7 |
+| 577 | 2.244947329871 | 2.244947323694 | −6.2e-9 | −1.9e-7 | 2.8e8 |
+| 769 | 2.244947978074 | 2.244948009478 | +3.1e-8 | +4.6e-7 | 2.7e9 |
+
+Reading against the bars:
+- Two states (≤ 1e-8): PASS at 385 and 577 points, 3.1e-8 at 769. Against det M's ≥ 3.4e-3, the global eigenvalue
+  does not carry the strong-band sensitivity.
+- Against r₀ (≤ 2.0e-6): 1.6e-7 to 4.6e-7, PASS at every size.
+- N_x (≤ 1e-9): not met. 385 → 577 moves λ₁ by 2.6e-8, and 577 → 769 by +6.5e-7 in both states. The condition
+  grows about tenfold per step, and float64 rounding times that condition is of the size of the 769-point jump. Whether
+  the jump is rounding or discretization is tested by a second shift and other meshes at 673 and 785 points.
