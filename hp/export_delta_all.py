@@ -49,8 +49,9 @@ control), and the screen must fail.
 it was fitted on (series_input), and the weak pivot's coverage: past WP_FROM every chain_fit row with a series value
 there lies within its err of it, and every row in WP_CHECK (253.64-259.72, #805's out-of-sample range) has one.
 
-Columns: D; Delta in up to four parts, Delta = q0 + q1 + q2 + q3 (each an f64; q2 and q3 are empty where the value is
-double-double); M, the number of harmonics in theta of the solve (the state's meta M; for a dd row the M of its run
+Columns: D; Delta, one decimal: the exact sum of the four parts at the end of the row, to as many digits as resolve
+half an ulp of the last nonzero part (about 34 for a double-double value, about 66 for a quad-double one), so it
+determines that sum; --verify checks it and --mutate=Delta is its control; M, the number of harmonics in theta of the solve (the state's meta M; for a dd row the M of its run
 name, lowD-M384; empty where the source does not state it, as for the other dd runs and the series fits; --verify checks
 it against the source and --mutate=M is its control); kind; seconds, the wall-clock time of the solve that produced
 the value, from its source record (row_seconds: one solve from its predecessor in D, not the continuation that led
@@ -59,7 +60,8 @@ there; for a ladder record's direct row, the finished steps' seconds over its st
 state clock times only, and for series rows; --verify checks it and --mutate=seconds is its control); err and err_kind; the source record; published_ref,
 published_Delta and published_diff, the most precise value of data/published_delta.csv at this D (6 decimals), as
 printed, and this row's Delta minus it (empty where none is listed); the state file (relative to RAWDIR, empty where
-none was stored). The kinds, in order of precedence where two share a D:
+none was stored); Delta_q0-Delta_q3, Delta in up to four f64 parts, Delta = q0 + q1 + q2 + q3 (q2 and q3 empty where
+the value is double-double), for exact use. The kinds, in order of precedence where two share a D:
   qd      the full system converged in quad-double (data/delta_qd.csv, export_qd.py). err: where export_qd.py gives
           one, its largest term: the two starts' spread ("starts"), #940's plan change ("plan") or the gap between the
           Nov 5 kernel's solution and today's ("kernel"), each an estimate, not a bound. Otherwise the spread between two
@@ -173,8 +175,8 @@ import numpy as np
 mp.mp.dps = 80
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "delta_all.csv")
-COLS = ["D", "Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3", "M", "kind", "seconds", "err", "err_kind", "source",
-        "published_ref", "published_Delta", "published_diff", "state"]
+COLS = ["D", "Delta", "M", "kind", "seconds", "err", "err_kind", "source",
+        "published_ref", "published_Delta", "published_diff", "state", "Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3"]
 RANK = {"qd": 0, "dd": 1, "pinned": 2, "chain_fit": 3, "chain": 4, "direct": 5, "series": 6}
 HELD = {"chain_fit": "fit", "chain": "trend"}
 # pinned runs whose rows chain_fit replaces inside its span (their layouts' spread, 13.25)
@@ -225,6 +227,18 @@ INTERP_N = 6
 # the half steps 173.5 and 190.5)
 CONTROL_D = (173.0, 174.0, 186.0, 187.0, 188.0, 189.0, 190.0, 191.0)
 CONTROL_TOL = 1e-14
+
+
+def delta_str(r):
+    """a row's Delta as one decimal: the exact sum of its parts, to as many significant digits as resolve half an ulp of
+    its last nonzero part, so that the decimal determines that sum (about 34 digits for a double-double row, about 66
+    for a quad-double one). The parts stay at the end of the row, for exact use"""
+    ps = [float(r[f"Delta_q{i}"]) for i in range(4) if r.get(f"Delta_q{i}", "") != ""]
+    with mp.workprec(1200):
+        t = sum((mp.mpf(p) for p in ps), mp.mpf(0))
+        last = next(p for p in reversed(ps) if p != 0.0)
+        half = mp.mpf(float(np.spacing(abs(last)))) / 2
+        return mp.nstr(t, int(mp.ceil(mp.log10(abs(t) / half))) + 1, strip_zeros=False)
 
 
 def total(parts):
@@ -994,7 +1008,8 @@ def build():
         print(f"series: data/delta_series.csv was fitted on other rows (input {sc[0]['input']}, the table's"
               f" {series_input(rows.values())}); rerun track_c.py csv, then this export", flush=True)
     pub = published()
-    return [{**rows[k], **published_cols(rows[k], pub), "M": row_M(rows[k]), "seconds": row_seconds(rows[k])}
+    return [{**rows[k], **published_cols(rows[k], pub), "M": row_M(rows[k]), "seconds": row_seconds(rows[k]),
+             "Delta": delta_str(rows[k])}
             for k in sorted(rows)], fits
 
 
@@ -1100,6 +1115,14 @@ def verify(rows, mutate=""):
         r = next(r for r in rows if r.get("seconds"))
         r["seconds"] = f"{float(r['seconds']) + 1.0:.1f}"
         print(f"mutated: the seconds of the {r['kind']} row at D {r['D']}")
+    elif mutate == "Delta":
+        r = rows[0]
+        ps = [float(r[f"Delta_q{i}"]) for i in range(4) if r[f"Delta_q{i}"] != ""]
+        with mp.workprec(1200):
+            last = next(p for p in reversed(ps) if p != 0.0)
+            r["Delta"] = mp.nstr(mp.mpf(r["Delta"]) + 4 * mp.mpf(float(np.spacing(abs(last)))), len(r["Delta"]),
+                                 strip_zeros=False)
+        print(f"mutated: the Delta of the {r['kind']} row at D {r['D']} by four ulps of its last part")
     elif mutate and not any(r["kind"] == mutate for r in rows):
         print(f"no {mutate} rows, so nothing to mutate")
         sys.exit(2)
@@ -1250,6 +1273,19 @@ def verify(rows, mutate=""):
             bad += 1
             print(f"DIFFERS: {r['kind']} D {r['D']}: seconds {r.get('seconds', '')!r} against its source's {want!r}")
     print(f"  seconds: {nS} of {len(rows)} rows carry it from their source")
+    # Delta: the decimal of the parts' exact sum, equal to delta_str's and within half an ulp of the last part
+    nD = 0
+    for r in rows:
+        ps = [r[f"Delta_q{i}"] for i in range(4)]
+        last = next(float(p) for p in reversed(ps) if p != "" and float(p) != 0.0)
+        with mp.workprec(1200):
+            off = abs(mp.mpf(r["Delta"]) - total(ps)) if r.get("Delta") else mp.inf
+            ok = r.get("Delta") == delta_str(r) and off <= mp.mpf(float(np.spacing(abs(last)))) / 2
+        nD += ok
+        if not ok:
+            bad += 1
+            print(f"DIFFERS: {r['kind']} D {r['D']}: Delta {r.get('Delta', '')!r} against its parts' sum")
+    print(f"  Delta: {nD} of {len(rows)} rows carry the decimal of their parts' sum")
     print(f"verify: {len(rows) - bad} of {len(rows)} rows equal their sources, {len(cfits)} rows of delta_fits.csv"
           " rebuilt")
     return bad == 0
