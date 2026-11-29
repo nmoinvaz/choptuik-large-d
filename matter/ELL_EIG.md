@@ -395,9 +395,11 @@ discrete problem leaves some coordinates free:
 **What this does not show.** Whether the continuum λ₁ is well-conditioned. A formulation whose λ₁ does not depend on
 the free coordinates would decide it; #1116's global collocation is the independent check.
 
-**Run notes, continued.** From about 05:00 UTC the root evaluations on macm3 slowed from about 1000 s to about
-2200 s, with three roots at once (load 3.8, RSS 2.5 GB, 2.5 GB and 4.7 GB, 1.5 GB of swap in use), most likely the
-Air's thermal limit. Earlier I put the roots at about 1 GB each; that was sampled between their peaks.
+**Run notes, continued.** From about 05:00 UTC the root evaluations on macm3 slowed from about 1000 s to more than
+2200 s, with three roots at once. First read as thermal, but macOS recorded no thermal or performance warning
+(`pmset -g therm`). The cause is memory: by 06:18 UTC the three roots held about 4.7 GB RSS each (about 14 GB),
+with 1.4 GB free, 1.1 GB of swap in use and 7.0 million swapouts. Earlier I put the roots at about 1 GB each; that
+was sampled between their peaks.
 
 ## Proposed text for matter/ELL.md §6 (not applied)
 
