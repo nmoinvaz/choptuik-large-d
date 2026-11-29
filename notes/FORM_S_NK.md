@@ -246,6 +246,43 @@ The first row is why u and x are octo-double. The control shows that GCR's own r
 so Newton's next residual is the check. The residual stays near |b| for 11–13 products, then falls by about 10⁷ per
 product. A stall stop after 10 products would have ended the drift 10⁻⁷ case, which converged at 18.
 
+## 6. Recommendation
+
+Each pair ran on one machine (mm5, 2 threads, beside D 20000), from the two `rls.log`s:
+
+| Case | A: qd Jacobians | B: Newton–Krylov, difference product | A / B | \|Δ_B − Δ_A\| |
+|---|---|---|---|---|
+| D 1291, M 32, h5 | 4303 s | 1540 s | 2.8 | 1.08×10⁻⁴⁸ (B's pending step) |
+| D 1291, M 32, h13 | 7057 s | 2266 s | 3.1 | 3.00×10⁻⁴⁴ (A's pending step) |
+| D 1291, M 48, h15 | 7380 s | 4030 s | 1.8 | 4.57×10⁻⁵¹ (B's pending step) |
+| D 8000, M 32, h5 | the ladder's, 6 threads | pending | | |
+
+**Switch the far points to `--inner nk --target nk` at their next stage boundary** if criterion 5 passes. Each B
+released the same Δ as A, to within one run's own pending step, in a third to a half of A's time. It needs no new
+kernel: the difference product runs on the fastmul7 builds. The exact product (#1118) is no cheaper and less accurate,
+so it is not needed.
+
+How:
+
+- **Code:** branch `wip/i1117-nk-fastmul7` (16166226) is the far points' line (d40a9c62) with the hook. Its `form_s.py`
+  is blob bedaed5b, the file every B run used, and it adds `form_s_nk.py`. Both go into a point's `hp` folder between
+  stages, never under a running stage.
+- **Options:** add `--inner nk --target nk` to the stage's `release_ls` line, which keeps `--res od`. The defaults are
+  the tested ones (`--nk_jvp diff`, hexp 210, cap 25 products).
+- **Restarts:** the preconditioner saved beside each step state (`*_step_pc.npz`, 10.7 MB at M 32, 24 MB at M 48)
+  goes into the raw folder with the states. A restart from a step state loads it and forms no Jacobian.
+- **What to watch:** each solve's product count in `nk.jsonl`. They grew with the harmonic and with M: 2–7 at M 32 h5,
+  11–16 at h13, 17–23 at M 48 h15, against a cap of 25. A solve that reaches the cap forms a Jacobian again, and
+  that step then costs A's plus up to 25 products. If that recurs at a point, go back to `--inner newton` at its next
+  boundary.
+
+Not tested: D above 8000, M above 48, and harmonics above 15.
+
+**Text for the README and the papers:** none. Neither the README nor ALGORITHM.md describes `release_ls`. If a sentence
+is wanted where the far points' method is written up: "`release_ls --inner nk --target nk` takes each Newton step by
+GCR on octo-double difference products, preconditioned by one quad-double Jacobian kept across steps and harmonics
+(inexact Newton[^des], Jacobian-free Newton–Krylov[^kk]; notes/FORM_S_NK.md)."
+
 ## References
 
 [^des]: R. S. Dembo, S. C. Eisenstat and T. Steihaug, Inexact Newton methods, SIAM J. Numer. Anal. 19 (1982) 400,
