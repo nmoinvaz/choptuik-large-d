@@ -25,6 +25,8 @@ pub mod field;
 pub mod form_s;
 pub mod jac_sub;
 pub mod lane;
+#[cfg(feature = "memprof")]
+pub mod memprof;
 pub mod model;
 pub mod plan_auto;
 pub mod series_split;
