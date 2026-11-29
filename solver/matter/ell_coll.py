@@ -827,7 +827,7 @@ class Condensed:
     """A - sigma B with the horizon element eliminated: the Chebyshev part (sparse) bordered by E Y, E the sum over
     orders at u_L and Y the horizon coefficients of unit free data. Vectors are full (Chebyshev + horizon)."""
 
-    def __init__(self, C, sigma, log=print):
+    def __init__(self, C, sigma, log=print, factor=True):
         self.C, self.sigma = C, sigma
         tau, b, K = C.tau, C.tau.b, C.K
         t0 = time.time()
@@ -868,9 +868,9 @@ class Condensed:
         sr = np.asarray(abs(M).max(axis=1).todense()).ravel(); sr[sr == 0] = 1
         self.sr2 = sr
         self.M = (sps.diags(1 / sr) @ M).tocsc()                             # the row-scaled reduced matrix
-        self.lu = spl.splu(self.M, permc_spec="COLAMD")
+        self.lu = spl.splu(self.M, permc_spec="COLAMD") if factor else None
         log(f"condensed: reduced n {M.shape[0]} (Chebyshev {C.nC}, border {nh}), nnz(L + U) "
-            f"{self.lu.L.nnz + self.lu.U.nnz}, horizon map Y {sum(v.nbytes for v in self.Y.values()) / 2**30:.2f} GB, "
+            f"{(self.lu.L.nnz + self.lu.U.nnz) if self.lu is not None else 0}, horizon map Y {sum(v.nbytes for v in self.Y.values()) / 2**30:.2f} GB, "
             f"{time.time() - t0:.1f} s")
 
     def split(self, v):
@@ -898,8 +898,9 @@ class Condensed:
             W["m"][j + 1] = -uL * np.einsum("c,cbn->bn", xt[j::-1], X["m"][:j + 1])
         return wC, W
 
-    def solve(self, wC, W):
-        """(A - sigma B) x = (wC, W): W in the horizon slot layout (rows), continuity rows of m, a, psi in W[f][0]"""
+    def reduce(self, wC, W):
+        """the reduced right side (row-scaled as self.M) of (A - sigma B) x = (wC, W), and the horizon's particular
+        solution Xp: W in the horizon slot layout (rows), continuity rows of m, a, psi in W[f][0], c_0's row in W[c][0]"""
         C, tau, nc, b = self.C, self.C.tau, self.C.mesh.nc, self.C.tau.b
         off = tau.off
         dt = np.result_type(wC, W["p"], self.sigma)
@@ -915,10 +916,23 @@ class Condensed:
             rhsC[r0:r0 + tau.sizes[i]] += EXp[f]
         rhsC = rhsC / self.rs
         rb = np.concatenate([W[f][0][0] + EXp[f] for f in ("m", "a", "q")])
-        sol = self.lu.solve(np.concatenate([rhsC, rb]) / self.sr2)
-        xC, h = sol[:C.nC], sol[C.nC:]
+        return np.concatenate([rhsC, rb]) / self.sr2, Xp
+
+    def recover(self, sol, Xp):
+        xC, h = sol[:self.C.nC], sol[self.C.nC:self.C.nC + self.nh]
         X = {f: Xp[f] + np.einsum("jhn,h->jn", self.Y[f], h)[:, None, :] for f in FIELDS}
         return xC, X
+
+    def solve(self, wC, W):
+        """(A - sigma B) x = (wC, W)"""
+        rhs, Xp = self.reduce(wC, W)
+        return self.recover(self.lu.solve(rhs), Xp)
+
+    def rows(self, R):
+        """a full row vector (Coll.residual's layout) split as (wC, W) for reduce"""
+        C, tau, b, K = self.C, self.C.tau, self.C.tau.b, self.C.K
+        T = np.asarray(R[C.nC:]).reshape(K + 1, b)
+        return np.asarray(R[:C.nC]), {f: T[:, None, tau.off[i]:tau.off[i + 1]].copy() for i, f in enumerate(FIELDS)}
 
     def op(self, v):
         wC, W = self.Bv(v)
@@ -1218,18 +1232,68 @@ def newton_bg(C, log=print, tol=1e-12, maxit=12):
     return Y, hist
 
 
+def newton_bg_condensed(C, log=print, tol=1e-12, maxit=12):
+    """newton_bg with the horizon element eliminated (class Condensed at sigma 0): the reduced matrix bordered by the
+    reduced dR/dDelta and the phase row; the horizon coefficients recovered from the recursion"""
+    Y = C.bg_vector()
+    ph = C.phase_row()
+    hist = []
+    for it in range(maxit + 1):
+        R = C.residual(Y)
+        rp = float(ph @ Y)
+        nR = float(np.max(np.abs(R)))
+        hist.append(dict(it=it, R=nR, phase=rp, Delta=C.tau.Delta))
+        log(f"   newton (condensed) {it}: max|R| {nR:.3e}, phase {rp:.1e}, Delta {C.tau.Delta:.13f}")
+        if nR < tol or it == maxit:
+            break
+        if it >= 2 and nR < 1e-10 and nR > 0.5 * hist[-2]["R"]:
+            log(f"   newton: stalled at {nR:.2e}, stop")
+            break
+        C.set_from_vector(Y)
+        Cd = Condensed(C, 0.0, log=lambda s_: None, factor=False)
+        om, h = C.tau.om, 1e-20
+        C.tau.set_omega(om * (1 + 1j * h))
+        dR = C.residual(Y.astype(complex)).imag / (h * om) * (-om / C.tau.Delta)
+        C.tau.set_omega(float(om))
+        rhs, Xp = Cd.reduce(*Cd.rows(-R))
+        col, Xd = Cd.reduce(*Cd.rows(dR))
+        n = Cd.M.shape[0]
+        phr = np.zeros(n); phr[:C.nC] = ph[:C.nC]
+        Mb = sps.bmat([[Cd.M, sps.csr_matrix(col[:, None])], [sps.csr_matrix(phr[None, :]), None]]).tocsc()
+        sol = spl.splu(Mb, permc_spec="COLAMD").solve(np.concatenate([rhs, [-rp]]))
+        dD = sol[-1]
+        xC, X = Cd.recover(sol[:-1], {f: Xp[f] - dD * Xd[f] for f in FIELDS})
+        Y = Y + Cd.join(xC, X)
+        D_new = C.tau.Delta + dD
+        C.tau.set_omega(2 * np.pi / D_new); C.tau.Delta = D_new
+        del Cd, Mb
+    C.set_from_vector(Y)
+    return Y, hist
+
+
 def resolvecmd(argv):
     args = [a for a in argv if not a.startswith("--")]
     o = opts(argv)
     rec, st, D, sigma = args[0], args[1], float(args[2]), float(args[3])
     C, S, z, info, binfo = build_from_state(rec, st, D, o)
     D0 = C.tau.Delta
-    Y, hist = newton_bg(C)
+    Y, hist = (newton_bg_condensed(C) if o.get("condensed", "0") == "1" else newton_bg(C))
     print(f"re-solved background: max|R| {hist[-1]['R']:.3e}, Delta {C.tau.Delta:.13f} (state {D0:.13f}, "
           f"difference {C.tau.Delta - D0:+.3e})")
     if o.get("save"):
         np.save(o["save"], np.concatenate([Y, [C.tau.Delta]]))
     o2 = dict(o); o2.setdefault("tag", "resolved")
+    if o.get("condensed", "0") == "1":
+        res, Cd = eig_condensed(C, sigma, nev=int(o.get("nev", 6)))
+        Cd.lu = None
+        if o.get("left", "1") != "0" and abs(res[0]["lam"].imag) == 0:
+            res[0]["cond"] = cond_condensed(C, res[0]["lam"].real, res[0]["v"])
+        vt = C.translation_vector()
+        rt = float(np.linalg.norm(Cd.residual(vt, 0.0)) / (spl.norm(sps.diags(Cd.rs) @ Cd.Ac, 1) * np.linalg.norm(vt)))
+        print(f"translation mode (lam = 0): relative residual {rt:.2e}")
+        report(C, res, o2, D, st, info, binfo, rt, extra=dict(sigma=sigma, resolved=True, newton=hist, Delta_state=D0,
+                                                              condensed=True))
+        return
     A, B = C.assemble()
     vt = C.translation_vector()
     rt = np.linalg.norm(A @ vt) / (spl.norm(A, 1) * np.linalg.norm(vt))
