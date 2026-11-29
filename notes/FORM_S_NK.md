@@ -113,6 +113,7 @@ cheaper and no more accurate than the difference.
 | 1, jvp | `I1117-dh610/jvpcheck/jvp2.log`, `control_delta.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵); `--mutate delta`: Δ column 1.0 | PASS, control fires |
 | 2, release h5 | `I1117-mm5/h5_A`, `h5_B`, `compare.jsonl` | \|Δ_B − Δ_A\| 1.08×10⁻⁴⁸; B's target \|F\| 2.50×10⁻⁵⁰; inner solve 240 s against 908 s | PASS |
 | 3, release h13 | `I1117-mm5/h13_A`, `h13_B`, `h13_compare.log` (raw a9302f74) | \|Δ_B − Δ_A\| 3.00×10⁻⁴⁴ (A's pending step); B's target \|F\| 1.61×10⁻⁷¹; inner solve 645 s against 873 s | PASS |
+| 3 at M 48, release h15 | `I1117-mm5/h15M48_A`, `h15M48_B`, `h15M48_compare.log` (raw a0d88618) | \|Δ_B − Δ_A\| 4.57×10⁻⁵¹ (B's pending step); target \|F\| 4.12×10⁻⁵⁰; inner solve 848 s against 2153 s | PASS |
 | 4, control | `I1117-mm5/h5_ctl`, `compare.jsonl` | not released; \|ΔΔ\| 8.9×10⁻⁹; target \|F\| 3.85×10⁻¹⁴ | fires (all of (a)–(d) fail) |
 | 6, build | `I1117-dh610/bits/bitcmp.log` (raw 054f23a1d) | od residual and qd Jacobian: all 12 arrays bit for bit; `--mutate 51`: all 480 residual entries differ, part 0 by up to 5.0×10⁻⁶ | PASS, control fires |
 | 7, jvp_s | `I1117-dh610/jvp_s/check.log`, `control58.log` (raw 5290a601b) | unit columns equal to `jacobian_s`'s (difference 0) at 2 and 4 parts; random v 1.4×10⁻²⁰ (bar 10⁻²⁸) and 5.0×10⁻⁵⁴ (bar 10⁻⁵⁸); `--mutate 58`: Δ column 1.0, random v 0.15 | FAIL as written; the bars were below what the reference resolves (below); control fires |
@@ -165,6 +166,20 @@ B released three outer steps sooner. A's last harmonic-13 steps shrink by 10⁻�
 8.65×10⁻³³, 3.94×10⁻³⁸), and B's shrink quadratically (1.65×10⁻¹⁰, 4.49×10⁻²⁴, 7.36×10⁻⁴⁶). The inner solves gain
 less than at h5 (1.35× against 3.78×). After the first two, each Krylov solve took 11–16 products, against 2–7 at h5,
 and each product costs one octo-double residual.
+
+**At M 48** (D 1291, h15 from the M 48 h13 state, `--kmax 23 --jac_by 15:qq`, mm5, 2 threads, criterion 3's bars):
+
+| | A: qq Jacobians, chord-free | B: Newton–Krylov, difference jvp |
+|---|---|---|
+| outer steps to release | 3 | 3 |
+| target steps (s) | 1055, 1043, 976 | 1024 (of which 942 the preconditioner), 649, 661 |
+| inner solves (s) | 3209, 1097 | 1182, 513 |
+| products | none | 102 over 7 Krylov solves (2–23 each), 27.3 s each |
+| wall time | 7380 s | 4030 s |
+| released at | target \|F\| 4.12×10⁻⁵⁰, pending dΔ 8.07×10⁻⁵⁸ | target \|F\| 4.12×10⁻⁵⁰, pending dΔ 4.57×10⁻⁵¹ |
+
+The two Δ agree to the 50 digits printed. At M 48 (L 865) a Jacobian costs 35 products, against 45 at M 32. The
+solves after the first two took 17–23 products, and the last target steps 22 and 23, near the cap of 25.
 
 **Restart and reuse across harmonics** (`I1117-mm5/h7_B`, raw bda7429d). h7 by Newton–Krylov from run B's released
 h5 state loaded the preconditioner saved beside it (`--nk_pc auto`, layout hash checked, factored in 0.12 s) and formed
