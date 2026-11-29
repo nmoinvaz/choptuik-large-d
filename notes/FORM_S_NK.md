@@ -115,6 +115,7 @@ cheaper and no more accurate than the difference.
 | 2, release h5 | `I1117-mm5/h5_A`, `h5_B`, `compare.jsonl` | \|Δ_B − Δ_A\| 1.08×10⁻⁴⁸; B's target \|F\| 2.50×10⁻⁵⁰; inner solve 240 s against 908 s | PASS |
 | 3, release h13 | `I1117-mm5/h13_A`, `h13_B`, `h13_compare.log` (raw a9302f74) | \|Δ_B − Δ_A\| 3.00×10⁻⁴⁴ (A's pending step); B's target \|F\| 1.61×10⁻⁷¹; inner solve 645 s against 873 s | PASS |
 | 3 at M 48, release h15 | `I1117-mm5/h15M48_A`, `h15M48_B`, `h15M48_compare.log` (raw a0d88618) | \|Δ_B − Δ_A\| 4.57×10⁻⁵¹ (B's pending step); target \|F\| 4.12×10⁻⁵⁰; inner solve 848 s against 2153 s | PASS |
+| 5, D 8000 | `I1117-mm5/D8000_h5_B`, `D8000_compare.log` (raw b89b2666), against the ladder's logged release | \|Δ_B − (Δ_A + A's pending step)\| 3.65×10⁻⁵⁰; B's target \|F\| 5.57×10⁻⁵²; inner solve 1111 s at 2 threads against 2292 s at 6 | PASS |
 | 4, control | `I1117-mm5/h5_ctl`, `compare.jsonl` | not released; \|ΔΔ\| 8.9×10⁻⁹; target \|F\| 3.85×10⁻¹⁴ | fires (all of (a)–(d) fail) |
 | 6, build | `I1117-dh610/bits/bitcmp.log` (raw 054f23a1d) | od residual and qd Jacobian: all 12 arrays bit for bit; `--mutate 51`: all 480 residual entries differ, part 0 by up to 5.0×10⁻⁶ | PASS, control fires |
 | 7, jvp_s | `I1117-dh610/jvp_s/check.log`, `control58.log` (raw 5290a601b) | unit columns equal to `jacobian_s`'s (difference 0) at 2 and 4 parts; random v 1.4×10⁻²⁰ (bar 10⁻²⁸) and 5.0×10⁻⁵⁴ (bar 10⁻⁵⁸); `--mutate 58`: Δ column 1.0, random v 0.15 | FAIL as written; the bars were below what the reference resolves (below); control fires |
@@ -182,6 +183,22 @@ and each product costs one octo-double residual.
 The two Δ agree to the 50 digits printed. At M 48 (L 865) a Jacobian costs 35 products, against 45 at M 32. The
 solves after the first two took 17–23 products, and the last target steps 22 and 23, near the cap of 25.
 
+**Criterion 5 in detail** (D 8000, h5 from `jump_ks8600.npz`, mm5; A is the ladder's logged release, B ran 2026-11-29):
+
+| | A: the ladder, qd Jacobians, 6 threads | B: Newton–Krylov, difference jvp, 2 threads |
+|---|---|---|
+| outer steps to release | 3 (looser `--ddelta`) | 4 |
+| target steps (s) | 1027, 874, 877 | 2821 (of which 2549 the preconditioner), 728, 618, 641 |
+| inner solves (s) | 2733, 1851 | 1689, 1020, 623 |
+| products | none | 52 over 10 Krylov solves (2–7 each), 82 s each |
+| wall time | 7362 s | 8140 s |
+| released at | target \|F\| 1.48×10⁻⁴², pending dΔ +5.10×10⁻³² | target \|F\| 5.57×10⁻⁵², pending dΔ −4.48×10⁻⁴⁸ |
+
+B's Δ after outer 0 was 2.09×10⁻²⁹ from A's, and after outer 1 1.2×10⁻³⁶. The gap fell from step to step, so it was not
+a fixed offset between the two codes. At release, B's Δ is A's plus A's pending step to 3.65×10⁻⁵⁰. With a third of
+A's threads, B's inner solves took half of A's time. Its total was about A's, of which the one Jacobian took 2549 s.
+Each B solve took 2–7 products, as at D 1291 h5.
+
 **Restart and reuse across harmonics** (`I1117-mm5/h7_B`, raw bda7429d). h7 by Newton–Krylov from run B's released
 h5 state loaded the preconditioner saved beside it (`--nk_pc auto`, layout hash checked, factored in 0.12 s) and formed
 none. It released h7 at outer 3 (target \|F\| 1.49×10⁻⁵⁵, harmonic-7 step 6.6×10⁻⁶⁴, pending dΔ −9.5×10⁻⁵¹) in 1549 s,
@@ -248,19 +265,19 @@ product. A stall stop after 10 products would have ended the drift 10⁻⁷ case
 
 ## 6. Recommendation
 
-Each pair ran on one machine (mm5, 2 threads, beside D 20000), from the two `rls.log`s:
+Each pair ran on mm5, beside D 20000, from the two `rls.log`s. B used 2 threads, and so did A, except at D 8000:
 
 | Case | A: qd Jacobians | B: Newton–Krylov, difference product | A / B | \|Δ_B − Δ_A\| |
 |---|---|---|---|---|
 | D 1291, M 32, h5 | 4303 s | 1540 s | 2.8 | 1.08×10⁻⁴⁸ (B's pending step) |
 | D 1291, M 32, h13 | 7057 s | 2266 s | 3.1 | 3.00×10⁻⁴⁴ (A's pending step) |
 | D 1291, M 48, h15 | 7380 s | 4030 s | 1.8 | 4.57×10⁻⁵¹ (B's pending step) |
-| D 8000, M 32, h5 | the ladder's, 6 threads | pending | | |
+| D 8000, M 32, h5 | 7362 s (the ladder's, 6 threads) | 8140 s | 0.9 at a third of the threads | 3.65×10⁻⁵⁰ (against A plus its pending step) |
 
-**Switch the far points to `--inner nk --target nk` at their next stage boundary** if criterion 5 passes. Each B
-released the same Δ as A, to within one run's own pending step, in a third to a half of A's time. It needs no new
-kernel: the difference product runs on the fastmul7 builds. The exact product (#1118) is no cheaper and less accurate,
-so it is not needed.
+**Switch the far points to `--inner nk --target nk` at their next stage boundary.** Each B released the same Δ as A,
+to within one run's own pending step. It took a third to a half of A's time at the same threads, and at D 8000 about
+A's time with a third of A's threads. It needs no new kernel: the difference product runs on the fastmul7 builds. The
+exact product (#1118) is no cheaper and less accurate, so it is not needed.
 
 How:
 
@@ -270,13 +287,15 @@ How:
 - **Options:** add `--inner nk --target nk` to the stage's `release_ls` line, which keeps `--res od`. The defaults are
   the tested ones (`--nk_jvp diff`, hexp 210, cap 25 products).
 - **Restarts:** the preconditioner saved beside each step state (`*_step_pc.npz`, 10.7 MB at M 32, 24 MB at M 48)
-  goes into the raw folder with the states. A restart from a step state loads it and forms no Jacobian.
+  goes into the raw folder with the states. A run started from a saved state loads the one beside it and forms no
+  Jacobian (tested from a released state, h7; a restart from a step state takes the same path, untested).
 - **What to watch:** each solve's product count in `nk.jsonl`. They grew with the harmonic and with M: 2–7 at M 32 h5,
   11–16 at h13, 17–23 at M 48 h15, against a cap of 25. A solve that reaches the cap forms a Jacobian again, and
   that step then costs A's plus up to 25 products. If that recurs at a point, go back to `--inner newton` at its next
   boundary.
 
-Not tested: D above 8000, M above 48, and harmonics above 15.
+Not tested: D above 8000, M above 48, and harmonics above 15. At D 8000 a product cost 82 s at 2 threads and a solve
+2–7 products, as at D 1291 h5, so the counts did not grow with D there.
 
 **Text for the README and the papers:** none. Neither the README nor ALGORITHM.md describes `release_ls`. If a sentence
 is wanted where the far points' method is written up: "`release_ls --inner nk --target nk` takes each Newton step by
