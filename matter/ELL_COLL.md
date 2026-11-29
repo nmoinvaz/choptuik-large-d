@@ -1,8 +1,9 @@
-# ℓ = 1 eigenvalues by global Chebyshev–Fourier collocation (#1116): design
+# ℓ = 1 eigenvalues by global Chebyshev–Fourier collocation (#1116): design and results
 
-The code is `solver/matter/ell_coll.py`. Raw output is in `I1116-<machine>/` of the raw-data repository. This note
-was written before any run on a real state. Its only data are the flat-background toys in `I1116-mac/toy/`
-and three measurements of the states (§4).
+The code is `solver/matter/ell_coll.py`. Raw output is in `I1116-mac/` and `I1116-macm3/` of the raw-data repository.
+Sections 1–6 were written before the runs they plan; each criterion is dated where it was added. Section 7 has the
+results, section 8 what this method shares with the shooting path, section 9 the issue's acceptance, and section 10
+proposed text for `matter/ELL.md`.
 
 ## 1. The problem
 
@@ -197,48 +198,7 @@ Pass criteria:
 - P-d: if P-c holds and |λ₁(241) − λ₁(193)| < 1e-3, λ₁ is compared with 0.0456 and 0.1178 as a provisional,
   unconverged reading. Otherwise the pilot reads nothing about #1112.
 
-## 7. Results (numerical evidence; written as the runs finish, latest 2026-11-29 00:5x UTC)
-
-Raw: `I1116-mac/` (toys, planted, checks, diagnostics) and `I1116-macm3/` (`kc31/`, `kc55/`, later `kc55d/`,
-`kc55z/`, `psmin/`). Each number below is in a log there.
-
-**Checks (§5.1, §5.2).**
-- Planted flat spectrum: PASS at n 14.3 and 21.3 (max errors 5e-12 and 2.5e-9), and in the mapped variable ζ (8e-11
-  and 6e-10). Both controls fail, as they must.
-- The linearization agrees with complex steps of the nonlinear residual to 1e-14 in every row family. Its control
-  (`lin`) fails with 8.8e-7.
-
-**k_c 31, D 10.5 (§5.3), on the state's background.**
-- λ₁ = 2.873006904952 at 385 points. 289 → 385 moves it by 2.2e-11, and P 12 against P 16 by 1.6e-10. The bar is
-  PASS.
-- That is 4.11e-7 below the shooting root of the same state (κ 0.7).
-- The gauge mode appears at the state's mean of 1 − c_x(1) (0.825080 against 0.8250).
-- Moving the horizon element (u_L 0.08 to 0.16) moves λ₁ by 1.7e-8. The state's horizon series and its RK continuation
-  meet at x_T with the state's own mismatch.
-
-**k_c 55, D 16 (§5.4).** The horizon element decides everything here. The second horizon solution has Re μ ≈ 4.7, so
-its exclusion has strength u_L^4.7. u_L is capped by how far the background's float64 series is valid: 5e-12 against
-the converged RK continuation at u 0.10, 6.8e-9 at 0.12 (`series_vs_rk_k35.log`).
-- u_L 0.08 (strength 7e-6): λ₁ drifts up with N_x by 1.3e-5 to 2.3e-5 per step and passes r₀ (2.2448814 at 193
-  points, 2.2449536 at 769). The eigenvector's top harmonic grows from 1e-4 to 1.4e-3. A finer basis approximates
-  the second horizon solution better.
-- u_L at a fixed 385 points: 2.2448818 (0.06), 2.2449169 (0.08), 2.2449474 (0.10), with the condition falling from
-  3.9e8 to 3.1e7. At u_L 0.12, beyond the series' validity, λ₁ jumps to 2.2452560.
-- u_L 0.10 (strength 2e-5):
-
-| points | λ₁ (K35) | λ₁ (chord-all) | chord-all − K35 | K35 − r₀ | condition (reduced) |
-|---|---|---|---|---|---|
-| 385 | 2.244947355895 | 2.244947356268 | +3.7e-10 | −1.6e-7 | 3.1e7 |
-| 577 | 2.244947329871 | 2.244947323694 | −6.2e-9 | −1.9e-7 | 2.8e8 |
-| 769 | 2.244947978074 | 2.244948009478 | +3.1e-8 | +4.6e-7 | 2.7e9 |
-
-Reading against the bars:
-- Two states (≤ 1e-8): PASS at 385 and 577 points, 3.1e-8 at 769. Against det M's ≥ 3.4e-3, the global eigenvalue
-  does not carry the strong-band sensitivity.
-- Against r₀ (≤ 2.0e-6): 1.6e-7 to 4.6e-7, PASS at every size.
-- N_x (≤ 1e-9): not met. 385 → 577 moves λ₁ by 2.6e-8, and 577 → 769 by +6.5e-7 in both states. The condition
-  grows about tenfold per step, and float64 rounding times that condition is of the size of the 769-point jump. Whether
-  the jump is rounding or discretization is tested by a second shift and other meshes at 673 and 785 points.
+### 6.1 After the first k_c 55 results (each entry written before the runs it plans)
 
 **The pilot is withdrawn** (t5, 2026-11-29 01:2x UTC), before it ran. At k_c 55 every run fits one model: λ₁ moves by
 about (background mismatch at x_T) / (horizon strength u_L^Re μ). The state's horizon series and its RK continuation
@@ -287,3 +247,155 @@ J2, and only on t5's word after win2's hp build). Up to 10 threads at Normal pri
 - J3: |λ₁(577) − λ₁(385)| and |λ₁(769) − λ₁(577)| ≤ 1e-8. If so, the drift was the junction mismatch, and a
   consistent background removes it. If not, the drift is intrinsic at strength 2e-5: the second horizon solution
   enters as N_x grows, and k_c 127 then needs U's strength well above that.
+
+## 7. Results (numerical evidence)
+
+Raw folders and commits: `I1116-mac/` (toys 814868ff7, planted f77eb76ec, checks 2b8d43787, diagnostics up to
+7d0993446) and `I1116-macm3/` (`kc31/` 02862bb7a, `kc55/` 48aafc1ff, `kc55d/`, `kc55z/`, `psmin/`, `kc55r/` ee4a8472c).
+Each number below is in a log there, with its table (`table.md`, from `tables.py`).
+
+**Checks (§5.1).**
+- Planted flat spectrum: PASS at n 14.3 and 21.3, both in u (max errors 5e-12 and 2.5e-9) and in the mapped
+  variable ζ (8e-11 and 6e-10), with no extra eigenvalue and the pencil regular. Both controls fail, as they must:
+  `plain` (errors about 4, 34–40 extra) and `noK` (singular pencil, σ_min/σ_max 5e-18 to 1e-18).
+- The linearization agrees with complex steps of the nonlinear residual to 1e-14 in every row family, at k_c 31 and
+  k_c 55. Its control `lin` fails (8.8e-7).
+- The condensed path reproduces the explicit one: λ₁ to every printed digit at k_c 31, and the background re-solve's
+  Newton iterates (Δ to 2e-11, λ₁ to 7e-11).
+
+**k_c 31, D 10.5, on the state's background (§5.3): converged.**
+
+| points | λ₁ | condition |
+|---|---|---|
+| 193 | 2.873006905372 | 3.6e5 |
+| 289 | 2.873006904930 | 6.6e5 |
+| 385 | 2.873006904952 | 1.0e6 |
+| 385 (P 16) | 2.873006905112 | 1.4e6 |
+
+- 289 → 385 points moves λ₁ by 2.2e-11, and P 12 against P 16 by 1.6e-10. PASS.
+- The shooting root of the same state, 2.873007316352 (κ 0.7), is 4.11e-7 higher.
+- The gauge mode lies at the state's mean of 1 − c_x(1) (0.825080 against 0.8250). The translation mode's residual is
+  2e-8.
+- u_L 0.08 to 0.16 moves λ₁ by 1.7e-8.
+
+**k_c 55, D 16, on K35's and chord-all's backgrounds (§5.4).**
+
+*The horizon junction decides it.* The horizon's second solution has Re μ ≈ 4.7, so the horizon element excludes it
+with strength U^4.7. At the junction x_T the background's horizon series meets its RK continuation with a mismatch.
+RK is converged to 1e-14, and the series agrees with it only to u ≈ 0.10 (5e-12 at 0.10, 6.8e-9 at 0.12;
+`series_vs_rk_k35.log`). λ₁ moves by about mismatch/strength. At 385 points:
+
+| horizon element | mismatch at x_T | strength | λ₁ | λ₁ − r₀ |
+|---|---|---|---|---|
+| u, u_L 0.06 | — | 2e-6 | 2.244881820143 | −6.6e-5 |
+| u, u_L 0.08 | — | 7e-6 | 2.244916897683 | −3.1e-5 |
+| u, u_L 0.10 | 5e-12 | 2e-5 | 2.244947355895 | −1.6e-7 |
+| u, u_L 0.12 | 6.8e-9 | 5e-5 | 2.245255988693 | +3.1e-4 |
+| ζ, U 0.10 | 3.4e-12 | 2e-5 | 2.244947355231 | −1.6e-7 |
+| ζ, U 0.14 | 2.7e-8 | 1e-4 | 2.245451065637 | +5.0e-4 |
+| ζ, U 0.18 | 2.8e-7 | 3.2e-4 | 2.246846248079 | +1.9e-3 |
+
+At u_L 0.08, λ₁ also drifts with N_x: 2.2448814, 2.2448941, 2.2449169, 2.2449380, 2.2449536 over 193 to 769 points.
+The eigenvector's top harmonic grows from 1e-4 to 1.4e-3.
+
+*u_L 0.10, both states:*
+
+| points (E, P) | λ₁ (K35) | λ₁ (chord-all) | chord-all − K35 | condition (reduced) |
+|---|---|---|---|---|
+| 385 (32, 12) | 2.244947355895 | 2.244947356268 | +3.7e-10 | 3.1e7 |
+| 577 (48, 12) | 2.244947329871 | 2.244947323694 | −6.2e-9 | 2.8e8 |
+| 673 (56, 12) | 2.244947474871 | — | — | 9.2e8 |
+| 769 (64, 12) | 2.244947978074 | 2.244948009478 | +3.1e-8 | 2.7e9 |
+| 769 (64, 12), σ 2.26 | 2.244947977991 | — | — | 2.7e9 |
+| 769 (48, 16) | 2.244948169438 | — | — | 5.6e9 |
+
+- The plateau at 385–577 points is **λ₁ = 2.24494734 ± 3e-8**, the full spread over N_x and the two states (mean
+  2.2449473414, spread 3.3e-8).
+- Beyond 577 points λ₁ rises again, by up to 6.5e-7 at 769 points. That rise is deterministic: another shift changes
+  λ₁ by 8.3e-11. It has the size of mismatch/strength (1.7e-7). N_x convergence to 1e-9 is not reached.
+
+*Beside the shooting values:*
+
+| method, background | λ₁ | − r₀ |
+|---|---|---|
+| this collocation, K35 and chord-all, u_L 0.10, 385–577 points (spread over N_x and states) | 2.24494734 ± 3e-8 | −1.8e-7 |
+| tail-drop matching (`ell_orth`), K35, κ 0.35 | 2.2449455100 | −2.0e-6 |
+| tail-drop matching, chord-all (K35's map) | 2.2449455094 | −2.0e-6 |
+| tail-drop κ extrapolation r₀ (#1111, κ 0.70–0.25) | 2.24494752 | 0 |
+| det M (#1101 hybrid), K35 | 2.24897 | +4.0e-3 |
+| det M, chord-all | in (2.2416, 2.2456) | |
+
+The collocation on K35's own background lies 1.83e-6 above the shooting root of that state and 1.8e-7 below r₀. So
+the spectral x-discretization of the perturbation removes most of the κ 0.35 shooting's error. The remaining
+1.8e-7 includes K35's own κ 0.35 background error, which this method keeps.
+
+*The ladder appears in the global discretization too.* The reduced problem's σ_min/σ_max (`psmin`; k_c 55: K35, 385
+points, u_L 0.10; k_c 31: 289 points):
+
+| z | 0 | 0.4 | 0.83 | 2.0 | 2.2449 | 2.5 | 2.873 |
+|---|---|---|---|---|---|---|---|
+| k_c 55 | 1.3e-15 | 4.1e-15 | 1.3e-14 | 2.7e-13 | 4.2e-13 | 8.5e-13 | — |
+| k_c 31 | 4.5e-13 | 4.7e-10 | 4.3e-13 | 2.7e-8 | — | 6.7e-8 | 4.2e-14 |
+
+At k_c 55 there are near-solutions at 1e-13 to 1e-15 for every real z. That is #1116's premise failing: the
+decaying-mode ladder enters a global basis as well. Near λ₁ the smallest singular value is no smaller than away
+from it, as for det M (ELL_ORTH). Shift-invert Arnoldi still separates λ₁, because it does not multiply every small
+singular value into its answer the way the determinant does.
+
+*A background re-solved in this discretization is out of reach at D 16.* Newton from K35 (u_L 0.10, 193 points)
+diverges from its first step: |R| goes 3.9e-7, 14, 2e4, 5e37, NaN, and Δ jumps from 1.0017134 to 1.0587. This is Δ's
+weak selection. ELL.md §6 measures |dΔ/dF| growing about fivefold per unit D from 3.8e5 at D 9. At k_c 31, D 10.5
+the same re-solve converges, but its Δ moves by +1.07e-5 along the weak valley and λ₁ by −6.1e-5 (81 points;
+`deltasplit` traces 96% of the shift to the 3e-11 residual of the continuity rows at x_T).
+
+**k_c 127, D 23 (§5.5): blocked, by the horizon condition rather than by size.**
+- R0's horizon series agrees with its RK continuation only to u 0.07 (5.6e-11; `series_vs_rk_r0.log`).
+- Re μ ≈ 9.6 there, so the strength is at most 0.07^9.6 ≈ 8e-12, smaller than the mismatch. By the k_c 55 model λ₁
+  would be uncertain at order 1, which is no answer to #1112 (R0 0.0456 against R2 0.1178).
+- A stronger element (ζ, U ≈ 0.2, strength 2e-7; planted test passed) needs a background consistent beyond u 0.07,
+  that is, one re-solved in this discretization. That fails already at D 16. The pilot was withdrawn before it ran.
+- Memory is not the block. The measured LU fill at k_c 127 is 10 b² nonzeros per point (smoke test, 25 points), so
+  241 points need about 13 GB and 445 points about 25 GB, within win2's 50 GB.
+
+## 8. What the two methods share, and what they do not
+
+Shared:
+- the field equations (`ell_equations.py`, checked symbolically);
+- the background state z (node states, centre and horizon data);
+- `DSSEll`'s maps that continue z between its nodes: the centre series, its RK4 steps from each node (at 4 times the
+  frozen density) and its horizon series. The horizon series supplies the background's Taylor coefficients in
+  u-mode; in ζ-mode they come from this code's own Newton on the horizon rows.
+
+Not shared: the τ transforms; the linearized operator; the x discretization (Chebyshev elements and an analytic
+horizon element, against RK4 multiple shooting with series at both ends); the regularity and constraint rows (K at
+the centre, the horizon recursion); the solver (sparse LU with shift-invert Arnoldi, against a determinant or the
+tail-drop matching); and the diagnostics (eigenvalue condition, pseudospectrum, harmonic profiles).
+
+The re-solve route would have reduced what is shared to the state as Newton's starting point, so that λ₁ would
+belong to the collocation's own background. The weak selection rules that out at D 16 and above.
+
+## 9. The issue's acceptance
+
+| item | result | verdict |
+|---|---|---|
+| the planted spectrum recovered, its control fails | errors ≤ 2.5e-9 (u) and ≤ 6e-10 (ζ); `plain` and `noK` fail | PASS |
+| k_c 55 within the Chebyshev convergence bar of the shooting value, or the discrepancy reported | plateau 2.24494734 ± 3e-8, 1.8e-7 from r₀ (§5.4 bar 2.0e-6: PASS); N_x convergence to 1e-9 not reached; beyond 577 points a deterministic rise up to 6.5e-7 from the horizon junction | discrepancy reported |
+| a stated result at k_c 127, or the size that blocks it, with memory figures | blocked by the horizon condition's strength (≤ 8e-12) against the background's junction mismatch (5.6e-11), not by size (25 GB at 445 points) | the block stated |
+| the two states at k_c 55 (§5.4) | 3.7e-10 and 6.2e-9 at 385 and 577 points (bar 1e-8); det M ≥ 3.4e-3 | PASS |
+
+## 10. Proposed text for matter/ELL.md §6 (not applied)
+
+**An independent check by global collocation (#1116, `ell_coll.py`, raw `I1116-mac/` and `I1116-macm3/`, numerical
+evidence).** Chebyshev elements in x and DSSEll's Fourier truncation in τ discretize the linearized ℓ = 1 operator on
+a shooting state's background. An analytic horizon element (the regular series) excludes the horizon's second
+solution p ~ u^μ. At k_c 31, D 10.5 λ₁ converges in N_x to 2e-10 (2.8730069050), 4.1e-7 below the κ 0.7 shooting
+root of the same state. At k_c 55, D 16 the horizon condition is weak (strength u^4.7), and λ₁ moves by about the
+background's junction mismatch divided by that strength. With the element at u_L 0.10, where the state's float64
+series is still valid, λ₁ = 2.24494734 ± 3e-8 (spread over 385–577 points and two states). That is 1.8e-7 below the
+tail-drop κ extrapolation r₀ = 2.24494752 and 1.8e-6 above K35's own shooting root. K35 and chord-all agree to ≤
+6.2e-9, against det M's ≥ 3.4e-3. Beyond 577 points λ₁ rises again by up to 6.5e-7 (deterministic), so it is not
+converged in N_x to better than that. The global discretization has near-solutions at σ_min/σ_max 1e-13 to 1e-15
+for every real z at k_c 55, the ladder of §6. An eigensolver separates λ₁ from them, and a determinant does not. At
+k_c 127, D 23 the method is blocked: the state's horizon series is valid only to u 0.07, a strength of 8e-12
+against a mismatch of 5.6e-11. Re-solving the background in the collocation's own discretization would remove the
+mismatch, but its Newton diverges along Δ's weak valley already at D 16.

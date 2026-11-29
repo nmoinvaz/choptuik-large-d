@@ -35,8 +35,22 @@ Commands (from solver/matter):
         background's residual in this discretization, and the translation mode's residual. Exit 1 if the
         linearization check exceeds 1e-8 relative.
     python ell_coll.py eig REC STATE D SIGMA [--nev=12] [--E= --P= --uL= --K=] [--out=OUT.jsonl] [--tag=]
-        eigenvalues nearest SIGMA, each with its residual, condition number and harmonic spectrum; appended to OUT.
-REC is a state's record (.jsonl, the line with this D) or a chord state's .map.json; STATE the .npy.
+                       [--condensed=1] [--zmap=R_m] [--hnewton=1] [--refine0=X0:F] [--left=0|1|all]
+        eigenvalues nearest SIGMA, each with its residual, condition number and harmonic spectrum; appended to OUT,
+        the eigenvector nearest SIGMA saved beside it (OUT_<tag>_vec.npz). --condensed=1 eliminates the horizon
+        element by its recursion (class Condensed; the condition is the reduced problem's); --zmap=R_m puts the horizon
+        element in zeta = u / (R_m + sqrt(R_m^2 + u^2)) with the background's series by this code's Newton
+        (--hnewton=1 does that in u); --refine0=X0:F puts a fraction F of the elements on [0, X0].
+    python ell_coll.py resolve REC STATE D SIGMA [the eig options] [--save=BG.npy]
+        Newton on this discretization's own background from the state (unknowns and Delta, the shooting's phase
+        condition), then eig on it. Converges at k_c 31, D 10.5; diverges at k_c 55, D 16 (Delta's weak selection).
+    python ell_coll.py psmin REC STATE D Z1,Z2,... [the eig options] [--out=]
+        sigma_min / sigma_max of the reduced problem at the real points Z (inverse and power iteration).
+    python ell_coll.py profile VEC.npz
+        where in x a saved eigenvector's harmonic bands live.
+REC is a state's record (.jsonl, the line with this D) or a chord state's .map.json; STATE the .npy. Results and
+their limits: matter/ELL_COLL.md section 7 (the horizon junction: lambda_1 moves by about the background's mismatch at
+x_T over the horizon condition's strength u_L^Re mu).
 
 References: L. N. Trefethen, Spectral Methods in MATLAB (SIAM, 2000), Chebyshev points and differentiation
 matrices; R. B. Lehoucq, D. C. Sorensen and C. Yang, ARPACK Users' Guide (SIAM, 1998), shift-invert Arnoldi;
