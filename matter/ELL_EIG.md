@@ -361,3 +361,36 @@ strong-band difference between R2 and chord035 (6.644e-11 to 2.836e-13). Their r
 **R4: stopped by its rule** (R3 failed). For the record, refined R1 (κ 0.5): robust bracket [0.09220336, 0.09252409],
 det-linear 0.09252066 (nonrobust), against 0.09500769 unrefined (−2.49e-3). The K25 root (macm3) was stopped after
 one evaluation; r0ref (laptop) is stopped by t5.
+
+## Summary (numerical evidence)
+
+| acceptance item of #1115 | result |
+|---|---|
+| `planted_ill` passes at 1e-13 and 1e-17 with the fix, fails without | PASS: the λ-independent lift, 12 of 12; `--mutate=nolift` exits 1 (`ell_eigs.floor_lift` passes too) |
+| k_c 55's λ₁ reproduced to 1e-8 | FAIL (R1). Exploratory and conditional: the size lift on M gives values 0.7e-6 to 2.6e-6 above the tail drop |
+| k_c 127: eigenvalues agreeing to 1e-6 across states, or a stated reason | no agreement; the reason below |
+| multisolver's planted tests pass and their controls fail | PASS: `eig` merged as multisolver 1607f10 (#31), with no release |
+
+**The reason at k_c 127.** λ₁ of M moves with state coordinates far below what F = 0 fixes in float64, and the
+discrete problem leaves some coordinates free:
+
+| measurement | state change | root change | per unit \|dz\| |
+|---|---|---|---|
+| #1112 (i), float64 chord on its own map (R0) | 8.1e-13 strong | 5.3e-4 | 6.6e8 |
+| R3, chord035 refined (double-double residual) | 1.692e-12 strong | −0.0453 | 2.7e10 |
+| R3, R2 one more step | 4.068e-13 strong | +3.09e-4 | 7.6e8 |
+| R3, chord035 one more step | 1.906e-13 strong | at least −0.017 | at least 9e10 |
+| #1112 (iii), R2 onto R0's map | 2.1e-9 strong (and the map) | 0.07 | 3.3e7 |
+
+- The double-double residual pins a state's strong band only as well as the Jacobian of the chord: 2e-13 to 4e-13
+  on R0's SVD, and to a strong residual of 5e-16 to 7e-16 on the state's own (R5).
+- Two such floor-clean states, R2 and chord035 on one map, still differ by 9.9e-7 in J's weak directions (the
+  selection pair) and 2.3e-7 in its null ladder, and by the 1.9e-13 strong shift those induce. Their roots differ by
+  at least 1e-3 (R5).
+- The float64 residual of these states also moves by 5% to 10% between platforms (the laptop's rebuild), against a
+  strong part of 5e-16 to 9e-13 in double-double.
+- So no eigensolver or solve conditioning can fix λ₁ of M at k_c 127. The eigenvalue is set by coordinates that the
+  state does not determine to the needed level.
+
+**What this does not show.** Whether the continuum λ₁ is well-conditioned. A formulation whose λ₁ does not depend on
+the free coordinates would decide it; #1116's global collocation is the independent check.
