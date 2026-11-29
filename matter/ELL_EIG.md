@@ -215,6 +215,19 @@ Real data:
     are reported as unused. A root on the laptop and one on macm3 can differ by the root determination's own
     1.8e-5 (#1112 (iv)), which is far below the κ steps (about 0.02 to 0.05) and is added to the per-point error.
 
+- **R5, the clean separation** (t5's go, 2026-11-29 02:50 UTC; written before its data). R2 and chord035 are
+  refined again, each on its own SVD, starting from R3's refined states (it 1). The Jacobian is the complex-step
+  `DSSEll.jacobian` at that state on its own map, as `svd_r0`; the stop rule is R3's. Then the det M root of each
+  (Rust block 12, tol 1e-6, bracket (0.07, 0.10)), the two in parallel.
+  - Power: the strong-band difference of the two re-refined states (`bands` on R0's SVD) must be at most 1e-14,
+    else R5 has no power and is reported as such.
+  - Reading: at the measured amplification of about 2.7e10 per unit |dz| and a strong difference near 1e-15, the
+    strong band alone predicts agreement within about 1e-4.
+    - Roots within 1e-4: the leftover strong-band difference carried R3's gap.
+    - Roots more than 1e-3 apart: the weak and null coordinates are implicated (they are then the only difference
+      that is large enough).
+    - In between: inconclusive.
+
 Every value the λ-independent lift gives on real data (R1, R2) is labeled *conditional on the reduced operator* here
 and in the posts: it is M's eigenvalue only if the couplings between λ₁ and the lifted floor are negligible in the
 exact problem.
