@@ -279,3 +279,11 @@ J2, and only on t5's word after win2's hp build). Up to 10 threads at Normal pri
 - W4: λ₁ is quoted with max(|λ(445) − λ(241)|, |λ(R0) − λ(R2)|, 2e-14 × condition) as its uncertainty (an estimate,
   not an enclosure). The last term is the float64 rounding level measured at k_c 55.
 - W5, for #1112: λ₁ is read against R0's det M root 0.0456 and R2's 0.1178 only if the W4 uncertainty is below 1e-3.
+
+**N_x on a re-solved background** (k_c 55, written before it runs). On K35's own background at u_L 0.10, λ₁ steps by
+−2.6e-8, +1.45e-7 and +5.0e-7 over 385, 577, 673 and 769 points. A second shift at 769 points changes λ₁ by only
+8.3e-11, so the steps are deterministic and not rounding. K35 is re-solved (condensed Newton) at u_L 0.10 on 385,
+577 and 769 points.
+- J3: |λ₁(577) − λ₁(385)| and |λ₁(769) − λ₁(577)| ≤ 1e-8. If so, the drift was the junction mismatch, and a
+  consistent background removes it. If not, the drift is intrinsic at strength 2e-5: the second horizon solution
+  enters as N_x grows, and k_c 127 then needs U's strength well above that.
