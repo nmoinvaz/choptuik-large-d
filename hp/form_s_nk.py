@@ -757,6 +757,86 @@ def cmd_bitcmp(argv):
     return 0 if ok else 1
 
 
+def cmd_jvpprec(argv):
+    """jvpprec STATE OUTDIR [--harm 5 --kmax 13 --threads 2 --jac_from DUMP]: the error of the exact product for
+    jvp_s_check's pseudo-random v (default_rng(1117), entries in (-1, 1)) at the inner system of --harm. jvp_s at 2
+    and 4 parts and the 2- and 4-part Jacobians times v (summed at 100 digits) are each compared with jvp_s at 8 parts,
+    per row relative to s_i = sum_j |J_ij v_j| (jvp_s_check's measure) and relative to max_i s_i (global). rho_i =
+    sum_j colmax_j |v_j| / s_i is how much smaller row i is than its columns. A diagnostic: no bar."""
+    import mpmath as mp
+    from form_s import base_solver
+    from raw_out import pop_allow, require_raw
+    argv = list(argv)
+    allow = pop_allow(argv)
+    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", jac_from=""))
+    path, outdir = pos[0], pos[1]
+    os.makedirs(outdir, exist_ok=True)
+    log = os.path.join(outdir, "nk_jvpprec.jsonl")
+    require_raw(log, allow=allow)
+    z8, meta, s_in, _ = systems(path, int(o["harm"]), int(o["kmax"]), int(o["threads"]))
+    base, mu = base_solver(s_in)
+    L = len(z8[0])
+    v = np.random.default_rng(1117).uniform(-1.0, 1.0, L)
+    tm = {}
+
+    def zp(n):
+        return [np.ascontiguousarray(z8[q]) for q in range(n)]
+
+    def jvp(n):
+        t0 = time.time()
+        out = base.jvp_s(zp(n), [v] + [np.zeros(L) for _ in range(n - 1)], mu)
+        tm[f"jvp{n}"] = round(time.time() - t0, 2)
+        return [np.asarray(p) for p in out[:n]]
+    cand = {"jvp_s 8": jvp(8), "jvp_s 2": jvp(2), "jvp_s 4": jvp(4)}
+    Js = {}
+    t0 = time.time()
+    Js[2] = [np.asarray(p) for p in base.jacobian_s(zp(2), mu)]
+    tm["jac2"] = round(time.time() - t0, 1)
+    if o["jac_from"]:
+        dj = np.load(o["jac_from"])  # a dump of the same system at the same state (form_s_nk.py dump)
+        dm = json.loads(str(dj["meta"]))
+        if dm["state"] != os.path.basename(path) or int(dm["harm"]) != int(o["harm"]):
+            raise SystemExit(f"{o['jac_from']} is a dump of another system or state")
+        Js[4] = [np.asarray(dj[f"jac4_{q}"]) for q in range(4)]
+    else:
+        t0 = time.time()
+        Js[4] = [np.asarray(p) for p in base.jacobian_s(zp(4), mu)]
+        tm["jac4"] = round(time.time() - t0, 1)
+    A0 = np.abs(Js[4][0])
+    s = A0 @ np.abs(v)
+    rho = (A0.max(axis=0) @ np.abs(v)) / np.where(s > 0, s, np.inf)
+    with mp.workdps(100):
+        vm = [mp.mpf(float(x)) for x in v]
+        ref = [mp.fsum(mp.mpf(float(p[i])) for p in cand["jvp_s 8"]) for i in range(L)]
+        sums = {}
+        for nm in ("jvp_s 2", "jvp_s 4"):
+            sums[nm] = [mp.fsum(mp.mpf(float(p[i])) for p in cand[nm]) for i in range(L)]
+        for n in (2, 4):
+            sums[f"J{n} v"] = [mp.fsum(mp.mpf(float(Jq[i, j])) * vm[j] for Jq in Js[n] for j in np.flatnonzero(Jq[i]))
+                               for i in range(L)]
+        err = {nm: np.array([float(abs(c[i] - ref[i])) for i in range(L)]) for nm, c in sums.items()}
+        cancel = float(max(s[i] / float(abs(ref[i])) for i in range(L) if ref[i] != 0))
+    print(f"jvpprec at {os.path.basename(path)}: D {meta['D_str']}, inner system of h{o['harm']}, L {L}; seconds "
+          f"{tm}; max_i s_i {s.max():.2e}, min_i s_i {s.min():.2e}, max_i rho_i {rho.max():.2e}, max_i s_i / |Jv_i| "
+          f"{cancel:.2e}", flush=True)
+    rec = dict(check="jvpprec", state=os.path.basename(path), D=meta["D_str"], harm=int(o["harm"]), seconds=tm,
+               s_max=float(s.max()), s_min=float(s.min()), rho_max=float(rho.max()), cancel=cancel, errs={},
+               utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+    ok = s > 0
+    for nm, e in err.items():
+        pr = np.where(ok, e / np.where(ok, s, 1.0), 0.0)
+        i = int(np.argmax(pr))
+        r = dict(per_row=float(pr.max()), glob=float(e.max() / s.max()), row=i, s_row=float(s[i]),
+                 rho_row=float(rho[i]), rows_over_1e_28=int(np.count_nonzero(pr > 1e-28)),
+                 rows_over_1e_58=int(np.count_nonzero(pr > 1e-58)))
+        rec["errs"][nm] = r
+        print(f"  {nm} against jvp_s 8: per row {r['per_row']:.2e} (row {i}, s_i {r['s_row']:.2e}, rho_i "
+              f"{r['rho_row']:.2e}), global {r['glob']:.2e}; rows over 1e-28 {r['rows_over_1e_28']}, over 1e-58 "
+              f"{r['rows_over_1e_58']}", flush=True)
+    write(log, rec)
+    return 0
+
+
 def cmd_probe(argv):
     from multidouble import od_axpy, qd_axpy
     from raw_out import pop_allow, require_raw
@@ -830,8 +910,8 @@ def cmd_probe(argv):
 
 def main():
     cmd = sys.argv[1]
-    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare, dump=cmd_dump, bitcmp=cmd_bitcmp)[cmd](
-        sys.argv[2:])
+    return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare, dump=cmd_dump, bitcmp=cmd_bitcmp,
+                jvpprec=cmd_jvpprec)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
