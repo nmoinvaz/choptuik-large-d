@@ -257,10 +257,30 @@ def sderiv(X):
 
 # ------------------------------------------------------------------ the operator
 class Coll:
-    def __init__(self, tau, n, ell, mesh, vals, taylor, uL, K, plain=False, noK=False):
+    def __init__(self, tau, n, ell, mesh, vals, taylor, uL, K, plain=False, noK=False, zmap=None):
         self.tau, self.n, self.L = tau, float(n), ell * (ell + float(n) - 1)
         self.mesh, self.vals, self.taylor = mesh, vals, taylor
-        self.uL, self.K, self.plain, self.noK = float(uL), int(K), plain, noK
+        self.K, self.plain, self.noK = int(K), plain, noK
+        # the horizon element's variable w: u itself, or (zmap = R_m) zeta = u / (R_m + sqrt(R_m^2 + u^2)), the inverse
+        # of u = 2 R_m zeta / (1 - zeta^2), which maps the unit disc onto the plane cut along the imaginary axis from
+        # +-i R_m (where the background's horizon series has its nearest singularities). self.U is the element's reach
+        # in u (x_T = 1 - U); self.uL is its reach in w, the scale of the coefficients; Xs = x(w), Qs = du/dw ^ -1.
+        self.U = float(uL)
+        self.zmap = zmap
+        k = np.arange(self.K + 1)
+        if zmap:
+            Rm = float(zmap)
+            self.uL = self.U / (Rm + np.sqrt(Rm * Rm + self.U * self.U))
+            us = np.where(k % 2 == 1, 2 * Rm, 0.0)                         # u(zeta) = 2 R_m (zeta + zeta^3 + ...)
+            Xs = -us; Xs[0] += 1.0
+            i2 = np.where(k % 2 == 0, (-1.0) ** (k // 2), 0.0)              # 1 / (1 + zeta^2)
+            om2 = np.zeros(self.K + 1); om2[0] = 1; om2[2:3] = -2; om2[4:5] = 1   # (1 - zeta^2)^2
+            Qs = np.array([np.dot(om2[:j + 1], i2[j::-1]) for j in range(self.K + 1)]) / (2 * Rm)
+        else:
+            self.uL = self.U
+            Xs = np.zeros(self.K + 1); Xs[0] = 1.0; Xs[1:2] = -1.0
+            Qs = np.zeros(self.K + 1); Qs[0] = 1.0
+        self.Xs, self.Qs = Xs[:, None], Qs[:, None]
         b = tau.b
         self.nC = mesh.nc * b
         self.nT = 0 if plain else (self.K + 1) * b
@@ -340,31 +360,32 @@ class Coll:
         n, L, K = self.n, self.L, self.K
         P, M, A, C, Q = self.taylor
         d0 = np.zeros_like(A); d0[0] = 1.0
-        X = np.zeros_like(A); X[0] = 1.0; X[1] = -1.0
+        X = self.Xs + 0 * A
+        Qd = self.Qs + 0 * A
         A2 = cprod(A, A); Q2 = cprod(Q, Q); G = cprod(A2, Q2); H = cprod(A2, Q)
         F = (n - 1) * (A2 - d0) - 2 * L * G
         Ga = cprod(P, P) + cprod(M, M) + 2 * L * G + (n - 1) * (d0 - A2)
         dFa = 2 * (n - 1) * A - 4 * L * cprod(A, Q2)
         dFq = -4 * L * H
         dHa = 2 * cprod(A, Q); dHq = A2
-        XC = -C.copy(); XC[0] += 1.0; XC[1] -= 1.0                          # x - c
-        XP = C.copy(); XP[0] += 1.0; XP[1] -= 1.0                           # x + c
+        XC = X - C                                                          # x - c
+        XP = X + C                                                          # x + c
         W = cprod(X, XC); V = cprod(X, XP)
-        Pu, Mu = sderiv(P), sderiv(M)
+        Pu, Mu = cprod(Qd, sderiv(P)), cprod(Qd, sderiv(M))                 # d/du = Qs d/dw
         CF, CP, CM = cprod(C, F), cprod(C, P), cprod(C, M)
         T = {f: [] for f in FIELDS}                                         # (variable, kind, series)
-        T["p"] += [("p", "deriv", -W), ("p", "D", X), ("p", "prod", C - CF - (n / 2) * C), ("m", "prod", -(n / 2) * C),
+        T["p"] += [("p", "deriv", -cprod(W, Qd)), ("p", "D", X), ("p", "prod", C - CF - (n / 2) * C), ("m", "prod", -(n / 2) * C),
                    ("a", "prod", -cprod(CP, dFa) + L * cprod(C, dHa)),
                    ("c", "prod", cprod(X, Pu) - cprod(F, P) + P - (n / 2) * (P + M) + L * H),
                    ("q", "prod", -cprod(CP, dFq) + L * cprod(C, dHq))]
-        T["m"] += [("m", "deriv", -V), ("m", "D", X), ("m", "prod", CF - C + (n / 2) * C), ("p", "prod", (n / 2) * C),
+        T["m"] += [("m", "deriv", -cprod(V, Qd)), ("m", "D", X), ("m", "prod", CF - C + (n / 2) * C), ("p", "prod", (n / 2) * C),
                    ("a", "prod", cprod(CM, dFa) - L * cprod(C, dHa)),
                    ("c", "prod", -cprod(X, Mu) + cprod(F, M) - M + (n / 2) * (P + M) - L * H),
                    ("q", "prod", cprod(CM, dFq) - L * cprod(C, dHq))]
-        T["a"] += [("a", "deriv", -X), ("a", "prod", -Ga / 2 - 0.5 * cprod(A, 4 * L * cprod(A, Q2) - 2 * (n - 1) * A)),
+        T["a"] += [("a", "deriv", -cprod(X, Qd)), ("a", "prod", -Ga / 2 - 0.5 * cprod(A, 4 * L * cprod(A, Q2) - 2 * (n - 1) * A)),
                    ("p", "prod", -cprod(A, P)), ("m", "prod", -cprod(A, M)), ("q", "prod", -2 * L * cprod(A, H))]
-        T["c"] += [("c", "deriv", -X), ("c", "prod", -F), ("a", "prod", -cprod(C, dFa)), ("q", "prod", -cprod(C, dFq))]
-        T["q"] += [("q", "deriv", -X), ("p", "prod", -0.5 * d0), ("m", "prod", -0.5 * d0)]
+        T["c"] += [("c", "deriv", -cprod(X, Qd)), ("c", "prod", -F), ("a", "prod", -cprod(C, dFa)), ("q", "prod", -cprod(C, dFq))]
+        T["q"] += [("q", "deriv", -cprod(X, Qd)), ("p", "prod", -0.5 * d0), ("m", "prod", -0.5 * d0)]
         return T
 
     # ---- assembly
@@ -495,14 +516,15 @@ class Coll:
                         for c in range(1, min(j + 1 if f != "p" else j, K) + 1):
                             acc.setdefault((c, g), 0.0)
                             acc[(c, g)] = acc[(c, g)] + ser[j - c + 1] * c
-                    elif kind == "D":                                       # X (D + lam): (j, j) +, (j, j-1) -
+                    elif kind == "D":                                       # x(w) (D + lam): sum_c X_{j-c}
                         pg = PARF[fi[g]]
-                        for c, sgn in ((j, 1.0), (j - 1, -1.0)):
-                            if c < 0:
+                        for c in range(j + 1):
+                            xv = float(self.Xs[j - c, 0])
+                            if xv == 0.0:
                                 continue
                             sc = uL ** (rexp - c)
-                            put(r0, tcol(c, g), sgn * sc * tau.Dm[pg])
-                            diag(r0, tcol(c, g), tau.n[pg], -sgn * sc, "b")
+                            put(r0, tcol(c, g), xv * sc * tau.Dm[pg])
+                            diag(r0, tcol(c, g), tau.n[pg], -xv * sc, "b")
                 for (c, g), h in acc.items():
                     h = np.broadcast_to(h, (tau.N,))
                     if np.any(h != 0):
@@ -597,11 +619,31 @@ class Coll:
             raise NotImplementedError("residual: --mutate=plain")
         base, K, uL = self.nC, self.K, self.uL
         G = [Y[base + j * b: base + (j + 1) * b] for j in range(K + 1)]
+        E = self.taylor_nl(G)
+        for f_ in FIELDS:
+            i = fi[f_]
+            jmax = K if f_ == "p" else K - 1
+            for j in range(jmax + 1):
+                slot = j if f_ == "p" else j + 1
+                R[base + slot * b + off[i]: base + slot * b + off[i + 1]] = E[f_][j]
+        R[base + off[3]: base + off[4]] = G[0][off[3]:off[4]] - tau.spec(np.ones(tau.N), "even")   # c(tau, 1) = 1
+        for f_ in FIELDS:
+            i = fi[f_]
+            r0 = ((nc - 1) * b + off[0]) if f_ == "p" else (off[3] if f_ == "c" else base + off[i])
+            R[r0: r0 + tau.sizes[i]] = co[i][nc - 1] - sum(G[j][off[i]:off[i + 1]] for j in range(K + 1))
+        return R
+
+    def taylor_nl(self, G):
+        """the horizon element's nonlinear rows at the scaled coefficients G[j] (spectral, length b): E[f][j] in
+        coefficient space, scaled as the assembled rows (u_L^j for p, u_L^(j+1) otherwise)"""
+        tau, b, n, L, K, uL = self.tau, self.tau.b, self.n, self.L, self.K, self.uL
+        off = tau.off
         ser = [np.array([tau.phys(G[j][off[i]:off[i + 1]], PARF[i]) / uL ** j for j in range(K + 1)]) for i in range(5)]
         Dser = [np.array([tau.phys((G[j][off[i]:off[i + 1]] @ tau.Dm["odd"].T), "odd") / uL ** j for j in range(K + 1)])
                 for i in (0, 1)]
         P_, M_, A_, C_, Q_ = ser
-        X = np.zeros_like(A_); X[0] = 1.0; X[1] = -1.0
+        X = self.Xs + 0 * A_
+        Qd = self.Qs + 0 * A_
         d0 = np.zeros_like(A_); d0[0] = 1.0
         A2 = cprod(A_, A_); Q2 = cprod(Q_, Q_); H = cprod(A2, Q_)
         Fs = (n - 1) * (A2 - d0) - 2 * L * cprod(A2, Q2)
@@ -609,26 +651,47 @@ class Coll:
         W = cprod(X, X - C_); V = cprod(X, X + C_)
         CF = cprod(C_, Fs)
         E = {}
-        E["p"] = -cprod(W, sderiv(P_)) + cprod(X, Dser[0]) - cprod(CF, P_) + cprod(C_, P_) - (n / 2) * cprod(C_, P_ + M_) \
+        E["p"] = -cprod(cprod(W, Qd), sderiv(P_)) + cprod(X, Dser[0]) - cprod(CF, P_) + cprod(C_, P_) - (n / 2) * cprod(C_, P_ + M_) \
             + L * cprod(C_, H)
-        E["m"] = -cprod(V, sderiv(M_)) + cprod(X, Dser[1]) + cprod(CF, M_) - cprod(C_, M_) + (n / 2) * cprod(C_, P_ + M_) \
+        E["m"] = -cprod(cprod(V, Qd), sderiv(M_)) + cprod(X, Dser[1]) + cprod(CF, M_) - cprod(C_, M_) + (n / 2) * cprod(C_, P_ + M_) \
             - L * cprod(C_, H)
-        E["a"] = -cprod(X, sderiv(A_)) - 0.5 * cprod(A_, Ga)
-        E["c"] = -cprod(X, sderiv(C_)) - CF
-        E["q"] = -cprod(X, sderiv(Q_)) - (P_ + M_) / 2
-        for f_ in FIELDS:
-            i = fi[f_]
-            jmax = K if f_ == "p" else K - 1
-            for j in range(jmax + 1):
-                slot = j if f_ == "p" else j + 1
-                rexp = j if f_ == "p" else j + 1
-                R[base + slot * b + off[i]: base + slot * b + off[i + 1]] = tau.spec(E[f_][j], PARF[i]) * uL ** rexp
-        R[base + off[3]: base + off[4]] = G[0][off[3]:off[4]] - tau.spec(np.ones(tau.N), "even")   # c(tau, 1) = 1
-        for f_ in FIELDS:
-            i = fi[f_]
-            r0 = ((nc - 1) * b + off[0]) if f_ == "p" else (off[3] if f_ == "c" else base + off[i])
-            R[r0: r0 + tau.sizes[i]] = co[i][nc - 1] - sum(G[j][off[i]:off[i + 1]] for j in range(K + 1))
-        return R
+        XQ = cprod(X, Qd)
+        E["a"] = -cprod(XQ, sderiv(A_)) - 0.5 * cprod(A_, Ga)
+        E["c"] = -cprod(XQ, sderiv(C_)) - CF
+        E["q"] = -cprod(XQ, sderiv(Q_)) - (P_ + M_) / 2
+        out = {}
+        for i, f_ in enumerate(FIELDS):
+            e = 0 if f_ == "p" else 1
+            out[f_] = np.array([tau.spec(E[f_][j], PARF[i]) * uL ** (j + e) for j in range(K + 1)])
+        return out
+
+    def taylor_newton(self, log=print, tol=1e-13, maxit=40):
+        """the background's horizon series in this element's variable, from its order-0 data (self.taylor[:, 0]): Newton
+        on taylor_nl, each step the order-by-order linear solve (HorizonRec at lam = 0) with the free data and c_0 fixed"""
+        tau, b, K, uL = self.tau, self.tau.b, self.K, self.uL
+        off = tau.off
+        G = [np.concatenate([tau.spec(self.taylor[i, j], PARF[i]) * uL ** j for i in range(5)]) for j in range(K + 1)]
+        hist = []
+        for it in range(maxit):
+            E = self.taylor_nl(G)
+            rT = {f: np.zeros((K + 1, 1, tau.sizes[i])) for i, f in enumerate(FIELDS)}
+            for i, f in enumerate(FIELDS):
+                for j in range(K + 1 if f == "p" else K):
+                    rT[f][j if f == "p" else j + 1, 0] = -E[f][j]
+            nr = max(float(np.max(np.abs(rT[f]))) for f in FIELDS)
+            hist.append(nr)
+            log(f"   horizon series Newton {it}: max|rows| {nr:.3e}")
+            if nr < tol or (it >= 3 and nr > 0.5 * hist[-2] and nr < 1e-9):
+                break
+            H = HorizonRec(self); H.factor(0.0)
+            no, ne = tau.n["odd"], tau.n["even"]
+            dX = H.solve(rT, (np.zeros((1, no)), np.zeros((1, ne)), np.zeros((1, no))), np.zeros((1, ne)))
+            for j in range(K + 1):
+                G[j] = G[j] + np.concatenate([dX[f][j, 0] for f in FIELDS])
+            for j in range(K + 1):
+                for i in range(5):
+                    self.taylor[i, j] = tau.phys(G[j][off[i]:off[i + 1]], PARF[i]) / uL ** j
+        return hist
 
     # ---- vectors
     def translation_vector(self):
@@ -673,8 +736,8 @@ class HorizonRec:
         self.C, self.tau, self.K, self.uL = C, C.tau, C.K, C.uL
         T = C.taylor_terms()
         sc = self.uL ** np.arange(self.K + 1)
-        self.terms = {f: [(g, kind, None if ser is None or kind == "D" else ser * sc[:, None]) for (g, kind, ser) in T[f]]
-                      for f in FIELDS}
+        self.terms = {f: [(g, kind, ser * sc[:, None]) for (g, kind, ser) in T[f]] for f in FIELDS}
+        self.xt = (C.Xs[:, 0] * sc)                                           # scaled x(w) for the D terms
         self.e = {f: (0 if f == "p" else 1) for f in FIELDS}               # rexp - j
         self.fi = {f: i for i, f in enumerate(FIELDS)}
         self.s0 = {}
@@ -703,9 +766,7 @@ class HorizonRec:
             elif kind == "D":
                 pg = PARF[self.fi[g]]
                 Dl = tau.Dm[pg].T
-                v = uL ** e * X[g][j]
-                if j >= 1:
-                    v = v - uL ** (e + 1) * X[g][j - 1]
+                v = uL ** e * np.einsum("c,cbn->bn", self.xt[j::-1], X[g][:j + 1])
                 out = out + v @ Dl + lam * v
         return tau.spec(acc, PARF[self.fi[f]]) + out if not np.isscalar(acc) else out
 
@@ -830,10 +891,11 @@ class Condensed:
         vC, X = self.split(v)
         wC = (sps.diags(self.rs) @ self.Bc) @ vC
         W = {f: np.zeros_like(X[f]) for f in FIELDS}
-        for j in range(C.K + 1):                                            # row (p, j): -(x_j - u_L x_{j-1})
-            W["p"][j] = -(X["p"][j] - (uL * X["p"][j - 1] if j >= 1 else 0))
+        xt = self.H.xt
+        for j in range(C.K + 1):                                            # row (p, j): -sum_c xt_{j-c} x_c
+            W["p"][j] = -np.einsum("c,cbn->bn", xt[j::-1], X["p"][:j + 1])
         for j in range(C.K):                                                # row (m, j), slot j + 1
-            W["m"][j + 1] = -uL * (X["m"][j] - (uL * X["m"][j - 1] if j >= 1 else 0))
+            W["m"][j + 1] = -uL * np.einsum("c,cbn->bn", xt[j::-1], X["m"][:j + 1])
         return wC, W
 
     def solve(self, wC, W):
@@ -993,7 +1055,8 @@ def planted(argv):
     xT = 1.0 if MUTATE == "plain" else 1 - uL
     mesh = Mesh(np.linspace(0, xT, E + 1), P)
     vals, taylor = bg_flat(mesh.x, K, N)
-    S = Coll(tau, n, 1, mesh, vals, taylor, uL, K, plain=MUTATE == "plain", noK=MUTATE == "noK")
+    zm = float(o["zmap"]) if "zmap" in o else None
+    S = Coll(tau, n, 1, mesh, vals, taylor, uL, K, plain=MUTATE == "plain", noK=MUTATE == "noK", zmap=zm)
     A, B = S.assemble()
     om = tau.om
     sigma = -2.7
@@ -1004,7 +1067,7 @@ def planted(argv):
     found = [z for z in lam if inbox(z)]
     errs = [float(np.min(np.abs(lam - p))) for p in planted_]
     extra = [z for z in found if np.min(np.abs(planted_ - z)) > 1e-6]
-    print(f"planted n {n} k_c {kc} omega {om:.4f} mutate {MUTATE or 'none'}: E {E} P {P} uL {uL} K {K}")
+    print(f"planted n {n} k_c {kc} omega {om:.4f} mutate {MUTATE or 'none'}: E {E} P {P} uL {uL} K {K} zmap {zm}")
     for p, e in zip(planted_, errs):
         print(f"  planted {p.real:+.1f}{p.imag:+.4f}i: nearest computed at {e:.2e}")
     print(f"  in the box: {len(found)} computed, {len(extra)} not planted {np.round(extra, 6)}")
@@ -1012,7 +1075,7 @@ def planted(argv):
     # singular pencil (a common null vector of A and B, e.g. the K-mode under --mutate=noK) can leave the shift-invert
     # eigenvalues right, so the eigenvalue bar alone does not see it (n 14.3, noK: max error 2e-12).
     tau1 = Tau(1, 8, Delta)
-    S1 = Coll(tau1, n, 1, mesh, *bg_flat(mesh.x, K, 8), uL, K, plain=MUTATE == "plain", noK=MUTATE == "noK")
+    S1 = Coll(tau1, n, 1, mesh, *bg_flat(mesh.x, K, 8), uL, K, plain=MUTATE == "plain", noK=MUTATE == "noK", zmap=zm)
     A1, B1 = S1.assemble(log=lambda s_: None)
     A1, B1 = A1.toarray(), B1.toarray()
     reg = []
@@ -1062,7 +1125,17 @@ def build_from_state(rec, st, D, o, log=print):
         vals[i] = tau.phys(tau.spec(vals[i], PARF[i]), PARF[i])
         taylor[i] = tau.phys(tau.spec(taylor[i], PARF[i]), PARF[i])
     taylor[3, 0] = 1.0                                                      # c(tau, 1) = 1 exactly (W_0 = 0)
-    C = Coll(tau, D - 2, 1, mesh, vals, taylor, uL, K, plain=plain, noK=MUTATE == "noK")
+    zm = float(o["zmap"]) if "zmap" in o else None
+    if zm or o.get("hnewton", "0") == "1":                                  # the horizon series by this code's Newton
+        taylor[:, 1:] = 0.0
+    C = Coll(tau, D - 2, 1, mesh, vals, taylor, uL, K, plain=plain, noK=MUTATE == "noK", zmap=zm)
+    if zm or o.get("hnewton", "0") == "1":
+        hist = C.taylor_newton(log=log)
+        binfo["hnewton"] = hist
+        ser = np.array([sum(C.taylor[i, j] * C.uL ** j for j in range(K + 1)) for i in range(5)])
+        binfo["hseries_vs_rk"] = float(np.max(np.abs(ser - vals[:, -1])))
+        log(f"horizon series (Newton, {'zeta' if zm else 'u'}) at x_T against the RK background there: "
+            f"{binfo['hseries_vs_rk']:.2e}")
     return C, S, z, info, binfo
 
 
