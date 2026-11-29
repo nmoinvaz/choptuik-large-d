@@ -15,6 +15,8 @@ Issue #1119, from 2026-11-28. Status words as in AGENTS.md. Every number below c
 3. The fix tiles such a pair into FFT pairs of at most 4096 terms per factor and prices the tiles in `cost()`. The
    result differs from the term-by-term sums only by the expansion's rounding; the tiles add at most `T_k 2^-14` of
    the precision's unit to the error (section 4, *proved* given the per-pair bound of the module doc).
+4. The tiling removes the cliff and not the growth: at D 50000 the residual is 73.5% faster at ks 27918, and from
+   ks 27918 to 51000 it takes 3.419 times as long (slope 2.04). *Numerical evidence*, section 6.
 
 ## 1. The profile
 
@@ -109,7 +111,40 @@ Timing and residual checks in hp follow in section 6.
 
 ## 6. Timings and the hp residual
 
-To follow.
+One octo-double residual of the D 50000 state `start_kc260.npz`, `HP_HORIZON_RELAXED=1`, `--threads=4 --parts=8`, nice
+19, one job at a time on dh610, which is shared with other jobs. Old: multidouble 09f1118. New: the same plus the
+tiling (`src` equal to `release/5.1` at 0d9c688). Raw: `I1119-dh610/gate_d50000/` and `I1119-dh610/d6666_ks8600/`
+(raw-data commit a98bccc40); `time_vs_ks.svg` there graphs the table.
+
+| state | ks | build | residual | s per order | max RSS |
+|---|---|---|---|---|---|
+| D 50000 | 27918 | old | 4931.4 s | 0.1766 | 2404 MB |
+| D 50000 | 27918 | new | 1305.7 s | 0.0468 | 2385 MB |
+| D 50000 | 51000 | new | 4463.7 s | 0.0875 | 4135 MB |
+| D 6666 | 8600 | old | 797.3 s | 0.0927 | 765 MB |
+| D 6666 | 8600 | new | 772.0 s | 0.0898 | 765 MB |
+
+**The cliff is gone, the cost is not linear in ks.** At ks 27918 the new build takes 73.5% less time than the old, with
+the same memory. From ks 27918 to 51000 (1.827 times the orders) the new build takes 3.419 times as long: a log-log
+slope of 2.04, from two points, one run each (*numerical evidence*). A pair of more than 8192 terms per factor is now
+formed from tiles of at most 4096 terms, one tile product per pair of tiles, so the cost of the largest pairs grows with
+the square of their size. At ks 27918 the tiles are 266 tile products and 7.9% of the CPU time. Step 1 lowers the
+constant of the quadratic term; a slope nearer 1 needs a longer transform (section 7) or an NTT (#1120).
+
+**The hp residual is not bit-identical past the cliff.** At ks 27918, 91 of the 577 entries of the new residual differ
+in a bit from the old: the largest difference is 4.998e-124, which is 2.2e4 times 2^-424 = 2.308e-128 and 1.256e-119 of
+max|F|. The module's contract (section 4) is a per-pair error of at most 2^-prec of the pair's smallest term, not the
+bits of the term-by-term sums, so a difference of this size is expected where the old build formed 52 pairs term by
+term. How the per-product errors accumulate through the Taylor recurrence was not measured. The D 50000 state is not a
+ladder reference: a restart of a D 50000 run on this build needs the bit checks against stored references that AGENTS.md
+names, which this issue does not do. Controls of the comparison: old against the D 6666 residual differs in all 577
+entries, old against itself in none. At D 6666, ks 8600, no pair passes 8192 terms (0 tiles in all 267 profile rows) and
+the new residual is bit-identical to the old (0 of 577); the 3.2% gap in time is between two runs of the same work.
+
+Max RSS grows 1.73 times from ks 27918 to 51000 (1.83 times the orders), about linearly; step 3 measures where it goes.
+
+**Release.** The change is in multidouble main (#209) and `release/5.1` (#210). `release/5.1` is released as 5.2.0; this
+branch then pins `multidouble = "=5.2.0"` in `hp/Cargo.toml` and drops the `[patch]` to the series commits.
 
 ## 7. The digit width of the float FFT against its length (step 2)
 
