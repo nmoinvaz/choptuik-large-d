@@ -56,7 +56,7 @@ incremental = true
 strip = false
 
 # multidouble's series module (series::mullow, series::Relaxed, Lane::block_mul; #1096) and its tiling of pairs past 8192
-# terms (nmoinvaz/multidouble#210, release/5.1 at 0d9c688) until the release; then the version above is bumped and this
-# patch removed
+# terms (nmoinvaz/multidouble#210, release/5.1 at 0d9c688) and Relaxed::release_below (perf/relaxed-window-5.1 at c7ef0af)
+# until the release; then the version above is bumped and this patch removed
 [patch.crates-io]
-multidouble = { git = "https://github.com/nmoinvaz/multidouble", rev = "0d9c688f380caf66b8b6e9e11ed861e4c8d4b303" }
+multidouble = { git = "https://github.com/nmoinvaz/multidouble", rev = "c7ef0af4938559afd8da19a853c232513b3181ce" }
