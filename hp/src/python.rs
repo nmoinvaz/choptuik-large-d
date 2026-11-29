@@ -2184,10 +2184,31 @@ fn isa() -> &'static str {
     V8::ISA
 }
 
+/// start a new allocation peak (feature `memprof`)
+#[cfg(feature = "memprof")]
+#[pyfunction]
+fn memprof_reset() {
+    crate::memprof::reset();
+}
+
+/// (peak bytes, live bytes now, live bytes at the snapshot, big allocations dropped from the table, sizes, thread ids):
+/// the big (>= 1 MiB) allocations live at the snapshot nearest the peak (feature `memprof`)
+#[cfg(feature = "memprof")]
+#[pyfunction]
+fn memprof_report() -> (usize, usize, usize, usize, Vec<usize>, Vec<u32>) {
+    let r = crate::memprof::report();
+    (r.peak, r.live, r.snap_total, r.dropped, r.big.iter().map(|b| b.0).collect(), r.big.iter().map(|b| b.1).collect())
+}
+
 #[pymodule]
 fn _hpkernel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Solver>()?;
     m.add_function(wrap_pyfunction!(isa, m)?)?;
+    #[cfg(feature = "memprof")]
+    {
+        m.add_function(wrap_pyfunction!(memprof_reset, m)?)?;
+        m.add_function(wrap_pyfunction!(memprof_report, m)?)?;
+    }
     let _ = <DV as crate::lane::BaseLane>::TANGENT;
     Ok(())
 }
