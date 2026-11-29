@@ -110,10 +110,13 @@ impl<T: Lane, const B: usize> Prod<T, B> {
     /// sum_(i=lo..=hi) x_i y_(k-i)
     #[inline(always)]
     fn sum(&self, x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo: usize, hi: usize) -> Fl<T, B> {
-        match &self.0 {
+        let t = crate::trace::tick();
+        let v = match &self.0 {
             Some(r) => r.sum(x, y, k, lo, hi),
             None => cs_range(x, y, k, lo, hi),
-        }
+        };
+        crate::trace::acc(crate::trace::HZ_SUM, t);
+        v
     }
     /// whether the end of step e forms squares
     fn forms(&self, e: usize) -> bool {
@@ -306,12 +309,18 @@ pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: 
         }
         if k == 0 {
             kap0 = (-q[0]).addp(-n1);
+            let t = crate::trace::tick();
             let lu0 = slave_lu(de, omega.val().lane(0), &vals(&kap0)).expect("form S: the slaving LU of a Taylor step");
+            crate::trace::acc(crate::trace::TC_LU, t);
+            let t = crate::trace::tick();
             bb[0] = ssolve(de, ctx.dec.as_ref(), &lu0, &kap0, &(-(one.mulp(n1))), omega);
+            crate::trace::acc(crate::trace::TC_SSOLVE, t);
             lu = Some(lu0);
         } else {
             let rhs = cs_range(q, bb, k, 1, k);
+            let t = crate::trace::tick();
             bb[k] = ssolve(de, ctx.dec.as_ref(), lu.as_ref().expect("the step's LU"), &kap0, &rhs, omega);
+            crate::trace::acc(crate::trace::TC_SSOLVE, t);
         }
         ia[k] = inv_at(bb, ia, k);
         g[k] = (cs(c, ia, k) - c[k]).mulp(n1);
@@ -709,6 +718,9 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     let mut kap = z;
     let mut ib0 = z;
     for k in 0..=ks {
+        if k % 2048 == 0 {
+            crate::trace::mark("hz_k", k as i64);
+        }
         let kf = k as f64;
         uu[k] = qn[k].mul_pwr2(0.5);
         vv[k] = -uu[k];
@@ -722,11 +734,15 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
             // its rows sum to its own rounding, not to 0, and without the last term the Moebius values sat 1.7e-60 off
             // the u series at D 300 (I1098-dh610/mpcheck); FS_MUT_SPLIT leaves the term out again (the control)
             let rhs0 = if ctx.mutate == FS_MUT_SPLIT { q[0] } else { q[0] - dapply_c(de, ctx.dec.as_ref(), &one).mul_t(omega) };
+            let t = crate::trace::tick();
             xx[0] = ssolve(de, ctx.dec.as_ref(), lu_h, &kap, &rhs0, omega);
+            crate::trace::acc(crate::trace::HZ_SSOLVE, t);
             ib0 = one / (one + xx[0]);
         } else {
             let rhs = q[k] + pqx.sum(&q, &xx, k, 1, k);
+            let t = crate::trace::tick();
             xx[k] = ssolve(de, ctx.dec.as_ref(), lu_h, &kap, &rhs, omega);
+            crate::trace::acc(crate::trace::HZ_SSOLVE, t);
         }
         let gs = if k >= 1 {
             pcx.sum(&cc, &xx, k, 0, k).mulp(-n1) - pgx.sum(&gg, &xx, k, 0, k - 1)
@@ -762,7 +778,9 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
             - pcu.sum(&cc, &uu, k, 0, k).mulp(n1);
         // (k + 1)(1 - G_0) - n/2 as io k (2 h_0 c_1 + h_1 - e_1) - G_0 - (n/2 - 1), h_1 - e_1 = t_l
         let kappa = (io.mul(ts.add(two_h0.mul(cc[1]))).mulf(kf) - gg[0]).addp(-nh1);
+        let t = crate::trace::tick();
         let pk = psolve(ctx, &prep.h, k, &kappa, &(-r), omega).mul_pwr2(0.5);
+        crate::trace::acc(crate::trace::HZ_PSOLVE, t);
         uu[k] = uu[k] + pk;
         vv[k] = vv[k] + pk;
         if k >= 1 {
@@ -786,22 +804,25 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         qn[k + 1] = mul_recip(ctx, iq.mul(ak), k + 1);
         // the end of step k: every series final to order k - 1 (U' and V' too); the products' squares on threads
         if pvv.forms(k) {
+            let (t, _sp) = (crate::trace::tick(), crate::trace::span("hz_scope", k as i64));
             rayon::scope(|sc| {
-                sc.spawn(|_| pvv.step(&vv, &vv, k));
-                sc.spawn(|_| puv.step(&uu, &vv, k));
-                sc.spawn(|_| puu.step(&uu, &uu, k));
-                sc.spawn(|_| pcuv.step(&cc, &uvc, k));
-                sc.spawn(|_| pqx.step(&q, &xx, k));
-                sc.spawn(|_| pcx.step(&cc, &xx, k));
-                sc.spawn(|_| pgx.step(&gg, &xx, k));
-                sc.spawn(|_| phu.step(&hcm, &du, k));
-                sc.spawn(|_| phv.step(&hce, &dv, k));
-                sc.spawn(|_| pgu.step(&gg, &uu, k));
-                sc.spawn(|_| pgv.step(&gg, &vv, k));
-                sc.spawn(|_| pcu.step(&cc, &uu, k));
-                sc.spawn(|_| pcv.step(&cc, &dv, k));
+                sc.spawn(|_| { let _s = crate::trace::span("step_pvv", k as i64); pvv.step(&vv, &vv, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_puv", k as i64); puv.step(&uu, &vv, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_puu", k as i64); puu.step(&uu, &uu, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pcuv", k as i64); pcuv.step(&cc, &uvc, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pqx", k as i64); pqx.step(&q, &xx, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pcx", k as i64); pcx.step(&cc, &xx, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pgx", k as i64); pgx.step(&gg, &xx, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_phu", k as i64); phu.step(&hcm, &du, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_phv", k as i64); phv.step(&hce, &dv, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pgu", k as i64); pgu.step(&gg, &uu, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pgv", k as i64); pgv.step(&gg, &vv, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pcu", k as i64); pcu.step(&cc, &uu, k) });
+                sc.spawn(|_| { let _s = crate::trace::span("step_pcv", k as i64); pcv.step(&cc, &dv, k) });
             });
+            crate::trace::acc(crate::trace::HZ_STEP_SCOPE, t);
         } else {
+            let t = crate::trace::tick();
             for (p, x, y) in [
                 (&mut pvv, &vv, &vv),
                 (&mut puv, &uu, &vv),
@@ -819,6 +840,7 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
             ] {
                 p.step(x, y, k);
             }
+            crate::trace::acc(crate::trace::HZ_STEP_SERIAL, t);
         }
     }
     if ctx.mutate == FS_MAGSTATS {
@@ -888,6 +910,7 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
     }
 
     fn try_prepare(&self, zh: &[f64], zl: &[f64]) -> Result<SPrep, String> {
+        let _sp = crate::trace::span("prepare", 0);
         let ctx = self.0;
         let de = ctx.de.as_ref().ok_or("form S needs the even-sector d/dtheta (Solver.set_dmat_even)")?;
         let delta = delta_of(zh, zl);
@@ -916,10 +939,12 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
     }
 
     fn taylor_coeffs<T: Lane>(&self, x0: f64, g: &[T], w: &mut Work<T, B>) {
+        let _sp = crate::trace::span("tc", 0);
         taylor_coeffs_s(self.0, self.de(), x0, omega_of(self.0, g[0]), w);
     }
 
     fn left_state<T: Lane>(&self, _x: f64, data: &[Fl<T, B>], g: &[T], prep: &SPrep) -> multishoot::State<T, B> {
+        let _sp = crate::trace::span("left", 0);
         let ctx = self.0;
         let s = centre_series_s(ctx, self.de(), prep.lu_c.as_ref().expect("form S: the centre's LU"), &data[0], &data[1], omega_of(ctx, g[0]));
         let x = DD::from_f64(ctx.nodes[0]).mul_pwr2(1.0 / series_scale(ctx.nodes[0]));
@@ -927,6 +952,7 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
     }
 
     fn right_state<T: Lane>(&self, _x: f64, data: &[Fl<T, B>], g: &[T], prep: &SPrep) -> multishoot::State<T, B> {
+        let _sp = crate::trace::span("right", 0);
         let ctx = self.0;
         if ctx.hmob > 0.0 {
             let [p, m, c] = horizon_mob(ctx, self.de(), prep, &data[0], omega_of(ctx, g[0]));
@@ -1010,7 +1036,10 @@ pub fn jacobian_sub_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: 
 
 /// form S's residual in P, one scalar per row
 pub fn residual_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool) -> Result<Vec<P::Scalar>, String> {
-    ctx.shooting_s().residual::<P>(z, par)
+    crate::trace::begin();
+    let r = ctx.shooting_s().residual::<P>(z, par);
+    crate::trace::end();
+    r
 }
 
 /// form S's exact Jacobian in P (PARTS column-major part arrays with leading dimension ld, ld)
