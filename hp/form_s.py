@@ -1263,7 +1263,14 @@ def cmd_release_ls(argv):
     2.7e-22 along the near-null top harmonics. Below --tol the step is taken while it is accepted at a residual below
     --tol, and the release ends at a Delta floor (the pending Delta part falling by less than 10x in a step), logged as
     not released. An inner solve that ends at its floor stop counts as solved. Each accepted outer step's state is saved (release_ls_h<k>_D<D>_step.npz; --harm k from it
-    resumes, since the held values are read from the state). --res: the residual's precision (od, or qd)."""
+    resumes, since the held values are read from the state). --res: the residual's precision (od, or qd).
+    --inner nk: the inner held solves by Newton-Krylov (form_s_nk.NK.newton: GCR on difference jvps of octo-double
+    residuals, preconditioned by one reused Jacobian's QDLu); --target nk: the target step too (NK.step); both need --res
+    od, and default off (notes/FORM_S_NK.md). The preconditioner is saved beside each step state (_step_pc.npz) when
+    one was formed since the last save; --nk_pc PATH starts from a saved one, by default the _pc.npz beside the start
+    state when it exists. --nk_jvp diff (octo-double differences, the default) or exact (the kernel's jvp_s in
+    quad-double, PR #1118), --nk_hexp (h = 2^-hexp), --nk_central, --nk_max (products per solve), --nk_mutate
+    none|delta|scale (the jvp's controls)."""
     from octo_corrector import delta_digits, load_o, save_o
     from pinning import band_coeffs, band_field
     from raw_out import pop_allow, require_raw
@@ -1271,7 +1278,8 @@ def cmd_release_ls(argv):
     allow = pop_allow(argv)
     pos, o = opts(argv, dict(harm="5", outer="6", tol="1e-40", tol_h="1e-38", it_in="6", halvings="6", threads="2",
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
-                             ddelta="1e-25", inner_chord="1"))
+                             ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="210",
+                             nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff"))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
@@ -1302,6 +1310,16 @@ def cmd_release_ls(argv):
     meta["held_delta"] = o["held_delta"] or meta.get("held_delta") or (delta0 if harms[0] == 5 else None)
     npart = {"qd": 4, "od": 8}[o["res"]]
     step_s = {}  # the last outer step's seconds by Jacobian mode, for each step's predicted end
+    nk = None
+    if o["inner"] == "nk" or o["target"] == "nk":
+        if o["res"] != "od":
+            raise SystemExit("--inner nk and --target nk need --res od (the difference jvp is octo-double)")
+        from form_s_nk import NK
+        pcp = o["nk_pc"]
+        if pcp == "auto":
+            pcp = path[:-4] + "_pc.npz" if os.path.exists(path[:-4] + "_pc.npz") else ""
+        nk = NK(os.path.join(outdir, "nk.jsonl"), meta, hexp=int(o["nk_hexp"]), central=o["nk_central"] == "1",
+                max_products=int(o["nk_max"]), pc_path=pcp, mutate=o["nk_mutate"], jvp=o["nk_jvp"])
 
     def resid(sx, z):
         return sx.residual_s([np.ascontiguousarray(z[q]) for q in range(npart)])
@@ -1331,7 +1349,9 @@ def cmd_release_ls(argv):
             F = resid(s_tg, z8)
             nr = float(np.abs(np.asarray(F[0]) + np.asarray(F[1])).max())
             jk = jac_by.get(k, o["jac"])
-            if jk in ("qd", "dd", "qq"):
+            if nk is not None and o["target"] == "nk":
+                d, pmin, pmax = nk.step(s_tg, z8, F, k, f"h{k} outer {outer} target"), float("nan"), float("nan")
+            elif jk in ("qd", "dd", "qq"):
                 d, pmin, pmax = (qj_step(s_tg, z8, F, parts=2 if jk == "dd" else 4, solve="qd" if jk == "qq" else "dd"),
                                  float("nan"), float("nan"))
             else:
@@ -1368,9 +1388,13 @@ def cmd_release_ls(argv):
                     co_t = [(co[0][0] + lam * dk[0], co[0][1] + lam * dk[1])] + list(co[1:])
                 s_in = HeldS(s_in0, M, K, band_field(co_t, held_in, M, parts=8))
                 ich = o["inner_chord"] == "1" and jk in ("dd", "qd", "qq")
-                zt, conv, recs = newton_o_s(s_in, z8, float(o["tol"]), int(o["it_in"]) + (4 if ich else 0),
-                                            int(o["halvings"]), None, verbose=False, jac=jk, res=o["res"], chord=ich,
-                                            jstore=jst_in.setdefault(jk, {}) if ich else None)
+                if nk is not None and o["inner"] == "nk":
+                    zt, conv, recs = nk.newton(s_in, z8, float(o["tol"]), int(o["it_in"]), int(o["halvings"]), k - 2,
+                                               f"h{k} outer {outer} lam {lam:g} inner")
+                else:
+                    zt, conv, recs = newton_o_s(s_in, z8, float(o["tol"]), int(o["it_in"]) + (4 if ich else 0),
+                                                int(o["halvings"]), None, verbose=False, jac=jk, res=o["res"], chord=ich,
+                                                jstore=jst_in.setdefault(jk, {}) if ich else None)
                 floor = bool(recs and recs[-1].get("floor"))
                 Ft = resid(s_tg, zt)
                 nt = float(np.abs(np.asarray(Ft[0]) + np.asarray(Ft[1])).max())
@@ -1396,8 +1420,10 @@ def cmd_release_ls(argv):
                 lam *= 0.5
             if acc:
                 z8, co = zt, co_t
-                save_o(os.path.join(outdir, f"release_ls_h{k}_D{float(D):.4f}_step.npz"), z8,
-                       dict(meta, kfreeze=k - 2, held=held_in, step_harm=k, step_outer=outer, step_F=nt))
+                sp = os.path.join(outdir, f"release_ls_h{k}_D{float(D):.4f}_step.npz")
+                save_o(sp, z8, dict(meta, kfreeze=k - 2, held=held_in, step_harm=k, step_outer=outer, step_F=nt))
+                if nk is not None:
+                    nk.save_beside(sp)
             rec.update(trials=trials, accepted=acc, lam=lam if acc else 0.0, F_new=nt if acc else nr,
                        Delta=delta_digits(z8, 40), s=round(time.time() - t0, 1),
                        utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
@@ -1407,7 +1433,8 @@ def cmd_release_ls(argv):
                   f"(full step's dDelta {rec['dDelta_full']:+.2e}), lam {rec['lam']:g}, Delta {rec['Delta']} ({rec['s']} s)",
                   flush=True)
             step_s[jk] = rec["s"]
-            nxt = {"dd": "qd", "qd": "qq"}.get(jk)
+            # with --target nk there is no Jacobian precision to move to: the NK step escalates by itself
+            nxt = None if (nk is not None and o["target"] == "nk") else {"dd": "qd", "qd": "qq"}.get(jk)
             if acc and nt * 10.0 > nr and not (ndk < float(o["tol_h"]) or nt <= float(o["tol"])):
                 # floor stop of the outer iteration: an accepted step that cuts the target residual by less than 10x
                 # hands the harmonic to the next Jacobian precision, and at qq ends its release (not released)
@@ -1432,6 +1459,13 @@ def cmd_release_ls(argv):
                 break
         out = os.path.join(outdir, f"release_ls_h{k}_D{float(D):.4f}.npz")
         save_o(out, z8, dict(meta, kfreeze=k, held=held_tg))
+        if nk is not None:
+            nk.saved = False
+            nk.save_beside(out)
+            print(f"  h{k} nk totals: {nk.counts['solves']} solves, {nk.counts['products']} products, "
+                  f"{nk.counts['jvp_resid']} jvp residuals ({nk.counts['t_jvp']:.0f} s), preconditioner solves "
+                  f"{nk.counts['t_pc']:.0f} s, {nk.counts['refresh']} preconditioners formed "
+                  f"({nk.counts['t_form']:.0f} s)", flush=True)
         if k == kmax and rec.get("done"):
             # the full system (harmonics 1-13 free): its direct_s.jsonl record, the end state's check in the other
             # arithmetic (quad-double after an octo-double solve, octo-double after a quad-double one) and the held ->
@@ -1452,6 +1486,7 @@ def cmd_release_ls(argv):
             drec = direct_line(z8, m13, out, "full", rec.get("F"), o["res"], Fc, chk, held_to_full=dD,
                                ham={str(b): r for b, r in hc.items()}, tc=tc, commit=o["commit"],
                                extra=dict(released_from=os.path.basename(path), jac=o["jac"], kfreeze=kmax,
+                                          inner=o["inner"], target=o["target"],
                                           jac_by={str(a): b for a, b in jac_by.items()}, last_release_dDelta=dlast))
             with open(os.path.join(outdir, "direct_s.jsonl"), "a") as fh:
                 fh.write(json.dumps(drec) + "\n")
