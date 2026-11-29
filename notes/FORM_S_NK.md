@@ -94,7 +94,8 @@ Each is a check that can fail.
 
 Run A is the ladder's logged release (raw `I1098-mm5/ladder/D8000/rls`, mm5, 6 threads). It is not run again. It
 released h5 at a looser `--ddelta`, leaving the step dΔ = +5.0966×10⁻³² untaken (`release_ls.jsonl`). Run B runs on
-win2 at 2 threads (BelowNormal) from the same start state (`jump/jump_ks8600.npz`), with criterion 2's options. Pass:
+mm5, A's machine, at 2 threads (nice 10, beside D 20000), from the same start state (`jump/jump_ks8600.npz`, blob
+af968b8c), with criterion 2's options (moved from win2 by t5, 2026-11-29 05:44 UTC, before the run). Pass:
 
 - (a) B releases h5.
 - (b) |Δ_B − (Δ_A + A's pending step)| ≤ 10⁻⁴⁰ (`compare --a_pending 1`). At D 1291 h13 this reads 9.5×10⁻⁴⁹,
