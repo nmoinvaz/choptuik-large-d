@@ -94,11 +94,11 @@ Each is a check that can fail.
 
 | Criterion | Run (raw folder) | Measured | Verdict |
 |---|---|---|---|
-| 1, jvp | `I1117-dh610/jvpcheck/jvp2.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵) | PASS; control pending |
+| 1, jvp | `I1117-dh610/jvpcheck/jvp2.log`, `control_delta.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵); `--mutate delta`: Δ column 1.0 | PASS, control fires |
 | 2, release h5 | `I1117-mm5/h5_A`, `h5_B`, `compare.jsonl` | \|Δ_B − Δ_A\| 1.08×10⁻⁴⁸; B's target \|F\| 2.50×10⁻⁵⁰; inner solve 240 s against 908 s | PASS |
 | 4, control | `I1117-mm5/h5_ctl`, `compare.jsonl` | not released; \|ΔΔ\| 8.9×10⁻⁹; target \|F\| 3.85×10⁻¹⁴ | fires (all of (a)–(d) fail) |
 | 6, build | `I1117-dh610/bits/bitcmp.log` (raw 054f23a1d) | od residual and qd Jacobian: all 12 arrays bit for bit; `--mutate 51`: all 480 residual entries differ, part 0 by up to 5.0×10⁻⁶ | PASS, control fires |
-| 7, jvp_s, 2 parts | `I1117-dh610/jvp_s/check.log` | unit columns equal to `jacobian_s`'s (difference 0); random v 1.4×10⁻²⁰ (bar 10⁻²⁸) | FAIL |
+| 7, jvp_s | `I1117-dh610/jvp_s/check.log`, `control58.log` (raw 5290a601b) | unit columns equal to `jacobian_s`'s (difference 0) at 2 and 4 parts; random v 1.4×10⁻²⁰ (bar 10⁻²⁸) and 5.0×10⁻⁵⁴ (bar 10⁻⁵⁸); `--mutate 58`: Δ column 1.0, random v 0.15 | FAIL as written; the bars were below what the reference resolves (below); control fires |
 
 At hexp 210 every column but m_h is within 10⁻⁶³ of the Jacobian's. The m_h column stays near 6×10⁻⁵⁴ from hexp 210 to
 240, while the truncation falls by 2³⁰, so that level is the reference's, not the difference's. hexp 210 is the default.
@@ -142,6 +142,23 @@ ladder's own pending step there.
 The control (criterion 4, u's Δ entry dropped from the difference) took the target step with dΔ 1.4×10⁴⁵. The inner
 Newton step had |dz| 3.5×10⁷⁰. Every halving failed (the slaving LU of a Taylor step met a NaN pivot), so the step
 was rejected, and the central difference was rejected too. The inner solve did not converge and h5 was not released.
+
+**Criterion 7's miss** (`I1117-dh610/jvp_s/jvpprec.log`, `form_s_nk.py jvpprec`). The check's reference for the random
+v is J v, from the Jacobian at the same precision, summed at 80 digits, per row relative to s_i = Σ_j |J_ij v_j|.
+Against jvp_s(v) at 8 parts instead:
+
+| Product | 2 parts, per row | 2 parts, global | 4 parts, per row | 4 parts, global |
+|---|---|---|---|---|
+| jvp_s(v) | 3.1×10⁻²¹ | 3.1×10⁻²¹ | 2.3×10⁻⁵⁴ | 7.1×10⁻⁵⁵ |
+| J v (the check's reference) | 1.2×10⁻²⁰ | 5.0×10⁻²¹ | 2.7×10⁻⁵⁴ | 6.2×10⁻⁵⁵ |
+
+Global is max_i |error_i| / max_i s_i. So jvp_s is as accurate as the Jacobian it was checked against. The miss is
+this system's rounding, about 10¹¹ times double-double's unit and 5×10⁹ times quad-double's, and the reference shares
+it. Small rows are not the cause: the worst rows are within a factor 13–100 of their columns, and the global measure
+gives the same. The bars of 4b were set below what that reference resolves. They stay as written, so criterion 7
+fails. At 4 parts the exact product's error, 2×10⁻⁵⁴ per row, is the quad-double Jacobian's. That is above the
+octo-double difference's, which agrees with the Jacobian's columns to 10⁻⁶³ except m_h, where the Jacobian is the one
+off. The criterion 8 runs started on that ground (t5's condition), at 2 threads on dh610 beside D 32000.
 
 **Planted GCR** (`hp/form_s_nk_test.py`, on the Mac, seconds). A x = b with A = U diag(σ) Vᵀ, a bulk of σ from 1 to
 10⁻³ and 4 (or 6) near-null σ down to 10⁻³⁰. The preconditioner is the QDLu of A with two rows changed by 10⁻³ (the
