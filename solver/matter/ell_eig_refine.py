@@ -21,6 +21,12 @@ strong part of F_dd cannot fall below the rounding of z times |J|.
         must exit 1.
     python ell_eig_refine.py bands SVD.npz BASE.npy NAME=STATE.npy ...
         V^T (z - z_base) by band (strong, weak, null) for each state against BASE.
+    python ell_eig_refine.py jac STUB_OR_MAP STATE D OUT.npz
+        the residual and the complex-step Jacobian (DSSEll.jacobian, as i1101_weakdir.py jac) of the state on its own
+        system; a stub record or a .map.json (i1101_weakdir.py jac takes stub records only). Exit 3 if the state does
+        not rebuild its saved system.
+    python ell_eig_refine.py svd JAC.npz OUT.npz
+        its SVD (U, s, Vt), as i1101_weakdir.py svd.
 
 Reference: the chord (simplified Newton) method with a fixed factorization, e.g. C. T. Kelley, Iterative Methods for
 Linear and Nonlinear Equations (SIAM, 1995), ch. 5 *(unverified)*; double-double arithmetic as in ddnp.py."""
@@ -202,6 +208,31 @@ def bandscmd(argv):
     return 0
 
 
+def jaccmd(argv):
+    args, o = opts(argv)
+    src, st, D, outp = args[0], args[1], float(args[2]), args[3]
+    S, z, meta, same, msg = load(src, st, D)
+    print(msg + (": the saved system" if same else ": NOT the saved system"), flush=True)
+    if not same:
+        return 3
+    t0 = time.time()
+    F, J = S.jacobian(z)
+    np.savez(outp, F=F, J=J, z=z)
+    print(json.dumps(dict(out=outp, F=float(np.linalg.norm(F)), J_shape=list(J.shape), seconds=round(time.time() - t0, 1),
+                          steps=meta["steps"])), flush=True)
+    return 0
+
+
+def svdcmd(argv):
+    args, o = opts(argv)
+    J = np.load(args[0])["J"]
+    t0 = time.time()
+    U, s, Vt = np.linalg.svd(J)
+    np.savez(args[1], U=U, s=s, Vt=Vt)
+    print(f"svd {J.shape}: {time.time() - t0:.1f} s, s_max {s[0]:.6e}, s_min {s[-1]:.3e}", flush=True)
+    return 0
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    sys.exit({"refine": refinecmd, "bands": bandscmd}[cmd](sys.argv[2:]))
+    sys.exit({"refine": refinecmd, "bands": bandscmd, "jac": jaccmd, "svd": svdcmd}[cmd](sys.argv[2:]))
