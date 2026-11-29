@@ -330,10 +330,10 @@ strong-band difference between R2 and chord035 (6.644e-11 to 2.836e-13). Their r
 | state | det M root, unrefined | refined (it 1): robust bracket | det-linear root | status |
 |---|---|---|---|---|
 | chord035 | 0.12759127 | [0.08223922, 0.08258156] | 0.08228421 | nonrobust (4 evaluations of the restart) |
-| R2 | 0.11782491 | (0.08786222, 0.08872175), still converging | | |
+| R2 | 0.11782491 | [0.08786222, 0.08872175] | 0.08866400 | nonrobust (7 evaluations of the restart) |
 
-- The two robust brackets are disjoint: the roots differ by at least 5.3e-3, against the bar of 1e-5 (and 9.8e-3
-  unrefined).
+- The two robust brackets are disjoint. The det-linear roots differ by 6.380e-3, against the bar of 1e-5 (and
+  9.766e-3 unrefined).
 - What the data do and do not separate (corrected the same night; the first version said that the strong band does
   not carry the scatter, which they do not show). After refinement the states differ in three bands: strong
   2.836e-13, weak 9.865e-7, null 2.346e-7. The weak and null coordinates are J's selection pair and its
