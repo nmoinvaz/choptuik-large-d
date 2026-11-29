@@ -394,3 +394,22 @@ discrete problem leaves some coordinates free:
 
 **What this does not show.** Whether the continuum λ₁ is well-conditioned. A formulation whose λ₁ does not depend on
 the free coordinates would decide it; #1116's global collocation is the independent check.
+
+**Run notes, continued.** From about 05:00 UTC the root evaluations on macm3 slowed from about 1000 s to about
+2200 s, with three roots at once (load 3.8, RSS 2.5 GB, 2.5 GB and 4.7 GB, 1.5 GB of swap in use), most likely the
+Air's thermal limit. Earlier I put the roots at about 1 GB each; that was sampled between their peaks.
+
+## Proposed text for matter/ELL.md §6 (not applied)
+
+**λ₁ at k_c 127 is not fixed by the converged states (#1115, `ELL_EIG.md`, raw `I1115-mac/`, `I1115-macm3/`;
+numerical evidence).**
+- Every formulation that is exactly equivalent to the mode matrix M keeps M's eigenvalues. That covers per-harmonic
+  scaling, more shooting nodes, an orthonormal transfer and a matched split, and any eigensolver on M with any solve.
+- At k_c 127, D 23, M's root moves with the state by 6.6e8 to 9e10 per unit |dz| in the strong band of the state's
+  Jacobian. That is below the float64 residual's resolution: chord steps leave the strong coordinates uncertain by
+  about 1e-12 there.
+- A double-double residual, with chord steps on each state's own SVD, pins them to a strong residual of 5e-16 to 7e-16.
+- Two such states on one step map (R2 and chord035) still differ along the Jacobian's free directions, the selection
+  pair (9.9e-7) and the null ladder (2.3e-7), and their roots differ by at least 1e-3 (unrefined: 9.8e-3).
+- The root of M at k_c 127 is therefore set by coordinates the discrete solution leaves free, and no solver repairs
+  that. #1116's global collocation is the independent check of whether the growth rate itself is well-conditioned.
