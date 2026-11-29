@@ -97,6 +97,8 @@ Each is a check that can fail.
 | 1, jvp | `I1117-dh610/jvpcheck/jvp2.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵) | PASS; control pending |
 | 2, release h5 | `I1117-mm5/h5_A`, `h5_B`, `compare.jsonl` | \|Δ_B − Δ_A\| 1.08×10⁻⁴⁸; B's target \|F\| 2.50×10⁻⁵⁰; inner solve 240 s against 908 s | PASS |
 | 4, control | `I1117-mm5/h5_ctl`, `compare.jsonl` | not released; \|ΔΔ\| 8.9×10⁻⁹; target \|F\| 3.85×10⁻¹⁴ | fires (all of (a)–(d) fail) |
+| 6, build | `I1117-dh610/bits/bitcmp.log` (raw 054f23a1d) | od residual and qd Jacobian: all 12 arrays bit for bit; `--mutate 51`: all 480 residual entries differ, part 0 by up to 5.0×10⁻⁶ | PASS, control fires |
+| 7, jvp_s, 2 parts | `I1117-dh610/jvp_s/check.log` | unit columns equal to `jacobian_s`'s (difference 0); random v 1.4×10⁻²⁰ (bar 10⁻²⁸) | FAIL |
 
 At hexp 210 every column but m_h is within 10⁻⁶³ of the Jacobian's. The m_h column stays near 6×10⁻⁵⁴ from hexp 210 to
 240, while the truncation falls by 2³⁰, so that level is the reference's, not the difference's. hexp 210 is the default.
