@@ -110,3 +110,99 @@ Timing and residual checks in hp follow in section 6.
 ## 6. Timings and the hp residual
 
 To follow.
+
+## 7. The digit width of the float FFT against its length (step 2)
+
+Step 2 would raise `LMAX_LOG2` from 13 to 17, so that a pair of up to 65536 terms per factor is one convolution
+instead of tiles. The float FFT of `pair()` rounds each inverse value to an integer, so its digit width b (16 bits
+now) must keep the error under the rounding limit at the longer length L = 2^m. Items 1 and 2 of the required order
+(bound, worst-case measurement) are done here; nothing is switched on. Raw: `I1119-mac/bound/` (202797d25).
+
+### 7.1 What the check needs
+
+`pair()` rounds a value z to the integer r and rejects the pair if |z - r| >= 1/4 (the pair is then formed term by
+term). If the true error |z - c| (c the exact integer) is under 3/4, a pair that passes has r = c, because
+|c - r| < 3/4 + 1/4 = 1. So a proved B < 3/4 makes the result exact whatever the data, and B < 1/4 also means the check
+never rejects. Above B = 3/4 nothing is proved: a value may round to a wrong integer with |z - r| < 1/4 and pass.
+
+### 7.2 The bound
+
+Model: round to nearest in f64 with fma, no over- or underflow, u = 2^-53, a twiddle error of at most mu in modulus.
+n is the most digit products of one weight (at most t), la + lb - 1 <= L.
+
+```text
+rho   = (1 + sqrt 5) u + mu          one radix-2 stage: the sum (u), the product (sqrt 5 u), the twiddle (mu)
+eta   = (1 + rho)^m - 1              m stages, in the L2 norm of the transform
+eps   = sqrt 2 eta (1 + u) + u       the unpacked spectra of x and y, relative to their largest L2 norm
+kappa = 2 eps + eps^2 + 2 sqrt 2 n u (1 + eps)^2     the spectrum products and their fma chains
+K     = n 2^(2b-2) (L + 1)           digits at full magnitude 2^(b-1), L + 1 >= 2 sqrt(la lb)
+B     = K [ kappa + (1 + kappa) (u + eta) ]
+```
+
+Twiddles: mu = 5.66 u for the f64 `cos` and `sin` of the f64 angle -2 pi k / L, if libm is within 1 ulp (its accuracy
+is not stated for every platform). Tables from the crate's double-double `sin_cos` (7.85 u^2) rounded to nearest give
+mu = 0.71 u, hold on every platform, and gain up to one bit. `bound/fft_bound.py` computes B (hand derivation, as
+section 4: *proved* given the model; the sweep of 7.3 is the numerical check).
+
+### 7.3 Widths, proved and measured
+
+`bound/model` is a scalar copy of `pair()` (load, forward FFT, unpack, products, inverse FFT) against an exact
+Goldilocks NTT. Input: every digit at full magnitude 2^(b-1), the same slab in all t digits, y the reverse of x so the
+output at la - 1 adds |.| of every term, la = lb = L/2, eight sign patterns. 672 runs (octo-double, spread 128 bits,
+b = 16 to 10, L = 2^12 to 2^17, both twiddle tables): every worst |z - c| is under its B (`check.txt`).
+
+Worst measured |z - c| over the patterns (libm twiddles; B in brackets; [n] values rounded to a wrong integer):
+
+| L | b = 16 | b = 14 | b = 12 |
+|---|---|---|---|
+| 2^12 | 0.094 (8.3) | 0.0059 (0.59) | 0.00037 (0.046) |
+| 2^13 | 0.156 (17.7) | 0.012 (1.26) | 0.00095 (0.098) |
+| 2^14 | 0.375 (37.5) | 0.027 (2.66) | 0.0020 (0.21) |
+| 2^15 | 0.81 (79.3) [230] | 0.063 (5.6) | 0.0040 (0.44) |
+| 2^16 | 1.5 (167) [143278] | 0.125 (11.8) | 0.0093 (0.92) |
+| 2^17 | 4 (352) [4481617] | 0.25 (24.9) | 0.018 (1.9) |
+
+Widest b per length (bits; libm / double-double twiddles):
+
+| L | proved B < 1/4 | proved B < 3/4 | measured < 1/8 | measured < 1/4 |
+|---|---|---|---|---|
+| 2^12 | 13 / 13 | 14 / 14 | 16 / 16 | 16 / 16 |
+| 2^13 | 12 / 13 | 13 / 13 | 15 / 16 | 16 / 16 |
+| 2^14 | 12 / 12 | 13 / 13 | 15 / 15 | 15 / 16 |
+| 2^15 | 11 / 11 | 12 / 12 | 14 / 14 | 15 / 15 |
+| 2^16 | 10 / 11 | 11 / 12 | 13 / 14 | 14 / 14 |
+| 2^17 | 10 / 10 | 11 / 11 | 13 / 13 | 13 / 14 |
+
+The control: one bit wider than the measured width fails at every length (16 bits reach 0.375 at 2^14 and misround
+from 2^15).
+
+### 7.4 What follows
+
+1. The proof gives 14 bits only at 2^12. The shipped 16 bits at 2^13 are not proved either (B = 17.7, or 10.7 with
+   double-double tables; measured 0.156 and 0.109), and the 1/4 check is what protects them.
+2. B sits about 100 times above the measured worst at every length and width: the proof adds every rounding in the
+   same direction. Whether the roundings can align that far is not shown, so a tighter bound is open, not excluded.
+3. At D 50000 the spread cut keeps blocks under 5920 terms, so the largest pair at ks 27918 is 11839 terms (L = 2^14)
+   and at ks 51000 L <= 2^15. L = 2^16 and 2^17 matter only for D 100000.
+4. Narrower digits cost more digits (t = 36 at 16 bits, 40 at 14, 44 at 13, 52 at 11). `bound/cost_model.py` (the
+   crate's `pair_cost`), ns per product term, spread 128, octo-double, tiles of 4096 at 16 bits 3.49:
+
+| L | 16 bits | 14 | 13 | 12 | 11 |
+|---|---|---|---|---|---|
+| 2^13 | 3.49 | 4.08 | 4.53 | 5.00 | 5.63 |
+| 2^14 | 1.79 | 2.09 | 2.32 | 2.56 | 2.88 |
+| 2^15 | 0.92 | 1.07 | 1.19 | 1.31 | 1.48 |
+| 2^16 | 0.48 | 0.55 | 0.61 | 0.68 | 0.75 |
+| 2^17 | 0.25 | 0.28 | 0.31 | 0.35 | 0.39 |
+
+   Narrower digits (14 to 11 bits) cost 1.2 to 1.6 times per pair and stay 1.2 to 9 times under the tiles at 2^14
+   and above.
+
+### 7.5 The width rule
+
+Open. The widths are not applied, `LMAX_LOG2` stays 13, and a pair of 2^13 or fewer terms keeps its digits, so the bits
+of the stored references (D <= 8000, ks <= 8600) do not change. The options put to the coordinator: (A) hold, measure
+step 1 in hp first; (B) the proved widths above 2^13 (11 to 13 bits, double-double tables); (C) a measured rule above
+2^13 (worst measured under 1/8, libm / double-double tables: 15 / 15 bits at 2^14, 14 / 14 at 2^15, 13 / 14 at 2^16,
+13 / 13 at 2^17), a margin of 2 under the check but no proof; (D) an NTT
+(#1120). This section gets the chosen rule when there is one.
