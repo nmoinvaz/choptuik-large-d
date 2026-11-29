@@ -598,6 +598,40 @@ fn cvs<T: Lane, const B: usize>(s: &[Cst], y: &[Fl<T, B>], k: usize) -> Fl<T, B>
     acc
 }
 
+/// The coefficients of a horizon series that only orders k and k - 1 read: the last two, in a ring (`full` false), or
+/// all of them (`full` true, for the controls that read the whole series). Memory per series coefficient is what the
+/// large-ks Jacobian is made of (#1119 step 3), and the values are the same either way.
+struct Hist<T: Lane, const B: usize> {
+    v: Vec<Fl<T, B>>,
+    mask: usize,
+}
+
+impl<T: Lane, const B: usize> Hist<T, B> {
+    fn new(len: usize, full: bool) -> Self {
+        let z = Fl::<T, B>::zero();
+        if full {
+            Hist { v: vec![z; len], mask: usize::MAX }
+        } else {
+            Hist { v: vec![z; 2], mask: 1 }
+        }
+    }
+}
+
+impl<T: Lane, const B: usize> std::ops::Index<usize> for Hist<T, B> {
+    type Output = Fl<T, B>;
+    #[inline(always)]
+    fn index(&self, k: usize) -> &Fl<T, B> {
+        &self.v[k & self.mask]
+    }
+}
+
+impl<T: Lane, const B: usize> std::ops::IndexMut<usize> for Hist<T, B> {
+    #[inline(always)]
+    fn index_mut(&mut self, k: usize) -> &mut Fl<T, B> {
+        &mut self.v[k & self.mask]
+    }
+}
+
 /// Form S's horizon series in the Moebius variable t = (1 - z)/(1 + a z), z = x^2, a = ctx.hmob, scaled as tau =
 /// t/t_l so that the last node x_l is at tau = 1 (#1090; solver/inner_large_d/mobius_s.py's FormS.horizon, whose
 /// variable keeps the centre far from x_l, so the critical solution's series is no longer a minimal solution of its
@@ -650,7 +684,7 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     let rzo = if ctx.mutate == FS_MUT_ZREC { (amo * tso) * (o1 + OD::from_f64(2f64.powi(-60))) } else { amo * tso };
     let rz = Cst::of(rzo);
     // the order-k coefficient of z W from W_k, W_(k-1) and z W's order k - 1
-    let zrec = |w: &Vec<Fl<T, B>>, zw: &Vec<Fl<T, B>>, k: usize| -> Fl<T, B> {
+    let zrec = |w: &dyn std::ops::Index<usize, Output = Fl<T, B>>, zw: &Hist<T, B>, k: usize| -> Fl<T, B> {
         if k == 0 {
             w[0]
         } else {
@@ -674,6 +708,8 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     };
     let z = Fl::<T, B>::zero();
     let one = Fl::<T, B>::splat(DD::ONE);
+    // the series read only at orders k and k - 1 are rings, but for the controls that read all of them
+    let full = zcauchy || ctx.mutate == FS_MAGSTATS;
     let mut uu = vec![z; len];
     let mut vv = vec![z; len];
     let mut xx = vec![z; len];
@@ -682,14 +718,14 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     let mut q = vec![z; len];
     let mut du = vec![z; len];
     let mut dv = vec![z; len];
-    let mut qn = vec![z; len];
-    let mut vvc = vec![z; len];
+    let mut qn = Hist::<T, B>::new(len, full);
+    let mut vvc = Hist::<T, B>::new(len, full);
     let mut uvc = vec![z; len];
     let mut hcm = vec![z; len];
     let mut hce = vec![z; len];
     // z VV and z V, each order's final value (after P_k)
-    let mut zvvc = vec![z; len];
-    let mut zv = vec![z; len];
+    let mut zvvc = Hist::<T, B>::new(len, full);
+    let mut zv = Hist::<T, B>::new(len, full);
     // the Cauchy products (`Prod`): V V, U V, U U, c (U V), q X, c X, G X, hcm U', hce V', G U, G V, c U, c V'
     let mut pvv = Prod::<T, B>::new(ctx, len, false);
     let mut puv = Prod::<T, B>::new(ctx, len, false);
@@ -714,7 +750,7 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         vv[k] = -uu[k];
         vvc[k] = pvv.sum(&vv, &vv, k, 0, k);
         uvc[k] = puv.sum(&uu, &vv, k, 0, k);
-        let zvv = if zcauchy { cvs(&zs, &vvc, k) } else { zrec(&vvc, &zvvc, k) };
+        let zvv = if zcauchy { cvs(&zs, &vvc.v, k) } else { zrec(&vvc, &zvvc, k) };
         q[k] = (puu.sum(&uu, &uu, k, 0, k) + zvv).mul_pwr2(0.5) - pcuv.sum(&cc, &uvc, k, 0, k);
         if k == 0 {
             kap = (-q[0]).addp(-n1);
@@ -822,9 +858,9 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         }
     }
     if ctx.mutate == FS_MAGSTATS {
-        for (name, v) in [("u", &uu), ("v", &vv), ("c", &cc), ("G", &gg), ("x", &xx), ("q", &q), ("qn", &qn),
-                          ("du", &du), ("dv", &dv), ("vv", &vvc), ("uv", &uvc), ("hcm", &hcm), ("hce", &hce),
-                          ("zvv", &zvvc), ("zv", &zv)] {
+        for (name, v) in [("u", &uu), ("v", &vv), ("c", &cc), ("G", &gg), ("x", &xx), ("q", &q), ("qn", &qn.v),
+                          ("du", &du), ("dv", &dv), ("vv", &vvc.v), ("uv", &uvc), ("hcm", &hcm), ("hce", &hce),
+                          ("zvv", &zvvc.v), ("zv", &zv.v)] {
             let (lo, hi, zeros, bad) = mag_stats(&v[..=ks]);
             eprintln!("magstats ks {ks} {name}: min |x| {lo:.3e} max |x| {hi:.3e} zeros {zeros} not finite {bad}");
         }
