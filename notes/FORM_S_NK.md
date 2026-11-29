@@ -90,6 +90,22 @@ Each is a check that can fail.
    Control: `--mutate 58` must fail.
 8. Criteria 2–4 again with `--nk_jvp exact`.
 
+### 4c. Criterion 5 made exact before its run (2026-11-29 03:55 UTC)
+
+Run A is the ladder's logged release (raw `I1098-mm5/ladder/D8000/rls`, mm5, 6 threads). It is not run again. It
+released h5 at a looser `--ddelta`, leaving the step dΔ = +5.0966×10⁻³² untaken (`release_ls.jsonl`). Run B runs on
+win2 at 2 threads (BelowNormal) from the same start state (`jump/jump_ks8600.npz`), with criterion 2's options. Pass:
+
+- (a) B releases h5.
+- (b) |Δ_B − (Δ_A + A's pending step)| ≤ 10⁻⁴⁰ (`compare --a_pending 1`). At D 1291 h13 this reads 9.5×10⁻⁴⁹,
+  against 3.0×10⁻⁴⁴ without the step.
+- (c) B's final target max |F| ≤ 10⁻⁴⁸.
+- (d) B's mean seconds per inner solve are below A's. The two machines and A's three times as many threads are
+  reported beside it.
+
+Criteria 3 and 4 were not run again with the exact product (t5, 2026-11-29), since criterion 8 at h5 showed it no
+cheaper and no more accurate than the difference.
+
 ## 5. Results
 
 | Criterion | Run (raw folder) | Measured | Verdict |
