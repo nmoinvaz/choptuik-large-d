@@ -1,6 +1,6 @@
 # ℓ = 1 eigenvalues without det M: design (#1115)
 
-Status: design note, written before the prototype and before any run it judges. The diagnostics it cites are in
+Status: closed out on 2026-11-29 (numerical evidence); the design part was written before the prototype and before any run it judges. The diagnostics it cites are in
 `I1115-mac/diag/` of the raw-data repository (`ladder.py`, `ladder.log`). The issue is #1115; the notes it builds on
 are [ELL_ORTH.md](ELL_ORTH.md) (#1111 stage 2) and [ELL.md](ELL.md) §6.
 
@@ -362,6 +362,22 @@ strong-band difference between R2 and chord035 (6.644e-11 to 2.836e-13). Their r
 det-linear 0.09252066 (nonrobust), against 0.09500769 unrefined (−2.49e-3). The K25 root (macm3) was stopped after
 one evaluation; r0ref (laptop) is stopped by t5.
 
+**R3 complete, and R5's roots as they stand** (2026-11-29; raw `I1115-macm3/` 77acc4da5).
+
+| root | robust bracket | det-linear root |
+|---|---|---|
+| R3, R2 refined (it 1) | [0.08786222, 0.08872175] | 0.08866400 |
+| R3, R2 one more step (it 2) | [0.08880039, 0.08899266] | 0.08897334 (+3.09e-4) |
+| R3, chord035 refined (it 1) | [0.08223922, 0.08258156] | 0.08228421 |
+| R3, chord035 one more step (it 2) | (0.04749994, 0.06499988), stopped on t5's word | at least −0.017 |
+| R5, R2 on its own SVD | (0.08479815, 0.09660678), 4 evaluations | |
+| R5, chord035 on its own SVD | (0.07689951, 0.08379901), 4 evaluations | |
+
+- R3 fails both parts: agreement (6.380e-3 against 1e-5) and idempotence (R2 +3.09e-4, chord035 at least −0.017).
+- R5's two floor-clean states have disjoint brackets, so their roots are at least 9.99e-4 apart.
+- macm3 became unreachable between 06:20 and 06:50 UTC, while R5's roots ran. The close-out stands on the brackets
+  above (t5, 2026-11-29). If the roots finished, their values are added as a postscript.
+
 ## Summary (numerical evidence)
 
 | acceptance item of #1115 | result |
@@ -386,7 +402,7 @@ discrete problem leaves some coordinates free:
   on R0's SVD, and to a strong residual of 5e-16 to 7e-16 on the state's own (R5).
 - Two such floor-clean states, R2 and chord035 on one map, still differ by 9.9e-7 in J's weak directions (the
   selection pair) and 2.3e-7 in its null ladder, and by the 1.9e-13 strong shift those induce. Their roots differ by
-  at least 1e-3 (R5).
+  at least 9.99e-4 (R5).
 - The float64 residual of these states also moves by 5% to 10% between platforms (the laptop's rebuild), against a
   strong part of 5e-16 to 9e-13 in double-double.
 - So no eigensolver or solve conditioning can fix λ₁ of M at k_c 127. The eigenvalue is set by coordinates that the
@@ -412,6 +428,6 @@ numerical evidence).**
   about 1e-12 there.
 - A double-double residual, with chord steps on each state's own SVD, pins them to a strong residual of 5e-16 to 7e-16.
 - Two such states on one step map (R2 and chord035) still differ along the Jacobian's free directions, the selection
-  pair (9.9e-7) and the null ladder (2.3e-7), and their roots differ by at least 1e-3 (unrefined: 9.8e-3).
+  pair (9.9e-7) and the null ladder (2.3e-7), and their roots differ by at least 9.99e-4 (unrefined: 9.8e-3).
 - The root of M at k_c 127 is therefore set by coordinates the discrete solution leaves free, and no solver repairs
   that. #1116's global collocation is the independent check of whether the growth rate itself is well-conditioned.
