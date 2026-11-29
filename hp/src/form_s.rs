@@ -125,6 +125,12 @@ impl<T: Lane, const B: usize> Prod<T, B> {
             r.step(x, y, e);
         }
     }
+    /// the orders below k are read no more: the squares' sums of them are dropped
+    fn release_below(&mut self, k: usize) {
+        if let Some(r) = &mut self.0 {
+            r.release_below(k);
+        }
+    }
 }
 
 
@@ -856,6 +862,12 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
                 p.step(x, y, k);
             }
         }
+        // order k is read for the last time, but by pcv, which reads orders k - 2 to k of the next iteration's
+        for p in [&mut pvv, &mut puv, &mut puu, &mut pcuv, &mut pqx, &mut pcx, &mut pgx, &mut phu, &mut phv, &mut pgu,
+                  &mut pgv, &mut pcu] {
+            p.release_below(k + 1);
+        }
+        pcv.release_below(k.saturating_sub(1));
     }
     if ctx.mutate == FS_MAGSTATS {
         for (name, v) in [("u", &uu), ("v", &vv), ("c", &cc), ("G", &gg), ("x", &xx), ("q", &q), ("qn", &qn.v),
