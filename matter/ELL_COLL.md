@@ -259,3 +259,23 @@ in u at u_L 0.10 (K 60) and in ζ at U 0.16 (R_m 0.15, K 80). On the state's bac
 - J2: |λ₁(u, 0.10) − λ₁(ζ, 0.16)| ≤ 1e-7. If this fails, the mismatch model is wrong or the re-solve does not
   remove the mismatch, and the route is not taken to k_c 127.
 - Reported: each re-solve's Δ − Δ(K35), λ₁ − r₀, and λ₁ − λ₁ on the state's background at the same mesh.
+
+**The k_c 127 run on win2** (plan and criteria written before it runs; it starts only if the junction test passes
+J2, and only on t5's word after win2's hp build). Up to 10 threads at Normal priority and 50 GB, started by WMI
+`Win32_Process.Create` from a `.cmd` with `OPENBLAS_CORETYPE=Haswell` (AGENTS.md's OpenBLAS pitfall), raw output in
+`I1116-win2/`.
+- States: R0 (90d3e655, κ 0.7) and R2 (25ba3a91, κ 0.35), each re-solved in this discretization (`resolve
+  --condensed=1`) with the ζ-element: R_m 0.08, U 0.2, K 120. That gives ζ_U ≈ 0.68 against ζ ≈ 0.92 for the centre's
+  singular point, a ratio of 0.73, and strength 0.2^9.6 ≈ 2e-7.
+- Sizes: E 20 (241 points, about 13 GB by the measured 10 b² nonzeros per point), then E 37 (445 points, about 25 GB).
+  P 12, σ 0.08, nev 10. Wall caps 4 h and 8 h.
+- W1: each Newton converges (max|R| ≤ 1e-11, or a stall below 1e-10). Δ − Δ(state) is reported. It is a move along
+  the weak valley, not an error.
+- W2: R0 and R2 re-solved on one mesh are two starting points of one discrete problem. Their re-solved Δ and λ₁ are
+  reported side by side. If they differ by more than the 241 → 445-point change, Newton has landed at different
+  points of the weak valley, and that difference is λ₁'s valley uncertainty.
+- W3: every reported eigenvalue has relative residual ≤ 1e-10. The translation mode appears within 1e-3 of 0. The
+  eigenvalues in |λ − 0.08| < 0.06 are listed with their reduced condition and harmonic spectra.
+- W4: λ₁ is quoted with max(|λ(445) − λ(241)|, |λ(R0) − λ(R2)|, 2e-14 × condition) as its uncertainty (an estimate,
+  not an enclosure). The last term is the float64 rounding level measured at k_c 55.
+- W5, for #1112: λ₁ is read against R0's det M root 0.0456 and R2's 0.1178 only if the W4 uncertainty is below 1e-3.
