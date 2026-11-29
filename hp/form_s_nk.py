@@ -838,6 +838,46 @@ def cmd_jvpprec(argv):
     return 0
 
 
+def cmd_cost(argv):
+    """cost STATE OUTDIR [--harm 5 --kmax 13 --threads 2 --rounds 3]: the seconds of one product of each kind at the
+    inner system of --harm, interleaved over --rounds so that each kind sees the same load: the difference product
+    (Jvp, one octo-double residual), the exact product at 4 parts with its double-double remainder (JvpExact, for a u
+    with eight nonzero parts, as GCR's u has) and the exact product at 8 parts"""
+    from raw_out import pop_allow, require_raw
+    argv = list(argv)
+    allow = pop_allow(argv)
+    pos, o = opts(argv, dict(harm="5", kmax="13", threads="2", rounds="3"))
+    path, outdir = pos[0], pos[1]
+    os.makedirs(outdir, exist_ok=True)
+    log = os.path.join(outdir, "nk_cost.jsonl")
+    require_raw(log, allow=allow)
+    z8, meta, s_in, _ = systems(path, int(o["harm"]), int(o["kmax"]), int(o["threads"]))
+    L = len(z8[0])
+    t0 = time.time()
+    F8 = _o8(parts_n(s_in.residual_s(list(z8)), 8))  # the first call also sets up the solver
+    t_first = round(time.time() - t0, 2)
+    rng = np.random.default_rng(1117)
+    u = tuple([rng.uniform(-1.0, 1.0, L)] + [rng.uniform(-1.0, 1.0, L) * 2.0 ** (-53 * q) for q in range(1, 8)])
+    kinds = dict(diff=Jvp(s_in, z8, F8), exact=JvpExact(s_in, z8, parts=4), exact8=JvpExact(s_in, z8, parts=8))
+    tm = {k: [] for k in kinds}
+    for _ in range(int(o["rounds"])):
+        for k, jv in kinds.items():
+            t0 = time.time()
+            jv(u)
+            tm[k].append(round(time.time() - t0, 2))
+    rec = dict(check="cost", state=os.path.basename(path), D=meta["D_str"], harm=int(o["harm"]), L=L,
+               threads=int(o["threads"]), t_first_residual=t_first, seconds=tm, n_lo=kinds["exact"].n_lo,
+               load=os.getloadavg()[0] if hasattr(os, "getloadavg") else None,
+               utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+    write(log, rec)
+    print(f"cost at {os.path.basename(path)}: D {meta['D_str']}, inner system of h{o['harm']}, L {L}, {o['threads']} "
+          f"threads; first residual {t_first} s", flush=True)
+    for k, ts in tm.items():
+        print(f"  {k}: {', '.join(f'{x:.2f}' for x in ts)} s (median {float(np.median(ts)):.2f} s)", flush=True)
+    print(f"  exact's double-double remainder products: {kinds['exact'].n_lo}; load {rec['load']}", flush=True)
+    return 0
+
+
 def cmd_probe(argv):
     from multidouble import od_axpy, qd_axpy
     from raw_out import pop_allow, require_raw
@@ -912,7 +952,7 @@ def cmd_probe(argv):
 def main():
     cmd = sys.argv[1]
     return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare, dump=cmd_dump, bitcmp=cmd_bitcmp,
-                jvpprec=cmd_jvpprec)[cmd](sys.argv[2:])
+                jvpprec=cmd_jvpprec, cost=cmd_cost)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
