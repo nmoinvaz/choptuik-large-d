@@ -90,7 +90,7 @@ Each is a check that can fail.
    Control: `--mutate 58` must fail.
 8. Criteria 2–4 again with `--nk_jvp exact`.
 
-### 4c. Criterion 5 made exact before its run (2026-11-29 03:55 UTC)
+### 4c. Criterion 5 made exact before its run (2026-11-29 03:54 UTC)
 
 Run A is the ladder's logged release (raw `I1098-mm5/ladder/D8000/rls`, mm5, 6 threads). It is not run again. It
 released h5 at a looser `--ddelta`, leaving the step dΔ = +5.0966×10⁻³² untaken (`release_ls.jsonl`). Run B runs on
@@ -214,8 +214,8 @@ off. The criterion 8 runs started on that ground (t5's condition), at 2 threads 
 **Criterion 8** (`I1117-dh610/h5_Bexact`, `h5_Bdiff`, raw 073a05b94). The exact and the difference product took the same
 path: one preconditioner, 10 solves and 54 products, and the same Δ at every outer step to the 40 digits printed. The
 solves' GCR residuals differ in their last digits (5.158625948826003×10⁻³⁰ against 5.158625948825994×10⁻³⁰ at
-outer 0's second inner step), so the two products did differ. The load on dh610 rose from about 20 to 35 between the two
-runs, so their times do not compare. The products' seconds interleaved in one process (`cost/cost.log`, load 35, 2
+outer 0's second inner step), so the two products did differ. The load on dh610 was 18–22 during the exact run and
+23–28 during the difference run (uptime at 02:31, 03:04 and 03:38 UTC), so their times do not compare. The products' seconds interleaved in one process (`cost/cost.log`, load 35, 2
 threads, medians of 3):
 
 | Product | Seconds |
