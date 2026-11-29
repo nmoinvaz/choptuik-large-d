@@ -76,7 +76,7 @@ dependencies = [
 [[package]]
 name = "multidouble"
 version = "5.1.0"
-source = "git+https://github.com/nmoinvaz/multidouble?rev=1613695a6f5e819471735343e9065213de69b876#1613695a6f5e819471735343e9065213de69b876"
+source = "git+https://github.com/nmoinvaz/multidouble?rev=4108ddd7194176ad3e7481c7122406082fe16471#4108ddd7194176ad3e7481c7122406082fe16471"
 dependencies = [
  "rayon",
 ]
