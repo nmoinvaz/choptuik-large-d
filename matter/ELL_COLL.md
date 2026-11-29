@@ -239,3 +239,23 @@ Reading against the bars:
 - N_x (≤ 1e-9): not met. 385 → 577 moves λ₁ by 2.6e-8, and 577 → 769 by +6.5e-7 in both states. The condition
   grows about tenfold per step, and float64 rounding times that condition is of the size of the 769-point jump. Whether
   the jump is rounding or discretization is tested by a second shift and other meshes at 673 and 785 points.
+
+**The pilot is withdrawn** (t5, 2026-11-29 01:2x UTC), before it ran. At k_c 55 every run fits one model: λ₁ moves by
+about (background mismatch at x_T) / (horizon strength u_L^Re μ). The state's horizon series and its RK continuation
+meet at x_T with a mismatch that grows quickly with u_L (`series_vs_rk_k35.log`), and the strength is small. On R0's
+background at D 23 the series is valid only to u 0.07 (`series_vs_rk_r0.log`), so the strength is at most 8e-12
+against a mismatch of 5.6e-11. λ₁ would be uncertain at order 1, and the pilot could not settle #1112.
+
+**The route instead.** Re-solve the background in this discretization (`resolve`), so that it is consistent across
+x_T, and use the mapped horizon element, which allows U ≈ 0.2 at D 23 (strength about 2e-7). λ₁ then belongs to the
+collocation's own background, not to the shooting state's. That is part of what makes it independent of the
+shooting path: what is shared becomes the state as Newton's starting point only. The re-solve moves the background
+along Δ's weak valley, and each re-solve reports that move.
+
+**k_c 55 junction test** (written before it runs). K35 re-solved at 193 points (explicit), with the horizon element
+in u at u_L 0.10 (K 60) and in ζ at U 0.16 (R_m 0.15, K 80). On the state's background the analogous pair differs by
+5e-4 to 1.9e-3.
+- J1: both re-solves converge, to max|R| ≤ 1e-11 or a stall below 1e-10.
+- J2: |λ₁(u, 0.10) − λ₁(ζ, 0.16)| ≤ 1e-7. If this fails, the mismatch model is wrong or the re-solve does not
+  remove the mismatch, and the route is not taken to k_c 127.
+- Reported: each re-solve's Δ − Δ(K35), λ₁ − r₀, and λ₁ − λ₁ on the state's background at the same mesh.
