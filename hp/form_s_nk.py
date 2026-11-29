@@ -672,11 +672,12 @@ def run_summary(d, harm):
 
 
 def cmd_compare(argv):
-    """compare DIR_A DIR_B --harm K --tol T --bar B: pass criteria 2-4 of notes/FORM_S_NK.md for runs A (reference)
-    and B (Newton-Krylov) of one harmonic: (a) B released, (b) |Delta_B - Delta_A| <= bar, (c) B's last target |F| <=
-    tol, (d) B's mean seconds per inner solve below A's. Exit 1 when one fails."""
+    """compare DIR_A DIR_B --harm K --tol T --bar B [--a_pending 1]: pass criteria 2-5 of notes/FORM_S_NK.md for runs
+    A (reference) and B (Newton-Krylov) of one harmonic: (a) B released, (b) |Delta_B - Delta_A| <= bar, with
+    --a_pending 1 against Delta_A plus A's pending step (a logged run released at a looser --ddelta), (c) B's last
+    target |F| <= tol, (d) B's mean seconds per inner solve below A's. Exit 1 when one fails."""
     import mpmath as mp
-    pos, o = opts(argv, dict(harm="5", tol="1e-48", bar="1e-40", out=""))
+    pos, o = opts(argv, dict(harm="5", tol="1e-48", bar="1e-40", out="", a_pending="0"))
     k = int(o["harm"])
     A, B = run_summary(pos[0], k), run_summary(pos[1], k)
 
@@ -687,19 +688,25 @@ def cmd_compare(argv):
               f"last target |F| {r['F']:.2e}, pending dDelta {r['pending']:+.2e}, Delta "
               f"{mp.nstr(r['delta'], 50) if r['delta'] is not None else 'none'}; target steps {r['target_s']} s, inner "
               f"solves {r['inner_s']} s (mean {mean(r['inner_s']):.0f} s), total {r['total_s']:.0f} s", flush=True)
-    dd = float(abs(B["delta"] - A["delta"])) if A["delta"] is not None and B["delta"] is not None else float("inf")
+    da, lab = A["delta"], "Delta_A"
+    if o["a_pending"] == "1" and da is not None and A["pending"] is not None:
+        with mp.workprec(64 * 53):
+            da = A["delta"] + mp.mpf(A["pending"])
+        lab = "(Delta_A + A's pending step)"
+    dd = float(abs(B["delta"] - da)) if da is not None and B["delta"] is not None else float("inf")
     ca = B["released"]
     cb = dd <= float(o["bar"])
     cc = B["F"] is not None and B["F"] <= float(o["tol"])
     cd = mean(B["inner_s"]) < mean(A["inner_s"])
     ok = ca and cb and cc and cd
-    print(f"(a) B released: {'PASS' if ca else 'FAIL'}; (b) |Delta_B - Delta_A| {dd:.2e} against {o['bar']}: "
+    print(f"(a) B released: {'PASS' if ca else 'FAIL'}; (b) |Delta_B - {lab}| {dd:.2e} against {o['bar']}: "
           f"{'PASS' if cb else 'FAIL'}; (c) B's target |F| {B['F']:.2e} against {o['tol']}: {'PASS' if cc else 'FAIL'}; "
           f"(d) mean inner solve B {mean(B['inner_s']):.0f} s against A {mean(A['inner_s']):.0f} s "
           f"(x{mean(A['inner_s']) / mean(B['inner_s']):.2f}): {'PASS' if cd else 'FAIL'}; overall {'PASS' if ok else 'FAIL'}",
           flush=True)
     if o["out"]:
-        write(o["out"], dict(check="compare", harm=k, A=A["dir"], B=B["dir"], dDelta=dd, a=ca, b=cb, c=cc, d=cd, ok=ok,
+        write(o["out"], dict(check="compare", harm=k, A=A["dir"], B=B["dir"], dDelta=dd, a_pending=o["a_pending"] == "1",
+                             a=ca, b=cb, c=cc, d=cd, ok=ok,
                              A_inner_s=A["inner_s"], B_inner_s=B["inner_s"], A_target_s=A["target_s"],
                              B_target_s=B["target_s"], A_total_s=A["total_s"], B_total_s=B["total_s"],
                              A_F=A["F"], B_F=B["F"], A_pending=A["pending"], B_pending=B["pending"],
