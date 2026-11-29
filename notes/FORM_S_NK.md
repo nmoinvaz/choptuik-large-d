@@ -96,6 +96,7 @@ Each is a check that can fail.
 |---|---|---|---|
 | 1, jvp | `I1117-dh610/jvpcheck/jvp2.log`, `control_delta.log` | worst column 6.7×10⁻⁵⁴ at hexp 240, 8.0×10⁻⁵⁴ at 210 (bar 10⁻⁴⁵); `--mutate delta`: Δ column 1.0 | PASS, control fires |
 | 2, release h5 | `I1117-mm5/h5_A`, `h5_B`, `compare.jsonl` | \|Δ_B − Δ_A\| 1.08×10⁻⁴⁸; B's target \|F\| 2.50×10⁻⁵⁰; inner solve 240 s against 908 s | PASS |
+| 3, release h13 | `I1117-mm5/h13_A`, `h13_B`, `h13_compare.log` (raw a9302f74) | \|Δ_B − Δ_A\| 3.00×10⁻⁴⁴ (A's pending step); B's target \|F\| 1.61×10⁻⁷¹; inner solve 645 s against 873 s | PASS |
 | 4, control | `I1117-mm5/h5_ctl`, `compare.jsonl` | not released; \|ΔΔ\| 8.9×10⁻⁹; target \|F\| 3.85×10⁻¹⁴ | fires (all of (a)–(d) fail) |
 | 6, build | `I1117-dh610/bits/bitcmp.log` (raw 054f23a1d) | od residual and qd Jacobian: all 12 arrays bit for bit; `--mutate 51`: all 480 residual entries differ, part 0 by up to 5.0×10⁻⁶ | PASS, control fires |
 | 7, jvp_s | `I1117-dh610/jvp_s/check.log`, `control58.log` (raw 5290a601b) | unit columns equal to `jacobian_s`'s (difference 0) at 2 and 4 parts; random v 1.4×10⁻²⁰ (bar 10⁻²⁸) and 5.0×10⁻⁵⁴ (bar 10⁻⁵⁸); `--mutate 58`: Δ column 1.0, random v 0.15 | FAIL as written; the bars were below what the reference resolves (below); control fires |
@@ -130,6 +131,23 @@ So a difference product costs about 1/45 of a Jacobian.
 One preconditioner, formed at the first target step (kfreeze 5), served every solve, including the inner system's
 (kfreeze 3, the rank-2 change). No solve hit its cap. A's path is the ladder's: the same Δ after outer 0 to the 40
 digits printed. The two released Δ differ by B's own pending step.
+
+**Criterion 3 in detail** (D 1291, h13 from the ladder's h11 state, mm5, 2 threads, from the two `rls.log`s and
+`compare`):
+
+| | A: qd Jacobians, chord-free | B: Newton–Krylov, difference jvp |
+|---|---|---|
+| outer steps to release | 6 | 3 |
+| target steps (s) | 472, 448, 407, 453, 452, 451 | 455 (of which 409 the preconditioner), 243, 274 |
+| inner solves (s) | 1712, 885, 890, 437, 442 | 806, 484 |
+| products | none | 101 over 9 Krylov solves (2–16 each), 16.2 s each |
+| wall time | 7057 s | 2266 s |
+| released at | target \|F\| 6.51×10⁻⁶³, pending dΔ 3.00×10⁻⁴⁴ | target \|F\| 1.61×10⁻⁷¹, pending dΔ 8.83×10⁻⁵² |
+
+B released three outer steps sooner. A's last harmonic-13 steps shrink by 10⁻⁵ to 10⁻⁶ per outer step (3.45×10⁻²⁷,
+8.65×10⁻³³, 3.94×10⁻³⁸), and B's shrink quadratically (1.65×10⁻¹⁰, 4.49×10⁻²⁴, 7.36×10⁻⁴⁶). The inner solves gain
+less than at h5 (1.35× against 3.78×). After the first two, each Krylov solve took 11–16 products, against 2–7 at h5,
+and each product costs one octo-double residual.
 
 **Restart and reuse across harmonics** (`I1117-mm5/h7_B`, raw bda7429d). h7 by Newton–Krylov from run B's released
 h5 state loaded the preconditioner saved beside it (`--nk_pc auto`, layout hash checked, factored in 0.12 s) and formed
