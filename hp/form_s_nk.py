@@ -343,7 +343,7 @@ def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, he
     b4 = scale_parts(parts_n(F8, 4), -1.0 / a)
     jv = make_jvp(s, z8, F8, jvp=jvp, hexp=hexp, central=central, mutate=mutate)
     x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose)
-    info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2), jvp=type(jv).__name__)
+    info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2), jvp=type(jv).__name__, n_lo=getattr(jv, "n_lo", 0))
     return parts_n(scale_parts(x, a), 8), info
 
 
@@ -436,7 +436,8 @@ class NK:
         self._rec(dict(event="solve", tag=tag, kfreeze=kf, F=maxabs(F8), eta=eta, products=info["products"],
                        res=info["res"][-1] if info["res"] else None, change=info["changes"][-1] if info["changes"] else None,
                        converged=info["converged"], refreshed=refreshed, central=self.central, t_jvp=info["t_jvp"],
-                       t_pc=round(info["t_pc"], 2), s=info["s"], dDelta=float(np.asarray(d[0])[-1])))
+                       t_pc=round(info["t_pc"], 2), s=info["s"], dDelta=float(np.asarray(d[0])[-1]), jvp=info["jvp"],
+                       n_lo=info["n_lo"]))
         return d, info
 
     def step(self, s, z8, F, kf, tag, eta=ETA_MIN):
