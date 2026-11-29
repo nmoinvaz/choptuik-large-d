@@ -228,6 +228,15 @@ Real data:
       that is large enough).
     - In between: inconclusive.
 
+**R5's power check (2026-11-29 03:45 UTC, before its roots): fails as written.** Each state on its own SVD reaches a
+strong part of F_dd of 5.0e-16 (R2) and 7.1e-16 (chord035). Their strong-band difference is 3.692e-13 in R0's SVD
+basis and 1.857e-13 in each state's own, with weak 9.877e-7 and null 2.295e-7. Both states satisfy the strong equations
+to their floors, yet their strong coordinates differ by 1.9e-13. That is the second-order shift that the weak-band
+difference induces (|F″| |Δw|² of order 1e-12 over the strong singular values). The bar of 1e-14 could not be met
+while the free coordinates are held apart. So by its rule R5 has no power. Its roots are reported as the total
+effect on λ₁ of M of the free coordinates and the strong shift they induce, with floor noise removed, and not as a
+separation of the bands.
+
 Every value the λ-independent lift gives on real data (R1, R2) is labeled *conditional on the reduced operator* here
 and in the posts: it is M's eigenvalue only if the couplings between λ₁ and the lifted floor are negligible in the
 exact problem.
