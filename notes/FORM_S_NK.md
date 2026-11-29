@@ -100,6 +100,7 @@ Each is a check that can fail.
 | 4, control | `I1117-mm5/h5_ctl`, `compare.jsonl` | not released; \|ΔΔ\| 8.9×10⁻⁹; target \|F\| 3.85×10⁻¹⁴ | fires (all of (a)–(d) fail) |
 | 6, build | `I1117-dh610/bits/bitcmp.log` (raw 054f23a1d) | od residual and qd Jacobian: all 12 arrays bit for bit; `--mutate 51`: all 480 residual entries differ, part 0 by up to 5.0×10⁻⁶ | PASS, control fires |
 | 7, jvp_s | `I1117-dh610/jvp_s/check.log`, `control58.log` (raw 5290a601b) | unit columns equal to `jacobian_s`'s (difference 0) at 2 and 4 parts; random v 1.4×10⁻²⁰ (bar 10⁻²⁸) and 5.0×10⁻⁵⁴ (bar 10⁻⁵⁸); `--mutate 58`: Δ column 1.0, random v 0.15 | FAIL as written; the bars were below what the reference resolves (below); control fires |
+| 8, criterion 2 with `--nk_jvp exact` | `I1117-dh610/h5_Bexact`, `h5_Bdiff`, `h5_compare.log`, against `I1117-mm5/h5_A` | both release h5 with the same Δ to 50 digits, 1.08×10⁻⁴⁸ from A's (B's pending step); target \|F\| 2.50×10⁻⁵⁰; 54 products each; inner solve 479 s (exact) and 653 s (difference) on dh610 against A's 908 s on mm5 | (a)–(c) PASS; (d) PASS across machines only (dh610 the slower) |
 
 At hexp 210 every column but m_h is within 10⁻⁶³ of the Jacobian's. The m_h column stays near 6×10⁻⁵⁴ from hexp 210 to
 240, while the truncation falls by 2³⁰, so that level is the reference's, not the difference's. hexp 210 is the default.
@@ -177,6 +178,23 @@ gives the same. The bars of 4b were set below what that reference resolves. They
 fails. At 4 parts the exact product's error, 2×10⁻⁵⁴ per row, is the quad-double Jacobian's. That is above the
 octo-double difference's, which agrees with the Jacobian's columns to 10⁻⁶³ except m_h, where the Jacobian is the one
 off. The criterion 8 runs started on that ground (t5's condition), at 2 threads on dh610 beside D 32000.
+
+**Criterion 8** (`I1117-dh610/h5_Bexact`, `h5_Bdiff`, raw 073a05b94). The exact and the difference product took the same
+path: one preconditioner, 10 solves and 54 products, and the same Δ at every outer step to the 40 digits printed. The
+solves' GCR residuals differ in their last digits (5.158625948826003×10⁻³⁰ against 5.158625948825994×10⁻³⁰ at
+outer 0's second inner step), so the two products did differ. The load on dh610 rose from about 20 to 35 between the two
+runs, so their times do not compare. The products' seconds interleaved in one process (`cost/cost.log`, load 35, 2
+threads, medians of 3):
+
+| Product | Seconds |
+|---|---|
+| difference (one octo-double residual) | 34.6 |
+| exact, quad-double, with its double-double remainder | 41.5 |
+| exact, octo-double | 121.0 |
+
+Section 1's count, K + 1 = 6 dual passes against the Jacobian's 289 two-column passes, put the exact product near
+1/48 of a Jacobian, beside the difference's 1/45, and the measurement agrees: it saves nothing. It is also less
+accurate. The difference product needs no new build, so it stays the default.
 
 **Planted GCR** (`hp/form_s_nk_test.py`, on the Mac, seconds). A x = b with A = U diag(σ) Vᵀ, a bulk of σ from 1 to
 10⁻³ and 4 (or 6) near-null σ down to 10⁻³⁰. The preconditioner is the QDLu of A with two rows changed by 10⁻³ (the
