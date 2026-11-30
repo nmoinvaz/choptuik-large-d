@@ -75,7 +75,7 @@ none at j = 0. The controls replace n by 1.2n and 0.8n, and each must fail.
 |---|---|---|---|---|---|---|---|---|
 | D 250 | 0 | 422 | 149–421, all j = 1 | 0 | 0.0038, 0.0038, 0.0036, 0.0078 | 0.96 | 0.164, 0.255: FAIL, FAIL | PASS |
 | D 1000 | 8 | 900 | 599–899 | 0 | 0.3165, 0.3162, 0.3144, 0.3154 | 0.19, 0.19, 0.17, 0.14 | 0.165, 0.253 (U) | FAIL |
-| D 1000 | 0 | 900 | 599–899, all j = 1 | JUDGE | 0.0032, 0.0032, 0.0038, 0.0052 | 1.00 | 0.164, 0.254 (U): FAIL, FAIL | PASS |
+| D 1000 | 0 | 900 | 599–899, all j = 1 | 0 | 0.0032, 0.0032, 0.0038, 0.0052 | 1.00 | 0.164, 0.254 (U): FAIL, FAIL | PASS |
 
 The planted check (`profile_s.py --planted`, D 1000 at a = 8, ks 1500) passes, and its control fails.
 
@@ -84,7 +84,7 @@ Its coefficients grow by 7.6 to 8.9 per order in every field and window (`tools/
 `profiles/D1000_a8_growth.log`), against 1/|t| = 8 there. So m(k) measures that singularity, not E's. Ten of the
 twelve windows lie within 10% of 8. U and V at orders 300–600 lie 11% above it, which the image of z = ∞ alone does
 not explain. The rerun at a = 0 puts z = ∞ at t = −∞, and there every tested order sits at j = 1: the growth rate is
-n S₀′'s to a median of 0.003–0.005 of N.
+n S₀′'s to a median of 0.003–0.005 of N, and 100 and 140 digits agree at every order.
 
 ## 4. Band 0's order against D (step 3)
 
