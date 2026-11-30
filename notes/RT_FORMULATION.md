@@ -654,6 +654,7 @@ Each command exits non-zero when its check fails.
 ```
 python3 solver/rt/rt_mpsolve.py --selftest                   # --mutate=f64apply and --mutate=lowprec must exit 1
 python3 solver/rt/rt_mpsolve.py --selftest --inner gcr --precond lu_f64        # a variant of 9.2 (exits 1)
+python3 solver/rt/rt_mpsolve.py --selftest_best              # newton_mp returns its best iterate; --mutate last exits 1
 python3 solver/rt/rt_run.py --start RAW/I91-mac/accept/accept_D10.0000_48x81.npz --grids 32x101 --solver mp \
     --tol 1e-10 --out OUT --tag d10                           # 9.3: D = 10 on 32x101
 python3 solver/rt/rt_run.py --start OUT/d10_D10.0000_32x101.npz --D_start 12 --grids 32x101 --solver mp \

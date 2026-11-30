@@ -202,6 +202,7 @@ def main():
         r = dict(D=D, grid=[rt.Nt, rt.N], L=rt.L, solver="mp", prec=a.mp, mu=float(zm[-1].mid()),
                  Delta_xi0=float(d0.mid()), Delta_xi1=float(d1.mid()), Delta_str=d0.mid().str(30, radius=False),
                  Delta_hp=(parts[0] + parts[1]) if parts else None, diff=diff, newton=info["res"],
+                 newton_best=info.get("best"), newton_returned=info.get("res_returned"),
                  products=info["products"], dz=info["dz"], lam=info["lam"], refresh=info["refresh"],
                  pivot_ratio=pivot_ratio, ok=bool(ok), t_jac=round(t_jac, 1), t_lu=round(t_lu, 1),
                  t_refresh=round(info["t_refresh"], 1), t_newton=round(sum(info["secs"]), 1),
@@ -211,7 +212,7 @@ def main():
         rec.write(json.dumps(r) + "\n")
         rec.flush()
         say(f"  {label} D {D:.6f} grid {rt.Nt}x{rt.N} L {rt.L}: {len(info['res']) - 1} Newton steps, max|F| "
-            f"{info['res'][0]:.1e} -> {info['res'][-1]:.1e}, products {info['products']}, mu {float(zm[-1].mid()):.15f}, "
+            f"{info['res'][0]:.1e} -> {info.get('res_returned', info['res'][-1]):.1e}, products {info['products']}, mu {float(zm[-1].mid()):.15f}, "
             f"Delta {d0.mid().str(20, radius=False)} (xi=1: {float(d1.mid()):.15f}), hp {r['Delta_hp']}, diff "
             f"{diff if diff is not None else float('nan'):.2e}, LU pivot ratio {pivot_ratio:.1e}, J {t_jac:.0f} s, "
             f"LU {t_lu:.0f} s, Newton {r['t_newton']:.0f} s (rebuilds {len(info['refresh'])}, {info['t_refresh']:.0f} s)")

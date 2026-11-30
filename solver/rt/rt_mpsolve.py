@@ -335,7 +335,7 @@ def gcr(apply, precond, b, tol=1e-30, max_products=80):
 # ------------------------------------------------------------------------------------------------ Newton
 def newton_mp(rm, z, prec, tol=1e-40, it_max=12, inner_tol=1e-30, max_products=80, residual=None, apply=None,
               inner=fgmres, make_prec=None, refresh_dz=1e-3, refresh_ratio=1.5, log=None, stall_any=True,
-              full_below=None):
+              full_below=None, keep_best=True):
     """Newton with the residual in arb and each step solved by `inner` (fgmres) in arb, products by jv_central unless
     apply is given, preconditioned by prec (an LUdd of an f64 Jacobian near z). With make_prec (z -> a new
     preconditioner), prec is rebuilt at the new z after a step with max|dz| > refresh_dz, or after an inner solve that
@@ -350,6 +350,9 @@ def newton_mp(rm, z, prec, tol=1e-40, it_max=12, inner_tol=1e-30, max_products=8
     by much. Near a nearly singular root Newton then reduces the error along the weak direction by about half per
     step, while halving the step makes almost no progress (32x101 at D = 34: max|F| near 3e-25, steps of 1/32 with
     max|dz| 7e-15, I145-mac).
+    With keep_best, the iterate of lowest max|F| is returned, not the last: near a nearly singular root a converged
+    inner solve can still give a step that raises max|F|, and full_below takes it. info["best"] is the returned
+    iterate's step and info["res_returned"] its max|F|.
     Returns (z, ok, info) with z an arb object array; info["dz"] is max|dz| of each step and info["refresh"] the steps
     after which prec was rebuilt. info["t_prod"] and info["t_prec"] are each step's seconds in products and in the
     preconditioner."""
@@ -363,6 +366,7 @@ def newton_mp(rm, z, prec, tol=1e-40, it_max=12, inner_tol=1e-30, max_products=8
     info = dict(res=[r], products=[], inner_res=[], lam=[], secs=[], dz=[], refresh=[], t_refresh=0.0, t_prod=[],
                 t_prec=[])
     ok = r < tol
+    best = (r, 0, z)                                       # max|F|, step, iterate
     base = None                                            # products of the first solve with the current prec
     for it in range(it_max):
         if ok:
@@ -403,6 +407,8 @@ def newton_mp(rm, z, prec, tol=1e-40, it_max=12, inner_tol=1e-30, max_products=8
             f"{info['secs'][-1]} s (products {gi['t_prod']:.1f} s, precond {gi['t_prec']:.1f} s)")
         prev, r = r, rn
         info["res"].append(r)
+        if r < best[0]:
+            best = (r, it + 1, z)
         if r < tol:
             ok = True
             break
@@ -411,6 +417,11 @@ def newton_mp(rm, z, prec, tol=1e-40, it_max=12, inner_tol=1e-30, max_products=8
         if it >= 3 and r > 0.5 * prev and (stall_any or r < 1e6 * tol):
             ok = r < 1e6 * tol
             break
+    if keep_best and best[0] < r:
+        say(f"    newton_mp: returns step {best[1]}'s iterate, max|F| {best[0]:.3e}, not the last ({r:.3e})")
+        z = best[2]
+        ok = ok or best[0] < tol
+    info["best"], info["res_returned"] = (best[1], best[0]) if keep_best and best[0] < r else (len(info["res"]) - 1, r)
     return z, ok, info
 
 
@@ -487,10 +498,42 @@ def selftest(mutate=None, out=None, L=1500, kappa_exp=20, inner="fgmres", precon
     return passed
 
 
+def selftest_best(mutate=None, L=40):
+    """keep_best on a planted linear system: the inner solver gives f64 solves three times (max|F| falls about 1e-16
+    per step), then a step of 1e-10 that full_below lets through although it raises max|F|. The returned iterate must
+    be the best one (max|F| below 1e-40, the last above 1e-12). Control --mutate last (keep_best off) returns the last
+    and must fail."""
+    flint.ctx.prec = 192
+    rng = np.random.default_rng(96)
+    A64 = rng.normal(size=(L, L)) + L * np.eye(L)
+    A = np.array([obj(row) for row in A64], dtype=object)
+    xs = obj(rng.normal(size=L))
+    b = A.dot(xs)
+    residual = lambda x: A.dot(x) - b
+    calls = [0]
+
+    def inner(apply, prec, rhs, tol=None, max_products=None):
+        calls[0] += 1
+        st = dict(products=1, res=[0.0], t_prod=0.0, t_prec=0.0)
+        if calls[0] <= 3:
+            return obj(np.linalg.solve(A64, to_f64(rhs))), st
+        return obj(np.full(L, 1e-10)), st
+
+    x, ok, info = newton_mp(None, obj(np.zeros(L)), None, tol=1e-300, it_max=5, residual=residual,
+                            apply=lambda z, u: A.dot(u), inner=inner, full_below=1.0, keep_best=mutate != "last",
+                            log=print)
+    rx, last = amax(residual(x)), info["res"][-1]
+    passed = rx < 1e-40 and last > 1e-12 and rx == min(info["res"])
+    print(f"keep_best planted L {L} mutate {mutate}: returned max|F| {rx:.2e} (< 1e-40), last {last:.2e} (> 1e-12), "
+          f"best step {info['best']}: {'PASS' if passed else 'FAIL'}")
+    return passed
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default=None, choices=["f64apply", "lowprec"])
+    ap.add_argument("--selftest_best", action="store_true")
+    ap.add_argument("--mutate", default=None, choices=["f64apply", "lowprec", "last"])
     ap.add_argument("--inner", default="fgmres", choices=["fgmres", "gcr"])
     ap.add_argument("--precond", default="lu_dd", choices=["lu_dd", "lu_f64", "inv_dd"])
     ap.add_argument("--L", type=int, default=1500)
@@ -498,6 +541,8 @@ def main():
     a = ap.parse_args()
     if a.selftest:
         sys.exit(0 if selftest(a.mutate, a.out, L=a.L, inner=a.inner, precond=a.precond) else 1)
+    if a.selftest_best:
+        sys.exit(0 if selftest_best(a.mutate) else 1)
     ap.print_help()
 
 
