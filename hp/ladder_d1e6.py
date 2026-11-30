@@ -58,6 +58,7 @@ LADS = {
     "x24w": mk([(10000.0, FAR), (20000.0, FAR), (50000.0, FAR), (100000.0, FAR)]),
 }
 NQ = 0.9                                               # coverage and percentile level
+ZB = float(args.get("loobar", ZLOO))                   # the bar of check 2 (leave-one-out); `loobar` calibrates it
 
 
 def rng(s):
@@ -413,21 +414,23 @@ def report(R, r, L, sig, F0, Ft):
     v1 = "PASS" if r["check1"] <= 3.5 else "FAIL"
     print("  check 1: central fit's max |residual| %.2f sigma: %s" % (r["check1"], v1))
     print("  check 2 (leave-one-out, bar %g): %s; max %.2f: %s" % (
-        ZLOO, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["loo"].items())),
-        r["loo_max"], "PASS" if r["loo_max"] <= ZLOO and not r["loo_unrun"] else "FAIL or NOT RUN %s" % r["loo_unrun"]))
+        ZB, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["loo"].items())),
+        r["loo_max"], "PASS" if r["loo_max"] <= ZB and not r["loo_unrun"] else "FAIL or NOT RUN %s" % r["loo_unrun"]))
     print("  forward (each point from those below, bar %g): %s; max %.2f: %s" % (
         ZLOO, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["fwd"].items())),
         r["fwd_max"], "PASS" if r["fwd_max"] <= ZLOO and not r["fwd_unrun"] else "FAIL or NOT RUN %s" % r["fwd_unrun"]))
-    return r["check1"] <= 3.5 and r["loo_max"] <= ZLOO and not r["loo_unrun"] and r["fwd_max"] <= ZLOO \
+    return r["check1"] <= 3.5 and r["loo_max"] <= ZB and not r["loo_unrun"] and r["fwd_max"] <= ZLOO \
         and not r["fwd_unrun"]
 
 
 def control(R, ys, sig, base, F0, Ft, k, L):
-    """P7: each point moved by +k and -k sigma; fired if no quote, the point dropped (D0 above it), check 1 > 3.5, some
-    leave-one-out |z| > ZLOO, or Delta(Dt) moved by more than the unshifted E"""
+    """P7: each point moved by +k and -k sigma. Class (first that applies): no quote; dropped (D0 above the point);
+    check 1 (> 3.5); check 2 (some leave-one-out |z| > ZB, or one unrun); moved only (Delta(Dt) moves by more than the
+    unshifted E, no check fires); not fired. The forward check (bar ZLOO) is recorded and not part of the class."""
     rows = []
-    print("control: each point moved by +-%g sigma (fires: no quote, D0 above the point, check 1 > 3.5, leave-one-out "
-          "|z| > %g, Delta(Dt) moved by more than E = %.2e)" % (k, ZLOO, base["Et"]), flush=True)
+    print("control: each point moved by +-%g sigma; class: no quote, dropped (D0 above the point), check 1 (> 3.5), "
+          "check 2 (leave-one-out |z| > %g), moved only (Delta(Dt) moves by more than E = %.2e), not fired" % (
+              k, ZB, base["Et"]), flush=True)
     for i, d in enumerate(L):
         for sgn in (1, -1):
             y2 = list(ys)
@@ -435,7 +438,7 @@ def control(R, ys, sig, base, F0, Ft, k, L):
             r = R.evaluate(y2, F0, Ft)
             row = dict(D=d, sign=sgn)
             if not r["quoted"]:
-                row.update(fired=["no quote"], move=None)
+                row.update(cls="no quote", fired=["no quote"], move=None)
             else:
                 mv = float(r["valt"] - base["valt"])
                 fl = []
@@ -443,23 +446,128 @@ def control(R, ys, sig, base, F0, Ft, k, L):
                     fl.append("dropped (D0 %g)" % r["D0"])
                 if r["check1"] > 3.5:
                     fl.append("check1 %.1f" % r["check1"])
-                if r["loo_max"] > ZLOO:
+                if r["loo_max"] > ZB:
                     fl.append("loo %.1f" % r["loo_max"])
                 if r["loo_unrun"]:
                     fl.append("loo unrun")
+                by_check = list(fl)
                 if abs(mv) > base["Et"]:
                     fl.append("moved %.1f E" % (abs(mv) / base["Et"]))
-                row.update(fired=fl, move=mv, move_in_E=mv / base["Et"], loo_max=r["loo_max"], fwd_max=r["fwd_max"],
+                cls = ("dropped" if r["D0"] > d else "check 1" if r["check1"] > 3.5 else
+                       "check 2" if (r["loo_max"] > ZB or r["loo_unrun"]) else "moved only" if abs(mv) > base["Et"]
+                       else "not fired")
+                row.update(cls=cls, fired=fl, by_check=by_check, move=mv, move_in_E=mv / base["Et"],
+                           loo_max=r["loo_max"], fwd_max=r["fwd_max"], fwd_fire=bool(r["fwd_max"] > ZLOO or r["fwd_unrun"]),
                            check1=r["check1"], D0=r["D0"])
             rows.append(row)
-            print("  D %-8g %+d: %s%s" % (d, sgn, "FIRES: " + "; ".join(row["fired"]) if row["fired"] else "DOES NOT FIRE",
-                                          "" if row.get("move") is None else "  (move %+.2f E, check 1 %.2f, loo max %.2f, "
-                                          "fwd max %.2f)" % (row["move_in_E"], row["check1"], row["loo_max"],
-                                                              row["fwd_max"])), flush=True)
-    nf = [r for r in rows if not r["fired"]]
-    print("control: fires in %d of %d cases; does not fire in %d%s" % (
-        len(rows) - len(nf), len(rows), len(nf), (": " + ", ".join("%g %+d" % (r["D"], r["sign"]) for r in nf)) if nf else ""))
-    return dict(k=k, cases=rows, not_fired=len(nf))
+            print("  D %-8g %+d: %-10s %s%s" % (d, sgn, row["cls"], "; ".join(row["fired"]),
+                                              "" if row.get("move") is None else "  (move %+.2f E, check 1 %.2f, loo max "
+                                              "%.2f, fwd max %.2f)" % (row["move_in_E"], row["check1"], row["loo_max"],
+                                                                         row["fwd_max"])), flush=True)
+    nf = [r for r in rows if r["cls"] == "not fired"]
+    cnt = {c: sum(1 for r in rows if r["cls"] == c) for c in ("no quote", "dropped", "check 1", "check 2", "moved only",
+                                                               "not fired")}
+    print("control: %s" % ", ".join("%s %d" % kv for kv in cnt.items()) + " of %d cases; not fired: %s" % (
+        len(rows), ", ".join("%g %+d" % (r["D"], r["sign"]) for r in nf) or "none"))
+    return dict(k=k, bar=ZB, cases=rows, not_fired=len(nf), classes=cnt)
+
+
+# ---- the leave-one-out bar ------------------------------------------------------------------------------------------
+def pct999(v):
+    """the 99.9th percentile of the sample v: the ceil(0.999 n)-th smallest (integer arithmetic)"""
+    v = sorted(v)
+    return v[min(len(v) - 1, (len(v) * 999 + 999) // 1000 - 1)] if v else float("nan")
+
+
+DMIN2 = 896.0                                          # the second statistic's lowest point (coordinator, 2026-11-30)
+
+
+def loo_stats(L, cols, dmin):
+    """over the Gaussian columns (dicts with quoted, D0, z: |z| of the point i or None when below D0 or unrun, and
+    unrun: its indices): M = the largest |z| over the points with D_i >= max(D0, dmin); a column counts when it is quoted
+    and no point of that range is unrun"""
+    ms, nq, nu = [], 0, 0
+    for r in cols:
+        if not r["quoted"]:
+            nq += 1
+            continue
+        rng_ = [i for i, d in enumerate(L) if d >= max(r["D0"], dmin)]
+        if any(i in r["unrun"] for i in rng_):
+            nu += 1
+            continue
+        v = [r["z"][i] for i in rng_ if r["z"][i] is not None]
+        ms.append(max(v) if v else 0.0)
+    return ms, nq, nu
+
+
+def cmd_loobar():
+    """the calibrated bar of check 2: per truth, the distribution over Gaussian seeds with no shift of M = the largest
+    leave-one-out |z| over the points with D_i >= D0 of that seed's selection (and M896, over those with D_i >= 896); a
+    bar is the largest 99.9th percentile over the truths, rounded up to 0.1"""
+    lk = args.get("ladder", "x20")
+    seeds = rng(args.get("seeds", "101:2100"))
+    sg = float(args.get("sigma", "1e-25"))
+    Dt = float(args.get("Dt", "1e6"))
+    L, rel = LADS[lk]
+    relv = np.array(rel)
+    t0 = time.time()
+    OT = {}
+    O = ladder_ops(L, [arb(1) / a(r) for r in rel], Dt=Dt, OT=OT)
+    TPs = {k: tparts(O, OT, L, k, rel, Dt) for k in TRUTHS}
+    hs = [held_prep(L, rel, i, [j for j in range(len(L)) if j != i]) for i in range(len(L))]
+    HTP = {(i, k): tparts(h["O"], h["OT"], h["Lk"], k, h["rk"], h["Di"]) for i, h in enumerate(hs) for k in TRUTHS}
+    print("ladder %s: %d points; %d seeds %d-%d; sigma_i = rel_i x %.0e; ops built (%.0f s)" % (
+        lk, len(L), len(seeds), seeds[0], seeds[-1], sg, time.time() - t0), flush=True)
+    Z, names = patterns(L, seeds)
+    ns = len(seeds)
+    out = {"ladder": lk, "D": L, "rel": rel, "sigma": sg, "seeds": [seeds[0], seeds[-1]], "rule": RULE, "dmin2": DMIN2,
+           "truths": {}}
+    for k in TRUTHS:
+        cols = []
+        for c in range(Z.shape[1]):
+            z = Z[:, c].copy()
+            q = quote(O, OT, TPs[k], sg, z, relv, L)
+            if q is None:
+                cols.append(dict(name=names[c], quoted=False))
+                continue
+            zl, unrun = [None] * len(L), []
+            for i, h in enumerate(hs):
+                if L[i] >= q["D0"]:
+                    zz = held_z(h, HTP[(i, k)], sg, z, relv)
+                    if zz is None:
+                        unrun.append(i)
+                    else:
+                        zl[i] = round(abs(zz), 5)
+            cols.append(dict(name=names[c], quoted=True, D0=q["D0"], z=zl, unrun=unrun))
+            if (c + 1) % 200 == 0:
+                print("  %s: %d columns (%.0f s)" % (k, c + 1, time.time() - t0), flush=True)
+        g = cols[:ns]
+        row = dict(n=ns, cols=cols)
+        for tag, dmin in (("all", 0.0), ("d896", DMIN2)):
+            ok, nq, nu = loo_stats(L, g, dmin)
+            half = ns // 2
+            okh = [loo_stats(L, g[a_:b_], dmin)[0] for a_, b_ in ((0, half), (half, ns))]
+            row[tag] = dict(counted=len(ok), no_quote=nq, unrun=nu, q999=pct999(ok), q999_half=[pct999(x) for x in okh],
+                            med=sorted(ok)[len(ok) // 2] if ok else None, max=max(ok) if ok else None,
+                            above10=sum(1 for x in ok if x > ZLOO), M=ok)
+            print("%s %s [%s]: counted %d of %d (no quote %d, unrun %d); M median %.2f, q99.9 %.3f (halves %.3f %.3f), max "
+                  "%.2f, above 10: %d (%.0f s)" % (lk, k, tag, len(ok), ns, nq, nu, row[tag]["med"], row[tag]["q999"],
+                                                   row[tag]["q999_half"][0], row[tag]["q999_half"][1], row[tag]["max"],
+                                                   row[tag]["above10"], time.time() - t0), flush=True)
+        out["truths"][k] = row
+        if "out" in args:
+            json.dump(out, open(args["out"], "w"))
+    for tag in ("all", "d896"):
+        qmax = max(t[tag]["q999"] for t in out["truths"].values())
+        B = math.ceil(qmax * 10 - 1e-9) / 10
+        for k, t in out["truths"].items():
+            t[tag]["fa"] = sum(1 for x in t[tag]["M"] if x > B)
+        out["bar_" + tag] = B
+        print("bar [%s] of %s: max over truths of q99.9 = %.4f, rounded up to 0.1: B = %.1f; false alarms (M > B) per truth: "
+              "%s" % (tag, lk, qmax, B, ", ".join("%s %d of %d" % (k, t[tag]["fa"], t[tag]["counted"])
+                                                  for k, t in out["truths"].items())), flush=True)
+    if "out" in args:
+        json.dump(out, open(args["out"], "w"))
 
 
 if __name__ == "__main__":
@@ -468,5 +576,7 @@ if __name__ == "__main__":
         cmd_planted()
     elif cmd == "real":
         cmd_real()
+    elif cmd == "loobar":
+        cmd_loobar()
     else:
         raise SystemExit(__doc__)
