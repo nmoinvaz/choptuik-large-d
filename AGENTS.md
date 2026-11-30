@@ -21,7 +21,12 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   with several jobs rather than one job with more processes. For M ≥ 7 add `--schur` (without it one ulp of B₇ is a
   0.3–3% floor on ω); `--verbose=2` prints every level's solves. Killing a hier.py main process leaves its spawn workers
   running: on Windows kill the tree, `taskkill /T /F /PID <pid>`.
-- **Double-double solver (`hp/`):** rebuild with `hp/build.sh` after pulling changes to `hp/src` or `hp/Cargo.toml`. Its
+- **Double-double solver (`hp/`):** rebuild with `hp/build.sh` after pulling changes to `hp/src` or `hp/Cargo.toml`.
+  Our builds are native on every machine (`hp/build.sh` sets `RUSTFLAGS="-C target-cpu=native"`; the Windows recipe in
+  notes/LARGE_D_MIXED.md sets the same in PowerShell), and CI builds generic x86-64. multidouble relaxes its forced
+  inlining only where the build has the lane features (aarch64, or AVX2 on x86; #1122), so a generic build is not the
+  code we run. Run the bit checks on a native build, one per kind of machine (x86 Linux, Windows, ARM Mac), before a far
+  point's kernel is switched to a new multidouble. A running far point keeps its kernel until its next rebuild. Its
   arithmetic is the crate multidouble (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multidouble,
   release tags X.Y.Z), and its multiple-shooting engine (residual, exact Jacobians, jets, jvp, mode matrix, the exact
   freeze projector) is the crate multishoot (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multishoot;
