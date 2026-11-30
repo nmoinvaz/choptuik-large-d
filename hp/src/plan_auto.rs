@@ -40,6 +40,9 @@ fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
     e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default()
 }
 
+/// What a pass keeps: the candidate, its order, its points and the orders dropped
+type Passed = (OrderChoice, usize, Vec<Vec<f64>>, Vec<usize>);
+
 /// One pass of the choice over `orders`. multishoot's planner panics on a Taylor coefficient that is not finite, and on
 /// a step of zero, where tol / e_k underflows because e_k is near the top of the f64 range (low D near x = c, order 36
 /// and up); the pass is then made again without its highest order (the candidates are planned from the highest down,
@@ -52,7 +55,7 @@ fn pass<const B: usize>(
     hmax: f64,
     orders: &[usize],
     cost: &dyn Fn(usize) -> f64,
-) -> Result<(OrderChoice, usize, Vec<Vec<f64>>, Vec<usize>), String> {
+) -> Result<Passed, String> {
     let mut ks = orders.to_vec();
     ks.sort_unstable();
     ks.dedup();

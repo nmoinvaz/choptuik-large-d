@@ -179,6 +179,7 @@ impl<const B: usize> Ctx<B> {
     pub fn k(&self) -> usize {
         self.nodes.len()
     }
+    #[allow(clippy::len_without_is_empty)] // the length of z, not of a collection
     pub fn len(&self) -> usize {
         4 * Self::M * (self.k() + 1) + 1
     }
@@ -1127,7 +1128,7 @@ pub fn plan_path<const B: usize>(ctx: &Ctx<B>, s0: &State<DV, B>, xa: f64, xb: f
         s = std::array::from_fn(|f| horner(&w.c[f][..=kt], hd));
         x = xn;
         xs.push(x);
-        if trace > 0 && (xs.len() - 1) % trace == 0 {
+        if trace > 0 && (xs.len() - 1).is_multiple_of(trace) {
             eprintln!("plan_path {xa}->{xb}: step {}, x {x:.12}, h {h:.3e}, {:.1} s", xs.len() - 1, t0.elapsed().as_secs_f64());
         }
     }
@@ -1220,8 +1221,8 @@ pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, a0: &Fl<DV, B>, delta: DD, lr
     let one_kk = |kk: usize| -> Result<DDLu, String> {
         let mut h = base_h.clone();
         let mut l = base_l.clone();
-        for i in 0..m {
-            let kap = (c1s[i] + DD::ONE).mul_f(kk as f64) + c1s[i] + DD::ONE - nh + lr;
+        for (i, &c1) in c1s.iter().enumerate().take(m) {
+            let kap = (c1 + DD::ONE).mul_f(kk as f64) + c1 + DD::ONE - nh + lr;
             for &ii in &[i, i + m] {
                 let v = DD { hi: h[ii * ld + ii], lo: l[ii * ld + ii] } + kap;
                 h[ii * ld + ii] = v.hi;
@@ -1910,12 +1911,15 @@ pub fn residual<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], par: bool)
     Ok(split(&f))
 }
 
+/// a double-double vector as its high and low parts
+type HiLo = (Vec<f64>, Vec<f64>);
+
 /// The residual on a jet state z(h) = sum_k z_k h^k with the dimension n + h as the jet variable: zs are the
 /// coefficient vectors z_k (hi, lo), at most N of them, and the result the residual's coefficients of orders
 /// 0..nout-1 (nout <= N), each (hi, lo) of length L. With z_k absent (zero) the order-k coefficient is the right-hand
 /// side of order k of the Taylor continuation in D (notes/QUAD_DOUBLE.md 13.15). The horizon LUs are those of the
 /// values (z_0); psolve continues them order by order.
-pub fn residual_jet<const N: usize, const B: usize>(ctx: &Ctx<B>, zs: &[(&[f64], &[f64])], par: bool, nout: usize) -> Result<Vec<(Vec<f64>, Vec<f64>)>, String> {
+pub fn residual_jet<const N: usize, const B: usize>(ctx: &Ctx<B>, zs: &[(&[f64], &[f64])], par: bool, nout: usize) -> Result<Vec<HiLo>, String> {
     let zp: Vec<Vec<&[f64]>> = zs.iter().map(|&(h, lo)| vec![h, lo]).collect();
     let f = residual_jet_in::<Double, N, B>(ctx, &zp, par, nout)?;
     Ok(f.iter().map(|v| split(v)).collect())
