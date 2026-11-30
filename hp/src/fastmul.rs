@@ -46,6 +46,8 @@ const T_MAX: usize = 60;
 
 /// lane-wise f64 values
 type L8 = [f64; LN];
+/// the cheapest candidate so far: its cost, its slopes and the two operands' blocks
+type Pick = (f64, [i32; LN], Vec<Block>, Vec<Block>);
 
 /// The product's parameters.
 #[derive(Clone, Copy, Debug)]
@@ -158,7 +160,7 @@ pub fn mullow_pow2(a: &[OV], b: &[OV], n: usize, cfg: &Cfg, e2: i32, acc: &mut [
         vec![[0; LN]]
     };
     let limits: &[i32] = if cfg.blocks { &[1, 2, 4] } else { &[1] };
-    let mut best: Option<(f64, [i32; LN], Vec<Block>, Vec<Block>)> = None;
+    let mut best: Option<Pick> = None;
     for sl in &slopes {
         for &m in limits {
             let h = cfg.spread * m;

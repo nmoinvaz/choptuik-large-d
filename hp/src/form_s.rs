@@ -778,9 +778,9 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         du[k] = z;
         dv[k] = z;
         let mut ak = z;
-        for i in 0..=k.min(2) {
+        for (i, h) in hh.iter().enumerate().take(k.min(2) + 1) {
             let mm = k - i;
-            ak = ak + hh[i].mul(du[mm] - pcv.sum(&cc, &dv, mm, 0, mm));
+            ak = ak + h.mul(du[mm] - pcv.sum(&cc, &dv, mm, 0, mm));
         }
         let ak = (m2io.mul(ak) + crate::model::dtau(ctx, &uu[k], omega, &rate)) - pgv.sum(&gg, &vv, k, 0, k);
         qn[k + 1] = mul_recip(ctx, iq.mul(ak), k + 1);
