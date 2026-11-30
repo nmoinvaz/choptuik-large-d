@@ -163,8 +163,27 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 27 | Lemma R ([notes/P6_scope.md](../notes/P6_scope.md)) | not read for this row | | | | not judged |
 | 28 | The map of [notes/SECOND_ORDER.md](../notes/SECOND_ORDER.md) | not read for this row | | | | not judged |
 | 29 | The M = 3 zero count in #1021's box (A 2.85–3.91, ω/ω∞ 0.207–1.107) | exactly N zeros of R₁ there | not checked: an argument principle for a winding count | the values, which would come from an arb version of `inner_mp.py` (#1076) | XL in Lean; an arb certificate is the practical target | high if it settles discovery candidate 3 |
+| 30 | Form A (notes/LIT_GAPS_DSS.md §2; `mc_check.py` check A) | along form A's x-equations of c, p, m and the Hamiltonian constraint x a_x = a H_rhs near the point, the momentum residual E = (a_τ + x a_x)/a − flux has x E_x = −(n − 1) a² E | `HasDerivAt` calculus, `Filter.Eventually`, `field_simp`, `linear_combination` | nothing | S, done (#1130) | medium: the propagation of form A's residual, proved for differentiable fields |
+| 31 | Form S (LIT_GAPS_DSS.md §2; `mc_check.py` check S) | along form S's x-equations and its slaving a_τ = a (flux − H_rhs) near the point, the Hamiltonian residual H = x a_x/a − H_rhs has H_τ = (n − 1) a² H | as row 30 | nothing | S, done (#1130) | medium: as row 30, for form S |
+| 32 | Form S's slaving with B = 1/a² (LIT_GAPS_DSS.md §2 (S); `derive_s.py` E5, check 1) | for B = 1/a², a ≠ 0, x ≠ 0: a_τ/a = flux − H_rhs ⟺ B_τ = [(n − 1) + q] B − (n − 1) ⟺ B_τ − [(n − 1) + q](B − 1) = q | `HasDerivAt` (for B_τ = −2a_τ/a³) | nothing | S, done (#1130) | low–medium |
+| 33 | The phase matrix N(S) (notes/FACTORED_FORM_S.md; `derive_s.py` checks 2–3) | e^{−nS} times form S's rows is n N(S)(P, M) plus the O(1) part; det N; for S = S(x), det N = 0 exactly at S_x = 0 and S_x = c²/(x (x² − c²)), with null vectors (1, −1) and (1, (c − x)/(c + x)) | `Matrix.det_fin_two_of`, `Matrix.mulVec`, `Real.exp` calculus | nothing | S, done (#1130) | medium: the fast and slow roots of the factored form |
+| 34 | Band determinants (FACTORED_FORM_S.md; `derive_s.py` check 8) | at c = 1, det N(j S0′) = j (j − 1)/(x² − 1) for real j, zero only at j = 0, 1; the j = 1 null vector is (1, (1 − x)/(1 + x)) | as row 33 | nothing | S, done (#1130) | medium: F_j, j ≥ 2, are slaved algebraically |
+| 35 | Centre exponents in the G frame (FACTORED_FORM_S.md; `derive_s.py` checks 13–14) | the G-frame rows are the ε-derivative of form S's rows along F0 + εE F1 (E_x = E n S0′); at the centre background with F1 = x^s (P, M, C, B̃) they are x^s [μ(s)(P, M) + O(x)]; det μ(s) = −c_z² (s − 1)(s − 1 − n), zero exactly at s = 1 and 1 + n, vectors (1, 1) and (1, −1) | as row 33, `Real.hasDerivAt_rpow_const` | nothing | S, done (#1130) | medium: the exponents that fix the centre condition |
+| 36 | Möbius form (FACTORED_FORM_S.md; `derive_s.py` check 4) | S0 = −ln x + ln(1 − x²)/2 has S0′ = 1/(x (x² − 1)) on (0, 1); e^{nS0} = x^{−n}(1 − x²)^{n/2} = ((1 + a) t/(1 − t))^{n/2} for x² = (1 − t)/(1 + a t), a > −1, 0 \< t \< 1, real n | `Real.rpow`, `Real.log`, `Real.exp` calculus | nothing | S, done (#1130) | medium: the variable in which E is a power of t |
 
 Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their Mathlib columns were not checked, and rows 25–28 name a candidate by its label only.
+
+Rows 30–36 are proved in `lean/` with Mathlib v4.34.1 (#1130): `DSS/MomentumConstraint.lean` (rows 30–32),
+`DSS/FactoredFormS.lean` (33–35) and `DSS/MobiusForm.lean` (36). Their sources are not in main yet:
+notes/LIT_GAPS_DSS.md and `solver/lit_gaps_dss/mc_check.py` are on branch `wip/lit-gaps-dss`, notes/FACTORED_FORM_S.md
+and `solver/factored_s/derive_s.py` on `wip/i1126-factored`. Each identity is stated in jet variables, every
+partial derivative at the point an independent number and the equations and their differential consequences
+hypotheses. Every hand-written derivative (∂_x H_rhs, ∂_τ H_rhs, ∂_x flux, ∂_x E, ∂_τ H, B_τ, E_x, the G-frame rows,
+the x^s jet) is proved to be the true derivative by a `HasDerivAt` lemma, and `formA_fields`, `formS_fields` state
+rows 30–31 for differentiable fields of (τ, x), with `deriv`, the equations holding near the point. Equal mixed partials
+∂_x a_τ = ∂_τ a_x stay a hypothesis (true for C² fields). Each identity and each derivative lemma has a control, a
+mutated statement proved false at a point that meets its hypotheses. Every theorem uses only propext, Classical.choice
+and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
