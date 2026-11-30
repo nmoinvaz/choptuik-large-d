@@ -27,16 +27,16 @@ noncomputable section
 /-- H_rhs = ½[p² + m² + (n − 1)(1 − a²)], the right-hand side of the Hamiltonian constraint x a_x/a = H_rhs. -/
 def hrhs (n p m a : ℝ) : ℝ := (p ^ 2 + m ^ 2 + (n - 1) * (1 - a ^ 2)) / 2
 
-/-- ∂_τ H_rhs by the chain rule, from the jets p_τ, m_τ, a_τ. -/
+/-- ∂_τ H_rhs by the chain rule, from the jets p_τ, m_τ, a_τ (`hasDerivAt_hrhsτ` proves it is the derivative). -/
 def hrhsτ (n p m a pτ mτ aτ : ℝ) : ℝ := p * pτ + m * mτ - (n - 1) * a * aτ
 
-/-- ∂_x H_rhs by the chain rule, from the jets p_x, m_x, a_x. -/
+/-- ∂_x H_rhs by the chain rule, from the jets p_x, m_x, a_x (`hasDerivAt_hrhs` proves it is the derivative). -/
 def hrhsx (n p m a px mx ax : ℝ) : ℝ := p * px + m * mx - (n - 1) * a * ax
 
 /-- flux = c (p² − m²)/(2x), the right-hand side of the momentum constraint (a_τ + x a_x)/a = flux. -/
 def flux (x p m c : ℝ) : ℝ := c * (p ^ 2 - m ^ 2) / (2 * x)
 
-/-- ∂_x flux by the chain rule, from the jets p_x, m_x, c_x. -/
+/-- ∂_x flux by the chain rule, from the jets p_x, m_x, c_x (`hasDerivAt_flux` proves it is the derivative). -/
 def fluxx (x p m c px mx cx : ℝ) : ℝ :=
   cx * (p ^ 2 - m ^ 2) / (2 * x) + c * (p * px - m * mx) / x - c * (p ^ 2 - m ^ 2) / (2 * x ^ 2)
 
@@ -262,8 +262,9 @@ theorem formA_fields {p m a c aT aX : ℝ → ℝ → ℝ} {n τ x pτ mτ px mx
       = -(n - 1) * a τ x ^ 2 * resA x (p τ x) (m τ x) (a τ x) (c τ x) (aT τ x) (aX τ x) := by
   rw [(hasDerivAt_resA (Ax := aX τ) hx ha0 hpx hmx hax hcx haTx haXx).deriv]
   exact formA_identity n x (p τ x) (m τ x) (a τ x) (c τ x) pτ mτ (aT τ x) px mx (aX τ x) cx aτx axx hx ha0
-    hc hp hm hHx.self_of_nhds (formA_hax hpx hmx hax haXx hHx) (formA_haτ (P := fun s => p s x) (M := fun s => m s x) (A := fun s => a s x)
-      (Ax := fun s => aX s x) hpτ hmτ haτ haXτ hHτ)
+    hc hp hm hHx.self_of_nhds (formA_hax hpx hmx hax haXx hHx)
+    (formA_haτ (P := fun s => p s x) (M := fun s => m s x) (A := fun s => a s x) (Ax := fun s => aX s x)
+      hpτ hmτ haτ haXτ hHτ)
 
 /-- **Form S identity for fields.** If form S's slaving a_τ = a (flux − H_rhs) holds near (τ, x) along x, and c, p, m
 obey their x-equations at (τ, x), then H(τ) = x a_x/a − H_rhs satisfies H'(τ) = (n − 1) a² H, where H' is Mathlib's

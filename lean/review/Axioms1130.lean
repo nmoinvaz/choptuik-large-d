@@ -59,6 +59,7 @@ Axioms of the #1130 identities and their controls. Run from `lean/` after `lake 
 #print axioms DSS.FactoredFormS.centre_rows_control
 #print axioms DSS.FactoredFormS.centre_exponents_control
 #print axioms DSS.FactoredFormS.centre_vector_one_control
+#print axioms DSS.FactoredFormS.hasDerivAt_factor_control
 #print axioms DSS.FactoredFormS.hasDerivAt_rowGp_control
 #print axioms DSS.FactoredFormS.hasDerivAt_rowGm_control
 #print axioms DSS.FactoredFormS.centre_jet_control

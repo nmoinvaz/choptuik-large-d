@@ -171,15 +171,16 @@ theorem band_fast_null (x ω : ℝ) (hx : x ≠ 0) (hx1 : x ^ 2 ≠ 1) :
 /-- G0 = (n − 1) c0 (1/B0 − 1). -/
 def g0 (n c0 B0 : ℝ) : ℝ := (n - 1) * c0 * (1 / B0 - 1)
 
-/-- The linearization of G: dG = (n − 1)(c1 (1/B0 − 1) − c0 B1/B0²). -/
+/-- The linearization of G: dG = (n − 1)(c1 (1/B0 − 1) − c0 B1/B0²) (checked inside `hasDerivAt_rowGp`). -/
 def dg (n c0 B0 c1 B1 : ℝ) : ℝ := (n - 1) * (c1 * (1 / B0 - 1) - c0 * B1 / B0 ^ 2)
 
-/-- The G-frame p row of F1 (`derive_s.py` G13, λ = n/(x (x² − 1))). -/
+/-- The G-frame p row of F1 (`derive_s.py` G13, λ = n/(x (x² − 1))); `hasDerivAt_rowGp` proves it is form S's p row
+linearized. -/
 def rowGp (n x ω c0 B0 p0 m0 p0x c1 B1 p1 m1 p1x p1θ : ℝ) : ℝ :=
   x * (x - c0) * (p1x + n / (x * (x ^ 2 - 1)) * p1) - x * c1 * p0x + ω * x * p1θ - dg n c0 B0 c1 B1 * p0
     - g0 n c0 B0 * p1 + c1 * p0 + c0 * p1 - n / 2 * (c1 * (p0 + m0) + c0 * (p1 + m1))
 
-/-- The G-frame m row of F1 (`derive_s.py` G13). -/
+/-- The G-frame m row of F1 (`derive_s.py` G13); `hasDerivAt_rowGm` proves it is form S's m row linearized. -/
 def rowGm (n x ω c0 B0 p0 m0 m0x c1 B1 p1 m1 m1x m1θ : ℝ) : ℝ :=
   x * (x + c0) * (m1x + n / (x * (x ^ 2 - 1)) * m1) + x * c1 * m0x + ω * x * m1θ + dg n c0 B0 c1 B1 * m0
     + g0 n c0 B0 * m1 - c1 * m0 - c0 * m1 + n / 2 * (c1 * (p0 + m0) + c0 * (p1 + m1))
@@ -403,6 +404,17 @@ theorem centre_vector_one_control :
   intro h
   have := congrFun (h 1 1 one_ne_zero one_ne_zero) 0
   norm_num [muC, mulVec, dotProduct, Fin.sum_univ_two] at this
+
+/-- Control of `hasDerivAt_factor`: without the factor n the jet is wrong for S(y) = y, P = 1, n = 2 at x = 0
+(1 against 2). -/
+theorem hasDerivAt_factor_control :
+    ¬ ∀ (S P : ℝ → ℝ) (n x Sx Px : ℝ), HasDerivAt S Sx x → HasDerivAt P Px x →
+      HasDerivAt (fun y => Real.exp (n * S y) * P y) (Real.exp (n * S x) * (Px + Sx * P x)) x := by
+  intro h
+  have := (h (fun y => y) (fun _ => 1) 2 0 1 0 (hasDerivAt_id' _) (hasDerivAt_const _ _)).unique
+    (hasDerivAt_factor (S := fun y => y) (P := fun _ => 1) (n := 2) (hasDerivAt_id' (0 : ℝ))
+      (hasDerivAt_const (0 : ℝ) (1 : ℝ)))
+  norm_num at this
 
 /-- Control of `hasDerivAt_rowGp` (`derive_s.py --mutate=13`): with −λ in place of λ the derivative is wrong at
 n = 1, x = 2, c0 = 0, B0 = 1, p1 = E = 1, all else 0 (the two differ by 2 x² λ = 4/3). -/
