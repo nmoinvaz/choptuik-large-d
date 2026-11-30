@@ -18,6 +18,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/MomentumConstraint.lean` | form A: x E_x = −(n − 1) a² E; form S: H_τ = (n − 1) a² H; form S's slaving in terms of B = 1/a², in jet variables and (`formA_fields`, `formS_fields`) for differentiable fields; each hand derivative is the true derivative (`HasDerivAt`) | 30–32 | same |
 | `DSS/FactoredFormS.lean` | the phase matrix N(S): det, roots, null vectors; band determinants j (j − 1)/(x² − 1); the G-frame rows as form S linearized; centre exponents 1 and 1 + n with their vectors | 33–35 | same |
 | `DSS/MobiusForm.lean` | S0′ = 1/(x (x² − 1)); E = e^{nS0} = x^{−n}(1 − x²)^{n/2} = ((1 + a) t/(1 − t))^{n/2}; E_x = E n S0′ | 36 | same |
+| `DSS/FactoredBand1.lean` | band 1 of the factored form S: E_N′ = E_N N/(t (1 − t)); L[E_N f] = E_N L_E[f] for any first-order operator, and the ε¹ part of a nonlinear row along Y_0 + ε E_N f; the split's binomial map, its inverse and b_0 = y_N/(1 + a)^N, for every N | 37–39 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -56,3 +57,5 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail.lean         # must fail
     cd lean && lake env lean review/Axioms1130.lean       # #1130: every theorem uses propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1130.lean     # #1130: must fail (5 errors)
+    cd lean && lake env lean review/Axioms1133.lean       # #1133: every theorem uses propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1133.lean     # #1133: must fail (7 errors)
