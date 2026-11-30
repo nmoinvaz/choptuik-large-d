@@ -17,8 +17,8 @@ raw-data repository, folder `I1089-dss-mac/` (commits c56eb797d and cb95b34d7). 
 
 | question | answer | status |
 |---|---|---|
-| Does a published construction avoid our 0.155n digits? | **Yes, in part.** Gundlach (1995, 1997, and EYM 1997) never integrates a in x; he rebuilds a at each x from the momentum constraint. In that form the mass mode x^−(n−1) does not exist. | checked symbolically, §2 |
-| Is our mass mode physical? | No. It is the violation of the momentum constraint, which form A (ours, MGG 2003's) leaves free: x E_x = −(n − 1) a² E exactly | checked symbolically, §2 |
+| Does a published construction avoid our 0.155n digits? | **Yes, in part.** Gundlach (1995, 1997, and EYM 1997) never integrates a in x; he rebuilds a at each x from the momentum constraint, and so do EEGJ (2026, Sec. 4.1). In that form the mass mode x^−(n−1) does not exist. | checked symbolically, §2 |
+| Is our mass mode physical? | No. It is the violation of the momentum constraint, which form A (ours) leaves free: x E_x = −(n − 1) a² E exactly | checked symbolically, §2 |
 | Does the slaved form hold on our states? | yes, to ≤ 2.6×10⁻¹⁴ at D 68–263.6; its operator has (n − 1)‖L⁻¹‖ = 0.9987–1.0000 | numerical evidence, §2 |
 | Is H1's horizon pole the momentum-constraint violation? | **yes**: the horizon series' radius follows the data's momentum residual alone. m_h moved by up to 10⁻² with a_h re-slaved leaves it at 0.40–0.48 (D 68), while a_h moved by 10⁻⁸ takes it from 0.585 to 0.214 | numerical evidence, §2.1 |
 | Is there a published SSH condition that does not degrade as σ ≈ n/2 + 2.6 grows? | No. Every DSS construction read imposes an order-0 to order-3 condition (Gundlach, MGG, Hirschmann–Eardley), or none at all (Reiterer–Trubowitz's function space). The ODE works with large exponents (Bizoń–Glogić–Wasserman, Buckmaster–Cao-Labora–Gómez-Serrano) run the light-cone series to order ≈ exponent, as our horizon series does. | read, §1 |
@@ -86,8 +86,13 @@ and to determine a and S at each new value of ζ from the constraints, eqns. (3)
 - **Regularity** at the light cone, Eq. (20): V_τ − (1 − a²)V − U = 0.
 - **Method** (Sec. IV A). Shoot from x_left = 0.001 and x_right = 0.9999 to x_mid = 0.01. Use a second-order power
   expansion at the light cone, "errors of order (x_p − x_right)³". IRK2 (order 4), N up to 512 Fourier points, Newton.
-- **What a does.** The free data are f_c, Ψ_c and U_p only, so a on the light cone comes from Eq. (17) (*inferred* from
-  that count), and a is then integrated inward with the Hamiltonian Eq. (16). That is form A of §2.
+- **What a does: not stated.** The paper never says which of (16) and (17) gives a between x_left and x_mid, and it
+  states no check of the other.
+  - Form A: Sec. IV A integrates "the equations (15–18)" in x and discretizes "any of the set {a, f, U, V}".
+  - Form S: Sec. VI B, "The variable a(τ) is not independent, but given by a constraint"; App. A, the τ equation "can
+    then be solved uniquely for a".
+  - EEGJ (Sec. 4.1) say their algorithm "closely follows" MGG's, and they use form S. That is indirect evidence only.
+  So this note cites MGG 2003 as neither form.
 - **The error floor.** "errors from the expansions at the singular points cannot be brought down with our code below
   a limit which we estimate … between 10⁻⁸ and 10⁻⁹". Of the modes of U_p above k = 15: "they propagate inwards and
   get amplified".
@@ -179,7 +184,8 @@ Jang and Schrecker). It contains no large-D construction.
 | formulation | SSH condition | metric sector | what grows with n | published max D |
 |---|---|---|---|---|
 | Gundlach 1995/1997 (S) | order 0, Eq. (25) | a rebuilt from the momentum constraint | nothing in a (§2); the condition is blind once σ > 1 | 4 |
-| MGG 2003 (A); EEGJ follow its method | Taylor O(u²) (MGG), O(u²)–O(u³) (EEGJ) | Hamiltonian integrated inward, in MGG to x_mid = 0.01 | mass mode 0.01^−(n−1) = 10^{2(n−1)} on the inward shot (*inferred*); blind once σ > 2–3 | 4; 5.5 (EEGJ) |
+| MGG 2003 | Taylor O(u²) | not stated (§1): shot inward to x_mid = 0.01 | if a follows the Hamiltonian equation, the mass mode 0.01^−(n−1) = 10^{2(n−1)} on the inward shot (*inferred*); blind once σ > 2–3 | 4 |
+| EEGJ 2026 (S) | Taylor O(u²)–O(u³) | a rebuilt from the momentum constraint (their (32e)) at each x step, Sec. 4.1 | nothing in a (§2); blind once σ > 2–3 | 5.5 |
 | Hirschmann–Eardley 1995 (CSS) | Taylor O((z − z₂)²) | ODE | problems at exponent ≈ 3 (κ ≲ 1/3) | 4 |
 | Reiterer–Trubowitz (frequency space) | none: function space | quadratic frame variables | truncated σ_min falls as a power of the resolution, with an exponent that grows with D (RT_FORMULATION) | 4 (EEG26b: 200, slice 1) |
 | ours (A, multiple shooting) | exact series to ks | Hamiltonian, a_h a free datum | G = x_K^−(n−1), 0.155n digits; ks from the mass-mode tail | 263.6 |
@@ -196,9 +202,9 @@ momentum (G_tr):       (a_τ + x a_x)/a = c (p² − m²)/(2x)      =: flux
 The second is `solver/matter/struct_common.py`'s a_t/a = (κ/n) r T_tr, in self-similar variables (τ = −ln(−t), so
 (−t)∂_t = ∂_τ + x∂_x).
 
-**Form A** (ours, and MGG 2003 inside the light cone) integrates the Hamiltonian constraint in x and never imposes the
-momentum one. **Form S** (Gundlach 1995, 1997) imposes the momentum constraint at every x with a_x replaced by H_rhs,
-and integrates only c, p and m in x. In terms of B, with q := ((x − c)p² + (x + c)m²)/x, form S reads
+**Form A** (ours) integrates the Hamiltonian constraint in x and never imposes the momentum one. **Form S** (Gundlach
+1995, 1997; EEGJ 2026, Sec. 4.1) imposes the momentum constraint at every x with a_x replaced by H_rhs, and integrates
+only c, p and m in x. In terms of B, with q := ((x − c)p² + (x + c)m²)/x, form S reads
 
 ```
 ω ∂_θ B = [(n − 1) + q] B − (n − 1),   equivalently   (ω∂_θ − (n − 1) − q)(B − 1) = q          (S)
@@ -304,11 +310,11 @@ tests 3 and 4).
 - **Our solver.** It does not share the gap. Its series imposes the analytic branch at every order up to ks, and D3
   measures what an order below σ_R costs.
 
-**G2. Form A's free momentum constraint.** No paper read discusses it. MGG 2003 shoot the Hamiltonian equation inward
-from x = 0.9999 to x_mid = 0.01, which amplifies a momentum violation by about 0.01^−(n−1) (*inferred*): 10² at
-D = 4, 10¹⁴ at D = 10. EEGJ follow MGG's construction (LIT_REVIEW, #802 addendum). Whether their inward shot has this
-factor is slice 1's to read. Our all-outward layout meets the same mode only through the horizon block's a_h columns
-(G).
+**G2. Form A's free momentum constraint.** No paper read discusses it. MGG 2003 shoot inward from x = 0.9999 to
+x_mid = 0.01 and do not say which equation gives a there (§1). If it is the Hamiltonian one, the shot amplifies a
+momentum violation by about 0.01^−(n−1) (*inferred*): 10² at D = 4, 10¹⁴ at D = 10. EEGJ follow MGG's algorithm but
+rebuild a from the momentum constraint at each x step (Sec. 4.1), so their shot has no such factor. Our all-outward
+layout meets the same mode only through the horizon block's a_h columns (G).
 
 **G3. The slaved form's own pole** (Gundlach's EYM paper, §1.1) is a real limitation at D ≈ 4 for perturbations with
 Re λ ≳ n − 1. *Inferred*: it is harmless for the background at every D and for γ once n − 1 ≫ 2.
@@ -340,10 +346,10 @@ Hirschmann–Eardley) is done after the solve and adds no condition on the past 
 
 ## 4. Connections to our formulation and to D = ∞
 
-- **Our past patch is MGG 2003's.** Their Eqs. (15)–(19) at n = 2 are model.rs's system, with the same gauge and the
-  same choice of the Hamiltonian equation for a. Their Eq. (17) is the n = 2 case of (S). The project's equations
-  generalize theirs. The choice of a's equation is the one thing that matters at large D and that neither they nor we
-  revisited.
+- **Our past patch is MGG 2003's.** Their Eqs. (15)–(19) at n = 2 are model.rs's system, with the same gauge. Their
+  Eq. (16) is our Hamiltonian equation and their Eq. (17) is the n = 2 case of (S). The paper does not say which of
+  the two its code uses for a (§1). The project's equations generalize theirs. The choice of a's equation is the one
+  thing that matters at large D.
 - **Gundlach 1997's pole at λ = −1 is (S)'s slaving operator** (*inferred*, from App. B's Eq. (B4) against §2).
   LIT_REVIEW's #619 addendum noted that his λ = −1 "would sit at λ = 1 here, where the D = 4 real scan finds no sign
   change of det M". That fits: form A, which MODE_COUNT.md uses, has no slaving operator and so no such pole. His other
@@ -444,7 +450,8 @@ perturbation section), MGG 2003 (Secs. III and IV), Hirschmann–Eardley (Secs. 
 1–2) and Bland et al. and Sorkin–Oren (results and conclusions). Reiterer–Trubowitz (Sec. 1) and
 Buckmaster–Cao-Labora–Gómez-Serrano (Secs. 1–2, the Taylor sections) were read in part. Read only by keyword:
 arXiv:math/0702156, gr-qc/0411078 and the two wave-map papers. EEG, EEGJ and EEG26b belong to slice 1 and were not
-re-read.
+re-read here, except that MGG 2003 (Sec. VI B, App. A) and EEGJ (Secs. 3.3 and 4.1) were later read for which equation
+gives a.
 
 ## 7. Proposed text (for the coordinator)
 
