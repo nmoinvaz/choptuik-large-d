@@ -87,6 +87,61 @@ theorem hasDerivAt_ENr_control :
     (hasDerivAt_ENr (a := 0) (t := 1 / 2) (by norm_num) (by norm_num) (by norm_num) 1)
   norm_num [ENr] at this
 
+/-! ## 2. The conjugation E_N L_E[f] = L[E_N f] -/
+
+/-- The product rule with E_N's log-derivative: (E_N f)' = E_N (f' + N/(t (1 − t)) f). -/
+theorem hasDerivAt_EN_mul (a : ℝ) {t : ℝ} (ht0 : t ≠ 0) (ht1 : t ≠ 1) (N : ℕ) {f : ℝ → ℝ} {f' : ℝ}
+    (hf : HasDerivAt f f' t) :
+    HasDerivAt (fun s => EN a N s * f s) (EN a N t * (f' + N / (t * (1 - t)) * f t)) t := by
+  have h := (hasDerivAt_EN a ht0 ht1 N).fun_mul hf
+  convert h using 1
+  ring
+
+variable {R K : Type*} [Fintype K]
+
+/-- A first-order linear operator in (t, θ) on the fields g_k, k ∈ K, with arbitrary coefficient functions: row i of
+L[g] at (t, θ) is Σ_k (α_ik ∂_t g_k + β_ik ∂_θ g_k + γ_ik g_k). hp's five equations linearized about a background
+(AB, A, C, GX, XX in t and θ, with ω in β) have this form. -/
+def opL (α β γ : R → K → ℝ → ℝ → ℝ) (g : K → ℝ → ℝ → ℝ) (i : R) (t θ : ℝ) : ℝ :=
+  ∑ k, (α i k t θ * deriv (fun s => g k s θ) t + β i k t θ * deriv (fun φ => g k t φ) θ + γ i k t θ * g k t θ)
+
+/-- L with ∂_t replaced by ∂_t + λ(t), for a shift λ. -/
+def opLs (lam : ℝ → ℝ) (α β γ : R → K → ℝ → ℝ → ℝ) (f : K → ℝ → ℝ → ℝ) (i : R) (t θ : ℝ) : ℝ :=
+  ∑ k, (α i k t θ * (deriv (fun s => f k s θ) t + lam t * f k t θ) + β i k t θ * deriv (fun φ => f k t φ) θ
+    + γ i k t θ * f k t θ)
+
+/-- E_N's log-derivative λ_N(t) = N/(t (1 − t)). -/
+def lamN (N : ℕ) (t : ℝ) : ℝ := N / (t * (1 - t))
+
+/-- L_E = L with ∂_t replaced by ∂_t + N/(t (1 − t)). -/
+def opLE (N : ℕ) (α β γ : R → K → ℝ → ℝ → ℝ) (f : K → ℝ → ℝ → ℝ) (i : R) (t θ : ℝ) : ℝ :=
+  opLs (lamN N) α β γ f i t θ
+
+/-- **Conjugation (check 3, its linear part).** L[E_N f] = E_N L_E[f] row by row, for any coefficient functions α,
+β, γ, any finite set of fields and any rows, at t ≠ 0, 1, when each f_k is differentiable in t at the point. E_N does
+not depend on θ, so ∂_θ commutes with it; f need not be differentiable in θ. -/
+theorem conj_EN (a : ℝ) {t : ℝ} (ht0 : t ≠ 0) (ht1 : t ≠ 1) (N : ℕ) (α β γ : R → K → ℝ → ℝ → ℝ)
+    (f : K → ℝ → ℝ → ℝ) (θ : ℝ) (hf : ∀ k, DifferentiableAt ℝ (fun s => f k s θ) t) (i : R) :
+    opL α β γ (fun k s φ => EN a N s * f k s φ) i t θ = EN a N t * opLE N α β γ f i t θ := by
+  simp only [opL, opLE, opLs, lamN]
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [(hasDerivAt_EN_mul a ht0 ht1 N (hf k).hasDerivAt).deriv, deriv_const_mul_field]
+  ring
+
+/-- Control of `conj_EN` (`derive_band1.py --mutate=3`): conjugating with N/t is false for one field and one row
+with α = 1, β = γ = 0 and f = 1, at a = 0, N = 1, t = 1/2: L[E_N] = E_N' = 4 against E_N · 2 = 2. -/
+theorem conj_EN_control :
+    ¬ ∀ (a t θ : ℝ) (N : ℕ) (α β γ : Unit → Unit → ℝ → ℝ → ℝ) (f : Unit → ℝ → ℝ → ℝ),
+      t ≠ 0 → t ≠ 1 → (∀ k, DifferentiableAt ℝ (fun s => f k s θ) t) →
+      opL α β γ (fun k s φ => EN a N s * f k s φ) () t θ =
+        EN a N t * opLs (fun s => N / s) α β γ f () t θ := by
+  intro h
+  have h1 := h 0 (1 / 2) 0 1 (fun _ _ _ _ => 1) (fun _ _ _ _ => 0) (fun _ _ _ _ => 0) (fun _ _ _ => 1)
+    (by norm_num) (by norm_num) (fun _ => differentiableAt_const _)
+  rw [conj_EN 0 (t := 1 / 2) (by norm_num) (by norm_num) 1 _ _ _ _ 0 (fun _ => differentiableAt_const _)] at h1
+  norm_num [opLE, opLs, lamN, EN] at h1
+
 end
 
 end DSS.FactoredBand1
