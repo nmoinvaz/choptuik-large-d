@@ -32,6 +32,12 @@ theorem hasDerivAt_S0 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) : HasDerivAt S0 (S0d
   field_simp
   ring
 
+/-- The fast factor E = e^{n S0} has x-derivative E λ, λ = n S0' = n/(x (x² − 1)), on 0 < x < 1: the E_x that
+`DSS.FactoredFormS.hasDerivAt_rowGp` assumes. -/
+theorem hasDerivAt_E {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) (n : ℝ) :
+    HasDerivAt (fun y => Real.exp (n * S0 y)) (Real.exp (n * S0 x) * (n * S0d x)) x :=
+  ((hasDerivAt_S0 hx0 hx1).const_mul n).exp
+
 /-- e^{n S0} = x^{−n} (1 − x²)^{n/2} on 0 < x < 1. -/
 theorem exp_nS0 {x : ℝ} (hx0 : 0 < x) (hx1 : x < 1) (n : ℝ) :
     Real.exp (n * S0 x) = x ^ (-n) * (1 - x ^ 2) ^ (n / 2) := by
@@ -93,6 +99,14 @@ theorem hasDerivAt_S0_control : ¬ ∀ x : ℝ, 0 < x → x < 1 → HasDerivAt S
   have h1 := h (1 / 2) (by norm_num) (by norm_num)
   have h2 := hasDerivAt_S0 (x := 1 / 2) (by norm_num) (by norm_num)
   have := h1.unique h2
+  norm_num [S0d] at this
+
+/-- Control of `hasDerivAt_E`: without the factor n the derivative is wrong at n = 2, x = 1/2 (E S0' against
+2 E S0', S0'(1/2) = −8/3). -/
+theorem hasDerivAt_E_control :
+    ¬ ∀ x n : ℝ, 0 < x → x < 1 → HasDerivAt (fun y => Real.exp (n * S0 y)) (Real.exp (n * S0 x) * S0d x) x := by
+  intro h
+  have := (h (1 / 2) 2 (by norm_num) (by norm_num)).unique (hasDerivAt_E (x := 1 / 2) (by norm_num) (by norm_num) 2)
   norm_num [S0d] at this
 
 end
