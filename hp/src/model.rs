@@ -122,6 +122,13 @@ pub struct Ctx<const B: usize> {
     /// angle (`Tilt`, `taylor_coeffs_tilted`). beta and its slope vanish at both nodes, so the node states, the unknowns
     /// and every other segment are unchanged; only that segment's Taylor recursion differs.
     pub tilt: Option<Tilt<B>>,
+    /// omega's 2 pi (`omega_of`): 0, the default, DD::TWO_PI in every lane, 2 pi (1 + 9.53e-34); TWO_PI_LANE, 2 pi
+    /// rounded to the quad- and octo-double lanes' precision (`TWO_PI_PARTS`). The double-double LUs built with
+    /// DD::TWO_PI precondition solves that refine with the lane's omega, so only omega_of reads it (#1129)
+    pub two_pi: u8,
+    /// form S's frozen horizon block (with `freeze`): 0, the default, p's rows above kfreeze projected and pinned on
+    /// p1; FREEZE_M, m's rows above kfreeze projected as well, pinned on m_h (`form_s::DssS`'s shooting_s, #1129)
+    pub freeze_m: u8,
 }
 
 /// The tilted chart of one outward segment (`Ctx::tilt`): on [xa, xb) the march runs in xi, with
@@ -180,6 +187,23 @@ impl<const B: usize> Tilt<B> {
         x0 >= self.xa && x0 < self.xb
     }
 }
+
+/// `Ctx::two_pi`: 2 pi in the lane's precision in `omega_of`
+pub const TWO_PI_LANE: u8 = 1;
+/// 2 pi's parts, each the nearest f64 to what the earlier ones leave (mpmath at 1200 bits; the first four are
+/// QD::TWO_PI's): their sum is 2 pi to 9.7e-134 relative, read by `LaneConst::lane` as two or four double-double pairs
+pub const TWO_PI_PARTS: [f64; 8] = [
+    f64::from_bits(0x401921fb54442d18),
+    f64::from_bits(0x3cb1a62633145c07),
+    f64::from_bits(0xb93f1976b7ed8fbc),
+    f64::from_bits(0x35d4cf98e804177d),
+    f64::from_bits(0x32731d89cd9128a5),
+    f64::from_bits(0x2ed0f31c6809bbdf),
+    f64::from_bits(0x2b6519b3cd3a431b),
+    f64::from_bits(0x27f8158536f92f8a),
+];
+/// `Ctx::freeze_m`: m's horizon rows above kfreeze projected with p's
+pub const FREEZE_M: u8 = 1;
 
 /// `Ctx::series_split`: the middle terms of the horizon series' Cauchy sums formed ahead of each jet order, in
 /// parallel (`series_split::horizon_series_at_split`): the default's sums in another order, which can differ from
@@ -500,10 +524,16 @@ impl<const B: usize> Ctx<B> {
 }
 
 /// omega = 2 pi / Delta in the lane, from the global Delta (with the f64 lanes' control ctx.mutate 2, scaled by
-/// 1 + 1e-9)
+/// 1 + 1e-9); 2 pi is DD::TWO_PI, or under Ctx::two_pi = TWO_PI_LANE the lane's rounding of 2 pi on the quad- and
+/// octo-double lanes
 #[inline(always)]
 pub(crate) fn omega_of<T: Lane, const B: usize>(ctx: &Ctx<B>, delta: T) -> T {
-    let omega = T::splat(DD::TWO_PI) / delta;
+    let tp = if ctx.two_pi == TWO_PI_LANE && LaneConst::parts::<T>() > 2 {
+        LaneConst(TWO_PI_PARTS).lane::<T>()
+    } else {
+        T::splat(DD::TWO_PI)
+    };
+    let omega = tp / delta;
     if T::TAN_F64 && ctx.mutate == 2 {
         omega.mulf(1.0 + 1e-9)
     } else {
@@ -2236,7 +2266,7 @@ pub(crate) mod ctxfile {
         let l = v[i] as usize;
         let zh = v[i + 1..i + 1 + l].to_vec();
         let zl = v[i + 1 + l..i + 1 + 2 * l].to_vec();
-        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0, tilt: None };
+        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0, tilt: None, two_pi: 0, freeze_m: 0 };
         assert_eq!(ctx.len(), l);
         (ctx, zh, zl)
     }

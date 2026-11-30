@@ -317,3 +317,20 @@ fn recip_series_forms() {
     assert!(worst <= 1.0, "the split form strays from the default with the flag on");
     assert!(ctrl > 1.0, "the control did not fail");
 }
+
+/// 2 pi's parts (model::TWO_PI_PARTS, #1129): the first four are QD::TWO_PI's, and each later part is at most half an
+/// ulp of the one before it, as a round-to-nearest expansion's are; the value itself is checked against mpmath by
+/// hp/factored_check.py. The control moves part 2 by one ulp, which must fail the first criterion.
+#[test]
+fn recip_two_pi_parts() {
+    use crate::model::TWO_PI_PARTS;
+    use multidouble::qd::QD;
+    let check = |r: &[f64; 8]| -> bool {
+        (0..4).all(|i| r[i].to_bits() == QD::TWO_PI.x[i].to_bits())
+            && (1..8).all(|i| r[i].abs() <= 0.5 * (r[i - 1].abs().next_up() - r[i - 1].abs()))
+    };
+    assert!(check(&TWO_PI_PARTS), "2 pi's parts are not QD::TWO_PI's and non-overlapping");
+    let mut m = TWO_PI_PARTS;
+    m[2] = m[2].next_up();
+    assert!(!check(&m), "the control did not fail");
+}

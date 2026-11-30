@@ -132,6 +132,10 @@ trait Api: Send + Sync {
     /// outward segment
     #[allow(clippy::type_complexity)]
     fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8)>) -> Result<(), String>;
+    /// omega's 2 pi (Ctx::two_pi): 0 DD::TWO_PI, 1 the lane's rounding of 2 pi
+    fn set_two_pi(&mut self, mode: u8);
+    /// form S's frozen horizon block (Ctx::freeze_m): 0 p's rows projected, 1 p's and m's
+    fn set_freeze_m(&mut self, mode: u8);
     /// form S's state carried from the last node through xs by Taylor steps, recorded at rec (form_s::path_s_in)
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String>;
     /// form S's J[rows, cols] (form_s::jacobian_sub_s_in), in z's precision
@@ -687,6 +691,12 @@ impl<const B: usize> Api for Ctx<B> {
         self.tilt = Some(model::Tilt { xa, xb, h: Fl::<DV, B>::load(&hh, &hl), hp: Fl::<DV, B>::load(&qh, &ql), mutate });
         Ok(())
     }
+    fn set_two_pi(&mut self, mode: u8) {
+        self.two_pi = mode;
+    }
+    fn set_freeze_m(&mut self, mode: u8) {
+        self.freeze_m = mode;
+    }
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String> {
         use crate::form_s::path_s_in;
         fs_sizes!(self, 0, |c| match z.len() {
@@ -963,6 +973,8 @@ macro_rules! make_ctx {
                 hrelax: 0,
                 cif: 0,
                 tilt: None,
+                two_pi: 0,
+                freeze_m: 0,
             }) as Box<dyn Api>, )*
             _ => return Err(PyValueError::new_err("M must be one of 8, 16, 32, 40, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512")),
         }
@@ -1810,6 +1822,33 @@ impl Solver {
             _ => return Err(PyValueError::new_err("set_tilt: give all of xa, xb, h_hi, h_lo, hp_hi, hp_lo, or none")),
         };
         self.api.set_tilt(t).map_err(PyValueError::new_err)?;
+        self.lu = None;
+        self.qlu = None;
+        self.olu = None;
+        Ok(())
+    }
+
+    /// omega's 2 pi: 0 (the default) multidouble's DD::TWO_PI in every lane, 2 pi (1 + 9.53e-34); 1 2 pi rounded to
+    /// the quad- and octo-double lanes' own precision (model::TWO_PI_PARTS; #1129). The f64 and double-double lanes
+    /// read DD::TWO_PI either way.
+    fn set_two_pi(&mut self, mode: u8) -> PyResult<()> {
+        if mode > model::TWO_PI_LANE {
+            return Err(PyValueError::new_err("mode must be 0 or 1"));
+        }
+        self.api.set_two_pi(mode);
+        self.lu = None;
+        self.qlu = None;
+        self.olu = None;
+        Ok(())
+    }
+
+    /// Form S's frozen horizon block (a solver made with kfreeze): 0 (the default) p's rows above kfreeze projected
+    /// and pinned on p1's harmonics; 1 m's rows above kfreeze projected as well, pinned on m_h's (#1129)
+    fn set_freeze_m(&mut self, mode: u8) -> PyResult<()> {
+        if mode > model::FREEZE_M {
+            return Err(PyValueError::new_err("mode must be 0 or 1"));
+        }
+        self.api.set_freeze_m(mode);
         self.lu = None;
         self.qlu = None;
         self.olu = None;

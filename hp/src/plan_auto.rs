@@ -164,6 +164,8 @@ mod tests {
             hrelax: 0,
             cif: 0,
             tilt: None,
+            two_pi: 0,
+            freeze_m: 0,
         };
         let (mut zh, mut zl) = (vec![0.0; ctx.len()], vec![0.0; ctx.len()]);
         for (i, s) in p.states.iter().enumerate() {

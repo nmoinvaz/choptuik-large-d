@@ -139,6 +139,8 @@ macro_rules! make_ctx {
                 hrelax: 0,
                 cif: 0,
                 tilt: None,
+                two_pi: 0,
+                freeze_m: 0,
             }) as Box<dyn CApi>, )*
             _ => return Err(PyValueError::new_err("M must be one of 16, 32, 40, 48, 64, 80")),
         }
