@@ -40,6 +40,8 @@ use multishoot::{Equations, ExtraRow, ProjectedRows, Rate, Shooting, Work};
 use crate::field::FieldSolve;
 use rayon::prelude::*;
 use std::any::Any;
+use crate::team::{Slots, TeamRef};
+use multidouble::simd::Simd;
 
 pub struct Ctx<const B: usize> {
     pub n: DD,
@@ -432,6 +434,68 @@ pub(crate) fn dtau<T: Lane, const B: usize>(ctx: &Ctx<B>, x: &Fl<T, B>, omega: T
         return Fl::zero();
     }
     rate.shift(x, ctx.dapp(x).mul_t(omega))
+}
+
+/// `dtau` with each lane vector of D x on its own team job when a team is given and the rate is zero (`Rate::shift`
+/// then returns D x omega as it is): lane vector b of the product is `apply_lane`'s, so the bits are `dtau`'s
+#[inline(always)]
+pub(crate) fn dtau_t<T: Lane, const B: usize>(ctx: &Ctx<B>, x: &Fl<T, B>, omega: T, rate: &Rate, team: TeamRef) -> Fl<T, B> {
+    let t = crate::trace::tick();
+    let r = match team.filter(|_| rate.is_zero() && !T::TAN_F64) {
+        Some(tm) => {
+            let out = Slots::new(B, T::zero());
+            tm.borrow_mut().run(B, &|b| {
+                T::S::vectorize(
+                    #[inline(always)]
+                    || out.set(b, dapply_c_lane(&ctx.d, ctx.dc.as_ref(), b, x) * omega),
+                )
+            });
+            Fl(std::array::from_fn(|b| out.get(b)))
+        }
+        None => dtau(ctx, x, omega, rate),
+    };
+    crate::trace::acc(crate::trace::HZ_DTAU, t);
+    r
+}
+
+/// lane vector b of `dapply_c`
+#[inline(always)]
+pub(crate) fn dapply_c_lane<T: Lane, const B: usize>(d: &DMat<B>, c: Option<&DMat<B>>, b: usize, f: &Fl<T, B>) -> T {
+    match c {
+        Some(c) if T::VAL_QD || T::VAL_OD => d.apply_lane(b, f) + c.apply_lane(b, f),
+        _ => d.apply_lane(b, f),
+    }
+}
+
+/// The residual rhs - (omega D f + kappa f) of a slaving or horizon solve, D with its remainder (`dapply_c`), each lane
+/// vector on its own team job when a team is given (the bits of the whole-field expression: every operation of `Fl` acts
+/// on one lane vector at a time)
+#[inline(always)]
+pub(crate) fn resid_d<T: Lane, const B: usize>(
+    d: &DMat<B>,
+    c: Option<&DMat<B>>,
+    rhs: &Fl<T, B>,
+    kappa: &Fl<T, B>,
+    omega: T,
+    f: &Fl<T, B>,
+    team: TeamRef,
+) -> Fl<T, B> {
+    let t = crate::trace::tick();
+    let r = match team {
+        Some(tm) => {
+            let out = Slots::new(B, T::zero());
+            tm.borrow_mut().run(B, &|b| {
+                T::S::vectorize(
+                    #[inline(always)]
+                    || out.set(b, rhs.0[b] - (dapply_c_lane(d, c, b, f) * omega + kappa.0[b] * f.0[b])),
+                )
+            });
+            Fl(std::array::from_fn(|b| out.get(b)))
+        }
+        None => *rhs - (dapply_c(d, c, f).mul_t(omega) + *kappa * *f),
+    };
+    crate::trace::acc(crate::trace::HZ_APPLY, t);
+    r
 }
 
 /// D f in the lane, plus c f on the quad- and octo-double lanes when the remainder c is set (Ctx::dc, Ctx::dec); the
@@ -1265,6 +1329,12 @@ impl HPrep {
 /// (omega D + diag kappa) f = r with the LU at the values; for tangents the derivative of the system:
 /// A_t f_d = r_d - omega_d D f_v - kappa_d f_v, with A_t = A + lambda (`HPrep::lus_t`; the same LU at rate zero).
 pub(crate) fn psolve<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: usize, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T) -> Fl<T, B> {
+    psolve_t(ctx, prep, kk, kappa, rhs, omega, None)
+}
+
+/// `psolve`, the residual of its quad- and octo-double refinement formed on a team's threads when one is given (a jet's
+/// solves and the other lanes' are as `psolve`'s)
+pub(crate) fn psolve_t<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: usize, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T, team: TeamRef) -> Fl<T, B> {
     let lu = &prep.lus[kk];
     let lu_t = if prep.lus_t.is_empty() { lu } else { &prep.lus_t[kk] };
     if T::NJ > 0 && T::VAL_OD {
@@ -1293,7 +1363,7 @@ pub(crate) fn psolve<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: us
             QD_MUT_REFINE4 => 8,
             _ => OD_REFINE + T::TANGENT as usize,
         };
-        return lu.solve_lanes_refine_t(lu_t, rhs, steps, |f| *rhs - (ctx.dapp(f).mul_t(omega) + *kappa * *f));
+        return lu.solve_lanes_refine_t(lu_t, rhs, steps, |f| resid_d(&ctx.d, ctx.dc.as_ref(), rhs, kappa, omega, f, team));
     }
     if T::NJ > 0 && T::VAL_QD {
         // a quad-double jet: order by order as below, the right-hand side of order k in quad-double and each order's
@@ -1324,7 +1394,7 @@ pub(crate) fn psolve<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: us
             QD_MUT_REFINE4 => 4,
             _ => QD_REFINE + T::TANGENT as usize,
         };
-        return lu.solve_lanes_refine_t(lu_t, rhs, steps, |f| *rhs - (ctx.dapp(f).mul_t(omega) + *kappa * *f));
+        return lu.solve_lanes_refine_t(lu_t, rhs, steps, |f| resid_d(&ctx.d, ctx.dc.as_ref(), rhs, kappa, omega, f, team));
     }
     if T::NJ > 0 {
         // a jet: order by order with the LU at the values, the tangent branch below continued past order 1,
