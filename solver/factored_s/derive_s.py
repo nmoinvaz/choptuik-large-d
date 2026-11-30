@@ -46,13 +46,26 @@ Checks, each printed with PASS/FAIL (exit status 1 on any FAIL):
      split Y = sum_j E_N^j A_j with deg A_j < N (the map from the A_j to Y's first J N coefficients is block
      triangular with blocks (1+a)^(j N) I); the horizon element's value at the last node is sum_j E_N(t_l)^j A_j(t_l)
 
+ 13. the interior equations (step 6): on [0, x_l] the eps^0 part of form (ii) is form S's own equations in F0, and
+     with E = x^-n (1 - x^2)^(n/2) written out the eps^1 part, d/d eps of form S at F0 + eps E F1 divided by E, is
+     the G-frame system with lambda = n/(x (x^2 - 1)):
+       x (x -+ c)(P_x + lambda P) ..., x (C_x + lambda C) - dG, omega Bt_th - ((n-1) + q) Bt - dq B,
+     whose only denominators are x, x^2 - 1 and B: F1's coefficients are singular at x = 0, +-1 and where
+     x -+ c = 0 (the leading coefficients), and nowhere else on the real interval
+ 14. the centre (step 6): E x^n -> 1 as x -> 0 (E z^(n/2) -> 1 as z -> 0); in the G frame (F1 = Y/E) the
+     indicial exponents are {1, 1 + n} for any c(0) = c0, with vectors (1, 1) (the fast mode, Y ~ x^(1-n)) and
+     (1, -1) (Y ~ x, the slow regular mode); the order-k matrix is c0 [[1-k+n/2, -n/2], [n/2, k-1-n/2]], det
+     -c0^2 (k-1)(k-1-n), singular only at k = 1 and k = n + 1. So the regular solution's condition on F1 is that
+     its exponent-1 coefficient vanishes; what remains, x^(1+n) (1, -1), is E^-1 times a slow regular solution,
+     which belongs to F0, so F1 = 0 on [0, x_l]
+
 With --states=DIR, the stored states (npz with meta) are listed with the numbers of steps 1 and 2: omega j_max/n
 (j_max = M - 1, the odd grid's top harmonic), the turning point |x_tp| of j_max, the last node's d = n (x* - x_l)
 and ln E(x_l) = n S0(x_l), and the Moebius saddle orders k_j = (j n/2)/(1 - t_l) at which the coefficients of E^j
 in t peak at the last node (t_l = (1 - z_l)/(1 + a z_l), a = hmob; a = 0 is w = 1 - z).
 
-Controls: --mutate=N (N = 1..12) breaks check N on purpose; that check must FAIL. --mutate=sign takes S -> -S
-wherever S0 is used (checks 3, 4, 6, 8, 11 must FAIL: no fast mode has the opposite sign).
+Controls: --mutate=N (N = 1..14) breaks check N on purpose; that check must FAIL. --mutate=sign takes S -> -S
+wherever S0 is used (checks 3, 4, 6, 8, 11, 13, 14 must FAIL: no fast mode has the opposite sign).
 
 Usage: python3 derive_s.py [--mutate=N|sign] [--states=DIR]
 """
@@ -312,6 +325,64 @@ Mb = sp.Matrix([[sp.diff(ser, v).coeff(t, k) for v in unk] for k in range(Jb * N
 ok12 = Mb.shape[0] == Mb.shape[1] and Mb.rank() == len(unk)
 ok12 &= ok12 and zero(Mb.det() - (1 + a_) ** (Nb * Nb * Jb * (Jb - 1) // 2))
 report(12, "join: Y = sum_j E_N^j A_j, deg A_j < N, is unique (block triangular, det (1+a)^(N^2 J(J-1)/2))", ok12)
+
+# 13. the interior equations of F0 and F1 with E written out
+fn = {nm: sp.Function(nm)(x, th) for nm in ("p0", "m0", "c0", "B0", "p1", "m1", "c1", "B1")}
+Ex = (x ** (-n) * (1 - x**2) ** (n / 2)) ** SGN
+E0 = form_s(fn["p0"], fn["m0"], fn["c0"], fn["B0"])[:4]
+Ee = form_s(*(fn[nm + "0"] + eps * Ex * fn[nm + "1"] for nm in ("p", "m", "c", "B")))[:4]
+nm13 = ["p0", "m0", "c0", "B0", "p1", "m1", "c1", "B1"]
+ok13 = True
+for key, e0, ee in zip(("c", "p", "m", "B"), E0, Ee):
+    # the eps^0 part is form S at F0
+    ok13 &= zero(freeze(ee.subs(eps, 0), nm13, ()) - freeze(e0, nm13, ()))
+g13 = {}
+for key, ee in zip(("c", "p", "m", "B"), Ee):
+    d1 = sp.diff(ee, eps).subs(eps, 0).doit() / Ex
+    g13[key] = sp.expand(sp.powsimp(sp.expand(freeze(d1, nm13, ())), force=True))
+lam13 = (-1 if MUTN == 13 else 1) * n / (x * (x**2 - 1))
+(p0, m0, c0, B0, p1, m1, c1, B1, p0x, m0x, p1x, m1x, c1x, p1t, m1t, B1t) = sp.symbols(
+    "p0 m0 c0 B0 p1 m1 c1 B1 p0_x m0_x p1_x m1_x c1_x p1_t m1_t B1_t")
+G0s = (n - 1) * c0 * (1 / B0 - 1)
+dG = (n - 1) * (c1 * (1 / B0 - 1) - c0 * B1 / B0**2)
+q0s = p0**2 + m0**2 - c0 * (p0**2 - m0**2) / x
+dq = 2 * p0 * p1 + 2 * m0 * m1 - c1 * (p0**2 - m0**2) / x - c0 * (2 * p0 * p1 - 2 * m0 * m1) / x
+G13 = {
+    "p": x * (x - c0) * (p1x + lam13 * p1) - x * c1 * p0x + om * x * p1t - dG * p0 - G0s * p1 + c1 * p0 + c0 * p1
+    - (n / 2) * (c1 * (p0 + m0) + c0 * (p1 + m1)),
+    "m": x * (x + c0) * (m1x + lam13 * m1) + x * c1 * m0x + om * x * m1t + dG * m0 + G0s * m1 - c1 * m0 - c0 * m1
+    + (n / 2) * (c1 * (p0 + m0) + c0 * (p1 + m1)),
+    "c": x * (c1x + lam13 * c1) - dG,
+    "B": om * B1t - ((n - 1) + q0s) * B1 - dq * B0,
+}
+for key in ("c", "p", "m", "B"):
+    ok13 &= zero(g13[key] - G13[key])
+    allowed = {x, x - 1, x + 1, B0}
+    ok13 &= all(f in allowed for f, _ in sp.factor_list(sp.denom(sp.together(G13[key])))[1])
+report(13, "interior: eps^0 = form S at F0; eps^1 / E = the G frame, lambda = n/(x(x^2-1)); denominators x, x^2-1, B", ok13)
+
+# 14. the centre in the G frame
+s14, P0c, M0c, cz = sp.symbols("s P0c M0c c_z")
+ok14 = zero(sp.limit((Ex * x ** (n if MUTN != 14 else n - 1)).subs(n, 8), x, 0) - 1)
+ok14 &= zero(sp.limit(((((1 - z) / z) ** (n / 2)) ** SGN * z ** (n / 2)).subs(n, 8), z, 0) - 1)
+# leading x^s parts of the G-frame p and m rows G13 (verified against form S above) at the centre: F0 = (p, m, c, B)
+# = (pz x, -pz x, c_z, 1), so G = 0; F1 = x^s (P0c, M0c, C0c, Bt0c); theta derivatives enter one order higher
+pz, C0c, Bt0c = sp.symbols("p_z C0c Bt0c")
+xs_ = x ** s14
+sub14 = {p0: pz * x, m0: -pz * x, c0: cz, B0: 1, p0x: pz, m0x: -pz, p1: xs_ * P0c, m1: xs_ * M0c, c1: xs_ * C0c,
+         B1: xs_ * Bt0c, p1x: s14 * xs_ / x * P0c, m1x: s14 * xs_ / x * M0c, p1t: 0, m1t: 0}
+if MUTN == 14:
+    sub14[p1x] = (s14 + 1) * xs_ / x * P0c
+e3c, e4c = (sp.limit(sp.expand(sp.powsimp(sp.expand(G13[k].subs(sub14) / xs_), force=True)), x, 0) for k in ("p", "m"))
+ok14 &= not (e3c.has(C0c) or e3c.has(Bt0c) or e4c.has(C0c) or e4c.has(Bt0c))
+Ngc = sp.Matrix([[sp.diff(e, v) for v in (P0c, M0c)] for e in (e3c, e4c)])
+ok14 &= set(sp.simplify(r) for r in sp.solve(sp.factor(Ngc.det()), s14)) == {sp.Integer(1), 1 + n}
+ok14 &= all(zero(v) for v in Ngc.subs(s14, 1) * sp.Matrix([1, 1]))
+ok14 &= all(zero(v) for v in Ngc.subs(s14, 1 + n) * sp.Matrix([1, -1]))
+kk = sp.Symbol("k")
+mu = cz * sp.Matrix([[1 - kk + n / 2, -n / 2], [n / 2, kk - 1 - n / 2]])
+ok14 &= all(zero(v) for v in (Ngc.subs(s14, kk) - mu)) and zero(mu.det() + cz**2 * (kk - 1) * (kk - 1 - n))
+report(14, "centre: E x^n -> 1; G-frame exponents {1, 1+n}, (1,1) fast, (1,-1) slow; order-k det -c0^2 (k-1)(k-1-n)", ok14)
 
 if "states" in opts:
     import glob

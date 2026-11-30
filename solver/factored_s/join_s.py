@@ -15,7 +15,10 @@ hp's frozen horizon block (model.rs Ctx::freeze) imposes the p join only on the 
 p rows at k > kfreeze are p1's own harmonics (P_high p1), held at h by form_s.py's HeldS (patch_held2.py's 5:13) or
 pinned to zero above them. --held LO:HI projects the harmonics LO..HI (odd; for kfreeze 3 at M 32, 5:31) out of both
 sides' p rows before the comparison and reports the factored join's part there on its own. With --fref there are no
-rows to project. On theta_i = i pi/M the odd harmonics |k| <= M - 1 are a basis of the M samples.
+rows to project. On theta_i = i pi/M the odd harmonics |k| <= M - 1 are a basis of the M samples. --held_m 1 projects
+the same harmonics out of the m rows too: a state whose frozen block holds p1's harmonics at values off the regular
+horizon's (I1088's D 10^4 state holds 5-13 at the guess's values and pins those above to zero) carries that offset into
+the m join, which the regular series does not reproduce.
 
 Pass criteria, fixed before the runs:
   - step 4: max |F_fact| <= 2 max |F_unf| ("as small as the unfactored one");
@@ -30,8 +33,8 @@ Pass criteria, fixed before the runs:
     1e-80, and --mutate=held (the periodic, even-k basis) must fail.
 
     python3 join_s.py --planted [--mutate=xl|held]
-    python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz | --fref F) [--held LO:HI]
-        [--kmax K] [--bar B] [--dps P] [--mutate=block|xl] [--out OUT.json]
+    python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz | --fref F) [--held LO:HI
+        [--held_m 1]] [--kmax K] [--bar B] [--dps P] [--mutate=block|xl] [--out OUT.json]
 
 --kmax K sums COEF's orders below K only (K = N: A_0 alone from a file that also holds orders >= N).
 
@@ -166,7 +169,7 @@ def main():
     else:
         Fu = [mp.mpf(o["fref"])] + [mp.mpf(0)] * (3 * M - 1)
         src = "the state's recorded max |F| %s (no rows)" % o["fref"]
-    held, hpart = [], None
+    held, hpart, mpart = [], None, None
     if "held" in o:
         lo, hi = (int(q) for q in o["held"].split(":"))
         held = list(range(lo, hi + 1, 2))
@@ -174,6 +177,11 @@ def main():
         if "fref" not in o:
             Fu[:M], _ = split_held(Fu[:M], held)
         src += "; p harmonics %d:%d projected out" % (lo, hi)
+        if o.get("held_m") == "1":
+            Ff[M:2 * M], mpart = split_held(Ff[M:2 * M], held)
+            if "fref" not in o:
+                Fu[M:2 * M], _ = split_held(Fu[M:2 * M], held)
+            src += ", and from m"
     diff = [x - y for x, y in zip(Ff, Fu)]
     res = {}
     print("state %s D %g M %d: factored series a %g, K %d, 2 pi %s; unfactored from %s" % (pos[0], mt["D"], M, af, kf,
@@ -185,6 +193,8 @@ def main():
                                                                                res[nm]["unf"], res[nm]["diff"]))
     if held:
         print("  factored join's p in the held harmonics (not imposed by the held state): 1e%.2f" % lg(mx(hpart)))
+    if mpart is not None:
+        print("  factored join's m in the held harmonics: 1e%.2f" % lg(mx(mpart)))
     small = mx(Ff) <= 2 * mx(Fu)
     below = mx(diff) <= bar
     print("step 4 (|F_fact| <= 2 |F_unf|): %s; E content at x_l 1e%.2f against bar 1e%.0f: %s" % (
@@ -194,7 +204,8 @@ def main():
             json.dump(dict(state=pos[0], D=mt["D"], M=M, coef=o["coef"], a_fact=af, K_fact=kf, two_pi=tpf, unf=src,
                            fields=res, fact=lg(mx(Ff)), unf_max=lg(mx(Fu)), diff=lg(mx(diff)), bar=float(bar),
                            step4="PASS" if small else "FAIL", mutate=mut, held=held,
-                           held_part=lg(mx(hpart)) if held else None), f)
+                           held_part=lg(mx(hpart)) if held else None,
+                           held_m_part=lg(mx(mpart)) if mpart is not None else None), f)
     sys.exit(0 if small else 1)
 
 
