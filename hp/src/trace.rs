@@ -24,18 +24,26 @@ struct Log {
 static LOG: Mutex<Log> = Mutex::new(Log { t0: None, ev: Vec::new() });
 static PATH: OnceLock<Option<String>> = OnceLock::new();
 
-/// the accumulators: calls and nanoseconds of each category, summed over threads
+/// the accumulators: calls and nanoseconds of each category, summed over threads. hz_sum: one sum (or, with the team, one
+/// lane vector of one); hz_phase: the horizon loop's five sum phases as the loop waits for them; hz_apply: the residual
+/// closures of the solves (D f and the rest), hz_dtau: the two d/dtau of each order; hz_ssolve, hz_psolve: the solves
+/// whole, so the LU part is the solve less its apply; hz_loop and hz_total: the order loop and `horizon_mob`
 pub const NAMES: [&str; 12] = [
-    "hz_sum", "hz_ssolve", "hz_psolve", "hz_step_scope", "hz_step_serial", "hz_loop", "tc_ssolve", "tc_lu", "tc_total",
-    "hz_total", "prepare", "left",
+    "hz_sum", "hz_ssolve", "hz_psolve", "hz_step_scope", "hz_step_serial", "hz_loop", "tc_ssolve", "tc_lu", "hz_phase",
+    "hz_total", "hz_apply", "hz_dtau",
 ];
 pub const HZ_SUM: usize = 0;
 pub const HZ_SSOLVE: usize = 1;
 pub const HZ_PSOLVE: usize = 2;
 pub const HZ_STEP_SCOPE: usize = 3;
 pub const HZ_STEP_SERIAL: usize = 4;
+pub const HZ_LOOP: usize = 5;
 pub const TC_SSOLVE: usize = 6;
 pub const TC_LU: usize = 7;
+pub const HZ_PHASE: usize = 8;
+pub const HZ_TOTAL: usize = 9;
+pub const HZ_APPLY: usize = 10;
+pub const HZ_DTAU: usize = 11;
 static CALLS: [AtomicU64; 12] = [const { AtomicU64::new(0) }; 12];
 static NANOS: [AtomicU64; 12] = [const { AtomicU64::new(0) }; 12];
 
