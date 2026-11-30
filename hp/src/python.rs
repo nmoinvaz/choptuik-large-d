@@ -918,8 +918,9 @@ impl Solver {
         if ph.len() != m || pl.len() != m {
             return Err(PyValueError::new_err("phase must have M entries"));
         }
-        if nodes.len() < 2 {
-            return Err(PyValueError::new_err("need at least two nodes"));
+        // one node is the factored form S (#1129): the centre series and the horizon series meet at it, no Taylor step
+        if nodes.is_empty() {
+            return Err(PyValueError::new_err("need at least one node"));
         }
         let n = DD::new(n_hi, n_lo);
         let plow: Option<(Vec<f64>, Vec<f64>)> = match (plow_hi, plow_lo) {
