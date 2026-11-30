@@ -25,11 +25,13 @@ Pass criteria, fixed before the first run on a state:
     planted check must FAIL.
 
     python3 profile_s.py --planted [--mutate=planted]
-    python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--dps P] [--dps2 P2 | --compare OTHER.json] [--load RUN.json]
-        [--out OUT.json] [--coef COEF.npz]
+    python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--hmob A] [--dps P] [--dps2 P2 | --compare OTHER.json]
+        [--load RUN.json] [--out OUT.json] [--coef COEF.npz]
 
---compare takes the rounding floor from another run's --out file (same state and ks, another --dps), so that the two
-precisions can run as separate processes; --load FILE judges a run's --out file again without recomputing it.
+--hmob A forms the series in t = (1 - z)/(1 + A z) instead of the state's own Moebius a (the horizon data do not
+depend on a). --compare takes the rounding floor from another run's --out file (same state and ks, another --dps), so
+that the two precisions can run as separate processes; --load FILE judges a run's --out file again without recomputing
+it.
 --coef saves the series coefficients (U, V, X, c, G by order and theta point, as decimal strings at the run's digits)
 for the band split of step 3. A field with no orders in the window (ks <= 0.6 n) is reported as empty and fails.
 
@@ -203,19 +205,21 @@ def main():
     n = float(mt0["D"]) - 2
     if ks == 0:
         ks = int(mt0["ks"])
+    hm = float(o["hmob"]) if "hmob" in o else None
     if "load" in o:
         with open(o["load"]) as f:
             rec0 = json.load(f)
         assert rec0["ks"] == ks and rec0["state"] == path, "load: same state and ks"
+        assert hm is None or rec0["a"] == hm, "load: same Moebius a"
         mt, a, ln, sec, Dl, dps = mt0, rec0["a"], rec0["log_norm"], rec0["seconds"], rec0["Delta"], rec0["dps"]
     else:
-        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps)
+        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps, hm)
         if "coef" in o:
             np.savez_compressed(o["coef"], **coef, dps=dps, ks=ks, Delta=str(Dl), a=a)
     print("state %s D %g M %d a %g ks %d dps %d: %.0f s" % (path, mt["D"], mt["M"], a, ks, dps, sec), flush=True)
     drop, diff, ln2 = None, None, None
     if "dps2" in o:
-        _, _, ln2, sec2, _, _ = profile(path, o["mobius"], ks, int(o["dps2"]))
+        _, _, ln2, sec2, _, _ = profile(path, o["mobius"], ks, int(o["dps2"]), hm)
         print("  second run at dps %s: %.0f s" % (o["dps2"], sec2), flush=True)
     elif "compare" in o:
         with open(o["compare"]) as f:

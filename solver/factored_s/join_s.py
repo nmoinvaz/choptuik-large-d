@@ -31,7 +31,9 @@ Pass criteria, fixed before the runs:
 
     python3 join_s.py --planted [--mutate=xl|held]
     python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz | --fref F) [--held LO:HI]
-        [--bar B] [--dps P] [--mutate=block|xl] [--out OUT.json]
+        [--kmax K] [--bar B] [--dps P] [--mutate=block|xl] [--out OUT.json]
+
+--kmax K sums COEF's orders below K only (K = N: A_0 alone from a file that also holds orders >= N).
 
 Exit status 1 when a check fails.
 """
@@ -51,11 +53,11 @@ def load_z(path):
     return mt, [mp.fsum(mp.mpf(float(p[i])) for p in parts) for i in range(len(parts[0]))]
 
 
-def series_at(coef, tl, xl):
-    """(p, m, c) at x_l from a coefficient file's U, V, c summed at t_l"""
+def series_at(coef, tl, xl, kmax=None):
+    """(p, m, c) at x_l from a coefficient file's U, V, c summed at t_l over the orders below kmax"""
     out = {}
     for nm in ("U", "V", "c"):
-        ys = coef[nm]
+        ys = coef[nm][:kmax]
         tp = mp.mpf(1)
         acc = [mp.mpf(0)] * ys.shape[1]
         for k in range(ys.shape[0]):
@@ -136,14 +138,14 @@ def main():
     on = 2 * M + 3 * M * (K - 1)
     node = z[on:on + 3 * M]
 
-    def join(path, x):
+    def join(path, x, kmax=None):
         c = np.load(path, allow_pickle=True)
         a = mp.mpf(float(c["a"]))
         tl = (1 - zl) / (1 + a * zl)
-        p, m, cc = series_at(c, tl, x)
-        return [x - y for x, y in zip(p + m + cc, node)], float(c["a"]), int(c["ks"])
+        p, m, cc = series_at(c, tl, x, kmax)
+        return [x - y for x, y in zip(p + m + cc, node)], float(c["a"]), min(int(c["ks"]), (kmax or 10 ** 9) - 1)
 
-    Ff, af, kf = join(o["coef"], xs)
+    Ff, af, kf = join(o["coef"], xs, int(o["kmax"]) if "kmax" in o else None)
     if "resid" in o:
         d = np.load(o["resid"])
         parts = [d["arr_%d" % q] for q in range(len(d.files))]
