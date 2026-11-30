@@ -113,6 +113,10 @@ pub struct Ctx<const B: usize> {
     /// 1, as relaxed products (multidouble's `series::Relaxed`), whose squares of earlier coefficients are exact block
     /// products, on the lanes that have them (DV, QV, OV and the dual lanes Du, Qu, Ou; the others as by 0)
     pub hrelax: u8,
+    /// form S's Jacobian columns of the horizon block (and the globals) evaluated at once: 0, the default, all of them
+    /// (multishoot's `jacobian` on every thread); c > 0 at most c, the rest of the pool's threads shared among their
+    /// series (`form_s::jacobian_sub_s_in`), the same bits
+    pub cif: usize,
 }
 
 /// `Ctx::series_split`: the middle terms of the horizon series' Cauchy sums formed ahead of each jet order, in
@@ -2310,7 +2314,7 @@ pub(crate) mod ctxfile {
         let l = v[i] as usize;
         let zh = v[i + 1..i + 1 + l].to_vec();
         let zl = v[i + 1 + l..i + 1 + 2 * l].to_vec();
-        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0 };
+        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0 };
         assert_eq!(ctx.len(), l);
         (ctx, zh, zl)
     }

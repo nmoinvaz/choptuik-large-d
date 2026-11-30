@@ -118,6 +118,8 @@ trait Api: Send + Sync {
     fn set_horizon_mobius(&mut self, a: f64);
     /// form S's Moebius horizon series' sums (Ctx::hrelax): 0 term by term, 1 relaxed products
     fn set_horizon_relaxed(&mut self, mode: u8);
+    /// form S's Jacobian columns of the horizon evaluated at once (Ctx::cif): 0 all, c at most c
+    fn set_cols_in_flight(&mut self, c: usize);
     /// form S's state carried from the last node through xs by Taylor steps, recorded at rec (form_s::path_s_in)
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String>;
     /// form S's J[rows, cols] (form_s::jacobian_sub_s_in), in z's precision
@@ -590,6 +592,9 @@ impl<const B: usize> Api for Ctx<B> {
     fn set_horizon_relaxed(&mut self, mode: u8) {
         self.hrelax = mode;
     }
+    fn set_cols_in_flight(&mut self, c: usize) {
+        self.cif = c;
+    }
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String> {
         use crate::form_s::path_s_in;
         fs_sizes!(self, 0, |c| match z.len() {
@@ -864,6 +869,7 @@ macro_rules! make_ctx {
             dec: None,
                 hmob: 0.0,
                 hrelax: 0,
+                cif: 0,
             }) as Box<dyn Api>, )*
             _ => return Err(PyValueError::new_err("M must be one of 8, 16, 32, 40, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512")),
         }
@@ -1672,6 +1678,17 @@ impl Solver {
             return Err(PyValueError::new_err("mode must be 0 or 1"));
         }
         self.api.set_horizon_relaxed(mode);
+        self.olu = None;
+        Ok(())
+    }
+
+    /// Form S's Jacobian columns that reach the horizon series (the horizon block's inputs and the globals) evaluated at
+    /// most c at a time (form_s::jacobian_sub_s_in), the pool's threads shared among their series: 0 (the default) all
+    /// at once, one per thread. The memory of the horizon series is held once per column in flight, the bits are the
+    /// same. Applies to jacobian_s and jacobian_sub_s at 2 or 4 parts, at 8 with one tangent (set_octo_tangents(1)), and
+    /// to the Newton steps newton_s takes with them
+    fn set_cols_in_flight(&mut self, c: usize) -> PyResult<()> {
+        self.api.set_cols_in_flight(c);
         self.olu = None;
         Ok(())
     }
