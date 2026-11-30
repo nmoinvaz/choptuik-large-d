@@ -118,6 +118,10 @@ trait Api: Send + Sync {
     fn set_horizon_mobius(&mut self, a: f64);
     /// form S's Moebius horizon series' sums (Ctx::hrelax): 0 term by term, 1 relaxed products
     fn set_horizon_relaxed(&mut self, mode: u8);
+    /// omega's 2 pi (Ctx::two_pi): 0 DD::TWO_PI, 1 the lane's rounding of 2 pi
+    fn set_two_pi(&mut self, mode: u8);
+    /// form S's frozen horizon block (Ctx::freeze_m): 0 p's rows projected, 1 p's and m's
+    fn set_freeze_m(&mut self, mode: u8);
     /// form S's state carried from the last node through xs by Taylor steps, recorded at rec (form_s::path_s_in)
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String>;
     /// form S's J[rows, cols] (form_s::jacobian_sub_s_in), in z's precision
@@ -590,6 +594,12 @@ impl<const B: usize> Api for Ctx<B> {
     fn set_horizon_relaxed(&mut self, mode: u8) {
         self.hrelax = mode;
     }
+    fn set_two_pi(&mut self, mode: u8) {
+        self.two_pi = mode;
+    }
+    fn set_freeze_m(&mut self, mode: u8) {
+        self.freeze_m = mode;
+    }
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String> {
         use crate::form_s::path_s_in;
         fs_sizes!(self, 0, |c| match z.len() {
@@ -864,6 +874,8 @@ macro_rules! make_ctx {
             dec: None,
                 hmob: 0.0,
                 hrelax: 0,
+                two_pi: 0,
+                freeze_m: 0,
             }) as Box<dyn Api>, )*
             _ => return Err(PyValueError::new_err("M must be one of 8, 16, 32, 40, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512")),
         }
@@ -1672,6 +1684,33 @@ impl Solver {
             return Err(PyValueError::new_err("mode must be 0 or 1"));
         }
         self.api.set_horizon_relaxed(mode);
+        self.olu = None;
+        Ok(())
+    }
+
+    /// omega's 2 pi: 0 (the default) multidouble's DD::TWO_PI in every lane, 2 pi (1 + 9.53e-34); 1 2 pi rounded to
+    /// the quad- and octo-double lanes' own precision (model::TWO_PI_PARTS; #1129). The f64 and double-double lanes
+    /// read DD::TWO_PI either way.
+    fn set_two_pi(&mut self, mode: u8) -> PyResult<()> {
+        if mode > model::TWO_PI_LANE {
+            return Err(PyValueError::new_err("mode must be 0 or 1"));
+        }
+        self.api.set_two_pi(mode);
+        self.lu = None;
+        self.qlu = None;
+        self.olu = None;
+        Ok(())
+    }
+
+    /// Form S's frozen horizon block (a solver made with kfreeze): 0 (the default) p's rows above kfreeze projected
+    /// and pinned on p1's harmonics; 1 m's rows above kfreeze projected as well, pinned on m_h's (#1129)
+    fn set_freeze_m(&mut self, mode: u8) -> PyResult<()> {
+        if mode > model::FREEZE_M {
+            return Err(PyValueError::new_err("mode must be 0 or 1"));
+        }
+        self.api.set_freeze_m(mode);
+        self.lu = None;
+        self.qlu = None;
         self.olu = None;
         Ok(())
     }

@@ -113,7 +113,31 @@ pub struct Ctx<const B: usize> {
     /// 1, as relaxed products (multidouble's `series::Relaxed`), whose squares of earlier coefficients are exact block
     /// products, on the lanes that have them (DV, QV, OV and the dual lanes Du, Qu, Ou; the others as by 0)
     pub hrelax: u8,
+    /// omega's 2 pi (`omega_of`): 0, the default, DD::TWO_PI in every lane, 2 pi (1 + 9.53e-34); TWO_PI_LANE, 2 pi
+    /// rounded to the quad- and octo-double lanes' precision (`TWO_PI_PARTS`). The double-double LUs built with
+    /// DD::TWO_PI precondition solves that refine with the lane's omega, so only omega_of reads it (#1129)
+    pub two_pi: u8,
+    /// form S's frozen horizon block (with `freeze`): 0, the default, p's rows above kfreeze projected and pinned on
+    /// p1; FREEZE_M, m's rows above kfreeze projected as well, pinned on m_h (`form_s::DssS`'s shooting_s, #1129)
+    pub freeze_m: u8,
 }
+
+/// `Ctx::two_pi`: 2 pi in the lane's precision in `omega_of`
+pub const TWO_PI_LANE: u8 = 1;
+/// 2 pi's parts, each the nearest f64 to what the earlier ones leave (mpmath at 1200 bits; the first four are
+/// QD::TWO_PI's): their sum is 2 pi to 9.7e-134 relative, read by `recip_lane` as two or four double-double pairs
+pub const TWO_PI_PARTS: [f64; 8] = [
+    f64::from_bits(0x401921fb54442d18),
+    f64::from_bits(0x3cb1a62633145c07),
+    f64::from_bits(0xb93f1976b7ed8fbc),
+    f64::from_bits(0x35d4cf98e804177d),
+    f64::from_bits(0x32731d89cd9128a5),
+    f64::from_bits(0x2ed0f31c6809bbdf),
+    f64::from_bits(0x2b6519b3cd3a431b),
+    f64::from_bits(0x27f8158536f92f8a),
+];
+/// `Ctx::freeze_m`: m's horizon rows above kfreeze projected with p's
+pub const FREEZE_M: u8 = 1;
 
 /// `Ctx::series_split`: the middle terms of the horizon series' Cauchy sums formed ahead of each jet order, in
 /// parallel (`series_split::horizon_series_at_split`): the default's sums in another order, which can differ from
@@ -448,10 +472,16 @@ impl<const B: usize> Ctx<B> {
 }
 
 /// omega = 2 pi / Delta in the lane, from the global Delta (with the f64 lanes' control ctx.mutate 2, scaled by
-/// 1 + 1e-9)
+/// 1 + 1e-9); 2 pi is DD::TWO_PI, or under Ctx::two_pi = TWO_PI_LANE the lane's rounding of 2 pi on the quad- and
+/// octo-double lanes
 #[inline(always)]
 pub(crate) fn omega_of<T: Lane, const B: usize>(ctx: &Ctx<B>, delta: T) -> T {
-    let omega = T::splat(DD::TWO_PI) / delta;
+    let tp = if ctx.two_pi == TWO_PI_LANE && recip_lane_parts::<T>() > 2 {
+        recip_lane::<T>(&TWO_PI_PARTS)
+    } else {
+        T::splat(DD::TWO_PI)
+    };
+    let omega = tp / delta;
     if T::TAN_F64 && ctx.mutate == 2 {
         omega.mulf(1.0 + 1e-9)
     } else {

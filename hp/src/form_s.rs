@@ -161,6 +161,11 @@ impl<const B: usize> Ctx<B> {
         s.extra = vec![ExtraRow { terms: (0..Self::M).map(|i| (i, self.phase.get(i))).collect(), rhs: DD::ZERO }];
         if let Some((lo, _)) = &self.freeze {
             s.project_rows(self.k(), 0, 0, Parity::Odd, kfreeze_of(lo)).expect("the horizon block's p rows");
+            // m's rows above kfreeze pinned on m_h's harmonics, so that a held p1 does not leave m's rows to meet the
+            // held harmonics' band through m_h (#1126's D 1e4 state; #1129)
+            if self.freeze_m == crate::model::FREEZE_M {
+                s.project_rows(self.k(), 1, self.off_mh_s(), Parity::Odd, kfreeze_of(lo)).expect("the horizon block's m rows");
+            }
         }
         s
     }
