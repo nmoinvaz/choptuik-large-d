@@ -17,6 +17,11 @@ Axioms of the #1133 lemmas (band 1 of the factored form S) and their controls. R
 #print axioms DSS.FactoredBand1.jet_add_smul
 #print axioms DSS.FactoredBand1.eps_part_EN
 #print axioms DSS.FactoredBand1.eps_part_EN_control
+#print axioms DSS.FactoredBand1.hasDerivAt_ENr_mul
+#print axioms DSS.FactoredBand1.conj_ENr
+#print axioms DSS.FactoredBand1.conj_ENr_control
+#print axioms DSS.FactoredBand1.eps_part_ENr
+#print axioms DSS.FactoredBand1.eps_part_ENr_control
 #print axioms DSS.FactoredBand1.coeff_invOneSubPow
 #print axioms DSS.FactoredBand1.coeff_one_sub_X_pow
 #print axioms DSS.FactoredBand1.splitY_eq_coeff
