@@ -35,6 +35,11 @@ Pass criteria, fixed before the runs:
 
 --kmax K sums COEF's orders below K only (K = N: A_0 alone from a file that also holds orders >= N).
 
+The converged states solve hp's equations, whose omega carries 2 pi in double-double (multidouble's DD::TWO_PI, 9.5e-34
+relative) in every lane, so COEF compared with a state's rows is formed with band0_s.py --two_pi dd. The same series
+with 2 pi at the working precision (--two_pi exact) is the control: it moves omega by 9.5e-34 relative, and its join
+must miss by that times the join's gain in omega.
+
 Exit status 1 when a check fails.
 """
 import json
@@ -143,9 +148,10 @@ def main():
         a = mp.mpf(float(c["a"]))
         tl = (1 - zl) / (1 + a * zl)
         p, m, cc = series_at(c, tl, x, kmax)
-        return [x - y for x, y in zip(p + m + cc, node)], float(c["a"]), min(int(c["ks"]), (kmax or 10 ** 9) - 1)
+        tp = str(c["two_pi"]) if "two_pi" in c.files else "exact"
+        return [x - y for x, y in zip(p + m + cc, node)], float(c["a"]), min(int(c["ks"]), (kmax or 10 ** 9) - 1), tp
 
-    Ff, af, kf = join(o["coef"], xs, int(o["kmax"]) if "kmax" in o else None)
+    Ff, af, kf, tpf = join(o["coef"], xs, int(o["kmax"]) if "kmax" in o else None)
     if "resid" in o:
         d = np.load(o["resid"])
         parts = [d["arr_%d" % q] for q in range(len(d.files))]
@@ -153,8 +159,8 @@ def main():
         Fu = [mp.fsum(mp.mpf(float(p[i])) for p in parts) for i in range(3 * M * b, 3 * M * (b + 1))]
         src = "hp residual %s, block %d" % (o["resid"], b)
     elif "coef2" in o:
-        Fu, au, ku = join(o["coef2"], xl)
-        src = "series %s, a %g, ks %d" % (o["coef2"], au, ku)
+        Fu, au, ku, tpu = join(o["coef2"], xl)
+        src = "series %s, a %g, ks %d, 2 pi %s" % (o["coef2"], au, ku, tpu)
     else:
         Fu = [mp.mpf(o["fref"])] + [mp.mpf(0)] * (3 * M - 1)
         src = "the state's recorded max |F| %s (no rows)" % o["fref"]
@@ -168,7 +174,8 @@ def main():
         src += "; p harmonics %d:%d projected out" % (lo, hi)
     diff = [x - y for x, y in zip(Ff, Fu)]
     res = {}
-    print("state %s D %g M %d: factored series a %g, K %d; unfactored from %s" % (pos[0], mt["D"], M, af, kf, src))
+    print("state %s D %g M %d: factored series a %g, K %d, 2 pi %s; unfactored from %s" % (pos[0], mt["D"], M, af, kf,
+                                                                                         tpf, src))
     for q, nm in enumerate(("p", "m", "c")):
         sl = slice(q * M, (q + 1) * M)
         res[nm] = dict(fact=lg(mx(Ff[sl])), unf=lg(mx(Fu[sl])), diff=lg(mx(diff[sl])))
@@ -182,7 +189,7 @@ def main():
         "PASS" if small else "FAIL", lg(mx(diff)), lg(bar), "below bar" if below else "WATCH"))
     if "out" in o:
         with open(o["out"], "w") as f:
-            json.dump(dict(state=pos[0], D=mt["D"], M=M, coef=o["coef"], a_fact=af, K_fact=kf, unf=src,
+            json.dump(dict(state=pos[0], D=mt["D"], M=M, coef=o["coef"], a_fact=af, K_fact=kf, two_pi=tpf, unf=src,
                            fields=res, fact=lg(mx(Ff)), unf_max=lg(mx(Fu)), diff=lg(mx(diff)), bar=float(bar),
                            step4="PASS" if small else "FAIL", mutate=mut, held=held,
                            held_part=lg(mx(hpart)) if held else None), f)

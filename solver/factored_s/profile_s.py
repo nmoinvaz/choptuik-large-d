@@ -25,13 +25,15 @@ Pass criteria, fixed before the first run on a state:
     planted check must FAIL.
 
     python3 profile_s.py --planted [--mutate=planted]
-    python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--hmob A] [--dps P] [--dps2 P2 | --compare OTHER.json]
-        [--load RUN.json] [--out OUT.json] [--coef COEF.npz]
+    python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--hmob A] [--two_pi exact|dd] [--dps P]
+        [--dps2 P2 | --compare OTHER.json] [--load RUN.json] [--out OUT.json] [--coef COEF.npz]
 
 --hmob A forms the series in t = (1 - z)/(1 + A z) instead of the state's own Moebius a (the horizon data do not
-depend on a). --compare takes the rounding floor from another run's --out file (same state and ks, another --dps), so
-that the two precisions can run as separate processes; --load FILE judges a run's --out file again without recomputing
-it.
+depend on a). --two_pi dd forms omega with hp's 2 pi (multidouble's DD::TWO_PI, 9.5e-34 relative from 2 pi, which hp
+uses in every lane) instead of 2 pi at the working precision; the converged states solve hp's equations, so a
+comparison with their rows needs it. --compare takes the rounding floor from another run's --out file (same state and
+ks, another --dps), so that the two precisions can run as separate processes; --load FILE judges a run's --out file
+again without recomputing it.
 --coef saves the series coefficients (U, V, X, c, G by order and theta point, as decimal strings at the run's digits)
 for the band split of step 3. A field with no orders in the window (ks <= 0.6 n) is reported as empty and fails.
 
@@ -172,7 +174,20 @@ def load_state(path):
     return mt, [full(o + i) for i in range(M)], full(len(parts[0]) - 1)
 
 
-def profile(path, mobius_dir, ks, dps, hmob=None, dDelta=0):
+# 2 pi as hp forms omega = 2 pi/Delta in every lane: multidouble dd.rs DD::TWO_PI, which the quad- and octo-double
+# lanes extend exactly (Lane::splat of a DD), so hp's omega carries 2 pi to 9.5e-34 relative
+TWO_PI_DD = (6.283185307179586, 2.4492935982947064e-16)
+
+
+def two_pi_of(kind):
+    """2 pi in omega: "exact" (mp.pi at the working precision) or "dd" (hp's DD::TWO_PI, hi + lo exactly)"""
+    if kind == "dd":
+        return mp.mpf(TWO_PI_DD[0]) + mp.mpf(TWO_PI_DD[1])
+    assert kind == "exact", "--two_pi exact|dd"
+    return 2 * mp.pi
+
+
+def profile(path, mobius_dir, ks, dps, hmob=None, dDelta=0, two_pi="exact"):
     mp.mp.dps = dps
     sys.path.insert(0, mobius_dir)
     import mobius_mp
@@ -182,7 +197,7 @@ def profile(path, mobius_dir, ks, dps, hmob=None, dDelta=0):
     D, M, a = float(mt["D"]), int(mt["M"]), float(mt.get("hmob", 0.0) if hmob is None else hmob)
     o = mobius_mp.make(D, M, a, backend="mp", ks=ks)
     Q0 = np.array([2 * v for v in mh], dtype=object)
-    om = 2 * mp.pi / Dl
+    om = two_pi_of(two_pi) / Dl
     t0 = time.time()
     o.horizon(Q0, om)
     lnorms, coef = {}, {}
@@ -206,25 +221,28 @@ def main():
     if ks == 0:
         ks = int(mt0["ks"])
     hm = float(o["hmob"]) if "hmob" in o else None
+    tp = o.get("two_pi", "exact")
     if "load" in o:
         with open(o["load"]) as f:
             rec0 = json.load(f)
         assert rec0["ks"] == ks and rec0["state"] == path, "load: same state and ks"
         assert hm is None or rec0["a"] == hm, "load: same Moebius a"
+        assert rec0.get("two_pi", "exact") == tp, "load: same 2 pi"
         mt, a, ln, sec, Dl, dps = mt0, rec0["a"], rec0["log_norm"], rec0["seconds"], rec0["Delta"], rec0["dps"]
     else:
-        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps, hm)
+        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps, hm, two_pi=tp)
         if "coef" in o:
             np.savez_compressed(o["coef"], **coef, dps=dps, ks=ks, Delta=str(Dl), a=a)
     print("state %s D %g M %d a %g ks %d dps %d: %.0f s" % (path, mt["D"], mt["M"], a, ks, dps, sec), flush=True)
     drop, diff, ln2 = None, None, None
     if "dps2" in o:
-        _, _, ln2, sec2, _, _ = profile(path, o["mobius"], ks, int(o["dps2"]), hm)
+        _, _, ln2, sec2, _, _ = profile(path, o["mobius"], ks, int(o["dps2"]), hm, two_pi=tp)
         print("  second run at dps %s: %.0f s" % (o["dps2"], sec2), flush=True)
     elif "compare" in o:
         with open(o["compare"]) as f:
             other = json.load(f)
         assert other["ks"] == ks and other["state"] == path and other["dps"] != dps, "compare: same state and ks"
+        assert other.get("two_pi", "exact") == tp, "compare: same 2 pi"
         ln2 = other["log_norm"]
         print("  compared with %s (dps %d)" % (o["compare"], other["dps"]), flush=True)
     if ln2 is not None:
@@ -237,8 +255,8 @@ def main():
     show(res)
     zl = float(mt["nodes"][-1]) ** 2
     tl = (1 - zl) / (1 + a * zl)
-    rec = dict(state=path, D=mt["D"], M=mt["M"], a=a, n=n, ks=ks, dps=dps, dps2=o.get("dps2"), Delta=Dl, t_l=tl,
-               seconds=sec, log_norm=ln, dps_diff_log10=diff, bands=res, verdict="PASS" if ok else "FAIL")
+    rec = dict(state=path, D=mt["D"], M=mt["M"], a=a, n=n, ks=ks, dps=dps, dps2=o.get("dps2"), two_pi=tp, Delta=Dl,
+               t_l=tl, seconds=sec, log_norm=ln, dps_diff_log10=diff, bands=res, verdict="PASS" if ok else "FAIL")
     if "out" in o:
         with open(o["out"], "w") as f:
             json.dump(rec, f)

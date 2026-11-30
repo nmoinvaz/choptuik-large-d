@@ -19,12 +19,14 @@ Pass criteria, fixed before the runs:
 
 The criterion across D (A_0's order grows at most 2x from D 10^3 to 10^5) is judged on the runs' --out files together.
 
+--two_pi dd forms omega with hp's 2 pi (profile_s.py), as a comparison with a converged state's rows needs.
+
 --dDelta X adds X to the state's Delta before the series is formed (horizon data off the converged state). The run
 then reports, for K > N, the largest term of order >= N against |Y_K(t_l)|: the band E^1 A_1's size at the last node.
 
     python3 band0_s.py --planted [--mutate=term]
-    python3 band0_s.py STATE.npz --mobius DIR --K K [--hmob A] [--dps P] [--bar B] [--dDelta X] [--coef COEF.npz]
-        [--out OUT.json]
+    python3 band0_s.py STATE.npz --mobius DIR --K K [--hmob A] [--two_pi exact|dd] [--dps P] [--bar B] [--dDelta X]
+        [--coef COEF.npz] [--out OUT.json]
 
 DIR holds mobius_mp.py (git show origin/wip/large-d-inner:solver/inner_large_d/mobius_mp.py). Exit status 1 when a
 check fails.
@@ -87,9 +89,10 @@ def main():
     K, dps = int(o["K"]), int(o.get("dps", "100"))
     bar = mp.mpf(o.get("bar", "1e-64"))
     hmob = float(o["hmob"]) if "hmob" in o else None
-    mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], K, dps, hmob, o.get("dDelta", "0"))
+    tp = o.get("two_pi", "exact")
+    mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], K, dps, hmob, o.get("dDelta", "0"), tp)
     if "coef" in o:
-        np.savez_compressed(o["coef"], **coef, dps=dps, ks=K, Delta=str(Dl), a=a)
+        np.savez_compressed(o["coef"], **coef, dps=dps, ks=K, Delta=str(Dl), a=a, two_pi=tp)
     n = float(mt["D"]) - 2
     zl = mp.mpf(float(mt["nodes"][-1])) ** 2
     tl = (1 - zl) / (1 + mp.mpf(a) * zl)
@@ -121,7 +124,7 @@ def main():
     if "out" in o:
         with open(o["out"], "w") as f:
             json.dump(dict(state=path, D=mt["D"], M=mt["M"], a=a, n=n, K=K, dps=dps, bar=float(bar), t_l=float(tl),
-                           dDelta=o.get("dDelta", "0"),
+                           dDelta=o.get("dDelta", "0"), two_pi=tp,
                            Delta=Dl, seconds=sec, k0=k0s, fields=res, log_norm=ln, verdict="PASS" if ok else "FAIL"), f)
     sys.exit(0 if ok else 1)
 
