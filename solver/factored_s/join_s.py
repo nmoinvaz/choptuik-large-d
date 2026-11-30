@@ -11,10 +11,11 @@ coefficient file at the state's own a and ks (--coef2, profile_s.py --coef), or 
 the run that converged the state; no per-row difference then). Their difference is
 Y_ks(x_l) - A_0(x_l): the content of the bands E^j A_j, j >= 1, at the last node, plus each series' own error.
 
-A held state (patch_held2.py, kfreeze) replaces the horizon p rows' theta harmonics HELD (odd k, e.g. 5:13) by hold
-rows, so the join is not imposed there. --held LO:HI projects those harmonics out of both sides' p rows before the
-comparison and reports the factored join's held part on its own. On theta_i = i pi/M the odd harmonics
-|k| <= M - 1 are a basis of the M samples.
+hp's frozen horizon block (model.rs Ctx::freeze) imposes the p join only on the odd theta harmonics k <= kfreeze; its
+p rows at k > kfreeze are p1's own harmonics (P_high p1), held at h by form_s.py's HeldS (patch_held2.py's 5:13) or
+pinned to zero above them. --held LO:HI projects the harmonics LO..HI (odd; for kfreeze 3 at M 32, 5:31) out of both
+sides' p rows before the comparison and reports the factored join's part there on its own. With --fref there are no
+rows to project. On theta_i = i pi/M the odd harmonics |k| <= M - 1 are a basis of the M samples.
 
 Pass criteria, fixed before the runs:
   - step 4: max |F_fact| <= 2 max |F_unf| ("as small as the unfactored one");
@@ -160,8 +161,9 @@ def main():
         lo, hi = (int(q) for q in o["held"].split(":"))
         held = list(range(lo, hi + 1, 2))
         Ff[:M], hpart = split_held(Ff[:M], held)
-        Fu[:M], _ = split_held(Fu[:M], held)
-        src += "; p harmonics %d:%d projected out of both" % (lo, hi)
+        if "fref" not in o:
+            Fu[:M], _ = split_held(Fu[:M], held)
+        src += "; p harmonics %d:%d projected out" % (lo, hi)
     diff = [x - y for x, y in zip(Ff, Fu)]
     res = {}
     print("state %s D %g M %d: factored series a %g, K %d; unfactored from %s" % (pos[0], mt["D"], M, af, kf, src))
