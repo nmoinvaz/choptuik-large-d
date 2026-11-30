@@ -765,10 +765,20 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         let kf = k as f64;
         uu[k] = qn[k].mul_pwr2(0.5);
         vv[k] = -uu[k];
-        vvc[k] = pvv.sum(&vv, &vv, k, 0, k);
-        uvc[k] = puv.sum(&uu, &vv, k, 0, k);
+        // the sums of one order that read only final values go to whichever threads are free (`rayon::scope`): each is
+        // the same function of the same series on any thread, so the order's values are bitwise the serial ones
+        let (mut s_vv, mut s_uu, mut s_cuv) = (z, z, z);
+        rayon::scope(|sc| {
+            sc.spawn(|_| s_vv = pvv.sum(&vv, &vv, k, 0, k));
+            sc.spawn(|_| s_uu = puu.sum(&uu, &uu, k, 0, k));
+            sc.spawn(|_| {
+                uvc[k] = puv.sum(&uu, &vv, k, 0, k);
+                s_cuv = pcuv.sum(&cc, &uvc, k, 0, k);
+            });
+        });
+        vvc[k] = s_vv;
         let zvv = if zcauchy { cvs(&zs, &vvc.v, k) } else { zrec(&vvc, &zvvc, k) };
-        q[k] = (puu.sum(&uu, &uu, k, 0, k) + zvv).mul_pwr2(0.5) - pcuv.sum(&cc, &uvc, k, 0, k);
+        q[k] = (s_uu + zvv).mul_pwr2(0.5) - s_cuv;
         if k == 0 {
             kap = (-q[0]).addp(-n1);
             // B_0 = 1 + X with (omega D_e + kappa) X = q_0 - omega D_e 1, D_e the matrix applied (with its remainder):
@@ -781,11 +791,14 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
             let rhs = q[k] + pqx.sum(&q, &xx, k, 1, k);
             xx[k] = ssolve(de, ctx.dec.as_ref(), lu_h, &kap, &rhs, omega);
         }
-        let gs = if k >= 1 {
-            pcx.sum(&cc, &xx, k, 0, k).mulp(-n1) - pgx.sum(&gg, &xx, k, 0, k - 1)
-        } else {
-            pcx.sum(&cc, &xx, k, 0, k).mulp(-n1)
-        };
+        let (mut s_cx, mut s_gx) = (z, z);
+        rayon::scope(|sc| {
+            sc.spawn(|_| s_cx = pcx.sum(&cc, &xx, k, 0, k));
+            if k >= 1 {
+                sc.spawn(|_| s_gx = pgx.sum(&gg, &xx, k, 0, k - 1));
+            }
+        });
+        let gs = if k >= 1 { s_cx.mulp(-n1) - s_gx } else { s_cx.mulp(-n1) };
         gg[k] = gs * ib0;
         let mut s = mts2.mul(gg[k]);
         for i in 1..=k.min(2) {
@@ -801,18 +814,24 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         }
         hcm[k] = if k <= 2 { hneg[k].add(hc) } else { hc };
         hce[k] = if k <= 2 { eneg[k].add(hc) } else { hc };
-        let deriv = if k >= 1 {
+        if k >= 1 {
             du[k - 1] = uu[k].mulf(kf);
             dv[k - 1] = vv[k].mulf(kf);
-            two_io.mul(phu.sum(&hcm, &du, k, 1, k) + phv.sum(&hce, &dv, k, 1, k))
-        } else {
-            z
-        };
+        }
+        let (mut s_hu, mut s_hv, mut s_gu, mut s_gv, mut s_cu) = (z, z, z, z, z);
+        rayon::scope(|sc| {
+            if k >= 1 {
+                sc.spawn(|_| s_hu = phu.sum(&hcm, &du, k, 1, k));
+                sc.spawn(|_| s_hv = phv.sum(&hce, &dv, k, 1, k));
+            }
+            sc.spawn(|_| s_gu = pgu.sum(&gg, &uu, k, 0, k));
+            sc.spawn(|_| s_gv = pgv.sum(&gg, &vv, k, 0, k));
+            sc.spawn(|_| s_cu = pcu.sum(&cc, &uu, k, 0, k));
+        });
+        let deriv = if k >= 1 { two_io.mul(s_hu + s_hv) } else { z };
         let zvk = if zcauchy { cvs(&zs, &vv, k) } else { zrec(&vv, &zv, k) };
-        let r = ((((deriv + crate::model::dtau(ctx, &(uu[k] + zvk), omega, &rate)) - pgu.sum(&gg, &uu, k, 0, k))
-            - pgv.sum(&gg, &vv, k, 0, k))
-            + zvk)
-            - pcu.sum(&cc, &uu, k, 0, k).mulp(n1);
+        let r = ((((deriv + crate::model::dtau(ctx, &(uu[k] + zvk), omega, &rate)) - s_gu) - s_gv) + zvk)
+            - s_cu.mulp(n1);
         // (k + 1)(1 - G_0) - n/2 as io k (2 h_0 c_1 + h_1 - e_1) - G_0 - (n/2 - 1), h_1 - e_1 = t_l
         let kappa = (io.mul(ts.add(two_h0.mul(cc[1]))).mulf(kf) - gg[0]).addp(-nh1);
         let pk = psolve(ctx, &prep.h, k, &kappa, &(-r), omega).mul_pwr2(0.5);
@@ -822,20 +841,29 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
             du[k - 1] = uu[k].mulf(kf);
             dv[k - 1] = vv[k].mulf(kf);
         }
-        vvc[k] = pvv.sum(&vv, &vv, k, 0, k);
-        uvc[k] = puv.sum(&uu, &vv, k, 0, k);
+        du[k] = z;
+        dv[k] = z;
+        let (mut s_vv, mut s_uv, mut s_gv, mut s_cv) = (z, z, z, [z; 3]);
+        rayon::scope(|sc| {
+            sc.spawn(|_| s_vv = pvv.sum(&vv, &vv, k, 0, k));
+            sc.spawn(|_| s_uv = puv.sum(&uu, &vv, k, 0, k));
+            sc.spawn(|_| s_gv = pgv.sum(&gg, &vv, k, 0, k));
+            for (i, s) in s_cv.iter_mut().enumerate().take(k.min(2) + 1) {
+                let (pcv, cc, dv) = (&pcv, &cc, &dv);
+                sc.spawn(move |_| *s = pcv.sum(cc, dv, k - i, 0, k - i));
+            }
+        });
+        vvc[k] = s_vv;
+        uvc[k] = s_uv;
         if !zcauchy {
             zvvc[k] = zrec(&vvc, &zvvc, k);
             zv[k] = zrec(&vv, &zv, k);
         }
-        du[k] = z;
-        dv[k] = z;
         let mut ak = z;
         for (i, h) in hh.iter().enumerate().take(k.min(2) + 1) {
-            let mm = k - i;
-            ak = ak + h.mul(du[mm] - pcv.sum(&cc, &dv, mm, 0, mm));
+            ak = ak + h.mul(du[k - i] - s_cv[i]);
         }
-        let ak = (m2io.mul(ak) + crate::model::dtau(ctx, &uu[k], omega, &rate)) - pgv.sum(&gg, &vv, k, 0, k);
+        let ak = (m2io.mul(ak) + crate::model::dtau(ctx, &uu[k], omega, &rate)) - s_gv;
         qn[k + 1] = mul_recip(ctx, iq.mul(ak), k + 1);
         // the end of step k: every series final to order k - 1 (U' and V' too); the products' squares on threads
         if pvv.forms(k) {
