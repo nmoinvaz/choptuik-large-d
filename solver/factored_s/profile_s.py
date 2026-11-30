@@ -26,10 +26,12 @@ Pass criteria, fixed before the first run on a state:
 
     python3 profile_s.py --planted [--mutate=planted]
     python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--dps P] [--dps2 P2 | --compare OTHER.json] [--load RUN.json]
-        [--out OUT.json]
+        [--out OUT.json] [--coef COEF.npz]
 
 --compare takes the rounding floor from another run's --out file (same state and ks, another --dps), so that the two
 precisions can run as separate processes; --load FILE judges a run's --out file again without recomputing it.
+--coef saves the series coefficients (U, V, X, c, G by order and theta point, as decimal strings at the run's digits)
+for the band split of step 3. A field with no orders in the window (ks <= 0.6 n) is reported as empty and fails.
 
 DIR holds mobius_mp.py (git show origin/wip/large-d-inner:solver/inner_large_d/mobius_mp.py). Exit status 1 when a
 check fails.
@@ -93,7 +95,7 @@ def judge(lnorms, n, ks, drop=None):
         s = stat(ln, n, ks, lo, dr)
         ctl = [stat(ln, f * n, ks, lo, dr) for f in CTL]
         floor = len(dr) > (ks - lo) / 2
-        v = "floor" if floor else ("PASS" if passes(s) else "FAIL")
+        v = "empty" if s is None else ("floor" if floor else ("PASS" if passes(s) else "FAIL"))
         cv = ["PASS" if passes(c) else "FAIL" for c in ctl]
         ok &= v in ("PASS", "floor") and all(c == "FAIL" for c in cv)
         out[nm] = dict(window=(lo, ks - 1), dropped=len(dr), stat=s, verdict=v, controls=dict(zip(map(str, CTL), ctl)),
@@ -180,12 +182,14 @@ def profile(path, mobius_dir, ks, dps):
     om = 2 * mp.pi / Dl
     t0 = time.time()
     o.horizon(Q0, om)
-    lnorms = {}
+    lnorms, coef = {}, {}
+    for nm in ("U", "V", "X", "c", "G"):
+        coef[nm] = np.array([[mp.nstr(v, dps, strip_zeros=False) for v in o.series[nm][k]] for k in range(ks + 1)])
     for nm in ("U", "V", "X", "c"):
         A = o.series[nm]
         lnorms[nm] = [float(mp.log(mp.sqrt(mp.fsum(v * v for v in A[k])))) if any(A[k]) else -1e9 for k in
                       range(ks + 1)]
-    return mt, a, lnorms, time.time() - t0, float(Dl)
+    return mt, a, lnorms, time.time() - t0, float(Dl), coef
 
 
 def main():
@@ -204,11 +208,13 @@ def main():
         assert rec0["ks"] == ks and rec0["state"] == path, "load: same state and ks"
         mt, a, ln, sec, Dl, dps = mt0, rec0["a"], rec0["log_norm"], rec0["seconds"], rec0["Delta"], rec0["dps"]
     else:
-        mt, a, ln, sec, Dl = profile(path, o["mobius"], ks, dps)
+        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps)
+        if "coef" in o:
+            np.savez_compressed(o["coef"], **coef, dps=dps, ks=ks, Delta=str(Dl), a=a)
     print("state %s D %g M %d a %g ks %d dps %d: %.0f s" % (path, mt["D"], mt["M"], a, ks, dps, sec), flush=True)
     drop, diff, ln2 = None, None, None
     if "dps2" in o:
-        _, _, ln2, sec2, _ = profile(path, o["mobius"], ks, int(o["dps2"]))
+        _, _, ln2, sec2, _, _ = profile(path, o["mobius"], ks, int(o["dps2"]))
         print("  second run at dps %s: %.0f s" % (o["dps2"], sec2), flush=True)
     elif "compare" in o:
         with open(o["compare"]) as f:
