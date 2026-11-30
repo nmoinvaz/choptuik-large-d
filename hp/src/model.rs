@@ -1372,10 +1372,14 @@ pub(crate) fn psolve<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: us
         return Fl::from_vt(&fv, &Fl::zero());
     }
     let dfv = ctx.d.apply::<DV>(&fv);
-    let od = Fl::<DV, B>([omega.tan(); B]);
-    let r = (rhs.tan() - dfv * od) - kappa.tan() * fv;
-    let fd = lu_t.solve_lanes(&r);
-    Fl::from_vt(&fv, &fd)
+    // one system per tangent (`Dun<N>` carries N; every other double-double dual lane one)
+    let fd: Vec<Fl<DV, B>> = (0..T::NTD.max(1))
+        .map(|k| {
+            let od = Fl::<DV, B>([omega.tan_k(k); B]);
+            lu_t.solve_lanes(&((rhs.tan_k(k) - dfv * od) - kappa.tan_k(k) * fv))
+        })
+        .collect();
+    Fl::from_vt_n(&fv, &fd)
 }
 
 /// psolve on complex tangents (`Dc`, the lanes of multishoot's mode matrix; None for any other lane): the value as
