@@ -10,6 +10,11 @@ unfactored join F_unf comes from hp's residual parts (--resid, e.g. #1124's base
 coefficient file at the state's own a and ks (--coef2, profile_s.py --coef). Their difference is
 Y_ks(x_l) - A_0(x_l): the content of the bands E^j A_j, j >= 1, at the last node, plus each series' own error.
 
+A held state (patch_held2.py, kfreeze) replaces the horizon p rows' theta harmonics HELD (odd k, e.g. 5:13) by hold
+rows, so the join is not imposed there. --held LO:HI projects those harmonics out of both sides' p rows before the
+comparison and reports the factored join's held part on its own. On theta_i = i pi/M the odd harmonics
+|k| <= M - 1 are a basis of the M samples.
+
 Pass criteria, fixed before the runs:
   - step 4: max |F_fact| <= 2 max |F_unf| ("as small as the unfactored one");
   - the difference max |F_fact - F_unf| is reported against --bar (1e-64): at or below it "E content below bar",
@@ -19,10 +24,12 @@ Pass criteria, fixed before the runs:
     moved terms;
   - --planted: geometric series y_k = r^k on every theta point with known sums and a planted node equal to them; max
     |F_fact| must be at most 1e-60 at K = 230 (r t_l = 0.5, truncation 2.4e-69), and --mutate=xl must exceed it.
+    It also projects harmonics 5:13 out of a planted sum of odd harmonics 1..31 (M = 32): the rest must match to
+    1e-80, and --mutate=held (the periodic, even-k basis) must fail.
 
-    python3 join_s.py --planted [--mutate=xl]
-    python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz) [--bar B] [--dps P]
-        [--mutate=block|xl] [--out OUT.json]
+    python3 join_s.py --planted [--mutate=xl|held]
+    python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz) [--held LO:HI] [--bar B]
+        [--dps P] [--mutate=block|xl] [--out OUT.json]
 
 Exit status 1 when a check fails.
 """
@@ -66,6 +73,32 @@ def lg(x):
     return float(mp.log10(x)) if x > 0 else -999.0
 
 
+def split_held(v, held, odd=True):
+    """(v without the theta harmonics +-k, k in held; that part) for samples v at theta_i = i pi/M"""
+    M = len(v)
+    th = [i * mp.pi / M for i in range(M)]
+    part = [mp.mpf(0)] * M
+    for k in held:
+        kk = k if odd else k - 1
+        ck = mp.fsum(v[i] * mp.expj(-kk * th[i]) for i in range(M)) / M
+        part = [part[i] + 2 * mp.re(ck * mp.expj(kk * th[i])) for i in range(M)]
+    return [v[i] - part[i] for i in range(M)], part
+
+
+def planted_held(mutate):
+    M = 32
+    th = [i * mp.pi / M for i in range(M)]
+    amp = {k: mp.mpf(1) / (k * k) * mp.expj(mp.mpf(k) / 7) for k in range(1, M, 2)}
+    v = [mp.fsum(2 * mp.re(amp[k] * mp.expj(k * th[i])) for k in amp) for i in range(M)]
+    keep = [mp.fsum(2 * mp.re(amp[k] * mp.expj(k * th[i])) for k in amp if not 5 <= k <= 13) for i in range(M)]
+    rest, _ = split_held(v, range(5, 14, 2), odd=not mutate)
+    err = mx([x - y for x, y in zip(rest, keep)])
+    good = err <= mp.mpf("1e-80")
+    print("planted held 5:13 of odd 1..31, M %d: rest off by 1e%.1f (bar 1e-80) %s" % (M, lg(err),
+                                                                                     "PASS" if good else "FAIL"))
+    return good
+
+
 def planted(mutate):
     mp.mp.dps = 90
     M, xl, a = 4, mp.mpf("0.7"), mp.mpf(1)
@@ -89,7 +122,8 @@ def main():
     o, pos = opts(sys.argv[1:])
     mut = o.get("mutate", "")
     if "planted" in o:
-        sys.exit(0 if planted(mut == "xl") else 1)
+        g1, g2 = planted(mut == "xl"), planted_held(mut == "held")
+        sys.exit(0 if g1 and g2 else 1)
     mp.mp.dps = int(o.get("dps", "90"))
     bar = mp.mpf(o.get("bar", "1e-64"))
     mt, z = load_z(pos[0])
@@ -117,6 +151,13 @@ def main():
     else:
         Fu, au, ku = join(o["coef2"], xl)
         src = "series %s, a %g, ks %d" % (o["coef2"], au, ku)
+    held, hpart = [], None
+    if "held" in o:
+        lo, hi = (int(q) for q in o["held"].split(":"))
+        held = list(range(lo, hi + 1, 2))
+        Ff[:M], hpart = split_held(Ff[:M], held)
+        Fu[:M], _ = split_held(Fu[:M], held)
+        src += "; p harmonics %d:%d projected out of both" % (lo, hi)
     diff = [x - y for x, y in zip(Ff, Fu)]
     res = {}
     print("state %s D %g M %d: factored series a %g, K %d; unfactored from %s" % (pos[0], mt["D"], M, af, kf, src))
@@ -125,6 +166,8 @@ def main():
         res[nm] = dict(fact=lg(mx(Ff[sl])), unf=lg(mx(Fu[sl])), diff=lg(mx(diff[sl])))
         print("  %s  |F_fact| 1e%7.2f  |F_unf| 1e%7.2f  |F_fact - F_unf| 1e%7.2f" % (nm, res[nm]["fact"],
                                                                                res[nm]["unf"], res[nm]["diff"]))
+    if held:
+        print("  factored join's p in the held harmonics (not imposed by the held state): 1e%.2f" % lg(mx(hpart)))
     small = mx(Ff) <= 2 * mx(Fu)
     below = mx(diff) <= bar
     print("step 4 (|F_fact| <= 2 |F_unf|): %s; E content at x_l 1e%.2f against bar 1e%.0f: %s" % (
@@ -133,7 +176,8 @@ def main():
         with open(o["out"], "w") as f:
             json.dump(dict(state=pos[0], D=mt["D"], M=M, coef=o["coef"], a_fact=af, K_fact=kf, unf=src,
                            fields=res, fact=lg(mx(Ff)), unf_max=lg(mx(Fu)), diff=lg(mx(diff)), bar=float(bar),
-                           step4="PASS" if small else "FAIL", mutate=mut), f)
+                           step4="PASS" if small else "FAIL", mutate=mut, held=held,
+                           held_part=lg(mx(hpart)) if held else None), f)
     sys.exit(0 if small else 1)
 
 
