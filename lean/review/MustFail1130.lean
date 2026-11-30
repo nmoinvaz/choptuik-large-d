@@ -1,9 +1,9 @@
 import DSS
 
 /-!
-#1130: four mutated identities under the proofs of the true ones. This file must NOT compile. From `lean/`:
+#1130: five mutated identities under the proofs of the true ones. This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail1130.lean      -- exit 1, with four errors
+    lake env lean review/MustFail1130.lean      -- exit 1, with five errors
 
 It shows that the proof scripts of `DSS/MomentumConstraint.lean`, `DSS/FactoredFormS.lean` and `DSS/MobiusForm.lean`
 do not close a false goal. Each mutation is also proved false at a rational point there (the `_control` theorems).
@@ -62,6 +62,33 @@ theorem wrongCentre (n x ω cz pz s X P M C Bt Pθ p1x : ℝ) (hx : x ≠ 0) (hx
   have ep : p1x = (s + 1) * X * P / x := by rw [eq_div_iff hx, mul_comm]; exact hpx
   subst ep
   simp [rowGp, dg, g0, muC, mulVec, dotProduct, Fin.sum_univ_two]
+  field_simp
+  ring
+
+/-- The G-frame p row's derivative with −λ in place of λ (`derive_s.py --mutate=13`), under the proof script of
+`hasDerivAt_rowGp`. -/
+theorem wrongRowGp (n x ω c0 B0 p0 m0 p0x p0θ c1 B1 p1 m1 p1x p1θ E Ex : ℝ) (hB : B0 ≠ 0)
+    (hEx : Ex = E * (n * S0d x)) :
+    HasDerivAt (fun ε => rowP n x ω (c0 + ε * (E * c1)) (g0 n (c0 + ε * (E * c1)) (B0 + ε * (E * B1)))
+        (p0 + ε * (E * p1)) (m0 + ε * (E * m1)) (p0x + ε * (Ex * p1 + E * p1x)) (p0θ + ε * (E * p1θ)))
+      (E * (rowGp n x ω c0 B0 p0 m0 p0x c1 B1 p1 m1 p1x p1θ
+        - 2 * x * (x - c0) * (n / (x * (x ^ 2 - 1))) * p1)) 0 := by
+  have lin : ∀ u v : ℝ, HasDerivAt (fun ε : ℝ => u + ε * v) v 0 := fun u v => by
+    simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const v).const_add u
+  have hc := lin c0 (E * c1)
+  have hp := lin p0 (E * p1)
+  have hinv := (hasDerivAt_const (0 : ℝ) (1 : ℝ)).fun_div (lin B0 (E * B1)) (by simpa using hB)
+  have hg := (hc.const_mul (n - 1)).fun_mul (hinv.sub_const 1)
+  have h := (((((hc.const_sub x).const_mul x).fun_mul (lin p0x (Ex * p1 + E * p1x))).fun_add
+    ((lin p0θ (E * p1θ)).const_mul (ω * x))).fun_sub (hg.fun_mul hp)).fun_add (hc.fun_mul hp) |>.fun_sub
+    ((hc.const_mul (n / 2)).fun_mul (hp.fun_add (lin m0 (E * m1))))
+  convert h using 1
+  · rfl
+  subst hEx
+  have hl : n / (x * (x ^ 2 - 1)) = n * S0d x := by unfold S0d; ring
+  unfold rowGp dg g0
+  rw [hl]
+  simp only [zero_mul, add_zero]
   field_simp
   ring
 
