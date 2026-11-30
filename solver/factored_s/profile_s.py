@@ -170,13 +170,13 @@ def load_state(path):
     return mt, [full(o + i) for i in range(M)], full(len(parts[0]) - 1)
 
 
-def profile(path, mobius_dir, ks, dps):
+def profile(path, mobius_dir, ks, dps, hmob=None):
     mp.mp.dps = dps
     sys.path.insert(0, mobius_dir)
     import mobius_mp
 
     mt, mh, Dl = load_state(path)
-    D, M, a = float(mt["D"]), int(mt["M"]), float(mt.get("hmob", 0.0))
+    D, M, a = float(mt["D"]), int(mt["M"]), float(mt.get("hmob", 0.0) if hmob is None else hmob)
     o = mobius_mp.make(D, M, a, backend="mp", ks=ks)
     Q0 = np.array([2 * v for v in mh], dtype=object)
     om = 2 * mp.pi / Dl
