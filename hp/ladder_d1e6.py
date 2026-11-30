@@ -602,15 +602,17 @@ def control(R, ys, sig, base, F0, Ft, k, L):
                        "moved only" if abs(mv) > base["Et"] else "not fired")
                 row.update(cls=cls, fired=fl, by_check=by_check, move=mv, move_in_E=mv / base["Et"],
                            loo_max=r["loo_max"], fwd_max=r["fwd_max"], fwd_fire=bool(r["fwd_max"] > ZLOO or r["fwd_unrun"]),
-                           check1=r["check1"], D0=r["D0"])
+                           check1=r["check1"], D0=r["D0"], Et_shift=r["Et"], ht_shift=r["ht"], st_shift=r["st"],
+                           move_in_Es=mv / r["Et"])
                 if "drop" in r:
                     row.update(drop_ratio=r["drop_ratio"], drop_at=r["drop_at"], drop_unrun=r["drop_unrun"],
                                drop={"%g" % d: m for d, m in r["drop"].items()})
             rows.append(row)
             print("  D %-8g %+d: %-10s %s%s" % (d, sgn, row["cls"], "; ".join(row["fired"]),
                                               "" if row.get("move") is None else "  (move %+.2f E, check 1 %.2f, loo max "
-                                              "%.2f, fwd max %.2f%s)" % (
+                                              "%.2f, fwd max %.2f, E shifted/unshifted %.2f%s)" % (
                                                   row["move_in_E"], row["check1"], row["loo_max"], row["fwd_max"],
+                                                  row["Et_shift"] / base["Et"],
                                                   "" if "drop_ratio" not in row else ", drop-one max m/B %.2f at D %g" % (
                                                       row["drop_ratio"], row["drop_at"] or 0))), flush=True)
     nf = [r for r in rows if r["cls"] == "not fired"]
