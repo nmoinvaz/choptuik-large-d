@@ -1,0 +1,264 @@
+{
+ "points": {
+  "250.0": {
+   "Delta": "1.684955205941560365",
+   "sigma": 2.1e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D250/direct_s.jsonl:1"
+  },
+  "300.0": {
+   "Delta": "1.678171015400871496",
+   "sigma": 1.7e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D300/direct_s.jsonl:1"
+  },
+  "360.0": {
+   "Delta": "1.6724997937931570833",
+   "sigma": 1.7e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D360/direct_s.jsonl:1"
+  },
+  "432.0": {
+   "Delta": "1.6677612922298111432",
+   "sigma": 1.3e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D432/direct_s.jsonl:1"
+  },
+  "519.0": {
+   "Delta": "1.66378087138832511",
+   "sigma": 9.1e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D519/direct_s.jsonl:1"
+  },
+  "622.0": {
+   "Delta": "1.6605018123954544521",
+   "sigma": 1.6e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D622/direct_s.jsonl:1"
+  },
+  "747.0": {
+   "Delta": "1.6577326661349667304",
+   "sigma": 7.3e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D747/direct_s.jsonl:1"
+  },
+  "896.0": {
+   "Delta": "1.6554382422944803225",
+   "sigma": 6.8e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D896/direct_s.jsonl:1"
+  },
+  "1000.0": {
+   "Delta": "1.6542408541458917165",
+   "sigma": 4.7e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D1000/direct_s.jsonl:1"
+  },
+  "1291.0": {
+   "Delta": "1.6519134340245542273",
+   "sigma": 7.8e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D1291/direct_s.jsonl:1"
+  },
+  "1549.0": {
+   "Delta": "1.6505800204808355118",
+   "sigma": 6.6e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D1549/direct_s.jsonl:1"
+  },
+  "2000.0": {
+   "Delta": "1.6490743137452893093",
+   "sigma": 6.5e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D2000/direct_s.jsonl:1"
+  },
+  "2231.0": {
+   "Delta": "1.6485385665373699523",
+   "sigma": 6.6e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D2231/direct_s.jsonl:1"
+  },
+  "2828.0": {
+   "Delta": "1.647558973970246673",
+   "sigma": 6.5e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D2828/direct_s.jsonl:1"
+  },
+  "3214.0": {
+   "Delta": "1.6471191549520145629",
+   "sigma": 1.3e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D3214/direct_s.jsonl:1"
+  },
+  "4000.0": {
+   "Delta": "1.6464857942000993009",
+   "sigma": 6.4e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D4000/direct_s.jsonl:1"
+  },
+  "4628.0": {
+   "Delta": "1.6461342715969986012",
+   "sigma": 1.5e-25,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D4628/direct_s.jsonl:1"
+  },
+  "5555.0": {
+   "Delta": "1.6457605638004373581",
+   "sigma": 6.3e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D5555/direct_s.jsonl:1"
+  },
+  "6666.0": {
+   "Delta": "1.6454495549003653858",
+   "sigma": 6.4e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D6666/direct_s.jsonl:1"
+  },
+  "8000.0": {
+   "Delta": "1.6451902122710472609",
+   "sigma": 7e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D8000/direct_s.jsonl:1"
+  },
+  "20000.0": {
+   "Delta": "1.6444124383918505876",
+   "sigma": 5.5e-26,
+   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "src": "raw 0da49555e:I1098-mac-a/ladder_records/D20000/direct_s.jsonl:1"
+  }
+ },
+ "rule": {
+  "NLEV": 4,
+  "NMIN": 5,
+  "KMAX": 16,
+  "PCHI": 0.99,
+  "RMAX": 4.0,
+  "ZNEST": 3.0,
+  "SDFLOOR": 0.3,
+  "CAND": "pair"
+ },
+ "F": 1.0,
+ "Delta_inf": "1.643893745125357513722869",
+ "E": 3.242724158465157e-25,
+ "h": 2.8493903128562877e-25,
+ "s": 3.242724158465157e-25,
+ "D0": 250.0,
+ "central": [
+  "1/D",
+  0,
+  12
+ ],
+ "cands": [
+  [
+   "1/D",
+   0,
+   13
+  ],
+  [
+   "1/(D-1)",
+   0,
+   13
+  ],
+  [
+   "1/(D-2)",
+   0,
+   13
+  ],
+  [
+   "1/D",
+   1,
+   12
+  ],
+  [
+   "1/(D-1)",
+   1,
+   12
+  ],
+  [
+   "1/(D-2)",
+   1,
+   12
+  ],
+  [
+   "1/D",
+   0,
+   12
+  ],
+  [
+   "1/(D-1)",
+   0,
+   12
+  ],
+  [
+   "1/(D-2)",
+   0,
+   12
+  ],
+  [
+   "1/D",
+   1,
+   11
+  ],
+  [
+   "1/(D-1)",
+   1,
+   11
+  ],
+  [
+   "1/(D-2)",
+   1,
+   11
+  ]
+ ],
+ "check_max_resid": 0.21725184099255887,
+ "check_resid": {
+  "250": 9.278245518145e-08,
+  "300": -3.2917499007857323e-06,
+  "360": 6.246750048421715e-05,
+  "432": -0.0005135417411193304,
+  "519": 0.0024586507825051836,
+  "622": -0.018509307997776777,
+  "747": 0.023038068450459134,
+  "896": -0.035007576531064497,
+  "1000": 0.008747709133741469,
+  "1291": 0.03833046116736848,
+  "1549": -0.028300803384973587,
+  "2000": -0.02945047751291245,
+  "2231": 0.01493814626957535,
+  "2828": 0.09446240113774504,
+  "3214": -0.20058967225176502,
+  "4000": 0.009541978629727863,
+  "4628": 0.21725184099255887,
+  "5555": -0.10426578179171138,
+  "6666": -0.05433337425120191,
+  "8000": 0.1001765116075708,
+  "20000": -0.009092909035906795
+ },
+ "check_loo": {
+  "250.0": -0.34643331739654426,
+  "300.0": -0.31466948237388565,
+  "360.0": 0.32263465924234735,
+  "432.0": -0.32754144498853754,
+  "519.0": 0.13193284748986467,
+  "622.0": -0.12620272436169147,
+  "747.0": 0.08426451768232911,
+  "896.0": -0.04617255803107294,
+  "1000.0": 0.024031640019316368,
+  "1291.0": 0.06121107912367335,
+  "1549.0": -0.048981591418916046,
+  "2000.0": -0.03856767382262151,
+  "2231.0": 0.02169692189807492,
+  "2828.0": 0.11949699647625281,
+  "3214.0": -0.2123762032848789,
+  "4000.0": 0.008409474049002713,
+  "4628.0": 0.22525275090463795,
+  "5555.0": -0.12480438136203025,
+  "6666.0": -0.06828470956115025,
+  "8000.0": 0.1452493228860501,
+  "20000.0": -0.1357893805088347
+ },
+ "check_loo_unrun": [],
+ "ok": true,
+ "raw_commit": "0da49555e",
+ "command": "cd hp && python3 ladder_fit.py real RAW/I1098-mac-a/ladder_records --out=data/ladder_fit_real.json"
+}
