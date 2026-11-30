@@ -26,7 +26,7 @@ use crate::field::FieldSolve;
 use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::{ld_for, DDLu};
-use crate::model::{dapply_c, delta_of, dim, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, recip_int, recip_lane, recip_lane_parts, series_scale, Ctx, HPrep};
+use crate::model::{dapply_c, delta_of, dim, horizon_lus, kfreeze_of, JAC_MUT_TANGENT_ORDER, mul_recip, omega_of, psolve, recip_int, recip_lane, recip_lane_parts, series_scale, Ctx, HPrep};
 use crate::qd::QD;
 use multidouble::od::OD;
 use crate::qv::QV;
@@ -171,6 +171,9 @@ impl<const B: usize> Ctx<B> {
         s.extra = vec![ExtraRow { terms: (0..Self::M).map(|i| (i, self.phase.get(i))).collect(), rhs: DD::ZERO }];
         if let Some((lo, _)) = &self.freeze {
             s.project_rows(self.k(), 0, 0, Parity::Odd, kfreeze_of(lo)).expect("the horizon block's p rows");
+        }
+        if self.mutate == JAC_MUT_TANGENT_ORDER {
+            s.set_control(multishoot::control::Control::TangentOrder);
         }
         s
     }
@@ -1168,6 +1171,40 @@ pub fn newton_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f6
     multisolver::newton::newton_step::<P, _>(&FlightS { sh: &sh, ctx }, z, par)
 }
 
+const CIF_TANGENTS: &str = "form S: cols_in_flight needs one tangent per column (tangents 1)";
+
+/// form S's double-double exact Jacobian with n tangents per evaluation (1, 2, 4 or 8): multishoot's `jacobian_tangents` with
+/// multidouble's `Dun<n>`, n columns of a block from one evaluation with the base series formed once for them. Bit for bit
+/// `jacobian_s_in::<Double>`, which n = 1 is
+pub fn jacobian_s_d<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<(Vec<Vec<f64>>, usize), String> {
+    use multidouble::native::Dun;
+    use multidouble::precision::Double;
+    let sh = ctx.shooting_s();
+    match n {
+        1 => jacobian_s_in::<Double, B>(ctx, z, par),
+        _ if ctx.cif > 0 => Err(CIF_TANGENTS.to_string()),
+        2 => sh.jacobian_tangents::<Double, Dun<2>>(z, par),
+        4 => sh.jacobian_tangents::<Double, Dun<4>>(z, par),
+        8 => sh.jacobian_tangents::<Double, Dun<8>>(z, par),
+        _ => Err(format!("form S: tangents must be 1, 2, 4 or 8, not {n}")),
+    }
+}
+
+/// `jacobian_s_d` in quad-double (`Qun<n>`)
+pub fn jacobian_s_q<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<(Vec<Vec<f64>>, usize), String> {
+    use multidouble::native::Qun;
+    use multidouble::precision::Quad;
+    let sh = ctx.shooting_s();
+    match n {
+        1 => jacobian_s_in::<Quad, B>(ctx, z, par),
+        _ if ctx.cif > 0 => Err(CIF_TANGENTS.to_string()),
+        2 => sh.jacobian_tangents::<Quad, Qun<2>>(z, par),
+        4 => sh.jacobian_tangents::<Quad, Qun<4>>(z, par),
+        8 => sh.jacobian_tangents::<Quad, Qun<8>>(z, par),
+        _ => Err(format!("form S: tangents must be 1, 2, 4 or 8, not {n}")),
+    }
+}
+
 /// form S's octo-double exact Jacobian with n tangents per evaluation (1 or 2; model::jacobian_o_tangents's)
 pub fn jacobian_s_o<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<(Vec<Vec<f64>>, usize), String> {
     use multidouble::precision::Octo;
@@ -1180,30 +1217,44 @@ pub fn jacobian_s_o<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: us
     }
 }
 
-/// form S's layout as a problem whose octo-double Jacobian takes n tangents per evaluation
+/// form S's Jacobian in P with n tangents per evaluation: `jacobian_s_d`, `jacobian_s_q` or `jacobian_s_o` by P's parts
+pub fn jacobian_s_n<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<(Vec<Vec<f64>>, usize), String> {
+    match P::PARTS {
+        2 => jacobian_s_d(ctx, z, par, n),
+        4 => jacobian_s_q(ctx, z, par, n),
+        _ => jacobian_s_o(ctx, z, par, n),
+    }
+}
+
+/// form S's layout as a problem in P whose Jacobian takes n tangents per evaluation (`jacobian_s_n`)
 struct TangentJacS<'a, const B: usize> {
     sh: &'a Shooting<DssS<'a, B>, B>,
     ctx: &'a Ctx<B>,
     n: usize,
 }
 
-impl<const B: usize> multisolver::Problem<multidouble::precision::Octo> for TangentJacS<'_, B> {
+impl<P: Precision<Native>, const B: usize> multisolver::Problem<P> for TangentJacS<'_, B> {
     fn len(&self) -> usize {
         self.sh.len()
     }
-    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<multidouble::od::OD>, String> {
-        self.sh.residual::<multidouble::precision::Octo>(z, par)
+    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<P::Scalar>, String> {
+        self.sh.residual::<P>(z, par)
     }
     fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
-        jacobian_s_o(self.ctx, z, par, self.n)
+        jacobian_s_n::<P, B>(self.ctx, z, par, self.n)
     }
+}
+
+/// form S's Newton step in P with the Jacobian of `jacobian_s_n` (bit for bit `newton_s_in`'s, which n = 1 is)
+pub fn newton_s_n<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<multisolver::newton::Step<P>, String> {
+    let sh = ctx.shooting_s();
+    if n == 1 {
+        return newton_s_in::<P, B>(ctx, z, par);
+    }
+    multisolver::newton::newton_step::<P, _>(&TangentJacS { sh: &sh, ctx, n }, z, par)
 }
 
 /// form S's octo-double Newton step with the Jacobian of `jacobian_s_o`
 pub fn newton_s_o<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<multisolver::newton::Step<multidouble::precision::Octo>, String> {
-    let sh = ctx.shooting_s();
-    if n == 1 {
-        return newton_s_in::<multidouble::precision::Octo, B>(ctx, z, par);
-    }
-    multisolver::newton::newton_step::<multidouble::precision::Octo, _>(&TangentJacS { sh: &sh, ctx, n }, z, par)
+    newton_s_n::<multidouble::precision::Octo, B>(ctx, z, par, n)
 }

@@ -635,19 +635,19 @@ impl<const B: usize> Api for Ctx<B> {
         })
     }
     fn jacobian_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, usize), String> {
-        use crate::form_s::{jacobian_s_in, jacobian_s_o};
+        use crate::form_s::{jacobian_s_d, jacobian_s_o, jacobian_s_q};
         fs_sizes!(self, mutate, |c| match z.len() {
-            2 => jacobian_s_in::<Double, _>(c, z, true),
-            4 => jacobian_s_in::<Quad, _>(c, z, true),
+            2 => jacobian_s_d::<_>(c, z, true, tangents),
+            4 => jacobian_s_q::<_>(c, z, true, tangents),
             8 => jacobian_s_o::<_>(c, z, true, tangents),
             n => Err(format!("jacobian_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
     }
     fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODLu>), String> {
-        use crate::form_s::{newton_s_in, newton_s_o};
+        use crate::form_s::{newton_s_n, newton_s_o};
         fs_sizes!(self, mutate, |c| match z.len() {
-            2 => newton_s_in::<Double, _>(c, z, true).map(|st| (st.dz, dd_part_vecs(&st.f), st.lu.pivot_range(), None)),
-            4 => newton_s_in::<Quad, _>(c, z, true).map(|st| (st.dz, qd_part_vecs(&st.f), st.lu.pivot_range(), None)),
+            2 => newton_s_n::<Double, _>(c, z, true, tangents).map(|st| (st.dz, dd_part_vecs(&st.f), st.lu.pivot_range(), None)),
+            4 => newton_s_n::<Quad, _>(c, z, true, tangents).map(|st| (st.dz, qd_part_vecs(&st.f), st.lu.pivot_range(), None)),
             8 => newton_s_o::<_>(c, z, true, tangents).map(|st| {
                 let pr = st.lu.pivot_range();
                 (st.dz, od_part_vecs(&st.f), pr, Some(st.lu))
@@ -1685,8 +1685,9 @@ impl Solver {
     /// Form S's Jacobian columns that reach the horizon series (the horizon block's inputs and the globals) evaluated at
     /// most c at a time (form_s::jacobian_sub_s_in), the pool's threads shared among their series: 0 (the default) all
     /// at once, one per thread. The memory of the horizon series is held once per column in flight, the bits are the
-    /// same. Applies to jacobian_s and jacobian_sub_s at 2 or 4 parts, at 8 with one tangent (set_octo_tangents(1)), and
-    /// to the Newton steps newton_s takes with them
+    /// same. Applies to jacobian_s and jacobian_sub_s with one tangent per column (the default at 2 or 4 parts; at 8,
+    /// set_octo_tangents(1)), and to the Newton steps newton_s takes with them; jacobian_s and newton_s refuse several
+    /// tangents while it is set
     fn set_cols_in_flight(&mut self, c: usize) -> PyResult<()> {
         self.api.set_cols_in_flight(c);
         self.olu = None;
@@ -1727,11 +1728,13 @@ impl Solver {
         Ok(f.into_iter().map(|v| arr(py, v)).collect())
     }
 
-    /// form S's exact Jacobian at z (2, 4 or 8 part arrays), as that many (L, L) arrays; tangents: the octo-double
-    /// columns per evaluation, 1 or 2 (the solver's set_octo_tangents, capped at 2, when not given)
+    /// form S's exact Jacobian at z (2, 4 or 8 part arrays), as that many (L, L) arrays; tangents: the columns per
+    /// evaluation, one evaluation forming the base series once for them (multidouble's Dun<n>, Qun<n>, Oun<n>): 1, 2, 4
+    /// or 8 at 2 or 4 parts (1 when not given), 1 or 2 at 8 (the solver's set_octo_tangents, capped at 2, when not
+    /// given); the same bits at any. More than one is refused with set_cols_in_flight
     #[pyo3(signature = (z, mutate=0, tangents=None))]
     fn jacobian_s<'py>(&mut self, py: Python<'py>, z: Vec<PyReadonlyArray1<'py, f64>>, mutate: u8, tangents: Option<usize>) -> PyResult<Vec<Bound<'py, PyArray2<f64>>>> {
-        let tangents = tangents.unwrap_or(self.octo_tangents.min(2));
+        let tangents = tangents.unwrap_or(if z.len() == 8 { self.octo_tangents.min(2) } else { 1 });
         let n = self.api.len_s();
         let zs: Vec<&[f64]> = z.iter().map(|a| slice(a, "z")).collect::<PyResult<_>>()?;
         if zs.iter().any(|p| p.len() != n) {
@@ -1743,7 +1746,7 @@ impl Solver {
     }
 
     /// One Newton step of form S at z (2, 4 or 8 part arrays): (dz's parts, F's parts, min |u_kk|, max |u_kk|). With
-    /// eight parts the octo-double LU is kept for olu_solve (in form S's length).
+    /// eight parts the octo-double LU is kept for olu_solve (in form S's length). tangents: as jacobian_s's
     #[pyo3(signature = (z, mutate=0, tangents=None))]
     #[allow(clippy::type_complexity)]
     fn newton_s<'py>(
@@ -1753,7 +1756,7 @@ impl Solver {
         mutate: u8,
         tangents: Option<usize>,
     ) -> PyResult<(Vec<A1<'py>>, Vec<A1<'py>>, f64, f64)> {
-        let tangents = tangents.unwrap_or(self.octo_tangents.min(2));
+        let tangents = tangents.unwrap_or(if z.len() == 8 { self.octo_tangents.min(2) } else { 1 });
         let n = self.api.len_s();
         let zs: Vec<&[f64]> = z.iter().map(|a| slice(a, "z")).collect::<PyResult<_>>()?;
         if zs.iter().any(|p| p.len() != n) {
