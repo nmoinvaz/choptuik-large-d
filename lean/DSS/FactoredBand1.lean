@@ -8,11 +8,16 @@ E_N(t) = ((1 + a) t/(1 − t))^N and deg A_j < N (notes/FACTORED_FORM_S.md 2). T
 that `derive_band1.py` checks with sympy:
 
 1. the log-derivative E_N'/E_N = N/(t (1 − t)) (its check 2), for natural N and, with `Real.rpow`, for real N;
-2. the conjugation E_N L_E[f] = L[E_N f] (the linear part of its check 3) for a first-order operator L in d/dt and
-   d/dθ with arbitrary coefficient functions, where L_E is L with d/dt replaced by d/dt + N/(t (1 − t));
+2. the conjugation E_N L_E[f] = L[E_N f] (its check 3) for a first-order operator L in d/dt and d/dθ with arbitrary
+   coefficient functions, where L_E is L with d/dt replaced by d/dt + N/(t (1 − t)); and the ε¹ part of a nonlinear
+   first-order system along Y_0 + ε E_N f, which is E_N L_E[f] with L's coefficients read off the system's derivative;
 3. the split's map from A_1's coefficients b_i to E_N A_1's coefficients y_(N+j), and its inverse, for every N (its
    check 4 tries N = 2..7);
 4. the corollary b_0 = y_N/(1 + a)^N.
+
+The coefficients y_k of item 3 are those of a formal series, and `hasSum_ENps_mul` proves that they sum to
+E_N(t) A_1(t) on |t| < 1, so they are E_N A_1's Taylor coefficients. Check 5 (the band-1 operator's indicial roots)
+stays in sympy.
 
 Each lemma has a control: a mutated statement proved false at one point.
 -/
@@ -141,6 +146,81 @@ theorem conj_EN_control :
     (by norm_num) (by norm_num) (fun _ => differentiableAt_const _)
   rw [conj_EN 0 (t := 1 / 2) (by norm_num) (by norm_num) 1 _ _ _ _ 0 (fun _ => differentiableAt_const _)] at h1
   norm_num [opLE, opLs, lamN, EN] at h1
+
+/-- The first jet (g, ∂_t g, ∂_θ g) of fields g_k at (t, θ). -/
+def jet (g : K → ℝ → ℝ → ℝ) (t θ : ℝ) : (K → ℝ) × (K → ℝ) × (K → ℝ) :=
+  (fun k => g k t θ, fun k => deriv (fun s => g k s θ) t, fun k => deriv (fun φ => g k t φ) θ)
+
+omit [Fintype K] in
+/-- The jet is linear along Y_0 + ε g for fields differentiable at the point. -/
+theorem jet_add_smul (Y0 g : K → ℝ → ℝ → ℝ) (t θ ε : ℝ)
+    (hYt : ∀ k, DifferentiableAt ℝ (fun s => Y0 k s θ) t) (hYθ : ∀ k, DifferentiableAt ℝ (fun φ => Y0 k t φ) θ)
+    (hgt : ∀ k, DifferentiableAt ℝ (fun s => g k s θ) t) (hgθ : ∀ k, DifferentiableAt ℝ (fun φ => g k t φ) θ) :
+    jet (fun k s φ => Y0 k s φ + ε * g k s φ) t θ = jet Y0 t θ + ε • jet g t θ := by
+  ext k
+  · simp [jet]
+  · simp only [jet, Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst, Pi.add_apply, Pi.smul_apply,
+      smul_eq_mul]
+    rw [deriv_fun_add (hYt k) ((hgt k).const_mul ε), deriv_const_mul _ (hgt k)]
+  · simp only [jet, Prod.snd_add, Prod.smul_snd, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rw [deriv_fun_add (hYθ k) ((hgθ k).const_mul ε), deriv_const_mul _ (hgθ k)]
+
+/-- **The ε¹ part (check 3).** Let row i of a nonlinear first-order system be Φ_i of the first jet, with Fréchet
+derivative Φ'_i at the background's jet. The ε-derivative at ε = 0 of Φ_i along Y_0 + ε E_N f is E_N L_E[f], where
+L's coefficients are read off Φ'_i: α_ik = Φ'_i(0, e_k, 0), β_ik = Φ'_i(0, 0, e_k), γ_ik = Φ'_i(e_k, 0, 0). -/
+theorem eps_part_EN [DecidableEq K] (a : ℝ) {t : ℝ} (ht0 : t ≠ 0) (ht1 : t ≠ 1) (N : ℕ) (θ : ℝ)
+    (Φ : R → (K → ℝ) × (K → ℝ) × (K → ℝ) → ℝ) (Φ' : R → ((K → ℝ) × (K → ℝ) × (K → ℝ)) →L[ℝ] ℝ)
+    (Y0 f : K → ℝ → ℝ → ℝ) (i : R) (hΦ : HasFDerivAt (Φ i) (Φ' i) (jet Y0 t θ))
+    (hYt : ∀ k, DifferentiableAt ℝ (fun s => Y0 k s θ) t) (hYθ : ∀ k, DifferentiableAt ℝ (fun φ => Y0 k t φ) θ)
+    (hft : ∀ k, DifferentiableAt ℝ (fun s => f k s θ) t) (hfθ : ∀ k, DifferentiableAt ℝ (fun φ => f k t φ) θ) :
+    HasDerivAt (fun ε => Φ i (jet (fun k s φ => Y0 k s φ + ε * (EN a N s * f k s φ)) t θ))
+      (EN a N t * opLE N (fun i k _ _ => Φ' i (0, Pi.single k 1, 0)) (fun i k _ _ => Φ' i (0, 0, Pi.single k 1))
+        (fun i k _ _ => Φ' i (Pi.single k 1, 0, 0)) f i t θ) 0 := by
+  have hgt : ∀ k, DifferentiableAt ℝ (fun s => EN a N s * f k s θ) t := fun k =>
+    (hasDerivAt_EN_mul a ht0 ht1 N (hft k).hasDerivAt).differentiableAt
+  have hgθ : ∀ k, DifferentiableAt ℝ (fun φ => EN a N t * f k t φ) θ := fun k => (hfθ k).const_mul _
+  have hpath : HasDerivAt (fun ε : ℝ => jet Y0 t θ + ε • jet (fun k s φ => EN a N s * f k s φ) t θ)
+      (jet (fun k s φ => EN a N s * f k s φ) t θ) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (jet (fun k s φ => EN a N s * f k s φ) t θ)).const_add
+      (jet Y0 t θ)
+  have h := hΦ.comp_hasDerivAt_of_eq (x := 0) hpath (by simp)
+  convert h using 1
+  · funext ε
+    exact congrArg (Φ i) (jet_add_smul Y0 (fun k s φ => EN a N s * f k s φ) t θ ε hYt hYθ hgt hgθ)
+  rw [← conj_EN a ht0 ht1 N _ _ _ f θ hft i]
+  have hv : jet (fun k s φ => EN a N s * f k s φ) t θ = ∑ k, ((EN a N t * f k t θ) •
+      ((Pi.single k 1, 0, 0) : (K → ℝ) × (K → ℝ) × (K → ℝ))
+      + deriv (fun s => EN a N s * f k s θ) t • ((0, Pi.single k 1, 0) : (K → ℝ) × (K → ℝ) × (K → ℝ))
+      + deriv (fun φ => EN a N t * f k t φ) θ • ((0, 0, Pi.single k 1) : (K → ℝ) × (K → ℝ) × (K → ℝ))) := by
+    ext j <;> simp [jet, Pi.single_apply, Prod.fst_sum, Prod.snd_sum, Finset.sum_apply]
+  rw [hv, map_sum]
+  simp only [opL, map_add, map_smul, smul_eq_mul]
+  exact sum_congr rfl fun k _ => by ring
+
+/-- Control of `eps_part_EN`: with N/t for N/(t (1 − t)) in L_E the ε¹ part is false for Φ(y, y_t, y_θ) = y_t (one
+field, one row), Y_0 = 0 and f = 1, at a = 0, N = 1, t = 1/2 (4 against 2). -/
+theorem eps_part_EN_control :
+    ¬ ∀ (a t θ : ℝ) (N : ℕ) (Φ : Unit → (Unit → ℝ) × (Unit → ℝ) × (Unit → ℝ) → ℝ)
+      (Φ' : Unit → ((Unit → ℝ) × (Unit → ℝ) × (Unit → ℝ)) →L[ℝ] ℝ) (Y0 f : Unit → ℝ → ℝ → ℝ),
+      t ≠ 0 → t ≠ 1 → HasFDerivAt (Φ ()) (Φ' ()) (jet Y0 t θ) →
+      (∀ k, DifferentiableAt ℝ (fun s => Y0 k s θ) t) → (∀ k, DifferentiableAt ℝ (fun φ => Y0 k t φ) θ) →
+      (∀ k, DifferentiableAt ℝ (fun s => f k s θ) t) → (∀ k, DifferentiableAt ℝ (fun φ => f k t φ) θ) →
+      HasDerivAt (fun ε => Φ () (jet (fun k s φ => Y0 k s φ + ε * (EN a N s * f k s φ)) t θ))
+        (EN a N t * opLs (fun s => N / s) (fun i k _ _ => Φ' i (0, Pi.single k 1, 0))
+          (fun i k _ _ => Φ' i (0, 0, Pi.single k 1)) (fun i k _ _ => Φ' i (Pi.single k 1, 0, 0)) f () t θ) 0 := by
+  intro h
+  let L : ((Unit → ℝ) × (Unit → ℝ) × (Unit → ℝ)) →L[ℝ] ℝ :=
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Unit => ℝ) ()).comp
+      ((ContinuousLinearMap.fst ℝ (Unit → ℝ) (Unit → ℝ)).comp
+        (ContinuousLinearMap.snd ℝ (Unit → ℝ) ((Unit → ℝ) × (Unit → ℝ))))
+  have h1 := h 0 (1 / 2) 0 1 (fun _ => L) (fun _ => L) (fun _ _ _ => 0) (fun _ _ _ => 1) (by norm_num)
+    (by norm_num) L.hasFDerivAt (fun _ => differentiableAt_const _) (fun _ => differentiableAt_const _)
+    (fun _ => differentiableAt_const _) (fun _ => differentiableAt_const _)
+  have h2 := eps_part_EN 0 (t := 1 / 2) (by norm_num) (by norm_num) 1 0 (fun _ => L) (fun _ => L)
+    (fun _ _ _ => 0) (fun _ _ _ => 1) () L.hasFDerivAt (fun _ => differentiableAt_const _)
+    (fun _ => differentiableAt_const _) (fun _ => differentiableAt_const _) (fun _ => differentiableAt_const _)
+  have := h1.unique h2
+  norm_num [opLE, opLs, lamN, EN, L] at this
 
 /-! ## 3. The split's binomial map and its inverse, for every N -/
 
