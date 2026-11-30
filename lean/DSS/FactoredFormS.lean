@@ -207,6 +207,69 @@ theorem centre_rows (n x ω cz pz s X P M C Bt Pθ Mθ p1x m1x : ℝ) (hx : x �
   subst ep em
   constructor <;> simp [rowGp, rowGm, dg, g0, muC, mulVec, dotProduct, Fin.sum_univ_two] <;> field_simp <;> ring
 
+/-- **The G frame is form S linearized.** Along F0 + ε E F1, where the fast factor E has x-derivative E λ with
+λ = n S0' (`DSS.MobiusForm.hasDerivAt_E`), and G = g0(c, B), the ε-derivative at 0 of form S's p row is E times
+`rowGp`. The perturbation of p_x is (E p1)_x = E_x p1 + E p1_x; B0 ≠ 0. Replaces the p row of `derive_s.py`
+check 13. -/
+theorem hasDerivAt_rowGp (n x ω c0 B0 p0 m0 p0x p0θ c1 B1 p1 m1 p1x p1θ E Ex : ℝ) (hB : B0 ≠ 0)
+    (hEx : Ex = E * (n * S0d x)) :
+    HasDerivAt (fun ε => rowP n x ω (c0 + ε * (E * c1)) (g0 n (c0 + ε * (E * c1)) (B0 + ε * (E * B1)))
+        (p0 + ε * (E * p1)) (m0 + ε * (E * m1)) (p0x + ε * (Ex * p1 + E * p1x)) (p0θ + ε * (E * p1θ)))
+      (E * rowGp n x ω c0 B0 p0 m0 p0x c1 B1 p1 m1 p1x p1θ) 0 := by
+  have lin : ∀ u v : ℝ, HasDerivAt (fun ε : ℝ => u + ε * v) v 0 := fun u v => by
+    simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const v).const_add u
+  have hc := lin c0 (E * c1)
+  have hp := lin p0 (E * p1)
+  have hinv := (hasDerivAt_const (0 : ℝ) (1 : ℝ)).fun_div (lin B0 (E * B1)) (by simpa using hB)
+  have hg := (hc.const_mul (n - 1)).fun_mul (hinv.sub_const 1)
+  have h := (((((hc.const_sub x).const_mul x).fun_mul (lin p0x (Ex * p1 + E * p1x))).fun_add
+    ((lin p0θ (E * p1θ)).const_mul (ω * x))).fun_sub (hg.fun_mul hp)).fun_add (hc.fun_mul hp) |>.fun_sub
+    ((hc.const_mul (n / 2)).fun_mul (hp.fun_add (lin m0 (E * m1))))
+  convert h using 1
+  · rfl
+  subst hEx
+  have hl : n / (x * (x ^ 2 - 1)) = n * S0d x := by unfold S0d; ring
+  unfold rowGp dg g0
+  rw [hl]
+  simp only [zero_mul, add_zero]
+  field_simp
+  ring
+
+/-- **The G frame, m row**: as `hasDerivAt_rowGp`, the ε-derivative at 0 of form S's m row is E times `rowGm`.
+Replaces the m row of `derive_s.py` check 13. -/
+theorem hasDerivAt_rowGm (n x ω c0 B0 p0 m0 m0x m0θ c1 B1 p1 m1 m1x m1θ E Ex : ℝ) (hB : B0 ≠ 0)
+    (hEx : Ex = E * (n * S0d x)) :
+    HasDerivAt (fun ε => rowM n x ω (c0 + ε * (E * c1)) (g0 n (c0 + ε * (E * c1)) (B0 + ε * (E * B1)))
+        (p0 + ε * (E * p1)) (m0 + ε * (E * m1)) (m0x + ε * (Ex * m1 + E * m1x)) (m0θ + ε * (E * m1θ)))
+      (E * rowGm n x ω c0 B0 p0 m0 m0x c1 B1 p1 m1 m1x m1θ) 0 := by
+  have lin : ∀ u v : ℝ, HasDerivAt (fun ε : ℝ => u + ε * v) v 0 := fun u v => by
+    simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const v).const_add u
+  have hc := lin c0 (E * c1)
+  have hm := lin m0 (E * m1)
+  have hinv := (hasDerivAt_const (0 : ℝ) (1 : ℝ)).fun_div (lin B0 (E * B1)) (by simpa using hB)
+  have hg := (hc.const_mul (n - 1)).fun_mul (hinv.sub_const 1)
+  have h := (((((hc.const_add x).const_mul x).fun_mul (lin m0x (Ex * m1 + E * m1x))).fun_add
+    ((lin m0θ (E * m1θ)).const_mul (ω * x))).fun_add (hg.fun_mul hm)).fun_sub (hc.fun_mul hm) |>.fun_add
+    ((hc.const_mul (n / 2)).fun_mul ((lin p0 (E * p1)).fun_add hm))
+  convert h using 1
+  · rfl
+  subst hEx
+  have hl : n / (x * (x ^ 2 - 1)) = n * S0d x := by unfold S0d; ring
+  unfold rowGm dg g0
+  rw [hl]
+  simp only [zero_mul, add_zero]
+  field_simp
+  ring
+
+/-- The jets assumed by `centre_rows`: for x > 0, p1 = x^s P (P constant) has p1_x = s x^s P/x, so
+x p1_x = s X P with X = x^s. -/
+theorem centre_jet {x : ℝ} (hx : 0 < x) (s P : ℝ) :
+    HasDerivAt (fun y => y ^ s * P) (s * x ^ s * P / x) x := by
+  have h := (Real.hasDerivAt_rpow_const (p := s) (Or.inl hx.ne')).mul_const P
+  convert h using 1
+  rw [Real.rpow_sub_one hx.ne']
+  ring
+
 /-- det μ(s) = −c_z² (s − 1)(s − 1 − n). -/
 theorem muC_det (cz n s : ℝ) : (muC cz n s).det = -cz ^ 2 * (s - 1) * (s - 1 - n) := by
   rw [muC, det_fin_two_of]
@@ -340,6 +403,41 @@ theorem centre_vector_one_control :
   intro h
   have := congrFun (h 1 1 one_ne_zero one_ne_zero) 0
   norm_num [muC, mulVec, dotProduct, Fin.sum_univ_two] at this
+
+/-- Control of `hasDerivAt_rowGp` (`derive_s.py --mutate=13`): with −λ in place of λ the derivative is wrong at
+n = 1, x = 2, c0 = 0, B0 = 1, p1 = E = 1, all else 0 (the two differ by 2 x² λ = 4/3). -/
+theorem hasDerivAt_rowGp_control :
+    ¬ ∀ n x ω c0 B0 p0 m0 p0x p0θ c1 B1 p1 m1 p1x p1θ E Ex : ℝ, B0 ≠ 0 → Ex = E * (n * S0d x) →
+      HasDerivAt (fun ε => rowP n x ω (c0 + ε * (E * c1)) (g0 n (c0 + ε * (E * c1)) (B0 + ε * (E * B1)))
+          (p0 + ε * (E * p1)) (m0 + ε * (E * m1)) (p0x + ε * (Ex * p1 + E * p1x)) (p0θ + ε * (E * p1θ)))
+        (E * (rowGp n x ω c0 B0 p0 m0 p0x c1 B1 p1 m1 p1x p1θ
+          - 2 * x * (x - c0) * (n / (x * (x ^ 2 - 1))) * p1)) 0 := by
+  intro h
+  have hE : (1 / 6 : ℝ) = 1 * (1 * S0d 2) := by norm_num [S0d]
+  have h1 := h 1 2 0 0 1 0 0 0 0 0 0 1 0 0 0 1 (1 / 6) one_ne_zero hE
+  have := h1.unique (hasDerivAt_rowGp 1 2 0 0 1 0 0 0 0 0 0 1 0 0 0 1 (1 / 6) one_ne_zero hE)
+  norm_num at this
+
+/-- Control of `hasDerivAt_rowGm` (`derive_s.py --mutate=13`): with −λ in place of λ the derivative is wrong at
+n = 1, x = 2, c0 = 0, B0 = 1, m1 = E = 1, all else 0. -/
+theorem hasDerivAt_rowGm_control :
+    ¬ ∀ n x ω c0 B0 p0 m0 m0x m0θ c1 B1 p1 m1 m1x m1θ E Ex : ℝ, B0 ≠ 0 → Ex = E * (n * S0d x) →
+      HasDerivAt (fun ε => rowM n x ω (c0 + ε * (E * c1)) (g0 n (c0 + ε * (E * c1)) (B0 + ε * (E * B1)))
+          (p0 + ε * (E * p1)) (m0 + ε * (E * m1)) (m0x + ε * (Ex * m1 + E * m1x)) (m0θ + ε * (E * m1θ)))
+        (E * (rowGm n x ω c0 B0 p0 m0 m0x c1 B1 p1 m1 m1x m1θ
+          - 2 * x * (x + c0) * (n / (x * (x ^ 2 - 1))) * m1)) 0 := by
+  intro h
+  have hE : (1 / 6 : ℝ) = 1 * (1 * S0d 2) := by norm_num [S0d]
+  have h1 := h 1 2 0 0 1 0 0 0 0 0 0 0 1 0 0 1 (1 / 6) one_ne_zero hE
+  have := h1.unique (hasDerivAt_rowGm 1 2 0 0 1 0 0 0 0 0 0 0 1 0 0 1 (1 / 6) one_ne_zero hE)
+  norm_num at this
+
+/-- Control of `centre_jet`: (s + 1) x^s P/x is not the derivative of x^s P (x = s = P = 1: 2 against 1). -/
+theorem centre_jet_control :
+    ¬ ∀ x s P : ℝ, 0 < x → HasDerivAt (fun y => y ^ s * P) ((s + 1) * x ^ s * P / x) x := by
+  intro h
+  have := (h 1 1 1 one_pos).unique (centre_jet one_pos 1 1)
+  norm_num at this
 
 end
 
