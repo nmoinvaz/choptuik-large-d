@@ -7,7 +7,8 @@ The horizon block's rows of form S's residual are (multishoot 4.1.0 residual.rs 
 with no row scale, at rows 3 M K .. 3 M (K + 1) of a K-node state and the last node's fields at 2 M + 3 M (K - 1).
 The factored join F_fact sums the series of COEF (band0_s.py --coef: A_0's orders, any Moebius a) at t_l. The
 unfactored join F_unf comes from hp's residual parts (--resid, e.g. #1124's base8_ks100600.npz) or from a second
-coefficient file at the state's own a and ks (--coef2, profile_s.py --coef). Their difference is
+coefficient file at the state's own a and ks (--coef2, profile_s.py --coef), or only its recorded max |F| (--fref, from
+the run that converged the state; no per-row difference then). Their difference is
 Y_ks(x_l) - A_0(x_l): the content of the bands E^j A_j, j >= 1, at the last node, plus each series' own error.
 
 A held state (patch_held2.py, kfreeze) replaces the horizon p rows' theta harmonics HELD (odd k, e.g. 5:13) by hold
@@ -28,8 +29,8 @@ Pass criteria, fixed before the runs:
     1e-80, and --mutate=held (the periodic, even-k basis) must fail.
 
     python3 join_s.py --planted [--mutate=xl|held]
-    python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz) [--held LO:HI] [--bar B]
-        [--dps P] [--mutate=block|xl] [--out OUT.json]
+    python3 join_s.py STATE.npz --coef COEF.npz (--resid PARTS.npz | --coef2 COEF2.npz | --fref F) [--held LO:HI]
+        [--bar B] [--dps P] [--mutate=block|xl] [--out OUT.json]
 
 Exit status 1 when a check fails.
 """
@@ -148,9 +149,12 @@ def main():
         b = K - 1 if mut == "block" else K
         Fu = [mp.fsum(mp.mpf(float(p[i])) for p in parts) for i in range(3 * M * b, 3 * M * (b + 1))]
         src = "hp residual %s, block %d" % (o["resid"], b)
-    else:
+    elif "coef2" in o:
         Fu, au, ku = join(o["coef2"], xl)
         src = "series %s, a %g, ks %d" % (o["coef2"], au, ku)
+    else:
+        Fu = [mp.mpf(o["fref"])] + [mp.mpf(0)] * (3 * M - 1)
+        src = "the state's recorded max |F| %s (no rows)" % o["fref"]
     held, hpart = [], None
     if "held" in o:
         lo, hi = (int(q) for q in o["held"].split(":"))
