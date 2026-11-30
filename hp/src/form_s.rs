@@ -92,6 +92,10 @@ pub const FS_MUT_RELAX_DROP: u8 = 56;
 /// (the split of fastmul6 and before, exact only when D_e's rows sum to 0)
 pub const FS_MUT_SPLIT: u8 = 57;
 
+/// `Ctx::mutate`, the control of the columns in flight (`jacobian_sub_s_in` with `Ctx::cif`): the last chunk's last column
+/// left unplaced
+pub const FS_MUT_CHUNK_DROP: u8 = 58;
+
 /// One Cauchy product x y of the Moebius series: its order-k sums by multidouble's relaxed product (`Relaxed`, when
 /// `Ctx::hrelax` is set and the lane has fast squares) or term by term (`cs_range`, bitwise the sums before)
 struct Prod<T: Lane, const B: usize>(Option<Relaxed<T, B>>);
@@ -1052,8 +1056,56 @@ pub fn horizon_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f
 
 /// form S's J[rows, cols] in P (multishoot's jacobian_sub: only the column tasks whose block meets rows; projected
 /// rows supported), P::PARTS part arrays of rows.len() x cols.len(), row-major
+///
+/// With `Ctx::cif` = c > 0 and more than c of the columns' tasks reaching the horizon series (the horizon block's inputs
+/// and the globals), the columns are formed by several `jacobian_sub` calls: the others at once, then the horizon's c at
+/// a time. Each series' steps then share the pool's threads with at most c - 1 other series, so the peak holds c series
+/// and not one per thread. Every entry is the one `jacobian_sub` forms for it (multishoot's tests: bitwise `jacobian`'s)
 pub fn jacobian_sub_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], rows: &[usize], cols: &[usize], par: bool) -> Result<Vec<Vec<f64>>, String> {
-    ctx.shooting_s().jacobian_sub::<P>(z, rows, cols, par)
+    let sh = ctx.shooting_s();
+    if ctx.cif == 0 {
+        return sh.jacobian_sub::<P>(z, rows, cols, par);
+    }
+    // the columns of the horizon block's tasks and of the globals, whose tasks include the horizon block's
+    let mut heavy_col = vec![false; sh.len()];
+    for (b, seed) in sh.jac_tasks() {
+        if b == sh.k() {
+            for c in sh.seed_columns(b, seed) {
+                heavy_col[c] = true;
+            }
+        }
+    }
+    let at = |c: usize| heavy_col.get(c).copied().unwrap_or(false);
+    let (heavy, light): (Vec<usize>, Vec<usize>) = (0..cols.len()).partition(|&j| at(cols[j]));
+    if heavy.len() <= ctx.cif {
+        return sh.jacobian_sub::<P>(z, rows, cols, par);
+    }
+    let (nr, nc) = (rows.len(), cols.len());
+    let mut out: Vec<Vec<f64>> = (0..P::PARTS).map(|_| vec![0.0; nr * nc]).collect();
+    let mut place = |js: &[usize], drop_last: bool| -> Result<(), String> {
+        let sub_cols: Vec<usize> = js.iter().map(|&j| cols[j]).collect();
+        let sub = sh.jacobian_sub::<P>(z, rows, &sub_cols, par)?;
+        let w = js.len();
+        for (q, part) in sub.iter().enumerate() {
+            for i in 0..nr {
+                for (jj, &j) in js.iter().enumerate() {
+                    if drop_last && jj + 1 == w {
+                        continue;
+                    }
+                    out[q][i * nc + j] = part[i * w + jj];
+                }
+            }
+        }
+        Ok(())
+    };
+    if !light.is_empty() {
+        place(&light, false)?;
+    }
+    let chunks = heavy.chunks(ctx.cif).count();
+    for (n, js) in heavy.chunks(ctx.cif).enumerate() {
+        place(js, ctx.mutate == FS_MUT_CHUNK_DROP && n + 1 == chunks)?;
+    }
+    Ok(out)
 }
 
 /// form S's residual in P, one scalar per row
@@ -1062,13 +1114,58 @@ pub fn residual_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[
 }
 
 /// form S's exact Jacobian in P (PARTS column-major part arrays with leading dimension ld, ld)
+///
+/// With `Ctx::cif` > 0, the columns are formed by `jacobian_sub_s_in`'s chunks (the same bits)
 pub fn jacobian_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
-    ctx.shooting_s().jacobian::<P>(z, par)
+    let sh = ctx.shooting_s();
+    if ctx.cif == 0 {
+        return sh.jacobian::<P>(z, par);
+    }
+    let l = sh.len();
+    let all: Vec<usize> = (0..l).collect();
+    let rm = jacobian_sub_s_in::<P, B>(ctx, z, &all, &all, par)?;
+    let ld = ld_for(l);
+    // row-major l x l to column-major with leading dimension ld, zero below row l
+    let cm = rm
+        .iter()
+        .map(|p| {
+            let mut c = vec![0.0; ld * l];
+            for i in 0..l {
+                for j in 0..l {
+                    c[j * ld + i] = p[i * l + j];
+                }
+            }
+            c
+        })
+        .collect();
+    Ok((cm, ld))
 }
 
-/// form S's Newton step in P
+/// form S's layout as a problem in P whose Jacobian is `jacobian_s_in`'s (the columns in flight of `Ctx::cif`)
+struct FlightS<'a, const B: usize> {
+    sh: &'a Shooting<DssS<'a, B>, B>,
+    ctx: &'a Ctx<B>,
+}
+
+impl<P: Precision<Native>, const B: usize> multisolver::Problem<P> for FlightS<'_, B> {
+    fn len(&self) -> usize {
+        self.sh.len()
+    }
+    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<P::Scalar>, String> {
+        self.sh.residual::<P>(z, par)
+    }
+    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        jacobian_s_in::<P, B>(self.ctx, z, par)
+    }
+}
+
+/// form S's Newton step in P, with `Ctx::cif`'s columns in flight when it is set
 pub fn newton_s_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool) -> Result<multisolver::newton::Step<P>, String> {
-    ctx.shooting_s().newton_step::<P>(z, par)
+    let sh = ctx.shooting_s();
+    if ctx.cif == 0 {
+        return sh.newton_step::<P>(z, par);
+    }
+    multisolver::newton::newton_step::<P, _>(&FlightS { sh: &sh, ctx }, z, par)
 }
 
 /// form S's octo-double exact Jacobian with n tangents per evaluation (1 or 2; model::jacobian_o_tangents's)
@@ -1076,7 +1173,8 @@ pub fn jacobian_s_o<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: us
     use multidouble::precision::Octo;
     let sh = ctx.shooting_s();
     match n {
-        1 => sh.jacobian::<Octo>(z, par),
+        1 => jacobian_s_in::<Octo, B>(ctx, z, par),
+        2 if ctx.cif > 0 => Err("form S: cols_in_flight needs one tangent per column (octo_tangents 1)".to_string()),
         2 => sh.jacobian_tangents::<Octo, multidouble::native::Oun<2>>(z, par),
         _ => Err(format!("form S: tangents must be 1 or 2, not {n}")),
     }
@@ -1105,7 +1203,7 @@ impl<const B: usize> multisolver::Problem<multidouble::precision::Octo> for Tang
 pub fn newton_s_o<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<multisolver::newton::Step<multidouble::precision::Octo>, String> {
     let sh = ctx.shooting_s();
     if n == 1 {
-        return sh.newton_step::<multidouble::precision::Octo>(z, par);
+        return newton_s_in::<multidouble::precision::Octo, B>(ctx, z, par);
     }
     multisolver::newton::newton_step::<multidouble::precision::Octo, _>(&TangentJacS { sh: &sh, ctx, n }, z, par)
 }

@@ -113,6 +113,10 @@ pub struct Ctx<const B: usize> {
     /// 1, as relaxed products (multidouble's `series::Relaxed`), whose squares of earlier coefficients are exact block
     /// products, on the lanes that have them (DV, QV, OV and the dual lanes Du, Qu, Ou; the others as by 0)
     pub hrelax: u8,
+    /// form S's Jacobian columns of the horizon block (and the globals) evaluated at once: 0, the default, all of them
+    /// (multishoot's `jacobian` on every thread); c > 0 at most c, the rest of the pool's threads shared among their
+    /// series (`form_s::jacobian_sub_s_in`), the same bits
+    pub cif: usize,
 }
 
 /// `Ctx::series_split`: the middle terms of the horizon series' Cauchy sums formed ahead of each jet order, in

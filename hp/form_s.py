@@ -65,6 +65,7 @@ def exact_dmat():
 
 
 _DMAT_CORR = {}
+_FLIGHT = {"c": 0, "noted": False}
 _DMAT_STATE = dict(applied=False, noted=False)
 
 
@@ -127,7 +128,21 @@ def make_solver_s(D, M, nodes, kt=36, kc=40, ks=120, threads=0, kfreeze=None, se
         else:
             print("note: HP_HORIZON_RELAXED is set, but this hpkernel has no set_horizon_relaxed (#1096): the horizon "
                   "series' sums run term by term", flush=True)
+    c = _FLIGHT["c"]
+    if c:
+        if hasattr(s, "set_cols_in_flight"):
+            s.set_cols_in_flight(c)
+        elif not _FLIGHT["noted"]:
+            _FLIGHT["noted"] = True
+            print("note: --cols_in_flight is set, but this hpkernel has no set_cols_in_flight (#1119): the horizon columns "
+                  "run one per thread", flush=True)
     return s
+
+
+def set_cols_in_flight(c):
+    """--cols_in_flight: the solvers make_solver_s makes evaluate at most c of the Jacobian's horizon columns at once (0: one
+    per thread, today's), the bits the same (#1119)"""
+    _FLIGHT["c"] = int(c)
 
 
 def ks_mob(D):
@@ -933,7 +948,9 @@ def cmd_jump(argv):
                              ks="sigma", kc="146", threads="2", delta="series", tol="1e-40", it_max="16", halvings="8",
                              mutate="none", junk="0", tol_dz="1e-45", ls="0", outer="8", held="0", mob="0",
                              states_s="", jac="auto", delta_tol="1e-15", jscale="1", ham="1", segs_from="", held_from="",
-                             res="auto", check="auto", disc="auto", tc="", commit="", it_hi="2"))
+                             res="auto", check="auto", disc="auto", tc="", commit="", it_hi="2",
+                             cols_in_flight="0"))
+    set_cols_in_flight(o["cols_in_flight"])
     mob = float(o["mob"])
     # with the Moebius horizon a double-double Jacobian and residual suffice for the held solve (then one octo-double
     # residual checks it); with u the quad-double Jacobian and the octo-double residual
@@ -1271,7 +1288,8 @@ def cmd_release_ls(argv):
     allow = pop_allow(argv)
     pos, o = opts(argv, dict(harm="5", outer="6", tol="1e-40", tol_h="1e-38", it_in="6", halvings="6", threads="2",
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
-                             ddelta="1e-25", inner_chord="1"))
+                             ddelta="1e-25", inner_chord="1", cols_in_flight="0"))
+    set_cols_in_flight(o["cols_in_flight"])
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
