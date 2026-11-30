@@ -16,8 +16,8 @@ that `derive_band1.py` checks with sympy:
 4. the corollary b_0 = y_N/(1 + a)^N.
 
 The coefficients y_k of item 3 are those of a formal series, and `hasSum_ENps_mul` proves that they sum to
-E_N(t) A_1(t) on |t| < 1, so they are E_N A_1's Taylor coefficients. Check 5 (the band-1 operator's indicial roots)
-stays in sympy.
+E_N(t) A_1(t) on |t| < 1, so they are E_N A_1's Taylor coefficients. Check 3's ε^k parts for k = 2..4 (E_N^k times
+an E_N-free expression) and check 5 (the band-1 equation solved exactly at n = 12) stay in sympy.
 
 Each lemma has a control: a mutated statement proved false at one point.
 -/
