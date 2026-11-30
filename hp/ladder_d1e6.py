@@ -149,8 +149,8 @@ def held_z(h, TP, sigma, z, rel):
     return dev / sd
 
 
-def held_real(h, ys, sig):
-    """real: the same z for the data ys (arb list), sig floats"""
+def held_real(h, ys, sig, detail=False):
+    """real: the same z for the data ys (arb list), sig floats; detail gives (z, prediction, sd) instead"""
     i, keep = h["i"], h["keep"]
     yi = [ys[j] for j in keep]
     est = select(real_recs(h["Lk"], yi, h["rk"], O=h["O"]), h["Lk"])
@@ -165,7 +165,8 @@ def held_real(h, ys, sig):
     if k1 in h["OT"]:
         tr = float(sum((h["OT"][k1][0][k] * yi[j] for k, j in enumerate(idx)), arb(0)) - pred)
     sd = math.sqrt(sig[i] ** 2 + sum(float(gt[k]) ** 2 * h["rk"][j] ** 2 for k, j in enumerate(idx)) + tr ** 2)
-    return float(ys[i] - pred) / sd
+    z = float(ys[i] - pred) / sd
+    return (z, pred, sd) if detail else z
 
 
 # ---- planted --------------------------------------------------------------------------------------------------------
@@ -195,7 +196,10 @@ def cmd_planted():
         TPs = {k: tparts(O, OT, L, k, rel, Dtruth) for k in TRUTHS}
         res = {k: [quote(O, OT, TPs[k], sg, Z[:, c].copy(), relv, L) for c in range(Z.shape[1])] for k in TRUTHS}
         ratios0 = [abs(r["d0"]) / r["E0"] for k in CAL for c, r in enumerate(res[k]) if c in icals and r and r["E0"] > 0]
-        ratiost = [abs(r["dt"]) / r["Et"] for k in CAL for c, r in enumerate(res[k]) if c in icals and r and r["Et"] > 0]
+        # Ft is calibrated against the truth at Dt itself; --Dtruth moves only the truth the coverage is judged against
+        rescal = res if Dtruth == Dt else {k: [quote(O, OT, tparts(O, OT, L, k, rel, Dt), sg, Z[:, c].copy(), relv, L)
+                                               for c in range(Z.shape[1])] for k in CAL}
+        ratiost = [abs(r["dt"]) / r["Et"] for k in CAL for c, r in enumerate(rescal[k]) if c in icals and r and r["Et"] > 0]
         F0, Ft = max([1.0] + ratios0), max([1.0] + ratiost)
         print("  F0 (x = 0) %.4f, Ft (Dt) %.4f; from %d calibration cases of %s" % (F0, Ft, len(ratiost), "+".join(CAL)),
               flush=True)
@@ -262,24 +266,27 @@ def planted_held(L, rel, relv, sg, Z, ivals, res, TPs, OTfull, Ofull):
         print("  held (%s): %s" % (mode, ", ".join("%g" % h["Di"] for h in hs)), flush=True)
         for k in TRUTHS:
             zcols = {c: [] for c in ivals}
-            maxz, unchecked = {}, 0
+            maxz, unchecked, unby = {}, 0, {}
             for h in hs:
                 TP = tparts(h["O"], h["OT"], h["Lk"], k, h["rk"], h["Di"])
                 for c in ivals:
                     z = held_z(h, TP, sg, Z[:, c].copy(), np.array(rel))
                     if z is None:
                         unchecked += 1
+                        unby["%g" % h["Di"]] = unby.get("%g" % h["Di"], 0) + 1
                     else:
                         zcols[c].append(z)
                         maxz[h["Di"]] = max(maxz.get(h["Di"], 0.0), abs(z))
             alarm = sum(1 for c in ivals if any(abs(z) > ZLOO for z in zcols[c]))
             allz = sorted(abs(z) for c in ivals for z in zcols[c])
-            r = dict(alarm_cols=alarm, ncols=len(ivals), unchecked=unchecked, z_med=allz[len(allz) // 2] if allz else None,
+            r = dict(alarm_cols=alarm, ncols=len(ivals), unchecked=unchecked, unchecked_by_D=unby, z_med=allz[len(allz) // 2] if allz else None,
                      z_max=allz[-1] if allz else None, maxz_by_D={"%g" % d: v for d, v in sorted(maxz.items())})
             out["%s %s" % (mode, k)] = r
-            print("    %s %s: validation seeds with an alarm (|z| > %g) %d of %d; unchecked %d; |z| med %.2f max %.2f" % (
-                mode, k, ZLOO, alarm, len(ivals), unchecked, r["z_med"] or float("nan"), r["z_max"] or float("nan")),
-                flush=True)
+            print("    %s %s: validation seeds with an alarm (|z| > %g) %d of %d; unchecked %d%s; |z| med %.2f max %.2f" % (
+                mode, k, ZLOO, alarm, len(ivals), unchecked,
+                " (of %d per point: %s)" % (len(ivals), ", ".join("%s: %d" % kv for kv in sorted(
+                    unby.items(), key=lambda t: float(t[0])))) if unby else "",
+                r["z_med"] or float("nan"), r["z_max"] or float("nan")), flush=True)
     return out
 
 
@@ -334,10 +341,11 @@ def cmd_real():
     folders = [x for x in sys.argv[2:] if not x.startswith("--")]
     lk = args.get("ladder", "x20")
     Dt = float(args.get("Dt", "1e6"))
-    F0, Ft = float(args["F0"]), float(args["Ft"])
     if "cal" in args:
         c = json.load(open(args["cal"]))["ladders"][lk]
         F0, Ft = c["F0"], c["Ft"]
+    else:
+        F0, Ft = float(args["F0"]), float(args["Ft"])
     pts = {D: (v[0], v[1], v[3], v[2]) for D, v in full_points(folders).items()}
     for e in [x for x in args.get("extra", "").split(",") if x]:
         d, v, s = e.split(":")
@@ -362,6 +370,19 @@ def cmd_real():
                check1=base["check1"], loo={"%g" % d: z for d, z in base["loo"].items()},
                fwd={"%g" % d: z for d, z in base["fwd"].items()}, ok=ok,
                extra=[d for d in L if pts[d][3] == "extra"])
+    out["fwd_detail"] = {}
+    for hh in R.fwd:                                        # the forward prediction of each far point against its record
+        dd = held_real(hh, ys, sig, True)
+        if dd is None:
+            continue
+        z, pred, sd = dd
+        diff = ys[hh["i"]] - pred
+        out["fwd_detail"]["%g" % hh["Di"]] = dict(pred=pred.mid().str(22, radius=False), obs=ys[hh["i"]].mid().str(22, radius=False),
+                                                  diff=float(diff), sd=sd, z=z, sigma_i=sig[hh["i"]])
+        print("  forward D %-6g: predicted %s from the %d points below, observed %s, difference %+.2e, sd %.2e (record sigma "
+              "%.1e), z %+.2f%s" % (hh["Di"], pred.mid().str(22, radius=False), len(hh["keep"]),
+                                   ys[hh["i"]].mid().str(22, radius=False), float(diff), sd, sig[hh["i"]], z,
+                                   "  [ESTIMATE]" if pts[hh["Di"]][3] == "extra" else ""))
     if "ref" in args:
         ref = json.load(open(args["ref"]))
         nd = len(ref["Delta_inf"].split(".")[1])                 # the record prints its digits truncated
