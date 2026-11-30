@@ -77,7 +77,11 @@ def kernel_report():
     crates = set()
     for so in glob.glob(os.path.join(d, "_hpkernel*")):
         with open(so, "rb") as f:
-            crates |= {m.decode() for m in re.findall(rb"(multi(?:double|shoot|solver)-\d+\.\d+\.\d+)", f.read())}
+            b = f.read()
+        crates |= {m.decode() for m in re.findall(rb"(multi(?:double|shoot|solver)-\d+\.\d+\.\d+)", b)}
+        # a crate from a git [patch]: cargo's checkout directory names the commit
+        crates |= {f"{n.decode()}@git:{h.decode()}" for n, h in
+                   re.findall(rb"/git/checkouts/(multi(?:double|shoot|solver))-[0-9a-f]+/([0-9a-f]{7,})/", b)}
     return dict(path=hpkernel.__file__, isa=getattr(hpkernel, "isa", lambda: "?")(), crates=sorted(crates))
 
 
