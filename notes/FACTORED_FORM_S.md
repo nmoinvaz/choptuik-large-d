@@ -14,9 +14,12 @@ at x_l. The status words are AGENTS.md's. Raw output is in the raw-data reposito
 
 - **Step 3 passes.** The slow factor A₀ needs order 138 at D 10³ and 136 at D 10⁵ for 10⁻⁶⁴ at the last node
   (section 4). Today's horizon order at D 10⁵ is 100600.
-- **Step 4 passes: the converged states carry no fast band at the join.** With hp's own 2π and d/dθ matrices, A₀
-  alone (no order ≥ N) meets each state's own residual at D 10³ to 2·10⁴. The band that an exact-2π series shows is the
-  shift of Δ that hp's double-double 2π makes, to 2·10⁻¹² relative at D 250 (section 5).
+- **Step 4 passes at D 10³–8000 and 2·10⁴: those states carry no fast band at the join.** With hp's own 2π and
+  d/dθ matrices, A₀ alone (no order ≥ N) meets each state's own residual. The band that an exact-2π series shows is
+  the shift of Δ that hp's double-double 2π makes, to 2·10⁻¹² relative at D 250.
+- **At D 10⁴ step 4 fails in m's rows.** That state holds p₁'s harmonics 5–31 off the solution, and it
+  carries a band of 8.3·10⁻²² at the join, 1300 times its residual. hp's own ks scan shows the same 8.333·10⁻²²
+  (section 5). It is the freeze's, not the solution's.
 - **Step 6 passes.** The regular solution has F₁ = 0 on [0, x_l], by the centre's exponents, so the interior is F₀
   alone. F₀'s steps at 10⁻⁶⁴ go from 50 at D 10³ to 6 at D 10⁵, against today's 186 to 12886 (section 6). One residual,
   horizon and interior together, shrinks to 0.56× (orders) and 0.39× (products) of its D 10³ size, while today's grows
@@ -72,7 +75,7 @@ none at j = 0. The controls replace n by 1.2n and 0.8n, and each must fail.
 |---|---|---|---|---|---|---|---|---|
 | D 250 | 0 | 422 | 149–421, all j = 1 | 0 | 0.0038, 0.0038, 0.0036, 0.0078 | 0.96 | 0.164, 0.255: FAIL, FAIL | PASS |
 | D 1000 | 8 | 900 | 599–899 | 0 | 0.3165, 0.3162, 0.3144, 0.3154 | 0.19, 0.19, 0.17, 0.14 | 0.165, 0.253 (U) | FAIL |
-| D 1000 | 0 | 900 | PENDING | | | | | |
+| D 1000 | 0 | 900 | 599–899, all j = 1 | JUDGE | 0.0032, 0.0032, 0.0038, 0.0052 | 1.00 | 0.164, 0.254 (U): FAIL, FAIL | PASS |
 
 The planted check (`profile_s.py --planted`, D 1000 at a = 8, ks 1500) passes, and its control fails.
 
@@ -80,7 +83,8 @@ The D 1000 run at a = 8 does not test S. At a = 8 the image of z = ∞ is t = �
 Its coefficients grow by 7.6 to 8.9 per order in every field and window (`tools/growth.py`,
 `profiles/D1000_a8_growth.log`), against 1/|t| = 8 there. So m(k) measures that singularity, not E's. Ten of the
 twelve windows lie within 10% of 8. U and V at orders 300–600 lie 11% above it, which the image of z = ∞ alone does
-not explain. The rerun at a = 0 puts z = ∞ at t = −∞.
+not explain. The rerun at a = 0 puts z = ∞ at t = −∞, and there every tested order sits at j = 1: the growth rate is
+n S₀′'s to a median of 0.003–0.005 of N.
 
 ## 4. Band 0's order against D (step 3)
 
@@ -133,7 +137,7 @@ control of the arithmetic is the same series at 120 digits.
 | 2000 | 10⁻⁵⁸·⁰², 10⁻⁵⁸·⁰¹, 10⁻⁵⁷·³⁰ | 10⁻⁵⁶·⁶⁰ | PASS | 10⁻³⁶·⁶⁷ (FAIL) |
 | 4000 | 10⁻⁵⁶·⁸⁸, 10⁻⁵⁵·³³, 10⁻⁵⁵·⁸¹ | 10⁻⁵¹·²¹ | PASS | 10⁻³⁷·¹² (FAIL) |
 | 8000 | 10⁻⁵⁹·⁹³, 10⁻⁵⁹·⁷⁵, 10⁻⁵⁸·⁶⁶ | 10⁻⁵⁸·⁴⁵ | PASS | 10⁻³⁷·⁵⁷ (FAIL) |
-| 10⁴ (`--held_m 1`) | 10⁻²⁴·⁸⁴, 10⁻²⁴·⁸⁴, 10⁻²⁶·¹⁹ | 10⁻²⁴·¹⁹ | PASS | not informative: F_ref is above both constants' parts |
+| 10⁴ | 10⁻²⁴·⁸⁴, 10⁻²¹·⁰⁸, 10⁻²⁶·¹⁹ | 10⁻²⁴·¹⁹ | FAIL in m: the freeze's band (below) | not informative: F_ref is above both constants' parts |
 | 2·10⁴ | 10⁻³⁹·⁰⁵, 10⁻³⁸·⁷¹, 10⁻³⁷·³⁴ | 10⁻³⁷·³⁴ | PASS | 10⁻³⁸·¹⁸ (PASS: below F_ref) |
 
 The controls, each of which fires:
@@ -146,9 +150,25 @@ The controls, each of which fires:
 - **Mutations.** `--mutate=xl` (x_l's sign in p and m) gives 10⁻¹·⁴⁴ at D 10⁴ and 10⁻¹·⁵⁹ at 2·10⁴, and
   `--mutate=block` (the wrong join rows) fails at D 10⁵. `join_s.py --planted` passes, and its `--mutate=xl` fails.
 
-At D 10⁴ the m join needs `--held_m 1`: without it m misses by 10⁻²¹·⁰⁸ (FAIL). That state's p harmonics 5–31 are
-held, not solved, and they enter m's row too. `--held_m 1` projects them out of m as out of p. Why the held values
-differ from the regular series by that much is not established.
+**The frozen harmonics.** Every state above freezes its high harmonics: hp replaces the horizon block's p rows at
+the odd harmonics above kfreeze by pins on p₁ (form_s.rs `project_rows`, form_s.py `HeldS`), and imposes m's and c's
+rows at every harmonic. kfreeze is 31, 25, 23 and 23 at D 1000–8000 (M 48) and 11 at 2·10⁴ (M 48). At D 10⁴ (M 32)
+it is 3, with p₁'s harmonics 5–13 held at the guess's values and 15–31 at zero (`HeldS`).
+
+At D 10⁴ the state carries a band of 8.3·10⁻²² at x_l. Two measurements that share no code agree:
+
+- A₀'s mismatch with the state's last node (`heldm.py`, `join/heldm_D10000.log`) is 8.333·10⁻²² in m and
+  8.338·10⁻²² in p. It sits at the held harmonics: 3.5·10⁻²² at k = 5, falling to 8·10⁻³⁵ at k = 31, against
+  7·10⁻²⁷ and 7·10⁻²⁶ at k = 1 and 3. dm/dp is −0.99986 at every held harmonic, the slow vector (−1 + O(1/n)), not
+  the fast vector's 0.172. So the node's held harmonics are off the regular solution along the slow direction.
+- hp's own scan of that state (`I1088-mac-a/form_s/ks_scan/D10000_converged_qd.log`) gives max |F| 8.333·10⁻²² in
+  the horizon block when its series stops at order 5100, just above N = 4999, and 6.434·10⁻²⁵ from order 5912 on.
+  So hp's series carries 8.3·10⁻²² at x_l in orders 5100–5911, which belong to the band E¹A₁.
+
+A reading, not checked: m's rows are imposed and p's are not, so hp's series meets m by the one freedom A₀ lacks, the
+band's amplitude. A₀ alone then misses m by the slow mismatch, 10⁻²¹·⁰⁸ (FAIL). `--held_m 1` leaves m's held rows
+out as hp leaves p's and passes (10⁻²⁴·⁸⁴), but that is not hp's residual. At the other states the band stays below
+F_ref, which is what their joins measure; their frozen harmonics are smaller.
 
 **The band itself, at D 250.** There N = 124 < K, so the series holds orders ≥ N, and the band's sum v at x_l can be
 measured. `band1_dir.py` forms it at Δ and Δ ± 10⁻³⁰ with exact 2π. It is linear in Δ's offset (4.0 decades per 4
@@ -258,6 +278,9 @@ change by 68.7× and 3.97·10³×. The control `--mutate=today` puts today's siz
 - **The join.** The rows at x_l stay today's last-node rows (p, m and c, as `join_s.py` forms them), with A₀'s sum on
   the horizon side and the centre series' sum on the other. For D ≥ 280 nothing of order ≥ N is formed, so the split
   of section 2 is never computed. No new equations go into `model.rs`.
+- **The freeze.** A₀ has no band amplitude, so it cannot meet m's row at a harmonic held off the solution, as hp's
+  series does at D 10⁴ (section 5). A factored solve frees p's and m's rows together above kfreeze, or holds no
+  harmonic off the solution.
 - **Constants.** A state solved this way is comparable with today's only under the same 2π and d/dθ matrices. A
   target below 10⁻³⁶ needs 2π at the lane's precision, and one below 10⁻⁵¹ needs the matrices there too.
 
@@ -268,7 +291,9 @@ change by 68.7× and 3.97·10³×. The control `--mutate=today` puts today's siz
   alone must be shown to return the converged Δ from a perturbed start.
 - **The two-series join.** One centre series and A₀ meeting at x_l with no interior nodes is a different shooting
   problem, and its conditioning is not measured.
-- **D 10⁵ is a guess state,** and D 10⁴ needed `--held_m 1`. D 250 to 280 has N < k₀, so A₀ alone cannot reach 10⁻⁶⁴.
+- **Frozen harmonics.** At D 10⁴ the state's held harmonics carry a band of 8.3·10⁻²² at the join, and A₀ alone
+  misses m's rows by that much (section 5). Why hp's other states keep theirs below F_ref is measured, not derived.
+- **D 10⁵ is a guess state.** D 250 to 280 has N < k₀, so A₀ alone cannot reach 10⁻⁶⁴.
 - **The proxies** in section 7 are not timings.
 
 ## 10. Commands
@@ -292,6 +317,7 @@ states are listed in `I1126-mac/README.md`, and each folder's job logs hold the 
 python3 band0_s.py STATE.npz --mobius ../../ref/inner --K 230 --hmob 1 --dps 80 --two_pi dd --dmat hp --coef A0.npz
 python3 join_s.py STATE.npz --coef A0.npz --fref F_REF --held 33:47       # --mutate=xl|block must fail
 python3 dd2pi_shift.py D250.npz D250_band1_dir.json                       # --mutate=f64 must fail
+python3 heldm.py D10000_converged_step.npz A0.npz                         # --plant=fast must fail
 python3 interior_s.py STATE.npz --K 300 --out D.json                      # --mutate=n|g|seed|steps must fail
 python3 cost_s.py --interior I1126-mac/interior --band0 I1126-mac/band0 --states DIR   # --mutate=today must fail
 ```
