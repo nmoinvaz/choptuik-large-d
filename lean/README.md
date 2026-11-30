@@ -15,6 +15,14 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/M1capd.lean`, `DSS/M1arb.lean` | Theorem A(M = 1)'s step (iv) on CAPD's and on arb's enclosures, by `decide +kernel` | 17 | same |
 | `DSS/M3cert.lean`, `DSS/M5cert.lean` | Theorem A(M = 3) and A(M = 5)'s Krawczyk tests of record, by `decide +kernel` | 24 | same |
 | `*Wide.lean` | each instance with one Jacobian entry widened 10⁶ times: the check is decided false (controls) | | same |
+| `DSS/MomentumConstraint.lean` | form A: x E_x = −(n − 1) a² E; form S: H_τ = (n − 1) a² H; form S's slaving in terms of B = 1/a², in jet variables and (`formA_fields`, `formS_fields`) for differentiable fields; each hand derivative is the true derivative (`HasDerivAt`) | 30–32 | same |
+| `DSS/FactoredFormS.lean` | the phase matrix N(S): det, roots, null vectors; band determinants j (j − 1)/(x² − 1); the G-frame rows as form S linearized; centre exponents 1 and 1 + n with their vectors | 33–35 | same |
+| `DSS/MobiusForm.lean` | S0′ = 1/(x (x² − 1)); E = e^{nS0} = x^{−n}(1 − x²)^{n/2} = ((1 + a) t/(1 − t))^{n/2}; E_x = E n S0′ | 36 | same |
+
+The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
+equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
+Every identity and derivative lemma has a control, a mutated statement proved false at a point that meets its
+hypotheses (the theorems named `*_control`).
 
 Each instance proves: every C¹ map whose enclosures are the saved ones has exactly one zero in the box, and its
 Jacobian is invertible there. That the enclosures belong to the selection map (`EnclOK`) is the validated integration
@@ -46,3 +54,5 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean/review && python3 planted.py WORKDIR          # a planted affine map through the capd path
     cd lean && lake env lean review/Mutations.lean        # 22 mutated instances decided by the kernel (exit 0)
     cd lean && lake env lean review/MustFail.lean         # must fail
+    cd lean && lake env lean review/Axioms1130.lean       # #1130: every theorem uses propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1130.lean     # #1130: must fail (5 errors)
