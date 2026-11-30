@@ -142,6 +142,281 @@ theorem conj_EN_control :
   rw [conj_EN 0 (t := 1 / 2) (by norm_num) (by norm_num) 1 _ _ _ _ 0 (fun _ => differentiableAt_const _)] at h1
   norm_num [opLE, opLs, lamN, EN] at h1
 
+/-! ## 3. The split's binomial map and its inverse, for every N -/
+
+/-- The split's map from A_1's coefficients b to E_N A_1's coefficients past the gap:
+y_(N+j) = (1 + a)^N Σ_(i ≤ j) b_i C(N + j − i − 1, j − i), with ℕ subtraction as in `derive_band1.py`. -/
+def splitY (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (j : ℕ) : ℝ :=
+  (1 + a) ^ N * ∑ i ∈ range (j + 1), b i * ((N + j - i - 1).choose (j - i) : ℝ)
+
+/-- Its inverse on z_j = y_(N+j): b_j = (1 + a)^(−N) Σ_(l ≤ j) (−1)^l C(N, l) z_(j−l). -/
+def splitB (a : ℝ) (N : ℕ) (z : ℕ → ℝ) (j : ℕ) : ℝ :=
+  ((1 + a) ^ N)⁻¹ * ∑ l ∈ range (j + 1), (-1) ^ l * (N.choose l : ℝ) * z (j - l)
+
+/-- The series of (1 − t)^(−N) has coefficients C(N + n − 1, n) for every N (for N = 0, 1 at n = 0 and 0 after). -/
+theorem coeff_invOneSubPow (N n : ℕ) :
+    coeff n (invOneSubPow ℝ N).val = ((N + n - 1).choose n : ℝ) := by
+  cases N with
+  | zero =>
+    rcases n with _ | n
+    · simp [invOneSubPow_zero]
+    · simp [invOneSubPow_zero, coeff_one]
+  | succ d =>
+    rw [invOneSubPow_val_succ_eq_mk_add_choose, coeff_mk, show d + 1 + n - 1 = d + n by omega,
+      Nat.choose_symm_add]
+
+/-- (1 − t)^N has coefficients (−1)^l C(N, l). -/
+theorem coeff_one_sub_X_pow (N l : ℕ) : coeff l ((1 - X : ℝ⟦X⟧) ^ N) = (-1) ^ l * (N.choose l : ℝ) := by
+  have h1 : (1 - X : ℝ⟦X⟧) ^ N = rescale (-1 : ℝ) ((1 + X) ^ N) := by
+    rw [map_pow, map_add, map_one, rescale_neg_one_X, sub_eq_add_neg]
+  have h2 : (1 + X : ℝ⟦X⟧) ^ N = (((1 : Polynomial ℝ) + Polynomial.X) ^ N : Polynomial ℝ) := by simp
+  rw [h1, coeff_rescale, h2, Polynomial.coeff_coe, Polynomial.coeff_one_add_X_pow]
+
+/-- The map is multiplication by (1 + a)^N (1 − t)^(−N). -/
+theorem splitY_eq_coeff (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (j : ℕ) :
+    splitY a N b j = coeff j (C ((1 + a) ^ N) * (PowerSeries.mk b * (invOneSubPow ℝ N).val)) := by
+  rw [coeff_C_mul, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp only [splitY, coeff_mk, coeff_invOneSubPow]
+  congr 1
+  refine sum_congr rfl fun i hi => ?_
+  rw [show N + j - i - 1 = N + (j - i) - 1 by have := mem_range.mp hi; omega]
+
+/-- The inverse is multiplication by (1 + a)^(−N) (1 − t)^N. -/
+theorem splitB_eq_coeff (a : ℝ) (N : ℕ) (z : ℕ → ℝ) (j : ℕ) :
+    splitB a N z j = coeff j (C ((1 + a) ^ N)⁻¹ * ((1 - X : ℝ⟦X⟧) ^ N * PowerSeries.mk z)) := by
+  rw [coeff_C_mul, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp only [splitB, coeff_mk, coeff_one_sub_X_pow]
+
+theorem one_sub_X_pow_mul_inv (N : ℕ) : (1 - X : ℝ⟦X⟧) ^ N * (invOneSubPow ℝ N).val = 1 := by
+  rw [← invOneSubPow_inv_eq_one_sub_pow]
+  exact (invOneSubPow ℝ N).inv_val
+
+theorem C_inv_mul_C {c : ℝ} (hc : c ≠ 0) : C c⁻¹ * C c = (1 : ℝ⟦X⟧) := by
+  rw [← map_mul, inv_mul_cancel₀ hc, map_one]
+
+/-- **The inverse undoes the map (check 4), for every N:** b_j = (1 + a)^(−N) Σ_(l ≤ j) (−1)^l C(N, l) y_(N+j−l)
+when y_(N+j) = (1 + a)^N Σ_(i ≤ j) b_i C(N + j − i − 1, j − i), for a ≠ −1. -/
+theorem splitB_splitY {a : ℝ} (ha : 1 + a ≠ 0) (N : ℕ) (b : ℕ → ℝ) : splitB a N (splitY a N b) = b := by
+  funext j
+  have hm : PowerSeries.mk (splitY a N b) = C ((1 + a) ^ N) * (PowerSeries.mk b * (invOneSubPow ℝ N).val) := by
+    ext n; rw [coeff_mk, splitY_eq_coeff]
+  rw [splitB_eq_coeff, hm,
+    show C ((1 + a) ^ N)⁻¹ * ((1 - X) ^ N * (C ((1 + a) ^ N) * (PowerSeries.mk b * (invOneSubPow ℝ N).val)))
+      = C ((1 + a) ^ N)⁻¹ * C ((1 + a) ^ N) * ((1 - X) ^ N * (invOneSubPow ℝ N).val) * PowerSeries.mk b by ring,
+    C_inv_mul_C (pow_ne_zero N ha), one_sub_X_pow_mul_inv, one_mul, one_mul, coeff_mk]
+
+/-- **The map undoes the inverse (check 4), for every N:** the two maps are mutually inverse bijections of
+sequences. -/
+theorem splitY_splitB {a : ℝ} (ha : 1 + a ≠ 0) (N : ℕ) (z : ℕ → ℝ) : splitY a N (splitB a N z) = z := by
+  funext j
+  have hm : PowerSeries.mk (splitB a N z) = C ((1 + a) ^ N)⁻¹ * ((1 - X) ^ N * PowerSeries.mk z) := by
+    ext n; rw [coeff_mk, splitB_eq_coeff]
+  rw [splitY_eq_coeff, hm,
+    show C ((1 + a) ^ N) * (C ((1 + a) ^ N)⁻¹ * ((1 - X) ^ N * PowerSeries.mk z) * (invOneSubPow ℝ N).val)
+      = C ((1 + a) ^ N)⁻¹ * C ((1 + a) ^ N) * ((1 - X) ^ N * (invOneSubPow ℝ N).val) * PowerSeries.mk z by ring,
+    C_inv_mul_C (pow_ne_zero N ha), one_sub_X_pow_mul_inv, one_mul, one_mul, coeff_mk]
+
+/-- The formal series of the Möbius ratio (1 + a) t/(1 − t) = (1 + a)(t + t² + …). -/
+def ratioPS (a : ℝ) : ℝ⟦X⟧ := C (1 + a) * X * PowerSeries.mk 1
+
+/-- E_N's formal series ((1 + a) t/(1 − t))^N. -/
+def ENps (a : ℝ) (N : ℕ) : ℝ⟦X⟧ := ratioPS a ^ N
+
+theorem ENps_eq (a : ℝ) (N : ℕ) : ENps a N = C ((1 + a) ^ N) * X ^ N * (invOneSubPow ℝ N).val := by
+  unfold ENps ratioPS
+  rw [mul_pow, mul_pow, map_pow]
+  congr 1
+  cases N with
+  | zero => simp [invOneSubPow_zero]
+  | succ d => rw [mk_one_pow_eq_mk_choose_add, invOneSubPow_val_succ_eq_mk_add_choose]
+
+/-- E_N A_1's coefficients: zero below N, and `splitY` past the gap. -/
+theorem coeff_ENps_mul (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (k : ℕ) :
+    coeff k (ENps a N * PowerSeries.mk b) = if N ≤ k then splitY a N b (k - N) else 0 := by
+  rw [ENps_eq, show C ((1 + a) ^ N) * X ^ N * (invOneSubPow ℝ N).val * PowerSeries.mk b
+      = X ^ N * (C ((1 + a) ^ N) * (PowerSeries.mk b * (invOneSubPow ℝ N).val)) by ring,
+    coeff_X_pow_mul', splitY_eq_coeff]
+
+/-- **The split's gap (check 4), for every N.** With A_1 = Σ b_i t^i and y_k the coefficients of E_N A_1:
+y_k = 0 for k < N. -/
+theorem split_gap (a : ℝ) (N : ℕ) (b : ℕ → ℝ) {k : ℕ} (hk : k < N) :
+    coeff k (ENps a N * PowerSeries.mk b) = 0 := by
+  rw [coeff_ENps_mul]
+  simp [show ¬ N ≤ k by omega]
+
+/-- **The split's map (check 4), for every N:** y_(N+j) = (1 + a)^N Σ_(i ≤ j) b_i C(N + j − i − 1, j − i). -/
+theorem split_map (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (j : ℕ) :
+    coeff (N + j) (ENps a N * PowerSeries.mk b) =
+      (1 + a) ^ N * ∑ i ∈ range (j + 1), b i * ((N + j - i - 1).choose (j - i) : ℝ) := by
+  rw [coeff_ENps_mul]
+  simp only [Nat.le_add_right, ↓reduceIte, Nat.add_sub_cancel_left]
+  rfl
+
+/-- **The split's inverse (check 4), for every N:** b_j = (1 + a)^(−N) Σ_(l ≤ j) (−1)^l C(N, l) y_(N+j−l), with y the
+coefficients of E_N A_1, for a ≠ −1. -/
+theorem split_inv {a : ℝ} (ha : 1 + a ≠ 0) (N : ℕ) (b : ℕ → ℝ) (j : ℕ) :
+    b j = ((1 + a) ^ N)⁻¹ * ∑ l ∈ range (j + 1),
+      (-1) ^ l * (N.choose l : ℝ) * coeff (N + j - l) (ENps a N * PowerSeries.mk b) := by
+  conv_lhs => rw [← splitB_splitY ha N b]
+  unfold splitB
+  congr 1
+  refine sum_congr rfl fun l hl => ?_
+  rw [show N + j - l = N + (j - l) by have := mem_range.mp hl; omega, split_map]
+  rfl
+
+/-- **Every y vanishing below N is E_N A_1 for one A_1 (check 4), for every N:** the b given by the inverse
+reproduces y. With `split_inv`, b ↦ y is a bijection onto the sequences that vanish below N. -/
+theorem split_onto {a : ℝ} (ha : 1 + a ≠ 0) (N : ℕ) (y : ℕ → ℝ) (hy : ∀ k < N, y k = 0) (k : ℕ) :
+    coeff k (ENps a N * PowerSeries.mk (fun j => ((1 + a) ^ N)⁻¹ * ∑ l ∈ range (j + 1),
+      (-1) ^ l * (N.choose l : ℝ) * y (N + j - l))) = y k := by
+  have hb : (fun j => ((1 + a) ^ N)⁻¹ * ∑ l ∈ range (j + 1), (-1) ^ l * (N.choose l : ℝ) * y (N + j - l))
+      = splitB a N (fun j => y (N + j)) := by
+    funext j
+    unfold splitB
+    congr 1
+    refine sum_congr rfl fun l hl => ?_
+    rw [show N + j - l = N + (j - l) by have := mem_range.mp hl; omega]
+  rw [hb, coeff_ENps_mul]
+  split_ifs with h
+  · rw [splitY_splitB ha]
+    congr 1
+    omega
+  · exact (hy k (by omega)).symm
+
+/-! ## The formal coefficients are E_N A_1's Taylor coefficients -/
+
+/-- (1 − t)^(−N)'s formal series sums to 1/(1 − t)^N on |t| < 1. -/
+theorem hasSum_invOneSubPow (N : ℕ) {t : ℝ} (ht : |t| < 1) :
+    HasSum (fun n => coeff n (invOneSubPow ℝ N).val * t ^ n) (1 / (1 - t) ^ N) := by
+  cases N with
+  | zero =>
+    convert hasSum_ite_eq 0 (1 : ℝ) using 1
+    · funext n
+      rcases n with _ | n <;> simp [invOneSubPow_zero, coeff_one]
+    · simp
+  | succ d =>
+    have h := hasSum_choose_mul_geometric_of_norm_lt_one d (r := t) (by rwa [Real.norm_eq_abs])
+    convert h using 1
+    funext n
+    rw [invOneSubPow_val_succ_eq_mk_add_choose, coeff_mk, add_comm d n]
+
+/-- Multiplying a series by X^m multiplies its sum by t^m. -/
+theorem hasSum_X_pow_mul {P : ℝ⟦X⟧} {t s : ℝ} (m : ℕ) (h : HasSum (fun n => coeff n P * t ^ n) s) :
+    HasSum (fun n => coeff n (X ^ m * P) * t ^ n) (t ^ m * s) := by
+  rw [← hasSum_nat_add_iff' m]
+  have h0 : ∑ i ∈ range m, coeff i (X ^ m * P) * t ^ i = 0 :=
+    sum_eq_zero fun i hi => by
+      have := mem_range.mp hi
+      simp [coeff_X_pow_mul', show ¬ m ≤ i by omega]
+  rw [h0, sub_zero]
+  convert h.mul_left (t ^ m) using 1
+  funext n
+  rw [coeff_X_pow_mul, pow_add]
+  ring
+
+/-- **The y_k are E_N A_1's Taylor coefficients.** For A_1(t) = Σ_(i<M) b_i t^i and |t| < 1, the coefficients of
+`ENps a N * mk b` (`split_gap`, `split_map`) sum to E_N(t) A_1(t), with `EN` the function of item 1. -/
+theorem hasSum_ENps_mul (a : ℝ) (N : ℕ) {b : ℕ → ℝ} {M : ℕ} (hb : ∀ i, M ≤ i → b i = 0) {t : ℝ}
+    (ht : |t| < 1) :
+    HasSum (fun k => coeff k (ENps a N * PowerSeries.mk b) * t ^ k) (EN a N t * ∑ i ∈ range M, b i * t ^ i) := by
+  have hmk : PowerSeries.mk b = ∑ i ∈ range M, C (b i) * X ^ i := by
+    ext k
+    rw [coeff_mk, map_sum]
+    simp only [coeff_C_mul, coeff_X_pow, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_range]
+    split_ifs with h
+    · rfl
+    · exact hb k (by omega)
+  have hterm : ∀ i ∈ range M, HasSum
+      (fun k => (1 + a) ^ N * b i * (coeff k (X ^ (N + i) * (invOneSubPow ℝ N).val) * t ^ k))
+      ((1 + a) ^ N * b i * (t ^ (N + i) * (1 / (1 - t) ^ N))) :=
+    fun i _ => (hasSum_X_pow_mul (N + i) (hasSum_invOneSubPow N ht)).mul_left _
+  have h1t : 1 - t ≠ 0 := by
+    have := (abs_lt.mp ht).2
+    linarith
+  convert hasSum_sum hterm using 1
+  · funext k
+    rw [ENps_eq, hmk, mul_sum, map_sum, sum_mul]
+    refine sum_congr rfl fun i _ => ?_
+    rw [show C ((1 + a) ^ N) * X ^ N * (invOneSubPow ℝ N).val * (C (b i) * X ^ i)
+        = C ((1 + a) ^ N * b i) * (X ^ (N + i) * (invOneSubPow ℝ N).val) by rw [map_mul, pow_add]; ring,
+      coeff_C_mul]
+    ring
+  · rw [mul_sum]
+    refine sum_congr rfl fun i _ => ?_
+    unfold EN
+    rw [div_pow, mul_pow, pow_add]
+    field_simp
+
+/-- Control of `hasSum_ENps_mul`: the series does not sum to ((1 + a) t)^N A_1 (the Möbius factor dropped) at a = 0,
+N = 1, A_1 = 1, t = 1/2 (E_N = 1 against 1/2). -/
+theorem hasSum_ENps_mul_control :
+    ¬ ∀ (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (M : ℕ), (∀ i, M ≤ i → b i = 0) → ∀ t : ℝ, |t| < 1 →
+      HasSum (fun k => coeff k (ENps a N * PowerSeries.mk b) * t ^ k)
+        (((1 + a) * t) ^ N * ∑ i ∈ range M, b i * t ^ i) := by
+  intro h
+  have hb : ∀ i, 1 ≤ i → (fun j : ℕ => if j = 0 then (1 : ℝ) else 0) i = 0 := fun i hi => by
+    simp only [ite_eq_right_iff]
+    intro h0
+    omega
+  have ht : |(1 / 2 : ℝ)| < 1 := by
+    rw [abs_of_pos (by norm_num)]
+    norm_num
+  have := (h 0 1 _ 1 hb (1 / 2) ht).unique (hasSum_ENps_mul 0 1 hb ht)
+  norm_num [EN] at this
+
+/-! ## 4. The corollary b_0 = y_N/(1 + a)^N -/
+
+/-- **Corollary:** A_1's constant term is E_N A_1's first coefficient past the gap over (1 + a)^N. -/
+theorem split_b0 {a : ℝ} (ha : 1 + a ≠ 0) (N : ℕ) (b : ℕ → ℝ) :
+    b 0 = coeff N (ENps a N * PowerSeries.mk b) / (1 + a) ^ N := by
+  rw [split_inv ha N b 0]
+  simp [div_eq_inv_mul]
+
+/-! ## Controls of items 3 and 4 -/
+
+/-- Control of `split_map` (`derive_band1.py --mutate=4`): with (1 + a)^(N − 1) for (1 + a)^N the map is false at
+a = 1, N = 1, b = 1, j = 0 (y_1 = 2 against 1). -/
+theorem split_map_control_pow :
+    ¬ ∀ (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (j : ℕ), coeff (N + j) (ENps a N * PowerSeries.mk b) =
+      (1 + a) ^ (N - 1) * ∑ i ∈ range (j + 1), b i * ((N + j - i - 1).choose (j - i) : ℝ) := by
+  intro h
+  have h1 := h 1 1 (fun _ => 1) 0
+  rw [split_map] at h1
+  norm_num at h1
+
+/-- Control of `split_map`: with the binomial's top index shifted, C(N + j − i, j − i), the map is false at
+a = 0, N = 1, b = 1, j = 1 (y_2 = 2 against 3). -/
+theorem split_map_control_binom :
+    ¬ ∀ (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (j : ℕ), coeff (N + j) (ENps a N * PowerSeries.mk b) =
+      (1 + a) ^ N * ∑ i ∈ range (j + 1), b i * ((N + j - i).choose (j - i) : ℝ) := by
+  intro h
+  have h1 := h 0 1 (fun _ => 1) 1
+  rw [split_map] at h1
+  norm_num [Finset.sum_range_succ] at h1
+
+/-- Control of `split_inv`: with the sign (−1)^l dropped the inverse is false at a = 0, N = 1, b = 1, j = 1
+(b_1 = y_2 − y_1 = 1 against y_2 + y_1 = 3). -/
+theorem split_inv_control_sign :
+    ¬ ∀ (a : ℝ) (N : ℕ) (b : ℕ → ℝ) (j : ℕ), 1 + a ≠ 0 →
+      b j = ((1 + a) ^ N)⁻¹ * ∑ l ∈ range (j + 1),
+        (N.choose l : ℝ) * coeff (N + j - l) (ENps a N * PowerSeries.mk b) := by
+  intro h
+  have h1 := h 0 1 (fun _ => 1) 1 (by norm_num)
+  rw [Finset.sum_range_succ, Finset.sum_range_one, show 1 + 1 - 1 = 1 + 0 by rfl,
+    show 1 + 1 - 0 = 1 + 1 by rfl, split_map, split_map]
+    at h1
+  norm_num [Finset.sum_range_succ] at h1
+
+/-- Control of `split_b0`: with (1 + a)^(N − 1) the corollary is false at a = 1, N = 1, b = 1 (b_0 = 1 against
+y_1 = 2). -/
+theorem split_b0_control :
+    ¬ ∀ (a : ℝ) (N : ℕ) (b : ℕ → ℝ), 1 + a ≠ 0 →
+      b 0 = coeff N (ENps a N * PowerSeries.mk b) / (1 + a) ^ (N - 1) := by
+  intro h
+  have h1 := h 1 1 (fun _ => 1) (by norm_num)
+  rw [show (1 : ℕ) = 1 + 0 by rfl, split_map] at h1
+  norm_num at h1
+
 end
 
 end DSS.FactoredBand1
