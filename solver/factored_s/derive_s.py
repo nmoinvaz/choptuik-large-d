@@ -33,11 +33,28 @@ Checks, each printed with PASS/FAIL (exit status 1 on any FAIL):
   8. the O(n) blocks of the hierarchy at S = S0, c_0 = 1: the (p_j, m_j) block is N(j S0'), with
      det N(j S0') = j (j - 1)/(x^2 - 1): singular only for j = 0 (slow) and j = 1 (fast, null vector the fast vector),
      so the amplitudes F_j, j >= 2, are slaved algebraically; the c_j row's O(n) coefficient is j n x S0' != 0
+  9. turning points (step 2): for the theta harmonic j (S_th = i kappa, kappa = j/n) the eikonal's discriminant in
+     S_x is x^2 c^2 (c^2 - 4 omega kappa x^2 (omega kappa + i)): no real turning point for kappa != 0, none at all for
+     kappa = 0; the fast root moves by kappa s1, s1 = -2 i omega x/(x^2 - c^2), so harmonic j of the fast amplitude
+     carries (1 - x^2)^(-i omega j) at c = 1, the -i lambda (lambda = omega j) of the horizon exponent sigma
+ 10. validity at the regular singular points: S0''/S0'^2 = 1 - 3 x^2, so |S''|/(n S'^2) <= 2/n on [0, 1]; the exact
+     exponents are 1 and 1 - n at the centre (the fast one with M = P, the fast vector at x = 0) and
+     sigma = (n/2 - 1 + g - i lambda)/(1 - g) at the horizon (c = 1 - g u, G = g, u = 1 - x), against WKB's -n and n/2
+ 11. the anti-Stokes line: Re S0 = 0 is Re z = 1/2; on the real axis x* = 1/sqrt 2, S0'(x*) = -2 sqrt 2, and
+     n S0(x* - d/n) -> 2 sqrt 2 d, so E = e^(2 sqrt 2 d) at a last node d/n inside x*
+ 12. the join: with E_N = ((1+a) t/(1-t))^N (N = n/2, or an integer next to it), a series Y in t has exactly one
+     split Y = sum_j E_N^j A_j with deg A_j < N (the map from the A_j to Y's first J N coefficients is block
+     triangular with blocks (1+a)^(j N) I); the horizon element's value at the last node is sum_j E_N(t_l)^j A_j(t_l)
 
-Controls: --mutate=N (N = 1..8) breaks check N on purpose; that check must FAIL. --mutate=sign takes S -> -S
-wherever S0 is used (checks 3, 4, 6, 8 must FAIL: no fast mode has the opposite sign).
+With --states=DIR, the stored states (npz with meta) are listed with the numbers of steps 1 and 2: omega j_max/n
+(j_max = M - 1, the odd grid's top harmonic), the turning point |x_tp| of j_max, the last node's d = n (x* - x_l)
+and ln E(x_l) = n S0(x_l), and the Moebius saddle orders k_j = (j n/2)/(1 - t_l) at which the coefficients of E^j
+in t peak at the last node (t_l = (1 - z_l)/(1 + a z_l), a = hmob; a = 0 is w = 1 - z).
 
-Usage: python3 derive_s.py [--mutate=N|sign]
+Controls: --mutate=N (N = 1..12) breaks check N on purpose; that check must FAIL. --mutate=sign takes S -> -S
+wherever S0 is used (checks 3, 4, 6, 8, 11 must FAIL: no fast mode has the opposite sign).
+
+Usage: python3 derive_s.py [--mutate=N|sign] [--states=DIR]
 """
 import sys
 
@@ -233,6 +250,96 @@ for j in (1, 2):
     ccoef = sp.limit(sp.diff(rc, cj) / n, n, sp.oo).subs(sp.Symbol("S_x"), S0v)
     ok8 &= zero(ccoef - j * x * S0v) and not zero(ccoef)
 report(8, "O(n) blocks: det N(j S0') = j (j-1)/(x^2 - 1); j = 1 kills the fast vector; c_j row j n x S0' != 0", ok8)
+
+# 9. turning points for the harmonic j
+kap, lam, g, u = sp.symbols("kappa lambda g u", positive=True)
+c = sp.Symbol("c", positive=True)  # real c > 0, so that im() resolves
+Sxk = sp.Symbol("S_x")
+Fk = (x**2 * Sxk + sp.I * om * kap * x) ** 2 - x * c * Sxk * (x * c * Sxk + c)
+qa, qb, qc = (sp.Poly(sp.expand(Fk), Sxk).coeff_monomial(Sxk**k) for k in (2, 1, 0))
+disc = sp.expand(qb**2 - 4 * qa * qc)
+ref9 = x**2 * c**2 * (c**2 - 4 * om * kap * x**2 * (om * kap + (-sp.I if MUTN == 9 else sp.I)))
+ok9 = zero(disc - ref9)
+xtp2 = c**2 / (4 * om * kap * (om * kap + sp.I))
+ok9 &= zero(sp.im(sp.expand_complex(xtp2)) + c**2 / (4 * om * kap * (1 + om**2 * kap**2)))
+ok9 &= zero(disc.subs(kap, 0) - x**2 * c**4)
+s1 = -2 * sp.I * om * x / (x**2 - c**2)
+Fs = sp.series(Fk.subs(Sxk, c**2 / (x * (x**2 - c**2)) + kap * s1), kap, 0, 2).removeO()
+ok9 &= zero(Fs)
+ok9 &= zero(n * (kap * s1).subs({c: 1, kap: lam / (om * n)}) - sp.diff(-sp.I * lam * sp.log(1 - x**2), x))
+report(9, "harmonic j: disc = x^2 c^2 (c^2 - 4 om kap x^2 (om kap + i)), no real turning point; s1 -> w^(-i om j)", ok9)
+
+# 10. validity at the centre and the horizon
+S0 = -sp.log(x) + sp.log(1 - x**2) / 2
+ok10 = zero(sp.diff(S0, x, 2) / sp.diff(S0, x) ** 2 - (1 - (2 if MUTN == 10 else 3) * x**2))
+s_, P0, M0, M1 = sp.symbols("s P0 M0 M1")
+pc, mc = x**s_ * P0, x**s_ * M0
+e3 = sp.expand((x * (x - 1) * sp.diff(pc, x) + pc - (n / 2) * (pc + mc)) / x**s_)
+e4 = sp.expand((x * (x + 1) * sp.diff(mc, x) - mc + (n / 2) * (pc + mc)) / x**s_)
+Nc = sp.Matrix([[sp.diff(e.subs(x, 0), v) for v in (P0, M0)] for e in (e3, e4)])
+roots = sp.solve(sp.factor(Nc.det()), s_)
+ok10 &= set(sp.simplify(r) for r in roots) == {sp.Integer(1), 1 - n}
+ok10 &= all(zero(v) for v in Nc.subs(s_, 1 - n) * sp.Matrix([1, 1]))
+xh, ch = 1 - u, 1 - g * u
+ph, mh = u**s_ * P0, u**(s_ + 1) * M1
+dph = -sp.diff(ph, u)
+e3h = xh * (xh - ch) * dph + sp.I * lam * xh * ph - g * ph + ch * ph - (n / 2) * ch * (ph + mh)
+lead = sp.limit(sp.simplify(e3h / u**s_), u, 0)
+sig = sp.solve(lead, s_)
+ok10 &= len(sig) == 1 and zero(sig[0] - (n / 2 - 1 + g - sp.I * lam) / (1 - g))
+report(10, "S0''/S0'^2 = 1 - 3x^2; centre exponents {1, 1-n} (fast: M = P); horizon sigma = (n/2-1+g-i lam)/(1-g)", ok10)
+
+# 11. the anti-Stokes line and the last node
+xi, eta, dd = sp.symbols("xi eta d", real=True)
+zc = xi + sp.I * eta
+ok11 = zero(sp.expand(abs(1 - zc) ** 2 - abs(zc) ** 2) - (1 - 2 * xi))
+xs = 1 / sp.sqrt(2)
+S0s = SGN * S0
+ok11 &= zero(S0s.subs(x, xs)) and zero(sp.diff(S0s, x).subs(x, xs) + 2 * sp.sqrt(2))
+lim = sp.limit(n * S0s.subs(x, xs - dd / n), n, sp.oo)
+ok11 &= zero(lim - (2 * sp.sqrt(2) * dd if MUTN != 11 else sp.sqrt(2) * dd))
+report(11, "anti-Stokes: Re S0 = 0 is Re z = 1/2; x* = 1/sqrt 2, S0'(x*) = -2 sqrt 2; n S0(x* - d/n) -> 2 sqrt 2 d", ok11)
+
+# 12. the band split at the horizon element
+Nb, Jb = 3, 3
+Eb = ((1 + a_) * t / (1 - t)) ** Nb
+db = Nb + 1 if MUTN == 12 else Nb
+cof = [[sp.Symbol("A%d_%d" % (j, i)) for i in range(db)] for j in range(Jb)]
+Yb = sum(Eb**j * sum(cof[j][i] * t**i for i in range(db)) for j in range(Jb))
+ser = sp.series(Yb, t, 0, Jb * Nb).removeO()
+unk = [v for row in cof for v in row]
+Mb = sp.Matrix([[sp.diff(ser, v).coeff(t, k) for v in unk] for k in range(Jb * Nb)])
+ok12 = Mb.shape[0] == Mb.shape[1] and Mb.rank() == len(unk)
+ok12 &= ok12 and zero(Mb.det() - (1 + a_) ** (Nb * Nb * Jb * (Jb - 1) // 2))
+report(12, "join: Y = sum_j E_N^j A_j, deg A_j < N, is unique (block triangular, det (1+a)^(N^2 J(J-1)/2))", ok12)
+
+if "states" in opts:
+    import glob
+    import json
+    import math
+
+    import numpy as np
+
+    print("\n%9s %4s %10s %8s %8s %9s %8s %8s %7s %7s %7s %6s" % ("D", "M", "Delta", "a", "om j/n", "|x_tp|", "x_l",
+          "d", "lnE_l", "k_1", "k_2", "ks"))
+    for f in sorted(glob.glob(opts["states"] + "/*.npz")):
+        d = np.load(f, allow_pickle=True)
+        if "meta" not in d.files:
+            continue
+        mt = json.loads(str(d["meta"]))
+        Dv, M, nv = float(mt["D"]), int(mt["M"]), float(mt["D"]) - 2
+        Dl = float(d["zh"][-1] + d["zl"][-1])
+        omv = 2 * math.pi / Dl
+        r = omv * (M - 1) / nv
+        xtp = 1 / math.sqrt(4 * r * math.sqrt(1 + r * r))
+        xl = float(mt["nodes"][-1])
+        zl = xl * xl
+        av = float(mt.get("hmob", 0.0))
+        tl = (1 - zl) / (1 + av * zl)
+        lnE = nv * (-math.log(xl) + 0.5 * math.log(1 - zl))
+        k1, k2 = 0.5 * nv / (1 - tl), nv / (1 - tl)
+        print("%9.0f %4d %10.6f %8.3f %8.4f %9.3f %8.5f %8.3f %7.2f %7.0f %7.0f %6d" % (Dv, M, Dl, av, r, xtp, xl,
+              nv * (1 / math.sqrt(2) - xl), lnE, k1, k2, int(mt["ks"])))
 
 print("all PASS" if all(results) else "FAIL", flush=True)
 sys.exit(0 if all(results) else 1)
