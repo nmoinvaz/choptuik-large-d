@@ -255,6 +255,9 @@ change by 68.7× and 3.97·10³×. The control `--mutate=today` puts today's siz
   and ks of k₀ plus a margin, about 160, in place of ks ≈ n + 600. This holds for D ≥ 280, where N > k₀.
 - **Interior.** F₀ is form S's centre series (`centre_series_s`), summed to x_l at order K₀ ≤ 184 in the lane's
   precision, with no interior nodes or Taylor steps.
+- **The join.** The rows at x_l stay today's last-node rows (p, m and c, as `join_s.py` forms them), with A₀'s sum on
+  the horizon side and the centre series' sum on the other. For D ≥ 280 nothing of order ≥ N is formed, so the split
+  of section 2 is never computed. No new equations go into `model.rs`.
 - **Constants.** A state solved this way is comparable with today's only under the same 2π and d/dθ matrices. A
   target below 10⁻³⁶ needs 2π at the lane's precision, and one below 10⁻⁵¹ needs the matrices there too.
 
