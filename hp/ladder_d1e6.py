@@ -59,6 +59,7 @@ LADS = {
 }
 NQ = 0.9                                               # coverage and percentile level
 ZB = float(args.get("loobar", ZLOO))                   # the bar of check 2 (leave-one-out); `loobar` calibrates it
+DLOO = float(args.get("loodmin", "0"))                 # check 2 reads the leave-one-out points with D >= max(D0, DLOO)
 
 
 def rng(s):
@@ -332,8 +333,8 @@ class Real:
                     zl[hh["Di"]] = held_real(hh, ys, sig)
             zf = {hh["Di"]: held_real(hh, ys, sig) for hh in self.fwd}
             out["loo"], out["fwd"] = zl, zf
-            out["loo_max"] = max((abs(z) for z in zl.values() if z is not None), default=0.0)
-            out["loo_unrun"] = [d for d, z in zl.items() if z is None]
+            out["loo_max"] = max((abs(z) for d, z in zl.items() if z is not None and d >= DLOO), default=0.0)
+            out["loo_unrun"] = [d for d, z in zl.items() if z is None and d >= DLOO]
             out["fwd_max"] = max((abs(z) for z in zf.values() if z is not None), default=0.0)
             out["fwd_unrun"] = [d for d, z in zf.items() if z is None]
         return out
@@ -369,7 +370,7 @@ def cmd_real():
     out = dict(ladder=lk, D=L, sigma=sig, F0=F0, Ft=Ft, Dt=Dt, Delta_inf=base["val0"].mid().str(26, radius=False),
                E0=base["E0"], Delta_t=base["valt"].mid().str(26, radius=False), Et=base["Et"], ht=base["ht"],
                st=base["st"], D0=base["D0"], central0=list(base["central0"]), centralt=list(base["centralt"]),
-               check1=base["check1"], loo={"%g" % d: z for d, z in base["loo"].items()},
+               check1=base["check1"], loo_max=base["loo_max"], loo={"%g" % d: z for d, z in base["loo"].items()},
                fwd={"%g" % d: z for d, z in base["fwd"].items()}, ok=ok,
                extra=[d for d in L if pts[d][3] == "extra"])
     out["fwd_detail"] = {}
@@ -413,8 +414,8 @@ def report(R, r, L, sig, F0, Ft):
         R.Dt, r["valt"].mid().str(26, radius=False), r["Et"], Ft, r["ht"], r["st"], r["centralt"][0], r["centralt"][2]))
     v1 = "PASS" if r["check1"] <= 3.5 else "FAIL"
     print("  check 1: central fit's max |residual| %.2f sigma: %s" % (r["check1"], v1))
-    print("  check 2 (leave-one-out, bar %g): %s; max %.2f: %s" % (
-        ZB, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["loo"].items())),
+    print("  check 2 (leave-one-out, bar %g, read at D >= %g): %s; max %.2f: %s" % (
+        ZB, max(DLOO, r["D0"]), ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["loo"].items())),
         r["loo_max"], "PASS" if r["loo_max"] <= ZB and not r["loo_unrun"] else "FAIL or NOT RUN %s" % r["loo_unrun"]))
     print("  forward (each point from those below, bar %g): %s; max %.2f: %s" % (
         ZLOO, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["fwd"].items())),
@@ -469,7 +470,7 @@ def control(R, ys, sig, base, F0, Ft, k, L):
                                                                "not fired")}
     print("control: %s" % ", ".join("%s %d" % kv for kv in cnt.items()) + " of %d cases; not fired: %s" % (
         len(rows), ", ".join("%g %+d" % (r["D"], r["sign"]) for r in nf) or "none"))
-    return dict(k=k, bar=ZB, cases=rows, not_fired=len(nf), classes=cnt)
+    return dict(k=k, bar=ZB, dmin=DLOO, cases=rows, not_fired=len(nf), classes=cnt)
 
 
 # ---- the leave-one-out bar ------------------------------------------------------------------------------------------
