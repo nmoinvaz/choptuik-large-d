@@ -837,6 +837,7 @@ def cmd_real():
     ok = worst <= 3.5 and zmax <= ZLOO and not unrun
     out.update(Delta_inf=v.mid().str(25, radius=False), E=E, h=est["h"], s=est["s"], D0=est["D0"],
                central=list(est["central"]), cands=[list(c) for c in est["cands"]], check_max_resid=worst,
+               check_resid={"%g" % L[j]: float(x) for j, x in zip(cen["idx"], cen["resid"])},
                check_loo={str(d): z for d, z in zs.items()}, check_loo_unrun=[str(d) for d in unrun], ok=ok)
     if "out" in args:
         json.dump(out, open(args["out"], "w"), indent=1, default=str)
