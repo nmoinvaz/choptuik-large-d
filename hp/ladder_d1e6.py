@@ -279,6 +279,117 @@ def cmd_dropbar():
         json.dump(out, open(args["out"], "w"))
 
 
+def cmd_ecal():
+    """the bars of the E-inflation check and of the forward z, on the unshifted Gaussian seeds of each truth. E = Ft
+    max(h, s) of the whole-ladder quote; E_ref = the median of E over the quoted seeds of all truths pooled; R = E / E_ref;
+    B_E = the largest over the truths of the 99.9th percentile of R. The forward z of the points D_i >= --fwdmin (each from
+    the points below, `held_z`): B_i = the largest over the truths of the 99.9th percentile of |z_i| over the seeds whose
+    forward fit runs; a forward fit that quotes nothing is counted apart. Both bars are rounded up to two significant
+    figures. Every seed's E and forward z are kept (a seed without a whole-ladder quote has E None)"""
+    lk = args.get("ladder", "x20")
+    seeds = rng(args.get("seeds", "101:2100"))
+    sg = float(args.get("sigma", "1e-25"))
+    Dt = float(args.get("Dt", "1e6"))
+    fmin = float(args.get("fwdmin", "4000"))
+    mincount = int(args.get("mincount", "1000"))           # a truth sets a point's forward bar only with this many fits run
+    Ft = json.load(open(args["cal"]))["ladders"][lk]["Ft"]
+    L, rel = LADS[lk]
+    relv = np.array(rel)
+    t0 = time.time()
+    OT = {}
+    O = ladder_ops(L, [arb(1) / a(r) for r in rel], Dt=Dt, OT=OT)
+    TPs = {k: tparts(O, OT, L, k, rel, Dt) for k in TRUTHS}
+    fi = [i for i, d in enumerate(L) if d >= fmin and i >= RULE["NMIN"]]
+    hs = [held_prep(L, rel, i, list(range(i))) for i in fi]
+    HTP = {(i, k): tparts(h["O"], h["OT"], h["Lk"], k, h["rk"], h["Di"]) for i, h in zip(fi, hs) for k in TRUTHS}
+    print("ladder %s: %d points, forward at %s; Ft %.4f; %d seeds %d-%d; sigma_i = rel_i x %.0e; ops built (%.0f s)" % (
+        lk, len(L), ", ".join("%g" % L[i] for i in fi), Ft, len(seeds), seeds[0], seeds[-1], sg, time.time() - t0), flush=True)
+    Z, names = patterns(L, seeds)
+    ns = len(seeds)
+    out = {"ladder": lk, "D": L, "rel": rel, "sigma": sg, "Ft": Ft, "seeds": [seeds[0], seeds[-1]], "rule": RULE,
+           "fwd_points": [L[i] for i in fi], "truths": {}}
+    cols = {}
+    for k in TRUTHS:
+        cols[k] = []
+        for c in range(ns):
+            z = Z[:, c].copy()
+            q = quote(O, OT, TPs[k], sg, z, relv, L)
+            fz = []
+            for i, h in zip(fi, hs):
+                zz = held_z(h, HTP[(i, k)], sg, z, relv)
+                fz.append(None if zz is None else abs(zz))
+            cols[k].append(dict(E=None if q is None else Ft * q["Et"], fz=fz))
+            if (c + 1) % 200 == 0:
+                print("  %s: %d columns (%.0f s)" % (k, c + 1, time.time() - t0), flush=True)
+        out["truths"][k] = dict(n=ns, cols=cols[k])
+        if "out" in args:
+            json.dump(out, open(args["out"], "w"))
+    allE = sorted(c["E"] for k in TRUTHS for c in cols[k] if c["E"] is not None)
+    Eref = allE[len(allE) // 2]
+    out["Eref"] = Eref
+    half = ns // 2
+    for k in TRUTHS:
+        g = cols[k]
+        R = [c["E"] / Eref for c in g if c["E"] is not None]
+        Rh = [[c["E"] / Eref for c in g[a_:b_] if c["E"] is not None] for a_, b_ in ((0, half), (half, ns))]
+        t = out["truths"][k]
+        t["no_quote"] = ns - len(R)
+        t["E"] = dict(counted=len(R), med=sorted(R)[len(R) // 2], q999=pct999(R), q999_half=[pct999(x) for x in Rh], max=max(R),
+                      Emed=sorted(c["E"] for c in g if c["E"] is not None)[len(R) // 2])
+        per = []
+        for pi, i in enumerate(fi):
+            v = [c["fz"][pi] for c in g if c["E"] is not None and c["fz"][pi] is not None]
+            vh = [[c["fz"][pi] for c in g[a_:b_] if c["E"] is not None and c["fz"][pi] is not None] for a_, b_ in ((0, half), (half, ns))]
+            per.append(dict(D=L[i], counted=len(v), unrun=sum(1 for c in g if c["E"] is not None and c["fz"][pi] is None),
+                            q999=pct999(v), q999_half=[pct999(x) for x in vh], med=sorted(v)[len(v) // 2] if v else None,
+                            max=max(v) if v else None))
+        t["fwd"] = per
+        print("%s %s: whole-ladder no quote %d; E / E_ref median %.3f q99.9 %.3f (halves %.3f %.3f) max %.2f; forward q99.9 by "
+              "point: %s; unrun: %s (%.0f s)" % (
+                  lk, k, t["no_quote"], t["E"]["med"], t["E"]["q999"], t["E"]["q999_half"][0], t["E"]["q999_half"][1], t["E"]["max"],
+                  ", ".join("%g %.3f" % (p_["D"], p_["q999"]) for p_ in per), ", ".join("%g %d" % (p_["D"], p_["unrun"]) for p_ in per),
+                  time.time() - t0), flush=True)
+    out["E_bar"] = ceil2(max(out["truths"][k]["E"]["q999"] for k in TRUTHS))
+    fb, binding, uncal = {}, {}, []
+    for pi, i in enumerate(fi):
+        ok = [k for k in TRUTHS if out["truths"][k]["fwd"][pi]["counted"] >= mincount]
+        if ok:
+            kb = max(ok, key=lambda k: out["truths"][k]["fwd"][pi]["q999"])
+            fb["%g" % L[i]] = ceil2(out["truths"][kb]["fwd"][pi]["q999"])
+            binding["%g" % L[i]] = kb
+        else:
+            fb["%g" % L[i]] = ZLOO                         # no truth runs often enough: the old bar, marked uncalibrated
+            uncal.append(L[i])
+    out["fwd_bars"], out["fwd_binding"], out["fwd_uncalibrated"], out["mincount"] = fb, binding, uncal, mincount
+    for k in TRUTHS:
+        t = out["truths"][k]
+        rows = [c for c in cols[k] if c["E"] is not None]
+        t["e_exceed"] = sum(1 for c in rows if c["E"] / Eref > out["E_bar"])
+        t["fwd_exceed"] = sum(1 for c in rows if any(x is not None and x > fb["%g" % L[i]] for x, i in zip(c["fz"], fi)))
+        t["any_exceed"] = sum(1 for c in rows if c["E"] / Eref > out["E_bar"]
+                              or any(x is not None and x > fb["%g" % L[i]] for x, i in zip(c["fz"], fi)))
+        t["fwd_exceed_by_point"] = [sum(1 for c in rows if c["fz"][pi] is not None and c["fz"][pi] > fb["%g" % L[i]])
+                                    for pi, i in enumerate(fi)]
+        t["quoted_seeds"] = len(rows)
+    print("E_ref %.4e; E bar B_E = %.3g (of E / E_ref); forward bars (binding truth): %s; uncalibrated points: %s; "
+          "fits run per truth and point: %s" % (
+              Eref, out["E_bar"], ", ".join("%s %.3g (%s)" % (d, b, binding.get(d, "-")) for d, b in fb.items()), uncal or "none",
+              "; ".join("%s %s" % (k, "/".join("%d" % p_["counted"] for p_ in out["truths"][k]["fwd"])) for k in TRUTHS)), flush=True)
+    for k in TRUTHS:
+        t = out["truths"][k]
+        print("  %s: seeds with E / E_ref > B_E: %d of %d; with some forward |z_i| > B_i: %d; either: %d; by point: %s" % (
+            k, t["e_exceed"], t["quoted_seeds"], t["fwd_exceed"], t["any_exceed"],
+            ", ".join("%d" % x for x in t["fwd_exceed_by_point"])), flush=True)
+    for f in (0.5, 0.25):
+        ce = sum(1 for k in TRUTHS for c in cols[k] if c["E"] is not None and c["E"] / Eref > f * out["E_bar"])
+        cf = sum(1 for k in TRUTHS for c in cols[k] if c["E"] is not None
+                 and any(x is not None and x > f * fb["%g" % L[i]] for x, i in zip(c["fz"], fi)))
+        print("control: bars x %.2f: seeds with E / E_ref above %d, with some forward |z_i| above %d (of %d)" % (
+            f, ce, cf, sum(out["truths"][k]["quoted_seeds"] for k in TRUTHS)), flush=True)
+    if "out" in args:
+        json.dump(out, open(args["out"], "w"))
+
+
 # ---- planted --------------------------------------------------------------------------------------------------------
 def cmd_planted():
     lads = args.get("ladders", "x20,x21,x23,x24").split(",")
@@ -404,8 +515,9 @@ def planted_held(L, rel, relv, sg, Z, ivals, res, TPs, OTfull, Ofull):
 class Real:
     """the records of one ladder: fits at x = 0 and at Dt, the held-out fits (computed once; the data enter later)"""
 
-    def __init__(self, L, sig, Dt, fwd, dropB=None):
+    def __init__(self, L, sig, Dt, fwd, dropB=None, ecal=None):
         self.L, self.sig, self.Dt = L, sig, Dt
+        self.ecal = ecal                                    # the E-inflation bar and the forward bars (`ecal` run)
         w = [arb(1) / arb(s) for s in sig]
         self.OT = {}
         t0 = time.time()
@@ -439,6 +551,8 @@ class Real:
         out = dict(quoted=True, val0=cen["val"], valt=vt[cc], h0=est["h"], s0=est["s"], E0=F0 * est["E0"],
                    ht=h, st=s, Et=Ft * max(h, s), D0=est["D0"], central0=key, centralt=cc, cands=len(cs),
                    check1=max(abs(x) for x in cen["resid"]), spread_t=float(vt[cs[-1]] - vt[cs[0]]))
+        if self.ecal:
+            out["E_ratio"] = out["Et"] / self.ecal["Eref"]
         if held:
             zl = {}
             for hh in self.loo:
@@ -450,6 +564,11 @@ class Real:
             out["loo_unrun"] = [d for d, z in zl.items() if z is None and d >= DLOO]
             out["fwd_max"] = max((abs(z) for z in zf.values() if z is not None), default=0.0)
             out["fwd_unrun"] = [d for d, z in zf.items() if z is None]
+            if self.ecal:                                   # the forward z against its calibrated bar B_i, per point
+                fb = self.ecal["fwd_bars"]
+                rf = {d: abs(z) / fb["%g" % d] for d, z in zf.items() if z is not None}
+                out["fwd_ratio"] = max(rf.values(), default=0.0)
+                out["fwd_at"] = max(rf, key=rf.get) if rf else None
             if self.drop:                                   # the drop-one move of Delta(Dt) in units of the fit's own E
                 dm = {}
                 for dp in self.drop:
@@ -493,7 +612,14 @@ def cmd_real():
         assert db["ladder"] == lk, "dropbar file is of another ladder"
         assert db["D"] == L, "dropbar file's ladder %s differs from this run's points" % db["ladder"]
         dropB = db["bars"]
-    R = Real(L, sig, Dt, fwd, dropB)
+    ecal = None
+    if "ecal" in args:
+        ec = json.load(open(args["ecal"]))
+        assert ec["ladder"] == lk and ec["D"] == L, "ecal file is of another ladder or other points"
+        assert sorted(float(d) for d in ec["fwd_bars"]) == sorted(d for d in fwd if L.index(d) >= RULE["NMIN"]), \
+            "ecal file's forward points differ from this run's"
+        ecal = dict(Eref=ec["Eref"], E_bar=ec["E_bar"], fwd_bars=ec["fwd_bars"])
+    R = Real(L, sig, Dt, fwd, dropB, ecal)
     base = R.evaluate(ys, F0, Ft)
     ok = report(R, base, L, sig, F0, Ft)
     out = dict(ladder=lk, D=L, sigma=sig, F0=F0, Ft=Ft, Dt=Dt, Delta_inf=base["val0"].mid().str(26, radius=False),
@@ -501,7 +627,8 @@ def cmd_real():
                st=base["st"], D0=base["D0"], central0=list(base["central0"]), centralt=list(base["centralt"]),
                check1=base["check1"], loo_max=base["loo_max"], loo={"%g" % d: z for d, z in base["loo"].items()},
                drop={"%g" % d: m for d, m in base.get("drop", {}).items()}, drop_bars=dropB,
-               drop_ratio=base.get("drop_ratio"),
+               drop_ratio=base.get("drop_ratio"), ecal=ecal, E_ratio=base.get("E_ratio"), fwd_ratio=base.get("fwd_ratio"),
+               fwd_at=base.get("fwd_at"),
                fwd={"%g" % d: z for d, z in base["fwd"].items()}, ok=ok,
                extra=[d for d in L if pts[d][3] == "extra"])
     out["fwd_detail"] = {}
@@ -551,6 +678,16 @@ def report(R, r, L, sig, F0, Ft):
     print("  forward (each point from those below, bar %g): %s; max %.2f: %s" % (
         ZLOO, ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f" % z) for d, z in sorted(r["fwd"].items())),
         r["fwd_max"], "PASS" if r["fwd_max"] <= ZLOO and not r["fwd_unrun"] else "FAIL or NOT RUN %s" % r["fwd_unrun"]))
+    eok = fok = True
+    if R.ecal:
+        eok = r["E_ratio"] <= R.ecal["E_bar"]
+        print("  E inflation: E %.3e is %.3f of the median planted E %.3e, bar %g: %s" % (
+            r["Et"], r["E_ratio"], R.ecal["Eref"], R.ecal["E_bar"], "PASS" if eok else "FAIL"))
+        fok = r["fwd_ratio"] <= 1 and not r["fwd_unrun"]
+        print("  forward z against its calibrated bars (z / B): %s; max %.3f at D %g, unrun %s: %s" % (
+            ", ".join("%g: %s" % (d, "-" if z is None else "%+.2f / %s" % (z, R.ecal["fwd_bars"]["%g" % d]))
+                      for d, z in sorted(r["fwd"].items())), r["fwd_ratio"], r["fwd_at"] or 0, r["fwd_unrun"] or "none",
+            "PASS" if fok else "FAIL or NOT RUN"))
     dok = True
     if "drop" in r:
         dok = r["drop_ratio"] <= 1 and not r["drop_unrun"]
@@ -558,15 +695,18 @@ def report(R, r, L, sig, F0, Ft):
             R.Dt, ", ".join("%g: %s" % (d, "-" if m is None else "%+.2f / %.2g" % (m, dp["B"]))
                             for (d, m), dp in zip(sorted(r["drop"].items()), sorted(R.drop, key=lambda q: q["Dj"]))),
             r["drop_ratio"], r["drop_at"] or 0, "PASS" if dok else "FAIL or NOT RUN %s" % r["drop_unrun"]))
-    return r["check1"] <= 3.5 and r["loo_max"] <= ZB and not r["loo_unrun"] and r["fwd_max"] <= ZLOO \
-        and not r["fwd_unrun"] and dok
+    fwd_ok = fok if R.ecal else (r["fwd_max"] <= ZLOO and not r["fwd_unrun"])
+    return r["check1"] <= 3.5 and r["loo_max"] <= ZB and not r["loo_unrun"] and fwd_ok and dok and eok
 
 
 def control(R, ys, sig, base, F0, Ft, k, L):
     """P7: each point moved by +k and -k sigma. Class (first that applies): no quote; dropped (D0 above the point);
     check 1 (> 3.5); check 2 (some leave-one-out |z| > ZB, or one unrun); drop-one move (with --dropbar: some |m_i| > B_i,
     or one drop-one fit unquoted); moved only (Delta(Dt) moves by more than the
-    unshifted E, no check fires); not fired. The forward check (bar ZLOO) is recorded and not part of the class."""
+    unshifted E, no check fires); not fired. The forward check (bar ZLOO) is recorded and not part of the class.
+    With --ecal the classes after drop-one move are: E inflation (E / E_ref > B_E); forward (some |z_i| > B_i, a forward
+    fit that quotes nothing is recorded and not a fire); coverage miss (the move exceeds the shifted fit's own E, no
+    check fires); covered. moved_only (against the unshifted E) and cov_miss (any case) stay in each row."""
     rows = []
     print("control: each point moved by +-%g sigma; class: no quote, dropped (D0 above the point), check 1 (> 3.5), "
           "check 2 (leave-one-out |z| > %g), moved only (Delta(Dt) moves by more than E = %.2e), not fired" % (
@@ -594,16 +734,30 @@ def control(R, ys, sig, base, F0, Ft, k, L):
                 if dfire:
                     fl.append("drop-one %s at D %g" % ("unrun" if r["drop_unrun"] else "%.1f B" % r["drop_ratio"],
                                                        (r["drop_unrun"] or [r["drop_at"]])[0]))
+                efire = bool(R.ecal) and r["E_ratio"] > R.ecal["E_bar"]
+                ffire = bool(R.ecal) and r["fwd_ratio"] > 1
+                if efire:
+                    fl.append("E inflation %.1f x bar" % (r["E_ratio"] / R.ecal["E_bar"]))
+                if ffire:
+                    fl.append("forward %.1f x bar at D %g" % (r["fwd_ratio"], r["fwd_at"]))
                 by_check = list(fl)
                 if abs(mv) > base["Et"]:
                     fl.append("moved %.1f E" % (abs(mv) / base["Et"]))
+                if R.ecal:
+                    tail = ("E inflation" if efire else "forward" if ffire else
+                            "coverage miss" if abs(mv) > r["Et"] else "covered")
+                else:
+                    tail = "moved only" if abs(mv) > base["Et"] else "not fired"
                 cls = ("dropped" if r["D0"] > d else "check 1" if r["check1"] > 3.5 else
-                       "check 2" if (r["loo_max"] > ZB or r["loo_unrun"]) else "drop-one move" if dfire else
-                       "moved only" if abs(mv) > base["Et"] else "not fired")
+                       "check 2" if (r["loo_max"] > ZB or r["loo_unrun"]) else "drop-one move" if dfire else tail)
                 row.update(cls=cls, fired=fl, by_check=by_check, move=mv, move_in_E=mv / base["Et"],
                            loo_max=r["loo_max"], fwd_max=r["fwd_max"], fwd_fire=bool(r["fwd_max"] > ZLOO or r["fwd_unrun"]),
                            check1=r["check1"], D0=r["D0"], Et_shift=r["Et"], ht_shift=r["ht"], st_shift=r["st"],
-                           move_in_Es=mv / r["Et"])
+                           move_in_Es=mv / r["Et"], cov_miss=bool(abs(mv) > r["Et"]),
+                           moved_only=bool(abs(mv) > base["Et"] and not by_check))
+                if R.ecal:
+                    row.update(E_ratio=r["E_ratio"], E_fire=efire, fwd_ratio=r["fwd_ratio"], fwd_at=r["fwd_at"],
+                               fwd_fire_cal=ffire, fwd_unrun=r["fwd_unrun"], fwd_z={"%g" % d: z for d, z in r["fwd"].items()})
                 if "drop" in r:
                     row.update(drop_ratio=r["drop_ratio"], drop_at=r["drop_at"], drop_unrun=r["drop_unrun"],
                                drop={"%g" % d: m for d, m in r["drop"].items()})
@@ -615,11 +769,12 @@ def control(R, ys, sig, base, F0, Ft, k, L):
                                                   row["Et_shift"] / base["Et"],
                                                   "" if "drop_ratio" not in row else ", drop-one max m/B %.2f at D %g" % (
                                                       row["drop_ratio"], row["drop_at"] or 0))), flush=True)
-    nf = [r for r in rows if r["cls"] == "not fired"]
-    cnt = {c: sum(1 for r in rows if r["cls"] == c) for c in ("no quote", "dropped", "check 1", "check 2", "drop-one move",
-                                                               "moved only", "not fired")}
-    print("control: %s" % ", ".join("%s %d" % kv for kv in cnt.items()) + " of %d cases; not fired: %s" % (
-        len(rows), ", ".join("%g %+d" % (r["D"], r["sign"]) for r in nf) or "none"))
+    nf = [r for r in rows if r["cls"] in ("not fired", "coverage miss")]
+    names = ("no quote", "dropped", "check 1", "check 2", "drop-one move") + (
+        ("E inflation", "forward", "coverage miss", "covered") if R.ecal else ("moved only", "not fired"))
+    cnt = {c: sum(1 for r in rows if r["cls"] == c) for c in names}
+    print("control: %s" % ", ".join("%s %d" % kv for kv in cnt.items()) + " of %d cases; %s: %s" % (
+        len(rows), "coverage misses" if R.ecal else "not fired", ", ".join("%g %+d" % (r["D"], r["sign"]) for r in nf) or "none"))
     return dict(k=k, bar=ZB, dmin=DLOO, cases=rows, not_fired=len(nf), classes=cnt)
 
 
@@ -728,5 +883,7 @@ if __name__ == "__main__":
         cmd_loobar()
     elif cmd == "dropbar":
         cmd_dropbar()
+    elif cmd == "ecal":
+        cmd_ecal()
     else:
         raise SystemExit(__doc__)
