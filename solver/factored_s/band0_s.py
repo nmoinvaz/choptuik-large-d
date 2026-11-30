@@ -13,9 +13,9 @@ Pass criteria, fixed before the runs:
   - k_0 is found with at least 20 orders to spare (k_0 <= K - 20), and the last term |y_K| t_l^K is at most bar 1e-3
     |Y_K(t_l)|, so that orders past K cannot move the tail above the bar while the decay holds. Otherwise the run
     reports "beyond K" and fails.
-  - planted truth (--planted): y_k = rho^k t_l^(-k) on every theta point, whose tail is rho^k/(1 - rho) exactly, so k_0 =
-    ceil(ln(bar (1 - rho))/ln rho) up to the ratio to |Y|; the measured k_0 must equal the exact one computed in mpmath
-    for rho = 0.3, 0.5, 0.8. --mutate=term uses the last term instead of the tail and must FAIL.
+  - planted truth (--planted): y_k = rho^k t_l^(-k) on every theta point, whose tail is rho^k/(1 - rho) exactly, so
+    k_0 = ceil(ln(bar (1 - rho))/ln rho) up to the ratio to |Y|; the measured k_0 must equal the exact one computed in
+    mpmath for rho = 0.3, 0.5, 0.8. --mutate=term uses the last term instead of the tail and must FAIL.
 
 The criterion across D (A_0's order grows at most 2x from D 10^3 to 10^5) is judged on the runs' --out files together.
 
@@ -106,8 +106,8 @@ def main():
         ok &= good
         res[nm] = dict(k0=k0, rho=rho, last_term=float(mp.log10(last)) if last > 0 else -1e9, tail_log10=tails,
                        verdict="PASS" if good else "beyond K")
-        print("  %-2s k_0 %4d  rho %.4f  last term 1e%.1f  %s" % (nm, k0, rho, res[nm]["last_term"], res[nm]["verdict"]),
-              flush=True)
+        print("  %-2s k_0 %4d  rho %.4f  last term 1e%.1f  %s" % (nm, k0, rho, res[nm]["last_term"],
+                                                                 res[nm]["verdict"]), flush=True)
     k0s = max(r["k0"] for r in res.values())
     print("band 0: order %d of N %d (%s)" % (k0s, int(n // 2), "PASS" if ok else "FAIL"), flush=True)
     if "out" in o:
