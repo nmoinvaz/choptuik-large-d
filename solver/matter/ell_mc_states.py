@@ -15,6 +15,15 @@ usage (from solver/matter):
   python3 ell_mc_states.py diff OUT_A.npz OUT_B.npz
       per segment and at the nodes: max over tau of |E_A - E_B|, and the growth of that difference with x against the
       slope x^-(n-1-2L<q^2>a^2) of the identity.
+  python3 ell_mc_states.py planted REC.jsonl STATE.npy D OUT.json [--map=MAP.json] [--eps=1e-5] [--mutate=psi2]
+      planted E seeds: the state moved by eps along the unit vector of one a-block (aS, node2.a, node6.a, node10.a); there
+      E >> the floor and K is unchanged. Per seed: max|E|, max|K|, max|R|/max|xE_x| over the segments the seed enters (bar
+      R/xE_x <= 1e-2; with --mutate=psi2 it must exceed 1e-1), and E(x_end)/E(x_start) against the identity's bounds.
+  python3 ell_mc_states.py epscheck REC.jsonl STATE.npy D SVD.npz [--map=MAP.json]
+      the E response of null 0, 49-51 and weak 52-55 (from the smallest) at eps 1e-7, 1e-6, 1e-5 (SVD.npz is share's *_svd.npz): stable to 10%.
+  python3 ell_mc_states.py weights REC.jsonl STATE.npy D SVD.npz [--map=MAP.json]
+      the squared weight of each of the 8 vectors nearest the weak band (null 48-51, weak 52-55, from the smallest) on d,
+      c0, the node a-blocks, the node p, m, c, q blocks, mS, aS, qS and Delta; the a-blocks and aS carry the E seeds.
   python3 ell_mc_states.py share REC.jsonl STATE.npy D OUT.json [--map=MAP.json] [--other=STATE2.npy] [--eps=1e-6]
       J (complex step) and its SVD at the state; for the weak and null right singular vectors and for baselines (strong
       band, random, the horizon a-block planted seed) the central-difference response (E(z + eps v) - E(z - eps v))/(2 eps)
@@ -189,7 +198,8 @@ def ranges(x, lab, dE, dK):
 def unknown_parts(S):
     """(part, node) per unknown, as i1101_weakdir.unknown_labels: d, c0, node blocks, mS, aS, qS, Delta."""
     sizes, K, L = S.layout()
-    names = [("d", -1), ("c0", -1)] + [("node%d" % i, i) for i in range(K) for _ in range(5)] + [("mS", K), ("aS", K), ("qS", K)]
+    names = [("d", -1), ("c0", -1)] + [("node%d.%s" % (i, f), i) for i in range(K) for f in ("p", "m", "a", "c", "q")] \
+        + [("mS", K), ("aS", K), ("qS", K)]
     out = []
     for nm, sz in zip([n for n, _ in names], sizes):
         out += [nm] * sz
@@ -257,6 +267,84 @@ def share(argv):
     return 0
 
 
+def planted(argv):
+    a = [v for v in argv if not v.startswith("--")]
+    recf, st, D, outf = a[0], a[1], float(a[2]), a[3]
+    o = opts(argv)
+    eps = float(o.get("eps", "1e-5"))
+    S, z, rec = build(recf, st, D, o.get("map"))
+    parts = unknown_parts(S)
+    n, L = S.n, S.L
+    out = []
+    print(f"planted seeds, eps {eps}, mutate '{MUTATE}': segment, max|E| start -> end (ratio), identity bounds on the ratio,"
+          f" max|K|, max|R|/max|xE_x|", flush=True)
+    for nm in ("aS", "node2.a", "node6.a", "node10.a"):
+        v = (parts == nm).astype(float); v /= np.linalg.norm(v)
+        zz = z + eps * v
+        segs, om = segments(S, zz)
+        sel = {"aS": ["horizon"], "node2.a": ["node2"], "node6.a": ["node6"], "node10.a": ["node10"]}[nm]
+        for (name, kind, xa, xb, steps, s0) in segs:
+            if name not in sel:
+                continue
+            xs, ss = record(S, s0, xa, xb, om, kind, steps)
+            q_ = [quantities(S, x, s, om, MUTATE) for x, s in zip(xs, ss)]
+            Em = np.array([np.max(np.abs(r[0])) for r in q_]); Km = np.array([np.max(np.abs(r[1])) for r in q_])
+            Rm = np.array([np.max(np.abs(r[2])) for r in q_]); XE = np.array([np.max(np.abs(r[3])) for r in q_])
+            rate = np.array([(n - 1 - 2 * L * s_[4] ** 2) * s_[2] ** 2 for s_ in ss])   # (steps, 1, N)
+            rmax, rmin = rate.max(axis=(1, 2)), rate.min(axis=(1, 2))
+            lx = np.log(np.abs(xs))
+            dl = np.diff(lx)                       # negative for the inward horizon segment
+            bound = lambda r: float(np.sum(0.5 * (r[1:] + r[:-1]) * dl))
+            # E(x_end)/E(x_start) = exp(-int rate dlnx) between exp(-int rmax) and exp(-int rmin) for dlnx > 0 or reversed
+            lo, hi = sorted([np.exp(-bound(rmax)), np.exp(-bound(rmin))])
+            ratio = float(Em[-1] / Em[0])
+            r = dict(seed=nm, segment=name, E_start=float(Em[0]), E_end=float(Em[-1]), ratio=ratio, bound_lo=float(lo),
+                     bound_hi=float(hi), K=float(Km.max()), R_over_xEx=float(Rm.max() / XE.max()), mutate=MUTATE)
+            out.append(r)
+            print(f"  {nm:9s} {name:8s} E {Em[0]:.3e} -> {Em[-1]:.3e} ({ratio:.4g})  bounds [{lo:.4g}, {hi:.4g}]"
+                  f"  K {Km.max():.2e}  R/xEx {r['R_over_xEx']:.2e}", flush=True)
+    json.dump(out, open(outf, "w"), indent=1)
+    return 0
+
+
+def epscheck(argv):
+    a = [v for v in argv if not v.startswith("--")]
+    recf, st, D, svdf = a[0], a[1], float(a[2]), a[3]
+    o = opts(argv)
+    S, z, rec = build(recf, st, D, o.get("map"))
+    d = np.load(svdf)
+    Vt, zs = d["Vt_tail"], d["z"]
+    assert np.allclose(zs, z)
+    x0, lab0, E0, K0 = evalEK(S, z)
+    print(f"{'from smallest':>13s} {'eps':>7s} {'E_centre':>9s} {'E_in':>9s} {'E_out':>9s} {'E_hor':>9s} {'K':>9s}", flush=True)
+    for j in (0, 49, 50, 51, 52, 53, 54, 55):    # index from the smallest singular value
+        v = Vt[-1 - j]
+        rows = []
+        for eps in (1e-7, 1e-6, 1e-5):
+            _, _, Ep, Kp = evalEK(S, z + eps * v)
+            _, _, Em, Km = evalEK(S, z - eps * v)
+            r = ranges(x0, lab0, (Ep - Em) / (2 * eps), (Kp - Km) / (2 * eps)); rows.append(r)
+            print(f"{j:13d} {eps:7.0e} {r['E_centre']:9.2e} {r['E_in']:9.2e} {r['E_out']:9.2e} {r['E_hor']:9.2e} {r['K']:9.2e}", flush=True)
+    return 0
+
+
+def weights(argv):
+    a = [v for v in argv if not v.startswith("--")]
+    recf, st, D, svdf = a[0], a[1], float(a[2]), a[3]
+    o = opts(argv)
+    S, z, rec = build(recf, st, D, o.get("map"))
+    parts = unknown_parts(S)
+    grp = np.array([("node-a" if q.endswith(".a") else "node-pmcq" if q.startswith("node") else q) for q in parts])
+    d = np.load(svdf)
+    Vt = d["Vt_tail"]
+    names = ["d", "c0", "node-a", "node-pmcq", "mS", "aS", "qS", "Delta"]
+    print(f"{'from smallest':>13s} " + " ".join(f"{k:>9s}" for k in names), flush=True)
+    for j in (48, 49, 50, 51, 52, 53, 54, 55):
+        v = Vt[-1 - j]
+        print(f"{j:13d} " + " ".join(f"{float(np.sum(v[grp == k] ** 2)):9.2e}" for k in names), flush=True)
+    return 0
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    sys.exit(dict(profile=profile, diff=diff, share=share)[cmd](sys.argv[2:]))
+    sys.exit(dict(profile=profile, diff=diff, share=share, planted=planted, epscheck=epscheck, weights=weights)[cmd](sys.argv[2:]))
