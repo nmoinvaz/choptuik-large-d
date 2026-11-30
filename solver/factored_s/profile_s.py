@@ -25,15 +25,17 @@ Pass criteria, fixed before the first run on a state:
     planted check must FAIL.
 
     python3 profile_s.py --planted [--mutate=planted]
-    python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--hmob A] [--two_pi exact|dd] [--dps P]
+    python3 profile_s.py STATE.npz --mobius DIR [--ks K] [--hmob A] [--two_pi exact|dd] [--dmat exact|hp] [--dps P]
         [--dps2 P2 | --compare OTHER.json] [--load RUN.json] [--out OUT.json] [--coef COEF.npz]
 
 --hmob A forms the series in t = (1 - z)/(1 + A z) instead of the state's own Moebius a (the horizon data do not
 depend on a). --two_pi dd forms omega with hp's 2 pi (multidouble's DD::TWO_PI, 9.5e-34 relative from 2 pi, which hp
 uses in every lane) instead of 2 pi at the working precision; the converged states solve hp's equations, so a
-comparison with their rows needs it. --compare takes the rounding floor from another run's --out file (same state and
-ks, another --dps), so that the two precisions can run as separate processes; --load FILE judges a run's --out file
-again without recomputing it.
+comparison with their rows needs it. --dmat hp forms the series with hp's d/dtheta matrices as its quad- and
+octo-double lanes apply them, hi + lo + c (hp/form_s.py dmat_even, driver.dmat_odd and dmat_corr: the double-double
+values of 40-digit sums and their f64 remainders from 80 digits, good to about 2^-159), instead of the exact ones.
+--compare takes the rounding floor from another run's --out file (same state and ks, another --dps), so that the two
+precisions can run as separate processes; --load FILE judges a run's --out file again without recomputing it.
 --coef saves the series coefficients (U, V, X, c, G by order and theta point, as decimal strings at the run's digits)
 for the band split of step 3. A field with no orders in the window (ks <= 0.6 n) is reported as empty and fails.
 
@@ -187,7 +189,43 @@ def two_pi_of(kind):
     return 2 * mp.pi
 
 
-def profile(path, mobius_dir, ks, dps, hmob=None, dDelta=0, two_pi="exact"):
+def hp_dmat_vals(M, dps):
+    """hp's folded d/dtheta sums at dps digits, (odd, even) as M x M lists (hp/form_s.py dmat_even, driver.dmat_odd)"""
+    N = 2 * M
+    with mp.workdps(dps):
+        odd = [[mp.fsum(sg * mp.mpf(0.5) * (-1) ** (i - jj) * mp.cot((i - jj) * mp.pi / N)
+                        for jj, sg in ((j, 1), (j + M, -1)) if jj != i) for j in range(M)] for i in range(M)]
+        even = [[mp.fsum(mp.mpf(0.5) * (-1) ** (i - jj) * mp.cot((i - jj) * mp.pi / N)
+                         for jj in (j, j + M) if jj != i) for j in range(M)] for i in range(M)]
+    return odd, even
+
+
+def dmat_hp(M):
+    """(Do, De) as hp's quad- and octo-double lanes apply them: hi + lo + c, hi + lo the double-double rounding of the
+    40-digit sum (driver.dd_from_mp) and c the f64 rounding of the 80-digit remainder (form_s.dmat_corr), summed
+    exactly; with the exact matrices at the working precision and the largest difference over the largest entry"""
+    v40, v80 = hp_dmat_vals(M, 40), hp_dmat_vals(M, 80)
+    ex = hp_dmat_vals(M, mp.mp.dps + 10)
+    out, rel = [], 0
+    for q in range(2):
+        A = np.empty((M, M), dtype=object)
+        E = np.empty((M, M), dtype=object)
+        for i in range(M):
+            for j in range(M):
+                with mp.workdps(40):
+                    hi = float(v40[q][i][j])
+                    lo = float(v40[q][i][j] - mp.mpf(hi))
+                with mp.workdps(80):
+                    c = float(v80[q][i][j] - mp.mpf(hi) - mp.mpf(lo))
+                with mp.workdps(max(mp.mp.dps, 80)):
+                    A[i, j] = mp.mpf(hi) + mp.mpf(lo) + mp.mpf(c)
+                E[i, j] = +ex[q][i][j]
+        rel = max(rel, max(abs(x - y) for x, y in zip(A.flat, E.flat)) / max(abs(y) for y in E.flat))
+        out.append((A, E))
+    return out[0][0], out[1][0], out[0][1], out[1][1], rel
+
+
+def profile(path, mobius_dir, ks, dps, hmob=None, dDelta=0, two_pi="exact", dmat="exact"):
     mp.mp.dps = dps
     sys.path.insert(0, mobius_dir)
     import mobius_mp
@@ -196,6 +234,17 @@ def profile(path, mobius_dir, ks, dps, hmob=None, dDelta=0, two_pi="exact"):
     Dl = mp.mpf(Dl) + mp.mpf(dDelta)  # dDelta != 0 moves the horizon data off the converged state
     D, M, a = float(mt["D"]), int(mt["M"]), float(mt.get("hmob", 0.0) if hmob is None else hmob)
     o = mobius_mp.make(D, M, a, backend="mp", ks=ks)
+    if dmat == "hp":
+        Do, De, Dox, Dex, rel = dmat_hp(M)
+        dev = max(max(abs(x - y) for x, y in zip(o.Do.flat, Dox.flat)),
+                  max(abs(x - y) for x, y in zip(o.De.flat, Dex.flat)))
+        print("dmat hp: largest relative difference from the exact matrices 1e%.1f; mobius_mp's from the same exact "
+              "sums 1e%.1f" % (float(mp.log10(rel)) if rel else -999, float(mp.log10(dev)) if dev else -999),
+              flush=True)
+        assert 0 < rel < mp.mpf("1e-45") and dev < mp.mpf(10) ** (8 - dps), "dmat hp: remainders or orientation"
+        o.Do, o.De = Do, De
+    else:
+        assert dmat == "exact", "--dmat exact|hp"
     Q0 = np.array([2 * v for v in mh], dtype=object)
     om = two_pi_of(two_pi) / Dl
     t0 = time.time()
@@ -230,9 +279,10 @@ def main():
         assert rec0.get("two_pi", "exact") == tp, "load: same 2 pi"
         mt, a, ln, sec, Dl, dps = mt0, rec0["a"], rec0["log_norm"], rec0["seconds"], rec0["Delta"], rec0["dps"]
     else:
-        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps, hm, two_pi=tp)
+        mt, a, ln, sec, Dl, coef = profile(path, o["mobius"], ks, dps, hm, two_pi=tp, dmat=o.get("dmat", "exact"))
         if "coef" in o:
-            np.savez_compressed(o["coef"], **coef, dps=dps, ks=ks, Delta=str(Dl), a=a)
+            np.savez_compressed(o["coef"], **coef, dps=dps, ks=ks, Delta=str(Dl), a=a, two_pi=tp,
+                                dmat=o.get("dmat", "exact"))
     print("state %s D %g M %d a %g ks %d dps %d: %.0f s" % (path, mt["D"], mt["M"], a, ks, dps, sec), flush=True)
     drop, diff, ln2 = None, None, None
     if "dps2" in o:

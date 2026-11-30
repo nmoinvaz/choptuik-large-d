@@ -36,9 +36,10 @@ Pass criteria, fixed before the runs:
 --kmax K sums COEF's orders below K only (K = N: A_0 alone from a file that also holds orders >= N).
 
 The converged states solve hp's equations, whose omega carries 2 pi in double-double (multidouble's DD::TWO_PI, 9.5e-34
-relative) in every lane, so COEF compared with a state's rows is formed with band0_s.py --two_pi dd. The same series
-with 2 pi at the working precision (--two_pi exact) is the control: it moves omega by 9.5e-34 relative, and its join
-must miss by that times the join's gain in omega.
+relative) in every lane, and whose quad- and octo-double lanes apply d/dtheta matrices good to about 2^-159
+(hp/form_s.py dmat_corr). So COEF compared with a state's rows is formed with band0_s.py --two_pi dd --dmat hp. The
+same series with exact 2 pi or exact matrices is the control: each must miss by its constant's error times the join's
+gain in it.
 
 Exit status 1 when a check fails.
 """
@@ -149,6 +150,7 @@ def main():
         tl = (1 - zl) / (1 + a * zl)
         p, m, cc = series_at(c, tl, x, kmax)
         tp = str(c["two_pi"]) if "two_pi" in c.files else "exact"
+        tp += ", d/dtheta " + (str(c["dmat"]) if "dmat" in c.files else "exact")
         return [x - y for x, y in zip(p + m + cc, node)], float(c["a"]), min(int(c["ks"]), (kmax or 10 ** 9) - 1), tp
 
     Ff, af, kf, tpf = join(o["coef"], xs, int(o["kmax"]) if "kmax" in o else None)
