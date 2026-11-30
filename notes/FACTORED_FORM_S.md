@@ -146,8 +146,9 @@ The controls, each of which fires:
 - **Mutations.** `--mutate=xl` (x_l's sign in p and m) gives 10⁻¹·⁴⁴ at D 10⁴ and 10⁻¹·⁵⁹ at 2·10⁴, and
   `--mutate=block` (the wrong join rows) fails at D 10⁵. `join_s.py --planted` passes, and its `--mutate=xl` fails.
 
-At D 10⁴ the m join needs `--held_m 1`: without it m misses by 10⁻²¹·⁰⁸ (FAIL). That state's frozen block holds p₁'s
-harmonics 5–31 at the guess's values, which feeds into m; the regular series does not reproduce that offset.
+At D 10⁴ the m join needs `--held_m 1`: without it m misses by 10⁻²¹·⁰⁸ (FAIL). That state's p harmonics 5–31 are
+held, not solved, and they enter m's row too. `--held_m 1` projects them out of m as out of p. Why the held values
+differ from the regular series by that much is not established.
 
 **The band itself, at D 250.** There N = 124 < K, so the series holds orders ≥ N, and the band's sum v at x_l can be
 measured. `band1_dir.py` forms it at Δ and Δ ± 10⁻³⁰ with exact 2π. It is linear in Δ's offset (4.0 decades per 4
