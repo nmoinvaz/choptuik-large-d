@@ -590,8 +590,10 @@ corrections are integer powers of 1/n:
 - p + m equation: $`\xi^2\sigma_\xi + \omega\xi\sigma_\theta - c\,\xi y_\xi + c\,(1 - \eta)\,y`$, with correction $`\nu^2 c\eta y`$.
 
 With η = ½y², the leading equations are exactly the README's inner problem. *Proof:* the computation, done symbolically
-by the script. Projection onto |μ| ≤ M commutes with every step, so the lemma also holds for the M-harmonic model
-(checked for the model of Section 1 by `b5_system.py`, [B5_inner.md](B5_inner.md) §1.2). $`\square`$
+by the script. The brackets [·] of Section 1 are linear and the substitution is linear in the fields, so the same
+computation, with every product bracketed as in Section 1, gives the lemma for the M-harmonic model, with 𝓘 and the 𝓠
+bracketed in the same way (checked for the model of Section 1 by `b5_system.py`, [B5_inner.md](B5_inner.md) §1.2; proved
+in Lean, proof/FORMAL.md row 12). $`\square`$
 
 *Remarks.*
 - The η equation is singularly perturbed: its ν² term contains $`\xi\eta_\xi`$. This is the b fast mode of B2,
