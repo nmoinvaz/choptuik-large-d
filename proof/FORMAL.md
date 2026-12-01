@@ -149,7 +149,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
 | 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L | medium |
-| 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | S for the identities, M for the bounds; the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
+| 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | part A (the identities, the exact split and its cancellation, the r_m bounds, monotonicity and log-convexity, summation by parts): S, done (#1135); part B (the bounds on g_i, the j⁻³ remainder and the summation-by-parts remainder, the F sum): M, needs enclosures of ψ and ζ(k, ·); the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M, done (#1077, `DSS/Krawczyk.lean`, `DSS/M1capd.lean`, `DSS/M1arb.lean`) | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
 | 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
@@ -600,6 +600,43 @@ equivalence fails, since θ(t) = 0 and the heat fields see c only on θ = 0 (`co
 theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
 `I1135-mac/row9/check_heat.py`) differentiates concrete fields with random coefficients numerically on both sides of the
 map at 300 random points; it shares only the residuals and the map with the Lean proof.
+
+Row 16's part A is proved in `lean/DSS/DarbouxSigma.lean` with Mathlib v4.34.1 (#1135), for D_entire.md §6.1–6.4.
+The sequences are those of `exact_sigma.sequences`: T_l with T_{l+1} = T_l a_l, d̃¹, s̃¹, g^{[0]}, g^{[2]}, b_j, and d̃³
+by the two s-steps. R_j is AmpPar's multiplier sequence, with Mathlib's Γ and ψ (`Complex.digamma`).
+
+- `T_eq_poch`, `base_mul_T`: T_j = (a)_j(b)_j/j!, and base_j T_j = K = 1/(Γ(a)Γ(b)) for every j.
+- `d3_succ`, `darboux`, `d3_eq`: the two s-steps are one step d̃³_{j+1} = a_j d̃³_j − b_j, and with d̃³_0 = 0 its
+  solution is d̃³_j = −T_j Σ_{i<j} b_i/T_{i+1}.
+- `R_div_K`, `dR`: §6.1's formula for R_j/K, and ΔR_j/K = −b_j/T_{j+1} + E₂d₀⁻(ρ_{j+1} − ρ_j) + h₂d₀(1/(a + j) +
+  1/(b + j)) by ψ's functional equation.
+- `A_sub`, `rho_step`, `T_conj`, `norm_rho`: a⁻_j − a_j = −iω(2j + 3/2)/(j + 1), ρ_{j+1} − ρ_j = φ(j)ρ_j, and
+  |ρ_j| = 1 for real ω.
+- `split`: for j ≥ 2, ΔR_j/K = F(j) + ρ_j G(j) − r_j/T_{j+1} exactly. F and G are row 19's `symF`, `symG`, transcribed
+  from `_sym_tail`, and r_j (`rest`) is the explicit sum of the terms of b_j they leave out, so §6.2's r_j/K is
+  −r_j/T_{j+1} here. `cancel_exact`: j(ΔR_j/K + r_j/T_{j+1}) → 0 for ω ≠ 0, which is row 19's cancellation for the
+  exact increment. `lim_symF`, `lim_symG`: j²F → i(7 − ω² − 2iω)/8 and j²G → i(7 − ω² + 5iω)/16.
+- `r_sq`, `r_ge`, `r_le`: m + 1/2 ≤ r_m ≤ m + 1 + ω²/(4(m + 1)) for real ω. `r_mono`, `r_mono'`: r_m ≤ r_{m+1} for
+  every m ≥ 1 when ω² ≤ 20. That covers ω/ω∞ ∈ [0.99, 1.01], since (1.01 ω∞)² < 15, and replaces §6.3's arb check
+  for m ≤ ⌊ω²/2⌋ + 2.
+- `t_logconv`, `t_prod_anti`, `t_prod_le_ends`: for ω² ≤ 20, t_l t_{n−l} decreases from the ends toward the middle,
+  so it is at most t_1 t_{n−1} on 1 ≤ l ≤ n − 1. `t_ratio`: t_{j−k} ∏_{q≤k}(j − q + 1/2) ≤ t_{j+1} for k ≤ j.
+- `sbp`, `sbp_G`, `Q_tendsto`, `sbp_G_tail`: §6.4's summation by parts is exact for finite sums, for any sequences
+  with ρ_{j+1} − ρ_j = φ_jρ_j and G = φQ. For ω ≠ 0, Q_j → 0, so the partial sums of Σ_{j≥J} ρ_jG_j and of
+  −ρ_JQ_J + Σ_{j≥J+1} ρ_j(Q_{j−1} − Q_j) differ by a term that tends to 0.
+
+Not proved for row 16 (part B, with the r_j work after the paper's rows): the bound on g^{[ν]}_i, the j⁻³ bound on the
+left-out terms with C₃, the summation-by-parts remainder C₂, and the F sum by partial fractions, which need enclosures
+of ψ and the Hurwitz ζ. The numerical σ₁ enclosure stays outside Lean. Controls proved false: r_m is not increasing from
+m = 0, since r₀² = 85/4 > r₁² = 25/2 at ω = 4 (`control_mono_m0`); a bound on ω is needed, since r₁² = 585/16 >
+r₂² = 61/2 at ω = 6 (`control_mono_w`); the log-convexity step fails at l = 0 (`control_logconv_l0`); r_m ≥ m + 1
+fails at ω = 0 (`control_r_ge_one`); and each limit rejects a changed constant (`control_lim_symF`, `control_lim_symG`).
+`review/MustFail1135q.lean` restates all 62 theorems with breaks under the true proof scripts (72 errors). Every
+theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
+`I1135-mac/row16/check_darboux.py`) rebuilds the sequences at 50 digits and R_j with mpmath's Γ and ψ, and tests the
+identities at j ≤ 40 and six ω, the limits at j = 10⁶ and 10⁷, the bounds and monotonicity of r_m on 201 values of
+ω² ≤ 20, log-convexity and the ratio bound for n ≤ 60, and the summation by parts. It shares with the Lean proof the
+definitions and `_sym_tail`'s F and G.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

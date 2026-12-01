@@ -24,7 +24,7 @@ What is proved:
    both convolutions and the interior of g_{j+1}'s convolution (`bj_split`, `sel_eq`);
 6. `cancel_exact`: with row 19's `cancel_nat`, j(ΔR_j/K + r_j/T_{j+1}) → 0 for ω ≠ 0, so the O(1/j) cancellation of
    P6_route3.md §2 holds for the exact increment, not only for `tail()`'s model of it;
-7. `lim_symF`, `lim_symG`: j²F(j) → i(7 − ω² − 2iω)/8 and, for ω ≠ 0, j²G(j) → i(7 − ω² + 5iω)/16 (§6.4), from
+7. `lim_symF`, `lim_symG`: j²F(j) → i(7 − ω² − 2iω)/8 and, for ω ≠ 0, j²G(j) → i(7 − ω² + 5iω)/16 (§6.2), from
    F and G over their five linear factors (`symF_x`, `symG_x`; the numerators are `symFG.py`'s);
 8. `r_sq`, `r_ge`, `r_le`: r_m = |a_m| has r_m² = ((m + 1/2)² + ω²/4)((m + 1)² + ω²/4)/(m + 1)², so
    m + 1/2 ≤ r_m ≤ m + 1 + ω²/(4(m + 1)) for every real ω (§6.3);

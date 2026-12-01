@@ -35,6 +35,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/LemmaB51.lean` | Lemma B5.1 (1)–(2) of proof/C_selection.md §10.1: with principal logarithms, Φ = w + iπ/2 (w − iπ/2) on the upper (lower) right quadrant, with edge values w(x) ± iπ/2 at x > 1; any analytic continuation of the real phase into V = ℂ ∖ ((−∞, 0] ∪ [1, ∞)) is Φ; nw = Σ 1/(2(k+1)n^k u^(k+1)) for |nu| > 1, with |nw − 1/(2u)| ≤ 1/(2\|n\|\|u\|²), sharp on the real axis | 13 | same |
 | `DSS/LemmaB8.lean` | Lemmas B8.1–B8.2 of proof/C_selection.md §11: on Σ⁺ = {0 < \|x\| ≤ R, 0 ≤ arg x ≤ π/4 + κ/2, \|x − 1\| ≥ δ/2}, Re Φ and Re ln x are non-decreasing along the progressive paths P_x, which lie in Σ⁺ past their start, so the fast kernels have modulus ≤ 1; Re Φ = 0 exactly on x = re^{ic(r)}, r ≥ 1/√2, with c(r) = ½ arccos(1/(2r²)) rising from 0 toward π/4; Im w = 0 exactly on x > 1, where w > 0 | 14 | same |
 | `DSS/HeatForm.lean` | the heat form of the inner problem (GAMMA.md §3, Proposition 5(i) of paper/math): under s = ρ²/2, ξ = ρ/(−t), θ = −ω ln(−t), y = √s Y, σ = √2 s S, the inner residuals are √2 s, 2s√s and 2s times the residuals of Y_t = cS, S_t = c(Y_s + Y³/4), c_s = cY²/4; for ω ≠ 0 the two systems are equivalent on ξ > 0 and on s > 0, t < 0, in both directions | 9 | same |
+| `DSS/DarbouxSigma.lean` | the Darboux telescoping of σ₁ (proof/D_entire.md §6.1–6.4): base_j T_j = K, the Darboux solution of order 3, ΔR_j/K = F + ρ_j G − r_j/T_{j+1} exactly with `_sym_tail`'s F and G, so row 19's O(1/j) cancellation holds for the exact increment; j²F, j²G limits; m + 1/2 ≤ r_m ≤ m + 1 + ω²/(4(m + 1)), r_m increasing for m ≥ 1 when ω² ≤ 20, log-convexity of t_l, the ratio bound; summation by parts with Q_j → 0 | 16 (part A) | same |
 | `DSS/Route3Head.lean`, `DSS/Route3HeadData.lean` | the head (§11): every saved upper end of H_μ(ν), odd ν = 3..99, is at most Λ e^{0.736ν}, and with the tail so is the whole sum, by `decide +kernel`; the enclosures are `HeadEnclOK`, written by `tools/export_route3_head.py` | 21 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
@@ -108,4 +109,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135o.lean    # #1135 row 14: must fail (80 errors)
     cd lean && lake env lean review/Axioms1135p.lean      # #1135 row 9: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135p.lean    # #1135 row 9: must fail (47 errors)
+    cd lean && lake env lean review/Axioms1135q.lean      # #1135 row 16: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135q.lean    # #1135 row 16: must fail (72 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
