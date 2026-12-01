@@ -238,8 +238,10 @@ $`\mathcal F_1`$ collecting the terms of order n. The slow manifold of the forma
 ```
 
 for each harmonic (the n-terms contain no θ-derivative, so at leading order they act diagonally on harmonics, with
-c = 1 + O(ε)). The λ_u eigenvector is the combination u = p + m (with a b-component), the λ_b eigenvector is b − 1, and
-v = p − m and c are slow. At c = 1, $`\lambda_u = -\Phi'(x)`$ with Φ = ln x − ½ ln(1 − x²), the singulant of Proposition 3.
+c = 1 + O(ε)). Read as coordinates (left eigenvectors, at (p, −p, 1, c) with u = p + m and v = p − m), x δu + 2cp δb
+moves at rate λ_u and δb at rate λ_b. The zero eigenvalue is semisimple, with the directions δv and δc, so moving
+along v or c is slow; its coordinates are x δu − c δv + 2cp δb and c δb + δc. The λ_u direction, (δu, δv) = (2c, 2x),
+moves v as well as u (`DSS/FastEigenvalues.lean`, #1135). At c = 1, $`\lambda_u = -\Phi'(x)`$ with Φ = ln x − ½ ln(1 − x²), the singulant of Proposition 3.
 
 *Proof.* Direct computation. Read the four right-hand sides off the equations as functions of (p, m, b, c), take the
 Jacobian, divide by n, take n → ∞, and set b = 1, m = −p. A sympy script that does this and prints the eigenvalues
@@ -252,7 +254,7 @@ Jacobian, divide by n, take n → ∞, and set b = 1, m = −p. A sympy script t
 2. **x = 0 and x = c(1) = 1 are doubly singular points** of type $`\varepsilon\,(x - x_0)\,y' = f`$. Near x = 0,
    $`\varepsilon x\,u' \approx -u`$ and $`\varepsilon x\,(b-1)' \approx -(b-1)`$. Near x = 1, $`\varepsilon\,(1 - x)\,u' \approx \tfrac12 u`$. In
    Canalis-Durand–Mozo-Fernández–Schäfke form these have σ = 1, r = 0 and an invertible linear part in the fast
-   components; the slow components (v, c) are regular there. This is a mixed system, which their theorem does not cover
+   components; the slow coordinates (§3.2: v and c up to multiples of δu and δb) are regular there. This is a mixed system, which their theorem does not cover
    verbatim (Section 4.2).
 3. **x = ∞ is a turning point.** As x → ∞, $`\lambda_u \sim n/x^3`$ and $`\lambda_b = -n/x`$, while the slow terms
    are of size ~1/x (the $`\omega x\,\partial_\theta`$ and $`x^2\partial_x`$ structure) and εx²F² grows. Fast and slow
