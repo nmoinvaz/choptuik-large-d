@@ -434,7 +434,8 @@ All for real ω and real labels. a^λ_m = (m + α_λ)(m + β_λ)/(m + 1) is the 
 - **B4 (prefactors).** For j ≥ κν and x = 1/j, |c^ν_j| = |2j + 2 + iνω|/(4(j + 1)) ≤ (2 + 2x + ω/κ)/(4(1 + x)). For
   |λ| ≤ ν + 2, |2l + 1 + iλω| ≤ 2l + 1 + (ν + 2)ω. ∎ (*proved*)
 - **B5 (the interior).** B3 turns every interior sum into the ν = 1 sums of D_entire.md §6.3, with B4's prefactors in
-  place of ν = 1's. That section's log-convexity grouping applies unchanged: r_m increases for m ≥ 1, so Σ_l t_l t_{n−l}
+  place of ν = 1's. That section's log-convexity grouping applies unchanged: r_m increases for m ≥ 1 at the ω used (`Cr_sup` checks it in arb; for ω² ≤ 20 it holds for every m ≥ 1,
+  `DarbouxSigma.r_mono`), so Σ_l t_l t_{n−l}
   ≤ (2 + t₁) t_n and t_{j−k}/t_{j+1} ≤ ∏_{q≤k}(j − q + ½)^{−1}. The grouping covers i = 3, 4 ≤ i ≤ j − 3, j − 2, j − 1
   and j in Ss, the corresponding Sd terms, and g_{j+1}'s inner terms. `Cr_sup` assembles it in arb over x ∈ [0, 1/J₀]
   and checks r_m's monotonicity as D_entire.md does. Every interior term is O(j⁻³), except Ss at i = j, whose factor (1

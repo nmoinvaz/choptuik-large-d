@@ -210,15 +210,16 @@ The O(1/j) parts cancel exactly in two pairs:
 Hence $`|\Delta R_j|=O(j^{-2})`$. This is why $`R_J`$ converges at all, at rate 1/J: an O(1/j) increment would make
 it drift like log J. Because
 $`\rho_j\sim j^{-2i\omega}`$ rotates, $`j^2|\Delta R_j/K|`$ oscillates. The measured values are 1.92, 2.48, 2.56,
-2.05 and 1.04 at j = 50, 100, 200, 400 and 800. They lie inside the predicted range $`|F_\infty|\pm|G_\infty|`$ = 0.07 to 2.63.
+2.05 and 1.04 at j = 50, 100, 200, 400 and 800. They lie inside the predicted range $`|F_\infty|\pm|G_\infty|`$ = 0.06 to 2.63.
 
 ### 6.3 The remainder bound (log-convexity)
 
 Let $`t_l=|T_l|=\prod_{m\lt l}r_m`$ with $`r_m=|a_m|`$. Two facts drive the bound.
 
-**$`r_m`$ is increasing for m ≥ 1.** It is not increasing from m = 0: at ω∞, $`r_0=4.26 > r_1=3.36`$. For
-$`m\le\lfloor\omega^2/2\rfloor+2`$ this is checked in arb. Beyond that range,
-$`r_{m+1}\ge m+\tfrac32 > m+1+\omega^2/(4(m+1))\ge r_m`$. Hence $`t_l`$ is log-convex on l ≥ 1, and for every n
+**$`r_m`$ is increasing for m ≥ 1 when ω² ≤ 20** (proved, `lean/DSS/DarbouxSigma.lean`, `r_mono`; this covers
+ω/ω∞ ∈ [0.99, 1.01]). It is not increasing from m = 0: at ω∞, $`r_0=4.26 > r_1=3.36`$. Nor for every ω: at ω = 6,
+$`r_1 > r_2`$. `remainder_sup` also checks it in arb at the ω it is run at, for $`m\le\lfloor\omega^2/2\rfloor+2`$;
+beyond that range, $`r_{m+1}\ge m+\tfrac32 > m+1+\omega^2/(4(m+1))\ge r_m`$. Hence $`t_l`$ is log-convex on l ≥ 1, and for every n
 the product $`t_lt_{n-l}`$ decreases from both ends toward the middle on $`1\le l\le n-1`$.
 
 **Two consequences.**
