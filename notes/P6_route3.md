@@ -9,9 +9,9 @@ not reviewed. Status words as in AGENTS.md.
 
 ## Result
 
-- **The O(1/j) cancellations hold identically in ν, in the one-step model of §1** (*checked symbolically*). Every
-  family's O(1/j) coefficient vanishes for symbolic ν, ω and input amplitudes. Both mutations, one per cancellation,
-  make it fail (§2).
+- **The O(1/j) cancellations hold identically in ν, in the one-step model of §1** (*checked symbolically*, and proved
+  in Lean for any inputs, proof/FORMAL.md row 19). Every family's O(1/j) coefficient vanishes for symbolic ν, ω and
+  input amplitudes. Both mutations, one per cancellation, make it fail (§2).
 - **The model reproduces the known case exactly.** At harmonic 1 it equals `exact_sigma._sym_tail` term for term, and
   its j⁻² limits are D_entire.md §6.2's i(7 − ω² − 2iω)/8 and i(7 − ω² + 5iω)/16.
 - **The j⁻² remainder is not uniform in ν.** Its coefficients grow like ν in the families ν and ν ± 2 and like ν² in the
