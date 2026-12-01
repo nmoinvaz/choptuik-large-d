@@ -20,10 +20,22 @@ This file proves:
    (`solv_identity`), so (a₁, b₁) exist exactly when eq:transport holds (`solvable_iff`), with G₁ = F²(1 − x²) giving
    the paper's form (`transport_F`);
 6. Proposition 3, the expansion: a₁, b₁ can be chosen so that e^(nΦ)δE3 and e^(nΦ)δE4 tend to 0 exactly when A satisfies
-   eq:transport at the point (`proposition3`).
+   eq:transport at the point (`proposition3`);
+7. along the characteristics θ = θ₀ + ω ln(1 − x²) (`chr`, `hasDerivAt_chr`, `hasDerivAt_along`) eq:transport on
+   0 < x < 1 is the linear equation dA/dx = kA with k = (1 + x − 2x²F²)/(x(1 − x²)) (`transport_iff_char`);
+8. the factor g = x/(1 − x)·exp(−∫₀ˣ 2tF²/(1 − t²) dt) of eq:transportsol solves it (`g_ode`) and is positive
+   (`g_pos`, consequence (ii)); every solution on 0 < x < 1 is a constant multiple of g (`ode_multiples`), so for
+   continuous F eq:transport holds exactly when A = A₀(θ₀)g along every characteristic (`transport_iff_formula`);
+9. Proposition 3 for a differentiable A on 0 < x < 1, with δm of amplitude A(1 − x)/(1 + x): a₁, b₁ can be chosen at
+   every point exactly when A has the form eq:transportsol (`proposition3_full`, through `jet` and `fast_jet`);
+10. controls, false statements proved false: Φ′ = 0 admits (A, B) = (1, −1) (`control_slow`); eq:transport with the
+    sign of its θ-term flipped is not the solvability condition (`control_transport_sign`); the exponential without
+    the prefactor x/(1 − x) does not solve item 7's equation (`control_prefactor`); a δc of size ε^(1/2)e^(−nΦ)
+    breaks item 2's expansion (`control_dc_scale`).
 
 The statements of items 2–6 are pointwise: the fields and their x- and θ-derivatives at one point (x, θ) are the
-fields of a `FastJet`.
+fields of a `FastJet`. In item 9 the tails (p, m, the O(ε²) parts of b and c, a₂, b₂, β, γ) are numbers at each
+point, fixed as n grows.
 -/
 
 namespace DSS.Proposition3
@@ -518,6 +530,266 @@ theorem proposition3 {J : FastJet} (hF : Fast J) :
     exact ⟨h3, h4⟩
   · rintro ⟨h3, h4⟩
     exact ⟨⟨lead.1, h3⟩, lead.2, h4⟩
+
+/-! ## 6. The characteristics -/
+
+/-- The characteristic θ = θ₀ + ω ln(1 − x²) through (0, θ₀). -/
+def chr (w θ0 x : ℝ) : ℝ := θ0 + w * Real.log (1 - x ^ 2)
+
+theorem hasDerivAt_chr (w θ0 : ℝ) {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
+    HasDerivAt (chr w θ0) (-(2 * w * x) / (1 - x ^ 2)) x := by
+  have h1 : 1 - x ^ 2 ≠ 0 := by nlinarith [hx.1, hx.2]
+  have := ((((hasDerivAt_pow 2 x).const_sub 1).log h1).const_mul w).const_add θ0
+  convert this using 1
+  · rfl
+  · norm_num
+    ring
+
+/-- ∂ₓA at (x, θ): the derivative of A applied to (1, 0). -/
+def dx (A : ℝ × ℝ → ℝ) (q : ℝ × ℝ) : ℝ := fderiv ℝ A q (1, 0)
+
+/-- ∂_θA at (x, θ): the derivative of A applied to (0, 1). -/
+def dθ (A : ℝ × ℝ → ℝ) (q : ℝ × ℝ) : ℝ := fderiv ℝ A q (0, 1)
+
+theorem hasDerivAt_dx {A : ℝ × ℝ → ℝ} {x θ : ℝ} (hA : DifferentiableAt ℝ A (x, θ)) :
+    HasDerivAt (fun y => A (y, θ)) (dx A (x, θ)) x :=
+  hA.hasFDerivAt.comp_hasDerivAt x ((hasDerivAt_id x).prodMk (hasDerivAt_const x θ))
+
+theorem hasDerivAt_dθ {A : ℝ × ℝ → ℝ} {x θ : ℝ} (hA : DifferentiableAt ℝ A (x, θ)) :
+    HasDerivAt (fun φ => A (x, φ)) (dθ A (x, θ)) θ :=
+  hA.hasFDerivAt.comp_hasDerivAt θ ((hasDerivAt_const θ x).prodMk (hasDerivAt_id θ))
+
+/-- The chain rule along a characteristic: d/dx A(x, θ₀ + ω ln(1 − x²)) = ∂ₓA − 2ωx/(1 − x²)·∂_θA. -/
+theorem hasDerivAt_along {A : ℝ × ℝ → ℝ} {w θ0 x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1)
+    (hA : DifferentiableAt ℝ A (x, chr w θ0 x)) :
+    HasDerivAt (fun y => A (y, chr w θ0 y))
+      (dx A (x, chr w θ0 x) + -(2 * w * x) / (1 - x ^ 2) * dθ A (x, chr w θ0 x)) x := by
+  have := hA.hasFDerivAt.comp_hasDerivAt x ((hasDerivAt_id x).prodMk (hasDerivAt_chr w θ0 hx))
+  have e : ((1 : ℝ), -(2 * w * x) / (1 - x ^ 2)) =
+      ((1 : ℝ), (0 : ℝ)) + (-(2 * w * x) / (1 - x ^ 2)) • ((0 : ℝ), (1 : ℝ)) := by
+    ext <;> simp
+  convert this using 1
+  · rfl
+  · rw [e, map_add, map_smul, smul_eq_mul, dx, dθ]
+
+/-- eq:transport for a function A of (x, θ) on 0 < x < 1. -/
+def TransportEq (F : ℝ → ℝ) (w : ℝ) (A : ℝ × ℝ → ℝ) : Prop :=
+  ∀ x ∈ Ioo (0 : ℝ) 1, ∀ θ : ℝ,
+    x * (1 - x ^ 2) * dx A (x, θ) - 2 * w * x ^ 2 * dθ A (x, θ) = (1 + x - 2 * x ^ 2 * F θ ^ 2) * A (x, θ)
+
+/-- The coefficient of the ordinary differential equation along a characteristic. -/
+def kc (F : ℝ → ℝ) (w θ0 x : ℝ) : ℝ := (1 + x - 2 * x ^ 2 * F (chr w θ0 x) ^ 2) / (x * (1 - x ^ 2))
+
+/-- eq:transport holds on 0 < x < 1 exactly when, along every characteristic, a(x) = A(x, θ₀ + ω ln(1 − x²))
+satisfies a′ = (1 + x − 2x²F²)/(x(1 − x²))·a. Every point of 0 < x < 1 lies on one characteristic. -/
+theorem transport_iff_char {F : ℝ → ℝ} {w : ℝ} {A : ℝ × ℝ → ℝ}
+    (hA : ∀ x ∈ Ioo (0 : ℝ) 1, ∀ θ, DifferentiableAt ℝ A (x, θ)) :
+    TransportEq F w A ↔ ∀ θ0, ∀ x ∈ Ioo (0 : ℝ) 1,
+      deriv (fun y => A (y, chr w θ0 y)) x = kc F w θ0 x * A (x, chr w θ0 x) := by
+  have hI : ∀ x ∈ Ioo (0 : ℝ) 1, x ∈ Ioo (-1 : ℝ) 1 := fun x hx => ⟨by linarith [hx.1], hx.2⟩
+  constructor
+  · intro H θ0 x hx
+    have e3 : (1 : ℝ) - x ^ 2 ≠ 0 := by nlinarith [hx.1, hx.2]
+    have e4 : x ≠ 0 := hx.1.ne'
+    rw [(hasDerivAt_along (hI x hx) (hA x hx _)).deriv, kc]
+    have := H x hx (chr w θ0 x)
+    field_simp
+    linear_combination this
+  · intro H x hx θ
+    have e3 : (1 : ℝ) - x ^ 2 ≠ 0 := by nlinarith [hx.1, hx.2]
+    have e4 : x ≠ 0 := hx.1.ne'
+    have hc : chr w (θ - w * Real.log (1 - x ^ 2)) x = θ := by simp [chr]
+    have := H (θ - w * Real.log (1 - x ^ 2)) x hx
+    rw [(hasDerivAt_along (hI x hx) (hA x hx _)).deriv, kc, hc] at this
+    field_simp at this
+    linear_combination this
+
+/-- The integrand 2tF(θ₀ + ω ln(1 − t²))²/(1 − t²) of eq:transportsol. -/
+def kern (F : ℝ → ℝ) (w θ0 t : ℝ) : ℝ := 2 * t * F (chr w θ0 t) ^ 2 / (1 - t ^ 2)
+
+/-- The factor of eq:transportsol, x/(1 − x)·exp(−∫₀ˣ 2tF(θ₀ + ω ln(1 − t²))²/(1 − t²) dt). -/
+def g (F : ℝ → ℝ) (w θ0 x : ℝ) : ℝ := x / (1 - x) * Real.exp (-∫ t in (0 : ℝ)..x, kern F w θ0 t)
+
+theorem continuousOn_kern {F : ℝ → ℝ} (hF : Continuous F) (w θ0 : ℝ) :
+    ContinuousOn (kern F w θ0) (Ioo (-1) 1) := by
+  intro t ht
+  have h1 : 1 - t ^ 2 ≠ 0 := by nlinarith [ht.1, ht.2]
+  have hl : ContinuousAt (fun t : ℝ => Real.log (1 - t ^ 2)) t :=
+    (continuousAt_const.sub (continuousAt_id.pow 2)).log h1
+  have hc : ContinuousAt (chr w θ0) t := continuousAt_const.add (continuousAt_const.mul hl)
+  have : ContinuousAt (kern F w θ0) t :=
+    ((continuousAt_const.mul continuousAt_id).mul ((hF.continuousAt.comp hc).pow 2)).div
+      (continuousAt_const.sub (continuousAt_id.pow 2)) h1
+  exact this.continuousWithinAt
+
+theorem hasDerivAt_int_kern {F : ℝ → ℝ} (hF : Continuous F) (w θ0 : ℝ) {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
+    HasDerivAt (fun y => ∫ t in (0 : ℝ)..y, kern F w θ0 t) (kern F w θ0 x) x := by
+  have hc := continuousOn_kern hF w θ0
+  have hsub : uIcc 0 x ⊆ Ioo (-1) 1 := by
+    intro t ht
+    rw [mem_uIcc] at ht
+    rcases ht with ⟨a, b⟩ | ⟨a, b⟩ <;> constructor <;> linarith [hx.1, hx.2]
+  exact intervalIntegral.integral_hasDerivAt_right (hc.mono hsub).intervalIntegrable
+    (hc.stronglyMeasurableAtFilter isOpen_Ioo x hx) (hc.continuousAt (isOpen_Ioo.mem_nhds hx))
+
+/-- The factor of eq:transportsol solves the equation along the characteristic. -/
+theorem g_ode {F : ℝ → ℝ} (hF : Continuous F) (w θ0 : ℝ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) :
+    HasDerivAt (g F w θ0) (kc F w θ0 x * g F w θ0 x) x := by
+  have hI : x ∈ Ioo (-1 : ℝ) 1 := ⟨by linarith [hx.1], hx.2⟩
+  have e1 : (1 : ℝ) - x ≠ 0 := by linarith [hx.2]
+  have e2 : (1 : ℝ) + x ≠ 0 := by linarith [hx.1]
+  have e3 : (1 : ℝ) - x ^ 2 ≠ 0 := by nlinarith [hx.1, hx.2]
+  have e4 : x ≠ 0 := hx.1.ne'
+  have := ((hasDerivAt_id x).div ((hasDerivAt_id x).const_sub 1) e1).mul
+    (hasDerivAt_int_kern hF w θ0 hI).neg.exp
+  convert this using 1
+  · funext y
+    simp only [g, kern, Pi.mul_apply, Pi.div_apply, Pi.neg_apply, id]
+  · simp only [kc, g, kern, Pi.div_apply, Pi.neg_apply, id]
+    field_simp
+    ring
+
+/-- **Consequence (ii).** The factor of eq:transportsol is positive on 0 < x < 1: it never vanishes. -/
+theorem g_pos (F : ℝ → ℝ) (w θ0 : ℝ) {x : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1) : 0 < g F w θ0 x :=
+  mul_pos (div_pos hx.1 (by linarith [hx.2])) (Real.exp_pos _)
+
+/-- A first-order linear equation a′ = k·a on a connected open set, with a solution g that does not vanish: its
+differentiable solutions are the multiples of g. -/
+theorem ode_multiples {a g k : ℝ → ℝ} {s : Set ℝ} (hs : IsOpen s) (hs' : IsPreconnected s)
+    (ha : ∀ x ∈ s, DifferentiableAt ℝ a x) (hg : ∀ x ∈ s, HasDerivAt g (k x * g x) x) (hg0 : ∀ x ∈ s, g x ≠ 0) :
+    (∀ x ∈ s, deriv a x = k x * a x) ↔ ∃ K, ∀ x ∈ s, a x = K * g x := by
+  constructor
+  · intro H
+    have hd : ∀ x ∈ s, HasDerivAt (fun y => a y / g y) 0 x := fun x hx => by
+      have := ((ha x hx).hasDerivAt).div (hg x hx) (hg0 x hx)
+      rw [H x hx] at this
+      convert this using 1
+      ring
+    obtain ⟨K, hK⟩ := hs.exists_is_const_of_deriv_eq_zero hs'
+      (fun x hx => (hd x hx).differentiableAt.differentiableWithinAt) (fun x hx => (hd x hx).deriv)
+    refine ⟨K, fun x hx => ?_⟩
+    have := hK x hx
+    rw [← this]
+    field_simp [hg0 x hx]
+  · rintro ⟨K, hK⟩ x hx
+    have e : a =ᶠ[𝓝 x] fun y => K * g y := by
+      filter_upwards [hs.mem_nhds hx] with y hy
+      exact hK y hy
+    rw [((hg x hx).const_mul K).congr_of_eventuallyEq e |>.deriv, hK x hx]
+    ring
+
+/-- **Proposition 3, the characteristics.** For A differentiable on 0 < x < 1, eq:transport holds exactly when
+A = A₀(θ₀)·x/(1 − x)·exp(−∫₀ˣ 2tF(θ₀ + ω ln(1 − t²))²/(1 − t²) dt) along every characteristic
+θ = θ₀ + ω ln(1 − x²), eq:transportsol. -/
+theorem transport_iff_formula {F : ℝ → ℝ} (hF : Continuous F) (w : ℝ) {A : ℝ × ℝ → ℝ}
+    (hA : ∀ x ∈ Ioo (0 : ℝ) 1, ∀ θ, DifferentiableAt ℝ A (x, θ)) :
+    TransportEq F w A ↔ ∃ A0 : ℝ → ℝ, ∀ θ0, ∀ x ∈ Ioo (0 : ℝ) 1, A (x, chr w θ0 x) = A0 θ0 * g F w θ0 x := by
+  have hI : ∀ x ∈ Ioo (0 : ℝ) 1, x ∈ Ioo (-1 : ℝ) 1 := fun x hx => ⟨by linarith [hx.1], hx.2⟩
+  have M : ∀ θ0, (∀ x ∈ Ioo (0 : ℝ) 1, deriv (fun y => A (y, chr w θ0 y)) x = kc F w θ0 x * A (x, chr w θ0 x)) ↔
+      ∃ K, ∀ x ∈ Ioo (0 : ℝ) 1, A (x, chr w θ0 x) = K * g F w θ0 x := fun θ0 =>
+    ode_multiples (a := fun y => A (y, chr w θ0 y)) isOpen_Ioo isPreconnected_Ioo
+      (fun x hx => (hasDerivAt_along (hI x hx) (hA x hx _)).differentiableAt) (fun x hx => g_ode hF w θ0 hx)
+      (fun x hx => (g_pos F w θ0 hx).ne')
+  rw [transport_iff_char hA]
+  constructor
+  · intro H
+    choose A0 hA0 using fun θ0 => (M θ0).1 (H θ0)
+    exact ⟨A0, hA0⟩
+  · rintro ⟨A0, hA0⟩ θ0
+    exact (M θ0).2 ⟨A0 θ0, hA0 θ0⟩
+
+/-! ## 7. Proposition 3 -/
+
+/-- The amplitude of δm, A(1 − x)/(1 + x), as a function of (x, θ). -/
+def Bof (A : ℝ × ℝ → ℝ) (q : ℝ × ℝ) : ℝ := A q * (1 - q.1) / (1 + q.1)
+
+/-- The jet at (x, θ) of the fast mode with amplitude A: Φ′ = 1/(x(1 − x²)), G₁ = F(θ)²(1 − x²), the amplitudes A of δp
+and A(1 − x)/(1 + x) of δm with their derivatives. The other fields (the background p and m, the O(ε²) parts of b
+and c, the corrections and the perturbations of b and c) are those of T. -/
+def jet (F : ℝ → ℝ) (w : ℝ) (A : ℝ × ℝ → ℝ) (T : FastJet) (x θ : ℝ) : FastJet :=
+  { T with
+    x := x, w := w, dPhi := 1 / (x * (1 - x ^ 2)), G1 := F θ ^ 2 * (1 - x ^ 2), A := A (x, θ),
+    Ax := dx A (x, θ), At := dθ A (x, θ), B := Bof A (x, θ), Bx := dx (Bof A) (x, θ), Bt := dθ (Bof A) (x, θ) }
+
+theorem fast_jet {F : ℝ → ℝ} {w : ℝ} {A : ℝ × ℝ → ℝ} {T : FastJet} {x θ : ℝ} (hx : x ∈ Ioo (0 : ℝ) 1)
+    (hA : DifferentiableAt ℝ A (x, θ)) : Fast (jet F w A T x θ) := by
+  have e1 : (1 : ℝ) + x ≠ 0 := by linarith [hx.1]
+  have hB : DifferentiableAt ℝ (Bof A) (x, θ) := by
+    unfold Bof
+    fun_prop (disch := exact e1)
+  refine ⟨hx.1, hx.2, rfl, rfl, ?_, ?_⟩
+  · exact (hasDerivAt_dx hB).unique (hasDerivAt_B (A := fun y => A (y, θ)) (hasDerivAt_dx hA) hx.1)
+  · exact (hasDerivAt_dθ hB).unique (((hasDerivAt_dθ hA).mul_const (1 - x)).div_const (1 + x))
+
+/-- **Proposition 3.** Let F be continuous, A differentiable on 0 < x < 1, δp have amplitude A and δm amplitude
+A(1 − x)/(1 + x), with Φ as in eq:Phi and c = 1 − εF²(1 − x²) + O(ε²). At every point the corrections a₁, b₁ can be
+chosen so that e^(nΦ)δE3 and e^(nΦ)δE4 tend to 0 as n → ∞ exactly when A has the form eq:transportsol along every
+characteristic. The background p, m, the O(ε²) parts of b and c, the corrections a₂, b₂ and the perturbations of b and
+c are arbitrary (T). -/
+theorem proposition3_full {F : ℝ → ℝ} (hF : Continuous F) (w : ℝ) {A : ℝ × ℝ → ℝ}
+    (hA : ∀ x ∈ Ioo (0 : ℝ) 1, ∀ θ, DifferentiableAt ℝ A (x, θ)) (T : ℝ → ℝ → FastJet) :
+    (∀ x ∈ Ioo (0 : ℝ) 1, ∀ θ, ∃ a1 b1 : ℝ,
+      Tendsto (fun n => lin3 n x w (bg (jet F w A (T x θ) x θ) (√n)⁻¹)
+        (pert { jet F w A (T x θ) x θ with a1 := a1, b1 := b1 } (√n)⁻¹)) atTop (𝓝 0) ∧
+      Tendsto (fun n => lin4 n x w (bg (jet F w A (T x θ) x θ) (√n)⁻¹)
+        (pert { jet F w A (T x θ) x θ with a1 := a1, b1 := b1 } (√n)⁻¹)) atTop (𝓝 0)) ↔
+    ∃ A0 : ℝ → ℝ, ∀ θ0, ∀ x ∈ Ioo (0 : ℝ) 1, A (x, chr w θ0 x) = A0 θ0 * g F w θ0 x := by
+  rw [← transport_iff_formula hF w hA]
+  refine forall₂_congr fun x hx => forall_congr' fun θ => ?_
+  exact (proposition3 (fast_jet hx (hA x hx θ))).trans
+    (transport_F (J := jet F w A (T x θ) x θ) (F := F θ) hx.1 hx.2 rfl)
+
+/-! ## 8. Controls -/
+
+/-- **Control.** Without Φ′ ≠ 0 the order-n part does not force x(1 − x²)Φ′ = 1: Φ′ = 0 with B = −A solves it. -/
+theorem control_slow : ¬ ∀ x d : ℝ, 0 < x → x < 1 →
+    (∃ A B : ℝ, (A ≠ 0 ∨ B ≠ 0) ∧ -x * (x - 1) * d * A - (A + B) / 2 = 0 ∧
+      -x * (x + 1) * d * B + (A + B) / 2 = 0) → x * (1 - x ^ 2) * d = 1 := by
+  intro H
+  have := H (1 / 2) 0 (by norm_num) (by norm_num) ⟨1, -1, Or.inl one_ne_zero, by norm_num, by norm_num⟩
+  norm_num at this
+
+/-- A jet at x = 1/2 with G₁ = 0, ω = 1, A = 1, A_θ = 1, Aₓ = 16/3, which satisfies eq:transport. -/
+def J0 : FastJet :=
+  ⟨1 / 2, 1, 8 / 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 16 / 3, 1, 1 / 3, 8 / 9, 1 / 3,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0⟩
+
+theorem fast_J0 : Fast J0 := ⟨by norm_num [J0], by norm_num [J0], by norm_num [J0], by norm_num [J0],
+  by norm_num [J0], by norm_num [J0]⟩
+
+/-- **Control.** eq:transport with the sign of the θ-derivative term flipped is not the solvability condition. -/
+theorem control_transport_sign : ¬ ∀ J : FastJet, Fast J →
+    ((∃ a1 b1 : ℝ, T31 { J with a1 := a1, b1 := b1 } = 0 ∧ T41 { J with a1 := a1, b1 := b1 } = 0) ↔
+      J.x * (1 - J.x ^ 2) * J.Ax + 2 * J.w * J.x ^ 2 * J.At =
+        (1 + J.x - 2 * J.x ^ 2 * J.G1 / (1 - J.x ^ 2)) * J.A) := by
+  intro H
+  have hT : Transport J0 := by norm_num [Transport, J0]
+  have := (H J0 fast_J0).1 ((solvable_iff fast_J0).2 hT)
+  norm_num [J0] at this
+
+/-- **Control.** Without the prefactor x/(1 − x) the factor of eq:transportsol does not solve the equation along the
+characteristic (F = 0, x = 1/2). -/
+theorem control_prefactor : ¬ ∀ (F : ℝ → ℝ), Continuous F → ∀ w θ0 x : ℝ, x ∈ Ioo (0 : ℝ) 1 →
+    HasDerivAt (fun y => Real.exp (-∫ t in (0 : ℝ)..y, kern F w θ0 t))
+      (kc F w θ0 x * Real.exp (-∫ t in (0 : ℝ)..x, kern F w θ0 t)) x := by
+  intro H
+  have h := H 0 continuous_const 0 0 (1 / 2) ⟨by norm_num, by norm_num⟩
+  have hk : (fun y => Real.exp (-∫ t in (0 : ℝ)..y, kern 0 0 0 t)) = fun _ => 1 := by
+    funext y
+    simp [kern]
+  rw [hk] at h
+  have := h.unique (hasDerivAt_const _ _)
+  norm_num [kc, kern] at this
+
+/-- **Control.** A perturbation δc of size ε^(1/2)e^(−nΦ), in place of ε^(3/2)e^(−nΦ), changes the expansion of
+e^(nΦ)δE3 below order n: the scale of δc is what keeps it out of T31. -/
+theorem control_dc_scale : ¬ ∀ (J : FastJet) (h : ℝ), h ≠ 0 →
+    h ^ 2 * lin3 (1 / h ^ 2) J.x J.w (bg J h) { pert J h with c := h * J.ga } =
+      T30 J + h ^ 2 * T31 J + h ^ 4 * Q3 J h := by
+  intro H
+  have := H ⟨1 / 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1⟩ (1 / 2) (by norm_num)
+  norm_num [lin3, bg, pert, T30, T31, Q3] at this
 
 end
 
