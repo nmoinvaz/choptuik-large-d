@@ -184,4 +184,268 @@ theorem hasDerivAt_wt (n k : ℝ) {s : ℝ} (h0 : 0 < s) (h1 : s < 1) :
   field_simp
   ring
 
+theorem continuousAt_ell {t : ℝ} (h1 : t < 1) : ContinuousAt ell t := by
+  have hp : (1 - t) * (2 - t) ≠ 0 := (mul_pos (by linarith) (by linarith)).ne'
+  exact continuousAt_const.div ((continuousAt_const.sub continuousAt_id).mul
+    (continuousAt_const.sub continuousAt_id)) hp
+
+/-! ## 2. The transport cancels -/
+
+section transport
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- The derivative of a = E U w, by the product rule. -/
+theorem hasDerivAt_ansatz {E : ℝ → ℝ} {U : ℝ → V →L[ℝ] V} {w : ℝ → V} {t E' : ℝ} {U' : V →L[ℝ] V} {w' : V}
+    (hE : HasDerivAt E E' t) (hU : HasDerivAt U U' t) (hw : HasDerivAt w w' t) :
+    HasDerivAt (fun s => E s • U s (w s)) (E' • U t (w t) + E t • (U' (w t) + U t w')) t :=
+  (hE.smul (hU.clm_apply hw)).congr_deriv (add_comm _ _)
+
+/-- Step 3: if E′ = (nℓ/t)E and tU′ = 𝓣U, then a = E U w solves t a′ = (nℓ + 𝓣)a + t q exactly when
+U w′ = E⁻¹q. -/
+theorem transport_cancel {E : ℝ → ℝ} {U : ℝ → V →L[ℝ] V} {w : ℝ → V} {T U' : V →L[ℝ] V} {n t : ℝ}
+    {w' a' q : V} (ht : t ≠ 0) (hE0 : E t ≠ 0) (hE : HasDerivAt E (n * ell t / t * E t) t)
+    (hU : HasDerivAt U U' t) (hT : t • U' = T.comp (U t)) (hw : HasDerivAt w w' t)
+    (ha : HasDerivAt (fun s => E s • U s (w s)) a' t) :
+    t • a' = (n * ell t) • (E t • U t (w t)) + T (E t • U t (w t)) + t • q ↔ U t w' = (E t)⁻¹ • q := by
+  rw [ha.unique (hasDerivAt_ansatz hE hU hw)]
+  have hTw : T (U t (w t)) = t • U' (w t) := by
+    simpa using (DFunLike.congr_fun hT (w t)).symm
+  have hc : t * (n * ell t / t * E t) = n * ell t * E t := by field_simp
+  have expand : t • ((n * ell t / t * E t) • U t (w t) + E t • (U' (w t) + U t w'))
+      = ((n * ell t * E t) • U t (w t) + (t * E t) • U' (w t)) + (t * E t) • U t w' := by
+    rw [smul_add, smul_smul, hc, smul_add, smul_add, smul_smul, smul_smul, add_assoc]
+  have rhs : (n * ell t) • (E t • U t (w t)) + T (E t • U t (w t))
+      = (n * ell t * E t) • U t (w t) + (t * E t) • U' (w t) := by
+    rw [map_smul, hTw, smul_smul, smul_smul, mul_comm (E t) t]
+  rw [expand, rhs]
+  have htE : t * E t ≠ 0 := mul_ne_zero ht hE0
+  constructor
+  · intro h
+    have h2 : (t * E t) • U t w' = t • q := add_left_cancel h
+    calc U t w' = (t * E t)⁻¹ • ((t * E t) • U t w') := by rw [smul_smul, inv_mul_cancel₀ htE, one_smul]
+      _ = (E t)⁻¹ • q := by rw [h2, smul_smul]; congr 1; field_simp
+  · intro h
+    rw [h, smul_smul, show t * E t * (E t)⁻¹ = t by field_simp]
+
+end transport
+
+/-! ## 3. The Laplace bound -/
+
+theorem laplace {n k t : ℝ} (hn : 0 ≤ n) (hk : 0 ≤ n / 2 + k) (ht0 : 0 ≤ t) (ht1 : t < 1) :
+    ∫ s in (0)..t, wt n k s ≤ wt n (k + 1) t / (n / 2 + k + 1) := by
+  have hpos : 0 < n / 2 + k + 1 := by linarith
+  have hg : ContinuousOn (wt n (k + 1)) (Icc 0 t) := continuousOn_wt (by linarith) ht1
+  have hwc : ContinuousOn (wt n k) (Icc 0 t) := continuousOn_wt hk ht1
+  have hellc : ContinuousOn ell (Icc 0 t) :=
+    fun x hx => (continuousAt_ell (lt_of_le_of_lt hx.2 ht1)).continuousWithinAt
+  have hg'c : ContinuousOn (fun s => wt n k s * (k + 1 + n * ell s)) (Icc 0 t) :=
+    hwc.mul (continuousOn_const.add (continuousOn_const.mul hellc))
+  have hint := hg'c.intervalIntegrable_of_Icc (μ := MeasureTheory.volume) ht0
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le ht0 hg
+    (fun x hx => hasDerivAt_wt n k hx.1 (by linarith [hx.2])) hint
+  rw [wt_zero (by linarith), sub_zero] at hftc
+  have hmono : ∫ s in (0)..t, (n / 2 + k + 1) * wt n k s
+      ≤ ∫ s in (0)..t, wt n k s * (k + 1 + n * ell s) := by
+    refine intervalIntegral.integral_mono_on ht0 ((hwc.intervalIntegrable_of_Icc ht0).const_mul _) hint ?_
+    intro x hx
+    have hw := wt_nonneg n k hx.1 (lt_of_le_of_lt hx.2 ht1)
+    have hl : n / 2 ≤ n * ell x := by
+      have := mul_le_mul_of_nonneg_left (half_le_ell hx.1 (lt_of_le_of_lt hx.2 ht1)) hn
+      linarith
+    calc (n / 2 + k + 1) * wt n k x ≤ (k + 1 + n * ell x) * wt n k x :=
+          mul_le_mul_of_nonneg_right (by linarith) hw
+      _ = wt n k x * (k + 1 + n * ell x) := mul_comm _ _
+  rw [intervalIntegral.integral_const_mul, hftc] at hmono
+  rw [le_div_iff₀ hpos]
+  linarith
+
+theorem integral_wt_eq (n k : ℝ) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t < 1) :
+    ∫ s in (0)..t, Real.exp (n * psi s) * s ^ k = ∫ s in (0)..t, wt n k s := by
+  refine intervalIntegral.integral_congr_ae (Eventually.of_forall fun s hs => ?_)
+  rw [uIoc_of_le ht0] at hs
+  exact (wt_eq n k hs.1 (lt_of_le_of_lt hs.2 ht1)).symm
+
+/-- ∫₀ᵗ e^{nψ(s)}s^k ds ≤ e^{nψ(t)}t^(k+1)/(n/2 + k + 1). -/
+theorem laplace_exp {n k t : ℝ} (hn : 0 ≤ n) (hk : 0 ≤ n / 2 + k) (ht0 : 0 < t) (ht1 : t < 1) :
+    ∫ s in (0)..t, Real.exp (n * psi s) * s ^ k ≤ Real.exp (n * psi t) * t ^ (k + 1) / (n / 2 + k + 1) := by
+  rw [integral_wt_eq n k ht0.le ht1, ← wt_eq n (k + 1) ht0 ht1]
+  exact laplace hn hk ht0.le ht1
+
+section vbound
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- Step 2's bound: an integrand bounded by γe^{nψ(s)} has ‖∫₀ᵗ‖ ≤ γe^{nψ(t)}t/(n/2 + 1). -/
+theorem v_bound {f : ℝ → V} {n γ t : ℝ} (hn : 0 ≤ n) (hγ : 0 ≤ γ) (ht0 : 0 < t) (ht1 : t < 1)
+    (hf : ∀ s ∈ Ioc 0 t, ‖f s‖ ≤ γ * Real.exp (n * psi s)) :
+    ‖∫ s in (0)..t, f s‖ ≤ γ * Real.exp (n * psi t) * t / (n / 2 + 1) := by
+  have hwc : ContinuousOn (wt n 0) (Icc 0 t) := continuousOn_wt (by linarith) ht1
+  have h1 : ‖∫ s in (0)..t, f s‖ ≤ ∫ s in (0)..t, γ * wt n 0 s := by
+    refine intervalIntegral.norm_integral_le_of_norm_le ht0.le (Eventually.of_forall fun s hs => ?_)
+      ((hwc.intervalIntegrable_of_Icc ht0.le).const_mul γ)
+    rw [← exp_npsi n hs.1 (lt_of_le_of_lt hs.2 ht1)]
+    exact hf s hs
+  have h2 := laplace (k := 0) hn (by linarith) ht0.le ht1
+  rw [zero_add, add_zero, wt_eq n 1 ht0 ht1, Real.rpow_one] at h2
+  rw [intervalIntegral.integral_const_mul] at h1
+  calc ‖∫ s in (0)..t, f s‖ ≤ γ * ∫ s in (0)..t, wt n 0 s := h1
+    _ ≤ γ * (Real.exp (n * psi t) * t / (n / 2 + 1)) := mul_le_mul_of_nonneg_left h2 hγ
+    _ = γ * Real.exp (n * psi t) * t / (n / 2 + 1) := by ring
+
+end vbound
+
+/-! ## 4. Gronwall, with r fixed at t = 0 -/
+
+section gronwall
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- If r(0) = 0 and ‖r′(τ)‖ ≤ K(A + M) whenever ‖r‖ ≤ M on (0, τ], then ‖r(t)‖ ≤ A(e^{Kt} − 1). -/
+theorem gronwall_history {r r' : ℝ → V} {A K T : ℝ} (hA : 0 ≤ A) (hK : 0 ≤ K)
+    (hr : ContinuousOn r (Icc 0 T)) (hr0 : r 0 = 0) (hd : ∀ τ ∈ Ioo 0 T, HasDerivAt r (r' τ) τ)
+    (hb : ∀ τ ∈ Ioo 0 T, ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) → ‖r' τ‖ ≤ K * (A + M)) :
+    ∀ t ∈ Icc 0 T, ‖r t‖ ≤ A * (Real.exp (K * t) - 1) := by
+  have key : ∀ ε > 0, ∀ t ∈ Icc 0 T, ‖r t‖ < (A + ε) * Real.exp (K * t) - A := by
+    intro ε hε
+    set φ : ℝ → ℝ := fun t => (A + ε) * Real.exp (K * t) - A with hφ
+    have hφmono : Monotone φ := fun a b hab => by
+      have := Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left hab hK)
+      exact sub_le_sub_right (mul_le_mul_of_nonneg_left this (by linarith)) A
+    have hφ0 : φ 0 = ε := by simp [hφ]
+    have hφd : ∀ x, HasDerivAt φ ((A + ε) * (K * Real.exp (K * x))) x := fun x =>
+      ((((hasDerivAt_id x).const_mul K).exp.const_mul (A + ε)).sub_const A).congr_deriv
+        (by simp only [id, mul_one]; ring)
+    have hφc : Continuous φ := continuous_iff_continuousAt.2 fun x => (hφd x).continuousAt
+    by_contra hcon
+    push Not at hcon
+    obtain ⟨t1, ht1, hle⟩ := hcon
+    set F := Icc 0 T ∩ (fun t => ‖r t‖ - φ t) ⁻¹' Ici 0 with hF
+    have hFc : IsClosed F :=
+      (hr.norm.sub hφc.continuousOn).preimage_isClosed_of_isClosed isClosed_Icc isClosed_Ici
+    have hFne : F.Nonempty := ⟨t1, ht1, by simp only [mem_preimage, mem_Ici]; linarith⟩
+    have hFb : BddBelow F := ⟨0, fun x hx => hx.1.1⟩
+    have hts : sInf F ∈ F := hFc.csInf_mem hFne hFb
+    have hbelow : ∀ s ∈ Icc 0 T, s < sInf F → ‖r s‖ < φ s := by
+      intro s hs hlt
+      by_contra h
+      push Not at h
+      exact absurd (csInf_le hFb ⟨hs, by simp only [mem_preimage, mem_Ici]; linarith⟩) (not_le.2 hlt)
+    have hT0 : 0 ≤ T := hts.1.1.trans hts.1.2
+    have hts0 : 0 < sInf F := by
+      rcases hts.1.1.lt_or_eq with h | h
+      · exact h
+      · exfalso
+        have h3 := hts.2
+        rw [← h] at h3
+        simp only [mem_preimage, mem_Ici, hr0, norm_zero, hφ0] at h3
+        linarith
+    obtain ⟨δ, hδ, hδr⟩ := Metric.continuousWithinAt_iff.1 (hr 0 ⟨le_refl 0, hT0⟩) ε hε
+    set d := min (δ / 2) (sInf F / 2) with hd_def
+    have hd0 : 0 < d := lt_min (by linarith) (by linarith)
+    have hdts : d < sInf F := lt_of_le_of_lt (min_le_right _ _) (by linarith)
+    have hdδ : d < δ := lt_of_le_of_lt (min_le_left _ _) (by linarith)
+    have hdT : d ∈ Icc 0 T := ⟨hd0.le, hdts.le.trans hts.1.2⟩
+    have hrd : ‖r d‖ < ε := by
+      have := hδr hdT (by rw [Real.dist_eq, sub_zero, abs_of_pos hd0]; exact hdδ)
+      rwa [hr0, dist_zero_right] at this
+    have hmv := image_norm_le_of_norm_deriv_right_le_deriv_boundary' (f := fun x => r x - r d) (f' := r')
+      (a := d) (b := sInf F) ((hr.mono (Icc_subset_Icc hd0.le hts.1.2)).sub continuousOn_const)
+      (fun x hx => ((hd x ⟨lt_of_lt_of_le hd0 hx.1, lt_of_lt_of_le hx.2 hts.1.2⟩).sub_const
+        (r d)).hasDerivWithinAt)
+      (B := fun x => φ x - φ d) (B' := fun x => (A + ε) * (K * Real.exp (K * x)))
+      (by simp) ((hφc.sub continuous_const).continuousOn)
+      (fun x _ => ((hφd x).sub_const (φ d)).hasDerivWithinAt)
+      (fun x hx => by
+        have hx0 : 0 < x := lt_of_lt_of_le hd0 hx.1
+        have hxT : x < T := lt_of_lt_of_le hx.2 hts.1.2
+        have := hb x ⟨hx0, hxT⟩ (φ x) (fun s hs => (hbelow s ⟨hs.1.le, hs.2.trans hxT.le⟩
+          (lt_of_le_of_lt hs.2 hx.2)).le.trans (hφmono hs.2))
+        calc ‖r' x‖ ≤ K * (A + φ x) := this
+          _ = (A + ε) * (K * Real.exp (K * x)) := by simp only [hφ]; ring)
+      (right_mem_Icc.2 hdts.le)
+    have h1 : ‖r (sInf F)‖ ≤ ‖r d‖ + (φ (sInf F) - φ d) := by
+      calc ‖r (sInf F)‖ = ‖(r (sInf F) - r d) + r d‖ := by rw [sub_add_cancel]
+        _ ≤ ‖r (sInf F) - r d‖ + ‖r d‖ := norm_add_le _ _
+        _ ≤ ‖r d‖ + (φ (sInf F) - φ d) := by linarith [hmv]
+    have h2 : ε ≤ φ d := hφ0 ▸ hφmono hd0.le
+    have h3 := hts.2
+    simp only [mem_preimage, mem_Ici] at h3
+    linarith
+  intro t ht
+  apply le_of_forall_pos_lt_add
+  intro η hη
+  have hE : 0 < Real.exp (K * t) := Real.exp_pos _
+  have := key (η / Real.exp (K * t)) (div_pos hη hE) t ht
+  calc ‖r t‖ < (A + η / Real.exp (K * t)) * Real.exp (K * t) - A := this
+    _ = A * (Real.exp (K * t) - 1) + η := by field_simp; ring
+
+/-- Step 4 with the bound of steps 2–3: ‖r′(τ)‖ ≤ k₀e^{−nψ(τ)}∫₀^τ e^{nψ(s)}s^k ds (A + M) whenever ‖r‖ ≤ M on
+(0, τ] gives ‖r(t)‖ ≤ A(e^{k₀t₀^(k+2)/(n/2 + k + 1)} − 1). -/
+theorem remainder_bound {r r' : ℝ → V} {A k₀ n k T : ℝ} (hA : 0 ≤ A) (hk₀ : 0 ≤ k₀) (hn : 0 ≤ n)
+    (hk : 0 ≤ n / 2 + k) (hk1 : 0 ≤ k + 1) (hT0 : 0 < T) (hT1 : T < 1)
+    (hr : ContinuousOn r (Icc 0 T)) (hr0 : r 0 = 0) (hd : ∀ τ ∈ Ioo 0 T, HasDerivAt r (r' τ) τ)
+    (hb : ∀ τ ∈ Ioo 0 T, ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) →
+      ‖r' τ‖ ≤ k₀ * (Real.exp (n * psi τ))⁻¹ * (∫ s in (0)..τ, Real.exp (n * psi s) * s ^ k) * (A + M)) :
+    ∀ t ∈ Icc 0 T, ‖r t‖ ≤ A * (Real.exp (k₀ * T ^ (k + 2) / (n / 2 + k + 1)) - 1) := by
+  have hpos : 0 < n / 2 + k + 1 := by linarith
+  set K := k₀ * T ^ (k + 1) / (n / 2 + k + 1) with hK_def
+  have hK : 0 ≤ K := by positivity
+  have hb' : ∀ τ ∈ Ioo 0 T, ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) → ‖r' τ‖ ≤ K * (A + M) := by
+    intro τ hτ M hM
+    have hM0 : 0 ≤ A + M := by linarith [(norm_nonneg _).trans (hM τ ⟨hτ.1, le_refl τ⟩)]
+    have hl := laplace_exp hn hk hτ.1 (hτ.2.trans hT1)
+    have he : 0 < Real.exp (n * psi τ) := Real.exp_pos _
+    have hτT : τ ^ (k + 1) ≤ T ^ (k + 1) := Real.rpow_le_rpow hτ.1.le hτ.2.le hk1
+    have hc : k₀ * (Real.exp (n * psi τ))⁻¹ * (∫ s in (0)..τ, Real.exp (n * psi s) * s ^ k) ≤ K := by
+      calc k₀ * (Real.exp (n * psi τ))⁻¹ * (∫ s in (0)..τ, Real.exp (n * psi s) * s ^ k)
+          ≤ k₀ * (Real.exp (n * psi τ))⁻¹ * (Real.exp (n * psi τ) * τ ^ (k + 1) / (n / 2 + k + 1)) :=
+            mul_le_mul_of_nonneg_left hl (by positivity)
+        _ = k₀ * τ ^ (k + 1) / (n / 2 + k + 1) := by field_simp
+        _ ≤ K := by rw [hK_def]; gcongr
+    exact (hb τ hτ M hM).trans (mul_le_mul_of_nonneg_right hc hM0)
+  intro t ht
+  refine (gronwall_history hA hK hr hr0 hd hb' t ht).trans (mul_le_mul_of_nonneg_left ?_ hA)
+  have : K * t ≤ k₀ * T ^ (k + 2) / (n / 2 + k + 1) := by
+    calc K * t ≤ K * T := mul_le_mul_of_nonneg_left ht.2 hK
+      _ = k₀ * T ^ (k + 2) / (n / 2 + k + 1) := by
+        have hT2 : T ^ (k + 2) = T ^ (k + 1) * T := by
+          rw [← Real.rpow_add_one hT0.ne']; congr 1; ring
+        rw [hK_def, hT2]
+        ring
+  linarith [Real.exp_le_exp.2 this]
+
+theorem exp_sub_one_le_mul_exp {x : ℝ} : Real.exp x - 1 ≤ x * Real.exp x := by
+  have h := Real.add_one_le_exp (-x)
+  have he : Real.exp (-x) * Real.exp x = 1 := by rw [← Real.exp_add, neg_add_cancel, Real.exp_zero]
+  nlinarith [Real.exp_pos x]
+
+/-- B6′: sup ‖r‖ ≤ C A/n for n ≥ 1, with C = 2k₀t₀^(k+2)e^{2k₀t₀^(k+2)}, which depends only on k₀, k and t₀. -/
+theorem lemmaB6P_remainder {r r' : ℝ → V} {A k₀ n k T : ℝ} (hA : 0 ≤ A) (hk₀ : 0 ≤ k₀) (hn : 1 ≤ n)
+    (hk : 0 ≤ n / 2 + k) (hk1 : 0 ≤ k + 1) (hT0 : 0 < T) (hT1 : T < 1)
+    (hr : ContinuousOn r (Icc 0 T)) (hr0 : r 0 = 0) (hd : ∀ τ ∈ Ioo 0 T, HasDerivAt r (r' τ) τ)
+    (hb : ∀ τ ∈ Ioo 0 T, ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) →
+      ‖r' τ‖ ≤ k₀ * (Real.exp (n * psi τ))⁻¹ * (∫ s in (0)..τ, Real.exp (n * psi s) * s ^ k) * (A + M)) :
+    ∀ t ∈ Icc 0 T,
+      ‖r t‖ ≤ 2 * k₀ * T ^ (k + 2) * Real.exp (2 * k₀ * T ^ (k + 2)) * A / n := by
+  intro t ht
+  have hpos : 0 < n / 2 + k + 1 := by linarith
+  have h := remainder_bound hA hk₀ (by linarith) hk hk1 hT0 hT1 hr hr0 hd hb t ht
+  set z := 2 * k₀ * T ^ (k + 2) with hz
+  have hz0 : 0 ≤ z := by positivity
+  set x := k₀ * T ^ (k + 2) / (n / 2 + k + 1) with hx
+  have hx0 : 0 ≤ x := by positivity
+  have hxz : x ≤ z / n := by
+    rw [hx, hz, div_le_div_iff₀ hpos (by linarith)]
+    nlinarith [mul_nonneg hk₀ (Real.rpow_nonneg hT0.le (k + 2))]
+  have hzn : z / n ≤ z := div_le_self hz0 hn
+  have hex : Real.exp x ≤ Real.exp z := Real.exp_le_exp.2 (hxz.trans hzn)
+  calc ‖r t‖ ≤ A * (Real.exp x - 1) := h
+    _ ≤ A * (x * Real.exp x) := mul_le_mul_of_nonneg_left exp_sub_one_le_mul_exp hA
+    _ ≤ A * (z / n * Real.exp z) := by
+        gcongr
+    _ = z * Real.exp z * A / n := by ring
+
+end gronwall
+
 end DSS.LemmaB6P
