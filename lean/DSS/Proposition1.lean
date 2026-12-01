@@ -1464,7 +1464,7 @@ theorem lemmaB1M [CharZero 𝕜] (hA : A.Proj) :
     ∃! Q : Seqs R, A.Ansatz Q ∧ A.Trunc Q ∧ A.Struct Q ∧ A.EqsPM Q := by
   refine (existsUnique_congr fun Q => ?_).1 (A.existsUnique_sol hA)
   rw [Sol, A.eqs_iff_PM]
-  tauto
+  exact ⟨fun ⟨h1, h2, h3, h4⟩ => ⟨h1, h2, h4, h3⟩, fun ⟨h1, h2, h4, h3⟩ => ⟨h1, h2, h3, h4⟩⟩
 
 end Data
 
@@ -1502,7 +1502,6 @@ theorem proposition1 [CharZero 𝕜] (d : R →ₗ[𝕜] R) (F : R) (K : ℕ →
   have e : (1 - ε) * (Q.cs * (Q.bs - 1) * Q.Ss + Q.cs * Q.Ss) = Q.cs * (1 - ε) * Q.bs * Q.Ss := by ring
   simp only [Data.Sol, Data.Eqs, Data.eqC, Data.eqB, Data.eqSum, Data.eqDiff, pr_full, e]
   exact ⟨fun ⟨h1, _, h3, h4⟩ => ⟨h1, h4, h3⟩, fun ⟨h1, h4, h3⟩ => ⟨h1, hT, h3, h4⟩⟩
-
 
 /-! ### The first orders (eq:firstorders) -/
 
@@ -1639,7 +1638,6 @@ theorem firstOrders [CharZero 𝕜] {Q : Seqs R} (hQ : (full d F K ω).Sol Q) :
     simp
 
 end firstOrders
-
 
 /-! ### Controls: mutated statements proved false at one point
 
