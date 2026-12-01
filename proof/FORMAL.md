@@ -134,7 +134,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 
 | # | Result (where) | What the Lean statement would say | Present in Mathlib v4.33.1 | Missing | Effort | Value |
 |---|---|---|---|---|---|---|
-| 1 | Inner linear constant (PROOF.md §2; README, inner problem) | $`2^{-s-1/2}/(\Gamma(\alpha)\Gamma(\beta)) = 1/(\sqrt{2\pi}\,\Gamma(1+s))`$ for every $`s \in \mathbb C`$, with α = (1+s)/2, β = α + 1/2 | `Complex.Gamma_mul_Gamma_add_half`, `Complex.cpow_add` | nothing | S (hours) | low as mathematics; high as the first end-to-end run of a Palomar-layout project here (§5) |
+| 1 | Inner linear constant (PROOF.md §2; README, inner problem) | $`2^{-s-1/2}/(\Gamma(\alpha)\Gamma(\beta)) = 1/(\sqrt{2\pi}\,\Gamma(1+s))`$ for every $`s \in \mathbb C`$, with α = (1+s)/2, β = α + 1/2 | `Complex.Gamma_mul_Gamma_add_half`, `Complex.cpow_add` | nothing | S (hours), done (#1077, `DSS/InnerConstant.lean`) | low as mathematics; high as the first end-to-end run of a Palomar-layout project here (§5) |
 | 2 | Proposition 2, "C(n,s) is finite and non-zero" | for n ≥ 2, real ω ≠ 0, odd μ, s = iμω: no Γ argument in C(n,s) is a pole, and C(n,s) ≠ 0 | `Complex.Gamma_ne_zero` | nothing | S, done (#1135) | low: the substance of Proposition 2 is the connection formula (row 5) |
 | 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M, done (#1135) | medium: pins down the algebra behind C(n,s) |
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
@@ -144,7 +144,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp`) | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives | nothing beyond row 9 | S for (a)–(b); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
-| 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S | low–medium (already checked in sympy) |
+| 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities | a transcription of the exact equations | S–M | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log` limits at the slit, the log series | nothing | S–M | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | real calculus, monotonicity from the sign of a derivative | nothing | S–M | medium: the domain geometry of layer B, proved by hand here |
@@ -304,6 +304,30 @@ with y and y′ bounded near 0⁺ and tends to 1, so `selection` needs n ≥ 3).
 the lemmas of `Proposition2.lean` with breaks under the true proof scripts (61 errors), `review/MustFail1135d.lean`
 all 26 of `Proposition2Connection.lean` (34 errors) and `review/MustFail1135e.lean` all 28 of
 `Proposition2Selection.lean` (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 11 is proved in `lean/DSS/FastEigenvalues.lean` with Mathlib v4.34.1 (#1135), for Lemma B2(M) of
+proof/C_selection.md §3.2 at one point θ: Y = (p, m, b, c), and the θ-transport terms, which carry no n, left out as in
+`solver/proof/fast_eigenvalues.py`.
+
+- `rhs_split`: the right-hand side is n 𝓕₁ + 𝓕₀ exactly (`rhs_eqs` checks it against the equations of §1).
+- `F1_eq_zero_iff`: for c ≠ 0, x ≠ 0 and x ≠ c, 𝓕₁ = 0 exactly when b = 1 and p + m = 0.
+- `hasFDerivAt_F1`: at (p, −p, 1, c), for x ≠ 0 and x ≠ ±c, the Fréchet derivative of 𝓕₁ is the matrix `jac`.
+- `charpoly_jac`: its characteristic polynomial is X²(X + 1/x)(X − λ_u) with λ_u = c²/(x(x² − c²)).
+- `jac_right`, `det_R`: right eigenvectors (x + c, c − x, 0, 0) for λ_u, (−cp, −cp, x, −cx) for −1/x, and (1, −1, 0, 0),
+  (0, 0, 0, 1) for 0. Their determinant is 2cx, so for cx ≠ 0 they are a basis and the zero eigenvalue is semisimple.
+- `jac_left`, `det_L`: left eigenvectors (x, x, 2cp, 0), (0, 0, 1, 0), (x − c, x + c, 2cp, 0) and (0, 0, c, 1), in
+  the same order; determinant −2cx.
+- `hasDerivAt_Phi`: at c = 1, λ_u = −Φ′ with Φ = ln x − ½ ln(1 − x²).
+
+The lemma's sentence on eigenvectors holds with fast modes read as coordinates and slow modes as directions. In the
+perturbation (δp, δm, δb, δc), with δu = δp + δm and δv = δp − δm, the fast coordinates are x δu + 2cp δb (rate λ_u)
+and δb (rate −1/x), and the zero eigenvalue's directions are pure δv and pure δc. The slow coordinates are
+x δu − c δv + 2cp δb and c δb + δc, and the λ_u direction moves v as well as u (#1135).
+
+Not proved for row 11: the M-harmonic Jacobian with its projection P_M; the statement is pointwise in θ. Controls proved
+false: the factorization with x² + c² in place of x² − c² (`charpoly_control`), and `jac` without the p in its b column
+as the derivative at p = 1 (`jacobian_control`). `review/MustFail1135f.lean` restates all 12 lemmas with breaks under
+the true proof scripts (16 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
