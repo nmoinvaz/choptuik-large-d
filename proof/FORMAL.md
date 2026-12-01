@@ -147,7 +147,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
-| 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | real calculus, monotonicity from the sign of a derivative | nothing | S–M | medium: the domain geometry of layer B, proved by hand here |
+| 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
 | 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L | medium |
 | 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | S for the identities, M for the bounds; the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
@@ -542,6 +542,36 @@ on |nu| ≥ 2 (`control_rel_nu`). `review/MustFail1135n.lean` restates all 32 le
 scripts (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath
 (raw `I1135-mac/row13/check_b51.py`) integrates Φ′ = 1/(x(1 − x²)) along half circles above and below x = 1 and
 evaluates the series and bounds at random complex n and u; it shares only the lemma's text with the Lean proof.
+
+Row 14 is proved in `lean/DSS/LemmaB8.lean` with Mathlib v4.34.1 (#1135), for Lemmas B8.1–B8.2 of C_selection §11.
+Σ⁺ = {x : 0 < |x| ≤ R, 0 ≤ arg x ≤ α, |x − 1| ≥ δ/2} with α = π/4 + κ/2, κ ∈ (0, π/4), δ ∈ (0, ¼) and any R, so in
+particular R_n. Φ and w are those of row 13, and χ⁺ is w with the principal logarithm (`wC`).
+
+- `re_Phi_pol`, `Q_eq`: Re Φ(re^{iφ}) = ln r − ¼ ln Q with Q = |1 − x²|² = 1 − 2r² cos 2φ + r⁴.
+- `ray_mono`, `arc_anti`: Re Φ is non-decreasing in r on a ray with cos 2α ≤ 0, and non-increasing in φ ∈ [0, π/2] on
+  an arc. Both are proved without derivatives: on the ray from Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴, on the arc from cos being antitone.
+- `Ppath`, `Ppath_continuous`, `Ppath_end`, `Ppath_mem`, `lemmaB81`, `lemmaB81_log`: P_x, parametrized by arc length
+  (the ray for τ ∈ [0, |x|], then the arc), is continuous, ends at x and lies in Σ⁺ for τ > 0. Re Φ and Re ln are
+  non-decreasing along it. `kernel_le_one`, `bkernel_le_one`: |e^(−n(Φ(x) − Φ(P_x(τ))))| ≤ 1 for real n ≥ 0, and the
+  same with ln in place of Φ.
+- `lemmaB82_antiStokes`, `curve_mem`, `curve_start`, `curve_strictMonoOn`, `curve_tendsto`: on Σ⁺, Re Φ = 0 exactly
+  on x = re^{ic(r)}, r ≥ 1/√2, with c(r) = ½ arccos(1/(2r²)). c(1/√2) = 0, c rises strictly and tends to π/4, and
+  every point of the curve with r ≤ R is in Σ⁺. `re_Phi_neg_iff`: Re Φ < 0 exactly where Re x² < ½.
+- `lemmaB82_stokes`, `lemmaB82_stokes_pos`, `chi_upper`, `chi_seg`, `chi_edge`, `chi_continuousOn`: χ⁺ is continuous
+  on Σ⁺. It equals Φ − iπ/2 on the open quadrant and on (0, 1), and it is the limit of Φ − iπ/2 from above at x > 1.
+  On Σ⁺, Im χ⁺ = 0 exactly on x > 1, where χ⁺ = w > 0.
+- `real_mem`, `udir_mem`: Σ⁺ contains the real points 0 < X ≤ R with |X − 1| ≥ δ/2, and for ψ ∈ (π/4, α] the points
+  re^{iψ}, 0 < r ≤ R, where z = x²/n has arg z = 2ψ ∈ (π/2, π/2 + κ].
+
+Not proved for row 14: Σ⁻ and χ⁻ = Φ + iπ/2 beyond `re_Phi_conj` (Re Φ is even under conjugation); the conclusions
+drawn after B8.2 (no free fast mode, the Stokes jump), which belong to B8 and B6; and that x = c(x) lies beyond R_n.
+Controls proved false: at α = π/6 < π/4, Re Φ falls along the ray (`control_ray_below`); counterclockwise along an
+arc it falls (`control_arc_ccw`); the diagonal arg = π/4 is not the anti-Stokes curve (`control_antiStokes_diag`); and
+off Σ⁺, Im w = 0 also at x = i, where w = −½ ln 2 < 0 (`control_stokes_imag`). `review/MustFail1135o.lean` restates
+all 63 lemmas with breaks under the true proof scripts (80 errors). Every theorem uses only propext, Classical.choice
+and Quot.sound. An independent check in mpmath (raw `I1135-mac/row14/check_b8.py`) samples Re Φ along 200 random
+paths P_x, finds the zeros of Re Φ on circles by bisection, and evaluates Im χ⁺ at random points of Σ⁺; it shares
+only Φ's formula with the Lean proof.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

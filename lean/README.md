@@ -33,6 +33,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/Lambda2Mode.lean` | GAMMA.md §4's λ = 2 mode, parts (a) and (b): the s-shift adds e^(2τ)Σ a_k ξ^(2k+1) to y and e^(2τ)Σ h_m ξ^(2m) to c, with a_k = 2(k + 1)d_(k+1), h_m = 2(m + 1)g_(m+1), both series convergent; 1 + iνω ≠ 0 for real ν, ω, so P + ωP′ = −2F² is solved harmonic by harmonic; for continuous periodic F it has exactly one periodic solution, C^∞ when F is, and it cancels the centre value h₀ = 2g₁ when g₁ = F² | 10 | same |
 | `DSS/LemmaB50.lean` | Lemma B5.0 of proof/C_selection.md §9: in the inner variables x = ξ/ν, y = p − m, σ = (p + m)/ν, b = 1 + ν²η, with n = ν⁻², the exact equations (the p − m equation times ν) are 𝓘 + ν²𝓠₁ + ν⁴𝓠₂ for every ν ≠ 0, in jet variables, for differentiable fields, and for the M-harmonic model with any linear brackets; with η = ½y², 𝓘 = 0 is the README's inner problem | 12 | same |
 | `DSS/LemmaB51.lean` | Lemma B5.1 (1)–(2) of proof/C_selection.md §10.1: with principal logarithms, Φ = w + iπ/2 (w − iπ/2) on the upper (lower) right quadrant, with edge values w(x) ± iπ/2 at x > 1; any analytic continuation of the real phase into V = ℂ ∖ ((−∞, 0] ∪ [1, ∞)) is Φ; nw = Σ 1/(2(k+1)n^k u^(k+1)) for |nu| > 1, with |nw − 1/(2u)| ≤ 1/(2\|n\|\|u\|²), sharp on the real axis | 13 | same |
+| `DSS/LemmaB8.lean` | Lemmas B8.1–B8.2 of proof/C_selection.md §11: on Σ⁺ = {0 < \|x\| ≤ R, 0 ≤ arg x ≤ π/4 + κ/2, \|x − 1\| ≥ δ/2}, Re Φ and Re ln x are non-decreasing along the progressive paths P_x, which lie in Σ⁺ past their start, so the fast kernels have modulus ≤ 1; Re Φ = 0 exactly on x = re^{ic(r)}, r ≥ 1/√2, with c(r) = ½ arccos(1/(2r²)) rising from 0 toward π/4; Im w = 0 exactly on x > 1, where w > 0 | 14 | same |
 | `DSS/Route3Head.lean`, `DSS/Route3HeadData.lean` | the head (§11): every saved upper end of H_μ(ν), odd ν = 3..99, is at most Λ e^{0.736ν}, and with the tail so is the whole sum, by `decide +kernel`; the enclosures are `HeadEnclOK`, written by `tools/export_route3_head.py` | 21 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
@@ -102,4 +103,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135m.lean    # #1135 row 12: must fail (15 errors)
     cd lean && lake env lean review/Axioms1135n.lean      # #1135 row 13: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135n.lean    # #1135 row 13: must fail (37 errors)
+    cd lean && lake env lean review/Axioms1135o.lean      # #1135 row 14: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135o.lean    # #1135 row 14: must fail (80 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
