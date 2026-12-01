@@ -22,7 +22,9 @@ What is proved:
    `symG` (`exact_sigma._sym_tail`) and r_j (`rest`) is the explicit sum of the terms of b_j they leave out: i ≥ 3 of
    both convolutions and the interior of g_{j+1}'s convolution (`bj_split`, `sel_eq`);
 6. `cancel_exact`: with row 19's `cancel_nat`, j(ΔR_j/K + r_j/T_{j+1}) → 0 for ω ≠ 0, so the O(1/j) cancellation of
-   P6_route3.md §2 holds for the exact increment, not only for `tail()`'s model of it.
+   P6_route3.md §2 holds for the exact increment, not only for `tail()`'s model of it;
+7. `lim_symF`, `lim_symG`: j²F(j) → i(7 − ω² − 2iω)/8 and, for ω ≠ 0, j²G(j) → i(7 − ω² + 5iω)/16 (§6.4), from
+   F and G over their five linear factors (`symF_x`, `symG_x`; the numerators are `symFG.py`'s).
 -/
 
 namespace DSS.DarbouxSigma
@@ -371,6 +373,168 @@ theorem cancel_exact (w : ℝ) (hw : w ≠ 0) :
   filter_upwards [eventually_ge_atTop 2] with j hj
   rw [split w hj]
   ring
+
+
+/-- x³ times F's numerator at J = 1/x (the J³, J², J, 1 coefficients, `symFG.py`). -/
+def NFx (w x : ℝ) : ℂ :=
+  -8 * (w ^ 2 + 2 * I * w - 7) - 4 * I * (w ^ 3 + 6 * I * w ^ 2 - 21 * w - 15 * I) * x
+    + 2 * I * (6 * w ^ 3 + 19 * I * w ^ 2 - 28 * w - 2 * I) * x ^ 2 - w * (w + I) * (w + 2 * I) * (2 * w + 3 * I) * x ^ 3
+
+/-- x⁵ times F's denominator 2(−2iJ + ω)(−2iJ + ω − 2i)(−2iJ + ω − i)(−2iJ + ω + i)(−2iJ + ω + 2i) at J = 1/x. -/
+def DFx (w x : ℝ) : ℂ :=
+  2 * (-2 * I + w * x) * (-2 * I + (w - 2 * I) * x) * (-2 * I + (w - I) * x) * (-2 * I + (w + I) * x)
+    * (-2 * I + (w + 2 * I) * x)
+
+/-- x³ times G's numerator at J = 1/x (the J³, J², J, 1 coefficients of `symFG.py`). -/
+def NGx (w x : ℝ) : ℂ :=
+  8 * (w ^ 2 - 5 * I * w - 7) - 4 * (w - I) * (4 * w - 15 * I) * x + 2 * (7 * w ^ 2 - 12 * I * w - 2) * x ^ 2
+    - 3 * I * w * (w - 2 * I) * (w - I) * x ^ 3
+
+/-- x⁵ times G's denominator 4(2iJ + ω)(−2iJ + ω − 2i)(−2iJ + ω − i)(2iJ + ω − 2i)(2iJ + ω − i) at J = 1/x. -/
+def DGx (w x : ℝ) : ℂ :=
+  4 * (2 * I + w * x) * (-2 * I + (w - 2 * I) * x) * (-2 * I + (w - I) * x) * (2 * I + (w - 2 * I) * x)
+    * (2 * I + (w - I) * x)
+
+/-- Every factor of DFx has imaginary part below 0 for 0 ≤ x < 1. -/
+theorem DFx_ne (w : ℝ) {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) : DFx w x ≠ 0 := by
+  simp only [DFx]
+  refine mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero two_ne_zero ?_) ?_) ?_) ?_) ?_ <;>
+    intro e <;> have := congrArg im e <;> simp at this <;> linarith
+
+/-- The factors of DGx have imaginary parts ±2 + O(x), nonzero for 0 ≤ x < 1. -/
+theorem DGx_ne (w : ℝ) {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) : DGx w x ≠ 0 := by
+  simp only [DGx]
+  refine mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (mul_ne_zero (by norm_num) ?_) ?_) ?_) ?_) ?_ <;>
+    intro e <;> have := congrArg im e <;> simp at this <;> linarith
+
+/-- Powers of i up to 12, for `ring_nf` normal forms. -/
+theorem I_pows : I ^ 2 = -1 ∧ I ^ 3 = -I ∧ I ^ 4 = 1 ∧ I ^ 5 = I ∧ I ^ 6 = -1 ∧ I ^ 7 = -I ∧ I ^ 8 = 1 ∧ I ^ 9 = I ∧
+    I ^ 10 = -1 ∧ I ^ 11 = -I ∧ I ^ 12 = 1 := by
+  have h4 : I ^ 4 = 1 := I_pow_four
+  have h8 : I ^ 8 = 1 := by rw [show (8 : ℕ) = 4 * 2 from rfl, pow_mul, h4, one_pow]
+  have h12 : I ^ 12 = 1 := by rw [show (12 : ℕ) = 4 * 3 from rfl, pow_mul, h4, one_pow]
+  refine ⟨I_sq, ?_, h4, ?_, ?_, ?_, h8, ?_, ?_, ?_, h12⟩
+  · rw [pow_succ, I_sq]; ring
+  · rw [pow_succ, h4, one_mul]
+  · rw [show (6 : ℕ) = 4 + 2 from rfl, pow_add, h4, I_sq, one_mul]
+  · rw [show (7 : ℕ) = 4 + 2 + 1 from rfl, pow_add, pow_add, h4, I_sq]; ring
+  · rw [pow_succ, h8, one_mul]
+  · rw [show (10 : ℕ) = 8 + 2 from rfl, pow_add, h8, I_sq, one_mul]
+  · rw [show (11 : ℕ) = 8 + 2 + 1 from rfl, pow_add, pow_add, h8, I_sq]; ring
+
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 20000 in
+/-- j²F(j) DFx(1/j) = NFx(1/j) for j ≥ 2: F over its five linear factors. -/
+theorem symF_x (w : ℝ) (n : ℕ) :
+    ((n + 2 : ℕ) : ℂ) ^ 2 * symF w (n + 2 : ℕ) * DFx w (1 / (n + 2 : ℕ)) = NFx w (1 / (n + 2 : ℕ)) := by
+  have a0 := nat_add_ne (c := al w 1) (by norm_num) n
+  have a1 := nat_add_ne (c := al w 1) (by norm_num) (n + 1)
+  have a2 := nat_add_ne (c := al w 1) (by norm_num) (n + 2)
+  have b0 := nat_add_ne (c := be w 1) (by norm_num) n
+  have b1 := nat_add_ne (c := be w 1) (by norm_num) (n + 1)
+  have b2 := nat_add_ne (c := be w 1) (by norm_num) (n + 2)
+  have h7 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
+  have h8 : (n : ℂ) + 2 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+  have h9 : (n : ℂ) + 2 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 2)
+  push_cast at a1 a2 b1 b2
+  have ea : ((1 : ℂ) + I * w) / 2 = al w 1 := by simp [al]
+  have eb : ((2 : ℂ) + I * w) / 2 = be w 1 := by simp [be]
+  simp only [symF, NFx, DFx, A]
+  push_cast
+  rw [show (n : ℂ) + 2 - 1 = n + 1 by ring, show (n : ℂ) + 2 - 2 = n by ring, ea, eb]
+  field_simp
+  simp only [al, be, ofReal_one, ofReal_neg, mul_one, mul_neg]
+  ring_nf
+  obtain ⟨i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12⟩ := I_pows
+  simp only [i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12]
+  ring_nf
+
+
+set_option maxHeartbeats 800000 in
+set_option maxRecDepth 20000 in
+/-- j²G(j) DGx(1/j) = NGx(1/j) for j ≥ 2 and ω ≠ 0. -/
+theorem symG_x (w : ℝ) (hw : w ≠ 0) (n : ℕ) :
+    ((n + 2 : ℕ) : ℂ) ^ 2 * symG w (n + 2 : ℕ) * DGx w (1 / (n + 2 : ℕ)) = NGx w (1 / (n + 2 : ℕ)) := by
+  have a0 := nat_add_ne (c := al w 1) (by norm_num) n
+  have a1 := nat_add_ne (c := al w 1) (by norm_num) (n + 1)
+  have a2 := nat_add_ne (c := al w 1) (by norm_num) (n + 2)
+  have b0 := nat_add_ne (c := be w 1) (by norm_num) n
+  have b1 := nat_add_ne (c := be w 1) (by norm_num) (n + 1)
+  have b2 := nat_add_ne (c := be w 1) (by norm_num) (n + 2)
+  have c0 := nat_add_ne (c := al w (-1)) (by norm_num) n
+  have c1 := nat_add_ne (c := al w (-1)) (by norm_num) (n + 1)
+  have c2 := nat_add_ne (c := al w (-1)) (by norm_num) (n + 2)
+  have d0 := nat_add_ne (c := be w (-1)) (by norm_num) n
+  have d1 := nat_add_ne (c := be w (-1)) (by norm_num) (n + 1)
+  have d2 := nat_add_ne (c := be w (-1)) (by norm_num) (n + 2)
+  have h7 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero n
+  have h8 : (n : ℂ) + 2 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+  have h9 : (n : ℂ) + 2 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 2)
+  have hw' : (w : ℂ) ≠ 0 := ofReal_ne_zero.mpr hw
+  push_cast at a1 a2 b1 b2 c1 c2 d1 d2
+  simp only [symG, NGx, DGx, A]
+  push_cast
+  rw [show (n : ℂ) + 2 - 1 = n + 1 by ring, show (n : ℂ) + 2 - 2 = n by ring]
+  field_simp
+  simp only [al, be, ofReal_one, ofReal_neg, mul_one, mul_neg]
+  ring_nf
+  obtain ⟨i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12⟩ := I_pows
+  simp only [i2, i3, i4, i5, i6, i7, i8, i9, i10, i11, i12]
+  ring_nf
+
+/-- 1/(n + 2) < 1. -/
+theorem x_lt (n : ℕ) : 1 / ((n + 2 : ℕ) : ℝ) < 1 := by
+  rw [div_lt_one (by positivity)]
+  push_cast
+  linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+
+/-- 1/(n + 2) → 0. -/
+theorem x_tendsto : Tendsto (fun n : ℕ => 1 / ((n + 2 : ℕ) : ℝ)) atTop (𝓝 0) :=
+  tendsto_one_div_atTop_nhds_zero_nat.comp (tendsto_add_atTop_nat 2)
+
+/-- **j²F(j) → i(7 − ω² − 2iω)/8.** -/
+theorem lim_symF (w : ℝ) :
+    Tendsto (fun j : ℕ => (j : ℂ) ^ 2 * symF w j) atTop (𝓝 (I * (7 - w ^ 2 - 2 * I * w) / 8)) := by
+  have hc : ContinuousAt (fun x : ℝ => NFx w x / DFx w x) 0 :=
+    ((by unfold NFx; fun_prop : Continuous (NFx w)).continuousAt).div
+      ((by unfold DFx; fun_prop : Continuous (DFx w)).continuousAt) (DFx_ne w le_rfl one_pos)
+  have h := hc.tendsto.comp x_tendsto
+  have e0 : NFx w 0 / DFx w 0 = I * (7 - w ^ 2 - 2 * I * w) / 8 := by
+    have := DFx_ne w le_rfl one_pos
+    rw [div_eq_iff this]
+    simp only [NFx, DFx, ofReal_zero, mul_zero, add_zero, sub_zero, zero_pow two_ne_zero, zero_pow three_ne_zero]
+    ring_nf
+    rw [I_pows.2.2.2.2.2.1]
+    ring_nf
+    rw [I_pows.2.2.2.2.1]
+    ring
+  rw [e0] at h
+  rw [← tendsto_add_atTop_iff_nat 2]
+  refine h.congr' (Eventually.of_forall fun n => ?_)
+  simp only [Function.comp_apply]
+  rw [div_eq_iff (DFx_ne w (by positivity) (x_lt n)), ← symF_x w n]
+
+/-- **j²G(j) → i(7 − ω² + 5iω)/16** for ω ≠ 0. -/
+theorem lim_symG (w : ℝ) (hw : w ≠ 0) :
+    Tendsto (fun j : ℕ => (j : ℂ) ^ 2 * symG w j) atTop (𝓝 (I * (7 - w ^ 2 + 5 * I * w) / 16)) := by
+  have hc : ContinuousAt (fun x : ℝ => NGx w x / DGx w x) 0 :=
+    ((by unfold NGx; fun_prop : Continuous (NGx w)).continuousAt).div
+      ((by unfold DGx; fun_prop : Continuous (DGx w)).continuousAt) (DGx_ne w le_rfl one_pos)
+  have h := hc.tendsto.comp x_tendsto
+  have e0 : NGx w 0 / DGx w 0 = I * (7 - w ^ 2 + 5 * I * w) / 16 := by
+    have := DGx_ne w le_rfl one_pos
+    rw [div_eq_iff this]
+    simp only [NGx, DGx, ofReal_zero, mul_zero, add_zero, sub_zero, zero_pow two_ne_zero, zero_pow three_ne_zero]
+    ring_nf
+    rw [I_pows.2.2.2.2.2.1]
+    ring_nf
+    rw [I_pows.2.2.2.2.1]
+    ring
+  rw [e0] at h
+  rw [← tendsto_add_atTop_iff_nat 2]
+  refine h.congr' (Eventually.of_forall fun n => ?_)
+  simp only [Function.comp_apply]
+  rw [div_eq_iff (DGx_ne w (by positivity) (x_lt n)), ← symG_x w hw n]
 
 end
 
