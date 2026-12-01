@@ -418,7 +418,7 @@ All for real ω and real labels. a^λ_m = (m + α_λ)(m + β_λ)/(m + 1) is the 
   |m + α_λ|² = (m + ½)² + λ²ω²/4 and |m + β_λ|² = (m + 1)² + λ²ω²/4 both increase with |λ|, and
   |a^λ_m| ≥ (m + ½)(m + 1)/(m + 1). ∎ (*proved*)
 - **B2 (weights).** ρ^λ_l = T^λ_l/T^ν_l has ρ_0 = 1 and |ρ_{l+1}/ρ_l| = |a^λ_l|/|a^ν_l|.
-  - (i) For |λ| < |ν|, |ρ^λ_l| ≤ 1 and it decreases in l, by B1.
+  - (i) For |λ| ≤ |ν|, |ρ^λ_l| ≤ 1 and it does not increase in l, by B1 (B3 uses λ = ±ν; proved in Lean, FORMAL.md row 20).
   - (ii) For λ = ν + 2 with ν > 0 it increases, to P_{ν+2} = |Γ(α_ν)Γ(β_ν)/(Γ(α_{ν+2})Γ(β_{ν+2}))|. That limit follows
     from ∏_{m<L}(m + α′)/(m + α) = Γ(L + α′)Γ(α)/(Γ(L + α)Γ(α′)) and |Γ(L + α′)/Γ(L + α)| → |L^{iω}| = 1, since α′ − α =
     iω. With α_ν = ½ + iνω/2, β_ν = 1 + iνω/2, |Γ(½ + iy)|² = π/cosh πy and |Γ(1 + iy)|² = πy/sinh πy (DLMF §5.4), one
