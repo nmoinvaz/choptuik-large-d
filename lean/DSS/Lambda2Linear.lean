@@ -182,6 +182,137 @@ theorem Heat_scale {a : ℝ} (ha : 0 < a) {Y S C : ℝ → ℝ → ℝ} (hY : Di
     A3_scale ha.ne' (diff_line_s (hC _ _ hs' ht')), h1, h2, h3]
   simp
 
+/-! ## 2. Fields C² on the half-plane ξ > 0 -/
+
+/-- The half-plane ξ > 0. -/
+def H : Set (ℝ × ℝ) := {p | 0 < p.1}
+
+theorem isOpen_H : IsOpen H := isOpen_lt continuous_const continuous_fst
+
+/-- f is C² on ξ > 0. -/
+def C2 (f : ℝ → ℝ → ℝ) : Prop := ContDiffOn ℝ 2 (U2 f) H
+
+theorem cdAt {n : WithTop ℕ∞} {f : ℝ → ℝ → ℝ} (hf : ContDiffOn ℝ n (U2 f) H) {ξ θ : ℝ} (hξ : 0 < ξ) :
+    ContDiffAt ℝ n (U2 f) (ξ, θ) :=
+  hf.contDiffAt (isOpen_H.mem_nhds hξ)
+
+theorem hps {n : WithTop ℕ∞} (hn : n ≠ 0) {f : ℝ → ℝ → ℝ} (hf : ContDiffOn ℝ n (U2 f) H) {ξ θ : ℝ}
+    (hξ : 0 < ξ) : HasDerivAt (fun x => f x θ) (ps f ξ θ) ξ := by
+  have d := line_s ((cdAt hf (θ := θ) hξ).differentiableAt hn)
+  rw [show ps f ξ θ = fderiv ℝ (U2 f) (ξ, θ) (1, 0) from d.deriv]
+  exact d
+
+theorem hpt {n : WithTop ℕ∞} (hn : n ≠ 0) {f : ℝ → ℝ → ℝ} (hf : ContDiffOn ℝ n (U2 f) H) {ξ θ : ℝ}
+    (hξ : 0 < ξ) : HasDerivAt (fun x => f ξ x) (pt f ξ θ) θ := by
+  have d := line_t ((cdAt hf (θ := θ) hξ).differentiableAt hn)
+  rw [show pt f ξ θ = fderiv ℝ (U2 f) (ξ, θ) (0, 1) from d.deriv]
+  exact d
+
+theorem c1_ps {f : ℝ → ℝ → ℝ} (hf : C2 f) : ContDiffOn ℝ 1 (U2 (ps f)) H := by
+  have hd : ContDiffOn ℝ 1 (fun p => fderiv ℝ (U2 f) p ((1 : ℝ), (0 : ℝ))) H :=
+    (hf.fderiv_of_isOpen isOpen_H (by norm_num)).clm_apply contDiffOn_const
+  refine hd.congr fun p hp => ?_
+  exact (line_s ((cdAt hf (ξ := p.1) (θ := p.2) hp).differentiableAt (by norm_num))).deriv
+
+theorem c1_pt {f : ℝ → ℝ → ℝ} (hf : C2 f) : ContDiffOn ℝ 1 (U2 (pt f)) H := by
+  have hd : ContDiffOn ℝ 1 (fun p => fderiv ℝ (U2 f) p ((0 : ℝ), (1 : ℝ))) H :=
+    (hf.fderiv_of_isOpen isOpen_H (by norm_num)).clm_apply contDiffOn_const
+  refine hd.congr fun p hp => ?_
+  exact (line_t ((cdAt hf (ξ := p.1) (θ := p.2) hp).differentiableAt (by norm_num))).deriv
+
+/-- Schwarz's theorem for a field C² on ξ > 0. -/
+theorem comm2 {f : ℝ → ℝ → ℝ} (hf : C2 f) {ξ θ : ℝ} (hξ : 0 < ξ) : ps (pt f) ξ θ = pt (ps f) ξ θ := by
+  have hG := cdAt hf (θ := θ) hξ
+  have h2 : DifferentiableAt ℝ (fderiv ℝ (U2 f)) (ξ, θ) :=
+    (hG.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero
+  have k : ∀ w : ℝ × ℝ, HasFDerivAt (fun p => fderiv ℝ (U2 f) p w) ((fderiv ℝ (fderiv ℝ (U2 f)) (ξ, θ)).flip w)
+      (ξ, θ) := by
+    intro w
+    simpa using h2.hasFDerivAt.clm_apply (hasFDerivAt_const w (ξ, θ))
+  have e1 : ps (pt f) ξ θ = fderiv ℝ (fderiv ℝ (U2 f)) (ξ, θ) (1, 0) (0, 1) := by
+    have d := (k (0, 1)).comp_hasDerivAt ξ ((hasDerivAt_id' ξ).prodMk (hasDerivAt_const ξ θ))
+    have ev : (fun x => pt f x θ) =ᶠ[𝓝 ξ] (fun x => fderiv ℝ (U2 f) (x, θ) (0, 1)) := by
+      filter_upwards [near_s isOpen_H (show (ξ, θ) ∈ H from hξ)] with x hx
+      exact (line_t ((cdAt hf (ξ := x) (θ := θ) hx).differentiableAt (by norm_num))).deriv
+    exact (d.congr_of_eventuallyEq ev).deriv.trans (ContinuousLinearMap.flip_apply _ _ _)
+  have e2 : pt (ps f) ξ θ = fderiv ℝ (fderiv ℝ (U2 f)) (ξ, θ) (0, 1) (1, 0) := by
+    have d := (k (1, 0)).comp_hasDerivAt θ ((hasDerivAt_const θ ξ).prodMk (hasDerivAt_id' θ))
+    have ev : (fun x => ps f ξ x) =ᶠ[𝓝 θ] (fun x => fderiv ℝ (U2 f) (ξ, x) (1, 0)) := by
+      filter_upwards [near_t isOpen_H (show (ξ, θ) ∈ H from hξ)] with x hx
+      exact (line_s ((cdAt hf (ξ := ξ) (θ := x) hx).differentiableAt (by norm_num))).deriv
+    exact (d.congr_of_eventuallyEq ev).deriv.trans (ContinuousLinearMap.flip_apply _ _ _)
+  rw [e1, e2]
+  exact hG.isSymmSndFDerivAt (by simp) _ _
+
+theorem hasDerivAt_sq_id (x : ℝ) : HasDerivAt (fun x : ℝ => x ^ 2) (2 * x) x := by
+  simpa using hasDerivAt_pow 2 x
+
+theorem sqD {f : ℝ → ℝ} {f' x : ℝ} (h : HasDerivAt f f' x) : HasDerivAt (fun x => f x ^ 2) (2 * f x * f') x := by
+  simpa using h.fun_pow 2
+
+/-! ## 3. The mode and the linearized inner equations -/
+
+/-- X f = ξf_ξ + ωf_θ. -/
+def Xf (ω : ℝ) (f : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ := ξ * ps f ξ θ + ω * pt f ξ θ
+
+/-- Φ_y = (ξy_ξ − y)/ξ² + P·Xy. -/
+def Phy (ω : ℝ) (P : ℝ → ℝ) (y : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ := (ξ * ps y ξ θ - y ξ θ) / ξ ^ 2 + P θ * Xf ω y ξ θ
+
+/-- Φ_σ = (ξσ_ξ − 2σ)/ξ² + P·Xσ. -/
+def Phs (ω : ℝ) (P : ℝ → ℝ) (σ : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ :=
+  (ξ * ps σ ξ θ - 2 * σ ξ θ) / ξ ^ 2 + P θ * Xf ω σ ξ θ
+
+/-- Φ_c = c_ξ/ξ + (P + ωP′)c + P·Xc. -/
+def Phc (ω : ℝ) (P : ℝ → ℝ) (c : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ :=
+  ps c ξ θ / ξ + (P θ + ω * deriv P θ) * c ξ θ + P θ * Xf ω c ξ θ
+
+/-- Lu + λξu − (wσ + cv): the first inner equation linearized at (y, σ, c) along e^{λτ}(u, v, w). -/
+def LinE1 (ω l : ℝ) (σ c u v w : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ :=
+  L ω u ξ θ + l * ξ * u ξ θ - (w ξ θ * σ ξ θ + c ξ θ * v ξ θ)
+
+/-- Lv + λξv − w(ξy_ξ + (y²/2 − 1)y) − c(ξu_ξ + (3y²/2 − 1)u). -/
+def LinE2 (ω l : ℝ) (y c u v w : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ :=
+  L ω v ξ θ + l * ξ * v ξ θ - (w ξ θ * (ξ * ps y ξ θ + (y ξ θ ^ 2 / 2 - 1) * y ξ θ) +
+    c ξ θ * (ξ * ps u ξ θ + (3 * y ξ θ ^ 2 / 2 - 1) * u ξ θ))
+
+/-- ξw_ξ − wy²/2 − cyu. -/
+def LinE3 (y c u w : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ := ξ * ps w ξ θ - (w ξ θ * y ξ θ ^ 2 / 2 + c ξ θ * y ξ θ * u ξ θ)
+
+/-! ## 4. The identities -/
+
+theorem lin1_eq {ω : ℝ} {P : ℝ → ℝ} {y σ c : ℝ → ℝ → ℝ} (hy : C2 y) (hσ : C2 σ) (hc : C2 c) {ξ θ : ℝ}
+    (hξ : 0 < ξ) (hP : DifferentiableAt ℝ P θ) :
+    LinE1 ω 2 σ c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ =
+      (P θ * ξ + 1 / ξ) * ps (E1 ω y σ c) ξ θ + P θ * ω * pt (E1 ω y σ c) ξ θ +
+        (P θ + ω * deriv P θ - 2 / ξ ^ 2) * E1 ω y σ c ξ θ := by
+  have hξ0 : ξ ≠ 0 := hξ.ne'
+  have y_x := hps (by norm_num) hy (θ := θ) hξ
+  have y_t := hpt (by norm_num) hy (θ := θ) hξ
+  have yx_x := hps one_ne_zero (c1_ps hy) (θ := θ) hξ
+  have yx_t := hpt one_ne_zero (c1_ps hy) (θ := θ) hξ
+  have yt_x := hps one_ne_zero (c1_pt hy) (θ := θ) hξ
+  have yt_t := hpt one_ne_zero (c1_pt hy) (θ := θ) hξ
+  have s_x := hps (by norm_num) hσ (θ := θ) hξ
+  have s_t := hpt (by norm_num) hσ (θ := θ) hξ
+  have c_x := hps (by norm_num) hc (θ := θ) hξ
+  have c_t := hpt (by norm_num) hc (θ := θ) hξ
+  have ePx : ps (Phy ω P y) ξ θ = _ :=
+    (((((hasDerivAt_id' ξ).mul yx_x).sub y_x).div (hasDerivAt_sq_id ξ) (pow_ne_zero 2 hξ0)).add
+      ((((hasDerivAt_id' ξ).mul yx_x).add (yt_x.const_mul ω)).const_mul (P θ))).deriv
+  have ePt : pt (Phy ω P y) ξ θ = _ :=
+    ((((yx_t.const_mul ξ).sub y_t).div_const (ξ ^ 2)).add
+      (hP.hasDerivAt.mul ((yx_t.const_mul ξ).add (yt_t.const_mul ω)))).deriv
+  have eEx : ps (E1 ω y σ c) ξ θ = _ :=
+    ((((hasDerivAt_sq_id ξ).mul yx_x).add (((hasDerivAt_id' ξ).const_mul ω).mul yt_x)).sub (c_x.mul s_x)).deriv
+  have eEt : pt (E1 ω y σ c) ξ θ = _ :=
+    (((yx_t.const_mul (ξ ^ 2)).add (yt_t.const_mul (ω * ξ))).sub (c_t.mul s_t)).deriv
+  simp only [LinE1, L]
+  rw [ePx, ePt, eEx, eEt]
+  simp only [Phy, Phs, Phc, Xf, E1, L, Pi.mul_apply, Pi.sub_apply, Pi.add_apply]
+  rw [comm2 hy hξ]
+  field_simp
+  ring
+
 end
 
 end DSS.Lambda2Linear
