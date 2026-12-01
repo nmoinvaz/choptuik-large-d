@@ -146,7 +146,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), done (#1135); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
-| 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log` limits at the slit, the log series | nothing | S–M | medium: branch-choice signs are a classic source of error |
+| 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | real calculus, monotonicity from the sign of a derivative | nothing | S–M | medium: the domain geometry of layer B, proved by hand here |
 | 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L | medium |
 | 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | S for the identities, M for the bounds; the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
@@ -517,6 +517,31 @@ both have a ν⁻¹ term; the b equation without its ν⁴ term (`control_b_quar
 sign (`control_c_sign`); the README's σ equation with c(1 − ½y²)y (`control_readme_sign`); and the model's c identity
 without its projection (`control_model_unprojected`). `review/MustFail1135m.lean` restates all 14 lemmas with breaks
 under the true proof scripts (15 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 13 is proved in `lean/DSS/LemmaB51.lean` with Mathlib v4.34.1 (#1135), for Lemma B5.1 (1)–(2) of C_selection
+§10.1. Φ = log z − ½ log(1 − z²) and w = −½ log(1 − z⁻²) use the principal logarithm.
+
+- `Phi_real`: on 0 < x < 1, Φ is the real phase of Proposition 3.
+- `Phi_upper`, `Phi_lower`: on the open quadrant Re z > 0, Im z > 0 (Im z < 0), Φ = w + iπ/2 (w − iπ/2) exactly.
+  `Phi_up`, `Phi_dn`: at every x > 1 the edge values are w(x) ± iπ/2, and `exp_Phi_upper`, `exp_Phi_lower` give
+  e^(−nΦ) = e^(∓inπ/2) e^(−nw) on the quadrants, for every complex n.
+- `continuation_eq`, `lemmaB51_1`: "continuing" is made precise by the identity theorem. A function analytic on a
+  connected open subset U of V = ℂ ∖ ((−∞, 0] ∪ [1, ∞)) that meets (0, 1) and equals the real phase on U's real points
+  is Φ on U, so it is w ± iπ/2 on U's quadrant parts and has the edge values above when U contains the quadrant.
+  `V_admissible`: V itself is such a U.
+- `nw_of_sq`, `nw_hasSum`, `nwTerm_head`: with x² = nu, nw = −(n/2) log(1 − 1/(nu)) = Σ_k 1/(2(k+1)n^k u^(k+1)) =
+  1/(2u) + 1/(4nu²) + 1/(6n²u³) + … for |nu| > 1, n and u complex.
+- `nw_sub_le`, `exp_nw`: |nw − 1/(2u)| ≤ 1/(2|n||u|²) for |nu| ≥ 2, and e^(−nw) = e^(−1/(2u))(1 + r) with
+  |r| ≤ 1/(|n||u|²) when also 2|n||u|² ≥ 1. `nwR_sub_ge`: for real n, u > 0 with nu > 1, nw − 1/(2u) ≥ 1/(4nu²), so
+  the rate cannot be improved to 1/(n|u|), as the lemma says.
+
+Not proved for row 13: items (3)–(4) of the lemma and the matching factor κ. The identity is stated on the right
+quadrants, the parts of the half planes that reach x > 1. Controls proved false: the upper edge value w − iπ/2
+(`control_up_sign`); one limit of Φ at x > 1 from both sides (`control_no_limit`); and |nw − 1/(2u)| = O(1/(|n||u|))
+on |nu| ≥ 2 (`control_rel_nu`). `review/MustFail1135n.lean` restates all 32 lemmas with breaks under the true proof
+scripts (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath
+(raw `I1135-mac/row13/check_b51.py`) integrates Φ′ = 1/(x(1 − x²)) along half circles above and below x = 1 and
+evaluates the series and bounds at random complex n and u; it shares only the lemma's text with the Lean proof.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

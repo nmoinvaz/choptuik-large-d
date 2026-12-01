@@ -32,6 +32,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/Proposition3.lean` | Proposition 3 of the math paper: e^(nΦ) times the linearized E3, E4 is T₀/ε + T₁ + εQ exactly, with ε = 1/n; the O(1/ε) part has a non-zero (A, B) exactly when x(1 − x²)Φ′ = 1, then B = A(1 − x)/(1 + x); the O(1) part is solvable for (a₁, b₁) exactly when eq:transport holds; along the characteristics its solutions are A₀(θ₀) times the factor of eq:transportsol, which is positive | 7 | same |
 | `DSS/Lambda2Mode.lean` | GAMMA.md §4's λ = 2 mode, parts (a) and (b): the s-shift adds e^(2τ)Σ a_k ξ^(2k+1) to y and e^(2τ)Σ h_m ξ^(2m) to c, with a_k = 2(k + 1)d_(k+1), h_m = 2(m + 1)g_(m+1), both series convergent; 1 + iνω ≠ 0 for real ν, ω, so P + ωP′ = −2F² is solved harmonic by harmonic; for continuous periodic F it has exactly one periodic solution, C^∞ when F is, and it cancels the centre value h₀ = 2g₁ when g₁ = F² | 10 | same |
 | `DSS/LemmaB50.lean` | Lemma B5.0 of proof/C_selection.md §9: in the inner variables x = ξ/ν, y = p − m, σ = (p + m)/ν, b = 1 + ν²η, with n = ν⁻², the exact equations (the p − m equation times ν) are 𝓘 + ν²𝓠₁ + ν⁴𝓠₂ for every ν ≠ 0, in jet variables, for differentiable fields, and for the M-harmonic model with any linear brackets; with η = ½y², 𝓘 = 0 is the README's inner problem | 12 | same |
+| `DSS/LemmaB51.lean` | Lemma B5.1 (1)–(2) of proof/C_selection.md §10.1: with principal logarithms, Φ = w + iπ/2 (w − iπ/2) on the upper (lower) right quadrant, with edge values w(x) ± iπ/2 at x > 1; any analytic continuation of the real phase into V = ℂ ∖ ((−∞, 0] ∪ [1, ∞)) is Φ; nw = Σ 1/(2(k+1)n^k u^(k+1)) for |nu| > 1, with |nw − 1/(2u)| ≤ 1/(2\|n\|\|u\|²), sharp on the real axis | 13 | same |
 | `DSS/Route3Head.lean`, `DSS/Route3HeadData.lean` | the head (§11): every saved upper end of H_μ(ν), odd ν = 3..99, is at most Λ e^{0.736ν}, and with the tail so is the whole sum, by `decide +kernel`; the enclosures are `HeadEnclOK`, written by `tools/export_route3_head.py` | 21 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
@@ -99,4 +100,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135l.lean    # #1135 row 10: must fail (56 errors)
     cd lean && lake env lean review/Axioms1135m.lean      # #1135 row 12: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135m.lean    # #1135 row 12: must fail (15 errors)
+    cd lean && lake env lean review/Axioms1135n.lean      # #1135 row 13: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135n.lean    # #1135 row 13: must fail (37 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
