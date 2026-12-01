@@ -548,7 +548,7 @@ theorem tail_total (f : ℕ → ℝ) (C p : ℝ) (nu N : ℕ) (hnu : 3 ≤ nu) (
 
 /-! ## Controls -/
 
-theorem ω_ge : 38221363 / 10000000 ≤ ω := by
+theorem ω_ge : 382213 / 100000 ≤ ω := by
   unfold ω; rw [le_div_iff₀ (by norm_num)]; nlinarith [Real.pi_gt_d6]
 
 /-- r_m is not increasing from m = 0: r₁ < r₀ at the physical ω, so `r_le_succ` needs m ≥ 1. -/
@@ -556,7 +556,7 @@ theorem r_le_succ_control : r ω 1 < r ω 0 := by
   have h0 : (4 : ℝ) ^ 2 < r ω 0 ^ 2 := by
     rw [r_sq]
     have := ω_ge
-    have hw : (38221363 / 10000000 : ℝ) ^ 2 ≤ ω ^ 2 := pow_le_pow_left₀ (by norm_num) this 2
+    have hw : (382213 / 100000 : ℝ) ^ 2 ≤ ω ^ 2 := pow_le_pow_left₀ (by norm_num) this 2
     norm_num
     nlinarith
   have h4 : (4 : ℝ) < r ω 0 := (pow_lt_pow_iff_left₀ (by norm_num) (r_pos ω 0).le two_ne_zero).1 h0
