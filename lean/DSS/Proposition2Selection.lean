@@ -8,8 +8,9 @@ solution y_r(x) = x ₂F₁(α, β; κ; x²), α = (1 + s)/2, β = (2 + s)/2, κ
 reduction to Gauss's equation, `ysol_of_sol`). The paper selects y_r at x = 0 by regularity for n > 2 and by parity
 for n = 2. This file proves that selection with Wronskians, for n ≥ 2 and Im s ≠ 0:
 
-1. Cramer's rule and Abel's identity for R y'' + P y' + Q y = 0 (`lspan_of_wr`, `abel_const`); for row 3's equation
-   μ W(f, g) is constant on 0 < x < 1, with μ(x) = x^(n−2) (1 − x²)^(2 + s − n/2) (`muY_identity`, `abel_Y`);
+1. Cramer's rule and Abel's identity (DLMF 1.13.5) for R y'' + P y' + Q y = 0 (`lspan_of_wr`, `abel_const`); for
+   row 3's equation μ W(f, g) is constant on 0 < x < 1, with μ(x) = x^(n−2) (1 − x²)^(2 + s − n/2) (`muY_identity`,
+   `abel_Y`);
 2. a basis on all of 0 < x < 1: x loc₁(x²) and x loc₂(x²), whose Wronskian `wr_loc_ne_zero` makes non-zero near
    x = 1 and Abel's identity non-zero everywhere (`basis`);
 3. a solution y with μ W(y_r, y) → 0 as x → 0⁺ is C y_r on 0 < x < 1, with y' = C y_r' (`selection_of_tendsto`);
@@ -73,7 +74,8 @@ theorem lspan_of_wr {R P Q : ℝ → ℂ} {I : Set ℝ} (hI : IsOpen I) (hc : Is
   refine ⟨?_, ?_⟩ <;> rw [div_mul_eq_mul_div, div_mul_eq_mul_div, ← add_div, eq_div_iff (hW t ht)] <;>
     simp only [wr] <;> ring
 
-/-- **Abel's identity.** If μ' R = μ P on I, then μ W(f, g) is constant on I for any two solutions f and g. -/
+/-- **Abel's identity** (DLMF 1.13.5). If μ' R = μ P on I, then μ W(f, g) is constant on I for any two solutions f
+and g. -/
 theorem abel_const {R P Q : ℝ → ℂ} {I : Set ℝ} (hI : IsOpen I) (hc : IsPreconnected I) (hR : ∀ t ∈ I, R t ≠ 0)
     {f f1 f2 g g1 g2 μ μ1 : ℝ → ℂ} (hf : LSol R P Q I f f1 f2) (hg : LSol R P Q I g g1 g2)
     (hμ : ∀ t ∈ I, HasDerivAt μ (μ1 t) t) (hμR : ∀ t ∈ I, μ1 t * R t = μ t * P t) :

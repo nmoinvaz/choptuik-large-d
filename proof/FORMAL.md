@@ -138,7 +138,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 2 | Proposition 2, "C(n,s) is finite and non-zero" | for n ≥ 2, real ω ≠ 0, odd μ, s = iμω: no Γ argument in C(n,s) is a pole, and C(n,s) ≠ 0 | `Complex.Gamma_ne_zero` | nothing | S, done (#1135) | low: the substance of Proposition 2 is the connection formula (row 5) |
 | 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M, done (#1135) | medium: pins down the algebra behind C(n,s) |
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
-| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; in part (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness; not Gauss's sum (the first coefficient) or the selection at x = 0 | high (a headline result), but most of the work is Mathlib infrastructure |
+| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done for Proposition 2 (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, and the selection at x = 0; not Gauss's sum (the first coefficient, which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp` | a light framework for formal series in 1/n | M | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
@@ -238,9 +238,9 @@ Controls proved false: r₁ < r₀ at the physical ω (so B5 needs m ≥ 1), the
 the cover fails without its first entry. `review/MustFail1135b.lean` restates 33 of the lemmas with breaks under the
 true proof scripts (41 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
-Rows 2–4 and part of row 5 are proved in `lean/DSS/Proposition2.lean` and `lean/DSS/Proposition2Connection.lean` with
-Mathlib v4.34.1 (#1135), for Proposition 2 of paper/math with s = iμω, α = (1 + s)/2, β = (2 + s)/2 and
-κ = (n + 1)/2.
+Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Connection.lean` and
+`lean/DSS/Proposition2Selection.lean` with Mathlib v4.34.1 (#1135), for Proposition 2 of paper/math with s = iμω,
+α = (1 + s)/2, β = (2 + s)/2 and κ = (n + 1)/2. Only Gauss's sum for row 5's first coefficient is not proved.
 
 - Row 2, `Cns_ne_zero`: for every n, real ω ≠ 0 and odd μ, no Γ argument of C(n, s) is a pole, and C(n, s) ≠ 0.
 - Row 3, `reduction`: on 0 < x < 1 the difference and sum equations give the second-order equation for y = p − m and
@@ -259,20 +259,37 @@ Mathlib v4.34.1 (#1135), for Proposition 2 of paper/math with s = iμω, α = (1
     C(n, s) (σ)_m), `y_not_analytic` (y is not analytic at x = 1) and `lightcone_coeff_unique` (C′ = C(n, s)).
 - Row 5, the connection formula (`Proposition2Connection.lean`), by the Wronskian of the two local solutions at t = 1,
   loc₁ = ₂F₁(a, b; σ + 1; 1 − t) and loc₂ = (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t).
-  - `span_of_wr` (Cramer's rule): two solutions' Wronskian obeys t(1 − t)W′ = −(c − (a + b + 1)t)W (`wr_deriv`), so
-    on an open preconnected I ⊆ (0, 1) where W(g, k) has no zero, every solution is A g + B k with constants A, B.
+  - `span_of_wr` (Cramer's rule): two solutions' Wronskian W = f g′ − f′ g (DLMF 1.13.4) obeys
+    t(1 − t)W′ = −(c − (a + b + 1)t)W (`wr_deriv`; Abel's identity, DLMF 1.13.5, integrates it), so on an open
+    preconnected I ⊆ (0, 1) where W(g, k) has no zero, every solution is A g + B k with constants A, B.
   - `wr_loc_ne_zero`: W(loc₁, loc₂) = (1 − t)^(−σ−1) V(t) with V continuous at 1 and V(1) = σ, so for σ ≠ 0 the
-    Wronskian has no zero on some (1 − δ, 1). Abel's formula is not needed.
+    Wronskian has no zero on some (1 − δ, 1). DLMF 15.10.5 gives V(t) = σ t^(−c); only V(1) is used, and Abel's
+    formula is not needed.
   - `connection`: if σ ≠ 0 and no parameter of ₂F₁(a, b; c; ·), ₂F₁(a, b; σ + 1; ·) and ₂F₁(c − a, c − b; 1 − σ; ·)
     is a non-positive integer, then near t = 1⁻, for some constant A,
     ₂F₁(a, b; c; t) = A ₂F₁(a, b; σ + 1; 1 − t) + C (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t)
-    (A&S 15.3.6, DLMF 15.8.4). The coefficient C comes from `coeff_unique`.
+    (DLMF 15.10.21, with loc₁ and loc₂ the w₃ and w₄ of 15.10.13 and 15.10.14; the paper cites it as DLMF 15.8.4;
+    A&S 15.3.6). The coefficient C comes from `coeff_unique`, the limit of DLMF 15.4.23, not from Gauss's sum.
   - For α, β, κ with Im s ≠ 0: `lightcone_connection`, the same with the coefficient C(n, s) of (1 − t)^(n/2−1−s),
     and `lightcone_connection_y`, the form of y = x ₂F₁(α, β; κ; x²) near x = 1⁻. These meet the hypothesis of
     `lightcone_coeff_unique`, so C(n, s) is the coefficient of the light-cone branch without a condition.
+- Row 5, the selection at x = 0 (`Proposition2Selection.lean`), by Abel's identity (DLMF 1.13.5) for row 3's
+  equation: for n ≥ 2, μ W(f, g) is constant on 0 < x < 1 for any two solutions, with
+  μ(x) = x^(n−2)(1 − x²)^(2+s−n/2) (`abel_Y`). Let y_r = x ₂F₁(α, β; κ; x²) and Im s ≠ 0.
+  - `basis`: for n ≥ 2, x loc₁(x²) and x loc₂(x²) solve row 3's equation, and their Wronskian has no zero on
+    0 < x < 1 (`wr_loc_ne_zero` near x = 1, then `abel_Y`).
+  - `selection_of_tendsto`: a solution y with μ W(y_r, y) → 0 as x → 0⁺ is C y_r on 0 < x < 1, with y′ = C y_r′.
+  - The paper's regularity for n > 2 is read as y and y′ bounded near 0⁺ (`selection`, n ≥ 3, where μ(0) = 0). Its
+    parity for n = 2 is read as y odd and continuous at x = 0, with y′ bounded near 0⁺ (`selection_odd`, n ≥ 2, from
+    `selection_zero`: y → 0 and y′ bounded). Continuity at x = 0 comes from condition (i) of the paper's DSS problem
+    (regular at the centre), so its n = 2 step uses regularity and parity together. Parity alone does not select: at
+    n = 2, sign(x)(1 − |x|)^(−s) is odd and equals the solution (1 − x)^(−s) on 0 < x < 1 (`ysol_two`), which tends
+    to 1 at 0⁺ while every C y_r tends to 0 (`selection_two_control`).
 
-Not proved for row 5: Gauss's sum for the first coefficient A, which Proposition 2 does not use, and the step at x = 0
-that selects x ₂F₁(α, β; κ; x²) among the solutions (regularity for n > 2, parity for n = 2). `coeff_unique_control`
+The route of row 5 is the classical one: Cramer's rule with the Wronskian and Abel's identity, and the coefficient from
+the limit rather than from Gauss's sum. Only its proof in Lean is done here.
+
+Not proved for row 5: Gauss's sum for the first coefficient A, which Proposition 2 does not use. `coeff_unique_control`
 shows that `coeff_unique`'s hypotheses can be met (at a = b = c = 1, where ₂F₁ = (1 − t)⁻¹).
 
 Every row has a control proved false: C(2, −1) = 0 (α = 0), the reduction with n − 1 for n − 2, κ = n/2 in
@@ -281,9 +298,12 @@ exponent σ + 1, the Γ quotient inverted, c + j + 1 in the m-th derivative, the
 (where Mathlib's ₂F₁ is 0), the point x = 1/2, and `coeff_unique` without h₂(1) = 1. The connection formula has three:
 σ = 0 in `wr_loc_ne_zero` (at a = b = 1, c = 2, where loc₁ = loc₂ and W ≡ 0), `span_of_wr` without W ≠ 0 (at a = 0,
 b = −1, c = 0, where t solves the equation but is no combination of g = k = 1) and the coefficient doubled in
-`connection` (at a = b = 1, c = 3/2). `review/MustFail1135c.lean` restates 52 of the lemmas of `Proposition2.lean`
-with breaks under the true proof scripts (61 errors), and `review/MustFail1135d.lean` all 26 of
-`Proposition2Connection.lean` (34 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+`connection` (at a = b = 1, c = 3/2). The selection has two: `selection_control` (no condition at x = 0: x loc₁(x²)
+and x loc₂(x²) are not both multiples of y_r) and `selection_two_control` (at n = 2, (1 − x)^(−s) solves the equation
+with y and y′ bounded near 0⁺ and tends to 1, so `selection` needs n ≥ 3). `review/MustFail1135c.lean` restates 52 of
+the lemmas of `Proposition2.lean` with breaks under the true proof scripts (61 errors), `review/MustFail1135d.lean`
+all 26 of `Proposition2Connection.lean` (34 errors) and `review/MustFail1135e.lean` all 28 of
+`Proposition2Selection.lean` (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

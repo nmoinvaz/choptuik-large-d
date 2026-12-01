@@ -8,19 +8,25 @@ local solutions at t = 1, with σ = a + b − c,
 loc₁(t) = ₂F₁(a, b; σ + 1; 1 − t) and loc₂(t) = (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t)
 (`sol_F`, `sol_loc₁`, `sol_loc₂`, from row 4's `hasDerivAt_F` and `gauss_F`). This file proves:
 
-1. Cramer's rule: for two solutions, t(1 − t)W' = −(c − (a + b + 1)t)W for their Wronskian W (`wr_deriv`), so on an
-   open preconnected I ⊆ (0, 1) where W(g, k) ≠ 0, every solution is A g + B k with constant A, B (`span_of_wr`);
-2. W(loc₁, loc₂) = (1 − t)^(−σ−1) V(t), with V continuous at 1 and V(1) = σ (`wr_loc_eq`, `wrV_one`); so for σ ≠ 0
-   the Wronskian has no zero on (1 − δ, 1) for some δ > 0 (`wr_loc_ne_zero`), without Abel's formula;
-3. the connection formula (DLMF 15.8.4, A&S 15.3.6) with its singular coefficient: if σ ≠ 0 and no parameter of
-   the three ₂F₁ is a non-positive integer, then near t = 1⁻, for some constant A,
+1. Cramer's rule: for two solutions, t(1 − t)W' = −(c − (a + b + 1)t)W for their Wronskian W = f g' − f' g
+   (`wr_deriv`; W as in DLMF 1.13.4, and Abel's identity, DLMF 1.13.5, integrates this equation), so on an open
+   preconnected I ⊆ (0, 1) where W(g, k) ≠ 0, every solution is A g + B k with constant A, B (`span_of_wr`);
+2. W(loc₁, loc₂) = (1 − t)^(−σ−1) V(t), with V continuous at 1 and V(1) = σ (`wr_loc_eq`, `wrV_one`; DLMF 15.10.5
+   gives V(t) = σ t^(−c)); so for σ ≠ 0 the Wronskian has no zero on (1 − δ, 1) for some δ > 0 (`wr_loc_ne_zero`),
+   without Abel's formula;
+3. the connection formula (DLMF 15.10.21, with loc₁ and loc₂ the w₃ and w₄ of 15.10.13 and 15.10.14; the paper
+   cites it as DLMF 15.8.4; A&S 15.3.6) with its singular coefficient: if σ ≠ 0 and no parameter of the three ₂F₁ is
+   a non-positive integer, then near t = 1⁻, for some constant A,
    ₂F₁(a, b; c; t) = A ₂F₁(a, b; σ + 1; 1 − t) + Γ(c)Γ(σ)/(Γ(a)Γ(b)) (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t)
-   (`connection`, from 1, 2 and `coeff_unique`);
+   (`connection`, from 1, 2 and `coeff_unique`, whose coefficient is the limit of DLMF 15.4.23, not Gauss's sum);
 4. for α = (1 + s)/2, β = (2 + s)/2, κ = (n + 1)/2 and Im s ≠ 0, the same with the coefficient C(n, s) of
    (1 − t)^(n/2−1−s) (`lightcone_connection`), and for y = x ₂F₁(α, β; κ; x²) near x = 1⁻ (`lightcone_connection_y`).
 
 So the hypothesis of `lightcone_coeff_unique` holds. Not proved: the first coefficient A (Gauss's sum,
 DLMF 15.8.4 gives Γ(c)Γ(−σ)/(Γ(c − a)Γ(c − b))), which Proposition 2 does not use.
+
+The route is the classical one: Cramer's rule with the Wronskian of the local solutions, and the coefficient from the
+limit rather than from Gauss's sum. Only its proof in Lean is done here.
 
 Controls, false statements proved false: `wr_loc_control` (σ = 0, at a = b = 1, c = 2, where loc₁ = loc₂ and W ≡ 0),
 `span_of_wr_control` (W ≠ 0 dropped: at a = 0, b = −1, c = 0 the constants and t solve the equation, and t is not
