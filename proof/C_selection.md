@@ -795,11 +795,11 @@ $`\Sigma^+_n`$ contains:
 It avoids the singular points x = 0 (an endpoint), ±1, and x = c(x) ≈ n/F² beyond R_n.
 
 **Lemma B8.1 (progressive paths; proved).** For x ∈ $`\Sigma^+_n`$ let P_x be the path from 0 along the ray arg = α to radius
-|x|, followed by the arc of radius |x| clockwise to arg x. Then P_x ⊂ $`\Sigma^+_n`$, and Re Φ is non-decreasing along P_x.
+|x|, followed by the arc of radius |x| clockwise to arg x. Then P_x ∖ {0} ⊂ $`\Sigma^+_n`$, and Re Φ is non-decreasing along P_x.
 
 *Proof.* Write r = |x| and $`Q = \lvert 1 - x^2\rvert^2 = 1 - 2r^2\cos 2\varphi + r^4`$, so that $`\mathrm{Re}\,\Phi = \ln r - \tfrac14\ln Q`$.
-- On the ray φ = α, $`\partial_r\mathrm{Re}\,\Phi = (1 - r^2\cos 2\alpha)/(rQ) \gt 0`$, since cos 2α \< 0. This is where α > π/4 is used, the
-  boomerang condition.
+- On the ray φ = α, $`\partial_r\mathrm{Re}\,\Phi = (1 - r^2\cos 2\alpha)/(rQ) \gt 0`$, since cos 2α \< 0. Here α ≥ π/4 would do; α > π/4,
+  the boomerang condition, is what puts the directions arg u ∈ (π/2, π/2 + κ] in $`\Sigma^+_n`$.
 - On the arc, $`\partial_\varphi\mathrm{Re}\,\Phi = -r^2\sin 2\varphi/Q \lt 0`$ for 0 \< φ \< π/2. So Re Φ increases as φ decreases from α.
 - For r near 1 the arc stops at arg x before reaching the disc |x − 1| \< δ/2, because that disc lies at smaller
   arguments.

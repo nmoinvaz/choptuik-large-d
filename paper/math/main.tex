@@ -1095,14 +1095,14 @@ beyond $R_n$.
 
 \begin{lemnamed}{B8.1 (progressive paths)}\label{lem:B81}
 For $x \in \mathcal D^+_n$ let $P_x$ be the path from $0$ along the ray $\arg x = \alpha_B$ to radius $|x|$, followed by the arc of
-radius $|x|$ clockwise to $\arg x$. Then $P_x \subset \mathcal D^+_n$, and $\re\Phi$ is non-decreasing along $P_x$; so is the
+radius $|x|$ clockwise to $\arg x$. Then $P_x \setminus \{0\} \subset \mathcal D^+_n$, and $\re\Phi$ is non-decreasing along $P_x$; so is the
 real part of the $b$-mode phase $\ln x$.
 \end{lemnamed}
 
 \begin{proof}
 Write $r = |x|$, $\varphi = \arg x$ and $Q = |1 - x^2|^2 = 1 - 2r^2\cos 2\varphi + r^4$, so that $\re\Phi = \ln r - \tfrac14\ln Q$.
-On the ray $\varphi = \alpha_B$, $\partial_r\re\Phi = (1 - r^2\cos 2\alpha_B)/(rQ) > 0$, since $\cos 2\alpha_B < 0$ (this is where
-$\alpha_B > \pi/4$ is used). On the arc, $\partial_\varphi\re\Phi = -r^2\sin 2\varphi/Q < 0$ for $0 < \varphi < \pi/2$, so $\re\Phi$
+On the ray $\varphi = \alpha_B$, $\partial_r\re\Phi = (1 - r^2\cos 2\alpha_B)/(rQ) > 0$, since $\cos 2\alpha_B < 0$ ($\alpha_B \ge \pi/4$
+would do here; $\alpha_B > \pi/4$ is what puts the directions $\arg z \in (\pi/2, \pi/2 + \vartheta_0]$ in $\mathcal D^+_n$). On the arc, $\partial_\varphi\re\Phi = -r^2\sin 2\varphi/Q < 0$ for $0 < \varphi < \pi/2$, so $\re\Phi$
 increases as $\varphi$ decreases from $\alpha_B$. Since $|re^{\iu\varphi} - 1|$ increases with $\varphi \in [0,\pi]$, the arc
 from $\alpha_B$ down to $\arg x$ stays outside the disc $|x - 1| < \delta/2$ whenever its endpoint $x$ does. Finally
 $\re\ln x = \ln r$ is constant on the arc and increasing on the ray.
