@@ -1169,16 +1169,20 @@ $t = 0$ vanishes. (3) Substituting the ansatz for $a$, the transport cancels exa
 $r' = e^{-n\psi}U^{-1}\mathcal Qv = t\,U^{-1}\mathcal Q\mathcal R U\,(\mathbf k+r)/(n\ell) + O(t/n^2)$. With $U(t) = t^{\mathcal T_0}(I + O(t))$, the
 entries of $U^{-1}(\mathcal Q\mathcal R)U$ are $O(t^{-\rho})$, where $\rho$ is the largest difference of the real parts of the
 eigenvalues of $\mathcal T_0$: $\rho = 0$ untruncated and $\rho < 0.02$ in the truncations. So
-$|r'| \le C_2\,t^{1-\rho}(|\mathbf k| + |r|)/n$, which is integrable at $0$. (4) With $r(t_0) = 0$, Gronwall's inequality gives
-$|r(t)| \le |\mathbf k|\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C|\mathbf k|/n$ uniformly up to $t = 0$.
+$|r'(t)| \le C_2\,t^{1-\rho}\big(|\mathbf k| + \sup_{(0,t]}|r|\big)/n$, which is integrable at $0$; the supremum enters because
+$v(t)$ is an integral over $(0, t]$. (4) With $r(0) = 0$, Gronwall's inequality for the running maximum of $|r|$ gives
+$|r(t)| \le |\mathbf k|\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C|\mathbf k|/n$ uniformly on $(0, t_0]$. The amplitude at $t_0$ is
+$\mathbf k + r(t_0)$, and $\mathbf k \mapsto r(t_0)$ is linear with norm at most $C/n$. The phase, the cancellation, the bound and
+the Gronwall step are proved in Lean (\repo{lean/DSS/LemmaB6P.lean}).
 \end{proof}
 
-As $t \to 0$, $a \sim t^{n\ell(0)}t^{\mathcal T_0}(\mathbf k + r(0))$, the Frobenius branch with $\Lambda_\mu = n/2 + $ (eigenvalues of
+As $t \to 0$, $a \sim t^{n\ell(0)}t^{\mathcal T_0}\mathbf k$, the Frobenius branch with $\Lambda_\mu = n/2 + $ (eigenvalues of
 $\mathcal T_0$). This gives:
 
 \begin{lemnamed}{B6($M$) (light-cone matching)}\label{lem:B6}
 The exact solution of the linearized $M$-harmonic system that agrees at $t_0$ with the WKB fast mode of label harmonic $\mu$
-equals $k_{n,\mu}\phi_\mu$ plus a solution analytic at $x = 1$, where $\phi_\mu = (1-x)^{\Lambda_\mu}(e_\mu + O(1-x))$ is the unique
+equals $k_{n,\mu}\phi_\mu$ plus $O(1/n)$ multiples of the other branches $\phi_\nu$, $\nu \ne \mu$, plus a solution analytic at
+$x = 1$, where $\phi_\mu = (1-x)^{\Lambda_\mu}(e_\mu + O(1-x))$ is the unique
 (by non-resonance) singular Frobenius branch, and $k_{n,\mu} = k^{(0)}_\mu(1 + O(1/n))$ with $k^{(0)}_\mu \ne 0$ explicit from the
 transport. In the linear case the identification is exact (Propositions~\ref{prop:2}--\ref{prop:3}).
 \end{lemnamed}
@@ -2309,6 +2313,7 @@ Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations 
 Lemma~\ref{lem:B51}(1)--(2) & \repo{LemmaB51.lean} & items (3) and (4) are not proved \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
 Lemma~\ref{lem:sigma1}, its tail's identities & \repo{DarbouxSigma.lean} & the remainder bounds and the enclosure itself \\
+Lemma~\ref{lem:B6p}, its bounds & \repo{LemmaB6P.lean} & the existence of the solution, $U = t^{\mathcal T_0}(I + O(t))$ and the bound on $r'$ \\
 Theorem~\ref{thm:A}, step (iv) & \repo{Krawczyk.lean}\newline\repo{M1capd.lean}\newline\repo{M1arb.lean} & the enclosures of
 $g(\hx)$ and $J(X)$ \\
 \bottomrule

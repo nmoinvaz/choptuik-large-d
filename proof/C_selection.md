@@ -935,12 +935,16 @@ with C depending only on M, F, ω and t₀.
    - The entries of $`U(t)^{-1}(QR)\,U(t)`$ are $`O(t^{-\rho})`$, with ρ the largest difference of the real parts of the eigenvalues of
      𝓣₀.
    - ρ = 0 untruncated and ρ < 0.02 in the truncations.
-   - So $`\lvert r'\rvert \le C_2\,t^{1-\rho}(\lvert c\rvert + \lvert r\rvert)/n`$, which is integrable at 0.
-4. **Gronwall.** With r(t₀) = 0, $`\lvert r(t)\rvert \le \lvert c\rvert\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C\lvert c\rvert/n`$, uniformly up to t = 0. $`\square`$
+   - So $`\lvert r'(t)\rvert \le C_2\,t^{1-\rho}(\lvert c\rvert + \sup_{(0,t]}\lvert r\rvert)/n`$, which is integrable at 0; the supremum
+     enters because v(t) is an integral over (0, t].
+4. **Gronwall.** With r(0) = 0, Gronwall's inequality for the running maximum of |r| gives
+   $`\lvert r(t)\rvert \le \lvert c\rvert\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C\lvert c\rvert/n`$, uniformly on (0, t₀]. The amplitude at t₀ is
+   c + r(t₀). (Pinning r(t₀) = 0 instead fails: the pinned solution need not exist; proof/FORMAL.md row 15.) $`\square`$
 
 **Consequence: B6 holds for each fixed M.**
-- As t → 0, $`a \sim t^{n\ell(0)}\,t^{\mathcal T_0}(c + r(0))`$. This is the Frobenius branch with Λ_μ = n/2 + (eigenvalues of 𝓣₀).
-- So the exact solution that agrees with the WKB mode at t₀ equals $`k_{n,\mu}\phi_\mu`$ plus a solution analytic at x = 1, with
+- As t → 0, $`a \sim t^{n\ell(0)}\,t^{\mathcal T_0}c`$. This is the Frobenius branch with Λ_μ = n/2 + (eigenvalues of 𝓣₀).
+- So the exact solution that agrees with the WKB mode at t₀ equals $`k_{n,\mu}\phi_\mu`$ plus O(1/n) multiples of the other branches φ_ν, ν ≠ μ, plus a solution analytic at
+  x = 1, with
   $`k_{n,\mu} = k^{(0)}_\mu(1 + O(1/n))`$.
 - Non-resonance makes the singular branch unique.
 - What remains is the routine block-diagonalization of the order-n part on [t₀, 1 − δ] by an analytic transformation
