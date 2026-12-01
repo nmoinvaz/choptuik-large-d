@@ -142,7 +142,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135) | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
-| 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp`) | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M | medium: this change of variables carries the whole γ∞ = 1/2 argument |
+| 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), done (#1135); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
@@ -572,6 +572,34 @@ all 63 lemmas with breaks under the true proof scripts (80 errors). Every theore
 and Quot.sound. An independent check in mpmath (raw `I1135-mac/row14/check_b8.py`) samples Re Φ along 200 random
 paths P_x, finds the zeros of Re Φ on circles by bisection, and evaluates Im χ⁺ at random points of Σ⁺; it shares
 only Φ's formula with the Lean proof.
+
+Row 9 is proved in `lean/DSS/HeatForm.lean` with Mathlib v4.34.1 (#1135), for GAMMA.md §3 and Proposition 5(i) of
+paper/math. The fields y, σ, c of (ξ, θ) are functions on ℝ², differentiable there as maps of the pair, with partial
+derivatives along the coordinate lines. The map is s = ρ²/2, ξ = ρ/(−t), θ = −ω ln(−t) on s > 0, t < 0, and the heat
+fields are Y = y/√s, S = σ/(√2 s), C = c composed with it.
+
+- `hasDerivAt_comp_t`, `hasDerivAt_comp_s`, `L_eq_rho_dt`, `xi_dxi_eq`: the chain rule for f(ξ(s, t), θ(t)), so that
+  L = ρ∂_t at fixed ρ and ξ∂_ξ = 2s∂_s = ρ∂_ρ at fixed t.
+- `E1_eq`, `E2_eq`, `E3_eq`: the inner residuals are √2 s, 2s√s and 2s times the heat residuals Y_t − CS,
+  S_t − C(Y_s + Y³/4) and C_s − CY²/4, at every s > 0, t < 0 and every ω. `inner_iff_heat_at`: so the inner system
+  holds at (ξ, θ) exactly when the heat system holds at (s, t).
+- `xi_sq`, `th_tq`, `sq_xi`, `tq_th`: for ω ≠ 0 the map is a bijection of the quadrant onto ξ > 0, with inverse
+  s = (ξe^{−θ/ω})²/2, t = −e^{−θ/ω}.
+- `inner_iff_heat`: for ω ≠ 0 and y, σ, c differentiable on ξ > 0, the inner system holds on ξ > 0 if and only if the
+  heat system holds on the quadrant. `heat_iff_inner`: every triple Y, S, C differentiable on the quadrant is the heat
+  form of y = √s Y, σ = √2 s S, c = C, which are differentiable on ξ > 0, and it solves the heat system exactly when
+  they solve the inner system.
+- `heat_eq`: where C ≠ 0, the heat system gives Y_s = C⁻¹∂_t(C⁻¹∂_t Y) − Y³/4.
+
+Not proved for row 9: the inner system itself (the large-D limit of the field equations), the symmetries of the heat
+system listed in Proposition 5(i), and parts (ii)–(iii) (row 10). Controls proved false: with θ = +ω ln(−t), ρ∂_t is
+not L (`control_theta_sign`); with σ = sS, E1 is not √2 s A1 (`control_no_sqrt2`); with Y³/2 in the second equation,
+E2 is not 2s√s times its residual (`control_cubic`); ξ∂_ξ is not s∂_s (`control_s_scale`); and at ω = 0 the
+equivalence fails, since θ(t) = 0 and the heat fields see c only on θ = 0 (`control_omega_zero`).
+`review/MustFail1135p.lean` restates all 42 theorems with breaks under the true proof scripts (47 errors). Every
+theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
+`I1135-mac/row9/check_heat.py`) differentiates concrete fields with random coefficients numerically on both sides of the
+map at 300 random points; it shares only the residuals and the map with the Lean proof.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
