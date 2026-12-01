@@ -536,6 +536,122 @@ theorem fam_c {ω : ℝ} (hω : ω ≠ 0) {P : ℝ → ℝ} {c : ℝ → ℝ →
   field_simp
   ring
 
+/-- The family derivatives and the linearized equations together: along T_ε = t + εη the inner fields move by
+e^{2τ}Φ, and Φ solves the linearized inner equations at λ = 2. -/
+theorem mode2_family {ω : ℝ} (hω : ω ≠ 0) {P : ℝ → ℝ} {y σ c : ℝ → ℝ → ℝ} (hy : C2 y) (hσ : C2 σ) (hc : C2 c)
+    (h : Inner ω y σ c) {ξ θ : ℝ} (hξ : 0 < ξ) (hP : DifferentiableAt ℝ P θ) :
+    HasDerivAt (fun ε => toY ω (Yr ε (Teps ω P ε) (Yh ω y)) ξ θ) (Real.exp (2 * θ / ω) * Phy ω P y ξ θ) 0 ∧
+      HasDerivAt (fun ε => toS ω (Yr ε (Teps ω P ε) (Sh ω σ)) ξ θ) (Real.exp (2 * θ / ω) * Phs ω P σ ξ θ) 0 ∧
+        HasDerivAt (fun ε => toC ω (Cr ε (Teps ω P ε) (Ch ω c)) ξ θ)
+          (Real.exp (2 * θ / ω) * Phc ω P c ξ θ) 0 ∧
+          LinE1 ω 2 σ c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ = 0 ∧
+            LinE2 ω 2 y c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ = 0 ∧
+              LinE3 y c (Phy ω P y) (Phc ω P c) ξ θ = 0 := by
+  have e : ∀ a : ℝ, a / tq ω θ ^ 2 = Real.exp (2 * θ / ω) * a := fun a => by
+    rw [← inv_tq_sq, div_eq_mul_one_div, mul_comm]
+  have d : ∀ {f : ℝ → ℝ → ℝ}, C2 f → DifferentiableAt ℝ (U2 f) (ξ, θ) := fun hf =>
+    (cdAt hf hξ).differentiableAt (by norm_num)
+  refine ⟨?_, ?_, ?_, mode2 hy hσ hc h hξ hP⟩
+  · rw [← e]
+    exact fam_y hω P hξ (d hy)
+  · rw [← e]
+    exact fam_s hω P hξ (d hσ)
+  · rw [← e]
+    exact fam_c hω hξ (d hc) hP
+
+/-! ## 6. The linearization -/
+
+/-- (f + εe^{λτ}u)(ξ, θ), τ = θ/ω. -/
+def pert (ω l ε : ℝ) (f u : ℝ → ℝ → ℝ) (ξ θ : ℝ) : ℝ := f ξ θ + ε * (Real.exp (l * θ / ω) * u ξ θ)
+
+theorem lps {f : ℝ → ℝ → ℝ} {ξ θ : ℝ} (h : DifferentiableAt ℝ (U2 f) (ξ, θ)) :
+    HasDerivAt (fun x => f x θ) (ps f ξ θ) ξ := by
+  have d := line_s h
+  rw [show ps f ξ θ = fderiv ℝ (U2 f) (ξ, θ) (1, 0) from d.deriv]
+  exact d
+
+theorem lpt {f : ℝ → ℝ → ℝ} {ξ θ : ℝ} (h : DifferentiableAt ℝ (U2 f) (ξ, θ)) :
+    HasDerivAt (fun x => f ξ x) (pt f ξ θ) θ := by
+  have d := line_t h
+  rw [show pt f ξ θ = fderiv ℝ (U2 f) (ξ, θ) (0, 1) from d.deriv]
+  exact d
+
+theorem hasDerivAt_expl (ω l θ : ℝ) :
+    HasDerivAt (fun x => Real.exp (l * x / ω)) (Real.exp (l * θ / ω) * (l / ω)) θ :=
+  ((((hasDerivAt_id' θ).const_mul l).div_const ω).exp).congr_deriv (by ring)
+
+theorem ps_pert {ω l ε : ℝ} {f u : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hf : DifferentiableAt ℝ (U2 f) (ξ, θ))
+    (hu : DifferentiableAt ℝ (U2 u) (ξ, θ)) :
+    ps (pert ω l ε f u) ξ θ = ps f ξ θ + ε * (Real.exp (l * θ / ω) * ps u ξ θ) :=
+  ((lps hf).add (((lps hu).const_mul (Real.exp (l * θ / ω))).const_mul ε)).deriv
+
+theorem pt_pert {ω l ε : ℝ} {f u : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hf : DifferentiableAt ℝ (U2 f) (ξ, θ))
+    (hu : DifferentiableAt ℝ (U2 u) (ξ, θ)) :
+    pt (pert ω l ε f u) ξ θ = pt f ξ θ + ε * (Real.exp (l * θ / ω) * (l / ω * u ξ θ + pt u ξ θ)) := by
+  have h := (lpt hf).add (((hasDerivAt_expl ω l θ).mul (lpt hu)).const_mul ε)
+  rw [show pt (pert ω l ε f u) ξ θ = deriv (fun x => f ξ x + ε * (Real.exp (l * x / ω) * u ξ x)) θ from rfl]
+  exact (h.congr_deriv (by ring)).deriv
+
+theorem aff (a b : ℝ) : HasDerivAt (fun ε : ℝ => a + ε * b) b 0 := by
+  simpa using ((hasDerivAt_id' (0 : ℝ)).mul_const b).const_add a
+
+/-- LinE1 is the linearization of E1: e^{λτ}LinE1 is the ε-derivative at 0 of E1 at (y, σ, c) + εe^{λτ}(u, v, w). -/
+theorem lin_E1 {ω l : ℝ} (hω : ω ≠ 0) {y σ c u v w : ℝ → ℝ → ℝ} {ξ θ : ℝ}
+    (hy : DifferentiableAt ℝ (U2 y) (ξ, θ)) (hu : DifferentiableAt ℝ (U2 u) (ξ, θ)) :
+    HasDerivAt (fun ε => E1 ω (pert ω l ε y u) (pert ω l ε σ v) (pert ω l ε c w) ξ θ)
+      (Real.exp (l * θ / ω) * LinE1 ω l σ c u v w ξ θ) 0 := by
+  have hf : (fun ε => E1 ω (pert ω l ε y u) (pert ω l ε σ v) (pert ω l ε c w) ξ θ) = fun ε =>
+      ξ ^ 2 * (ps y ξ θ + ε * (Real.exp (l * θ / ω) * ps u ξ θ)) +
+        ω * ξ * (pt y ξ θ + ε * (Real.exp (l * θ / ω) * (l / ω * u ξ θ + pt u ξ θ))) -
+        (c ξ θ + ε * (Real.exp (l * θ / ω) * w ξ θ)) * (σ ξ θ + ε * (Real.exp (l * θ / ω) * v ξ θ)) := by
+    funext ε
+    simp only [E1, L, ps_pert hy hu, pt_pert hy hu, pert]
+  rw [hf]
+  refine ((((aff _ _).const_mul _).add ((aff _ _).const_mul _)).sub ((aff _ _).mul (aff _ _))).congr_deriv ?_
+  simp only [LinE1, L, zero_mul, add_zero]
+  field_simp
+  ring
+
+/-- LinE2 is the linearization of E2. -/
+theorem lin_E2 {ω l : ℝ} (hω : ω ≠ 0) {y σ c u v w : ℝ → ℝ → ℝ} {ξ θ : ℝ}
+    (hy : DifferentiableAt ℝ (U2 y) (ξ, θ)) (hσ : DifferentiableAt ℝ (U2 σ) (ξ, θ))
+    (hu : DifferentiableAt ℝ (U2 u) (ξ, θ)) (hv : DifferentiableAt ℝ (U2 v) (ξ, θ)) :
+    HasDerivAt (fun ε => E2 ω (pert ω l ε y u) (pert ω l ε σ v) (pert ω l ε c w) ξ θ)
+      (Real.exp (l * θ / ω) * LinE2 ω l y c u v w ξ θ) 0 := by
+  have hf : (fun ε => E2 ω (pert ω l ε y u) (pert ω l ε σ v) (pert ω l ε c w) ξ θ) = fun ε =>
+      ξ ^ 2 * (ps σ ξ θ + ε * (Real.exp (l * θ / ω) * ps v ξ θ)) +
+        ω * ξ * (pt σ ξ θ + ε * (Real.exp (l * θ / ω) * (l / ω * v ξ θ + pt v ξ θ))) -
+        ((c ξ θ + ε * (Real.exp (l * θ / ω) * w ξ θ)) * (ξ * (ps y ξ θ + ε * (Real.exp (l * θ / ω) * ps u ξ θ))) +
+          (c ξ θ + ε * (Real.exp (l * θ / ω) * w ξ θ)) *
+            ((y ξ θ + ε * (Real.exp (l * θ / ω) * u ξ θ)) * (y ξ θ + ε * (Real.exp (l * θ / ω) * u ξ θ)) / 2 - 1) *
+            (y ξ θ + ε * (Real.exp (l * θ / ω) * u ξ θ))) := by
+    funext ε
+    simp only [E2, L, ps_pert hσ hv, pt_pert hσ hv, ps_pert hy hu, pert]
+    ring
+  rw [hf]
+  refine ((((aff _ _).const_mul _).add ((aff _ _).const_mul _)).sub (((aff _ _).mul ((aff _ _).const_mul _)).add
+    (((aff _ _).mul ((((aff _ _).mul (aff _ _)).div_const 2).sub_const 1)).mul (aff _ _)))).congr_deriv ?_
+  simp only [LinE2, L, Pi.mul_apply, zero_mul, add_zero]
+  field_simp
+  ring
+
+/-- LinE3 is the linearization of E3. -/
+theorem lin_E3 {ω l : ℝ} {y c u w : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hc : DifferentiableAt ℝ (U2 c) (ξ, θ))
+    (hw : DifferentiableAt ℝ (U2 w) (ξ, θ)) :
+    HasDerivAt (fun ε => E3 (pert ω l ε y u) (pert ω l ε c w) ξ θ)
+      (Real.exp (l * θ / ω) * LinE3 y c u w ξ θ) 0 := by
+  have hf : (fun ε => E3 (pert ω l ε y u) (pert ω l ε c w) ξ θ) = fun ε =>
+      ξ * (ps c ξ θ + ε * (Real.exp (l * θ / ω) * ps w ξ θ)) -
+        (c ξ θ + ε * (Real.exp (l * θ / ω) * w ξ θ)) *
+          ((y ξ θ + ε * (Real.exp (l * θ / ω) * u ξ θ)) * (y ξ θ + ε * (Real.exp (l * θ / ω) * u ξ θ))) / 2 := by
+    funext ε
+    simp only [E3, ps_pert hc hw, pert]
+    ring
+  rw [hf]
+  refine (((aff _ _).const_mul _).sub (((aff _ _).mul ((aff _ _).mul (aff _ _))).div_const 2)).congr_deriv ?_
+  simp only [LinE3, Pi.mul_apply, zero_mul, add_zero]
+  ring
+
 end
 
 end DSS.Lambda2Linear
