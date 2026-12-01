@@ -135,10 +135,10 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | # | Result (where) | What the Lean statement would say | Present in Mathlib v4.33.1 | Missing | Effort | Value |
 |---|---|---|---|---|---|---|
 | 1 | Inner linear constant (PROOF.md §2; README, inner problem) | $`2^{-s-1/2}/(\Gamma(\alpha)\Gamma(\beta)) = 1/(\sqrt{2\pi}\,\Gamma(1+s))`$ for every $`s \in \mathbb C`$, with α = (1+s)/2, β = α + 1/2 | `Complex.Gamma_mul_Gamma_add_half`, `Complex.cpow_add` | nothing | S (hours) | low as mathematics; high as the first end-to-end run of a Palomar-layout project here (§5) |
-| 2 | Proposition 2, "C(n,s) is finite and non-zero" | for n ≥ 2, real ω ≠ 0, odd μ, s = iμω: no Γ argument in C(n,s) is a pole, and C(n,s) ≠ 0 | `Complex.Gamma_ne_zero` | nothing | S | low: the substance of Proposition 2 is the connection formula (row 5) |
-| 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M | medium: pins down the algebra behind C(n,s) |
-| 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M | medium; also a natural contribution to Mathlib |
-| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L | high (a headline result), but most of the work is Mathlib infrastructure |
+| 2 | Proposition 2, "C(n,s) is finite and non-zero" | for n ≥ 2, real ω ≠ 0, odd μ, s = iμω: no Γ argument in C(n,s) is a pole, and C(n,s) ≠ 0 | `Complex.Gamma_ne_zero` | nothing | S, done (#1135) | low: the substance of Proposition 2 is the connection formula (row 5) |
+| 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M, done (#1135) | medium: pins down the algebra behind C(n,s) |
+| 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
+| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; in part (#1135): the coefficient as a limit and its uniqueness, not the connection formula | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp` | a light framework for formal series in 1/n | M | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
@@ -237,6 +237,39 @@ Controls proved false: r₁ < r₀ at the physical ω (so B5 needs m ≥ 1), the
 Σ_{2≤j<8} 1/j² > 1/2, and ν/(j₀ − 1) > 1/2 at ν = 5. Each head and whole check fails one unit below its constant, and
 the cover fails without its first entry. `review/MustFail1135b.lean` restates 33 of the lemmas with breaks under the
 true proof scripts (41 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Rows 2–4 and part of row 5 are proved in `lean/DSS/Proposition2.lean` with Mathlib v4.34.1 (#1135), for Proposition 2
+of paper/math with s = iμω, α = (1 + s)/2, β = (2 + s)/2 and κ = (n + 1)/2.
+
+- Row 2, `Cns_ne_zero`: for every n, real ω ≠ 0 and odd μ, no Γ argument of C(n, s) is a pole, and C(n, s) ≠ 0.
+- Row 3, `reduction`: on 0 < x < 1 the difference and sum equations give the second-order equation for y = p − m and
+  the formula for p + m, assuming only first derivatives of p and m. `Lop_gauss`: for y = x w(x²) the operator is 4x³
+  times Gauss's operator at z = x².
+- Row 4: for ‖z‖ < 1 and no parameter a non-positive integer, d/dz ₂F₁(a, b; c; z) = (ab/c) ₂F₁(a + 1, b + 1; c + 1; z)
+  (`hasDerivAt_F`, DLMF 15.5.1, termwise) and ₂F₁ solves Gauss's equation (`gauss_F`). Hence for Im s ≠ 0,
+  y = x ₂F₁(α, β; κ; x²) solves row 3's equation on 0 < x < 1 (`y_solves`).
+- Row 5, without the connection formula. Take σ = a + b − c off the poles and C = Γ(c)Γ(σ)/(Γ(a)Γ(b)).
+  - `abel`: (1 − t)^σ ₂F₁(a, b; c; t) → C as t → 1⁻ when Re σ > 0 (DLMF 15.4.23).
+  - `deriv_limit`: (1 − t)^(σ+m) dᵐ/dtᵐ ₂F₁(a, b; c; t) → C (σ)_m for every m with Re σ + m > 0.
+  - `not_analytic`: ₂F₁ is not analytic at t = 1 from the left.
+  - `coeff_unique`: if ₂F₁ = h₁ + C′ (1 − t)^(−σ) h₂ on a left neighbourhood of 1, with h₁ and h₂ analytic at 1 and
+    h₂(1) = 1, then C′ = C.
+  - For α, β, κ, where σ = s + 1 − n/2 and (1 − t)^(−σ) = (1 − t)^(n/2−1−s): `lightcone_coeff` (the limit is
+    C(n, s) (σ)_m), `y_not_analytic` (y is not analytic at x = 1) and `lightcone_coeff_unique` (C′ = C(n, s)).
+
+Not proved for row 5: that ₂F₁(α, β; κ; t) has the form h₁ + C′ (1 − t)^(−σ) h₂ near t = 1 (the connection formula,
+A&S 15.3.6, DLMF 15.8.4), Gauss's sum for the first coefficient, and the step at x = 0 that selects x ₂F₁(α, β; κ; x²)
+among the solutions (regularity for n > 2, parity for n = 2). So `lightcone_coeff_unique` is conditional on the
+connection formula, its hypothesis. `coeff_unique_control` shows that `coeff_unique`'s hypotheses can be met (at
+a = b = c = 1, where ₂F₁ = (1 − t)⁻¹). Without the form, `lightcone_coeff` still makes C(n, s) the coefficient of the
+singular branch as a limit, and with `Cns_ne_zero` it gives that y is not analytic at the light cone.
+
+Every row has a control proved false: C(2, −1) = 0 (α = 0), the reduction with n − 1 for n − 2, κ = n/2 in
+`Lop_gauss` and κ = (n + 2)/2 in `y_solves`, ab/(c + 1) in the derivative, c + 1 in Gauss's equation, the binomial
+exponent σ + 1, the Γ quotient inverted, c + j + 1 in the m-th derivative, the factor (σ)_m dropped, the right of t = 1
+(where Mathlib's ₂F₁ is 0), the point x = 1/2, and `coeff_unique` without h₂(1) = 1. `review/MustFail1135c.lean`
+restates 52 of the lemmas with breaks under the true proof scripts (61 errors). Every theorem uses only propext,
+Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
