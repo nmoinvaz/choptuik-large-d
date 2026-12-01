@@ -5,6 +5,7 @@
 \usepackage{amsmath,amssymb,mathtools}
 \usepackage{graphicx}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{enumitem}
 \usepackage{xurl}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
@@ -328,7 +329,8 @@ ones at the lower orders, every step above preserves this: products of two odd-h
 products of an odd and an even one are odd-harmonic, and $\partial_\theta$ keeps the harmonic.
 \end{enumerate}
 Polynomials are analytic everywhere, so the light-cone condition holds automatically, and $c(1) = 1$ holds by
-construction. Nothing in the construction constrains $F$, $\omega_0$ or the $\omega_k$.
+construction. Nothing in the construction constrains $F$, $\omega_0$ or the $\omega_k$. Proved in Lean, with
+Lemma~\ref{lem:B1} (\repo{lean/DSS/Proposition1.lean}; Appendix~\ref{app:lean}).
 \end{proof}
 
 The leading-order part of this freedom, any periodic profile with any period, is in~\cite{EckerEckerGrumiller2026}.
@@ -406,7 +408,8 @@ $\kappa - \alpha - \beta$ is not an integer, and Gauss's connection formula~\cit
 \end{multline*}
 applies. The second coefficient is $C(n,s)$. The Gamma function has no zeros, and $\alpha$, $\beta$ and
 $\alpha + \beta - \kappa$ are not poles, because their imaginary parts are $\mu\omega/2$, $\mu\omega/2$ and $\mu\omega$,
-all non-zero.
+all non-zero. Proved in Lean (\repo{lean/DSS/Proposition2.lean}, \repo{Proposition2Connection.lean},
+\repo{Proposition2Selection.lean}; Appendix~\ref{app:lean}).
 \end{proof}
 
 At $40$ digits the formula satisfies the original first-order equations to $10^{-40}$ for $n = 18$--$1000$. For the
@@ -459,7 +462,8 @@ $\omega x\,\partial_\theta$ terms, the $\mp c$ terms, and the gravity terms from
 $x(x\mp c)\,n\Phi'$ and $\tfrac n2 c$. The perturbations of $b$ and $c$, and $G\,\delta p$, are smaller by $1/n$ and drop
 out. Solvability, $(1+x)R_p - (1-x)R_m = 0$, multiplied by $(1+x)/2$, is \eqref{eq:transport}; with
 $G_1 = F^2(1-x^2)$ the gravity terms add up to $-2x^2F^2A$. A first-order equation integrates along its characteristics,
-and $\int (1+x)/(x(1-x^2))\,\dd x = \ln\big(x/(1-x)\big)$ gives the prefactor.
+and $\int (1+x)/(x(1-x^2))\,\dd x = \ln\big(x/(1-x)\big)$ gives the prefactor. Proved in Lean, given the size of
+$\delta b$ and $\delta c$ (\repo{lean/DSS/Proposition3.lean}; Appendix~\ref{app:lean}).
 \end{proof}
 
 Without gravity a harmonic $A = \alpha(x)e^{\iu\mu\theta}$ gives $\alpha = x(1-x)^{-1}(1-x^2)^{-s}$ and
@@ -632,7 +636,7 @@ $\xi$ is $2\pi\iu\,K'(s)\,2F_\mu$ times the recessive (fast) solution, with
 \begin{equation}\label{eq:Kprime}
 K'(s) = \frac{2^{-s-1/2}}{\Gamma(\alpha)\Gamma(\beta)} = \frac{1}{\sqrt{2\pi}\,\Gamma(1+s)}
 \end{equation}
-by the duplication formula; this normalization is checked in ball arithmetic to $1 \pm 3\times10^{-30}$ at two radii and
+by the duplication formula (proved in Lean, \repo{lean/DSS/InnerConstant.lean}); this normalization is checked in ball arithmetic to $1 \pm 3\times10^{-30}$ at two radii and
 two frequencies (\repo{solver/proof/lin\_check.py}). Matching the inner fast mode to the outer one gives the large-$n$
 form of the light-cone coefficient of Proposition~\ref{prop:2}, with $\Lambda = n/2 - 1 - s$:
 \begin{equation}\label{eq:Clarge}
@@ -797,7 +801,8 @@ growth rates.
 
 \begin{proof}
 (i) With $\rho\partial_\rho = 2s\partial_s$ the explicit factors of $\rho$ cancel; this is a direct substitution, done
-symbolically with zero residual (\repo{solver/inner\_pert/heat\_form.py}). No coefficient depends on $s$ or $t$, which
+symbolically with zero residual (\repo{solver/inner\_pert/heat\_form.py}) and proved in Lean
+(\repo{lean/DSS/HeatForm.lean}). No coefficient depends on $s$ or $t$, which
 gives the translations. Under the scaling every term of each equation picks up the same power of $a$. Under
 $t \mapsto T(t)$, $Y$ and $W$ are scalars and $\partial_t$ picks up $T'$, which $c \mapsto T'c$ absorbs.
 
@@ -994,6 +999,7 @@ $c_0 = b_0 = 1$ and the unknowns are truncated, the order-$k$ unknowns enter as 
 $[b_0 B_{k+1}] = B_{k+1}$, $x\partial_x G_k$ and $[c_0(x\partial_x D_k - D_k)] = x\partial_x D_k - D_k$. The forcing
 terms are projections of the products of Proposition~\ref{prop:1}, so they lie in the same classes. Steps (1)--(6) then
 hold as before. Uniqueness holds among truncated fields: without the truncation the $S$ equation fixes only $P_M S_k$.
+Proved in Lean (\repo{lean/DSS/Proposition1.lean}).
 \end{proof}
 
 Write the system as $Y_x = n\,\mathcal F_1(x, Y) + \mathcal F_0(x, Y, \partial_\theta Y)$ with $Y = (p, m, b, c)$ and
@@ -1005,15 +1011,17 @@ On the slow manifold, the Jacobian of $\mathcal F_1$ with respect to $(p, m, b, 
 \[
 \lambda_u = \frac{c^2}{x\,(x^2-c^2)}, \qquad \lambda_b = -\frac1x, \qquad 0, \qquad 0 .
 \]
-The $\lambda_u$ eigenvector is the combination $u = p + m$ (with a $b$-component), the $\lambda_b$ eigenvector is $b - 1$,
-and $v = p - m$ and $c$ are slow. At $c = 1$, $\lambda_u = -\Phi'(x)$, the singulant of Proposition~\ref{prop:3}.
+Read as coordinates (left eigenvectors), with $u = p + m$ and $v = p - m$, $x\,\delta u + 2cp\,\delta b$ moves at the rate
+$\lambda_u$ and $\delta b$ at the rate $\lambda_b$; the eigenvalue $0$ is semisimple, with the directions $\delta v$ and $\delta c$, so
+moving along $v$ or $c$ is slow. The $\lambda_u$ direction, $(\delta u, \delta v) = (2c, 2x)$, moves $v$ as well as $u$. At $c = 1$, $\lambda_u = -\Phi'(x)$, the singulant of Proposition~\ref{prop:3}.
 \end{lemnamed}
 
 \begin{proof}
 The terms of order $n$ contain no $\theta$-derivative, so at leading order they act diagonally on harmonics. Read the
 four right-hand sides off the equations as functions of $(p, m, b, c)$, take the Jacobian, divide by $n$, let
 $n \to \infty$ and set $b = 1$, $m = -p$. The result is the list above (computed symbolically,
-\repo{solver/proof/fast\_eigenvalues.py}).
+\repo{solver/proof/fast\_eigenvalues.py}). Proved in Lean for each harmonic, with both eigenvector bases
+(\repo{lean/DSS/FastEigenvalues.lean}).
 \end{proof}
 
 Consequently there are no turning points on the real axis; $x = 0$ and $x = c(1) = 1$ are doubly singular points of the
@@ -1035,8 +1043,9 @@ holds for the $M$-harmonic model.
 \end{lemnamed}
 
 \begin{proof}
-Direct substitution, done symbolically (\repo{solver/proof/inner\_corrections.py}); projection onto $|\mu| \le M$ commutes
-with every step.
+Direct substitution, done symbolically (\repo{solver/proof/inner\_corrections.py}). The brackets of
+Definition~\ref{def:Mmodel} are linear and the substitution is linear in the fields, so the same computation, with every
+product bracketed, gives the $M$-harmonic case. Proved in Lean (\repo{lean/DSS/LemmaB50.lean}).
 \end{proof}
 
 With $\eta = \tfrac12 y^2$ the leading equations are \eqref{eq:inner}. The $\eta$ equation is singularly perturbed (its
@@ -1075,7 +1084,7 @@ $\sigma$-normalization $n^{1/2}$ and the half-monodromy phase: the large-$n$ for
 and $\Phi = -\tfrac12\ln(1 - x^{-2}) \pm \iu\pi/2$. (2) $nw = -\tfrac n2\ln\big(1 - \tfrac1{nz}\big) = \tfrac n2\sum_{k\ge1}(nz)^{-k}/k$.
 (3) and (4) follow from $\delta m/\delta p = (1-x)/(1+x)$, from \eqref{eq:transportsol}, and from the same continuation as in
 (1); the expansions are printed by \repo{solver/proof/inner\_corrections.py}. Collecting the factors gives
-\eqref{eq:kappa}.
+\eqref{eq:kappa}. Items (1) and (2) are proved in Lean (\repo{lean/DSS/LemmaB51.lean}).
 \end{proof}
 
 The relative correction in (2) is $O(1/(n|z|^2))$, small only for $|z| \gg n^{-1/2}$, i.e.\ $|x| \gg n^{1/4}$; this sets the
@@ -1105,7 +1114,8 @@ On the ray $\varphi = \alpha_B$, $\partial_r\re\Phi = (1 - r^2\cos 2\alpha_B)/(r
 would do here; $\alpha_B > \pi/4$ is what puts the directions $\arg z \in (\pi/2, \pi/2 + \vartheta_0]$ in $\mathcal D^+_n$). On the arc, $\partial_\varphi\re\Phi = -r^2\sin 2\varphi/Q < 0$ for $0 < \varphi < \pi/2$, so $\re\Phi$
 increases as $\varphi$ decreases from $\alpha_B$. Since $|re^{\iu\varphi} - 1|$ increases with $\varphi \in [0,\pi]$, the arc
 from $\alpha_B$ down to $\arg x$ stays outside the disc $|x - 1| < \delta/2$ whenever its endpoint $x$ does. Finally
-$\re\ln x = \ln r$ is constant on the arc and increasing on the ray.
+$\re\ln x = \ln r$ is constant on the arc and increasing on the ray. Proved in Lean, with Lemma B8.2
+(\repo{lean/DSS/LemmaB8.lean}).
 \end{proof}
 
 So every fast Volterra kernel $e^{-n(\Phi(x) - \Phi(x'))}$, with $x'$ before $x$ on $P_x$, has modulus at most $1$; the
@@ -1565,7 +1575,8 @@ K(X) = \hx - Y\,g(\hx) + \big(I - Y\,J(X)\big)(X - \hx) .
 \end{equation}
 If $K(X) \subset \operatorname{int}X$, then $g$ has exactly one zero in $X$ and $Dg$ is non-singular there
 (Krawczyk~\cite{Krawczyk1969}, Moore~\cite{Moore1977}, Neumaier~\cite{Neumaier1990}). The inputs are $g$ at the single point
-$\hx$ and $J$ over the whole box.
+$\hx$ and $J$ over the whole box. This implication, applied to the run's stored enclosures, is proved in Lean
+(\repo{lean/DSS/Krawczyk.lean}, \repo{M1capd.lean}, \repo{M1arb.lean}).
 
 \emph{Results.} With $h = 10^{-9}$ the test passes on the ray--arc path at radius $0.3$, with margins $7.9\times10^{-10}$ and
 $9.2\times10^{-10}$ (out of $10^{-9}$); there $J(X)$ has midpoints $-15.32$, $-103.12$, $90.86$, $-44.09$ and radii $2.7$--$3.5$, about
@@ -2256,6 +2267,9 @@ Lemma~6a and of the disc covering are caught, with the one documented exception 
 re-checked: Lemmas~S, 6b$_0$, 6a and 6b$_1$ of the proof of Theorem~\ref{thm:A} (Section~\ref{sec:thmA} lists what is and is
 not independent), and the enclosure of $\sigma_1$ (Lemma~\ref{lem:sigma1}).
 
+\emph{Proofs in Lean.} Appendix~\ref{app:lean} lists the results that are also proved in Lean~4, with their files and what
+each proof takes as given.
+
 \emph{Checks of the text.} A separate agent wrote a simulated referee report on the combined draft from which this paper
 and its companion~\cite{companion} were split. The citations of that draft were checked against publisher or arXiv
 records, and its novelty claims against the closest prior work, read rather than recalled; the references added since
@@ -2267,6 +2281,38 @@ has reviewed the work, and corrections are welcome.
 \emph{Data and code.} All data, code and derivation scripts are at \url{https://github.com/nmoinvaz/choptuik-large-d}; the
 certificate is reproduced by the commands in \repo{proof/A\_certify.md}, and the statements of the proof roadmap are in
 \repo{PROOF.md} and \repo{proof/}.
+
+% =====================================================================================================
+\appendix
+\section{Proofs in Lean}\label{app:lean}
+
+Each result below is also proved in Lean~4 with Mathlib, in the repository's \repo{lean/DSS/} folder. Every proof uses
+only Lean's three standard axioms, and broken restatements of each are checked to fail to compile. The last column names
+what the proof takes as given; each file's header states it in full.
+
+\begin{center}\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Result & Lean file & Taken as given \\
+\midrule
+Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean} & one projection for every product; it agrees with
+Definition~\ref{def:Mmodel}'s per-product projection by an argument in the file's header \\
+Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean} &
+nothing the proposition uses (Gauss's sum is not proved, and not used) \\
+Proposition~\ref{prop:3} & \repo{Proposition3.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; consequences (i)
+and (iii) \\
+Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean} & the inner system \eqref{eq:inner}; the symmetries listed \\
+$K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
+Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean} & each harmonic separately, not the $M$-harmonic block \\
+Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\
+Lemma~\ref{lem:B51}(1)--(2) & \repo{LemmaB51.lean} & items (3) and (4) are not proved \\
+Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
+Lemma~\ref{lem:sigma1}, its tail's identities & \repo{DarbouxSigma.lean} & the remainder bounds and the enclosure itself \\
+Theorem~\ref{thm:A}, step (iv) & \repo{Krawczyk.lean}\newline\repo{M1capd.lean}\newline\repo{M1arb.lean} & the enclosures of
+$g(\hx)$ and $J(X)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
 
 % =====================================================================================================
 \begin{thebibliography}{99}
