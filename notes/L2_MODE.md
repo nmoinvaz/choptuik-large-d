@@ -243,7 +243,7 @@ W[sY\gamma, sY\psi] = sY\,W^{(0)}[\gamma,\psi],\qquad E^t_t[sY\gamma, sY\psi] = 
 ```
 
 the ℓ = 0 operator (`--first-order`, item 6, exact in sympy). Control: with cos²χ in place of cos 2χ, which is not an
-ℓ = 2 harmonic, the differences are −γ/(2c) and ψ/2. So on the lapse and the scalar the ℓ = 2 problem at n = ∞ is the
+ℓ = 2 harmonic, the differences are ψ/2 in W and −γ/(2c) in E^t_t (proved in Lean, FORMAL.md row 22). So on the lapse and the scalar the ℓ = 2 problem at n = ∞ is the
 ℓ = 0 problem conjugated by sY, which is the review's λ = 2 − ℓ in operator form. Whether the constraint rows allow
 V₁ + V₂ = 0 for every ℓ = 2 perturbation, and not only for the deformation, is not shown here (§8.5).
 
