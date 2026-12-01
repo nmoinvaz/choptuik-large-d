@@ -22,6 +22,7 @@ import DSS.Proposition1
 import DSS.Proposition2
 import DSS.Proposition2Connection
 import DSS.Proposition2Selection
+import DSS.Proposition3
 import DSS.Route3Tail
 import DSS.Route3Weights
 import DSS.L2Operator
