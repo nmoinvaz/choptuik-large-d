@@ -450,6 +450,92 @@ theorem curve {ω : ℝ} (hω : ω ≠ 0) (P : ℝ → ℝ) {f : ℝ → ℝ →
   field_simp
   ring
 
+theorem sq_eq (ω ξ θ : ℝ) : sq ω ξ θ = ξ ^ 2 * tq ω θ ^ 2 / 2 := by
+  simp only [HeatForm.sq, tq]
+  ring
+
+/-- The ε-derivative of y along the family is e^{2τ}Φ_y. -/
+theorem fam_y {ω : ℝ} (hω : ω ≠ 0) (P : ℝ → ℝ) {y : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hξ : 0 < ξ)
+    (hy : DifferentiableAt ℝ (U2 y) (ξ, θ)) :
+    HasDerivAt (fun ε => toY ω (Yr ε (Teps ω P ε) (Yh ω y)) ξ θ) (Phy ω P y ξ θ / tq ω θ ^ 2) 0 := by
+  have hs : 0 < sq ω ξ θ := sq_pos ω θ hξ
+  have hr0 : √(sq ω ξ θ) ≠ 0 := (Real.sqrt_pos.2 hs).ne'
+  have hsq : HasDerivAt (fun ε => √(sq ω ξ θ + ε)) (1 / (2 * √(sq ω ξ θ)) * 1) 0 :=
+    (Real.hasDerivAt_sqrt hs.ne').comp_of_eq 0 ((hasDerivAt_id' 0).const_add _) (add_zero _).symm
+  have hG := (hasDerivAt_const (0 : ℝ) √(sq ω ξ θ)).div hsq (by rw [add_zero]; exact hr0)
+  have e : (fun ε => toY ω (Yr ε (Teps ω P ε) (Yh ω y)) ξ θ) = fun ε =>
+      y (xi (sq ω ξ θ + ε) (Teps ω P ε (tq ω θ))) (th ω (Teps ω P ε (tq ω θ))) *
+        (√(sq ω ξ θ) / √(sq ω ξ θ + ε)) := by
+    funext ε
+    simp only [toY, Yr, Yh]
+    ring
+  rw [e]
+  refine ((curve hω P hξ hy).mul hG).congr_deriv ?_
+  simp only [Teps, zero_mul, add_zero, xi_sq ω θ hξ, th_tq hω θ, Pi.div_apply, Real.sq_sqrt hs.le,
+    div_self hr0]
+  have ht0 : tq ω θ ≠ 0 := (tq_neg ω θ).ne
+  field_simp
+  rw [sq_eq, Phy]
+  field_simp
+  ring
+
+/-- The ε-derivative of σ along the family is e^{2τ}Φ_σ. -/
+theorem fam_s {ω : ℝ} (hω : ω ≠ 0) (P : ℝ → ℝ) {σ : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hξ : 0 < ξ)
+    (hσ : DifferentiableAt ℝ (U2 σ) (ξ, θ)) :
+    HasDerivAt (fun ε => toS ω (Yr ε (Teps ω P ε) (Sh ω σ)) ξ θ) (Phs ω P σ ξ θ / tq ω θ ^ 2) 0 := by
+  have hs : 0 < sq ω ξ θ := sq_pos ω θ hξ
+  have hG := (hasDerivAt_const (0 : ℝ) (sq ω ξ θ)).div ((hasDerivAt_id' 0).const_add (sq ω ξ θ))
+    (by rw [add_zero]; exact hs.ne')
+  have e : (fun ε => toS ω (Yr ε (Teps ω P ε) (Sh ω σ)) ξ θ) = fun ε =>
+      σ (xi (sq ω ξ θ + ε) (Teps ω P ε (tq ω θ))) (th ω (Teps ω P ε (tq ω θ))) *
+        (sq ω ξ θ / (sq ω ξ θ + ε)) := by
+    funext ε
+    simp only [toS, Yr, Sh]
+    by_cases hB : sq ω ξ θ + ε = 0
+    · simp [hB]
+    · field_simp
+  rw [e]
+  refine ((curve hω P hξ hσ).mul hG).congr_deriv ?_
+  simp only [Teps, zero_mul, add_zero, xi_sq ω θ hξ, th_tq hω θ, Pi.div_apply, div_self hs.ne']
+  have ht0 : tq ω θ ≠ 0 := (tq_neg ω θ).ne
+  rw [sq_eq, Phs]
+  field_simp
+  ring
+
+/-- η′(t) = (P + ωP′)/t² at t = t(θ). -/
+theorem hasDerivAt_eta {ω : ℝ} (hω : ω ≠ 0) {P : ℝ → ℝ} {θ : ℝ} (hP : DifferentiableAt ℝ P θ) :
+    HasDerivAt (eta ω P) ((P θ + ω * deriv P θ) / tq ω θ ^ 2) (tq ω θ) := by
+  have ht := tq_neg ω θ
+  have hth : th ω (tq ω θ) = θ := th_tq hω θ
+  have hP' : HasDerivAt P (deriv P θ) (th ω (tq ω θ)) := by
+    rw [hth]
+    exact hP.hasDerivAt
+  refine ((hP'.comp (tq ω θ) (hasDerivAt_th ω ht)).div (hasDerivAt_id' _).neg (neg_ne_zero.2 ht.ne)).congr_deriv ?_
+  simp only [Function.comp_apply, Pi.neg_apply, hth]
+  have ht0 : tq ω θ ≠ 0 := ht.ne
+  field_simp
+  ring
+
+/-- The ε-derivative of c along the family is e^{2τ}Φ_c; it uses P′(θ). -/
+theorem fam_c {ω : ℝ} (hω : ω ≠ 0) {P : ℝ → ℝ} {c : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hξ : 0 < ξ)
+    (hc : DifferentiableAt ℝ (U2 c) (ξ, θ)) (hP : DifferentiableAt ℝ P θ) :
+    HasDerivAt (fun ε => toC ω (Cr ε (Teps ω P ε) (Ch ω c)) ξ θ) (Phc ω P c ξ θ / tq ω θ ^ 2) 0 := by
+  have hTd : ∀ ε, deriv (Teps ω P ε) (tq ω θ) = 1 + ε * ((P θ + ω * deriv P θ) / tq ω θ ^ 2) := fun ε =>
+    ((hasDerivAt_id' _).add ((hasDerivAt_eta hω hP).const_mul ε)).deriv
+  have e : (fun ε => toC ω (Cr ε (Teps ω P ε) (Ch ω c)) ξ θ) = fun ε =>
+      (1 + ε * ((P θ + ω * deriv P θ) / tq ω θ ^ 2)) *
+        c (xi (sq ω ξ θ + ε) (Teps ω P ε (tq ω θ))) (th ω (Teps ω P ε (tq ω θ))) := by
+    funext ε
+    simp only [toC, Cr, Ch]
+    rw [hTd ε]
+  rw [e]
+  refine ((((hasDerivAt_id' 0).mul_const _).const_add 1).mul (curve hω P hξ hc)).congr_deriv ?_
+  simp only [Teps, zero_mul, add_zero, xi_sq ω θ hξ, th_tq hω θ]
+  have ht0 : tq ω θ ≠ 0 := (tq_neg ω θ).ne
+  rw [Phc]
+  field_simp
+  ring
+
 end
 
 end DSS.Lambda2Linear
