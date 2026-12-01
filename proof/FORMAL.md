@@ -145,7 +145,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp`) | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), done (#1135); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
-| 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities | a transcription of the exact equations | S–M | low–medium |
+| 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log` limits at the slit, the log series | nothing | S–M | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | real calculus, monotonicity from the sign of a derivative | nothing | S–M | medium: the domain geometry of layer B, proved by hand here |
 | 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L | medium |
@@ -490,6 +490,33 @@ complex ω, false at ν = 1, ω = i (`control_complex_omega`); δy without the w
 (`control_no_periodic`); and P + ωP′ = +h₀ in the centre condition (`control_gauge_sign`).
 `review/MustFail1135l.lean` restates all 47 lemmas with breaks under the true proof scripts (56 errors).
 Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 12 is proved in `lean/DSS/LemmaB50.lean` with Mathlib v4.34.1 (#1135), for Lemma B5.0 of C_selection §9, with
+the equations of C_selection §1 written with every term on the left.
+
+- `eq_c`, `eq_b`, `eq_y`, `eq_s`: with x = ξ/ν, n = ν⁻², p = (y + νσ)/2, m = (νσ − y)/2, b = 1 + ν²η and ∂_x = ν∂_ξ,
+  the c, b, ν(p − m) and p + m equations are 𝓘 + ν²𝓠₁ + ν⁴𝓠₂ for every ν ≠ 0, with §9's 𝓘 and 𝓠₁; the ν⁴ terms are
+  −η(2η + σ²)/2 for b and cησ for p − m, and there are none for c and p + m. These are identities in jet variables.
+- `outer_jets`, `lemmaB50`: for inner fields y, σ, η, c of (ξ, θ), differentiable where the equations use their
+  derivatives, the outer fields they define have these values and derivatives at x = ξ/ν, so §1's residuals of those
+  fields are the four expansions. `nu_of_n`: with ν = n^(−1/2), ν² = 1/n and ν⁴ = 1/n².
+- `eq_cM`, `eq_bM`, `eq_yM`, `eq_sM`, `model_id`: the same for §1's M-harmonic model, with the fields in any
+  commutative ℝ-algebra and the brackets any two ℝ-linear maps, one for the even results and one for the odd; 𝓘 and
+  the 𝓠 carry the same brackets. With both maps the identity on ℝ the model is §1's equations.
+- `leading_inner`: with η = ½y², 𝓘 = 0 is the README's inner problem.
+
+One sentence of §9 is loose (posted on #1135). "Projection onto |μ| ≤ M commutes with every step" names one range, but
+§1's P_M keeps p and m on the odd harmonics |μ| ≤ M and b and c on the even ones |ν| ≤ M + 1. The proof uses only that
+each bracket is linear, since the substitution is linear in the fields.
+
+Not proved for row 12: the transcription of §1's equations (the trusted step); the model with fields of (x, θ) and
+their derivatives (the model is proved in jet variables, and ∂_x = ν∂_ξ acts on each harmonic as in `outer_jets`); and
+§9's remarks, the slow-manifold reduction of η and the corrections to the inner multipliers. Controls proved false:
+the p − m equation not multiplied by ν (`control_no_nu`) and σ = p + m without √n (`control_unscaled_sigma`), which
+both have a ν⁻¹ term; the b equation without its ν⁴ term (`control_b_quartic`); the c correction with the opposite
+sign (`control_c_sign`); the README's σ equation with c(1 − ½y²)y (`control_readme_sign`); and the model's c identity
+without its projection (`control_model_unprojected`). `review/MustFail1135m.lean` restates all 14 lemmas with breaks
+under the true proof scripts (15 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
