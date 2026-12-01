@@ -21,6 +21,7 @@ import DSS.FactoredBand1
 import DSS.Proposition1
 import DSS.Proposition2
 import DSS.Proposition2Connection
+import DSS.Proposition2Selection
 import DSS.Route3Tail
 import DSS.Route3HeadData
 import DSS.Route3Head
