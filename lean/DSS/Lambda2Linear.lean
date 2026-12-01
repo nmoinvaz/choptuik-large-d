@@ -313,6 +313,143 @@ theorem lin1_eq {ω : ℝ} {P : ℝ → ℝ} {y σ c : ℝ → ℝ → ℝ} (hy 
   field_simp
   ring
 
+theorem lin2_eq {ω : ℝ} {P : ℝ → ℝ} {y σ c : ℝ → ℝ → ℝ} (hy : C2 y) (hσ : C2 σ) (hc : C2 c) {ξ θ : ℝ}
+    (hξ : 0 < ξ) (hP : DifferentiableAt ℝ P θ) :
+    LinE2 ω 2 y c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ =
+      (P θ * ξ + 1 / ξ) * ps (E2 ω y σ c) ξ θ + P θ * ω * pt (E2 ω y σ c) ξ θ +
+        (P θ + ω * deriv P θ - 3 / ξ ^ 2) * E2 ω y σ c ξ θ := by
+  have hξ0 : ξ ≠ 0 := hξ.ne'
+  have y_x := hps (by norm_num) hy (θ := θ) hξ
+  have y_t := hpt (by norm_num) hy (θ := θ) hξ
+  have yx_x := hps one_ne_zero (c1_ps hy) (θ := θ) hξ
+  have yx_t := hpt one_ne_zero (c1_ps hy) (θ := θ) hξ
+  have yt_x := hps one_ne_zero (c1_pt hy) (θ := θ) hξ
+  have s_x := hps (by norm_num) hσ (θ := θ) hξ
+  have s_t := hpt (by norm_num) hσ (θ := θ) hξ
+  have sx_x := hps one_ne_zero (c1_ps hσ) (θ := θ) hξ
+  have sx_t := hpt one_ne_zero (c1_ps hσ) (θ := θ) hξ
+  have st_x := hps one_ne_zero (c1_pt hσ) (θ := θ) hξ
+  have st_t := hpt one_ne_zero (c1_pt hσ) (θ := θ) hξ
+  have c_x := hps (by norm_num) hc (θ := θ) hξ
+  have c_t := hpt (by norm_num) hc (θ := θ) hξ
+  have eYx : ps (Phy ω P y) ξ θ = _ :=
+    (((((hasDerivAt_id' ξ).mul yx_x).sub y_x).div (hasDerivAt_sq_id ξ) (pow_ne_zero 2 hξ0)).add
+      ((((hasDerivAt_id' ξ).mul yx_x).add (yt_x.const_mul ω)).const_mul (P θ))).deriv
+  have eSx : ps (Phs ω P σ) ξ θ = _ :=
+    (((((hasDerivAt_id' ξ).mul sx_x).sub (s_x.const_mul 2)).div (hasDerivAt_sq_id ξ) (pow_ne_zero 2 hξ0)).add
+      ((((hasDerivAt_id' ξ).mul sx_x).add (st_x.const_mul ω)).const_mul (P θ))).deriv
+  have eSt : pt (Phs ω P σ) ξ θ = _ :=
+    ((((sx_t.const_mul ξ).sub (s_t.const_mul 2)).div_const (ξ ^ 2)).add
+      (hP.hasDerivAt.mul ((sx_t.const_mul ξ).add (st_t.const_mul ω)))).deriv
+  have eEx : ps (E2 ω y σ c) ξ θ = _ :=
+    ((((hasDerivAt_sq_id ξ).mul sx_x).add (((hasDerivAt_id' ξ).const_mul ω).mul st_x)).sub
+      ((c_x.mul ((hasDerivAt_id' ξ).mul yx_x)).add
+        ((c_x.mul (((sqD y_x).div_const 2).sub_const 1)).mul y_x))).deriv
+  have eEt : pt (E2 ω y σ c) ξ θ = _ :=
+    (((sx_t.const_mul (ξ ^ 2)).add (st_t.const_mul (ω * ξ))).sub
+      ((c_t.mul (yx_t.const_mul ξ)).add ((c_t.mul (((sqD y_t).div_const 2).sub_const 1)).mul y_t))).deriv
+  simp only [LinE2, L]
+  rw [eYx, eSx, eSt, eEx, eEt]
+  simp only [Phy, Phs, Phc, Xf, E2, L, Pi.mul_apply, Pi.sub_apply, Pi.add_apply, comm2 hy hξ, comm2 hσ hξ]
+  field_simp
+  ring
+
+theorem lin3_eq {ω : ℝ} {P : ℝ → ℝ} {y c : ℝ → ℝ → ℝ} (hy : C2 y) (hc : C2 c) {ξ θ : ℝ} (hξ : 0 < ξ) :
+    LinE3 y c (Phy ω P y) (Phc ω P c) ξ θ =
+      (P θ * ξ + 1 / ξ) * ps (E3 y c) ξ θ + P θ * ω * pt (E3 y c) ξ θ +
+        (P θ + ω * deriv P θ - 2 / ξ ^ 2) * E3 y c ξ θ := by
+  have hξ0 : ξ ≠ 0 := hξ.ne'
+  have y_x := hps (by norm_num) hy (θ := θ) hξ
+  have y_t := hpt (by norm_num) hy (θ := θ) hξ
+  have c_x := hps (by norm_num) hc (θ := θ) hξ
+  have c_t := hpt (by norm_num) hc (θ := θ) hξ
+  have cx_x := hps one_ne_zero (c1_ps hc) (θ := θ) hξ
+  have cx_t := hpt one_ne_zero (c1_ps hc) (θ := θ) hξ
+  have ct_x := hps one_ne_zero (c1_pt hc) (θ := θ) hξ
+  have eCx : ps (Phc ω P c) ξ θ = _ :=
+    (((cx_x.div (hasDerivAt_id' ξ) hξ0).add (c_x.const_mul (P θ + ω * deriv P θ))).add
+      ((((hasDerivAt_id' ξ).mul cx_x).add (ct_x.const_mul ω)).const_mul (P θ))).deriv
+  have eEx : ps (E3 y c) ξ θ = _ :=
+    (((hasDerivAt_id' ξ).mul cx_x).sub ((c_x.mul (sqD y_x)).div_const 2)).deriv
+  have eEt : pt (E3 y c) ξ θ = _ :=
+    ((cx_t.const_mul ξ).sub ((c_t.mul (sqD y_t)).div_const 2)).deriv
+  simp only [LinE3]
+  rw [eCx, eEx, eEt]
+  simp only [Phy, Phc, Xf, E3, comm2 hc hξ]
+  field_simp
+  ring
+
+theorem ps_of_zero {g : ℝ → ℝ → ℝ} (h : ∀ ξ θ, 0 < ξ → g ξ θ = 0) {ξ θ : ℝ} (hξ : 0 < ξ) : ps g ξ θ = 0 := by
+  have ev : (fun x => g x θ) =ᶠ[𝓝 ξ] (fun _ => (0 : ℝ)) := by
+    filter_upwards [lt_mem_nhds hξ] with x hx using h x θ hx
+  rw [ps, ev.deriv_eq, deriv_const]
+
+theorem pt_of_zero {g : ℝ → ℝ → ℝ} (h : ∀ ξ θ, 0 < ξ → g ξ θ = 0) {ξ θ : ℝ} (hξ : 0 < ξ) : pt g ξ θ = 0 := by
+  rw [pt, show (fun x => g ξ x) = fun _ => (0 : ℝ) from funext fun x => h ξ x hξ, deriv_const]
+
+/-- **Proposition 5 (ii).** If (y, σ, c) is C² on ξ > 0 and solves the inner system there, and P is differentiable at
+θ, the mode Φ solves the linearized inner equations at λ = 2 at every (ξ, θ) with ξ > 0. -/
+theorem mode2 {ω : ℝ} {P : ℝ → ℝ} {y σ c : ℝ → ℝ → ℝ} (hy : C2 y) (hσ : C2 σ) (hc : C2 c)
+    (h : Inner ω y σ c) {ξ θ : ℝ} (hξ : 0 < ξ) (hP : DifferentiableAt ℝ P θ) :
+    LinE1 ω 2 σ c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ = 0 ∧
+      LinE2 ω 2 y c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ = 0 ∧
+        LinE3 y c (Phy ω P y) (Phc ω P c) ξ θ = 0 := by
+  have h1 : ∀ ξ θ, 0 < ξ → E1 ω y σ c ξ θ = 0 := fun ξ θ hξ => (h ξ θ hξ).1
+  have h2 : ∀ ξ θ, 0 < ξ → E2 ω y σ c ξ θ = 0 := fun ξ θ hξ => (h ξ θ hξ).2.1
+  have h3 : ∀ ξ θ, 0 < ξ → E3 y c ξ θ = 0 := fun ξ θ hξ => (h ξ θ hξ).2.2
+  refine ⟨?_, ?_, ?_⟩
+  · rw [lin1_eq hy hσ hc hξ hP, ps_of_zero h1 hξ, pt_of_zero h1 hξ, h1 ξ θ hξ]
+    ring
+  · rw [lin2_eq hy hσ hc hξ hP, ps_of_zero h2 hξ, pt_of_zero h2 hξ, h2 ξ θ hξ]
+    ring
+  · rw [lin3_eq hy hc hξ, ps_of_zero h3 hξ, pt_of_zero h3 hξ, h3 ξ θ hξ]
+    ring
+
+/-! ## 5. The family -/
+
+/-- η(t) = e^τP(θ) = P(θ(t))/(−t). -/
+def eta (ω : ℝ) (P : ℝ → ℝ) (t : ℝ) : ℝ := P (th ω t) / -t
+
+/-- T_ε(t) = t + εη(t). -/
+def Teps (ω : ℝ) (P : ℝ → ℝ) (ε t : ℝ) : ℝ := t + ε * eta ω P t
+
+/-- 1/t² = e^{2τ} at t = t(θ). -/
+theorem inv_tq_sq (ω θ : ℝ) : 1 / tq ω θ ^ 2 = Real.exp (2 * θ / ω) := by
+  rw [tq, neg_sq, ← Real.exp_nat_mul, one_div, ← Real.exp_neg]
+  congr 1
+  push_cast
+  ring
+
+/-- The image under the family of a point (ξ, θ): the field f at (ξ(s + ε, T_ε(t)), θ(T_ε(t))), s = s(ξ, θ),
+t = t(θ), has ε-derivative (f_ξ/ξ + P·Xf)/t² at ε = 0. -/
+theorem curve {ω : ℝ} (hω : ω ≠ 0) (P : ℝ → ℝ) {f : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hξ : 0 < ξ)
+    (hf : DifferentiableAt ℝ (U2 f) (ξ, θ)) :
+    HasDerivAt (fun ε => f (xi (sq ω ξ θ + ε) (Teps ω P ε (tq ω θ))) (th ω (Teps ω P ε (tq ω θ))))
+      ((ps f ξ θ / ξ + P θ * Xf ω f ξ θ) / tq ω θ ^ 2) 0 := by
+  have hs : 0 < sq ω ξ θ := sq_pos ω θ hξ
+  have ht : tq ω θ < 0 := tq_neg ω θ
+  have hxi : xi (sq ω ξ θ) (tq ω θ) = ξ := xi_sq ω θ hξ
+  have hth : th ω (tq ω θ) = θ := th_tq hω θ
+  have hrho : rho (sq ω ξ θ) = ξ * -tq ω θ := by
+    have e := hxi
+    rwa [xi, div_eq_iff (neg_ne_zero.2 ht.ne)] at e
+  have hT : HasDerivAt (fun ε => Teps ω P ε (tq ω θ)) (1 * eta ω P (tq ω θ)) 0 :=
+    ((hasDerivAt_id' 0).mul_const _).const_add _
+  have hr : HasDerivAt (fun ε => rho (sq ω ξ θ + ε)) (1 / rho (sq ω ξ θ) * 1) 0 :=
+    (hasDerivAt_rho hs).comp_of_eq 0 ((hasDerivAt_id' 0).const_add _) (add_zero _).symm
+  have ha : HasDerivAt (fun ε => xi (sq ω ξ θ + ε) (Teps ω P ε (tq ω θ))) _ 0 :=
+    hr.div hT.neg (by rw [Teps, zero_mul, add_zero, neg_ne_zero]; exact ht.ne)
+  have hb : HasDerivAt (fun ε => th ω (Teps ω P ε (tq ω θ))) _ 0 :=
+    (hasDerivAt_th ω ht).comp_of_eq 0 hT (by rw [Teps, zero_mul, add_zero])
+  have hc := hf.hasFDerivAt.comp_hasDerivAt_of_eq 0 (ha.prodMk hb)
+    (by simp only [Teps, zero_mul, add_zero, hxi, hth])
+  refine hc.congr_deriv ?_
+  rw [fderiv_apply hf]
+  simp only [Teps, eta, zero_mul, add_zero, hth, hrho, Xf]
+  have ht0 : tq ω θ ≠ 0 := ht.ne
+  field_simp
+  ring
+
 end
 
 end DSS.Lambda2Linear
