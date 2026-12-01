@@ -1,0 +1,234 @@
+import Mathlib
+
+/-!
+# Proposition 4 of paper/math, the late orders of x ₂F₁ (#1135, FORMAL.md row 8)
+
+Header written at the end.
+-/
+
+open Complex Filter Topology Set
+
+noncomputable section
+
+namespace DSS.Proposition4
+
+/-! ## 1. The singularities of G -/
+
+/-- Φ(x) = ln x − ½ ln(1 − x²), eq:Phi. -/
+def Phi (x : ℝ) : ℝ := Real.log x - Real.log (1 - x ^ 2) / 2
+
+/-- τ_ℓ = Φ − iπ(ℓ + ½). -/
+def tau (x : ℝ) (l : ℤ) : ℂ := (Phi x : ℂ) - I * Real.pi * ((l : ℂ) + 1 / 2)
+
+/-- 1 − z + z e^{−2τ} with z = x², the factor of G raised to −α. -/
+def w (x : ℝ) (t : ℂ) : ℂ := 1 - (x : ℂ) ^ 2 + (x : ℂ) ^ 2 * Complex.exp (-2 * t)
+
+lemma tau_re (x : ℝ) (l : ℤ) : (tau x l).re = Phi x := by simp [tau]
+
+lemma tau_im (x : ℝ) (l : ℤ) : (tau x l).im = -(Real.pi * (l + 1 / 2)) := by simp [tau]
+
+lemma tau_zero (x : ℝ) : tau x 0 = (Phi x : ℂ) - I * Real.pi / 2 := by simp [tau]; ring
+
+lemma tau_neg_one (x : ℝ) : tau x (-1) = (Phi x : ℂ) + I * Real.pi / 2 := by simp [tau]; ring
+
+/-- e^{2Φ} = x²/(1 − x²). -/
+lemma exp_two_Phi {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
+    Real.exp (2 * Phi x) = x ^ 2 / (1 - x ^ 2) := by
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  have : 2 * Phi x = Real.log (x ^ 2) - Real.log (1 - x ^ 2) := by
+    rw [Phi, Real.log_pow]; push_cast; ring
+  rw [this, Real.exp_sub, Real.exp_log (by positivity), Real.exp_log hz]
+
+/-- e^{−2τ_ℓ} = −(1 − x²)/x² for every ℓ. -/
+lemma exp_neg_two_tau {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (l : ℤ) :
+    Complex.exp (-2 * tau x l) = -((1 - (x : ℂ) ^ 2) / (x : ℂ) ^ 2) := by
+  have hsplit : -2 * tau x l = ((-2 * Phi x : ℝ) : ℂ) + (l * (2 * Real.pi * I) + Real.pi * I) := by
+    simp [tau]; ring
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  have hE : Real.exp (-2 * Phi x) = (1 - x ^ 2) / x ^ 2 := by
+    rw [show -2 * Phi x = -(2 * Phi x) by ring, Real.exp_neg, exp_two_Phi h0 h1, inv_div]
+  rw [hsplit, Complex.exp_add, Complex.exp_add, ← Complex.ofReal_exp, hE,
+    Complex.exp_int_mul_two_pi_mul_I, Complex.exp_pi_mul_I]
+  push_cast; ring
+
+/-- Each τ_ℓ is a zero of 1 − z + z e^{−2τ}. -/
+lemma w_tau {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (l : ℤ) : w x (tau x l) = 0 := by
+  have hx : (x : ℂ) ≠ 0 := by exact_mod_cast h0.ne'
+  rw [w, exp_neg_two_tau h0 h1]; field_simp; ring
+
+/-- The zeros of 1 − z + z e^{−2τ} are exactly the τ_ℓ, ℓ ∈ ℤ. -/
+theorem w_eq_zero_iff {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (t : ℂ) :
+    w x t = 0 ↔ ∃ l : ℤ, t = tau x l := by
+  constructor
+  · intro ht
+    have hx : (x : ℂ) ≠ 0 := by exact_mod_cast h0.ne'
+    have he : Complex.exp (-2 * t) = Complex.exp (-2 * tau x 0) := by
+      rw [exp_neg_two_tau h0 h1]
+      have : (x : ℂ) ^ 2 * Complex.exp (-2 * t) = -(1 - (x : ℂ) ^ 2) := by
+        rw [w] at ht; linear_combination ht
+      rw [neg_div', eq_div_iff (pow_ne_zero 2 hx)]; linear_combination this
+    obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+    refine ⟨n, ?_⟩
+    have : t = tau x 0 - n * (Real.pi * I) := by linear_combination (-1 / 2 : ℂ) * hn
+    rw [this]; simp [tau]; ring
+  · rintro ⟨l, rfl⟩; exact w_tau h0 h1 l
+
+lemma hasDerivAt_w (x : ℝ) (t : ℂ) :
+    HasDerivAt (w x) (-2 * (x : ℂ) ^ 2 * Complex.exp (-2 * t)) t := by
+  have h : HasDerivAt (fun u : ℂ => -2 * u) (-2) t := by
+    simpa using (hasDerivAt_id t).const_mul (-2 : ℂ)
+  have h2 := (h.cexp.const_mul ((x : ℂ) ^ 2)).const_add (1 - (x : ℂ) ^ 2)
+  unfold w
+  convert h2 using 1; ring
+
+/-- Each τ_ℓ is a simple zero: the derivative there is 2(1 − z) ≠ 0. -/
+theorem deriv_w_tau {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (l : ℤ) :
+    HasDerivAt (w x) (2 * (1 - (x : ℂ) ^ 2)) (tau x l) ∧ 2 * (1 - (x : ℂ) ^ 2) ≠ 0 := by
+  have hx : (x : ℂ) ≠ 0 := by exact_mod_cast h0.ne'
+  refine ⟨?_, ?_⟩
+  · convert hasDerivAt_w x (tau x l) using 1
+    rw [exp_neg_two_tau h0 h1]; field_simp
+  · have : (1 - (x : ℂ) ^ 2) = ((1 - x ^ 2 : ℝ) : ℂ) := by push_cast; ring
+    rw [this]
+    have hz : (1 - x ^ 2 : ℝ) ≠ 0 := by nlinarith
+    exact mul_ne_zero two_ne_zero (by exact_mod_cast hz)
+
+/-- e^{2τ_ℓ} = z/(z − 1), the closed form used in step (vi). -/
+lemma exp_two_tau {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (l : ℤ) :
+    Complex.exp (2 * tau x l) = (x : ℂ) ^ 2 / ((x : ℂ) ^ 2 - 1) := by
+  have hx : (x : ℂ) ≠ 0 := by exact_mod_cast h0.ne'
+  have hz : (x : ℂ) ^ 2 - 1 ≠ 0 := by
+    have : ((x ^ 2 - 1 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (show x ^ 2 - 1 ≠ 0 by nlinarith)
+    simpa using this
+  have h1z : (1 - (x : ℂ) ^ 2) ≠ 0 := by intro h; apply hz; linear_combination -h
+  rw [show 2 * tau x l = -(-2 * tau x l) by ring, Complex.exp_neg, exp_neg_two_tau h0 h1]
+  field_simp
+  ring
+
+/-- 1 − e^{−2τ} vanishes exactly at τ = iπm: the branch points of (1 − e^{−2τ})^{β−1}. -/
+theorem one_sub_exp_eq_zero_iff (t : ℂ) :
+    1 - Complex.exp (-2 * t) = 0 ↔ ∃ m : ℤ, t = I * Real.pi * m := by
+  constructor
+  · intro h
+    have he : Complex.exp (-2 * t) = Complex.exp 0 := by rw [Complex.exp_zero]; linear_combination -h
+    obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp he
+    exact ⟨-n, by push_cast; linear_combination (-1 / 2 : ℂ) * hn⟩
+  · rintro ⟨m, rfl⟩
+    have : -2 * (I * Real.pi * m) = ((-m : ℤ) : ℂ) * (2 * Real.pi * I) := by push_cast; ring
+    rw [this, Complex.exp_int_mul_two_pi_mul_I]; ring
+
+/-! ## 2. Which singularities are nearest (step (iii)) -/
+
+lemma norm_tau_sq (x : ℝ) (l : ℤ) :
+    ‖tau x l‖ ^ 2 = Phi x ^ 2 + (Real.pi * (l + 1 / 2)) ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, tau_re, tau_im]; ring
+
+/-- τ₀ and τ₋₁ have the same modulus. -/
+lemma norm_tau_neg_one (x : ℝ) : ‖tau x (-1)‖ = ‖tau x 0‖ := by
+  have h1 := norm_tau_sq x (-1)
+  have h0 := norm_tau_sq x 0
+  have : ‖tau x (-1)‖ ^ 2 = ‖tau x 0‖ ^ 2 := by rw [h1, h0]; push_cast; ring
+  exact (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp this
+
+/-- Every other τ_ℓ has modulus at least 3π/2. -/
+lemma norm_tau_ge (x : ℝ) {l : ℤ} (h0 : l ≠ 0) (h1 : l ≠ -1) : 3 * Real.pi / 2 ≤ ‖tau x l‖ := by
+  have hl : (3 / 2 : ℝ) ≤ |(l : ℝ) + 1 / 2| := by
+    rcases le_or_gt 1 l with h | h
+    · have : (1 : ℝ) ≤ l := by exact_mod_cast h
+      rw [abs_of_pos (by linarith)]; linarith
+    · have : l ≤ -2 := by omega
+      have : (l : ℝ) ≤ -2 := by exact_mod_cast this
+      rw [abs_of_neg (by linarith)]; linarith
+  have hsq : (3 * Real.pi / 2) ^ 2 ≤ ‖tau x l‖ ^ 2 := by
+    rw [norm_tau_sq]
+    have h2 : (3 / 2 : ℝ) ^ 2 ≤ ((l : ℝ) + 1 / 2) ^ 2 := by
+      rw [← sq_abs ((l : ℝ) + 1 / 2)]; exact pow_le_pow_left₀ (by norm_num) hl 2
+    have : (3 * Real.pi / 2) ^ 2 ≤ (Real.pi * (l + 1 / 2)) ^ 2 := by
+      rw [show (3 * Real.pi / 2) = Real.pi * (3 / 2) by ring, mul_pow, mul_pow]
+      exact mul_le_mul_of_nonneg_left h2 (by positivity)
+    nlinarith [sq_nonneg (Phi x)]
+  exact (pow_le_pow_iff_left₀ (by positivity) (norm_nonneg _) two_ne_zero).mp hsq
+
+/-- |τ₀| < π exactly when |Φ| < (√3/2)π, the hypothesis of the proposition. -/
+theorem norm_tau0_lt_pi_iff (x : ℝ) : ‖tau x 0‖ < Real.pi ↔ |Phi x| < Real.sqrt 3 / 2 * Real.pi := by
+  have hc : 0 ≤ Real.sqrt 3 / 2 * Real.pi := by positivity
+  have h3 : (Real.sqrt 3 / 2 * Real.pi) ^ 2 = 3 / 4 * Real.pi ^ 2 := by
+    rw [mul_pow, div_pow, Real.sq_sqrt (by norm_num)]; ring
+  rw [← pow_lt_pow_iff_left₀ (norm_nonneg _) Real.pi_pos.le two_ne_zero, norm_tau_sq,
+    ← pow_lt_pow_iff_left₀ (abs_nonneg _) hc two_ne_zero, sq_abs, h3]
+  push_cast
+  constructor <;> intro h <;> nlinarith
+
+theorem norm_tau0_gt_pi_iff (x : ℝ) : Real.pi < ‖tau x 0‖ ↔ Real.sqrt 3 / 2 * Real.pi < |Phi x| := by
+  have hc : 0 ≤ Real.sqrt 3 / 2 * Real.pi := by positivity
+  have h3 : (Real.sqrt 3 / 2 * Real.pi) ^ 2 = 3 / 4 * Real.pi ^ 2 := by
+    rw [mul_pow, div_pow, Real.sq_sqrt (by norm_num)]; ring
+  rw [← pow_lt_pow_iff_left₀ Real.pi_pos.le (norm_nonneg _) two_ne_zero, norm_tau_sq,
+    ← pow_lt_pow_iff_left₀ hc (abs_nonneg _) two_ne_zero, sq_abs, h3]
+  push_cast
+  constructor <;> intro h <;> nlinarith
+
+/-- The singularities of H = τ^{1−β}G: the zeros τ_ℓ of 1 − z + z e^{−2τ}, and the branch points iπm, m ≠ 0, of
+((1 − e^{−2τ})/τ)^{β−1}. -/
+def Sing (x : ℝ) : Set ℂ := {σ | (∃ l : ℤ, σ = tau x l) ∨ ∃ m : ℤ, m ≠ 0 ∧ σ = I * Real.pi * m}
+
+lemma norm_I_pi_int (m : ℤ) : ‖I * (Real.pi : ℂ) * m‖ = Real.pi * |(m : ℝ)| := by
+  rw [norm_mul, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
+    abs_of_pos Real.pi_pos, Complex.norm_intCast]; ring
+
+/-- If |Φ| < (√3/2)π, the singularities nearest to 0 are τ₀ and τ₋₁, at R = |τ₀| < π. -/
+theorem nearest_inside (x : ℝ) (hP : |Phi x| < Real.sqrt 3 / 2 * Real.pi) :
+    (∀ σ ∈ Sing x, ‖tau x 0‖ ≤ ‖σ‖) ∧
+    (∀ σ ∈ Sing x, ‖σ‖ = ‖tau x 0‖ → σ = tau x 0 ∨ σ = tau x (-1)) := by
+  have hR := (norm_tau0_lt_pi_iff x).mpr hP
+  have hpi := Real.pi_pos
+  have key : ∀ σ ∈ Sing x, σ ≠ tau x 0 → σ ≠ tau x (-1) → ‖tau x 0‖ < ‖σ‖ := by
+    rintro σ (⟨l, rfl⟩ | ⟨m, hm, rfl⟩) h0 h1
+    · have hl0 : l ≠ 0 := by rintro rfl; exact h0 rfl
+      have hl1 : l ≠ -1 := by rintro rfl; exact h1 rfl
+      have := norm_tau_ge x hl0 hl1
+      linarith
+    · rw [norm_I_pi_int]
+      have : (1 : ℝ) ≤ |(m : ℝ)| := by
+        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hm
+      nlinarith
+  refine ⟨fun σ hσ => ?_, fun σ hσ he => ?_⟩
+  · by_cases h0 : σ = tau x 0
+    · rw [h0]
+    by_cases h1 : σ = tau x (-1)
+    · rw [h1, norm_tau_neg_one]
+    exact (key σ hσ h0 h1).le
+  · by_contra hc
+    push Not at hc
+    exact absurd he (key σ hσ hc.1 hc.2).ne'
+
+/-- If |Φ| > (√3/2)π, the nearest singularities are ±iπ, at R = π. -/
+theorem nearest_outside (x : ℝ) (hP : Real.sqrt 3 / 2 * Real.pi < |Phi x|) :
+    (∀ σ ∈ Sing x, Real.pi ≤ ‖σ‖) ∧
+    (∀ σ ∈ Sing x, ‖σ‖ = Real.pi → σ = I * Real.pi ∨ σ = -(I * Real.pi)) := by
+  have hR := (norm_tau0_gt_pi_iff x).mpr hP
+  have hpi := Real.pi_pos
+  have htau : ∀ l : ℤ, Real.pi < ‖tau x l‖ := by
+    intro l
+    by_cases h0 : l = 0
+    · rw [h0]; exact hR
+    by_cases h1 : l = -1
+    · rw [h1, norm_tau_neg_one]; exact hR
+    have := norm_tau_ge x h0 h1; linarith
+  refine ⟨?_, ?_⟩
+  · rintro σ (⟨l, rfl⟩ | ⟨m, hm, rfl⟩)
+    · exact (htau l).le
+    · rw [norm_I_pi_int]
+      have : (1 : ℝ) ≤ |(m : ℝ)| := by
+        rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hm
+      nlinarith
+  · rintro σ (⟨l, rfl⟩ | ⟨m, hm, rfl⟩) he
+    · exact absurd he (htau l).ne'
+    · rw [norm_I_pi_int] at he
+      have ha : |(m : ℝ)| = 1 := mul_left_cancel₀ hpi.ne' (he.trans (mul_one Real.pi).symm)
+      have hm1 : |m| = 1 := by rw [← Int.cast_abs] at ha; exact_mod_cast ha
+      rcases abs_eq (zero_le_one) |>.mp hm1 with h | h
+      · left; rw [h]; simp
+      · right; rw [h]; simp
+
+end DSS.Proposition4
