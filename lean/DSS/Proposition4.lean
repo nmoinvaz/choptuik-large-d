@@ -660,4 +660,159 @@ theorem gamma_ratio (s : ℂ) (hs : s.im ≠ 0) :
   subst hpb
   field_simp
 
+/-! ## 7. Lemma product -/
+
+/-- g(k) = k!(k + 1)^p/ρ^k: exact factorial growth up to the power (k + 1)^p. -/
+def gfac (ρ p : ℝ) (k : ℕ) : ℝ := (k.factorial : ℝ) * ((k : ℝ) + 1) ^ p / ρ ^ k
+
+/-- k·j!(k − j)! ≤ j·k! for 1 ≤ j ≤ k, i.e. 1/C(k, j) ≤ j/k. -/
+lemma fact_ratio {j k : ℕ} (hj : 1 ≤ j) (hjk : j ≤ k) :
+    (k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ)) ≤ j * k.factorial := by
+  obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+  obtain ⟨j', rfl⟩ : ∃ j', j = j' + 1 := ⟨j - 1, by omega⟩
+  have h1 := Nat.add_one_mul_choose_eq k' j'
+  have h2 : 1 ≤ k'.choose j' := Nat.choose_pos (by omega)
+  have h3 := Nat.choose_mul_factorial_mul_factorial hjk
+  have hN : (k' + 1) * ((j' + 1).factorial * (k' + 1 - (j' + 1)).factorial) ≤
+      (j' + 1) * (k' + 1).factorial := by
+    calc (k' + 1) * ((j' + 1).factorial * (k' + 1 - (j' + 1)).factorial)
+        ≤ (k' + 1) * k'.choose j' * ((j' + 1).factorial * (k' + 1 - (j' + 1)).factorial) := by
+          gcongr; exact Nat.le_mul_of_pos_right _ h2
+      _ = (j' + 1) * (k' + 1).factorial := by rw [h1, ← h3]; ring
+  exact_mod_cast hN
+
+/-- ((k − j + 1)/(k + 1))^p ≤ (j + 1)^|p| for j ≤ k, in product form. -/
+lemma pow_ratio (p : ℝ) {j k : ℕ} (hjk : j ≤ k) :
+    (((k - j : ℕ) : ℝ) + 1) ^ p ≤ ((j : ℝ) + 1) ^ |p| * ((k : ℝ) + 1) ^ p := by
+  have hc : ((k - j : ℕ) : ℝ) = k - j := Nat.cast_sub hjk
+  have hjr : (j : ℝ) ≤ k := by exact_mod_cast hjk
+  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
+  have hu : (0 : ℝ) < ((k - j : ℕ) : ℝ) + 1 := by positivity
+  have huv : ((k - j : ℕ) : ℝ) + 1 ≤ (k : ℝ) + 1 := by rw [hc]; linarith
+  rcases le_or_gt 0 p with hp | hp
+  · have h1 : 1 ≤ ((j : ℝ) + 1) ^ |p| := Real.one_le_rpow (by linarith) (abs_nonneg p)
+    calc (((k - j : ℕ) : ℝ) + 1) ^ p ≤ ((k : ℝ) + 1) ^ p := Real.rpow_le_rpow hu.le huv hp
+      _ ≤ ((j : ℝ) + 1) ^ |p| * ((k : ℝ) + 1) ^ p :=
+        le_mul_of_one_le_left (Real.rpow_nonneg (by linarith) _) h1
+  · have hv : (0 : ℝ) < ((k : ℝ) + 1) / ((j : ℝ) + 1) := by positivity
+    have hle : ((k : ℝ) + 1) / ((j : ℝ) + 1) ≤ ((k - j : ℕ) : ℝ) + 1 := by
+      rw [div_le_iff₀ (by linarith), hc]; nlinarith
+    calc (((k - j : ℕ) : ℝ) + 1) ^ p ≤ (((k : ℝ) + 1) / ((j : ℝ) + 1)) ^ p :=
+          Real.rpow_le_rpow_of_nonpos hv hle hp.le
+      _ = ((j : ℝ) + 1) ^ |p| * ((k : ℝ) + 1) ^ p := by
+        rw [Real.div_rpow (by linarith) (by linarith), abs_of_neg hp, Real.rpow_neg (by linarith),
+          div_eq_mul_inv, mul_comm]
+
+lemma pow_le_nat (p : ℝ) (j : ℕ) : ((j : ℝ) + 1) ^ |p| * j ≤ ((j : ℝ) + 1) ^ (⌈|p|⌉₊ + 1) := by
+  have h1 : (1 : ℝ) ≤ (j : ℝ) + 1 := by linarith [(Nat.cast_nonneg j : (0 : ℝ) ≤ j)]
+  have h2 : ((j : ℝ) + 1) ^ |p| ≤ ((j : ℝ) + 1) ^ ⌈|p|⌉₊ := by
+    rw [← Real.rpow_natCast]; exact Real.rpow_le_rpow_of_exponent_le h1 (Nat.le_ceil _)
+  rw [pow_succ]
+  exact mul_le_mul h2 (by linarith) (Nat.cast_nonneg j) (by positivity)
+
+/-- Lemma product: if c g(k) ≤ |a_k| ≤ C g(k) with g(k) = k!(k + 1)^p/ρ_A^k and |b_j| ≤ D j!/ρ^j with ρ_A < ρ,
+then (AB)_k = b₀a_k + O(|a_k|/k). -/
+theorem product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA) (hρ : ρA < ρ) (hc : 0 < c)
+    (ha : ∀ k, c * gfac ρA p k ≤ ‖a k‖ ∧ ‖a k‖ ≤ C * gfac ρA p k)
+    (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
+    ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k →
+      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * ‖a k‖ / k := by
+  have hρ0 : 0 < ρ := hρA.trans hρ
+  set q := ρA / ρ with hq_def
+  have hq0 : 0 < q := div_pos hρA hρ0
+  have hq1 : q < 1 := (div_lt_one hρ0).2 hρ
+  set N := ⌈|p|⌉₊ + 1
+  set f : ℕ → ℝ := fun j => ((j : ℝ) + 1) ^ N * q ^ j with hf_def
+  have hf0 : ∀ j, 0 ≤ f j := fun j => by positivity
+  have hsum : Summable f := by
+    have h := (summable_nat_add_iff 1).2 (summable_pow_mul_geometric_of_norm_lt_one N (r := q)
+      (by rw [Real.norm_eq_abs, abs_of_pos hq0]; exact hq1))
+    refine (h.mul_left q⁻¹).congr fun j => ?_
+    simp only [hf_def]; push_cast; field_simp; ring
+  have hg0 : gfac ρA p 0 = 1 := by simp [gfac]
+  have hC : 0 < C := by have := ha 0; rw [hg0] at this; linarith [this.1, this.2]
+  have hD : 0 ≤ D := by have := hb 0; simp at this; linarith [norm_nonneg (b 0)]
+  refine ⟨D * C / c * ∑' j, f j, fun k hk => ?_⟩
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  rw [Finset.sum_range_succ', Nat.sub_zero, add_sub_cancel_right]
+  have hterm : ∀ i ∈ Finset.range k,
+      ‖b (i + 1) * a (k - (i + 1))‖ ≤ D * C / c * f (i + 1) * ‖a k‖ / k := by
+    intro i hi
+    have hjk : i + 1 ≤ k := Finset.mem_range.1 hi
+    set j := i + 1 with hj
+    have hfr := fact_ratio (j := j) (k := k) (by omega) hjk
+    have hpr := pow_ratio p hjk
+    have hpn := pow_le_nat p j
+    set X := (((k - j : ℕ) : ℝ) + 1) ^ p with hX
+    set Y := ((k : ℝ) + 1) ^ p with hY
+    have hX0 : 0 ≤ X := Real.rpow_nonneg (by positivity) _
+    have hY0 : 0 ≤ Y := Real.rpow_nonneg (by positivity) _
+    have hjf : (0 : ℝ) ≤ (j.factorial : ℝ) * ((k - j).factorial : ℝ) := by positivity
+    have key : (k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X) ≤
+        ((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y) := by
+      calc (k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)
+          = ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ))) * X := by ring
+        _ ≤ ((j : ℝ) * k.factorial) * X := mul_le_mul_of_nonneg_right hfr hX0
+        _ ≤ ((j : ℝ) * k.factorial) * (((j : ℝ) + 1) ^ |p| * Y) :=
+          mul_le_mul_of_nonneg_left hpr (by positivity)
+        _ = (((j : ℝ) + 1) ^ |p| * j) * ((k.factorial : ℝ) * Y) := by ring
+        _ ≤ ((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y) :=
+          mul_le_mul_of_nonneg_right hpn (by positivity)
+    have hpow : ρA ^ k = ρA ^ j * ρA ^ (k - j) := by rw [← pow_add, Nat.add_sub_cancel' hjk]
+    set T := D * C / (ρ ^ j * ρA ^ (k - j) * k) with hT
+    have hT0 : 0 ≤ T := by positivity
+    have e1 : (D * j.factorial / ρ ^ j) * (C * gfac ρA p (k - j)) =
+        T * ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)) := by
+      rw [hT, gfac, ← hX]; field_simp
+    have e2 : D * C / c * f j * (c * gfac ρA p k) / k = T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := by
+      rw [hT, gfac, ← hY, hpow, hf_def, hq_def]; beta_reduce; rw [div_pow]; field_simp
+    calc ‖b j * a (k - j)‖ = ‖b j‖ * ‖a (k - j)‖ := norm_mul _ _
+      _ ≤ (D * j.factorial / ρ ^ j) * (C * gfac ρA p (k - j)) :=
+        mul_le_mul (hb j) (ha (k - j)).2 (norm_nonneg _) (by positivity)
+      _ = T * ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)) := e1
+      _ ≤ T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := mul_le_mul_of_nonneg_left key hT0
+      _ = D * C / c * f j * (c * gfac ρA p k) / k := e2.symm
+      _ ≤ D * C / c * f j * ‖a k‖ / k := by
+        gcongr
+        exact (ha k).1
+  have hS : ∑ i ∈ Finset.range k, f (i + 1) ≤ ∑' j, f j := by
+    have h1 : ∑ i ∈ Finset.range k, f (i + 1) ≤ ∑ i ∈ Finset.range (k + 1), f i := by
+      rw [Finset.sum_range_succ' f k]; linarith [hf0 0]
+    exact h1.trans (hsum.sum_le_tsum _ fun i _ => hf0 i)
+  have hA : 0 ≤ D * C / c * ‖a k‖ / k := by positivity
+  calc ‖∑ i ∈ Finset.range k, b (i + 1) * a (k - (i + 1))‖
+      ≤ ∑ i ∈ Finset.range k, ‖b (i + 1) * a (k - (i + 1))‖ := norm_sum_le _ _
+    _ ≤ ∑ i ∈ Finset.range k, D * C / c * f (i + 1) * ‖a k‖ / k := Finset.sum_le_sum hterm
+    _ = (D * C / c * ‖a k‖ / k) * ∑ i ∈ Finset.range k, f (i + 1) := by
+      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
+    _ ≤ (D * C / c * ‖a k‖ / k) * ∑' j, f j := mul_le_mul_of_nonneg_left hS hA
+    _ = D * C / c * (∑' j, f j) * ‖a k‖ / k := by ring
+
+/-- Control: with equal radii (A = B = Σ k! εᵏ) the conclusion of Lemma product fails. -/
+theorem control_product :
+    ¬ ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k →
+      ‖(∑ j ∈ Finset.range (k + 1), ((j.factorial : ℂ) * ((k - j).factorial : ℂ))) -
+        1 * (k.factorial : ℂ)‖ ≤ E * ‖(k.factorial : ℂ)‖ / k := by
+  rintro ⟨E, hE⟩
+  set k := ⌈E⌉₊ + 1
+  have hk := hE k (by omega)
+  have hsum : (∑ j ∈ Finset.range (k + 1), ((j.factorial : ℂ) * ((k - j).factorial : ℂ))) -
+      1 * (k.factorial : ℂ) = (((∑ j ∈ Finset.range k, (j + 1).factorial * (k - (j + 1)).factorial : ℕ)) : ℂ) := by
+    rw [Finset.sum_range_succ']; push_cast; simp
+  rw [hsum, Complex.norm_natCast, Complex.norm_natCast] at hk
+  have hlast : k.factorial ≤ ∑ j ∈ Finset.range k, (j + 1).factorial * (k - (j + 1)).factorial := by
+    have hmem : k - 1 ∈ Finset.range k := Finset.mem_range.2 (by omega)
+    have := Finset.single_le_sum (f := fun j => (j + 1).factorial * (k - (j + 1)).factorial)
+      (fun _ _ => Nat.zero_le _) hmem
+    rwa [show k - 1 + 1 = k by omega, Nat.sub_self, Nat.factorial_zero, mul_one] at this
+  have hkE : E < k := by have := Nat.le_ceil E; push_cast [k]; linarith
+  have hk0 : (0 : ℝ) < k := by positivity
+  have hf : (0 : ℝ) < k.factorial := by exact_mod_cast k.factorial_pos
+  have h1 : (k.factorial : ℝ) ≤ E * k.factorial / k := by
+    calc (k.factorial : ℝ) ≤ ((∑ j ∈ Finset.range k, (j + 1).factorial * (k - (j + 1)).factorial : ℕ) : ℝ) := by
+          exact_mod_cast hlast
+      _ ≤ E * k.factorial / k := hk
+  rw [le_div_iff₀ hk0] at h1
+  nlinarith
+
 end DSS.Proposition4
