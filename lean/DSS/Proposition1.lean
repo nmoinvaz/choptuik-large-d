@@ -951,6 +951,328 @@ end defect
 
 end Data
 
+/-! ## 10. Formal solutions: existence and uniqueness -/
+
+theorem mapL_sub (L : R →ₗ[𝕜] R) (p q : R[X]) : mapL L (p - q) = mapL L p - mapL L q := by
+  ext j; simp
+
+theorem mapL_C (L : R →ₗ[𝕜] R) (a : R) : mapL L (C a) = C (L a) := by
+  ext j; rw [coeff_mapL, coeff_C, coeff_C]; split_ifs <;> simp
+
+theorem mapL_C_mul_X (L : R →ₗ[𝕜] R) (a : R) : mapL L (C a * X) = C (L a) * X := by
+  ext j; rw [coeff_mapL, coeff_C_mul_X, coeff_C_mul_X]; split_ifs <;> simp
+
+theorem mapL_scP (L : R →ₗ[𝕜] R) (c : ℕ → 𝕜) (q : R[X]) : mapL L (scP c q) = scP c (mapL L q) := by
+  ext j; simp
+
+theorem eval_one_mapL (L : R →ₗ[𝕜] R) (q : R[X]) : (mapL L q).eval 1 = L (q.eval 1) := by
+  have hn : (mapL L q).natDegree < q.natDegree + 1 := by
+    rw [Nat.lt_succ_iff, natDegree_le_iff_coeff_eq_zero]
+    intro N hN; rw [coeff_mapL, coeff_eq_zero_of_natDegree_lt hN, map_zero]
+  rw [eval_eq_sum_range' hn, eval_eq_sum_range, map_sum]
+  simp
+
+theorem mapL_Jp (L : R →ₗ[𝕜] R) (r : R[X]) : mapL L (Jp 𝕜 r) = Jp 𝕜 (mapL L r) := by
+  unfold Jp; rw [mapL_sub, mapL_C, ← eval_one_mapL, mapL_scP]
+
+theorem mapL_Ip (L : R →ₗ[𝕜] R) (K : R) (r : R[X]) : mapL L (Ip 𝕜 K r) = Ip 𝕜 (L K) (mapL L r) := by
+  unfold Ip; rw [mapL_add, mapL_scP, mapL_C_mul_X]
+
+/-- The orders of a formal solution: `S = Σ ε^k S_k`, `Δ_P = Σ ε^k D_k`, `c = 1 - Σ ε^k G_k` and
+`b = 1 + Σ ε^k B_k`, each order an x-polynomial with coefficients in `R`. -/
+@[ext] structure Seqs (R : Type*) [CommRing R] where
+  S : ℕ → R[X]
+  D : ℕ → R[X]
+  G : ℕ → R[X]
+  B : ℕ → R[X]
+
+namespace Seqs
+
+variable (Q : Seqs R)
+
+/-- `S` as a series in `ε`. -/
+def Ss : PS R := PowerSeries.mk Q.S
+
+/-- `Δ_P` as a series in `ε`. -/
+def Ds : PS R := PowerSeries.mk Q.D
+
+/-- `c` as a series in `ε`. -/
+def cs : PS R := 1 - PowerSeries.mk Q.G
+
+/-- `b` as a series in `ε`. -/
+def bs : PS R := 1 + PowerSeries.mk Q.B
+
+/-- The unknowns of the recursion: `(B_{k+2}, G_{k+1}, S_{k+1}, D_{k+1})` at `k`. -/
+def toU : ℕ → Data.U R := fun k => (Q.B (k + 2), Q.G (k + 1), Q.S (k + 1), Q.D (k + 1))
+
+end Seqs
+
+/-- An even polynomial in `x` that starts at `x^lo`. -/
+def EvenFrom (lo : ℕ) (q : R[X]) : Prop := ∀ j, q.coeff j ≠ 0 → j % 2 = 0 ∧ lo ≤ j
+
+/-- An odd polynomial in `x` that starts at `x^lo`. -/
+def OddFrom (lo : ℕ) (q : R[X]) : Prop := ∀ j, q.coeff j ≠ 0 → j % 2 = 1 ∧ lo ≤ j
+
+theorem mk_eq_C_add (f : ℕ → R[X]) :
+    PowerSeries.mk f = PowerSeries.C (f 0) + PowerSeries.X * PowerSeries.mk fun k => f (k + 1) := by
+  refine PowerSeries.ext fun n => ?_
+  cases n with
+  | zero => simp
+  | succ n => simp [PowerSeries.coeff_succ_X_mul]
+
+theorem X_mul_eq_zero {f : PS R} : PowerSeries.X * f = 0 ↔ f = 0 :=
+  ⟨fun h => PowerSeries.X_mul_cancel (by rw [h, mul_zero]), fun h => by rw [h, mul_zero]⟩
+
+theorem X_pow_mul_eq_zero {n : ℕ} {f : PS R} : PowerSeries.X ^ n * f = 0 ↔ f = 0 :=
+  ⟨fun h => PowerSeries.X_pow_mul_cancel (by rw [h, mul_zero]), fun h => by rw [h, mul_zero]⟩
+
+namespace Data
+
+variable (A : Data 𝕜 R)
+
+local notation "ε" => (PowerSeries.X : PS R)
+
+/-- The ansatz: `S_0 = 0`, `D_0 = 2xF`, `G_0 = 0` and `B_0 = B_1 = 0`. -/
+def Ansatz (Q : Seqs R) : Prop :=
+  Q.S 0 = 0 ∧ Q.D 0 = C (2 * A.F) * X ∧ Q.G 0 = 0 ∧ Q.B 0 = 0 ∧ Q.B 1 = 0
+
+/-- Every order truncated: the projection fixes each coefficient. -/
+def Trunc (Q : Seqs R) : Prop :=
+  ∀ k, mapL A.P (Q.S k) = Q.S k ∧ mapL A.P (Q.D k) = Q.D k ∧ mapL A.P (Q.G k) = Q.G k ∧
+    mapL A.P (Q.B k) = Q.B k
+
+/-- The four model equations. -/
+def Eqs (Q : Seqs R) : Prop :=
+  A.eqC Q.cs Q.bs ∧ A.eqB Q.bs Q.Ss Q.Ds ∧ A.eqSum Q.cs Q.bs Q.Ss Q.Ds ∧ A.eqDiff Q.cs Q.bs Q.Ss Q.Ds
+
+/-- The structure of Proposition 1 at every order `k ≥ 1`. -/
+def Struct (Q : Seqs R) : Prop :=
+  ∀ k, 1 ≤ k → EvenFrom 2 (Q.S k) ∧ OddFrom 3 (Q.D k - C (A.K k) * X) ∧ EvenFrom 0 (Q.G k) ∧
+    (Q.G k).eval 1 = 0 ∧ EvenFrom 2 (Q.B (k + 1))
+
+/-- A formal solution with the structure of Proposition 1, every order truncated. -/
+def Sol (Q : Seqs R) : Prop := A.Ansatz Q ∧ A.Trunc Q ∧ A.Eqs Q ∧ A.Struct Q
+
+/-- The orders built from the recursion's unknowns. -/
+def ofU (u : ℕ → U R) : Seqs R where
+  S := fun | 0 => 0 | k + 1 => (u k).2.2.1
+  D := fun | 0 => C (2 * A.F) * X | k + 1 => (u k).2.2.2
+  G := fun | 0 => 0 | k + 1 => (u k).2.1
+  B := fun | 0 => 0 | 1 => 0 | k + 2 => (u k).1
+
+theorem toU_ofU (u : ℕ → U R) : (A.ofU u).toU = u := rfl
+
+theorem ofU_toU {Q : Seqs R} (hQ : A.Ansatz Q) : A.ofU Q.toU = Q := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hQ
+  refine Seqs.ext (funext fun k => ?_) (funext fun k => ?_) (funext fun k => ?_) (funext fun k => ?_)
+  · cases k
+    · exact h1.symm
+    · rfl
+  · cases k
+    · exact h2.symm
+    · rfl
+  · cases k
+    · exact h3.symm
+    · rfl
+  · rcases k with _ | _ | k
+    · exact h4.symm
+    · exact h5.symm
+    · rfl
+
+theorem ansatz_ofU (u : ℕ → U R) : A.Ansatz (A.ofU u) := ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem series {Q : Seqs R} (hQ : A.Ansatz Q) :
+    Q.cs = cF (hγ Q.toU) ∧ Q.bs = bF (hβ Q.toU) ∧ Q.Ss = SF (hσ Q.toU) ∧ Q.Ds = A.ΔF (hδ Q.toU) := by
+  obtain ⟨h1, h2, h3, h4, h5⟩ := hQ
+  refine ⟨PowerSeries.ext fun n => ?_, PowerSeries.ext fun n => ?_, PowerSeries.ext fun n => ?_,
+    PowerSeries.ext fun n => ?_⟩
+  · rcases n with _ | n
+    · simp [Seqs.cs, cF, h3]
+    · simp [Seqs.cs, cF, PowerSeries.coeff_succ_X_mul, hγ, Seqs.toU, PowerSeries.coeff_one]
+  · rcases n with _ | _ | n
+    · simp [Seqs.bs, bF, h4]
+    · simp [Seqs.bs, bF, h5, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_one]
+    · simp [Seqs.bs, bF, PowerSeries.coeff_succ_X_mul, hβ, Seqs.toU, PowerSeries.coeff_one]
+  · rcases n with _ | n
+    · simp [Seqs.Ss, SF, h1]
+    · simp [Seqs.Ss, SF, PowerSeries.coeff_succ_X_mul, hσ, Seqs.toU]
+  · rcases n with _ | n
+    · simp [Seqs.Ds, ΔF, D0, h2]
+    · simp [Seqs.Ds, ΔF, D0, PowerSeries.coeff_succ_X_mul, hδ, Seqs.toU]
+
+theorem pr_mk (f : ℕ → R[X]) : A.pr (PowerSeries.mk f) = PowerSeries.mk fun k => mapL A.P (f k) := by
+  refine PowerSeries.ext fun k => ?_
+  simp [pr, cwm]
+
+theorem eqB_iff {β σ δ : PS R} (hb : A.pr β = β) :
+    A.eqB (bF β) (SF σ) (A.ΔF δ) ↔ A.Fβ β σ δ = β := by
+  have := A.defect_B (σ := σ) (δ := δ) hb
+  unfold PMF at this
+  rw [eqB, ← sub_eq_zero, this, X_pow_mul_eq_zero, sub_eq_zero, eq_comm]
+
+theorem eqC_iff {β γ σ δ : PS R} (hb : A.Fβ β σ δ = β) :
+    A.eqC (cF γ) (bF β) ↔ -xd γ = A.argγ β γ σ δ := by
+  rw [eqC, ← sub_eq_zero, A.defect_C hb, X_pow_mul_eq_zero, sub_eq_zero]
+
+theorem eqDiff_iff (hA : A.Proj) {β γ σ δ : PS R} (hs : A.pr σ = σ) (hd : A.pr δ = δ) :
+    A.eqDiff (cF γ) (bF β) (SF σ) (A.ΔF δ) ↔ A.Fσ β γ σ δ = σ := by
+  rw [eqDiff, ← sub_eq_zero, A.defect_Diff hA hs hd, X_mul_eq_zero, sub_eq_zero, eq_comm]
+
+theorem eqSum_iff (hA : A.Proj) {β γ σ δ : PS R} (hb : A.Fβ β σ δ = β) (hsF : A.Fσ β γ σ δ = σ)
+    (hs : A.pr σ = σ) (hd : A.pr δ = δ) :
+    A.eqSum (cF γ) (bF β) (SF σ) (A.ΔF δ) ↔ xd δ - δ = A.argδ β γ σ δ := by
+  rw [eqSum, ← sub_eq_zero, A.defect_Sum hA hb hsF hs hd, X_pow_mul_eq_zero, sub_eq_zero]
+
+theorem Φ_eq_self_iff (u : ℕ → U R) :
+    A.Φ u = u ↔ A.Fβ (hβ u) (hσ u) (hδ u) = hβ u ∧ A.Fγ (hβ u) (hγ u) (hσ u) (hδ u) = hγ u ∧
+      A.Fσ (hβ u) (hγ u) (hσ u) (hδ u) = hσ u ∧ A.Fδ (hβ u) (hγ u) (hσ u) (hδ u) = hδ u := by
+  constructor
+  · intro h
+    have e : ∀ k, A.Φ u k = u k := fun k => congrFun h k
+    refine ⟨PowerSeries.ext fun k => ?_, PowerSeries.ext fun k => ?_, PowerSeries.ext fun k => ?_,
+      PowerSeries.ext fun k => ?_⟩
+    · have := congrArg Prod.fst (e k); simpa [Φ, hβ] using this
+    · have := congrArg (fun p => p.2.1) (e k); simpa [Φ, hγ] using this
+    · have := congrArg (fun p => p.2.2.1) (e k); simpa [Φ, hσ] using this
+    · have := congrArg (fun p => p.2.2.2) (e k); simpa [Φ, hδ] using this
+  · rintro ⟨h1, h2, h3, h4⟩
+    funext k
+    simp only [Φ, h1, h2, h3, h4]
+    simp [hβ, hγ, hσ, hδ]
+
+/-- The trivial grading: no harmonic condition. -/
+theorem good_top : A.Good (fun _ => (⊤ : Submodule 𝕜 R)) :=
+  ⟨⟨Submodule.mem_top, fun _ _ _ _ _ _ => Submodule.mem_top⟩, fun _ _ _ => Submodule.mem_top,
+    fun _ _ _ => Submodule.mem_top, Submodule.mem_top, fun _ => Submodule.mem_top⟩
+
+theorem coeff_one_of_oddFrom {q : R[X]} {K : R} (h : OddFrom 3 (q - C K * X)) : q.coeff 1 = K := by
+  by_contra hne
+  have := (h 1 (by simp only [coeff_sub, coeff_C_mul_X, ↓reduceIte]; exact sub_ne_zero.2 hne)).2
+  omega
+
+/-- **Uniqueness.** The unknowns of a solution are a fixed point of the recursion. -/
+theorem sol_fix [CharZero 𝕜] (hA : A.Proj) {Q : Seqs R} (hQ : A.Sol Q) : A.Φ Q.toU = Q.toU := by
+  obtain ⟨hAn, hTr, ⟨eC, eB, eS, eD⟩, hSt⟩ := hQ
+  obtain ⟨sc, sb, sS, sD⟩ := A.series hAn
+  rw [sc, sb] at eC
+  rw [sb, sS, sD] at eB
+  rw [sc, sb, sS, sD] at eS eD
+  have pb : A.pr (hβ Q.toU) = hβ Q.toU := by
+    rw [hβ, A.pr_mk]; congr 1; funext k; exact (hTr (k + 2)).2.2.2
+  have ps : A.pr (hσ Q.toU) = hσ Q.toU := by
+    rw [hσ, A.pr_mk]; congr 1; funext k; exact (hTr (k + 1)).1
+  have pd : A.pr (hδ Q.toU) = hδ Q.toU := by
+    rw [hδ, A.pr_mk]; congr 1; funext k; exact (hTr (k + 1)).2.1
+  have fb := (A.eqB_iff pb).1 eB
+  have fs := (A.eqDiff_iff hA ps pd).1 eD
+  have gC := (A.eqC_iff fb).1 eC
+  have gS := (A.eqSum_iff hA fb fs ps pd).1 eS
+  refine (A.Φ_eq_self_iff _).2 ⟨fb, ?_, fs, ?_⟩
+  · unfold Fγ; rw [← gC]
+    refine PowerSeries.ext fun k => ?_
+    simp only [coeff_cw, xd, map_neg, xDa_apply, hγ, PowerSeries.coeff_mk, Seqs.toU]
+    exact Jp_xD _ ((hSt (k + 1) (by omega)).2.2.2.1)
+  · unfold Fδ; rw [← gS]
+    refine PowerSeries.ext fun k => ?_
+    simp only [coeff_cwk, xd, map_sub, coeff_cw, xDa_apply, hδ, PowerSeries.coeff_mk, Seqs.toU]
+    exact Ip_xD_sub _ _ (coeff_one_of_oddFrom (hSt (k + 1) (by omega)).2.1)
+
+theorem mapL_D0 (hA : A.Proj) : mapL A.P (C (2 * A.F) * X) = C (2 * A.F) * X := by
+  rw [mapL_C_mul_X, two_mul, map_add, hA.F_fix]
+
+/-- **Existence.** The orders built from the fixed point solve the model with the structure of
+Proposition 1. -/
+theorem ofU_sol [CharZero 𝕜] (hA : A.Proj) {u : ℕ → U R} (hu : A.Φ u = u) : A.Sol (A.ofU u) := by
+  obtain ⟨fb, fg, fs, fd⟩ := (A.Φ_eq_self_iff u).1 hu
+  have hT := A.good_top
+  obtain ⟨cβ, cγ, cσ, cδ⟩ := A.fix_scls hT hu
+  obtain ⟨-, aγ, -, aδ⟩ := A.cls_F hT cβ cγ cσ cδ
+  have pb : A.pr (hβ u) = hβ u := by rw [← fb, Fβ, A.pr_pr hA]
+  have ps : A.pr (hσ u) = hσ u := by rw [← fs, Fσ, A.pr_pr hA]
+  have pg : A.pr (hγ u) = hγ u := by
+    rw [← fg, Fγ, argγ]
+    refine PowerSeries.ext fun k => ?_
+    simp only [pr, cwm, coeff_cw, mapA_apply]
+    rw [mapL_Jp, mapL_mapL, hA.idem]
+  have pd : A.pr (hδ u) = hδ u := by
+    rw [← fd, Fδ, argδ]
+    refine PowerSeries.ext fun k => ?_
+    simp only [pr, cwm, coeff_cw, coeff_cwk, mapA_apply]
+    rw [mapL_Ip, mapL_mapL, hA.idem, hA.K_fix]
+  have tr : ∀ {f : PS R}, A.pr f = f → ∀ k, mapL A.P (PowerSeries.coeff k f) = PowerSeries.coeff k f :=
+    fun {f} h k => by
+      conv_rhs => rw [← h]
+      simp [pr, cwm]
+  refine ⟨A.ansatz_ofU u, fun k => ?_, ?_, fun k hk => ?_⟩
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · cases k with
+      | zero => exact mapL_zero _
+      | succ k => have := tr ps k; simp only [hσ, PowerSeries.coeff_mk] at this; exact this
+    · cases k with
+      | zero => exact A.mapL_D0 hA
+      | succ k => have := tr pd k; simp only [hδ, PowerSeries.coeff_mk] at this; exact this
+    · cases k with
+      | zero => exact mapL_zero _
+      | succ k => have := tr pg k; simp only [hγ, PowerSeries.coeff_mk] at this; exact this
+    · rcases k with _ | _ | k
+      · exact mapL_zero _
+      · exact mapL_zero _
+      · have := tr pb k; simp only [hβ, PowerSeries.coeff_mk] at this; exact this
+  · obtain ⟨sc, sb, sS, sD⟩ := A.series (A.ansatz_ofU u)
+    rw [A.toU_ofU] at sc sb sS sD
+    refine ⟨?_, ?_, ?_, ?_⟩
+    · rw [sc, sb, A.eqC_iff fb]
+      conv_lhs => rw [← fg]
+      unfold Fγ
+      refine PowerSeries.ext fun k => ?_
+      simp only [map_neg, xd, coeff_cw, xDa_apply]
+      exact xD_Jp _ (by
+        by_contra h
+        exact absurd ((aγ k 0).2 h).2 (by omega))
+    · rw [sb, sS, sD, A.eqB_iff pb]; exact fb
+    · rw [sc, sb, sS, sD, A.eqSum_iff hA fb fs ps pd]
+      conv_lhs => rw [← fd]
+      unfold Fδ
+      refine PowerSeries.ext fun k => ?_
+      simp only [map_sub, xd, coeff_cw, coeff_cwk, xDa_apply]
+      exact xD_sub_Ip _ _ (by
+        by_contra h
+        exact absurd ((aδ k 1).2 h).2 (by omega))
+    · rw [sc, sb, sS, sD, A.eqDiff_iff hA ps pd]; exact fs
+  · obtain ⟨k, rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
+    have eD : (u k).2.2.2 = Ip 𝕜 (A.K (k + 1)) (PowerSeries.coeff k (A.argδ (hβ u) (hγ u) (hσ u) (hδ u))) := by
+      have := congrArg (PowerSeries.coeff k) fd
+      simpa [Fδ, hδ] using this.symm
+    have eG : (u k).2.1 = Jp 𝕜 (PowerSeries.coeff k (A.argγ (hβ u) (hγ u) (hσ u) (hδ u))) := by
+      have := congrArg (PowerSeries.coeff k) fg
+      simpa [Fγ, hγ] using this.symm
+    refine ⟨fun j hj => ?_, fun j hj => ?_, fun j hj => ?_, ?_, fun j hj => ?_⟩
+    · have := (cσ k j).2; simp only [hσ, PowerSeries.coeff_mk] at this; exact this hj
+    · show j % 2 = 1 ∧ 3 ≤ j
+      change ((u k).2.2.2 - C (A.K (k + 1)) * X).coeff j ≠ 0 at hj
+      have c1 : ((u k).2.2.2).coeff 1 = A.K (k + 1) := by rw [eD, coeff_Ip_one]
+      rw [coeff_sub, coeff_C_mul_X] at hj
+      by_cases h1 : j = 1
+      · subst h1; simp [c1] at hj
+      · simp only [h1, ↓reduceIte, sub_zero] at hj
+        have := (cδ k j).2; simp only [hδ, PowerSeries.coeff_mk] at this
+        obtain ⟨h2, h3⟩ := this hj
+        omega
+    · have := (cγ k j).2; simp only [hγ, PowerSeries.coeff_mk] at this; exact this hj
+    · show ((u k).2.1).eval 1 = 0
+      rw [eG, eval_Jp]
+    · have := (cβ k j).2; simp only [hβ, PowerSeries.coeff_mk] at this; exact this hj
+
+/-- **Proposition 1 and Lemma B1(M) in the abstract.** For any projection that is idempotent,
+commutes with `∂_θ` and fixes `F` and the `K_k`, the model has exactly one formal solution with the
+structure of Proposition 1 and every order truncated. -/
+theorem existsUnique_sol [CharZero 𝕜] (hA : A.Proj) : ∃! Q, A.Sol Q := by
+  obtain ⟨u, hu, huniq⟩ := A.existsUnique_Φ
+  refine ⟨A.ofU u, A.ofU_sol hA hu, fun Q hQ => ?_⟩
+  rw [← A.ofU_toU hQ.1, huniq _ (A.sol_fix hA hQ)]
+
+end Data
+
 end
 
 end DSS.Proposition1
