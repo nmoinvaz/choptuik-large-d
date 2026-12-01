@@ -5,7 +5,7 @@ import DSS
 proof/FORMAL.md, Proposition 3 of the math paper, the fast mode and its transport; the controls are not copied, the
 jet J₀ of the controls is). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail1135k.lean      -- exit 1, with 52 errors (a script can fail at several steps)
+    lake env lean review/MustFail1135k.lean      -- exit 1, with 51 errors (a script can fail at several steps)
 
 It shows that those proof scripts do not close a false goal. Each mutated statement is false at the point its
 docstring names; J₀ is the jet x = ½, ω = 1, Φ′ = 8/3, A = 1, Aₓ = 16/3, A_θ = 1, B = ⅓, Bₓ = 8/9, B_θ = ⅓, the
@@ -100,11 +100,11 @@ theorem wrong_expand4 (J : FastJet) {h : ℝ} (hh : h ≠ 0) :
   field_simp
   ring
 
-/-- Only the order-n part: false for f = 1, Q = 0, T0 = 0, T1 = 1, l = 𝓝[>] 0 and g = id, where f ∘ g → 1. -/
+/-- T1 = 1 in place of T1 = 0: false for f = 0, Q = 0, T0 = T1 = 0, l = 𝓝[>] 0 and g = id, where f ∘ g → 0. -/
 theorem wrong_orders_vanish {f Q : ℝ → ℝ} {T0 T1 : ℝ} (hQ : Continuous Q)
     (hf : ∀ h, h ≠ 0 → h ^ 2 * f h = T0 + h ^ 2 * T1 + h ^ 4 * Q h)
     {α : Type*} {l : Filter α} [l.NeBot] {g : α → ℝ} (hg : Tendsto g l (𝓝[>] 0)) :
-    Tendsto (f ∘ g) l (𝓝 0) ↔ T0 = 0 := by
+    Tendsto (f ∘ g) l (𝓝 0) ↔ T0 = 0 ∧ T1 = 1 := by
   have g0 : Tendsto g l (𝓝 0) := tendsto_nhdsWithin_iff.1 hg |>.1
   have gne : ∀ᶠ a in l, g a ≠ 0 :=
     (tendsto_nhdsWithin_iff.1 hg).2.mono fun a ha => (Set.mem_Ioi.1 ha).ne'

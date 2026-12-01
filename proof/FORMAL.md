@@ -140,7 +140,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
 | 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done for Proposition 2 (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, and the selection at x = 0; not Gauss's sum (the first coefficient, which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
-| 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp` | a light framework for formal series in 1/n | M | medium–low |
+| 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135) | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp`) | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives | nothing beyond row 9 | S for (a)–(b); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
@@ -426,6 +426,42 @@ background, and the other rows of 𝓛₀. Controls proved false on `wave` at (0
 𝓛₀[(0, Φ_s)] flipped (`control_sign_W`, `control_sign_E`) and with the lapse half (c_s, 0) in place of (0, Φ_s)
 (`control_lapse_W`, `control_lapse_E`). `review/MustFail1135j.lean` restates all 57 lemmas with breaks under the true
 proof scripts (59 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 7 is proved in `lean/DSS/Proposition3.lean` with Mathlib v4.34.1 (#1135), for Proposition 3 of paper/math with
+eq:E3 and eq:E4 written with every term on the left. They are linearized about a background p = ε^(1/2)P,
+m = ε^(1/2)M, b = 1 + O(ε²), c = 1 − εG₁ + O(ε²), in the direction δp = e^(−nΦ)(A + εa₁ + ε²a₂),
+δm = e^(−nΦ)(B + εb₁ + ε²b₂), δb = ε^(3/2)e^(−nΦ)β, δc = ε^(3/2)e^(−nΦ)γ, with ε = 1/n. "To the order shown" is read as
+e^(nΦ)δE3 → 0 and e^(nΦ)δE4 → 0 as n → ∞.
+
+- `expand3`, `expand4`: with h = ε^(1/2), h²·e^(nΦ)δE3 = T30 + h²T31 + h⁴Q3 exactly, a polynomial in h with no odd
+  orders, and the same for E4. The background p and m, the O(ε²) parts of b and c, a₂, b₂, β and γ enter only Q3 and
+  Q4. So e^(nΦ)δE3 → 0 exactly when its O(n) part T30 and its O(1) part T31 vanish (`res3_tendsto_iff`).
+- `leading_iff`, `leading_B`, `Phi_unique`: for Φ′ ≠ 0 the O(n) parts have a non-zero solution (A, B) exactly when
+  x(1 − x²)Φ′ = 1, which fixes Φ up to a constant, and then B = A(1 − x)/(1 + x).
+- `solv_identity`, `solvable_iff`: the left null vector (1 + x, −(1 − x)) takes the O(1) parts to −2/(1 + x) times
+  the defect of eq:transport, so (a₁, b₁) exist exactly when eq:transport holds; with G₁ = F²(1 − x²) it is the
+  paper's form (`transport_F`). `proposition3` is the proposition at one point.
+- `transport_iff_char`, `g_ode`, `ode_multiples`, `transport_iff_formula`: along θ = θ₀ + ω ln(1 − x²) eq:transport is
+  dA/dx = kA with k = (1 + x − 2x²F²)/(x(1 − x²)). For continuous F the factor of eq:transportsol solves it, and every
+  differentiable solution on 0 < x < 1 is a constant multiple of it. The factor is positive (`g_pos`), consequence (ii).
+- `proposition3_full`: for continuous F and A differentiable on 0 < x < 1, with δm of amplitude A(1 − x)/(1 + x),
+  a₁ and b₁ can be chosen at every point exactly when A has the form eq:transportsol.
+
+Two sentences of the paper are imprecise (posted on #1135). "A non-zero solution needs x(1 − x²)Φ′ = 1" omits Φ′ = 0,
+where (A, B) = (1, −1) solves the O(n) system (`control_slow`); the proposition is about the fast mode, Φ′ ≠ 0. And
+after the proof, "confirms that they enter only at order ε^{3/2}e^{−nΦ}" gives the size of δb and δc, not their order
+in the equations for δp and δm: there they enter at order εe^(−nΦ) (through n·δb·p and n·δc·(p + m), in Q3 and Q4),
+which is what "smaller by 1/n" in the proof says.
+
+Not proved for row 7: the size ε^(3/2)e^(−nΦ) of δb and δc and the orders of the background (inputs here, from the
+equations for b and c and from Proposition 1), the transcription of eq:E3 and eq:E4 (the trusted step), uniformity in
+n (the tails are numbers at each point, fixed as n grows), the regularity of a₁ and b₁ in (x, θ) (they are chosen point
+by point; their derivatives enter only Q3 and Q4), consequences (i) and (iii) and the numbers after the proof. Controls
+proved false: the O(n) system without Φ′ ≠ 0 (`control_slow`), eq:transport with the sign of its θ term flipped as the
+solvability condition (`control_transport_sign`), the exponential of eq:transportsol without the prefactor x/(1 − x)
+(`control_prefactor`) and item 2's expansion with δc of size ε^(1/2)e^(−nΦ) (`control_dc_scale`).
+`review/MustFail1135k.lean` restates all 42 lemmas with breaks under the true proof scripts (51 errors). Every theorem
+uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
