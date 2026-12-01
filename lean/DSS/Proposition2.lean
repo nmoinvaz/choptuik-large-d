@@ -25,8 +25,9 @@ The leading-order problem (c = b = 1) for one harmonic e^{iμθ}, with s = iμω
    (`not_analytic`), and nor is y at x = 1 (`y_not_analytic`). The same limit for any function of the
    connection formula's form h₁ + C' (1 − t)^(−σ) h₂, h₁ and h₂ analytic at 1 (`form_limit`), shows that the
    coefficient of that form is unique: if ₂F₁(α, β; κ; t) has the form with h₂(1) = 1, then C' = C(n, s)
-   (`coeff_unique`, `lightcone_coeff_unique`). That ₂F₁ has this form (the connection formula, DLMF 15.8.4),
-   its first coefficient (Gauss's sum) and the selection of the regular solution at x = 0 are not proved here.
+   (`coeff_unique`, `lightcone_coeff_unique`). That ₂F₁ has this form, the connection formula (DLMF 15.8.4), is
+   proved in `DSS/Proposition2Connection.lean`; its first coefficient (Gauss's sum) and the selection of the
+   regular solution at x = 0 are not proved.
 
 Controls, false statements proved false: `Cns_ne_zero_control` (C(2, s) = 0 at s = −1, where α = 0),
 `reduction_control` (n − 1 for n − 2 in the y' coefficient fails at p = x/2, m = −x/2, s = −1),
