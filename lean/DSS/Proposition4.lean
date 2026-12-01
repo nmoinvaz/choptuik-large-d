@@ -586,4 +586,78 @@ theorem weight_lt_one_iff (x : ℝ) (s : ℂ) :
   · intro h; by_contra h'; push Not at h'; nlinarith
   · intro h; nlinarith
 
+/-! ## 6. The Gamma ratio of step (vi) -/
+
+lemma Gamma_add_nat_succ (a : ℂ) (ha : ∀ m : ℕ, a + m ≠ 0) (n : ℕ) :
+    Complex.Gamma (a + n + 1) = Complex.Gamma a * ∏ j ∈ Finset.range (n + 1), (a + j) := by
+  induction n with
+  | zero =>
+    simp only [Nat.cast_zero, add_zero, zero_add, Finset.prod_range_one]
+    rw [Complex.Gamma_add_one a (by simpa using ha 0)]; ring
+  | succ n ih =>
+    rw [Finset.prod_range_succ, ← mul_assoc, ← ih]
+    have h1 : a + ((n + 1 : ℕ) : ℂ) + 1 = (a + n + 1) + 1 := by push_cast; ring
+    have h2 : a + n + 1 ≠ 0 := by simpa [add_assoc] using ha (n + 1)
+    rw [h1, Complex.Gamma_add_one _ h2]; push_cast; ring
+
+/-- R_a(n) = Γ(a + n + 1)/(n! n^a), the ratio that tends to 1. -/
+def R (a : ℂ) (n : ℕ) : ℂ := Complex.Gamma (a + n + 1) / ((n.factorial : ℂ) * (n : ℂ) ^ a)
+
+lemma R_tendsto (a : ℂ) (ha : ∀ m : ℕ, a + m ≠ 0) : Tendsto (R a) atTop (𝓝 1) := by
+  have hG : Complex.Gamma a ≠ 0 := Complex.Gamma_ne_zero fun m h => ha m (by rw [h]; ring)
+  have h := (tendsto_const_nhds (x := Complex.Gamma a)).div (Complex.GammaSeq_tendsto_Gamma a) hG
+  rw [div_self hG] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hP : ∏ j ∈ Finset.range (n + 1), (a + j) ≠ 0 := Finset.prod_ne_zero_iff.2 fun j _ => ha j
+  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
+  have hpow : (n : ℂ) ^ a ≠ 0 := by rw [Ne, cpow_eq_zero_iff]; exact fun h => hn' h.1
+  have hf : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  rw [Pi.div_apply, R, Complex.GammaSeq, Gamma_add_nat_succ a ha]
+  field_simp
+
+lemma add_nat_ne_zero {a : ℂ} (ha : a.im ≠ 0) (m : ℕ) : a + m ≠ 0 := fun h => ha (by
+  simpa using congrArg Complex.im h)
+
+/-- Step (vi): Γ(k + α)Γ(k + β)/Γ(k + 1) = Γ(k + s + ½)(1 + o(1)) with k = n + 1, for Im s ≠ 0
+(the rate O(1/k) of the paper is not proved here). -/
+theorem gamma_ratio (s : ℂ) (hs : s.im ≠ 0) :
+    Tendsto (fun n : ℕ => Complex.Gamma ((1 + s) / 2 + n + 1) * Complex.Gamma ((2 + s) / 2 + n + 1) /
+      (Complex.Gamma ((n : ℂ) + 2) * Complex.Gamma ((s + 1 / 2) + n + 1))) atTop (𝓝 1) := by
+  have hα : ((1 + s) / 2).im ≠ 0 := by simpa using hs
+  have hβ : ((2 + s) / 2).im ≠ 0 := by simpa using hs
+  have hγ : (s + 1 / 2).im ≠ 0 := by simpa using hs
+  have h := (((R_tendsto _ (add_nat_ne_zero hα)).mul (R_tendsto _ (add_nat_ne_zero hβ))).div
+    (R_tendsto _ (add_nat_ne_zero hγ)) one_ne_zero).mul (tendsto_natCast_div_add_atTop (1 : ℂ))
+  simp only [mul_one, div_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
+  have hpow : ∀ b : ℂ, (n : ℂ) ^ b ≠ 0 := fun b => by
+    rw [Ne, cpow_eq_zero_iff]; exact fun h => hn' h.1
+  have hf : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  have hn1 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast n.succ_ne_zero
+  have hGγ : Complex.Gamma ((s + 1 / 2) + n + 1) ≠ 0 := by
+    rw [add_assoc]; exact Complex.Gamma_ne_zero fun m h => add_nat_ne_zero hγ (n + 1 + m) (by
+      rw [← add_assoc] at h; push_cast; linear_combination h)
+  have h2 : Complex.Gamma ((n : ℂ) + 2) = ((n : ℂ) + 1) * n.factorial := by
+    have := Complex.Gamma_nat_eq_factorial (n + 1)
+    rw [show ((n : ℂ) + 2) = ((n + 1 : ℕ) : ℂ) + 1 by push_cast; ring, this, Nat.factorial_succ]
+    push_cast; ring
+  have hc : (n : ℂ) ^ ((1 + s) / 2) * (n : ℂ) ^ ((2 + s) / 2) = (n : ℂ) ^ (s + 1 / 2) * n := by
+    rw [← cpow_add _ _ hn', show (1 + s) / 2 + (2 + s) / 2 = (s + 1 / 2) + 1 by ring,
+      cpow_add _ _ hn', cpow_one]
+  have hpa0 := hpow ((1 + s) / 2)
+  have hpc0 := hpow (s + 1 / 2)
+  rw [Pi.div_apply, R, R, R, h2]
+  generalize (n : ℂ) ^ ((1 + s) / 2) = pa at hc hpa0 ⊢
+  generalize (n : ℂ) ^ ((2 + s) / 2) = pb at hc ⊢
+  generalize (n : ℂ) ^ (s + 1 / 2) = pc at hc hpc0 ⊢
+  generalize Complex.Gamma ((1 + s) / 2 + n + 1) = GA
+  generalize Complex.Gamma ((2 + s) / 2 + n + 1) = GB
+  generalize Complex.Gamma ((s + 1 / 2) + n + 1) = GC at hGγ ⊢
+  have hpb : pb = pc * n / pa := by field_simp; linear_combination hc
+  subst hpb
+  field_simp
+
 end DSS.Proposition4
