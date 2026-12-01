@@ -466,6 +466,21 @@ theorem C_mul_X {r : R} (hr : r ∈ H h) : Cls H 1 1 h (C r * X) := fun j => by
   · exact ⟨hr, fun _ => by omega⟩
   · simp
 
+theorem _root_.DSS.Proposition1.eval_one_mem {V : Submodule 𝕜 R} {q : R[X]} (hq : ∀ j, q.coeff j ∈ V) :
+    q.eval 1 ∈ V := by
+  rw [eval_eq_sum_range]
+  exact Submodule.sum_mem _ fun j _ => by rw [one_pow, mul_one]; exact hq j
+
+/-- `J` maps even polynomials from x² to even polynomials. -/
+theorem jp {r : R[X]} (hr : Cls H 0 2 h r) : Cls H 0 0 h (Jp 𝕜 r) := by
+  unfold Jp
+  exact ((hr.scP _).mono (Nat.zero_le _)).sub
+    (C_mem (eval_one_mem fun j => ((hr.scP _) j).1))
+
+/-- `I_K` maps odd polynomials from x³ to odd polynomials from x. -/
+theorem ip {r : R[X]} {K : R} (hr : Cls H 1 3 h r) (hK : K ∈ H h) : Cls H 1 1 h (Ip 𝕜 K r) :=
+  ((hr.scP _).mono (by norm_num)).add (C_mul_X hK)
+
 end Cls
 
 /-! ## 6. Classes of series, and agreement under the operations -/
@@ -495,7 +510,8 @@ theorem mono {lo' : ℕ} {f : PS R} (hf : SCls H par lo h f) (hl : lo' ≤ lo) :
 
 theorem mul (hG : Grading H) {p₁ p₂ l₁ l₂ : ℕ} {h₁ h₂ : ZMod 2} {f g : PS R}
     (hf : SCls H p₁ l₁ h₁ f) (hg : SCls H p₂ l₂ h₂ g)
-    (e1 : (p₁ + p₂) % 2 = par % 2) (e2 : lo ≤ l₁ + l₂) (e3 : h₁ + h₂ = h) (hpar : par < 2) :
+    (e1 : (p₁ + p₂) % 2 = par % 2 := by decide) (e2 : lo ≤ l₁ + l₂ := by decide)
+    (e3 : h₁ + h₂ = h := by decide) (hpar : par < 2 := by decide) :
     SCls H par lo h (f * g) := fun k => by
   rw [PowerSeries.coeff_mul]
   exact Cls.sum fun x _ => (hf x.1).mul hG (hg x.2) e1 e2 e3 hpar
@@ -534,6 +550,17 @@ theorem xs (hG : Grading H) : SCls H 1 1 0 (xs : PS R) := by
     exact ⟨hG.one_mem, fun _ => ⟨rfl, le_rfl⟩⟩
   · simp
 
+theorem eps (hG : Grading H) : SCls H 0 0 0 (PowerSeries.X : PS R) := by
+  have := (one hG).X_mul (R := R); rwa [mul_one] at this
+
+theorem Om (hG : Grading H) (ω : ℕ → 𝕜) : SCls H 0 0 0 (Om ω : PS R) := fun k => by
+  simp only [DSS.Proposition1.Om, PowerSeries.coeff_mk]
+  exact Cls.C_mem (by rw [Algebra.algebraMap_eq_smul_one]; exact Submodule.smul_mem _ _ hG.one_mem)
+
+theorem xd_sub {f : PS R} (hf : SCls H 1 1 h f) : SCls H 1 3 h (DSS.Proposition1.xd f - f) :=
+  fun k => by
+  rw [map_sub, DSS.Proposition1.xd, coeff_cw, xDa_apply]; exact (hf k).xD_sub
+
 end SCls
 
 theorem Agree.neg {n : ℕ} {f f' : PS R} (hf : Agree n f f') : Agree n (-f) (-f') :=
@@ -546,16 +573,240 @@ theorem Agree.smul {n : ℕ} {f f' : PS R} (a : 𝕜) (hf : Agree n f f') : Agre
 syntax "agree" : tactic
 macro_rules
   | `(tactic| agree) => `(tactic| first
-      | assumption
-      | exact Agree.refl _ _
-      | (apply Agree.X_mul; agree)
-      | (apply Agree.add <;> agree)
-      | (apply Agree.sub <;> agree)
-      | (apply Agree.mul <;> agree)
-      | (apply Agree.neg; agree)
-      | (apply Agree.smul; agree)
-      | (apply Agree.cw; agree)
-      | (apply Agree.cwk; agree))
+      | with_reducible assumption
+      | with_reducible exact Agree.refl _ _
+      | (with_reducible apply Agree.X_mul); agree
+      | (with_reducible apply Agree.add) <;> agree
+      | (with_reducible apply Agree.sub) <;> agree
+      | (with_reducible apply Agree.mul) <;> agree
+      | (with_reducible apply Agree.neg); agree
+      | (with_reducible apply Agree.smul); agree
+      | (with_reducible apply Agree.cw); agree
+      | (with_reducible apply Agree.cwk); agree)
+
+/-! ## 7. The recursion for the orders -/
+
+/-- The data: `d = ∂_θ`, the projection `P` (the identity for Proposition 1), the profile `F`, the constants `K_k`
+and the frequencies `ω_k`. -/
+structure Data (𝕜 R : Type*) [Field 𝕜] [CommRing R] [Algebra 𝕜 R] where
+  d : R →ₗ[𝕜] R
+  P : R →ₗ[𝕜] R
+  F : R
+  K : ℕ → R
+  ω : ℕ → 𝕜
+
+/-- `c = 1 - εγ`. -/
+def cF (γ : PS R) : PS R := 1 - PowerSeries.X * γ
+
+/-- `b = 1 + ε²β`. -/
+def bF (β : PS R) : PS R := 1 + PowerSeries.X * (PowerSeries.X * β)
+
+/-- `S = εσ`. -/
+def SF (σ : PS R) : PS R := PowerSeries.X * σ
+
+namespace Data
+
+variable (A : Data 𝕜 R)
+
+/-- `∂_θ` at every order. -/
+def th (f : PS R) : PS R := cwm A.d f
+
+/-- The projection at every order. -/
+def pr (f : PS R) : PS R := cwm A.P f
+
+/-- `ω` as a series. -/
+def Om : PS R := DSS.Proposition1.Om A.ω
+
+/-- `D_0 = 2xF`. -/
+def D0 : PS R := PowerSeries.C (C (2 * A.F) * X)
+
+/-- `Δ = D_0 + εδ`. -/
+def ΔF (δ : PS R) : PS R := A.D0 + PowerSeries.X * δ
+
+/-- `P² + M² = (S² + Δ²)/2`. -/
+def PMF (σ δ : PS R) : PS R := (2⁻¹ : 𝕜) • (SF σ * SF σ + A.ΔF δ * A.ΔF δ)
+
+/-- The new `β` (the `b` equation solved for its highest order). -/
+def Fβ (β σ δ : PS R) : PS R :=
+  A.pr (bF β * A.pr (A.PMF σ δ) - PowerSeries.X * xd β + PowerSeries.X * β -
+    (1 - PowerSeries.X) * ((PowerSeries.X * β) * (PowerSeries.X * β)))
+
+/-- The right side of `-x ∂_x γ = …` (the `c` equation). -/
+def argγ (β γ σ δ : PS R) : PS R := A.pr ((1 - PowerSeries.X) * (cF γ * A.Fβ β σ δ))
+
+/-- The new `γ`, normalized by `γ(1) = 0`. -/
+def Fγ (β γ σ δ : PS R) : PS R := cw (Jp 𝕜) (A.argγ β γ σ δ)
+
+/-- The new `σ` (the difference equation solved for `S`). -/
+def Fσ (β γ σ δ : PS R) : PS R :=
+  A.pr (xs * xd (A.ΔF δ) - PowerSeries.X * (cF γ * xd σ) + A.Om * xs * A.th (A.ΔF δ) +
+    PowerSeries.X * σ - (1 - PowerSeries.X) * (PowerSeries.X * (PowerSeries.X * (A.pr (cF γ * β) * σ))) +
+    (1 - PowerSeries.X) * (PowerSeries.X * (γ * σ)))
+
+/-- The right side of `(x ∂_x - 1) δ = …` (the sum equation). -/
+def argδ (β γ σ δ : PS R) : PS R :=
+  A.pr (xs * xd (A.Fσ β γ σ δ) + A.Om * xs * A.th (A.Fσ β γ σ δ) -
+    (1 - PowerSeries.X) * (A.pr (cF γ * A.Fβ β σ δ) * A.ΔF δ) +
+    PowerSeries.X * (γ * (xd δ - δ)))
+
+/-- The new `δ`, with x¹ coefficient `K_{k+1}` at order `k`. -/
+def Fδ (β γ σ δ : PS R) : PS R := cwk (fun k => Ip 𝕜 (A.K (k + 1))) (A.argδ β γ σ δ)
+
+section agree
+
+variable {N : ℕ} {β β' γ γ' σ σ' δ δ' : PS R}
+
+theorem agree_Fβ (hβ : Agree N β β') (hσ : Agree N σ σ') (hδ : Agree N δ δ') :
+    Agree (N + 1) (A.Fβ β σ δ) (A.Fβ β' σ' δ') := by
+  unfold Fβ pr PMF ΔF SF bF cwm xd; agree
+
+theorem agree_Fγ (hβ : Agree N β β') (hγ : Agree N γ γ') (hσ : Agree N σ σ') (hδ : Agree N δ δ') :
+    Agree (N + 1) (A.Fγ β γ σ δ) (A.Fγ β' γ' σ' δ') := by
+  have := A.agree_Fβ hβ hσ hδ
+  unfold Fγ argγ pr cF cwm; agree
+
+theorem agree_Fσ (hβ : Agree N β β') (hγ : Agree N γ γ') (hσ : Agree N σ σ') (hδ : Agree N δ δ') :
+    Agree (N + 1) (A.Fσ β γ σ δ) (A.Fσ β' γ' σ' δ') := by
+  unfold Fσ pr th ΔF cF cwm xd; agree
+
+theorem agree_Fδ (hβ : Agree N β β') (hγ : Agree N γ γ') (hσ : Agree N σ σ') (hδ : Agree N δ δ') :
+    Agree (N + 1) (A.Fδ β γ σ δ) (A.Fδ β' γ' σ' δ') := by
+  have := A.agree_Fβ hβ hσ hδ
+  have := A.agree_Fσ hβ hγ hσ hδ
+  unfold Fδ argδ pr th ΔF cF cwm xd; agree
+
+end agree
+
+/-- The four unknowns of one order: `(B_{k+2}, G_{k+1}, S_{k+1}, D_{k+1})`. -/
+abbrev U (R : Type*) [CommRing R] := R[X] × R[X] × R[X] × R[X]
+
+/-- The series of the four unknowns. -/
+def hβ (u : ℕ → U R) : PS R := PowerSeries.mk fun k => (u k).1
+def hγ (u : ℕ → U R) : PS R := PowerSeries.mk fun k => (u k).2.1
+def hσ (u : ℕ → U R) : PS R := PowerSeries.mk fun k => (u k).2.2.1
+def hδ (u : ℕ → U R) : PS R := PowerSeries.mk fun k => (u k).2.2.2
+
+/-- The recursion: order `N` of the new unknowns. -/
+def Φ (u : ℕ → U R) (N : ℕ) : U R :=
+  (PowerSeries.coeff N (A.Fβ (hβ u) (hσ u) (hδ u)),
+   PowerSeries.coeff N (A.Fγ (hβ u) (hγ u) (hσ u) (hδ u)),
+   PowerSeries.coeff N (A.Fσ (hβ u) (hγ u) (hσ u) (hδ u)),
+   PowerSeries.coeff N (A.Fδ (hβ u) (hγ u) (hσ u) (hδ u)))
+
+/-- Order `N` of the recursion reads only the orders below `N`. -/
+theorem Φ_local (u v : ℕ → U R) (N : ℕ) (h : ∀ m < N, u m = v m) : A.Φ u N = A.Φ v N := by
+  have hb : Agree N (hβ u) (hβ v) := fun m hm => by simp [hβ, h m hm]
+  have hg : Agree N (hγ u) (hγ v) := fun m hm => by simp [hγ, h m hm]
+  have hs : Agree N (hσ u) (hσ v) := fun m hm => by simp [hσ, h m hm]
+  have hd : Agree N (hδ u) (hδ v) := fun m hm => by simp [hδ, h m hm]
+  simp only [Φ]
+  rw [A.agree_Fβ hb hs hd N (Nat.lt_succ_self N), A.agree_Fγ hb hg hs hd N (Nat.lt_succ_self N),
+    A.agree_Fσ hb hg hs hd N (Nat.lt_succ_self N), A.agree_Fδ hb hg hs hd N (Nat.lt_succ_self N)]
+
+theorem existsUnique_Φ : ∃! u, A.Φ u = u := existsUnique_fix A.Φ A.Φ_local
+
+/-! ## 8. The recursion keeps the parity and harmonic classes -/
+
+/-- The harmonic hypotheses: `F` and the `K_k` have odd harmonics, and `∂_θ` and the projection keep the class. -/
+structure Good (H : ZMod 2 → Submodule 𝕜 R) : Prop where
+  grading : Grading H
+  d_mem : ∀ a, ∀ r ∈ H a, A.d r ∈ H a
+  P_mem : ∀ a, ∀ r ∈ H a, A.P r ∈ H a
+  F_mem : A.F ∈ H 1
+  K_mem : ∀ k, A.K (k + 1) ∈ H 1
+
+variable {H : ZMod 2 → Submodule 𝕜 R}
+
+theorem cls_F (hA : A.Good H) {β γ σ δ : PS R} (hβ : SCls H 0 2 0 β) (hγ : SCls H 0 0 0 γ)
+    (hσ : SCls H 0 2 1 σ) (hδ : SCls H 1 1 1 δ) :
+    SCls H 0 2 0 (A.Fβ β σ δ) ∧ SCls H 0 2 0 (A.argγ β γ σ δ) ∧
+      SCls H 0 2 1 (A.Fσ β γ σ δ) ∧ SCls H 1 3 1 (A.argδ β γ σ δ) := by
+  have hG := hA.grading
+  have h1 : SCls H 0 0 0 (1 : PS R) := SCls.one hG
+  have hX : SCls H 0 0 0 (PowerSeries.X : PS R) := SCls.eps hG
+  have h1X : SCls H 0 0 0 (1 - PowerSeries.X : PS R) := h1.sub hX
+  have hxs : SCls H 1 1 0 (xs : PS R) := SCls.xs hG
+  have hOm : SCls H 0 0 0 A.Om := SCls.Om hG A.ω
+  have hc : SCls H 0 0 0 (cF γ) := h1.sub hγ.X_mul
+  have hb : SCls H 0 0 0 (bF β) := h1.add (hβ.X_mul.X_mul.mono (Nat.zero_le _))
+  have hS : SCls H 0 2 1 (SF σ) := hσ.X_mul
+  have hD0 : SCls H 1 1 1 A.D0 :=
+    SCls.C (Cls.C_mul_X (by rw [two_mul]; exact add_mem hA.F_mem hA.F_mem))
+  have hΔ : SCls H 1 1 1 (A.ΔF δ) := hD0.add hδ.X_mul
+  have pr_ : ∀ {par lo : ℕ} {h : ZMod 2} {f : PS R}, SCls H par lo h f → SCls H par lo h (A.pr f) :=
+    fun hf => hf.cwm hA.P_mem
+  have th_ : ∀ {par lo : ℕ} {h : ZMod 2} {f : PS R}, SCls H par lo h f → SCls H par lo h (A.th f) :=
+    fun hf => hf.cwm hA.d_mem
+  have hSS : SCls H 0 2 0 (SF σ * SF σ) := hS.mul hG hS
+  have hΔΔ : SCls H 0 2 0 (A.ΔF δ * A.ΔF δ) := hΔ.mul hG hΔ
+  have hPM : SCls H 0 2 0 (A.PMF σ δ) := (hSS.add hΔΔ).smul _
+  have hbPM : SCls H 0 2 0 (bF β * A.pr (A.PMF σ δ)) := hb.mul hG (pr_ hPM)
+  have hββ : SCls H 0 2 0 ((PowerSeries.X * β) * (PowerSeries.X * β)) := hβ.X_mul.mul hG hβ.X_mul
+  have h1Xββ : SCls H 0 2 0 ((1 - PowerSeries.X) * ((PowerSeries.X * β) * (PowerSeries.X * β))) :=
+    h1X.mul hG hββ
+  have hFβ : SCls H 0 2 0 (A.Fβ β σ δ) := pr_ (((hbPM.sub hβ.xd.X_mul).add hβ.X_mul).sub h1Xββ)
+  have hcFβ : SCls H 0 2 0 (cF γ * A.Fβ β σ δ) := hc.mul hG hFβ
+  have hargγ : SCls H 0 2 0 (A.argγ β γ σ δ) := pr_ (h1X.mul hG hcFβ)
+  have t1 : SCls H 0 2 1 (xs * xd (A.ΔF δ)) := hxs.mul hG hΔ.xd
+  have t2 : SCls H 0 2 1 (cF γ * xd σ) := hc.mul hG hσ.xd
+  have hOmxs : SCls H 1 1 0 (A.Om * xs) := hOm.mul hG hxs
+  have t3 : SCls H 0 2 1 (A.Om * xs * A.th (A.ΔF δ)) := hOmxs.mul hG (th_ hΔ)
+  have hcβ : SCls H 0 2 0 (cF γ * β) := hc.mul hG hβ
+  have t5a : SCls H 0 2 1 (A.pr (cF γ * β) * σ) := (pr_ hcβ).mul hG hσ
+  have t5 : SCls H 0 2 1
+      ((1 - PowerSeries.X) * (PowerSeries.X * (PowerSeries.X * (A.pr (cF γ * β) * σ)))) :=
+    h1X.mul hG t5a.X_mul.X_mul
+  have t6a : SCls H 0 2 1 (γ * σ) := hγ.mul hG hσ
+  have t6 : SCls H 0 2 1 ((1 - PowerSeries.X) * (PowerSeries.X * (γ * σ))) := h1X.mul hG t6a.X_mul
+  have hFσ : SCls H 0 2 1 (A.Fσ β γ σ δ) :=
+    pr_ (((((t1.sub t2.X_mul).add t3).add hσ.X_mul).sub t5).add t6)
+  have u1 : SCls H 1 3 1 (xs * xd (A.Fσ β γ σ δ)) := hxs.mul hG hFσ.xd
+  have u2 : SCls H 1 3 1 (A.Om * xs * A.th (A.Fσ β γ σ δ)) := hOmxs.mul hG (th_ hFσ)
+  have u3a : SCls H 1 3 1 (A.pr (cF γ * A.Fβ β σ δ) * A.ΔF δ) := (pr_ hcFβ).mul hG hΔ
+  have u3 : SCls H 1 3 1 ((1 - PowerSeries.X) * (A.pr (cF γ * A.Fβ β σ δ) * A.ΔF δ)) :=
+    h1X.mul hG u3a
+  have u4 : SCls H 1 3 1 (γ * (xd δ - δ)) := hγ.mul hG hδ.xd_sub
+  have hargδ : SCls H 1 3 1 (A.argδ β γ σ δ) := pr_ (((u1.add u2).sub u3).add u4.X_mul)
+  exact ⟨hFβ, hargγ, hFσ, hargδ⟩
+
+/-- Every order of the fixed point is in its class: by strong induction, with the orders above `N` cut off. -/
+theorem fix_cls (hA : A.Good H) {u : ℕ → U R} (hu : A.Φ u = u) (N : ℕ) :
+    Cls H 0 2 0 (u N).1 ∧ Cls H 0 0 0 (u N).2.1 ∧ Cls H 0 2 1 (u N).2.2.1 ∧
+      Cls H 1 1 1 (u N).2.2.2 := by
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+    let v : ℕ → U R := fun m => if m < N then u m else 0
+    have hv : ∀ m < N, u m = v m := fun m hm => by simp [v, hm]
+    have cβ : SCls H 0 2 0 (hβ v) := fun m => by
+      simp only [hβ, PowerSeries.coeff_mk, v]; split_ifs with hm
+      · exact (ih m hm).1
+      · exact Cls.zero
+    have cγ : SCls H 0 0 0 (hγ v) := fun m => by
+      simp only [hγ, PowerSeries.coeff_mk, v]; split_ifs with hm
+      · exact (ih m hm).2.1
+      · exact Cls.zero
+    have cσ : SCls H 0 2 1 (hσ v) := fun m => by
+      simp only [hσ, PowerSeries.coeff_mk, v]; split_ifs with hm
+      · exact (ih m hm).2.2.1
+      · exact Cls.zero
+    have cδ : SCls H 1 1 1 (hδ v) := fun m => by
+      simp only [hδ, PowerSeries.coeff_mk, v]; split_ifs with hm
+      · exact (ih m hm).2.2.2
+      · exact Cls.zero
+    obtain ⟨h1, h2, h3, h4⟩ := A.cls_F hA cβ cγ cσ cδ
+    rw [← hu, A.Φ_local u v N hv]
+    refine ⟨h1 N, ?_, h3 N, ?_⟩
+    · simp only [Φ, Fγ, coeff_cw]; exact (h2 N).jp
+    · simp only [Φ, Fδ, coeff_cwk]; exact (h4 N).ip (hA.K_mem N)
+
+theorem fix_scls (hA : A.Good H) {u : ℕ → U R} (hu : A.Φ u = u) :
+    SCls H 0 2 0 (hβ u) ∧ SCls H 0 0 0 (hγ u) ∧ SCls H 0 2 1 (hσ u) ∧ SCls H 1 1 1 (hδ u) :=
+  ⟨fun k => by simp only [hβ, PowerSeries.coeff_mk]; exact (A.fix_cls hA hu k).1,
+   fun k => by simp only [hγ, PowerSeries.coeff_mk]; exact (A.fix_cls hA hu k).2.1,
+   fun k => by simp only [hσ, PowerSeries.coeff_mk]; exact (A.fix_cls hA hu k).2.2.1,
+   fun k => by simp only [hδ, PowerSeries.coeff_mk]; exact (A.fix_cls hA hu k).2.2.2⟩
+
+end Data
 
 end
 
