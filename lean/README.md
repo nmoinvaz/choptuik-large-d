@@ -20,6 +20,8 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/MobiusForm.lean` | S0′ = 1/(x (x² − 1)); E = e^{nS0} = x^{−n}(1 − x²)^{n/2} = ((1 + a) t/(1 − t))^{n/2}; E_x = E n S0′ | 36 | same |
 | `DSS/FactoredBand1.lean` | band 1 of the factored form S: E_N′ = E_N N/(t (1 − t)); L[E_N f] = E_N L_E[f] for any first-order operator, and the ε¹ part of a nonlinear row along Y_0 + ε E_N f, for natural and real N; the split's binomial map, its inverse and b_0 = y_N/(1 + a)^N, for every N | 37–39 | same |
 | `DSS/Proposition1.lean` | Proposition 1 and Lemma B1(M) of paper/math: the 1/n system, and the M-harmonic model with a projection P_M, has exactly one formal solution in R[x][[ε]] with the ansatz and the proposition's structure, for every F, ω_k and K_k; its harmonic content, M_k(x) = P_k(−x), and the first orders | 6 | same |
+| `DSS/Route3Tail.lean` | P6 route 3's tail (notes/P6_route3.md §10): B1, B4, B5's monotone facts, `Cr_sup`'s expression at most 22.609 and 45.217 at the physical ω, the C_μ assembly and the tail at most (3/5) C_μ\|p\|; r_j's reduction (B3, B5's grouping), S_λ, P and W are hypotheses | 21 | same |
+| `DSS/Route3Head.lean`, `DSS/Route3HeadData.lean` | the head (§11): every saved upper end of H_μ(ν), odd ν = 3..99, is at most Λ e^{0.736ν}, and with the tail so is the whole sum, by `decide +kernel`; the enclosures are `HeadEnclOK`, written by `tools/export_route3_head.py` | 21 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
 equations and their differential consequences hypotheses) and prove each hand-written derivative to be the true one.
@@ -62,4 +64,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1133.lean     # #1133: must fail (9 errors)
     cd lean && lake env lean review/Axioms1135.lean       # #1135: every theorem uses propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135.lean     # #1135: must fail (23 errors)
+    cd lean && lake env lean review/Axioms1135b.lean      # #1135 row 21: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135b.lean    # #1135 row 21: must fail (41 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
