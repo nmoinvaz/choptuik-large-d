@@ -1,0 +1,37 @@
+name: Lint
+# Checks of the repository's text that need no build.
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  proof_status:
+    name: Proof status
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Stale status claims in proof/ against the README's status table (#757). Its selftest lists its plants and
+      # must exit 1.
+      - name: Proof status lint
+        run: |
+          python proof_status_lint.py
+          set +e; python proof_status_lint.py --selftest; rc=$?; set -e
+          test $rc -eq 1

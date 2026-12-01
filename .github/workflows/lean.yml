@@ -1,0 +1,79 @@
+name: Lean
+# The proofs of lean/. The build fails on a proof left as sorry, on any warning, and on a kernel check that does not
+# hold. The review files then run as lean/README.md documents them, judged by review/ci_review.py.
+on:
+  pull_request:
+    paths:
+      - lean/**
+      - .github/workflows/lean.yml
+  push:
+    branches: [main]
+    paths:
+      - lean/**
+      - .github/workflows/lean.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  build:
+    name: Lean proofs
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+        working-directory: lean
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # elan reads the toolchain from lean/lean-toolchain on the first lake command
+      - name: Install elan
+        run: |
+          curl -sSf https://elan.lean-lang.org/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # A build can start from any earlier one with the same toolchain and dependencies
+      - name: Set cache key
+        run: |
+          deps=$(cat lean-toolchain lake-manifest.json | sha256sum | cut -c1-16)
+          echo "CACHE_KEY=lean-${{ runner.os }}-${{ runner.arch }}-$deps" >> "$GITHUB_ENV"
+
+      # Lake rebuilds a module only when it or one of its imports changed, so a restored build of main leaves a pull
+      # request its own modules to build.
+      - name: Restore build
+        id: restore
+        uses: actions/cache/restore@v6
+        with:
+          path: lean/.lake
+          key: ${{ env.CACHE_KEY }}-${{ github.sha }}
+          restore-keys: ${{ env.CACHE_KEY }}-
+
+      # Mathlib's prebuilt files; the DSS files import all of Mathlib
+      - name: Fetch Mathlib cache
+        run: lake exe cache get
+
+      # Two kernel runs at once keep the decide-by-kernel certificates within the runner's memory
+      - name: Build
+        env:
+          LEAN_NUM_THREADS: 2
+        run: lake build
+
+      # Axioms files: only propext, Classical.choice and Quot.sound. Must-fail files: the error count their header
+      # states, none for an unknown name. Mutations and NonVacuous compile. Each check also runs against a mutated
+      # expectation that must be caught.
+      - name: Review files
+        run: python3 review/ci_review.py
+
+      # Only main saves, so that pull requests do not fill the repository's cache with builds no other run restores.
+      - name: Save build
+        if: github.ref == 'refs/heads/main' && steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: lean/.lake
+          key: ${{ steps.restore.outputs.cache-primary-key }}
