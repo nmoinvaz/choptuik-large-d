@@ -335,4 +335,162 @@ lemma log_div_of_im {a b : ℂ} (h : 0 < a.im * b.im) :
   rw [div_eq_mul_inv, (log_mul_eq_add_log_iff ha (inv_ne_zero hb)).2 hcond, log_inv b hbpi,
     ← sub_eq_add_neg]
 
+lemma tau_im_ne_zero (x : ℝ) (l : ℤ) : (tau x l).im ≠ 0 := by
+  rw [tau_im]; intro h
+  have h1 : (l : ℝ) + 1 / 2 = 0 := by
+    rcases mul_eq_zero.1 (neg_eq_zero.1 h) with h | h
+    · exact absurd h Real.pi_ne_zero
+    · exact h
+  have h2 : ((2 * l + 1 : ℤ) : ℝ) = 0 := by push_cast; linarith
+  have h3 : (2 * l + 1 : ℤ) = 0 := by exact_mod_cast h2
+  omega
+
+lemma tau_ne_zero (x : ℝ) (l : ℤ) : tau x l ≠ 0 := fun h => tau_im_ne_zero x l (by rw [h]; simp)
+
+lemma tau_arg_ne_pi (x : ℝ) (l : ℤ) : (tau x l).arg ≠ Real.pi := by
+  rw [Ne, arg_eq_pi_iff]; exact fun h => tau_im_ne_zero x l h.2
+
+/-- q(τ_ℓ) = (1/z)/τ_ℓ, since 1 − e^{−2τ_ℓ} = 1/z. -/
+lemma q_tau {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (l : ℤ) :
+    q (tau x l) = (((x ^ 2)⁻¹ : ℝ) : ℂ) * (tau x l)⁻¹ := by
+  have hx : (x : ℂ) ≠ 0 := by exact_mod_cast h0.ne'
+  rw [q_of_ne (tau_ne_zero x l), exp_neg_two_tau h0 h1]
+  push_cast; field_simp; ring
+
+/-- q(uτ_ℓ) is off (−∞, 0] for 0 ≤ u ≤ 1, ℓ ∈ {0, −1}. -/
+lemma q_ray_slit {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {l : ℤ} (hl : l = 0 ∨ l = -1) {u : ℝ}
+    (hu0 : 0 ≤ u) (hu1 : u ≤ 1) : q ((u : ℂ) * tau x l) ∈ slitPlane := by
+  rcases hu0.eq_or_lt with rfl | hu0
+  · rw [Complex.ofReal_zero, zero_mul, q_zero, mem_slitPlane_iff]; left; norm_num
+  rcases hu1.eq_or_lt with rfl | hu1
+  · rw [Complex.ofReal_one, one_mul, q_tau h0 h1, mem_slitPlane_iff]; right
+    rw [Complex.im_ofReal_mul, Complex.inv_im]
+    exact mul_ne_zero (inv_ne_zero (pow_pos h0 2).ne')
+      (div_ne_zero (neg_ne_zero.2 (tau_im_ne_zero x l)) (normSq_pos.2 (tau_ne_zero x l)).ne')
+  · have hne : (u : ℂ) * tau x l ≠ 0 := mul_ne_zero (by exact_mod_cast hu0.ne') (tau_ne_zero x l)
+    rw [q_of_ne hne]; exact div_mem_slitPlane (ray_signs x hl hu0 hu1).1
+
+/-- 1 − z + z e^{−2uτ_ℓ} is off (−∞, 0] for 0 ≤ u < 1, ℓ ∈ {0, −1}. -/
+lemma w_ray_slit {x : ℝ} (h0 : 0 < x) {l : ℤ} (hl : l = 0 ∨ l = -1) {u : ℝ} (hu0 : 0 ≤ u)
+    (hu1 : u < 1) : w x ((u : ℂ) * tau x l) ∈ slitPlane := by
+  rcases hu0.eq_or_lt with rfl | hu0
+  · rw [Complex.ofReal_zero, zero_mul, mem_slitPlane_iff]; left; simp [w]
+  · rw [mem_slitPlane_iff]; right
+    have hx2 : (x : ℂ) ^ 2 = ((x ^ 2 : ℝ) : ℂ) := by push_cast; ring
+    have him : (w x ((u : ℂ) * tau x l)).im =
+        x ^ 2 * (Complex.exp (-2 * ((u : ℂ) * tau x l))).im := by
+      simp only [w, hx2, Complex.add_im, Complex.sub_im, Complex.one_im, Complex.ofReal_im,
+        Complex.im_ofReal_mul]; ring
+    rw [him]
+    exact mul_ne_zero (pow_pos h0 2).ne' (ray_signs x hl hu0 hu1).2
+
+lemma differentiableAt_Hg (x : ℝ) (s : ℂ) {t : ℂ} (hq : q t ∈ slitPlane) (hw : w x t ∈ slitPlane) :
+    DifferentiableAt ℂ (Hg x s) t := by
+  have dq : DifferentiableAt ℂ q t := differentiable_q t
+  have dw : DifferentiableAt ℂ (w x) t := (hasDerivAt_w x t).differentiableAt
+  exact ((((differentiableAt_id.const_mul (1 + s)).add ((dq.clog hq).const_mul (s / 2))).sub
+    ((dw.clog hw).const_mul ((1 + s) / 2)))).cexp
+
+/-- The open set where both logarithms in Hg are holomorphic. -/
+def U (x : ℝ) : Set ℂ := {t | q t ∈ slitPlane ∧ w x t ∈ slitPlane}
+
+/-- The branch of step (iii): Hg is holomorphic on the open set U; U contains τ > 0, where Hg is τ^{1−β}G with
+real logarithms (`Hg_real`), and the segments [0, τ₀) and [0, τ₋₁); H(0) = 2^{β−1} = 2^{s/2}. So the
+continuation of H from τ > 0 along either ray is Hg. -/
+theorem branch {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (s : ℂ) :
+    IsOpen (U x) ∧ DifferentiableOn ℂ (Hg x s) (U x) ∧ (∀ t : ℝ, 0 < t → (t : ℂ) ∈ U x) ∧
+      (∀ l : ℤ, (l = 0 ∨ l = -1) → ∀ u : ℝ, 0 ≤ u → u < 1 → (u : ℂ) * tau x l ∈ U x) ∧
+      Hg x s 0 = (2 : ℂ) ^ (s / 2) := by
+  have dw : Differentiable ℂ (w x) := fun t => (hasDerivAt_w x t).differentiableAt
+  refine ⟨?_, fun t ht => (differentiableAt_Hg x s ht.1 ht.2).differentiableWithinAt, ?_, ?_, ?_⟩
+  · exact (isOpen_slitPlane.preimage differentiable_q.continuous).inter
+      (isOpen_slitPlane.preimage dw.continuous)
+  · intro t ht
+    have he : Real.exp (-2 * t) < 1 := by rw [Real.exp_lt_one_iff]; linarith
+    have hz : 0 < 1 - x ^ 2 := by nlinarith
+    constructor
+    · rw [q_of_ne (by exact_mod_cast ht.ne')]
+      have : (1 - Complex.exp (-2 * t)) / t = (((1 - Real.exp (-2 * t)) / t : ℝ) : ℂ) := by
+        push_cast; rfl
+      rw [this, ofReal_mem_slitPlane]; exact div_pos (by linarith) ht
+    · have : w x t = ((1 - x ^ 2 + x ^ 2 * Real.exp (-2 * t) : ℝ) : ℂ) := by
+        simp only [w]; push_cast; rfl
+      rw [this, ofReal_mem_slitPlane]; positivity
+  · intro l hl u hu0 hu1
+    exact ⟨q_ray_slit h0 h1 hl hu0 hu1.le, w_ray_slit h0 hl hu0 hu1⟩
+  · have hw0 : w x 0 = 1 := by simp [w]
+    rw [Hg, q_zero, hw0, Complex.log_one, cpow_def_of_ne_zero two_ne_zero]; congr 1; ring
+
+/-- Along the ray, Hg is the product of the principal branches of the factors of τ^{1−β}G, as
+`solver/largeD_prop4/euler_late.py` continues them. -/
+theorem Hg_ray (x : ℝ) {l : ℤ} (hl : l = 0 ∨ l = -1) (s : ℂ) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
+    Hg x s ((u : ℂ) * tau x l) = Complex.exp ((1 + s) * ((u : ℂ) * tau x l)
+      + s / 2 * (Complex.log (1 - Complex.exp (-2 * ((u : ℂ) * tau x l)))
+        - Complex.log ((u : ℂ) * tau x l))
+      - (1 + s) / 2 * Complex.log (w x ((u : ℂ) * tau x l))) := by
+  have hne : (u : ℂ) * tau x l ≠ 0 := mul_ne_zero (by exact_mod_cast hu0.ne') (tau_ne_zero x l)
+  rw [Hg, q_of_ne hne, log_div_of_im (ray_signs x hl hu0 hu1).1]
+
+/-- The closed form of h_ℓ: exp((1 + s)τ_ℓ − (s/2)(2 ln x + Log τ_ℓ) − α(ln(2(1 − z)) + Log(−τ_ℓ))). -/
+def hcl (x : ℝ) (s : ℂ) (l : ℤ) : ℂ :=
+  Complex.exp ((1 + s) * tau x l - s / 2 * (2 * (Real.log x : ℂ) + Complex.log (tau x l))
+    - (1 + s) / 2 * ((Real.log (2 * (1 - x ^ 2)) : ℂ) + Complex.log (-tau x l)))
+
+/-- Step (iii)'s constant: h_ℓ = lim_{u → 1⁻} H(uτ_ℓ)(1 − u)^α, with H continued along the ray, is `hcl`. -/
+theorem h_limit {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {l : ℤ} (hl : l = 0 ∨ l = -1) (s : ℂ) :
+    Tendsto (fun u : ℝ => Hg x s ((u : ℂ) * tau x l) * (((1 - u : ℝ) : ℂ) ^ ((1 + s) / 2)))
+      (𝓝[<] 1) (𝓝 (hcl x s l)) := by
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  have hlin : HasDerivAt (fun u : ℝ => (u : ℂ) * tau x l) (tau x l) 1 := by
+    simpa using (hasDerivAt_id (1 : ℝ)).ofReal_comp.mul_const (tau x l)
+  have hw' : HasDerivAt (w x) (2 * (1 - (x : ℂ) ^ 2)) (((1 : ℝ) : ℂ) * tau x l) := by
+    simpa using (deriv_w_tau h0 h1 l).1
+  have hcomp := hw'.comp (1 : ℝ) hlin
+  have hW : Tendsto (fun u : ℝ => w x ((u : ℂ) * tau x l) * (((1 - u)⁻¹ : ℝ) : ℂ)) (𝓝[<] 1)
+      (𝓝 (-(2 * (1 - (x : ℂ) ^ 2) * tau x l))) := by
+    have h := ((hasDerivAt_iff_tendsto_slope.1 hcomp).neg).mono_left
+      (nhdsWithin_mono _ (fun u hu => Set.mem_compl_singleton_iff.2 (ne_of_lt hu)))
+    refine h.congr' (eventually_nhdsWithin_of_forall fun u (hu : u < 1) => ?_)
+    have hw1 : w x (((1 : ℝ) : ℂ) * tau x l) = 0 := by simpa using w_tau h0 h1 l
+    have hu1 : (u : ℂ) - 1 ≠ 0 := by
+      rw [sub_ne_zero]; exact_mod_cast (ne_of_lt hu)
+    have hu2 : (1 : ℂ) - u ≠ 0 := by
+      rw [sub_ne_zero]; exact_mod_cast (ne_of_lt hu).symm
+    rw [slope_def_module, Function.comp_apply, Function.comp_apply, hw1, sub_zero,
+      Complex.real_smul]
+    push_cast
+    field_simp
+    ring
+  have hslitL : -(2 * (1 - (x : ℂ) ^ 2) * tau x l) ∈ slitPlane := by
+    rw [mem_slitPlane_iff]; right
+    have : -(2 * (1 - (x : ℂ) ^ 2) * tau x l) = ((-(2 * (1 - x ^ 2)) : ℝ) : ℂ) * tau x l := by
+      push_cast; ring
+    rw [this, Complex.im_ofReal_mul]; exact mul_ne_zero (by linarith) (tau_im_ne_zero x l)
+  have hL := (continuousAt_clog hslitL).tendsto.comp hW
+  have hcr : Continuous (fun u : ℝ => (u : ℂ) * tau x l) := continuous_ofReal.mul continuous_const
+  have hT : Tendsto (fun u : ℝ => (u : ℂ) * tau x l) (𝓝[<] 1) (𝓝 (tau x l)) := by
+    simpa using (hcr.tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+  have hqs : q (tau x l) ∈ slitPlane := by simpa using q_ray_slit h0 h1 hl zero_le_one le_rfl
+  have hQ := (continuousAt_clog hqs).tendsto.comp ((differentiable_q.continuous.tendsto _).comp hT)
+  have hF := ((hT.const_mul (1 + s)).add (hQ.const_mul (s / 2))).sub (hL.const_mul ((1 + s) / 2))
+  have hE := (Complex.continuous_exp.tendsto _).comp hF
+  have hlim : Complex.exp ((1 + s) * tau x l + s / 2 * Complex.log (q (tau x l))
+      - (1 + s) / 2 * Complex.log (-(2 * (1 - (x : ℂ) ^ 2) * tau x l))) = hcl x s l := by
+    rw [hcl, q_tau h0 h1, log_ofReal_mul (inv_pos.2 (pow_pos h0 2)) (inv_ne_zero (tau_ne_zero x l)),
+      log_inv _ (tau_arg_ne_pi x l)]
+    have : -(2 * (1 - (x : ℂ) ^ 2) * tau x l) = ((2 * (1 - x ^ 2) : ℝ) : ℂ) * (-tau x l) := by
+      push_cast; ring
+    rw [this, log_ofReal_mul (by linarith) (neg_ne_zero.2 (tau_ne_zero x l)), Real.log_inv,
+      Real.log_pow]
+    congr 1; push_cast; ring
+  rw [← hlim]
+  refine hE.congr' ?_
+  filter_upwards [Ioo_mem_nhdsLT (show (0 : ℝ) < 1 by norm_num)] with u hu
+  have hwne : w x ((u : ℂ) * tau x l) ≠ 0 := slitPlane_ne_zero (w_ray_slit h0 hl hu.1.le hu.2)
+  have h1u : 0 < 1 - u := by linarith [hu.2]
+  simp only [Function.comp_apply]
+  rw [Hg, cpow_def_of_ne_zero (by exact_mod_cast h1u.ne'), ← Complex.exp_add,
+    log_mul_ofReal _ (inv_pos.2 h1u) _ hwne, Real.log_inv, ← Complex.ofReal_log h1u.le]
+  congr 1; push_cast; ring
+
 end DSS.Proposition4
