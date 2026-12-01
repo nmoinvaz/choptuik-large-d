@@ -28,6 +28,22 @@ usage (from solver/matter):
       J (complex step) and its SVD at the state; for the weak and null right singular vectors and for baselines (strong
       band, random, the horizon a-block planted seed) the central-difference response (E(z + eps v) - E(z - eps v))/(2 eps)
       and the same for K, as max over tau at the node ends and per x range; with --other the bands of the difference.
+  python3 ell_mc_states.py tail REC.jsonl STATE.npy D SVDTAIL.npz OUT.json [--map=MAP.json] [--epss=1e-7,1e-6,1e-5]
+      for a state whose Jacobian was factored elsewhere (SVDTAIL.npz: s and Vt_tail, the last rows of Vt, s descending;
+      the tail must reach 8 rows past the weak band). Per vector the central-difference response of E and K per unit
+      |dz| at each eps, for: the 4 largest-s null vectors, the smallest null and the middle null, every weak vector, a
+      random unit combination of the strong rows in the tail (strong-near), 3 random unit vectors, the seeds aS, mS,
+      qS, d, node2.a, node6.a, node10.a. It prints each band vector's squared weight on d, c0, node a, node p/m/c/q,
+      mS, aS, qS, Delta.
+      Criteria, written before the run on the k_c 127, D 23 state: rho = E_range(v) / E_range(an E seed) for the ranges
+      E_in, E_out, E_hor at eps 1e-6. Control: each E seed has E >= 1e2 in its range and E/K >= 1e2 (an E seed, not a K
+      one), else exit 1. Verdict per vector: BAD (carries the mass mode) if rho >= 1e-2 in any range, WATCH if
+      rho >= 1e-4, else OK. The two bounds are set by the control's size, not by a physical scale.
+      Change after the first run: it named seed-aS for all three ranges, whose E_in and E_out are 0 (the horizon block's
+      seed acts on the horizon segment only; the nodes' segments start from their own stored states), so rho divided by
+      0 and the run stopped before its verdicts. The denominators are now the seed that enters each range: seed-node2.a
+      for E_in (x 0.05-0.16), seed-node6.a for E_out, seed-aS for E_hor. The bounds are unchanged. The responses
+      had been printed before the stop.
 --mutate=psi2 flips the sign of the psi^2 term in the identity (R must then rise; the observed factor is printed by
 the caller's controls, see the issue's post).
 """
@@ -345,6 +361,77 @@ def weights(argv):
     return 0
 
 
+def tail(argv):
+    a = [v for v in argv if not v.startswith("--")]
+    recf, st, D, svdf, outf = a[0], a[1], float(a[2]), a[3], a[4]
+    o = opts(argv)
+    epss = [float(v) for v in o.get("epss", "1e-7,1e-6,1e-5").split(",")]
+    S, z, rec = build(recf, st, D, o.get("map"))
+    d = np.load(svdf)
+    sv, Vt = d["s"], d["Vt_tail"]
+    L, T = len(sv), Vt.shape[0]
+    assert L == len(z), (L, len(z))
+    rs = sv / sv[0]
+    nnull, nweak = int(np.sum(rs < 1e-11)), int(np.sum((rs >= 1e-11) & (rs < 1e-5)))
+    assert T >= nnull + nweak + 8, (T, nnull, nweak)
+    row = lambda j: Vt[T - 1 - j]                       # j counts from the smallest s
+    parts = unknown_parts(S)
+    grp = np.array([("node-a" if q.endswith(".a") else "node-pmcq" if q.startswith("node") else q) for q in parts])
+    names = ["d", "c0", "node-a", "node-pmcq", "mS", "aS", "qS", "Delta"]
+    rng = np.random.default_rng(1127)
+    vecs = []                                           # (label, vector, band, which eps)
+    for j in (nnull - 1, nnull - 2, nnull - 3, nnull - 4, nnull // 2, 0):
+        vecs.append((f"null[{j}]", row(j), "null", "all"))
+    for j in range(nnull, nnull + nweak):
+        vecs.append((f"weak[{j}]", row(j), "weak", "all"))
+    ns = T - nnull - nweak
+    w = rng.standard_normal(ns); w /= np.linalg.norm(w)
+    vecs.append(("strong-near", sum(w[i] * row(nnull + nweak + i) for i in range(ns)), "strong", "all"))
+    for k in range(3):
+        v = rng.standard_normal(L); v /= np.linalg.norm(v)
+        vecs.append((f"random{k}", v, "random", "mid"))
+    for nm in ("aS", "mS", "qS", "d", "node2.a", "node6.a", "node10.a"):
+        v = (parts == nm).astype(float); v /= np.linalg.norm(v)
+        vecs.append((f"seed-{nm}", v, "seed", "mid"))
+    print(f"L {L}: s_max {sv[0]:.6e}, null {nnull}, weak {nweak}; tail rows {T}", flush=True)
+    print("squared weights of the band vectors on the unknown groups (index from the smallest):", flush=True)
+    print(f"{'vector':14s} " + " ".join(f"{k:>9s}" for k in names), flush=True)
+    for (nm, v, band, _) in vecs:
+        if band in ("null", "weak", "strong"):
+            print(f"{nm:14s} " + " ".join(f"{float(np.sum(v[grp == k] ** 2)):9.2e}" for k in names), flush=True)
+    x0, lab0, E0, K0 = evalEK(S, z)
+    print(f"base: max|E| {np.max(np.abs(E0)):.3e} max|K| {np.max(np.abs(K0)):.3e}", flush=True)
+    mid = epss[len(epss) // 2]
+    res = dict(L=L, nnull=nnull, nweak=nweak, epss=epss, mid=mid, vectors=[])
+    print(f"{'vector':14s} {'eps':>6s} {'E_centre':>9s} {'E_in':>9s} {'E_out':>9s} {'E_hor':>9s} {'K':>9s}   (per unit |dz|)", flush=True)
+    for (nm, v, band, which) in vecs:
+        for eps in (epss if which == "all" else [mid]):
+            _, _, Ep, Kp = evalEK(S, z + eps * v)
+            _, _, Em, Km = evalEK(S, z - eps * v)
+            r = ranges(x0, lab0, (Ep - Em) / (2 * eps), (Kp - Km) / (2 * eps))
+            r.update(label=nm, band=band, eps=eps)
+            res["vectors"].append(r)
+            print(f"{nm:14s} {eps:6.0e} {r['E_centre']:9.2e} {r['E_in']:9.2e} {r['E_out']:9.2e} {r['E_hor']:9.2e} {r['K']:9.2e}", flush=True)
+    sd = {r["label"]: r for r in res["vectors"] if r["band"] == "seed"}
+    pick = dict(E_in="seed-node2.a", E_out="seed-node6.a", E_hor="seed-aS")
+    ctrl = True
+    for rng_, lab in pick.items():
+        ok = sd[lab][rng_] >= 1e2 and sd[lab][rng_] >= 1e2 * sd[lab]["K"]
+        ctrl = ctrl and ok
+        print(f"control: {lab} {rng_} {sd[lab][rng_]:.3e}, K {sd[lab]['K']:.3e}: {'ok' if ok else 'FAIL'}")
+    print(f"{'vector':14s} {'rho_in':>9s} {'rho_out':>9s} {'rho_hor':>9s}  verdict (eps {mid:.0e})")
+    for r in res["vectors"]:
+        if r["eps"] != mid or r["band"] not in ("null", "weak", "strong"):
+            continue
+        rho = [r[k] / sd[pick[k]][k] for k in ("E_in", "E_out", "E_hor")]
+        r["rho"] = rho
+        r["verdict"] = "BAD" if max(rho) >= 1e-2 else "WATCH" if max(rho) >= 1e-4 else "OK"
+        print(f"{r['label']:14s} {rho[0]:9.2e} {rho[1]:9.2e} {rho[2]:9.2e}  {r['verdict']}")
+    res["control_ok"] = bool(ctrl)
+    json.dump(res, open(outf, "w"), indent=1)
+    return 0 if ctrl else 1
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
-    sys.exit(dict(profile=profile, diff=diff, share=share, planted=planted, epscheck=epscheck, weights=weights)[cmd](sys.argv[2:]))
+    sys.exit(dict(profile=profile, diff=diff, share=share, planted=planted, epscheck=epscheck, weights=weights, tail=tail)[cmd](sys.argv[2:]))
