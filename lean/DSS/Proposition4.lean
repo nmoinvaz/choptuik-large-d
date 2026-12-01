@@ -493,4 +493,97 @@ theorem h_limit {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {l : ℤ} (hl : l = 0 ∨ l 
     log_mul_ofReal _ (inv_pos.2 h1u) _ hwne, Real.log_inv, ← Complex.ofReal_log h1u.le]
   congr 1; push_cast; ring
 
+/-! ## 4. The constants K_ℓ (step (vi)) -/
+
+lemma log_neg_tau_zero (x : ℝ) : Complex.log (-tau x 0) = Complex.log (tau x 0) + Real.pi * I := by
+  have him : (tau x 0).im < 0 := by rw [tau_im]; push_cast; linarith [Real.pi_pos]
+  apply Complex.ext <;>
+    simp [Complex.log_re, Complex.log_im, Complex.arg_neg_eq_arg_add_pi_of_im_neg him]
+
+lemma log_neg_tau_neg_one (x : ℝ) :
+    Complex.log (-tau x (-1)) = Complex.log (tau x (-1)) - Real.pi * I := by
+  have him : 0 < (tau x (-1)).im := by rw [tau_im]; push_cast; linarith [Real.pi_pos]
+  apply Complex.ext <;>
+    simp [Complex.log_re, Complex.log_im, Complex.arg_neg_eq_arg_sub_pi_of_im_pos him]
+
+/-- K_ℓ Γ(α)Γ(β) = e^{−(2ℓ+1)iπ(1+s)} 2^{−s−½}: for ℓ = 0 the K of eq:prop4, for ℓ = −1 its partner
+K′ = e^{iπ(1+s)} 2^{−s−½}/(Γ(α)Γ(β)). -/
+def Kc (s : ℂ) (l : ℤ) : ℂ := Complex.exp (-(2 * (l : ℂ) + 1) * (Real.pi * I) * (1 + s)) * (2 : ℂ) ^ (-s - 1 / 2)
+
+/-- Step (vi): x 2^{1−β} h_ℓ τ_ℓ^{s+½} = K_ℓΓ(α)Γ(β) x²(1 − x²)^{−1−s} for ℓ ∈ {0, −1}, with principal powers
+and 1 − β = −s/2. -/
+theorem K_identity {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {l : ℤ} (hl : l = 0 ∨ l = -1) (s : ℂ) :
+    (x : ℂ) * (2 : ℂ) ^ (-s / 2) * hcl x s l * tau x l ^ (s + 1 / 2) =
+      Kc s l * (x : ℂ) ^ 2 * (((1 - x ^ 2 : ℝ)) : ℂ) ^ (-1 - s) := by
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  have ex : (x : ℂ) = Complex.exp (Real.log x) := by rw [← Complex.ofReal_exp, Real.exp_log h0]
+  have l2 : Complex.log 2 = (Real.log 2 : ℂ) := by
+    rw [Complex.ofReal_log zero_le_two]; norm_num
+  have lz : Complex.log ((1 - x ^ 2 : ℝ) : ℂ) = (Real.log (1 - x ^ 2) : ℂ) := (Complex.ofReal_log hz.le).symm
+  have lm : Real.log (2 * (1 - x ^ 2)) = Real.log 2 + Real.log (1 - x ^ 2) :=
+    Real.log_mul two_ne_zero hz.ne'
+  have hz0 : ((1 - x ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast hz.ne'
+  rw [Kc, hcl, cpow_def_of_ne_zero two_ne_zero, cpow_def_of_ne_zero (tau_ne_zero x l), cpow_def_of_ne_zero hz0,
+    cpow_def_of_ne_zero two_ne_zero, ex, ← Complex.exp_nat_mul, ← Complex.exp_add,
+    ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, ← Complex.exp_add, l2, lz, lm]
+  congr 1
+  rcases hl with rfl | rfl
+  · rw [log_neg_tau_zero, tau_zero, Phi]; push_cast; ring
+  · rw [log_neg_tau_neg_one, tau_neg_one, Phi]; push_cast; ring
+
+/-- The ℓ-th Darboux term of step (vi), x 2^{1−β} h_ℓ τ_ℓ^{−k}, in the form of eq:prop4:
+K_ℓΓ(α)Γ(β) x²(1 − x²)^{−1−s} τ_ℓ^{−(k+s+½)}. -/
+theorem term_identity {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {l : ℤ} (hl : l = 0 ∨ l = -1) (s k : ℂ) :
+    (x : ℂ) * (2 : ℂ) ^ (-s / 2) * hcl x s l * tau x l ^ (-k) =
+      Kc s l * (x : ℂ) ^ 2 * (((1 - x ^ 2 : ℝ)) : ℂ) ^ (-1 - s) * tau x l ^ (-(k + s + 1 / 2)) := by
+  rw [← K_identity h0 h1 hl s, mul_assoc _ (tau x l ^ (s + 1 / 2)), ← cpow_add _ _ (tau_ne_zero x l)]
+  congr 2; ring
+
+/-! ## 5. The weight of the ℓ = −1 term -/
+
+lemma tau_zero_conj (x : ℝ) : tau x 0 = (starRingEnd ℂ) (tau x (-1)) := by
+  apply Complex.ext
+  · rw [Complex.conj_re, tau_re, tau_re]
+  · rw [Complex.conj_im, tau_im, tau_im]; push_cast; ring
+
+lemma arg_tau_neg_one_mem (x : ℝ) : 0 < (tau x (-1)).arg ∧ (tau x (-1)).arg < Real.pi := by
+  have him : 0 < (tau x (-1)).im := by rw [tau_im]; push_cast; linarith [Real.pi_pos]
+  refine ⟨lt_of_le_of_ne (Complex.arg_nonneg_iff.2 him.le) fun h => ?_,
+    lt_of_le_of_ne (Complex.arg_le_pi _) (tau_arg_ne_pi x (-1))⟩
+  exact him.ne' (Complex.arg_eq_zero_iff.1 h.symm).2
+
+lemma arg_tau_zero (x : ℝ) : (tau x 0).arg = -(tau x (-1)).arg := by
+  rw [tau_zero_conj, Complex.arg_conj]; simp only [tau_arg_ne_pi x (-1), ↓reduceIte]
+
+/-- The ℓ = −1 term of step (vi) relative to the ℓ = 0 term: the same for every k, and equal to
+e^{−2 Im s (π − θ)} with θ = arg τ₋₁ ∈ (0, π). -/
+theorem weight (x : ℝ) (s k : ℂ) (hk : k.im = 0) :
+    ‖Kc s (-1) * tau x (-1) ^ (-(k + s + 1 / 2))‖ =
+      Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) * ‖Kc s 0 * tau x 0 ^ (-(k + s + 1 / 2))‖ := by
+  rw [norm_mul, norm_mul, Kc, Kc, norm_mul, norm_mul, Complex.norm_exp, Complex.norm_exp,
+    norm_cpow_of_ne_zero (tau_ne_zero x (-1)), norm_cpow_of_ne_zero (tau_ne_zero x 0), norm_tau_neg_one,
+    arg_tau_zero]
+  set N := ‖(2 : ℂ) ^ (-s - 1 / 2)‖
+  set A := ‖tau x 0‖ ^ (-(k + s + 1 / 2)).re
+  rw [div_eq_mul_inv A, div_eq_mul_inv A, ← Real.exp_neg, ← Real.exp_neg]
+  have he : Real.exp ((-(2 * ((-1 : ℤ) : ℂ) + 1) * (Real.pi * I) * (1 + s)).re) *
+      Real.exp (-((tau x (-1)).arg * (-(k + s + 1 / 2)).im)) =
+      Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) *
+        (Real.exp ((-(2 * ((0 : ℤ) : ℂ) + 1) * (Real.pi * I) * (1 + s)).re) *
+          Real.exp (-(-(tau x (-1)).arg * (-(k + s + 1 / 2)).im))) := by
+    rw [← Real.exp_add, ← Real.exp_add, ← Real.exp_add]
+    congr 1
+    simp [Complex.mul_re, Complex.mul_im, hk]
+    ring
+  linear_combination (N * A) * he
+
+/-- The ℓ = 0 term dominates (weight < 1) exactly when Im s = μω > 0. -/
+theorem weight_lt_one_iff (x : ℝ) (s : ℂ) :
+    Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) < 1 ↔ 0 < s.im := by
+  have hθ := (arg_tau_neg_one_mem x).2
+  rw [Real.exp_lt_one_iff]
+  constructor
+  · intro h; by_contra h'; push Not at h'; nlinarith
+  · intro h; nlinarith
+
 end DSS.Proposition4
