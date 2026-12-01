@@ -143,7 +143,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135) | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp`) | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M | medium: this change of variables carries the whole γ∞ = 1/2 argument |
-| 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives | nothing beyond row 9 | S for (a)–(b); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
+| 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), done (#1135); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities | a transcription of the exact equations | S–M | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log` limits at the slit, the log series | nothing | S–M | medium: branch-choice signs are a classic source of error |
@@ -462,6 +462,34 @@ solvability condition (`control_transport_sign`), the exponential of eq:transpor
 (`control_prefactor`) and item 2's expansion with δc of size ε^(1/2)e^(−nΦ) (`control_dc_scale`).
 `review/MustFail1135k.lean` restates all 42 lemmas with breaks under the true proof scripts (51 errors). Every theorem
 uses only propext, Classical.choice and Quot.sound.
+
+Row 10 (a) and (b) are proved in `lean/DSS/Lambda2Mode.lean` with Mathlib v4.34.1 (#1135), for GAMMA.md §4 in the
+variables of GAMMA.md §3 at t = −T: s = T²ξ²/2, e^(2τ) = 1/T², y = √s·Y, σ = √2·s·S.
+
+- `shift_y`, `shift_sigma`, `shift_c`: the derivatives of y, σ and c in ε along s → s + ε at fixed Y, S, c are
+  e^(2τ)ξ⁻²(ξy′ − y), e^(2τ)ξ⁻²(ξσ′ − 2σ) and e^(2τ)ξ⁻²·ξc′, for any profiles differentiable at ξ > 0.
+- `delta_y`, `delta_c`: for y = Σ d_j ξ^(2j+1) and c = Σ g_m ξ^(2m) with Σ (2j + 1)|d_j| r^(2j+1) and Σ 2m|g_m| r^(2m)
+  finite, these are e^(2τ)Σ a_k ξ^(2k+1) and e^(2τ)Σ h_m ξ^(2m) for 0 < ξ < r, with a_k = 2(k + 1)d_(k+1) and
+  h_m = 2(m + 1)g_(m+1). Both series converge for |ξ| ≤ r (`summable_aco`, `summable_hco`), so the perturbation is
+  analytic in ξ; δy is odd and δc even (`yshift_odd`, `cshift_even`), and h₀ = 2g₁ (`hser_zero`).
+- `one_add_I_ne_zero`, `harmonic_iff`, `fourier_solution`: 1 + iνω ≠ 0 for real ν and ω; on one harmonic
+  P + ωP′ = R holds exactly when p = r/(1 + iνω); for a C¹ solution with P(L) = P(0) every Fourier coefficient has
+  P̂_n = R̂_n/(1 + iν_nω), ν_n = 2πn/L.
+- `gauge_exists_unique`, `Psol_smooth`, `gauge_harmonics`: for ω ≠ 0 and continuous L-periodic F, P + ωP′ = −2F² has
+  exactly one differentiable L-periodic solution, Psol, an explicit integral; it is C^∞ when F is, and its harmonics
+  are −2F²'s divided by 1 + iν_nω.
+- `centre_cancel`, `gauge_fixes_centre`: in the centre condition at ξ = 0, h₀ + (P + ωP′)c(0, θ) + P(0·∂_ξc +
+  ω∂_θc(0, θ)) = 0 with c(0, ·) = 1, the condition holds exactly when P + ωP′ = −h₀, so with g₁ = F² Psol fixes it.
+
+Not proved for row 10: g₁ = F² (an input, from Proposition 5 (ii)); that the time reparametrization t → t + η,
+η = e^τP(θ), is a symmetry of the inner equations and adds the stated δy and δc to the linearized solution (part (c));
+and that λ = 2 is the growth rate, which stays conditional on Conjecture 1. Controls proved false: 1 + iνω ≠ 0 for
+complex ω, false at ν = 1, ω = i (`control_complex_omega`); δy without the weight √s/√(s + ε) of y = √s·Y
+(`control_no_weight`); a_k = 2k d_k, the index unshifted (`control_aco_index`); P = −2F², the term ωP′ dropped
+(`control_drop_omega`); uniqueness without periodicity, where 0 and e^(−θ) both solve P + P′ = 0
+(`control_no_periodic`); and P + ωP′ = +h₀ in the centre condition (`control_gauge_sign`).
+`review/MustFail1135l.lean` restates all 47 lemmas with breaks under the true proof scripts (56 errors).
+Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
