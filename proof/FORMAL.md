@@ -156,7 +156,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes: B1 and B4 (proved in row 21), B2's weights and their limit P with its closed form, P_{ν+2} ≤ 1.63996×10⁵ at the physical ω, and B3's inequality | `Complex.GammaSeq_tendsto_Gamma`, `Complex.Gamma_mul_Gamma_one_sub`, `Complex.Gamma_conj`, `Real.exp_bound'` | nothing | S–M, done (#1135) | medium |
 | 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the reduction of r_j to `Cr_sup` (B3, B5's grouping), the sups S_λ, the weights P and W, and the head's enclosures stay outside (row 20 proves B3's inequality and P) (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
 | 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | `deriv`, `HasDerivAt.fun_mul`, `HasDerivAt.cos`, `deriv_const_mul_field'`, `Real.cos_two_mul`, `Real.sin_two_mul` | nothing | S–M, done (#1135) | medium: the algebra under c₂ = −λ₁ |
-| 23 | The ℓ = 2 forcing (L2_MODE.md §9; L2_C2_REVIEW findings 1–3) | F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φₛ)] | as row 22 | not checked | S–M | medium |
+| 23 | The ℓ = 2 forcing ([notes/L2_MODE.md](../notes/L2_MODE.md) §9.2; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) findings 1–3) | on the leading background, F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φₛ)] in the rows W and E^t_t, with right-hand sides −4cₛΦₛ/c and 2ΦₜΦₜₛ/c²; 𝓛₀[(cₛ, Φₛ)] = 0; the forms in the heat variables | `ContDiffAt.isSymmSndFDerivAt`, `ContDiffOn.fderiv_of_isOpen`, `HasFDerivAt.comp_hasDerivAt`, `HasDerivAt.fun_div`, `HasDerivAt.sqrt`, `HasDerivAt.log` | nothing | S–M, done (#1135) | medium |
 | 24 | Theorem A at M = 3 and M = 5 ([A_certify.md](A_certify.md), [A_lemmas_M.md](A_lemmas_M.md)) | row 17's theorem applied to the saved M = 3 and M = 5 Krawczyk data | row 17 | row 17 | S once row 17 exists | high: one Lean theorem checks the last step of three certified zeros |
 | 25 | The profile's closed forms (R), (F), (H), (ODE), (E), (P) ([notes/EEG_PROFILE.md](../notes/EEG_PROFILE.md)) | that the six forms agree | not checked | not checked | not judged | not judged: listed by label, not read for this row |
 | 26 | Proposition S and the statement on Roberts' family ([notes/SUPERCRITICAL.md](../notes/SUPERCRITICAL.md)) | not read for this row | | | | not judged |
@@ -401,6 +401,31 @@ perturbation (§8.5), and the reading λ = 2 − ℓ. Controls proved false: the
 (`W_control`, `E_control`, at χ = π/4) and b_Y = 0 for cos²χ (`bracket_control`). `review/MustFail1135i.lean`
 restates all 22 lemmas with breaks under the true proof scripts (24 errors). Every theorem uses only propext,
 Classical.choice and Quot.sound.
+
+Row 23 is proved in `lean/DSS/L2Forcing.lean` with Mathlib v4.34.1 (#1135), for the rows W and E^t_t of
+notes/L2_MODE.md §9.2 at κ = 1. The background is c and Φ smooth on an open set of the (s, t) plane, c ≠ 0, with the
+leading rules c_s = Φ_t²/c and Φ_s = c⁻¹(c⁻¹Φ_t)_t (`Background`); every derivative is the true partial derivative.
+F̃⁽²⁾, F̃⁽⁰⁾ and G are the rational functions of the t-jets P_k = ∂_t^kΦ and C_k = ∂_t^k c stored in
+`solver/inner_pert/data/l2_c2_forcing.json`, and 𝓛₀ is row 22's pair of rows.
+
+- `sum_W`, `sum_E`: F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φ_s)] in both rows, with right-hand sides −4c_sΦ_s/c and 2Φ_tΦ_ts/c²
+  (`G_W`, `G_E`), equal to the stored G (`GW_eq`, `GE_eq`): finding 1.
+- `F2W_heat`, `F0W_heat`, `F2E_heat`, `F0E_heat`, `G_W_heat`, `G_E_heat`: finding 2's table in the heat variables
+  Y = 2Φ_t/c and S = 2Φ_s.
+- `translation_W`, `translation_E`: 𝓛₀[(c_s, Φ_s)] = 0, so 𝓛₀[(c_s, 0)] = −(F̃⁽²⁾ + F̃⁽⁰⁾) (`lapse_W`, `lapse_E`):
+  finding 3 and §9.2's control.
+- The s-derivatives of the jets are reduced on the background with Schwarz's theorem (`comm`).
+
+The background is not empty: c = (1 − 2s − 2t)^(−1/2), Φ = −½ ln(1 − 2s − 2t) is one (`wave`), and on it
+G = (−4, 4) at (0, 0) (`wave_GW`, `wave_GE`).
+
+Not proved for row 23: that the stored F̃⁽²⁾ and F̃⁽⁰⁾ are the O(1/n) residuals of the ℓ = 2 deformation and of the
+ℓ = 0 shift (`l2_c2_forcing.py` derives them; their transcription from its JSON is the trusted step, compared term by
+term by a sympy script that fails when one exponent is changed, raw `I1135-mac/row23`), κ ≠ 1, the O(1/n) part of the
+background, and the other rows of 𝓛₀. Controls proved false on `wave` at (0, 0): the identity with the sign of
+𝓛₀[(0, Φ_s)] flipped (`control_sign_W`, `control_sign_E`) and with the lapse half (c_s, 0) in place of (0, Φ_s)
+(`control_lapse_W`, `control_lapse_E`). `review/MustFail1135j.lean` restates all 57 lemmas with breaks under the true
+proof scripts (59 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

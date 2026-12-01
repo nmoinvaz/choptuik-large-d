@@ -28,6 +28,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/Route3Tail.lean` | P6 route 3's tail (notes/P6_route3.md §10): B1, B4, B5's monotone facts, `Cr_sup`'s expression at most 22.609 and 45.217 at the physical ω, the C_μ assembly and the tail at most (3/5) C_μ\|p\|; r_j's reduction (B3, B5's grouping), S_λ, P and W are hypotheses | 21 | same |
 | `DSS/Route3Weights.lean` | P6 route 3's hand lemmas B2 and B3 (notes/P6_route3.md §10.1): \|ρ^λ_l\| decreases for \|λ\| ≤ \|ν\| and increases to P = \|Γ(α_ν)Γ(β_ν)/(Γ(α_λ)Γ(β_λ))\| for \|ν\| ≤ \|λ\|; P_{ν+2}² = ν sinh(π(ν + 2)ω)/((ν + 2) sinh(πνω)) ≤ e^{2πω}/(1 − e^{−2πνω}), and P_{ν+2} ≤ 1.63996×10⁵ at the physical ω for ν ≥ 3; B3's inequality; B3's term list stays outside | 20 | same |
 | `DSS/L2Operator.lean` | the ℓ = 2 operator (notes/L2_MODE.md §8.3): for any profile Y and (L, P, V_k) = sY (γ, ψ, v_k) the rows W and E^t_t are sY times the ℓ = 0 rows plus ψ b_Y and −γ b_Y/c, b_Y = Y + (cot χ − tan χ)Y′/4; b_Y = 0 for cos 2χ, ½ for the control cos²χ | 22 | same |
+| `DSS/L2Forcing.lean` | the ℓ = 2 forcing (notes/L2_MODE.md §9.2): on any smooth leading background (c_s = Φ_t²/c, Φ_s = c⁻¹(c⁻¹Φ_t)_t, κ = 1) the stored F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φ_s)] in W and E^t_t, with rows −4c_sΦ_s/c and 2Φ_tΦ_ts/c²; 𝓛₀[(c_s, Φ_s)] = 0 and the lapse half; the heat-variable forms; a travelling background with G = (−4, 4) for the controls | 23 | same |
 | `DSS/Route3Head.lean`, `DSS/Route3HeadData.lean` | the head (§11): every saved upper end of H_μ(ν), odd ν = 3..99, is at most Λ e^{0.736ν}, and with the tail so is the whole sum, by `decide +kernel`; the enclosures are `HeadEnclOK`, written by `tools/export_route3_head.py` | 21 | same |
 
 The #1130 files state each identity in jet variables (each partial derivative at the point an independent number, the
@@ -87,4 +88,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135h.lean    # #1135 row 20: must fail (44 errors)
     cd lean && lake env lean review/Axioms1135i.lean      # #1135 row 22: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135i.lean    # #1135 row 22: must fail (24 errors)
+    cd lean && lake env lean review/Axioms1135j.lean      # #1135 row 23: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135j.lean    # #1135 row 23: must fail (59 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
