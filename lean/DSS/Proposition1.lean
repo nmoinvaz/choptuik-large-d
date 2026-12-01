@@ -3,7 +3,36 @@ import Mathlib
 /-!
 # Proposition 1 and Lemma B1(M) of the math paper (#1135)
 
-WORK IN PROGRESS.
+The outer 1/n expansion of paper/math, section "The 1/n expansion is unobstructed", with ε = 1/n, p = ε^(1/2) P,
+m = ε^(1/2) M, S = P + M and Δ_P = P − M. The fields are formal series in ε whose coefficients are polynomials in x
+over a commutative algebra R over a field 𝕜 of characteristic 0: R stands for the smooth periodic functions of θ, a
+𝕜-linear map `d` of R for ∂_θ, and a 𝕜-linear map `P` of R for the projection P_M. Each equation is multiplied by ε
+(and eq:diff by its denominator), so that n − 1 = (1 − ε)/ε appears as 1 − ε. This file proves:
+
+1. existence and uniqueness of the formal solution with the structure of Proposition 1 (S_k even from x², D_k − xK_k
+   odd from x³, G_k even with G_k(1) = 0, B_(k+1) even from x²) and every order fixed by `P`, for any `P` that is
+   idempotent, commutes with `d` and fixes F and the K_k (`Data.existsUnique_sol`), by the triangular recursion of
+   steps (1)–(4) of the paper's proof (`Data.Φ`, `existsUnique_fix`);
+2. the harmonic content, step (6): for a ℤ/2 grading of R that `d` and `P` preserve, with F and the K_k odd, the S_k
+   and D_k are odd and the G_k and B_k even (`Data.sol_harm`);
+3. the symmetry, step (5): P(−x) = M(x) at every order (`Data.sol_sym`);
+4. Lemma B1(M): the M-harmonic model of def:Mmodel, written in P and M as the paper writes it, has exactly one such
+   solution (`Data.lemmaB1M`, with `Data.eqs_iff_PM` for the passage between (P, M) and (S, Δ_P));
+5. Proposition 1: with `P` the identity, eq:sum, eq:diff and eq:E12 have exactly one such solution (`proposition1`);
+6. the first orders eq:firstorders: B_2 = 2x²F², G_1 = F²(1 − x²), S_1 = 2x²(F + ω_0 F') and
+   D_1 = x³(ω_0² F'' + 3ω_0 F' + 2F − 2F³) + xK_1 (`firstOrders`; D_0 = 2xF, so P_0 = xF, is the ansatz).
+
+Every order is a polynomial in x, so it is regular at the centre and analytic at the light cone, as the paper says.
+Nothing constrains F, the ω_k or the K_k, and ω_0 ≠ 0 is not used. Smoothness and periodicity in θ are not used either:
+only the linearity of ∂_θ and P_M, and in item 2 the grading.
+
+def:Mmodel projects each product onto the harmonics of its result; here one linear map `P` projects every product.
+For odd M take P = P_M on all harmonics (odd |μ| ≤ M and even |μ| ≤ M + 1). On a product of definite harmonic parity
+it is the paper's projection, and every product of the model has definite parity once p, m are odd and b, c even.
+So the paper's truncated solutions are solutions here, and item 2 shows that the solution here has that parity: the
+two uniqueness statements are the same.
+
+Each lemma has a control: a mutated statement proved false at one point.
 -/
 
 namespace DSS.Proposition1
@@ -1272,6 +1301,470 @@ theorem existsUnique_sol [CharZero 𝕜] (hA : A.Proj) : ∃! Q, A.Sol Q := by
   rw [← A.ofU_toU hQ.1, huniq _ (A.sol_fix hA hQ)]
 
 end Data
+
+/-! ## 11. Harmonic content, symmetry, and the statements of the paper -/
+
+theorem coeff_comp_neg_X (q : R[X]) (j : ℕ) : (q.comp (-X)).coeff j = (-1) ^ j * q.coeff j := by
+  induction q using Polynomial.induction_on' with
+  | add p q hp hq => rw [add_comp, coeff_add, hp, hq, coeff_add, mul_add]
+  | monomial n a =>
+    rw [monomial_comp, neg_pow, show C a * ((-1) ^ n * X ^ n) = C (a * (-1) ^ n) * X ^ n by
+      simp only [map_mul, map_pow, map_neg, map_one]; ring, coeff_C_mul_X_pow, coeff_monomial]
+    split_ifs with h1 h2 h2
+    · subst h1; ring
+    · exact absurd h1.symm h2
+    · exact absurd h2.symm h1
+    · ring
+
+namespace Data
+
+variable (A : Data 𝕜 R) {H : ZMod 2 → Submodule 𝕜 R}
+
+local notation "ε" => (PowerSeries.X : PS R)
+
+theorem sol_eq [CharZero 𝕜] (hA : A.Proj) {Q : Seqs R} (hQ : A.Sol Q) {u : ℕ → U R} (hu : A.Φ u = u) :
+    Q = A.ofU u := by
+  obtain ⟨v, -, hv⟩ := A.existsUnique_Φ
+  rw [← A.ofU_toU hQ.1, hv _ (A.sol_fix hA hQ), hv u hu]
+
+/-- **Harmonic content (step 6).** If `F` and the `K_k` have odd harmonics and `∂_θ` and the projection keep the
+parity classes, the `S_k` and `D_k` have odd harmonics and the `G_k` and `B_k` even ones. -/
+theorem sol_harm [CharZero 𝕜] (hA : A.Proj) (hG : A.Good H) {Q : Seqs R} (hQ : A.Sol Q) (k j : ℕ) :
+    (Q.S k).coeff j ∈ H 1 ∧ (Q.D k).coeff j ∈ H 1 ∧ (Q.G k).coeff j ∈ H 0 ∧ (Q.B k).coeff j ∈ H 0 := by
+  obtain ⟨u, hu, -⟩ := A.existsUnique_Φ
+  obtain rfl := A.sol_eq hA hQ hu
+  obtain ⟨cβ, cγ, cσ, cδ⟩ := A.fix_scls hG hu
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rcases k with _ | k
+    · show (0 : R[X]).coeff j ∈ H 1; rw [coeff_zero]; exact (H 1).zero_mem
+    · have := (cσ k j).1; simp only [hσ, PowerSeries.coeff_mk] at this; exact this
+  · rcases k with _ | k
+    · show (C (2 * A.F) * X).coeff j ∈ H 1
+      rw [coeff_C_mul_X]
+      split_ifs
+      · rw [two_mul]; exact (H 1).add_mem hG.F_mem hG.F_mem
+      · exact (H 1).zero_mem
+    · have := (cδ k j).1; simp only [hδ, PowerSeries.coeff_mk] at this; exact this
+  · rcases k with _ | k
+    · show (0 : R[X]).coeff j ∈ H 0; rw [coeff_zero]; exact (H 0).zero_mem
+    · have := (cγ k j).1; simp only [hγ, PowerSeries.coeff_mk] at this; exact this
+  · rcases k with _ | _ | k
+    · show (0 : R[X]).coeff j ∈ H 0; rw [coeff_zero]; exact (H 0).zero_mem
+    · show (0 : R[X]).coeff j ∈ H 0; rw [coeff_zero]; exact (H 0).zero_mem
+    · have := (cβ k j).1; simp only [hβ, PowerSeries.coeff_mk] at this; exact this
+
+theorem sol_even_S {Q : Seqs R} (hQ : A.Sol Q) (k j : ℕ) (h : (Q.S k).coeff j ≠ 0) : j % 2 = 0 := by
+  rcases k with _ | k
+  · rw [hQ.1.1, coeff_zero] at h; exact absurd rfl h
+  · exact ((hQ.2.2.2 (k + 1) (by omega)).1 j h).1
+
+theorem sol_odd_D {Q : Seqs R} (hQ : A.Sol Q) (k j : ℕ) (h : (Q.D k).coeff j ≠ 0) : j % 2 = 1 := by
+  rcases k with _ | k
+  · rw [hQ.1.2.1, coeff_C_mul_X] at h
+    split_ifs at h with h1
+    · omega
+    · exact absurd rfl h
+  · by_cases h1 : j = 1
+    · omega
+    · refine ((hQ.2.2.2 (k + 1) (by omega)).2.1 j ?_).1
+      simpa only [coeff_sub, coeff_C_mul_X, h1, ↓reduceIte, sub_zero] using h
+
+/-- **Symmetry (step 5).** With `P_k = (S_k + D_k)/2` and `M_k = (S_k - D_k)/2`, `M_k(x) = P_k(-x)` at every
+order. -/
+theorem sol_sym {Q : Seqs R} (hQ : A.Sol Q) (k : ℕ) :
+    ((2⁻¹ : 𝕜) • (Q.S k + Q.D k)).comp (-X) = (2⁻¹ : 𝕜) • (Q.S k - Q.D k) := by
+  ext j
+  rw [smul_comp, coeff_smul, coeff_smul, coeff_comp_neg_X, coeff_add, coeff_sub]
+  rcases Nat.mod_two_eq_zero_or_one j with hj | hj
+  · have hD : (Q.D k).coeff j = 0 := by
+      by_contra h; have := A.sol_odd_D hQ k j h; omega
+    rw [hD, (Nat.even_iff.2 hj).neg_one_pow, one_mul, add_zero, sub_zero]
+  · have hS : (Q.S k).coeff j = 0 := by
+      by_contra h; have := A.sol_even_S hQ k j h; omega
+    rw [hS, (Nat.odd_iff.2 hj).neg_one_pow, zero_add, zero_sub, neg_one_mul]
+
+/-! ### Lemma B1(M) in the paper's variables `p`, `m` -/
+
+end Data
+
+/-- `P = (S + Δ_P)/2`. -/
+def Seqs.Pf (𝕜 : Type*) [Field 𝕜] [Algebra 𝕜 R] (Q : Seqs R) : PS R := (2⁻¹ : 𝕜) • (Q.Ss + Q.Ds)
+
+/-- `M = (S - Δ_P)/2`. -/
+def Seqs.Mf (𝕜 : Type*) [Field 𝕜] [Algebra 𝕜 R] (Q : Seqs R) : PS R := (2⁻¹ : 𝕜) • (Q.Ss - Q.Ds)
+
+namespace Data
+
+variable (A : Data 𝕜 R)
+
+local notation "ε" => (PowerSeries.X : PS R)
+
+/-- The four equations of the M-harmonic model (def:Mmodel) for `c`, `b`, `P = p/√ε` and `M = m/√ε`, multiplied
+through by `ε = 1/n`, with `[·]` the projection `pr`. -/
+def EqsPM (Q : Seqs R) : Prop :=
+  ε * xd Q.cs = (1 - ε) * A.pr (Q.cs * (Q.bs - 1)) ∧
+  ε * xd Q.bs = ε ^ 2 * A.pr (Q.bs * A.pr (Q.Pf 𝕜 * Q.Pf 𝕜 + Q.Mf 𝕜 * Q.Mf 𝕜)) -
+    (1 - ε) * A.pr (Q.bs * (Q.bs - 1)) ∧
+  ε * (xs * xd (Q.Pf 𝕜) - A.pr (Q.cs * xd (Q.Pf 𝕜))) =
+    -(ε * (A.Om * xs * A.th (Q.Pf 𝕜))) + (1 - ε) * A.pr (A.pr (Q.cs * (Q.bs - 1)) * Q.Pf 𝕜) -
+      ε * A.pr (Q.cs * Q.Pf 𝕜) + (2⁻¹ : 𝕜) • A.pr (Q.cs * (Q.Pf 𝕜 + Q.Mf 𝕜)) ∧
+  ε * (xs * xd (Q.Mf 𝕜) + A.pr (Q.cs * xd (Q.Mf 𝕜))) =
+    -(ε * (A.Om * xs * A.th (Q.Mf 𝕜))) - (1 - ε) * A.pr (A.pr (Q.cs * (Q.bs - 1)) * Q.Mf 𝕜) +
+      ε * A.pr (Q.cs * Q.Mf 𝕜) - (2⁻¹ : 𝕜) • A.pr (Q.cs * (Q.Pf 𝕜 + Q.Mf 𝕜))
+
+theorem pr_smul (a : 𝕜) (f : PS R) : A.pr (a • f) = a • A.pr f := cwm_smul _ a f
+theorem th_smul (a : 𝕜) (f : PS R) : A.th (a • f) = a • A.th f := cwm_smul _ a f
+theorem th_add (f g : PS R) : A.th (f + g) = A.th f + A.th g := cwm_add _ f g
+theorem th_sub (f g : PS R) : A.th (f - g) = A.th f - A.th g := cwm_sub _ f g
+
+theorem two_inv_smul_two [CharZero 𝕜] (f : PS R) : (2⁻¹ : 𝕜) • (2 * f) = f := by
+  rw [two_mul, ← two_smul 𝕜 f, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
+
+theorem Pf_add_Mf [CharZero 𝕜] (Q : Seqs R) : Q.Pf 𝕜 + Q.Mf 𝕜 = Q.Ss := by
+  rw [Seqs.Pf, Seqs.Mf, ← smul_add, show Q.Ss + Q.Ds + (Q.Ss - Q.Ds) = 2 * Q.Ss by ring, two_inv_smul_two]
+
+theorem Pf_sub_Mf [CharZero 𝕜] (Q : Seqs R) : Q.Pf 𝕜 - Q.Mf 𝕜 = Q.Ds := by
+  rw [Seqs.Pf, Seqs.Mf, ← smul_sub, show Q.Ss + Q.Ds - (Q.Ss - Q.Ds) = 2 * Q.Ds by ring, two_inv_smul_two]
+
+theorem Pf_sq_add_Mf_sq [CharZero 𝕜] (Q : Seqs R) :
+    Q.Pf 𝕜 * Q.Pf 𝕜 + Q.Mf 𝕜 * Q.Mf 𝕜 = (2⁻¹ : 𝕜) • (Q.Ss * Q.Ss + Q.Ds * Q.Ds) := by
+  rw [Seqs.Pf, Seqs.Mf, smul_mul_smul_comm, smul_mul_smul_comm, ← smul_add,
+    show (Q.Ss + Q.Ds) * (Q.Ss + Q.Ds) + (Q.Ss - Q.Ds) * (Q.Ss - Q.Ds) = 2 * (Q.Ss * Q.Ss + Q.Ds * Q.Ds) by ring,
+    ← smul_smul, two_inv_smul_two]
+
+/-- The model in `p`, `m` is the model in `S`, `Δ_P`: `E3 + E4` is the sum equation and `E3 - E4` the
+difference equation. -/
+theorem eqs_iff_PM [CharZero 𝕜] (Q : Seqs R) : A.Eqs Q ↔ A.EqsPM Q := by
+  have hP : Q.Pf 𝕜 = (2⁻¹ : 𝕜) • (Q.Ss + Q.Ds) := rfl
+  have hM : Q.Mf 𝕜 = (2⁻¹ : 𝕜) • (Q.Ss - Q.Ds) := rfl
+  set a : PS R := algebraMap 𝕜 (PS R) 2⁻¹ with ha_def
+  have ha : a * 2 = 1 := by
+    rw [ha_def, show (2 : PS R) = algebraMap 𝕜 (PS R) 2 from (map_ofNat _ 2).symm, ← map_mul,
+      inv_mul_cancel₀ two_ne_zero, map_one]
+  unfold Eqs EqsPM
+  rw [Pf_add_Mf, Pf_sq_add_Mf_sq]
+  refine and_congr Iff.rfl (and_congr Iff.rfl ?_)
+  unfold eqSum eqDiff
+  rw [hP, hM]
+  simp only [smul_add, smul_sub, xd_smul, xd_add, xd_sub, A.th_smul, A.th_add, A.th_sub, mul_smul_comm,
+    A.pr_smul, mul_add, mul_sub, A.pr_add, A.pr_sub]
+  simp only [Algebra.smul_def, ← ha_def]
+  have key : ∀ x y : PS R, 2 * a * x = 2 * a * y → x = y := fun x y h => by
+    rwa [mul_comm 2 a, ha, one_mul, one_mul] at h
+  constructor
+  · rintro ⟨e3, e4⟩
+    exact ⟨by linear_combination -a * e3 - a * e4, by linear_combination -a * e3 + a * e4⟩
+  · rintro ⟨e3, e4⟩
+    exact ⟨key _ _ (by linear_combination -e3 - e4), key _ _ (by linear_combination -e3 + e4)⟩
+
+/-- **Lemma B1(M).** For a projection that is idempotent, commutes with `∂_θ` and fixes `F` and the `K_k`, the
+M-harmonic model in `c`, `b`, `p`, `m` has exactly one formal solution with the structure of Proposition 1 and every
+order truncated. -/
+theorem lemmaB1M [CharZero 𝕜] (hA : A.Proj) :
+    ∃! Q : Seqs R, A.Ansatz Q ∧ A.Trunc Q ∧ A.Struct Q ∧ A.EqsPM Q := by
+  refine (existsUnique_congr fun Q => ?_).1 (A.existsUnique_sol hA)
+  rw [Sol, A.eqs_iff_PM]
+  tauto
+
+end Data
+
+/-! ### Proposition 1: no truncation -/
+
+/-- The data of Proposition 1: the projection is the identity. -/
+def full (d : R →ₗ[𝕜] R) (F : R) (K : ℕ → R) (ω : ℕ → 𝕜) : Data 𝕜 R := ⟨d, LinearMap.id, F, K, ω⟩
+
+theorem full_proj (d : R →ₗ[𝕜] R) (F : R) (K : ℕ → R) (ω : ℕ → 𝕜) : (full d F K ω).Proj :=
+  ⟨LinearMap.id_comp _, by
+    show LinearMap.id ∘ₗ d = d ∘ₗ LinearMap.id; rw [LinearMap.id_comp, LinearMap.comp_id], rfl,
+    fun _ => rfl⟩
+
+theorem mapL_id (q : R[X]) : mapL (LinearMap.id : R →ₗ[𝕜] R) q = q := by ext j; simp
+
+theorem pr_full (d : R →ₗ[𝕜] R) (F : R) (K : ℕ → R) (ω : ℕ → 𝕜) (f : PS R) : (full d F K ω).pr f = f := by
+  refine PowerSeries.ext fun k => ?_
+  simp only [Data.pr, cwm, coeff_cw, mapA_apply]
+  exact mapL_id _
+
+local notation "ε" => (PowerSeries.X : PS R)
+
+/-- **Proposition 1.** For every `F`, every `ω_k` and every `K_k` (in any coefficient ring, with `∂_θ` any linear
+map), the sum and difference equations with (E12), multiplied through by `ε = 1/n` (and the difference equation by its
+denominator), have exactly one formal solution with `D_0 = 2xF` and the structure of the proposition. -/
+theorem proposition1 [CharZero 𝕜] (d : R →ₗ[𝕜] R) (F : R) (K : ℕ → R) (ω : ℕ → 𝕜) :
+    ∃! Q : Seqs R, (full d F K ω).Ansatz Q ∧ (full d F K ω).Struct Q ∧
+      ε * xd Q.cs = (1 - ε) * (Q.cs * (Q.bs - 1)) ∧
+      ε * xd Q.bs = ε ^ 2 * (Q.bs * ((2⁻¹ : 𝕜) • (Q.Ss * Q.Ss + Q.Ds * Q.Ds))) - (1 - ε) * (Q.bs * (Q.bs - 1)) ∧
+      ε * (Q.cs * xd Q.Ds - Q.cs * Q.Ds) =
+        ε * (xs * xd Q.Ss + Om ω * xs * cwm d Q.Ss) - (1 - ε) * (Q.cs * (Q.bs - 1) * Q.Ds) ∧
+      Q.cs * (1 - ε) * Q.bs * Q.Ss = ε * (xs * xd Q.Ds - Q.cs * xd Q.Ss + Om ω * xs * cwm d Q.Ds) := by
+  refine (existsUnique_congr fun Q => ?_).1 ((full d F K ω).existsUnique_sol (full_proj d F K ω))
+  have hT : (full d F K ω).Trunc Q := fun k => ⟨mapL_id _, mapL_id _, mapL_id _, mapL_id _⟩
+  have e : (1 - ε) * (Q.cs * (Q.bs - 1) * Q.Ss + Q.cs * Q.Ss) = Q.cs * (1 - ε) * Q.bs * Q.Ss := by ring
+  simp only [Data.Sol, Data.Eqs, Data.eqC, Data.eqB, Data.eqSum, Data.eqDiff, pr_full, e]
+  exact ⟨fun ⟨h1, _, h3, h4⟩ => ⟨h1, h4, h3⟩, fun ⟨h1, h4, h3⟩ => ⟨h1, hT, h3, h4⟩⟩
+
+
+/-! ### The first orders (eq:firstorders) -/
+
+theorem constantCoeff_cw (L : R[X] → R[X]) (f : PS R) :
+    PowerSeries.constantCoeff (cw L f) = L (PowerSeries.constantCoeff f) := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_cw,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+theorem constantCoeff_cwk (L : ℕ → R[X] → R[X]) (f : PS R) :
+    PowerSeries.constantCoeff (cwk L f) = L 0 (PowerSeries.constantCoeff f) := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_cwk,
+    PowerSeries.coeff_zero_eq_constantCoeff_apply]
+
+theorem xD_C_mul_X_pow (a : R) (n : ℕ) : xD (C a * X ^ n) = C (n * a) * X ^ n := by
+  ext j
+  rw [coeff_xD, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
+  split_ifs with h
+  · subst h; rw [nsmul_eq_mul]
+  · simp
+
+theorem mapL_C_mul_X_pow (L : R →ₗ[𝕜] R) (a : R) (n : ℕ) : mapL L (C a * X ^ n) = C (L a) * X ^ n := by
+  ext j
+  rw [coeff_mapL, coeff_C_mul_X_pow, coeff_C_mul_X_pow]
+  split_ifs <;> simp
+
+section firstOrders
+
+variable (d : R →ₗ[𝕜] R) (F : R) (K : ℕ → R) (ω : ℕ → 𝕜)
+
+@[simp] theorem full_d : (full d F K ω).d = d := rfl
+@[simp] theorem full_P : (full d F K ω).P = LinearMap.id := rfl
+@[simp] theorem full_F : (full d F K ω).F = F := rfl
+@[simp] theorem full_K : (full d F K ω).K = K := rfl
+@[simp] theorem full_ω : (full d F K ω).ω = ω := rfl
+
+theorem half_C [CharZero 𝕜] : (C (algebraMap 𝕜 R 2⁻¹) : R[X]) * 2 = 1 := by
+  rw [← map_ofNat (C : R →+* R[X]) 2, ← C_mul, ← map_ofNat (algebraMap 𝕜 R) 2, ← map_mul,
+    inv_mul_cancel₀ two_ne_zero, map_one, C_1]
+
+theorem map_algebraMap_mul (c : 𝕜) (y : R) : d (algebraMap 𝕜 R c * y) = algebraMap 𝕜 R c * d y := by
+  rw [← Algebra.smul_def, map_smul, Algebra.smul_def]
+
+theorem c0_ΔF (δ : PS R) : PowerSeries.constantCoeff ((full d F K ω).ΔF δ) = C (2 * F) * X := by
+  simp [Data.ΔF, Data.D0]
+
+theorem c0_Fβ [CharZero 𝕜] (β σ δ : PS R) :
+    PowerSeries.constantCoeff ((full d F K ω).Fβ β σ δ) = C (2 * F ^ 2) * X ^ 2 := by
+  simp only [Data.Fβ, Data.pr, cwm, constantCoeff_cw, Data.PMF, SF, bF, c0_ΔF, xd, map_sub, map_add, map_mul,
+    map_one, PowerSeries.constantCoeff_X, PowerSeries.constantCoeff_smul, mapA_apply, full_P, mapL_id,
+    zero_mul, sub_zero, add_zero, zero_add, one_mul]
+  simp only [Algebra.smul_def, Polynomial.algebraMap_apply, map_pow, map_ofNat]
+  linear_combination (2 * C F ^ 2 * X ^ 2) * half_C (𝕜 := 𝕜) (R := R)
+
+theorem c0_argγ [CharZero 𝕜] (β γ σ δ : PS R) :
+    PowerSeries.constantCoeff ((full d F K ω).argγ β γ σ δ) = C (2 * F ^ 2) * X ^ 2 := by
+  simp only [Data.argγ, Data.pr, cwm, constantCoeff_cw, cF, c0_Fβ, map_sub, map_mul, map_one,
+    PowerSeries.constantCoeff_X, mapA_apply, full_P, mapL_id, zero_mul, sub_zero, one_mul]
+
+theorem c0_Om : PowerSeries.constantCoeff (full d F K ω).Om = C (algebraMap 𝕜 R (ω 0)) := rfl
+
+theorem c0_xd (f : PS R) : PowerSeries.constantCoeff (xd f) = xD (PowerSeries.constantCoeff f) :=
+  constantCoeff_cw _ f
+
+theorem c0_th (f : PS R) :
+    PowerSeries.constantCoeff ((full d F K ω).th f) = mapL d (PowerSeries.constantCoeff f) :=
+  constantCoeff_cw _ f
+
+theorem c0_pr (f : PS R) : PowerSeries.constantCoeff ((full d F K ω).pr f) = PowerSeries.constantCoeff f := by
+  rw [Data.pr, cwm, constantCoeff_cw, mapA_apply, full_P, mapL_id]
+
+theorem c0_Fσ (β γ σ δ : PS R) :
+    PowerSeries.constantCoeff ((full d F K ω).Fσ β γ σ δ) =
+      C (2 * (F + algebraMap 𝕜 R (ω 0) * d F)) * X ^ 2 := by
+  rw [Data.Fσ, c0_pr]
+  simp only [map_sub, map_add, map_mul, c0_xd, c0_th, c0_Om, xs, PowerSeries.constantCoeff_C,
+    PowerSeries.constantCoeff_X, zero_mul, mul_zero, sub_zero, add_zero]
+  rw [c0_ΔF, xD_C_mul_X, mapL_C_mul_X, two_mul F, map_add]
+  simp only [map_add, map_ofNat]
+  ring
+
+theorem c0_argδ [CharZero 𝕜] (β γ σ δ : PS R) :
+    PowerSeries.constantCoeff ((full d F K ω).argδ β γ σ δ) =
+      C (2 * (algebraMap 𝕜 R (ω 0) ^ 2 * d (d F) + 3 * algebraMap 𝕜 R (ω 0) * d F + 2 * F - 2 * F ^ 3)) *
+        X ^ 3 := by
+  rw [Data.argδ, c0_pr]
+  simp only [map_sub, map_add, map_mul, map_one, c0_xd, c0_th, c0_Om, c0_pr, xs, cF, PowerSeries.constantCoeff_C,
+    PowerSeries.constantCoeff_X, zero_mul, sub_zero, add_zero, one_mul]
+  have hd : d (2 * (F + algebraMap 𝕜 R (ω 0) * d F)) = 2 * (d F + algebraMap 𝕜 R (ω 0) * d (d F)) := by
+    rw [two_mul, map_add, map_add, map_algebraMap_mul]; ring
+  rw [c0_Fσ, c0_Fβ, c0_ΔF, xD_C_mul_X_pow, mapL_C_mul_X_pow, hd]
+  simp only [map_mul, map_add, map_pow, map_ofNat, Nat.cast_ofNat]
+  ring
+
+/-- **The first orders (eq:firstorders).** With `ω_0 = a`, `F' = ∂_θ F` and `F'' = ∂_θ² F`, the solution of
+Proposition 1 has `B_2 = 2x²F²`, `G_1 = F²(1 - x²)`, `S_1 = 2x²(F + aF')` and
+`D_1 = x³(a²F'' + 3aF' + 2F - 2F³) + xK_1`. -/
+theorem firstOrders [CharZero 𝕜] {Q : Seqs R} (hQ : (full d F K ω).Sol Q) :
+    Q.B 2 = C (2 * F ^ 2) * X ^ 2 ∧ Q.G 1 = C (F ^ 2) * (1 - X ^ 2) ∧
+      Q.S 1 = C (2 * (F + algebraMap 𝕜 R (ω 0) * d F)) * X ^ 2 ∧
+      Q.D 1 = C (algebraMap 𝕜 R (ω 0) ^ 2 * d (d F) + 3 * algebraMap 𝕜 R (ω 0) * d F + 2 * F - 2 * F ^ 3) * X ^ 3 +
+        C (K 1) * X := by
+  obtain ⟨u, hu, -⟩ := (full d F K ω).existsUnique_Φ
+  obtain rfl := (full d F K ω).sol_eq (full_proj d F K ω) hQ hu
+  have e0 := congrFun hu 0
+  simp only [Data.Φ, PowerSeries.coeff_zero_eq_constantCoeff_apply] at e0
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · show (u 0).1 = _
+    rw [← e0, c0_Fβ]
+  · show (u 0).2.1 = _
+    rw [← e0, Data.Fγ, constantCoeff_cw, c0_argγ]
+    have h : C (2 * F ^ 2) * X ^ 2 = -xD (C (F ^ 2) * (1 - X ^ 2)) := by
+      rw [mul_sub, mul_one, xD, derivative_sub, derivative_C, derivative_C_mul, derivative_X_pow]
+      simp only [map_mul, map_pow, map_ofNat, Nat.cast_ofNat]
+      ring
+    rw [h, Jp_xD]
+    simp
+  · show (u 0).2.2.1 = _
+    rw [← e0, c0_Fσ]
+  · show (u 0).2.2.2 = _
+    rw [← e0, Data.Fδ, constantCoeff_cwk, c0_argδ, full_K]
+    set q := C (algebraMap 𝕜 R (ω 0) ^ 2 * d (d F) + 3 * algebraMap 𝕜 R (ω 0) * d F + 2 * F - 2 * F ^ 3) *
+      X ^ 3 + C (K 1) * X
+    have h : C (2 * (algebraMap 𝕜 R (ω 0) ^ 2 * d (d F) + 3 * algebraMap 𝕜 R (ω 0) * d F + 2 * F - 2 * F ^ 3)) *
+        X ^ 3 = xD q - q := by
+      simp only [q]
+      rw [show xD (C (algebraMap 𝕜 R (ω 0) ^ 2 * d (d F) + 3 * algebraMap 𝕜 R (ω 0) * d F + 2 * F - 2 * F ^ 3) *
+          X ^ 3 + C (K 1) * X) = xDa (C (algebraMap 𝕜 R (ω 0) ^ 2 * d (d F) + 3 * algebraMap 𝕜 R (ω 0) * d F +
+          2 * F - 2 * F ^ 3) * X ^ 3 + C (K 1) * X) from rfl, map_add, xDa_apply, xDa_apply, xD_C_mul_X_pow,
+        xD_C_mul_X]
+      simp only [map_mul, map_add, map_sub, map_pow, map_ofNat, Nat.cast_ofNat]
+      ring
+    rw [h, Ip_xD_sub]
+    simp only [q, coeff_add, coeff_C_mul_X_pow, coeff_C_mul_X]
+    simp
+
+end firstOrders
+
+
+/-! ### Controls: mutated statements proved false at one point
+
+The point: `𝕜 = R = ℚ`, `∂_θ = id`, `F = 1`, `K_k = 0`, `ω_k = 1`, where `S_1 = 4x²`, `B_2 = 2x²`, `G_1 = 1 - x²`
+and `D_1 = 4x³`. -/
+
+/-- The data of the controls. -/
+abbrev ctl : Data ℚ ℚ := full LinearMap.id 1 0 1
+
+theorem ctl_orders {Q : Seqs ℚ} (hQ : ctl.Sol Q) :
+    Q.B 2 = C 2 * X ^ 2 ∧ Q.G 1 = 1 - X ^ 2 ∧ Q.S 1 = C 4 * X ^ 2 ∧ Q.D 1 = C 4 * X ^ 3 := by
+  obtain ⟨h1, h2, h3, h4⟩ := firstOrders LinearMap.id 1 0 1 hQ
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [h1]; norm_num
+  · rw [h2]; norm_num
+  · rw [h3]; norm_num
+  · rw [h4]; norm_num
+
+theorem ctl_sol : ∃ Q, ctl.Sol Q := (ctl.existsUnique_sol (full_proj _ _ _ _)).exists
+
+/-- Control of `firstOrders` (B₂): `B_2 = x²F²` is false. -/
+theorem firstOrders_control_B : ¬ ∀ Q : Seqs ℚ, ctl.Sol Q → Q.B 2 = C 1 * X ^ 2 := by
+  intro h
+  obtain ⟨Q, hQ⟩ := ctl_sol
+  have := congrArg (coeff · 2) ((ctl_orders hQ).1.symm.trans (h Q hQ))
+  simp at this
+
+/-- Control of `firstOrders` (G₁): `G_1 = F²(1 + x²)` is false. -/
+theorem firstOrders_control_G : ¬ ∀ Q : Seqs ℚ, ctl.Sol Q → Q.G 1 = 1 + X ^ 2 := by
+  intro h
+  obtain ⟨Q, hQ⟩ := ctl_sol
+  have := congrArg (coeff · 2) ((ctl_orders hQ).2.1.symm.trans (h Q hQ))
+  simp [coeff_one] at this
+  norm_num at this
+
+/-- Control of `firstOrders` (S₁): `S_1 = 2x²(F - ω_0 F')` is false. -/
+theorem firstOrders_control_S : ¬ ∀ Q : Seqs ℚ, ctl.Sol Q → Q.S 1 = 0 := by
+  intro h
+  obtain ⟨Q, hQ⟩ := ctl_sol
+  have := congrArg (coeff · 2) ((ctl_orders hQ).2.2.1.symm.trans (h Q hQ))
+  simp at this
+
+/-- Control of `firstOrders` (D₁): `-F³` in place of `-2F³` is false. -/
+theorem firstOrders_control_D : ¬ ∀ Q : Seqs ℚ, ctl.Sol Q → Q.D 1 = C 5 * X ^ 3 := by
+  intro h
+  obtain ⟨Q, hQ⟩ := ctl_sol
+  have := congrArg (coeff · 3) ((ctl_orders hQ).2.2.2.symm.trans (h Q hQ))
+  simp at this
+
+/-- Control of `proposition1`'s structure: `D_1 - K_1 x` does not start at `x⁵`. -/
+theorem struct_control : ¬ ∃ Q : Seqs ℚ, ctl.Sol Q ∧ OddFrom 5 (Q.D 1 - C (ctl.K 1) * X) := by
+  rintro ⟨Q, hQ, h⟩
+  have := (h 3 (by rw [(ctl_orders hQ).2.2.2]; simp)).2
+  omega
+
+/-- Control of `sol_sym`: `P_0` is not even in `x`. -/
+theorem sol_sym_control :
+    ¬ ∀ Q : Seqs ℚ, ctl.Sol Q → ((2⁻¹ : ℚ) • (Q.S 0 + Q.D 0)).comp (-X) = (2⁻¹ : ℚ) • (Q.S 0 + Q.D 0) := by
+  intro h
+  obtain ⟨Q, hQ⟩ := ctl_sol
+  have := congrArg (coeff · 1) (h Q hQ)
+  rw [hQ.1.1, hQ.1.2.1] at this
+  simp at this
+  norm_num at this
+
+/-- Control of `lemmaB1M`: without the coupling `[c (P + M)]/2`, the `P` equation fails. -/
+theorem lemmaB1M_control :
+    ¬ ∀ Q : Seqs ℚ, ctl.Sol Q →
+      (PowerSeries.X : PS ℚ) * (xs * xd (Q.Pf ℚ) - ctl.pr (Q.cs * xd (Q.Pf ℚ))) =
+        -((PowerSeries.X : PS ℚ) * (ctl.Om * xs * ctl.th (Q.Pf ℚ))) +
+          (1 - PowerSeries.X) * ctl.pr (ctl.pr (Q.cs * (Q.bs - 1)) * Q.Pf ℚ) -
+          PowerSeries.X * ctl.pr (Q.cs * Q.Pf ℚ) := by
+  intro h
+  obtain ⟨Q, hQ⟩ := ctl_sol
+  have e3 := (((ctl.eqs_iff_PM Q).1 hQ.2.2.1).2.2.1)
+  rw [h Q hQ, Data.Pf_add_Mf] at e3
+  simp only [pr_full] at e3
+  have e : (2⁻¹ : ℚ) • (Q.cs * Q.Ss) = 0 := by linear_combination -e3
+  have := congrArg (PowerSeries.coeff 1) e
+  rw [PowerSeries.coeff_smul, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_succ] at this
+  simp [Seqs.cs, Seqs.Ss, hQ.1.1, hQ.1.2.2.1, (ctl_orders hQ).2.2.1] at this
+
+/-- The sign of the shift `θ ↦ θ + π` on the harmonic class `a`. -/
+def sgn (a : ZMod 2) : ℚ := if a = 0 then 1 else -1
+
+@[simp] theorem sgn_zero : sgn 0 = 1 := by simp [sgn]
+
+@[simp] theorem sgn_one : sgn 1 = -1 := by simp [sgn]
+
+theorem sgn_add (a b : ZMod 2) : sgn (a + b) = sgn a * sgn b := by
+  fin_cases a <;> fin_cases b <;> norm_num [sgn] <;> rfl
+
+/-- The parity classes of `ℚ[T]` under `T ↦ -T` (`T = cos θ` under `θ ↦ θ + π`): `H 0` even, `H 1` odd. -/
+def parH (a : ZMod 2) : Submodule ℚ ℚ[X] :=
+  LinearMap.ker ((aeval (-X : ℚ[X])).toLinearMap - sgn a • LinearMap.id)
+
+theorem mem_parH (a : ZMod 2) (p : ℚ[X]) : p ∈ parH a ↔ aeval (-X : ℚ[X]) p = sgn a • p := by
+  rw [parH, LinearMap.mem_ker, LinearMap.sub_apply, sub_eq_zero, LinearMap.smul_apply, LinearMap.id_apply]
+  rfl
+
+/-- The data of the harmonic control: `∂_θ = 0`, `F = T`, `K_k = 0`, `ω_k = 1`. -/
+abbrev ctlH : Data ℚ ℚ[X] := full 0 X 0 1
+
+theorem ctlH_good : ctlH.Good parH := by
+  refine ⟨⟨?_, ?_⟩, ?_, ?_, ?_, ?_⟩
+  · rw [mem_parH, map_one, sgn_zero, one_smul]
+  · intro a b r s hr hs
+    rw [mem_parH] at hr hs ⊢
+    rw [map_mul, hr, hs, smul_mul_smul_comm, sgn_add]
+  · intro a r _; exact (parH a).zero_mem
+  · intro a r hr; exact hr
+  · show X ∈ parH 1
+    rw [mem_parH, aeval_X, sgn_one, neg_one_smul]
+  · intro k; exact (parH 1).zero_mem
+
+/-- Control of `sol_harm`: at `F = T`, `S_1 = 2Tx²` has an odd harmonic, so the `S_k` are not all even. -/
+theorem sol_harm_control : ¬ ∀ Q : Seqs ℚ[X], ctlH.Sol Q → ∀ k j, (Q.S k).coeff j ∈ parH 0 := by
+  intro h
+  obtain ⟨Q, hQ⟩ := (ctlH.existsUnique_sol (full_proj _ _ _ _)).exists
+  have hS : Q.S 1 = C (2 * X) * X ^ 2 := by rw [(firstOrders 0 X 0 1 hQ).2.2.1]; simp
+  have := h Q hQ 1 2
+  rw [hS, coeff_C_mul_X_pow] at this
+  simp only [↓reduceIte, mem_parH, map_mul, map_ofNat, aeval_X, sgn_zero, one_smul] at this
+  have := congrArg (coeff · 1) this
+  norm_num at this
 
 end
 
