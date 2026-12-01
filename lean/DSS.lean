@@ -23,6 +23,7 @@ import DSS.Proposition2
 import DSS.Proposition2Connection
 import DSS.Proposition2Selection
 import DSS.Route3Tail
+import DSS.Route3Weights
 import DSS.Route3HeadData
 import DSS.Route3Head
 import DSS.FastEigenvalues

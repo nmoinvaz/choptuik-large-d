@@ -153,8 +153,8 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
 | 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
-| 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes | not checked | not checked | S–M | medium |
-| 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the reduction of r_j to `Cr_sup` (B3, B5's grouping), the sups S_λ, the weights P and W, and the head's enclosures stay outside (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
+| 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes: B1 and B4 (proved in row 21), B2's weights and their limit P with its closed form, P_{ν+2} ≤ 1.63996×10⁵ at the physical ω, and B3's inequality | `Complex.GammaSeq_tendsto_Gamma`, `Complex.Gamma_mul_Gamma_one_sub`, `Complex.Gamma_conj`, `Real.exp_bound'` | nothing | S–M, done (#1135) | medium |
+| 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the reduction of r_j to `Cr_sup` (B3, B5's grouping), the sups S_λ, the weights P and W, and the head's enclosures stay outside (row 20 proves B3's inequality and P) (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
 | 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | a ring with a derivation, as in row 6 | not checked | S–M | medium: the algebra under c₂ = −λ₁ |
 | 23 | The ℓ = 2 forcing (L2_MODE.md §9; L2_C2_REVIEW findings 1–3) | F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φₛ)] | as row 22 | not checked | S–M | medium |
 | 24 | Theorem A at M = 3 and M = 5 ([A_certify.md](A_certify.md), [A_lemmas_M.md](A_lemmas_M.md)) | row 17's theorem applied to the saved M = 3 and M = 5 Krawczyk data | row 17 | row 17 | S once row 17 exists | high: one Lean theorem checks the last step of three certified zeros |
@@ -227,6 +227,7 @@ notes/P6_route3.md §10 and §11 at the physical ω = 2π/1.64389375.
   note's C_μ (28.4492, 56.8735, 4.76611×10⁶). `tail_total`: the sum over j ≥ j₀ = max(2ν, 10) is at most (3/5) C_μ|p|.
 - Hand steps, hypotheses of those theorems: the reduction of r_j to `CrTot` at x = 1/j (B3 and B5's grouping,
   notes/P6_route3.md §10.1, after D_entire.md §6.3), §10.2's certified sups S_λ, and the weights P (B2) and W (B6).
+  Row 20 proves B3's inequality and the weights for the families ν − 2 and ν + 2.
 - The head: the upper ends of H_μ(ν) for odd ν = 3..99 (the ball recursion of `route3_head.py --certify`) and lemma
   B7's closed form beyond enter as `HeadEnclOK`, outside Lean like `EnclOK` in §4. `lean/tools/export_route3_head.py`
   writes them as rationals in `DSS/Route3HeadData.lean` (raw I1135-mac/row21). By `decide +kernel`, Lean checks that
@@ -353,6 +354,29 @@ Not proved for row 19: that `tail()`'s families are ΔR_j/K_ν up to O(j⁻³) (
 `--numeric`), and the j⁻² remainder (§3, §9–11). Controls proved false: the cancellation with E times 3/2
 (`demix_control`) and with h₂ times 3/2 (`psi_control`), both at h1. `review/MustFail1135g.lean` restates all 33 lemmas
 with breaks under the true proof scripts (34 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 20 is proved in `lean/DSS/Route3Weights.lean` with Mathlib v4.34.1 (#1135), for real ω and real labels. B1 and B4
+are row 21's (`Route3Tail.lean`).
+
+- B2(i): ρ_0 = 1 and |ρ_{l+1}| = |ρ_l| |a^λ_l|/|a^ν_l| (`norm_rho_succ`). For |λ| ≤ |ν|, |ρ^λ_l| decreases and is at
+  most 1 (`B2_anti`, `B2_le_one`). The note states it for |λ| < |ν|; B3 also uses μ = ν, where ρ = 1.
+- B2(ii): for |ν| ≤ |λ|, |ρ^λ_l| increases (`B2_mono`). For all real λ and ν it tends to
+  P = |Γ(α_ν)Γ(β_ν)/(Γ(α_λ)Γ(β_λ))| (`B2_tendsto`), by Mathlib's `GammaSeq` limit and |n^{iy}| = 1. The reflection
+  formula and Γ(z̄) = conj Γ(z) give |Γ(½ + iy)|² = π/cosh πy and |Γ(1 + iy)|² = πy/sinh πy, so
+  P_{ν+2}² = ν sinh(π(ν + 2)ω)/((ν + 2) sinh(πνω)) ≤ e^{2πω}/(1 − e^{−2πνω}) (`Plim_sq`, `Plim_sq_le`).
+- §10.2's P: at the physical ω, P_{ν+2} ≤ 1.63996×10⁵ for every real ν ≥ 3 (`P_le`, from e^{πω} ≤ 163995.5 by
+  `Real.exp_one_lt_d9` and a Taylor bound). `weight_plus` and `weight_minus` are the weight hypotheses of row 21's
+  `tail_plus` and `tail_minus` for the families ν + 2 and ν − 2.
+- B3's inequality: |T^p_a T^q_b T^μ_c|/|T^ν_N| ≤ P_μ t_a t_b t_c/t_N for |p| = |q| = 1, |ν| ≥ 1 and c ≤ N (`B3`), with
+  P_μ = 1 for |μ| ≤ |ν| (`B3_le`), P_{ν+2} for μ = ν + 2 (`B3_plus`), and 1.63996×10⁵ at the physical ω for ν ≥ 3
+  (`B3_phys`). It needs only c ≤ N, not the note's a + b + c < N.
+
+Not proved for row 20: B3's first sentence, that in every interior term exactly one factor carries μ and the other two
+carry ±1. It is a fact about r_j's term list and stays outside with B5's grouping, as does W (B6). Controls proved
+false: B2(i) at λ = 3, ν = 1 (`B2i_control`), P_{ν+2} = 1 (`Plim_control`), the closed form with ν and ν + 2
+exchanged (`Plim_sq_control`) and B3's ratio at ν = 0 (`B3_control`). `review/MustFail1135h.lean` restates all 42
+lemmas with breaks under the true proof scripts (44 errors). Every theorem uses only propext, Classical.choice and
+Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

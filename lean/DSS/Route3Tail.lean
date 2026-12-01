@@ -15,7 +15,7 @@ The one-step model's increment splits as ΔR_j/K_ν = Σ_λ C_λ(j) ρ^λ_j + r_
 
 Outside Lean, as hypotheses of `tail_minus`, `tail_zero` and `tail_plus`: the reduction of r_j to `CrTot` at x = 1/j
 (B3 and B5's grouping, notes/P6_route3.md §10.1, after D_entire.md §6.3), the certified sups S_λ of §10.2 (arb over
-(s, u) boxes) and the weights P (B2) and W (B6).
+(s, u) boxes) and the weights P (B2) and W (B6). B2 and P are proved in `Route3Weights.lean` (row 20).
 
 Controls, false statements proved false: `r_le_succ_control` (r_m is not increasing from m = 0), `CrHi3_control`,
 `tail_sum_control` and `nu_div_j0_control`.
@@ -479,7 +479,7 @@ theorem nu_div_j0 (nu : ℕ) (h : 3 ≤ nu) : (nu : ℝ) / ((max (2 * nu) 10 : �
 /-- W = sup over odd ν ≥ 3 of ν|ρ^{±1}_{j₀}| ≤ 4.729×10⁻⁴ (B6, outside Lean). -/
 def Wsup : ℝ := 4729 / 10000000
 
-/-- P = sup P_{ν+2} ≤ 1.63996×10⁵ (B2, outside Lean). -/
+/-- P = sup P_{ν+2} ≤ 1.63996×10⁵ (B2, proved in `Route3Weights.lean` as `P_le`). -/
 def Psup : ℝ := 163996
 
 theorem Cr_at (nu j : ℕ) (p Pm : ℝ) (ntr Crq : ℝ) (hPm : 0 ≤ Pm) (hj : 10 ≤ j)
