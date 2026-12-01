@@ -155,7 +155,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
 | 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes: B1 and B4 (proved in row 21), B2's weights and their limit P with its closed form, P_{ν+2} ≤ 1.63996×10⁵ at the physical ω, and B3's inequality | `Complex.GammaSeq_tendsto_Gamma`, `Complex.Gamma_mul_Gamma_one_sub`, `Complex.Gamma_conj`, `Real.exp_bound'` | nothing | S–M, done (#1135) | medium |
 | 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the reduction of r_j to `Cr_sup` (B3, B5's grouping), the sups S_λ, the weights P and W, and the head's enclosures stay outside (row 20 proves B3's inequality and P) (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
-| 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | a ring with a derivation, as in row 6 | not checked | S–M | medium: the algebra under c₂ = −λ₁ |
+| 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | `deriv`, `HasDerivAt.fun_mul`, `HasDerivAt.cos`, `deriv_const_mul_field'`, `Real.cos_two_mul`, `Real.sin_two_mul` | nothing | S–M, done (#1135) | medium: the algebra under c₂ = −λ₁ |
 | 23 | The ℓ = 2 forcing (L2_MODE.md §9; L2_C2_REVIEW findings 1–3) | F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φₛ)] | as row 22 | not checked | S–M | medium |
 | 24 | Theorem A at M = 3 and M = 5 ([A_certify.md](A_certify.md), [A_lemmas_M.md](A_lemmas_M.md)) | row 17's theorem applied to the saved M = 3 and M = 5 Krawczyk data | row 17 | row 17 | S once row 17 exists | high: one Lean theorem checks the last step of three certified zeros |
 | 25 | The profile's closed forms (R), (F), (H), (ODE), (E), (P) ([notes/EEG_PROFILE.md](../notes/EEG_PROFILE.md)) | that the six forms agree | not checked | not checked | not judged | not judged: listed by label, not read for this row |
@@ -377,6 +377,30 @@ false: B2(i) at λ = 3, ν = 1 (`B2i_control`), P_{ν+2} = 1 (`Plim_control`), t
 exchanged (`Plim_sq_control`) and B3's ratio at ν = 0 (`B3_control`). `review/MustFail1135h.lean` restates all 42
 lemmas with breaks under the true proof scripts (44 errors). Every theorem uses only propext, Classical.choice and
 Quot.sound.
+
+Row 22 is proved in `lean/DSS/L2Operator.lean` with Mathlib v4.34.1 (#1135), for the rows W and E^t_t of
+notes/L2_MODE.md §8.3 as `solver/inner_pert/l2_mode.py --first-order --print` prints them: real functions of
+(s, t, χ), every derivative the true partial derivative. The ℓ = 0 operator is the same rows on χ-independent fields
+(`rowW_sph`, `rowE_sph`). The row's Mathlib column named a ring with a derivation; real calculus is closer to the
+script.
+
+- `rowW_conj`, `rowE_conj`: for any profile Y(χ) and (L, P, V₁, V₂) = sY (γ, ψ, v₁, v₂), W = sY W⁰[γ, ψ, v] + ψ b_Y and
+  E^t_t = sY E⁰[γ, ψ, v] − γ b_Y/c, with b_Y = Y + (cot χ − tan χ) Y′/4.
+- `bracket_cos_two`: b_Y = 0 for Y = cos 2χ. So with V₁ = V₂ = 0, W[sYγ, sYψ] = sY W⁰[γ, ψ] and
+  E^t_t[sYγ, sYψ] = sY E⁰[γ, ψ] (`W_conj_l2`, `E_conj_l2`), §8.3's statement and the script's item 6. The same holds
+  with warps V_k = sY v_k (`W_conj_l2_warps`, `E_conj_l2_warps`).
+- §8.3's control: for Y = cos²χ, b_Y = ½, and the differences are ψ/2 in W and −γ/(2c) in E^t_t (`W_conj_cos_sq`,
+  `E_conj_cos_sq`).
+
+The hypotheses are s ≠ 0, c ≠ 0, sin χ ≠ 0 ≠ cos χ, and γ, ψ differentiable in s at the point. Nothing is assumed in t
+or χ.
+
+Not proved for row 22: that the two rows are the linearized Einstein-scalar rows (the transcription of the script's
+output is the trusted step), the other rows of 𝓛₀, whether the constraint rows allow V₁ + V₂ = 0 for every ℓ = 2
+perturbation (§8.5), and the reading λ = 2 − ℓ. Controls proved false: the conjugation of W and of E^t_t with cos²χ
+(`W_control`, `E_control`, at χ = π/4) and b_Y = 0 for cos²χ (`bracket_control`). `review/MustFail1135i.lean`
+restates all 22 lemmas with breaks under the true proof scripts (24 errors). Every theorem uses only propext,
+Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
