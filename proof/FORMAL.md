@@ -148,7 +148,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
-| 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L | medium |
+| 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L; the bounds done (#1135): the phase, the transport's cancellation, the Laplace bound and Gronwall with r(0) = 0; not the existence, U's structure or Lemma B6(M) | medium |
 | 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | part A (the identities, the exact split and its cancellation, the r_m bounds, monotonicity and log-convexity, summation by parts): S, done (#1135); part B (the bounds on g_i, the j⁻³ remainder and the summation-by-parts remainder, the F sum): M, needs enclosures of ψ and ζ(k, ·); the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M, done (#1077, `DSS/Krawczyk.lean`, `DSS/M1capd.lean`, `DSS/M1arb.lean`) | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
@@ -669,6 +669,45 @@ theorem uses only propext, Classical.choice and Quot.sound. An independent check
 identities at j ≤ 40 and six ω, the limits at j = 10⁶ and 10⁷, the bounds and monotonicity of r_m on 201 values of
 ω² ≤ 20, log-convexity and the ratio bound for n ≤ 60, and the summation by parts. It shares with the Lean proof the
 definitions and `_sym_tail`'s F and G.
+
+Row 15 is proved in `lean/DSS/LemmaB6P.lean` with Mathlib v4.34.1 (#1135), for the bounds in Lemma B6′ of
+C_selection §12 and paper/math (Lemma B6′), for real n ≥ 0, t₀ < 1 and any normed space of components.
+
+- `ell_eq_PhiR`, `psi_eq`, `hasDerivAt_psi`: ℓ(t) = tΦ′(1 − t) = 1/((1 − t)(2 − t)), and ψ = ½ ln t − ln(1 − t) +
+  ½ ln(2 − t) = −Φ(1 − t) has ψ′ = ℓ/t. `ell_zero`, `half_le_ell`, `ell_monotoneOn`: ℓ(0) = ½ and ℓ ≥ ½ rises on
+  [0, 1). `psi_strictMonoOn`, `exp_npsi`, `tendsto_exp_npsi`: ψ increases, e^(nψ) = (t(2 − t))^(n/2)/(1 − t)^n, and
+  e^(nψ) → 0 as t → 0 for n > 0 (step 1).
+- `transport_cancel`: if E′ = (nℓ/t)E and tU′ = 𝓣U, then a = EU(c + r) solves ta′ = (nℓ + 𝓣)a + tq exactly when
+  Ur′ = E⁻¹q, so r′ = e^(−nψ)U⁻¹Qv (step 3's cancellation).
+- `laplace`, `laplace_exp`, `v_bound`: ∫₀ᵗ e^(nψ(s))s^k ds ≤ e^(nψ(t))t^(k+1)/(n/2 + k + 1) for n/2 + k ≥ 0, from
+  (s^(k+1)e^(nψ))′ = e^(nψ)s^k(nℓ + k + 1) and ℓ ≥ ½, so an integrand bounded by γe^(nψ) gives v = e^(nψ)O(t/n)
+  (step 2's estimate, as a bound rather than an expansion).
+- `gronwall_history`: if r(0) = 0 and ‖r′(τ)‖ ≤ K(A + M) whenever ‖r‖ ≤ M on (0, τ], then ‖r(t)‖ ≤ A(e^(Kt) − 1).
+  `remainder_bound`, `lemmaB6P_remainder`: with ‖r′(τ)‖ ≤ k₀e^(−nψ(τ))∫₀^τ e^(nψ(s))s^(−ρ) ds (A + M) under the same
+  condition and ρ ≤ 1, ‖r(t)‖ ≤ A(e^(k₀t₀^(2−ρ)/(n/2 + 1 − ρ)) − 1) ≤ 2k₀t₀^(2−ρ)e^(2k₀t₀^(2−ρ))A/n for n ≥ 1.
+- `sup_bound_end`: with r(t₀) = 0 instead, a bounded r whose r′ obeys ‖r′(τ)‖ ≤ K(A + M) under the same condition
+  has ‖r‖ ≤ Kt₀A/(1 − Kt₀) when Kt₀ < 1, so for n large.
+
+A gap in steps 3–4 (posted on #1135). Step 2's v(t) is an integral over (0, t], so the bound that steps 2–3 give is
+|r′(t)| ≤ C₂t^(1−ρ)(|c| + sup over (0, t] of |r|)/n, not one through |r(t)|. Gronwall with that bound runs forward
+from r(0) = 0; step 4 fixes r(t₀) = 0, and then the argument fails: `control_backward` gives an r = 7 − 28t² with
+r(½) = 0 that obeys such a bound with ρ = 0 and C₂/n = 7 and breaks step 4's estimate at t = 1/10. Fixing r(0) = 0
+gives the lemma's bound for every n (`remainder_bound`), and the amplitude at t₀ is c + r(t₀), within C|c|/n of c, as
+Lemma B6(M) needs. Fixing r(t₀) = 0 gives it for n large (`sup_bound_end`).
+
+Not proved for row 15: that the solution exists (the Volterra integral equation for r) and the split into fast and slow
+components; U = t^(𝓣₀)(I + O(t)) and the bound on r′ through e^(−nψ)∫e^(nψ)s^(−ρ), which `remainder_bound` takes as a
+hypothesis; and the consequence, Lemma B6(M). Controls proved false: ψ = +Φ(1 − t) at t = ½ (`control_psi_sign`); ℓ ≥ 1
+on [0, 1), which would make the Laplace denominator n + k + 1 (`control_ell_one`); Gronwall without r(0) = 0
+(`control_unpinned`); and Gronwall from r(t₀) = 0 (`control_backward`). `review/MustFail1135s.lean` restates all 31
+theorems with breaks under the true proof scripts (41 errors). Every theorem uses only propext, Classical.choice and
+Quot.sound. An independent check in sympy, mpmath and scipy (raw `I1135-mac/row15/check_b6p.py`) verifies the phase
+identities symbolically, the Laplace bound by quadrature on 162 points, the cancellation with a random 3 × 3 𝓣 at 40
+digits, and both pins in the scalar instance u′ = −(nℓ/t)u + QRw, w′ = u, w = c + r. From r(0) = 0, sup |r| obeys
+both bounds in all 48 cases. From r(t₀) = 0, r = W/W(t₀) − 1 with W the solution from W(0) = 1; W(t₀) = 0 at n = 1,
+QR ≈ −19.39, so that condition has no solution there, and 10⁻⁷ above that QR, sup |r| is 3.0 × 10⁸, past step 4's
+estimate with any C₂ ≤ 2|QR|. It shares only the lemma's equations with the Lean proof, and each of its six mutations
+fails.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
