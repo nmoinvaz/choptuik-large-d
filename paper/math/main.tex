@@ -803,7 +803,8 @@ growth rates.
 (i) With $\rho\partial_\rho = 2s\partial_s$ the explicit factors of $\rho$ cancel; this is a direct substitution, proved in Lean
 (\repo{lean/DSS/HeatForm.lean}). No coefficient depends on $s$ or $t$, which
 gives the translations. Under the scaling every term of each equation picks up the same power of $a$. Under
-$t \mapsto T(t)$, $Y$ and $W$ are scalars and $\partial_t$ picks up $T'$, which $c \mapsto T'c$ absorbs.
+$t \mapsto T(t)$, $Y$ and $W$ are scalars and $\partial_t$ picks up $T'$, which $c \mapsto T'c$ absorbs. These symmetries are proved in Lean
+(\repo{lean/DSS/Lambda2Linear.lean}).
 
 \emph{The same system as Rozali and Way's.} Their metric is $-(1-\delta)A\,\dd t^2 + \dd r^2/A + r^2\dd\Omega^2$, with
 $\tau_{\rm RW} = \sqrt D\,t$, $A = 1 - A_0/D$ and $\delta = \delta_0$ at leading order. Their leading-order equations
@@ -820,11 +821,12 @@ which is $e^\tau X$ on a DSS background, and $\partial_s = \rho^{-1}\partial_\rh
 $t$. So $s$-translation, $(\delta Y, \delta W, \delta c) = (Y_s, W_s, c_s)$, has weight $2$ and gives the first terms of
 \eqref{eq:mode2}; for instance $\sqrt{s}\,\partial_s(y/\sqrt{s}) = \rho^{-2}(\rho y_\rho - y)$. At $\xi = 0$ it changes $c$
 by $\lim c_\xi/\xi = 2F^2$ per unit of $e^{2\tau}$, which the normalization $c(t, 0) = 1$ forbids. The infinitesimal
-reparametrization $t \mapsto t - \eta(t)$ with $\eta = e^{\tau}P(\theta)$ moves the scalars by
+reparametrization $t \mapsto t + \eta(t)$ with $\eta = e^{\tau}P(\theta)$ moves the scalars by
 $\eta\,\partial_t = e^{2\tau}P X$ and moves $c$ by that plus $\eta' c = e^{2\tau}(P + \omega P')\,c$. At $\xi = 0$, where
 $Xc = 0$, the two changes of $c$ cancel exactly when $P + \omega P' = -2F^2$. Harmonic by harmonic this reads
 $(1 + \iu\nu\omega)P_\nu = -2(F^2)_\nu$, and $1 + \iu\nu\omega \ne 0$, so $P$ exists, is unique and is as smooth as $F^2$. A
-symmetry maps solutions to solutions, so its generator solves the linearized equations. For regularity, write
+symmetry maps solutions to solutions, so its generator solves the linearized equations; Lean checks this directly (each
+linearized residual of the mode is a combination of the residuals and their first derivatives, \repo{lean/DSS/Lambda2Linear.lean}). For regularity, write
 $y = \sum_j d_j\xi^{2j+1}$ and $c = \sum_m g_m\xi^{2m}$: the $s$-translation part is
 $\sum_{k\ge0} 2(k+1)\,d_{k+1}\,\xi^{2k+1}$ for $y$ and $\sum_{m\ge0} 2(m+1)\,g_{m+1}\,\xi^{2m}$ for $c$, and $X$ preserves parity in
 $\xi$. The leading coefficient is $2d_1 + 2P(F + \omega F')$, with $d_1 = \omega^2F'' + 3\omega F' + 2F - 2F^3$, which is
@@ -2299,7 +2301,8 @@ Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Con
 nothing the proposition uses (Gauss's sum is not proved, and not used) \\
 Proposition~\ref{prop:3} & \repo{Proposition3.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; consequences (i)
 and (iii) \\
-Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean} & the inner system \eqref{eq:inner}; the symmetries listed \\
+Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
+Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
 $K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
 Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean} & each harmonic separately, not the $M$-harmonic block \\
 Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\

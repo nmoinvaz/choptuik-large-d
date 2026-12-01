@@ -522,10 +522,6 @@ theorem uses only propext, Classical.choice and Quot.sound. An independent check
 compares the family's ε-derivative with e^(2τ)Φ at six random points to 50 digits, and rederives LinE_k from E_k; it
 shares only the definitions of E_k, LinE_k, Φ and the map with the Lean proof, and each of its six mutations fails.
 
-Discrepancy, reported on #1135: the proof of Proposition 5 (ii) in paper/math and the λ = 2 paragraph of paper/physics
-write the reparametrization as t ↦ t − η. Along t − εη the ε-derivative of y has −P·Xy (`control_minus_eta`), so
-eq:mode2 and the centre condition P + ωP′ = −2F² hold for t ↦ t + η, as GAMMA.md §4 writes it.
-
 Row 12 is proved in `lean/DSS/LemmaB50.lean` with Mathlib v4.34.1 (#1135), for Lemma B5.0 of C_selection §9, with
 the equations of C_selection §1 written with every term on the left.
 
