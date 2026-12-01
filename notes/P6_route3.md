@@ -473,7 +473,9 @@ Horner form. The box-centre values bound the sup from below, and they show the g
 | **C_ν** | **56.8735** |
 | **C_{ν+2}** | **4.76611×10⁶** |
 
-C_μ = Σ_λ S_λ w_λ + Cr P_μ. The interior bound dominates. It comes from the crude grouping at J₀ = 10 and shrinks like
+C_μ = Σ_λ S_λ w_λ + Cr P_μ. Each entry of the table is its own upper end rounded up, and each C_μ is the upper end
+of the unrounded sum rounded up, so the table's rounded entries add up to slightly more than C_μ (raw I1135-mac,
+`row21/`, 4f790bd0f). The interior bound dominates. It comes from the crude grouping at J₀ = 10 and shrinks like
 1/J₀, while the near-end and far-end part is of order one. With J₀ = 100 (`--constants --J0=100`) the same bound holds
 for j ≥ max(2ν, 100) with C_{ν−2} = 1.599, C_ν = 3.174 and C_{ν+2} = 3.629×10⁵, the interior parts falling to 1.036 and
 2.071 and W to 4.3×10⁻⁵. The check of §10.3 was run against the J₀ = 10 constants.
