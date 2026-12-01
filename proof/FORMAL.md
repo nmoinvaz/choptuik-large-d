@@ -139,7 +139,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M | medium: pins down the algebra behind C(n,s) |
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M | medium; also a natural contribution to Mathlib |
 | 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L | high (a headline result), but most of the work is Mathlib infrastructure |
-| 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M–L | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
+| 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp` | a light framework for formal series in 1/n | M | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp`) | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M | medium: this change of variables carries the whole γ∞ = 1/2 argument |
@@ -194,6 +194,24 @@ for k = 2..4 and check 5, the band-1 equation solved exactly at n = 12, stay in 
 proved false at a rational point (N/t for N/(t (1 − t)), (1 + a)^(N − 1), a dropped (−1)^l, a shifted binomial index),
 and `review/MustFail1133.lean` restates nine of the lemmas with those breaks under the true proof scripts. Every
 theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 6 is proved in `lean/DSS/Proposition1.lean` with Mathlib v4.34.1 (#1135), for the M-harmonic model of paper/math
+(def:Mmodel, main e2549719). The fields are formal series in ε = 1/n with coefficients in R[x], R a commutative algebra
+over a field of characteristic 0. ∂_θ is any linear map of R (a derivation is not needed), and P_M any linear map that
+is idempotent, commutes with ∂_θ and fixes F and the K_k. Each equation is multiplied through by ε.
+
+- `Data.existsUnique_sol` and `Data.lemmaB1M`: exactly one solution with the ansatz, every order truncated, and the
+  structure of Proposition 1 (parities, lowest degrees, G_k(1) = 0), for every F, ω_k and K_k.
+- `proposition1`: the same with P_M the identity, in the paper's equations (eq:sum, eq:diff, eq:E12).
+- `Data.sol_harm`: the harmonic content, when ∂_θ and P_M keep a grading of R and F and the K_k are odd.
+- `Data.sol_sym`: M_k(x) = P_k(−x) at every order. `firstOrders`: eq:firstorders.
+
+Lean applies one projection P to every product. def:Mmodel projects each product onto the harmonics of its result; for
+odd M, with P = P_M on odd |μ| ≤ M and even |μ| ≤ M + 1, the two agree on a product of definite harmonic parity, which
+`sol_harm` shows every product of the solution is. That agreement is an argument in the module doc, not a Lean theorem.
+Every lemma has a control proved false at a rational point (∂_θ = id, F = 1, K_k = 0, ω_k = 1; F = T in ℚ[T] for the
+harmonic content), and `review/MustFail1135.lean` restates 13 of the lemmas with breaks under the true proof scripts
+(23 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
