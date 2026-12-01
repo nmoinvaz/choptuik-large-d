@@ -367,7 +367,7 @@ theorem wrong_head_le (l : List (ℕ × ℚ)) (Λ beyond : ℚ) (H : ℕ → ℝ
   · calc H nu ≤ beyond * Real.exp (736 / 1000 * nu) := hE.2 nu hodd (odd_ge_101 nu hodd h99)
       _ ≤ Λ * Real.exp (736 / 1000 * nu) := by gcongr
 
-/-- The far test one power too high: false at entries 0, Λ = 1, beyond = 1 - L⁻⁹⁹, C = L³, ν = 101 (L·101/201 > 1). -/
+/-- The far test with L¹⁰²: false at entries 0, Λ = 1, beyond = 1 - L⁻⁹⁹, C = L³, ν = 101 (L·101/201 > 1). -/
 theorem wrong_whole_le (l : List (ℕ × ℚ)) (Λ C beyond : ℚ) (H T : ℕ → ℝ) (hcov : l.map Prod.fst = oddNu)
     (hchk : wholeCheck Λ C l = true) (hΛ : 0 ≤ Λ) (hC : 0 ≤ C) (hb : beyond ≤ Λ)
     (hfar : C ≤ (Λ - beyond) * Lexp ^ 102) (hE : HeadEnclOK l beyond H)
