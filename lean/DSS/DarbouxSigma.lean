@@ -6,8 +6,9 @@ import DSS.Route3Cancel
 D_entire.md §6 writes the order-3 coefficient of target 1 in closed form. With α = (1 + iω)/2, β = (2 + iω)/2, the
 order-1 Kummer values are d̃¹_l = d₀ T_l, T_l = (α)_l (β)_l / l! = ∏_{m<l} a_m, a_m = (m + α)(m + β)/(m + 1), and
 `exact_sigma.sequences` gives d̃³ by the first-order recursion d̃³_{j+1} = a_j d̃³_j − b_j, d̃³_0 = 0, with b_j built
-from the g^{[ν]} convolutions. Here `T`, `d1`, `s1`, `g0`, `g2`, `Ss`, `Sd`, `bj`, `d3` transcribe `sequences`, `base` is
-amp_flint's Γ(j + 1)/(Γ(α + j)Γ(β + j)) and `R` its normalised order-3 value with the de-mixing E₂ d̃¹⁻ and the ψ term.
+from the g^{[ν]} convolutions. Here `T`, `d1`, `s1`, `g0`, `g2`, `Ss`, `Sd`, `bj`, `d3` transcribe `sequences`, `base`
+is amp_flint's Γ(j + 1)/(Γ(α + j)Γ(β + j)) and `R` its normalised order-3 value with the de-mixing E₂ d̃¹⁻ and the
+ψ term.
 
 What is proved:
 
@@ -24,7 +25,26 @@ What is proved:
 6. `cancel_exact`: with row 19's `cancel_nat`, j(ΔR_j/K + r_j/T_{j+1}) → 0 for ω ≠ 0, so the O(1/j) cancellation of
    P6_route3.md §2 holds for the exact increment, not only for `tail()`'s model of it;
 7. `lim_symF`, `lim_symG`: j²F(j) → i(7 − ω² − 2iω)/8 and, for ω ≠ 0, j²G(j) → i(7 − ω² + 5iω)/16 (§6.4), from
-   F and G over their five linear factors (`symF_x`, `symG_x`; the numerators are `symFG.py`'s).
+   F and G over their five linear factors (`symF_x`, `symG_x`; the numerators are `symFG.py`'s);
+8. `r_sq`, `r_ge`, `r_le`: r_m = |a_m| has r_m² = ((m + 1/2)² + ω²/4)((m + 1)² + ω²/4)/(m + 1)², so
+   m + 1/2 ≤ r_m ≤ m + 1 + ω²/(4(m + 1)) for every real ω (§6.3);
+9. `r_mono`, `r_mono'`: r_m is increasing for m ≥ 1 when ω² ≤ 20, for every m, which covers ω/ω∞ ∈ [0.99, 1.01]
+   (ω² ≈ 14.9 at 1.01 ω∞); §6.3 checks m ≤ ⌊ω²/2⌋ + 2 in arb and uses r_m ≤ m + 1 + ω²/(4(m + 1)) beyond;
+10. `t_logconv`, `t_prod_anti`, `t_prod_le_ends`: for t_l = |T_l| and ω² ≤ 20, t_l t_{n−l} decreases from the ends
+   toward the middle, so t_l t_{n−l} ≤ t_1 t_{n−1} on 1 ≤ l ≤ n − 1; `t_ratio`: t_{j−k} ∏_{q=0}^{k}(j − q + 1/2) ≤
+   t_{j+1} for k ≤ j and every real ω;
+11. `sbp`, `sbp_G`, `Q_tendsto`, `sbp_G_tail`: §6.4's summation by parts, Σ_{i≤n} ρ_{J+i}G_{J+i} = ρ_{J+n+1}Q_{J+n}
+   − ρ_J Q_J + Σ_{i<n} ρ_{J+i+1}(Q_{J+i} − Q_{J+i+1}) with Q = G/φ, and for ω ≠ 0 Q_j → 0, so the boundary term
+   vanishes as n → ∞.
+
+The controls (false statements proved false) show that r_m is not increasing from m = 0 (`control_mono_m0`, ω = 4),
+that the bound on ω is needed (`control_mono_w`, ω = 6), that log-convexity fails at l = 0 (`control_logconv_l0`),
+that m + 1/2 cannot be raised to m + 1 (`control_r_ge_one`), and that the two limits reject a changed constant
+(`control_lim_symF`, `control_lim_symG`).
+
+Not proved here (FORMAL.md row 16, part B): the bound on |g^{[ν]}_i|, the j⁻³ bound on r_j/T_{j+1} with C₃, the
+bound C₂ on the summation-by-parts remainder, and the F sum by partial fractions (these need enclosures of ψ and the
+Hurwitz ζ). The numerical enclosure of σ₁ stays outside Lean.
 -/
 
 namespace DSS.DarbouxSigma
@@ -378,7 +398,8 @@ theorem cancel_exact (w : ℝ) (hw : w ≠ 0) :
 /-- x³ times F's numerator at J = 1/x (the J³, J², J, 1 coefficients, `symFG.py`). -/
 def NFx (w x : ℝ) : ℂ :=
   -8 * (w ^ 2 + 2 * I * w - 7) - 4 * I * (w ^ 3 + 6 * I * w ^ 2 - 21 * w - 15 * I) * x
-    + 2 * I * (6 * w ^ 3 + 19 * I * w ^ 2 - 28 * w - 2 * I) * x ^ 2 - w * (w + I) * (w + 2 * I) * (2 * w + 3 * I) * x ^ 3
+    + 2 * I * (6 * w ^ 3 + 19 * I * w ^ 2 - 28 * w - 2 * I) * x ^ 2
+    - w * (w + I) * (w + 2 * I) * (2 * w + 3 * I) * x ^ 3
 
 /-- x⁵ times F's denominator 2(−2iJ + ω)(−2iJ + ω − 2i)(−2iJ + ω − i)(−2iJ + ω + i)(−2iJ + ω + 2i) at J = 1/x. -/
 def DFx (w x : ℝ) : ℂ :=
@@ -535,6 +556,281 @@ theorem lim_symG (w : ℝ) (hw : w ≠ 0) :
   refine h.congr' (Eventually.of_forall fun n => ?_)
   simp only [Function.comp_apply]
   rw [div_eq_iff (DGx_ne w (by positivity) (x_lt n)), ← symG_x w hw n]
+
+/-- r_m = |a_m|. -/
+def r (w : ℝ) (m : ℕ) : ℝ := ‖A w 1 m‖
+
+/-- t_l = |T_l|. -/
+def t (w : ℝ) (l : ℕ) : ℝ := ‖T w 1 l‖
+
+theorem t_succ (w : ℝ) (l : ℕ) : t w (l + 1) = t w l * r w l := by
+  rw [t, t, r, T_succ, norm_mul]
+
+theorem t_pos (w : ℝ) (l : ℕ) : 0 < t w l := norm_pos_iff.mpr (T_ne w 1 l)
+
+/-- r_m² = ((m + 1/2)² + ω²/4)((m + 1)² + ω²/4)/(m + 1)². -/
+theorem r_sq (w : ℝ) (m : ℕ) :
+    r w m ^ 2 = ((m + 1 / 2) ^ 2 + w ^ 2 / 4) * ((m + 1) ^ 2 + w ^ 2 / 4) / (m + 1) ^ 2 := by
+  have h1 : (m : ℝ) + 1 ≠ 0 := by positivity
+  rw [r, A, norm_div, norm_mul, div_pow, mul_pow, Complex.sq_norm, Complex.sq_norm, Complex.sq_norm]
+  simp [normSq_apply, al, be]
+  ring
+
+theorem r_nonneg (w : ℝ) (m : ℕ) : 0 ≤ r w m := norm_nonneg _
+
+/-- **m + 1/2 ≤ r_m.** -/
+theorem r_ge (w : ℝ) (m : ℕ) : (m : ℝ) + 1 / 2 ≤ r w m := by
+  have h1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  have h := r_sq w m
+  have hle : ((m : ℝ) + 1 / 2) ^ 2 ≤ r w m ^ 2 := by
+    rw [h, le_div_iff₀ (by positivity)]
+    nlinarith [sq_nonneg (w : ℝ), sq_nonneg ((m : ℝ) + 1 / 2)]
+  nlinarith [r_nonneg w m]
+
+/-- **r_m ≤ m + 1 + ω²/(4(m + 1)).** -/
+theorem r_le (w : ℝ) (m : ℕ) : r w m ≤ (m : ℝ) + 1 + w ^ 2 / (4 * (m + 1)) := by
+  have h1 : (0 : ℝ) < (m : ℝ) + 1 := by positivity
+  have hR : (m : ℝ) + 1 + w ^ 2 / (4 * (m + 1)) = ((m + 1) ^ 2 + w ^ 2 / 4) / (m + 1) := by
+    field_simp
+  have h0 : 0 ≤ (m : ℝ) + 1 + w ^ 2 / (4 * (m + 1)) := by positivity
+  have hle : r w m ^ 2 ≤ ((m : ℝ) + 1 + w ^ 2 / (4 * (m + 1))) ^ 2 := by
+    rw [r_sq, hR, div_pow, div_le_div_iff_of_pos_right (by positivity)]
+    have : ((m : ℝ) + 1 / 2) ^ 2 ≤ (m + 1) ^ 2 := by nlinarith
+    have hu : 0 ≤ ((m : ℝ) + 1) ^ 2 + w ^ 2 / 4 := by positivity
+    nlinarith
+  exact (pow_le_pow_iff_left₀ (r_nonneg w m) h0 two_ne_zero).mp hle
+
+/-- **r_m is increasing for m ≥ 1 when ω² ≤ 20** (§6.3; this covers ω/ω∞ ∈ [0.99, 1.01]). With k = m − 1 and
+u = ω²/4, (m + 1)² r²_{m+1}·(…) − (m + 2)² r²_m·(…) is 2k⁵ + 24k⁴ + 114k³ + (u + 268)k² + k((5 − u)(2u + 11/2) + 569/2)
++ (5 − u)(5u + 81/4) + 171/4, a sum of nonnegative terms. -/
+theorem r_mono (w : ℝ) (hw : w ^ 2 ≤ 20) {m : ℕ} (hm : 1 ≤ m) : r w m ≤ r w (m + 1) := by
+  have hk : (0 : ℝ) ≤ (m : ℝ) - 1 := by
+    have : (1 : ℝ) ≤ m := by exact_mod_cast hm
+    linarith
+  have hu0 : 0 ≤ w ^ 2 / 4 := by positivity
+  have h5 : 0 ≤ 5 - w ^ 2 / 4 := by linarith
+  have e : (((m + 1 + 1 / 2) ^ 2 + w ^ 2 / 4) * ((m + 1 + 1) ^ 2 + w ^ 2 / 4)) * ((m : ℝ) + 1) ^ 2
+      - (((m + 1 / 2) ^ 2 + w ^ 2 / 4) * ((m + 1) ^ 2 + w ^ 2 / 4)) * ((m : ℝ) + 1 + 1) ^ 2
+      = 2 * (m - 1) ^ 5 + 24 * (m - 1) ^ 4 + 114 * (m - 1) ^ 3 + (w ^ 2 / 4 + 268) * (m - 1) ^ 2
+        + (m - 1) * ((5 - w ^ 2 / 4) * (2 * (w ^ 2 / 4) + 11 / 2) + 569 / 2)
+        + ((5 - w ^ 2 / 4) * (5 * (w ^ 2 / 4) + 81 / 4) + 171 / 4) := by ring
+  have p1 := pow_nonneg hk 5
+  have p2 := pow_nonneg hk 4
+  have p3 := pow_nonneg hk 3
+  have p4 := mul_nonneg (by positivity : (0 : ℝ) ≤ w ^ 2 / 4 + 268) (pow_nonneg hk 2)
+  have p5 := mul_nonneg hk (add_nonneg (mul_nonneg h5 (by positivity : (0 : ℝ) ≤ 2 * (w ^ 2 / 4) + 11 / 2))
+    (by norm_num : (0 : ℝ) ≤ 569 / 2))
+  have p6 := add_nonneg (mul_nonneg h5 (by positivity : (0 : ℝ) ≤ 5 * (w ^ 2 / 4) + 81 / 4))
+    (by norm_num : (0 : ℝ) ≤ 171 / 4)
+  have hsq : r w m ^ 2 ≤ r w (m + 1) ^ 2 := by
+    rw [r_sq, r_sq, div_le_div_iff₀ (by positivity) (by positivity)]
+    push_cast
+    nlinarith
+  exact (pow_le_pow_iff_left₀ (r_nonneg w m) (r_nonneg w (m + 1)) two_ne_zero).mp hsq
+
+/-- r_a ≤ r_b for 1 ≤ a ≤ b, ω² ≤ 20. -/
+theorem r_mono' (w : ℝ) (hw : w ^ 2 ≤ 20) {a b : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) : r w a ≤ r w b := by
+  induction b, hab using Nat.le_induction with
+  | base => exact le_rfl
+  | succ n hn ih => exact ih.trans (r_mono w hw (ha.trans hn))
+
+/-- **Log-convexity:** for 1 ≤ l and 2l + 1 ≤ n, t_{l+1} t_{n−l−1} ≤ t_l t_{n−l} (ω² ≤ 20). -/
+theorem t_logconv (w : ℝ) (hw : w ^ 2 ≤ 20) {l n : ℕ} (hl : 1 ≤ l) (hln : 2 * l + 1 ≤ n) :
+    t w (l + 1) * t w (n - (l + 1)) ≤ t w l * t w (n - l) := by
+  have hr := r_mono' w hw hl (show l ≤ n - (l + 1) by omega)
+  have hp := mul_pos (t_pos w l) (t_pos w (n - (l + 1)))
+  rw [show n - l = n - (l + 1) + 1 by omega, t_succ, t_succ]
+  nlinarith
+
+/-- **t_l t_{n−l} decreases toward the middle:** for 1 ≤ l ≤ l' and 2l' ≤ n, t_{l'} t_{n−l'} ≤ t_l t_{n−l}. -/
+theorem t_prod_anti (w : ℝ) (hw : w ^ 2 ≤ 20) {l l' n : ℕ} (hl : 1 ≤ l) (hll : l ≤ l') (hn : 2 * l' ≤ n) :
+    t w l' * t w (n - l') ≤ t w l * t w (n - l) := by
+  induction l', hll using Nat.le_induction with
+  | base => exact le_rfl
+  | succ k hk ih => exact (t_logconv w hw (hl.trans hk) (by omega)).trans (ih (by omega))
+
+/-- **The ends dominate:** for 1 ≤ l ≤ n − 1, t_l t_{n−l} ≤ t_1 t_{n−1} (ω² ≤ 20). -/
+theorem t_prod_le_ends (w : ℝ) (hw : w ^ 2 ≤ 20) {l n : ℕ} (hl : 1 ≤ l) (hln : l + 1 ≤ n) :
+    t w l * t w (n - l) ≤ t w 1 * t w (n - 1) := by
+  rcases le_or_gt (2 * l) n with h | h
+  · exact t_prod_anti w hw le_rfl hl h
+  · have := t_prod_anti w hw (l := 1) (l' := n - l) (n := n) le_rfl (by omega) (by omega)
+    rwa [show n - (n - l) = l by omega, mul_comm (t w (n - l))] at this
+
+/-- **The ratio bound** of §6.3: t_{j−k} ∏_{q=0}^{k} (j − q + 1/2) ≤ t_{j+1} for k ≤ j, from r_m ≥ m + 1/2. -/
+theorem t_ratio (w : ℝ) {j k : ℕ} (hk : k ≤ j) :
+    t w (j - k) * ∏ q ∈ range (k + 1), ((j : ℝ) - q + 1 / 2) ≤ t w (j + 1) := by
+  induction k with
+  | zero =>
+    simp only [Nat.sub_zero, zero_add, prod_range_one, Nat.cast_zero, sub_zero]
+    rw [t_succ]
+    exact mul_le_mul_of_nonneg_left (r_ge w j) (t_pos w j).le
+  | succ k ih =>
+    have hP : 0 ≤ ∏ q ∈ range (k + 1), ((j : ℝ) - q + 1 / 2) := by
+      refine prod_nonneg fun q hq => ?_
+      have : (q : ℝ) ≤ j := by exact_mod_cast (by simp at hq; omega : q ≤ j)
+      linarith
+    have hs : t w (j - (k + 1)) * ((j : ℝ) - ↑(k + 1) + 1 / 2) ≤ t w (j - k) := by
+      rw [show j - k = j - (k + 1) + 1 by omega, t_succ]
+      refine mul_le_mul_of_nonneg_left ?_ (t_pos w _).le
+      have := r_ge w (j - (k + 1))
+      rwa [Nat.cast_sub (by omega : k + 1 ≤ j)] at this
+    rw [prod_range_succ]
+    calc t w (j - (k + 1)) * ((∏ q ∈ range (k + 1), ((j : ℝ) - q + 1 / 2)) * ((j : ℝ) - ↑(k + 1) + 1 / 2))
+        = (t w (j - (k + 1)) * ((j : ℝ) - ↑(k + 1) + 1 / 2)) * ∏ q ∈ range (k + 1), ((j : ℝ) - q + 1 / 2) := by
+          ring
+      _ ≤ t w (j - k) * ∏ q ∈ range (k + 1), ((j : ℝ) - q + 1 / 2) := mul_le_mul_of_nonneg_right hs hP
+      _ ≤ t w (j + 1) := ih (by omega)
+
+/-- **Summation by parts** (§6.4): if ρ_{j+1} − ρ_j = φ_j ρ_j and G_j = φ_j Q_j, then
+Σ_{i=0}^{n} ρ_{J+i} G_{J+i} = ρ_{J+n+1} Q_{J+n} − ρ_J Q_J + Σ_{i<n} ρ_{J+i+1}(Q_{J+i} − Q_{J+i+1}). -/
+theorem sbp {ρ φ Q G : ℕ → ℂ} (hρ : ∀ j, ρ (j + 1) - ρ j = φ j * ρ j) (hG : ∀ j, G j = φ j * Q j) (J n : ℕ) :
+    ∑ i ∈ range (n + 1), ρ (J + i) * G (J + i)
+      = ρ (J + n + 1) * Q (J + n) - ρ J * Q J + ∑ i ∈ range n, ρ (J + i + 1) * (Q (J + i) - Q (J + i + 1)) := by
+  induction n with
+  | zero =>
+    simp only [zero_add, sum_range_one, add_zero, sum_range_zero, hG]
+    linear_combination (-Q J) * hρ J
+  | succ n ih =>
+    rw [sum_range_succ, ih, sum_range_succ, hG, ← add_assoc]
+    linear_combination (-Q (J + n + 1)) * hρ (J + n + 1)
+
+/-- φ_j = −iω(2j + 3/2)/((j + α)(j + β)), the step of ρ. -/
+def phi (w : ℝ) (j : ℕ) : ℂ := -I * w * (2 * j + 3 / 2) / ((j + al w 1) * (j + be w 1))
+
+theorem phi_ne (w : ℝ) (hw : w ≠ 0) (j : ℕ) : phi w j ≠ 0 := by
+  have ha : ((j : ℂ) + al w 1) ≠ 0 := nat_add_ne (by simp) j
+  have hb : ((j : ℂ) + be w 1) ≠ 0 := nat_add_ne (by simp) j
+  have h2 : (2 : ℂ) * j + 3 / 2 ≠ 0 := by
+    have h : (0 : ℝ) < 2 * j + 3 / 2 := by positivity
+    intro e
+    have := congrArg re e
+    simp at this
+    linarith
+  simp only [phi]
+  exact div_ne_zero (mul_ne_zero (mul_ne_zero (neg_ne_zero.mpr I_ne_zero) (ofReal_ne_zero.mpr hw)) h2)
+    (mul_ne_zero ha hb)
+
+/-- Q_j = G_j/φ_j. -/
+def Q (w : ℝ) (j : ℕ) : ℂ := symG w j / phi w j
+
+/-- **§6.4's summation by parts for the G sum:** Σ_{i=0}^{n} ρ_{J+i} G_{J+i} = ρ_{J+n+1} Q_{J+n} − ρ_J Q_J
++ Σ_{i<n} ρ_{J+i+1}(Q_{J+i} − Q_{J+i+1}) for ω ≠ 0. -/
+theorem sbp_G (w : ℝ) (hw : w ≠ 0) (J n : ℕ) :
+    ∑ i ∈ range (n + 1), rho w (J + i) * symG w ((J + i : ℕ) : ℂ)
+      = rho w (J + n + 1) * Q w (J + n) - rho w J * Q w J
+        + ∑ i ∈ range n, rho w (J + i + 1) * (Q w (J + i) - Q w (J + i + 1)) :=
+  sbp (φ := phi w) (G := fun j : ℕ => symG w (j : ℂ)) (Q := Q w) (fun j => by rw [rho_step, phi])
+    (fun j => by rw [Q, mul_div_cancel₀ _ (phi_ne w hw j)]) J n
+
+/-- jφ_j in x = 1/j. -/
+def phix (w x : ℝ) : ℂ := -I * w * (2 + 3 / 2 * x) / ((1 + al w 1 * x) * (1 + be w 1 * x))
+
+theorem one_add_ne {c : ℂ} (hc : 0 ≤ c.re) {x : ℝ} (hx : 0 ≤ x) : 1 + c * x ≠ 0 := by
+  intro e
+  have := congrArg re e
+  simp at this
+  nlinarith
+
+theorem phix_eq (w : ℝ) (n : ℕ) : ((n + 2 : ℕ) : ℂ) * phi w (n + 2 : ℕ) = phix w (1 / (n + 2 : ℕ)) := by
+  have ha : ((n : ℂ) + 2 + al w 1) ≠ 0 := by
+    have := nat_add_ne (c := al w 1) (by simp) (n + 2); push_cast at this; exact this
+  have hb : ((n : ℂ) + 2 + be w 1) ≠ 0 := by
+    have := nat_add_ne (c := be w 1) (by simp) (n + 2); push_cast at this; exact this
+  have h2 : (n : ℂ) + 2 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+  simp only [phi, phix]
+  push_cast
+  field_simp
+
+/-- **Q_j → 0** for ω ≠ 0 (jφ_j → −2iω and j²G_j converges), so the boundary term of `sbp_G` vanishes. -/
+theorem Q_tendsto (w : ℝ) (hw : w ≠ 0) : Tendsto (Q w) atTop (𝓝 0) := by
+  have hφ : Tendsto (fun n : ℕ => ((n + 2 : ℕ) : ℂ) * phi w (n + 2 : ℕ)) atTop (𝓝 (-2 * I * w)) := by
+    have hc : ContinuousAt (phix w) 0 := by
+      refine ContinuousAt.div (by fun_prop) (by fun_prop) ?_
+      exact mul_ne_zero (one_add_ne (by simp) le_rfl) (one_add_ne (by simp) le_rfl)
+    have h := hc.tendsto.comp x_tendsto
+    rw [show phix w 0 = -2 * I * w by simp [phix]; ring] at h
+    exact h.congr fun n => (phix_eq w n).symm
+  have hG := (lim_symG w hw).comp (tendsto_add_atTop_nat 2)
+  have hne : (-2 * I * w : ℂ) ≠ 0 := by simp [hw]
+  have hjQ := hG.div hφ hne
+  have hx : Tendsto (fun n : ℕ => ((1 / (n + 2 : ℕ) : ℝ) : ℂ)) atTop (𝓝 0) := by
+    have := (continuous_ofReal.tendsto 0).comp x_tendsto
+    rw [ofReal_zero] at this
+    exact this
+  have h := hjQ.mul hx
+  rw [mul_zero] at h
+  rw [← tendsto_add_atTop_iff_nat 2]
+  refine h.congr fun n => ?_
+  have h2 : ((n + 2 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+  have hp := phi_ne w hw (n + 2)
+  simp only [Pi.div_apply, Function.comp_apply, Q]
+  push_cast at h2 ⊢
+  field_simp
+
+/-- **§6.4's identity with the boundary term gone:** Σ_{i≤n} ρ_{J+i}G_{J+i} − (−ρ_J Q_J
++ Σ_{i<n} ρ_{J+i+1}(Q_{J+i} − Q_{J+i+1})) → 0 as n → ∞, for ω ≠ 0. -/
+theorem sbp_G_tail (w : ℝ) (hw : w ≠ 0) (J : ℕ) :
+    Tendsto (fun n => ∑ i ∈ range (n + 1), rho w (J + i) * symG w ((J + i : ℕ) : ℂ)
+      - (-(rho w J * Q w J) + ∑ i ∈ range n, rho w (J + i + 1) * (Q w (J + i) - Q w (J + i + 1)))) atTop (𝓝 0) := by
+  have hQ : Tendsto (fun n => Q w (J + n)) atTop (𝓝 0) :=
+    (Q_tendsto w hw).comp (tendsto_atTop_mono (fun n => Nat.le_add_left n J) tendsto_id)
+  have h : Tendsto (fun n => rho w (J + n + 1) * Q w (J + n)) atTop (𝓝 0) := by
+    rw [tendsto_zero_iff_norm_tendsto_zero] at hQ ⊢
+    simpa only [norm_mul, norm_rho, one_mul] using hQ
+  refine h.congr fun n => ?_
+  rw [sbp_G w hw]
+  ring
+
+/-- Control: r_m is not increasing from m = 0 (§6.3: r₀ > r₁ at ω∞). At ω = 4, r₀² = 85/4 > r₁² = 25/2. -/
+theorem control_mono_m0 : ¬ ∀ w : ℝ, w ^ 2 ≤ 20 → r w 0 ≤ r w 1 := by
+  intro h
+  have h2 := mul_self_le_mul_self (r_nonneg 4 0) (h 4 (by norm_num))
+  rw [← sq, ← sq, r_sq, r_sq] at h2
+  norm_num at h2
+
+/-- Control: monotonicity needs a bound on ω. At ω = 6, r₁² = 585/16 > r₂² = 61/2. -/
+theorem control_mono_w : ¬ ∀ w : ℝ, r w 1 ≤ r w 2 := by
+  intro h
+  have h2 := mul_self_le_mul_self (r_nonneg 6 1) (h 6)
+  rw [← sq, ← sq, r_sq, r_sq] at h2
+  norm_num at h2
+
+/-- Control: log-convexity fails at l = 0. At ω = 4, n = 2: t₁t₁ = r₀² > t₀t₂ = r₀r₁. -/
+theorem control_logconv_l0 : ¬ ∀ w : ℝ, w ^ 2 ≤ 20 → t w 1 * t w 1 ≤ t w 0 * t w 2 := by
+  intro h
+  have h1 := h 4 (by norm_num)
+  have e2 : t 4 2 = t 4 1 * r 4 1 := t_succ 4 1
+  have e1 : t 4 1 = t 4 0 * r 4 0 := t_succ 4 0
+  have h0 : t 4 0 = 1 := by simp [t, T_zero]
+  rw [e2, e1, h0, one_mul, one_mul] at h1
+  have hr : 0 < r 4 0 := by have := r_ge 4 0; push_cast at this; linarith
+  have h3 := mul_self_le_mul_self (r_nonneg 4 0) (le_of_mul_le_mul_left h1 hr)
+  rw [← sq, ← sq, r_sq, r_sq] at h3
+  norm_num at h3
+
+/-- Control: the 1/2 in r_m ≥ m + 1/2 cannot be raised to 1. At ω = 0, r₀ = 1/2. -/
+theorem control_r_ge_one : ¬ ∀ (w : ℝ) (m : ℕ), (m : ℝ) + 1 ≤ r w m := by
+  intro h
+  have h2 := mul_self_le_mul_self (by norm_num) (h 0 0)
+  rw [← sq, ← sq, r_sq] at h2
+  norm_num at h2
+
+/-- Control: the limit of j²F with the sign of its iω term flipped is false at ω = 1 (limits are unique). -/
+theorem control_lim_symF : ¬ ∀ w : ℝ,
+    Tendsto (fun j : ℕ => (j : ℂ) ^ 2 * symF w j) atTop (𝓝 (I * (7 - w ^ 2 + 2 * I * w) / 8)) := by
+  intro h
+  have e := congrArg re (tendsto_nhds_unique (h 1) (lim_symF 1))
+  simp at e
+  norm_num at e
+
+/-- Control: the limit of j²G with the factor 1/16 read as 1/8 is false at ω = 1. -/
+theorem control_lim_symG : ¬ ∀ w : ℝ, w ≠ 0 →
+    Tendsto (fun j : ℕ => (j : ℂ) ^ 2 * symG w j) atTop (𝓝 (I * (7 - w ^ 2 + 5 * I * w) / 8)) := by
+  intro h
+  have e := congrArg re (tendsto_nhds_unique (h 1 one_ne_zero) (lim_symG 1 one_ne_zero))
+  simp at e
+  norm_num at e
 
 end
 
