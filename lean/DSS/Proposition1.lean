@@ -806,6 +806,149 @@ theorem fix_scls (hA : A.Good H) {u : ℕ → U R} (hu : A.Φ u = u) :
    fun k => by simp only [hσ, PowerSeries.coeff_mk]; exact (A.fix_cls hA hu k).2.2.1,
    fun k => by simp only [hδ, PowerSeries.coeff_mk]; exact (A.fix_cls hA hu k).2.2.2⟩
 
+/-! ## 9. The model equations and the recursion -/
+
+/-- The projection is idempotent, commutes with `∂_θ` and fixes `F` and the `K_k`. -/
+structure Proj : Prop where
+  idem : A.P ∘ₗ A.P = A.P
+  comm : A.P ∘ₗ A.d = A.d ∘ₗ A.P
+  F_fix : A.P A.F = A.F
+  K_fix : ∀ k, A.P (A.K (k + 1)) = A.K (k + 1)
+
+local notation "ε" => (PowerSeries.X : PS R)
+
+theorem comm_Om : Comm 𝕜 A.Om := Comm.Om A.ω
+
+theorem pr_add (f g : PS R) : A.pr (f + g) = A.pr f + A.pr g := cwm_add _ f g
+theorem pr_sub (f g : PS R) : A.pr (f - g) = A.pr f - A.pr g := cwm_sub _ f g
+theorem pr_X_mul (f : PS R) : A.pr (ε * f) = ε * A.pr f := cwm_X_mul _ f
+theorem pr_mul {g : PS R} (hg : Comm 𝕜 g) (f : PS R) : A.pr (g * f) = g * A.pr f := cwm_mul hg _ f
+theorem pr_xd (f : PS R) : A.pr (xd f) = xd (A.pr f) := cwm_xd _ f
+theorem pr_one_sub_X_mul (f : PS R) : A.pr ((1 - ε) * f) = (1 - ε) * A.pr f :=
+  A.pr_mul (Comm.sub Comm.one Comm.X) f
+
+theorem pr_pr (hA : A.Proj) (f : PS R) : A.pr (A.pr f) = A.pr f := by
+  unfold pr; rw [cwm_cwm, hA.idem]
+
+theorem pr_th (hA : A.Proj) (f : PS R) : A.pr (A.th f) = A.th (A.pr f) := by
+  unfold pr th; rw [cwm_cwm, cwm_cwm, hA.comm]
+
+theorem pr_D0 (hA : A.Proj) : A.pr A.D0 = A.D0 := by
+  unfold pr D0; rw [cwm_C]; congr 1
+  ext j; rw [coeff_mapL, coeff_C_mul_X]
+  split_ifs
+  · rw [two_mul, map_add, hA.F_fix, ← two_mul]
+  · exact map_zero _
+
+theorem pr_ΔF (hA : A.Proj) {δ : PS R} (hδ : A.pr δ = δ) : A.pr (A.ΔF δ) = A.ΔF δ := by
+  unfold ΔF; rw [A.pr_add, A.pr_D0 hA, A.pr_X_mul, hδ]
+
+theorem xd_D0 : xd A.D0 = A.D0 := by unfold D0; rw [xd_C, xD_C_mul_X]
+
+theorem xd_cF (γ : PS R) : xd (cF γ) = -(ε * xd γ) := by
+  unfold cF; rw [xd_sub, xd_one, xd_X_mul, zero_sub]
+
+theorem xd_bF (β : PS R) : xd (bF β) = ε * (ε * xd β) := by
+  unfold bF; rw [xd_add, xd_one, xd_X_mul, xd_X_mul, zero_add]
+
+theorem xd_ΔF (δ : PS R) : xd (A.ΔF δ) = A.D0 + ε * xd δ := by
+  unfold ΔF; rw [xd_add, A.xd_D0, xd_X_mul]
+
+/-- The `c` equation `x c_x = (n-1)[c(b-1)]`, multiplied by `ε`. -/
+def eqC (c b : PS R) : Prop := ε * xd c = (1 - ε) * A.pr (c * (b - 1))
+
+/-- The `b` equation `x b_x = [b[p²+m²]] - (n-1)[b(b-1)]`, multiplied by `ε`, with `p² + m² = ε(S² + Δ²)/2`. -/
+def eqB (b S Δ : PS R) : Prop :=
+  ε * xd b = ε ^ 2 * A.pr (b * A.pr ((2⁻¹ : 𝕜) • (S * S + Δ * Δ))) - (1 - ε) * A.pr (b * (b - 1))
+
+/-- The sum of the `p` and `m` equations, multiplied by `ε`. -/
+def eqSum (c b S Δ : PS R) : Prop :=
+  ε * (A.pr (c * xd Δ) - A.pr (c * Δ)) =
+    ε * (xs * xd S + A.Om * xs * A.th S) - (1 - ε) * A.pr (A.pr (c * (b - 1)) * Δ)
+
+/-- The difference of the `p` and `m` equations, multiplied by `ε`. -/
+def eqDiff (c b S Δ : PS R) : Prop :=
+  (1 - ε) * (A.pr (A.pr (c * (b - 1)) * S) + A.pr (c * S)) =
+    ε * (xs * xd Δ - A.pr (c * xd S) + A.Om * xs * A.th Δ)
+
+section defect
+
+variable {β γ σ δ : PS R}
+
+theorem pr_cb1 (γ β : PS R) : A.pr (cF γ * (bF β - 1)) = ε * (ε * A.pr (cF γ * β)) := by
+  rw [show cF γ * (bF β - 1) = ε * (ε * (cF γ * β)) by unfold bF; ring, A.pr_X_mul, A.pr_X_mul]
+
+/-- The `b` equation is `β = F_β` times `ε²`. -/
+theorem defect_B (hβ : A.pr β = β) :
+    ε * xd (bF β) - (ε ^ 2 * A.pr (bF β * A.pr (A.PMF σ δ)) - (1 - ε) * A.pr (bF β * (bF β - 1))) =
+      ε ^ 2 * (β - A.Fβ β σ δ) := by
+  have e1 : A.pr (bF β * (bF β - 1)) = ε * (ε * (β + ε * (ε * A.pr (β * β)))) := by
+    rw [show bF β * (bF β - 1) = ε * (ε * (β + ε * (ε * (β * β)))) by unfold bF; ring,
+      A.pr_X_mul, A.pr_X_mul, A.pr_add, hβ, A.pr_X_mul, A.pr_X_mul]
+  have e2 : A.pr ((ε * β) * (ε * β)) = ε * (ε * A.pr (β * β)) := by
+    rw [show (ε * β) * (ε * β) = ε * (ε * (β * β)) by ring, A.pr_X_mul, A.pr_X_mul]
+  unfold Fβ
+  rw [A.pr_sub, A.pr_add, A.pr_sub, A.pr_X_mul, A.pr_xd, hβ, A.pr_X_mul, hβ, A.pr_one_sub_X_mul, e2,
+    e1, xd_bF]
+  ring
+
+/-- With `β = F_β`, the `c` equation is `-x ∂_x γ = argγ` times `ε²`. -/
+theorem defect_C (hβ : A.Fβ β σ δ = β) :
+    ε * xd (cF γ) - (1 - ε) * A.pr (cF γ * (bF β - 1)) = ε ^ 2 * (-xd γ - A.argγ β γ σ δ) := by
+  unfold argγ; rw [hβ, A.pr_one_sub_X_mul, A.pr_cb1, xd_cF]; ring
+
+/-- The difference equation is `σ = F_σ` times `ε`. -/
+theorem defect_Diff (hA : A.Proj) (hσ : A.pr σ = σ) (hδ : A.pr δ = δ) :
+    (1 - ε) * (A.pr (A.pr (cF γ * (bF β - 1)) * SF σ) + A.pr (cF γ * SF σ)) -
+      ε * (xs * xd (A.ΔF δ) - A.pr (cF γ * xd (SF σ)) + A.Om * xs * A.th (A.ΔF δ)) =
+      ε * (σ - A.Fσ β γ σ δ) := by
+  have e1 : A.pr (A.pr (cF γ * (bF β - 1)) * SF σ) = ε * (ε * (ε * A.pr (A.pr (cF γ * β) * σ))) := by
+    rw [A.pr_cb1, show ε * (ε * A.pr (cF γ * β)) * SF σ = ε * (ε * (ε * (A.pr (cF γ * β) * σ))) by
+      unfold SF; ring, A.pr_X_mul, A.pr_X_mul, A.pr_X_mul]
+  have e2 : A.pr (cF γ * SF σ) = ε * (σ - ε * A.pr (γ * σ)) := by
+    rw [show cF γ * SF σ = ε * (σ - ε * (γ * σ)) by unfold cF SF; ring, A.pr_X_mul, A.pr_sub, hσ,
+      A.pr_X_mul]
+  have e3 : A.pr (cF γ * xd (SF σ)) = ε * A.pr (cF γ * xd σ) := by
+    rw [SF, xd_X_mul, show cF γ * (ε * xd σ) = ε * (cF γ * xd σ) by ring, A.pr_X_mul]
+  have e4 : A.pr (xs * xd (A.ΔF δ)) = xs * xd (A.ΔF δ) := by
+    rw [A.pr_mul Comm.xs, A.pr_xd, A.pr_ΔF hA hδ]
+  have e5 : A.pr (A.Om * xs * A.th (A.ΔF δ)) = A.Om * xs * A.th (A.ΔF δ) := by
+    rw [A.pr_mul (Comm.mul A.comm_Om Comm.xs), A.pr_th hA, A.pr_ΔF hA hδ]
+  have e6 : A.pr ((1 - ε) * (ε * (ε * (A.pr (cF γ * β) * σ)))) =
+      (1 - ε) * (ε * (ε * A.pr (A.pr (cF γ * β) * σ))) := by
+    rw [A.pr_one_sub_X_mul, A.pr_X_mul, A.pr_X_mul]
+  have e7 : A.pr ((1 - ε) * (ε * (γ * σ))) = (1 - ε) * (ε * A.pr (γ * σ)) := by
+    rw [A.pr_one_sub_X_mul, A.pr_X_mul]
+  unfold Fσ
+  rw [A.pr_add, A.pr_sub, A.pr_add, A.pr_add, A.pr_sub, e4, A.pr_X_mul, e5, A.pr_X_mul, hσ, e6, e7, e1,
+    e2, e3]
+  ring
+
+/-- With `β = F_β` and `σ = F_σ`, the sum equation is `(x ∂_x - 1) δ = argδ` times `ε²`. -/
+theorem defect_Sum (hA : A.Proj) (hβ : A.Fβ β σ δ = β) (hσF : A.Fσ β γ σ δ = σ) (hσ : A.pr σ = σ)
+    (hδ : A.pr δ = δ) :
+    ε * (A.pr (cF γ * xd (A.ΔF δ)) - A.pr (cF γ * A.ΔF δ)) -
+      (ε * (xs * xd (SF σ) + A.Om * xs * A.th (SF σ)) -
+        (1 - ε) * A.pr (A.pr (cF γ * (bF β - 1)) * A.ΔF δ)) =
+      ε ^ 2 * ((xd δ - δ) - A.argδ β γ σ δ) := by
+  have e1 : A.pr (cF γ * xd (A.ΔF δ)) - A.pr (cF γ * A.ΔF δ) =
+      ε * ((xd δ - δ) - ε * A.pr (γ * (xd δ - δ))) := by
+    rw [← A.pr_sub, A.xd_ΔF, show cF γ * (A.D0 + ε * xd δ) - cF γ * A.ΔF δ =
+      ε * ((xd δ - δ) - ε * (γ * (xd δ - δ))) by unfold cF ΔF; ring, A.pr_X_mul, A.pr_sub, A.pr_sub,
+      A.pr_xd, hδ, A.pr_X_mul]
+  have e2 : A.pr (A.pr (cF γ * (bF β - 1)) * A.ΔF δ) = ε * (ε * A.pr (A.pr (cF γ * β) * A.ΔF δ)) := by
+    rw [A.pr_cb1, mul_assoc, mul_assoc, A.pr_X_mul, A.pr_X_mul]
+  have e3 : A.pr (xs * xd σ) = xs * xd σ := by rw [A.pr_mul Comm.xs, A.pr_xd, hσ]
+  have e4 : A.pr (A.Om * xs * A.th σ) = A.Om * xs * A.th σ := by
+    rw [A.pr_mul (Comm.mul A.comm_Om Comm.xs), A.pr_th hA, hσ]
+  have e5 : A.th (ε * σ) = ε * A.th σ := cwm_X_mul _ σ
+  unfold argδ
+  rw [hσF, hβ, A.pr_add, A.pr_sub, A.pr_add, e3, e4, A.pr_one_sub_X_mul, A.pr_X_mul, e1, e2, SF,
+    xd_X_mul, e5]
+  ring
+
+end defect
+
 end Data
 
 end
