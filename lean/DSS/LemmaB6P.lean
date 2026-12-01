@@ -30,6 +30,8 @@ n/2 + k ≥ 0, from the derivative of s^(k+1)e^{nψ} and ℓ ≥ ½ (`laplace_ex
 - `remainder_bound`: if ‖r′(τ)‖ ≤ k₀e^{−nψ(τ)}∫₀^τ e^{nψ(s)}s^k ds (A + M) under the same condition, with k + 1 ≥ 0,
   then ‖r(t)‖ ≤ A(e^{k₀t₀^(k+2)/(n/2 + k + 1)} − 1). With k = −ρ this is step 4's bound.
 - `lemmaB6P_remainder`: hence ‖r(t)‖ ≤ C A/n for n ≥ 1, with C = 2k₀t₀^(k+2)e^{2k₀t₀^(k+2)}.
+- `sup_bound_end`: the other repair, which keeps r(t₀) = 0. For a bounded r with Kt₀ < 1, the same bound on r′ gives
+  ‖r‖ ≤ Kt₀A/(1 − Kt₀). With K = k₀t₀^(k+1)/(n/2 + k + 1) this needs n large.
 
 Not proved here:
 - that the solution exists (the Volterra integral equation for r, solved by iteration), and the block splitting into
@@ -40,8 +42,9 @@ Not proved here:
 
 Controls, false statements proved false: `control_psi_sign` (ψ ≠ +Φ(1 − t) at t = ½), `control_ell_one` (ℓ(0) < 1,
 so the Laplace denominator is n/2 + k + 1, not n + k + 1), `control_unpinned` (without r(0) = 0 the Gronwall bound
-fails), and `control_backward`: with r fixed at t₀ = 1 instead, a bound on r′ that uses r over (0, τ] admits
-r(t) = 1 − t at K = ½, A = 1, which breaks ‖r(t)‖ ≤ A(e^{K(t₀ − t)} − 1) at t = ½.
+fails), and `control_backward`: with r fixed at t₀ = ½ instead, as step 4 has it, a bound on r′ that uses r over
+(0, τ] (ρ = 0 and C₂/n = 7: ‖r′(τ)‖ ≤ 7τ(1 + M)) admits r = 7 − 28t², which breaks step 4's bound
+‖r‖ ≤ e^{C₂t₀²/n} − 1 at t = 1/10.
 -/
 
 open Real Filter Topology Set
@@ -446,6 +449,99 @@ theorem lemmaB6P_remainder {r r' : ℝ → V} {A k₀ n k T : ℝ} (hA : 0 ≤ A
         gcongr
     _ = z * Real.exp z * A / n := by ring
 
+/-- The repair that keeps r(t₀) = 0: for a bounded r with Kt₀ < 1, the bound on r′ by K(A + sup‖r‖) gives
+‖r‖ ≤ Kt₀A/(1 − Kt₀), by a bound on sup‖r‖ rather than a pointwise Gronwall. -/
+theorem sup_bound_end {r r' : ℝ → V} {A K T m₀ : ℝ} (hA : 0 ≤ A) (hK : 0 ≤ K) (hT : 0 < T) (hKT : K * T < 1)
+    (hr : ContinuousOn r (Ioc 0 T)) (hrT : r T = 0) (hm₀ : ∀ s ∈ Ioc 0 T, ‖r s‖ ≤ m₀)
+    (hd : ∀ τ ∈ Ioo 0 T, HasDerivAt r (r' τ) τ)
+    (hb : ∀ τ ∈ Ioo 0 T, ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) → ‖r' τ‖ ≤ K * (A + M)) :
+    ∀ t ∈ Ioc 0 T, ‖r t‖ ≤ K * T * A / (1 - K * T) := by
+  set S := (fun s => ‖r s‖) '' Ioc 0 T with hS
+  have hSne : S.Nonempty := ⟨_, mem_image_of_mem _ (right_mem_Ioc.2 hT)⟩
+  have hSb : BddAbove S := ⟨m₀, by rintro _ ⟨s, hs, rfl⟩; exact hm₀ s hs⟩
+  have hle : ∀ s ∈ Ioc 0 T, ‖r s‖ ≤ sSup S := fun s hs => le_csSup hSb (mem_image_of_mem _ hs)
+  have hm0 : 0 ≤ sSup S := (norm_nonneg _).trans (hle T (right_mem_Ioc.2 hT))
+  have each : ∀ t ∈ Ioc 0 T, ‖r t‖ ≤ K * T * (A + sSup S) := by
+    intro t ht
+    have hmv := norm_image_sub_le_of_norm_deriv_right_le_segment (f := r) (f' := r') (a := t) (b := T)
+      (C := K * (A + sSup S)) (hr.mono fun x hx => ⟨lt_of_lt_of_le ht.1 hx.1, hx.2⟩)
+      (fun x hx => (hd x ⟨lt_of_lt_of_le ht.1 hx.1, hx.2⟩).hasDerivWithinAt)
+      (fun x hx => hb x ⟨lt_of_lt_of_le ht.1 hx.1, hx.2⟩ (sSup S)
+        (fun s hs => hle s ⟨hs.1, hs.2.trans hx.2.le⟩)) T (right_mem_Icc.2 ht.2)
+    rw [hrT, zero_sub, norm_neg] at hmv
+    have hc : 0 ≤ K * (A + sSup S) := mul_nonneg hK (by linarith)
+    nlinarith [ht.1]
+  have hmle : sSup S ≤ K * T * (A + sSup S) := csSup_le hSne (by rintro _ ⟨s, hs, rfl⟩; exact each s hs)
+  intro t ht
+  rw [le_div_iff₀ (by linarith)]
+  have h1 := mul_le_mul_of_nonneg_right (hle t ht) (by linarith : (0 : ℝ) ≤ 1 - K * T)
+  nlinarith
+
 end gronwall
+
+/-! ## 5. Controls -/
+
+/-- ψ = −Φ(1 − t), not +Φ(1 − t): ψ(½) = (ln 3)/2 > 0. -/
+theorem control_psi_sign : ¬ psi (1 / 2) = PhiR (1 - 1 / 2) := by
+  intro h
+  have h2 := psi_eq (t := 1 / 2) (by norm_num) (by norm_num)
+  have hpos : 0 < psi (1 / 2) := by
+    have a : Real.log (1 / 2) < 0 := Real.log_neg (by norm_num) (by norm_num)
+    have b : 0 < Real.log (2 - 1 / 2) := Real.log_pos (by norm_num)
+    unfold psi
+    rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
+    linarith
+  linarith
+
+/-- The Laplace rate is n/2, not n: ℓ(0) = ½. -/
+theorem control_ell_one : ¬ ∀ t ∈ Ico (0 : ℝ) 1, 1 ≤ ell t := by
+  intro h
+  have := h 0 ⟨le_refl 0, zero_lt_one⟩
+  rw [ell_zero] at this
+  norm_num at this
+
+/-- `gronwall_history` needs r(0) = 0: the constant r = 1 meets every other hypothesis. -/
+theorem control_unpinned : ¬ ∀ r r' : ℝ → ℝ, ContinuousOn r (Icc 0 1) →
+    (∀ τ ∈ Ioo (0 : ℝ) 1, HasDerivAt r (r' τ) τ) →
+    (∀ τ ∈ Ioo (0 : ℝ) 1, ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) → ‖r' τ‖ ≤ 1 * (0 + M)) →
+    ∀ t ∈ Icc (0 : ℝ) 1, ‖r t‖ ≤ 0 * (Real.exp (1 * t) - 1) := by
+  intro h
+  have := h (fun _ => 1) (fun _ => 0) continuousOn_const (fun τ _ => hasDerivAt_const τ 1)
+    (fun τ hτ M hM => by
+      have h1 := hM τ ⟨hτ.1, le_refl τ⟩
+      simp only [norm_zero, norm_one, one_mul, zero_add] at h1 ⊢
+      linarith) 0 ⟨le_refl 0, zero_le_one⟩
+  norm_num at this
+
+/-- Steps 3–4 as written, with ρ = 0, t₀ = ½ and C₂/n = 7: pinning r(t₀) = 0 under the bound that step 2 gives,
+‖r′(τ)‖ ≤ 7τ(1 + M) whenever ‖r‖ ≤ M on (0, τ], does not give ‖r‖ ≤ e^{7t₀²} − 1; r = 7 − 28t² meets it. -/
+theorem control_backward : ¬ ∀ r r' : ℝ → ℝ, r (1 / 2) = 0 →
+    (∀ τ ∈ Ioo (0 : ℝ) (1 / 2), HasDerivAt r (r' τ) τ) →
+    (∀ τ ∈ Ioo (0 : ℝ) (1 / 2), ∀ M, (∀ s ∈ Ioc 0 τ, ‖r s‖ ≤ M) → ‖r' τ‖ ≤ 7 * τ * (1 + M)) →
+    ∀ t ∈ Ioc (0 : ℝ) (1 / 2), ‖r t‖ ≤ 1 * (Real.exp (7 * (1 / 2) ^ 2) - 1) := by
+  intro h
+  have hb := h (fun t => 7 - 28 * t ^ 2) (fun t => -56 * t) (by norm_num)
+    (fun τ _ => (((hasDerivAt_pow 2 τ).const_mul 28).const_sub 7).congr_deriv (by norm_num; ring))
+    (fun τ hτ M hM => by
+      have hM7 : 7 ≤ M := by
+        by_contra hlt
+        push Not at hlt
+        have hs0 : 0 < min τ ((7 - M) / 56) := lt_min hτ.1 (by linarith)
+        have hs1 : min τ ((7 - M) / 56) ≤ τ := min_le_left _ _
+        have hs2 : min τ ((7 - M) / 56) ≤ (7 - M) / 56 := min_le_right _ _
+        have hsq : 28 * min τ ((7 - M) / 56) ^ 2 ≤ 14 * min τ ((7 - M) / 56) := by
+          nlinarith [hτ.2]
+        have h1 := hM _ ⟨hs0, hs1⟩
+        simp only [Real.norm_eq_abs] at h1
+        rw [abs_of_nonneg (by nlinarith)] at h1
+        nlinarith
+      simp only [Real.norm_eq_abs, abs_mul, abs_neg, abs_of_pos hτ.1]
+      norm_num
+      nlinarith [hτ.1])
+    (1 / 10) ⟨by norm_num, by norm_num⟩
+  norm_num at hb
+  have he : Real.exp (7 / 4) < Real.exp 2 := Real.exp_lt_exp.2 (by norm_num)
+  have h2 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+  nlinarith [Real.exp_one_lt_d9, Real.exp_pos 1]
 
 end DSS.LemmaB6P
