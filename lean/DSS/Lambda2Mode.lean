@@ -21,9 +21,9 @@ Part (b), the gauge condition P + ωP′ = −2F², for F continuous and L-perio
 - `centre_cancel`, `gauge_fixes_centre`: at ξ = 0, where c = 1 and so Xc = 0, the change
   h₀ + (P + ωP′)c + P·Xc of c vanishes exactly when P + ωP′ = −h₀, and with g₁ = F² the gauge P makes it zero.
 
-Not proved here: g₁ = F², an input from Proposition 5 (ii) (y = 2Fξ + O(ξ³), c = 1 + F²ξ² + O(ξ⁴)); that the time
-reparametrization is a symmetry and adds the δy and δc of GAMMA.md §4; part (c), that the sum solves the linearized
-inner equations; and that λ = 2 is the growth rate, which stays conditional on Conjecture 1.
+Not proved here: g₁ = F², an input from Proposition 5 (ii) (y = 2Fξ + O(ξ³), c = 1 + F²ξ² + O(ξ⁴)); and that λ = 2
+is the growth rate, which stays conditional on Conjecture 1. Part (c), that the time reparametrization is a symmetry
+and that the mode solves the linearized inner equations, is `DSS/Lambda2Linear.lean`.
 
 Controls, false statements proved false: `control_complex_omega` (1 + iνω = 0 for ω = i), `control_no_weight`
 (the shift without the √s weight), `control_aco_index` (a_k = 2k·d_k), `control_drop_omega` (P = −2F²),

@@ -143,7 +143,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135) | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
-| 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), done (#1135); M for (c) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
+| 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
@@ -481,15 +481,50 @@ variables of GAMMA.md §3 at t = −T: s = T²ξ²/2, e^(2τ) = 1/T², y = √s�
 - `centre_cancel`, `gauge_fixes_centre`: in the centre condition at ξ = 0, h₀ + (P + ωP′)c(0, θ) + P(0·∂_ξc +
   ω∂_θc(0, θ)) = 0 with c(0, ·) = 1, the condition holds exactly when P + ωP′ = −h₀, so with g₁ = F² Psol fixes it.
 
-Not proved for row 10: g₁ = F² (an input, from Proposition 5 (ii)); that the time reparametrization t → t + η,
-η = e^τP(θ), is a symmetry of the inner equations and adds the stated δy and δc to the linearized solution (part (c));
-and that λ = 2 is the growth rate, which stays conditional on Conjecture 1. Controls proved false: 1 + iνω ≠ 0 for
-complex ω, false at ν = 1, ω = i (`control_complex_omega`); δy without the weight √s/√(s + ε) of y = √s·Y
-(`control_no_weight`); a_k = 2k d_k, the index unshifted (`control_aco_index`); P = −2F², the term ωP′ dropped
+Not proved for row 10 (a)–(b): g₁ = F² (an input, from Proposition 5 (ii)), and that λ = 2 is the growth rate, which
+stays conditional on Conjecture 1. Part (c) is proved in `lean/DSS/Lambda2Linear.lean` (below). Controls proved false:
+1 + iνω ≠ 0 for complex ω, false at ν = 1, ω = i (`control_complex_omega`); δy without the weight √s/√(s + ε) of y =
+√s·Y (`control_no_weight`); a_k = 2k d_k, the index unshifted (`control_aco_index`); P = −2F², the term ωP′ dropped
 (`control_drop_omega`); uniqueness without periodicity, where 0 and e^(−θ) both solve P + P′ = 0
 (`control_no_periodic`); and P + ωP′ = +h₀ in the centre condition (`control_gauge_sign`).
 `review/MustFail1135l.lean` restates all 47 lemmas with breaks under the true proof scripts (56 errors).
 Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 10 (c) is proved in `lean/DSS/Lambda2Linear.lean` with Mathlib v4.34.1 (#1135), for Proposition 5 (i)–(ii) of
+paper/math and GAMMA.md §4, in the variables of row 9 with its inner residuals E1–E3 and heat residuals A1–A3.
+
+- `A1_reparam`, `A2_reparam`, `A3_reparam`, `heat_reparam`, `Heat_reparam`: for every ε and T, the triple
+  Y(s + ε, T(t)), S(s + ε, T(t)), T′(t)C(s + ε, T(t)) has heat residuals T′(t) times the old ones at (s + ε, T(t)), so
+  it solves the heat system wherever the old triple does, and on the quadrant for ε ≥ 0 and T mapping t < 0 into
+  t < 0. This covers the s-translation, the t-translation and the reparametrizations of Proposition 5(i).
+  `A1_scale`, `A2_scale`, `A3_scale`, `Heat_scale`: under Y(s/a², t/a)/a, S(s/a², t/a)/a², C(s/a², t/a) the residuals
+  pick up a⁻², a⁻³ and a⁻², so for a > 0 the scaling maps solutions on the quadrant to solutions.
+- `inv_tq_sq`, `fam_y`, `fam_s`, `fam_c`: with η(t) = e^τP(θ) = P(θ(t))/(−t) and T_ε(t) = t + εη(t), for ω ≠ 0 the
+  inner fields of the transformed heat fields of (y, σ, c) have ε-derivative at 0 equal to e^(2τ) times
+  Φ_y = (ξy_ξ − y)/ξ² + P·Xy, Φ_σ = (ξσ_ξ − 2σ)/ξ² + P·Xσ and Φ_c = c_ξ/ξ + (P + ωP′)c + P·Xc, X = ξ∂_ξ + ω∂_θ, at
+  every ξ > 0 where the fields are differentiable. These are eq:mode2.
+- `lin_E1`, `lin_E2`, `lin_E3`: LinE_k, the inner equations linearized about (y, σ, c) along e^(λτ)(u, v, w), τ = θ/ω,
+  are e^(−λτ) times the ε-derivatives at 0 of the residuals of (y, σ, c) + εe^(λτ)(u, v, w).
+- `lin1_eq`, `lin2_eq`, `lin3_eq`: for y, σ, c C² on ξ > 0 and P differentiable at θ, LinE_k(Φ) at λ = 2 is
+  ((Pξ² + 1)/ξ)∂_ξE_k + Pω∂_θE_k + (P + ωP′ − m_k/ξ²)E_k with m = 2, 3, 2. They use Schwarz's theorem (`comm2`).
+- `mode2`, `mode2_family`: so on every C² solution of the inner system on ξ > 0, and for every P differentiable at θ,
+  Φ solves the linearized inner equations at λ = 2, and it is the ε-derivative of the family.
+
+Not proved for row 10 (c): that (y, σ, c) is the DSS solution and P the periodic solution of P + ωP′ = −2F² (row 10 (b)
+proves that P exists; the identities hold for any P), the regularity of the mode at ξ = 0 and its leading profile f
+(eq:f), and part (iii) of Proposition 5, the Stokes multipliers. Controls proved false: on the exact solution y = √2,
+σ = 0, c = ξ with P = 0 the mode fails at λ = 1, where LinE1 = √2/ξ (`control_lambda_one`); Φ_c without ωP′c breaks
+`lin1_eq` (`control_no_eta_prime`), and so does Φ_σ with ξσ_ξ − σ (`control_sigma_weight`); `lin2_eq` with m₂ = 2
+(`control_m2`); and along T_ε = t − εη the ε-derivative of y has −P·Xy (`control_minus_eta`).
+`review/MustFail1135r.lean` restates all 49 theorems with breaks under the true proof scripts (51 errors). Every
+theorem uses only propext, Classical.choice and Quot.sound. An independent check in sympy and mpmath (raw
+`I1135-mac/row10c/check_mode2.py`) reduces LinE_k(Φ) at λ = 2 to zero modulo the inner system for generic fields,
+compares the family's ε-derivative with e^(2τ)Φ at six random points to 50 digits, and rederives LinE_k from E_k; it
+shares only the definitions of E_k, LinE_k, Φ and the map with the Lean proof, and each of its six mutations fails.
+
+Discrepancy, reported on #1135: the proof of Proposition 5 (ii) in paper/math and the λ = 2 paragraph of paper/physics
+write the reparametrization as t ↦ t − η. Along t − εη the ε-derivative of y has −P·Xy (`control_minus_eta`), so
+eq:mode2 and the centre condition P + ωP′ = −2F² hold for t ↦ t + η, as GAMMA.md §4 writes it.
 
 Row 12 is proved in `lean/DSS/LemmaB50.lean` with Mathlib v4.34.1 (#1135), for Lemma B5.0 of C_selection §9, with
 the equations of C_selection §1 written with every term on the left.
@@ -591,11 +626,12 @@ fields are Y = y/√s, S = σ/(√2 s), C = c composed with it.
   they solve the inner system.
 - `heat_eq`: where C ≠ 0, the heat system gives Y_s = C⁻¹∂_t(C⁻¹∂_t Y) − Y³/4.
 
-Not proved for row 9: the inner system itself (the large-D limit of the field equations), the symmetries of the heat
-system listed in Proposition 5(i), and parts (ii)–(iii) (row 10). Controls proved false: with θ = +ω ln(−t), ρ∂_t is
-not L (`control_theta_sign`); with σ = sS, E1 is not √2 s A1 (`control_no_sqrt2`); with Y³/2 in the second equation,
-E2 is not 2s√s times its residual (`control_cubic`); ξ∂_ξ is not s∂_s (`control_s_scale`); and at ω = 0 the
-equivalence fails, since θ(t) = 0 and the heat fields see c only on θ = 0 (`control_omega_zero`).
+Not proved for row 9: the inner system itself (the large-D limit of the field equations). The symmetries of the heat
+system listed in Proposition 5(i) and the linearized equations of part (ii) are row 10 (c); part (iii) is not proved.
+Controls proved false: with θ = +ω ln(−t), ρ∂_t is not L (`control_theta_sign`); with σ = sS, E1 is not √2 s A1
+(`control_no_sqrt2`); with Y³/2 in the second equation, E2 is not 2s√s times its residual (`control_cubic`); ξ∂_ξ is not
+s∂_s (`control_s_scale`); and at ω = 0 the equivalence fails, since θ(t) = 0 and the heat fields see c only on θ = 0
+(`control_omega_zero`).
 `review/MustFail1135p.lean` restates all 42 theorems with breaks under the true proof scripts (47 errors). Every
 theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
 `I1135-mac/row9/check_heat.py`) differentiates concrete fields with random coefficients numerically on both sides of the
