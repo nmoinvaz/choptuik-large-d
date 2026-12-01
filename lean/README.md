@@ -59,3 +59,4 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1130.lean     # #1130: must fail (5 errors)
     cd lean && lake env lean review/Axioms1133.lean       # #1133: every theorem uses propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1133.lean     # #1133: must fail (9 errors)
+    cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
