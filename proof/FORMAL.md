@@ -138,7 +138,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 2 | Proposition 2, "C(n,s) is finite and non-zero" | for n ≥ 2, real ω ≠ 0, odd μ, s = iμω: no Γ argument in C(n,s) is a pole, and C(n,s) ≠ 0 | `Complex.Gamma_ne_zero` | nothing | S, done (#1135) | low: the substance of Proposition 2 is the connection formula (row 5) |
 | 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M, done (#1135) | medium: pins down the algebra behind C(n,s) |
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
-| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; in part (#1135): the coefficient as a limit and its uniqueness, not the connection formula | high (a headline result), but most of the work is Mathlib infrastructure |
+| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; in part (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness; not Gauss's sum (the first coefficient) or the selection at x = 0 | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp` | a light framework for formal series in 1/n | M | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
@@ -238,8 +238,9 @@ Controls proved false: r₁ < r₀ at the physical ω (so B5 needs m ≥ 1), the
 the cover fails without its first entry. `review/MustFail1135b.lean` restates 33 of the lemmas with breaks under the
 true proof scripts (41 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
-Rows 2–4 and part of row 5 are proved in `lean/DSS/Proposition2.lean` with Mathlib v4.34.1 (#1135), for Proposition 2
-of paper/math with s = iμω, α = (1 + s)/2, β = (2 + s)/2 and κ = (n + 1)/2.
+Rows 2–4 and part of row 5 are proved in `lean/DSS/Proposition2.lean` and `lean/DSS/Proposition2Connection.lean` with
+Mathlib v4.34.1 (#1135), for Proposition 2 of paper/math with s = iμω, α = (1 + s)/2, β = (2 + s)/2 and
+κ = (n + 1)/2.
 
 - Row 2, `Cns_ne_zero`: for every n, real ω ≠ 0 and odd μ, no Γ argument of C(n, s) is a pole, and C(n, s) ≠ 0.
 - Row 3, `reduction`: on 0 < x < 1 the difference and sum equations give the second-order equation for y = p − m and
@@ -256,20 +257,33 @@ of paper/math with s = iμω, α = (1 + s)/2, β = (2 + s)/2 and κ = (n + 1)/2.
     h₂(1) = 1, then C′ = C.
   - For α, β, κ, where σ = s + 1 − n/2 and (1 − t)^(−σ) = (1 − t)^(n/2−1−s): `lightcone_coeff` (the limit is
     C(n, s) (σ)_m), `y_not_analytic` (y is not analytic at x = 1) and `lightcone_coeff_unique` (C′ = C(n, s)).
+- Row 5, the connection formula (`Proposition2Connection.lean`), by the Wronskian of the two local solutions at t = 1,
+  loc₁ = ₂F₁(a, b; σ + 1; 1 − t) and loc₂ = (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t).
+  - `span_of_wr` (Cramer's rule): two solutions' Wronskian obeys t(1 − t)W′ = −(c − (a + b + 1)t)W (`wr_deriv`), so
+    on an open preconnected I ⊆ (0, 1) where W(g, k) has no zero, every solution is A g + B k with constants A, B.
+  - `wr_loc_ne_zero`: W(loc₁, loc₂) = (1 − t)^(−σ−1) V(t) with V continuous at 1 and V(1) = σ, so for σ ≠ 0 the
+    Wronskian has no zero on some (1 − δ, 1). Abel's formula is not needed.
+  - `connection`: if σ ≠ 0 and no parameter of ₂F₁(a, b; c; ·), ₂F₁(a, b; σ + 1; ·) and ₂F₁(c − a, c − b; 1 − σ; ·)
+    is a non-positive integer, then near t = 1⁻, for some constant A,
+    ₂F₁(a, b; c; t) = A ₂F₁(a, b; σ + 1; 1 − t) + C (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t)
+    (A&S 15.3.6, DLMF 15.8.4). The coefficient C comes from `coeff_unique`.
+  - For α, β, κ with Im s ≠ 0: `lightcone_connection`, the same with the coefficient C(n, s) of (1 − t)^(n/2−1−s),
+    and `lightcone_connection_y`, the form of y = x ₂F₁(α, β; κ; x²) near x = 1⁻. These meet the hypothesis of
+    `lightcone_coeff_unique`, so C(n, s) is the coefficient of the light-cone branch without a condition.
 
-Not proved for row 5: that ₂F₁(α, β; κ; t) has the form h₁ + C′ (1 − t)^(−σ) h₂ near t = 1 (the connection formula,
-A&S 15.3.6, DLMF 15.8.4), Gauss's sum for the first coefficient, and the step at x = 0 that selects x ₂F₁(α, β; κ; x²)
-among the solutions (regularity for n > 2, parity for n = 2). So `lightcone_coeff_unique` is conditional on the
-connection formula, its hypothesis. `coeff_unique_control` shows that `coeff_unique`'s hypotheses can be met (at
-a = b = c = 1, where ₂F₁ = (1 − t)⁻¹). Without the form, `lightcone_coeff` still makes C(n, s) the coefficient of the
-singular branch as a limit, and with `Cns_ne_zero` it gives that y is not analytic at the light cone.
+Not proved for row 5: Gauss's sum for the first coefficient A, which Proposition 2 does not use, and the step at x = 0
+that selects x ₂F₁(α, β; κ; x²) among the solutions (regularity for n > 2, parity for n = 2). `coeff_unique_control`
+shows that `coeff_unique`'s hypotheses can be met (at a = b = c = 1, where ₂F₁ = (1 − t)⁻¹).
 
 Every row has a control proved false: C(2, −1) = 0 (α = 0), the reduction with n − 1 for n − 2, κ = n/2 in
 `Lop_gauss` and κ = (n + 2)/2 in `y_solves`, ab/(c + 1) in the derivative, c + 1 in Gauss's equation, the binomial
 exponent σ + 1, the Γ quotient inverted, c + j + 1 in the m-th derivative, the factor (σ)_m dropped, the right of t = 1
-(where Mathlib's ₂F₁ is 0), the point x = 1/2, and `coeff_unique` without h₂(1) = 1. `review/MustFail1135c.lean`
-restates 52 of the lemmas with breaks under the true proof scripts (61 errors). Every theorem uses only propext,
-Classical.choice and Quot.sound.
+(where Mathlib's ₂F₁ is 0), the point x = 1/2, and `coeff_unique` without h₂(1) = 1. The connection formula has three:
+σ = 0 in `wr_loc_ne_zero` (at a = b = 1, c = 2, where loc₁ = loc₂ and W ≡ 0), `span_of_wr` without W ≠ 0 (at a = 0,
+b = −1, c = 0, where t solves the equation but is no combination of g = k = 1) and the coefficient doubled in
+`connection` (at a = b = 1, c = 3/2). `review/MustFail1135c.lean` restates 52 of the lemmas of `Proposition2.lean`
+with breaks under the true proof scripts (61 errors), and `review/MustFail1135d.lean` all 26 of
+`Proposition2Connection.lean` (34 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
