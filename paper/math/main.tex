@@ -800,8 +800,7 @@ growth rates.
 \end{proposition}
 
 \begin{proof}
-(i) With $\rho\partial_\rho = 2s\partial_s$ the explicit factors of $\rho$ cancel; this is a direct substitution, done
-symbolically with zero residual (\repo{solver/inner\_pert/heat\_form.py}) and proved in Lean
+(i) With $\rho\partial_\rho = 2s\partial_s$ the explicit factors of $\rho$ cancel; this is a direct substitution, proved in Lean
 (\repo{lean/DSS/HeatForm.lean}). No coefficient depends on $s$ or $t$, which
 gives the translations. Under the scaling every term of each equation picks up the same power of $a$. Under
 $t \mapsto T(t)$, $Y$ and $W$ are scalars and $\partial_t$ picks up $T'$, which $c \mapsto T'c$ absorbs.
@@ -1019,9 +1018,8 @@ moving along $v$ or $c$ is slow. The $\lambda_u$ direction, $(\delta u, \delta v
 \begin{proof}
 The terms of order $n$ contain no $\theta$-derivative, so at leading order they act diagonally on harmonics. Read the
 four right-hand sides off the equations as functions of $(p, m, b, c)$, take the Jacobian, divide by $n$, let
-$n \to \infty$ and set $b = 1$, $m = -p$. The result is the list above (computed symbolically,
-\repo{solver/proof/fast\_eigenvalues.py}). Proved in Lean for each harmonic, with both eigenvector bases
-(\repo{lean/DSS/FastEigenvalues.lean}).
+$n \to \infty$ and set $b = 1$, $m = -p$. The result is the list above. Proved in Lean for each harmonic, with both eigenvector
+bases (\repo{lean/DSS/FastEigenvalues.lean}).
 \end{proof}
 
 Consequently there are no turning points on the real axis; $x = 0$ and $x = c(1) = 1$ are doubly singular points of the
@@ -1043,7 +1041,7 @@ holds for the $M$-harmonic model.
 \end{lemnamed}
 
 \begin{proof}
-Direct substitution, done symbolically (\repo{solver/proof/inner\_corrections.py}). The brackets of
+Direct substitution. The brackets of
 Definition~\ref{def:Mmodel} are linear and the substitution is linear in the fields, so the same computation, with every
 product bracketed, gives the $M$-harmonic case. Proved in Lean (\repo{lean/DSS/LemmaB50.lean}).
 \end{proof}
