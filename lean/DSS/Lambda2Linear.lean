@@ -16,7 +16,7 @@ s = ρ²/2, the heat fields Y = y/√s, S = σ/(√2 s), C = c, and the residual
    the inner fields of the transformed heat fields of (y, σ, c), at a point (ξ, θ) with ξ > 0, have ε-derivative at
    ε = 0 equal to e^{2τ} = 1/t² (`inv_tq_sq`) times
    Φ_y = (ξy_ξ − y)/ξ² + P·Xy, Φ_σ = (ξσ_ξ − 2σ)/ξ² + P·Xσ, Φ_c = c_ξ/ξ + (P + ωP′)c + P·Xc, X = ξ∂_ξ + ω∂_θ
-   (`Phy`, `Phs`, `Phc`; `fam_y`, `fam_s`, `fam_c`). These are eq:mode2 of the paper.
+   (`Xf`, `Phy`, `Phs`, `Phc`; `curve`, `fam_y`, `fam_s`, `fam_c`). These are eq:mode2 of the paper.
 3. **The linearized inner equations** at growth rate λ for a perturbation e^{λτ}(u, v, w), τ = θ/ω (`LinE1`, `LinE2`,
    `LinE3`): for ω ≠ 0 and fields differentiable at (ξ, θ), e^{λτ} times each is the ε-derivative at ε = 0 of the
    residual of (y, σ, c) + εe^{λτ}(u, v, w) (`lin_E1`, `lin_E2`, `lin_E3`).
@@ -34,8 +34,8 @@ profile f (eq:f), and part (iii) of Proposition 5, the Stokes multipliers.
 
 Controls, false statements proved false: `control_lambda_one` (on the exact solution y = √2, σ = 0, c = ξ, the mode
 does not solve the equations at λ = 1), `control_no_eta_prime` (Φ_c without ωP′c breaks the identity of `lin1_eq`),
-`control_sigma_weight` (Φ_σ with ξσ_ξ − σ breaks `lin1_eq`) and `control_minus_eta` (with T_ε(t) = t − εη(t) the
-ε-derivative of y has −P·Xy, not +P·Xy).
+`control_sigma_weight` (Φ_σ with ξσ_ξ − σ breaks `lin1_eq`), `control_m2` (`lin2_eq` with m₂ = 2) and
+`control_minus_eta` (with T_ε(t) = t − εη(t) the ε-derivative of y has −P·Xy, not +P·Xy).
 -/
 
 namespace DSS.Lambda2Linear
@@ -651,6 +651,111 @@ theorem lin_E3 {ω l : ℝ} {y c u w : ℝ → ℝ → ℝ} {ξ θ : ℝ} (hc : 
   refine (((aff _ _).const_mul _).sub (((aff _ _).mul ((aff _ _).mul (aff _ _))).div_const 2)).congr_deriv ?_
   simp only [LinE3, Pi.mul_apply, zero_mul, add_zero]
   ring
+
+/-! ## 7. Controls: false statements proved false -/
+
+/-- With λ = 1 in place of 2 the mode fails: on the exact solution y = √2, σ = 0, c = ξ with P = 0, LinE1 at λ = 1
+is √2/ξ. -/
+theorem control_lambda_one :
+    ¬ ∀ (ω : ℝ) (P : ℝ → ℝ) (y σ c : ℝ → ℝ → ℝ), C2 y → C2 σ → C2 c → Inner ω y σ c → ∀ ξ θ, 0 < ξ →
+      DifferentiableAt ℝ P θ → LinE1 ω 1 σ c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ = 0 := by
+  intro h
+  have cy : C2 (fun _ _ => √2) := contDiffOn_const
+  have cs : C2 (fun _ _ => (0 : ℝ)) := contDiffOn_const
+  have cc : C2 (fun ξ _ => ξ) := contDiff_fst.contDiffOn
+  have hin : Inner 1 (fun _ _ => √2) (fun _ _ => 0) (fun ξ _ => ξ) := by
+    intro ξ θ _
+    simp [E1, E2, E3, L, ps, pt]
+  have h1 := h 1 (fun _ => 0) _ _ _ cy cs cc hin 1 0 one_pos (differentiableAt_const _)
+  have hu : Phy 1 (fun _ => 0) (fun _ _ => √2) = fun x _ => -√2 / x ^ 2 := by
+    funext x θ
+    simp [Phy, ps]
+  have hv : Phs 1 (fun _ => 0) (fun _ _ => 0) = fun _ _ => 0 := by
+    funext x θ
+    simp [Phs, ps]
+  have hD : HasDerivAt (fun x : ℝ => -√2 / x ^ 2) (2 * √2) 1 := by
+    have := (hasDerivAt_const (1 : ℝ) (-√2)).div (hasDerivAt_pow 2 (1 : ℝ)) (by norm_num)
+    convert this using 1
+    norm_num
+    ring
+  rw [hu, hv] at h1
+  simp only [LinE1, L, ps, pt, hD.deriv, deriv_const] at h1
+  norm_num at h1
+  have : 0 < √2 := by positivity
+  linarith
+
+/-- Φ_c without its ωP′c term breaks `lin1_eq`: LinE1 moves by ωP′cσ, which is 1 at ω = 1, P = id, c = σ = 1. -/
+theorem control_no_eta_prime :
+    ¬ ∀ (ω : ℝ) (P : ℝ → ℝ) (y σ c : ℝ → ℝ → ℝ), C2 y → C2 σ → C2 c → ∀ ξ θ, 0 < ξ →
+      DifferentiableAt ℝ P θ →
+      LinE1 ω 2 σ c (Phy ω P y) (Phs ω P σ) (fun ξ θ => ps c ξ θ / ξ + P θ * c ξ θ + P θ * Xf ω c ξ θ) ξ θ =
+        (P θ * ξ + 1 / ξ) * ps (E1 ω y σ c) ξ θ + P θ * ω * pt (E1 ω y σ c) ξ θ +
+          (P θ + ω * deriv P θ - 2 / ξ ^ 2) * E1 ω y σ c ξ θ := by
+  intro h
+  have c1 : C2 (fun _ _ => (1 : ℝ)) := contDiffOn_const
+  have c0 : C2 (fun _ _ => (0 : ℝ)) := contDiffOn_const
+  have hd : DifferentiableAt ℝ (fun x : ℝ => x) 1 := differentiableAt_id
+  have h1 := h 1 (fun x => x) (fun _ _ => 0) (fun _ _ => 1) (fun _ _ => 1) c0 c1 c1 1 1 one_pos hd
+  have h2 := lin1_eq (ω := 1) (P := fun x => x) (θ := 1) c0 c1 c1 one_pos hd
+  have e := h1.trans h2.symm
+  simp only [LinE1, Phc, deriv_id''] at e
+  linarith
+
+/-- Φ_σ with ξσ_ξ − σ in place of ξσ_ξ − 2σ breaks `lin1_eq`: LinE1 moves by −cσ/ξ². -/
+theorem control_sigma_weight :
+    ¬ ∀ (ω : ℝ) (P : ℝ → ℝ) (y σ c : ℝ → ℝ → ℝ), C2 y → C2 σ → C2 c → ∀ ξ θ, 0 < ξ →
+      DifferentiableAt ℝ P θ →
+      LinE1 ω 2 σ c (Phy ω P y) (fun ξ θ => (ξ * ps σ ξ θ - σ ξ θ) / ξ ^ 2 + P θ * Xf ω σ ξ θ) (Phc ω P c) ξ θ =
+        (P θ * ξ + 1 / ξ) * ps (E1 ω y σ c) ξ θ + P θ * ω * pt (E1 ω y σ c) ξ θ +
+          (P θ + ω * deriv P θ - 2 / ξ ^ 2) * E1 ω y σ c ξ θ := by
+  intro h
+  have c1 : C2 (fun _ _ => (1 : ℝ)) := contDiffOn_const
+  have c0 : C2 (fun _ _ => (0 : ℝ)) := contDiffOn_const
+  have hd : DifferentiableAt ℝ (fun _ : ℝ => (0 : ℝ)) 0 := differentiableAt_const _
+  have h1 := h 1 (fun _ => 0) (fun _ _ => 0) (fun _ _ => 1) (fun _ _ => 1) c0 c1 c1 1 0 one_pos hd
+  have h2 := lin1_eq (ω := 1) (P := fun _ => 0) (θ := 0) c0 c1 c1 one_pos hd
+  have e := h1.trans h2.symm
+  simp only [LinE1, Phs] at e
+  norm_num at e
+
+/-- `lin2_eq` with m₂ = 2 in place of 3 is false: the two sides differ by E2/ξ², which is 1 at ξ = 1 for y = 0,
+σ = ξ. -/
+theorem control_m2 :
+    ¬ ∀ (ω : ℝ) (P : ℝ → ℝ) (y σ c : ℝ → ℝ → ℝ), C2 y → C2 σ → C2 c → ∀ ξ θ, 0 < ξ →
+      DifferentiableAt ℝ P θ →
+      LinE2 ω 2 y c (Phy ω P y) (Phs ω P σ) (Phc ω P c) ξ θ =
+        (P θ * ξ + 1 / ξ) * ps (E2 ω y σ c) ξ θ + P θ * ω * pt (E2 ω y σ c) ξ θ +
+          (P θ + ω * deriv P θ - 2 / ξ ^ 2) * E2 ω y σ c ξ θ := by
+  intro h
+  have c0 : C2 (fun _ _ => (0 : ℝ)) := contDiffOn_const
+  have cs : C2 (fun ξ _ => ξ) := contDiff_fst.contDiffOn
+  have hd : DifferentiableAt ℝ (fun _ : ℝ => (0 : ℝ)) 0 := differentiableAt_const _
+  have h1 := h 1 (fun _ => 0) (fun _ _ => 0) (fun ξ _ => ξ) (fun _ _ => 0) c0 cs c0 1 0 one_pos hd
+  have h2 := lin2_eq (ω := 1) (P := fun _ => 0) (θ := 0) c0 cs c0 one_pos hd
+  have e := h1.symm.trans h2
+  have hE : E2 1 (fun _ _ => 0) (fun ξ _ => ξ) (fun _ _ => 0) 1 0 = 1 := by
+    simp [E2, L, ps, pt]
+  rw [hE] at e
+  norm_num at e
+
+theorem minus_eta (ω ε : ℝ) (P : ℝ → ℝ) (t : ℝ) : t - ε * eta ω P t = Teps ω (fun θ => -P θ) ε t := by
+  simp only [Teps, eta]
+  ring
+
+/-- With T_ε(t) = t − εη(t) the ε-derivative of y is e^{2τ} times (ξy_ξ − y)/ξ² − P·Xy, not Φ_y: false at
+y = ξ, P = 1, ω = 1, (ξ, θ) = (1, 0), where Xy = 1. -/
+theorem control_minus_eta :
+    ¬ ∀ (ω : ℝ) (P : ℝ → ℝ) (y : ℝ → ℝ → ℝ) (ξ θ : ℝ), ω ≠ 0 → 0 < ξ → DifferentiableAt ℝ (U2 y) (ξ, θ) →
+      HasDerivAt (fun ε => toY ω (Yr ε (fun t => t - ε * eta ω P t) (Yh ω y)) ξ θ)
+        (Phy ω P y ξ θ / tq ω θ ^ 2) 0 := by
+  intro h
+  have hd : DifferentiableAt ℝ (U2 fun x _ => x) ((1 : ℝ), (0 : ℝ)) := differentiableAt_fst
+  have h1 := h 1 (fun _ => 1) (fun x _ => x) 1 0 one_ne_zero one_pos hd
+  simp only [minus_eta] at h1
+  have e := h1.unique (fam_y one_ne_zero (fun _ => -1) one_pos hd)
+  rw [div_left_inj' (pow_ne_zero 2 (tq_neg 1 0).ne)] at e
+  simp only [Phy, Xf, ps, pt, deriv_id'', deriv_const] at e
+  norm_num at e
 
 end
 
