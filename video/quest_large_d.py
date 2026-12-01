@@ -5,9 +5,8 @@ captions and a voice that reads them.
     video/build.sh [l|m|h]        # every scene, joined into video/dist/quest_large_d.mp4 (l: 480p15, h: 1080p30)
 
 One Manim scene per station, in the order of SCENES. The curves are the repository's own: Delta(D) from
-hp/data/delta_all.csv (computed rows), the highest D against time from paper/ai/main.tex and paper/ai/frontier.csv,
-and the equations' grip on each harmonic from hp/data/held_grip.csv. The statements follow ALGORITHM.md, the notes and
-paper/ai/main.tex. Curves marked "sketch" on screen are illustrations, not data.
+hp/data/delta_all.csv (computed rows), the highest D against time from video/frontier.csv, and the equations' grip on
+each harmonic from hp/data/held_grip.csv. The statements follow ALGORITHM.md and the notes. Curves marked "sketch" on screen are illustrations, not data.
 
 Manim Community (The Manim Community Developers, https://www.manim.community), after 3Blue1Brown's manim. The formulas
 are compiled by tectonic through the stand-ins in video/tools (this Manim's multi-part MathTex needs dvisvgm, so every
@@ -41,14 +40,9 @@ def delta_points():
 
 
 def frontier_points():
-    """(day, highest D): the paper's points from the log, then the pushes of paper/ai/frontier.csv."""
-    tex = (ROOT / "paper/ai/main.tex").read_text()
-    block = tex[tex.index("ylabel={highest $D$ reached at large $D$}"):]
-    block = block[block.index("coordinates {"):block.index("};")]
-    pts = [(float(a), float(b)) for a, b in re.findall(r"\(([\d.]+),([\d.]+)\)", block)]
-    with open(ROOT / "paper/ai/frontier.csv") as f:
-        pts += [(float(r["day"]), float(r["D"])) for r in csv.DictReader(f)][1:]
-    return pts
+    """(day, highest D): video/frontier.csv, the work's log points followed by the large-D pushes."""
+    with open(ROOT / "video/frontier.csv") as f:
+        return [(float(r["day"]), float(r["D"])) for r in csv.DictReader(f)]
 
 
 def grip(D_near):
