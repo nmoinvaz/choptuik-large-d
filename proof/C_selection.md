@@ -103,7 +103,20 @@ x(x+c)\,m_x = -\omega x\,m_\theta - G m + c m - \tfrac{n}{2}\,c\,(p+m),
 on 0 ≤ x ≤ 1, regular at x = 0, analytic at x = 1, with c(1) = 1. Let $`P_M`$ be the projection that keeps p and m on
 the odd harmonics $`e^{i\mu\theta}`$, |μ| ≤ M, and b and c on the even harmonics |ν| ≤ M + 1 (the truncation of the inner
 solvers and of Theorem A(M = 1); with |ν| ≤ M − 1 the inner limit would be a different problem, with c on {0} instead of
-{0, ±2} at M = 1). The **M-harmonic model** applies $`P_M`$ to every right-hand side. For real fields it is a finite
+{0, ±2} at M = 1). Write [·] for the projection of a product onto the harmonics of its result. The **M-harmonic
+model** truncates p, m, b, c by $`P_M`$ and replaces every binary product by its projection, as the certificates of
+B5_inner.md §1.1 and `b8m_model.py` do:
+
+```math
+x c_x = (n-1)[c(b-1)],\qquad x b_x = [b\,[p^2+m^2]] - (n-1)[b(b-1)],
+```
+```math
+x^2p_x - x[c\,p_x] = -\omega x\,p_\theta + (n-1)[[c(b-1)]\,p] - [cp] + \tfrac n2[c(p+m)],\qquad
+x^2m_x + x[c\,m_x] = -\omega x\,m_\theta - (n-1)[[c(b-1)]\,m] + [cm] - \tfrac n2[c(p+m)] .
+```
+
+For M = 1 this equals projecting each right-hand side once. For M ≥ 3 it does not, and projecting only the right-hand
+sides gives no system: c p_x on the left has harmonics up to 2M + 1 (#1135). For real fields the model is a finite
 analytic ODE system in x, with 4N + 2(2N + 1) = 8N + 2 real unknowns per x. Here N = (M + 1)/2 is the number of
 positive odd harmonics.
 
@@ -197,18 +210,17 @@ near a singularity. This is the template for B5.
 ### 3.1 Lemma B1(M): the formal solution (proved)
 
 **Lemma B1(M).** For every smooth F with odd harmonics |μ| ≤ M, every ω₀ and every choice of the free data
-(the ω_k and K_k, also truncated), the M-harmonic model has exactly one formal solution with the structure of
-Proposition 1: integer powers of ε, $`p, m \propto \varepsilon^{1/2}`$, every order polynomial in x, regular at the centre,
+(the ω_k and K_k, also truncated), the M-harmonic model has exactly one formal solution, with every order truncated by
+$`P_M`$, with the structure of Proposition 1: integer powers of ε, $`p, m \propto \varepsilon^{1/2}`$, every order polynomial in x, regular at the centre,
 analytic at the light cone, with G_k(1) = 0.
 
-*Proof.* Repeat the induction of Proposition 1 with $`P_M`$ applied to each right-hand side. Steps 1–5 (B, G, S, D and the
-symmetry m(x) = p(−x)) use only:
-- algebraic operations and $`\partial_\theta`$;
-- integration in x;
-- the parity of x-polynomials.
-
-$`P_M`$ acts on the θ-dependence only, commutes with all of these, and maps even (odd) x-polynomials with periodic
-coefficients to the same class. Step 6 (harmonic parity) holds because $`P_M`$ preserves the odd and even harmonic classes.
+*Proof.* Repeat the induction of Proposition 1 in the truncated fields. $`P_M`$ is linear and idempotent and acts on the
+θ-dependence only, so it commutes with x∂_x, with multiplication by x, with integration in x and with evaluation at
+x = 1. It also commutes with ∂_θ and preserves the parity classes in x and in θ. It does not commute with products
+($`P_M(fg) \ne P_M f\,P_M g`$), and the induction does not need it to: since c₀ = b₀ = 1 and the unknowns are truncated,
+the order-k unknowns enter as [c₀S_k] = S_k, [b₀B_{k+1}] = B_{k+1}, x∂_x G_k and [c₀(x∂_x D_k − D_k)] = x∂_x D_k − D_k.
+The forcing terms are projections of the products of Proposition 1, so they lie in the same classes, and steps 1–6 hold
+as before. Uniqueness holds among truncated fields: without the truncation the S equation fixes only $`P_M S_k`$.
 $`\square`$
 
 The free data F_n(θ) = F + εK₁ + ε²K₂ + … is the coefficient of x in p − m at the centre, i.e. the profile to all

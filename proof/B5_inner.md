@@ -80,8 +80,8 @@ x^2m_x + x[c\,m_x] = -\omega x\,m_\theta - (n-1)[[c(b-1)]\,m] + [cm] - \tfrac n2
 ```
 
 The even set ℰ is |ν| ≤ M + 1, not M − 1 as in C_selection.md §1. With M − 1 the inner limit would be a different
-problem from the one certified in Theorem A(M = 1) (c on {0} instead of {0, ±2}). The coordinator should change §1 and
-the paper's Definition of the M-model, and B8 should use this one. For M = 1 the projections are harmless: y² has
+problem from the one certified in Theorem A(M = 1) (c on {0} instead of {0, ±2}). C_selection.md §1 and the paper's Definition of
+the M-model use this one, and so does B8. For M = 1 the projections are harmless: y² has
 harmonics {0, ±2} exactly.
 
 ### 1.2 Inner variables

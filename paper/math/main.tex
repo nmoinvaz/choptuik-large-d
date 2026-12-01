@@ -882,21 +882,29 @@ discussed in Section~\ref{sec:tail}. Throughout this section $z = \xi^2 = x^2/n$
 
 \begin{definition}\label{def:Mmodel}
 For odd $M$ let $P_M$ keep the harmonics $e^{\iu\mu\theta}$ with odd $|\mu| \le M$ for $p, m$ and even $|\mu| \le M + 1$ for
-$b, c$. The \emph{$M$-harmonic model} is \eqref{eq:E12}--\eqref{eq:E4} with $P_M$ applied to every right-hand side. For
-real fields it is a finite analytic system of ODEs in $x$, with $4N + 2(2N+1) = 8N + 2$ real unknowns, $N = (M+1)/2$.
+$b, c$, and write $[\,\cdot\,]$ for the projection of a product onto the harmonics of its result. The \emph{$M$-harmonic
+model} is \eqref{eq:E12}--\eqref{eq:E4} with $p, m, b, c$ truncated by $P_M$ and every binary product replaced by its
+projection:
+\begin{align*}
+x c_x &= (n-1)[c(b-1)], \qquad x b_x = [b\,[p^2+m^2]] - (n-1)[b(b-1)],\\
+x^2 p_x - x[c\,p_x] &= -\omega x\,p_\theta + (n-1)[[c(b-1)]\,p] - [cp] + \tfrac n2[c(p+m)],\\
+x^2 m_x + x[c\,m_x] &= -\omega x\,m_\theta - (n-1)[[c(b-1)]\,m] + [cm] - \tfrac n2[c(p+m)].
+\end{align*}
+For real fields it is a finite analytic system of ODEs in $x$, with $4N + 2(2N+1) = 8N + 2$ real unknowns, $N = (M+1)/2$.
 \end{definition}
 
 The even harmonics go up to $M + 1$, not $M - 1$, because that is the truncation of the inner problem solved in
 Section~\ref{sec:thmA} and by the inner solvers: with $|\mu| \le M - 1$ the inner limit of the model would be a different
-problem ($c$ on $\{0\}$ instead of $\{0, \pm2\}$ for $M = 1$). The certificates of Lemmas~B5 and B8 below project every binary
-product onto the harmonics of its result; for $M = 1$ this is the same as projecting each right-hand side once, for
-$M \ge 3$ it is not.
+problem ($c$ on $\{0\}$ instead of $\{0, \pm2\}$ for $M = 1$). This is the model of the certificates of Lemmas~B5
+and B8 below. For $M = 1$ it is the same as projecting each right-hand side once; for $M \ge 3$ it is not, and projecting
+only the right-hand sides would not give a system, since $c\,p_x$ on the left has harmonics up to $2M + 1$.
 
 The solvers of~\cite{companion} are not such truncations: the double-precision solver works on a Fourier grid in $\tau$
 with a cut-off, and the double-double solver uses collocation in $\tau$ with no spectral truncation of the products. Both
 discretize the full problem, which the $M$-harmonic models approximate as $M$ grows, so the $M$-harmonic model is a model
-of the computed solutions, not the discrete system actually solved. $P_M$ commutes with $\partial_\theta$ and
-preserves the parity classes, which is all that the induction of Proposition~\ref{prop:1} uses.
+of the computed solutions, not the discrete system actually solved. $P_M$ commutes with $\partial_\theta$,
+preserves the parity classes and fixes the truncated unknowns, which is all that the induction of
+Proposition~\ref{prop:1} uses.
 
 \begin{thmnamed}{B($M$)}\label{thm:B}
 Fix odd $M$ and let $(F_*, \omega_*)$ be a zero of the inner multipliers, $S_\mu(F_*, \omega_*) = 0$ for all odd
@@ -971,14 +979,18 @@ light cone & the jump vanishes with its label & certified for $M = 1$, $n \ge e^
 \begin{lemnamed}{B1($M$)}\label{lem:B1}
 For every smooth $F$ with odd harmonics $|\mu| \le M$, every $\omega_0$ and every choice of the free data ($\omega_k$ and
 $K_k$, also truncated), the $M$-harmonic model has exactly one formal solution with the structure of
-Proposition~\ref{prop:1}.
+Proposition~\ref{prop:1} and every order truncated by $P_M$.
 \end{lemnamed}
 
 \begin{proof}
-Repeat the induction of Proposition~\ref{prop:1} with $P_M$ applied to each right-hand side. Steps (1)--(5) use only
-algebraic operations and $\partial_\theta$, integration in $x$, and the parity of $x$-polynomials; $P_M$ acts on the
-$\theta$-dependence only, commutes with all of these, and maps even (odd) $x$-polynomials with periodic coefficients to
-the same class. Step (6) holds because $P_M$ preserves the odd and even harmonic classes.
+Repeat the induction of Proposition~\ref{prop:1} in the truncated fields. $P_M$ is linear and idempotent and acts on
+the $\theta$-dependence only, so it commutes with $x\partial_x$, with multiplication by $x$, with integration in $x$ and
+with evaluation at $x = 1$. It also commutes with $\partial_\theta$ and preserves the parity classes in $x$ and in
+$\theta$. It does not commute with products, $P_M(fg) \ne P_M f\,P_M g$, and the induction does not need it to: since
+$c_0 = b_0 = 1$ and the unknowns are truncated, the order-$k$ unknowns enter as $[c_0 S_k] = S_k$,
+$[b_0 B_{k+1}] = B_{k+1}$, $x\partial_x G_k$ and $[c_0(x\partial_x D_k - D_k)] = x\partial_x D_k - D_k$. The forcing
+terms are projections of the products of Proposition~\ref{prop:1}, so they lie in the same classes. Steps (1)--(6) then
+hold as before. Uniqueness holds among truncated fields: without the truncation the $S$ equation fixes only $P_M S_k$.
 \end{proof}
 
 Write the system as $Y_x = n\,\mathcal F_1(x, Y) + \mathcal F_0(x, Y, \partial_\theta Y)$ with $Y = (p, m, b, c)$ and
