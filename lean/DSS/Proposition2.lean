@@ -22,7 +22,10 @@ The leading-order problem (c = b = 1) for one harmonic e^{iμθ}, with s = iμω
    (1 − t)^(σ+m) dᵐ/dtᵐ ₂F₁(a, b; c; t) → Γ(c)Γ(σ)/(Γ(a)Γ(b)) (σ)_m (`deriv_limit`). For α, β, κ this is
    C(n, s) (s + 1 − n/2)_m (`lightcone_coeff`): C(n, s) is the coefficient of the leading singular term
    (1 − t)^(n/2−1−s), t = x². Since it is non-zero, ₂F₁ is not analytic at t = 1 from the left
-   (`not_analytic`), and nor is y at x = 1 (`y_not_analytic`). The connection formula itself (DLMF 15.8.4),
+   (`not_analytic`), and nor is y at x = 1 (`y_not_analytic`). The same limit for any function of the
+   connection formula's form h₁ + C' (1 − t)^(−σ) h₂, h₁ and h₂ analytic at 1 (`form_limit`), shows that the
+   coefficient of that form is unique: if ₂F₁(α, β; κ; t) has the form with h₂(1) = 1, then C' = C(n, s)
+   (`coeff_unique`, `lightcone_coeff_unique`). That ₂F₁ has this form (the connection formula, DLMF 15.8.4),
    its first coefficient (Gauss's sum) and the selection of the regular solution at x = 0 are not proved here.
 
 Controls, false statements proved false: `Cns_ne_zero_control` (C(2, s) = 0 at s = −1, where α = 0),
@@ -31,7 +34,8 @@ Controls, false statements proved false: `Cns_ne_zero_control` (C(2, s) = 0 at s
 (c + 1 for c) and `y_solves_control` (κ = (n+2)/2 fails, by the limit x → 0⁺); for row 5, `binom_control`
 (exponent σ + 1), `abel_control` (the Γ quotient inverted, at a = b = 2, c = 3), `iteratedDeriv_F_control`
 (c + j + 1 for c + j), `deriv_limit_control` and `lightcone_coeff_control` (the factor (σ)_m dropped),
-`not_analytic_control` (from the right of 1, where Mathlib's ₂F₁ is 0) and `y_not_analytic_control` (at x = 1/2).
+`not_analytic_control` (from the right of 1, where Mathlib's ₂F₁ is 0), `y_not_analytic_control` (at x = 1/2)
+and `coeff_unique_control` (h₂(1) = 1 dropped, at a = b = c = 1).
 -/
 
 namespace DSS.Proposition2
@@ -901,6 +905,130 @@ theorem y_not_analytic (n : ℕ) {s : ℂ} (hs : s.im ≠ 0) :
       fun x : ℝ => (x : ℂ) * ₂F₁ ((1 + s) / 2) ((2 + s) / 2) (((n : ℂ) + 1) / 2) ((x : ℂ) ^ 2) :=
   not_analytic_sq (not_analytic (ND_abk n hs) (not_pole_abk n hs))
 
+/-- A bounded factor times (1 − t)^p, Re p > 0, tends to 0 as t → 1⁻. -/
+theorem tendsto_cpow_mul {p : ℂ} (hp : 0 < p.re) {φ : ℝ → ℂ} (hφ : ContinuousAt φ 1) :
+    Tendsto (fun t : ℝ => (1 - (t : ℂ)) ^ p * φ t) (𝓝[<] 1) (𝓝 0) := by
+  have hB : ∀ᶠ t in 𝓝 (1 : ℝ), ‖φ t‖ < ‖φ 1‖ + 1 :=
+    hφ.norm.eventually (eventually_lt_nhds (lt_add_one _))
+  refine squeeze_zero_norm' ?_ (tendsto_one_sub_rpow hp (‖φ 1‖ + 1))
+  filter_upwards [nhdsWithin_le_nhds hB, self_mem_nhdsWithin] with t htB (ht : t < 1)
+  have h1t : (0 : ℝ) < 1 - t := by linarith
+  rw [norm_mul, show 1 - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; ring, norm_cpow_eq_rpow_re_of_pos h1t]
+  exact mul_le_mul_of_nonneg_left htB.le (Real.rpow_nonneg h1t.le _)
+
+/-- H₀ = h, H_(m+1) = (σ + m) H_m + (1 − t) H_m': dᵐ/dtᵐ [(1 − t)^(−σ) h] = (1 − t)^(−σ−m) H_m. -/
+def Hs (σ : ℂ) (h : ℝ → ℂ) : ℕ → ℝ → ℂ
+  | 0 => h
+  | m + 1 => fun u => (σ + m) * Hs σ h m u + (1 - (u : ℂ)) * deriv (Hs σ h m) u
+
+theorem Hs_analytic {σ : ℂ} {h : ℝ → ℂ} {S : Set ℝ} (hh : AnalyticOnNhd ℝ h S) (m : ℕ) :
+    AnalyticOnNhd ℝ (Hs σ h m) S := by
+  induction m with
+  | zero => exact hh
+  | succ m ih =>
+    intro u hu
+    simp only [Hs]
+    exact (analyticAt_const.mul (ih u hu)).add
+      ((analyticAt_const.sub (ofRealCLM.analyticAt u)).mul (ih.deriv u hu))
+
+theorem Hs_one (σ : ℂ) (h : ℝ → ℂ) (m : ℕ) : Hs σ h m 1 = (ascPochhammer ℂ m).eval σ * h 1 := by
+  induction m with
+  | zero => simp [Hs]
+  | succ m ih =>
+    simp only [Hs, ofReal_one, sub_self, zero_mul, add_zero]
+    rw [ih, ascPochhammer_succ_eval]; ring
+
+/-- dᵐ/dtᵐ [h₁ + C' (1 − t)^(−σ) h₂] = h₁^(m) + C' (1 − t)^(−σ−m) H_m on S ∩ (−∞, 1), for h₁, h₂ analytic on
+the open set S. -/
+theorem iteratedDeriv_form {σ C' : ℂ} {h₁ h₂ : ℝ → ℂ} {S : Set ℝ} (hS : IsOpen S)
+    (h1 : AnalyticOnNhd ℝ h₁ S) (h2 : AnalyticOnNhd ℝ h₂ S) (m : ℕ) {t : ℝ} (ht : t ∈ S ∩ Iio 1) :
+    iteratedDeriv m (fun u : ℝ => h₁ u + C' * ((1 - (u : ℂ)) ^ (-σ) * h₂ u)) t =
+      deriv^[m] h₁ t + C' * ((1 - (t : ℂ)) ^ (-σ - m) * Hs σ h₂ m t) := by
+  induction m generalizing t with
+  | zero => simp [Hs]
+  | succ m ih =>
+    have hV : IsOpen (S ∩ Iio 1) := hS.inter isOpen_Iio
+    have ev : iteratedDeriv m (fun u : ℝ => h₁ u + C' * ((1 - (u : ℂ)) ^ (-σ) * h₂ u)) =ᶠ[𝓝 t]
+        fun u => deriv^[m] h₁ u + C' * ((1 - (u : ℂ)) ^ (-σ - m) * Hs σ h₂ m u) :=
+      eventually_of_mem (hV.mem_nhds ht) fun u hu => ih hu
+    rw [iteratedDeriv_succ, ev.deriv_eq]
+    have hslit : 1 - (t : ℂ) ∈ slitPlane := by
+      rw [show 1 - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; ring]
+      exact ofReal_mem_slitPlane.2 (by linarith [show t < 1 from ht.2])
+    have hne : 1 - (t : ℂ) ≠ 0 := slitPlane_ne_zero hslit
+    have d1 : HasDerivAt (deriv^[m] h₁) (deriv^[m + 1] h₁ t) t := by
+      rw [Function.iterate_succ_apply']
+      exact ((h1.iterated_deriv m) t ht.1).differentiableAt.hasDerivAt
+    have dc : HasDerivAt (fun z : ℂ => (1 - z) ^ (-σ - m))
+        ((-σ - m) * (1 - (t : ℂ)) ^ (-σ - m - 1) * (-1)) (t : ℂ) :=
+      ((hasDerivAt_id (t : ℂ)).const_sub 1).cpow_const hslit
+    have dH : HasDerivAt (Hs σ h₂ m) (deriv (Hs σ h₂ m) t) t :=
+      ((Hs_analytic h2 m) t ht.1).differentiableAt.hasDerivAt
+    refine (d1.add ((dc.comp_ofReal.mul dH).const_mul C')).deriv.trans ?_
+    have e1 : -σ - (m : ℂ) - 1 = -σ - ((m + 1 : ℕ) : ℂ) := by push_cast; ring
+    have e2 : (1 - (t : ℂ)) ^ (-σ - (m : ℂ)) = (1 - (t : ℂ)) ^ (-σ - ((m + 1 : ℕ) : ℂ)) * (1 - (t : ℂ)) := by
+      rw [show -σ - (m : ℂ) = (-σ - ((m + 1 : ℕ) : ℂ)) + 1 by push_cast; ring, cpow_add _ _ hne, cpow_one]
+    rw [e1, e2]
+    simp only [Hs]
+    push_cast
+    ring
+
+/-- **The limit of the connection formula's form.** If f(t) = h₁(t) + C' (1 − t)^(−σ) h₂(t) near t = 1⁻, with h₁
+and h₂ analytic at 1, then (1 − t)^(σ+m) dᵐ/dtᵐ f(t) → C' (σ)_m h₂(1) for every m with Re σ + m > 0. -/
+theorem form_limit {σ C' : ℂ} {h₁ h₂ f : ℝ → ℂ} (h1 : AnalyticAt ℝ h₁ 1) (h2 : AnalyticAt ℝ h₂ 1)
+    (hf : f =ᶠ[𝓝[<] 1] fun u => h₁ u + C' * ((1 - (u : ℂ)) ^ (-σ) * h₂ u)) (m : ℕ) (hm : 0 < σ.re + m) :
+    Tendsto (fun t : ℝ => (1 - (t : ℂ)) ^ (σ + m) * iteratedDeriv m f t) (𝓝[<] 1)
+      (𝓝 (C' * ((ascPochhammer ℂ m).eval σ * h₂ 1))) := by
+  obtain ⟨S, hSa, hS, h1S⟩ := eventually_nhds_iff.1 (h1.eventually_analyticAt.and h2.eventually_analyticAt)
+  obtain ⟨u, hu, h1u, hsub⟩ := mem_nhdsWithin.1 hf
+  have hV : IsOpen (S ∩ u) := hS.inter hu
+  have hA1 : AnalyticOnNhd ℝ h₁ (S ∩ u) := fun y hy => (hSa y hy.1).1
+  have hA2 : AnalyticOnNhd ℝ h₂ (S ∩ u) := fun y hy => (hSa y hy.1).2
+  have hc0 := tendsto_cpow_mul (p := σ + m) (by simpa using hm) ((h1.iterated_deriv m).continuousAt)
+  have hc1 : Tendsto (fun t : ℝ => C' * Hs σ h₂ m t) (𝓝[<] 1) (𝓝 (C' * Hs σ h₂ m 1)) :=
+    ((continuousAt_const.mul ((Hs_analytic hA2 m) 1 ⟨h1S, h1u⟩).continuousAt).tendsto).mono_left
+      nhdsWithin_le_nhds
+  rw [← Hs_one, ← zero_add (C' * Hs σ h₂ m 1)]
+  refine (hc0.add hc1).congr' ?_
+  filter_upwards [inter_mem_nhdsWithin (Iio 1) (hV.mem_nhds ⟨h1S, h1u⟩)] with t ht
+  have htV : t ∈ (S ∩ u) ∩ Iio 1 := ⟨ht.2, ht.1⟩
+  have hev : f =ᶠ[𝓝 t] fun u => h₁ u + C' * ((1 - (u : ℂ)) ^ (-σ) * h₂ u) :=
+    eventually_of_mem ((hV.inter isOpen_Iio).mem_nhds htV) fun x hx => hsub ⟨hx.1.2, hx.2⟩
+  rw [(hev.iteratedDeriv m).eq_of_nhds, iteratedDeriv_form hV hA1 hA2 m htV]
+  have hne : 1 - (t : ℂ) ≠ 0 := by
+    rw [show 1 - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; ring]
+    exact ofReal_ne_zero.2 (by linarith [show t < 1 from ht.1])
+  have e1 : (1 - (t : ℂ)) ^ (σ + m) * (1 - (t : ℂ)) ^ (-σ - m) = 1 := by
+    rw [← cpow_add _ _ hne, show σ + (m : ℂ) + (-σ - m) = 0 by ring, cpow_zero]
+  linear_combination (-(C' * Hs σ h₂ m t)) * e1
+
+/-- **The singular coefficient is unique.** If near t = 1⁻
+₂F₁(a, b; c; t) = h₁(t) + C' (1 − t)^(c−a−b) h₂(t) with h₁ and h₂ analytic at 1 and h₂(1) = 1, the form of the
+connection formula (DLMF 15.8.4), then C' = Γ(c)Γ(a + b − c)/(Γ(a)Γ(b)). -/
+theorem coeff_unique {a b c : ℂ} (h : ND a b c) (hσ : ∀ k : ℕ, a + b - c ≠ -k) {C' : ℂ} {h₁ h₂ : ℝ → ℂ}
+    (h1 : AnalyticAt ℝ h₁ 1) (h2 : AnalyticAt ℝ h₂ 1) (h21 : h₂ 1 = 1)
+    (hF : (fun u : ℝ => ₂F₁ a b c (u : ℂ)) =ᶠ[𝓝[<] 1]
+      fun u => h₁ u + C' * ((1 - (u : ℂ)) ^ (-(a + b - c)) * h₂ u)) :
+    C' = Gamma c * Gamma (a + b - c) / (Gamma a * Gamma b) := by
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, 0 < (a + b - c).re + m := by
+    obtain ⟨m, hm⟩ := exists_nat_gt (-(a + b - c).re); exact ⟨m, by linarith⟩
+  have := tendsto_nhds_unique (form_limit h1 h2 hF m hm) (deriv_limit h hσ m hm)
+  rw [h21, mul_one] at this
+  exact mul_right_cancel₀ (poch_ne_zero (x := a + b - c) (fun k e => hσ k (by linear_combination e)) m) this
+
+/-- **Row 5, the coefficient of the branch.** For Im s ≠ 0, if near t = 1⁻
+₂F₁(α, β; κ; t) = h₁(t) + C' (1 − t)^(n/2−1−s) h₂(t) with h₁ and h₂ analytic at 1 and h₂(1) = 1, then
+C' = C(n, s). -/
+theorem lightcone_coeff_unique (n : ℕ) {s : ℂ} (hs : s.im ≠ 0) {C' : ℂ} {h₁ h₂ : ℝ → ℂ}
+    (h1 : AnalyticAt ℝ h₁ 1) (h2 : AnalyticAt ℝ h₂ 1) (h21 : h₂ 1 = 1)
+    (hF : (fun u : ℝ => ₂F₁ ((1 + s) / 2) ((2 + s) / 2) (((n : ℂ) + 1) / 2) (u : ℂ)) =ᶠ[𝓝[<] 1]
+      fun u => h₁ u + C' * ((1 - (u : ℂ)) ^ ((n : ℂ) / 2 - 1 - s) * h₂ u)) :
+    C' = Cns n s := by
+  have e : -((1 + s) / 2 + (2 + s) / 2 - ((n : ℂ) + 1) / 2) = (n : ℂ) / 2 - 1 - s := by ring
+  have := coeff_unique (ND_abk n hs) (not_pole_abk n hs) h1 h2 h21 (by rw [e]; exact hF)
+  rw [sigma_abk] at this
+  exact this
+
 /-! ### Row 5 controls -/
 
 theorem T_one (k : ℕ) : T 1 1 1 k = 1 := by
@@ -1006,6 +1134,27 @@ theorem y_not_analytic_control : ¬ ∀ (n : ℕ) (s : ℂ), s.im ≠ 0 → ¬ �
   refine AnalyticAt.mul (ofRealCLM.analyticAt _) ?_
   convert hc using 1
   funext x; simp [Function.comp_apply, ofReal_pow]
+
+/-- Control for `coeff_unique`: without h₂(1) = 1 it fails at a = b = c = 1, where
+₂F₁(1, 1; 1; t) = 1/(1 − t) = ½ (1 − t)^(−1) · 2 but Γ(1)Γ(1)/(Γ(1)Γ(1)) = 1. -/
+theorem coeff_unique_control : ¬ ∀ a b c : ℂ, ND a b c → (∀ k : ℕ, a + b - c ≠ -k) → ∀ (C' : ℂ) (h₁ h₂ : ℝ → ℂ),
+    AnalyticAt ℝ h₁ 1 → AnalyticAt ℝ h₂ 1 → (fun u : ℝ => ₂F₁ a b c (u : ℂ)) =ᶠ[𝓝[<] 1]
+      (fun u => h₁ u + C' * ((1 - (u : ℂ)) ^ (-(a + b - c)) * h₂ u)) →
+    C' = Gamma c * Gamma (a + b - c) / (Gamma a * Gamma b) := by
+  intro h
+  have e := h 1 1 1 ND_one (not_pole_of_re (by norm_num)) (1 / 2) (fun _ => 0) (fun _ => 2) analyticAt_const
+    analyticAt_const (by
+      filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 1 by norm_num)] with t ht
+      have hb := binom ND_one ht
+      have hne : 1 - (t : ℂ) ≠ 0 := by
+        rw [show 1 - (t : ℂ) = ((1 - t : ℝ) : ℂ) by push_cast; ring]
+        exact ofReal_ne_zero.2 (by linarith [ht.2])
+      rw [cpow_one] at hb
+      rw [show -((1 : ℂ) + 1 - 1) = -1 by norm_num, cpow_neg_one]
+      field_simp
+      linear_combination hb)
+  rw [show (1 : ℂ) + 1 - 1 = 1 by norm_num, Gamma_one] at e
+  norm_num at e
 
 end
 
