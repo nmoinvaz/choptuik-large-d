@@ -1,0 +1,562 @@
+import Mathlib
+
+/-!
+# Proposition 1 and Lemma B1(M) of the math paper (#1135)
+
+WORK IN PROGRESS.
+-/
+
+namespace DSS.Proposition1
+
+open Finset Polynomial
+
+noncomputable section
+
+variable {𝕜 R : Type*} [Field 𝕜] [CommRing R] [Algebra 𝕜 R]
+
+/-! ## 1. Operators on x-polynomials -/
+
+/-- The x-polynomial with coefficients `f j (q_j)`. -/
+def mapC (f : ℕ → R → R) (q : R[X]) : R[X] := q.sum fun j a => monomial j (f j a)
+
+theorem coeff_mapC (f : ℕ → R → R) (hf : ∀ j, f j 0 = 0) (q : R[X]) (j : ℕ) :
+    (mapC f q).coeff j = f j (q.coeff j) := by
+  unfold mapC
+  rw [Polynomial.sum_def, Polynomial.finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial]
+  rw [Finset.sum_ite_eq']
+  split_ifs with h
+  · rfl
+  · rw [Polynomial.notMem_support_iff.mp h, hf]
+
+/-- x ∂_x. -/
+def xD (q : R[X]) : R[X] := X * derivative q
+
+theorem coeff_xD (q : R[X]) (j : ℕ) : (xD q).coeff j = j • q.coeff j := by
+  unfold xD
+  cases j with
+  | zero => simp
+  | succ n => rw [coeff_X_mul, coeff_derivative, nsmul_eq_mul]; push_cast; ring
+
+/-- A linear map of the coefficient ring applied to every coefficient (∂_θ, the projection P_M). -/
+def mapL (L : R →ₗ[𝕜] R) (q : R[X]) : R[X] := mapC (fun _ a => L a) q
+
+@[simp] theorem coeff_mapL (L : R →ₗ[𝕜] R) (q : R[X]) (j : ℕ) :
+    (mapL L q).coeff j = L (q.coeff j) :=
+  coeff_mapC _ (fun _ => map_zero L) q j
+
+/-- The coefficient `q_j` scaled by `c j ∈ 𝕜`. -/
+def scP (c : ℕ → 𝕜) (q : R[X]) : R[X] := mapC (fun j a => c j • a) q
+
+@[simp] theorem coeff_scP (c : ℕ → 𝕜) (q : R[X]) (j : ℕ) :
+    (scP c q).coeff j = c j • q.coeff j :=
+  coeff_mapC _ (fun _ => smul_zero _) q j
+
+/-- x ∂_x as an additive map. -/
+def xDa : R[X] →+ R[X] := AddMonoidHom.mk' xD fun p q => by simp [xD, mul_add]
+
+/-- `mapL L` as an additive map. -/
+def mapA (L : R →ₗ[𝕜] R) : R[X] →+ R[X] :=
+  AddMonoidHom.mk' (mapL L) fun p q => by ext j; simp
+
+@[simp] theorem xDa_apply (q : R[X]) : xDa q = xD q := rfl
+
+@[simp] theorem mapA_apply (L : R →ₗ[𝕜] R) (q : R[X]) : mapA L q = mapL L q := rfl
+
+variable (𝕜) in
+/-- The inverse of `-x ∂_x` on polynomials without constant term, normalized to vanish at x = 1. -/
+def Jp (r : R[X]) : R[X] :=
+  scP (fun j => -((j : 𝕜)⁻¹)) r - C ((scP (fun j => -((j : 𝕜)⁻¹)) r).eval 1)
+
+variable (𝕜) in
+/-- The inverse of `x ∂_x - 1` on polynomials without x¹ term, with x¹ coefficient `K`. -/
+def Ip (K : R) (r : R[X]) : R[X] := scP (fun j => ((j : 𝕜) - 1)⁻¹) r + C K * X
+
+theorem eval_Jp (r : R[X]) : (Jp 𝕜 r).eval 1 = 0 := by simp [Jp]
+
+theorem coeff_Ip_one (K : R) (r : R[X]) : (Ip 𝕜 K r).coeff 1 = K := by
+  simp [Ip]
+
+theorem xD_Jp [CharZero 𝕜] (r : R[X]) (h : r.coeff 0 = 0) : -xD (Jp 𝕜 r) = r := by
+  ext j
+  simp only [coeff_neg, coeff_xD, Jp, coeff_sub, coeff_C, coeff_scP]
+  cases j with
+  | zero => simp [h]
+  | succ n =>
+    have hn : ((n + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+    simp only [Nat.succ_ne_zero, ↓reduceIte, sub_zero]
+    rw [← Nat.cast_smul_eq_nsmul 𝕜, smul_smul, mul_neg, mul_inv_cancel₀ hn, neg_smul, one_smul,
+      neg_neg]
+
+theorem Jp_xD [CharZero 𝕜] (g : R[X]) (h : g.eval 1 = 0) : Jp 𝕜 (-xD g) = g := by
+  have hA : scP (fun j => -((j : 𝕜)⁻¹)) (-xD g) = g - C (g.coeff 0) := by
+    ext j
+    simp only [coeff_scP, coeff_neg, coeff_xD, coeff_sub, coeff_C]
+    cases j with
+    | zero => simp
+    | succ n =>
+      have hn : ((n + 1 : ℕ) : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.succ_ne_zero n)
+      simp only [Nat.succ_ne_zero, ↓reduceIte, sub_zero]
+      rw [← Nat.cast_smul_eq_nsmul 𝕜, smul_neg, smul_smul, neg_mul, inv_mul_cancel₀ hn, neg_smul,
+        one_smul, neg_neg]
+  rw [Jp, hA, eval_sub, h, eval_C]
+  simp
+
+theorem sub_smul_one_eq (a : 𝕜) (y : R) : a • y - y = (a - 1) • y := by rw [sub_smul, one_smul]
+
+theorem xD_sub_Ip [CharZero 𝕜] (K : R) (r : R[X]) (h : r.coeff 1 = 0) :
+    xD (Ip 𝕜 K r) - Ip 𝕜 K r = r := by
+  ext j
+  simp only [coeff_sub, coeff_xD, Ip, coeff_add, coeff_scP, coeff_C_mul_X]
+  by_cases hj : j = 1
+  · subst hj; simp [h]
+  · have hj' : (j : 𝕜) - 1 ≠ 0 := by
+      rw [sub_ne_zero, ← Nat.cast_one, Ne, Nat.cast_inj]; exact hj
+    simp only [hj, ↓reduceIte, add_zero]
+    rw [← Nat.cast_smul_eq_nsmul 𝕜, sub_smul_one_eq, smul_smul, mul_inv_cancel₀ hj', one_smul]
+
+theorem Ip_xD_sub [CharZero 𝕜] (K : R) (q : R[X]) (h : q.coeff 1 = K) :
+    Ip 𝕜 K (xD q - q) = q := by
+  ext j
+  simp only [Ip, coeff_add, coeff_scP, coeff_sub, coeff_xD, coeff_C_mul_X]
+  by_cases hj : j = 1
+  · subst hj; simp [h]
+  · have hj' : (j : 𝕜) - 1 ≠ 0 := by
+      rw [sub_ne_zero, ← Nat.cast_one, Ne, Nat.cast_inj]; exact hj
+    simp only [hj, ↓reduceIte, add_zero]
+    rw [← Nat.cast_smul_eq_nsmul 𝕜, sub_smul_one_eq, smul_smul, inv_mul_cancel₀ hj', one_smul]
+
+/-! ## 2. Series in ε with x-polynomial coefficients -/
+
+/-- `R[x][[ε]]`: formal series in ε whose coefficients are x-polynomials over the coefficient ring. -/
+abbrev PS (R : Type*) [CommRing R] := PowerSeries R[X]
+
+/-- A map of x-polynomials applied at every order in ε. -/
+def cw (L : R[X] → R[X]) (f : PS R) : PS R := PowerSeries.mk fun k => L (PowerSeries.coeff k f)
+
+/-- The same with a map that depends on the order. -/
+def cwk (L : ℕ → R[X] → R[X]) (f : PS R) : PS R :=
+  PowerSeries.mk fun k => L k (PowerSeries.coeff k f)
+
+@[simp] theorem coeff_cw (L : R[X] → R[X]) (f : PS R) (k : ℕ) :
+    PowerSeries.coeff k (cw L f) = L (PowerSeries.coeff k f) := PowerSeries.coeff_mk _ _
+
+@[simp] theorem coeff_cwk (L : ℕ → R[X] → R[X]) (f : PS R) (k : ℕ) :
+    PowerSeries.coeff k (cwk L f) = L k (PowerSeries.coeff k f) := PowerSeries.coeff_mk _ _
+
+section cwLemmas
+
+variable (L : R[X] →+ R[X])
+
+theorem cw_add (f g : PS R) : cw L (f + g) = cw L f + cw L g := by ext k; simp
+theorem cw_sub (f g : PS R) : cw L (f - g) = cw L f - cw L g := by ext k; simp
+theorem cw_neg (f : PS R) : cw L (-f) = -cw L f := by ext k; simp
+theorem cw_zero : cw L (0 : PS R) = 0 := by ext k; simp
+
+theorem cw_X_mul (f : PS R) : cw L (PowerSeries.X * f) = PowerSeries.X * cw L f := by
+  ext k
+  cases k with
+  | zero => simp
+  | succ n => simp [PowerSeries.coeff_succ_X_mul]
+
+theorem cw_X_pow_mul (n : ℕ) (f : PS R) :
+    cw L (PowerSeries.X ^ n * f) = PowerSeries.X ^ n * cw L f := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ', mul_assoc, cw_X_mul, ih, ← mul_assoc, ← pow_succ']
+
+theorem cw_C (q : R[X]) : cw L (PowerSeries.C q) = PowerSeries.C (L q) := by
+  ext k; simp only [coeff_cw, PowerSeries.coeff_C]; split_ifs <;> simp
+
+theorem cw_one_sub_X_mul (f : PS R) :
+    cw L ((1 - PowerSeries.X) * f) = (1 - PowerSeries.X) * cw L f := by
+  rw [sub_mul, one_mul, cw_sub, cw_X_mul, sub_mul, one_mul]
+
+theorem cw_smul (hL : ∀ (a : 𝕜) q, L (a • q) = a • L q) (a : 𝕜) (f : PS R) :
+    cw L (a • f) = a • cw L f := by
+  ext k; simp [hL]
+
+end cwLemmas
+
+/-! ## 3. Agreement below an order, and recursions that only look below -/
+
+/-- `f` and `g` agree at the orders ε^m, m < n. -/
+def Agree (n : ℕ) (f g : PS R) : Prop := ∀ m < n, PowerSeries.coeff m f = PowerSeries.coeff m g
+
+theorem Agree.refl (n : ℕ) (f : PS R) : Agree n f f := fun _ _ => rfl
+
+theorem Agree.add {n : ℕ} {f f' g g' : PS R} (hf : Agree n f f') (hg : Agree n g g') :
+    Agree n (f + g) (f' + g') := fun m hm => by simp [hf m hm, hg m hm]
+
+theorem Agree.sub {n : ℕ} {f f' g g' : PS R} (hf : Agree n f f') (hg : Agree n g g') :
+    Agree n (f - g) (f' - g') := fun m hm => by simp [hf m hm, hg m hm]
+
+theorem Agree.mul {n : ℕ} {f f' g g' : PS R} (hf : Agree n f f') (hg : Agree n g g') :
+    Agree n (f * g) (f' * g') := fun m hm => by
+  rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
+  refine Finset.sum_congr rfl fun p hp => ?_
+  have h := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+  rw [hf p.1 (by omega), hg p.2 (by omega)]
+
+theorem Agree.X_mul {n : ℕ} {f f' : PS R} (hf : Agree n f f') :
+    Agree (n + 1) (PowerSeries.X * f) (PowerSeries.X * f') := fun m hm => by
+  cases m with
+  | zero => simp
+  | succ m => rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul, hf m (by omega)]
+
+theorem Agree.cw {n : ℕ} {f f' : PS R} (L : R[X] → R[X]) (hf : Agree n f f') :
+    Agree n (cw L f) (cw L f') := fun m hm => by simp [hf m hm]
+
+theorem Agree.cwk {n : ℕ} {f f' : PS R} (L : ℕ → R[X] → R[X]) (hf : Agree n f f') :
+    Agree n (cwk L f) (cwk L f') := fun m hm => by simp [hf m hm]
+
+theorem Agree.mono {n m : ℕ} {f f' : PS R} (h : m ≤ n) (hf : Agree n f f') : Agree m f f' :=
+  fun k hk => hf k (by omega)
+
+/-- **Triangular recursion.** A map of sequences whose N-th output depends only on the inputs below
+N has exactly one fixed point. -/
+theorem existsUnique_fix {α : Type*} [Inhabited α] (Φ : (ℕ → α) → ℕ → α)
+    (hΦ : ∀ u v N, (∀ m < N, u m = v m) → Φ u N = Φ v N) : ∃! u, Φ u = u := by
+  let w : ℕ → ℕ → α := fun k => Nat.rec (fun _ => default) (fun _ v => Φ v) k
+  have hw : ∀ k, w (k + 1) = Φ (w k) := fun _ => rfl
+  have step : ∀ k, ∀ m < k, w k m = w (k + 1) m := by
+    intro k
+    induction k with
+    | zero => intro m hm; omega
+    | succ k ih =>
+      intro m hm
+      rw [hw k, hw (k + 1)]
+      exact hΦ _ _ m fun m' hm' => ih m' (by omega)
+  have stab : ∀ k j, k ≤ j → ∀ m < k, w k m = w j m := by
+    intro k j hkj
+    induction j, hkj using Nat.le_induction with
+    | base => intro m _; rfl
+    | succ j hkj ih => intro m hm; rw [ih m hm, step j m (by omega)]
+  have hu : Φ (fun m => w (m + 1) m) = fun m => w (m + 1) m := by
+    funext m
+    rw [hΦ _ (w (m + 1)) m fun m' hm' => stab (m' + 1) (m + 1) (by omega) m' (by omega)]
+    exact (congrFun (hw (m + 1)).symm m).trans (stab (m + 1) (m + 1 + 1) (by omega) m (by omega)).symm
+  refine ⟨_, hu, fun v hv => ?_⟩
+  funext N
+  induction N using Nat.strong_induction_on with
+  | _ N ih =>
+    calc v N = Φ v N := (congrFun hv N).symm
+      _ = Φ (fun m => w (m + 1) m) N := hΦ _ _ N ih
+      _ = w (N + 1) N := congrFun hu N
+
+/-! ## 4. The operators of the equations on series -/
+
+/-- `x ∂_x` at every order in ε. -/
+def xd (f : PS R) : PS R := cw xDa f
+
+/-- A linear map of the coefficient ring (∂_θ, or the projection) at every coefficient. -/
+def cwm (L : R →ₗ[𝕜] R) (f : PS R) : PS R := cw (mapA L) f
+
+/-- The variable `x` as a series. -/
+def xs : PS R := PowerSeries.C X
+
+/-- `ω = Σ_k ω_k ε^k`. -/
+def Om (ω : ℕ → 𝕜) : PS R := PowerSeries.mk fun k => C (algebraMap 𝕜 R (ω k))
+
+@[simp] theorem mapL_zero (L : R →ₗ[𝕜] R) : mapL L (0 : R[X]) = 0 := by ext j; simp
+
+theorem mapL_add (L : R →ₗ[𝕜] R) (p q : R[X]) : mapL L (p + q) = mapL L p + mapL L q := by
+  ext j; simp
+
+theorem mapL_neg (L : R →ₗ[𝕜] R) (p : R[X]) : mapL L (-p) = -mapL L p := by ext j; simp
+
+theorem mapL_sum (L : R →ₗ[𝕜] R) {ι : Type*} (s : Finset ι) (f : ι → R[X]) :
+    mapL L (∑ i ∈ s, f i) = ∑ i ∈ s, mapL L (f i) := map_sum (mapA L) f s
+
+theorem mapL_smul (L : R →ₗ[𝕜] R) (a : 𝕜) (q : R[X]) : mapL L (a • q) = a • mapL L q := by
+  ext j; simp
+
+theorem mapL_X_mul (L : R →ₗ[𝕜] R) (q : R[X]) : mapL L (X * q) = X * mapL L q := by
+  ext j; cases j with
+  | zero => simp
+  | succ n => simp [coeff_X_mul]
+
+theorem mapL_C_mul (L : R →ₗ[𝕜] R) (a : 𝕜) (q : R[X]) :
+    mapL L (C (algebraMap 𝕜 R a) * q) = C (algebraMap 𝕜 R a) * mapL L q := by
+  ext j; simp [← Algebra.smul_def]
+
+theorem mapL_xD (L : R →ₗ[𝕜] R) (q : R[X]) : mapL L (xD q) = xD (mapL L q) := by
+  ext j; simp only [coeff_mapL, coeff_xD, map_nsmul]
+
+theorem mapL_mapL (L L' : R →ₗ[𝕜] R) (q : R[X]) : mapL L (mapL L' q) = mapL (L ∘ₗ L') q := by
+  ext j; simp
+
+theorem xD_smul (a : 𝕜) (q : R[X]) : xD (a • q) = a • xD q := by
+  ext j; simp [coeff_xD, smul_comm]
+
+theorem xD_C (r : R) : xD (C r) = 0 := by simp [xD]
+
+theorem xD_C_mul_X (r : R) : xD (C r * X) = C r * X := by
+  unfold xD; rw [derivative_C_mul_X, mul_comm]
+
+section series
+
+theorem xd_add (f g : PS R) : xd (f + g) = xd f + xd g := cw_add _ f g
+theorem xd_sub (f g : PS R) : xd (f - g) = xd f - xd g := cw_sub _ f g
+theorem xd_neg (f : PS R) : xd (-f) = -xd f := cw_neg _ f
+theorem xd_X_mul (f : PS R) : xd (PowerSeries.X * f) = PowerSeries.X * xd f := cw_X_mul _ f
+theorem xd_X_pow_mul (n : ℕ) (f : PS R) : xd (PowerSeries.X ^ n * f) = PowerSeries.X ^ n * xd f :=
+  cw_X_pow_mul _ n f
+theorem xd_C (q : R[X]) : xd (PowerSeries.C q) = PowerSeries.C (xD q) := cw_C _ q
+theorem xd_one : xd (1 : PS R) = 0 := by
+  rw [← map_one PowerSeries.C, xd_C, ← map_one C, xD_C, map_zero]
+theorem xd_smul (a : 𝕜) (f : PS R) : xd (a • f) = a • xd f := cw_smul _ (fun a q => xD_smul a q) a f
+
+variable (L : R →ₗ[𝕜] R)
+
+theorem cwm_add (f g : PS R) : cwm L (f + g) = cwm L f + cwm L g := cw_add _ f g
+theorem cwm_sub (f g : PS R) : cwm L (f - g) = cwm L f - cwm L g := cw_sub _ f g
+theorem cwm_neg (f : PS R) : cwm L (-f) = -cwm L f := cw_neg _ f
+theorem cwm_X_mul (f : PS R) : cwm L (PowerSeries.X * f) = PowerSeries.X * cwm L f := cw_X_mul _ f
+theorem cwm_X_pow_mul (n : ℕ) (f : PS R) :
+    cwm L (PowerSeries.X ^ n * f) = PowerSeries.X ^ n * cwm L f := cw_X_pow_mul _ n f
+theorem cwm_C (q : R[X]) : cwm L (PowerSeries.C q) = PowerSeries.C (mapL L q) := cw_C _ q
+theorem cwm_smul (a : 𝕜) (f : PS R) : cwm L (a • f) = a • cwm L f :=
+  cw_smul _ (fun a q => mapL_smul L a q) a f
+
+theorem cwm_cwm (L' : R →ₗ[𝕜] R) (f : PS R) : cwm L (cwm L' f) = cwm (L ∘ₗ L') f := by
+  ext k; simp [cwm, mapL_mapL]
+
+theorem cwm_xd (f : PS R) : cwm L (xd f) = xd (cwm L f) := by
+  ext k; simp [cwm, xd, mapL_xD]
+
+end series
+
+variable (𝕜) in
+/-- Series whose coefficients commute with every coefficientwise linear map: polynomials in x and ε
+with coefficients in 𝕜, such as `x`, `ω` and `1 - ε`. -/
+def Comm (g : PS R) : Prop :=
+  ∀ (L : R →ₗ[𝕜] R) (k : ℕ) (q : R[X]),
+    mapL L (PowerSeries.coeff k g * q) = PowerSeries.coeff k g * mapL L q
+
+theorem cwm_mul {g : PS R} (hg : Comm 𝕜 g) (L : R →ₗ[𝕜] R) (f : PS R) :
+    cwm L (g * f) = g * cwm L f := by
+  refine PowerSeries.ext fun k => ?_
+  simp only [cwm, coeff_cw, mapA_apply, PowerSeries.coeff_mul]
+  rw [← mapA_apply, map_sum]
+  exact Finset.sum_congr rfl fun (p : ℕ × ℕ) _ => hg L p.1 _
+
+namespace Comm
+
+theorem one : Comm 𝕜 (1 : PS R) := fun L k q => by
+  rw [PowerSeries.coeff_one]; split_ifs <;> simp
+
+theorem X : Comm 𝕜 (PowerSeries.X : PS R) := fun L k q => by
+  rw [PowerSeries.coeff_X]; split_ifs <;> simp
+
+theorem xs : Comm 𝕜 (xs : PS R) := fun L k q => by
+  simp only [DSS.Proposition1.xs, PowerSeries.coeff_C]; split_ifs
+  · exact mapL_X_mul L q
+  · simp
+
+theorem Om (ω : ℕ → 𝕜) : Comm 𝕜 (Om ω : PS R) := fun L k q => by
+  simp only [DSS.Proposition1.Om, PowerSeries.coeff_mk]; exact mapL_C_mul L _ q
+
+theorem add {g h : PS R} (hg : Comm 𝕜 g) (hh : Comm 𝕜 h) : Comm 𝕜 (g + h) := fun L k q => by
+  simp only [map_add, add_mul]
+  rw [mapL_add, hg, hh]
+
+theorem neg {g : PS R} (hg : Comm 𝕜 g) : Comm 𝕜 (-g) := fun L k q => by
+  simp only [map_neg, neg_mul]
+  rw [mapL_neg, hg]
+
+theorem sub {g h : PS R} (hg : Comm 𝕜 g) (hh : Comm 𝕜 h) : Comm 𝕜 (g - h) := by
+  rw [sub_eq_add_neg]; exact hg.add hh.neg
+
+theorem mul {g h : PS R} (hg : Comm 𝕜 g) (hh : Comm 𝕜 h) : Comm 𝕜 (g * h) := fun L k q => by
+  simp only [PowerSeries.coeff_mul, Finset.sum_mul]
+  rw [mapL_sum]
+  refine Finset.sum_congr rfl fun (p : ℕ × ℕ) _ => ?_
+  rw [mul_assoc, hg, hh, mul_assoc]
+
+end Comm
+
+/-! ## 5. Parity and harmonic classes -/
+
+/-- A grading of the coefficient ring by harmonic parity (even and odd harmonics of θ). -/
+structure Grading (H : ZMod 2 → Submodule 𝕜 R) : Prop where
+  one_mem : (1 : R) ∈ H 0
+  mul_mem : ∀ a b : ZMod 2, ∀ r s : R, r ∈ H a → s ∈ H b → r * s ∈ H (a + b)
+
+/-- Class of an x-polynomial: powers `x^j` with `j % 2 = par` and `j ≥ lo` only, and every coefficient
+in the harmonic class `H h`. -/
+def Cls (H : ZMod 2 → Submodule 𝕜 R) (par lo : ℕ) (h : ZMod 2) (q : R[X]) : Prop :=
+  ∀ j, q.coeff j ∈ H h ∧ (q.coeff j ≠ 0 → j % 2 = par ∧ lo ≤ j)
+
+namespace Cls
+
+variable {H : ZMod 2 → Submodule 𝕜 R} {par lo : ℕ} {h : ZMod 2}
+
+theorem zero : Cls H par lo h (0 : R[X]) := fun j => by simp
+
+theorem add {p q : R[X]} (hp : Cls H par lo h p) (hq : Cls H par lo h q) :
+    Cls H par lo h (p + q) := fun j => by
+  refine ⟨by rw [coeff_add]; exact add_mem (hp j).1 (hq j).1, fun hne => ?_⟩
+  rw [coeff_add] at hne
+  by_cases hpj : p.coeff j = 0
+  · rw [hpj, zero_add] at hne; exact (hq j).2 hne
+  · exact (hp j).2 hpj
+
+theorem neg {p : R[X]} (hp : Cls H par lo h p) : Cls H par lo h (-p) := fun j => by
+  simp only [coeff_neg, neg_ne_zero]; exact ⟨neg_mem (hp j).1, (hp j).2⟩
+
+theorem sub {p q : R[X]} (hp : Cls H par lo h p) (hq : Cls H par lo h q) :
+    Cls H par lo h (p - q) := by
+  rw [sub_eq_add_neg]; exact hp.add hq.neg
+
+theorem mono {lo' : ℕ} {p : R[X]} (hp : Cls H par lo h p) (hl : lo' ≤ lo) : Cls H par lo' h p :=
+  fun j => ⟨(hp j).1, fun hne => ⟨((hp j).2 hne).1, le_trans hl ((hp j).2 hne).2⟩⟩
+
+theorem sum {ι : Type*} {s : Finset ι} {f : ι → R[X]} (hf : ∀ i ∈ s, Cls H par lo h (f i)) :
+    Cls H par lo h (∑ i ∈ s, f i) :=
+  Finset.sum_induction f (Cls H par lo h) (fun _ _ ha hb => ha.add hb) zero hf
+
+theorem mul (hG : Grading H) {p₁ p₂ l₁ l₂ : ℕ} {h₁ h₂ : ZMod 2} {p q : R[X]}
+    (hp : Cls H p₁ l₁ h₁ p) (hq : Cls H p₂ l₂ h₂ q) {par lo : ℕ} {h : ZMod 2}
+    (e1 : (p₁ + p₂) % 2 = par % 2) (e2 : lo ≤ l₁ + l₂) (e3 : h₁ + h₂ = h) (hpar : par < 2) :
+    Cls H par lo h (p * q) := fun j => by
+  rw [coeff_mul]
+  refine ⟨Submodule.sum_mem _ fun x _ => e3 ▸ hG.mul_mem _ _ _ _ (hp x.1).1 (hq x.2).1,
+    fun hne => ?_⟩
+  obtain ⟨x, hx, hx0⟩ := Finset.exists_ne_zero_of_sum_ne_zero hne
+  have hxj := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
+  have h1 := (hp x.1).2 (left_ne_zero_of_mul hx0)
+  have h2 := (hq x.2).2 (right_ne_zero_of_mul hx0)
+  omega
+
+theorem smul {p : R[X]} (hp : Cls H par lo h p) (a : 𝕜) : Cls H par lo h (a • p) := fun j => by
+  simp only [coeff_smul]
+  exact ⟨Submodule.smul_mem _ a (hp j).1, fun hne => (hp j).2 (right_ne_zero_of_smul hne)⟩
+
+theorem scP {p : R[X]} (hp : Cls H par lo h p) (c : ℕ → 𝕜) : Cls H par lo h (scP c p) := fun j => by
+  simp only [coeff_scP]
+  exact ⟨Submodule.smul_mem _ _ (hp j).1, fun hne => (hp j).2 (right_ne_zero_of_smul hne)⟩
+
+theorem xD {p : R[X]} (hp : Cls H par lo h p) : Cls H par lo h (xD p) := fun j => by
+  simp only [coeff_xD]
+  exact ⟨Submodule.smul_of_tower_mem _ j (hp j).1, fun hne => (hp j).2 (right_ne_zero_of_smul hne)⟩
+
+theorem mapL {L : R →ₗ[𝕜] R} (hL : ∀ a, ∀ r ∈ H a, L r ∈ H a) {p : R[X]} (hp : Cls H par lo h p) :
+    Cls H par lo h (mapL L p) := fun j => by
+  simp only [coeff_mapL]
+  refine ⟨hL _ _ (hp j).1, fun hne => (hp j).2 fun h0 => hne (by rw [h0, map_zero])⟩
+
+/-- `x ∂_x - 1` removes the x¹ term of an odd polynomial. -/
+theorem xD_sub {p : R[X]} (hp : Cls H 1 1 h p) : Cls H 1 3 h (DSS.Proposition1.xD p - p) :=
+  fun j => by
+  have := (hp.xD.sub hp) j
+  refine ⟨this.1, fun hne => ?_⟩
+  have hj := this.2 hne
+  have hj1 : j ≠ 1 := by
+    rintro rfl; apply hne; simp [coeff_xD]
+  omega
+
+theorem C_mem {r : R} (hr : r ∈ H h) : Cls H 0 0 h (C r) := fun j => by
+  rw [coeff_C]; split_ifs with hj
+  · exact ⟨hr, fun _ => by omega⟩
+  · simp
+
+theorem C_mul_X {r : R} (hr : r ∈ H h) : Cls H 1 1 h (C r * X) := fun j => by
+  rw [coeff_C_mul_X]; split_ifs with hj
+  · exact ⟨hr, fun _ => by omega⟩
+  · simp
+
+end Cls
+
+/-! ## 6. Classes of series, and agreement under the operations -/
+
+/-- Every order in ε of the series is in the class `Cls H par lo h`. -/
+def SCls (H : ZMod 2 → Submodule 𝕜 R) (par lo : ℕ) (h : ZMod 2) (f : PS R) : Prop :=
+  ∀ k, Cls H par lo h (PowerSeries.coeff k f)
+
+namespace SCls
+
+variable {H : ZMod 2 → Submodule 𝕜 R} {par lo : ℕ} {h : ZMod 2}
+
+theorem add {f g : PS R} (hf : SCls H par lo h f) (hg : SCls H par lo h g) :
+    SCls H par lo h (f + g) := fun k => by rw [map_add]; exact (hf k).add (hg k)
+
+theorem sub {f g : PS R} (hf : SCls H par lo h f) (hg : SCls H par lo h g) :
+    SCls H par lo h (f - g) := fun k => by rw [map_sub]; exact (hf k).sub (hg k)
+
+theorem neg {f : PS R} (hf : SCls H par lo h f) : SCls H par lo h (-f) :=
+  fun k => by rw [map_neg]; exact (hf k).neg
+
+theorem smul {f : PS R} (hf : SCls H par lo h f) (a : 𝕜) : SCls H par lo h (a • f) :=
+  fun k => by rw [PowerSeries.coeff_smul]; exact (hf k).smul a
+
+theorem mono {lo' : ℕ} {f : PS R} (hf : SCls H par lo h f) (hl : lo' ≤ lo) : SCls H par lo' h f :=
+  fun k => (hf k).mono hl
+
+theorem mul (hG : Grading H) {p₁ p₂ l₁ l₂ : ℕ} {h₁ h₂ : ZMod 2} {f g : PS R}
+    (hf : SCls H p₁ l₁ h₁ f) (hg : SCls H p₂ l₂ h₂ g)
+    (e1 : (p₁ + p₂) % 2 = par % 2) (e2 : lo ≤ l₁ + l₂) (e3 : h₁ + h₂ = h) (hpar : par < 2) :
+    SCls H par lo h (f * g) := fun k => by
+  rw [PowerSeries.coeff_mul]
+  exact Cls.sum fun x _ => (hf x.1).mul hG (hg x.2) e1 e2 e3 hpar
+
+theorem X_mul {f : PS R} (hf : SCls H par lo h f) : SCls H par lo h (PowerSeries.X * f) := fun k => by
+  cases k with
+  | zero => rw [PowerSeries.coeff_zero_X_mul]; exact Cls.zero
+  | succ k => rw [PowerSeries.coeff_succ_X_mul]; exact hf k
+
+theorem cw {L : R[X] → R[X]} {par' lo' : ℕ} {h' : ZMod 2}
+    (hL : ∀ q, Cls H par lo h q → Cls H par' lo' h' (L q)) {f : PS R} (hf : SCls H par lo h f) :
+    SCls H par' lo' h' (cw L f) := fun k => by rw [coeff_cw]; exact hL _ (hf k)
+
+theorem cwk {L : ℕ → R[X] → R[X]} {par' lo' : ℕ} {h' : ZMod 2}
+    (hL : ∀ k q, Cls H par lo h q → Cls H par' lo' h' (L k q)) {f : PS R} (hf : SCls H par lo h f) :
+    SCls H par' lo' h' (cwk L f) := fun k => by rw [coeff_cwk]; exact hL _ _ (hf k)
+
+theorem xd {f : PS R} (hf : SCls H par lo h f) : SCls H par lo h (xd f) :=
+  cw (fun _ hq => hq.xD) hf
+
+theorem cwm {L : R →ₗ[𝕜] R} (hL : ∀ a, ∀ r ∈ H a, L r ∈ H a) {f : PS R} (hf : SCls H par lo h f) :
+    SCls H par lo h (cwm L f) := cw (fun _ hq => hq.mapL hL) hf
+
+theorem C {q : R[X]} (hq : Cls H par lo h q) : SCls H par lo h (PowerSeries.C q) := fun k => by
+  rw [PowerSeries.coeff_C]; split_ifs
+  · exact hq
+  · exact Cls.zero
+
+theorem one (hG : Grading H) : SCls H 0 0 0 (1 : PS R) := by
+  rw [← map_one PowerSeries.C, ← map_one Polynomial.C]; exact C (Cls.C_mem hG.one_mem)
+
+theorem xs (hG : Grading H) : SCls H 1 1 0 (xs : PS R) := by
+  refine C fun j => ?_
+  rw [coeff_X]; split_ifs with hj
+  · subst hj
+    exact ⟨hG.one_mem, fun _ => ⟨rfl, le_rfl⟩⟩
+  · simp
+
+end SCls
+
+theorem Agree.neg {n : ℕ} {f f' : PS R} (hf : Agree n f f') : Agree n (-f) (-f') :=
+  fun m hm => by simp [hf m hm]
+
+theorem Agree.smul {n : ℕ} {f f' : PS R} (a : 𝕜) (hf : Agree n f f') : Agree n (a • f) (a • f') :=
+  fun m hm => by simp [hf m hm]
+
+/-- Agreement of two expressions built from agreeing pieces; a factor ε raises the order by one. -/
+syntax "agree" : tactic
+macro_rules
+  | `(tactic| agree) => `(tactic| first
+      | assumption
+      | exact Agree.refl _ _
+      | (apply Agree.X_mul; agree)
+      | (apply Agree.add <;> agree)
+      | (apply Agree.sub <;> agree)
+      | (apply Agree.mul <;> agree)
+      | (apply Agree.neg; agree)
+      | (apply Agree.smul; agree)
+      | (apply Agree.cw; agree)
+      | (apply Agree.cwk; agree))
+
+end
+
+end DSS.Proposition1
