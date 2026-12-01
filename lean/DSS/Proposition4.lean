@@ -231,4 +231,108 @@ theorem nearest_outside (x : ℝ) (hP : Real.sqrt 3 / 2 * Real.pi < |Phi x|) :
       · left; rw [h]; simp
       · right; rw [h]; simp
 
+
+/-! ## 3. The branch of H along the rays to τ₀ and τ₋₁ -/
+
+/-- q(t) = (1 − e^{−2t})/t, with q(0) = 2: the slope of 1 − e^{−2t} at 0. -/
+def q : ℂ → ℂ := dslope (fun t => 1 - Complex.exp (-2 * t)) 0
+
+lemma hasDerivAt_one_sub_exp (t : ℂ) :
+    HasDerivAt (fun t : ℂ => 1 - Complex.exp (-2 * t)) (2 * Complex.exp (-2 * t)) t := by
+  have h : HasDerivAt (fun u : ℂ => -2 * u) (-2) t := by
+    simpa using (hasDerivAt_id t).const_mul (-2 : ℂ)
+  convert h.cexp.const_sub 1 using 1; ring
+
+lemma q_of_ne {t : ℂ} (ht : t ≠ 0) : q t = (1 - Complex.exp (-2 * t)) / t := by
+  rw [q, dslope_of_ne _ ht, slope_def_module]
+  simp [div_eq_inv_mul]
+
+lemma q_zero : q 0 = 2 := by
+  rw [q, dslope_same, (hasDerivAt_one_sub_exp 0).deriv]; simp
+
+lemma differentiable_q : Differentiable ℂ q := by
+  have hd : Differentiable ℂ (fun t : ℂ => 1 - Complex.exp (-2 * t)) :=
+    fun t => (hasDerivAt_one_sub_exp t).differentiableAt
+  rw [← differentiableOn_univ] at hd ⊢
+  exact (differentiableOn_dslope Filter.univ_mem).2 hd
+
+/-- H = τ^{1−β}G with principal logarithms, α = (1 + s)/2, β = (2 + s)/2:
+H(t) = exp((1 + s)t + (s/2) Log q(t) − α Log(1 − z + z e^{−2t})). -/
+def Hg (x : ℝ) (s : ℂ) (t : ℂ) : ℂ :=
+  Complex.exp ((1 + s) * t + s / 2 * Complex.log (q t) - (1 + s) / 2 * Complex.log (w x t))
+
+/-- On τ > 0, Hg is τ^{1−β}G with the real logarithms of the positive factors (β − 1 = s/2, 2β − 1 = 1 + s). -/
+theorem Hg_real {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (s : ℂ) {t : ℝ} (ht : 0 < t) :
+    Hg x s t = Complex.exp ((1 + s) * t + s / 2 * (Real.log (1 - Real.exp (-2 * t)) - Real.log t)
+      - (1 + s) / 2 * Real.log (1 - x ^ 2 + x ^ 2 * Real.exp (-2 * t))) := by
+  have he : Real.exp (-2 * t) < 1 := by rw [Real.exp_lt_one_iff]; linarith
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  have hq : q t = (((1 - Real.exp (-2 * t)) / t : ℝ) : ℂ) := by
+    rw [q_of_ne (by exact_mod_cast ht.ne')]; push_cast; rfl
+  have hw : w x t = ((1 - x ^ 2 + x ^ 2 * Real.exp (-2 * t) : ℝ) : ℂ) := by
+    simp only [w]; push_cast; rfl
+  have hqp : 0 < (1 - Real.exp (-2 * t)) / t := div_pos (by linarith) ht
+  have hwp : 0 < 1 - x ^ 2 + x ^ 2 * Real.exp (-2 * t) := by positivity
+  rw [Hg, hq, hw, ← Complex.ofReal_log hqp.le, ← Complex.ofReal_log hwp.le,
+    Real.log_div (by linarith) ht.ne']
+  push_cast; ring_nf
+
+/-- The half-plane facts along the ray u τ_ℓ, 0 < u < 1, ℓ ∈ {0, −1}: Im(1 − e^{−2uτ}) and Im(uτ) have the same
+sign, and Im e^{−2uτ} ≠ 0. -/
+lemma ray_signs (x : ℝ) {l : ℤ} (hl : l = 0 ∨ l = -1) {u : ℝ} (hu0 : 0 < u) (hu1 : u < 1) :
+    0 < (1 - Complex.exp (-2 * ((u : ℂ) * tau x l))).im * ((u : ℂ) * tau x l).im ∧
+      (Complex.exp (-2 * ((u : ℂ) * tau x l))).im ≠ 0 := by
+  have hs : 0 < Real.sin (u * Real.pi) :=
+    Real.sin_pos_of_pos_of_lt_pi (by have := Real.pi_pos; positivity) (by nlinarith [Real.pi_pos])
+  have he := Real.exp_pos (-2 * u * Phi x)
+  have hu : 0 < u * Real.pi := by have := Real.pi_pos; positivity
+  rcases hl with rfl | rfl
+  · have hE : (Complex.exp (-2 * ((u : ℂ) * tau x 0))).im =
+        Real.exp (-2 * u * Phi x) * Real.sin (u * Real.pi) := by
+      rw [Complex.exp_im]; congr 2 <;> simp [tau] <;> ring
+    have hT : ((u : ℂ) * tau x 0).im = -(u * Real.pi / 2) := by simp [tau]; ring
+    rw [Complex.sub_im, Complex.one_im, hE, hT]
+    exact ⟨by nlinarith [mul_pos he hs], (mul_pos he hs).ne'⟩
+  · have hE : (Complex.exp (-2 * ((u : ℂ) * tau x (-1)))).im =
+        -(Real.exp (-2 * u * Phi x) * Real.sin (u * Real.pi)) := by
+      rw [Complex.exp_im, ← mul_neg, ← Real.sin_neg]; congr 2 <;> simp [tau] <;> ring
+    have hT : ((u : ℂ) * tau x (-1)).im = u * Real.pi / 2 := by simp [tau]; ring
+    rw [Complex.sub_im, Complex.one_im, hE, hT]
+    exact ⟨by nlinarith [mul_pos he hs], neg_ne_zero.2 (mul_pos he hs).ne'⟩
+
+/-- A quotient of two numbers whose imaginary parts have the same sign is off (−∞, 0]. -/
+lemma div_mem_slitPlane {a b : ℂ} (h : 0 < a.im * b.im) : a / b ∈ slitPlane := by
+  have hb : b ≠ 0 := by rintro rfl; simp at h
+  rw [mem_slitPlane_iff]
+  by_contra hc
+  push Not at hc
+  obtain ⟨hre, him⟩ := hc
+  have ha : a = a / b * b := by field_simp
+  have : a.im = (a / b).re * b.im := by
+    conv_lhs => rw [ha]
+    rw [Complex.mul_im, him]; ring
+  rw [this] at h
+  nlinarith [mul_nonpos_of_nonpos_of_nonneg hre (sq_nonneg b.im)]
+
+/-- For such a quotient the principal logarithm splits: Log(a/b) = Log a − Log b. -/
+lemma log_div_of_im {a b : ℂ} (h : 0 < a.im * b.im) :
+    Complex.log (a / b) = Complex.log a - Complex.log b := by
+  have ha : a ≠ 0 := by rintro rfl; simp at h
+  have hb : b ≠ 0 := by rintro rfl; simp at h
+  have hbpi : b.arg ≠ Real.pi := by
+    rw [Ne, arg_eq_pi_iff]; rintro ⟨-, h2⟩; rw [h2] at h; simp at h
+  have hcond : a.arg + b⁻¹.arg ∈ Set.Ioc (-Real.pi) Real.pi := by
+    rw [arg_inv]; simp only [hbpi, ↓reduceIte, Set.mem_Ioc]
+    have := neg_pi_lt_arg a; have := arg_le_pi a; have := neg_pi_lt_arg b; have := arg_le_pi b
+    rcases lt_or_gt_of_ne (show a.im ≠ 0 by rintro h0; rw [h0] at h; simp at h) with hai | hai
+    · have hbi : b.im < 0 := by nlinarith
+      have := arg_neg_iff.2 hai; have := arg_neg_iff.2 hbi
+      constructor <;> linarith
+    · have hbi : 0 < b.im := by nlinarith
+      have := arg_nonneg_iff.2 hai.le; have := arg_nonneg_iff.2 hbi.le
+      have hlt : b.arg < Real.pi := lt_of_le_of_ne (arg_le_pi b) hbpi
+      constructor <;> linarith
+  rw [div_eq_mul_inv, (log_mul_eq_add_log_iff ha (inv_ne_zero hb)).2 hcond, log_inv b hbpi,
+    ← sub_eq_add_neg]
+
 end DSS.Proposition4
