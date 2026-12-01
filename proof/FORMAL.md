@@ -152,7 +152,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | S for the identities, M for the bounds; the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
-| 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `field_simp`, `ring` | not checked | S | medium: replaces sympy in a step of (★)'s lowest-order form |
+| 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
 | 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes | not checked | not checked | S–M | medium |
 | 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the reduction of r_j to `Cr_sup` (B3, B5's grouping), the sups S_λ, the weights P and W, and the head's enclosures stay outside (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
 | 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | a ring with a derivation, as in row 6 | not checked | S–M | medium: the algebra under c₂ = −λ₁ |
@@ -328,6 +328,31 @@ Not proved for row 11: the M-harmonic Jacobian with its projection P_M; the stat
 false: the factorization with x² + c² in place of x² − c² (`charpoly_control`), and `jac` without the p in its b column
 as the derivative at p = 1 (`jacobian_control`). `review/MustFail1135f.lean` restates all 12 lemmas with breaks under
 the true proof scripts (16 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Row 19 is proved in `lean/DSS/Route3Cancel.lean` with Mathlib v4.34.1 (#1135), for the one-step model of
+notes/P6_route3.md §1 as `solver/proof/route3_cancel.py`'s `tail()` writes it: C_λ(j) from the near-end terms (i = 1, 2
+of both convolutions), the far-end terms (i = j + 1), the de-mixing and the ψ normalisation, with real j → ∞.
+
+- `Inputs.tendsto_jC`: for any finite inputs (labels, initial values, degrees and a filter on the total degree), any
+  target ν, any ω ≠ 0 and any family λ, j C_λ(j) → Σ_{λ_r = λ} (κ_r − 1) F²_{ν−λ_r} d₀^r. Here κ_r is the factor on
+  input r's ψ term (λ_r = ν) or de-mixing term (λ_r ≠ ν), 1 in the model.
+- `Inputs.cancel`, `Inputs.cancel_nat`: in the model j C_λ(j) → 0 for every family, so C_λ has no j¹, j⁰ or j⁻¹ term.
+  `cancel_h1`, `cancel_h3` and `cancel_nu` are the script's three cases, the last for every real ν, every ω ≠ 0 and all
+  amplitudes.
+- `h1_demix`, `h1_psi`, `h3_demix`: with E or h₂ times 3/2, the script's mutations, the limits are −i/8, −i/4 and i/8,
+  the values in §2.
+- `h1_symF`, `h1_symG`: at h1 the model's families +1 and −1 equal F and G of `exact_sigma._sym_tail` exactly, in j and
+  ω. The two share the transcription of the recursion's terms, not the bookkeeping of triples, F² and E.
+
+The proof is the mechanism that §2 reads off the symbolic result. For each input r, the two near-end i = 1 terms of each
+of its triples give −d₀^p d₀^q d₀^r/4 (`lim_near`), and these add up to −F²_{ν−λ_r} d₀^r (`sum_near_eq`). Its
+de-mixing or ψ term gives +F²_{ν−λ_r} d₀^r (`lim_single`). The i = 2 and far-end terms are O(j⁻²). So the cancellation
+holds input by input, for any inputs, not only the script's three cases.
+
+Not proved for row 19: that `tail()`'s families are ΔR_j/K_ν up to O(j⁻³) (the script checks this numerically with
+`--numeric`), and the j⁻² remainder (§3, §9–11). Controls proved false: the cancellation with E times 3/2
+(`demix_control`) and with h₂ times 3/2 (`psi_control`), both at h1. `review/MustFail1135g.lean` restates all 33 lemmas
+with breaks under the true proof scripts (34 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the

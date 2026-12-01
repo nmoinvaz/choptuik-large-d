@@ -24,6 +24,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/Proposition2Connection.lean` | row 5's connection formula: Cramer's rule by the Wronskian, the Wronskian of the two local solutions at t = 1 is (1 − t)^(−σ−1) V with V(1) = σ, so ₂F₁(a, b; c; t) = A ₂F₁(a, b; σ + 1; 1 − t) + Γ(c)Γ(σ)/(Γ(a)Γ(b)) (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t) near t = 1⁻ for σ ≠ 0, and for α, β, κ with the coefficient C(n, s); not Gauss's sum for A | 5 | same |
 | `DSS/Proposition2Selection.lean` | row 5's selection at x = 0: Cramer's rule and Abel's identity for row 3's equation, a basis x loc₁(x²), x loc₂(x²) with no zero of its Wronskian on 0 < x < 1, so for Im s ≠ 0 a solution is C x ₂F₁(α, β; κ; x²) if n ≥ 3 and y, y′ are bounded near 0⁺, or if y is odd, continuous at 0 and y′ bounded near 0⁺ (n ≥ 2) | 5 | same |
 | `DSS/FastEigenvalues.lean` | Lemma B2(M) of proof/C_selection.md §3.2 at one θ: rhs = n 𝓕₁ + 𝓕₀; 𝓕₁ = 0 exactly on b = 1, p + m = 0 (c ≠ 0); the Fréchet derivative of 𝓕₁ there has characteristic polynomial X²(X + 1/x)(X − c²/(x(x² − c²))), with right and left eigenvector bases (determinants 2cx, −2cx); λ_u = −Φ′ at c = 1 | 11 | same |
+| `DSS/Route3Cancel.lean` | P6 route 3's O(1/j) cancellations (notes/P6_route3.md §1–2): in `tail()`'s one-step model j C_λ(j) → Σ_{λ_r = λ} (κ_r − 1) F² d₀^r for any inputs, target ν and ω ≠ 0, so 0 in the model (κ = 1); the script's cases h1, h3 and ν, its mutated values −i/8, −i/4, i/8, and h1 equal to `exact_sigma._sym_tail`'s F and G | 19 | same |
 | `DSS/Route3Tail.lean` | P6 route 3's tail (notes/P6_route3.md §10): B1, B4, B5's monotone facts, `Cr_sup`'s expression at most 22.609 and 45.217 at the physical ω, the C_μ assembly and the tail at most (3/5) C_μ\|p\|; r_j's reduction (B3, B5's grouping), S_λ, P and W are hypotheses | 21 | same |
 | `DSS/Route3Head.lean`, `DSS/Route3HeadData.lean` | the head (§11): every saved upper end of H_μ(ν), odd ν = 3..99, is at most Λ e^{0.736ν}, and with the tail so is the whole sum, by `decide +kernel`; the enclosures are `HeadEnclOK`, written by `tools/export_route3_head.py` | 21 | same |
 
@@ -78,4 +79,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135e.lean    # #1135 row 5, selection: must fail (37 errors)
     cd lean && lake env lean review/Axioms1135f.lean      # #1135 row 11: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135f.lean    # #1135 row 11: must fail (16 errors)
+    cd lean && lake env lean review/Axioms1135g.lean      # #1135 row 19: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135g.lean    # #1135 row 19: must fail (34 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
