@@ -15,6 +15,7 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/M1capd.lean`, `DSS/M1arb.lean` | Theorem A(M = 1)'s step (iv) on CAPD's and on arb's enclosures, by `decide +kernel` | 17 | same |
 | `DSS/M3cert.lean`, `DSS/M5cert.lean` | Theorem A(M = 3) and A(M = 5)'s Krawczyk tests of record, by `decide +kernel` | 24 | same |
 | `*Wide.lean` | each instance with one Jacobian entry widened 10⁶ times: the check is decided false (controls) | | same |
+| `DSS/HookDefect.lean` | Cauchy products of series whose orders below N are κ-free and below M affine in κ are affine below min(M, 2N); an affine defect vanishing at κ = 1 is (1 − κ) times its value at κ = 0 (#1129, H3). Controls: 2N is sharp; the vanishing hypothesis is needed (`review/MustFail1129.lean`) | | same |
 
 Each instance proves: every C¹ map whose enclosures are the saved ones has exactly one zero in the box, and its
 Jacobian is invertible there. That the enclosures belong to the selection map (`EnclOK`) is the validated integration
