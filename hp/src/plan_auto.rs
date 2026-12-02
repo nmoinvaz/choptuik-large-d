@@ -1,6 +1,7 @@
-//! The Taylor order chosen by the cost of the planned steps: multishoot's `Shooting::plan_segments_auto` (fb68bc3) on
-//! hp's equations. Each candidate order is planned from the node states of z, and the one of least estimated cost,
-//! the sum of the steps times the step cost k^2 + w k, is kept, the lower order on a tie. The choice counts steps and
+//! The Taylor order chosen by the cost of the planned steps: multishoot's order search
+//! (`Shooting::try_plan_order_search`, passes of `plan_segments_auto`) on hp's equations. Each candidate order is
+//! planned from the node states of z, and the one of least estimated cost, the sum of the steps times the step cost
+//! k^2 + w k, is kept, the lower order on a tie. The choice counts steps and
 //! never times anything, so it is the same on every machine. The planner is multishoot's (`plan_path`, roots from
 //! `kth_root`), so at the same order its points differ from hp's own (`model::plan_path`, `powf`) in the last bits.
 //!
@@ -10,7 +11,6 @@
 //! `bench_step_cost` below).
 use crate::model::Ctx;
 use multishoot::taylor::{OrderChoice, Plan};
-use std::panic::{catch_unwind, AssertUnwindSafe};
 
 /// mutate: the step cost inverted, 2^40 / (k^2 + w k), which prefers the highest order: the control of the checks
 /// that the order kept is the cheapest
@@ -27,8 +27,9 @@ pub fn step_cost(k: usize, w: usize, mutate: u8) -> f64 {
     }
 }
 
-/// The order kept, its points, every pass's candidates, and the orders dropped because a Taylor coefficient was not
-/// finite at them (an overflow of the f64 exponent range, which bounds the order from above near x = c at low D)
+/// The order kept, its points, every pass's candidates, and the orders dropped because a path failed at them (a Taylor
+/// coefficient not finite, an overflow of the f64 exponent range that bounds the order from above near x = c at low D,
+/// or a step of zero)
 pub struct Choice {
     pub kt: usize,
     pub segs: Vec<Vec<f64>>,
@@ -36,78 +37,18 @@ pub struct Choice {
     pub dropped: Vec<usize>,
 }
 
-fn panic_text(e: &(dyn std::any::Any + Send)) -> String {
-    e.downcast_ref::<String>().cloned().or_else(|| e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default()
-}
-
-/// What a pass keeps: the candidate, its order, its points and the orders dropped
-type Passed = (OrderChoice, usize, Vec<Vec<f64>>, Vec<usize>);
-
-/// One pass of the choice over `orders`. multishoot's planner panics on a Taylor coefficient that is not finite, and on
-/// a step of zero, where tol / e_k underflows because e_k is near the top of the f64 range (low D near x = c, order 36
-/// and up); the pass is then made again without its highest order (the candidates are planned from the highest down,
-/// and the coefficients grow with the order), until it plans. Any other panic is an error.
-fn pass<const B: usize>(
-    ctx: &Ctx<B>,
-    zh: &[f64],
-    zl: &[f64],
-    tol: f64,
-    hmax: f64,
-    orders: &[usize],
-    cost: &dyn Fn(usize) -> f64,
-) -> Result<Passed, String> {
-    let mut ks = orders.to_vec();
-    ks.sort_unstable();
-    ks.dedup();
-    let mut dropped = Vec::new();
-    loop {
-        if ks.is_empty() {
-            return Err(format!("plan_auto: a Taylor coefficient is not finite at every candidate order (dropped {dropped:?})"));
-        }
-        let r = catch_unwind(AssertUnwindSafe(|| {
-            let mut sh = ctx.shooting();
-            let c = sh.plan_segments_auto(zh, zl, tol, hmax, &ks, cost);
-            (c, sh.kt, sh.segs)
-        }));
-        match r {
-            Ok((c, kt, segs)) => return Ok((c, kt, segs, dropped)),
-            Err(e) => {
-                let msg = panic_text(e.as_ref());
-                if !(msg.contains("is not finite") || msg.contains("plan_path: step 0e0")) {
-                    return Err(format!("plan_auto: {msg}"));
-                }
-                dropped.push(ks.pop().expect("a candidate"));
-            }
-        }
-    }
-}
-
 /// The most passes past the second (`plan_auto`'s edge passes)
 pub const EDGE_PASSES: usize = 8;
 
-/// The orders of the next edge pass after a pass whose kept order is its lowest or highest candidate: every order
-/// from kt - d to kt (not below 2), or from kt to kt + d (below `cap`), d = max(2, kt / 4); None when the kept order is
-/// interior, or at a bound it cannot pass. `OrderChoice::refined_orders` reaches past the lowest candidate only as far
-/// as the spacing above it, so a cost that keeps falling toward low orders (the chain's states, where the steps grow
-/// slowly as the order falls) has its least below that range.
-fn edge_orders(c: &OrderChoice, cap: usize) -> Option<Vec<usize>> {
-    let (lo, hi) = (c.candidates.first()?.kt, c.candidates.last()?.kt);
-    let d = (c.kt / 4).max(2);
-    if c.kt == lo && c.kt > 2 {
-        Some(((c.kt.saturating_sub(d)).max(2)..=c.kt).collect())
-    } else if c.kt == hi && c.kt + 1 < cap {
-        Some((c.kt..=(c.kt + d).min(cap - 1)).collect())
-    } else {
-        None
-    }
-}
-
 /// The order of least estimated cost at tol (absolute, the last two Taylor terms) and hmax, and its plan, from the
-/// node states of z (hi, lo) and its Delta: the candidates `orders` (multishoot's `Plan::candidate_orders(tol)` when
-/// None), then with `refine` every order near the first pass's choice (`OrderChoice::refined_orders`), then, while the
-/// order kept is the lowest or highest of its pass, the orders past it (`edge_orders`, at most EDGE_PASSES passes,
-/// until one keeps the order it started from). Orders at or above the lowest one dropped are not tried again, nor
-/// orders above `kmax` (0: no bound). The step cost is `step_cost(k, w, mutate)`. The context is not changed.
+/// node states of z (hi, lo) and its Delta (multishoot's `try_plan_order_search`): the candidates `orders`
+/// (multishoot's `Plan::candidate_orders(tol)` when None), then with `refine` every order near the first pass's choice
+/// (`OrderChoice::refined_orders`), then, while the order kept is the lowest or highest of its pass, the orders past it
+/// (`OrderChoice::edge_orders`, at most EDGE_PASSES passes, until one keeps the order it started from). An order whose
+/// path meets a Taylor coefficient that is not finite or a step of zero (low D near x = c, order 36 and up: the f64
+/// exponent range bounds the order from above) is dropped and its pass made again; orders at or above the lowest one
+/// dropped are not tried again, nor orders above `kmax` (0: no bound). Any other failure of a path is an error. The
+/// step cost is `step_cost(k, w, mutate)`. The context is not changed.
 #[allow(clippy::too_many_arguments)]
 pub fn plan_auto<const B: usize>(
     ctx: &Ctx<B>,
@@ -122,40 +63,16 @@ pub fn plan_auto<const B: usize>(
     mutate: u8,
 ) -> Result<Choice, String> {
     let cost = move |k: usize| step_cost(k, w, mutate);
-    let kcap = if kmax == 0 { usize::MAX } else { kmax + 1 };
-    let first: Vec<usize> = orders.map_or_else(|| Plan::candidate_orders(tol), |o| o.to_vec()).into_iter().filter(|&k| k < kcap).collect();
-    if first.is_empty() {
+    let bound = if kmax == 0 { usize::MAX } else { kmax };
+    let first = orders.map_or_else(|| Plan::candidate_orders(tol), |o| o.to_vec());
+    if !first.iter().any(|&k| k <= bound) {
         return Err(format!("plan_auto: no candidate order at or below kmax {kmax}"));
     }
-    let (c1, mut kt, mut segs, mut dropped) = pass(ctx, zh, zl, tol, hmax, &first, &cost)?;
-    let mut passes = vec![c1];
-    if refine {
-        for i in 0..=EDGE_PASSES {
-            let cap = dropped.iter().copied().min().unwrap_or(usize::MAX).min(kcap);
-            let last = passes.last().expect("a pass");
-            let ks: Vec<usize> = if i == 0 {
-                last.refined_orders().into_iter().filter(|&k| k < cap).collect()
-            } else {
-                match edge_orders(last, cap) {
-                    Some(ks) => ks,
-                    None => break,
-                }
-            };
-            if ks.is_empty() {
-                break;
-            }
-            let (c, k, s, d) = pass(ctx, zh, zl, tol, hmax, &ks, &cost)?;
-            dropped.extend(d);
-            let moved = k != kt;
-            (kt, segs) = (k, s);
-            passes.push(c);
-            // an edge pass that keeps the order it started from has found the least past that edge
-            if i > 0 && !moved {
-                break;
-            }
-        }
-    }
-    Ok(Choice { kt, segs, passes, dropped })
+    let mut sh = ctx.shooting();
+    let s = sh
+        .try_plan_order_search(zh, zl, tol, hmax, &first, bound, refine, EDGE_PASSES, cost)
+        .map_err(|e| format!("plan_auto: {e}"))?;
+    Ok(Choice { kt: s.kt, segs: sh.segs, passes: s.passes, dropped: s.dropped })
 }
 
 /// The estimated cost of a plan at order kt: its steps times `step_cost(kt, w, 0)`
@@ -479,18 +396,15 @@ mod tests {
         let mut table = Vec::new();
         for &k in &ks {
             let t0 = Instant::now();
-            let r = catch_unwind(AssertUnwindSafe(|| {
-                let mut sh = ctx.shooting();
-                sh.plan_segments(&zh, &zl, &Plan { kt: k, tol, hmax });
-                steps_of(&sh.segs)
-            }));
-            match r {
-                Ok(s) => {
+            let mut sh = ctx.shooting();
+            match sh.try_plan_segments(&zh, &zl, &Plan { kt: k, tol, hmax }) {
+                Ok(()) => {
+                    let s = steps_of(&sh.segs);
                     let n: usize = s.iter().sum();
                     println!("  order {k:3}: {n:6} steps {s:?} ({:.1} s)", t0.elapsed().as_secs_f64());
                     table.push((k, n));
                 }
-                Err(_) => println!("  order {k:3}: overflow (a Taylor coefficient is not finite)"),
+                Err(e) => println!("  order {k:3}: {e}"),
             }
         }
         let mut ok = true;
