@@ -149,7 +149,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
 | 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L; the bounds done (#1135): the phase, the transport's cancellation, the Laplace bound and Gronwall with r(0) = 0; not the existence, U's structure or Lemma B6(M) | medium |
-| 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | part A (the identities, the exact split and its cancellation, the r_m bounds, monotonicity and log-convexity, summation by parts): S, done (#1135); part B (the bounds on g_i, the j⁻³ remainder and the summation-by-parts remainder, the F sum): M, needs enclosures of ψ and ζ(k, ·); the numerical σ₁ enclosure stays outside | medium: σ₁ feeds route A3 but is not yet a certificate |
+| 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | part A (the identities, the exact split and its cancellation, the r_m bounds, monotonicity and log-convexity, summation by parts): S, done (#1135); part B (the bounds on g_i, the j⁻³ remainder with C₃ at ω∞, the summation-by-parts remainder with C₂ for J ≥ 800, the F sum in closed form by the digamma series): M, done (#1135); C₃ at other ω and the numerical σ₁ enclosure stay outside | medium: σ₁ feeds route A3 but is not yet a certificate |
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M, done (#1077, `DSS/Krawczyk.lean`, `DSS/M1capd.lean`, `DSS/M1arb.lean`) | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
 | 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
@@ -657,18 +657,58 @@ by the two s-steps. R_j is AmpPar's multiplier sequence, with Mathlib's Γ and �
   with ρ_{j+1} − ρ_j = φ_jρ_j and G = φQ. For ω ≠ 0, Q_j → 0, so the partial sums of Σ_{j≥J} ρ_jG_j and of
   −ρ_JQ_J + Σ_{j≥J+1} ρ_j(Q_{j−1} − Q_j) differ by a term that tends to 0.
 
-Not proved for row 16 (part B, with the r_j work after the paper's rows): the bound on g^{[ν]}_i, the j⁻³ bound on the
-left-out terms with C₃, the summation-by-parts remainder C₂, and the F sum by partial fractions, which need enclosures
-of ψ and the Hurwitz ζ. The numerical σ₁ enclosure stays outside Lean. Controls proved false: r_m is not increasing from
-m = 0, since r₀² = 85/4 > r₁² = 25/2 at ω = 4 (`control_mono_m0`); a bound on ω is needed, since r₁² = 585/16 >
-r₂² = 61/2 at ω = 6 (`control_mono_w`); the log-convexity step fails at l = 0 (`control_logconv_l0`); r_m ≥ m + 1
-fails at ω = 0 (`control_r_ge_one`); and each limit rejects a changed constant (`control_lim_symF`, `control_lim_symG`).
-`review/MustFail1135q.lean` restates all 62 theorems with breaks under the true proof scripts (72 errors). Every
-theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
-`I1135-mac/row16/check_darboux.py`) rebuilds the sequences at 50 digits and R_j with mpmath's Γ and ψ, and tests the
-identities at j ≤ 40 and six ω, the limits at j = 10⁶ and 10⁷, the bounds and monotonicity of r_m on 201 values of
-ω² ≤ 20, log-convexity and the ratio bound for n ≤ 60, and the summation by parts. It shares with the Lean proof the
-definitions and `_sym_tail`'s F and G.
+Controls proved false for part A: r_m is not increasing from m = 0, since r₀² = 85/4 > r₁² = 25/2 at ω = 4
+(`control_mono_m0`); a bound on ω is needed, since r₁² = 585/16 > r₂² = 61/2 at ω = 6 (`control_mono_w`); the
+log-convexity step fails at l = 0 (`control_logconv_l0`); r_m ≥ m + 1 fails at ω = 0 (`control_r_ge_one`); and each
+limit rejects a changed constant (`control_lim_symF`, `control_lim_symG`). `review/MustFail1135q.lean` restates all 62
+theorems with breaks under the true proof scripts (72 errors). Every theorem uses only propext, Classical.choice and
+Quot.sound. An independent check in mpmath (raw `I1135-mac/row16/check_darboux.py`) rebuilds the sequences at 50 digits
+and R_j with mpmath's Γ and ψ, and tests the identities at j ≤ 40 and six ω, the limits at j = 10⁶ and 10⁷, the bounds
+and monotonicity of r_m on 201 values of ω² ≤ 20, log-convexity and the ratio bound for n ≤ 60, and the summation by
+parts. It shares with the Lean proof the definitions and `_sym_tail`'s F and G.
+
+Row 16's part B is proved in `lean/DSS/DigammaSeries.lean`, `DarbouxSigmaF.lean`, `DarbouxSigmaC.lean` and
+`DarbouxSigmaB.lean` with Mathlib v4.34.1 (#1135), for D_entire.md §6.3–6.4.
+
+- `hasSum_digamma`, `hasSum_digamma_sub`: for Re z > 0, Σ_{n≥0} (1/(n + 1) − 1/(n + z)) = ψ(z) − ψ(1), so ψ(z) − ψ(w) =
+  Σ_{n≥0} (1/(n + w) − 1/(n + z)) for Re z, Re w > 0. On the real ray it follows from log(x − 1) ≤ ψ(x) ≤ log x, the
+  convexity of log Γ (`lg_deriv_bounds`), and on the half-plane from the identity theorem.
+- `symF_ND`, `symF_pf`, `rc_sum`, `hasSum_F`: F = N/D has five simple poles q_c = c/2 − iω/2, c = −2, …, 2, so
+  F(j) = Σ_c r_c/(j − q_c) with r_c = iN(q_c)/(4P_c), and Σ_c r_c = 0 (§6.2's cancellation). For J ≥ 2 and every real
+  ω, Σ_{j≥J} F(j) = −Σ_c r_c(ψ(J − q_c) − ψ(J)). The poles are simple, so §6.4's ζ(k, J − p) terms do not occur for F.
+- `G2r_eq`, `sbp2_tail`: the two passes in closed form, G⁽²⁾_m = (i/8)m¹⁰N⁽²⁾(1/m)/D⁽²⁾ with u = iω,
+  D⁽²⁾ = −u²(4m − 5)(4m − 1)²(4m + 3)² ∏_{c=0}^{6}(2m − u − c) and N⁽²⁾ of degree 10 in m with integer coefficients.
+  For ω ≠ 0 the partial sums of Σ_{j≥J} ρ_jG_j and of −ρ_JQ_J − ρ_{J+1}Q⁽¹⁾_{J+1} + Σ_{j≥J+2} ρ_jG⁽²⁾_j differ by a term
+  that tends to 0.
+- `G2_le`, `tail_le`, `sum_rhoG`, `sum_rhoG_omega`: C₂ = 1/40. |G⁽²⁾_j| ≤ (1/40)/j² for 3.78 ≤ ω ≤ 3.87 and j ≥ 802,
+  so for J ≥ 800 the last sum converges with norm at most (1/40)/(J + 1). The interval holds 0.99 ω∞ to 1.01 ω∞, the ω
+  of §6.5's table.
+- `lapse`, `norm_g_le`: Σ_{i≤n} t_it_{n−i} ≤ (2 + t₁)t_n for ω² ≤ 20, so |g^{[0]}_i| + |g^{[2]}_i| ≤ γt_{i−1}/i with
+  γ = 3(2 + t₁)/8 (§6.3's first consequence, summed over ν).
+- `rest_le`, `C3`, `rest_sum`, `rest_tsum`: |r_j/T_{j+1}| ≤ B(1/j)/j³ for j ≥ 10 and ω² ≤ 20, with B (`Bx`) the
+  rational function of `exact_sigma.remainder_sup`. At ω∞, B's factor-wise upper end on x ∈ [0, 1/800] is at most
+  110.3 (`BHi_800`), so j³|r_j/T_{j+1}| ≤ C₃ = 110.3 for j ≥ 800, and Σ_{j≥J} |r_j/T_{j+1}| converges with sum at most
+  C₃/(2(J − 1)²) for J ≥ 800.
+
+Not proved for row 16: C₃ at ω other than ω∞ (the constants that bound t₁, t₂, t₃ are ω∞'s), so §6.5's rows at 0.99 ω∞
+and 1.01 ω∞ have C₂ in Lean but not C₃; C₂ below J = 800, where this bound gives 0.0277 at J = 200
+(`control_J200`) and §6.5's J = 200 row rests on exact_sigma's interval evaluation; and the numerical σ₁ enclosures
+of §6.5 (arb values of ψ and the finite sums to J), which stay outside Lean. Controls proved false: ψ(1) ≠ 0
+(`control_digamma_one`); the lower convexity bound is not an upper bound (`control_bound_flip`); Σ 1/(n + 1) diverges,
+so the compensating term is needed (`control_no_compensator`); r_0 = 3/2 at ω = 2, so `rc_sum` is a cancellation
+(`control_rc0`); the poles are not at c/2 + iω/2 (`control_pole_sign`); J ≥ 2 is needed (`control_J_one`); D⁽²⁾ needs
+its factor 4m − 5 (`control_D2_factor`); no ω-free lower bound on |D⁽²⁾| holds (`control_D2_w0`); the bound does not
+give 1/40 at J = 200 (`control_J200`); the lapse factor 2 + t₁ cannot be 1 + t₁ (`control_lapse`); 110.2 is not a bound
+at X = 1/800 (`control_BHi_1102`), and 110.3 is not one at X = 1/400 (`control_BHi_400`); and the tail needs the
+2(J − 1)² of the telescope (`control_tail`). `review/MustFail1135u.lean` and `review/MustFail1135v.lean` restate all
+99 theorems (62 and 37) with breaks under the true proof scripts (64 and 41 errors; two files, since Lean's frontend
+stops at 100 errors). Every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1135u.lean`). An
+independent check in mpmath and sympy (raw `I1135-mac/row16b/check_row16b.py`) computes r_j/T_{j+1} term by term from
+the sequences against B(1/j)/j³ on seven ω with ω² ≤ 20 and 10 ≤ j ≤ 200 and at ω∞ to j = 800, sums F by mpmath's
+nsum against the closed form at five J and three ω, repeats the two passes in exact arithmetic against `G2r_eq` at 12
+rational points, tests the finite two-pass identity, and bounds j²|G⁽²⁾_j| for j ≥ 802 on 41 ω in [3.78, 3.87]. It
+shares with the Lean proof the transcribed B, the rows of N⁽²⁾ (read from `DarbouxSigmaC.lean`) and `_sym_tail`'s F
+and G. Its five mutations (B/50, a pole's sign, one coefficient of N⁽²⁾, a boundary term's sign, C₂ = 1/50) each fail.
 
 Row 15 is proved in `lean/DSS/LemmaB6P.lean` with Mathlib v4.34.1 (#1135), for the bounds in Lemma B6′ of
 C_selection §12 and paper/math (Lemma B6′), for real n ≥ 0, t₀ < 1 and any normed space of components.
