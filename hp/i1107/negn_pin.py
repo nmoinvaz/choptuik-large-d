@@ -30,6 +30,10 @@ point whose pinned solve stays above --facc, or whose start leaves the residual'
 (the second retry from the last state, a predictor of degree 0), at most twice; then the march stops (why =
 pin_fail). Every pinned solve is a row of OUT/<tag>.csv (n, rDF, rD, max|F|, the pinned Delta, ...).
 
+--pin0: before the first step, a pinned solve at the start state's own e (step 0, Delta = series there), so that the
+march leaves from the series' member of the family and not from the one a free march drifted to; the march stops
+(why = pin0_fail) if it is not accepted.
+
 --check STATE --shift X: one pinned solve at a stored state with Delta = Delta(state) + X, judged by the bar; exit 0 if
 visible, 1 if not. The controls: an e > 0 solve (Delta determined) must pass, and a state on the n < 0 family (Delta
 free, NEG_N.md 2.7) must fail.
@@ -215,6 +219,7 @@ def main():
     ap.add_argument("--check", default=None, help="one pinned solve at this stored state, judged by the bar")
     ap.add_argument("--shift", type=float, default=0.0, help="with --check: Delta(state) + shift")
     ap.add_argument("--mutate_series", type=float, default=0.0, help="control: pin to series + this")
+    ap.add_argument("--pin0", action="store_true", help="first a pinned solve at the start's own e (step 0)")
     a = ap.parse_args()
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, a.tag + ".jsonl"))
@@ -246,7 +251,21 @@ def main():
                         vis_bar=a.vis_bar, mutate_series=a.mutate_series, code=code)))
     jac = Jac(prob, a.procs, rel=a.jstep)
     e_cur, de, step, why, tries, fac = pts[-1][0], a.de, 0, "e_stop", 0, None
-    while sgn * (a.e_stop - e_cur) > 1e-15:
+    if a.pin0:  # the start's own e first, Delta = series: the march then leaves from the series' member of the family
+        z, e_dd, prob.kr = st[-1][2], st[-1][3], st[-1][4]
+        d_pin = series(A, e_cur) + a.mutate_series
+        z, nF, info, fac = pinned_solve(prob, jac, z, e_dd, d_pin, a, log)
+        csv_row(csv_path, **row(a, 0, nF <= a.facc, e_cur, prob.kr, d_pin, nF, info, code))
+        log(json.dumps(dict(pin0=e_cur, Delta_from=mp.nstr(prob.delta(st[-1][2]), 22), Delta=mp.nstr(d_pin, 22), F=nF,
+                            **info)))
+        if nF > a.facc:
+            why = "pin0_fail"
+        else:
+            save_state(a.out, a.tag, 0, 0, z, e_dd, prob.kr)
+            pts = [(e_cur, (z[0][:iD + 1].copy(), z[1][:iD + 1].copy()))]
+            if info["rDF"] >= a.vis_bar:
+                why = "visible"
+    while why == "e_stop" and sgn * (a.e_stop - e_cur) > 1e-15:
         e_t = e_cur + sgn * de
         if sgn * (e_t - a.e_stop) > 0:
             e_t = a.e_stop
