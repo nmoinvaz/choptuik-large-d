@@ -13,6 +13,7 @@ sets). `--vars=e` is the record's path bit for bit. The radius r of the cut is 0
 | `run_real.sh`, `run_real_s40.sh` | the real fits on the raw-data repository's ladder records |
 | `collate_planted.py`, `collate_real.py` | tables from the JSONs |
 | `compare_prediction.py` | the prediction against the measured planted runs |
+| `criteria.py` | the posted pass criteria evaluated on the runs (exit 1 when one fails as posted) |
 | `collate_csv.py`, `wfit.csv` | every number below in one CSV |
 
 Truths: B@r a branch point at −r added to T1; P@ep a pole at +ep added to T1 (the positive-axis control). The raw
