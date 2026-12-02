@@ -209,7 +209,7 @@ def lowD_limits():
            ("exponent 0.3 at 3.02", sl(3.02), 1.88, 0.01, txt),
            ("exponent 0.3 at 3.005", sl(3.005), 1.24, 0.01, txt),
            ("Eq. (110) as quoted", e["a"], 3.88, 1e-9, [("README.md", "Δ ≈ 3.88 (D − 3)^0.15")]),
-           ("Bland 2007 point as cited", lim["Bland2007_D3.02"]["Delta"], 0.1379, 1e-9, [("README.md", "Δ = 0.1379 ± 0.0042")])]
+           ("Bland 2007 point, thesis Table 4.4", lim["Bland2007_D3.02"]["Delta"], 2.083, 1e-9, [("README.md", "Δ = 2.083 ± 0.024")])]
     if t105:
         out.append(("T105 Delta at 3.04375 (M %s)" % t105[-1][1], float(t105[-1][2]) + float(t105[-1][3]), 2.436459, 1e-6,
                     [("README.md", "the T105 leg, M = 384, Δ = 2.436459")]))

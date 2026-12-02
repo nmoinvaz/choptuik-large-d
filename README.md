@@ -420,9 +420,10 @@ finite Δ(3). Where they part:
 | 3.02 | 2.20 | 2.16 | 1.88 |
 | 3.005 | 1.96 | 1.75 | 1.24 |
 
-A converged point at 3.02 separates them at the 2% level. Ecker et al. also cite a point from Bland's thesis at
-D = 3.02, Δ = 0.1379 ± 0.0042 (not verified in the thesis itself). It lies far below every reading and would need a
-resolution no 2007 code had.
+A converged point at 3.02 separates them at the 2% level. Bland's thesis (2007) has one evolution below the
+sonic closing: at D = 3.02, Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below the analytic
+continuation of our Δ(D), 2.2033, and above the closing his values agree with ours within 1.7 of his error bars
+([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
 
 ![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.145 at 3.044, while a power law would hold it constant](hp/lowD_logslope.svg)
 

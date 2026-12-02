@@ -5,6 +5,6 @@
   "EEGJ2026_scaling": {"form": "Delta ~ (D - 3)^alpha", "alpha": 0.3,
                        "note": "the scaling-regime estimate alpha = delta - beta with delta ~ 0.6, beta ~ 0.3 (Eqs. 111-115); the authors say D = 3.05 is not close enough to confirm it"},
   "EEGJ2026_D3.05": {"D": 3.05, "Delta": 2.48, "gamma": 0.16, "note": "the values the text quotes for its lowest dimension (Sections 8.2, 8.3), two digits"},
-  "Bland2007_D3.02": {"D": 3.02, "Delta": 0.1379, "err": 0.0042,
-                      "note": "Bland's thesis (2007) point as cited in EEGJ2026 Section 6.2; the thesis itself has not been read for it: (unverified)"}
+  "Bland2007_D3.02": {"D": 3.02, "Delta": 2.083, "err": 0.024, "gamma": 0.1379, "gamma_err": 0.0042,
+                      "note": "Bland's thesis (2007), Table 4.4, p. 149, read 2026-12-02 (#1152, notes/LOW_D_BELOW.md): an evolution, a sine fit to the central field; the errors are fit errors"}
 }

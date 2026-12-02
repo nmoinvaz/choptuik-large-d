@@ -93,7 +93,7 @@ def panel(svg, X, y, W, H, s_max, y_max, pts, rd, lim, t100, zoom):
     sb = math.sqrt(bl["D"] - 3)
     if sb <= s_max:
         svg.line(xm(sb), ym(bl["Delta"] - bl["err"]), xm(sb), ym(bl["Delta"] + bl["err"]), SERIES[4], width=2)
-        marker(svg, "diamond", xm(sb), ym(bl["Delta"]), SERIES[4], f"Bland 2007 as cited by Ecker et al. (unverified): D = {bl['D']}, Δ = {bl['Delta']} ± {bl['err']}")
+        marker(svg, "diamond", xm(sb), ym(bl["Delta"]), SERIES[4], f"Bland 2007, thesis Table 4.4: D = {bl['D']}, Δ = {bl['Delta']} ± {bl['err']}")
     return xm, ym, sb, sp
 
 
@@ -119,7 +119,7 @@ def main():
     callout(svg, xm(math.sqrt(Dt - 3)), ym(ours), f"at D = {Dt}: ours {ours:.2f}", dx=40, dy=-60)
     callout(svg, xm(math.sqrt(Dt - 3)), ym(e110), f"power law {e110:.2f}", dx=60, dy=40)
     bl = lim["Bland2007_D3.02"]
-    callout(svg, xm(sb), ym(bl["Delta"]), f"Bland 2007 as cited: D = {bl['D']}, Δ = {bl['Delta']}", dx=-30, dy=-60)
+    callout(svg, xm(sb), ym(bl["Delta"]), f"Bland 2007: D = {bl['D']}, Δ = {bl['Delta']}", dx=-30, dy=-60)
     legend(svg, X2 + W2, y - 30, [("ours, resolved (circles) and T100 (square)", SERIES[0]), ("ours: " + rd["ours"][0], SERIES[-1]),
                                   ("Ecker et al. Eq. (110): 3.88 (D − 3)^0.15", SERIES[2])])
     legend(svg, X2 + W2, y - 10, [("their scaling exponent 0.3, through D = 3.05", SERIES[3]), ("Ecker et al., D = 3.05 (triangle)", SERIES[2]),
