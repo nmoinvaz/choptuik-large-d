@@ -925,6 +925,29 @@ theorem neg_one_term_not_small (x : ℝ) (s : ℂ) :
   rw [div_lt_iff₀ hW] at hkE
   linarith
 
+/-- The two terms are conjugate under s ↦ s̄: the ℓ = −1 term at s̄ is the conjugate of the ℓ = 0 term at s.
+So for μω < 0 the dominant term is the ℓ = −1 one, the conjugate of the μω > 0 statement. -/
+theorem term_conj (x : ℝ) (s k : ℂ) (hk : k.im = 0) :
+    Kc ((starRingEnd ℂ) s) (-1) * tau x (-1) ^ (-(k + (starRingEnd ℂ) s + 1 / 2)) =
+      (starRingEnd ℂ) (Kc s 0 * tau x 0 ^ (-(k + s + 1 / 2))) := by
+  have hk' : (starRingEnd ℂ) k = k := Complex.conj_eq_iff_im.2 hk
+  have hc2 : (starRingEnd ℂ) 2 = 2 := map_ofNat _ 2
+  have hw : -(k + (starRingEnd ℂ) s + 1 / 2) = (starRingEnd ℂ) (-(k + s + 1 / 2)) := by
+    simp [hk', hc2]
+  have h2arg : (2 : ℂ).arg ≠ Real.pi := by
+    rw [show (2 : ℂ) = ((2 : ℝ) : ℂ) by norm_num, Complex.arg_ofReal_of_nonneg (by norm_num)]
+    exact Real.pi_ne_zero.symm
+  have h2 : (2 : ℂ) ^ (-(starRingEnd ℂ) s - 1 / 2) = (starRingEnd ℂ) ((2 : ℂ) ^ (-s - 1 / 2)) := by
+    have : -(starRingEnd ℂ) s - 1 / 2 = (starRingEnd ℂ) (-s - 1 / 2) := by simp [hc2]
+    rw [this, cpow_conj _ _ h2arg, hc2]
+  have he : Complex.exp (-(2 * ((-1 : ℤ) : ℂ) + 1) * (Real.pi * I) * (1 + (starRingEnd ℂ) s)) =
+      (starRingEnd ℂ) (Complex.exp (-(2 * ((0 : ℤ) : ℂ) + 1) * (Real.pi * I) * (1 + s))) := by
+    rw [← Complex.exp_conj]; congr 1
+    simp only [map_mul, map_neg, map_add, map_one, map_zero, Complex.conj_ofReal, Complex.conj_I, hc2, Int.cast_zero,
+      Int.cast_neg, Int.cast_one]
+    ring
+  rw [Kc, Kc, he, h2, hw, cpow_conj _ _ (tau_arg_ne_pi x (-1)), ← tau_zero_conj, map_mul, map_mul]
+
 /-- Control: the ℓ = 0 term does not dominate for every s = iμω: for Im s < 0 the weight exceeds 1. -/
 theorem control_mu_neg (x : ℝ) :
     ¬ ∀ s : ℂ, s.re = 0 → s.im ≠ 0 → Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) < 1 := by
