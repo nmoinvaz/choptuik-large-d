@@ -13,8 +13,8 @@ matrix, Nyquist mode zeroed). Here every operation is in double-double (multidou
 the centre series (x = 0, regular branch, order kc) and the horizon series (u = 1 - x, regular branch, order ks) are
 summed at the matching point xm (a dyadic, so that u = 1 - xm is exact), with no integration between them.
 
-Unknowns z (half grids): P1 (M), c0 (M), M_h (M), Delta, [W = 2^-kr U_kr (M), at e < 0]. Rows: P, M, c of the two sides
-at xm (M each), the phase row sum_j P1(th_j) sin(th_j) = 0, [the resonance row 2^-kr (c0 (kr + n - 1) U_kr - RHS_kr)
+Unknowns z (half grids): P1 (M), c0 (M), M_h (M), Delta, [W = xm^kr U_kr (M), at e < 0]. Rows: P, M, c of the two sides
+at xm (M each), the phase row sum_j P1(th_j) sin(th_j) = 0, [the resonance row xm^kr (c0 (kr + n - 1) U_kr - RHS_kr)
 (M)], kr the even order nearest 1 - n (negn_derive.py check 4).
 
 With jP (Galerkin truncation of P1): P1 = B a, B the orthonormal half-grid basis sqrt(2/M) (cos j th, sin j th) of the
@@ -180,8 +180,8 @@ class ProblemDD:
         c0 = sl(nP, nP + M)
         Mh = sl(nP + M, iD)
         Delta = (z[0][iD], z[1][iD])
-        # the unknown is 2^-kr U_kr, of the size of the order-kr term at x = 1/2
-        W = Q.scale(sl(iD + 1, iD + 1 + M), 2.0 ** self.kr) if self.kr is not None else None
+        # the unknown is xm^kr U_kr (wscale)
+        W = Q.scale(sl(iD + 1, iD + 1 + M), 1.0 / self.wscale(self.kr)) if self.kr is not None else None
         return P1, c0, Mh, Delta, W
 
     def coeffs(self, e):
@@ -456,6 +456,11 @@ class ProblemDD:
         self.tail_r, self.canc_r = tail, canc
         return Ph, Mhh, Ch
 
+    def wscale(self, kr):
+        """the unknown is W = xm^kr U_kr, the size of the order-kr term at the matching point, and the resonance row is
+        scaled alike (2^-kr, a radius of 1/2, left the row at 4e9 at e = -0.02, where the centre radius is 0.3)"""
+        return self.xm ** kr
+
     def switch_kr(self, z, e, kr_new):
         """z in the layout of self.kr -> z in the layout of kr_new (the same solution: U_kr_new read off the centre
         series); sets self.kr"""
@@ -468,7 +473,7 @@ class ProblemDD:
         self.kr = kr_new
         if kr_new is None:
             return base
-        Uk = Q.scale(Q.take(Sc["U"], kr_new), 2.0 ** -kr_new)
+        Uk = Q.scale(Q.take(Sc["U"], kr_new), self.wscale(kr_new))
         return (np.concatenate([base[0], Uk[0][:M]]), np.concatenate([base[1], Uk[1][:M]]))
 
     # ---- the residual -----------------------------------------------------------------------------------------------
@@ -493,7 +498,7 @@ class ProblemDD:
         rows.append((np.atleast_1d(ph[0]), np.atleast_1d(ph[1])))
         if self.kr is not None:
             krn = Q.add(n, Q.dd(self.kr - 1.0))
-            rows.append(h(Q.scale(Q.sub(Q.mul(Q.mul(c0, krn), W), Sc["res"]), 2.0 ** -self.kr)))
+            rows.append(h(Q.scale(Q.sub(Q.mul(Q.mul(c0, krn), W), Sc["res"]), self.wscale(self.kr))))
         F = (np.concatenate([r[0] for r in rows]), np.concatenate([r[1] for r in rows]))
         if diag:
             dg = dict(tail_c=tail_c, tail_h=tail_h, canc_c=self.canc_c, canc_h=self.canc_h)
