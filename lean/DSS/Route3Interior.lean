@@ -27,7 +27,7 @@ evidence: raw I1135-mac/rj), the certified sups S_λ and the weight W of B6.
 
 Controls, false statements proved false: `control_label_only`, `control_LWx`, `control_P_one` and `control_nu_one`.
 
-In progress (#1135): so far the definitions, `sumA`, `sumB`, `sumC`, `norm_X_le`, `norm_lapG_le` and `norm_bI_le`.
+In progress (#1135): everything above but the controls.
 -/
 
 namespace DSS.Route3Interior
@@ -438,6 +438,241 @@ theorem norm_bI_le (w : ℝ) (hw0 : 0 ≤ w) (hw : w ^ 2 ≤ 20) {c : ℂ} {cb :
   refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) T3).trans ?_)
   refine (add_le_add (add_le_add T1 T2) le_rfl).trans (le_of_eq ?_)
   ring
+
+
+/-! ## The triples (B3's first sentence) -/
+
+theorem mem_trip {nu mu : ℝ} {τ : Fin 3 × Fin 3 × Fin 3} :
+    τ ∈ trip nu mu ↔ lab mu τ.1 + lab mu τ.2.1 + lab mu τ.2.2 = nu ∧ deg τ.1 + deg τ.2.1 + deg τ.2.2 = 1 := by
+  simp [trip]
+
+/-- **B3, μ = ν − 2.** The triples are (+1, +1, ν − 2) in its three orders. -/
+theorem trip_minus (nu : ℝ) : trip nu (nu - 2) = {(0, 0, 2), (0, 2, 0), (2, 0, 0)} := by
+  ext ⟨a, b, c⟩
+  rw [mem_trip]
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> simp [lab, deg] <;> first | ring1 | (intro h; linarith)
+
+/-- **B3, μ = ν.** The triples are (+1, −1, ν) in its six orders. -/
+theorem trip_zero (nu : ℝ) : trip nu nu = {(0, 1, 2), (1, 0, 2), (0, 2, 1), (1, 2, 0), (2, 0, 1), (2, 1, 0)} := by
+  ext ⟨a, b, c⟩
+  rw [mem_trip]
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> simp [lab, deg] <;> first | ring1 | (intro h; linarith)
+
+/-- **B3, μ = ν + 2.** The triples are (−1, −1, ν + 2) in its three orders. -/
+theorem trip_plus (nu : ℝ) : trip nu (nu + 2) = {(1, 1, 2), (1, 2, 1), (2, 1, 1)} := by
+  ext ⟨a, b, c⟩
+  rw [mem_trip]
+  fin_cases a <;> fin_cases b <;> fin_cases c <;> simp [lab, deg] <;> first | ring1 | (intro h; linarith)
+
+theorem card_trip_minus (nu : ℝ) : (trip nu (nu - 2)).card = 3 := by rw [trip_minus]; decide
+
+theorem card_trip_zero (nu : ℝ) : (trip nu nu).card = 6 := by rw [trip_zero]; decide
+
+theorem card_trip_plus (nu : ℝ) : (trip nu (nu + 2)).card = 3 := by rw [trip_plus]; decide
+
+/-! ## B5: the grouping into CrTot -/
+
+/-- PA(Ω) ≤ 3(A(L) + g(1 + Ω) I₁) for Ωx ≤ L, with A of `CrTot` at LWx = L and g = (2 + t₁)/8. -/
+theorem PA_le {om x t1 t2 t3 L : ℝ} (h1 : 0 < t1) (h2 : 0 < t2) (h3 : 0 < t3) (hx0 : 0 ≤ x)
+    (hx1 : x ≤ 1 / 10) (hL : om * x ≤ L) :
+    PA om t1 t2 t3 x ≤ 3 * ((2 + t1) / 8 / 3 * t2 * (2 - 5 * x + L) * iv x 3
+      + (2 + t1) / 8 / 4 * t3 * (2 + L) * (1 - 6 * x) * iv x 4
+      + (2 + t1) / 8 * t2 * (5 * x + L) * x / (1 - 2 * x) * iv x 3
+      + (2 + t1) / 8 * t1 * (3 * x + L) / (1 - x) * iv x 2 + (2 + t1) / 8 * (1 + om) * iv x 1) := by
+  have i2 := (invk_le x hx0 hx1 2 (by norm_num)).1
+  have i3 := (invk_le x hx0 hx1 3 (by norm_num)).1
+  have i4 := (invk_le x hx0 hx1 4 (by norm_num)).1
+  have s6 : 0 ≤ 1 - 6 * x := by linarith
+  have s2 : 0 < 1 - 2 * x := by linarith
+  have s1 : 0 < 1 - x := by linarith
+  have hQ : 0 ≤ (2 + t1) / 8 * t2 * iv x 3 + 3 * ((2 + t1) / 8) / 4 * t3 * iv x 4 * (1 - 6 * x)
+      + 3 * ((2 + t1) / 8) * t2 * x / (1 - 2 * x) * iv x 3 + 3 * ((2 + t1) / 8) * t1 / (1 - x) * iv x 2 := by
+    positivity
+  have hd : 0 ≤ L - om * x := by linarith
+  have e : 3 * ((2 + t1) / 8 / 3 * t2 * (2 - 5 * x + L) * iv x 3
+      + (2 + t1) / 8 / 4 * t3 * (2 + L) * (1 - 6 * x) * iv x 4
+      + (2 + t1) / 8 * t2 * (5 * x + L) * x / (1 - 2 * x) * iv x 3
+      + (2 + t1) / 8 * t1 * (3 * x + L) / (1 - x) * iv x 2 + (2 + t1) / 8 * (1 + om) * iv x 1)
+      - PA om t1 t2 t3 x = (L - om * x) * ((2 + t1) / 8 * t2 * iv x 3
+        + 3 * ((2 + t1) / 8) / 4 * t3 * iv x 4 * (1 - 6 * x)
+        + 3 * ((2 + t1) / 8) * t2 * x / (1 - 2 * x) * iv x 3 + 3 * ((2 + t1) / 8) * t1 / (1 - x) * iv x 2) := by
+    unfold PA gam; ring
+  nlinarith [mul_nonneg hd hQ]
+
+/-- **B5's arithmetic.** x³(c̄ PA((ν + 2)ω) + PB + PC)/3 ≤ CrTot(1, 2, ω, t₁, t₂, t₃, x) ν x² at x = 1/j, with
+c̄ = B4's bound at κ = 2, for ω ≥ 0, ν ≥ 3 and j ≥ max(2ν, 10). The step (ν + 2)ωx ≤ (1/2 + 2x)ω = LWx uses 2ν ≤ j,
+and ν/3 ≥ 1 covers the remaining terms. -/
+theorem arith (w nu : ℝ) (hw0 : 0 ≤ w) (hnu : 3 ≤ nu) {j : ℕ} (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) :
+    (1 / (j : ℝ)) ^ 3 * ((2 + 2 * (1 / (j : ℝ)) + w / 2) / (4 * (1 + 1 / (j : ℝ)))
+        * PA ((nu + 2) * w) (t w 1) (t w 2) (t w 3) (1 / j) + PB (t w 1) (t w 2) (t w 3) (1 / j)
+        + PC (t w 1) (t w 2) (1 / j)) / 3
+      ≤ CrTot 1 2 w (t w 1) (t w 2) (t w 3) (1 / j) * nu / (j : ℝ) ^ 2 := by
+  have hJ : (10 : ℝ) ≤ j := by exact_mod_cast hj
+  have hJ0 : (0 : ℝ) < j := by linarith
+  have hx0 : 0 ≤ 1 / (j : ℝ) := by positivity
+  have hx1 : 1 / (j : ℝ) ≤ 1 / 10 := one_div_le_one_div_of_le (by norm_num) hJ
+  have hnx : (nu + 2) * w * (1 / (j : ℝ)) ≤ (1 / 2 + 2 * (1 / (j : ℝ))) * w := by
+    have : nu * (1 / (j : ℝ)) ≤ 1 / 2 := by rw [mul_one_div, div_le_iff₀ hJ0]; linarith
+    nlinarith
+  rw [div_eq_mul_inv _ ((j : ℝ) ^ 2), show ((j : ℝ) ^ 2)⁻¹ = (1 / (j : ℝ)) ^ 2 by rw [one_div, inv_pow]]
+  have hPA := PA_le (t_pos w 1) (t_pos w 2) (t_pos w 3) hx0 hx1 hnx
+  have h1 := t_pos w 1
+  have h2 := t_pos w 2
+  have h3 := t_pos w 3
+  generalize 1 / (j : ℝ) = x at *
+  generalize t w 1 = t1 at *
+  generalize t w 2 = t2 at *
+  generalize t w 3 = t3 at *
+  have i1 := (invk_le x hx0 hx1 1 (by norm_num)).1
+  have i2 := (invk_le x hx0 hx1 2 (by norm_num)).1
+  have i3 := (invk_le x hx0 hx1 3 (by norm_num)).1
+  have i4 := (invk_le x hx0 hx1 4 (by norm_num)).1
+  have s6 : 0 ≤ 1 - 6 * x := by linarith
+  have s5 : 0 ≤ 1 - 5 * x := by linarith
+  have s3 : 0 ≤ 1 - 3 * x := by linarith
+  have s2 : 0 < 1 - 2 * x := by linarith
+  have s1 : 0 < 1 - x := by linarith
+  have sA : 0 ≤ 2 - 5 * x + (1 / 2 + 2 * x) * w := by nlinarith
+  have hPB : PB t1 t2 t3 x = 3 * ((2 + t1) / 8 / 3 * t2 * iv x 2 + (2 + t1) / 8 / 4 * t3 * (1 - 5 * x) * iv x 3
+      + (2 + t1) / 8 * t2 * x / (1 - x) * iv x 2 + (2 + t1) / 8 * t1 * iv x 1) := by
+    unfold PB gam; ring
+  have hPC : PC t1 t2 x = 3 * ((2 * t1 * iv x 1 + (1 - 3 * x) * t2 * iv x 2) / (8 * (1 + x))) := by
+    unfold PC; field_simp
+  have eR : CrTot 1 2 w t1 t2 t3 x = x / 3 * ((2 + 2 * x + w / 2) / (4 * (1 + x))
+      * ((2 + t1) / 8 / 3 * t2 * (2 - 5 * x + (1 / 2 + 2 * x) * w) * iv x 3
+        + (2 + t1) / 8 / 4 * t3 * (2 + (1 / 2 + 2 * x) * w) * (1 - 6 * x) * iv x 4
+        + (2 + t1) / 8 * t2 * (5 * x + (1 / 2 + 2 * x) * w) * x / (1 - 2 * x) * iv x 3
+        + (2 + t1) / 8 * t1 * (3 * x + (1 / 2 + 2 * x) * w) / (1 - x) * iv x 2)
+      + ((2 + t1) / 8 / 3 * t2 * iv x 2 + (2 + t1) / 8 / 4 * t3 * (1 - 5 * x) * iv x 3
+        + (2 + t1) / 8 * t2 * x / (1 - x) * iv x 2 + (2 + t1) / 8 * t1 * iv x 1)
+      + (2 * t1 * iv x 1 + (1 - 3 * x) * t2 * iv x 2) / (8 * (1 + x)))
+      + (2 + 2 * x + w / 2) / (4 * (1 + x)) * ((2 + t1) / 8 * iv x 1 * (x / 3 + 5 * x * w / 3)) := by
+    simp only [CrTot]; ring
+  have hE1 : 0 ≤ (2 + 2 * x + w / 2) / (4 * (1 + x))
+      * ((2 + t1) / 8 / 3 * t2 * (2 - 5 * x + (1 / 2 + 2 * x) * w) * iv x 3
+        + (2 + t1) / 8 / 4 * t3 * (2 + (1 / 2 + 2 * x) * w) * (1 - 6 * x) * iv x 4
+        + (2 + t1) / 8 * t2 * (5 * x + (1 / 2 + 2 * x) * w) * x / (1 - 2 * x) * iv x 3
+        + (2 + t1) / 8 * t1 * (3 * x + (1 / 2 + 2 * x) * w) / (1 - x) * iv x 2)
+      + ((2 + t1) / 8 / 3 * t2 * iv x 2 + (2 + t1) / 8 / 4 * t3 * (1 - 5 * x) * iv x 3
+        + (2 + t1) / 8 * t2 * x / (1 - x) * iv x 2 + (2 + t1) / 8 * t1 * iv x 1)
+      + (2 * t1 * iv x 1 + (1 - 3 * x) * t2 * iv x 2) / (8 * (1 + x)) := by positivity
+  have hc : 0 ≤ (2 + 2 * x + w / 2) / (4 * (1 + x)) * ((2 + t1) / 8) * iv x 1 := by positivity
+  have hcb : 0 ≤ (2 + 2 * x + w / 2) / (4 * (1 + x)) := by positivity
+  rw [hPB, hPC, eR]
+  have hx3 : 0 ≤ x ^ 3 := by positivity
+  have q1 := mul_nonneg (mul_nonneg hx3 hE1) (sub_nonneg.2 hnu)
+  have q2 := mul_nonneg (mul_nonneg hx3 hc) (mul_nonneg (sub_nonneg.2 hnu) (by linarith : (0 : ℝ) ≤ 1 + 2 * w))
+  have hPA' := mul_le_mul_of_nonneg_left hPA (mul_nonneg hx3 hcb)
+  linarith [q1, q2, hPA']
+
+/-- **B3 + B5.** |r_j| ≤ CrTot(n_τ, 2, ω, t₁, t₂, t₃, 1/j) ν P |p|/j², n_τ the number of triples, for real ω ≥ 0 with
+ω² ≤ 20, ν ≥ 3, |μ| ≤ ν + 2, j ≥ max(2ν, 10) and |ρ^μ_l| ≤ P for l ≤ j + 1. -/
+theorem rint_le (w : ℝ) (hw0 : 0 ≤ w) (hw : w ^ 2 ≤ 20) {nu mu P : ℝ} (p : ℂ) (hnu : 3 ≤ nu)
+    (hmu : |mu| ≤ nu + 2) {j : ℕ} (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) (hP : ∀ l ≤ j + 1, ‖rho w mu nu l‖ ≤ P) :
+    ‖rint w nu mu p j‖
+      ≤ CrTot (trip nu mu).card 2 w (t w 1) (t w 2) (t w 3) (1 / j) * nu * P * ‖p‖ / (j : ℝ) ^ 2 := by
+  have hJ : (10 : ℝ) ≤ j := by exact_mod_cast hj
+  have hJ0 : (0 : ℝ) < j := by linarith
+  have hnu1 : 1 ≤ |nu| := by rw [abs_of_nonneg (show (0 : ℝ) ≤ nu by linarith)]; linarith
+  have hP0 : 0 ≤ P := (norm_nonneg _).trans (hP 0 (Nat.zero_le _))
+  have hTN : 0 < ‖T w nu (j + 1)‖ := norm_pos_iff.2 (T_ne w nu (j + 1))
+  have htN := t_pos w (j + 1)
+  have hcj := B4_c w nu j 2 hw0 (by linarith) (by norm_num) hJ0 hjn
+  have hlab : ∀ i, |lab mu i| ≤ nu + 2 := by
+    intro i; fin_cases i <;> simp [lab] <;> linarith
+  have hX : ∀ i, ∀ l ≤ j, ‖X w mu p i l‖ ≤ (‖p‖ * P * ‖T w nu (j + 1)‖ / t w (j + 1)) ^ deg i * t w l :=
+    fun i l hl => norm_X_le w nu mu P p hnu1 hP i (by omega)
+  have hb : ∀ τ ∈ trip nu mu,
+      ‖bI (cj w nu j) w (lab mu τ.2.2) (X w mu p τ.1) (X w mu p τ.2.1) (X w mu p τ.2.2) j‖
+        ≤ ‖p‖ * P * ‖T w nu (j + 1)‖ / t w (j + 1) / 3 * (t w (j + 1) * ((1 / (j : ℝ)) ^ 3
+          * ((2 + 2 * (1 / (j : ℝ)) + w / 2) / (4 * (1 + 1 / (j : ℝ)))
+            * PA ((nu + 2) * w) (t w 1) (t w 2) (t w 3) (1 / j) + PB (t w 1) (t w 2) (t w 3) (1 / j)
+            + PC (t w 1) (t w 2) (1 / j)))) := by
+    intro τ hτ
+    have h := norm_bI_le w hw0 hw hcj (hlab τ.2.2) hj (hX τ.1) (hX τ.2.1) (hX τ.2.2)
+    rwa [← pow_add, ← pow_add, (mem_trip.1 hτ).2, pow_one] at h
+  have hA := arith w nu hw0 hnu hj hjn
+  have hCr : CrTot ((trip nu mu).card : ℝ) 2 w (t w 1) (t w 2) (t w 3) (1 / j)
+      = (trip nu mu).card * CrTot 1 2 w (t w 1) (t w 2) (t w 3) (1 / j) := by
+    simp only [CrTot]; ring
+  have hM : 0 ≤ ((trip nu mu).card : ℝ) * (‖p‖ * P * ‖T w nu (j + 1)‖) := by positivity
+  rw [rint, norm_div, norm_neg, div_le_iff₀ hTN, hCr]
+  refine (norm_sum_le _ _).trans ((sum_le_card_nsmul _ _ _ hb).trans ?_)
+  rw [nsmul_eq_mul]
+  calc ((trip nu mu).card : ℝ) * (‖p‖ * P * ‖T w nu (j + 1)‖ / t w (j + 1) / 3 * (t w (j + 1)
+        * ((1 / (j : ℝ)) ^ 3 * ((2 + 2 * (1 / (j : ℝ)) + w / 2) / (4 * (1 + 1 / (j : ℝ)))
+          * PA ((nu + 2) * w) (t w 1) (t w 2) (t w 3) (1 / j) + PB (t w 1) (t w 2) (t w 3) (1 / j)
+          + PC (t w 1) (t w 2) (1 / j)))))
+      = ((trip nu mu).card : ℝ) * (‖p‖ * P * ‖T w nu (j + 1)‖) * ((1 / (j : ℝ)) ^ 3
+        * ((2 + 2 * (1 / (j : ℝ)) + w / 2) / (4 * (1 + 1 / (j : ℝ)))
+          * PA ((nu + 2) * w) (t w 1) (t w 2) (t w 3) (1 / j) + PB (t w 1) (t w 2) (t w 3) (1 / j)
+          + PC (t w 1) (t w 2) (1 / j)) / 3) := by
+        field_simp
+    _ ≤ ((trip nu mu).card : ℝ) * (‖p‖ * P * ‖T w nu (j + 1)‖)
+        * (CrTot 1 2 w (t w 1) (t w 2) (t w 3) (1 / j) * nu / (j : ℝ) ^ 2) :=
+        mul_le_mul_of_nonneg_left hA hM
+    _ = _ := by ring
+
+/-! ## At the physical ω -/
+
+/-- **μ = ν − 2** (P = 1 by B2(i)): `tail_minus`'s hypothesis `hr` holds for r_j = `rint` when j ≥ max(2ν, 10). -/
+theorem rint_minus (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) :
+    ‖rint ω nu (nu - 2) p j‖ ≤ CrTot 3 2 ω (t ω 1) (t ω 2) (t ω 3) (1 / j) * nu * 1 * |p| / (j : ℝ) ^ 2 := by
+  have hnu' : (3 : ℝ) ≤ nu := by exact_mod_cast hnu
+  have hmu : |(nu : ℝ) - 2| ≤ nu + 2 := abs_le.2 ⟨by linarith, by linarith⟩
+  have hle : |(nu : ℝ) - 2| ≤ |(nu : ℝ)| := by
+    rw [abs_of_nonneg (show (0 : ℝ) ≤ nu - 2 by linarith), abs_of_nonneg (show (0 : ℝ) ≤ nu by linarith)]
+    linarith
+  have h := rint_le (nu := nu) (mu := nu - 2) (P := 1) ω ω_pos.le (by linarith [ω_sq_le]) (p : ℂ) hnu' hmu hj
+    (by exact_mod_cast hjn) (fun l _ => B2_le_one ω _ _ hle l)
+  rwa [card_trip_minus, Nat.cast_ofNat, Complex.norm_real, Real.norm_eq_abs] at h
+
+/-- **μ = ν** (P = 1 by B2(i)): `tail_zero`'s hypothesis `hr` holds for r_j = `rint` when j ≥ max(2ν, 10). -/
+theorem rint_zero (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) :
+    ‖rint ω nu nu p j‖ ≤ CrTot 6 2 ω (t ω 1) (t ω 2) (t ω 3) (1 / j) * nu * 1 * |p| / (j : ℝ) ^ 2 := by
+  have hnu' : (3 : ℝ) ≤ nu := by exact_mod_cast hnu
+  have hmu : |(nu : ℝ)| ≤ nu + 2 := by
+    rw [abs_of_nonneg (show (0 : ℝ) ≤ nu by linarith)]; linarith
+  have h := rint_le (nu := nu) (mu := nu) (P := 1) ω ω_pos.le (by linarith [ω_sq_le]) (p : ℂ) hnu' hmu hj
+    (by exact_mod_cast hjn) (fun l _ => B2_le_one ω _ _ le_rfl l)
+  rwa [card_trip_zero, Nat.cast_ofNat, Complex.norm_real, Real.norm_eq_abs] at h
+
+/-- **μ = ν + 2** (P = `Psup` by B2(ii) and `P_le`): `tail_plus`'s hypothesis `hr` holds for r_j = `rint` when
+j ≥ max(2ν, 10). -/
+theorem rint_plus (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) :
+    ‖rint ω nu (nu + 2) p j‖ ≤ CrTot 3 2 ω (t ω 1) (t ω 2) (t ω 3) (1 / j) * nu * Psup * |p| / (j : ℝ) ^ 2 := by
+  have hnu' : (3 : ℝ) ≤ nu := by exact_mod_cast hnu
+  have e : |(nu : ℝ) + 2| = nu + 2 := abs_of_nonneg (by linarith)
+  have hle : |(nu : ℝ)| ≤ |(nu : ℝ) + 2| := by
+    rw [e, abs_of_nonneg (show (0 : ℝ) ≤ nu by linarith)]; linarith
+  have h := rint_le (nu := nu) (mu := nu + 2) (P := Psup) ω ω_pos.le (by linarith [ω_sq_le]) (p : ℂ) hnu'
+    e.le hj (by exact_mod_cast hjn) (fun l _ => (B2_le_Plim ω _ _ hle l).trans (P_le nu hnu'))
+  rwa [card_trip_plus, Nat.cast_ofNat, Complex.norm_real, Real.norm_eq_abs] at h
+
+/-- **The tail bound, μ = ν − 2, with r_j = `rint`:** `tail_minus` with `hr` from `rint_minus`, for ν ≥ 3 and
+j ≥ max(2ν, 10). -/
+theorem tail_minus' (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) (C ρ : Fin 2 → ℂ)
+    (hC : ∀ i, ‖C i‖ ≤ ![56383 / 100000, 92291 / 100000] i * |p| * (nu : ℝ) ^ ![1, 2] i / (j : ℝ) ^ 2)
+    (hρ : ∀ i, ‖ρ i‖ * (nu : ℝ) ^ ![1, 2] i ≤ ![1, Wsup] i * nu) :
+    ‖∑ i, C i * ρ i + rint ω nu (nu - 2) p j‖ ≤ 284492 / 10000 * |p| * nu / (j : ℝ) ^ 2 :=
+  tail_minus nu j p (by omega) hj C ρ _ hC hρ (rint_minus nu j p hnu hj hjn)
+
+/-- **The tail bound, μ = ν, with r_j = `rint`:** `tail_zero` with `hr` from `rint_zero`, for ν ≥ 3 and
+j ≥ max(2ν, 10). -/
+theorem tail_zero' (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) (C ρ : Fin 3 → ℂ)
+    (hC : ∀ i, ‖C i‖ ≤ ![11028 / 10000, 10454 / 10000, 95300 / 100000] i * |p| * (nu : ℝ) ^ ![1, 2, 2] i /
+      (j : ℝ) ^ 2)
+    (hρ : ∀ i, ‖ρ i‖ * (nu : ℝ) ^ ![1, 2, 2] i ≤ ![1, Wsup, Wsup] i * nu) :
+    ‖∑ i, C i * ρ i + rint ω nu nu p j‖ ≤ 568735 / 10000 * |p| * nu / (j : ℝ) ^ 2 :=
+  tail_zero nu j p (by omega) hj C ρ _ hC hρ (rint_zero nu j p hnu hj hjn)
+
+/-- **The tail bound, μ = ν + 2, with r_j = `rint`:** `tail_plus` with `hr` from `rint_plus`, for ν ≥ 3 and
+j ≥ max(2ν, 10). -/
+theorem tail_plus' (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j) (C ρ : Fin 2 → ℂ)
+    (hC : ∀ i, ‖C i‖ ≤ ![11776 / 10000, 26324 / 10000] i * |p| * (nu : ℝ) ^ ![1, 2] i / (j : ℝ) ^ 2)
+    (hρ : ∀ i, ‖ρ i‖ * (nu : ℝ) ^ ![1, 2] i ≤ ![Psup, Wsup] i * nu) :
+    ‖∑ i, C i * ρ i + rint ω nu (nu + 2) p j‖ ≤ 4766110 * |p| * nu / (j : ℝ) ^ 2 :=
+  tail_plus nu j p (by omega) hj C ρ _ hC hρ (rint_plus nu j p hnu hj hjn)
 
 end
 
