@@ -136,7 +136,7 @@ fn synth_trig<const B: usize>(sin: fn(f64) -> f64, cos: fn(f64) -> f64, tan: fn(
 fn qv_vs_dv<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], rel: f64) -> f64 {
     let l = zh.len();
     let delta = DD { hi: zh[l - 1], lo: zl[l - 1] };
-    let prep = HPrep::of(horizon_lus(ctx, &ctx.fld(zh, zl, ctx.off_ah()), delta, false, DD::ZERO).unwrap());
+    let prep = HPrep::of(horizon_lus(ctx, &ctx.fld(zh, zl, ctx.off_ah()), delta, false, multishoot::Rate::ZERO).unwrap());
     let sh = ctx.shooting();
     let mut worst = 0.0f64;
     for b in 0..ctx.k() + 1 {
@@ -285,13 +285,13 @@ fn run_residual<const B: usize>(v: &[f64]) {
         std::hint::black_box(residual(&ctx, &zh, &zl, false).unwrap());
     });
     let mut lus = Vec::new();
-    let t_lus = secs(3, || lus = horizon_lus(&ctx, &ah, delta, false, DD::ZERO).unwrap());
+    let t_lus = secs(3, || lus = horizon_lus(&ctx, &ah, delta, false, multishoot::Rate::ZERO).unwrap());
     let sh = ctx.shooting();
     // one horizon solve (double-double, scalar), as in psolve
     let f = ctx.fld(&zh, &zl, ctx.off_ah());
     let t_solve = secs(5, || {
         for lu in &lus {
-            std::hint::black_box(lu.solve_lanes(&f));
+            std::hint::black_box(lu.lu().solve_lanes(&f));
         }
     }) / lus.len() as f64;
     let inputs = |b: usize| -> Vec<Fl<DV, B>> { ctx.block_inputs(b).iter().map(|&o| ctx.fld(&zh, &zl, o)).collect() };

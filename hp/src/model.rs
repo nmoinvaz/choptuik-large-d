@@ -22,8 +22,8 @@
 use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{cs, cs_range, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
-use crate::lane::{Dc, Fu, Fun, Lane, F8};
-use crate::linalg::{ld_for, DDLu, StaircaseLu};
+use crate::lane::{Fu, Fun, Lane};
+use crate::linalg::StaircaseLu;
 use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
@@ -35,10 +35,8 @@ use multidouble::simd::Native;
 use multishoot::BlockLanes;
 use multishoot::control::Control;
 use multishoot::periodic::Parity;
+use multishoot::series::{series_lus, Derivative, PeriodicLu, Refine};
 use multishoot::{Equations, ExtraRow, LaneConst, ProjectedRows, Rate, Shooting, Work};
-use crate::field::FieldSolve;
-use rayon::prelude::*;
-use std::any::Any;
 use crate::team::{Slots, TeamRef};
 use multidouble::simd::Simd;
 
@@ -75,9 +73,9 @@ pub struct Ctx<const B: usize> {
     pub lam: DD,
     /// Deliberate breakage of the f64 lanes only (`jacobian_f64`), for the control of the Jacobian-agreement check
     /// (hp/mixed_check.py --mutate): 0 none, 1 no tau derivative, 2 omega scaled by 1 + 1e-9, 3 the horizon solves'
-    /// kappa tangent term dropped; 6 the centre series' scale wrong at one order (twice sigma for the order-7 terms
-    /// built from order 6), the control of the scaled series' bit-identity (hp/highm_check.py scaled). The
-    /// double-double lanes never read it. The quad-double lanes read QD_MUT_NOREFINE and QD_MUT_REFINE4 only (and
+    /// f64 tangents without the derivative of their system (F64_MUT_COUPLING); 6 the centre series' scale wrong at one
+    /// order (twice sigma for the order-7 terms built from order 6), the control of the scaled series' bit-identity
+    /// (hp/highm_check.py scaled). The double-double lanes never read it. The quad-double lanes read QD_MUT_NOREFINE and QD_MUT_REFINE4 only (and
     /// `residual_in` QD_MUT_STATE_DD), and the octo-double lanes the same two (and `residual_in` OD_MUT_STATE_QD).
     pub mutate: u8,
     /// Parts of the f64 Jacobian (TAN_F64 lanes) computed in double-double instead, rounded to f64; bit flags HDD_*
@@ -136,11 +134,15 @@ pub const SPLIT_MUT_DROP_L1: u8 = 31;
 /// tangents, with the full double-double LU factors instead of their hi parts
 pub const HDD_SOLVE: u8 = 1;
 /// `Ctx::mutate` for the quad-double and octo-double lanes (the control of their precision checks): the horizon
-/// solves without their refinement, so only to the double-double LU's accuracy
+/// solves without their refinement, so only to the double-double factors' accuracy (a tangent keeps the one step that
+/// brings in the derivative of its system)
 pub const QD_MUT_NOREFINE: u8 = 7;
 /// `Ctx::mutate` for the quad-double lanes: four refinement steps, the reference of the refinement's convergence check;
-/// for the octo-double lanes eight steps, twice that, as their refinement takes twice the steps
+/// for the octo-double lanes eight steps, twice that, as their refinement takes twice the steps (a tangent one more)
 pub const QD_MUT_REFINE4: u8 = 8;
+/// `Ctx::mutate` for the f64 lanes (hp/mixed_check.py --mutate 3): the horizon solves' f64 tangents without the
+/// derivative of their system
+const F64_MUT_COUPLING: u8 = 3;
 /// refinement steps of a horizon solve in the quad-double lanes (VAL_QD): the double-double LU solves to about eps_dd times the
 /// condition number (pivots 1e-3..1e2), so two steps reach quad-double; a tangent lane takes one more, as its first
 /// solve ignores the derivative of the system
@@ -1129,38 +1131,40 @@ pub fn plan_path<const B: usize>(ctx: &Ctx<B>, s0: &State<DV, B>, xa: f64, xb: f
 // horizon series (regular horizon), in u = 1 - x
 // ---------------------------------------------------------------------------------------------------------------
 
-/// LU factors of (omega D + diag kappa_kk), kk = 0..=ks, at the given (a_h, Delta) values:
-/// kappa_kk = (c1 + 1) kk + c1 + 1 - n/2, c1 = (n-1)(1 - a_h^2).
-pub fn horizon_lus<const B: usize>(ctx: &Ctx<B>, a0: &Fl<DV, B>, delta: DD, par: bool, shift: DD) -> Result<Vec<DDLu>, String> {
+/// The factors of (omega D + diag kappa_kk), kk = 0..=ks, at the given (a_h, Delta) values and the rate (multishoot's
+/// `series_lus`; zero but for a mode-matrix evaluation, whose tangents take the shifted systems' factors):
+/// kappa_kk = (c1 + 1) kk + c1 + 1 - n/2, c1 = (n-1)(1 - a_h^2). The solves' settings follow the context (`set_solve`).
+pub fn horizon_lus<const B: usize>(ctx: &Ctx<B>, a0: &Fl<DV, B>, delta: DD, par: bool, rate: Rate) -> Result<Vec<PeriodicLu>, String> {
     let m = Ctx::<B>::M;
-    let ld = ld_for(m);
     let omega = DD::TWO_PI / delta;
     let n1 = ctx.n - DD::ONE;
     let c1 = c1_of(ctx, a0, n1);
     let c1s: Vec<DD> = (0..m).map(|i| c1.get(i)).collect();
-    // omega D (column-major, ld)
-    let mut base_h = vec![0.0; ld * m];
-    let mut base_l = vec![0.0; ld * m];
-    for j in 0..m {
-        let col = ctx.d.cols[j].muls(omega);
-        col.store(&mut base_h[j * ld..j * ld + m], &mut base_l[j * ld..j * ld + m]);
-    }
     let nh = ctx.n.mul_f(0.5);
-    let one_kk = |kk: usize| -> Result<DDLu, String> {
-        let mut h = base_h.clone();
-        let mut l = base_l.clone();
-        for i in 0..m {
-            let kap = (c1s[i] + DD::ONE).mul_f(kk as f64) + c1s[i] + DD::ONE - nh + shift;
-            let v = DD { hi: h[i * ld + i], lo: l[i * ld + i] } + kap;
-            h[i * ld + i] = v.hi;
-            l[i * ld + i] = v.lo;
-        }
-        DDLu::factor(m, ld, h, l, false)
+    let kappa = |kk: usize| -> Vec<DD> { c1s.iter().map(|&c| (c + DD::ONE).mul_f(kk as f64) + c + DD::ONE - nh).collect() };
+    let mut lus = series_lus(&ctx.d, omega, ctx.ks, kappa, rate, par)?;
+    for lu in &mut lus {
+        set_solve(ctx, lu, rate);
+    }
+    Ok(lus)
+}
+
+/// The settings of the horizon factors from the context: the refinement steps (QD_REFINE, OD_REFINE; none under
+/// QD_MUT_NOREFINE, 4 and 8 under QD_MUT_REFINE4), the f64 lanes by the double-double factors under HDD_SOLVE, and at
+/// a complex rate the control MODE_MUT_REAL_SOLVE (the complex tangents by the factors at the values, multishoot's
+/// `Control::RateUnshifted`)
+fn set_solve<const B: usize>(ctx: &Ctx<B>, lu: &mut PeriodicLu, rate: Rate) {
+    lu.refine = match ctx.mutate {
+        QD_MUT_NOREFINE => Refine { qd: 0, od: 0 },
+        QD_MUT_REFINE4 => Refine { qd: 4, od: 8 },
+        _ => Refine { qd: QD_REFINE, od: OD_REFINE },
     };
-    if par {
-        (0..=ctx.ks).into_par_iter().map(one_kk).collect()
-    } else {
-        (0..=ctx.ks).map(one_kk).collect()
+    lu.f64_dd = ctx.f64_dd & HDD_SOLVE != 0;
+    if ctx.mutate == MODE_MUT_REAL_SOLVE && rate.im.hi != 0.0 {
+        lu.set_control(Control::RateUnshifted);
+    }
+    if ctx.mutate == MODE_MUT_RATE_RESIDUAL {
+        lu.set_control(Control::RateResidual);
     }
 }
 
@@ -1174,239 +1178,66 @@ fn c1_of<const B: usize>(ctx: &Ctx<B>, a0: &Fl<DV, B>, n1: DD) -> Fl<DV, B> {
     }
 }
 
-/// LU factors of the real 2M x 2M form of (omega D + diag kappa_kk + lambda), kk = 0..=ks, at a complex growth rate
-/// lambda = lr + i li: [[A + lr, -li], [li, A + lr]] acting on (f_re, f_im) (hp/modecount_cx's horizon_lus_c)
-pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, a0: &Fl<DV, B>, delta: DD, lr: DD, li: DD, par: bool) -> Result<Vec<DDLu>, String> {
-    let m = Ctx::<B>::M;
-    let m2 = 2 * m;
-    let ld = ld_for(m2);
-    let omega = DD::TWO_PI / delta;
-    let n1 = ctx.n - DD::ONE;
-    let c1 = c1_of(ctx, a0, n1);
-    let c1s: Vec<DD> = (0..m).map(|i| c1.get(i)).collect();
-    let mut base_h = vec![0.0; ld * m2];
-    let mut base_l = vec![0.0; ld * m2];
-    for j in 0..m {
-        let col = ctx.d.cols[j].muls(omega);
-        let mut h = vec![0.0; m];
-        let mut l = vec![0.0; m];
-        col.store(&mut h, &mut l);
-        for i in 0..m {
-            // top-left and bottom-right blocks: omega D
-            base_h[j * ld + i] = h[i];
-            base_l[j * ld + i] = l[i];
-            base_h[(j + m) * ld + i + m] = h[i];
-            base_l[(j + m) * ld + i + m] = l[i];
-        }
-        // top-right: -li I (column j + m, row j); bottom-left: +li I (column j, row j + m)
-        base_h[(j + m) * ld + j] = -li.hi;
-        base_l[(j + m) * ld + j] = -li.lo;
-        base_h[j * ld + j + m] = li.hi;
-        base_l[j * ld + j + m] = li.lo;
-    }
-    let nh = ctx.n.mul_f(0.5);
-    let one_kk = |kk: usize| -> Result<DDLu, String> {
-        let mut h = base_h.clone();
-        let mut l = base_l.clone();
-        for (i, &c1) in c1s.iter().enumerate().take(m) {
-            let kap = (c1 + DD::ONE).mul_f(kk as f64) + c1 + DD::ONE - nh + lr;
-            for &ii in &[i, i + m] {
-                let v = DD { hi: h[ii * ld + ii], lo: l[ii * ld + ii] } + kap;
-                h[ii * ld + ii] = v.hi;
-                l[ii * ld + ii] = v.lo;
-            }
-        }
-        DDLu::factor(m2, ld, h, l, false)
-    };
-    if par {
-        (0..=ctx.ks).into_par_iter().map(one_kk).collect()
-    } else {
-        (0..=ctx.ks).map(one_kk).collect()
-    }
-}
-
-/// The preparation of one evaluation (multishoot's `Equations::Prep`): the horizon LUs at the state's double-double
-/// a_h and Delta, and for a mode-matrix evaluation its growth rate with the factors it changes.
+/// The preparation of one evaluation (multishoot's `Equations::Prep`): the horizon factors at the state's
+/// double-double a_h and Delta (`horizon_lus`), at the growth rate of a mode-matrix evaluation.
 #[derive(Default)]
 pub struct HPrep {
-    /// (omega D + diag kappa_kk), kk = 0..=ks
-    pub lus: Vec<DDLu>,
-    /// the same plus lr, for the tangents at a real rate lr (empty: `lus` serve)
-    pub lus_t: Vec<DDLu>,
-    /// the 2M x 2M real form at a complex rate (`horizon_lus_c`; empty at a real rate)
-    pub lus2: Vec<DDLu>,
+    /// the factors of (omega D + diag kappa_kk), kk = 0..=ks
+    pub lus: Vec<PeriodicLu>,
     pub rate: Rate,
 }
 
 impl HPrep {
-    /// the preparation of the LUs alone (rate zero)
-    pub fn of(lus: Vec<DDLu>) -> Self {
+    /// the preparation of the factors alone (rate zero)
+    pub fn of(lus: Vec<PeriodicLu>) -> Self {
         HPrep { lus, ..Default::default() }
     }
 }
 
-/// (omega D + diag kappa) f = r with the LU at the values; for tangents the derivative of the system:
-/// A_t f_d = r_d - omega_d D f_v - kappa_d f_v, with A_t = A + lambda (`HPrep::lus_t`; the same LU at rate zero).
+/// The derivative of the horizon and slaving solves (multishoot's `series::Derivative`): D with its remainder c on
+/// the quad- and octo-double lanes (`dapply_c`), and at rate zero the refinement residual formed on a team's threads
+/// when one is given (`resid_d`, the bits of the whole-field residual)
+pub(crate) struct DOp<'a, const B: usize> {
+    pub d: &'a DMat<B>,
+    pub c: Option<&'a DMat<B>>,
+    pub team: TeamRef<'a>,
+}
+
+impl<const B: usize> Derivative<B> for DOp<'_, B> {
+    #[inline(always)]
+    fn apply<T: Lane>(&self, f: &Fl<T, B>) -> Fl<T, B> {
+        dapply_c(self.d, self.c, f)
+    }
+
+    #[inline(always)]
+    fn residual<T: Lane>(&self, rhs: &Fl<T, B>, kappa: &Fl<T, B>, omega: T, f: &Fl<T, B>, rate: Rate) -> Fl<T, B> {
+        if rate.is_zero() {
+            resid_d(self.d, self.c, rhs, kappa, omega, f, self.team)
+        } else {
+            *rhs - (rate.shift(f, self.apply(f).mul_t(omega)) + *kappa * *f)
+        }
+    }
+}
+
+/// (omega D + diag kappa) f = r by the horizon factors of order kk (multishoot's `PeriodicLu::solve`, D with its
+/// remainder): refined to quad- or octo-double on those lanes (Moler, J. ACM 14 (1967) 316,
+/// doi:10.1145/321386.321394), a tangent's system differentiated, A_t f_d = r_d - omega_d D f_v - kappa_d f_v, a jet's
+/// orders in turn, and at a mode matrix's rate the tangents by A + lambda (`HPrep::rate`). Under Ctx::mutate 3 the f64
+/// tangents leave out the derivative of the system (multishoot's `Control::PeriodicCoupling`).
 pub(crate) fn psolve<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: usize, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T) -> Fl<T, B> {
     psolve_t(ctx, prep, kk, kappa, rhs, omega, None)
 }
 
-/// `psolve`, the residual of its quad- and octo-double refinement formed on a team's threads when one is given (a jet's
-/// solves and the other lanes' are as `psolve`'s)
+/// `psolve`, the residual of its quad- and octo-double refinement formed on a team's threads when one is given
 pub(crate) fn psolve_t<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: usize, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T, team: TeamRef) -> Fl<T, B> {
+    let d = DOp { d: &ctx.d, c: ctx.dc.as_ref(), team };
     let lu = &prep.lus[kk];
-    let lu_t = if prep.lus_t.is_empty() { lu } else { &prep.lus_t[kk] };
-    if T::NJ > 0 && T::VAL_OD {
-        // an octo-double jet (multidouble 4.0.0's OJet): as the quad-double jet below, the right-hand side of order k
-        // in octo-double and each order's solve refined to octo-double, with twice the steps
-        debug_assert!(prep.rate.is_zero());
-        let steps = match ctx.mutate {
-            QD_MUT_NOREFINE => 0,
-            QD_MUT_REFINE4 => 8,
-            _ => OD_REFINE,
-        };
-        let om: Vec<OV> = (0..T::NJ).map(|j| omega.coef_od(j)).collect();
-        let k0 = kappa.coef_od(0);
-        return lu.solve_lanes_jet_refine_od(
-            rhs,
-            steps,
-            |j, x, r| (r - ctx.dapp(x).mul_t(om[j])) - kappa.coef_od(j) * *x,
-            |r, x| *r - (ctx.dapp(x).mul_t(om[0]) + k0 * *x),
-        );
+    if T::TAN_F64 && ctx.mutate == F64_MUT_COUPLING {
+        let mut lu = lu.clone();
+        lu.set_control(Control::PeriodicCoupling);
+        return lu.solve(&d, omega, kappa, rhs);
     }
-    if T::VAL_OD {
-        // octo-double values (OV) or value and tangent (Ou): refined as the quad-double lanes below (Moler's
-        // refinement with the residual in the lane's precision), to octo-double
-        let steps = match ctx.mutate {
-            QD_MUT_NOREFINE => 0,
-            QD_MUT_REFINE4 => 8,
-            _ => OD_REFINE + T::TANGENT as usize,
-        };
-        return lu.solve_lanes_refine_t(lu_t, rhs, steps, |f| resid_d(&ctx.d, ctx.dc.as_ref(), rhs, kappa, omega, f, team));
-    }
-    if T::NJ > 0 && T::VAL_QD {
-        // a quad-double jet: order by order as below, the right-hand side of order k in quad-double and each order's
-        // solve refined to quad-double with the lane's omega_0 and kappa_0 (as the branch after this one)
-        debug_assert!(prep.rate.is_zero());
-        let steps = match ctx.mutate {
-            QD_MUT_NOREFINE => 0,
-            QD_MUT_REFINE4 => 4,
-            _ => QD_REFINE,
-        };
-        let om: Vec<QV> = (0..T::NJ).map(|j| omega.coef_qd(j)).collect();
-        let k0 = kappa.coef_qd(0);
-        return lu.solve_lanes_jet_refine(
-            rhs,
-            steps,
-            |j, x, r| (r - ctx.dapp(x).mul_t(om[j])) - kappa.coef_qd(j) * *x,
-            |r, x| *r - (ctx.dapp(x).mul_t(om[0]) + k0 * *x),
-        );
-    }
-    if T::VAL_QD {
-        // the LU was factored at the double-double a_h and Delta; the refinement solves the lane's own system (omega
-        // and kappa from the quad-double a_h and Delta), its residual formed in the lane's precision (iterative
-        // refinement with the residual in higher precision: Moler, J. ACM 14 (1967) 316, doi:10.1145/321386.321394),
-        // value and tangent together (multidouble's solve_lanes_refine_t: a tangent lane's residual is that of the
-        // differentiated system, solved with lu_t).
-        let steps = match ctx.mutate {
-            QD_MUT_NOREFINE => 0,
-            QD_MUT_REFINE4 => 4,
-            _ => QD_REFINE + T::TANGENT as usize,
-        };
-        return lu.solve_lanes_refine_t(lu_t, rhs, steps, |f| resid_d(&ctx.d, ctx.dc.as_ref(), rhs, kappa, omega, f, team));
-    }
-    if T::NJ > 0 {
-        // a jet: order by order with the LU at the values, the tangent branch below continued past order 1,
-        // A_0 f_k = r_k - sum_{j=1..k} (omega_j D + kappa_j) f_{k-j}; no mode-matrix shift with jets
-        debug_assert!(prep.rate.is_zero());
-        return lu.solve_lanes_jet(rhs, |j, x, r| {
-            let dfv = ctx.d.apply::<DV>(x);
-            let od = Fl::<DV, B>([omega.coef(j); B]);
-            (r - dfv * od) - kappa.coef(j) * *x
-        });
-    }
-    if T::VAL_F64 || T::TAN_F64 {
-        // f64 values: the value solve in plain f64 with the hi parts of the double-double LU factors; f64 tangents:
-        // each tangent's solve likewise. With HDD_SOLVE both in double-double (the f64 right-hand side solved exactly
-        // by the double-double factors, then rounded to f64).
-        let dds = ctx.f64_dd & HDD_SOLVE != 0;
-        let fv = if T::VAL_F64 && !dds { lu.solve_lanes_hi(&rhs.val()) } else { lu.solve_lanes(&rhs.val()) };
-        let z = Fl::<DV, B>::zero();
-        let mut out = Fl::<T, B>::from_vt(&fv, &z);
-        if !T::TANGENT {
-            return out;
-        }
-        let fv8 = Fl::<F8, B>::from_vt(&fv, &z);
-        let dfv = ctx.d.apply(&fv8);
-        for k in 0..T::NT {
-            let od = multidouble::dual::F8(omega.tan64(k));
-            let mut r = rhs.tan64(k) - dfv.mul_t(od);
-            if ctx.mutate != 3 {
-                r = r - kappa.tan64(k) * fv8;
-            }
-            let fd = if dds { lu_t.solve_lanes(&r.val()) } else { lu_t.solve_lanes_hi(&r.val()) };
-            for b in 0..B {
-                out.0[b].set_tan64(k, fd.0[b].hi);
-            }
-        }
-        return out;
-    }
-    if T::TANGENT {
-        if let Some(f) = psolve_dc(ctx, prep, kk, kappa, rhs, omega) {
-            return f;
-        }
-    }
-    let fv = lu.solve_lanes(&rhs.val());
-    if !T::TANGENT {
-        return Fl::from_vt(&fv, &Fl::zero());
-    }
-    let dfv = ctx.d.apply::<DV>(&fv);
-    // one system per tangent (`Dun<N>` carries N; every other double-double dual lane one)
-    let fd: Vec<Fl<DV, B>> = (0..T::NTD.max(1))
-        .map(|k| {
-            let od = Fl::<DV, B>([omega.tan_k(k); B]);
-            lu_t.solve_lanes(&((rhs.tan_k(k) - dfv * od) - kappa.tan_k(k) * fv))
-        })
-        .collect();
-    Fl::from_vt_n(&fv, &fd)
-}
-
-/// psolve on complex tangents (`Dc`, the lanes of multishoot's mode matrix; None for any other lane): the value as
-/// psolve's, each tangent part with psolve's operations on the real tangent, A_t f_d = r_d - omega_d D f_v -
-/// kappa_d f_v; at a real rate the M x M solves of A + lr for the real and imaginary parts, at a complex one the
-/// 2M x 2M real form (`HPrep::lus2`)
-fn psolve_dc<T: Lane, const B: usize>(ctx: &Ctx<B>, prep: &HPrep, kk: usize, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T) -> Option<Fl<T, B>> {
-    let kappa = (kappa as &dyn Any).downcast_ref::<Fl<Dc, B>>()?;
-    let rhs = (rhs as &dyn Any).downcast_ref::<Fl<Dc, B>>()?;
-    let omega = (&omega as &dyn Any).downcast_ref::<Dc>()?;
-    let m = Ctx::<B>::M;
-    let lu = &prep.lus[kk];
-    let lu_t = if prep.lus_t.is_empty() { lu } else { &prep.lus_t[kk] };
-    let fv = lu.solve_lanes(&rhs.val());
-    let dfv = ctx.d.apply::<DV>(&fv);
-    let (or, oi) = (Fl::<DV, B>([omega.r; B]), Fl::<DV, B>([omega.i; B]));
-    let rr = (rhs.tan_re() - dfv * or) - kappa.tan_re() * fv;
-    let ri = (rhs.tan_im() - dfv * oi) - kappa.tan_im() * fv;
-    let out = if prep.lus2.is_empty() || ctx.mutate == MODE_MUT_REAL_SOLVE {
-        Fl::<Dc, B>::from_vri(&fv, &lu_t.solve_lanes(&rr), &lu_t.solve_lanes(&ri))
-    } else {
-        let mut hh = vec![0.0; m];
-        let mut ll = vec![0.0; m];
-        let mut b = vec![DD::ZERO; 2 * m];
-        for (part, f) in [&rr, &ri].into_iter().enumerate() {
-            f.store(&mut hh, &mut ll);
-            for i in 0..m {
-                b[part * m + i] = DD { hi: hh[i], lo: ll[i] };
-            }
-        }
-        prep.lus2[kk].solve(&mut b);
-        let part = |o: usize| {
-            let (h, l): (Vec<f64>, Vec<f64>) = b[o..o + m].iter().map(|v| (v.hi, v.lo)).unzip();
-            Fl::<DV, B>::load(&h, &l)
-        };
-        Fl::<Dc, B>::from_vri(&fv, &part(0), &part(m))
-    };
-    (&out as &dyn Any).downcast_ref::<Fl<T, B>>().copied()
+    lu.solve(&d, omega, kappa, rhs)
 }
 
 /// Horizon-series coefficients of p, m, a, c in the scaled variable u / sigma, sigma = series_scale(u0) (u = 1 - x):
@@ -1543,9 +1374,8 @@ pub fn horizon_state<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: &
 }
 
 /// `psolve` on a jet lane for the coefficient of order j alone, into f, whose coefficients below j are the solution's
-/// from the calls for the lower orders: the right-hand side of order j, rhs_j - sum_{i=1..j} (omega_i D + kappa_i)
-/// f_{j-i}, and its solve, each as `psolve`'s jet solve forms them (multidouble's `solve_lanes_jet`,
-/// `solve_lanes_jet_refine` and `solve_lanes_jet_refine_od`, order by order), so that f_j is bit for bit theirs.
+/// from the calls for the lower orders (multishoot's `PeriodicLu::solve_at`): the right-hand side of order j,
+/// rhs_j - sum_{i=1..j} (omega_i D + kappa_i) f_{j-i}, and its solve, so that f_j is `psolve`'s bit for bit.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn psolve_at<T: Lane, const B: usize>(
     ctx: &Ctx<B>,
@@ -1557,44 +1387,7 @@ pub(crate) fn psolve_at<T: Lane, const B: usize>(
     f: &mut Fl<T, B>,
     j: usize,
 ) {
-    let lu = &prep.lus[kk];
-    if T::VAL_OD {
-        let steps = match ctx.mutate {
-            QD_MUT_NOREFINE => 0,
-            QD_MUT_REFINE4 => 8,
-            _ => OD_REFINE,
-        };
-        let mut r = rhs.coef_od(j);
-        for i in 1..=j {
-            r = (r - ctx.dapp(&f.coef_od(j - i)).mul_t(omega.coef_od(i))) - kappa.coef_od(i) * f.coef_od(j - i);
-        }
-        let (om0, k0) = (omega.coef_od(0), kappa.coef_od(0));
-        let x = lu.solve_lanes_refine(&r, steps, |y| r - (ctx.dapp(y).mul_t(om0) + k0 * *y));
-        f.set_coef_od(j, &x);
-    } else if T::VAL_QD {
-        let steps = match ctx.mutate {
-            QD_MUT_NOREFINE => 0,
-            QD_MUT_REFINE4 => 4,
-            _ => QD_REFINE,
-        };
-        let mut r = rhs.coef_qd(j);
-        for i in 1..=j {
-            r = (r - ctx.dapp(&f.coef_qd(j - i)).mul_t(omega.coef_qd(i))) - kappa.coef_qd(i) * f.coef_qd(j - i);
-        }
-        let (om0, k0) = (omega.coef_qd(0), kappa.coef_qd(0));
-        let x = lu.solve_lanes_refine(&r, steps, |y| r - (ctx.dapp(y).mul_t(om0) + k0 * *y));
-        f.set_coef_qd(j, &x);
-    } else {
-        let mut r = rhs.coef(j);
-        for i in 1..=j {
-            let x = f.coef(j - i);
-            let dfv = ctx.d.apply::<DV>(&x);
-            let od = Fl::<DV, B>([omega.coef(i); B]);
-            r = (r - dfv * od) - kappa.coef(i) * x;
-        }
-        let x = lu.solve_lanes(&r);
-        f.set_coef(j, &x);
-    }
+    prep.lus[kk].solve_at(&DOp { d: &ctx.d, c: ctx.dc.as_ref(), team: None }, omega, kappa, rhs, f, j);
 }
 
 /// the series `horizon_series_at` keeps (`keep`, each of ks + 2 entries), in this order: p, m, a (alpha with
@@ -1812,15 +1605,8 @@ impl<const B: usize> Equations<B> for Dss<'_, B> {
         let ctx = self.0;
         let ah = ctx.fld(zh, zl, ctx.off_ah());
         let delta = delta_of(zh, zl);
-        let lus = horizon_lus(ctx, &ah, delta, true, DD::ZERO)?;
-        let (lus_t, lus2) = if rate.im.hi != 0.0 {
-            (Vec::new(), horizon_lus_c(ctx, &ah, delta, rate.re, rate.im, true)?)
-        } else if rate.re.hi != 0.0 {
-            (horizon_lus(ctx, &ah, delta, true, rate.re)?, Vec::new())
-        } else {
-            (Vec::new(), Vec::new())
-        };
-        Ok(HPrep { lus, lus_t, lus2, rate })
+        let lus = horizon_lus(ctx, &ah, delta, true, rate)?;
+        Ok(HPrep { lus, rate })
     }
 
     fn taylor_coeffs<T: Lane>(&self, x0: f64, g: &[T], w: &mut Work<T, B>) {
@@ -2090,9 +1876,12 @@ pub(crate) fn dim<T: Lane, const B: usize>(ctx: &Ctx<B>) -> T::P {
         <T::P as Param>::var(ctx.n)
     }
 }
-/// the control of the complex-rate mode matrix's check (mode_tests): the horizon solves of complex tangents with the
-/// M x M factors of the values (lus_t, here lus) at every rate, the 2M x 2M form ignored
+/// the control of the complex-rate mode matrix's check (mode_tests): the horizon solves at a complex rate with their
+/// tangents solved by the M x M factors at rate zero (multishoot's Control::RateUnshifted), the 2M x 2M form ignored
 pub const MODE_MUT_REAL_SOLVE: u8 = 23;
+/// the control of the real-rate mode matrix's check (mode_tests): the quad- and octo-double refinement of the horizon
+/// solves at a nonzero rate with its residual formed without the rate's shift (multishoot's Control::RateResidual)
+pub const MODE_MUT_RATE_RESIDUAL: u8 = 28;
 /// `jvp` control: the horizon block's state tangent dropped
 pub const JVP_MUT_HORIZON: u8 = 2;
 /// `jvp` control: the phase row's product dropped
@@ -2296,7 +2085,7 @@ mod bench {
     fn run<const B: usize>(v: &[f64]) {
         let (ctx, zh, zl) = ctxfile::load::<B>(v);
         let delta = delta_of(&zh, &zl);
-        let prep = HPrep::of(horizon_lus(&ctx, &ctx.fld(&zh, &zl, ctx.off_ah()), delta, false, DD::ZERO).unwrap());
+        let prep = HPrep::of(horizon_lus(&ctx, &ctx.fld(&zh, &zl, ctx.off_ah()), delta, false, Rate::ZERO).unwrap());
         println!("M = {}, L = {}, single thread; seconds for all columns of a block (from a sample)", 8 * B, ctx.len());
         prim::<Du, B>(&ctx, "Du");
         prim::<Fu, B>(&ctx, "Fu");
