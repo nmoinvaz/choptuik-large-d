@@ -38,14 +38,12 @@ Controls (each must fire):
 Exit status 0 when (i) holds (a mutated run: when its control fires), 1 otherwise.
 """
 import json
-import random
 import sys
 import time
 
-import mpmath as mp
-from flint import acb, acb_mat, arb, ctx
+from flint import acb, acb_mat, arb
 
-import path as PA
+import t2_core as C
 import t2_source as T
 
 
@@ -63,120 +61,12 @@ def main():
     k, eta, K0 = int(o.get("k", "20")), float(o.get("eta", "0.15")), int(o.get("K0", "80"))
     mut = o.get("mutate", "")
     start = o.get("start", "1e-6")  # PLAN's T2: 1e-6; amendment (a): 1e-20, inside the basin
-    rc = float(o["rc"]) if "rc" in o else 0.7 * (D - 2) / 998  # z of leg 2's start: fixed in xi^2 = z/n (amendment 2)
-    ctx.prec = bits
-    mp.mp.prec = bits
-    S = T.make_source(arb)
-    if mut == "source":
-        S = dict(S, R1=lambda x, t, nn: x * 0)
-    n = arb(D - 2)
-    th = [arb.pi() * i / M for i in range(M)]
-    Pst = [S["P"](arb(0), t, n) for t in th]
-    c0st = [S["c0"](arb(0), t, n) for t in th]
-    Dst = arb(T.CONSTS["Delta"])
-    x0 = arb("0.9") if mut == "inside" else arb(o.get("xi1", "0.2")) * n.sqrt()
-    phi0 = arb.pi() / 4 if mut == "ray" else 5 * arb.pi() / 8
-    Nu = 2 * M + 1
-    eps = arb(2) ** (-(bits // 2))
-    one = acb(1)
+    pb = C.Problem(D, M=M, bits=bits, xi1=o.get("xi1", "0.2"), rc=float(o["rc"]) if "rc" in o else None, k=k, eta=eta,
+                   K0=K0, mutate=mut)
+    rc, Nu, Pst, c0st, Dst = pb.rc, pb.Nu, pb.Pst, pb.c0st, pb.Dst
+    evaluate, kappas = pb.evaluate, pb.kappas
 
-    def evaluate(X):
-        P, c0, Dl = X[:M], X[M:2 * M], X[2 * M]
-        model = PA.FormS(n, Dl, M, P, c0, src=S)
-        t, c_cpu = time.time(), time.process_time()
-        C = model.centre(K0)
-        Cp = []
-        for u in range(Nu):
-            Xp = list(X)
-            e = eps * max(abs(tofloat(X[u])), 1.0)
-            Xp[u] = X[u] + e
-            mp_ = PA.FormS(n, Xp[2 * M], M, Xp[:M], Xp[M:2 * M], src=S)
-            Cp.append((mp_.centre(K0), e))
-
-        def csum(Cs, x):
-            out = []
-            for ser in Cs:
-                v, xp = acb(0), acb(1)
-                for kk in range(len(ser)):
-                    v += ser[kk] * xp
-                    xp *= x
-                out.append(v)
-            return out
-
-        def C_t(x):
-            b = csum(C, x)
-            cols = []
-            for Cu, e in Cp:
-                cols.append([(a - c) / e for a, c in zip(csum(Cu, x), b)])
-            return acb_mat(len(b), Nu, [PA.mid(cols[u][r]) for r in range(len(b)) for u in range(Nu)])
-
-        def mk(mdl):
-            dD = Dl * eps
-            return PA.FormS(n, Dl + dD, M, P, c0, src=S), 2 * M, dD
-
-        y, st, ex = PA.run(model, x0, phi0, sign=1, rc=rc, k=k, eta=eta, K0=K0, tangent=(C_t, mk))
-        Tm = ex["tangent"]
-        c1 = csum(C, one)
-        Ct1 = C_t(one)
-        F, J = [], []
-        for i in range(M):
-            F.append((y[i] + y[M + i]).imag)
-            J.append([(Tm[i, u] + Tm[M + i, u]).imag for u in range(Nu)])
-        for i in range(M):
-            F.append(c1[2 * M + i].real - 1)
-            J.append([Ct1[2 * M + i, u].real for u in range(Nu)])
-        F.append(sum((th[i].cos() * P[i] for i in range(M)), arb(0)))
-        J.append([th[u].cos() if u < M else arb(0) for u in range(Nu)])
-        st["cost_s"] = time.time() - t
-        st["cost_cpu_s"] = time.process_time() - c_cpu  # same span as cost_s, without time spent waiting
-        return [a.mid() for a in F], [[a.mid() for a in row] for row in J], st
-
-    def kappas(J, X):
-        A = mp.matrix([[mp.mpf(v.str(40, radius=False)) for v in row] for row in J])
-        sv = mp.svd_r(A, compute_uv=False)
-        k_raw = sv[0] / sv[sv.rows - 1]
-        P = [mp.mpf(v.str(40, radius=False)) for v in X[:M]]
-        thm = [mp.pi * i / M for i in range(M)]
-        om = 2 * mp.pi / mp.mpf(X[2 * M].str(40, radius=False))
-        # Pi(theta) = omega^-1 int_0^theta (P^2 - <P^2>): P^2 on the lanes is even, its DFT gives the integral
-        P2 = [p * p for p in P]
-        mean = sum(P2) / M
-        Pi = []
-        for t in thm:
-            s = (t * 0)
-            for h in range(2, M, 2):  # even harmonics of P^2 on M lanes
-                a = 2 * sum(P2[i] * mp.cos(h * thm[i]) for i in range(M)) / M
-                b = 2 * sum(P2[i] * mp.sin(h * thm[i]) for i in range(M)) / M
-                s += (a * mp.sin(h * t) - b * (mp.cos(h * t) - 1)) / h
-            Pi.append(s / om)
-        W = mp.matrix(Nu, Nu)
-        r = 0
-        for hj in range(1, M, 2):  # odd harmonics; cos and sin parts
-            for f in (mp.cos, mp.sin):
-                for i in range(M):
-                    W[r, i] = f(hj * thm[i]) * mp.exp(-Pi[i])
-                r += 1
-        for i in range(M + 1):
-            W[M + i, M + i] = 1
-        B = W * A
-        for r in range(Nu):
-            if r < M:
-                lev = [r - r % 2, r - r % 2 + 1]
-            elif r < 2 * M:
-                lev = list(range(M, 2 * M))
-            else:
-                lev = [2 * M]
-            s = mp.sqrt(sum(sum(B[q, c] ** 2 for c in range(Nu)) for q in lev))
-            for c in range(Nu):
-                B[r, c] /= s
-        sv2 = mp.svd_r(B, compute_uv=False)
-        return float(sv2[0] / sv2[sv2.rows - 1]), float(k_raw), float(sv[sv.rows - 1] / sv[0])
-
-    rnd = random.Random(1148)
-    s0 = arb(start)
-    X = [p * (1 + arb(rnd.uniform(-1, 1)) * s0) for p in Pst]
-    X += [c * (1 + arb(rnd.uniform(-1, 1)) * s0) for c in c0st]
-    X += [Dst + s0]
+    X = pb.start(start)
     hist = []
     t_all = time.time()
     for it in range(13):
@@ -202,14 +92,7 @@ def main():
         dX = Jm.solve(acb_mat(Nu, 1, [acb(-f) for f in F]))
         X = [(X[u] + dX[u, 0].real).mid() for u in range(Nu)]
     kap, kraw, smin = kappas(J, X)
-    # d Im u(x0)/dDelta by odd harmonic: the DFT of the Jacobian's Delta column over the selection rows
-    thm = [mp.pi * i / M for i in range(M)]
-    dcol = [mp.mpf(J[i][2 * M].str(30, radius=False)) for i in range(M)]
-    gain = {}
-    for h in range(1, M, 2):
-        a = 2 * sum(dcol[i] * mp.cos(h * thm[i]) for i in range(M)) / M
-        b = 2 * sum(dcol[i] * mp.sin(h * thm[i]) for i in range(M)) / M
-        gain[str(h)] = float(mp.sqrt(a * a + b * b))
+    gain = pb.gains(J)
     last = hist[-1]
     sq = all(b["res"] <= max(100 * a["res"] ** 2, 2.0 ** (-(bits - 30))) for a, b in zip(hist, hist[1:])
              if a["res"] <= 1e-8)
