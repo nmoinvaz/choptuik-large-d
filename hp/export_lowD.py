@@ -53,6 +53,9 @@ RESOLVED = 1e-8
 # I945-win2/leg, the restart of that leg's stall at D 3.04315 (#945), e32ba4a4 (2026-11-19, D 3.04315 at M 320/384)
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 RAW_TASKS = ("T82-win", "T100-win2", "T105-win2", "I343-win2", "I945-win2/leg")
+# single record files of other task folders: I1149-macm3, the point D 6.875 at M 48/64/80 on main's hp (#1149, raw
+# 4728eb09)
+RAW_FILES = (("I1149-macm3", "d6875.jsonl"),)
 # relayout.py's M 64 states from T79-win's M 48 states (#766 at D 7.0 and 8.2, raw 7b58975a; #775 at the other 16 D of
 # 4.25 to 8.1375, raw ceefdbe8)
 RELAYOUT_TASKS = ("I766-win", "I775-win")
@@ -86,6 +89,13 @@ def raw_records(raw_root=RAW_ROOT):
                      f"beside the checkout or pass --raw ROOT")
         for r in records("*points*.jsonl", folder):
             r["_src"] = f"{task}/{os.path.basename(r['_src'])}"      # the task folder's path, also for a subfolder
+            out.append(r)
+    for task, name in RAW_FILES:
+        folder = os.path.join(raw_root, task)
+        if not os.path.isfile(os.path.join(folder, name)):
+            sys.exit(f"export_lowD: {task}/{name} is missing under {raw_root}")
+        for r in records(name, folder):
+            r["_src"] = f"{task}/{name}"
             out.append(r)
     return out
 
