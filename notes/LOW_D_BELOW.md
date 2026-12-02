@@ -167,6 +167,9 @@ What a solver for (a) below D* would need, *estimates*:
   is new code, about a week.
 - **RT with a block preconditioner** (Fourier-diagonal blocks in place of the dense LU). Also new code.
 
+The design for continuing the family through D* (#1153), hp's march in a tilted radial variable, is in
+[LOW_D_CONTINUE.md](LOW_D_CONTINUE.md).
+
 ### 2.2 The CSS candidate (b)
 
 At n = 1 our equations decouple and the scalar obeys the free 2+1 wave equation (LOW_D.md §6). Its CSS solution
