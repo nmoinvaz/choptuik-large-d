@@ -22,8 +22,8 @@ of labels whose sum is ν and of which exactly one is the perturbation (`trip`, 
 * at the physical ω: `rint_minus`, `rint_zero` and `rint_plus` (P = 1, 1 and `Psup`), which discharge the hypothesis
   `hr` of `tail_minus`, `tail_zero` and `tail_plus` (`tail_minus'`, `tail_zero'`, `tail_plus'`).
 
-Not proved here: that the r_j of the one-step model is `rint` (the split ΔR_j/K_ν = Σ_λ C_λ ρ^λ_j + r_j, numerical
-evidence: raw I1135-mac/rj), the certified sups S_λ and the weight W of B6.
+That the r_j of the one-step model is `rint` is proved in `Route3Split.lean` (`rintM_M3`, with the split ΔR_j/K_ν =
+Σ_λ C_λ ρ^λ_j + r_j, `split_family`). Not proved here: the certified sups S_λ and the weight W of B6.
 
 Controls, false statements proved false: `control_label_only`, `control_LWx`, `control_P_one` and `control_nu_one`.
 -/

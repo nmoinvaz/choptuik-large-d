@@ -1,6 +1,38 @@
 import DSS.Route3Interior
 import DSS.Route3Cancel
 
+/-!
+# P6 route 3: the split of the one-step model's increment (notes/P6_route3.md §10; #1135)
+
+The one-step model of P6_route3.md §1 (`route3_cancel.py`'s `order3` and `dr_builder`) takes order-1 Kummer inputs
+X^r_l = d₀^r T^{λ_r}_l (`Inputs`, `Xf`), with a filter on the total degree of a product. Its order-3 sequence runs
+d̃_{j+1} = c^ν_j((2j + 1 + iνω) d̃_j − Ss_j) − Sd_j (`d3`), with the two convolutions Ss_j and Sd_j summed over the
+admissible triples (`Inputs.adm`). The increment is ΔR_j/K_ν = R_{j+1} − R_j + ψ_j (`dR`), with
+R_j = d̃_j/T^ν_j + Σ_r E_r X^r_j/T^ν_j, E_r = −F²_{ν−λ_r}/(i(ν − λ_r)ω) for λ_r ≠ ν and 0 for λ_r = ν (`E`), and
+ψ_j = Σ_{λ_r = ν} (F²_0/2) d₀^r (1/(α_ν + j) + 1/(β_ν + j)) (`dpsi`).
+
+What is proved, for any finite inputs, real ω and ν, and j ≥ 2:
+
+1. `split_terms`: ΔR_j/K_ν is the near-end and far-end terms of every admissible triple times their ρ, plus the
+   de-mixing or ψ term of every input times its ρ, plus the interior r_j (`rintM`), with `near`, `far` and `single` of
+   `Route3Cancel.lean`. The steps are `split_sums` (the i = 1, 2 and i = j + 1 terms of both convolutions, apart from
+   the interior `bI`), `triple` (their T ratios as ρ^λ_j times `r0`, `r1`, `r2`), `d3_step` and `single_step`.
+2. `split_family`: grouped by label, ΔR_j/K_ν = Σ_λ C_λ(j) ρ^λ_j + r_j with row 19's C_λ (`Inputs.C`, `tail()`'s
+   C_λ). `split_index`: grouped by input (`Cg`), which keeps two inputs of the same label apart.
+3. `rintM_M3`, `split_M3`: for §10's inputs (+1, −1, μ) with amplitudes (−i, i, p), linear in p (`M3`), r_j is
+   `Route3Interior.rint`.
+4. `Cg_minus`, `Cg_plus`: for μ = ν − 2 the label −1, and for μ = ν + 2 the label +1, has coefficient 0.
+5. `tail_split_minus`, `tail_split_zero`, `tail_split_plus`: §10's bounds |ΔR_j/K_ν| ≤ C_μ|p|ν/j² for the model, for
+   ν ≥ 3 and j ≥ max(2ν, 10), from `tail_minus'`, `tail_zero'` and `tail_plus'`.
+
+Not proved here (hypotheses of 5): §10.2's certified sups S_λ for the coefficients `Cg` (`hC`), and B6's
+ν|ρ^{+1}_{j₀}| ≤ W at j₀ = max(2ν, 10) (`hW`), which `weight_pm` carries to every j ≥ j₀ and to the label −1. The
+coefficients are grouped by input, as `route3_bound.py`'s families are for symbolic ν, so at ν = 3 the perturbation
+μ = 1 keeps its own coefficient beside the background's +1.
+
+Controls, false statements proved false: `control_j1`, `control_no_far` and `control_ok`.
+-/
+
 namespace DSS.Route3Split
 
 open Complex Finset DSS.Route3 DSS.Route3Interior
@@ -444,6 +476,51 @@ theorem tail_split_plus (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) 
   convert tail_plus' nu j p hnu hj hjn _ _ hC hρ using 2
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
   ring
+
+/-! ## Controls: false statements proved false -/
+
+/-- `split_sums` needs j ≥ 2: at j = 1 (c = 0, u = v = z = 1) its left side is 1/4 and its right side 3/8, since the
+i = 2 term of the first sum and the term z_{j−2} do not exist there. -/
+theorem control_j1 : ¬ ∀ (c : ℂ) (w lr : ℝ) (u v z : ℕ → ℂ) (j : ℕ), 1 ≤ j →
+    c * ∑ i ∈ Icc 1 j, lapG u v i * ((2 * ((j - i : ℕ) : ℂ) + 1 + lr * w * I) * z (j - i))
+        + ∑ i ∈ Icc 1 (j + 1), lapG u v i * z (j + 1 - i)
+      = bI c w lr u v z j
+        + c * (u 0 * v 0 / 8) * ((2 * ((j - 1 : ℕ) : ℂ) + 1 + lr * w * I) * z (j - 1))
+        + c * ((u 0 * v 1 + u 1 * v 0) / 16) * ((2 * ((j - 2 : ℕ) : ℂ) + 1 + lr * w * I) * z (j - 2))
+        + u 0 * v 0 / 8 * z j + (u 0 * v 1 + u 1 * v 0) / 16 * z (j - 1)
+        + (u 0 * v j + u j * v 0) / (8 * ((j : ℂ) + 1)) * z 0 := by
+  intro h
+  have h1 := h 0 0 0 (fun _ => 1) (fun _ => 1) (fun _ => 1) 1 le_rfl
+  rw [show Icc 1 (1 + 1) = {1, 2} by decide, sum_insert (by decide), sum_singleton, lapG_one, lapG_two] at h1
+  simp only [bI, show Icc 3 1 = ∅ by decide, show Ioo 0 1 = ∅ by decide, sum_empty] at h1
+  norm_num at h1
+
+/-- `triple` needs its far-end terms: without them it fails at λ = ν = 0, d = 1, j = 2, where
+far = −1/60 and ρ = 1. -/
+theorem control_no_far : ¬ ∀ (w nu lp lq lr : ℝ) (dp dq dr : ℂ) (j : ℕ), 2 ≤ j →
+    -(cj w nu j * ∑ i ∈ Icc 1 j, lapG (Xf dp w lp) (Xf dq w lq) i
+          * ((2 * ((j - i : ℕ) : ℂ) + 1 + lr * w * I) * Xf dr w lr (j - i))
+        + ∑ i ∈ Icc 1 (j + 1), lapG (Xf dp w lp) (Xf dq w lq) i * Xf dr w lr (j + 1 - i)) / T w nu (j + 1)
+      = near w nu lp lq lr dp dq dr j * rho w lr nu j
+        - bI (cj w nu j) w lr (Xf dp w lp) (Xf dq w lq) (Xf dr w lr) j / T w nu (j + 1) := by
+  intro h
+  have h1 := h 0 0 0 0 0 1 1 1 2 le_rfl
+  rw [triple 0 0 0 0 0 1 1 1 le_rfl, rho_self] at h1
+  have hf : far 0 0 1 1 1 ((2 : ℕ) : ℂ) = -1 / 60 := by
+    simp only [far, r0, Route3Cancel.A, Route3Cancel.al, Route3Cancel.be]
+    norm_num
+  rw [hf] at h1
+  have h2 : (1 : ℂ) / 30 = 0 := by linear_combination -h1
+  norm_num at h2
+
+/-- `adm_M3` needs the degree filter: keeping every product (`ok = fun _ => true`) admits the triple
+(+1, +1, +1) of degree 0 at ν = μ = 3, which `trip` excludes. -/
+theorem control_ok : ¬ ∀ (nu mu : ℝ) (p : ℂ) (a b c : Fin 3),
+    (⟨lab mu, amp p, deg, fun _ => true⟩ : Inputs (Fin 3)).adm nu a b c ↔ (a, b, c) ∈ trip nu mu := by
+  intro h
+  have h1 := (h 3 3 0 0 0 0).1 ⟨rfl, by simp [lab]; norm_num⟩
+  rw [mem_trip] at h1
+  simp [deg] at h1
 
 end
 

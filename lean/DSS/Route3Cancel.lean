@@ -31,8 +31,9 @@ give −d₀^p d₀^q d₀^r/4 (`lim_near`), the i = 2 and far-end terms are O(j
 or ψ term of input r gives κ_r F²_{ν−λ_r} d₀^r (`lim_single`), where F²_{ν−λ_r} d₀^r is the sum of d₀^p d₀^q d₀^r/4
 over the same triples (`sum_near_eq`). So the cancellation holds input by input, for any inputs.
 
-Not proved here: that `tail()`'s families are the expansion of ΔR_j/K_ν up to O(j⁻³) (the script checks it
-numerically with `--numeric`, and against `_sym_tail` on h1), and the j⁻² remainder (§3, §9–11).
+Not proved here: that the remainder after `tail()`'s families is O(j⁻³) (the script checks it numerically with
+`--numeric`, and against `_sym_tail` on h1), and the j⁻² remainder (§3, §9–11). The exact split
+ΔR_j/K_ν = Σ_λ C_λ ρ^λ_j + r_j, with r_j the interior terms, is `Route3Split.split_family`.
 
 `demix_control` and `psi_control` are mutated statements proved false; every other theorem has a MustFail break.
 -/
