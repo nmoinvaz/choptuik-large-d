@@ -20,7 +20,12 @@ series of H at 0, so that H_m = `p.coeff m`. The file applies `DarbouxCoeff.darb
    equality of H with the product on the segments [0, τ_ℓ) (`branch`, `const_of_ray`).
 5. `step_iii`: |H_m − Σ_{ℓ=0,−1} h_ℓ Ring.choose(α + m − 1, m) τ_ℓ^{−m}| ≤ C m^{Re α − 2}|τ₀|^{−m} for m ≥ 1.
    `step_iii_paper`: the paper's form, H_m = Σ_ℓ h_ℓ Γ(m + α)/(Γ(α) m!) τ_ℓ^{−m}(1 + δ_ℓ(m)) with |δ_ℓ(m)| ≤ C/m for
-   large m (`choose_eq_Gamma`, `DarbouxCoeff.A_lower`, `hcl_ne_zero`).
+   large m (`choose_eq_Gamma`, `DarbouxCoeff.A_lower`, `hcl_ne_zero`). `exists_series`: such a p exists.
+
+Controls, false statements proved false for every such x and s: `control_drop` (the bound fails with the ℓ = −1 term
+dropped), `control_shift` (with Ring.choose(α + m, m) in place of Ring.choose(α + m − 1, m)), `control_branch` (with
+h₀ on the other branch of (1 − τ/τ₀)^{−α}, e^{2πiα}h₀). They rest on `uniq`: if d₀uᵐ + d₁vᵐ → 0 with |u| = |v| = 1
+and u ≠ v, then d₀ = d₁ = 0.
 
 Not proved here: the case |Φ| > (√3/2)π, where the nearest singularities are ±iπ, and Binet's expansion of step (iv).
 -/
@@ -393,6 +398,11 @@ lemma delta_bound {E T : ℂ} {K k hn r a m : ℝ} (hm : 1 ≤ m) (hk : 0 < k) (
     _ = K / (2 * k * hn) / m := by
       rw [h2]; field_simp
 
+/-- α = (1 + s)/2 is no pole of the binomial coefficients: α − 1 + m ≠ 0. -/
+lemma hc_alpha {s : ℂ} (hs0 : -1 < s.re) (hs1 : s.re < 1) : ∀ m : ℕ, (1 + s) / 2 - 1 + m ≠ 0 := fun m => by
+  have h := DSS.DarbouxCoeff.hc_sub (α := (1 + s) / 2) (by rw [re_alpha]; linarith) (by rw [re_alpha]; linarith) 0 m
+  rwa [Nat.cast_zero, sub_zero] at h
+
 /-- Step (iii) in the paper's form: H_m = Σ_{ℓ = 0, −1} h_ℓ Γ(m + α)/(Γ(α) m!) τ_ℓ^{−m} (1 + δ_ℓ(m)) with
 δ_ℓ(m) = O(1/m), for 0 < x < 1 with |Φ| < (√3/2)π and −1 < Re s < 1. -/
 theorem step_iii_paper {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.sqrt 3 / 2 * Real.pi)
@@ -407,10 +417,7 @@ theorem step_iii_paper {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.
   have hα0 : 0 < ((1 + s) / 2).re := by rw [re_alpha]; linarith
   have hα1 : ((1 + s) / 2).re < 1 := by rw [re_alpha]; linarith
   simp only [choose_eq_Gamma hα0] at hK
-  have hc : ∀ m : ℕ, (1 + s) / 2 - 1 + m ≠ 0 := fun m => by
-    have h := DSS.DarbouxCoeff.hc_sub hα0 hα1 0 m
-    rwa [Nat.cast_zero, sub_zero] at h
-  obtain ⟨k, hk, hkev⟩ := DSS.DarbouxCoeff.A_lower hc
+  obtain ⟨k, hk, hkev⟩ := DSS.DarbouxCoeff.A_lower (hc_alpha hs0 hs1)
   have hR : 0 < ‖tau x 0‖⁻¹ := inv_pos.2 (norm_pos_iff.2 (tau_ne_zero x 0))
   have h2 : ∀ T E : ℂ, T ≠ 0 → T * (1 + E / (2 * T)) = T + E / 2 := fun T E hT => by
     field_simp
@@ -432,5 +439,197 @@ theorem step_iii_paper {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.
       + term x s (-1) m * (1 + (p.coeff m - (term x s 0 m + term x s (-1) m)) / (2 * term x s (-1) m))
     rw [h2 _ _ (term_ne_zero x hs0 0 m), h2 _ _ (term_ne_zero x hs0 (-1) m)]
     ring
+
+/-! ## Controls
+
+False statements proved false, for every x and s of `step_iii`: the bound fails with the ℓ = −1 term dropped
+(`control_drop`), with Ring.choose(α + m, m) in place of Ring.choose(α + m − 1, m) (`control_shift`), and with h₀ on
+the other branch of (1 − τ/τ₀)^{−α}, e^{2πiα}h₀ (`control_branch`). They rest on `uniq`: if d₀uᵐ + d₁vᵐ → 0 with
+|u| = |v| = 1 and u ≠ v, then d₀ = d₁ = 0. `exists_series` shows that their hypothesis on p can be met. -/
+
+/-- H has a Taylor series at 0: it is holomorphic on `branch`'s open set, which holds 0. -/
+theorem exists_series {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (s : ℂ) :
+    ∃ p : FormalMultilinearSeries ℂ ℂ ℂ, HasFPowerSeriesAt (Hg x s) p 0 := by
+  obtain ⟨hU, hd, -, hseg, -⟩ := branch h0 h1 s
+  have h0U : (0 : ℂ) ∈ U x := by simpa using hseg 0 (Or.inl rfl) 0 le_rfl one_pos
+  exact hd.analyticAt (hU.mem_nhds h0U)
+
+/-- If d₀uᵐ + d₁vᵐ → 0 with ‖u‖ = ‖v‖ = 1 and u ≠ v, then d₀ = d₁ = 0. -/
+lemma uniq {u v d₀ d₁ : ℂ} (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (huv : u ≠ v)
+    (h : Tendsto (fun m : ℕ => d₀ * u ^ m + d₁ * v ^ m) atTop (𝓝 0)) : d₀ = 0 ∧ d₁ = 0 := by
+  have h1 : Tendsto (fun m : ℕ => (d₀ * u ^ (m + 1) + d₁ * v ^ (m + 1)) - v * (d₀ * u ^ m + d₁ * v ^ m))
+      atTop (𝓝 0) := by
+    have := (h.comp (tendsto_add_atTop_nat 1)).sub (h.const_mul v)
+    rw [mul_zero, sub_zero] at this
+    exact this
+  have h2 : (fun m : ℕ => (d₀ * u ^ (m + 1) + d₁ * v ^ (m + 1)) - v * (d₀ * u ^ m + d₁ * v ^ m))
+      = fun m : ℕ => d₀ * (u - v) * u ^ m := funext fun m => by ring
+  rw [h2] at h1
+  have h3 := h1.norm
+  simp only [norm_mul, norm_pow, hu, one_pow, mul_one, norm_zero] at h3
+  have hd0 : d₀ = 0 := by
+    rcases mul_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds h3) with h | h
+    · exact norm_eq_zero.1 h
+    · exact absurd (sub_eq_zero.1 (norm_eq_zero.1 h)) huv
+  refine ⟨hd0, ?_⟩
+  rw [hd0] at h
+  have h4 := h.norm
+  simp only [zero_mul, zero_add, norm_mul, norm_pow, hv, one_pow, mul_one, norm_zero] at h4
+  exact norm_eq_zero.1 (tendsto_nhds_unique tendsto_const_nhds h4)
+
+/-- No bound C m^{e−1}‖a‖^{−m} holds for g(m)(d₀a^{−m} + d₁b^{−m}) when ‖g(m)‖ ≥ k m^e, ‖b‖ = ‖a‖, a ≠ b and
+(d₀, d₁) ≠ 0. -/
+lemma no_bound {a b d₀ d₁ : ℂ} (hab : ‖b‖ = ‖a‖) (hne : a ≠ b) (ha : a ≠ 0) (hd : d₀ ≠ 0 ∨ d₁ ≠ 0)
+    {g : ℕ → ℂ} {k e C : ℝ} (hk : 0 < k) (hg : ∀ᶠ m : ℕ in atTop, k * (m : ℝ) ^ e ≤ ‖g m‖)
+    (hC : ∀ᶠ m : ℕ in atTop, ‖g m * (d₀ * a⁻¹ ^ m + d₁ * b⁻¹ ^ m)‖ ≤ C * (m : ℝ) ^ (e - 1) * ‖a‖⁻¹ ^ m) :
+    False := by
+  have hr : 0 < ‖a‖ := norm_pos_iff.2 ha
+  have hb : b ≠ 0 := norm_pos_iff.1 (hab ▸ hr)
+  have hA : (‖a‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  have hu : ‖(‖a‖ : ℂ) * a⁻¹‖ = 1 := by
+    rw [norm_mul, norm_inv, Complex.norm_real, norm_norm, mul_inv_cancel₀ hr.ne']
+  have hv : ‖(‖a‖ : ℂ) * b⁻¹‖ = 1 := by
+    rw [norm_mul, norm_inv, Complex.norm_real, norm_norm, hab, mul_inv_cancel₀ hr.ne']
+  have huv : (‖a‖ : ℂ) * a⁻¹ ≠ (‖a‖ : ℂ) * b⁻¹ := fun h => hne (inv_injective (mul_left_cancel₀ hA h))
+  have hid : ∀ m : ℕ, d₀ * a⁻¹ ^ m + d₁ * b⁻¹ ^ m
+      = ((‖a‖ : ℂ)⁻¹) ^ m * (d₀ * ((‖a‖ : ℂ) * a⁻¹) ^ m + d₁ * ((‖a‖ : ℂ) * b⁻¹) ^ m) := fun m => by
+    have hpow : ((‖a‖ : ℂ)⁻¹) ^ m * (‖a‖ : ℂ) ^ m = 1 := by rw [← mul_pow, inv_mul_cancel₀ hA, one_pow]
+    linear_combination (-(d₀ * a⁻¹ ^ m + d₁ * b⁻¹ ^ m)) * hpow
+  have hS : ∀ᶠ m : ℕ in atTop,
+      ‖d₀ * ((‖a‖ : ℂ) * a⁻¹) ^ m + d₁ * ((‖a‖ : ℂ) * b⁻¹) ^ m‖ ≤ C / k / m := by
+    filter_upwards [hg, hC, eventually_ge_atTop 1] with m hgm hCm hm
+    have hm0 : (0 : ℝ) < m := by exact_mod_cast hm
+    have hP : 0 < (m : ℝ) ^ e := Real.rpow_pos_of_pos hm0 _
+    have hrm : 0 < ‖a‖⁻¹ ^ m := pow_pos (inv_pos.2 hr) m
+    rw [hid m, Real.rpow_sub_one hm0.ne', norm_mul, norm_mul, norm_pow, norm_inv, Complex.norm_real,
+      norm_norm] at hCm
+    set S := ‖d₀ * ((‖a‖ : ℂ) * a⁻¹) ^ m + d₁ * ((‖a‖ : ℂ) * b⁻¹) ^ m‖
+    have hS0 : 0 ≤ S := norm_nonneg _
+    have key : k * (m : ℝ) ^ e * ‖a‖⁻¹ ^ m * S ≤ C * ((m : ℝ) ^ e / m) * ‖a‖⁻¹ ^ m := by
+      calc k * (m : ℝ) ^ e * ‖a‖⁻¹ ^ m * S ≤ ‖g m‖ * (‖a‖⁻¹ ^ m * S) := by
+            rw [mul_assoc]; gcongr
+        _ ≤ _ := hCm
+    have hD : 0 < k * (m : ℝ) ^ e * ‖a‖⁻¹ ^ m := by positivity
+    calc S = k * (m : ℝ) ^ e * ‖a‖⁻¹ ^ m * S / (k * (m : ℝ) ^ e * ‖a‖⁻¹ ^ m) := by field_simp
+      _ ≤ C * ((m : ℝ) ^ e / m) * ‖a‖⁻¹ ^ m / (k * (m : ℝ) ^ e * ‖a‖⁻¹ ^ m) := by gcongr
+      _ = C / k / m := by field_simp
+  have ht := squeeze_zero_norm' hS (tendsto_const_div_atTop_nhds_zero_nat (C / k))
+  obtain ⟨h0, h1⟩ := uniq hu hv huv ht
+  rcases hd with hd | hd
+  · exact hd h0
+  · exact hd h1
+
+/-- The general control: if the true sum minus G is g(m)(d₀τ₀^{−m} + d₁τ₋₁^{−m}) with (d₀, d₁) ≠ 0 and
+‖g(m)‖ ≥ k m^{Re α − 1}, then step (iii)'s bound fails with G in place of the true sum. -/
+lemma control_of {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.sqrt 3 / 2 * Real.pi) {s : ℂ}
+    (hs0 : -1 < s.re) (hs1 : s.re < 1) {p : FormalMultilinearSeries ℂ ℂ ℂ}
+    (hp : HasFPowerSeriesAt (Hg x s) p 0) {G g : ℕ → ℂ} {d₀ d₁ : ℂ} (hd : d₀ ≠ 0 ∨ d₁ ≠ 0) {k : ℝ}
+    (hk : 0 < k) (hg : ∀ᶠ m : ℕ in atTop, k * (m : ℝ) ^ (((1 + s) / 2).re - 1) ≤ ‖g m‖)
+    (hG : ∀ m : ℕ, hcl x s 0 * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x 0)⁻¹ ^ m
+        + hcl x s (-1) * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x (-1))⁻¹ ^ m - G m
+        = g m * (d₀ * (tau x 0)⁻¹ ^ m + d₁ * (tau x (-1))⁻¹ ^ m)) :
+    ¬ ∃ C : ℝ, ∀ m : ℕ, 1 ≤ m →
+      ‖p.coeff m - G m‖ ≤ C * (m : ℝ) ^ (((1 + s) / 2).re - 2) * ‖tau x 0‖⁻¹ ^ m := by
+  rintro ⟨C, hC⟩
+  obtain ⟨K, hK⟩ := step_iii h0 h1 hP hs0 hs1 hp
+  refine no_bound (norm_tau_neg_one x) (tau_ne x) (tau_ne_zero x 0) hd hk hg (C := C + K) ?_
+  filter_upwards [eventually_ge_atTop 1] with m hm
+  rw [← hG m, show ((1 + s) / 2).re - 1 - 1 = ((1 + s) / 2).re - 2 by ring]
+  calc _ = ‖(p.coeff m - G m) - (p.coeff m - (hcl x s 0 * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x 0)⁻¹ ^ m
+        + hcl x s (-1) * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x (-1))⁻¹ ^ m))‖ := by
+          congr 1; ring
+    _ ≤ _ := norm_sub_le _ _
+    _ ≤ C * (m : ℝ) ^ (((1 + s) / 2).re - 2) * ‖tau x 0‖⁻¹ ^ m
+        + K * (m : ℝ) ^ (((1 + s) / 2).re - 2) * ‖tau x 0‖⁻¹ ^ m := add_le_add (hC m hm) (hK m hm)
+    _ = _ := by ring
+
+/-- Control: the bound fails with the ℓ = −1 term dropped. -/
+theorem control_drop {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.sqrt 3 / 2 * Real.pi) {s : ℂ}
+    (hs0 : -1 < s.re) (hs1 : s.re < 1) {p : FormalMultilinearSeries ℂ ℂ ℂ}
+    (hp : HasFPowerSeriesAt (Hg x s) p 0) :
+    ¬ ∃ C : ℝ, ∀ m : ℕ, 1 ≤ m →
+      ‖p.coeff m - hcl x s 0 * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x 0)⁻¹ ^ m‖
+        ≤ C * (m : ℝ) ^ (((1 + s) / 2).re - 2) * ‖tau x 0‖⁻¹ ^ m := by
+  obtain ⟨k, hk, hkev⟩ := DSS.DarbouxCoeff.A_lower (hc_alpha hs0 hs1)
+  exact control_of h0 h1 hP hs0 hs1 hp
+    (G := fun m => hcl x s 0 * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x 0)⁻¹ ^ m)
+    (g := fun m => Ring.choose ((1 + s) / 2 + m - 1) m) (d₀ := 0) (d₁ := hcl x s (-1))
+    (Or.inr (hcl_ne_zero x s (-1))) hk
+    (by filter_upwards [hkev] with m hm; rwa [DSS.Proposition4Euler.choose_eq]) (fun m => by ring)
+
+/-- Ring.choose(α + m − 1, m) − Ring.choose(α + m, m) = −(m/α) Ring.choose(α + m − 1, m) for Re α > 0. -/
+lemma choose_shift {α : ℂ} (hα : 0 < α.re) (m : ℕ) :
+    Ring.choose (α + m - 1) m - Ring.choose (α + m) m = -(m / α) * Ring.choose (α + m - 1) m := by
+  have hα1 : 0 < (α + 1).re := by simp only [add_re, one_re]; linarith
+  have e1 : Ring.choose (α + m) m = Complex.Gamma (α + 1 + m) / (Complex.Gamma (α + 1) * (m.factorial : ℂ)) := by
+    rw [← choose_eq_Gamma hα1]; congr 1; ring
+  have hα0 : α ≠ 0 := fun h => by rw [h, zero_re] at hα; exact lt_irrefl _ hα
+  have hαm : α + m ≠ 0 := fun h => by
+    have := DSS.Proposition4Euler.re_add_nat_pos hα m
+    rw [h, zero_re] at this; exact lt_irrefl _ this
+  have hG := Complex.Gamma_ne_zero_of_re_pos hα
+  have hGm := Complex.Gamma_ne_zero_of_re_pos (DSS.Proposition4Euler.re_add_nat_pos hα m)
+  have hf : (m.factorial : ℂ) ≠ 0 := by exact_mod_cast m.factorial_ne_zero
+  rw [e1, choose_eq_Gamma hα, show α + 1 + (m : ℂ) = α + m + 1 by ring, Complex.Gamma_add_one _ hαm,
+    Complex.Gamma_add_one _ hα0]
+  field_simp
+  ring
+
+/-- Control: the bound fails with Ring.choose(α + m, m) in place of Ring.choose(α + m − 1, m). -/
+theorem control_shift {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.sqrt 3 / 2 * Real.pi) {s : ℂ}
+    (hs0 : -1 < s.re) (hs1 : s.re < 1) {p : FormalMultilinearSeries ℂ ℂ ℂ}
+    (hp : HasFPowerSeriesAt (Hg x s) p 0) :
+    ¬ ∃ C : ℝ, ∀ m : ℕ, 1 ≤ m →
+      ‖p.coeff m - (hcl x s 0 * Ring.choose ((1 + s) / 2 + m) m * (tau x 0)⁻¹ ^ m
+          + hcl x s (-1) * Ring.choose ((1 + s) / 2 + m) m * (tau x (-1))⁻¹ ^ m)‖
+        ≤ C * (m : ℝ) ^ (((1 + s) / 2).re - 2) * ‖tau x 0‖⁻¹ ^ m := by
+  have hα : 0 < ((1 + s) / 2).re := by rw [re_alpha]; linarith
+  have hαn : 0 < ‖(1 + s) / 2‖ := norm_pos_iff.2 fun h => by rw [h, zero_re] at hα; exact lt_irrefl _ hα
+  obtain ⟨k, hk, hkev⟩ := DSS.DarbouxCoeff.A_lower (hc_alpha hs0 hs1)
+  refine control_of h0 h1 hP hs0 hs1 hp
+    (G := fun m => hcl x s 0 * Ring.choose ((1 + s) / 2 + m) m * (tau x 0)⁻¹ ^ m
+      + hcl x s (-1) * Ring.choose ((1 + s) / 2 + m) m * (tau x (-1))⁻¹ ^ m)
+    (g := fun m => Ring.choose ((1 + s) / 2 + m - 1) m - Ring.choose ((1 + s) / 2 + m) m)
+    (d₀ := hcl x s 0) (d₁ := hcl x s (-1)) (Or.inl (hcl_ne_zero x s 0)) (k := k / ‖(1 + s) / 2‖)
+    (div_pos hk hαn) ?_ (fun m => by ring)
+  filter_upwards [hkev, eventually_ge_atTop 1] with m hm hm1
+  have hm1' : (1 : ℝ) ≤ m := by exact_mod_cast hm1
+  rw [choose_shift hα m, norm_mul, norm_neg, norm_div (m : ℂ), Complex.norm_natCast, DSS.Proposition4Euler.choose_eq,
+    div_mul_eq_mul_div, div_mul_eq_mul_div]
+  apply div_le_div_of_nonneg_right _ (norm_nonneg _)
+  calc k * (m : ℝ) ^ (((1 + s) / 2).re - 1) ≤ ‖DSS.Proposition4Euler.A ((1 + s) / 2) m‖ := hm
+    _ ≤ m * ‖DSS.Proposition4Euler.A ((1 + s) / 2) m‖ := le_mul_of_one_le_left (norm_nonneg _) hm1'
+
+/-- e^{2πiα} ≠ 1 for 0 < Re α < 1. -/
+lemma exp_two_pi_ne_one {α : ℂ} (h0 : 0 < α.re) (h1 : α.re < 1) : Complex.exp (2 * Real.pi * I * α) ≠ 1 := by
+  rw [Ne, Complex.exp_eq_one_iff]
+  rintro ⟨n, hn⟩
+  have hπ : (2 * Real.pi * I : ℂ) ≠ 0 := by simp [Real.pi_ne_zero, I_ne_zero]
+  have hα : α = n := mul_left_cancel₀ hπ (by rw [hn]; ring)
+  rw [hα, intCast_re] at h0 h1
+  have : (0 : ℤ) < n := by exact_mod_cast h0
+  have : n < (1 : ℤ) := by exact_mod_cast h1
+  omega
+
+/-- Control: the bound fails with h₀ on the other branch of (1 − τ/τ₀)^{−α}, e^{2πiα}h₀. -/
+theorem control_branch {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Phi x| < Real.sqrt 3 / 2 * Real.pi) {s : ℂ}
+    (hs0 : -1 < s.re) (hs1 : s.re < 1) {p : FormalMultilinearSeries ℂ ℂ ℂ}
+    (hp : HasFPowerSeriesAt (Hg x s) p 0) :
+    ¬ ∃ C : ℝ, ∀ m : ℕ, 1 ≤ m →
+      ‖p.coeff m - (Complex.exp (2 * Real.pi * I * ((1 + s) / 2)) * hcl x s 0
+            * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x 0)⁻¹ ^ m
+          + hcl x s (-1) * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x (-1))⁻¹ ^ m)‖
+        ≤ C * (m : ℝ) ^ (((1 + s) / 2).re - 2) * ‖tau x 0‖⁻¹ ^ m := by
+  have hα0 : 0 < ((1 + s) / 2).re := by rw [re_alpha]; linarith
+  have hα1 : ((1 + s) / 2).re < 1 := by rw [re_alpha]; linarith
+  obtain ⟨k, hk, hkev⟩ := DSS.DarbouxCoeff.A_lower (hc_alpha hs0 hs1)
+  exact control_of h0 h1 hP hs0 hs1 hp
+    (G := fun m => Complex.exp (2 * Real.pi * I * ((1 + s) / 2)) * hcl x s 0
+        * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x 0)⁻¹ ^ m
+      + hcl x s (-1) * Ring.choose ((1 + s) / 2 + m - 1) m * (tau x (-1))⁻¹ ^ m)
+    (g := fun m => Ring.choose ((1 + s) / 2 + m - 1) m)
+    (d₀ := (1 - Complex.exp (2 * Real.pi * I * ((1 + s) / 2))) * hcl x s 0) (d₁ := 0)
+    (Or.inl (mul_ne_zero (sub_ne_zero.2 (exp_two_pi_ne_one hα0 hα1).symm) (hcl_ne_zero x s 0))) hk
+    (by filter_upwards [hkev] with m hm; rwa [DSS.Proposition4Euler.choose_eq]) (fun m => by ring)
 
 end DSS.DarbouxH
