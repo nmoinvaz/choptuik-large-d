@@ -807,5 +807,6 @@ design that puts the series into `lowD_highM.py` as one more start are in [LOW_D
 ## 19. Below the sonic closing, 3 < D < D* (#1152)
 
 What is critical below D* is scoped in [LOW_D_BELOW.md](LOW_D_BELOW.md). It reads the one published point there
-(Bland's thesis at d = 3.02, Δ = 2.083 ± 0.024; the 0.1379 quoted as its Δ is its γ), lists the candidates and what
-each needs at the sonic line, and specifies an evolution at D 3.02 and 3.03 with its predictions written before it.
+(Bland's thesis at d = 3.02, Δ = 2.083 ± 0.024; the 0.1379 our files quoted as its Δ is its γ), lists the candidates
+and what each needs at the sonic line, and specifies an evolution at D 3.02 and 3.03 with its predictions written
+before it.

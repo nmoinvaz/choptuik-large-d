@@ -9,7 +9,7 @@ of [LIT_REVIEW.md](LIT_REVIEW.md), with hashes in `I1152-mac/lit/read_log.md`.
 
 - **The published record below D\* is one point.** Bland's thesis (2007), Table 4.4, gives Δ = 2.083 ± 0.024 and
   γ = 0.1379 ± 0.0042 at d = 3.02, from a double-null evolution. It is a DSS reading: a period read from the central
-  field. The "Δ = 0.1379 ± 0.0042" quoted by Ecker et al.'s text, by the issue and by this repository is Bland's γ.
+  field. The "Δ = 0.1379 ± 0.0042" in this issue's body and in this repository's files is Bland's γ.
 - **Bland agrees with our family above D\*.** From d = 3.05 to 4 his Δ differs from ours by at most 1.7 of his error
   bars. At 3.02 it lies 0.120 below the analytic continuation of our Δ(D), 2.2033: 5.0 of his error bars.
 - **The continued DSS family needs no new condition at the sonic line.** Our gauge is polar-areal. x = c is where
@@ -48,15 +48,10 @@ the fits were read from the page images.
   dimensions is, at most, continuously self-similar". His best fit (Fit 9) gives a finite Δ(3) = 1.5 ± 0.6, and he
   notes that "different boundary conditions are used" than in the 2+1 AdS work.
 
-### 1.2 The value quoted as Δ is γ
+### 1.2 The value our files quote as Δ is γ
 
-The row d = 3.02 of Table 4.4 reads Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042.
-
-- Ecker et al., arXiv:2602.10185 v1 and v2, §6.2.1 (p. 40 of v2): "the data point ∆ = 0.1379 ± 0.0042 at D = 3.02
-  from Ref. [18] suggests an even faster fall-off." Their Fig. 16 plots Bland's point at Δ ≈ 2.08, which is the
-  correct value. So the error is in their sentence, not in their plot. Their inference survives the correction:
-  2.083 lies 3.2 of Bland's error bars below their power law 3.88 (D − 3)^0.15, which gives 2.16 at D 3.02.
-- This repository took the number from their text. The places are listed in §5.
+The row d = 3.02 of Table 4.4 reads Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042. This repository's files quote
+0.1379 ± 0.0042 as Δ; the places are listed in §5.
 
 ### 1.3 Bland against our family
 
@@ -280,10 +275,10 @@ analyticity of Δ(D) through D* and Bland's agreement above D*.
 
 ## 5. Discrepancies (reported, not fixed)
 
-1. **0.1379 ± 0.0042 is Bland's γ, not his Δ.** His Δ at 3.02 is 2.083 ± 0.024 (Table 4.4, p. 149). The mislabel
-   comes from Ecker et al.'s text (§1.2). In main at bb86e193 it sits in:
+1. **0.1379 ± 0.0042 is Bland's γ, not his Δ.** His Δ at 3.02 is 2.083 ± 0.024 (Table 4.4, p. 149). In main at
+   bb86e193 the mislabel sits in:
    - README.md:424, which also says the point "lies far below every reading and would need a resolution no 2007 code
-     had". With 2.083 it lies 0.12 below our polynomial and 0.08 below their power law.
+     had". With 2.083 it lies 0.12 below our polynomial.
    - check_numbers.py:212;
    - hp/data/published_lowD_limits.json ("Bland2007_D3.02");
    - hp/plot_lowD_limits.py, which reads that file, and the figure hp/lowD_limits.svg it made;
@@ -297,9 +292,8 @@ analyticity of Δ(D) through D* and Bland's agreement above D*.
 In place of the two sentences after the D → 3 table:
 
 > Bland's thesis (2007) has one evolution below D*: at d = 3.02, Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042
-> (Table 4.4; Ecker et al. quote the γ as Δ). It lies 0.12 below the analytic continuation of our Δ(D), 2.2033, and
-> 0.08 below their power law. Above D* his values agree with ours within 1.7 of his error bars
-> (notes/LOW_D_BELOW.md).
+> (Table 4.4). It lies 0.12 below the analytic continuation of our Δ(D), 2.2033. Above D* his values agree with ours
+> within 1.7 of his error bars (notes/LOW_D_BELOW.md).
 
 The table's third column can take Bland's point as a row, d = 3.02, 2.083 ± 0.024, if the coordinator wants it there.
 
