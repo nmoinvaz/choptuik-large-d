@@ -1,0 +1,69 @@
+#!/bin/bash
+# The five guards of #1155, each with the verdict it must give and its mutation. From solver/proof/.
+#   1 kmin     fixed_point_M.run_M: the detected first orders of the residual numerators are exactly N (p, v) and N - 1 (c)
+#   2 diag     fixed_point_M.run_M: 3/2 - M max|Im w| >= 0 for the diag splitting on the parameter box
+#   3 g0       lemma6b1_cover_M.py check: G0's radius g0 >= 1 / (R+ sin 0.4) and lemma S holds at rp over a box with the cover's
+#   4 order    the Lohner order in the outputs: lemma6b1_cover_M.py (ray.json, rows) and lemma6_jump_M.py (--save-B, --json)
+#   5 0 in q   validated_int.require_zero_in_q, in the steps of the three Lohner classes (lohner_guard_check.py)
+# RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4).
+# Exit 0 if every verdict is as expected. The mutations of fixed_point_M.py exit 0 when the guard catches them.
+PY=${PY:-python3}
+RAW=${RAW:-../../../choptuik-large-d-raw}
+bad=0
+T=$(mktemp)
+D=$(mktemp -d)
+expect() {      # expect <exit status wanted> <label> <command ...>
+    local want=$1 label=$2; shift 2
+    "$@" > "$T" 2>&1; local rc=$?
+    local ok=OK; [ "$rc" = "$want" ] || { ok=UNEXPECTED; bad=1; }
+    echo "$label: exit $rc (wanted $want) $ok   $(tail -1 "$T" | cut -c1-140)"
+}
+jsonkey() { "$PY" -c "import json, sys; print(','.join(json.load(open(sys.argv[1]))[sys.argv[2]]))" "$1" "$2"; }
+
+# 1 and 2: fixed_point_M.py at M = 3 and 5, the start-data configuration (diag, ray 5 pi / 16)
+expect 0 "1+2 clean, M = 3 diag" "$PY" fixed_point_M.py --M=3 --diag --arg=5pi/16 --r0=0.0741
+expect 0 "1+2 clean, M = 5 diag" "$PY" fixed_point_M.py --M=5 --diag --arg=5pi/16 --r0=0.0622
+expect 0 "1 mutation kmin, M = 3 (caught)" "$PY" fixed_point_M.py --M=3 --diag --arg=5pi/16 --r0=0.0741 --mutate=kmin
+expect 0 "1 mutation kmin, M = 5 (caught)" "$PY" fixed_point_M.py --M=5 --diag --arg=5pi/16 --r0=0.0622 --mutate=kmin
+expect 0 "2 mutation diagkernel, M = 3 (caught)" "$PY" fixed_point_M.py --M=3 --arg=5pi/16 --r0=0.0741 --mutate=diagkernel
+expect 0 "2 mutation diagkernel, M = 5 (caught)" "$PY" fixed_point_M.py --M=5 --arg=5pi/16 --r0=0.0622 --mutate=diagkernel
+
+# 3 and 4: the covering check on the M = 3 certificate's runs
+P3=$(jsonkey lemma6b1_runs_M3_cert/ray.json x)
+C="$PY lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --x=$P3"
+expect 0 "3+4 clean check, stored runs" $C --tag=_cert
+expect 3 "3 mutation: g0 x 0.99" $C --tag=_cert --mutate=g0
+expect 3 "3 mutation: rp = 0.3 (lemma S not established)" $C --tag=_cert --rp=0.3
+"$PY" - "$D" <<'EOF'
+import json, os, shutil, sys
+src, d = "lemma6b1_runs_M3_cert", sys.argv[1]
+for name, (ray_o, row_o) in {"same": (12, 12), "differ": (12, 24)}.items():
+    dst = os.path.join(d, name)
+    shutil.copytree(src, dst)
+    for f, o in (("ray.json", ray_o), ("row_00.json", row_o)):
+        j = json.load(open(os.path.join(dst, f)))
+        j["lohner_order"] = o
+        json.dump(j, open(os.path.join(dst, f), "w"))
+EOF
+expect 0 "4 orders recorded and equal (ray.json 12, row_00 12)" $C --runsdir=$D/same
+expect 3 "4 mutation: ray.json 12, row_00.json 24" $C --runsdir=$D/differ
+
+# 4: lemma 6a's saved B carries its order, and --load-B refuses an LOHNER_ORDER that is another
+if [ -d "$RAW/I184-macm3" ]; then
+    P5=$(jsonkey $RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json p)
+    "$PY" - "$RAW/I184-macm3/B_M5_sub1e-18_phat.json" "$D" <<'EOF'
+import json, os, sys
+sb = json.load(open(sys.argv[1]))
+for o in (24, 20):
+    json.dump(dict(sb, lohner_order=o), open(os.path.join(sys.argv[2], f"B_order{o}.json"), "w"))
+EOF
+    J="$PY lemma6_jump_M.py --M=5 --box=$RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json --x=$P5 --rp=0.08 --k=20"
+    LOHNER_ORDER=24 expect 0 "4 --load-B, B made at order 24, LOHNER_ORDER = 24" $J --load-B=$D/B_order24.json
+    LOHNER_ORDER=24 expect 1 "4 mutation: B made at order 20, LOHNER_ORDER = 24 (refused)" $J --load-B=$D/B_order20.json
+fi
+
+# 5: the Lohner classes
+expect 0 "5 lohner_guard_check.py" "$PY" lohner_guard_check.py
+mv "$T" "$D/last.txt"
+[ $bad = 0 ] && echo "FIXED-POINT GUARDS ALL AS EXPECTED" || echo "FIXED-POINT GUARDS: SOME UNEXPECTED"
+exit $bad

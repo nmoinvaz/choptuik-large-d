@@ -28,6 +28,9 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
                                                               x^ and x^ +- h e_i must lie in the saved sets; with nov
                                                               (derivative columns dropped) the off-centre points must not
 Runs are saved in lemma6b1_runs_M<M><tag>/ (ray.json, row_JJ.json).
+check also fails, exit 3, if G0's radius is not justified by lemma S (g0 >= 1/(R+ sin 0.4) at R+ = rp^2, and lemma S
+holding at rp over the centre +- 1e-6; --mutate=g0 takes 0.99 g0, --rp=0.3 another rp) or if the runs were made with
+different Lohner orders (ray.json and the rows record lohner_order). #1155.
 Every command takes --x=A,wf,B3,C3,.. (the box centre, decimal strings; default the stored hier.py zero, recorded in
 ray.json and checked by the rows and by `check`, which fails, exit 3, if ray.json's centre is not the centre in force
 digit for digit) and --tag=_name (a separate run directory), for running on the point certificate's own box: e.g.
@@ -60,13 +63,14 @@ DISC_PREC = 128
 GRID = 2.0 ** -30
 # per M: the first row radius rho0 (> g0), the annulus, G0's radius (from lemma S), the parameter box half-width
 CONF = {
-    1: dict(rho0=262, u_in=25, u_out=260, g0="257"),
-    3: dict(rho0=262, u_in=25, u_out=260, g0="257"),     # lemma S at R+ = 0.01 holds at M = 3 (lemma6_sector_M.py)
-    5: dict(rho0=405, u_in=25, u_out=260, g0="402"),     # lemma S needs R+ <= 0.0064 at M = 5 (g0 = 401.2)
+    1: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),
+    3: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),     # lemma S at R+ = 0.01 holds at M = 3 (lemma6_sector_M.py)
+    5: dict(rho0=405, u_in=25, u_out=260, g0="402", rp="0.08"),    # R+ = rp^2 = 0.0064 at M = 5 (g0 >= 401.2)
 }
 
 
 TAG = ""                            # --tag: a separate run directory (e.g. for the point certificate's own box)
+RUNSDIR = None                      # --runsdir=PATH: the run directory itself (copies of runs, for the controls)
 
 
 def ray_centre_problem(M, ray):
@@ -82,8 +86,49 @@ def ray_centre_problem(M, ray):
     return None
 
 
+def g0_problem(M, h, g0=None, rp=None):
+    """None if G0's radius is justified by lemma S, else the reason it is not (#1155). G0 = {|u| > g0, ...} is covered by
+    lemma S on D at R+ = rp^2 only if g0 >= 1/(R+ sin 0.4) (the SSH annulus: g0 = 401.2 for R+ = 0.0064), and lemma S holds
+    at rp in k = 20 powers over a box that contains the cover's own (the centre in force +- h, inside the centre +- 10^-6
+    that lemma 6a uses). g0 and rp default to CONF's; the arguments are for the mutations."""
+    cf = CONF[M]
+    g0 = arb(cf["g0"] if g0 is None else g0)
+    rp = cf["rp"] if rp is None else rp
+    ctx.prec = 320
+    need = 1 / (arb(rp) ** 2 * arb("0.4").sin())
+    if not (g0 - need).lower() >= 0:
+        return f"G0's radius {g0.str(6)} is below 1 / (R+ sin 0.4) = {need.str(8)} for R+ = {rp}^2"
+    hbox = arb("1e-6")
+    if not (arb(h) <= hbox):
+        return f"the cover's half-width {h} is not inside lemma S's box centre +- 1e-6"
+    try:
+        S = L6SM.lemma_S_M(M, rp, 20, "1e-6", verbose=False)
+    except ValueError as e:
+        return f"lemma S at rp = {rp} is not established ({e})"
+    if not S["ok"]:
+        return f"lemma S at rp = {rp}, k = 20, over the centre +- 1e-6 does not hold"
+    return None
+
+
+def orders_problem(M, ray):
+    """None if every run recorded with a Lohner order used the same one, else the reason (#1155). ray.json and the row
+    files made since then carry lohner_order; stored runs that do not are accepted (their order is ORDER, unrecorded)."""
+    seen = {}
+    if "lohner_order" in ray:
+        seen["ray.json"] = ray["lohner_order"]
+    for rw in design(M):
+        f = os.path.join(runs_dir(M), f"row_{rw['j']:02d}.json")
+        if os.path.exists(f):
+            r = json.load(open(f))
+            if "lohner_order" in r:
+                seen[f"row_{rw['j']:02d}.json"] = r["lohner_order"]
+    if len(set(seen.values())) > 1:
+        return "the runs were made with different Lohner orders: " + ", ".join(f"{k} {v}" for k, v in seen.items())
+    return None
+
+
 def runs_dir(M):
-    return os.path.join(HERE, f"lemma6b1_runs_M{M}{TAG}")
+    return RUNSDIR or os.path.join(HERE, f"lemma6b1_runs_M{M}{TAG}")
 
 
 def disc_params(M, rho):
@@ -202,7 +247,7 @@ def ray_run(M, h):
     E3 = (acb(0, -1) * UM.PHI_U).exp()
     ctx.prec = 320
     H = start_box(M, old, w, xb[0], acb(arb(rows[0]["rho"])) * E3)
-    out = {"M": M, "h": h, "x": list(FPM.ZEROS[M]), "rho": [rw["rho"] for rw in rows],
+    out = {"M": M, "h": h, "x": list(FPM.ZEROS[M]), "lohner_order": ORDER, "rho": [rw["rho"] for rw in rows],
            "starts": {"0": [LC.s_acb(z) for z in H]}, "start_rad": maxrad(H, nd), "legs": [],
            "lip_old": float(old["lip"].upper())}
     print(f"M = {M}: start box at |u| = {rows[0]['rho']} on the start ray (old sector lemma over X = x^ +- {h}, "
@@ -386,7 +431,7 @@ def ray_run_c1(M, h, resume=False):
         vals, cols = start_data_u(M, h, u0)
         lo = lohner_c1(M, vals, cols, h)
         X = lo.box()
-        out = {"M": M, "h": h, "x": list(FPM.ZEROS[M]), "c1": True, "rho": [rw["rho"] for rw in rows],
+        out = {"M": M, "h": h, "x": list(FPM.ZEROS[M]), "lohner_order": ORDER, "c1": True, "rho": [rw["rho"] for rw in rows],
                "starts": {"0": [LC.s_acb(z) for z in X]}, "sets": {"0": lohner_state(lo)}, "start_rad": maxrad(X, nd),
                "start_point_rad": max(VI.rad_of(z) for z in vals), "legs": []}
         print(f"M = {M} (C^1): start data at |u| = {rows[0]['rho']} from the old sector lemma (r0 = {START_R0[M]}): "
@@ -491,7 +536,8 @@ def row_run(M, j, h, mutate=None):
         H = [LC.p_acb(p) for p in ray["starts"][str(j)]]
         lo = lohner_from_box(M, H)
     leg = UM.UArc(str(rw["rho"]))
-    out = {"M": M, "j": j, "h": h, "rho": rw["rho"], "r": rw["r"], "n": rw["n"], "discs": [], "mutate": mutate}
+    out = {"M": M, "j": j, "h": h, "lohner_order": ORDER, "rho": rw["rho"], "r": rw["r"], "n": rw["n"], "discs": [],
+           "mutate": mutate}
     hstep, steps = 1e-3, 0
     for k, tk in enumerate(rw["t"]):
         t0 = time.time()
@@ -557,8 +603,9 @@ def main():
     cmd = args[0] if args else "design"
     M = int(opts.get("M", "3"))
     h = opts.get("h", "1e-6")
-    global TAG
+    global TAG, RUNSDIR
     TAG = opts.get("tag", "")
+    RUNSDIR = opts.get("runsdir")
     if "x" in opts:
         # the box centre (decimal strings, M + 1 of them), e.g. the point certificate's p^; it replaces the stored
         # hier.py zero everywhere downstream (start box, w and A balls) and is recorded in ray.json
@@ -599,6 +646,20 @@ def main():
             print(f"C1 centre: FAIL: {why}")
             sys.exit(3)
         print(f"C1 centre: ray.json's centre is the centre in force ({','.join(FPM.ZEROS[M])})")
+        g0 = str(float(CONF[M]["g0"]) * 0.99) if opts.get("mutate") == "g0" else CONF[M]["g0"]
+        why = g0_problem(M, h, g0=g0, rp=opts.get("rp"))
+        if why:
+            print(f"G0: FAIL: {why}")
+            sys.exit(3)
+        print(f"G0: g0 = {g0} is at least 1 / (R+ sin 0.4), R+ = {CONF[M]['rp']}^2, and lemma S holds at "
+              f"rp = {opts.get('rp') or CONF[M]['rp']} over the centre +- 1e-6, which contains the cover's box")
+        with open(os.path.join(runs_dir(M), "ray.json")) as fh:
+            ray = json.load(fh)
+        why = orders_problem(M, ray)
+        if why:
+            print(f"Lohner order: FAIL: {why}")
+            sys.exit(3)
+        print(f"Lohner order: ray.json {ray.get('lohner_order', 'not recorded')}, the rows' agree (ORDER = {ORDER})")
         with patched_check(M):
             res = LC.check(h, drop)
         if "json" in opts:

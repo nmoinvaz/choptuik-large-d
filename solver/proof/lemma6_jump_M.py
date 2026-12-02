@@ -147,6 +147,11 @@ def start_box(M, y, w_box, A_box, mutate=None):
     return [y[i].union(ys[i]) for i in range(nd)] + [acb(w_box), acb(A_box)]
 
 
+def lohner_order():
+    """the Taylor order of the backward flow: LOHNER_ORDER from the environment, default 24"""
+    return int(os.environ.get("LOHNER_ORDER", "24"))
+
+
 def backward(M, H, xi1, xia, verbose=False):
     s = UM.SysXiM(M)
     n, m = s.n, s.nd
@@ -155,7 +160,7 @@ def backward(M, H, xi1, xia, verbose=False):
     Q = acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])
     cV = acb_mat([[1 if i == j else 0 for j in range(m)] for i in range(n)])
     qV = acb_mat(n, m)
-    lo = VI.Lohner(s, c, Q, q, int(os.environ.get("LOHNER_ORDER", "24")), var=(cV, Q, qV))
+    lo = VI.Lohner(s, c, Q, q, lohner_order(), var=(cV, Q, qV))
     t0 = time.time()
     steps = lo.run(VI.Leg("real", xi1, xia), 1e-3, verbose)
     return lo.var_box(), lo.box(), steps, time.time() - t0
@@ -252,13 +257,19 @@ def main():
             with open(opts["load-B"]) as fh:
                 sb = json.load(fh)
             assert sb["M"] == M and sb["xi1"] == xi1 and sb["xia"] == xia and mutate != "swap"
+            # the order the saved B was made with (files saved since #1155 carry it): an LOHNER_ORDER that differs from it
+            # would label the output with an order that did not make B
+            border = sb.get("lohner_order")
+            if border is not None and "LOHNER_ORDER" in os.environ and lohner_order() != border:
+                print(f"LOHNER_ORDER = {lohner_order()} differs from the order {border} that made the saved B: refused")
+                return 1
             V = acb_mat([[parse(sb["B"][i][j]) for j in range(nd)] for i in range(nd)])
             X, steps, sec = [parse(p) for p in sb["X"]], sb["steps"], 0.0
         else:
             V, X, steps, sec = backward(M, H, xi1, xia, verbose="verbose" in opts)
             if "save-B" in opts:
                 with open(opts["save-B"], "w") as fh:
-                    json.dump({"M": M, "xi1": xi1, "xia": xia, "steps": steps, "sec": sec,
+                    json.dump({"M": M, "xi1": xi1, "xia": xia, "lohner_order": lohner_order(), "steps": steps, "sec": sec,
                                "X": [enc(z) for z in X[:nd]],
                                "B": [[enc(V[i, j]) for j in range(nd)] for i in range(nd)]}, fh)
     except RuntimeError as e:
@@ -322,7 +333,7 @@ def main():
     print(f"rho_6a = {float(rho6a.upper()):.3e} < 1: {ok}  => all J_D,mu({xi1}) = 0 implies psi = 0 (whole jump): {ok}"
           + (f"   [MUTATION {mutate}]" if mutate else "") + ("   [PILOT: not rigorous]" if pilot else ""))
     out = {"M": M, "xi1": xi1, "xia": xia, "Z": Z, "box": box, "pilot": opts.get("pilot"), "Lambda": lam.str(10),
-           "x_box": list(xs), "lohner_order": int(os.environ.get("LOHNER_ORDER", "24")),
+           "x_box": list(xs), "lohner_order": border if "load-B" in opts else lohner_order(),
            "rho6a": rho6a.str(10), "ok": ok, "steps": steps, "sec": sec, "H_max": hmax, "Gslow_inv_max": gsi,
            "mutate": mutate}
     if "json" in opts:

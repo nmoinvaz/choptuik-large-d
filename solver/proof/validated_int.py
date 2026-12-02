@@ -327,6 +327,16 @@ def from_np_r(A):
     return arb_mat([[arb(float(A[i, j])) for j in range(A.shape[1])] for i in range(A.shape[0])])
 
 
+def require_zero_in_q(q):
+    """The mean-value form of a step encloses the Jacobian over the set c + Q q and applies it to y - c for y in the set, so
+    the centre c must lie in the set: 0 in every component of q. It holds by construction (c is the midpoint of the state
+    ball, and each update keeps 0 in q) and is asserted since #1155. RuntimeError, not ValueError: LohnerM.step turns a
+    ValueError into a halved step."""
+    for i, x in enumerate(q):
+        if not x.contains(0):
+            raise RuntimeError(f"the Lohner set's centre is outside its box: 0 is not in q[{i}] = {x.str(8)}")
+
+
 class Lohner:
     """QR-Lohner set c + Q q in REAL coordinates: c a complex point (n), Q a real 2n x 2n matrix, q a real box (2n),
     the state being c + (Q q)[:n] + i (Q q)[n:]. Real coordinates matter: a complex ball is a rectangle, and every
@@ -366,6 +376,7 @@ class Lohner:
 
     def step(self, leg, t0, h):
         s, N, n = self.s, self.N, self.s.n
+        require_zero_in_q(self.q)
         X = self.box()
         Yt, T = apriori(s, leg, t0, h, X)
         if Yt is None:

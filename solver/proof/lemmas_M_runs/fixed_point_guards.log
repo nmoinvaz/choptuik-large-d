@@ -1,0 +1,15 @@
+1+2 clean, M = 3 diag: exit 0 (wanted 0) OK     => fixed point exists and is unique in the ball: True; |eta| <= 5.51e-46 at |z| = R (p, v, c variables)
+1+2 clean, M = 5 diag: exit 0 (wanted 0) OK     => fixed point exists and is unique in the ball: True; |eta| <= 3.39e-57 at |z| = R (p, v, c variables)
+1 mutation kmin, M = 3 (caught): exit 0 (wanted 0) OK   MUTATION kmin: the lemma holds: False (must be False)
+1 mutation kmin, M = 5 (caught): exit 0 (wanted 0) OK   MUTATION kmin: the lemma holds: False (must be False)
+2 mutation diagkernel, M = 3 (caught): exit 0 (wanted 0) OK   MUTATION diagkernel: refused (the diag splitting needs 3/2 - M max|Im w| >= 0 on the parameter box; it is -4.233 (M = 3, max |Im w| <= 1.91)
+2 mutation diagkernel, M = 5 (caught): exit 0 (wanted 0) OK   MUTATION diagkernel: refused (the diag splitting needs 3/2 - M max|Im w| >= 0 on the parameter box; it is -8.055 (M = 5, max |Im w| <= 1.91)
+3+4 clean check, stored runs: exit 0 (wanted 0) OK   LEMMA 6b_1 CHECK: PASS
+3 mutation: g0 x 0.99: exit 3 (wanted 3) OK   G0: FAIL: G0's radius [254.430 +/- 3e-8] is below 1 / (R+ sin 0.4) = [256.79325 +/- 4.45e-6] for R+ = 0.1^2
+3 mutation: rp = 0.3 (lemma S not established): exit 3 (wanted 3) OK   G0: FAIL: lemma S at rp = 0.3 is not established (a_eff <= 0)
+4 orders recorded and equal (ray.json 12, row_00 12): exit 0 (wanted 0) OK   LEMMA 6b_1 CHECK: PASS
+4 mutation: ray.json 12, row_00.json 24: exit 3 (wanted 3) OK   Lohner order: FAIL: the runs were made with different Lohner orders: ray.json 12, row_00.json 24
+4 --load-B, B made at order 24, LOHNER_ORDER = 24: exit 0 (wanted 0) OK   rho_6a = 2.121e-01 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
+4 mutation: B made at order 20, LOHNER_ORDER = 24 (refused): exit 1 (wanted 1) OK   LOHNER_ORDER = 24 differs from the order 20 that made the saved B: refused
+5 lohner_guard_check.py: exit 0 (wanted 0) OK   LOHNER GUARD ALL AS EXPECTED
+FIXED-POINT GUARDS ALL AS EXPECTED

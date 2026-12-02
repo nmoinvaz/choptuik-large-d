@@ -131,6 +131,7 @@ class LohnerM(VI.Lohner):
 
     def _step(self, leg, t0, h):
         s, N, n = self.s, self.N, self.s.n
+        VI.require_zero_in_q(self.q)
         X = self.box()
         Yt, T = lemma6_common.apriori(s, leg, t0, h, X)
         if Yt is None:
