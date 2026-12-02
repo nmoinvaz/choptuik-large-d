@@ -158,7 +158,7 @@ class Problem:
         M, Nu = self.M, self.Nu
         A = mp.matrix([[mp.mpf(v.str(40, radius=False)) for v in row] for row in J])
         sv = mp.svd_r(A, compute_uv=False)
-        k_raw = sv[0] / sv[sv.rows - 1]
+        k_raw = sv[0] / sv[sv.rows - 1] if sv[sv.rows - 1] > 0 else mp.inf
         P = [mp.mpf(v.str(40, radius=False)) for v in X[:M]]
         thm = [mp.pi * i / M for i in range(M)]
         om = 2 * mp.pi / mp.mpf(X[2 * M].str(40, radius=False))
@@ -190,10 +190,13 @@ class Problem:
             else:
                 lev = [2 * M]
             s = mp.sqrt(sum(sum(B[q, c] ** 2 for c in range(Nu)) for q in lev))
+            if s == 0:
+                continue  # a level whose rows vanish (inside_series): kappa is infinite
             for c in range(Nu):
                 B[r, c] /= s
         sv2 = mp.svd_r(B, compute_uv=False)
-        return float(sv2[0] / sv2[sv2.rows - 1]), float(k_raw), float(sv[sv.rows - 1] / sv[0])
+        k = sv2[0] / sv2[sv2.rows - 1] if sv2[sv2.rows - 1] > 0 else mp.inf
+        return float(k), float(k_raw), float(sv[sv.rows - 1] / sv[0])
 
     def gains(self, J):
         """d Im u(x0)/dDelta by odd harmonic: the lanes' DFT of the Jacobian's Delta column over the selection rows"""
