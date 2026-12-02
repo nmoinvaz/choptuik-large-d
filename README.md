@@ -207,8 +207,8 @@ the M = 3 zero count, and four rows not yet judged.
 - **Shading:** how well Δ is known in each range. It is the median of the range's error estimate, which is the change
   from the next resolution, the nearby checks, or the difference between two runs. Hover for the largest. The grey
   trace is that error at every point, on the log axis at the right.
-- **Limits:** as D → ∞, γ → 1/2 (imposed in the γ fit) and Δ → Δ∞ = 1.643893746 ± 0.000000015 if Δ is analytic in 1/D,
-  from the double-double points. Both limits are discussed [below](#the-formula).
+- **Limits:** as D → ∞, γ → 1/2 (imposed in the γ fit) and Δ → Δ∞ if Δ is analytic in 1/D, from the double-double
+  points. Both limits are discussed [below](#the-formula).
 
 Details of the points are in [Values](#values) and [notes/SOLVER_HP.md](notes/SOLVER_HP.md). Regenerate with
 `cd solver/data && python3 ../plot_delta.py --raw ../../../choptuik-large-d-raw`. The pinned runs are in the
