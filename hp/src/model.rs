@@ -34,7 +34,7 @@ use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
 use multidouble::simd::Native;
-use multishoot::jacobian::Seed;
+use multishoot::BlockLanes;
 use multishoot::control::Control;
 use multishoot::periodic::Parity;
 use multishoot::{Equations, ExtraRow, ProjectedRows, Rate, Shooting, Work};
@@ -2082,80 +2082,28 @@ pub fn jacobian_fun<const N: usize, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl
 }
 
 /// The f64 Jacobian with T::NT tangents per evaluation (TAN_F64 lanes): multishoot's `jacobian_f64`; with
-/// Ctx::f64_dd's HDD_BLOCK, HDD_LASTSEG or HDD_DTN some blocks' columns on other lanes
-/// (`jacobian_f64_hdd`).
+/// Ctx::f64_dd's HDD_BLOCK, HDD_LASTSEG or HDD_DTN some blocks' columns on other lanes (`f64_lanes_of`, multishoot's
+/// `jacobian_f64_by`).
 fn jacobian_f64_lanes<T: Lane, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], par: bool) -> Result<(Vec<f64>, usize), String> {
-    if ctx.f64_dd & (HDD_BLOCK | HDD_LASTSEG | HDD_DTN) != 0 {
-        return jacobian_f64_hdd::<T, B>(ctx, zh, zl, par);
-    }
     let sh = ctx.shooting();
+    if ctx.f64_dd & (HDD_BLOCK | HDD_LASTSEG | HDD_DTN) != 0 {
+        return sh.jacobian_f64_by::<T>(&[zh, zl], par, |b| f64_lanes_of(ctx, b));
+    }
     sh.jacobian_f64::<T>(&[zh, zl], par)
 }
 
-/// The f64 Jacobian with some blocks' column tasks on other lanes (Ctx::f64_dd): `Du` (double-double, rounded to f64
-/// when stored) for the horizon block (HDD_BLOCK) or the last segment (HDD_LASTSEG), `Dtn<4>` for the horizon block
-/// (HDD_DTN), the other tasks with T in groups of T::NT; every column from multishoot's column evaluations, assembled
-/// as `jacobian_f64` does, with its projected rows (multishoot's `project_f64_block`) formed on the double-double
-/// columns of `Du` lanes before their rounding.
-fn jacobian_f64_hdd<T: Lane, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], par: bool) -> Result<(Vec<f64>, usize), String> {
-    let l = ctx.len();
-    let m = Ctx::<B>::M;
-    let ld = ld_for(l);
-    let sh = ctx.shooting();
-    let z = [zh, zl];
-    let g = sh.globals::<Double>(&z);
-    let prep = sh.eq.try_prepare(zh, zl)?;
-    let tasks = sh.jac_tasks();
+/// The lanes of block b's column tasks in the f64 Jacobian under Ctx::f64_dd: `Du` (the double-double Jacobian's
+/// columns, rounded to f64 when stored, its projected rows formed before the rounding) for the horizon block
+/// (HDD_BLOCK) or the last segment (HDD_LASTSEG), `Dtn<4>` for the horizon block (HDD_DTN), the call's lanes otherwise
+fn f64_lanes_of<const B: usize>(ctx: &Ctx<B>, b: usize) -> BlockLanes {
     let k = ctx.k();
-    let du = |b: usize| (ctx.f64_dd & HDD_BLOCK != 0 && b == k) || (ctx.f64_dd & HDD_LASTSEG != 0 && k >= 2 && b == k - 1);
-    let dtn = |b: usize| ctx.f64_dd & HDD_DTN != 0 && b == k && !du(b);
-    // (lane kind, tasks): 0 T in groups of NT, 1 Du, 2 Dtn<4>
-    let mut units: Vec<(u8, Vec<(usize, Seed)>)> = Vec::new();
-    for &t in &tasks {
-        let (kind, cap) = if du(t.0) { (1u8, 1) } else if dtn(t.0) { (2, 4) } else { (0, T::NT.max(1)) };
-        match units.last_mut() {
-            Some((kd, gr)) if *kd == kind && gr.len() < cap && gr[0].0 == t.0 => gr.push(t),
-            _ => units.push((kind, vec![t])),
-        }
+    if (ctx.f64_dd & HDD_BLOCK != 0 && b == k) || (ctx.f64_dd & HDD_LASTSEG != 0 && k >= 2 && b == k - 1) {
+        BlockLanes::Double
+    } else if ctx.f64_dd & HDD_DTN != 0 && b == k {
+        BlockLanes::Dtn4
+    } else {
+        BlockLanes::Lanes
     }
-    let f64_cols = |c: Vec<Vec<f64>>| -> Vec<Vec<DD>> { c.into_iter().map(|v| v.into_iter().map(DD::from_f64).collect()).collect() };
-    let unit = |u: &(u8, Vec<(usize, Seed)>)| -> Vec<Vec<DD>> {
-        match u.0 {
-            1 => vec![sh.jac_column::<Double>(&z, &g, &prep, u.1[0])],
-            2 => f64_cols(sh.jac_columns_f64::<Dtn<4>>(&z, &g, &prep, &u.1)),
-            _ => f64_cols(sh.jac_columns_f64::<T>(&z, &g, &prep, &u.1)),
-        }
-    };
-    let gc: Vec<Vec<Vec<DD>>> = if par { units.par_iter().map(unit).collect() } else { units.iter().map(unit).collect() };
-    let cols: Vec<Vec<DD>> = gc.into_iter().flatten().collect();
-    let mut jh = vec![0.0; ld * l];
-    // the double-double columns of the Du tasks, by block and unknown
-    let mut dd_col: std::collections::HashMap<(usize, usize), &[DD]> = std::collections::HashMap::new();
-    for (&(b, seed), col) in tasks.iter().zip(&cols) {
-        let c = sh.seed_columns(b, seed)[0];
-        for (r, v) in col.iter().enumerate() {
-            jh[c * ld + b * 4 * m + r] = v.hi;
-        }
-        if du(b) {
-            dd_col.insert((b, c), col);
-        }
-    }
-    for b in 0..=k {
-        let t = ctx.block_target(b);
-        for r in 0..4 * m {
-            let idx = (t + r) * ld + b * 4 * m + r;
-            jh[idx] = (DD { hi: jh[idx], lo: 0.0 } - DD::ONE).hi;
-        }
-    }
-    // the projected rows by multishoot's `project_f64_block`, as its jacobian_f64 forms them, a Du task's from its
-    // double-double column
-    for b in 0..=k {
-        sh.project_f64_block(b, &mut jh, ld, sh.row_block(b), l, Some, |j| dd_col.get(&(b, j)).copied())?;
-    }
-    for i in 0..m {
-        jh[i * ld + l - 1] = ctx.phase.get(i).hi;
-    }
-    Ok((jh, ld))
 }
 
 /// Deliberate breakage of `jvp`, for the controls of hp/largeD_mixed_check.py: the Delta tangent scaled by
@@ -2334,6 +2282,7 @@ mod bench {
     use super::*;
     use crate::field::cs;
     use crate::lane::Du;
+    use multishoot::jacobian::Seed;
     use std::time::Instant;
 
     /// seconds per column for the sample tasks (one block), one evaluation per column (`Du`) or groups of T::NT
