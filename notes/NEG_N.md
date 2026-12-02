@@ -67,8 +67,27 @@ The bars were posted before any n < 0 solve (#1107, comment 7352052112). Logs an
   (u = 1 − x, order ks) are summed at a dyadic x_m, so that 1 − x_m is exact. The rows are the mismatches of P, M and c
   there, and a phase row.
 - **Unknowns:** P₁ (the centre's slope of P), c₀, the horizon's M_h and Δ, on the half grid of θ. At e < 0 the
-  resonant coefficient W = 2^−kr U_kr is also an unknown, with its own row c₀(kr + n − 1)U_kr = RHS_kr, where kr is the
-  even order nearest 1 − n (section 1, the centre). kr switches as n passes an odd integer.
+  resonant coefficient W = x_m^kr U_kr, its term's size at the matching point, is also an unknown, with its own row
+  c₀(kr + n − 1)U_kr = RHS_kr scaled by x_m^kr, where kr is the even order nearest 1 − n (section 1, the centre). kr
+  switches as n passes an odd integer. With the scale 2^−kr instead, the row reached 4e9 at e = −0.02 and the
+  Jacobian's largest singular value 7e12; with x_m^kr its singular values run from 2.8 to 1.9e-7.
+- **Inward steps at e < 0.** The series' radii (from the decay of their terms, M 16) are:
+
+  | point | centre | horizon |
+  |---|---|---|
+  | D 30 | 0.66 | 0.72 |
+  | D 67.8 | 0.89 | 0.51 |
+  | D 100 | 1.07 | 0.46 |
+  | D 173.5 | 1.36 | 0.40 |
+  | e = −0.01 (extrapolated state) | 0.47 | 0.73 |
+  | e = −0.02 (extrapolated state) | about 0.30 | 0.50–0.57 |
+
+  At e > 0 and D ≥ 68 the series overlap, and x_m = 0.6875. At e < 0 they do not. There the horizon series is summed
+  at x_h = 0.6875 and carried inward to x_m by Taylor steps about regular points (order kt in h = x − x_a, from the
+  values at x_a, B solved order by order on the grid). At n < 0 the fast mode decays inward, so inward steps are
+  stable. The runs at e < 0 use x_m = 0.21875 and 5 steps of order 80. At D 30, where both can be summed, the values
+  carried from x_h to x_m by 1 to 4 steps of order 80 differ from the horizon series summed at x_m by 7e-30 to 2e-23.
+  The control `--mutate step` flips the sign of the ω term in the steps only, and the difference becomes 2e45.
 - **Parity on the half grid.** P and M are odd under θ → θ + π and c, B even, so the Fourier derivative folds onto the
   first M points as D_o = D₁₁ − D₁₂ (odd fields) or D_e = D₁₁ + D₁₂ (even fields). On the full grid the horizon
   series' operator L_k = ωD + diag((1 − G₀)(k + 1) − n/2) is near-singular on the even subspace, which p never uses,
@@ -102,6 +121,9 @@ These are differences from one reference, not error bars.
   (s ≥ 1e-6 s_max), with the weak directions held. Then full steps, with the Jacobian refreshed when a step cuts max|F|
   by less than 10×. The point of least max|F| from either phase is kept, and the step is accepted only when that is at
   most 1e4 × tol.
+- **At e > 0 the corrector fails** at ds about 0.05 (max|F| stalls near 3e-4; the cause is not known). So the
+  e > 0 points come instead from fixed-e Newton solves started from
+  hp's stored states at D 67.8 to 173.5 (`negn_march.py hp`), and the jump to e < 0 is a polynomial in e through them.
 - **Folds:** when e reverses, the march restarts two points before the reversal with ds/8.
 - **kr:** at e < 0, before each step, the resonant order kr is switched when the next point's nearest even order to
   1 − n differs (at even n, halfway between resonances).
@@ -117,4 +139,5 @@ These are differences from one reference, not error bars.
 - **D 30** (bar 3): above.
 - **Along e > 0** (bar 3b): `negn_poscheck.py` compares each march point's Δ with hp's `delta_all.csv` interpolated
   in e, where the interpolation's own error is below 1e-11 (e ≥ 0.014). Its control shifts every Δ by 1e-8 and must
-  FAIL.
+  FAIL. On the fixed-e solves at D 67.8 to 90 the largest difference is 3.9e-11 at jP 11 and 2.5e-11 at jP 9 (bar
+  1e-9, PASS). These differences are the truncation of M and P₁ against hp's M ≥ 48, not error bars.
