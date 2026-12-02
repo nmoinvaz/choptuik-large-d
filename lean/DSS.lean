@@ -38,6 +38,7 @@ import DSS.LemmaB8
 import DSS.HeatForm
 import DSS.DarbouxSigma
 import DSS.DarbouxSigmaB
+import DSS.DarbouxSigmaBw
 import DSS.Route3Interior
 import DSS.DigammaSeries
 import DSS.DarbouxSigmaF
