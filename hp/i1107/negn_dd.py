@@ -102,6 +102,16 @@ class ProblemDD:
     def nz(self):
         return 3 * self.M + 1 + (self.M if self.kr is not None else 0)
 
+    def summary(self, z):
+        """per-point extremes for the records: c0 (its growth marks the slow-manifold candidate), P1, M_h, W"""
+        M = self.M
+        v = z[0] + z[1]
+        out = dict(c0_max=float(v[M:2 * M].max()), c0_min=float(v[M:2 * M].min()), P1_max=float(np.abs(v[:M]).max()),
+                   Mh_max=float(np.abs(v[2 * M:3 * M]).max()))
+        if self.kr is not None:
+            out["W_max"] = float(np.abs(v[3 * M + 1:4 * M + 1]).max())
+        return out
+
     def delta(self, z):
         i = 3 * self.M
         return mp.mpf(float(z[0][i])) + mp.mpf(float(z[1][i]))
@@ -407,37 +417,67 @@ class Jac:
             self.pool.join()
 
 
-def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, jac_every=1):
-    """Newton in double-double at fixed e; stops at tol or at the floor (a step that cuts max|F| by less than 10x)"""
-    F, dg = prob.residual(z, e, diag=True)
-    nF = float(np.max(np.abs(F[0] + F[1])))
+def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max=40):
+    """Newton in double-double at fixed e, in two phases (negn_cont.Branch.corrector):
+    1. chord steps in the strong singular subspace (s >= tau s_max) of the Jacobian at the start, the weak directions
+       held, until the strong residual is below tol or a step cuts it by less than 2x;
+    2. full Newton steps with a fresh Jacobian (double-double solve) until max|F| < tol or a step cuts it by less than
+       10x (the floor, AGENTS.md). The first full step may raise |F| once (weak nonlinearity)."""
     hist = []
-    J = None
-    for it in range(it_max):
-        t0 = time.time()
-        if J is None or it % jac_every == 0:
-            J = jac(z, e)
-        dz = Q.solve(J, Q.neg(F))
-        lam = 1.0
-        while True:
-            z1 = Q.add(z, Q.scale(dz, lam))
+    t0 = time.time()
+    J = jac(z, e)
+    U, S, Vt = np.linalg.svd(J[0])
+    strong = S >= tau * S[0]
+    Us, Ss, Vs, Uw = U[:, strong], S[strong], Vt[strong].T, U[:, ~strong]
+    F, dg = prob.residual(z, e, diag=True)
+    f = F[0] + F[1]
+    rs = float(np.max(np.abs(Us.T @ f)))
+    rs0 = rs
+    for it in range(chord_max):
+        if rs < tol:
+            break
+        dz = -(Vs @ ((Us.T @ f) / Ss))
+        z1 = Q.add(z, (dz, np.zeros_like(dz)))
+        with np.errstate(over="ignore", invalid="ignore"):
             F1, dg1 = prob.residual(z1, e, diag=True)
-            nF1 = float(np.max(np.abs(F1[0] + F1[1])))
-            if np.isfinite(nF1) and (nF1 < nF or lam < 1e-3):
-                break
-            lam /= 2
+        f1 = F1[0] + F1[1]
+        if not np.all(np.isfinite(f1)):
+            break
+        rs1 = float(np.max(np.abs(Us.T @ f1)))
+        if rs1 > rs0:
+            break
+        fall = rs / max(rs1, 1e-300)
+        z, F, f, dg, rs = z1, F1, f1, dg1, rs1
+        if fall < 2:
+            break
+    rw = float(np.max(np.abs(Uw.T @ f))) if Uw.shape[1] else 0.0
+    rec = dict(phase=1, chord_its=it + 1, n_weak=int((~strong).sum()), Fs=rs, Fw=rw, F=float(np.max(np.abs(f))),
+               Delta_dd=mp.nstr(prob.delta(z), 22), sec=round(time.time() - t0, 1), **dg)
+    hist.append(rec)
+    log(json.dumps(rec))
+    nF = float(np.max(np.abs(f)))
+    for it in range(it_max):
+        if nF < tol:
+            break
+        t0 = time.time()
+        J = jac(z, e)
+        dz = Q.solve(J, Q.neg(F))
+        z1 = Q.add(z, dz)
+        with np.errstate(over="ignore", invalid="ignore"):
+            F1, dg1 = prob.residual(z1, e, diag=True)
+        nF1 = float(np.max(np.abs(F1[0] + F1[1])))
         sv = np.linalg.svd(J[0], compute_uv=False)
-        rec = dict(it=it, F=nF, F1=nF1, lam=lam, Delta=float(z1[0][3 * prob.M]),
-                   Delta_dd=mp.nstr(mp.mpf(float(z1[0][3 * prob.M])) + mp.mpf(float(z1[1][3 * prob.M])), 22),
-                   dz=float(np.max(np.abs(lam * dz[0]))), smin=float(sv[-1]), smax=float(sv[0]), sec=round(time.time() - t0, 1),
+        rec = dict(phase=2, it=it, F=nF, F1=nF1, Delta=float(z1[0][3 * prob.M]), Delta_dd=mp.nstr(prob.delta(z1), 22),
+                   dz=float(np.max(np.abs(dz[0]))), smin=float(sv[-1]), smax=float(sv[0]), sec=round(time.time() - t0, 1),
                    **dg1)
         hist.append(rec)
         log(json.dumps(rec))
-        fall = nF / max(nF1, 1e-300)
-        z, F, nF = z1, F1, nF1
-        if nF < tol:
+        if not np.isfinite(nF1):
             break
-        if fall < 10 and it >= 1:
+        fall = nF / max(nF1, 1e-300)
+        if nF1 < nF or it == 0:
+            z, F, nF = z1, F1, nF1
+        if nF < tol or (it > 0 and fall < 10):
             break
     return z, nF, hist
 
