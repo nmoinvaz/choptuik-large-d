@@ -375,7 +375,7 @@ class Branch:
             s += ds
             self.last_corr = dict(its=its, refr=refr, **{k: dg[k] for k in ("Fs", "Fw", "F_full") if k in dg})
             Jf = self.last_J if self.last_J is not None else Jp  # the newest Jacobian, O(ds) from y
-            if its <= 15 and refr == 0:  # chord steps cost one residual each, a Jacobian 2 nz + 2
+            if its <= 15 and refr <= 1:  # one refresh is the usual cost of the weak directions
                 ds *= 1.5
             elif its > 30 or refr >= 2:
                 ds *= 0.7
