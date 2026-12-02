@@ -1,10 +1,29 @@
 import DSS.Proposition4
 
 /-!
-# Proposition 4 of paper/math, the rates of steps (vi) and (iv) (#1135, FORMAL.md row 8)
+# Proposition 4 of the math paper, the rates of steps (vi) and (iv) (#1135, FORMAL.md row 8)
 
-Here s ∈ ℂ (the paper's s = iμω), α = (1 + s)/2, β = (2 + s)/2, κ = (1 + 1/ε)/2. The file proves the rate of the Gamma
-ratio of step (vi) to second order, and the leading order of the prefactor of step (iv), with explicit constants.
+`DSS/Proposition4.lean` proves the limit 1 of step (vi)'s Gamma ratio (`gamma_ratio`). Here s ∈ ℂ with Im s ≠ 0 (the
+paper's s = iμω), α = (1 + s)/2, β = (2 + s)/2 and κ = (1 + 1/ε)/2. This file proves, with explicit constants:
+
+1. telescoping: if f(n) = f(n + 1)(1 + u_n) and f(n) → 1, then ‖f(0) − 1‖ ≤ exp(Σ‖u_n‖) − 1; to second order,
+   ‖f(0) − 1 − L‖ ≤ exp(U) − 1 − U + δ when every partial sum Σ_{n<N} u_n is within δ + g(N) of L and g → 0
+   (`telescope_bound`, `telescope_bound2`);
+2. for a + b = c + d and no poles, F(k) = Γ(a + k)Γ(b + k)/(Γ(c + k)Γ(d + k)) has ‖F(k) − 1‖ ≤ exp(8‖cd − ab‖/k) − 1
+   and ‖F(k) − 1 − (cd − ab)/k‖ ≤ (64‖cd − ab‖² + 8‖cd − ab‖(‖1 − a − b‖ + ‖ab‖))/k² for k ≥ 1, 2‖a‖, 2‖b‖,
+   8‖cd − ab‖ (`Fr_bound`, `Fr_bound2`);
+3. step (vi): Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) = 1 + O(1/k), and its 1/k term is s(1 − s)/(4k), with a
+   remainder at most C₂(s)/k² for k ≥ k₀(s) (`ratio_bound`, `ratio_second`, `ratio_isBigO`, `ratio_second_isBigO`);
+4. step (iv) at leading order: P(κ)(2ε)^β(1 + ε)^{−β}Γ(β) = Γ(κ)/(Γ(κ − β)κ^β) (`Q_eq`), and
+   ‖Γ(κ)/(Γ(κ − β)κ^β) − 1‖ ≤ exp((4‖β‖ + 16‖β‖²)/κ) − 1 for real κ ≥ 2, 2‖β‖ (`g_bound`), so the prefactor is
+   1 + O(ε) as ε → 0⁺ for every β with Im β ≠ 0 (`Q_bound`, `Q_isBigO`, `Q_tendsto`; β = (2 + s)/2:
+   `prefactor_isBigO`);
+5. controls, false statements proved false: no 1/k coefficient other than s(1 − s)/4 leaves a remainder O(1/k²)
+   (`control_ratio_coeff`), so the ratio is not 1 + O(1/k²) (`control_ratio_rate`); without the factor 2 of (2ε)^β the
+   prefactor tends to 2^{−β}, not 1, when Re β ≠ 0 (`control_no_two`).
+
+Not proved here: Binet's series 1 + Σp_jε^j of step (iv) past its leading order, with the Borel radius of its terms;
+steps (i), (ii), (iii) and (v).
 -/
 
 open Complex Filter Topology Finset Asymptotics
@@ -370,7 +389,7 @@ theorem Fr_bound2 {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoP
         gcongr
     _ = _ := by field_simp; ring
 
-/-! ### The paper's ratio Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) -/
+/-! ## 3. The paper's ratio Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) -/
 
 /-- The ratio of step (vi), with α = (1 + s)/2, β = (2 + s)/2. -/
 def ratio (s : ℂ) (k : ℕ) : ℂ := Fr ((1 + s) / 2) ((2 + s) / 2) 1 (s + 1 / 2) k
@@ -496,7 +515,7 @@ theorem control_ratio_rate {s : ℂ} (hs : s.im ≠ 0) :
   have h := control_ratio_coeff hs 0 hq
   simpa only [zero_div, sub_zero] using h
 
-/-! ### Step (iv) at leading order: the prefactor P(κ)(2ε)^β(1 + ε)^{−β}Γ(β) -/
+/-! ## 4. Step (iv) at leading order: the prefactor P(κ)(2ε)^β(1 + ε)^{−β}Γ(β) -/
 
 /-- g(κ) = Γ(κ)/(Γ(κ − β)κ^β) for real κ. -/
 def g (β : ℂ) (κ : ℝ) : ℂ := Complex.Gamma κ / (Complex.Gamma ((κ : ℂ) - β) * (κ : ℂ) ^ β)

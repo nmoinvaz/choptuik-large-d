@@ -51,3 +51,4 @@ import DSS.DarbouxSigmaC
 import DSS.Lambda2Linear
 import DSS.LemmaB6P
 import DSS.Proposition4
+import DSS.Proposition4Rate
