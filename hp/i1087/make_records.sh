@@ -6,10 +6,11 @@
 #
 #     bash hp/i1087/make_records.sh RAWDIR/I1087-mm5 [D ...]      (default D: 263 265.08 267)
 #
-# Writes RAWDIR/I1087-mm5/D<D>/record.jsonl (replaced) and prints each record's Delta and err_sum. PYTHONPATH must give an
+# HP overrides the code directory (the runs' own: mm5's ~/Source/choptuik-1087/hp at d40a9c62, with PYTHONPATH the fastmul7
+# site). Writes RAWDIR/I1087-mm5/D<D>/record.jsonl (replaced) and prints each record's Delta and err_sum. PYTHONPATH must give an
 # hpkernel with form S (for form_s.py's import). Stops on the first point whose files are missing.
 {
-HP=$(cd "$(dirname "$0")/.." && pwd)
+HP=${HP:-$(cd "$(dirname "$0")/.." && pwd)}
 R=$1; shift
 PY=${PY:-python3}
 [ -d "$R" ] || { echo "usage: make_records.sh RAW/I1087-mm5 [D ...]"; exit 1; }
