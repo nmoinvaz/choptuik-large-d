@@ -140,7 +140,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
 | 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done for Proposition 2 (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, and the selection at x = 0; not Gauss's sum (the first coefficient, which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
-| 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135) | medium–low |
+| 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135), with consequences (i) and (iii) | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; not steps (i)–(iv) or the O(1/k) rates | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
@@ -537,11 +537,45 @@ which is what "smaller by 1/n" in the proof says.
 Not proved for row 7: the size ε^(3/2)e^(−nΦ) of δb and δc and the orders of the background (inputs here, from the
 equations for b and c and from Proposition 1), the transcription of eq:E3 and eq:E4 (the trusted step), uniformity in
 n (the tails are numbers at each point, fixed as n grows), the regularity of a₁ and b₁ in (x, θ) (they are chosen point
-by point; their derivatives enter only Q3 and Q4), consequences (i) and (iii) and the numbers after the proof. Controls
+by point; their derivatives enter only Q3 and Q4), and the numbers after the proof (consequences (i) and (iii) are in
+`Proposition3Cons.lean`, below). Controls
 proved false: the O(n) system without Φ′ ≠ 0 (`control_slow`), eq:transport with the sign of its θ term flipped as the
 solvability condition (`control_transport_sign`), the exponential of eq:transportsol without the prefactor x/(1 − x)
 (`control_prefactor`) and item 2's expansion with δc of size ε^(1/2)e^(−nΦ) (`control_dc_scale`).
 `review/MustFail1135k.lean` restates all 42 lemmas with breaks under the true proof scripts (51 errors). Every theorem
+uses only propext, Classical.choice and Quot.sound.
+
+Consequences (i) and (iii) of row 7 are proved in `lean/DSS/Proposition3Cons.lean` (#1135), for the leading-order
+amplitude A of eq:transport at fixed n, with ⟨F²⟩ = (1/2π)∫₀^{2π} F² and H(θ) = ∫₀^θ F² − ⟨F²⟩θ.
+
+- `chr_eq_iff`, `tendsto_chr`: every point lies on exactly one characteristic θ = θ₀ + ω ln(1 − x²), and each reaches
+  x = 0 at θ₀.
+- `int_kern_eq`, `int_kern_light_cone`, `light_cone_bound`: for continuous F and ω ≠ 0 the integral of eq:transportsol
+  is (1/ω) times the integral of F² from θ(x) to θ₀. For F of period 2π it is −⟨F²⟩ ln(1 − x²) + (H(θ₀) − H(θ(x)))/ω,
+  with H periodic and bounded, so the remainder is bounded uniformly in θ₀ and x.
+- `gravity_le_one`, `gravity_light_cone`, `gravity_tendsto_zero`, `consequence_i`: gravity's factor exp(−∫₀ˣ …) does
+  not depend on n, is at most 1 on 0 ≤ x < 1, equals (1 − x²)^⟨F²⟩e^ψ with |ψ| ≤ C, and tends to 0 at the light cone
+  when ⟨F²⟩ > 0. The fast mode δp − δm = e^(−nΦ)(A − A(1 − x)/(1 + x)) is
+  2A₀(θ − ω ln(1 − x²))·x^(2−n)(1 − x²)^(n/2 − 1 + ⟨F²⟩)·e^ψ with |ψ| ≤ C, for every n, x and θ; the paper's −s is
+  the θ₀-dependence of A₀ along the characteristic.
+- `centre_limit`, `regular_of_bounded`, `regular_of_tendsto_zero`, `consequence_iii`, `consequence_iii_vanish`: along
+  a characteristic x^(n−2)(δp − δm) → 2A₀(θ₀) as x → 0⁺. If the fast mode is bounded near the centre with n > 2, or
+  tends to 0 there with n ≥ 2, then A₀(θ₀) = 0, and a solution with that property on every characteristic is 0 on
+  0 < x < 1.
+
+Two passages of the paper are imprecise (posted on #1135). In (i), "multiplies it by about 40 over 0.72 ≤ x ≤ 0.9"
+holds inward, from x = 0.9 to 0.72, as solver/largeD_fast_transport.py transports it; outward the factor is at most 1
+(`gravity_le_one`). In (iii), "a solution regular at the centre therefore has A₀ = 0" reads the regularity of the full
+solution as boundedness of the leading-order term at fixed n, while the WKB expansion holds at fixed x as n → ∞; the
+Lean statements take the boundedness as their hypothesis. The step also needs n > 2: at n = 2 a bounded fast mode
+allows A₀ ≠ 0 (`control_n2`).
+
+Not proved here: that step, and the numbers of (i). For the paper's profile the independent check (raw
+`I1135-mac/p3c`, numerical evidence) gives ⟨F²⟩ = 3.7234 and the ratio of maxima 41.48, the same as
+solver/largeD_fast_transport.py, with the factor along single characteristics between 21.76 and 41.80 over 64 values
+of θ₀. Controls proved false: item 2's remainder without ω ≠ 0 (`control_w0`) and with the sign of ⟨F²⟩ flipped
+(`control_exponent_sign`), (iii) at n = 2 (`control_n2`) and the centre limit with x^(n−1) (`control_centre_power`).
+`review/MustFail1135zb.lean` restates all 30 lemmas with breaks under the true proof scripts (36 errors). Every theorem
 uses only propext, Classical.choice and Quot.sound.
 
 Row 10 (a) and (b) are proved in `lean/DSS/Lambda2Mode.lean` with Mathlib v4.34.1 (#1135), for GAMMA.md §4 in the
