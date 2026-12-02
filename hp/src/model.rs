@@ -24,20 +24,18 @@ use crate::dv::DV;
 use crate::field::{cs, cs_range, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
 use crate::lane::{Dc, Fu, Fun, Lane, F8};
 use crate::linalg::{ld_for, DDLu, StaircaseLu};
-use crate::qd::QD;
 use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
 use multidouble::field::{cs_at, cs_lane_into, cs_w_at, cs_w_lane_into};
 use multidouble::native::{Dtn, OV};
-use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
 use multidouble::simd::Native;
 use multishoot::BlockLanes;
 use multishoot::control::Control;
 use multishoot::periodic::Parity;
-use multishoot::{Equations, ExtraRow, ProjectedRows, Rate, Shooting, Work};
+use multishoot::{Equations, ExtraRow, LaneConst, ProjectedRows, Rate, Shooting, Work};
 use crate::field::FieldSolve;
 use rayon::prelude::*;
 use std::any::Any;
@@ -329,68 +327,22 @@ pub fn recip_value<const B: usize>(ctx: &Ctx<B>, k: usize) -> [f64; 8] {
     }
 }
 
-/// The parts of r that a lane of type T carries: 8 octo-double, 4 quad-double, 1 an f64 value, else 2
-pub(crate) fn recip_lane_parts<T: Lane>() -> usize {
-    if T::VAL_OD {
-        8
-    } else if T::VAL_QD {
-        4
-    } else if T::VAL_F64 {
-        1
-    } else {
-        2
-    }
-}
-
-/// 1/k's parts r as a constant of a quad- or octo-double lane T: r_0 + r_1, which `T::splat` puts in exactly, and the
-/// further pairs added in the lane's arithmetic, whose sum is then exact (recip_tests checks its parts)
-pub(crate) fn recip_lane<T: Lane>(r: &[f64; 8]) -> T {
-    let dd = |i: usize| T::splat(DD { hi: r[i], lo: r[i + 1] });
-    if T::VAL_OD {
-        ((dd(0) + dd(2)) + dd(4)) + dd(6)
-    } else {
-        dd(0) + dd(2)
-    }
-}
-
-/// x times the horizon series' 1/k under ctx. By default `x.muls(recip_int(k))`, as before. Otherwise from
-/// `recip_value`: on the f64 and double-double lanes `muls` of its double-double part (an f64 value reads the hi
-/// part, 1/k's nearest f64 under RECIP_EXACT); on the quad- and octo-double lanes the lane's own product with its
-/// rounding of 1/k, coefficient by coefficient on a jet (`coef_qd`, `coef_od`) and by `mul_t` on any other lane, whose
-/// tangents the dual's product scales by the same constant.
+/// x times the horizon series' 1/k under ctx. By default `x.muls(recip_int(k))`, as before. Otherwise
+/// `recip_value`'s parts as multishoot's `LaneConst`: on the f64 and double-double lanes `muls` of its double-double
+/// part (an f64 value reads the hi part, 1/k's nearest f64 under RECIP_EXACT); on the quad- and octo-double lanes the
+/// lane's own product with its rounding of 1/k, coefficient by coefficient on a jet (`coef_qd`, `coef_od`) and by
+/// `mul_t` on any other lane, whose tangents the dual's product scales by the same constant.
 #[inline(always)]
 pub(crate) fn mul_recip<T: Lane, const B: usize>(ctx: &Ctx<B>, x: Fl<T, B>, k: usize) -> Fl<T, B> {
     if ctx.exact_recip == 0 && ctx.recip_planted != k {
         return x.muls(recip_int(k));
     }
     let mut r = recip_value(ctx, k);
-    let np = recip_lane_parts::<T>();
     if ctx.mutate == RECIP_MUT_ULP {
+        let np = LaneConst::parts::<T>();
         r[np - 1] = r[np - 1].next_up();
     }
-    if np <= 2 {
-        return x.muls(DD { hi: r[0], lo: r[1] });
-    }
-    if T::NJ == 0 {
-        return x.mul_t(recip_lane::<T>(&r));
-    }
-    let mut y = x;
-    if T::VAL_OD {
-        let c = OV::splat(OD { x: r });
-        for (yb, xb) in y.0.iter_mut().zip(&x.0) {
-            for i in 0..T::NJ {
-                yb.set_coef_od(i, xb.coef_od(i) * c);
-            }
-        }
-    } else {
-        let c = QV::splat(QD { x: [r[0], r[1], r[2], r[3]] });
-        for (yb, xb) in y.0.iter_mut().zip(&x.0) {
-            for i in 0..T::NJ {
-                yb.set_coef_qd(i, xb.coef_qd(i) * c);
-            }
-        }
-    }
-    y
+    LaneConst(r).mul(x)
 }
 
 /// d/dtau = omega D, its tangents shifted by the growth rate of a mode-matrix evaluation (multishoot's `Rate::shift`:
