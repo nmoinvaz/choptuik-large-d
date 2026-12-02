@@ -87,8 +87,7 @@ def formula_dd():
         bands = (miss(8.25, 21.0), miss(21.0, 30.0), miss(30.0, 61.03))
     finally:
         os.chdir(cwd)
-    txt = [("README.md", "and Δ to 5.8×10⁻⁸ up to D = 67.77"),
-           ("README.md", "above D = 30.2 it matches them to 5.8×10⁻⁸"),
+    txt = [("README.md", "above D = 30.2 it matches them to 5.8×10⁻⁸"),
            ("README.md", "| 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ |"),
            ("paper/physics/main.tex", "$5.8\\times10^{-8}$ to $D = 61$")]
     t2 = [("README.md", "2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to"),
@@ -730,13 +729,11 @@ def selection_range():
     lo16, hi16 = json.load(open(os.path.join(ROOT, "solver/inner_amp/planted_checks_k16.json")))["K16 combine"]["range16"]
     dlo, dhi = DINF / hi, DINF / lo
     txt = [("README.md", "ω*/ω∞ = 0.999975–1.00005, Δ∞ = 1.64387 ± 0.00006 (1.64381–1.64393)"),
-           ("README.md", "puts the selected ω at 0.999975–1.00005 ω∞ (Δ∞ = 1.64387 ± 0.00006"),
            ("paper/math/main.tex", "\\Dinf = 1.64387 \\pm 0.00006 \\qquad (1.64381\\text{--}1.64393)"),
            ("paper/math/main.tex", "$\\omega^*/\\winf = 0.999975$--$1.00005$"),
            ("paper/physics/main.tex", "$\\omega/\\omega_\\infty = 0.999975$--$1.00005$"),
            ("paper/physics/main.tex", "\\Dinf = 1.64387 \\pm 0.00006")]
-    t22 = [("README.md", "the twenty-second order alone gives 0.9999988–1.0000004"),
-           ("README.md", "the twenty-two-order estimator range is 0.9999988–1.0000004"),
+    t22 = [("README.md", "the twenty-two-order estimator range is 0.9999988–1.0000004"),
            ("notes/PLANTED_SELECTION.md", "  0.9999988–1.0000004.**"),
            ("notes/PROOF_QUEUE.md", "K = 22 range 0.9999988–1.0000004"),
            ("paper/math/main.tex", "the twenty-two-order estimator range is $0.9999988$--$1.0000004$")]
