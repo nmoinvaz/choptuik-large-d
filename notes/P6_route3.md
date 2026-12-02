@@ -396,7 +396,10 @@ The split is proved in Lean for any inputs and j ≥ 2, and for the three inputs
 - **How it is certified.** The hand lemmas B1–B4 are *proved* (§10.1). The sups are evaluated in ball arithmetic
   (`route3_bound.py`, python-flint 0.9.0, FLINT 3.6.0, the exact C_λ from sympy 1.14.0).
 - **The bound for the model in Lean.** `Route3Split.lean`'s `tail_split_minus`, `tail_split_zero` and
-  `tail_split_plus` derive it from the certified sups, which they take as hypotheses; B6's W at j₀ is proved in `Route3W.lean`, and the sup of the family ν of μ = ν in `Route3Sup.lean`.
+  `tail_split_plus` derive it from the sups and B6's W at j₀, which they take as hypotheses. `Route3W.lean` proves W,
+  and `Route3Sup.lean`, `Route3SupMinus.lean`, `Route3SupZero.lean` and `Route3SupPlus.lean` prove the seven sups, so
+  `tail_split_minus_WC`, `tail_split_zero_WC` and `tail_split_plus_WC` state the bound with no hypothesis, for every
+  natural ν ≥ 3 and j ≥ max(2ν, 10) (proof/FORMAL.md row 21).
 - **Consequence: the Darboux tail beyond j₀ is uniform in ν.** Σ_{j≥j₀} |ΔR_j/K_ν| ≤ C_μ|p| ν/(j₀ − 1) ≤ C_μ|p|/(2 −
   1/3), since j₀ ≥ 2ν and ν ≥ 3.
 - **The families ±1 are bounded through their weight.** Their coefficients grow like ν², but sup ν|ρ^{±1}_{j₀}| ≤
@@ -469,9 +472,11 @@ All for real ω and real labels. a^λ_m = (m + α_λ)(m + β_λ)/(m + 1) is the 
 The sups are over s = 1/ν ∈ [0, 1/3] and u = ν/j ∈ [0, 1/2], so they hold for every real ν ≥ 3 and j ≥ 2ν. The rational
 function's denominator is evaluated as a product of its factors, each bounded away from zero, and its numerator in
 Horner form. The box-centre values bound the sup from below, and they show the grid's overestimate is within 20%.
-The sup for the family ν of μ = ν, 1.1028, is also proved in Lean for every natural ν ≥ 3 and j ≥ 2ν, by exact
-rational boxes on a 25 × 25 grid checked by the kernel (proof/FORMAL.md row 21, `Route3Sup.lean`). Its value is
-1.0067538, at ν = 3 as j → ∞ (numerical evidence, raw I1135-mac `route3c/check_c.py`).
+All seven sups are also proved in Lean for every natural ν ≥ 3 and j ≥ 2ν, by exact rational boxes on grids of 13 × 13
+to 61 × 61 checked by the kernel (proof/FORMAL.md row 21; `Route3Sup.lean`, `Route3SupMinus.lean`,
+`Route3SupZero.lean`, `Route3SupPlus.lean`). In the table's order their values are 0.4777670 and 0.9130452 at
+s = u = 0 (approached as ν → ∞ with ν/j → 0), then 1.0067538, 1.0108132, 0.9188072, 1.0472282 and 2.5757156 at ν = 3 as
+j → ∞ (numerical evidence, raw I1135-mac `route3c/check_c.py` and `route3d/check_d.py`).
 
 | constant | value |
 |---|---|
