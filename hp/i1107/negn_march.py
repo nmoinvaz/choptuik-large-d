@@ -18,7 +18,8 @@ stored in the truncated layout).
     python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ... [--jP 9] [--xh 0.6875 --nsteps 5 --kt 80]
         # resample the states to another M, or carry them to another matching (with --xh, the inward Taylor steps)
 
-Options common to all: --procs (Jacobian workers; at most 2 on the Mac), --tol (corrector tolerance on max|F|).
+Options common to all: --procs (Jacobian workers; at most 2 on the Mac), --tol (corrector tolerance on max|F|),
+--jstep (the Jacobian's difference step relative to max(|z_j|, 1e-2); at n < 0, 1e-8 lowers its floor about 20-fold, NEG_N.md 2.7).
 """
 import argparse
 import glob
@@ -116,7 +117,7 @@ def cmd_pos(a):
     prob, cfg = make(a.out, a, cfg)
     prob.kr = None
     log = logger(os.path.join(a.out, "pos.jsonl"))
-    jac = Jac(prob, a.procs)
+    jac = Jac(prob, a.procs, rel=a.jstep)
     z, nF, hist = newton(prob, jac, prob.from_full(Q.dd(zf)), ed, it_max=10, tol=a.tol, log=log)
     save_state(a.out, "start", 0, 0, z, ed, None)
     br = Branch(prob, jac, ES=ES, tol=a.tol, log=log)
@@ -136,7 +137,7 @@ def cmd_hp(a):
         prob, cfg = make(a.out, a, cfg)
     log = logger(os.path.join(a.out, "hp.jsonl"))
     prob.kr = None
-    jac = Jac(prob, a.procs)
+    jac = Jac(prob, a.procs, rel=a.jstep)
     for path in a.state.split(","):
         ed, Ds, zf = load_hp_state(path, prob.M)
         log(json.dumps(dict(hp_state=os.path.basename(path), D=Ds)))
@@ -191,7 +192,7 @@ def cmd_jump(a):
     e = dd_scalar(a.e)
     prob.kr = None
     z = prob.switch_kr(Q.dd(zt), e, ProblemDD.kr_for(a.e))
-    jac = Jac(prob, a.procs)
+    jac = Jac(prob, a.procs, rel=a.jstep)
     z, nF, hist = newton(prob, jac, z, e, it_max=a.it, tol=a.tol, log=log)
     jac.close()
     save_state(a.out, "jump", 0, 0, z, e, prob.kr)
@@ -230,7 +231,7 @@ def cmd_neg(a):
     e0, f, z, e, kr = src[0]  # the most negative e among the source states
     prob.kr = kr
     log(json.dumps(dict(start=f, e=e0, kr=kr)))
-    jac = Jac(prob, a.procs)
+    jac = Jac(prob, a.procs, rel=a.jstep)
     br = Branch(prob, jac, ES=ES, tol=a.tol, log=log)
     br.reform = reform_hook(prob, br)
     recs = br.run(z, e, ds=a.ds, steps=a.steps, sign=-1.0, e_stop=a.e_stop, ds_max=a.ds_max, zoom=8,
@@ -256,7 +257,7 @@ def cmd_fix(a):
     pts = [(s_[0], (s_[2][0][:iD + 1].copy(), s_[2][1][:iD + 1].copy())) for s_ in src]
     log(json.dumps(dict(fix_start=a.src or "jump", n_src=len(pts), e=pts[-1][0], de=a.de, pdeg=a.pdeg,
                         e_stop=a.e_stop, facc=a.facc)))
-    jac = Jac(prob, a.procs)
+    jac = Jac(prob, a.procs, rel=a.jstep)
 
     def predict(p, e_t):
         zt = poly_predict(p, e_t, a.pdeg)
@@ -305,7 +306,7 @@ def cmd_at(a):
     e_t = dd_scalar(a.e)
     z = prob.switch_kr(z, e, ProblemDD.kr_for(a.e))
     log(json.dumps(dict(at=a.e, start=os.path.basename(f), e_start=e_s, kr=prob.kr, mutate=a.mutate)))
-    jac = Jac(prob, a.procs)
+    jac = Jac(prob, a.procs, rel=a.jstep)
     z, nF, hist = newton(prob, jac, z, e_t, it_max=a.it, tol=a.tol, log=log)
     jac.close()
     tag = "at" if not a.mutate else "at-" + a.mutate
@@ -426,6 +427,7 @@ def main():
     ap.add_argument("--facc", type=float, default=1e-16)
     ap.add_argument("--delta_stop", type=float, default=1e3)
     ap.add_argument("--turn", action="store_true")
+    ap.add_argument("--jstep", type=float, default=1e-10, help="the Jacobian's difference step, relative")
     a = ap.parse_args()
     t0 = time.time()
     {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh, "radius": cmd_radius,
