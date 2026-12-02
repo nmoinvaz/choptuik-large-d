@@ -1,0 +1,55 @@
+# Form S at negative n = D − 2 (#1107)
+
+Δ(D) is singular on the negative real axis of e = 1/(D − 2), at e ≈ −0.055 to −0.059 (#1098, comment 7230033533; raw
+`I1098-mac-sing/` 248393bfe). The data at D > 0 do not fix its type. This note follows the solution there.
+
+Scripts are in [`hp/i1107/`](../hp/i1107/). Raw output is in the raw-data repository's folder `I1107-mac/`. The status
+words are AGENTS.md's.
+
+## 1. Is the problem meaningful at n < 0? (step 1)
+
+**Yes, after one change of variable.** `negn_derive.py` checks 1–5 (checked symbolically; each has a `--mutate=N`
+control that fails; logs `I1107-mac/step1/`).
+
+- **The equations and the ansatz.** Form S's coefficients are polynomials in n. The self-similar variables
+  x = r/(−t), τ = −ln(−t), the gauge c(τ, 1) = 1 and the parity (p, m odd and c, B even under τ → τ + Δ/2) do not
+  involve n. So the reduced problem is defined at every n.
+- **The coupling carries n** (check 1). For ds² = −α²dt² + a²dr² + r²dΩₙ², the Einstein tensor at D = 3, 4, 5, 6 gives
+  form A's a-equation and the momentum constraint exactly when G_ab = 2n T_ab. With those, the self-similar variables
+  give form S's slaving equation for B at every n. So form S's field is √n times a field of fixed coupling:
+  G_ab = 2n T_ab(φ) = 2 T_ab(√n φ).
+- **The continued branch is real in P = √n p** (check 2). In P = √n p, M = √n m, the system is form S with
+  q → Q/n = eQ. Its coefficients are rational in e, with no √n. A branch that is analytic in e at e = 0, as Δ's
+  convergent 1/n series suggests, is therefore real in (P, M, c, B) on both sides of e = 0. At n < 0 it has
+  p² = P²/n < 0. Form S solved with real p at n < 0 would be a different problem, a scalar whose coupling has the
+  opposite sign. The solver's control `coupling` solves that one.
+- **The leading-order slow solution holds at n → −∞** (check 3, notes/LARGE_D_BASICS.md 3.2). With K(θ) = 2P₁²/n, the
+  residuals fall like 1/|n| at fixed K for real P₁ at either sign of n. At n < 0, K < 0. The slow solution needs
+  1 + Kx² > 0 on [0, 1]. Where min_θ K reaches −1, c₀ = 1/√(1 + K) diverges and B = 1/a² → 0 at the SSH, so the SSH
+  becomes an apparent horizon. That gives a leading-order candidate, e = −1/κ_max with κ_max = 2n max_θ p₁². With
+  n⟨p₁²⟩ ≈ 3.87 (LARGE_D_BASICS 3.1) and a nearly sinusoidal p₁, it is about −0.065. It is an estimate, not a
+  computation.
+- **The centre** (check 4). The exponents are 1 and 1 − n. At n < 0 both modes are bounded, and regularity becomes
+  analyticity: the solution must be the exponent-1 branch, continued in n. Form S is invariant under x → −x, p ↔ m,
+  so U = p + m is even in x and V = p − m odd. The order-k part of E3 − E4 is −c₀(k − 1 + n)U_k, so U_k carries
+  1/(n + k − 1). **The resonances are at n = −1, −3, −5, …**, and two of them, n = −17 (e = −0.0588) and n = −19
+  (e = −0.0526), bracket the reported singularity. The recursion at ω = 0 shows 1/(n + 1), 1/(n + 3), 1/(n + 5) and
+  1/(n + 7) entering at U₂, U₄, U₆ and U₈. A resonance need not make Δ singular: in the free field the selection's
+  connection ratio has no Γ((n + 1)/2), so it is analytic through them (an argument by hand, not a check). The solver
+  carries the resonant coefficient as an unknown with its own row (below), so it stays analytic through n = 1 − k.
+- **The SSH** (check 5). σ = (n/2 − 1 + g)/(1 − g) holds at every n, and the slow solution has g = K/(1 + K). At
+  n < 0 with K > −1, Re σ < 0: the SSH's non-analytic mode is unbounded, and the SSH condition is plain boundedness.
+- **The selection moves to the centre.** The fast mode F = x^−n (1 − x²)^{n/2} is unbounded at the centre for n > 0,
+  so the centre removes it at once, and it vanishes like u^{n/2} at the SSH, where only analyticity removes it. At
+  n < 0 it is the reverse: F vanishes like x^{|n|} at the centre and is unbounded at the SSH. |F| = 1 at x* = 1/√2 for
+  either sign. At n < 0 the centre series must therefore run past order 1 − n, and its information must reach x*
+  without exciting F, which grows outward like (x²/(1 − x²))^{|n|/2}.
+
+What changes sign at n < 0: n − 1 (in G and in B's source), n/2 (the p–m coupling), the coupling 2n (so p² < 0 on the
+continued branch), the centre's second exponent (1 − n > 1) and Re σ.
+
+**A numerical consequence.** At D 30.07 (hp's state `hp/data/modecount_state_D30.0688_M48.npz`) the centre series
+converges only to x ≈ 0.35 with all 48 harmonics (hp uses order 414 to reach 0.3), and to about 0.6 with 16. The cause
+is the τ-strip of the solution, and the cancellation of harmonic j's terms grows like e^{ωjx/c₀}. From x ≈ 0.35 to x*
+the fast mode grows about 7^{|n|/2}: about 7 digits at n = −18 and 21 at n = −50. So step 2 needs double-double
+arithmetic for |n| up to about 50.
