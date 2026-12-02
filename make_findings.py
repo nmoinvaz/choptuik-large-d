@@ -20,6 +20,7 @@ STATUS = {'proved', 'certified', 'checked symbolically', 'numerical evidence', '
 KIND = ['discovery', 'result', 'negative', 'correction', 'retraction']
 REPO = 'https://github.com/nmoinvaz/choptuik-large-d'
 RESULTS_SHOWN = 40
+SHOWN_CHARS = 200
 
 
 def load():
@@ -80,6 +81,10 @@ def issue_body(rows):
            'the CSV, not this issue. Status words as in AGENTS.md. Numbers live in the files of the issues named.', '',
            ' · '.join(f'{n[k]} {k}' for k in KIND) + f' · {len(old)} superseded (in the CSV)', '']
 
+    def short(f):                                  # the full sentence is in the CSV
+        f = f.replace('|', '/')
+        return f if len(f) <= SHOWN_CHARS else f[:SHOWN_CHARS - 1].rstrip() + '…'
+
     def link(issues):
         return ' '.join(f'[{i}]({REPO}/issues/{i[1:]})' for i in issues.split()) if issues else ''
     for k in KIND:
@@ -91,7 +96,7 @@ def issue_body(rows):
             out += [f'The {RESULTS_SHOWN} newest of {len(part)}; the rest are in the CSV.', '']
             part = part[:RESULTS_SHOWN]
         out += ['| id | date | finding | status | issues |', '|---|---|---|---|---|']
-        out += [f"| {r['id']} | {r['date']} | {r['finding'].replace('|', '/')} | {r['status']} | {link(r['issues'])} |"
+        out += [f"| {r['id']} | {r['date']} | {short(r['finding'])} | {r['status']} | {link(r['issues'])} |"
                 for r in part]
         out.append('')
     body = '\n'.join(out)
