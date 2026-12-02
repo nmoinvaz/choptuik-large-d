@@ -206,12 +206,31 @@ is idempotent, commutes with ∂_θ and fixes F and the K_k. Each equation is mu
 - `Data.sol_harm`: the harmonic content, when ∂_θ and P_M keep a grading of R and F and the K_k are odd.
 - `Data.sol_sym`: M_k(x) = P_k(−x) at every order. `firstOrders`: eq:firstorders.
 
-Lean applies one projection P to every product. def:Mmodel projects each product onto the harmonics of its result; for
-odd M, with P = P_M on odd |μ| ≤ M and even |μ| ≤ M + 1, the two agree on a product of definite harmonic parity, which
-`sol_harm` shows every product of the solution is. That agreement is an argument in the module doc, not a Lean theorem.
 Every lemma has a control proved false at a rational point (∂_θ = id, F = 1, K_k = 0, ω_k = 1; F = T in ℚ[T] for the
 harmonic content), and `review/MustFail1135.lean` restates 13 of the lemmas with breaks under the true proof scripts
 (23 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+
+Lean applies one projection P to every product; def:Mmodel projects each product onto the harmonics of its result.
+`lean/DSS/Proposition1Proj.lean` (#1135) proves that the two models have the same solutions.
+
+- `Data.solMM_iff_sol` and `Data.lemmaB1M_MM`: let P split into maps P0 and P1 onto the even and odd harmonic classes
+  of a ℤ/2 grading, idempotent, commuting with ∂_θ, with P1 fixing F and the K_k (`Data.Split`). Then def:Mmodel's
+  system, with P0 on each even product, P1 on each odd one and the matching truncation (`Data.SolMM`), has the
+  solutions of the single-projection system, so exactly one. The step is `cwm_congr`: two maps that agree on a class
+  project a series in that class alike, and `sol_harm` puts every product of a solution in the class of its result.
+- `mmodel_existsUnique` and `mmodel_sol_iff`: the same for R the complex trigonometric polynomials
+  (`AddMonoidAlgebra ℂ ℤ`), with ∂_θ e^{iνθ} = iν e^{iνθ}, P0 keeping even |ν| ≤ M + 1 and P1 odd |ν| ≤ M (`tp_split`),
+  for every M, ω_k and every F and K_k with odd harmonics |ν| ≤ M.
+
+Its controls: P_M and its even part differ on e^{iθ} (`control_cwm_congr`), the odd harmonics are not closed under
+products (`control_grading`), and P_M's even part is not a split projection (`control_split`).
+`review/MustFail1135y.lean` restates all 31 theorems with breaks under the true proof scripts (48 errors), and every
+theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1135y.lean`). An independent check in exact
+Gaussian rationals (raw `I1135-mac/proj/check_proj.py`) transcribes the four equations by hand and compares the
+per-product and the P_M residuals coefficient by coefficient to order 4 on random orders of definite parity, for M = 1,
+3 and 5, and evaluates the 31 MustFail statements at their witnesses. It shares with the Lean proof the transcribed
+equations and def:Mmodel's parity of each product. Its four mutations (an even harmonic added to S_1, the two
+projections swapped, the even band cut to |ν| ≤ M, every witness e^{iθ} replaced by 1) each fail.
 
 Row 21 is proved in `lean/DSS/Route3Tail.lean` and `lean/DSS/Route3Head.lean` with Mathlib v4.34.1 (#1135), for
 notes/P6_route3.md §10 and §11 at the physical ω = 2π/1.64389375.
