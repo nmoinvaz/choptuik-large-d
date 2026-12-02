@@ -17,8 +17,8 @@ PY=${PY:-python3}
 DS=${*:-263 265.08 267}
 for d in $DS; do
   P=$R/D$d
-  KMAX=$(ls $P/tail/release_ls_h*_D*.0000.npz 2>/dev/null | grep -v _step | sed 's/.*release_ls_h\([0-9]*\)_.*/\1/' | sort -n | tail -1)
-  FINAL=$(ls $P/tail/release_ls_h${KMAX}_D*.0000.npz | grep -v _step)
+  KMAX=$(ls $P/tail/release_ls_h*_D*.npz 2>/dev/null | grep -v _step | sed 's/.*release_ls_h\([0-9]*\)_.*/\1/' | sort -n | tail -1)
+  FINAL=$(ls $P/tail/release_ls_h${KMAX}_D*.npz | grep -v _step)
   [ -s "$FINAL" ] && [ -s "$P/kstar/kstar.json" ] && [ -s "$P/tail/h13_M48.npz" ] || { echo "D$d: tail or kstar files missing"; exit 1; }
   GAIN=$($PY -c "import json,sys; print(json.load(open('$P/kstar/kstar.json'))['gain'])")
   read -r MSHIFT MPEND < <($PY - "$P/tail/release_ls.jsonl" <<'EOF'
