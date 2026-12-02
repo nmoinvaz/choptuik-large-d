@@ -1,0 +1,11 @@
+1. Brady (3.1) in (2.10)-(2.13): [0, 0, 0, 0]
+   (2.10), (2.11), (2.13) give (2.18)-(2.20): [0, 0, 0]
+2. d kappa_B/dx on our CSS equations: 0
+2b. x M' + (n-1) b M along E1-E4, any n: 0
+3. without the momentum constraint, residual / M: [0, -b*(c + x)*(-b*x + c*m**2 + m**2*x + p**2*x + x)/(F*c*(c*(m**2 - p**2) + x*(-b + m**2 + p**2 + 1))), (-b*c*x - b*x**2 + c**2*m**2 - 2*c**2*m*p + sqrt(2)*c**2*m*p - sqrt(2)*c**2*p**2 + c**2*p**2 + 2*c*m**2*x - 3*c*p**2*x + 2*sqrt(2)*c*p**2*x + c*x + m**2*x**2 - sqrt(2)*m*p*x**2 + 2*m*p*x**2 - sqrt(2)*p**2*x**2 + 2*p**2*x**2 + x**2)/(F*x*(c*(m**2 - p**2) + x*(-b + m**2 + p**2 + 1))), (1 - sqrt(2))*(c*m - c*p + m*x + p*x)/(2*sqrt(pi)*F*(c*(m**2 - p**2) + x*(-b + m**2 + p**2 + 1)))]
+   Brady (2.10)-(2.13) under the map, on our CSS equations with M = 0: [0, p**2*(c + x)*(c*m**2 - c*p**2 + m**2*x + p**2*x + x)/(F*x**2), p*(c - x)*(-sqrt(2)*c*m + 2*c*m - 2*c*p + sqrt(2)*c*p - sqrt(2)*m*x + 2*m*x - sqrt(2)*p*x + p*x)/(F*x**2), -(1 - sqrt(2))*(c*m - c*p + m*x + p*x)/(2*sqrt(pi)*F*x)]
+4. stationary solution, p = -m = 1/sqrt2: residuals of E1-E4 and M [0, 0, 0, 0, 0]; (ln xF)' check 0; kappa_B = kappa_c/(2*sqrt(pi)); y = 1/2, z = 1/(kappa_c + 1), gamma = sqrt(2)/(4*sqrt(pi)); g - 2x_B(1 +- sqrt(4pi) kappa_B), gb - x_B(...) = [0, 0]
+5. stationary solution, p = -m = -1/sqrt2: residuals of E1-E4 and M [0, 0, 0, 0, 0]; (ln xF)' check 0; kappa_B = -kappa_c/(2*sqrt(pi)); y = 1/2, z = 1/(kappa_c + 1), gamma = -sqrt(2)/(4*sqrt(pi)); g - 2x_B(1 +- sqrt(4pi) kappa_B), gb - x_B(...) = [0, 0]
+class boundary: 4 pi kappa_B^2 = 1  <=>  kappa_c^2 = 1
+FAIL (mutation: norm)
+exit 1

@@ -1,0 +1,9 @@
+logs/expand_K2_zero_fconst.pkl: K = 2, profile tauf, mutation drop; max |R_M| over 8 points (z = 0.5..10):
+   n =   100: |R_M| 1.094e-03   x n^4: 1.094e+05
+   n =   200: |R_M| 1.326e-04   x n^4: 2.122e+05
+   n =   400: |R_M| 1.639e-05   x n^4: 4.196e+05
+   n =   800: |R_M| 2.040e-06   x n^4: 8.354e+05
+   n =  1600: |R_M| 2.545e-07   x n^4: 1.668e+06
+   fitted exponent (n = 200..1600): -3.008   (expected -4)
+FAIL
+exit 1

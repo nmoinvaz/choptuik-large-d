@@ -1,0 +1,11 @@
+1. Brady (3.1) in (2.10)-(2.13): [0, 0, 0, 0]
+   (2.10), (2.11), (2.13) give (2.18)-(2.20): [0, 0, 0]
+2. d kappa_B/dx on our CSS equations: 0
+2b. x M' + (n-1) b M along E1-E4, any n: 0
+3. without the momentum constraint, residual / M: [0, b*(-c - x)/(F*c), (c + x)/(F*x), 0]
+   Brady (2.10)-(2.13) under the map, on our CSS equations with M = 0: [0, 0, 0, 0]
+4. stationary solution, p = -m = 1/sqrt2: residuals of E1-E4 and M [0, 0, 0, 0, 0]; (ln xF)' check 0; kappa_B = kappa_c/(2*sqrt(pi)); y = 1/2, z = 1/(kappa_c + 1), gamma = 1/(2*sqrt(pi)); g - 2x_B(1 +- sqrt(4pi) kappa_B), gb - x_B(...) = [0, 0]
+5. stationary solution, p = -m = -1/sqrt2: residuals of E1-E4 and M [0, 0, 0, 0, 0]; (ln xF)' check 0; kappa_B = -kappa_c/(2*sqrt(pi)); y = 1/2, z = 1/(kappa_c + 1), gamma = -1/(2*sqrt(pi)); g - 2x_B(1 +- sqrt(4pi) kappa_B), gb - x_B(...) = [0, 0]
+class boundary: 4 pi kappa_B^2 = 1  <=>  kappa_c^2 = 1
+PASS 
+exit 0

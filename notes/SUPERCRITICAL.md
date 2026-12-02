@@ -408,9 +408,9 @@ No D-dimensional version of Brady's κ ≠ 0 family was found in one targeted se
   solutions different from Clark and Pimentel's.
 - **Brady's κ ≠ 0 family: the same structure at D = 4.** The stationary solution of §1 at n = 2 has (∇r)² = 1/2 (b = 2)
   and r∂_rψ along outgoing null rays equal to ±1/√(4π) in Brady's normalization (ψ_here = √(8π)ψ_Brady at D = 4),
-  independent of κ: Brady's y = 1/2 and γ± = ±1/√(4π) (*checked* by hand; the full coordinate map to his Bondi
-  variables was not done). The homothetic slopes match as √n κ_c = √(8π)κ_Brady, so his class boundary 4πκ² = 1 is
-  κ_c = 1. In the large-D family the same value separates the cases with and without a self-similarity horizon:
+  independent of κ: Brady's y = 1/2 and γ± = ±1/√(4π). The homothetic slopes match as √n κ_c = √(8π)κ_Brady, so his
+  class boundary 4πκ² = 1 is κ_c = 1. The full map, for every CSS solution at D = 4, is §4.4 (*checked
+  symbolically*). In the large-D family the same value separates the cases with and without a self-similarity horizon:
   regular members have one iff κ_f < 1 (EEG's normalization f(1) = 1 gives κ_f = β/√(1+β²) < 1), supercritical
   members iff κ_f > 1. Regular members with κ_f > 1 approach the stationary solution with no horizon, like Brady's
   class I. Whether D-dimensional κ ≠ 0 families exist and tend to the large-D one was not checked (none was found).
@@ -449,6 +449,44 @@ NLO breaks the s-shift and could in principle feed λ₁ (= 3.03 from the data),
 the DSS inner solution, which is not done. (For comparison, the Roberts family gives 1/2 by cut-and-paste in D = 4,
 Frolov's perturbations 1 instead, and Kim et al. quote (n−3)/√(2(n−2)), which grows with n: none of them bears on the
 λ = 2 mode of the DSS solution.)
+
+### 4.4 The full map to Brady's family (`brady_map.py`, #359)
+
+At D = 4 every CSS solution of the Einstein–scalar equations, in this repository's variables, is a member of Brady's
+homothetic family by an explicit change of coordinates (*checked symbolically*).
+
+- **Brady's equations.** Read from the arXiv PDF of gr-qc/9409035, Sec. II: ds² = −gḡ du² − 2g du dr + r²dΩ²,
+  x_B = r/|u|, ψ = h(x_B) − κ_B ln|u|, γ = x_B h′, and
+  (2.10) (xḡ)′ = g, (2.11) xg′ = 4πgγ², (2.12) g − ḡ = 4π[2κ²x − (ḡ − 2x)(γ² + 2κγ)],
+  (2.13) x(ḡ − 2x)γ′ = 2κx − γ(g − 2x).
+  The PDF's text layer loses his overbars. They were restored so that these equations give his autonomous system
+  (2.18)–(2.20) in y = ḡ/g, z = x/ḡ and have his stationary point (3.1), and the script checks both (*inferred*
+  reading, checked symbolically).
+- **The map.** With ψ_here = √(8π)ψ_B:
+  - u = −rF(x), with (ln xF)′ = 1/(x + c), so that u is constant on outgoing rays;
+  - x_B = 1/F, ḡ = 1/(F + xF′) and g = c²b(F + xF′)/(x⁴F′²);
+  - γ = r∂_rψ|_u = p/√(2π) and κ_B = [c(p − m)/x − (p + m)]/(2√(2π)).
+
+  F is fixed up to a constant factor. That factor is Brady's symmetry u → λu, which his normalization (2.2) fixes at a
+  regular centre.
+- **Results.** κ_B is constant along our CSS equations (the scalar's integrability condition). Brady's (2.10)–(2.13)
+  hold identically under the map once the momentum constraint is imposed (below). The stationary solution maps to his
+  (3.1), with κ_B = κ_c/√(4π), y = 1/2, z₊ = 1/(1 + κ_c) and γ₊ = 1/√(4π). The field's sign flip maps it to his other
+  stationary point, with γ₋ and κ_B = −κ_c/√(4π). So 4πκ_B² = 1 is κ_c = 1 exactly, for the whole family.
+- **The momentum constraint.** E1–E4 do not contain G_tr = κ_E T_tr, which is a_t = α(p² − m²)/(2r). For CSS it is
+  algebraic:
+
+  ```math
+  M \equiv (n-1)(b-1) - p^2 - m^2 + \frac{c}{x}\,(p^2 - m^2) = 0 ,
+  ```
+
+  and along E1–E4, x M′ = −(n−1) b M for every n (check 2b). So M = 0 is invariant, and M ≠ 0 is the mode
+  M ∝ x^{−(n−1)b}, which grows toward the centre. Without M = 0, (2.11) and (2.12) are left with residuals
+  proportional to M. The 1/n series satisfies the constraint order by order, since that mode is beyond all orders
+  (`momentum_check.py`, *numerical evidence*): |R_M| falls like n^{−3.946} (CSS NNLO), n^{−3.925} (general β and f)
+  and n^{−3.957} (general β, f = const), against −4, and like n^{−3.039} at NLO, against −3. With Y₂ and C₂ dropped
+  the exponent is −3.008 and the check FAILS. §9 records what this means for §3.5.
+- **Controls.** γ = p/√(4π) (a wrong field normalization), and u constant on ingoing rays: both FAIL.
 
 ## 5. Would a finite-D computation be worth doing?
 
@@ -499,7 +537,9 @@ Frolov's perturbations 1 instead, and Kim et al. quote (n−3)/√(2(n−2)), wh
 | trapping needs a nearly static front; it forms near r_BH as the shifted front stops | conjecture |
 | Rozali–Way's divergence is a static lapse-zero front | checked symbolically (`rw_oscillaton.py`) |
 | not a limit of the Roberts family (any D) | proved |
-| the stationary solution at D = 4 is Brady's | checked by hand (two invariants); coordinate map not done |
+| every CSS solution at D = 4 is in Brady's family; the stationary one is his (3.1), κ_c = √(4π)κ_B | checked symbolically (`brady_map.py`) |
+| E1–E4 lack the momentum constraint; its violation is the mode x^{−(n−1)b} | checked symbolically (`brady_map.py`, check 2b) |
+| the 1/n series satisfies the momentum constraint order by order | numerical evidence (`momentum_check.py`) |
 | the LO family is closed under the s-shift, generator = Prop. 5's λ = 2 mode | checked symbolically (`shift_check.py`) |
 
 ## 7. Reproduce
@@ -531,6 +571,8 @@ python3 formal_check.py logs/expand_K2_zero.pkl tau           # exponents about 
 python3 css_bvp.py 1 0.8                           # table of section 3.4                    ~10 min
 python3 shift_check.py                             # PASS                                    ~1 min
 python3 rw_oscillaton.py                           # PASS                                    ~1 min
+python3 brady_map.py                               # PASS: the map of section 4.4             (Mac, ~1 min)
+python3 momentum_check.py logs/expand_K2_zero_fconst.pkl tauf   # exponent about -4      (Mac, ~1 min)
 ```
 
 `css_inward.py` (the failed inward integration) is kept to document why the boundary-value formulation is needed.
@@ -555,6 +597,9 @@ Each check was broken once on purpose and seen to fail (logs `logs/*_mut_*.log`)
 | `match_check.py` | `--mutate=layer` (C₁′ = C₁Y₁²/4) | FAIL: [z⁻²]C₁ 2/5 vs 1 |
 | `shift_check.py` | `--mutate=rate` (shift ∝ e^{τ} instead of e^{2τ}) | FAIL: generator differs |
 | `rw_oscillaton.py` | `--mutate=sign` (sign in δ₀'s denominator) | FAIL: residual 10¹ |
+| `brady_map.py` | `--mutate=norm` (γ = p/√(4π)) | FAIL: (2.11)–(2.13) |
+| `brady_map.py` | `--mutate=ingoing` (u constant on ingoing rays) | FAIL: (2.11)–(2.13) and (3.1) |
+| `momentum_check.py` | `--mutate=drop` (Y₂, C₂ dropped) | FAIL: exponent −3.0 instead of −4 |
 
 `expand.py` asserts at every order that (B) and E1 hold exactly and that every antiderivative differentiates back to
 its integrand; its two integrators give identical series (CSS, NNLO). `expand_fast.py` asserts the same, and its
@@ -564,6 +609,14 @@ controls).
 ## 9. Notes for the coordinator
 
 - **Discrepancy with EEG, minor.** Their substitution rule, applied to Ψ_LO, gives the wrong sign for f₀ > 0 (§1).
+- **Discrepancy with §3.5 and §1 of this note (#359).** The interior mode δ(1/b) ∝ x^{−(n−1+P)} that §3.5 calls a
+  self-similar central mass is the violation of the momentum constraint (§4.4: M ∝ x^{−(n−1)b}). It is not a
+  solution of the Einstein equations, so the inner condition of `css_bvp.py` that removes it is required, not a
+  choice. That condition, h slaved, is M = 0 up to (c/x)(p² − m²), which is of order c behind the front (*inferred*).
+  The root λ = −n of §1's exponent equation is the same mode at the stationary solution, where (n−1)b = n.
+  Proposed replacement for §3.5's last two sentences: "In the CSS ODE the interior also carries the mode
+  δ(1/b) ∝ x^{−(n−1+P)}, which violates the momentum constraint (§4.4); the inner boundary condition of
+  `css_bvp.py` removes it." Not applied; the coordinator decides.
 - **Discrepancy with EEG's and Rozali–Way's reading of β²x² = 1, substantive.** EEG call the singular point a proxy
   for the apparent horizon, citing Rozali and Way's conjecture. In this branch it is a lapse-collapse front with
   compactness O(n^{−1/2}), not a horizon (§3), except for a front at rest. Rozali and Way's own exact divergence is
@@ -574,7 +627,6 @@ controls).
   - the next layer (u ~ n) for nearly static fronts;
   - a numerical check of the layer for non-CSS β(τ);
   - the matching of the s-shifted DSS solution;
-  - the full coordinate map to Brady's stationary solution;
   - D-dimensional κ ≠ 0 families in the literature;
   - LIT_REVIEW.md entries for the sources of §4.1 (needed before any novelty sentence in the README or papers).
 

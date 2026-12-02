@@ -1,0 +1,9 @@
+logs/expand_K1_free.pkl: K = 1, profile tau; max |R_M| over 8 points (z = 0.5..10):
+   n =   100: |R_M| 1.400e-03   x n^3: 1400
+   n =   200: |R_M| 1.610e-04   x n^3: 1288
+   n =   400: |R_M| 1.922e-05   x n^3: 1230
+   n =   800: |R_M| 2.346e-06   x n^3: 1201
+   n =  1600: |R_M| 2.896e-07   x n^3: 1186
+   fitted exponent (n = 200..1600): -3.039   (expected -3)
+PASS
+exit 0
