@@ -189,6 +189,10 @@ class ProblemDD:
         P, Mf, c = horner(Ps, x, kc), horner(Ms, x, kc), horner(C, x, kc)
         pw = x ** np.arange(kc - 3, kc + 1)
         tail = float(max(np.max(np.abs(Ps[0][kc - 3:] * pw[:, None])), np.max(np.abs(Ms[0][kc - 3:] * pw[:, None]))))
+        # cancellation: sum_k |a_k| x^k over |sum|, the factor by which rounding of the terms grows in the sum
+        xk = x ** np.arange(kc + 1)
+        self.canc_c = float(max((np.abs(Ps[0]).T @ xk).max() / max(np.abs(P[0]).max(), 1e-300),
+                                (np.abs(Ms[0]).T @ xk).max() / max(np.abs(Mf[0]).max(), 1e-300)))
         return P, Mf, c, tail
 
     # ---- horizon series ---------------------------------------------------------------------------------------------
@@ -293,6 +297,9 @@ class ProblemDD:
         pw = u ** np.arange(ks - 3, ks + 1)
         tail = float(max(np.max(np.abs(S["p"][0][ks - 3:ks + 1] * pw[:, None])),
                          np.max(np.abs(S["m"][0][ks - 3:ks + 1] * pw[:, None]))))
+        uk = u ** np.arange(ks + 1)
+        self.canc_h = float(max((np.abs(S["p"][0][:ks + 1]).T @ uk).max() / max(np.abs(P[0]).max(), 1e-300),
+                                (np.abs(S["m"][0][:ks + 1]).T @ uk).max() / max(np.abs(Mf[0]).max(), 1e-300)))
         return P, Mf, c, tail
 
     def switch_kr(self, z, e, kr_new):
@@ -330,7 +337,7 @@ class ProblemDD:
             rows.append(h(Q.scale(Q.sub(Q.mul(Q.mul(c0, krn), W), Sc["res"]), 2.0 ** -self.kr)))
         F = (np.concatenate([r[0] for r in rows]), np.concatenate([r[1] for r in rows]))
         if diag:
-            return F, dict(tail_c=tail_c, tail_h=tail_h)
+            return F, dict(tail_c=tail_c, tail_h=tail_h, canc_c=self.canc_c, canc_h=self.canc_h)
         return F
 
 
@@ -345,7 +352,8 @@ def _init(prob):
 def _cols(args):
     zh, zl, eh, el, js, hs, kr = args
     p = _W["p"]
-    p.kr = kr  # the parent may have switched kr since the pool was made
+    if hasattr(p, "kr"):
+        p.kr = kr  # the parent may have switched kr since the pool was made
     out = []
     for j, hj in zip(js, hs):
         cols = []
@@ -384,7 +392,7 @@ class Jac:
         js = list(range(len(z[0]))) + ([len(z[0])] if with_e else [])
         hs = list(hz) + ([he] if with_e else [])
         chunks = [(js[i::max(self.procs, 1)], hs[i::max(self.procs, 1)]) for i in range(max(self.procs, 1))]
-        args = [(z[0], z[1], np.float64(e[0]), np.float64(e[1]), a, b, self.prob.kr) for a, b in chunks]
+        args = [(z[0], z[1], np.float64(e[0]), np.float64(e[1]), a, b, getattr(self.prob, "kr", None)) for a, b in chunks]
         res = self.pool.map(_cols, args) if self.pool else [_cols(a) for a in args]
         nr = len(self.prob.residual(z, e)[0]) if not hasattr(self, "_nr") else self._nr
         self._nr = nr
