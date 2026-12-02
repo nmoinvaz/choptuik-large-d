@@ -447,7 +447,7 @@ def classify_fixed(fr, tr, e_turn=None):
 
 
 def fixed_march(newton_fn, predict, pts, e_stop, log, de=1e-3, de_min=1e-6, de_max=5e-3, steps=60, facc=1e-16,
-                ptol=1e-3, delta_stop=1e3, on_point=None):
+                ptol=1e-3, delta_stop=1e3, on_point=None, adjust=None):
     """natural-parameter march in e toward e_stop, Newton at fixed e (no arclength).
 
     pts: the points already on the branch, [(e, z)] in the order of the march (the last is the start).
@@ -455,7 +455,8 @@ def fixed_march(newton_fn, predict, pts, e_stop, log, de=1e-3, de_min=1e-6, de_m
     A solve is accepted when max|F| <= facc and |Delta - Delta_pred| <= ptol (1 + |Delta|): a solve that lands on
     another branch or crosses a pole fails the second. Otherwise de halves. de grows 1.25x (to de_max) after an accepted
     solve with at most 3 full steps. Stops at e_stop, after `steps` points, when de falls below de_min (a fold or a
-    singularity within reach) or when |Delta| exceeds delta_stop. Returns (records, why)."""
+    singularity within reach) or when |Delta| exceeds delta_stop. adjust(e_t, e_cur) may move e_t (negn_dd: off a
+    centre resonance). Returns (records, why)."""
     sgn = 1.0 if e_stop > pts[-1][0] else -1.0
     e_cur, step, recs = pts[-1][0], 0, []
     while True:
@@ -471,6 +472,8 @@ def fixed_march(newton_fn, predict, pts, e_stop, log, de=1e-3, de_min=1e-6, de_m
         e_t = e_cur + sgn * de
         if sgn * (e_t - e_stop) > 0:
             e_t = e_stop
+        if adjust is not None:
+            e_t = adjust(e_t, e_cur)
         z0, d_pred = predict(pts, e_t)
         z, nF, hist, dl = newton_fn(z0, e_t)
         n2 = sum(1 for h in hist if h.get("phase") == 2)

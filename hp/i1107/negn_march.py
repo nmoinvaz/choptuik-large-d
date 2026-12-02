@@ -168,6 +168,8 @@ def cmd_jump(a):
     log = logger(os.path.join(a.out, "jump.jsonl"))
     tags = a.src.split(",") if a.src else ["pos", "start"]
     st = [s for s in all_states(a.out, tags) if s[0] > 0 and s[0] <= a.emax]
+    if ProblemDD.res_gap(a.e) < 0.1:
+        sys.exit("e %g is n %g, within 0.1 of an odd n (a centre resonance): choose another e" % (a.e, 1 / a.e))
     zt, spread = fit_extrapolate(st, a.e, a.deg)
     iD = prob.iD
     log(json.dumps(dict(jump=a.e, n_fit=len(st), e_fit=[min(s[0] for s in st), max(s[0] for s in st)], deg=a.deg,
@@ -260,7 +262,8 @@ def cmd_fix(a):
         save_state(a.out, a.tag, step, 0, last["z"], dd_scalar(e_t), prob.kr)
         return dict(n=1.0 / e_t, kr=prob.kr)
     fr, why = fixed_march(newton_fn, predict, pts, a.e_stop, log, de=a.de, de_min=a.de_min, de_max=a.de_max,
-                          steps=a.steps, facc=a.facc, delta_stop=a.delta_stop, on_point=on_point)
+                          steps=a.steps, facc=a.facc, delta_stop=a.delta_stop, on_point=on_point,
+                          adjust=ProblemDD.off_resonance)
     tr, e_b = [], None
     if a.turn and why == "de_min":
         k = min(6, len(pts))
@@ -281,6 +284,8 @@ def cmd_fix(a):
 
 def cmd_at(a):
     prob, cfg = make(a.out, a)
+    if ProblemDD.res_gap(a.e) < 0.1:
+        sys.exit("e %g is n %g, within 0.1 of an odd n (a centre resonance): choose another e" % (a.e, 1 / a.e))
     log = logger(os.path.join(a.out, "at.jsonl"))
     e_s, f, z, e, kr = nearest(a.out, a.e, a.src.split(",") if a.src else None)
     prob.kr = kr

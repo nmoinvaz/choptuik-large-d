@@ -172,6 +172,24 @@ class ProblemDD:
             return None
         return max(2, int(2 * round((1.0 - 1.0 / e) / 2.0)))
 
+    @staticmethod
+    def res_gap(e):
+        """|n - nearest odd integer| at e < 0 (1 at e >= 0): at an odd n = 1 - kr the fast mode x^(1 - n) is analytic,
+        the resonance row reads 0 = 0, and the centre no longer selects the branch (W's M directions go weak)"""
+        if e >= 0:
+            return 1.0
+        n = 1.0 / e
+        return abs(n - (2 * round((n - 1) / 2) + 1))
+
+    @staticmethod
+    def off_resonance(e, e_from, gap=0.1):
+        """e moved, if needed, so that n is at least gap from an odd integer, on the side away from e_from"""
+        if e >= 0 or ProblemDD.res_gap(e) >= gap:
+            return e
+        n, n0 = 1.0 / e, 1.0 / e_from
+        odd = 2 * round((n - 1) / 2) + 1
+        return 1.0 / (odd + gap * (1.0 if n > n0 else -1.0))
+
     # ---- layout ---------------------------------------------------------------------------------------------------
     def unpack(self, z):
         M, nP, iD = self.M, self.nP, self.iD
