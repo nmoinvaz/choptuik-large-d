@@ -2117,7 +2117,7 @@ What is known about the selection, and what is open:
   - Lower D with complex λ.
   - Re λ > 6.6.
   - Non-spherical perturbations.
-  - No collapse has been evolved above D = 14, so a continuously self-similar solution (Clark and Pimentel, [arXiv:2504.10590](https://arxiv.org/abs/2504.10590)) taking over the threshold is not excluded.
+  - Collapses evolved above D = 14 ([#358](https://github.com/nmoinvaz/choptuik-large-d/issues/358)) decide nothing yet. A control at D = 14 missed its γ bar, and above D ≈ 20 the evolution code's near-vacuum response does not converge as the grid is refined. So a continuously self-similar solution (Clark and Pimentel, [arXiv:2504.10590](https://arxiv.org/abs/2504.10590)) taking over the threshold is not excluded.
 
 ![Why the critical exponent tends to 1/2: lambda = 1/gamma against 1/(D-2) for 67 double-double points with the fit carried to lambda = 2 at D = infinity, and free fits of lambda_inf - 2 falling with the number of powers](solver/gamma.svg)
 
