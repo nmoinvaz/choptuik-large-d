@@ -475,16 +475,21 @@ and $\delta m$ only at order $\eps\,e^{-n\Phi}$, below the terms that fix $A$, a
 linearized equations reproduces the transported $A$ with relative errors falling like $1/n$ ($0.57$ at $n = 100$ to $0.031$ at
 $n = 1600$, for $F = 2.72\sin\theta + 0.22\sin3\theta$, $\omega = \winf$). Three consequences:
 \begin{enumerate}[label=(\roman*),leftmargin=2em]
-\item Gravity acts on the non-analytic piece at order $1$, not $1/n$ (for the profile above it multiplies it by about $40$
-over $0.72 \le x \le 0.9$, the interval of the direct integration). Near the light cone the characteristic winds through all phases and the factor behaves like
+\item Gravity acts on the non-analytic piece at order $1$, not $1/n$ (for the profile above, data given at $x = 0.9$ and carried inward to $x = 0.72$, the interval of the direct
+integration, come out about $40$ times larger than without gravity; outward the factor only decreases). Near the light cone the characteristic winds through all phases and the factor behaves like
 $(1-x^2)^{\langle F^2\rangle}$, so the light-cone exponent becomes $n/2 - 1 - s + \langle F^2\rangle$. With
 $\langle F^2\rangle \approx 3.7$, an expansion in the amplitude of the wave is not a route to the selection.
 \item The factor in \eqref{eq:transportsol} never vanishes, so gravity cannot cancel the fast mode on the way to the
 light cone.
-\item Every characteristic reaches $x = 0$, where the fast mode is the singular branch $x^{2-n}$. A solution regular at
-the centre therefore has $A_0 = 0$ on every characteristic: at any order of this WKB expansion it carries no fast mode on
-$0 < x < 1$. The non-analytic piece must come from a Stokes phenomenon.
+\item Every characteristic reaches $x = 0$, and along it $x^{n-2}(\delta p - \delta m) \to 2A_0(\theta_0)$: the fast
+mode is the singular branch $x^{2-n}$. For $n > 2$ a leading-order term bounded at the centre therefore has $A_0 = 0$
+on every characteristic. If the regularity of a solution at the centre carries over to its leading-order term (the
+expansion holds at fixed $x$ as $n \to \infty$, the limit is taken at fixed $n$), then at any order of this WKB
+expansion a regular solution carries no fast mode on $0 < x < 1$. The non-analytic piece must come from a Stokes
+phenomenon.
 \end{enumerate}
+The Lean file \repo{lean/DSS/Proposition3Cons.lean} (Appendix~\ref{app:lean}) proves consequences (i) and (iii)
+for the leading-order amplitude at fixed $n$.
 
 \subsection{The light-cone coefficient as a Stokes multiplier}
 A divergent series records the exponentially small terms it switches on in its late
@@ -2326,8 +2331,7 @@ Result & Lean file & Taken as given \\
 Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\repo{Proposition1Proj.lean} & nothing \\
 Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean} &
 nothing the proposition uses (Gauss's sum is not proved, and not used) \\
-Proposition~\ref{prop:3} & \repo{Proposition3.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; consequences (i)
-and (iii) \\
+Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; in (iii), the step from a regular solution to a bounded leading-order term, and the orders past the first; the numbers of (i) \\
 Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean} & Euler's integral, Watson's lemma, Darboux's theorem and Binet's expansion (steps (i)--(iv)) \\
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
