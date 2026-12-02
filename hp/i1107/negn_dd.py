@@ -87,11 +87,16 @@ class ProblemDD:
         self.uh = 1.0 - self.xm
         self.kr = kr
         self.mutate = mutate
-        N = self.N
-        self.Dm = diff_matrix_dd(N)
-        self.I = Q.dd(np.eye(N))
-        self.one = Q.dd(np.ones(N))
-        self.sin = Q.from_mp([mp.sin(2 * mp.pi * j / N) for j in range(N)])
+        N, M = self.N, self.M
+        Dm = diff_matrix_dd(N)
+        # half-grid operators: f(th + pi) = -f(th) (odd) or +f(th) (even) folds D onto the first M points; the
+        # odd and even subspaces never mix, so an operator near-singular on one cannot spoil a solve on the other
+        blk = lambda a, i, j: (a[0][i:i + M, j:j + M], a[1][i:i + M, j:j + M])  # noqa: E731
+        self.Do = Q.sub(blk(Dm, 0, 0), blk(Dm, 0, M))
+        self.De = Q.add(blk(Dm, 0, 0), blk(Dm, 0, M))
+        self.I = Q.dd(np.eye(M))
+        self.one = Q.dd(np.ones(M))
+        self.sin = Q.from_mp([mp.sin(2 * mp.pi * j / N) for j in range(M)])
 
     @property
     def nz(self):
@@ -109,21 +114,15 @@ class ProblemDD:
         return max(2, int(2 * round((1.0 - 1.0 / e) / 2.0)))
 
     # ---- layout ---------------------------------------------------------------------------------------------------
-    def odd(self, a):
-        return (np.concatenate([a[0], -a[0]]), np.concatenate([a[1], -a[1]]))
-
-    def even(self, a):
-        return (np.concatenate([a[0], a[0]]), np.concatenate([a[1], a[1]]))
-
     def unpack(self, z):
         M = self.M
         sl = lambda i, j: (z[0][i:j], z[1][i:j])  # noqa: E731
-        P1 = self.odd(sl(0, M))
-        c0 = self.even(sl(M, 2 * M))
-        Mh = self.odd(sl(2 * M, 3 * M))
+        P1 = sl(0, M)
+        c0 = sl(M, 2 * M)
+        Mh = sl(2 * M, 3 * M)
         Delta = (z[0][3 * M], z[1][3 * M])
         # the unknown is 2^-kr U_kr, of the size of the order-kr term at x = 1/2
-        W = Q.scale(self.odd(sl(3 * M + 1, 4 * M + 1)), 2.0 ** self.kr) if self.kr is not None else None
+        W = Q.scale(sl(3 * M + 1, 4 * M + 1), 2.0 ** self.kr) if self.kr is not None else None
         return P1, c0, Mh, Delta, W
 
     def coeffs(self, e):
@@ -135,18 +134,18 @@ class ProblemDD:
 
     # ---- centre series ----------------------------------------------------------------------------------------------
     def centre_series(self, P1, c0, om, n, eq, W):
-        N, kc = self.N, self.kc
+        N, kc = self.M, self.kc
         sh = (kc + 1, N)
         U, V, C, X, Y, G, Qs, CU = (Q.zeros(sh) for _ in range(8))
         Q.put(V, 1, Q.scale(P1, 2.0))
         Q.put(C, 0, c0)
         nm1 = Q.add(n, Q.dd(-1.0))
-        AXi = inv_dd(Q.sub(Q.mul(om, self.Dm), Q.mul(nm1, self.I)))
+        AXi = inv_dd(Q.sub(Q.mul(om, self.De), Q.mul(nm1, self.I)))
         res = None
         for k in range(2, kc + 1):
             if k % 2 == 0:
                 Vk1 = Q.take(V, k - 1)
-                rhs = Q.add(Q.scale(Vk1, float(k - 1)), Q.mul(om, Q.matvec(self.Dm, Vk1)))
+                rhs = Q.add(Q.scale(Vk1, float(k - 1)), Q.mul(om, Q.matvec(self.Do, Vk1)))
                 i = np.arange(2, k - 1, 2)
                 if len(i):
                     f = col(Q.add(n, Q.dd(k - i - 1.0)))
@@ -173,7 +172,7 @@ class ProblemDD:
                 Q.put(C, k, Q.scale(Gk, 1.0 / k) if (k & (k - 1)) == 0 else Q.div(Gk, Q.dd(float(k))))
             else:
                 Uk1 = Q.take(U, k - 1)
-                rhs = Q.add(Q.scale(Uk1, float(k - 1)), Q.mul(om, Q.matvec(self.Dm, Uk1)))
+                rhs = Q.add(Q.scale(Uk1, float(k - 1)), Q.mul(om, Q.matvec(self.Do, Uk1)))
                 i = np.arange(2, k, 2)
                 if len(i):
                     coef = Q.add(Q.scale(Q.take(C, i), (k - i - 1.0)[:, None]), Q.take(G, i))
@@ -197,7 +196,7 @@ class ProblemDD:
 
     # ---- horizon series ---------------------------------------------------------------------------------------------
     def horizon_series(self, Mh, om, n, eq):
-        N, ks = self.N, self.ks
+        N, ks = self.M, self.ks
         sh = (ks + 2, N)
         p, m, c, B, R, G, q, p2, m2, S = (Q.zeros(sh) for _ in range(10))
         Q.put(m, 0, Mh)
@@ -225,7 +224,7 @@ class ProblemDD:
         Q.put(S, 0, S0)
         q0 = Q.mul(eq, S0)
         Q.put(q, 0, q0)
-        ABi = inv_dd(Q.sub(Q.sub(Q.mul(om, self.Dm), Q.mul(nm1, self.I)), Q.diag(q0)))
+        ABi = inv_dd(Q.sub(Q.sub(Q.mul(om, self.De), Q.mul(nm1, self.I)), Q.diag(q0)))
         B0 = Q.matvec(ABi, Q.neg(Q.mul(nm1, self.one)))
         Q.put(B, 0, B0)
         R0 = Q.div(self.one, B0)
@@ -233,7 +232,7 @@ class ProblemDD:
         G0 = Q.mul(nm1, Q.sub(R0, self.one))
         Q.put(G, 0, G0)
         Q.put(c, 1, Q.neg(G0))
-        omD = Q.mul(om, self.Dm)
+        omD = Q.mul(om, self.Do)  # L0, Lk act on p (odd)
         oneG0 = Q.sub(self.one, G0)
         L0 = Q.add(omD, Q.diag(Q.sub(oneG0, Q.mul(nh, self.one))))
         p0 = Q.solve(L0, Q.mul(nh, m0))
@@ -255,7 +254,7 @@ class ProblemDD:
             s = Q.add(s, Q.tsum(Q.add(Q.mul(a, Q.take(m, k - i)), Q.mul(Q.mul(nh, ci), Q.take(p, k - i)))))
             return Q.div(s, Q.dd(2.0 * (k + 1)))
 
-        Dmk = Q.matvec(self.Dm, m0)
+        Dmk = Q.matvec(self.Do, m0)
         Q.put(m, 1, m_next(0, Dmk, None))
         Dm_prev = Dmk
         for k in range(1, ks + 1):
@@ -277,7 +276,7 @@ class ProblemDD:
             # p_k
             j = np.arange(2, k + 2)
             rhs = Q.tsum(Q.mul(Q.mul(Aj(j), Q.dd((k - j + 1.0)[:, None])), Q.take(p, k - j + 1)))
-            rhs = Q.add(rhs, Q.mul(om, Q.matvec(self.Dm, Q.take(p, k - 1))))
+            rhs = Q.add(rhs, Q.mul(om, Q.matvec(self.Do, Q.take(p, k - 1))))
             ci = Q.take(c, i1)
             a = Q.add(Q.sub(Q.take(G, i1), ci), Q.mul(nh, ci))
             rhs = Q.add(rhs, Q.tsum(Q.add(Q.mul(a, Q.take(p, k - i1)), Q.mul(Q.mul(nh, ci), Q.take(m, k - i1)))))
@@ -286,7 +285,7 @@ class ProblemDD:
             pk = Q.solve(Lk, rhs)
             Q.put(p, k, pk)
             Q.put(p2, k, Q.conv(p, p, k, 0, k))
-            Dmk = Q.matvec(self.Dm, Q.take(m, k))
+            Dmk = Q.matvec(self.Do, Q.take(m, k))
             Q.put(m, k + 1, m_next(k, Dmk, Dm_prev))
             Dm_prev = Dmk
         return dict(p=p, m=m, c=c)
