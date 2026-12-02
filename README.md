@@ -60,12 +60,12 @@ This project asks three questions:
 
 What is new, in that the literature searched does not have it ([notes/LIT_REVIEW.md](notes/LIT_REVIEW.md)):
 
-- Δ(D) to D = 61 at about 15 digits, and the finite limit Δ∞ = 1.643893746 against the Δ → 0 conjecture.
+- Δ(D) to D = 61 at about 15 digits, and a finite limit Δ∞, against the Δ → 0 conjecture.
 - A single formula for Δ(D) and γ(D) for all D ≥ 4, an empirical rational fit. The only earlier fit, Bland et al.'s
   exponential for γ, has a different form and limit.
 - Propositions 1–4. The 1/D expansion never fixes the period, the light-cone obstruction has a closed form, and it reads
   as a Stokes multiplier.
-- The selection rule (Conjecture 1) and the value Δ∞ ≈ 1.644 it gives from the D = ∞ equations alone.
+- The selection rule (Conjecture 1) and the value of Δ∞ it gives from the D = ∞ equations alone.
 - The symmetry argument of Proposition 5 for γ∞ = 1/2 in the discretely self-similar solution.
 - The computer-assisted certificate in the one-harmonic model.
 
