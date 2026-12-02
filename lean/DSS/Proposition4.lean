@@ -3,7 +3,45 @@ import Mathlib
 /-!
 # Proposition 4 of paper/math, the late orders of x ₂F₁ (#1135, FORMAL.md row 8)
 
-Header written at the end.
+Here z = x² with 0 < x < 1, s ∈ ℂ (the paper's s = iμω), α = (1 + s)/2, β = (2 + s)/2, Φ = ln x − ½ ln(1 − x²),
+τ_ℓ = Φ − iπ(ℓ + ½), and G = e^{(2β−1)τ}(1 − e^{−2τ})^{β−1}(1 − z + ze^{−2τ})^{−α} = τ^{β−1}H. The file proves the
+closed forms and the elementary analysis of steps (ii), (iii), (v) and (vi) of the proof, Lemma product, and the
+x-interval of the hypothesis. It also shows that eq:prop4 as written needs the ℓ = −1 term and μω > 0.
+
+1. The singularities (step (ii)). `w_eq_zero_iff`: 1 − z + ze^{−2τ} = 0 exactly at the τ_ℓ. `deriv_w_tau`: each is a
+   simple zero, with derivative 2(1 − z) ≠ 0. `exp_two_tau`: e^{2τ_ℓ} = z/(z − 1). `one_sub_exp_eq_zero_iff`:
+   1 − e^{−2τ} = 0 exactly at τ = iπm.
+2. The nearest singularities (step (iii)). `norm_tau0_lt_pi_iff`: |τ₀| < π ⟺ |Φ| < (√3/2)π. `nearest_inside`: then
+   τ₀ and τ₋₁ are the only points of `Sing` (the τ_ℓ, and iπm with m ≠ 0) at the least distance, |τ₀|.
+   `nearest_outside`: for |Φ| > (√3/2)π they are ±iπ, at distance π.
+3. The branch along the rays (step (iii)). `Hg` = exp((1 + s)τ + (s/2) Log((1 − e^{−2τ})/τ) − α Log(1 − z + ze^{−2τ})).
+   `branch`: Hg is holomorphic on an open set U that holds τ > 0, where Hg is τ^{1−β}G with real logarithms
+   (`Hg_real`), and the segments [0, τ₀) and [0, τ₋₁). `Hg_ray`: on them Hg is the product of the principal branches
+   of the factors. `h_limit`: h_ℓ = lim_{u→1⁻} H(uτ_ℓ)(1 − u)^α is the closed form `hcl`, for ℓ = 0 and ℓ = −1.
+4. The constants (step (vi)). `K_identity`: x 2^{−s/2} h_ℓ τ_ℓ^{s+½} = K_ℓ x²(1 − x²)^{−1−s}, with
+   K_ℓ = e^{−(2ℓ+1)iπ(1+s)} 2^{−s−½} (`Kc`); the paper's K is K₀/(Γ(α)Γ(β)). `term_identity`: the same with τ_ℓ^{−k}
+   on the left and τ_ℓ^{−(k+s+½)} on the right.
+5. The ℓ = −1 term. `weight`: for real k, |K₋₁τ₋₁^{−(k+s+½)}| = e^{−2 Im s (π − arg τ₋₁)}|K₀τ₀^{−(k+s+½)}|, the same
+   factor for every k. `weight_lt_one_iff`: the factor is below 1 exactly when Im s > 0. `term_conj`: the ℓ = −1 term
+   at s̄ is the conjugate of the ℓ = 0 term at s. `neg_one_term_not_small`: the ℓ = −1 term is not O(1/k) times the
+   ℓ = 0 term.
+6. The Gamma ratio (step (vi)). `gamma_ratio`: Γ(α + k)Γ(β + k)/(Γ(k + 1)Γ(k + s + ½)) → 1 for Im s ≠ 0, from
+   Mathlib's Gauss product (`R_tendsto`).
+7. Lemma product. `product_lemma`: if c gfac k ≤ |a_k| ≤ C gfac k with gfac k = k!(k + 1)^p/ρ_A^k, and
+   |b_j| ≤ D j!/ρ^j with 0 < ρ_A < ρ, then |(ab)_k − b₀a_k| ≤ E|a_k|/k for k ≥ 1.
+8. The hypothesis. `abs_Phi_lt_iff'`: |Φ| < (√3/2)π ⟺ x₋ < x < x₊, with x₋ = (1 + e^{√3π})^{−1/2} and
+   x₊ = (1 + e^{−√3π})^{−1/2}. `xm_xp_bounds`: 0.0656 < x₋ < 0.0658 and 0.9978 < x₊ < 0.9979, from
+   230 < e^{√3π} < 231 (`exp_sqrt3_pi_bounds`).
+
+Not proved here: the Euler integral (step (i)); Watson's lemma (step (ii)); Darboux's theorem with its O(1/m)
+remainder (step (iii)); Binet's expansion of the prefactor and the radius of its Borel transform (step (iv)); the rate
+O(1/k) of the Gamma ratio. So eq:prop4 itself is not proved: the file proves the closed forms that step (vi) combines
+and the facts that decide which terms enter.
+
+Controls, false statements proved false: `control_product` (the lemma fails at ρ_A = ρ, with a_k = b_k = k!),
+`control_interval` (the hypothesis is not 0.066 < x < 0.998: x = 0.0659 satisfies it), `control_mu_neg` (the weight
+is not below 1 for every imaginary s: s = −i), `control_K_sign` (K₀ with e^{+iπ(1+s)} breaks the ℓ = 0 identity at
+s = i/2).
 -/
 
 open Complex Filter Topology Set

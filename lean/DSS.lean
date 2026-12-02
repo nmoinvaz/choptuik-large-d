@@ -39,3 +39,4 @@ import DSS.HeatForm
 import DSS.DarbouxSigma
 import DSS.Lambda2Linear
 import DSS.LemmaB6P
+import DSS.Proposition4
