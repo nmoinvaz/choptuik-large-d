@@ -2391,3 +2391,139 @@ Rozali–Way's arXiv and journal titles differ, as noted.
 **Gap statement.** Not read: Reiterer–Trubowitz's Sec. 3 again for this issue (RT_FORMULATION.md has it), the large-D
 membrane literature beyond the three papers above, and Garfinkle–Cutler–Duncan, Bland et al. and Taves–Kunstatter
 (their ranges are in LARGE_D_LITERATURE.md §3). EEG26b's code is announced for "a future publication" and was not seen.
+
+## Addendum (2026-12-02, issue #359): the self-similar families of SUPERCRITICAL.md, and D-dimensional κ ≠ 0 families
+
+**Question.** Two parts.
+- **Records.** Do the works that [SUPERCRITICAL.md](SUPERCRITICAL.md) §4.1 relies on contain what the note says, and
+  are their records right? They are Roberts; Brady (1994, 1995); Oshiro, Nakamura and Tomimatsu; Frolov (1997, 1999);
+  Kim, Moon and Yee; Clark and Pimentel; Rozali and Way; Brady, Choptuik, Gundlach and Neilsen (BCGN).
+- **κ ≠ 0 in D dimensions.** Is there a published D-dimensional self-similar family of the massless scalar with κ ≠ 0,
+  i.e. with ψ not invariant under the homothety, as in Brady's ψ = h̄(r/|u|) − κ ln|u|? If so, does it have a large-D
+  limit, and is that limit the stationary solution of SUPERCRITICAL.md §1?
+
+**How.**
+- **Searches.** 21 web searches on 2026-12-02, listed in the ledger below. The INSPIRE citation chains promised on #359
+  were not run. A curl to INSPIRE's API was refused in this session, and INSPIRE's record pages return no text to the
+  fetch tool. Searches for citing works stood in for them.
+- **Read.** PDFs fetched from search-result URLs were converted with pdftotext. Equations that came out garbled were
+  read from page images. Read this session:
+  - in full: Zhao (2015) and Soda–Hirata (1996);
+  - Frolov (1999), the printed article (the author's copy), Secs. 1–3 and the references;
+  - Brady (1995), Secs. I–III.A;
+  - Clark–Pimentel (2025), Sec. 2.1 to Eq. (2.20) with footnote 7, and the outlook list of Sec. 5;
+  - Antonelli–Hatefi (2020), the abstract, Sec. 2.1.3 and Secs. 4.2.2 and 4.2.5;
+  - Kim–Moon–Yee (2002), ar5iv, through the fetch tool's quotes of Eqs. (2), (5), (6) and (9) and its section titles.
+- **Not reread.** Brady (1994), Oshiro et al. (1994), Frolov (1997) and BCGN (2002) were read for SUPERCRITICAL.md §4.1
+  in October 2026. Their rows repeat that reading, and only their records were checked now. Rozali and Way: §1 of this
+  file and the #802 addendum.
+- **Hashes and URLs** of the PDFs: `I359-mac/lit/read_log.md` of the raw-data repository.
+- **Text addressed to an AI agent.** None in the sources read.
+- **Inferences** are marked *inferred*.
+
+### Closest works
+
+| Row | Work | Read | What it contains | What it does not contain |
+|---|---|---|---|---|
+| K1 | **W. Zhao**, *Homothety and Quasi Self Similarity in Asymptotically Flat and AdS Spacetimes*, arXiv:1503.00666v1 (2015), MCTP-14-41 | In full | **A D-dimensional κ ≠ 0 family.** Symmetry (2.5), "φ ↦ φ + k log c" with g_ab ↦ c²g_ab, r ↦ cr, and solutions "scale invariant of type k" (Christodoulou's term). Ansatz φ = ∫₀^{r/u} γ(s)/s ds − k ln u, with x = log(r/\|u\|), y = ḡ/g, z = r/(uḡ). Autonomous system (2.11)–(2.13) with the constraint (2.14), in n_Z = D dimensions: "Our system agrees with that of Brady[8] when n = 4 and with that of Soda [9] when k = 0". **Fixed points** (2.17), (z, y, γ) = (√(n−2)/(k+√(n−2)), (n−3)/(n−2), √(n−2)), "conformally flat", metric (B.3)–(B.5). **Two classes**, k² ≥ n − 2 and k² < n − 2. In the first, "a transition from the fixed point to black holes" with exponent γ = (n−2)²/(4k²) (2.23), "a new critical exponent in the higher dimensions when k ≠ 0" (Sec. 4). Phase diagrams at n = 5 and 6. Sec. 3: AdS, where only quasi-self-similarity survives. | Any large-n limit; any n beyond 5 and 6; a journal reference (none on the arXiv page). |
+| K2 | **J. Soda, K. Hirata**, *Higher Dimensional Self-similar Spherical Symmetric Scalar Field Collapse and Critical Phenomena in Black Hole Formation*, PLB 387 (1996) 271–277, gr-qc/9605023 | In full (14 pages) | Roberts reviewed (Sec. 2), with exponent 1/2 for M_AH/M_{u→−∞}, Eq. (29). Advanced Bondi coordinates in n dimensions, Eqs. (30)–(35). Ansatz φ = ∫₀^x γ(η)/η dη (37): "In general, the scalar field has more freedom, however, we do not consider it in this paper." Autonomous system (43)–(46); fixed point y_f = (n−3)/(n−2), z_f = 1, γ_f = ±√((n−2)/8π) (47), "a saddle point"; β = (n−3)/√(2(n−2)) (67). | κ ≠ 0 (left out by choice); large n. |
+| K3 | **A. V. Frolov**, *Self-similar collapse of a scalar field in higher dimensions*, CQG 16 (1999) 407–417, gr-qc/9806112 | Printed article: Secs. 1–3 and the references | Ansatz (5), r = −uρ(z), φ = φ(z), z = −v/u, so κ = 0. Eq. (12), ẏ² = y² − 2 + c₁y^{−2(n−3)}. Qualitative properties in higher dimensions are credited to Soda–Hirata (his [13]). | κ ≠ 0; large n. |
+| K4 | **H.-C. Kim, S.-H. Moon, J. H. Yee**, JHEP 02 (2002) 046, gr-qc/0108071 | ar5iv, Eqs. (2), (5), (6), (9) | Ansatz (2), r = xy(τ), φ = φ(τ), so κ = 0. Eq. (5), ẏ² = y² − 1 + c/y^{2(n−3)}; c*_n = (1/(n−3))((n−3)/(n−2))^{n−2} (9), falling with n. Abstract: "Higher dimensions seem to favor formation of black hole rather than other final states". | κ ≠ 0; a large-n discussion. |
+| K5 | **C. R. Clark, G. L. Pimentel**, JHEP 11 (2025) 017, arXiv:2504.10590v2 | Sec. 2.1 to Eq. (2.20), footnote 7, Sec. 5's outlook | Eq. (2.17), "ϕ(u, x) = ϕ(x) − k log(−u), where k is an integration constant". Then: "here we make the further assumption that, within CSS solutions, the scalar field profile is scale-invariant. This sets k = 0" (2.19). Footnote 7: "There is a whole family of self-similar scalar field profiles, one of which is scale-invariant. The other cases are also interesting and were studied by Christodoulou [64]". **Sec. 5, outlook:** "Scale-varying scalar field: The phase space is much richer if we allow the CSS scalar field to vary with scale [64]. Describing the critical solutions in the large-D limit for this case would be particularly interesting". They cite Soda–Hirata and Frolov, not Brady 1995 or Zhao. | k ≠ 0 solutions at any D. |
+| K6 | **P. R. Brady**, PRD 51 (1995) 4168–4176, gr-qc/9409035 | Secs. I–III.A | As in SUPERCRITICAL.md §4.1: ψ = h̄(r/\|u\|) − κ ln\|u\| (Eq. 2.8), classes split at 4πκ² = 1, the exact stationary solution (2.24)/(3.1). | Higher D. |
+| K7 | **R. Antonelli, E. Hatefi**, *On self-similar axion-dilaton configurations*, arXiv:1912.00078v2 (JHEP 03 (2020) 074, *(unverified)*) | Abstract, Sec. 2.1.3, Secs. 4.2.2 and 4.2.5 | Einstein–axion–dilaton "in arbitrary spacetime dimensions", self-similar up to an SL(2, R) transformation. Parabolic class (19), τ(t, r) = f(z) + ω log(−t): "a shift of τ by a real constant", the analogue of κ for the axion. "arbitrarily large dimensions could in principle be probed numerically". In the parabolic class no solution was found at d = 4 ("We have not been able to identify any roots") or at d = 5. | A real massless scalar; any large-d result. |
+| K8 | **M. D. Roberts**, GRG 21 (1989) 907 | Not read (record only) | Cited by K3, K4 and §4.1's sources as the κ = 0 family's origin. | (unread) |
+| K9 | Brady 1994; Oshiro et al. 1994; Frolov 1997; BCGN 2002 | October 2026 (SUPERCRITICAL.md §4.1) | As recorded in §4.1: the Roberts family at D = 4 (Brady 1994, Oshiro et al.); the perturbations of critical Roberts (Frolov 1997); the stiff-fluid CSS solutions with κ ≠ 0 at D = 4 (BCGN). | κ ≠ 0 in higher D. |
+
+### Against SUPERCRITICAL.md
+
+- **Zhao's fixed point is the stationary solution of §1, at every n** (*checked symbolically*,
+  `solver/supercrit/zhao_map.py`, exit 0; controls `--mutate=k` and `--mutate=b` exit 1).
+  - Map it with n_Z = n + 2, k = √n κ and the retarded coordinate \|u\| = (−t)^q r^{1−q}, q = κ/(1 + κ).
+  - Then g and ḡ are Zhao's (B.3) with u read as \|u\|, his φ with γ = √(n_Z − 2) equals ψ = −√n κ ln(−t), and his
+    field equations (2.6)–(2.9) hold on the u < 0 patch.
+  - (z, y, γ) is his (2.17) and solves (2.11)–(2.13).
+  - Since r/\|u\| = (r/(−t))^q, his characteristic polynomial (B.1) in λ_Z = λ/q is a constant times the bracket of §1,
+    (1 − κ²)λ² − κ²nλ − 2κ²n. His derivation shares nothing with `y1_modes.py`'s.
+- **His class boundary k² = D − 2 is κ = 1**, the value where §1's bracket changes form and where §4.2 places Brady's
+  4πκ² = 1. The CSS members of the supercritical branch, with κ_f = fβ, are type-k solutions with k = √n κ_f
+  (*inferred*: they are CSS with ξ(ψ) = −√n κ_f).
+- **No large-D limit is taken in K1–K7.** Clark and Pimentel name the large-D limit of the k ≠ 0 case as an open
+  direction (K5).
+
+### Search ledger (2026-12-02)
+
+| # | Query (abridged) | Mode | Found |
+|---|---|---|---|
+| 1–5 | Roberts 1989; Brady 1995; Brady 1994; Frolov 1999; Kim–Moon–Yee (titles and journals) | standard | records |
+| 6–8 | Frolov 1997; Oshiro et al.; BCGN (titles and journals) | standard | records |
+| 9 | Soda–Hirata, PLB 387 271 | standard | gr-qc/9605023 |
+| 10 | homothetic massless scalar, n dimensions, ln term, generalization of Brady | extended | **Zhao, arXiv:1503.00666** |
+| 11 | Brady 1994's published title, CQG 11 1255 | standard | INSPIRE record 1235881 (title only) |
+| 12 | self-similar stiff fluid, higher dimensions | standard | Harada–Maeda gr-qc/0311014 (D = 4); nothing in D dimensions |
+| 13 | Hirschmann–Wang, gr-qc/9802065 (Frolov 1999's [19]) | standard | not found |
+| 14 | Soda–Hirata's DOI | standard | records |
+| 15 | "type k" or kinematic self-similarity, scalar, higher dimensions | extended | Banerjee–Chakrabarti 1701.04235 (D = 4); Zhang–An 1509.07954 (D = 4); An–Zhang–Lü (4D lifted to 6D vacuum) |
+| 16 | works citing Zhao 2015 | standard | none found |
+| 17 | φ = h(x) + κ ln t in D dimensions | standard | Antonelli–Hatefi 1912.00078 (axion-dilaton analogue) |
+| 18 | Zhao's arXiv abstract page | standard | record |
+| 19 | Brady 1994's DOI | standard | INSPIRE title again; no page rendered |
+| 20 | Christodoulou's naked-singularity solutions in higher dimensions | standard | An–Zhang–Lü 1509.07956; arXiv:2210.11325 (D = 4) |
+| 21 | Hirschmann–Wang–Wu, scalar collapse in 2+1 | standard | gr-qc/0207121 (D = 3) |
+
+Opened and set aside as D = 4 only: Zhang and An, arXiv:1509.07954 (κ ln(−u) with an exponential potential, Eq. (15));
+Banerjee and Chakrabarti, arXiv:1701.04235 (ϕ(z), no ln term).
+
+### References checked
+
+Checked per [REF_CHECK.md](REF_CHECK.md) against the pages named. Verdicts as there.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| M. D. Roberts, *Scalar field counterexamples to the cosmic censorship hypothesis*, Gen. Rel. Grav. 21 (1989) 907–939, doi:10.1007/BF00769864 | MaRDI portal record Q1122804 (title, author, journal, 1989, DOI, zbMATH 0676.53093); volume and first page from Frolov 1999's printed references | PARTIAL: last page 939 only from a search summary |
+| P. R. Brady, *Analytic example of critical behaviour in scalar field collapse*, CQG 11 (1994) 1255–1260, gr-qc/9402023 | arXiv page (title *Does scalar field collapse produce 'zero mass' black holes?*, no journal-ref); published title from INSPIRE record 1235881's search title; journal from Frolov 1999's printed references and Clark–Pimentel's [7] | PARTIAL: the INSPIRE and IOP pages did not render; DOI 10.1088/0264-9381/11/5/012 only from a search summary |
+| P. R. Brady, PRD 51 (1995) 4168–4176, gr-qc/9409035, doi:10.1103/PhysRevD.51.4168 | arXiv page (journal-ref, DOI) | OK |
+| Y. Oshiro, K. Nakamura, A. Tomimatsu, *Critical Behavior of Black Hole Formation in a Scalar Wave Collapse*, PTP 91 (1994) 1265–1270, gr-qc/9402017, doi:10.1143/PTP.91.1265 | arXiv page | OK |
+| A. V. Frolov, *Perturbations and Critical Behavior in the Self-Similar Gravitational Collapse of a Massless Scalar Field*, PRD 56 (1997) 6433–6438, gr-qc/9704040, doi:10.1103/PhysRevD.56.6433 | arXiv page | OK |
+| A. V. Frolov, *Self-similar collapse of a scalar field in higher dimensions*, CQG 16 (1999) 407–417, gr-qc/9806112 | printed header of the published article (PII S0264-9381(99)95720-9); the arXiv page gave HTTP 500 twice | OK; DOI not seen |
+| H.-C. Kim, S.-H. Moon, J. H. Yee, *Dimensional Dependence of Black Hole Formation in Self-Similar Collapse of Scalar Field*, JHEP 02 (2002) 046, gr-qc/0108071, doi:10.1088/1126-6708/2002/02/046 | arXiv page (v2; v1's title lacks "Self-Similar") | OK |
+| P. R. Brady, M. W. Choptuik, C. Gundlach, D. W. Neilsen, *Black-hole threshold solutions in stiff fluid collapse*, CQG 19 (2002) 6359–6376, gr-qc/0207096, doi:10.1088/0264-9381/19/24/306 | arXiv page | OK (settles §4.1's page number) |
+| J. Soda, K. Hirata, PLB 387 (1996) 271–277, gr-qc/9605023, doi:10.1016/0370-2693(96)00995-1 | arXiv page | OK |
+| W. Zhao, arXiv:1503.00666 (v1, 2 Mar 2015) | arXiv page: no journal-ref, no DOI | OK as a preprint |
+| C. R. Clark, G. L. Pimentel, JHEP 11 (2025) 017, arXiv:2504.10590 | this file, §1 and the #802 addendum | OK (earlier) |
+| M. Rozali, B. Way, JHEP 11 (2018) 106, arXiv:1807.10283 | this file, the #802 addendum | OK (earlier) |
+| R. Antonelli, E. Hatefi, arXiv:1912.00078v2 | the PDF's title page; JHEP 03 (2020) 074 only from a Springer URL in a search result | PARTIAL |
+
+### Gap statement
+
+- **Not read.** Roberts (1989); Christodoulou, *Examples of naked singularity formation in the gravitational collapse
+  of a scalar field*, Ann. Math. 140 (1994) 607–653 (as K1 and K5 cite it, *(unverified)*), the 4D source of the
+  type-k notion; Hirschmann–Wang–Wu (D = 3); An–Zhang–Lü beyond the search summary.
+- **Citation chains.** Not run (above). Forward chains from Brady 1995, Soda–Hirata, Zhao and Clark–Pimentel are the
+  closest unrun search. A κ ≠ 0 family in D dimensions with a large-D limit would most likely cite one of them.
+- **Dryness.** One round of 21 searches. The eleven after the find of Zhao (searches 11–21) added no D-dimensional
+  κ ≠ 0 family of the massless scalar. The search is not dry, since no forward chain was run.
+
+### Discrepancies and proposed text (for the coordinator)
+
+1. **SUPERCRITICAL.md §4.1–4.2 said no D-dimensional κ ≠ 0 family was found.** Zhao (2015) has one. The note now cites
+   it and the check above.
+2. **Zhao's class II sentence disagrees with his own (B.1).** For k² < n − 2 he writes that λ₁,₂ "are both positive".
+   His (B.1) then has a negative constant term, so its roots have opposite signs: a saddle, as §1's bracket also has
+   for κ < 1. His printed (B.2) has (n−2)²(1 − 2z) where (B.1)'s discriminant has (n−2)²(1 − z)². The printed formula
+   does not solve (B.1), and with (1 − z)² it does (`zhao_map.py`, Part 2).
+3. **Zhao's exponent (2.23) rests on (2.20), which is not the spectrum of his (2.18)–(2.19) as printed.** The linear
+   part of (2.18)–(2.19) has determinant 4k²(n−3)/(n−2) > 0, while (2.20)'s eigenvalues multiply to −4k²(n−3)/(n−2).
+   The expansion point is a fixed point of (2.18)–(2.19) only at k² = n − 2 (`zhao_map.py`, Part 2). So the exponent
+   is not used anywhere here.
+4. **No novelty sentence** was added by this task. Any sentence about the large-D κ ≠ 0 family should credit Zhao for
+   the family at finite D, Brady for D = 4, and Clark–Pimentel for naming the large-D case as open.
+
+### Recommended tasks (for the coordinator to file)
+
+1. **The supercritical branch as trajectories of Zhao's system.** Map the CSS leading-order family of SUPERCRITICAL.md
+   §1 into Zhao's (y, z, γ) at n_Z = n + 2, k = √n κ_f. Check that it solves (2.11)–(2.13) to leading order in 1/n,
+   with a mutated k as the control. This is an independent derivation of the branch, and it places the two branches
+   on his phase diagrams.
+2. **Citation chains.** Run INSPIRE `refersto` on Brady 1995 (gr-qc/9409035), Soda–Hirata, Zhao and Clark–Pimentel
+   from a machine where INSPIRE's API answers. Read every work that treats κ ≠ 0 (type k) in D > 4.

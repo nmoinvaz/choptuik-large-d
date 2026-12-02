@@ -499,26 +499,28 @@ were checked against arXiv abstract pages unless marked.
 | P. R. Brady, CQG 11, 1255 (1994), [gr-qc/9402023](https://arxiv.org/abs/gr-qc/9402023) (arXiv title "Does scalar field collapse produce 'zero mass' black holes?") | arXiv PDF | Roberts-type family (parameter α), apparent horizon at u = 2αv, "spacelike everywhere"; M ≃ \|α − α_crit\|^{1/2} | κ ≠ 0; higher D | journal and published title (*Analytic example of critical behaviour in scalar field collapse*) from Frolov 1999's reference list and an INSPIRE search title; the arXiv page shows no journal-ref: *(partly unverified)* |
 | Y. Oshiro, K. Nakamura, A. Tomimatsu, Prog. Theor. Phys. 91, 1265 (1994), [gr-qc/9402017](https://arxiv.org/abs/gr-qc/9402017) | ar5iv | Roberts family (parameter p), "apparent horizon exists only in the strong-field implosion of p > 1", at u = (1−p²)v; M_h ≃ ((p−1)/8)^{1/2}v | perturbations; higher D | journal-ref and DOI 10.1143/PTP.91.1265 (arXiv abstract page) |
 | A. V. Frolov, PRD 56, 6433 (1997), [gr-qc/9704040](https://arxiv.org/abs/gr-qc/9704040) | arXiv PDF (results) | perturbations of the critical Roberts solution, solved exactly; spectrum continuous, 1/2 < Re k < 1; mass exponent 1/κ = 1, "different from the exponent β=1/2 found in [10–12]" | the horizon's causal character; higher D | DOI 10.1103/PhysRevD.56.6433 (arXiv abstract page) |
-| A. V. Frolov, CQG 16, 407 (1999), [gr-qc/9806112](https://arxiv.org/abs/gr-qc/9806112) | ar5iv and arXiv PDF | D-dimensional Roberts family, φ = φ(z), z = −v/u; ẏ² = y² − 2 + c₁y^{−2(n−3)} (n = D); apparent horizon at (∇r)² = 0, y_AH² = (c₁/2)^{1/(n−3)}; critical c₁* | a mass exponent; the large-n limit | journal from the author's CV page (sfu.ca/~frolov); the arXiv page shows none *(partly unverified)* |
+| A. V. Frolov, CQG 16, 407 (1999), [gr-qc/9806112](https://arxiv.org/abs/gr-qc/9806112) | ar5iv and arXiv PDF | D-dimensional Roberts family, φ = φ(z), z = −v/u; ẏ² = y² − 2 + c₁y^{−2(n−3)} (n = D); apparent horizon at (∇r)² = 0, y_AH² = (c₁/2)^{1/(n−3)}; critical c₁* | a mass exponent; the large-n limit | journal, volume and pages from the printed article's header (#359) |
 | H.-C. Kim, S.-H. Moon, J. H. Yee, JHEP 02 (2002) 046, [gr-qc/0108071](https://arxiv.org/abs/gr-qc/0108071) | ar5iv | D-dimensional Roberts family; "Higher dimensions seem to favor formation of black hole"; cut-and-paste γ = (n−3)/√(2(n−2)), attributed to their Ref. [21] | κ ≠ 0; large-n analysis | DOI 10.1088/1126-6708/2002/02/046 (arXiv abstract page) |
-| C. R. Clark, G. L. Pimentel, JHEP 11 (2025) 017, [arXiv:2504.10590](https://arxiv.org/abs/2504.10590) | arXiv PDF (to the region equations) | CSS with k̄ = 0: "we make the further assumption that, within CSS solutions, the scalar field profile is scale-invariant"; the large-D Roberts family, (y′)² = y² − 2y + y²(2q/y)^{1/ε}; supercritical: apparent horizon in their region C; γ = (D−3)/√(2(D−2)) (CSS-preserving), 2(D−3)/(D−2) (CSS-breaking) | κ ≠ 0 | verified (LIT_REVIEW.md) |
-| P. R. Brady, M. W. Choptuik, C. Gundlach, D. W. Neilsen, CQG 19 (2002), DOI 10.1088/0264-9381/19/24/306, [gr-qc/0207096](https://arxiv.org/abs/gr-qc/0207096) | arXiv PDF | stiff fluid ↔ scalar field with timelike gradient; CSS ψ = h̄₀(x) + κτ; the 4πκ² ≈ 0.577 solution with an apparent horizon at x₂ ≈ 1.2 ("not actually on the black hole threshold" for the scalar field); Christodoulou's 4πκ² = 1/3 FRW solution | higher D | DOI from the arXiv page; page number not verified *(partly unverified)* |
+| C. R. Clark, G. L. Pimentel, JHEP 11 (2025) 017, [arXiv:2504.10590](https://arxiv.org/abs/2504.10590) | arXiv PDF (to the region equations) | CSS with k̄ = 0: Eq. (2.17), ϕ = ϕ(x) − k log(−u), then "we make the further assumption that, within CSS solutions, the scalar field profile is scale-invariant"; Sec. 5 names the large-D limit of the k ≠ 0 case as open (#359); the large-D Roberts family, (y′)² = y² − 2y + y²(2q/y)^{1/ε}; supercritical: apparent horizon in their region C; γ = (D−3)/√(2(D−2)) (CSS-preserving), 2(D−3)/(D−2) (CSS-breaking) | κ ≠ 0 | verified (LIT_REVIEW.md) |
+| P. R. Brady, M. W. Choptuik, C. Gundlach, D. W. Neilsen, CQG 19 (2002), DOI 10.1088/0264-9381/19/24/306, [gr-qc/0207096](https://arxiv.org/abs/gr-qc/0207096) | arXiv PDF | stiff fluid ↔ scalar field with timelike gradient; CSS ψ = h̄₀(x) + κτ; the 4πκ² ≈ 0.577 solution with an apparent horizon at x₂ ≈ 1.2 ("not actually on the black hole threshold" for the scalar field); Christodoulou's 4πκ² = 1/3 FRW solution | higher D | CQG 19, 6359–6376, journal-ref and DOI from the arXiv page (#359) |
 | Koushiki, R. Goswami, P. S. Joshi, [arXiv:2512.20998](https://arxiv.org/abs/2512.20998) | arXiv PDF (summary) | 4D, ansatz-free 1+1+2 analysis of apparent-horizon slopes | self-similar families; higher D | not needed |
+| J. Soda, K. Hirata, PLB 387, 271 (1996), [gr-qc/9605023](https://arxiv.org/abs/gr-qc/9605023) | arXiv PDF, in full (#359) | n-dimensional homothetic scalar in Bondi coordinates; "the scalar field has more freedom, however, we do not consider it in this paper" (κ = 0); fixed point y_f = (n−3)/(n−2), a saddle; β = (n−3)/√(2(n−2)) | κ ≠ 0; large n | DOI 10.1016/0370-2693(96)00995-1 (arXiv abstract page) |
+| W. Zhao, [arXiv:1503.00666](https://arxiv.org/abs/1503.00666) (2015) | arXiv PDF, in full (#359) | the D-dimensional κ ≠ 0 family: φ ↦ φ + k log c under the homothety, autonomous system (2.11)–(2.14), "agrees with that of Brady[8] when n = 4 and with that of Soda [9] when k = 0"; conformally flat fixed points (2.17), (B.3); classes k² ≥ D − 2 and k² < D − 2 | a large-D limit; a journal reference | arXiv abstract page (preprint) |
 
 Not read (cited by the sources above): M. D. Roberts, Gen. Rel. Grav. 21, 907 (1989) (as listed in Frolov 1999's
 references); D. Christodoulou, "Examples of naked singularity formation in the gravitational collapse of a scalar
-field", Annals of Mathematics (1994) (cited by Brady 1995 and BCGN; volume and pages *(unverified)*); Soda and Hirata
-(the CSS-preserving exponent quoted by Clark and Pimentel);
+field", Annals of Mathematics (1994) (cited by Brady 1995 and BCGN; volume and pages *(unverified)*);
 A. V. Frolov, PRD 59, 104011 (1999), gr-qc/9811001 (non-spherical perturbations of Roberts; from the author's CV).
-No D-dimensional version of Brady's κ ≠ 0 family was found in one targeted search.
+Zhao's family is a D-dimensional version of Brady's κ ≠ 0 family (§4.2). The search for such families, and the
+records of every source above, are in [LIT_REVIEW.md](LIT_REVIEW.md), addendum of #359.
 
 ### 4.2 Is the branch a large-D limit of a known family?
 
 - **Roberts and its D-dimensional versions: no** (*proved* by hand). For the homothety ξ = t∂_t + r∂_r, every member
-  of the Roberts family (Brady 1994; Oshiro et al.; Frolov 1999; Kim et al.; Clark–Pimentel) has ξ(φ) = 0. On the
-  branch ψ = √n fβ τ + O(n^{−1/2}) (from (∂_τ + x∂_x)ψ = (−t)α Π̂ and §1), so ξ(ψ)/√n = −κ_f ≠ 0 in the CSS case and
-  −fβ(τ) pointwise in general. A limit of κ = 0 solutions has ξ(ψ)/√n → 0. This is also why EEG find their CSS
-  solutions different from Clark and Pimentel's.
+  of the Roberts family (Brady 1994; Oshiro et al.; Soda–Hirata; Frolov 1999; Kim et al.; Clark–Pimentel) has
+  ξ(φ) = 0. On the branch ψ = √n fβ τ + O(n^{−1/2}) (from (∂_τ + x∂_x)ψ = (−t)α Π̂ and §1), so ξ(ψ)/√n = −κ_f ≠ 0 in
+  the CSS case and −fβ(τ) pointwise in general. A limit of κ = 0 solutions has ξ(ψ)/√n → 0. This is also why EEG
+  find their CSS solutions different from Clark and Pimentel's.
 - **Brady's κ ≠ 0 family: the same structure at D = 4.** The stationary solution of §1 at n = 2 has (∇r)² = 1/2 (b = 2)
   and r∂_rψ along outgoing null rays equal to ±1/√(4π) in Brady's normalization (ψ_here = √(8π)ψ_Brady at D = 4),
   independent of κ: Brady's y = 1/2 and γ± = ±1/√(4π). The homothetic slopes match as √n κ_c = √(8π)κ_Brady, so his
@@ -526,7 +528,15 @@ No D-dimensional version of Brady's κ ≠ 0 family was found in one targeted se
   symbolically*). In the large-D family the same value separates the cases with and without a self-similarity horizon:
   regular members have one iff κ_f < 1 (EEG's normalization f(1) = 1 gives κ_f = β/√(1+β²) < 1), supercritical
   members iff κ_f > 1. Regular members with κ_f > 1 approach the stationary solution with no horizon, like Brady's
-  class I. Whether D-dimensional κ ≠ 0 families exist and tend to the large-D one was not checked (none was found).
+  class I.
+- **Zhao's D-dimensional κ ≠ 0 family: it contains the stationary solution at every D** (`zhao_map.py`, *checked
+  symbolically*). With n_Z = n + 2, k = √n κ and the retarded coordinate |u| = (−t)^q r^{1−q}, q = κ/(1 + κ), the
+  stationary solution is his fixed point (2.17), with his metric (B.3), and it solves his field equations (2.6)–(2.9).
+  His characteristic polynomial (B.1) in λ_Z = λ/q is a multiple of §1's bracket, and his class boundary k² = D − 2 is
+  κ = 1. He takes no large-D limit, and Clark and Pimentel name that limit as open. The CSS members of the branch are
+  type-k solutions with k = √n κ_f (*inferred*); that they solve his system at large n is not checked. His class II
+  sentence, and the eigenvalues (2.20) behind his exponent (2.23), disagree with his own equations (LIT_REVIEW.md,
+  #359 addendum, discrepancies 2 and 3).
 - **Stiff fluid.** At leading order ∇ψ is timelike (|Π̂| ≫ |Φ̂|), so both branches are, at leading order, stiff-fluid
   configurations in the sense of Brady, Choptuik, Gundlach and Neilsen. Their D = 4 CSS solution at 4πκ² ≈ 0.577,
   with an apparent horizon at x₂ ≈ 1.2, belongs to Brady's class II; its large-D counterpart was not identified.
@@ -642,6 +652,7 @@ homothetic family by an explicit change of coordinates (*checked symbolically*).
 | Rozali–Way's divergence is a static lapse-zero front | checked symbolically (`rw_oscillaton.py`) |
 | not a limit of the Roberts family (any D) | proved |
 | every CSS solution at D = 4 is in Brady's family; the stationary one is his (3.1), κ_c = √(4π)κ_B | checked symbolically (`brady_map.py`) |
+| the stationary solution is the fixed point of Zhao's D-dimensional type-k family, k = √n κ; his (B.1) is §1's bracket | checked symbolically (`zhao_map.py`) |
 | E1–E4 lack the momentum constraint; its violation is the mode x^{−(n−1)b} | checked symbolically (`brady_map.py`, check 2b) |
 | the 1/n series satisfies the momentum constraint order by order | numerical evidence (`momentum_check.py`) |
 | the LO family is closed under the s-shift, generator = Prop. 5's λ = 2 mode | checked symbolically (`shift_check.py`) |
@@ -682,6 +693,7 @@ python3 layer_tau.py --planted --bare-start        # PASS: reproduces logs/css_b
 python3 layer_tau_cmp.py <dir> 100,400,1600,6400,25600   # E_y 0.0234, 0.0119; control 0.26     (Mac, 1 min)
 python3 static_layer.py                            # PASS: the reduction of section 3.7       (Mac, 2 s)
 python3 static_front.py                            # d_inf(1) = 2.810669; finite n to 2.2e-5 at k = 1, n = 6400   (Mac, 5 s)
+python3 zhao_map.py                                # PASS: section 4.2's map to Zhao's fixed point and (B.1)
 ```
 
 `css_inward.py` (the failed inward integration) is kept to document why the boundary-value formulation is needed.
@@ -716,6 +728,8 @@ Each check was broken once on purpose and seen to fail (logs `logs/*_mut_*.log`)
 | `static_front.py` | `--mutate=const` (S − χY = −2k) | FAIL: d_∞/k 2.30 instead of 1.627; finite n 37–47% off |
 | `static_front.py` | `--mutate=mom` (b without the constraint's c-term) | FAIL: E2 violated (6×10⁴), u_∞ 4–7% off |
 | `static_front.py` | `--mutate=reg` (wrong slope at the sonic point) | no effect: it moves the start by O(10⁻⁶/n), and the regular solution attracts its neighbours on both sides |
+| `zhao_map.py` | `--mutate=k` (k = κ instead of √n κ) | FAIL: (B.3), φ = ψ, (2.7), (2.9), (2.17), (2.13) and (B.1) |
+| `zhao_map.py` | `--mutate=b` (b = (n+1)/n) | FAIL: g of (B.3), (2.8), y of (2.17), (2.11)–(2.13) |
 
 `expand.py` asserts at every order that (B) and E1 hold exactly and that every antiderivative differentiates back to
 its integrand; its two integrators give identical series (CSS, NNLO). `expand_fast.py` asserts the same, and its
@@ -740,9 +754,13 @@ controls).
   For the CSS leading-order family the continuation is explicit (§4.3). A route: continue the selected M = 3 or 5
   solution (`inner_series.py` coefficients at the selected A and ω) by Borel–Padé to arg ξ² = π, look for a
   singularity of the leading-order family's type, (ξ² + C(θ))^{−1/2}, and match it to §3.6's layer with periodic β.
-- **Not done.**
-  - D-dimensional κ ≠ 0 families in the literature;
-  - LIT_REVIEW.md entries for the sources of §4.1 (needed before any novelty sentence in the README or papers).
+- **The literature (#359, items 6 and 7): done.** [LIT_REVIEW.md](LIT_REVIEW.md), addendum of #359, has a row and a
+  checked record for every source of §4.1, and the search for D-dimensional κ ≠ 0 families. It found one, Zhao's
+  (§4.2), with no large-D limit taken. Two of his statements disagree with his own equations (that addendum's
+  discrepancies 2 and 3). INSPIRE citation chains could not be run from this session, so the search is not dry.
+  Brady 1994's journal record and Roberts 1989's last page stay *(partly unverified)*.
+- **Novelty.** No sentence of this note or of §10 claims a result is new. One that does must credit Zhao for the
+  family at finite D, Brady for D = 4, and Clark and Pimentel for naming the large-D case as open.
 
 ## 10. Proposed README text
 
@@ -759,8 +777,8 @@ For the end of "Relation to Ecker, Ecker & Grumiller" (after the paragraph on th
 > front, β²x² = 1 is not an apparent horizon. A nearly static front, κ̃ ~ √n, still leaves 2m/r^{n−1} < 1 behind it;
 > trapping needs the front to come to rest, as it does when the shifted solution's front stops at r² = 2n|σ₀|. The exact
 > equations bear this out, for self-similar fronts at n = 100–6400 and for a periodically moving front at n up to 25600.
-> Details, checks and the comparison with the Roberts and Brady self-similar families:
-> [notes/SUPERCRITICAL.md](SUPERCRITICAL.md).
+> Details, checks and the comparison with the self-similar families of Roberts, Brady and Zhao (a D-dimensional
+> version of Brady's): [notes/SUPERCRITICAL.md](SUPERCRITICAL.md).
 
 ## Their supercritical branch (from the README)
 
