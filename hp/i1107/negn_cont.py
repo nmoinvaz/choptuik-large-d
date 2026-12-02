@@ -160,8 +160,9 @@ class Branch:
         2. full Newton steps (double-double solve), first with Jb, then with a refreshed Jacobian.
         Phase 1 ends when a chord step cuts the strong residual by less than 2x, raises it, or leaves the residual's
         domain, and phase 2 then starts from its last point (as negn_dd.newton does) unless phase 1 ended within
-        1e3 tol with no weak residual above wtol (at a floor above tol, refreshes only shrink ds). A refreshed full
-        step that cuts |F| by less than 10x ends phase 2 at its floor (AGENTS.md). The point returned is the one of
+        1e3 tol with no weak residual above wtol. A refreshed full step that cuts |F| by less than 10x ends phase 2 at
+        its floor (AGENTS.md), and so does any such step within 1e3 tol (at a floor above tol, refreshes would only
+        shrink ds through the step control). The point returned is the one of
         least max|F| that either phase reached, and it is accepted only when that is at most facc."""
         y = y_pred
         try:
@@ -244,7 +245,7 @@ class Branch:
                 if nF < self.tol:
                     break
                 if fall < 10:
-                    if fresh and refreshed >= 2:  # a fresh step that cuts by less than 10x: the floor
+                    if (fresh and refreshed >= 2) or nF <= 1e3 * self.tol:  # the floor: no refresh
                         break
                     Jb2 = None  # refresh
                     continue
