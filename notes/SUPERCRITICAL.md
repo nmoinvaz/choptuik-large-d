@@ -357,9 +357,10 @@ x_lc = 0.894 lies outside the interval; `logs/css_bvp_b1.5_f1.0.log`) the deviat
 (fitted n^{−0.42}), (n−1)(b−1)/(κ√n) = 1.819, 1.723, 1.675, 1.651 and 1 − 1/b = 0.216, 0.115, 0.059, 0.030 at
 n = 100–6400; min 1/b ≥ 0.78. The lapse ratio c/c_layer agrees less well (16% at n = 6400, in the tail where c is
 already 10⁻⁵ of its outer value). `--mutate=cubic` (a wrong layer) FAILS: at n = 6400 the solve converges to the same
-solution and misses the wrong layer by a factor 8.6. This is *numerical evidence*
-for the CSS case; the general-τ statements rest on the quasi-static layer reduction, which is matched symbolically to
-the outer series (§3.3) but not checked at finite n.
+solution and misses the wrong layer by a factor 8.6. This is *numerical evidence* for the CSS case; §3.6 checks a
+non-CSS front the same way. `css_bvp.py` starts its reference layer at θ = 60 without the 1/θ² terms of §3.3, which
+shifts it by Δθ = 0.0083. With `layer.py`'s start the first column reads 0.123, 0.129, 0.083 and 0.041
+(`logs/layer_tau_planted_corrected_start.log`), and the conclusion is unchanged.
 
 ### 3.5 Verdict
 
@@ -372,9 +373,10 @@ the outer series (§3.3) but not checked at finite n.
   X − X′ = x̃₀ and c = O(n^{−1/4}) at the front: it is **spacelike** whenever β + β′ ≠ 0 (always for CSS). At leading
   order the surface β²x² = 1 itself, where c = 0, is spacelike by the same formula, null only if β + β′ = 0.
 - **When could a horizon form?** The compactness behind the front, 1.63 κ̃/√n, grows as the front slows
-  (κ̃ = r_s/|dr_s/dT| → ∞ with dT = K dt) and the layer analysis fails when κ̃ ~ √n. So a horizon near β²x² = 1 needs a
-  front nearly at rest in r (*conjecture*; the next layer, u ~ n, is not analysed). Rozali and Way's exact oscillaton is
-  exactly that case: c² = 1 − δ₀ = (1 − ε²e^{−ω²r²})/(1 − ε²e^{−ω²r²}sin²(ωτ−τ₀)) vanishes at r_div for every τ while
+  (κ̃ = r_s/|dr_s/dT| → ∞ with dT = K dt). At κ̃ = k√n the layer is that of §3.7. There the compactness behind the
+  front is d_∞/(1 + d_∞) < 1 for every finite k, and 1/b ≈ 1/(2k² + 2) for large k. So β²x² = 1 carries a horizon
+  only for a front at rest in r. Rozali and Way's exact oscillaton is exactly that case:
+  c² = 1 − δ₀ = (1 − ε²e^{−ω²r²})/(1 − ε²e^{−ω²r²}sin²(ωτ−τ₀)) vanishes at r_div for every τ while
   ∂_τφ stays finite (`rw_oscillaton.py`, their Eq. (10) checked to 10⁻¹⁹⁰), so their divergence is a static front
   where Y = 2φ_τ/c diverges.
 - **Which side is frozen, and what the polar chart cannot see.** The frozen region is always on the side r < r_s(t).
@@ -386,6 +388,101 @@ the outer series (§3.3) but not checked at finite n.
   forms later lies beyond the chart. Inside, E1–E4 also admit the mode δ(1/b) ∝ x^{−(n−1+P)}. It is the violation
   of the momentum constraint (x M′ = −(n−1) b M, §2.6), not a solution of the Einstein equations, so the frozen
   interior has no free central mass.
+
+### 3.6 Finite-n check for a non-CSS front (`layer_tau.py`, #359)
+
+`layer_tau.py` solves the exact E1–E4 for a τ-periodic front, β = 1 + 0.25 sin τ and f = 0.8. Over a period
+κ̃ = fβ²/(β + β′) runs over 0.540–1.114, while the instantaneous CSS value fβ runs over 0.601–0.999. It works in the
+comoving variable l = ln(βx), where both characteristic speeds are positive, as a boundary-value problem like §3.4's:
+y, p + m and c from the NNLO series for constant f at z = 0.6, 1/b slaved at θ ≤ −7. τ is on 15 Fourier points and
+l on a box scheme; there is no large-n approximation. With β constant it reproduces `css_bvp.py`'s numbers to 5×10⁻⁵
+(`logs/layer_tau_planted.log`, with `css_bvp.py`'s start of the layer ODE).
+
+| n | D_y, κ̃ | D_y, fβ (control) | U₆, κ̃ | U₆, fβ (control) | E_y, κ̃ | E_y, fβ (control) |
+|---|---|---|---|---|---|---|
+| 100 | 1.035 | 0.896 | 0.769 | 0.718 | 0.0892 | 0.306 |
+| 400 | 0.155 | 0.266 | 0.083 | 0.378 | 0.0779 | 0.233 |
+| 1600 | 0.124 | 0.263 | 0.040 | 0.355 | 0.0451 | 0.252 |
+| 6400 | 0.061 | 0.261 | 0.020 | 0.354 | 0.0234 | 0.258 |
+| 25600 | 0.029 | 0.260 | 0.010 | 0.352 | 0.0119 | 0.259 |
+
+- D_y is the maximum over τ and |θ| < 5 of |y/y_layer − 1|, against the layer of §3.3 at κ̃(τ) or, as the control,
+  at fβ(τ).
+- U₆ is the maximum over τ of |(n−1)(b−1)/(1.627 κ̃(τ_f)√n) − 1| at θ = −6. Here τ_f is the time at which the front
+  crossed that sphere, since p and m freeze at fixed r behind the front.
+- E_y is the same maximum as D_y, but against the finite-n CSS solution at κ = κ̃(τ) or fβ(τ) (`layer_tau_cmp.py`).
+
+Logs: `logs/layer_tau.log`, `logs/layer_tau_25600.log`, `logs/layer_tau_cmp_25600.log`; CSV in the raw-data repository,
+`I359-mac/layer_tau/`.
+
+- **At each τ the front is the CSS layer with κ → κ̃(τ)**, not with the instantaneous fβ. Against the finite-n CSS
+  solution at κ̃(τ) the difference falls like n^{−1/2}: E_y√n = 1.80, 1.87 and 1.90 at n = 1600, 6400 and 25600, and
+  0.0122 was predicted for n = 25600 before that run. That is the size of the τ-derivatives the quasi-static reduction
+  drops. Against fβ, E_y stays at 0.26.
+- D_y is the CSS solution's own distance from the leading-order layer at the same κ̃. The CSS solution at κ = 0.540,
+  the smallest κ̃, gives 0.154, 0.125, 0.061 and 0.030 at n = 400–25600 (`logs/layer_tau_css_k0.540.log`).
+- Behind the front, (n−1)(b−1) = 1.627 κ̃(τ_f)√n to 2.0% at n = 6400 and 1.0% at 25600. With κ̃ at the same τ instead
+  of τ_f the differences are 4.5% and 2.2%.
+- With the τ-derivatives at fixed x dropped (`--mutate=static`) the solution follows fβ instead: at n = 6400 D_y is
+  0.20 against κ̃ and 0.055 against fβ.
+- Numerics: doubling the l mesh changes D_y and U₆ by at most 2.8×10⁻⁴ (n ≤ 25600). 45 Fourier points instead of 15
+  change them by at most 2×10⁻⁶ at n = 400, and U₆ by 2.1×10⁻³ at n = 100. NLO instead of NNLO outer data changes D_y
+  by 2×10⁻⁴ at n = 6400. The momentum constraint, which is not imposed, holds to 3×10⁻⁵ of its terms for n ≥ 1600
+  (finite differences), and min 1/b = 0.978 at n = 6400.
+
+This is *numerical evidence* that a moving non-CSS front is the quasi-static layer of §3.3 with κ̃ = fβ²/(β + β′), with
+corrections O(n^{−1/2}), and that it carries no apparent horizon.
+
+### 3.7 Nearly static fronts: the layer with u ~ n (`static_layer.py`, `static_front.py`, #359)
+
+The layer of §3.3 needs u ≪ n, i.e. κ̃ ≪ √n. Take κ̃ = k√n with k = O(1). That is a front nearly at rest
+(β + β′ = O(n^{−1/2})), or a CSS member with fβ = k√n. The scalings are then
+
+- l = ξ/n, y = √n Y, p + m = √n S, c/x = n^{−1/2} X̂;
+- g = 1 + β′/β = n^{−1/2} ĝ, and b = 1 + d with d = O(1).
+
+The leading order of E1–E4 and of the momentum constraint is again quasi-static. It keeps the first integral
+S − χY = −√2k, with χ = X̂/ĝ, and the momentum constraint makes b algebraic:
+
+```math
+d = k^2 + \tfrac12\,Y^2\,(1-\chi^2),\qquad \chi' = \chi\,d,\qquad (1-\chi^2)\,Y' = \chi\,\big[S\,(1+d) + \chi\,d\,Y\big]
+```
+
+with ′ = d/dξ. This is *derived* as a formal leading-order reduction and *checked symbolically* (`static_layer.py`):
+the leading orders, the first integral, the Hamiltonian equation along the flow, and k → 0 giving §3.3's system.
+
+The new feature is χ = 1, where the outgoing characteristic is at rest relative to the front. For a CSS member it is
+the self-similarity horizon, at z ≈ 1/κ̃², inside this layer. It is a saddle, and regularity fixes
+Y = √2k(1 + k²)/(1 + 2k²) there. Every solution approaches the outer behaviour Y = √2k/χ = ξ^{−1/2}, so the solution
+is unique for each k. Behind the front χ → 0 and d → d_∞ = k² + Y_∞²/2 (`static_front.py`, *numerical evidence*):
+
+| k | 0.1 | 0.3 | 0.5 | 1 | 2 | 3 | 10 |
+|---|---|---|---|---|---|---|---|
+| d_∞ | 0.1722 | 0.5775 | 1.0743 | 2.8107 | 8.9416 | 18.973 | 200.998 |
+| 1 − 1/b behind the front | 0.147 | 0.366 | 0.518 | 0.738 | 0.899 | 0.950 | 0.995 |
+| ξ_front − ξ_sonic | −56.9 | −6.79 | −2.35 | −0.426 | −0.047 | −0.011 | −9.9×10⁻⁵ |
+
+- k → 0 gives the first layer: d_∞/k = 1.62695 at k = 10⁻⁴, against §3.3's 1.62686.
+- For large k, d_∞ approaches 2k² + 1 (8.94, 18.97 and 201.00 against 9, 19 and 201). So **1/b stays positive behind
+  the front for every finite k: a nearly static front is not a horizon either.** The compactness behind it tends to 1
+  only as k → ∞, i.e. as the front comes to rest, and the front then approaches the sonic point.
+- Finite n: `static_front.py` integrates the exact CSS equations at κ = k√n from the self-similarity horizon x = c,
+  regular there. It goes inward to the frozen region and outward to the stationary solution, with b from the momentum
+  constraint, which with E1, E3 and E4 implies E2 (its residual is 10⁻¹⁶). Behind the front (n−1)(b−1)/n equals
+  d_∞(k) to relative differences that fall like 1/n:
+
+  | n | k = 0.5 | k = 1 | k = 2 |
+  |---|---|---|---|
+  | 400 | 1.4×10⁻³ | 3.5×10⁻⁴ | 4.3×10⁻⁵ |
+  | 1600 | 3.5×10⁻⁴ | 8.7×10⁻⁵ | 1.1×10⁻⁵ |
+  | 6400 | 8.9×10⁻⁵ | 2.2×10⁻⁵ | 2.7×10⁻⁶ |
+
+  The first layer's 1.627k misses by 32%, 73% and 175%.
+- Brady's κ_B (§4.4) is conserved along CSS solutions, so κ = −√2 m at the self-similarity horizon exactly. The
+  outward integration reproduces κ = k√n to 10⁻¹⁰. Regularity there fixes p from m and leaves κ_f free, for the values
+  tried.
+
+Logs: `logs/static_layer.log`, `logs/static_front.log`; CSV in the raw-data repository, `I359-mac/static_front/`.
 
 ## 4. Relation to known solutions
 
@@ -453,8 +550,10 @@ member (C₀ > 0) and σ₀ < 0:
   **r_BH = √(2n|σ₀|)** as t → 0⁻.
 - κ̃ = k₀(2n|σ₀|e^{2τ}/C₀ − 1) grows like e^{2τ}.
 
-By §3.5 the compactness behind the front, 1.63 κ̃/√n, therefore grows as the front stops, and trapping becomes possible
-near r_BH once κ̃ ~ √n (*conjecture*). This is the departure from a regular solution along the unstable mode, followed
+By §3.5 and §3.7 the compactness behind the front therefore grows as the front stops. It is 1.63 κ̃/√n while κ̃ ≪ √n,
+then d_∞(k)/(1 + d_∞(k)) at κ̃ = k√n, which tends to 1 as k → ∞. So no trapped surface forms while the front moves, and
+one is approached as it stops at r_BH (*conjecture*: the layers hold at fixed k, and the limit k → ∞ together with the
+front's deceleration is not analysed). This is the departure from a regular solution along the unstable mode, followed
 nonlinearly, in EEG's leading-order regime. For the DSS critical solution the shift is still exact (it is a symmetry of
 the inner equations), but whether the shifted solution develops this quasi-static front is not shown here
 (*conjecture*).
@@ -494,16 +593,13 @@ homothetic family by an explicit change of coordinates (*checked symbolically*).
 
 ## 5. Would a finite-D computation be worth doing?
 
-- **CSS members: cheap and worth doing as a check.** The CSS equations are ODEs in x. `css_bvp.py` already solves them
-  across the front (κ_f = 0.8, and 1.5 inside the self-similarity horizon). Extending it is a modest change:
-  - from the frozen interior;
-  - through the front and through the self-similarity horizon for κ_f > 1, with analyticity there as the extra
-    condition (one real condition, as for the regular branch's light cone);
-  - out to the stationary asymptotics.
-
-  It would show:
-  1. whether analyticity at x_lc restricts κ_f at finite n (expected: a condition invisible to the 1/n series, as
-     for the regular branch's light cone; the local exponents at x_lc were not computed);
+- **CSS members: cheap, and partly done.** The CSS equations are ODEs in x. `css_bvp.py` solves them across the front
+  (κ_f = 0.8, and 1.5 inside the self-similarity horizon). `static_front.py` (§3.7) integrates them from the
+  self-similarity horizon x_lc, where the solution is regular, inward through the front to the frozen interior and
+  outward to the stationary asymptotics, for κ_f = k√n (k = 0.5, 1, 2; n = 400–6400). Regularity at x_lc fixes p
+  there and leaves κ_f free, for the values tried. Still open:
+  1. whether analyticity at x_lc beyond first order restricts κ_f at finite n (the local exponents at x_lc were not
+     computed);
   2. how the front and the frozen interior look at D = 5–10;
   3. whether the family continues to D = 4 into Brady's class I/II solutions.
 
@@ -517,7 +613,8 @@ homothetic family by an explicit change of coordinates (*checked symbolically*).
   self-similar: §4.3 is a time-dependent solution. Polar slicing freezes behind the front (§3.3), so it needs an
   evolution in a gauge that penetrates horizons, e.g. double-null or Bondi coordinates as in Brady's and Frolov's
   papers. At moderate D (10–20) that would test whether the horizon forms where §3.5 and §4.3 predict, at
-  r ≈ √(2n|σ₀|) as the front stops, and would measure the compactness behind a moving front against 1.63 κ̃/√n.
+  r ≈ √(2n|σ₀|) as the front stops, and would measure the compactness behind a moving front against 1.63 κ̃/√n and
+  d_∞(k) of §3.7.
 
 ## 6. Status summary
 
@@ -536,9 +633,12 @@ homothetic family by an explicit change of coordinates (*checked symbolically*).
 | layer matches the outer series' most singular terms through NNLO, CSS and general β(τ), f(τ) | checked symbolically (`match_check.py`) |
 | layer: no blow-up, Y₁(−∞) = 1.803807327, front at θ_f = −1.003 | numerical evidence (`layer.py`) |
 | no apparent horizon across the front, CSS, finite n | numerical evidence (`css_bvp.py`, n ≤ 6400) |
-| no apparent horizon for general β(τ) with β + β′ ≠ 0 | conjecture (quasi-static layer: matched symbolically to the outer series, not integrated at finite n) |
+| no apparent horizon for general β(τ) with β + β′ ≠ 0 | numerical evidence for one periodic β(τ) (`layer_tau.py`, n ≤ 25600); the quasi-static layer is matched symbolically to the outer series |
+| a non-CSS front is the CSS layer with κ̃ = fβ²/(β + β′), corrections O(n^{−1/2}) | numerical evidence (`layer_tau.py`, `layer_tau_cmp.py`) |
+| nearly static layer (κ̃ = k√n, u ~ n): its equations, first integral, algebraic b, k → 0 limit | derived (formal leading order); checked symbolically (`static_layer.py`) |
+| 1/b > 0 behind the front for every finite k; compactness → 1 only as the front stops | numerical evidence (`static_front.py`; the exact CSS equations agree to O(1/n)) |
 | front spacelike for β + β′ ≠ 0 | proved from the layer scalings (formal) |
-| trapping needs a nearly static front; it forms near r_BH as the shifted front stops | conjecture |
+| a horizon needs a front at rest; one is approached near r_BH as the shifted front stops | numerical evidence at fixed k (§3.7); the limit along §4.3's shift is conjecture |
 | Rozali–Way's divergence is a static lapse-zero front | checked symbolically (`rw_oscillaton.py`) |
 | not a limit of the Roberts family (any D) | proved |
 | every CSS solution at D = 4 is in Brady's family; the stationary one is his (3.1), κ_c = √(4π)κ_B | checked symbolically (`brady_map.py`) |
@@ -577,6 +677,11 @@ python3 shift_check.py                             # PASS                       
 python3 rw_oscillaton.py                           # PASS                                    ~1 min
 python3 brady_map.py                               # PASS: the map of section 4.4             (Mac, ~1 min)
 python3 momentum_check.py logs/expand_K2_zero_fconst.pkl tauf   # exponent about -4      (Mac, ~1 min)
+python3 layer_tau.py --pertau --csv=<dir>/layer_tau.csv   # table of section 3.6: D_y 0.061, U6 0.020 at n = 6400   (Mac, 15 s)
+python3 layer_tau.py --planted --bare-start        # PASS: reproduces logs/css_bvp_b1_f0.8.log    (Mac, 2 s)
+python3 layer_tau_cmp.py <dir> 100,400,1600,6400,25600   # E_y 0.0234, 0.0119; control 0.26     (Mac, 1 min)
+python3 static_layer.py                            # PASS: the reduction of section 3.7       (Mac, 2 s)
+python3 static_front.py                            # d_inf(1) = 2.810669; finite n to 2.2e-5 at k = 1, n = 6400   (Mac, 5 s)
 ```
 
 `css_inward.py` (the failed inward integration) is kept to document why the boundary-value formulation is needed.
@@ -605,6 +710,12 @@ Each check was broken once on purpose and seen to fail (logs `logs/*_mut_*.log`)
 | `brady_map.py` | `--mutate=norm` (γ = p/√(4π)) | FAIL: (2.11)–(2.13) |
 | `brady_map.py` | `--mutate=ingoing` (u constant on ingoing rays) | FAIL: (2.11)–(2.13) and (3.1) |
 | `momentum_check.py` | `--mutate=drop` (Y₂, C₂ dropped) | FAIL: exponent −3.0 instead of −4 |
+| `layer_tau.py` | `--mutate=static` (τ-derivatives at fixed x dropped) | FAIL: D_y against κ̃ 0.20 at n = 6400 |
+| `layer_tau.py`, `layer_tau_cmp.py` | control: fβ in place of κ̃ | D_y and E_y 0.26 at every n |
+| `static_layer.py` | `--mutate=sign` (the momentum constraint's sign) | FAIL |
+| `static_front.py` | `--mutate=const` (S − χY = −2k) | FAIL: d_∞/k 2.30 instead of 1.627; finite n 37–47% off |
+| `static_front.py` | `--mutate=mom` (b without the constraint's c-term) | FAIL: E2 violated (6×10⁴), u_∞ 4–7% off |
+| `static_front.py` | `--mutate=reg` (wrong slope at the sonic point) | no effect: it moves the start by O(10⁻⁶/n), and the regular solution attracts its neighbours on both sides |
 
 `expand.py` asserts at every order that (B) and E1 hold exactly and that every antiderivative differentiates back to
 its integrand; its two integrators give identical series (CSS, NNLO). `expand_fast.py` asserts the same, and its
@@ -639,9 +750,11 @@ For the end of "Relation to Ecker, Ecker & Grumiller" (after the paragraph on th
 > in 1/(n(β²x²−1)²) and breaks down at β²x² − 1 ~ n^{−1/2}, where 2m/r^{n−1} is only of order n^{−1/2}. There the
 > solution crosses β²x² = 1 smoothly into a region where the polar lapse collapses exponentially. Behind this spacelike
 > front, 2m/r^{n−1} stays near 1.63 κ̃ n^{−1/2}, with κ̃ = fβ²/|β + β′| the inverse speed of the front. So, for a moving
-> front, β²x² = 1 is not an apparent horizon. Trapping needs the front to come to rest, as it does when the shifted
-> solution's front stops at r² = 2n|σ₀|. The exact CSS equations at n = 100–6400 bear this out. Details, checks and the
-> comparison with the Roberts and Brady self-similar families: [notes/SUPERCRITICAL.md](SUPERCRITICAL.md).
+> front, β²x² = 1 is not an apparent horizon. A nearly static front, κ̃ ~ √n, still leaves 2m/r^{n−1} < 1 behind it;
+> trapping needs the front to come to rest, as it does when the shifted solution's front stops at r² = 2n|σ₀|. The exact
+> equations bear this out, for self-similar fronts at n = 100–6400 and for a periodically moving front at n up to 25600.
+> Details, checks and the comparison with the Roberts and Brady self-similar families:
+> [notes/SUPERCRITICAL.md](SUPERCRITICAL.md).
 
 ## Their supercritical branch (from the README)
 
