@@ -86,3 +86,35 @@ The truncation holds P₁ to its odd harmonics j ≤ jP: P₁ = B a, with B the 
 √(2/M)(cos jθ, sin jθ), and the P rows are projected, Bᵀ(P_c − P_h). The unknown space is fixed, so the truncated
 problem's branch is analytic in e like the full one's. It differs from the full problem by P₁'s dropped harmonics,
 which at D 30 are 1.4e-3 (j = 9), 2.6e-4 (11), 4.7e-5 (13) and 9.2e-6 (15).
+The runs use jP 11. At D 30.0688 and M 16 (Newton from hp's state), Δ differs from hp's M 48 value
+1.96426787626108146 by −5.2e-9 at jP 7, +2.5e-10 at jP 9 and −1.2e-11 at jP 11 (`I1107-mac/step2/validation_D30_jP.csv`).
+These are differences from one reference, not error bars.
+
+### 2.3 Continuation
+
+`negn_cont.py` follows F(z, e) = 0 by pseudo-arclength (Keller 1977), with e scaled by ES = 0.01 in the arclength.
+
+- **Tangent:** the bordered system [F_z F_e; t_prev] t = (0, 1), solved in double-double. An f64 null vector carries an
+  error of ε s_max/s_min along the weak directions (6% at M 16 untruncated).
+- **Predictor:** the polynomial in s through the last four points. The tangent predictor's residual grows like 65 ds²
+  here, from the branch's curvature.
+- **Corrector**, in two phases. First, chord steps in the strong singular subspace of the Jacobian at the predictor
+  (s ≥ 1e-6 s_max), with the weak directions held. Then full steps, with the Jacobian refreshed when a step cuts max|F|
+  by less than 10×. The point of least max|F| from either phase is kept, and the step is accepted only when that is at
+  most 1e4 × tol.
+- **Folds:** when e reverses, the march restarts two points before the reversal with ds/8.
+- **kr:** at e < 0, before each step, the resonant order kr is switched when the next point's nearest even order to
+  1 − n differs (at even n, halfway between resonances).
+- **classify:** at the finest level, a fold when e(s) reverses (e\* from a quartic in s, α from the points on the first
+  side), a pole when |Δ| grows (e\* from 1/Δ linear in e), and otherwise "other".
+
+### 2.4 Checks before n < 0
+
+- **Planted fold and pole** (bars 1–2): Bratu's u″ + λeᵘ = 0 (fold at λ\* = 3.513830719125161) and u″ + μu = 1 (simple
+  pole at μ = π²), Chebyshev N 24, run through the same driver and classify. With the final corrector (cfc675f5):
+  Bratu's e\* is off by 3.8e-8 with α 0.488, and the pole's by 4e-14 with α −1.000. Each FAILs under the other's
+  criteria, as it must (`I1107-dh610/step2/planted.csv`).
+- **D 30** (bar 3): above.
+- **Along e > 0** (bar 3b): `negn_poscheck.py` compares each march point's Δ with hp's `delta_all.csv` interpolated
+  in e, where the interpolation's own error is below 1e-11 (e ≥ 0.014). Its control shifts every Δ by 1e-8 and must
+  FAIL.
