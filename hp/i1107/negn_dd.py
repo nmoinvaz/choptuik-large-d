@@ -558,17 +558,20 @@ def _cols(args):
 
 
 class Jac:
-    """central-difference Jacobian of prob.residual in (z, e), columns spread over `procs` fork workers"""
+    """central-difference Jacobian of prob.residual in (z, e), columns spread over `procs` fork workers; the step in z_j
+    is rel max(|z_j|, 1e-2). Its error floor is about max|F|'s rounding over the step: at n < 0 the singular values
+    below 4e-15 (rel 1e-10) or 2e-16 (rel 1e-8) are this floor (NEG_N.md 2.7)"""
 
-    def __init__(self, prob, procs=1):
+    def __init__(self, prob, procs=1, rel=1e-10):
         self.prob = prob
         self.procs = procs
+        self.rel = rel
         self.pool = mpc.get_context("fork").Pool(procs, _init, (prob,)) if procs > 1 else None
         if procs <= 1:
             _init(prob)
 
     def steps(self, z, e):
-        hz = 1e-10 * np.maximum(np.abs(z[0]), 1e-2)
+        hz = self.rel * np.maximum(np.abs(z[0]), 1e-2)
         he = 1e-9 * abs(float(e[0]))
         return hz, he
 
