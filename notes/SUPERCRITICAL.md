@@ -13,10 +13,10 @@ $`f_{LO} = f_0\sqrt{\beta^2x^2-1}`$, $`\Pi_{LO} = \beta/\sqrt{\beta^2x^2-1}`$ on
    w = √(β²x² − 1), and it solves the exact equations to O(1/n) for arbitrary β(τ), f(τ) (*checked symbolically*).
    Both branches are one family, y = √2 x/√(x² + C(τ)), with C = +1/β² (regular) or −1/β² (supercritical).
 2. **Nothing is forced at any order.** The expansion in 1/n exists to all orders, with two free functions of τ per
-   order, which are shifts of β and f (*proved* by hand; *checked symbolically* through NNLO for CSS and through NLO for
-   general β(τ), f(τ); the general NNLO is proposed as a local-machine task, §2.4). Every order solves the exact
-   equations to the next power of 1/n (*numerical evidence*). There is no analogue of EEG's Eq. (20), and f(τ) is pure
-   gauge (a time reparametrization) unless the solution is restricted to CSS, where κ_f = fβ is physical.
+   order, which are shifts of β and f (*proved* by hand; *checked symbolically* through NNLO for general β(τ), f(τ),
+   §2.4). Every order solves the exact equations to the next power of 1/n (*numerical evidence*). There is no
+   analogue of EEG's Eq. (20), and f(τ) is pure gauge (a time reparametrization) unless the solution is restricted to
+   CSS, where κ_f = fβ is physical.
 3. **β²x² = 1 is not an apparent horizon.** The expansion of outgoing null rays, θ₊ = n/(r√b), is positive at every
    order. The series is one in 1/(n z²), z = β²x² − 1, and breaks down at z ~ n^{−1/2}. There the compactness 2m/r^{n−1}
    = 1 − 1/b is only of order n^{−1/2}. Inside that layer the solution passes smoothly through β²x² = 1 into a region
@@ -129,6 +129,15 @@ a ≥ 1, which `expand.py` would report). `expand.py` integrates these forms ter
 sympy otherwise, and checks every antiderivative by differentiation. The term-by-term integrator and sympy's
 `integrate` give identical series for the general-τ NLO and the CSS NNLO (`cmp_series.py`).
 
+`expand_fast.py` runs the same scheme in exact rational arithmetic on sparse Laurent polynomials in z, β, f, with
+powers of ln z and of the derivatives β′, β″, …, f′, f″, … (python-flint `fmpq` coefficients). It needs no
+rational-function simplification. An integrand P/(z+1) is split as L + P(−1)/(z+1) with L a Laurent polynomial, and a
+nonzero P(−1) (an ln(1+z), or a dilogarithm when ln z multiplies it) stops the run. It asserts the same identities as
+`expand.py`. Its output is converted to sympy and printed, analysed and pickled by `expand.py`'s own code. Its CSS NNLO
+log equals `expand.py`'s line for line, its series equals `expand_K2_zero_css.pkl`, and its general NLO equals
+`expand_K1_free.pkl` at A₁ = B₁ = 0 (`logs/expand_fast_cmp.log`). Doubling (B)'s x²σ_x term (`--mutate=bcoef`) makes
+both CSS comparisons fail.
+
 ### 2.2 Next-to-leading order
 
 General β(τ), f(τ) (zero normalization; factored by `nlo_factor.py`, log `logs/nlo_factor.log`):
@@ -159,12 +168,19 @@ are identical (`cmp_series.py logs/expand_K2_zero_css_sympyint.pkl logs/expand_K
 
 ### 2.4 Next-to-next-to-leading order, general β(τ)
 
-Not completed here. In the gauge f = const, which loses no generality (§1), `expand.py 2 --norm=zero --fconst` reached
-order 2 but did not finish within its 90-minute limit on the shared cloud machine (about 10% of a core;
-`logs/expand_K2_zero_fconst.log`, exit 124). An earlier run with free f(τ) was stopped for the same reason. It is
-proposed as a local-machine task in §9. Proposition S already guarantees that nothing is forced at this order. The run
-would add the explicit coefficients, the n⁻³ residual check for a non-CSS β (`formal_check.py ... tauf`) and the NNLO
-matching with κ̃ (`match_check.py`).
+`expand_fast.py 2 --fconst` (gauge f = const, which loses no generality, §1) and `expand_fast.py 2` (free f(τ)) took
+12 s and 39 s on one Mac core (#359; logs `logs/expand_fast_K2_zero_fconst.log`, `logs/expand_fast_K2_zero.log`,
+pickles `logs/expand_K2_zero_fconst.pkl`, `logs/expand_K2_zero.pkl`). `expand.py 2 --norm=zero --fconst` had not
+finished within 90 minutes on the shared cloud machine (`logs/expand_K2_zero_fconst.log`, exit 124); its order-1 lines
+equal `expand_fast.py`'s.
+
+- **Forced: nothing. Free: A₂, B₂.** No step needed a solvability condition, and no ln(1+z) or dilogarithm occurred.
+  Y₂, C₂, U₂ and S₃ are polynomials of degree 2 in ln z with Laurent-polynomial coefficients in z. They contain β up to
+  its fourth derivative (S₃ the fifth), and with free f(τ) also f′ to f‴ (S₃ f⁗). Their most singular powers at z → 0
+  are those of the CSS case (§2.5).
+- **Residuals** (`formal_check.py`, §2.6): n⁻³ for β = 1.7 + 0.4 sin τ with f = 0.9 and with f = 0.8 + 0.3 cos 2τ.
+- **Matching** (`match_check.py`, §3.3): the layer's NNLO coefficients with κ → κ̃ = fβ²/(β+β′),
+  [z⁻⁴]Y₂/β = 52/(3κ̃⁴) and [z⁻⁴]C₂/f = −13/(3κ̃⁴), with no ln z at z⁻⁴, in both gauges.
 
 ### 2.5 The two ends of the interval
 
@@ -201,6 +217,12 @@ with z = 0.5–10):
 | NLO (K = 1) | β = 1.7 + 0.4 sin τ, f = 0.8 + 0.3 cos 2τ | −1.997, −2.011, −1.995, −2.002 | −2 |
 | NNLO (K = 2), CSS | β = 1.3, f = 0.9 | −2.969, −3.023, −2.988, −3.001 | −3 |
 | NNLO, CSS, Y₂ and C₂ dropped (mutation) | same | −2.000, −1.961, −2.075, −1.915 | fails |
+| NNLO, general β, gauge f = const | β = 1.7 + 0.4 sin τ, f = 0.9 | −2.971, −3.015, −2.992, −3.001 | −3 |
+| NNLO, general β and f | β = 1.7 + 0.4 sin τ, f = 0.8 + 0.3 cos 2τ | −2.945, −3.035, −2.984, −3.002 | −3 |
+| NNLO, general β, Y₂ and C₂ dropped (mutation) | β = 1.7 + 0.4 sin τ, f = 0.9 | −2.000, −1.966, −2.060, −1.931 | fails |
+
+The general-β rows are `logs/formal_check_K2_tauf.log`, `logs/formal_check_K2_tau.log` and
+`logs/formal_check_K2_tauf_mut_drop.log` (#359; CSV in the raw-data repository, `I359-mac/nnlo_fast/formal_check.csv`).
 
 ### 2.7 Answers for task 2
 
@@ -208,7 +230,7 @@ with z = 0.5–10):
 |---|---|---|
 | LO | the branch choice C < 0 (β²x² > 1); β has no zeros | β(τ), f(τ) (f gauge outside CSS) |
 | NLO | nothing | A₁ (β), B₁ (f) |
-| NNLO | nothing (explicit for CSS; general β by Proposition S) | A₂, B₂ |
+| NNLO | nothing (explicit, for CSS and for general β(τ), f(τ)) | A₂, B₂ |
 | all orders | nothing (Proposition S) | A_k, B_k |
 
 - **Does a condition constrain β(τ), f(τ) or the period, like EEG's Eq. (20)?** No. Their condition comes from
@@ -291,9 +313,11 @@ agree to 10⁻¹⁰):
 Y₁ = θ^{−1/2}(1 − 1/(2θ²) + 13/(12θ⁴) + …), C₁ = √(2θ)(1 + 1/(4θ²) − 13/(48θ⁴) + …), derived from the layer ODE
 alone, reproduces exactly the most singular terms of the outer CSS series through NNLO: [z⁻²]Y₁/β = −2/κ²,
 [z⁻⁴]Y₂/β = 52/(3κ⁴), [z⁻²]C₁/f = 1/κ², [z⁻⁴]C₂/f = −13/(3κ⁴), with no ln z at those powers. The two sides share no
-code. For general β(τ), f(τ) the same identity holds at NLO with κ → κ̃ = fβ²/(β+β′): [z⁻²]Y₁/β = −2(β+β′)²/(f²β⁴),
-[z⁻²]C₁/f = (β+β′)²/(f²β⁴) (`match_check.py logs/expand_K1_free.pkl`), a symbolic check of the quasi-static layer
-reduction, since τ-derivatives in the layer are n^{−1/2} smaller and reach the outer series only at z^{−(2k−1)}.
+code. For general β(τ), f(τ) the same identity holds through NNLO with κ → κ̃ = fβ²/(β+β′): [z⁻²]Y₁/β =
+−2(β+β′)²/(f²β⁴), [z⁻²]C₁/f = (β+β′)²/(f²β⁴), [z⁻⁴]Y₂/β = 52/(3κ̃⁴), [z⁻⁴]C₂/f = −13/(3κ̃⁴) (`match_check.py` on
+`logs/expand_K1_free.pkl`, `logs/expand_K2_zero_fconst.pkl` and `logs/expand_K2_zero.pkl`), a symbolic check of the
+quasi-static layer reduction, since τ-derivatives in the layer are n^{−1/2} smaller and reach the outer series only at
+z^{−(2k−1)}.
 `--mutate=layer` (C₁′ = C₁Y₁²/4) FAILS.
 
 ### 3.4 Finite-n check: the exact CSS equations across the front (`css_bvp.py`)
@@ -462,12 +486,12 @@ Frolov's perturbations 1 instead, and Kim et al. quote (n−3)/√(2(n−2)), wh
 | EEG's rule gives the wrong sign of Ψ_LO for f₀ > 0 | checked symbolically (`lo_check.py --mutate=psisign`) |
 | f is gauge outside CSS; κ_f physical in CSS | proved; checked symbolically (`shift_check.py`, item 2) |
 | stationary solution exact; its exponents | checked symbolically (`y1_modes.py`) |
-| Proposition S: all orders exist, nothing forced, A_k, B_k = shifts of β, f | proved; checked symbolically through NNLO (CSS) and NLO (general) |
+| Proposition S: all orders exist, nothing forced, A_k, B_k = shifts of β, f | proved; checked symbolically through NNLO (CSS and general β(τ), f(τ); `expand_fast.py`) |
 | large-x logarithms = expansion of the stationary exponent | checked symbolically through NNLO (CSS) |
 | series residuals fall like n^{−(K+1)} | numerical evidence (`formal_check.py`) |
 | breakdown at z ~ n^{−1/2}/κ̃ | checked symbolically (orders' singular powers, `expand.py`) |
 | layer equations and first integral | derived (formal leading order); first integral proved |
-| layer matches the outer series' most singular terms through NNLO (CSS) and at NLO for general β(τ), f(τ) | checked symbolically (`match_check.py`) |
+| layer matches the outer series' most singular terms through NNLO, CSS and general β(τ), f(τ) | checked symbolically (`match_check.py`) |
 | layer: no blow-up, Y₁(−∞) = 1.803807327, front at θ_f = −1.003 | numerical evidence (`layer.py`) |
 | no apparent horizon across the front, CSS, finite n | numerical evidence (`css_bvp.py`, n ≤ 6400) |
 | no apparent horizon for general β(τ) with β + β′ ≠ 0 | conjecture (quasi-static layer: matched symbolically to the outer series, not integrated at finite n) |
@@ -487,7 +511,10 @@ python3 eqmap.py                                   # PASS                       
 python3 lo_check.py                                # PASS; residual x n constant             ~2 min
 python3 expand.py 1                                # NLO, A_1/B_1 free; writes logs/expand_K1_free.pkl   ~2 min
 python3 expand.py 2 --norm=zero --css              # NNLO, CSS; writes logs/expand_K2_zero_css.pkl       ~5 min
-python3 expand.py 2 --norm=zero --fconst           # NNLO, general beta, gauge f = const: hours (local task, section 9)
+python3 expand.py 2 --norm=zero --fconst           # NNLO, general beta, gauge f = const: did not finish in 90 min
+python3 expand_fast.py 2 --css                     # the CSS NNLO again: log identical to logs/expand_K2_zero_css.log (Mac, 2 s)
+python3 expand_fast.py 2 --fconst                  # NNLO, general beta, f = const; writes logs/expand_K2_zero_fconst.pkl (12 s)
+python3 expand_fast.py 2                           # NNLO, general beta and f; writes logs/expand_K2_zero.pkl (39 s)
 python3 nlo_factor.py                              # the NLO coefficients of section 2.2, factored          ~1 min
 python3 cmp_series.py logs/expand_K2_zero_css_sympyint.pkl logs/expand_K2_zero_css.pkl   # identical series
 python3 cmp_series.py logs/expand_K1_free_sympyint.pkl logs/expand_K1_free.pkl           # identical series
@@ -498,6 +525,9 @@ python3 y1_modes.py                                # lambda_1 = -1.0779457959, l
 python3 layer.py                                   # Y1(-inf) = 1.803807327, theta_f = -1.002877           <1 min
 python3 match_check.py                             # layer vs outer singular terms through NNLO: PASS  ~1 min
 python3 match_check.py logs/expand_K1_free.pkl     # the same for general beta(tau), f(tau) at NLO: PASS
+python3 match_check.py logs/expand_K2_zero_fconst.pkl     # general beta(tau) at NNLO: PASS
+python3 formal_check.py logs/expand_K2_zero_fconst.pkl tauf   # exponents about -3      (Mac, 30 s)
+python3 formal_check.py logs/expand_K2_zero.pkl tau           # exponents about -3      (Mac, 30 s)
 python3 css_bvp.py 1 0.8                           # table of section 3.4                    ~10 min
 python3 shift_check.py                             # PASS                                    ~1 min
 python3 rw_oscillaton.py                           # PASS                                    ~1 min
@@ -517,6 +547,8 @@ Each check was broken once on purpose and seen to fail (logs `logs/*_mut_*.log`)
 | `lo_check.py` | `--mutate=regular` (lapse of the regular branch) | FAIL: E1 at O(1) |
 | `lo_check.py` | `--mutate=psisign` (p + m with the other sign, = EEG's rule) | FAIL: E3, E4 at O(1) |
 | `formal_check.py` | `--mutate=drop` (Y₂, C₂ dropped) | FAIL: exponents −2.0 instead of −3 |
+| `formal_check.py` | `--mutate=drop` on the general-β NNLO (`tauf`) | FAIL: exponents −2.0 instead of −3 |
+| `expand_fast.py` | `--mutate=bcoef` ((B)'s x²σ_x term doubled), CSS | FAIL: log and series differ from `expand.py`'s |
 | `y1_modes.py` | `--mutate=y1` (Y₁ × 1.01) | FAIL: λ₁ −1.08873 vs −1.07795 |
 | `layer.py` | `--mutate=sign` (cubic's sign) | FAIL: first integral broken (0.88) |
 | `css_bvp.py` | `--mutate=cubic` (wrong layer: u = y²/4) | FAIL |
@@ -525,7 +557,9 @@ Each check was broken once on purpose and seen to fail (logs `logs/*_mut_*.log`)
 | `rw_oscillaton.py` | `--mutate=sign` (sign in δ₀'s denominator) | FAIL: residual 10¹ |
 
 `expand.py` asserts at every order that (B) and E1 hold exactly and that every antiderivative differentiates back to
-its integrand; its two integrators give identical series (CSS, NNLO).
+its integrand; its two integrators give identical series (CSS, NNLO). `expand_fast.py` asserts the same, and its
+comparisons with `expand.py` and their controls are in `logs/expand_fast_cmp.log` (exit codes 0, and 1 for the
+controls).
 
 ## 9. Notes for the coordinator
 
@@ -534,20 +568,8 @@ its integrand; its two integrators give identical series (CSS, NNLO).
   for the apparent horizon, citing Rozali and Way's conjecture. In this branch it is a lapse-collapse front with
   compactness O(n^{−1/2}), not a horizon (§3), except for a front at rest. Rozali and Way's own exact divergence is
   static, so the two findings are compatible; their conjecture is not tested by this note.
-- **Proposed local-machine task: the general-β NNLO.** One process at below-normal priority, from
-  `solver/supercrit/`:
-
-  ```
-  python3 expand.py 2 --norm=zero --fconst > logs/expand_K2_zero_fconst.log 2>&1
-  python3 formal_check.py logs/expand_K2_zero_fconst.pkl tauf > logs/formal_check_K2_tauf.log 2>&1
-  python3 match_check.py logs/expand_K2_zero_fconst.pkl > logs/match_check_K2_tauf.log 2>&1
-  ```
-
-  - Stop condition: 8 hours for the first command, or an `AssertionError` (report it). A "falling back to
-    sympy.integrate" line is not an error but means an unexpected term (e.g. a dilogarithm): report it.
-  - Pass: the formal check's four exponents within 0.3 of −3, and match_check PASS.
-  - Push: the three logs and `logs/expand_K2_zero_fconst.pkl`.
-  - Expected: no condition at NNLO (Proposition S), and the NNLO matching identity with κ̃ = fβ²/(β+β′).
+- **The general-β NNLO (done, #359).** `expand_fast.py`, §2.4: nothing forced, residuals n⁻³, NNLO matching with κ̃.
+  `expand.py 2 --norm=zero --fconst` was rerun on dh370 as the independent cross-check (raw `I359-dh370/`).
 - **Not done.**
   - the next layer (u ~ n) for nearly static fronts;
   - a numerical check of the layer for non-CSS β(τ);
