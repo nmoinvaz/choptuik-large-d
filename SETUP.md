@@ -32,7 +32,7 @@ Optional:
 | MPFR and GMP development headers, a C++ compiler | CAPD, `solver/proof/capd_check/build.sh` |
 | pdflatex with amsart (TeX Live) | the papers, `make` in `paper/math/` and `paper/physics/` |
 | cairosvg | `paper/svg2pdf.py` |
-| numba | `solver/inner_stokes/inner_nb.py`, `solver/matter/ell_collapse.py` |
+| numba | `solver/inner_stokes/inner_nb.py`, `solver/other_models/ell_collapse.py` |
 | matplotlib | `solver/plot_convergence.py` |
 
 ## Steps

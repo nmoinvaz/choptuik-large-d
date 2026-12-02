@@ -102,7 +102,7 @@ point symmetries.
 ### 1.3 Lie point symmetries and exact solutions
 
 The Lie point symmetries of this system with polynomial infinitesimals of degree up to 3 were computed in
-`solver/matter/struct_symmetry.py` (matter/STRUCTURE.md, the multiplet with $`\ell = 0`$, which is this system in
+`solver/other_models/struct_symmetry.py` (notes/other_models/STRUCTURE.md, the multiplet with $`\ell = 0`$, which is this system in
 potential form): $`s`$- and $`t`$-translation, the scaling $`(t, s) \to (at, a^2s)`$, the shift $`\phi \to \phi + k`$
 and the time reparametrizations. In (A) the reparametrizations are gone and the translations and the scaling remain,
 with the Galilean shift $`u \to u + \kappa s`$, $`V \to V + \kappa`$. The reductions are therefore

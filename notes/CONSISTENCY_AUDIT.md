@@ -564,7 +564,7 @@ README.md:87 says "Each ± says what kind of bar it is". These do not:
 |---|---|---|
 | README.md:462 | (1.6 ± 2.2)×10⁻⁶ | the least-squares standard error of the constant term (hp/gamma_compare.py:76–77) |
 | README.md:1607 | limit 0.999985 ± 2×10⁻⁵ | from c₇'s scatter over repeated solves, conditional on the per-pair ratio (proof/B_tail_M7.md:211, 583) |
-| README.md:1934 | 1.9226 ± 0.0003 | a spread over the fit's degree, m = 3–5 (matter/SIGMA.md:365) |
+| README.md:1934 | 1.9226 ± 0.0003 | a spread over the fit's degree, m = 3–5 (notes/other_models/SIGMA.md:365) |
 | README.md:474 | 1.64395 ± 0.00008 | no source found (solver/notes.md:405 quotes it without a kind) |
 | README.md:639 | 3.221701945 ± 7×10⁻¹¹ extrapolated | no source found (not in hp/compare/dd_D5.log) |
 
@@ -601,7 +601,7 @@ The diff names the first three. The last two need their sources found first (rec
 +CSS ground state, A₀ = 1.9225686, matches the finite-D ground state extrapolated to D = ∞, 1.9226 ± 0.0003 (a spread
 +over the fit's degree).
  
- **σ-model, echoing (DSS) branch** ([matter/SIGMA_DSS.md](matter/SIGMA_DSS.md)). Continued in 1/η from the ℓ = 1
+ **σ-model, echoing (DSS) branch** ([notes/other_models/SIGMA_DSS.md](other_models/SIGMA_DSS.md)). Continued in 1/η from the ℓ = 1
  solution (the σ-model's limit as η → ∞), the branch reproduces Husa et al.'s D = 4 values: Δ to 0.6% or better for
 ```
 
@@ -693,23 +693,23 @@ The status is dated, so this is history. The README sends readers there for "the
 
 | location | says |
 |---|---|
-| README.md:1915–1916; matter/ELL.md:216–227 | the double-precision continuation stops at D ≈ 9; six points D = 4–9 |
-| solver/matter/data/march_l1kc23hi.jsonl | a k_c 23 continuation with 16 records from D 9.05 to 10.5 (and `_reg`, 12 to 9.15) |
-| solver/matter/data/ell_gamma.jsonl (listed in ELL.md:334) | a second row: D = 10, k_c 23, κ 0.7, Δ = 0.98497934, λ = 2.91496595 (γ = 0.34306), abs(F) 1.4×10⁻¹³ |
+| README.md:1915–1916; notes/other_models/ELL.md:216–227 | the double-precision continuation stops at D ≈ 9; six points D = 4–9 |
+| solver/other_models/data/march_l1kc23hi.jsonl | a k_c 23 continuation with 16 records from D 9.05 to 10.5 (and `_reg`, 12 to 9.15) |
+| solver/other_models/data/ell_gamma.jsonl (listed in ELL.md:334) | a second row: D = 10, k_c 23, κ 0.7, Δ = 0.98497934, λ = 2.91496595 (γ = 0.34306), abs(F) 1.4×10⁻¹³ |
 
-Only these files and `solver/matter/logs/t31_super.log` mention the run (`kc23hi`). No note says whether it is converged
+Only these files and `solver/other_models/logs/t31_super.log` mention the run (`kc23hi`). No note says whether it is converged
 or why it is left out. If it holds, it fits "Δ peaks near 0.988 at D ≈ 9 and then falls" (README:1922). The diff records
 it in ELL.md as unused and unchecked.
 
 ```diff
---- a/matter/ELL.md
-+++ b/matter/ELL.md
+--- a/notes/other_models/ELL.md
++++ b/notes/other_models/ELL.md
 @@ -198,7 +198,9 @@
  
  Additional Δ points from the k_c = 23 continuation: Δ(8.15) = 0.9851763, Δ(8.375) = 0.9867067, Δ(8.7125) = 0.9879556,
  Δ(9.05) = 0.9881824. (D − 3)γ is the mass exponent. Data: `data/l1_kc23r.jsonl`, `data/l1_D4_kc*.jsonl`,
--`data/l1_kc23_gamma.jsonl`; table from [`ell_table.py`](../solver/matter/ell_table.py).
-+`data/l1_kc23_gamma.jsonl`; table from [`ell_table.py`](../solver/matter/ell_table.py). A k_c = 23 continuation past
+-`data/l1_kc23_gamma.jsonl`; table from [`ell_table.py`](../solver/other_models/ell_table.py).
++`data/l1_kc23_gamma.jsonl`; table from [`ell_table.py`](../solver/other_models/ell_table.py). A k_c = 23 continuation past
 +D = 9 (`data/march_l1kc23hi.jsonl`, D 9.05 to 10.5) and its solution at D = 10 in `data/ell_gamma.jsonl` (κ = 0.7,
 +Δ = 0.9849793, λ = 2.914966, abs(F) 1.4×10⁻¹³) are neither used nor checked here.
  
@@ -847,7 +847,7 @@ Eight 53-bit parts are 424 bits, 127.6 digits, the convention ALGORITHM.md's tab
 | location | says |
 |---|---|
 | notes/REVIEW_GHMG25.md:166 | Δ_min = 0.4598093 at k_c = 39 (parabola through η = 6, 7, 8.5) |
-| matter/sigma_ms/data/delta_eta.csv | Δ at η = 7, k_c 39: 0.4598093636; the multishoot minimum 0.45980936174 (README:1942) |
+| solver/other_models/sigma_ms/data/delta_eta.csv | Δ at η = 7, k_c 39: 0.4598093636; the multishoot minimum 0.45980936174 (README:1942) |
 
 Both round to 0.4598094 at seven decimals. The parabola's own minimum (raw I633-win) was not re-read.
 
@@ -924,7 +924,7 @@ before). `notes/HELD_HARMONICS.md` is added to DOCS.
 |---|---|---|
 | `chain_frontier` | README "to D = 245.6", as the highest chain_fit D | hp/data/delta_all.csv |
 | `profile_table` | the 25 entries of the README's and the physics paper's profile table, D = 20–60 | hp/data/largeD_F_all.csv |
-| `ell_table` | Δ and γ of the ℓ = 1 table, D = 4–9, README and physics paper | solver/matter/data/l1_kc23r.jsonl, l1_kc23_gamma.jsonl, l1_D4_kc39.jsonl |
+| `ell_table` | Δ and γ of the ℓ = 1 table, D = 4–9, README and physics paper | solver/other_models/data/l1_kc23r.jsonl, l1_kc23_gamma.jsonl, l1_D4_kc39.jsonl |
 | `d4_ladder` | Δ(4) = 3.4454524022278213499715 (exact sum of the two parts), the four M changes, Values table Δ(4), γ(4) | hp/data/delta_dd_lowD.csv |
 | `gamma_61` | γ(61) = 0.48935 in GAMMA.md and the physics paper | hp/data/gamma_dd.jsonl, local/gamma_dd.jsonl |
 | `saved_states` | "53 states … from 8.25 to 60" | hp/data/states/*.npz |
@@ -981,7 +981,7 @@ before). `notes/HELD_HARMONICS.md` is added to DOCS.
   wall), notes/MODE_COUNT.md (verdict, §5's closure), notes/LOW_D.md (Summary, §4, §6), notes/REVIEW_GHMG25.md (D8–D10),
   notes/RT_FORMULATION.md (verdict, §10.9, §11.7), notes/OCTO_DOUBLE.md (introduction), notes/GHOST_ADMIXTURE.md
   (opening), notes/CLOSED_FORMS.md (the tests and table), notes/LARGE_D_MIXED.md (§7), notes/FIRST_ORDER.md (tables),
-  notes/INNER_STOKES.md and proof/B_tail_M7.md (the M = 7 lines), matter/SIGMA.md (η = 0.14), matter/ELL.md (the ℓ = 1
+  notes/INNER_STOKES.md and proof/B_tail_M7.md (the M = 7 lines), notes/other_models/SIGMA.md (η = 0.14), notes/other_models/ELL.md (the ℓ = 1
   table), check_numbers.py (structure and the checks named here), reproduce.sh, reproduce.py (the `record` calls),
   hp/export_delta_all.py (docstring), hp/gamma_compare.py (the error estimate), solver/notes.md (lines 380–405).
 - **Searched, not read**: every other file of notes/, proof/ and matter/, and SOFTWARE.md and SETUP.md, for the section
@@ -989,8 +989,8 @@ before). `notes/HELD_HARMONICS.md` is added to DOCS.
 - **Data files read**: hp/data/delta_all.csv, delta_dd.csv, delta_dd_lowD.csv, delta_fits.csv, projector_shift.csv,
   release_steps.csv, chain_fit_vs_series.txt, gamma_dd.jsonl, local/gamma_dd.jsonl, lam_gauge.csv, echo_shapes.csv,
   largeD_F_all.csv, lowD_highM/lift_D4_points.jsonl, the file list of hp/data/states/;
-  matter/sigma_ms/data/delta_eta.csv and fit_min.json; solver/proof/data/A_M2_box_M5_1e-10.json;
-  solver/matter/data/ell_gamma.jsonl, l1_kc23r.jsonl, l1_kc23_gamma.jsonl and l1_D4_kc39.jsonl.
+  solver/other_models/sigma_ms/data/delta_eta.csv and fit_min.json; solver/proof/data/A_M2_box_M5_1e-10.json;
+  solver/other_models/data/ell_gamma.jsonl, l1_kc23r.jsonl, l1_kc23_gamma.jsonl and l1_D4_kc39.jsonl.
 
 Not covered: most of the math paper's proofs, the proof notes' certificate details, and the long logs of
 QUAD_DOUBLE.md §1–13.24, PLANTED_SELECTION.md, LIT_REVIEW.md and the matter notes. Recommended task 1 continues there.
@@ -1341,10 +1341,10 @@ change on line 864, since the two touch the same line.
 
 | location | says |
 |---|---|
-| matter/CSS.md:349 (§7), 31 (summary); README.md:1877 | "λ∞ = 2 to about 10⁻⁵, γ∞ = 1/2 to about 3×10⁻⁶" |
-| solver/matter/css_fit.py (docstring) | "The quoted limit is the median of the kept fits whose truncation is 'converged' …, with the full spread over (K, Dmin) as the error bar" |
-| solver/matter/data/css_fit_k1.json | `lambda` = [2.0000955, 2.0000086, 2.000258], `gamma` = [0.4999677, 0.4999152, 0.4999969] (median, low, high) |
-| matter/CSS.md:328–334 (table) | free fits: λ∞ − 2 = 8.64×10⁻⁶ (K = 7, D ≥ 20), 1.68–1.70×10⁻⁵ (K = 6–7, D ≥ 24), 8.18–8.27×10⁻⁶ (D ≥ 30) |
+| notes/other_models/CSS.md:349 (§7), 31 (summary); README.md:1877 | "λ∞ = 2 to about 10⁻⁵, γ∞ = 1/2 to about 3×10⁻⁶" |
+| solver/other_models/css_fit.py (docstring) | "The quoted limit is the median of the kept fits whose truncation is 'converged' …, with the full spread over (K, Dmin) as the error bar" |
+| solver/other_models/data/css_fit_k1.json | `lambda` = [2.0000955, 2.0000086, 2.000258], `gamma` = [0.4999677, 0.4999152, 0.4999969] (median, low, high) |
+| notes/other_models/CSS.md:328–334 (table) | free fits: λ∞ − 2 = 8.64×10⁻⁶ (K = 7, D ≥ 20), 1.68–1.70×10⁻⁵ (K = 6–7, D ≥ 24), 8.18–8.27×10⁻⁶ (D ≥ 30) |
 
 The quoted figures are the highest-order free fits of the note's table, which the note's argument (each added power
 divides λ∞ − 2 by about 3) supports. The script that writes the data quotes the median instead, which is ten times
@@ -1353,8 +1353,8 @@ larger. Neither is named. The ω agreements of the same section (1.6×10⁻⁴, 
 and 1.4×10⁻⁴, as the physics paper's "before rounding" says.
 
 ```diff
---- a/matter/CSS.md
-+++ b/matter/CSS.md
+--- a/notes/other_models/CSS.md
++++ b/notes/other_models/CSS.md
 @@ -347,7 +347,10 @@
  The 1/n coefficient is 3.598–3.601 over the fits with 5–6 powers and D ≥ 20–24, rising slowly with the order, so
  c₁ = 3.60 ± 0.01. For the real scalar's DSS solution GAMMA.md has λ = 2 + 3.0324/n − 34.3/n², a similar series.
@@ -1644,17 +1644,17 @@ Canonical: proof/B_tail_M7.md.
 
 | location | says |
 |---|---|
-| matter/SIGMA.md:9, §7 (408–415) | "The DSS branch was not computed (§7)"; "Not known. Whether the DSS branch exists at all D for fixed η, and where η_c(D) … goes" |
-| matter/SIGMA_DSS.md §1 | the DSS branch computed at D = 4 (η_c = 0.1702) and continued to D = 10.5–11 at η = 1 and 0.3 |
-| matter/STRUCTURE.md:456–458 (§10) | wave maps' D = ∞ inner problem "was not computed"; "the finite-D Hirschmann–Eardley solutions were not computed here; that … would test the D = ∞ selection rule cleanly" |
-| matter/SIGMA.md §6 (363–366); matter/CSS.md §7 | the D = ∞ CSS ground state at η = 0.14, A₀ = 1.9225686; the finite-D Hirschmann–Eardley solutions to D = 80 and the selection test, which passes |
+| notes/other_models/SIGMA.md:9, §7 (408–415) | "The DSS branch was not computed (§7)"; "Not known. Whether the DSS branch exists at all D for fixed η, and where η_c(D) … goes" |
+| notes/other_models/SIGMA_DSS.md §1 | the DSS branch computed at D = 4 (η_c = 0.1702) and continued to D = 10.5–11 at η = 1 and 0.3 |
+| notes/other_models/STRUCTURE.md:456–458 (§10) | wave maps' D = ∞ inner problem "was not computed"; "the finite-D Hirschmann–Eardley solutions were not computed here; that … would test the D = ∞ selection rule cleanly" |
+| notes/other_models/SIGMA.md §6 (363–366); notes/other_models/CSS.md §7 | the D = ∞ CSS ground state at η = 0.14, A₀ = 1.9225686; the finite-D Hirschmann–Eardley solutions to D = 80 and the selection test, which passes |
 
 Neither SIGMA.md nor STRUCTURE.md points to the notes that did the work. Canonical: SIGMA_DSS.md and CSS.md. The diff
 adds the pointers and changes no claim.
 
 ```diff
---- a/matter/SIGMA.md
-+++ b/matter/SIGMA.md
+--- a/notes/other_models/SIGMA.md
++++ b/notes/other_models/SIGMA.md
 @@ -6,7 +6,8 @@
  inner variables, breaks this. This page tests the prediction on the self-gravitating hedgehog σ-model (wave map into
  $`S^{D-1}`$, coupling η = 4πGf²). It covers: the D-dimensional equations (checked against Bizoń–Wasserman in D = 4); the
@@ -1676,8 +1676,8 @@ adds the pointers and changes no claim.
  - *Argued.* At fixed η its D = ∞ inner problem is the system of §6.1, n-free and without s-translation, so its λ∞ is not
    protected at 2. It depends on η and tends, as η → ∞, to the ℓ = 1 multiplet's value (STRUCTURE.md). In D = 4 the
    DSS exponent is about 0.11 for η ≳ 0.2 and tends to 0.1185 ± 0.0005 as η → ∞ [HLPTA00]. [LTHA02] give γ_DSS ≈ 0.11.
---- a/matter/STRUCTURE.md
-+++ b/matter/STRUCTURE.md
+--- a/notes/other_models/STRUCTURE.md
++++ b/notes/other_models/STRUCTURE.md
 @@ -453,9 +453,12 @@
  - **ℓ ∝ n** needs the turning-point layer with gravity written out, including how the time dependence enters.
  - **Yang–Mills:** that the type II threshold in D ≥ 6 is the U-system's critical solution is argued, not shown; no
@@ -1800,8 +1800,8 @@ main has since changed (71015044).
 | location | says |
 |---|---|
 | README.md:1938 | γ rises "to 0.513 at a fold at D = 8.544" |
-| matter/SIGMA.md:42, 252, 261; paper/physics/main.tex:752 | γ = 0.5135 (0.51355, λ = 1.94724) at the fold |
-| solver/matter/data/sigma_fold_eta0.14.jsonl | γ = 0.513548 at the point of largest D, 8.544346; a parabola through it and its neighbours puts the fold at D = 8.54438 |
+| notes/other_models/SIGMA.md:42, 252, 261; paper/physics/main.tex:752 | γ = 0.5135 (0.51355, λ = 1.94724) at the fold |
+| solver/other_models/data/sigma_fold_eta0.14.jsonl | γ = 0.513548 at the point of largest D, 8.544346; a parabola through it and its neighbours puts the fold at D = 8.54438 |
 
 Canonical: the data file. The new check `sigma_fold` ties SIGMA.md's and the physics paper's figures to it.
 
@@ -1810,7 +1810,7 @@ Canonical: the data file. The new check `sigma_fold` ties SIGMA.md's and the phy
 +++ b/README.md
 @@ -1935,7 +1935,7 @@
  
- **σ-model, self-similar (CSS) branch** ([matter/SIGMA.md](matter/SIGMA.md)). The D-dimensional equations are checked
+ **σ-model, self-similar (CSS) branch** ([notes/other_models/SIGMA.md](other_models/SIGMA.md)). The D-dimensional equations are checked
  against Bizoń and Wasserman's at D = 4, and the D = 4 values are reproduced: λ ≈ 5.14, γ ≈ 0.18, and the horizon
 -thresholds. Continued in D at fixed coupling η = 0.14, γ rises from 0.188 at D = 4 to 0.513 at a fold at D = 8.544,
 +thresholds. Continued in D at fixed coupling η = 0.14, γ rises from 0.188 at D = 4 to 0.5135 at a fold at D = 8.544,
@@ -1875,7 +1875,7 @@ Canonical: the data file. The new check `sigma_fold` ties SIGMA.md's and the phy
 ### New checks (the commit "check_numbers: check the A(3) and A(5) enclosures, …")
 
 `check_numbers.py --selftest` on the branch: 1629 of 1629 pass, and 1629 of 1629 reject a value shifted by one unit
-(1573 before). PROOF.md, notes/FIRST_ORDER.md, matter/CSS.md and matter/SIGMA.md are added to DOCS. Every check passes
+(1573 before). PROOF.md, notes/FIRST_ORDER.md, notes/other_models/CSS.md and notes/other_models/SIGMA.md are added to DOCS. Every check passes
 on 90a81f69 and with every diff above applied, since none of them quotes a changed line.
 
 | check | quoted numbers | source |
@@ -1883,9 +1883,9 @@ on 90a81f69 and with every diff above applied, since none of them quotes a chang
 | `m5_enclosure` | A(M = 5)'s zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] (README, PROOF.md) and A ∈ [2.7185791892117, 2.7185791892118] (PROOF.md), as outward roundings | solver/proof/logs/A_M2_krawczyk_M5_1e-10.log |
 | `m3_enclosure` | A(M = 3)'s zero, A and ω/ω∞ (README, math paper), from the Krawczyk log and, rounded outward, from the independent mpmath-interval recheck | solver/proof/logs/A_M_krawczyk_M3_1e-10.log, A_M_recheck_M3_1e-10.log |
 | `first_order_lam` | λ* = 1.769122008, 2.006804459, 1.9996689 (M = 1, 3, 5) and the short row 1.76912 (FIRST_ORDER.md) | solver/inner_pert/data/first_order_hier_M*.json |
-| `sigma_fold` | the fold D = 8.5444 (8.544 in the README) and γ = 0.5135 there (SIGMA.md, physics paper), the table's 1.94724 and 0.51355 | solver/matter/data/sigma_fold_eta0.14.jsonl |
-| `css_omega` | ω∞ 3.1998939020 and 3.9789695074 (inner), 3.1994 and 3.9784 with their fit ranges (extrapolated), the agreements 1.6×10⁻⁴ and 1.3×10⁻⁴ (CSS.md, README, math paper) | solver/matter/data/css_inner_kpath.jsonl, css_fit_k0.json, css_fit_k1.json |
-| `css_lambda_table` | the 25 entries of CSS.md §7's table of λ∞ − 2 | solver/matter/data/css_fit_k1.json |
+| `sigma_fold` | the fold D = 8.5444 (8.544 in the README) and γ = 0.5135 there (SIGMA.md, physics paper), the table's 1.94724 and 0.51355 | solver/other_models/data/sigma_fold_eta0.14.jsonl |
+| `css_omega` | ω∞ 3.1998939020 and 3.9789695074 (inner), 3.1994 and 3.9784 with their fit ranges (extrapolated), the agreements 1.6×10⁻⁴ and 1.3×10⁻⁴ (CSS.md, README, math paper) | solver/other_models/data/css_inner_kpath.jsonl, css_fit_k0.json, css_fit_k1.json |
+| `css_lambda_table` | the 25 entries of CSS.md §7's table of λ∞ − 2 | solver/other_models/data/css_fit_k1.json |
 
 The 1.769 of finding P2-9 is checked in FIRST_ORDER.md, its source note. A check of the README's and GAMMA.md's text
 belongs with that diff, once it is applied.
@@ -1923,23 +1923,23 @@ belongs with that diff, once it is applied.
 ### Coverage: files read
 
 - **In full**: paper/math/main.tex §1 Results and status table, §2, §3, §4, §6, §7 (Lemma S's proof read for its
-  numbers), §8 and §9; PROOF.md §1–3 and §6–8 with its references; proof/D_entire.md Summary to §3 and §5; matter/ELL.md
-  §5–9; matter/CSS.md summary, §6 and §7; matter/YM_FAMILY.md; matter/SIGMA_DSS.md §1; notes/PLANTED_SELECTION.md §1,
+  numbers), §8 and §9; PROOF.md §1–3 and §6–8 with its references; proof/D_entire.md Summary to §3 and §5; notes/other_models/ELL.md
+  §5–9; notes/other_models/CSS.md summary, §6 and §7; notes/other_models/YM_FAMILY.md; notes/other_models/SIGMA_DSS.md §1; notes/PLANTED_SELECTION.md §1,
   §3.3, §5.4, §6.9 and §7.8–14.10 (each order's combination and verdict); notes/QUAD_DOUBLE.md's opening, §1, §9–12.7,
   §13.17–13.20 and §13.23–13.24.
 - **In part**: paper/math/main.tex §5 (Proposition 5, read for its numbers); proof/A_certify.md (status, §4.4–4.5, §9.3,
   §10.3, §11.7, §12.6), A_lemmas_M.md (summary, §7), A_M.md (status, §1, §6.2), A_M2.md (status, §6.4), A_M_review.md
   and A_M2_review.md (verdicts, A_M2's item 9), A_review.md (the linear check), B_chain.md (§0), B8_constants.md (§0,
   §8, §9), B5_inner.md (summary, §7, §8), B3_borel.md (§8), B_tail.md (verdict, §4, §7), B_tail_M7.md (summary, §4),
-  C_selection.md (§0, §1, §13.1), FORMAL.md, P3_scope.md and P5_scope.md (openings); matter/SIGMA.md (summary, §5, §7),
+  C_selection.md (§0, §1, §13.1), FORMAL.md, P3_scope.md and P5_scope.md (openings); notes/other_models/SIGMA.md (summary, §5, §7),
   STRUCTURE.md (§10), COMPLEX_CRITICAL.md (summary); notes/QUAD_DOUBLE.md §12.4's tables; notes/PLANTED_SELECTION.md
   §2.1.
 - **Searched, not read**: the rest of proof/ (P2_review.md and P2b_review.md beyond their constants, the bodies of
-  B_chain.md, B8_constants.md, B5_inner.md, B3_borel.md and C_selection.md §2–12), matter/LITERATURE.md, the bodies of
+  B_chain.md, B8_constants.md, B5_inner.md, B3_borel.md and C_selection.md §2–12), notes/other_models/LITERATURE.md, the bodies of
   SIGMA.md and STRUCTURE.md, QUAD_DOUBLE.md §2–8, §13.1–13.16 and §13.21–13.22, and PLANTED_SELECTION.md §2.2–3.2,
   §3.4–6.8 and each order's procedure (§7.0–14.7). They were searched for status phrases ("not reviewed", "open",
   "waits", "next data point", "proved"), for the numbers above, and for the paths they cite.
 - **Data files read**: hp/data/delta_all.csv, delta_qd.csv, delta_dd.csv, delta_dd_lowD.csv;
   solver/proof/logs/A_M2_krawczyk_M5_1e-10.log, A_M_krawczyk_M3_1e-10.log, A_M_recheck_M3_1e-10.log;
-  solver/inner_pert/data/first_order_hier_M{1,3,5}*.json; solver/matter/data/css_fit_k0.json, css_fit_k1.json,
+  solver/inner_pert/data/first_order_hier_M{1,3,5}*.json; solver/other_models/data/css_fit_k0.json, css_fit_k1.json,
   css_inner_kpath.jsonl, sigma_fold_eta0.14.jsonl; the file list of solver/inner_amp/.

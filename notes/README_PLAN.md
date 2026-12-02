@@ -35,8 +35,8 @@ Audience: S scientific, R reproducer, I project-internal. Pins: phrases `check_n
 | Evidence / The double-double solver (714–1008, 295) | how it works 726–796; benchmarks 798–816; spacing 818–827; stalls and walls 829–882; checks table 884–902; sample 904–929; what it showed 931–989; light_cone 991–998; error indicators 1000–1007 | R/I | condense to 60: 10-line method, checks table, error per point, one wall paragraph with large_d_dropoffs.svg; rest to notes/SOLVER_HP.md and notes/LARGE_D_WALL.md | 15 (772, 773, 850, 851×3, 854, 855, 858×3, 859, 969×3) | REF_CHECK:227 "Why the solver stalls"; NUMERICS_REVIEW:39; check docstring "Where the drop-offs are" | 9 |
 | Is the period analytic in 1/D? (1009–1095, 87) | held-out table, bar, planted truth, transseries, data range | S | keep 50; 1037–1051 to 5 lines; 1088–1092 to notes | 5 (1059×2, 1083×2, 1085) | anchor from 2350 | 1 |
 | Reproduce (1096–1108, 13) | reproduce.sh | R | keep, merged into D §11 | 0 | REPRODUCTION:117 | 0 |
-| Large D intro (1109–1163, 55) | roadmap 1117–1137, notation, equations | S | keep 35 | 0 | anchor: PROOF.md:3, FIRST_ORDER.md:6, matter/STRUCTURE.md:4, matter/LITERATURE.md:6; LIT_REVIEW:22, SUPERCRITICAL:41, LARGE_D_LITERATURE:9 | 0 |
-| How the solution scales with D (1164–1185, 22) | scaling table | S | keep 20 | 0 | anchor: matter/CSS.md:373 | 0 |
+| Large D intro (1109–1163, 55) | roadmap 1117–1137, notation, equations | S | keep 35 | 0 | anchor: PROOF.md:3, FIRST_ORDER.md:6, notes/other_models/STRUCTURE.md:4, notes/other_models/LITERATURE.md:6; LIT_REVIEW:22, SUPERCRITICAL:41, LARGE_D_LITERATURE:9 | 0 |
+| How the solution scales with D (1164–1185, 22) | scaling table | S | keep 20 | 0 | anchor: notes/other_models/CSS.md:373 | 0 |
 | Proposition 1 (1186–1266, 81) | statement, proof 1217–1245, check, consequence, comparison | S | statement + check (35); proof stays collapsed or moves (E) | 0 | novelty 1214–1215 (LIT_REVIEW C1) | 0 |
 | Proposition 2 (1267–1330, 64) | statement, C(n,s), proof 1289–1313, check | S | 30; proof collapsed | 0 | novelty 1320–1322 (C2) | 0 |
 | Proposition 3 (1331–1429, 99) | statement, proof 1358–1383, check table, consequences | S | 35; proof collapsed; check table 1393–1397 to details | 0 | — | 0 |
@@ -128,7 +128,7 @@ New files are marked (new); every other destination exists. "Proposed README tex
 | 1878–1950 | orders 15–21, bullet by bullet | already notes/PLANTED_SELECTION.md §7–13; README §7 keeps a table (order, arg crossing, estimator range, note) |
 | 1970–1978 | selection_zoom.svg | notes/PLANTED_SELECTION.md §7.7 |
 | 2115–2119 | first_order.svg | notes/FIRST_ORDER.md (option: keep in §7, 5 lines) |
-| 2158–2208 | other matter, four model paragraphs | matter/CSS.md, ELL.md, SIGMA.md, SIGMA_DSS.md (check each number is there first; the σ-model η values at 2200–2208 may not be) |
+| 2158–2208 | other matter, four model paragraphs | notes/other_models/CSS.md, ELL.md, SIGMA.md, SIGMA_DSS.md (check each number is there first; the σ-model η values at 2200–2208 may not be) |
 | 2212–2244 | divergence, weak directions, singularities, late orders | README §9 one line each; details already in notes/BEYOND_LIGHT_CONE.md, proof/B3_borel.md |
 | 2245–2257 | layer B status | README §9 proof-status paragraph; proof/C_selection.md §13 is already canonical |
 | 2359–2714 | Software, Backends, Use, dd residual, Jacobian, Build, Performance, Layout, Limits | SOFTWARE.md (new, top level); README §11 keeps the build lines 2479–2485 |
@@ -191,8 +191,8 @@ test, so these three checks are run by hand.
 
 **Anchors and names.** Headings other files link to, to keep verbatim or to keep as `<a id="…"></a>` stubs (GitHub
 honours them): `#how-this-work-was-done` (notes/BOOTLOOPS.md:74), `#large-d-what-the-1d-expansion-can-and-cannot-see`
-(PROOF.md:3, notes/FIRST_ORDER.md:6, matter/STRUCTURE.md:4, matter/LITERATURE.md:6), `#how-the-solution-scales-with-d`
-(matter/CSS.md:373), `#the-inner-problem-at-large-x` (GAMMA.md:74),
+(PROOF.md:3, notes/FIRST_ORDER.md:6, notes/other_models/STRUCTURE.md:4, notes/other_models/LITERATURE.md:6), `#how-the-solution-scales-with-d`
+(notes/other_models/CSS.md:373), `#the-inner-problem-at-large-x` (GAMMA.md:74),
 `#proposition-5-the-unstable-mode-at-infinite-d-is-exact` (GAMMA.md:7). Neither paper links a README anchor (only the
 repository URL, physics 828, math 2246, 2258). Section names cited in prose: "Large D" (LIT_REVIEW:22, SUPERCRITICAL:41,
 LARGE_D_LITERATURE:9), "The formula" (LIT_REVIEW:332, REPRODUCTION:80, Layout 2582, 2636), "Reproduce"
@@ -217,7 +217,7 @@ here"); update them in passing.
 
 **Novelty sentences to verify against notes/LIT_REVIEW.md before they survive.** 45–53 (C1–C6 recorded), 1214–1215
 (C1), 1320–1322 (C2), 634–641 (the formula; LIT_REVIEW addendum), 2131–2133 "no large-D study of critical collapse for
-any matter other than the real scalar" (matter/LITERATURE.md only; not in LIT_REVIEW's claim table, so record it or
+any matter other than the real scalar" (notes/other_models/LITERATURE.md only; not in LIT_REVIEW's claim table, so record it or
 drop "found no"), 1806 (above).
 
 **Other risks.** (1) Moving text into a notes file that another agent owns (NUMERICS_REVIEW.md, A_review.md) would

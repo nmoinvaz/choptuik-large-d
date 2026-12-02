@@ -108,9 +108,9 @@ cleaned points", the cleaning counts, "1.643893744 to 1.643893752").
 ## Source discrepancies for the coordinator
 
 - **README:1601, "agreement about 1.5×10⁻⁴" (matter selection-rule test).** The data give two numbers. The medians in
-  `solver/matter/data/css_fit_k1.json` and `css_fit_k0.json` (3.199388717, 3.978445470) against the inner zeros
-  3.1998939020 and 3.9789695074 (matter/CSS.md §7) differ by 1.58×10⁻⁴ and 1.32×10⁻⁴ relative. matter/CSS.md §7 (1.6 and
-  1.3×10⁻⁴) is right; README:1601 should quote both. matter/CSS.md:40 ("1–2×10⁻⁴") is consistent but loose. From the
+  `solver/other_models/data/css_fit_k1.json` and `css_fit_k0.json` (3.199388717, 3.978445470) against the inner zeros
+  3.1998939020 and 3.9789695074 (notes/other_models/CSS.md §7) differ by 1.58×10⁻⁴ and 1.32×10⁻⁴ relative. notes/other_models/CSS.md §7 (1.6 and
+  1.3×10⁻⁴) is right; README:1601 should quote both. notes/other_models/CSS.md:40 ("1–2×10⁻⁴") is consistent but loose. From the
   rounded 3.1994 and 3.9784 a reader gets 1.54 and 1.43×10⁻⁴, hence "before rounding" in the physics paper.
 - **PROOF.md:275, "at least 7.27 apart in imaginary part".** `lightcone_exponents.py` gives 7.273 at (A, ω/ω∞) =
   (2.72, 1) but 7.267 at the M = 5 zero, and only for M ≥ 3; at M = 1 the minimum is 6.894 (6.899).
@@ -120,7 +120,7 @@ cleaned points", the cleaning counts, "1.643893744 to 1.643893752").
 - **README:1304, "|F₃/F₁| ≈ 0.050–0.058" (M = 3 shape comparison).** `hp/largeD_Fratios.py` (recomputed from
   hp/data/fratios.npy) extrapolates |F₃/F₁| to 0.0579, 0.0552 and 0.0549 at degree 1, 2, 3; README:1361 quotes
   "0.0552–0.0549 (degree 1: 0.058)". No source for the lower end 0.050 was found.
-- **matter/LITERATURE.md:626 (Biernat–Bizoń–Maliborski).** The DOI 10.1088/1361-6544/aa61ab can be added; the page is
+- **notes/other_models/LITERATURE.md:626 (Biernat–Bizoń–Maliborski).** The DOI 10.1088/1361-6544/aa61ab can be added; the page is
   still unknown.
 - **notes/LIT_REVIEW.md §3 (Price–Pullin).** The journal reference, recorded there as unverified, is now verified
   (below).

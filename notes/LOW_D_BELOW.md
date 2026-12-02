@@ -16,7 +16,7 @@ of [LIT_REVIEW.md](LIT_REVIEW.md), with hashes in `I1152-mac/lit/read_log.md`.
   ingoing radial null rays keep R/(T* − t) fixed. It is a singular point of the solver's march in x, not of the field
   equations in the (τ, x) plane (*checked symbolically*, `I1152-mac/probes/p3_gauge.py`). No tool in the repository
   continues the family below D* (§2.1).
-- **An evolution decides it, and the repository has one.** `solver/matter/ell_collapse.py` at ℓ = 0, with the r = 0
+- **An evolution decides it, and the repository has one.** `solver/other_models/ell_collapse.py` at ℓ = 0, with the r = 0
   entries of its power table set to 0, reads Δ(3.05) as 2.4575 against the true 2.4849, in 7 minutes on the Mac
   (§4.1). The decisive computation (§4) is a bisection at D 3.02 and 3.03 with controls at 3.05 and 3.1. It takes
   about 5 hours on two processes. Predictions are written in §4.3 before any run below D*.
@@ -127,7 +127,7 @@ published number for 3 < D < D*.
 | | Candidate | Condition at the sonic point | Tool that computes it | Evidence |
 |---|---|---|---|---|
 | (a) | The DSS family continued through D* | None in the (τ, x) plane (§2.1). A condition would appear only if a characteristic of the ingoing field closed around the τ circle inside x < 1 (*inferred*). | None. `hp` marches in x and freezes at x = c. The RT prototype (`solver/rt/`) has no interior sonic line, but its dense f64 LU does not fit at the needed resolution (§2.1). | Δ(D) analytic through D* (§1.3); Bland above D* |
-| (b) | A CSS solution, ψ = κτ + h(x), κ ≠ 0 | Analyticity at the past light cone x = c = 1, which selects a discrete set of κ. At D = 3 the analogous condition, smoothness of the metric in Garfinkle's chart, gives his integer n. | None for the real scalar. `solver/matter/css_*.py` solve the Hirschmann–Eardley κ-model (a complex field), and `solver/supercrit/` only the large-n branch. Zhao's D-dimensional system (LIT_REVIEW K1) is the equation set a shooting code would use. | None below D*. At D = 4 the real-scalar CSS solution of Brady, Choptuik, Gundlach and Neilsen is "not actually on the black hole threshold". Bland reads echoes at 3.02. |
+| (b) | A CSS solution, ψ = κτ + h(x), κ ≠ 0 | Analyticity at the past light cone x = c = 1, which selects a discrete set of κ. At D = 3 the analogous condition, smoothness of the metric in Garfinkle's chart, gives his integer n. | None for the real scalar. `solver/other_models/css_*.py` solve the Hirschmann–Eardley κ-model (a complex field), and `solver/supercrit/` only the large-n branch. Zhao's D-dimensional system (LIT_REVIEW K1) is the equation set a shooting code would use. | None below D*. At D = 4 the real-scalar CSS solution of Brady, Choptuik, Gundlach and Neilsen is "not actually on the black hole threshold". Bland reads echoes at 3.02. |
 | (c) | Another DSS branch | As for (a): none in the plane, the light-cone condition at x = 1 | hp, if a seed existed; none does | Bland's 2.083 only (§1.3, reading 2) |
 | (d) | Not self-similar | — | an evolution only | none |
 
@@ -178,7 +178,7 @@ cone in his coordinate w, w^{2q} = v with 1/(2q) = 1 − 4πc², only when q is 
 D > 3 the real-scalar CSS solutions regular at the centre and analytic at the light cone are not known to us. Zhao's
 type-k system in D dimensions (arXiv:1503.00666) is the equation set for them, and `solver/supercrit/zhao_map.py`
 already checks its transcription at a fixed point. A shooting code for them, with a det M(λ) count of unstable modes
-in the style of `solver/matter/css_count.py`, is about two days of work.
+in the style of `solver/other_models/css_count.py`, is about two days of work.
 
 ## 3. What decides criticality
 
@@ -201,13 +201,13 @@ evolutions approach. The two conditions are not the same.
 
 ### 4.1 Probe: can the repository's evolution code read Δ at low D?
 
-`solver/matter/ell_collapse.py` evolves the ℓ-multiplet in polar-areal gauge on a log-stretched grid, with non-integer
+`solver/other_models/ell_collapse.py` evolves the ℓ-multiplet in polar-areal gauge on a log-stretched grid, with non-integer
 n. Its `run()` builds a table of powers of r. At ℓ = 0 two entries are infinite at r = 0 (r^{−1}, and r^{n−2} for
 n < 2), where they multiply factors that vanish, so every ℓ = 0 run is NaN from its first step. The probe
 `I1152-mac/probes/p2_evolve_l0.py` calls `evolve()` unchanged and sets those r = 0 entries to 0.
 
 - **Bisection.** A Gaussian shell (r₀ 3, width 1), dx 4×10⁻⁴, rmax 30, to |A_hi − A_lo|/A < 10⁻¹². Status 1 and 2
-  count as collapse, as in `solver/matter/ell_bisect.py`. (The probe's first run stopped at the first status 2;
+  count as collapse, as in `solver/other_models/ell_bisect.py`. (The probe's first run stopped at the first status 2;
   `p2_D*_run1_*` keep it.)
 - **Estimator.** Successive extrema of the central field χ(0, t) in central proper time are Δ/2 apart in
   −ln(T* − t). So Δ = −2 ln[(t₃ − t₂)/(t₂ − t₁)] for each triple, whatever T* is. Planted check (`selftest`):
@@ -299,7 +299,7 @@ The table's third column can take Bland's point as a row, d = 3.02, 2.083 ± 0.0
 
 ## 7. Recommended tasks (for the coordinator to file)
 
-1. **Stage 1 of §4.2.** The Mac or a Linux runner, 4–5 h. Copy `p2_evolve_l0.py` into `solver/matter/` with the
+1. **Stage 1 of §4.2.** The Mac or a Linux runner, 4–5 h. Copy `p2_evolve_l0.py` into `solver/other_models/` with the
    dx and width arguments and the ℓ = 0 guard.
 2. **Fix the 0.1379 mislabel** in the files of §5.1 and redraw hp/lowD_limits.svg. Check check_numbers.py's
    `--selftest` after.

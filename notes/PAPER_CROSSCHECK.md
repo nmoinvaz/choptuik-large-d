@@ -14,7 +14,7 @@ for paper/main.tex. No paper was edited. Every fix is a proposal for the coordin
 - **Read in full.** AGENTS.md, both papers, the old draft, the README sections they draw on (Results, Evidence, Large D,
   Other matter, How this work was done), PROOF.md, proof/A_certify.md §11.7 and §12.4–12.7, proof/B_tail.md §1–2,
   proof/D_entire.md §6, notes/LIT_REVIEW.md, notes/REF_CHECK.md, the summary and ranked issues of
-  notes/NUMERICS_REVIEW.md, and the relevant parts of matter/CSS.md, SIGMA.md, ELL.md and LITERATURE.md.
+  notes/NUMERICS_REVIEW.md, and the relevant parts of notes/other_models/CSS.md, SIGMA.md, ELL.md and LITERATURE.md.
 - **Numbers.** A throwaway script (session scratch area, not committed) pulled every number from the body of each paper
   (preamble and bibliography excluded; `a\times10^{b}` and `10^{-b}` normalised) and searched a corpus of 857 text and
   data files (README, GAMMA, PROOF, proof/, matter/, notes/, solver/, hp/ including hp/data; paper/ excluded).
@@ -72,7 +72,7 @@ duplication > cosmetic. Within a tier, the most consequential first.
   the published record."
 - notes/REFEREE_SIM.md:3 audits paper/main.tex (the old draft). notes/REF_CHECK.md:6–8 covers the old draft's 18
   entries, the README and PROOF.md. The physics paper's added matter references (phys:844–862) are recorded only in
-  matter/LITERATURE.md ("checked by web search", LITERATURE.md:10–12). Two of its fields are recorded as unverified and
+  notes/other_models/LITERATURE.md ("checked by web search", LITERATURE.md:10–12). Two of its fields are recorded as unverified and
   are not marked (M6).
 - The math paper's section is scoped correctly: references "taken over from the repository's reference audit" versus
   "added for this paper", with the unconfirmed ones marked (math:2081–2084). It makes no referee claim.
@@ -171,7 +171,7 @@ Statuses that were checked and **agree** across the papers and with the sources:
 
 **M6. Unverified bibliographic fields left unmarked in the physics paper.**
 - phys:815–816, Bland et al. 2005, page 5355: notes/REF_CHECK.md:69, "PARTIAL … Page 5355 not verified".
-- phys:859–860, Biernat–Bizoń–Maliborski 2017: matter/LITERATURE.md:626, "(page number not checked)". The entry gives no
+- phys:859–860, Biernat–Bizoń–Maliborski 2017: notes/other_models/LITERATURE.md:626, "(page number not checked)". The entry gives no
   page, so it is not wrong, only incomplete.
 - AGENTS.md "References" asks for *(unverified)*; the math paper follows this (math:2123, 2184).
 - *Fix:* mark Bland et al.'s page *(unverified)*.
@@ -230,7 +230,7 @@ Dingle1973, Baldomá et al. 2023, ReitererTrubowitz2019, Wengert1964, Dekker1971
 **N2. Agreement of the matter selection-rule tests: three different statements of one number.**
 - phys:714: "an agreement to $1.6\times10^{-4}$ and $1.3\times10^{-4}$".
 - math:2040–2041: "agreement about $1.5\times10^{-4}$".
-- The sources disagree with each other in the same way: matter/CSS.md:365 gives 1.6×10⁻⁴ (κ = 1) and 1.3×10⁻⁴ (κ = 0);
+- The sources disagree with each other in the same way: notes/other_models/CSS.md:365 gives 1.6×10⁻⁴ (κ = 1) and 1.3×10⁻⁴ (κ = 0);
   CSS.md:40 gives 1–2×10⁻⁴; README:1578 gives about 1.5×10⁻⁴.
 - From the rounded values printed in both papers (3.1998939 against 3.1994; 3.9789695 against 3.9784), a reader gets
   1.54×10⁻⁴ and 1.43×10⁻⁴. The 1.3 needs the unrounded extrapolation (about 3.97845).

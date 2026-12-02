@@ -22,9 +22,9 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/PLANTED_SELECTION.md", "notes/PROOF_QUEUE.md", "proof/P5_scope.md",
                      "notes/QUAD_DOUBLE.md",
                      "notes/SOLVER_HP.md", "notes/LOW_D.md", "notes/INNER_STOKES.md", "notes/FORMULA_FORMS.md", "notes/LARGE_D_WALL.md",
-                     "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
+                     "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "notes/other_models/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
-                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md")}
+                     "notes/other_models/CSS.md", "notes/other_models/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md")}
 
 
 def quoted_in(doc, text):
@@ -360,14 +360,14 @@ def published_gamma():
 
 @check
 def published_matter():
-    """matter/published_compare.csv (solver/matter/compare_published_matter.py): the matter models' published values
-    against ours. Each published value against matter/published_values.csv; ours against the repository's data files
+    """hp/data/other_models/published_compare.csv (solver/other_models/compare_published_matter.py): the matter models' published values
+    against ours. Each published value against hp/data/other_models/published_values.csv; ours against the repository's data files
     where it is read from them (the raw rows are checked by the script's --check); diff and within recomputed; the
     counts per reference."""
     import csv
-    src = [r for r in csv.DictReader(l for l in open(os.path.join(ROOT, "matter/published_values.csv"))
+    src = [r for r in csv.DictReader(l for l in open(os.path.join(ROOT, "hp/data/other_models/published_values.csv"))
                                      if not l.startswith("#"))]
-    rows = list(csv.DictReader(open(os.path.join(ROOT, "matter/published_compare.csv"))))
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/other_models/published_compare.csv"))))
     bad_pub = bad_ours = bad_diff = bad_within = 0
     by_ref = {}
     for s, r in zip(src, rows):
@@ -384,8 +384,8 @@ def published_matter():
         c = by_ref.setdefault(r["published_ref"], [0, 0])
         c[0] += 1
         c[1] += r["within"] == "yes"
-    out = [("rows of matter/published_compare.csv", len(rows), 27, 1, []),
-           ("rows of matter/published_values.csv", len(src), 27, 1, []),
+    out = [("rows of hp/data/other_models/published_compare.csv", len(rows), 27, 1, []),
+           ("rows of hp/data/other_models/published_values.csv", len(src), 27, 1, []),
            ("rows whose published side differs from published_values.csv", bad_pub, 0, 1, []),
            ("rows whose ours differs from the data files", bad_ours, 0, 1, []),
            ("rows whose diff is not ours minus the published value", bad_diff, 0, 1, []),
@@ -2550,10 +2550,10 @@ def full_lam_gauge():
 
 @check
 def sigma_ms():
-    """matter/SIGMA_DSS.md section 11: the sigma-model's Delta(eta) at D = 4 on the multishoot kernel (#639), from
-    matter/sigma_ms/data/delta_eta.csv (tables.py), fit_min.json (fit_min.py) and planted.csv (the planted check)"""
-    S = "matter/SIGMA_DSS.md"
-    d = os.path.join(ROOT, "matter/sigma_ms/data")
+    """notes/other_models/SIGMA_DSS.md section 11: the sigma-model's Delta(eta) at D = 4 on the multishoot kernel (#639), from
+    solver/other_models/sigma_ms/data/delta_eta.csv (tables.py), fit_min.json (fit_min.py) and planted.csv (the planted check)"""
+    S = "notes/other_models/SIGMA_DSS.md"
+    d = os.path.join(ROOT, "solver/other_models/sigma_ms/data")
     import csv as _csv
     rows = {r["eta"]: r for r in _csv.DictReader(open(os.path.join(d, "delta_eta.csv")))}
     pl = {r["mutate"]: r for r in _csv.DictReader(open(os.path.join(d, "planted.csv"))) if r["M"] == "8"}
@@ -2623,12 +2623,12 @@ def sigma_ms():
 
 @check
 def sigma_lam():
-    """matter/SIGMA_DSS.md section 11: the growth rates on the multishoot kernel (#918), from
-    matter/sigma_ms/data/lam_D.csv (mode_table.py): the table's rows of the base states (M = 32, 21 nodes) from D 6
+    """notes/other_models/SIGMA_DSS.md section 11: the growth rates on the multishoot kernel (#918), from
+    solver/other_models/sigma_ms/data/lam_D.csv (mode_table.py): the table's rows of the base states (M = 32, 21 nodes) from D 6
     to 11, each with sigdss's rate of the highest k_c at its point (the rows past D 11 are #928's, sigma_chain13)"""
-    S = "matter/SIGMA_DSS.md"
+    S = "notes/other_models/SIGMA_DSS.md"
     import csv as _csv
-    rows = list(_csv.DictReader(open(os.path.join(ROOT, "matter/sigma_ms/data/lam_D.csv"))))
+    rows = list(_csv.DictReader(open(os.path.join(ROOT, "solver/other_models/sigma_ms/data/lam_D.csv"))))
     sup = lambda x: x.replace("-", "−").translate(str.maketrans("0123456789−", "⁰¹²³⁴⁵⁶⁷⁸⁹⁻"))  # noqa: E731
     sci = lambda v: (lambda m, e: f"{'−' if v < 0 else '+'}{abs(float(m)):.1f}×10{sup(str(int(e)))}")(*f"{v:.1e}".split("e"))  # noqa: E731
     best = {}
@@ -2662,12 +2662,12 @@ def sigma_lam():
 
 @check
 def sigma_chain13():
-    """matter/SIGMA_DSS.md section 11: the sigma-model kernel's chain and growth rate past D 11 (#928), from
-    matter/sigma_ms/data/delta_D_eta0.3.csv, delta_D_eta1.csv (chain_table.py) and lam_D.csv (mode_table.py): the
+    """notes/other_models/SIGMA_DSS.md section 11: the sigma-model kernel's chain and growth rate past D 11 (#928), from
+    solver/other_models/sigma_ms/data/delta_D_eta0.3.csv, delta_D_eta1.csv (chain_table.py) and lam_D.csv (mode_table.py): the
     table's rows, every 0.25 in D from 11 to 13, with the first difference of lambda over the grid step of 0.0625 that
     ends at D and the second difference of the two steps before"""
-    S = "matter/SIGMA_DSS.md"
-    d = os.path.join(ROOT, "matter/sigma_ms/data")
+    S = "notes/other_models/SIGMA_DSS.md"
+    d = os.path.join(ROOT, "solver/other_models/sigma_ms/data")
     import csv as _csv
     lam, gd = {}, []
     for r in _csv.DictReader(open(os.path.join(d, "lam_D.csv"))):
@@ -3404,9 +3404,9 @@ def profile_table():
 @check
 def ell_table():
     """README "Scalar multiplet with ℓ = 1" and the physics paper's table: Δ and γ of the ℓ = 1 multiplet at D = 4-9
-    (solver/matter/data/l1_kc23r.jsonl for D = 5-9, k_c = 23; l1_D4_kc47.jsonl for D = 4, k_c = 47, converged in k_c
-    (#811); matter/ELL.md's table, solver/matter/ell_table.py)"""
-    d = os.path.join(ROOT, "solver/matter/data")
+    (solver/other_models/data/l1_kc23r.jsonl for D = 5-9, k_c = 23; l1_D4_kc47.jsonl for D = 4, k_c = 47, converged in k_c
+    (#811); notes/other_models/ELL.md's table, solver/other_models/ell_table.py)"""
+    d = os.path.join(ROOT, "solver/other_models/data")
     rows = {}
     for line in open(os.path.join(d, "l1_kc23r.jsonl")):
         r = json.loads(line)
@@ -3577,10 +3577,10 @@ def first_order_lam():
 
 @check
 def sigma_fold():
-    """matter/SIGMA.md section 5 and the physics paper: the fold of the sigma model's CSS branch at eta = 0.14, the
-    maximum of D along solver/matter/data/sigma_fold_eta0.14.jsonl (a parabola in the path parameter q through the
+    """notes/other_models/SIGMA.md section 5 and the physics paper: the fold of the sigma model's CSS branch at eta = 0.14, the
+    maximum of D along solver/other_models/data/sigma_fold_eta0.14.jsonl (a parabola in the path parameter q through the
     point of largest D and its two neighbours), and lambda, gamma at that point"""
-    rows = [json.loads(l) for l in open(os.path.join(ROOT, "solver/matter/data/sigma_fold_eta0.14.jsonl"))]
+    rows = [json.loads(l) for l in open(os.path.join(ROOT, "solver/other_models/data/sigma_fold_eta0.14.jsonl"))]
     i = max(range(len(rows)), key=lambda j: rows[j]["D"])
     f = rows[i]
     (q0, d0), (q1, d1), (q2, d2) = ((rows[j]["q"], rows[j]["D"]) for j in (i - 1, i, i + 1))
@@ -3588,9 +3588,9 @@ def sigma_fold():
     b = (d1 - d0) / (q1 - q0) - a * (q1 + q0)
     qm = -b / (2 * a)
     dmax = d1 + a * (qm * qm - q1 * q1) + b * (qm - q1)
-    t = [("matter/SIGMA.md", "D_f = 8.5444**, where γ = 0.5135"), ("paper/physics/main.tex", "$0.5135$ at a fold at"),
+    t = [("notes/other_models/SIGMA.md", "D_f = 8.5444**, where γ = 0.5135"), ("paper/physics/main.tex", "$0.5135$ at a fold at"),
          ("paper/physics/main.tex", "$D = 8.5444$")]
-    tab = [("matter/SIGMA.md", "| **8.5444 (fold)** | 6.2607 | 1.51227 | **1.94724** | **0.51355** |")]
+    tab = [("notes/other_models/SIGMA.md", "| **8.5444 (fold)** | 6.2607 | 1.51227 | **1.94724** | **0.51355** |")]
     return [("fold D", dmax, 8.5444, 1e-4, t), ("gamma at the fold", f["gamma"], 0.5135, 1e-4, t),
             ("fold D, README", dmax, 8.544, 1e-3, [("README.md", "at a fold at D = 8.544,")]),
             ("lambda at the fold (table)", f["lam"], 1.94724, 1e-5, tab),
@@ -3599,12 +3599,12 @@ def sigma_fold():
 
 @check
 def css_omega():
-    """matter/CSS.md section 7, the README and the papers: omega_inf of the axion-dilaton (kappa = 1) and the free
-    complex scalar (kappa = 0) from the D = inf inner Stokes zero (solver/matter/data/css_inner_kpath.jsonl) against
+    """notes/other_models/CSS.md section 7, the README and the papers: omega_inf of the axion-dilaton (kappa = 1) and the free
+    complex scalar (kappa = 0) from the D = inf inner Stokes zero (solver/other_models/data/css_inner_kpath.jsonl) against
     the median of css_fit.py's converged fits (data/css_fit_k*.json), and their relative difference"""
-    d = os.path.join(ROOT, "solver/matter/data")
+    d = os.path.join(ROOT, "solver/other_models/data")
     inner = {r["kappa"]: r["omega"] for r in (json.loads(l) for l in open(os.path.join(d, "css_inner_kpath.jsonl")))}
-    C = "matter/CSS.md"
+    C = "notes/other_models/CSS.md"
     tag = [("README.md", "(agreement 1.6×10⁻⁴ and 1.3×10⁻⁴, relative)"),
            (C, "agree to 1.6×10⁻⁴ (κ = 1) and 1.3×10⁻⁴ (κ = 0) in ω"),
            ("paper/math/main.tex", "$1.6\\times10^{-4}$ and $1.3\\times10^{-4}$ (relative)")]
@@ -3623,15 +3623,15 @@ def css_omega():
 
 @check
 def css_lambda_table():
-    """matter/CSS.md section 7: lambda_inf - 2 of the free fits of lambda(D) in powers of 1/n, per D_min and number of
-    powers K (solver/matter/data/css_fit_k1.json, css_fit.py)"""
-    tab = json.load(open(os.path.join(ROOT, "solver/matter/data/css_fit_k1.json")))["lam_minus_2_table"]
+    """notes/other_models/CSS.md section 7: lambda_inf - 2 of the free fits of lambda(D) in powers of 1/n, per D_min and number of
+    powers K (solver/other_models/data/css_fit_k1.json, css_fit.py)"""
+    tab = json.load(open(os.path.join(ROOT, "solver/other_models/data/css_fit_k1.json")))["lam_minus_2_table"]
     sup = lambda e: str(e).replace("-", "⁻").translate(str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹"))  # noqa: E731
     fmt = lambda v: (lambda m, e: f"{m}×10{sup(int(e))}")(*f"{v:.2e}".split("e"))  # noqa: E731
     out = []
     for dmin, row in tab.items():
         cells = [fmt(v) if (dmin, K) not in (("24", 7), ("30", 7)) else f"({fmt(v)})" for v, K in zip(row, range(3, 8))]
-        txt = [("matter/CSS.md", f"| {dmin} | " + " | ".join(cells) + " |")]
+        txt = [("notes/other_models/CSS.md", f"| {dmin} | " + " | ".join(cells) + " |")]
         for v, K in zip(row, range(3, 8)):
             out.append((f"lambda_inf - 2, D >= {dmin}, K = {K}", v, float(f"{v:.2e}"),
                         10.0 ** (math.floor(math.log10(abs(v))) - 2), txt))

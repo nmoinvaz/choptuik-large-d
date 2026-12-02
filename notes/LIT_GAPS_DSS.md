@@ -199,7 +199,7 @@ Hamiltonian (G^t_t):   x a_x/a = ½[p² + m² + (n − 1)(1 − a²)]  =: H_rhs
 momentum (G_tr):       (a_τ + x a_x)/a = c (p² − m²)/(2x)      =: flux
 ```
 
-The second is `solver/matter/struct_common.py`'s a_t/a = (κ/n) r T_tr, in self-similar variables (τ = −ln(−t), so
+The second is `solver/other_models/struct_common.py`'s a_t/a = (κ/n) r T_tr, in self-similar variables (τ = −ln(−t), so
 (−t)∂_t = ∂_τ + x∂_x).
 
 **Form A** (ours) integrates the Hamiltonian constraint in x and never imposes the momentum one. **Form S** (Gundlach

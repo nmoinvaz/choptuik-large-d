@@ -5,13 +5,13 @@ Data (all from files in the repository):
 - massless scalar, echoing: the double-double growth rates (hp/data/gamma_dd.jsonl and hp/data/local/gamma_dd.jsonl,
   |F| <= 1e-20), the double-double D = 3.7 and 4 points (hp/data/lowD_gamma.jsonl, M = 80) and the f64 points below
   D = 8.25 (solver/rational_fit.gamma_data);
-- axion-dilaton, phase-rotating self-similar (CSS): solver/matter/data/css_gamma_k1.jsonl (matter/CSS.md);
-- l = 1 scalar multiplet, echoing: D = 4 from l1_D4_kc47.jsonl (k_c 47, #811), D >= 5 from l1_kc23r.jsonl (matter/ELL.md);
-- sigma model, echoing, at couplings eta = 1 and 0.3: solver/matter/data/sigdss_*.jsonl as collected by
+- axion-dilaton, phase-rotating self-similar (CSS): solver/other_models/data/css_gamma_k1.jsonl (notes/other_models/CSS.md);
+- l = 1 scalar multiplet, echoing: D = 4 from l1_D4_kc47.jsonl (k_c 47, #811), D >= 5 from l1_kc23r.jsonl (notes/other_models/ELL.md);
+- sigma model, echoing, at couplings eta = 1 and 0.3: solver/other_models/data/sigdss_*.jsonl as collected by
   sigdss_tables.py, the highest k_c with a converged growth rate at each D; D >= 10 is marked preliminary
-  (matter/SIGMA_DSS.md section 6);
+  (notes/other_models/SIGMA_DSS.md section 6);
 - sigma model, self-similar branch at eta = 0.14: sigma_path_eta0.14.jsonl up to the fold (sigma_fold_eta0.14.jsonl,
-  matter/SIGMA.md).
+  notes/other_models/SIGMA.md).
 
     python3 plot_matter.py [-o matter.svg]
 """
@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from plot_delta import INK, INK_SOFT, SERIES, Panel, Svg, marker  # noqa: E402
 
-MDATA = os.path.join(HERE, "matter", "data")
+MDATA = os.path.join(HERE, "other_models", "data")
 HP = os.path.join(HERE, "..", "hp", "data")
 
 

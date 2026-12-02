@@ -528,8 +528,8 @@ that D where one
 exists (with our Δ minus it), and the source run and state in the [raw data](#raw-data). Every published value,
 including Ecker, Ecker and Grumiller's table to D = 200[^23], is compared with ours in
 [`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv). The published values for the other matter models
-([below](#other-matter-at-large-d)) are in [`matter/published_values.csv`](matter/published_values.csv), each with a
-link to its paper, and are compared with ours in [`matter/published_compare.csv`](matter/published_compare.csv).
+([below](#other-matter-at-large-d)) are in [`hp/data/other_models/published_values.csv`](hp/data/other_models/published_values.csv), each with a
+link to its paper, and are compared with ours in [`hp/data/other_models/published_compare.csv`](hp/data/other_models/published_compare.csv).
 
 The kinds of computation are:
 
@@ -1891,9 +1891,9 @@ solution, and Galerkin truncation does not commute with the gauge step, which mu
 ### Other matter at large D
 
 Does the mechanism behind γ∞ = 1/2 carry over to other matter? A literature survey
-([matter/LITERATURE.md](matter/LITERATURE.md)) found none, and we know of no large-D study of critical collapse for any
-matter other than the real scalar. A symbolic analysis ([matter/STRUCTURE.md](matter/STRUCTURE.md), scripts
-`solver/matter/struct_*.py`) works out the large-D structure of several models. The deciding term is a centrifugal or
+([notes/other_models/LITERATURE.md](notes/other_models/LITERATURE.md)) found none, and we know of no large-D study of critical collapse for any
+matter other than the real scalar. A symbolic analysis ([notes/other_models/STRUCTURE.md](notes/other_models/STRUCTURE.md), scripts
+`solver/other_models/struct_*.py`) works out the large-D structure of several models. The deciding term is a centrifugal or
 potential term V/r² in the field equation. In the inner variable s = r²/(2n) it becomes V/(2ns), so a V of order n
 leaves an order-one 1/s term that breaks the s-translation of Proposition 5.
 
@@ -1917,9 +1917,9 @@ under ℓ = 1's, more so at the smaller coupling. The σ-model's self-similar br
 D = 8.544. Hollow marks (σ-model, D ≥ 10) are preliminary.
 
 <details>
-<summary>The four models in detail (the model notes in matter/ hold the full record)</summary>
+<summary>The four models in detail (the model notes in notes/other_models/ hold the full record)</summary>
 
-**Axion–dilaton and complex scalar** ([matter/CSS.md](matter/CSS.md)). The critical solution rotates in phase and is
+**Axion–dilaton and complex scalar** ([notes/other_models/CSS.md](notes/other_models/CSS.md)). The critical solution rotates in phase and is
 continuously self-similar (CSS), so it solves ordinary differential equations.
 
 - The D = 4 values are reproduced: ω = 1.176952724 and γ = 0.2641066 for the axion–dilaton (Hamadé, Horne and Stewart),
@@ -1938,7 +1938,7 @@ continuously self-similar (CSS), so it solves ordinary differential equations.
   no regular centre and no analytic light cone. So the γ∞ = 1/2 mechanism needs a regular centre, an analytic light cone
   and the inner scaling, as well as no 1/r² term.
 
-**Scalar multiplet with ℓ = 1** ([matter/ELL.md](matter/ELL.md)). The repository's DSS solver, adapted to the
+**Scalar multiplet with ℓ = 1** ([notes/other_models/ELL.md](notes/other_models/ELL.md)). The repository's DSS solver, adapted to the
 ℓ-multiplet and checked against the main solver at ℓ = 0 (Δ to 9×10⁻¹⁴), reproduces the published D = 4 values: Δ =
 0.4598611 and γ = 0.118904, against 0.460 ± 0.002 and 0.119 ± 0.001 (Olabarrieta, Ventrella, Choptuik and Unruh 2007).
 Followed up in D:
@@ -1959,7 +1959,7 @@ Six points do not decide γ∞. Free fits put λ∞ anywhere from 0.55 to 3.95, 
 needs ℓ = 1 out to D ≈ 15–20, which needs the double-double solver's tools (frozen harmonics, nonlinear elimination). At
 ℓ = 2, an evolution gives Δ = 0.1193 at D = 4 (published 0.119 ± 0.003), but the periodic solve did not converge.
 
-**σ-model, self-similar (CSS) branch** ([matter/SIGMA.md](matter/SIGMA.md)). The D-dimensional equations are checked
+**σ-model, self-similar (CSS) branch** ([notes/other_models/SIGMA.md](notes/other_models/SIGMA.md)). The D-dimensional equations are checked
 against Bizoń and Wasserman's at D = 4, and the D = 4 values are reproduced: λ ≈ 5.14, γ ≈ 0.18, and the horizon
 thresholds. Continued in D at fixed coupling η = 0.14, γ rises from 0.188 at D = 4 to 0.5135 at a fold at D = 8.544,
 where the branch ends. In flat space it collapses onto a singular cone (u ≡ π/2) as D → 8, with λ → 2. So this branch
@@ -1970,14 +1970,14 @@ A by-product supports the selection rule in a second model. At η = 0.14 the zer
 CSS ground state, A₀ = 1.9225686, matches the finite-D ground state extrapolated to D = ∞, 1.9226 ± 0.0003 (a spread
 over the fit's degree).
 
-**σ-model, echoing (DSS) branch** ([matter/SIGMA_DSS.md](matter/SIGMA_DSS.md)). Continued in 1/η from the ℓ = 1
+**σ-model, echoing (DSS) branch** ([notes/other_models/SIGMA_DSS.md](notes/other_models/SIGMA_DSS.md)). Continued in 1/η from the ℓ = 1
 solution (the σ-model's limit as η → ∞), the branch reproduces Husa et al.'s D = 4 values: Δ to 0.6% or better for
 η ≥ 0.225 and γ to about 10⁻³, with the DSS–CSS transition at η_c = 0.170 (Lechner et al.: about 0.17), and one
 physical unstable mode at D = 6. Continued in D at η = 1 and η = 0.3 (15 Fourier modes; 23 change λ by at most 10⁻⁴),
 it shows no fold to D = 10.5 and 11. From D = 4 to 9 its γ lies below the ℓ = 1 value by a nearly D-independent offset,
 about −0.003 at η = 1 and −0.015 to −0.017 at η = 0.3, growing as η falls, the direction the prediction expects.
 At D = 4 the echoing period Δ(η) is not monotonic: it has a minimum at η = 6.98019, with Δ = 0.45980936174, from a
-second solver on the multishoot engine ([matter/SIGMA_DSS.md](matter/SIGMA_DSS.md) §11). It agrees with the Fourier
+second solver on the multishoot engine ([notes/other_models/SIGMA_DSS.md](notes/other_models/SIGMA_DSS.md) §11). It agrees with the Fourier
 solver to that solver's truncation (1.2–2.1×10⁻⁹ at k_c = 39), and its own resolution error at M = 48 is about
 10⁻¹¹ (the change to M = 64).
 

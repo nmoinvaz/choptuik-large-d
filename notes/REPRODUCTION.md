@@ -30,7 +30,7 @@ reveal a missing build step. All runs used the venv instead.
 - **75 runs of 71 distinct documented commands** from README.md, PROOF.md, proof/A_certify.md, proof/A_review.md,
   GAMMA.md and matter/*.md, including the build and test lines. Of the 71:
   - 59 are ok.
-  - 3 fail: `hp/compare/cmp_ecker.py`, and `solver/matter/css_bg.py` for both κ = 1 and κ = 0.
+  - 3 fail: `hp/compare/cmp_ecker.py`, and `solver/other_models/css_bg.py` for both κ = 1 and κ = 0.
   - 1 silently does nothing: `hp/gamma_compare.py` as quoted.
   - 1 needs a dependency the README does not list: `check_numbers.py`.
   - 7 run but disagree with the text: `candidates.py`, `plot_heldout.py`, `pert_check3.py` at its defaults,
@@ -44,17 +44,17 @@ reveal a missing build step. All runs used the venv instead.
   - The held-out table (`hp/dd_fits_mp.py 10 45 --clean --dmax=60.1`) matches every quoted cell.
   - The M = 1 certificate re-check, the 8 mutation controls and lemmas S and 6a match proof/A_certify.md to every
     quoted digit.
-  - The CSS table and fits of matter/CSS.md are exact.
+  - The CSS table and fits of notes/other_models/CSS.md are exact.
 - **Failures:**
   - `hp/compare/cmp_ecker.py` crashes with a NameError.
-  - `solver/matter/css_bg.py`, the D = 4 validation that matter/CSS.md documents, converges to a wrong solution and
+  - `solver/other_models/css_bg.py`, the D = 4 validation that notes/other_models/CSS.md documents, converges to a wrong solution and
     still exits 0.
 - **No broken links**: 368 relative links, 222 anchors and 11 footnotes all resolve. No figure is missing.
 
 ## Prioritised fixes
 
-1. **`solver/matter/css_bg.py`: the D = 4 validation fails.**
-   - What happens: run as documented (`python3 css_bg.py`, from `solver/matter`), Newton drifts from the published
+1. **`solver/other_models/css_bg.py`: the D = 4 validation fails.**
+   - What happens: run as documented (`python3 css_bg.py`, from `solver/other_models`), Newton drifts from the published
      ω = 1.1769527 to ω = 3×10⁻⁵ (|F| = 4.5×10⁻⁵ after 40 iterations). It prints diffs of −1.18 in ω and 0.64 in
      |f(x_h)|, and exits 0. `css_bg.py 0` (κ = 0) ends at ω = 2.1755 against 1.9154446. Both happen with the venv and
      with the system Python.
@@ -224,16 +224,16 @@ their precision.
 | Command | From | Result | Quoted → got |
 |---|---|---|---|
 | `heat_form.py`, `rw_map.py`, `pert_check2.py`, `pert_check3.py [45 11]`, `gamma_compare.py` | see above | | |
-| `python3 css_bg.py` | solver/matter | **failed** | ω → 3×10⁻⁵ instead of 1.176952722; exit 0 (fix 1) |
-| `python3 css_bg.py 0` | solver/matter | **failed** | ω = 2.1755 instead of 1.9154446 (fix 1) |
-| `python3 css_table.py` | solver/matter | ok | CSS.md §5 table identical |
-| `python3 css_fit.py` | solver/matter | ok | λ∞ − 2 table exact; c₁ 3.598–3.601; ω∞ = 3.19939 ("3.1994") |
-| `python3 css_equations.py` | solver/matter | ok | ALL CHECKS PASSED |
-| `python3 sigma_css.py flat` | solver/matter | ok | q, U(1), λ match references (518 s) |
-| `python3 sigma_eqs.py` | solver/matter | ok | ALL PASS |
-| `python3 sigma_equator.py` | solver/matter | ok | |
-| `python3 struct_inner.py` | solver/matter | ok | 22 [ok], all ok |
-| `python3 struct_css.py check` | solver/matter | ok | |
+| `python3 css_bg.py` | solver/other_models | **failed** | ω → 3×10⁻⁵ instead of 1.176952722; exit 0 (fix 1) |
+| `python3 css_bg.py 0` | solver/other_models | **failed** | ω = 2.1755 instead of 1.9154446 (fix 1) |
+| `python3 css_table.py` | solver/other_models | ok | CSS.md §5 table identical |
+| `python3 css_fit.py` | solver/other_models | ok | λ∞ − 2 table exact; c₁ 3.598–3.601; ω∞ = 3.19939 ("3.1994") |
+| `python3 css_equations.py` | solver/other_models | ok | ALL CHECKS PASSED |
+| `python3 sigma_css.py flat` | solver/other_models | ok | q, U(1), λ match references (518 s) |
+| `python3 sigma_eqs.py` | solver/other_models | ok | ALL PASS |
+| `python3 sigma_equator.py` | solver/other_models | ok | |
+| `python3 struct_inner.py` | solver/other_models | ok | 22 [ok], all ok |
+| `python3 struct_css.py check` | solver/other_models | ok | |
 
 ## Commands skipped
 

@@ -1,12 +1,12 @@
 """The kappa = 0 (free complex scalar) CSS solution's oscillatory unstable mode, followed in D, and the kappa path at D = 4.
 
 Uses the repository's css_pert.py / css_lateral.py (read-only import). Prints JSON lines to stdout.
-    python hopf_scan.py D_LIST          kappa = 0, backgrounds from solver/matter/data/css_bg_k0.jsonl
+    python hopf_scan.py D_LIST          kappa = 0, backgrounds from solver/other_models/data/css_bg_k0.jsonl
     python hopf_scan.py kappa K_LIST    D = 4, background continued in kappa from kappa = 0
     python hopf_scan.py control         lambda = 1 at the true background, and at omega + 1e-3 (must move)
 """
 import sys, json, time
-REPO = '/Users/nathan/Source/choptuik-large-d/solver/matter'
+REPO = '/Users/nathan/Source/choptuik-large-d/solver/other_models'
 sys.path.insert(0, REPO)
 import numpy as np
 import css_pert as cp

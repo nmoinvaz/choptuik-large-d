@@ -74,9 +74,9 @@ Conventions for the Claude sessions (cloud and local) that run computations here
     the controls `--mutate_offset qd` and `--mutate 10`. Give it `--reseed_o 3` whenever the re-seeder projects
     (`--reseed 2`). Without it the projection is only quad-double accurate, and the corrector stalls at that level,
     2.7e-49 at D 99.875 (#727) and 1.2e-33 at D 200 with `--elim_switch 0` (#713).
-- **Other matter models:** the ℓ-multiplet solver is `solver/matter/dss_ell.py` (a copy-and-adapt of `solver/dss.py`;
+- **Other matter models:** the ℓ-multiplet solver is `solver/other_models/dss_ell.py` (a copy-and-adapt of `solver/dss.py`;
   ℓ = 0 reproduces it to 9×10⁻¹⁴). Check new field equations symbolically against covariant ones first, as
-  `solver/matter/struct_eqs.py` does, and validate at D = 4 against published values before continuing in D.
+  `solver/other_models/struct_eqs.py` does, and validate at D = 4 against published values before continuing in D.
 - **Validated numerics (`solver/proof/`):** python-flint (arb/acb) throughout; Lohner-type integration in
   `validated_int.py`; Taylor-disc certificates in `lemma6b1_disc.py`. Quote enclosures with endpoints rounded outward.
   A first-order (C¹) family integration only tolerates widths of about 0.1% of the radius here; for analyticity over a

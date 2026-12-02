@@ -30,7 +30,7 @@ scripts and outputs stayed in the session's scratchpad, so they are described he
      coefficient decides whether Choptuik's solution acquires a second, non-spherical unstable mode at large D. Either
      answer is new: nothing on non-spherical stability above D = 5 was found.
   2. **The ℓ = 1 multiplet's (and so the σ-model's) D = ∞ selection, computed directly.** The inner problem is
-     derived and n-free ([matter/STRUCTURE.md](../matter/STRUCTURE.md)). Its M = 1 and M = 3 zeros and its growth
+     derived and n-free ([notes/other_models/STRUCTURE.md](../notes/other_models/STRUCTURE.md)). Its M = 1 and M = 3 zeros and its growth
      rate would turn "γ∞ ≠ 1/2 for ℓ ≥ 1" from a conjecture into a prediction, cheaply, instead of pushing finite-D
      solves past D = 13.
   3. **A countable family of D = ∞ solutions.** The Saffman–Taylor template that PROOF.md adopts has a discrete
@@ -62,7 +62,7 @@ line cannot pass as designed).
 | P6 routes | #990, #982, #986, #987 | discovery, low probability | A proof of uniformity in the harmonics would be a real theorem, but P6_scope.md says it "needs a new idea". Route 3's polynomial growth in ν is progress. | Route 3 closing the range j ≲ ν. |
 | P5, the entire-function route | none open | discovery, unfinished | The fixed-ω certificates pass at K = 17–22, and the step across ω (H_ω) was measured on 2026-10-31 and not finished ([PROOF_QUEUE.md](PROOF_QUEUE.md) P5). A conditional Theorem A(∞) is closer here than through P6. | The type bound failing at the next order. |
 | P2's unchecked items | #988 | maintenance, needed | Theorem B(1) needs its review before it is submitted. | — |
-| σ-model and ℓ = 1 in D | #649, #651; [matter/SIGMA_DSS.md](../matter/SIGMA_DSS.md) §11 | polishing at D = 4, stuck at D 10–13 | Δ(η)'s minimum at η = 6.98 and γ(η) at D = 4 refine a published model. The push in D meets a near-null band and a drifting gauge root. The question it serves, γ∞ ≠ 1/2, is cheaper at D = ∞ (§2.2). | — |
+| σ-model and ℓ = 1 in D | #649, #651; [notes/other_models/SIGMA_DSS.md](../notes/other_models/SIGMA_DSS.md) §11 | polishing at D = 4, stuck at D 10–13 | Δ(η)'s minimum at η = 6.98 and γ(η) at D = 4 refine a published model. The push in D meets a near-null band and a drifting gauge root. The question it serves, γ∞ ≠ 1/2, is cheaper at D = ∞ (§2.2). | — |
 | Twins and far Padé poles | #668, #690–#692, #704–#706, #719, #746–#748 | polishing | They sharpen the ring exclusion of the selection estimator. The ring-free sums already put the zero at 1.0000000019–1.0000000046 of ω∞ (README, order 22), inside the finite-D bar. | A twin class that moves the zero outside 0.9999988–1.0000004. |
 | Papers | #663, #474, #475 | the highest-value maintenance | The summary's first point. | — |
 
@@ -127,10 +127,10 @@ not found (§4). The argument is new here.
 
 ### 2.2 The ℓ = 1 multiplet's selection and growth rate at D = ∞
 
-**What.** [matter/STRUCTURE.md](../matter/STRUCTURE.md) derives the n-free inner problem ψ_t = cQ, Q_t = cψ_s,
+**What.** [notes/other_models/STRUCTURE.md](../notes/other_models/STRUCTURE.md) derives the n-free inner problem ψ_t = cQ, Q_t = cψ_s,
 c_s = 2s^ℓcQ², and shows that the s-translation, and with it λ = 2, is broken for ℓ ≥ 1. It predicts γ∞ ≠ 1/2. The
 finite-D data to D = 9 cannot decide it: free fits put λ∞ anywhere in 0.55–3.95, and the heuristic bracket from λ₁ − λ₀
-is 2.09–2.31 ([matter/ELL.md](../matter/ELL.md) §7). The σ-model at η = ∞ is this model, so its D = ∞ limit is the
+is 2.09–2.31 ([notes/other_models/ELL.md](../notes/other_models/ELL.md) §7). The σ-model at η = ∞ is this model, so its D = ∞ limit is the
 same.
 
 **Why.** For the axion–dilaton and the complex scalar, the D = ∞ Stokes zero was computed and then matched by finite D
@@ -146,7 +146,7 @@ Then λ∞(ℓ = 1) from the linearized multiplier, as GAMMA.md §5 describes.
 
 **Cost.** 3–5 agent-days, laptop CPU. It replaces the σ-model's chains past D = 10 (#649, #651 can finish at D = 4).
 
-**New?** No large-D study of critical collapse for matter other than the real scalar was found by matter/LITERATURE.md.
+**New?** No large-D study of critical collapse for matter other than the real scalar was found by notes/other_models/LITERATURE.md.
 This review did not search further.
 
 ### 2.3 A countable family of selected solutions

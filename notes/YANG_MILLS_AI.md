@@ -26,12 +26,12 @@ Bizoń and coworkers on self-similar flat Yang–Mills blowup in high odd d, and
 series has no gravity and takes no limit d → ∞, so the README sentence, which is about critical collapse, still holds.
 It affects the matter notes in three places.
 
-1. **Out of date.** [matter/LITERATURE.md](../matter/LITERATURE.md) §5.3 and §9 say that no large-d study of Yang–Mills
+1. **Out of date.** [notes/other_models/LITERATURE.md](../notes/other_models/LITERATURE.md) §5.3 and §9 say that no large-d study of Yang–Mills
    blowup was found, and §4.2 gives the flat-space landscape for d = 5, 7, 9 only. Bizoń, Glogić and Wasserman (Phys.
    Rev. D 2026) reduce the self-similar profiles in every odd d ≥ 11 to the roots of a polynomial, and a follow-up
    proves there are at least three, with exact counts of three up to d = 101. Their stated motivation is that threshold
    behaviour "may simplify as the dimension increases". None of them takes d → ∞.
-2. **A sentence that is too strong.** [matter/STRUCTURE.md](../matter/STRUCTURE.md) §5(e) says that with gravity the
+2. **A sentence that is too strong.** [notes/other_models/STRUCTURE.md](../notes/other_models/STRUCTURE.md) §5(e) says that with gravity the
    flat blowup "ends in black holes with a mass gap; it is not a threshold phenomenon". That holds for the generic
    blowup. The flat critical solutions, which separate blowup from dispersal (W₁ in d = 5, and in odd d ≥ 11 whichever
    of u₋ and u* has one unstable mode), would by the same argument give a black-hole threshold with a mass gap. That is
@@ -298,7 +298,7 @@ rigorous bound.
 
 The large-D collapse papers found are all about the real scalar. Clark–Pimentel (JHEP 2025), Ecker–Ecker–Grumiller
 (PRL 2026, and with Jechtl, SciPost 2026), Lai–Wen ([arXiv:2610.04960](https://arxiv.org/abs/2610.04960)) and Wu
-([arXiv:2610.20705](https://arxiv.org/abs/2610.20705)) are already in notes/LIT_REVIEW.md or matter/LITERATURE.md. Two
+([arXiv:2610.20705](https://arxiv.org/abs/2610.20705)) are already in notes/LIT_REVIEW.md or notes/other_models/LITERATURE.md. Two
 more were found, with abstracts read. C.-H. Wu, *Quantum fate of the Choptuik naked singularity*, Phys. Rev. D 114,
 044092 (2026), [arXiv:2606.17135](https://arxiv.org/abs/2606.17135), treats the real scalar in 2 + 1 and 3 + 1
 dimensions. L.-J. Xin, X. Zhang, [arXiv:2611.00829](https://arxiv.org/abs/2611.00829), treat a scalar-perturbed
@@ -318,7 +318,7 @@ as argued, is unaffected. Its wording in §5(e) is too strong (item 2, N1).
 
 **(b) "We know of no large-D study of critical collapse for any matter other than the real scalar."** It still holds.
 The closest work, N1 and A5, is flat-space Yang–Mills at high fixed odd d, without gravity and without a limit d → ∞. It
-does make matter/LITERATURE.md out of date (§5).
+does make notes/other_models/LITERATURE.md out of date (§5).
 
 **(c) Methods.** The AI solvers (A6, A7) offer nothing the project lacks. The OpenAI Lean formalization (A1) is not
 public, and it concerns quantum field theory, so it has nothing to offer `solver/proof/`. Two non-AI leads come out of
@@ -350,7 +350,7 @@ with the footnote
     P. Bizoń, R. Kluszczyński, arXiv:2610.36784 (2026).
 ```
 
-**matter/LITERATURE.md §4.2, after the d = 5 bullet.**
+**notes/other_models/LITERATURE.md §4.2, after the d = 5 bullet.**
 
 > - *odd d ≥ 11:* the smooth self-similar profiles correspond to the zeros in (0, 1) of an explicit polynomial of degree
 >   (d − 5)/2, the light-cone resonance condition (proved, [BGW26]). There are at least three in every odd d ≥ 11
@@ -362,40 +362,40 @@ with the footnote
 > - *d = 5, excited profiles:* every $`u_n`$, n ≥ 1, has the exact least unstable eigenvalue 5, with eigenfunction
 >   $`(U_n/U_0)'`$ [B26]. It comes from a profile-universal identity, not from a Lie point symmetry.
 
-**matter/LITERATURE.md §4.2, the "Large d" remark.** Add
+**notes/other_models/LITERATURE.md §4.2, the "Large d" remark.** Add
 
 > The explicit u₋ has the inner limit $`w = 1 - 2\alpha s/(2s + c\,t^2)`$ with α = 2 − 2/√3 and c = (2 − √3)/3. It
 > also solves the leading-order equation exactly *(remark, checked symbolically, for lit_remarks_check.py)*.
 
-**matter/LITERATURE.md §5.3, last sentence.** Replace "No large-d study of wave-map or Yang–Mills blowup was found."
+**notes/other_models/LITERATURE.md §5.3, last sentence.** Replace "No large-d study of wave-map or Yang–Mills blowup was found."
 with
 
 > No study of the limit d → ∞ of wave-map or Yang–Mills blowup was found. Self-similar Yang–Mills blowup has been
 > studied at every fixed odd d ≥ 11 [BGW26, BK26] (§4.2).
 
-**matter/LITERATURE.md §9, "Not found".** After "Yang–Mills (with or without gravity)" add "(flat Yang–Mills at high
+**notes/other_models/LITERATURE.md §9, "Not found".** After "Yang–Mills (with or without gravity)" add "(flat Yang–Mills at high
 fixed odd d is in [BGW26, BK26], with no limit d → ∞)".
 
-**matter/LITERATURE.md §4.1.** Add after [MR18]
+**notes/other_models/LITERATURE.md §4.1.** Add after [MR18]
 
 > - [SMH26] evolved the magnetic system with characteristic methods out to null infinity. They found Δ ≃ 0.7388 and
 >   γ = 0.1977 ± 0.0009, and the same echoing in the Bondi mass and news.
 
-**matter/LITERATURE.md §11, Yang–Mills.** Add
+**notes/other_models/LITERATURE.md §11, Yang–Mills.** Add
 
 > - [BGW26] P. Bizoń, I. Glogić, A. Wasserman, Phys. Rev. D 114, 064021 (2026), [arXiv:2602.00345](https://arxiv.org/abs/2602.00345).
 > - [BK26] P. Bizoń, R. Kluszczyński, [arXiv:2610.36784](https://arxiv.org/abs/2610.36784) (2026).
 > - [B26] P. Bizoń, [arXiv:2611.04861](https://arxiv.org/abs/2611.04861) (2026).
 > - [SMH26] R. P. Santos, K. Marouda, D. Hilditch, Phys. Rev. D 113, 024058 (2026), [arXiv:2510.25534](https://arxiv.org/abs/2510.25534).
 
-**matter/STRUCTURE.md §5(e).** Replace "So the flat blowup ends in black holes with a mass gap; it is not a threshold
+**notes/other_models/STRUCTURE.md §5(e).** Replace "So the flat blowup ends in black holes with a mass gap; it is not a threshold
 phenomenon." with
 
 > So the generic flat blowup ends in black holes with a mass gap. The flat critical solutions (W₁ in d = 5, and u* or
 > u₋ in odd d ≥ 11, LITERATURE.md §4.2) would by the same argument give a black-hole threshold with a mass gap, not a
 > type II one (argued).
 
-**matter/STRUCTURE.md §10, symmetry bullet.** Replace "though nothing suggests one" with
+**notes/other_models/STRUCTURE.md §10, symmetry bullet.** Replace "though nothing suggests one" with
 
 > In flat Yang–Mills in d = 5 an exact growth rate (λ = 5 for every excited profile) comes from a profile-universal
 > identity on the self-similar reduction, not from a point symmetry [B26 in LITERATURE.md]. A search of that kind has

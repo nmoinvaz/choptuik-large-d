@@ -84,7 +84,7 @@ Two different questions, with different answers.
   conditions) and at least a second model to prove the interface. Without that it would be a repository nobody else
   could use.
 - **Ordering.** First define the trait inside this repository. Port a second model through it, the ℓ-multiplet matter
-  model (`solver/matter/dss_ell.py`) or a planted test with a known exact solution, such as the sine-Gordon breather.
+  model (`solver/other_models/dss_ell.py`) or a planted test with a known exact solution, such as the sine-Gordon breather.
   Then decide.
 
 **Timing and mechanics.**
