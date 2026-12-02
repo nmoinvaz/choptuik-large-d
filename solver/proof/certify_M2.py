@@ -133,6 +133,14 @@ def series2(pbox, dirs, M, r0, phi0, N):
     return out
 
 
+def cauchy_bounds(pbox, p, dirs):
+    """arb upper bounds of hw = max_i |pbox_i - p_i| and nu = max_{k,i} |dirs_{k,i}|. float() of an arb rounds toward
+    zero, so a radius (c - hw) / (2 nu) from floats could exceed the admissible one by an ulp"""
+    hw = max(abs(pbox[i] - p[i]).upper() for i in range(len(p)))
+    nu = max(abs(d[i]).upper() for d in dirs for i in range(len(d)))
+    return hw, nu
+
+
 def start_data2(M, pstr, Cm, G, widths, verbose=True):
     """C^2 start data at xi0 for the chart p(x) over X = prod [-widths_k, widths_k] (proof/A_M.md 10.3):
       vals_c   y+(xi0; p^)                              (nd acb, from fixed_point_M.start_data_M at the point p^)
@@ -159,9 +167,10 @@ def start_data2(M, pstr, Cm, G, widths, verbose=True):
     T = CM.T_matrix(Cm, M)
     X = [arb(0, wd) for wd in widths]
     pbox = p_of_x(p, T, G, X, M)
-    hw = max(float(abs(pbox[i] - p[i]).upper()) for i in range(m))
+    dirsX = dp_dirs(T, G, X, M)
+    hw, nu = cauchy_bounds(pbox, p, dirsX)
     c = arb(CAUCHY)
-    assert hw < 0.5 * float(c), "the box must lie well inside the Cauchy box"
+    assert hw < 0.5 * c, "the box must lie well inside the Cauchy box"
     t0 = time.time()
     centre = FPM.run_M([acb(v.mid()) for v in p], M, r0, arg, None, verbose=False, kcap=40, diag=diag)
     N = centre["N"]
@@ -172,9 +181,7 @@ def start_data2(M, pstr, Cm, G, widths, verbose=True):
     wcol = [W0 * T[1][k] for k in range(m)]
     # sup |eta_k| on the Cauchy box at p^, from the radii of the derivative balls
     e_k = [arb(c * min(min(ders_c[i][q].real.rad(), ders_c[i][q].imag.rad()) for i in range(m))) for q in range(nd)]
-    dirsX = dp_dirs(T, G, X, M)
-    nu = max(float(abs(dirsX[k][i]).upper()) for k in range(m) for i in range(m))
-    fac = (2 * arb(nu) / (c - arb(hw))) ** 2
+    fac = (2 * nu / (c - hw)) ** 2
     pairs = C2.pair_list(m)
     # the series jets: diagonal directions, and the sums for the off-diagonal pairs (polarization:
     # D^2[a, b] = c2(a + b) - c2(a) - c2(b), with c2(d) = 1/2 D^2[d, d])
@@ -217,7 +224,7 @@ def start_data2(M, pstr, Cm, G, widths, verbose=True):
                      f"{hashlib.sha256(open(FPM.__file__, 'rb').read()).hexdigest()[:16]}), arg {arg}, "
                      f"{'diag' if diag else 'plain'} splitting, N = {N}; second derivatives: series jets + Cauchy",
             "rigorous": True, "N": N, "eta": float(eta_c[0].upper()), "eta_der": float(eta_c[1].upper()),
-            "eta_d2_bound": max(float((e * fac).upper()) for e in e_k), "hull_halfwidth": hw, "nu": nu,
+            "eta_d2_bound": max(float((e * fac).upper()) for e in e_k), "hull_halfwidth": float(hw), "nu": float(nu),
             "sec": time.time() - t0, "mutate": sorted(MUTATE)}
     if verbose:
         print(f"start data (C^2): N = {N}, sup|eta| on the Cauchy box <= {max(float(e.upper()) for e in e_k):.2e}, "
