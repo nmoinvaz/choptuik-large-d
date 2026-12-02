@@ -447,7 +447,7 @@ finite Δ(3). Where they part:
 
 | D | our polynomial | their power law | exponent 0.3 |
 |---|---|---|---|
-| 3.04375, the lowest converged point so far (the T105 leg, M = 384, Δ = 2.436459) | 2.4364 | 2.4265 | 2.3826 |
+| 3.04375 (the T105 leg, M = 384, Δ = 2.436459) | 2.4364 | 2.4265 | 2.3826 |
 | 3.02 | 2.20 | 2.16 | 1.88 |
 | 3.005 | 1.96 | 1.75 | 1.24 |
 
@@ -2042,8 +2042,8 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
   (held-out predictions, a planted-truth test, a transseries term excluded over a range) but do not prove it
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d), [notes/DINF_FITS.md](notes/DINF_FITS.md)).
 - **The limit D → 3.** Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
-  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04, where the lowest converged point so far is
-  3.04375 ([Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the limit graph).
+  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The computed family ends at its sonic closing,
+  D ≈ 3.0431, and its lowest converged point is 3.04315 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the limit graph).
 - **The proof status.** The selection rule is a conjecture with hypotheses H1–H2 and gaps (a)–(c). The one-harmonic
   theorem B(1) is certified assuming Braaksma's theorem, with a threshold far beyond any computed D (below), so it does
   not yet identify the computed branch ([PROOF.md](PROOF.md), [notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md)).
