@@ -3,5 +3,10 @@ M = 3: secondvar vs central difference of lin: 2.9e-01 (|F_yy| up to 4.5e+03); s
 M = 5: secondvar vs central difference of lin: 3.3e+00 (|F_yy| up to 7.0e+03); symmetry 6.5e-72
 M = 3: H series (second variation, one step h = 2^-12) vs central difference of the J series: relative 5.1e-03 (|H| up to 1.8e-04)
 M = 1: one LohnerM2 step's W vs central differences of two C^1 steps: step ok True, contained False, relative midpoint mismatch 2.0e-01
+M = 1: step halving (h = 9.766e-04, 8 steps of h / 8, NJ = 8) centre: overlap True; largest |mid difference| / (sum of radii) 3.96e-24
+M = 1: step halving (h = 9.766e-04, 8 steps of h / 8, NJ = 8) V0    : overlap True; largest |mid difference| / (sum of radii) 2.36e-07
+M = 1: step halving (h = 9.766e-04, 8 steps of h / 8, NJ = 8) W     : overlap True; largest |mid difference| / (sum of radii) 6.08e-04
+M = 3: step halving (h = 4.883e-04, 8 steps of h / 8, NJ = 8) centre: overlap True; largest |mid difference| / (sum of radii) 1.03e-22
+M = 3: step halving (h = 4.883e-04, 8 steps of h / 8, NJ = 8) V0    : overlap True; largest |mid difference| / (sum of radii) 7.48e-06
+M = 3: step halving (h = 4.883e-04, 8 steps of h / 8, NJ = 8) W     : overlap True; largest |mid difference| / (sum of radii) 2.20e-03
 SELFTEST2 FAIL
-exit 1
