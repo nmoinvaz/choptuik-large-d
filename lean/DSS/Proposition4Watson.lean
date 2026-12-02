@@ -26,8 +26,8 @@ coefficients of a power series p of H at 0. This file proves:
 The paper bounds |G| ≤ Ce^τ on τ > 0 (s = iμω); here the integrability of e^{−τ/ε₀}G for one ε₀ takes the place of
 that bound, and it holds for every s with Re β > 0.
 
-Not proved here: Darboux's theorem (step (iii)), which gives the growth of the H_m from the singularities τ₀ and τ₋₁;
-Binet's series of step (iv) past its leading order; step (v).
+Not proved here: Binet's series of step (iv) past its leading order; step (v). Darboux's theorem (step (iii)), which
+gives the growth of the H_m from the singularities τ₀ and τ₋₁, is in `DSS/DarbouxH.lean`.
 -/
 
 open Complex Filter Topology Set MeasureTheory Asymptotics
