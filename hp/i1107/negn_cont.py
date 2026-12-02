@@ -2,10 +2,11 @@
 """Pseudo-arclength continuation in double-double, with the planted problems that test it (#1107 steps 2-3).
 
 The driver follows a branch F(z, e) = 0 in (z, e) (Keller, in Applications of Bifurcation Theory, Academic Press
-1977, 359): tangent t from the null vector of [F_z, F_e], predictor y + ds t, corrector Newton on [F; t.(y - y_pred)]
-in double-double, with the Jacobian (central differences, negn_dd.Jac) reused as a chord until a step cuts max|F| by
-less than 10x, then refreshed; a refreshed step that cuts by less than 10x ends the corrector at its floor. Each
-point records e, the functional Delta, t_e (the e-component of the tangent) and the smallest singular value of F_z.
+1977, 359): tangent t from the bordered system [F_z, F_e; t_prev] t = (0, 1) in double-double, predictor the
+polynomial in s through the last four points, corrector on [F; t.(y - y_pred)] in two phases (Branch.corrector: chord
+steps in the strong singular subspace of the Jacobian at the predictor, then full steps, refreshed when a step cuts
+max|F| by less than 10x; the point of least max|F| is kept and accepted below facc). Each point records e, the
+functional Delta, t_e (the e-component of the tangent) and the smallest singular value of F_z.
 
 classify() reads the records near the end of the branch and decides between
   fold   : e(s) reverses; e* from a quartic e(s) through the points around the reversal; the exponent alpha of

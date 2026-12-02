@@ -53,3 +53,36 @@ converges only to x ≈ 0.35 with all 48 harmonics (hp uses order 414 to reach 0
 is the τ-strip of the solution, and the cancellation of harmonic j's terms grows like e^{ωjx/c₀}. From x ≈ 0.35 to x*
 the fast mode grows about 7^{|n|/2}: about 7 digits at n = −18 and 21 at n = −50. So step 2 needs double-double
 arithmetic for |n| up to about 50.
+
+## 2. Following the branch to n < 0 (steps 2 and 3)
+
+The bars were posted before any n < 0 solve (#1107, comment 7352052112). Logs and CSVs are in `I1107-mac/step2/` and
+`I1107-dh610/step2/`.
+
+### 2.1 The solver
+
+`negn_dd.py` solves form S in P = √n p in double-double (multidouble's elementwise kernels, through `ddarr.py`).
+
+- **Matching, no integration.** The centre series (x = 0, the regular branch, order kc) and the horizon series
+  (u = 1 − x, order ks) are summed at a dyadic x_m, so that 1 − x_m is exact. The rows are the mismatches of P, M and c
+  there, and a phase row.
+- **Unknowns:** P₁ (the centre's slope of P), c₀, the horizon's M_h and Δ, on the half grid of θ. At e < 0 the
+  resonant coefficient W = 2^−kr U_kr is also an unknown, with its own row c₀(kr + n − 1)U_kr = RHS_kr, where kr is the
+  even order nearest 1 − n (section 1, the centre). kr switches as n passes an odd integer.
+- **Parity on the half grid.** P and M are odd under θ → θ + π and c, B even, so the Fourier derivative folds onto the
+  first M points as D_o = D₁₁ − D₁₂ (odd fields) or D_e = D₁₁ + D₁₂ (even fields). On the full grid the horizon
+  series' operator L_k = ωD + diag((1 − G₀)(k + 1) − n/2) is near-singular on the even subspace, which p never uses,
+  and its solves put noise of about 1e-20 into the residual. Folded, the noise is about 6e-27.
+- **The Jacobian** is formed by central differences of the dd residual, at a step of 1e-10 of each unknown's scale.
+
+### 2.2 Weak directions and the truncation of P₁
+
+At M 16 and D 30 the Jacobian's singular values run from 5e4 down to 8e-11. The small ones belong to P₁'s high odd
+harmonics: 0.29 (j = 3), 3.3e-3 (5), 2e-5 (7), 3.8e-7 (9), 1.8e-8 (11), 1.3e-9 (13), 8e-11 (15). P₁'s high harmonics
+barely reach the matching point, so the matching barely fixes them. In continuation, the corrector's second-order
+error in the strong components reaches the weak ones with gain 1/s_weak, and the branch wanders.
+
+The truncation holds P₁ to its odd harmonics j ≤ jP: P₁ = B a, with B the orthonormal half-grid basis
+√(2/M)(cos jθ, sin jθ), and the P rows are projected, Bᵀ(P_c − P_h). The unknown space is fixed, so the truncated
+problem's branch is analytic in e like the full one's. It differs from the full problem by P₁'s dropped harmonics,
+which at D 30 are 1.4e-3 (j = 9), 2.6e-4 (11), 4.7e-5 (13) and 9.2e-6 (15).
