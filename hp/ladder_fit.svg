@@ -35,7 +35,7 @@
 <line x1="96.0" y1="70.0" x2="96.0" y2="320.0" stroke="#52514e" stroke-width="1"/>
 <text x="386.0" y="354.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="39.7" y="195.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 39.7 195.0)">Δ(D) − Δ∞</text>
-<polyline fill="none" stroke="#52514e" stroke-width="1.5" points="121.8,87.9 142.9,96.4 164.0,105.0 185.1,113.5 206.4,122.1 227.3,130.6 248.5,139.2 269.6,147.8 282.3,152.9 311.9,165.0 333.0,173.5 362.5,185.6 375.2,190.7 402.6,201.9 417.4,207.9 442.8,218.2 459.6,225.1 480.8,233.7 501.9,242.3 523.0,250.9 629.1,294.2"/>
+<polyline fill="none" stroke="#52514e" stroke-width="1.5" points="121.8,87.9 142.9,96.4 164.0,105.0 185.1,113.5 206.4,122.1 227.3,130.6 248.5,139.2 269.6,147.8 282.3,152.9 311.9,165.0 333.0,173.5 362.5,185.6 375.2,190.7 402.6,201.9 417.4,207.9 442.8,218.2 459.6,225.1 480.8,233.7 501.9,242.3 523.0,250.9"/>
 <g><circle cx="121.8" cy="87.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 250: Δ − Δ∞ = 4.106146e-02, σ 2.1e-25</title></g>
 <g><circle cx="142.9" cy="96.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 300: Δ − Δ∞ = 3.427727e-02, σ 1.7e-25</title></g>
 <g><circle cx="164.0" cy="105.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 360: Δ − Δ∞ = 2.860605e-02, σ 1.7e-25</title></g>
@@ -55,11 +55,10 @@
 <g><circle cx="459.6" cy="225.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4628: Δ − Δ∞ = 2.240526e-03, σ 1.5e-25</title></g>
 <g><circle cx="480.8" cy="233.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5555: Δ − Δ∞ = 1.866819e-03, σ 6.3e-26</title></g>
 <g><circle cx="501.9" cy="242.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6666: Δ − Δ∞ = 1.555810e-03, σ 6.4e-26</title></g>
-<g><circle cx="523.0" cy="250.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8000: Δ − Δ∞ = 1.296467e-03, σ 7.0e-26</title></g>
-<g><polygon points="629.1,287.7 635.6,294.2 629.1,300.7 622.6,294.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000: Δ − Δ∞ = 5.186933e-04, σ 5.5e-26</title></g>
-<circle cx="629.1" cy="294.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="619.7" y1="297.8" x2="593.1" y2="308.2" stroke="#0b0b0b" stroke-width="1"/>
-<text x="589.1" y="312.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D 20000, newest</text>
+<g><polygon points="523.0,244.4 529.5,250.9 523.0,257.4 516.5,250.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8000: Δ − Δ∞ = 1.296467e-03, σ 7.0e-26</title></g>
+<circle cx="523.0" cy="250.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="513.7" y1="254.6" x2="487.0" y2="264.9" stroke="#0b0b0b" stroke-width="1"/>
+<text x="483.0" y="268.9" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D 20000, newest</text>
 <text x="106.0" y="308.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">line: the rule's central fit (degree 12 in 1/D)</text>
 <text x="16.0" y="376.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Each point predicted by the rule run without it</text>
 <text x="16.0" y="392.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">(Δ − prediction) / sd, sd with the point's σ, the prediction's error and its next-degree change; alarm at |z| &gt; 10</text>
@@ -92,30 +91,29 @@
 <text x="386.0" y="576.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="52.5" y="482.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 52.5 482.0)">z (sd)</text>
 <line x1="96.0" y1="482.0" x2="676.0" y2="482.0" stroke="#52514e" stroke-width="1"/>
-<g><circle cx="121.8" cy="502.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 250: z = -0.346</title></g>
-<g><circle cx="142.9" cy="500.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 300: z = -0.315</title></g>
-<g><circle cx="164.0" cy="462.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 360: z = +0.323</title></g>
-<g><circle cx="185.1" cy="501.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 432: z = -0.328</title></g>
-<g><circle cx="206.4" cy="474.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 519: z = +0.132</title></g>
-<g><circle cx="227.3" cy="489.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 622: z = -0.126</title></g>
-<g><circle cx="248.5" cy="476.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 747: z = +0.084</title></g>
-<g><circle cx="269.6" cy="484.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 896: z = -0.046</title></g>
-<g><circle cx="282.3" cy="480.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1000: z = +0.024</title></g>
-<g><circle cx="311.9" cy="478.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1291: z = +0.061</title></g>
-<g><circle cx="333.0" cy="484.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1549: z = -0.049</title></g>
-<g><circle cx="362.5" cy="484.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2000: z = -0.039</title></g>
-<g><circle cx="375.2" cy="480.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2231: z = +0.022</title></g>
-<g><circle cx="402.6" cy="474.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2828: z = +0.119</title></g>
-<g><circle cx="417.4" cy="494.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3214: z = -0.212</title></g>
-<g><circle cx="442.8" cy="481.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4000: z = +0.008</title></g>
-<g><circle cx="459.6" cy="468.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4628: z = +0.225</title></g>
-<g><circle cx="480.8" cy="489.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5555: z = -0.125</title></g>
-<g><circle cx="501.9" cy="486.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6666: z = -0.068</title></g>
-<g><circle cx="523.0" cy="473.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 8000: z = +0.145</title></g>
-<g><polygon points="629.1,483.6 635.6,490.1 629.1,496.6 622.6,490.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000: z = -0.136</title></g>
-<circle cx="121.8" cy="502.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="129.8" y1="508.9" x2="155.8" y2="528.8" stroke="#0b0b0b" stroke-width="1"/>
-<text x="159.8" y="532.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">largest |z| 0.35</text>
-<text x="16.0" y="602.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">ladder_fit.py real (main bb069e51)  ·  records: raw I1098-mac-a/ladder_records at 0da49555e</text>
+<g><circle cx="121.8" cy="483.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 250: z = -0.023</title></g>
+<g><circle cx="142.9" cy="483.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 300: z = -0.026</title></g>
+<g><circle cx="164.0" cy="480.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 360: z = +0.027</title></g>
+<g><circle cx="185.1" cy="494.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 432: z = -0.199</title></g>
+<g><circle cx="206.4" cy="470.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 519: z = +0.198</title></g>
+<g><circle cx="227.3" cy="483.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 622: z = -0.030</title></g>
+<g><circle cx="248.5" cy="480.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 747: z = +0.026</title></g>
+<g><circle cx="269.6" cy="483.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 896: z = -0.019</title></g>
+<g><circle cx="282.3" cy="480.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1000: z = +0.020</title></g>
+<g><circle cx="311.9" cy="481.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1291: z = +0.015</title></g>
+<g><circle cx="333.0" cy="483.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 1549: z = -0.027</title></g>
+<g><circle cx="362.5" cy="482.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2000: z = -0.002</title></g>
+<g><circle cx="375.2" cy="480.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2231: z = +0.030</title></g>
+<g><circle cx="402.6" cy="477.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 2828: z = +0.075</title></g>
+<g><circle cx="417.4" cy="496.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3214: z = -0.239</title></g>
+<g><circle cx="442.8" cy="481.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4000: z = +0.005</title></g>
+<g><circle cx="459.6" cy="467.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4628: z = +0.242</title></g>
+<g><circle cx="480.8" cy="485.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 5555: z = -0.065</title></g>
+<g><circle cx="501.9" cy="484.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 6666: z = -0.038</title></g>
+<g><polygon points="523.0,472.1 529.5,478.6 523.0,485.1 516.5,478.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8000: z = +0.056</title></g>
+<circle cx="459.6" cy="467.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="467.6" y1="461.4" x2="493.6" y2="441.5" stroke="#0b0b0b" stroke-width="1"/>
+<text x="497.6" y="445.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">largest |z| 0.24</text>
+<text x="16.0" y="602.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">ladder_fit.py real (main e329d359)  ·  records: raw I1098-mac-a/ladder_records at 19019637b</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="704" y="602" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
