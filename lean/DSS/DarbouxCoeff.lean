@@ -25,7 +25,7 @@ noncomputable section
 
 namespace DSS.DarbouxCoeff
 
-open DSS.Proposition4Euler (A choose_eq binom_hasSum)
+open DSS.Proposition4Euler (A choose_eq binom_hasSum summable_A)
 open Finset.HasAntidiagonal (antidiagonal)
 
 /-! ## 1. The binomial coefficients -/
@@ -271,5 +271,205 @@ lemma Dec.quot_dec {R σ s : ℝ} {g : ℕ → ℂ} {b : ℂ} (hb : ‖b‖ = R)
     _ = ‖tail g b n‖ := by rw [hbinv, mul_one]
     _ ≤ C * ((n : ℝ) + 1) ^ (-s) * Z (σ - s) := hT
     _ = C * Z (σ - s) * ((n : ℝ) + 1) ^ (-s) := by ring
+
+/-! ## 4. Binomial series, sums on the disc, and the coefficients of an analytic germ -/
+
+open PowerSeries in
+/-- The series of (1 − τ/a)^{−c}: coefficients A(c, n) a^{−n}. -/
+def Bin (a c : ℂ) : PowerSeries ℂ := mk fun n => A c n * a⁻¹ ^ n
+
+lemma A_zero (c : ℂ) : A c 0 = 1 := by simp [A]
+
+/-- A(c, n + 1) − A(c, n) = A(c − 1, n + 1) (Pascal's rule for Ring.choose). -/
+lemma A_pascal (c : ℂ) (n : ℕ) : A c (n + 1) - A c n = A (c - 1) (n + 1) := by
+  rw [← choose_eq c (n + 1), ← choose_eq c n, ← choose_eq (c - 1) (n + 1)]
+  push_cast
+  rw [show c + ((n : ℂ) + 1) - 1 = (c + n - 1) + 1 by ring,
+    show c - 1 + ((n : ℂ) + 1) - 1 = c + n - 1 by ring, Ring.choose_succ_succ]
+  ring
+
+open PowerSeries in
+/-- (1 − τ/a)(1 − τ/a)^{−c} = (1 − τ/a)^{−(c−1)} as power series. -/
+lemma Bin_pascal (a c : ℂ) : (1 - C a⁻¹ * X) * Bin a c = Bin a (c - 1) := by
+  have hsplit : (1 - C a⁻¹ * X) * Bin a c = Bin a c - C a⁻¹ * (X * Bin a c) := by ring
+  rw [hsplit]
+  ext n
+  cases n with
+  | zero => simp [Bin, A_zero]
+  | succ n =>
+    simp only [Bin, map_sub, coeff_mk, coeff_C_mul, coeff_succ_X_mul]
+    rw [← A_pascal c n]
+    ring
+
+/-- The coefficients of (1 − τ/a)^{−c}, Re c ≤ 1, are in the class 1 − Re c on the circle ‖a‖ = R. -/
+lemma Dec.bin {a c : ℂ} {R : ℝ} (ha : ‖a‖ = R) (hR : 0 < R) (hc : ∀ m : ℕ, c - 1 + m ≠ 0)
+    (hc1 : c.re ≤ 1) : Dec R (1 - c.re) (fun n => A c n * a⁻¹ ^ n) := by
+  obtain ⟨K, hK⟩ := A_upper hc
+  have hK0 : 0 ≤ K := by
+    have := hK 1 le_rfl
+    simp only [Nat.cast_one, Real.one_rpow, mul_one] at this
+    exact (norm_nonneg _).trans this
+  set e := c.re - 1
+  have he : e ≤ 0 := by simp only [e]; linarith
+  have hneg : -(1 - c.re) = e := by simp only [e]; ring
+  refine ⟨max 1 (K * 2 ^ (-e)), fun n => ?_⟩
+  rw [hneg, norm_mul, norm_pow, norm_inv, ha, mul_assoc, ← mul_pow, inv_mul_cancel₀ hR.ne', one_pow,
+    mul_one]
+  rcases Nat.eq_zero_or_pos n with h0 | hpos
+  · subst h0
+    simp [A_zero]
+  · have hn : (1 : ℝ) ≤ n := by exact_mod_cast hpos
+    have h2 : (n : ℝ) ^ e ≤ 2 ^ (-e) * ((n : ℝ) + 1) ^ e := by
+      have h3 : (2 * (n : ℝ)) ^ e ≤ ((n : ℝ) + 1) ^ e :=
+        Real.rpow_le_rpow_of_nonpos (by positivity) (by linarith) he
+      rw [Real.mul_rpow (by norm_num) (by positivity)] at h3
+      have h4 : (2 : ℝ) ^ (-e) * 2 ^ e = 1 := by
+        rw [← Real.rpow_add (by norm_num), neg_add_cancel, Real.rpow_zero]
+      calc (n : ℝ) ^ e = 2 ^ (-e) * (2 ^ e * (n : ℝ) ^ e) := by rw [← mul_assoc, h4, one_mul]
+        _ ≤ 2 ^ (-e) * ((n : ℝ) + 1) ^ e := mul_le_mul_of_nonneg_left h3 (by positivity)
+    calc ‖A c n‖ ≤ K * (n : ℝ) ^ e := hK n hpos
+      _ ≤ K * (2 ^ (-e) * ((n : ℝ) + 1) ^ e) := mul_le_mul_of_nonneg_left h2 hK0
+      _ = K * 2 ^ (-e) * ((n : ℝ) + 1) ^ e := by ring
+      _ ≤ max 1 (K * 2 ^ (-e)) * ((n : ℝ) + 1) ^ e :=
+        mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)
+
+/-- The series Σ cₙτⁿ converges absolutely to F(τ) on the open disc of radius R. -/
+def Ser (R : ℝ) (c : ℕ → ℂ) (F : ℂ → ℂ) : Prop :=
+  ∀ t : ℂ, ‖t‖ < R → Summable (fun n => ‖c n * t ^ n‖) ∧ HasSum (fun n => c n * t ^ n) (F t)
+
+lemma Ser.bin {a c : ℂ} {R : ℝ} (ha : ‖a‖ = R) (hR : 0 < R) :
+    Ser R (fun n => A c n * a⁻¹ ^ n) (fun t => (1 - t / a) ^ (-c)) := by
+  intro t ht
+  have hu : ‖t / a‖ < 1 := by rw [norm_div, ha, div_lt_one hR]; exact ht
+  have hterm : ∀ n : ℕ, A c n * (t / a) ^ n = A c n * a⁻¹ ^ n * t ^ n := fun n => by
+    rw [div_eq_mul_inv, mul_pow]; ring
+  refine ⟨?_, ?_⟩
+  · refine (summable_A c (norm_nonneg (t / a)) hu).congr fun n => ?_
+    rw [← hterm, norm_mul, norm_pow]
+  · simpa only [hterm] using binom_hasSum c hu
+
+open PowerSeries in
+lemma Ser.mul {R : ℝ} {u v : PowerSeries ℂ} {F G : ℂ → ℂ} (hu : Ser R (fun n => coeff n u) F)
+    (hv : Ser R (fun n => coeff n v) G) : Ser R (fun n => coeff n (u * v)) (fun t => F t * G t) := by
+  intro t ht
+  obtain ⟨hu1, hu2⟩ := hu t ht
+  obtain ⟨hv1, hv2⟩ := hv t ht
+  have hterm : ∀ n : ℕ, coeff n (u * v) * t ^ n =
+      ∑ p ∈ antidiagonal n, (coeff p.1 u * t ^ p.1) * (coeff p.2 v * t ^ p.2) := fun n => by
+    rw [coeff_mul, Finset.sum_mul]
+    refine Finset.sum_congr rfl fun p hp => ?_
+    rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
+    rw [← hp, pow_add]; ring
+  have hs := summable_norm_sum_mul_antidiagonal_of_summable_norm hu1 hv1
+  refine ⟨hs.congr fun n => by rw [hterm], ?_⟩
+  have h := tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hu1 hv1
+  rw [hu2.tsum_eq, hv2.tsum_eq] at h
+  simp_rw [hterm]
+  rw [h]
+  exact hs.of_norm.hasSum
+
+/-- If F has the germ p at 0 and its series Σ cₙτⁿ converges absolutely to F on a disc, then pₙ = cₙ. -/
+lemma Ser.coeff_eq {R : ℝ} {c : ℕ → ℂ} {F : ℂ → ℂ} {p : FormalMultilinearSeries ℂ ℂ ℂ} (hR : 0 < R)
+    (hF : Ser R c F) (hp : HasFPowerSeriesAt F p 0) (n : ℕ) : p.coeff n = c n := by
+  set q : NNReal := ⟨R / 2, by positivity⟩
+  have hq : (q : ℝ) < R := by show R / 2 < R; linarith
+  have hball : HasFPowerSeriesOnBall F (FormalMultilinearSeries.ofScalars ℂ c) 0 q := by
+    refine ⟨?_, ENNReal.coe_pos.2 (by rw [← NNReal.coe_pos]; show (0 : ℝ) < R / 2; positivity), ?_⟩
+    · refine FormalMultilinearSeries.le_radius_of_summable_norm _ ?_
+      refine ((hF (q : ℂ) (by simpa using hq)).1).congr fun n => ?_
+      rw [FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow]
+      simp
+    · intro y hy
+      have hy' : ‖y‖ < (q : ℝ) := by
+        rw [mem_eball_zero_iff, enorm_lt_coe, ← NNReal.coe_lt_coe, coe_nnnorm] at hy; exact hy
+      simpa [FormalMultilinearSeries.ofScalars_apply_eq, mul_comm] using (hF y (hy'.trans hq)).2
+  rw [hp.eq_formalMultilinearSeries hball.hasFPowerSeriesAt, FormalMultilinearSeries.coeff_ofScalars]
+
+/-- A function holomorphic on a disc of radius R′ > R has Taylor coefficients in every class on the circle R. -/
+lemma holo_ser_dec {E : ℂ → ℂ} {R R' : ℝ} (hR : 0 < R) (hRR : R < R')
+    (hE : DifferentiableOn ℂ E (Metric.ball 0 R')) :
+    ∃ e : ℕ → ℂ, Ser R e E ∧ ∀ σ : ℝ, Dec R σ e := by
+  set ρ : NNReal := ⟨(R + R') / 2, by linarith⟩
+  have hρ : (ρ : ℝ) = (R + R') / 2 := rfl
+  have hρpos : 0 < ρ := by rw [← NNReal.coe_pos, hρ]; linarith
+  have hsub : Metric.closedBall (0 : ℂ) ρ ⊆ Metric.ball 0 R' := fun z hz => by
+    rw [Metric.mem_closedBall, hρ] at hz; rw [Metric.mem_ball]; linarith
+  have hP := (hE.mono hsub).hasFPowerSeriesOnBall hρpos
+  set P := cauchyPowerSeries E 0 ρ
+  refine ⟨fun n => P.coeff n, ?_, ?_⟩
+  · intro t ht
+    have htb : t ∈ Metric.eball (0 : ℂ) ρ := by
+      rw [mem_eball_zero_iff, enorm_lt_coe, ← NNReal.coe_lt_coe, coe_nnnorm, hρ]; linarith
+    have hterm : ∀ n : ℕ, (P n fun _ => t) = P.coeff n * t ^ n := fun n => by
+      rw [FormalMultilinearSeries.apply_eq_pow_smul_coeff, smul_eq_mul, mul_comm]
+    refine ⟨?_, ?_⟩
+    · refine (P.summable_norm_apply (Metric.eball_subset_eball hP.r_le htb)).congr fun n => ?_
+      rw [hterm]
+    · simpa only [hterm, zero_add] using hP.hasSum htb
+  · intro σ
+    set r : NNReal := ⟨(R + ρ) / 2, by positivity⟩
+    have hr : (r : ℝ) = (R + ρ) / 2 := rfl
+    have hrρ : (r : ENNReal) < P.radius := by
+      refine lt_of_lt_of_le ?_ hP.r_le
+      rw [ENNReal.coe_lt_coe, ← NNReal.coe_lt_coe, hr, hρ]; linarith
+    obtain ⟨C, hC0, hC⟩ := P.norm_mul_pow_le_of_lt_radius hrρ
+    have hRr : R < r := by rw [hr, hρ]; linarith
+    have hr0 : (0 : ℝ) < r := hR.trans hRr
+    set q := R / r
+    have hq0 : 0 < q := div_pos hR hr0
+    have hq1 : q < 1 := (div_lt_one hr0).2 hRr
+    obtain ⟨k, hk⟩ := exists_nat_ge σ
+    have ht : Tendsto (fun n : ℕ => ((n : ℝ) + 1) ^ k * q ^ n) atTop (𝓝 0) := by
+      have h1 := (tendsto_add_atTop_iff_nat 1).2
+        (tendsto_pow_const_mul_const_pow_of_abs_lt_one k (by rw [abs_of_pos hq0]; exact hq1))
+      have h2 := h1.div_const q
+      rw [zero_div] at h2
+      refine h2.congr fun n => ?_
+      push_cast
+      rw [pow_succ]; field_simp
+    obtain ⟨B, hB⟩ := ht.bddAbove_range
+    have hB0 : 0 ≤ B := le_trans (by positivity) (hB ⟨0, rfl⟩)
+    refine ⟨C * B, fun n => ?_⟩
+    have hn1 : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    have hqn : q ^ n ≤ B * ((n : ℝ) + 1) ^ (-σ) := by
+      have h1 : ((n : ℝ) + 1) ^ k * q ^ n ≤ B := hB ⟨n, rfl⟩
+      have h2 : ((n : ℝ) + 1) ^ (-(k : ℝ)) ≤ ((n : ℝ) + 1) ^ (-σ) :=
+        Real.rpow_le_rpow_of_exponent_le (one_le_succ n) (by linarith)
+      have h3 : ((n : ℝ) + 1) ^ (-(k : ℝ)) = (((n : ℝ) + 1) ^ k)⁻¹ := by
+        rw [Real.rpow_neg hn1.le, Real.rpow_natCast]
+      rw [h3] at h2
+      have hpk : 0 < ((n : ℝ) + 1) ^ k := by positivity
+      calc q ^ n = (((n : ℝ) + 1) ^ k * q ^ n) * (((n : ℝ) + 1) ^ k)⁻¹ := by field_simp
+        _ ≤ B * (((n : ℝ) + 1) ^ k)⁻¹ := mul_le_mul_of_nonneg_right h1 (by positivity)
+        _ ≤ B * ((n : ℝ) + 1) ^ (-σ) := mul_le_mul_of_nonneg_left h2 hB0
+    have hcoef : ‖P.coeff n‖ * (r : ℝ) ^ n ≤ C := by
+      rw [← FormalMultilinearSeries.norm_apply_eq_norm_coef]; exact hC n
+    calc ‖P.coeff n‖ * R ^ n = (‖P.coeff n‖ * (r : ℝ) ^ n) * q ^ n := by
+          simp only [q]; rw [div_pow]; field_simp
+      _ ≤ C * q ^ n := mul_le_mul_of_nonneg_right hcoef (by positivity)
+      _ ≤ C * (B * ((n : ℝ) + 1) ^ (-σ)) := mul_le_mul_of_nonneg_left hqn hC0.le
+      _ = C * B * ((n : ℝ) + 1) ^ (-σ) := by ring
+
+/-- The sum of the series on the circle is the boundary value: if Σ cₙτⁿ = F on the disc, the coefficients
+are in a class σ > 1 and F is continuous at b, ‖b‖ = R, then Σ cₙbⁿ = F(b). -/
+lemma Ser.boundary {R σ : ℝ} {c : ℕ → ℂ} {F : ℂ → ℂ} {b : ℂ} (hR : 0 < R) (hb : ‖b‖ = R) (hσ : 1 < σ)
+    (hc : Dec R σ c) (hF : Ser R c F) (hFb : ContinuousAt F b) : ∑' k, c k * b ^ k = F b := by
+  obtain ⟨C, hC⟩ := hc
+  set g : ℂ → ℂ := fun t => ∑' k, c k * t ^ k
+  have hg : ContinuousOn g (Metric.closedBall 0 R) := by
+    refine continuousOn_tsum (fun k => (continuous_const.mul (continuous_pow k)).continuousOn)
+      ((summable_succ_rpow hσ).mul_left C) fun k t ht => ?_
+    rw [Metric.mem_closedBall, dist_zero_right] at ht
+    rw [norm_mul, norm_pow]
+    exact (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) ht k) (norm_nonneg _)).trans (hC k)
+  have hbc : b ∈ closure (Metric.ball (0 : ℂ) R) := by
+    rw [closure_ball 0 hR.ne', Metric.mem_closedBall, dist_zero_right, hb]
+  have := mem_closure_iff_nhdsWithin_neBot.1 hbc
+  have h1 : Tendsto g (𝓝[Metric.ball 0 R] b) (𝓝 (g b)) :=
+    ((hg b (closure_ball (0 : ℂ) hR.ne' ▸ hbc)).mono Metric.ball_subset_closedBall).tendsto
+  have h2 : Tendsto F (𝓝[Metric.ball 0 R] b) (𝓝 (F b)) := hFb.tendsto.mono_left nhdsWithin_le_nhds
+  have heq : F =ᶠ[𝓝[Metric.ball 0 R] b] g := eventually_nhdsWithin_of_forall fun t ht =>
+    ((hF t (mem_ball_zero_iff.1 ht)).2.tsum_eq).symm
+  exact tendsto_nhds_unique h1 (h2.congr' heq)
 
 end DSS.DarbouxCoeff
