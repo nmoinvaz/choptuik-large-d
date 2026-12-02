@@ -141,6 +141,61 @@ t5's earlier amendments (#1148, comment 7350975753) still hold:
 - At D 250 and 10³, Δ₈ is also compared with Track C's series.
 - Every number goes into `trackb2.csv` in the raw folder.
 
+## T2 amendment 3: the stop rule's quantities at X*, without Newton (t5's word on #1148, 2026-12-02)
+
+(a) failed at D 10³ (#1148, comment 7356401205; raw `I1148-mac/t2a`, 66793d25).
+- Its start, 10⁻²⁰ off, lies outside Newton's basin, which is about 10⁻³⁹.
+- The pre-check had measured the response at x₀, not the basin.
+- t5 chose to measure at the manufactured solution X* first. The harmonic levels (b) follow only if the stop rule holds.
+
+The plan:
+- **Code.** `t2_atstar.py` measures, and `t2x_verdict.py` judges. Output goes to raw `I1148-mac/t2x`.
+  - `t2_core.py` now holds T2's rows, Jacobian and κ for both `t2_mms.py` and `t2_atstar.py`.
+  - At (a)'s start it reproduces the stored tangent rows to their 40 digits (3.6·10⁻⁴⁰).
+- **Runs.** D 10³ and 4·10³ at 282 bits, M 8, ξ₁ 0.2, φ₀ 5π/8, r_c = 0.7·n/998.
+  - The two run at the same time, so they share the machine's load.
+- **Quantities at X*:**
+  - κ, as defined before T2 ran, and κ_raw.
+  - The CPU seconds of one residual plus Jacobian.
+  - Harmonic 7 of d Im u(x₀)/dΔ.
+  - The basin estimate σ_min(J*)/c. Here c = 2|q|/|d|², and q = F(X* + d) − F* − J*d is the quadratic term at
+    `t2_mms.py`'s start offsets (seed 1148, s = 10⁻²⁰).
+  - The basin is reported against BEYOND_LIGHT_CONE §7's e^(−7πω) = 3.3·10⁻³⁷.
+- **Checks.** Each must pass, or the verdict is FAIL.
+  - max|F*| ≤ 10⁻²⁰ at both D. This is the path's own error at the planted root; 10⁻³⁰ is reported beside it.
+  - The Δ column matches a whole path's forward difference (h = 10⁻²⁴ relative) to 10⁻³.
+  - q(2s)/q(s) lies in [3.6, 4.4], so q is the quadratic term.
+  - **Planted.** The map is F(d) = Ad + Q(d, d), where A has the singular values of J at (a)'s start, for 3 maps
+    (seeds 7, 8, 9). Along each of 10 directions, the estimate must be within 10× of Newton's ball radius.
+    - The ball radius is the smallest of the directions' basins.
+    - The pilot, run before this amendment, gave estimate/ball 0.29–0.77.
+    - Newton's basin along one direction varied over 5 decades there, while the estimate moved by less than 2×.
+- **Stop B2** if any of these bars breaks:
+  - κ(4·10³)/κ(10³) in [1/10, 10]. The note predicts [1/3, 3].
+  - The CPU cost ratio is at most 2.0. The note predicts 1.4.
+  - The harmonic-7 gain ratio is in [1/10, 10].
+  - The basin ratio is in [1/10, 10].
+- **Controls.** Each must fire, or the verdict is FAIL.
+  - `inside` at D 10³ (x₀′ = 0.9): σ_min/σ_max < 10⁻⁴⁰. Its gain-7 ratio and its basin ratio to D 10³ must each
+    leave [1/10, 10].
+  - r_c fixed at 0.7 at D 4·10³ (`--only=cost`), under a CPU cap of 2.5·cost(10³) + 60 s. Its cost ratio must exceed
+    2, or the cap must kill it. Amendment 2 found this variant 10× slower or more.
+  - Planted `curv`: the map has 10⁴ × the Q that the estimate sees. Every estimate must leave [1/10, 10]. In the
+    pilot it gave 3.2·10³–4.6·10³.
+  - In each main run, the Δ column times 1.01 must miss by more than 10⁻³. q without the J*d term must leave
+    [3.6, 4.4].
+- **Reported, not a control:** x₀ fixed in x at D 4·10³ (ξ₁ = 0.09995, which is D 10³'s x₀), with its ratios to D 10³.
+  - It shows how much the ξ frame matters.
+  - Its outcome is not known in advance, so it cannot serve as a control.
+- `diag/t2gain4.py` is dropped. The in-run forward-difference check of the Δ column at D 4·10³ replaces it.
+- **Numbers.**
+  - `trackb2.csv` gets one row per run, with test T2x. At X*, both Δ columns hold Δ*, and diff holds max|F*|.
+  - `trackb2_xstar.csv` holds every quantity.
+- **Verdict:**
+  - PASS: implement the harmonic levels (b), then rerun T2 from the planned start Δ* + 10⁻⁶.
+  - STOP B2: B2 stops at the bar that broke.
+  - FAIL: the work stops, and I report.
+
 ## T3: real data (only after T1, T2, G1 and G2 pass, and after t5's word)
 
 - **Runs.** hp's records at D 250, 10³ and 4·10³ (hp/data/delta_all.csv, and the #1098 ladder records), at M 6, 8 and
