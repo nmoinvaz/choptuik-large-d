@@ -33,11 +33,11 @@ x-interval of the hypothesis. It also shows that eq:prop4 as written needs the �
    x₊ = (1 + e^{−√3π})^{−1/2}. `xm_xp_bounds`: 0.0656 < x₋ < 0.0658 and 0.9978 < x₊ < 0.9979, from
    230 < e^{√3π} < 231 (`exp_sqrt3_pi_bounds`).
 
-Not proved here: Watson's lemma (step (ii)); Darboux's theorem with its O(1/m) remainder (step (iii)); Binet's
-expansion of the prefactor and the radius of its Borel transform (step (iv)). The Euler integral (step (i)) is in
-`DSS/Proposition4Euler.lean`, and the rate O(1/k) of the Gamma ratio and step (iv) at leading order are in
-`DSS/Proposition4Rate.lean`. So eq:prop4 itself is not proved: the file proves the closed forms that step (vi) combines
-and the facts that decide which terms enter.
+Not proved here: Darboux's theorem with its O(1/m) remainder (step (iii)); Binet's expansion of the prefactor and
+the radius of its Borel transform (step (iv)). The Euler integral (step (i)) is in `DSS/Proposition4Euler.lean`,
+Watson's lemma (step (ii)) is in `DSS/Proposition4Watson.lean`, and the rate O(1/k) of the Gamma ratio and step (iv)
+at leading order are in `DSS/Proposition4Rate.lean`. So eq:prop4 itself is not proved: the file proves the closed forms
+that step (vi) combines and the facts that decide which terms enter.
 
 Controls, false statements proved false: `control_product` (the lemma fails at ρ_A = ρ, with a_k = b_k = k!),
 `control_interval` (the hypothesis is not 0.066 < x < 0.998: x = 0.0659 satisfies it), `control_mu_neg` (the weight

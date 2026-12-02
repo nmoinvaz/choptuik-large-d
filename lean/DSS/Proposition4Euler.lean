@@ -23,7 +23,8 @@ every power is Mathlib's principal `cpow`. This file proves:
    a = 0, b = 1, c = 2, z = 0); Euler's formula fails without Re(c − b) > 0 (`control_hcb`, at b = c = 1); the
    binomial series does not sum to (1 + u)^{−a} (`control_sign`, at a = 1, u = 1/2).
 
-Not proved here: Watson's lemma (step (ii)), Darboux's theorem (step (iii)), Binet's series of step (iv).
+Not proved here: Darboux's theorem (step (iii)), Binet's series of step (iv). Watson's lemma (step (ii)) is in
+`DSS/Proposition4Watson.lean`.
 -/
 
 open Complex Filter Topology Set MeasureTheory
