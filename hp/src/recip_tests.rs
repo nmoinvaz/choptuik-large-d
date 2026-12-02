@@ -9,7 +9,7 @@ use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::Fl;
 use crate::lane::{Dc, Dtn, Du, Fu, Fun, Jet, Lane, OJet, Ou, QJet, Qu, F8};
-use crate::model::{mul_recip, recip_int, recip_lane, recip_lane_parts, recip_parts, recip_value, Ctx, RECIP_EXACT, RECIP_MUT_ULP, RECIP_PLANT, SPLIT_MIDDLE};
+use crate::model::{mul_recip, recip_int, recip_parts, recip_value, Ctx, RECIP_EXACT, RECIP_MUT_ULP, RECIP_PLANT, SPLIT_MIDDLE};
 use crate::qd_residual::synth;
 use crate::qv::QV;
 use crate::split_tests::{parts8, planted, rel, rows_differ, session, LANES};
@@ -17,6 +17,7 @@ use multidouble::exact::Dy;
 use multidouble::native::{Oun, OV};
 use multidouble::od::OD;
 use multidouble::precision::{Octo, Quad};
+use multishoot::LaneConst;
 use std::cmp::Ordering;
 
 /// the largest k checked: past the chain's planned horizon orders (ks 626 at D 400, so k <= 627; I966-dh370's
@@ -49,11 +50,11 @@ fn bits(x: &[f64]) -> Vec<u64> {
     x.iter().map(|v| v.to_bits()).collect()
 }
 
-/// The value's parts of every lane of x (`recip_lane_parts::<T>()` of them, read without rounding: an octo-double
+/// The value's parts of every lane of x (`LaneConst::parts::<T>()` of them, read without rounding: an octo-double
 /// lane's eight, a quad-double's four, a double-double's hi and lo, an f64 value's hi), and whether all its other
 /// coefficients (tangents, a jet's orders past 0, an f64 value's lo) are zero
 fn lane_parts<T: Lane>(x: &T) -> ([Vec<f64>; 8], bool) {
-    let np = recip_lane_parts::<T>();
+    let np = LaneConst::parts::<T>();
     let higher = T::NJ.max(T::NTD + 1).max(1 + T::TANGENT as usize);
     let (vals, zero): ([Vec<f64>; 8], bool) = if T::VAL_OD {
         let v = x.coef_od(0).lanes();
@@ -84,7 +85,7 @@ struct LaneCheck {
     /// k whose flag-on 1/k (the product of the constant 1) is not recip_parts(k)'s first parts in every lane, or has
     /// a nonzero other coefficient
     on_bad: usize,
-    /// k whose quad- or octo-double constant (`recip_lane`, lanes that are not jets) is not recip_parts(k)'s parts
+    /// k whose quad- or octo-double constant (multishoot's `LaneConst::lane`, lanes that are not jets) is not recip_parts(k)'s parts
     const_bad: usize,
     /// k whose flag-off 1/k is not recip_int(k)'s parts (zeros past two) in every lane
     off_bad: usize,
@@ -98,7 +99,7 @@ struct LaneCheck {
 fn lane_check<T: Lane>(want: &[[f64; 8]]) -> LaneCheck {
     let (mut ctx, _, _) = synth();
     let one = Fl::<T, 1>::splat(DD::ONE);
-    let np = recip_lane_parts::<T>();
+    let np = LaneConst::parts::<T>();
     let mut c = LaneCheck::default();
     let matches = |x: &T, w: &[f64]| {
         let (v, zero) = lane_parts(x);
@@ -113,7 +114,7 @@ fn lane_check<T: Lane>(want: &[[f64; 8]]) -> LaneCheck {
         c.on_bad += !matches(&on, w) as usize;
         c.on_vs_int += !matches(&on, wi) as usize;
         if (T::VAL_QD || T::VAL_OD) && T::NJ == 0 {
-            c.const_bad += !matches(&recip_lane::<T>(&want[k]), w) as usize;
+            c.const_bad += !matches(&LaneConst(want[k]).lane::<T>(), w) as usize;
         }
         ctx.mutate = RECIP_MUT_ULP;
         c.mut_missed += matches(&mul_recip(&ctx, one, k).0[0], w) as usize;
@@ -129,7 +130,7 @@ fn lane_check<T: Lane>(want: &[[f64; 8]]) -> LaneCheck {
 /// - on every lane type, f64 (F8, Fu, Fun<2>, Dtn<2>), double-double (DV, Du, Dc, Jet<8>), quad-double (QV, Qu,
 ///   QJet<8>) and octo-double (OV, Ou, Oun<2>, OJet<8>), the flag-on product of the constant 1 and 1/k is
 ///   recip_parts(k)'s first parts (8, 4, 2 or the hi alone) bit for bit in every lane, its other coefficients zero,
-///   at every k; the quad- and octo-double constants of `recip_lane` are those parts too;
+///   at every k; the quad- and octo-double constants of `LaneConst::lane` are those parts too;
 /// - with the flag off the same product is recip_int(k)'s two parts, zeros past them, bit for bit at every k.
 ///
 /// Controls, which must fail: RECIP_MUT_ULP (the last part one ulp up) on every lane at every k; recip_int widened

@@ -26,9 +26,8 @@ use crate::field::FieldSolve;
 use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::{ld_for, DDLu};
-use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, recip_lane, recip_lane_parts, resid_d, series_scale, Ctx, HPrep, JAC_MUT_TANGENT_ORDER};
+use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, resid_d, series_scale, Ctx, HPrep, JAC_MUT_TANGENT_ORDER};
 use crate::team::{Slots, Team, TeamRef};
-use crate::qd::QD;
 use multidouble::od::OD;
 use crate::qv::QV;
 use multidouble::dual::Param;
@@ -38,7 +37,7 @@ use multidouble::precision::Precision;
 use multidouble::simd::Simd;
 use multidouble::series::{Relaxed, RELAXED_MUT_DROP};
 use multishoot::periodic::Parity;
-use multishoot::{Equations, ExtraRow, Rate, Shooting, Work};
+use multishoot::{Equations, ExtraRow, LaneConst, Rate, Shooting, Work};
 use std::cell::RefCell;
 
 /// scratch series of the Taylor recursion: B, a^2, q, p^2 + m^2, p^2 - m^2, G, p_th, m_th, x (x - c), x (x + c)
@@ -367,7 +366,7 @@ pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: 
     // step's coefficients carry a 1e-32 rounding that moves with x0, which the near-null top harmonics turn into
     // about 5e-20 in Delta at D 300 as the steps move (#1098, I1098-dh610/budget300)
     let exact = ctx.exact_recip == crate::model::RECIP_EXACT;
-    let inv_x0c = Cst::of(OD::ONE / OD::from_f64(x0));
+    let inv_x0c = Cst::new(OD::ONE / OD::from_f64(x0));
     let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE];
     let one = Fl::<T, B>::splat(DD::ONE);
     let mut iw0 = Fl::<T, B>::zero();
@@ -501,7 +500,7 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
         let mu22 = T::P::from_f64(kf - 1.0) + nh;
         if exact {
             let km1 = OD::from_f64(kf - 1.0);
-            let ideld = Cst::of(OD::ONE / (-(km1 * (km1 + n_od))));
+            let ideld = Cst::new(OD::ONE / (-(km1 * (km1 + n_od))));
             pp[k] = ideld.mul((r4.mulp(mu12) - r3.mulp(mu22)) * invc);
             mm[k] = ideld.mul((r3.mulp(mu21) - r4.mulp(mu11)) * invc);
         } else {
@@ -632,47 +631,10 @@ pub fn horizon_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, pre
 
 /// A constant of the Moebius series in the lane's own precision: its octo-double parts, applied as `mul_recip` applies
 /// 1/k (the f64 and double-double lanes the leading pair, the quad- and octo-double lanes their own rounding, a jet
-/// coefficient by coefficient). The series' constants (t_l, 1/(1 + a), h, e, z's coefficients) are not exact in
-/// double-double, so a lane's double-double parameters (`Lane::P`) would cap them at 1e-32.
-#[derive(Clone, Copy)]
-struct Cst([f64; 8]);
-
-impl Cst {
-    fn of(v: OD) -> Self {
-        Cst(v.x)
-    }
-    fn mul<T: Lane, const B: usize>(&self, x: Fl<T, B>) -> Fl<T, B> {
-        let r = &self.0;
-        let np = recip_lane_parts::<T>();
-        if np <= 2 {
-            return x.muls(DD { hi: r[0], lo: r[1] });
-        }
-        if T::NJ == 0 {
-            return x.mul_t(recip_lane::<T>(r));
-        }
-        let mut y = x;
-        if T::VAL_OD {
-            let c = OV::splat(OD { x: *r });
-            for (yb, xb) in y.0.iter_mut().zip(&x.0) {
-                for i in 0..T::NJ {
-                    yb.set_coef_od(i, xb.coef_od(i) * c);
-                }
-            }
-        } else {
-            let c = QV::splat(QD { x: [r[0], r[1], r[2], r[3]] });
-            for (yb, xb) in y.0.iter_mut().zip(&x.0) {
-                for i in 0..T::NJ {
-                    yb.set_coef_qd(i, xb.coef_qd(i) * c);
-                }
-            }
-        }
-        y
-    }
-    /// x plus the constant
-    fn add<T: Lane, const B: usize>(&self, x: Fl<T, B>) -> Fl<T, B> {
-        x + Fl::<T, B>([recip_lane::<T>(&self.0); B])
-    }
-}
+/// coefficient by coefficient; multishoot's `LaneConst`). The series' constants (t_l, 1/(1 + a), h, e, z's
+/// coefficients) are not exact in double-double, so a lane's double-double parameters (`Lane::P`) would cap them at
+/// 1e-32.
+type Cst = LaneConst;
 
 /// sum_{j=0..k} s_j y_{k-j}, s a series of constants
 fn cvs<T: Lane, const B: usize>(s: &[Cst], y: &[Fl<T, B>], k: usize) -> Fl<T, B> {
@@ -747,17 +709,17 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     let tso = (o1 - zl) / (o1 + ao * zl);
     let ioo = o1 / tso;
     let ia1o = o1 / (o1 + ao);
-    let ts = Cst::of(tso);
-    let hh = [Cst::of(ia1o), Cst::of((ao - o1) * ia1o * tso), Cst::of(-(ao * ia1o * tso * tso))];
-    let hneg = [Cst::of(-ia1o), Cst::of(-((ao - o1) * ia1o * tso)), Cst::of(ao * ia1o * tso * tso)];
-    let eneg = [Cst::of(-ia1o), Cst::of(OD::from_f64(2.0) * ia1o * tso), Cst::of(-(ia1o * tso * tso))];
-    let two_h0 = Cst::of(OD::from_f64(2.0) * ia1o);
-    let mts2 = Cst::of(-(tso * OD::from_f64(0.5)));
-    let io = Cst::of(ioo);
-    let two_io = Cst::of(OD::from_f64(2.0) * ioo);
-    let m2io = Cst::of(-(OD::from_f64(2.0) * ioo));
+    let ts = Cst::new(tso);
+    let hh = [Cst::new(ia1o), Cst::new((ao - o1) * ia1o * tso), Cst::new(-(ao * ia1o * tso * tso))];
+    let hneg = [Cst::new(-ia1o), Cst::new(-((ao - o1) * ia1o * tso)), Cst::new(ao * ia1o * tso * tso)];
+    let eneg = [Cst::new(-ia1o), Cst::new(OD::from_f64(2.0) * ia1o * tso), Cst::new(-(ia1o * tso * tso))];
+    let two_h0 = Cst::new(OD::from_f64(2.0) * ia1o);
+    let mts2 = Cst::new(-(tso * OD::from_f64(0.5)));
+    let io = Cst::new(ioo);
+    let two_io = Cst::new(OD::from_f64(2.0) * ioo);
+    let m2io = Cst::new(-(OD::from_f64(2.0) * ioo));
     // 1/(2 io h_0) = (1 + a) t_l / 2
-    let iq = Cst::of((o1 + ao) * tso * OD::from_f64(0.5));
+    let iq = Cst::new((o1 + ao) * tso * OD::from_f64(0.5));
     let ap = T::P::from_f64(ctx.hmob);
     let ks = ctx.ks;
     let len = ks + 3;
@@ -767,7 +729,7 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     let amo = if ctx.mutate == FS_MUT_MOBIUS { -ao } else { ao };
     let zcauchy = ctx.mutate == FS_ZCAUCHY;
     let rzo = if ctx.mutate == FS_MUT_ZREC { (amo * tso) * (o1 + OD::from_f64(2f64.powi(-60))) } else { amo * tso };
-    let rz = Cst::of(rzo);
+    let rz = Cst::new(rzo);
     // the order-k coefficient of z W from W_k, W_(k-1) and z W's order k - 1
     let zrec = |w: &dyn std::ops::Index<usize, Output = Fl<T, B>>, zw: &Hist<T, B>, k: usize| -> Fl<T, B> {
         if k == 0 {
@@ -777,14 +739,14 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         }
     };
     let zs: Vec<Cst> = if zcauchy {
-        let mut v = vec![Cst::of(o1); len];
+        let mut v = vec![Cst::new(o1); len];
         if len > 1 {
             let mut zj = -((o1 + amo) * tso);
-            v[1] = Cst::of(zj);
+            v[1] = Cst::new(zj);
             let r = -(amo * tso);
             for item in v.iter_mut().take(len).skip(2) {
                 zj = zj * r;
-                *item = Cst::of(zj);
+                *item = Cst::new(zj);
             }
         }
         v
