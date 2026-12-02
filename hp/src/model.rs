@@ -29,9 +29,10 @@ use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
 use multidouble::field::{cs_at, cs_lane_into, cs_w_at, cs_w_lane_into};
-use multidouble::native::{Dtn, Oun, OV};
+use multidouble::native::{Dtn, OV};
 use multidouble::od::OD;
-use multidouble::precision::{Double, Precision};
+use multidouble::precision::{Double, Octo, Precision};
+use multisolver::Problem;
 use multidouble::simd::Native;
 use multishoot::jacobian::Seed;
 use multishoot::control::Control;
@@ -2035,57 +2036,25 @@ pub fn jacobian_in<P: Precision<Native>, const B: usize>(ctx: &Ctx<B>, z: &[&[f6
     ctx.shooting_in::<P>().jacobian::<P>(z, par)
 }
 
-/// The octo-double exact Jacobian with n tangents per evaluation (multishoot's `jacobian_tangents` with multidouble's
-/// `Oun<n>`, n columns of a block from one evaluation, the value formed once for them): bit for bit `jacobian_in`'s at
-/// `Octo`, which n = 1 is. n is 1, 2, 4 or 8.
+/// The octo-double exact Jacobian with n tangents per evaluation (multishoot's `with_tangents`: `jacobian_tangents`
+/// with multidouble's `Oun<n>`, n columns of a block from one evaluation, the value formed once for them): bit for bit
+/// `jacobian_in`'s at `Octo`, which n = 1 is. n is 1, 2, 4 or 8.
 pub fn jacobian_o_tangents<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<(Vec<Vec<f64>>, usize), String> {
-    let sh = ctx.shooting_in::<multidouble::precision::Octo>();
-    jacobian_tangents_on(&sh, z, par, n)
-}
-
-/// `jacobian_o_tangents` on a layout
-fn jacobian_tangents_on<E: Equations<B>, const B: usize>(
-    sh: &Shooting<E, B>,
-    z: &[&[f64]],
-    par: bool,
-    n: usize,
-) -> Result<(Vec<Vec<f64>>, usize), String> {
-    use multidouble::precision::Octo;
-    match n {
-        1 => sh.jacobian::<Octo>(z, par),
-        2 => sh.jacobian_tangents::<Octo, Oun<2>>(z, par),
-        4 => sh.jacobian_tangents::<Octo, Oun<4>>(z, par),
-        8 => sh.jacobian_tangents::<Octo, Oun<8>>(z, par),
-        _ => Err(format!("tangents must be 1, 2, 4 or 8, not {n}")),
-    }
-}
-
-/// The octo-double layout as a problem whose exact Jacobian takes n tangents per evaluation (`jacobian_tangents_on`)
-struct TangentJac<'a, E: Equations<B>, const B: usize> {
-    sh: &'a Shooting<E, B>,
-    n: usize,
-}
-
-impl<E: Equations<B>, const B: usize> multisolver::Problem<multidouble::precision::Octo> for TangentJac<'_, E, B> {
-    fn len(&self) -> usize {
-        self.sh.len()
-    }
-    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<OD>, String> {
-        self.sh.residual::<multidouble::precision::Octo>(z, par)
-    }
-    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
-        jacobian_tangents_on(self.sh, z, par, self.n)
-    }
-}
-
-/// `newton_in` at `Octo` with the Jacobian of `jacobian_o_tangents` (n tangents per evaluation): bit for bit
-/// `newton_in`'s, which n = 1 is
-pub fn newton_o_tangents<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<multisolver::newton::Step<multidouble::precision::Octo>, String> {
-    let sh = ctx.shooting_in::<multidouble::precision::Octo>();
+    let sh = ctx.shooting_in::<Octo>();
     if n == 1 {
-        return sh.newton_step::<multidouble::precision::Octo>(z, par);
+        return sh.jacobian::<Octo>(z, par);
     }
-    multisolver::newton::newton_step::<multidouble::precision::Octo, _>(&TangentJac { sh: &sh, n }, z, par)
+    Problem::<Octo>::jacobian(&sh.with_tangents(n)?, z, par)
+}
+
+/// `newton_in` at `Octo` with the Jacobian of `jacobian_o_tangents` (n tangents per evaluation, multishoot's
+/// `with_tangents`): bit for bit `newton_in`'s, which n = 1 is
+pub fn newton_o_tangents<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], par: bool, n: usize) -> Result<multisolver::newton::Step<Octo>, String> {
+    let sh = ctx.shooting_in::<Octo>();
+    if n == 1 {
+        return sh.newton_step::<Octo>(z, par);
+    }
+    multisolver::newton::newton_step::<Octo, _>(&sh.with_tangents(n)?, z, par)
 }
 
 /// The Newton step in P at z: dz = -J^-1 F in PARTS parts, F, the dense LU in P and the seconds of the residual, the
