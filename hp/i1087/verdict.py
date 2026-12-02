@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#1087: the posted criteria for the full solves at D 263, 265.08 and 267, applied to their records and singular values.
 
-    cd hp && python3 i1087/verdict.py RAW/I1087-mm5 [--mutate none|delta|sigma|gain|kstar|force] [--csv OUT.csv]
+    cd hp && python3 i1087/verdict.py RAW/I1087-mm5 [--mutate none|delta|sigma|gain|kstar|kf3|force] [--csv OUT.csv]
 
 Reads RAW/I1087-mm5/predict/predict.csv (the ladder fit's prediction and its bar E, posted before the runs), and for each D
 D<D>/record.jsonl (ladder_record.py: Delta, err_sum, F_check), D<D>/run.log ("kstar rc N") and D<D>/sv/sv.csv (sv.py: gain,
@@ -10,10 +10,13 @@ sigma1.., converged). Criteria, as posted on #1087:
   delta      |Delta_solve - Delta_pred| <= E + err_sum at each D
   sigma1     sigma_1(265.08) >= 1/3 sqrt(sigma_1(263) sigma_1(267))
   gain       gain(265.08) <= 3 sqrt(gain(263) gain(267))
+Then the kfreeze-3 read (supplementary, its expectation posted on #1087 before the D 263 and D 267 runs ended), from
+D<D>/sv/sv_kf3.csv when present: gain within 10% of 1.17e9, sigma_1 and sigma_2 within 10% of 3.6e-10 (arm M's range), and
+sigma_3 (the mode that carries Delta) within a factor 2 of its value at 265.08.
 Prints each as OK or BAD against its stated bound, then the verdict: all OK = the wall is not in the continuum (it belongs to
 the held system's discretization), any BAD = the wall is in the continuum. Exit 0 when all OK, 1 otherwise.
 Controls (each must flip its criterion to BAD): --mutate delta (Delta at 265.08 +1e-18), sigma (sigma_1 there x 0.01), gain
-(gain there x 100), kstar (rc 1); force (every criterion's bound x 0, a check that BAD is reported and the exit code is 1).
+(gain there x 100), kstar (rc 1), kf3 (the kfreeze-3 sigma_3 there x 0.01); force (every criterion's bound x 0, a check that BAD is reported and the exit code is 1).
 """
 import csv
 import json
@@ -37,7 +40,11 @@ def load(raw, d):
     log = open(os.path.join(raw, f"D{d}", "run.log")).read()
     rc = re.findall(r"kstar rc (\d+)", log)
     sv = list(csv.DictReader(open(os.path.join(raw, f"D{d}", "sv", "sv.csv"))))[-1]
-    return dict(Delta=mp.mpf(r["Delta"]), err_sum=float(r["err_sum"]), F=float(r["F_check"]), prec=r["F_check_precision"],
+    f3 = os.path.join(raw, f"D{d}", "sv", "sv_kf3.csv")
+    k3 = list(csv.DictReader(open(f3)))[-1] if os.path.exists(f3) else None
+    return dict(kf3=None if k3 is None else dict(gain=float(k3["gain"]), s1=float(k3["sigma1"]), s2=float(k3["sigma2"]),
+                                                 s3=float(k3["sigma3"]), conv=k3["converged"] == "True", kf=k3["kfreeze"]),
+                Delta=mp.mpf(r["Delta"]), err_sum=float(r["err_sum"]), F=float(r["F_check"]), prec=r["F_check_precision"],
                 kstar_rc=int(rc[-1]) if rc else None, gain=float(sv["gain"]), sigma1=float(sv["sigma1"]),
                 sv_conv=sv["converged"] == "True", sv_state=sv["state"])
 
@@ -66,6 +73,8 @@ def main(argv):
         mid["gain"] *= 100
     if mut == "kstar":
         mid["kstar_rc"] = 1
+    if mut == "kf3" and mid["kf3"]:
+        mid["kf3"]["s3"] *= 0.01
     f = 0.0 if mut == "force" else 1.0
     rows, bad = [], 0
 
@@ -93,6 +102,14 @@ def main(argv):
     gb = f * 3 * math.sqrt(pts["263"]["gain"] * pts["267"]["gain"])
     crit("gain", "265.08", f"{g:.4e}", f"<= {gb:.4e}", g <= gb if f else False,
          f"(263 {pts['263']['gain']:.3e}, 267 {pts['267']['gain']:.3e})")
+    if all(pts[d]["kf3"] for d in DS):
+        for d in DS:
+            k = pts[d]["kf3"]
+            crit("kf3 gain", d, f"{k['gain']:.4e}", "1.17e9 +-10%", f * 0.9 * 1.17e9 <= k["gain"] <= 1.1 * 1.17e9 if f else False)
+            crit("kf3 s1,s2", d, f"{k['s1']:.3e} {k['s2']:.3e}", "3.6e-10 +-10%",
+                 all(0.9 * 3.6e-10 <= x <= 1.1 * 3.6e-10 for x in (k["s1"], k["s2"])) if f else False)
+            r3 = k["s3"] / pts["265.08"]["kf3"]["s3"]
+            crit("kf3 s3", d, f"{k['s3']:.4e} ({r3:.3f}x)", "0.5x .. 2x of 265.08", 0.5 <= r3 <= 2 if f else False)
     print(("ALL OK" if not bad else f"{bad} BAD") + f"  (mutate {mut})")
     if out:
         with open(out, "w", newline="") as fh:
