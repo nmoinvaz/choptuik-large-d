@@ -15,14 +15,26 @@ chord Jacobian):
   (at a predicted start) the null directions are no longer null, and rD there means nothing (pilot, NEG_N.md 2.7);
 - dD_free: the Delta component of one free Newton step (the full Jacobian's strong subspace, s >= --tau_free s_max)
   from the pinned state: about Delta_root - Delta_series once rD is above the floor, and noise below it.
-A point whose pinned solve stays above --facc is retried with de halved, at most twice; then the march stops
-(why = pin_fail), and the free solves (negn_march.py at / fix with --jstep) take over.
+Delta in this march is #1098's series, an input: nothing in it is a result about Delta. Its outputs are where Delta
+becomes visible and the states there.
+
+Visibility bar: Delta is visible at a point when rD >= --vis_bar (1e-12, about 5e3 times the largest floor value of
+the difference Jacobian at step 1e-8, 1.8e-16; a free solve then fixes Delta to about 1e-26 / rD). The march stops at
+the first visible point (why = visible), and the free solves (negn_march.py at / fix with --jstep) take over. A point
+whose pinned solve stays above --facc is retried with de halved, at most twice; then the march stops (why = pin_fail).
+Every pinned solve is a row of OUT/<tag>.csv (n, rD, max|F|, the pinned Delta, ...).
+
+--check STATE --shift X: one pinned solve at a stored state with Delta = Delta(state) + X, judged by the bar; exit 0 if
+visible, 1 if not. The controls: an e > 0 solve (Delta determined) must pass, and a state on the n < 0 family (Delta
+free, NEG_N.md 2.7) must fail.
 
     python3 negn_pin.py OUT --series real_D16x.json --src fix1 --e0 -0.01384 --e_stop -0.045 --de 2.5e-3 --tag pin
+    python3 negn_pin.py OUT --check OUT/pts/fix1_0004_z0.npz --shift 1e-4 --tag check
 """
 import argparse
 import json
 import os
+import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -34,7 +46,7 @@ import numpy as np  # noqa: E402
 import ddarr as Q  # noqa: E402
 from negn_cont import poly_predict  # noqa: E402
 from negn_dd import Jac, ProblemDD  # noqa: E402
-from negn_march import all_states, dd_scalar, logger, make, save_state  # noqa: E402
+from negn_march import all_states, dd_scalar, load_state, logger, make, save_state  # noqa: E402
 
 mp.mp.dps = 40
 
@@ -111,39 +123,87 @@ def pinned_solve(prob, jac, z, e_dd, d_pin, a, log, fac=None):
     return z, nF, info, fac
 
 
+CSV_COLS = ["tag", "step", "accepted", "e", "n", "kr", "Delta_in", "maxF", "rD", "vis_bar", "visible", "n_null",
+            "s_max", "s_min", "dD_free", "code"]
+
+
+def csv_row(path, **kw):
+    new = not os.path.exists(path)
+    with open(path, "a") as fh:
+        if new:
+            fh.write(",".join(CSV_COLS) + "\n")
+        fh.write(",".join(str(kw.get(c, "")) for c in CSV_COLS) + "\n")
+
+
+def code_id():
+    try:
+        return subprocess.run(["git", "-C", HERE, "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True,
+                              timeout=20).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def row(a, step, accepted, e_t, kr, d_pin, nF, info, code):
+    return dict(tag=a.tag, step=step, accepted=int(accepted), e=repr(float(e_t)), n="%.6f" % (1.0 / float(e_t)),
+                kr=kr, Delta_in=mp.nstr(d_pin, 22), maxF="%.3e" % nF, rD="%.3e" % info["rD"], vis_bar=a.vis_bar,
+                visible=int(info["rD"] >= a.vis_bar), n_null=info["n_null"], s_max="%.3e" % info["s_max"],
+                s_min="%.3e" % info["s_low"][-1], dD_free="%.3e" % info["dD_free"], code=code)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--series", required=True)
+    ap.add_argument("--series")
     ap.add_argument("--kmax", type=int, default=13)
     ap.add_argument("--src", default="fix1")
-    ap.add_argument("--e0", type=float, required=True, help="start from the src state nearest this e")
-    ap.add_argument("--e_stop", type=float, required=True)
+    ap.add_argument("--e0", type=float, help="start from the src state nearest this e")
+    ap.add_argument("--e_stop", type=float)
     ap.add_argument("--de", type=float, default=2.5e-3)
     ap.add_argument("--pdeg", type=int, default=1)
     ap.add_argument("--jstep", type=float, default=1e-8)
     ap.add_argument("--tau", type=float, default=1e-9)
     ap.add_argument("--tau_free", type=float, default=1e-13)
     ap.add_argument("--null_tol", type=float, default=1e-14)
+    ap.add_argument("--vis_bar", type=float, default=1e-12)
     ap.add_argument("--tol", type=float, default=1e-25)
     ap.add_argument("--facc", type=float, default=1e-20)
     ap.add_argument("--its", type=int, default=30)
     ap.add_argument("--refresh", type=int, default=2)
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--tag", default="pin")
+    ap.add_argument("--csv", default=None)
+    ap.add_argument("--check", default=None, help="one pinned solve at this stored state, judged by the bar")
+    ap.add_argument("--shift", type=float, default=0.0, help="with --check: Delta(state) + shift")
     ap.add_argument("--mutate_series", type=float, default=0.0, help="control: pin to series + this")
     a = ap.parse_args()
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, a.tag + ".jsonl"))
-    A = load_series(a.series, a.kmax)
+    csv_path = a.csv or os.path.join(a.out, a.tag + ".csv")
+    code = code_id()
     iD = prob.iD
+    if a.check:
+        z, e_dd, kr = load_state(a.check)
+        prob.kr = kr
+        jac = Jac(prob, a.procs, rel=a.jstep)
+        d_pin = prob.delta(z) + a.shift
+        log(json.dumps(dict(check=os.path.basename(a.check), e=float(e_dd[0]), shift=a.shift, jstep=a.jstep,
+                            vis_bar=a.vis_bar, code=code)))
+        z, nF, info, _ = pinned_solve(prob, jac, z, e_dd, d_pin, a, log)
+        jac.close()
+        vis = info["rD"] >= a.vis_bar
+        log(json.dumps(dict(check_done=os.path.basename(a.check), F=nF, visible=vis, **info)))
+        csv_row(csv_path, **row(a, 0, True, e_dd[0], kr, d_pin, nF, info, code))
+        print("%s: rD %.2e, bar %.0e: %s" % (os.path.basename(a.check), info["rD"], a.vis_bar,
+                                             "visible (PASS)" if vis else "not visible (FAIL)"))
+        sys.exit(0 if vis else 1)
+    A = load_series(a.series, a.kmax)
     sgn = 1.0 if a.e_stop > a.e0 else -1.0
     st = [s for s in all_states(a.out, a.src.split(",")) if sgn * (s[0] - a.e0) <= 1e-15]
     st.sort(key=lambda s: sgn * s[0])  # in the march's direction; the last is the start
     pts = [(s[0], (s[2][0][:iD + 1].copy(), s[2][1][:iD + 1].copy())) for s in st]
     log(json.dumps(dict(pin_start=os.path.basename(st[-1][1]), e=pts[-1][0], n_src=len(pts), e_stop=a.e_stop,
                         de=a.de, pdeg=a.pdeg, jstep=a.jstep, tau=a.tau, facc=a.facc, kmax=a.kmax,
-                        mutate_series=a.mutate_series)))
+                        vis_bar=a.vis_bar, mutate_series=a.mutate_series, code=code)))
     jac = Jac(prob, a.procs, rel=a.jstep)
     e_cur, de, step, why, tries, fac = pts[-1][0], a.de, 0, "e_stop", 0, None
     while sgn * (a.e_stop - e_cur) > 1e-15:
@@ -157,9 +217,11 @@ def main():
         z0 = prob.switch_kr(Q.dd(zt), e_dd, ProblemDD.kr_for(e_t))
         d_pin = series(A, e_t) + a.mutate_series
         z, nF, info, fac_new = pinned_solve(prob, jac, z0, e_dd, d_pin, a, log, fac)
-        if not nF <= a.facc:
+        ok = nF <= a.facc
+        csv_row(csv_path, **row(a, step + 1 if ok else "", ok, e_t, prob.kr, d_pin, nF, info, code))
+        if not ok:
             tries += 1
-            log(json.dumps(dict(pin_retry=e_t, F=nF, de=de, tries=tries)))
+            log(json.dumps(dict(pin_retry=e_t, F=nF, de=de, tries=tries, **info)))
             if tries > 2:
                 why = "pin_fail"
                 break
@@ -170,9 +232,14 @@ def main():
         fac = fac_new
         save_state(a.out, a.tag, step, 0, z, e_dd, prob.kr)
         pts.append((e_t, (z[0][:iD + 1].copy(), z[1][:iD + 1].copy())))
-        log(json.dumps(dict(pin=step, e=e_t, n=1.0 / e_t, kr=prob.kr, Delta=mp.nstr(d_pin, 22), F=nF, **info)))
+        vis = info["rD"] >= a.vis_bar
+        log(json.dumps(dict(pin=step, e=e_t, n=1.0 / e_t, kr=prob.kr, Delta=mp.nstr(d_pin, 22), F=nF, visible=vis,
+                            **info)))
         e_cur = e_t
         de = a.de
+        if vis:
+            why = "visible"
+            break
     jac.close()
     log(json.dumps(dict(pin_end=e_cur, steps=step, why=why)))
 
