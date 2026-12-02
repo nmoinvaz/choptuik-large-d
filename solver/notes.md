@@ -513,7 +513,8 @@ light ray. Note the factor √(2π) between the simulation's field (G = 1) and t
 - All points 10-60: 1/D and 1/n degree 16-20 limits 1.643893744-1.643893752 -> Delta_inf = 1.64389375 +- 1e-8,
   omega_inf = 3.82213589 +- 2e-8. Delta(60) = 1.809889459975, predicted from data <= 56.3 as 1.8098894599746.
   Extrapolations: Delta(70) = 1.78693476494 (all models within 1e-11), Delta(100) = 1.7450264844 (2e-8 incl.
-  half-integer series), Delta(1000) = 1.65424086 (analytic; half-integer 1.6542 .. 1.671).
+  half-integer series), Delta(1000) = 1.65424086 (analytic; half-integer 1.6542 .. 1.671). The full solve at D 1000
+  (hp/data/delta_all.csv, kind direct) gives 1.654240854146, 5.9e-9 below this extrapolation, which quoted no bar.
 - Candidates (hp/dd_candidates.py, forced 1/D series on 10-45, degree 14-26, held out to 59.8): best 5.4e-11
   (10/9 sqrt(j01/ln3)) .. 4.4e-8 (golden ratio) vs free 4.7e-13: all ruled out, 110x-92000x. The closed-form search
   (solver/candidates.py) finds nothing in 1.6438936-1.6438939 nor in 1.643890-1.643898.
