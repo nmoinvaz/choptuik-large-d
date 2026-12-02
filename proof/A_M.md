@@ -345,7 +345,8 @@ numerical zero lies inside the enclosure in every coordinate.
 
 **Independent assembly** (`python3 certify_M_recheck.py data/A_M_box_M3_1e-10.json`, `logs/A_M_recheck_M3_1e-10.log`;
 mpmath intervals, its own jump functionals and preconditioner, sharing only the saved Lohner sets): the same verdict and
-margins, and the zero in A ∈ [2.7264758856303206, 2.7264758856314395]. With the jump sign flipped (`--mutate`,
+margins, and the zero near A ≈ [2.7264758856303206, 2.7264758856314395] (printed to nearest: a comparison, not an
+enclosure). With the jump sign flipped (`--mutate`,
 `logs/A_M_recheck_M3_1e-10_mutate.log`) it fails (exit status 1), as it must.
 
 **Controls** (`python3 certify_M.py controls --box=data/A_M_box_M3_1e-10.json`, `logs/A_M_controls_M3_1e-10.log`,

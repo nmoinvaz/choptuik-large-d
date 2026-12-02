@@ -179,7 +179,8 @@ Ranked by weight. None changes the verdict.
 8. **Note**: `export6a` and a resumed run use the box read back from its printed form (radius 1.01×10⁻¹⁰, rounded
    up), slightly larger than the run's box. Every set built from it contains the one built from the true box, so
    both stay valid. No action.
-9. **Note**: A_M2.md and A_M.md say "the new code not reviewed"; the coordinator decides how to change that.
+9. **Note**: A_M2.md and A_M.md said "the new code not reviewed"; both now say it is reviewed in A_M2_review.md
+   (A_M.md's opening, A_M2.md's header, §4 and §6.4).
 
 ## 4. Making it fail: mutations and what they reach
 

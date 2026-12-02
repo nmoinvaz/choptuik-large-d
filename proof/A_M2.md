@@ -18,8 +18,8 @@ Code: [`solver/proof/certify_M2_lohner.py`](../solver/proof/certify_M2_lohner.py
 right-hand side, the second variational series and its remainder, the C² Lohner step),
 [`certify_M2.py`](../solver/proof/certify_M2.py) (the chart, the start data with second derivatives, the run, the
 test, the controls), [`certify_M2_fd.py`](../solver/proof/certify_M2_fd.py) (finite differences of the C¹ numerics:
-independent of the C² code, for the chart, the scale estimates and the control D2). Data and logs:
-`solver/proof/data/A_M2_*`, `solver/proof/logs/A_M2_*`.
+independent of the C² code but not of everything, §5; for the chart, the scale estimates and the control D2). Data and
+logs: `solver/proof/data/A_M2_*`, `solver/proof/logs/A_M2_*`.
 
 Contents
 
@@ -152,9 +152,15 @@ second derivatives along the chart's columns d_k(x) = ∂p/∂x_k over X are
   e_k is read off the lemma's derivative balls at p̂ (start_data_M adds a ball of radius e_k/c to each derivative);
 - the chart term Dy⁺(ξ₀; p(x))·∂²p/∂x_j∂x_k = Dy⁺·(0, Γ_jk) for j, k outer, with the lemma's derivatives over the hull.
 
-As a consistency check the run refuses to start unless this file's Y_N(p̂) and DY_N(p̂)T₀ lie in the lemma's balls at
-p̂ (they differ by η only if the truncation is the same). M = 1 uses `fixed_point_M.start_data_M` with M = 1 and the
-plain splitting, which is fixed_point.py exactly (`fixed_point_M.py --check-m1`); M ≥ 3 the diag splitting, as A_M.md.
+As a consistency check the run refuses to start unless this file's Y_N(p̂) and DY_N(p̂)T₀ overlap the lemma's balls at
+p̂ (`overlaps`, not containment: both balls enclose the same numbers up to η, and at M = 5 η at p̂ is below the
+rounding, so both radii are about 10⁻⁹⁵ and containment would compare rounding paths, not truncations). The check
+catches a different truncation N or a wrong term of the recursion above that level, and cannot see a difference below
+it. The proof needs this file's Y_N to be the lemma's Y_N exactly, since D²η is bounded for the lemma's η = y⁺ − Y_N.
+That rests on reading: `certify_M_sys.series_generic_M` and `fixed_point_M.series_jet_M` are the same recursion over the
+same j < N terms, line by line, and the two series at p̂ are 1×10⁻⁷⁵ apart at 256 bits (A_M2_review.md §2 and issue 5).
+The overlap is a guard, not the proof of that equality. M = 1 uses `fixed_point_M.start_data_M` with M = 1 and the plain
+splitting, which is fixed_point.py exactly (`fixed_point_M.py --check-m1`); M ≥ 3 the diag splitting, as A_M.md.
 
 ## 3. Scale estimates
 
@@ -225,6 +231,13 @@ python3 certify_M2.py d2check --box=S/chart.json --fd=data/A_M2_fd_M5.json      
 python3 certify_M2.py d2check --box=data/A_M2_box_M5_1e-11_mut_lin2.json --fd=data/A_M2_fd_M5.json          # exit 1
 ```
 
+What D2's finite differences share with the certificate: `certify_M_sys.SysM` (the equations), `certify_M_lohner`'s
+Taylor integrator (the C¹ run that `certify_M2_fd.py` differences, through `certify_M.numerics_point`), and the start
+series recursion `certify_M_sys.series_generic_M` (which `series2` uses too). `d2check` also converts the differences to
+the run's second-order chart with the run's own ℓV₀ and Γ (`assemble`'s LV0). What it does not share: the second
+variation `secondvar`, the C² Lohner step, the start data's second derivatives and the assembly of Yℓ W(X). So D2 checks
+those, not the equations, the first-order integrator or the start series.
+
 A control that fires on the clean run stops the work until its cause is known; no threshold is loosened.
 
 ## 6. Results
@@ -294,9 +307,9 @@ h = 10⁻⁶ run, outside the midpoint form's range, §6.3).
 | | M = 3, h = 10⁻⁸, the chart term of the start data dropped (`_mut_chart.log`) | fail (worst ratio 1.4×10³, midpoint ratio 5.5×10¹³, exit 1) | fail |
 | Krawczyk C0–C8, C6b | M = 1, h = 10⁻⁶ (`logs/A_M2_controls_M1_1e-6.log`) | all as expected (no C8 at M = 1) | as A_M.md §5 |
 | | M = 3, h = 10⁻⁸ (`logs/A_M2_controls_M3_1e-8.log`) | all as expected | as A_M.md §5 |
-| recheck (mpmath) | M = 1, h = 10⁻⁶ (`logs/A_M2_recheck_M1_1e-6.log`) | pass, margins 1.000, 1.000; A ∈ [2.5421480475422, 2.5421480476910] | the same verdict |
+| recheck (mpmath) | M = 1, h = 10⁻⁶ (`logs/A_M2_recheck_M1_1e-6.log`) | pass, margins 1.000, 1.000; A ≈ [2.5421480475422, 2.5421480476910] (printed to nearest) | the same verdict |
 | | the same, jump sign flipped (`_mutate.log`) | fail (exit 1) | fail |
-| | M = 3, h = 10⁻⁸ (`logs/A_M2_recheck_M3_1e-8.log`) | pass, margins 1.000 (all four); A ∈ [2.7264758856308, 2.7264758856310] | the same verdict |
+| | M = 3, h = 10⁻⁸ (`logs/A_M2_recheck_M3_1e-8.log`) | pass, margins 1.000 (all four); A ≈ [2.7264758856308, 2.7264758856310] (printed to nearest) | the same verdict |
 | | the same, jump sign flipped (`_mutate.log`) | fail (exit 1) | fail |
 
 **The midpoint form of D2.** At M = 1, h = 10⁻⁶ the radius of YℓW(X) (about 20) is as large as the second derivatives
@@ -350,9 +363,10 @@ largest pair term is 6.1×10⁻⁴.
 > B₃ ∈ [0.149203574911447, 0.149203574911448], C₃ ∈ [0.0147190524902513, 0.0147190524902514],
 > B₅ ∈ [0.00840534690576166, 0.00840534690576167], C₅ ∈ [0.00147034518159157, 0.00147034518159158].
 
-The recheck prints these endpoints rounded to nearest, not outward (A_M2_review.md, issue 6), so each is within half a
-unit of its last digit. Rounded outward one digit shorter: A ∈ [2.7185791892117, 2.7185791892118] and ω/ω∞ ∈
-[0.99922840320656, 0.99922840320657].
+The intervals the recheck prints (`certify_M_recheck.py`, §6.3 and the log of this section) are mpmath's `nstr` rounded
+to nearest, not outward (A_M2_review.md, issue 6): approximate to half a unit of their last digit, so comparisons with
+the certified intervals above, not enclosures. The certified intervals are certify_M2.py's, with endpoints rounded
+outward.
 
 The axis-aligned hull of p(X) has half-widths 1.0×10⁻¹⁰, 1.0×10⁻¹⁰, 4.1×10⁻¹¹, 4.6×10⁻¹², 4.4×10⁻¹², 8.2×10⁻¹³ (the
 krawczyk log). The refined numerical centre lies inside the enclosure.
@@ -361,8 +375,9 @@ krawczyk log). The refined numerical centre lies inside the enclosure.
 (`logs/A_M2_controls_M5_1e-10.log`, exit 0): C1, C2 fail by relative margins of order −10⁹ in every row, C5 by −1.00
 in A, C7 by −10³, C8 by −1.11 in B₃; the null mutations C3, C4 pass with the clean margins and overlapping
 enclosures; the planted interior zeros C6 and C6b pass (0.50–0.70 and 0.44–0.50). The independent assembly
-(`logs/A_M2_recheck_M5_1e-10.log`, mpmath) gives the same verdict and margins and the zero in
-A ∈ [2.7185791892113759, 2.7185791892121089]; with the jump sign flipped (`_mutate.log`) it fails (exit 1).
+(`logs/A_M2_recheck_M5_1e-10.log`, mpmath) gives the same verdict and margins and the zero near
+A ≈ [2.7185791892113759, 2.7185791892121089] (printed to nearest: a comparison, not an enclosure); with the jump sign
+flipped (`_mutate.log`) it fails (exit 1).
 **hier.py's zeros** (same krawczyk log): both solves stored in certify_M.py (`HIER[5]`) lie in the hull of p(X), and
 agree with the certified zero within 3× their spread in every coordinate (|difference| ≤ 1.81×10⁻¹¹ in A against a
 spread of 1.7×10⁻¹¹); with them moved by 100× their spread (`--mutate=hier`, `logs/A_M2_hier_M5_1e-10_mutate.log`)
