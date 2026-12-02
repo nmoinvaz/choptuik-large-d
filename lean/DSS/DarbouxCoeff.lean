@@ -472,4 +472,245 @@ lemma Ser.boundary {R σ : ℝ} {c : ℕ → ℂ} {F : ℂ → ℂ} {b : ℂ} (h
     ((hF t (mem_ball_zero_iff.1 ht)).2.tsum_eq).symm
   exact tendsto_nhds_unique h1 (h2.congr' heq)
 
+/-! ## 5. Darboux's theorem -/
+
+lemma not_int {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (k : ℤ) : x ≠ k := by
+  rintro rfl
+  have h0' : (0 : ℤ) < k := by exact_mod_cast h0
+  have h1' : k < 1 := by exact_mod_cast h1
+  omega
+
+/-- For 0 < Re α < 1, α − j is no pole: α − j − 1 + m ≠ 0. -/
+lemma hc_sub {α : ℂ} (h0 : 0 < α.re) (h1 : α.re < 1) (j m : ℕ) : α - j - 1 + m ≠ 0 := by
+  intro h
+  have hre := congrArg Complex.re h
+  simp only [add_re, sub_re, one_re, natCast_re, zero_re] at hre
+  exact not_int h0 h1 ((j : ℤ) + 1 - m) (by push_cast; linarith)
+
+/-- 1 − z lies in the slit plane for ‖z‖ = 1, z ≠ 1. -/
+lemma one_sub_mem_slitPlane {z : ℂ} (hz : ‖z‖ = 1) (h1 : z ≠ 1) : 1 - z ∈ slitPlane := by
+  rw [mem_slitPlane_iff]
+  by_cases him : z.im = 0
+  · left
+    have hre : |z.re| = 1 := by rw [← hz]; exact Complex.abs_re_eq_norm.2 him
+    have hne : z.re ≠ 1 := fun h => h1 (Complex.ext (by simp [h]) (by simp [him]))
+    rcases (abs_eq zero_le_one).1 hre with h | h
+    · exact absurd h hne
+    · simp only [sub_re, one_re, h]; norm_num
+  · right
+    simpa using him
+
+/-- (a/(a − b))³ (1 − b/a)^{−(α − 3)} = (1 − b/a)^{−α}. -/
+lemma lam_cube {a b α : ℂ} (ha : a ≠ 0) (hab : a ≠ b) :
+    (a / (a - b)) ^ 3 * (1 - b / a) ^ (-(α - 3)) = (1 - b / a) ^ (-α) := by
+  have hw : 1 - b / a ≠ 0 := by
+    rw [one_sub_div ha]; exact div_ne_zero (sub_ne_zero.2 hab) ha
+  have hl : a / (a - b) = (1 - b / a)⁻¹ := by rw [one_sub_div ha, inv_div]
+  rw [hl, show -(α - 3) = -α + ((3 : ℕ) : ℂ) by push_cast; ring, cpow_add _ _ hw, cpow_natCast,
+    inv_pow, mul_left_comm, inv_mul_cancel₀ (pow_ne_zero 3 hw), mul_one]
+
+/-- The cube of λ(1 − τ/a) + μ(1 − τ/b) = 1, written out in any commutative ring. -/
+lemma cube_identity {S : Type*} [CommRing S] {L M Ua Ub Ba0 Ba1 Ba2 Ba3 Bb0 Bb1 Bb2 Bb3 Eps Da Db Sa Sb : S}
+    (hPQ : L * Ua + M * Ub = 1)
+    (ha1 : Ua * Ba0 = Ba1) (ha2 : Ua * Ba1 = Ba2) (ha3 : Ua * Ba2 = Ba3)
+    (hb1 : Ub * Bb0 = Bb1) (hb2 : Ub * Bb1 = Bb2) (hb3 : Ub * Bb2 = Bb3)
+    (hGa : Ub * Da = Ba3 * Eps - Sa) (hGb : Ua * Db = Bb3 * Eps - Sb) :
+    Ba0 * Bb0 * Eps = L ^ 3 * Sa * Bb0 + M ^ 3 * Sb * Ba0
+      + (L ^ 3 * (Da * Bb1) + 3 * L ^ 2 * M * (Ba2 * Bb1 * Eps)
+        + 3 * L * M ^ 2 * (Ba1 * Bb2 * Eps) + M ^ 3 * (Db * Ba1)) := by
+  linear_combination
+    (-((L * Ua + M * Ub) ^ 2 + (L * Ua + M * Ub) + 1) * (Ba0 * Bb0 * Eps)) * hPQ
+    + (L ^ 3 * Ua ^ 2 * Bb0 * Eps + 3 * L ^ 2 * M * Ua * Ub * Bb0 * Eps
+        + 3 * L * M ^ 2 * Ub ^ 2 * Bb0 * Eps + M ^ 3 * Db) * ha1
+    + (L ^ 3 * Ua * Bb0 * Eps + 3 * L ^ 2 * M * Ub * Bb0 * Eps) * ha2
+    + (L ^ 3 * Bb0 * Eps) * ha3
+    + (L ^ 3 * Da + 3 * L ^ 2 * M * Ba2 * Eps + 3 * L * M ^ 2 * Ub * Ba1 * Eps
+        + M ^ 3 * Ub ^ 2 * Ba0 * Eps) * hb1
+    + (3 * L * M ^ 2 * Ba1 * Eps + M ^ 3 * Ub * Ba0 * Eps) * hb2
+    + (M ^ 3 * Ba0 * Eps) * hb3
+    - (L ^ 3 * Bb0) * hGa - (M ^ 3 * Ba0) * hGb
+
+open PowerSeries in
+lemma coeff_Bin (a c : ℂ) (n : ℕ) : coeff n (Bin a c) = A c n * a⁻¹ ^ n := coeff_mk _ _
+
+open PowerSeries in
+lemma mk_coeff' (f : PowerSeries ℂ) : mk (fun n => coeff n f) = f := by
+  ext n; rw [coeff_mk]
+
+open PowerSeries in
+lemma Dec.binP {a c : ℂ} {R σ : ℝ} (ha : ‖a‖ = R) (hR : 0 < R) (hc : ∀ m : ℕ, c - 1 + m ≠ 0)
+    (hc1 : c.re ≤ 1) (hσ : σ ≤ 1 - c.re) : Dec R σ (fun n => coeff n (Bin a c)) := by
+  simpa only [coeff_Bin] using (Dec.bin ha hR hc hc1).mono hσ
+
+open PowerSeries in
+lemma Dec.addP {R σ : ℝ} {u v : PowerSeries ℂ} (hR : 0 ≤ R) (hu : Dec R σ (fun n => coeff n u))
+    (hv : Dec R σ (fun n => coeff n v)) : Dec R σ (fun n => coeff n (u + v)) := by
+  simpa only [map_add] using Dec.add hR hu hv
+
+open PowerSeries in
+lemma Dec.CmulP {R σ : ℝ} {u : PowerSeries ℂ} (hu : Dec R σ (fun n => coeff n u)) (k : ℂ) :
+    Dec R σ (fun n => coeff n (C k * u)) := by
+  simpa only [coeff_C_mul] using hu.const_mul k
+
+open PowerSeries in
+lemma Dec.mkP {R σ : ℝ} {g : ℕ → ℂ} (h : Dec R σ g) : Dec R σ (fun n => coeff n (mk g)) := by
+  simpa only [coeff_mk] using h
+
+open PowerSeries in
+lemma Ser.binP {a c : ℂ} {R : ℝ} (ha : ‖a‖ = R) (hR : 0 < R) :
+    Ser R (fun n => coeff n (Bin a c)) (fun t => (1 - t / a) ^ (-c)) := by
+  simpa only [coeff_Bin] using Ser.bin (c := c) ha hR
+
+open PowerSeries in
+lemma Dec.CpowP {R σ : ℝ} {u : PowerSeries ℂ} (hu : Dec R σ (fun n => coeff n u)) (k : ℂ) (j : ℕ) :
+    Dec R σ (fun n => coeff n (C k ^ j * u)) := by
+  simpa only [map_pow] using hu.CmulP (k ^ j)
+
+open PowerSeries in
+lemma Dec.three1P {R σ : ℝ} {u : PowerSeries ℂ} (hu : Dec R σ (fun n => coeff n u)) (k l : ℂ) :
+    Dec R σ (fun n => coeff n (3 * C k ^ 2 * C l * u)) := by
+  rw [show (3 : PowerSeries ℂ) * C k ^ 2 * C l = C (3 * k ^ 2 * l) by
+    rw [map_mul, map_mul, map_pow, map_ofNat]]
+  exact hu.CmulP _
+
+open PowerSeries in
+lemma Dec.three2P {R σ : ℝ} {u : PowerSeries ℂ} (hu : Dec R σ (fun n => coeff n u)) (k l : ℂ) :
+    Dec R σ (fun n => coeff n (3 * C k * C l ^ 2 * u)) := by
+  rw [show (3 : PowerSeries ℂ) * C k * C l ^ 2 = C (3 * k * l ^ 2) by
+    rw [map_mul, map_mul, map_pow, map_ofNat]]
+  exact hu.CmulP _
+
+open PowerSeries in
+lemma coeff_of_identity {T Bb Ba Rem : PowerSeries ℂ} {x y u v : ℂ}
+    (h : T = C x ^ 3 * C u * Bb + C y ^ 3 * C v * Ba + Rem) (m : ℕ) :
+    coeff m T = x ^ 3 * u * coeff m Bb + y ^ 3 * v * coeff m Ba + coeff m Rem := by
+  rw [h, map_add, map_add, ← map_pow, ← map_pow, ← map_mul, ← map_mul, coeff_C_mul, coeff_C_mul]
+
+open PowerSeries in
+/-- A remainder in the class σ ≥ 0 is O(m^{−σ} R^{−m}). -/
+lemma bound_of_identity {T Rem : PowerSeries ℂ} {main : ℕ → ℂ} {R σ : ℝ} (hR : 0 < R) (hσ : 0 ≤ σ)
+    (hT : ∀ m, coeff m T = main m + coeff m Rem) (hRem : Dec R σ (fun n => coeff n Rem)) :
+    ∃ K : ℝ, ∀ m : ℕ, 1 ≤ m → ‖coeff m T - main m‖ ≤ K * (m : ℝ) ^ (-σ) * R⁻¹ ^ m := by
+  obtain ⟨K, hK⟩ := hRem
+  have hK0 := Dec.C_nonneg hK
+  refine ⟨K, fun m hm => ?_⟩
+  have hm0 : (0 : ℝ) < m := Nat.cast_pos.2 (by omega)
+  have hpow : ((m : ℝ) + 1) ^ (-σ) ≤ (m : ℝ) ^ (-σ) :=
+    Real.rpow_le_rpow_of_nonpos hm0 (by linarith) (by linarith)
+  have hRm : R ^ m * R⁻¹ ^ m = 1 := by rw [← mul_pow, mul_inv_cancel₀ hR.ne', one_pow]
+  have hRi : 0 ≤ R⁻¹ ^ m := pow_nonneg (inv_nonneg.2 hR.le) m
+  rw [hT m, add_sub_cancel_left]
+  calc ‖coeff m Rem‖ = ‖coeff m Rem‖ * R ^ m * R⁻¹ ^ m := by rw [mul_assoc, hRm, mul_one]
+    _ ≤ K * ((m : ℝ) + 1) ^ (-σ) * R⁻¹ ^ m := mul_le_mul_of_nonneg_right (hK m) hRi
+    _ ≤ K * (m : ℝ) ^ (-σ) * R⁻¹ ^ m :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hpow hK0) hRi
+
+open PowerSeries in
+/-- **Darboux's theorem** for two singularities of type (1 − τ/c)^{−α}, 0 < Re α < 1, on the circle ‖τ‖ = R. -/
+theorem darboux {a b α : ℂ} {R R' : ℝ} {E : ℂ → ℂ} {p : FormalMultilinearSeries ℂ ℂ ℂ}
+    (ha : ‖a‖ = R) (hb : ‖b‖ = R) (hab : a ≠ b) (hRR : R < R')
+    (hα0 : 0 < α.re) (hα1 : α.re < 1) (hE : DifferentiableOn ℂ E (Metric.ball 0 R'))
+    (hp : HasFPowerSeriesAt (fun t => (1 - t / a) ^ (-α) * (1 - t / b) ^ (-α) * E t) p 0) :
+    ∃ K : ℝ, ∀ m : ℕ, 1 ≤ m →
+      ‖p.coeff m - ((1 - b / a) ^ (-α) * E b * Ring.choose (α + m - 1) m * b⁻¹ ^ m
+          + (1 - a / b) ^ (-α) * E a * Ring.choose (α + m - 1) m * a⁻¹ ^ m)‖
+        ≤ K * (m : ℝ) ^ (α.re - 2) * R⁻¹ ^ m := by
+  have hR : 0 < R := by
+    rcases eq_or_ne a 0 with h | h
+    · rw [← hb]; exact norm_pos_iff.2 fun hb0 => hab (h.trans hb0.symm)
+    · rw [← ha]; exact norm_pos_iff.2 h
+  have ha0 : a ≠ 0 := by rintro rfl; rw [norm_zero] at ha; linarith
+  have hb0 : b ≠ 0 := by rintro rfl; rw [norm_zero] at hb; linarith
+  obtain ⟨e, heS, heD⟩ := holo_ser_dec hR hRR hE
+  have heS' : Ser R (fun n => coeff n (mk e)) E := by simpa only [coeff_mk] using heS
+  have heD' : ∀ σ, Dec R σ (fun n => coeff n (mk e)) := fun σ => Dec.mkP (heD σ)
+  have hc1 : ∀ m : ℕ, α - 1 - 1 + m ≠ 0 := fun m => by exact_mod_cast hc_sub hα0 hα1 1 m
+  have hc2 : ∀ m : ℕ, α - 2 - 1 + m ≠ 0 := fun m => by exact_mod_cast hc_sub hα0 hα1 2 m
+  have hc3 : ∀ m : ℕ, α - 3 - 1 + m ≠ 0 := fun m => by exact_mod_cast hc_sub hα0 hα1 3 m
+  have hre1 : (α - 1).re = α.re - 1 := by simp
+  have hre2 : (α - 2).re = α.re - 2 := by simp
+  have hre3 : (α - 3).re = α.re - 3 := by simp
+  have hσ : 1 < 2 - α.re := by linarith
+  -- the Bin factors in their classes
+  have hBa1 : Dec R (2 - α.re) (fun n => coeff n (Bin a (α - 1))) :=
+    Dec.binP ha hR hc1 (by linarith) (by linarith)
+  have hBb1 : Dec R (2 - α.re) (fun n => coeff n (Bin b (α - 1))) :=
+    Dec.binP hb hR hc1 (by linarith) (by linarith)
+  have hBa2 : Dec R (2 - α.re) (fun n => coeff n (Bin a (α - 2))) :=
+    Dec.binP ha hR hc2 (by linarith) (by linarith)
+  have hBb2 : Dec R (2 - α.re) (fun n => coeff n (Bin b (α - 2))) :=
+    Dec.binP hb hR hc2 (by linarith) (by linarith)
+  have hGa : Dec R (4 - α.re) (fun n => coeff n (Bin a (α - 3) * mk e)) :=
+    Dec.mul hR.le (by linarith) (Dec.binP ha hR hc3 (by linarith) (by linarith)) (heD' _)
+  have hGb : Dec R (4 - α.re) (fun n => coeff n (Bin b (α - 3) * mk e)) :=
+    Dec.mul hR.le (by linarith) (Dec.binP hb hR hc3 (by linarith) (by linarith)) (heD' _)
+  -- the quotients (G − G(c′))/(1 − τ/c′)
+  have hsa := (Dec.summable_norm hb (by linarith) hGa).of_norm
+  have hsb := (Dec.summable_norm ha (by linarith) hGb).of_norm
+  have hqa := quot_identity hb0 hsa
+  have hqb := quot_identity ha0 hsb
+  rw [mk_coeff'] at hqa hqb
+  have hDa : Dec R (2 - α.re) (fun n => coeff n (mk (quot (fun n => coeff n (Bin a (α - 3) * mk e)) b))) :=
+    Dec.mkP (Dec.quot_dec hb hR (by linarith) (by linarith) hGa)
+  have hDb : Dec R (2 - α.re) (fun n => coeff n (mk (quot (fun n => coeff n (Bin b (α - 3) * mk e)) a))) :=
+    Dec.mkP (Dec.quot_dec ha hR (by linarith) (by linarith) hGb)
+  -- λ(1 − τ/a) + μ(1 − τ/b) = 1
+  set la : ℂ := a / (a - b) with hla
+  set lb : ℂ := b / (b - a) with hlb
+  have hab' : a - b ≠ 0 := sub_ne_zero.2 hab
+  have hba' : b - a ≠ 0 := sub_ne_zero.2 hab.symm
+  have hl1 : la + lb = 1 := by
+    rw [hla, hlb, show b - a = -(a - b) by ring, div_neg, ← sub_eq_add_neg, ← sub_div, div_self hab']
+  have hl2 : la * a⁻¹ + lb * b⁻¹ = 0 := by
+    rw [hla, hlb]; field_simp; ring
+  have hPQ : C la * (1 - C a⁻¹ * X) + C lb * (1 - C b⁻¹ * X) = 1 := by
+    have h1 : C la + C lb = (1 : PowerSeries ℂ) := by rw [← map_add, hl1, map_one]
+    have h2 : C la * C a⁻¹ + C lb * C b⁻¹ = (0 : PowerSeries ℂ) := by
+      rw [← map_mul, ← map_mul, ← map_add, hl2, map_zero]
+    linear_combination h1 - X * h2
+  have hid := cube_identity hPQ (Bin_pascal a α) ((Bin_pascal a (α - 1)).trans (by ring_nf))
+    ((Bin_pascal a (α - 2)).trans (by ring_nf)) (Bin_pascal b α)
+    ((Bin_pascal b (α - 1)).trans (by ring_nf)) ((Bin_pascal b (α - 2)).trans (by ring_nf)) hqa hqb
+  -- the remainder is in the class 2 − Re α
+  have hRemD := Dec.addP hR.le (Dec.addP hR.le (Dec.addP hR.le
+    (Dec.CpowP (Dec.mul hR.le hσ hDa hBb1) la 3)
+    (Dec.three1P (Dec.mul hR.le hσ (Dec.mul hR.le hσ hBa2 hBb1) (heD' _)) la lb))
+    (Dec.three2P (Dec.mul hR.le hσ (Dec.mul hR.le hσ hBa1 hBb2) (heD' _)) la lb))
+    (Dec.CpowP (Dec.mul hR.le hσ hDb hBa1) lb 3)
+  -- the boundary values G(c′) = (1 − c′/c)^{−(α − 3)} E(c′)
+  have hba1 : ‖b / a‖ = 1 := by rw [norm_div, ha, hb, div_self hR.ne']
+  have hab1 : ‖a / b‖ = 1 := by rw [norm_div, ha, hb, div_self hR.ne']
+  have hba : b / a ≠ 1 := fun h => hab ((div_eq_one_iff_eq ha0).1 h).symm
+  have hab2 : a / b ≠ 1 := fun h => hab ((div_eq_one_iff_eq hb0).1 h)
+  have hEc : ∀ z : ℂ, ‖z‖ = R → ContinuousAt E z := fun z hz =>
+    (hE.differentiableAt (Metric.isOpen_ball.mem_nhds (by rw [mem_ball_zero_iff, hz]; exact hRR))).continuousAt
+  have hcA : ContinuousAt (fun t => (1 - t / a) ^ (-(α - 3)) * E t) b := by
+    refine ContinuousAt.mul ?_ (hEc b hb)
+    exact (continuousAt_const.sub (continuousAt_id.div_const a)).cpow continuousAt_const
+      (one_sub_mem_slitPlane hba1 hba)
+  have hcB : ContinuousAt (fun t => (1 - t / b) ^ (-(α - 3)) * E t) a := by
+    refine ContinuousAt.mul ?_ (hEc a ha)
+    exact (continuousAt_const.sub (continuousAt_id.div_const b)).cpow continuousAt_const
+      (one_sub_mem_slitPlane hab1 hab2)
+  have hbdA := Ser.boundary hR hb (show 1 < 4 - α.re by linarith) hGa
+    (Ser.mul (Ser.binP (c := α - 3) ha hR) heS') hcA
+  have hbdB := Ser.boundary hR ha (show 1 < 4 - α.re by linarith) hGb
+    (Ser.mul (Ser.binP (c := α - 3) hb hR) heS') hcB
+  have hkeyA : la ^ 3 * ∑' k, coeff k (Bin a (α - 3) * mk e) * b ^ k = (1 - b / a) ^ (-α) * E b := by
+    rw [hbdA, ← mul_assoc, hla, lam_cube ha0 hab]
+  have hkeyB : lb ^ 3 * ∑' k, coeff k (Bin b (α - 3) * mk e) * a ^ k = (1 - a / b) ^ (-α) * E a := by
+    rw [hbdB, ← mul_assoc, hlb, lam_cube hb0 hab.symm]
+  -- the Taylor coefficients of the product
+  have hpc := Ser.coeff_eq hR (Ser.mul (Ser.mul (Ser.binP (c := α) ha hR) (Ser.binP (c := α) hb hR)) heS') hp
+  obtain ⟨K, hK⟩ := bound_of_identity hR (by linarith) (T := Bin a α * Bin b α * mk e)
+    (main := fun m => (1 - b / a) ^ (-α) * E b * Ring.choose (α + m - 1) m * b⁻¹ ^ m
+      + (1 - a / b) ^ (-α) * E a * Ring.choose (α + m - 1) m * a⁻¹ ^ m)
+    (fun m => by
+      rw [coeff_of_identity hid m, coeff_Bin, coeff_Bin, hkeyA, hkeyB]
+      simp only [choose_eq]
+      ring) hRemD
+  refine ⟨K, fun m hm => ?_⟩
+  rw [hpc m, show α.re - 2 = -(2 - α.re) by ring]
+  exact hK m hm
+
 end DSS.DarbouxCoeff
