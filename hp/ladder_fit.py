@@ -86,7 +86,30 @@ args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") fo
 MUT = args.get("mutate")
 
 RULE = dict(NLEV=4, NMIN=5, KMAX=16, PCHI=0.99, RMAX=4.0, ZNEST=3.0, SDFLOOR=0.3, CAND=args.get("cand", "pair"))
-VARS = {"1/(D-2)": lambda D: 1 / (D - 2), "1/(D-1)": lambda D: 1 / (D - 1), "1/D": lambda D: 1 / D}
+EVARS = {"1/(D-2)": lambda D: 1 / (D - 2), "1/(D-1)": lambda D: 1 / (D - 1), "1/D": lambda D: 1 / D}
+RW = mp.mpf(args.get("r", "0.055"))                    # #1108: the front of Delta's cut in e = 1/(D - 2), at e = -RW
+
+
+def wmap(s, r):
+    """#1108: the conformal variable of x = 1/(D - s) that maps the plane cut along (-inf, -r_s] to the unit disc,
+    w = (q - 1) / (q + 1), q = sqrt(1 + x / r_s) (written x / (r_s (q + 1)^2)); r_s is the image of the front e = -r:
+    x = e / (1 + (2 - s) e), so r_s = r / (1 - (2 - s) r). The inverse is x = 4 r_s w / (1 - w)^2"""
+    rs = r / (1 - (2 - s) * r)
+
+    def f(D):
+        x = 1 / (D - s)
+        q = mp.sqrt(1 + x / rs)
+        return x / (rs * (q + 1) ** 2)
+    return f
+
+
+WVARS = {"w(D-2)": wmap(2, RW), "w(D-1)": wmap(1, RW), "w(D)": wmap(0, RW)}
+ALLV = {"e": EVARS, "w": WVARS}
+ALLV.update({"e%d" % i: {k: v} for i, (k, v) in zip((2, 1, 0), EVARS.items())})
+ALLV.update({"w%d" % i: {k: v} for i, (k, v) in zip((2, 1, 0), WVARS.items())})
+VARS = {}
+for _t in args.get("vars", "e").split(","):                # --vars=e (the record), w, e,w, e2, w2, ...
+    VARS.update(ALLV[_t])
 if MUT == "var":                                       # control: a variable the truths are not analytic in
     VARS = {"(D-2)^-1.5": lambda D: (D - 2) ** mp.mpf("-1.5")}
 if MUT == "lowdeg":                                    # control: degrees too low for the sigma
@@ -172,6 +195,14 @@ def truth(kind, D, c_log=None):
         t += B4 * mp.exp(-mp.mpf("0.05") * n)
     elif kind == "L":
         t += c_log * e ** 5 * mp.log(e)
+    elif kind.startswith("B@"):                        # #1108: a branch point at e = -rt, T3's form, |e^4 coeff.| as T3's
+        rt = mp.mpf(kind[2:])
+        u = e / rt
+        t += A3 * (rt / RB3) ** 4 * (mp.sqrt(1 + u) - (1 + u / 2 - u ** 2 / 8 + u ** 3 / 16))
+    elif kind.startswith("P@"):                        # #1108: a pole at e = +ep (D = 2 + 1/ep), |e^4 coeff.| as T2's
+        ep = mp.mpf(kind[2:])
+        u = e / ep
+        t += A2 * (ep / mp.mpf("0.02")) ** 4 * u ** 4 / (1 - u)
     return t
 
 
@@ -420,7 +451,8 @@ def cmd_planted():
     sigmas = [float(v) for v in args["sigmas"].split(",")] if "sigmas" in args else SIGMAS
     S = int(args.get("seeds", "40"))
     cal_seeds, val_seeds = list(range(1, S // 2 + 1)), list(range(S // 2 + 1, S + 1))
-    out = {"rule": RULE, "vars": list(VARS), "target": TARGET, "ladders": {}}
+    kinds = list(TRUTHS) + [k for k in args.get("truths", "").split(",") if k]     # #1108: more truths, not in CAL
+    out = {"rule": RULE, "vars": list(VARS), "r": float(RW), "target": TARGET, "ladders": {}}
     for lk in lads:
         name, L = LADDERS[lk]
         rel = RELS.get(lk, [1.0] * len(L))
@@ -431,7 +463,7 @@ def cmd_planted():
         ivals = list(range(ncal, ncal + len(val_seeds)))
         print("ladder %s (%s): %d points, D %s" % (lk, name, len(L), ", ".join("%g" % d for d in L)), flush=True)
         rows = {}
-        for kind in TRUTHS:
+        for kind in kinds:
             TP = truth_parts(O, L, kind, rel=rel)
             for sg in sigmas:
                 rs = run_planted(O, L, TP, sg, Z, rel=rel)
@@ -449,7 +481,11 @@ def cmd_planted():
                 " ".join("%s/%d/%d" % c for c in r["cands"])))
         rec = {"name": name, "D": L, "rel": rel, "F": F, "truths": {}}
         print("  F = %.2f (largest |err| / max(h, s) over %d calibration cases of %s)" % (F, len(ratios), "+".join(CAL)))
-        for kind in TRUTHS:
+        if "F" in args:                                # #1108: a given F (the e-fits' record) for the coverage columns
+            F = float(args["F"])
+            print("  F given: %.4f" % F)
+            rec["F"] = F
+        for kind in kinds:
             per = []
             for sg in sigmas:
                 rs = rows[(kind, sg)]
@@ -497,6 +533,27 @@ def cmd_planted():
             t = rec["truths"][kind]
             cells.append("%-12s" % (("%.0e K%s" % (t["sigma_needed"], t["K"])) if t["sigma_needed"] else "none"))
         print("  %-4s %-40s %5.2f  %s" % (lk, rec["name"], rec["F"], "  ".join(cells)))
+
+
+def cmd_gain():
+    """#1108: the noise gain of each fit on a ladder, geometry only (no data, no truth): s = sigma0 ||g rel|| for the
+    ladder's sigma_i = rel_i sigma0, per variable, level and degree K"""
+    lads = args.get("ladders", "X").split(",")
+    out = {}
+    for lk in lads:
+        name, L = LADDERS[lk]
+        rel = RELS.get(lk, [1.0] * len(L))
+        O = ladder_ops(L, [arb(1) / a(r) for r in rel])
+        out[lk] = {}
+        for var in VARS:
+            for lev in (0, 1):
+                Ks = sorted(K for (v, lv, K) in O if v == var and lv == lev)
+                row = {K: float(np.linalg.norm(O[(var, lev, K)][3] * np.array(rel)[O[(var, lev, K)][0]])) for K in Ks}
+                out[lk]["%s/%d" % (var, lev)] = row
+                print("ladder %s %-8s level %d gain ||g rel|| by K: %s" % (
+                    lk, var, lev, "  ".join("%d:%.3g" % (K, v) for K, v in row.items())))
+    if "out" in args:
+        json.dump(out, open(args["out"], "w"), indent=1)
 
 
 def cmd_budget():
@@ -879,6 +936,8 @@ if __name__ == "__main__":
         cmd_probe()
     elif cmd == "budget":
         cmd_budget()
+    elif cmd == "gain":
+        cmd_gain()
     elif cmd == "loocheck":
         cmd_loocheck()
     elif cmd == "mkreal":
