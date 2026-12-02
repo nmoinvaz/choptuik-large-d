@@ -396,7 +396,7 @@ The split is proved in Lean for any inputs and j ≥ 2, and for the three inputs
 - **How it is certified.** The hand lemmas B1–B4 are *proved* (§10.1). The sups are evaluated in ball arithmetic
   (`route3_bound.py`, python-flint 0.9.0, FLINT 3.6.0, the exact C_λ from sympy 1.14.0).
 - **The bound for the model in Lean.** `Route3Split.lean`'s `tail_split_minus`, `tail_split_zero` and
-  `tail_split_plus` derive it from the certified sups and from B6's W at j₀, which it takes as hypotheses.
+  `tail_split_plus` derive it from the certified sups, which they take as hypotheses; B6's W at j₀ is proved in `Route3W.lean`.
 - **Consequence: the Darboux tail beyond j₀ is uniform in ν.** Σ_{j≥j₀} |ΔR_j/K_ν| ≤ C_μ|p| ν/(j₀ − 1) ≤ C_μ|p|/(2 −
   1/3), since j₀ ≥ 2ν and ν ≥ 3.
 - **The families ±1 are bounded through their weight.** Their coefficients grow like ν², but sup ν|ρ^{±1}_{j₀}| ≤
@@ -448,6 +448,8 @@ All for real ω and real labels. a^λ_m = (m + α_λ)(m + β_λ)/(m + 1) is the 
   combines two pieces. For ν ≤ 99 it is an arb product. For ν ≥ 101 it is the hand bound ν q^M, with M = ⌊νω/4⌋ ≤ j₀ and
   q = ((νω/4 + 1)² + ω²/4)/(ν²ω²/4) < e^{−1}. That bound decreases in ν, and each step factor below M is at most q.
   (*certified* below ν = 101, *proved* above)
+  The bound ν|ρ^{+1}_{j₀}| ≤ 4.729×10⁻⁴ is also proved in Lean for every ν ≥ 3, odd or even, by exact rationals at
+  ν = 3, 4 and a crude product bound K/ν³⁸ beyond (proof/FORMAL.md row 21, `Route3W.lean`).
 
 ### 10.2 The certified constants
 
