@@ -85,9 +85,14 @@ The bars were posted before any n < 0 solve (#1107, comment 7352052112). Logs an
   At e > 0 and D ≥ 68 the series overlap, and x_m = 0.6875. At e < 0 they do not. There the horizon series is summed
   at x_h = 0.6875 and carried inward to x_m by Taylor steps about regular points (order kt in h = x − x_a, from the
   values at x_a, B solved order by order on the grid). At n < 0 the fast mode decays inward, so inward steps are
-  stable. The runs at e < 0 use x_m = 0.21875 and 5 steps of order 80. At D 30, where both can be summed, the values
-  carried from x_h to x_m by 1 to 4 steps of order 80 differ from the horizon series summed at x_m by 7e-30 to 2e-23.
-  The control `--mutate step` flips the sign of the ω term in the steps only, and the difference becomes 2e45.
+  stable. At D 30, where both can be summed, the values carried from x_h to x_m by 1 to 4 steps of order 80 differ
+  from the horizon series summed at x_m by 7e-30 to 2e-23. The control `--mutate step` flips the sign of the ω term
+  in the steps only, and the difference becomes 2e45.
+- **The steps' length.** A step of order 80 resolves local rates up to about 12/h. At large |n| the rates are large:
+  the coefficients at order 80 imply about 170 per unit x at n = −125 (x 0.22 to 0.69), and the resonant term x^kr
+  adds about kr/x near x_m. With 5 steps (h = 0.094) the steps diverge at e = −0.008 (tail 5e39). With 8 to 16 steps
+  their values at x_m agree with 40 steps to 2e-30 at e = −0.008 and 1e-30 at e = −0.02 (tails at most 2e-36). The
+  runs at e < 0 use x_m = 0.21875 and 12 steps of order 80 (h = 0.039).
 - **Parity on the half grid.** P and M are odd under θ → θ + π and c, B even, so the Fourier derivative folds onto the
   first M points as D_o = D₁₁ − D₁₂ (odd fields) or D_e = D₁₁ + D₁₂ (even fields). On the full grid the horizon
   series' operator L_k = ωD + diag((1 − G₀)(k + 1) − n/2) is near-singular on the even subspace, which p never uses,
@@ -133,11 +138,37 @@ These are differences from one reference, not error bars.
 ### 2.4 Checks before n < 0
 
 - **Planted fold and pole** (bars 1–2): Bratu's u″ + λeᵘ = 0 (fold at λ\* = 3.513830719125161) and u″ + μu = 1 (simple
-  pole at μ = π²), Chebyshev N 24, run through the same driver and classify. With the final corrector (cfc675f5):
-  Bratu's e\* is off by 3.8e-8 with α 0.488, and the pole's by 4e-14 with α −1.000. Each FAILs under the other's
-  criteria, as it must (`I1107-dh610/step2/planted.csv`).
+  pole at μ = π²), Chebyshev N 24, run through the same drivers and classify, on both paths: arclength throughout,
+  and the fixed-e march with its turn (2.5). At 87554a0d (`I1107-dh610/step2/planted3.csv`):
+
+  | problem | path | e\* error | α |
+  |---|---|---|---|
+  | Bratu | arclength | 3.8e-8 | 0.488 |
+  | Bratu | fixed e | 9.1e-14 | 0.4998 |
+  | pole | arclength | 0 | −1.000 |
+  | pole | fixed e | 1.4e-13 | −1.000 |
+
+  Each FAILs under the other's criteria, as it must. Between 88a6fad4 and db99e165 the pole FAILED its own criteria
+  on the arclength path: the corrector refreshed its Jacobian at the residual floor, the step control shrank ds, and
+  the run stalled near |Δ| 1e6. The corrector now stops at the floor without a refresh.
 - **D 30** (bar 3): above.
 - **Along e > 0** (bar 3b): `negn_poscheck.py` compares each march point's Δ with hp's `delta_all.csv` interpolated
   in e, where the interpolation's own error is below 1e-11 (e ≥ 0.014). Its control shifts every Δ by 1e-8 and must
-  FAIL. On the fixed-e solves at D 67.8 to 90 the largest difference is 3.9e-11 at jP 11 and 2.5e-11 at jP 9 (bar
-  1e-9, PASS). These differences are the truncation of M and P₁ against hp's M ≥ 48, not error bars.
+  FAIL. On the fixed-e solves at D 67.8 to 173.5 the largest difference is 4.9e-11 at jP 11 and 3.4e-11 at jP 9 (bar
+  1e-9, PASS; `I1107-dh610/step2/bar3b_hp16j*.csv`). These differences are the truncation of M and P₁ against hp's
+  M ≥ 48, not error bars.
+
+### 2.5 The march at e < 0
+
+- **The jump.** The e > 0 states are fitted by a polynomial in e and extrapolated to the first n < 0 point. The
+  spread between degrees 5 and 6 is 1e-2 in the state at e = −0.02, where Newton's first step left the residual's
+  domain, and 9e-4 at e = −0.008 (2e-5 in Δ). The jump goes to e = −0.008. Newton halves a step that fails, up to 6
+  times.
+- **Fixed-e steps** (`negn_march.py fix`, `negn_cont.fixed_march`). Each point is a Newton solve at fixed e, from the
+  cubic in e through the last four points; W is read off the centre series. A solve is accepted when max|F| ≤ facc
+  and Δ is within 1e-3 (1 + |Δ|) of the predictor's; otherwise Δe halves. The second test keeps the march from
+  stepping across a pole. The march stops at e_stop, when Δe falls below 1e-6 (a fold or a singularity within reach),
+  or when |Δ| exceeds 1e3.
+- **The turn.** After a stop at Δe < 1e-6 the arclength driver restarts six points back and turns a fold. The verdict
+  (`classify_fixed`) is the turn's fold if e reverses there, and otherwise a pole or "other" from the march's and the
+  turn's points together. A pole's e\* is the root of a quadratic fit of 1/Δ in e.
