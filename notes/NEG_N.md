@@ -172,3 +172,23 @@ These are differences from one reference, not error bars.
 - **The turn.** After a stop at Δe < 1e-6 the arclength driver restarts six points back and turns a fold. The verdict
   (`classify_fixed`) is the turn's fold if e reverses there, and otherwise a pole or "other" from the march's and the
   turn's points together. A pole's e\* is the root of a quadratic fit of 1/Δ in e.
+
+### 2.6 The first n < 0 point: a family, not a root
+
+At e = −1/124 (n = −124) every variant converges, with max|F| ≤ 1e-25 and every matching condition to 1e-27, but Δ
+depends on the variant (`I1107-mac/step3/diag124/`). #1098's series gives 1.556794379553021 there, with a band of
+3e-13 from its coefficient ranges. The solves lie 2e-7 to 1.9e-6 below it: jP 11 at x_m 0.21875, −2.0e-7 and −2.7e-7
+from two starts; x_m 0.1875, −8.6e-7; jP 9, −1.9e-6; M 20, −1.4e-6. The same run on dh610 and on the Mac differs by
+2e-11. On the straight line between the two jP 11 roots the residual is a parabola, 1.2e-14 at the midpoint, so these
+are distinct roots.
+
+The reading: at n < 0 the centre's second solution x^(1−n) is subdominant at the centre, and the selection that
+excludes it reaches the matching point only through a factor that shrinks like a power of x_m to the |n|. In
+double-double the problem at |n| = 124 then has a family of near-solutions about 2e-6 wide in Δ, and which member
+Newton finds depends on the start, the truncation and the machine. At the first march point, n = −110, the jP 9 march
+lies 4.3e-7 above the series. The family must narrow as |n| falls; the jP 11 and jP 9 marches, and their distance from
+the series, test this.
+
+A solve at an odd n is worse: at n = 1 − kr the fast mode x^kr is analytic, the resonance row reads 0 = 0, and the M
+directions of W go weak. The jump to e = −0.008 (n = −125) gave Δ 4.7e-5 from the series. Every solve keeps n at least
+0.1 from an odd integer.
