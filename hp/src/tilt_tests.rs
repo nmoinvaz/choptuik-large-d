@@ -1,0 +1,155 @@
+//! The tilted chart of one segment (`Ctx::tilt`, `model::taylor_coeffs_tilted`; #1153, notes/LOW_D_CONTINUE.md
+//! section 3), on the small synthetic context of qd_residual (nodes 0.005, 0.01, 0.02, 0.05, 0.1; the segment
+//! [0.01, 0.02] tilted).
+//!
+//! ```text
+//! cargo test --release --lib tilt_
+//! ```
+//! - tilt_h0: with h = 0 the tilted recursion is the march in x, its products in another order: the end states
+//!   agree to double-double rounding.
+//! - tilt_chart: with h = 1e-4 cos 2 theta both charts reach the same node state (beta vanishes there), up to the
+//!   tau truncation of the two charts; its control, the chart's term omega x_theta dropped, misses by far more.
+//! - tilt_untouched: the other segments' steps keep their bits with the tilt set.
+use crate::dd::DD;
+use crate::dv::DV;
+use crate::field::{Fl, State};
+use crate::model::{centre_state, taylor_path, work, Ctx, Tilt, TILT_MUT_NOCHART};
+use crate::qd_residual::synth_b;
+use multishoot::Rate;
+use std::f64::consts::PI;
+
+const B: usize = 2;
+
+/// synth_b's context with data of the right parity: p1 odd (period 2 pi, f(theta + pi) = -f(theta)), c0 even
+/// (period pi). synth_b's own data (p1 = 0.3 sin 2 theta) is even, fine for its code-path checks but not a smooth
+/// solution of the folded system, whose tau truncation then falls only like 1/M
+fn synth_parity<const BB: usize>() -> (Ctx<BB>, Vec<f64>, Vec<f64>) {
+    let (ctx, mut zh, mut zl) = synth_b::<BB>();
+    let m = Ctx::<BB>::M;
+    for j in 0..m {
+        let t = PI * j as f64 / m as f64;
+        zh[j] = 0.3 * t.sin() + 0.02 * (3.0 * t).sin();
+        zh[m + j] = 0.6 + 0.05 * (2.0 * t).cos();
+        zl[j] = 0.0;
+        zl[m + j] = 0.0;
+    }
+    (ctx, zh, zl)
+}
+
+/// the state at node 0.01 (the centre state carried through the first segment) and omega
+fn at_node1(ctx: &Ctx<B>, zh: &[f64], zl: &[f64]) -> (State<DV, B>, DV) {
+    let m = Ctx::<B>::M;
+    let l = ctx.len();
+    let omega = DV::splat(DD::TWO_PI / DD::new(zh[l - 1], zl[l - 1]));
+    let s0: State<DV, B> = centre_state(ctx, &ctx.fld(zh, zl, 0), &ctx.fld(zh, zl, m), omega, &Rate::ZERO);
+    let mut w = work::<DV, B>(ctx.kt);
+    (taylor_path(ctx, &s0, &ctx.segs[0], omega, &mut w), omega)
+}
+
+/// h = amp cos 2 theta and hp = -2 amp sin 2 theta on the half grid
+fn tilt(amp: f64, mutate: u8) -> Tilt<B> {
+    let m = Ctx::<B>::M;
+    let th: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
+    let h: Vec<f64> = th.iter().map(|t| amp * (2.0 * t).cos()).collect();
+    let hp: Vec<f64> = th.iter().map(|t| -2.0 * amp * (2.0 * t).sin()).collect();
+    let z = vec![0.0; m];
+    Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, B>::load(&h, &z), hp: Fl::<DV, B>::load(&hp, &z), mutate }
+}
+
+/// the largest relative difference over the four fields and the grid
+fn rel(a: &State<DV, B>, b: &State<DV, B>) -> f64 {
+    let m = Ctx::<B>::M;
+    let mut out = 0.0f64;
+    for f in 0..4 {
+        let scale = (0..m).map(|j| a[f].get(j).hi.abs()).fold(1e-300, f64::max);
+        for j in 0..m {
+            out = out.max((a[f].get(j) - b[f].get(j)).hi.abs() / scale);
+        }
+    }
+    out
+}
+
+fn end_of(ctx: &Ctx<B>, s1: &State<DV, B>, omega: DV) -> State<DV, B> {
+    let mut w = work::<DV, B>(ctx.kt);
+    taylor_path(ctx, s1, &ctx.segs[1], omega, &mut w)
+}
+
+#[test]
+fn tilt_h0() {
+    let (mut ctx, zh, zl) = synth_parity::<B>();
+    let (s1, omega) = at_node1(&ctx, &zh, &zl);
+    let plain = end_of(&ctx, &s1, omega);
+    ctx.tilt = Some(tilt(0.0, 0));
+    let tilted = end_of(&ctx, &s1, omega);
+    let d = rel(&plain, &tilted);
+    println!("tilt_h0: relative difference of the end states {d:.3e}");
+    assert!(d < 1e-27, "h = 0: the tilted recursion differs from the march in x by {d:e}");
+}
+
+#[test]
+fn tilt_chart() {
+    let (mut ctx, zh, zl) = synth_parity::<B>();
+    let (s1, omega) = at_node1(&ctx, &zh, &zl);
+    let plain = end_of(&ctx, &s1, omega);
+    ctx.tilt = Some(tilt(1e-4, 0));
+    let tilted = end_of(&ctx, &s1, omega);
+    ctx.tilt = Some(tilt(1e-4, TILT_MUT_NOCHART));
+    let control = end_of(&ctx, &s1, omega);
+    let (d, dc) = (rel(&plain, &tilted), rel(&plain, &control));
+    println!("tilt_chart: tilted against the march in x {d:.3e}; the control (no chart term) {dc:.3e}");
+    assert!(d.is_finite() && dc.is_finite());
+    assert!(dc > 1e3 * d, "the control must miss by far more than the chart: {dc:e} against {d:e}");
+}
+
+#[test]
+fn tilt_untouched() {
+    let (mut ctx, zh, zl) = synth_parity::<B>();
+    let (s1, omega) = at_node1(&ctx, &zh, &zl);
+    let s2 = end_of(&ctx, &s1, omega);
+    let mut w = work::<DV, B>(ctx.kt);
+    let plain = taylor_path(&ctx, &s2, &ctx.segs[2], omega, &mut w);
+    ctx.tilt = Some(tilt(1e-4, 0));
+    let mut w = work::<DV, B>(ctx.kt);
+    let with_tilt = taylor_path(&ctx, &s2, &ctx.segs[2], omega, &mut w);
+    for f in 0..4 {
+        for j in 0..Ctx::<B>::M {
+            let (a, b) = (plain[f].get(j), with_tilt[f].get(j));
+            assert!(a.hi.to_bits() == b.hi.to_bits() && a.lo.to_bits() == b.lo.to_bits(), "segment 2 changed bits");
+        }
+    }
+}
+
+/// diagnostic: the chart difference against h and M (cargo test --release --lib tilt_scan -- --ignored --nocapture)
+fn scan_one<const BB: usize>(amp: f64) -> f64 {
+    let (mut ctx, zh, zl) = synth_parity::<BB>();
+    let m = Ctx::<BB>::M;
+    let l = ctx.len();
+    let omega = DV::splat(DD::TWO_PI / DD::new(zh[l - 1], zl[l - 1]));
+    let s0: State<DV, BB> = centre_state(&ctx, &ctx.fld(&zh, &zl, 0), &ctx.fld(&zh, &zl, m), omega, &Rate::ZERO);
+    let mut w = work::<DV, BB>(ctx.kt);
+    let s1 = taylor_path(&ctx, &s0, &ctx.segs[0], omega, &mut w);
+    let plain = taylor_path(&ctx, &s1, &ctx.segs[1], omega, &mut w);
+    let th: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
+    let h: Vec<f64> = th.iter().map(|t| amp * (2.0 * t).cos()).collect();
+    let hp: Vec<f64> = th.iter().map(|t| -2.0 * amp * (2.0 * t).sin()).collect();
+    let z = vec![0.0; m];
+    ctx.tilt = Some(Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, BB>::load(&h, &z), hp: Fl::<DV, BB>::load(&hp, &z), mutate: 0 });
+    let mut w = work::<DV, BB>(ctx.kt);
+    let t = taylor_path(&ctx, &s1, &ctx.segs[1], omega, &mut w);
+    let mut out = 0.0f64;
+    for f in 0..4 {
+        let scale = (0..m).map(|j| plain[f].get(j).hi.abs()).fold(1e-300, f64::max);
+        for j in 0..m {
+            out = out.max((plain[f].get(j) - t[f].get(j)).hi.abs() / scale);
+        }
+    }
+    out
+}
+
+#[test]
+#[ignore]
+fn tilt_scan() {
+    for amp in [1e-4, 5e-5, 2.5e-5] {
+        println!("amp {amp:.1e}: M 16 {:.3e}  M 32 {:.3e}  M 64 {:.3e}", scan_one::<2>(amp), scan_one::<4>(amp), scan_one::<8>(amp));
+    }
+}
