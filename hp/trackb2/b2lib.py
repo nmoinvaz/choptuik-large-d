@@ -84,11 +84,13 @@ def load_state(path):
     return mt, z
 
 
-def centre_series(p1, c0, om, n, M, K, Do=None, De=None, dth=None, free=False):
+def centre_series(p1, c0, om, n, M, K, Do=None, De=None, dth=None, free=False, src=None):
     """form S's regular centre series to order K (form_s.rs centre_series_s; interior_s.py centre0), in powers of x.
 
     p1, c0: object arrays (M,) of arb or acb; om, n: arb. Returns dict of (K+1, M) object arrays p, m, c, B.
-    dth: v -> omega d/dtheta v on lane vectors (default om Do v). free: c = c0, B = 1 (no gravity; T1)."""
+    dth: v -> omega d/dtheta v on lane vectors (default om Do v). free: c = c0, B = 1 (no gravity; T1).
+    src: sources {"R1", "R3", "R4", "R5"}, (K+1, M) arrays of their Taylor coefficients at x = 0, so that
+    E1 = R1, E3 = R3, E4 = R4 and E5 = R5 (T2). Their orders 0 (and 1 for R3, R4) must vanish, as for E(Y*)."""
     Do = dmat_odd(M) if Do is None and dth is None else Do
     dth = (lambda v: om * (Do @ v)) if dth is None else dth  # noqa: E731
     cplx = any(isinstance(v, acb) for v in list(p1) + list(c0))
@@ -120,6 +122,10 @@ def centre_series(p1, c0, om, n, M, K, Do=None, De=None, dth=None, free=False):
         cpm = cp + cm
         r3 = dp + xpx - xcxp + cp - nh * cpm
         r4 = dm + xmx + xcxm - cm + nh * cpm
+        if src is not None:
+            # G = x c_x - R1 when E1 carries a source; the code above wrote x c_x for G
+            r3 = r3 - src["R3"][k] + (src["R1"][:k + 1] * pp[k::-1]).sum(0)
+            r4 = r4 - src["R4"][k] - (src["R1"][:k + 1] * mm[k::-1]).sum(0)
         mu11, mu12, mu21, mu22 = 1 - k - nh, -nh, nh, k - 1 + nh
         det = -(k - 1) * (k - 1 + n)
         pp[k] = (mu12 * r4 - mu22 * r3) / c0 / det
@@ -128,9 +134,11 @@ def centre_series(p1, c0, om, n, M, K, Do=None, De=None, dth=None, free=False):
             continue
         dmx[k] = (pp[:k + 2] * pp[k + 1::-1]).sum(0) - (mm[:k + 2] * mm[k + 1::-1]).sum(0)
         q[k] = (pp[:k + 1] * pp[k::-1]).sum(0) + (mm[:k + 1] * mm[k::-1]).sum(0) - (cc[:k + 1] * dmx[k::-1]).sum(0)
-        bb[k] = Ainv @ (q[1:k + 1] * bb[k - 1::-1]).sum(0)
+        bb[k] = Ainv @ ((q[1:k + 1] * bb[k - 1::-1]).sum(0) + (src["R5"][k] if src is not None else 0))
         ia[k] = -(bb[1:k + 1] * ia[k - 1::-1]).sum(0)
         cc[k] = (n - 1) / k * (cc[:k] * ia[k:0:-1]).sum(0)
+        if src is not None:
+            cc[k] = cc[k] + src["R1"][k] / k
     return dict(p=pp[:K + 1], m=mm[:K + 1], c=cc[:K + 1], B=bb[:K + 1])
 
 

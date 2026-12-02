@@ -6,7 +6,7 @@ whether they are Froissart doublets (spurious pole-zero pairs) and how the root 
   dump:   python3 g0_diag.py dump STATE.npz [...] --out DIR [--K 200] [--P 1536]
           the centre series' u_j = p_(2j+1) and c_j = c_(2j) on every lane, kept where P and P + 512 bits agree to
           1e-30 relative on every lane; written to DIR/<state>.coef.json (40 digits)
-  diag:   python3 g0_diag.py diag DIR/<state>.coef.json [...]
+  diag:   python3 g0_diag.py diag DIR/<state>.coef.json [...] [--lanes=i,j,...]
           per lane: root-test radius |z_s| over j in [25,50), [50,75), [75,100); Pade [L/L], L = 30, 40, 49, of u:
           the upper poles whose nearest Pade zero is farther than tol_F |pole| (tol_F = 1e-4) and whose residue is above
           1e-20 of max|u|, nearest first. Control --mutate=plant runs the same on (1 - z/z_p)^(-1/2) + 1/(1 - z/z_q)
@@ -126,7 +126,8 @@ def main():
         print("== %s D %s M %d: %d u terms" % (d["state"], d["D"], M, len(d["u"])))
         umax = [max(abs(mp.mpf(v)) for v in row) for row in d["u"]]
         print("  max over lanes: root", [round(x, 4) for x in diag(umax, "max")["root"]])
-        for i in range(M):
+        lanes = [int(v) for v in o["lanes"].split(",")] if "lanes" in o else range(M)
+        for i in lanes:
             u = [mp.mpf(row[i]) for row in d["u"]]
             r = diag(u, "lane %d" % i)
             print("  lane %2d root %s L30 %s L40 %s L49 %s" % (
