@@ -77,6 +77,52 @@ This uses the method of manufactured solutions[^r].
 - **G2.** Start from Δ* + 10⁻³ through the ε continuation, with 4 steps from n = 4·10⁴ down. Each step must converge
   within 3 Newton iterations.
 
+## T2 amendment (a): from inside the basin (t5's word on #1148, 2026-12-02, after the pilot)
+
+The pilot at D 10³ failed: from Δ* + 10⁻⁶ the path did not converge (raw `I1148-mac/t2`, 6391111f).
+- The rows respond linearly to Δ with gain 3.35·10¹⁴, mostly in harmonic 7. So plain Newton's basin is about
+  δΔ ≲ 10⁻¹⁵.
+- PLAN's T2 had left out the harmonic levels that the note gives for this basin.
+- Amendment (a) runs T2 from inside the basin. It tests the residual and the Jacobian, and it measures the stop rule's
+  quantities at the solution.
+- The harmonic levels (b) follow only if (a) passes.
+
+The changes:
+- **Start.** Δ* + 10⁻²⁰, and P*, c₀* with relative noise 10⁻²⁰ (`t2_mms.py --start=1e-20`, seed 1148).
+  - The pre-check ran one path at D 10³ without tangents (scratch `t2a_precheck.py`, raw `I1148-mac/t2a/precheck`).
+  - At 10⁻¹⁷, the offsets alone give max|y − Y*| at x₀ of 1.08 for P, 0.13 for c₀ and 3.4·10⁻³ for Δ.
+  - At 10⁻²⁰, all of them together give 2.9·10⁻³, which is inside the linear range.
+- **Leg 2's start r_c.** With r_c = 0.7 at D 4·10³ and 282 bits, every profiled step hits the 40-iteration cap.
+  - That holds for all five steps profiled, from z 0.7 to 2.8, at 59–123 s each against 5–13 s at D 10³
+    (`t2a_pathcost.py`).
+  - The stiff rate n/(2|z||1 − z|) there grows like n. A step's implicit solve, with Taylor order 22 and the step
+    Jacobian taken by forward differences at 2^(−P/2), then needs more digits.
+  - With r_c = 2.8 = 0.7·n/998, inside leg 1's disc, every step converges in 10–16 iterations. The path costs
+    149 s CPU against 137 s at D 10³, with max|y − Y*| at x₀ 2.9·10⁻³¹ against 2.7·10⁻⁴⁴.
+  - D 10³ runs with r_c = 0.7, which is 0.7·n/998 there. D 4·10³'s r_c waits for t5's word (`--rc`).
+- **Runs.** D 10³ and 4·10³ at 282 and 346 bits, M 8, ξ₁ 0.2, φ₀ 5π/8, with output to raw `I1148-mac/t2a`.
+- **Pass.** (i) and (ii) as written, at both D, with (ii) comparing 282 and 346 bits. G1 comes after (b).
+- **The stop rule's quantities**, at the solution and 282 bits:
+  - κ(4·10³)/κ(10³) must lie in [1/10, 10], and cost(4·10³)/cost(10³) must be at most 2.0 (#1148's stop rule).
+  - The cost is the CPU seconds of the last Newton step (`cost_cpu_s`), because other jobs share this Mac.
+  - The wall time, the path's Taylor-series count and the note's 1/3–3 and 1.4 are reported beside it.
+- **Gain.** Harmonic 7 of d Im u(x₀)/dΔ, the lanes' DFT of the Jacobian's Δ column at the solution.
+  - Its ratio between 4·10³ and 10³ must be at most 10.
+  - Forward differences check it to 10⁻³, and a miss is reported as a discrepancy.
+  - At D 10³ the check is `diag/t2gain2.py`'s 1.33·10¹⁴.
+  - At D 4·10³, `diag/t2gain3.py` did not finish in 40 min at r_c 0.7. It is redone with D 4·10³'s r_c.
+- **Controls, as written, from the amended start.** `inside` and `source` at D 10³ and 282 bits; `ray` at D 4·10³, at
+  282 and 346 bits, with D 4·10³'s r_c.
+- **Verdict** (`t2a_verdict.py`):
+  - PASS: the harmonic levels (b), then G1, G2 and T3 as approved.
+  - STOP B2: κ or the cost breaks the stop rule, or the gain bar breaks. B2 stops there, without harmonic levels.
+  - FAIL: (i), (ii) or a control fails. The work stops, and I report.
+
+t5's earlier amendments (#1148, comment 7350975753) still hold:
+- T3 adds D 10⁴ at M 8.
+- At D 250 and 10³, Δ₈ is also compared with Track C's series.
+- Every number goes into `trackb2.csv` in the raw folder.
+
 ## T3: real data (only after T1, T2, G1 and G2 pass, and after t5's word)
 
 - **Runs.** hp's records at D 250, 10³ and 4·10³ (hp/data/delta_all.csv, and the #1098 ladder records), at M 6, 8 and
