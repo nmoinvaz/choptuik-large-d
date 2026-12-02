@@ -54,3 +54,4 @@ import DSS.Proposition4
 import DSS.Proposition4Rate
 import DSS.Proposition4Euler
 import DSS.Proposition4Watson
+import DSS.FastEigenvaluesMReal
