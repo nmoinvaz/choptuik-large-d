@@ -8,12 +8,13 @@ From `lean/`, after `lake build`:
 - `review/Axioms*.lean` must compile, print at least one "depends on axioms" list, and every list may hold only
   propext, Classical.choice and Quot.sound (no sorryAx, no new axiom).
 - `review/MustFail*.lean` must not compile, with exactly the number of errors its header states ("with five errors",
-  "with 9 errors"), and with no error that only says a name is unknown (a file that fails to find its targets would
-  otherwise pass for the wrong reason).
+  "with 9 errors"), with no error that only says a name is unknown (a file that fails to find its targets would
+  otherwise pass for the wrong reason), and without reaching Lean's error cap (past it the count is not the file's).
 - `review/Mutations.lean` and `review/NonVacuous.lean` must compile.
 
 Each check is then run once more against a mutated expectation (Quot.sound removed from the allowed axioms, each
-must-fail count off by one, the unknown-name rule fed a planted line), and each mutation must be caught, so the
+must-fail count off by one, the unknown-name rule and the error cap each fed a planted line), and each mutation must be
+caught, so the
 checker itself can fail. Exit 0 only when every file passes and every mutation is caught.
 """
 import glob
@@ -25,6 +26,7 @@ import sys
 ALLOWED = {"propext", "Classical.choice", "Quot.sound"}
 WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
          "ten": 10, "eleven": 11, "twelve": 12}
+CAP = "maximum number of errors"
 UNKNOWN = re.compile(r"unknown (identifier|constant|namespace)|Unknown (identifier|constant|namespace)")
 
 
@@ -66,6 +68,8 @@ def check_mustfail(rc, out, want):
     errs = error_lines(out)
     if rc == 0:
         return "compiled, but must fail"
+    if CAP in out:
+        return "reached Lean's error cap, so the error count is not the file's"
     if want is None:
         return "header states no error count"
     if len(errs) != want:
@@ -100,6 +104,8 @@ def main():
         planted = out + "\n%s:1:1: error: Unknown constant `planted`" % f
         mutations.append((f + " with a planted unknown-name error",
                           check_mustfail(rc, planted, (want or 0) + 1) is not None))
+        capped = out + "\n%s:1:1: error: maximum number of errors (100) reached" % f
+        mutations.append((f + " with a planted error-cap line", check_mustfail(rc, capped, want) is not None))
     for f in REQUIRED:
         if not os.path.exists(f):
             results.append((f, "missing"))
