@@ -644,4 +644,101 @@ theorem g_bound {β : ℂ} (hβ : β.im ≠ 0) {κ : ℝ} (hκ : 2 ≤ κ) (hκ�
         _ = (4 * ‖β‖ + 16 * ‖β‖ ^ 2) / κ := by ring)
   simpa only [Nat.cast_zero, add_zero] using h
 
+/-- κ = (1 + 1/ε)/2. -/
+def kap (ε : ℝ) : ℝ := (1 + 1 / ε) / 2
+
+/-- Step (iv)'s prefactor P(κ)(2ε)^β(1 + ε)^{−β}Γ(β), P = Γ(κ)/(Γ(β)Γ(κ − β)). -/
+def Q (β : ℂ) (ε : ℝ) : ℂ :=
+  Complex.Gamma (kap ε) / (Complex.Gamma β * Complex.Gamma ((kap ε : ℂ) - β)) * ((2 * ε : ℝ) : ℂ) ^ β *
+    ((1 + ε : ℝ) : ℂ) ^ (-β) * Complex.Gamma β
+
+lemma Gamma_ne_zero_of_im {β : ℂ} (hβ : β.im ≠ 0) : Complex.Gamma β ≠ 0 :=
+  Complex.Gamma_ne_zero fun m h => hβ (by simp [h])
+
+lemma kap_pos {ε : ℝ} (hε : 0 < ε) : 0 < kap ε := by unfold kap; positivity
+
+/-- The prefactor is g(κ): 2ε/(1 + ε) = 1/κ. -/
+lemma Q_eq {β : ℂ} (hβ : β.im ≠ 0) {ε : ℝ} (hε : 0 < ε) : Q β ε = g β (kap ε) := by
+  have hk := kap_pos hε
+  have hm1 : 1 / kap ε * (1 + ε) = 2 * ε := by unfold kap; field_simp; ring
+  have hA : ((2 * ε : ℝ) : ℂ) ^ β = ((1 / kap ε : ℝ) : ℂ) ^ β * ((1 + ε : ℝ) : ℂ) ^ β := by
+    rw [← Complex.mul_cpow_ofReal_nonneg (by positivity) (by positivity), ← Complex.ofReal_mul, hm1]
+  have hC : ((1 / kap ε : ℝ) : ℂ) ^ β * ((kap ε : ℝ) : ℂ) ^ β = 1 := by
+    rw [← Complex.mul_cpow_ofReal_nonneg (by positivity) hk.le, ← Complex.ofReal_mul,
+      show 1 / kap ε * kap ε = 1 by field_simp, Complex.ofReal_one, Complex.one_cpow]
+  have hB := ofReal_cpow_ne_zero (by positivity : (0 : ℝ) < 1 + ε) β
+  have hD := ofReal_cpow_ne_zero hk β
+  have hG := Gamma_ne_zero_of_im hβ
+  have hG2 := Gamma_sub_ne_zero hβ (kap ε)
+  have hC' : ((1 / kap ε : ℝ) : ℂ) ^ β = 1 / ((kap ε : ℝ) : ℂ) ^ β := eq_div_of_mul_eq hD hC
+  unfold Q g
+  rw [hA, Complex.cpow_neg, hC']
+  field_simp
+
+/-- ‖Q(ε) − 1‖ ≤ exp(2(4‖β‖ + 16‖β‖²)ε) − 1 for 0 < ε, 4ε ≤ 1, 4‖β‖ε ≤ 1 and Im β ≠ 0. -/
+theorem Q_bound {β : ℂ} (hβ : β.im ≠ 0) {ε : ℝ} (hε : 0 < ε) (h1 : 4 * ε ≤ 1) (h2 : 4 * ‖β‖ * ε ≤ 1) :
+    ‖Q β ε - 1‖ ≤ Real.exp (2 * (4 * ‖β‖ + 16 * ‖β‖ ^ 2) * ε) - 1 := by
+  have hk := kap_pos hε
+  have hi1 : 4 ≤ 1 / ε := by rw [le_div_iff₀ hε]; linarith
+  have hi2 : 4 * ‖β‖ ≤ 1 / ε := by rw [le_div_iff₀ hε]; linarith
+  rw [Q_eq hβ hε]
+  refine (g_bound hβ (by unfold kap; linarith) (by unfold kap; linarith)).trans ?_
+  refine sub_le_sub_right (Real.exp_le_exp.2 ?_) 1
+  have hB0 : 0 ≤ 4 * ‖β‖ + 16 * ‖β‖ ^ 2 := by positivity
+  rw [div_le_iff₀ hk]
+  have e : 2 * (4 * ‖β‖ + 16 * ‖β‖ ^ 2) * ε * kap ε = (4 * ‖β‖ + 16 * ‖β‖ ^ 2) * (ε + 1) := by
+    unfold kap; field_simp
+  rw [e]
+  nlinarith
+
+/-- Step (iv) at leading order: P(κ)(2ε)^β(1 + ε)^{−β}Γ(β) = 1 + O(ε) as ε → 0⁺, for Im β ≠ 0. -/
+theorem Q_isBigO {β : ℂ} (hβ : β.im ≠ 0) :
+    (fun ε : ℝ => Q β ε - 1) =O[𝓝[>] 0] (fun ε : ℝ => ε) := by
+  have hc : 0 < 4 + 4 * ‖β‖ + 2 * (4 * ‖β‖ + 16 * ‖β‖ ^ 2) := by positivity
+  have hδ : (0 : ℝ) < 1 / (4 + 4 * ‖β‖ + 2 * (4 * ‖β‖ + 16 * ‖β‖ ^ 2)) := by positivity
+  refine IsBigO.of_bound (4 * (4 * ‖β‖ + 16 * ‖β‖ ^ 2)) ?_
+  filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds (Iio_mem_nhds hδ)] with ε hε hεδ
+  have hε' : (0 : ℝ) < ε := hε
+  have hεc := (lt_div_iff₀ hc).1 hεδ
+  have hB0 : 0 ≤ 4 * ‖β‖ + 16 * ‖β‖ ^ 2 := by positivity
+  have hx : |2 * (4 * ‖β‖ + 16 * ‖β‖ ^ 2) * ε| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity)]; nlinarith [norm_nonneg β]
+  have hE := (abs_le.1 (Real.abs_exp_sub_one_le hx)).2
+  rw [abs_of_nonneg (by positivity)] at hE
+  rw [Real.norm_eq_abs, abs_of_pos hε']
+  calc _ ≤ _ := Q_bound hβ hε' (by nlinarith [norm_nonneg β]) (by nlinarith [norm_nonneg β])
+    _ ≤ _ := hE
+    _ = _ := by ring
+
+theorem Q_tendsto {β : ℂ} (hβ : β.im ≠ 0) : Tendsto (Q β) (𝓝[>] 0) (𝓝 1) :=
+  tendsto_sub_nhds_zero_iff.1 ((Q_isBigO hβ).trans_tendsto (tendsto_nhdsWithin_of_tendsto_nhds tendsto_id))
+
+/-- The paper's case β = (2 + s)/2: the prefactor is 1 + O(ε) for Im s ≠ 0. -/
+theorem prefactor_isBigO {s : ℂ} (hs : s.im ≠ 0) :
+    (fun ε : ℝ => Q ((2 + s) / 2) ε - 1) =O[𝓝[>] 0] (fun ε : ℝ => ε) :=
+  Q_isBigO (by simpa using hs)
+
+/-- The prefactor without the factor 2: P(κ)ε^β(1 + ε)^{−β}Γ(β). -/
+def Q0 (β : ℂ) (ε : ℝ) : ℂ :=
+  Complex.Gamma (kap ε) / (Complex.Gamma β * Complex.Gamma ((kap ε : ℂ) - β)) * ((ε : ℝ) : ℂ) ^ β *
+    ((1 + ε : ℝ) : ℂ) ^ (-β) * Complex.Gamma β
+
+lemma Q0_mul (β : ℂ) {ε : ℝ} (hε : 0 < ε) : Q0 β ε * ((2 : ℝ) : ℂ) ^ β = Q β ε := by
+  unfold Q0 Q
+  rw [Complex.ofReal_mul, Complex.mul_cpow_ofReal_nonneg (by norm_num) hε.le]
+  ring
+
+/-- Control: without the factor 2 of (2ε)^β the prefactor tends to 2^{−β}, not 1, when Re β ≠ 0. -/
+theorem control_no_two {β : ℂ} (hβ : β.im ≠ 0) (hre : β.re ≠ 0) : ¬ Tendsto (Q0 β) (𝓝[>] 0) (𝓝 1) := by
+  intro h
+  have h2 := h.mul_const (((2 : ℝ) : ℂ) ^ β)
+  rw [one_mul] at h2
+  have h3 : Tendsto (Q β) (𝓝[>] 0) (𝓝 (((2 : ℝ) : ℂ) ^ β)) :=
+    h2.congr' (eventually_nhdsWithin_of_forall fun ε hε => Q0_mul β hε)
+  have he := congrArg norm (tendsto_nhds_unique h3 (Q_tendsto hβ))
+  rw [Complex.norm_cpow_eq_rpow_re_of_pos (by norm_num), norm_one] at he
+  rcases lt_or_gt_of_ne hre with hneg | hpos
+  · exact (Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) hneg).ne he
+  · exact (Real.one_lt_rpow (by norm_num) hpos).ne' he
+
 end DSS.Proposition4Rate
