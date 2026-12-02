@@ -109,8 +109,9 @@ class Pole(Cheb):
 
 # ---- continuation ----------------------------------------------------------------------------------------------------
 class Branch:
-    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-6, wtol=0.0):
+    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-6, wtol=0.0, facc=None):
         self.prob, self.jac, self.ES, self.tol, self.log = prob, jac, ES, tol, log
+        self.facc = 1e4 * tol if facc is None else facc  # a corrected point is accepted when max|F| <= facc
         self.last_J = None
         self.order = order
         self.tau, self.wtol = tau, wtol  # strong subspace s >= tau s_max; phase 2 when the weak residual is above wtol
@@ -156,7 +157,8 @@ class Branch:
            components into them with gain 1/s_weak;
         2. when the weak residual left is above wtol, full Newton steps with a refreshed Jacobian (double-double solve).
         A chord step that cuts the strong residual by less than 2x ends phase 1 (accepted when within 1e3 tol), and a
-        refreshed full step that cuts |F| by less than 10x ends phase 2 at its floor (AGENTS.md)."""
+        refreshed full step that cuts |F| by less than 10x ends phase 2 at its floor (AGENTS.md). The point returned is
+        the one of least max|F| that either phase reached, and it is accepted only when that is at most facc."""
         y = y_pred
         try:
             U, S, Vt = np.linalg.svd(Jb[0])
@@ -213,8 +215,9 @@ class Branch:
         dg = dict(dg, Fs=rs, Fw=rw)
         refreshed = 0
         self.last_J = None
+        nF = float(np.max(np.abs(F[0] + F[1])))
+        best = (nF, y, dict(dg, F_full=nF))
         if rw > self.wtol:  # phase 2: full steps, first with Jb as a chord, refreshed when a step cuts |F| < 10x
-            nF = float(np.max(np.abs(F[0] + F[1])))
             Jb2 = Jb
             fresh = True
             rose = False
@@ -241,6 +244,8 @@ class Branch:
                 if nF1 < nF or (fresh and not rose):  # a fresh full step may rise once (weak nonlinearity)
                     rose = rose or nF1 >= nF
                     y, F, dg, nF = y1, F1, dict(dg1, Fs=rs, Fw=rw), nF1
+                    if nF < best[0]:
+                        best = (nF, y, dict(dg, F_full=nF))
                 if nF < self.tol:
                     break
                 if fall < 10:
@@ -249,8 +254,8 @@ class Branch:
                     Jb2 = None  # refresh
                     continue
                 fresh = False
-            dg["F_full"] = nF
-        return y, rs, its, refreshed, True, dg
+        nF, y, dg = best
+        return y, nF, its, refreshed, nF <= self.facc, dg
 
     @staticmethod
     def predict(hist, t, ds, order=3):

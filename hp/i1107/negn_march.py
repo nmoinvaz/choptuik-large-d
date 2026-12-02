@@ -4,13 +4,14 @@ e, the branch at e < 0 toward Delta's singularity, and Newton solves at fixed e 
 
 Solver negn_dd.ProblemDD (form S in P = sqrt(n) p, double-double), driver negn_cont.Branch (pseudo-arclength in e, with
 e scaled by ES = 0.01 in the arclength), verdict negn_cont.classify. Every point's state goes to OUT/pts/ and its
-record to OUT/<tag>.jsonl; OUT/config.json holds M, kc, ks, xm.
+record to OUT/<tag>.jsonl; OUT/config.json holds M, kc, ks, xm and jP (P1's Galerkin truncation, negn_dd.py; states are
+stored in the truncated layout).
 
-    python3 negn_march.py pos  OUT --state STATE.npz --M 16 --kc 220 --ks 160 --xm 0.46875 --e_stop 0.008
+    python3 negn_march.py pos  OUT --state STATE.npz --M 16 --kc 220 --ks 160 --xm 0.46875 --jP 7 --e_stop 0.008
     python3 negn_march.py jump OUT --e -0.02 [--deg 8] [--emax 0.03]
     python3 negn_march.py neg  OUT --e_stop -0.065 [--tag neg]
     python3 negn_march.py at   OUT --e -0.025 [--mutate coupling] [--from TAG]
-    python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ...   # resample the latest states to another M
+    python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ... [--jP 9]   # resample the states to another M
 
 Options common to all: --procs (Jacobian workers; at most 2 on the Mac), --tol (corrector tolerance on max|F|).
 """
@@ -73,7 +74,8 @@ def make(out, args, cfg=None):
         os.makedirs(out, exist_ok=True)
         with open(path, "w") as fh:
             json.dump(cfg, fh)
-    prob = ProblemDD(M=cfg["M"], kc=cfg["kc"], ks=cfg["ks"], xm=cfg["xm"], mutate=getattr(args, "mutate", None))
+    prob = ProblemDD(M=cfg["M"], kc=cfg["kc"], ks=cfg["ks"], xm=cfg["xm"], mutate=getattr(args, "mutate", None),
+                     jP=cfg.get("jP"))
     return prob, cfg
 
 
@@ -104,12 +106,13 @@ def reform_hook(prob, br):
 
 def cmd_pos(a):
     ed, Ds, zf = load_hp_state(a.state, a.M)
-    cfg = dict(M=a.M, kc=a.kc or 220, ks=a.ks or 160, xm=a.xm or 0.46875, source=os.path.basename(a.state), D=Ds)
+    cfg = dict(M=a.M, kc=a.kc or 220, ks=a.ks or 160, xm=a.xm or 0.46875, jP=a.jP, source=os.path.basename(a.state),
+               D=Ds)
     prob, cfg = make(a.out, a, cfg)
     prob.kr = None
     log = logger(os.path.join(a.out, "pos.jsonl"))
     jac = Jac(prob, a.procs)
-    z, nF, hist = newton(prob, jac, Q.dd(zf), ed, it_max=10, tol=a.tol, log=log)
+    z, nF, hist = newton(prob, jac, prob.from_full(Q.dd(zf)), ed, it_max=10, tol=a.tol, log=log)
     save_state(a.out, "start", 0, 0, z, ed, None)
     br = Branch(prob, jac, ES=ES, tol=a.tol, log=log)
     recs = br.run(z, ed, ds=a.ds, steps=a.steps, sign=-1.0, e_stop=a.e_stop, ds_max=a.ds_max, zoom=0,
@@ -139,9 +142,9 @@ def cmd_jump(a):
     log = logger(os.path.join(a.out, "jump.jsonl"))
     st = [s for s in all_states(a.out, ["pos", "start"]) if s[0] > 0 and s[0] <= a.emax]
     zt, spread = fit_extrapolate(st, a.e, a.deg)
-    M = prob.M
+    iD = prob.iD
     log(json.dumps(dict(jump=a.e, n_fit=len(st), e_fit=[min(s[0] for s in st), max(s[0] for s in st)], deg=a.deg,
-                        Delta_extrap=float(zt[3 * M]), Delta_spread=float(spread[3 * M]),
+                        Delta_extrap=float(zt[iD]), Delta_spread=float(spread[iD]),
                         max_spread=float(spread.max()))))
     e = dd_scalar(a.e)
     prob.kr = None
@@ -208,23 +211,21 @@ def resample_half(h, sign, M_out):
 def cmd_remesh(a):
     src_prob, cfg = make(a.out, a)
     st = all_states(a.out, a.src.split(",") if a.src else None)
-    cfg2 = dict(cfg, M=a.M, kc=a.kc or cfg["kc"], ks=a.ks or cfg["ks"], xm=a.xm or cfg["xm"], remeshed_from=a.out)
-    os.makedirs(a.new, exist_ok=True)
-    with open(os.path.join(a.new, "config.json"), "w") as fh:
-        json.dump(cfg2, fh)
+    cfg2 = dict(cfg, M=a.M, kc=a.kc or cfg["kc"], ks=a.ks or cfg["ks"], xm=a.xm or cfg["xm"],
+                jP=a.jP if a.jP is not None else cfg.get("jP"), remeshed_from=a.out)
+    dst_prob, cfg2 = make(a.new, a, cfg2)
     M0 = cfg["M"]
     for e_s, f, z, e, kr in st:
         tag = os.path.basename(f).rsplit("_", 2)[0]
-        if a.M == M0:  # the same grid: a copy under the new config (kc, ks, xm)
-            save_state(a.new, "remesh-" + tag, int(round(abs(e_s) * 1e6)), 0, z, e, kr)
-            continue
-        zf = z[0] + z[1]
-        parts = [resample_half(zf[:M0], -1, a.M), resample_half(zf[M0:2 * M0], 1, a.M),
-                 resample_half(zf[2 * M0:3 * M0], -1, a.M), zf[3 * M0:3 * M0 + 1]]
-        if kr is not None:
-            parts.append(resample_half(zf[3 * M0 + 1:4 * M0 + 1], -1, a.M))
-        tag = os.path.basename(f).rsplit("_", 2)[0]
-        save_state(a.new, "remesh-" + tag, int(round(abs(e_s) * 1e6)), 0, Q.dd(np.concatenate(parts)), e, kr)
+        zf = src_prob.to_full(z)  # P1 on M0 points
+        if a.M != M0:
+            v = zf[0] + zf[1]
+            parts = [resample_half(v[:M0], -1, a.M), resample_half(v[M0:2 * M0], 1, a.M),
+                     resample_half(v[2 * M0:3 * M0], -1, a.M), v[3 * M0:3 * M0 + 1]]
+            if kr is not None:
+                parts.append(resample_half(v[3 * M0 + 1:4 * M0 + 1], -1, a.M))
+            zf = Q.dd(np.concatenate(parts))
+        save_state(a.new, "remesh-" + tag, int(round(abs(e_s) * 1e6)), 0, dst_prob.from_full(zf), e, kr)
     print("remeshed %d states to M %d in %s" % (len(st), a.M, a.new))
 
 
@@ -277,6 +278,7 @@ def main():
     ap.add_argument("--kc", type=int, default=None)
     ap.add_argument("--ks", type=int, default=None)
     ap.add_argument("--xm", type=float, default=None)
+    ap.add_argument("--jP", type=int, default=None)
     ap.add_argument("--extrap", action="store_true")
     ap.add_argument("--e", type=float)
     ap.add_argument("--e_stop", type=float)
