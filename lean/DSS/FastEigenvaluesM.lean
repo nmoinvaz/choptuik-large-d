@@ -39,9 +39,9 @@ depends on θ, [c ·] couples the harmonics (`control_not_diagonal`), and λ_u i
 (c_{μ−ν}). The count is dim V values λ_u, dim W values −1/x and dim V + dim W zeros, not one λ_u, one λ_b and two
 zeros per harmonic (`control_count`).
 
-Not proved: the real system's Jacobian is the real form of the complex `jac`, and that step is not stated;
-#odd = M + 1 and #even = M + 2 are evaluated at M = 1 and 3 only (`card_Od_1`, `card_Ev_1`, `card_Od_3`,
-`card_Ev_3`).
+`FastEigenvaluesMReal.lean` proves the rest of Lemma B2(M): the real system's Jacobian is the real form of `jac`
+(`lemmaB2M_real`), #odd = M + 1 and #even = M + 2 for every odd M (`card_Od`, `card_Ev`), and min c ≤ γᵢ ≤ max c
+(`eig_bounds`). Here they are evaluated at M = 1 and 3 only (`card_Od_1`, `card_Ev_1`, `card_Od_3`, `card_Ev_3`).
 
 Controls, mutated statements proved false: `control_not_diagonal` (a real c with [c e^{iθ}] not a multiple of
 e^{iθ}), `control_kernel_needs_injective` (at c = 0 the kernel is larger than δu = 0, δb = 0) and `control_count`
