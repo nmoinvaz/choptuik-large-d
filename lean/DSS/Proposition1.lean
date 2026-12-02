@@ -28,9 +28,9 @@ only the linearity of ∂_θ and P_M, and in item 2 the grading.
 
 def:Mmodel projects each product onto the harmonics of its result; here one linear map `P` projects every product.
 For odd M take P = P_M on all harmonics (odd |μ| ≤ M and even |μ| ≤ M + 1). On a product of definite harmonic parity
-it is the paper's projection, and every product of the model has definite parity once p, m are odd and b, c even.
-So the paper's truncated solutions are solutions here, and item 2 shows that the solution here has that parity: the
-two uniqueness statements are the same.
+it is the paper's projection, and item 2 shows that every product of the solution has definite parity.
+`DSS/Proposition1Proj.lean` proves that the two models have the same solutions (`Data.solMM_iff_sol`,
+`mmodel_sol_iff`).
 
 Each lemma has a control: a mutated statement proved false at one point.
 -/

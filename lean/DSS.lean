@@ -19,6 +19,7 @@ import DSS.FactoredFormS
 import DSS.MobiusForm
 import DSS.FactoredBand1
 import DSS.Proposition1
+import DSS.Proposition1Proj
 import DSS.Proposition2
 import DSS.Proposition2Connection
 import DSS.Proposition2Selection
