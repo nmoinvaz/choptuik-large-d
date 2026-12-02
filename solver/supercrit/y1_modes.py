@@ -8,12 +8,15 @@ metric with constant g_rr; at n = 2, b = 2 is the (grad r)^2 = 1/2 of Brady's st
 (1995), Eq. (2.24)/(3.1); see notes/SUPERCRITICAL.md). Perturbations proportional to x^lambda satisfy
     lambda (lambda + n) [ (1 - kappa^2) lambda^2 - kappa^2 n lambda - 2 kappa^2 n ] = 0     (derived below),
 whose decaying slow root is lambda_- = -2 + lambda_1/n + lambda_2/n^2 + ...
+The root lambda = -n violates the momentum constraint, which E1-E4 omit (notes/SUPERCRITICAL.md 2.6); the
+script checks that it is the only one.
 The large-x logarithms of expand.py's CSS series (Y_1 ~ v log v, Y_2 ~ v log^2 v, ...) must be the expansion of
 x^lambda_-: the script extracts lambda_1 from the NLO and lambda_2 (and the log^2 coefficient) from the NNLO series
 and compares them with the exact root. These share no code with expand.py beyond the field equations.
 
     python3 y1_modes.py
     python3 y1_modes.py --mutate=y1     # Y_1 scaled by 1.01 before the comparison: must FAIL
+    python3 y1_modes.py --mutate=mom    # momentum constraint without its (c/x)(p^2 - m^2) term: must FAIL
 """
 import pickle
 import sys
@@ -55,6 +58,15 @@ poly = (1 - kap ** 2) * lam ** 2 - kap ** 2 * n * lam - 2 * kap ** 2 * n
 quot = sp.cancel(det / (lam * (lam + n) * poly))
 print("det / [lambda (lambda + n) ((1-kappa^2) lambda^2 - kappa^2 n lambda - 2 kappa^2 n)] =", quot)
 ok &= quot.free_symbols <= {x, kap} and quot != 0
+# momentum constraint G_tr = kappa_E T_tr, omitted by E1-E4; for CSS M = u - (y^2 + s^2)/2 + (c/x) y s = 0
+# (notes/SUPERCRITICAL.md 2.6). Its violation is the root lambda = -n; lambda = 0 and the bracket's roots satisfy it.
+Mc = uv - P + (0 if mut == "mom" else (cv / x) * yv * sv)
+dM = sp.expand(sp.simplify(sp.diff(Mc, t).subs(t, 0) / x ** lam))
+for r_ in [sp.Integer(0), -n] + sp.solve((1 - kap ** 2) * lam ** 2 - kap ** 2 * n * lam - 2 * kap ** 2 * n, lam):
+    nsp = sp.simplify(Mx.subs(lam, r_)).nullspace(simplify=True)
+    dMv = [sp.simplify(dM.subs(dict(zip((dy, ds, du, dc), list(v))))) for v in nsp]
+    print(f"   lambda = {sp.simplify(r_)}: kernel dimension {len(nsp)}, momentum-constraint change on it {dMv}")
+    ok &= len(nsp) == 1 and ((dMv[0] != 0) if r_ == -n else (dMv[0] == 0))
 # slow decaying root expanded in 1/n
 e_ = sp.Symbol("e", positive=True)
 # eps * poly = (1-kappa^2) lambda^2 eps - kappa^2 lambda - 2 kappa^2; lambda = -2 + l1 eps + l2 eps^2, order by order

@@ -92,7 +92,8 @@ approach it at large x. Its perturbations ∝ x^λ satisfy (exact, finite n)
 \lambda\,(\lambda + n)\,\big[(1-\kappa^2)\lambda^2 - \kappa^2 n\,\lambda - 2\kappa^2 n\big] = 0 ,
 ```
 
-with the slow decaying root λ₋ = −2 + 4(1 − κ²)/(κ²n) − 16(1 − κ²)²/(κ⁴n²) + O(n⁻³).
+with the slow decaying root λ₋ = −2 + 4(1 − κ²)/(κ²n) − 16(1 − κ²)²/(κ⁴n²) + O(n⁻³). The root λ = −n violates the
+momentum constraint (§2.6); λ = 0 and the two roots of the bracket satisfy it (`y1_modes.py`).
 
 ## 2. The 1/n expansion: what is forced and what is free
 
@@ -224,6 +225,21 @@ with z = 0.5–10):
 The general-β rows are `logs/formal_check_K2_tauf.log`, `logs/formal_check_K2_tau.log` and
 `logs/formal_check_K2_tauf_mut_drop.log` (#359; CSV in the raw-data repository, `I359-mac/nnlo_fast/formal_check.csv`).
 
+**The momentum constraint.** E1–E4 do not contain G_tr = κ_E T_tr. In these variables it is
+(∂_τ + x∂_x) ln b = c(p² − m²)/x, and for CSS, with E2, it is algebraic:
+
+```math
+M \equiv (n-1)(b-1) - p^2 - m^2 + \frac{c}{x}\,(p^2 - m^2) = 0 .
+```
+
+Along E1–E4, x M′ = −(n−1) b M for every n (`brady_map.py`, check 2b; *checked symbolically*). So a CSS solution of
+E1–E4 satisfies the constraint everywhere once it does at one point, and its violation is the mode M ∝ x^{−(n−1)b},
+which grows toward the centre. That mode is beyond all orders in 1/n, and the series satisfies the constraint order
+by order (`momentum_check.py`, the same reconstruction as `formal_check.py`; *numerical evidence*). The residual falls
+like n^{−3.946} (CSS NNLO), n^{−3.925} (general β and f) and n^{−3.957} (general β, f = const), against −4, and like
+n^{−3.039} at NLO, against −3. With Y₂ and C₂ dropped the exponent is −3.008 and the check FAILS
+(`I359-mac/momentum/momentum_check.csv`).
+
 ### 2.7 Answers for task 2
 
 | order | forced | free |
@@ -323,9 +339,10 @@ z^{−(2k−1)}.
 ### 3.4 Finite-n check: the exact CSS equations across the front (`css_bvp.py`)
 
 Integrating the exact equations inward from the outer region fails at once (`css_inward.py`, kept as a record): the b
-equation has a mode growing like x^{−(n−1)} inward, and p + m one growing outward. So `css_bvp.py` solves a
-boundary-value problem on [θ = −7, z = 0.6]: y, c, p + m from the NLO series at the outer end, 1/b slaved at the
-inner end; no large-n approximation. Against the layer (β = 1, f = 0.8, κ_f = 0.8; `logs/css_bvp_b1_f0.8.log`):
+equation has a mode growing like x^{−(n−1)} inward, which is the violation of the momentum constraint (§2.6), and p + m
+one growing outward. So `css_bvp.py` solves a boundary-value problem on [θ = −7, z = 0.6]: y, c, p + m from the NLO
+series at the outer end, 1/b slaved at the inner end, which removes the constraint-violating mode; no large-n
+approximation. Against the layer (β = 1, f = 0.8, κ_f = 0.8; `logs/css_bvp_b1_f0.8.log`):
 
 | n | max\|y/y_layer − 1\| for \|θ\| < 5 | y/y_layer at θ = −6 | (n−1)(b−1)/(κ√n) at θ = −6 | 1 − 1/b at θ = −6 | min 1/b on the interval | c at θ = −6 |
 |---|---|---|---|---|---|---|
@@ -366,10 +383,9 @@ the outer series (§3.3) but not checked at finite n.
   polar slicing θ₊ = −θ₋, so trapped and anti-trapped cannot be told apart). The time-reversed member (t > 0, x = r/t)
   and the shifted solution of §4.3 have an expanding front with the frozen region to its future, the configuration of
   black-hole formation. There the polar slices cover only a finite proper time behind the front, so any horizon that
-  forms later lies beyond the chart. In the CSS ODE the interior also carries a free mode
-  δ(1/b) ∝ x^{−(n−1+P)} (a self-similar central mass; the inner boundary condition of `css_bvp.py` sets it to zero).
-  A positive central mass would give 1/b = 0 inside the frozen region, at a radius set by that mass and not by
-  β²x² = 1.
+  forms later lies beyond the chart. Inside, E1–E4 also admit the mode δ(1/b) ∝ x^{−(n−1+P)}. It is the violation
+  of the momentum constraint (x M′ = −(n−1) b M, §2.6), not a solution of the Einstein equations, so the frozen
+  interior has no free central mass.
 
 ## 4. Relation to known solutions
 
@@ -470,29 +486,17 @@ homothetic family by an explicit change of coordinates (*checked symbolically*).
   F is fixed up to a constant factor. That factor is Brady's symmetry u → λu, which his normalization (2.2) fixes at a
   regular centre.
 - **Results.** κ_B is constant along our CSS equations (the scalar's integrability condition). Brady's (2.10)–(2.13)
-  hold identically under the map once the momentum constraint is imposed (below). The stationary solution maps to his
-  (3.1), with κ_B = κ_c/√(4π), y = 1/2, z₊ = 1/(1 + κ_c) and γ₊ = 1/√(4π). The field's sign flip maps it to his other
-  stationary point, with γ₋ and κ_B = −κ_c/√(4π). So 4πκ_B² = 1 is κ_c = 1 exactly, for the whole family.
-- **The momentum constraint.** E1–E4 do not contain G_tr = κ_E T_tr, which is a_t = α(p² − m²)/(2r). For CSS it is
-  algebraic:
-
-  ```math
-  M \equiv (n-1)(b-1) - p^2 - m^2 + \frac{c}{x}\,(p^2 - m^2) = 0 ,
-  ```
-
-  and along E1–E4, x M′ = −(n−1) b M for every n (check 2b). So M = 0 is invariant, and M ≠ 0 is the mode
-  M ∝ x^{−(n−1)b}, which grows toward the centre. Without M = 0, (2.11) and (2.12) are left with residuals
-  proportional to M. The 1/n series satisfies the constraint order by order, since that mode is beyond all orders
-  (`momentum_check.py`, *numerical evidence*): |R_M| falls like n^{−3.946} (CSS NNLO), n^{−3.925} (general β and f)
-  and n^{−3.957} (general β, f = const), against −4, and like n^{−3.039} at NLO, against −3. With Y₂ and C₂ dropped
-  the exponent is −3.008 and the check FAILS. §9 records what this means for §3.5.
+  hold identically under the map once the momentum constraint M = 0 of §2.6 is imposed. Without it, (2.11) and (2.12)
+  are left with residuals proportional to M. The stationary solution maps to his (3.1), with κ_B = κ_c/√(4π), y = 1/2,
+  z₊ = 1/(1 + κ_c) and γ₊ = 1/√(4π). The field's sign flip maps it to his other stationary point, with γ₋ and
+  κ_B = −κ_c/√(4π). So 4πκ_B² = 1 is κ_c = 1 exactly, for the whole family.
 - **Controls.** γ = p/√(4π) (a wrong field normalization), and u constant on ingoing rays: both FAIL.
 
 ## 5. Would a finite-D computation be worth doing?
 
 - **CSS members: cheap and worth doing as a check.** The CSS equations are ODEs in x. `css_bvp.py` already solves them
   across the front (κ_f = 0.8, and 1.5 inside the self-similarity horizon). Extending it is a modest change:
-  - from the frozen interior, with the central-mass mode as a parameter;
+  - from the frozen interior;
   - through the front and through the self-similarity horizon for κ_f > 1, with analyticity there as the extra
     condition (one real condition, as for the regular branch's light cone);
   - out to the stationary asymptotics.
@@ -592,6 +596,7 @@ Each check was broken once on purpose and seen to fail (logs `logs/*_mut_*.log`)
 | `formal_check.py` | `--mutate=drop` on the general-β NNLO (`tauf`) | FAIL: exponents −2.0 instead of −3 |
 | `expand_fast.py` | `--mutate=bcoef` ((B)'s x²σ_x term doubled), CSS | FAIL: log and series differ from `expand.py`'s |
 | `y1_modes.py` | `--mutate=y1` (Y₁ × 1.01) | FAIL: λ₁ −1.08873 vs −1.07795 |
+| `y1_modes.py` | `--mutate=mom` (M without its (c/x)(p² − m²) term) | FAIL: the bracket's roots violate it |
 | `layer.py` | `--mutate=sign` (cubic's sign) | FAIL: first integral broken (0.88) |
 | `css_bvp.py` | `--mutate=cubic` (wrong layer: u = y²/4) | FAIL |
 | `match_check.py` | `--mutate=layer` (C₁′ = C₁Y₁²/4) | FAIL: [z⁻²]C₁ 2/5 vs 1 |
@@ -609,14 +614,6 @@ controls).
 ## 9. Notes for the coordinator
 
 - **Discrepancy with EEG, minor.** Their substitution rule, applied to Ψ_LO, gives the wrong sign for f₀ > 0 (§1).
-- **Discrepancy with §3.5 and §1 of this note (#359).** The interior mode δ(1/b) ∝ x^{−(n−1+P)} that §3.5 calls a
-  self-similar central mass is the violation of the momentum constraint (§4.4: M ∝ x^{−(n−1)b}). It is not a
-  solution of the Einstein equations, so the inner condition of `css_bvp.py` that removes it is required, not a
-  choice. That condition, h slaved, is M = 0 up to (c/x)(p² − m²), which is of order c behind the front (*inferred*).
-  The root λ = −n of §1's exponent equation is the same mode at the stationary solution, where (n−1)b = n.
-  Proposed replacement for §3.5's last two sentences: "In the CSS ODE the interior also carries the mode
-  δ(1/b) ∝ x^{−(n−1+P)}, which violates the momentum constraint (§4.4); the inner boundary condition of
-  `css_bvp.py` removes it." Not applied; the coordinator decides.
 - **Discrepancy with EEG's and Rozali–Way's reading of β²x² = 1, substantive.** EEG call the singular point a proxy
   for the apparent horizon, citing Rozali and Way's conjecture. In this branch it is a lapse-collapse front with
   compactness O(n^{−1/2}), not a horizon (§3), except for a front at rest. Rozali and Way's own exact divergence is

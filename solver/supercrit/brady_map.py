@@ -23,7 +23,7 @@ E1-E4 do not contain the momentum constraint G_tr = kappa_E T_tr, n a_t/(r a) = 
 variables is a_t = alpha (p^2 - m^2)/(2r) and, for CSS (a_t = x a_x/(-t)) with E2, the algebraic relation
     M = (n-1)(b-1) - p^2 - m^2 + (c/x)(p^2 - m^2) = 0.
 Along E1-E4, x M' = -(n-1) b M (check 2b), so M = 0 is invariant and M != 0 is the mode M ~ x^-(n-1)b that grows
-toward the centre: the self-similar "central mass" of notes/SUPERCRITICAL.md 3.5 violates the momentum constraint.
+toward the centre (notes/SUPERCRITICAL.md 2.6).
 
 The map (derived by hand, checked here): u = -r F(x) with (ln x F)' = 1/(x + c), so that u is constant on outgoing
 rays dr/dt = +c (dx/dtau = x + c); then
