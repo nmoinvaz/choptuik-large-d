@@ -3,6 +3,10 @@
 two-endpoint asymptotic zeros e^z z^(2-beta) Gamma(beta-1) = 1, z = kappa x (endpoints 0 and kappa of the Borel segment).
 Control: the asymptotic formula must reproduce the exact zeros of E to O(1/|z|) at large m, and must fail if beta is
 mutated by +0.5.
+Where the law holds: the ratio law is fitted on k = 6-11 and calibrated on k <= 12 (type |kappa| = 1.675). It drifts
+past k ~ 12: |kappa_est|, the modulus of 1/(increment of sigma_k/sigma_{k+1}), is 1.70, 1.81 and 1.93 at k = 12, 16 and
+21, so the k <= 12 pair is an effective type at intermediate k and the k = 21 pair (|kappa| = 1.93) is the later one;
+neither is a limit. check_numbers.py (ratio_law_drift) recomputes the three values from the stored sigma_k.
 (b) Two-endpoint spacing: x1 from x0 by (kappa - zeta)(x1 - x0) + (1 - beta - q) ln(x1/x0) = 2 pi i, q = 0, against
 the Borel-Pade x1 = 12.755+1.118i."""
 import sys

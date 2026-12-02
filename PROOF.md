@@ -50,7 +50,8 @@ Contents
   computer-assisted existence proof of the D = 4 solution encloses Δ to about 80 digits.)
 - **A new structural fact that helps both:** the amplitude-series coefficients satisfy
   |σ_k/σ_{k+1}| ≈ 0.60 k + 2.5 with remarkable regularity (k = 3–11, `solver/proof/feasibility.py`), so S₁(·, ω) is,
-  numerically, an *entire* function of x = A² of order 1 and exponential type (about 1.67 in x;
+  numerically, an *entire* function of x = A² of order 1 and exponential type (about 1.67 in x on k ≤ 12; the law drifts
+  past k ≈ 12, with |κ_est| 1.70, 1.81 and 1.93 at k = 12, 16 and 21, so 1.67 is an effective type at intermediate k;
   [proof/D_entire.md](proof/D_entire.md)). Its logarithm's singularities are then exactly its zeros, which makes
   argument-principle and Miranda-type root certificates natural. Factoring out the exponential, G = e^{−κ̄x}S₁, removes
   the cancellation (the terms at x₀ are O(1) and fall to 4×10⁻⁴ by k = 12 instead of peaking near 240), puts the real
@@ -241,9 +242,10 @@ Staged targets: **A(M=5)** is done (above); next is **A(∞)**, the untruncated 
 entire-function route below.
 
 **Route A3: the entire-function certificate** ([proof/D_entire.md](proof/D_entire.md), `solver/proof/entire_cert.py`).
-The coefficients follow σ_k/σ_{k+1} ≈ (k + β)/κ⋆ with κ⋆ ≈ 1.28 + 1.08i and β ≈ 4.2 − 1.6i, the same at ω/ω∞ = 0.99,
-1.00, 1.01 to about 1%: S₁ is entire of order 1 and exponential type, a Laplace integral over an arc of Borel
-singularities (from about 0.75 + 0.16i to κ⋆) rather than a sum of isolated exponents. With G = e^{−κ̄x}S₁ (κ̄ ≈ 0.89 +
+The coefficients follow σ_k/σ_{k+1} ≈ (k + β)/κ⋆ with κ⋆ ≈ 1.28 + 1.08i and β ≈ 4.2 − 1.6i (fitted on k = 6–11, and
+drifting past k ≈ 12), the same at ω/ω∞ = 0.99, 1.00, 1.01 to about 1%: S₁ is entire of order 1 and exponential type, a
+Laplace integral over an arc of Borel singularities (from about 0.75 + 0.16i to κ⋆) rather than a sum of isolated
+exponents. With G = e^{−κ̄x}S₁ (κ̄ ≈ 0.89 +
 0.55i, the arc's centre; same zeros) the truncated series at K = 9–12 puts the real zero at ω/ω∞ = 0.99767, 1.00035,
 0.99987, 0.99988, with A₀(ω∞) = 2.7194 − 0.0002i, matching the central Padé approximants (0.99987–0.99991); the plain
 Taylor truncation is useless at these orders. Certificate margins at ω∞: Rouché on |x − x₀| = 0.01 needs total error
@@ -265,7 +267,8 @@ O(j⁻²) after two exact cancellations of its O(1/j) parts, its leading part is
 **rigorously enclosed** to ±3.5×10⁻⁵ at ω/ω∞ = 0.99, 1.00, 1.01 (it contains the fitted values; a 10⁻³ box needs about
 2×10⁻³). σ₂ to σ₆ telescope the same way (increments O(logᵏ j/j²)); they need the lower orders' large-j forms by
 induction, which is mechanical but long. Enclosures uniform over an ω box need log T_j carried through lgamma. The
-exponential type is characterised but not derived: |σ_k| Γ(k + 4.16)/1.675ᵏ stays within 24.9–27.3 for k = 4–12, the
+exponential type is characterised but not derived: |σ_k| Γ(k + 4.16)/1.675ᵏ stays within 24.9–27.3 for k = 4–12 (past
+k ≈ 12 the type estimate |κ_est| is 1.70, 1.81 and 1.93 at k = 12, 16 and 21), the
 Borel transform has a cut from about 0.75 + 0.16i to κ⋆ ≈ 1.28 + 1.08i with density vanishing at κ⋆, and the mechanism
 is not a single exponential factor. A proof of the type, and so of the tail bound, still needs one a-priori bound at
 complex amplitude; writing order 2k + 1 as k-fold Borel convolutions over a simplex is the proposed route.
