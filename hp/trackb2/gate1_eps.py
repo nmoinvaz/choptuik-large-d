@@ -162,7 +162,7 @@ def envelope(c, R):
 
 def actual_errors(rec, ET_terms, Rtrue, bars):
     """planted f = sum_k R^-k eps^k = 1/(1 - eps/R): the actual Taylor and extrapolation errors along rec's schedule,
-    by Lagrange interpolation at 20 digits beyond each error"""
+    by Lagrange interpolation at 30 digits beyond each error"""
     e0, d1, d2 = ET_terms
     sch = schedule(rec["eps_s"], rec["r"], rec["p"], taylor(e0, d1, d2, 1.0), envelope(1.0, 1.0), bars)[0]
     out, p = [], rec["p"]
