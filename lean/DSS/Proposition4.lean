@@ -815,4 +815,148 @@ theorem control_product :
   rw [le_div_iff₀ hk0] at h1
   nlinarith
 
+/-! ## 8. The x-interval of the hypothesis |Φ| < (√3/2)π -/
+
+/-- |Φ| < (√3/2)π ⟺ 1/(1 + e^{√3π}) < x² < 1/(1 + e^{−√3π}). -/
+theorem abs_Phi_lt_iff {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
+    |Phi x| < Real.sqrt 3 / 2 * Real.pi ↔
+      1 / (1 + Real.exp (Real.sqrt 3 * Real.pi)) < x ^ 2 ∧
+        x ^ 2 < 1 / (1 + Real.exp (-(Real.sqrt 3 * Real.pi))) := by
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  set E := Real.exp (Real.sqrt 3 * Real.pi) with hE_def
+  have hE : 0 < E := Real.exp_pos _
+  have key : |Phi x| < Real.sqrt 3 / 2 * Real.pi ↔
+      Real.exp (-(Real.sqrt 3 * Real.pi)) < Real.exp (2 * Phi x) ∧ Real.exp (2 * Phi x) < E := by
+    rw [abs_lt, hE_def, Real.exp_lt_exp, Real.exp_lt_exp]
+    constructor <;> rintro ⟨a, b⟩ <;> constructor <;> linarith
+  have h2 : 1 / (1 + E⁻¹) = E / (E + 1) := by field_simp
+  rw [key, exp_two_Phi h0 h1, Real.exp_neg, ← hE_def, h2, lt_div_iff₀ hz, div_lt_iff₀ hz,
+    div_lt_iff₀ (by positivity), lt_div_iff₀ (by positivity), inv_mul_lt_iff₀ hE]
+  constructor <;> rintro ⟨a, b⟩ <;> constructor <;> nlinarith
+
+/-- x₋ = (1 + e^{√3π})^{−1/2} and x₊ = (1 + e^{−√3π})^{−1/2}. -/
+def xm : ℝ := Real.sqrt (1 / (1 + Real.exp (Real.sqrt 3 * Real.pi)))
+
+def xp : ℝ := Real.sqrt (1 / (1 + Real.exp (-(Real.sqrt 3 * Real.pi))))
+
+/-- The hypothesis of Proposition 4 is x₋ < x < x₊. -/
+theorem abs_Phi_lt_iff' {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
+    |Phi x| < Real.sqrt 3 / 2 * Real.pi ↔ xm < x ∧ x < xp := by
+  rw [abs_Phi_lt_iff h0 h1, xm, xp, Real.sqrt_lt' h0, Real.lt_sqrt h0.le]
+
+lemma exp_sqrt3_pi_bounds : 230 < Real.exp (Real.sqrt 3 * Real.pi) ∧
+    Real.exp (Real.sqrt 3 * Real.pi) < 231 := by
+  have hs1 : (1.732 : ℝ) < Real.sqrt 3 := by rw [Real.lt_sqrt (by norm_num)]; norm_num
+  have hs2 : Real.sqrt 3 < 1.7321 := by rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hp1 := Real.pi_gt_d6
+  have hp2 := Real.pi_lt_d6
+  have hL1 : (5.441 : ℝ) < Real.sqrt 3 * Real.pi := by nlinarith
+  have hL2 : Real.sqrt 3 * Real.pi < 5.4416 := by nlinarith
+  have he1 := Real.exp_one_gt_d9
+  have he2 := Real.exp_one_lt_d9
+  have h5 : Real.exp 5 = Real.exp 1 ^ 5 := by rw [← Real.exp_nat_mul]; norm_num
+  have h5lo : (148.41 : ℝ) < Real.exp 5 := by
+    rw [h5]; calc (148.41 : ℝ) < 2.7182818283 ^ 5 := by norm_num
+      _ < Real.exp 1 ^ 5 := by gcongr
+  have h5hi : Real.exp 5 < 148.42 := by
+    rw [h5]; calc Real.exp 1 ^ 5 < 2.7182818286 ^ 5 := by gcongr
+      _ < 148.42 := by norm_num
+  have ha := Real.exp_bound (x := 0.441) (by rw [abs_of_pos (by norm_num)]; norm_num) (n := 5) (by norm_num)
+  have hb := Real.exp_bound (x := 0.4416) (by rw [abs_of_pos (by norm_num)]; norm_num) (n := 5) (by norm_num)
+  norm_num [Finset.sum_range_succ, Nat.factorial] at ha hb
+  have ha' := (abs_sub_le_iff.1 ha).2
+  have hb' := (abs_sub_le_iff.1 hb).1
+  have elo : Real.exp 5.441 = Real.exp 5 * Real.exp 0.441 := by rw [← Real.exp_add]; norm_num
+  have ehi : Real.exp 5.4416 = Real.exp 5 * Real.exp 0.4416 := by rw [← Real.exp_add]; norm_num
+  constructor
+  · calc (230 : ℝ) < Real.exp 5 * Real.exp 0.441 := by nlinarith [Real.exp_pos 0.441]
+      _ = Real.exp 5.441 := elo.symm
+      _ < _ := Real.exp_lt_exp.2 hL1
+  · calc Real.exp (Real.sqrt 3 * Real.pi) < Real.exp 5.4416 := Real.exp_lt_exp.2 hL2
+      _ = Real.exp 5 * Real.exp 0.4416 := ehi
+      _ < 231 := by nlinarith [Real.exp_pos 5, Real.exp_pos 0.4416]
+
+/-- 0.0656 < x₋ < 0.0658 and 0.9978 < x₊ < 0.9979: the hypothesis is not 0.066 < x < 0.998. -/
+theorem xm_xp_bounds : 0.0656 < xm ∧ xm < 0.0658 ∧ 0.9978 < xp ∧ xp < 0.9979 := by
+  obtain ⟨hE1, hE2⟩ := exp_sqrt3_pi_bounds
+  have h2 : 1 / (1 + Real.exp (-(Real.sqrt 3 * Real.pi))) =
+      Real.exp (Real.sqrt 3 * Real.pi) / (Real.exp (Real.sqrt 3 * Real.pi) + 1) := by
+    rw [Real.exp_neg]; field_simp
+  set E := Real.exp (Real.sqrt 3 * Real.pi)
+  have hE : 0 < E := Real.exp_pos _
+  rw [xm, xp, h2, Real.lt_sqrt (by norm_num), Real.sqrt_lt' (by norm_num), Real.lt_sqrt (by norm_num),
+    Real.sqrt_lt' (by norm_num), lt_div_iff₀ (by positivity), div_lt_iff₀ (by positivity),
+    lt_div_iff₀ (by positivity), div_lt_iff₀ (by positivity)]
+  refine ⟨?_, ?_, ?_, ?_⟩ <;> nlinarith
+
+/-- Control: "|Φ| < (√3/2)π, equivalently 0.066 < x < 0.998" is false at x = 0.0659. -/
+theorem control_interval :
+    ¬ ∀ x : ℝ, 0 < x → x < 1 → (|Phi x| < Real.sqrt 3 / 2 * Real.pi ↔ 0.066 < x ∧ x < 0.998) := by
+  intro h
+  have hx := (h 0.0659 (by norm_num) (by norm_num)).1
+  obtain ⟨hm1, hm2, hp1, hp2⟩ := xm_xp_bounds
+  have := (hx ((abs_Phi_lt_iff' (by norm_num) (by norm_num)).2 ⟨by linarith, by linarith⟩)).1
+  norm_num at this
+
+/-! ## 9. Controls and the gap in eq:prop4 -/
+
+lemma Kc_ne_zero (s : ℂ) (l : ℤ) : Kc s l ≠ 0 :=
+  mul_ne_zero (Complex.exp_ne_zero _) (by rw [Ne, cpow_eq_zero_iff]; exact fun h => two_ne_zero h.1)
+
+lemma tau_cpow_ne_zero (x : ℝ) (l : ℤ) (w : ℂ) : tau x l ^ w ≠ 0 := by
+  rw [Ne, cpow_eq_zero_iff]; exact fun h => tau_ne_zero x l h.1
+
+/-- The ℓ = −1 term is not O(1/k) relative to the ℓ = 0 term, so eq:prop4's (1 + O(1/k)) needs both terms. -/
+theorem neg_one_term_not_small (x : ℝ) (s : ℂ) :
+    ¬ ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k → ‖Kc s (-1) * tau x (-1) ^ (-((k : ℂ) + s + 1 / 2))‖ ≤
+      E * ‖Kc s 0 * tau x 0 ^ (-((k : ℂ) + s + 1 / 2))‖ / k := by
+  rintro ⟨E, hE⟩
+  set W := Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))
+  have hW : 0 < W := Real.exp_pos _
+  set k := ⌈E / W⌉₊ + 1
+  have hk := hE k (by omega)
+  rw [weight x s (k : ℂ) (by simp)] at hk
+  have hT : 0 < ‖Kc s 0 * tau x 0 ^ (-((k : ℂ) + s + 1 / 2))‖ :=
+    norm_pos_iff.2 (mul_ne_zero (Kc_ne_zero s 0) (tau_cpow_ne_zero x 0 _))
+  have hk0 : (0 : ℝ) < k := by positivity
+  have hkE : E / W < k := by have := Nat.le_ceil (E / W); push_cast [k]; linarith
+  rw [le_div_iff₀ hk0] at hk
+  have h1 : W * k ≤ E := le_of_mul_le_mul_right (by linarith) hT
+  rw [div_lt_iff₀ hW] at hkE
+  linarith
+
+/-- Control: the ℓ = 0 term does not dominate for every s = iμω: for Im s < 0 the weight exceeds 1. -/
+theorem control_mu_neg (x : ℝ) :
+    ¬ ∀ s : ℂ, s.re = 0 → s.im ≠ 0 → Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) < 1 := by
+  intro h
+  have := (weight_lt_one_iff x (-I)).1 (h (-I) (by simp) (by simp))
+  norm_num at this
+
+/-- Control: with e^{+iπ(1+s)} in place of e^{−iπ(1+s)}, the ℓ = 0 identity fails (s = i/2). -/
+theorem control_K_sign {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
+    ¬ ∀ s : ℂ, (x : ℂ) * (2 : ℂ) ^ (-s / 2) * hcl x s 0 * tau x 0 ^ (s + 1 / 2) =
+      Complex.exp (Real.pi * I * (1 + s)) * (2 : ℂ) ^ (-s - 1 / 2) * (x : ℂ) ^ 2 *
+        (((1 - x ^ 2 : ℝ)) : ℂ) ^ (-1 - s) := by
+  intro h
+  have hs := h (I / 2)
+  rw [K_identity h0 h1 (Or.inl rfl), Kc] at hs
+  have hx : (x : ℂ) ^ 2 * (((1 - x ^ 2 : ℝ)) : ℂ) ^ (-1 - I / 2) ≠ 0 := by
+    have hz : ((1 - x ^ 2 : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (show (1 - x ^ 2 : ℝ) ≠ 0 by nlinarith)
+    exact mul_ne_zero (pow_ne_zero 2 (by exact_mod_cast h0.ne'))
+      (by rw [Ne, cpow_eq_zero_iff]; exact fun h => hz h.1)
+  have h2 : (2 : ℂ) ^ (-(I / 2) - 1 / 2) ≠ 0 := by
+    rw [Ne, cpow_eq_zero_iff]; exact fun h => two_ne_zero h.1
+  have he : Complex.exp (-(2 * ((0 : ℤ) : ℂ) + 1) * (Real.pi * I) * (1 + I / 2)) =
+      Complex.exp (Real.pi * I * (1 + I / 2)) := by
+    have := hs
+    rw [show ∀ a b c d : ℂ, a * b * c * d = (a * b) * (c * d) from fun a b c d => by ring,
+      show ∀ a b c d : ℂ, a * b * c * d = (a * b) * (c * d) from fun a b c d => by ring] at this
+    exact mul_right_cancel₀ h2 (mul_right_cancel₀ hx this)
+  have hn := congrArg (fun z => ‖z‖) he
+  simp only [Complex.norm_exp] at hn
+  have : (Real.exp (Real.pi / 2) : ℝ) = Real.exp (-(Real.pi / 2)) := by
+    convert hn using 2 <;> simp [Complex.mul_re, Complex.mul_im] <;> ring
+  have := Real.exp_injective this
+  linarith [Real.pi_pos]
+
 end DSS.Proposition4
