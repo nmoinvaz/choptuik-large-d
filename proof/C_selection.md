@@ -635,7 +635,7 @@ n w = \frac1{2u} + \frac1{4nu^2} + \frac1{6n^2u^3} + \dots, \qquad e^{-nw} = e^{
 ```
 
 The relative correction is $`O(1/(n\lvert u\rvert^2))`$, not $`O(1/(n\lvert u\rvert))`$. It is small only for $`\lvert u\rvert \gg n^{-1/2}`$, i.e.
-$`\lvert x\rvert \gg n^{1/4}`$, and this sets the outer edge of the matching domain (below).
+$`\lvert x\rvert \gg n^{1/4}`$, and this sets the inner arc |x| = n^γ, γ > ¼, of the matching domain (below).
 
 **(3) The amplitudes.** The fast mode of Proposition 3 has $`\delta p = e^{-n\Phi}A`$ and $`\delta m = e^{-n\Phi}\tfrac{1-x}{1+x}A`$ with
 $`A = A_0(\theta_0)\tfrac{x}{1-x}(\dots)`$. So it contributes to y and σ the factors $`-2x^2/(x^2-1) = -2\,(1 + \tfrac1{nu} + \dots)`$ and
@@ -662,7 +662,8 @@ mode $`e^{-1/(2u)}u^{\langle F^2\rangle}e^{\Pi(\theta)}e^{i\mu\theta_0^{\rm in}}
 \kappa^{\pm}_{n,\mu} = -2\,e^{\mp i n\pi/2}\,e^{\mp i\pi\langle F^2\rangle}\,n^{\langle F^2\rangle - i\mu\omega}\,e^{\mp\pi\mu\omega}\,\Big(1 + O\big(\tfrac1{n\lvert u\rvert^2}\big)\Big),
 ```
 
-which is explicit and non-zero.
+for |u| ≤ 1, which holds on 𝓜^± once ln n ≥ κ₁; for |u| > 1 the error is O(1/(n|u|)). The factor is explicit and
+non-zero.
 - **The M-harmonic model.** There the transport is the Galerkin-truncated system, and the scalar factor
   $`n^{\langle F^2\rangle - i\mu\omega}`$ becomes the matrix $`n^{\mathcal G_M}`$, with $`\mathcal G_M`$ the truncated generator. This matrix is invertible, and it
   is diagonal in the gauge up to the truncation error of Section 12 (exponentially small in M at the central

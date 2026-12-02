@@ -330,7 +330,8 @@ products of an odd and an even one are odd-harmonic, and $\partial_\theta$ keeps
 \end{enumerate}
 Polynomials are analytic everywhere, so the light-cone condition holds automatically, and $c(1) = 1$ holds by
 construction. Nothing in the construction constrains $F$, $\omega_0$ or the $\omega_k$. Proved in Lean, with
-Lemma~\ref{lem:B1} (\repo{lean/DSS/Proposition1.lean}; Appendix~\ref{app:lean}).
+Lemma~\ref{lem:B1} (\repo{lean/DSS/Proposition1.lean}, and with each product projected onto the harmonics of its
+result in \repo{lean/DSS/Proposition1Proj.lean}; Appendix~\ref{app:lean}).
 \end{proof}
 
 The leading-order part of this freedom, any periodic profile with any period, is in~\cite{EckerEckerGrumiller2026}.
@@ -1080,7 +1081,8 @@ fast mode $e^{-1/(2z)}z^{\langle F^2\rangle}e^{\Pi(\theta)}e^{\iu\mu\theta_0^{\r
 \kappa^{\pm}_{n,\mu} = -2\,e^{\mp\iu n\pi/2}\,e^{\mp\iu\pi\langle F^2\rangle}\,n^{\langle F^2\rangle - \iu\mu\omega}\,e^{\mp\pi\mu\omega}\,
 \Big(1 + O\big(\tfrac1{n|z|^2}\big)\Big),
 \end{equation}
-which is explicit and non-zero. In the $M$-harmonic model the scalar $n^{\langle F^2\rangle - \iu\mu\omega}$ becomes the invertible
+for $|z| \le 1$, which holds on $\mathcal M^\pm$ once $\ln n \ge k_1$ (for $|z| > 1$ the error is $O(1/(n|z|))$, from the factor
+$(1 - \frac1{nz})^{\langle F^2\rangle - 1 - \iu\mu\omega}$). The factor is explicit and non-zero. In the $M$-harmonic model the scalar $n^{\langle F^2\rangle - \iu\mu\omega}$ becomes the invertible
 matrix $n^{\mathcal G_M}$, with $\mathcal G_M$ the truncated transport generator. At $F = 0$ the factor is $n^{-s}$ times the
 $\sigma$-normalization $n^{1/2}$ and the half-monodromy phase: the large-$n$ form $(n+1)^{s+1/2}$ of the linear $C(n,s)$.
 \end{lemnamed}
@@ -1090,11 +1092,12 @@ $\sigma$-normalization $n^{1/2}$ and the half-monodromy phase: the large-$n$ for
 and $\Phi = -\tfrac12\ln(1 - x^{-2}) \pm \iu\pi/2$. (2) $nw = -\tfrac n2\ln\big(1 - \tfrac1{nz}\big) = \tfrac n2\sum_{k\ge1}(nz)^{-k}/k$.
 (3) and (4) follow from $\delta m/\delta p = (1-x)/(1+x)$, from \eqref{eq:transportsol}, and from the same continuation as in
 (1); the expansions are printed by \repo{solver/proof/inner\_corrections.py}. Collecting the factors gives
-\eqref{eq:kappa}. Items (1) and (2) are proved in Lean (\repo{lean/DSS/LemmaB51.lean}).
+\eqref{eq:kappa}. Items (1)--(4) and \eqref{eq:kappa} for $|z| \le 1$ are proved in Lean (\repo{lean/DSS/LemmaB51.lean},
+\repo{lean/DSS/LemmaB51Kappa.lean}).
 \end{proof}
 
 The relative correction in (2) is $O(1/(n|z|^2))$, small only for $|z| \gg n^{-1/2}$, i.e.\ $|x| \gg n^{1/4}$; this sets the
-outer edge of the matching domain of Lemma~B5 below.
+inner arc $|x| = n^{\varpi}$, $\varpi > \tfrac14$, of the matching domain of Lemma~B5 below.
 
 \medskip
 \emph{The global geometry.} Fix $\delta \in (0, \tfrac14)$, an angle $\vartheta_0 \in (0, \pi/4)$ and $k_1 > \tfrac12$, and put
@@ -2305,8 +2308,7 @@ what the proof takes as given; each file's header states it in full.
 \toprule
 Result & Lean file & Taken as given \\
 \midrule
-Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean} & one projection for every product; it agrees with
-Definition~\ref{def:Mmodel}'s per-product projection by an argument in the file's header \\
+Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\repo{Proposition1Proj.lean} & nothing \\
 Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean} &
 nothing the proposition uses (Gauss's sum is not proved, and not used) \\
 Proposition~\ref{prop:3} & \repo{Proposition3.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; consequences (i)
@@ -2317,7 +2319,7 @@ Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mod
 $K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
 Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean} & each harmonic separately, not the $M$-harmonic block \\
 Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\
-Lemma~\ref{lem:B51}(1)--(2) & \repo{LemmaB51.lean} & items (3) and (4) are not proved \\
+Lemma~\ref{lem:B51} & \repo{LemmaB51.lean}\newline\repo{LemmaB51Kappa.lean} & the matrix $n^{\mathcal G_M}$ of the $M$-harmonic model; the check at $F = 0$ \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
 Lemma~\ref{lem:sigma1}, its tail's identities and bounds at $\winf$, $J \ge 800$ & \repo{DarbouxSigma.lean}\newline\repo{DarbouxSigmaB.lean}\newline\repo{DarbouxSigmaC.lean}\newline\repo{DarbouxSigmaF.lean}\newline\repo{DigammaSeries.lean} & the enclosure itself; $C_3$ at other $\omega$ \\
 Lemma~\ref{lem:B6p}, its bounds & \repo{LemmaB6P.lean} & the existence of the solution, $U = t^{\mathcal T_0}(I + O(t))$ and the bound on $r'$ \\
