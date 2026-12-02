@@ -496,4 +496,152 @@ theorem control_ratio_rate {s : ℂ} (hs : s.im ≠ 0) :
   have h := control_ratio_coeff hs 0 hq
   simpa only [zero_div, sub_zero] using h
 
+/-! ### Step (iv) at leading order: the prefactor P(κ)(2ε)^β(1 + ε)^{−β}Γ(β) -/
+
+/-- g(κ) = Γ(κ)/(Γ(κ − β)κ^β) for real κ. -/
+def g (β : ℂ) (κ : ℝ) : ℂ := Complex.Gamma κ / (Complex.Gamma ((κ : ℂ) - β) * (κ : ℂ) ^ β)
+
+lemma Gamma_sub_ne_zero {β : ℂ} (hβ : β.im ≠ 0) (x : ℝ) : Complex.Gamma ((x : ℂ) - β) ≠ 0 :=
+  Complex.Gamma_ne_zero fun m h => hβ (by simpa using congrArg Complex.im h)
+
+lemma ofReal_cpow_ne_zero {x : ℝ} (hx : 0 < x) (β : ℂ) : ((x : ℂ)) ^ β ≠ 0 := by
+  rw [Ne, Complex.cpow_eq_zero_iff]; exact fun h => (Complex.ofReal_ne_zero.2 hx.ne') h.1
+
+/-- g(κ) = g(κ + 1)(1 − β/κ)(1 + 1/κ)^β. -/
+lemma g_step {β : ℂ} (hβ : β.im ≠ 0) {κ : ℝ} (hκ : 0 < κ) :
+    g β κ = g β (κ + 1) * ((1 - β * ((1 / κ : ℝ) : ℂ)) * ((1 + 1 / κ : ℝ) : ℂ) ^ β) := by
+  have hκ' : (κ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hκ.ne'
+  have hκb : (κ : ℂ) - β ≠ 0 := fun h => hβ (by simpa using (congrArg Complex.im h).symm)
+  have hG1 : Complex.Gamma ((κ + 1 : ℝ) : ℂ) = κ * Complex.Gamma κ := by
+    push_cast; exact Complex.Gamma_add_one _ hκ'
+  have hG2 : Complex.Gamma (((κ + 1 : ℝ) : ℂ) - β) = ((κ : ℂ) - β) * Complex.Gamma ((κ : ℂ) - β) := by
+    rw [show ((κ + 1 : ℝ) : ℂ) - β = ((κ : ℂ) - β) + 1 by push_cast; ring]
+    exact Complex.Gamma_add_one _ hκb
+  have hP : ((κ + 1 : ℝ) : ℂ) ^ β = (κ : ℂ) ^ β * ((1 + 1 / κ : ℝ) : ℂ) ^ β := by
+    rw [← Complex.mul_cpow_ofReal_nonneg hκ.le (by positivity)]
+    congr 1; push_cast; field_simp
+  have h1 := Gamma_sub_ne_zero hβ κ
+  have h2 := ofReal_cpow_ne_zero hκ β
+  have h3 := ofReal_cpow_ne_zero (by positivity : 0 < 1 + 1 / κ) β
+  unfold g
+  rw [hG1, hG2, hP]
+  generalize ((1 + 1 / κ : ℝ) : ℂ) ^ β = C at h3 ⊢
+  push_cast
+  field_simp
+
+/-- |u| ≤ (2‖β‖ + 8‖β‖²)t² for u = (1 − βt)(1 + t)^β − 1, 0 < t ≤ 1/2, 2‖β‖t ≤ 1. -/
+lemma u_bound {β : ℂ} {t : ℝ} (ht0 : 0 < t) (ht : t ≤ 1 / 2) (hβt : 2 * ‖β‖ * t ≤ 1) :
+    ‖(1 - β * (t : ℂ)) * ((1 + t : ℝ) : ℂ) ^ β - 1‖ ≤ (2 * ‖β‖ + 8 * ‖β‖ ^ 2) * t ^ 2 := by
+  have hr : |Real.log (1 + t) - t| ≤ 2 * t ^ 2 := by
+    have h := Real.abs_log_sub_add_sum_range_le (x := -t) (by rw [abs_neg, abs_of_pos ht0]; linarith) 1
+    rw [Finset.sum_range_one, abs_neg, abs_of_pos ht0] at h
+    have e : (-t) ^ (0 + 1) / ((0 : ℕ) + 1 : ℝ) + Real.log (1 - -t) = Real.log (1 + t) - t := by
+      norm_num; ring
+    rw [e, show t ^ (1 + 1) = t ^ 2 by ring] at h
+    refine h.trans ?_
+    rw [div_le_iff₀ (by linarith)]
+    nlinarith [mul_nonneg (sq_nonneg t) (by linarith : (0 : ℝ) ≤ 1 - 2 * t)]
+  set L := Real.log (1 + t) with hL
+  set w : ℂ := (L : ℂ) * β with hw
+  have hc : ((1 + t : ℝ) : ℂ) ^ β = Complex.exp w := by
+    rw [Complex.cpow_def_of_ne_zero (Complex.ofReal_ne_zero.2 (by linarith)), ← Complex.ofReal_log (by linarith)]
+  have hLa : |L| ≤ 2 * t := by
+    have := abs_sub_abs_le_abs_sub L t
+    rw [abs_of_pos ht0] at this
+    nlinarith
+  have hW : ‖w‖ ≤ 2 * ‖β‖ * t := by
+    rw [hw, norm_mul, Complex.norm_real, Real.norm_eq_abs]
+    nlinarith [norm_nonneg β]
+  have hW1 : ‖w‖ ≤ 1 := hW.trans hβt
+  have hE := Complex.norm_exp_sub_one_sub_id_le hW1
+  have key : (1 - β * (t : ℂ)) * Complex.exp w - 1 =
+      β * ((L : ℂ) - t) + (Complex.exp w - 1 - w) - β * t * (w + (Complex.exp w - 1 - w)) := by
+    rw [hw]; ring
+  have n1 : ‖β * ((L : ℂ) - t)‖ ≤ ‖β‖ * (2 * t ^ 2) := by
+    rw [norm_mul, ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+    exact mul_le_mul_of_nonneg_left hr (norm_nonneg _)
+  have n3 : ‖β * t * (w + (Complex.exp w - 1 - w))‖ ≤ ‖β‖ * t * (‖w‖ + ‖w‖ ^ 2) := by
+    rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_of_pos ht0]
+    gcongr
+    exact (norm_add_le _ _).trans (by gcongr)
+  have hW2 : ‖w‖ ^ 2 ≤ 4 * ‖β‖ ^ 2 * t ^ 2 := by
+    have := pow_le_pow_left₀ (norm_nonneg _) hW 2
+    nlinarith
+  have hW3 : ‖w‖ + ‖w‖ ^ 2 ≤ 4 * ‖β‖ * t := by nlinarith [norm_nonneg w]
+  rw [hc, key]
+  calc _ ≤ ‖β * ((L : ℂ) - t) + (Complex.exp w - 1 - w)‖ + ‖β * t * (w + (Complex.exp w - 1 - w))‖ :=
+        norm_sub_le _ _
+    _ ≤ ‖β * ((L : ℂ) - t)‖ + ‖Complex.exp w - 1 - w‖ + ‖β * t * (w + (Complex.exp w - 1 - w))‖ := by
+        gcongr; exact norm_add_le _ _
+    _ ≤ ‖β‖ * (2 * t ^ 2) + 4 * ‖β‖ ^ 2 * t ^ 2 + ‖β‖ * t * (4 * ‖β‖ * t) := by
+        gcongr
+        · exact hE.trans hW2
+        · exact n3.trans (mul_le_mul_of_nonneg_left hW3 (by positivity))
+    _ = _ := by ring
+
+/-- g(κ + n) → 1 as n → ∞, for κ > 1 and Im β ≠ 0. -/
+lemma g_tendsto {β : ℂ} (hβ : β.im ≠ 0) {κ : ℝ} (hκ : 1 < κ) :
+    Tendsto (fun n : ℕ => g β (κ + n)) atTop (𝓝 1) := by
+  have ha : ∀ m : ℕ, ((κ : ℂ) - 1) + m ≠ 0 := fun m h => by
+    have := congrArg Complex.re h
+    simp at this
+    linarith [m.cast_nonneg (α := ℝ)]
+  have hb : ∀ m : ℕ, ((κ : ℂ) - 1 - β) + m ≠ 0 := add_nat_ne_zero (by simpa using hβ)
+  have hX : Tendsto (fun n : ℕ => (((n / (n + κ) : ℝ)) : ℂ) ^ β) atTop (𝓝 1) := by
+    have h := ((Complex.continuousAt_ofReal_cpow_const 1 β (Or.inr one_ne_zero)).tendsto).comp
+      (tendsto_natCast_div_add_atTop κ)
+    rw [Complex.ofReal_one, Complex.one_cpow] at h
+    exact h
+  have h := ((R_tendsto _ ha).mul hX).div (R_tendsto _ hb) one_ne_zero
+  rw [mul_one, div_one] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn0 : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
+  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
+  have hκn : (0 : ℝ) < κ + n := by linarith
+  have hA : Complex.Gamma (((κ : ℂ) - 1) + n + 1) = Complex.Gamma ((κ + n : ℝ) : ℂ) := by
+    congr 1; push_cast; ring
+  have hB : Complex.Gamma (((κ : ℂ) - 1 - β) + n + 1) = Complex.Gamma (((κ + n : ℝ) : ℂ) - β) := by
+    congr 1; push_cast; ring
+  have hpow : (n : ℂ) ^ ((κ : ℂ) - 1) = (n : ℂ) ^ ((κ : ℂ) - 1 - β) * (n : ℂ) ^ β := by
+    rw [← Complex.cpow_add _ _ hn']; ring_nf
+  have hX' : (n : ℂ) ^ β = (((n / (n + κ) : ℝ)) : ℂ) ^ β * ((κ + n : ℝ) : ℂ) ^ β := by
+    have hnk : (n : ℝ) + κ ≠ 0 := by linarith
+    have hm : (n : ℝ) / (n + κ) * (κ + n) = n := by field_simp; ring
+    rw [← Complex.mul_cpow_ofReal_nonneg (by positivity) hκn.le, ← Complex.ofReal_mul, hm,
+      Complex.ofReal_natCast]
+  have h1 := Gamma_sub_ne_zero hβ (κ + n)
+  have h2 := ofReal_cpow_ne_zero hκn β
+  have h3 := ofReal_cpow_ne_zero (by positivity : (0 : ℝ) < n / (n + κ)) β
+  have h4 : (n : ℂ) ^ ((κ : ℂ) - 1 - β) ≠ 0 := by
+    rw [Ne, Complex.cpow_eq_zero_iff]; exact fun h => hn' h.1
+  have hf : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  simp only [Pi.div_apply, R, g]
+  rw [hA, hB, hpow, hX']
+  field_simp
+
+/-- ‖g(κ) − 1‖ ≤ exp((4‖β‖ + 16‖β‖²)/κ) − 1 for κ ≥ 2, 2‖β‖ and Im β ≠ 0. -/
+theorem g_bound {β : ℂ} (hβ : β.im ≠ 0) {κ : ℝ} (hκ : 2 ≤ κ) (hκβ : 2 * ‖β‖ ≤ κ) :
+    ‖g β κ - 1‖ ≤ Real.exp ((4 * ‖β‖ + 16 * ‖β‖ ^ 2) / κ) - 1 := by
+  have hκ0 : 0 < κ := by linarith
+  have h := telescope_bound (fun n => g β (κ + n))
+    (fun n => (1 - β * ((1 / (κ + n) : ℝ) : ℂ)) * ((1 + 1 / (κ + n) : ℝ) : ℂ) ^ β - 1)
+    ((4 * ‖β‖ + 16 * ‖β‖ ^ 2) / κ) (g_tendsto hβ (by linarith))
+    (fun n => by
+      have := g_step hβ (by positivity : 0 < κ + n)
+      rw [show κ + ((n + 1 : ℕ) : ℝ) = κ + n + 1 by push_cast; ring, this]; ring)
+    (fun N => by
+      calc ∑ n ∈ range N, ‖(1 - β * ((1 / (κ + n) : ℝ) : ℂ)) * ((1 + 1 / (κ + n) : ℝ) : ℂ) ^ β - 1‖
+          ≤ ∑ n ∈ range N, (2 * ‖β‖ + 8 * ‖β‖ ^ 2) * (1 / (κ + n) ^ 2) := by
+            refine Finset.sum_le_sum fun n _ => ?_
+            have hn := n.cast_nonneg (α := ℝ)
+            have hκn : 0 < κ + n := by linarith
+            refine (u_bound (by positivity) ?_ ?_).trans (le_of_eq (by rw [div_pow, one_pow]))
+            · rw [div_le_div_iff₀ hκn (by norm_num)]; linarith
+            · rw [mul_one_div, div_le_one hκn]; linarith
+        _ = (2 * ‖β‖ + 8 * ‖β‖ ^ 2) * ∑ n ∈ range N, 1 / (κ + n) ^ 2 := by rw [Finset.mul_sum]
+        _ ≤ (2 * ‖β‖ + 8 * ‖β‖ ^ 2) * (2 / κ) := by gcongr; exact sum_inv_sq_le (by linarith) N
+        _ = (4 * ‖β‖ + 16 * ‖β‖ ^ 2) / κ := by ring)
+  simpa only [Nat.cast_zero, add_zero] using h
+
 end DSS.Proposition4Rate
