@@ -1,0 +1,21 @@
+Part 1: the stationary solution in Zhao's variables (n_Z = n + 2, k = sqrt(n) kappa)
+   (a) g_rr in (u, r) (u null): 0
+   (b) g - (B.3) with |u|: 0
+   (b) gb - (B.3) with |u|: 0
+   (c) phi - psi: 0
+   (d) (2.6): 0
+   (d) (2.7): 0
+   (d) (2.8): 0
+   (d) (2.9): 0
+   (e) z - z_f of (2.17): 0
+   (e) y - (n_Z - 3)/(n_Z - 2): 0
+   (e) gamma - sqrt(n_Z - 2): 0
+   (e) (2.11) at the point: 0
+   (e) (2.12) at the point: 0
+   (e) (2.13) at the point: 0
+   (f) (B.1)(lambda/q) / our bracket = (-kappa - 1)/(kappa**2*(kappa - 1)): independent of lambda
+Part 2: three statements of the paper against its own equations
+   (B.1) at n_Z = 6, k = 1 (k^2 < n_Z - 2): product of the roots has sign -1, so one root is positive and one negative; the paper says 'both positive' -> disagrees
+   (B.2) as printed in (B.1) at n_Z = 6, z = 2/3: residual -16.00; with (1 - z)^2 for (1 - 2z): -0e-121 -> printed root formula does not solve (B.1)
+   (2.18)-(2.19): det of the linear part 4*k**2*(n_Z - 3)/(n_Z - 2), product of (2.20)'s eigenvalues -4*k**2*(n_Z - 3)/(n_Z - 2); constant term of (2.19) -(n_Z - 3)*(k**2 - n_Z + 2)/(n_Z - 2)**2 (zero only at k^2 = n_Z - 2) -> (2.20) is not their spectrum
+PASS 
