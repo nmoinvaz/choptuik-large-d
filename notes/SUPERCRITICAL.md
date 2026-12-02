@@ -172,8 +172,11 @@ are identical (`cmp_series.py logs/expand_K2_zero_css_sympyint.pkl logs/expand_K
 `expand_fast.py 2 --fconst` (gauge f = const, which loses no generality, §1) and `expand_fast.py 2` (free f(τ)) took
 12 s and 39 s on one Mac core (#359; logs `logs/expand_fast_K2_zero_fconst.log`, `logs/expand_fast_K2_zero.log`,
 pickles `logs/expand_K2_zero_fconst.pkl`, `logs/expand_K2_zero.pkl`). `expand.py 2 --norm=zero --fconst` had not
-finished within 90 minutes on the shared cloud machine (`logs/expand_K2_zero_fconst.log`, exit 124); its order-1 lines
-equal `expand_fast.py`'s.
+finished within 90 minutes on the shared cloud machine (`logs/expand_K2_zero_fconst.log`, exit 124), nor within 8 hours
+alone on one core of dh370 (raw `I359-dh370/` 0ca883a5: exit 124, still in order 2, 570 MB). Both runs' order-1 lines
+equal `expand_fast.py`'s, and differ from the free-f run's, the control. So the general-β NNLO has no second
+computation by `expand.py`; it rests on `expand_fast.py`, whose CSS NNLO log and series equal `expand.py`'s (§2.1), and
+on the n⁻³ residuals below.
 
 - **Forced: nothing. Free: A₂, B₂.** No step needed a solvability condition, and no ln(1+z) or dilogarithm occurred.
   Y₂, C₂, U₂ and S₃ are polynomials of degree 2 in ln z with Laurent-polynomial coefficients in z. They contain β up to
@@ -666,7 +669,7 @@ python3 eqmap.py                                   # PASS                       
 python3 lo_check.py                                # PASS; residual x n constant             ~2 min
 python3 expand.py 1                                # NLO, A_1/B_1 free; writes logs/expand_K1_free.pkl   ~2 min
 python3 expand.py 2 --norm=zero --css              # NNLO, CSS; writes logs/expand_K2_zero_css.pkl       ~5 min
-python3 expand.py 2 --norm=zero --fconst           # NNLO, general beta, gauge f = const: did not finish in 90 min
+python3 expand.py 2 --norm=zero --fconst           # NNLO, general beta, gauge f = const: did not finish in 8 h
 python3 expand_fast.py 2 --css                     # the CSS NNLO again: log identical to logs/expand_K2_zero_css.log (Mac, 2 s)
 python3 expand_fast.py 2 --fconst                  # NNLO, general beta, f = const; writes logs/expand_K2_zero_fconst.pkl (12 s)
 python3 expand_fast.py 2                           # NNLO, general beta and f; writes logs/expand_K2_zero.pkl (39 s)
@@ -744,7 +747,9 @@ controls).
   compactness O(n^{−1/2}), not a horizon (§3), except for a front at rest. Rozali and Way's own exact divergence is
   static, so the two findings are compatible; their conjecture is not tested by this note.
 - **The general-β NNLO (done, #359).** `expand_fast.py`, §2.4: nothing forced, residuals n⁻³, NNLO matching with κ̃.
-  `expand.py 2 --norm=zero --fconst` was rerun on dh370 as the independent cross-check (raw `I359-dh370/`).
+  `expand.py 2 --norm=zero --fconst`, rerun on dh370 as the independent cross-check, did not finish within 8 h
+  (raw `I359-dh370/` 0ca883a5, exit 124); its order-1 lines equal `expand_fast.py`'s. The series cross-check stays
+  open: it needs `expand.py` to finish order 2, which this run puts beyond 8 h on one core.
 - **The matching of the s-shifted DSS solution (#359, item 4): closed, not done.** For σ₀ < 0 the shifted solution
   covers r ≥ r_BH directly. Inside, it is the DSS inner solution at s′ = s + σ₀ < 0, i.e. at negative ξ², where the
   heat form of Proposition 5 runs backward. The inner centre series diverges: without gravity it is a ₂F₀ series per
