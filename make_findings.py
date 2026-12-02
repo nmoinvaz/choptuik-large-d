@@ -2,7 +2,7 @@
 """The findings log: check findings.csv, and render it as the body of the pinned findings issue.
 
     python3 make_findings.py check [--mutate=status|kind|superseded|id]
-    python3 make_findings.py issue > body.md          # then: gh issue edit <n> --body-file body.md
+    python3 make_findings.py issue > body.md          # then: gh issue edit 1151 --body-file body.md
 
 findings.csv is the canonical list of what the project established or refuted, one plain sentence per row, with its
 status word (AGENTS.md), its kind (discovery, result, negative, correction, retraction), its topic, the issues that
