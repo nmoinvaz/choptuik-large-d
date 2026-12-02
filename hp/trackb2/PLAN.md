@@ -99,7 +99,7 @@ The changes:
     Jacobian taken by forward differences at 2^(−P/2), then needs more digits.
   - With r_c = 2.8 = 0.7·n/998, inside leg 1's disc, every step converges in 10–16 iterations. The path costs
     149 s CPU against 137 s at D 10³, with max|y − Y*| at x₀ 2.9·10⁻³¹ against 2.7·10⁻⁴⁴.
-  - D 10³ runs with r_c = 0.7, which is 0.7·n/998 there. D 4·10³'s r_c waits for t5's word (`--rc`).
+  - D 10³ runs with r_c = 0.7, which is 0.7·n/998 there. D 4·10³'s r_c is set by amendment 2.
 - **Runs.** D 10³ and 4·10³ at 282 and 346 bits, M 8, ξ₁ 0.2, φ₀ 5π/8, with output to raw `I1148-mac/t2a`.
 - **Pass.** (i) and (ii) as written, at both D, with (ii) comparing 282 and 346 bits. G1 comes after (b).
 - **The stop rule's quantities**, at the solution and 282 bits:
@@ -110,13 +110,31 @@ The changes:
   - Its ratio between 4·10³ and 10³ must be at most 10.
   - Forward differences check it to 10⁻³, and a miss is reported as a discrepancy.
   - At D 10³ the check is `diag/t2gain2.py`'s 1.33·10¹⁴.
-  - At D 4·10³, `diag/t2gain3.py` did not finish in 40 min at r_c 0.7. It is redone with D 4·10³'s r_c.
+  - At D 4·10³, `diag/t2gain3.py` did not finish in 40 min at r_c 0.7. `diag/t2gain4.py` redoes it at amendment 2's r_c.
 - **Controls, as written, from the amended start.** `inside` and `source` at D 10³ and 282 bits; `ray` at D 4·10³, at
   282 and 346 bits, with D 4·10³'s r_c.
 - **Verdict** (`t2a_verdict.py`):
   - PASS: the harmonic levels (b), then G1, G2 and T3 as approved.
   - STOP B2: κ or the cost breaks the stop rule, or the gain bar breaks. B2 stops there, without harmonic levels.
   - FAIL: (i), (ii) or a control fails. The work stops, and I report.
+
+**Amendment 2 (t5's word on #1148, 2026-12-02): leg 2 starts at r_c = 0.7·n/998.**
+- This fixes leg 2's start in ξ² = z/n, the note's D-independent frame (R = nξ₁²). It is the design, not a loosened bar.
+  It replaces the note's r_c ≈ 0.7.
+- `t2_mms.py` uses it by default: 0.7 at D 10³ and 2.804 at D 4·10³.
+- The fixed-r_c variant (r_c = 0.7 at every D) **fails** at D 4·10³ and 282 bits. Every profiled step of leg 2 hits the
+  Newton cap. Those five steps alone took 437 s of CPU, against 137 s for the whole path at D 10³. One whole path at
+  D 4·10³ (`diag/t2gain3.py`) did not finish in 40 min, against 2.5–4 min at D 10³, so the cost is 10× or more (raw
+  `I1148-mac/t2a/precheck` and `t2/diag`).
+- **Leg 1's tail** at r_c, the largest of its last five terms, is reported for every run against the bar 2^−(P−40).
+  That bar is Newton's own stopping level.
+  - On real data, hp's records give the following (G0's dumps, scratch `leg1_tail.py`):
+    - At D 4·10³ and |z| 2.8, the terms fall by a factor 0.249 per power of z. The fitted tail reaches 10⁻³⁰ at
+      K₀ ≈ 72 and 10⁻⁷³ at K₀ ≈ 215.
+    - At D 10³ and |z| 0.7, the factor is 0.225, with K₀ ≈ 73 and 206.
+  - So K₀ is fixed in D, at about 215 for 282 bits, where the note had it falling.
+  - The radius these give in z is about 11 at D 4·10³, against G0's 8.96 from the Padé poles.
+- The D 4·10³ forward-difference check of the gain is redone at this r_c (`diag/t2gain4.py`).
 
 t5's earlier amendments (#1148, comment 7350975753) still hold:
 - T3 adds D 10⁴ at M 8.
