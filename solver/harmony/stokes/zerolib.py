@@ -5,10 +5,11 @@ S_BP(x) = c0 + sum_p r_p exp(t_p x), t_p = 1/u_p (roots of Q), r_p = -P(u_p)/(u_
 Written independently of solver/inner_amp/planted_k14.borel_pade (same definition).
 """
 import json
+import os
 import numpy as np
 import mpmath as mp
 
-REPO = "/Users/nathan/Source/choptuik-large-d/solver/inner_amp"
+REPO = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "inner_amp"))
 FILES = {1.0: REPO + "/scan45J1500/sigF_w1.0000_K45_J1500_p1280.json",
          0.99: REPO + "/scan43J1500/sigF_w0.9900_K43_J1500_p1280.json",
          1.01: REPO + "/scan43J1500/sigF_w1.0100_K43_J1500_p1280.json",
