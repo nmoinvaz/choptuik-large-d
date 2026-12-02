@@ -25,7 +25,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
-                     "proof/D_entire.md", "notes/HARMONY.md")}
+                     "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md")}
 
 
 def quoted_in(doc, text):
@@ -536,6 +536,118 @@ def ratio_law_drift():
            ("notes/HARMONY.md", "|κ_est| is 1.70, 1.81 and 1.93 at k = 12, 16 and 21")]
     return [("|kappa_est| at k = 12", est(12), 1.70, 0.01, txt), ("|kappa_est| at k = 16", est(16), 1.81, 0.01, txt),
             ("|kappa_est| at k = 21", est(21), 1.93, 0.01, txt)]
+
+
+@check
+def other_matter_css():
+    """README "Other matter at large D", the axion-dilaton and complex scalar paragraph, and matter/CSS.md (#350): the D = 4
+    omega and gamma (solver/matter/data/css_gamma_k1.jsonl; css_bg_k0.jsonl for the free complex scalar's omega), gamma at
+    D = 80, the 1/n coefficient of gamma with lambda_inf = 2 imposed (css_fit_k1.json, c1_fixed2, the highest fit, over 4
+    since gamma = 1/lambda), and the pattern of the free fits' table (about threefold per added power, 1e-5 at the top).
+    The free complex scalar's gamma 0.3871055 is read from raw I377-mac in published_values.csv, not from this repository"""
+    d = os.path.join(ROOT, "solver/matter/data")
+    k1 = {r["D"]: r for r in (json.loads(l) for l in open(os.path.join(d, "css_gamma_k1.jsonl")))}
+    k0 = {r["D"]: r for r in (json.loads(l) for l in open(os.path.join(d, "css_bg_k0.jsonl")))}
+    fit = json.load(open(os.path.join(d, "css_fit_k1.json")))
+    top = fit["lam_minus_2_table"]["20"]                      # D >= 20, K = 3..7
+    R, C = "README.md", "matter/CSS.md"
+    ad = [(R, "ω = 1.176952724 and γ = 0.2641066 for the axion–dilaton")]
+    return [("axion-dilaton omega(D = 4)", k1[4.0]["omega"], 1.176952724, 1e-9, ad + [(C, "ω = 1.1769527242, z₊ = 2.6090934730")]),
+            ("axion-dilaton gamma(D = 4)", k1[4.0]["gamma"], 0.2641066, 1e-7, ad + [(C, "gives γ = 0.2641066000 (HHS: 0.2641066)")]),
+            ("free complex scalar omega(D = 4)", k0[4.0]["omega"], 1.9154447, 1e-7,
+             [(R, "ω = 1.9154447 and γ = 0.3871055 for the free complex scalar"), (C, "ω = 1.9154446899")]),
+            ("axion-dilaton gamma(D = 80)", k1[80.0]["gamma"], 0.4896024, 1e-7, [(C, "γ = 0.4896024")]),
+            ("axion-dilaton gamma(D = 80), README", k1[80.0]["gamma"], 0.490, 1e-3, [(R, "γ rises from 0.264 to 0.490")]),
+            ("axion-dilaton gamma(D = 4), README", k1[4.0]["gamma"], 0.264, 1e-3, [(R, "γ rises from 0.264 to 0.490")]),
+            ("gamma's 1/n coefficient with lambda_inf = 2 imposed", fit["c1_fixed2"][2] / 4, 0.900, 1e-3,
+             [(R, "γ = 1/2 − 0.900/n"), (C, "\\frac{0.900}{n}")]),
+            ("free fits' lambda_inf - 2: factor per added power (D >= 20, K = 3 to 7)", (top[0] / top[4]) ** 0.25, 3, 1,
+             [(R, "threefold per added power of 1/n"), (C, "divides λ∞ − 2 by about 3")]),
+            ("free fits' lambda_inf - 2 at the top of the table, log10", math.log10(top[4]), -5, 1,
+             [(R, "Free fits put λ∞ − 2 at 10⁻⁵ and falling about")])]
+
+
+@check
+def other_matter_ell():
+    """README "Other matter at large D", the scalar multiplet with l = 1 paragraph, and matter/ELL.md (#350): the l = 0
+    agreement of the adapted solver (solver/matter/data/ell0_validation.jsonl), the sensitivity |dDelta/dF| and the step
+    in D past D = 9 (march_l1kc23hi.jsonl), the free fits of lambda_inf (ell_fit.json: range, delta = lambda_1 - lambda_0
+    times n, the windowed limits and the gamma bracket they give) and the peak of Delta in the table"""
+    d = os.path.join(ROOT, "solver/matter/data")
+    R, E = "README.md", "matter/ELL.md"
+    val = [json.loads(l) for l in open(os.path.join(d, "ell0_validation.jsonl"))]
+    march = [json.loads(l) for l in open(os.path.join(d, "march_l1kc23hi.jsonl"))]
+    ef = json.load(open(os.path.join(d, "ell_fit.json")))
+    lo_free = min(f["lam_inf"] for f in ef["fits"])
+    hi_free = max(f["lam_inf"] for f in ef["fits"])
+    dl = {D: lam - ef["lam0"][str(D)] for D, lam in zip(ef["D"], ef["lam"])}     # lambda_1 - lambda_0 at D = 5..9
+    c_lo, c_hi = ef["delta_fits"][3]["c"], ef["delta_fits"][6]["c"]               # n = 6-7 two-term, n = 5-7 three-term
+    rows = {}
+    for line in open(os.path.join(d, "l1_kc23r.jsonl")):
+        r = json.loads(line)
+        rows[r["D"]] = r
+    peak = max([json.loads(open(os.path.join(d, "l1_D4_kc47.jsonl")).readline())["Delta"]] + [r["Delta"] for r in rows.values()])
+    br = [(R, "0.09–0.31 (γ ≈ 0.43–0.48)")]
+    dn = [(R, "falls roughly like 5.6/n"), (E, "δ falls like ~5.6/n")]
+    return [("l = 0 validation: |Delta - stored Delta| <= 9e-14 at D = 4 and 8 (1 = yes)",
+             float(max(abs(r["Delta"] - r["Delta_seed"]) for r in val) <= 9e-14), 1, 0.1,
+             [(R, "(Δ to 9×10⁻¹⁴)"), (E, "(≤ 9×10⁻¹⁴)")]),
+            ("l = 1: |dDelta/dF| at D = 9.05", march[0]["dDelta_dF"], 4e5, 1e5, [(R, "|dΔ/dF| ≈ 4×10⁵")]),
+            ("l = 1: step in D of the march past D = 9", march[0]["step"], 0.05, 0.01, [(R, "steps of 0.05 in D")]),
+            ("l = 1: lowest free lambda_inf", lo_free, 0.55, 0.01, [(R, "from 0.55 to 3.95"), (E, "ranges from 0.55 to 3.95")]),
+            ("l = 1: highest free lambda_inf", hi_free, 3.95, 0.01, [(R, "from 0.55 to 3.95"), (E, "ranges from 0.55 to 3.95")]),
+            ("l = 1: n (lambda_1 - lambda_0) at D = 8", 6 * dl[8.0], 5.6, 0.2, dn),
+            ("l = 1: n (lambda_1 - lambda_0) at D = 9", 7 * dl[9.0], 5.6, 0.2, dn),
+            ("l = 1: lambda_1inf - lambda_0inf, n = 6-7, c + a/n", c_lo, 0.09, 0.01, br + [(E, "\\in (0.09,\\ 0.31)")]),
+            ("l = 1: lambda_1inf - lambda_0inf, n = 5-7, c + a/n + b/n^2", c_hi, 0.31, 0.01, br + [(E, "\\in (0.09,\\ 0.31)")]),
+            ("l = 1: gamma bracket, upper end 1 / (2 + c)", 1 / (2 + c_lo), 0.48, 0.01, br + [(E, "\\in (0.43,\\ 0.48)")]),
+            ("l = 1: gamma bracket, lower end 1 / (2 + c)", 1 / (2 + c_hi), 0.43, 0.01, br + [(E, "\\in (0.43,\\ 0.48)")]),
+            ("l = 1: peak of Delta over D = 4-9", peak, 0.988, 1e-3, [(R, "Δ peaks near 0.988 at D ≈ 9")])]
+
+
+@check
+def other_matter_sigma():
+    """README "Other matter at large D", the sigma-model paragraphs, and matter/SIGMA.md, SIGMA_DSS.md (#350): gamma of
+    the CSS branch at D = 4, eta = 0.14 and lambda at eta = 0.17 (solver/matter/data/sigma_d4.jsonl), the ground state's
+    D = infinity amplitude extrapolated from the finite-D scan (sigma_f0scan_eta0.1400.jsonl: the polynomial fits in 1/n of
+    degree 3, 4, 5), eta_c from the DSS band (sigdss_etac_d4.json), the offsets from the l = 1 multiplet (sigdss_diff.json)
+    and the largest 1/lambda_inf of the free fits to D <= 9 (sigdss_fit_lam_eta*.json). The ground state's D = infinity zero
+    1.9225686 has no stored data file; the lower end of the gamma_inf range, README 0.36, is 1/2.736 = 0.3655 there"""
+    d = os.path.join(ROOT, "solver/matter/data")
+    R, S, DS = "README.md", "matter/SIGMA.md", "matter/SIGMA_DSS.md"
+    f1 = {round(r["eta"], 6): r for r in (json.loads(l) for l in open(os.path.join(d, "sigma_d4.jsonl")))
+          if r["branch"] == "f1" and "lam" in r}
+    scan = [json.loads(l) for l in open(os.path.join(d, "sigma_f0scan_eta0.1400.jsonl"))]
+    n = [r["n"] for r in scan]
+    A = [r["A"] for r in scan]
+    import numpy as np
+    ainf = []
+    for m in (3, 4, 5):
+        X = np.vander(1.0 / np.array(n), m + 1, increasing=True)
+        ainf.append(float(np.linalg.lstsq(X, np.array(A), rcond=None)[0][0]))
+    etac = json.load(open(os.path.join(d, "sigdss_etac_d4.json")))["fits"]["0.195"]["eta_c"]
+    diff = json.load(open(os.path.join(d, "sigdss_diff.json")))
+    g1, g3 = diff["eta = 1"]["dgamma"], diff["eta = 0.3"]["dgamma"]
+    fr = [f["free_inf"] for fn in ("sigdss_fit_lam_eta1.json", "sigdss_fit_lam_eta0.3.json")
+          for f in json.load(open(os.path.join(d, fn)))["fits"]]
+    ai = [(S, "A∞ = 1.92257, 1.92282, 1.92247 for m = 3, 4, 5")]
+    return [("sigma CSS branch: gamma at D = 4, eta = 0.14", f1[0.14]["gamma"], 0.188, 1e-3, [(R, "γ rises from 0.188 at D = 4")]),
+            ("sigma CSS branch: lambda at D = 4, eta = 0.17", f1[0.17]["lam"], 5.1428, 1e-4, [(S, "**λ = 5.1428 at η = 0.17**")]),
+            ("sigma CSS branch: lambda at D = 4, eta = 0.17, README", f1[0.17]["lam"], 5.14, 0.01, [(R, "λ ≈ 5.14, γ ≈ 0.18")]),
+            ("sigma f0: A_inf from the degree-3 fit in 1/n", ainf[0], 1.92257, 1e-5, ai),
+            ("sigma f0: A_inf from the degree-4 fit", ainf[1], 1.92282, 1e-5, ai),
+            ("sigma f0: A_inf from the degree-5 fit", ainf[2], 1.92247, 1e-5, ai),
+            ("sigma f0: A_inf, median of the three fits", sorted(ainf)[1], 1.9226, 1e-4, [(R, "1.9226 ± 0.0003")]),
+            ("sigma DSS band: eta_c at D = 4 (fit to the band above 0.195)", etac, 0.170, 1e-3,
+             [(R, "η_c = 0.170"), (DS, "η_c = 0.170")]),
+            ("sigma DSS: mean of gamma(eta = 1) - gamma(l = 1) over D = 4-9", sum(g1) / 6, -0.003, 1e-3,
+             [(R, "about −0.003 at η = 1 and −0.015 to −0.017 at η = 0.3")]),
+            ("sigma DSS: gamma(eta = 0.3) - gamma(l = 1) at D = 6", g3[2], -0.015, 1e-3,
+             [(R, "about −0.003 at η = 1 and −0.015 to −0.017 at η = 0.3")]),
+            ("sigma DSS: gamma(eta = 0.3) - gamma(l = 1) at D = 8", g3[4], -0.017, 1e-3,
+             [(R, "about −0.003 at η = 1 and −0.015 to −0.017 at η = 0.3")]),
+            ("sigma DSS: gamma_inf upper end, 1 / smallest free lambda_inf", 1 / min(fr), 0.57, 0.01,
+             [(R, "give γ∞ from 0.36 to 0.57")])]
 
 
 @check
