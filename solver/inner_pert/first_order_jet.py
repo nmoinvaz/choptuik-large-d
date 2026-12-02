@@ -21,7 +21,7 @@ mask is kept. A base direction carries any of:
     force   a callable giving extra forcing (y, c equations) from the value component (symmetry-breaking terms).
 Initial data per kept component: d0 (coefficient of xi in y, i.e. 2 x profile) and g0 (c at xi = 0).
 
-The scalar l-multiplet (#994, solver/inner_stokes/inner_ell.py; notes/other_models/STRUCTURE.md 3 (d)): with ELL = l the transport of
+The scalar l-multiplet (#994, solver/inner_stokes/inner_ell.py; matter/STRUCTURE.md 3 (d)): with ELL = l the transport of
 y and sigma gains l (L -> xi^2 d_xi + xi (l + omega d_theta + lambda), every component) and E is weighted by
 (xi^2/2)^ELL_GRAV (ELL_GRAV = None: l), in c and in the sigma equation; demix_matrix uses the weight-l fast modes.
 ELL = 0 is the model above operation for operation. The O(1/n) terms and the forcings are those of l = 0 only.

@@ -255,6 +255,7 @@ hp/                 double-double solver (crate hpkernel)
 └── data/seeds/     saved solver states to restart continuation from
 hp/largeD_*.py      large-D scaling of the solutions (profiles, F(theta), harmonic content, light-cone exponent)
 comms.txt           task log between the cloud and the local machines (win, mac)
+comms_watch.py      waits for comms entries addressed to one local machine (its session runs it in the background)
 util_report.py      cpu and memory of a runner's machine for its posts
 AGENTS.md           conventions for the AI sessions that run computations here (which scripts to use, thread budget, comms)
 paper/physics/      the physics paper (main.tex, built as dss_physics.pdf with make)
@@ -263,8 +264,8 @@ paper/figures/      the PDF figures both papers share (conversions of the repo's
 PROOF.md            roadmap for a proof of the selection rule (computer-assisted inner zero; analytic selection theorem)
 GAMMA.md            why gamma_inf = 1/2 (solver/inner_pert/heat_form.py: the heat-equation form; rw_map.py: it is Rozali-Way's
                     system; pert_check3.py: the exact lambda = 2 mode)
-notes/other_models/ other matter models at large D (LITERATURE.md: survey; STRUCTURE.md: large-D structure and predictions;
-                    scripts and the sigma_ms crate in solver/other_models/, tables in hp/data/other_models/)
+matter/             other matter models at large D (LITERATURE.md: survey; STRUCTURE.md: large-D structure and predictions;
+                    scripts in solver/matter/)
 notes/              audits and assessments: REF_CHECK.md (bibliography), LIT_REVIEW.md (novelty claims), REFEREE_SIM.md
                     (simulated referees), BOOTLOOPS.md (the BootLoops toolkit); proof/FORMAL.md (Lean formalization)
 solver/proof/       feasibility numbers for the proof roadmap (feasibility.py: sigma ratios, conditioning, tail size;

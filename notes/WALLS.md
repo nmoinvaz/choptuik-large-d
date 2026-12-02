@@ -62,4 +62,4 @@ For the fold at 259.903 the test is under way.
 ## The same mechanism elsewhere
 
 The σ-model at η = 0.3 near D 10.5 has a band of weakly held directions in its f64 solver. There the walks without the
-smoothness prior do not settle, and two branches end 10⁻² apart ([notes/other_models/SIGMA_DSS.md](../notes/other_models/SIGMA_DSS.md) §11).
+smoothness prior do not settle, and two branches end 10⁻² apart ([matter/SIGMA_DSS.md](../matter/SIGMA_DSS.md) §11).

@@ -2,7 +2,7 @@
     python hopf_D.py KAPPA D0 OMEGA0 F00 LAMRE LAMIM D1 STEP
 Prints JSON lines; stops when the two circle radii disagree by more than 1e-6 (lost mode)."""
 import sys, json, time
-REPO = '/Users/nathan/Source/choptuik-large-d/solver/other_models'
+REPO = '/Users/nathan/Source/choptuik-large-d/solver/matter'
 sys.path.insert(0, REPO)
 import numpy as np
 import css_pert as cp

@@ -2,7 +2,7 @@
 """The charge exponent delta(D) = (D - 2 - mu) gamma of a weakly charged scalar near the critical solution (#621), from
 the slowest decaying real test-field rate mu (hp/modecount_test_axis.py's records) and our gamma (the data files that
 hp/compare_gamma_published.py reads). The formula is Mittal, Gundlach and Martel's (arXiv:2609.17207, as quoted in
-notes/other_models/LITERATURE.md section 8); at D = 5 they give mu = -0.448, gamma = 0.41325 and delta_Q = 1.425.
+matter/LITERATURE.md section 8); at D = 5 they give mu = -0.448, gamma = 0.41325 and delta_Q = 1.425.
 
     cd hp && python3 charge_exponent.py RAWDIR [--mutate=d3]
 

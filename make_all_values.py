@@ -8,8 +8,8 @@ Sources:
 - hp/data/delta_all.csv: Delta of the l = 0 scalar field, one best row per D (value = the sum of its parts);
 - hp/data/delta_dd_lowD.csv: gamma at low D, per M (rows with a gamma);
 - hp/data/gamma_published_compare.csv: our gamma (and other quantities) beside published ones (the 'ours' column);
-- hp/data/other_models/published_compare.csv: other matter models beside published values (the 'ours' column);
-- hp/data/other_models/ell1_best.csv: the l = 1 multiplet's lambda_1 and Delta per D;
+- matter/published_compare.csv: other matter models beside published values (the 'ours' column);
+- matter/ell1_best.csv: the l = 1 multiplet's lambda_1 and Delta per D;
 - named_values.csv: zeros of the inner selection problem (Theorem A's certified enclosures; the excited M = 3 zeros).
 Status words are AGENTS.md's: certified (computer-assisted, the trusted code named in source), numerical evidence."""
 import csv
@@ -66,18 +66,18 @@ def gamma_published():
 
 
 def matter_published():
-    for r in rd("hp/data/other_models/published_compare.csv"):
+    for r in rd("matter/published_compare.csv"):
         if num(r.get("ours")) is None:
             continue
         yield dict(quantity=r["quantity"], model=r["model"], D=r["D"], params=f"kappa={r.get('kappa', '')}",
                    value=r["ours"], status="numerical evidence", method=f"beside {r.get('published_ref', '')}",
-                   source=f"hp/data/other_models/published_compare.csv ({r.get('ours_source', '')})")
+                   source=f"matter/published_compare.csv ({r.get('ours_source', '')})")
 
 
 def ell1():
-    for r in rd("hp/data/other_models/ell1_best.csv"):
+    for r in rd("matter/ell1_best.csv"):
         common = dict(model="l = 1 multiplet", D=r["D"], status="numerical evidence",
-                      source=f"hp/data/other_models/ell1_best.csv ({r.get('source', '')})")
+                      source=f"matter/ell1_best.csv ({r.get('source', '')})")
         yield dict(quantity="lambda_1", params=f"k_c={r['kc']}, {r['build']}", value=r["lambda1"], err=r["err"],
                    err_kind=r["err_kind"], method="hybrid det sign scan" if num(r["D"]) and float(r["D"]) >= 18.9 else "brentq on det M",
                    **common)

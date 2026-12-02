@@ -4,7 +4,7 @@ precision when it is imported, and importing reseed must leave each of its impor
 
     cd hp && python3 import_precision.py [--selftest] [--root=..]
 
-(A) Static, over the modules of hp/, solver/ and the repository root. A module sets the precision at import
+(A) Static, over the modules of hp/, solver/, matter/ and the repository root. A module sets the precision at import
 when a statement at its module level (not in a function, a class or the `if __name__ == "__main__"` block) assigns
 mp.dps or mp.prec (mp.mp, mpmath.mp or an alias), or when it imports such a module at its module level. A library
 module is one another scanned module imports (at module level or in a function). Every library module that sets the
@@ -25,7 +25,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIRS = ("hp", "solver", ".")
+DIRS = ("hp", "solver", "matter", ".")
 # the library modules that set the precision at import when this check was written (2026-11-15, main 75f94140), reseed
 # excepted; fixing them is outside #831
 KNOWN = {
@@ -36,7 +36,7 @@ KNOWN = {
     "solver/harmony/stokes/stokes_lines.py",
     "solver/harmony/stokes/stokes_series.py", "solver/inner_amp/arg_crossing.py", "solver/inner_amp/pilot_agreement.py",
     "solver/inner_amp/zero_selection.py", "solver/inner_borel/inner_stokes.py", "solver/inner_pert/first_order_fits.py",
-    "solver/inner_stokes/lateral.py", "solver/other_models/css_inner.py", "solver/plot_selection.py",
+    "solver/inner_stokes/lateral.py", "solver/matter/css_inner.py", "solver/plot_selection.py",
     "solver/proof/b8m_model.py", "solver/proof/b8m_numcheck.py", "solver/proof/entire_cert.py",
     "solver/proof/review_p2/p2_common.py", "solver/proof/review_p2/p2_formal.py",
     "solver/proof/review_p2b/p2b_alg.py", "solver/rt/mu_check.py",

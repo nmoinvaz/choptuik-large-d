@@ -3,7 +3,7 @@
 Variables of solver/dss.py and hp/src/model.rs: n = D - 2, x = r/(-t), tau = -ln(-t), fields p, m, a, c, and
   H_rhs = (1/2)[p^2 + m^2 + (n-1)(1 - a^2)],   flux = c (p^2 - m^2)/(2x).
 Einstein's two constraints are  x a_x/a = H_rhs  (Hamiltonian, G^t_t)  and  (a_tau + x a_x)/a = flux  (momentum,
-G_tr; solver/other_models/struct_common.py's a_t/a = (kappa/n) r T_tr in these variables).
+G_tr; solver/matter/struct_common.py's a_t/a = (kappa/n) r T_tr in these variables).
 
 Form A (ours): x-equations for c, a (the Hamiltonian constraint), p, m; the momentum constraint is not imposed.
   Its residual E = (a_tau + x a_x)/a - flux obeys  x E_x = -(n-1) a^2 E  identically (check A), so a violation grows

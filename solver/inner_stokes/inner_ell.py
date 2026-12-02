@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """The D = infinity inner Stokes jump of the scalar l-multiplet, as inner_np.py's M-harmonic model (#994;
-notes/other_models/STRUCTURE.md 3 (d)).
+matter/STRUCTURE.md 3 (d)).
 
-The multiplet's inner problem (STRUCTURE.md, derived in solver/other_models/struct_inner.py) in the variables
+The multiplet's inner problem (STRUCTURE.md, derived in solver/matter/struct_inner.py) in the variables
 phi = s^(l/2) psi, Q = psi_t / c is the scalar's heat system with an l-weighted gravity term:
 
     psi_t = c Q,   Q_t = c psi_s,   c_s = 2 s^l c Q^2 .
