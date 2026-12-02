@@ -556,7 +556,7 @@ one is approached as it stops at r_BH (*conjecture*: the layers hold at fixed k,
 front's deceleration is not analysed). This is the departure from a regular solution along the unstable mode, followed
 nonlinearly, in EEG's leading-order regime. For the DSS critical solution the shift is still exact (it is a symmetry of
 the inner equations), but whether the shifted solution develops this quasi-static front is not shown here
-(*conjecture*).
+(*conjecture*; §9 says why it needs the DSS solution continued to negative ξ²).
 
 **Does anything bear on γ?** Only qualitatively. The front stops at r_BH² = 2n|σ₀| ∝ (p − p*), which is the mechanism of
 Proposition 5 (γ∞ = 1/2) made explicit in a nonlinear family; it adds no new number. The O(1/n) part of the branch's
@@ -731,10 +731,16 @@ controls).
   static, so the two findings are compatible; their conjecture is not tested by this note.
 - **The general-β NNLO (done, #359).** `expand_fast.py`, §2.4: nothing forced, residuals n⁻³, NNLO matching with κ̃.
   `expand.py 2 --norm=zero --fconst` was rerun on dh370 as the independent cross-check (raw `I359-dh370/`).
+- **The matching of the s-shifted DSS solution (#359, item 4): closed, not done.** For σ₀ < 0 the shifted solution
+  covers r ≥ r_BH directly. Inside, it is the DSS inner solution at s′ = s + σ₀ < 0, i.e. at negative ξ², where the
+  heat form of Proposition 5 runs backward. The inner centre series diverges: without gravity it is a ₂F₀ series per
+  harmonic (`solver/inner_borel/inner_series.py`). So the continuation is a Borel sum along arg ξ² = π, where the fast
+  modes e^{−1/(2ξ²)} are exponentially large rather than small. Whether the critical solution carries none of them
+  there depends on its Stokes multipliers along the way, which is the selection problem of Conjecture 1 and gap (a).
+  For the CSS leading-order family the continuation is explicit (§4.3). A route: continue the selected M = 3 or 5
+  solution (`inner_series.py` coefficients at the selected A and ω) by Borel–Padé to arg ξ² = π, look for a
+  singularity of the leading-order family's type, (ξ² + C(θ))^{−1/2}, and match it to §3.6's layer with periodic β.
 - **Not done.**
-  - the next layer (u ~ n) for nearly static fronts;
-  - a numerical check of the layer for non-CSS β(τ);
-  - the matching of the s-shifted DSS solution;
   - D-dimensional κ ≠ 0 families in the literature;
   - LIT_REVIEW.md entries for the sources of §4.1 (needed before any novelty sentence in the README or papers).
 
