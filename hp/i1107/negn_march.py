@@ -29,7 +29,7 @@ import numpy as np  # noqa: E402
 
 import ddarr as Q  # noqa: E402
 from negn_cont import Branch, classify  # noqa: E402
-from negn_dd import Jac, ProblemDD, load_hp_state, newton  # noqa: E402
+from negn_dd import TWO_PI, Jac, ProblemDD, load_hp_state, newton  # noqa: E402
 
 mp.mp.dps = 40
 ES = 0.01
@@ -104,7 +104,7 @@ def reform_hook(prob, br):
 
 def cmd_pos(a):
     ed, Ds, zf = load_hp_state(a.state, a.M)
-    cfg = dict(M=a.M, kc=a.kc, ks=a.ks, xm=a.xm, source=os.path.basename(a.state), D=Ds)
+    cfg = dict(M=a.M, kc=a.kc or 220, ks=a.ks or 160, xm=a.xm or 0.46875, source=os.path.basename(a.state), D=Ds)
     prob, cfg = make(a.out, a, cfg)
     prob.kr = None
     log = logger(os.path.join(a.out, "pos.jsonl"))
@@ -214,6 +214,10 @@ def cmd_remesh(a):
         json.dump(cfg2, fh)
     M0 = cfg["M"]
     for e_s, f, z, e, kr in st:
+        tag = os.path.basename(f).rsplit("_", 2)[0]
+        if a.M == M0:  # the same grid: a copy under the new config (kc, ks, xm)
+            save_state(a.new, "remesh-" + tag, int(round(abs(e_s) * 1e6)), 0, z, e, kr)
+            continue
         zf = z[0] + z[1]
         parts = [resample_half(zf[:M0], -1, a.M), resample_half(zf[M0:2 * M0], 1, a.M),
                  resample_half(zf[2 * M0:3 * M0], -1, a.M), zf[3 * M0:3 * M0 + 1]]
@@ -224,16 +228,56 @@ def cmd_remesh(a):
     print("remeshed %d states to M %d in %s" % (len(st), a.M, a.new))
 
 
+def cmd_radius(a):
+    """the two series' radii and tails at the state nearest e (or at an extrapolated state with --deg), for choosing xm"""
+    prob, cfg = make(a.out, a)
+    if a.kc:
+        prob.kc = a.kc
+    if a.ks:
+        prob.ks = a.ks
+    if a.deg and a.e is not None and a.extrap:
+        st = [s_ for s_ in all_states(a.out, ["pos", "start"]) if s_[0] > 0]
+        zt, spread = fit_extrapolate(st, a.e, a.deg)
+        e = dd_scalar(a.e)
+        prob.kr = None
+        z = prob.switch_kr(Q.dd(zt), e, ProblemDD.kr_for(a.e))
+        src = "extrapolated deg %d" % a.deg
+    else:
+        e_s, f, z, e, kr = nearest(a.out, a.e, a.src.split(",") if a.src else None)
+        prob.kr = kr
+        src = os.path.basename(f)
+    n, eq = prob.coeffs(e)
+    P1, c0, Mh, Delta, W = prob.unpack(z)
+    om = Q.div(TWO_PI, Delta)
+    Sc = prob.centre_series(P1, c0, om, n, eq, W)
+    Sh = prob.horizon_series(Mh, om, n, eq)
+    ac = np.maximum(np.abs(Sc["U"][0]).max(1), np.abs(Sc["V"][0]).max(1))
+    ah = np.maximum(np.abs(Sh["p"][0]).max(1), np.abs(Sh["m"][0]).max(1))
+    ks_c = [k for k in (40, 80, 120, 160, 200, 240) if k <= prob.kc]
+    ks_h = [k for k in (40, 80, 120, 160, 200) if k <= prob.ks]
+    print("e %.6f (%s), M %d: centre radius |a_k|^(-1/k) %s; horizon %s" % (
+        float(e[0]), src, prob.M, [round(float(ac[k] ** (-1.0 / k)), 3) for k in ks_c],
+        [round(float(ah[k] ** (-1.0 / k)), 3) for k in ks_h]))
+    for x in (0.40625, 0.4375, 0.46875, 0.5, 0.53125, 0.5625, 0.59375, 0.625, 0.65625, 0.6875):
+        Pc, Mc, Cc, tc = prob.centre_eval(Sc, x)
+        Ph, Mhh, Ch, th = prob.horizon_eval(Sh, 1 - x)
+        d = max(np.abs(Pc[0] - Ph[0]).max(), np.abs(Mc[0] - Mhh[0]).max(), np.abs(Cc[0] - Ch[0]).max())
+        lever = ((1 - x * x) / (x * x)) ** (abs(1 / float(e[0])) / 2) if e[0] < 0 else 1.0
+        print("  x %.5f tail_c %.1e tail_h %.1e canc %.1e %.1e mismatch %.2e lever %.1e" % (
+            x, tc, th, prob.canc_c, prob.canc_h, d, lever))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["pos", "jump", "neg", "at", "remesh"])
+    ap.add_argument("cmd", choices=["pos", "jump", "neg", "at", "remesh", "radius"])
     ap.add_argument("out")
     ap.add_argument("new", nargs="?")
     ap.add_argument("--state")
     ap.add_argument("--M", type=int, default=16)
-    ap.add_argument("--kc", type=int, default=220)
-    ap.add_argument("--ks", type=int, default=160)
-    ap.add_argument("--xm", type=float, default=0.46875)
+    ap.add_argument("--kc", type=int, default=None)
+    ap.add_argument("--ks", type=int, default=None)
+    ap.add_argument("--xm", type=float, default=None)
+    ap.add_argument("--extrap", action="store_true")
     ap.add_argument("--e", type=float)
     ap.add_argument("--e_stop", type=float)
     ap.add_argument("--emax", type=float, default=1.0)
@@ -249,7 +293,7 @@ def main():
     ap.add_argument("--src", default=None)
     a = ap.parse_args()
     t0 = time.time()
-    {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh}[a.cmd](a)
+    {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh, "radius": cmd_radius}[a.cmd](a)
     print("done in %.0f s" % (time.time() - t0), flush=True)
 
 
