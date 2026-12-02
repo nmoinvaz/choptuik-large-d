@@ -304,8 +304,18 @@ growing (6.3 → 8.3 between D = 8.544 and 8.509). That fits a collapse of the p
 **The value λ = 3 at D = 6.** In flat space [BBM17] find U(1) = π/2, U′(1) = 0 and λ = 3 exactly at d = 5 (D = 6). With
 gravity the mean of D = 6 ∓ 10⁻³ gives λ = 3.0000001 at η = 0.14 and 3.0000001 at η = 0.3, with U(1) = π/2 and U′(1) = 0
 to about 10⁻⁷ (`data/sigma_checks.jsonl`). So the three statements hold for every η tested, to the precision of the
-averaging. D = 6 is where the light-cone series is resonant at first order. No explanation was found; it hints at an
-exact structure (perhaps a closed-form f₁) at n = 4.
+averaging. D = 6 is where the light-cone series is resonant at first order.
+
+**In flat space the eigenvalue is the reflected gauge mode.** In d = 5 (D = 6) the field ρf′/(1 − ρ²), the gauge mode
+ρf′ (λ = 1) divided by 1 − ρ², solves the linearized equation at λ = 3 for every solution f of the flat profile
+equation. This is checked symbolically in [`explicit_checks.py`](../solver/harmony/magnetism/explicit_checks.py), part
+B, with controls that fail: the same field at λ = 3.1, and the construction at λ = d − 2 in d = 4 and 6. The field is
+smooth at the light cone iff f′(1) = 0, which by the SSH condition above (at η = 0) is U(1) = π/2 (or a trivial U(1) =
+0). So where f₁ has U(1) = π/2 and U′(1) = 0 at D = 6, λ = 3 is an eigenvalue, and the three statements are one. This is
+the explanation of [BBM17] *(unverified: attributed to them in notes/HARMONY.md; their text was not re-read, only their
+listing)*. It does not say why f₁ lies on the U(1) = π/2 branch at D = 6 (the other branch of the resonance is π/3), and
+it is derived for η = 0 only: with gravity (η = 0.14, 0.3) the statements hold numerically, and an exact mode there is
+not derived here.
 
 ## 6. Large D
 
@@ -459,7 +469,8 @@ the blowup profile.
   argument for β₊ = −2 and λ → 2 is a matching argument, not a proof. The prediction that the η = 0.14 partner branch
   collapses at D = 8.351 is untested, as is the general rule "a fold first if the branch reaches the β₊ = −2 dimension
   with finite U′(0)".
-- **λ = 3 at D = 6** (with U(1) = π/2, U′(1) = 0) for η = 0, 0.14, 0.3, to 10⁻⁷: unexplained.
+- **λ = 3 at D = 6** (with U(1) = π/2, U′(1) = 0) for η = 0, 0.14, 0.3, to 10⁻⁷: at η = 0 it is the reflected gauge mode
+  (§5). Not derived: why f₁ has U(1) = π/2 at D = 6, and an exact mode with gravity.
 - **Black-hole role along the branch.** α₀(D) and α₁(D) were computed only at D = 4. Along η = 0.14, f₀ keeps a horizon
   outside the light cone to D = 7.5 and f₁ has none to D = 8.5, so the D = 4 roles hold there. Beyond D = 7.5 for f₀, and
   for other η, this is not checked.
@@ -499,11 +510,12 @@ The point at D = 8.625 in `sigma_path_eta0.14.jsonl` is a Newton failure next to
 - [HLPTA00] S. Husa, C. Lechner, M. Pürrer, J. Thornburg, P. C. Aichelburg, PRD 62, 104007 (2000), [gr-qc/0002067](https://arxiv.org/abs/gr-qc/0002067).
 - [LTHA02] C. Lechner, J. Thornburg, S. Husa, P. C. Aichelburg, PRD 65, 081501 (2002), [gr-qc/0112008](https://arxiv.org/abs/gr-qc/0112008).
 - [BCT00] P. Bizoń, T. Chmaj, Z. Tabor, Nonlinearity 13, 1411 (2000), [math-ph/9912009](https://arxiv.org/abs/math-ph/9912009).
-- [BBM17] P. Biernat, P. Bizoń, M. Maliborski, Nonlinearity 30 (2017), [arXiv:1608.07707](https://arxiv.org/abs/1608.07707).
+- [BBM17] P. Biernat, P. Bizoń, M. Maliborski, *Threshold for blowup for equivariant wave maps in higher dimensions*,
+  Nonlinearity 30, 1513 (2017), [arXiv:1608.07707](https://arxiv.org/abs/1608.07707).
 - [BB15] P. Biernat, P. Bizoń, Comm. Math. Phys. 338, 1443 (2015), [arXiv:1409.8214](https://arxiv.org/abs/1409.8214).
 - [OVCU07] I. Olabarrieta, J. F. Ventrella, M. W. Choptuik, W. G. Unruh, PRD 76, 124014 (2007), [arXiv:0708.0513](https://arxiv.org/abs/0708.0513).
 
 The numbers quoted from [BW00], [HLPTA00], [LTHA02], [BCT00] and [BBM17] were read from the arXiv versions in this session
-(Oct 2026). [BW00] print α₁ ≈ 0.1588 once and 0.1518 three times; [HLPTA00] contains no CSS data (the CSS window and
-λ ≈ 5.14 are from [LTHA02]).
-
+(Oct 2026). [BBM17]'s authors, title and arXiv number were checked against the arXiv listing on 2026-12-02 (submitted
+27 August 2016); the journal reference is as later papers cite it, not checked at the publisher. [BW00] print α₁ ≈ 0.1588
+once and 0.1518 three times; [HLPTA00] contains no CSS data (the CSS window and λ ≈ 5.14 are from [LTHA02]).

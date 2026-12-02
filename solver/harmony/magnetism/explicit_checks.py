@@ -6,7 +6,8 @@ Part A: explicit solutions of the D = infinity inner problem (notes/DINF_ANALYTI
   A3 singular homogeneous ("equator-like") solution of the inner form: y = sqrt2, sigma = 0, c = kappa xi.
 Part B: wave maps R^{d+1} -> S^d, profile f(rho). In d = 5 the reflected gauge mode v = rho f'/(1-rho^2)
   solves the linearized equation at lambda = 3 for every solution f of the profile equation (BBM17's argument);
-  it is smooth at rho = 1 iff f'(1) = 0. The same v fails in d = 4 and 6 and at lambda = 3.1.
+  it is smooth at rho = 1 iff f'(1) = 0. The same v fails in d = 4 and 6 and at lambda = 3.1. matter/SIGMA.md section 5
+  uses this for lambda = 3 at D = 6.
 Each part has a mutation that must make it fail. Exit 1 if any verdict is not as expected.
 """
 import sys
