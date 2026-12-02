@@ -2313,9 +2313,10 @@ each proof takes as given.
 and its companion~\cite{companion} were split. The citations of that draft were checked against publisher or arXiv
 records, and its novelty claims against the closest prior work, read rather than recalled; the references added since
 were checked by web search against arXiv, publisher or catalogue records, and the fields that could not be confirmed are
-marked. After the split, the numbers in the two papers were cross-checked against the repository (every number of three
-or more significant digits was found in a repository file), and the two papers against each other. No human expert
-has reviewed the work, and corrections are welcome.
+marked. After the split, the two papers were cross-checked against each other. A script (\repo{numbers\_diff.py})
+compares each number in them that the README or a data file of the repository also states with that statement and fails
+on any difference; its control moves agreeing numbers by one unit of their last digit and requires every move to be
+flagged. No human expert has reviewed the work, and corrections are welcome.
 
 \emph{Data and code.} All data, code and derivation scripts are at \url{https://github.com/nmoinvaz/choptuik-large-d}; the
 certificate is reproduced by the commands in \repo{proof/A\_certify.md}, and the statements of the proof roadmap are in

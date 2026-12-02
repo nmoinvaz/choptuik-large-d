@@ -909,7 +909,8 @@ These limits are the Δ∞ quoted in [The formula](#the-formula) and [Values](#v
 [`hp/data/delta_all.csv`](hp/data/delta_all.csv)) reach from D = 250 to 2×10⁴. [`hp/ladder_fit.py`](hp/ladder_fit.py)
 fits them by a rule fixed on planted truths before any real point was fitted: polynomials in 1/D, 1/(D − 1) and
 1/(D − 2), the degree and the lowest point chosen by nested tests, and the value the median of up to 12 candidate
-fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D,
+fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
+([`hp/data/ladder_fit_real.json`](hp/data/ladder_fit_real.json)),
 
 ```math
 \Delta_\infty = 1.643893745125357513722869 \pm 5.9\times10^{-24} .
@@ -917,15 +918,14 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D,
 
 - **The bar** is the larger of the candidates' half range and the central fit's propagated data error, times a factor
   F = 2.7 calibrated on planted truths: rational ones, a nearer complex pole pair, a branch point and exponentially
-  small terms. It is an estimator, not a bound ([`hp/i1108/wfit.csv`](hp/i1108/wfit.csv), which also gives the
-  calibration). The value lies inside the bar of the D ≤ 61 fits.
-- **D = 2×10⁴.** Its solve, Δ = 1.644412438391850587614423 with an error sum of 5.5×10⁻²⁶, came after the fit. In the
-  fit with it ([`hp/data/ladder_fit_real.json`](hp/data/ladder_fit_real.json), 21 points, the same Δ∞), its
-  leave-one-out score against the fit without it is −0.14, against an alarm at 10.
-- **D = 10⁴.** Its solve, Δ = 1.644930989750304408592326 with an error sum of 4.4×10⁻²⁶, lies inside the bar of
-  track C's prediction from the full solves of D = 250–2000, 1.644930989783 ± 7.5×10⁻¹⁰ (#1095).
-- **Both far points** in the fit (22 points) leave all 25 digits and give a bar of 7.8×10⁻²⁵ (F = 2.84,
-  [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)).
+  small terms (run planted_X_s20 of [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)). It is an estimator, not a bound. The
+  value lies inside the bar of the D ≤ 61 fits.
+- **The far points.** The solves at D = 10⁴, Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶), and at
+  D = 2×10⁴, Δ = 1.644412438391850587614423 (5.5×10⁻²⁶), came after that fit. In the fit of all 22 solves
+  ([`hp/data/ladder_fit_real22.json`](hp/data/ladder_fit_real22.json)) each is compared with the prediction of the
+  rule run without it. The difference over its spread (the point's error, the prediction's and its truncation) is
+  +0.51 at D = 10⁴ and −0.38 at 2×10⁴, against an alarm at 10.
+- **All 22 solves** give the same 25 digits, with a bar of 7.8×10⁻²⁵ (F = 2.84, calibrated on that ladder).
 
 ## Large D: what the 1/D expansion can and cannot see
 

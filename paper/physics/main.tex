@@ -384,19 +384,19 @@ the momentum constraint as in~\cite{Gundlach1997}, reach from $D = 250$ to $2\ti
 a bound up to the released harmonics and an estimate past them, of $4.7\times10^{-26}$ to $2.1\times10^{-25}$ on the
 20 solves $250 \le D \le 8000$. A rule fixed on planted truths before any real point was fitted (polynomials in
 $1/D$, $1/(D-1)$ and $1/(D-2)$, the degree and the lowest point chosen by nested tests, the value the median of up to
-12 candidate fits) gives on these 20 solves, if $\Delta$ is analytic in $1/D$,
+12 candidate fits) gives on these 20 solves, if $\Delta$ is analytic in $1/D$ (\texttt{hp/data/ladder\_fit\_real.json}),
 \begin{equation}
 \Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24},
 \label{eq:dinf-far}
 \end{equation}
 inside the bar of Eq.~\eqref{eq:dinf}. Its bar is the larger of the candidates' half range and the central fit's
 propagated data error, times a factor $2.7$ calibrated on planted truths with rational parts, a nearer complex pole
-pair, a branch point and exponentially small terms; it is an estimator, not a bound. The solve at $D = 2\times10^4$,
-$\Delta = 1.644412438391850587614423$ (error sum $5.5\times10^{-26}$), came after the fit; its leave-one-out score
-against the fit without it is $-0.14$, against an alarm at 10. The solve at $D = 10^4$,
-$\Delta = 1.644930989750304408592326$ ($4.4\times10^{-26}$), lies inside the bar of the prediction
-$1.644930989783 \pm 7.5\times10^{-10}$ of a $1/n$ series fitted to the solves at $D \le 2000$. With both far points
-the fit keeps all 25 digits, with a bar of $7.8\times10^{-25}$.
+pair, a branch point and exponentially small terms; it is an estimator, not a bound. The solves at $D = 10^4$,
+$\Delta = 1.644930989750304408592326$ (error sum $4.4\times10^{-26}$), and $D = 2\times10^4$,
+$\Delta = 1.644412438391850587614423$ ($5.5\times10^{-26}$), came after that fit. In the fit of all 22 solves each
+differs from the prediction of the rule run without it by $+0.51$ and $-0.38$ times its spread (the point's error, the
+prediction's and its truncation), against an alarm at 10; that fit keeps all 25 digits, with a bar of
+$7.8\times10^{-25}$ (\texttt{hp/data/ladder\_fit\_real22.json}).
 
 \subsection{The conjecture $\Delta \to 0$}
 
@@ -854,9 +854,10 @@ of the proofs of~\cite{math} (\texttt{lean/DSS/}; \texttt{proof/FORMAL.md} lists
 and its companion~\cite{math} were split. The citations of that draft were checked against publisher or arXiv records,
 and its novelty claims against the closest prior work, read rather than recalled; the references added since were checked
 by web search against arXiv, publisher or catalogue records, and the fields that could not be confirmed are marked. After
-the split, the numbers in the two papers were cross-checked against the repository (every number of three or more
-significant digits was found in a repository file), and the two papers against each other. No human expert has reviewed
-the work, and corrections are welcome.
+the split, the two papers were cross-checked against each other. A script (\texttt{numbers\_diff.py}) compares each
+number in them that the README or a data file of the repository also states with that statement and fails on any
+difference; its control moves agreeing numbers by one unit of their last digit and requires every move to be flagged.
+No human expert has reviewed the work, and corrections are welcome.
 
 \emph{Data and code.} All data, code and derivation scripts are at
 \url{https://github.com/nmoinvaz/choptuik-large-d}, with a reproduction script (\texttt{./reproduce.sh}); the
