@@ -1050,7 +1050,8 @@ diagonal $\Lambda_u$ and $-1/x$, and $\delta v$ and $\delta c$ are mapped to $0$
 $\Lambda_u = C^2\big(x(x^2 - C^2)\big)^{-1}$, which gives the list. For $a$ on the odd harmonics,
 $\langle Ca, a\rangle = \frac1{2\pi}\int c\,|a|^2\,\dd\theta$, which places the $\gamma_i$ between $\min c$ and $\max c$.
 Proved in Lean over the complex coefficients, with both eigenvector bases and the kernel
-(\repo{lean/DSS/FastEigenvaluesM.lean}); for one harmonic and constant $c$ also in \repo{lean/DSS/FastEigenvalues.lean}.
+(\repo{lean/DSS/FastEigenvaluesM.lean}), and on the real fields, with the counts for every odd $M$ and
+$\min c \le \gamma_i \le \max c$ (\repo{lean/DSS/FastEigenvaluesMReal.lean}); for one harmonic and constant $c$ also in \repo{lean/DSS/FastEigenvalues.lean}.
 \end{proof}
 
 Consequently there are no turning points on the real axis; $x = 0$ and $x = c(1) = 1$ are doubly singular points of the
@@ -2338,7 +2339,7 @@ Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{P
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
 $K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
-Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean}\newline\repo{FastEigenvaluesM.lean} & the step from real fields to their complex coefficients; $\min c \le \gamma_i \le \max c$ \\
+Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean}\newline\repo{FastEigenvaluesM.lean}\newline\repo{FastEigenvaluesMReal.lean} & the kernel and the eigenvectors on the real fields (proved on the complex coefficients) \\
 Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\
 Lemma~\ref{lem:B51} & \repo{LemmaB51.lean}\newline\repo{LemmaB51Kappa.lean} & the matrix $n^{\mathcal G_M}$ of the $M$-harmonic model; the check at $F = 0$ \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
