@@ -168,6 +168,9 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135zm.lean   # #1135 row 21, hC: μ = ν − 2's cover rows: must fail (42 errors)
     cd lean && lake env lean review/MustFail1135zn.lean   # #1135 row 21, hC: μ = ν's cover rows: must fail (54 errors)
     cd lean && lake env lean review/MustFail1135zo.lean   # #1135 row 21, hC: μ = ν + 2's cover rows: must fail (78 errors)
+    cd lean && lake env lean review/Axioms1135zp.lean     # #1135 row 8, Darboux's theorem, step (iii): propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135zp.lean   # #1135 row 8, Darboux's theorem in general: must fail (52 errors)
+    cd lean && lake env lean review/MustFail1135zq.lean   # #1135 row 8, step (iii) for H: must fail (31 errors)
     cd lean && lake env lean review/Axioms1135r.lean      # #1135 row 10 (c): propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135r.lean    # #1135 row 10 (c): must fail (51 errors)
     cd lean && lake env lean review/Axioms1135s.lean      # #1135 row 15: propext, Classical.choice, Quot.sound
