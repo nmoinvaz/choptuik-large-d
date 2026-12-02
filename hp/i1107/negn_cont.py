@@ -8,7 +8,7 @@ less than 10x, then refreshed; a refreshed step that cuts by less than 10x ends 
 point records e, the functional Delta, t_e (the e-component of the tangent) and the smallest singular value of F_z.
 
 classify() reads the records near the end of the branch and decides between
-  fold   : t_e changes sign; e* from a quadratic e(s) through the points around the sign change; the exponent alpha of
+  fold   : e(s) reverses; e* from a quartic e(s) through the points around the reversal; the exponent alpha of
            |Delta - Delta*| ~ |e* - e|^alpha from the points on the branch's first side
   pole   : |Delta| grows without bound; e* from a linear fit of 1/Delta against e; alpha from log|Delta| against
            log|e* - e| (alpha = -1 for a simple pole)
@@ -109,8 +109,9 @@ class Pole(Cheb):
 
 # ---- continuation ----------------------------------------------------------------------------------------------------
 class Branch:
-    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-9, wtol=0.0):
+    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-6, wtol=0.0):
         self.prob, self.jac, self.ES, self.tol, self.log = prob, jac, ES, tol, log
+        self.last_J = None
         self.order = order
         self.tau, self.wtol = tau, wtol  # strong subspace s >= tau s_max; phase 2 when the weak residual is above wtol
         self.reform = reform  # optional hook: (z, e) -> new z or None, called before each step (negn_dd's kr switch)
@@ -211,14 +212,17 @@ class Branch:
         rw = float(np.max(np.abs(Uw.T @ g))) if Uw.shape[1] else 0.0
         dg = dict(dg, Fs=rs, Fw=rw)
         refreshed = 0
-        if rw > self.wtol:  # phase 2: full steps with a fresh Jacobian, reused as a chord while it cuts |F| 10x
+        self.last_J = None
+        if rw > self.wtol:  # phase 2: full steps, first with Jb as a chord, refreshed when a step cuts |F| < 10x
             nF = float(np.max(np.abs(F[0] + F[1])))
-            Jb2 = None
+            Jb2 = Jb
+            fresh = True
             rose = False
             for k in range(12):
                 try:
                     if Jb2 is None:
                         Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
+                        self.last_J = Jf
                         Jb2 = self.border(Jf, t)
                         refreshed += 1
                         fresh = True
@@ -240,9 +244,10 @@ class Branch:
                 if nF < self.tol:
                     break
                 if fall < 10:
-                    if fresh and refreshed >= 3:  # a fresh step that cuts by less than 10x: the floor
+                    if fresh and refreshed >= 2:  # a fresh step that cuts by less than 10x: the floor
                         break
                     Jb2 = None  # refresh
+                    continue
                 fresh = False
             dg["F_full"] = nF
         return y, rs, its, refreshed, True, dg
@@ -295,7 +300,9 @@ class Branch:
                        F=float(np.max(np.abs(F[0]))), ds=ds, kr=getattr(prob, "kr", None),
                        **getattr(self, "last_corr", {}), **{k: v for k, v in dg.items()},
                        **(prob.summary(z) if hasattr(prob, "summary") else {}))
-            fold = t_prev is not None and np.sign(t[-1]) != np.sign(t_prev[-1])
+            # a turning point: e reverses (the sign of t_e alone can flip from the O(ds) offset of the Jacobian it uses)
+            lv = [float(mp.mpf(r["e"])) for r in recs if r["zoom"] == level] + [float(ez[0]) + float(ez[1])]
+            fold = len(lv) >= 3 and (lv[-1] - lv[-2]) * (lv[-2] - lv[-3]) < 0
             if fold:
                 rec["fold_passed"] = True
             recs.append(rec)
@@ -337,10 +344,20 @@ class Branch:
                     t, smin_z, s2 = self.tangent(Jf, t, np.sign(t[-1]))
                     hist = [(s, y)]
             t_prev = t
-            Jb = self.border(Jf, t)
             while True:
                 y_pred = self.predict(hist, t, ds, self.order)
-                y1, nF, its, refr, ok, dg = self.corrector(y_pred, t, Jb)
+                # one fresh Jacobian per attempt, at the predictor: the corrector's chord matrix, and the next tangent's
+                try:
+                    with np.errstate(over="ignore", invalid="ignore"):
+                        Jp = self.full_jac((y_pred[0][:-1], y_pred[1][:-1]), self.e_of(y_pred))
+                    ok_j = bool(np.all(np.isfinite(Jp[0])))
+                except (ValueError, FloatingPointError, ZeroDivisionError):
+                    ok_j = False
+                if ok_j:
+                    Jb = self.border(Jp, t)
+                    y1, nF, its, refr, ok, dg = self.corrector(y_pred, t, Jb)
+                else:
+                    nF, its, ok = np.inf, 0, False
                 if ok:
                     break
                 self.log(json.dumps(dict(step=step, retry=True, ds=ds, F=nF, its=its)))
@@ -351,10 +368,10 @@ class Branch:
             y = y1
             s += ds
             self.last_corr = dict(its=its, refr=refr, **{k: dg[k] for k in ("Fs", "Fw", "F_full") if k in dg})
-            Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
-            if its <= 25 and refr <= 2:  # chord steps cost one residual each, a Jacobian 2 nz + 2
+            Jf = self.last_J if self.last_J is not None else Jp  # the newest Jacobian, O(ds) from y
+            if its <= 15 and refr == 0:  # chord steps cost one residual each, a Jacobian 2 nz + 2
                 ds *= 1.5
-            elif its > 35 or refr >= 3:
+            elif its > 30 or refr >= 2:
                 ds *= 0.7
             if ds_max:
                 ds = min(ds, ds_max)
@@ -372,7 +389,7 @@ def classify(recs, tail=8):
     te = np.array([r["t_e"] for r in recs])
     s = np.array([r["s"] for r in recs])
     out = dict(n=len(recs))
-    ch = [i for i in range(1, len(te)) if np.sign(te[i]) != np.sign(te[i - 1])]
+    ch = [i for i in range(1, len(e) - 1) if (e[i] - e[i - 1]) * (e[i + 1] - e[i]) < 0]
     if ch:
         i = ch[0]
         sel = slice(max(0, i - 4), min(len(e), i + 4))
