@@ -394,10 +394,12 @@ real c, which is for `harm M`.
   above hold. For odd M, #odd = M + 1 and #even = M + 2 (Lean evaluates M = 1 and 3: `card_Od_1`, `card_Od_3`, …).
 - `charpoly_jac_const`: for constant c, Λ_u = λ_u(c₀) on all of V.
 
-The lemma as written reads "for each harmonic" and "act diagonally on harmonics". That holds only for constant c: [c ·]
-couples μ to μ ± 2, ± 4, … (`control_not_diagonal`), its eigenvalues γᵢ replace c, and the count is #odd values λ_u,
-#even values λ_b and #odd + #even zeros, not one λ_u, one λ_b and two zeros per harmonic (`control_count`). The λ_u
-directions are (δu, δv) = ([c a], x a), which is (2c, 2x) only for constant c. The kernel statement needs every γᵢ ≠ 0
+The lemma as written reads "for each harmonic" and "act diagonally on harmonics". The order-n terms are pointwise in
+θ, so on the coefficients they are products, and [c ·] couples μ to μ ± 2, ± 4, … (`control_not_diagonal`). λ_u is
+taken at the eigenvalues γᵢ of [c ·], which are c on every harmonic only when [c ·] is a multiple of the identity, as
+for constant c. The count is #odd values λ_u, #even values λ_b and #odd + #even zeros, not one λ_u, one λ_b and two
+zeros per harmonic (`control_count`). For an eigenvector a of [c ·] with eigenvalue γᵢ, the λ_u direction is
+(δu, δv) = (γᵢ a, x a), the lemma's (2c, 2x) with γᵢ in place of c. The kernel statement needs every γᵢ ≠ 0
 (`control_kernel_needs_injective`). The proposed text is on #1135.
 
 The step from the real fields to their complex coefficients is not in Lean. An independent check in mpmath (raw
