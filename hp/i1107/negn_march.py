@@ -8,7 +8,7 @@ record to OUT/<tag>.jsonl; OUT/config.json holds M, kc, ks, xm and jP (P1's Gale
 stored in the truncated layout).
 
     python3 negn_march.py pos  OUT --state STATE.npz --M 16 --kc 220 --ks 160 --xm 0.46875 --jP 7 --e_stop 0.008
-    python3 negn_march.py jump OUT --e -0.02 [--deg 8] [--emax 0.03]
+    python3 negn_march.py jump OUT --e -0.02 [--deg 8] [--emax 0.03] [--src remesh-pos,remesh-start]
     python3 negn_march.py neg  OUT --e_stop -0.065 [--tag neg]
     python3 negn_march.py at   OUT --e -0.025 [--mutate coupling] [--from TAG]
     python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ... [--jP 9]   # resample the states to another M
@@ -140,7 +140,8 @@ def fit_extrapolate(states, e_t, deg):
 def cmd_jump(a):
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, "jump.jsonl"))
-    st = [s for s in all_states(a.out, ["pos", "start"]) if s[0] > 0 and s[0] <= a.emax]
+    tags = a.src.split(",") if a.src else ["pos", "start"]
+    st = [s for s in all_states(a.out, tags) if s[0] > 0 and s[0] <= a.emax]
     zt, spread = fit_extrapolate(st, a.e, a.deg)
     iD = prob.iD
     log(json.dumps(dict(jump=a.e, n_fit=len(st), e_fit=[min(s[0] for s in st), max(s[0] for s in st)], deg=a.deg,
@@ -237,7 +238,8 @@ def cmd_radius(a):
     if a.ks:
         prob.ks = a.ks
     if a.deg and a.e is not None and a.extrap:
-        st = [s_ for s_ in all_states(a.out, ["pos", "start"]) if s_[0] > 0]
+        st = [s_ for s_ in all_states(a.out, a.src.split(",") if a.src else ["pos", "start"]) if s_[0] > 0 and
+              s_[0] <= a.emax]
         zt, spread = fit_extrapolate(st, a.e, a.deg)
         e = dd_scalar(a.e)
         prob.kr = None
