@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """#1087: a held chain's Delta against the full system's, the ladder fit's prediction at the same D (i1087/predict.py's
-CSV). Chain points come from delta_all.csv's chain_fit rows, or from a chain's anm_run.jsonl records (each converged
-step's accepted attempt: D_str, Delta). A point is matched to a prediction when their D agree to 1e-6.
+CSV). Chain points come from delta_all.csv's chain_fit rows, from a chain's anm_run.jsonl records (each converged
+step's accepted attempt: D_str, Delta), or from held_control.py's control_<arm>.csv (its converged rows). A point is
+matched to a prediction when their D agree to 1e-6.
 
-    cd hp && python3 i1087/chain_vs_ladder.py PRED.csv (data/delta_all.csv | LEG/anm_run.jsonl ...) [--out OUT.csv]
-        [--label NAME]
+    cd hp && python3 i1087/chain_vs_ladder.py PRED.csv (data/delta_all.csv | LEG/anm_run.jsonl | control_M.csv ...)
+        [--out OUT.csv] [--label NAME]
 
 Prints and writes D, Delta_chain, Delta_pred, E (the prediction's bar), chain - pred and, for delta_all rows, the row's
 own err.
@@ -22,7 +23,10 @@ def chain_points(paths):
     for p in paths:
         if p.endswith(".csv"):
             for r in csv.DictReader(open(p)):
-                if r["kind"] == "chain_fit":
+                if "arm" in r:                          # held_control.py's control_<arm>.csv: converged rows
+                    if r["converged"] == "1":
+                        pts.append((r["D"], r["Delta"], "", f"{os.path.basename(p)} arm {r['arm']}"))
+                elif r["kind"] == "chain_fit":
                     pts.append((r["D"], r["Delta"], r["err"], r["source"]))
         else:
             for line in open(p):
