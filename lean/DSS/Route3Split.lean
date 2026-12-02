@@ -371,6 +371,80 @@ theorem Cg_plus (w nu : ℝ) (p J : ℂ) : Cg (M3 (nu + 2) p) w nu id 0 J = 0 :=
   rw [Cg, sum_eq_zero fun a _ => sum_eq_zero fun b _ => sum_eq_zero fun c _ => h0 a b c, zero_add]
   simp [F2_plus, single_F2_zero]
 
+/-! ## The tail bounds of §10.2 for the model itself -/
+
+theorem rho_self (w nu : ℝ) (j : ℕ) : rho w nu nu j = 1 := div_self (T_ne w nu j)
+
+/-- **B6 carried to every j ≥ j₀ (by B2(i)), for both background labels.** From ν|ρ^{+1}_{j₀}| ≤ W at
+j₀ = max(2ν, 10), as B6 states it, |ρ^{±1}_j| ν² ≤ W ν for j ≥ j₀. -/
+theorem weight_pm (nu j : ℕ) (hnu : 1 ≤ nu) (hjn : max (2 * nu) 10 ≤ j) {s : ℝ} (hs : |s| = 1)
+    (hW : (nu : ℝ) * ‖rho ω 1 nu (max (2 * nu) 10)‖ ≤ Wsup) :
+    ‖rho ω s nu j‖ * (nu : ℝ) ^ 2 ≤ Wsup * nu := by
+  have hnu' : (1 : ℝ) ≤ nu := by exact_mod_cast hnu
+  have e : ‖rho ω s nu j‖ = ‖rho ω 1 nu j‖ := by
+    simp only [rho, norm_div, norm_T_pm ω s hs, norm_T_pm ω 1 abs_one]
+  have hm : ‖rho ω 1 nu j‖ ≤ ‖rho ω 1 nu (max (2 * nu) 10)‖ :=
+    B2_anti ω 1 nu (by rw [abs_one, abs_of_nonneg (by linarith)]; exact hnu') hjn
+  rw [e]
+  nlinarith [norm_nonneg (rho ω 1 nu j)]
+
+/-- **The tail bound of μ = ν − 2 for the model:** |ΔR_j/K_ν| ≤ 28.4492 |p| ν/j² for ν ≥ 3 and j ≥ max(2ν, 10),
+given §10.2's certified sups of the families ν − 2 and +1 (`hC`) and B6's W at j₀ (`hW`). -/
+theorem tail_split_minus (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j)
+    (hC : ∀ i, ‖![Cg (M3 ((nu : ℝ) - 2) p) ω nu id 2 j, Cg (M3 ((nu : ℝ) - 2) p) ω nu id 0 j] i‖
+      ≤ ![56383 / 100000, 92291 / 100000] i * |p| * (nu : ℝ) ^ ![1, 2] i / (j : ℝ) ^ 2)
+    (hW : (nu : ℝ) * ‖rho ω 1 nu (max (2 * nu) 10)‖ ≤ Wsup) :
+    ‖dR (M3 ((nu : ℝ) - 2) p) ω nu j‖ ≤ 284492 / 10000 * |p| * nu / (j : ℝ) ^ 2 := by
+  have hρ : ∀ i, ‖![rho ω ((nu : ℝ) - 2) nu j, rho ω 1 nu j] i‖ * (nu : ℝ) ^ ![1, 2] i ≤ ![1, Wsup] i * nu := by
+    intro i
+    fin_cases i
+    · have := weight_minus ω nu (by exact_mod_cast (by omega : 1 ≤ nu)) j
+      simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_zero, pow_one, one_mul]
+      nlinarith [(Nat.cast_nonneg nu : (0 : ℝ) ≤ nu)]
+    · simpa using weight_pm nu j (by omega) (max_le hjn hj) abs_one hW
+  rw [split_M3 _ _ _ _ (by omega : 2 ≤ j), Cg_minus, zero_mul, add_zero]
+  convert tail_minus' nu j p hnu hj hjn _ _ hC hρ using 2
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
+
+/-- **The tail bound of μ = ν for the model:** |ΔR_j/K_ν| ≤ 56.8735 |p| ν/j² for ν ≥ 3 and j ≥ max(2ν, 10),
+given §10.2's certified sups of the families ν, −1 and +1 (`hC`) and B6's W at j₀ (`hW`). -/
+theorem tail_split_zero (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j)
+    (hC : ∀ i, ‖![Cg (M3 (nu : ℝ) p) ω nu id 2 j, Cg (M3 (nu : ℝ) p) ω nu id 1 j, Cg (M3 (nu : ℝ) p) ω nu id 0 j] i‖
+      ≤ ![11028 / 10000, 10454 / 10000, 95300 / 100000] i * |p| * (nu : ℝ) ^ ![1, 2, 2] i / (j : ℝ) ^ 2)
+    (hW : (nu : ℝ) * ‖rho ω 1 nu (max (2 * nu) 10)‖ ≤ Wsup) :
+    ‖dR (M3 (nu : ℝ) p) ω nu j‖ ≤ 568735 / 10000 * |p| * nu / (j : ℝ) ^ 2 := by
+  have hρ : ∀ i, ‖![rho ω nu nu j, rho ω (-1) nu j, rho ω 1 nu j] i‖ * (nu : ℝ) ^ ![1, 2, 2] i
+      ≤ ![1, Wsup, Wsup] i * nu := by
+    intro i
+    fin_cases i
+    · simp [rho_self]
+    · simpa using weight_pm nu j (by omega) (max_le hjn hj) (by rw [abs_neg, abs_one]) hW
+    · simpa using weight_pm nu j (by omega) (max_le hjn hj) abs_one hW
+  rw [split_M3 _ _ _ _ (by omega : 2 ≤ j)]
+  convert tail_zero' nu j p hnu hj hjn _ _ hC hρ using 2
+  simp only [Fin.sum_univ_three, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons]
+  ring
+
+/-- **The tail bound of μ = ν + 2 for the model:** |ΔR_j/K_ν| ≤ 4766110 |p| ν/j² for ν ≥ 3 and j ≥ max(2ν, 10),
+given §10.2's certified sups of the families ν + 2 and −1 (`hC`) and B6's W at j₀ (`hW`); P is B2(ii)'s `P_le`. -/
+theorem tail_split_plus (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j)
+    (hC : ∀ i, ‖![Cg (M3 ((nu : ℝ) + 2) p) ω nu id 2 j, Cg (M3 ((nu : ℝ) + 2) p) ω nu id 1 j] i‖
+      ≤ ![11776 / 10000, 26324 / 10000] i * |p| * (nu : ℝ) ^ ![1, 2] i / (j : ℝ) ^ 2)
+    (hW : (nu : ℝ) * ‖rho ω 1 nu (max (2 * nu) 10)‖ ≤ Wsup) :
+    ‖dR (M3 ((nu : ℝ) + 2) p) ω nu j‖ ≤ 4766110 * |p| * nu / (j : ℝ) ^ 2 := by
+  have hρ : ∀ i, ‖![rho ω ((nu : ℝ) + 2) nu j, rho ω (-1) nu j] i‖ * (nu : ℝ) ^ ![1, 2] i
+      ≤ ![Psup, Wsup] i * nu := by
+    intro i
+    fin_cases i
+    · simpa using weight_plus nu j hnu
+    · simpa using weight_pm nu j (by omega) (max_le hjn hj) (by rw [abs_neg, abs_one]) hW
+  rw [split_M3 _ _ _ _ (by omega : 2 ≤ j), Cg_plus, zero_mul, zero_add]
+  convert tail_plus' nu j p hnu hj hjn _ _ hC hρ using 2
+  simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
+
 end
 
 end DSS.Route3Split
