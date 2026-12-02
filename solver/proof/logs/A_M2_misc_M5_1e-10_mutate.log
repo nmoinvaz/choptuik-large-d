@@ -1,0 +1,7 @@
+saved ball strings read back: 40000 failures of 40000
+half-width 1e-10: test X radius [1.0000000014252080627e-10 +/- 2.25e-30], run box radius [1.0000000014252080627e-10 +/- 2.25e-30], equal True
+half-width 1e-18: test X radius [1.0000000021928523506e-18 +/- 4.21e-38], run box radius [1.0000000021928523506e-18 +/- 4.21e-38], equal True
+half-width 1e-19: test X radius [1.0000000015870071754e-19 +/- 3.24e-39], run box radius [1.0000000015870071754e-19 +/- 3.24e-39], equal True
+hw: upper bound [1.0000000046778145801e-10 +/- 3.41e-30], used [1.0000000046778145801e-10 +/- 3.41e-30]; nu: 1.0000000000000000000, used 1.0000000000000000000; lost 0; the lemma's box is wider than c's lower end by [2.0227e-12 +/- 1.63e-17]: bidisc inside the box True
+unit case hw = 1/3e4, nu = 1/3: upper ends [3.3333333333333333333e-5 +/- 3.34e-25], [0.33333333333333333333 +/- 3.34e-21]; used [3.3333333333333334931e-5 +/- 2.76e-25], [0.33333333333333331483 +/- 3.84e-22]; float(nu) below nu: False; radius from the bounds [0.00145000000000 +/- 2e-19], from floats [0.00145000000000 +/- 2e-19]: bounds at least the upper ends and radius not above the float one: False
+MISC FAIL [mutated]
