@@ -218,7 +218,11 @@ solution as analytic "from Γ through to somewhat to the future of C₀⁻" (LIT
 4. **Probe 3's first control run had no `--mutate` flag** (exit 0; `superseded/p3_mutate_noflag/`). Rerun with the
    flag, it exits 1.
 5. **Probe 2 is double precision and compares two discretizations.** It cannot show the tilted chart at hp's 10⁻²¹;
-   that is K2's and P1's job.
+   that is K2's and P1's job. Probe 5 (`probes/p5_mdiff.py`, `xchart_mdiff.csv`; its control, the grid shifted by one
+   point, fails) puts the difference in scale. Between the stored x-chart states at M 320 and M 384, the fields at
+   node 0.02 differ by 7.4×10⁻⁸ (p), 8.9×10⁻⁶ (m), 4.1×10⁻⁷ (a) and 2.5×10⁻⁸ (c), while Δ moves by 1.0×10⁻¹⁰. The
+   tilted chart's differences at M 320 are 7.1×10⁻⁸, 4.8×10⁻⁷, 3.3×10⁻⁹ and 3.0×10⁻¹¹. Each is at or below the x
+   chart's own τ truncation there, so P1's bar of 10⁻⁹ on Δ is not threatened by them (*inferred*).
 6. **LOW_D_BELOW.md §2.1 has the valley at D* "at one or two τ grid points of 320"** (from LOW_D.md §17). Its
    floor is; its width is not. At the gap, c − x is below 10⁻³ on 12.5% of the angles, and the oval's estimate grows
    to 23 grid points each side at 3.02. That note's inference, that no characteristic closes, still stands here, since
@@ -227,13 +231,15 @@ solution as analytic "from Γ through to somewhat to the future of C₀⁻" (LIT
 
 ## 8. Files
 
-Raw `I1153-mac/` of the raw-data repository at 1a8ae4a1 (the Mac, one process at nice 10, 2026-12-02 21:53–22:13 UTC):
+Raw `I1153-mac/` of the raw-data repository at 0898e90a (the Mac, one process at nice 10, 2026-12-02 21:53–22:13 UTC):
 
 - `probes/p1_valley_profile.py`, `p1_run.sh`: the valley's shape per state (`p1_D3.043350/`, `p1_D3.043150/`, the
   control `p1_D3.043350_mutate_shift/`, with logs), and `valley_shape.csv`.
 - `probes/p2_tilt_segment.py`, `p2_run.sh`: the tilted march and its variants and control (`p2/`), and
   `tilt_runs.csv`.
 - `probes/p3_series_pilot.py`: the predictions (`p3/pilot_predictions.csv`), and its control (`p3_mutate/`).
+- `probes/p5_mdiff.py`: the x chart's own M 320 against M 384 field differences per node (`xchart_mdiff.csv`,
+  `p5_mdiff.log`, exit 0), and its control (`p5_mutate/`, exit 1).
 - `probes/p4_summary.py`: `valley_shape.csv`, `tilt_runs.csv`, `oval.csv` and `cost.csv`, with its checks (exit 0)
   and its control (`--mutate`, exit 1).
 - The inputs, read with `git show`, not copied: `I343-win2/states/lowD343_D3.043350_M320.npz`,
