@@ -222,6 +222,98 @@ theorem split_terms (M : Inputs ι) (w nu : ℝ) {j : ℕ} (hj : 2 ≤ j) :
   simp only [single_step, rintM]
   ring
 
+/-! ## Grouping the terms into families -/
+
+/-- The coefficient of the group k when the inputs are grouped by φ : ι → κ (κ_E = κ_ψ = 1): `Inputs.C` with the
+condition λ_r = λ replaced by φ r = k. -/
+def Cg {κ : Type*} [DecidableEq κ] (M : Inputs ι) (w nu : ℝ) (φ : ι → κ) (k : κ) (J : ℂ) : ℂ :=
+  (∑ p, ∑ q, ∑ r, if M.adm nu p q r then
+      (if φ r = k then near w nu (M.lam p) (M.lam q) (M.lam r) (M.d p) (M.d q) (M.d r) J else 0)
+        + (if φ q = k then far w nu (M.d p) (M.d q) (M.d r) J else 0)
+        + (if φ p = k then far w nu (M.d p) (M.d q) (M.d r) J else 0)
+    else 0)
+  + ∑ r, if φ r = k then single w nu (M.lam r) 1 1 (M.F2 nu r) (M.d r) J else 0
+
+/-- Grouped by label, `Cg` is row 19's C_λ. -/
+theorem Cg_lam (M : Inputs ι) (w nu fam : ℝ) (J : ℂ) : Cg M w nu M.lam fam J = M.C w nu 1 1 fam J := rfl
+
+/-- Σ_{k ∈ S} Σ_p Σ_q Σ_r = Σ_p Σ_q Σ_r Σ_{k ∈ S}. -/
+theorem sum4_comm {κ : Type*} (S : Finset κ) (G : κ → ι → ι → ι → ℂ) :
+    ∑ k ∈ S, ∑ p, ∑ q, ∑ r, G k p q r = ∑ p, ∑ q, ∑ r, ∑ k ∈ S, G k p q r :=
+  calc ∑ k ∈ S, ∑ p, ∑ q, ∑ r, G k p q r = ∑ p, ∑ k ∈ S, ∑ q, ∑ r, G k p q r := sum_comm
+    _ = ∑ p, ∑ q, ∑ k ∈ S, ∑ r, G k p q r := sum_congr rfl fun _ _ => sum_comm
+    _ = ∑ p, ∑ q, ∑ r, ∑ k ∈ S, G k p q r := sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_comm
+
+/-- **Regrouping.** If every input's group lies in S and ρ' (φ r) is the ratio of input r, the terms of
+`split_terms` add up to Σ_{k ∈ S} `Cg` k ρ'_k. -/
+theorem regroup {κ : Type*} [DecidableEq κ] (M : Inputs ι) (w nu : ℝ) (φ : ι → κ) (S : Finset κ)
+    (hS : ∀ r, φ r ∈ S) (ρ' : κ → ℂ) (J : ℂ) :
+    (∑ p, ∑ q, ∑ r, if M.adm nu p q r then
+          near w nu (M.lam p) (M.lam q) (M.lam r) (M.d p) (M.d q) (M.d r) J * ρ' (φ r)
+            + far w nu (M.d p) (M.d q) (M.d r) J * ρ' (φ q)
+            + far w nu (M.d p) (M.d q) (M.d r) J * ρ' (φ p)
+        else 0)
+      + ∑ r, single w nu (M.lam r) 1 1 (M.F2 nu r) (M.d r) J * ρ' (φ r)
+      = ∑ k ∈ S, Cg M w nu φ k J * ρ' k := by
+  have hk : ∀ (r : ι) (v : ℂ), ∑ k ∈ S, (if φ r = k then v else 0) * ρ' k = v * ρ' (φ r) := by
+    intro r v
+    simp only [ite_mul, zero_mul]
+    rw [sum_ite_eq]
+    simp only [hS r, ↓reduceIte]
+  simp only [Cg, add_mul, sum_add_distrib, sum_mul]
+  congr 1
+  · rw [sum4_comm]
+    refine sum_congr rfl fun p _ => sum_congr rfl fun q _ => sum_congr rfl fun r _ => ?_
+    split_ifs
+    · simp only [add_mul, sum_add_distrib, hk]
+    · simp
+  · rw [sum_comm]
+    exact sum_congr rfl fun r _ => (hk r _).symm
+
+/-- **The split by label families:** ΔR_j/K_ν = Σ_λ C_λ(j) ρ^λ_j + r_j for j ≥ 2, with row 19's C_λ (`Inputs.C`, κ_E
+= κ_ψ = 1) over any finite set S of labels that holds every input's, and r_j = `rintM`. -/
+theorem split_family (M : Inputs ι) (w nu : ℝ) (S : Finset ℝ) (hS : ∀ r, M.lam r ∈ S) {j : ℕ} (hj : 2 ≤ j) :
+    dR M w nu j = ∑ fam ∈ S, M.C w nu 1 1 fam j * rho w fam nu j + rintM M w nu j := by
+  rw [split_terms M w nu hj, regroup M w nu M.lam S hS (fun fam => rho w fam nu j)]
+  rfl
+
+/-- **The split by inputs:** ΔR_j/K_ν = Σ_r C_r(j) ρ^{λ_r}_j + r_j for j ≥ 2, one coefficient per input
+(`Cg` grouped by the identity), which stays apart from another input's when their labels agree. -/
+theorem split_index [DecidableEq ι] (M : Inputs ι) (w nu : ℝ) {j : ℕ} (hj : 2 ≤ j) :
+    dR M w nu j = ∑ r, Cg M w nu id r j * rho w (M.lam r) nu j + rintM M w nu j := by
+  rw [split_terms M w nu hj]
+  exact congrArg (· + rintM M w nu j) (regroup M w nu id univ (fun r => mem_univ r) (fun r => rho w (M.lam r) nu j) j)
+
+/-! ## The model of P6_route3.md §10: background ±1 and one perturbation μ -/
+
+/-- The inputs of `rint`: labels (1, −1, μ), amplitudes (−i, i, p), degrees (0, 0, 1), products linear in p. -/
+def M3 (mu : ℝ) (p : ℂ) : Inputs (Fin 3) := ⟨lab mu, amp p, deg, fun n => decide (n = 1)⟩
+
+theorem adm_M3 (nu mu : ℝ) (p : ℂ) (a b c : Fin 3) : (M3 mu p).adm nu a b c ↔ (a, b, c) ∈ trip nu mu := by
+  simp only [Inputs.adm, M3, mem_trip, decide_eq_true_eq]
+  exact and_comm
+
+/-- **r_j is `rint`:** the model's interior with the inputs `M3` is `Route3Interior.rint`. -/
+theorem rintM_M3 (w nu mu : ℝ) (p : ℂ) (j : ℕ) : rintM (M3 mu p) w nu j = rint w nu mu p j := by
+  simp only [rintM, rint, trip, sum_filter, Fintype.sum_prod_type]
+  congr 2
+  refine sum_congr rfl fun a _ => sum_congr rfl fun b _ => sum_congr rfl fun c _ => ?_
+  have h := adm_M3 nu mu p a b c
+  rw [mem_trip] at h
+  split_ifs with h1 h2 h2
+  · rfl
+  · exact absurd (h.1 h1) h2
+  · exact absurd (h.2 h2) h1
+  · rfl
+
+/-- **The model of §10 splits into its three families and `rint`:** for j ≥ 2,
+ΔR_j/K_ν = C₊(j) ρ^{1}_j + C₋(j) ρ^{−1}_j + C_μ(j) ρ^μ_j + r_j with r_j = `rint`, one coefficient per input. -/
+theorem split_M3 (w nu mu : ℝ) (p : ℂ) {j : ℕ} (hj : 2 ≤ j) :
+    dR (M3 mu p) w nu j = Cg (M3 mu p) w nu id 0 j * rho w 1 nu j + Cg (M3 mu p) w nu id 1 j * rho w (-1) nu j
+      + Cg (M3 mu p) w nu id 2 j * rho w mu nu j + rint w nu mu p j := by
+  rw [split_index _ w nu hj, rintM_M3, Fin.sum_univ_three]
+  rfl
+
 end
 
 end DSS.Route3Split
