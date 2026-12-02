@@ -15,11 +15,12 @@ Choptuik's critical solution is the universal threshold between dispersal and bl
 scalar field. It is computed here as a periodic boundary-value problem in self-similar variables, in double-double
 precision across spacetime dimensions D from 3.044 to 73, and past 73 by a chain in quad- and octo-double that holds
 harmonics 5–13 of the centre field on a fit, to D = 259.899, below a fold of its discrete system near D = 259.90
-(numerical evidence).
+(numerical evidence). Full solves of the whole system, one D at a time, reach from D = 250 to 2×10⁴.
 
 - One rational formula in 1/(D − 2) fits its echo period Δ(D) and critical exponent γ(D) for every D ≥ 4.
 - If Δ is analytic in 1/D, its limit is Δ∞ = 1.643893746 ± 1.5×10⁻⁸. That is finite, against the published
-  conjecture Δ → 0.
+  conjecture Δ → 0. Under the same assumption the full solves from D = 250 to 8000 give
+  Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar.
 - γ → 1/2 is explained by an exact symmetry of the D = ∞ equations.
 - A selection rule derived at D = ∞ reproduces Δ∞ to about 10⁻⁴ without the finite-D solutions. Its proof is in
   progress, and certified for a one-harmonic model.
@@ -89,15 +90,17 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044 | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 25 full solves, D = 250–2×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a bound up to the released harmonics and an estimate past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.643893746 ± 1.5×10⁻⁸ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
+| The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of γ | γ∞ = 1/2 to about 5×10⁻⁷ | numerical evidence; explained given Conjecture 1 and one unstable mode | fit spread | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact), [GAMMA.md](GAMMA.md) |
 | The 1/D expansion fixes no period | Propositions 1–4 | proved (parts checked symbolically) | — | [Large D](#large-d-what-the-1d-expansion-can-and-cannot-see) |
 | The selection rule at D = ∞ | Conjecture 1; its amplitude expansion gives Δ∞ = 1.64387 ± 0.00006 | conjecture; the value numerical evidence | an estimator range over nine orders, tested on planted functions | [The inner problem at large x](#the-inner-problem-at-large-x) |
 | The one-harmonic selection theorem B(1) | exactly one solution for n ≥ e^{89.75} | certified, assuming Braaksma's theorem (ball arithmetic; proof/B_chain.md) | rigorous enclosures | [Limits and open problems](#limits-and-open-problems) |
 | Theorems A(M = 1), A(M = 3) | the selection condition has one simple zero | certified (M = 1 reviewed; M = 3 reviewed in part) | rigorous enclosures | [PROOF.md](PROOF.md) |
 | The five-harmonic point certificate | one simple zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] | certified, assuming Braaksma's theorem; each run proves the start-value lemma on its own start sets (proof/A_M2.md §6.6); reviewed (proof/A_M2_review.md); lemmas 6a(5) and 6b₁(5) are certified at it (#184, #39), so Theorem A(M = 5) holds under the same assumption; a second validated integrator (CAPD) reproduces its flows (#189, #208) | rigorous enclosures | [PROOF.md](PROOF.md) |
+| Proofs in Lean 4 | 33 of the 39 results that proof/FORMAL.md §3 lists, among them Propositions 1–4, Proposition 5's heat form and λ = 2 mode, and the last step of Theorems A(M = 1, 3, 5) | proved in Lean, each taking as given what its row there names | Lean's kernel, standard axioms only | [What is proved, and how](#what-is-proved-and-how) |
 | D = 4 and the maximum of Δ | agreement with the published values; the maximum at D = 3.755725 | numerical evidence | published uncertainty; fit spread | [Relation to published work](#relation-to-published-work) |
 | The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up (99.2–99.4% of the power), a pulse near D = 3 | numerical evidence | — | [Results](#results) |
@@ -216,6 +219,13 @@ it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) are the full account.
 | Lemmas L, B5(2), P, LC, J; B7 | the links of Theorem B(1) | certified (python-flint) | contractions and a Krawczyk test | — | B7, LC, J re-implemented by two reviews | [proof/B_chain.md](proof/B_chain.md) |
 | Theorem B(1) | for n ≥ e^{89.75}, exactly one parameter in Theorem A's box gives a solution analytic at the light cone, within e^{67.84}/n of Theorem A's zero | certified | the lemmas above | Braaksma's theorem | proof/P2_review.md, proof/P2b_review.md | [proof/B_chain.md](proof/B_chain.md) 15 |
 | Theorem B(M), Corollary C | the selection theorem for M harmonics, and Δ∞ from it | open | | | | [PROOF.md](PROOF.md) 5–7 |
+
+**In Lean.** 33 of the 39 results that [proof/FORMAL.md](proof/FORMAL.md) §3 lists are also proved in Lean 4 with
+Mathlib ([lean/](lean/)), using only Lean's three standard axioms. Each row there names what its proof takes as given.
+They include Propositions 1–4, Proposition 5's heat form and λ = 2 mode, Lemma B2 and the identities and bounds of the
+selection argument's matching steps (rows 11–16 and 19–21 there), and the last (Krawczyk) step of Theorems
+A(M = 1, 3, 5) given their stored enclosures. Not proved there: Theorem A's start values and validated integration,
+the M = 3 zero count, and four rows not yet judged.
 
 ---
 
@@ -518,10 +528,11 @@ are in [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d).
 | 60 | 1.809889459975 | 0.4891910657 |
 | 70 | 1.78693476494 | 0.490552 |
 | 100 | 1.7450264844 | 0.493134 |
-| 1000 | 1.65424086 | 0.499250 |
+| 1000 | 1.654240854146 | 0.499250 |
 | ∞ | 1.643893746 ± 0.000000015 | 1/2 (free fits: to about 5×10⁻⁷) |
+| ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
-**Every value of Δ** we computed, from D = 3.04375 to the large-D chain's frontier, is in
+**Every value of Δ** we computed, from D = 3.04375 to 5×10⁴, is in
 [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one row per D. Each row has Δ in up to four parts (their sum is the
 value), the kind of computation, an error estimate and what that estimate is, a published value at
 that D where one
@@ -543,7 +554,13 @@ The kinds of computation are:
   by one smooth term of its discrete system that grows as the system's smallest LU pivot p_min falls. There the error
   column is 4.4×10⁻³⁷/p_min (err_kind "weak pivot"), an envelope of that departure, an estimate, not a bound
   ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier").
-- the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 250 to 400 (kind series).
+- full solves of the whole system at one D each (kind direct), from D = 250 to 5×10⁴, in quad- and octo-double, with
+  the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
+  is an error sum, a bound up to the released harmonics and an estimate past them (err_kind "ladder err_sum"),
+  4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below. Four held the high harmonics instead (err_kind "held
+  bias"), and D = 5×10⁴ has no error estimate yet;
+- the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
+  made (kind series).
 
 How the held harmonics' bias was found, removed and measured is in [notes/BIAS.md](notes/BIAS.md).
 `cd hp && python3 export_delta_all.py ../../choptuik-large-d-raw` rebuilds the file, and `--verify` checks every row
@@ -564,12 +581,15 @@ Where the values in the table come from:
   choices (`cd hp && python3 values_table.py`).
 - **Δ(70) and Δ(100)** are extrapolations that every model fitting the double-double points agrees on, to 10⁻¹¹ and
   2×10⁻⁸, the half-integer series included.
-- **D = 1000 and ∞** assume analyticity in 1/D. The half-integer series differ there by 3×10⁻⁶ and more.
+- **Δ(1000)** is a full solve (kind direct). **γ(1000) and D = ∞** assume analyticity in 1/D. The half-integer
+  series differ there by 3×10⁻⁶ and more. The second ∞ row is the full solves' limit
+  ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d)).
 - **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205950
   ± 8.1×10⁻¹¹ at D = 250, 1.678171015417 ± 1.25×10⁻¹⁰ at 300 and 1.669658064111 ± 2.31×10⁻¹⁰ at 400. Its limit,
   1.6438937453 ± 1.85×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
-  small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C").
+  small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C"). The full solves at D = 250, 300 and 400 lie
+  inside these bars, and the full solves' Δ∞ inside the limit's.
 
 The physics figure below and the candidate test use these values. The double-double points behind them are described in
 [How the points are computed](#how-the-points-are-computed).
@@ -762,6 +782,7 @@ number types, and why their precision has to grow with D.
   ([notes/LOW_D.md](notes/LOW_D.md) 17).
 - **The continuation in D** runs with a quad-double corrector from D 74 to 214.5. There the quad-double floor rises
   above 10⁻²⁸, and an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90.
+- **Full solves** of the whole system at one D each run from D = 250 to 5×10⁴ ([Values](#values)).
 - **The error panel** shows each row's err: a change of resolution, a fit spread, a gap between pins or starts, or
   the weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold.
 
@@ -883,6 +904,28 @@ One of the pre-set criteria failed in every case. The cleaning step missed one o
 placed at its 10⁻¹⁵ threshold. That is a limit of the cleaning, not of the bar.
 
 These limits are the Δ∞ quoted in [The formula](#the-formula) and [Values](#values).
+
+**The limit from the full solves.** Full solves of the whole system at one D each (kind direct in
+[`hp/data/delta_all.csv`](hp/data/delta_all.csv)) reach from D = 250 to 2×10⁴. [`hp/ladder_fit.py`](hp/ladder_fit.py)
+fits them by a rule fixed on planted truths before any real point was fitted: polynomials in 1/D, 1/(D − 1) and
+1/(D − 2), the degree and the lowest point chosen by nested tests, and the value the median of up to 12 candidate
+fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D,
+
+```math
+\Delta_\infty = 1.643893745125357513722869 \pm 5.9\times10^{-24} .
+```
+
+- **The bar** is the larger of the candidates' half range and the central fit's propagated data error, times a factor
+  F = 2.7 calibrated on planted truths: rational ones, a nearer complex pole pair, a branch point and exponentially
+  small terms. It is an estimator, not a bound ([`hp/i1108/wfit.csv`](hp/i1108/wfit.csv), which also gives the
+  calibration). The value lies inside the bar of the D ≤ 61 fits.
+- **D = 2×10⁴.** Its solve, Δ = 1.644412438391850587614423 with an error sum of 5.5×10⁻²⁶, came after the fit. In the
+  fit with it ([`hp/data/ladder_fit_real.json`](hp/data/ladder_fit_real.json), 21 points, the same Δ∞), its
+  leave-one-out score against the fit without it is −0.14, against an alarm at 10.
+- **D = 10⁴.** Its solve, Δ = 1.644930989750304408592326 with an error sum of 4.4×10⁻²⁶, lies inside the bar of
+  track C's prediction from the full solves of D = 250–2000, 1.644930989783 ± 7.5×10⁻¹⁰ (#1095).
+- **Both far points** in the fit (22 points) leave all 25 digits and give a bar of 7.8×10⁻²⁵ (F = 2.84,
+  [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)).
 
 ## Large D: what the 1/D expansion can and cannot see
 
@@ -1651,7 +1694,7 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
   twelve coefficients could not exclude those, and functions with exactly the real σ₀…σ₁₂ have their zero anywhere in
   0.996–1.002, the far cases hiding a ring of zeros. The estimates also need every σₖ to about 10⁻¹⁰.
 - *Orders fifteen to twenty-two.* At each new order:
-  - the new coefficient σ_K converges at 960 or 1280 bits (a 1280-bit run agrees with the 960-bit one to 10⁻²⁶ or
+  - the new coefficient σ_K converges at 960 or 1280 bits (a 1280-bit run agrees with the 960-bit one to 3×10⁻²⁶ or
     better);
   - the arg crossing keeps falling toward 1;
   - every ring of zeros built from the known coefficients mispredicts the next one and is rejected, while the ring-free
@@ -2018,6 +2061,13 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
       not to the continuum as far as the data below 245 show. This is numerical evidence
       ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Where the series is singular" and "Track C";
       [`hp/data/fold_259.csv`](hp/data/fold_259.csv)).
+  - **The order-293 chain's wall near D = 265.08.** With its horizon series at order 293 the chain passes the fold and
+    stops at a singularity of its own system near D = 265.078 ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md)). Full
+    solves at D = 263, 265.08 and 267 match the full solves' fit to about 10⁻²², within bars near 5×10⁻²⁰. Their
+    weakest singular values and Δ's gain vary smoothly through 265.08. Form S with harmonics 5–13 held at the chain's
+    values converges from D = 263.60 to 265.2 with no fold. So this wall belongs to the chain's formulation, which
+    integrates the metric function along x (form A), and not to the continuum. This is numerical evidence (#1087,
+    [`hp/i1087/`](hp/i1087/), raw `I1087-mm5/`).
   - The wall is the digits the horizon block needs, which grow linearly with D, not the horizon series itself. In a toy
     of the horizon's two branches (`hp/horizon_toy.py`), the series keeps the full precision up to D ≈ 200. An integral
     equation from the horizon converges only after its first (D − 4)/2 Taylor terms are subtracted, and shooting outward
@@ -2025,7 +2075,8 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
     ([notes/LARGE_D_LITERATURE.md](notes/LARGE_D_LITERATURE.md), section 1(e)).
   - Integral formulations are the tool for a certified horizon block, a contraction with explicit bounds, not for more
     digits.
-- **The analyticity assumption.** Δ∞ = 1.643893746 ± 1.5×10⁻⁸ assumes that Δ is analytic in 1/D. The points support it
+- **The analyticity assumption.** Both values of Δ∞, from the points to D = 61 and from the full solves, assume
+  that Δ is analytic in 1/D. The points support it
   (held-out predictions, a planted-truth test, a transseries term excluded over a range) but do not prove it
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d), [notes/DINF_FITS.md](notes/DINF_FITS.md)).
 - **The limit D → 3.** Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
