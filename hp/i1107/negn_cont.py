@@ -22,7 +22,7 @@ Planted problems (same driver, same classify):
   pole   u'' + mu u = 1, same conditions: Delta = u(1/2) = (1 - 1/cos(sqrt(mu)/2))/mu has a simple pole at mu = pi^2,
          no fold (the control: classify must not report a fold)
 
-    python3 negn_cont.py planted bratu|pole [--criteria bratu|pole] [--out OUT.jsonl]
+    python3 negn_cont.py planted bratu|pole [--criteria bratu|pole] [--path arc|fix] [--out OUT.jsonl]
 """
 import argparse
 import json
@@ -69,6 +69,7 @@ class Cheb:
         self.delta_index = None
         # u(1/2) by barycentric interpolation (N even: 1/2 is the node j = N/2)
         self.mid = N // 2 - 1
+        self.iD = self.mid  # the index negn_dd.newton reads Delta from
 
     def lap(self, u):
         N = self.Nc
@@ -425,7 +426,96 @@ def classify(recs, tail=8):
     return out
 
 
-def planted(which, out_path=None, N=24):
+def fixed_march(newton_fn, predict, pts, e_stop, log, de=1e-3, de_min=1e-6, de_max=5e-3, steps=60, facc=1e-16,
+                ptol=1e-3, delta_stop=1e3, on_point=None):
+    """natural-parameter march in e toward e_stop, Newton at fixed e (no arclength).
+
+    pts: the points already on the branch, [(e, z)] in the order of the march (the last is the start).
+    predict(pts, e_t) -> (z0, Delta_pred): Newton's start at e_t. newton_fn(z0, e_t) -> (z, max|F|, hist, Delta).
+    A solve is accepted when max|F| <= facc and |Delta - Delta_pred| <= ptol (1 + |Delta|): a solve that lands on
+    another branch or crosses a pole fails the second. Otherwise de halves. de grows 1.25x (to de_max) after an accepted
+    solve with at most 3 full steps. Stops at e_stop, after `steps` points, when de falls below de_min (a fold or a
+    singularity within reach) or when |Delta| exceeds delta_stop. Returns (records, why)."""
+    sgn = 1.0 if e_stop > pts[-1][0] else -1.0
+    e_cur, step, recs = pts[-1][0], 0, []
+    while True:
+        if sgn * (e_stop - e_cur) <= 1e-15:
+            why = "e_stop"
+            break
+        if step >= steps:
+            why = "steps"
+            break
+        if de < de_min:
+            why = "de_min"
+            break
+        e_t = e_cur + sgn * de
+        if sgn * (e_t - e_stop) > 0:
+            e_t = e_stop
+        z0, d_pred = predict(pts, e_t)
+        z, nF, hist, dl = newton_fn(z0, e_t)
+        n2 = sum(1 for h in hist if h.get("phase") == 2)
+        dl_f = float(dl)
+        ok = bool(np.isfinite(nF) and nF <= facc and np.isfinite(dl_f) and
+                  abs(dl_f - d_pred) <= ptol * (1 + abs(dl_f)))
+        if not ok:
+            log(json.dumps(dict(fix_retry=e_t, F=float(nF), de=de, its=n2, Delta=dl_f, Delta_pred=float(d_pred))))
+            de /= 2
+            continue
+        step += 1
+        pts.append((e_t, z))
+        last = hist[-1] if hist else {}
+        rec = dict(fix=step, e=e_t, Delta=mp.nstr(mp.mpf(dl), 22), Delta_f=dl_f, F=float(nF), its=n2, de=de,
+                   pred_dDelta=float(d_pred - dl_f), s_low=last.get("s_low"),
+                   **{k: last[k] for k in ("tail_c", "tail_h", "tail_r", "canc_c", "canc_h", "canc_r") if k in last})
+        if on_point:
+            rec.update(on_point(step, z, e_t) or {})
+        recs.append(rec)
+        log(json.dumps(rec))
+        e_cur = e_t
+        if abs(dl_f) > delta_stop:
+            why = "delta_stop"
+            break
+        if n2 <= 3:
+            de = min(de * 1.25, de_max)
+    log(json.dumps(dict(fix_end=e_cur, de=de, steps=step, why=why)))
+    return recs, why
+
+
+def poly_predict(pts, e_t, deg):
+    """the polynomial in e of degree deg through the last deg + 1 points' f64 values, at e_t"""
+    use = pts[-(deg + 1):]
+    es = np.array([p[0] for p in use])
+    Z = np.array([p[1][0] + p[1][1] for p in use])
+    if len(use) == 1:
+        return Z[0]
+    c0, sc = es.mean(), max(es.max() - es.min(), 1e-300)
+    V = np.vander((es - c0) / sc, len(use))
+    coef = np.linalg.solve(V, Z)
+    return (np.vander(np.array([(e_t - c0) / sc]), len(use)) @ coef)[0]
+
+
+def turn(br, pts, why, sgn, ES, back=6, z_start=None, **kw):
+    """after fixed_march: arclength from the point `back` before its last (so that classify has points on the first
+    side), with ds a quarter of the distance in e from there to the last point; z_start replaces that point's state
+    (negn_march: the state with W). Returns Branch.run's records."""
+    k = min(back, len(pts))
+    e_b, z_b = pts[-k]
+    if z_start is not None:
+        z_b = z_start
+    e_l = pts[-1][0]
+    ds = max(abs(e_l - e_b), 1e-12) / ES / 4
+    br.log(json.dumps(dict(turn_from=e_b, fixed_end=e_l, why=why, ds=ds)))
+    return br.run(z_b, _dd_e(e_b), ds=ds, sign=sgn, **kw)
+
+
+def _dd_e(e):
+    a = Q.from_mp(mp.mpf(e))
+    return (np.asarray(a[0], float), np.asarray(a[1], float))
+
+
+def planted(which, out_path=None, N=24, path="arc"):
+    """path arc: Branch from lam = 1 (as before); path fix: fixed_march from lam = 1, then turn (the e < 0 march's
+    path, negn_march.py fix)"""
     prob = Bratu(N) if which == "bratu" else Pole(N)
     jac = Jac(prob, 1)
     fh = open(out_path, "a") if out_path else None
@@ -447,13 +537,29 @@ def planted(which, out_path=None, N=24):
         z = Q.add(z, Q.solve(J, Q.neg(F)))
     br = Branch(prob, jac, ES=1.0, tol=1e-24, log=log)  # the floor of the collocation residual is about 1e-27 |u|
     t0 = time.time()
-    recs = br.run(z, e0, ds=0.3, steps=300, sign=1.0, ds_max=0.5 if which == "bratu" else 50.0,
-                  delta_stop=1e6, stop_after_fold=6)
+    ds_max = 0.5 if which == "bratu" else 50.0
+    if path == "arc":
+        recs = br.run(z, e0, ds=0.3, steps=300, sign=1.0, ds_max=ds_max, delta_stop=1e6, stop_after_fold=6)
+    else:
+        from negn_dd import newton
+
+        def newton_fn(z0, e_t):
+            z1, nF, hist = newton(prob, jac, z0, _dd_e(e_t), it_max=12, tol=1e-24, log=lambda _s: None)
+            return z1, nF, hist, prob.delta(z1)
+
+        def predict(p, e_t):
+            zp = poly_predict(p, e_t, 3)
+            return Q.dd(zp), zp[prob.mid]
+        pts = [(1.0, z)]
+        fr, why = fixed_march(newton_fn, predict, pts, 4.0 if which == "bratu" else 12.0, log, de=0.1, de_min=1e-6,
+                              de_max=0.3, steps=200, facc=1e-20, delta_stop=1e3)
+        recs = turn(br, pts, why, 1.0, 1.0, steps=300, ds_max=ds_max, delta_stop=1e6, stop_after_fold=6)
     cl = classify(recs)
     truth = prob.truth()
     cl["truth_e"] = float(truth[0])
     cl["truth_Delta"] = float(truth[1]) if truth[1] is not None else None
     cl["sec"] = round(time.time() - t0, 1)
+    cl["path"] = path
     log(json.dumps(dict(classify=cl)))
     return cl
 
@@ -474,8 +580,10 @@ def main():
                     help="judge by the other problem's bar (the control: must FAIL)")
     ap.add_argument("--out", default=None)
     ap.add_argument("--N", type=int, default=24)
+    ap.add_argument("--path", choices=["arc", "fix"], default="arc",
+                    help="arc: arclength throughout; fix: fixed-e march, then arclength to turn (negn_march.py fix)")
     a = ap.parse_args()
-    cl = planted(a.which, a.out, a.N)
+    cl = planted(a.which, a.out, a.N, a.path)
     ok = criteria(a.criteria or a.which, cl)
     print("PASS" if ok else "FAIL", flush=True)
     sys.exit(0 if ok else 1)
