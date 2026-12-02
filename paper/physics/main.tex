@@ -33,7 +33,8 @@ rational function of $1/(D-2)$ reproduces both for all $D \ge 4$ and agrees with
 $6\times10^{-5}$ difference at $D = 5$ is traced to resolution in the published data. Held-out tests support, but do not
 prove, analyticity in $1/D$, which gives $\Dinf = 1.643893746 \pm 1.5\times10^{-8}$; an approach to $\Delta = 0$, as
 conjectured in the literature, is excluded by the data if it is a power law (exponent at least $0.01$) and disfavoured if
-it is logarithmic.
+it is logarithmic. Full solves at $250 \le D \le 8000$ give, under the same assumption,
+$\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24}$, inside that bar.
 The exponent tends to $\gamma_\infty = 1/2$ to about $5\times10^{-7}$. Within the measured large-$D$ scaling the $1/D$
 expansion is unobstructed for every period, so $\Delta$ and $\gamma$ are selected beyond all orders in $1/D$, at radii of
 order $\sqrt D$ times the time to the singularity, where the field equations are Rozali and Way's nonlinear heat equation.
@@ -243,7 +244,7 @@ point); $\Delta$ and $\gamma$ for $D = 5$--$8$ are double-double (the run T79, $
 at $M = 192$; $\gamma$ for $D = 10$--$60$ is double-double (interpolated where $D$ is not
 a computed point), and $\gamma(70)$, $\gamma(100)$, $\gamma(1000)$ extrapolate it with $\lambda_\infty = 2$ fixed. $\Delta(70)$ and $\Delta(100)$ are
 extrapolations on which all models fitting the double-double points agree (to $10^{-11}$, $2\times10^{-8}$);
-$D = 1000$ and $\infty$ assume analyticity in $1/D$.}
+$\Delta(1000)$ is a full solve (Sec.~\ref{sec:far}); $\gamma(1000)$ and $D = \infty$ assume analyticity in $1/D$.}
 \label{tab:values}
 \small
 \begin{ruledtabular}
@@ -256,7 +257,7 @@ $D$ & $\Delta$ & $\gamma$ & $D$ & $\Delta$ & $\gamma$ \\ \hline
 8 & 2.711790054444 & 0.4467164 & 60 & 1.809889459975 & 0.4891910657 \\
 10 & 2.521078919562 & 0.4555879375 & 70 & 1.78693476494 & 0.490552 \\
 12 & 2.389188553641 & 0.4614055891 & 100 & 1.7450264844 & 0.493134 \\
-15 & 2.253098407194 & 0.4673655689 & 1000 & 1.65424086 & 0.499250 \\
+15 & 2.253098407194 & 0.4673655689 & 1000 & 1.654240854146 & 0.499250 \\
  & & & $\infty$ & $1.643893746 \pm 1.5\times10^{-8}$ & $1/2$ (fits: $\pm5\times10^{-7}$) \\
 \end{tabular}
 \end{ruledtabular}
@@ -281,7 +282,7 @@ $6\times10^{-9}$), in agreement with $D = 3.755726$, $\Delta = 3.466772$ of~\cit
 
 At $D = 5$, Ref.~\cite{EckerEtAl2026} gives $\Delta = 3.22176$ and $\gamma = 0.41322$, which are $5.8\times10^{-5}$ and
 $9.3\times10^{-5}$ above our values. Our $\Delta(5) = 3.2217019446$ comes from two independent codes that agree to
-$10^{-11}$: the double-precision solver at 31, 39 and 47 Fourier modes, extrapolated, and the double-double solver at 48
+$2\times10^{-10}$: the double-precision solver at 31, 39 and 47 Fourier modes, extrapolated, and the double-double solver at 48
 and 64 collocation points. The published data of~\cite{EckerEtAl2026} (repository CriticalSpacetimeCrystal) show their $D = 5$ value
 still moving by $-1.66\times10^{-4}$ between 256 and 512 modes, toward ours, in the range $D \gtrsim 4.8$ where they
 note that their light-cone expansion order must be increased; their offset from our values grows smoothly from
@@ -294,7 +295,10 @@ and $0.8$, gives $\Delta(3.7) = 3.46520048 \pm 3\times10^{-8}$ and $\gamma(3.7) 
 the $\tau$ resolution (48, 64 and 80 points); our 47-mode f64 points there are $2$--$5\times10^{-6}$ high in $\Delta$.
 At $D = 3.5$ the double-double solver gives $\gamma = 0.3223856$, which moves by $3.8\times10^{-9}$ from 96 to 128
 points in $\tau$, in agreement with~\cite{EckerEtAl2026} ($0.32239$) and not with $0.349 \pm 0.003$
-in~\cite{BlandEtAl2005}. The modes needed grow from about 73 at $D = 4$ to
+in~\cite{BlandEtAl2005}. Below our lowest converged point, $D = 3.04375$, Bland's thesis has one evolution, at
+$D = 3.02$: $\Delta = 2.083 \pm 0.024$ and $\gamma = 0.1379 \pm 0.0042$~\cite[Table~4.4]{Bland2007}. It lies $0.12$
+below the analytic continuation of our $\Delta(D)$, $2.2033$, while at larger $D$ his values agree with ours within
+$1.7$ of his error bars. The modes needed grow from about 73 at $D = 4$ to
 about 110 at $D = 3.5$ and several hundred near $D = 3.05$; at $D = 3$ the scalar field decouples from gravity in these
 equations, so the family cannot reach a regular $D = 3$ limit.
 
@@ -371,6 +375,28 @@ reasonable rules for choosing the fits, or removing the points the runs themselv
 $0.7$--$1\times10^{-7}$ (an independent review of the numerics, in the repository). Analyticity is the natural default, since the large-$D$ expansion of the equations has
 no other scale, but it is not proven: as Sec.~\ref{sec:picture} explains, the period is selected by an effect that the
 $1/D$ expansion does not see.
+
+\subsection{The limit from full solves at large $D$}
+\label{sec:far}
+
+Full solves of the whole system at one $D$ each, in quad- and octo-double precision with the metric function set by
+the momentum constraint as in~\cite{Gundlach1997}, reach from $D = 250$ to $2\times10^4$. Each carries an error sum,
+a bound up to the released harmonics and an estimate past them, of $4.7\times10^{-26}$ to $2.1\times10^{-25}$ on the
+20 solves $250 \le D \le 8000$. A rule fixed on planted truths before any real point was fitted (polynomials in
+$1/D$, $1/(D-1)$ and $1/(D-2)$, the degree and the lowest point chosen by nested tests, the value the median of up to
+12 candidate fits) gives on these 20 solves, if $\Delta$ is analytic in $1/D$,
+\begin{equation}
+\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24},
+\label{eq:dinf-far}
+\end{equation}
+inside the bar of Eq.~\eqref{eq:dinf}. Its bar is the larger of the candidates' half range and the central fit's
+propagated data error, times a factor $2.7$ calibrated on planted truths with rational parts, a nearer complex pole
+pair, a branch point and exponentially small terms; it is an estimator, not a bound. The solve at $D = 2\times10^4$,
+$\Delta = 1.644412438391850587614423$ (error sum $5.5\times10^{-26}$), came after the fit; its leave-one-out score
+against the fit without it is $-0.14$, against an alarm at 10. The solve at $D = 10^4$,
+$\Delta = 1.644930989750304408592326$ ($4.4\times10^{-26}$), lies inside the bar of the prediction
+$1.644930989783 \pm 7.5\times10^{-10}$ of a $1/n$ series fitted to the solves at $D \le 2000$. With both far points
+the fit keeps all 25 digits, with a bar of $7.8\times10^{-25}$.
 
 \subsection{The conjecture $\Delta \to 0$}
 
@@ -820,7 +846,9 @@ to $7\times10^{-18}$ rms; an independent review re-derived the solver's equation
 test the error bar on $\Dinf$; the large-$D$ expansion and the inner equations were re-derived by separate agents (with
 sympy where possible); the inner Stokes multiplier was computed by two implementations that share no code; and values at
 $D = 4$ and the maximum of $\Delta$ agree with the literature, and each matter solver reproduces the published
-four-dimensional values before it is continued in $D$.
+four-dimensional values before it is continued in $D$. The heat form of the inner equations and their $\lambda = 2$
+mode (Sec.~\ref{sec:r2shift}) are also proved in Lean~4 with Mathlib, using only Lean's standard axioms, as are parts
+of the proofs of~\cite{math} (\texttt{lean/DSS/}; \texttt{proof/FORMAL.md} lists each with what it takes as given).
 
 \emph{Checks of the text.} A separate agent wrote a simulated referee report on the combined draft from which this paper
 and its companion~\cite{math} were split. The citations of that draft were checked against publisher or arXiv records,
