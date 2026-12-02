@@ -109,9 +109,10 @@ class Pole(Cheb):
 
 # ---- continuation ----------------------------------------------------------------------------------------------------
 class Branch:
-    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3):
+    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-9, wtol=1e-8):
         self.prob, self.jac, self.ES, self.tol, self.log = prob, jac, ES, tol, log
         self.order = order
+        self.tau, self.wtol = tau, wtol  # strong subspace s >= tau s_max; phase 2 when the weak residual is above wtol
         self.reform = reform  # optional hook: (z, e) -> new z or None, called before each step (negn_dd's kr switch)
 
     def full_jac(self, z, e):
@@ -146,49 +147,95 @@ class Branch:
         e = Q.scale((y[0][-1], y[1][-1]), self.ES)
         return self.prob.residual(z, (np.asarray(e[0]), np.asarray(e[1])), diag=True)
 
-    def corrector(self, y_pred, t, Jb, it_max=16):
-        """Newton/chord on [F(y); t.(y - y_pred)] from y_pred, with the bordered matrix Jb; returns (y, nF, its,
-        refreshed, ok, diag). A step whose residual is not finite, or larger than the predictor's, fails the corrector
-        (the caller halves ds); a chord step that cuts max|F| by less than 10x refreshes Jb, and a refreshed step that
-        cuts by less than 10x ends it at its floor"""
+    def corrector(self, y_pred, t, Jb, it_max=40):
+        """from y_pred, solve [F(y); t.(y - y_pred)] = 0 in two phases (returns y, |F|, its, refreshed, ok, diag):
+        1. chord steps restricted to the strong singular subspace of the bordered matrix Jb (s >= tau s_max; the step
+           from Jb's f64 SVD, the residual in double-double): the weak directions (P1's high harmonics, singular values
+           down to 1e-15 s_max at M 16) hold, because a full step would map the second-order error of the strong
+           components into them with gain 1/s_weak;
+        2. when the weak residual left is above wtol, full Newton steps with a refreshed Jacobian (double-double solve).
+        A chord step that cuts the strong residual by less than 2x ends phase 1 (accepted when within 1e3 tol), and a
+        refreshed full step that cuts |F| by less than 10x ends phase 2 at its floor (AGENTS.md)."""
         y = y_pred
         try:
-            F, dg = self.resid(y)
+            U, S, Vt = np.linalg.svd(Jb[0])
+        except np.linalg.LinAlgError:
+            return y, np.inf, 0, 0, False, {}
+        strong = S >= self.tau * S[0]
+        Us, Ss, Vs = U[:, strong], S[strong], Vt[strong].T
+        Uw = U[:, ~strong]
+
+        def G_of(yy):
+            F, dg = self.resid(yy)
+            dt = Q.tsum(Q.mul((t, np.zeros_like(t)), Q.sub(yy, y_pred)))
+            g = np.concatenate([F[0] + F[1], [float(dt[0]) + float(dt[1])]])
+            return F, dg, g
+        try:
+            with np.errstate(over="ignore", invalid="ignore"):
+                F, dg, g = G_of(y)
         except (ValueError, FloatingPointError, ZeroDivisionError):
             return y, np.inf, 0, 0, False, {}
-        nF = float(np.max(np.abs(F[0] + F[1])))
-        nF0 = nF
-        if not np.isfinite(nF):
-            return y, nF, 0, 0, False, dg
-        refreshed = 0
+        if not np.all(np.isfinite(g)):
+            return y, np.inf, 0, 0, False, dg
+        rs = float(np.max(np.abs(Us.T @ g)))
+        rs0 = rs
+        its = 0
+        ok1 = False
         for it in range(it_max):
-            G = (np.concatenate([F[0], [0.0]]), np.concatenate([F[1], [0.0]]))
-            dt = Q.tsum(Q.mul((t, np.zeros_like(t)), Q.sub(y, y_pred)))
-            G[0][-1], G[1][-1] = dt
+            if rs < self.tol:
+                ok1 = True
+                break
+            dy = -(Vs @ ((Us.T @ g) / Ss))
+            y1 = Q.add(y, (dy, np.zeros_like(dy)))
             try:
-                dy = Q.solve(Jb, Q.neg(G))
-                y1 = Q.add(y, dy)
                 with np.errstate(over="ignore", invalid="ignore"):
-                    F1, dg1 = self.resid(y1)
-                nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+                    F1, dg1, g1 = G_of(y1)
             except (ValueError, FloatingPointError, ZeroDivisionError):
-                return y, nF, it, refreshed, False, dg
-            if not np.isfinite(nF1) or nF1 > nF0:
-                return y, nF1, it + 1, refreshed, False, dg
-            fall = nF / max(nF1, 1e-300)
-            y, F, nF, dg = y1, F1, nF1, dg1
-            if nF < self.tol:
-                return y, nF, it + 1, refreshed, True, dg
-            if fall < 10:
-                if refreshed >= 2:  # the floor of a refreshed step
-                    return y, nF, it + 1, refreshed, nF < 1e3 * self.tol, dg
+                return y, np.inf, it + 1, 0, False, dg
+            its = it + 1
+            if not np.all(np.isfinite(g1)):
+                return y, np.inf, its, 0, False, dg
+            rs1 = float(np.max(np.abs(Us.T @ g1)))
+            if rs1 > rs0:
+                return y, rs1, its, 0, False, dg
+            fall = rs / max(rs1, 1e-300)
+            y, F, dg, g, rs = y1, F1, dg1, g1, rs1
+            if rs < self.tol:
+                ok1 = True
+                break
+            if fall < 2:
+                ok1 = rs < 1e3 * self.tol
+                break
+        if not ok1:
+            return y, rs, its, 0, False, dg
+        rw = float(np.max(np.abs(Uw.T @ g))) if Uw.shape[1] else 0.0
+        dg = dict(dg, Fs=rs, Fw=rw)
+        refreshed = 0
+        if rw > self.wtol:  # phase 2
+            nF = float(np.max(np.abs(F[0] + F[1])))
+            for k in range(3):
                 try:
                     Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
+                    Jb2 = self.border(Jf, t)
+                    G = (np.concatenate([F[0], [0.0]]), np.concatenate([F[1], [0.0]]))
+                    dt = Q.tsum(Q.mul((t, np.zeros_like(t)), Q.sub(y, y_pred)))
+                    G[0][-1], G[1][-1] = dt
+                    y1 = Q.add(y, Q.solve(Jb2, Q.neg(G)))
+                    with np.errstate(over="ignore", invalid="ignore"):
+                        F1, dg1 = self.resid(y1)
                 except (ValueError, FloatingPointError, ZeroDivisionError):
-                    return y, nF, it + 1, refreshed, False, dg
-                Jb = self.border(Jf, t)
+                    break
                 refreshed += 1
-        return y, nF, it_max, refreshed, False, dg
+                nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+                if not np.isfinite(nF1):
+                    break
+                fall = nF / max(nF1, 1e-300)
+                if nF1 < nF or k == 0:  # the first full step may rise once (weak nonlinearity), then must fall
+                    y, F, dg, nF = y1, F1, dict(dg1, Fs=None, Fw=None), nF1
+                if nF < self.tol or (k > 0 and fall < 10):
+                    break
+            dg["F_full"] = nF
+        return y, rs, its, refreshed, True, dg
 
     @staticmethod
     def predict(hist, t, ds, order=3):
@@ -236,7 +283,8 @@ class Branch:
             rec = dict(step=step, s=s, zoom=level, e=mp.nstr(mpval(ez), 25), e_f=float(ez[0]),
                        Delta=mp.nstr(prob.delta(z), 25), Delta_f=float(prob.delta(z)), t_e=float(t[-1]), smin_z=smin_z,
                        F=float(np.max(np.abs(F[0]))), ds=ds, kr=getattr(prob, "kr", None),
-                       **getattr(self, "last_corr", {}), **{k: v for k, v in dg.items()})
+                       **getattr(self, "last_corr", {}), **{k: v for k, v in dg.items()},
+                       **(prob.summary(z) if hasattr(prob, "summary") else {}))
             fold = t_prev is not None and np.sign(t[-1]) != np.sign(t_prev[-1])
             if fold:
                 rec["fold_passed"] = True
@@ -292,11 +340,11 @@ class Branch:
                     return recs
             y = y1
             s += ds
-            self.last_corr = dict(its=its, refr=refr)
+            self.last_corr = dict(its=its, refr=refr, **{k: dg[k] for k in ("Fs", "Fw", "F_full") if k in dg})
             Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
-            if its <= 12 and refr == 0:  # chord steps cost one residual each, a refresh 2 nz + 2
+            if its <= 15:  # chord steps cost one residual each, a Jacobian 2 nz + 2
                 ds *= 1.5
-            elif refr > 0:
+            elif its > 25:
                 ds *= 0.7
             if ds_max:
                 ds = min(ds, ds_max)
