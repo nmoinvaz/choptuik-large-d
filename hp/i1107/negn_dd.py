@@ -575,12 +575,14 @@ class Jac:
             self.pool.join()
 
 
-def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max=40):
+def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max=40, halve=6):
     """Newton in double-double at fixed e, in two phases (negn_cont.Branch.corrector):
     1. chord steps in the strong singular subspace (s >= tau s_max) of the Jacobian at the start, the weak directions
        held, until the strong residual is below tol or a step cuts it by less than 2x;
-    2. full Newton steps with a fresh Jacobian (double-double solve) until max|F| < tol or a step cuts it by less than
-       10x (the floor, AGENTS.md). The first full step may raise |F| once (weak nonlinearity)."""
+    2. full Newton steps with a fresh Jacobian (double-double solve) until max|F| < tol or a full step cuts it by less
+       than 10x (the floor, AGENTS.md). The first full step may raise |F| once (weak nonlinearity). A step that leaves
+       the residual's domain or raises |F| otherwise is halved, up to `halve` times (damped Newton far from the
+       solution), and the run stops when none of them lowers |F|."""
     hist = []
     t0 = time.time()
     J = jac(z, e)
@@ -596,8 +598,11 @@ def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max
             break
         dz = -(Vs @ ((Us.T @ f) / Ss))
         z1 = Q.add(z, (dz, np.zeros_like(dz)))
-        with np.errstate(over="ignore", invalid="ignore"):
-            F1, dg1 = prob.residual(z1, e, diag=True)
+        try:
+            with np.errstate(over="ignore", invalid="ignore"):
+                F1, dg1 = prob.residual(z1, e, diag=True)
+        except (ValueError, FloatingPointError, ZeroDivisionError):  # the step left the residual's domain
+            break
         f1 = F1[0] + F1[1]
         if not np.all(np.isfinite(f1)):
             break
@@ -610,7 +615,8 @@ def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max
             break
     rw = float(np.max(np.abs(Uw.T @ f))) if Uw.shape[1] else 0.0
     rec = dict(phase=1, chord_its=it + 1, n_weak=int((~strong).sum()), Fs=rs, Fw=rw, F=float(np.max(np.abs(f))),
-               Delta_dd=mp.nstr(prob.delta(z), 22), sec=round(time.time() - t0, 1), **dg)
+               Delta_dd=mp.nstr(prob.delta(z), 22), s_low=[float(v) for v in S[-3:]], sec=round(time.time() - t0, 1),
+               **dg)
     hist.append(rec)
     log(json.dumps(rec))
     nF = float(np.max(np.abs(f)))
@@ -621,25 +627,34 @@ def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max
         J = jac(z, e)
         try:
             dz = Q.solve(J, Q.neg(F))
-            z1 = Q.add(z, dz)
-            with np.errstate(over="ignore", invalid="ignore"):
-                F1, dg1 = prob.residual(z1, e, diag=True)
-        except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # the step left the residual's domain
+        except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # a singular Jacobian
             log(json.dumps(dict(phase=2, it=it, F=nF, failed=str(ex)[:120])))
             break
-        nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+        lam, z1, F1, nF1, dg1, why = 1.0, None, None, np.inf, {}, ""
+        for h in range(halve + 1):
+            lam = 0.5 ** h
+            try:
+                z1 = Q.add(z, dz if h == 0 else Q.scale(dz, lam))
+                with np.errstate(over="ignore", invalid="ignore"):
+                    F1, dg1 = prob.residual(z1, e, diag=True)
+                nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+            except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # the step left the residual's domain
+                nF1, why = np.inf, str(ex)[:120]
+            if np.isfinite(nF1) and (nF1 < nF or (it == 0 and h == 0)):
+                break
         sv = np.linalg.svd(J[0], compute_uv=False)
-        rec = dict(phase=2, it=it, F=nF, F1=nF1, Delta=float(z1[0][prob.iD]), Delta_dd=mp.nstr(prob.delta(z1), 22),
-                   dz=float(np.max(np.abs(dz[0]))), smin=float(sv[-1]), smax=float(sv[0]), sec=round(time.time() - t0, 1),
-                   **dg1)
+        rec = dict(phase=2, it=it, F=nF, F1=nF1, lam=lam, Delta=float(z1[0][prob.iD]),
+                   Delta_dd=mp.nstr(prob.delta(z1), 22), dz=float(np.max(np.abs(dz[0]))), smin=float(sv[-1]),
+                   smax=float(sv[0]), s_low=[float(v) for v in sv[-3:]], sec=round(time.time() - t0, 1), **dg1)
+        if why:
+            rec["failed"] = why
         hist.append(rec)
         log(json.dumps(rec))
-        if not np.isfinite(nF1):
-            break
+        if not (np.isfinite(nF1) and (nF1 < nF or (it == 0 and lam == 1.0))):
+            break  # no halving lowered |F|
         fall = nF / max(nF1, 1e-300)
-        if nF1 < nF or it == 0:
-            z, F, nF = z1, F1, nF1
-        if nF < tol or (it > 0 and fall < 10):
+        z, F, nF = z1, F1, nF1
+        if nF < tol or (it > 0 and lam == 1.0 and fall < 10):
             break
     return z, nF, hist
 

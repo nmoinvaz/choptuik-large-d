@@ -10,6 +10,7 @@ stored in the truncated layout).
     python3 negn_march.py pos  OUT --state STATE.npz --M 16 --kc 220 --ks 160 --xm 0.46875 --jP 7 --e_stop 0.008
     python3 negn_march.py jump OUT --e -0.02 [--deg 8] [--emax 0.03] [--src remesh-pos,remesh-start]
     python3 negn_march.py neg  OUT --e_stop -0.065 [--tag neg]
+    python3 negn_march.py fix  OUT --e_stop -0.065 [--de 1e-3 --de_min 1e-6 --pdeg 3 --src jump --tag fix]
     python3 negn_march.py at   OUT --e -0.025 [--mutate coupling] [--from TAG]
     python3 negn_march.py jumptest OUT --e 0.008 --e_lo 0.02   # the jump's extrapolation, tested at e > 0
     python3 negn_march.py hp   OUT --state S1.npz,S2.npz [--M 16 --jP 11 ...]   # fixed-e solves from hp states
@@ -225,6 +226,53 @@ def cmd_neg(a):
     log(json.dumps(dict(classify=cl)))
 
 
+def cmd_fix(a):
+    """natural-parameter march in e toward --e_stop (negn_dd.newton at fixed e, no arclength): the predictor is the
+    polynomial in e of degree --pdeg through the last points' unknowns without W, and W is read off the centre series,
+    as in the jump. de halves when a solve ends above --facc and grows 1.25x (to --de_max) after a solve with at most 3
+    full steps. Stops at --e_stop, after --steps points, or when de falls below --de_min: a fold or a singularity is
+    then within reach (negn_cont.Branch turns a fold)"""
+    prob, cfg = make(a.out, a)
+    log = logger(os.path.join(a.out, a.tag + ".jsonl"))
+    iD = prob.iD
+    src = sorted(all_states(a.out, (a.src or "jump").split(",")), key=lambda s_: -s_[0])  # decreasing e
+    pts = [(s_[0], None, (s_[2][0][:iD + 1].copy(), s_[2][1][:iD + 1].copy())) for s_ in src]
+    sgn = 1.0 if a.e_stop < pts[-1][0] else -1.0  # toward e_stop from the last source point
+    if sgn < 0:
+        pts = pts[::-1]
+    e_cur, de, step = pts[-1][0], a.de, 0
+    log(json.dumps(dict(fix_start=a.src or "jump", n_src=len(pts), e=e_cur, de=de, pdeg=a.pdeg, e_stop=a.e_stop)))
+    jac = Jac(prob, a.procs)
+    while step < a.steps and sgn * (e_cur - a.e_stop) > 1e-15 and de >= a.de_min:
+        e_t = e_cur - sgn * de
+        if sgn * (e_t - a.e_stop) < 0:
+            e_t = a.e_stop
+        zt, spread = fit_extrapolate(pts[-(a.pdeg + 1):], e_t, a.pdeg)
+        e_dd = dd_scalar(e_t)
+        prob.kr = None
+        z = prob.switch_kr(Q.dd(zt), e_dd, ProblemDD.kr_for(e_t))
+        z, nF, hist = newton(prob, jac, z, e_dd, it_max=a.it, tol=a.tol, log=log)
+        n2 = sum(1 for h in hist if h["phase"] == 2)
+        if not (np.isfinite(nF) and nF <= a.facc):
+            log(json.dumps(dict(fix_retry=e_t, F=nF, de=de, its=n2)))
+            de /= 2
+            continue
+        step += 1
+        save_state(a.out, a.tag, step, 0, z, e_dd, prob.kr)
+        pts.append((e_t, None, (z[0][:iD + 1].copy(), z[1][:iD + 1].copy())))
+        last = hist[-1]
+        log(json.dumps(dict(fix=step, e=e_t, n=1.0 / e_t, Delta=mp.nstr(prob.delta(z), 22), F=nF, its=n2, de=de,
+                            kr=prob.kr, pred_dDelta=float(zt[iD] - z[0][iD]), pred_spread=float(spread[iD]),
+                            s_low=last.get("s_low"), **{k: last[k] for k in ("tail_c", "tail_h", "tail_r", "canc_c",
+                                                                             "canc_h", "canc_r") if k in last})))
+        e_cur = e_t
+        if n2 <= 3:
+            de = min(de * 1.25, a.de_max)
+    jac.close()
+    why = "e_stop" if sgn * (e_cur - a.e_stop) <= 1e-15 else ("de_min" if de < a.de_min else "steps")
+    log(json.dumps(dict(fix_end=e_cur, de=de, steps=step, why=why)))
+
+
 def cmd_at(a):
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, "at.jsonl"))
@@ -319,7 +367,8 @@ def cmd_radius(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["pos", "jump", "neg", "at", "remesh", "radius", "jumptest", "hp"])
+    ap.add_argument("cmd", choices=["pos", "jump", "neg", "fix", "at", "remesh", "radius", "jumptest",
+                                         "hp"])
     ap.add_argument("out")
     ap.add_argument("new", nargs="?")
     ap.add_argument("--state")
@@ -346,10 +395,15 @@ def main():
     ap.add_argument("--mutate", default=None)
     ap.add_argument("--tag", default="neg")
     ap.add_argument("--src", default=None)
+    ap.add_argument("--de", type=float, default=1e-3)
+    ap.add_argument("--de_min", type=float, default=1e-6)
+    ap.add_argument("--de_max", type=float, default=5e-3)
+    ap.add_argument("--pdeg", type=int, default=3)
+    ap.add_argument("--facc", type=float, default=1e-16)
     a = ap.parse_args()
     t0 = time.time()
     {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh, "radius": cmd_radius,
-     "jumptest": cmd_jumptest, "hp": cmd_hp}[a.cmd](a)
+     "jumptest": cmd_jumptest, "hp": cmd_hp, "fix": cmd_fix}[a.cmd](a)
     print("done in %.0f s" % (time.time() - t0), flush=True)
 
 
