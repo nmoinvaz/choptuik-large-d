@@ -12,6 +12,7 @@ stored in the truncated layout).
     python3 negn_march.py neg  OUT --e_stop -0.065 [--tag neg]
     python3 negn_march.py at   OUT --e -0.025 [--mutate coupling] [--from TAG]
     python3 negn_march.py jumptest OUT --e 0.008 --e_lo 0.02   # the jump's extrapolation, tested at e > 0
+    python3 negn_march.py hp   OUT --state S1.npz,S2.npz [--M 16 --jP 11 ...]   # fixed-e solves from hp states
     python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ... [--jP 9]   # resample the states to another M
 
 Options common to all: --procs (Jacobian workers; at most 2 on the Mac), --tol (corrector tolerance on max|F|).
@@ -120,6 +121,28 @@ def cmd_pos(a):
                   out=lambda rec, zz, ee: save_state(a.out, "pos", rec["step"], rec["zoom"], zz, ee, prob.kr))
     jac.close()
     return recs
+
+
+def cmd_hp(a):
+    """Newton at fixed e from each hp state in --state (comma-separated), saved with the tag hp: points on the e > 0
+    branch without continuation (OUT/config.json is made from the options when absent)"""
+    if os.path.exists(os.path.join(a.out, "config.json")):
+        prob, cfg = make(a.out, a)
+    else:
+        cfg = dict(M=a.M, kc=a.kc or 220, ks=a.ks or 160, xm=a.xm or 0.46875, jP=a.jP, source="hp states")
+        prob, cfg = make(a.out, a, cfg)
+    log = logger(os.path.join(a.out, "hp.jsonl"))
+    prob.kr = None
+    jac = Jac(prob, a.procs)
+    for path in a.state.split(","):
+        ed, Ds, zf = load_hp_state(path, prob.M)
+        log(json.dumps(dict(hp_state=os.path.basename(path), D=Ds)))
+        z, nF, hist = newton(prob, jac, prob.from_full(Q.dd(zf)), ed, it_max=a.it, tol=a.tol, log=log)
+        ok = bool(nF < 1e4 * a.tol)
+        if ok:
+            save_state(a.out, "hp", int(round(float(ed[0]) * 1e7)), 0, z, ed, None)
+        log(json.dumps(dict(hp_done=Ds, e=float(ed[0]), F=nF, Delta=mp.nstr(prob.delta(z), 22), saved=ok)))
+    jac.close()
 
 
 def fit_extrapolate(states, e_t, deg):
@@ -293,7 +316,7 @@ def cmd_radius(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["pos", "jump", "neg", "at", "remesh", "radius", "jumptest"])
+    ap.add_argument("cmd", choices=["pos", "jump", "neg", "at", "remesh", "radius", "jumptest", "hp"])
     ap.add_argument("out")
     ap.add_argument("new", nargs="?")
     ap.add_argument("--state")
@@ -320,7 +343,7 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh, "radius": cmd_radius,
-     "jumptest": cmd_jumptest}[a.cmd](a)
+     "jumptest": cmd_jumptest, "hp": cmd_hp}[a.cmd](a)
     print("done in %.0f s" % (time.time() - t0), flush=True)
 
 

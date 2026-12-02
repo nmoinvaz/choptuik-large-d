@@ -156,10 +156,11 @@ class Branch:
            from Jb's f64 SVD, the residual in double-double): the weak directions (P1's high harmonics, singular values
            down to 1e-15 s_max at M 16) hold, because a full step would map the second-order error of the strong
            components into them with gain 1/s_weak;
-        2. when the weak residual left is above wtol, full Newton steps with a refreshed Jacobian (double-double solve).
-        A chord step that cuts the strong residual by less than 2x ends phase 1 (accepted when within 1e3 tol), and a
-        refreshed full step that cuts |F| by less than 10x ends phase 2 at its floor (AGENTS.md). The point returned is
-        the one of least max|F| that either phase reached, and it is accepted only when that is at most facc."""
+        2. full Newton steps (double-double solve), first with Jb, then with a refreshed Jacobian.
+        Phase 1 ends when a chord step cuts the strong residual by less than 2x, raises it, or leaves the residual's
+        domain, and phase 2 then starts from its last point (as negn_dd.newton does). A refreshed full step that cuts
+        |F| by less than 10x ends phase 2 at its floor (AGENTS.md). The point returned is the one of least max|F| that
+        either phase reached, and it is accepted only when that is at most facc."""
         y = y_pred
         try:
             U, S, Vt = np.linalg.svd(Jb[0])
@@ -182,12 +183,9 @@ class Branch:
         if not np.all(np.isfinite(g)):
             return y, np.inf, 0, 0, False, dg
         rs = float(np.max(np.abs(Us.T @ g)))
-        rs0 = rs
         its = 0
-        ok1 = False
         for it in range(it_max):
             if rs < self.tol:
-                ok1 = True
                 break
             dy = -(Vs @ ((Us.T @ g) / Ss))
             y1 = Q.add(y, (dy, np.zeros_like(dy)))
@@ -195,30 +193,24 @@ class Branch:
                 with np.errstate(over="ignore", invalid="ignore"):
                     F1, dg1, g1 = G_of(y1)
             except (ValueError, FloatingPointError, ZeroDivisionError):
-                return y, np.inf, it + 1, 0, False, dg
+                break
             its = it + 1
             if not np.all(np.isfinite(g1)):
-                return y, np.inf, its, 0, False, dg
+                break
             rs1 = float(np.max(np.abs(Us.T @ g1)))
-            if rs1 > rs0:
-                return y, rs1, its, 0, False, dg
+            if rs1 > rs:  # the chord no longer contracts: the full steps take over
+                break
             fall = rs / max(rs1, 1e-300)
             y, F, dg, g, rs = y1, F1, dg1, g1, rs1
-            if rs < self.tol:
-                ok1 = True
-                break
             if fall < 2:
-                ok1 = rs < 1e3 * self.tol
                 break
-        if not ok1:
-            return y, rs, its, 0, False, dg
         rw = float(np.max(np.abs(Uw.T @ g))) if Uw.shape[1] else 0.0
         dg = dict(dg, Fs=rs, Fw=rw)
         refreshed = 0
         self.last_J = None
         nF = float(np.max(np.abs(F[0] + F[1])))
         best = (nF, y, dict(dg, F_full=nF))
-        if rw > self.wtol:  # phase 2: full steps, first with Jb as a chord, refreshed when a step cuts |F| < 10x
+        if rw > self.wtol or rs >= self.tol:  # phase 2: full steps, first with Jb, refreshed when a step cuts < 10x
             Jb2 = Jb
             fresh = True
             rose = False
