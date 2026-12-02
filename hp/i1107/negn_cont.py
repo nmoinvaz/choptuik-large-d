@@ -159,9 +159,10 @@ class Branch:
            components into them with gain 1/s_weak;
         2. full Newton steps (double-double solve), first with Jb, then with a refreshed Jacobian.
         Phase 1 ends when a chord step cuts the strong residual by less than 2x, raises it, or leaves the residual's
-        domain, and phase 2 then starts from its last point (as negn_dd.newton does). A refreshed full step that cuts
-        |F| by less than 10x ends phase 2 at its floor (AGENTS.md). The point returned is the one of least max|F| that
-        either phase reached, and it is accepted only when that is at most facc."""
+        domain, and phase 2 then starts from its last point (as negn_dd.newton does) unless phase 1 ended within
+        1e3 tol with no weak residual above wtol (at a floor above tol, refreshes only shrink ds). A refreshed full
+        step that cuts |F| by less than 10x ends phase 2 at its floor (AGENTS.md). The point returned is the one of
+        least max|F| that either phase reached, and it is accepted only when that is at most facc."""
         y = y_pred
         try:
             U, S, Vt = np.linalg.svd(Jb[0])
@@ -211,7 +212,7 @@ class Branch:
         self.last_J = None
         nF = float(np.max(np.abs(F[0] + F[1])))
         best = (nF, y, dict(dg, F_full=nF))
-        if rw > self.wtol or rs >= self.tol:  # phase 2: full steps, first with Jb, refreshed when a step cuts < 10x
+        if rw > self.wtol or rs >= 1e3 * self.tol:  # phase 2: full steps, first with Jb, refreshed at a cut < 10x
             Jb2 = Jb
             fresh = True
             rose = False
