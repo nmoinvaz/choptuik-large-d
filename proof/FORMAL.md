@@ -154,7 +154,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
 | 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
 | 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes: B1 and B4 (proved in row 21), B2's weights and their limit P with its closed form, P_{ν+2} ≤ 1.63996×10⁵ at the physical ω, and B3's inequality | `Complex.GammaSeq_tendsto_Gamma`, `Complex.Gamma_mul_Gamma_one_sub`, `Complex.Gamma_conj`, `Real.exp_bound'` | nothing | S–M, done (#1135) | medium |
-| 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the sups S_λ other than the family ν of μ = ν and the head's enclosures stay outside (row 20 proves P and B3's inequality, `Route3Interior.lean` B3's term list and B5's grouping for `rint`, `Route3Split.lean` that the model's r_j is `rint`, `Route3W.lean` B6's weight W, `Route3Sup.lean` the sup of the family ν of μ = ν) (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
+| 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the head's enclosures stay outside (row 20 proves P and B3's inequality, `Route3Interior.lean` B3's term list and B5's grouping for `rint`, `Route3Split.lean` that the model's r_j is `rint`, `Route3W.lean` B6's weight W, `Route3Sup.lean`, `Route3SupMinus.lean`, `Route3SupZero.lean` and `Route3SupPlus.lean` §10.2's sups S_λ) (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
 | 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | `deriv`, `HasDerivAt.fun_mul`, `HasDerivAt.cos`, `deriv_const_mul_field'`, `Real.cos_two_mul`, `Real.sin_two_mul` | nothing | S–M, done (#1135) | medium: the algebra under c₂ = −λ₁ |
 | 23 | The ℓ = 2 forcing ([notes/L2_MODE.md](../notes/L2_MODE.md) §9.2; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) findings 1–3) | on the leading background, F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φₛ)] in the rows W and E^t_t, with right-hand sides −4cₛΦₛ/c and 2ΦₜΦₜₛ/c²; 𝓛₀[(cₛ, Φₛ)] = 0; the forms in the heat variables | `ContDiffAt.isSymmSndFDerivAt`, `ContDiffOn.fderiv_of_isOpen`, `HasFDerivAt.comp_hasDerivAt`, `HasDerivAt.fun_div`, `HasDerivAt.sqrt`, `HasDerivAt.log` | nothing | S–M, done (#1135) | medium |
 | 24 | Theorem A at M = 3 and M = 5 ([A_certify.md](A_certify.md), [A_lemmas_M.md](A_lemmas_M.md)) | row 17's theorem applied to the saved M = 3 and M = 5 Krawczyk data | row 17 | row 17 | S, done (#1077, `DSS/KrawczykN.lean`, `DSS/M3cert.lean`, `DSS/M5cert.lean`; the products Y g and Y Dg are formed in arb and are part of `EnclOK`) | high: one Lean theorem checks the last step of three certified zeros |
@@ -300,9 +300,9 @@ with a filter on the total degree of a product, the order-3 sequence d̃ (`d3`),
   j ≥ max(2ν, 10), from `tail_minus'`, `tail_zero'` and `tail_plus'`. `weight_pm` carries B6's ν|ρ^{+1}_{j₀}| ≤ W to
   every j ≥ j₀ and to the label −1 (B2(i), and |T^{−1}_l| = |T^{+1}_l| for real ω).
 
-Not proved here: §10.2's certified sups S_λ of the coefficients (hypothesis `hC`); the first of them, the family ν
-of μ = ν, is proved in `Route3Sup.lean` (below). W at j₀ (`hW`) is proved in `Route3W.lean` (below). An
-independent check (raw `I1135-mac/split/split_check.py`, numerical evidence) compares the
+Taken here as hypotheses: §10.2's certified sups S_λ of the coefficients (`hC`), proved in `Route3Sup.lean`,
+`Route3SupMinus.lean`, `Route3SupZero.lean` and `Route3SupPlus.lean` (below), and W at j₀ (`hW`), proved in
+`Route3W.lean` (below). An independent check (raw `I1135-mac/split/split_check.py`, numerical evidence) compares the
 Lean model's ΔR_j with `dr_builder` in python-flint at 256 bits (relative gap at most 1.6×10⁻⁵⁵ at ν = 3, 4, 5, 7, each
 μ, two ω and nine j from 2 to 40), the four split forms with ΔR_j (the same), `Cg` with `tail()` at symbolic ν (at most
 3.7×10⁻⁵⁹; `Cg_minus` and `Cg_plus` exactly 0), and hC, hW and the tail bound at the physical ω for odd ν = 3..11 and j
@@ -327,7 +327,8 @@ even.
   0.0012486 W² (`Kc_le`).
 - `W_le`: ν|ρ^{+1}_{max(2ν, 10)}| ≤ W for every natural ν ≥ 3, by B2(i) from l = 10 (`B2_anti`). `weight_pm_W`,
   `tail_split_minus_W`, `tail_split_zero_W` and `tail_split_plus_W` are `weight_pm` and the three tail bounds of
-  `Route3Split.lean` with `hW` discharged; `hC` stays a hypothesis.
+  `Route3Split.lean` with `hW` discharged; `hC` is discharged by `Route3SupMinus.lean`, `Route3SupZero.lean` and
+  `Route3SupPlus.lean` (below).
 
 The note's B6 takes the sup over odd ν ≥ 3, by an arb product for ν ≤ 99 and a hand bound beyond. The Lean proof uses
 neither and covers even ν too. Controls proved false, each through `not_le_of_G`: W lowered to 4.728×10⁻⁴
@@ -371,6 +372,55 @@ parses from the Lean file; `tail()`, `route3_bound.py` and the sup scan are not 
 `review/MustFail1135zj.lean` restates the file's 31 theorems other than the two controls with breaks under the
 true proof scripts (35 errors), and every theorem uses only propext, Classical.choice and Quot.sound
 (`review/Axioms1135zj.lean`).
+
+The other six components of row 21's `hC`, §10.2's sups for the families of the table below, are proved in
+`lean/DSS/Route3SupMinus.lean`, `Route3SupZero.lean` and `Route3SupPlus.lean`, with shared lemmas in
+`Route3SupG.lean` and the controls in `Route3SupCtl.lean` (Mathlib v4.34.1, #1135), at the physical ω and for every
+natural ν ≥ 3 and j ≥ 2ν. With component 0 and `Route3W.lean` they discharge both hypotheses of `Route3Split.lean`'s
+tail bounds.
+
+| μ | label λ | d | S | grid | sup of j²‖C‖/(\|p\|ν^d), check_d.py |
+|---|---|---|---|---|---|
+| ν − 2 | ν − 2 | 1 | 0.56383 | 29 × 29 | 0.4777670 at s = u = 0 |
+| ν − 2 | +1 | 2 | 0.92291 | 13 × 13 | 0.9130452 at s = u = 0 |
+| ν | −1 | 2 | 1.0454 | 33 × 33 | 1.0108132 at ν = 3, j → ∞ |
+| ν | +1 | 2 | 0.95300 | 21 × 21 | 0.9188072 at ν = 3, j → ∞ |
+| ν + 2 | ν + 2 | 1 | 1.1776 | 17 × 17 | 1.0472282 at ν = 3, j → ∞ |
+| ν + 2 | −1 | 2 | 2.6324 | 61 × 61 | 2.5757156 at ν = 3, j → ∞ |
+
+- `near_mul`, `far_mul`, `single_mul` (`Route3SupG.lean`): for any labels and amplitudes and j > 2, a near-end,
+  far-end or de-mixing term times Pr = (j + α_ν)(j + β_ν)(j + α_λ − 1)(j + β_λ − 1)(j + β_λ − 2) is a polynomial in j
+  (the de-mixing term for λ ≠ ν and ω ≠ 0). `sq_norm_Pr`, `PF_pos`: ‖Pr‖² = PF/1024 with PF the product of
+  (2j + k)² + (Xω)² over (k, X) = (1, ν), (2, ν), (−1, λ), (0, λ), (−2, λ), and PF > 0. `norm_id`, `bound_of`:
+  K₀C·Pr = p(P_R + iP_I), the norm identity and a cover's bound give ‖C‖ ≤ S|p|ν^d/j². `cover_of_rows`: a cover
+  holds when each of its rows does.
+- For each family X (m2 and m0 in `Route3SupMinus.lean`, z1 and z0 in `Route3SupZero.lean`, p2 and p1 in
+  `Route3SupPlus.lean`): `Cg_X`, `F2_X` write C as its near-end, far-end and de-mixing terms; `Cg_mul_X`:
+  K₀C·Pr = p(P_R + iP_I) with K₀ = 128 for d = 1 and 64 for d = 2 and real polynomials P_R, P_I; `norm_C_sq_X`:
+  ‖C‖²·c₀j⁴∏F = p²ν^{2d}(n_R² + n_I²) in s = 1/ν, u = ν/j, with c₀ = 16 for d = 1 and 4 for d = 2 (`PRX_scale`,
+  `PIX_scale`, `prod_scale_X`, `evP_pos_X`); `famX_cover`: n_R² + n_I² ≤ c₀S²∏F on the table's boxes with
+  ω ∈ [3.8221, 3.8222], one theorem per row by `decide +kernel` (174 rows); `C_X_le`: ‖C‖ ≤ S|p|ν^d/j².
+- `hC_minus_all`, `hC_zero_all`, `hC_plus_all`: the hypotheses `hC` of `tail_split_minus_W`, `tail_split_zero_W` and
+  `tail_split_plus_W`, as stated there. `tail_split_minus_WC`, `tail_split_zero_WC`, `tail_split_plus_WC`:
+  |ΔR_j/K_ν| ≤ 28.4492, 56.8735 and 4766110 times |p|ν/j² for the model, for every natural ν ≥ 3 and
+  j ≥ max(2ν, 10), with no hypothesis.
+
+Controls proved false (`Route3SupCtl.lean`): each family's check on the grid with four fewer boxes per side, at its rows
+23, 0, 28, 14, 12 and 56 in the table's order (`control_cover_X`, `cover_false_of_row`), and the bound with S′ = 0.47,
+0.9, 1.01, 0.91, 1.04 and 2.57 in place of S (`control_S_X`, from the evaluator's lower side, `Fam.bad_sound`) at ν =
+1000, j = 10⁶ for μ = ν − 2 and ν = 3, j = 10⁶ otherwise, where j²‖C‖/ν^d is 0.47609, 0.90939, 1.01081, 0.91881, 1.04722
+and 2.57572. An independent check (raw `I1135-mac/route3d/check_d.py`, numerical evidence) compares C at 504 points
+(each family, ν from 3 to 101, j from 2ν to 10⁷, p = 1 and −2) from `route3_bound.py`'s families (`tail()`), from a
+transcription of the Lean definitions (at 80 digits, since its terms of order 1/j cancel) and as p(P_R + iP_I)/(K₀Pr)
+(largest relative differences 1.52×10⁻³⁹ and 2.37×10⁻³⁹), and the norm identity (2.02×10⁻³⁹). From `tail()`'s rational
+functions alone it scans j²‖C‖/(|p|ν^d) as for component 0 (the table's last column). It mirrors the box checks and the
+controls in exact fractions and checks that the 267 must-fail statements are false at their points; its mutations
+`defs`, `ident`, `S`, `K` and `wit` each fail. It shares with the Lean proof the transcription of the definitions and
+the polynomials P_R, P_I, n_R, n_I and F_c, which it parses from the Lean files; `tail()`, `route3_bound.py` and the sup
+scan are not shared. `review/MustFail1135zk.lean` to `review/MustFail1135zo.lean` restate the five files' 267 theorems
+other than the twelve controls with breaks under the true proof scripts (42, 52, 42, 54 and 78 errors), and every
+theorem, the controls included, uses only propext, Classical.choice and Quot.sound (`review/Axioms1135zk.lean`, 279
+theorems).
 
 Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Connection.lean` and
 `lean/DSS/Proposition2Selection.lean` with Mathlib v4.34.1 (#1135), for Proposition 2 of paper/math with s = iμω,
