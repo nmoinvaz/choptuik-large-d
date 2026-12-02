@@ -214,3 +214,30 @@ measures Δ's visibility; Δ is visible when rD ≥ 1e-12. A pilot on the Mac (`
 e > 0 solve at D 125 pinned 1e-8 off its Δ, rD 1.0e-5, max|F| 7.0e-14 and a free Newton step of exactly −1.000e-8 in
 Δ. For the n = −72 state pinned 1e-4 off, max|F| fell to 2.7e-29 (the family), but rD read at the predicted start,
 off the family, was 1e-7: the null directions are null only on the family, so rD is read at the converged state.
+
+The first pinned run (dh610, code 9f1092b7, `I1107-dh610/step3/pin/`) had the rD bar's controls right. The e > 0 solve
+read rD 1.0e-5 and was visible; the n = −72.3 family state pinned 1e-4 off read rD 3.6e-16 and was not. jP 11's first
+pinned point, n = −61.2, reached max|F| 4.0e-24 (amendment 4 predicted at most 1e-24 there). Its second, n = −52.9,
+stopped at max|F| 1.2e-19 while rD stayed at 4.2e-16, the difference Jacobian's floor: the residual sees a selection
+that rD cannot resolve. jP 9 did not leave n = −72.3. Its linear predictor ran through two free-march states that drift
+along the family (Δ − series +1.9e-4 at n = −84.2 and +5.2e-4 at −72.3), and its start at n = −66.3 had max|F| 0.027.
+
+The bar is therefore on Δ's gain measured from the residual itself (amendment 5, code f764382a): the pinned solve is
+repeated at Δ ± 1e-8 with the converged weak coordinates held, and rDF = max|F(Δ+δ) − F(Δ−δ)|/(2δ). Its resolution is
+the residual's floor over δ, about 1e-18. Δ is visible at rDF ≥ 1e-12, and points are accepted at max|F| ≤ 1e-10. Each
+march starts from one state, so that its first predictor carries no drift along the family.
+
+### 2.8 The ratio test on the series
+
+`negn_ratio.py` reads the singularity's place e* and exponent α off #1098's series by the ratio test of Domb and
+Sykes[^ds]: for a leading singularity (1 − e/e*)^α, a_k/a_(k−1) = (1/e*)(1 − (1 + α)/k) + O(1/k²), and a straight line
+in 1/k through consecutive ratios gives e* and α per pair. On the planted series (1 + e/0.055)^α it returns e* and α to
+1e-6 for α = 1/2 and α = −1, and the planted fold judged as a pole fails (exit 1).
+
+On the series (`I1107-mac/step3/ratio/`) the pairs k = 8 to 13 give e* from −0.0543 to −0.0547 and α from 0.52 to
+0.57: a fold (α = 1/2) near e* ≈ −0.0545. This is a spread over the pairs and over the coefficients' ranges, not an
+error bar, and the coefficients' ranges are large from k = 11 on (1% of a_11 to 31% of a_13). It is the prediction the
+march past the visible point tests: a turn of the branch at e* in about [−0.0555, −0.0543], with Δ − Δ* ∝ (e − e*)^½
+on its approach.
+
+[^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
