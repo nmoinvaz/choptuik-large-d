@@ -250,7 +250,7 @@ fn profile<const B: usize>(v: &[f64]) {
     let m = 8 * B;
     let fields = std::env::var("FORM").map(|s| s == "fields").unwrap_or(false);
     let delta = delta_of(&zh, &zl);
-    let prep = HPrep::of(horizon_lus(&ctx, &ctx.fld(&zh, &zl, ctx.off_ah()), delta, false, DD::ZERO).unwrap());
+    let prep = HPrep::of(horizon_lus(&ctx, &ctx.fld(&zh, &zl, ctx.off_ah()), delta, false, multishoot::Rate::ZERO).unwrap());
     let sh = ctx.shooting();
     let all = sh.jac_tasks();
     let nb = ctx.k() + 1;

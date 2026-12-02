@@ -22,21 +22,19 @@
 //! double-double, refined in the lane's precision, and a tangent's system differentiated.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::FieldSolve;
 use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
-use crate::linalg::{ld_for, DDLu};
-use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, resid_d, series_scale, Ctx, HPrep, JAC_MUT_TANGENT_ORDER};
+use crate::linalg::ld_for;
+use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, series_scale, Ctx, DOp, HPrep, JAC_MUT_TANGENT_ORDER};
 use crate::team::{Slots, Team, TeamRef};
 use multidouble::od::OD;
-use crate::qv::QV;
 use multidouble::dual::Param;
-use multidouble::native::OV;
 use multidouble::simd::Native;
 use multidouble::precision::Precision;
 use multidouble::simd::Simd;
 use multidouble::series::{Relaxed, RELAXED_MUT_DROP};
 use multishoot::periodic::Parity;
+use multishoot::series::{PeriodicLu, Refine};
 use multishoot::{Equations, ExtraRow, LaneConst, Rate, Shooting, Work};
 use std::cell::RefCell;
 
@@ -233,28 +231,19 @@ impl<const B: usize> Ctx<B> {
     }
 }
 
-/// the double-double LU of omega D_e + diag kappa (M x M, column-major)
-pub fn slave_lu<const B: usize>(de: &DMat<B>, omega: DD, kappa: &[DD]) -> Result<DDLu, String> {
-    let m = 8 * B;
-    let ld = ld_for(m);
-    let mut h = vec![0.0; ld * m];
-    let mut l = vec![0.0; ld * m];
-    for j in 0..m {
-        let col = de.cols[j].muls(omega);
-        col.store(&mut h[j * ld..j * ld + m], &mut l[j * ld..j * ld + m]);
-    }
-    for i in 0..m {
-        let v = DD { hi: h[i * ld + i], lo: l[i * ld + i] } + kappa[i];
-        h[i * ld + i] = v.hi;
-        l[i * ld + i] = v.lo;
-    }
-    DDLu::factor(m, ld, h, l, false)
+/// The factors of omega D_e + diag kappa (M x M) at the values (multishoot's `PeriodicLu::factor`), with the slaving
+/// solves' refinement steps (`slave_refine`)
+pub fn slave_lu<const B: usize>(de: &DMat<B>, omega: DD, kappa: &[DD]) -> Result<PeriodicLu, String> {
+    let mut lu = PeriodicLu::factor(de, omega, kappa)?;
+    let (qd, od) = slave_refine();
+    lu.refine = Refine { qd, od };
+    Ok(lu)
 }
 
-/// (omega D_e + diag kappa) f = rhs in the lane, with the LU at the values (`model::psolve`'s branches, on D_e and at
-/// rate zero): refined to the lane's precision on quad- and octo-double lanes, a tangent's system A f_d = r_d -
-/// omega_d D_e f_v - kappa_d f_v, a jet's order by order
-fn ssolve<T: Lane, const B: usize>(de: &DMat<B>, dec: Option<&DMat<B>>, lu: &DDLu, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T) -> Fl<T, B> {
+/// (omega D_e + diag kappa) f = rhs in the lane by the slaving factors (`model::psolve`'s solve, on D_e with its
+/// remainder dec and at rate zero): refined to the lane's precision on quad- and octo-double lanes, a tangent's
+/// system A f_d = r_d - omega_d D_e f_v - kappa_d f_v, a jet's order by order
+fn ssolve<T: Lane, const B: usize>(de: &DMat<B>, dec: Option<&DMat<B>>, lu: &PeriodicLu, kappa: &Fl<T, B>, rhs: &Fl<T, B>, omega: T) -> Fl<T, B> {
     ssolve_t(de, dec, lu, kappa, rhs, omega, None)
 }
 
@@ -262,77 +251,13 @@ fn ssolve<T: Lane, const B: usize>(de: &DMat<B>, dec: Option<&DMat<B>>, lu: &DDL
 fn ssolve_t<T: Lane, const B: usize>(
     de: &DMat<B>,
     dec: Option<&DMat<B>>,
-    lu: &DDLu,
+    lu: &PeriodicLu,
     kappa: &Fl<T, B>,
     rhs: &Fl<T, B>,
     omega: T,
     team: TeamRef,
 ) -> Fl<T, B> {
-    if T::NJ > 0 && T::VAL_OD {
-        let om: Vec<OV> = (0..T::NJ).map(|j| omega.coef_od(j)).collect();
-        let k0 = kappa.coef_od(0);
-        return lu.solve_lanes_jet_refine_od(
-            rhs,
-            slave_refine().1,
-            |j, x, r| (r - dapply_c(de, dec, x).mul_t(om[j])) - kappa.coef_od(j) * *x,
-            |r, x| *r - (dapply_c(de, dec, x).mul_t(om[0]) + k0 * *x),
-        );
-    }
-    if T::VAL_OD {
-        return lu.solve_lanes_refine_t(lu, rhs, slave_refine().1 + T::TANGENT as usize, |f| resid_d(de, dec, rhs, kappa, omega, f, team));
-    }
-    if T::NJ > 0 && T::VAL_QD {
-        let om: Vec<QV> = (0..T::NJ).map(|j| omega.coef_qd(j)).collect();
-        let k0 = kappa.coef_qd(0);
-        return lu.solve_lanes_jet_refine(
-            rhs,
-            slave_refine().0,
-            |j, x, r| (r - dapply_c(de, dec, x).mul_t(om[j])) - kappa.coef_qd(j) * *x,
-            |r, x| *r - (dapply_c(de, dec, x).mul_t(om[0]) + k0 * *x),
-        );
-    }
-    if T::VAL_QD {
-        return lu.solve_lanes_refine_t(lu, rhs, slave_refine().0 + T::TANGENT as usize, |f| resid_d(de, dec, rhs, kappa, omega, f, team));
-    }
-    if T::NJ > 0 {
-        return lu.solve_lanes_jet(rhs, |j, x, r| {
-            let dfv = de.apply::<DV>(x);
-            let od = Fl::<DV, B>([omega.coef(j); B]);
-            (r - dfv * od) - kappa.coef(j) * *x
-        });
-    }
-    if T::VAL_F64 || T::TAN_F64 {
-        let fv = if T::VAL_F64 { lu.solve_lanes_hi(&rhs.val()) } else { lu.solve_lanes(&rhs.val()) };
-        let z = Fl::<DV, B>::zero();
-        let mut out = Fl::<T, B>::from_vt(&fv, &z);
-        if !T::TANGENT {
-            return out;
-        }
-        let fv8 = Fl::<crate::lane::F8, B>::from_vt(&fv, &z);
-        let dfv = de.apply(&fv8);
-        for k in 0..T::NT {
-            let od = multidouble::dual::F8(omega.tan64(k));
-            let r = (rhs.tan64(k) - dfv.mul_t(od)) - kappa.tan64(k) * fv8;
-            let fd = lu.solve_lanes_hi(&r.val());
-            for b in 0..B {
-                out.0[b].set_tan64(k, fd.0[b].hi);
-            }
-        }
-        return out;
-    }
-    let fv = lu.solve_lanes(&rhs.val());
-    if !T::TANGENT {
-        return Fl::from_vt(&fv, &Fl::zero());
-    }
-    let dfv = de.apply::<DV>(&fv);
-    // one system per tangent (`Dun<N>` carries N; every other double-double dual lane one)
-    let fd: Vec<Fl<DV, B>> = (0..T::NTD.max(1))
-        .map(|k| {
-            let od = Fl::<DV, B>([omega.tan_k(k); B]);
-            lu.solve_lanes(&((rhs.tan_k(k) - dfv * od) - kappa.tan_k(k) * fv))
-        })
-        .collect();
-    Fl::from_vt_n(&fv, &fd)
+    lu.solve(&DOp { d: de, c: dec, team }, omega, kappa, rhs)
 }
 
 /// the double-double values of a lane field, one DD per point
@@ -372,7 +297,7 @@ pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: 
     let mut iw0 = Fl::<T, B>::zero();
     let mut iv0 = Fl::<T, B>::zero();
     let mut kap0 = Fl::<T, B>::zero();
-    let mut lu: Option<DDLu> = None;
+    let mut lu: Option<PeriodicLu> = None;
     for k in 0..kt {
         let kf = k as f64;
         let pp2 = cs(p, p, k);
@@ -450,7 +375,7 @@ pub fn taylor_coeffs_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, x0: 
 
 /// Centre-series coefficients of p, m, c in the scaled variable x / sigma (model::centre_series's, a's recursion
 /// replaced by the slaving of B with q_0 = 0, lu_c the LU of omega D_e - (n - 1))
-pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c: &DDLu, p1: &Fl<T, B>, c0: &Fl<T, B>, omega: T) -> [Vec<Fl<T, B>>; 3] {
+pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c: &PeriodicLu, p1: &Fl<T, B>, c0: &Fl<T, B>, omega: T) -> [Vec<Fl<T, B>>; 3] {
     let rate = Rate::ZERO;
     let sig = series_scale(ctx.nodes[0]);
     let isig = 1.0 / sig;
@@ -1050,13 +975,13 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
 #[derive(Default)]
 pub struct SPrep {
     pub h: HPrep,
-    pub lu_h: Option<DDLu>,
-    pub lu_c: Option<DDLu>,
+    pub lu_h: Option<PeriodicLu>,
+    pub lu_c: Option<PeriodicLu>,
 }
 
 /// B_0 = 1/a_h^2 at the horizon from the double-double m_h and Delta: (omega D_e - (n - 1) - 2 m_h^2) B_0 = -(n - 1),
 /// and that operator's LU
-pub fn horizon_b0<const B: usize>(ctx: &Ctx<B>, mh: &Fl<DV, B>, delta: DD) -> Result<(Vec<DD>, DDLu), String> {
+pub fn horizon_b0<const B: usize>(ctx: &Ctx<B>, mh: &Fl<DV, B>, delta: DD) -> Result<(Vec<DD>, PeriodicLu), String> {
     let de = ctx.de.as_ref().ok_or("form S needs the even-sector d/dtheta (Solver.set_dmat_even)")?;
     let m = 8 * B;
     let omega = DD::TWO_PI / delta;
@@ -1069,7 +994,7 @@ pub fn horizon_b0<const B: usize>(ctx: &Ctx<B>, mh: &Fl<DV, B>, delta: DD) -> Re
         .collect();
     let lu = slave_lu(de, omega, &kap)?;
     let mut b = vec![-n1; m];
-    lu.solve(&mut b);
+    lu.lu().solve(&mut b);
     Ok((b, lu))
 }
 
@@ -1109,7 +1034,7 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
             })
             .unzip();
         let ah = Fl::<DV, B>::load(&ah_h, &ah_l);
-        let lus = horizon_lus(ctx, &ah, delta, true, DD::ZERO)?;
+        let lus = horizon_lus(ctx, &ah, delta, true, multishoot::Rate::ZERO)?;
         let n1 = ctx.n - DD::ONE;
         let lu_c = slave_lu(de, DD::TWO_PI / delta, &vec![-n1; m])?;
         Ok(SPrep { h: HPrep::of(lus), lu_h: Some(lu_h), lu_c: Some(lu_c) })
