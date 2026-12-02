@@ -5,7 +5,8 @@
             passes (seeds 7, 8, 9: every estimate within 10x of Newton's ball radius over 10 directions)
   stop      kappa(4·10^3)/kappa(10^3) in [1/10, 10], CPU cost ratio of one residual plus Jacobian <= 2.0 (#1148's stop
             rule; the note's 1/3-3 and 1.4 reported), harmonic-7 gain ratio in [1/10, 10], basin ratio in [1/10, 10]
-  controls  inside (D 10^3, x0 0.9): sigma_min/sigma_max < 1e-40, and its gain-7 and basin ratios to D 10^3 each leave
+  controls  inside (D 10^3, x0' 0.9, read from leg 1's centre series, amendment 4; the series' tail at x0' below
+            2^-(P-40)): sigma_min/sigma_max < 1e-40, and its gain-7 and basin ratios to D 10^3 each leave
             [1/10, 10]; r_c fixed at 0.7 (D 4·10^3, --only=cost, under a CPU cap of
             2.5 cost(10^3) + 60 s): its cost ratio > 2, or the cap kills it (exit 152, SIGXCPU); planted curv; and in
             each main run the Delta column x 1.01 (misses by more than 1e-3) and q without J d (ratio outside
@@ -14,7 +15,7 @@
 
     python3 t2x_verdict.py DIR
 
-Writes DIR/t2x_verdict.json, appends rows to DIR/../trackb2.csv (D, M, P, kappa, kappa_raw, cost_s, Delta_M,
+Writes DIR/t2x_verdict.json, appends the rows not already there to DIR/../trackb2.csv (D, M, P, kappa, kappa_raw, cost_s, Delta_M,
 Delta_record, diff, test; at X* Delta_M and Delta_record are both Delta*, and diff is max|F*|) and DIR/../trackb2_xstar.csv
 (every quantity of the runs). Prints "(2) PASS" (go on to the harmonic levels), "(2) STOP B2" (a stop bar broke) or
 "(2) FAIL" (a check failed or a control did not fire). Exit status 0, 2 and 1.
@@ -64,7 +65,14 @@ def main():
     judge("control_planted_curv", pc is not None and pc["control_fires"], "missing" if pc is None else
           "estimate / ball %.3g-%.3g must leave [1/10, 10]" % (pc["cases"][0]["ratio_min"],
                                                                 pc["cases"][0]["ratio_max"]))
-    ci = load(d, "D1000_inside")
+    cp = load(d, "D1000_inside")
+    if cp is not None:  # amendment 4: recorded as invalid, judged neither way
+        res["inside_path_invalid"] = dict(unconverged=cp["unconverged"], sigma_ratio=cp["sigma_ratio"])
+        print("inside read through the path: INVALID (a step's Newton residual left at %.2e), not judged" %
+              cp["unconverged"])
+    ci = load(d, "D1000_inside_series")
+    judge("control_inside_read", ci is not None and ci["x0_tail_ok"], "missing" if ci is None else
+          "the centre series' tail at x0' %.2e must be below 2^-(P-40)" % ci["leg1_tail"])
     judge("control_inside", ci is not None and ci["control_fires"], "missing" if ci is None else
           "sigma_min/sigma_max %.3e must be < 1e-40" % ci["sigma_ratio"])
     if ci is not None and a is not None:
@@ -123,19 +131,24 @@ def main():
             "fd_Delta_rel", "q", "d", "quad_ratio", "curvature", "sigma_min", "basin", "basin_pred", "basin_over_pred")
     xs = "%s/../trackb2_xstar.csv" % d
     new = not os.path.exists(xs)
+    have = open("%s/../trackb2.csv" % d).read() + (open(xs).read() if not new else "")
     with open("%s/../trackb2.csv" % d, "a") as fh, open(xs, "a") as fx:
         if new:
             fx.write(",".join(keys) + "\n")
-        for name, tag in (("D1000", "T2x"), ("D4000", "T2x"), ("D1000_inside", "T2x inside"),
+        for name, tag in (("D1000", "T2x"), ("D4000", "T2x"), ("D1000_inside_series", "T2x inside (series)"),
                           ("D4000_xi1" + XI, "T2x x0 in x"), ("D4000_rc" + RC, "T2x rc 0.7")):
             r = load(d, name)
             if r is None:
                 continue
-            fh.write("%d,%d,%.1f,%.6g,%.6g,%.1f,%s,%s,%.3e,%s\n" % (
+            row = "%d,%d,%.1f,%.6g,%.6g,%.1f,%s,%s,%.3e,%s\n" % (
                 r["D"], r["M"], r["digits"], r["kappa"], r["kappa_raw"], r["cost_cpu_s"], r["Delta_star"],
-                r["Delta_star"], r["F_star"], tag))
+                r["Delta_star"], r["F_star"], tag)
+            if row not in have:
+                fh.write(row)
             r = dict(r, gain7=r["gain_Delta_harm"]["7"])
-            fx.write(",".join("" if r.get(k) is None else str(r[k]) for k in keys) + "\n")
+            row = ",".join("" if r.get(k) is None else str(r[k]) for k in keys) + "\n"
+            if row not in have:
+                fx.write(row)
     sys.exit({"PASS": 0, "FAIL": 1, "STOP B2": 2}[verdict])
 
 

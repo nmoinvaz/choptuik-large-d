@@ -1,7 +1,8 @@
 """T2's problem (hp/trackb2/PLAN.md, #1148): B2's rows for the manufactured solution of t2_source.py, their Jacobian,
 kappa and the Delta column's harmonics. Shared by t2_mms.py (Newton) and t2_atstar.py (at X*, no Newton).
 
-Rows (2M + 1), with n = D - 2, x0 = xi1 n^(1/2) and leg 2 from z = r_c e^(i phi0) (path.run):
+Rows (2M + 1), with n = D - 2, x0 = xi1 n^(1/2) and leg 2 from z = r_c e^(i phi0) (path.run); mutate "inside" reads them
+at x0' = 0.9 through the path, "inside_series" at x0' = 0.9 from leg 1's centre series (PLAN.md amendment 4):
   selection  Im u+(x0, theta_i), u = p + m
   gauge      c(theta_i, 1) - 1, from the centre series at x = 1
   phase      sum_i cos(theta_i) P_i
@@ -27,6 +28,23 @@ def tofloat(v):
     return float(v.mid()) if isinstance(v, arb) else float(v.real.mid())
 
 
+def csum(Cs, x):
+    """the centre series' values at x"""
+    out = []
+    for ser in Cs:
+        v, xp = acb(0), acb(1)
+        for kk in range(len(ser)):
+            v += ser[kk] * xp
+            xp *= x
+        out.append(v)
+    return out
+
+
+def tail(Cs, x):
+    """the largest of the series' last five terms at x (path.run's leg1_tail)"""
+    return float(max(abs(PA.mid(ser[kk] * x ** kk)).mid() for ser in Cs for kk in range(len(ser) - 5, len(ser))))
+
+
 class Problem:
     def __init__(self, D, M=8, bits=282, xi1="0.2", rc=None, k=20, eta=0.15, K0=80, mutate=""):
         ctx.prec = bits
@@ -42,7 +60,8 @@ class Problem:
         self.Pst = [S["P"](arb(0), t, n) for t in self.th]
         self.c0st = [S["c0"](arb(0), t, n) for t in self.th]
         self.Dst = arb(T.CONSTS["Delta"])
-        self.x0 = arb("0.9") if mutate == "inside" else arb(xi1) * n.sqrt()
+        self.x0 = arb("0.9") if mutate in ("inside", "inside_series") else arb(xi1) * n.sqrt()
+        self.series_read = mutate == "inside_series"  # rows at x0' from leg 1's centre series, no path
         self.phi0 = arb.pi() / 4 if mutate == "ray" else 5 * arb.pi() / 8
         self.Nu = 2 * M + 1
         self.eps = arb(2) ** (-(bits // 2))
@@ -74,7 +93,11 @@ class Problem:
         M = self.M
         model = PA.FormS(self.n, X[2 * M], M, X[:M], X[M:2 * M], src=self.S)
         C = model.centre(self.K0)
-        y, st, _ = PA.run(model, self.x0, self.phi0, sign=1, rc=self.rc, k=self.k, eta=self.eta, K0=self.K0)
+        if self.series_read:
+            y = [PA.mid(v) for v in csum(C, acb(self.x0))]
+            st = dict(steps=0, series=0, newton=0, leg1_tail=tail(C, acb(self.x0)))
+        else:
+            y, st, _ = PA.run(model, self.x0, self.phi0, sign=1, rc=self.rc, k=self.k, eta=self.eta, K0=self.K0)
         F = self.selection(y)
         F += [sum((ser[kk] for kk in range(len(ser))), acb(0)).real - 1 for ser in C[2 * M:]]
         F.append(sum((self.th[i].cos() * X[i] for i in range(M)), arb(0)))
@@ -97,16 +120,6 @@ class Problem:
             mp_ = PA.FormS(n, Xp[2 * M], M, Xp[:M], Xp[M:2 * M], src=S)
             Cp.append((mp_.centre(K0), e))
 
-        def csum(Cs, x):
-            out = []
-            for ser in Cs:
-                v, xp = acb(0), acb(1)
-                for kk in range(len(ser)):
-                    v += ser[kk] * xp
-                    xp *= x
-                out.append(v)
-            return out
-
         def C_t(x):
             b = csum(C, x)
             cols = []
@@ -118,9 +131,13 @@ class Problem:
             dD = Dl * eps
             return PA.FormS(n, Dl + dD, M, P, c0, src=S), 2 * M, dD
 
-        y, st, ex = PA.run(model, self.x0, self.phi0, sign=1, rc=self.rc, k=self.k, eta=self.eta, K0=K0,
-                           tangent=(C_t, mk))
-        Tm = ex["tangent"]
+        if self.series_read:
+            y, Tm = csum(C, acb(self.x0)), C_t(acb(self.x0))
+            st = dict(steps=0, series=0, newton=0, leg1_tail=tail(C, acb(self.x0)))
+        else:
+            y, st, ex = PA.run(model, self.x0, self.phi0, sign=1, rc=self.rc, k=self.k, eta=self.eta, K0=K0,
+                               tangent=(C_t, mk))
+            Tm = ex["tangent"]
         c1 = csum(C, one)
         Ct1 = C_t(one)
         F, J = [], []

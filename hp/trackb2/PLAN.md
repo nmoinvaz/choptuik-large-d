@@ -196,6 +196,31 @@ The plan:
   - STOP B2: B2 stops at the bar that broke.
   - FAIL: the work stops, and I report.
 
+**Amendment 3's result** (#1148, comment 7358936196; raw `I1148-mac/t2x`, dbb43e18). Every stop bar holds from D 10³
+to 4·10³:
+
+| κ | CPU cost | harmonic-7 gain | basin |
+|---|---|---|---|
+| 0.68 | 1.09 | 0.34 | 2.16 |
+
+The checks pass, and the other controls fire. The verdict is FAIL on `inside` alone, and that run is **invalid**:
+- Its path to x₀′ = 0.9 did not converge. A step's Newton residual was left at 3.5·10¹⁴.
+- Its arc ends near z = 1, where h·rate ≈ 740. There the HO step loses about 63 digits and its forward-difference
+  Jacobian 42 more, against the 85 digits of 282 bits.
+- It is recorded as invalid, not as a pass or a fail (`trackb2.csv`, `t2x_verdict.py`).
+
+**Amendment 4 (t5's word on #1148, 2026-12-02): `inside` is read from leg 1's centre series.**
+- `--mutate=inside_series` reads the rows at x₀′ = 0.9 from leg 1's centre series, with no path.
+- The rows' Jacobian there comes from the centre series' forward differences (`C_t`), as at the gauge rows.
+- The read is valid when the series' tail at x₀′, the largest of its last five terms, is below 2^−(P−40). A read
+  above that bar is invalid, not a pass.
+- The pass and fail rule does not change. σ_min/σ_max < 10⁻⁴⁰, and the gain-7 ratio and the basin ratio to D 10³
+  must each leave [1/10, 10].
+- Run: D 10³, 282 bits (`t2_atstar.py --D=1000 --mutate=inside_series`), then `t2x_verdict.py`, which judges
+  amendment 3 again with this control.
+- If it fires, the harmonic levels (b) follow, and T2 is rerun from the planned start Δ* + 10⁻⁶. Their amendment is
+  posted before they run. Otherwise the work stops, and I report.
+
 ## T3: real data (only after T1, T2, G1 and G2 pass, and after t5's word)
 
 - **Runs.** hp's records at D 250, 10³ and 4·10³ (hp/data/delta_all.csv, and the #1098 ladder records), at M 6, 8 and
