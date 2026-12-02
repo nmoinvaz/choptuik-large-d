@@ -17,10 +17,15 @@ Unknowns z (half grids): P1 (M), c0 (M), M_h (M), Delta, [W = 2^-kr U_kr (M), at
 at xm (M each), the phase row sum_j P1(th_j) sin(th_j) = 0, [the resonance row 2^-kr (c0 (kr + n - 1) U_kr - RHS_kr)
 (M)], kr the even order nearest 1 - n (negn_derive.py check 4).
 
+With jP (Galerkin truncation of P1): P1 = B a, B the orthonormal half-grid basis sqrt(2/M) (cos j th, sin j th) of the
+odd harmonics j <= jP, and the P rows are projected, B^T (P_c - P_h). P1's high harmonics are the Jacobian's weak
+directions (singular values 4e-7 at j = 9 to 8e-11 at j = 15, M 16, D 30); holding them at zero makes the truncated
+problem's branch analytic in e with a fixed unknown space, at a cost in Delta measured against two jP.
+
 The Jacobian is formed by central differences of the double-double residual (step 1e-10 of each unknown's scale), so
 that its error, about 1e-20 relative, is far below the weak directions' 1e-14 (negn_solve.py, M 16, D 30).
 
-    python3 negn_dd.py state STATE.npz --M 16 [--kc 160 --ks 80 --xm 0.59375] [--procs 2] [--out OUT.jsonl]
+    python3 negn_dd.py state STATE.npz --M 16 [--kc 160 --ks 80 --xm 0.59375] [--jP 7] [--procs 2] [--out OUT.jsonl]
 """
 import argparse
 import json
@@ -78,7 +83,7 @@ def horner(S, x, kmax):
 
 
 class ProblemDD:
-    def __init__(self, M=16, kc=160, ks=80, xm=0.59375, kr=None, mutate=None):
+    def __init__(self, M=16, kc=160, ks=80, xm=0.59375, kr=None, mutate=None, jP=None):
         self.M, self.N = int(M), 2 * int(M)
         self.kc, self.ks = int(kc), int(ks)
         self.xm = float(xm)
@@ -97,24 +102,58 @@ class ProblemDD:
         self.I = Q.dd(np.eye(M))
         self.one = Q.dd(np.ones(M))
         self.sin = Q.from_mp([mp.sin(2 * mp.pi * j / N) for j in range(M)])
+        self.jP = None if jP is None or jP >= M - 1 else int(jP)
+        if self.jP is None:
+            self.nP = M
+        else:
+            th = [2 * mp.pi * i / N for i in range(M)]
+            w = mp.sqrt(mp.mpf(2) / M)
+            cols = []
+            for j in range(1, self.jP + 1, 2):
+                cols.append([w * mp.cos(j * t) for t in th])
+                cols.append([w * mp.sin(j * t) for t in th])
+            self.nP = len(cols)
+            BT = Q.from_mp(cols)  # (nP, M)
+            self.BT = (np.ascontiguousarray(BT[0]), np.ascontiguousarray(BT[1]))
+            self.B = (np.ascontiguousarray(BT[0].T), np.ascontiguousarray(BT[1].T))
+
+    @property
+    def iD(self):
+        """the index of Delta in z"""
+        return self.nP + 2 * self.M
 
     @property
     def nz(self):
-        return 3 * self.M + 1 + (self.M if self.kr is not None else 0)
+        return self.iD + 1 + (self.M if self.kr is not None else 0)
 
     def summary(self, z):
         """per-point extremes for the records: c0 (its growth marks the slow-manifold candidate), P1, M_h, W"""
-        M = self.M
+        M, iD = self.M, self.iD
         v = z[0] + z[1]
-        out = dict(c0_max=float(v[M:2 * M].max()), c0_min=float(v[M:2 * M].min()), P1_max=float(np.abs(v[:M]).max()),
-                   Mh_max=float(np.abs(v[2 * M:3 * M]).max()))
+        P1 = v[:M] if self.jP is None else self.B[0] @ v[:self.nP]
+        out = dict(c0_max=float(v[iD - 2 * M:iD - M].max()), c0_min=float(v[iD - 2 * M:iD - M].min()),
+                   P1_max=float(np.abs(P1).max()), Mh_max=float(np.abs(v[iD - M:iD]).max()))
         if self.kr is not None:
-            out["W_max"] = float(np.abs(v[3 * M + 1:4 * M + 1]).max())
+            out["W_max"] = float(np.abs(v[iD + 1:iD + 1 + M]).max())
         return out
 
     def delta(self, z):
-        i = 3 * self.M
+        i = self.iD
         return mp.mpf(float(z[0][i])) + mp.mpf(float(z[1][i]))
+
+    def to_full(self, z):
+        """z -> the untruncated layout (P1 on the M half-grid points)"""
+        if self.jP is None:
+            return z
+        P1 = Q.matvec(self.B, (z[0][:self.nP], z[1][:self.nP]))
+        return (np.concatenate([P1[0], z[0][self.nP:]]), np.concatenate([P1[1], z[1][self.nP:]]))
+
+    def from_full(self, z):
+        """the untruncated layout -> z (P1 projected onto the odd harmonics <= jP)"""
+        if self.jP is None:
+            return z
+        a = Q.matvec(self.BT, (z[0][:self.M], z[1][:self.M]))
+        return (np.concatenate([a[0], z[0][self.M:]]), np.concatenate([a[1], z[1][self.M:]]))
 
     @staticmethod
     def kr_for(e):
@@ -125,14 +164,14 @@ class ProblemDD:
 
     # ---- layout ---------------------------------------------------------------------------------------------------
     def unpack(self, z):
-        M = self.M
+        M, nP, iD = self.M, self.nP, self.iD
         sl = lambda i, j: (z[0][i:j], z[1][i:j])  # noqa: E731
-        P1 = sl(0, M)
-        c0 = sl(M, 2 * M)
-        Mh = sl(2 * M, 3 * M)
-        Delta = (z[0][3 * M], z[1][3 * M])
+        P1 = sl(0, M) if self.jP is None else Q.matvec(self.B, sl(0, nP))
+        c0 = sl(nP, nP + M)
+        Mh = sl(nP + M, iD)
+        Delta = (z[0][iD], z[1][iD])
         # the unknown is 2^-kr U_kr, of the size of the order-kr term at x = 1/2
-        W = Q.scale(sl(3 * M + 1, 4 * M + 1), 2.0 ** self.kr) if self.kr is not None else None
+        W = Q.scale(sl(iD + 1, iD + 1 + M), 2.0 ** self.kr) if self.kr is not None else None
         return P1, c0, Mh, Delta, W
 
     def coeffs(self, e):
@@ -319,7 +358,7 @@ class ProblemDD:
         om = Q.div(TWO_PI, Delta)
         Sc = self.centre_series(P1, c0, om, n, eq, W)
         M = self.M
-        base = (z[0][:3 * M + 1].copy(), z[1][:3 * M + 1].copy())
+        base = (z[0][:self.iD + 1].copy(), z[1][:self.iD + 1].copy())
         self.kr = kr_new
         if kr_new is None:
             return base
@@ -338,7 +377,10 @@ class ProblemDD:
         Ph, Mhh, Ch, tail_h = self.horizon_eval(Sh, self.uh)
         M = self.M
         h = lambda a: (a[0][:M], a[1][:M])  # noqa: E731
-        rows = [h(Q.sub(Pc, Ph)), h(Q.sub(Mc, Mhh)), h(Q.sub(Cc, Ch))]
+        rP = h(Q.sub(Pc, Ph))
+        if self.jP is not None:
+            rP = Q.matvec(self.BT, rP)
+        rows = [rP, h(Q.sub(Mc, Mhh)), h(Q.sub(Cc, Ch))]
         ph = Q.tsum(Q.mul(P1, self.sin))
         rows.append((np.atleast_1d(ph[0]), np.atleast_1d(ph[1])))
         if self.kr is not None:
@@ -467,7 +509,7 @@ def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max
             F1, dg1 = prob.residual(z1, e, diag=True)
         nF1 = float(np.max(np.abs(F1[0] + F1[1])))
         sv = np.linalg.svd(J[0], compute_uv=False)
-        rec = dict(phase=2, it=it, F=nF, F1=nF1, Delta=float(z1[0][3 * prob.M]), Delta_dd=mp.nstr(prob.delta(z1), 22),
+        rec = dict(phase=2, it=it, F=nF, F1=nF1, Delta=float(z1[0][prob.iD]), Delta_dd=mp.nstr(prob.delta(z1), 22),
                    dz=float(np.max(np.abs(dz[0]))), smin=float(sv[-1]), smax=float(sv[0]), sec=round(time.time() - t0, 1),
                    **dg1)
         hist.append(rec)
@@ -504,16 +546,17 @@ def main():
     ap.add_argument("--it", type=int, default=10)
     ap.add_argument("--procs", type=int, default=1)
     ap.add_argument("--mutate", default=None)
+    ap.add_argument("--jP", type=int, default=None)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     ed, Ds, zf = load_hp_state(a.state, a.M)
     e = float(ed[0])
-    prob = ProblemDD(M=a.M, kc=a.kc, ks=a.ks, xm=a.xm, kr=ProblemDD.kr_for(e), mutate=a.mutate)
-    z = Q.dd(zf)
+    prob = ProblemDD(M=a.M, kc=a.kc, ks=a.ks, xm=a.xm, kr=ProblemDD.kr_for(e), mutate=a.mutate, jP=a.jP)
+    z = prob.from_full(Q.dd(zf))
     t0 = time.time()
     F, dg = prob.residual(z, ed, diag=True)
-    print("D %s e %.8f M %d kc %d ks %d xm %g: start max|F| %.3e %s (%.2f s)" % (
-        Ds, e, a.M, a.kc, a.ks, a.xm, np.max(np.abs(F[0])), dg, time.time() - t0), flush=True)
+    print("D %s e %.8f M %d jP %s kc %d ks %d xm %g: start max|F| %.3e %s (%.2f s)" % (
+        Ds, e, a.M, a.jP, a.kc, a.ks, a.xm, np.max(np.abs(F[0])), dg, time.time() - t0), flush=True)
     jac = Jac(prob, a.procs)
     fh = open(a.out, "a") if a.out else None
 
