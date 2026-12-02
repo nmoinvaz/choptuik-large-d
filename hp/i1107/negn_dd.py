@@ -619,10 +619,14 @@ def newton(prob, jac, z, e, it_max=12, tol=1e-28, log=print, tau=1e-9, chord_max
             break
         t0 = time.time()
         J = jac(z, e)
-        dz = Q.solve(J, Q.neg(F))
-        z1 = Q.add(z, dz)
-        with np.errstate(over="ignore", invalid="ignore"):
-            F1, dg1 = prob.residual(z1, e, diag=True)
+        try:
+            dz = Q.solve(J, Q.neg(F))
+            z1 = Q.add(z, dz)
+            with np.errstate(over="ignore", invalid="ignore"):
+                F1, dg1 = prob.residual(z1, e, diag=True)
+        except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # the step left the residual's domain
+            log(json.dumps(dict(phase=2, it=it, F=nF, failed=str(ex)[:120])))
+            break
         nF1 = float(np.max(np.abs(F1[0] + F1[1])))
         sv = np.linalg.svd(J[0], compute_uv=False)
         rec = dict(phase=2, it=it, F=nF, F1=nF1, Delta=float(z1[0][prob.iD]), Delta_dd=mp.nstr(prob.delta(z1), 22),
