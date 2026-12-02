@@ -4,8 +4,8 @@
 From n = -124 to at least n = -72 the double-double solutions form a family of about nP dimensions along which Delta
 moves freely: the centre's exclusion of x^(1-n) does not reach x_m. A free march then drifts along the family with its
 predictor. Here Delta is held at #1098's series (a_0 ... a_kmax in e) and the other unknowns are solved by chord steps
-in the strong singular subspace (s >= --tau s_max) of the Jacobian without Delta's column (difference step --jstep,
-relative). Each point's record gives, with a Jacobian at the converged pinned state (which is also the next point's
+(each halved up to --halve times while it raises max|F|) in the strong singular subspace (s >= --tau s_max) of the
+Jacobian without Delta's column (difference step --jstep, relative). Each point's record gives, with a Jacobian at the converged pinned state (which is also the next point's
 chord Jacobian):
 - F: max|F| at the end. While the family is open the pinned Delta lies on it, and F reaches the residual's floor; where
   the selection reaches x_m, F stays near rD |Delta_series - Delta_root|. This is the primary indicator;
@@ -103,14 +103,18 @@ def pinned_solve(prob, jac, z, e_dd, d_pin, a, log, fac=None):
                 break
             dz = np.zeros(len(z[0]))
             dz[keep] = -(Vs @ ((Us.T @ f) / Ss))
-            z1 = Q.add(z, (dz, np.zeros_like(dz)))
-            try:
-                with np.errstate(over="ignore", invalid="ignore"):
-                    F1 = prob.residual(z1, e_dd)
-            except (ValueError, FloatingPointError, ZeroDivisionError):  # the step left the residual's domain
-                break
-            f1 = F1[0] + F1[1]
-            nF1 = float(np.max(np.abs(f1)))
+            nF1 = np.inf
+            for h in range(a.halve + 1):  # a step that raises |F| or leaves the residual's domain is halved
+                z1 = Q.add(z, (dz * 0.5 ** h, np.zeros_like(dz)))
+                try:
+                    with np.errstate(over="ignore", invalid="ignore"):
+                        F1 = prob.residual(z1, e_dd)
+                    f1 = F1[0] + F1[1]
+                    nF1 = float(np.max(np.abs(f1)))
+                except (ValueError, FloatingPointError, ZeroDivisionError):
+                    nF1 = np.inf
+                if np.isfinite(nF1) and nF1 < nF:
+                    break
             if not np.isfinite(nF1) or nF1 >= nF:
                 break
             fall = nF / nF1
@@ -169,6 +173,7 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-25)
     ap.add_argument("--facc", type=float, default=1e-20)
     ap.add_argument("--its", type=int, default=30)
+    ap.add_argument("--halve", type=int, default=6)
     ap.add_argument("--refresh", type=int, default=2)
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--tag", default="pin")
