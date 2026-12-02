@@ -889,11 +889,11 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
 
 ## Large D: what the 1/D expansion can and cannot see
 
-The double-double points fix Δ∞ = 1.643893746 numerically. This section asks where the number comes from in the
-equations. The answer so far is that **the period is not determined at any finite order of the 1/D expansion of the
-field equations**. That holds within the natural ansatz of Proposition 1, integer powers of 1/n with the measured
-scalings. So the period is selected by effects smaller than every power of 1/D. Finding that selection rule is open, and
-the last part of the section lists what is known about it.
+The double-double points fix Δ∞ numerically ([above](#is-the-period-analytic-in-1d)). This section asks where the
+number comes from in the equations. The answer so far is that **the period is not determined at any finite order of
+the 1/D expansion of the field equations**. That holds within the natural ansatz of Proposition 1, integer powers of
+1/n with the measured scalings. So the period is selected by effects smaller than every power of 1/D. Finding that
+selection rule is open, and the last part of the section lists what is known about it.
 
 The results, in order:
 
