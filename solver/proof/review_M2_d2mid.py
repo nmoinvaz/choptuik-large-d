@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""The control D2 of certify_M2.py, per block, and its midpoint form (review of proof/A_M2.md, proof/A_M2_review.md).
+"""The midpoint form of the control D2 (certify_M2.py d2check), per block, assembled independently (proof/A_M2_review.md).
 
 For a saved C^2 run and the finite differences of certify_M2_fd.py (converted to the run's chart as d2check does),
 per (row block, pair block): the largest |FD|, radius / |FD|, |FD - mid| / |FD|, 3 err / |FD| (err the Richardson
 estimate), the largest contribution to |K_i| / w_i, and the midpoint ratio |FD - mid| / (3 err + 1e-10 |FD|), which
-leaves the enclosure's radius out. D2 passes when the FD value lies in the enclosure (within its error); the midpoint
-form also fails when a wrong term widens the radius as much as it moves the midpoint (the w0 and chart mutations at
-M = 5). The assembly is review_M2_indep.assemble (arb, 768 bits), not certify_M2's.
+leaves the enclosure's radius out. The containment form of D2 passes when the FD value lies in the enclosure (within
+its error); the midpoint form also fails when a wrong term widens the radius as much as it moves the midpoint (the w0
+and chart mutations at M = 5). d2check applies both. This script assembles with review_M2_indep.assemble (arb, 768
+bits), not certify_M2's, so its worst ratio is a second computation of d2check's.
 
     python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json        (M = 5 runs only)
 Exit status 1 if the midpoint ratio exceeds 1 anywhere.

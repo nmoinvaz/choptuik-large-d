@@ -1,4 +1,4 @@
-D2 check M = 1 (no mutation): Y l W(X) contains Y D^2 gt(0) from the finite differences: True; worst |dev| / tolerance 4.83e-12, worst relative deviation 6.28e-13
+D2 check M = 1 (no mutation): Y l W(X) contains Y D^2 gt(0) from the finite differences: True; its midpoint is within 3 err + 1e-10 |FD| of them: True; worst |dev| / tolerance 4.83e-12, worst midpoint ratio 6.28e-03, worst relative deviation 6.28e-13
    (Y D^2 gt)_1,11: FD +1.848884e+01  enclosure +1.848884e+01 +- 5.0e-01  (FD error 9.4e-14)
    (Y D^2 gt)_1,00: FD +7.953866e+00  enclosure +7.953866e+00 +- 2.0e-01  (FD error 6.6e-15)
    (Y D^2 gt)_1,01: FD -5.799901e+00  enclosure -5.799901e+00 +- 3.5e-01  (FD error 3.9e-14)
