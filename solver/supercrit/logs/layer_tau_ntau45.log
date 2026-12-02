@@ -1,0 +1,8 @@
+layer_tau: beta = 1.0 + 0.25 sin(tau), f = 0.8, outer series order 2 (logs/expand_K2_zero_fconst.pkl), N_tau = 45, N_l = 1200
+   kappa_tilde over tau: 0.5391..1.1140;  f beta: 0.6001..0.9999;  Y1(-inf)^2/2 = 1.626860
+n =   100 (5 Newton steps): layer with kt: D_y = 1.035e+00, D_c = 9.997e-01, D_s = 1.683e+00, U6 = 7.706e-01 (at fixed tau 5.064e-01);  control f beta: D_y = 8.953e-01, U6 = 7.153e-01;  momentum residual 1.63e-03, min 1/b 0.8309
+n =   400 (5 Newton steps): layer with kt: D_y = 1.545e-01, D_c = 6.336e-01, D_s = 2.104e-01, U6 = 8.287e-02 (at fixed tau 1.949e-01);  control f beta: D_y = 2.655e-01, U6 = 3.781e-01;  momentum residual 1.45e-04, min 1/b 0.9125
+C1 n = 100: change of D_y 1.5e-04, of U6 2.1e-03
+C1 n = 400: change of D_y 0.0e+00, of U6 1.7e-06
+FAIL 
+exit 1

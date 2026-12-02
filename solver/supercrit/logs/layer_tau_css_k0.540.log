@@ -1,0 +1,11 @@
+layer_tau: beta = 1.0 + 0.0 sin(tau), f = 0.54035374654, outer series order 2 (logs/expand_K2_zero_fconst.pkl), N_tau = 1, N_l = 1200
+   kappa_tilde over tau: 0.5404..0.5404;  f beta: 0.5404..0.5404;  Y1(-inf)^2/2 = 1.626860
+n =   400 (4 Newton steps): layer with kt: D_y = 1.543e-01, D_c = 5.080e-01, D_s = 5.769e-02, U6 = 7.144e-02 (at fixed tau 7.144e-02);  control f beta: D_y = 1.543e-01, U6 = 7.144e-02;  momentum residual 5.55e-05, min 1/b 0.9549
+n =  1600 (5 Newton steps): layer with kt: D_y = 1.246e-01, D_c = 1.891e-01, D_s = 1.173e-02, U6 = 3.019e-02 (at fixed tau 3.019e-02);  control f beta: D_y = 1.246e-01, U6 = 3.019e-02;  momentum residual 9.79e-06, min 1/b 0.9778
+n =  6400 (5 Newton steps): layer with kt: D_y = 6.065e-02, D_c = 7.894e-02, D_s = 1.277e-02, U6 = 1.486e-02 (at fixed tau 1.486e-02);  control f beta: D_y = 6.065e-02, U6 = 1.486e-02;  momentum residual 1.26e-05, min 1/b 0.9890
+n = 25600 (6 Newton steps): layer with kt: D_y = 2.955e-02, D_c = 3.122e-02, D_s = 9.396e-03, U6 = 7.290e-03 (at fixed tau 7.290e-03);  control f beta: D_y = 2.955e-02, U6 = 7.290e-03;  momentum residual 1.58e-05, min 1/b 0.9945
+C2 (layer with kt): D_y slope -0.410, D_y at n = 25600: 2.955e-02 -> pass
+C3 (frozen interior with kt): U6 at the largest n 7.290e-03 -> pass
+X1 (control f beta): C2 passes (slope -0.410), C3 passes -> CONTROL DOES NOT FIRE
+FAIL 
+exit 1

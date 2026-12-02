@@ -1,0 +1,16 @@
+layer_tau: beta = 1.0 + 0.0 sin(tau), f = 0.8, outer series order 1 (logs/expand_K1_free.pkl), N_tau = 1, N_l = 1200, planted (CSS)
+   kappa_tilde over tau: 0.8000..0.8000;  f beta: 0.8000..0.8000;  Y1(-inf)^2/2 = 1.626860
+n =   100 (4 Newton steps): layer with kt: D_y = 1.228e-01, D_c = 1.419e-01, D_s = 1.860e-01, U6 = 5.535e-02 (at fixed tau 5.535e-02);  control f beta: D_y = 1.228e-01, U6 = 5.535e-02;  momentum residual 1.21e-03, min 1/b 0.8781
+           (n-1)(b-1)/(kappa sqrt n) at theta = -6: 1.7169
+n =   400 (4 Newton steps): layer with kt: D_y = 1.288e-01, D_c = 3.086e-01, D_s = 6.526e-03, U6 = 4.999e-02 (at fixed tau 4.999e-02);  control f beta: D_y = 1.288e-01, U6 = 4.999e-02;  momentum residual 2.83e-04, min 1/b 0.9359
+           (n-1)(b-1)/(kappa sqrt n) at theta = -6: 1.7082
+n =  1600 (5 Newton steps): layer with kt: D_y = 8.333e-02, D_c = 1.841e-01, D_s = 1.931e-03, U6 = 2.619e-02 (at fixed tau 2.619e-02);  control f beta: D_y = 8.333e-02, U6 = 2.619e-02;  momentum residual 1.12e-05, min 1/b 0.9677
+           (n-1)(b-1)/(kappa sqrt n) at theta = -6: 1.6695
+n =  6400 (6 Newton steps): layer with kt: D_y = 4.121e-02, D_c = 9.414e-02, D_s = 3.762e-04, U6 = 1.304e-02 (at fixed tau 1.304e-02);  control f beta: D_y = 4.121e-02, U6 = 1.304e-02;  momentum residual 1.42e-05, min 1/b 0.9838
+           (n-1)(b-1)/(kappa sqrt n) at theta = -6: 1.6481
+C0 n = 100: D_y 1.2280e-01 vs css_bvp 1.2100e-01 (diff 1.8e-03);  u6 1.7169 vs 1.7169 (diff 7.6e-06)
+C0 n = 400: D_y 1.2884e-01 vs css_bvp 1.2770e-01 (diff 1.1e-03);  u6 1.7082 vs 1.7082 (diff 1.9e-05)
+C0 n = 1600: D_y 8.3328e-02 vs css_bvp 8.2490e-02 (diff 8.4e-04);  u6 1.6695 vs 1.6695 (diff 3.8e-05)
+C0 n = 6400: D_y 4.1209e-02 vs css_bvp 4.0400e-02 (diff 8.1e-04);  u6 1.6481 vs 1.6481 (diff 2.5e-05)
+FAIL 
+exit 1

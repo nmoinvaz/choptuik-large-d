@@ -1,0 +1,10 @@
+non-CSS run (layer_tau.py, exit 1; its own criteria are reported in its log):
+   layer_tau: beta = 1.0 + 0.25 sin(tau), f = 0.8, outer series order 2 (logs/expand_K2_zero_fconst.pkl), N_tau = 15, N_l = 1200
+      kappa_tilde over tau: 0.5404..1.1140;  f beta: 0.6011..0.9989;  Y1(-inf)^2/2 = 1.626860
+n =   100: vs CSS at kt: E_y = 8.916e-02, E_s = 4.439e-01;   control, vs CSS at f beta: E_y = 3.055e-01, E_s = 7.087e-01
+n =   400: vs CSS at kt: E_y = 7.786e-02, E_s = 2.121e-01;   control, vs CSS at f beta: E_y = 2.331e-01, E_s = 5.598e-01
+n =  1600: vs CSS at kt: E_y = 4.505e-02, E_s = 1.215e-01;   control, vs CSS at f beta: E_y = 2.523e-01, E_s = 6.037e-01
+n =  6400: vs CSS at kt: E_y = 2.342e-02, E_s = 6.314e-02;   control, vs CSS at f beta: E_y = 2.577e-01, E_s = 6.187e-01
+E_y with kt falls like n^-0.433 (n = 400..6400), 2.342e-02 at n = 6400 -> FAIL;  control E_y > 0.1 at every n -> yes, as required
+FAIL
+exit 1

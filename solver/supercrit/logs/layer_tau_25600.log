@@ -1,0 +1,8 @@
+layer_tau: beta = 1.0 + 0.25 sin(tau), f = 0.8, outer series order 2 (logs/expand_K2_zero_fconst.pkl), N_tau = 15, N_l = 1200
+   kappa_tilde over tau: 0.5404..1.1140;  f beta: 0.6011..0.9989;  Y1(-inf)^2/2 = 1.626860
+n = 25600 (6 Newton steps): layer with kt: D_y = 2.949e-02, D_c = 8.492e-02, D_s = 3.204e-02, U6 = 9.803e-03 (at fixed tau 2.183e-02);  control f beta: D_y = 2.604e-01, U6 = 3.520e-01;  momentum residual 2.55e-05, min 1/b 0.9887
+C2 (layer with kt): D_y slope nan, D_y at n = 25600: 2.949e-02 -> FAIL
+C3 (frozen interior with kt): U6 at the largest n 9.803e-03 -> pass
+X1 (control f beta): C2 fails (slope nan), C3 fails -> as required
+FAIL 
+exit 1
