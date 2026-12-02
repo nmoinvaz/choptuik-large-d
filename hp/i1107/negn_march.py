@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""The #1107 march (notes/NEG_N.md 2): the branch at e > 0 from an hp state, the jump across e = 0 by extrapolation in
+e, the branch at e < 0 toward Delta's singularity, and Newton solves at fixed e for the pre-registered check points.
+
+Solver negn_dd.ProblemDD (form S in P = sqrt(n) p, double-double), driver negn_cont.Branch (pseudo-arclength in e, with
+e scaled by ES = 0.01 in the arclength), verdict negn_cont.classify. Every point's state goes to OUT/pts/ and its
+record to OUT/<tag>.jsonl; OUT/config.json holds M, kc, ks, xm.
+
+    python3 negn_march.py pos  OUT --state STATE.npz --M 16 --kc 220 --ks 160 --xm 0.46875 --e_stop 0.008
+    python3 negn_march.py jump OUT --e -0.02 [--deg 8] [--emax 0.03]
+    python3 negn_march.py neg  OUT --e_stop -0.065 [--tag neg]
+    python3 negn_march.py at   OUT --e -0.025 [--mutate coupling] [--from TAG]
+    python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ...   # resample the latest states to another M
+
+Options common to all: --procs (Jacobian workers; at most 2 on the Mac), --tol (corrector tolerance on max|F|).
+"""
+import argparse
+import glob
+import json
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+import mpmath as mp  # noqa: E402
+import numpy as np  # noqa: E402
+
+import ddarr as Q  # noqa: E402
+from negn_cont import Branch, classify  # noqa: E402
+from negn_dd import Jac, ProblemDD, load_hp_state, newton  # noqa: E402
+
+mp.mp.dps = 40
+ES = 0.01
+
+
+def dd_scalar(v):
+    a = Q.from_mp(mp.mpf(v))
+    return (np.asarray(a[0], float), np.asarray(a[1], float))
+
+
+def save_state(out, tag, step, zoom, z, e, kr):
+    os.makedirs(os.path.join(out, "pts"), exist_ok=True)
+    np.savez(os.path.join(out, "pts", "%s_%04d_z%d.npz" % (tag, step, zoom)), zh=z[0], zl=z[1], eh=float(e[0]),
+             el=float(e[1]), kr=-1 if kr is None else kr)
+
+
+def load_state(path):
+    d = np.load(path)
+    kr = int(d["kr"])
+    return (d["zh"].copy(), d["zl"].copy()), (np.asarray(float(d["eh"])), np.asarray(float(d["el"]))), \
+        (None if kr < 0 else kr)
+
+
+def all_states(out, tags=None):
+    res = []
+    for f in sorted(glob.glob(os.path.join(out, "pts", "*.npz"))):
+        tag = os.path.basename(f).rsplit("_", 2)[0]
+        if tags and tag not in tags:
+            continue
+        z, e, kr = load_state(f)
+        res.append((float(e[0]) + float(e[1]), f, z, e, kr))
+    return res
+
+
+def make(out, args, cfg=None):
+    path = os.path.join(out, "config.json")
+    if cfg is None:
+        with open(path) as fh:
+            cfg = json.load(fh)
+    else:
+        os.makedirs(out, exist_ok=True)
+        with open(path, "w") as fh:
+            json.dump(cfg, fh)
+    prob = ProblemDD(M=cfg["M"], kc=cfg["kc"], ks=cfg["ks"], xm=cfg["xm"], mutate=getattr(args, "mutate", None))
+    return prob, cfg
+
+
+def logger(path):
+    fh = open(path, "a")
+
+    def log(s):
+        print(s, flush=True)
+        fh.write(s + "\n")
+        fh.flush()
+    return log
+
+
+def reform_hook(prob, br):
+    """before each step at e < 0: switch kr when the next point's nearest even order to 1 - n differs"""
+    def hook(y, t, ds):
+        e = br.e_of(y)
+        e_next = float(e[0]) + ds * t[-1] * ES
+        kr_new = ProblemDD.kr_for(e_next)
+        if kr_new == prob.kr:
+            return None
+        z = (y[0][:-1], y[1][:-1])
+        z2 = prob.switch_kr(z, e, kr_new)
+        br.log(json.dumps(dict(kr_switch=[prob.kr, kr_new], e=float(e[0]))))
+        return (np.concatenate([z2[0], [y[0][-1]]]), np.concatenate([z2[1], [y[1][-1]]]))
+    return hook
+
+
+def cmd_pos(a):
+    ed, Ds, zf = load_hp_state(a.state, a.M)
+    cfg = dict(M=a.M, kc=a.kc, ks=a.ks, xm=a.xm, source=os.path.basename(a.state), D=Ds)
+    prob, cfg = make(a.out, a, cfg)
+    prob.kr = None
+    log = logger(os.path.join(a.out, "pos.jsonl"))
+    jac = Jac(prob, a.procs)
+    z, nF, hist = newton(prob, jac, Q.dd(zf), ed, it_max=10, tol=a.tol, log=log)
+    save_state(a.out, "start", 0, 0, z, ed, None)
+    br = Branch(prob, jac, ES=ES, tol=a.tol, log=log)
+    recs = br.run(z, ed, ds=a.ds, steps=a.steps, sign=-1.0, e_stop=a.e_stop, ds_max=a.ds_max, zoom=0,
+                  out=lambda rec, zz, ee: save_state(a.out, "pos", rec["step"], rec["zoom"], zz, ee, prob.kr))
+    jac.close()
+    return recs
+
+
+def fit_extrapolate(states, e_t, deg):
+    es = np.array([s[0] for s in states])
+    Z = np.array([s[2][0] + s[2][1] for s in states])
+    c = (es - es.mean()) / (es.max() - es.min())
+    ct = (e_t - es.mean()) / (es.max() - es.min())
+    deg = min(deg, len(es) - 1)
+    V = np.vander(c, deg + 1)
+    coef, *_ = np.linalg.lstsq(V, Z, rcond=None)
+    zt = np.vander(np.array([ct]), deg + 1) @ coef
+    # the change between degrees deg - 1 and deg at e_t: the extrapolation's own spread
+    V1 = np.vander(c, deg)
+    coef1, *_ = np.linalg.lstsq(V1, Z, rcond=None)
+    zt1 = np.vander(np.array([ct]), deg) @ coef1
+    return zt[0], np.abs(zt[0] - zt1[0])
+
+
+def cmd_jump(a):
+    prob, cfg = make(a.out, a)
+    log = logger(os.path.join(a.out, "jump.jsonl"))
+    st = [s for s in all_states(a.out, ["pos", "start"]) if s[0] > 0 and s[0] <= a.emax]
+    zt, spread = fit_extrapolate(st, a.e, a.deg)
+    M = prob.M
+    log(json.dumps(dict(jump=a.e, n_fit=len(st), e_fit=[min(s[0] for s in st), max(s[0] for s in st)], deg=a.deg,
+                        Delta_extrap=float(zt[3 * M]), Delta_spread=float(spread[3 * M]),
+                        max_spread=float(spread.max()))))
+    e = dd_scalar(a.e)
+    prob.kr = None
+    z = prob.switch_kr(Q.dd(zt), e, ProblemDD.kr_for(a.e))
+    jac = Jac(prob, a.procs)
+    z, nF, hist = newton(prob, jac, z, e, it_max=a.it, tol=a.tol, log=log)
+    jac.close()
+    save_state(a.out, "jump", 0, 0, z, e, prob.kr)
+    log(json.dumps(dict(jump_done=a.e, F=nF, Delta=mp.nstr(prob.delta(z), 22), kr=prob.kr)))
+
+
+def nearest(out, e_t, tags=None):
+    st = all_states(out, tags)
+    return min(st, key=lambda s: abs(s[0] - e_t))
+
+
+def cmd_neg(a):
+    prob, cfg = make(a.out, a)
+    log = logger(os.path.join(a.out, a.tag + ".jsonl"))
+    src = sorted(all_states(a.out, (a.src or "jump").split(",")), key=lambda s: s[0])
+    e0, f, z, e, kr = src[0]  # the most negative e among the source states
+    prob.kr = kr
+    log(json.dumps(dict(start=f, e=e0, kr=kr)))
+    jac = Jac(prob, a.procs)
+    br = Branch(prob, jac, ES=ES, tol=a.tol, log=log)
+    br.reform = reform_hook(prob, br)
+    recs = br.run(z, e, ds=a.ds, steps=a.steps, sign=-1.0, e_stop=a.e_stop, ds_max=a.ds_max, zoom=8,
+                  stop_after_fold=6, delta_stop=1e3,
+                  out=lambda rec, zz, ee: save_state(a.out, a.tag, rec["step"], rec["zoom"], zz, ee, prob.kr))
+    jac.close()
+    cl = classify(recs)
+    log(json.dumps(dict(classify=cl)))
+
+
+def cmd_at(a):
+    prob, cfg = make(a.out, a)
+    log = logger(os.path.join(a.out, "at.jsonl"))
+    e_s, f, z, e, kr = nearest(a.out, a.e, a.src.split(",") if a.src else None)
+    prob.kr = kr
+    e_t = dd_scalar(a.e)
+    z = prob.switch_kr(z, e, ProblemDD.kr_for(a.e))
+    log(json.dumps(dict(at=a.e, start=os.path.basename(f), e_start=e_s, kr=prob.kr, mutate=a.mutate)))
+    jac = Jac(prob, a.procs)
+    z, nF, hist = newton(prob, jac, z, e_t, it_max=a.it, tol=a.tol, log=log)
+    jac.close()
+    tag = "at" if not a.mutate else "at-" + a.mutate
+    save_state(a.out, tag, int(round(-a.e * 1e5)), 0, z, e_t, prob.kr)
+    log(json.dumps(dict(at_done=a.e, F=nF, Delta=mp.nstr(prob.delta(z), 22), kr=prob.kr, mutate=a.mutate)))
+
+
+def resample_half(h, sign, M_out):
+    """a field on the half grid (M points) with f(th + pi) = sign f(th) -> M_out points, by trigonometric interpolation
+    (harmonics |k| < min(M, M_out) kept)"""
+    Min = len(h)
+    full = np.concatenate([h, sign * h])
+    F = np.fft.fft(full)
+    Nin, Nout = 2 * Min, 2 * M_out
+    G = np.zeros(Nout, complex)
+    for k in range(-(min(Min, M_out) - 1), min(Min, M_out)):
+        G[k % Nout] = F[k % Nin] * Nout / Nin
+    return np.real(np.fft.ifft(G))[:M_out]
+
+
+def cmd_remesh(a):
+    src_prob, cfg = make(a.out, a)
+    st = all_states(a.out, a.src.split(",") if a.src else None)
+    cfg2 = dict(cfg, M=a.M, kc=a.kc or cfg["kc"], ks=a.ks or cfg["ks"], xm=a.xm or cfg["xm"], remeshed_from=a.out)
+    os.makedirs(a.new, exist_ok=True)
+    with open(os.path.join(a.new, "config.json"), "w") as fh:
+        json.dump(cfg2, fh)
+    M0 = cfg["M"]
+    for e_s, f, z, e, kr in st:
+        zf = z[0] + z[1]
+        parts = [resample_half(zf[:M0], -1, a.M), resample_half(zf[M0:2 * M0], 1, a.M),
+                 resample_half(zf[2 * M0:3 * M0], -1, a.M), zf[3 * M0:3 * M0 + 1]]
+        if kr is not None:
+            parts.append(resample_half(zf[3 * M0 + 1:4 * M0 + 1], -1, a.M))
+        tag = os.path.basename(f).rsplit("_", 2)[0]
+        save_state(a.new, "remesh-" + tag, int(round(abs(e_s) * 1e6)), 0, Q.dd(np.concatenate(parts)), e, kr)
+    print("remeshed %d states to M %d in %s" % (len(st), a.M, a.new))
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", choices=["pos", "jump", "neg", "at", "remesh"])
+    ap.add_argument("out")
+    ap.add_argument("new", nargs="?")
+    ap.add_argument("--state")
+    ap.add_argument("--M", type=int, default=16)
+    ap.add_argument("--kc", type=int, default=220)
+    ap.add_argument("--ks", type=int, default=160)
+    ap.add_argument("--xm", type=float, default=0.46875)
+    ap.add_argument("--e", type=float)
+    ap.add_argument("--e_stop", type=float)
+    ap.add_argument("--emax", type=float, default=1.0)
+    ap.add_argument("--deg", type=int, default=8)
+    ap.add_argument("--ds", type=float, default=0.3)
+    ap.add_argument("--ds_max", type=float, default=1.0)
+    ap.add_argument("--steps", type=int, default=60)
+    ap.add_argument("--it", type=int, default=10)
+    ap.add_argument("--tol", type=float, default=1e-24)
+    ap.add_argument("--procs", type=int, default=2)
+    ap.add_argument("--mutate", default=None)
+    ap.add_argument("--tag", default="neg")
+    ap.add_argument("--src", default=None)
+    a = ap.parse_args()
+    t0 = time.time()
+    {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh}[a.cmd](a)
+    print("done in %.0f s" % (time.time() - t0), flush=True)
+
+
+if __name__ == "__main__":
+    main()
