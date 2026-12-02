@@ -13,7 +13,8 @@ stored in the truncated layout).
     python3 negn_march.py at   OUT --e -0.025 [--mutate coupling] [--from TAG]
     python3 negn_march.py jumptest OUT --e 0.008 --e_lo 0.02   # the jump's extrapolation, tested at e > 0
     python3 negn_march.py hp   OUT --state S1.npz,S2.npz [--M 16 --jP 11 ...]   # fixed-e solves from hp states
-    python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ... [--jP 9]   # resample the states to another M
+    python3 negn_march.py remesh OUT NEWOUT --M 20 --kc ... --xm ... [--jP 9] [--xh 0.6875 --nsteps 5 --kt 80]
+        # resample the states to another M, or carry them to another matching (with --xh, the inward Taylor steps)
 
 Options common to all: --procs (Jacobian workers; at most 2 on the Mac), --tol (corrector tolerance on max|F|).
 """
@@ -77,7 +78,7 @@ def make(out, args, cfg=None):
         with open(path, "w") as fh:
             json.dump(cfg, fh)
     prob = ProblemDD(M=cfg["M"], kc=cfg["kc"], ks=cfg["ks"], xm=cfg["xm"], mutate=getattr(args, "mutate", None),
-                     jP=cfg.get("jP"))
+                     jP=cfg.get("jP"), xh=cfg.get("xh"), nsteps=cfg.get("nsteps", 1), kt=cfg.get("kt", 80))
     return prob, cfg
 
 
@@ -258,6 +259,8 @@ def cmd_remesh(a):
     st = all_states(a.out, a.src.split(",") if a.src else None)
     cfg2 = dict(cfg, M=a.M, kc=a.kc or cfg["kc"], ks=a.ks or cfg["ks"], xm=a.xm or cfg["xm"],
                 jP=a.jP if a.jP is not None else cfg.get("jP"), remeshed_from=a.out)
+    if a.xh is not None:  # the inward Taylor steps (negn_dd.ProblemDD.step_in)
+        cfg2.update(xh=a.xh, nsteps=a.nsteps, kt=a.kt)
     dst_prob, cfg2 = make(a.new, a, cfg2)
     M0 = cfg["M"]
     for e_s, f, z, e, kr in st:
@@ -325,6 +328,9 @@ def main():
     ap.add_argument("--ks", type=int, default=None)
     ap.add_argument("--xm", type=float, default=None)
     ap.add_argument("--jP", type=int, default=None)
+    ap.add_argument("--xh", type=float, default=None)
+    ap.add_argument("--nsteps", type=int, default=1)
+    ap.add_argument("--kt", type=int, default=80)
     ap.add_argument("--extrap", action="store_true")
     ap.add_argument("--e", type=float)
     ap.add_argument("--e_stop", type=float)
