@@ -173,22 +173,44 @@ These are differences from one reference, not error bars.
   (`classify_fixed`) is the turn's fold if e reverses there, and otherwise a pole or "other" from the march's and the
   turn's points together. A pole's e\* is the root of a quadratic fit of 1/Δ in e.
 
-### 2.6 The first n < 0 point: a family, not a root
+### 2.6 The first n < 0 point
 
-At e = −1/124 (n = −124) every variant converges, with max|F| ≤ 1e-25 and every matching condition to 1e-27, but Δ
+At e = −1/124 (n = −124) every variant converges, to max|F| ≤ 1.2e-26 (6.2e-24 at x_m 0.3125), but Δ
 depends on the variant (`I1107-mac/step3/diag124/`). #1098's series gives 1.556794379553021 there, with a band of
-3e-13 from its coefficient ranges. The solves lie 2e-7 to 1.9e-6 below it: jP 11 at x_m 0.21875, −2.0e-7 and −2.7e-7
-from two starts; x_m 0.1875, −8.6e-7; jP 9, −1.9e-6; M 20, −1.4e-6. The same run on dh610 and on the Mac differs by
-2e-11. On the straight line between the two jP 11 roots the residual is a parabola, 1.2e-14 at the midpoint, so these
-are distinct roots.
+3e-13 from its coefficient ranges. The solves lie between 1.9e-6 below it and 4.3e-5 above it: jP 11 at x_m 0.21875,
+−2.0e-7 and −2.7e-7 from two starts; x_m 0.1875, −8.6e-7; jP 9, −1.9e-6; M 20, −1.4e-6; x_m 0.3125, +4.3e-5. The same
+run on dh610 and on the Mac differs by 2e-11.
 
-The reading: at n < 0 the centre's second solution x^(1−n) is subdominant at the centre, and the selection that
-excludes it reaches the matching point only through a factor that shrinks like a power of x_m to the |n|. In
-double-double the problem at |n| = 124 then has a family of near-solutions about 2e-6 wide in Δ, and which member
-Newton finds depends on the start, the truncation and the machine. At the first march point, n = −110, the jP 9 march
-lies 4.3e-7 above the series. The family must narrow as |n| falls; the jP 11 and jP 9 marches, and their distance from
-the series, test this.
+Amendment 3 read the first four as distinct roots of a family about 2e-6 wide, because the residual on the straight
+line between the two jP 11 roots is a parabola (1.2e-14 at the midpoint). That reading was wrong: they are points of a
+curved family at least 1e-3 wide in Δ (2.7), and the parabola is the family's curvature.
 
 A solve at an odd n is worse: at n = 1 − kr the fast mode x^kr is analytic, the resonance row reads 0 = 0, and the M
 directions of W go weak. The jump to e = −0.008 (n = −125) gave Δ 4.7e-5 from the series. Every solve keeps n at least
 0.1 from an odd integer.
+
+### 2.7 At n < 0 the roots form a family, and Δ is free on it
+
+The probes (`I1107-mac/step3/diag124/probe/`, tables in that folder's README) at the n = −124 root and at the jP 11
+march's point at n = −72.3:
+- nP of the Jacobian's singular values (12 for jP 11, 10 for jP 9) sit at the difference formula's floor: they move
+  with the difference step, 4e-15 at 1e-10 and at most 2e-16 at 1e-8. The other M − nP stay at 1e-5 (n = −124) to
+  4e-4 (n = −72).
+- Along the floor's right vectors max|F(z + εv)| grows as κε² (κ = 1e-3 to 2e-2), not as sε. The vectors lie in M_h
+  and the P₁ coefficients, with Δ components up to 0.47.
+- A displacement of ε up to 1e-3 along such a vector, re-solved in the strong subspace, returns max|F| to 1e-27–1e-29
+  with Δ moved by exactly ε v_Δ. The control, a strong vector, returns Δ to 1e-21.
+
+So in double-double the roots form a family of nP dimensions, and Δ is free on it. The reading: per matched harmonic of
+P, the centre's exclusion of x^(1−n), subdominant at the centre when n < 0, no longer reaches x_m. The free marches'
+departure from the series (8.5e-6, 6.0e-5, 2.0e-4, 5.4e-4 at n = −110, −97, −84, −72; jP 9 within 2.4e-5 of jP 11) is
+motion along the family set by their predictor. Their points say nothing about Δ, and amendment 3's prediction that
+they would return to the series failed.
+
+The family is crossed with Δ pinned (`negn_pin.py`, amendment 4). Δ is held at #1098's series, an input, so nothing in
+this stretch is a result about Δ. The other unknowns are solved by chord steps without Δ's column. At each point
+rD = |(1 − U_s U_sᵀ) J_Δ|, the part of Δ's column outside the strong range of the others at the converged state,
+measures Δ's visibility; Δ is visible when rD ≥ 1e-12. A pilot on the Mac (`I1107-mac/step3/pinpilot/`) gave, for the
+e > 0 solve at D 125 pinned 1e-8 off its Δ, rD 1.0e-5, max|F| 7.0e-14 and a free Newton step of exactly −1.000e-8 in
+Δ. For the n = −72 state pinned 1e-4 off, max|F| fell to 2.7e-29 (the family), but rD read at the predicted start,
+off the family, was 1e-7: the null directions are null only on the family, so rD is read at the converged state.
