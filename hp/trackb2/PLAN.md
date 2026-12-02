@@ -221,6 +221,14 @@ The checks pass, and the other controls fire. The verdict is FAIL on `inside` al
 - If it fires, the harmonic levels (b) follow, and T2 is rerun from the planned start Δ* + 10⁻⁶. Their amendment is
   posted before they run. Otherwise the work stops, and I report.
 
+**Amendment 4's result** (#1148, comment 7359026166; raw 19019637). `inside_series` fired: σ_min/σ_max 1.4·10⁻⁶⁶, a
+gain-7 ratio of 0 and a basin ratio of 1.5·10⁻²⁴, with the series' tail at x₀′ 1.4·10⁻¹³³. (2) PASS.
+
+**Stage 2 stops at T2 (t5's word on #1148, 2026-12-02).** The harmonic levels' design data (`t2b_probe.py`,
+`t2b_synth.py`; #1148, comment 7359612010) put each level's own basin at 10⁻¹⁵ to 10⁻¹⁸ at ξ 0.2. A nested solve
+(`t2_levels.py`) cost 43–260 evaluations on a synthetic map without widening its basin. No T2 run from the planned start
+was made, and G1, G2 and T3 did not run. The verdict is notes/LARGE_D_TRACKB2.md §6.
+
 ## T3: real data (only after T1, T2, G1 and G2 pass, and after t5's word)
 
 - **Runs.** hp's records at D 250, 10³ and 4·10³ (hp/data/delta_all.csv, and the #1098 ladder records), at M 6, 8 and

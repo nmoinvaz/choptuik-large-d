@@ -1,7 +1,7 @@
 # Track B2: the selection read on the inner Stokes line, at finite D
 
-Issue #1148, stage 1. This is a design, and nothing has been run. It is committed before any run, so §3's predictions
-are pre-registered. The planted-truth plan is [hp/trackb2/PLAN.md](../hp/trackb2/PLAN.md).
+Issue #1148. §1–5 are stage 1's design, committed before any run, so §3's predictions are pre-registered. Stage 2's
+verdict is §6. The planted-truth plan and its amendments are [hp/trackb2/PLAN.md](../hp/trackb2/PLAN.md).
 
 Notation: n = D − 2, z = x², ξ = x/√n, ω = 2π/Δ, θ = ωτ.
 - M is hp's number of τ points, and k_max = M − 1 is the top harmonic.
@@ -141,6 +141,66 @@ All at fixed M 8 (harmonics 1–7), and also reported at M 6 and 10.
   - If it is a branch point, φ₀ goes below it.
 - **G1: precision.** The same Δ must come out at P and P + 64 bits, with the same P at every D.
 - **G2: basin.** Each ε step must converge in at most three Newton iterations.
+
+## 6. Stage 2's verdict (2026-12-02)
+
+Stage 2 stopped at T2 by t5's word, and G1, G2 and T3 did not run. The runs and their amendments are in PLAN.md, the raw
+output is in `I1148-mac` of the raw-data repository, and the numbers are in `hp/trackb2/trackb2.csv`,
+`trackb2_xstar.csv` and `trackb2_levels.csv`.
+
+**Positive: at M 8, the conditioning, the cost, the harmonic-7 gain and the basin do not grow from D 10³ to 4·10³.**
+These were measured at T2's manufactured solution X*, without Newton (amendment 3), at 282 bits, with ξ₁ 0.2 and
+r_c = 0.7·n/998:
+
+| ratio, D 4·10³ to 10³ | κ | κ_raw | CPU cost of one residual and Jacobian | harmonic-7 Δ gain | basin |
+|---|---|---|---|---|---|
+| measured | 0.68 | 0.69 | 1.09 | 0.34 | 2.16 |
+| bar (#1148's stop rule, amendment 3) | 1/10–10 | — | ≤ 2.0 | 1/10–10 | 1/10–10 |
+
+- κ and the cost lie inside §3's predictions of 1/3–3 and 1.4.
+- Every check passed, and every control fired, the inside control as amended (PLAN.md, amendment 4).
+- T1, the free field through the path code, passed.
+- Two parts of the design are what keep these ratios fixed:
+  - Leg 2 starts at r_c fixed in ξ² (amendment 2). With r_c = 0.7 at every D, one path at D 4·10³ costs 10× or more.
+  - x₀ is fixed in ξ. With x₀ fixed in x, κ rises 860× from D 10³ to 4·10³.
+
+**Negative: B2's Newton basin is too small for any start available today.**
+- Plain Newton's basin at X* is about 10⁻³⁹ at both D. This is the estimate σ_min(J)/c, where c is the measured
+  curvature.
+  - On a planted quadratic map the estimate came within 0.29–0.77 of Newton's true ball radius.
+  - It lies 170–370× below §7's e^(−7πω) = 3.3·10⁻³⁷.
+  - Amendment (a)'s start, 10⁻²⁰ off, was outside it, and Newton failed there.
+- Each harmonic level's own basin at ξ 0.2 is 10⁻¹⁵ to 10⁻¹⁸. That is σ/c for an offset in that level's unknowns alone,
+  on that level's rows (`t2b_probe.py`):
+
+| relative basin | P₁ | P₃ | P₅ | P₇ | Δ |
+|---|---|---|---|---|---|
+| D 10³ | 1.5·10⁻¹⁷ | 1.8·10⁻¹⁷ | 3.1·10⁻¹⁶ | 8.6·10⁻¹⁵ | 2.2·10⁻¹⁸ |
+| D 4·10³ | 2.5·10⁻¹⁷ | 2.8·10⁻¹⁷ | 4.7·10⁻¹⁶ | 1.7·10⁻¹⁴ | 3.3·10⁻¹⁸ |
+
+- Nested levels after `hier.py` (`t2_levels.py`) were tested only on a synthetic map, built from the probe's block sizes
+  and curvatures with random signs (`t2b_synth.py`).
+  - There they did not widen the basin.
+  - A nested solve took 43–260 evaluations, and 181 where it converged.
+  - At 275 s of CPU per evaluation at D 10³, one T2 run would take 7–20 h.
+  - They were not run on the rows.
+- So no start that a fit or a D = ∞ continuation gives today reaches the basin. By §3's estimate, hp's records cut to
+  M 8 are 10⁻⁶ to 2·10⁻⁴ off.
+
+**Where this note's text and the measurements disagree:**
+- §1: de-mixing by e^(−Π) at the lanes leaves κ within 48× of κ_raw (1.2·10²² against 5.9·10²³ at D 10³). The weak
+  pair σ = 6.8·10⁻⁵ and 2.3·10⁻⁷ sets κ.
+- §2.1: on hp's records, leg 1's order K₀ does not fall with D. It stays near 215 for 282 bits (amendment 2).
+- §2.2: the levels and the ε continuation do not, as measured, handle §7's basin at ξ 0.2.
+- §3: κ's model gave e^0.53 = 1.7, and 0.68 was measured.
+
+**The open question** is a way into a basin of 10⁻¹⁵ to 10⁻¹⁸ at M 8. Two candidates:
+1. **ε continuation from D = ∞ with a predictor error below the basin.** Either a Taylor series of the solution in
+   ε = 1/n about D = ∞, where each order is one linear solve with the D = ∞ Jacobian, or an order-p extrapolation
+   through earlier B2 solutions. At D 10³, ε ≈ 10⁻³, so 6 orders reach 10⁻¹⁸ if the coefficients are of order 1.
+2. **Each level read at its own radius,** as `hier.py`'s approach and polish radii do (level 7 is polished at ξ ≈ 0.15
+   there). The rows' gains fall by about 10²¹ from ξ 0.2 to 0.1 (amendment 3's x₀-in-x run), so a smaller radius
+   trades gain for basin.
 
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
