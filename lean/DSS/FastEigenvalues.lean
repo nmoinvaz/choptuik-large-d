@@ -29,8 +29,8 @@ fast modes (left eigenvectors: x δu + 2cp δb and δb in the perturbation, δu 
 and c are slow" holds for directions (right eigenvectors): the slow coordinates are x δu − c δv + 2cp δb and
 c δb + δc, not δv and δc.
 
-Not proved here: the M-harmonic model's Jacobian. With b and c constant in θ it has the block form whose diagonal
-blocks are these, one per harmonic, but that is not stated in Lean.
+The M-harmonic model's Jacobian, with def:Mmodel's projected products, is `DSS/FastEigenvaluesM.lean`. These blocks
+are its blocks harmonic by harmonic only when [c ·] is a multiple of the identity, as for constant c.
 
 Every theorem has a control or a MustFail break; `charpoly_control` and `jacobian_control` are mutated statements proved
 false.
