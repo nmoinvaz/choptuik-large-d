@@ -1,0 +1,20 @@
+# expand_fast.py against expand.py stored output (run from solver/supercrit/, 2026-12-02 15:57 UTC); <fast X> = I359-mac/nnlo_fast/logs/X of the raw-data repository
+$ diff logs/expand_fast_K2_zero_css.log logs/expand_K2_zero_css.log
+exit 0
+$ cmp_series.py logs/expand_K2_zero_css.pkl <fast expand_K2_zero_css.pkl>
+identical series: logs/expand_K2_zero_css.pkl <fast>/logs/expand_K2_zero_css.pkl
+exit 0
+$ cmp_series.py logs/expand_K1_free.pkl <fast expand_K1_zero.pkl> --free0
+identical series: logs/expand_K1_free.pkl <fast>/logs/expand_K1_zero.pkl
+exit 0
+$ diff <(head -4 logs/expand_fast_K2_zero_fconst.log) <(head -4 logs/expand_K2_zero_fconst.log)   # order 1 of the timed-out sympy run
+exit 0
+# controls (must differ, exit 1)
+$ diff -q logs/expand_fast_K2_zero_css_mut_bcoef.log logs/expand_K2_zero_css.log
+exit 1
+$ cmp_series.py logs/expand_K2_zero_css.pkl <fast expand_K2_zero_css_mut_bcoef.pkl>
+DIFFERENT series: logs/expand_K2_zero_css.pkl <fast>/logs/expand_K2_zero_css_mut_bcoef.pkl
+exit 1
+$ cmp_series.py logs/expand_K1_free.pkl <fast expand_K1_zero.pkl>   # without --free0
+DIFFERENT series: logs/expand_K1_free.pkl <fast>/logs/expand_K1_zero.pkl
+exit 1
