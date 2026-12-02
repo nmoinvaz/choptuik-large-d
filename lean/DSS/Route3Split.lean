@@ -314,6 +314,63 @@ theorem split_M3 (w nu mu : ℝ) (p : ℂ) {j : ℕ} (hj : 2 ≤ j) :
   rw [split_index _ w nu hj, rintM_M3, Fin.sum_univ_three]
   rfl
 
+/-! ## The coefficients that vanish -/
+
+/-- A triple of μ = ν − 2 holds no input 1 (label −1). -/
+theorem adm_minus (nu : ℝ) (p : ℂ) (a b c : Fin 3) (h : (M3 (nu - 2) p).adm nu a b c) : a ≠ 1 ∧ b ≠ 1 ∧ c ≠ 1 := by
+  rw [adm_M3, trip_minus] at h
+  simp only [mem_insert, mem_singleton, Prod.mk.injEq] at h
+  rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
+
+/-- A triple of μ = ν + 2 holds no input 0 (label +1). -/
+theorem adm_plus (nu : ℝ) (p : ℂ) (a b c : Fin 3) (h : (M3 (nu + 2) p).adm nu a b c) : a ≠ 0 ∧ b ≠ 0 ∧ c ≠ 0 := by
+  rw [adm_M3, trip_plus] at h
+  simp only [mem_insert, mem_singleton, Prod.mk.injEq] at h
+  rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> decide
+
+theorem F2_minus (nu : ℝ) (p : ℂ) : (M3 (nu - 2) p).F2 nu 1 = 0 := by
+  refine sum_eq_zero fun a _ => sum_eq_zero fun b _ => ?_
+  fin_cases a <;> fin_cases b <;> simp [M3, lab, deg] <;> intro h <;> linarith
+
+theorem F2_plus (nu : ℝ) (p : ℂ) : (M3 (nu + 2) p).F2 nu 0 = 0 := by
+  refine sum_eq_zero fun a _ => sum_eq_zero fun b _ => ?_
+  fin_cases a <;> fin_cases b <;> simp [M3, lab, deg] <;> intro h <;> linarith
+
+theorem single_F2_zero (w nu lr : ℝ) (kE kP dr J : ℂ) : single w nu lr kE kP 0 dr J = 0 := by
+  simp [single]
+
+/-- μ = ν − 2: the label −1 has no coefficient. -/
+theorem Cg_minus (w nu : ℝ) (p J : ℂ) : Cg (M3 (nu - 2) p) w nu id 1 J = 0 := by
+  have h0 : ∀ a b c : Fin 3, (if (M3 (nu - 2) p).adm nu a b c then
+      (if id c = 1 then near w nu ((M3 (nu - 2) p).lam a) ((M3 (nu - 2) p).lam b) ((M3 (nu - 2) p).lam c)
+          ((M3 (nu - 2) p).d a) ((M3 (nu - 2) p).d b) ((M3 (nu - 2) p).d c) J else 0)
+        + (if id b = 1 then far w nu ((M3 (nu - 2) p).d a) ((M3 (nu - 2) p).d b) ((M3 (nu - 2) p).d c) J else 0)
+        + (if id a = 1 then far w nu ((M3 (nu - 2) p).d a) ((M3 (nu - 2) p).d b) ((M3 (nu - 2) p).d c) J else 0)
+      else 0) = 0 := by
+    intro a b c
+    by_cases h : (M3 (nu - 2) p).adm nu a b c
+    · obtain ⟨ha, hb, hc⟩ := adm_minus nu p a b c h
+      simp only [id, ha, hb, hc, ↓reduceIte, add_zero, ite_self]
+    · exact ite_eq_right h
+  rw [Cg, sum_eq_zero fun a _ => sum_eq_zero fun b _ => sum_eq_zero fun c _ => h0 a b c, zero_add]
+  simp [F2_minus, single_F2_zero]
+
+/-- μ = ν + 2: the label +1 has no coefficient. -/
+theorem Cg_plus (w nu : ℝ) (p J : ℂ) : Cg (M3 (nu + 2) p) w nu id 0 J = 0 := by
+  have h0 : ∀ a b c : Fin 3, (if (M3 (nu + 2) p).adm nu a b c then
+      (if id c = 0 then near w nu ((M3 (nu + 2) p).lam a) ((M3 (nu + 2) p).lam b) ((M3 (nu + 2) p).lam c)
+          ((M3 (nu + 2) p).d a) ((M3 (nu + 2) p).d b) ((M3 (nu + 2) p).d c) J else 0)
+        + (if id b = 0 then far w nu ((M3 (nu + 2) p).d a) ((M3 (nu + 2) p).d b) ((M3 (nu + 2) p).d c) J else 0)
+        + (if id a = 0 then far w nu ((M3 (nu + 2) p).d a) ((M3 (nu + 2) p).d b) ((M3 (nu + 2) p).d c) J else 0)
+      else 0) = 0 := by
+    intro a b c
+    by_cases h : (M3 (nu + 2) p).adm nu a b c
+    · obtain ⟨ha, hb, hc⟩ := adm_plus nu p a b c h
+      simp only [id, ha, hb, hc, ↓reduceIte, add_zero, ite_self]
+    · exact ite_eq_right h
+  rw [Cg, sum_eq_zero fun a _ => sum_eq_zero fun b _ => sum_eq_zero fun c _ => h0 a b c, zero_add]
+  simp [F2_plus, single_F2_zero]
+
 end
 
 end DSS.Route3Split
