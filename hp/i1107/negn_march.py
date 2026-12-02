@@ -138,7 +138,7 @@ def cmd_hp(a):
         ed, Ds, zf = load_hp_state(path, prob.M)
         log(json.dumps(dict(hp_state=os.path.basename(path), D=Ds)))
         z, nF, hist = newton(prob, jac, prob.from_full(Q.dd(zf)), ed, it_max=a.it, tol=a.tol, log=log)
-        ok = bool(nF < 1e4 * a.tol)
+        ok = bool(np.isfinite(nF) and nF < 1e-12)  # saved with its floor F in hp.jsonl; the fit may filter by F
         if ok:
             save_state(a.out, "hp", int(round(float(ed[0]) * 1e7)), 0, z, ed, None)
         log(json.dumps(dict(hp_done=Ds, e=float(ed[0]), F=nF, Delta=mp.nstr(prob.delta(z), 22), saved=ok)))
