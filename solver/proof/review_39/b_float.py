@@ -6,10 +6,12 @@ the same flow is integrated by a second route: the (P, V, C) system in u = 1/xi^
 transcribed again in numpy, with forward-mode derivatives), from u_1 = 1/0.3^2 to u_a = 1/0.067^2 with DOP853, the
 variational matrix alongside, then the chain rule of D = xi P, S = xi^2 (V + (1 + s) P), C = 1 + C~/kappa at both
 ends. The start is the midpoint of the stored y+(xi_1) box. Reported: the largest |B_float - mid(B)| over B's radius,
-with w from the stored zero x^ (what the run used) and from the certificate's centre p^.
+with w from the certificate's centre p^ (the centre of the lemma 6a run, and the only line the exit status uses) and,
+for information, from the stored zero x^ (the centre of runs before #184, which may lie outside B: B encloses the flow
+at the run's own centre only).
 
     python3 b_float.py --B=B.json --box=A_M2_6a.json [--mutate=w]
-        --mutate=w: wf + 1e-6 in both runs, a control that must put B_float outside B
+        --mutate=w: wf + 1e-6 in both runs, a control that must put the p^ flow outside B (exit 0 when it does)
 """
 import json
 import sys
@@ -127,20 +129,21 @@ def main():
     sign = -0.5
     dw = 1e-6 if opts.get("mutate") == "w" else 0.0          # MUTATION w: wf + 1e-6
     res = {}
-    for name, wf in (("xhat 0.999228404", 0.999228404), ("phat " + bx["p"][1][:20], float(bx["p"][1]))):
+    for name, wf in (("phat " + bx["p"][1][:20], float(bx["p"][1])), ("xhat 0.999228404", 0.999228404)):
         B, nst = flow_B(y1, xi1, xia, W0 * (wf + dw), sign)
         dev = np.abs(B - Bm) / Br
         res[name] = B
         print(f"w from {name}: {nst} DOP853 points; max |B_float - mid(B)| / rad(B) = {dev.max():.3g} "
               f"(entry {np.unravel_index(dev.argmax(), dev.shape)}), max |B_float - mid(B)| = "
               f"{np.abs(B - Bm).max():.3g}, max rad(B) = {Br.max():.3g}"
-              + ("   [MUTATION w: must exceed 1]" if dw else "   (inside B: must be below 1)"))
+              + ("   [MUTATION w: must exceed 1]" if dw else
+                 "   (inside B: must be below 1)" if name.startswith("phat") else "   (for information)"))
     a, b = res.values()
     print(f"B_float(p^) - B_float(x^): max {np.abs(a - b).max():.3g}, max over rad(B) {(np.abs(a - b) / Br).max():.3g}")
-    worst = max((np.abs(B - Bm) / Br).max() for B in res.values())
+    dev_p = (np.abs(a - Bm) / Br).max()                  # the p^ flow decides: the first entry of res
     if dw:
-        return 0 if min((np.abs(B - Bm) / Br).max() for B in res.values()) > 1 else 3
-    return 0 if worst < 1 else 3
+        return 0 if dev_p > 1 else 3
+    return 0 if dev_p < 1 else 3
 
 
 if __name__ == "__main__":
