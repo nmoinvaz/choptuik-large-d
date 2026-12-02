@@ -7,7 +7,12 @@ G, an offset d = s u_G (u_G a unit vector of seed 1148 within G, in units of |X*
 q = F(X* + d) - F* - J* d; the script prints |q| on each row level, and the level's "own" basin sigma_min(J*_GG)/c_GG
 with c_GG = 2|q on G's rows|/|d|^2 (for P_h: rows h; Delta: rows 1; c0: the gauge rows).
 
-    python3 t2b_probe.py --D=1000 [--bits=282] [--s=1e-20] [--out=FILE.json]
+    python3 t2b_probe.py --D=1000 [--bits=282] [--xi1=0.2] [--s=1e-20] [--noretry] [--out=FILE.json]
+
+Each group's q is measured at s and 2s; the basin is valid when q(2s)/q(s) is in [3.6, 4.4], and otherwise it is
+measured once more at s = 1e-14 (not with --noretry). Control: q without J*d must leave [3.6, 4.4]. "resolvable": the
+own rows' signal of a basin-sized offset, sigma_own basin |X_group|, is at least 1e10 max|F*| (hp/trackb2/PLAN_START.md,
+gate 2).
 """
 import json
 import random
@@ -30,7 +35,7 @@ def main():
     o = opts(sys.argv[1:])
     D, bits = int(o["D"]), int(o.get("bits", "282"))
     s = mp.mpf(o.get("s", "1e-20"))
-    pb = C.Problem(D, bits=bits)
+    pb = C.Problem(D, bits=bits, xi1=o.get("xi1", "0.2"))
     M, Nu = pb.M, pb.Nu
     mp.mp.dps = 60
     H = list(range(1, M, 2))
@@ -78,37 +83,58 @@ def main():
         print("%8s" % rn + "".join(line))
     sys.stdout.flush()
     Pn = max(abs(mpv(v)) for v in Xs[:M])
-    out = dict(D=D, bits=bits, s=float(s), blocks=blocks, F_star=float(max(abs(v) for v in Fs)), groups={},
+    out = dict(D=D, bits=bits, xi1=o.get("xi1", "0.2"), s=float(s), blocks=blocks,
+               F_star=float(max(abs(v) for v in Fs)), groups={},
                sv=[float(v) for v in mp.svd_r(Jm, compute_uv=False)])
     own = dict(P1="h1", P3="h3", P5="h5", P7="h7", c0="gauge", Delta="h1")
-    for g, ci in lev.items():
+    Fmax = max(abs(v) for v in Fs)
+
+    def measure(g, ci, sv_, scale):
+        """q (harmonic rows) and q without J*d, for the offset sv_ scale u_G"""
         rnd = random.Random(1148)
         u = mp.matrix(Nu, 1)
         for c in ci:
             u[c] = rnd.uniform(-1, 1)
         u = u / mp.norm(u)
-        scale = Pn if g.startswith("P") else (mp.mpf(1) if g == "c0" else mpv(Xs[2 * M]))
-        dy = s * scale * u
+        dy = sv_ * scale * u
         dX = E * dy
-        X = [(Xs[k] + C.arb(str(dX[k]))).mid() if dX[k] != 0 else Xs[k] for k in range(Nu)]
+        X = [(Xs[k] + C.arb(mp.nstr(dX[k], 70))).mid() if dX[k] != 0 else Xs[k] for k in range(Nu)]
         d = mp.matrix([mpv(X[k]) - mpv(Xs[k]) for k in range(Nu)])
         Fx, stx = pb.rows(X)
-        q = Wr * (mp.matrix([mpv(v) for v in Fx]) - Fs - Jm * d)
-        qn = {rn: float(mp.sqrt(sum(q[r] ** 2 for r in ri))) for rn, ri in rows.items()}
+        r = mp.matrix([mpv(v) for v in Fx]) - Fs
+        return Wr * (r - Jm * d), Wr * r, mp.norm(dy), stx.get("unconverged")
+
+    for g, ci in lev.items():
+        scale = Pn if g.startswith("P") else (mp.mpf(1) if g == "c0" else mpv(Xs[2 * M]))
         ri = rows[own[g]]
         sub = mp.matrix([[Jh[r, c] for c in ci] for r in ri]) if g != "Delta" else None
         if sub is not None:
             smin = mp.svd_r(sub, compute_uv=False)[min(len(ri), len(ci)) - 1]
         else:
             smin = max(abs(Jh[r, 2 * M]) for r in ri)
-        dyn = mp.norm(dy)
-        cg = 2 * mp.sqrt(sum(q[r] ** 2 for r in ri)) / dyn ** 2
+        nrm = lambda v: mp.sqrt(sum(v[r] ** 2 for r in ri))
+        for s_ in ([s] if "noretry" in o else [s, mp.mpf("1e-14")]):
+            q1, l1, dyn, unc1 = measure(g, ci, s_, scale)
+            q2, l2, _, unc2 = measure(g, ci, 2 * s_, scale)
+            ratio = nrm(q2) / nrm(q1) if nrm(q1) > 0 else mp.inf
+            ratio_lin = nrm(l2) / nrm(l1) if nrm(l1) > 0 else mp.inf
+            valid = 3.6 <= ratio <= 4.4
+            if valid:
+                break
+        cg = 2 * nrm(q1) / dyn ** 2
         basin = smin / cg / scale if cg > 0 else mp.inf
+        signal = smin * basin * scale
+        qn = {rn: float(mp.sqrt(sum(q1[r] ** 2 for r in ri_))) for rn, ri_ in rows.items()}
         out["groups"][g] = dict(q=qn, sigma_own=float(smin), c_own=float(cg), basin_own_rel=float(basin),
-                                unconverged=stx.get("unconverged"))
-        print("offset in %-5s |dy| %.2e: |q| " % (g, float(dyn)) + ", ".join("%s %.2e" % (k, v) for k, v in qn.items())
-              + "; own rows %s: sigma %.2e, c %.2e, basin %.2e relative" % (own[g], float(smin), float(cg),
-                                                                            float(basin)))
+                                s=float(s_), quad_ratio=float(ratio), quad_ratio_control=float(ratio_lin),
+                                valid=bool(valid), signal=float(signal), resolvable=bool(signal >= 1e10 * Fmax),
+                                unconverged=[unc1, unc2])
+        print("offset in %-5s s %.0e: own rows %s: sigma %.2e, c %.2e, basin %.2e relative; q(2s)/q(s) %.3f (%s), "
+              "control without J d %.3f (%s); signal %.2e against 1e10 max|F*| %.2e (%s)" % (
+                  g, float(s_), own[g], float(smin), float(cg), float(basin), float(ratio),
+                  "valid" if valid else "INVALID", float(ratio_lin),
+                  "fires" if not 3.6 <= ratio_lin <= 4.4 else "DOES NOT FIRE", float(signal), float(1e10 * Fmax),
+                  "resolvable" if signal >= 1e10 * Fmax else "NOT resolvable"))
         sys.stdout.flush()
     if "out" in o:
         json.dump(out, open(o["out"], "w"), indent=1)
