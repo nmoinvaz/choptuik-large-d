@@ -11,8 +11,9 @@ and the unknowns are P_i = n^(1/2) p1(theta_i), c0(theta_i) and Delta. Each Newt
 exact-to-2^(-P/2) Jacobian in one pass: tangents carried along the path from per-order Jacobians at each step
 (path.run(tangent=...)), the centre series' by forward differences. Newton starts from Delta* + s and P*, c0* with
 relative noise s (seeded; --start=s, 1e-6 in PLAN's T2, 1e-20 in amendment (a), inside the basin its pre-check measured),
-and stops at its floor (a step that cuts max|F| by less than 10x) or after 12 steps. Leg 2 starts at z = rc e^(i phi0)
-(--rc, 0.7 by default).
+and stops at its floor (a step that cuts max|F| by less than 10x) or after 12 steps. Leg 2 starts at z = rc e^(i phi0),
+with rc = 0.7 n/998 by default (fixed in xi^2 = z/n; PLAN.md amendment 2) or --rc. leg1_tail is the largest of leg 1's
+last five terms at x_c (max over fields and lanes), against the bar 2^-(P - 40).
 
 kappa (fixed before the run): the 2-norm condition number of the Jacobian whose selection rows are multiplied by
 e^(-Pi(theta_i)), Pi = omega^-1 int_0^theta (P^2 - <P^2>) (INNER_STOKES's de-mixing, here at the lane theta_i, not at the
@@ -32,7 +33,7 @@ Controls (each must fire):
   --mutate=ray     phi0 = pi/4 (judged with --bits and --bits + 64 by t2_verdict.py: (ii) fails by more than 1e-10)
 
     python3 t2_mms.py --D=1000 [--bits=282] [--M=8] [--xi1=0.2] [--k=20] [--eta=0.15] [--K0=80] [--start=1e-6]
-                      [--rc=0.7] [--mutate=...] [--out=DIR]
+                      [--rc=0.7n/998] [--mutate=...] [--out=DIR]
 
 Exit status 0 when (i) holds (a mutated run: when its control fires), 1 otherwise.
 """
@@ -62,7 +63,7 @@ def main():
     k, eta, K0 = int(o.get("k", "20")), float(o.get("eta", "0.15")), int(o.get("K0", "80"))
     mut = o.get("mutate", "")
     start = o.get("start", "1e-6")  # PLAN's T2: 1e-6; amendment (a): 1e-20, inside the basin
-    rc = float(o.get("rc", "0.7"))  # z of leg 2's start
+    rc = float(o["rc"]) if "rc" in o else 0.7 * (D - 2) / 998  # z of leg 2's start: fixed in xi^2 = z/n (amendment 2)
     ctx.prec = bits
     mp.mp.prec = bits
     S = T.make_source(arb)
@@ -185,7 +186,7 @@ def main():
                    dP=max(tofloat(abs(X[i] - Pst[i])) for i in range(M)),
                    dc0=max(tofloat(abs(X[M + i] - c0st[i])) for i in range(M)), cost_s=round(st["cost_s"], 1), cost_cpu_s=round(st["cost_cpu_s"], 1),
                    steps=st["steps"], series=st["series"], newton=st["newton"], floor=st.get("floor"),
-                   unconverged=st.get("unconverged"), halvings=st.get("halvings", 0))
+                   unconverged=st.get("unconverged"), halvings=st.get("halvings", 0), leg1_tail=st.get("leg1_tail"))
         hist.append(rec)
         print(json.dumps(rec))
         sys.stdout.flush()
@@ -219,7 +220,8 @@ def main():
                dDelta=min(h["dDelta"] for h in hist), dP=min(h["dP"] for h in hist), squaring=sq, pass_i=ok_i,
                kappa=kap, kappa_raw=kraw, sigma_ratio=smin, cost_s=hist[-1]["cost_s"],
                cost_cpu_s=hist[-1]["cost_cpu_s"], work=dict((q, hist[-1][q]) for q in ("steps", "series", "newton")),
-               gain_Delta_harm=gain, start=start, hist=hist,
+               gain_Delta_harm=gain, start=start, leg1_tail=hist[-1]["leg1_tail"],
+               leg1_tail_ok=hist[-1]["leg1_tail"] <= 2.0 ** (-(bits - 40)), hist=hist,
                time_s=round(time.time() - t_all, 1))
     if mut == "inside":
         fired = smin < 1e-40 and not ok_i

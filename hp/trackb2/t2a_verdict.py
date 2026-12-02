@@ -8,8 +8,9 @@
   gain   harmonic 7 of d Im u(x0)/dDelta (the Jacobian's Delta column, at the solution): ratio 4·10^3 / 10^3 <= 10
   controls  inside and source at D 10^3, 282 bits: t2_mms.py's control_fires; ray at D 4·10^3: (ii) fails by more than
          1e-10, or a run does not reach (i)
-  cross-check  the Jacobian's harmonic-7 gain against the forward differences of t2gain2.py/t2gain3.py (--fd=D:value,...),
+  cross-check  the Jacobian's harmonic-7 gain against the forward differences of t2gain2.py/t2gain4.py (--fd=D:value,...),
          to 1e-3 relative; reported, a miss is a discrepancy to report
+  leg 1  each run's leg-1 tail against 2^-(P - 40) (amendment 2); reported
 
     python3 t2a_verdict.py DIR [--fd=1000:1.33e14,4000:...]
 
@@ -43,6 +44,10 @@ def main():
         res["i_D%d_b%d" % (D, b)] = good
         print("(i) D %d %d bits: %s" % (D, b, "missing" if r is None else ("PASS" if good else "FAIL")))
         fail |= not good
+        if r is not None and r.get("leg1_tail") is not None:
+            res["leg1_tail_D%d_b%d" % (D, b)] = r["leg1_tail"]
+            print("    leg 1's tail at r_c %.4f: %.2e against 2^-(P-40) = %.2e -> %s (reported)" % (
+                r["rc"], r["leg1_tail"], 2.0 ** (-(b - 40)), "below" if r["leg1_tail_ok"] else "ABOVE"))
     for D in (1000, 4000):
         r1, r2 = runs[(D, 282)], runs[(D, 346)]
         v = float(abs(mp.mpf(r1["Delta"]) - mp.mpf(r2["Delta"]))) if r1 and r2 else None
