@@ -1,0 +1,373 @@
+import DSS.Proposition4
+
+/-!
+# Proposition 4 of paper/math, the rates of steps (vi) and (iv) (#1135, FORMAL.md row 8)
+
+Here s ∈ ℂ (the paper's s = iμω), α = (1 + s)/2, β = (2 + s)/2, κ = (1 + 1/ε)/2. The file proves the rate of the Gamma
+ratio of step (vi) to second order, and the leading order of the prefactor of step (iv), with explicit constants.
+-/
+
+open Complex Filter Topology Finset Asymptotics
+
+noncomputable section
+
+namespace DSS.Proposition4Rate
+
+open DSS.Proposition4 (R R_tendsto add_nat_ne_zero)
+
+/-! ## 1. Products, telescoping and sums -/
+
+/-- ‖∏(1 + u_i) − 1 − Σu_i‖ ≤ exp(Σ‖u_i‖) − 1 − Σ‖u_i‖; the first order is Mathlib's
+`Finset.norm_prod_one_add_sub_one_le`. -/
+lemma norm_prod_one_add_sub_one_sub_sum_le {ι : Type*} (S : Finset ι) (u : ι → ℂ) :
+    ‖∏ i ∈ S, (1 + u i) - 1 - ∑ i ∈ S, u i‖ ≤ Real.exp (∑ i ∈ S, ‖u i‖) - 1 - ∑ i ∈ S, ‖u i‖ := by
+  classical
+  induction S using Finset.induction_on with
+  | empty => simp
+  | insert a S ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, Finset.sum_insert ha]
+    have h1 := S.norm_prod_one_add_sub_one_le u
+    have hσ : 0 ≤ ∑ i ∈ S, ‖u i‖ := Finset.sum_nonneg fun i _ => norm_nonneg _
+    have he : (1 + u a) * ∏ i ∈ S, (1 + u i) - 1 - (u a + ∑ i ∈ S, u i) =
+        (∏ i ∈ S, (1 + u i) - 1 - ∑ i ∈ S, u i) + u a * (∏ i ∈ S, (1 + u i) - 1) := by ring
+    rw [he]
+    refine (norm_add_le _ _).trans ?_
+    rw [norm_mul]
+    have hm := mul_le_mul_of_nonneg_left h1 (norm_nonneg (u a))
+    generalize ∑ i ∈ S, ‖u i‖ = σ at h1 ih hσ hm ⊢
+    generalize ‖u a‖ = v at hm ⊢
+    have hx := Real.add_one_le_exp v
+    rw [Real.exp_add]
+    nlinarith [mul_nonneg (Real.exp_pos σ).le (show 0 ≤ Real.exp v - 1 - v by linarith)]
+
+/-- e^σ − 1 − σ increases on σ ≥ 0. -/
+lemma exp_sub_one_sub_mono {σ U : ℝ} (hσ : 0 ≤ σ) (h : σ ≤ U) :
+    Real.exp σ - 1 - σ ≤ Real.exp U - 1 - U := by
+  have h1 : Real.exp U = Real.exp σ * Real.exp (U - σ) := by rw [← Real.exp_add]; congr 1; ring
+  have h2 := Real.add_one_le_exp (U - σ)
+  have h3 : 1 ≤ Real.exp σ := Real.one_le_exp hσ
+  nlinarith [mul_le_mul_of_nonneg_left h2 (Real.exp_pos σ).le,
+    mul_nonneg (sub_nonneg.2 h3) (sub_nonneg.2 h)]
+
+/-- f(0) = f(N)∏_{n<N}(1 + u_n) when f(n) = f(n + 1)(1 + u_n). -/
+lemma telescope_eq (f u : ℕ → ℂ) (h : ∀ n, f n = f (n + 1) * (1 + u n)) (N : ℕ) :
+    f 0 = f N * ∏ n ∈ range N, (1 + u n) := by
+  induction N with
+  | zero => simp
+  | succ N ih => rw [ih, Finset.prod_range_succ, h N]; ring
+
+/-- If f → 1, f(n) = f(n + 1)(1 + u_n) and Σ_{n<N}‖u_n‖ ≤ U for every N, then ‖f(0) − 1‖ ≤ e^U − 1. -/
+lemma telescope_bound (f u : ℕ → ℂ) (U : ℝ) (hf : Tendsto f atTop (𝓝 1))
+    (h : ∀ n, f n = f (n + 1) * (1 + u n)) (hU : ∀ N, ∑ n ∈ range N, ‖u n‖ ≤ U) :
+    ‖f 0 - 1‖ ≤ Real.exp U - 1 := by
+  set B := Real.exp U - 1
+  have hB : ∀ N, ‖∏ n ∈ range N, (1 + u n) - 1‖ ≤ B := fun N =>
+    ((range N).norm_prod_one_add_sub_one_le u).trans (sub_le_sub_right (Real.exp_le_exp.2 (hU N)) 1)
+  have h0 : Tendsto (fun N => ‖f N - 1‖) atTop (𝓝 0) := by simpa using (hf.sub_const 1).norm
+  have hlim : Tendsto (fun N => ‖f N - 1‖ * (1 + B) + B) atTop (𝓝 (0 * (1 + B) + B)) :=
+    (h0.mul_const _).add_const _
+  rw [zero_mul, zero_add] at hlim
+  refine ge_of_tendsto' hlim fun N => ?_
+  rw [telescope_eq f u h N]
+  have hP := hB N
+  set P := ∏ n ∈ range N, (1 + u n)
+  have hPn : ‖P‖ ≤ 1 + B := by
+    have := norm_le_norm_sub_add P 1
+    rw [norm_one] at this; linarith
+  calc ‖f N * P - 1‖ = ‖(f N - 1) * P + (P - 1)‖ := by congr 1; ring
+    _ ≤ ‖f N - 1‖ * ‖P‖ + ‖P - 1‖ := (norm_add_le _ _).trans_eq (by rw [norm_mul])
+    _ ≤ ‖f N - 1‖ * (1 + B) + B := by gcongr
+
+/-- The second order: if moreover ‖Σ_{n<N}u_n − L‖ ≤ δ + g(N) with g → 0, then
+‖f(0) − 1 − L‖ ≤ e^U − 1 − U + δ. -/
+lemma telescope_bound2 (f u : ℕ → ℂ) (U δ : ℝ) (L : ℂ) (g : ℕ → ℝ) (hf : Tendsto f atTop (𝓝 1))
+    (h : ∀ n, f n = f (n + 1) * (1 + u n)) (hU : ∀ N, ∑ n ∈ range N, ‖u n‖ ≤ U)
+    (hg : Tendsto g atTop (𝓝 0)) (hL : ∀ N, ‖∑ n ∈ range N, u n - L‖ ≤ δ + g N) :
+    ‖f 0 - 1 - L‖ ≤ Real.exp U - 1 - U + δ := by
+  set B := Real.exp U - 1
+  set C := Real.exp U - 1 - U
+  have hB : ∀ N, ‖∏ n ∈ range N, (1 + u n) - 1‖ ≤ B := fun N =>
+    ((range N).norm_prod_one_add_sub_one_le u).trans (sub_le_sub_right (Real.exp_le_exp.2 (hU N)) 1)
+  have hC : ∀ N, ‖∏ n ∈ range N, (1 + u n) - 1 - ∑ n ∈ range N, u n‖ ≤ C := fun N =>
+    (norm_prod_one_add_sub_one_sub_sum_le (range N) u).trans
+      (exp_sub_one_sub_mono (Finset.sum_nonneg fun n _ => norm_nonneg _) (hU N))
+  have h0 : Tendsto (fun N => ‖f N - 1‖) atTop (𝓝 0) := by simpa using (hf.sub_const 1).norm
+  have hlim : Tendsto (fun N => ‖f N - 1‖ * (1 + B) + (C + δ) + g N) atTop
+      (𝓝 (0 * (1 + B) + (C + δ) + 0)) :=
+    ((h0.mul_const _).add_const _).add hg
+  rw [zero_mul, zero_add, add_zero] at hlim
+  refine ge_of_tendsto' hlim fun N => ?_
+  rw [telescope_eq f u h N]
+  have hP := hB N
+  have hQ := hC N
+  have hS := hL N
+  set S := ∑ n ∈ range N, u n
+  set P := ∏ n ∈ range N, (1 + u n)
+  have hPn : ‖P‖ ≤ 1 + B := by
+    have := norm_le_norm_sub_add P 1
+    rw [norm_one] at this; linarith
+  calc ‖f N * P - 1 - L‖ = ‖(f N - 1) * P + (P - 1 - S) + (S - L)‖ := by congr 1; ring
+    _ ≤ ‖f N - 1‖ * ‖P‖ + ‖P - 1 - S‖ + ‖S - L‖ :=
+        (norm_add₃_le).trans_eq (by rw [norm_mul])
+    _ ≤ ‖f N - 1‖ * (1 + B) + C + (δ + g N) := by gcongr
+    _ = ‖f N - 1‖ * (1 + B) + (C + δ) + g N := by ring
+
+/-- 1/x² ≤ 2/x − 2/(x + 1) for x ≥ 1. -/
+lemma inv_sq_le_telescope {x : ℝ} (hx : 1 ≤ x) : 1 / x ^ 2 ≤ 2 / x - 2 / (x + 1) := by
+  have hx0 : 0 < x := by linarith
+  have e : 2 / x - 2 / (x + 1) - 1 / x ^ 2 = (x - 1) / (x ^ 2 * (x + 1)) := by
+    field_simp; ring
+  have : 0 ≤ (x - 1) / (x ^ 2 * (x + 1)) := div_nonneg (by linarith) (by positivity)
+  linarith
+
+/-- Σ_{n<N} 1/(κ + n)² ≤ 2/κ for κ ≥ 1. -/
+lemma sum_inv_sq_le {κ : ℝ} (hκ : 1 ≤ κ) (N : ℕ) : ∑ n ∈ range N, 1 / (κ + n) ^ 2 ≤ 2 / κ := by
+  have key : ∀ N : ℕ, ∑ n ∈ range N, 1 / (κ + n) ^ 2 ≤ 2 / κ - 2 / (κ + N) := by
+    intro N
+    induction N with
+    | zero => simp
+    | succ N ih =>
+      rw [Finset.sum_range_succ]
+      have hx : 1 ≤ κ + N := by have := N.cast_nonneg (α := ℝ); linarith
+      have := inv_sq_le_telescope hx
+      push_cast
+      rw [show κ + ((N : ℝ) + 1) = κ + N + 1 by ring]
+      linarith
+  have hN : 0 ≤ 2 / (κ + N) := div_nonneg (by norm_num) (by have := N.cast_nonneg (α := ℝ); linarith)
+  linarith [key N]
+
+/-- Σ_{n<N} 1/(κ + n)³ ≤ 2/κ² for κ ≥ 1. -/
+lemma sum_inv_cube_le {κ : ℝ} (hκ : 1 ≤ κ) (N : ℕ) : ∑ n ∈ range N, 1 / (κ + n) ^ 3 ≤ 2 / κ ^ 2 := by
+  have hκ0 : 0 < κ := by linarith
+  calc ∑ n ∈ range N, 1 / (κ + n) ^ 3 ≤ ∑ n ∈ range N, 1 / κ * (1 / (κ + n) ^ 2) := by
+        refine Finset.sum_le_sum fun n _ => ?_
+        have hn : κ ≤ κ + n := by have := n.cast_nonneg (α := ℝ); linarith
+        rw [(fun y : ℝ => show 1 / y ^ 3 = 1 / y * (1 / y ^ 2) by ring) (κ + n)]
+        exact mul_le_mul_of_nonneg_right (one_div_le_one_div_of_le hκ0 hn) (by positivity)
+    _ = 1 / κ * ∑ n ∈ range N, 1 / (κ + n) ^ 2 := by rw [Finset.mul_sum]
+    _ ≤ 1 / κ * (2 / κ) := by gcongr; exact sum_inv_sq_le hκ N
+    _ = 2 / κ ^ 2 := by ring
+
+/-- Σ_{n<N} q/((κ + n)(κ + n + 1)) = q/κ − q/(κ + N). -/
+lemma sum_telescope (q : ℂ) {κ : ℝ} (hκ : 0 < κ) (N : ℕ) :
+    ∑ n ∈ range N, q / (((κ + n : ℝ) : ℂ) * (((κ + n : ℝ) : ℂ) + 1)) = q / κ - q / ((κ + N : ℝ) : ℂ) := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ih]
+    have h1 : ((κ + N : ℝ) : ℂ) ≠ 0 := by
+      exact_mod_cast (show κ + N ≠ 0 by have := N.cast_nonneg (α := ℝ); linarith)
+    have h2 : ((κ + N : ℝ) : ℂ) + 1 ≠ 0 := by
+      exact_mod_cast (show κ + N + 1 ≠ 0 by have := N.cast_nonneg (α := ℝ); linarith)
+    have e : ((κ + ((N + 1 : ℕ) : ℝ) : ℝ) : ℂ) = ((κ + N : ℝ) : ℂ) + 1 := by push_cast; ring
+    rw [e]
+    field_simp
+    ring
+
+/-- ‖(x + a)(x + b)‖ ≥ x²/4 when 2‖a‖, 2‖b‖ ≤ x. -/
+lemma norm_mul_add_ge {a b : ℂ} {x : ℝ} (ha : 2 * ‖a‖ ≤ x) (hb : 2 * ‖b‖ ≤ x) :
+    x ^ 2 / 4 ≤ ‖((x : ℂ) + a) * ((x : ℂ) + b)‖ := by
+  have hx : 0 ≤ x := le_trans (by positivity) ha
+  have h1 : x / 2 ≤ ‖(x : ℂ) + a‖ := by
+    have h := norm_add_le ((x : ℂ) + a) (-a)
+    rw [add_neg_cancel_right, norm_neg, Complex.norm_of_nonneg hx] at h
+    linarith
+  have h2 : x / 2 ≤ ‖(x : ℂ) + b‖ := by
+    have h := norm_add_le ((x : ℂ) + b) (-b)
+    rw [add_neg_cancel_right, norm_neg, Complex.norm_of_nonneg hx] at h
+    linarith
+  rw [norm_mul, show x ^ 2 / 4 = (x / 2) * (x / 2) by ring]
+  exact mul_le_mul h1 h2 (by positivity) (norm_nonneg _)
+
+/-! ## 2. The Gamma ratio of step (vi) -/
+
+/-- F(k) = Γ(a + k)Γ(b + k)/(Γ(c + k)Γ(d + k)). -/
+def Fr (a b c d : ℂ) (k : ℕ) : ℂ :=
+  Complex.Gamma (a + k) * Complex.Gamma (b + k) / (Complex.Gamma (c + k) * Complex.Gamma (d + k))
+
+/-- No poles: e + m ≠ 0 for every m ∈ ℕ. -/
+def NoPole (e : ℂ) : Prop := ∀ m : ℕ, e + m ≠ 0
+
+lemma Gamma_add_ne_zero {e : ℂ} (he : NoPole e) (k : ℕ) : Complex.Gamma (e + k) ≠ 0 :=
+  Complex.Gamma_ne_zero fun m h => he (k + m) (by push_cast; linear_combination h)
+
+/-- The step: F(k) = F(k + 1)(1 + (cd − ab)/((k + a)(k + b))) when a + b = c + d. -/
+lemma Fr_step {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoPole b) (hc : NoPole c)
+    (hd : NoPole d) (k : ℕ) :
+    Fr a b c d k = Fr a b c d (k + 1) * (1 + (c * d - a * b) / (((k : ℂ) + a) * ((k : ℂ) + b))) := by
+  have hak : (k : ℂ) + a ≠ 0 := by rw [add_comm]; exact ha k
+  have hbk : (k : ℂ) + b ≠ 0 := by rw [add_comm]; exact hb k
+  have hck : c + k ≠ 0 := hc k
+  have hdk : d + k ≠ 0 := hd k
+  have h1 : 1 + (c * d - a * b) / (((k : ℂ) + a) * ((k : ℂ) + b)) =
+      ((k + c) * (k + d)) / (((k : ℂ) + a) * ((k : ℂ) + b)) := by
+    rw [eq_div_iff (mul_ne_zero hak hbk), add_mul, div_mul_cancel₀ _ (mul_ne_zero hak hbk)]
+    linear_combination (k : ℂ) * hs
+  have e : ∀ x : ℂ, x + ((k + 1 : ℕ) : ℂ) = (x + k) + 1 := fun x => by push_cast; ring
+  have hGc := Gamma_add_ne_zero hc k
+  have hGd := Gamma_add_ne_zero hd k
+  rw [h1]
+  simp only [Fr, e]
+  rw [Complex.Gamma_add_one _ (ha k), Complex.Gamma_add_one _ (hb k), Complex.Gamma_add_one _ hck,
+    Complex.Gamma_add_one _ hdk]
+  field_simp
+  ring
+
+/-- F(k) → 1 when a + b = c + d, from Mathlib's Gauss product. -/
+lemma Fr_tendsto {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoPole b) (hc : NoPole c)
+    (hd : NoPole d) : Tendsto (Fr a b c d) atTop (𝓝 1) := by
+  rw [← tendsto_add_atTop_iff_nat 1]
+  have h := ((R_tendsto a ha).mul (R_tendsto b hb)).div ((R_tendsto c hc).mul (R_tendsto d hd))
+    (by norm_num)
+  rw [show (1 : ℂ) * 1 / (1 * 1) = 1 by norm_num] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_ne_atTop 0] with n hn
+  have hn' : (n : ℂ) ≠ 0 := by exact_mod_cast hn
+  have hpow : ∀ e : ℂ, (n : ℂ) ^ e ≠ 0 := fun e => by
+    rw [Ne, cpow_eq_zero_iff]; exact fun h => hn' h.1
+  have hf : (n.factorial : ℂ) ≠ 0 := by exact_mod_cast n.factorial_ne_zero
+  have hG : ∀ e : ℂ, NoPole e → Complex.Gamma (e + n + 1) ≠ 0 := fun e he => by
+    have := Gamma_add_ne_zero he (n + 1)
+    push_cast at this; rwa [← add_assoc] at this
+  have hab : (n : ℂ) ^ a * (n : ℂ) ^ b = (n : ℂ) ^ c * (n : ℂ) ^ d := by
+    rw [← cpow_add _ _ hn', ← cpow_add _ _ hn', hs]
+  have e1 : ∀ e : ℂ, e + ((n + 1 : ℕ) : ℂ) = e + n + 1 := fun e => by push_cast; ring
+  have hGc := hG c hc
+  have hGd := hG d hd
+  have hpa := hpow a
+  have hpb := hpow b
+  have hpc := hpow c
+  have hpd := hpow d
+  simp only [Pi.div_apply, R, Fr, e1]
+  generalize (n : ℂ) ^ a = pa at hab hpa ⊢
+  generalize (n : ℂ) ^ b = pb at hab hpb ⊢
+  generalize (n : ℂ) ^ c = pc at hab hpc ⊢
+  generalize (n : ℂ) ^ d = pd at hab hpd ⊢
+  have hpd' : pd = pa * pb / pc := by rw [eq_div_iff hpc]; linear_combination -hab
+  subst hpd'
+  field_simp
+
+lemma Fr_tendsto_shift {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoPole b) (hc : NoPole c)
+    (hd : NoPole d) (k : ℕ) : Tendsto (fun n => Fr a b c d (k + n)) atTop (𝓝 1) := by
+  refine ((Fr_tendsto hs ha hb hc hd).comp (tendsto_add_atTop_nat k)).congr fun n => ?_
+  simp only [Function.comp_apply, add_comm n k]
+
+lemma natCast_add_eq (k n : ℕ) : ((k + n : ℕ) : ℂ) = (((k : ℝ) + n : ℝ) : ℂ) := by simp
+
+/-- ‖q/((x + a)(x + b))‖ ≤ 4‖q‖/x² for x ≥ 1, 2‖a‖, 2‖b‖. -/
+lemma norm_u_le {a b q : ℂ} {x : ℝ} (hx : 1 ≤ x) (ha : 2 * ‖a‖ ≤ x) (hb : 2 * ‖b‖ ≤ x) :
+    ‖q / (((x : ℂ) + a) * ((x : ℂ) + b))‖ ≤ 4 * ‖q‖ * (1 / x ^ 2) := by
+  have hx0 : 0 < x := by linarith
+  have hge := norm_mul_add_ge ha hb
+  rw [norm_div]
+  calc ‖q‖ / ‖((x : ℂ) + a) * ((x : ℂ) + b)‖ ≤ ‖q‖ / (x ^ 2 / 4) :=
+        div_le_div_of_nonneg_left (norm_nonneg _) (by positivity) hge
+    _ = 4 * ‖q‖ * (1 / x ^ 2) := by ring
+
+/-- ‖q/((x + a)(x + b)) − q/(x(x + 1))‖ ≤ 4‖q‖(‖1 − a − b‖ + ‖ab‖)/x³ for x ≥ 1, 2‖a‖, 2‖b‖. -/
+lemma norm_e_le {a b q : ℂ} {x : ℝ} (hx : 1 ≤ x) (ha : 2 * ‖a‖ ≤ x) (hb : 2 * ‖b‖ ≤ x) :
+    ‖q / (((x : ℂ) + a) * ((x : ℂ) + b)) - q / ((x : ℂ) * ((x : ℂ) + 1))‖ ≤
+      4 * ‖q‖ * (‖1 - a - b‖ + ‖a * b‖) * (1 / x ^ 3) := by
+  have hx0 : 0 < x := by linarith
+  have hge := norm_mul_add_ge ha hb
+  have hD1 : ((x : ℂ) + a) * ((x : ℂ) + b) ≠ 0 := by
+    intro h; rw [h, norm_zero] at hge; nlinarith
+  have hD2 : (x : ℂ) * ((x : ℂ) + 1) ≠ 0 := by
+    have : ((x * (x + 1) : ℝ) : ℂ) ≠ 0 := by exact_mod_cast (by positivity : x * (x + 1) ≠ 0)
+    push_cast at this; exact this
+  have e : q / (((x : ℂ) + a) * ((x : ℂ) + b)) - q / ((x : ℂ) * ((x : ℂ) + 1)) =
+      q * ((x : ℂ) * (1 - a - b) - a * b) / ((((x : ℂ) + a) * ((x : ℂ) + b)) * ((x : ℂ) * ((x : ℂ) + 1))) := by
+    rw [div_sub_div _ _ hD1 hD2]; ring
+  have hn2 : ‖(x : ℂ) * ((x : ℂ) + 1)‖ = x * (x + 1) := by
+    rw [show (x : ℂ) * ((x : ℂ) + 1) = ((x * (x + 1) : ℝ) : ℂ) by push_cast; ring,
+      Complex.norm_of_nonneg (by positivity)]
+  have hnum : ‖(x : ℂ) * (1 - a - b) - a * b‖ ≤ x * (‖1 - a - b‖ + ‖a * b‖) := by
+    calc _ ≤ ‖(x : ℂ) * (1 - a - b)‖ + ‖a * b‖ := norm_sub_le _ _
+      _ = x * ‖1 - a - b‖ + ‖a * b‖ := by rw [norm_mul, Complex.norm_of_nonneg hx0.le]
+      _ ≤ x * (‖1 - a - b‖ + ‖a * b‖) := by nlinarith [norm_nonneg (a * b)]
+  rw [e, norm_div, norm_mul q, norm_mul (((x : ℂ) + a) * ((x : ℂ) + b)), hn2]
+  calc ‖q‖ * ‖(x : ℂ) * (1 - a - b) - a * b‖ / (‖((x : ℂ) + a) * ((x : ℂ) + b)‖ * (x * (x + 1)))
+      ≤ ‖q‖ * (x * (‖1 - a - b‖ + ‖a * b‖)) / (x ^ 2 / 4 * x ^ 2) := by
+        gcongr
+        nlinarith
+    _ = 4 * ‖q‖ * (‖1 - a - b‖ + ‖a * b‖) * (1 / x ^ 3) := by field_simp
+
+/-- Σ_{n<N}‖u_n‖ ≤ 8‖q‖/k for the step's u_n = q/((k + n + a)(k + n + b)). -/
+lemma sum_norm_u_le {a b q : ℂ} {k : ℕ} (hk : 1 ≤ (k : ℝ)) (hka : 2 * ‖a‖ ≤ k) (hkb : 2 * ‖b‖ ≤ k)
+    (N : ℕ) : ∑ n ∈ range N, ‖q / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b))‖ ≤ 8 * ‖q‖ / k := by
+  calc ∑ n ∈ range N, ‖q / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b))‖
+      ≤ ∑ n ∈ range N, 4 * ‖q‖ * (1 / ((k : ℝ) + n) ^ 2) := by
+        refine Finset.sum_le_sum fun n _ => ?_
+        have hn := n.cast_nonneg (α := ℝ)
+        rw [natCast_add_eq k n]
+        exact norm_u_le (by linarith) (by linarith) (by linarith)
+    _ = 4 * ‖q‖ * ∑ n ∈ range N, 1 / ((k : ℝ) + n) ^ 2 := by rw [Finset.mul_sum]
+    _ ≤ 4 * ‖q‖ * (2 / k) := by gcongr; exact sum_inv_sq_le hk N
+    _ = 8 * ‖q‖ / k := by ring
+
+/-- The rate of the Gamma ratio: ‖F(k) − 1‖ ≤ exp(8‖cd − ab‖/k) − 1 for k ≥ 1, 2‖a‖, 2‖b‖. -/
+theorem Fr_bound {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoPole b) (hc : NoPole c)
+    (hd : NoPole d) {k : ℕ} (hk : 1 ≤ (k : ℝ)) (hka : 2 * ‖a‖ ≤ k) (hkb : 2 * ‖b‖ ≤ k) :
+    ‖Fr a b c d k - 1‖ ≤ Real.exp (8 * ‖c * d - a * b‖ / k) - 1 := by
+  have h := telescope_bound (fun n => Fr a b c d (k + n))
+    (fun n => (c * d - a * b) / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b)))
+    (8 * ‖c * d - a * b‖ / k) (Fr_tendsto_shift hs ha hb hc hd k)
+    (fun n => Fr_step hs ha hb hc hd (k + n)) (sum_norm_u_le hk hka hkb)
+  simpa only [add_zero] using h
+
+/-- The second order: ‖F(k) − 1 − (cd − ab)/k‖ ≤ (64‖q‖² + 8‖q‖(‖1 − a − b‖ + ‖ab‖))/k², q = cd − ab, for
+k ≥ 1, 2‖a‖, 2‖b‖, 8‖q‖. -/
+theorem Fr_bound2 {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoPole b) (hc : NoPole c)
+    (hd : NoPole d) {k : ℕ} (hk : 1 ≤ (k : ℝ)) (hka : 2 * ‖a‖ ≤ k) (hkb : 2 * ‖b‖ ≤ k)
+    (hkq : 8 * ‖c * d - a * b‖ ≤ k) :
+    ‖Fr a b c d k - 1 - (c * d - a * b) / k‖ ≤
+      (64 * ‖c * d - a * b‖ ^ 2 + 8 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖)) / (k : ℝ) ^ 2 := by
+  have hk0 : (0 : ℝ) < k := by linarith
+  have hg : Tendsto (fun N : ℕ => ‖c * d - a * b‖ / ((k : ℝ) + N)) atTop (𝓝 0) :=
+    tendsto_const_nhds.div_atTop (tendsto_atTop_add_const_left _ _ tendsto_natCast_atTop_atTop)
+  have hL : ∀ N : ℕ, ‖∑ n ∈ range N, (c * d - a * b) / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b)) -
+      (c * d - a * b) / k‖ ≤
+      8 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) / (k : ℝ) ^ 2 + ‖c * d - a * b‖ / ((k : ℝ) + N) := by
+    intro N
+    have hsum := sum_telescope (c * d - a * b) hk0 N
+    rw [Complex.ofReal_natCast] at hsum
+    have hsplit : ∑ n ∈ range N, (c * d - a * b) / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b)) -
+        (c * d - a * b) / k =
+        ∑ n ∈ range N, ((c * d - a * b) / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b)) -
+          (c * d - a * b) / ((((k : ℝ) + n : ℝ) : ℂ) * ((((k : ℝ) + n : ℝ) : ℂ) + 1))) -
+        (c * d - a * b) / (((k : ℝ) + N : ℝ) : ℂ) := by
+      rw [Finset.sum_sub_distrib, hsum]; ring
+    have hN : ‖(c * d - a * b) / (((k : ℝ) + N : ℝ) : ℂ)‖ = ‖c * d - a * b‖ / ((k : ℝ) + N) := by
+      rw [norm_div, Complex.norm_of_nonneg (by positivity)]
+    have hE : ∑ n ∈ range N, ‖(c * d - a * b) / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b)) -
+        (c * d - a * b) / ((((k : ℝ) + n : ℝ) : ℂ) * ((((k : ℝ) + n : ℝ) : ℂ) + 1))‖ ≤
+        8 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) / (k : ℝ) ^ 2 := by
+      calc _ ≤ ∑ n ∈ range N, 4 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) * (1 / ((k : ℝ) + n) ^ 3) := by
+            refine Finset.sum_le_sum fun n _ => ?_
+            have hn := n.cast_nonneg (α := ℝ)
+            rw [natCast_add_eq k n]
+            exact norm_e_le (by linarith) (by linarith) (by linarith)
+        _ = 4 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) * ∑ n ∈ range N, 1 / ((k : ℝ) + n) ^ 3 := by
+            rw [Finset.mul_sum]
+        _ ≤ 4 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) * (2 / (k : ℝ) ^ 2) := by
+            gcongr; exact sum_inv_cube_le hk N
+        _ = 8 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) / (k : ℝ) ^ 2 := by ring
+    rw [hsplit]
+    refine (norm_sub_le _ _).trans ?_
+    rw [hN]
+    gcongr
+    exact (norm_sum_le _ _).trans hE
+  have h := telescope_bound2 (fun n => Fr a b c d (k + n))
+    (fun n => (c * d - a * b) / ((((k + n : ℕ) : ℂ) + a) * (((k + n : ℕ) : ℂ) + b)))
+    (8 * ‖c * d - a * b‖ / k) _ ((c * d - a * b) / k) _ (Fr_tendsto_shift hs ha hb hc hd k)
+    (fun n => Fr_step hs ha hb hc hd (k + n)) (sum_norm_u_le hk hka hkb) hg hL
+  simp only [add_zero] at h
+  have hU1 : |8 * ‖c * d - a * b‖ / (k : ℝ)| ≤ 1 := by
+    rw [abs_of_nonneg (by positivity), div_le_one hk0]; exact hkq
+  have hE2 := (abs_le.1 (Real.abs_exp_sub_one_sub_id_le hU1)).2
+  calc _ ≤ _ := h
+    _ ≤ (8 * ‖c * d - a * b‖ / k) ^ 2 + 8 * ‖c * d - a * b‖ * (‖1 - a - b‖ + ‖a * b‖) / (k : ℝ) ^ 2 := by
+        gcongr
+    _ = _ := by field_simp; ring
+
+end DSS.Proposition4Rate
