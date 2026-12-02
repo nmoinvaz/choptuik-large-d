@@ -2842,6 +2842,78 @@ def series_rows():
 
 
 @check
+def full_solves():
+    """the full solves of D 250-2e4 (#1098): Delta_inf of the ladder fit of record (20 points, D 250-8000,
+    hp/data/ladder_fit_real.json) and of all 22 (hp/data/ladder_fit_real22.json), their bars E = F max(h, s), F and the
+    far points' leave-one-out scores; the far points' Delta, Delta(1000) and the full solves' count and error sums from
+    hp/data/delta_all.csv. A value of 25 digits is compared by its part past a common prefix, computed at 50 digits"""
+    import csv
+    import mpmath as mp
+
+    def tail(x, base):
+        with mp.workdps(50):
+            return float(mp.mpf(x) - mp.mpf(base))
+    j20 = json.load(open(os.path.join(ROOT, "hp/data/ladder_fit_real.json")))
+    j22 = json.load(open(os.path.join(ROOT, "hp/data/ladder_fit_real22.json")))
+    rows = {float(r["D"]): r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv")))}
+    full = [r for r in rows.values() if r["kind"] == "direct" and r["err_kind"].startswith("ladder err_sum")]
+    held = [r for r in rows.values() if r["kind"] == "direct" and r["err_kind"].startswith("held bias,")]
+    d20 = sorted(float(d) for d in j20["points"])
+    e20 = [float(rows[d]["err"]) for d in d20]
+    R, P, M = "README.md", "paper/physics/main.tex", "paper/math/main.tex"
+    DI, BASE = "1.643893745125357513722869", "1.6438937451"
+    t_dinf = [(R, "Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar."),
+              (R, "Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000"),
+              (R, "| ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ |"),
+              (R, "\\Delta_\\infty = 1.643893745125357513722869 \\pm 5.9\\times10^{-24} ."),
+              (P, "$\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24}$, inside that bar."),
+              (P, "\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24},"),
+              (M, "$\\Dinf = 1.643893745125357513722869 \\pm 5.9\\times10^{-24}$ (a spread over fit choices")]
+    t_F = [(R, "times a factor of 2.7 calibrated on planted truths"), (R, "F = 2.7 calibrated on planted truths"),
+           (P, "times a factor $2.7$ calibrated on planted truths")]
+    t_22 = [(R, "give the same 25 digits, with a bar of 7.8×10⁻²⁵ (F = 2.84,"),
+            (P, "$7.8\\times10^{-25}$ (\\texttt{hp/data/ladder\\_fit\\_real22.json})")]
+    t_loo = [(R, "+0.51 at D = 10⁴ and −0.38 at 2×10⁴"), (P, "by $+0.51$ and $-0.38$ times its spread")]
+    t_10k = [(R, "Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶)"),
+             (P, "$\\Delta = 1.644930989750304408592326$ (error sum $4.4\\times10^{-26}$)")]
+    t_20k = [(R, "Δ = 1.644412438391850587614423 (5.5×10⁻²⁶)"),
+             (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
+    t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
+    t_n = [(R, "25 full solves, D = 250–2×10⁴")]
+    t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
+    t_held = [(R, "Four held the high harmonics instead")]
+    return [("Delta_inf of the 20-point fit, past 1.6438937451", tail(j20["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
+             t_dinf),
+            ("its bar E", j20["E"], 5.9e-24, 0.1e-24, t_dinf),
+            ("its F", j20["F"], 2.7, 0.1, t_F),
+            ("its points", len(d20), 20, 1, t_dinf),
+            ("its lowest D", d20[0], 250, 1, t_dinf),
+            ("its highest D", d20[-1], 8000, 1, t_dinf),
+            ("its checks pass (1 = yes)", int(j20["ok"]), 1, 1, t_dinf),
+            ("inside the D <= 61 bar (1 = yes)", int(abs(float(j20["Delta_inf"]) - DINF) <= BAR), 1, 1, t_dinf),
+            ("Delta_inf of the 22-point fit, past 1.6438937451", tail(j22["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
+             t_22),
+            ("its bar E", j22["E"], 7.8e-25, 0.1e-25, t_22),
+            ("its F", j22["F"], 2.84, 0.01, t_22),
+            ("its points", len(j22["points"]), 22, 1, t_22),
+            ("leave-one-out score at D 1e4", j22["check_loo"]["10000.0"], 0.51, 0.01, t_loo),
+            ("leave-one-out score at D 2e4", j22["check_loo"]["20000.0"], -0.38, 0.01, t_loo),
+            ("Delta(1e4), past 1.6449309897", tail(rows[10000.0]["Delta"], "1.6449309897"),
+             tail("1.644930989750304408592326", "1.6449309897"), 1e-24, t_10k),
+            ("its error sum", float(rows[10000.0]["err"]), 4.4e-26, 0.1e-26, t_10k),
+            ("Delta(2e4), past 1.6444124383", tail(rows[20000.0]["Delta"], "1.6444124383"),
+             tail("1.644412438391850587614423", "1.6444124383"), 1e-24, t_20k),
+            ("its error sum", float(rows[20000.0]["err"]), 5.5e-26, 0.1e-26, t_20k),
+            ("Delta(1000), a full solve", float(rows[1000.0]["Delta"]), 1.654240854146, 1e-12, t_1k),
+            ("full solves with an error sum", len(full), 25, 1, t_n),
+            ("their lowest D", min(float(r["D"]) for r in full), 250, 1, t_n),
+            ("their highest D", max(float(r["D"]) for r in full), 20000, 1, t_n),
+            ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
+            ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
+            ("full solves with held harmonics", len(held), 4, 1, t_held)]
+
+
+@check
 def pinned_frontier():
     """the pinned rows of hp/data/delta_all.csv from D 73.1 to the frontier 73.265722 (#756, notes/CONSISTENCY_AUDIT.md
     P2-2): each has an err; the quad-double Delta_full1 is the row at 73.1 and at the frontier (rule (a) of
