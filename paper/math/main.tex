@@ -489,7 +489,8 @@ expansion a regular solution carries no fast mode on $0 < x < 1$. The non-analyt
 phenomenon.
 \end{enumerate}
 The Lean file \repo{lean/DSS/Proposition3Cons.lean} (Appendix~\ref{app:lean}) proves consequences (i) and (iii)
-for the leading-order amplitude at fixed $n$.
+for the leading-order amplitude at fixed $n$, and \repo{lean/DSS/Proposition3Mean.lean} proves
+$\langle F^2\rangle = (2.72^2 + 0.22^2)/2 = 3.7234$ for the profile above.
 
 \subsection{The light-cone coefficient as a Stokes multiplier}
 A divergent series records the exponentially small terms it switches on in its late
@@ -2334,7 +2335,7 @@ Result & Lean file & Taken as given \\
 Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\repo{Proposition1Proj.lean} & nothing \\
 Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean} &
 nothing the proposition uses (Gauss's sum is not proved, and not used) \\
-Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; in (iii), the step from a regular solution to a bounded leading-order term, and the orders past the first; the numbers of (i) \\
+Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; in (iii), the step from a regular solution to a bounded leading-order term, and the orders past the first; the factor of about $40$ in (i) (a numerical integration) \\
 Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean} & Darboux's theorem and Binet's expansion past $1 + O(\eps)$ (steps (iii)--(iv)) \\
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
