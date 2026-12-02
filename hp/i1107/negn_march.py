@@ -8,6 +8,7 @@ record to OUT/<tag>.jsonl; OUT/config.json holds M, kc, ks, xm and jP (P1's Gale
 stored in the truncated layout).
 
     python3 negn_march.py pos  OUT --state STATE.npz --M 16 --kc 220 --ks 160 --xm 0.46875 --jP 7 --e_stop 0.008
+    python3 negn_march.py seed OUT --state S1.npz,S2.npz --M 16 --jP 11 --xm 0.21875 --xh 0.6875 --nsteps 12
     python3 negn_march.py jump OUT --e -0.02 [--deg 8] [--emax 0.03] [--src remesh-pos,remesh-start]
     python3 negn_march.py neg  OUT --e_stop -0.065 [--tag neg]
     python3 negn_march.py fix  OUT --e_stop -0.065 [--de 1e-3 --de_min 1e-6 --pdeg 3 --src jump --tag fix --turn]
@@ -145,6 +146,18 @@ def cmd_hp(a):
             save_state(a.out, "hp", int(round(float(ed[0]) * 1e7)), 0, z, ed, None)
         log(json.dumps(dict(hp_done=Ds, e=float(ed[0]), F=nF, Delta=mp.nstr(prob.delta(z), 22), saved=ok)))
     jac.close()
+
+
+def cmd_seed(a):
+    """a march folder for e < 0 seeded with hp's states in --state, resampled to M and truncated to jP but not solved
+    (tag hpraw): the points the jump's polynomial is fitted to. OUT/config.json is made from the options."""
+    cfg = dict(M=a.M, kc=a.kc or 260, ks=a.ks or 200, xm=a.xm or 0.21875, jP=a.jP, xh=a.xh, nsteps=a.nsteps,
+               kt=a.kt, source="hp states (resampled, unsolved)")
+    prob, cfg = make(a.out, a, cfg)
+    for path in a.state.split(","):
+        ed, Ds, zf = load_hp_state(path, prob.M)
+        save_state(a.out, "hpraw", int(round(float(ed[0]) * 1e7)), 0, prob.from_full(Q.dd(zf)), ed, None)
+        print("seed D %s (e %.6g) from %s" % (Ds, float(ed[0]), os.path.basename(path)), flush=True)
 
 
 def fit_extrapolate(states, e_t, deg):
@@ -379,7 +392,7 @@ def cmd_radius(a):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["pos", "jump", "neg", "fix", "at", "remesh", "radius", "jumptest",
-                                         "hp"])
+                                         "hp", "seed"])
     ap.add_argument("out")
     ap.add_argument("new", nargs="?")
     ap.add_argument("--state")
@@ -416,7 +429,7 @@ def main():
     a = ap.parse_args()
     t0 = time.time()
     {"pos": cmd_pos, "jump": cmd_jump, "neg": cmd_neg, "at": cmd_at, "remesh": cmd_remesh, "radius": cmd_radius,
-     "jumptest": cmd_jumptest, "hp": cmd_hp, "fix": cmd_fix}[a.cmd](a)
+     "jumptest": cmd_jumptest, "hp": cmd_hp, "fix": cmd_fix, "seed": cmd_seed}[a.cmd](a)
     print("done in %.0f s" % (time.time() - t0), flush=True)
 
 
