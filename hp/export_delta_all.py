@@ -220,7 +220,7 @@ SERIES = os.path.join(HERE, "data", "delta_series.csv")
 SERIES_DMAX = 245.64
 # #1088's form-S direct solves: the task folders holding direct_s.jsonl, and the farthest lower D (D / DIRECT_BORROW)
 # whose first-order held bias a held solve without its own takes
-DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records")
+DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1087-mm5")      # I1087-mm5: full solves at D 263, 265.08, 267 (#1087)
 DIRECT_BORROW = 4.0
 INTERP_N = 6
 # the interpolation's control: leave-one-out at these D, where every chain has a state (173, 174, 190 and 191 beside
