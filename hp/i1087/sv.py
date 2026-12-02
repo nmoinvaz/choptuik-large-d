@@ -135,6 +135,9 @@ def main(argv):
     pos, o = opts(argv, dict(w="6", iters="16", threads="2", kfreeze="state", csv="", mutate="none", json=""))
     if pos and pos[0] == "planted":
         return cmd_planted(o)
+    if not pos:
+        print("no state given: sv.py STATE.npz [STATE ...] | planted")
+        return 1
     recs = [one(p, o) for p in pos]
     if o["csv"]:
         new = not os.path.exists(o["csv"])
