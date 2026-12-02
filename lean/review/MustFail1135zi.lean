@@ -150,7 +150,7 @@ theorem wrong_weight_pm_W (nu j : ℕ) (hnu : 2 ≤ nu) (hjn : max (2 * nu) 10 �
     ‖rho ω s nu j‖ * (nu : ℝ) ^ 2 ≤ Wsup * nu :=
   weight_pm nu j (by omega) hjn hs (W_le nu hnu)
 
-/-- |p| → p: false at ν = 3, j = 10, p = −1 with Lean's ω, where hC holds (split_check.py, raw I1135-mac/split, part 4)
+/-- |p| → p: false at ν = 3, j = 10, p = −1 with Lean's ω, where hC holds (split_check.py, raw I1135-mac/split, part 5)
 and the right side is negative. -/
 theorem wrong_tail_split_minus_W (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j)
     (hC : ∀ i, ‖![Cg (M3 ((nu : ℝ) - 2) p) ω nu id 2 j, Cg (M3 ((nu : ℝ) - 2) p) ω nu id 0 j] i‖
@@ -158,7 +158,7 @@ theorem wrong_tail_split_minus_W (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 1
     ‖dR (M3 ((nu : ℝ) - 2) p) ω nu j‖ ≤ 284492 / 10000 * p * nu / (j : ℝ) ^ 2 :=
   tail_split_minus nu j p hnu hj hjn hC (W_le nu hnu)
 
-/-- |p| → p: false at ν = 3, j = 10, p = −1 with Lean's ω, where hC holds (split_check.py, raw I1135-mac/split, part 4)
+/-- |p| → p: false at ν = 3, j = 10, p = −1 with Lean's ω, where hC holds (split_check.py, raw I1135-mac/split, part 5)
 and the right side is negative. -/
 theorem wrong_tail_split_zero_W (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j)
     (hC : ∀ i, ‖![Cg (M3 (nu : ℝ) p) ω nu id 2 j, Cg (M3 (nu : ℝ) p) ω nu id 1 j, Cg (M3 (nu : ℝ) p) ω nu id 0 j] i‖
@@ -166,7 +166,7 @@ theorem wrong_tail_split_zero_W (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10
     ‖dR (M3 (nu : ℝ) p) ω nu j‖ ≤ 568735 / 10000 * p * nu / (j : ℝ) ^ 2 :=
   tail_split_zero nu j p hnu hj hjn hC (W_le nu hnu)
 
-/-- |p| → p: false at ν = 3, j = 10, p = −1 with Lean's ω, where hC holds (split_check.py, raw I1135-mac/split, part 4)
+/-- |p| → p: false at ν = 3, j = 10, p = −1 with Lean's ω, where hC holds (split_check.py, raw I1135-mac/split, part 5)
 and the right side is negative. -/
 theorem wrong_tail_split_plus_W (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn : 2 * nu ≤ j)
     (hC : ∀ i, ‖![Cg (M3 ((nu : ℝ) + 2) p) ω nu id 2 j, Cg (M3 ((nu : ℝ) + 2) p) ω nu id 1 j] i‖
