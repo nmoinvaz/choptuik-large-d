@@ -109,7 +109,7 @@ class Pole(Cheb):
 
 # ---- continuation ----------------------------------------------------------------------------------------------------
 class Branch:
-    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-9, wtol=1e-8):
+    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3, tau=1e-9, wtol=0.0):
         self.prob, self.jac, self.ES, self.tol, self.log = prob, jac, ES, tol, log
         self.order = order
         self.tau, self.wtol = tau, wtol  # strong subspace s >= tau s_max; phase 2 when the weak residual is above wtol
@@ -211,12 +211,17 @@ class Branch:
         rw = float(np.max(np.abs(Uw.T @ g))) if Uw.shape[1] else 0.0
         dg = dict(dg, Fs=rs, Fw=rw)
         refreshed = 0
-        if rw > self.wtol:  # phase 2
+        if rw > self.wtol:  # phase 2: full steps with a fresh Jacobian, reused as a chord while it cuts |F| 10x
             nF = float(np.max(np.abs(F[0] + F[1])))
-            for k in range(3):
+            Jb2 = None
+            rose = False
+            for k in range(12):
                 try:
-                    Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
-                    Jb2 = self.border(Jf, t)
+                    if Jb2 is None:
+                        Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
+                        Jb2 = self.border(Jf, t)
+                        refreshed += 1
+                        fresh = True
                     G = (np.concatenate([F[0], [0.0]]), np.concatenate([F[1], [0.0]]))
                     dt = Q.tsum(Q.mul((t, np.zeros_like(t)), Q.sub(y, y_pred)))
                     G[0][-1], G[1][-1] = dt
@@ -225,15 +230,20 @@ class Branch:
                         F1, dg1 = self.resid(y1)
                 except (ValueError, FloatingPointError, ZeroDivisionError):
                     break
-                refreshed += 1
                 nF1 = float(np.max(np.abs(F1[0] + F1[1])))
                 if not np.isfinite(nF1):
                     break
                 fall = nF / max(nF1, 1e-300)
-                if nF1 < nF or k == 0:  # the first full step may rise once (weak nonlinearity), then must fall
-                    y, F, dg, nF = y1, F1, dict(dg1, Fs=None, Fw=None), nF1
-                if nF < self.tol or (k > 0 and fall < 10):
+                if nF1 < nF or (fresh and not rose):  # a fresh full step may rise once (weak nonlinearity)
+                    rose = rose or nF1 >= nF
+                    y, F, dg, nF = y1, F1, dict(dg1, Fs=rs, Fw=rw), nF1
+                if nF < self.tol:
                     break
+                if fall < 10:
+                    if fresh and refreshed >= 3:  # a fresh step that cuts by less than 10x: the floor
+                        break
+                    Jb2 = None  # refresh
+                fresh = False
             dg["F_full"] = nF
         return y, rs, its, refreshed, True, dg
 
@@ -342,9 +352,9 @@ class Branch:
             s += ds
             self.last_corr = dict(its=its, refr=refr, **{k: dg[k] for k in ("Fs", "Fw", "F_full") if k in dg})
             Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
-            if its <= 15:  # chord steps cost one residual each, a Jacobian 2 nz + 2
+            if its <= 25 and refr <= 2:  # chord steps cost one residual each, a Jacobian 2 nz + 2
                 ds *= 1.5
-            elif its > 25:
+            elif its > 35 or refr >= 3:
                 ds *= 0.7
             if ds_max:
                 ds = min(ds, ds_max)
