@@ -21,7 +21,8 @@ becomes visible and the states there.
 Visibility bar: Delta is visible at a point when rD >= --vis_bar (1e-12, about 5e3 times the largest floor value of
 the difference Jacobian at step 1e-8, 1.8e-16; a free solve then fixes Delta to about 1e-26 / rD). The march stops at
 the first visible point (why = visible), and the free solves (negn_march.py at / fix with --jstep) take over. A point
-whose pinned solve stays above --facc is retried with de halved, at most twice; then the march stops (why = pin_fail).
+whose pinned solve stays above --facc, or whose start leaves the residual's domain, is retried with de halved from the
+last state (a predictor of degree 0), at most twice; then the march stops (why = pin_fail).
 Every pinned solve is a row of OUT/<tag>.csv (n, rD, max|F|, the pinned Delta, ...).
 
 --check STATE --shift X: one pinned solve at a stored state with Delta = Delta(state) + X, judged by the bar; exit 0 if
@@ -211,17 +212,23 @@ def main():
         if sgn * (e_t - a.e_stop) > 0:
             e_t = a.e_stop
         e_t = ProblemDD.off_resonance(e_t, e_cur)
-        zt = poly_predict(pts, e_t, min(a.pdeg, len(pts) - 1))
+        zt = poly_predict(pts, e_t, 0 if tries else min(a.pdeg, len(pts) - 1))  # a retry starts from the last state
         e_dd = dd_scalar(e_t)
         prob.kr = None
-        z0 = prob.switch_kr(Q.dd(zt), e_dd, ProblemDD.kr_for(e_t))
         d_pin = series(A, e_t) + a.mutate_series
-        z, nF, info, fac_new = pinned_solve(prob, jac, z0, e_dd, d_pin, a, log, fac)
+        try:
+            with np.errstate(over="ignore", invalid="ignore"):
+                z0 = prob.switch_kr(Q.dd(zt), e_dd, ProblemDD.kr_for(e_t))
+                z, nF, info, fac_new = pinned_solve(prob, jac, z0, e_dd, d_pin, a, log, fac)
+        except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # the start left the residual's domain
+            log(json.dumps(dict(pin_fail_start=e_t, err=str(ex)[:120])))
+            nF, info = float("inf"), None
         ok = nF <= a.facc
-        csv_row(csv_path, **row(a, step + 1 if ok else "", ok, e_t, prob.kr, d_pin, nF, info, code))
+        if info is not None:
+            csv_row(csv_path, **row(a, step + 1 if ok else "", ok, e_t, prob.kr, d_pin, nF, info, code))
         if not ok:
             tries += 1
-            log(json.dumps(dict(pin_retry=e_t, F=nF, de=de, tries=tries, **info)))
+            log(json.dumps(dict(pin_retry=e_t, F=nF, de=de, tries=tries, **(info or {}))))
             if tries > 2:
                 why = "pin_fail"
                 break
