@@ -140,7 +140,8 @@ Ranked by weight. None changes the verdict.
    largest
    |here − midpoint| / radius is 7×10⁻¹² on the clean run and 0.16 and 0.21 on the two mutants (§4). Recommendation:
    add the midpoint criterion to `d2check`, record the w0 and chart controls at M = 5, and say in §6.4 that D2 in its
-   present form is not a control of the start data or the chart at M = 5.
+   present form is not a control of the start data or the chart at M = 5. `d2check` now applies the midpoint form, and
+   A_M2.md §5 and §6.4 record the M = 5 controls.
 2. **No control reaches the remainders of the C² step** (medium; the controls). The self-test and D2 compare
    midpoints, and a remainder moves a midpoint by far less than the radii they allow. With both remainders dropped
    (H's Lagrange term and the step Jacobian's remainder), `certify_M2_lohner.py selftest` still prints PASS. This
@@ -155,7 +156,7 @@ Ranked by weight. None changes the verdict.
    below 10⁻¹³ of them). It is blind in the (outer, outer) blocks and in the outer rows' (outer, inner) blocks (radius
    2 to 3×10⁸ times the entries), which contribute at most 3×10⁻⁶ to |K_i|/w_i. The inner margins (0.889) would
    absorb inner-inner second-order terms about nine times larger, so the Krawczyk pass is no evidence that W is right.
-   §6.4 should say this per block.
+   §6.4 should say this per block. It does, with the table, in A_M2.md §6.4.
 4. **float() in the Cauchy radius rounds toward zero** (low; latent, no effect on this run). `start_data2` takes
    hw and ν as `float(abs(...).upper())` (certify_M2.py:160, :174), and float of an arb rounds toward zero (checked:
    float of the upper bound of 1/3 lies below it). Then (c − hw)/(2ν) could exceed the admissible bidisc radius by
@@ -334,7 +335,7 @@ python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json     
 python3 review_M2_d2mid.py data/A_M2_box_M5_1e-11_mut_lin2.json data/A_M2_fd_M5.json   # 2.2e11 (exit 1)
 python3 certify_M2.py box 5 --chart=data/A_M2_chart_M5.json --h=1e-10 --w=1e-18,1e-19 --mutate=w0 --out=S/w0.json --log=S/w0.log
 python3 certify_M2.py krawczyk --box=S/w0.json                                   # passes (0.650): issue 1
-python3 certify_M2.py d2check --box=S/w0.json --fd=data/A_M2_fd_M5.json          # passes (0.16): issue 1
+python3 certify_M2.py d2check --box=S/w0.json --fd=data/A_M2_fd_M5.json          # exit 1: the midpoint form (2.4e4); the containment form alone passes (0.16): issue 1
 python3 review_M2_d2mid.py S/w0.json data/A_M2_fd_M5.json                          # 2.4e4 (exit 1)
-#   the same with --mutate=chart: krawczyk passes (0.468), d2check passes (0.21), review_M2_d2mid 2.5e4 (exit 1)
+#   the same with --mutate=chart: krawczyk passes (0.468), d2check exit 1 (containment alone passes, 0.21), review_M2_d2mid 2.5e4 (exit 1)
 ```

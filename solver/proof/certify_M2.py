@@ -31,7 +31,9 @@ gt has exactly one zero in X and every matrix in J(X), in particular Dgt(x), is 
         enclosure must overlap the certified first-order one; --mutate=ref shifts that reference and must fail)
     python3 certify_M2.py controls --box=g.json [--sub=...]        C0-C8 of certify_M.py on the C^2 test
     python3 certify_M2.py d2check --box=g.json --fd=data/A_M2_fd_M{M}.json   control D2: l W(X) at xi1 must contain
-                                                                  the independent finite-difference D^2 gt(0)
+                                                                  the independent finite-difference D^2 gt(0), and its
+                                                                  midpoint must agree with it (radius left out);
+                                                                  --mutate=fd: the differences scaled by 1 + 1e-6, must fail
     python3 certify_M2.py export6a --box=g.json --out=f.json [--sub=...]     the state box at xi1, for lemma 6a(M)
     python3 certify_M2.py diag1 --box=first_order_box.json [--fd=...]        a certify_M.py run's test, split by entry
 """
@@ -520,14 +522,18 @@ def run_controls2(bx, sub=None):
 # ---------------------------------------------------------------- control D2: the second-derivative enclosure
 
 D2_REL_FLOOR = 1e-10      # relative floor of the D2 tolerance (written down before the runs, proof/A_M.md 10.5)
+D2_MUTATE_FD = 1e-6       # relative scaling of the finite differences by --mutate=fd: far above the floor, far below rad
 
 
-def d2check(bx, fdfile, verbose=True):
+def d2check(bx, fdfile, verbose=True, mutate=None):
     """the rigorous enclosure Y l W(X) at xi1 (D^2 gt over X, in the run's chart) must contain Y times the independent
     finite-difference D^2 gt(0) (certify_M2_fd.py: central differences of the C^1 numerics in the first-order chart,
     converted to the run's chart by D^2 gt2[., j, k] = D^2 gt1[., j, k] + Dgt1[., H] Gamma_jk for j, k outer).
-    Entry (i, jk) passes if |Y FD - mid| <= rad + 3 |Y| err + D2_REL_FLOOR |Y FD| (err = the Richardson difference).
-    Returns (all pass, the worst ratio |Y FD - mid| / tolerance, the worst relative deviation)."""
+    Entry (i, jk) passes if |Y FD - mid| <= rad + 3 |Y| err + D2_REL_FLOOR |Y FD| (err = the Richardson difference), and
+    its midpoint form |Y FD - mid| <= 3 |Y| err + D2_REL_FLOOR |Y FD|, the radius left out. The midpoint form implies the
+    first. Where a wrong term widens the radius as much as it moves the midpoint, only it fires (proof/A_M2_review.md 1).
+    mutate="fd": the finite differences scaled by 1 + D2_MUTATE_FD, which only the midpoint form can see.
+    Returns (all pass, the worst ratio |Y FD - mid| / tolerance, the worst relative deviation, the worst midpoint ratio)."""
     M = bx["M"]
     m = M + 1
     A = assemble(bx)
@@ -541,8 +547,10 @@ def d2check(bx, fdfile, verbose=True):
         for k in range(2):
             for i in range(2, m):
                 D2c[:, j, k] += D1[:, i] * G[i - 2][j + k]
+    if mutate == "fd":
+        D2c = D2c * (1 + D2_MUTATE_FD)
     Yn = np.array([[float(A["Y"][i, j].mid()) for j in range(m)] for i in range(m)])
-    worst, worst_rel, ok = 0.0, 0.0, True
+    worst, worst_mid, worst_rel, ok_in, ok_mid = 0.0, 0.0, 0.0, True, True
     rows = []
     for p, (j, k) in enumerate(C2.pair_list(m)):
         yfd = Yn @ D2c[:, j, k]
@@ -550,20 +558,24 @@ def d2check(bx, fdfile, verbose=True):
         for i in range(m):
             z = A["G2"][i][p]
             dev = abs(yfd[i] - float(z.mid()))
-            tol = float(z.rad()) + 3 * yerr[i] + D2_REL_FLOOR * abs(yfd[i]) + 1e-300
+            tol_mid = 3 * yerr[i] + D2_REL_FLOOR * abs(yfd[i]) + 1e-300
+            tol = float(z.rad()) + tol_mid
             worst = max(worst, dev / tol)
+            worst_mid = max(worst_mid, dev / tol_mid)
             worst_rel = max(worst_rel, dev / (abs(yfd[i]) + 1e-300))
-            ok &= dev <= tol
+            ok_in &= dev <= tol
+            ok_mid &= dev <= tol_mid
             rows.append((i, j, k, yfd[i], float(z.mid()), float(z.rad()), 3 * yerr[i]))
     if verbose:
-        print(f"D2 check M = {M} ({bx.get('mutate') or 'no mutation'}): Y l W(X) contains Y D^2 gt(0) from the "
-              f"finite differences: {ok}; worst |dev| / tolerance {worst:.2e}, worst relative deviation "
+        print(f"D2 check M = {M} ({bx.get('mutate') or 'no mutation'}{', FD scaled' if mutate == 'fd' else ''}): Y l W(X) contains Y D^2 gt(0) from the "
+              f"finite differences: {ok_in}; its midpoint is within 3 err + {D2_REL_FLOOR:g} |FD| of them: {ok_mid}; "
+              f"worst |dev| / tolerance {worst:.2e}, worst midpoint ratio {worst_mid:.2e}, worst relative deviation "
               f"{worst_rel:.2e}")
         big = sorted(rows, key=lambda r: -abs(r[3]))[:6]
         for r in big:
             print(f"   (Y D^2 gt)_{r[0]},{r[1]}{r[2]}: FD {r[3]:+.6e}  enclosure {r[4]:+.6e} +- {r[5]:.1e}  "
                   f"(FD error {r[6]:.1e})")
-    return ok, worst, worst_rel
+    return ok_in and ok_mid, worst, worst_rel, worst_mid
 
 
 # ---------------------------------------------------------------- the chart from the finite differences
@@ -702,7 +714,7 @@ def main():
         export6a2(bx, o["out"], sub)
         return 0
     if mode == "d2check":
-        ok, _, _ = d2check(bx, o["fd"])
+        ok = d2check(bx, o["fd"], mutate=o.get("mutate"))[0]
         return 0 if ok else 1
     if mode == "krawczyk":
         asm = assemble(bx)

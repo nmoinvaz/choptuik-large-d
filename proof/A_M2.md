@@ -202,7 +202,8 @@ Every new check has a runnable mutation and the verdict it must give.
 | | H's Lagrange remainder dropped | `--mutate=psiR` | FAIL (step halving only) |
 | | the step Jacobian's remainder dropped | `--mutate=remJ` | FAIL (step halving only) |
 | | both remainders dropped | `--mutate=psiR,remJ` | FAIL (step halving only) |
-| D2: the rigorous Y ℓ W(X) at ξ₁ contains Y D²g̃(0) from the independent finite differences (tolerance: radius + 3× the Richardson error + 10⁻¹⁰ relative) | none | `python3 certify_M2.py d2check --box=... --fd=...` | pass |
+| D2: the rigorous Y ℓ W(X) at ξ₁ contains Y D²g̃(0) from the independent finite differences (tolerance: radius + 3× the Richardson error + 10⁻¹⁰ relative), and its midpoint is within 3× the error + 10⁻¹⁰ relative of them (the midpoint form: the radius left out) | none | `python3 certify_M2.py d2check --box=... --fd=...` | pass |
+| | the finite differences scaled by 1 + 10⁻⁶ | `d2check ... --mutate=fd` | fail (the midpoint form only) |
 | | a run with secondvar's sign flipped | `box ... --mutate=lin2`, then d2check | fail |
 | | a run with the start values' second derivatives dropped | `box ... --mutate=w0`, then d2check | fail |
 | | a run with the chart term of the start data dropped (M ≥ 3) | `box ... --mutate=chart`, then d2check | fail |
@@ -211,6 +212,18 @@ Every new check has a runnable mutation and the verdict it must give.
 | | jump sign flipped | `--mutate` | fail |
 | planted truth M = 1 | Theorem A(M = 1)'s zero; box at least A_M.md §6.1's (h = 10⁻⁹) | `krawczyk --box=data/A_M2_box_M1_*.json` | pass; enclosure overlaps Theorem A(M = 1)'s |
 | planted truth M = 3 | the certified M = 3 zero; box at least A_M.md §6.2's (h = 10⁻¹⁰, w = 4×10⁻¹⁶) | `krawczyk --box=data/A_M2_box_M3_*.json --hier` | pass; enclosure overlaps A_M.md §6.2's |
+
+D2's controls at M = 5, on the certified box (each box run about 40 min; the results are in §6.4):
+
+```
+python3 certify_M2.py d2check --box=data/A_M2_box_M5_1e-10.json --fd=data/A_M2_fd_M5.json                    # exit 0
+python3 certify_M2.py d2check --box=data/A_M2_box_M5_1e-10.json --fd=data/A_M2_fd_M5.json --mutate=fd       # exit 1
+python3 certify_M2.py box 5 --chart=data/A_M2_chart_M5.json --h=1e-10 --w=1e-18,1e-19 --mutate=w0 --out=S/w0.json --log=S/w0.log
+python3 certify_M2.py d2check --box=S/w0.json --fd=data/A_M2_fd_M5.json                                      # exit 1
+python3 certify_M2.py box 5 --chart=data/A_M2_chart_M5.json --h=1e-10 --w=1e-18,1e-19 --mutate=chart --out=S/chart.json --log=S/chart.log
+python3 certify_M2.py d2check --box=S/chart.json --fd=data/A_M2_fd_M5.json                                   # exit 1
+python3 certify_M2.py d2check --box=data/A_M2_box_M5_1e-11_mut_lin2.json --fd=data/A_M2_fd_M5.json          # exit 1
+```
 
 A control that fires on the clean run stops the work until its cause is known; no threshold is loosened.
 
@@ -261,7 +274,8 @@ enclosure of A_M.md §6.2 in every coordinate (`--reference=AM3`: REPRODUCED).
 
 The D2 check (`logs/A_M2_d2check_M3_1e-8.log`) passes: the largest entries of Y D²g̃(0), up to 3.9×10¹¹ (the outer rows
 in the harmonic-3 pairs), agree with the finite differences to the enclosure's radius 4.7×10⁷; the worst deviation
-is 3.5×10⁻¹⁰ of its tolerance (6.3×10⁻¹¹ on the h = 10⁻⁶ run).
+is 3.5×10⁻¹⁰ of its tolerance (6.3×10⁻¹¹ on the h = 10⁻⁶ run), and the worst midpoint ratio is 0.053 (5.2 on the
+h = 10⁻⁶ run, outside the midpoint form's range, §6.3).
 
 ### 6.3 Controls at M = 1 and M = 3
 
@@ -272,12 +286,12 @@ is 3.5×10⁻¹⁰ of its tolerance (6.3×10⁻¹¹ on the h = 10⁻⁶ run).
 | | `--mutate=psiR` (`logs/A_M2_selftest_mutate_psiR.log`) | FAIL (step halving: W separated by 1.1×10⁸ at M = 1, 2.4×10⁸ at M = 3; every other check passes) | FAIL |
 | | `--mutate=remJ` (`logs/A_M2_selftest_mutate_remJ.log`) | FAIL (step halving: V0 separated by 2.5×10³⁴ at M = 1, 9.2×10²⁰ at M = 3; every other check passes) | FAIL |
 | | `--mutate=psiR,remJ` (`logs/A_M2_selftest_mutate_psiR_remJ.log`) | FAIL (step halving: V0 2.5×10³⁴, W 9.5×10¹⁶ at M = 1) | FAIL |
-| D2 | M = 1, h = 10⁻⁹, clean (`logs/A_M2_d2check_M1_1e-9_none.log`) | pass (worst ratio 4.8×10⁻¹²) | pass |
-| | M = 1, h = 10⁻⁹, secondvar's sign flipped (`_lin2.log`) | fail (worst ratio 17, exit 1) | fail |
-| | M = 1, h = 10⁻⁹, start second derivatives dropped (`_w0.log`) | fail (worst ratio 4.5, exit 1) | fail |
-| | M = 3, h = 10⁻⁸, clean (`logs/A_M2_d2check_M3_1e-8.log`) | pass (worst ratio 3.5×10⁻¹⁰) | pass |
-| | M = 3, h = 10⁻⁸, secondvar's sign flipped (`logs/A_M2_d2check_M3_1e-8_mut_lin2.log`) | fail (worst ratio 2.7×10⁴, exit 1) | fail |
-| | M = 3, h = 10⁻⁸, the chart term of the start data dropped (`_mut_chart.log`) | fail (worst ratio 1.4×10³, exit 1) | fail |
+| D2 | M = 1, h = 10⁻⁹, clean (`logs/A_M2_d2check_M1_1e-9_none.log`) | pass (worst ratio 4.8×10⁻¹², midpoint ratio 6.3×10⁻³) | pass |
+| | M = 1, h = 10⁻⁹, secondvar's sign flipped (`_lin2.log`) | fail (worst ratio 17, midpoint ratio 1.9×10¹⁰, exit 1) | fail |
+| | M = 1, h = 10⁻⁹, start second derivatives dropped (`_w0.log`) | fail (worst ratio 4.5, midpoint ratio 1.3×10¹⁰, exit 1) | fail |
+| | M = 3, h = 10⁻⁸, clean (`logs/A_M2_d2check_M3_1e-8.log`) | pass (worst ratio 3.5×10⁻¹⁰, midpoint ratio 5.3×10⁻²) | pass |
+| | M = 3, h = 10⁻⁸, secondvar's sign flipped (`logs/A_M2_d2check_M3_1e-8_mut_lin2.log`) | fail (worst ratio 2.7×10⁴, midpoint ratio 4.6×10¹³, exit 1) | fail |
+| | M = 3, h = 10⁻⁸, the chart term of the start data dropped (`_mut_chart.log`) | fail (worst ratio 1.4×10³, midpoint ratio 5.5×10¹³, exit 1) | fail |
 | Krawczyk C0–C8, C6b | M = 1, h = 10⁻⁶ (`logs/A_M2_controls_M1_1e-6.log`) | all as expected (no C8 at M = 1) | as A_M.md §5 |
 | | M = 3, h = 10⁻⁸ (`logs/A_M2_controls_M3_1e-8.log`) | all as expected | as A_M.md §5 |
 | recheck (mpmath) | M = 1, h = 10⁻⁶ (`logs/A_M2_recheck_M1_1e-6.log`) | pass, margins 1.000, 1.000; A ∈ [2.5421480475422, 2.5421480476910] | the same verdict |
@@ -285,12 +299,18 @@ is 3.5×10⁻¹⁰ of its tolerance (6.3×10⁻¹¹ on the h = 10⁻⁶ run).
 | | M = 3, h = 10⁻⁸ (`logs/A_M2_recheck_M3_1e-8.log`) | pass, margins 1.000 (all four); A ∈ [2.7264758856308, 2.7264758856310] | the same verdict |
 | | the same, jump sign flipped (`_mutate.log`) | fail (exit 1) | fail |
 
-**One finding about the D2 control.** Run on the h = 10⁻⁶ box at M = 1, the two mutated runs did *not* fail the D2
-check (`logs/A_M2_d2check_M1_1e-6_mut_lin2.log`, `_w0.log`): there the radius of YℓW(X) (about 20) is as large as the
-second derivatives themselves (at most 18.5), so a containment test cannot see an error of order one. D2 is a test
-only where the radius is small against the entries; at M = 1 that needs a small box (h = 10⁻⁹: radius 0.5, where both
-mutations fire), at M = 3 the h = 10⁻⁸ box already has a relative radius of 10⁻⁴ in the largest entries. The table
-reports the controls on those boxes; the h = 10⁻⁶ results are kept in the logs.
+**The midpoint form of D2.** At M = 1, h = 10⁻⁶ the radius of YℓW(X) (about 20) is as large as the second derivatives
+themselves (at most 18.5), so the containment form cannot see an error of order one: the two mutated runs pass it
+(worst ratios 0.41 and 0.11, `logs/A_M2_d2check_M1_1e-6_mut_lin2.log`, `_w0.log`). The midpoint form leaves the radius
+out and fires on both (ratios 1.9×10¹⁰ and 1.3×10¹⁰, exit 1), while the clean h = 10⁻⁶ run passes it (0.60,
+`logs/A_M2_d2check_M1_1e-6.log`). It compares the midpoint of the enclosure over X with the finite differences at the
+centre, so it applies only where X is small. The clean M = 1, h = 10⁻⁴ box gives 1.0×10² (relative deviation 1.0×10⁻⁸),
+the clean M = 3, h = 10⁻⁶ box 5.2 (`logs/A_M2_d2check_M3_1e-6.log`, exit 1; the entry that sets it is an
+(outer, outer) entry of an inner row, which the chart makes about 0), and the clean M = 5, h = 10⁻⁹ box 0.97. At
+M = 3 the ratio grows with h, 0.053 at h = 10⁻⁸ and 5.2 at 10⁻⁶. The cause of that growth is not established. The
+controls in the table are on boxes where the clean ratio is below 0.6. Scaling the finite differences by 1 + 10⁻⁶
+(`--mutate=fd`, `logs/A_M2_d2check_M{1_1e-9,3_1e-8,5_1e-10}_mutate_fd.log`) fails the midpoint form by 1.0×10⁴, the
+ratio of the shift to the floor, while the containment form still passes: only the midpoint form sees it.
 
 ### 6.4 M = 5
 
@@ -347,11 +367,54 @@ A ∈ [2.7185791892113759, 2.7185791892121089]; with the jump sign flipped (`_mu
 agree with the certified zero within 3× their spread in every coordinate (|difference| ≤ 1.81×10⁻¹¹ in A against a
 spread of 1.7×10⁻¹¹); with them moved by 100× their spread (`--mutate=hier`, `logs/A_M2_hier_M5_1e-10_mutate.log`)
 the check fails (exit 1). On the h = 10⁻¹¹ box statement (a) fails for one solve, as A_M.md §6.3 predicted for boxes
-below 2×10⁻¹¹; (b) holds. **D2** passes on both runs (`logs/A_M2_d2check_M5_1e-10.log`, `_1e-11.log`; worst ratio
-2.6×10⁻⁷ and 1.0×10⁻⁶); there the largest entries, about 3×10²⁴, carry a relative radius of 5×10⁻³, so the check is
-sharp in them. Its control at M = 5: a run with secondvar's sign flipped (`data/A_M2_box_M5_1e-11_mut_lin2.json`,
-h = 10⁻¹¹) fails D2 with a worst ratio of 1.4×10⁴ (`logs/A_M2_d2check_M5_1e-11_mut_lin2.log`, exit 1), while its
-Krawczyk test still passes with margins of at least 0.994 (`logs/A_M2_krawczyk_M5_1e-11_mut_lin2.log`).
+below 2×10⁻¹¹; (b) holds.
+**D2** passes on both runs (`logs/A_M2_d2check_M5_1e-10.log`, `_1e-11.log`; containment worst ratio 2.6×10⁻⁷ and
+1.0×10⁻⁶, midpoint ratio 1.24×10⁻² and 1.55×10⁻²). The independent assembly of `review_M2_d2mid.py`
+(`logs/A_M2_d2mid_M5_1e-10.log`) gives 1.2369×10⁻² on the first. Its controls at M = 5 all exit 1, and the Krawczyk test
+passes on every mutated run:
+
+| mutated run | Krawczyk test, smallest margin | D2 containment form | D2 midpoint form (`review_M2_d2mid.py`) |
+|---|---|---|---|
+| secondvar's sign flipped, h = 10⁻¹¹ (`data/A_M2_box_M5_1e-11_mut_lin2.json`) | passes, 0.994 | fails, 1.4×10⁴ | 2.2×10¹¹ (2.2×10¹¹) |
+| start second derivatives dropped (`--mutate=w0`), h = 10⁻¹⁰ | passes, 0.645 | passes, 0.15 | 2.4×10⁴ (2.4×10⁴) |
+| chart term dropped (`--mutate=chart`), h = 10⁻¹⁰ | passes, 0.417 | passes, 0.19 | 2.5×10⁴ (2.5×10⁴) |
+| finite differences scaled by 1 + 10⁻⁶ (`--mutate=fd`), h = 10⁻¹⁰ | | passes, 2.4×10⁻³ | 1.0×10⁴ |
+
+(Logs: `logs/A_M2_d2check_M5_1e-11_mut_lin2.log`, `logs/A_M2_krawczyk_M5_1e-11_mut_lin2.log`;
+`logs/A_M2_{box,d2check,d2mid,krawczyk}_M5_1e-10_mut_w0.log` and `_mut_chart.log`;
+`logs/A_M2_d2check_M5_1e-10_mutate_fd.log`. The w0 and chart boxes are `I300-dh370/` of the raw-data repository,
+d90f4d91.) So the containment form does not see the w0 and chart errors at M = 5: the mutations widen the shared frame
+of the W columns as much as they move the midpoints (A_M2_review.md issue 1 measured the radii of the inner rows'
+(outer, inner) entries growing from 8×10⁻³ to 2.5×10² and 4×10² times the entries). The midpoint form sees them, at
+2.4×10⁴ and 2.5×10⁴ of its tolerance, and the Krawczyk test does not.
+
+**Where D2 is sharp on the h = 10⁻¹⁰ run** (`review_M2_d2mid.py`, `logs/A_M2_d2mid_M5_1e-10.log`; per block of rows and
+of pairs, the largest over the block's entries). Radius of Yℓ W(X) over |Y D²g̃(0)|, from the finite differences, which
+the containment form needs far below 1:
+
+| rows \ pairs | (o, o) | (o, z3) | (o, z5) | (z3, z3) | (z3, z5) | (z5, z5) |
+|---|---|---|---|---|---|---|
+| outer | 2.1×10³ | 8.4 | 2.1 | 0.35 | 0.046 | 0.025 |
+| harmonic 3 | 3.5×10⁷ | 8.4×10⁻³ | 9.3×10⁻³ | 6.4×10⁻⁴ | 7.2×10⁻⁴ | 8.2×10⁻⁴ |
+| harmonic 5 | 3.1×10⁸ | 7.4×10⁻³ | 8.1×10⁻³ | 5.6×10⁻⁴ | 6.2×10⁻⁴ | 7.0×10⁻⁴ |
+
+and the midpoint ratio |FD − mid| / (3 err + 10⁻¹⁰ |FD|), which must be below 1:
+
+| rows \ pairs | (o, o) | (o, z3) | (o, z5) | (z3, z3) | (z3, z5) | (z5, z5) |
+|---|---|---|---|---|---|---|
+| outer | 1.1×10⁻⁶ | 8.2×10⁻³ | 1.2×10⁻² | 2.8×10⁻³ | 2.1×10⁻⁴ | 7.2×10⁻⁵ |
+| harmonic 3 | 1.0×10⁻⁶ | 9.7×10⁻⁴ | 9.5×10⁻⁴ | 4.1×10⁻⁵ | 2.5×10⁻⁵ | 3.3×10⁻⁵ |
+| harmonic 5 | 9.5×10⁻⁷ | 8.6×10⁻⁴ | 8.4×10⁻⁴ | 3.5×10⁻⁵ | 2.5×10⁻⁵ | 2.9×10⁻⁵ |
+
+The containment form is sharp in the inner rows against every pair with an inner index (radius 5.6×10⁻⁴ to 9.3×10⁻³ of
+the entries, deviations below 10⁻¹³ of them) and in the outer rows against the (z3, z3), (z3, z5) and (z5, z5) pairs
+(0.025 to 0.35). It is blind in the (outer, outer) pairs of every row (radius 2.1×10³, 3.5×10⁷ and 3.1×10⁸ times the
+entries) and in the outer rows' (outer, inner) pairs (8.4 and 2.1). Those blocks contribute at most 3×10⁻⁶ to |K_i|/w_i,
+while the blocks that set the inner margins contribute up to 2.2×10⁻². The midpoint form is sharp wherever 3 err is
+small against the entries, which is every block but the (outer, outer) pairs (3 err / |FD| is 6.8×10³, 9.1×10⁷ and
+8.3×10⁸ there: the entries are the chart's residual, about 0, and the finite differences carry only their noise).
+Neither form tests those pairs; A_M2_review.md §5's independent computation does (its inner rows' (outer, outer)
+entries equal the certificate's midpoints to 10⁻⁷ relative).
 
 **For lemma 6a(M).** The state box at ξ₁ over p(X) is in `data/A_M2_6a_M5_1e-10.json`
 (`python3 certify_M2.py export6a --box=data/A_M2_box_M5_1e-10.json --out=...`; the format of certify_M.py's export,
@@ -370,12 +433,13 @@ and the independent assembly agrees (`logs/A_M2_recheck_M5_1e-9_sub.log`, same m
 inner widths falls outside the operator's image (margins −0.18 in the harmonic-5 rows) because the clean margins there
 are only 0.067. This is C6's known limitation (A_M.md §6.2 records the same at M = 3); C6b, planted at half the clean
 margins, passes. It is recorded, not changed; the h = 10⁻¹⁰ certificate of §6.4, where every control behaves, is the
-one this note states. D2 passes on this run as well (`logs/A_M2_d2check_M5_1e-9.log`, worst ratio 9.9×10⁻⁹).
+one this note states. D2 passes on this run as well (`logs/A_M2_d2check_M5_1e-9.log`, worst ratio 9.9×10⁻⁹, midpoint
+ratio 0.97).
 
 **Why D2 is needed.** The Krawczyk test alone does not see a wrong second derivative when the second-order terms are
 small: on the run with secondvar's sign flipped, the M = 3 test still passes with margins 1.000
 (`logs/A_M2_krawczyk_M3_1e-8_mut_lin2.log`), although the enclosed Y D²g̃ is off by a factor of about two. A wrong
-enclosure can make the test pass; D2 is what rules that out on the runs where it is sharp.
+enclosure can make the test pass; D2 is what rules that out in the blocks where it is sharp (§6.4).
 
 ### 6.6 The start data against the stored runs of the start-value lemma
 
@@ -453,6 +517,7 @@ python3 certify_M2.py krawczyk --box=data/A_M2_box_M5_1e-10.json --shrink --hier
 python3 certify_M2.py krawczyk --box=data/A_M2_box_M5_1e-10.json --hier --mutate=hier                    # must fail
 python3 certify_M2.py controls --box=data/A_M2_box_M5_1e-10.json                                         # exit 0
 python3 certify_M2.py d2check --box=data/A_M2_box_M5_1e-10.json --fd=data/A_M2_fd_M5.json                 # pass
+#   D2's M = 5 controls (--mutate=w0, chart, fd, and the stored lin2 box; must fail): section 5
 python3 certify_M_recheck.py data/A_M2_box_M5_1e-10.json [--mutate]                                       # pass [fail]
 python3 certify_M2.py export6a --box=data/A_M2_box_M5_1e-10.json --out=data/A_M2_6a_M5_1e-10.json        # for lemma 6a(M)
 python3 start_cover_M2.py --rerun                      # section 6.6: COVERED, RERUN: PASS (exit 0); about 1 min
