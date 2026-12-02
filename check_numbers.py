@@ -491,22 +491,32 @@ def formula_table():
 
 @check
 def formula_refit():
-    """README "The formula": a fresh fit stays within 1e-9 of the stored Delta and 1e-8 of the stored gamma on the fitted
-    range and moves Delta(80) by about 1e-7 (0.5e-7 to 2e-7); the items are 1 when true, so a drift of the fit, or of
-    the data behind it, fails them"""
+    """README "The formula": the weighted sum of squares of the stored Delta and gamma formulas on the fitted range
+    4-30.2, that of the exact least-squares minimizer (formula_all.exact_refit: mpmath, 100 digits, no BLAS, so the same
+    on every machine), and the minimizer's distance from the stored formula; the stored fit stops 12 % (Delta) and
+    1.3 % (gamma) above the minimum. The double-precision refit of formula_all.refit_distance stops at a point that
+    depends on the BLAS library, so it is not checked (#183). The planted exact rational fit is recovered to 1e-15 and
+    the exact fit does not depend on its start (1 = yes)"""
     sys.path.insert(0, os.path.join(ROOT, "solver"))
     cwd = os.getcwd()
     os.chdir(os.path.join(ROOT, "solver", "data"))
     try:
         import formula_all
-        r = formula_all.refit_distance()
+        r = formula_all.exact_refit()
+        planted = formula_all.planted_exact()
+        spread = formula_all.exact_restart_spread()
     finally:
         os.chdir(cwd)
-    txt = [("README.md", "the values by 10⁻⁹ on the fitted range and about 10⁻⁷ at\nD = 80"),
-           ("paper/physics/main.tex", "moves the values by $10^{-9}$ on the fitted range and about $10^{-7}$ at $D = 80$")]
-    return [("refit within 1e-9 of the stored Delta on 4-30.2 (1 = yes)", float(r["delta_fit_range"] <= 1e-9), 1, 0.1, txt),
-            ("refit within 1e-8 of the stored gamma on 4-30.2 (1 = yes)", float(r["gamma_fit_range"] <= 1e-8), 1, 0.1, txt),
-            ("refit - stored Delta(80) between 0.5e-7 and 2e-7 in size (1 = yes)", float(0.5e-7 <= abs(r["delta_80"]) <= 2e-7), 1, 0.1, txt)]
+    return [("weighted sum of squares of the stored Delta formula on 4-30.2", r["S_delta_stored"], 0.0496184, 1e-7, []),
+            ("weighted sum of squares of the exact Delta minimizer", r["S_delta_exact"], 0.0444435, 1e-7, []),
+            ("weighted sum of squares of the stored gamma formula on 4-30.2", r["S_gamma_stored"], 2.2424, 1e-4, []),
+            ("weighted sum of squares of the exact gamma minimizer", r["S_gamma_exact"], 2.2128, 1e-4, []),
+            ("exact Delta minimizer - stored Delta, largest on 4-30.2", r["delta_fit_range"], 9.8e-9, 1e-10, []),
+            ("exact Delta minimizer - stored Delta at D = 61", r["delta_61"], 1.76e-7, 1e-9, []),
+            ("exact Delta minimizer - stored Delta at D = 80", r["delta_80"], 3.36e-7, 1e-9, []),
+            ("exact gamma minimizer - stored gamma, largest on 4-30.2", r["gamma_fit_range"], 2.49e-8, 1e-10, []),
+            ("planted exact rational fits recovered to 1e-15 (1 = yes)", float(planted <= 1e-15), 1, 0.1, []),
+            ("exact Delta fit from a start moved by 5 % agrees to 1e-30 (1 = yes)", float(spread <= 1e-30), 1, 0.1, [])]
 
 
 @check
