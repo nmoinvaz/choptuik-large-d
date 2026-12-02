@@ -1,0 +1,123 @@
+import DSS
+
+/-!
+Axioms of the #1135 theorems for row 16 part B of proof/FORMAL.md (§6 of paper/physics: the digamma series, the
+closed form of the F sum, the bound C₂ = 1/40 on the G⁽²⁾ tail and the bound C₃ = 110.3 on the rest) and their
+controls: every theorem of `DSS/DigammaSeries.lean`, `DSS/DarbouxSigmaF.lean`, `DSS/DarbouxSigmaC.lean` and
+`DSS/DarbouxSigmaB.lean`. Run from `lean/` after `lake build`:
+
+    lake env lean review/Axioms1135u.lean
+-/
+
+#print axioms DSS.DigammaSeries.lg_rec
+#print axioms DSS.DigammaSeries.rGamma_diff
+#print axioms DSS.DigammaSeries.lg_diff
+#print axioms DSS.DigammaSeries.lg_deriv_bounds
+#print axioms DSS.DigammaSeries.hasDerivAt_complex_of_real
+#print axioms DSS.DigammaSeries.ne_neg_nat
+#print axioms DSS.DigammaSeries.digamma_ofReal
+#print axioms DSS.DigammaSeries.tendsto_ratio
+#print axioms DSS.DigammaSeries.tendsto_log_sub
+#print axioms DSS.DigammaSeries.tendsto_digamma_sub
+#print axioms DSS.DigammaSeries.partial_sum
+#print axioms DSS.DigammaSeries.norm_term_le
+#print axioms DSS.DigammaSeries.summable_sq
+#print axioms DSS.DigammaSeries.summable_term
+#print axioms DSS.DigammaSeries.isOpen_U
+#print axioms DSS.DigammaSeries.digamma_diffOn
+#print axioms DSS.DigammaSeries.series_diffOn
+#print axioms DSS.DigammaSeries.eq_real
+#print axioms DSS.DigammaSeries.hasSum_digamma
+#print axioms DSS.DigammaSeries.hasSum_digamma_sub
+#print axioms DSS.DigammaSeries.control_digamma_one
+#print axioms DSS.DigammaSeries.control_bound_flip
+#print axioms DSS.DigammaSeries.control_no_compensator
+#print axioms DSS.DarbouxSigmaF.Nj_eq
+#print axioms DSS.DarbouxSigmaF.Dj_eq
+#print axioms DSS.DarbouxSigmaF.symF_ND
+#print axioms DSS.DarbouxSigmaF.sub_qc_ne
+#print axioms DSS.DarbouxSigmaF.Dj_prod
+#print axioms DSS.DarbouxSigmaF.pf_clear
+#print axioms DSS.DarbouxSigmaF.Nj_pf
+#print axioms DSS.DarbouxSigmaF.symF_pf
+#print axioms DSS.DarbouxSigmaF.rc_sum
+#print axioms DSS.DarbouxSigmaF.hasSum_pole
+#print axioms DSS.DarbouxSigmaF.re_J_sub
+#print axioms DSS.DarbouxSigmaF.hasSum_F
+#print axioms DSS.DarbouxSigmaF.control_rc0
+#print axioms DSS.DarbouxSigmaF.control_pole_sign
+#print axioms DSS.DarbouxSigmaF.control_J_one
+#print axioms DSS.DarbouxSigmaC.pabs_nonneg
+#print axioms DSS.DarbouxSigmaC.norm_peval_le
+#print axioms DSS.DarbouxSigmaC.pabs2_nonneg
+#print axioms DSS.DarbouxSigmaC.norm_peval2_le
+#print axioms DSS.DarbouxSigmaC.ne_of_eq'
+#print axioms DSS.DarbouxSigmaC.Q1r_eq
+#print axioms DSS.DarbouxSigmaC.G2r_eq
+#print axioms DSS.DarbouxSigmaC.NGu_x
+#print axioms DSS.DarbouxSigmaC.DGu_x
+#print axioms DSS.DarbouxSigmaC.symG_u
+#print axioms DSS.DarbouxSigmaC.phi_u
+#print axioms DSS.DarbouxSigmaC.Q_u
+#print axioms DSS.DarbouxSigmaC.cast_pred
+#print axioms DSS.DarbouxSigmaC.Q1_u
+#print axioms DSS.DarbouxSigmaC.G2_u
+#print axioms DSS.DarbouxSigmaC.jphi_tendsto
+#print axioms DSS.DarbouxSigmaC.jQ_tendsto
+#print axioms DSS.DarbouxSigmaC.Q1_tendsto
+#print axioms DSS.DarbouxSigmaC.sbp2_tail
+#print axioms DSS.DarbouxSigmaC.DLX_pos
+#print axioms DSS.DarbouxSigmaC.pabs2_le
+#print axioms DSS.DarbouxSigmaC.norm_row0
+#print axioms DSS.DarbouxSigmaC.norm_N2x
+#print axioms DSS.DarbouxSigmaC.re_le_norm'
+#print axioms DSS.DarbouxSigmaC.D2_ge
+#print axioms DSS.DarbouxSigmaC.G2_le
+#print axioms DSS.DarbouxSigmaC.tele
+#print axioms DSS.DarbouxSigmaC.tail_le
+#print axioms DSS.DarbouxSigmaC.sum_rhoG
+#print axioms DSS.DarbouxSigmaC.sum_rhoG_omega
+#print axioms DSS.DarbouxSigmaC.control_D2_factor
+#print axioms DSS.DarbouxSigmaC.control_D2_w0
+#print axioms DSS.DarbouxSigmaC.control_J200
+#print axioms DSS.DarbouxSigmaB.t_zero
+#print axioms DSS.DarbouxSigmaB.t_nonneg
+#print axioms DSS.DarbouxSigmaB.norm_d1p
+#print axioms DSS.DarbouxSigmaB.norm_d1m
+#print axioms DSS.DarbouxSigmaB.norm_lin
+#print axioms DSS.DarbouxSigmaB.norm_s1p
+#print axioms DSS.DarbouxSigmaB.norm_s1m
+#print axioms DSS.DarbouxSigmaB.norm_cj_le
+#print axioms DSS.DarbouxSigmaB.t_prod_le_k
+#print axioms DSS.DarbouxSigmaB.lapse
+#print axioms DSS.DarbouxSigmaB.norm_8
+#print axioms DSS.DarbouxSigmaB.norm_g0_le
+#print axioms DSS.DarbouxSigmaB.norm_g2_le
+#print axioms DSS.DarbouxSigmaB.norm_g_le
+#print axioms DSS.DarbouxSigmaB.ss_term
+#print axioms DSS.DarbouxSigmaB.sd_term
+#print axioms DSS.DarbouxSigmaB.T_eq
+#print axioms DSS.DarbouxSigmaB.t_eq
+#print axioms DSS.DarbouxSigmaB.t_le_ratio
+#print axioms DSS.DarbouxSigmaB.gam_pos
+#print axioms DSS.DarbouxSigmaB.iv_pos
+#print axioms DSS.DarbouxSigmaB.ss_piece
+#print axioms DSS.DarbouxSigmaB.sd_piece
+#print axioms DSS.DarbouxSigmaB.SsR_le
+#print axioms DSS.DarbouxSigmaB.SdR_le
+#print axioms DSS.DarbouxSigmaB.norm_8'
+#print axioms DSS.DarbouxSigmaB.C_le
+#print axioms DSS.DarbouxSigmaB.rest_le
+#print axioms DSS.DarbouxSigmaB.invk_le'
+#print axioms DSS.DarbouxSigmaB.Bx_le_BHi
+#print axioms DSS.DarbouxSigmaB.BHi_800
+#print axioms DSS.DarbouxSigmaB.C3
+#print axioms DSS.DarbouxSigmaB.inv_cube_le
+#print axioms DSS.DarbouxSigmaB.sum_inv_cube
+#print axioms DSS.DarbouxSigmaB.rest_sum
+#print axioms DSS.DarbouxSigmaB.rest_tsum
+#print axioms DSS.DarbouxSigmaB.t_one_zero
+#print axioms DSS.DarbouxSigmaB.control_lapse
+#print axioms DSS.DarbouxSigmaB.control_BHi_1102
+#print axioms DSS.DarbouxSigmaB.control_BHi_400
+#print axioms DSS.DarbouxSigmaB.control_tail
