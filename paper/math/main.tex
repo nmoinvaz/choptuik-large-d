@@ -1986,7 +1986,9 @@ $k = 9$ and are still $160$ at $k = 12$, and would fall below $10^{-6}$ only nea
 
 \subsection{Exponential type}
 The coefficients follow a ratio law, $\sigma_k/\sigma_{k+1} \approx (k + \beta_\star)/\kappa_\star$, with constant increments
-$1/\kappa_\star \approx 0.462 - 0.384\iu$ for $k \ge 8$ (\repo{solver/proof/entire\_cert.py}):
+$1/\kappa_\star \approx 0.462 - 0.384\iu$ for $k \ge 8$ (\repo{solver/proof/entire\_cert.py}); the increments drift past
+$k \approx 12$: the type estimate $|\kappa_{\rm est}| = 1/|\sigma_k/\sigma_{k+1} - \sigma_{k-1}/\sigma_k|$ is $1.70$, $1.81$ and
+$1.93$ at $k = 12$, $16$ and $21$:
 \begin{center}\footnotesize
 \begin{tabular}{cccc}
 \toprule
@@ -1999,7 +2001,7 @@ $\omega/\winf$ & $\kappa_\star$ & type $|\kappa_\star|$ & $\beta_\star$ \\
 \end{tabular}
 \end{center}
 So $|\sigma_k| \approx C|\kappa_\star|^k/\Gamma(k + \beta_\star)$: numerically, $S_1$ is an entire function of $\mathcal A = A^2$ of order $1$ and
-exponential type about $1.67$. At $\winf$, $|\sigma_k|\,\Gamma(k + 4.16)/1.675^k = 27.3$, $26.8$, $26.3$, $25.9$, $25.6$, $25.5$, $25.3$,
+exponential type about $1.67$ on $k \le 12$ (an effective type at intermediate $k$). At $\winf$, $|\sigma_k|\,\Gamma(k + 4.16)/1.675^k = 27.3$, $26.8$, $26.3$, $25.9$, $25.6$, $25.5$, $25.3$,
 $25.1$, $24.9$ for $k = 4$--$12$, which suggests the tail bound $|\sigma_k| \le C\,a_\star^k/\Gamma(k + b_\star)$ with $a_\star = 1.675$,
 $b_\star = 4.16$, $C = 27.3$; it is calibrated on $k \le 12$, not proved, and the coefficients to $k = 22$ exceed it, by
 $2.7\%$ at $k = 22$ (\repo{solver/proof/logs/entire\_cert\_K22.log}), so $a_\star$ and $C$ are effective values at intermediate $k$. The Borel transform $B(t) = \sum_k k!\,\sigma_k\,t^{-k-1}$ has, by

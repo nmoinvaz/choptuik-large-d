@@ -85,8 +85,7 @@ the same data give coefficients 0.7% away, values 9.5×10⁻¹⁰ (Δ) and 6×10
 lower at D = 61 and 1.1×10⁻⁷ lower at D = 80. The valley of the weighted least squares is that flat. The README's
 sentences on the double-double agreement had followed the Mac refit (9.6×10⁻⁸ above D = 30.2) while its table and the
 paper kept the stored fit (5.8×10⁻⁸); they are on the table's numbers again, `check_numbers.py` compares both tables
-to the file (`formula_table`) and checks that a fresh fit stays within 10⁻⁹ of the stored formula on the fitted range
-(`formula_refit`). `python3 ../formula_all.py --refit` from `solver/data` prints the fresh fit and its distance.
+to the file (`formula_table`) and pins the exact minimizer's distance from the stored formula (`formula_refit`). `python3 ../formula_all.py --refit` from `solver/data` prints the fresh fit and its distance.
 One more number followed: the README's agreement of the formula with the pinned runs T73 and T75 (the amber diamonds,
 Δ after one full-system Newton step, 1054 records above D = 67.77, the line `T73 and T75 ... against the formula` that
 `python3 ../plot_delta.py --raw DIR` prints) read 7.4×10⁻⁸, the Mac refit's number (7.35×10⁻⁸); the stored formula

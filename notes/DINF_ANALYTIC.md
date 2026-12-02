@@ -195,7 +195,8 @@ would not give $`\Delta_\infty`$ anyway; it would only make one coefficient of r
 
 The coefficients follow $`\sigma_k \approx C\kappa_\star^k/\Gamma(k + \beta_\star)`$ with
 $`\kappa_\star = 1.279 + 1.081i`$ and $`\beta_\star = 4.16 - 1.60i`$ at $`\omega_\infty`$ (math paper Sec. "Exponential
-type"; D_entire.md §1). So $`S_1`$ is numerically an entire function of $`\mathcal A = A^2`$ of order 1 and type 1.675.
+type"; D_entire.md §1), fitted on k = 6–11. The law drifts past k ≈ 12 (|κ_est| = 1.70, 1.81, 1.93 at k = 12, 16, 21).
+So $`S_1`$ is numerically an entire function of $`\mathcal A = A^2`$ of order 1 and, at intermediate k, type 1.675.
 Three consequences:
 
 - $`S_1(\mathcal A) = (2\pi i)^{-1}\oint B(\zeta)e^{\zeta\mathcal A}\,d\zeta`$ exactly, with

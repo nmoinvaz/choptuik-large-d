@@ -275,10 +275,12 @@ adequate form makes the fit ten times tighter. They reproduce each point within 
 | 30.2 – 67.77, never seen by the fit | ≤ 5.8×10⁻⁸ | ≤ 10⁻¹⁴ (double-double) | ≤ 5×10⁻⁷ up to D = 35.8 | |
 
 The coefficients are the fit of 2026-10-19, kept in `solver/data/formula_coefficients.json`, which every script here
-evaluates (`solver/formula_all.py`). The weighted least squares has a flat valley. Refitted on the same points in
-another environment, the coefficients move by up to 0.7% and the values by 10⁻⁹ on the fitted range and about 10⁻⁷ at
-D = 80 (`python3 ../formula_all.py --refit` from `solver/data` prints the fresh fit and its distance). So the table,
-not a refit, is the formula, and that spread is the extrapolation's own uncertainty.
+evaluates (`solver/formula_all.py`). The weighted least squares has a flat valley, and the stored fit stops in it 12% (Δ) and 1.3% (γ)
+above the minimum of the weighted sum of squares. The exact minimizer (`python3 ../formula_all.py --exact` from
+`solver/data`; mpmath, the same on every machine) differs from the stored Δ by 9.8×10⁻⁹ on the fitted range, 1.8×10⁻⁷
+at D = 61 and 3.4×10⁻⁷ at D = 80, and from the stored γ by 2.5×10⁻⁸ on the fitted range. A double-precision refit
+(`--refit`) stops elsewhere on the valley, at a point that depends on the BLAS library. So the table, not a refit, is
+the formula, and that spread is the extrapolation's own uncertainty.
 
 The shorter forms of the formula for each range of D, and the earlier power series with its table, are in
 [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md).

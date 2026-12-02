@@ -79,5 +79,3 @@ AGENTS.md describes.
   time. Uninstall multidouble first when moving to a new venv.
 - On macOS 27, a release-stripped Rust extension can fail to load with "mis-aligned LINKEDIT string pool". Build with
   `CARGO_PROFILE_RELEASE_STRIP=false`.
-- `check_numbers.py --selftest`'s formula-refit item depends on the BLAS library under numpy, and fails on some
-  machines (#183).
