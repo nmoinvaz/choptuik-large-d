@@ -364,8 +364,8 @@ half-width, rounded up, of the range of the limit over fit choices (variable 1/D
 from D ≥ 10 or 12 to 30.2, χ²/dof ≤ 1). This formula's own limit is a₀ = 1.643898, 4×10⁻⁶ high, which its fitting range
 could not see. The coefficients of one fit are correlated, so they are not physical constants. Only the function is.
 
-**The limit rests on an assumption, which the double-double points now support.** Δ∞ = 1.643893746 holds if Δ(D) is
-analytic in 1/D at D = ∞. That means no half-integer powers $`n^{-1/2}`$, no $`\log n`$, and no new scale far beyond the
+**The limit rests on an assumption, which the double-double points now support.** This Δ∞ holds if Δ(D) is analytic
+in 1/D at D = ∞. That means no half-integer powers $`n^{-1/2}`$, no $`\log n`$, and no new scale far beyond the
 computed range.
 
 The f64 data could not test that. Formulas with those features reproduce every f64 point from D = 4 to 40, fitted and
