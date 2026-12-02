@@ -117,6 +117,37 @@ pub struct Ctx<const B: usize> {
     /// (multishoot's `jacobian` on every thread); c > 0 at most c, the rest of the pool's threads shared among their
     /// series (`form_s::jacobian_sub_s_in`), the same bits
     pub cif: usize,
+    /// The tilted chart of one outward segment (#1153, notes/LOW_D_CONTINUE.md section 3): None, the default, every
+    /// segment marches in x; Some, the segment [xa, xb) marches in xi with x = xi + h(theta) beta(xi) at each grid
+    /// angle (`Tilt`, `taylor_coeffs_tilted`). beta and its slope vanish at both nodes, so the node states, the unknowns
+    /// and every other segment are unchanged; only that segment's Taylor recursion differs.
+    pub tilt: Option<Tilt<B>>,
+}
+
+/// The tilted chart of one outward segment (`Ctx::tilt`): on [xa, xb) the march runs in xi, with
+/// x = xi + h beta(xi), beta = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa), at each grid angle. h and hp = dh/dtheta
+/// are given on the half grid (period pi, as c). The march in x stops where x - c turns zero on an angle (the low-D
+/// family's sonic closing); in xi the p and m equations divide by x -+ c - omega x_theta instead, which h keeps away
+/// from zero. mutate = TILT_MUT_NOCHART drops the chart's term omega x_theta there, the control of the tilted
+/// segment's checks.
+#[derive(Clone)]
+pub struct Tilt<const B: usize> {
+    pub xa: f64,
+    pub xb: f64,
+    pub h: Fl<DV, B>,
+    pub hp: Fl<DV, B>,
+    pub mutate: u8,
+}
+
+/// `Tilt::mutate`: the chart's term omega x_theta dropped from the p and m denominators (the control)
+pub const TILT_MUT_NOCHART: u8 = 1;
+
+impl<const B: usize> Tilt<B> {
+    /// a Taylor step from x0 lies in the tilted segment (steps run outward, from xa up to xb)
+    #[inline(always)]
+    pub fn covers(&self, x0: f64) -> bool {
+        x0 >= self.xa && x0 < self.xb
+    }
 }
 
 /// `Ctx::series_split`: the middle terms of the horizon series' Cauchy sums formed ahead of each jet order, in
@@ -737,6 +768,9 @@ pub fn centre_state<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &F
 /// `TAN_F64`) form it one lane vector at a time (`taylor_coeffs_cols`), bitwise the same.
 #[inline(always)]
 pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
+    if let Some(t) = ctx.tilt.as_ref().filter(|t| t.covers(x0)) {
+        return taylor_coeffs_tilted(ctx, t, x0, omega, w);
+    }
     if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
         taylor_coeffs_cols(ctx, x0, omega, w)
     } else {
@@ -816,6 +850,124 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
         };
         p[k + 1] = ((rp - sp) * iw0).muls(ik1);
         m[k + 1] = ((rm - sm) * iv0).muls(ik1);
+    }
+}
+
+/// the scratch series of the tilted chart past N_AUX: x, x_xi and x_theta at each grid angle, the right sides of the
+/// p and m equations before their factor x_xi, and x - c - omega x_theta, x + c - omega x_theta
+const N_AUX_TILT: usize = N_AUX + 7;
+
+/// the Taylor coefficients in t = xi - xi0 of beta(xi) = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa), a quartic
+fn beta_series(xi0: f64, xa: f64, xb: f64) -> [DD; 5] {
+    let l = DD::from_f64(xb) - DD::from_f64(xa);
+    let s = (DD::from_f64(xi0) - DD::from_f64(xa)) / l;
+    let s2 = s * s;
+    let s3 = s2 * s;
+    let s4 = s2 * s2;
+    let c16 = DD::from_f64(16.0);
+    let l2 = l * l;
+    [
+        c16 * ((s2 - s3.mul_f(2.0)) + s4),
+        c16 * ((s.mul_f(2.0) - s2.mul_f(6.0)) + s3.mul_f(4.0)) / l,
+        c16 * ((DD::ONE - s.mul_f(6.0)) + s2.mul_f(6.0)) / l2,
+        c16 * (s.mul_f(4.0) - DD::from_f64(2.0)) / (l2 * l),
+        c16 / (l2 * l2),
+    ]
+}
+
+/// `taylor_coeffs` on the tilted segment (`Ctx::tilt`, notes/LOW_D_CONTINUE.md section 3): the series in
+/// t = xi - xi0 of the equations in xi,
+///   x c_xi = x_xi G,  x a_xi = x_xi H / 2,
+///   x (x - c - omega x_theta) p_xi = x_xi (G p - c p + (n/2) c (p + m) - omega x p_theta),
+///   x (x + c - omega x_theta) m_xi = x_xi (c m - G m - (n/2) c (p + m) - omega x m_theta),
+/// with x = xi + h beta(xi) a quartic in t at each grid angle and theta derivatives at fixed xi. G and H are those of
+/// the march in x. With h = 0 these are that march's equations (its products in another order, so other bits).
+fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
+    let kt = w.kt;
+    let rate = w.rate;
+    if w.aux.len() < N_AUX_TILT {
+        w.aux.resize(N_AUX_TILT, vec![Fl::<T, B>::zero(); kt + 2]);
+    }
+    let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
+    let [a2, q2, g, h, pth, mth, ww, vv, xs, xi, xt, rps, rms, yw, yv] = &mut w.aux[..N_AUX_TILT] else {
+        unreachable!("fifteen scratch series")
+    };
+    let n1 = dim::<T, B>(ctx) - T::P::one();
+    let nh = dim::<T, B>(ctx).mul_f(0.5);
+    let be = beta_series(x0, t.xa, t.xb);
+    let hh = Fl::<T, B>::cst(&t.h);
+    let hq = Fl::<T, B>::cst(&t.hp);
+    let chart = t.mutate != TILT_MUT_NOCHART;
+    for j in 0..=kt {
+        xs[j] = Fl::zero();
+        xi[j] = Fl::zero();
+        xt[j] = Fl::zero();
+    }
+    // x = xi0 + t + h beta, x_xi = 1 + h beta'(xi), x_theta = hp beta (zero in the control)
+    for j in 0..5.min(kt + 1) {
+        xs[j] = hh.muls(be[j]);
+        if chart {
+            xt[j] = hq.muls(be[j]);
+        }
+    }
+    xs[0] = xs[0].adds(DD::from_f64(x0));
+    if kt >= 1 {
+        xs[1] = xs[1].adds(DD::ONE);
+    }
+    for j in 0..4.min(kt + 1) {
+        xi[j] = hh.muls(be[j + 1].mul_f((j + 1) as f64));
+    }
+    xi[0] = xi[0].adds(DD::ONE);
+    let ix0 = Fl::<T, B>::splat(DD::ONE) / xs[0];
+    let mut iw0 = Fl::<T, B>::zero();
+    let mut iv0 = Fl::<T, B>::zero();
+    for k in 0..kt {
+        a2[k] = cs(a, a, k);
+        q2[k] = cs(p, p, k) + cs(m, m, k);
+        g[k] = (cs(c, a2, k) - c[k]).mulp(n1);
+        h[k] = cs(a, q2, k) + (a[k] - cs(a, a2, k)).mulp(n1);
+        pth[k] = dtau(ctx, &p[k], omega, &rate);
+        mth[k] = dtau(ctx, &m[k], omega, &rate);
+        let xp = cs_range(xs, pth, k, 0, k.min(4));
+        let xm = cs_range(xs, mth, k, 0, k.min(4));
+        let cp = cs(c, p, k);
+        let cm = cs(c, m, k);
+        let cpm = cp + cm;
+        rps[k] = ((cs(g, p, k) - xp) - cp) + cpm.mulp(nh);
+        rms[k] = ((cm - xm) - cs(g, m, k)) - cpm.mulp(nh);
+        let ik1 = recip_int(k + 1);
+        // x c_xi = x_xi G and x a_xi = x_xi H / 2: (k + 1) x_0 c_(k+1) = (x_xi G)_k - sum_{j=1..k} (k + 1 - j) x_j c_(k+1-j)
+        let gx = cs_range(xi, g, k, 0, k.min(3));
+        let hx = cs_range(xi, h, k, 0, k.min(3)).mulf(0.5);
+        let (sc, sa) = if k >= 1 {
+            (
+                cs_w(xs, c, k + 1, 1, k.min(4), |j| (k + 1 - j) as f64),
+                cs_w(xs, a, k + 1, 1, k.min(4), |j| (k + 1 - j) as f64),
+            )
+        } else {
+            (Fl::zero(), Fl::zero())
+        };
+        c[k + 1] = ((gx - sc) * ix0).muls(ik1);
+        a[k + 1] = ((hx - sa) * ix0).muls(ik1);
+        // W = x (x - c - omega x_theta), V = x (x + c - omega x_theta), both with c_k known
+        let ot = xt[k].mul_t(omega);
+        yw[k] = (xs[k] - c[k]) - ot;
+        yv[k] = (xs[k] + c[k]) - ot;
+        ww[k] = cs_range(xs, yw, k, 0, k.min(4));
+        vv[k] = cs_range(xs, yv, k, 0, k.min(4));
+        if k == 0 {
+            iw0 = Fl::<T, B>::splat(DD::ONE) / ww[0];
+            iv0 = Fl::<T, B>::splat(DD::ONE) / vv[0];
+        }
+        let (sp, sm) = if k >= 1 {
+            (cs_w(ww, p, k + 1, 1, k, |j| (k + 1 - j) as f64), cs_w(vv, m, k + 1, 1, k, |j| (k + 1 - j) as f64))
+        } else {
+            (Fl::zero(), Fl::zero())
+        };
+        let rpx = cs_range(xi, rps, k, 0, k.min(3));
+        let rmx = cs_range(xi, rms, k, 0, k.min(3));
+        p[k + 1] = ((rpx - sp) * iw0).muls(ik1);
+        m[k + 1] = ((rmx - sm) * iv0).muls(ik1);
     }
 }
 
@@ -962,6 +1114,10 @@ pub(crate) fn dapply_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x: &Fl<T, B>, j: 
 /// is kept as a series, since a product's order j reads its factors' lower orders. delta is the global's lane, whose
 /// omega = 2 pi / delta is kept likewise. Jet lanes only, at rate zero.
 pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &T, w: &mut Work<T, B>, j: usize) {
+    assert!(
+        ctx.tilt.as_ref().is_none_or(|t| !t.covers(x0)),
+        "taylor_coeffs_at: the tilted segment (Ctx::tilt) has no order-at-a-time form"
+    );
     debug_assert!(T::NJ > 0 && w.rate == Rate::ZERO, "taylor_coeffs_at: jet lanes at rate zero");
     let kt = w.kt;
     if w.aux.len() < N_AUX_AT {
@@ -2048,7 +2204,7 @@ pub(crate) mod ctxfile {
         let l = v[i] as usize;
         let zh = v[i + 1..i + 1 + l].to_vec();
         let zl = v[i + 1 + l..i + 1 + 2 * l].to_vec();
-        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0 };
+        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0, tilt: None };
         assert_eq!(ctx.len(), l);
         (ctx, zh, zl)
     }

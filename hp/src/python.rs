@@ -127,6 +127,11 @@ trait Api: Send + Sync {
     fn set_horizon_relaxed(&mut self, mode: u8);
     /// form S's Jacobian columns of the horizon evaluated at once (Ctx::cif): 0 all, c at most c
     fn set_cols_in_flight(&mut self, c: usize);
+    /// the tilted chart of one outward segment (Ctx::tilt, model::Tilt): None clears it; Some((xa, xb, h hi, h lo,
+    /// hp hi, hp lo, mutate)) with h and hp of length M on the half grid and [xa, xb] two consecutive nodes of an
+    /// outward segment
+    #[allow(clippy::type_complexity)]
+    fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8)>) -> Result<(), String>;
     /// form S's state carried from the last node through xs by Taylor steps, recorded at rec (form_s::path_s_in)
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String>;
     /// form S's J[rows, cols] (form_s::jacobian_sub_s_in), in z's precision
@@ -645,6 +650,27 @@ impl<const B: usize> Api for Ctx<B> {
     fn set_cols_in_flight(&mut self, c: usize) {
         self.cif = c;
     }
+    fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8)>) -> Result<(), String> {
+        let Some((xa, xb, hh, hl, qh, ql, mutate)) = t else {
+            self.tilt = None;
+            return Ok(());
+        };
+        let m = Self::M;
+        if hh.len() != m || hl.len() != m || qh.len() != m || ql.len() != m {
+            return Err(format!("set_tilt: h and hp need {m} values (the half grid), hi and lo"));
+        }
+        let b = (1..self.nodes.len()).find(|&b| self.nodes[b - 1] == xa && self.nodes[b] == xb);
+        match b {
+            None => return Err(format!("set_tilt: [{xa}, {xb}] is not a segment between two consecutive nodes")),
+            Some(b) if self.seg_inward(b) => return Err(format!("set_tilt: segment {b} runs inward; the tilt is outward only")),
+            _ => {}
+        }
+        if mutate > model::TILT_MUT_NOCHART {
+            return Err(format!("set_tilt: mutate must be 0 or 1, not {mutate}"));
+        }
+        self.tilt = Some(model::Tilt { xa, xb, h: Fl::<DV, B>::load(&hh, &hl), hp: Fl::<DV, B>::load(&qh, &ql), mutate });
+        Ok(())
+    }
     fn path_s(&mut self, z: &[&[f64]], xs: &[f64], rec: &[usize]) -> Result<Vec<Vec<f64>>, String> {
         use crate::form_s::path_s_in;
         fs_sizes!(self, 0, |c| match z.len() {
@@ -920,6 +946,7 @@ macro_rules! make_ctx {
                 hmob: 0.0,
                 hrelax: 0,
                 cif: 0,
+                tilt: None,
             }) as Box<dyn Api>, )*
             _ => return Err(PyValueError::new_err("M must be one of 8, 16, 32, 40, 48, 64, 80, 96, 128, 160, 192, 256, 320, 384, 512")),
         }
@@ -1740,6 +1767,35 @@ impl Solver {
     /// tangents while it is set
     fn set_cols_in_flight(&mut self, c: usize) -> PyResult<()> {
         self.api.set_cols_in_flight(c);
+        self.olu = None;
+        Ok(())
+    }
+
+    /// The tilted chart of one outward segment (#1153, notes/LOW_D_CONTINUE.md section 3): on [xa, xb], two
+    /// consecutive nodes, the march runs in xi with x = xi + h(theta) beta(xi), beta = 16 s^2 (1 - s)^2,
+    /// s = (xi - xa)/(xb - xa). h and hp = dh/dtheta are given on the half grid as double-double (hi, lo), length M.
+    /// mutate = 1 drops the chart's term omega x_theta (the control). With no arguments the tilt is cleared and every
+    /// segment marches in x, bit for bit as before. Drops the stored LUs.
+    #[pyo3(signature = (xa=None, xb=None, h_hi=None, h_lo=None, hp_hi=None, hp_lo=None, mutate=0))]
+    #[allow(clippy::too_many_arguments)]
+    fn set_tilt(
+        &mut self,
+        xa: Option<f64>,
+        xb: Option<f64>,
+        h_hi: Option<Vec<f64>>,
+        h_lo: Option<Vec<f64>>,
+        hp_hi: Option<Vec<f64>>,
+        hp_lo: Option<Vec<f64>>,
+        mutate: u8,
+    ) -> PyResult<()> {
+        let t = match (xa, xb, h_hi, h_lo, hp_hi, hp_lo) {
+            (None, None, None, None, None, None) => None,
+            (Some(xa), Some(xb), Some(hh), Some(hl), Some(qh), Some(ql)) => Some((xa, xb, hh, hl, qh, ql, mutate)),
+            _ => return Err(PyValueError::new_err("set_tilt: give all of xa, xb, h_hi, h_lo, hp_hi, hp_lo, or none")),
+        };
+        self.api.set_tilt(t).map_err(PyValueError::new_err)?;
+        self.lu = None;
+        self.qlu = None;
         self.olu = None;
         Ok(())
     }
