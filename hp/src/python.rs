@@ -402,7 +402,7 @@ impl<const B: usize> Api for Ctx<B> {
         let s = if which == 0 {
             model::centre_series(self, &self.fld(zh, zl, 0), &self.fld(zh, zl, 8 * B), omega, &multishoot::Rate::ZERO)
         } else {
-            let prep = model::HPrep::of(model::horizon_lus(self, &self.fld(zh, zl, self.off_ah()), delta, true, DD::ZERO)?);
+            let prep = model::HPrep::of(model::horizon_lus(self, &self.fld(zh, zl, self.off_ah()), delta, true, multishoot::Rate::ZERO)?);
             model::horizon_series(self, &self.fld(zh, zl, self.off_mh()), &self.fld(zh, zl, self.off_ah()), omega, &prep)
         };
         let m = 8 * B;
