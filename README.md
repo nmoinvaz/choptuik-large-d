@@ -653,9 +653,9 @@ the footnotes.
   D = 3 limit.
 - **Large D.** Ecker, Ecker & Grumiller (2026) and Ecker et al. (2026) conjecture Δ → 0 as D → ∞. Bland's 2007 PhD
   thesis (University of Manitoba) hypothesizes Δ∞ = 5/2, which the data exclude (Δ(14) = 2.29 and decreasing). The
-  double-double points give a finite Δ∞ = 1.643893746 if Δ is analytic in 1/D. Up to D = 61 they show no sign of a turn
-  toward 0, but they cannot exclude non-analytic behaviour beyond the data. γ∞ = 1/2 agrees with the conjectures there,
-  and it is not new.
+  double-double points give a finite Δ∞ ([The formula](#the-formula)) if Δ is analytic in 1/D. Up to D = 61 they show
+  no sign of a turn toward 0, but they cannot exclude non-analytic behaviour beyond the data. γ∞ = 1/2 agrees with the
+  conjectures there, and it is not new.
 - **Earlier formulas.** No earlier formula for Δ(D) was found ([notes/LIT_REVIEW.md](notes/LIT_REVIEW.md), addendum).
   - For γ, Bland et al. (2005) fitted γ ≈ 0.466(1 − e^{−0.408 D}) on 3.5 ≤ D ≤ 14, a different form whose limit, 0.466,
     is not 1/2.
