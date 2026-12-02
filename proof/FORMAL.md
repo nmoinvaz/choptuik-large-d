@@ -146,7 +146,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
-| 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$ | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
+| 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$; (3)–(4) the amplitude, label and gravity factors, and the continued fast mode is the inner one times κ^± (1 + r) | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le`, `integral_eq_sub_of_hasDerivAt`, `cpow_def_of_ne_zero` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
 | 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L; the bounds done (#1135): the phase, the transport's cancellation, the Laplace bound and Gronwall with r(0) = 0; not the existence, U's structure or Lemma B6(M) | medium |
 | 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | part A (the identities, the exact split and its cancellation, the r_m bounds, monotonicity and log-convexity, summation by parts): S, done (#1135); part B (the bounds on g_i, the j⁻³ remainder with C₃ at ω∞, the summation-by-parts remainder with C₂ for J ≥ 800, the F sum in closed form by the digamma series): M, done (#1135); C₃ at 0.99, 1 and 1.01 ω∞ for §6.5's rows: S, done (#1135); C₂ below J = 800 and the numerical σ₁ enclosure stay outside | medium: σ₁ feeds route A3 but is not yet a certificate |
@@ -609,13 +609,44 @@ Row 13 is proved in `lean/DSS/LemmaB51.lean` with Mathlib v4.34.1 (#1135), for L
   |r| ≤ 1/(|n||u|²) when also 2|n||u|² ≥ 1. `nwR_sub_ge`: for real n, u > 0 with nu > 1, nw − 1/(2u) ≥ 1/(4nu²), so
   the rate cannot be improved to 1/(n|u|), as the lemma says.
 
-Not proved for row 13: items (3)–(4) of the lemma and the matching factor κ. The identity is stated on the right
-quadrants, the parts of the half planes that reach x > 1. Controls proved false: the upper edge value w − iπ/2
-(`control_up_sign`); one limit of Φ at x > 1 from both sides (`control_no_limit`); and |nw − 1/(2u)| = O(1/(|n||u|))
-on |nu| ≥ 2 (`control_rel_nu`). `review/MustFail1135n.lean` restates all 32 lemmas with breaks under the true proof
-scripts (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound. An independent check in mpmath
-(raw `I1135-mac/row13/check_b51.py`) integrates Φ′ = 1/(x(1 − x²)) along half circles above and below x = 1 and
-evaluates the series and bounds at random complex n and u; it shares only the lemma's text with the Lean proof.
+The identity is stated on the right quadrants, the parts of the half planes that reach x > 1. Controls proved false: the
+upper edge value w − iπ/2 (`control_up_sign`); one limit of Φ at x > 1 from both sides (`control_no_limit`); and |nw −
+1/(2u)| = O(1/(|n||u|)) on |nu| ≥ 2 (`control_rel_nu`). `review/MustFail1135n.lean` restates all 32 lemmas with breaks
+under the true proof scripts (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound. An
+independent check in mpmath (raw `I1135-mac/row13/check_b51.py`) integrates Φ′ = 1/(x(1 − x²)) along half circles above
+and below x = 1 and evaluates the series and bounds at random complex n and u; it shares only the lemma's text with the
+Lean proof.
+
+Items (3)–(4) and the matching factor κ are proved in `lean/DSS/LemmaB51Kappa.lean` (#1135). Inner variables are
+x = √n ξ with n > 0 and Re ξ > 0, z = ξ², t = 1/(nz), and s = ±1 for the upper (lower) quadrant. The fast mode of
+Proposition 3 on 0 < x < 1 is δy = e^{−nΦ}(A − B) and δσ = √n e^{−nΦ}(A + B), with B = (1 − x)/(1 + x) A, A from
+eq:transportsol, q = F² = a + ωΠ′ (a = ⟨F²⟩) and A₀(θ₀) = e^{iμθ₀} e^{Π(θ₀)}, the gauge Ã₀ = e^{iμθ₀}.
+
+- `fast_y`, `fast_sigma`, `yfac_eq`, `yfac_hasSum`, `yfac_sub_le`, `sfac_eq`, item (3): the factors are
+  −2x²/(x² − 1) = −2 Σ_k (nz)^{−k}, with |· + 2(1 + t)| ≤ 4|t|² for n|z| ≥ 2, and −2√n x/(x² − 1) = z^{−1/2} times the
+  first at x = √n ξ.
+- `log_one_sub_sq`, `label_eq`, `gravity_eq`, item (4): for sξ in the upper half plane and n|ξ|² ≥ 2,
+  log(1 − x²) = ln n + 2 log ξ − isπ + log(1 − t), so θ₀ = θ − 2ω log ξ − ω ln n + isπω − ω log(1 − t) and
+  (1 − x²)^a = e^{−isπa} n^a z^a (1 − t)^a.
+- `gauge_integral`, `gauge_exp`, `Yout_eq`, `Sout_eq`: eq:transportsol's integral is
+  −a ln(1 − x²) − (Π(θ₀ + ω ln(1 − x²)) − Π(θ₀)), so on (0, 1) δy and δσ are the closed forms `Gy`, `Gs`, analytic on
+  V; `continuation_Gy`, `continuation_Gs`: every analytic continuation from the real points of a connected open U ⊆ V
+  is `Gy` (`Gs`) on U.
+- `kappa_core`, `kappa_sigma`, `lemmaB51_34`, `lemmaB51_34_sigma`: if n|ξ|² ≥ 2, n|ξ|⁴ ≥ 1 and 3|c| ≤ 2n|ξ|², with
+  c = a − 1 − iμω, the continued δy at x = √n ξ is Y_in κ^s (1 + r) and δσ is Y_in κ^s z^{−1/2} (1 + r), with
+  Y_in = e^{−1/(2z)} z^a e^{Π(θ)} e^{iμ(θ − 2ω log ξ)}, κ^s = −2 e^{−isnπ/2} e^{−isπa} n^{a − iμω} e^{−sπμω} (eq:kappa)
+  and |r| ≤ 1/(n|ξ|⁴) + 3|c|/(n|ξ|²)·(1 + 1/(n|ξ|⁴)). `kappa_small`: for |ξ| ≤ 1 this is at most
+  (1 + 6|c|)/(n|z|²), eq:kappa's O(1/(n|z|²)). `kappa_ne_zero`, `Yin_ne_zero`.
+
+The leading part of r is −c/(nz) − 1/(4nz²), so eq:kappa's O(1/(n|z|²)) needs |z| ≲ 1; past |z| = 1 the error is
+O(1/(n|z|)) (raw `I1135-mac/kappa`, part 4 of `check_kappa.py`). The matching domain has |z| ≤ k₁/ln n, which is inside
+|z| ≤ 1 once ln n ≥ k₁. Controls proved false: the label's half-monodromy +isπ (`control_label_sign`), yfac + 2 =
+O(1/|m|²) (`control_yfac_rate`), Π with a plus sign (`control_gauge`), κ without e^{−sπμω} even with |r| ≤ 1/2
+(`control_kappa_stokes`), κ with e^{+isπa} (`control_kappa_grav`), and log z = 2 log ξ at ξ = −1 (`control_log_sq`).
+`review/MustFail1135z.lean` restates 38 lemmas with breaks under the true proof scripts (45 errors). Every theorem
+uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
+`I1135-mac/kappa/check_kappa.py`) continues δy and δσ by quadrature along polygonal paths to x = √n ξ at 48 points and
+compares with Y_in κ^±; it shares the paper's formulas and the bound's form with the Lean proof, not its closed forms.
 
 Row 14 is proved in `lean/DSS/LemmaB8.lean` with Mathlib v4.34.1 (#1135), for Lemmas B8.1–B8.2 of C_selection §11.
 Σ⁺ = {x : 0 < |x| ≤ R, 0 ≤ arg x ≤ α, |x − 1| ≥ δ/2} with α = π/4 + κ/2, κ ∈ (0, π/4), δ ∈ (0, ¼) and any R, so in
