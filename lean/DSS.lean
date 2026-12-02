@@ -37,6 +37,7 @@ import DSS.LemmaB51
 import DSS.LemmaB8
 import DSS.HeatForm
 import DSS.DarbouxSigma
+import DSS.DarbouxSigmaB
 import DSS.Lambda2Linear
 import DSS.LemmaB6P
 import DSS.Proposition4
