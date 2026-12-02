@@ -140,7 +140,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
 | 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done for Proposition 2 (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, and the selection at x = 0; not Gauss's sum (the first coefficient, which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
-| 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135), with consequences (i) and (iii) and ⟨F²⟩ for (i)'s profile | medium–low |
+| 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135), with consequences (i) and (iii), ⟨F²⟩ for (i)'s profile and (iii) at every WKB order | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; the Gamma ratio's rate O(1/k) with its 1/k term, and step (iv) at leading order; Euler's integral and step (i); Watson's lemma and step (ii); Darboux's theorem and step (iii); not Binet's series of step (iv) | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
@@ -707,8 +707,9 @@ after the proof, "confirms that they enter only at order ε^{3/2}e^{−nΦ}" giv
 in the equations for δp and δm: there they enter at order εe^(−nΦ) (through n·δb·p and n·δc·(p + m), in Q3 and Q4),
 which is what "smaller by 1/n" in the proof says.
 
-Not proved for row 7: the size ε^(3/2)e^(−nΦ) of δb and δc and the orders of the background (inputs here, from the
-equations for b and c and from Proposition 1), the transcription of eq:E3 and eq:E4 (the trusted step), uniformity in
+Not proved for row 7 in this file: the size ε^(3/2)e^(−nΦ) of δb and δc (an input here; `Proposition3Orders.lean`,
+below, proves it from eq:E12 at every WKB order) and the orders of the background (an input, from Proposition 1), the
+transcription of eq:E3 and eq:E4 (the trusted step), uniformity in
 n (the tails are numbers at each point, fixed as n grows), the regularity of a₁ and b₁ in (x, θ) (they are chosen point
 by point; their derivatives enter only Q3 and Q4), and the numbers after the proof (consequences (i) and (iii) are in
 `Proposition3Cons.lean`, below). Controls
@@ -743,8 +744,9 @@ solution as boundedness of the leading-order term at fixed n, while the WKB expa
 Lean statements take the boundedness as their hypothesis. The step also needs n > 2: at n = 2 a bounded fast mode
 allows A₀ ≠ 0 (`control_n2`).
 
-Not proved here: that step, and the factor of about 40 in (i); ⟨F²⟩ = 3.7234 for the paper's profile is proved in
-`Proposition3Mean.lean` (below). For that profile the independent check (raw `I1135-mac/p3c`, numerical evidence) gives
+Not proved here: that step, and the factor of about 40 in (i). `Proposition3Orders.lean` (below) carries (iii) to
+every WKB order, so the step left open is the one from a regular solution to bounded terms of its WKB series.
+⟨F²⟩ = 3.7234 for the paper's profile is proved in `Proposition3Mean.lean` (below). For that profile the independent check (raw `I1135-mac/p3c`, numerical evidence) gives
 ⟨F²⟩ = 3.7234 and the ratio of maxima 41.48, the same as solver/largeD_fast_transport.py, with the factor along
 single characteristics between 21.76 and 41.80 over 64 values of θ₀. Controls proved false: item 2's remainder without
 ω ≠ 0 (`control_w0`) and with the sign of ⟨F²⟩ flipped (`control_exponent_sign`), (iii) at n = 2 (`control_n2`) and the
@@ -771,6 +773,43 @@ F² as written by quadrature, for 30 random trigonometric polynomials, 8 of them
 computes gravity's factor by quadrature in x up to 0.99999 and in u = −ln(1 − x²) up to u = 10⁴ (numerical evidence).
 It shares the definitions of ⟨F²⟩ and of the kernel and the profile's coefficients with the Lean proof, not the
 product-to-sum step, the bound on H(θ) = ∫₀^θ F² − ⟨F²⟩θ or the periodicity argument.
+
+Proposition 3 (iii) at every WKB order is proved in `lean/DSS/Proposition3Orders.lean` with Mathlib v4.34.1 (#1135).
+It keeps every order of h = n^(−1/2): δp = e^(−nΦ) Σⱼ hʲUⱼ(x, θ), and δm, δb, δc the same with Vⱼ, Bⱼ, Cⱼ. At each
+point the background is a series in h with p and m of order h, b = 1 + O(h³) and c = 1 − h²F(θ)²(1 − x²) + O(h³)
+(`Background`), the form of Proposition 1's background. eq:E12 is written with every term on the left, as eq:E3 and
+eq:E4 are.
+
+- `E1`, `E2`, `lin1`, `lin2`, `hasDerivAt_E1`, `hasDerivAt_E2`: eq:E12 and its linearization.
+- `S1_link`–`S4_link`, `S1_map`–`S4_map`, `S3_trunc`: h²e^(nΦ) times each linearized equation is one expression Sᵢ
+  over any commutative ℝ-algebra, with X for h. At real h ≠ 0 it is h² linᵢ at n = 1/h², and for polynomials in h
+  its power series is the polynomial whose value at h is that of the equation.
+- `coeffS1`, `coeffS2`, `coeffS3`, `coeffS4`: once β and γ start at order k, and u and v at an order j > k − 3,
+  order k of S1 is −xΦ′γₖ − βₖ and of S2 is (1 − xΦ′)βₖ. Once u and v start at order j and β and γ at order j + 3,
+  orders j and j + 2 of S3 and S4 are T30, T31, T40 and T41 of `Proposition3.lean` with A = Uⱼ and a₁ = U_{j+2}. The
+  order-1 term of c is 0, so U_{j+1} does not enter.
+- `bc_vanish`, `lowest`: on 0 < x < 1, let a perturbation solve every order (`Solves`) with Uᵢ = Vᵢ = 0 for i < j₀.
+  Then Bₖ = Cₖ = 0 for k ≤ j₀ + 2, so δb and δc are O(h^(j₀+3)e^(−nΦ)), which is ε^(3/2)e^(−nΦ) at j₀ = 0. And
+  V_{j₀} = A(1 − x)/(1 + x) with A = U_{j₀}, and A solves eq:transport.
+- `no_fast_mode`: for continuous F and n > 2, if at every order j the coefficient e^(−nΦ)(Uⱼ − Vⱼ) of hʲ in δp − δm
+  is bounded near x = 0 on every characteristic, then Uⱼ = Vⱼ = Bⱼ = Cⱼ = 0 on 0 < x < 1 for every j.
+
+The statements are about formal series in h at each point. Not proved here: that a solution regular at the centre at
+fixed n has a WKB series whose terms are bounded there (the reading the paper flags, "If the regularity of a solution
+at the centre carries over…"), uniformity in n, the convergence of the series, and that Proposition 1's background
+has the form `Background`. Controls proved false: `no_fast_mode` at n = 2, by the free wave U₀ = x/(1 − x),
+V₀ = x/(1 + x) at F = 0 and ω = 0, which solves every order and has the fast mode 2 (`control_n2`); `no_fast_mode`
+with boundedness at order 0 only, by the same wave at order 1 (`control_order0`); the order-2 coefficient of S3 with
+b = 1 + O(h²) (`control_b2`); and `coeffS2` without p = O(h) (`control_p0`). `review/MustFail1135zr.lean` and `zs`
+restate all 53 theorems that are not controls with breaks under the true proof scripts (26 and 34 errors; the break of
+`wave_solves` ends its script with `convert … using 2`, so that it fails by unsolved goals, not by a timeout). Every
+theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1135zr.lean`). An independent check in sympy
+(raw `I1135-mac/orders/check_orders.py`) linearizes eq:E12–eq:E4 by its own differentiation, inserts sums truncated at
+order 6 about a background of the form above with generic coefficients, and solves order by order at j₀ = 0 and 1: B
+and C vanish to order j₀ + 2 and B_{j₀+3} does not, the order-j₀ system has the null vector (1, (1 − x)/(1 + x)), and
+at order j₀ + 2 the combination (1 + x)δE3 − (1 − x)δE4 is −2/(1 + x) times the defect of eq:transport. The controls'
+waves solve every order, and the identity changes with b = 1 + O(h²). It shares with the Lean proof the transcription
+of eq:E12–eq:E4, eq:Phi and eq:transport, not the power-series algebra, the induction on the order or the proof steps.
 
 Row 10 (a) and (b) are proved in `lean/DSS/Lambda2Mode.lean` with Mathlib v4.34.1 (#1135), for GAMMA.md §4 in the
 variables of GAMMA.md §3 at t = −T: s = T²ξ²/2, e^(2τ) = 1/T², y = √s·Y, σ = √2·s·S.
