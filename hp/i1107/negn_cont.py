@@ -387,8 +387,7 @@ def classify(recs, tail=8):
     recs = [r for r in recs if r.get("zoom", 0) == lev]
     e = np.array([float(mp.mpf(r["e"])) for r in recs])
     D = np.array([float(mp.mpf(r["Delta"])) for r in recs])
-    te = np.array([r["t_e"] for r in recs])
-    s = np.array([r["s"] for r in recs])
+    s = np.array([r.get("s", np.nan) for r in recs])
     out = dict(n=len(recs))
     ch = [i for i in range(1, len(e) - 1) if (e[i] - e[i - 1]) * (e[i + 1] - e[i]) < 0]
     if ch:
@@ -415,17 +414,36 @@ def classify(recs, tail=8):
         out.update(kind="fold", e_star=es, Delta_star=Ds, alpha=alpha, smin_at_fold=float(np.min(smin[sel])),
                    smin_far=float(np.max(smin)))
         return out
-    # no fold: a pole if |Delta| grows; fit 1/Delta linear in e on the last points
+    # no fold: a pole if |Delta| grows; 1/Delta is analytic through a pole, so e* is the root of a quadratic in e
+    # fitted to 1/Delta on the last points (the root nearest the last e)
     sel = slice(max(0, len(e) - tail), len(e))
     if np.abs(D[-1]) > 10 * np.median(np.abs(D)):
-        c = np.polyfit(e[sel], 1.0 / D[sel], 1)
-        es = float(-c[1] / c[0])
+        e0 = e[-1]
+        c = np.polyfit(e[sel] - e0, 1.0 / D[sel], 2 if len(e[sel]) >= 6 else 1)
+        rts = [r.real for r in np.roots(c) if abs(r.imag) <= 1e-9 * max(abs(r.real), 1e-300)]
+        es = float(e0 + min(rts, key=abs)) if rts else float("nan")
         x = np.log(np.abs(es - e[sel]))
         alpha = float(np.polyfit(x, np.log(np.abs(D[sel])), 1)[0])
         out.update(kind="pole", e_star=es, alpha=alpha)
         return out
     out.update(kind="other", e_last=float(e[-1]), Delta_last=float(D[-1]))
     return out
+
+
+def classify_fixed(fr, tr, e_turn=None):
+    """the verdict of a fixed-e march (records fr) and of the arclength turn after it (records tr, empty when there was
+    none): a fold when e reverses in tr (classify on tr alone); otherwise pole or other from the march's points before
+    e_turn (the turn's start) followed by the turn's, so that classify sees the whole growth of |Delta|"""
+    if tr:
+        cl = classify(tr)
+        if cl["kind"] == "fold":
+            return cl
+    if e_turn is not None and tr:
+        sg = np.sign(fr[-1]["e"] - fr[0]["e"]) if len(fr) > 1 else 1.0
+        fr = [r for r in fr if sg * (e_turn - r["e"]) > 0]
+    rs = [dict(e=r["e"], Delta=r["Delta"]) for r in fr] + [dict(e=r["e"], Delta=r["Delta"]) for r in tr
+                                                          if r.get("zoom", 0) == 0]
+    return classify(rs)
 
 
 def fixed_march(newton_fn, predict, pts, e_stop, log, de=1e-3, de_min=1e-6, de_max=5e-3, steps=60, facc=1e-16,
@@ -542,6 +560,7 @@ def planted(which, out_path=None, N=24, path="arc"):
     ds_max = 0.5 if which == "bratu" else 50.0
     if path == "arc":
         recs = br.run(z, e0, ds=0.3, steps=300, sign=1.0, ds_max=ds_max, delta_stop=1e6, stop_after_fold=6)
+        cl = classify(recs)
     else:
         from negn_dd import newton
 
@@ -555,8 +574,12 @@ def planted(which, out_path=None, N=24, path="arc"):
         pts = [(1.0, z)]
         fr, why = fixed_march(newton_fn, predict, pts, 4.0 if which == "bratu" else 12.0, log, de=0.1, de_min=1e-6,
                               de_max=0.3, steps=200, facc=1e-20, delta_stop=1e3)
-        recs = turn(br, pts, why, 1.0, 1.0, steps=300, ds_max=ds_max, delta_stop=1e6, stop_after_fold=6)
-    cl = classify(recs)
+        tr, e_turn = [], None
+        if why == "de_min":  # a fold or a singularity within reach: turn (at a pole the march ends at delta_stop)
+            e_turn = pts[-min(6, len(pts))][0]
+            tr = turn(br, pts, why, 1.0, 1.0, steps=300, ds_max=ds_max, delta_stop=1e6, stop_after_fold=6)
+        cl = classify_fixed(fr, tr, e_turn)
+        cl["why"] = why
     truth = prob.truth()
     cl["truth_e"] = float(truth[0])
     cl["truth_Delta"] = float(truth[1]) if truth[1] is not None else None

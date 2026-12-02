@@ -33,7 +33,7 @@ import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
 import ddarr as Q  # noqa: E402
-from negn_cont import Branch, classify, fixed_march, poly_predict, turn  # noqa: E402
+from negn_cont import Branch, classify, classify_fixed, fixed_march, poly_predict, turn  # noqa: E402
 from negn_dd import TWO_PI, Jac, ProblemDD, load_hp_state, newton  # noqa: E402
 
 mp.mp.dps = 40
@@ -229,8 +229,9 @@ def cmd_neg(a):
 def cmd_fix(a):
     """natural-parameter march in e toward --e_stop (negn_cont.fixed_march: Newton at fixed e, no arclength). The
     predictor is the polynomial in e of degree --pdeg through the last points' unknowns without W, and W is read off
-    the centre series, as in the jump. With --turn, when the march stops at de_min or |Delta| above --delta_stop, the
-    arclength driver takes over from six points back (negn_cont.turn) to turn a fold, and classify gives the verdict."""
+    the centre series, as in the jump. With --turn, when the march stops at de_min (a fold or a singularity within
+    reach), the arclength driver takes over from six points back (negn_cont.turn) to turn a fold; the verdict is
+    negn_cont.classify_fixed's (a march that stops at |Delta| above --delta_stop is judged without the turn)."""
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, a.tag + ".jsonl"))
     iD = prob.iD
@@ -260,7 +261,8 @@ def cmd_fix(a):
         return dict(n=1.0 / e_t, kr=prob.kr)
     fr, why = fixed_march(newton_fn, predict, pts, a.e_stop, log, de=a.de, de_min=a.de_min, de_max=a.de_max,
                           steps=a.steps, facc=a.facc, delta_stop=a.delta_stop, on_point=on_point)
-    if a.turn and why in ("de_min", "delta_stop"):
+    tr, e_b = [], None
+    if a.turn and why == "de_min":
         k = min(6, len(pts))
         e_b = pts[-k][0]
         prob.kr = None
@@ -269,10 +271,11 @@ def cmd_fix(a):
         br = Branch(prob, jac, ES=ES, tol=a.tol, log=log, facc=a.facc)
         br.reform = reform_hook(prob, br)
         sgn = -1.0 if a.e_stop < pts[0][0] else 1.0
-        recs = turn(br, pts, why, sgn, ES, back=k, z_start=z_b, steps=a.steps, zoom=8, stop_after_fold=6,
-                    delta_stop=1e3, out=lambda rec, zz, ee: save_state(a.out, a.tag + "-turn", rec["step"],
-                                                                        rec["zoom"], zz, ee, prob.kr))
-        log(json.dumps(dict(classify=classify(recs))))
+        tr = turn(br, pts, why, sgn, ES, back=k, z_start=z_b, steps=a.steps, zoom=8, stop_after_fold=6,
+                  delta_stop=1e3, out=lambda rec, zz, ee: save_state(a.out, a.tag + "-turn", rec["step"],
+                                                                      rec["zoom"], zz, ee, prob.kr))
+    if a.turn or why == "delta_stop":
+        log(json.dumps(dict(classify=dict(classify_fixed(fr, tr, e_b), why=why))))
     jac.close()
 
 
