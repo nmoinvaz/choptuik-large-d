@@ -261,8 +261,9 @@ phrases), the order-by-order record keeps the twenty-first order's sentences aft
 the four model paragraphs of "Other matter" sit under a details block rather than condensed. Their numbers were checked
 against matter/*.md and the data files on 2026-12-02 (#350): `other_matter_css`, `other_matter_ell` and
 `other_matter_sigma` in check_numbers.py pin 33 of them to their sources; the rest are published values, derived text, or
-have no stored source (listed on #350). Condensing them is a decision for the README's author. Still open from part G: the clean-room run of every command the README quotes
-(notes/REPRODUCTION.md's protocol, a runner task). Done on 2026-11-04: the long lines of the notes and the root
-documents (`wrap_prose.py`, pin-aware; 367 paragraphs, the checks and links intact) and the broken links (the quoted
-reports' root-relative self-links, and the audits' links to the removed combined paper, now at its last commit).
+have no stored source (listed on #350). Condensing them is a decision for the README's author. Still open from part G:
+the clean-room run of every command the README quotes (notes/REPRODUCTION.md's protocol, a runner task). Done on
+2026-11-04: the long lines of the notes and the root documents (`wrap_prose.py`, pin-aware; 367 paragraphs, the checks
+and links intact) and the broken links (the quoted reports' root-relative self-links, and the audits' links to the
+removed combined paper, now at its last commit).
 
