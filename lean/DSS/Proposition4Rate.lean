@@ -23,7 +23,7 @@ paper's s = iμω), α = (1 + s)/2, β = (2 + s)/2 and κ = (1 + 1/ε)/2. This f
    prefactor tends to 2^{−β}, not 1, when Re β ≠ 0 (`control_no_two`).
 
 Not proved here: Binet's series 1 + Σp_jε^j of step (iv) past its leading order, with the Borel radius of its terms;
-steps (i), (ii), (iii) and (v).
+steps (ii), (iii) and (v); step (i) is in `DSS/Proposition4Euler.lean`.
 -/
 
 open Complex Filter Topology Finset Asymptotics
