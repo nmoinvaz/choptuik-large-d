@@ -83,13 +83,23 @@ def horner(S, x, kmax):
 
 
 class ProblemDD:
-    def __init__(self, M=16, kc=160, ks=80, xm=0.59375, kr=None, mutate=None, jP=None):
+    def __init__(self, M=16, kc=160, ks=80, xm=0.59375, kr=None, mutate=None, jP=None, xh=None, nsteps=1, kt=80):
         self.M, self.N = int(M), 2 * int(M)
         self.kc, self.ks = int(kc), int(ks)
         self.xm = float(xm)
-        if mp.mpf(self.xm) * 2 ** 20 != int(mp.mpf(self.xm) * 2 ** 20):
-            raise ValueError("xm must be a multiple of 2^-20, so that 1 - xm is exact")
-        self.uh = 1.0 - self.xm
+        # with xh: the horizon series is summed at xh and carried inward to xm by nsteps Taylor steps of order kt about
+        # regular points (regular_series); the centre series is summed at xm
+        self.xh = None if xh is None else float(xh)
+        self.nsteps, self.kt = int(nsteps), int(kt)
+        for v in (self.xm, self.xh if self.xh is not None else 0.0):
+            if mp.mpf(v) * 2 ** 20 != int(mp.mpf(v) * 2 ** 20):
+                raise ValueError("xm and xh must be multiples of 2^-20, so that 1 - x and the steps are exact")
+        if self.xh is not None:
+            hstep = (self.xh - self.xm) / self.nsteps
+            if not self.xh > self.xm or mp.mpf(hstep) * 2 ** 20 != int(mp.mpf(hstep) * 2 ** 20):
+                raise ValueError("need xh > xm and (xh - xm)/nsteps a multiple of 2^-20")
+            self.xnodes = [self.xh - i * hstep for i in range(self.nsteps + 1)]
+        self.uh = 1.0 - (self.xm if self.xh is None else self.xh)
         self.kr = kr
         self.mutate = mutate
         N, M = self.N, self.M
@@ -350,6 +360,102 @@ class ProblemDD:
                                 (np.abs(S["m"][0][:ks + 1]).T @ uk).max() / max(np.abs(Mf[0]).max(), 1e-300)))
         return P, Mf, c, tail
 
+    def regular_series(self, xa, P0, M0, c0, om, n, eq):
+        """the Taylor series in h = x - xa about a regular point 0 < xa < 1 (x != c) from the values P0, M0, c0 at xa,
+        to order kt: x c_x = G, x(x - c) P_x = ..., x(x + c) M_x = ... as in the module docstring, B order by order from
+        (om D_e - (n - 1) - q_0) B_k = sum_(i >= 1) q_i B_(k-i) (- (n - 1) at k = 0)"""
+        N, kt = self.M, self.kt
+        sh = (kt + 2, N)
+        P, Mf, c, B, R, G, q, p2, m2, S = (Q.zeros(sh) for _ in range(10))
+        Q.put(P, 0, P0)
+        Q.put(Mf, 0, M0)
+        Q.put(c, 0, c0)
+        xs = np.zeros(kt + 2)
+        xs[0], xs[1] = xa, 1.0
+        nm1 = Q.add(n, Q.dd(-1.0))
+        nh = Q.scale(n, 0.5)
+        sgn = -1.0 if self.mutate == "step" else 1.0  # control: the sign of the omega term in the steps
+
+        def XMC(j):
+            return Q.sub(Q.dd(xs[j][:, None]), Q.take(c, j))
+
+        def XPC(j):
+            return Q.add(Q.dd(xs[j][:, None]), Q.take(c, j))
+
+        def A(j):  # (x (x - c))_j = xa (x - c)_j + (x - c)_(j-1)
+            return Q.add(Q.scale(XMC(j), xa), XMC(j - 1))
+
+        def Bq(j):
+            return Q.add(Q.scale(XPC(j), xa), XPC(j - 1))
+
+        A0 = Q.scale(Q.sub(Q.dd(np.full(N, xa)), c0), xa)
+        B0q = Q.scale(Q.add(Q.dd(np.full(N, xa)), c0), xa)
+        ABi = None
+        for k in range(0, kt + 1):
+            Q.put(p2, k, Q.conv(P, P, k, 0, k))
+            Q.put(m2, k, Q.conv(Mf, Mf, k, 0, k))
+            l0 = np.arange(0, k + 1)
+            Sk = Q.add(Q.tsum(Q.mul(XMC(l0), Q.take(p2, k - l0))), Q.tsum(Q.mul(XPC(l0), Q.take(m2, k - l0))))
+            Q.put(S, k, Sk)
+            qk = Q.mul(eq, Sk)
+            if k >= 1:
+                qk = Q.sub(qk, Q.take(q, k - 1))
+            qk = Q.div(qk, Q.dd(xa))  # x q = eq S
+            Q.put(q, k, qk)
+            if k == 0:
+                ABi = inv_dd(Q.sub(Q.sub(Q.mul(om, self.De), Q.mul(nm1, self.I)), Q.diag(qk)))
+                Bk = Q.matvec(ABi, Q.neg(Q.mul(nm1, self.one)))
+                Q.put(B, 0, Bk)
+                Q.put(R, 0, Q.div(self.one, Bk))
+            else:
+                i1 = np.arange(1, k + 1)
+                Q.put(B, k, Q.matvec(ABi, Q.tsum(Q.mul(Q.take(q, i1), Q.take(B, k - i1)))))
+                Q.put(R, k, Q.neg(Q.mul(Q.take(R, 0), Q.tsum(Q.mul(Q.take(B, i1), Q.take(R, k - i1))))))
+            Gk = Q.mul(nm1, Q.sub(Q.conv(c, R, k, 0, k), Q.take(c, k)))
+            Q.put(G, k, Gk)
+            if k == kt:
+                break
+            # c_(k+1) = (G_k - k c_k) / (xa (k + 1))
+            Q.put(c, k + 1, Q.div(Q.sub(Gk, Q.scale(Q.take(c, k), float(k))), Q.dd(xa * (k + 1.0))))
+            cP = Q.conv(c, P, k, 0, k)
+            cM = Q.conv(c, Mf, k, 0, k)
+            cPM = Q.mul(nh, Q.add(cP, cM))
+            xP = Q.scale(Q.take(P, k), xa)
+            xM = Q.scale(Q.take(Mf, k), xa)
+            if k >= 1:
+                xP = Q.add(xP, Q.take(P, k - 1))
+                xM = Q.add(xM, Q.take(Mf, k - 1))
+            rP = Q.add(Q.sub(Q.conv(G, P, k, 0, k), cP), cPM)
+            rP = Q.sub(rP, Q.scale(Q.mul(om, Q.matvec(self.Do, xP)), sgn))
+            rM = Q.sub(Q.sub(cM, Q.conv(G, Mf, k, 0, k)), cPM)
+            rM = Q.sub(rM, Q.scale(Q.mul(om, Q.matvec(self.Do, xM)), sgn))
+            if k >= 1:
+                j = np.arange(1, k + 1)
+                w = Q.dd((k + 1.0 - j)[:, None])
+                rP = Q.sub(rP, Q.tsum(Q.mul(Q.mul(A(j), w), Q.take(P, k + 1 - j))))
+                rM = Q.sub(rM, Q.tsum(Q.mul(Q.mul(Bq(j), w), Q.take(Mf, k + 1 - j))))
+            Q.put(P, k + 1, Q.div(rP, Q.scale(A0, k + 1.0)))
+            Q.put(Mf, k + 1, Q.div(rM, Q.scale(B0q, k + 1.0)))
+        return dict(P=P, M=Mf, c=c)
+
+    def step_in(self, Ph, Mhh, Ch, om, n, eq):
+        """carry (P, M, c) from xh inward to xm through self.xnodes; returns the values at xm and the largest tail
+        (last four terms of a step's sum) and cancellation over the steps"""
+        tail, canc = 0.0, 1.0
+        kt = self.kt
+        for xa, xb in zip(self.xnodes[:-1], self.xnodes[1:]):
+            S = self.regular_series(xa, Ph, Mhh, Ch, om, n, eq)
+            hh = xb - xa
+            vals = [horner(S[f], hh, kt) for f in ("P", "M", "c")]
+            pw = abs(hh) ** np.arange(kt - 3, kt + 1)
+            tail = max(tail, float(max(np.max(np.abs(S[f][0][kt - 3:kt + 1] * pw[:, None])) for f in ("P", "M"))))
+            hk = abs(hh) ** np.arange(kt + 1)
+            for f, v in zip(("P", "M"), vals[:2]):
+                canc = max(canc, float((np.abs(S[f][0][:kt + 1]).T @ hk).max() / max(np.abs(v[0]).max(), 1e-300)))
+            Ph, Mhh, Ch = vals
+        self.tail_r, self.canc_r = tail, canc
+        return Ph, Mhh, Ch
+
     def switch_kr(self, z, e, kr_new):
         """z in the layout of self.kr -> z in the layout of kr_new (the same solution: U_kr_new read off the centre
         series); sets self.kr"""
@@ -375,6 +481,8 @@ class ProblemDD:
         Pc, Mc, Cc, tail_c = self.centre_eval(Sc, self.xm)
         Sh = self.horizon_series(Mh, om, n, eq)
         Ph, Mhh, Ch, tail_h = self.horizon_eval(Sh, self.uh)
+        if self.xh is not None:
+            Ph, Mhh, Ch = self.step_in(Ph, Mhh, Ch, om, n, eq)
         M = self.M
         h = lambda a: (a[0][:M], a[1][:M])  # noqa: E731
         rP = h(Q.sub(Pc, Ph))
@@ -388,7 +496,10 @@ class ProblemDD:
             rows.append(h(Q.scale(Q.sub(Q.mul(Q.mul(c0, krn), W), Sc["res"]), 2.0 ** -self.kr)))
         F = (np.concatenate([r[0] for r in rows]), np.concatenate([r[1] for r in rows]))
         if diag:
-            return F, dict(tail_c=tail_c, tail_h=tail_h, canc_c=self.canc_c, canc_h=self.canc_h)
+            dg = dict(tail_c=tail_c, tail_h=tail_h, canc_c=self.canc_c, canc_h=self.canc_h)
+            if self.xh is not None:
+                dg.update(tail_r=self.tail_r, canc_r=self.canc_r)
+            return F, dg
         return F
 
 
