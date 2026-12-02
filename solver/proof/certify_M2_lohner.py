@@ -32,10 +32,12 @@ in sigma is the recursion's output from (Psi(s), Phi(s) a, Phi(s) b) in (Pt, Vt 
 remainder (the mean of a function with values in a box lies in the box) makes this valid for complex values, as for
 J in certify_M_lohner.LohnerM.
 
-    python3 certify_M2_lohner.py selftest [--mutate=lin2]
+    python3 certify_M2_lohner.py selftest [--mutate=lin2|psiR|remJ|psiR,remJ]
         secondvar against central differences of SysM.lin (M = 1, 3, 5) and its symmetry; one step's H series against
         central differences of the step Jacobian series; one LohnerM2 step's W against central differences of two
-        LohnerM C^1 point steps. --mutate=lin2 (one sign in secondvar flipped) must FAIL.
+        LohnerM C^1 point steps; step halving at M = 1 and 3 (one step of h against 8 of h / 8 from W = 0, every
+        enclosure must overlap). Each mutation must FAIL: lin2 one sign in secondvar flipped; psiR H's Lagrange
+        remainder dropped; remJ the step Jacobian's remainder dropped.
 """
 import json
 import os
@@ -54,7 +56,8 @@ import certify_M_lohner as CL  # noqa: E402
 
 I = CS.I
 pr = CS.pr
-MUTATE = set()          # "lin2": one sign of secondvar flipped (controls)
+MUTATE = set()          # controls: "lin2" one sign of secondvar flipped; "psiR" H's remainder and "remJ" the step
+                        # Jacobian's remainder dropped
 
 
 # ---------------------------------------------------------------- the second derivative of the right-hand side
@@ -325,6 +328,8 @@ class LohnerM2(CL.LohnerM):
         ctrJ = CL.truncate_ctx(ctr, NJ + 2) if NJ < N else ctr
         VR, AR = taylor_VA(s, ctrJ, NJ + 1)
         remJ = hh ** (NJ + 1) * (VR[NJ + 1] * Vt)
+        if "remJ" in MUTATE:
+            remJ = acb_mat(n, n)
         # J0 over the centre set, JX over Y(X)
         _, ctx0 = CL.taylor_Y(s, leg, acb(t0), X0, NJ)
         Vk0, _ = taylor_VA(s, ctx0, NJ)
@@ -338,7 +343,10 @@ class LohnerM2(CL.LohnerM):
         Psi = psi_coeffs(AkX, beta, acb_mat(n, P), NJ)
         betaR = pair_sources(s, ctrJ, VR, Vt * VX, self.pairs, NJ)
         PsiR = psi_coeffs(AR, betaR, Pt, NJ + 1)
-        H = horner(Psi, hh, NJ) + hh ** (NJ + 1) * PsiR[NJ + 1]
+        remH = hh ** (NJ + 1) * PsiR[NJ + 1]
+        if "psiR" in MUTATE:
+            remH = acb_mat(n, P)
+        H = horner(Psi, hh, NJ) + remH
         # Lohner updates (real coordinates), as validated_int.Lohner.step
         J0R, JXR = VI.realify(J0), VI.realify(JX)
         cnew = [acb(v.mid()) for v in phic]
@@ -642,11 +650,66 @@ def check_W_step(verbose=True):
     return contained, worst
 
 
+def _sep(a, b):
+    """largest |mid a - mid b| / (rad a + rad b) over the real and imaginary parts: a and b overlap iff <= 1"""
+    w = 0.0
+    for x, y in ((a.real, b.real), (a.imag, b.imag)):
+        d = abs(x.mid() - y.mid())
+        r = x.rad() + y.rad()
+        w = max(w, float((d / r).mid()) if r > 0 else (0.0 if d == 0 else float("inf")))
+    return w
+
+
+def check_step_halving(M, K=8, NJ=8, verbose=True):
+    """one LohnerM2 step of size h against K steps of h / K from the same set (centre box 1e-30, W = 0): the centre
+    box, V0 and W of the two results must overlap, since both enclose the true flow. NJ is lowered so that the big
+    step's truncation error is far above the rounding: a step with H's remainder (psiR) or the step Jacobian's (remJ)
+    dropped then misses the small steps' flow. W must start at 0: with W != 0 a missing H remainder hides under JX's.
+    M = 1: ray leg h = 2^-10, M = 3: h = 2^-11. Returns (all overlap, largest separation / radii sum)."""
+    ctx.prec = 256
+    s = CS.SysM(M)
+    if M == 1:
+        phi0, r0, h, N = 3 * arb.pi() / 8, "0.1", 2.0 ** -10, 24
+        p = [arb("2.5421480475"), arb("0.7769940136")]
+    else:
+        phi0, r0, h, N = arb(5) / 16 * arb.pi(), "0.0741", 2.0 ** -11, 20
+        p = [arb("2.72647588563088"), arb("1.0156030948577"), arb("0.144419478470077"), arb("0.0110874258881167")]
+    leg = CS.LegM("ray", r0, "0.2", phi0)
+    m = M + 1
+    _, vals, ders = CS.start_series(p, M, r0, phi0, 60 if M == 3 else 40)
+    W0 = CS.W0()
+    c = [acb(v.mid()) for v in vals]
+    cols = [[acb(v.mid()) for v in ders[k]] for k in range(m)]
+    wcol = [W0 if k == 1 else arb(0) for k in range(m)]
+    Wc = [[acb(0) for _ in range(s.nd)] for _ in range(m * (m + 1) // 2)]
+    pdx = [acb(arb(0, 1e-30)) for _ in range(m)]
+    lo1 = start_set2(s, c, W0 * p[1], cols, wcol, Wc, pdx, N, NJ)
+    loK = start_set2(s, c, W0 * p[1], cols, wcol, Wc, pdx, N, NJ)
+    if not (lo1.step(leg, 0.0, h) and all(loK.step(leg, k * h / K, h / K) for k in range(K))):
+        print(f"M = {M}: a step failed (one step or {K} small steps): h = {h:.3e} is too large")
+        return False, float("inf")
+    sets = []
+    for lo in (lo1, loK):
+        X, V0, W = lo.box(), lo.var_box(), lo.W_box()
+        sets.append({"centre": [X[i] for i in range(s.nd)],
+                     "V0": [V0[i, j] for i in range(s.nd) for j in range(m)],
+                     "W": [W[i, q] for i in range(s.nd) for q in range(len(lo.pairs))]})
+    worst = 0.0
+    for key in ("centre", "V0", "W"):
+        w = max(_sep(a, b) for a, b in zip(sets[0][key], sets[1][key]))
+        worst = max(worst, w)
+        if verbose:
+            print(f"M = {M}: step halving (h = {h:.3e}, {K} steps of h / {K}, NJ = {NJ}) {key:6s}: overlap {w <= 1}; "
+                  f"largest |mid difference| / (sum of radii) {w:.2e}")
+    return worst <= 1, worst
+
+
 def selftest():
     e1 = check_secondvar()
     e2 = check_H_series()
     okw, e3 = check_W_step()
-    ok = e1 < 1e-40 and e2 < 1e-20 and okw and e3 < 1e-6
+    okh = [check_step_halving(M)[0] for M in (1, 3)]
+    ok = e1 < 1e-40 and e2 < 1e-20 and okw and e3 < 1e-6 and all(okh)
     print("SELFTEST2 " + ("PASS" if ok else "FAIL"))
     return ok
 
@@ -655,7 +718,7 @@ if __name__ == "__main__":
     args = sys.argv[1:]
     for a in args:
         if a.startswith("--mutate="):
-            MUTATE.add(a.split("=", 1)[1])
+            MUTATE.update(a.split("=", 1)[1].split(","))
     if args and args[0] == "selftest":
         sys.exit(0 if selftest() else 1)
     print(__doc__)

@@ -197,8 +197,11 @@ Every new check has a runnable mutation and the verdict it must give.
 
 | check | control | how to run | expected |
 |---|---|---|---|
-| C² self-test (secondvar vs central differences of lin at M = 1, 3, 5; one step's H series vs central differences of the J series; one C² step's W vs central differences of two C¹ steps) | none | `python3 certify_M2_lohner.py selftest` | PASS |
+| C² self-test (secondvar vs central differences of lin at M = 1, 3, 5; one step's H series vs central differences of the J series; one C² step's W vs central differences of two C¹ steps; step halving at M = 1 and 3: one step of h against 8 of h/8 from W = 0, every enclosure overlaps) | none | `python3 certify_M2_lohner.py selftest` | PASS |
 | | one sign in secondvar flipped | `--mutate=lin2` | FAIL |
+| | H's Lagrange remainder dropped | `--mutate=psiR` | FAIL (step halving only) |
+| | the step Jacobian's remainder dropped | `--mutate=remJ` | FAIL (step halving only) |
+| | both remainders dropped | `--mutate=psiR,remJ` | FAIL (step halving only) |
 | D2: the rigorous Y ℓ W(X) at ξ₁ contains Y D²g̃(0) from the independent finite differences (tolerance: radius + 3× the Richardson error + 10⁻¹⁰ relative) | none | `python3 certify_M2.py d2check --box=... --fd=...` | pass |
 | | a run with secondvar's sign flipped | `box ... --mutate=lin2`, then d2check | fail |
 | | a run with the start values' second derivatives dropped | `box ... --mutate=w0`, then d2check | fail |
@@ -264,8 +267,11 @@ is 3.5×10⁻¹⁰ of its tolerance (6.3×10⁻¹¹ on the h = 10⁻⁶ run).
 
 | check | run | result | expected |
 |---|---|---|---|
-| C² self-test | `logs/A_M2_selftest.log` | PASS (secondvar to 3×10⁻⁴⁵, H series to 4×10⁻⁴⁹, W step to 10⁻¹⁴) | PASS |
-| | `--mutate=lin2` (`logs/A_M2_selftest_mutate_lin2.log`) | FAIL (secondvar off by 0.25–3.3 relative; one step's W not contained) | FAIL |
+| C² self-test | `logs/A_M2_selftest.log` | PASS (secondvar to 3×10⁻⁴⁵, H series to 4×10⁻⁴⁹, W step to 10⁻¹⁴; step halving, largest separation over the radii's sum 6.0×10⁻⁴ at M = 1 and 2.2×10⁻³ at M = 3) | PASS |
+| | `--mutate=lin2` (`logs/A_M2_selftest_mutate_lin2.log`) | FAIL (secondvar off by 0.25–3.3 relative; one step's W not contained; step halving overlaps) | FAIL |
+| | `--mutate=psiR` (`logs/A_M2_selftest_mutate_psiR.log`) | FAIL (step halving: W separated by 1.1×10⁸ at M = 1, 2.4×10⁸ at M = 3; every other check passes) | FAIL |
+| | `--mutate=remJ` (`logs/A_M2_selftest_mutate_remJ.log`) | FAIL (step halving: V0 separated by 2.5×10³⁴ at M = 1, 9.2×10²⁰ at M = 3; every other check passes) | FAIL |
+| | `--mutate=psiR,remJ` (`logs/A_M2_selftest_mutate_psiR_remJ.log`) | FAIL (step halving: V0 2.5×10³⁴, W 9.5×10¹⁶ at M = 1) | FAIL |
 | D2 | M = 1, h = 10⁻⁹, clean (`logs/A_M2_d2check_M1_1e-9_none.log`) | pass (worst ratio 4.8×10⁻¹²) | pass |
 | | M = 1, h = 10⁻⁹, secondvar's sign flipped (`_lin2.log`) | fail (worst ratio 17, exit 1) | fail |
 | | M = 1, h = 10⁻⁹, start second derivatives dropped (`_w0.log`) | fail (worst ratio 4.5, exit 1) | fail |
@@ -411,8 +417,9 @@ All commands from `solver/proof/`, with python-flint 0.9.0, mpmath and numpy; `f
 files. Times are on the Mac with four runs at once.
 
 ```
-python3 certify_M2_lohner.py selftest                  # PASS (secondvar, H series, one C2 step); seconds
+python3 certify_M2_lohner.py selftest                  # PASS (secondvar, H series, one C2 step, step halving); seconds
 python3 certify_M2_lohner.py selftest --mutate=lin2    # must FAIL
+python3 certify_M2_lohner.py selftest --mutate=psiR    # must FAIL (also remJ, psiR,remJ)
 # finite differences of the C1 numerics (independent of the C2 code; 2-3 min per point at M = 5), then combine:
 python3 certify_M2_fd.py run 5 --centre=data/A_M_refine_M5_d.json --use_out --k=K --s=S --delta=D --out=PTS/M5_kK_sS.json
 #   for K = 0..5, S = +1, -1, +2, -2, D = 1e-10 (K = 0, 1), 1e-19 (K = 2, 3), 1e-22 (K = 4, 5); M = 3: centre

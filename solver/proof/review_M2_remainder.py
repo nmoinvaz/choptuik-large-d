@@ -16,7 +16,8 @@ Mutations (applied to every step, by wrapping functions of certify_M2_lohner; th
 
     python3 review_M2_remainder.py [--mutate=psiR|remJ|both] [--h=2^-10] [--K=8] [--NJ=8] [--M=1|3] [--box=1e-12]
                                    [--wscale=1e-2]
-Exit status 0 if every enclosure overlaps, 1 otherwise.
+Exit status 0 if every enclosure overlaps, 1 otherwise. The same check, with the two mutations as flags of the module
+itself, is certify_M2_lohner.py's selftest (check_step_halving).
 """
 import sys
 

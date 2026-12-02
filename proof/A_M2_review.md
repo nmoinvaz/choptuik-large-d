@@ -148,7 +148,7 @@ Ranked by weight. None changes the verdict.
    enclosure must overlap) passes clean at M = 1 and M = 3, and fails by 1.1×10⁸ (M = 1) and 2.4×10⁸ (M = 3) with H's
    remainder dropped, and by 2.5×10³⁴ in V₀ with the Jacobian's remainder dropped. It must start from W = 0. With a
    nonzero start W the missing H remainder hides under JX's remainder (overlap ratio 2×10⁻²). Recommendation: add it
-   to the self-test.
+   to the self-test. The self-test now runs it (`check_step_halving`, A_M2.md §5).
 3. **Where D2 is sharp on the certified run** (low; the documentation). A_M2.md §6.5 says D2 rules out a wrong
    enclosure "on the runs where it is sharp". On the h = 10⁻¹⁰ run it is sharp in the blocks that set the inner
    margins, the inner rows against pairs with an inner index (radius 5.6×10⁻⁴ to 9.3×10⁻³ of the entries, deviations
