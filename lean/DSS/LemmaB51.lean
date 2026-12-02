@@ -23,7 +23,8 @@ w(x) = −½ ln(1 − x⁻²) and u = x²/n. `Phi`, `wC` and `nw` use Mathlib's 
   |r| ≤ 1/(|n||u|²) when also 2|n||u|² ≥ 1. Here n and u are any complex numbers.
 - `nwR_sub_ge`: on the real axis nw − 1/(2u) ≥ 1/(4nu²), so the rate 1/(n|u|²) cannot be improved to 1/(n|u|).
 
-Not proved here: items (3)–(4) of the lemma (the amplitude, label and gravity factors) and the matching factor κ.
+Items (3)–(4) of the lemma (the amplitude, label and gravity factors) and the matching factor κ are proved in
+`DSS/LemmaB51Kappa.lean`.
 
 Controls, false statements proved false: `control_up_sign` (the upper edge value is not w − iπ/2),
 `control_no_limit` (Φ has no single limit at x > 1), `control_rel_nu` (|nw − 1/(2u)| is not O(1/(|n||u|)) on
