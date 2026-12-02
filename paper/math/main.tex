@@ -2023,7 +2023,7 @@ $S^{(3)} = R_J + \sum_{j\ge J}\Delta R_j$ exactly and $\sigma_1 = S^{(3)}/S^{(1)
 \emph{cancellation lemma}, by which the $O(1/j)$ parts of $\Delta R_j$ cancel exactly in two pairs, leaving explicit rational
 functions of $j$ (degree $3$ over $5$, one of them multiplied by a unimodular rotating factor) plus a remainder $r_j$; a
 \emph{remainder bound} $\sup_{j\ge J}j^3|r_j| \le C_3/|\Gamma(\alpha)\Gamma(\beta)|$, with $C_3 = 110.3$ at $\winf$ and
-$J = 800$, from the log-convexity of $|T_l|$ for $l \ge 1$; and \emph{closed-form tail sums} of the rational parts, by partial fractions in digamma and Hurwitz zeta
+$J = 800$, from the log-convexity of $|T_l|$ for $l \ge 1$ (proved in Lean, \repo{lean/DSS/DarbouxSigmaB.lean}); and \emph{closed-form tail sums} of the rational parts, by partial fractions in digamma and Hurwitz zeta
 functions and two summations by parts.
 
 \begin{lemma}[$\sigma_1$; computer-assisted]\label{lem:sigma1}
@@ -2319,7 +2319,7 @@ Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean} & each harmonic separately, not
 Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\
 Lemma~\ref{lem:B51}(1)--(2) & \repo{LemmaB51.lean} & items (3) and (4) are not proved \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
-Lemma~\ref{lem:sigma1}, its tail's identities & \repo{DarbouxSigma.lean} & the remainder bounds and the enclosure itself \\
+Lemma~\ref{lem:sigma1}, its tail's identities and bounds at $\winf$, $J \ge 800$ & \repo{DarbouxSigma.lean}\newline\repo{DarbouxSigmaB.lean}\newline\repo{DarbouxSigmaC.lean}\newline\repo{DarbouxSigmaF.lean}\newline\repo{DigammaSeries.lean} & the enclosure itself; $C_3$ at other $\omega$ \\
 Lemma~\ref{lem:B6p}, its bounds & \repo{LemmaB6P.lean} & the existence of the solution, $U = t^{\mathcal T_0}(I + O(t))$ and the bound on $r'$ \\
 Theorem~\ref{thm:A}, step (iv) & \repo{Krawczyk.lean}\newline\repo{M1capd.lean}\newline\repo{M1arb.lean} & the enclosures of
 $g(\hx)$ and $J(X)$ \\

@@ -228,8 +228,9 @@ the product $`t_lt_{n-l}`$ decreases from both ends toward the middle on $`1\le 
   times its largest term), the far-end terms with i ≤ j, and the non-leading part of $`g_{j+1}`$.
 
 The bound uses $`t_{j-k}/t_{j+1}\le\prod_{q=0}^{k}(j-q+\tfrac12)^{-1}`$, which follows from $`r_m\ge m+\tfrac12`$.
-That makes $`j^3B(j)`$ a rational function of x = 1/j, and its supremum over j ≥ J comes from one interval evaluation
-on x ∈ [0, 1/J]:
+That makes $`j^3B(j)`$ a rational function of x = 1/j. Bounding each factor at its worst end of x ∈ [0, 1/J] gives its
+supremum over j ≥ J (proved in Lean, 110.2554 at J = 800; one interval evaluation in `exact_sigma.remainder_sup` gives
+110.317, the value the σ₁ enclosures use):
 
 ```math
 \sup_{j\ge J}j^3\,\frac{|r_j|}{|K|}\le C_3=110.3\ (\omega_\infty,\ J=800),\qquad \sum_{j\ge J}\frac{|r_j|}{|K|}\le\frac{C_3}{2(J-1)^2} .
@@ -241,8 +242,8 @@ j ≤ 800.
 ### 6.4 The tail sums in closed form
 
 - **The F sum.** Take partial fractions in j. The simple-pole residues sum to zero, which is checked symbolically and
-  is the cancellation of 6.2. So $`\sum_{j\ge J}F(j)=-\sum_pc_p\,(\psi(J-p)-\psi(J))+\sum_{p,k\ge2}c_{p,k}\,\zeta(k,J-p)`$,
-  which is exact in arb.
+  is the cancellation of 6.2. F's five poles are distinct for every real ω, so they are simple and
+  $`\sum_{j\ge J}F(j)=-\sum_pc_p\,(\psi(J-p)-\psi(J))`$, which is exact in arb (proved in Lean).
 - **The ρG sum.** Here $`\rho_{j+1}-\rho_j=\varphi(j)\rho_j`$, with $`\varphi(j)=-i\omega(2j+\tfrac32)/((j+a)(j+b))`$.
   Summation by parts, $`\sum_{j\ge J}\rho_jG_j=-\rho_JQ_J+\sum_{j\ge J+1}\rho_j(Q_{j-1}-Q_j)`$ with $`Q=G/\varphi`$,
   gives a new summand of the same form, smaller by about $`1/(2\omega)`$. After two passes,
