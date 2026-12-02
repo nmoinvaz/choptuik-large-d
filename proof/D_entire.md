@@ -15,7 +15,9 @@ further zeros within |x| ≈ 9; a converged σ₁₃ (to about 10⁻¹⁰) is ne
 
 - **S₁ is (numerically) an entire function of exponential type in x = A².** The ratios obey
   σ_k/σ_{k+1} ≈ (k + β)/κ⋆ with constant increments 1/κ⋆ ≈ 0.462 − 0.384i for k ≥ 8, so
-  κ⋆ ≈ 1.28 + 1.08i: order 1, type |κ⋆| ≈ 1.67, the same at all three ω to 1%.
+  κ⋆ ≈ 1.28 + 1.08i: order 1, type |κ⋆| ≈ 1.67, the same at all three ω to 1%. This holds for k ≤ 12, where it is fitted
+  (k = 6–11). The law drifts past k ≈ 12: |κ_est|, the modulus of 1/increment, is 1.70, 1.81 and 1.93 at k = 12, 16 and
+  21 (section 1), so 1.67 is an effective type at intermediate k.
 - **Its Borel transform has a continuous singular support (an arc), not isolated exponents.** Prony fits of
   k!σ_k as sums of exponentials do not settle: the exponents spread along an arc from about 0.75 + 0.16i to
   κ⋆ ≈ 1.28 + 1.08i. So S₁(x) behaves like a Laplace integral of a density over that arc.
@@ -44,6 +46,12 @@ The ratio law, per ω (complex linear fit for k = 6–11; increments shown for k
 | 0.99 | 0.420−0.394i … 0.459−0.384i | 1.271 + 1.081i | 1.668 | 4.10 − 1.56i |
 | 1.00 | 0.414−0.389i … 0.461−0.384i | 1.279 + 1.081i | 1.675 | 4.16 − 1.60i |
 | 1.01 | 0.406−0.384i … 0.462−0.384i | 1.289 + 1.080i | 1.682 | 4.23 − 1.64i |
+
+The fit window is k = 6–11 and the law holds there. Past k ≈ 12 it drifts: the type estimate
+|κ_est(k)| = 1/|σ_k/σ_{k+1} − σ_{k−1}/σ_k| at ω∞ is 1.70, 1.81 and 1.93 at k = 12, 16 and 21
+(`solver/harmony/stokes/second_zero.py` prints it; `check_numbers.py`, `ratio_law_drift`, recomputes it from
+`solver/inner_amp/scan45J1500/sigF_w1.0000_K45_J1500_p1280.json`). So 1.675 is an effective type at intermediate k, not
+a limit, and the far end of the Borel support lies past it (section 7.4).
 
 A constant increment means k!σ_k grows like κ⋆^k times a power, so |σ_k| ≈ C|κ⋆|^k/Γ(k + β): S₁ is entire of order
 1 and type ≈ 1.67 in x (≈ 6.7 in h = ⟨F²⟩/2 ≈ x/4). By the Pólya representation, an entire function of exponential type is a
@@ -326,7 +334,7 @@ nothing in this section is rigorous.
 These are the Padé poles of $`B(t)=\sum_k k!\,\sigma_k\,t^{-k-1}`$ (as a series in 1/t) with $`0.3\lt|t|\lt 3`$. The
 [5/7] and [6/6] approximants agree to all printed digits, and [7/5] agrees to about 0.03.
 
-| ω/ω∞ | poles t_p ([6/6]) | far end κ⋆ (ratio law) |
+| ω/ω∞ | poles t_p ([6/6]) | far end κ⋆ (ratio law, k = 6–11) |
 |---|---|---|
 | 0.99 | 0.739+0.160i, 0.781+0.370i, 0.853+0.603i, 0.984+0.805i, 1.186+0.997i | 1.271+1.081i |
 | 1.00 | 0.749+0.155i, 0.793+0.360i, 0.863+0.588i, 0.986+0.786i, 1.178+0.975i | 1.279+1.081i |
@@ -348,7 +356,8 @@ The ratio law holds well. For k = 4–12 at ω∞:
 
 So the conjectured tail bound, in the form the brief asks for, is $`|\sigma_k|\le C\,a^k/\Gamma(k+b)`$ with
 a = |κ⋆| = 1.675, b = 4.16 and C = 27.3. It is calibrated on k ≤ 12, not proved. The coefficients to k = 22 exceed
-it, by 2.7% at k = 22 (`solver/proof/logs/entire_cert_K22.log`).
+it, by 2.7% at k = 22 (`solver/proof/logs/entire_cert_K22.log`). The law itself drifts past k ≈ 12 (section 1): |κ_est|
+is 1.70, 1.81 and 1.93 at k = 12, 16 and 21, and 1.675 is an effective type at intermediate k.
 
 ### 7.2 What a Laplace representation would give, rigorously
 

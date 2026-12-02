@@ -24,7 +24,8 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/SOLVER_HP.md", "notes/LOW_D.md", "notes/INNER_STOKES.md", "notes/FORMULA_FORMS.md", "notes/LARGE_D_WALL.md",
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
-                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md")}
+                     "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
+                     "proof/D_entire.md", "notes/HARMONY.md")}
 
 
 def quoted_in(doc, text):
@@ -517,6 +518,24 @@ def formula_refit():
             ("exact gamma minimizer - stored gamma, largest on 4-30.2", r["gamma_fit_range"], 2.49e-8, 1e-10, []),
             ("planted exact rational fits recovered to 1e-15 (1 = yes)", float(planted <= 1e-15), 1, 0.1, []),
             ("exact Delta fit from a start moved by 5 % agrees to 1e-30 (1 = yes)", float(spread <= 1e-30), 1, 0.1, [])]
+
+
+@check
+def ratio_law_drift():
+    """PROOF.md, proof/D_entire.md and notes/HARMONY.md: the ratio law of sigma_k at omega_inf drifts past k = 12. The type
+    estimate |kappa_est(k)| = 1/|sigma_k/sigma_{k+1} - sigma_{k-1}/sigma_k| (solver/harmony/stokes/second_zero.py's
+    1/increment) from the stored sigma_k (solver/inner_amp/scan45J1500, K = 45, J = 1500) is 1.70, 1.81 and 1.93 at
+    k = 12, 16 and 21, so 1.675 is an effective type at intermediate k (#340)"""
+    import mpmath as mp
+    mp.mp.dps = 40
+    d = json.load(open(os.path.join(ROOT, "solver/inner_amp/scan45J1500/sigF_w1.0000_K45_J1500_p1280.json")))
+    sig = [mp.mpc(mp.mpf(a), mp.mpf(b)) for a, b in d["sigma_str"]]
+    est = lambda k: float(abs(1 / (sig[k] / sig[k + 1] - sig[k - 1] / sig[k])))  # noqa: E731
+    txt = [("PROOF.md", "1.70, 1.81 and 1.93 at k = 12, 16 and 21"),
+           ("proof/D_entire.md", "is 1.70, 1.81 and 1.93 at k = 12, 16 and 21"),
+           ("notes/HARMONY.md", "|κ_est| is 1.70, 1.81 and 1.93 at k = 12, 16 and 21")]
+    return [("|kappa_est| at k = 12", est(12), 1.70, 0.01, txt), ("|kappa_est| at k = 16", est(16), 1.81, 0.01, txt),
+            ("|kappa_est| at k = 21", est(21), 1.93, 0.01, txt)]
 
 
 @check
