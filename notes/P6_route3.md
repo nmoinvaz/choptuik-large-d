@@ -384,6 +384,8 @@ increment splits exactly as
 
 with C_λ the exact near-end, far-end, de-mixing and ψ terms of `tail()`, where the cancellations live, and r_j the
 interior convolution terms: Ss and Sd at 3 ≤ i ≤ j, and g_{j+1}'s inner terms 1 ≤ l ≤ j − 1.
+The split is proved in Lean for any inputs and j ≥ 2, and for the three inputs here r_j is `Route3Interior.rint`
+(proof/FORMAL.md row 21, `lean/DSS/Route3Split.lean`).
 
 **Result.** For odd ν ≥ 3 and j ≥ max(2ν, 10) (*certified*):
 
@@ -393,6 +395,8 @@ interior convolution terms: Ss and Sd at 3 ≤ i ≤ j, and g_{j+1}'s inner term
 
 - **How it is certified.** The hand lemmas B1–B4 are *proved* (§10.1). The sups are evaluated in ball arithmetic
   (`route3_bound.py`, python-flint 0.9.0, FLINT 3.6.0, the exact C_λ from sympy 1.14.0).
+- **The bound for the model in Lean.** `Route3Split.lean`'s `tail_split_minus`, `tail_split_zero` and
+  `tail_split_plus` derive it from the certified sups and from B6's W at j₀, which it takes as hypotheses.
 - **Consequence: the Darboux tail beyond j₀ is uniform in ν.** Σ_{j≥j₀} |ΔR_j/K_ν| ≤ C_μ|p| ν/(j₀ − 1) ≤ C_μ|p|/(2 −
   1/3), since j₀ ≥ 2ν and ν ≥ 3.
 - **The families ±1 are bounded through their weight.** Their coefficients grow like ν², but sup ν|ρ^{±1}_{j₀}| ≤
