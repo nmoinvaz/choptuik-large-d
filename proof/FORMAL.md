@@ -141,7 +141,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done for Proposition 2 (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, and the selection at x = 0; not Gauss's sum (the first coefficient, which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135) | medium–low |
-| 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Asymptotics`, Stirling | Watson's lemma, Darboux's method, Euler's integral for ₂F₁ | L–XL | medium; it is "a derivation, not yet a full proof", so the proof would have to be completed first |
+| 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; not steps (i)–(iv) or the O(1/k) rates | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial) | `Matrix.charpoly`, `ring` | nothing | S, done (#1135) | low–medium (already checked in sympy) |
@@ -708,6 +708,67 @@ both bounds in all 48 cases. From r(t₀) = 0, r = W/W(t₀) − 1 with W the so
 QR ≈ −19.39, so that condition has no solution there, and 10⁻⁷ above that QR, sup |r| is 3.0 × 10⁸, past step 4's
 estimate with any C₂ ≤ 2|QR|. It shares only the lemma's equations with the Lean proof, and each of its six mutations
 fails.
+
+Row 8 is proved in `lean/DSS/Proposition4.lean` with Mathlib v4.34.1 (#1135), for the closed forms and the elementary
+analysis of steps (ii), (iii), (v) and (vi) of the proof of Proposition 4 in paper/math, Lemma product, and the
+x-interval of the hypothesis. Here 0 < x < 1, z = x², s ∈ ℂ (the paper's s = iμω), τ_ℓ = Φ − iπ(ℓ + ½), and
+K_ℓ = e^(−(2ℓ+1)iπ(1+s))2^(−s−½) (`Kc`), so the paper's K is K₀/(Γ(α)Γ(β)).
+
+- `w_eq_zero_iff`, `deriv_w_tau`, `exp_two_tau`, `one_sub_exp_eq_zero_iff`: 1 − z + ze^(−2τ) vanishes exactly at the
+  τ_ℓ, each a simple zero with derivative 2(1 − z), and e^(2τ_ℓ) = z/(z − 1); 1 − e^(−2τ) vanishes exactly at τ = iπm
+  (step (ii)).
+- `norm_tau0_lt_pi_iff`, `nearest_inside`, `nearest_outside`: |τ₀| < π exactly when |Φ| < (√3/2)π. Then τ₀ and τ₋₁
+  are the only singular points at the least distance |τ₀|, and for |Φ| > (√3/2)π the nearest are ±iπ, at distance π
+  (step (iii)'s radius).
+- `branch`, `Hg_ray`, `h_limit`: H, written with principal logarithms (`Hg`), is holomorphic on an open set that
+  holds τ > 0 and the segments [0, τ₀) and [0, τ₋₁), so it is H continued along those rays. On them it is the product
+  of the principal branches of its factors, and h_ℓ = lim_(u→1⁻) H(uτ_ℓ)(1 − u)^α is the closed form `hcl`, for
+  ℓ = 0 and ℓ = −1 (step (iii)'s constants).
+- `K_identity`, `term_identity`: x2^(1−β)h_ℓτ_ℓ^(s+½) = K_ℓx²(1 − x²)^(−1−s), so the ℓ-th Darboux term
+  x2^(1−β)h_ℓτ_ℓ^(−k) is K_ℓx²(1 − x²)^(−1−s)τ_ℓ^(−(k+s+½)) (step (vi), for both ℓ).
+- `weight`, `weight_lt_one_iff`, `term_conj`, `neg_one_term_not_small`: for real k the ℓ = −1 term is
+  e^(−2 Im s (π − arg τ₋₁)) times the ℓ = 0 term in modulus, the same factor for every k. The factor is below 1
+  exactly when Im s > 0, the ℓ = −1 term at s̄ is the conjugate of the ℓ = 0 term at s, and the ℓ = −1 term is not
+  O(1/k) times the ℓ = 0 term.
+- `gamma_ratio`: Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) → 1 for Im s ≠ 0, from Mathlib's Gauss product (step (vi),
+  without the rate O(1/k)).
+- `product_lemma`: if c g(k) ≤ |a_k| ≤ C g(k) with g(k) = k!(k + 1)^p/ρ_A^k, and |b_j| ≤ D j!/ρ^j with
+  0 < ρ_A < ρ, then |(ab)_k − b₀a_k| ≤ E|a_k|/k for k ≥ 1 (Lemma product, with its exact factorial growth read as
+  this two-sided bound).
+- `abs_Phi_lt_iff'`, `xm_xp_bounds`: |Φ| < (√3/2)π exactly when x₋ < x < x₊, with x₋ = (1 + e^(√3π))^(−1/2) and
+  x₊ = (1 + e^(−√3π))^(−1/2), and 0.0656 < x₋ < 0.0658, 0.9978 < x₊ < 0.9979.
+
+Findings on the statement (posted on #1135 with proposed text; paper/math and the README state it alike):
+
+- The displayed eq:prop4, the ℓ = 0 term times 1 + O(1/k), is false. The ℓ = −1 term, which the proposition's next
+  sentence mentions, is not O(1/k) relative to it (`neg_one_term_not_small`). With both terms the form is
+  y_k = x²(1 − x²)^(−1−s)Γ(k + s + ½)[Kτ₀^(−(k+s+½)) + K′τ₋₁^(−(k+s+½))](1 + O(1/k)), with
+  K′ = e^(iπ(1+s))2^(−s−½)/(Γ(α)Γ(β)). As numerical evidence, a fit over k = 100–400 recovers both constants, to
+  4.2×10⁻¹⁸ (ℓ = 0) and 2.5×10⁻¹² (ℓ = −1), and k|y_k/(both terms) − 1| ≤ 26.54 for k = 30–400.
+- The relative weights 8×10⁻⁵ (x = 0.5) to 5×10⁻⁸ (x = 0.95) hold for μω > 0. For μω < 0 the factor exceeds 1
+  (`control_mu_neg`): the series at −μ is the conjugate of the series at μ (`term_conj`), so the ℓ = −1 term
+  dominates, and at μ = −1, x = 0.5 the ℓ = 0 term alone misses y_k by a factor of at least 1.089×10⁴.
+- "Equivalently 0.066 < x < 0.998" is off in the third digit at both ends: x₋ = 0.06569 and x₊ = 0.99784
+  (`xm_xp_bounds`), and x = 0.0659 satisfies the hypothesis (`control_interval`).
+- "The measured constant equals K to 1 + 3.65/k" keeps the real part of the Gamma ratio's correction,
+  s(1 − s)/(4k) = (3.652 + 0.956i)/k at μ = 1 (numerical evidence at k = 10⁶; Lean proves only the limit).
+- paper/math's status table and the README's summary table call Proposition 4 proved, while this row and §6's
+  Fidelity row quoted it as "a derivation (not yet a full proof)", a phrase the README no longer contains. With the
+  two-term form, steps (i)–(iv) rest on the theorems listed next, by hand.
+
+Not proved for row 8: Euler's integral (step (i)); Watson's lemma (step (ii)); Darboux's theorem with its O(1/m)
+remainder (step (iii)); Binet's expansion of the prefactor and the radius of its Borel transform (step (iv)); the rate
+O(1/k) of the Gamma ratio. So eq:prop4 itself is not proved in Lean: the file proves the closed forms that step (vi)
+combines and the facts that decide which terms enter. Controls proved false: Lemma product fails at ρ_A = ρ, with
+a_k = b_k = k! (`control_product`); the hypothesis is not 0.066 < x < 0.998, since x = 0.0659 satisfies it
+(`control_interval`); the weight is not below 1 for every imaginary s, since s = −i breaks it (`control_mu_neg`); and
+K₀ with e^(+iπ(1+s)) breaks the ℓ = 0 identity at s = i/2 (`control_K_sign`). `review/MustFail1135t.lean` restates all
+63 theorems other than the controls with breaks under the true proof scripts (80 errors). Every theorem uses only
+propext, Classical.choice and Quot.sound. An independent check in mpmath (raw `I1135-mac/row8/check_p4.py`) continues
+H along the rays with unwrapped logarithms and compares the limit with `hcl`, tests the identities at random complex s
+and k, computes y_k to order 400 at 330 and 400 digits and fits both terms, and tests the interval, the Gamma ratio
+at k = 10⁶ and Lemma product on a planted pair. It shares with the Lean proof the definitions of τ_ℓ, H, h_ℓ and K_ℓ,
+and its eight mutations each fail.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
