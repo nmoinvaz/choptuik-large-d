@@ -191,6 +191,61 @@ of the unstable mode and continuity of λ(D).
 - **Rigor.** The argument inherits the status of Conjecture 1 (gaps (a)–(c) in the README). Given the conjecture, the
   remaining steps are the exact symmetry (§3, symbolic) and the analyticity of the generated perturbation (§4).
 
+### 6.1 Scoping the uniqueness test (#356)
+
+What would make "only" false is a zero of the D = ∞ growth-rate condition with Re λ > 0 besides λ = 2. The τ translation
+λ = 0 is marginal and λ = 1 is the gauge mode; both are exact.
+
+**What exists.**
+- The finite-D count of det M(λ) finds one physical mode besides λ = 0 and the gauge mode at D = 4, 10, 20 and 40, and
+  at D = 30, 45 and 61 (the last at one resolution; [notes/MODE_COUNT.md](notes/MODE_COUNT.md)). From D = 54 the M = 48
+  counts have extra zeros that behave like truncation artifacts (MODE_COUNT.md section 5). That count does not reach D =
+  ∞.
+- At D = ∞ the inner problem has the exact modes λ = 0, 1 and 2 (§3–4; `pert_check2.py`, `pert_check3.py`).
+- `solver/inner_pert/first_order_hier.py` `sch_lam` is the perturbation map S(λ) of the M-harmonic inner model at real
+  λ: the 2 × 2 Schur complement of the multiplier of the harmonic-1 profiles, from deflated jets. Its smaller singular
+  value falls to 5.4×10⁻¹⁰ (M = 3) and 2.0×10⁻⁶ (M = 5) of the larger at λ = 0, and to 8.6×10⁻¹¹ and 1.1×10⁻⁶ at λ = 1,
+  against 3.9×10⁻² at both M for λ = 0.5 (`solver/inner_pert/logs/first_order_hier_M{3,5}_checks.log`). Its zero near 2
+  is λ* = 1.76912, 2.00680 and 1.99967 for M = 1, 3 and 5 (`solver/inner_pert/data/first_order_hier_M*_xi0.2.json`). It
+  is not exactly 2 because the gauge step does not commute with the truncation (notes/FIRST_ORDER.md section 4).
+- Nothing scans S(λ) away from λ = 0, 1 and 2. The D = ∞ box counts of the continuously self-similar models (#770, #781;
+  [matter/CSS_STABILITY.md](matter/CSS_STABILITY.md) 1.4–1.6) solve other equations.
+
+**First test: a real-axis scan of S(λ) at M = 3 and 5.** At each M, evaluate `sch_lam` on the stored zero (`x` of the
+JSON above) on λ = 0.05 to 12 in steps of 0.1, which is the reach of the D = 61 count, and keep det S and the ratio ρ =
+σ_min/σ_max. The reading rule, fixed before the run:
+- A grid interval holds a zero candidate when det S changes sign in it, or when ρ < 10⁻³ at a grid point. Candidates are
+  refined by secant to |Δλ| < 10⁻⁶. A sign change through a divergence of |det S| is a pole, not a zero.
+- Expected: exactly two candidates at each M, λ = 1 and λ*(M), with ρ at the refined candidate (λ = 1 to
+  |Δλ| < 10⁻⁶) below 10⁻⁵, as in the checks above.
+- **Falsified** if a third candidate appears at both M within 0.05 in λ. That is a second real growth rate of the
+  truncated D = ∞ model. It then needs the M = 7 model (notes/FIRST_ORDER.md section 7, open) before it is read as the
+  untruncated mode's.
+- A third candidate at one M only reads as a truncation artifact, as in MODE_COUNT.md section 5, and is reported.
+- If exactly two appear at both M, the claim stands for real λ in (0.05, 12) in the M = 3 and 5 models. That is
+  *numerical evidence*, truncated, and it does not decide the claim for complex λ.
+
+**Controls.** The exact modes λ = 0 and 1 are in every run. For a planted zero, multiply the first row of S by (λ − p)
+on the stored evaluations (no new evaluation, as `--evlog` in `solver/matter/css_inf_count.py`): zeros at p = 3.10, 3.20
+and 7.77 must be found with the two true ones, five candidates in all. The mutation is `--coarse`, a step of 0.5 with
+the ρ test off: the pair at 3.10 and 3.20 then shares one interval and cancels in sign, three candidates are found, and
+the run must exit 1. A pair closer than the step is found by the ρ test only, and only if it dips below 10⁻³. The scan
+has no control for a zero it cannot see, so the limits below stand.
+
+**What the scan cannot see.**
+- **Complex λ.** S is a real map of real profiles. A complex scan needs complex profiles and the harmonics e^{iνθ}
+  shifted by λ + iνω, then a winding count on a box, as `solver/matter/css_inf_count.py` does for the entire Stokes-jump
+  determinant of the κ = 0 model. `series_pert` takes complex λ, but the deflated jets and `pert_matrix` are real. New
+  code, cost unknown, at least 2 days. Do it only if the real scan finds exactly two.
+- **The outer region.** The inner problem assumes the outer region contributes only invertible factors
+  (notes/FIRST_ORDER.md sections 3 and 7). A mode that lives in the outer region shows only in a finite-D count, which
+  is unresolved past D 54.
+- **Non-spherical modes.** The ℓ = 1 multiplet (#1025) is another sector.
+
+**Cost of the first test:** about 24 s (M = 3) and 45 s (M = 5) per evaluation on the machine that wrote the checks
+logs, so 120 points take about 50 min and 1.5 h on one thread, plus refinement and the planted runs on the stored
+evaluations. The driver is about 40 lines around `sch_lam`. Status: a plan, not a result.
+
 ## 7. Scripts
 
 | Script | What it does | Time |
