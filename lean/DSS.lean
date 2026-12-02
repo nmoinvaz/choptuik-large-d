@@ -49,6 +49,7 @@ import DSS.Route3Split
 import DSS.Route3W
 import DSS.Route3Sup
 import DSS.Route3SupG
+import DSS.Route3SupMinus
 import DSS.DigammaSeries
 import DSS.DarbouxSigmaF
 import DSS.DarbouxSigmaC
