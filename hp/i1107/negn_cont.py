@@ -121,16 +121,24 @@ class Branch:
 
     @staticmethod
     def tangent(J, t_prev=None, sign=1.0):
-        A = J[0]
-        _, s, vt = np.linalg.svd(A)
-        t = vt[-1]
-        if t_prev is not None:
-            if np.dot(t, t_prev) < 0:
-                t = -t
-        elif t[-1] * sign < 0:
+        """unit tangent from the bordered system [F_z F_e; r] t = [0; 1] in double-double, r the previous tangent (or
+        the e direction): an f64 null vector would carry eps s_max / s_min of the weak directions (6% at M 16)"""
+        nz1 = J[0].shape[1]
+        if t_prev is None:
+            r = np.zeros(nz1)
+            r[-1] = 1.0
+        else:
+            r = np.asarray(t_prev, float)
+        B = (np.vstack([J[0], r[None, :]]), np.vstack([J[1], np.zeros((1, nz1))]))
+        rhs = (np.zeros(nz1), np.zeros(nz1))
+        rhs[0][-1] = 1.0
+        tt = Q.solve(B, rhs)
+        t = tt[0] + tt[1]
+        t = t / np.linalg.norm(t)
+        if t_prev is None and t[-1] * sign < 0:
             t = -t
-        sz = np.linalg.svd(A[:, :-1], compute_uv=False)
-        return t, float(sz[-1]), float(s[-2]) if len(s) > 1 else 0.0
+        sz = np.linalg.svd(J[0][:, :-1], compute_uv=False)
+        return t, float(sz[-1]), float(sz[-2]) if len(sz) > 1 else 0.0
 
     def resid(self, y):
         z = (y[0][:-1], y[1][:-1])
@@ -229,7 +237,7 @@ class Branch:
                 if y_new is not None:
                     y = y_new
                     Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
-                    t, smin_z, s2 = self.tangent(Jf, None, np.sign(t[-1]))
+                    t, smin_z, s2 = self.tangent(Jf, t, np.sign(t[-1]))
             t_prev = t
             Jb = self.border(Jf, t)
             while True:
