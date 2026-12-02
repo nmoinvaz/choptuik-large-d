@@ -99,8 +99,8 @@ can be posed in any number $D = n + 2$ of spacetime dimensions, with $n$ enterin
 review~\cite{GundlachReview2025} for the physics.
 
 This paper is about the limit $n \to \infty$. In the companion paper~\cite{companion} the critical solution is
-computed up to $D = 61$, and the echo period approaches a finite limit, $\Dinf = 1.643893746$ if $\Delta$ is analytic in $1/D$
-(Section~\ref{sec:numbers}).
+computed up to $D = 61$, and by full solves to $D = 2\times10^4$, and the echo period approaches a finite limit,
+$\Dinf = 1.643893746$ if $\Delta$ is analytic in $1/D$ (Section~\ref{sec:numbers}).
 The questions here are mathematical. Why does the expansion of the equations in powers of $1/n$ not determine $\Dinf$?
 What does? And what can be proved about it?
 
@@ -241,7 +241,9 @@ exact symmetry $m(x) = p(-x)$.
 The companion paper~\cite{companion} computes the critical solution at 857 values $8.25 \le D \le 61.03$ in
 double-double arithmetic~\cite{Dekker1971}. If $\Delta$ is analytic in $1/D$, which held-out tests there support but do not prove,
 $\Dinf = 1.643893746$ and $2\pi/\Dinf = 3.82213590$, to about $10^{-8}$ (an estimator range rather than a calibrated
-error; its construction is described there). The growth rate $\lambda$ of the unstable mode, $\lambda = 1/\gamma$
+error; its construction is described there). Full solves of the whole system at $250 \le D \le 8000$ give, under the
+same assumption, $\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24}$ (a spread over fit choices times a factor
+calibrated on planted truths, not a bound), inside that bar. The growth rate $\lambda$ of the unstable mode, $\lambda = 1/\gamma$
 with $\gamma$ the critical exponent of the black-hole radius, $r_{\rm BH} \propto (p - p^*)^{\gamma}$~\cite{KoikeHaraAdachi1995},
 tends to $2$: free fits in $1/n$ put $\lambda_\infty = 2$ to about $10^{-6}$. The time profile at the centre,
 $F_n(\theta) = \sqrt n\,\partial_x p(0, \theta)$, converges as $D$ grows: its first harmonic extrapolates to about $2.72$,
@@ -2346,8 +2348,8 @@ Lemma~\ref{lem:B51} & \repo{LemmaB51.lean}\newline\repo{LemmaB51Kappa.lean} & th
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
 Lemma~\ref{lem:sigma1}, its tail's identities and bounds at $\winf$, $J \ge 800$ & \repo{DarbouxSigma.lean}\newline\repo{DarbouxSigmaB.lean}\newline\repo{DarbouxSigmaC.lean}\newline\repo{DarbouxSigmaF.lean}\newline\repo{DigammaSeries.lean} & the enclosure itself; $C_3$ at other $\omega$ \\
 Lemma~\ref{lem:B6p}, its bounds & \repo{LemmaB6P.lean} & the existence of the solution, $U = t^{\mathcal T_0}(I + O(t))$ and the bound on $r'$ \\
-Theorem~\ref{thm:A}, step (iv) & \repo{Krawczyk.lean}\newline\repo{M1capd.lean}\newline\repo{M1arb.lean} & the enclosures of
-$g(\hx)$ and $J(X)$ \\
+Theorem~\ref{thm:A}, step (iv), at $M = 1$, $3$ and $5$ & \repo{Krawczyk.lean}\newline\repo{M1capd.lean}\newline\repo{M1arb.lean}\newline\repo{KrawczykN.lean}\newline\repo{M3cert.lean}\newline\repo{M5cert.lean} & the enclosures of
+$g(\hx)$ and $J(X)$; at $M = 3$ and $5$ also the products $Y g$ and $Y\,Dg$, formed in ball arithmetic \\
 \bottomrule
 \end{tabular}
 \end{center}
