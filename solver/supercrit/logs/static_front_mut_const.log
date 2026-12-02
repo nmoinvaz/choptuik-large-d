@@ -1,0 +1,29 @@
+Part A: the reduced layer (k = kt/sqrt(n))
+      k        Y_s          Y_inf       d_inf      d_inf/k   1-1/b behind   max d     xi_front-xi_s  Y chi/(sqrt2 k) at chi=30
+    0.0001  2.000000e-04  2.145094e-02  2.300914e-04  2.300914  0.000230     2.3009e-04  -2.5007e+07     1.000000
+     0.001  1.999996e-03  6.783192e-02  2.302585e-03  2.302585  0.002297     2.3026e-03  -2.5070e+05     1.000000
+      0.01  1.999600e-02  2.144457e-01  2.319347e-02  2.319347  0.022668     2.3193e-02  -2.5659e+03     1.000000
+      0.03  5.989239e-02  3.712360e-01  7.070807e-02  2.356936  0.066039     7.0708e-02  -2.9746e+02     1.000000
+       0.1  1.961538e-01  6.770958e-01  2.492294e-01  2.492294  0.199506     2.4923e-01  -2.9294e+01     1.000000
+       0.3  5.205882e-01  1.178584e+00  8.745307e-01  2.915102  0.466533     8.7453e-01  -3.3405e+00     1.000000
+       0.5  7.500000e-01  1.549417e+00  1.700347e+00  3.400693  0.629677     1.7003e+00  -1.0540e+00     0.999999
+         1  1.200000e+00  2.404715e+00  4.891327e+00  4.891327  0.830259     4.8913e+00  -1.5111e-01     0.999998
+         2  2.117647e+00  4.235508e+00  1.696976e+01  8.484882  0.944351     1.6970e+01  -1.3487e-02     0.999990
+         3  3.081081e+00  6.162192e+00  3.698631e+01  12.328769  0.973675     3.6986e+01  -2.8847e-03     0.993548
+        10  1.002494e+01  2.004988e+01  4.009988e+02  40.099875  0.997512     4.0100e+02  -2.4837e-05     0.970155
+   A: d_inf/k at k = 1e-4 = 2.300914 vs 1.62686 -> FAIL
+Part B: the exact CSS equations at kappa = k sqrt(n), from the sonic point
+   k = 0.5, n =   400: m_s = -7.071068, kappa/sqrt(n) at the outer end 0.5000000000, u_inf/n = 1.075808 vs d_inf = 1.700347: rel -3.673e-01;  first layer 0.813430: rel +3.226e-01;  E2 residual 2.8e-16
+   k = 0.5, n =  1600: m_s = -14.142136, kappa/sqrt(n) at the outer end 0.5000000000, u_inf/n = 1.074664 vs d_inf = 1.700347: rel -3.680e-01;  first layer 0.813430: rel +3.212e-01;  E2 residual 2.7e-16
+   k = 0.5, n =  6400: m_s = -28.284271, kappa/sqrt(n) at the outer end 0.5000000000, u_inf/n = 1.074378 vs d_inf = 1.700347: rel -3.681e-01;  first layer 0.813430: rel +3.208e-01;  E2 residual 2.5e-16
+   k = 1.0, n =   400: m_s = -14.142136, kappa/sqrt(n) at the outer end 1.0000000000, u_inf/n = 2.811649 vs d_inf = 4.891327: rel -4.252e-01;  first layer 1.626860: rel +7.283e-01;  E2 residual 5.1e-16
+   k = 1.0, n =  1600: m_s = -28.284271, kappa/sqrt(n) at the outer end 1.0000000000, u_inf/n = 2.810913 vs d_inf = 4.891327: rel -4.253e-01;  first layer 1.626860: rel +7.278e-01;  E2 residual 5.1e-16
+   k = 1.0, n =  6400: m_s = -56.568542, kappa/sqrt(n) at the outer end 1.0000000000, u_inf/n = 2.810730 vs d_inf = 4.891327: rel -4.254e-01;  first layer 1.626860: rel +7.277e-01;  E2 residual 5.1e-16
+   k = 2.0, n =   400: m_s = -28.284271, kappa/sqrt(n) at the outer end 2.0000000000, u_inf/n = 8.941998 vs d_inf = 16.969763: rel -4.731e-01;  first layer 3.253720: rel +1.748e+00;  E2 residual 5.5e-16
+   k = 2.0, n =  1600: m_s = -56.568542, kappa/sqrt(n) at the outer end 2.0000000000, u_inf/n = 8.941708 vs d_inf = 16.969763: rel -4.731e-01;  first layer 3.253720: rel +1.748e+00;  E2 residual 5.1e-16
+   k = 2.0, n =  6400: m_s = -113.137085, kappa/sqrt(n) at the outer end 2.0000000000, u_inf/n = 8.941635 vs d_inf = 16.969763: rel -4.731e-01;  first layer 3.253720: rel +1.748e+00;  E2 residual 8.4e-16
+   B k = 0.5: |rel| falls like n^0.001, 3.681e-01 at n = 6400 -> FAIL
+   B k = 1.0: |rel| falls like n^0.000, 4.254e-01 at n = 6400 -> FAIL;  control (first layer) off by 0.728 -> fires
+   B k = 2.0: |rel| falls like n^0.000, 4.731e-01 at n = 6400 -> FAIL;  control (first layer) off by 1.748 -> fires
+FAIL (mutation: const)
+exit 1

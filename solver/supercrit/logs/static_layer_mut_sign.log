@@ -1,0 +1,22 @@
+Part 1: leading order in nu = n^{-1/2}, and the order at which tau-derivatives enter
+   A: leading coefficient (nu^-2) minus the reduced equation: 0
+      tau-derivatives at leading order: none
+   B: leading coefficient (nu^-2) minus the reduced equation: 0
+      tau-derivatives at leading order: none
+   H: leading coefficient (nu^-2) minus the reduced equation: 0
+      tau-derivatives at leading order: none
+   C: leading coefficient (nu^-2) minus the reduced equation: 0
+      tau-derivatives at leading order: none
+   M: leading coefficient (nu^-1) minus the reduced equation: 2*S(xi, tau)*X(xi, tau)*Y(xi, tau)
+      tau-derivatives at leading order: none
+   so the momentum constraint and the Hamiltonian give d = P - chi Y S (chi = Xh/gh)
+Part 2: the first integral, the closed system and the propagation of the constraint
+   d - [k^2 + Y^2 (1 - chi^2)/2]: 2*Y*chi*(Y*chi - sqrt(2)*k)
+   B with S = chi Y - sqrt2 k: 0
+   A: 0
+   Hamiltonian d' - (1 + d)(P - d) along the flow: chi*(-3*Y**4*chi**5 - 10*Y**4*chi**3 - 3*Y**4*chi + 10*sqrt(2)*Y**3*chi**4*k + 20*sqrt(2)*Y**3*chi**2*k + 2*sqrt(2)*Y**3*k - 24*Y**2*chi**3*k**2 - 2*Y**2*chi**3 - 24*Y**2*chi*k**2 - 2*Y**2*chi + 12*sqrt(2)*Y*chi**2*k**3 + 4*sqrt(2)*Y*chi**2*k + 4*sqrt(2)*Y*k**3 + 2*sqrt(2)*Y*k - 4*chi*k**4 - 4*chi*k**2)/(chi**2 - 1)
+Part 3: the limit k -> 0 is layer.py's system
+   Y1' - C1 (C1 Y1 - sqrt2): 0
+   C1' - C1 Y1^2/2: 0
+FAIL (mutation: sign)
+exit 1
