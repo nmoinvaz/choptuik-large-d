@@ -40,7 +40,8 @@ depends on θ, [c ·] couples the harmonics (`control_not_diagonal`), and λ_u i
 zeros per harmonic (`control_count`).
 
 Not proved: the real system's Jacobian is the real form of the complex `jac`, and that step is not stated;
-#odd = M + 1 and #even = M + 2 are proved at M = 3 only.
+#odd = M + 1 and #even = M + 2 are evaluated at M = 1 and 3 only (`card_Od_1`, `card_Ev_1`, `card_Od_3`,
+`card_Ev_3`).
 
 Controls, mutated statements proved false: `control_not_diagonal` (a real c with [c e^{iθ}] not a multiple of
 e^{iθ}), `control_kernel_needs_injective` (at c = 0 the kernel is larger than δu = 0, δb = 0) and `control_count`
