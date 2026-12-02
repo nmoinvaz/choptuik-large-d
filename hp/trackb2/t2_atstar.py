@@ -11,12 +11,14 @@ At X* (t2_core.Problem; r_c = 0.7 n/998 unless --rc):
     quadratic term, through J*^-1, is as large as the offset), against BEYOND_LIGHT_CONE 7's e^(-pi k omega) at the top
     harmonic k = M - 1.
 
-    python3 t2_atstar.py --D=1000 [--bits=282] [--xi1=0.2] [--rc=R] [--only=cost] [--mutate=inside] [--out=DIR]
+    python3 t2_atstar.py --D=1000 [--bits=282] [--xi1=0.2] [--rc=R] [--only=cost] [--mutate=inside_series] [--out=DIR]
     python3 t2_atstar.py --D=1000 --check=TANGENT.json     t2_core at (a)'s start against t2a_jaccheck.py's output
     python3 t2_atstar.py --planted [--mutate=curv] [--out=DIR]   the basin estimator on a synthetic map (no path)
 
---only=cost stops after the residual and Jacobian. --mutate=inside reads the rows at the real x0' = 0.9; its control
-fires when sigma_min/sigma_max < 1e-40 (t2x_verdict.py adds its gain and basin against D 10^3's).
+--only=cost stops after the residual and Jacobian. --mutate=inside reads the rows at the real x0' = 0.9 through the path
+(invalid at D 10^3: the arc's steps near z = 1 do not converge), --mutate=inside_series from leg 1's centre series
+(PLAN.md amendment 4), with its tail at x0' against 2^-(P - 40). Either control fires when sigma_min/sigma_max < 1e-40
+(t2x_verdict.py adds its gain and basin against D 10^3's).
 
 The planted test builds F(d) = A d + Q(d, d) on 17 unknowns, with A's singular values those of J at (a)'s start at
 D 10^3 and Q's rows of norm about 10^17 (--seeds, 7,8,9). Along each of 10 random
@@ -170,6 +172,7 @@ def main():
         fd = [(mpv(a) - b) / mpv(h) for a, b in zip(Fh[:M], Fs[:M])]
         col = [Jm[i, 2 * M] for i in range(M)]
         big = max(abs(v) for v in fd)
+        big = big if big > 0 else mp.mpf(1)  # rows that do not move (inside): absolute differences
         rel = max(abs(a - b) for a, b in zip(fd, col)) / big
         rel_mut = max(abs(a - b * mp.mpf("1.01")) for a, b in zip(fd, col)) / big
         rec.update(fd_Delta_rel=float(rel), fd_Delta_rel_control=float(rel_mut))
@@ -186,7 +189,7 @@ def main():
         qr = qs["2e-20"][0] / qs["1e-20"][0]
         qr_mut = qs["2e-20"][2] / qs["1e-20"][2]
         curv = 2 * qs["1e-20"][0] / qs["1e-20"][1] ** 2
-        basin = smin / curv
+        basin = smin / curv if curv > 0 else mp.inf
         om = 2 * math.pi / float(pb.Dst.mid())
         pred = math.exp(-math.pi * (M - 1) * om)
         rec.update(q=float(qs["1e-20"][0]), d=float(qs["1e-20"][1]), quad_ratio=float(qr),
@@ -198,13 +201,17 @@ def main():
         print("  curvature %.3e, sigma_min %.3e, basin %.3e; e^(-pi %d omega) %.3e, ratio %.3g" % (
             float(curv), float(smin), float(basin), M - 1, pred, float(basin) / pred))
     rec["time_s"] = round(time.time() - t0, 1)
-    if mut == "inside":
+    if mut in ("inside", "inside_series"):
         rec["control_fires"] = sratio < 1e-40
-        print("inside: sigma_min/sigma_max %.3e -> %s" % (sratio, "FIRES" if sratio < 1e-40 else "DOES NOT FIRE"))
+        print("%s: sigma_min/sigma_max %.3e -> %s" % (mut, sratio, "FIRES" if sratio < 1e-40 else "DOES NOT FIRE"))
+    if mut == "inside_series":
+        rec["x0_tail_ok"] = rec["leg1_tail"] <= 2.0 ** (-(bits - 40))  # the series' tail at x0' against its bar
+        print("  centre series' tail at x0' %.2e against 2^-(P-40) = %.2e -> %s" % (
+            rec["leg1_tail"], 2.0 ** (-(bits - 40)), "below" if rec["x0_tail_ok"] else "ABOVE (read not valid)"))
     if "out" in o:
         tag = "".join("_%s%s" % (q, o[q]) for q in ("xi1", "rc") if q in o) + ("_" + mut if mut else "")
         json.dump(rec, open("%s/atstar_D%d%s.json" % (o["out"], D, tag), "w"), indent=1)
-    sys.exit(0 if (mut != "inside" or rec["control_fires"]) else 1)
+    sys.exit(0 if (mut not in ("inside", "inside_series") or rec["control_fires"]) else 1)
 
 
 if __name__ == "__main__":
