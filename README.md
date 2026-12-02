@@ -2045,8 +2045,8 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
   et al. read a power law Δ → 0. The readings separate below D ≈ 3.04, where the lowest converged point so far is
   3.04375 ([Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the limit graph).
 - **The proof status.** The selection rule is a conjecture with hypotheses H1–H2 and gaps (a)–(c). The one-harmonic
-  theorem B(1) is certified assuming Braaksma's theorem, with a threshold n ≥ e^{89.75} far beyond any computed D, so it
-  does not yet identify the computed branch ([PROOF.md](PROOF.md), [notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md)).
+  theorem B(1) is certified assuming Braaksma's theorem, with a threshold far beyond any computed D (below), so it does
+  not yet identify the computed branch ([PROOF.md](PROOF.md), [notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md)).
 
 ![Where the large-D continuation stalls: the step collapse and u times kappa with the predicted crossings](hp/large_d_dropoffs.svg)
 
