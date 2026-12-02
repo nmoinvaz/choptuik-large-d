@@ -231,21 +231,32 @@ orders; the K_k are its 1/n corrections, not extra unknowns.
 Write the system as $`Y_x = n\,\mathcal F_1(x, Y) + \mathcal F_0(x, Y, \partial_\theta Y)`$, with Y = (p, m, b, c) and
 $`\mathcal F_1`$ collecting the terms of order n. The slow manifold of the formal solution is b = 1 + O(ε²), p + m = O(ε^{3/2}).
 
-**Lemma B2(M).** On the slow manifold, the Jacobian of $`\mathcal F_1`$ with respect to (p, m, b, c) has eigenvalues
+**Lemma B2(M).** Let c be real, let C = [c ·] act on the odd harmonics, and let γ_1, …, γ_2N (2N = M + 1 of them) be the
+eigenvalues of its Hermitian matrix $`(c_{\mu-\nu})`$; each lies between min_θ c and max_θ c. At b = 1, m = −p, for
+x ≠ 0 and x² ≠ γᵢ², the Jacobian of $`\mathcal F_1`$ with respect to (p, m, b, c) has the eigenvalues
 
 ```math
-\lambda_u = \frac{c^2}{x\,(x^2-c^2)}, \qquad \lambda_b = -\frac1x, \qquad 0, \qquad 0,
+\lambda_u(\gamma_i) = \frac{\gamma_i^2}{x\,(x^2-\gamma_i^2)}\ (2N), \qquad \lambda_b = -\frac1x\ (2N+1), \qquad 0\ (4N+1),
 ```
 
-for each harmonic (the n-terms contain no θ-derivative, so at leading order they act diagonally on harmonics, with
-c = 1 + O(ε)). Read as coordinates (left eigenvectors, at (p, −p, 1, c) with u = p + m and v = p − m), x δu + 2cp δb
-moves at rate λ_u and δb at rate λ_b. The zero eigenvalue is semisimple, with the directions δv and δc, so moving
-along v or c is slow; its coordinates are x δu − c δv + 2cp δb and c δb + δc. The λ_u direction, (δu, δv) = (2c, 2x),
-moves v as well as u (`DSS/FastEigenvalues.lean`, #1135). At c = 1, $`\lambda_u = -\Phi'(x)`$ with Φ = ln x − ½ ln(1 − x²), the singulant of Proposition 3.
+with the multiplicities in parentheses. For constant c every γᵢ is c; on the formal solution c = 1 + O(ε) for bounded x,
+so γᵢ = 1 + O(ε) there. These are not λ_u(c) for each harmonic: for c depending on θ, C couples μ to μ ± 2, ± 4, ….
+Read as coordinates (left eigenvectors, with u = p + m and v = p − m), x δu + 2[[c δb] p] moves by
+Λ_u = ½(A⁻¹ − B⁻¹) C, A = x² − xC, B = x² + xC, whose eigenvalues are the λ_u(γᵢ), and δb at the rate λ_b. If no γᵢ
+is 0, the eigenvalue 0 is semisimple, with the directions δv and δc, so moving along v or c is slow. For an eigenvector a
+of C with eigenvalue γᵢ, the λ_u direction is (δu, δv) = (γᵢ a, x a), which moves v as well as u. For constant c and one
+harmonic, the coordinates of the eigenvalue 0 are x δu − c δv + 2cp δb and c δb + δc (`DSS/FastEigenvalues.lean`). At
+c = 1, $`\lambda_u = -\Phi'(x)`$ with Φ = ln x − ½ ln(1 − x²), the singulant of Proposition 3.
 
-*Proof.* Direct computation. Read the four right-hand sides off the equations as functions of (p, m, b, c), take the
-Jacobian, divide by n, take n → ∞, and set b = 1, m = −p. A sympy script that does this and prints the eigenvalues
-(c²/(x(x² − c²)), −1/x, 0, 0) is `solver/proof/fast_eigenvalues.py`. $`\square`$
+*Proof.* The terms of order n contain no θ-derivative. Read the four right-hand sides off the equations as functions of
+(p, m, b, c), take the Jacobian, divide by n, take n → ∞, and set b = 1, m = −p. With K δb = [[c δb] p], the result maps
+(δp, δm, δb, δc) to (A⁻¹(K δb + ½ C δu), B⁻¹(K δb − ½ C δu), −δb/x, [c δb]/x). The δu and δb parts of the image depend
+only on δu and δb, through a triangular block with diagonal Λ_u and −1/x, and δv and δc are mapped to 0. Since A and B
+commute with C, Λ_u = C²(x(x² − C²))⁻¹, which gives the list. For a on the odd harmonics,
+⟨Ca, a⟩ = (1/2π) ∫ c |a|² dθ, which places the γᵢ between min c and max c. Proved in Lean over the complex
+coefficients, with both eigenvector bases and the kernel (`lean/DSS/FastEigenvaluesM.lean`, #1135); the step from the
+real fields to their complex coefficients is not formalized. A sympy script for one harmonic and constant c, which prints
+the eigenvalues (c²/(x(x² − c²)), −1/x, 0, 0), is `solver/proof/fast_eigenvalues.py`. $`\square`$
 
 **Consequences.**
 

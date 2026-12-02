@@ -1015,20 +1015,35 @@ $\mathcal F_1$ collecting the terms of order $n$. The slow manifold of the forma
 $p + m = O(\eps^{3/2})$.
 
 \begin{lemnamed}{B2($M$)}\label{lem:B2}
-On the slow manifold, the Jacobian of $\mathcal F_1$ with respect to $(p, m, b, c)$ has, for each harmonic, the eigenvalues
+Let $c$ be real, let $C = [c\,\cdot\,]$ act on the odd harmonics, and let $\gamma_1, \dots, \gamma_{2N}$ be the eigenvalues
+of its Hermitian matrix $(c_{\mu-\nu})$; each lies between $\min_\theta c$ and $\max_\theta c$. At $b = 1$, $m = -p$, for
+$x \ne 0$ and $x^2 \ne \gamma_i^2$, the Jacobian of $\mathcal F_1$ with respect to $(p, m, b, c)$ has the eigenvalues
 \[
-\lambda_u = \frac{c^2}{x\,(x^2-c^2)}, \qquad \lambda_b = -\frac1x, \qquad 0, \qquad 0 .
+\lambda_u(\gamma_i) = \frac{\gamma_i^2}{x\,(x^2-\gamma_i^2)}\ (i = 1, \dots, 2N), \qquad \lambda_b = -\frac1x\ (2N+1\text{ times}), \qquad 0\ (4N+1\text{ times}).
 \]
-Read as coordinates (left eigenvectors), with $u = p + m$ and $v = p - m$, $x\,\delta u + 2cp\,\delta b$ moves at the rate
-$\lambda_u$ and $\delta b$ at the rate $\lambda_b$; the eigenvalue $0$ is semisimple, with the directions $\delta v$ and $\delta c$, so
-moving along $v$ or $c$ is slow. The $\lambda_u$ direction, $(\delta u, \delta v) = (2c, 2x)$, moves $v$ as well as $u$. At $c = 1$, $\lambda_u = -\Phi'(x)$, the singulant of Proposition~\ref{prop:3}.
+For constant $c$ every $\gamma_i$ is $c$; on the formal solution $c = 1 + O(\eps)$ for bounded $x$, so $\gamma_i = 1 + O(\eps)$ there. Read as
+coordinates (left eigenvectors), with $u = p + m$ and $v = p - m$, $x\,\delta u + 2[[c\,\delta b]\,p]$ moves by
+$\Lambda_u = \tfrac12(A^{-1} - B^{-1})\,C$, $A = x^2 - xC$, $B = x^2 + xC$, whose eigenvalues are the $\lambda_u(\gamma_i)$,
+and $\delta b$ at the rate $\lambda_b$. If no $\gamma_i$ is $0$, the eigenvalue $0$ is semisimple, with the directions
+$\delta v$ and $\delta c$, so moving along $v$ or $c$ is slow. For an eigenvector $a$ of $C$ with eigenvalue $\gamma_i$, the
+$\lambda_u$ direction is $(\delta u, \delta v) = (\gamma_i a, x a)$, which moves $v$ as well as $u$. At $c = 1$,
+$\lambda_u = -\Phi'(x)$, the singulant of Proposition~\ref{prop:3}.
 \end{lemnamed}
 
 \begin{proof}
-The terms of order $n$ contain no $\theta$-derivative, so at leading order they act diagonally on harmonics. Read the
-four right-hand sides off the equations as functions of $(p, m, b, c)$, take the Jacobian, divide by $n$, let
-$n \to \infty$ and set $b = 1$, $m = -p$. The result is the list above. Proved in Lean for each harmonic, with both eigenvector
-bases (\repo{lean/DSS/FastEigenvalues.lean}).
+The terms of order $n$ contain no $\theta$-derivative. Read the four right-hand sides off the equations as functions of
+$(p, m, b, c)$, take the Jacobian, divide by $n$, let $n \to \infty$ and set $b = 1$, $m = -p$. The result maps
+$(\delta p, \delta m, \delta b, \delta c)$ to
+\[
+\big(A^{-1}(K\delta b + \tfrac12 C\,\delta u),\ B^{-1}(K\delta b - \tfrac12 C\,\delta u),\ -\delta b/x,\ [c\,\delta b]/x\big),
+\qquad K\delta b = [[c\,\delta b]\,p].
+\]
+The $\delta u$ and $\delta b$ parts of the image depend only on $\delta u$ and $\delta b$, through a triangular block with
+diagonal $\Lambda_u$ and $-1/x$, and $\delta v$ and $\delta c$ are mapped to $0$. Since $A$ and $B$ commute with $C$,
+$\Lambda_u = C^2\big(x(x^2 - C^2)\big)^{-1}$, which gives the list. For $a$ on the odd harmonics,
+$\langle Ca, a\rangle = \frac1{2\pi}\int c\,|a|^2\,\dd\theta$, which places the $\gamma_i$ between $\min c$ and $\max c$.
+Proved in Lean over the complex coefficients, with both eigenvector bases and the kernel
+(\repo{lean/DSS/FastEigenvaluesM.lean}); for one harmonic and constant $c$ also in \repo{lean/DSS/FastEigenvalues.lean}.
 \end{proof}
 
 Consequently there are no turning points on the real axis; $x = 0$ and $x = c(1) = 1$ are doubly singular points of the
@@ -2317,7 +2332,7 @@ Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{P
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
 $K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
-Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean} & each harmonic separately, not the $M$-harmonic block \\
+Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean}\newline\repo{FastEigenvaluesM.lean} & the step from real fields to their complex coefficients; $\min c \le \gamma_i \le \max c$ \\
 Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\
 Lemma~\ref{lem:B51} & \repo{LemmaB51.lean}\newline\repo{LemmaB51Kappa.lean} & the matrix $n^{\mathcal G_M}$ of the $M$-harmonic model; the check at $F = 0$ \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
