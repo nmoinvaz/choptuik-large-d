@@ -18,7 +18,7 @@ of labels whose sum is ν and of which exactly one is the perturbation (`trip`, 
 * B5's grouping: |r_j| ≤ CrTot(n_τ, 2, ω, t₁, t₂, t₃, 1/j) ν P |p|/j² for real ω ≥ 0 with ω² ≤ 20, ν ≥ 3, |μ| ≤ ν + 2,
   j ≥ max(2ν, 10) and |ρ^μ_l| ≤ P for l ≤ j + 1 (`rint_le`), from the per-factor bound |X_l| ≤ K^{deg} t_l
   (`norm_X_le`, B2 and B3), the lapse sum (`norm_lapG_le`), the three sums of `remainder_sup` (`sumA`, `sumB`, `sumC`,
-  after `DarbouxSigmaB`) and B4;
+  after `DarbouxSigmaB`), B4 and the arithmetic of `arith` (with `PA_le`);
 * at the physical ω: `rint_minus`, `rint_zero` and `rint_plus` (P = 1, 1 and `Psup`), which discharge the hypothesis
   `hr` of `tail_minus`, `tail_zero` and `tail_plus` (`tail_minus'`, `tail_zero'`, `tail_plus'`).
 
@@ -26,8 +26,6 @@ Not proved here: that the r_j of the one-step model is `rint` (the split ΔR_j/K
 evidence: raw I1135-mac/rj), the certified sups S_λ and the weight W of B6.
 
 Controls, false statements proved false: `control_label_only`, `control_LWx`, `control_P_one` and `control_nu_one`.
-
-In progress (#1135): everything above but the controls.
 -/
 
 namespace DSS.Route3Interior
@@ -673,6 +671,55 @@ theorem tail_plus' (nu j : ℕ) (p : ℝ) (hnu : 3 ≤ nu) (hj : 10 ≤ j) (hjn 
     (hρ : ∀ i, ‖ρ i‖ * (nu : ℝ) ^ ![1, 2] i ≤ ![Psup, Wsup] i * nu) :
     ‖∑ i, C i * ρ i + rint ω nu (nu + 2) p j‖ ≤ 4766110 * |p| * nu / (j : ℝ) ^ 2 :=
   tail_plus nu j p (by omega) hj C ρ _ hC hρ (rint_plus nu j p hnu hj hjn)
+
+
+/-! ## Controls: false statements proved false -/
+
+/-- `trip` needs its degree condition: at ν = μ = 3 the label sum alone also admits (+1, +1, +1), of degree 0. -/
+theorem control_label_only :
+    trip 3 3 ≠ univ.filter fun τ : Fin 3 × Fin 3 × Fin 3 => lab 3 τ.1 + lab 3 τ.2.1 + lab 3 τ.2.2 = 3 := by
+  intro h
+  have h0 : ((0 : Fin 3), (0 : Fin 3), (0 : Fin 3)) ∈ trip 3 3 := by
+    rw [h, mem_filter]
+    exact ⟨mem_univ _, by norm_num [lab]⟩
+  have := (mem_trip.1 h0).2
+  simp [deg] at this
+
+/-- `arith`'s step (ν + 2)ωx ≤ (1/2 + 2x)ω needs 2ν ≤ j: it fails at ν = 6, j = 10, ω = 1. -/
+theorem control_LWx : ¬ ∀ (nu w : ℝ) (j : ℕ), 0 ≤ w → 10 ≤ j →
+    (nu + 2) * w * (1 / (j : ℝ)) ≤ (1 / 2 + 2 * (1 / (j : ℝ))) * w := by
+  intro h
+  have := h 6 1 10 (by norm_num) le_rfl
+  norm_num at this
+
+/-- `rint_le`'s hypothesis on ρ with P = 1 (B2(i), as in `rint_minus` and `rint_zero`) fails for μ = ν + 2:
+|ρ^5_1| > 1 at ν = 3, ω = 1. -/
+theorem control_P_one : ¬ ∀ l ≤ 11, ‖rho 1 5 3 l‖ ≤ 1 := by
+  intro hP
+  have h := norm_rho_succ 1 5 3 0
+  rw [rho_zero, norm_one, one_mul] at h
+  have h1 := hP 1 (by norm_num)
+  rw [h, div_le_one (norm_pos_iff.2 (a_ne 1 3 0))] at h1
+  have h2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
+  rw [norm_a_sq, norm_a_sq] at h2
+  norm_num at h2
+
+/-- `arith` needs ν ≥ 3: its conclusion fails at ν = 1, ω = 0, j = 10, whatever t₁, t₂, t₃ > 0. -/
+theorem control_nu_one :
+    ¬ ((1 / ((10 : ℕ) : ℝ)) ^ 3 * ((2 + 2 * (1 / ((10 : ℕ) : ℝ)) + 0 / 2) / (4 * (1 + 1 / ((10 : ℕ) : ℝ)))
+        * PA ((1 + 2) * 0) (t 0 1) (t 0 2) (t 0 3) (1 / ((10 : ℕ) : ℝ))
+        + PB (t 0 1) (t 0 2) (t 0 3) (1 / ((10 : ℕ) : ℝ)) + PC (t 0 1) (t 0 2) (1 / ((10 : ℕ) : ℝ))) / 3
+      ≤ CrTot 1 2 0 (t 0 1) (t 0 2) (t 0 3) (1 / ((10 : ℕ) : ℝ)) * 1 / ((10 : ℕ) : ℝ) ^ 2) := by
+  intro h
+  have h1 := t_pos 0 1
+  have h2 := t_pos 0 2
+  have h3 := t_pos 0 3
+  generalize t 0 1 = t1 at *
+  generalize t 0 2 = t2 at *
+  generalize t 0 3 = t3 at *
+  simp only [PA, PB, PC, CrTot, gam, invk] at h
+  norm_num [Finset.prod_range_succ] at h
+  nlinarith [mul_pos h1 h2, mul_pos h1 h3, mul_pos h1 h1]
 
 end
 
