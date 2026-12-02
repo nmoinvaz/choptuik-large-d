@@ -29,8 +29,9 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
                                                               (derivative columns dropped) the off-centre points must not
 Runs are saved in lemma6b1_runs_M<M><tag>/ (ray.json, row_JJ.json).
 Every command takes --x=A,wf,B3,C3,.. (the box centre, decimal strings; default the stored hier.py zero, recorded in
-ray.json and checked by the rows) and --tag=_name (a separate run directory), for running on the point certificate's
-own box: e.g. --x=<its p^> --h=1e-9 --tag=_cert (an axis-aligned box containing its tilted box).
+ray.json and checked by the rows and by `check`, which fails, exit 3, if ray.json's centre is not the centre in force
+digit for digit) and --tag=_name (a separate run directory), for running on the point certificate's own box: e.g.
+--x=<its p^> --h=1e-9 --tag=_cert (an axis-aligned box containing its tilted box).
 """
 import json
 import math
@@ -52,6 +53,8 @@ import lemma6_sector_M as L6SM  # noqa: E402
 import fixed_point_M as FPM  # noqa: E402
 from flint import arb, acb, acb_mat, ctx  # noqa: E402
 
+STORED_ZERO = {k: list(v) for k, v in FPM.ZEROS.items()}   # the centre when --x is not given
+
 ORDER = 12
 DISC_PREC = 128
 GRID = 2.0 ** -30
@@ -64,6 +67,19 @@ CONF = {
 
 
 TAG = ""                            # --tag: a separate run directory (e.g. for the point certificate's own box)
+
+
+def ray_centre_problem(M, ray):
+    """None if ray.json's centre is the centre in force (FPM.ZEROS[M]: the stored zero, or --x = the certificate's p^),
+    else the reason it is not. The centre is compared digit for digit as the decimal strings the run recorded; a ray.json
+    that records none (runs saved before it did) is accepted only for the stored zero, never for another --x."""
+    xs = list(FPM.ZEROS[M])
+    if "x" not in ray:
+        return None if xs == STORED_ZERO[M] else \
+            "ray.json records no centre, so it was made at the stored zero, and --x is another centre"
+    if list(ray["x"]) != xs:
+        return f"ray.json's centre {','.join(ray['x'])} is not the centre in force {','.join(xs)}"
+    return None
 
 
 def runs_dir(M):
@@ -465,7 +481,8 @@ def row_run(M, j, h, mutate=None):
     with open(os.path.join(runs_dir(M), "ray.json")) as fh:
         ray = json.load(fh)
     assert ray["h"] == h and ray["rho"] == [x["rho"] for x in rows], "ray.json made with another design or box"
-    assert ray.get("x", list(FPM.ZEROS[M])) == list(FPM.ZEROS[M]), "ray.json made with another centre (--x)"
+    why = ray_centre_problem(M, ray)
+    assert why is None, why
     nd = UM.SysUM(M).nd
     ctx.prec = VI.PREC
     if ray.get("c1"):
@@ -576,6 +593,12 @@ def main():
             row_run(M, rw["j"], h)
     elif cmd == "check":
         drop = tuple(int(v) for v in opts["drop"].split(",")) if "drop" in opts else None
+        with open(os.path.join(runs_dir(M), "ray.json")) as fh:
+            why = ray_centre_problem(M, json.load(fh))
+        if why:
+            print(f"C1 centre: FAIL: {why}")
+            sys.exit(3)
+        print(f"C1 centre: ray.json's centre is the centre in force ({','.join(FPM.ZEROS[M])})")
         with patched_check(M):
             res = LC.check(h, drop)
         if "json" in opts:

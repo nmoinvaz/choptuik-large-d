@@ -1,0 +1,13 @@
+centre selftest: exit 0 (wanted 0) OK   CENTRE GUARD ALL AS EXPECTED
+6a, M = 5 box file without x, no --x (I103's file): exit 1 (wanted 1) OK   the box file's centre is refused: the box file has no centre "x" and --x is not given: the centre would fall back to the stored zero (pass --x=<the fi
+6a, M = 5 box file without x, no --x (data/): exit 1 (wanted 1) OK   the box file's centre is refused: the box file has no centre "x" and --x is not given: the centre would fall back to the stored zero (pass --x=<the fi
+6a, M = 5 box file, --x = its p: exit 0 (wanted 0) OK   centre accepted
+6a, M = 5 box file, --x one digit off its p: exit 1 (wanted 1) OK   the box file's centre is refused: the centre is not the box file's "p" (the point certificate's p^)
+6a, M = 3 box file with x = p: exit 0 (wanted 0) OK   centre accepted
+6b1 check, M = 3 certificate runs, --x = ray.json's x: exit 0 (wanted 0) OK   LEMMA 6b_1 CHECK: PASS
+6b1 check, --x one digit off ray.json's x: exit 3 (wanted 3) OK   C1 centre: FAIL: ray.json's centre 2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,0.144419478
+6b1 check, no --x (the stored zero in force): exit 3 (wanted 3) OK   C1 centre: FAIL: ray.json's centre 2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,0.144419478
+b_float, B at p^ (x^ flow 1.51 radii out, for information): exit 0 (wanted 0) OK   B_float(p^) - B_float(x^): max 2.78e-06, max over rad(B) 1.51
+b_float, B at x^ (the p^ flow 1.41 radii out): exit 3 (wanted 3) OK   B_float(p^) - B_float(x^): max 2.78e-06, max over rad(B) 1.41
+b_float --mutate=w (wf + 1e-6 must put the p^ flow outside B): exit 0 (wanted 0) OK   B_float(p^) - B_float(x^): max 2.78e-06, max over rad(B) 1.51
+CENTRE GUARDS ALL AS EXPECTED

@@ -21,14 +21,20 @@ M + 1 complex D-components (the J_{D,mu}, mu > 0) are needed, because u must hav
 
 Input (from the point certificate's box run, the analogue of lemma6_path_box_1e-9.json):
     --box=f.json with keys "M", "h", "xi1", "yX_xi1" (the nd = 2(M+1) + (M+2) state components at xi1 as [re, im]
-    arb strings, in lateral_np's order [D_mu ascending, S_mu, C_nu]) and optionally "x" (the box centre, decimal
-    strings; default the stored hier.py zero). The parameter box is x +- h (the axis-aligned hull of a tilted box is
-    fine); lemma S and the flat estimate are proved over x^ +- hbox (--hbox, default 1e-6), which must contain it.
+    arb strings, in lateral_np's order [D_mu ascending, S_mu, C_nu]) and the box centre, explicit: the file's "x"
+    (decimal strings) or --x=A,wf,.. (which also moves the lemma's centre x^ there), never the stored hier.py zero. A
+    file with neither is refused, and so is a centre that is not the file's "p" (the point certificate's p^, which
+    certify_M2.py export6a writes; certify_M.py's exports have "x" alone). The parameter box is x +- h (the axis-aligned
+    hull of a tilted box is fine); lemma S and the flat estimate are proved over x^ +- hbox (--hbox, default 1e-6),
+    x^ the stored zero or --x, which must contain it.
 PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at the hier.py zero (lateral_np's path:
     the ray arg xi = 3pi/8 from 0.085 to rho, the arc |xi| = rho to the real axis, then the real axis to xi1),
     inflated by the given radius. It measures the cost and rho_6a; it proves nothing.
 
-    python3 lemma6_jump_M.py --M=3 --box=f.json [--xia=0.067] [--rp=0.1] [--k=20] [--json=out.json]
+    python3 lemma6_jump_M.py --M=3 --box=f.json [--x=A,wf,..] [--xia=0.067] [--rp=0.1] [--k=20] [--json=out.json]
+                             [--check-centre]
+    python3 lemma6_jump_M.py --centre-selftest       the centre guard on the stored box files, with its controls
+        --check-centre stops after the centre guard (exit 0: accepted, 1: refused)
     python3 lemma6_jump_M.py --M=3 --pilot=1e-10 [--xi1=0.2] [--rho=0.2] [--save-B=b.json | --load-B=b.json]
         --save-B stores the backward enclosure B (and the final state box); --load-B reuses it, for the mutations that
         change only the post-processing (partial, coords)
@@ -70,6 +76,52 @@ def parse(p):
     if isinstance(p[0], list):
         return acb(arb(*p[0]), arb(*p[1]))
     return acb(arb(p[0]), arb(p[1]))
+
+
+def box_centre(d, x_opt):
+    """the parameter box's centre as decimal strings: the box file's "x", else --x (x_opt, a list or None). It is never
+    the stored zero: lemma 6a(5) once ran at x^ = FPM.ZEROS[5] because a file with only "p" fell back to it (#39). The two
+    sources must agree, and the file's "p" (the point certificate's p^), if present, must equal the centre to every
+    digit. Returns (centre, None) or (None, the reason for refusing)."""
+    from decimal import Decimal
+    same = lambda a, b: len(a) == len(b) and all(Decimal(str(u)) == Decimal(str(v)) for u, v in zip(a, b))  # noqa: E731
+    fx, fp = d.get("x"), d.get("p")
+    if fx is None and x_opt is None:
+        return None, ("the box file has no centre \"x\" and --x is not given: the centre would fall back to the stored zero "
+                      "(pass --x=<the file's p>)")
+    if fx is not None and x_opt is not None and not same(fx, x_opt):
+        return None, "the box file's \"x\" and --x differ"
+    xs = list(fx if fx is not None else x_opt)
+    if fp is not None and not same(xs, fp):
+        return None, "the centre is not the box file's \"p\" (the point certificate's p^)"
+    return xs, None
+
+
+def centre_selftest():
+    """the guard on the stored box files, each with its verdict: refused without a centre, accepted at p (given as --x) or
+    with x = p, refused for a centre one digit off (--x, or the file's x) or for two centres that disagree"""
+    D = os.path.join(HERE, "data")
+    m5 = json.load(open(os.path.join(D, "A_M2_6a_M5_1e-10.json")))
+    m3 = json.load(open(os.path.join(D, "A_M_6a_M3_1e-10_in.json")))
+    m3p = {k: v for k, v in m3.items() if k != "x"}
+    off = lambda xs: xs[:-1] + [xs[-1][:-1] + str((int(xs[-1][-1]) + 1) % 10)]  # noqa: E731
+    cases = [("M = 5 export, no x, no --x (the I103 file)", m5, None, False),
+             ("M = 5 export, --x = its p", m5, list(m5["p"]), True),
+             ("M = 5 export, --x one digit off its p", m5, off(list(m5["p"])), False),
+             ("M = 3 file with x = p", m3, None, True),
+             ("M = 3 file with x = p, --x the same", m3, list(m3["x"]), True),
+             ("M = 3 file with x = p, --x one digit off", m3, off(list(m3["x"])), False),
+             ("M = 3 file without x, no --x", m3p, None, False),
+             ("M = 3 file, x one digit off its p", dict(m3, x=off(list(m3["x"]))), None, False)]
+    allok = True
+    for name, d, xo, want in cases:
+        xs, why = box_centre(d, xo)
+        ok = (xs is not None) == want
+        allok &= ok
+        print(f"   {name}: {'accepted' if xs is not None else 'refused (' + why + ')'}; expected "
+              f"{'accepted' if want else 'refused'}  {'OK' if ok else 'UNEXPECTED'}")
+    print("CENTRE GUARD " + ("ALL AS EXPECTED" if allok else "SOME UNEXPECTED"))
+    return allok
 
 
 def sigma_index(M):
@@ -130,6 +182,8 @@ def pilot_state(M, xi1, rho, rad):
 
 def main():
     opts = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+    if "centre-selftest" in opts:
+        return 0 if centre_selftest() else 1
     M = int(opts.get("M", "3"))
     xia = opts.get("xia", "0.067")
     mutate = opts.get("mutate")
@@ -157,16 +211,25 @@ def main():
         assert int(d.get("M", M)) == M, "box file is for another M"
         y = [parse(p) for p in d["yX_xi1"]]
         xi1 = str(d.get("xi1", "0.3"))
-        # the certificate's box: centre d["x"] (default: the stored zero) +- d["h"] in every parameter (the axis-aligned
-        # hull of a tilted box is fine). Lemma S and the flat estimate are over x^ +- hbox (default 1e-6), which must
-        # contain it.
-        xs, hpar = d.get("x", FPM.ZEROS[M]), d["h"]
+        # the certificate's box: centre d["x"] or --x (never the stored zero) +- d["h"] in every parameter (the
+        # axis-aligned hull of a tilted box is fine). Lemma S and the flat estimate are over x^ +- hbox (default 1e-6), x^
+        # = FPM.ZEROS[M] (the stored zero, or --x), which must contain it.
+        xs, why = box_centre(d, opts["x"].split(",") if "x" in opts else None)
+        if xs is None:
+            print(f"the box file's centre is refused: {why}")
+            return 1
+        hpar = d["h"]
         box = opts.get("hbox", "1e-6")
         ctx.prec = 320
         inside = all(bool(abs(arb(a) - arb(b)) + arb(hpar) <= arb(box)) for a, b in zip(xs, FPM.ZEROS[M]))
+        print(f"box centre x = {','.join(xs)} (the file's {'x' if 'x' in d else 'p, given as --x'}); lemma centre x^ = "
+              f"{','.join(FPM.ZEROS[M])}; half-width h = {hpar}")
         if not inside:
             print(f"the certificate's box is not inside x^ +- {box}: rerun with a larger --hbox")
             return 1
+        if "check-centre" in opts:
+            print("centre accepted")
+            return 0
     S = L6SM.lemma_S_M(M, rp, k, box, verbose=False)
     R = L6SM.flat_estimate_M(S, Z, diag=False, verbose=False)
     if not (S["ok"] and R["ok"]):
@@ -259,6 +322,7 @@ def main():
     print(f"rho_6a = {float(rho6a.upper()):.3e} < 1: {ok}  => all J_D,mu({xi1}) = 0 implies psi = 0 (whole jump): {ok}"
           + (f"   [MUTATION {mutate}]" if mutate else "") + ("   [PILOT: not rigorous]" if pilot else ""))
     out = {"M": M, "xi1": xi1, "xia": xia, "Z": Z, "box": box, "pilot": opts.get("pilot"), "Lambda": lam.str(10),
+           "x_box": list(xs), "lohner_order": int(os.environ.get("LOHNER_ORDER", "24")),
            "rho6a": rho6a.str(10), "ok": ok, "steps": steps, "sec": sec, "H_max": hmax, "Gslow_inv_max": gsi,
            "mutate": mutate}
     if "json" in opts:
