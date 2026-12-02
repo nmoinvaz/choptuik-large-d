@@ -27,7 +27,7 @@ evidence: raw I1135-mac/rj), the certified sups S_λ and the weight W of B6.
 
 Controls, false statements proved false: `control_label_only`, `control_LWx`, `control_P_one` and `control_nu_one`.
 
-In progress (#1135): so far only `sumA`, `sumB` and `sumC` are proved.
+In progress (#1135): so far the definitions, `sumA`, `sumB`, `sumC`, `norm_X_le`, `norm_lapG_le` and `norm_bI_le`.
 -/
 
 namespace DSS.Route3Interior
@@ -272,6 +272,172 @@ theorem sumC (w : ℝ) (hw : w ^ 2 ≤ 20) {j : ℕ} (hj : 10 ≤ j) :
     _ = _ := by
       rw [PC]; generalize iv (1 / (j : ℝ)) 1 = I1; generalize iv (1 / (j : ℝ)) 2 = I2
       simp only [Nat.reduceAdd]; field_simp
+
+/-! ## The interior r_j -/
+
+/-- The labels λ of the three families: the background ±1 and the perturbation μ. -/
+def lab (mu : ℝ) : Fin 3 → ℝ := ![1, -1, mu]
+
+/-- The amplitudes: X^{±1}_l = ∓i T^{±1}_l and X^μ_l = p T^μ_l. -/
+def amp (p : ℂ) : Fin 3 → ℂ := ![-I, I, p]
+
+/-- The degree of each family in the perturbation. -/
+def deg : Fin 3 → ℕ := ![0, 0, 1]
+
+/-- X^{(i)}_l = amp_i T^{λ_i}_l. -/
+def X (w mu : ℝ) (p : ℂ) (i : Fin 3) (l : ℕ) : ℂ := amp p i * T w (lab mu i) l
+
+/-- g_m = Σ_{l<m} u_l v_{m−1−l}/(8m). -/
+def lapG (u v : ℕ → ℂ) (m : ℕ) : ℂ := (∑ l ∈ range m, u l * v (m - 1 - l)) / (8 * m)
+
+/-- One triple's bracket: c Σ_{3≤i≤j} g_i (2(j − i) + 1 + iλω) z_{j−i} + Σ_{3≤i≤j} g_i z_{j+1−i}
++ (Σ_{0<l<j} u_l v_{j−l}) z_0/(8(j + 1)). -/
+def bI (c : ℂ) (w lr : ℝ) (u v z : ℕ → ℂ) (j : ℕ) : ℂ :=
+  c * ∑ i ∈ Icc 3 j, lapG u v i * ((2 * ((j - i : ℕ) : ℂ) + 1 + lr * w * I) * z (j - i))
+    + ∑ i ∈ Icc 3 j, lapG u v i * z (j + 1 - i)
+    + (∑ l ∈ Ioo 0 j, u l * v (j - l)) / (8 * ((j : ℂ) + 1)) * z 0
+
+/-- The triples of families whose labels sum to ν, linear in the perturbation. -/
+def trip (nu mu : ℝ) : Finset (Fin 3 × Fin 3 × Fin 3) :=
+  univ.filter fun τ => lab mu τ.1 + lab mu τ.2.1 + lab mu τ.2.2 = nu ∧ deg τ.1 + deg τ.2.1 + deg τ.2.2 = 1
+
+/-- r_j = −(1/T^ν_{j+1}) Σ_τ bracket_τ, with c = c^ν_j. -/
+def rint (w nu mu : ℝ) (p : ℂ) (j : ℕ) : ℂ :=
+  -(∑ τ ∈ trip nu mu, bI (cj w nu j) w (lab mu τ.2.2) (X w mu p τ.1) (X w mu p τ.2.1) (X w mu p τ.2.2) j)
+    / T w nu (j + 1)
+
+/-! ## The norms of the factors -/
+
+/-- **B2 and B3 per factor.** |X^{(i)}_l| ≤ K^{deg i} t_l for l ≤ N, K = |p| P |T^ν_N|/t_N, given |ρ^μ_l| ≤ P for
+l ≤ N and |ν| ≥ 1. -/
+theorem norm_X_le (w nu mu P : ℝ) (p : ℂ) (hnu : 1 ≤ |nu|) {N : ℕ} (hP : ∀ l ≤ N, ‖rho w mu nu l‖ ≤ P)
+    (i : Fin 3) {l : ℕ} (hl : l ≤ N) :
+    ‖X w mu p i l‖ ≤ (‖p‖ * P * ‖T w nu N‖ / t w N) ^ deg i * t w l := by
+  fin_cases i
+  · simp [X, amp, lab, deg, norm_T_pm w 1 (by norm_num)]
+  · simp [X, amp, lab, deg, norm_T_pm w (-1) (by norm_num)]
+  · simp only [X, amp, lab, deg]
+    simp only [Fin.reduceFinMk, Matrix.cons_val, pow_one]
+    have hTN : 0 < ‖T w nu N‖ := norm_pos_iff.2 (T_ne w nu N)
+    have htN := t_pos w N
+    have hr := B3_ratio w nu hnu hl
+    rw [div_le_iff₀ hTN] at hr
+    have hP0 : 0 ≤ P := (norm_nonneg _).trans (hP l hl)
+    rw [norm_mul, norm_T_rho w mu nu l]
+    calc ‖p‖ * (‖rho w mu nu l‖ * ‖T w nu l‖) ≤ ‖p‖ * (P * (t w l / t w N * ‖T w nu N‖)) := by
+          gcongr; exact hP l hl
+      _ = ‖p‖ * P * ‖T w nu N‖ / t w N * t w l := by field_simp
+
+/-- **The lapse sum.** |g_m| ≤ k_u k_v γ t_{m−1}/(3m) for m ≥ 1, given |u_l| ≤ k_u t_l and |v_l| ≤ k_v t_l for l < m. -/
+theorem norm_lapG_le (w : ℝ) (hw : w ^ 2 ≤ 20) {u v : ℕ → ℂ} {ku kv : ℝ} {m : ℕ} (hm : 1 ≤ m)
+    (hu : ∀ l < m, ‖u l‖ ≤ ku * t w l) (hv : ∀ l < m, ‖v l‖ ≤ kv * t w l) (hku : 0 ≤ ku) (hkv : 0 ≤ kv) :
+    ‖lapG u v m‖ ≤ ku * kv * (gam (t w 1) * t w (m - 1) / m) / 3 := by
+  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
+  have h8 : ‖(8 * (m : ℂ))‖ = 8 * m := by
+    rw [show (8 * (m : ℂ)) = ((8 * m : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
+      Real.norm_of_nonneg (by positivity)]
+  have hl := lapse w hw (m - 1)
+  rw [Nat.sub_add_cancel hm] at hl
+  have hS : ‖∑ l ∈ range m, u l * v (m - 1 - l)‖ ≤ ku * kv * ((2 + t w 1) * t w (m - 1)) := by
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ l ∈ range m, ‖u l * v (m - 1 - l)‖ ≤ ∑ l ∈ range m, ku * kv * (t w l * t w (m - 1 - l)) := by
+          refine sum_le_sum fun l hl' => ?_
+          have hl'' := mem_range.1 hl'
+          rw [norm_mul]
+          calc ‖u l‖ * ‖v (m - 1 - l)‖ ≤ (ku * t w l) * (kv * t w (m - 1 - l)) :=
+                mul_le_mul (hu l hl'') (hv _ (by omega)) (norm_nonneg _) (mul_nonneg hku (t_pos w l).le)
+            _ = _ := by ring
+      _ = ku * kv * ∑ l ∈ range m, t w l * t w (m - 1 - l) := by rw [mul_sum]
+      _ ≤ ku * kv * ((2 + t w 1) * t w (m - 1)) := by gcongr
+  rw [lapG, norm_div, h8, div_le_iff₀ (by positivity)]
+  refine hS.trans (le_of_eq ?_)
+  unfold gam; field_simp
+
+/-- **One triple.** |bracket| ≤ k_u k_v k_z/3 · t_{j+1} x³ (c̄ PA((ν + 2)ω) + PB + PC), x = 1/j, for j ≥ 10, |c| ≤ c̄,
+|λ| ≤ ν + 2 and |u_l| ≤ k_u t_l, |v_l| ≤ k_v t_l, |z_l| ≤ k_z t_l for l ≤ j (B4 and the three sums). -/
+theorem norm_bI_le (w : ℝ) (hw0 : 0 ≤ w) (hw : w ^ 2 ≤ 20) {c : ℂ} {cb : ℝ} (hc : ‖c‖ ≤ cb) {lr nu : ℝ}
+    (hlr : |lr| ≤ nu + 2) {u v z : ℕ → ℂ} {ku kv kz : ℝ} {j : ℕ} (hj : 10 ≤ j)
+    (hu : ∀ l ≤ j, ‖u l‖ ≤ ku * t w l) (hv : ∀ l ≤ j, ‖v l‖ ≤ kv * t w l) (hz : ∀ l ≤ j, ‖z l‖ ≤ kz * t w l) :
+    ‖bI c w lr u v z j‖ ≤ ku * kv * kz / 3 * (t w (j + 1) * ((1 / (j : ℝ)) ^ 3
+      * (cb * PA ((nu + 2) * w) (t w 1) (t w 2) (t w 3) (1 / j) + PB (t w 1) (t w 2) (t w 3) (1 / j)
+        + PC (t w 1) (t w 2) (1 / j)))) := by
+  have k0 : ∀ {f : ℕ → ℂ} {k : ℝ}, (∀ l ≤ j, ‖f l‖ ≤ k * t w l) → 0 ≤ k := fun h => by
+    have := h 0 (Nat.zero_le _); rw [t_zero, mul_one] at this; exact (norm_nonneg _).trans this
+  have hku := k0 hu
+  have hkv := k0 hv
+  have hkz := k0 hz
+  have hcb : 0 ≤ cb := (norm_nonneg _).trans hc
+  have hOm : 0 ≤ (nu + 2) * w := mul_nonneg ((abs_nonneg lr).trans hlr) hw0
+  have hk : 0 ≤ ku * kv * kz / 3 := by positivity
+  have hg : ∀ i ∈ Icc 3 j, ‖lapG u v i‖ ≤ ku * kv * (gam (t w 1) * t w (i - 1) / i) / 3 := fun i hi => by
+    have hi' := mem_Icc.1 hi
+    exact norm_lapG_le w hw (by omega) (fun l hl => hu l (by omega)) (fun l hl => hv l (by omega)) hku hkv
+  have hg0 : ∀ i ∈ Icc 3 j, 0 ≤ ku * kv * (gam (t w 1) * t w (i - 1) / i) / 3 :=
+    fun i hi => (norm_nonneg _).trans (hg i hi)
+  have T1 : ‖c * ∑ i ∈ Icc 3 j, lapG u v i * ((2 * ((j - i : ℕ) : ℂ) + 1 + lr * w * I) * z (j - i))‖
+      ≤ cb * (ku * kv * kz / 3 * (t w (j + 1) * ((1 / (j : ℝ)) ^ 3 * PA ((nu + 2) * w) (t w 1) (t w 2) (t w 3)
+        (1 / j)))) := by
+    rw [norm_mul]
+    refine mul_le_mul hc ((norm_sum_le _ _).trans ?_) (norm_nonneg _) hcb
+    calc ∑ i ∈ Icc 3 j, ‖lapG u v i * ((2 * ((j - i : ℕ) : ℂ) + 1 + lr * w * I) * z (j - i))‖
+        ≤ ∑ i ∈ Icc 3 j, ku * kv * kz / 3
+          * (gam (t w 1) * t w (i - 1) / i * ((2 * ((j - i : ℕ) : ℝ) + 1 + (nu + 2) * w) * t w (j - i))) := by
+          refine sum_le_sum fun i hi => ?_
+          rw [norm_mul, norm_mul]
+          have hL : 0 ≤ 2 * ((j - i : ℕ) : ℝ) + 1 + (nu + 2) * w := by positivity
+          calc ‖lapG u v i‖ * (‖(2 * ((j - i : ℕ) : ℂ) + 1 + lr * w * I)‖ * ‖z (j - i)‖)
+              ≤ ku * kv * (gam (t w 1) * t w (i - 1) / i) / 3
+                * ((2 * ((j - i : ℕ) : ℝ) + 1 + (nu + 2) * w) * (kz * t w (j - i))) :=
+                mul_le_mul (hg i hi) (mul_le_mul (B4_s w lr nu (j - i) hw0 hlr) (hz _ (by omega))
+                  (norm_nonneg _) hL) (by positivity) (hg0 i hi)
+            _ = _ := by ring
+      _ = ku * kv * kz / 3 * ∑ i ∈ Icc 3 j,
+          gam (t w 1) * t w (i - 1) / i * ((2 * ((j - i : ℕ) : ℝ) + 1 + (nu + 2) * w) * t w (j - i)) := by
+          rw [mul_sum]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (sumA w hw hOm hj) hk
+  have T2 : ‖∑ i ∈ Icc 3 j, lapG u v i * z (j + 1 - i)‖
+      ≤ ku * kv * kz / 3 * (t w (j + 1) * ((1 / (j : ℝ)) ^ 3 * PB (t w 1) (t w 2) (t w 3) (1 / j))) := by
+    refine (norm_sum_le _ _).trans ?_
+    calc ∑ i ∈ Icc 3 j, ‖lapG u v i * z (j + 1 - i)‖
+        ≤ ∑ i ∈ Icc 3 j, ku * kv * kz / 3 * (gam (t w 1) * t w (i - 1) / i * t w (j + 1 - i)) := by
+          refine sum_le_sum fun i hi => ?_
+          have hi' := mem_Icc.1 hi
+          rw [norm_mul]
+          calc ‖lapG u v i‖ * ‖z (j + 1 - i)‖
+              ≤ ku * kv * (gam (t w 1) * t w (i - 1) / i) / 3 * (kz * t w (j + 1 - i)) :=
+                mul_le_mul (hg i hi) (hz _ (by omega)) (norm_nonneg _) (hg0 i hi)
+            _ = _ := by ring
+      _ = ku * kv * kz / 3 * ∑ i ∈ Icc 3 j, gam (t w 1) * t w (i - 1) / i * t w (j + 1 - i) := by rw [mul_sum]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (sumB w hw hj) hk
+  have T3 : ‖(∑ l ∈ Ioo 0 j, u l * v (j - l)) / (8 * ((j : ℂ) + 1)) * z 0‖
+      ≤ ku * kv * kz / 3 * (t w (j + 1) * ((1 / (j : ℝ)) ^ 3 * PC (t w 1) (t w 2) (1 / j))) := by
+    have h8 : ‖(8 * ((j : ℂ) + 1))‖ = 8 * ((j : ℝ) + 1) := by
+      rw [show (8 * ((j : ℂ) + 1)) = ((8 * ((j : ℝ) + 1) : ℝ) : ℂ) by push_cast; ring, Complex.norm_real,
+        Real.norm_of_nonneg (by positivity)]
+    have hS : ‖∑ l ∈ Ioo 0 j, u l * v (j - l)‖ ≤ ku * kv * ∑ l ∈ Ioo 0 j, t w l * t w (j - l) := by
+      refine (norm_sum_le _ _).trans ?_
+      rw [mul_sum]
+      refine sum_le_sum fun l hl => ?_
+      have hl' := mem_Ioo.1 hl
+      rw [norm_mul]
+      calc ‖u l‖ * ‖v (j - l)‖ ≤ (ku * t w l) * (kv * t w (j - l)) :=
+            mul_le_mul (hu l (by omega)) (hv _ (by omega)) (norm_nonneg _) (mul_nonneg hku (t_pos w l).le)
+        _ = _ := by ring
+    have hz0 := hz 0 (Nat.zero_le _)
+    rw [t_zero, mul_one] at hz0
+    have hC := sumC w hw hj
+    rw [norm_mul, norm_div, h8]
+    calc ‖∑ l ∈ Ioo 0 j, u l * v (j - l)‖ / (8 * ((j : ℝ) + 1)) * ‖z 0‖
+        ≤ ku * kv * (∑ l ∈ Ioo 0 j, t w l * t w (j - l)) / (8 * ((j : ℝ) + 1)) * kz := by
+          have hSt : 0 ≤ ∑ l ∈ Ioo 0 j, t w l * t w (j - l) :=
+            sum_nonneg fun l _ => (mul_pos (t_pos w l) (t_pos w _)).le
+          refine mul_le_mul (by gcongr) hz0 (norm_nonneg _)
+            (div_nonneg (mul_nonneg (mul_nonneg hku hkv) hSt) (by positivity))
+      _ = ku * kv * kz / 3 * (3 / (8 * ((j : ℝ) + 1)) * ∑ l ∈ Ioo 0 j, t w l * t w (j - l)) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_left hC hk
+  refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) T3).trans ?_)
+  refine (add_le_add (add_le_add T1 T2) le_rfl).trans (le_of_eq ?_)
+  ring
 
 end
 
