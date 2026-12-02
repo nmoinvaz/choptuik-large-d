@@ -197,7 +197,7 @@ it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) are the full account.
 | Proposition 1 | the 1/n expansion of the self-similar equations can be carried to all orders for any profile F and any ω, so no order fixes the period | proved; checked symbolically (`solver/largeD_expand.py`, `solver/largeD_formal_check.py`) | parity induction on the formal series | — | — | [Proposition 1](#proposition-1-the-1n-expansion-never-fixes-the-period) |
 | Proposition 2 | the leading-order problem, without gravity, is solved by a hypergeometric function, and its light-cone coefficient C(n, s) is explicit and non-zero | proved | exact solution | — | — | [Proposition 2](#proposition-2-the-leading-order-problem-solved-exactly) |
 | Proposition 3 | with gravity, the fast WKB mode is carried inside the light cone by an invertible map | proved; checked symbolically (`solver/largeD_transport_sympy.py`) | characteristics of a first-order transport equation | — | — | [Proposition 3](#proposition-3-what-gravity-does-to-the-non-analytic-piece) |
-| Proposition 4 | the late orders of the leading-order series carry the light-cone coefficient as a Stokes multiplier, for 0.066 < x < 0.998 | proved | Euler integral, Watson's lemma, Darboux | — | — | [Proposition 4](#proposition-4-late-orders-of-the-leading-order-series) |
+| Proposition 4 | the late orders of the leading-order series carry the light-cone coefficient as a Stokes multiplier, for about 0.0657 < x < 0.9978 | proved | Euler integral, Watson's lemma, Darboux | — | — | [Proposition 4](#proposition-4-late-orders-of-the-leading-order-series) |
 | Inner linear constant | the inner Weber Stokes constant equals the outer one | proved; checked numerically to 6×10⁻²⁷ | the duplication formula; Borel–Darboux | — | — | [PROOF.md](PROOF.md) 2 |
 | Exact inner modes | the inner growth rates λ = 0 (θ shift) and λ = 1 (time shift) are exact | proved | symmetries | — | — | [PROOF.md](PROOF.md) 2 |
 | Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically (`solver/inner_pert/heat_form.py`, `expand_pert.py`, `rw_map.py`) | symmetry, explicit series, Borel sums that commute with the generator | — | — | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
@@ -1264,7 +1264,7 @@ $`y_k`$:
 | 0.8 | 0.291 - 1.5704i | 0.288 - 1.571i | −0.55 − 4.27i |
 | 0.9 | 0.728 - 1.5694i | 0.725 - 1.571i | −0.47 − 4.26i |
 
-So the singulant is χ(x) = Φ(x) - iπ/2 to the accuracy of 120 orders (for 0.066 < x < 0.998; see Proposition 4).
+So the singulant is χ(x) = Φ(x) - iπ/2 to the accuracy of 120 orders (for about 0.0657 < x < 0.9978; see Proposition 4).
 
 The exponent read off two ratios carries a 1/k error. With the constant below fixed, the data are consistent with
 $`g = -(s + \tfrac12) = -0.5 - 3.82i`$ exactly, the power $`n^{s+1/2}`$ that C(n,s) carries for large n.
@@ -1289,14 +1289,15 @@ The first two columns carry the estimator's interference. The singulant, the exp
 **Proposition 4 (late orders of the leading-order series).**[^14] Let 0 < x < 1, Φ = ln x − ½ ln(1 − x²),
 $`\tau_\ell = \Phi - i\pi(\ell+\tfrac12)`$, and let $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ with κ = (n+1)/2, α =
 (1+s)/2, β = (2+s)/2, $`y \sim \sum_k y_k\varepsilon^k`$, ε = 1/n. If $`\lvert\Phi\rvert < (\sqrt3/2)\pi`$ (equivalently
-0.066 < x < 0.998), then
+x₋ < x < x₊ with x∓ = (1 + e^(±√3π))^(−1/2), about 0.0657 and 0.9978), then
 
 ```math
-y_k = K\,x^2(1-x^2)^{-1-s}\,\frac{\Gamma(k+s+\frac12)}{\tau_0^{\,k+s+\frac12}}\,\big(1 + O(1/k)\big), \qquad K = e^{-i\pi(1+s)}\,\frac{2^{-s-1/2}}{\Gamma(\alpha)\Gamma(\beta)} .
+y_k = x^2(1-x^2)^{-1-s}\,\Gamma(k+s+\tfrac12)\bigg(\frac{K}{\tau_0^{\,k+s+\frac12}} + \frac{K'}{\tau_{-1}^{\,k+s+\frac12}}\bigg)\big(1 + O(1/k)\big), \qquad K = e^{-i\pi(1+s)}\,\frac{2^{-s-1/2}}{\Gamma(\alpha)\Gamma(\beta)}, \quad K' = e^{i\pi(1+s)}\,\frac{2^{-s-1/2}}{\Gamma(\alpha)\Gamma(\beta)} .
 ```
 
-The $`\ell = -1`$ singularity contributes at the same rate but with a k-independent relative weight of 8×10⁻⁵ (x = 0.5)
-to 5×10⁻⁸ (x = 0.95). If $`\lvert\Phi\rvert > (\sqrt3/2)\pi`$ the late orders are governed instead by the x-independent
+For μω > 0 the ℓ = 0 term dominates: the ℓ = −1 term is $`e^{-2\mu\omega(\pi - \arg\tau_{-1})}`$ times it in modulus, for
+every k, from 8×10⁻⁵ (x = 0.5) to 5×10⁻⁸ (x = 0.95) at μ = 1. For μω < 0 the series is the complex conjugate of the series
+at −μ, and the ℓ = −1 term dominates. If $`\lvert\Phi\rvert > (\sqrt3/2)\pi`$ the late orders are governed instead by the x-independent
 singularities ±iπ.
 
 <details>
@@ -1340,10 +1341,10 @@ dominates.
 *Check* (`solver/largeD_prop4/`: `euler_late.py`, `kcheck.py`, `switch2.py`).
 
 - At x = 0.9, $`y_k`$/prediction − 1 extrapolates to (−0.9 − 2.3i)×10⁻³ over k = 100–122.
-- The derived constant equals K to 1 + 3.65/k at x = 0.5, 0.8, 0.9.
+- The derived constant equals K to 1 + s(1 − s)/(4k), that is 1 + (3.65 + 0.96i)/k at μ = 1, at x = 0.5, 0.8, 0.9.
 - At x = 0.999 and 0.9999 the measured singulant is −3.135i → −iπ, not Φ − iπ/2, as the statement predicts.
 
-Closer to the light cone than x = 0.998 the late orders are dominated by the x-independent singularities ±iπ, which come
+Closer to the light cone than x = 0.9978 the late orders are dominated by the x-independent singularities ±iπ, which come
 from the Γ-function prefactor and the endpoint factor $`(1-e^{-2\tau})^{\beta-1}`$. Their exponentials
 $`e^{\mp i\pi n}`$ are pure phases, not exponentially small terms. So they do not affect the Stokes-line argument below,
 which concerns the $`\tau_\ell`$.
