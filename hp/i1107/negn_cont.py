@@ -475,7 +475,11 @@ def fixed_march(newton_fn, predict, pts, e_stop, log, de=1e-3, de_min=1e-6, de_m
         if adjust is not None:
             e_t = adjust(e_t, e_cur)
         z0, d_pred = predict(pts, e_t)
-        z, nF, hist, dl = newton_fn(z0, e_t)
+        try:
+            z, nF, hist, dl = newton_fn(z0, e_t)
+        except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # the start left the residual's domain
+            log(json.dumps(dict(fix_fail=e_t, err=str(ex)[:120])))
+            z, nF, hist, dl = None, np.inf, [], np.nan
         n2 = sum(1 for h in hist if h.get("phase") == 2)
         dl_f = float(dl)
         ok = bool(np.isfinite(nF) and nF <= facc and np.isfinite(dl_f) and
