@@ -5,12 +5,14 @@ From n = -124 to at least n = -72 the double-double solutions form a family of a
 moves freely: the centre's exclusion of x^(1-n) does not reach x_m. A free march then drifts along the family with its
 predictor. Here Delta is held at #1098's series (a_0 ... a_kmax in e) and the other unknowns are solved by chord steps
 in the strong singular subspace (s >= --tau s_max) of the Jacobian without Delta's column (difference step --jstep,
-relative). Each point's record gives
-- F: max|F| at the end. While the family is open the pinned Delta lies on it, and F reaches the residual's floor;
+relative). Each point's record gives, with a Jacobian at the converged pinned state (which is also the next point's
+chord Jacobian):
+- F: max|F| at the end. While the family is open the pinned Delta lies on it, and F reaches the residual's floor; where
+  the selection reaches x_m, F stays near rD |Delta_series - Delta_root|. This is the primary indicator;
 - n_null: the full Jacobian's singular values below --null_tol s_max (the difference formula's floor);
 - rD: the part of Delta's column outside the strong range of the other columns, |(1 - U_s U_s^T) J_D|, Delta's
-  visibility. It sits at the floor while the family is open and rises where the selection reaches x_m; there a free
-  solve fixes Delta to about F_floor / rD;
+  visibility. On the family it sits at the floor; a free solve fixes Delta to about F_floor / rD. Away from the family
+  (at a predicted start) the null directions are no longer null, and rD there means nothing (pilot, NEG_N.md 2.7);
 - dD_free: the Delta component of one free Newton step (the full Jacobian's strong subspace, s >= --tau_free s_max)
   from the pinned state: about Delta_root - Delta_series once rD is above the floor, and noise below it.
 A point whose pinned solve stays above --facc is retried with de halved, at most twice; then the march stops
@@ -47,8 +49,30 @@ def series(A, e):
     return sum(a * e ** k for k, a in enumerate(A))
 
 
-def pinned_solve(prob, jac, z, e_dd, d_pin, a, log):
-    """chord steps in the strong subspace of J without Delta's column, Delta = d_pin; up to a.refresh Jacobians"""
+def jac_at(prob, jac, z, e_dd, f, a):
+    """the Jacobian at z, its chord factors without Delta's column, and the diagnostics (rD, n_null, dD_free with the
+    residual f at z)"""
+    iD = prob.iD
+    J = jac(z, e_dd)
+    Jf = J[0] + J[1]
+    keep = np.arange(Jf.shape[1]) != iD
+    U, S, Vt = np.linalg.svd(Jf[:, keep], full_matrices=False)
+    strong = S >= a.tau * S[0]
+    Us, Ss, Vs = U[:, strong], S[strong], Vt[strong].T
+    jD = Jf[:, iD]
+    Uf, Sf, Vtf = np.linalg.svd(Jf)
+    sf = Sf >= a.tau_free * Sf[0]
+    dzf = -(Vtf[sf].T @ ((Uf[:, sf].T @ f) / Sf[sf]))
+    info = dict(n_null=int((Sf < a.null_tol * Sf[0]).sum()), rD=float(np.linalg.norm(jD - Us @ (Us.T @ jD))),
+                s_max=float(Sf[0]), s_low=[float(v) for v in Sf[-3:]], n_weak=int((~strong).sum()),
+                dD_free=float(dzf[iD]))
+    return (Us, Ss, Vs, keep), info
+
+
+def pinned_solve(prob, jac, z, e_dd, d_pin, a, log, fac=None):
+    """chord steps in the strong subspace of J without Delta's column, Delta = d_pin, from the factors fac (the last
+    point's) or a fresh Jacobian; up to a.refresh fresh Jacobians. Returns z, max|F|, the diagnostics at the end and
+    the end's factors"""
     iD = prob.iD
     z = (z[0].copy(), z[1].copy())
     dp = Q.from_mp(d_pin)
@@ -56,19 +80,10 @@ def pinned_solve(prob, jac, z, e_dd, d_pin, a, log):
     F = prob.residual(z, e_dd)
     f = F[0] + F[1]
     nF = float(np.max(np.abs(f)))
-    keep = np.arange(len(z[0])) != iD
-    info = {}
-    for r in range(a.refresh):
-        J = jac(z, e_dd)
-        Jf = J[0] + J[1]
-        Sf = np.linalg.svd(Jf, compute_uv=False)
-        U, S, Vt = np.linalg.svd(Jf[:, keep], full_matrices=False)
-        strong = S >= a.tau * S[0]
-        Us, Ss, Vs = U[:, strong], S[strong], Vt[strong].T
-        jD = Jf[:, iD]
-        rD = float(np.linalg.norm(jD - Us @ (Us.T @ jD)))
-        info = dict(n_null=int((Sf < a.null_tol * Sf[0]).sum()), rD=rD, s_max=float(Sf[0]),
-                    s_low=[float(v) for v in Sf[-3:]], n_weak=int((~strong).sum()))
+    for r in range(a.refresh + 1):
+        if fac is None or r > 0:
+            fac = jac_at(prob, jac, z, e_dd, f, a)[0]
+        Us, Ss, Vs, keep = fac
         it = 0
         for it in range(1, a.its + 1):
             if nF < a.tol:
@@ -89,15 +104,11 @@ def pinned_solve(prob, jac, z, e_dd, d_pin, a, log):
             z, f, nF = z1, f1, nF1
             if fall < 2:
                 break
-        # one free Newton step from here, in the full Jacobian's strong subspace: Delta's share
-        Uf, Sf2, Vtf = np.linalg.svd(Jf)
-        sf = Sf2 >= a.tau_free * Sf2[0]
-        dzf = -(Vtf[sf].T @ ((Uf[:, sf].T @ f) / Sf2[sf]))
-        info["dD_free"] = float(dzf[iD])
-        log(json.dumps(dict(pin_solve=float(e_dd[0]), refresh=r, F=nF, chord_its=it, **info)))
+        log(json.dumps(dict(pin_chord=float(e_dd[0]), jac=r, F=nF, chord_its=it)))
         if nF < a.tol:
             break
-    return z, nF, info
+    fac, info = jac_at(prob, jac, z, e_dd, f, a)
+    return z, nF, info, fac
 
 
 def main():
@@ -117,7 +128,7 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-25)
     ap.add_argument("--facc", type=float, default=1e-20)
     ap.add_argument("--its", type=int, default=30)
-    ap.add_argument("--refresh", type=int, default=3)
+    ap.add_argument("--refresh", type=int, default=2)
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--tag", default="pin")
     ap.add_argument("--mutate_series", type=float, default=0.0, help="control: pin to series + this")
@@ -134,7 +145,7 @@ def main():
                         de=a.de, pdeg=a.pdeg, jstep=a.jstep, tau=a.tau, facc=a.facc, kmax=a.kmax,
                         mutate_series=a.mutate_series)))
     jac = Jac(prob, a.procs, rel=a.jstep)
-    e_cur, de, step, why, tries = pts[-1][0], a.de, 0, "e_stop", 0
+    e_cur, de, step, why, tries, fac = pts[-1][0], a.de, 0, "e_stop", 0, None
     while sgn * (a.e_stop - e_cur) > 1e-15:
         e_t = e_cur + sgn * de
         if sgn * (e_t - a.e_stop) > 0:
@@ -145,7 +156,7 @@ def main():
         prob.kr = None
         z0 = prob.switch_kr(Q.dd(zt), e_dd, ProblemDD.kr_for(e_t))
         d_pin = series(A, e_t) + a.mutate_series
-        z, nF, info = pinned_solve(prob, jac, z0, e_dd, d_pin, a, log)
+        z, nF, info, fac_new = pinned_solve(prob, jac, z0, e_dd, d_pin, a, log, fac)
         if not nF <= a.facc:
             tries += 1
             log(json.dumps(dict(pin_retry=e_t, F=nF, de=de, tries=tries)))
@@ -156,6 +167,7 @@ def main():
             continue
         step += 1
         tries = 0
+        fac = fac_new
         save_state(a.out, a.tag, step, 0, z, e_dd, prob.kr)
         pts.append((e_t, (z[0][:iD + 1].copy(), z[1][:iD + 1].copy())))
         log(json.dumps(dict(pin=step, e=e_t, n=1.0 / e_t, kr=prob.kr, Delta=mp.nstr(d_pin, 22), F=nF, **info)))
