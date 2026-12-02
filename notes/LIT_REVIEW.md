@@ -2527,3 +2527,90 @@ Checked per [REF_CHECK.md](REF_CHECK.md) against the pages named. Verdicts as th
    on his phase diagrams.
 2. **Citation chains.** Run INSPIRE `refersto` on Brady 1995 (gr-qc/9409035), Soda–Hirata, Zhao and Clark–Pimentel
    from a machine where INSPIRE's API answers. Read every work that treats κ ≠ 0 (type k) in D > 4.
+
+## Addendum (2026-12-02, issue #1152): below the sonic closing, 3 < D < D*
+
+For [LOW_D_BELOW.md](LOW_D_BELOW.md). The question: what is published for 3 < D < D* ≈ 3.04312, and what the 2+1
+literature says about the critical solution at D = 3.
+
+- **How the sources were reached.** WebSearch, then WebFetch on URLs from the results. WebFetch saves a PDF it cannot
+  read; the copy was converted with `pdftotext -layout`, and tables and equations were read from `pdftoppm -r 110`
+  page images. INSPIRE was not used (its record pages return no text to the fetch tool, and the shell cannot reach
+  it).
+- **Read in full or in the parts named.** Bland's thesis (Ch. 4.1, §4.2.1–4.2.3, Tables 4.1 and 4.4, the fits of
+  pp. 154–156, as page images where the OCR is garbled); Garfinkle (2001) and Garfinkle–Gundlach (2002) in full;
+  Jałmużna–Gundlach–Chmaj (2015), Secs. I–II and the scaling results; Clément–Fabbri (2001, 2002), abstracts,
+  introductions and the exponent; Pretorius–Choptuik (2000) on ar5iv.
+- **Abstract only.** Husain–Olivier (2001).
+- **Hashes and URLs:** `I1152-mac/lit/read_log.md` of the raw-data repository.
+- **Text addressed to an AI agent.** None in the sources read.
+
+### Closest works
+
+| Row | Work | Read | What it contains | What it does not contain |
+|---|---|---|---|---|
+| B1 | **J. B. Bland**, *Dimension Dependence of the Critical Phenomena in Gravitational Collapse of Massless Scalar Field*, PhD thesis, University of Manitoba (2007), MSpace handle 1993/20437 | Ch. 4 as above | **The only evolutions below D\*.** Table 4.4 (p. 149), columns d, Δ, γ: d = 3.02, Δ = 2.083 ± 0.024, γ = 0.1379 ± 0.0042; nine more rows to d = 4. A double-null code in C, double precision; initial grids of 8,000–12,000 points; a* "at or near the level of machine code precision". Δ from a sine fit to the central matter field of the supercritical run closest to a*, data with −log(u* − u) < 2.5 dropped. Both ± from varying u* (Δ) or a* (γ) while the fit's R² stays within 0.0001 of its maximum (Table 4.1, p. 129; p. 141). Fits toward d = 3: γ → about 0.1 (Fig. 4.12); Δ(3) = 1.5 ± 0.6 from the best fit (Fit 9), while Fit 10 diverges there (p. 156). | A resolution study below d = 4; any value of Δ quoted with more than three decimals; d below 3.02 |
+| B2 | **F. Pretorius, M. W. Choptuik**, PRD 62, 124012 (2000), gr-qc/0007008 | ar5iv: abstract, method, scaling | 2+1 with Λ < 0: CSS critical solution, γ = 1.2 ± 0.05; "the cosmological constant is essential for black holes to form, yet apparently it plays very little role in the solution at the threshold" | D > 3 |
+| B3 | **V. Husain, M. Olivier**, CQG 18, L1–L10 (2001), gr-qc/0008060 | abstract | double-null evolutions in AdS₃; apparent-horizon radius exponent about 0.81 | (unread beyond the abstract) |
+| B4 | **D. Garfinkle**, PRD 63, 044007 (2001), gr-qc/0008023 | in full | CSS ansatz φ = cT + ψ(R) with Λ neglected, so the scalar obeys the flat wave equation; ψ regular at the origin, Eq. (17); the metric "is smooth at w = 0 provided that q = n where n is a positive integer", 4πc² = 1 − 1/(2n), Eq. (22); "For n = 1 the spacetime is the 2+1 dimensional Robertson-Walker metric"; n = 4 agrees with Pretorius–Choptuik's data inside the light cone | the perturbation spectrum; D > 3 |
+| B5 | **D. Garfinkle, C. Gundlach**, PRD 66, 044015 (2002), gr-qc/0205107 | in full | perturbations of B4: k = m/(2n), "the CSS background solution with index n has n − 1 unstable (k > 0) modes"; the one-mode solution is n = 2 (k = 3/4), while γ = 1.2 ± 0.05 "corresponds to k = 0.83 ± 0.04" and the data fit n = 4 (k = 7/8, two more unstable modes) | D > 3 |
+| B6 | **G. Clément, A. Fabbri**, CQG 18, 3665–3680 (2001), gr-qc/0101073; NPB 630, 269–292 (2002), gr-qc/0109002 | abstracts, introductions, exponents | exact and quasi-CSS collapsing solutions in AdS₃; γ = 2/5 and γ = 0.4 | D > 3 |
+| B7 | **J. Jałmużna, C. Gundlach, T. Chmaj**, PRD 92, 124044 (2015), arXiv:1510.02592 | Secs. I–II, scaling results | the n = 4 Garfinkle solution matched at the light cone and corrected for Λ: "only C3 at the lightcone and has three growing modes. We conjecture that pointwise it is a good approximation to a yet unknown true critical solution that is analytic with only one growing mode"; γ = 8/7 and δ = 16/23 predicted; the light cone is an apparent horizon, and the continuation of Garfinkle's solutions through it has a spacelike singularity for all n | D > 3 |
+
+Opened and set aside: Jałmużna and Gundlach, PRD 95, 084001 (2017), arXiv:1702.04601 (the rotating case, D = 3);
+Tomašević and Wu, JHEP 04 (2026) 151, arXiv:2509.03584 (semiclassical corrections to the 2+1 and 3+1 solutions;
+title page and abstract only).
+
+### Against the notes
+
+- **The 0.1379 ± 0.0042 that this repository quotes as Bland's Δ at 3.02 is his γ** (B1, Table 4.4). This file's
+  2026-11-04 entry, LOW_D_SPEEDUP.md's table and the README carry it (LOW_D_BELOW.md §5).
+- **Bland's Δ agrees with ours from d = 3.05 to 4 within 1.7 of his error bars, and lies 5.0 of them below the
+  continuation of our Δ(D) at 3.02** (`I1152-mac/bland_vs_ours.csv`).
+- **LOW_D.md §9 marked Bland's thesis values *(unverified)*.** B1 now verifies Table 4.4.
+- **The 2+1 critical solution (B2–B7) is CSS, needs Λ < 0, and has γ ≈ 1.2.** Nothing read connects it to the
+  asymptotically flat family as D → 3⁺, where Bland's γ falls toward 0.1.
+
+### Search ledger (2026-12-02)
+
+| # | Query (abridged) | Mode | Found |
+|---|---|---|---|
+| 1 | Bland thesis title, Manitoba, MSpace | standard | the MSpace item and its PDF |
+| 2 | Jałmużna–Gundlach–Chmaj, arXiv 1510.02592 | standard | record and PDF |
+| 3 | Garfinkle, exact solution for 2+1 critical collapse | standard | gr-qc/0008023 |
+| 4 | Garfinkle–Gundlach, perturbations of the exact solution | standard | gr-qc/0205107 |
+| 5 | 2+1 critical collapse, CSS, one growing mode, AdS, after 2017 | standard | Clément–Fabbri (B6); gr-qc/0404033; gr-qc/0109009 |
+| 6 | Pretorius–Choptuik, PRD 62 124012 | standard | gr-qc/0007008; Jałmużna–Gundlach 1702.04601 |
+| 7 | 2+1 critical collapse, Garfinkle solution, analytic critical solution, 2021–2025 | extended | B7 again; gr-qc/0112023; Tomašević–Wu 2509.03584 |
+| 8 | Husain–Olivier, CQG 18 L1 | standard | gr-qc/0008060; arXiv:1309.1629 and a comment on it, 1401.4093 |
+
+### References checked
+
+Checked per [REF_CHECK.md](REF_CHECK.md) against the pages named. Verdicts as there.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| J. B. Bland, PhD thesis, U. Manitoba (2007), handle 1993/20437 | the PDF's title page and the MSpace item page | OK |
+| F. Pretorius, M. W. Choptuik, PRD 62, 124012 (2000), gr-qc/0007008 | arXiv page | OK |
+| V. Husain, M. Olivier, CQG 18, L1–L10 (2001), gr-qc/0008060, doi:10.1088/0264-9381/18/2/101 | arXiv page | OK |
+| D. Garfinkle, PRD 63, 044007 (2001), gr-qc/0008023 | arXiv page | OK |
+| D. Garfinkle, C. Gundlach, PRD 66, 044015 (2002), gr-qc/0205107 | arXiv page | OK |
+| G. Clément, A. Fabbri, CQG 18, 3665–3680 (2001), gr-qc/0101073 | arXiv page | OK |
+| G. Clément, A. Fabbri, NPB 630, 269–292 (2002), gr-qc/0109002 | arXiv page | OK |
+| J. Jałmużna, C. Gundlach, T. Chmaj, PRD 92, 124044 (2015), arXiv:1510.02592 | arXiv page | OK |
+| J. Jałmużna, C. Gundlach, PRD 95, 084001 (2017), arXiv:1702.04601 | arXiv page | OK |
+| M. Tomašević, C.-H. Wu, JHEP 04 (2026) 151, arXiv:2509.03584 | the article's first page (OSTI copy) | OK |
+
+### Gap statement
+
+- **Not read** (titles from search results; authors not checked): gr-qc/0404033, "Approximately self-similar
+  critical collapse in 2+1 dimensions"; gr-qc/0112023, "Analytical approach to critical collapse in 2+1 dimensions";
+  gr-qc/0109009, "Analytical approach to critical scalar field collapse"; arXiv:1309.1629, "Critical scalar field
+  collapse in AdS₃: an analytic approach", and the comment on it, arXiv:1401.4093. Also Hirschmann–Wang–Wu,
+  gr-qc/0207121 (the #359 ledger), and Husain–Olivier beyond its abstract. The titles say D = 3 for all but
+  gr-qc/0109009.
+- **Citation chains.** Not run (no INSPIRE). A forward chain from Bland's thesis and from Bland et al. (2005) is the
+  closest unrun search for evolutions below D = 3.05.
+- **Dryness.** One round of 11 searches, eight of them listed above (the other three were for the records of
+  a work that cites B1). No work with D strictly between 3 and 3.05 was found besides B1. The search is
+  not dry, since no forward chain was run.
