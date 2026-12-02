@@ -109,8 +109,9 @@ class Pole(Cheb):
 
 # ---- continuation ----------------------------------------------------------------------------------------------------
 class Branch:
-    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None):
+    def __init__(self, prob, jac, ES=1.0, tol=1e-28, log=print, reform=None, order=3):
         self.prob, self.jac, self.ES, self.tol, self.log = prob, jac, ES, tol, log
+        self.order = order
         self.reform = reform  # optional hook: (z, e) -> new z or None, called before each step (negn_dd's kr switch)
 
     def full_jac(self, z, e):
@@ -147,21 +148,33 @@ class Branch:
 
     def corrector(self, y_pred, t, Jb, it_max=16):
         """Newton/chord on [F(y); t.(y - y_pred)] from y_pred, with the bordered matrix Jb; returns (y, nF, its,
-        refreshed, ok)"""
+        refreshed, ok, diag). A step whose residual is not finite, or larger than the predictor's, fails the corrector
+        (the caller halves ds); a chord step that cuts max|F| by less than 10x refreshes Jb, and a refreshed step that
+        cuts by less than 10x ends it at its floor"""
         y = y_pred
-        F, dg = self.resid(y)
+        try:
+            F, dg = self.resid(y)
+        except (ValueError, FloatingPointError, ZeroDivisionError):
+            return y, np.inf, 0, 0, False, {}
         nF = float(np.max(np.abs(F[0] + F[1])))
+        nF0 = nF
+        if not np.isfinite(nF):
+            return y, nF, 0, 0, False, dg
         refreshed = 0
         for it in range(it_max):
             G = (np.concatenate([F[0], [0.0]]), np.concatenate([F[1], [0.0]]))
             dt = Q.tsum(Q.mul((t, np.zeros_like(t)), Q.sub(y, y_pred)))
             G[0][-1], G[1][-1] = dt
-            dy = Q.solve(Jb, Q.neg(G))
-            y1 = Q.add(y, dy)
-            F1, dg1 = self.resid(y1)
-            nF1 = float(np.max(np.abs(F1[0] + F1[1])))
-            if not np.isfinite(nF1):
+            try:
+                dy = Q.solve(Jb, Q.neg(G))
+                y1 = Q.add(y, dy)
+                with np.errstate(over="ignore", invalid="ignore"):
+                    F1, dg1 = self.resid(y1)
+                nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+            except (ValueError, FloatingPointError, ZeroDivisionError):
                 return y, nF, it, refreshed, False, dg
+            if not np.isfinite(nF1) or nF1 > nF0:
+                return y, nF1, it + 1, refreshed, False, dg
             fall = nF / max(nF1, 1e-300)
             y, F, nF, dg = y1, F1, nF1, dg1
             if nF < self.tol:
@@ -169,10 +182,30 @@ class Branch:
             if fall < 10:
                 if refreshed >= 2:  # the floor of a refreshed step
                     return y, nF, it + 1, refreshed, nF < 1e3 * self.tol, dg
-                Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
+                try:
+                    Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
+                except (ValueError, FloatingPointError, ZeroDivisionError):
+                    return y, nF, it + 1, refreshed, False, dg
                 Jb = self.border(Jf, t)
                 refreshed += 1
         return y, nF, it_max, refreshed, False, dg
+
+    @staticmethod
+    def predict(hist, t, ds, order=3):
+        """y at s_n + ds: the polynomial in s through the last order + 1 converged points (Lagrange, on differences from
+        the last point), or y_n + ds t when there is only one"""
+        s_n, y_n = hist[-1]
+        if len(hist) < 2 or order < 1:
+            return Q.add(y_n, Q.scale((t, np.zeros_like(t)), ds))
+        pts = hist[-(order + 1):]
+        ss = np.array([p[0] for p in pts])
+        sx = s_n + ds
+        dsum = np.zeros_like(y_n[0])
+        for i, (si, yi) in enumerate(pts):
+            L = np.prod([(sx - sj) / (si - sj) for j, sj in enumerate(ss) if j != i])
+            d = Q.sub(yi, y_n)
+            dsum = dsum + L * (d[0] + d[1])
+        return Q.add(y_n, (dsum, np.zeros_like(dsum)))
 
     def e_of(self, y):
         e = Q.scale((y[0][-1], y[1][-1]), self.ES)
@@ -190,6 +223,7 @@ class Branch:
             ee = Q.div((np.asarray(e0[0]), np.asarray(e0[1])), Q.dd(self.ES))
             y[0][-1], y[1][-1] = ee
         recs, pts = [], []
+        hist = []  # (s, y) of the converged points since the last reformulation
         t_prev = None
         s = 0.0
         level = 0
@@ -211,6 +245,10 @@ class Branch:
             if out:
                 out(rec, z, ez)
             pts.append((y, t, Jf, ds, s, getattr(prob, "kr", None)))
+            if hist and hist[-1][0] == s:  # the point a zoom restarted from
+                hist[-1] = (s, y)
+            else:
+                hist.append((s, y))
             if fold and zoom and level == 0 and len(pts) >= 3:
                 # resolve the fold: restart two points before it with ds / zoom
                 y, t_prev, Jf, ds0, s, kr = pts[-3]
@@ -218,6 +256,7 @@ class Branch:
                     prob.kr = kr
                 ds = ds_max = ds0 / zoom
                 level = 1
+                hist = [h for h in hist if h[0] <= s]
                 self.log("zoom: restart at step %d (s %.6g) with ds %.3g" % (step - 2, s, ds))
                 continue
             here = [r for r in recs if r["zoom"] == level]
@@ -238,10 +277,11 @@ class Branch:
                     y = y_new
                     Jf = self.full_jac((y[0][:-1], y[1][:-1]), self.e_of(y))
                     t, smin_z, s2 = self.tangent(Jf, t, np.sign(t[-1]))
+                    hist = [(s, y)]
             t_prev = t
             Jb = self.border(Jf, t)
             while True:
-                y_pred = Q.add(y, Q.scale((t, np.zeros_like(t)), ds))
+                y_pred = self.predict(hist, t, ds, self.order)
                 y1, nF, its, refr, ok, dg = self.corrector(y_pred, t, Jb)
                 if ok:
                     break
