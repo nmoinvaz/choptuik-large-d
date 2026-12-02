@@ -52,7 +52,7 @@ def path_f(lam, n, x0, sign):
     """(f, df/dlambda) at x0 from the path on side sign, and the path's statistics"""
     m = PA.FreeT(lam, n)
     t = time.time()
-    y, st = PA.run(m, x0, PHI0, sign=sign, k=K_HO, eta=ETA)
+    y, st, _ = PA.run(m, x0, PHI0, sign=sign, k=K_HO, eta=ETA)
     f, fl = m.readout(acb(x0), y)
     st["time_s"] = time.time() - t
     return f, fl, st
