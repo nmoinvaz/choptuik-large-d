@@ -25,6 +25,7 @@ import DSS.Proposition2Connection
 import DSS.Proposition2Selection
 import DSS.Proposition3
 import DSS.Proposition3Cons
+import DSS.Proposition3Mean
 import DSS.Route3Tail
 import DSS.Route3Weights
 import DSS.L2Operator
