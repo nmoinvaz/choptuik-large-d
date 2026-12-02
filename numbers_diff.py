@@ -14,8 +14,8 @@ A number in paper/physics/main.tex or paper/math/main.tex is compared in two way
   number of a paired sentence, or (for VALUE_SIG digits or more) any README number agrees with it. Otherwise it
   differs from the README when an anchored match is of the same size (same_size) and neither is a bound or a
   coordinate (after <=, >=, <, > or 'D =', 'n =', ...).
-- With the data files. The value index is all_values.csv, named_values.csv (lo and hi), hp/data/ladder_fit_real.json
-  and solver/data/formula_coefficients.json. A paper number of at least NEAR_SIG significant digits that the README
+- With the data files. The value index is all_values.csv, named_values.csv (lo and hi), hp/data/ladder_fit_real.json,
+  hp/data/ladder_fit_real22.json and solver/data/formula_coefficients.json. A paper number of at least NEAR_SIG significant digits that the README
   does not state, but whose first NEAR_SIG - 1 significant digits an index value shares without agreeing with it,
   differs from that data file (a near miss: the same value, quoted wrongly or from an older run).
 
@@ -395,10 +395,11 @@ def value_index():
     for r in csv.DictReader(open(os.path.join(ROOT, "named_values.csv"))):
         for k in ("lo", "hi"):
             add(r[k], f"named_values.csv: {r['quantity']} {r['model']} {k}")
-    lf = json.load(open(os.path.join(ROOT, "hp/data/ladder_fit_real.json")))
-    add(lf["Delta_inf"], "hp/data/ladder_fit_real.json: Delta_inf")
-    for D, p in lf["points"].items():
-        add(p["Delta"], f"hp/data/ladder_fit_real.json: Delta at D {D}")
+    for name in ("hp/data/ladder_fit_real.json", "hp/data/ladder_fit_real22.json"):
+        lf = json.load(open(os.path.join(ROOT, name)))
+        add(lf["Delta_inf"], f"{name}: Delta_inf")
+        for D, p in lf["points"].items():
+            add(p["Delta"], f"{name}: Delta at D {D}")
     fc = json.load(open(os.path.join(ROOT, "solver/data/formula_coefficients.json")))
 
     def walk(x, path):
