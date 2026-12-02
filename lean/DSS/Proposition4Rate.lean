@@ -370,4 +370,130 @@ theorem Fr_bound2 {a b c d : ℂ} (hs : a + b = c + d) (ha : NoPole a) (hb : NoP
         gcongr
     _ = _ := by field_simp; ring
 
+/-! ### The paper's ratio Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) -/
+
+/-- The ratio of step (vi), with α = (1 + s)/2, β = (2 + s)/2. -/
+def ratio (s : ℂ) (k : ℕ) : ℂ := Fr ((1 + s) / 2) ((2 + s) / 2) 1 (s + 1 / 2) k
+
+/-- The threshold k₀(s) past which the bounds hold. -/
+def k0 (s : ℂ) : ℝ := 1 + ‖1 + s‖ + ‖2 + s‖ + 2 * ‖s * (1 - s)‖
+
+lemma ratio_hyp {s : ℂ} (hs : s.im ≠ 0) :
+    (1 + s) / 2 + (2 + s) / 2 = 1 + (s + 1 / 2) ∧ NoPole ((1 + s) / 2) ∧ NoPole ((2 + s) / 2) ∧ NoPole 1 ∧
+      NoPole (s + 1 / 2) := by
+  refine ⟨by ring, add_nat_ne_zero (by simpa using hs), add_nat_ne_zero (by simpa using hs), fun m => ?_,
+    add_nat_ne_zero (by simpa using hs)⟩
+  exact_mod_cast (by omega : 1 + m ≠ 0)
+
+lemma ratio_q (s : ℂ) : 1 * (s + 1 / 2) - (1 + s) / 2 * ((2 + s) / 2) = s * (1 - s) / 4 := by ring
+
+lemma norm_q (s : ℂ) : ‖s * (1 - s) / 4‖ = ‖s * (1 - s)‖ / 4 := by
+  rw [norm_div]; norm_num
+
+lemma k0_hyp {s : ℂ} {k : ℕ} (hk : k0 s ≤ k) :
+    1 ≤ (k : ℝ) ∧ 2 * ‖(1 + s) / 2‖ ≤ k ∧ 2 * ‖(2 + s) / 2‖ ≤ k ∧ 8 * ‖s * (1 - s) / 4‖ ≤ k := by
+  have h1 := norm_nonneg (1 + s)
+  have h2 := norm_nonneg (2 + s)
+  have h3 := norm_nonneg (s * (1 - s))
+  unfold k0 at hk
+  have e1 : 2 * ‖(1 + s) / 2‖ = ‖1 + s‖ := by rw [norm_div, Complex.norm_two]; ring
+  have e2 : 2 * ‖(2 + s) / 2‖ = ‖2 + s‖ := by rw [norm_div, Complex.norm_two]; ring
+  have e3 : 8 * ‖s * (1 - s) / 4‖ = 2 * ‖s * (1 - s)‖ := by rw [norm_q]; ring
+  rw [e1, e2, e3]
+  refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-- The rate O(1/k) of step (vi): ‖ratio − 1‖ ≤ exp(2‖s(1 − s)‖/k) − 1 for k ≥ k₀(s), Im s ≠ 0. -/
+theorem ratio_bound {s : ℂ} (hs : s.im ≠ 0) {k : ℕ} (hk : k0 s ≤ k) :
+    ‖ratio s k - 1‖ ≤ Real.exp (2 * ‖s * (1 - s)‖ / k) - 1 := by
+  obtain ⟨hsum, ha, hb, hc, hd⟩ := ratio_hyp hs
+  obtain ⟨hk1, hka, hkb, -⟩ := k0_hyp hk
+  have h := Fr_bound hsum ha hb hc hd hk1 hka hkb
+  rw [ratio_q, norm_q] at h
+  unfold ratio
+  calc _ ≤ _ := h
+    _ = _ := by congr 2; ring
+
+/-- The second order of step (vi): ‖ratio − 1 − s(1 − s)/(4k)‖ ≤ C₂(s)/k² for k ≥ k₀(s), Im s ≠ 0, with
+C₂ = 4‖s(1 − s)‖² + 2‖s(1 − s)‖(‖1 + 2s‖/2 + ‖(1 + s)(2 + s)‖/4). -/
+theorem ratio_second {s : ℂ} (hs : s.im ≠ 0) {k : ℕ} (hk : k0 s ≤ k) :
+    ‖ratio s k - 1 - s * (1 - s) / (4 * k)‖ ≤
+      (4 * ‖s * (1 - s)‖ ^ 2 + 2 * ‖s * (1 - s)‖ * (‖1 + 2 * s‖ / 2 + ‖(1 + s) * (2 + s)‖ / 4)) / (k : ℝ) ^ 2 := by
+  obtain ⟨hsum, ha, hb, hc, hd⟩ := ratio_hyp hs
+  obtain ⟨hk1, hka, hkb, hkq⟩ := k0_hyp hk
+  rw [← ratio_q] at hkq
+  have h := Fr_bound2 hsum ha hb hc hd hk1 hka hkb hkq
+  rw [ratio_q, norm_q] at h
+  have e1 : ‖1 - (1 + s) / 2 - (2 + s) / 2‖ = ‖1 + 2 * s‖ / 2 := by
+    rw [show 1 - (1 + s) / 2 - (2 + s) / 2 = -((1 + 2 * s) / 2) by ring, norm_neg, norm_div]; norm_num
+  have e2 : ‖(1 + s) / 2 * ((2 + s) / 2)‖ = ‖(1 + s) * (2 + s)‖ / 4 := by
+    rw [show (1 + s) / 2 * ((2 + s) / 2) = (1 + s) * (2 + s) / 4 by ring, norm_div]; norm_num
+  rw [e1, e2] at h
+  unfold ratio
+  rw [show s * (1 - s) / (4 * (k : ℂ)) = s * (1 - s) / 4 / k by ring]
+  calc _ ≤ _ := h
+    _ = _ := by ring
+
+lemma eventually_k0 (s : ℂ) : ∀ᶠ k : ℕ in atTop, k0 s ≤ k :=
+  (eventually_ge_atTop ⌈k0 s⌉₊).mono fun _ hk => Nat.ceil_le.1 hk
+
+/-- Step (vi) as the paper states it: ratio − 1 = O(1/k). -/
+theorem ratio_isBigO {s : ℂ} (hs : s.im ≠ 0) :
+    (fun k : ℕ => ratio s k - 1) =O[atTop] (fun k : ℕ => 1 / (k : ℝ)) := by
+  refine IsBigO.of_bound (4 * ‖s * (1 - s)‖) ((eventually_k0 s).mono fun k hk => ?_)
+  have hk1 := (k0_hyp hk).1
+  have hk0 : (0 : ℝ) < k := by linarith
+  have hx : |2 * ‖s * (1 - s)‖ / (k : ℝ)| ≤ 1 := by
+    have := (k0_hyp hk).2.2.2
+    rw [norm_q] at this
+    rw [abs_of_nonneg (by positivity), div_le_one hk0]; linarith
+  have hE := (abs_le.1 (Real.abs_exp_sub_one_le hx)).2
+  rw [abs_of_nonneg (by positivity)] at hE
+  rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
+  calc _ ≤ _ := ratio_bound hs hk
+    _ ≤ _ := hE
+    _ = _ := by ring
+
+/-- The 1/k term: ratio − 1 − s(1 − s)/(4k) = O(1/k²). -/
+theorem ratio_second_isBigO {s : ℂ} (hs : s.im ≠ 0) :
+    (fun k : ℕ => ratio s k - 1 - s * (1 - s) / (4 * k)) =O[atTop] (fun k : ℕ => 1 / (k : ℝ) ^ 2) := by
+  refine IsBigO.of_bound
+    (4 * ‖s * (1 - s)‖ ^ 2 + 2 * ‖s * (1 - s)‖ * (‖1 + 2 * s‖ / 2 + ‖(1 + s) * (2 + s)‖ / 4))
+    ((eventually_k0 s).mono fun k hk => ?_)
+  have hk0 : (0 : ℝ) < k := by linarith [(k0_hyp hk).1]
+  rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
+  calc _ ≤ _ := ratio_second hs hk
+    _ = _ := by ring
+
+lemma not_isBigO_inv {q : ℂ} (hq : q ≠ 0) :
+    ¬ (fun k : ℕ => q / (k : ℂ)) =O[atTop] (fun k : ℕ => 1 / (k : ℝ) ^ 2) := by
+  intro h
+  obtain ⟨C, hC⟩ := h.bound
+  have hp : 0 < ‖q‖ := norm_pos_iff.2 hq
+  obtain ⟨N, hN⟩ := exists_nat_gt (C / ‖q‖)
+  obtain ⟨k, hk1, hk2⟩ := (hC.and (eventually_gt_atTop (max N 1))).exists
+  have hkN : (N : ℝ) < k := by exact_mod_cast (le_max_left N 1).trans_lt hk2
+  have hk0 : (0 : ℝ) < k := by exact_mod_cast (le_max_right N 1).trans_lt' (by norm_num) |>.trans hk2
+  rw [norm_div, Complex.norm_natCast, Real.norm_eq_abs, abs_of_pos (by positivity),
+    div_le_iff₀ hk0] at hk1
+  have e : C * (1 / (k : ℝ) ^ 2) * k = C / k := by field_simp
+  rw [e, le_div_iff₀ hk0] at hk1
+  rw [div_lt_iff₀ hp] at hN
+  nlinarith
+
+/-- Control: the 1/k term of the ratio is exactly s(1 − s)/(4k); no other coefficient leaves O(1/k²). -/
+theorem control_ratio_coeff {s : ℂ} (hs : s.im ≠ 0) (c : ℂ) (hc : c ≠ s * (1 - s) / 4) :
+    ¬ (fun k : ℕ => ratio s k - 1 - c / k) =O[atTop] (fun k : ℕ => 1 / (k : ℝ) ^ 2) := by
+  intro h
+  refine not_isBigO_inv (sub_ne_zero.2 hc.symm) ((h.sub (ratio_second_isBigO hs)).congr_left fun k => ?_)
+  ring
+
+/-- Control: the rate O(1/k) is sharp, ratio − 1 is not O(1/k²). -/
+theorem control_ratio_rate {s : ℂ} (hs : s.im ≠ 0) :
+    ¬ (fun k : ℕ => ratio s k - 1) =O[atTop] (fun k : ℕ => 1 / (k : ℝ) ^ 2) := by
+  have hs0 : s ≠ 0 := fun h => hs (by simp [h])
+  have hs1 : 1 - s ≠ 0 := fun h => hs (by rw [show s = 1 by linear_combination -h]; simp)
+  have hq : (0 : ℂ) ≠ s * (1 - s) / 4 := fun h => (div_ne_zero (mul_ne_zero hs0 hs1) (by norm_num)) h.symm
+  have h := control_ratio_coeff hs 0 hq
+  simpa only [zero_div, sub_zero] using h
+
 end DSS.Proposition4Rate
