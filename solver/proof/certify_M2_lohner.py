@@ -303,6 +303,7 @@ class LohnerM2(CL.LohnerM):
 
     def _step(self, leg, t0, h):
         s, N, n, nd = self.s, self.N, self.s.n, self.s.nd
+        VI.require_zero_in_q(self.q)
         NJ = self.NJ or N
         V0 = self.var_box()
         W = self.W_box()

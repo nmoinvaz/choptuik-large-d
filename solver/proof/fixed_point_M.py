@@ -42,6 +42,11 @@ imported unchanged), with the harmonic sets of M. M = 1 with "plain" is fixed_po
                                                        the residual with them: the low orders no longer vanish
     python3 fixed_point_M.py --M=3 --mutate=diagpath   the "diag" splitting on a lemma-S path, where it is invalid: the
                                                        harness must refuse (the kernel bound there needs "plain")
+    python3 fixed_point_M.py --M=3 --mutate=diagkernel the "diag" splitting at a complex w with 3/2 - M |Im w| < 0, where its
+                                                       kernel bound fails: the harness must refuse (guard 2, #1155)
+    python3 fixed_point_M.py --M=3 --mutate=kmin       the order-N coefficient of the top harmonic's p numerator widened
+                                                       until it contains 0, so the detected first order passes the
+                                                       structural order: the run must fail (guard 1, #1155)
     negative control: python3 fixed_point_M.py --M=3 --r0=0.3     start radius too large: the contraction must fail
 
 Interface for the validated integration (the point certificate, solver/proof/certify_M*.py):
@@ -242,9 +247,26 @@ def run_M(x, M, r0="0.1", arg=None, sector=None, prec=320, verbose=True, kmins_i
         raise ValueError("the diag splitting is valid on rays only; refusing it with a non-ray kernel bound")
     argx = parse_arg(arg) if not isinstance(arg, arb) else arg
     a = arb(a_in) if a_in is not None else a_rate(argx, sector)
+    diag_margin = None
+    if diag:
+        # the diag kernel carries |(t/z)^(s_mu)| = |t/z|^(-mu Im w) for t/z real in (0, 1], so its bound
+        # |t/z|^(3/2 - mu Im w) <= 1 needs 3/2 - |mu| |Im w| >= 0 for every label: on a complex parameter box (the
+        # Cauchy box of start_data_M) w = W0 x_1 has an imaginary part. Zero on real boxes.
+        wim = abs((W0() * acb(x[1])).imag).upper()
+        diag_margin = arb(3) / 2 - M * wim
+        if not diag_margin.lower() >= 0:
+            raise ValueError(f"the diag splitting needs 3/2 - M max|Im w| >= 0 on the parameter box; it is "
+                             f"{float(diag_margin.lower()):.3f} (M = {M}, max |Im w| <= {float(wim):.3g})")
     sa, N, P, Q, C, R = setup_M(x, M, r0, prec, N_in, mutate)
     Maj.R = R
     Np, Nv, Nc, V = FP.residual_numerators(sa, P, Q, C)
+    if mutate == "kmin":
+        # MUTATION: the order-N coefficient of the top harmonic's p numerator widened to twice its size, so it contains
+        # 0: the detected first order moves past the structural one and tail_maj drops that coefficient
+        cs = Np[sa.odd[-1]].coeffs()
+        rad = 2 * abs(cs[N]).upper()
+        cs[N] = cs[N] + acb(arb(0, rad), arb(0, rad))
+        Np[sa.odd[-1]] = acb_poly(cs)
     res, kmins, lows = {}, [], []
     kin = iter(kmins_in) if kmins_in else None
     for mu in sa.odd:
@@ -276,10 +298,14 @@ def run_M(x, M, r0="0.1", arg=None, sector=None, prec=320, verbose=True, kmins_i
     # wrong coefficient or a wrong system); the contraction alone would still pass with a smaller weight exponent and
     # prove a weaker statement about another polynomial, so this is checked explicitly (fixed_point.py detects the
     # orders at the point and has no such check; its mutation test passes the orders in from an unmutated run).
-    struct_ok = min(kmins) >= N - 1
+    # The first orders are exactly N for the p and v rows and N - 1 for the c rows, not only at least N - 1: tail_maj
+    # drops every coefficient below the detected order, and a larger detected order (a coefficient whose ball contains
+    # 0) would drop a nonzero coefficient without any message (#1155).
+    expect = [N, N] * len(sa.odd) + [N - 1] * len(sa.even)
+    struct_ok = list(kmins) == expect
     ok = bool(lip < 1) and bool(selfmap < rho) and all(lows) and struct_ok
     out = dict(M=M, N=N, k=k, kmax=kmax, kmins=kmins, low_ok=all(lows), struct_ok=struct_ok, lip=lip, F=F, rho=rho,
-               selfmap=selfmap, ok=ok,
+               selfmap=selfmap, ok=ok, diag_margin=None if diag_margin is None else float(diag_margin.lower()),
                wts=wts, comps=comps, kw=kw, L=L, sa=sa, P=P, Q=Q, C=C, R=R, r0=arb(r0), a=a, arg=argx, diag=diag,
                sector=sector)
     if verbose:
@@ -294,7 +320,8 @@ def report(out, x=None):
           f"{'diag' if out['diag'] else 'plain'}: N = {out['N']} terms, weight exponent k = {out['k']} "
           f"(forcing allows {out['kmax']})")
     print(f"  residual numerators: lower coefficients all contain 0: {out['low_ok']}; first nonzero orders "
-          f"{sorted(set(out['kmins']))} (structural, >= N - 1: {out['struct_ok']})")
+          f"{sorted(set(out['kmins']))} (structural, N for p and v and N - 1 for c: {out['struct_ok']})"
+          + ("" if out.get("diag_margin") is None else f"; diag kernel margin 3/2 - M max|Im w| = {out['diag_margin']:.4f}"))
     print(f"  forcing ||T(0)||_w <= {float(out['F'].upper()):.3e}")
     big = sorted(((float(L[i][j].upper()), comps[i], comps[j]) for i in range(len(L)) for j in range(len(L))),
                  reverse=True)[:6]
@@ -753,6 +780,16 @@ def main():
             print(f"MUTATION diagpath: refused ({e}) -> caught")
             sys.exit(0)
         print("MUTATION diagpath: NOT refused")
+        sys.exit(3)
+    if mutate == "diagkernel":
+        x = [acb(v) for v in xs]
+        x[1] = acb(arb(xs[1]), arb("0.5"))                 # Im w_1 = W0 / 2, far past 3/2 - M Im w >= 0
+        try:
+            run_M(x, M, r0, arg, verbose=False, diag=True)
+        except ValueError as e:
+            print(f"MUTATION diagkernel: refused ({e}) -> caught")
+            sys.exit(0)
+        print("MUTATION diagkernel: NOT refused")
         sys.exit(3)
     if "data" in opts:
         h = opts.get("box", "0")
