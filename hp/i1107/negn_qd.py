@@ -300,6 +300,9 @@ def cmd_steps(a):
         how = "%d steps (h/2)" % (2 * a.nout)
     d = 0.0
     for x, y in zip((P, Mf, C), ref):
+        if not all(np.all(np.isfinite(p)) for p in x + y):  # a diverged step: max() would drop its NaNs
+            d = np.inf
+            break
         diff = Q4.to_mp(Q4.sub(x, y))
         size = max(abs(v) for v in Q4.to_mp(y))
         d = max(d, float(max(abs(v) for v in diff) / size))
