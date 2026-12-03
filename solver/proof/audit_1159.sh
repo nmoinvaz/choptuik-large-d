@@ -26,9 +26,9 @@ audit() { local name=$1; shift; $PY detla_audit.py --log="$OUT/${TAG}_$name" ${S
 STEPS=${STEPS:-"box kr row"}
 has() { case " $STEPS " in *" $1 "*) return 0;; *) return 1;; esac; }
 echo "$(date -u '+%F %T') $TAG start ($STEPS)"
-has box && audit box certify_M2.py box 1 --chart=data/A_M2_chart_M1.json --h=1e-6 --w=0 --out="$OUT/${TAG}_box.json" --log="$OUT/${TAG}_box.certlog" > "$OUT/${TAG}_box.out" 2>&1; echo "box exit $?"
-has kr && audit kr certify_M2.py krawczyk --box="$OUT/${TAG}_box.json" --shrink --reference=thmA1 > "$OUT/${TAG}_kr.out" 2>&1; echo "krawczyk exit $?"
+if has box; then audit box certify_M2.py box 1 --chart=data/A_M2_chart_M1.json --h=1e-6 --w=0 --out="$OUT/${TAG}_box.json" --log="$OUT/${TAG}_box.certlog" > "$OUT/${TAG}_box.out" 2>&1; echo "box exit $?"; else echo "box skipped"; fi
+if has kr; then audit kr certify_M2.py krawczyk --box="$OUT/${TAG}_box.json" --shrink --reference=thmA1 > "$OUT/${TAG}_kr.out" 2>&1; echo "krawczyk exit $?"; else echo "krawczyk skipped"; fi
 cp lemma6b1_runs_M3_cert/ray.json "$OUT/${TAG}_runs/"
 P3=$($PY -c "import json; print(','.join(json.load(open('lemma6b1_runs_M3_cert/ray.json'))['x']))")
-has row && audit row lemma6b1_cover_M.py row --M=3 --h=1.1e-9 --x="$P3" --j=11 --runsdir="$OUT/${TAG}_runs" > "$OUT/${TAG}_row.out" 2>&1; echo "row 11 exit $?"
+if has row; then audit row lemma6b1_cover_M.py row --M=3 --h=1.1e-9 --x="$P3" --j=11 --runsdir="$OUT/${TAG}_runs" > "$OUT/${TAG}_row.out" 2>&1; echo "row 11 exit $?"; else echo "row skipped"; fi
 echo "$(date -u '+%F %T') $TAG end"
