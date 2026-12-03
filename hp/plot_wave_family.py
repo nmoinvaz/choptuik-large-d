@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The critical solutions of all D form one smooth family of waves, animated in one SVG.
 
-    cd hp && python3 plot_wave_family.py RAWDIR [-o .] [--frame T] [--front top|fits]
+    cd hp && python3 plot_wave_family.py [RAWDIR] [-o .] [--frame T] [--front top|fits]   (RAWDIR: ../../choptuik-large-d-raw by default)
 
 wave_family.svg plays four steps on a loop (SMIL, as plot_algorithm.py's figures):
   1. one wave per D: p1 at the centre over one echo period, swept from D 38 to the chain's front (chain_front.py: the
@@ -114,7 +114,8 @@ def state(D, kind, path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("raw")
+    ap.add_argument("raw", nargs="?", default=os.path.join(HERE, "..", "..", "choptuik-large-d-raw"),
+                    help="the raw-data clone (default: beside the checkout, as SETUP.md has it)")
     ap.add_argument("-o", default=HERE)
     ap.add_argument("--frame", type=float, default=None)
     ap.add_argument("--front", default=None)
