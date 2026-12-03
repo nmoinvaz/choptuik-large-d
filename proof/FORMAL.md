@@ -141,7 +141,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, the selection at x = 0, and Euler's transformation, the first coefficient and Gauss's sum (which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135), with consequences (i) and (iii), ⟨F²⟩ for (i)'s profile and (iii) at every WKB order | medium–low |
-| 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; the Gamma ratio's rate O(1/k) with its 1/k term, and step (iv) at leading order; Euler's integral and step (i); Watson's lemma and step (ii); Darboux's theorem and step (iii); Binet's series of step (iv) to every order, with ‖p_j‖ ≤ D j!/r^j for every r < π; not step (v) | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
+| 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; the Gamma ratio's rate O(1/k) with its 1/k term, and step (iv) at leading order; Euler's integral and step (i); Watson's lemma and step (ii); Darboux's theorem and step (iii); Binet's series of step (iv) to every order, with ‖p_j‖ ≤ D j!/r^j for every r < π; step (v) and eq:prop4 with both terms (`Proposition4Product.lean`) | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
 | 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial); for def:Mmodel's M-harmonic block (paper/math Lemma B2(M)), λ_u(γᵢ) at the eigenvalues γᵢ of the matrix of [c ·], −1/x #even times and 0 #odd + #even times; the same on the real fields (8N + 2 unknowns for M = 2N − 1), with its kernel and a real eigenbasis there, and min c ≤ γᵢ ≤ max c | `Matrix.charpoly`, `ring`, `Matrix.IsHermitian.eigenvectorBasis`, `LinearMap.charpoly_toMatrix` | nothing | S, done; M-harmonic block M, done; real system S, done; kernel and eigenvectors on the real fields S, done (#1135) | low–medium (already checked in sympy) |
@@ -1299,19 +1299,19 @@ Findings on the statement (posted on #1135 with proposed text; paper/math and th
   Fidelity row quoted it as "a derivation (not yet a full proof)", a phrase the README no longer contains. With the
   two-term form, steps (i)–(iv) rest on the theorems listed next, by hand.
 
-Not proved for row 8: step (v), which identifies y's coefficients with the product's by Lemma product. Euler's integral
-(step (i)), Watson's lemma (step (ii)), Darboux's theorem (step (iii)) and Binet's series (step (iv)) are below, in
-`Proposition4Euler.lean`, `Proposition4Watson.lean`, `DarbouxCoeff.lean`, `DarbouxH.lean` and `Proposition4Binet.lean`.
-So eq:prop4 itself is not proved in Lean: the file proves the closed forms that step (vi) combines and the facts that
-decide which terms enter. Controls proved false: Lemma product fails at ρ_A = ρ, with a_k = b_k = k!
-(`control_product`); the hypothesis is not 0.066 < x < 0.998, since x = 0.0659 satisfies it (`control_interval`); the
-weight is not below 1 for every imaginary s, since s = −i breaks it (`control_mu_neg`); and K₀ with e^(+iπ(1+s)) breaks
-the ℓ = 0 identity at s = i/2 (`control_K_sign`). `review/MustFail1135t.lean` restates all 63 theorems other than the
-controls with breaks under the true proof scripts (80 errors). Every theorem uses only propext, Classical.choice and
-Quot.sound. An independent check in mpmath (raw `I1135-mac/row8/check_p4.py`) continues H along the rays with unwrapped
-logarithms and compares the limit with `hcl`, tests the identities at random complex s and k, computes y_k to order 400
-at 330 and 400 digits and fits both terms, and tests the interval, the Gamma ratio at k = 10⁶ and Lemma product on a
-planted pair. It shares with the Lean proof the definitions of τ_ℓ, H, h_ℓ and K_ℓ, and its eight mutations each fail.
+Euler's integral (step (i)), Watson's lemma (step (ii)), Darboux's theorem (step (iii)), Binet's series (step (iv)) and
+step (v) with eq:prop4 itself are below, in `Proposition4Euler.lean`, `Proposition4Watson.lean`, `DarbouxCoeff.lean`,
+`DarbouxH.lean`, `Proposition4Binet.lean` and `Proposition4Product.lean`. `Proposition4.lean` proves the closed forms
+that step (vi) combines and the facts that decide which terms enter. Controls proved false: Lemma product fails at ρ_A =
+ρ, with a_k = b_k = k! (`control_product`); the hypothesis is not 0.066 < x < 0.998, since x = 0.0659 satisfies it
+(`control_interval`); the weight is not below 1 for every imaginary s, since s = −i breaks it (`control_mu_neg`); and K₀
+with e^(+iπ(1+s)) breaks the ℓ = 0 identity at s = i/2 (`control_K_sign`). `review/MustFail1135t.lean` restates all 63
+theorems other than the controls with breaks under the true proof scripts (80 errors). Every theorem uses only propext,
+Classical.choice and Quot.sound. An independent check in mpmath (raw `I1135-mac/row8/check_p4.py`) continues H along the
+rays with unwrapped logarithms and compares the limit with `hcl`, tests the identities at random complex s and k,
+computes y_k to order 400 at 330 and 400 digits and fits both terms, and tests the interval, the Gamma ratio at k = 10⁶
+and Lemma product on a planted pair. It shares with the Lean proof the definitions of τ_ℓ, H, h_ℓ and K_ℓ, and its eight
+mutations each fail.
 
 The rates of steps (vi) and (iv) are proved in `lean/DSS/Proposition4Rate.lean` (#1135). For a + b = c + d and no
 poles, F(k) = Γ(a + k)Γ(b + k)/(Γ(c + k)Γ(d + k)) satisfies F(k) = F(k + 1)(1 + (cd − ab)/((k + a)(k + b))) and
@@ -1386,8 +1386,8 @@ H = G = 1, N = 0, where the integral is ε (`control_rate`); e^(−δ/ε) ≤ ε
 by tanh-sinh quadrature and from mpmath's hyp2f1. For N = 0..5 at s = 1.3i, −0.5 + 0.7i and iω_∞, x = 0.6, it finds
 the remainder over ε^(N+β) equal to 2H_NΓ(N + β) to 6% at ε = 0.005, with its deviation equal to the next term's share
 to 5% (numerical evidence). It shares with the Lean proof the definitions of G, H, κ and P and the principal branch of
-every power, not the power series, the split at δ or dominated convergence, and its four mutations each fail. Not
-proved here: step (v). Step (iii), next, gives the growth of the H_m.
+every power, not the power series, the split at δ or dominated convergence, and its four mutations each fail. Step
+(v) is below, in `Proposition4Product.lean`. Step (iii), next, gives the growth of the H_m.
 
 Step (iii) is proved in `lean/DSS/DarbouxCoeff.lean` and `lean/DSS/DarbouxH.lean` (#1135), from the Taylor
 coefficients alone, with no contour integral. Here 0 < x < 1 with |Φ| < (√3/2)π, −1 < Re s < 1 (the paper's s = iμω
@@ -1462,8 +1462,52 @@ mpmath's gamma. It finds |p_j| ≈ C(j − 1)!/π^j: an estimate of the radius f
 0.6% of π at each β (numerical evidence). It also tests g = exp(−I) by quadrature, which shares F's formula, and
 evaluates each mutated statement at the point its docstring names. It shares with the Lean proof the definitions of Q,
 κ and F and the principal branch of every power, not the series, Watson's lemma or the formal exponential, and its four
-mutations each fail. Not proved here: step (v), and that π is the exact radius of Σ p_jτ^j/j! (the bound gives at
-least π).
+mutations each fail. Not proved here: that π is the exact radius of Σ p_jτ^j/j! (the bound gives at least π). Step
+(v) is next, in `Proposition4Product.lean`.
+
+Step (v) and eq:prop4 are proved in `lean/DSS/Proposition4Product.lean` (#1135). Here 0 < x < 1, Im s ≠ 0,
+−1 < Re s < 1, α = (1 + s)/2, β = (2 + s)/2, κ(ε) = (1 + 1/ε)/2 and y(ε) = x ₂F₁(α, β; κ(ε); x²) (`yfun`). Every power
+is principal. f has the asymptotic series Σ u_jε^j (`Asymp`) when f(ε) − Σ_(j<N) u_jε^j = O(ε^N) as ε → 0⁺ for every N.
+
+- `asymp_mul`, `asymp_of_hasFPowerSeriesAt`, `asymp_unique`: the series of a product is the Cauchy product of the
+  series, a function analytic at 0 has its Taylor series, and the coefficients are unique.
+- `asymp_one_add_cpow`, `dcoef_bound`, `ccoef_bound`: (1 + ε)^β has the binomial series d, with ‖d_j‖ ≤ K2^j, so
+  Q(ε)(1 + ε)^β has the series c = b * d, with b Binet's series of step (iv), and for every 0 < r < π a D with
+  ‖c_j‖ ≤ D j!/r^j.
+- `y_asymp`, `y_unique`: step (v). y = K₀Q(ε)(1 + ε)^βA(ε), with K₀ = x2^(−s/2)/Γ(β) = x2^(1−β)/Γ(β) (`K0`) and A(ε)
+  the Laplace integral of step (ii), whose series is Σ a_mε^m with a_m = H_mΓ(m + β), so the powers ε^(±β) cancel. So y
+  has the asymptotic series with y_k = K₀(c * a)_k (`ycoef`), and these are its only coefficients.
+- `T_identity`, `K0_acoef`: K₀Γ(k + β) times the ℓ-th Darboux term of H_k is T_ℓ(k) times the Gamma ratio
+  Γ(k + α)Γ(k + β)/(k!Γ(k + s + ½)), with T_ℓ(k) = K_ℓτ_ℓ^(−(k+s+½))x²(1 − x²)^(−1−s)Γ(k + s + ½)/(Γ(α)Γ(β)) (`T`).
+  With step (iii) and the ratio's rate, K₀a_k = T₀(k)(1 + O(1/k)) + T₋₁(k)(1 + O(1/k)).
+- `norm_T_neg_one`, `weight_ne_one`, `norm_Mk_ge`, `Mk_ne_zero`: ‖T₋₁(k)‖ = W‖T₀(k)‖ with
+  W = e^(−2 Im s (π − arg τ₋₁)) ≠ 1, so M_k = T₀(k) + T₋₁(k) (`Mk`) has ‖M_k‖ ≥ |1 − W|‖T₀(k)‖ > 0: the two terms
+  cannot cancel.
+- `norm_T_zero`, `gamma_gfac`, `R_eventually`: ‖T₀(k)‖ is a fixed multiple of k!(k + 1)^(Re s − ½)/|τ₀|^k times a
+  factor that tends to 1. So |a_k| is bounded by that Gevrey sequence, and Lemma product (`product_bound`, with r
+  between |τ₀| and π) gives y_k = K₀a_k + O(k!(k + 1)^(Re s − ½)/(k|τ₀|^k)). Only the upper bound on |a_k| enters;
+  the lower bound that the paper's Lemma product assumes comes from ‖M_k‖ in the step above.
+- `eq_prop4`: for |Φ(x)| < (√3/2)π, y has an asymptotic series Σ y_kε^k at 0⁺, its coefficients are unique, and there
+  is a C with ‖y_k − M_k‖ ≤ C‖M_k‖/k for every k ≥ 1. This is paper/math's eq:prop4 with both terms, for every s with
+  Im s ≠ 0 and −1 < Re s < 1, which covers s = iμω with μω ≠ 0.
+
+Controls proved false: eq:prop4 without the ℓ = −1 term, ‖y_k − T₀(k)‖ ≤ C‖T₀(k)‖/k, at every admissible x and s
+(`control_drop_neg_one`); eq:prop4 with K and K′ both multiplied by 2^(s/2), the factor 2^(1−β) of K₀ read as 2, at
+s = i and every admissible x (`control_K_scale`); the combining step at W = 1, where T₋₁ = −T₀ is allowed
+(`control_combine`). `review/MustFail1135pa.lean`, `MustFail1135pb.lean` and `MustFail1135pc.lean` restate all 44
+theorems other than the controls with breaks under the true proof scripts (15, 17 and 18 errors), and every theorem
+uses only propext, Classical.choice and Quot.sound. An independent check in mpmath (raw
+`I1135-mac/stepv/check_stepv_mp.py`), at x = 0.5, 0.8 and 0.9 and s = 0.5i and −0.3 − 0.8i, computes y_k to k = 150
+at 400 digits two ways: from the hypergeometric sum rearranged in powers of ε, and as K₀(c * a)_k with c from the
+Bernoulli-polynomial series of ln Γ (DLMF 5.11.8) times the binomial series, and H's series from power-series
+logarithms and exponentials. They agree to 1.9 × 10⁻³⁰⁸ relative, the hypergeometric side's own error at 400 against
+500 digits. The remainder of mpmath's hyp2f1 after N of these terms, over ε^N, tends to y_N at the rate ε for
+N = 1..8. k|y_k/M_k − 1| is at most 2.09 for k = 1..150, and the least-squares slopes of its maxima over ten-order
+windows against log k, over k = 51..150, are −0.025 to 0.0008 (numerical evidence that it stays bounded); with the
+ℓ = −1 term dropped they are 0.89 to 0.97. It shares with the Lean proof the definitions of y, K₀, a, c, T_ℓ, K_ℓ,
+M_k and W, and with row 8's `loss_yk.py` the rearrangement of the hypergeometric sum; not the Lean code, Binet's
+integral, Watson's lemma or Darboux's theorem. Its six mutations, in ten runs, each fail. Not proved here: the case
+|Φ(x)| > (√3/2)π, whose late orders the paper describes without a formula.
 
 Not in Mathlib `v4.33.1`, by file name: a Brouwer or Poincaré–Miranda theorem, interval arithmetic, and a
 Krawczyk/Newton–Kantorovich theorem. Miranda-type steps (`pm_dryrun.py`, route A3) should therefore be phrased in the
