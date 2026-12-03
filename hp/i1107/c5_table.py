@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Where each C5 solve of #1107 ended (notes/NEG_N.md 2.9), as rows of negn_c5.csv: n, max|F|, Delta, Delta - #1098's
-series, C5's bar, the series' last term and coefficient band at that n, the tails, the exit codes from checks.txt
-and the code id. A run is AMEND:JSONL:TAG:BAR[:CONTROL_TAG], JSONL relative to QD (raw I1107-dh610/step3/qd). A run
-stopped before its result record gives its best accepted step.
+series, C5's bar, the series' last term and coefficient band at that n, the tails, max|F| at the start and the steps
+that lowered it, the exit codes from checks.txt and the code id. A run is AMEND:JSONL:TAG:BAR[:CONTROL_TAG], JSONL
+relative to QD (raw I1107-dh610/step3/qd). A run stopped before its result record gives its best accepted step.
     python3 c5_table.py QD 15:c5f/c5f_n39.jsonl:c5f_n39:1.3e-6:c5fctl_n39 ... [-o negn_c5.csv]
 """
 import argparse
@@ -16,8 +16,8 @@ import mpmath as mp
 from series_err import series_err
 
 mp.mp.dps = 40
-COLS = ("amend", "run", "n", "e", "start", "maxF", "Delta", "minus_series", "bar", "series_last", "series_band",
-        "tail_h", "tail_r", "tail_o", "exit", "control_exit", "code", "raw")
+COLS = ("amend", "run", "n", "e", "start", "F_start", "steps", "maxF", "Delta", "minus_series", "bar", "series_last",
+        "series_band", "tail_h", "tail_r", "tail_o", "exit", "control_exit", "code", "raw")
 
 
 def last_exit(checks, tag):
@@ -49,8 +49,10 @@ def run_row(qd, spec, checks, ser):
             F, D = st["F_start"], mp.mpf(st["Delta_start"])
         tails = ("", "", "")
     val, t_last, _, band = series_err(ser, e)
+    n_steps = sum(1 for r in rest if "F1" in r and r["F1"] < r["F"])
     return dict(amend=amend, run=tag, n="%.4f" % (1 / e), e=repr(e), start=os.path.basename(st["start"]),
-                maxF="%.3e" % F, Delta=mp.nstr(D, 20), minus_series="%.3e" % float(D - val), bar=bar,
+                F_start="%.3e" % st["F_start"], steps=n_steps, maxF="%.3e" % F, Delta=mp.nstr(D, 20),
+                minus_series="%.3e" % float(D - val), bar=bar,
                 series_last="%.1e" % float(t_last), series_band="%.1e" % float(band),
                 tail_h="%.1e" % tails[0] if tails[0] != "" else "", tail_r="%.1e" % tails[1] if tails[1] != "" else "",
                 tail_o="%.1e" % tails[2] if tails[2] != "" else "", exit=last_exit(checks, tag),
