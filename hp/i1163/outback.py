@@ -24,6 +24,7 @@ with a different (D, dh0, dh1, dDelta0, dDelta1, F0).
 """
 import csv
 import glob
+import math
 import json
 import os
 import re
@@ -106,9 +107,11 @@ def main():
         D = dnum(rel)
         if D is None or not 622 <= D <= 8000:
             continue
-        runs = runs_of(records(f))
+        recs = records(f)
+        runs = runs_of(recs)
         if not runs:
-            skipped.append((rel, D, "no harm 13 record from an outer 0"))
+            hs = sorted({r["harm"] for r in recs if "harm" in r})
+            skipped.append((rel, D, f"no harm 13 record from an outer 0 (harmonics in the file: {' '.join(map(str, hs))})"))
             continue
         for i, run in enumerate(runs):
             if len(run) < 2:
@@ -123,6 +126,7 @@ def main():
             first = key not in seen
             seen.add(key)
             rows.append(dict(file=rel, D=D, run=i, n_records=len(run), distinct=first, dh0=r0["dh"], dh1=r1["dh"],
+                             orders_fell=math.log10(r0["F"] / fnew(r0)) if r0["F"] and fnew(r0) else "",
                              dh_ratio=r1["dh"] / r0["dh"] if r0["dh"] else "", dDelta0=r0["dDelta_full"],
                              dDelta1=r1["dDelta_full"],
                              dDelta_ratio=r1["dDelta_full"] / r0["dDelta_full"] if r0["dDelta_full"] else "",
@@ -144,6 +148,15 @@ def main():
     dr = [r for r in rows if r["distinct"]]
     print(f"distinct runs {len(dr)} at D {sorted(set(r['D'] for r in dr))}: S2a {sum(r['S2a'] for r in dr)}, "
           f"S2b {sum(r['S2b'] for r in dr)}, S2c {sum(r['S2c'] for r in dr)}, pattern {sum(r['pattern'] for r in dr)}")
+    a8 = [r for r in dr if r["S2a"]]
+    print(f"distinct runs with S2a: D {[r['D'] for r in a8]}, F fell {min(r['orders_fell'] for r in a8):.1f} to "
+          f"{max(r['orders_fell'] for r in a8):.1f} orders between the start and after outer 0")
+    print(f"runs whose last record is outer 1 (the final check, no F_new): {sum(r['n_records'] == 2 for r in rows)} of {n}; "
+          f"S2c passes: {[(r['D'], r['n_records']) for r in rows if r['S2c']]}")
+    print(f"max |dDelta1/dDelta0| over the 27: {max(abs(r['dDelta_ratio']) for r in rows):.3e}; "
+          f"dDelta0 of the distinct runs: {min(abs(r['dDelta0']) for r in dr):.1e} to {max(abs(r['dDelta0']) for r in dr):.1e}")
+    for k in ("skipped",):
+        print(f"{len(skipped)} skipped: " + "; ".join(f"D {d} {os.path.basename(os.path.dirname(f)) if 'ladder_records' not in f else os.path.basename(f)[:9]}: {why}" for f, d, why in skipped))
     rc = 0
     # the far points' own logs: the pattern's reference pairs, and the controls
     if far:
