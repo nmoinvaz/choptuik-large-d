@@ -142,3 +142,64 @@ near s are half as long.
 - **The bars are unchanged.** A step left unconverged at any level still makes a verdict inconclusive.
 - If the clockwise half also meets a singular point, that point is on the principal sheet within ρ of s. The verdict
   is then inconclusive, and I report it without trying another radius.
+
+## Amendment 5 (2026-12-03, t5's decision after (1); terms posted before any of its runs)
+
+**t5's decision.** The readout stays at ξ₁ ≤ 0.10. There is no polish at ξ₁ 0.2, since on this path 0.2 reads another
+branch. (2) is replaced by (b) below. Next: (a) locate the branch point s decisively at D 4·10³, and at D 2·10³,
+because its place in ξ against D decides whether a fixed ξ₁ = 0.10 stays on the right sheet as D grows; (b) the
+nested solve at ξ₁ 0.10 from the ladder starts at D 10³ and 4·10³.
+
+### (a) Where s is, against D
+
+**Planted check of the locator first** (`loc_check.py`, on this Mac, seconds). `loop_mono.domb_sykes` is run on T1's
+free model (n 3, λ 0.3) from x 0.85, 0.15 from its branch point at x = 1, at order 40.
+- **Pass:** |s − 1| ≤ 10⁻³, and α within 0.05 of the exponent of the field it reads (−(n/2 − λ − 1) = −0.2 for p,
+  −(n/2 − λ) = −1.2 for m; α = −g for a term (s − x)^g).
+- **Control, must fail:** the model with λ 0.8 judged against λ 0.3's exponents (`--lam=0.8 --truth_lam=0.3`).
+
+**Runs** (`loop_mono.py --half=1 --nseg=96`, mm5), with the loops' radius halved in ξ against amendment 3's, to
+0.0024. Amendment 3's radius, 0.0047, met a singular point on another sheet at both D: at 262° at D 10³, and at the
+clockwise arrival at D 4·10³.
+- **D 4·10³:** the stored start, `--ra=10.2 --s=6.7939,9.1014 --rho=0.15`.
+- **D 2·10³:** the ladder state `I1098-mac-a/ladder_records/D2000/release_ls_h25_D2000.0000.npz` through
+  `stored_start.py` (Δ equals its record's to 1.2·10⁻⁴⁰; p₁'s harmonics ≥ 9 are 1.2·10⁻⁵ of the fundamental),
+  `--ra=7.2 --s=4.752,6.466 --rho=0.107`. The guess is the mean of s's ξ at D 10³ and 4·10³.
+- **If a loop is inconclusive,** the same run once more at half the radius (0.0012 in ξ: `--rho=0.075` and `0.054`).
+  If that is inconclusive too, it is reported as such, with no third radius.
+
+**Verdicts, per D:**
+- **Monodromy:** amendment 1's bars, unchanged. A branch point when m ≥ 10⁻²⁰ about s; none when m ≤ 10⁻³⁰. Each
+  counts only when the loop about no singular point gives m ≤ 10⁻³⁰ and no step is left unconverged.
+- **Location:** decisive when the last two Domb–Sykes estimates of the approach agree to 10⁻⁵ in ξ (ξ = x/√(D − 2)) and
+  the monodromy verdict is conclusive.
+
+**Readings, not verdicts:**
+- |ξ_s| and arg ξ_s at D 10³ (amendment 4's run), 2·10³ and 4·10³, and the change of |ξ_s| per doubling of D. If
+  that change is below 10⁻³ in size, a linear extrapolation in log D keeps |ξ_s| above 0.15 up to D 10⁵.
+- The nearest singular distance along the path to ξ₁ 0.10 (`path_diag.py --xi1=0.10 --tp=1 --locate=40`, at the
+  three D): the smallest radius of convergence from the coefficients' decay, in ξ, and where it is. The singular
+  points between s and the real axis (§8 of the notes) are what could come near the readout, so this is reported
+  beside s.
+
+### (b) The nested solve at ξ₁ 0.10 from the ladder starts
+
+`b2_newton.py --levels=4` on B2's real rows (no source), at ξ₁ 0.10, from step 0's stored starts at D 10³ and 4·10³.
+The levels are t2_levels.py's: harmonic 1 with the gauge rows and Δ outermost, then harmonics 3, 5, 7. Every path
+step starts from the Taylor series (path_tp.py).
+- **Cap:** 300 evaluations and 8 h of CPU per D.
+- **Stop check:** the first evaluation must give step 0's start max|G| (2.518185·10⁻⁸ and 1.372088·10⁻⁸) to 10⁻¹²
+  relative. Otherwise the run stops and the cause is found.
+- **Converges** when the final max|G| is at most 10⁻²⁰ of the start's (step 0's bar, which failed on these rows with
+  plain Newton). Whether it reaches the outer tolerance 2^−242 is reported.
+- **Cost** (evaluations, CPU) and **floor** (the final max|G|, each inner level's floor and the stop) are reported.
+- **Δ check** (independent: the two formulations share only the equations). It **agrees** when
+  |Δ_8/Δ_ladder − 1| ≤ 2·10⁻⁴, and is reported against the predicted band 10⁻⁶ to 2·10⁻⁴ with its sign.
+- **Control, must fire:** Δ_8 at D 10³ against D 4·10³'s ladder Δ must differ by more than 2·10⁻⁴ (4.9·10⁻³ at
+  step 0). `b2_newton.py --judge=DIR --nested` is the verdict.
+- **Predictions:** 43–260 evaluations (the synthetic map's nested solves, §6 of the notes), so 1–4 h of CPU at 50–60 s
+  each. |Δ_8/Δ_ladder − 1| near 2·10⁻⁵, the value after step 0's first full step.
+
+**Runs.** mm5, at most 2 processes, at nice 10, never touching the far point. (a) runs in one slot, one D after the
+other, then the path readings. (b) at D 10³ starts at once in the other slot, and (b) at D 4·10³ follows (a) in the
+first.
