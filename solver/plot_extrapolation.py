@@ -58,7 +58,7 @@ def forced_far_pole(D, y, s, v, starts=8):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("-o", "--output", default="../extrapolation.svg")
+    ap.add_argument("-o", "--output", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "extrapolation.svg"))
     args = ap.parse_args()
     D, y, s, _ = data()
     fit = (D >= 10) & (D <= 30.2)
