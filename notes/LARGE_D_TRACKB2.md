@@ -388,6 +388,22 @@ are PLAN_XI.md amendment 5 (b), and the verdict is `b2_newton.py --judge --neste
   10⁻¹³–10⁻⁹ at D 10³, until the last step reaches the floor. The steps use the exact Jacobian's Schur complement, and
   the cause has not been looked at. The linear tail costs about 30 of D 4·10³'s 149 evaluations.
 
+**hp's form S at M 8 turns singular at its own solution, in harmonic 7.** This was found by (c) (PLAN_XI.md amendment
+6), which compares B₂'s Δ₈ with hp's form S at M 8 on the ladder's layout. hp's form S was built for M 32, 48 and 64
+only; 6415a52e adds M 8, and the residual at M 32 is bit-identical before and after (fs_bits.py).
+- **(c) is not judged at either D.** Newton in double-double from the ladder states truncated to M 8 stopped by the
+  floor rule at max|F| 1.9·10⁻¹² (D 10³) and 1.5·10⁻³ (D 4·10³). The pending Newton step still moves Δ by 9·10⁻⁶ and
+  1.4·10⁻⁷, far above the registered 10⁻¹² of Δ.
+- **The singular direction.** At D 10³ the two weakest singular values fall with the residual: 1.1·10⁻⁸, 2.2·10⁻¹⁰ and
+  2.8·10⁻¹⁴ while max|F| falls 5.7·10⁻⁷, 1.5·10⁻⁹ and 1.9·10⁻¹². Their vectors are harmonic 7 in every field (p₁,
+  m_h, the nodes' p and m). It is not the precision: the step is the same in double- and quad-double to 9·10⁻¹⁶, and the
+  residual along it grows as λ². At D 4·10³ harmonic 5 enters too. This is the near-null top harmonic that the ladder
+  holds and releases, at M 8's top. It may also be the cause of (b)'s linear outer tail, which is untested.
+- **Precision at D 4·10³.** The registered double-double was not enough there. The stored state's horizon block is
+  9.2·10⁻¹⁶ in double-double, and 6.183·10⁻⁵² in octo-double, which is the ladder record's own check.
+- **Unjudged readings.** Δ₈^hp/Δ_ladder − 1 is −6.398·10⁻⁵ and −6.383·10⁻⁵, against B₂'s −6.420·10⁻⁵ and
+  −6.374·10⁻⁵. That is the size truncation predicts, but only to hp's own uncertainty of 5·10⁻⁶ and 8·10⁻⁸ of Δ.
+
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
 [^fw]: B. Fornberg, J. A. C. Weideman, *A numerical methodology for the Painlevé equations*, J. Comput. Phys. 230
