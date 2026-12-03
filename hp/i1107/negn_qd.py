@@ -29,7 +29,7 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
 Geometry options: --M 16 --jP 11 --kc 260 --ks 200 --xc 0.21875 --xm2 0.453125 --xh 0.6875 --nin 6 --nout 6 --kt 80
 --kto 100 (--nin 0: the horizon series summed at x_m2 itself). Mutations (controls): trunc (qdarr rounds every result
 to double-double), qdstep (the sign of the omega term in the quad-double steps only), ddcentre (the centre's values at
-x_c rounded to double-double before the outward steps), series (the series' Delta shifted by 1e-6), step and coupling
+x_c rounded to double-double before the outward steps), series (the series' Delta shifted by --series_shift, 1e-6), step and coupling
 (negn_dd.py's).
 """
 import argparse
@@ -403,7 +403,7 @@ def cmd_solve(a):
     if a.series:  # C5: against #1098's series
         from negn_pin import load_series, series
         A = load_series(a.series, 13)
-        s = series(A, ee) + (mp.mpf("1e-6") if a.mutate == "series" else 0)
+        s = series(A, ee) + (mp.mpf(a.series_shift) if a.mutate == "series" else 0)
         rec["result"]["minus_series"] = float(d1 - s)
         ok = ok and abs(d1 - s) <= a.dbar
         why.append("|Delta - series| %.2e (bar %.0e)" % (abs(float(d1 - s)), a.dbar))
@@ -827,6 +827,7 @@ def main():
     ap.add_argument("--tail_bar", type=float, default=1e-25)
     ap.add_argument("--tail_o_bar", type=float, default=1e-30, help="the outward steps' tail (matching floor)")
     ap.add_argument("--dbar", type=float, default=1e-8)
+    ap.add_argument("--series_shift", default="1e-6", help="--mutate series: the series' Delta moved by this")
     ap.add_argument("--ref", default=None, help="C3: 'state' (the start's own Delta) or a number")
     ap.add_argument("--series", default=None)
     ap.add_argument("--floor", type=float, default=1e-18, help="lift: the double-double family sat at 2e-18 s_max")
