@@ -7,11 +7,14 @@
 #   4 order    the Lohner order in the outputs: lemma6b1_cover_M.py (ray.json, rows) and lemma6_jump_M.py (--save-B, --json)
 #   5 0 in q   validated_int.require_zero_in_q, in the steps of the three Lohner classes (lohner_guard_check.py)
 # RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4).
-# Exit 0 if every verdict is as expected. The mutations of fixed_point_M.py exit 0 when the guard catches them; the
-# kmin mutation must also leave low_ok true and struct_ok false, and exits 3 against a copy with the old rule restored.
+# Exit 0 if every verdict is as expected and no control was skipped, 1 if one is unexpected, 2 if every control that ran
+# is as expected but some were skipped (the raw clone is missing): not a full pass. The mutations of fixed_point_M.py
+# exit 0 when the guard catches them; the kmin mutation must also leave low_ok true and struct_ok false, and exits 3
+# against a copy with the old rule restored.
 PY=${PY:-python3}
 RAW=${RAW:-../../../choptuik-large-d-raw}
 bad=0
+skipped=0
 T=$(mktemp)
 D=$(mktemp -d)
 expect() {      # expect <exit status wanted> <label> <command ...>
@@ -66,7 +69,9 @@ expect 0 "4 orders recorded and equal (ray.json 12, row_00 12)" $C --runsdir=$D/
 expect 3 "4 mutation: ray.json 12, row_00.json 24" $C --runsdir=$D/differ
 
 # 4: lemma 6a's saved B carries its order, and --load-B refuses an LOHNER_ORDER that is another
-if [ -d "$RAW/I184-macm3" ]; then
+B184=$RAW/I184-macm3/B_M5_sub1e-18_phat.json
+BOX103=$RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json
+if [ -f "$B184" ] && [ -f "$BOX103" ]; then
     P5=$(jsonkey $RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json p)
     "$PY" - "$RAW/I184-macm3/B_M5_sub1e-18_phat.json" "$D" <<'EOF'
 import json, os, sys
@@ -77,10 +82,18 @@ EOF
     J="$PY lemma6_jump_M.py --M=5 --box=$RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json --x=$P5 --rp=0.08 --k=20"
     LOHNER_ORDER=24 expect 0 "4 --load-B, B made at order 24, LOHNER_ORDER = 24" $J --load-B=$D/B_order24.json
     LOHNER_ORDER=24 expect 1 "4 mutation: B made at order 20, LOHNER_ORDER = 24 (refused)" $J --load-B=$D/B_order20.json
+else
+    echo "4 --load-B controls (2): SKIPPED, $B184 or $BOX103 is missing (clone the raw-data repository, or set RAW)"
+    skipped=2
 fi
 
 # 5: the Lohner classes
 expect 0 "5 lohner_guard_check.py" "$PY" lohner_guard_check.py
 mv "$T" "$D/last.txt"
-[ $bad = 0 ] && echo "FIXED-POINT GUARDS ALL AS EXPECTED" || echo "FIXED-POINT GUARDS: SOME UNEXPECTED"
-exit $bad
+if [ $bad != 0 ]; then
+    echo "FIXED-POINT GUARDS: SOME UNEXPECTED"; exit 1
+elif [ $skipped != 0 ]; then
+    echo "FIXED-POINT GUARDS: every control that ran is as expected, $skipped SKIPPED: not a full pass"; exit 2
+fi
+echo "FIXED-POINT GUARDS ALL AS EXPECTED"
+exit 0
