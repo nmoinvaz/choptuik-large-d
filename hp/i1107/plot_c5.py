@@ -16,6 +16,7 @@ from data_graphs import INK_SOFT, SERIES, Svg, axes, better_hint, callout, capti
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 F_BAR = 1e-22
+PINNED = 1e-20  # |Delta - series| of a start pinned to the series (amendment 15's seeds)
 
 
 def num(v):
@@ -49,7 +50,8 @@ def main():
                  "top: |Δ − #1098's series| with C5's bars and the series' own error; bottom: max|F| with its bar")
     groups = (("ended, amendment 15 (seeds near n −40)", SERIES[0], "circle", new),
               ("ended, amendments 12–14 (double-double family states)", SERIES[1], "square", old))
-    ys = [lg(r["ms"]) for r in rows if r["ms"] is not None] + [lg(r["bar"]) for r in rows if r["bar"]]
+    ys = [lg(r["ms"]) for r in rows if r["ms"] is not None and abs(r["ms"]) > PINNED]
+    ys += [lg(r["bar"]) for r in rows if r["bar"]]
     ys += [lg(r["err"]) for r in rows if r["err"]]
     y_lo, y_hi = math.floor(min(ys)) - 1, math.ceil(max(ys)) + 1
     xm, ym = axes(svg, X, y0 + 10, PW, PH, (n_lo, n_hi), (y_lo, y_hi), "n = D − 2 (negative)",
@@ -63,17 +65,17 @@ def main():
                    f"series' own error at n {r['n']:.2f}: last term + band {r['err']:.1e}")
     for name, col, shape, pts in groups:
         for r in pts:
-            if r["ms"] is not None:
+            if r["ms"] is not None and abs(r["ms"]) > PINNED:  # a pinned start that took no step says nothing here
                 marker(svg, shape, xm(r["n"]), ym(lg(r["ms"])), col,
                        f"{r['run']}: n {r['n']:.2f}, |Δ − series| {abs(r['ms']):.2e}, max|F| {r['F']:.1e}, "
                        f"exit {r['exit']} (code {r['code']})")
     for r in new:
-        if r["ms"] is not None:
+        if r["ms"] is not None and abs(r["ms"]) > PINNED:
             callout(svg, xm(r["n"]), ym(lg(r["ms"])), f"{r['run']}: {abs(r['ms']):.1e}", dx=-30, dy=-26)
             break
     if old:
         r = min(old, key=lambda q: abs(q["ms"] or 1))
-        callout(svg, xm(r["n"]), ym(lg(r["ms"])), "earlier ends: 5e-4 to 2e-3", dx=30, dy=26)
+        callout(svg, xm(r["n"]), ym(lg(r["ms"])), "earlier ends: 8e-4 to 2e-3", dx=30, dy=26)
     legend(svg, X + PW, y0 + 2, [(g[0], g[1]) for g in groups])
     better_hint(svg, X, y0 + 10, PW, PH, where="right", label="closer", reverse=True)
 
