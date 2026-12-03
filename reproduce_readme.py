@@ -363,9 +363,12 @@ def planted_dinf_claims(out):
 
 row("planted_dinf", "hp/planted_dinf.py", py("hp/planted_dinf.py"), est=3, files=["hp/data/planted_dinf.log"], expect_rc=1,
     post=planted_dinf_claims, note="README: one of the pre-set criteria failed in every case, so exit 1 is expected",
-    q=[Q("centre", rx=r"centre sits\s+([\d.]+)–([\d.]+)×10⁻⁸ above it", tok=lambda g: [g[0] + "×10⁻⁸", g[1] + "×10⁻⁸"])])
+    q=[Q("centre", rx=r"centre sits\s+([\d.]+)–([\d.]+)×10⁻⁸ above it", tok=lambda g: [g[0] + "×10⁻⁸", g[1] + "×10⁻⁸"]),
+       # 8e-9: the correction the README applies to the centre of the 48-fit range ("less 0.8×10⁻⁸")
+       Q("largest offset less the correction (derived)", rx=r"differs from that by at most ([\d.]+)×10⁻⁸", tok=lambda g: [g[0] + "×10⁻⁸"],
+         extra=lambda t: [max(Decimal(a) for a in re.findall(r"centre off by ([\d.e+-]+)", t)) - Decimal("8e-9")])])
 row("rv2_planted", "hp/review/rv2_planted.py", py("hp/review/rv2_planted.py"), est=3,
-    q=[Q("offset", rx=r"finds the same offset, ([\d.]+)×10⁻⁸", tok=lambda g: [g[0] + "×10⁻⁸"])])
+    q=[Q("offset", rx=r"finds\s+(?:the same offset,\s+)?([\d.]+)×10⁻⁸", tok=lambda g: [g[0] + "×10⁻⁸"])])
 
 # --- large D: the checks of the propositions
 row("largeD_scaling", "hp/largeD_scaling.py", py("hp/largeD_scaling.py"), est=2)
@@ -418,7 +421,8 @@ row("largeD_stokes_C", "solver/largeD_stokes_C.py", py("solver/largeD_stokes_C.p
        Q("|s^2| (derived, not printed)", rx=r"\\lvert s\^2\\rvert = ([\d.]+)`", mode="info")])
 row("largeD_inner", "solver/largeD_inner.py", py("solver/largeD_inner.py"), est=2)
 row("hier_schur", "hier.py --schur", py("solver/inner_stokes/hier.py", "--schur"), est=3,
-    note="the README quotes the flag, not an M")
+    note="the README quotes the flag, not an M",
+    alias=["python3 solver/inner_stokes/hier.py M A wf [--fixA] [--x=...] [--schur] ..."])
 def f5_over_f1(t):
     a = re.search(r"\|F3/F1\| -> ([\d.]+), ([\d.]+), ([\d.]+)", t)
     b = re.search(r"\|F5/F3\| -> ([\d.]+), ([\d.]+), ([\d.]+)", t)
@@ -427,32 +431,40 @@ def f5_over_f1(t):
 
 row("largeD_Fratios", "hp/largeD_Fratios.py", py("hp/largeD_Fratios.py"), est=2,
     q=[Q("ratios (|F5/F1| derived as |F3/F1||F5/F3|)", extra=f5_over_f1, rx=r"F_3/F_1\\rvert \\to ([\d.]+)`\$–([\d.]+) and \$`\\lvert F_5/F_1\\rvert \\to ([\d.]+)`\$–([\d.]+) \(degree 1: ([\d.]+),\s+([\d.]+)\)", tok=lambda g: g)])
-row("amp_series", "amp_series.py", py("solver/inner_amp/amp_series.py"), est=2, q=[Q("agreement", rx=r"to (2)–(4)×10⁻¹⁶ at orders 0–3", tok=lambda g: [g[0] + "×10⁻¹⁶", g[1] + "×10⁻¹⁶"])])
+row("amp_series", "amp_series.py", py("solver/inner_amp/amp_series.py"), est=2, q=[Q("agreement", rx=r"to (2)–(4)×10⁻¹⁶\s+at\s+orders\s+0–3", tok=lambda g: [g[0] + "×10⁻¹⁶", g[1] + "×10⁻¹⁶"])])
 row("amp_flint_par", "solver/inner_amp/amp_flint_par.py --fit phys", py("solver/inner_amp/amp_flint_par.py", "--fit", "phys"), est=1,
     files=["solver/inner_amp/data/sigF_w1.0000_K15_J750_phys.json", "solver/inner_amp/data/sigF_w1.0000_K15_J1000_phys.json"],
-    note="python-flint at 640 bits; AGENTS.md: hours per omega, with positional omega, K, J, bits")
+    note="python-flint at 640 bits; AGENTS.md: hours per omega, with positional omega, K, J, bits",
+    alias=["python3 solver/inner_amp/amp_flint_par.py wf K J [prec_bits] [--procs N] [--fit phys ...]"])
 row("zero_selection", "zero_selection.py", py("solver/inner_amp/zero_selection.py"), est=2)
 row("arg_crossing", "arg_crossing.py", py("solver/inner_amp/arg_crossing.py"), est=2,
     fix=dict(argv=py("arg_crossing.py", "scan13b"), cwd="solver/inner_amp", note="the usage line in the script's docstring"))
 row("amp_flint", "amp_flint.py", py("solver/inner_amp/amp_flint.py"), est=3, skip="named as the legacy basis; no invocation or number quoted, and it is the serial reference (AGENTS.md: hours)")
 row("harm_pred", "harm_pred.py", py("solver/inner_amp/harm_pred.py"), est=2,
-    q=[Q("tracks", rx=r"\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+) against ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+); `harm_pred\.py`")])
+    q=[Q("tracks", rx=r"\(([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+) against ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+), ([\d.]+); `(?:solver/inner_amp/)?harm_pred\.py`")])
 row("plot_selection", "solver/plot_selection.py", py("solver/plot_selection.py"), est=2, files=["solver/selection.svg"], regen=["solver/selection.svg"])
 row("plot_spectrum", "solver/plot_spectrum.py", py("solver/plot_spectrum.py"), est=2, files=["solver/spectrum.svg"], regen=["solver/spectrum.svg"])
 row("expand_pert", "solver/inner_pert/expand_pert.py", py("solver/inner_pert/expand_pert.py"), est=2, alias=["expand_pert.py"])
 row("heat_form", "solver/inner_pert/heat_form.py", py("solver/inner_pert/heat_form.py"), est=1)
 row("rw_map", "solver/inner_pert/rw_map.py", py("solver/inner_pert/rw_map.py"), est=1)
-row("pert_check", "pert_check.py", py("solver/inner_pert/pert_check.py"), est=2, q=[Q("residual", rx=r"\(`pert_check\.py`, to (6×10⁻³⁰)\)")])
-row("pert_check2", "pert_check2.py", py("solver/inner_pert/pert_check2.py"), est=2, q=[Q("residual", rx=r"\(`pert_check2\.py`, with gravity, to (10⁻¹⁷⁷)\)")])
-def pert3_worst(out):
-    """README: every harmonic to 10^-180 relative, through j = 11: the worst printed deviation, and how many of the 11 round to it."""
+row("pert_check", "pert_check.py", py("solver/inner_pert/pert_check.py"), est=2, q=[Q("residual", rx=r"\(`(?:solver/inner_pert/)?pert_check\.py`, to (6×10⁻³⁰)\)")])
+row("pert_check2", "pert_check2.py", py("solver/inner_pert/pert_check2.py"), est=2, q=[Q("residual", rx=r"\(`(?:solver/inner_pert/)?pert_check2\.py`, with gravity, to (10⁻¹⁷⁷)\)")])
+def pert3_worst(out, readme):
+    """README: the worst relative deviation of the predicted coefficients through j = 11 and the one at j = 1, against the
+    largest printed deviation and the j = 1 line (the quoted values are read from the README at run time)."""
     dev = [Decimal(m.group(1)) for m in re.finditer(r"max relative deviation (\S+)", out)]
-    worst = max(dev)
-    n = sum(1 for d in dev if matches(Decimal("1E-180"), d))
-    return matches(Decimal("1E-180"), worst), f"worst deviation {format(worst, '.2g')} against 10^-180 (j = 1: {format(dev[0], '.2g')}; {n} of {len(dev)} j round to 10^-180)"
+    m = re.search(r"worst relative deviation is ([\d.]+×10⁻[⁰¹²³⁴⁵⁶⁷⁸⁹]+) \(([\d.]+×10⁻[⁰¹²³⁴⁵⁶⁷⁸⁹]+) at j = 1\)", readme)
+    if not dev or not m:
+        return False, "quote locator lost: pert_check3 worst deviation" if not m else "no deviation printed"
+    ok = matches(dec(m.group(1)), max(dev)) and matches(dec(m.group(2)), dev[0])
+    return ok, f"worst deviation {format(max(dev), '.2g')} against {m.group(1)} (j = 1: {format(dev[0], '.2g')} against {m.group(2)})"
+
+
+pert3_worst.wants_readme = True
 
 
 row("pert_check3", "solver/inner_pert/pert_check3.py 45 11", py("solver/inner_pert/pert_check3.py", "45", "11"), est=2, post=pert3_worst,
+    alias=["solver/inner_pert/pert.py"],
     q=[Q("misses", rx=r"misses by ([\d.]+)% already at\s+the third order", xf=lambda v: v * 100)])
 row("plot_first_order", "solver/plot_first_order.py", py("solver/plot_first_order.py"), est=2, files=["solver/first_order.svg"], regen=["solver/first_order.svg"])
 row("eeg20", "solver/eeg20/", py("solver/eeg20/eeg20.py"), est=2,
@@ -628,7 +640,7 @@ def score_output(r, readme, out):
             bad = [f"{t} (nearest printed {s}, {b} digits agree)" for t, h, b, s in det if not h]
             reasons.append(f"{q.label}: not printed: " + "; ".join(bad))
     if r.post:
-        ok, post = r.post(out)
+        ok, post = r.post(out, readme) if getattr(r.post, "wants_readme", False) else r.post(out)
         if not ok:
             reasons.append(post)
     return reasons, q_res, post
