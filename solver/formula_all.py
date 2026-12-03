@@ -271,6 +271,7 @@ def main():
               f"largest relative error of the recovered coefficients {e:.1e}: {'PASS' if ok else 'FAIL'}")
         sys.exit(0 if ok else 1)
     c, rec = coefficients()
+    pd, qd, pg, qg = c["a"], c["b"], c["e"], c["f"]
     print("stored (data/formula_coefficients.json, %s):" % rec["produced"].split(",")[0])
     print("Delta: p =", " ".join(f"{v:+.10e}" for v in c["a"]))
     print("       q = 1", " ".join(f"{v:+.10e}" for v in c["b"]))
