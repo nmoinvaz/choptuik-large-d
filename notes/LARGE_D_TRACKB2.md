@@ -260,6 +260,81 @@ start, since gate 1 failed). These were measured at D 10³, 282 bits, at T2's X*
     not measured.
   - **Scope.** It covers one D (10³) and one M (8).
 
+## 8. B2 from the stored solves, and whether the solution moves with ξ₁ (#1154, 2026-12-03)
+
+The terms are `hp/trackb2/PLAN_STORED.md` (step 0) and `PLAN_XI.md` ((1)). Each amendment was posted before the runs
+it governs. The runs are in `I1154-mm5` of the raw-data repository; the diagnostics, the judges' outputs and the graphs
+are in `I1154-mac`. The numbers are in `hp/trackb2/trackb2_stored.csv` and `trackb2_xi_singular.csv`.
+
+**Plain Newton from the stored solves stalls at about 2·10⁻⁵ of the start's residual, so the nested levels are needed
+even where a stored state exists.** The starts are #1098's ladder states at D 10³ and 4·10³, resampled to M 8
+(`stored_start.py`), predicted about 10⁻⁵ from B2's M 8 solution. Stage A is `b2_newton.py` at ξ₁ 0.10.
+
+| D | evaluations | CPU | max\|G\| start → final | ratio | Δ₈/Δ_ladder − 1 after the first step | final |
+|---|---|---|---|---|---|---|
+| 10³ | 30 (cap) | 0.40 h | 2.5·10⁻⁸ → 4.5·10⁻¹³ | 1.8·10⁻⁵ | 1.69·10⁻⁵ | 2.09·10⁻⁴ |
+| 4·10³ | 8 (no step accepted) | 0.13 h | 1.4·10⁻⁸ → 3.1·10⁻¹³ | 2.2·10⁻⁵ | 1.96·10⁻⁵ | 1.96·10⁻⁵ |
+
+- **The first full step** cuts max|G| by 3.1·10⁴ and 4.5·10⁴, and moves P by 1.2·10⁻⁵, as predicted. No later full
+  step is accepted. At D 4·10³ the trial residual falls about 4× per halving of λ at first, from 1.6·10⁻¹⁰ at λ 1 to
+  3.4·10⁻¹³ at 1/32. So the step's quadratic term dominates its linear one.
+- **At D 10³** damped steps lower max|G| only from 8.0·10⁻¹³ to 4.5·10⁻¹³, while Δ₈ drifts from 1.7·10⁻⁵ to
+  2.09·10⁻⁴ above Δ_ladder. The rows are nearly flat along a direction that moves Δ by about 10⁻⁴, so a stalled
+  iterate does not fix Δ₈.
+- **The Δ check** (bar 2·10⁻⁴): D 4·10³ agrees, inside the predicted band. D 10³'s final value is outside the bar, but
+  it is read at an unconverged iterate. Both signs are opposite to the D = ∞ estimate of about −2·10⁻⁵
+  (PLAN_STORED.md). That is not resolved.
+- **Controls.** The mixed-D control fires (4.9·10⁻³). The radius control at ξ₁ 0.2 was not run: the path to ξ₁ 0.2
+  fails at the singular point below, so its failure would not measure the basin. `b2_newton.py --judge` therefore
+  prints "A CONTROL MISBEHAVES", since it requires that record.
+- **Cost.** An evaluation takes 47–62 s of CPU on mm5 with `path_tp.py`'s starts, against 275 s registered.
+- **The Taylor-series start** (amendment 1). path.run's Lagrange start for each Hermite–Obreshkov step is outside
+  Newton's basin at D 4·10³, where the step matrix's singular values span 0.41 to 1.2·10¹⁵. `path_tp.py` starts each
+  step from the Taylor series at x_a, cut at its smallest term. It gives the same rows to 10⁻⁴⁵ (`tp_check.py`). T2's
+  manufactured X* is smoother, so T2 never met this.
+
+**The real solution has a branch point near B2's ray, at ξ ≈ 0.1795·e^(0.94i), fixed in ξ.**
+
+| D | s (in x) | \|ξ\| | arg | exponent α |
+|---|---|---|---|---|
+| 10³ | 3.3225473 + 4.5925439i | 0.17943 | 0.9445 | 0.558 |
+| 4·10³ | 6.7939278 + 9.1014389i | 0.17962 | 0.9296 | 0.580 |
+
+- **Location.** The Domb–Sykes ratios of the Taylor series give s and α: order 40, at points walked toward s
+  (`loop_mono.py`). A simple pole has α = 1. The ray to ξ₁ 0.2 (arg 5π/16 = 0.98) passes s 0.05 rad away, and the
+  path fails at the step past it at both D. The path to ξ₁ 0.10 stays within |ξ| 0.10.
+- **More singular points.** At D 10³ the loops met others between s and the real axis, about 0.55 apart in x (0.017 in
+  ξ). One is near 3.68 + 4.14i and one near 3.9 + 3.5i; amendments 2 to 4 shrank the loops to avoid them.
+- **Monodromy** (half loops, amendment 4). The solution goes half way round s each way, and m compares the two ends.
+  - **Planted:** m 9.3 about the free model's branch point (fires) and 1.2·10⁻⁵⁴ about no singular point (clean).
+  - **D 10³:** m 4.3 about s and 3.7·10⁻⁶³ about no singular point, with every step converged. So s is a branch point.
+  - **D 4·10³: inconclusive.** The counterclockwise half reached the antipode with max|y| 9.6. The clockwise half's
+    last step, to that same point, did not converge (max|y| 8·10¹²²). It was not retried, as registered. On the
+    clockwise side max|y| rose from 11 to 24 over the two steps before it, while the counterclockwise half arrived at
+    that point with no growth. A second sheet would show this, but it is not a verdict.
+
+**(1)'s verdict: on the real rows at D 10³, B2's path to ξ₁ 0.2 reads the solution on another branch, so the solution
+read there moves with ξ₁** (PLAN_XI.md, amendment 1). At D 4·10³ it is inconclusive. The argument of PLAN_XI.md (1)
+needs no branch point between the path and the real axis, and s is one.
+
+**`xi_move.py` at T2's X* gives "moves" by its bars, but at its own noise.** X* is entire, so this tests only the
+argument's first-order structure.
+
+| ξ₁ | d_G, largest (against 0.10) | noise (v from δ against 2δ) | second difference / first difference in η | κ_raw |
+|---|---|---|---|---|
+| 0.10 | — | 1.4·10⁻¹⁷ | 5·10⁻³³ | 5.6·10²⁶ |
+| 0.15 | 7.7·10⁻⁷ | 7.6·10⁻⁷ | 3.6·10⁻²⁴ | 7.1·10²² |
+| 0.2 | 1.6·10¹ | 0.94 | 1.1·10⁻¹⁷ | 5.9·10²³ |
+
+- **Validity** passes at every radius (2.0000 ratios, signals at least 10²⁷ above max|F*|). The mixed-radii control
+  fires (9.7·10³³).
+- **The noise** was predicted at most 10⁻¹⁵ (`xi_noise.py` gives the last two columns). It is 7.6·10⁻⁷ at 0.15 and
+  0.94 at 0.2. The cause is the rows' curvature in η, which grows from about 5·10⁻³ of their slope at ξ₁ 0.10 to 10¹³
+  at 0.2. At δ 10⁻³⁰ the second-order part is then 10⁻¹⁷ of g, and J⁻¹ amplifies it to the size of v.
+- **So at X*:** d_G at 0.15 equals its noise. At 0.2, v's first-order error is about as large as the measured move.
+  This discrepancy is reported, not fixed. A rerun at δ 10⁻⁴⁵ would bring the second-order part to about 10⁻³²
+  relative, with the signal still about 10²⁸ above the rounding at 0.2 (an estimate). It has not run.
+
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
 [^fw]: B. Fornberg, J. A. C. Weideman, *A numerical methodology for the Painlevé equations*, J. Comput. Phys. 230
