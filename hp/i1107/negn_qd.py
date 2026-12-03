@@ -385,7 +385,8 @@ def cmd_solve(a):
     else:
         jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
         z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil, soc=a.soc,
-                             tau_soc=a.tau_soc, jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
+                             tau_soc=a.tau_soc,
+                             jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
         jac.close()
         save_mix(a.out, a.tag, 0, 0, z1, e, prob.kr, prob.xm2)
     F, dg = prob.residual(z1, e, diag=True)
@@ -806,7 +807,8 @@ def cmd_setup(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols", "chordtest", "homotopy"])
+    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols", "chordtest",
+                                    "homotopy"])
     ap.add_argument("out", nargs="?")
     ap.add_argument("--state")
     geom_args(ap)
@@ -852,7 +854,8 @@ def main():
     ap.add_argument("--save_jac", action="store_true", help="solve: keep every Jacobian in OUT/jac_<tag>/")
     ap.add_argument("--turn", action="store_true")
     a = ap.parse_args()
-    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup, "cols": cmd_cols, "chordtest": cmd_chordtest, "homotopy": cmd_homotopy,
+    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup,
+     "cols": cmd_cols, "chordtest": cmd_chordtest, "homotopy": cmd_homotopy,
      "march": cmd_march}[a.cmd](a)
 
 
