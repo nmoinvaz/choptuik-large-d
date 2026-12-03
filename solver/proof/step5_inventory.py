@@ -236,21 +236,30 @@ step(3, "rc_M5", f"{{PY}} certify_M_recheck.py {f5}", after=[b5], est=2, doc="I1
 step(3, "rc_M5_mut", f"{{PY}} certify_M_recheck.py {f5} --mutate", exp=1, after=[b5], est=2, doc="I1155-dh370/run_m5.sh (1 expected)")
 step(3, "exp6a_M5", f"{{PY}} certify_M2.py export6a --box={f5} --out=data/A_M2_6a_M5_1e-10.json", after=[b5], est=1, out=["data/A_M2_6a_M5_1e-10.json"], doc=A5)
 b59, f59 = c2_box5("1e-9", "1e-17,1e-18", "1e-9")
-step(3, "kr_M5_1e-9", f"{{PY}} certify_M2.py krawczyk --box={f59} --shrink", exp=None, after=[b59], est=2,
-     doc="proof/A_M2.md section 6.5: this run fails its own test (recorded, not asserted)")
+step(3, "kr_M5_1e-9", f"{{PY}} certify_M2.py krawczyk --box={f59} --shrink", exp=1, after=[b59], est=2,
+     doc="proof/A_M2.md section 6.5: this run fails its own test (K(X) is not inside int X), as documented")
 b511, f511 = c2_box5("1e-11", "1e-19,1e-20", "1e-11")
-step(3, "kr_M5_1e-11", f"{{PY}} certify_M2.py krawczyk --box={f511} --shrink --hier", exp=None, after=[b511], est=2, doc=A5 + ": passes (recorded)")
+step(3, "kr_M5_1e-11", f"{{PY}} certify_M2.py krawczyk --box={f511} --shrink", after=[b511], est=2,
+     doc=A5 + ": passes; --hier is not used here: its check that the hier zero lies in the hull of the 1e-11 box cannot hold, the hull half-width "
+     "1e-11 being below hier's spread 1.7e-11 (the first inventory had --hier and exited 1)")
 b5m, f5m = c2_box5("1e-11", "1e-19,1e-20", "1e-11_mut_lin2", mutate="lin2")
 step(3, "d2_M5_mut_lin2", f"{{PY}} certify_M2.py d2check --box={f5m} --fd=data/A_M2_fd_M5.json", exp=1, after=[b5m], est=2, doc=A5 + ": exit 1")
-J5 = "I1155-dh370/run_m1_m3_6a.sh; solver/proof/lemma6_jump_M.py"
-X5 = "--x={P:data/A_M2_6a_M5_1e-10.json}"
-step(3, "jump_M5", f"{{PY}} lemma6_jump_M.py --M=5 --box=data/A_M2_6a_M5_1e-10.json {X5} --rp=0.08 --k=20 --save-B=lemmas_M_runs/lemma6a_M5_cert_B.json "
-     "--json=lemmas_M_runs/lemma6a_M5_cert.json", after=["exp6a_M5"], est=None, out=["lemmas_M_runs/lemma6a_M5_cert.json", "lemmas_M_runs/lemma6a_M5_cert_B.json"],
-     doc=J5, note="the #1155 run used the I103 input at the same p^; this one uses the regenerated export")
+# lemma 6a(5): the stored result (raw I103-macm3, rho_6a 0.2310) used the sub-box export, start box radius 4.39e-12; the full export has 4.34e-4
+J5 = "I103-macm3/*.cmd (the chain of the stored lemma 6a(5)); I1155-dh370/run_m1_m3_6a.sh for --x and the controls; proof/A_M2.md line 441"
+SUB = "--sub=1e-18,1e-26,1e-27"
+SBX = "data/A_M2_6a_M5_sub1e-18.json"
+step(3, "kr_M5_sub", f"{{PY}} certify_M2.py krawczyk --box={f5} {SUB}", after=[b5], est=2, doc=J5)
+step(3, "exp6a_M5_sub", f"{{PY}} certify_M2.py export6a --box={f5} {SUB} --out={SBX}", after=["kr_M5_sub"], est=1, out=[SBX], doc=J5,
+     note="the start box of this export has radius 4.39e-12; the full export's (exp6a_M5) has 4.34e-4, with which lemma 6a(5) cannot be established")
+X5 = f"--x={{P:{SBX}}}"
+step(3, "jump_M5", f"{{PY}} lemma6_jump_M.py --M=5 --box={SBX} {X5} --rp=0.08 --k=20 --save-B=lemmas_M_runs/lemma6a_M5_cert_B.json "
+     "--json=lemmas_M_runs/lemma6a_M5_cert.json", after=["exp6a_M5_sub"], est=25, out=["lemmas_M_runs/lemma6a_M5_cert.json", "lemmas_M_runs/lemma6a_M5_cert_B.json"],
+     doc=J5, note="534 s on the Apple M3 of I103; 1372 s of integration on dh370 at F2")
 for mu, code in (("partial", 0), ("coords", 2)):
-    step(3, f"jump_M5_{mu}", f"{{PY}} lemma6_jump_M.py --M=5 --box=data/A_M2_6a_M5_1e-10.json {X5} --rp=0.08 --k=20 --load-B=lemmas_M_runs/lemma6a_M5_cert_B.json --mutate={mu}",
-         exp=code, after=["jump_M5"], est=None, doc=J5 + f" (exit {code})")
-step(3, "jump_M5_swap", f"{{PY}} lemma6_jump_M.py --M=5 --box=data/A_M2_6a_M5_1e-10.json {X5} --rp=0.08 --k=20 --mutate=swap", exp=0, after=["exp6a_M5"], est=None, doc=J5 + " (exit 0)")
+    step(3, f"jump_M5_{mu}", f"{{PY}} lemma6_jump_M.py --M=5 --box={SBX} {X5} --rp=0.08 --k=20 --load-B=lemmas_M_runs/lemma6a_M5_cert_B.json --mutate={mu}",
+         exp=code, after=["jump_M5"], est=1, doc=J5 + f" (exit {code})")
+step(3, "jump_M5_swap", f"{{PY}} lemma6_jump_M.py --M=5 --box={SBX} {X5} --rp=0.08 --k=20 --mutate=swap", exp=0, after=["exp6a_M5_sub"], est=5,
+     doc=J5 + " (exit 0: the failure is expected; 232 s in I103)")
 
 C5 = "--M=5 --h=1e-18 --tag=_cert --x={P:data/A_M2_box_M5_1e-10.json}"
 CV5 = "I1155-dh370/run_6b1_M5.sh; proof/A_lemmas_M.md section 10"
@@ -299,7 +308,7 @@ def stored():
     out = []
     for pat in ("data/*.json", "lemmas_M_runs/*.json", "lemma6b1_runs*/*.json"):
         out += [os.path.relpath(f, HERE).replace(os.sep, "/") for f in glob.glob(os.path.join(HERE, pat))]
-    return sorted(f for f in out if "detla_vectors" not in f)
+    return sorted(f for f in out if not os.path.basename(f).startswith("detla_"))       # detla's own test data are not certificate outputs
 
 
 def outputs(stages=None):
