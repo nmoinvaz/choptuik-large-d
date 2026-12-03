@@ -67,6 +67,7 @@ import DSS.DarbouxSigmaF
 import DSS.DarbouxSigmaC
 import DSS.Lambda2Linear
 import DSS.LemmaB6P
+import DSS.LemmaB6PVolterra
 import DSS.Proposition4
 import DSS.Proposition4Rate
 import DSS.Proposition4Euler
