@@ -760,41 +760,34 @@ def run_f64(out, files, grid, perturb, profile=False, sens=False):
             rec["kappa_w_perturbed"] = rp["kappa_w"]
             rec["kappa_w_change"] = rp["kappa_w"] / rec["kappa_w"] - 1
             rec["kappa_1_change"] = rp["kappa_1"] / rec["kappa_1"] - 1
+            rec["resolved"] = bool(abs(rec["kappa_w_change"]) < 1e-2)       # f64 resolves kappa_w (criterion 3, #373)
         rec["secs"] = round(time.time() - t0, 1)
         write(out, rec)
 
 
-def run_arb(out, profile, state, grid, prec):
-    import flint
+def run_arb(out, profile, state, grid, prec, prec2=0):
+    """kappa_w of the arb Jacobian (exact central differences of the arb residual at the f64 state) from the arb inverse
+    at prec bits, and at prec2 if given (then the two must agree to 1e-6). resolved: the inverse's residual delta
+    is below 1e-6, and the two precisions agree when both are run."""
     from rt_model import RT
     from rt_mp import RTmp
     from rt_cond_mp import jac_arb
-    Nt, N = grid
     t0 = time.time()
-    if profile:
-        from gg_to_rt import GGMap
-        g = GGMap(profile, verbose=False)
-        D = g.D
-        rt = RT(D, Nt, N)
-        z, err, _ = g.to_rt_phased(rt)
-        src = os.path.basename(profile)
-    else:
-        d = np.load(state)
-        D = float(d["D"])
-        rt = RT(D, Nt, N)
-        z = RT(D, int(d["Nt"]), int(d["N"])).resample_to(d["z"], rt)
-        src = os.path.basename(state)
-    lay = Layout(Nt, N)
+    D, rt, z, src = load_state(profile or state, grid, bool(profile))
+    lay = Layout(rt.Nt, rt.N)
+    assert lay.L == rt.L
     F = float(np.abs(rt.residual(z)[0]).max())
-    p2 = prec + 128
-    rm = RTmp(D, Nt, N, prec=p2 + 128)
+    rm = RTmp(D, rt.Nt, rt.N, prec=max(prec, prec2) + 128)
     Jo = jac_arb(rm, z)
     t1 = time.time()
     r1 = kappa_w_arb(lay, Jo, prec)
-    r2 = kappa_w_arb(lay, Jo, p2)
-    resolved = abs(r1["kappa_w"] / r2["kappa_w"] - 1) < 1e-6
-    rec = record_common(lay, "arb", D=D, state=src, mapped=bool(profile), F_f64=F, prec=[prec, p2], resolved=bool(resolved),
-                        kappa_w_at_prec=r1["kappa_w"], **r2)
+    r2 = kappa_w_arb(lay, Jo, prec2) if prec2 else None
+    agree = abs(r1["kappa_w"] / r2["kappa_w"] - 1) if r2 else None
+    resolved = bool(r1["residual_w"] < 1e-6 and (agree is None or agree < 1e-6))
+    rec = record_common(lay, "arb", D=D, state=src, mapped=bool(profile), F_f64=F, prec=[p for p in (prec, prec2) if p],
+                        resolved=resolved, precision_agreement=agree, **r1)
+    if r2:
+        rec["at_prec2"] = {k: r2[k] for k in ("kappa_w", "norm_J", "norm_inv", "residual_w")}
     rec["secs"] = round(time.time() - t0, 1)
     rec["secs_norms"] = round(time.time() - t1, 1)
     write(out, rec)
@@ -808,6 +801,7 @@ def write(out, rec):
           f"{'kappa_2 %.3e ' % rec['kappa_2'] if 'kappa_2' in rec else ''}"
           f"{'resolved ' + str(rec['resolved']) + ' ' if 'resolved' in rec else ''}"
           f"{'perturb change %.1e ' % rec['kappa_w_change'] if 'kappa_w_change' in rec else ''}"
+          f"{'residual %.1e ' % rec['residual_w'] if 'residual_w' in rec else ''}"
           f"argmax J {rec['argmax_J']} / J^-1 {rec['argmax_inv']} {rec['secs']} s", flush=True)
 
 
@@ -821,6 +815,7 @@ def main():
     ap.add_argument("--perturb", type=float, default=0.0)
     ap.add_argument("--sens", action="store_true")
     ap.add_argument("--arb", type=int, default=0)
+    ap.add_argument("--arb2", type=int, default=0)
     ap.add_argument("--profile")
     ap.add_argument("--state")
     ap.add_argument("--allow_unraw", action="store_true")
@@ -837,7 +832,7 @@ def main():
         sys.exit(1)
     grid = tuple(int(v) for v in a.grid.split("x")) if a.grid else None
     if a.arb:
-        run_arb(a.out, a.profile, a.state or (a.files[0] if a.files and not a.profile else None), grid, a.arb)
+        run_arb(a.out, a.profile, a.state or (a.files[0] if a.files and not a.profile else None), grid, a.arb, a.arb2)
     else:
         run_f64(a.out, [a.profile] if a.profile else a.files, grid, a.perturb, bool(a.profile), a.sens)
 
