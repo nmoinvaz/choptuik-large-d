@@ -267,6 +267,24 @@ def code_id():
         return "?"
 
 
+class JacMix(Jac):
+    """negn_dd.Jac with a relative step of its own for the c0 block: at n < 0 those columns' central differences are
+    truncation-limited (at n = -72.3 their error falls 100x for a 10x smaller step, 2.2e-7 at 1e-8), while the other
+    blocks' are rounding-limited (max|F|'s noise there is about 5e-24, I1107-dh610/step3/qd/cols/jstep_*)"""
+
+    def __init__(self, prob, procs=1, rel=1e-10, rel_c0=None):
+        super().__init__(prob, procs, rel)
+        self.rel_c0 = rel_c0
+
+    def steps(self, z, e):
+        hz, he = super().steps(z, e)
+        if self.rel_c0:
+            i0, i1 = self.prob.nP, self.prob.nP + self.prob.M
+            hz = hz.copy()
+            hz[i0:i1] = self.rel_c0 * np.maximum(np.abs(z[0][i0:i1]), 1e-2)
+        return hz, he
+
+
 # ---- C1: the arithmetic ----------------------------------------------------------------------------------------------
 def cmd_arith(a):
     Q4.TRUNC = a.mutate == "trunc"
@@ -364,7 +382,7 @@ def cmd_solve(a):
     if a.judge_only:  # judge the stored state as it is (a root of an earlier solve)
         z1, nF, d0 = z, float(np.max(np.abs(F0[0] + F0[1]))), mp.mpf(a.ref) if a.ref not in (None, "state") else d0
     else:
-        jac = Jac(prob, a.procs, rel=a.jstep)
+        jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
         z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil,
                              jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
         jac.close()
@@ -400,7 +418,7 @@ def cmd_lift(a):
     kw = {k: getattr(a, k) for k in GEOM}
     prob = ProblemMix(**kw, kr=kr, mutate=a.mutate)
     z = to_mix(prob, a.state, z, kr, a.wx)
-    jac = Jac(prob, a.procs, rel=a.jstep)
+    jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
     t0 = time.time()
     F, dg = prob.residual(z, e, diag=True)
     if float(np.max(np.abs(F[0] + F[1]))) > a.fbar:  # not a root of this problem: the Jacobian would say nothing
@@ -468,7 +486,7 @@ def cmd_homotopy(a):
             print(json.dumps(dict(stage=i, xm2=xm2, nout=nout, nin=nin, F=float(np.max(np.abs(F0[0] + F0[1]))),
                                   x_pow=xm2 ** (1 - 1 / ee), sec=round(time.time() - t0, 1), **dg0)), flush=True)
             continue
-        jac = Jac(prob, a.procs, rel=a.jstep)
+        jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
         z, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil)(z, e)
         jac.close()
         save_mix(a.out, a.tag, i, 0, z, e, kr, xm2)
@@ -528,7 +546,7 @@ def cmd_cols(a):
     if kr is not None:
         names.update({iD + 1: "W[0]", iD + M: "W[%d]" % (M - 1)})
     js = [int(j) for j in a.cols.split(",")] if a.cols else sorted(names)
-    hz, _ = Jac(prob, 1, rel=a.jstep).steps(z, e)
+    hz, _ = JacMix(prob, 1, rel=a.jstep, rel_c0=a.jstep_c0).steps(z, e)
     F0 = prob.residual(z, e)
     ee = float(e[0]) + float(e[1])
     print(json.dumps(dict(state=os.path.basename(a.state), e=ee, n=1 / ee, kr=kr, code=code_id(), mutate=a.mutate,
@@ -665,7 +683,7 @@ def cmd_march(a):
         A = load_series(a.series, 13)
     log(json.dumps(dict(march_start=a.src, n_src=len(pts), e=pts[-1][0], de=a.de, pdeg=a.pdeg, e_stop=a.e_stop,
                         facc=a.facc, code=code_id(), cfg=cfg)))
-    jac = Jac(prob, a.procs, rel=a.jstep)
+    jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
     chord = Chord(prob, jac, log, tol=a.tol, tau=a.tau, equil=a.equil)
     last = {}
 
@@ -737,6 +755,7 @@ def main():
     ap.add_argument("--bar", type=float, default=1e-50)
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--jstep", type=float, default=1e-8)
+    ap.add_argument("--jstep_c0", type=float, default=None, help="the c0 block's relative step (default --jstep)")
     ap.add_argument("--it", type=int, default=8, help="solve: at most this many fresh Jacobians")
     ap.add_argument("--tol", type=float, default=1e-26)
     ap.add_argument("--facc", type=float, default=1e-22)
