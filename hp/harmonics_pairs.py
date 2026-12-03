@@ -37,7 +37,7 @@ def main():
         rel[D] = int(re.search(r"_h(\d+)_", path).group(1))
         parts, meta = H.load(path)
         n = mp.mpf(meta["D_str"]) - 2
-        ks = [k for k in range(1, 18, 2) if k <= rel[D]]
+        ks = [k for k in range(1, 18, 2) if k <= rel[D] and k not in H.HELD.get(meta["D_str"], ())]
         cc = H.coeffs(parts, int(meta["M"]), ks)
         c[D] = {k: (cc[k][0] * mp.sqrt(n), cc[k][1] * mp.sqrt(n)) for k in ks}
     lim = {int(r["k"]): (mp.mpf(r["a_inf_sqrt_n"]), mp.mpf(r["b_inf_sqrt_n"])) for r in csv.DictReader(open(lim_csv))}

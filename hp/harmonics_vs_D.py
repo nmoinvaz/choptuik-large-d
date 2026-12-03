@@ -32,6 +32,9 @@ sys.path.insert(0, HERE)
 from data_graphs import INK_SOFT, SERIES, Svg, axes, footnote, legend, marker  # noqa: E402
 
 mp.mp.dps = 160
+# Harmonics a state's name counts as released but whose tail stage ended with no accepted step, so they still hold the
+# patch value (patch_held.py) and are not data (#1161, comment 7370999301: two tests that share only the state file).
+HELD = {"10000.0": {15, 17, 19, 21}, "20000.0": {17, 19, 21}}
 
 
 def load(path):
@@ -73,7 +76,7 @@ def main():
         parts, meta = load(path)
         M = int(meta["M"])
         n = mp.mpf(meta["D_str"]) - 2
-        use = [k for k in ks if k <= released and k < M]
+        use = [k for k in ks if k <= released and k < M and k not in HELD.get(meta["D_str"], ())]
         c = coeffs(parts, M, use)
         for k in use:
             a, b = (x * mp.sqrt(n) for x in c[k])

@@ -39,8 +39,8 @@
 <text x="84.0" y="243.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="229.3" x2="610.0" y2="229.3" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="233.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
-<line x1="90.0" y1="219.0" x2="610.0" y2="219.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="84.0" y="223.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="218.9" x2="610.0" y2="218.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="222.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="205.3" x2="610.0" y2="205.3" stroke="#e7e6e2" stroke-width="1"/>
 <text x="84.0" y="209.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
 <line x1="90.0" y1="194.9" x2="610.0" y2="194.9" stroke="#e7e6e2" stroke-width="1"/>
@@ -69,16 +69,14 @@
 <line x1="90.0" y1="80.0" x2="90.0" y2="390.0" stroke="#52514e" stroke-width="1"/>
 <text x="350.0" y="424.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">harmonic k</text>
 <text x="40.1" y="235.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 235.0)">|Δc_k| (√n-scaled)</text>
-<path d="M118.9,96.4 L176.7,112.3 L234.4,140.2 L292.2,172.8 L350.0,208.0 L407.8,244.6 L465.6,282.3 L523.3,320.6 L581.1,359.4" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
+<path d="M118.9,96.4 L176.7,112.3 L234.4,140.1 L292.2,172.8 L350.0,208.0 L407.8,244.6 L465.6,282.2" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
 <g><circle cx="118.9" cy="96.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 1: 0.000726 (step in 1/n 5.0e-5)</title></g>
 <g><circle cx="176.7" cy="112.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 3: 0.0002506 (step in 1/n 5.0e-5)</title></g>
-<g><circle cx="234.4" cy="140.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 5: 3.895e-5 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="234.4" cy="140.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 5: 3.895e-5 (step in 1/n 5.0e-5)</title></g>
 <g><circle cx="292.2" cy="172.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 7: 4.372e-6 (step in 1/n 5.0e-5)</title></g>
 <g><circle cx="350.0" cy="208.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 9: 4.162e-7 (step in 1/n 5.0e-5)</title></g>
 <g><circle cx="407.8" cy="244.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 11: 3.588e-8 (step in 1/n 5.0e-5)</title></g>
-<g><circle cx="465.6" cy="282.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 13: 2.897e-9 (step in 1/n 5.0e-5)</title></g>
-<g><circle cx="523.3" cy="320.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 15: 2.232e-10 (step in 1/n 5.0e-5)</title></g>
-<g><circle cx="581.1" cy="359.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 17: 1.661e-11 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="465.6" cy="282.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 13: 2.897e-9 (step in 1/n 5.0e-5)</title></g>
 <path d="M118.9,111.1 L176.7,127.0 L234.4,154.8 L292.2,187.5 L350.0,222.7 L407.8,259.4 L465.6,297.1" fill="none" stroke="#eb6834" stroke-width="1.6"/>
 <g><circle cx="118.9" cy="111.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 1: 0.0002723 (step in 1/n 1.88e-5)</title></g>
 <g><circle cx="176.7" cy="127.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 3: 9.394e-5 (step in 1/n 1.88e-5)</title></g>
@@ -87,14 +85,14 @@
 <g><circle cx="350.0" cy="222.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 9: 1.554e-7 (step in 1/n 1.88e-5)</title></g>
 <g><circle cx="407.8" cy="259.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 11: 1.337e-8 (step in 1/n 1.88e-5)</title></g>
 <g><circle cx="465.6" cy="297.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 13: 1.076e-9 (step in 1/n 1.88e-5)</title></g>
-<path d="M118.9,118.7 L176.7,134.6 L234.4,162.5 L292.2,195.2 L350.0,230.4 L407.8,267.1 L465.6,304.8" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
+<path d="M118.9,118.7 L176.7,134.6 L234.4,162.5 L292.2,195.2 L350.0,230.4 L407.8,267.1 L465.6,304.7" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
 <g><circle cx="118.9" cy="118.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 1: 0.0001634 (step in 1/n 1.13e-5)</title></g>
 <g><circle cx="176.7" cy="134.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 3: 5.636e-5 (step in 1/n 1.13e-5)</title></g>
 <g><circle cx="234.4" cy="162.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 5: 8.749e-6 (step in 1/n 1.13e-5)</title></g>
 <g><circle cx="292.2" cy="195.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 7: 9.803e-7 (step in 1/n 1.13e-5)</title></g>
 <g><circle cx="350.0" cy="230.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 9: 9.306e-8 (step in 1/n 1.13e-5)</title></g>
 <g><circle cx="407.8" cy="267.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 11: 7.996e-9 (step in 1/n 1.13e-5)</title></g>
-<g><circle cx="465.6" cy="304.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 13: 6.429e-10 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="465.6" cy="304.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 13: 6.429e-10 (step in 1/n 1.13e-5)</title></g>
 <path d="M118.9,110.1 L176.7,126.0 L234.4,153.9 L292.2,186.6 L350.0,221.8 L407.8,258.5 L465.6,296.2 L523.3,334.6 L581.1,373.6" fill="none" stroke="#7a7668" stroke-width="1.6" stroke-dasharray="5 4"/>
 <g><circle cx="118.9" cy="110.1" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 1: 0.0002904 (step in 1/n 2.0e-5)</title></g>
 <g><circle cx="176.7" cy="126.0" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 3: 0.0001002 (step in 1/n 2.0e-5)</title></g>
@@ -103,8 +101,8 @@
 <g><circle cx="350.0" cy="221.8" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 9: 1.651e-7 (step in 1/n 2.0e-5)</title></g>
 <g><circle cx="407.8" cy="258.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 11: 1.417e-8 (step in 1/n 2.0e-5)</title></g>
 <g><circle cx="465.6" cy="296.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 13: 1.138e-9 (step in 1/n 2.0e-5)</title></g>
-<g><circle cx="523.3" cy="334.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 15: 8.711e-11 (step in 1/n 2.0e-5)</title></g>
-<g><circle cx="581.1" cy="373.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 17: 6.434e-12 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="523.3" cy="334.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 15: 8.71e-11 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="581.1" cy="373.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 17: 6.432e-12 (step in 1/n 2.0e-5)</title></g>
 <text x="624.0" y="94.0" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">D 10000 → 20000</text>
 <text x="624.0" y="108.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal"></text>
 <text x="624.0" y="112.0" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">D 20000 → 32000</text>
