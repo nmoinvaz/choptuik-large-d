@@ -177,7 +177,8 @@ of the unstable mode and continuity of λ(D).
 
 - **Uniqueness.** The argument shows that λ = 2 is a growth rate at D = ∞. It does not show that it is the *only*
   physical unstable mode, i.e. that the DSS solution has no other λ with Re λ > 0 at D = ∞. The finite-D data, one
-  unstable mode with λ → 2, are consistent with it.
+  unstable mode with λ → 2, are consistent with it. A real-axis scan of the M = 3 and 5 inner models finds no other zero
+  with 0.05 < λ < 12 (6.1).
 - **The 1/n coefficient.** λ₁ = 3.0324 should follow from first-order perturbation theory in the symmetry breaking: with
   the O(1/n) corrections to the inner equations (which break the s-translation),
   $`\lambda_1 = -\,S_{1/n}/\partial_\lambda S\,\big|_{\lambda=2}`$, where S(λ) is the perturbation's fast-mode
@@ -225,12 +226,14 @@ JSON above) on λ = 0.05 to 12 in steps of 0.1, which is the reach of the D = 61
 - If exactly two appear at both M, the claim stands for real λ in (0.05, 12) in the M = 3 and 5 models. That is
   *numerical evidence*, truncated, and it does not decide the claim for complex λ.
 
-**Controls.** The exact modes λ = 0 and 1 are in every run. For a planted zero, multiply the first row of S by (λ − p)
-on the stored evaluations (no new evaluation, as `--evlog` in `solver/matter/css_inf_count.py`): zeros at p = 3.10, 3.20
-and 7.77 must be found with the two true ones, five candidates in all. The mutation is `--coarse`, a step of 0.5 with
-the ρ test off: the pair at 3.10 and 3.20 then shares one interval and cancels in sign, three candidates are found, and
-the run must exit 1. A pair closer than the step is found by the ρ test only, and only if it dips below 10⁻³. The scan
-has no control for a zero it cannot see, so the limits below stand.
+**Controls.** The exact modes λ = 0 and 1 are in every run. A planted zero multiplies the first row of S, on the stored
+evaluations (no new evaluation, as `--evlog` in `solver/matter/css_inf_count.py`), by (λ − p)/(1 + |λ − p|), which
+vanishes only at p. Zeros at p = 3.10, 3.20 and 7.77 must give exactly three new candidates, one in each planted
+interval. The factor (λ − p) itself, as first written here, scales row 1 by up to 74 and trips the ρ test at λ = 0.05 to
+1.15 (8 and 9 candidates instead of 5), because ρ is not invariant under row scaling. The mutation is `--coarse`, a step
+of 0.5 with the ρ test off: the pair at 3.10 and 3.20 then shares one interval and cancels in sign, one new candidate is
+found, and the run must exit 1. A pair closer than the step is found by the ρ test only, and only if it dips below 10⁻³.
+The scan has no control for a zero it cannot see, so the limits below stand.
 
 **What the scan cannot see.**
 - **Complex λ.** S is a real map of real profiles. A complex scan needs complex profiles and the harmonics e^{iνθ}
@@ -244,7 +247,17 @@ has no control for a zero it cannot see, so the limits below stand.
 
 **Cost of the first test:** about 24 s (M = 3) and 45 s (M = 5) per evaluation on the machine that wrote the checks
 logs, so 120 points take about 50 min and 1.5 h on one thread, plus refinement and the planted runs on the stored
-evaluations. The driver is about 40 lines around `sch_lam`. Status: a plan, not a result.
+evaluations. The driver is about 40 lines around `sch_lam`.
+
+**Result (2026-12-03, raw `I356-dh610/` at d9fe7f254).** On λ = 0.05 to 11.95 the scan finds exactly two candidates at M
+= 3 and at M = 5, both sign changes of det S, no point with ρ < 10⁻³ and no pole. Refined by secant they are λ =
+1.000000001 and 2.006804459 at M = 3, and 0.999984 and 1.999668 at M = 5, the second of each pair being λ*(M) of the
+stored JSONs (the zero near 1 sits 1.6×10⁻⁵ off the exact mode at M = 5, the noise floor of its deflated jets). The
+planted control passed with the bounded factor and the `--coarse` mutation exited 1. So no second real growth rate with
+Re λ in (0.05, 12) exists in the M = 3 and 5 models: *numerical evidence*, truncated, real λ only. The complex plane and
+the outer region are untouched (above). Reproduce from the raw folder:
+`python3 lam_scan.py eval REPO scan.jsonl --part=0/1`, then `refine`, `controls` and `report` (its docstring). The 240
+evaluations took 39 min of CPU (11 min at M = 3, 28 min at M = 5), against the 2.5 h estimated above from the logs.
 
 ## 7. Scripts
 
