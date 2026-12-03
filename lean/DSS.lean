@@ -47,6 +47,7 @@ import DSS.DarbouxSigmaB
 import DSS.DarbouxSigmaBw
 import DSS.Route3Interior
 import DSS.Route3Split
+import DSS.Route3Ball
 import DSS.Route3W
 import DSS.Route3Sup
 import DSS.Route3SupG
