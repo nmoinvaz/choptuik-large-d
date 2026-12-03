@@ -59,7 +59,7 @@ placing the zero at x = xi(t) = 7.4 + (0.0004 - 0.077i)(t - t*), real only at t*
 (H_T) rule against |g_k| for k = K+1..K+60 at the nodes; P3: M against a rigorous arb bound of |G| on the torus), and
 the certificate must also pass with the exact constants (P4, an unconditional certificate of the planted zero). Two
 checks there test the enclosures themselves against exact values (the review's probes Q1 and Q2, proof/P5_cert_review.md
-finding 3, moved here by #1114), since P1 and P4 would pass a bound too small by less than the margin:
+finding 3), since P1 and P4 would pass a bound too small by less than the margin:
   Q1  hermite() against the exact remainder of the interpolation of f(x, t) = e^(x - x_c)/(15 - t) through t = -1, 0,
       1, which is e^(x - x_c) omega(t)/(omega(15) (15 - t)), at 24 points (|E|, dE/dt, dE/dx; |f| <= e^RHO_X / 5 on
       the polydisc): |true| / bound < 1 (mutation hermite: hermite()'s bounds / 30, everywhere in the run);
@@ -102,7 +102,7 @@ K_MAIN, K_HOLD = 22, 19
 MU_SIGMA, MU_T, KMIN_T, WIN_LATE = 10, 2, 4, 12
 RHO_T, MU_W, NTH, NPH = 10, 4, 64, 256
 RHO_X_STR = "0.05"
-RHO_X = arb(RHO_X_STR)                      # the decimal 0.05 as a 300-bit ball, not the double 0.05 + 2.8e-18 (#1114)
+RHO_X = arb(RHO_X_STR)                      # a ball around the decimal 0.05, so the Cauchy circle stays in the polydisc
 H_HEAD = 1e-4
 H_SCAN = (1e-6, 1e-5, 1e-4, 1e-3, 2e-3, 5e-3)
 MUTS = {"box": "C1", "tail": "C1", "homega": "C1", "coef": "C1", "holdT": "T1", "node10": "T1b", "node": "T2",
@@ -354,7 +354,7 @@ def exact_key(a):
 
 def tail(HT, R, deriv=0):
     """an arb upper bound of sum_(k>K) C r^k R^k / Gamma(k + b), or of sum k C r^k R^(k-1) / Gamma(k + b); cached on
-    the exact R, C, r and b (not on 30 or 20 digits of them, which let a larger R reuse a smaller one's bound; #1114)"""
+    the exact R, C, r and b, so that a larger R never reuses the bound of a smaller one"""
     key = (exact_key(HT["C"]), exact_key(HT["r"]), exact_key(HT["b"]), HT["K"], exact_key(R), deriv)
     if key in _tail_cache:
         return _tail_cache[key]
@@ -533,7 +533,7 @@ def certify(model, Ac, wc, h, label="", verbose=True):
     return ok, Kx, margins
 
 
-# ---------------------------------------------------- the planted stage's checks of the enclosures (Q1, Q2; #1114)
+# ---------------------------------------------------- the planted stage's checks of the enclosures (Q1, Q2)
 
 def exact_constants(P, nodes, kb):
     """the planted function's exact (H_T) constants for P4 and Q2: C = 1 + max |c(t_i)|, r = max |k_j(t_i) - kbar|,

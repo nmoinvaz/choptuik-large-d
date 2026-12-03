@@ -2,7 +2,7 @@
 """Probes of entire_cert_omega.py for the review of #353 (proof/P5_cert_review.md). Unlike entire_cert_omega_check.py
 this script imports the first code and reads its inputs. The review's probes Q1 (hermite() against an exact remainder)
 and Q2 (Model against the planted function's exact values) are now checks of entire_cert_omega.py's planted stage, with
-the mutations hermite and node11 (#1114); this script keeps the two measurements, which have no pass criterion:
+the mutations hermite and node11; this script keeps the two measurements, which have no pass criterion:
 
   Q3  (H_sigma): the J dependence of the node files, d1 = |s(J1000) - s(J1250)| against d2 = |s(J1250) - s(J1500)| for
       k = 5..19 (the J1000 files are at 960 bits), and at w_inf the precision dependence |s(960) - s(1280)| at J 1250,
