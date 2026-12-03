@@ -258,4 +258,35 @@ error bar, and the coefficients' ranges are large from k = 11 on (1% of a_11 to 
 march past the visible point tests: a turn of the branch at e* in about [−0.0555, −0.0543], with Δ − Δ* ∝ (e − e*)^½
 on its approach.
 
+### 2.9 The centre side in quad-double
+
+In double-double the selection cannot be read at x_m. Whatever the matching point, the centre side's rounding where its
+series is summed, about 1e-32, projects onto x^(1−n). Carried outward it grows like the selection itself, so the
+resolution of the excluded amplitude stays at 1e-32/x_m^(1−n). Moving the matching point outward helps only if the
+centre side is summed and carried in a higher precision.
+
+`negn_qd.py` (amendment 12) does this. The centre series (kc 260) is summed at x_c = 0.21875 and carried outward to
+x_m2 = 0.453125 by six Taylor steps of order 100, in quad-double (`qdarr.py`, the arithmetic of Hida, Li and
+Bailey[^hlb]). The horizon side stays in double-double: summed at x_h and carried inward to x_m2. The quad-double code is
+negn_dd.py's own centre and step code, executed a second time with qdarr as its array module, so the equations have one
+source.
+- **The selection's size at x_m2.** x_m2^(1−n) is 2.7e-20 at n = −55.9 and 6.4e-26 at n = −72.3, against 2.8e-38 and
+  4.3e-49 at x_m.
+- **The centre side's rounding.** About 1e-62 at x_c, it grows by (x_m2/x_c)^(1−n) to 1e-44 and 1.5e-39 at x_m2.
+- **Cost.** One residual takes 14.6 s on dh610, against about 3.5 s in double-double.
+- **The family states are not roots of this problem.** At the free march's family states the residual is 1.8e-3
+  (n = −72.3) and 2.2e-3 (n = −55.9), against 2.7e-27 in double-double.
+- **Their centre solutions are singular near x 0.5.** Carried outward, their terms decay slowly at the last step: the
+  tail at order 100 is 1.2e-38. The bar on the steps' tail is therefore 1e-30, against the matching floor of about
+  1e-27, not the arithmetic's 1e-62.
+
+negn_dd's Newton accepts a first full step that raises max|F|. At n < 0 that step goes through the floor directions,
+and it is how the double-double march wanders along the family. The mixed solves take only steps that lower max|F|.
+A fresh Jacobian's step is halved until one does, and the march keeps its Jacobian across points (`Chord`).
+
+The arithmetic against mpmath at 90 digits (check C1) has a worst relative error of 9.2e-62, including a cancellation of
+1e-20 followed by a product. Its control, every result rounded to double-double, gives 3.6e-30 and fails (`I1107-mac/step3/qd/c1*.txt`).
+
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
+[^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
+    IEEE Symposium on Computer Arithmetic (ARITH-15, 2001), pp. 155–162, doi:10.1109/ARITH.2001.930115.
