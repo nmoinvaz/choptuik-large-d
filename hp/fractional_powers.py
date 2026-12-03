@@ -23,6 +23,10 @@ SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's er
                     Criteria and controls were posted on the issue before the run (comment 7376567693).
     t1-check        the without-term grid on seed 1 against the stored planted_dinf.json T1, with the D set
                     optionally cut to the stored run's size.
+    grid-real       dinf_budget.grid on the real points: unchanged, then with n^-1/3, then with n^-2/3 added.
+    grid-null-with  the with-term grid on null planted data, seeds 4 to 10, both q: the estimator's noise.
+    grade-real      the verdict on the real grids against README, the ten null seeds and the planted cells.
+                    Criteria and controls were posted on the issue before the run.
 
     python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
 
@@ -615,6 +619,171 @@ def t1_check(a):
     return 1 if out["max_dev"] > GRID_R_TOL else 0
 
 
+REAL_GRIDS = (("no", None), ("with", "1/3"), ("with", "2/3"))
+README_RANGE, README_CENTRE, README_TOL = (1.643893744, 1.643893763), 1.643893754, 1e-9  # README, 9 places
+README_Q = 1.643893746  # the quoted Delta_inf
+NULL_SEEDS, S4_Z, S4_LOO_MAX = range(4, 11), 3.0, 1
+
+
+def jl(path):
+    """{key: row} of a jsonl file; empty if it does not exist."""
+    return {r["key"]: r for r in map(json.loads, open(path))} if os.path.exists(path) else {}
+
+
+def real_key(term, q):
+    return f"real|{term}|{q or '-'}"
+
+
+def grid_row(key, g, cs, ref=0):
+    """One grid's record: the quoted range and centre less `ref` (floats; the range's ends also in full), and every
+    fit's limit less `ref`, residual, used flag and column coefficient."""
+    lo, hi, n = B.quoted(g)
+    used = [c for r, c in zip(g, cs) if r[7] and r[0] > 50 and c is not None]
+    return {"key": key, "n": n, "lo": float(lo - ref), "hi": float(hi - ref), "centre": float((lo + hi) / 2 - ref),
+            "lo_str": mp.nstr(lo, 25), "hi_str": mp.nstr(hi, 25),
+            "cmin": float(min(used)) if used else None, "cmax": float(max(used)) if used else None,
+            "rows": [{"dmax": x[0], "dmin": x[1], "clean": x[2], "model": x[3], "deg": x[4], "dl": float(x[5] - ref),
+                      "res": float(x[6]), "used": x[7], "c": None if c is None else float(c)}
+                     for x, c in zip(g, cs)]}
+
+
+def run_grids(a, path, todo, T0):
+    """todo: (key, pts, allD, qq, ref) in run order; appends each grid's row to path, stops on a slow grid."""
+    rows = jl(path)
+    fh = open(path, "a")
+    for key, pts, allD, qq, ref in todo:
+        if key in rows:
+            continue
+        t1 = time.time()
+        g, cs = grid_with(pts, allD, qq)
+        r = grid_row(key, g, cs, ref)
+        r["seconds"] = time.time() - t1
+        fh.write(json.dumps(r) + "\n")
+        fh.flush()
+        print(f"  {key}: {r['n']} fits, range {r['lo']:.6e} .. {r['hi']:.6e}, centre {r['centre']:.6e}  "
+              f"({r['seconds']:.0f} s, total {time.time() - T0:.0f} s)", flush=True)
+        if r["seconds"] > a.max_grid_s:
+            print(f"STOP: a grid took {r['seconds']:.0f} s, over the {a.max_grid_s} s limit", flush=True)
+            return 3
+    return 0
+
+
+def grid_real(a):
+    """dinf_budget.grid on the real points: unchanged, then with n^-1/3, then with n^-2/3 added (resumes)."""
+    path = os.path.join(a.out, "real_grid.jsonl")
+    require_raw(path, allow=a.allow_unraw)
+    real, _ = F.load_points()
+    allD = sorted(real)
+    return run_grids(a, path, [(real_key(t, q), real, allD, None if t == "no" else QS[q], 0) for t, q in REAL_GRIDS],
+                     time.time())
+
+
+def grid_null_with(a):
+    """The with-term grid on null planted data (c0 = 0), seeds 4 to 10, both q: step 3 had seeds 1 to 3 (resumes).
+    Offsets are against the truth of step 3, the degree-18 1/D fit to the real cleaned points."""
+    path = os.path.join(a.out, "null_with.jsonl")
+    require_raw(path, allow=a.allow_unraw)
+    real, _ = F.load_points()
+    allD = sorted(real)
+    ev, _, _ = F.fit(real, F.clean(real, [d for d in allD if 10 <= d <= 61.03], verbose=False), "1/D", 18)
+    L = F.limit(ev)
+    print(f"planted limit P(0) = {mp.nstr(L, 15)}", flush=True)
+    todo = []
+    for s in NULL_SEEDS:
+        pts, _ = PD.make(allD, ev, None, None, seed=s)
+        todo += [(grid_key("with", q, "0", s), pts, allD, QS[q], L) for q in QS]
+    return run_grids(a, path, todo, time.time())
+
+
+def null_stats(s3, s4):
+    """Per q: the with-term centre less truth over the ten null seeds (mean, sd, list, mean half-width), and the
+    without-term null centre (mean over step 3's three seeds)."""
+    out = {}
+    for q in QS:
+        rr = [(s3 if s <= 3 else s4)[grid_key("with", q, "0", s)] for s in range(1, 11)]
+        u = np.array([r["centre"] for r in rr])
+        out[q] = {"u": u, "m": u.mean(), "sd": u.std(ddof=1), "half": np.mean([(r["hi"] - r["lo"]) / 2 for r in rr]),
+                  "cmin": min(r["cmin"] for r in rr), "cmax": max(r["cmax"] for r in rr)}
+    m_no = np.mean([s3[grid_key("no", None, "0", s)]["centre"] for s in (1, 2, 3)])
+    return out, m_no
+
+
+def grade_real(a):
+    mut = a.mutate
+    s3, s4 = jl(os.path.join(a.s3, "grid_planted.jsonl")), jl(os.path.join(a.out, "null_with.jsonl"))
+    rg = jl(os.path.join(a.out, "real_grid.jsonl"))
+    z_max = 0.1 if mut == "tight" else S4_Z
+    ns, m_no = null_stats(s3, s4)
+    no = rg[real_key("no", None)]
+    c_no = (no["lo"] + no["hi"]) / 2
+    shift = 1e-8 if mut == "baseline" else 0
+    base = [abs(no["lo"] - README_RANGE[0] - shift), abs(no["hi"] - README_RANGE[1] - shift),
+            abs(c_no - README_CENTRE - shift)]
+    Bok = no["n"] == 48 and max(base) <= README_TOL
+    print(f"B: without-term grid on the real points: {no['n']} fits, range {no['lo_str'][:14]} .. {no['hi_str'][:14]}; "
+          f"differences from README's {README_RANGE[0]}, {README_RANGE[1]}, centre {README_CENTRE}: "
+          f"{[f'{x:.1e}' for x in base]} (tolerance {README_TOL}): {Bok}")
+    E_no = c_no - m_no
+    print(f"   without-term estimate (centre less the null offset {m_no:.3e}): {E_no:.9f}, README {README_Q}")
+    loo_bad, P_ok, summary, csv = {}, True, {}, []
+    for q in QS:
+        u, m, sd = ns[q]["u"], ns[q]["m"], ns[q]["sd"]
+        loo_bad[q] = int(sum(abs(u[i] - np.delete(u, i).mean()) / np.delete(u, i).std(ddof=1) > z_max
+                             for i in range(len(u))))
+        w = rg[real_key("with", q)]
+        E_w = w["centre"] - m
+        z = (E_w - E_no) / sd
+        slope = (s3[grid_key("no", q, "1e-4", 1)]["centre"] - m_no) / 1e-4
+        plant = []
+        for c0 in ("1e-4", "1e-3"):
+            cw_p, cn_p = (s3[grid_key("with", q, "0", 1)], s3[grid_key("no", None, "0", 1)]) if mut == "planted-null" \
+                else (s3[grid_key("with", q, c0, 1)], s3[grid_key("no", q, c0, 1)])
+            plant.append(((cw_p["centre"] - m) - (cn_p["centre"] - m_no)) / sd)
+        P_q = all(abs(x) > z_max for x in plant)
+        P_ok &= P_q
+        used = [x["c"] for x in w["rows"] if x["used"] and x["dmax"] > 50]
+        lo_c, hi_c = w["lo"] - m, w["hi"] - m
+        r = summary[q] = {"half_real": (w["hi"] - w["lo"]) / 2, "half_null": ns[q]["half"], "centre_w": w["centre"],
+                          "E_w": E_w, "E_w_minus_Q": E_w - README_Q, "z": z, "moved": bool(abs(z) > z_max),
+                          "null_mean": m, "null_sd": sd, "planted_z": plant, "slope": slope,
+                          "range_corrected": [lo_c, hi_c], "Q_inside": bool(lo_c <= README_Q <= hi_c),
+                          "c_median": float(np.median(used)), "c_min": w["cmin"], "c_max": w["cmax"],
+                          "null_cmin": ns[q]["cmin"], "null_cmax": ns[q]["cmax"], "c0_bar": BAR / slope,
+                          "c0_detect": z_max * sd / abs(slope)}
+        print(f"q {q}: with-term range {w['lo_str'][:14]} .. {w['hi_str'][:14]}, half-width {r['half_real']:.2e} "
+              f"({r['half_real'] / BAR:.1f} x the bar; null mean {r['half_null']:.2e}); estimate {E_w:.9f}, "
+              f"minus README {r['E_w_minus_Q']:.2e}")
+        print(f"     with - without = {E_w - E_no:.3e}, null sd {sd:.2e}: z {z:.2f} -> "
+              f"{'MOVED' if r['moved'] else 'not moved'}; README {README_Q} inside corrected range "
+              f"[{lo_c:.9f}, {hi_c:.9f}]: {r['Q_inside']}")
+        print(f"     null leave-one-out false 'moved' (|z| > {z_max}): {loo_bad[q]} of 10; planted c0 1e-4, 1e-3 z "
+              f"{[f'{x:.1f}' for x in plant]}: {P_q}")
+        print(f"     c over the 48 fits: median {r['c_median']:.2e}, [{r['c_min']:.2e}, {r['c_max']:.2e}] (null seeds "
+              f"[{r['null_cmin']:.2e}, {r['null_cmax']:.2e}]); the bar is c0 = {r['c0_bar']:.1e}, the rule fires from "
+              f"c0 = {r['c0_detect']:.1e}")
+        csv.append(",".join(str(v) for v in (q, w["n"], w["lo_str"], w["hi_str"], w["centre"], r["half_real"],
+                                              r["half_null"], E_w, r["E_w_minus_Q"], z, r["moved"], r["Q_inside"],
+                                              r["c_median"], r["c_min"], r["c_max"])))
+    Nok = all(v <= S4_LOO_MAX for v in loo_bad.values())
+    print(f"N: false 'moved' on the ten null seeds, leave-one-out (wanted <= {S4_LOO_MAX} per q): {loo_bad}: {Nok}")
+    print(f"P: the planted c0 1e-4 and 1e-3 cells all fire (|z| > {z_max}): {P_ok}")
+    bad = [n for n, ok in (("B", Bok), ("N", Nok), ("P", P_ok)) if not ok]
+    if not mut:
+        open(os.path.join(a.out, "real_grid_summary.csv"), "w").write(
+            "q,n,lo,hi,centre,half_real,half_null,E_w,E_w_minus_Q,z,moved,Q_inside,c_median,c_min,c_max\n"
+            + "\n".join(csv) + "\n")
+        with open(os.path.join(a.out, "real_grid_fits.csv"), "w") as f:
+            f.write("grid,dmax,dmin,clean,model,deg,dl,res,used,c\n")
+            for k, r in sorted(rg.items()):
+                for x in r["rows"]:
+                    f.write(",".join([k] + [str(x[n]) for n in ("dmax", "dmin", "clean", "model", "deg", "dl", "res",
+                                                                 "used", "c")]) + "\n")
+    json.dump({"criteria_failed": bad, "mutate": mut, "E_no": E_no, "summary": summary},
+              open(os.path.join(a.out, "real_grid" + (f"_mutate-{mut}" if mut else "") + ".json"), "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {bad or 'every graded criterion holds'}", flush=True)
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -648,12 +817,31 @@ def main():
     p.add_argument("--max-grid-s", type=float, default=GRID_MAX_S)
     p.add_argument("--mutate", choices=("noterm", "seed2", "exponent"), help="regrade the stored rows with a broken input")
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("grid-real")
+    p.add_argument("--out", required=True)
+    p.add_argument("--max-grid-s", type=float, default=GRID_MAX_S)
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("grid-null-with")
+    p.add_argument("--out", required=True)
+    p.add_argument("--max-grid-s", type=float, default=GRID_MAX_S)
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("grade-real")
+    p.add_argument("--out", required=True)
+    p.add_argument("--s3", required=True, help="the grid-planted output folder")
+    p.add_argument("--mutate", choices=("tight", "planted-null", "baseline"), help="regrade with a broken rule or input")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     p = sub.add_parser("t1-check")
     p.add_argument("--out", required=True)
     p.add_argument("--s3", required=True, help="the grid-planted output folder")
     p.add_argument("--alld-max", type=float, help="cut the D set; 61.03 gives the draw count of the stored T1")
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     a = ap.parse_args()
+    if a.cmd == "grid-real":
+        sys.exit(grid_real(a))
+    if a.cmd == "grid-null-with":
+        sys.exit(grid_null_with(a))
+    if a.cmd == "grade-real":
+        sys.exit(grade_real(a))
     if a.cmd == "t1-check":
         sys.exit(t1_check(a))
     if a.cmd == "grid-validate":
