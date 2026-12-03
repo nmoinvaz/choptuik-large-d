@@ -20,6 +20,7 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
     python3 negn_qd.py solve OUT --state STATE.npz [--ref state | --series S.json] [--mutate ...]   # C3, C5
     python3 negn_qd.py lift OUT --state ROOT.npz [--mutate ddcentre]   # C4: the Jacobian's smallest singular values
     python3 negn_qd.py cols [OUT.npz] --state STATE.npz [--cols 0,12,...] [--jstep 1e-8]  # single columns
+    python3 negn_qd.py homotopy OUT --state STATE.npz [--stages 0.28125,...] [--series S.json --equil both]
     python3 negn_qd.py chordtest --equil both                     # Chord on a planted scaled problem (control: none)
     python3 negn_qd.py setup OUT --state A.npz,B.npz [geometry]  # a march folder: config.json and the start states
     python3 negn_qd.py march OUT --src start --e_stop -0.065 [--series S.json --de 2.5e-4 --turn --tag march]
@@ -212,6 +213,11 @@ def to_mix(prob, path, z, kr, wx=None):
     for a state without it (the double-double runs') the argument wx, by default WX_DD"""
     with np.load(path) as d:
         wx0 = float(d["wx"]) if "wx" in d.files else (WX_DD if wx is None else wx)
+    return rescale_w(prob, z, kr, wx0)
+
+
+def rescale_w(prob, z, kr, wx0):
+    """z with W scaled at wx0 -> z with W in prob's scaling (wscale)"""
     if kr is None or wx0 ** kr == prob.wscale(kr):
         return z
     iD, M = prob.iD, prob.M
@@ -417,6 +423,69 @@ def cmd_lift(a):
     ok = nlow == 0 and rec["F"] <= a.fbar
     print("C4 lift: %d singular values below %.0e s_max, max|F| at the root %.1e (bar %.0e): %s" % (
         nlow, a.floor, rec["F"], a.fbar, "PASS" if ok else "FAIL"))
+    sys.exit(0 if ok else 1)
+
+
+# ---- the homotopy in the matching point ------------------------------------------------------------------------------
+def stage_geom(xm2, xc, xh):
+    """outward and inward step counts for a matching point xm2: steps of 1/32, or of 1/64 where 1/32 does not divide"""
+    for den in (32, 64, 128):
+        no, ni = (xm2 - xc) * den, (xh - xm2) * den
+        if no == int(no) and ni == int(ni) and no >= 1 and ni >= 1:
+            return int(no), int(ni)
+    raise ValueError("no step of 1/32 to 1/128 divides x_m2 %g - x_c and x_h - x_m2" % xm2)
+
+
+def cmd_homotopy(a):
+    """amendment 12's fallback: the matching point moved outward from near x_c in stages (--stages, x_m2 values with
+    optional :nout:nin), each solved by the Chord from the previous stage's root, from a stored state (a double-double
+    one: its W is scaled at x_c). Each stage's root is OUT/pts/<tag>_<stage>_z0.npz and its record a line of
+    OUT/<tag>.jsonl; the run stops at a stage whose max|F| is above --stage_bar. With --dry, only the stored state's
+    max|F| at each stage's geometry, without Newton: how its mismatch grows with x_m2"""
+    z, e, kr = load_state(a.state)
+    with np.load(a.state) as d:
+        wx = float(d["wx"]) if "wx" in d.files else (WX_DD if a.wx is None else a.wx)
+    log = logger(os.path.join(a.out, a.tag + ".jsonl")) if not a.dry else (lambda s_: None)
+    ee = float(e[0]) + float(e[1])
+    A = None
+    if a.series:
+        from negn_pin import load_series, series
+        A = load_series(a.series, 13)
+    log(json.dumps(dict(homotopy=a.state, e=ee, n=1 / ee, kr=kr, stages=a.stages, equil=a.equil, tau=a.tau,
+                        code=code_id(), mutate=a.mutate)))
+    ok = True
+    for i, st in enumerate(a.stages.split(",")):
+        parts = st.split(":")
+        xm2 = float(parts[0])
+        nout, nin = (int(parts[1]), int(parts[2])) if len(parts) == 3 else stage_geom(xm2, a.xc, a.xh)
+        kw = dict({k: getattr(a, k) for k in GEOM}, xm2=xm2, nout=nout, nin=nin)
+        prob = ProblemMix(**kw, kr=kr, mutate=a.mutate)
+        z = rescale_w(prob, z, kr, wx)
+        wx = xm2
+        t0 = time.time()
+        F0, dg0 = prob.residual(z, e, diag=True)
+        if a.dry:
+            print(json.dumps(dict(stage=i, xm2=xm2, nout=nout, nin=nin, F=float(np.max(np.abs(F0[0] + F0[1]))),
+                                  x_pow=xm2 ** (1 - 1 / ee), sec=round(time.time() - t0, 1), **dg0)), flush=True)
+            continue
+        jac = Jac(prob, a.procs, rel=a.jstep)
+        z, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil)(z, e)
+        jac.close()
+        save_mix(a.out, a.tag, i, 0, z, e, kr, xm2)
+        d1 = prob.delta(z)
+        rec = dict(stage=i, xm2=xm2, nout=nout, nin=nin, F_start=float(np.max(np.abs(F0[0] + F0[1]))), F=nF,
+                   Delta=mp.nstr(d1, 22), sec=round(time.time() - t0),
+                   **{k: v for k, v in hist[-1].items() if k not in ("phase", "F")})
+        if A is not None:
+            rec["minus_series"] = float(d1 - series(A, ee))
+        log(json.dumps(rec))
+        print(json.dumps(rec), flush=True)
+        if nF > a.stage_bar:
+            ok = False
+            break
+    if a.dry:
+        sys.exit(0)
+    print("homotopy: %s" % ("every stage reached max|F| <= %.0e" % a.stage_bar if ok else "stopped at stage %d" % i))
     sys.exit(0 if ok else 1)
 
 
@@ -659,7 +728,7 @@ def cmd_setup(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols", "chordtest"])
+    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols", "chordtest", "homotopy"])
     ap.add_argument("out", nargs="?")
     ap.add_argument("--state")
     geom_args(ap)
@@ -679,6 +748,10 @@ def main():
     ap.add_argument("--floor", type=float, default=1e-18, help="lift: the double-double family sat at 2e-18 s_max")
     ap.add_argument("--wx", type=float, default=None,
                     help="the x of W's scaling in a stored state without the key wx (default 0.21875)")
+    ap.add_argument("--stages", default="0.28125,0.34375,0.40625,0.453125:6:6",
+                    help="homotopy: the matching points, each x_m2[:nout:nin]")
+    ap.add_argument("--dry", action="store_true", help="homotopy: max|F| of the state at each stage, no Newton")
+    ap.add_argument("--stage_bar", type=float, default=1e-22, help="homotopy: max|F| each stage must reach")
     ap.add_argument("--cols", default=None, help="cols: comma-separated unknowns (default: one per block)")
     ap.add_argument("--fbar", type=float, default=1e-22)
     ap.add_argument("--tag", default="solve")
@@ -697,7 +770,7 @@ def main():
     ap.add_argument("--save_jac", action="store_true", help="solve: keep every Jacobian in OUT/jac_<tag>/")
     ap.add_argument("--turn", action="store_true")
     a = ap.parse_args()
-    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup, "cols": cmd_cols, "chordtest": cmd_chordtest,
+    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup, "cols": cmd_cols, "chordtest": cmd_chordtest, "homotopy": cmd_homotopy,
      "march": cmd_march}[a.cmd](a)
 
 
