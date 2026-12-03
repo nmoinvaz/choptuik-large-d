@@ -27,7 +27,8 @@ dropped), `control_shift` (with Ring.choose(α + m, m) in place of Ring.choose(�
 h₀ on the other branch of (1 − τ/τ₀)^{−α}, e^{2πiα}h₀). They rest on `uniq`: if d₀uᵐ + d₁vᵐ → 0 with |u| = |v| = 1
 and u ≠ v, then d₀ = d₁ = 0.
 
-Not proved here: the case |Φ| > (√3/2)π, where the nearest singularities are ±iπ, and Binet's expansion of step (iv).
+Not proved here: the case |Φ| > (√3/2)π, where the nearest singularities are ±iπ. Binet's series of step (iv) is in
+`DSS/Proposition4Binet.lean`.
 -/
 
 open Complex Filter Topology Set Metric

@@ -22,8 +22,9 @@ paper's s = iμω), α = (1 + s)/2, β = (2 + s)/2 and κ = (1 + 1/ε)/2. This f
    (`control_ratio_coeff`), so the ratio is not 1 + O(1/k²) (`control_ratio_rate`); without the factor 2 of (2ε)^β the
    prefactor tends to 2^{−β}, not 1, when Re β ≠ 0 (`control_no_two`).
 
-Not proved here: Binet's series 1 + Σp_jε^j of step (iv) past its leading order, with the Borel radius of its terms;
-steps (iii) and (v); steps (i) and (ii) are in `DSS/Proposition4Euler.lean` and `DSS/Proposition4Watson.lean`.
+Not proved here: step (v). Binet's series of step (iv) to every order, with Gevrey bounds for every radius below π, is
+in `DSS/Proposition4Binet.lean`; steps (i), (ii) and (iii) are in `DSS/Proposition4Euler.lean`,
+`DSS/Proposition4Watson.lean` and `DSS/DarbouxH.lean`.
 -/
 
 open Complex Filter Topology Finset Asymptotics
