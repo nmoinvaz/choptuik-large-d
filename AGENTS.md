@@ -90,6 +90,10 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   crashes at exit. The multithreaded AVX-512 (SkylakeX) kernels corrupt the heap, and the AVX2 kernels
   (`OPENBLAS_CORETYPE=Haswell`) pass at 21500 and 23857 (#423, `I423-win/`, raw 5eaddb4b and 572e606d; reported as
   OpenMathLib/OpenBLAS#6252). Run such solves on Windows with one BLAS thread.
+- **Stored Δ parts:** `delta_all.csv`, `delta_qd.csv` and `delta_series.csv` store each Δ part as the `repr` of an f64.
+  Read one with `hp/dd_parts.py` (`part(text)`, `total(row, names)`), never with `mp.mpf(text)`: the decimal is up to
+  1.1×10⁻¹⁶ from the double, and Track C's σ floor of 10⁻¹⁶ turns that into a change of Δ(250) and its E
+  (#1165). `python3 hp/dd_parts.py check` fails on a new reader that does.
 - **Dependencies:** [requirements.txt](requirements.txt) pins the Python packages, and [SETUP.md](SETUP.md) gives the
   system and software requirements and the setup steps (uv, Python 3.14). A new venv is made with uv beside the
   existing interpreters, changing no system Python or package manager. The Rust kernels (`pip install .`,
