@@ -1,4 +1,4 @@
-# entire_cert_omega.py planted, 2026-12-03 02:47 UTC, on b405bf08 plus the uncommitted changes of #1114 (entire_cert_omega.py sha256 a65c015a67d8), Fly sprite
+# entire_cert_omega.py planted, 2026-12-03 23:05 UTC, on ccdfa963 (entire_cert_omega.py sha256 8ac749b3565d), Fly sprite, review of #1114
 entire_cert_omega planted; python-flint 0.9.0, FLINT 3.6.0, 300 bits
 (H_T) rule at K 22 (the three nodes), kbar [0.886775 +/- 3e-11] + [0.509322 +/- 3e-11]j: far end 1.3356+1.1942j (|t - kbar| 0.8189; Prony points 0), b from the fits 1.98, 1.00, 2.10, 0.99, 2.23, 0.99; r [0.81890 +/- 3e-10], b [0.9910 +/- 1e-9], max |g_k| Gamma(k + b)/r^k = 2.23 at wf 1.01 k 4, C = 2 x max = [4.460 +/- 3e-8]
 (H_T) rule at K 19 (the five nodes), kbar [0.886775 +/- 3e-11] + [0.509322 +/- 3e-11]j: far end 1.3395+1.2686j (|t - kbar| 0.8840; Prony points 0), b from the fits 2.24, 1.00, 2.32, 1.00, 2.40, 1.00, 2.48, 1.00, 2.56, 0.99; r [0.88400 +/- 3e-10], b [0.9930 +/- 3e-9], max |g_k| Gamma(k + b)/r^k = 1.65 at wf 1.01 k 4, C = 2 x max = [3.300 +/- 3e-8]
