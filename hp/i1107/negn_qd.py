@@ -463,6 +463,8 @@ def cmd_homotopy(a):
     z, e, kr = load_state(a.state)
     with np.load(a.state) as d:
         wx = float(d["wx"]) if "wx" in d.files else (WX_DD if a.wx is None else a.wx)
+    if not a.dry:
+        os.makedirs(a.out, exist_ok=True)
     log = logger(os.path.join(a.out, a.tag + ".jsonl")) if not a.dry else (lambda s_: None)
     ee = float(e[0]) + float(e[1])
     A = None
