@@ -4,6 +4,7 @@
 Evaluates arb and acb functions at several precisions on fixed arguments and prints, for each result, the exact midpoint and
 radius as integers (mantissa and exponent). Run it on two platforms and diff the outputs:
     python3 flint_probe.py > PLATFORM.txt          diff mac.txt linux.txt          (exit 0 only if the files are equal)
+    python3 flint_probe.py --wide > PLATFORM.txt   the same for functions of wide balls (the case apriori uses)
 Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 and the arc's exp(i phi0 (1 - t)) on the
 grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `--selftest` checks that a changed argument
 changes the output, so a diff of equal files means something.
@@ -29,6 +30,7 @@ def cbits(z):
 
 def probe():
     out = []
+    ctx.prec = 53                                   # phi0 below is computed at the entry precision: fix it
     phi0 = arb(3) * arb.pi() / 8
     ts = [0.0, 2.0 ** -30, 0.25, 0.5 + 2.0 ** -30, 0.8991 - (0.8991 % 2.0 ** -30), 1.0 - 2.0 ** -30]
     for prec in (53, 128, 256, 320, 512, 1024):
@@ -51,13 +53,58 @@ def probe():
     return out
 
 
+def probe_wide():
+    """functions of WIDE balls, as in apriori: T = t0 + [0, h] on the 2^-30 grid, then the arc's xi = r1 exp(I phi0 (1 - T)),
+    and exp, sin, cos, log, atan, sqrt, pow of balls of radius 1e-5 to 1e-1. One line per case: its index, a hash of the
+    exact result and the arguments, so that a diff names the first argument that differs."""
+    import hashlib
+    q = 2.0 ** -30
+    out = []
+    n = 0
+
+    def emit(label, z):
+        nonlocal n
+        txt = cbits(z) if isinstance(z, acb) else bits(z)
+        out.append(f"{n} {hashlib.sha256(txt.encode()).hexdigest()[:10]} {label}")
+        n += 1
+
+    for prec in (256, 320):
+        ctx.prec = prec
+        phi0 = arb(3) * arb.pi() / 8
+        r1 = arb("0.2")
+        for k in range(0, 200):
+            t0 = round(k / 200 / q) * q
+            for h in (1.65e-3, 4.78e-3, 2.65e-2):
+                hs = round(h / q) * q
+                T = acb(t0) + acb(arb(hs / 2, hs / 2))
+                emit(f"p{prec} arc xi t0={t0.hex()} h={hs.hex()}", acb(r1) * (I * phi0 * (1 - T)).exp())
+    ctx.prec = 256
+    for c in ("0.3", "1.7", "12.25", "0.9"):
+        for rad in ("1e-5", "1e-4", "1e-3", "1e-2", "1e-1"):
+            a = arb(arb(c).mid(), arb(rad))
+            for nm in ("exp", "sin", "cos", "log", "atan", "sqrt"):
+                emit(f"{nm} c={c} r={rad}", getattr(a, nm)())
+            emit(f"pow0.37 c={c} r={rad}", a ** arb("0.37"))
+            w = acb(arb("0.123"), arb(arb(rad).mid(), arb(rad))) * acb(arb(c), arb("0.456"))
+            emit(f"acb exp c={c} r={rad}", w.exp())
+            emit(f"acb log c={c} r={rad}", w.log())
+            emit(f"acb sqrt c={c} r={rad}", w.sqrt())
+    return out
+
+
 def main():
+    if "--wide" in sys.argv:
+        import flint
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, wide balls")
+        print("\n".join(probe_wide()))
+        return 0
     if "--selftest" in sys.argv:
         a = "\n".join(probe())
         ctx.prec = 53
         import flint
         b = a.replace("exp(I phi0 (1-t))", "EXP")
-        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) else "FAIL")
+        w1, w2 = probe_wide(), probe_wide()
+        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 else "FAIL")
         return 0
     ctx.prec = 53
     import flint
