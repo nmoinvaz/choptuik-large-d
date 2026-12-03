@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Compare the step 5 outputs of #1159 (step5_run.py folders) between machines, and with the stored files.
+
+    python3 step5_compare.py compare --stage=N --sha=PREFIX [--stored=solver/proof] FOLDER FOLDER [FOLDER ...]
+    python3 step5_compare.py selftest
+
+The criterion (S5-3): every leaf of every JSON output equal on all machines, bit for bit (a leaf is compared as the JSON text of
+its value), ignoring only the wall-clock keys IGNORE_KEYS; the exit status of every step equal on all machines and equal to the
+expected one; the text outputs (logs/, step_logs/) equal after the times (`[N s]`, `N s`) are removed, where a difference is
+listed for a person to read and fails the comparison. S5-4: the `fixed_point_M.py` hash printed in every box and written in every
+README equals --sha. --stored (S5-5) only reports, per JSON output, how many leaves differ from the stored file: it never fails.
+Exit status 0 only if every check holds.
+"""
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import step5_inventory as INV  # noqa: E402
+
+IGNORE_KEYS = {"sec", "sec_per_step", "ray_sec"}              # the only wall-clock keys in the stored JSON files
+TIMES = [(re.compile(r"\[\s*\d+(\.\d+)?\s*s\]"), "[T s]"), (re.compile(r"(?<=[ ,(])\d+(\.\d+)? s\b"), "T s")]
+
+
+def leaves(x, p=""):
+    if isinstance(x, dict):
+        for k in sorted(x):
+            yield from leaves(x[k], f"{p}/{k}")
+    elif isinstance(x, list):
+        for i, v in enumerate(x):
+            yield from leaves(v, f"{p}[{i}]")
+    else:
+        yield p, json.dumps(x)
+
+
+def load_leaves(path):
+    d = dict(leaves(json.load(open(path, encoding="utf-8"))))
+    return {k: v for k, v in d.items() if re.split(r"[/\[]", k.rstrip("]"))[-1] not in IGNORE_KEYS and k.rsplit("/", 1)[-1] not in IGNORE_KEYS}
+
+
+def norm_text(path):
+    t = open(path, "rb").read().decode("utf-8", "replace").replace("\r", "")
+    for rx, rep in TIMES:
+        t = rx.sub(rep, t)
+    return t.split("\n")
+
+
+def exits(folder):
+    f = os.path.join(folder, "exits.tsv")
+    out = {}
+    if os.path.exists(f):
+        for ln in open(f, encoding="utf-8").read().splitlines()[1:]:
+            c = ln.split("\t")
+            out[c[0]] = (c[1], c[2])
+    return out
+
+
+def box_sha(path):
+    try:
+        d = json.load(open(path, encoding="utf-8"))
+        m = re.search(r"sha256 ([0-9a-f]{16})", json.dumps(d.get("start", "")))
+        return m.group(1) if m else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def compare(folders, stage, sha=None, stored=None, verbose=True):
+    """list of problems (empty: all checks hold)"""
+    probs = []
+    steps = [s for s in INV.STEPS if s["stage"] == stage]
+    outs = [(o, s["id"]) for s in steps for o in s["out"]]
+    ex = [exits(f) for f in folders]
+    for s in steps:
+        rows = [e.get(s["id"]) for e in ex]
+        if any(r is None for r in rows):
+            probs.append(f"step {s['id']}: no exit status in {[os.path.basename(os.path.dirname(f)) for f, r in zip(folders, rows) if r is None]}")
+            continue
+        if len({r[0] for r in rows}) > 1:
+            probs.append(f"step {s['id']}: the exit status differs between machines: {[r[0] for r in rows]}")
+        elif s["exp"] is not None and rows[0][0] != str(s["exp"]):
+            probs.append(f"step {s['id']}: exit {rows[0][0]} on all machines, {s['exp']} expected")
+    nfile = nleaf = 0
+    for o, sid in outs:
+        paths = [os.path.join(f, o) for f in folders]
+        have = [os.path.exists(p) for p in paths]
+        if not any(have) and s["exp"] not in (0, None):
+            continue
+        if not all(have):
+            if any(e.get(sid, ("", ""))[0] == "0" for e in ex):
+                probs.append(f"{o}: missing in {[os.path.basename(os.path.dirname(f)) for f, h in zip(folders, have) if not h]}")
+            continue
+        nfile += 1
+        if o.endswith(".json"):
+            ls = [load_leaves(p) for p in paths]
+            nleaf += len(ls[0])
+            for i in range(1, len(ls)):
+                d = sorted(k for k in set(ls[0]) | set(ls[i]) if ls[0].get(k) != ls[i].get(k))
+                if d:
+                    probs.append(f"{o}: {len(d)} leaves differ between {os.path.basename(folders[0])} and {os.path.basename(folders[i])}, first {d[:2]}")
+            if sha is not None and box_sha(paths[0]) is not None and any(box_sha(p) != sha for p in paths):
+                probs.append(f"{o}: the recorded fixed_point_M.py hash is {[box_sha(p) for p in paths]}, not {sha}")
+        else:
+            ts = [norm_text(p) for p in paths]
+            for i in range(1, len(ts)):
+                d = [(k, a, b) for k, (a, b) in enumerate(zip(ts[0], ts[i])) if a != b] + ([(-1, "", "")] if len(ts[0]) != len(ts[i]) else [])
+                if d:
+                    probs.append(f"{o}: {len(d)} text lines differ between machine 0 and {i}, first {d[0][1][:70]!r} / {d[0][2][:70]!r}")
+    for f in folders:
+        rd = os.path.join(f, "README.md")
+        if sha is not None and os.path.exists(rd) and f"sha256 prefix: {sha}" not in open(rd, encoding="utf-8").read():
+            probs.append(f"{f}/README.md does not record the fixed_point_M.py hash {sha}")
+    if stored:
+        diff = {}
+        for o, _ in outs:
+            if o.endswith(".json") and os.path.exists(os.path.join(folders[0], o)):
+                so = o.replace("_s5", "_")                                    # a refine test (tag s5a) against the stored tag a
+                if not os.path.exists(os.path.join(stored, so)):
+                    continue
+                a, b = load_leaves(os.path.join(folders[0], o)), load_leaves(os.path.join(stored, so))
+                diff[o] = len([k for k in set(a) | set(b) if a.get(k) != b.get(k)])
+        if verbose:
+            print("against the stored files (S5-5, report only): leaves that differ, per JSON output")
+            for o, n in sorted(diff.items()):
+                print(f"  {n:6d}  {o}")
+    if verbose:
+        print(f"{len(folders)} folders, stage {stage}: {len(steps)} steps, {nfile} output files compared, {nleaf} JSON leaves per machine, {len(probs)} problems")
+    return probs
+
+
+def selftest():
+    import shutil
+    import tempfile
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        ok &= bool(cond)
+        print(f"{'ok  ' if cond else 'FAIL'} {name}")
+
+    tmp = tempfile.mkdtemp(prefix="step5_cmp_")
+    st = 98
+    INV.STEPS.append(dict(stage=st, id="x", cmd="", exp=0, est=None, after=[], out=["data/x.json", "logs/x.log"], doc="", note=""))
+    INV.STEPS.append(dict(stage=st, id="y", cmd="", exp=1, est=None, after=[], out=["data/y.json"], doc="", note=""))
+
+    def mk(name, leaf=1, sec=5, logn=7, t="12 s", sha="abcd1234abcd1234", y_exit="1"):
+        d = os.path.join(tmp, name, "step5")
+        os.makedirs(os.path.join(d, "data"), exist_ok=True)
+        os.makedirs(os.path.join(d, "logs"), exist_ok=True)
+        json.dump({"kind": "box", "a": [1.5, leaf], "sec": sec, "start": {"start": f"series (rigorous; sha256 {sha}) x"}}, open(os.path.join(d, "data", "x.json"), "w"))
+        open(os.path.join(d, "logs", "x.log"), "w").write(f"result {logn}\nwent on for {t} and [ {sec} s]\n")
+        open(os.path.join(d, "exits.tsv"), "w").write(f"id\texit\texpected\tseconds\tstart\tend\nx\t0\t0\t1\t-\t-\ny\t{y_exit}\t1\t1\t-\t-\n")
+        open(os.path.join(d, "README.md"), "w").write(f"# {name}: test\nfixed_point_M.py sha256 prefix: {sha}.\n")
+        return d
+
+    try:
+        a, b = mk("a"), mk("b", sec=99, t="400 s")
+        check("equal folders, with another wall-clock key and other times, pass", not compare([a, b], st, sha="abcd1234abcd1234", verbose=False))
+        c = mk("c", leaf=2)
+        p = compare([a, c], st, verbose=False)
+        check("control: one leaf changed in one machine's JSON is reported", any("1 leaves differ" in x for x in p))
+        d = mk("d", logn=8)
+        check("control: one number changed in a text output is reported", any("text lines differ" in x for x in compare([a, d], st, verbose=False)))
+        e = mk("e")
+        os.remove(os.path.join(e, "data", "x.json"))
+        check("control: a missing output is reported", any("missing" in x for x in compare([a, e], st, verbose=False)))
+        f = mk("f", sha="0000000000000000")
+        check("control: a box with another fixed_point_M.py hash is reported", any("hash" in x for x in compare([a, f], st, sha="abcd1234abcd1234", verbose=False)))
+        g = mk("g", y_exit="0")
+        check("control: another exit status is reported", any("exit" in x for x in compare([a, g], st, verbose=False)))
+        h = mk("h")
+        os.remove(os.path.join(h, "exits.tsv"))
+        check("control: a folder without exit statuses is reported", any("no exit status" in x for x in compare([a, h], st, verbose=False)))
+        check("only the three wall-clock keys are ignored", IGNORE_KEYS == {"sec", "sec_per_step", "ray_sec"})
+    finally:
+        INV.STEPS[:] = [s for s in INV.STEPS if s["stage"] != st]
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("SELFTEST " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["selftest"]:
+        sys.exit(selftest())
+    if a[:1] == ["compare"]:
+        opts = {x.split("=", 1)[0]: x.split("=", 1)[1] for x in a[1:] if x.startswith("--") and "=" in x}
+        folders = [x for x in a[1:] if not x.startswith("--")]
+        probs = compare(folders, int(opts["--stage"]), opts.get("--sha"), opts.get("--stored"))
+        for p in probs:
+            print("PROBLEM:", p)
+        sys.exit(1 if probs else 0)
+    print(__doc__)

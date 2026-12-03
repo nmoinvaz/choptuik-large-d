@@ -84,6 +84,11 @@ def expand(cmd, py, rawrepo, wd):
     out = []
     for a in argv:
         a = a.replace("{PY}", py).replace("{RAWREPO}", rawrepo or "")
+        while "{PIN:" in a:                                  # the first p_in recorded by a refine run
+            i = a.index("{PIN:")
+            j = a.index("}", i)
+            p = json.load(open(os.path.join(wd, a[i + 5:j]), encoding="utf-8"))["history"][0]["p_in"]
+            a = a[:i] + ",".join(p) + a[j + 1:]
         while "{P:" in a:
             i = a.index("{P:")
             j = a.index("}", i)

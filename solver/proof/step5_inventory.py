@@ -7,7 +7,7 @@ outputs are collected under the repository's own relative paths (data/, lemmas_M
 the comparison of two machines, and of a machine with the stored files, a file-by-file one, and step 7 a copy.
 
 Tokens: {PY} the interpreter; {RAWREPO} a clone of choptuik-large-d-raw (inputs that live there);
-{P:<json>} the "p" of a box file joined with commas, read when the step starts.
+{P:<json>} the "p" of a box file joined with commas, {PIN:<json>} the first "p_in" of a refine file, both read when the step starts.
 
     python3 step5_inventory.py tsv [STAGE]      print step5_inventory.tsv (all stages, or one)
     python3 step5_inventory.py check            S5-1: every stored JSON is an output of a step, or is not regenerated with a
@@ -15,8 +15,7 @@ Tokens: {PY} the interpreter; {RAWREPO} a clone of choptuik-large-d-raw (inputs 
     python3 step5_inventory.py selftest         `check` with an unlisted file planted must fail; every step id is unique and
                                                 its `after` exists; no output is produced twice
 
-Stages: 1 = M = 1, the tables, the sectors, the mutation set; 2 = M = 3; 3 = M = 5 (stages 2 and 3 are written before they
-start, and posted).
+Stages: 1 = M = 1, the tables, the sectors, the cheap mutation set; 2 = M = 3 and `mutations_M --all`; 3 = M = 5.
 """
 import fnmatch
 import glob
@@ -59,8 +58,9 @@ step(1, "scan_M3", "{PY} lemma6_sector_M.py --M=3 --scan --json=lemmas_M_runs/le
 step(1, "scan_M5", "{PY} lemma6_sector_M.py --M=5 --scan --json=lemmas_M_runs/lemmaS_scan_M5.json", est=None,
      out=["lemmas_M_runs/lemmaS_scan_M5.json"], doc=SEC,
      note="the documents give the scan for M = 3 only; the M = 5 command is by symmetry (its JSON is stored): the pilot confirms it")
-step(1, "mutations_M", "{PY} mutations_M.py", est=62, out=["lemmas_M_runs/mutations_M.json"],
-     doc="proof/A_lemmas_M.md section 10 (`mutations_M.py`); the stored run recorded 3741 s for its 21 entries")
+step(1, "mutations_M", "{PY} mutations_M.py", est=0.5, out=[],
+     doc="proof/A_lemmas_M.md section 10 (`mutations_M.py`): the 13 cheap entries, verdict only. The stored lemmas_M_runs/mutations_M.json "
+         "has 21 entries (`--all`: it also needs the saved 6b1(3) rows), so its step is `mutations_M --all` in stage 2")
 
 # M = 1, first order (the point and the box that A_M2_chart_M1 centres on)
 step(1, "m1_c1", "{PY} certify_M.py m1", est=None, out=["data/A_M_point_M1.json", "data/A_M_box_M1_1e-9.json"],
@@ -110,6 +110,173 @@ step(1, "cover_M1_control", "{PY} lemma6b1_cover.py control", exp=None, est=None
      out=["lemma6b1_runs/control.json"], doc=CV)
 
 # --------------------------------------------------------------------------------------------------------------------
+# stage 2: M = 3. Measured on dh370 in the #1155 rerun: first-order box 563-674 s, C^2 box 1110-1369 s, 6b1(3) ray 238 s, row 11 284 s
+A1 = "proof/A_M.md section 8; I1155-dh370/run_m3_first_order.sh"
+P3 = ("2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,"
+      "0.14441947847010155933389143095194965903793037966287,0.011087425888116783540971263261694760868044985018780")
+RF = "proof/A_M.md section 8 (refine); comparison only: the stored centre stays the input, the output goes to the tag s5<x>"
+
+
+def refine_test(M, tag, iters, modes, mixed=False):
+    m = " --mixed" if mixed else ""
+    step(2 if M == 3 else 3, f"refine_M{M}_{tag}", f"{{PY}} certify_M.py refine {M} --iters={iters} --modes={modes}{m} --tag=s5{tag} "
+         f"--p={{PIN:data/A_M_refine_M{M}_{tag}.json}}", est=None, out=[f"data/A_M_refine_M{M}_s5{tag}.json", f"logs/A_M_refine_M{M}_s5{tag}.log"],
+         doc=RF, note=f"from the first p_in recorded in data/A_M_refine_M{M}_{tag}.json, with its recorded iterations and modes")
+
+
+refine_test(3, "a", 3, "H,full,H")
+refine_test(3, "b", 2, "full,full")
+refine_test(3, "c", 3, "H,full,H")
+
+
+def c1_box(M, h, w, name, st, est, after=()):
+    step(st, f"c1box_{name}", f"{{PY}} certify_M.py box {M} --centre=data/A_M_refine_M{M}_{'c' if M == 3 else 'd'}.json --use_out --h={h} --w={w} "
+         f"--out=data/A_M_box_M{M}_{name}.json --log=logs/A_M_box_M{M}_{name}.log", est=est, after=list(after),
+         out=[f"data/A_M_box_M{M}_{name}.json", f"logs/A_M_box_M{M}_{name}.log"], doc=A1 if M == 3 else "proof/A_M.md section 6.3 (line 504)")
+    return f"c1box_{name}", f"data/A_M_box_M{M}_{name}.json"
+
+
+b10, f10 = c1_box(3, "1e-10", "4e-16", "1e-10", 2, 11)
+step(2, "c1kr_M3", f"{{PY}} certify_M.py krawczyk --box={f10} --hier", after=[b10], est=1, doc=A1)
+step(2, "c1kr_M3_mut", f"{{PY}} certify_M.py krawczyk --box={f10} --hier --mutate=hier", exp=1, after=[b10], est=1, doc=A1 + " (1 expected)")
+step(2, "c1ctl_M3", f"{{PY}} certify_M.py controls --box={f10}", after=[b10], est=3, doc=A1)
+step(2, "c1rc_M3", f"{{PY}} certify_M_recheck.py {f10}", after=[b10], est=1, doc=A1)
+step(2, "c1rc_M3_mut", f"{{PY}} certify_M_recheck.py {f10} --mutate", exp=1, after=[b10], est=1, doc=A1 + " (1 expected)")
+step(2, "c1exp_M3", f"{{PY}} certify_M.py export6a --box={f10} --out=data/A_M_6a_M3_1e-10.json", after=[b10], est=1,
+     out=["data/A_M_6a_M3_1e-10.json"], doc=A1)
+step(2, "c1in_M3", "{PY} -c \"import json; d = json.load(open('data/A_M_6a_M3_1e-10.json')); d['x'] = d['p']; "
+     "json.dump(d, open('data/A_M_6a_M3_1e-10_in.json', 'w'))\"", after=["c1exp_M3"], est=0.1, out=["data/A_M_6a_M3_1e-10_in.json"],
+     doc="the stored _in file is the export plus x = p (checked in step 0: 4 leaves differ, all /x)",
+     note="written by json.dump: the leaves, not the text layout, equal the stored file's")
+step(2, "sc_M3_stored", f"{{PY}} start_cover_M2.py --box={f10}", exp=1, after=[b10], est=0.5, doc=A1 + " (1 expected: not covered by a stored row)")
+step(2, "sc_M3_rerun", f"{{PY}} start_cover_M2.py --box={f10} --rerun", after=[b10], est=1, doc=A1)
+step(2, "sc_M3_rerun_overlap", f"{{PY}} start_cover_M2.py --box={f10} --rerun --mutate=overlap", exp=1, after=[b10], est=1, doc=A1 + " (1 expected)")
+step(2, "sc_M3_selftest", f"{{PY}} start_cover_M2.py --box={f10} --selftest", after=[b10], est=2, doc=A1)
+b9, f9 = c1_box(3, "1e-9", "1e-16", "1e-9", 2, 10)
+step(2, "c1exp_M3_1e-9", f"{{PY}} certify_M.py export6a --box={f9} --out=data/A_M_6a_M3_1e-9.json", after=[b9], est=1, out=["data/A_M_6a_M3_1e-9.json"],
+     doc="proof/A_M.md section 6.2: the first run (h = 1e-9, w = 1e-16); the export as for 1e-10")
+
+A2 = "proof/A_M2.md section 7"
+step(2, "m3_chart", "{PY} certify_M2.py chart 3 --centre=data/A_M_refine_M3_c.json --use_out --fd=data/A_M2_fd_M3.json --out=data/A_M2_chart_M3.json",
+     est=1, out=["data/A_M2_chart_M3.json"], doc=A2)
+
+
+def c2_box3(h, w, tag, mutate=None, est=23):
+    m = f" --mutate={mutate}" if mutate else ""
+    name = f"A_M2_box_M3_{tag}"
+    step(2, f"box_M3_{tag}", f"{{PY}} certify_M2.py box 3 --chart=data/A_M2_chart_M3.json --h={h} --w={w}{m} --out=data/{name}.json --log=logs/{name}.log",
+         after=["m3_chart"], est=est, out=[f"data/{name}.json", f"logs/{name}.log"], doc=A2)
+    return f"box_M3_{tag}", f"data/{name}.json"
+
+
+b8, f8 = c2_box3("1e-8", "1e-13", "1e-8")
+step(2, "kr_M3_1e-8", f"{{PY}} certify_M2.py krawczyk --box={f8} --shrink --reference=AM3", after=[b8], est=1, doc=A2 + ": REPRODUCED")
+step(2, "ctl_M3_1e-8", f"{{PY}} certify_M2.py controls --box={f8}", after=[b8], est=3, doc=A2)
+step(2, "d2_M3_1e-8", f"{{PY}} certify_M2.py d2check --box={f8} --fd=data/A_M2_fd_M3.json", after=[b8], est=1, doc=A2)
+step(2, "rc_M3_1e-8", f"{{PY}} certify_M_recheck.py {f8}", after=[b8], est=1, doc=A2)
+step(2, "rc_M3_1e-8_mut", f"{{PY}} certify_M_recheck.py {f8} --mutate", exp=1, after=[b8], est=1, doc=A2 + " (1 expected)")
+b6_, f6_ = c2_box3("1e-6", "1e-11", "1e-6", est=10)
+for mut in ("lin2", "chart"):
+    b, f = c2_box3("1e-8", "1e-13", f"1e-8_mut_{mut}", mutate=mut)
+    step(2, f"d2_M3_1e-8_{mut}", f"{{PY}} certify_M2.py d2check --box={f} --fd=data/A_M2_fd_M3.json", exp=1, after=[b], est=1, doc=A2 + ": must fail")
+
+J3 = "proof/A_lemmas_M.md section 10; I1155-dh370/run_m1_m3_6a.sh"
+step(2, "jump_M3", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --save-B=lemmas_M_runs/lemma6a_M3_cert_B.json "
+     "--json=lemmas_M_runs/lemma6a_M3_cert.json", after=["c1in_M3"], est=17, out=["lemmas_M_runs/lemma6a_M3_cert.json", "lemmas_M_runs/lemma6a_M3_cert_B.json"],
+     doc=J3 + " (17 min)")
+step(2, "jump_M3_partial", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=lemmas_M_runs/lemma6a_M3_cert_B.json --mutate=partial",
+     after=["jump_M3"], est=2, doc=J3 + " (exit 0: caught)")
+step(2, "jump_M3_coords", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=lemmas_M_runs/lemma6a_M3_cert_B.json --mutate=coords",
+     exp=2, after=["jump_M3"], est=2, doc=J3 + " (exit 2, rho_6a 1.45)")
+
+C3 = f"--M=3 --h=1.1e-9 --tag=_cert --x={P3}"
+CV3 = "proof/A_lemmas_M.md section 10; I1155-dh370/run_6b1_M3.sh and run_6b1_rows.sh"
+step(2, "cover_M3_ray", f"{{PY}} lemma6b1_cover_M.py ray --c1 {C3}", est=4, out=["lemma6b1_runs_M3_cert/ray.json"], doc=CV)
+for j in range(12):
+    step(2, f"cover_M3_row{j}", f"{{PY}} lemma6b1_cover_M.py row {C3} --j={j}", est=5, after=["cover_M3_ray"], out=[f"lemma6b1_runs_M3_cert/row_{j:02d}.json"], doc=CV)
+rows3 = [f"cover_M3_row{j}" for j in range(12)]
+step(2, "cover_M3_check", f"{{PY}} lemma6b1_cover_M.py check {C3} --json=lemmas_M_runs/lemma6b1_check_M3_cert.json", after=rows3, est=0.1,
+     out=["lemmas_M_runs/lemma6b1_check_M3_cert.json"], doc=CV)
+step(2, "cover_M3_c1check", f"{{PY}} lemma6b1_cover_M.py c1check {C3}", after=rows3, est=5, doc=CV)
+step(2, "cover_M3_c1check_nov", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov {C3}", after=rows3, est=5, doc=CV + " (exit 0 at M = 3)")
+step(2, "sc_lemmas_M3", "{PY} start_cover_lemmas_M.py --M=3 --rerun", after=["jump_M3"], est=1, doc="I1155-dh370/run_fp.sh")
+step(2, "sets_M3", "{PY} theorem_A_sets_M.py --M=3", after=[b10, "cover_M3_ray", "jump_M3"], est=1,
+     doc="solver/proof/theorem_A_sets_M.py usage block (X_c and X_b at M = 3)",
+     note="the exit status is not in the documents for this call: expected 0, to be confirmed by the first run")
+step(2, "mutations_M_all", "{PY} mutations_M.py --all", after=rows3 + ["jump_M3"], est=62, out=["lemmas_M_runs/mutations_M.json"],
+     doc="mutations_M.py usage block; the stored run has 21 entries (3741 s on the 2-core machine)")
+
+# --------------------------------------------------------------------------------------------------------------------
+# stage 3: M = 5. Measured on dh370 in the #1155 rerun: C^2 box 4820-6479 s, 6b1(5) ray 2436 s, rows 1559-2574 s each
+refine_test(5, "a", 1, "H")
+refine_test(5, "b", 1, "full")
+refine_test(5, "c", 2, "full,full", mixed=True)
+refine_test(5, "d", 1, "full", mixed=True)
+c1_box(5, "1e-13", "1e-19,1e-23", "1e-13", 3, None)
+A5 = "proof/A_M2.md sections 7 and 6.4"
+step(3, "m5_chart", "{PY} certify_M2.py chart 5 --centre=data/A_M_refine_M5_d.json --use_out --fd=data/A_M2_fd_M5.json --out=data/A_M2_chart_M5.json",
+     est=1, out=["data/A_M2_chart_M5.json"], doc=A5)
+
+
+def c2_box5(h, w, tag, mutate=None, est=100):
+    m = f" --mutate={mutate}" if mutate else ""
+    name = f"A_M2_box_M5_{tag}"
+    step(3, f"box_M5_{tag}", f"{{PY}} certify_M2.py box 5 --chart=data/A_M2_chart_M5.json --h={h} --w={w}{m} --out=data/{name}.json --log=logs/{name}.log",
+         after=["m5_chart"], est=est, out=[f"data/{name}.json", f"logs/{name}.log"], doc=A5)
+    return f"box_M5_{tag}", f"data/{name}.json"
+
+
+b5, f5 = c2_box5("1e-10", "1e-18,1e-19", "1e-10")
+step(3, "kr_M5", f"{{PY}} certify_M2.py krawczyk --box={f5} --shrink --hier", after=[b5], est=2, doc="I1155-dh370/run_m5.sh")
+step(3, "kr_M5_mut", f"{{PY}} certify_M2.py krawczyk --box={f5} --hier --mutate=hier", exp=1, after=[b5], est=2, doc=A5 + ": must fail")
+step(3, "ctl_M5", f"{{PY}} certify_M2.py controls --box={f5}", after=[b5], est=5, doc="I1155-dh370/run_m5.sh")
+step(3, "d2_M5", f"{{PY}} certify_M2.py d2check --box={f5} --fd=data/A_M2_fd_M5.json", after=[b5], est=2, doc="I1155-dh370/run_m5.sh")
+step(3, "rc_M5", f"{{PY}} certify_M_recheck.py {f5}", after=[b5], est=2, doc="I1155-dh370/run_m5.sh")
+step(3, "rc_M5_mut", f"{{PY}} certify_M_recheck.py {f5} --mutate", exp=1, after=[b5], est=2, doc="I1155-dh370/run_m5.sh (1 expected)")
+step(3, "exp6a_M5", f"{{PY}} certify_M2.py export6a --box={f5} --out=data/A_M2_6a_M5_1e-10.json", after=[b5], est=1, out=["data/A_M2_6a_M5_1e-10.json"], doc=A5)
+b59, f59 = c2_box5("1e-9", "1e-17,1e-18", "1e-9")
+step(3, "kr_M5_1e-9", f"{{PY}} certify_M2.py krawczyk --box={f59} --shrink", exp=None, after=[b59], est=2,
+     doc="proof/A_M2.md section 6.5: this run fails its own test (recorded, not asserted)")
+b511, f511 = c2_box5("1e-11", "1e-19,1e-20", "1e-11")
+step(3, "kr_M5_1e-11", f"{{PY}} certify_M2.py krawczyk --box={f511} --shrink --hier", exp=None, after=[b511], est=2, doc=A5 + ": passes (recorded)")
+b5m, f5m = c2_box5("1e-11", "1e-19,1e-20", "1e-11_mut_lin2", mutate="lin2")
+step(3, "d2_M5_mut_lin2", f"{{PY}} certify_M2.py d2check --box={f5m} --fd=data/A_M2_fd_M5.json", exp=1, after=[b5m], est=2, doc=A5 + ": exit 1")
+J5 = "I1155-dh370/run_m1_m3_6a.sh; solver/proof/lemma6_jump_M.py"
+X5 = "--x={P:data/A_M2_6a_M5_1e-10.json}"
+step(3, "jump_M5", f"{{PY}} lemma6_jump_M.py --M=5 --box=data/A_M2_6a_M5_1e-10.json {X5} --rp=0.08 --k=20 --save-B=lemmas_M_runs/lemma6a_M5_cert_B.json "
+     "--json=lemmas_M_runs/lemma6a_M5_cert.json", after=["exp6a_M5"], est=None, out=["lemmas_M_runs/lemma6a_M5_cert.json", "lemmas_M_runs/lemma6a_M5_cert_B.json"],
+     doc=J5, note="the #1155 run used the I103 input at the same p^; this one uses the regenerated export")
+for mu, code in (("partial", 0), ("coords", 2)):
+    step(3, f"jump_M5_{mu}", f"{{PY}} lemma6_jump_M.py --M=5 --box=data/A_M2_6a_M5_1e-10.json {X5} --rp=0.08 --k=20 --load-B=lemmas_M_runs/lemma6a_M5_cert_B.json --mutate={mu}",
+         exp=code, after=["jump_M5"], est=None, doc=J5 + f" (exit {code})")
+step(3, "jump_M5_swap", f"{{PY}} lemma6_jump_M.py --M=5 --box=data/A_M2_6a_M5_1e-10.json {X5} --rp=0.08 --k=20 --mutate=swap", exp=0, after=["exp6a_M5"], est=None, doc=J5 + " (exit 0)")
+
+C5 = "--M=5 --h=1e-18 --tag=_cert --x={P:data/A_M2_box_M5_1e-10.json}"
+CV5 = "I1155-dh370/run_6b1_M5.sh; proof/A_lemmas_M.md section 10"
+step(3, "cover_M5_ray", f"{{PY}} lemma6b1_cover_M.py ray --c1 {C5}", after=[b5], est=41, out=["lemma6b1_runs_M5_cert/ray.json"], doc=CV5)
+step(3, "cover_M5_row17", f"{{PY}} lemma6b1_cover_M.py row {C5} --j=17", after=["cover_M5_ray"], est=26, out=["lemma6b1_runs_M5_cert/row_17.json"], doc=CV5 + " (the pilot row)")
+for j in range(17):
+    step(3, f"cover_M5_row{j}", f"{{PY}} lemma6b1_cover_M.py row {C5} --j={j}", after=["cover_M5_row17"], est=43, out=[f"lemma6b1_runs_M5_cert/row_{j:02d}.json"], doc=CV5)
+rows5 = ["cover_M5_row17"] + [f"cover_M5_row{j}" for j in range(17)]
+step(3, "cover_M5_check", f"{{PY}} lemma6b1_cover_M.py check {C5} --json=lemmas_M_runs/lemma6b1_check_M5_cert.json", after=rows5, est=0.1,
+     out=["lemmas_M_runs/lemma6b1_check_M5_cert.json"], doc=CV5)
+step(3, "cover_M5_drop", f"{{PY}} lemma6b1_cover_M.py check {C5} --drop=9,5", exp=3, after=rows5, est=0.1, doc=CV5 + " (3 expected)")
+step(3, "cover_M5_g0", f"{{PY}} lemma6b1_cover_M.py check {C5} --mutate=g0", exp=3, after=rows5, est=0.1, doc=CV5 + " (3 expected)")
+step(3, "cover_M5_c1check", f"{{PY}} lemma6b1_cover_M.py c1check {C5}", after=rows5, est=10, doc=CV5)
+step(3, "cover_M5_c1check_nov", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov {C5}", exp=3, after=rows5, est=10,
+     doc=CV5 + " (3 expected at h = 1e-18: the planted points equal x^ in doubles)")
+step(3, "cover_M5_mutate", f"{{PY}} lemma6b1_cover_M.py mutate {C5} --j=0", exp=0, after=rows5, est=40, doc=CV5 + " (0 expected: no disc certifies)")
+SC5 = "proof/A_lemmas_M.md section 10"
+step(3, "sc_M5", "{PY} start_cover_M2.py", after=[b5], est=1, doc=SC5)
+step(3, "sc_M5_rerun", "{PY} start_cover_M2.py --rerun", after=[b5], est=1, doc=SC5)
+step(3, "sc_M5_selftest", "{PY} start_cover_M2.py --selftest", after=[b5], est=2, doc=SC5)
+step(3, "sc_lemmas_M5", "{PY} start_cover_lemmas_M.py --M=5 --raw={RAWREPO} --rerun", after=["jump_M5"], est=1, doc=SC5,
+     note="reads the stored raw inputs (folders named in the script), not the regenerated ones")
+step(3, "sc_lemmas_M5_selftest", "{PY} start_cover_lemmas_M.py --M=5 --raw={RAWREPO} --selftest", est=2, doc=SC5, note="as above")
+step(3, "sets_M5", "{PY} theorem_A_sets_M.py --M=5 --raw={RAWREPO}", est=1, doc=SC5, note="as above")
+step(3, "sets_M5_selftest", "{PY} theorem_A_sets_M.py --M=5 --raw={RAWREPO} --selftest", est=2, doc=SC5, note="as above")
+
+# --------------------------------------------------------------------------------------------------------------------
 # what is not regenerated, with the reason (a file or a glob relative to solver/proof)
 NOT_REGEN = {
     "data/A_M2_fd_M*.json": "finite differences of the C^1 numerics: an input made by certify_M2_fd.py, outside the 10 scripts; the "
@@ -124,11 +291,7 @@ NOT_REGEN = {
     "lemma6b1_runs_M3/*.json": "the hull method of 6b1, kept for the record (it fails on row 11)",
 }
 # the stored files whose steps belong to a stage that is not written yet
-PENDING = {
-    2: ["data/A_M_box_M3_*.json", "data/A_M_6a_M3_*.json", "data/A_M2_box_M3_*.json", "data/A_M2_chart_M3.json",
-        "lemmas_M_runs/lemma6a_M3_cert.json", "lemmas_M_runs/lemma6b1_check_M3_cert.json", "lemma6b1_runs_M3_cert/*.json"],
-    3: ["data/A_M_box_M5_*.json", "data/A_M2_box_M5_*.json", "data/A_M2_chart_M5.json", "data/A_M2_6a_M5_*.json"],
-}
+PENDING = {}
 
 
 def stored():
@@ -161,6 +324,8 @@ def structure_problems():
     ids = [s["id"] for s in STEPS]
     bad = [i for i in set(ids) if ids.count(i) > 1]
     bad += [f"{s['id']} after {a}" for s in STEPS for a in s["after"] if a not in ids]
+    st = {s["id"]: s["stage"] for s in STEPS}
+    bad += [f"{s['id']} (stage {s['stage']}) after {a} (stage {st[a]})" for s in STEPS for a in s["after"] if a in st and st[a] != s["stage"]]
     outs = [o for s in STEPS for o in s["out"]]
     bad += [f"{o} produced twice" for o in set(outs) if outs.count(o) > 1]
     return bad
@@ -202,6 +367,12 @@ def selftest():
       (STEPS.append(dict(stage=1, id="planted", cmd="", exp=0, est=None, after=["nothing"], out=[], doc="", note="")), bool(structure_problems()),
        STEPS.pop())[1])
     outs = outputs()
+    import json
+    c("the centre P3 of the stage 2 covering is the one stored in lemma6b1_runs_M3_cert/ray.json",
+      P3 == ",".join(json.load(open(os.path.join(HERE, "lemma6b1_runs_M3_cert", "ray.json")))["x"]))
+    c("control: a step that waits for a step of another stage is a problem",
+      (STEPS.append(dict(stage=1, id="planted2", cmd="", exp=0, est=None, after=["sc_M3_rerun"], out=[], doc="", note="")), bool(structure_problems()),
+       STEPS.pop())[1])
     c("every output is a path relative to solver/proof under data/, lemmas_M_runs/, lemma6b1_runs*/ or logs/",
       all(o.split("/")[0] in ("data", "lemmas_M_runs", "logs") or o.startswith("lemma6b1_runs") for o in outs))
     c("stage 1 covers every stored file of its families: the M = 1 boxes, charts, point, the tables, the sectors, the M = 1 rows",
