@@ -55,7 +55,7 @@ def run(o):
     ctl = o.get("ctl", "1e-15")
     Xc = list(X)
     Xc[2 * pb.M] = X[2 * pb.M] * (1 + arb(ctl))
-    out = dict(D=D, real=real, xi1=o.get("xi1", "0.10"), ctl=ctl, start=o["start"] if real else "X*")
+    out = dict(D=D, real=real, xi1=o.get("xi1", "0.10"), ctl_size=ctl, start=o["start"] if real else "X*")
     for name, XX, new in (("new", X, True), ("ctl", Xc, True)) + ((("old", X, False),) if o.get("old", "1") == "1"
                                                                   else ()):
         out[name] = rows(pb, XX, new, o.get("jac", "0") == "1")
@@ -91,7 +91,7 @@ def judge(files):
         c = dmax(r["new"]["F"], r["ctl"]["F"])
         fires = c > BAR
         print("%s, control (Delta (1 + %s)): rows move %.2e (%s; must exceed %.0e)" % (
-            name, r["ctl"], c, "fires" if fires else "DOES NOT FIRE", BAR))
+            name, r.get("ctl_size", "1e-15"), c, "fires" if fires else "DOES NOT FIRE", BAR))
         ok &= fires
         if "J" in r["new"]:
             cj = jmax(r["ctl"]["J"], r["new"]["J"])
