@@ -751,12 +751,49 @@ def check_rejects(mutate=False, verbose=True):
     return ok
 
 
+def check_rejects_vi(mutate=False, verbose=True):
+    """a validated_int.Lohner run (lemma6_jump_M, lemma6b1_cover_M) whose steps are all rejected says why in its RuntimeError: the
+    wrapper lemma6_common._safe_step records the cause. mutate: the wrapper that forgets the cause, which the check must notice"""
+    import lemma6_common as LC
+
+    class Leg:
+        kind = "stub"
+
+    def raiser(self, leg, t0, h):
+        raise ValueError("planted")
+
+    def forgetful(self, leg, t0, h):
+        try:
+            return raiser(self, leg, t0, h)
+        except (ZeroDivisionError, ValueError, OverflowError, FloatingPointError):
+            return False
+
+    saved = LC._orig_step
+    LC._orig_step = raiser
+    step = forgetful if mutate else LC._safe_step
+    try:
+        stub = CL.VI.Lohner.__new__(CL.VI.Lohner)
+        stub.step = lambda leg, t0, h: step(stub, leg, t0, h)
+        try:
+            stub.run(Leg(), 0.5)
+            msg = ""
+        except RuntimeError as e:
+            msg = str(e)
+    finally:
+        LC._orig_step = saved
+    ok = "step size underflow" in msg and "ValueError: planted" in msg
+    if verbose:
+        print(f"VI.Lohner rejection cause{' (mutated: the cause forgotten)' if mutate else ''}: {msg[:120]!r}: {'ok' if ok else 'FAIL'}")
+    return ok
+
+
 def selftest():
     e1 = check_secondvar()
     e2 = check_H_series()
     okw, e3 = check_W_step()
     okh = [check_step_halving(M)[0] for M in (1, 3)]
     okr = check_rejects() and not check_rejects(mutate=True, verbose=False)
+    okr = okr and check_rejects_vi() and not check_rejects_vi(mutate=True, verbose=False)
     ok = e1 < 1e-40 and e2 < 1e-20 and okw and e3 < 1e-6 and all(okh) and okr
     print("SELFTEST2 " + ("PASS" if ok else "FAIL"))
     return ok

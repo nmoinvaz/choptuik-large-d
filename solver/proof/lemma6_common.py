@@ -96,9 +96,13 @@ def _safe_step(self, leg, t0, h):
     """validated_int.Lohner.step, with a failed step (instead of an exception) when the enclosures are so wide that the
     floating-point QR of the Lohner update overflows; the set is only replaced at the end of a successful step"""
     try:
-        return _orig_step(self, leg, t0, h)
-    except (ZeroDivisionError, ValueError, OverflowError, FloatingPointError):
+        ok = _orig_step(self, leg, t0, h)
+    except (ZeroDivisionError, ValueError, OverflowError, FloatingPointError) as e:
+        self.last_reject = f"{type(e).__name__}: {e}"
         return False
+    if not ok:
+        self.last_reject = "no a priori enclosure (h too large)"
+    return ok
 
 
 def install():
