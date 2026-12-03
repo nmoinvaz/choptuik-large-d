@@ -15,7 +15,8 @@ Tokens: {PY} the interpreter; {RAWREPO} a clone of choptuik-large-d-raw (inputs 
     python3 step5_inventory.py selftest         `check` with an unlisted file planted must fail; every step id is unique and
                                                 its `after` exists; no output is produced twice
 
-Stages: 1 = M = 1, the tables, the sectors, the cheap mutation set; 2 = M = 3 and `mutations_M --all`; 3 = M = 5.
+Stages: 1 = M = 1 (with the B7 adjoint at the point), the tables, the sectors, the cheap mutation set; 2 = M = 3 and
+`mutations_M --all`; 3 = M = 5.
 """
 import fnmatch
 import glob
@@ -58,6 +59,10 @@ step(1, "scan_M3", "{PY} lemma6_sector_M.py --M=3 --scan --json=lemmas_M_runs/le
 step(1, "scan_M5", "{PY} lemma6_sector_M.py --M=5 --scan --json=lemmas_M_runs/lemmaS_scan_M5.json", est=None,
      out=["lemmas_M_runs/lemmaS_scan_M5.json"], doc=SEC,
      note="the documents give the scan for M = 3 only; the M = 5 command is by symmetry (its JSON is stored): the pilot confirms it")
+ROOT_OUT = ("b7_adjoint_point.json",)            # outputs kept in solver/proof/ itself, not in a folder
+step(1, "b7_adjoint_point", "{PY} b7_adjoint.py adjoint --box=b7_box_point.json --out=b7_adjoint_point.json", est=2,
+     out=["b7_adjoint_point.json"], doc="proof/B_chain.md section 11 (lemma P at the point, M = 1)",
+     note="reads the stored b7_box_point.json, the output of `b7_adjoint.py point` (about 6 min), which is not regenerated here")
 step(1, "mutations_M", "{PY} mutations_M.py", est=0.5, out=[],
      doc="proof/A_lemmas_M.md section 10 (`mutations_M.py`): the 13 cheap entries, verdict only. The stored lemmas_M_runs/mutations_M.json "
          "has 21 entries (`--all`: it also needs the saved 6b1(3) rows), so its step is `mutations_M --all` in stage 2")
@@ -383,8 +388,12 @@ def selftest():
     c("control: a step that waits for a step of another stage is a problem",
       (STEPS.append(dict(stage=1, id="planted2", cmd="", exp=0, est=None, after=["sc_M3_rerun"], out=[], doc="", note="")), bool(structure_problems()),
        STEPS.pop())[1])
-    c("every output is a path relative to solver/proof under data/, lemmas_M_runs/, lemma6b1_runs*/ or logs/",
-      all(o.split("/")[0] in ("data", "lemmas_M_runs", "logs") or o.startswith("lemma6b1_runs") for o in outs))
+    def path_ok(o):
+        return o.split("/")[0] in ("data", "lemmas_M_runs", "logs") or o.startswith("lemma6b1_runs") or o in ROOT_OUT
+    c("every output is a path relative to solver/proof under data/, lemmas_M_runs/, lemma6b1_runs*/ or logs/, or is in ROOT_OUT",
+      all(path_ok(o) for o in outs))
+    c("control: a file kept in solver/proof/ itself that ROOT_OUT does not list is refused", not path_ok("b7_adjoint_point_mutT.json"))
+    c("every ROOT_OUT file is the output of a step and is stored", all(o in outs and os.path.exists(os.path.join(HERE, o)) for o in ROOT_OUT))
     c("stage 1 covers every stored file of its families: the M = 1 boxes, charts, point, the tables, the sectors, the M = 1 rows",
       all(f in outs for f in ("data/A_M2_box_M1_1e-6.json", "data/A_M2_chart_M1.json", "data/A_M_point_M1.json", "data/A_M_box_M1_1e-9.json",
                               "lemmas_M_runs/fixed_point_M_table_M5.json", "lemmas_M_runs/lemmaS_scan_M3.json", "lemma6b1_runs/row_11.json")))
