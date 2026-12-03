@@ -787,6 +787,23 @@ def gamma_points():
             ("gamma highest D", max(pts), 61, 1, txt)]
 
 
+@check
+def gamma_tau_3044(path=None):
+    """hp/data/gamma_tau_lowD.csv (#1094): gamma(D = 3.044375) on the tau-mapped grid at M' 96, 128 and 160, read here
+    from the data file and not through hp/export_lowD.py: the M' 160 value, the change from M' 128 (the table's err), the
+    change from M' 96 to 128 and their ratio, and gamma = 1/lambda of the M' 160 record. No document quotes them yet."""
+    import csv
+    path = path or os.path.join(ROOT, "hp/data/gamma_tau_lowD.csv")
+    rows = sorted(csv.DictReader(open(path)), key=lambda r: int(r["Mp"]))
+    g = {int(r["Mp"]): float(r["gamma"]) for r in rows}
+    d160, d128 = g[160] - g[128], g[128] - g[96]
+    return [("gamma(3.044375), M' 160", g[160], 0.15793474012, 1e-11, []),
+            ("gamma change M' 128 to 160", d160, -3.9e-10, 1e-11, []),
+            ("gamma change M' 96 to 128", d128, -2.874e-8, 1e-11, []),
+            ("ratio of those changes", abs(d128 / d160), 73, 1, []),
+            ("lambda * gamma, M' 160", float(rows[-1]["lam"]) * g[160], 1.0, 1e-12, [])]
+
+
 DINF, BAR = 1.643893746, 1.5e-8
 RANGE = (1.643893744, 1.643893763)
 BIAS = 0.8e-8   # the correction applied to the centre of the 48-fit range (README, "Is the period analytic in 1/D?")
