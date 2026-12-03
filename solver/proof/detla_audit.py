@@ -25,6 +25,12 @@ They do not affect validity but they change the numbers, and they differ by plat
 
     --perturb=qr:3   flips the last bit of the first entry of the 3rd np.linalg.qr output (the run's output must then change)
     --drop=numpy.linalg.inv   does not wrap that function (the monitoring pass must then report its sites as unwrapped)
+    --wrap=validated_int:qr_pivot,certify_M2_lohner:LohnerM2.step
+        also logs those repository functions and methods (module:name or module:Class.name), hashing flint balls, matrices
+        and the state of a Lohner object (c, Q, q, var, w2) exactly, by mantissa and exponent: the first call whose input
+        state is equal and whose output state differs is where an unlogged platform dependence enters
+    --dump=numpy.argsort,numpy.linalg.norm   writes PREFIX.dump.tsv: for every call of those functions the call's record
+        number, function and its arguments as raw bits (float64 arrays as hex words, so that NaN signs and -0.0 show)
     --standin=numpy.linalg.qr,numpy.argsort,numpy.linalg.eig,math.acos
         replaces those functions, for the whole run, by deterministic versions on FLINT at 212 bits (below), so that a logged
         run on another platform can show whether the sources listed are all there are. Audit only: the stand-ins cover just
@@ -92,10 +98,13 @@ def hv(x, d=0):
         return b"c" + struct.pack("<dd", x.real, x.imag)
     if isinstance(x, (bool, int, str, bytes, type(None))):
         return repr(x).encode()
-    if isinstance(x, (tuple, list)) and d < 3:
+    if isinstance(x, (tuple, list)) and d < 4:
         return b"(" + b",".join(hv(v, d + 1) for v in x) + b")"
     if isinstance(x, dict) and d < 3:
         return b"{" + b",".join(repr(k).encode() + b":" + hv(v, d + 1) for k, v in sorted(x.items(), key=repr)) + b"}"
+    fb = _flint_bytes(x)
+    if fb is not None:
+        return fb
     return b"O" + type(x).__name__.encode()      # arb, acb and other objects: not a float choice
 
 
@@ -123,9 +132,43 @@ class Log:
         self.mon = collections.Counter()       # (file, line, func, kind, callable name) -> hits
         self.executed = set()                  # (file, firstlineno) of functions that ran
         self.busy = False
+        self.dump = ()                         # names whose arguments are written out raw
+        self.dumped = []                       # (record number, name, bits of the arguments)
 
 
 LOG = Log()
+
+
+def bits(x, d=0):
+    """the argument as raw bits: float64 arrays as hex words, floats as hex, ints and strings as repr"""
+    if isinstance(x, np.ndarray) and x.dtype != object:
+        a = np.ascontiguousarray(x)
+        w = a.view(np.uint64).reshape(-1) if a.dtype in (np.float64, np.complex128) else a.reshape(-1)
+        return f"{a.dtype.str}{list(a.shape)}:" + ",".join(f"{int(v):x}" for v in w)
+    if isinstance(x, float):
+        return "f:" + struct.pack(">d", x).hex()
+    if isinstance(x, (tuple, list)) and d < 2:
+        return "(" + ";".join(bits(v, d + 1) for v in x) + ")"
+    return repr(x)[:60]
+
+
+STATE_ATTRS = ("c", "Q", "q", "var", "w2")
+
+
+def _flint_bytes(x):
+    """exact bytes of a flint ball, complex ball, matrix of them, or a Lohner object's state; None if x is none of these"""
+    import flint
+    if isinstance(x, flint.arb):
+        m, e = x.mid().man_exp()
+        r, re_ = x.rad().mid().man_exp() if x.rad() != 0 else (0, 0)
+        return f"a{int(m)}e{int(e)}r{int(r)}e{int(re_)}".encode()
+    if isinstance(x, flint.acb):
+        return b"c(" + _flint_bytes(x.real) + b"," + _flint_bytes(x.imag) + b")"
+    if isinstance(x, (flint.arb_mat, flint.acb_mat)):
+        return b"M" + b",".join(_flint_bytes(x[i, j]) for i in range(x.nrows()) for j in range(x.ncols()))
+    if hasattr(x, "Q") and hasattr(x, "q"):
+        return b"S" + b"|".join(hv([getattr(x, a, None)]) for a in STATE_ATTRS if hasattr(x, a))
+    return None
 
 
 def site_of(frame):
@@ -156,20 +199,28 @@ def flip(r):
 
 
 def logged_call(orig, name, caller, args, kwargs):
-    if LOG.busy or not in_repo(caller.f_code.co_filename):
+    repo_fn = ":" in name                                  # a wrapped repository function: its inner calls are logged too
+    if (LOG.busy and not repo_fn) or not in_repo(caller.f_code.co_filename):
         return orig(*args, **kwargs)
-    LOG.busy = True
+    was_busy = LOG.busy
+    LOG.busy = not repo_fn or was_busy
     try:
         hin = digest(args, kwargs)
+        if name in LOG.dump:
+            LOG.dumped.append((len(LOG.records), name, bits(list(args))))
         r = orig(*args, **kwargs)
         if LOG.perturb and LOG.perturb[0] == name.split(".")[-1]:
             LOG.seen[name] += 1
             if LOG.seen[name] == LOG.perturb[1]:
                 r = flip(r)
         site = site_of(caller)
-        LOG.records.append((len(LOG.records), site, name, hin, digest_out(r)))
+        if repo_fn and args and hasattr(args[0], "Q") and hasattr(args[0], "q"):
+            hout = hashlib.sha256(hv(r) + b"|" + hv(args[0])).hexdigest()[:12]      # the object's state after the call
+        else:
+            hout = digest_out(r)
+        LOG.records.append((len(LOG.records), site, name, hin, hout))
     finally:
-        LOG.busy = False
+        LOG.busy = was_busy
     return r
 
 
@@ -281,6 +332,21 @@ def standin_eig(a):
 
 STANDINS = {"numpy.argsort": standin_argsort, "math.acos": standin_acos, "numpy.linalg.qr": standin_qr,
             "numpy.linalg.eig": standin_eig}
+
+
+def wrap_repo(specs):
+    """wrap repository functions and methods named module:name or module:Class.name (the audit's --wrap)"""
+    import importlib
+    done = []
+    for spec in specs:
+        mod, _, attr = spec.partition(":")
+        m = importlib.import_module(mod)
+        owner, _, last = attr.rpartition(".")
+        obj = getattr(m, owner) if owner else m
+        o = getattr(obj, last)
+        setattr(obj, last, make_wrapper(o, spec))
+        done.append(spec)
+    return done
 
 
 def install(drop=(), standin=()):
@@ -419,6 +485,10 @@ def write_reports(prefix):
     with open(prefix + ".log.tsv", "w") as f:
         for r in LOG.records:
             f.write("\t".join(map(str, r)) + "\n")
+    if LOG.dump:
+        with open(prefix + ".dump.tsv", "w") as f:
+            for r in LOG.dumped:
+                f.write("\t".join(map(str, r)) + "\n")
     agg = collections.defaultdict(lambda: [0, set()])
     for _, site, fn, _, out in LOG.records:
         a = agg[(site, fn)]
@@ -444,7 +514,7 @@ def write_reports(prefix):
 
 
 def run(argv):
-    prefix, drop, perturb, standin = "detla_audit", [], None, []
+    prefix, drop, perturb, standin, dump, wrap = "detla_audit", [], None, [], [], []
     i = 0
     while i < len(argv) and argv[i] != "--":
         a = argv[i]
@@ -452,6 +522,10 @@ def run(argv):
             prefix = a[6:]
         elif a.startswith("--drop="):
             drop.append(a[7:])
+        elif a.startswith("--wrap="):
+            wrap = [x for x in a[7:].split(",") if x]
+        elif a.startswith("--dump="):
+            dump = [x for x in a[7:].split(",") if x]
         elif a.startswith("--standin="):
             standin = [x for x in a[10:].split(",") if x]
             for x in standin:
@@ -467,10 +541,12 @@ def run(argv):
     if not script:
         raise SystemExit(__doc__)
     LOG.perturb = perturb
+    LOG.dump = tuple(dump)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(script[0])))
     wrapped = install(drop, standin)
+    wrapped += wrap_repo(wrap)
     tool = start_monitor()
     sys.argv = script
-    sys.path.insert(0, os.path.dirname(os.path.abspath(script[0])))
     rc = 0
     try:
         runpy.run_path(os.path.abspath(script[0]), run_name="__main__")
@@ -628,6 +704,20 @@ def selftest():
           [x[0][1] for x in srcs] == ["numpy.linalg.qr"])
     rbad = subprocess.run([sys.executable, me, "--standin=numpy.linalg.cholesky", "--", prog, "x"], capture_output=True, text=True)
     check("an unknown stand-in is refused", rbad.returncode != 0)
+    with open(os.path.join(tmp, "helper.py"), "w") as f:
+        f.write("import numpy as np\nfrom flint import arb\ndef f(a, b):\n    return a * 2.0 + float(b.mid())\n")
+    with open(os.path.join(tmp, "prog2.py"), "w") as f:
+        f.write("import helper, sys\nfrom flint import arb\nhelper.f(1.5, arb('0.1'))\nhelper.f(1.5, arb('0.2'))\n")
+    outs = []
+    for tag, b in (("w1", "0.1"), ("w2", "0.1")):
+        r = subprocess.run([sys.executable, me, f"--log={os.path.join(tmp, tag)}", "--wrap=helper:f", "--", os.path.join(tmp, "prog2.py")],
+                           env=dict(os.environ, DETLA_ROOT=tmp, PYTHONPATH=tmp), capture_output=True, text=True)
+        outs.append(r)
+    wl = open(os.path.join(tmp, "w1.log.tsv")).read().split("\n")
+    check("--wrap logs the wrapped function, two runs agree", all(o.returncode == 0 for o in outs) and any("helper:f" in l for l in wl)
+          and open(os.path.join(tmp, "w1.log.tsv")).read() == open(os.path.join(tmp, "w2.log.tsv")).read())
+    recs = [l.split("\t") for l in wl if "helper:f" in l]
+    check("flint balls are hashed by value: arb('0.1') and arb('0.2') give different input hashes", len(recs) == 2 and recs[0][3] != recs[1][3])
     rd, od = go("d", "--drop=numpy.linalg.inv")
     unw = open(os.path.join(tmp, "d.unwrapped.tsv")).read()
     check("a dropped wrapper is reported unwrapped by the monitoring", "numpy.linalg.inv" in unw)
