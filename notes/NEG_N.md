@@ -336,6 +336,16 @@ series, 400× and more above these bars.
   n = −55.9, 3.6e-17 at −43.6 and 1.1e-9 at −39.3. At x_h = 0.734375 it is 1.3e-39 and 3.4e-32 at the last two
   (`I1107-mac/step3/qd/xh/`). Six outward steps leave tails of 5.0e-28 and 4.4e-24 there, ten leave 1.1e-42 and 8.5e-38.
 
+C5 failed from both seeds: no fraction of the first Newton step down to 1/64 lowered max|F|. The step is right but far
+too long (`step_probe.py`, `I1107-mac/step3/qd/probe/`).
+- **The linear model holds only near the start.** Along the step max|F| falls as the model says up to a fraction of
+  1e-9 at n = −39.3 and 1e-4 at −43.6. Above that it rises, at n = −39.3 as the square of the fraction.
+- **The residual lies in the weakly determined directions.** Those with s ≥ 1e-10 s_max remove 45% of it at n = −39.3
+  and none at −43.6. The step that removes 98.5% and 99.6% moves M_h by 99% and 31% of its size and Δ by 7.7% and 4.8%.
+
+So a seed pinned to the series sits as far from the selected root, along the family, as the double-double family states
+did. C5's ends are in `hp/i1107/negn_c5.csv` and the probe in `negn_probe.csv`.
+
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
     IEEE Symposium on Computer Arithmetic (ARITH-15, 2001), pp. 155–162, doi:10.1109/ARITH.2001.930115.
