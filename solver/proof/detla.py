@@ -60,11 +60,10 @@ VECTORS = os.path.join(HERE, "data", "detla_vectors.json")
 _MUT = None                    # a mutation switch for the self-test controls (never set outside it)
 
 
-class NumericalDependence(RuntimeError):
+class NumericalDependence(ValueError):
     """a column of a matrix vanishes (norm below 1e-150) after the projections on the earlier ones; a column that is dependent
-    only up to rounding leaves a residual of 1e-16 or 1e-64 and passes, as in LAPACK. Not a ValueError, ZeroDivisionError, OverflowError or
-    FloatingPointError: Lohner.step turns those into a rejected step, and a rejected step would hide this behind a run that
-    shrinks h and stalls"""
+    only up to rounding leaves a residual of 1e-16 or 1e-64 and passes, as in LAPACK. A ValueError: Lohner.step turns it into
+    a rejected step, which it counts by cause"""
 
 
 class _Prec:
@@ -160,7 +159,7 @@ def qr_mid(a):
     reorthogonalization at 212 bits, R with a positive real diagonal. Every intermediate is re-centered to its midpoint, so
     the radius of a ball cannot grow from column to column (without it the relative radius of the norms grows about tenfold
     per column and the function fails near n = 24 on a well-conditioned matrix); the result is the nearest float64 to the
-    212-bit midpoint computation, not an enclosure. Raises NumericalDependence (a RuntimeError) if a column vanishes
+    212-bit midpoint computation, not an enclosure. Raises NumericalDependence (a ValueError) if a column vanishes
     (norm below 1e-150) after the projections on the earlier ones, and ValueError if the array is not tall or square."""
     a = np.asarray(a)
     if a.ndim != 2 or a.shape[0] < a.shape[1]:
@@ -179,7 +178,7 @@ def qr_mid(a):
                     v = [_c(v[k] - h * q[k]) for k in range(m)]
             nrm = _cr(sum((x.real * x.real + x.imag * x.imag for x in v), arb(0)).sqrt())
             if not nrm > arb("1e-150"):
-                raise NumericalDependence("qr_mid: a column is numerically dependent on the earlier ones")
+                raise NumericalDependence("qr_mid: a column vanishes after the projections on the earlier ones")
             R[j][j] = acb(nrm)
             Q.append([_c(x / nrm) for x in v])
         Qn = np.array([[_flt(Q[j][i], True) for j in range(n)] for i in range(m)])
@@ -522,9 +521,8 @@ def selftest():
         got = None
     except Exception as e:
         got = e
-    check("D5 a vanishing column raises NumericalDependence, which Lohner.step does not catch (not a ValueError, ZeroDivisionError, "
-          "OverflowError or FloatingPointError)", isinstance(got, NumericalDependence)
-          and not isinstance(got, (ValueError, ZeroDivisionError, OverflowError, FloatingPointError)))
+    check("D5 a vanishing column raises NumericalDependence, a ValueError (Lohner.step rejects the step and counts the cause)",
+          isinstance(got, NumericalDependence) and isinstance(got, ValueError))
     swapped = list(np.argsort(x, kind="stable"))
     t = [k for k in range(len(x) - 1) if x[swapped[k]] == x[swapped[k + 1]]][0]
     swapped[t], swapped[t + 1] = swapped[t + 1], swapped[t]
