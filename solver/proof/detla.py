@@ -221,31 +221,41 @@ def _mid_mat(M):
 
 
 def perron_mid(a):
-    """(lambda, v) for a real square matrix with positive entries: the dominant eigenvalue and its positive unit 2-norm
-    eigenvector. The vector of the matrix power A^(2^k), by k squarings in arb_mat at 212 bits with the midpoints of every
-    product kept and the matrix divided by its largest entry after each squaring, until the vector moves by less than 1e-45;
-    at most 400 squarings (the power 2^400: eigenvalue ratios down to 1 - 1e-120). Power iteration needs a number of steps
-    of order 1 / (1 - ratio) and failed on a 19 x 19 matrix of the M = 5 covering with ratio 0.99955 (2.3e5 steps, data/
-    detla_perron_gap.json); squaring needs 20. All arithmetic is arb at fixed precision, no numpy product. Raises ValueError
-    if the matrix is not positive and real, and if the vector has not converged: an unconverged vector is never returned."""
+    """(lambda, v) for a real square matrix with finite positive entries: the dominant eigenvalue and its positive unit 2-norm
+    eigenvector. The vector of the matrix power A^(2^k), by k squarings in arb_mat at 212 bits with the midpoints of every product
+    kept and the matrix divided by its largest entry after each squaring, from k = 150 on until the relative change of every
+    component is below 1e-45; at most 400 squarings (the power 2^400). Power iteration needs of order 1 / (1 - ratio) steps and
+    failed on a 19 x 19 matrix of the M = 5 covering with ratio 0.99955 (2.3e5 steps, data/detla_perron_gap.json); squaring needs
+    19 squarings for it. The minimum of 150 is what makes the stop test honest: while the vector is unconverged the change per
+    squaring is about 2^k times the gap of the matrix, so a gap above 1e-90 cannot look converged at k = 150 (without a minimum a
+    gap below 1e-45 passed the test at k = 1 and returned the wrong vector). The change is tested relative to the component, so
+    a strongly graded matrix is not taken for converged either. All arithmetic is arb at fixed precision, no numpy product;
+    arb_mat products are not exactly rounded, so the bits rest on FLINT's choice of algorithm, which depends on the sizes and the
+    precision, not on the platform (the stored vectors reproduce on x86-64 Linux, Windows and arm64, and flint_probe.py --matmul
+    compares the products). The roundoff floor is about n 2^-212 / (1 - ratio^2), so the stop bound 1e-45 is an accuracy only
+    for gaps above about 1e-18; the float64 result is the nearest float64 to the eigenvector far below that. Raises ValueError if
+    the matrix is not real, square, finite and positive, if the vector has not converged, and if the result does not fit in
+    float64 (lambda infinite, a component 0): an unconverged or unrepresentable vector is never returned."""
     a = np.asarray(a)
-    if a.ndim != 2 or a.shape[0] != a.shape[1] or np.iscomplexobj(a) or not (a > 0).all():
-        raise ValueError("perron_mid: a real square matrix with positive entries")
+    if (a.ndim != 2 or a.shape[0] != a.shape[1] or a.size == 0 or np.iscomplexobj(a) or not np.isfinite(a).all()
+            or not (a > 0).all()):
+        raise ValueError("perron_mid: a real square matrix with finite positive entries")
     n = a.shape[0]
-    kmax = 8 if _MUT == "few_squarings" else 400
+    kmin = 1 if _MUT == "no_kmin" else 150
+    kmax = 400
     with _Prec():
         L = arb_mat([[arb(float(a[i, j])) for j in range(n)] for i in range(n)])
         ones = arb_mat([[arb(1)] for _ in range(n)])
         P, prev = L, None
         for k in range(kmax):
             if k:
-                P = P * P
+                P = P * L if _MUT == "power" else P * P
             mx = max(P[i, j].mid() for i in range(n) for j in range(n))
             P = _mid_mat(arb_mat([[P[i, j] / mx for j in range(n)] for i in range(n)]))
             w = P * ones
             nrm = sum((w[i, 0] * w[i, 0] for i in range(n)), arb(0)).sqrt()
             v = [(w[i, 0] / nrm).mid() for i in range(n)]
-            if prev is not None and max(float(abs(v[i] - prev[i]).mid()) for i in range(n)) < 1e-45:
+            if k >= kmin and prev is not None and max(float((abs(v[i] - prev[i]) / v[i]).mid()) for i in range(n)) < 1e-45:
                 break
             prev = v
         else:
@@ -253,7 +263,10 @@ def perron_mid(a):
         vm = arb_mat([[v[i]] for i in range(n)])
         Lv = L * vm
         lam = sum((v[i] * Lv[i, 0] for i in range(n)), arb(0))
-        return float(lam.mid()), np.array([float(x) for x in v])
+        lf, vf = float(lam.mid()), np.array([float(x) for x in v])
+    if not (np.isfinite(lf) and (vf > 0).all()):
+        raise ValueError("perron_mid: the result does not fit in float64")
+    return lf, vf
 
 
 def acos_mid(x):
@@ -523,7 +536,7 @@ def selftest():
           "converges, positive unit vector, equal to mpmath's eigenvector (60 digits, QR algorithm) to 1e-15 and its eigenvalue to 1e-14",
           gap_ratio > 0.9995 and (v_g > 0).all() and abs(np.linalg.norm(v_g) - 1) < 1e-15 and abs(v_g - vref).max() < 1e-15
           and abs(lam_g - float(Ev[i1].real)) < 1e-14)
-    _MUT = "few_squarings"
+    _MUT = "power"
     try:
         perron_mid(Pg)
         few = "returned a vector"
@@ -531,13 +544,49 @@ def selftest():
         few = str(e)
     finally:
         _MUT = None
-    check("D5 control: with 8 squarings the same matrix raises 'no convergence' instead of returning an unconverged vector", few == "perron_mid: no convergence")
+    check("D5 control: power iteration (400 steps instead of squarings) on the planted matrix raises 'no convergence', the original failure",
+          few == "perron_mid: no convergence")
+    T2 = np.array([[1.0, 4e-50], [1e-50, 1.0]])                      # a gap below the stop bound: one squaring moves the vector by less than 1e-45
+    v2 = perron_mid(T2)[1]
+    t2 = np.array([2.0, 1.0]) / np.sqrt(5.0)
+    _MUT = "no_kmin"
     try:
-        perron_mid(np.array([[1.0, 0.0], [1.0, 1.0]]))
-        zero = "returned"
-    except ValueError as e:
-        zero = str(e)
-    check("D5 perron_mid raises for a matrix with a zero entry", "positive entries" in zero)
+        v2_bad = perron_mid(T2)[1]
+    finally:
+        _MUT = None
+    check("D5 perron_mid on [[1, 4e-50], [1e-50, 1]] (gap 1e-50) returns (2, 1)/sqrt 5 to 1e-15", abs(v2 - t2).max() < 1e-15)
+    check("D5 control: without the minimum of 150 squarings the same matrix returns (0.7071, 0.7071), an unconverged vector",
+          abs(v2_bad - t2).max() > 0.1)
+    T4 = np.array([[1, 3, 1e-50, 1e-50], [2, 1, 1e-50, 1e-50], [1e-50, 1e-50, 1, 1.5], [1e-50, 1e-50, 4, 1]])
+    _mp2.mp.dps = 120                                                # the two blocks are split by 1e-50 only
+    E4, R4 = _mp2.eig(_mp2.matrix(T4.tolist()))
+    j4 = max(range(4), key=lambda r: E4[r].real)
+    u4 = [abs(R4[r, j4]) for r in range(4)]
+    n4 = _mp2.sqrt(sum(x * x for x in u4))
+    u4 = np.array([float(x / n4) for x in u4])
+    check("D5 perron_mid on two blocks with the same dominant eigenvalue, coupled by 1e-50, equals mpmath's eigenvector to 1e-15",
+          abs(perron_mid(T4)[1] - u4).max() < 1e-15)
+    _mp2.mp.dps = 60
+    Bg = np.array([[1.0, 2.0, 3.0], [2.0, 1.0, 0.5], [1.0, 1.0, 1.0]])
+    ub = perron_mid(Bg)[1]
+    ok_g = True
+    for e in (160, 500):
+        d = np.array([2.0 ** -e, 1.0, 2.0 ** e])
+        G = (d[:, None] * Bg) / d[None, :]                            # D B D^-1: exact in float64, the same eigenvalues
+        tg = d * ub / np.linalg.norm(d * ub)
+        ok_g &= bool((abs(perron_mid(G)[1] / tg - 1) < 1e-14).all())
+    check("D5 perron_mid on D B D^-1 with D = diag(2^-e, 1, 2^e), e = 160 and 500 (entries over 96 and 300 decades) equals D u to 1e-14 componentwise",
+          ok_g)
+    bads = []
+    for bad in (np.array([[1.0, np.inf], [1.0, 1.0]]), np.zeros((0, 0)), 1e308 * np.ones((3, 3)), np.array([[1.0, 0.0], [1.0, 1.0]]),
+                np.array([[1.0, 1.0]])):
+        try:
+            perron_mid(bad)
+            bads.append(bad.shape)
+        except ValueError:
+            pass
+    check("D5 perron_mid raises ValueError for an infinite entry, an empty matrix, a result above float64 (1e308), a zero entry and a non-square matrix",
+          not bads)
     check("D5 inv_mid and solve_mid by the residual", abs(inv_mid(A) @ A - np.eye(8)).max() < 1e-12
           and abs(A @ solve_mid(A, A[:, 0] + A[:, 1]) - (A[:, 0] + A[:, 1])).max() < 1e-12)
     ex = []
