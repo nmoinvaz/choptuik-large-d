@@ -227,6 +227,20 @@ repeated at Δ ± 1e-8 with the converged weak coordinates held, and rDF = max|F
 the residual's floor over δ, about 1e-18. Δ is visible at rDF ≥ 1e-12, and points are accepted at max|F| ≤ 1e-10. Each
 march starts from one state, so that its first predictor carries no drift along the family.
 
+The chord's cut for strong directions moved from τ = 1e-9 to 4e-6 (amendment 6). At a start off the family, the
+family directions of J without Δ's column lie at 8e-9 to 9e-7 of s_max, and the next group from 2e-5. A cut of 1e-9
+counts the family directions as strong, and the chord's steps are of order max|F|/1e-8. On the family they lie at
+≤ 5e-17, so any cut in the gap gives the same converged points: rDF at n = −61.2 is 1.4e-19 at both cuts.
+
+**Δ becomes visible at n = −39.76** (e = −0.025154) on jP 11's pinned march (`pin16j11/pinc.csv`): rDF rose 1.4e-19,
+2.1e-18, 1.2e-15, 7.0e-13, 5.6e-10 at n = −61.2, −52.9, −46.7, −41.8, −39.8, while max|F| (Δ pinned) rose 4.0e-24 to
+1.3e-13 and n_null fell 12 → 8. The full Jacobian there (`free/spec2_visible.txt`) has 8 singular values at the floor,
+4 lifted ones (9.3e-14 to 5.7e-10 of s_max) and then a gap to 1.4e-4. Nearly all of the residual lies along the lifted
+direction with s = 1.6e-9, where a Newton step is 1.5e-4, far beyond the linear model's reach s/κ ≈ 1e-7. The free
+Newton (`negn_march.py at`) diverged there: its first full step solved through s = 2.2e-17 and raised max|F| to 1e-4.
+So Δ is visible at n = −39.76 but not yet solvable, and the pinned march goes on with a free chord, holding only the
+floor directions, tried at each visible point (`--free_try`, amendment 8).
+
 ### 2.8 The ratio test on the series
 
 `negn_ratio.py` reads the singularity's place e* and exponent α off #1098's series by the ratio test of Domb and
