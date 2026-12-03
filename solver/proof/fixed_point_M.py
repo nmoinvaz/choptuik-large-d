@@ -44,9 +44,10 @@ imported unchanged), with the harmonic sets of M. M = 1 with "plain" is fixed_po
                                                        harness must refuse (the kernel bound there needs "plain")
     python3 fixed_point_M.py --M=3 --mutate=diagkernel the "diag" splitting at a complex w with 3/2 - M |Im w| < 0, where its
                                                        kernel bound fails: the harness must refuse (guard 2, #1155)
-    python3 fixed_point_M.py --M=3 --mutate=kmin       the order-N coefficient of the top harmonic's p numerator widened
-                                                       until it contains 0, so the detected first order passes the
-                                                       structural order: the run must fail (guard 1, #1155)
+    python3 fixed_point_M.py --M=3 --mutate=kmin       the order-N coefficient of the top harmonic's p numerator replaced by
+                                                       a ball of radius 1e-70 around 0: the detected first order is N + 1
+                                                       and the lower coefficients are still negligible (low_ok true), so
+                                                       only the exact structural order fails the run (guard 1, #1155)
     negative control: python3 fixed_point_M.py --M=3 --r0=0.3     start radius too large: the contraction must fail
 
 Interface for the validated integration (the point certificate, solver/proof/certify_M*.py):
@@ -261,11 +262,11 @@ def run_M(x, M, r0="0.1", arg=None, sector=None, prec=320, verbose=True, kmins_i
     Maj.R = R
     Np, Nv, Nc, V = FP.residual_numerators(sa, P, Q, C)
     if mutate == "kmin":
-        # MUTATION: the order-N coefficient of the top harmonic's p numerator widened to twice its size, so it contains
-        # 0: the detected first order moves past the structural one and tail_maj drops that coefficient
+        # MUTATION: the order-N coefficient of the top harmonic's p numerator replaced by a ball of radius 1e-70 around 0
+        # (tiny, contains 0): the detected first order is N + 1 and low_ok holds (its bound is 1e-60), so only the exact
+        # structural order catches it; the rule min(kmins) >= N - 1 does not
         cs = Np[sa.odd[-1]].coeffs()
-        rad = 2 * abs(cs[N]).upper()
-        cs[N] = cs[N] + acb(arb(0, rad), arb(0, rad))
+        cs[N] = acb(arb(0, arb("1e-70")), arb(0, arb("1e-70")))
         Np[sa.odd[-1]] = acb_poly(cs)
     res, kmins, lows = {}, [], []
     kin = iter(kmins_in) if kmins_in else None
@@ -833,12 +834,20 @@ def main():
         except ValueError as e:
             # the harness refuses (e.g. no admissible weight exponent): the lemma is not established
             print(f"lemma not established: {e}")
+            if mutate == "kmin":
+                print("MUTATION kmin: refused before guard 1 was reached: the control is not valid")
+                return 3
             if mutate:
                 print(f"MUTATION {mutate}: the lemma holds: False (must be False)")
                 return 0
             return 2
+    if mutate == "kmin" and not (out["low_ok"] and not out["struct_ok"]):
+        print(f"MUTATION kmin: low_ok {out['low_ok']} (must be True), struct_ok {out['struct_ok']} (must be False): "
+              f"the control does not test guard 1")
+        return 3
     if mutate:
-        print(f"MUTATION {mutate}: the lemma holds: {out['ok']} (must be False)")
+        print(f"MUTATION {mutate}: the lemma holds: {out['ok']} (must be False)"
+              + (f"; low_ok {out['low_ok']}, struct_ok {out['struct_ok']}" if mutate == "kmin" else ""))
         return 0 if not out["ok"] else 3
     if "values" in opts:
         for sg in (+1, -1):
