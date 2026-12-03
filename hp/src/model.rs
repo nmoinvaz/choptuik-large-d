@@ -142,6 +142,37 @@ pub struct Tilt<const B: usize> {
 /// `Tilt::mutate`: the chart's term omega x_theta dropped from the p and m denominators (the control)
 pub const TILT_MUT_NOCHART: u8 = 1;
 
+/// The largest difference between hp and h's spectral derivative on the half grid theta_j = pi j / M (period pi, the
+/// Nyquist term dropped), and the largest |hp|: a pair whose difference is not small against |hp| is no change of
+/// variables, and only the mismatch at node x_b would show it.
+pub fn tilt_hp_mismatch(h: &[f64], hp: &[f64]) -> (f64, f64) {
+    let m = h.len();
+    let tau = std::f64::consts::TAU / m as f64;
+    let modes: Vec<(f64, f64)> = (1..m.div_ceil(2))
+        .map(|k| {
+            h.iter().enumerate().fold((0.0, 0.0), |(re, im), (l, v)| {
+                let a = tau * (k * l % m) as f64;
+                (re + v * a.cos(), im - v * a.sin())
+            })
+        })
+        .collect();
+    let (mut err, mut size) = (0.0f64, 0.0f64);
+    for (j, hpj) in hp.iter().enumerate() {
+        let d: f64 = modes
+            .iter()
+            .enumerate()
+            .map(|(i, (re, im))| {
+                let k = i + 1;
+                let a = tau * (k * j % m) as f64;
+                -4.0 * k as f64 * (re * a.sin() + im * a.cos()) / m as f64
+            })
+            .sum();
+        err = err.max((d - hpj).abs());
+        size = size.max(hpj.abs());
+    }
+    (err, size)
+}
+
 impl<const B: usize> Tilt<B> {
     /// a Taylor step from x0 lies in the tilted segment (steps run outward, from xa up to xb)
     #[inline(always)]

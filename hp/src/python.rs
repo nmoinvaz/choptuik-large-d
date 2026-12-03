@@ -677,27 +677,10 @@ impl<const B: usize> Api for Ctx<B> {
         if mutate > model::TILT_MUT_NOCHART {
             return Err(format!("set_tilt: mutate must be 0 or 1, not {mutate}"));
         }
-        // hp must be dh/dtheta, or the chart is no change of variables and only node x_b's mismatch would show it:
-        // compare with h's spectral derivative on the grid theta_j = pi j / M (period pi, Nyquist term dropped)
+        // hp must be dh/dtheta, or the chart is no change of variables and only node x_b's mismatch would show it
         let h: Vec<f64> = hh.iter().zip(&hl).map(|(a, b)| a + b).collect();
         let hp: Vec<f64> = qh.iter().zip(&ql).map(|(a, b)| a + b).collect();
-        let tau = std::f64::consts::TAU / m as f64;
-        let modes: Vec<(f64, f64)> = (1..m.div_ceil(2))
-            .map(|k| h.iter().enumerate().fold((0.0, 0.0), |(re, im), (l, v)| {
-                let a = tau * (k * l % m) as f64;
-                (re + v * a.cos(), im - v * a.sin())
-            }))
-            .collect();
-        let (mut err, mut size) = (0.0f64, 0.0f64);
-        for (j, hpj) in hp.iter().enumerate() {
-            let d: f64 = modes.iter().enumerate().map(|(i, (re, im))| {
-                let k = i + 1;
-                let a = tau * (k * j % m) as f64;
-                -4.0 * k as f64 * (re * a.sin() + im * a.cos()) / m as f64
-            }).sum();
-            err = err.max((d - hpj).abs());
-            size = size.max(hpj.abs());
-        }
+        let (err, size) = model::tilt_hp_mismatch(&h, &hp);
         if err > 1e-10 * size {
             return Err(format!("set_tilt: hp is not dh/dtheta on the grid (max difference {err:e}, max|hp| {size:e})"));
         }

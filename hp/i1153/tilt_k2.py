@@ -55,7 +55,8 @@ def main():
     xa, xb = nodes[b], nodes[b + 1]
     print(f"segment {b}: [{xa}, {xb}], {len(segs[b]) - 1} steps; kfreeze {kfreeze}, match_node {match_node}", flush=True)
     if (xa, xb) != (0.01, 0.02):
-        sys.exit(f"the densest segment is [{xa}, {xb}], not the valley's [0.01, 0.02]")
+        print(f"the densest segment is [{xa}, {xb}], not the valley's [0.01, 0.02]", file=sys.stderr)
+        sys.exit(2)
     z = np.asarray(zh) + np.asarray(zl)
     # the valley's angle at x_a, on the half grid theta_j = pi j / M (c is even, period pi)
     c_a = z[2 * M + 4 * M * b + 3 * M: 2 * M + 4 * M * b + 4 * M]
