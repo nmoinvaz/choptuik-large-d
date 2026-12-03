@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""#1154, PLAN_XI.md amendment 6 (c): hp's form S at M 8 on the ladder's layout against B2 at M 8, as one SVG: the M 8
-Newton runs' max|F| against step (left), and |Delta_8^B2/Delta_8^hp - 1| at each D with t5's two bars and the
-mixed-D control (right).
+"""#1154, PLAN_XI.md amendment 6 (c): hp's form S at M 8 on the ladder's layout, as one SVG: the M 8 Newton runs' max|F|
+against step (left), and at D 1000 the exact Jacobian's four smallest singular values against max|F| at each iterate
+(right, from hp8_diag.py's log). The two Delta_8 and their gap are in the table and the CSV.
 
 Reads hp8_delta.py's records (DIR/hp8_D*.json), writes the SVG and, with --csv, one row per D; prints the same numbers
 as a table. Standard library and hp/data_graphs.py only.
 
-    python3 plot_hp8.py DIR [hp8_vs_b2.svg] [--csv=trackb2_hp8.csv] [--src=...] [--machine=...]
+    python3 plot_hp8.py DIR [hp8_vs_b2.svg] [--csv=trackb2_hp8.csv] [--diag=DIR/diag_D1000.log] [--src=...]
+        [--machine=...]
 """
 import csv
 import glob
@@ -22,6 +23,25 @@ from data_graphs import INK, INK_SOFT, SERIES, SHAPES, Svg, axes, better_hint, c
 from plot_stored import pow10  # noqa: E402
 
 getcontext().prec = 60
+
+
+def diag_sv(path, rec):
+    """[(max|F|, four smallest singular values, smallest first)] at the start and after each step, from hp8_diag.py's
+    log; the start's max|F| from the run's record"""
+    import re
+    if not (os.path.exists(path) and rec):
+        return []
+    F = {0: rec["F_start"]}
+    out = []
+    for ln in open(path):
+        m = re.match(r"step (\d+): max\|F\| (\S+)", ln)
+        if m:
+            F[int(m.group(1))] = float(m.group(2))
+        m = re.match(r"singular values after (\d+) steps: largest \S+; smallest (.*)", ln)
+        if m:
+            vals = sorted(float(x) for x in m.group(2).split())
+            out.append((F[int(m.group(1))], vals))
+    return out
 
 
 def rel(a, b):
@@ -60,9 +80,9 @@ def main():
         ctl = abs(rel(by[1000]["Delta8_hp"], by[4000]["Delta8_B2"]))
         print("control: |Delta_8^hp(1000)/Delta_8^B2(4000) - 1| = %.3e" % ctl)
     svg = Svg(900)
-    y0 = caption(svg, 16, 22, "hp's form S at M 8 on the ladder's layout against B₂ at M 8, at ξ₁ 0.10",
-                 "Left: Newton in double-double from each ladder state truncated to M 8. Right: how far the two "
-                 "Δ₈ are apart, against t5's bars.")
+    y0 = caption(svg, 16, 22, "hp's form S at M 8 on the ladder's layout: Newton stalls, and its Jacobian turns singular",
+                 "Left: Newton in double-double from each ladder state truncated to M 8. Right: at D 1000, the "
+                 "smallest singular values fall with the residual, so the M 8 solution's Jacobian is singular.")
     pw, ph = 330, 270
     xl, yt = 90, y0 + 8
     nmax = max(w["steps"] for w in rows)
@@ -82,27 +102,32 @@ def main():
     legend(svg, xl + pw, yt - 10, [("D %d" % int(round(r["D"])), SERIES[i]) for i, r in enumerate(recs)])
     better_hint(svg, xl, yt, pw, ph, where="right", label="better", reverse=True)
     xr = xl + pw + 130
-    vals = [abs(w["rel_B2"]) for w in rows] + ([ctl] if ctl else [])
-    ylo = min(-10, math.floor(math.log10(max(min(vals), 1e-40))) - 1)
-    xm2, ym2 = axes(svg, xr, yt, pw, ph, (0.5, len(rows) + 0.5), (ylo, 0), "D",
-                    "|Δ₈^B2 / Δ₈^hp − 1| (log scale)", xfmt=lambda v: "", yfmt=lambda v: pow10(10.0 ** v))
-    for j, w in enumerate(rows):
-        svg.text(xm2(j + 1), yt + ph + 16, "%d" % w["D"], size=11, fill=INK, anchor="middle")
-    for v, lab in ((1e-8, "truncation: at most 10⁻⁸"), (1e-6, "differ: at least 10⁻⁶")):
-        svg.add('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="%s" stroke-width="1.5" stroke-dasharray="6 4"/>' % (
-            xr, ym2(math.log10(v)), xr + pw, ym2(math.log10(v)), INK_SOFT))
-        svg.text(xr + pw - 4, ym2(math.log10(v)) - 6, lab, size=11, fill=INK, anchor="end")
-    for j, w in enumerate(rows):
-        v = max(abs(w["rel_B2"]), 1e-40)
-        marker(svg, SHAPES[j], xm2(j + 1), ym2(math.log10(v)), SERIES[j], "D %d: |Delta_8^B2/Delta_8^hp - 1| %.3e" % (
-            w["D"], abs(w["rel_B2"])))
-        callout(svg, xm2(j + 1), ym2(math.log10(v)), "%.1e" % abs(w["rel_B2"]), dx=30, dy=30 + 20 * j)
-    if ctl:
-        marker(svg, "cross", xm2(1), ym2(math.log10(ctl)), SERIES[-1], "control: Delta_8^hp(1000) against "
-               "Delta_8^B2(4000): %.3e" % ctl)
-        svg.text(xm2(1) + 10, ym2(math.log10(ctl)) + 4, "control (D mixed): %.1e" % ctl, size=10, fill=INK)
-    better_hint(svg, xr, yt, pw, ph, where="right", label="closer", reverse=True)
-    by0 = yt + ph + 40
+    sv = diag_sv(o.get("diag", os.path.join(args[0], "diag_D1000.log")), by.get(1000))
+    if sv:
+        xs = [math.log10(f) for f, _ in sv]
+        ys = [math.log10(v) for _, vals in sv for v in vals]
+        lo2, hi2 = math.floor(min(xs + ys)) - 1, math.ceil(max(xs)) + 1
+        xm2, ym2 = axes(svg, xr, yt, pw, ph, (lo2, hi2), (lo2, hi2), "max|F| at the Newton iterate (log scale)",
+                        "the Jacobian's smallest singular values", xfmt=lambda v: pow10(10.0 ** v),
+                        yfmt=lambda v: pow10(10.0 ** v))
+        svg.add('<line x1="%.1f" y1="%.1f" x2="%.1f" y2="%.1f" stroke="%s" stroke-width="1" stroke-dasharray="6 4"/>' % (
+            xm2(lo2), ym2(lo2), xm2(hi2), ym2(hi2), INK_SOFT))
+        svg.text(xm2(hi2) - 4, ym2(hi2) + 14, "σ = max|F|", size=11, fill=INK, anchor="end")
+        for r in range(4):
+            pts = [(math.log10(f), math.log10(vals[r])) for f, vals in sv]
+            col = SERIES[0] if r < 2 else SERIES[-1]
+            svg.add('<polyline points="%s" fill="none" stroke="%s" stroke-width="1.5"/>' % (
+                " ".join("%.1f,%.1f" % (xm2(a), ym2(b)) for a, b in pts), col))
+            for k, (a, b) in enumerate(pts):
+                marker(svg, "circle" if r < 2 else "square", xm2(a), ym2(b), col,
+                       "D 1000, after %d steps: singular value %d from the bottom %.2e at max|F| %.2e" % (
+                           k, r + 1, 10 ** b, 10 ** a))
+        f2, v2 = sv[-1]
+        callout(svg, xm2(math.log10(f2)), ym2(math.log10(v2[0])), "harmonic 7 in every field: %.1e" % v2[0],
+                dx=40, dy=-30)
+        legend(svg, xr + pw, yt - 10, [("two weakest", SERIES[0]), ("next two", SERIES[-1])])
+        better_hint(svg, xr, yt, pw, ph, where="right", label="better conditioned")
+    by0 = yt + ph + 58
     svg.text(xl, by0, "Each run stops when a step cuts max|F| by less than 10×. Δ₈^hp/Δ_ladder − 1: " + ", ".join(
         "%+.3e at D %d" % (w["rel_ladder"], w["D"]) for w in rows) + "; B₂'s: " + ", ".join(
         "%+.3e" % w["B2_rel_ladder"] for w in rows) + ".", size=10)
