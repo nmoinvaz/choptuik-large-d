@@ -1,0 +1,26 @@
+quantity,value
+ladder points,19
+fit K,10
+fit max residual/err,2.389
+envelope c,5.4074e-01
+envelope R,8.5676e-02
+a1 relative,6.311409e+00
+a2 relative,-2.990992e+01
+level bar,2.2030e-19
+plain bar,9.0639e-41
+stored eps0,2.0e-05
+stored |dDelta1| relative,1.6424e-02
+stored |dDelta2| relative,5.4231e-01
+|a3| envelope,8.5982e+02
+gate 1 (stored start) feasible,0
+exact start feasible,1
+exact start eps_s,6.3514e-16
+exact start r,3.8134
+exact start p,12
+exact start steps,34
+exact start evaluations,396
+exact start cpu days,1.260
+exact start nested steps,2
+largest eps0 that passes,8.837e-41
+largest |dDelta1| that passes,1.152e-08
+controls as registered,1
