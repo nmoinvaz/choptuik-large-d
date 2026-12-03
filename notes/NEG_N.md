@@ -286,6 +286,11 @@ The arithmetic against mpmath at 90 digits (check C1) has a worst relative error
 1e-20 followed by a product. Its control, every result rounded to double-double, gives 3.6e-30 and fails
 (`I1107-mac/step3/qd/c1*.txt`).
 
+The outward steps (check C2) agree with the centre series summed at x_m2 directly to 2.9e-63 at D = 67.8, and six steps
+agree with twelve to 8.3e-40 at n = −55.9 and 3.0e-40 at n = −72.3. The control flips ω's sign in the quad-double steps
+only and fails with a non-finite difference (`I1107-mac/step3/qd/c2*.txt`). Its first run passed, because the NaNs it
+made dropped out of Python's max; the check now fails on any non-finite value.
+
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
     IEEE Symposium on Computer Arithmetic (ARITH-15, 2001), pp. 155–162, doi:10.1109/ARITH.2001.930115.
