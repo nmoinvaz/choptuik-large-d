@@ -25,6 +25,7 @@ def main():
     cols = [f"h{k}" for k in harms] + ["dDelta"]
     lg = math.log10
     Ds = sorted({int(float(r["D"])) for r in rows})
+    ylo = 5 * math.floor((min(lg(abs(float(r[c]))) for r in rows for c in cols) - 1) / 5)
     W, L, R = 760, 70, 28
     pw, ph = W - L - R, 200
     svg = Svg(W)
@@ -35,7 +36,7 @@ def main():
     for k, D in enumerate(Ds):
         top = y0 + k * (ph + 80)
         svg.text(16, top - 14, f"D {D}", size=12, fill=INK)
-        xm, ym = axes(svg, L, top, pw, ph, (0.5, len(cols) + 0.5), (-50, -7), "unknown", "log10 |step|",
+        xm, ym = axes(svg, L, top, pw, ph, (0.5, len(cols) + 0.5), (ylo, -7), "unknown", "log10 |step|",
                       xfmt=lambda v: "", yfmt=lambda v: f"{v:g}")
         for i, c in enumerate(cols):
             svg.text(xm(i + 1), top + ph + 15, c if c != "dDelta" else "Delta", size=11, anchor="middle")
