@@ -2,7 +2,7 @@
 (stored_start.py), #1154 step 0 (hp/trackb2/PLAN_STORED.md).
 
     python3 b2_newton.py --start=START.json --xi1=0.10 [--polish=0.2] [--bits=282] [--maxeval=30] [--cap=14400]
-        --out=FILE.json [--pilot] [--predictor=taylor] [--levels=1]
+        --out=FILE.json [--pilot] [--predictor=taylor] [--levels=1] [--M=8]
     python3 b2_newton.py --judge=DIR [--nested]   the verdict over DIR/b2n_*.json; exit 0 when the controls fire
                                                   (--nested: amendment 5 (b) of PLAN_XI.md, no radius control)
 
@@ -12,7 +12,8 @@ t2_levels.py's nested levels (harmonic 1 with the gauge rows and Delta outermost
 |Delta/Delta_ladder - 1| and the distance to the start. --polish runs a second plain Newton at that radius from the
 first one's final X (10 evaluations, 2 h of CPU). --pilot: one evaluation, its path flags and the gauge rows.
 Every path step starts its Newton from the Taylor series at its first point (path_tp.py, PLAN_STORED.md amendment 1);
---predictor=lagrange restores path.run's start.
+--predictor=lagrange restores path.run's start. --M: the problem's lanes (8 by default; the start must have as many,
+stored_start.py --M); with nested levels there is one level per odd harmonic up to M - 1.
 """
 import glob
 import json
@@ -49,8 +50,10 @@ class Real(TX.Capped):
                     nev=self.nev, cpu=round(self.cpu, 1))
 
 
-def solve(D, xi1, X0, Xref, Dlad, maxeval, cap, bits, name, nlev=1):
-    pb = C.Problem(D, bits=bits, xi1=xi1)
+def solve(D, xi1, X0, Xref, Dlad, maxeval, cap, bits, name, nlev=1, M=8):
+    pb = C.Problem(D, M=M, bits=bits, xi1=xi1)
+    if len(X0) != pb.Nu:
+        raise SystemExit("the start has %d unknowns; M %d needs %d" % (len(X0), M, pb.Nu))
     pb.S = None  # the real problem: no manufactured source
     lv = Real(pb, cap, Xref, Dlad, nlev=nlev, maxeval=maxeval, verbose=2)
     y = lv.Ei * mp.matrix(X0)
@@ -96,7 +99,7 @@ def run(o):
     pred = o.get("predictor", "taylor")
     TP.use(pred == "taylor")
     A, Xa = solve(D, o["xi1"], X0, X0, Dlad, maxeval, float(o.get("cap", "14400")), bits, "A",
-                  int(o.get("levels", "1")))
+                  int(o.get("levels", "1")), M=int(o.get("M", "8")))
     A.update(start_file=o["start"], Delta_ladder=st["Delta_ladder"], tail_p=st["tail_p"], tail_c=st["tail_c"])
     res = dict(A=A, predictor=pred)
     json.dump(res, open(o["out"], "w"), indent=1)  # A's record survives a failure in B
