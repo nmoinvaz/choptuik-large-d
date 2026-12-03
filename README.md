@@ -548,8 +548,8 @@ Where the values in the table come from:
 - **Δ(1000)** is a full solve (kind direct). **γ(1000) and D = ∞** assume analyticity in 1/D. The half-integer
   series differ there by 3×10⁻⁶ and more. The second ∞ row is the full solves' limit
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d)).
-- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205950
-  ± 8.1×10⁻¹¹ at D = 250, 1.678171015417 ± 1.25×10⁻¹⁰ at 300 and 1.669658064111 ± 2.31×10⁻¹⁰ at 400. Its limit,
+- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205949
+  ± 9.1×10⁻¹¹ at D = 250, 1.678171015416 ± 1.38×10⁻¹⁰ at 300 and 1.669658064111 ± 2.49×10⁻¹⁰ at 400. Its limit,
   1.6438937453 ± 1.85×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
   small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C"). The full solves at D = 250, 300 and 400 lie
@@ -2024,7 +2024,7 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
     - A plan made at the state, on a base that did not converge, moves D* by +0.010 to +0.011 at the two bases where it
       was run. Those series miss their own states by 3.2×10⁻⁵, so whether the fold moves with the plan is open.
     - The 1/n series fitted below D = 245 shows nothing there. It would flag a square root of the continuum anywhere
-      from D = 259 to 270 with a coefficient above 2.3–3.0×10⁻¹⁰, and the chain's fold has 0.035
+      from D = 259 to 270 with a coefficient above 2.5–3.3×10⁻¹⁰, and the chain's fold has 0.035
       ([`hp/track_c_fold.py`](hp/track_c_fold.py)).
     - So the fold belongs to the chain's discrete system, its resolution and truncations with harmonics 5–13 held,
       not to the continuum as far as the data below 245 show. This is numerical evidence

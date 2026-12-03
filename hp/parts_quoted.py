@@ -85,11 +85,11 @@ def find(tok, idx):
 def selftest(mutate=None):
     docs = list(corpus())
     idx = index(docs)
-    got = find("9.87654321e-99" if mutate == "absent" else "1.684955205950", idx)
-    sup = find("8.1e-11", idx)
+    got = find("9.87654321e-99" if mutate == "absent" else "1.684955205949", idx)
+    sup = find("9.1e-11", idx)
     none = find("9.87654321e-99", idx)
     ok = any(r == "README.md" for r, _ in got) and any(r == "README.md" for r, _ in sup) and not none
-    print(f"selftest: README's 1.684955205950 found {len(got)}x, 8.1e-11 as 8.1×10⁻¹¹ found {len(sup)}x, the absent number {len(none)}x: "
+    print(f"selftest: README's 1.684955205949 found {len(got)}x, 9.1e-11 as 9.1×10⁻¹¹ found {len(sup)}x, the absent number {len(none)}x: "
           + ("ok" if ok else "FAIL"))
     return 0 if ok else 1
 
