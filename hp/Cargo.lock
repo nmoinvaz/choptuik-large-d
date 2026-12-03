@@ -84,9 +84,9 @@ dependencies = [
 
 [[package]]
 name = "multishoot"
-version = "5.3.1"
+version = "5.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d5df31f099c38c8e790698efc1a3e136ef15e571a15c75341d5c693b36944e58"
+checksum = "75898633612c8fd875625ddf6c3f25b6d53e86c69fa86c42aedfc731b2f1791f"
 dependencies = [
  "multidouble",
  "multisolver",
