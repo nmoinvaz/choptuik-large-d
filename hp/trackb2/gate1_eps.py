@@ -72,7 +72,7 @@ def fit(pts):
         kb, yb = sum(ks) / len(ks), sum(y) / len(y)
         R = math.exp(-sum((k - kb) * (v - yb) for k, v in zip(ks, y)) / sum((k - kb) ** 2 for k in ks))
     c = max(abs(float(rel[k])) * R ** k for k in range(1, K + 1))
-    return dict(K=K, ok=ok, resid_over_err=float(rr), a=[mp.nstr(x, 20) for x in a],
+    return dict(K=K, ok=ok, resid_over_err=float(rr), a=[mp.nstr(x, 40) for x in a],
                 rel=[float(x) for x in rel], R=R, c=c)
 
 
