@@ -318,7 +318,23 @@ Two things were found:
 The homotopy in x_m2 does not remove this: raising the matching point changes how strongly the selection shows, not
 how far along the family the root is. The family is curved, so the full step along it raises the strong rows at second
 order even when it is right. Since 7159e935, such a step is followed by chord corrections in the strong subspace before
-it is judged (`--soc`), checked on a planted curved problem (`chordtest --nonlinear`).
+it is judged (`--soc`), checked on a planted curved problem (`chordtest --nonlinear`). With these corrections C5 still
+failed from both starts (amendment 14, `c5s_*.log`): the full steps, 6.3e-2 at n = −72.3 and 0.12 at n = −55.9, raised
+max|F| after four corrections, and so did every damped step.
+
+Amendment 15 starts C5 where the selection is larger. The double-double family, with Δ pinned to #1098's series
+(`negn_pin.py`), is followed from n = −55.9 to n = −39.2 at ks 320 (`I1107-dh610/step3/pin320/`). C5's bar there is
+3 × (the series' last term + its coefficient band) (`series_err.py`), 1.3e-6 at n = −39.3 and 3.5e-7 at n = −43.6,
+since a bar below the series' own error cannot be met by a correct root. The earlier ends lie 5e-4 to 2e-3 from the
+series, 400× and more above these bars.
+- **The pinned seeds' floor rises toward n = −40.** Their max|F| in double-double is 9.5e-23 at n = −55.9, 1.7e-18 at
+  −48.9, 5.0e-16 at −43.6 and 6.4e-14 at −39.3.
+- **That floor sets the seeds' mixed residual.** Grown by (x_m2/x_c)^(1−n), 1.3e14 at n = −43.6 and 5.5e12 at −39.3,
+  it gives 0.063 and 0.36, against 0.0485 and 0.257 measured. The prediction registered beforehand, near the selection's
+  size 8e-15, assumed a floor at rounding level.
+- **The horizon series converges more slowly toward n = −40.** At ks 320 and x_h = 0.6875 its tail is 2.2e-37 at
+  n = −55.9, 3.6e-17 at −43.6 and 1.1e-9 at −39.3. At x_h = 0.734375 it is 1.3e-39 and 3.4e-32 at the last two
+  (`I1107-mac/step3/qd/xh/`). Six outward steps leave tails of 5.0e-28 and 4.4e-24 there, ten leave 1.1e-42 and 8.5e-38.
 
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
