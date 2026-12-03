@@ -42,6 +42,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import dd_parts  # noqa: E402
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 from hpkernel.driver import make_solver  # noqa: E402
@@ -116,7 +117,7 @@ def series_delta(D, path=os.path.join(HERE, "data", "delta_all.csv")):
     for r in csv.DictReader(open(path)):
         if r["kind"] == "series" and abs(float(r["D"]) - float(D)) < 1e-9:
             with mp.workdps(40):
-                return mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"] or 0), float(r["err"])
+                return dd_parts.total(r, dd_parts.DD), float(r["err"])     # the parts are repr() of f64
     return None
 
 

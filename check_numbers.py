@@ -775,6 +775,16 @@ def loader_exact():
 
 
 @check
+def parts_exact():
+    """The stored parts of a Delta (repr() of an f64 in delta_all.csv, delta_qd.csv, delta_series.csv) are read as the doubles,
+    not as their decimal text (hp/dd_parts.py, notes/DD_PARTS.md). Planted rows with a known exact sum come back exactly, the
+    text reading misses them by 1e-17 or more (the control), and no file outside the JSON sites reads a part as text."""
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import dd_parts
+    return [(label, int(not ok), 0, 1, []) for label, ok, _ in dd_parts.check(root=ROOT)]
+
+
+@check
 def gamma_points():
     pts = {}
     for fn in ("hp/data/gamma_dd.jsonl", "hp/data/local/gamma_dd.jsonl"):
@@ -2924,9 +2934,10 @@ def proposed_readme():
     fits_top = max(float(r["D"]) for r in fit if r["err_kind"].startswith("fits") and r["err_kind"] != "fits extrapolated")
     _sys.path.insert(0, os.path.join(ROOT, "hp"))
     from export_delta_all import WP_K
+    import dd_parts
     ser = {r["D"]: r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_series.csv")))}
     with mp.workdps(40):
-        val = lambda r: float(mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"]))  # noqa: E731
+        val = lambda r: float(dd_parts.total(r, dd_parts.DD))  # noqa: E731
     lim = ser["inf"]
     fold = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/fold_259.csv"))))
     kept = [r for r in fold if r["plan"] == "kept"]
@@ -2984,6 +2995,8 @@ def series_rows():
     where #1088 has one)"""
     import csv
     import mpmath as mp
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import dd_parts
     rows = {float(r["D"]): dict(r, err=r["E"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_series.csv")))
             if r["use"] == "row"}
     W = "notes/LARGE_D_WALL.md"
@@ -2995,7 +3008,7 @@ def series_rows():
         mant, ex = e.split("×10")
         E = float(mant) * 10.0 ** -int(ex.translate(str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")).lstrip("-"))
         with mp.workdps(40):
-            val = float(mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"]))
+            val = float(dd_parts.total(r, dd_parts.DD))
         items += [(f"the series' Delta at D {D:.0f}", val, float(v), 1e-12, txt),
                   (f"the series' E at D {D:.0f}", float(r["err"]), E, ue, txt)]
     return items

@@ -14,6 +14,7 @@ import sys
 import mpmath as mp
 
 import dd_fits_mp as F
+import dd_parts
 
 mp.mp.dps = 60
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -25,7 +26,7 @@ Ds = sorted(d for d in pts if 10 <= d <= Dfit)
 Ds = F.clean(pts, Ds, verbose=False)
 qd = {}
 for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv"))):
-    qd[float(r["D"])] = sum(mp.mpf(r[f"Delta_q{q}"]) for q in range(4))
+    qd[float(r["D"])] = dd_parts.total(r)      # the parts are repr() of f64: read the doubles
 print(f"fit on {len(Ds)} double-double points 10 <= D <= {Dfit}; quad-double points at D = {', '.join(f'{d:g}' for d in sorted(qd))}")
 res = {}
 for model in ("1/D", "1/n"):
