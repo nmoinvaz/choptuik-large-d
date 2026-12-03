@@ -31,6 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
+import dd_parts  # noqa: E402
 import hpkernel.driver as _drv  # noqa: E402
 from hpkernel.driver import dd_add, dd_from_mp, load, make_solver  # noqa: E402
 
@@ -416,7 +417,7 @@ def delta_csv(D, path=os.path.join(HERE, "data", "delta_all.csv")):
     for r in csv.DictReader(open(path)):
         if abs(float(r["D"]) - D) < 1e-6:
             with mp.workdps(40):
-                return mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"] or 0), float(r["err"]), r["kind"]
+                return dd_parts.total(r, dd_parts.DD), float(r["err"]), r["kind"]     # the parts are repr() of f64
     return None
 
 

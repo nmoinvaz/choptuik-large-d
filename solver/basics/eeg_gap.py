@@ -44,7 +44,8 @@ def main():
     degs = [int(d) for d in opts.get("deg", "16,18").split(",")]
     shift = mp.mpf("1e-6") if opts.get("mutate") == "shift" else 0
     rows = list(csv.DictReader(open(args[0])))
-    pts = [(mp.mpf(r["D"]), mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"] or 0) + shift)
+    # the CSV parts are repr() of f64: read the doubles, not their decimals
+    pts = [(mp.mpf(r["D"]), mp.mpf(float(r["Delta_q0"])) + mp.mpf(float(r["Delta_q1"] or 0)) + shift)
            for r in rows if r["kind"] == "dd" and 10 <= float(r["D"]) <= 61.1]
     fits = {d: fit(pts, d) for d in degs}
     print("# %d fitted points; limit D->inf: %s" % (len(pts), "  ".join("deg %d %s" % (d, mp.nstr(fits[d][0], 12))
@@ -64,7 +65,7 @@ def main():
         if r["published_ref"] != "EEG2026" or float(r["D"]) < 62:
             continue
         D = mp.mpf(r["D"])
-        ch = mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"] or 0)
+        ch = mp.mpf(float(r["Delta_q0"])) + mp.mpf(float(r["Delta_q1"] or 0))
         ee = mp.mpf(r["published_Delta"])
         cols = []
         for d in degs:

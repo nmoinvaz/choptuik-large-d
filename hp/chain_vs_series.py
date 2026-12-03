@@ -16,6 +16,7 @@ import sys
 import mpmath as mp
 import numpy as np
 import dd_fits_mp as F
+import dd_parts
 mp.mp.dps = 60
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
@@ -32,7 +33,7 @@ pts, _ = F.load_points()
 Ds = F.clean(pts, sorted(d for d in pts if 10 <= d <= Dfit), verbose=False)
 ref = {}
 for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv"))):
-    ref[float(r["D"])] = sum(mp.mpf(r[f"Delta_q{q}"]) for q in range(4))
+    ref[float(r["D"])] = dd_parts.total(r)      # the parts are repr() of f64: read the doubles
 chain = {}
 for fo in folders:
     # the corrected states only (a run with --save_pred also stores its predictions, pred_pin3_D*.npz)
