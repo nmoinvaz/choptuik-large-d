@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from flint import acb, arb, acb_series, acb_poly, ctx  # noqa: E402
 import validated_int as VI  # noqa: E402
+import la  # noqa: E402
 
 I = acb(0, 1)
 KAPPA = 100
@@ -247,7 +248,7 @@ class UArc:
         self.dp = self.pb - self.pa
 
     def xi(self, t):
-        return acb(self.rho) * (I * (self.pa + self.dp * t)).exp()
+        return acb(self.rho) * la.cexp(I * (self.pa + self.dp * t))
 
     def dxi(self, u):
         return I * self.dp * u
@@ -265,7 +266,7 @@ class URay:
 
     def __init__(self, ra, rb, phi=None):
         self.ra, self.rb = arb(ra), arb(rb)
-        self.e = (I * (-PHI_U if phi is None else arb(phi))).exp()
+        self.e = la.cexp(I * (-PHI_U if phi is None else arb(phi)))
 
     def xi(self, t):
         return (acb(self.ra) + acb(self.rb - self.ra) * t) * self.e

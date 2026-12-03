@@ -24,6 +24,7 @@ import sys
 import time
 import numpy as np
 from flint import arb, acb, arb_mat, ctx
+import la  # noqa: E402
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inner_stokes"))
 
@@ -35,7 +36,7 @@ def krawczyk(xhat, g_hat, JX, h):
     """xhat: 2 arb (exact centre), g_hat: 2 arb (enclosure of g(xhat)), JX: 2x2 list of arb (enclosure over X),
     h: 2 arb half-widths. Returns (ok, K as 2 arb, margins h - |K - xhat|)."""
     Jm = np.array([[float(JX[i][j].mid()) for j in range(2)] for i in range(2)])
-    Yf = np.linalg.inv(Jm)
+    Yf = la.inv(Jm)
     Y = [[arb(float(Yf[i][j])) for j in range(2)] for i in range(2)]        # exact binary floats: any matrix is allowed
     dX = [arb(0, h[0].upper()), arb(0, h[1].upper())]
     K = []

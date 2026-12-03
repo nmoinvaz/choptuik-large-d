@@ -70,6 +70,7 @@ import fixed_point as FP  # noqa: E402
 from fixed_point import Maj, MD, conv, poly_maj, up  # noqa: E402
 from series_arb import SeriesArb  # noqa: E402
 from flint import arb, acb, acb_poly, ctx  # noqa: E402
+import la  # noqa: E402
 
 W0_STR = "1.64389375"
 # numerical zeros (double precision, not rigorous) of solver/inner_stokes/hier.py / nested.py:
@@ -117,10 +118,10 @@ def a_rate(arg_xi, d=None):
     |arg xi - arg| <= d (an exact lower bound as arb); must be > 0"""
     th = 2 * arb(arg_xi)
     if d is None:
-        a = -th.cos() / 2
+        a = -la.cos(th) / 2
     else:
         d2 = 2 * arb(d)
-        a1, a2 = -(th - d2).cos() / 2, -(th + d2).cos() / 2
+        a1, a2 = -la.cos(th - d2) / 2, -la.cos(th + d2) / 2
         a = a1 if a1 < a2 else (a2 if a2 < a1 else a1.union(a2))
         # the minimum of -cos over an interval is at an endpoint unless the interval contains a multiple of 2 pi,
         # i.e. arg z = 0 (mod 2 pi); exclude that
@@ -202,9 +203,8 @@ def lipschitz_M(sa, P, Q, C, k, rho, wts, diag=False):
 
 def perron(L, sym=None):
     Lf = np.array([[float(v.upper()) for v in row] for row in L]) + 1e-12
-    ev, evec = np.linalg.eig(Lf)
-    i = int(np.argmax(ev.real))
-    u = np.abs(evec[:, i].real) + 1e-6 * np.abs(evec[:, i].real).max()
+    v = la.perron_vector(Lf)
+    u = v + 1e-6 * v.max()
     w = list(1.0 / u)
     if sym:
         w = [min(w[a], w[b]) for a, b in enumerate(sym)]
@@ -345,7 +345,7 @@ def eta_bounds(out):
 def xi_start(out, theta_sign=+1):
     phi = theta_sign * out["arg"]
     r0 = out["r0"]
-    return acb(r0 * phi.cos(), r0 * phi.sin())
+    return acb(r0 * la.cos(phi), r0 * la.sin(phi))
 
 
 def start_values(out, theta_sign=+1):

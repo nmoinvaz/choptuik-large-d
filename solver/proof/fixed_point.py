@@ -35,6 +35,7 @@ from flint import arb, acb, acb_poly, ctx
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from series_arb import SeriesArb  # noqa: E402
+import la  # noqa: E402
 
 A_STAR, WF_STAR = "2.5421480475", "0.7769940136"
 
@@ -191,7 +192,7 @@ def set_sector(delta_xi):
     bound is a sum of |coefficients| and does not depend on the direction"""
     global A_FAST
     d2 = 2 * arb(delta_xi)
-    A_FAST = (arb(2).sqrt() / 4 * (d2.cos() - d2.sin())).lower()
+    A_FAST = (arb(2).sqrt() / 4 * (la.cos(d2) - la.sin(d2))).lower()
     A_FAST = arb(A_FAST)
     if not A_FAST > 0:
         raise ValueError("sector too wide: the fast kernel is no longer bounded")
@@ -272,9 +273,8 @@ def run(A, wf, r0="0.1", prec=320, verbose=True, kmins_in=None, N_in=None):
     wts = [1.0] * len(comps0)
     L, comps, kw, rows = lipschitz_and_forcing(sa, P, Q, C, k, arb("1e-20"), wts)
     Lf = np.array([[float(x.upper()) for x in row] for row in L]) + 1e-12
-    ev, evec = np.linalg.eig(Lf)
-    i = int(np.argmax(ev.real))
-    u = np.abs(evec[:, i].real) + 1e-6 * np.abs(evec[:, i].real).max()
+    v = la.perron_vector(Lf)
+    u = v + 1e-6 * v.max()
     wts = list(1.0 / u)
     Fv = [intbound(res[cp], "fast" if cp[0] == "v" else "slow", kw[cp]) for cp in comps]
     F = max(arb(wts[j]) * Fv[j] for j in range(len(comps)))
@@ -306,7 +306,7 @@ def start_values(out, theta_sign=+1):
     """enclosures of y+(xi0) (D, S on odd mu, C on even nu) at xi0 = r0 e^{+-3 i pi/8}, from Y_N + eta"""
     sa, P, Q, C, R, r0, k = out["sa"], out["P"], out["Q"], out["C"], out["R"], out["r0"], out["k"]
     phi = theta_sign * 3 * arb.pi() / 8
-    xi0 = acb(r0 * phi.cos(), r0 * phi.sin())
+    xi0 = acb(r0 * la.cos(phi), r0 * la.sin(phi))
     z0 = xi0 * xi0
     wts, comps, rho = out["wts"], out["comps"], out["rho"]
     eb = {cp: rho / arb(wts[i]) * R ** (k + 1 if cp[0] == "c" else k) for i, cp in enumerate(comps)}
@@ -448,7 +448,7 @@ def start_data(A, wf, r0="0.1", theta_sign=+1, cauchy=None, centre=None):
     odd, even, d, s, g = series_jet(acb(A), acb(wf), N)
     phi = theta_sign * 3 * arb.pi() / 8
     r0a = arb(r0)
-    xi0 = acb(r0a * phi.cos(), r0a * phi.sin())
+    xi0 = acb(r0a * la.cos(phi), r0a * la.sin(phi))
     z0 = xi0 * xi0
     zp = [acb(1)]
     for _ in range(N):

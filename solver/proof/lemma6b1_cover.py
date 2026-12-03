@@ -52,6 +52,7 @@ import lemma6_sector as L6S  # noqa: E402
 import lemma6_sweep as SW  # noqa: E402
 import lemma6b1_disc as LD  # noqa: E402
 from flint import arb, acb, acb_mat, ctx  # noqa: E402
+import la  # noqa: E402
 
 AH, WH = "2.5421480475", "0.7769940136"
 ORDER = 12                          # Lohner Taylor order (as lemma6_sweep)
@@ -84,7 +85,7 @@ def design():
         dl = 0.6 * r
         # tile corner distance at the outer radius: dl^2 + 2 (rho + dl) rho (1 - cos alpha) <= (0.92 r)^2
         ca = 1 - ((0.92 * r) ** 2 - dl ** 2) / (2 * rho * (rho + dl))
-        amax = math.acos(ca)
+        amax = la.acos(ca)
         K = math.ceil(pi34 / (1.6 * amax))
         dphi = pi34 / K
         alpha = 0.6 * dphi
@@ -163,7 +164,7 @@ def ray_run(h="1e-9"):
     old = L6S.sector_old(h, verbose=False)
     if not old["ok"]:
         raise RuntimeError("sector start-value lemma failed")
-    E3 = (acb(0, -1) * U.PHI_U).exp()
+    E3 = la.cexp(acb(0, -1) * U.PHI_U)
     ctx.prec = 320
     H = SW.start_box(old, w, A, acb(arb(rows[0]["rho"])) * E3, arb(0))
     out = {"h": h, "rho": [rw["rho"] for rw in rows], "starts": {"0": [s_acb(z) for z in H[:9]]},
@@ -316,13 +317,13 @@ def check(h="1e-9", drop=None, verbose=True):
         for k, ph in enumerate(Phi[j]):
             # closed tile inside the open disc: corners at the radial ends, |arg u - phi| <= alpha (C2)
             for rr in (Ar[j], Br[j]):
-                need(bool(rr * rr + R[j] * R[j] - 2 * rr * R[j] * Al[j].cos() < Rd[j] * Rd[j]),
+                need(bool(rr * rr + R[j] * R[j] - 2 * rr * R[j] * la.cos(Al[j]) < Rd[j] * Rd[j]),
                      f"tile ({j}, {k}) not inside its disc")
             if k:
                 # the two halves of the arc between consecutive centres, each in its own disc: every point of the arc
                 # from a centre to the midpoint q is within the chord 2 rho sin(dphi/4) of that centre (C3)
                 dph = ph - Phi[j][k - 1]
-                need(bool(dph > 0) and bool(2 * R[j] * (dph / 4).sin() < Rd[j]), f"arc halves ({j}, {k}) not in the discs")
+                need(bool(dph > 0) and bool(2 * R[j] * la.sin(dph / 4) < Rd[j]), f"arc halves ({j}, {k}) not in the discs")
                 need(bool(dph / 2 < Al[j]) and bool(Al[j] < dph), f"tiles ({j}, {k - 1}), ({j}, {k}): overlap rule")
         need(bool(Al[j] > 0) and bool(Al[j] < 1), f"row {j}: tile angle")
         if j:
