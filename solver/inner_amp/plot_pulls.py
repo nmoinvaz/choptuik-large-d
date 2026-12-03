@@ -5,7 +5,7 @@
 
 PULLS_DIR holds pulls.csv (series, rank, degs, lp, k, pull) and pulls_control.csv (D1's rms pull per k). One panel per real
 point: the three best members' pulls (markers) against k on a log axis, with the D1 control's rms pull in grey and the line at 1.
-Pulls below 0.01 are not drawn. Standard library only; the primitives are hp/data_graphs.py. Prints the plotted numbers.
+Pulls below 0.01 (all k < 13) are not drawn; the axis starts at k = 12. Standard library only; the primitives are hp/data_graphs.py. Prints the plotted numbers.
 """
 import csv
 import math
@@ -40,7 +40,7 @@ def draw(pulls, ctl, source):
     for pt in POINTS:
         y = caption(svg, X, y + 10, f"{pt}",
                     "Pull = |residual| / error of equation n, drawn at k = n + 2. Hover a point for its value. Pulls below 0.01 are not drawn.")
-        xmap, ym = axes(svg, X, y, W, H, (2.5, 22.5), (FLOOR, TOP), "k (highest coefficient in the equation)" if pt == POINTS[-1] else "k",
+        xmap, ym = axes(svg, X, y, W, H, (11.5, 22.5), (FLOOR, TOP), "k (highest coefficient in the equation)" if pt == POINTS[-1] else "k",
                         "pull (log scale)", xfmt=lambda v: f"{v:g}" if abs(v - round(v)) < 1e-9 and round(v) % 2 == 0 else "",
                         yfmt=lambda v: f"1e{int(round(v))}")
         better_hint(svg, X, y, W, H, "right", reverse=True, label="smaller")
@@ -55,7 +55,7 @@ def draw(pulls, ctl, source):
                     f'stroke="{SERIES[rank - 1]}" stroke-width="1.2" opacity="0.5"/>')
             for k, p in pts:
                 marker(svg, shape, xmap(k), ym(math.log10(p)), SERIES[rank - 1], f"{pt}, member {rank}, k {k}: pull {p:.3f}")
-        y += H + 28
+        y += H + 40
     srcs = [source or "pulls.csv, pulls_control.csv", f"solver/inner_amp/plot_pulls.py at choptuik-large-d {script_commit()}"]
     return svg.finish(footnote(svg, srcs, "", [], y + 6, repo_url=REPO))
 
