@@ -2,9 +2,9 @@
 """How far each solver reaches in D, what stops it, and the error of its Delta: one row per solver of
 hp/data/delta_all.csv on a D axis, and below it each row's err.
 
-    cd hp && python3 plot_solver_limits.py RAWDIR [-o solver_limits.svg]
+    cd hp && python3 plot_solver_limits.py [RAWDIR] [-o solver_limits.svg]
 
-RAWDIR is a clone of the raw-data repository (AGENTS.md). The rows are the table's kinds, with the ANM chain split by
+RAWDIR is a clone of the raw-data repository (AGENTS.md), by default ../../choptuik-large-d-raw beside the checkout. The rows are the table's kinds, with the ANM chain split by
 its corrector's precision: T138-win2's chain (quad-double jets) and chain_o (octo-double jets) were corrected in
 quad-double (their logs' "quad-double Newton" lines), every later chain folder in octo-double. The marked limits:
 - the sonic closing, where min over tau of c - x reaches 0 (notes/LOW_D.md 17): the line through the narrowest-segment
@@ -80,7 +80,8 @@ def commit():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("raw")
+    ap.add_argument("raw", nargs="?", default=os.path.join(HERE, "..", "..", "choptuik-large-d-raw"),
+                    help="the raw-data clone (default: beside the checkout, as SETUP.md has it)")
     ap.add_argument("-o", default=os.path.join(HERE, "solver_limits.svg"))
     a = ap.parse_args()
     by, err = rows_by_solver()
