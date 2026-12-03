@@ -38,13 +38,50 @@ def interp(Dp, gp, D, k=6, deg=4):
     return c[-1]
 
 
-def main():
+def load_rows(files):
+    """{D rounded to 1e-6: row} of the gamma_dd.py jsonl files (a D in several files keeps the last row read)."""
     rows = {}
-    for f in sys.argv[1:]:
+    for f in files:
         for l in open(f):
             r = json.loads(l)
             if r.get("lam"):
                 rows[round(r["D"], 6)] = r
+    return rows
+
+
+def good_points(rows):
+    """One point per 0.5 in D (the seed clusters near D = 60-61 would otherwise dominate), states with |F| > 1e-20
+    left out. Returns {D: row}."""
+    good = {}
+    for d in sorted(rows):
+        if rows[d]["F"] <= 1e-20 and all(abs(d - e) >= 0.5 for e in good):
+            good[d] = rows[d]
+    return good
+
+
+def fit_lam(D, lam, lo, k):
+    """The fits of main() for the points D >= lo: a free fit (lam_inf + k powers of 1/n, columns (n0/n)^p, n0 the
+    smallest n of the fit) and the fit with lam_inf = 2 fixed and k + 1 powers (the same number of parameters).
+    Returns a dict: n0, N, c and err (the free fit's coefficients and the standard error of c[0], s * sqrt((A'A)^-1_00)
+    with s the larger of the rms residual over the degrees of freedom and the 3e-11 scatter of four states at
+    D = 61.02), rms, c2 and rms2 (the fixed fit), resid and resid2 (the residuals of both fits)."""
+    n = D - 2
+    m = D >= lo
+    n0 = n[m].min()
+    A = np.stack([np.ones(m.sum())] + [(n0 / n[m]) ** p for p in range(1, k + 1)], 1)
+    c, *_ = np.linalg.lstsq(A, lam[m], rcond=None)
+    r = lam[m] - A @ c
+    s_ = max(np.sqrt((r ** 2).sum() / max(m.sum() - k - 1, 1)), 3e-11)
+    err = s_ * np.sqrt(np.linalg.inv(A.T @ A)[0, 0])
+    B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 2)], 1)
+    c2, *_ = np.linalg.lstsq(B, lam[m] - 2, rcond=None)
+    r2 = lam[m] - 2 - B @ c2
+    return dict(n0=n0, N=int(m.sum()), c=c, err=err, rms=np.sqrt((r ** 2).mean()), c2=c2,
+                rms2=np.sqrt((r2 ** 2).mean()), resid=r, resid2=r2)
+
+
+def main():
+    rows = load_rows(sys.argv[1:])
     Dp, gp, sp = f64_points()
     print(f"{'D':>9s} {'gamma (double-double)':>22s} {'- f64 interp':>13s} {'- formula':>11s}  M  kfreeze  M48 dlam")
     for d in sorted(rows):
@@ -56,31 +93,20 @@ def main():
     # fits of lam(n), n = D - 2, in powers of 1/n (columns scaled by n0 = smallest n in the fit, for conditioning);
     # states with |F| > 1e-20 are left out. Free fits (lam_inf + k powers) against fits with lam_inf = 2 fixed and
     # k + 1 powers (the same number of parameters): equal residuals mean the data cannot tell lam_inf from 2.
-    good = {}
-    for d in sorted(rows):  # one point per 0.5 in D (the seed clusters near D = 60-61 would otherwise dominate)
-        if rows[d]["F"] <= 1e-20 and all(abs(d - e) >= 0.5 for e in good):
-            good[d] = rows[d]
+    good = good_points(rows)
     if len(good) >= 6:
         D = np.array(sorted(good))
         lam = np.array([good[d]["lam"] for d in D])
-        n = D - 2
         for lo in (16, 20, 24, 30):
             m = D >= lo
-            n0 = n[m].min()
             for k in range(4, 9):
                 if k + 5 > m.sum():
                     break
-                A = np.stack([np.ones(m.sum())] + [(n0 / n[m]) ** p for p in range(1, k + 1)], 1)
-                c, *_ = np.linalg.lstsq(A, lam[m], rcond=None)
-                r = lam[m] - A @ c
-                s_ = max(np.sqrt((r ** 2).sum() / max(m.sum() - k - 1, 1)), 3e-11)  # 3e-11: scatter of four states at D = 61.02
-                err = s_ * np.sqrt(np.linalg.inv(A.T @ A)[0, 0])
-                B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 2)], 1)
-                c2, *_ = np.linalg.lstsq(B, lam[m] - 2, rcond=None)
-                r2 = lam[m] - 2 - B @ c2
-                print(f"D >= {lo:2d} ({m.sum():2d} points), {k} powers of 1/n: lam_inf - 2 = {c[0] - 2:+.2e} +- {err:.1e} "
-                      f"(rms residual {np.sqrt((r ** 2).mean()):.1e}; with lam_inf = 2 fixed and {k + 1} powers: "
-                      f"{np.sqrt((r2 ** 2).mean()):.1e}, a1 = {c2[0] * n0:.5f})")
+                f = fit_lam(D, lam, lo, k)
+                print(f"D >= {lo:2d} ({m.sum():2d} points), {k} powers of 1/n: lam_inf - 2 = {f['c'][0] - 2:+.2e} +- "
+                      f"{f['err']:.1e} (rms residual {f['rms']:.1e}; with lam_inf = 2 fixed and {k + 1} powers: "
+                      f"{f['rms2']:.1e}, a1 = {f['c2'][0] * f['n0']:.5f})")
+
 
 if __name__ == "__main__":
     main()
