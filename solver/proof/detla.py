@@ -57,6 +57,11 @@ __all__ = ["sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid", "argsor
 WORKPREC = 212
 HERE = os.path.dirname(os.path.abspath(__file__))
 VECTORS = os.path.join(HERE, "data", "detla_vectors.json")
+PERRON_GAP = os.path.join(HERE, "data", "detla_perron_gap.json")        # the planted matrix of perron_mid (a small eigenvalue gap)
+
+
+def _perron_gap_matrix():
+    return np.array([[float.fromhex(x) for x in row] for row in json.load(open(PERRON_GAP))["a"]])
 _MUT = None                    # a mutation switch for the self-test controls (never set outside it)
 
 
@@ -210,29 +215,45 @@ def argsort_stable(a):
     return np.array(sorted(range(len(a)), key=lambda i: (float(a[i]), i)), dtype=np.intp)
 
 
+def _mid_mat(M):
+    """the midpoints of an arb_mat as an exact arb_mat"""
+    return arb_mat([[arb(M[i, j].mid()) for j in range(M.ncols())] for i in range(M.nrows())])
+
+
 def perron_mid(a):
     """(lambda, v) for a real square matrix with positive entries: the dominant eigenvalue and its positive unit 2-norm
-    eigenvector, by power iteration on midpoints at 212 bits until the vector moves by less than 1e-45"""
+    eigenvector. The vector of the matrix power A^(2^k), by k squarings in arb_mat at 212 bits with the midpoints of every
+    product kept and the matrix divided by its largest entry after each squaring, until the vector moves by less than 1e-45;
+    at most 400 squarings (the power 2^400: eigenvalue ratios down to 1 - 1e-120). Power iteration needs a number of steps
+    of order 1 / (1 - ratio) and failed on a 19 x 19 matrix of the M = 5 covering with ratio 0.99955 (2.3e5 steps, data/
+    detla_perron_gap.json); squaring needs 20. All arithmetic is arb at fixed precision, no numpy product. Raises ValueError
+    if the matrix is not positive and real, and if the vector has not converged: an unconverged vector is never returned."""
     a = np.asarray(a)
     if a.ndim != 2 or a.shape[0] != a.shape[1] or np.iscomplexobj(a) or not (a > 0).all():
         raise ValueError("perron_mid: a real square matrix with positive entries")
     n = a.shape[0]
+    kmax = 8 if _MUT == "few_squarings" else 400
     with _Prec():
         L = arb_mat([[arb(float(a[i, j])) for j in range(n)] for i in range(n)])
-        v = arb_mat([[arb(1)] for _ in range(n)])
-        for it in range(200000):
-            w = L * v
+        ones = arb_mat([[arb(1)] for _ in range(n)])
+        P, prev = L, None
+        for k in range(kmax):
+            if k:
+                P = P * P
+            mx = max(P[i, j].mid() for i in range(n) for j in range(n))
+            P = _mid_mat(arb_mat([[P[i, j] / mx for j in range(n)] for i in range(n)]))
+            w = P * ones
             nrm = sum((w[i, 0] * w[i, 0] for i in range(n)), arb(0)).sqrt()
-            w = arb_mat([[arb((w[i, 0] / nrm).mid())] for i in range(n)])
-            d = max(float(abs(w[i, 0] - v[i, 0]).mid()) for i in range(n))
-            v = w
-            if d < 1e-45:
+            v = [(w[i, 0] / nrm).mid() for i in range(n)]
+            if prev is not None and max(float(abs(v[i] - prev[i]).mid()) for i in range(n)) < 1e-45:
                 break
+            prev = v
         else:
             raise ValueError("perron_mid: no convergence")
-        Lv = L * v
-        lam = sum((v[i, 0] * Lv[i, 0] for i in range(n)), arb(0))
-        return float(lam.mid()), np.array([float(v[i, 0].mid()) for i in range(n)])
+        vm = arb_mat([[v[i]] for i in range(n)])
+        Lv = L * vm
+        lam = sum((v[i] * Lv[i, 0] for i in range(n)), arb(0))
+        return float(lam.mid()), np.array([float(x) for x in v])
 
 
 def acos_mid(x):
@@ -335,6 +356,7 @@ def _vectors():
     out["norms"] = [_hexf(v) for v in norms_mid(Ac)]
     out["argsort"] = [int(i) for i in argsort_stable(np.array([1.0, 0.5, 0.5, -2.0, 0.5, 3.0, -2.0]))]
     lam, v = perron_mid(P); out["perron"] = [_hexf(lam)] + [_hexf(x) for x in v]
+    lam, v = perron_mid(_perron_gap_matrix()); out["perron_gap"] = [_hexf(lam)] + [_hexf(x) for x in v]
     out["acos"] = [_hexf(acos_mid(x)) for x in (0.3, -0.5, 0.999, 0.001, 0.92)]
     out["pow"] = [_hexf(pow_mid(x, y)) for x, y in ((0.1, 2.0), (2.0, 0.5), (1e-40, 1.0 / 24), (7.5e3, -0.3), (0.9, 117.0),
                                                     (12345.678, 1.0 / 23), (3.0, 40.0))]
@@ -487,6 +509,35 @@ def selftest():
     w0, V0 = np.linalg.eig(Pm); i0 = int(np.argmax(w0.real)); u0 = np.abs(V0[:, i0].real); u0 = u0 / np.linalg.norm(u0)
     check("D5 perron_mid against eig to 1e-14, positive unit vector", abs(lam - w0.real.max()) < 1e-13 and abs(v - u0).max() < 1e-14
           and (v > 0).all() and abs(np.linalg.norm(v) - 1) < 1e-15)
+    Pg = _perron_gap_matrix()
+    _mp2 = __import__("mpmath")
+    _mp2.mp.dps = 60
+    Ev, ER = _mp2.eig(_mp2.matrix(Pg.tolist()))
+    i1 = max(range(len(Ev)), key=lambda i: Ev[i].real)
+    vref = [abs(ER[r, i1]) for r in range(Pg.shape[0])]
+    nr = _mp2.sqrt(sum(x * x for x in vref))
+    vref = np.array([float(x / nr) for x in vref])
+    lam_g, v_g = perron_mid(Pg)
+    gap_ratio = float(abs(Ev[sorted(range(len(Ev)), key=lambda i: -abs(Ev[i]))[1]]) / abs(Ev[i1]))
+    check(f"D5 perron_mid on the planted 19 x 19 matrix of row 17 disc 9 (eigenvalue ratio {gap_ratio:.5f}, power iteration needs 2.3e5 steps): "
+          "converges, positive unit vector, equal to mpmath's eigenvector (60 digits, QR algorithm) to 1e-15 and its eigenvalue to 1e-14",
+          gap_ratio > 0.9995 and (v_g > 0).all() and abs(np.linalg.norm(v_g) - 1) < 1e-15 and abs(v_g - vref).max() < 1e-15
+          and abs(lam_g - float(Ev[i1].real)) < 1e-14)
+    _MUT = "few_squarings"
+    try:
+        perron_mid(Pg)
+        few = "returned a vector"
+    except ValueError as e:
+        few = str(e)
+    finally:
+        _MUT = None
+    check("D5 control: with 8 squarings the same matrix raises 'no convergence' instead of returning an unconverged vector", few == "perron_mid: no convergence")
+    try:
+        perron_mid(np.array([[1.0, 0.0], [1.0, 1.0]]))
+        zero = "returned"
+    except ValueError as e:
+        zero = str(e)
+    check("D5 perron_mid raises for a matrix with a zero entry", "positive entries" in zero)
     check("D5 inv_mid and solve_mid by the residual", abs(inv_mid(A) @ A - np.eye(8)).max() < 1e-12
           and abs(A @ solve_mid(A, A[:, 0] + A[:, 1]) - (A[:, 0] + A[:, 1])).max() < 1e-12)
     ex = []
