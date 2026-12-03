@@ -138,7 +138,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 2 | Proposition 2, "C(n,s) is finite and non-zero" | for n ≥ 2, real ω ≠ 0, odd μ, s = iμω: no Γ argument in C(n,s) is a pole, and C(n,s) ≠ 0 | `Complex.Gamma_ne_zero` | nothing | S, done (#1135) | low: the substance of Proposition 2 is the connection formula (row 5) |
 | 3 | Proposition 2, the reduction | the first-order system with c = b = 1 implies the second-order equation for y = p − m; y = x w(x²) turns it into Gauss's equation with α, β, κ = (n+1)/2; the formula for p + m | `HasDerivAt` calculus, `field_simp`, `ring` | nothing | S–M, done (#1135) | medium: pins down the algebra behind C(n,s) |
 | 4 | Proposition 2, the solution | $`y = x\,{}_2F_1(\alpha,\beta;\kappa;x^2)`$ solves that equation on 0 \< x \< 1 | `ordinaryHypergeometric` (series, radius 1), power-series calculus | the hypergeometric differential equation for `₂F₁` | M, done (#1135) | medium; also a natural contribution to Mathlib |
-| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done for Proposition 2 (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, and the selection at x = 0; not Gauss's sum (the first coefficient, which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
+| 5 | Proposition 2, the light-cone coefficient | the connection formula (A&S 15.3.6), hence y is not analytic at x = 1 and the coefficient of $`(1-x^2)^{n/2-1-s}`$ is C(n,s) | ₂F₁ series, Gamma, Beta integral | Gauss's sum ₂F₁(a,b;c;1), Euler's integral, continuation of ₂F₁ to z = 1, connection formulas | L; done (#1135): the connection formula with the coefficient C(n,s), the limit and its uniqueness, the selection at x = 0, and Euler's transformation, the first coefficient and Gauss's sum (which Proposition 2 does not use) | high (a headline result), but most of the work is Mathlib infrastructure |
 | 6 | Proposition 1 (and Lemma B1(M), adding the projection $`P_M`$) | Take a commutative ℚ-algebra R with a derivation $`\partial_\theta`$ and an odd/even-harmonic grading; this abstracts smooth periodic functions, and the proof uses nothing more. Then the ε-expanded system has exactly one solution in $`R[x][[\varepsilon]]`$ with the stated parities, lowest degrees and $`G_k(1) = 0`$, for any F, $`\omega_k`$, $`K_k`$ | `Polynomial`, `PowerSeries` (with inverses of units), `Derivation` | a small even/odd-polynomial API, a polynomial antiderivative, and a faithful transcription of the expanded system | M, done (#1135) | high: the structural claim "the 1/D expansion never selects Δ"; unconditional, and the ansatz becomes explicit |
 | 7 | Proposition 3 | after factoring out $`e^{-n\Phi}`$, the O(n) and O(1) parts of the linearized equations vanish exactly when A solves the transport equation, and the solution along characteristics is the one displayed | real calculus, `Real.log`, `Real.exp`, `HasFDerivAt.comp_hasDerivAt`, `intervalIntegral.integral_hasDerivAt_right`, `IsOpen.exists_is_const_of_deriv_eq_zero` | nothing: the expansion in 1/n is exact, a polynomial in n^(−1/2) | S–M, done (#1135), with consequences (i) and (iii), ⟨F²⟩ for (i)'s profile and (iii) at every WKB order | medium–low |
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; the Gamma ratio's rate O(1/k) with its 1/k term, and step (iv) at leading order; Euler's integral and step (i); Watson's lemma and step (ii); Darboux's theorem and step (iii); not Binet's series of step (iv) | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
@@ -482,9 +482,9 @@ shares with the Lean proof only the model's definition (notes/P6_route3.md), fro
 controls with breaks under the true proof scripts (19 and 17 errors), and every theorem uses only propext,
 Classical.choice and Quot.sound (`review/Axioms1135wa.lean`, 36 theorems).
 
-Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Connection.lean` and
-`lean/DSS/Proposition2Selection.lean` with Mathlib v4.34.1 (#1135), for Proposition 2 of paper/math with s = iμω,
-α = (1 + s)/2, β = (2 + s)/2 and κ = (n + 1)/2. Only Gauss's sum for row 5's first coefficient is not proved.
+Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Connection.lean`,
+`lean/DSS/Proposition2Selection.lean` and `lean/DSS/Proposition2Gauss.lean` with Mathlib v4.34.1 (#1135), for
+Proposition 2 of paper/math with s = iμω, α = (1 + s)/2, β = (2 + s)/2 and κ = (n + 1)/2.
 
 - Row 2, `Cns_ne_zero`: for every n, real ω ≠ 0 and odd μ, no Γ argument of C(n, s) is a pole, and C(n, s) ≠ 0.
 - Row 3, `reduction`: on 0 < x < 1 the difference and sum equations give the second-order equation for y = p − m and
@@ -517,6 +517,20 @@ Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Con
   - For α, β, κ with Im s ≠ 0: `lightcone_connection`, the same with the coefficient C(n, s) of (1 − t)^(n/2−1−s),
     and `lightcone_connection_y`, the form of y = x ₂F₁(α, β; κ; x²) near x = 1⁻. These meet the hypothesis of
     `lightcone_coeff_unique`, so C(n, s) is the coefficient of the light-cone branch without a condition.
+- Row 5, Euler's transformation, the first coefficient and Gauss's sum (`Proposition2Gauss.lean`), when no parameter of
+  the ₂F₁ involved is a non-positive integer. Proposition 2 uses none of them.
+  - `gauss_unique`: a solution h of Gauss's equation that is analytic on the unit disc and 0 at 0 is 0 there, since
+    (m + c)h⁽ᵐ⁺¹⁾(0) = (m + a)(m + b)h⁽ᵐ⁾(0) for every m.
+  - `euler`: ₂F₁(a, b; c; z) = (1 − z)^(c−a−b) ₂F₁(c − a, c − b; c; z) for ‖z‖ < 1 (Euler's transformation, DLMF
+    15.8.1), since both sides solve Gauss's equation and are 1 at 0.
+  - `connection_full`: the first coefficient of `connection` is A = Γ(c)Γ(−σ)/(Γ(c − a)Γ(c − b)). By `euler`,
+    `connection` gives a decomposition of ₂F₁(c − a, c − b; c; ·) near 1 whose singular coefficient is A, and
+    `coeff_unique` fixes it.
+  - `gauss_sum'`: for Re(c − a − b) > 0 the series of ₂F₁(a, b; c; 1) converges absolutely (`summable_T_one`, by
+    Gauss's sequence for Γ) and ₂F₁(a, b; c; 1) = Γ(c)Γ(c − a − b)/(Γ(c − a)Γ(c − b)) (Gauss's sum, DLMF 15.4.20).
+    When c − a − b is not a positive integer it is the limit of `connection_full` as t → 1⁻, by Abel's theorem
+    (`gauss_sum`). When it is one, it is the limit of that case as c moves by iε in the direction of Im c, by dominated
+    convergence (`gauss_sum_int`).
 - Row 5, the selection at x = 0 (`Proposition2Selection.lean`), by Abel's identity (DLMF 1.13.5) for row 3's
   equation: for n ≥ 2, μ W(f, g) is constant on 0 < x < 1 for any two solutions, with
   μ(x) = x^(n−2)(1 − x²)^(2+s−n/2) (`abel_Y`). Let y_r = x ₂F₁(α, β; κ; x²) and Im s ≠ 0.
@@ -530,11 +544,11 @@ Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Con
     n = 2, sign(x)(1 − |x|)^(−s) is odd and equals the solution (1 − x)^(−s) on 0 < x < 1 (`ysol_two`), which tends
     to 1 at 0⁺ while every C y_r tends to 0 (`selection_two_control`).
 
-The route of row 5 is the classical one: Cramer's rule with the Wronskian and Abel's identity, and the coefficient from
-the limit rather than from Gauss's sum. Only its proof in Lean is done here.
+The route of row 5 is the classical one: Cramer's rule with the Wronskian and Abel's identity, and the singular
+coefficient from the limit rather than from Gauss's sum. Gauss's sum then follows from the first coefficient by Abel's
+theorem, and for c − a − b a positive integer by a limit in c. Only its proof in Lean is done here.
 
-Not proved for row 5: Gauss's sum for the first coefficient A, which Proposition 2 does not use. `coeff_unique_control`
-shows that `coeff_unique`'s hypotheses can be met (at a = b = c = 1, where ₂F₁ = (1 − t)⁻¹).
+`coeff_unique_control` shows that `coeff_unique`'s hypotheses can be met (at a = b = c = 1, where ₂F₁ = (1 − t)⁻¹).
 
 Every row has a control proved false: C(2, −1) = 0 (α = 0), the reduction with n − 1 for n − 2, κ = n/2 in
 `Lop_gauss` and κ = (n + 2)/2 in `y_solves`, ab/(c + 1) in the derivative, c + 1 in Gauss's equation, the binomial
@@ -544,10 +558,15 @@ exponent σ + 1, the Γ quotient inverted, c + j + 1 in the m-th derivative, the
 b = −1, c = 0, where t solves the equation but is no combination of g = k = 1) and the coefficient doubled in
 `connection` (at a = b = 1, c = 3/2). The selection has two: `selection_control` (no condition at x = 0: x loc₁(x²)
 and x loc₂(x²) are not both multiples of y_r) and `selection_two_control` (at n = 2, (1 − x)^(−s) solves the equation
-with y and y′ bounded near 0⁺ and tends to 1, so `selection` needs n ≥ 3). `review/MustFail1135c.lean` restates 52 of
-the lemmas of `Proposition2.lean` with breaks under the true proof scripts (61 errors), `review/MustFail1135d.lean`
-all 26 of `Proposition2Connection.lean` (34 errors) and `review/MustFail1135e.lean` all 28 of
-`Proposition2Selection.lean` (37 errors). Every theorem uses only propext, Classical.choice and Quot.sound.
+with y and y′ bounded near 0⁺ and tends to 1, so `selection` needs n ≥ 3). Euler's transformation, the first
+coefficient and Gauss's sum have three: the exponent a + b − c in Euler's transformation (`euler_control`, at a = b = 1,
+c = 3), Γ(σ) in place of Γ(−σ) in A (`connection_full_control`, at a = b = 1/2, c = 3/2) and Γ(a)Γ(b) in place of
+Γ(c − a)Γ(c − b) in Gauss's sum (`gauss_sum_control`, at a = 1, b = 2, c = 4). `review/MustFail1135c.lean` restates
+52 of the lemmas of `Proposition2.lean` with breaks under the true proof scripts (61 errors),
+`review/MustFail1135d.lean` all 26 of `Proposition2Connection.lean` (34 errors), `review/MustFail1135e.lean` all 28 of
+`Proposition2Selection.lean` (37 errors) and `review/MustFail1135ga.lean` the 24 of `Proposition2Gauss.lean` other
+than its three controls (27 errors). Every theorem uses only propext, Classical.choice and Quot.sound
+(`review/Axioms1135ga.lean` checks the 27 of `Proposition2Gauss.lean`).
 
 Row 11 is proved in `lean/DSS/FastEigenvalues.lean` with Mathlib v4.34.1 (#1135), for Lemma B2(M) of
 proof/C_selection.md §3.2 at one point θ: Y = (p, m, b, c), and the θ-transport terms, which carry no n, left out as in
