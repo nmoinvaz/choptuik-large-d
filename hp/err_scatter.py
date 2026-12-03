@@ -249,6 +249,12 @@ def up6():
     sg = -1 if MUT == "sign" else 1
     ok = True
     line = []
+    Fs = [float(x[3]["F"]) for x in rows]
+    F7 = [float(x[3]["F"]) for x in dd_rows("up7")]
+    ae = [abs(m) for m in est]
+    print(f"     INFO up6: {len(rows)} rows, |dDelta_est| above 1e-16 {sum(a > 1e-16 for a in ae)}, above 1e-15 "
+          f"{sum(a > 1e-15 for a in ae)}, max {max(ae):.1e}; final |F| median {float(np.median(Fs)):.1e}, max {max(Fs):.1e}; "
+          f"up7's median {float(np.median(F7)):.1e}")
     for p in (10, 12, 14, 16):
         s0 = sigma_at(es, ys, p)
         sp = sigma_at(es, [y + sg * arb(m) for y, m in zip(ys, est)], p)
@@ -432,6 +438,9 @@ def premise():
     al = {r["D"]: r for r in csv.DictReader(open(os.path.join(DATA, "delta_all.csv"))) if r["kind"] == "qd"}
     col = [arb(al[lab]["Delta"]) for lab, _, _, _ in q]
     stated = float(q[0][3]["err"])
+    d0 = [float(arb(r["Delta_q0"]) - arb(float(r["Delta_q0"]))) for *_, r in q]
+    print(f"     INFO the first part's decimal text minus the f64 it names, 53 qd rows: rms "
+          f"{math.sqrt(sum(v * v for v in d0) / len(d0)):.2e}, max {max(abs(v) for v in d0):.2e}")
     _, s64, _ = plateau(es, f64)
     _, st, _ = plateau(es, text)
     _, sc, _ = plateau(es, col)
