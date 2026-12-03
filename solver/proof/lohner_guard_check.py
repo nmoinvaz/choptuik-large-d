@@ -41,9 +41,19 @@ def raises(f):
     return "no error"
 
 
+def raises_type(f):
+    try:
+        f()
+    except RuntimeError as e:
+        return type(e).__name__
+    return "no error"
+
+
 ctx.prec = 256
 verdict("unit: q containing 0", raises(lambda: VI.require_zero_in_q([arb(0, 1e-9), arb(1e-12, 1e-9)])), "no error")
 verdict("unit: q = 1 +- 1e-9 (mutation)", raises(lambda: VI.require_zero_in_q([arb(0, 1e-9), arb(1, 1e-9)]))[:12], "RuntimeError")
+verdict("unit: the error is a LohnerGuardError", raises_type(lambda: VI.require_zero_in_q([arb(1, 1e-9)])),
+        "LohnerGuardError")
 
 # validated_int.Lohner on lemma 6a's system: the guard is the first statement of step
 s6 = UM.SysXiM(3)

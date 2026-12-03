@@ -98,9 +98,23 @@ EOF
     LOHNER_ORDER=24 expect 1 "4 mutation: B made at order 20, LOHNER_ORDER = 24 (refused)" $J --load-B=$D/B_order20.json
     expect_out 1 "4 mutation: B without lohner_order (refused)" "records no Lohner order" $J --load-B=$B184
 else
-    echo "4 --load-B controls (2): SKIPPED, $B184 or $BOX103 is missing (clone the raw-data repository, or set RAW)"
-    skipped=2
+    echo "4 --load-B controls (3): SKIPPED, $B184 or $BOX103 is missing (clone the raw-data repository, or set RAW)"
+    skipped=3
 fi
+
+# 4: a firing Lohner guard is not the expected failure of --mutate=swap. The fault moves q[0] off 0 in every step of
+# validated_int.Lohner (as lohner_guard_check.py does), so require_zero_in_q fires inside lemma6_jump_M.py.
+FAULT='import sys, validated_int as VI, lemma6_jump_M as J
+from flint import arb
+step = VI.Lohner.step
+def moved(self, leg, t0, h):
+    self.q[0] = arb(1, 1e-12)
+    return step(self, leg, t0, h)
+VI.Lohner.step = moved
+sys.exit(J.main())'
+expect_out 2 "4 mutation: a firing guard under --mutate=swap" "Lohner guard fired" "$PY" -c "$FAULT" --M=3 --pilot=1e-10 --mutate=swap
+expect_out 2 "4 a firing guard, no mutation" "Lohner guard fired" "$PY" -c "$FAULT" --M=3 --pilot=1e-10
+expect_out 0 "4 --mutate=swap without the fault: its own failure" "step size underflow" "$PY" lemma6_jump_M.py --M=3 --pilot=1e-10 --mutate=swap
 
 # 5: the Lohner classes
 expect 0 "5 lohner_guard_check.py" "$PY" lohner_guard_check.py

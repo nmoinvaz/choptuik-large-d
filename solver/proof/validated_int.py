@@ -328,6 +328,11 @@ def from_np_r(A):
     return arb_mat([[arb(float(A[i, j])) for j in range(A.shape[1])] for i in range(A.shape[0])])
 
 
+class LohnerGuardError(RuntimeError):
+    """A guard of the Lohner step fired. A RuntimeError, so that a run stops; a subclass, so that a caller expecting a
+    step failure (lemma6_jump_M.py --mutate=swap) can tell it from a guard."""
+
+
 def require_zero_in_q(q):
     """The mean-value form of a step encloses the Jacobian over the set c + Q q and applies it to y - c for y in the set, so
     the centre c must lie in the set: 0 in every component of q. It holds by construction (c is the midpoint of the state
@@ -335,7 +340,7 @@ def require_zero_in_q(q):
     ValueError into a halved step."""
     for i, x in enumerate(q):
         if not x.contains(0):
-            raise RuntimeError(f"the Lohner set's centre is outside its box: 0 is not in q[{i}] = {x.str(8)}")
+            raise LohnerGuardError(f"the Lohner set's centre is outside its box: 0 is not in q[{i}] = {x.str(8)}")
 
 
 class Lohner:
