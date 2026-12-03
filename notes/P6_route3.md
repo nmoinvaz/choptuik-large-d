@@ -600,7 +600,9 @@ H_\mu(\nu) \le \Lambda^{\rm head}_\mu\,e^{0.736\nu},\qquad \Lambda^{\rm head}_{\
 - **In Lean** (*certified*, proof/FORMAL.md row 21): the head bound for every odd ν ≥ 3, for the model at p = 1, from
   `Route3Split.lean`'s model itself, without the saved enclosures. The kernel evaluates 256-bit fixed-point complex
   balls for ν ≤ 19, 17 and 29 (μ = ν − 2, ν, ν + 2), and B7's closed form, summed by telescoping, covers ν from 21, 19
-  and 31 on. Two links are not in Lean: ΔR_j(p) = p ΔR_j(1), and §10's tail, which the whole sum takes as a hypothesis.
+  and 31 on. The linearity ΔR_j(p) = p ΔR_j(1) (`Route3Linear.lean`, `dR_M3`) and §10's tail are in Lean too, joined to
+  the head in `Route3Whole.lean`. So the whole sums above hold in Lean for every odd ν ≥ 3 and every complex p, with no
+  hypothesis (`whole_minus`, `whole_zero`, `whole_plus`).
 - **The head does not grow with ν at all** (numerical evidence beyond the certificate, §11.1). H falls from 0.100 to
   0.034 for μ = ν − 2, from 0.535 to 0.406 for μ = ν, and levels off near 15 for μ = ν + 2 over ν = 3 to 99. The tail's
   form C_μ ν/j² also holds throughout the head, at most 8.1×10⁻³ of the bound.

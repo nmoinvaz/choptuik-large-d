@@ -412,7 +412,8 @@ $\kappa - \alpha - \beta$ is not an integer, and Gauss's connection formula~\cit
 applies. The second coefficient is $C(n,s)$. The Gamma function has no zeros, and $\alpha$, $\beta$ and
 $\alpha + \beta - \kappa$ are not poles, because their imaginary parts are $\mu\omega/2$, $\mu\omega/2$ and $\mu\omega$,
 all non-zero. Proved in Lean (\repo{lean/DSS/Proposition2.lean}, \repo{Proposition2Connection.lean},
-\repo{Proposition2Selection.lean}; Appendix~\ref{app:lean}).
+\repo{Proposition2Selection.lean}, and the first coefficient in \repo{Proposition2Gauss.lean};
+Appendix~\ref{app:lean}).
 \end{proof}
 
 At $40$ digits the formula satisfies the original first-order equations to $10^{-40}$ for $n = 18$--$1000$. For the
@@ -2342,8 +2343,8 @@ what the proof takes as given; each file's header states it in full.
 Result & Lean file & Taken as given \\
 \midrule
 Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\repo{Proposition1Proj.lean} & nothing \\
-Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean} &
-nothing the proposition uses (Gauss's sum is not proved, and not used) \\
+Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean}\newline\repo{Proposition2Gauss.lean} &
+nothing \\
 Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean}\newline\repo{Proposition3Orders.lean} & uniformity in $n$; in (iii), the step from a regular solution to bounded terms of its WKB series; the factor of about $40$ in (i) (a numerical integration) \\
 Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean}\newline\repo{DarbouxCoeff.lean}\newline\repo{DarbouxH.lean} & Binet's expansion past $1 + O(\eps)$ (step (iv)) \\
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
