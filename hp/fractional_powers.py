@@ -1,0 +1,270 @@
+#!/usr/bin/env python3
+"""Turning-point powers n^(-1/3) and n^(-2/3), n = D - 2, in the 1/D fits of Delta(D) (issue #430).
+
+README, "Is the period analytic in 1/D?": the held-out test (dd_fits_mp.py 10 45 --clean --dmax=60.1) fits a degree-d
+polynomial in 1/D to the cleaned points on 10 <= D <= 45 and measures the worst error on 45 < D <= 60.1. Here one extra
+column c n^-q (q = 1/3 or 2/3) is added to that fit, one at a time. Every fit is dd_fits_mp.fit (60 digits, its `extra`
+argument), unedited. The coefficient's standard error comes from the same fitter applied to the column alone
+(Frisch-Waugh-Lovell): with r = column - its fit on the polynomial basis, c = sum r y / sum r^2 and
+SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's error bars through the unweighted fit
+(a fit standard error, neither a bound nor a spread over fit choices); the check X ties it to the joint fit's c.
+
+    planted-delta   synthetic Delta with a planted c0 n^-q on the real D grid, the data's error bars as noise.
+                    Truth = the degree-d 1/D fit to the real cleaned points (in the fitted class). Criteria and
+                    controls were posted on the issue before the run (comments 7372916851 and 7372994777).
+
+    python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
+
+Exit 1 when a graded criterion fails; a --mutate run must exit 1 (the control fires).
+"""
+import argparse
+import json
+import os
+import random
+import sys
+import time
+
+import mpmath as mp
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import dd_fits_mp as F  # noqa: E402
+from raw_out import FLAG, require_raw  # noqa: E402
+
+mp.mp.dps = 60
+DMIN, DMAX, DFIT = 10, 60.1, 45
+QS = {"1/3": mp.mpf(1) / 3, "2/3": mp.mpf(2) / 3}
+C0S = ("0", "1e-5", "1e-4", "1e-3", "1e-2", "1e-1")
+Z_MAX, RMS_MAX, MEAN_MAX, X_TOL, RATIO_MIN, CHI_SEEDS = 3.5, 1.6, 1.0, 1e-6, 20.0, 0.9
+NULL_DRAWS, NULL_SEED, NULL_Q = 4000, 12345, 0.99
+
+
+def load_err():
+    """{D: Delta_err} of the continuation rows of delta_dd.csv, keyed as dd_fits_mp.load_points keys them."""
+    err = {}
+    for line in list(open(os.path.join(HERE, "data", "delta_dd.csv")))[1:]:
+        c = line.strip().split(",")
+        if not c[6].startswith("lowD"):
+            err[round(float(c[0]), 6)] = float(c[7])
+    return err
+
+
+def setup():
+    pts, _ = F.load_points()
+    base = F.clean(pts, sorted(d for d in pts if DMIN <= d <= DMAX), verbose=False)
+    return pts, load_err(), base, [d for d in base if d <= DFIT], [d for d in base if d > DFIT]
+
+
+def column(q):
+    return lambda D: (mp.mpf(D) - 2) ** -q
+
+
+def fwl(fitD, q, deg):
+    """residual of the column n^-q after its degree-deg fit in 1/D on fitD, through the production fitter"""
+    col = column(q)
+    e = {D: col(D) for D in fitD}
+    ev, _, _ = F.fit(e, fitD, "1/D", deg)
+    return [e[D] - ev(D) for D in fitD]
+
+
+def coef_se(r, y, sig):
+    s2 = mp.fsum(v * v for v in r)
+    return mp.fsum(a * b for a, b in zip(r, y)) / s2, mp.sqrt(mp.fsum((a * s) ** 2 for a, s in zip(r, sig))) / s2
+
+
+def projector(fitD, deg):
+    t = np.array([1 / d for d in fitD])
+    u = (2 * t - (t.min() + t.max())) / (t.max() - t.min())
+    Q, _ = np.linalg.qr(np.polynomial.chebyshev.chebvander(u, deg))
+    return np.eye(len(u)) - Q @ Q.T
+
+
+def null_chi2(fitD, sig, deg):
+    """simulated null law of sum (residual / sigma)^2 of the unweighted degree-deg fit under noise sigma"""
+    M = projector(fitD, deg)
+    rng = np.random.default_rng(NULL_SEED)
+    s = np.array(sig)
+    e = rng.normal(size=(NULL_DRAWS, len(s))) * s
+    return np.sum((e @ M.T / s) ** 2, axis=1)
+
+
+def check_projector(fitD, sig, deg, mut):
+    """P: the numpy projector behind the null law equals dd_fits_mp.fit's residual map (to 1e-9 of the noise)"""
+    rng = random.Random(7)
+    eps = [rng.gauss(0, 1) * s for s in sig]
+    ev, _, _ = F.fit({D: mp.mpf(v) for D, v in zip(fitD, eps)}, fitD, "1/D", deg)
+    r = np.array([float(mp.mpf(v) - ev(D)) for D, v in zip(fitD, eps)])
+    dev = np.max(np.abs(r - projector(fitD, deg + 1 if mut == "proj" else deg) @ np.array(eps))) / max(map(abs, eps))
+    return dev, dev <= 1e-9
+
+
+def planted(truth, base, err, z, c0, q, sign):
+    col = column(q)
+    return {D: truth[D] + sign * c0 * col(D) + mp.mpf(err[D]) * mp.mpf(z[D]) for D in base}
+
+
+def run_one(y, fitD, hold, err, q, deg, mut, term_only=False):
+    ev1, res, c = F.fit(y, fitD, "1/D", deg, column(q))
+    row = {"c": float(c), "res": float(res)}
+    if term_only:
+        return row, c
+    ev0 = ev1 if mut == "noterm" else F.fit(y, fitD, "1/D", deg)[0]
+    row["held0"] = float(max(abs(ev0(D) - y[D]) for D in hold))
+    row["held1"] = float(max(abs(ev1(D) - y[D]) for D in hold))
+    row["chi0"] = float(mp.fsum(((y[D] - ev0(D)) / err[D]) ** 2 for D in fitD))
+    return row, c
+
+
+def planted_delta(a):
+    T0 = time.time()
+    qs = a.qs.split(",")
+    degs = [int(v) for v in a.degs.split(",")]
+    c0s = a.c0s.split(",")
+    mut = a.mutate
+    pts, err, base, fitD, hold = setup()
+    sig = [err[D] for D in fitD]
+    print(f"{len(base)} cleaned points {base[0]:.2f}..{base[-1]:.2f}; fit {len(fitD)} on D <= {DFIT}, "
+          f"{len(hold)} held out; bars {min(sig):.1e}..{max(sig):.1e}; mutate {mut or 'none'}", flush=True)
+    for d in degs:
+        dev, ok = check_projector(fitD, sig, d, mut)
+        print(f"P deg {d}: projector vs fit residual {dev:.2e} -> {'ok' if ok else 'FAIL'}", flush=True)
+        if not ok:
+            sys.exit(1)
+    tag = f"planted_delta{'_mutate-' + mut if mut else ''}"
+    path = os.path.join(a.out, tag + ".jsonl")
+    require_raw(path, allow=a.allow_unraw)
+    rows = {}
+    if os.path.exists(path):
+        for line in open(path):
+            r = json.loads(line)
+            rows[r["key"]] = r
+    fh = open(path, "a")
+
+    def keep(key, r):
+        r["key"] = key
+        rows[key] = r
+        fh.write(json.dumps(r) + "\n")
+        fh.flush()
+
+    z = {}
+    for s in range(1, a.seeds + 1):
+        rng = random.Random(s)
+        z[s] = {D: rng.gauss(0, 1) for D in base}
+    truth, se, nul = {}, {}, {}
+    for d in set(degs) | {d + 2 for d in degs}:
+        ev, _, _ = F.fit(pts, base, "1/D", d)
+        truth[d] = {D: ev(D) for D in base}
+    for d in degs:
+        nul[d] = np.quantile(null_chi2(fitD, sig, d), NULL_Q)
+    print(f"truth fits and null laws done ({time.time() - T0:.0f} s); chi2 0.99 quantiles of the null law "
+          + ", ".join(f"deg {d}: {nul[d]:.1f}" for d in degs), flush=True)
+    sgn = -1 if mut == "sign" else 1
+    for q in qs:
+        for d in degs:
+            r = fwl(fitD, QS[q], d)
+            se[q, d] = coef_se(r, [mp.mpf(0)] * len(fitD), sig)[1]
+            print(f"q {q} deg {d}: |r_e| rms {mp.nstr(mp.sqrt(mp.fsum(v * v for v in r) / len(r)), 3)}, "
+                  f"SE_sigma(c) {mp.nstr(se[q, d], 4)}  ({time.time() - T0:.0f} s)", flush=True)
+            for c0 in c0s:
+                for s in range(1, a.seeds + 1):
+                    key = f"{q}|{d}|{c0}|{s}"
+                    if key in rows:
+                        continue
+                    y = planted(truth[d], base, err, z[s], mp.mpf(c0), QS[q], sgn)
+                    row, c = run_one(y, fitD, hold, err, QS[q], d, mut)
+                    cf = coef_se(r, [y[D] for D in fitD], sig)[0]
+                    row["x"] = float(abs(c - cf) / se[q, d])
+                    keep(key, row)
+                print(f"  c0 {c0:>5s}: done ({time.time() - T0:.0f} s)", flush=True)
+            for s in range(1, a.seeds + 1):       # beyond class: truth of degree d + 2, no planted term
+                key = f"bc|{q}|{d}|{s}"
+                if key in rows:
+                    continue
+                y = planted(truth[d + 2], base, err, z[s], mp.mpf(0), QS[q], 1)
+                row, _ = run_one(y, fitD, hold, err, QS[q], d, mut, term_only=True)
+                keep(key, row)
+            print(f"  beyond class (truth degree {d + 2}): done ({time.time() - T0:.0f} s)", flush=True)
+    fh.close()
+    return grade(rows, qs, degs, c0s, se, nul, a, mut, tag)
+
+
+def grade(rows, qs, degs, c0s, se, nul, a, mut, tag):
+    S = range(1, a.seeds + 1)
+    out, bad, table = {}, [], []
+    for q in qs:
+        for d in degs:
+            sE = float(se[q, d]) / (10 if mut == "se" else 1)
+            res = {"se": float(se[q, d])}
+            get = lambda c0, f: [rows[f"{q}|{d}|{c0}|{s}"][f] for s in S]  # noqa: E731
+            R1 = R2 = R3 = X = True
+            c0_star = None
+            for c0 in c0s:
+                c = np.array(get(c0, "c"))
+                pull = (c - float(c0)) / sE
+                r1, r2, r3 = np.max(np.abs(pull)) <= Z_MAX, abs(np.mean(c) - float(c0)) <= MEAN_MAX * sE, \
+                    np.sqrt(np.mean(pull ** 2)) <= RMS_MAX
+                R1, R2, R3 = R1 and r1, R2 and r2, R3 and r3
+                X = X and max(get(c0, "x")) <= X_TOL
+                ratio = np.array(get(c0, "held0")) / np.array(get("0", "held0"))
+                chi = np.array(get(c0, "chi0"))
+                if c0_star is None and np.min(ratio) >= RATIO_MIN:
+                    c0_star = c0
+                res[c0] = {"mean_pull": float(np.mean(pull)), "rms_pull": float(np.sqrt(np.mean(pull ** 2))),
+                           "max_abs_pull": float(np.max(np.abs(pull))), "mean_c": float(np.mean(c)),
+                           "min_ratio": float(np.min(ratio)), "max_x": float(max(get(c0, "x"))),
+                           "chi0_over_q99": float(np.median(chi) / nul[d]), "frac_chi_above_q99": float(np.mean(chi > nul[d])),
+                           "frac_held1_over_held0": float(np.median(np.array(get(c0, "held1")) / np.array(get(c0, "held0"))))}
+                table.append((q, d, c0, res[c0]))
+            c = np.array(get("0", "c")) / sE
+            C1, C2, C3 = np.max(np.abs(c)) <= Z_MAX, np.sqrt(np.mean(c ** 2)) <= RMS_MAX, abs(np.mean(c)) <= MEAN_MAX
+            chi0 = np.array(get("0", "chi0"))
+            C4 = np.mean(chi0 <= nul[d]) >= CHI_SEEDS
+            ctrl = bool(np.all(np.array(get(c0s[-1], "chi0")) > nul[d]))
+            R4 = c0_star is not None and float(c0_star) <= 0.1
+            bc = np.array([rows[f"bc|{q}|{d}|{s}"]["c"] for s in S]) / sE
+            res.update({"R1": bool(R1), "R2": bool(R2), "R3": bool(R3), "R4": bool(R4), "c0_star": c0_star,
+                        "X": bool(X), "C1": bool(C1), "C2": bool(C2), "C3": bool(C3), "C4": bool(C4),
+                        "C4_control_fires": ctrl,
+                        "beyond_class": {"mean_pull": float(np.mean(bc)), "rms_pull": float(np.sqrt(np.mean(bc ** 2))),
+                                         "max_abs_pull": float(np.max(np.abs(bc)))}})
+            names = [n for n in ("R1", "R2", "R3", "R4", "X", "C1", "C2", "C3", "C4") if not res[n]]
+            if not ctrl:
+                names.append("C4_control")
+            res["failed"] = names
+            bad += [f"{q}/{d}:{n}" for n in names]
+            out[f"{q}|{d}"] = res
+    print(f"\n{'q':>3s} {'deg':>3s} {'c0':>6s} {'mean pull':>10s} {'rms pull':>9s} {'max|pull|':>9s} {'min ratio':>10s} "
+          f"{'chi0/q99':>9s} {'max x':>8s}")
+    for q, d, c0, r in table:
+        print(f"{q:>3s} {d:>3d} {c0:>6s} {r['mean_pull']:10.2f} {r['rms_pull']:9.2f} {r['max_abs_pull']:9.2f} "
+              f"{r['min_ratio']:10.3g} {r['chi0_over_q99']:9.3g} {r['max_x']:8.1e}")
+    for k, v in out.items():
+        print(f"q|deg {k}: SE_sigma {v['se']:.3e}  failed {v['failed'] or 'none'}  c0* {v['c0_star']}  "
+              f"beyond class mean pull {v['beyond_class']['mean_pull']:+.2f} rms {v['beyond_class']['rms_pull']:.2f}")
+    json.dump({"criteria_failed": bad, "mutate": mut, "results": out},
+              open(os.path.join(a.out, tag + ".json"), "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {bad or 'every graded criterion holds'}", flush=True)
+    return 1 if bad else 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("planted-delta")
+    p.add_argument("--out", required=True)
+    p.add_argument("--seeds", type=int, default=15)
+    p.add_argument("--qs", default="1/3,2/3")
+    p.add_argument("--degs", default="16,18")
+    p.add_argument("--c0s", default=",".join(C0S))
+    p.add_argument("--mutate", choices=("sign", "se", "noterm", "proj"))
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    a = ap.parse_args()
+    if a.cmd == "planted-delta":
+        if a.mutate and a.mutate != "proj" and a.degs == "16,18" and a.qs == "1/3,2/3":
+            a.qs, a.degs, a.seeds = "1/3", "16", min(a.seeds, 3)
+        sys.exit(planted_delta(a))
+
+
+if __name__ == "__main__":
+    main()
