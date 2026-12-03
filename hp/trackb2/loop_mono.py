@@ -12,10 +12,12 @@ branch's amplitude there.
         T1's free model (path.Free): f = 2F1(lam/2, (lam+1)/2; (n+1)/2; x^2), whose exponent at x = 1 is n/2 - lam
         (1.2 here, so x = 1 is a branch point). Loop 1 is about x = 1 through x_a = 1/2; loop 2 about 1/2 + 3i/5 through
         x_a = 1/2 + i/10, which encloses no singular point (0 and 1 are 0.78 from its centre, beyond its radius 1/2).
-    python3 loop_mono.py --start=START.json --ra=R --s=RE,IM --out=F.json
+    python3 loop_mono.py --start=START.json --ra=R --s=RE,IM [--rho=RHO] [--K=40] --out=F.json
         B2's real rows' solution at the stored start (form S, no source): the ray of path.run (arg x = 5 pi/16) up to
         its first point with |x| >= R, x_a. Loop 1 is about s (from path_diag.py --locate), loop 2 about the mirror
-        point x_a + (x_a - s), which keeps s outside it. Both have radius |x_a - s|.
+        point x_a + (x_a - s), which keeps s outside it. Both have radius |x_a - s|. With --rho, x_a first walks
+        from the ray straight toward s (each step cutting the distance by 0.7) until it is RHO from it, and s is
+        located again from each point on the way (domb_sykes), so that the loops enclose s alone.
     python3 loop_mono.py --judge F.json ...       the verdicts; exit 0 when the planted controls behave
 
 Each loop has --nseg (48) equal chords; k = 20 as in t2_core.Problem; 282 bits.
@@ -82,6 +84,20 @@ def loop(model, xa, ya, centre, nseg, k, tol, verbose=True):
                 cpu_s=round(time.process_time() - t, 1), stats=st, log=log, ymax_a=scale)
 
 
+def domb_sykes(model, x, y, K):
+    """the nearest singularity of the solution through (x, y), from its Taylor series to order K: (point, exponent
+    alpha, radius from the coefficients' decay), with the ratios a_j/a_(j+1) = s (1 + (1 - alpha)/j) of the field whose
+    order-K term is largest (Domb and Sykes, Proc. R. Soc. A 240 (1957) 214) at j = 3K/4 and K - 1"""
+    T = PA.taylor(model, x, y, K)
+    f = max(range(len(T)), key=lambda i: fl(PA.coef(T[i], K)))
+    a = [PA.coef(T[f], j) for j in range(K + 1)]
+    j1, j2 = (3 * K) // 4, K - 1
+    r1, r2 = a[j1] / a[j1 + 1], a[j2] / a[j2 + 1]
+    sd = (j2 * r2 - j1 * r1) / (j2 - j1)
+    alpha = 1 - (r2 / sd - 1) * j2
+    return PA.mid(x + sd), alpha, (fl(a[j1]) / fl(a[K])) ** (1.0 / (K - j1))
+
+
 def csum(Cs, x):
     return [PA.mid(v) for v in C.csum(Cs, x)]
 
@@ -128,10 +144,25 @@ def run_real(o):
     s = acb(arb(re), arb(im))
     nseg = int(o.get("nseg", "48"))
     out = dict(model="form S, real rows", D=D, start=o["start"], ra=o["ra"], s=o["s"], ray_stats=dict(
-        newton=stats["newton"], unconverged=stats.get("unconverged")), x_a=PA.mid(x).str(10))
-    print("D %d: ray to x_a %s (|x| %.4f), %d Newton, unconverged %s; s %s at distance %.3f" % (
+        newton=stats["newton"], unconverged=stats.get("unconverged")), x_ray=PA.mid(x).str(10))
+    print("D %d: ray to %s (|x| %.4f), %d Newton, unconverged %s; s %s at distance %.3f" % (
         D, PA.mid(x).str(6), fl(x), stats["newton"], stats.get("unconverged"), o["s"], fl(x - s)))
     sys.stdout.flush()
+    if "rho" in o:  # approach s along the straight line, then locate it again from there
+        rho, alpha = arb(o["rho"]), acb(0)
+        while abs(x - s).mid() > rho * arb("1.001"):
+            d = abs(x - s).mid()
+            xb = s + (x - s) * (max(d * arb("0.7"), rho) / d)
+            y = step(model, x, y, xb, k, tol, stats)
+            x = xb
+            s_new, alpha, R = domb_sykes(model, x, y, int(o.get("K", "40")))
+            print("  approach to %s: %.4f from s; located again at %s (alpha %s, radius %.4f)" % (
+                PA.mid(x).str(6), fl(x - s), PA.mid(s_new).str(8), PA.mid(alpha).str(3), R))
+            sys.stdout.flush()
+            s = s_new
+        out.update(s_final=PA.mid(s).str(12), alpha=PA.mid(alpha).str(5), approach_newton=stats["newton"],
+                   approach_unconverged=stats.get("unconverged"))
+    out["x_a"] = PA.mid(x).str(10)
     for name, c in (("around_s", s), ("encloses_none", x + (x - s))):
         out[name] = loop(model, x, y, c, nseg, k, tol)
         print("D %d, loop %s: m %.3e, radius %.3f, %d Newton, unconverged %s, CPU %.0f s" % (

@@ -114,3 +114,14 @@ unconverged (raw `loop_D1000_r120_steps.log`). A loop must enclose s alone.
 **Change.** x_a is the ray's first point past |x| 5.1 at D 10³ and past 10.2 at D 4·10³. Those are the points next to
 s, at 0.556 and 1.18 from it, so the loops' radii are half the separation, and less. Everything else in amendment 1
 stands, including the bars.
+
+## Amendment 3 to (1) (2026-12-03, before any real loop counted)
+
+**Reason.** The loop of radius 0.556 at D 10³ met a singular point on its circle, near x ≈ 3.68 + 4.14i. y became
+infinite there at step 13 (raw `loop_D1000.log`). With the point near 3.9 + 3.5i, the singular points form a chain
+from s toward the real axis, about 0.55 apart. The same run's loop enclosing nothing came back to m = 2.8·10⁻⁵⁰.
+
+**Change.** From amendment 2's ray point, x_a walks straight toward s, cutting the distance by 0.7 per step, until it
+is 0.15 from s at D 10³ and 0.30 at D 4·10³ (`--rho`). The two values are the same in ξ, 0.0047. From each point on
+the way, s is located again (`domb_sykes`, order 40), and the walk aims at the new estimate. The loops have radius
+ρ, about a quarter of the chain's spacing. The bars are unchanged.
