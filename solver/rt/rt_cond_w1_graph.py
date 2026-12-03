@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""kappa_w.svg and kappa_w.csv: the RT Jacobian's condition number in RT's weighted l1 norm at D 4, 10 and 20.
+
+Reads the records of rt_cond_w1.py (f64.jsonl, sens.jsonl, mapped.jsonl, arb.jsonl) from a task folder of the raw-data
+repository, prints the numbers as tables, and writes kappa_w.csv and kappa_w.svg there. Series: kappa_w (weighted l1,
+RT's norm), kappa_1 (the same norm with all weights 1) and kappa_2 (the spectral value of #91), all of the same
+collocation Jacobian at the same state and grid; the marker shape is the grid. The three norms of a case come from one
+inverse, so they share its rounding: a case whose perturbation test moved kappa_w by 1% or more is not resolved.
+Standard library; the primitives are hp/data_graphs.py.
+
+    git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw   (beside the repository, once)
+    python3 solver/rt/rt_cond_w1_graph.py ../choptuik-large-d-raw/I373-dh170
+"""
+import csv
+import json
+import math
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
+from data_graphs import INK, INK_SOFT, SERIES, SHAPES, Svg, axes, better_hint, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
+
+REPO = "https://github.com/nmoinvaz/choptuik-large-d"
+WIDTH, X, W, H = 1080, 90, 900, 420
+FILES = ("f64.jsonl", "sens.jsonl", "mapped.jsonl")
+SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
+SERIES_OF = (("kappa_w", "κ_w, RT's weighted ℓ¹ norm", SERIES[0]),
+             ("kappa_1", "κ₁, unweighted ℓ¹", SERIES[1]),
+             ("kappa_2", "κ₂, spectral (#91's norm)", SERIES[-1]))
+COLS = ("D", "grid", "L", "state", "origin", "F_rt", "norm_J_w", "norm_inv_w", "kappa_w", "kappa_1", "kappa_2", "kappa_2_91",
+        "kappa_w_perturb_change", "resolved", "sens_min_ratio", "sens_max_ratio", "mu_x0.1", "mu_x10", "phase_x0.1",
+        "phase_x10")
+
+
+def pow10(v):
+    return "10" + str(int(round(v))).translate(SUP)
+
+
+def load(folder, name):
+    p = os.path.join(folder, name)
+    if not os.path.exists(p):
+        return []
+    with open(p) as fh:
+        return [json.loads(line) for line in fh if line.strip()]
+
+
+def ref91(folder):
+    """#91's kappa_2 per (state file, grid): rt_kappa.jsonl (f64 on RT states) and kappa_mp.jsonl (arb on mapped profiles)."""
+    out = {}
+    for name, key in (("rt_kappa.jsonl", "state"), ("kappa_mp.jsonl", "src")):
+        p = os.path.join(folder, "..", "I91-mac", name)
+        if os.path.exists(p):
+            with open(p) as fh:
+                for line in fh:
+                    r = json.loads(line)
+                    out[(os.path.basename(r[key]), tuple(r["grid"]))] = r["kappa"]
+    return out
+
+
+def cases(folder):
+    """One row per (state, grid): the record with the perturbation test if any, the sensitivity from any."""
+    byk = {}
+    old = ref91(folder)
+    for name in FILES:
+        for r in load(folder, name):
+            if r.get("mutate") or r.get("kind") != "f64":
+                continue
+            k = (r["state"], tuple(r["grid"]))
+            row = byk.setdefault(k, {})
+            for key in ("kappa_w_change", "kappa_w_sens"):
+                if key in r:
+                    row[key] = r[key]
+            row.setdefault("rec", r)
+    out = []
+    for (state, grid), row in byk.items():
+        r = row["rec"]
+        s = row.get("kappa_w_sens")
+        ratios = {n: v / s["base"] for n, v in s.items() if n != "base"} if s else {}
+        ch = row.get("kappa_w_change")
+        out.append(dict(
+            D=r["D"], grid=f"{grid[0]}x{grid[1]}", L=r["L"], state=state,
+            origin="mapped hp profile" if r.get("mapped") else "resampled RT solution" if r.get("resampled") else "RT solution",
+            F_rt=r.get("F"), norm_J_w=r["norm_J"], norm_inv_w=r["norm_inv"], kappa_w=r["kappa_w"],
+            kappa_1=r["kappa_1"], kappa_2=r["kappa_2"], kappa_2_91=old.get((state, grid)), kappa_w_perturb_change=ch,
+            resolved=None if ch is None else abs(ch) < 1e-2,
+            sens_min_ratio=min(ratios.values()) if ratios else None,
+            sens_max_ratio=max(ratios.values()) if ratios else None,
+            **{n.replace(" ", "_"): ratios.get(n) for n in ("mu x0.1", "mu x10", "phase x0.1", "phase x10")}))
+    return sorted(out, key=lambda c: (c["D"], c["L"], c["state"]))
+
+
+def arb_rows(folder):
+    out = []
+    for r in load(folder, "arb.jsonl"):
+        if r.get("mutate"):
+            continue
+        at2 = r.get("at_prec2")
+        out.append(dict(D=r["D"], grid=f"{r['grid'][0]}x{r['grid'][1]}", L=r["L"], state=r["state"], prec="/".join(map(str, r["prec"])),
+                        kappa_w=r["kappa_w"], residual_w=r.get("residual_w"), err_bound=r.get("kappa_w_err_bound"),
+                        kappa_w_prec2=at2["kappa_w"] if at2 else None, agreement=r.get("precision_agreement"),
+                        resolved=r.get("resolved"), kappa_2=r.get("kappa_2")))
+    return sorted(out, key=lambda c: (c["D"], c["L"], c["prec"]))
+
+
+def g(v, fmt="%.4g"):
+    return "" if v is None else fmt % v if not isinstance(v, (bool, str)) else str(v)
+
+
+def tables(rows, arb):
+    print("| D | grid | state | RT residual | norm J_w | norm J^-1_w | kappa_w | kappa_1 | kappa_2 | #91 kappa_2 | perturb change | sens ratios |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    for c in rows:
+        sens = "" if c["sens_min_ratio"] is None else f"{c['sens_min_ratio']:.3g} .. {c['sens_max_ratio']:.3g}"
+        print(f"| {c['D']:.4f} | {c['grid']} | {c['origin']} | {g(c['F_rt'], '%.1e')} | {c['norm_J_w']:.4g} | {c['norm_inv_w']:.4g} | "
+              f"{c['kappa_w']:.4g} | {c['kappa_1']:.4g} | {c['kappa_2']:.4g} | {g(c['kappa_2_91'])} | {g(c['kappa_w_perturb_change'], '%.1e')} | {sens} |")
+    if arb:
+        print()
+        print("| D | grid | bits | kappa_w (arb) | residual | error bound | at second precision | agreement | resolved |")
+        print("|---|---|---|---|---|---|---|---|---|")
+        for a in arb:
+            print(f"| {a['D']:.4f} | {a['grid']} | {a['prec']} | {a['kappa_w']:.6g} | {g(a['residual_w'], '%.1e')} | {g(a['err_bound'], '%.1e')} | "
+                  f"{g(a['kappa_w_prec2'], '%.6g')} | {g(a['agreement'], '%.1e')} | {g(a['resolved'])} |")
+
+
+def git_rev():
+    try:
+        return subprocess.check_output(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], text=True).strip()
+    except (subprocess.SubprocessError, OSError):
+        return "?"
+
+
+def sci(v):
+    m, e = f"{v:.1e}".split("e")
+    return f"{m}e{int(e)}"
+
+
+def draw(rows, folder):
+    grids = sorted({c["grid"] for c in rows}, key=lambda s: (int(s.split("x")[0]) * int(s.split("x")[1]), s))
+    shape = {gr: SHAPES[i % len(SHAPES)] for i, gr in enumerate(grids)}
+    ds = sorted({c["D"] for c in rows})
+    vals = [math.log10(c[k]) for c in rows for k, _, _ in SERIES_OF]
+    elo, ehi = math.floor(min(vals)), math.ceil(max(vals)) + 1
+    svg = Svg(WIDTH)
+    svg.text(16, 28, "The RT Jacobian's condition number in RT's weighted ℓ¹ norm, D 4 to 20", size=15, fill=INK, weight="bold")
+    y0 = caption(svg, X, 58, "κ of the collocation Jacobian J at each state and grid, three norms of the same inverse",
+                 "Marker shape is the grid. D 4 and 10 are RT solutions of #91; D 20 is an hp profile mapped onto the grid, not an RT solution.")
+    xm, ym = axes(svg, X, y0, W, H, (ds[0] - 3, ds[-1] + 3), (elo, ehi), "dimension D", "condition number κ (log scale)",
+                  xfmt=lambda v: f"{v:g}", yfmt=pow10)
+    pos = {}
+    for c in rows:
+        for si, (key, lab, col) in enumerate(SERIES_OF):
+            dx = (si - 1) * 0.5 + (grids.index(c["grid"]) - (len(grids) - 1) / 2) * 0.1
+            px, py = xm(c["D"] + dx), ym(math.log10(c[key]))
+            pos[(c["D"], c["grid"], key)] = (px, py)
+            res = {True: "resolved", False: "NOT resolved", None: "no perturbation test"}[c["resolved"]]
+            marker(svg, shape[c["grid"]], px, py, col, f"D {c['D']:.4f}, {c['grid']}, {c['origin']}: {lab} {c[key]:.4g} (kappa_w {res} in f64)")
+    legend(svg, X + W - 8, y0 + 20, [(lab, col) for _, lab, col in SERIES_OF])
+    lx = X + 8
+    for gr in grids:
+        marker(svg, shape[gr], lx + 6, y0 + 16, INK_SOFT, f"grid {gr}")
+        svg.text(lx + 16, y0 + 20, gr, size=11, fill=INK)
+        lx += 16 + 8 * len(gr) + 14
+    top = max((c for c in rows if c["D"] == ds[-1]), key=lambda c: c["kappa_w"])
+    big = max((c for c in rows if c["D"] == 10.0), key=lambda c: c["L"], default=None)
+    if big:
+        px, py = pos[(big["D"], big["grid"], "kappa_w")]
+        callout(svg, px, py, f"D 10 {big['grid']}: κ_w {sci(big['kappa_w'])} against κ₂ {sci(big['kappa_2'])}", dx=-50, dy=60)
+        px, py = pos[(big["D"], big["grid"], "kappa_2")]
+        old = f"; #91 recorded {sci(big['kappa_2_91'])}" if big["kappa_2_91"] else ""
+        callout(svg, px, py, f"f64 rounding of an unresolved inverse{old}", dx=-50, dy=40)
+    if top is not big:
+        px, py = pos[(top["D"], top["grid"], "kappa_w")]
+        callout(svg, px, py, f"D {top['D']:.2f} {top['grid']}: κ_w {sci(top['kappa_w'])}", dx=-40, dy=-40)
+    better_hint(svg, X, y0, W, H, where="right", label="better conditioned", reverse=True)
+    warn = ["κ₁ and κ₂ at D 10 are f64 rounding of an unresolved inverse, as in #91; κ_w there moved less than 1% under a 1.1e-16 perturbation",
+            "weights on μ and the phase row are conventions of this code"]
+    height = footnote(svg, [f"solver/rt/rt_cond_w1.py {git_rev()}, f64 full inverse", "states: raw I91-mac, hp profiles; I373-dh170"],
+                      "dh170-fedora, " + host_specs(), warn, y0 + H + 56, REPO)
+    with open(os.path.join(folder, "kappa_w.svg"), "w") as fh:
+        fh.write(svg.finish(height))
+
+
+def main():
+    folder = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "..", "..", "..", "choptuik-large-d-raw", "I373-dh170")
+    rows, arb = cases(folder), arb_rows(folder)
+    if not rows:
+        sys.exit(f"no f64 records in {folder}")
+    tables(rows, arb)
+    with open(os.path.join(folder, "kappa_w.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(COLS)
+        for c in rows:
+            w.writerow([c[k] for k in COLS])
+    if arb:
+        with open(os.path.join(folder, "kappa_w_arb.csv"), "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(arb[0]))
+            w.writeheader()
+            w.writerows(arb)
+    draw(rows, folder)
+    print(f"wrote kappa_w.csv, kappa_w.svg{' and kappa_w_arb.csv' if arb else ''} in {folder}")
+
+
+if __name__ == "__main__":
+    main()
