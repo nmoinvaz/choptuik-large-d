@@ -1,0 +1,513 @@
+#!/usr/bin/env python3
+"""detla: deterministic replacements for the platform-dependent numerical calls of the certificates (#1159, step 2).
+
+The certificates take float64 choices from LAPACK, BLAS and libm (a QR basis, an inverse, a Perron vector, a pivot order,
+an angle) and call python-flint's `sin`, `cos` and `exp` on balls. Their enclosures are rigorous for any choice, but the
+numbers differ between platforms: LAPACK and BLAS by library, and FLINT's `sin`, `cos` and complex `exp` of a ball of radius
+1e-5 or more between arm64 and x86-64 (audit_1159.sh and flint_probe.py; python-flint 0.9.0, FLINT 3.6.0). What agrees on
+every platform tested (Linux and Windows x86-64, macOS arm64) is FLINT's `sin`, `cos`, `exp`, `atan`, `log` of an *exact*
+argument (800 blocks of 500 arguments at 128 to 1024 bits) and its integer-based `+ - * /`, `sqrt`, `union`. Everything here is
+built from those, in fixed precision, so the results are the same bits on every platform that runs the same FLINT.
+
+Provided (only what the certified paths call; see the step-2 criteria on the issue for the sites):
+    sin(x), cos(x), sincos(x), exp(x)    arb ball -> arb ball
+    cexp(z)                              acb ball -> acb ball
+    qr_mid, norms_mid, argsort_stable    float64 arrays
+    perron_mid                           the Perron pair of a positive matrix
+    acos_mid                             float -> float
+    inv_mid, solve_mid, matmul_mid       float64 or complex128 arrays
+
+Rounding rules. The array helpers convert each float64 or complex128 entry to a ball exactly, compute in `WORKPREC` = 212 bits,
+and return the midpoint of each result rounded to the nearest float64 (`float()`, ties to even). `matmul_mid` is exactly
+that: each entry is the correctly rounded value of the exact dot product (the 106-bit products and their sums are exact at 212
+bits for up to 2**50 terms). `norms_mid` is the nearest float64 to the exact 2-norm up to the 212-bit square root.
+
+Ball functions. Let x = [m +- r], `m` its exact midpoint and `rho` an exact upper bound of r (python-flint's `rad()` of a ball
+is exact), and write x = m + delta with |delta| <= rho. Only exact-argument evaluations enter, at the caller's precision.
+  sin(m + delta) = sin m cos delta + cos m sin delta,  cos(m + delta) = cos m cos delta - sin m sin delta.
+  For rho <= pi/2: cos is even and decreasing on [0, pi], so cos delta lies in [cos rho, 1]; sin is odd and increasing on
+  [-pi/2, pi/2], so sin delta lies in [-sin rho, sin rho]. (We use rho < 1.5 < pi/2; above that, [-1, 1] for both results.)
+  The two enclosures multiply by the exact numbers sin m, cos m: the result is a valid ball. As a derivative statement: on
+  the ball sup|sin'| = sup|cos| <= |cos m| cos rho + |sin m| sin rho <= 1, and the enclosure width is 2 |cos m| sin rho +
+  |sin m| (1 - cos rho), which is within O(rho**2) of the width 2 rho sup|f'| of the mean-value enclosure. The box [cos rho, 1] x
+  [-sin rho, sin rho] contains the arc of the unit circle that (cos delta, sin delta) traces, so the product treats the two as
+  independent: that costs |sin m| (1 - cos rho) <= rho**2/2 in sin and the same in cos. Worst case against arb's own radius:
+  cos near its maximum, m = rho/2, where the box gives rho**2/2 + 2 m rho against the true (m + rho)**2/2, a ratio of 4/3.
+  exp(m + delta) = exp m exp delta and exp is increasing, so exp delta lies in [exp(-rho), exp rho]; sup exp' = exp(m + rho).
+  Complex: exp(a + i b) = exp(a) (cos b + i sin b) on the rectangle a in A, b in B. a and b vary independently, so the real
+  part exp(a) cos b and the imaginary part exp(a) sin b are the products of the independent ranges: the enclosure by `exp`
+  of A and `sincos` of B is the interval product, exact for the rectangle up to the O(rho**2) of sincos; |exp'(z)| = exp(a).
+
+Self-test (`python3 detla.py --selftest`, exit 0 if every check passes and every mutation fails; `--record` rewrites
+`data/detla_vectors.json`, the hex bits of every helper on fixed inputs, which the self-test compares on each platform).
+"""
+import ast
+import json
+import os
+import random
+import sys
+from fractions import Fraction
+
+import numpy as np
+from flint import acb, acb_mat, arb, arb_mat, ctx
+
+__all__ = ["sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid", "argsort_stable", "perron_mid", "acos_mid",
+           "inv_mid", "solve_mid", "matmul_mid"]
+
+WORKPREC = 212
+HERE = os.path.dirname(os.path.abspath(__file__))
+VECTORS = os.path.join(HERE, "data", "detla_vectors.json")
+_MUT = None                    # a mutation switch for the self-test controls (never set outside it)
+
+
+class _Prec:
+    """run a block at WORKPREC and restore the caller's precision"""
+    def __enter__(self):
+        self.p = ctx.prec
+        ctx.prec = WORKPREC
+
+    def __exit__(self, *a):
+        ctx.prec = self.p
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# balls
+
+def _mid_rho(x):
+    return arb(x.mid()), arb(x.rad())
+
+
+def sincos(x):
+    """(sin x, cos x) of an arb ball x, from exact-argument evaluations only (module docstring)"""
+    m, rho = _mid_rho(x)
+    s0, c0 = m.sin(), m.cos()
+    if rho == 0:
+        return s0, c0
+    if not rho < arb("1.5"):
+        return arb(0, 1), arb(0, 1)
+    cr, sr = rho.cos(), rho.sin()
+    lo = (sr if _MUT == "wrong_cos" else cr)                 # the lower end of cos delta
+    cosd = lo.union(arb(1))
+    sind = arb(0) if _MUT == "no_sin" else arb(0, sr.upper())
+    return s0 * cosd + c0 * sind, c0 * cosd - s0 * sind
+
+
+def sin(x):
+    return sincos(x)[0]
+
+
+def cos(x):
+    return sincos(x)[1]
+
+
+def exp(x):
+    """exp x of an arb ball, from exact-argument evaluations only"""
+    m, rho = _mid_rho(x)
+    e0 = m.exp()
+    if rho == 0:
+        return e0
+    return e0 * (-rho).exp().union(rho.exp())
+
+
+def cexp(z):
+    """exp z of an acb ball z = a + i b: exp(a) (cos b + i sin b)"""
+    s, c = sincos(z.imag)
+    e = exp(z.real)
+    return acb(e * c, e * s)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# arrays
+
+def _to_ball(v):
+    return acb(complex(v)) if np.iscomplexobj(v) else arb(float(v))
+
+
+def _mat(a, cplx):
+    a = np.asarray(a)
+    rows = [[acb(complex(v)) if cplx else arb(float(v)) for v in row] for row in a]
+    return (acb_mat if cplx else arb_mat)(rows)
+
+
+def _flt(z, cplx):
+    return complex(float(z.real.mid()), float(z.imag.mid())) if cplx else float(z.mid())
+
+
+def _unmat(M, cplx):
+    out = np.array([[_flt(M[i, j], cplx) for j in range(M.ncols())] for i in range(M.nrows())])
+    return out
+
+
+def qr_mid(a):
+    """(Q, R), reduced, of a 2-D float64 or complex128 array with at least as many rows as columns: Gram-Schmidt with one
+    reorthogonalization at 212 bits, R with a positive real diagonal. Raises ValueError if a column is numerically dependent
+    on the earlier ones."""
+    a = np.asarray(a)
+    if a.ndim != 2 or a.shape[0] < a.shape[1]:
+        raise ValueError("qr_mid: a tall or square 2-D array")
+    m, n = a.shape
+    cplx = np.iscomplexobj(a)
+    with _Prec():
+        cols = [[acb(complex(a[i, j])) for i in range(m)] for j in range(n)]
+        Q, R = [], [[acb(0)] * n for _ in range(n)]
+        for j in range(n):
+            v = list(cols[j])
+            for _ in range(2):
+                for i, q in enumerate(Q):
+                    h = sum((q[k].conjugate() * v[k] for k in range(m)), acb(0))
+                    R[i][j] = R[i][j] + h
+                    v = [v[k] - h * q[k] for k in range(m)]
+            nrm = sum((x.real * x.real + x.imag * x.imag for x in v), arb(0)).sqrt()
+            if not nrm > arb("1e-150"):
+                raise ValueError("qr_mid: a column is numerically dependent on the earlier ones")
+            R[j][j] = acb(nrm)
+            Q.append([x / nrm for x in v])
+        Qn = np.array([[_flt(Q[j][i], True) for j in range(n)] for i in range(m)])
+        Rn = np.array([[_flt(R[i][j], True) for j in range(n)] for i in range(n)])
+    return (Qn, Rn) if cplx else (Qn.real.copy(), Rn.real.copy())
+
+
+def norms_mid(a):
+    """the 2-norm of each column of a 2-D float64 or complex128 array, nearest float64 to the exact value"""
+    a = np.asarray(a)
+    if a.ndim != 2:
+        raise ValueError("norms_mid: a 2-D array")
+    out = []
+    with _Prec():
+        for j in range(a.shape[1]):
+            s = arb(0)
+            for i in range(a.shape[0]):
+                v = complex(a[i, j])
+                s += arb(v.real) * arb(v.real) + arb(v.imag) * arb(v.imag)
+            out.append(float(s.sqrt().mid()))
+    return np.array(out)
+
+
+def argsort_stable(a):
+    """the indices that sort a 1-D float64 array ascending, ties by index (a stable sort); NaN is refused"""
+    a = np.asarray(a)
+    if a.ndim != 1 or np.isnan(a).any():
+        raise ValueError("argsort_stable: a 1-D array without NaN")
+    return np.array(sorted(range(len(a)), key=lambda i: (float(a[i]), i)), dtype=np.intp)
+
+
+def perron_mid(a):
+    """(lambda, v) for a real square matrix with positive entries: the dominant eigenvalue and its positive unit 2-norm
+    eigenvector, by power iteration on midpoints at 212 bits until the vector moves by less than 1e-45"""
+    a = np.asarray(a)
+    if a.ndim != 2 or a.shape[0] != a.shape[1] or np.iscomplexobj(a) or not (a > 0).all():
+        raise ValueError("perron_mid: a real square matrix with positive entries")
+    n = a.shape[0]
+    with _Prec():
+        L = arb_mat([[arb(float(a[i, j])) for j in range(n)] for i in range(n)])
+        v = arb_mat([[arb(1)] for _ in range(n)])
+        for it in range(200000):
+            w = L * v
+            nrm = sum((w[i, 0] * w[i, 0] for i in range(n)), arb(0)).sqrt()
+            w = arb_mat([[arb((w[i, 0] / nrm).mid())] for i in range(n)])
+            d = max(float(abs(w[i, 0] - v[i, 0]).mid()) for i in range(n))
+            v = w
+            if d < 1e-45:
+                break
+        else:
+            raise ValueError("perron_mid: no convergence")
+        Lv = L * v
+        lam = sum((v[i, 0] * Lv[i, 0] for i in range(n)), arb(0))
+        return float(lam.mid()), np.array([float(v[i, 0].mid()) for i in range(n)])
+
+
+def acos_mid(x):
+    """acos of a float64, nearest float64 to the exact value"""
+    with _Prec():
+        return float(arb(float(x)).acos().mid())
+
+
+def inv_mid(a):
+    """the inverse of a square float64 or complex128 array, entries nearest float64 to the exact inverse; ZeroDivisionError if
+    the matrix is singular at 212 bits"""
+    a = np.asarray(a)
+    cplx = np.iscomplexobj(a)
+    with _Prec():
+        return _unmat(_mat(a, cplx).inv(), cplx)
+
+
+def solve_mid(a, b):
+    """x with a x = b for a square float64 or complex128 array a and an array b (1-D or 2-D)"""
+    a, b = np.asarray(a), np.asarray(b)
+    cplx = np.iscomplexobj(a) or np.iscomplexobj(b)
+    one = b.ndim == 1
+    b2 = b.reshape(-1, 1) if one else b
+    with _Prec():
+        x = _unmat(_mat(a, cplx).solve(_mat(b2, cplx)), cplx)
+    return x.reshape(-1) if one else x
+
+
+def matmul_mid(a, b):
+    """a @ b for float64 or complex128 arrays (1-D or 2-D), each entry the correctly rounded exact dot product"""
+    a, b = np.asarray(a), np.asarray(b)
+    cplx = np.iscomplexobj(a) or np.iscomplexobj(b)
+    a2 = a.reshape(1, -1) if a.ndim == 1 else a
+    b2 = b.reshape(-1, 1) if b.ndim == 1 else b
+    with _Prec():
+        P = _mat(a2, cplx) * _mat(b2, cplx)
+        out = _unmat(P, cplx)
+    if a.ndim == 1 and b.ndim == 1:
+        return out[0, 0]
+    if a.ndim == 1:
+        return out.reshape(-1)
+    if b.ndim == 1:
+        return out.reshape(-1)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# self-test
+
+def _hexf(x):
+    x = complex(x)
+    return x.real.hex() if x.imag == 0 else (x.real.hex(), x.imag.hex())
+
+
+def _vector_inputs():
+    """fixed inputs, built by exact operations only (no libm): the arrays and balls on which the helpers' hex bits are stored"""
+    rng = random.Random(20261203)
+    def fl(k=1):
+        return [rng.choice((-1, 1)) * (1 + rng.random()) * 2.0 ** rng.randint(-12, 3) for _ in range(k)]
+    A = np.array([fl(6) for _ in range(6)])
+    Ac = np.array([[complex(*fl(2)) for _ in range(5)] for _ in range(6)])
+    P = np.array([[abs(v) + 1e-3 for v in fl(6)] for _ in range(6)])
+    balls = []
+    for c in (fl(1)[0] * 4, 0.3, 1.7, 12.25, -0.5, 0.001):
+        for rr in (0.0, 1e-30, 1e-5, 1e-3, 1e-1):
+            balls.append((float(c), rr))
+    return A, Ac, P, balls
+
+
+def _vectors():
+    A, Ac, P, balls = _vector_inputs_cached()
+    out = {}
+    ctx.prec = 256
+    for nm, f in (("sin", sin), ("cos", cos), ("exp", exp)):
+        out[nm] = [[str(m), str(e)] for m, e in (v.mid().man_exp() for v in (f(arb(arb(c).mid(), arb(r))) for c, r in balls))]
+        out[nm + "_rad"] = [[str(m), str(e)] for m, e in (v.rad().mid().man_exp() if v.rad() != 0 else (0, 0)
+                                                           for v in (f(arb(arb(c).mid(), arb(r))) for c, r in balls))]
+    z = [cexp(acb(arb(arb(c).mid(), arb(r)), arb(arb("0.456").mid(), arb(r)))) for c, r in balls]
+    out["cexp"] = [[str(w.real.mid().man_exp()[0]), str(w.real.mid().man_exp()[1]), str(w.imag.mid().man_exp()[0]),
+                    str(w.imag.mid().man_exp()[1])] for w in z]
+    Q, R = qr_mid(A); out["qr"] = [[_hexf(v) for v in Q.reshape(-1)], [_hexf(v) for v in R.reshape(-1)]]
+    Q, R = qr_mid(Ac); out["qr_c"] = [[_hexf(v) for v in Q.reshape(-1)], [_hexf(v) for v in R.reshape(-1)]]
+    out["norms"] = [_hexf(v) for v in norms_mid(Ac)]
+    out["argsort"] = [int(i) for i in argsort_stable(np.array([1.0, 0.5, 0.5, -2.0, 0.5, 3.0, -2.0]))]
+    lam, v = perron_mid(P); out["perron"] = [_hexf(lam)] + [_hexf(x) for x in v]
+    out["acos"] = [_hexf(acos_mid(x)) for x in (0.3, -0.5, 0.999, 0.001, 0.92)]
+    out["inv"] = [_hexf(x) for x in inv_mid(A).reshape(-1)]
+    out["solve"] = [_hexf(x) for x in solve_mid(A, A[:, 0] + A[:, 1])]
+    out["matmul"] = [_hexf(x) for x in matmul_mid(A, A.T).reshape(-1)] + [_hexf(x) for x in matmul_mid(Ac.T, Ac).reshape(-1)]
+    return out
+
+
+_VI = None
+
+
+def _vector_inputs_cached():
+    global _VI
+    if _VI is None:
+        _VI = _vector_inputs()
+    return _VI
+
+
+def _mpf(x):
+    import mpmath as mp
+    m, e = x.mid().man_exp()
+    return mp.mpf(int(m)) * mp.mpf(2) ** int(e)
+
+
+def _inside(ball, val):
+    r = _mpf(ball.rad())
+    return _mpf(ball) - r <= val <= _mpf(ball) + r
+
+
+def _count_outside(n_per, mutation=None):
+    """points of random balls that fall outside the ball returned by sin, cos, exp (against mpmath at 1200 bits)"""
+    import mpmath as mp
+    global _MUT
+    _MUT = mutation
+    mp.mp.prec = 1200
+    rng = random.Random(7)
+    bad = tot = 0
+    try:
+        for prec in (256, 320):
+            ctx.prec = prec
+            for c in ("-3.7", "-0.5", "0.001", "0.3", "0.9", "1.7", "3.14", "12.25", "100.3"):
+                for rs in ("1e-77", "1e-30", "1e-10", "1e-5", "1e-3", "1e-1"):
+                    x = arb(arb(c).mid(), arb(rs))
+                    s_d, c_d = sincos(x)
+                    e_d = exp(x)
+                    for _ in range(n_per):
+                        t = _mpf(x) + (2 * mp.mpf(rng.random()) - 1) * _mpf(arb(rs))
+                        for ball, val in ((s_d, mp.sin(t)), (c_d, mp.cos(t)), (e_d, mp.exp(t))):
+                            tot += 1
+                            bad += not _inside(ball, val)
+    finally:
+        _MUT = None
+    return bad, tot
+
+
+def _tightness(mutation=None):
+    """the largest radius ratio ours/arb's over balls of radius 1e-30 to 1e-1, and over the arc's xi on 600 (t0, h) pairs"""
+    global _MUT
+    _MUT = mutation
+    try:
+        ctx.prec = 256
+        worst = 0.0
+        for c in ("-3.7", "-0.5", "0.001", "0.3", "0.9", "1.7", "3.14", "12.25", "100.3"):
+            for rs in ("1e-30", "1e-10", "1e-5", "1e-3", "1e-1"):
+                x = arb(arb(c).mid(), arb(rs))
+                s_d, c_d = sincos(x)
+                for d, a in ((s_d, x.sin()), (c_d, x.cos()), (exp(x), x.exp())):
+                    if a.rad() != 0:
+                        worst = max(worst, float(d.rad() / a.rad()))
+        I = acb(0, 1)
+        phi0 = arb(3) * arb.pi() / 8
+        r1 = arb("0.2")
+        q = 2.0 ** -30
+        arc = 0.0
+        for k in range(0, 200):
+            t0 = round(k / 200 / q) * q
+            for h in (1.65e-3, 4.78e-3, 2.65e-2):
+                hs = round(h / q) * q
+                T = acb(t0) + acb(arb(hs / 2, hs / 2))
+                z = I * phi0 * (1 - T)
+                xa, xd = acb(r1) * z.exp(), acb(r1) * cexp(z)
+                arc = max(arc, float(max(xd.real.rad(), xd.imag.rad()) / max(xa.real.rad(), xa.imag.rad())))
+        return worst, arc
+    finally:
+        _MUT = None
+
+
+def _bounds_hold(mutation=None):
+    """the intermediate bounds of the derivation at 10**4 points: cos delta in [cos rho, 1], |sin delta| <= sin rho, exp delta
+    in [exp(-rho), exp(rho)]; True if all hold"""
+    import mpmath as mp
+    mp.mp.prec = 300
+    rng = random.Random(3)
+    for _ in range(10000):
+        rho = mp.mpf(rng.random()) * mp.mpf("1.45")
+        d = (2 * mp.mpf(rng.random()) - 1) * rho
+        lo = mp.sin(rho) if mutation == "wrong_cos" else mp.cos(rho)
+        if not (lo <= mp.cos(d) <= 1 and abs(mp.sin(d)) <= mp.sin(rho) and mp.exp(-rho) <= mp.exp(d) <= mp.exp(rho)):
+            return False
+    return True
+
+
+def selftest():
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        ok &= bool(cond)
+        print(f"{'ok  ' if cond else 'FAIL'} {name}")
+
+    # D1: the derivation's bounds, and the control
+    check("D1 the bounds of the derivation hold at 10^4 points", _bounds_hold())
+    check("D1 control: with cos rho replaced by sin rho in the lower end the bound check fails", not _bounds_hold("wrong_cos"))
+    # D2: soundness
+    bad, tot = _count_outside(100)
+    check(f"D2 soundness: {bad} of {tot} points outside the ball of sin, cos, exp ({tot // 3} per function)", bad == 0 and tot // 3 >= 10000)
+    bad_m, tot_m = _count_outside(100, "no_sin")
+    check(f"D2 control: dropping the sin delta term puts {bad_m} of {tot_m} points outside", bad_m > 0)
+    # D3: tightness
+    worst, arc = _tightness()
+    check(f"D3 tightness: worst ratio {worst:.3f} (bound 1.4) and {arc:.4f} on the arc's xi (bound 1.05)", worst <= 1.4 and arc <= 1.05)
+    w2, a2 = _tightness("wrong_cos")
+    check(f"D3 control: the bound cos delta in [sin rho, 1] gives ratio {w2:.1e} and {a2:.1e}", w2 > 1.4 and a2 > 1.05)
+    # D4: determinism and the stored vectors
+    v1, v2 = _vectors(), _vectors()
+    check("D4 two evaluations of every helper agree", v1 == v2)
+    if os.path.exists(VECTORS):
+        stored = json.load(open(VECTORS))
+        same = stored == json.loads(json.dumps(v1))
+        check("D4 the stored vectors (data/detla_vectors.json) are reproduced bit for bit", same)
+        mutated = json.loads(json.dumps(v1))
+        h = mutated["inv"][0]
+        mutated["inv"][0] = float.hex(float.fromhex(h) * (1 + 2.0 ** -52))
+        check("D4 control: one ulp changed in one stored vector no longer matches", stored != mutated)
+        s0 = json.loads(json.dumps(v1))
+        s0["sin"][0][0] = str(int(s0["sin"][0][0]) + 1)
+        check("D4 control: one unit changed in the mantissa of sin m no longer matches", stored != s0)
+    else:
+        check("D4 the stored vectors exist (run --record on the reference platform)", False)
+    # D5: agreement with numpy where numpy is right
+    rng = np.random.default_rng(5)
+    A = rng.normal(size=(8, 8)); Ac = rng.normal(size=(8, 6)) + 1j * rng.normal(size=(8, 6))
+    Q, R = qr_mid(Ac)
+    check("D5 qr_mid: |QR - A| and |Q^H Q - I| below 1e-14, R diagonal positive",
+          abs(Q @ R - Ac).max() < 1e-14 and abs(Q.conj().T @ Q - np.eye(6)).max() < 1e-14 and (np.diag(R).real > 0).all())
+    Pm = np.abs(rng.normal(size=(9, 9))) + 1e-12
+    lam, v = perron_mid(Pm)
+    w0, V0 = np.linalg.eig(Pm); i0 = int(np.argmax(w0.real)); u0 = np.abs(V0[:, i0].real); u0 = u0 / np.linalg.norm(u0)
+    check("D5 perron_mid against eig to 1e-14, positive unit vector", abs(lam - w0.real.max()) < 1e-13 and abs(v - u0).max() < 1e-14
+          and (v > 0).all() and abs(np.linalg.norm(v) - 1) < 1e-15)
+    check("D5 inv_mid and solve_mid by the residual", abs(inv_mid(A) @ A - np.eye(8)).max() < 1e-12
+          and abs(A @ solve_mid(A, A[:, 0] + A[:, 1]) - (A[:, 0] + A[:, 1])).max() < 1e-12)
+    ex = []
+    for j in range(Ac.shape[1]):
+        s = sum(Fraction(Ac[i, j].real) ** 2 + Fraction(Ac[i, j].imag) ** 2 for i in range(Ac.shape[0]))
+        import mpmath as mp
+        mp.mp.prec = 400
+        ex.append(float(mp.sqrt(mp.mpf(s.numerator) / mp.mpf(s.denominator))))
+    check("D5 norms_mid is the correctly rounded exact norm", list(norms_mid(Ac)) == ex)
+    x = np.array([1.0, 0.5, 0.5, -2.0, 0.5, 3.0, -2.0, 0.5])
+    check("D5 argsort_stable equals a stable sort, ties by index", list(argsort_stable(x)) == list(np.argsort(x, kind="stable")))
+    B = rng.normal(size=(8, 8))
+    got = matmul_mid(A, B)
+    want = np.array([[float(sum(Fraction(A[i, k]) * Fraction(B[k, j]) for k in range(8))) for j in range(8)] for i in range(8)])
+    check("D5 matmul_mid is the correctly rounded exact product", (got == want).all())
+    check("D5 acos_mid is the nearest float64 to acos", all(acos_mid(t) == float(__import__("mpmath").acos(__import__("mpmath").mpf(t)))
+                                                            for t in (0.3, -0.5, 0.999, 0.001)))
+    check("D5 control: a planted wrong sign (R -> -R) breaks the positive-diagonal check", not (np.diag(-R).real > 0).all())
+    swapped = list(np.argsort(x, kind="stable"))
+    t = [k for k in range(len(x) - 1) if x[swapped[k]] == x[swapped[k + 1]]][0]
+    swapped[t], swapped[t + 1] = swapped[t + 1], swapped[t]
+    check("D5 control: a swapped tie is not the stable order", swapped != list(argsort_stable(x)))
+    # D6: scope
+    src = open(os.path.abspath(__file__), encoding="utf-8").read()
+
+    def static_problems(text):
+        tree = ast.parse(text)
+        mods = set()
+        for n in ast.walk(tree):
+            if isinstance(n, ast.Import):
+                mods |= {a.name for a in n.names}
+            elif isinstance(n, ast.ImportFrom):
+                mods.add(n.module)
+        helpers = ast.parse(text[:text.index("# self-test")])
+        attrs = {n.attr for n in ast.walk(helpers) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)
+                 and n.value.id == "np" and n.attr in ("linalg", "sin", "cos", "exp", "log", "sqrt", "dot", "matmul", "einsum", "arccos")}
+        return (mods & {"scipy", "math", "cmath", "numpy.linalg"}) | {"np." + a for a in attrs}
+
+    check("D6 no import of scipy, math, cmath or numpy.linalg, and no numpy.linalg or transcendental in the helpers",
+          not static_problems(src))
+    check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid",
+                                                              "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid",
+                                                              "matmul_mid"} and all(callable(globals()[n]) for n in __all__))
+    check("D6 control: an added import of numpy.linalg is found", "numpy.linalg" in static_problems(src + "\nimport numpy.linalg\n"))
+    marker = "# self-test"
+    check("D6 control: an added np.linalg call in the helpers is found",
+          "np.linalg" in static_problems(src.replace(marker, "_x = np.linalg.inv\n\n" + marker, 1)))
+    print("SELFTEST " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+def record():
+    json.dump(json.loads(json.dumps(_vectors())), open(VECTORS, "w", newline="\n"), indent=1, sort_keys=True)
+    print("wrote", VECTORS)
+    return 0
+
+
+if __name__ == "__main__":
+    if "--record" in sys.argv:
+        sys.exit(record())
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
+    print(__doc__)
