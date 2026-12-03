@@ -7,6 +7,7 @@ each value stays its own file (AGENTS.md, one place per fact); this index gather
 Sources:
 - hp/data/delta_all.csv: Delta of the l = 0 scalar field, one best row per D (value = the sum of its parts);
 - hp/data/delta_dd_lowD.csv: gamma at low D, per M (rows with a gamma);
+- hp/data/gamma_tau_lowD.csv: gamma on the tau-mapped grid, per M' (err = the change from the next lower M');
 - hp/data/gamma_published_compare.csv: our gamma (and other quantities) beside published ones (the 'ours' column);
 - matter/published_compare.csv: other matter models beside published values (the 'ours' column);
 - matter/ell1_best.csv: the l = 1 multiplet's lambda_1 and Delta per D;
@@ -56,6 +57,16 @@ def gamma_lowd():
                    source=f"hp/data/delta_dd_lowD.csv ({r.get('source', '')})")
 
 
+def gamma_tau():
+    for r in rd("hp/data/gamma_tau_lowD.csv"):
+        ch = num(r.get("gamma_change_from_lower_Mp"))
+        yield dict(quantity="gamma", model="l0 scalar field", D=r["D"],
+                   params=f"M'={r['Mp']}, tau map s0={r['map_s0']}, L={r['map_L']}", value=r["gamma"],
+                   err="" if ch is None else repr(abs(ch)), err_kind="" if ch is None else "dM'",
+                   status="numerical evidence", method="tau-mapped grid, matched determinant",
+                   source=f"hp/data/gamma_tau_lowD.csv ({r['source']})")
+
+
 def gamma_published():
     for r in rd("hp/data/gamma_published_compare.csv"):
         if num(r.get("ours")) is None:
@@ -100,7 +111,8 @@ def main():
     out = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--out=")), os.path.join(HERE, "all_values.csv"))
     rows = []
     n = {}
-    for name, gen in (("Delta l0", delta_l0), ("gamma lowD", gamma_lowd), ("gamma published", gamma_published),
+    for name, gen in (("Delta l0", delta_l0), ("gamma lowD", gamma_lowd), ("gamma tau", gamma_tau),
+                      ("gamma published", gamma_published),
                       ("matter", matter_published), ("l = 1", ell1), ("zeros", named)):
         k = 0
         for r in gen():
