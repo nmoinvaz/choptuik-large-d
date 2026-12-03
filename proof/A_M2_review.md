@@ -288,7 +288,9 @@ From `solver/proof/`, on the Mac, under `nice -n 10`, at most four processes.
 | `certify_M_recheck.py data/A_M2_box_M5_1e-10.json [--mutate]` | pass with the same margins [fail, exit 1], the log identical | yes |
 | `certify_M2.py d2check --box=<the rerun> --fd=data/A_M2_fd_M5.json` | pass, worst ratio 2.64×10⁻⁷ | yes |
 
-Also checked: the SHA-256 prefix of fixed_point_M.py is 589e5a810bc50289, as recorded; the trusted base files
+Also checked: the SHA-256 prefix of fixed_point_M.py is 589e5a810bc50289, as recorded (the file at the time of this review; the input
+guards of #1155 changed it to 2db81976f88a795c, and the stored boxes carry the new hash with a `hash_note`: a guard-only change,
+reviewed independently at 79fe3026, with dh370's rerun in raw `I1155-dh370/final`); the trusted base files
 (validated_int.py, lemma6_common.py, certify_M_lohner.py, certify_M_sys.py, certify_M.py, fixed_point_M.py) are
 unchanged on the branch against main; the saved ball strings contain the balls when read back at 256 and 768 bits
 (20 000 random balls, no failure; `review_M2_misc.py`, which also checks the box radii and the Cauchy bidisc, and whose
