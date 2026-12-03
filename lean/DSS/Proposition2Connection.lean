@@ -22,8 +22,8 @@ loc₁(t) = ₂F₁(a, b; σ + 1; 1 − t) and loc₂(t) = (1 − t)^(−σ) ₂
 4. for α = (1 + s)/2, β = (2 + s)/2, κ = (n + 1)/2 and Im s ≠ 0, the same with the coefficient C(n, s) of
    (1 − t)^(n/2−1−s) (`lightcone_connection`), and for y = x ₂F₁(α, β; κ; x²) near x = 1⁻ (`lightcone_connection_y`).
 
-So the hypothesis of `lightcone_coeff_unique` holds. Not proved: the first coefficient A (Gauss's sum,
-DLMF 15.8.4 gives Γ(c)Γ(−σ)/(Γ(c − a)Γ(c − b))), which Proposition 2 does not use.
+So the hypothesis of `lightcone_coeff_unique` holds. The first coefficient A = Γ(c)Γ(−σ)/(Γ(c − a)Γ(c − b)), which
+Proposition 2 does not use, is proved in `Proposition2Gauss` (`connection_full`).
 
 The route is the classical one: Cramer's rule with the Wronskian of the local solutions, and the coefficient from the
 limit rather than from Gauss's sum. Only its proof in Lean is done here.
