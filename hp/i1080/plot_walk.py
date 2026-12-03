@@ -18,7 +18,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
-from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, footnote, legend, marker  # noqa: E402
+from data_graphs import (INK, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, dodge_markers,  # noqa: E402
+                         footnote, legend, marker)
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 WIDTH = 1080
@@ -77,14 +78,17 @@ def draw(rows, o):
     better_hint(svg, X, y, W, h, "right", reverse=True, label="converged")
     print(f"walk {o['label']}: {n} rows")
     print(f"{'it':>3} {'A':>18} {'wf':>18} {'|step|':>10} {'dist':>10} {'|R1|':>10}")
-    for name, color, shape, ser in series1:
-        pts = [(xmap(i), ym(math.log10(v))) for i, v in zip(its, ser) if v > 0]
+    # a Newton step near the target equals the distance from it, so the two series sit on one point: dodge the markers
+    where = {k: {i: (xmap(i), ym(math.log10(v))) for i, v in zip(its, ser) if v > 0} for k, (_, _, _, ser) in enumerate(series1)}
+    dodged = dodge_markers(where, step=9.0)
+    for k, (name, color, shape, ser) in enumerate(series1):
+        pts = [where[k][i] for i in its if i in where[k]]
         if len(pts) > 1:
             svg.add(f'<polyline points="{" ".join(f"{a:.1f},{b:.1f}" for a, b in pts)}" fill="none" stroke="{color}" '
                     f'stroke-width="1.5" opacity="0.6"/>')
         for i, v in zip(its, ser):
             if v > 0:
-                marker(svg, shape, xmap(i), ym(math.log10(v)), color, f"iteration {i}: {name} {v:.3e}")
+                marker(svg, shape, *dodged[k][i], color, f"iteration {i}: {name} {v:.3e}")
     for k, r in enumerate(rows):
         print(f"{r['it']:>3} {r['A']:18.12f} {r['wf']:18.12f} {step[k]:10.3e} {dist[k] if dist else float('nan'):10.3e} "
               f"{rabs[k]:10.3e}")
