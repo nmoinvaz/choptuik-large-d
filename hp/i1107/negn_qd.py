@@ -20,6 +20,7 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
     python3 negn_qd.py solve OUT --state STATE.npz [--ref state | --series S.json] [--mutate ...]   # C3, C5
     python3 negn_qd.py lift OUT --state ROOT.npz [--mutate ddcentre]   # C4: the Jacobian's smallest singular values
     python3 negn_qd.py cols --state STATE.npz [--cols 0,12,...]  # single Jacobian columns: finite, and their size
+    python3 negn_qd.py chordtest --equil both                     # Chord on a planted scaled problem (control: none)
     python3 negn_qd.py setup OUT --state A.npz,B.npz [geometry]  # a march folder: config.json and the start states
     python3 negn_qd.py march OUT --src start --e_stop -0.065 [--series S.json --de 2.5e-4 --turn --tag march]
 
@@ -358,7 +359,8 @@ def cmd_solve(a):
         z1, nF, d0 = z, float(np.max(np.abs(F0[0] + F0[1]))), mp.mpf(a.ref) if a.ref not in (None, "state") else d0
     else:
         jac = Jac(prob, a.procs, rel=a.jstep)
-        z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it)(z, e)
+        z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil,
+                             jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
         jac.close()
         save_mix(a.out, a.tag, 0, 0, z1, e, prob.kr, prob.xm2)
     F, dg = prob.residual(z1, e, diag=True)
@@ -418,6 +420,32 @@ def cmd_lift(a):
     sys.exit(0 if ok else 1)
 
 
+# ---- the Chord on a planted linear problem ---------------------------------------------------------------------------
+def cmd_chordtest(a):
+    """A z = b with A = R A0 C, rows and columns scaled over 15 decades (condition about 1e26), from z = 0: PASS if
+    the Chord with --equil recovers z to 1e-10 relative; --equil none is the control (its SVD holds directions)"""
+    rng = np.random.default_rng(3)
+    n = 12
+    R, C = 10.0 ** rng.uniform(-6, 9, n), 10.0 ** rng.uniform(-6, 9, n)
+    A = R[:, None] * rng.standard_normal((n, n)) * C[None, :]
+    x = rng.standard_normal(n) / C
+    b = A @ x
+
+    class Lin:
+        iD = 0
+
+        def residual(self, z, e, diag=False):
+            F = (A @ z[0] - b, np.zeros(n))
+            return (F, {}) if diag else F
+    ch = Chord(Lin(), lambda z, e: (A.copy(), np.zeros_like(A)), lambda s_: None, tol=0.0, tau=a.tau, equil=a.equil)
+    z, nF, _ = ch((np.zeros(n), np.zeros(n)), (np.array(0.0), np.array(0.0)))
+    err = float(np.max(np.abs(z[0] - x) / np.abs(x)))
+    ok = err <= 1e-10
+    print("chordtest equil %s: cond %.1e, held %d, relative error %.1e (bar 1e-10): %s" % (
+        a.equil, np.linalg.cond(A), n - ch.fac[1].size, err, "PASS" if ok else "FAIL"))
+    sys.exit(0 if ok else 1)
+
+
 # ---- single Jacobian columns -----------------------------------------------------------------------------------------
 def cmd_cols(a):
     """central differences of the residual in single unknowns, with negn_dd.Jac's steps: whether each is finite and
@@ -460,25 +488,42 @@ class Chord:
     """Newton at fixed e that keeps the last Jacobian's SVD across the march's points: chord steps in its strong
     subspace (s >= tau s_max), a fresh Jacobian when a step cuts max|F| by less than `cut` (at most `refresh` per
     solve), and the stop at the floor (AGENTS.md): a full step with a fresh Jacobian that cuts max|F| by less than 10x.
-    A step is taken only if it lowers max|F|; a fresh Jacobian's step is halved up to `halve` times until it does."""
+    A step is taken only if it lowers max|F|; a fresh Jacobian's step is halved up to `halve` times until it does.
+    equil "rows" or "both" divides J's rows (then columns) by their largest entries before the SVD, so that the strong
+    subspace does not depend on the rows' and unknowns' units; jac_dir keeps every Jacobian (npz)."""
 
-    def __init__(self, prob, jac, log, tol=1e-26, tau=1e-14, cut=4.0, refresh=3, it_max=40, halve=6):
+    def __init__(self, prob, jac, log, tol=1e-26, tau=1e-14, cut=4.0, refresh=3, it_max=40, halve=6, equil="none",
+                 jac_dir=None):
         self.prob, self.jac, self.log = prob, jac, log
         self.tol, self.tau, self.cut, self.refresh, self.it_max, self.halve = tol, tau, cut, refresh, it_max, halve
+        self.equil, self.jac_dir, self.n_jac = equil, jac_dir, 0
         self.fac = None
 
     def factor(self, z, e):
         t0 = time.time()
         J = self.jac(z, e)
+        if self.jac_dir:
+            os.makedirs(self.jac_dir, exist_ok=True)
+            np.savez(os.path.join(self.jac_dir, "jac_%02d.npz" % self.n_jac), Jh=J[0], Jl=J[1], zh=z[0], zl=z[1],
+                     eh=float(e[0]), el=float(e[1]))
+        self.n_jac += 1
         bad = np.where(~np.all(np.isfinite(J[0] + J[1]), axis=0))[0]
         if len(bad):  # numpy's SVD only says it did not converge
             self.log(json.dumps(dict(jac=float(e[0]), nonfinite_cols=[int(j) for j in bad])))
             raise ValueError("non-finite Jacobian columns %s" % list(bad))
-        U, S, Vt = np.linalg.svd(J[0] + J[1], full_matrices=False)
+        Jf = J[0] + J[1]
+        r = np.ones(Jf.shape[0])
+        c = np.ones(Jf.shape[1])
+        if self.equil in ("rows", "both"):
+            r = np.max(np.abs(Jf), axis=1)
+        if self.equil == "both":
+            c = np.max(np.abs(Jf / r[:, None]), axis=0)
+        r[r == 0], c[c == 0] = 1.0, 1.0
+        U, S, Vt = np.linalg.svd(Jf / r[:, None] / c[None, :], full_matrices=False)
         strong = S >= self.tau * S[0]
-        self.fac = (U[:, strong], S[strong], Vt[strong].T)
+        self.fac = (U[:, strong], S[strong], Vt[strong].T, r, c)
         self.log(json.dumps(dict(jac=float(e[0]), sec=round(time.time() - t0), s_max=float(S[0]),
-                                 s_low=[float(v) for v in S[-4:]], n_held=int((~strong).sum()))))
+                                 s_low=[float(v) for v in S[-4:]], n_held=int((~strong).sum()), equil=self.equil)))
 
     def __call__(self, z, e):
         prob = self.prob
@@ -495,8 +540,8 @@ class Chord:
         for it in range(self.it_max):
             if nF < self.tol:
                 break
-            U, S, V = self.fac
-            dz = -(V @ ((U.T @ f) / S))
+            U, S, V, r, c = self.fac
+            dz = -(V @ ((U.T @ (f / r)) / S)) / c
             for h in range(self.halve + 1 if fresh else 1):  # damping only on a fresh Jacobian's step
                 lam = 0.5 ** h
                 z1 = Q.add(z, (lam * dz, np.zeros_like(dz)))
@@ -549,7 +594,7 @@ def cmd_march(a):
     log(json.dumps(dict(march_start=a.src, n_src=len(pts), e=pts[-1][0], de=a.de, pdeg=a.pdeg, e_stop=a.e_stop,
                         facc=a.facc, code=code_id(), cfg=cfg)))
     jac = Jac(prob, a.procs, rel=a.jstep)
-    chord = Chord(prob, jac, log, tol=a.tol, tau=a.tau)
+    chord = Chord(prob, jac, log, tol=a.tol, tau=a.tau, equil=a.equil)
     last = {}
 
     def predict(p, e_t):
@@ -611,7 +656,7 @@ def cmd_setup(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols"])
+    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols", "chordtest"])
     ap.add_argument("out", nargs="?")
     ap.add_argument("--state")
     geom_args(ap)
@@ -644,9 +689,12 @@ def main():
     ap.add_argument("--steps", type=int, default=200)
     ap.add_argument("--delta_stop", type=float, default=1e3)
     ap.add_argument("--tau", type=float, default=1e-14)
+    ap.add_argument("--equil", default="none", choices=["none", "rows", "both"],
+                    help="the Jacobian's rows (and columns) scaled to unit largest entries before the SVD")
+    ap.add_argument("--save_jac", action="store_true", help="solve: keep every Jacobian in OUT/jac_<tag>/")
     ap.add_argument("--turn", action="store_true")
     a = ap.parse_args()
-    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup, "cols": cmd_cols,
+    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup, "cols": cmd_cols, "chordtest": cmd_chordtest,
      "march": cmd_march}[a.cmd](a)
 
 
