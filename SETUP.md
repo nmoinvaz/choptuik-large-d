@@ -19,7 +19,7 @@ and the f64 solver's residual are Rust kernels built on the machine that runs th
 |---|---|---|
 | Python | 3.13 or 3.14; 3.10 and later parse every script | everything |
 | [uv](https://docs.astral.sh/uv/) | any recent | the steps below. pip and venv work too |
-| numpy, scipy, mpmath, sympy, python-flint | pinned in [requirements.txt](requirements.txt) | everything; python-flint (FLINT 3.6.0) for `check_numbers.py`, `solver/proof/`, `solver/inner_amp/` and `solver/inner_borel/` |
+| numpy, scipy, mpmath, sympy, python-flint | pinned in [requirements.txt](requirements.txt) | everything; python-flint (FLINT 3.6.0) for `check_numbers.py`, `solver/proof/`, `solver/inner_amp/` and `solver/inner_borel/`. The certificates of `solver/proof/` are bit for bit equal on x86-64 Linux, arm64 macOS and Windows with python-flint 0.9.0 and FLINT 3.6.0 (`solver/proof/step5_compare.py`); another FLINT version is untested |
 | Rust (stable, via [rustup](https://rustup.rs)) and maturin | maturin 1.16 | `pip install .` (rustkernel) and `hp/build.sh` (hpkernel and multidouble's Python package) |
 | git | any | cloning the two repositories |
 | [gh](https://cli.github.com) | logged in with access to this repository | runners only: tasks are issues (AGENTS.md) |
