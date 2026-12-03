@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="478" viewBox="0 0 760 478" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="760" height="478" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">How much each harmonic of p1 changes between neighbouring far points</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">each step is proportional to its step in 1/n, so the change shrinks as D grows and the D = ∞ value follows</text>
+<line x1="90.0" y1="80.0" x2="90.0" y2="390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="234.4" y1="80.0" x2="234.4" y2="390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="234.4" y="405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="378.9" y1="80.0" x2="378.9" y2="390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="378.9" y="405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="523.3" y1="80.0" x2="523.3" y2="390.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="523.3" y="405.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="90.0" y1="377.3" x2="610.0" y2="377.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="381.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="367.0" x2="610.0" y2="367.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="371.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<line x1="90.0" y1="356.6" x2="610.0" y2="356.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="360.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="342.9" x2="610.0" y2="342.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="346.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="332.6" x2="610.0" y2="332.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="336.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="322.2" x2="610.0" y2="322.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="326.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="308.5" x2="610.0" y2="308.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="312.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="298.1" x2="610.0" y2="298.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="302.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
+<line x1="90.0" y1="287.8" x2="610.0" y2="287.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="291.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="274.1" x2="610.0" y2="274.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="278.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="263.7" x2="610.0" y2="263.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="267.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<line x1="90.0" y1="253.4" x2="610.0" y2="253.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="257.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="239.7" x2="610.0" y2="239.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="243.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="229.3" x2="610.0" y2="229.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="233.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
+<line x1="90.0" y1="219.0" x2="610.0" y2="219.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="223.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="205.3" x2="610.0" y2="205.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="209.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="194.9" x2="610.0" y2="194.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="198.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<line x1="90.0" y1="184.5" x2="610.0" y2="184.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="188.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="170.8" x2="610.0" y2="170.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="174.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="160.5" x2="610.0" y2="160.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="164.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
+<line x1="90.0" y1="150.1" x2="610.0" y2="150.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="154.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="136.4" x2="610.0" y2="136.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="140.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="126.1" x2="610.0" y2="126.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="130.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-4</text>
+<line x1="90.0" y1="115.7" x2="610.0" y2="115.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="119.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="102.0" x2="610.0" y2="102.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="106.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="91.6" x2="610.0" y2="91.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="95.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-3</text>
+<line x1="90.0" y1="81.3" x2="610.0" y2="81.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="85.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="390.0" x2="610.0" y2="390.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="80.0" x2="90.0" y2="390.0" stroke="#52514e" stroke-width="1"/>
+<text x="350.0" y="424.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">harmonic k</text>
+<text x="40.1" y="235.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 235.0)">|Δc_k| (√n-scaled)</text>
+<path d="M118.9,96.4 L176.7,112.3 L234.4,140.2 L292.2,172.8 L350.0,208.0 L407.8,244.6 L465.6,282.3 L523.3,320.6 L581.1,359.4" fill="none" stroke="#2a78d6" stroke-width="1.6"/>
+<g><circle cx="118.9" cy="96.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 1: 0.000726 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="176.7" cy="112.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 3: 0.0002506 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="234.4" cy="140.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 5: 3.895e-5 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="292.2" cy="172.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 7: 4.372e-6 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="350.0" cy="208.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 9: 4.162e-7 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="407.8" cy="244.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 11: 3.588e-8 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="465.6" cy="282.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 13: 2.897e-9 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="523.3" cy="320.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 15: 2.232e-10 (step in 1/n 5.0e-5)</title></g>
+<g><circle cx="581.1" cy="359.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000 → 20000, harmonic 17: 1.661e-11 (step in 1/n 5.0e-5)</title></g>
+<path d="M118.9,111.1 L176.7,127.0 L234.4,154.8 L292.2,187.5 L350.0,222.7 L407.8,259.4 L465.6,297.1" fill="none" stroke="#eb6834" stroke-width="1.6"/>
+<g><circle cx="118.9" cy="111.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 1: 0.0002723 (step in 1/n 1.88e-5)</title></g>
+<g><circle cx="176.7" cy="127.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 3: 9.394e-5 (step in 1/n 1.88e-5)</title></g>
+<g><circle cx="234.4" cy="154.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 5: 1.459e-5 (step in 1/n 1.88e-5)</title></g>
+<g><circle cx="292.2" cy="187.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 7: 1.636e-6 (step in 1/n 1.88e-5)</title></g>
+<g><circle cx="350.0" cy="222.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 9: 1.554e-7 (step in 1/n 1.88e-5)</title></g>
+<g><circle cx="407.8" cy="259.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 11: 1.337e-8 (step in 1/n 1.88e-5)</title></g>
+<g><circle cx="465.6" cy="297.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 20000 → 32000, harmonic 13: 1.076e-9 (step in 1/n 1.88e-5)</title></g>
+<path d="M118.9,118.7 L176.7,134.6 L234.4,162.5 L292.2,195.2 L350.0,230.4 L407.8,267.1 L465.6,304.8" fill="none" stroke="#1baf7a" stroke-width="1.6"/>
+<g><circle cx="118.9" cy="118.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 1: 0.0001634 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="176.7" cy="134.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 3: 5.636e-5 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="234.4" cy="162.5" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 5: 8.749e-6 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="292.2" cy="195.2" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 7: 9.803e-7 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="350.0" cy="230.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 9: 9.306e-8 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="407.8" cy="267.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 11: 7.996e-9 (step in 1/n 1.13e-5)</title></g>
+<g><circle cx="465.6" cy="304.8" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 32000 → 50000, harmonic 13: 6.429e-10 (step in 1/n 1.13e-5)</title></g>
+<path d="M118.9,110.1 L176.7,126.0 L234.4,153.9 L292.2,186.6 L350.0,221.8 L407.8,258.5 L465.6,296.2 L523.3,334.6 L581.1,373.6" fill="none" stroke="#7a7668" stroke-width="1.6" stroke-dasharray="5 4"/>
+<g><circle cx="118.9" cy="110.1" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 1: 0.0002904 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="176.7" cy="126.0" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 3: 0.0001002 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="234.4" cy="153.9" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 5: 1.555e-5 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="292.2" cy="186.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 7: 1.741e-6 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="350.0" cy="221.8" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 9: 1.651e-7 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="407.8" cy="258.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 11: 1.417e-8 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="465.6" cy="296.2" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 13: 1.138e-9 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="523.3" cy="334.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 15: 8.711e-11 (step in 1/n 2.0e-5)</title></g>
+<g><circle cx="581.1" cy="373.6" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 50000 → ∞, harmonic 17: 6.434e-12 (step in 1/n 2.0e-5)</title></g>
+<text x="624.0" y="94.0" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">D 10000 → 20000</text>
+<text x="624.0" y="108.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="624.0" y="112.0" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">D 20000 → 32000</text>
+<text x="624.0" y="126.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="624.0" y="130.0" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">D 32000 → 50000</text>
+<text x="624.0" y="144.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="624.0" y="148.0" font-size="11" fill="#7a7668" text-anchor="start" font-weight="normal">D 50000 → ∞</text>
+<text x="624.0" y="162.0" font-size="9" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="624.0" y="172.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D 32000: harmonics</text>
+<text x="624.0" y="186.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">to 13 released so far</text>
+<text x="16.0" y="466.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">released states at D 10000, 20000 (ladder records), 32000 (dh610 tail h13), 50000 (mm5 tail h17)  ·  hp/harmonics_pairs.py</text>
+<a href="github.com/nmoinvaz/choptuik-large-d"><text x="744" y="466" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
