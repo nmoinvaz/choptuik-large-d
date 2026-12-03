@@ -12,6 +12,11 @@ SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's er
     planted-delta   synthetic Delta with a planted c0 n^-q on the real D grid, the data's error bars as noise.
                     Truth = the degree-d 1/D fit to the real cleaned points (in the fitted class). Criteria and
                     controls were posted on the issue before the run (comments 7372916851 and 7372994777).
+    real-delta      the same fits on the real points: c, SE_sigma, SE_res, held-out with and without the term,
+                    the single-fit change of the limit, and the verdict rule of planted-verdict.
+    planted-verdict calibration of that verdict rule on synthetic Delta (truth of degree 18, noise at the data's bars
+                    and at the real scatter): false-positive rate at c0 = 0, detection at c0 > 0. Criteria and
+                    controls of both were posted on the issue before the run (comment 7374475728).
 
     python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
 
@@ -248,6 +253,149 @@ def grade(rows, qs, degs, c0s, se, nul, a, mut, tag):
     return 1 if bad else 0
 
 
+FITS = [(dfit, d) for dfit in (37.5, 45) for d in (16, 18)]
+INFO_FITS = [(dfit, d) for dfit in (37.5, 45) for d in (14, 20)]
+V2_Z, V3_RATIO, V4_RATIO = 5.0, 3.0, 3.0
+E_LO, E_HI = 0.5, 2.0
+CAL_FP, CAL_DET, CAL_C0 = 1, 9, "1e-2"
+LEVELS = {"bars": lambda D: 1.0, "real": lambda D: 4.9 if D < 35 else 0.57}
+_FWL = {}
+
+
+def fit_rows(pts, err, base, q, fits, sig_used=None):
+    """one row per (fit end, degree): the fit of pts on D <= fit end with the column n^-q, and without it"""
+    out = {}
+    for dfit, d in fits:
+        fitD = [D for D in base if D <= dfit]
+        hold = [D for D in base if D > dfit]
+        sig = [err[D] for D in fitD]
+        if (q, dfit, d) not in _FWL:
+            _FWL[q, dfit, d] = fwl(fitD, QS[q], d)
+        r = _FWL[q, dfit, d]
+        ev1, res1, c = F.fit(pts, fitD, "1/D", d, column(QS[q]))
+        ev0, res0, _ = F.fit(pts, fitD, "1/D", d)
+        cf, se = coef_se(r, [pts[D] for D in fitD], sig)
+        s2 = mp.fsum(v * v for v in r)
+        e = [pts[D] - ev1(D) for D in fitD]
+        row = {"c": float(c), "se_sigma": float(se), "x": float(abs(c - cf) / se),
+               "se_res": float(mp.sqrt(mp.fsum((a * b) ** 2 for a, b in zip(r, e))) / s2),
+               "res0": float(res0), "res1": float(res1),
+               "held0": float(max(abs(ev0(D) - pts[D]) for D in hold)),
+               "held1": float(max(abs(ev1(D) - pts[D]) for D in hold)),
+               "lim0": float(F.limit(ev0)), "lim1": float(F.limit(ev1)), "dlim": float(F.limit(ev1) - F.limit(ev0))}
+        if sig_used:
+            row["se_used"] = float(coef_se(r, [pts[D] for D in fitD], [sig_used[D] for D in fitD])[1])
+        out[f"{dfit}|{d}"] = row
+    return out
+
+
+def verdict(rows, mut=None):
+    """the rule: V1 one sign of c in all four fits, V2 |c| >= 5 SE_res in all, V3 max |c| <= 3 min |c|, V4 at fit
+    end 45 the held-out max with the term is <= 1/3 of that without, at both degrees"""
+    k = [f"{dfit}|{d}" for dfit, d in FITS]
+    cs = [rows[i]["c"] for i in k]
+    se = 3 if mut == "se" else 1
+    v = {"V1": all(c > 0 for c in cs) or all(c < 0 for c in cs),
+         "V2": all(abs(rows[i]["c"]) >= V2_Z * se * rows[i]["se_res"] for i in k),
+         "V3": max(map(abs, cs)) <= V3_RATIO * min(map(abs, cs)),
+         "V4": all(rows[f"45|{d}"]["held1"] * V4_RATIO <= rows[f"45|{d}"]["held0"] for d in (16, 18))}
+    v["supported"] = all(v.values())
+    if mut in ("always", "never"):
+        v["supported"] = mut == "always"
+    return v
+
+
+def real_delta(a):
+    T0 = time.time()
+    pts, err, base, _, _ = setup()
+    path = os.path.join(a.out, "real_delta.json")
+    require_raw(path, allow=a.allow_unraw)
+    out = {}
+    for q in a.qs.split(","):
+        rows = fit_rows(pts, err, base, q, FITS + INFO_FITS)
+        out[q] = {"rows": rows, "verdict": verdict(rows)}
+        print(f"\nq = {q}  ({time.time() - T0:.0f} s)   graded fits first, then info fits (degree 14, 20)")
+        print(f"{'fit end':>7s} {'deg':>3s} {'c':>11s} {'SE_sigma':>9s} {'SE_res':>9s} {'c/SE_s':>8s} {'c/SE_r':>8s} "
+              f"{'held0':>8s} {'held1':>8s} {'dlim':>9s}  x")
+        for (dfit, d) in FITS + INFO_FITS:
+            r = rows[f"{dfit}|{d}"]
+            print(f"{dfit:7.1f} {d:3d} {r['c']:11.3e} {r['se_sigma']:9.2e} {r['se_res']:9.2e} "
+                  f"{r['c'] / r['se_sigma']:8.1f} {r['c'] / r['se_res']:8.1f} {r['held0']:8.1e} {r['held1']:8.1e} "
+                  f"{r['dlim']:9.1e}  {r['x']:.0e}" + ("" if (dfit, d) in FITS else "   (info)"))
+        print("verdict:", out[q]["verdict"], flush=True)
+    json.dump(out, open(path, "w"), indent=1)
+    bad = [f"{q}|{k}" for q in out for k, r in out[q]["rows"].items() if r["x"] > X_TOL]
+    print(f"X (column-only c equals joint c to {X_TOL} SE): {'FAIL ' + str(bad) if bad else 'pass'}")
+    return 1 if bad else 0
+
+
+def planted_verdict(a):
+    T0 = time.time()
+    pts, err, base, fitD, hold = setup()
+    mut = a.mutate
+    tag = "planted_verdict"
+    path = os.path.join(a.out, tag + ".jsonl")
+    require_raw(path, allow=a.allow_unraw)
+    rows = {}
+    if os.path.exists(path):
+        for line in open(path):
+            r = json.loads(line)
+            rows[r["key"]] = r
+    qs, levels, c0s = a.qs.split(","), a.levels.split(","), a.c0s.split(",")
+    if not mut:
+        fh = open(path, "a")
+        ev, _, _ = F.fit(pts, base, "1/D", 18)
+        truth = {D: ev(D) for D in base}
+        print(f"truth fit done ({time.time() - T0:.0f} s)", flush=True)
+        for lv in levels:
+            sig_used = {D: err[D] * LEVELS[lv](D) for D in base}
+            for q in qs:
+                for c0 in c0s:
+                    for s in range(1, a.seeds + 1):
+                        key = f"{lv}|{q}|{c0}|{s}"
+                        if key in rows:
+                            continue
+                        rng = random.Random(s)
+                        z = {D: rng.gauss(0, 1) for D in base}
+                        y = {D: truth[D] + mp.mpf(c0) * column(QS[q])(D) + mp.mpf(sig_used[D]) * mp.mpf(z[D])
+                             for D in base}
+                        r = {"key": key, "fits": fit_rows(y, err, base, q, FITS, sig_used)}
+                        rows[key] = r
+                        fh.write(json.dumps(r) + "\n")
+                        fh.flush()
+                    print(f"  {lv} q {q} c0 {c0:>5s}: done ({time.time() - T0:.0f} s)", flush=True)
+        fh.close()
+    out, bad = {}, []
+    for lv in levels:
+        for q in qs:
+            res = {}
+            for c0 in c0s:
+                v = [verdict(rows[f"{lv}|{q}|{c0}|{s}"]["fits"], mut) for s in range(1, a.seeds + 1)]
+                res[c0] = {"supported": int(sum(x["supported"] for x in v)),
+                           **{n: int(sum(x[n] for x in v)) for n in ("V1", "V2", "V3", "V4")}}
+                res[c0]["max_x"] = max(f["x"] for s in range(1, a.seeds + 1)
+                                       for f in rows[f"{lv}|{q}|{c0}|{s}"]["fits"].values())
+            ratio = {k: float(np.mean([rows[f"{lv}|{q}|0|{s}"]["fits"][k]["se_res"] * (3 if mut == "se" else 1)
+                                       / rows[f"{lv}|{q}|0|{s}"]["fits"][k]["se_used"]
+                                       for s in range(1, a.seeds + 1)])) for k in rows[f"{lv}|{q}|0|1"]["fits"]}
+            fp = res["0"]["supported"] <= CAL_FP
+            det = res[CAL_C0]["supported"] >= CAL_DET
+            xok = all(r["max_x"] <= X_TOL for r in res.values())
+            eok = all(E_LO <= v <= E_HI for v in ratio.values())
+            det_lim = next((c for c in c0s if res[c]["supported"] >= CAL_DET), None)
+            out[f"{lv}|{q}"] = {"by_c0": res, "se_res_over_se_used": ratio, "CAL1": fp, "CAL2": det, "X": xok, "E": eok,
+                                "detection_limit": det_lim}
+            bad += [f"{lv}/{q}:{n}" for n, ok in (("CAL1", fp), ("CAL2", det), ("X", xok), ("E", eok)) if not ok]
+            print(f"noise {lv:4s} q {q}: supported out of {a.seeds} by c0: "
+                  + ", ".join(f"{c} {res[c]['supported']}" for c in c0s)
+                  + f"; SE_res/SE_used {min(ratio.values()):.2f}..{max(ratio.values()):.2f}; detection limit {det_lim}; "
+                  f"CAL1 {fp} CAL2 {det} X {xok} E {eok}")
+    json.dump({"criteria_failed": bad, "mutate": mut, "results": out},
+              open(os.path.join(a.out, tag + (f"_mutate-{mut}" if mut else "") + ".json"), "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {bad or 'every graded criterion holds'}", flush=True)
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -259,7 +407,23 @@ def main():
     p.add_argument("--c0s", default=",".join(C0S))
     p.add_argument("--mutate", choices=("sign", "se", "noterm", "proj"))
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("real-delta")
+    p.add_argument("--out", required=True)
+    p.add_argument("--qs", default="1/3,2/3")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("planted-verdict")
+    p.add_argument("--out", required=True)
+    p.add_argument("--seeds", type=int, default=10)
+    p.add_argument("--qs", default="1/3,2/3")
+    p.add_argument("--levels", default="bars,real")
+    p.add_argument("--c0s", default="0,1e-4,1e-3,1e-2")
+    p.add_argument("--mutate", choices=("always", "never", "se"), help="regrade the stored rows with a broken rule")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     a = ap.parse_args()
+    if a.cmd == "real-delta":
+        sys.exit(real_delta(a))
+    if a.cmd == "planted-verdict":
+        sys.exit(planted_verdict(a))
     if a.cmd == "planted-delta":
         if a.mutate and a.mutate != "proj" and a.degs == "16,18" and a.qs == "1/3,2/3":
             a.qs, a.degs, a.seeds = "1/3", "16", min(a.seeds, 3)
