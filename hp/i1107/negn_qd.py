@@ -6,8 +6,9 @@ matching point with the size x_m^(1-n), 2.8e-38 at n = -55.9 and x_m = 0.21875, 
 centre series is summed at x_c (0.21875) and carried outward by Taylor steps to x_m2 (0.453125), all in quad-double. Its
 rounding along x^(1-n) at x_c, about 1e-60, grows by (x_m2/x_c)^(1-n) to at most 1e-42 at x_m2. The horizon side stays
 in double-double, summed at x_h and carried inward to x_m2 (negn_dd.py), and there the selection's size is
-x_m2^(1-n), 1.8e-20 at n = -55.9. The rows are negn_dd.py's at x_m2, with the resonance row formed in quad-double and
-W scaled by x_c^kr as before, so that the stored states of the double-double runs are starts here as they are.
+x_m2^(1-n), 1.8e-20 at n = -55.9. The rows are negn_dd.py's at x_m2, with the resonance row formed in quad-double.
+W = x_m2^kr U_kr is scaled at the matching point, as negn_dd's W is at its x_m; the double-double runs' states, whose W
+is scaled at x_c, are converted on load (a state stores the x of its scaling as wx).
 
 The quad-double centre series and steps are negn_dd.py's own code (ProblemDD.centre_series, centre_eval and
 regular_series), executed a second time as a module whose array module is qdarr.py instead of ddarr.py: the equations
@@ -46,7 +47,7 @@ import ddarr as Q  # noqa: E402
 import qdarr as Q4  # noqa: E402
 import negn_march  # noqa: E402,F401
 from negn_dd import TWO_PI, Jac, ProblemDD  # noqa: E402
-from negn_march import load_state, logger, save_state  # noqa: E402
+from negn_march import load_state, logger  # noqa: E402
 
 mp.mp.dps = 40
 
@@ -84,7 +85,7 @@ class ProblemMix(ProblemDD):
                  jP=None, kr=None, mutate=None):
         super().__init__(M=M, kc=kc, ks=ks, xm=xm2, kr=kr, mutate=mutate, jP=jP, xh=(xh if nin else None),
                          nsteps=max(nin, 1), kt=kt)
-        self.xc, self.kto, self.nout = float(xc), int(kto), int(nout)
+        self.xc, self.xm2, self.kto, self.nout = float(xc), float(xm2), int(kto), int(nout)
         ho = (xm2 - xc) / nout
         if not (_dyadic(xc) and _dyadic(ho) and xm2 > xc):
             raise ValueError("need xc and (xm2 - xc)/nout multiples of 2^-20, and xm2 > xc")
@@ -103,8 +104,9 @@ class ProblemMix(ProblemDD):
         self.cq = cq
 
     def wscale(self, kr):
-        """W = xc^kr U_kr, as in the double-double runs (whose x_m was xc)"""
-        return self.xc ** kr
+        """W = xm2^kr U_kr, the order-kr term's size at the matching point, so that the Jacobian's step in W is a step
+        of that size there. Scaled at xc, the step grew by (xm2/xc)^kr out to xm2, 2.5e23 at n = -72.3"""
+        return self.xm2 ** kr
 
     def step_out(self, P, Mf, C, om, n, eq):
         """carry (P, M, c) in quad-double from xc outward to xm2 through self.onodes; values, tail, cancellation"""
@@ -201,6 +203,28 @@ class ProblemMix(ProblemDD):
 
 
 GEOM = dict(M=16, jP=11, kc=260, ks=200, xc=0.21875, xm2=0.453125, xh=0.6875, nin=6, nout=6, kt=80, kto=100)
+WX_DD = 0.21875  # the x_m of the double-double runs, at which their states' W is scaled
+
+
+def to_mix(prob, path, z, kr, wx=None):
+    """z of the state at path with W rescaled to prob's scaling (wscale); the state's own scaling is its key wx, or
+    for a state without it (the double-double runs') the argument wx, by default WX_DD"""
+    with np.load(path) as d:
+        wx0 = float(d["wx"]) if "wx" in d.files else (WX_DD if wx is None else wx)
+    if kr is None or wx0 ** kr == prob.wscale(kr):
+        return z
+    iD, M = prob.iD, prob.M
+    W = (z[0][iD + 1:iD + 1 + M], z[1][iD + 1:iD + 1 + M])
+    U = Q.scale(W, 1.0 / wx0 ** kr)  # U_kr, read as the run that stored it read it (negn_dd.ProblemDD.unpack)
+    W1 = Q.div(U, Q.dd(1.0 / prob.wscale(kr)))
+    return (np.concatenate([z[0][:iD + 1], W1[0]]), np.concatenate([z[1][:iD + 1], W1[1]]))
+
+
+def save_mix(out, tag, step, zoom, z, e, kr, wx):
+    """negn_march.save_state's file with the x of W's scaling (wx)"""
+    os.makedirs(os.path.join(out, "pts"), exist_ok=True)
+    np.savez(os.path.join(out, "pts", "%s_%04d_z%d.npz" % (tag, step, zoom)), zh=z[0], zl=z[1], eh=float(e[0]),
+             el=float(e[1]), kr=-1 if kr is None else kr, wx=wx)
 
 
 def geom_args(ap):
@@ -289,6 +313,7 @@ def cmd_steps(a):
     z, e, kr = load_state(a.state)
     kw = {k: getattr(a, k) for k in GEOM}
     prob = ProblemMix(**kw, kr=kr, mutate=a.mutate)
+    z = to_mix(prob, a.state, z, kr, a.wx)
     t0 = time.time()
     (P, Mf, C), _, dg = prob.centre_side(z, e)
     sec = time.time() - t0
@@ -322,6 +347,7 @@ def cmd_solve(a):
     kw = {k: getattr(a, k) for k in GEOM}
     prob, cfg = make_mix(a.out, a, dict(kw, xm2=a.xm2, source=os.path.basename(a.state)))
     prob.kr = kr
+    z = to_mix(prob, a.state, z, kr, a.wx)
     log = logger(os.path.join(a.out, a.tag + ".jsonl"))
     ee = float(e[0]) + float(e[1])
     d0 = prob.delta(z)
@@ -334,7 +360,7 @@ def cmd_solve(a):
         jac = Jac(prob, a.procs, rel=a.jstep)
         z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it)(z, e)
         jac.close()
-        save_state(a.out, a.tag, 0, 0, z1, e, prob.kr)
+        save_mix(a.out, a.tag, 0, 0, z1, e, prob.kr, prob.xm2)
     F, dg = prob.residual(z1, e, diag=True)
     d1 = prob.delta(z1)
     rec = dict(result=dict(e=ee, F=nF, Delta=mp.nstr(d1, 22), dDelta=float(d1 - d0), **dg))
@@ -365,6 +391,7 @@ def cmd_lift(a):
     z, e, kr = load_state(a.state)
     kw = {k: getattr(a, k) for k in GEOM}
     prob = ProblemMix(**kw, kr=kr, mutate=a.mutate)
+    z = to_mix(prob, a.state, z, kr, a.wx)
     jac = Jac(prob, a.procs, rel=a.jstep)
     t0 = time.time()
     F, dg = prob.residual(z, e, diag=True)
@@ -398,6 +425,7 @@ def cmd_cols(a):
     z, e, kr = load_state(a.state)
     kw = {k: getattr(a, k) for k in GEOM}
     prob = ProblemMix(**kw, kr=kr, mutate=a.mutate)
+    z = to_mix(prob, a.state, z, kr, a.wx)
     iD, M, nP = prob.iD, prob.M, prob.nP
     names = {0: "P1[0]", nP: "c0[0]", nP + M: "Mh[0]", iD: "Delta"}
     if kr is not None:
@@ -535,7 +563,7 @@ def cmd_march(a):
         return (z[0][:iD + 1].copy(), z[1][:iD + 1].copy()), nF, hist, prob.delta(z)
 
     def on_point(step, zb, e_t):
-        save_state(a.out, a.tag, step, 0, last["z"], dd_scalar(e_t), prob.kr)
+        save_mix(a.out, a.tag, step, 0, last["z"], dd_scalar(e_t), prob.kr, prob.xm2)
         dg = last["dg"]
         d = prob.delta(last["z"])
         row = dict(tag=a.tag, step=step, e=e_t, n=1.0 / e_t, kr=prob.kr, Delta=mp.nstr(d, 22), maxF=dg["F"],
@@ -564,8 +592,8 @@ def cmd_march(a):
         br.reform = reform_hook(prob, br)
         sgn = -1.0 if a.e_stop < pts[0][0] else 1.0
         tr = turn(br, pts, why, sgn, ES, back=k, z_start=z_b, steps=a.steps, zoom=8, stop_after_fold=6,
-                  delta_stop=1e3, out=lambda rec, zz, ee: save_state(a.out, a.tag + "-turn", rec["step"],
-                                                                      rec["zoom"], zz, ee, prob.kr))
+                  delta_stop=1e3, out=lambda rec, zz, ee: save_mix(a.out, a.tag + "-turn", rec["step"],
+                                                                    rec["zoom"], zz, ee, prob.kr, prob.xm2))
     log(json.dumps(dict(classify=dict(classify_fixed(fr, tr, e_b), why=why))))
     jac.close()
 
@@ -601,6 +629,8 @@ def main():
     ap.add_argument("--ref", default=None, help="C3: 'state' (the start's own Delta) or a number")
     ap.add_argument("--series", default=None)
     ap.add_argument("--floor", type=float, default=1e-18, help="lift: the double-double family sat at 2e-18 s_max")
+    ap.add_argument("--wx", type=float, default=None,
+                    help="the x of W's scaling in a stored state without the key wx (default 0.21875)")
     ap.add_argument("--cols", default=None, help="cols: comma-separated unknowns (default: one per block)")
     ap.add_argument("--fbar", type=float, default=1e-22)
     ap.add_argument("--tag", default="solve")
