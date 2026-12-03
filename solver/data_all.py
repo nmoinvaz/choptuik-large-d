@@ -18,9 +18,12 @@ import numpy as np
 
 from final_fit import step_converged
 
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
 
 def _load(f):
     out = {}
+    f = os.path.join(DATA, f)
     if os.path.exists(f):
         for l in open(f):
             r = json.loads(l)
@@ -38,7 +41,7 @@ def low_d():
     k31 = [_load("scan_ne6_lowD_kc31_rk1.jsonl"), _load("scan_ne6_lowD_kc31_rk2.jsonl")]
     k39 = [_load("scan_ne6_lowD_kc39_rk1.jsonl"), _load("scan_ne6_lowD_kc39_rk2.jsonl")]
     k47 = [{}, {}]
-    for f in glob.glob("scan_ne6_lowD_kc47*.jsonl"):          # RK x1 and x2 records may share one file
+    for f in glob.glob(os.path.join(DATA, "scan_ne6_lowD_kc47*.jsonl")):          # RK x1 and x2 records may share one file
         for l in open(f):
             r = json.loads(l)
             if r.get("ok") and r.get("kc", 47) == 47:

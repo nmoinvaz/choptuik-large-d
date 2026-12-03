@@ -44,7 +44,7 @@ def step_converged(Dmin=8.0, hi_from=30.2, hi_junk=1.2e-15, hi_refined=True):
     o = old_load()
     rk1 = {k: r["Delta"] for k, r in o.items() if k < 17.2}
     rk2, hi, gam = {}, {}, {}
-    for f in sorted(glob.glob("scan_ne*.jsonl")):
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "scan_ne*.jsonl"))):
         for l in open(f):
             r = json.loads(l)
             if not r.get("ok") or r.get("kc", 23) != 23 or r.get("smooth"):

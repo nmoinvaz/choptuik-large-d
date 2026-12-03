@@ -1,21 +1,23 @@
 """Formula zoo: many families of candidate formulas for gamma(D) and Delta(D), each with <= 5 free parameters.
 Fit on D <= TRAIN_MAX, score by max error on the exact values beyond (never seen by the fit). n = D - 2."""
-import json, sys, warnings, numpy as np
+import json, os, sys, warnings, numpy as np
 from scipy.optimize import least_squares
 from scipy.special import gammaln, digamma
 warnings.filterwarnings("ignore")
 
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+
 def load():
     rows = {}
-    for l in open("scan_down_kc47.jsonl"):
+    for l in open(os.path.join(DATA, "scan_down_kc47.jsonl")):
         r = json.loads(l); rows[round(r["D"], 4)] = dict(D=r["D"], Delta=r["Delta"], gamma=None)
-    for l in open("scan_up_kc31.jsonl"):
+    for l in open(os.path.join(DATA, "scan_up_kc31.jsonl")):
         r = json.loads(l)
         if r.get("gamma") and r["D"] < 7.7: rows[round(r["D"], 4)] = dict(D=r["D"], Delta=r["Delta"], gamma=r["gamma"])
-    for l in open("scan_long_kc23.jsonl"):
+    for l in open(os.path.join(DATA, "scan_long_kc23.jsonl")):
         r = json.loads(l); k = round(r["D"], 4)
         rows[k] = dict(D=r["D"], Delta=r["Delta"], gamma=r.get("gamma") or rows.get(k, {}).get("gamma"))
-    for l in open("gamma_long.jsonl"):
+    for l in open(os.path.join(DATA, "gamma_long.jsonl")):
         r = json.loads(l); k = round(r["D"], 4)
         if k in rows and r.get("gamma"): rows[k]["gamma"] = r["gamma"]
     rows[4.0] = dict(D=4.0, Delta=3.4454523972, gamma=0.3739609)
