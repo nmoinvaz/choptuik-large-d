@@ -106,13 +106,12 @@ harmonics: 0.29 (j = 3), 3.3e-3 (5), 2e-5 (7), 3.8e-7 (9), 1.8e-8 (11), 1.3e-9 (
 barely reach the matching point, so the matching barely fixes them. In continuation, the corrector's second-order
 error in the strong components reaches the weak ones with gain 1/s_weak, and the branch wanders.
 
-The truncation holds P₁ to its odd harmonics j ≤ jP: P₁ = B a, with B the orthonormal half-grid basis
-√(2/M)(cos jθ, sin jθ), and the P rows are projected, Bᵀ(P_c − P_h). The unknown space is fixed, so the truncated
-problem's branch is analytic in e like the full one's. It differs from the full problem by P₁'s dropped harmonics,
-which at D 30 are 1.4e-3 (j = 9), 2.6e-4 (11), 4.7e-5 (13) and 9.2e-6 (15).
-The runs use jP 11. At D 30.0688 and M 16 (Newton from hp's state), Δ differs from hp's M 48 value
-1.96426787626108146 by −5.2e-9 at jP 7, +2.5e-10 at jP 9 and −1.2e-11 at jP 11 (`I1107-mac/step2/validation_D30_jP.csv`).
-These are differences from one reference, not error bars.
+The truncation holds P₁ to its odd harmonics j ≤ jP: P₁ = B a, with B the orthonormal half-grid basis √(2/M)(cos jθ, sin
+jθ), and the P rows are projected, Bᵀ(P_c − P_h). The unknown space is fixed, so the truncated problem's branch is
+analytic in e like the full one's. It differs from the full problem by P₁'s dropped harmonics, which at D 30 are 1.4e-3
+(j = 9), 2.6e-4 (11), 4.7e-5 (13) and 9.2e-6 (15). The runs use jP 11. At D 30.0688 and M 16 (Newton from hp's state), Δ
+differs from hp's M 48 value 1.96426787626108146 by −5.2e-9 at jP 7, +2.5e-10 at jP 9 and −1.2e-11 at jP 11
+(`I1107-mac/step2/validation_D30_jP.csv`). These are differences from one reference, not error bars.
 
 ### 2.3 Continuation
 
@@ -265,11 +264,10 @@ series is summed, about 1e-32, projects onto x^(1−n). Carried outward it grows
 resolution of the excluded amplitude stays at 1e-32/x_m^(1−n). Moving the matching point outward helps only if the
 centre side is summed and carried in a higher precision.
 
-`negn_qd.py` (amendment 12) does this. The centre series (kc 260) is summed at x_c = 0.21875 and carried outward to
-x_m2 = 0.453125 by six Taylor steps of order 100, in quad-double (`qdarr.py`, the arithmetic of Hida, Li and
-Bailey[^hlb]). The horizon side stays in double-double: summed at x_h and carried inward to x_m2. The quad-double code is
-negn_dd.py's own centre and step code, executed a second time with qdarr as its array module, so the equations have one
-source.
+`negn_qd.py` (amendment 12) does this. The centre series (kc 260) is summed at x_c = 0.21875 and carried outward to x_m2
+= 0.453125 by six Taylor steps of order 100, in quad-double (`qdarr.py`, the arithmetic of Hida, Li and Bailey[^hlb]).
+The horizon side stays in double-double: summed at x_h and carried inward to x_m2. The quad-double code is negn_dd.py's
+own centre and step code, executed a second time with qdarr as its array module, so the equations have one source.
 - **The selection's size at x_m2.** x_m2^(1−n) is 2.7e-20 at n = −55.9 and 6.4e-26 at n = −72.3, against 2.8e-38 and
   4.3e-49 at x_m.
 - **The centre side's rounding.** About 1e-62 at x_c, it grows by (x_m2/x_c)^(1−n) to 1e-44 and 1.5e-39 at x_m2.
@@ -285,7 +283,8 @@ and it is how the double-double march wanders along the family. The mixed solves
 A fresh Jacobian's step is halved until one does, and the march keeps its Jacobian across points (`Chord`).
 
 The arithmetic against mpmath at 90 digits (check C1) has a worst relative error of 9.2e-62, including a cancellation of
-1e-20 followed by a product. Its control, every result rounded to double-double, gives 3.6e-30 and fails (`I1107-mac/step3/qd/c1*.txt`).
+1e-20 followed by a product. Its control, every result rounded to double-double, gives 3.6e-30 and fails
+(`I1107-mac/step3/qd/c1*.txt`).
 
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
