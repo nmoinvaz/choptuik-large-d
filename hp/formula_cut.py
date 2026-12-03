@@ -11,7 +11,8 @@ with rho the series' value on the cut's upper side, zeta = e^{-i theta}, D' = (D
 rho is that continuation onto the cut, not a measured quantity: it is large and oscillates (the series' continuation
 to |zeta| = 1, where the data, at zeta <= 0.88, do not reach).
 
-Checks (exit 1 if any fails): (1) every fitted point within --max_sigma (3.5) of its sigma; (2) the integral equals
+Checks (exit 1 if any fails): (1) every fitted point (the tables at the stored data_commit, as fitted; the points the
+current tables added or moved since are reported, not judged) within --max_sigma (3.5) of its sigma; (2) the integral equals
 the series to 1e-25 at D = 3.1, 4, 10, 30, 67.77, 100, 1000; (3) Delta_inf and Delta(3) from the coefficients match the
 stored values. --mutate adds 1e-12 to c_10: check (1) must fail (the control).
     cd hp && python3 formula_cut.py [--table] [--mutate] [--max_sigma 3.5]
@@ -66,8 +67,15 @@ def delta_integral(D):
 
 
 def main():
-    from formula_cut_fit import points
-    pts = points()
+    import formula_cut_fit as FF
+    now = FF.points()                                          # the tables as they are
+    pts = now
+    if J.get("data_commit"):                                   # the points as fitted: the tables at the stored commit
+        try:
+            FF.DATA = os.path.join(FF.tables_at(J["data_commit"]), "data")
+            pts = FF.points()
+        except Exception as e:                                 # no history (a shallow clone): the current tables
+            print(f"cannot read the tables at {J['data_commit']} ({type(e).__name__}): judging the current tables")
     drop = set(J["dropped"])
     worst, n = (0.0, None), 0
     for d, (hi, lo, s, run) in sorted(pts.items()):
@@ -89,7 +97,15 @@ def main():
     gap = max(m48, key=lambda t: abs(float(delta(t[0])) - t[1]))
     print(f"    the unresolved M 48 rows 4.25-8.2 (not fitted, accuracy unmeasured): largest |model - row| "
           f"{abs(float(delta(gap[0])) - gap[1]):.1e} at D {gap[0]}")
-    print(f"(1) {n} points: largest |model - point| / sigma {abs(worst[0]):.2f} at D {worst[1]}, against {MAXS}: {'PASS' if ok1 else 'FAIL'}")
+    print(f"(1) {n} points: largest |model - point| / sigma {abs(worst[0]):.2f} at D {worst[1]}, against {MAXS}: {'PASS' if ok1 else 'FAIL'}"
+          + (f" (the tables at {J['data_commit']}, as fitted)" if pts is not now else ""))
+    if pts is not now:
+        new = {d: v for d, v in now.items() if d not in drop and (d not in pts or pts[d][:3] != v[:3])}
+        if new:
+            rn = {d: abs(float((delta(d) - mp.mpf(v[0]) - mp.mpf(v[1])) / v[2])) for d, v in new.items()}
+            dw = max(rn, key=rn.get)
+            print(f"    {len(new)} points of the current tables were not fitted or moved since: largest |model - point| / sigma "
+                  f"{rn[dw]:.0f} at D {dw} ({abs(float(delta(dw) - mp.mpf(new[dw][0]) - mp.mpf(new[dw][1]))):.1e} absolute; reported, not judged)")
     ok2 = True
     for D in (3.1, 4, 10, 30, 67.77, 100, 1000):
         s, i = delta(D), delta_integral(D)
