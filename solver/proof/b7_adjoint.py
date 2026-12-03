@@ -166,7 +166,7 @@ def box_run(hr, hi, verbose=False):
 class AdjLohner(VI.Lohner):
     """validated_int.Lohner with an adjoint vector chi carried along: chi_{k+1} in [J_k]^-T chi_k, J_k the enclosure
     of the step Jacobian over the whole set (dynamic 7 x 7 block). The step itself is validated_int.Lohner.step,
-    copied unchanged except for the marked block."""
+    copied unchanged except for the marked block; it keeps the guard on the centre (require_zero_in_q)."""
 
     def set_adjoint(self, chi0):
         nd = self.s.nd
@@ -179,6 +179,7 @@ class AdjLohner(VI.Lohner):
 
     def step(self, leg, t0, h):
         s, N, n = self.s, self.N, self.s.n
+        VI.require_zero_in_q(self.q)
         X = self.box()
         Yt, T = VI.apriori(s, leg, t0, h, X)
         if Yt is None:
@@ -243,9 +244,8 @@ class AdjLohner(VI.Lohner):
         return True
 
 
-def adjoint_run(ybox, w, Abox, verbose=False):
-    """from the hull of y+(0.3) and sigma(y+(0.3)) (over the box) backward along the real axis to 0.09"""
-    t0 = time.time()
+def adjoint_start(ybox, w, Abox):
+    """the set at xi1 = 0.3: the hull of y+ and sigma(y+) over the box, with chi = e_{D,+1}"""
     ctx.prec = VI.PREC
     s = VI.Sys(gravity=True)
     ys = [ybox[SIG[i]].conjugate() for i in range(7)]
@@ -258,6 +258,13 @@ def adjoint_run(ybox, w, Abox, verbose=False):
     e = [acb(0)] * 7
     e[1] = acb(1)                      # chi(0.3) = e_{D,+1}
     lo.set_adjoint(e)
+    return lo
+
+
+def adjoint_run(ybox, w, Abox, verbose=False):
+    """from the hull of y+(0.3) and sigma(y+(0.3)) (over the box) backward along the real axis to 0.09"""
+    t0 = time.time()
+    lo = adjoint_start(ybox, w, Abox)
     steps = lo.run(VI.Leg("real", XI1, XIL), 1e-3, verbose)
     chi = lo.adj_box()
     X = lo.box()

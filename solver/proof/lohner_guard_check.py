@@ -2,11 +2,13 @@
 """The control of the guard "0 in q" of the Lohner integrators (#1155): the mean-value form of a step needs the centre c in
 the set c + Q q, i.e. 0 in every component of q (validated_int.require_zero_in_q). Checks, each with its verdict:
   * the guard accepts a q containing 0 and raises RuntimeError for a q that does not (a unit case);
-  * validated_int.Lohner.step, certify_M_lohner.LohnerM.step and certify_M2_lohner.LohnerM2.step each raise that error
-    when the first component of their q is moved off 0 (the mutation), and do not on the clean set (a C^2 step at M = 1
-    goes through).
+  * validated_int.Lohner.step, certify_M_lohner.LohnerM.step, certify_M2_lohner.LohnerM2.step and
+    b7_adjoint.AdjLohner.step (a copy of Lohner.step with an adjoint block) each raise that error when the first
+    component of their q is moved off 0 (the mutation), and do not on the clean set (a C^2 step at M = 1 goes through,
+    and one step of lemma P's adjoint run from b7_box_point.json).
     python3 lohner_guard_check.py         exit 0 if every verdict is as expected
 """
+import json
 import os
 import sys
 
@@ -19,6 +21,7 @@ import certify_M_sys as CS
 import certify_M_lohner as CL
 import certify_M2_lohner as C2
 import lemma6_usys_M as UM
+import b7_adjoint as B7
 
 ok = True
 
@@ -76,5 +79,19 @@ verdict("LohnerM2.step, q[0] = 1 (mutation)", raises(lambda: mut.step(leg, 0.0, 
 l1 = CL.start_set(s, c, W0 * p[1], [[acb(v.mid()) for v in ders[k]] for k in range(2)], [arb(0), W0], dx=None, N=24, NJ=8)
 l1.q[0] = arb(1, 1e-12)
 verdict("LohnerM.step, q[0] = 1 (mutation)", raises(lambda: l1.step(leg, 0.0, 2.0 ** -10))[:12], "RuntimeError")
+# lemma P's AdjLohner, from the stored point box at xi1 = 0.3: the first step of the backward run
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "b7_box_point.json")) as fh:
+    bx = json.load(fh)
+
+
+def adj_set():
+    return B7.adjoint_start([B7.p_acb(p) for p in bx["yX_xi1"]], B7.p_acb(bx["w"]), B7.p_acb(bx["Abox"]))
+
+
+adj_leg = VI.Leg("real", B7.XI1, B7.XIL)
+verdict("AdjLohner.step, clean set", adj_set().step(adj_leg, 0.0, 2.0 ** -10), True)
+adj = adj_set()
+adj.q[0] = arb(1, 1e-12)
+verdict("AdjLohner.step, q[0] = 1 (mutation)", raises(lambda: adj.step(adj_leg, 0.0, 2.0 ** -10))[:12], "RuntimeError")
 print("LOHNER GUARD " + ("ALL AS EXPECTED" if ok else "SOME UNEXPECTED"))
 sys.exit(0 if ok else 1)
