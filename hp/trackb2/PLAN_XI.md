@@ -125,3 +125,20 @@ from s toward the real axis, about 0.55 apart. The same run's loop enclosing not
 is 0.15 from s at D 10³ and 0.30 at D 4·10³ (`--rho`). The two values are the same in ξ, 0.0047. From each point on
 the way, s is located again (`domb_sykes`, order 40), and the walk aims at the new estimate. The loops have radius
 ρ, about a quarter of the chain's spacing. The bars are unchanged.
+
+## Amendment 4 to (1) (2026-12-03, before any real loop counted)
+
+**Reason.** The full loop of radius 0.15 at D 10³ (amendment 3) went 262° around s, then met a singular point at
+x ≈ 3.25 + 4.73i, where max|y| reached 1.1·10³⁴ (raw `loop_D1000_r015_full.log`). Past 180° a loop about a branch
+point is on another sheet, so that point may exist only there. A full loop cannot tell. On the way, the Domb–Sykes
+exponent settled at α ≈ 0.56 (a simple pole has 1), and one step hit Newton's 40-iteration cap at 2.4·10⁻⁷² of its
+scale.
+
+**Change** (`loop_mono.py --half=1`): the solution goes half way around counterclockwise and half way clockwise, from
+x_a to the antipode 2s − x_a, and m compares the two ends. Together the halves enclose s. Neither half passes beyond
+180°, so neither leaves the principal sheet before it ends. Each circle has 96 chords in place of 48, so the steps
+near s are half as long.
+- The planted free-model pair (about x = 1, and about ½ + 3i/5) runs again the same way, and must fire and stay clean.
+- **The bars are unchanged.** A step left unconverged at any level still makes a verdict inconclusive.
+- If the clockwise half also meets a singular point, that point is on the principal sheet within ρ of s. The verdict
+  is then inconclusive, and I report it without trying another radius.
