@@ -250,6 +250,7 @@ hp/                 double-double solver (crate hpkernel)
 │                       best low-D value per D (run lowD-M<M>, D = 3.045-4.0), which the large-D fits skip;
 │                       dDelta_exact on T48-up70's rows (the remaining correction with a quad-double horizon residual)
 ├── data/delta_dd_lowD.csv   the low-D points at every M, with gamma and status (export_lowD.py)
+├── data/gamma_tau_lowD.csv  gamma at D 3.044375 on the tau-mapped grid, at M' 96, 128 and 160, with Delta and the M' changes (export_lowD.py)
 ├── data/fit_residuals.csv   each continuation point from D = 10 up minus the degree-18 1/(D-1) fit (fit_residuals.py)
 ├── data/local/     the second machine's runs (scan_up*.jsonl), folded into delta_dd.csv by export_dd.py
 └── data/seeds/     saved solver states to restart continuation from
