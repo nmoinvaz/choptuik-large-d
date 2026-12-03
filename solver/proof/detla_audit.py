@@ -29,6 +29,11 @@ They do not affect validity but they change the numbers, and they differ by plat
         also logs those repository functions and methods (module:name or module:Class.name), hashing flint balls, matrices
         and the state of a Lohner object (c, Q, q, var, w2) exactly, by mantissa and exponent: the first call whose input
         state is equal and whose output state differs is where an unlogged platform dependence enters
+    --trace=certify_M2_lohner:LohnerM2.step:484
+        for the N-th call (from 0) of that wrapped function, logs every repository function called inside it, with the exact
+        hash of its arguments on entry and of its return value, to PREFIX.trace.tsv (depth, function, file:line, in, out)
+        in the order the calls return. Two platforms' traces agree until the innermost function whose arguments are equal
+        and whose return value differs: that function contains the platform dependence.
     --dump=numpy.argsort,numpy.linalg.norm   writes PREFIX.dump.tsv: for every call of those functions the call's record
         number, function and its arguments as raw bits (float64 arrays as hex words, so that NaN signs and -0.0 show)
     --standin=numpy.linalg.qr,numpy.argsort,numpy.linalg.eig,math.acos
@@ -105,6 +110,9 @@ def hv(x, d=0):
     fb = _flint_bytes(x)
     if fb is not None:
         return fb
+    gb = _generic_bytes(x, d)
+    if gb is not None:
+        return gb
     return b"O" + type(x).__name__.encode()      # arb, acb and other objects: not a float choice
 
 
@@ -132,6 +140,7 @@ class Log:
         self.mon = collections.Counter()       # (file, line, func, kind, callable name) -> hits
         self.executed = set()                  # (file, firstlineno) of functions that ran
         self.busy = False
+        self.traces = []                       # the traced call's rows
         self.dump = ()                         # names whose arguments are written out raw
         self.dumped = []                       # (record number, name, bits of the arguments)
 
@@ -155,6 +164,17 @@ def bits(x, d=0):
 STATE_ATTRS = ("c", "Q", "q", "var", "w2")
 
 
+def _generic_bytes(x, d):
+    """a repository object (not a flint ball, not a number): its public non-callable attributes, two levels deep"""
+    cls = type(x)
+    mod = getattr(cls, "__module__", "") or ""
+    mf = getattr(sys.modules.get(mod), "__file__", None) or ""
+    if d > 2 or not in_repo(mf) or not hasattr(x, "__dict__"):
+        return None
+    items = [(k, v) for k, v in sorted(vars(x).items()) if not k.startswith("_") and not callable(v)]
+    return b"G" + cls.__name__.encode() + b"{" + b",".join(k.encode() + b"=" + hv(v, d + 1) for k, v in items) + b"}"
+
+
 def _flint_bytes(x):
     """exact bytes of a flint ball, complex ball, matrix of them, or a Lohner object's state; None if x is none of these"""
     import flint
@@ -166,6 +186,10 @@ def _flint_bytes(x):
         return b"c(" + _flint_bytes(x.real) + b"," + _flint_bytes(x.imag) + b")"
     if isinstance(x, (flint.arb_mat, flint.acb_mat)):
         return b"M" + b",".join(_flint_bytes(x[i, j]) for i in range(x.nrows()) for j in range(x.ncols()))
+    if isinstance(x, (flint.arb_poly, flint.acb_poly)):
+        return b"P" + b",".join(_flint_bytes(c) for c in x.coeffs())
+    if isinstance(x, (flint.arb_series, flint.acb_series)):
+        return b"R" + b",".join(_flint_bytes(c) for c in x.coeffs()) + repr(x.prec).encode()
     if hasattr(x, "Q") and hasattr(x, "q"):
         return b"S" + b"|".join(hv([getattr(x, a, None)]) for a in STATE_ATTRS if hasattr(x, a))
     return None
@@ -198,6 +222,36 @@ def flip(r):
     return one(r)
 
 
+TRACE = {}                     # name -> N: trace inside the N-th call of that wrapped function
+CALLS = collections.Counter()
+
+
+def traced(orig, args, kwargs):
+    """run orig under a profile hook that records every repository function called in it"""
+    stack, rows = [], []
+
+    def prof(frame, event, arg):
+        co = frame.f_code
+        if not in_repo(co.co_filename):
+            return
+        if event == "call":
+            n = co.co_argcount + co.co_kwonlyargcount
+            names = co.co_varnames[:n]
+            stack.append((len(rows), co.co_name, f"{os.path.relpath(co.co_filename, REPO)}:{co.co_firstlineno}",
+                          hashlib.sha256(hv([frame.f_locals.get(k) for k in names])).hexdigest()[:12]))
+        elif event == "return" and stack:
+            _, nm, loc, hin = stack.pop()
+            rows.append((len(stack), nm, loc, hin, hashlib.sha256(hv(arg)).hexdigest()[:12]))
+
+    sys.setprofile(prof)
+    try:
+        r = orig(*args, **kwargs)
+    finally:
+        sys.setprofile(None)
+    LOG.traces.append(rows)
+    return r
+
+
 def logged_call(orig, name, caller, args, kwargs):
     repo_fn = ":" in name                                  # a wrapped repository function: its inner calls are logged too
     if (LOG.busy and not repo_fn) or not in_repo(caller.f_code.co_filename):
@@ -208,7 +262,12 @@ def logged_call(orig, name, caller, args, kwargs):
         hin = digest(args, kwargs)
         if name in LOG.dump:
             LOG.dumped.append((len(LOG.records), name, bits(list(args))))
-        r = orig(*args, **kwargs)
+        if repo_fn:
+            CALLS[name] += 1
+        if repo_fn and name in TRACE and CALLS[name] - 1 == TRACE[name]:
+            r = traced(orig, args, kwargs)
+        else:
+            r = orig(*args, **kwargs)
         if LOG.perturb and LOG.perturb[0] == name.split(".")[-1]:
             LOG.seen[name] += 1
             if LOG.seen[name] == LOG.perturb[1]:
@@ -485,6 +544,10 @@ def write_reports(prefix):
     with open(prefix + ".log.tsv", "w") as f:
         for r in LOG.records:
             f.write("\t".join(map(str, r)) + "\n")
+    if LOG.traces:
+        with open(prefix + ".trace.tsv", "w") as f:
+            for i, r in enumerate(LOG.traces[0]):
+                f.write("\t".join(map(str, (i,) + r)) + "\n")
     if LOG.dump:
         with open(prefix + ".dump.tsv", "w") as f:
             for r in LOG.dumped:
@@ -522,6 +585,9 @@ def run(argv):
             prefix = a[6:]
         elif a.startswith("--drop="):
             drop.append(a[7:])
+        elif a.startswith("--trace="):
+            spec, _, n = a[8:].rpartition(":")
+            TRACE[spec] = int(n)
         elif a.startswith("--wrap="):
             wrap = [x for x in a[7:].split(",") if x]
         elif a.startswith("--dump="):
@@ -718,6 +784,16 @@ def selftest():
           and open(os.path.join(tmp, "w1.log.tsv")).read() == open(os.path.join(tmp, "w2.log.tsv")).read())
     recs = [l.split("\t") for l in wl if "helper:f" in l]
     check("flint balls are hashed by value: arb('0.1') and arb('0.2') give different input hashes", len(recs) == 2 and recs[0][3] != recs[1][3])
+    with open(os.path.join(tmp, "helper2.py"), "w") as f:
+        f.write("def inner(x):\n    return x * 2.0\n\ndef outer(x):\n    return inner(x) + 1.0\n")
+    with open(os.path.join(tmp, "prog3.py"), "w") as f:
+        f.write("import helper2\nhelper2.outer(1.0)\nhelper2.outer(2.0)\n")
+    rt = subprocess.run([sys.executable, me, f"--log={os.path.join(tmp, 't1')}", "--wrap=helper2:outer", "--trace=helper2:outer:1",
+                         "--", os.path.join(tmp, "prog3.py")], env=dict(os.environ, DETLA_ROOT=tmp, PYTHONPATH=tmp),
+                        capture_output=True, text=True)
+    trace = [l.split("\t") for l in open(os.path.join(tmp, "t1.trace.tsv")).read().splitlines()] if rt.returncode == 0 else []
+    check("--trace logs the repository calls inside the chosen call, innermost first",
+          [(r[1], r[2]) for r in trace] == [("1", "inner"), ("0", "outer")])
     rd, od = go("d", "--drop=numpy.linalg.inv")
     unw = open(os.path.join(tmp, "d.unwrapped.tsv")).read()
     check("a dropped wrapper is reported unwrapped by the monitoring", "numpy.linalg.inv" in unw)
