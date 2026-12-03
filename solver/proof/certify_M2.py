@@ -563,7 +563,7 @@ def d2check(bx, fdfile, verbose=True, mutate=None):
     rows = []
     for p, (j, k) in enumerate(C2.pair_list(m)):
         yfd = la.matmul(Yn, D2c[:, j, k])
-        yerr = la.matmul(np.abs(Yn), err[:, j, k])
+        yerr = la.matmul(np.fabs(Yn), err[:, j, k])
         for i in range(m):
             z = A["G2"][i][p]
             dev = abs(yfd[i] - float(z.mid()))

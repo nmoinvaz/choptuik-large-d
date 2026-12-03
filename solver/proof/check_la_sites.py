@@ -90,16 +90,18 @@ EXEMPT = {
 }
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every
-# platform: constants, shape and indexing operations, comparisons, rounding to an integer, one correctly rounded IEEE
-# operation per element. Sums, products and dot products over an array are not on the list (their order of evaluation is a
-# platform choice), nor are the transcendentals. sqrt is on the list: IEEE 754 requires it correctly rounded, and the hardware
-# instruction of every platform here (x86-64 and arm64) does it.
+# platform for every argument type: constants, shape and indexing operations, comparisons, rounding to an integer (round
+# works on the parts of a complex number separately, with rint and IEEE multiplication), fabs (real arrays only: it raises
+# TypeError on a complex one, which is why it is on the list and abs is not). Not on the list: abs, absolute, sign and sqrt,
+# since on a complex array numpy calls libm (hypot, csqrt); isclose and allclose, which use abs; sums, products and dot
+# products over an array (their order of evaluation is a platform choice); and the transcendentals. math.sqrt is on its list
+# because it takes real arguments only (TypeError otherwise) and IEEE 754 requires it correctly rounded.
 NP_OK = {"array", "asarray", "zeros", "ones", "eye", "arange", "empty", "full", "copy", "pi", "e", "inf", "nan", "isnan", "isfinite",
-         "isinf", "isclose", "allclose", "abs", "absolute", "conj", "conjugate", "real", "imag", "round", "around", "floor", "ceil",
+         "isinf", "fabs", "conj", "conjugate", "real", "imag", "round", "around", "floor", "ceil",
          "max", "min", "maximum", "minimum", "argmax", "argmin", "ix_", "where", "concatenate", "hstack", "vstack", "stack",
          "float64", "complex128", "uint64", "int64", "intp", "iscomplexobj", "isrealobj", "set_printoptions", "nan_to_num", "ndarray",
          "diag", "sort", "reshape", "transpose", "shape", "ndim", "size", "any", "all", "logical_and", "logical_or", "nonzero",
-         "flatnonzero", "sign", "take", "sqrt"}
+         "flatnonzero", "take"}
 MATH_OK = {"pi", "e", "tau", "inf", "nan", "ceil", "floor", "fabs", "isfinite", "isnan", "isinf", "copysign", "ldexp", "frexp",
            "trunc", "isclose", "gcd", "comb", "factorial", "fsum", "sqrt"}
 # a ball (arb, acb, series), mpmath-free method whose result depends on FLINT's evaluation of a transcendental of a ball
@@ -326,6 +328,10 @@ PLANTS = [
     ("5 a numpy ufunc", "np.sin", "import numpy as np\ndef f(A):\n    return np.sin(A)\n"),
     ("5 a numpy ufunc", "np.power", "import numpy as np\ndef f(A):\n    return np.power(A, 3)\n"),
     ("5 a numpy ufunc", "np.sum", "import numpy as np\ndef f(A):\n    return np.sum(A)\n"),
+    ("5 a numpy ufunc", "np.abs (hypot on a complex array)", "import numpy as np\ndef f(A):\n    return np.abs(A)\n"),
+    ("5 a numpy ufunc", "np.sqrt (csqrt on a complex array)", "import numpy as np\ndef f(A):\n    return np.sqrt(A)\n"),
+    ("5 a numpy ufunc", "np.sign (z / |z| on a complex array)", "import numpy as np\ndef f(A):\n    return np.sign(A)\n"),
+    ("5 a numpy ufunc", "np.absolute", "import numpy as np\ndef f(A):\n    return np.absolute(A)\n"),
     ("6 libm", "math.exp", "import math\ndef f(x):\n    return math.exp(x)\n"),
     ("6 libm", "math.log", "import math\ndef f(x):\n    return math.log(x)\n"),
     ("6 libm", "math.acos", "import math\ndef f(x):\n    return math.acos(x)\n"),
@@ -351,8 +357,8 @@ PLANTS = [
 NOT_PLANTS = [
     ("la.cexp(z)", "def f(z):\n    return la.cexp(z)\n"),
     ("mp.exp(x) (mpmath is pure Python)", "def f(x):\n    return mp.exp(x)\n"),
-    ("np.array, np.pi, np.abs, np.round", "import numpy as np\ndef f(x):\n    return np.abs(np.round(np.array([x]) * np.pi))\n"),
-    ("math.sqrt, np.sqrt (IEEE 754 correctly rounded)", "import math\nimport numpy as np\ndef f(x):\n    return math.sqrt(x) + np.sqrt(x)\n"),
+    ("np.array, np.pi, np.fabs, np.round", "import numpy as np\ndef f(x):\n    return np.fabs(np.round(np.array([x]) * np.pi))\n"),
+    ("math.sqrt (real arguments only, correctly rounded)", "import math\ndef f(x):\n    return math.sqrt(x)\n"),
     ("a series exp with constant term 0", "def f(c):\n    return acb_series([0, c], prec=3).exp()\n"),
     ("Fraction(0.9) ** k: exact rational arithmetic", "def f(k):\n    return float(Fraction(0.9) ** k)\n"),
     ("2.0 ** (-30), (-1) ** i: exact", "def f(i):\n    return 2.0 ** (-30) + (-1) ** i + 2.0 ** (-i)\n"),
