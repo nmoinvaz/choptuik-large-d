@@ -113,20 +113,24 @@ def g0_problem(M, h, g0=None, rp=None):
     return None
 
 
-def orders_problem(M, ray):
-    """None if every run recorded with a Lohner order used the same one, else the reason (#1155). ray.json and the row
-    files made since then carry lohner_order; stored runs that do not are accepted (their order is ORDER, unrecorded)."""
-    seen = {}
-    if "lohner_order" in ray:
-        seen["ray.json"] = ray["lohner_order"]
+def run_orders(M, ray):
+    """{file: its recorded Lohner order, or None} for ray.json and each row file that exists (#1155)"""
+    seen = {"ray.json": ray.get("lohner_order")}
     for rw in design(M):
         f = os.path.join(runs_dir(M), f"row_{rw['j']:02d}.json")
         if os.path.exists(f):
-            r = json.load(open(f))
-            if "lohner_order" in r:
-                seen[f"row_{rw['j']:02d}.json"] = r["lohner_order"]
-    if len(set(seen.values())) > 1:
-        return "the runs were made with different Lohner orders: " + ", ".join(f"{k} {v}" for k, v in seen.items())
+            seen[f"row_{rw['j']:02d}.json"] = json.load(open(f)).get("lohner_order")
+    return seen
+
+
+def orders_problem(M, ray):
+    """None if every run used the same Lohner order, else the reason (#1155). ray.json and the row files made since
+    then carry lohner_order; a stored run that does not was made at ORDER, so it differs from a run at another order."""
+    seen = run_orders(M, ray)
+    used = {k: ORDER if v is None else v for k, v in seen.items()}
+    if len(set(used.values())) > 1:
+        return "the runs were made with different Lohner orders: " + ", ".join(
+            f"{k} {used[k]}" if seen[k] is not None else f"{k} not recorded (made at ORDER = {ORDER})" for k in seen)
     return None
 
 
@@ -662,7 +666,11 @@ def main():
         if why:
             print(f"Lohner order: FAIL: {why}")
             sys.exit(3)
-        print(f"Lohner order: ray.json {ray.get('lohner_order', 'not recorded')}, the rows' agree (ORDER = {ORDER})")
+        seen = run_orders(M, ray)
+        order = next(iter({ORDER if v is None else v for v in seen.values()}))
+        nrec = sum(v is not None for v in seen.values())
+        others = "" if nrec == len(seen) else f"; the others were made at ORDER = {ORDER}"
+        print(f"Lohner order: {order}, {nrec} of {len(seen)} runs record it{others}")
         with patched_check(M):
             res = LC.check(h, drop)
         if "json" in opts:
