@@ -93,3 +93,13 @@ least B₂.
 - In every run, q without the J*d term must leave [3.6, 4.4].
 
 **Stop.** Both gates are posted on #1154, and the work stops for t5's review before any continuation runs.
+
+## Amendment 1 (gate 1's error-estimate control, after its first run)
+
+The first run (raw `I1154-mac/gate1/gate1_control_precision.log`) had the error-estimate check outside 10×, by
+10^1.14 at ε 3·10⁻⁴. The reference was at fault, not the estimate. Lagrange extrapolation through 13 geometric nodes
+at r 2.73 cancels about 10³⁴ (its basis sum Σ|L_j|), more than the 20–30 digits of margin.
+- Its deviations alternated in sign over the last six steps (+0.55, −0.72, +0.93, +1.14, +0.53).
+- The reference now adds log₁₀ Σ|L_j| digits. With that, the estimates match to 10^0.001, and the a_k = 100^k mutation
+  still fires (10^26).
+- The 10× bound is unchanged.
