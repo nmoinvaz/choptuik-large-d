@@ -1,0 +1,476 @@
+#!/usr/bin/env python3
+"""Audit of the platform-dependent float calls on a certificate's path (#1159, step 1).
+
+The certificates take a few float64 choices from LAPACK, BLAS and libm (QR bases, inverses, solves, norms, transcendentals).
+They do not affect validity but they change the numbers, and they differ by platform. This tool finds every such call.
+
+    python3 detla_audit.py [--log=PREFIX] [--perturb=NAME:N] [--drop=NAME] -- script.py args...
+        runs script.py as __main__ under wrappers on numpy (np.linalg, reductions, ufuncs, np.dot ...), scipy.linalg, math and
+        cmath, and writes
+          PREFIX.log.tsv         one record per call: seq, site (file:line:function), function, input hash, output hash
+          PREFIX.sites.tsv       per site and function: calls, distinct outputs
+          PREFIX.monitor.tsv     the same sites found by the interpreter's call monitoring (sys.monitoring), a second means
+          PREFIX.unwrapped.tsv   monitoring sites the wrappers did not see (ndarray methods, names imported before the install)
+          PREFIX.static.tsv      `@` and `**` with a non-integer exponent, in functions that ran
+    python3 detla_audit.py compare A.log.tsv B.log.tsv
+        a SOURCE is a call (matched by site, function and occurrence) whose input hashes are equal and whose output hashes
+        differ; a call with other inputs is downstream of one. Prints the sources in call order and the first differing record.
+    python3 detla_audit.py selftest
+        the controls of the tool itself: a perturbed run differs, a dropped wrapper is reported unwrapped, a run against
+        itself has no source, a planted source is found.
+
+    --perturb=qr:3   flips the last bit of the first entry of the 3rd np.linalg.qr output (the run's output must then change)
+    --drop=numpy.linalg.inv   does not wrap that function (the monitoring pass must then report its sites as unwrapped)
+
+Calls whose caller is outside the repository (numpy's own internals) are not logged. Only calls from files of this
+repository are. Operators other than `@` and `**` are IEEE-exact on float64 and are not logged.
+"""
+import ast
+import cmath
+import collections
+import hashlib
+import math
+import os
+import runpy
+import struct
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(HERE))
+
+# ufuncs and math functions whose results IEEE 754 fixes, so no platform differs
+EXACT_UFUNCS = {"add", "subtract", "multiply", "divide", "true_divide", "negative", "positive", "absolute", "fabs", "square",
+                "reciprocal", "sqrt", "floor", "ceil", "rint", "trunc", "copysign", "sign", "maximum", "minimum", "fmax", "fmin",
+                "greater", "greater_equal", "less", "less_equal", "equal", "not_equal", "logical_and", "logical_or",
+                "logical_not", "logical_xor", "isnan", "isinf", "isfinite", "signbit", "ldexp", "frexp", "conjugate", "real",
+                "imag", "floor_divide", "remainder", "mod", "fmod", "bitwise_and", "bitwise_or", "invert", "left_shift",
+                "right_shift", "heaviside", "spacing", "nextafter"}
+EXACT_MATH = {"sqrt", "floor", "ceil", "fabs", "copysign", "isnan", "isinf", "isfinite", "fmod", "fsum", "ldexp", "frexp",
+              "trunc", "isclose", "comb", "perm", "factorial", "gcd", "lcm", "isqrt", "modf", "remainder", "nextafter", "ulp"}
+LIBM_UFUNCS = ["sin", "cos", "tan", "arcsin", "arccos", "arctan", "arctan2", "sinh", "cosh", "tanh", "arcsinh", "arccosh",
+               "arctanh", "exp", "exp2", "expm1", "log", "log2", "log10", "log1p", "power", "float_power", "hypot", "cbrt",
+               "logaddexp", "logaddexp2", "deg2rad", "rad2deg", "degrees", "radians"]
+NP_FUNCS = ["dot", "matmul", "vdot", "inner", "outer", "einsum", "tensordot", "trace", "sum", "prod", "mean", "std", "var",
+            "cumsum", "cumprod", "average", "median", "argsort", "sort", "lexsort", "convolve", "correlate", "polyval",
+            "polyfit", "roots", "interp", "trapezoid", "trapz", "cross", "kron", "linspace", "logspace", "geomspace", "nansum",
+            "nanmean", "cov", "corrcoef", "diff", "gradient", "unwrap", "angle", "abs"]
+NP_LINALG = ["qr", "inv", "solve", "norm", "eig", "eigvals", "eigh", "eigvalsh", "svd", "det", "slogdet", "lstsq", "pinv",
+             "cholesky", "matrix_rank", "cond", "matrix_power", "multi_dot", "tensorsolve", "tensorinv", "vector_norm",
+             "matrix_norm", "vecdot", "matmul", "outer", "cross", "diagonal", "trace", "svdvals"]
+SCIPY_LINALG = ["qr", "lu", "lu_factor", "lu_solve", "solve", "inv", "eig", "eigh", "svd", "expm", "schur", "cholesky",
+                "solve_triangular", "norm", "det", "lstsq", "pinv", "qz", "hessenberg"]
+MATH_NAMES = [n for n in dir(math) if not n.startswith("_") and callable(getattr(math, n)) and n not in EXACT_MATH]
+CMATH_NAMES = [n for n in dir(cmath) if not n.startswith("_") and callable(getattr(cmath, n))
+               and n not in {"isnan", "isinf", "isfinite", "isclose", "phase", "polar", "rect"}]
+METHODS = {"dot", "sum", "prod", "mean", "std", "var", "cumsum", "cumprod", "trace", "argsort", "sort", "round", "clip",
+           "__matmul__", "__rmatmul__", "__pow__", "__rpow__", "conj"}
+METHODS -= {"clip", "conj", "round"}
+
+
+def hv(x, d=0):
+    """bytes that identify x up to the bit, for arrays, numpy scalars, floats, complex, ints, strings and tuples of them"""
+    if isinstance(x, np.ndarray):
+        if x.dtype == object:
+            return b"obj"
+        return b"A" + x.dtype.str.encode() + repr(x.shape).encode() + np.ascontiguousarray(x).tobytes()
+    if isinstance(x, np.generic):
+        return b"G" + x.dtype.str.encode() + x.tobytes()
+    if isinstance(x, float):
+        return b"f" + struct.pack("<d", x)
+    if isinstance(x, complex):
+        return b"c" + struct.pack("<dd", x.real, x.imag)
+    if isinstance(x, (bool, int, str, bytes, type(None))):
+        return repr(x).encode()
+    if isinstance(x, (tuple, list)) and d < 3:
+        return b"(" + b",".join(hv(v, d + 1) for v in x) + b")"
+    if isinstance(x, dict) and d < 3:
+        return b"{" + b",".join(repr(k).encode() + b":" + hv(v, d + 1) for k, v in sorted(x.items(), key=repr)) + b"}"
+    return b"O" + type(x).__name__.encode()      # arb, acb and other objects: not a float choice
+
+
+def digest(args, kwargs):
+    h = hashlib.sha256()
+    for a in args:
+        h.update(hv(a)); h.update(b"|")
+    for k in sorted(kwargs):
+        h.update(k.encode() + b"=" + hv(kwargs[k]) + b"|")
+    return h.hexdigest()[:12]
+
+
+def digest_out(r):
+    return hashlib.sha256(hv(r)).hexdigest()[:12]
+
+
+class Log:
+    def __init__(self):
+        self.records = []                      # (seq, site, fn, in, out)
+        self.names = {}                        # id(wrapper) -> name
+        self.counts = collections.Counter()
+        self.perturb = None                    # (name, n)
+        self.seen = collections.Counter()
+        self.sites = set()
+        self.mon = collections.Counter()       # (file, line, func, kind, callable name) -> hits
+        self.executed = set()                  # (file, firstlineno) of functions that ran
+        self.busy = False
+
+
+LOG = Log()
+
+
+def site_of(frame):
+    f = frame.f_code.co_filename
+    return f"{os.path.relpath(f, REPO)}:{frame.f_lineno}:{frame.f_code.co_name}"
+
+
+ROOTS = [REPO] + [r for r in os.environ.get("DETLA_ROOT", "").split(os.pathsep) if r]     # DETLA_ROOT: the selftest's directory
+
+
+def in_repo(path):
+    if path.startswith("<"):
+        return False
+    path = os.path.abspath(path)
+    return (any(path.startswith(r + os.sep) for r in ROOTS) and "site-packages" not in path
+            and path != os.path.abspath(__file__))
+
+
+def flip(r):
+    """the same output with the last mantissa bit of the first float of the first array flipped"""
+    def one(a):
+        a = np.array(a, copy=True, order="C")
+        a.reshape(-1).view(np.uint64)[0] ^= 1          # float64 and complex128 (the real part)
+        return a
+    if isinstance(r, tuple):
+        return type(r)(one(r[0]), *r[1:]) if hasattr(r, "_fields") else (one(r[0]),) + tuple(r[1:])
+    return one(r)
+
+
+def logged_call(orig, name, caller, args, kwargs):
+    if LOG.busy or not in_repo(caller.f_code.co_filename):
+        return orig(*args, **kwargs)
+    LOG.busy = True
+    try:
+        hin = digest(args, kwargs)
+        r = orig(*args, **kwargs)
+        if LOG.perturb and LOG.perturb[0] == name.split(".")[-1]:
+            LOG.seen[name] += 1
+            if LOG.seen[name] == LOG.perturb[1]:
+                r = flip(r)
+        site = site_of(caller)
+        LOG.records.append((len(LOG.records), site, name, hin, digest_out(r)))
+    finally:
+        LOG.busy = False
+    return r
+
+
+def make_wrapper(orig, name):
+    def wrapper(*args, **kwargs):
+        return logged_call(orig, name, sys._getframe(1), args, kwargs)
+    wrapper.__name__ = getattr(orig, "__name__", name)
+    wrapper._detla_name = name
+    wrapper._detla_orig = orig
+    return wrapper
+
+
+class WrappedUfunc:
+    """a ufunc that logs its calls; its methods (reduce, accumulate, at, outer) are the original's"""
+    def __init__(self, orig, name):
+        self._orig = orig
+        self._detla_name = name
+
+    def __call__(self, *a, **k):
+        return logged_call(self._orig, self._detla_name, sys._getframe(1), a, k)
+
+    def __getattr__(self, n):
+        return getattr(self._orig, n)
+
+
+def install(drop=()):
+    done = []
+
+    def put(mod, attr, name):
+        if name in drop or not hasattr(mod, attr):
+            return
+        o = getattr(mod, attr)
+        if isinstance(o, np.ufunc):
+            w = WrappedUfunc(o, name)
+        elif callable(o):
+            w = make_wrapper(o, name)
+        else:
+            return
+        setattr(mod, attr, w)
+        done.append(name)
+
+    for n in LIBM_UFUNCS:
+        put(np, n, f"numpy.{n}")
+    for n in NP_FUNCS:
+        put(np, n, f"numpy.{n}")
+    for n in NP_LINALG:
+        put(np.linalg, n, f"numpy.linalg.{n}")
+    for n in MATH_NAMES:
+        put(math, n, f"math.{n}")
+    for n in CMATH_NAMES:
+        put(cmath, n, f"cmath.{n}")
+    try:
+        import scipy.linalg as sl
+        for n in SCIPY_LINALG:
+            put(sl, n, f"scipy.linalg.{n}")
+    except ImportError:
+        pass
+    return done
+
+
+# ---- the second means: the interpreter's call monitoring ------------------------------------------------------------
+
+def classify(c, arg0):
+    """(kind, name) of a callable from solver code that can carry a platform difference, else None"""
+    if hasattr(c, "_detla_name"):
+        return ("wrapped", c._detla_name)
+    if isinstance(c, np.ufunc):
+        return None if c.__name__ in EXACT_UFUNCS else ("ufunc", c.__name__)
+    n = getattr(c, "__name__", "")
+    obj = getattr(c, "__self__", None)
+    cls = getattr(c, "__objclass__", None)
+    if isinstance(obj, (np.ndarray, np.generic)) or (cls is not None and issubclass(cls, (np.ndarray, np.generic))):
+        return ("method", n) if n in METHODS else None
+    mod = getattr(c, "__module__", "") or ""
+    if mod in ("math", "cmath"):
+        return None if (mod == "math" and n in EXACT_MATH) else ("libm", f"{mod}.{n}")
+    if mod.startswith("numpy") or mod.startswith("scipy"):
+        sensitive = (mod.startswith("numpy.linalg") or mod.startswith("numpy.fft") or mod.startswith("scipy")
+                     or n in NP_FUNCS or n in LIBM_UFUNCS or n in NP_LINALG)
+        return ("numpy", f"{mod}.{n}") if sensitive else None
+    return None
+
+
+def start_monitor():
+    mon = sys.monitoring
+    tool = mon.PROFILER_ID
+    mon.use_tool_id(tool, "detla_audit")
+    cache = {}
+
+    def lineno(code, off):
+        k = (code, off)
+        if k not in cache:
+            pos = list(code.co_positions())
+            cache[k] = pos[off // 2][0] if off // 2 < len(pos) else 0
+        return cache[k]
+
+    def on_call(code, off, callable_, arg0):
+        if not in_repo(code.co_filename):
+            return mon.DISABLE
+        cl = classify(callable_, arg0)
+        if cl is None:
+            return mon.DISABLE if type(callable_).__name__ in ("function", "type", "method", "builtin_function_or_method",
+                                                              "method_descriptor") else None
+        LOG.mon[(os.path.relpath(code.co_filename, REPO), lineno(code, off), code.co_name, cl[0], cl[1])] += 1
+        return None
+
+    def on_start(code, off):
+        if in_repo(code.co_filename):
+            LOG.executed.add((code.co_filename, code.co_firstlineno))
+        return mon.DISABLE
+
+    mon.register_callback(tool, mon.events.CALL, on_call)
+    mon.register_callback(tool, mon.events.PY_START, on_start)
+    mon.set_events(tool, mon.events.CALL | mon.events.PY_START)
+    return tool
+
+
+def stop_monitor(tool):
+    sys.monitoring.set_events(tool, 0)
+    sys.monitoring.free_tool_id(tool)
+
+
+# ---- the static scan -------------------------------------------------------------------------------------------------
+
+def static_scan():
+    rows = []
+    trees = {}
+    for path, first in sorted(LOG.executed):
+        if path not in trees:
+            try:
+                trees[path] = ast.parse(open(path, encoding="utf-8").read())
+            except (OSError, SyntaxError):
+                trees[path] = None
+        tree = trees[path]
+        if tree is None:
+            continue
+        for fn in ast.walk(tree):
+            if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and fn.lineno == first:
+                for nd in ast.walk(fn):
+                    kind = None
+                    if isinstance(nd, ast.BinOp) and isinstance(nd.op, ast.MatMult):
+                        kind = "@"
+                    elif isinstance(nd, ast.BinOp) and isinstance(nd.op, ast.Pow):
+                        e = nd.right
+                        if not (isinstance(e, ast.Constant) and isinstance(e.value, int)) and not (
+                                isinstance(e, ast.UnaryOp) and isinstance(e.operand, ast.Constant) and isinstance(e.operand.value, int)):
+                            kind = "**"
+                    elif isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name) and nd.func.id == "pow":
+                        kind = "pow()"
+                    if kind:
+                        rows.append((os.path.relpath(path, REPO), nd.lineno, getattr(fn, "name", "<lambda>"), kind,
+                                     ast.unparse(nd)[:80]))
+    return sorted(set(rows))
+
+
+# ---- running and reporting -----------------------------------------------------------------------------------------
+
+def write_reports(prefix):
+    with open(prefix + ".log.tsv", "w") as f:
+        for r in LOG.records:
+            f.write("\t".join(map(str, r)) + "\n")
+    agg = collections.defaultdict(lambda: [0, set()])
+    for _, site, fn, _, out in LOG.records:
+        a = agg[(site, fn)]
+        a[0] += 1
+        a[1].add(out)
+    with open(prefix + ".sites.tsv", "w") as f:
+        for (site, fn), (n, outs) in sorted(agg.items()):
+            f.write(f"{site}\t{fn}\t{n}\t{len(outs)}\n")
+    with open(prefix + ".monitor.tsv", "w") as f:
+        for (fl, ln, func, kind, name), n in sorted(LOG.mon.items()):
+            f.write(f"{fl}:{ln}:{func}\t{kind}\t{name}\t{n}\n")
+    covered = {(s.rsplit(":", 2)[0], int(s.rsplit(":", 2)[1]), fn.split(".")[-1]) for (s, fn) in agg}
+    unw = [(k, n) for k, n in sorted(LOG.mon.items())
+           if k[3] != "wrapped" and (k[3] == "method" or (k[0], k[1], k[4].split(".")[-1]) not in covered)]
+    with open(prefix + ".unwrapped.tsv", "w") as f:
+        for (fl, ln, func, kind, name), n in unw:
+            f.write(f"{fl}:{ln}:{func}\t{kind}\t{name}\t{n}\n")
+    st = static_scan()
+    with open(prefix + ".static.tsv", "w") as f:
+        for r in st:
+            f.write("\t".join(map(str, r)) + "\n")
+    return len(LOG.records), len(agg), len(LOG.mon), len(unw), len(st)
+
+
+def run(argv):
+    prefix, drop, perturb = "detla_audit", [], None
+    i = 0
+    while i < len(argv) and argv[i] != "--":
+        a = argv[i]
+        if a.startswith("--log="):
+            prefix = a[6:]
+        elif a.startswith("--drop="):
+            drop.append(a[7:])
+        elif a.startswith("--perturb="):
+            n, k = a[10:].split(":")
+            perturb = (n, int(k))
+        else:
+            raise SystemExit(f"unknown option {a}")
+        i += 1
+    script = argv[i + 1:]
+    if not script:
+        raise SystemExit(__doc__)
+    LOG.perturb = perturb
+    wrapped = install(drop)
+    tool = start_monitor()
+    sys.argv = script
+    sys.path.insert(0, os.path.dirname(os.path.abspath(script[0])))
+    rc = 0
+    try:
+        runpy.run_path(os.path.abspath(script[0]), run_name="__main__")
+    except SystemExit as e:
+        rc = e.code if isinstance(e.code, int) else (0 if e.code is None else 1)
+    finally:
+        stop_monitor(tool)
+        n, ns, nm, nu, nst = write_reports(prefix)
+        print(f"detla_audit: {len(wrapped)} functions wrapped; {n} calls at {ns} (site, function) pairs; monitoring found "
+              f"{nm} sites, {nu} not wrapped; static scan {nst} operator sites; files {prefix}.*.tsv", file=sys.stderr)
+    return rc
+
+
+def read_log(path):
+    return [tuple(l.rstrip("\n").split("\t")) for l in open(path)]
+
+
+def compare(a_path, b_path, out=sys.stdout):
+    """sources: calls matched by (site, function, occurrence) with equal inputs and different outputs"""
+    A, B = read_log(a_path), read_log(b_path)
+    occ = lambda rows: {(r[1], r[2], k): r for k, r in _number(rows)}    # noqa: E731
+    oa, ob = occ(A), occ(B)
+    common = sorted((k for k in oa if k in ob), key=lambda k: int(oa[k][0]))
+    sources = [(k, oa[k], ob[k]) for k in common if oa[k][3] == ob[k][3] and oa[k][4] != ob[k][4]]
+    downstream = sum(1 for k in common if oa[k][3] != ob[k][3])
+    equal = sum(1 for k in common if oa[k][3] == ob[k][3] and oa[k][4] == ob[k][4])
+    first = next((i for i, (x, y) in enumerate(zip(A, B)) if x[1:] != y[1:]), None)
+    print(f"{len(A)} and {len(B)} records, {len(common)} matched: {equal} equal, {len(sources)} sources, "
+          f"{downstream} with other inputs (downstream); only in one: {len(oa) - len(common)} / {len(ob) - len(common)}", file=out)
+    if first is None and len(A) == len(B):
+        print("the logs agree at every record", file=out)
+    elif first is not None:
+        x, y = A[first], B[first]
+        print(f"first differing record: seq {first}, {x[1]} {x[2]}: inputs {'equal' if x[3] == y[3] else 'differ'}, "
+              f"outputs {'equal' if x[4] == y[4] else 'differ'}", file=out)
+    by = collections.OrderedDict()
+    for k, ra, rb in sources:
+        by.setdefault((k[0], k[1]), []).append(int(ra[0]))
+    for (site, fn), seqs in by.items():
+        print(f"SOURCE {site}  {fn}  {len(seqs)} calls, first at seq {seqs[0]}", file=out)
+    return sources
+
+
+def _number(rows):
+    c = collections.Counter()
+    for r in rows:
+        k = c[(r[1], r[2])]
+        c[(r[1], r[2])] += 1
+        yield k, r
+
+
+def selftest():
+    import subprocess
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="detla_selftest_")
+    prog = os.path.join(tmp, "prog.py")
+    with open(prog, "w") as f:
+        f.write("import json, sys\nimport numpy as np\n"
+                "A = np.array([[4.0, 1.0, 0.5], [1.0, 3.0, 0.2], [0.5, 0.2, 2.0]])\n"
+                "Q, R = np.linalg.qr(A)\nY = np.linalg.inv(A)\n"
+                "x = np.linalg.solve(A, np.array([1.0, 2.0, 3.0]))\ns = float(np.sum(np.sin(x))) + float(A.dot(x).sum())\n"
+                "json.dump([Q.tolist(), Y.tolist(), x.tolist(), s], open(sys.argv[1], 'w'))\n")
+    me = os.path.abspath(__file__)
+
+    def go(tag, *opts, env=None):
+        out = os.path.join(tmp, tag + ".json")
+        e = dict(os.environ, DETLA_ROOT=tmp, **(env or {}))
+        r = subprocess.run([sys.executable, me, f"--log={os.path.join(tmp, tag)}", *opts, "--", prog, out], env=e,
+                           capture_output=True, text=True)
+        return r, out
+
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        ok &= bool(cond)
+        print(f"{'ok  ' if cond else 'FAIL'} {name}")
+
+    r0, o0 = go("a")
+    r1, o1 = go("b")
+    check("the program runs under the logger", r0.returncode == 0 and os.path.exists(o0))
+    check("two runs agree: no source", not compare(os.path.join(tmp, "a.log.tsv"), os.path.join(tmp, "b.log.tsv"), open(os.devnull, "w")))
+    rp, op = go("p", "--perturb=qr:1")
+    check("the perturbed run changes the output (the check can fail)", open(o0).read() != open(op).read())
+    srcq = compare(os.path.join(tmp, "a.log.tsv"), os.path.join(tmp, "p.log.tsv"), open(os.devnull, "w"))
+    check("a planted difference in one QR is found as the only source", [s[0][1] for s in srcq] == ["numpy.linalg.qr"])
+    rpi, opi = go("pi", "--perturb=inv:1")
+    srcs = compare(os.path.join(tmp, "a.log.tsv"), os.path.join(tmp, "pi.log.tsv"), open(os.devnull, "w"))
+    check("a planted difference in one inverse is found as the only source", [s[0][1] for s in srcs] == ["numpy.linalg.inv"])
+    rd, od = go("d", "--drop=numpy.linalg.inv")
+    unw = open(os.path.join(tmp, "d.unwrapped.tsv")).read()
+    check("a dropped wrapper is reported unwrapped by the monitoring", "numpy.linalg.inv" in unw)
+    check("the full run reports no unwrapped linalg site", "numpy.linalg" not in open(os.path.join(tmp, "a.unwrapped.tsv")).read())
+    check("ndarray methods are found by the monitoring only", "dot" in open(os.path.join(tmp, "a.unwrapped.tsv")).read())
+    print("SELFTEST " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "compare":
+        srcs = compare(sys.argv[2], sys.argv[3])
+        sys.exit(0 if not srcs else 4)
+    if len(sys.argv) > 1 and sys.argv[1] == "selftest":
+        sys.exit(selftest())
+    sys.exit(run(sys.argv[1:]))
