@@ -7,6 +7,6 @@
  "C": [],
  "Gamma": [],
  "centre": "data/A_M_point_M1.json",
- "fd": null,
+ "fd": "data/A_M2_fd_M1.json",
  "note": "chart p(x) = p^ + T x + (0, Gamma[x_o, x_o]/2); Gamma rows [g_00, g_01, g_11] (numerics; any chart is allowed)"
 }
