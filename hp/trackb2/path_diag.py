@@ -136,8 +136,8 @@ def main():
     D = int(float(st["D_str"]))
     rc = float(o["rc"]) if "rc" in o else None
     xi1 = o.get("xi1", "0.10")
-    pb = C.Problem(D, bits=282, xi1=xi1, K0=int(o.get("K0", "80")), rc=rc, k=int(o.get("k", "20")),
-                   eta=float(o.get("eta", "0.15")))
+    pb = C.Problem(D, M=int(st.get("M", 8)), bits=282, xi1=xi1, K0=int(o.get("K0", "80")), rc=rc,
+                   k=int(o.get("k", "20")), eta=float(o.get("eta", "0.15")))
     M = pb.M
     real = o.get("real", "1") == "1"
     if real:
@@ -145,8 +145,8 @@ def main():
         X = [arb(v) for v in st["X0"]]
     else:
         X = pb.star()
-    print("D %d, xi1 %s, %s; K0 %d, r_c %.3f, x0 %.4f, eta %s, k %d" % (
-        D, xi1, "real rows at the stored start" if real else "manufactured rows at X*", pb.K0, pb.rc,
+    print("D %d, M %d, xi1 %s, %s; K0 %d, r_c %.3f, x0 %.4f, eta %s, k %d" % (
+        D, M, xi1, "real rows at the stored start" if real else "manufactured rows at X*", pb.K0, pb.rc,
         float(pb.x0.mid()), pb.eta, pb.k))
     print("P %s" % " ".join("%.4f" % float(v.mid()) for v in X[:M]))
     print("c0 %s" % " ".join("%.4f" % float(v.mid()) for v in X[M:2 * M]))
