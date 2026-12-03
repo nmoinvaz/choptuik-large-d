@@ -5,6 +5,7 @@ Evaluates arb and acb functions at several precisions on fixed arguments and pri
 radius as integers (mantissa and exponent). Run it on two platforms and diff the outputs:
     python3 flint_probe.py > PLATFORM.txt          diff mac.txt linux.txt          (exit 0 only if the files are equal)
     python3 flint_probe.py --wide > PLATFORM.txt   the same for functions of wide balls (the case apriori uses)
+    python3 flint_probe.py --all > PLATFORM.txt    every elementary and gamma-family function, exact, narrow and wide balls
 Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 and the arc's exp(i phi0 (1 - t)) on the
 grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `--selftest` checks that a changed argument
 changes the output, so a diff of equal files means something.
@@ -92,7 +93,57 @@ def probe_wide():
     return out
 
 
+ARB_FUNCS = ["acos", "acosh", "asin", "asinh", "atan", "atanh", "cos", "cos_pi", "cosh", "cot", "coth", "csc", "csch", "digamma",
+             "erf", "erfc", "erfi", "exp", "expm1", "gamma", "lgamma", "log", "log1p", "rgamma", "sec", "sech", "sin", "sin_cos",
+             "sin_pi", "sinc", "sinh", "sinh_cosh", "sqrt", "rsqrt", "tan", "tan_pi", "tanh", "ei", "si", "ci", "shi", "chi"]
+ACB_FUNCS = ["acos", "acosh", "asin", "asinh", "atan", "atanh", "cos", "cosh", "cot", "exp", "expm1", "log", "log1p", "sin",
+             "sinh", "sqrt", "rsqrt", "tan", "tanh", "gamma", "lgamma", "digamma", "exp_pi_i", "sin_pi", "cos_pi"]
+
+
+def probe_all():
+    """every elementary and gamma-family function of arb and acb, on exact, narrow and wide balls, at two precisions: one line
+    per case with a hash of the exact result (or 'err'), so that a diff lists every function and argument that differs"""
+    import hashlib
+    out = []
+    centers = ("-3.7", "-0.5", "0.001", "0.3", "0.9", "1.7", "3.14", "12.25", "100.3")
+    radii = ("0", "1e-30", "1e-5", "1e-3", "1e-1")
+
+    def res(v):
+        if isinstance(v, tuple):
+            return " ; ".join(res(x) for x in v)
+        return cbits(v) if isinstance(v, acb) else bits(v)
+
+    for prec in (256, 320):
+        ctx.prec = prec
+        for kind, funcs in (("arb", ARB_FUNCS), ("acb", ACB_FUNCS)):
+            for f in funcs:
+                for c in centers:
+                    for r in radii:
+                        x = arb(arb(c).mid(), arb(r)) if kind == "arb" else acb(arb(arb(c).mid(), arb(r)), arb(arb("0.456").mid(), arb(r)))
+                        try:
+                            txt = res(getattr(x, f)())
+                        except Exception as e:                      # domain errors and the like
+                            txt = "err " + type(e).__name__
+                        out.append(f"{kind}.{f} p{prec} c={c} r={r} {hashlib.sha256(txt.encode()).hexdigest()[:8]}")
+        a, b = arb(arb("0.9").mid(), arb("1e-3")), arb(arb("1.7").mid(), arb("1e-3"))
+        for nm, fn in (("atan2", lambda: arb.atan2(a, b)), ("pow", lambda: a ** b), ("log_base", lambda: a.log_base(b)),
+                       ("agm", lambda: a.agm(b))):
+            try:
+                txt = res(fn())
+            except Exception as e:
+                txt = "err " + type(e).__name__
+            out.append(f"arb.{nm} p{prec} wide {hashlib.sha256(txt.encode()).hexdigest()[:8]}")
+        w, z = acb(arb("0.9"), arb("0.3")), acb(arb(arb("1.7").mid(), arb("1e-3")), arb("0.1"))
+        out.append(f"acb.pow p{prec} wide {hashlib.sha256(res(w ** z).encode()).hexdigest()[:8]}")
+    return out
+
+
 def main():
+    if "--all" in sys.argv:
+        import flint
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, all functions")
+        print("\n".join(probe_all()))
+        return 0
     if "--wide" in sys.argv:
         import flint
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, wide balls")
