@@ -197,10 +197,15 @@ def _flint_bytes(x):
 
 def site_of(frame):
     f = frame.f_code.co_filename
-    return f"{os.path.relpath(f, REPO)}:{frame.f_lineno}:{frame.f_code.co_name}"
+    return f"{rel(f)}:{frame.f_lineno}:{frame.f_code.co_name}"
 
 
 ROOTS = [REPO] + [r for r in os.environ.get("DETLA_ROOT", "").split(os.pathsep) if r]     # DETLA_ROOT: the selftest's directory
+
+
+def rel(path):
+    """the path relative to the repository, with forward slashes on every platform (so that logs compare across them)"""
+    return os.path.relpath(path, REPO).replace(os.sep, "/")
 
 
 def in_repo(path):
@@ -238,7 +243,7 @@ def traced(orig, args, kwargs):
         if event == "call":
             n = co.co_argcount + co.co_kwonlyargcount
             names = co.co_varnames[:n]
-            stack.append((len(rows), co.co_name, f"{os.path.relpath(co.co_filename, REPO)}:{co.co_firstlineno}",
+            stack.append((len(rows), co.co_name, f"{rel(co.co_filename)}:{co.co_firstlineno}",
                           hashlib.sha256(hv([frame.f_locals.get(k) for k in names])).hexdigest()[:12],
                           f"{_ctx.prec}/{_ctx.cap}"))
         elif event == "return" and stack:
@@ -488,7 +493,7 @@ def start_monitor():
         if cl is None:
             return mon.DISABLE if type(callable_).__name__ in ("function", "type", "method", "builtin_function_or_method",
                                                               "method_descriptor") else None
-        LOG.mon[(os.path.relpath(code.co_filename, REPO), lineno(code, off), code.co_name, cl[0], cl[1])] += 1
+        LOG.mon[(rel(code.co_filename), lineno(code, off), code.co_name, cl[0], cl[1])] += 1
         return None
 
     def on_start(code, off):
@@ -535,7 +540,7 @@ def static_scan():
                     elif isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name) and nd.func.id == "pow":
                         kind = "pow()"
                     if kind:
-                        rows.append((os.path.relpath(path, REPO), nd.lineno, getattr(fn, "name", "<lambda>"), kind,
+                        rows.append((rel(path), nd.lineno, getattr(fn, "name", "<lambda>"), kind,
                                      ast.unparse(nd)[:80]))
     return sorted(set(rows))
 
@@ -543,15 +548,15 @@ def static_scan():
 # ---- running and reporting -----------------------------------------------------------------------------------------
 
 def write_reports(prefix):
-    with open(prefix + ".log.tsv", "w") as f:
+    with open(prefix + ".log.tsv", "w", newline="\n") as f:
         for r in LOG.records:
             f.write("\t".join(map(str, r)) + "\n")
     if LOG.traces:
-        with open(prefix + ".trace.tsv", "w") as f:
+        with open(prefix + ".trace.tsv", "w", newline="\n") as f:
             for i, r in enumerate(LOG.traces[0]):
                 f.write("\t".join(map(str, (i,) + r)) + "\n")
     if LOG.dump:
-        with open(prefix + ".dump.tsv", "w") as f:
+        with open(prefix + ".dump.tsv", "w", newline="\n") as f:
             for r in LOG.dumped:
                 f.write("\t".join(map(str, r)) + "\n")
     agg = collections.defaultdict(lambda: [0, set()])
@@ -559,20 +564,20 @@ def write_reports(prefix):
         a = agg[(site, fn)]
         a[0] += 1
         a[1].add(out)
-    with open(prefix + ".sites.tsv", "w") as f:
+    with open(prefix + ".sites.tsv", "w", newline="\n") as f:
         for (site, fn), (n, outs) in sorted(agg.items()):
             f.write(f"{site}\t{fn}\t{n}\t{len(outs)}\n")
-    with open(prefix + ".monitor.tsv", "w") as f:
+    with open(prefix + ".monitor.tsv", "w", newline="\n") as f:
         for (fl, ln, func, kind, name), n in sorted(LOG.mon.items()):
             f.write(f"{fl}:{ln}:{func}\t{kind}\t{name}\t{n}\n")
     covered = {(s.rsplit(":", 2)[0], int(s.rsplit(":", 2)[1]), fn.split(".")[-1]) for (s, fn) in agg}
     unw = [(k, n) for k, n in sorted(LOG.mon.items())
            if k[3] != "wrapped" and (k[3] == "method" or (k[0], k[1], k[4].split(".")[-1]) not in covered)]
-    with open(prefix + ".unwrapped.tsv", "w") as f:
+    with open(prefix + ".unwrapped.tsv", "w", newline="\n") as f:
         for (fl, ln, func, kind, name), n in unw:
             f.write(f"{fl}:{ln}:{func}\t{kind}\t{name}\t{n}\n")
     st = static_scan()
-    with open(prefix + ".static.tsv", "w") as f:
+    with open(prefix + ".static.tsv", "w", newline="\n") as f:
         for r in st:
             f.write("\t".join(map(str, r)) + "\n")
     return len(LOG.records), len(agg), len(LOG.mon), len(unw), len(st)
@@ -658,7 +663,7 @@ def inventory(entries, ran=()):
                     todo.append(cand)
     rows = []
     for f, tree in sorted(files.items()):
-        rel = os.path.relpath(f, REPO)
+        relf = rel(f)
         for fn in [t for t in ast.walk(tree) if isinstance(t, (ast.FunctionDef, ast.AsyncFunctionDef))] + [tree]:
             fname = getattr(fn, "name", "<module>")
             body = fn.body if fname != "<module>" else [t for t in tree.body if not isinstance(t, (ast.FunctionDef, ast.ClassDef))]
@@ -683,12 +688,12 @@ def inventory(entries, ran=()):
                     elif isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name) and nd.func.id == "pow":
                         kind = "pow()"
                     if kind:
-                        rows.append((rel, nd.lineno, fname, kind, ast.unparse(nd)[:70], (rel, nd.lineno) in ran_sites))
+                        rows.append((relf, nd.lineno, fname, kind, ast.unparse(nd)[:70], (relf, nd.lineno) in ran_sites))
     return sorted(set(rows))
 
 
 def read_log(path):
-    return [tuple(l.rstrip("\n").split("\t")) for l in open(path)]
+    return [tuple(l.rstrip("\r\n").split("\t")) for l in open(path, newline="")]
 
 
 def compare(a_path, b_path, out=sys.stdout):
