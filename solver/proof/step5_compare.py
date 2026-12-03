@@ -27,6 +27,8 @@ TIMES = [(re.compile(r"\[\s*\d+(\.\d+)?\s*s\]"), "[T s]"), (re.compile(r"(?<=[ ,
 # system with the numpy solver inner_np (double precision), so its value is the rounding noise of numpy's convolutions (3.3e-16 on
 # arm64, 3.5e-16 on x86-64 in stage 2). It is not a certificate quantity; only the number after "(b)" is masked.
 DIAG = [(re.compile(r"\(b\) [0-9.]+e[-+]\d+ ok"), "(b) X ok")]
+# Windows prints a repository path with a backslash (os.path.join); only the separator after one of the repository's own directories is mapped
+SEP = [(re.compile(r"\b(data|lemmas_M_runs|logs|lemma6b1_runs[A-Za-z0-9_]*)\\"), r"\1/")]
 
 
 def leaves(x, p=""):
@@ -56,7 +58,7 @@ ABSPATH = re.compile(r"(?:[A-Za-z]:\\|/Users/|/home/)")             # the path o
 
 
 def norm_str(t):
-    for rx, rep in TIMES + DIAG:
+    for rx, rep in TIMES + DIAG + SEP:
         t = rx.sub(rep, t)
     return t
 
@@ -220,6 +222,9 @@ def selftest():
         pth = mk("pth")
         open(os.path.join(pth, "logs", "x.log"), "w").write("start: fixed_point_M.py at /Users/nathan/work/solver/proof/fixed_point_M.py\n")
         check("control: a machine's own path in an output is reported", any("machine path" in x for x in compare([pth], st, verbose=False)))
+        check("a Windows path separator after a repository directory is mapped, and nothing else about a path is",
+              norm_str("start_cover_M2: data\\A_M2_box_M5_1e-10.json") == norm_str("start_cover_M2: data/A_M2_box_M5_1e-10.json")
+              and norm_str("x data\\A.json") != norm_str("x data/B.json") and norm_str("a\\b") != norm_str("a/b"))
         check("only the three wall-clock keys are ignored", IGNORE_KEYS == {"sec", "sec_per_step", "ray_sec"})
         check("the diagnostic mask hides the value after (b) and nothing else",
               norm_str("(b) 3.3e-16 ok; (c) 2.6e+00 FAIL") == norm_str("(b) 3.5e-16 ok; (c) 2.6e+00 FAIL") and
