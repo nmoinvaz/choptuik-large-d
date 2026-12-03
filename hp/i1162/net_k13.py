@@ -8,7 +8,8 @@ Harmonic 13's (a, b) are in the fit's scaled units (times sqrt(n)); native is th
 state and so of the logged step. D 10000 and D 20000 start from the patched state; the D 32000 and D 50000 copies stored
 here are the unpatched M 32 resample, so their k13 rows are not the start the run used. D 10000 and D 20000 are released
 through h23; D 20000's h15 took one outer step. Also writes <out>_inner.csv: for each h13 outer step, whether its inner solve
-converged or stopped at its floor, its residual and the step's lam (1 is a full step). Exit 0 once the CSVs are written.
+converged or stopped at its floor, its residual, the step's lam (1 is a full step) and the state's Delta after the
+step minus the released Delta (the jsonl keeps 40 digits). Exit 0 once the CSVs are written.
 """
 import csv
 import json
@@ -42,6 +43,7 @@ def main():
         if r["harm"] == "13" and r["outer"] == "0" and r["step_or_check"] == "step":
             outer0[r["D"]] = r
     rows = []
+    released_delta = {}
     for sp in work.TAIL_SPEC:
         a, b = work.load_state(raw, sp["start"], sp["D"]), work.load_state(raw, sp["released"], sp["D"])
         fit.add_harmonics([a, b])
@@ -49,6 +51,7 @@ def main():
         sq = mp.sqrt(a["n"])
         dk = max(abs(x - y) for x, y in zip(a["ck"][K13], b["ck"][K13]))
         dD = abs(fit.values(a, "Delta", g)[0] - fit.values(b, "Delta", g)[0])
+        released_delta[int(float(sp["D"]))] = fit.values(b, "Delta", g)[0]
         r0 = outer0[str(int(float(sp["D"])))]
         step, pend = float(r0["dh"]), abs(float(r0["dDelta"]))
         rows.append(dict(D=int(float(sp["D"])), start_patched="yes" if a["meta"].get("held") else "no (M 32 values)",
@@ -71,7 +74,9 @@ def main():
                 if r.get("harm") != 13 or "trials" not in r:
                     continue
                 t = r["trials"][-1]
-                inner.append(dict(D=int(float(sp["D"])), outer=r["outer"] + shift, accepted=r["accepted"], lam=r["lam"],
+                D = int(float(sp["D"]))
+                inner.append(dict(D=D, outer=r["outer"] + shift, accepted=r["accepted"], lam=r["lam"],
+                                  delta_minus_released=mp.nstr(mp.mpf(r["Delta"]) - released_delta[D], 4),
                                   inner_conv=t["inner_conv"], inner_floor=t["inner_floor"], inner_steps=t["inner_steps"],
                                   inner_F=f"{t['inner_F']:.3e}", dh=f"{r['dh']:.4e}"))
     with open(f"{out}_inner.csv", "w", newline="") as f:
