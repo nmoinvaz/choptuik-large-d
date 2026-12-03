@@ -465,8 +465,9 @@ $\omega x\,\partial_\theta$ terms, the $\mp c$ terms, and the gravity terms from
 $x(x\mp c)\,n\Phi'$ and $\tfrac n2 c$. The perturbations of $b$ and $c$, and $G\,\delta p$, are smaller by $1/n$ and drop
 out. Solvability, $(1+x)R_p - (1-x)R_m = 0$, multiplied by $(1+x)/2$, is \eqref{eq:transport}; with
 $G_1 = F^2(1-x^2)$ the gravity terms add up to $-2x^2F^2A$. A first-order equation integrates along its characteristics,
-and $\int (1+x)/(x(1-x^2))\,\dd x = \ln\big(x/(1-x)\big)$ gives the prefactor. Proved in Lean, given the size of
-$\delta b$ and $\delta c$ (\repo{lean/DSS/Proposition3.lean}; Appendix~\ref{app:lean}).
+and $\int (1+x)/(x(1-x^2))\,\dd x = \ln\big(x/(1-x)\big)$ gives the prefactor. Proved in Lean
+(\repo{lean/DSS/Proposition3.lean}), and with every order of the expansion in $n^{-1/2}$ kept, the size of $\delta b$ and
+$\delta c$ follows from \eqref{eq:E12} (\repo{lean/DSS/Proposition3Orders.lean}; Appendix~\ref{app:lean}).
 \end{proof}
 
 Without gravity a harmonic $A = \alpha(x)e^{\iu\mu\theta}$ gives $\alpha = x(1-x)^{-1}(1-x^2)^{-s}$ and
@@ -485,13 +486,14 @@ $\langle F^2\rangle \approx 3.7$, an expansion in the amplitude of the wave is n
 light cone.
 \item Every characteristic reaches $x = 0$, and along it $x^{n-2}(\delta p - \delta m) \to 2A_0(\theta_0)$: the fast
 mode is the singular branch $x^{2-n}$. For $n > 2$ a leading-order term bounded at the centre therefore has $A_0 = 0$
-on every characteristic. If the regularity of a solution at the centre carries over to its leading-order term (the
-expansion holds at fixed $x$ as $n \to \infty$, the limit is taken at fixed $n$), then at any order of this WKB
+on every characteristic. If the regularity of a solution at the centre carries over to the terms of its WKB series (the
+expansion holds at fixed $x$ as $n \to \infty$, the limit is taken at fixed $n$), then at every order of this WKB
 expansion a regular solution carries no fast mode on $0 < x < 1$. The non-analytic piece must come from a Stokes
 phenomenon.
 \end{enumerate}
 The Lean file \repo{lean/DSS/Proposition3Cons.lean} (Appendix~\ref{app:lean}) proves consequences (i) and (iii)
-for the leading-order amplitude at fixed $n$, and \repo{lean/DSS/Proposition3Mean.lean} proves
+for the leading-order amplitude at fixed $n$, \repo{lean/DSS/Proposition3Orders.lean} proves (iii) at every order
+of the expansion in $n^{-1/2}$, and \repo{lean/DSS/Proposition3Mean.lean} proves
 $\langle F^2\rangle = (2.72^2 + 0.22^2)/2 = 3.7234$ for the profile above.
 
 \subsection{The light-cone coefficient as a Stokes multiplier}
@@ -566,7 +568,8 @@ $h_{-1}$ in closed form, with $e^{2\tau_\ell} = z/(z-1)$, the factors reduce to 
 gives \eqref{eq:prop4}; the common factor $1 + O(1/k)$ holds because the two terms' weight is not $1$ for $\mu\omega \ne 0$,
 so they cannot cancel. If $|\tau_0| > \pi$, then $R = \pi$ and step (iii) applies to $\pm\iu\pi$ instead. The closed forms that step (vi) combines, Lemma~\ref{lem:product} and the facts that decide which terms enter are
 proved in Lean (\repo{lean/DSS/Proposition4.lean}), as are step (i) (\repo{lean/DSS/Proposition4Euler.lean}), step (ii) to every order in $\eps$
-(\repo{lean/DSS/Proposition4Watson.lean}), the rate
+(\repo{lean/DSS/Proposition4Watson.lean}), step (iii) for $|\tau_0| < \pi$ (\repo{lean/DSS/DarbouxCoeff.lean},
+\repo{lean/DSS/DarbouxH.lean}), the rate
 $O(1/k)$ of step (vi)'s Gamma ratio, with its $1/k$ term $s(1-s)/(4k)$, and step (iv) to $1 + O(\eps)$ (\repo{lean/DSS/Proposition4Rate.lean}).
 \end{proof}
 
@@ -1054,7 +1057,8 @@ $\Lambda_u = C^2\big(x(x^2 - C^2)\big)^{-1}$, which gives the list. For $a$ on t
 $\langle Ca, a\rangle = \frac1{2\pi}\int c\,|a|^2\,\dd\theta$, which places the $\gamma_i$ between $\min c$ and $\max c$.
 Proved in Lean over the complex coefficients, with both eigenvector bases and the kernel
 (\repo{lean/DSS/FastEigenvaluesM.lean}), and on the real fields, with the counts for every odd $M$ and
-$\min c \le \gamma_i \le \max c$ (\repo{lean/DSS/FastEigenvaluesMReal.lean}); for one harmonic and constant $c$ also in \repo{lean/DSS/FastEigenvalues.lean}.
+$\min c \le \gamma_i \le \max c$ (\repo{lean/DSS/FastEigenvaluesMReal.lean}) and with the kernel and a real
+eigenvector basis (\repo{lean/DSS/FastEigenvaluesMRealKer.lean}); for one harmonic and constant $c$ also in \repo{lean/DSS/FastEigenvalues.lean}.
 \end{proof}
 
 Consequently there are no turning points on the real axis; $x = 0$ and $x = c(1) = 1$ are doubly singular points of the
@@ -2340,12 +2344,12 @@ Result & Lean file & Taken as given \\
 Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\repo{Proposition1Proj.lean} & nothing \\
 Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean} &
 nothing the proposition uses (Gauss's sum is not proved, and not used) \\
-Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean} & the size of $\delta b$ and $\delta c$; uniformity in $n$; in (iii), the step from a regular solution to a bounded leading-order term, and the orders past the first; the factor of about $40$ in (i) (a numerical integration) \\
-Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean} & Darboux's theorem and Binet's expansion past $1 + O(\eps)$ (steps (iii)--(iv)) \\
+Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean}\newline\repo{Proposition3Orders.lean} & uniformity in $n$; in (iii), the step from a regular solution to bounded terms of its WKB series; the factor of about $40$ in (i) (a numerical integration) \\
+Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean}\newline\repo{DarbouxCoeff.lean}\newline\repo{DarbouxH.lean} & Binet's expansion past $1 + O(\eps)$ (step (iv)) \\
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
 $K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
-Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean}\newline\repo{FastEigenvaluesM.lean}\newline\repo{FastEigenvaluesMReal.lean} & the kernel and the eigenvectors on the real fields (proved on the complex coefficients) \\
+Lemma~\ref{lem:B2} & \repo{FastEigenvalues.lean}\newline\repo{FastEigenvaluesM.lean}\newline\repo{FastEigenvaluesMReal.lean}\newline\repo{FastEigenvaluesMRealKer.lean} & nothing \\
 Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations \\
 Lemma~\ref{lem:B51} & \repo{LemmaB51.lean}\newline\repo{LemmaB51Kappa.lean} & the matrix $n^{\mathcal G_M}$ of the $M$-harmonic model; the check at $F = 0$ \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
