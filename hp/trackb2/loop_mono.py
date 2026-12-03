@@ -119,12 +119,17 @@ def domb_sykes(model, x, y, K):
     order-K term is largest (Domb and Sykes, Proc. R. Soc. A 240 (1957) 214) at j = 3K/4 and K - 1"""
     T = PA.taylor(model, x, y, K)
     f = max(range(len(T)), key=lambda i: fl(PA.coef(T[i], K)))
-    a = [PA.coef(T[f], j) for j in range(K + 1)]
+    sd, alpha, R = ds_coeffs([PA.coef(T[f], j) for j in range(K + 1)], K)
+    return PA.mid(x + sd), alpha, R, f
+
+
+def ds_coeffs(a, K):
+    """domb_sykes on the coefficients a_0..a_K of one series: (offset of s from the series' centre, alpha, radius)"""
     j1, j2 = (3 * K) // 4, K - 1
     r1, r2 = a[j1] / a[j1 + 1], a[j2] / a[j2 + 1]
     sd = (j2 * r2 - j1 * r1) / (j2 - j1)
     alpha = 1 - (r2 / sd - 1) * j2
-    return PA.mid(x + sd), alpha, (fl(a[j1]) / fl(a[K])) ** (1.0 / (K - j1)), f
+    return sd, alpha, (fl(a[j1]) / fl(a[K])) ** (1.0 / (K - j1))
 
 
 def csum(Cs, x):
