@@ -215,4 +215,6 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135bd.lean   # #1135 row 15, the solution and its bounds: must fail (8 errors)
     cd lean && lake env lean review/Axioms1135t.lean      # #1135 row 8: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135t.lean    # #1135 row 8: must fail (81 errors)
-    cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
+    cd lean && lake env lean review/Theorems.lean         # the library's 2679 theorems, as Lean lists them (exit 0)
+    cd lean && lake env lean review/Axioms1135cov.lean    # #1135, the 40 theorems no other Axioms file prints: propext, Classical.choice, Quot.sound
+    cd lean && python3 review/ci_review.py                # all of the review files above, judged; every theorem printed, and broken or listed in review/coverage.txt; with controls (CI)
