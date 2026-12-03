@@ -1,6 +1,6 @@
 """Condition number of the RT prototype's Jacobian in Reiterer and Trubowitz's weighted l1 norm (issue #373).
 
-    python3 solver/rt/rt_cond_w1.py --selftest [--mutate=noweights|rowsums]      (planted checks; exit 1 on failure)
+    python3 solver/rt/rt_cond_w1.py --selftest [--mutate=noweights|rowsums|sensnoop]      (planted checks; exit 1 on failure)
     python3 solver/rt/rt_cond_w1.py OUT.jsonl STATE.npz ... [--grid=NtxN] [--perturb=1.1e-16]    (f64; rt_run.py states)
     python3 solver/rt/rt_cond_w1.py OUT.jsonl --profile PROF.npz --grid=NtxN [--perturb=1.1e-16]  (f64; hp state mapped)
     python3 solver/rt/rt_cond_w1.py OUT.jsonl --profile PROF.npz --grid=NtxN --arb=256           (arb; hp state mapped)
@@ -44,6 +44,7 @@ Selftest (each check can fail; written before the runs):
              and in arb at a = 1e30 (kappa_w about 8e31, beyond f64).
 --mutate=noweights drops all weights (the planted, operator and literal checks must fail and the run's numbers change).
 --mutate=rowsums uses row sums (the wrong, l-infinity-type, norm); the planted and operator checks must fail.
+--mutate=sensnoop leaves the mu and phase weights unscaled in the sensitivity variants; the planted sens check must fail.
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -64,7 +65,7 @@ MUT = None
 for _a in sys.argv[1:]:
     if _a.startswith("--mutate="):
         MUT = _a.split("=", 1)[1]
-assert MUT in (None, "noweights", "rowsums"), f"unknown mutation {MUT}"
+assert MUT in (None, "noweights", "rowsums", "sensnoop"), f"unknown mutation {MUT}"
 
 
 # ------------------------------------------------------------------ number back ends (exact rational arguments)
@@ -256,9 +257,13 @@ def vec_norm(lay, zc):
     return float(lay.weights()[0] @ np.abs(zc))
 
 
-def kappa_w64(lay, J, maps, perturb=None, keep=False):
+SENS = (("mu x0.1", 0.1, 1.0), ("mu x10", 10.0, 1.0), ("phase x0.1", 1.0, 0.1), ("phase x10", 1.0, 10.0))
+
+
+def kappa_w64(lay, J, maps, perturb=None, keep=False, sens=False):
     """Weighted norms of J and J^-1 from the full f64 inverse of J_c. perturb: relative entrywise N(0, eps^2) noise on
-    J_c first (the f64 rounding scale; the inverse then shows whether f64 resolves it)."""
+    J_c first (the f64 rounding scale; the inverse then shows whether f64 resolves it). sens: kappa_w again with the
+    weight of mu (kappa*) and of the phase row scaled by 0.1 and 10, which are conventions of this code, not RT's."""
     Jc = transform64(lay, J, "an", "syn", maps)
     if perturb:
         rng = np.random.default_rng(12345)
@@ -266,6 +271,16 @@ def kappa_w64(lay, J, maps, perturb=None, keep=False):
             Jc[:, c:c + 512] *= 1 + perturb * rng.normal(size=Jc[:, c:c + 512].shape)
     wu, wr = lay.weights()
     one = np.ones(lay.L)
+    variants = [("base", 1.0, 1.0)] + list(SENS) if sens else []
+    wv = []
+    for _, fu, fr in variants:
+        if MUT == "sensnoop":
+            fu = fr = 1.0
+        wu2, wr2 = wu.copy(), wr.copy()
+        wu2[lay.imu] *= fu
+        wr2[lay.imu] *= fr
+        wv.append((wu2, wr2))
+    nJv = [opnorm(Jc, wr2, wu2)[0] for wu2, wr2 in wv]
     nJ, jJ = opnorm(Jc, wr, wu)
     nJ1, _ = opnorm(Jc, one, one)
     X = sl.inv(Jc, overwrite_a=True, check_finite=False)
@@ -273,6 +288,10 @@ def kappa_w64(lay, J, maps, perturb=None, keep=False):
     nX1, _ = opnorm(X, one, one)
     rec = dict(norm_J=nJ, norm_inv=nX, kappa_w=nJ * nX, norm_J_unweighted=nJ1, norm_inv_unweighted=nX1,
                kappa_1=nJ1 * nX1, argmax_J=lay.label("u", jJ), argmax_inv=lay.label("r", jX))
+    if sens:
+        k = {name: nj * opnorm(X, wu2, wr2)[0] for (name, _, _), nj, (wu2, wr2) in zip(variants, nJv, wv)}
+        rec["kappa_w_sens"] = k
+        rec["sens_base_err"] = abs(k["base"] / rec["kappa_w"] - 1)       # the unscaled variant must be the base value
     return rec
 
 
@@ -491,9 +510,10 @@ def check_operators(Nt, N):
     return ok, f"operators {Nt}x{N}:\n" + "\n".join(lines)
 
 
-def planted_B(L, alpha, seed):
-    """B = P D (I + alpha e_0 1^T) Q with random signed permutations: B, the closed-form column-sum norms of B and
-    B^-1 (as exact sums, no inverse computed)."""
+def planted_full(L, alpha, seed, pin=None):
+    """B = P D (I + alpha e_0 1^T) Q with random signed permutations: B, B^-1 (assembled from the closed form, no inverse
+    computed) and the closed-form column-sum norms of both. pin: the index that the permutations send the dominant row
+    of B and of B^-1 to (so that the weight conventions of that index decide the norms)."""
     rng = np.random.default_rng(seed)
     d = np.exp(rng.uniform(np.log(0.1), np.log(10.0), size=L)) * rng.choice([-1, 1], size=L)
     B0 = np.diag(d)
@@ -504,8 +524,41 @@ def planted_B(L, alpha, seed):
     n_I = max(np.abs(inv0).sum(0))
     P, Q = rng.permutation(L), rng.permutation(L)
     sg, sh = rng.choice([-1, 1], size=L), rng.choice([-1, 1], size=L)
+    if pin is not None:
+        for perm in (P, Q):
+            i = int(np.flatnonzero(perm == 0)[0])
+            perm[i], perm[pin] = perm[pin], perm[i]
     B = (sg[:, None] * B0[P][:, Q]) * sh[None, :]
-    return B, float(n_B), float(n_I)
+    Binv = (sh[:, None] * inv0[Q][:, P]) * sg[None, :]               # M^-1[j, i] = inv0[Q[j], P[i]]
+    return B, Binv, float(n_B), float(n_I)
+
+
+def planted_B(L, alpha, seed):
+    B, _, n_B, n_I = planted_full(L, alpha, seed)
+    return B, n_B, n_I
+
+
+def check_planted_sens(Nt, N, alpha=1e4, seed=6):
+    """kappa_w under scaled mu and phase weights: the dominant row of B is the phase row and that of B^-1 the mu row,
+    so the scaled conventions change the closed-form column sums, which are formed from B and B^-1 directly."""
+    lay = Layout(Nt, N)
+    maps = maps64(Nt, N)
+    B, Binv, nB, nI = planted_full(lay.L, alpha, seed, pin=lay.imu)
+    assert abs(B @ Binv - np.eye(lay.L)).max() < 1e-9 * (1 + alpha)
+    wu, wr = lay.weights(honor_mut=False)
+    Ac = B * wu[None, :] / wr[:, None]
+    J = transform64(lay, Ac, "syn", "an", maps)
+    rec = kappa_w64(lay, J, maps, sens=True)
+    err, parts = [], []
+    for name, fu, fr in (("base", 1.0, 1.0),) + SENS:
+        wu2, wr2 = wu.copy(), wr.copy()
+        wu2[lay.imu] *= fu
+        wr2[lay.imu] *= fr
+        nb = max((np.abs(B) * (wr2 / wr)[:, None] * (wu / wu2)[None, :]).sum(0))
+        ni = max((np.abs(Binv) * (wu2 / wu)[:, None] * (wr / wr2)[None, :]).sum(0))
+        err.append(abs(rec["kappa_w_sens"][name] / (nb * ni) - 1))
+        parts.append(f"{name} {rec['kappa_w_sens'][name]:.4e} vs {nb * ni:.4e}")
+    return max(err) < 1e-6, f"planted sens {Nt}x{N} (a = {alpha:.0e}): " + ", ".join(parts) + f" (rel {max(err):.1e})"
 
 
 def check_planted(Nt, N, alpha, seed=3):
@@ -573,7 +626,8 @@ def run_checks(quick=False):
     res = []
     steps = [lambda: check_maps(6, 7), lambda: check_literal(6, 7), lambda: check_literal(8, 9),
              lambda: check_operators(6, 7), lambda: check_operators(8, 9),
-             lambda: check_planted(6, 7, 1e6), lambda: check_planted(8, 9, 1e4, seed=4)]
+             lambda: check_planted(6, 7, 1e6), lambda: check_planted(8, 9, 1e4, seed=4),
+             lambda: check_planted_sens(6, 7), lambda: check_planted_sens(8, 9, seed=8)]
     if not quick:
         steps.append(lambda: check_planted_arb(4, 5))
     else:
@@ -616,7 +670,7 @@ def load_state(f, grid, profile):
     return D, rt, z, os.path.basename(f)
 
 
-def run_f64(out, files, grid, perturb, profile=False):
+def run_f64(out, files, grid, perturb, profile=False, sens=False):
     from rt_cond import extremes
     for f in files:
         t0 = time.time()
@@ -631,7 +685,7 @@ def run_f64(out, files, grid, perturb, profile=False):
         J = rt.jacobian(z)
         smax, smin, _, _ = extremes(J)
         t1 = time.time()
-        rec = kappa_w64(lay, J, maps)
+        rec = kappa_w64(lay, J, maps, sens=sens)
         del J
         rec = record_common(lay, "f64", D=D, state=name, resampled=bool(grid and not profile), mapped=bool(profile),
                             F=F, z_norm_w=zw, sigma_max=float(smax), sigma_min=float(smin), kappa_2=float(smax / smin),
@@ -703,6 +757,7 @@ def main():
     ap.add_argument("--mutate", default="")
     ap.add_argument("--grid", default="")
     ap.add_argument("--perturb", type=float, default=0.0)
+    ap.add_argument("--sens", action="store_true")
     ap.add_argument("--arb", type=int, default=0)
     ap.add_argument("--profile")
     ap.add_argument("--state")
@@ -722,7 +777,7 @@ def main():
     if a.arb:
         run_arb(a.out, a.profile, a.state or (a.files[0] if a.files and not a.profile else None), grid, a.arb)
     else:
-        run_f64(a.out, [a.profile] if a.profile else a.files, grid, a.perturb, bool(a.profile))
+        run_f64(a.out, [a.profile] if a.profile else a.files, grid, a.perturb, bool(a.profile), a.sens)
 
 
 if __name__ == "__main__":
