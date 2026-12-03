@@ -31,7 +31,29 @@ The term falls with D in every bracket (M 48: 2.6e-7 at D 4, 8.7e-12 at 5, 3.0e-
 D from 4.25 to 8.2 has M 64, and its err is the measured change from M 48 (#775 found the one-sided term short of it
 at 8.059375, 8.1375 and 8.2 by 1.7 to 2.3 times).
 
+The tau-mapped grid (#1033's arctan map) has its own table, data/gamma_tau_lowD.csv, because its rows are not (D, M)
+rows of the uniform grid: at D 3.044375 the uniform rows are M 320 and 384, while gamma there is the root of the matched
+mode determinant (#1083) on the mapped states of #1072, at M' 96, 128 and 160 (map L 0.4, s0 1.9635; RAW_TAU,
+RAW_TAU_DELTA). Columns:
+  D, Mp, map_s0, map_L       D, the mapped grid's M' and its map
+  Delta_hi, Delta_lo         Delta of the mapped state at that M', as hi + lo
+  F                          |F| of that state (the root run's F_out)
+  lam, gamma                 the determinant's root, and gamma = 1/lam
+  gamma_change_from_lower_Mp, Delta_change_from_lower_Mp
+                             the value minus that at the next lower M', empty at the lowest; the change in gamma is the
+                             ladder's estimate of the error in gamma, not a bound
+  best, resolved             1 for the largest M'; 1 if that row's change in gamma is at most GAMMA_RESOLVED
+  source, Delta_source       the raw records of the root and of Delta
+#1072's gamma at M' 96 and 128 (raw I1072-dh370) is the root of the unmatched determinant, whose sign #1078 found
+unresolved at this D, and is not read (hp/export_lowD_tau_check.py prints it beside the matched roots). A root record is
+read only when tau_reject accepts it; otherwise the export stops.
+
     cd hp && python3 export_lowD.py [--raw ROOT]
+    cd hp && python3 export_lowD.py [--raw ROOT] --verify [--mutate=tau_gamma|signchanges]
+
+--verify rebuilds the tau table from the raw records and compares it cell by cell with the file (exit 1 on a
+difference); --mutate=tau_gamma shifts the best row's gamma by 1e-9 before the comparison and --mutate=signchanges
+gives the first root record a second sign change before tau_reject reads it: each is a control and must exit 1.
 
 ROOT is a clone of https://github.com/nmoinvaz/choptuik-large-d-raw, by default beside this checkout
 (git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../../choptuik-large-d-raw); the script stops when a
@@ -65,6 +87,21 @@ RELAYOUT_TASKS = ("I766-win", "I775-win")
 # pilot's D 3.4, M 128, 15 nodes: centre tail 4e-76). Kept as rows with status "polluted", never used as a value.
 POLLUTED = {(3.4, 128, "data/lowD_dd_local_t41.jsonl"): "centre tail 1.2e-9",
             (3.3875, 128, "data/lowD_dd_local_t41.jsonl"): "centre tail 2.8e-10; stepped from the polluted 3.40"}
+# gamma on the tau-mapped grid at D 3.044375, one root record per M': M' 96 (hmax 0.05) and 128 from #1078's win2 runs
+# (I1078-win2, f011583b, 2026-11-24), M' 160 from dh370's (I1078-dh370/m160_root, e66a4244, 2026-11-25); the CSV was
+# built from raw e095a329. The roots come from hp/mode_matched.py (wip/mode-horizon-1083, 7c6177e1) and
+# hp/mode_matched_bracket.py (wip/i1078-dm, 2d476f48), neither on main
+RAW_TAU = (("I1078-win2", "4_root_m96_6.25_6.50.jsonl"), ("I1078-win2", "root_m128.jsonl"),
+           ("I1078-dh370", "m160_root/root_M160.jsonl"))
+# Delta of the M' 96 and 128 states, from the converged solves of #1072's step 3 (matched by state name); the M' 160
+# state is #1033's, whose own Delta is read from the npz beside its root record
+RAW_TAU_DELTA = ("I1072-dh370", "solve_step3.jsonl")
+TAU_CSV = "gamma_tau_lowD.csv"
+TAU_COLS = ["D", "Mp", "map_s0", "map_L", "Delta_hi", "Delta_lo", "F", "lam", "gamma", "gamma_change_from_lower_Mp",
+            "Delta_change_from_lower_Mp", "best", "resolved", "source", "Delta_source"]
+TAU_F = 1e-27            # #1072's bar on |F| of a mapped state
+TAU_PIVOT = 1e-20        # #1078's bar on the smallest pivot ratio over a root's determinants (root_check.sh)
+GAMMA_RESOLVED = 1e-8    # #1078's bar on the change in gamma from the next lower M'
 
 
 def records(pattern, base=None):
@@ -197,9 +234,136 @@ def neighbour_err(rows):
     return out
 
 
+def cell(v):
+    """a CSV cell as the writers format it"""
+    return "" if v is None else (repr(v) if isinstance(v, float) else v)
+
+
+def tau_reject(r):
+    """why a matched-determinant root record is not a value, or None: one sign change in the first bracket, a bracket
+    that passed (a verdict's `passed`, no `error`), |F| at most TAU_F, the smallest pivot ratio above TAU_PIVOT where
+    the record has it, and gamma equal to 1/lam"""
+    n = r.get("n_signchanges")
+    if n != 1:
+        return f"{n} sign changes in the first bracket, not 1"
+    if r.get("passed") is False or r.get("error") is not None:
+        return f"the record did not pass ({r.get('error')})"
+    if r.get("F_out") is None or not r["F_out"] <= TAU_F:
+        return f"|F| {r.get('F_out')} is not at most {TAU_F:g}"
+    p = r.get("min_pivot_ratio")
+    if p is not None and not p > TAU_PIVOT:
+        return f"smallest pivot ratio {p:g} is not above {TAU_PIVOT:g}"
+    if not abs(r["gamma"] * r["lam"] - 1) <= 1e-15:
+        return f"gamma {r['gamma']!r} is not 1/lam {r['lam']!r}"
+    return None
+
+
+def tau_records(raw_root=RAW_ROOT, mutate=""):
+    """[(record, source, folder)], the root record of each RAW_TAU file: the verdict of a bracket search, or the `root`
+    record of the M' 160 run, whose root_check.txt must also end in PASS. A missing file or a record tau_reject refuses
+    stops the export. mutate="signchanges" gives the first record a second sign change (the control)."""
+    out = []
+    for i, (task, name) in enumerate(RAW_TAU):
+        path = os.path.join(raw_root, task, name)
+        if not os.path.isfile(path):
+            sys.exit(f"export_lowD: {task}/{name} is missing under {raw_root}")
+        with open(path) as fh:
+            recs = [json.loads(line) for line in fh if line.strip()]
+        roots = [r for r in recs if r.get("kind") == "root"
+                 or (r.get("kind") == "verdict" and r.get("test") == "bracket_root")]
+        if len(roots) != 1:
+            sys.exit(f"export_lowD: {task}/{name} has {len(roots)} root records, not 1")
+        r = dict(roots[0])
+        if mutate == "signchanges" and i == 0:
+            r["n_signchanges"] = 2
+        why = tau_reject(r)
+        if why:
+            sys.exit(f"export_lowD: {task}/{name}: {why}")
+        folder = os.path.dirname(path)
+        if r["kind"] == "root":
+            chk = os.path.join(folder, "root_check.txt")
+            if not os.path.isfile(chk):
+                sys.exit(f"export_lowD: {task}/{os.path.dirname(name)}/root_check.txt is missing")
+            with open(chk) as fh:
+                passed = fh.read().strip().endswith(": PASS")
+            if not passed:
+                sys.exit(f"export_lowD: {task}/{os.path.dirname(name)}/root_check.txt does not end in PASS")
+        out.append((r, f"{task}/{name}", folder))
+    return out
+
+
+def tau_rows(raw_root=RAW_ROOT, mutate=""):
+    """the rows of gamma_tau_lowD.csv (dicts), by M'"""
+    import numpy as np
+    task, name = RAW_TAU_DELTA
+    path = os.path.join(raw_root, task, name)
+    if not os.path.isfile(path):
+        sys.exit(f"export_lowD: {task}/{name} is missing under {raw_root}")
+    with open(path) as fh:
+        solves = {r["tag"] + ".npz": r for r in map(json.loads, filter(str.strip, fh)) if r.get("converged")}
+    rows = []
+    for r, src, folder in tau_records(raw_root, mutate):
+        st = r["state"]
+        if st in solves:
+            s = solves[st]
+            if (s["D"], s["Mp"]) != (r["D"], r["M"]):
+                sys.exit(f"export_lowD: {src}'s state {st} is D {r['D']} M' {r['M']}, its solve in {task}/{name} "
+                         f"D {s['D']} M' {s['Mp']}")
+            delta, dsrc, (s0, L) = [s["Delta"], s["Delta_lo"]], f"{task}/{name}", (s["s0"], s["L"])
+        else:
+            f = os.path.join(folder, "in", st)
+            if not os.path.isfile(f):
+                sys.exit(f"export_lowD: the state {st} of {src} is in no solve of {task}/{name} and not at {f}")
+            d = np.load(f, allow_pickle=False)
+            m = json.loads(str(d["meta"]))
+            if (m["D"], m["M"]) != (r["D"], r["M"]):
+                sys.exit(f"export_lowD: {f} is D {m['D']} M' {m['M']}, its root record D {r['D']} M' {r['M']}")
+            delta, (s0, L) = [float(d["zh"][-1]), float(d["zl"][-1])], m["map"]
+            dsrc = os.path.relpath(f, raw_root).replace(os.sep, "/")
+        rows.append(dict(D=r["D"], Mp=r["M"], map_s0=s0, map_L=L, Delta_hi=delta[0], Delta_lo=delta[1], F=r["F_out"],
+                         lam=r["lam"], gamma=r["gamma"], source=src, Delta_source=dsrc))
+    rows.sort(key=lambda r: r["Mp"])
+    if len({r["Mp"] for r in rows}) != len(rows) or len({(r["D"], r["map_s0"], r["map_L"]) for r in rows}) != 1:
+        sys.exit("export_lowD: the tau roots repeat an M' or do not share one D and map")
+    for i, r in enumerate(rows):
+        lo = rows[i - 1] if i else None
+        r["gamma_change_from_lower_Mp"] = r["gamma"] - lo["gamma"] if lo else None
+        # double-double, the hi parts first, as change_from_lower_M
+        r["Delta_change_from_lower_Mp"] = ((r["Delta_hi"] - lo["Delta_hi"]) + (r["Delta_lo"] - lo["Delta_lo"])
+                                           if lo else None)
+        r["best"] = int(i == len(rows) - 1)
+        r["resolved"] = int(bool(r["best"] and lo and abs(r["gamma_change_from_lower_Mp"]) <= GAMMA_RESOLVED))
+    return rows
+
+
+def verify_tau(raw_root=RAW_ROOT, mutate=""):
+    """gamma_tau_lowD.csv against the rows rebuilt from the raw records, cell by cell as the writer formats them.
+    Returns (cells that differ, cells) and prints a DIFFERS line for each. mutate="tau_gamma" shifts the best row's
+    gamma by 1e-9 first (the control, which must differ)."""
+    want = [{c: cell(r[c]) for c in TAU_COLS} for r in tau_rows(raw_root, mutate)]
+    have = list(csv.DictReader(open(os.path.join(HERE, "data", TAU_CSV))))
+    if mutate == "tau_gamma":
+        have[-1]["gamma"] = repr(float(have[-1]["gamma"]) + 1e-9)
+        print(f"mutated: the gamma of the M' {have[-1]['Mp']} row of {TAU_CSV} shifted by 1e-9")
+    bad = abs(len(want) - len(have))
+    for w, h in zip(want, have):
+        for c in TAU_COLS:
+            if str(w[c]) != h[c]:
+                bad += 1
+                print(f"DIFFERS: tau-mapped gamma at M' {w['Mp']}: {c} {h[c]!r} against its source's {w[c]!r}")
+    n = len(have) * len(TAU_COLS)
+    print(f"  tau-mapped gamma: {len(have)} rows of {TAU_CSV}, {bad} of {n} cells differ from their sources")
+    return bad, n
+
+
 def main():
     args = sys.argv[1:]
     raw_root = args[args.index("--raw") + 1] if "--raw" in args else RAW_ROOT
+    mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
+    if "--verify" in args or mutate:
+        bad, n = verify_tau(raw_root, mutate)
+        print(f"verify: {n - bad} of {n} cells of {TAU_CSV} equal their sources")
+        sys.exit(1 if bad else 0)
     rows = build(raw_root)
     out = os.path.join(HERE, "data", "delta_dd_lowD.csv")
     cols = ["D", "M", "Delta_hi", "Delta_lo", "F", "tail_c", "tail_h", "change_from_lower_M", "best", "resolved", "gamma",
@@ -208,10 +372,19 @@ def main():
         w = csv.writer(fh)
         w.writerow(cols)
         for r in rows:
-            w.writerow(["" if r[c] is None else (repr(r[c]) if isinstance(r[c], float) else r[c]) for c in cols])
+            w.writerow([cell(r[c]) for c in cols])
     nb = sum(r["best"] for r in rows)
     print(f"wrote {out}: {len(rows)} rows, {nb} values of D from {rows[0]['D']} to {rows[-1]['D']}, "
           f"{sum(r['resolved'] for r in rows)} resolved")
+    trows = tau_rows(raw_root)
+    out = os.path.join(HERE, "data", TAU_CSV)
+    with open(out, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(TAU_COLS)
+        for r in trows:
+            w.writerow([cell(r[c]) for c in TAU_COLS])
+    print(f"wrote {out}: {len(trows)} rows at D {trows[0]['D']}, M' {trows[0]['Mp']} to {trows[-1]['Mp']}, "
+          f"{sum(r['resolved'] for r in trows)} resolved")
 
 
 if __name__ == "__main__":
