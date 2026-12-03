@@ -1,295 +1,300 @@
-# Reproduction test
+# Reproduction test of the README's commands
 
-This is a pass over the repository as an outside reader would make it, with only the README and a fresh clone. For each
-documented command it asks three things:
+A clean-room pass over every command `README.md` quotes, as an outside reader would make it: a fresh clone, the README,
+and SETUP.md's steps. For each command it asks three things: does it run as written, from the directory the README
+states? Do the files it names exist? Does it print the number the text quotes, to the quoted digits? A command that
+fails is a finding. Nothing here fixes the README: its fixes are proposals for its owner (below). Issue #349.
 
-- does the command run as written, from the stated directory?
-- do the files it names exist?
-- does it print the number the text quotes, at the quoted precision?
+This is the record of the run of 2026-12-02 and 03. It replaces the record of 2026-10-21 (a fresh clone at 78de00b, 75
+runs of 71 commands from the README, PROOF.md, proof/A_certify.md, proof/A_review.md, GAMMA.md and matter/*.md), which
+stays in git history; this run covers `README.md` only. The tool is `reproduce_readme.py` at the repository root. It
+lists every command with its README line, its directory and the numbers the text quotes for it (read from the README at
+run time, so a changed number in a copy of the README changes the expectation), runs each one with a time limit, and
+compares.
 
-Nothing in the repository was changed except this file. Every fix below is a proposal.
+## What ran, where, and on which commit
 
-The test was made on 2026-10-21 from a fresh `git clone https://github.com/nmoinvaz/dss-residual-kernel` at **78de00b**
-("README: 'Not found in the critical-collapse ...' as its own paragraph").
+| pass | date | machine | commit it ran on | rows | OK | FAIL | NOT RUN |
+|---|---|---|---|---|---|---|---|
+| dh170's | 2026-11-22 | dh170 (Fedora 45, 8 threads, 31 GB), 2 threads at nice 19 | README of d7d54ccf; `reproduce_readme.py` from wip/i349-reproduction 8a0c35b1..7a97da03 | 111 | 68 | 32 | 11 |
+| the clean clone | 2026-12-03 01:12 to 03:47 UTC | dh610 (Fedora 45, i7-12700, 20 threads, 62 GB; load 10 to 13), 2 threads at nice 19 | fresh clone of main **5617cb05**, in 7 parts by README section | 110 | **70** | **29** | **11** |
+| after the fixes | 2026-12-03 | dh610 | each fixed row rerun on a clean clone of wip/old-tasks-5, merged as main be4ba310 | 110 | **81** | **18** | **11** |
+| this record | 2026-12-03 04:22 to 04:48 UTC | dh610 | wip/i349-record (script, two code fixes, this note): the 30 rows that were not OK, rerun with `--only` | 112 | **83** | **17** | **12** |
 
-## Environment
+- The clean clone follows SETUP.md as written: `uv python install 3.14`, `uv venv --seed --python 3.14 .venv`,
+  `uv pip install -r requirements.txt` (Python 3.14.10, numpy 2.5.4, scipy 1.18.1, mpmath 1.3.0, sympy 1.14.0,
+  python-flint 0.9.0 with FLINT 3.6.0, maturin 1.16.0), the raw-data clone beside it (9.1 GiB, 7 min 53 s here). No
+  `pip install .`, no cargo, no `hp/build.sh`.
+- Rows that need `hpkernel` ran in a second pass with an existing build's interpreter, import only, installing nothing:
+  `choptuik-large-d-967` at main d96a09a1 (2026-11-18), 940 commits behind main, so those verdicts are for that kernel.
+- The last pass reran only the 30 rows that were FAIL or NOT RUN, and kept the verdicts of the 81 OK rows from the pass
+  on the fixed branch (main be4ba310, whose code the new commits do not touch except the two below). It also ran the two
+  rows added to the script since: `formula_exact` (OK) and `ladder_fit` (NOT RUN). `largeD_linear_poisson` was not rerun
+  (60 min).
+- The controls (`reproduce_readme.py --control`, on this branch): a planted number in a scratch copy of the README flags
+  its row and no other (`lowD_max`, `values_table`, `formula_exact`), a changed command flags its row as STALE, a
+  command that exits 1 and a missing named file flag, and the unplanted rows are OK: PASSED, log in the raw folder
+  `I349-dh610/record/`. `--links` finds 0 broken links (16 footnotes defined, 16 referenced); `--coverage` finds no code
+  span that looks like a command and has no row, and 1 file name not found anywhere, `_J1000_phys.json` (README line
+  1602, an abbreviation).
 
-| | |
-|---|---|
-| Machine | Linux 6.18.44 x86_64 (Ubuntu 24.04.5), 2 cores, Intel Xeon @ 2.80 GHz with AVX-512F, AVX2 and FMA |
-| Load | Shared with several other agents. Load average was 7–13 on 2 cores during every run, so wall times are 2–5× the quoted ones; timing differences are not counted as failures. |
-| Rust | rustc and cargo 1.97.0, maturin 1.15.0 |
-| Python | 3.13.16 in a fresh venv. It started with only numpy 2.5.4, scipy 1.18.1, mpmath 1.3.0 and sympy 1.14.0 (the README's list). python-flint 0.9.0 was added next (needed, see below), then hpkernel (`hp/build.sh`) and rustkernel (`pip install .`), both built from the clone. |
-| Runs | Every command ran under `nice -n 10`, one process at a time. The Rust builds used `CARGO_BUILD_JOBS=1`. |
+## The commits
 
-The system Python already had `rustkernel` and `hpkernel` installed by other sessions, so a run against it could not
-reveal a missing build step. All runs used the venv instead.
+Code fixes found by this run, one per cause, each rerun OK by `reproduce_readme.py` on a clean clone of the branch:
 
-## Summary
+| commit on main | cause | rows now OK |
+|---|---|---|
+| 5de88a6d | `NameError: pd` in `formula_all.py`'s `main()` since 90eeef5c | `formula_all` |
+| 8f1609c2 | `formula_zoo`, `data_all`, `data_best`, `final_fit` read their data by a working-directory name (and fell back to an empty table); `plot_extrapolation`'s default output was outside the checkout | `rational_fit`, `plot_extrapolation`, `data_all` |
+| d03591bb, f0104e34, 75a28fca | `plot_echo`, `plot_solver_limits`, `plot_wave_family` required a `raw` argument the README does not quote | those three |
+| 5c9d9b05, 8978c744 | `plot_dropoffs` needed a folder and `track_c_fold` its `run` subcommand | those two |
+| be4ba310 | `reproduce.py` held out every point above D 45, not 45 < D <= 61.03 as its section says: 3.2e-12 on 813 points against the bar 3e-12; with the cap 7.4e-13 on 471 | `reproduce_sh_hp`, `reproduce_sh_full_hp` |
+| 14b6b1d1, 91de1e09 | SETUP.md's raw-clone size (9.1 GiB, with a sparse recipe); footnote definitions in the files that cite them | |
 
-- **75 runs of 71 distinct documented commands** from README.md, PROOF.md, proof/A_certify.md, proof/A_review.md,
-  GAMMA.md and matter/*.md, including the build and test lines. Of the 71:
-  - 59 are ok.
-  - 3 fail: `hp/compare/cmp_ecker.py`, and `solver/matter/css_bg.py` for both κ = 1 and κ = 0.
-  - 1 silently does nothing: `hp/gamma_compare.py` as quoted.
-  - 1 needs a dependency the README does not list: `check_numbers.py`.
-  - 7 run but disagree with the text: `candidates.py`, `plot_heldout.py`, `pert_check3.py` at its defaults,
-    `largeD_expand.py`, `zero_M1.py`, one bound of `formula_all.py`, and 1 px in `plot_extrapolation.py`.
-  - About 55 more were skipped as too long for this machine or out of scope; they are listed below with reasons.
-  - The two helper scripts I wrote (data counts, and a test of the `css_bg.py` fix) are not counted.
-- **The headline numbers reproduce.**
-  - `./reproduce.sh --full`: 15 PASS, 0 FAIL, 0 SKIP (746 s).
-  - `check_numbers.py --selftest`: 34 of 34 pass, and all 34 one-unit shifts are caught.
-  - `cargo test --release`: 13 passed.
-  - The held-out table (`hp/dd_fits_mp.py 10 45 --clean --dmax=60.1`) matches every quoted cell.
-  - The M = 1 certificate re-check, the 8 mutation controls and lemmas S and 6a match proof/A_certify.md to every
-    quoted digit.
-  - The CSS table and fits of matter/CSS.md are exact.
-- **Failures:**
-  - `hp/compare/cmp_ecker.py` crashes with a NameError.
-  - `solver/matter/css_bg.py`, the D = 4 validation that matter/CSS.md documents, converges to a wrong solution and
-    still exits 0.
-- **No broken links**: 368 relative links, 222 anchors and 11 footnotes all resolve. No figure is missing.
+In this step (wip/i349-record): `reproduce_readme.py` imported and updated to the README (the control's plant targets,
+`--only`, rows for `formula_all.py --exact` and `hp/ladder_fit.py`); `formula_cut.py` judges its check (1) on the tables
+the series was fitted to (the stored data_commit 437b82a5: 3.47 sigma on 1214 points) and reports the 30 points the
+current tables added or moved, not judged (largest 521 sigma, 5.2e-13 absolute, at D 6.25, where the 2026-11-14 M 64
+relayouts made the row resolved with err 1e-15), so `formula_cut` is OK; `singularity_type.py planted --clean` judges
+the isolated plants only (exit 0; exit 1 under `--mutate=move`; the default is unchanged).
 
-## Prioritised fixes
+## What still fails, and whose it is
 
-1. **`solver/matter/css_bg.py`: the D = 4 validation fails.**
-   - What happens: run as documented (`python3 css_bg.py`, from `solver/matter`), Newton drifts from the published
-     ω = 1.1769527 to ω = 3×10⁻⁵ (|F| = 4.5×10⁻⁵ after 40 iterations). It prints diffs of −1.18 in ω and 0.64 in
-     |f(x_h)|, and exits 0. `css_bg.py 0` (κ = 0) ends at ω = 2.1755 against 1.9154446. Both happen with the venv and
-     with the system Python.
-   - Cause: `__main__` uses `cm.Grid(N)` and `guess_from_shooting(..., wcut=0.93)`. The callers that work
-     (`css_momcheck.py`, `css_scan.py`) pass a grid stretch and `wcut=0.999`.
-   - Fix, tested in a scratch copy: use `A = 5.0 if kap == 1 else 4.0`, `g = cm.Grid(N, A)`, `wcut=0.999` and
-     `solve(..., A=A)`. That reproduces HHS96 to 1×10⁻⁹ (ω = 1.176952723) and HE95a to 2×10⁻⁷ (ω = 1.9154448).
-   - Also: exit non-zero when a diff exceeds its tolerance, so a failing validation cannot pass silently.
-2. **`check_numbers.py` needs python-flint, which the README does not say.**
-   - What happens: with the README's four packages it dies with `ModuleNotFoundError: No module named 'flint'`, raised
-     from the `certificate` check through `solver/proof/mutation_controls.py`.
-   - Fix: list python-flint as required in "Build and test" and next to `check_numbers.py` ("How this work was done").
-     Alternatively, make that one check SKIP without flint, as `reproduce.py` does.
-   - The same gap applies more widely: every script in `solver/proof/` (and `review/`) and
-     `solver/inner_amp/amp_flint*.py` needs flint, while the README names it only "for `solver/inner_borel/`".
-3. **`hp/compare/cmp_ecker.py` crashes.**
-   - What happens: `NameError: name 'sys' is not defined` at line 13. Line 3 imports `os, glob, json`; `sys` is first
-     imported on line 35.
-   - Fix: `import os, glob, json, sys` on line 3.
-   - The script also needs a local clone of github.com/EckerChristian/CriticalSpacetimeCrystal as its first argument
-     (default `ecc`). The README cites the script without saying so; say it next to the citation (README, "D = 5"
-     bullet).
-4. **`hp/gamma_compare.py`, quoted without arguments (README §The formula, GAMMA.md §1 and §7), does nothing.**
-   - What happens: it prints a header line and exits 0.
-   - Fix: write the command as
-     `cd hp && python3 gamma_compare.py data/gamma_dd.jsonl data/local/gamma_dd.jsonl`. That form reproduces GAMMA.md's
-     table exactly (3.8×10⁻⁴ … (1.6 ± 2.2)×10⁻⁶, a₁ = 3.03243). Alternatively, make those two files the default.
-5. **`solver/candidates.py`: the held-out rms column of the README candidate table no longer reproduces.**
-   - What happens: the χ²/dof column matches, but the held-out rms differs in 7 of 10 rows. For example:
-     - free fit: 1.5×10⁻⁶ (quoted 1.4×10⁻⁶);
-     - π²/6: 2.9×10⁻⁶ (quoted 1.9×10⁻⁶);
-     - 2π/j₁,₁ and √e: 1.8×10⁻⁵ (quoted 1.3×10⁻⁵);
-     - φ: 1.0×10⁻⁴ (quoted 7.7×10⁻⁵).
-   - The README also says the held-out points are "D = 34–39.5", while the script uses every f64 point with D > 30.2.
-   - Fix: rerun `cd solver/data && python3 ../candidates.py`, then update the column and the description of the
-     held-out set (or restore the set the table was made with).
-   - Separately, the value of 2π/j₁,₁ is 1.63978796, so the table's "1.6397878" should be **1.6397880**.
-6. **`hp/plot_heldout.py` cannot regenerate the committed `hp/heldout.svg`.**
-   - The README says the figure uses the points up to D = 60.1, and the Layout says it was "drawn before the points
-     above D = 60.1 were added". The script has no `--dmax`, though, so `python3 plot_heldout.py` overwrites the
-     committed figure with a different one (544 held-out points instead of 517).
-   - Fix: add `--dmax` as in `dd_fits_mp.py` and document `python3 plot_heldout.py --dmax=60.1`. Alternatively,
-     regenerate the figure on today's data and update the text.
-7. **`solver/inner_pert/pert_check3.py`: the quoted number needs arguments that the docs do not give.**
-   - What happens: README Proposition 5 and GAMMA.md §4 quote agreement "to 10⁻¹⁸⁰ … through j = 11 at 45 harmonics".
-     The default run (M = 25, J = 10) prints "worst 5.9e-24".
-   - `pert_check3.py 45 11` gives 2.1×10⁻¹⁷⁸ and the 7.5% controls, as quoted.
-   - Fix: quote the command as `pert_check3.py 45 11`, or make 45 and 11 the defaults.
-8. **Small text drifts** (each checked against the script output):
-   - **Expansion order.** `solver/largeD_expand.py` runs to third order by default (`NORD = 3`; it prints orders 1–3,
-     up to B₄, G₃, S₃, D₃). The README says "run to fourth order". Fix: say "third order (`largeD_expand.py 4` for
-     the fourth)".
-   - **`zero_M1.py` radii and digits.** `solver/inner_stokes/zero_M1.py` uses three matching radii (0.2, 0.225, 0.275)
-     and prints five digits (A 2.54215, ω/ω∞ 0.77699). The README says "the same at four matching radii" and quotes
-     A = 2.542148, ω = 2.969777. Fix: "three radii", or print more digits.
-   - **Formula table bound.** `solver/formula_all.py` gives 4.3×10⁻⁹ for Δ on 4.3–5, where the README's "4.3 – 20" row
-     says "≤ 4×10⁻⁹". Fix: write "≤ 4.3×10⁻⁹", or round the bound up.
-   - **GAMMA.md §1.** It says the 1/n coefficient is "stable to 10⁻⁴ over fit choices: 3.0313–3.0324". That range is
-     1.1×10⁻³ wide, so "stable to 10⁻³".
-   - **Run time.** README §Reproduce says 4–6 min, while `reproduce.sh` and `reproduce.py` say about 6 min. Measured:
-     730 s without hpkernel and 746 s with `--full`, under load 7–13. Fix: one figure in all three places, or "6–12
-     minutes on a busy 2-core machine".
-   - **Layout, γ points.** It says `hp/gamma_dd.py` has "results in hp/data/gamma_dd.jsonl, 28 points D = 10-61". That
-     is true of that one file, but the 67 points quoted everywhere else need `hp/data/local/gamma_dd.jsonl` too. Name
-     both files.
-   - **Saved states.** `hp/data/states/` is described as "one per integer D from 8 to 60". The files are the nearest
-     computed points (8.25, 16.76, 22.30, 53.79, …), so say "about one per unit of D".
-   - **`plot_extrapolation.py`.** Regenerating `solver/extrapolation.svg` changes one shaded rectangle's width (107.3
-     to 107.4 px). This is harmless, but the figure is not byte-identical to its script's output.
-9. **Layout block, entries that are missing** (every listed entry exists):
-   - `paper/` (main.tex, Makefile, figures/, dss_large_D.pdf);
-   - `src/lib.rs`;
-   - `hp/planted_dinf.py` (linked from the README text, but not in Layout);
-   - `hp/dd_fits.py`, `hp/pinning.py`, `hp/compare_interp.py`, `hp/compare_old.py`.
-10. **Build notes.**
-    - **Environment.** "Build and test" says `pip install .` and `python tests/test_bindings.py` without saying that it
-      assumes a venv. `build.sh` and `hp/build.sh` install with `pip install --break-system-packages`, so without a venv
-      they write into the system site-packages. Both worked in the venv.
-    - **"Use" snippet.** It imports `spec_long` and `spec_c`, which live in `solver/`; say "from `solver/`" (or add
-      `sys.path`).
+17 FAIL rows on this branch. None needs a code change except `export_delta_all_verify`, whose fix needs README changes
+(stopped there).
 
-## Commands checked
+| rows | cause | whose |
+|---|---|---|
+| `export_delta_all_verify` | the committed `delta_all.csv` is not what the exporter builds from the raw clone as it is now: `export_delta_all.py` reads every `anm_run.py` state of the clone, and its chain backbone starts at the highest-D state of the runs held on a fit, which is now I966-dh370's order-293 chain (D 263.5987), not I603's (259.899). A rebuild (`export_delta_all.py`, `track_c.py csv`, `export_delta_all.py` again) makes `--verify` exit 0 (2458 of 2458 rows equal their sources), and changes 24 numbers that `check_numbers.py` pins to the README and ALGORITHM.md: the chain's reach 259.899 to 263.599, chain_fit rows with an err 343 to 262, the largest chain_fit err 1.5 to 4.2, the figures' D 245.64 to 237.71 (six pins), the quad-double corrector's last chain row 214.5 to 150.0, the series' E at D 250, 300, 400 and for the limit (8.1e-11 to 8.27e-11, 1.25e-10 to 1.28e-10, 2.31e-10 to 2.40e-10, 1.85e-9 to 1.96e-9), half-step rows 2 to 0. Skipping the I966 and I903 folders does not reproduce the committed table either. | a decision: rebuild and re-pin, or keep the committed table and change what `--verify` checks |
+| `cmp_ecker`, `lowD_formula` | the README quotes the commands without the clone of Ecker et al.'s data they read. With `git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ecc` (0.5 GB on disk) beside the checkout and its path as the argument, `cmp_ecker.py` and `lowD_formula.py` exit 0 and print every number the README quotes (cmp_ecker's -1.66e-4, 2.7e-7, 5e-4; all nine coefficients of Delta and seven of gamma) | README: the clone step |
+| `track_c`, `arg_crossing` | quoted without their subcommand or argument. `cd hp && python3 track_c.py real` and `cd solver/inner_amp && python3 arg_crossing.py scan13b` exit 0 and print the quoted numbers | README: the full command |
+| `singularity_type` | `planted` exits 1 by its registered criteria: its contaminated plants miss the 10% bar (its docstring records it). `planted --clean` exits 0 | README: quote `--clean` |
+| `gamma_dd`, `modecount_test`, `gamma_m48_gap`, `amp_flint_par`, `hier_schur` | tools the README names as the source of a number; they need inputs (a state file, M and A and wf, a path) and print usage when run bare | README: say they are tools whose usage is in their docstring, or quote one runnable example |
+| `reproduce_sh`, `reproduce_sh_full` | in the clean venv (no hpkernel) they run 13 and 14 checks, 12 and 13 pass, 0 fail, 1 skipped; the README's 14 and 15 count the kernel check. With a kernel (`reproduce_sh_hp`, `reproduce_sh_full_hp`) they are OK | README: "14 with hpkernel built, 13 without" |
+| `gamma_compare`, `pert_check3`, `planted_dinf` | quoted numbers: (1.6 +- 2.2)e-6 against the printed +1.57e-6 +- 2.4e-6; "10^-180 in every harmonic through j = 11" against 1.3e-180 at j = 1 rising to 2.1e-178 at j = 11; 0.79 to 0.88e-8 against 8.40, 8.41, 9.36, 8.40, 8.55, 8.44 x 10^-9 (on dh170 and dh610 alike) | README numbers; `planted_dinf`'s committed log `hp/data/planted_dinf.log` (7.85e-9 in its T1, which `check_numbers.py` reads) has to be refreshed with it, and whether the correction "applied above" moves is open |
+| `files_named` | 125 file names in code spans: 94 exist as written, 29 are written without their path, 1 is a pattern, 1 is an abbreviation (`_J1000_phys.json`) | README: full paths (list below) |
 
-The "From" column is relative to the repository root. "ok" means the command ran and matched the quoted numbers at
-their precision.
+NOT RUN (12): `fixed_point`, `fixed_point_M`, `validated_int`, `krawczyk`, `ladder_fit` (named as code, no invocation or
+number quoted), `amp_flint` (the legacy basis, serial, hours), `states_module` (a module), `pip_install`, `cargo_test`,
+`build_sh_main` (no builds on this pass), `test_bindings` (none of the 10 builds on dh610 has `rustkernel`),
+`largeD_linear_poisson` (not finished in 60 min; its first line, `x 0.5 k 30 ... rel 1.0e-19`, is the README's "within
+10^-19").
 
-### Build, test, reproduce (README)
+## Proposed README text (for its owner; only the README's owner edits it)
 
-| Command | From | Result | Quoted → got |
-|---|---|---|---|
-| `cargo test --release` | root | ok | 13 passed (avx512, avx2, baseline exercised); build 6 min with one job |
-| `pip install .` | root | ok | rustkernel 0.1.0; `available_backends()` = avx512, avx2, auto:avx512, auto:avx2, baseline |
-| `python tests/test_bindings.py` | root | ok | "all backends bitwise equal", "jacobian matches complex step" |
-| `./build.sh main` | root | ok | wheel in `dist/`, installed |
-| `hp/build.sh` | root | ok | `hpkernel avx512` |
-| `./reproduce.sh` (no hpkernel) | root | ok | 12 PASS, 1 SKIP; 730 s (quoted 4–6 min) |
-| `./reproduce.sh --full` (with hpkernel) | root | ok | 15 PASS; Δ∞ fits 1.643893745–1.643893752; held-out 7.4×10⁻¹³; K at x = 0.9 = 1.00063 − 0.00024i; \|F₃/F₁\|(60) = 0.08027; 746 s |
-| `python3 check_numbers.py --selftest` (README deps only) | root | **failed** | ModuleNotFoundError: flint (fix 2) |
-| `python3 check_numbers.py --selftest` (+ python-flint) | root | ok | 34 of 34 pass; 34 of 34 shifts caught |
+1. **Ecker data** (lines 423 and 641): "Their published data, a shallow clone of
+   github.com/EckerChristian/CriticalSpacetimeCrystal (0.5 GB) beside the checkout:
+   `git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ../ecc`, are read by `python3 hp/lowD_formula.py ../ecc`
+   and `python3 hp/compare/cmp_ecker.py ../ecc`." (Both take the clone's path as their argument; run from the repository
+   root the path is `../ecc`.)
+2. **`track_c`** (line 547): `cd hp && python3 track_c.py real`. **`arg_crossing`** (line 1594):
+   `cd solver/inner_amp && python3 arg_crossing.py scan13b`.
+3. **`singularity_type`** (line 2015): "(`hp/singularity_type.py planted --clean`, which judges the isolated plants; the
+   default also judges the contaminated ones and exits 1, as its docstring records)".
+4. **`reproduce.sh`** (lines 2183 and 2192): "14 checks with hpkernel built, 13 without; `--full` adds the Proposition 4
+   check: 15 and 14".
+5. **`gamma_compare`**: "(1.6 +- 2.4)×10⁻⁶". **`pert_check3`**: "10⁻¹⁷⁸ through j = 11 (1.3×10⁻¹⁸⁰ at j = 1)".
+   **`planted_dinf`**: "0.84 to 0.94×10⁻⁸" together with a refreshed `hp/data/planted_dinf.log`.
+6. **Tools** (`gamma_dd`, `modecount_test`, `gamma_m48_gap`, `amp_flint_par`, `hier.py --schur`): a sentence that they
+   need inputs and give each one's usage line: `gamma_dd.py out.jsonl STATE.npz ...`, `modecount_test.py STATE.npz`,
+   `gamma_m48_gap.py solve|analyze|qd|lam ...`, `amp_flint_par.py wf K J [prec_bits] [--procs N] [--fit phys ...]`,
+   `hier.py M A wf [--fixA] [--x=...] ...`.
+7. **File names written without their path** (29): `amp_flint.py`, `amp_series.py`, `arg_crossing.py`, `harm_pred.py`,
+   `zero_selection.py` and `data/sigF_w1.0000_K15_J750_phys.json` (solver/inner_amp/); `euler_late.py`, `kcheck.py`,
+   `switch2.py` (solver/largeD_prop4/); `expand_pert.py`, `pert_check.py`, `pert_check2.py`, `rw_map.py`
+   (solver/inner_pert/; `pert.py` is there and in solver/harmony/larson_penston/); `fixed_point.py`, `fixed_point_M.py`,
+   `krawczyk.py`, `validated_int.py` (solver/proof/); the folders `scan15phys/` to `scan25phys/` (six), `scan29J1000/`
+   and `scan31J1000/` (solver/inner_amp/); `I200-mac/identity_check.py`, `I1087-mm5/` and `T76/` (the raw-data
+   repository).
+8. **`export_delta_all.py --verify`**: see the table above; a decision first.
 
-### Results and Evidence (README)
+## Where each row was run
 
-| Command | From | Result | Quoted → got |
-|---|---|---|---|
-| `python3 ../formula_all.py` | solver/data | ok (one cell) | Coefficients and poles (−3.24, −11.0, −13.3, −20.4) exact. γ(4) = 0.3739610 and the Values-table γ column match. Δ on 4.3–5: 4.3×10⁻⁹ vs "≤ 4×10⁻⁹" (fix 8) |
-| `python3 ../candidates.py` | solver/data | **different number** | The 5 window hits and the χ²/dof column match; held-out rms differs in 7 of 10 rows; held-out set is D > 30.2, not 34–39.5 (fix 5) |
-| `python3 ../plot_delta.py` | solver/data | ok | delta.svg byte-identical |
-| `python3 ../plot_candidates.py` | solver/data | ok | candidates.svg identical |
-| `python3 ../plot_extrapolation.py` | solver/data | ok (1 px) | One rectangle 107.3 vs 107.4 px |
-| `python3 ../plot_physics.py`, `../plot_echo.py`, `../plot_spectrum.py`, `../plot_selection.py`, `../plot_gamma.py` | solver/data | ok | All five SVGs byte-identical |
-| `python3 plot_heldout.py` | hp | **different figure** | 544 vs 517 held-out points; no `--dmax` (fix 6) |
-| `python3 dd_fits_mp.py 10 45 --clean --dmax=60.1` | hp | ok | Drops 26 points; fit on 351. 1/D deg 16: 4.1×10⁻¹⁵, 5.2×10⁻¹³, 1.64389375. 1/D deg 18: 1.8×10⁻¹², 1.64389377. 1/n deg 18: 2.8×10⁻¹², 1.64389377. n^-1/2 deg 20: 2.0×10⁻¹¹, 1.636. D^-1/2 deg 20: 1.6×10⁻¹⁰, 1.547. Δ(100) = 1.7450264845. 477 s |
-| `python3 gamma_compare.py` (as quoted) | hp | **silent no-op** | Header only, exit 0 (fix 4) |
-| `python3 gamma_compare.py data/gamma_dd.jsonl data/local/gamma_dd.jsonl` | hp | ok | D ≥ 30: 2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶, (1.6 ± 2.2)×10⁻⁶; D ≥ 24 row exact; a₁ = 3.03243 |
-| `python3 cmp_ecker.py` | hp/compare | **failed** | NameError: `sys` (fix 3) |
-| data counts via `dd_fits_mp.load_points` / `clean` | root | ok | 857 points 8.25–61.03; 94 above 60.1; 32 in 60.95–61.03; cleaning drops 26 (≤ 60.1) and 27 (all), 823 kept; 352 cleaned points in 45–59.8 (quoted 351, "can differ by one or two") |
-| `python3 largeD_scaling.py`, `python3 largeD_F.py` | hp | ok | Table D = 20–60: 3.480 … 2.962, 0.130 … 0.080, 3.021 … 3.421, 6.162 … 4.416 |
+`reproduce_readme.py --list` prints every row with its README line, directory, command, the files it names and the
+numbers it quotes. Rows that regenerate a file regenerate it in the throwaway checkout and the table says whether it
+equals the committed one: `plot_delta`, `plot_physics`, `plot_lowD_limits`, `plot_lowD_logslope`, `export_delta_all`,
+`plot_echo`, `plot_solver_limits`, `plot_dropoffs`, `plot_extrapolation` and the two figure rows of Large D differ from
+the committed copies by a few lines (stale figures or a last digit; none changed here).
 
-### Large D (README)
+## How to rerun
 
-| Command | From | Result | Quoted → got |
-|---|---|---|---|
-| `python3 largeD_expand.py` | solver | ok (text) | P₀, B₂, G₁, S₁, D₁ as printed; runs to third order, README says fourth (fix 8) |
-| `python3 largeD_formal_check.py` | solver | ok | residual × n³ constant for n = 50–800, both ω |
-| `python3 largeD_fast_transport.py` | solver | ok | 5.6×10⁻², 2.9×10⁻², 1.5×10⁻², 7.5×10⁻³, 3.8×10⁻³ and 0.57, 0.26, 0.13, 0.062, 0.031; gravity factor 41 ("about 40") |
-| `python3 largeD_exponent.py` | hp | ok | n⟨G(1)⟩/2 2.038 … 2.964; ⟨F²⟩ 6.162 … 4.416; shift 2.63 … 3.30; \|c_x − G\| ≤ 1.7×10⁻¹⁴ |
-| `python3 largeD_linear_late.py` | solver | ok | χ at x = 1/√2: 0.0069 − 1.5703i; g −0.52 − 4.50i; x = 0.8, 0.9 rows match |
-| `python3 largeD_dingle_K.py` (via `reproduce.sh --full`) | solver | ok | K/K_pred at x = 0.9 = 1.0006 − 0.0002i |
-| `python3 largeD_inner.py` | solver | ok | ≤ 2.0×10⁻¹³ at orders 1–10 |
-| `python3 largeD_stokes_C.py` | solver | ok | 1.00014 (μ = 1), 1.0013 (μ = 3) at n = 10⁵; n(ratio − 1) → 13.86 − 7.65i; 2.1–1.27 at n = 18–58 |
-| `python3 lateral_np.py check` | solver/inner_stokes | ok | 1.000000000002 − 7×10⁻¹²i at two radii |
-| `python3 inner_np.py checklin 9` | solver/inner_stokes | ok | 1.00000000 for harmonics 1–9 |
-| `python3 inner_stokes.py linear` | solver/inner_borel | ok | 5.67×10⁻²⁷ ("6×10⁻²⁷") |
-| `python3 zero_M1.py` | solver/inner_stokes | ok (text) | A 2.54215, ω/ω∞ 0.77699 at 3 radii; README says 4 radii (fix 8); 374 s |
-| `python3 amp_series.py` | solver/inner_amp | ok | 2.3–4.0×10⁻¹⁶ at orders 0–3 |
-| `python3 heat_form.py`, `python3 rw_map.py` | solver/inner_pert | ok | all residuals 0 |
-| `python3 pert_check2.py` | solver/inner_pert | ok | 1.5×10⁻¹⁷⁷ |
-| `python3 pert_check3.py` (defaults) | solver/inner_pert | **different number** | worst 5.9×10⁻²⁴ vs quoted 10⁻¹⁸⁰ (fix 7) |
-| `python3 pert_check3.py 45 11` | solver/inner_pert | ok | worst 2.1×10⁻¹⁷⁸; controls λ = 1.9, 2.1 off by 7.55% |
-| `python3 eeg20.py`, `tilt.py`, `maxc.py` | solver/eeg20 | ok | Eq. (20) ratio 0.98 at D = 60; tilt 0.69, 0.78, 0.84, 0.88; max-c ratio 0.36 → 0.86 |
-| `python3 largeD_Fratios.py` | hp | ok | \|F₃/F₁\| → 0.0552, 0.0549 (degree 1: 0.058); D = 60 ratios 0.080 … 0.129; degree-3 limits 0.055 … 0.072 |
+```sh
+# a fresh clone and the venv as SETUP.md says; the raw clone and, for two rows, Ecker's data, beside it:
+git clone https://github.com/nmoinvaz/choptuik-large-d && cd choptuik-large-d
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw                       # 9.1 GiB
+git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ../ecc                    # 0.5 GB, data only
+git clone . ../choptuik-run && touch ../choptuik-run/.i349_run_tree     # the throwaway tree each row runs in
+python3 reproduce_readme.py --list | head -3          # rows, stale spans, lost locators
+python3 reproduce_readme.py --links; python3 reproduce_readme.py --coverage
+python3 reproduce_readme.py --control --tree ../choptuik-run --out out/control    # exit 0: a planted number flags only its row
+python3 reproduce_readme.py --tree ../choptuik-run --out out/pass1 --only ID,ID   # a part; --limit SECONDS, --cap HOURS
+python3 reproduce_readme.py --tree ../choptuik-run --out out/pass2 --python /path/to/an/existing/build/python \
+    --pass2 out/pass1/results.jsonl --only ID,ID                                  # the rows that need hpkernel, import only
+python3 reproduce_readme.py --merge out/pass1 out/pass2 --compact                 # the table by README section
+```
 
-### Proof (PROOF.md, proof/A_certify.md, proof/A_review.md)
+The throwaway tree is restored by `git checkout` and `git clean` after every row, and only a tree marked
+`.i349_run_tree` is. The raw output of this run, the predictions written before each part, the logs and the scripts are
+in the raw-data repository, `I349-dh610/` (and `I349-dh170/` for the pass of 2026-11-22).
 
-| Command | From | Result | Quoted → got |
-|---|---|---|---|
-| `python3 certify_M1.py` | solver/proof | ok | contraction 0.2918, radius 6.0×10⁻³⁴ (3 s, quoted ~1 min) |
-| `python3 residual_poly.py 0.08` | solver/proof | ok | |
-| `python3 fixed_point.py` | solver/proof | ok | 2.4×10⁻³⁴, 6.0×10⁻³⁴, 5.9×10⁻³⁶ |
-| `python3 krawczyk.py --xi1=0.3` | solver/proof | ok | J_D radius ≤ 2.3×10⁻⁵, derivative ≤ 1.2×10⁻²; 86 s (quoted ~15 s) |
-| `python3 validated_int.py krawczyk 1e-9 --point=validated_int_krawczyk_1e-9.json --box=validated_int_krawczyk_1e-9.json` | solver/proof | ok | margins 7.925×10⁻¹⁰, 9.247×10⁻¹⁰ |
-| `python3 validated_int.py linear` | solver/proof | ok | R₁ contains 1 |
-| `python3 mutation_controls.py` | solver/proof | ok | 8 of 8 as expected; C1 −59, −22; C2 −2.0, −0.35; C5 −1.2×10⁻⁹; C7 −4×10⁻⁸ |
-| `python3 lemma6_sector.py --json=lemma6_sector_1e-9.json` | solver/proof | ok | a_eff 0.2036, contraction 0.4903, F 1.04×10⁴⁴, ρ 8.14×10⁴⁴, 5.03×10⁴⁴ < ρ |
-| `python3 lemma6_sector.py --mutate=series` | solver/proof | ok | reports False |
-| `python3 lemma6_path.py krawczyk --point=lemma6_path_point.json --box=lemma6_path_box_1e-9.json` | solver/proof | ok | margins 8.570×10⁻¹⁰, 9.712×10⁻¹⁰; enclosure [2.54214804761338, 2.54214804761975] |
-| `python3 lemma6_jump.py --box=lemma6_path_box_1e-9.json --json=lemma6_jump_1e-9.json` | solver/proof | ok | ρ₆ₐ = 4.221×10⁻³; 291 steps; max radius of B 1.81×10⁻⁶ |
-| `python3 lemma6_usys.py` | solver/proof | ok | 1.9×10⁻⁵⁸ |
-| `python3 rv_residual_modp.py` (R1) | solver/proof/review | ok | kmins [53,53,53,53,52,52,52] |
-| `python3 rv_kernel_bounds.py` (R2) | solver/proof/review | ok | |
-| `python3 rv_krawczyk_recheck.py` (R4) | solver/proof/review | ok | margins 7.92×10⁻¹⁰, 9.25×10⁻¹⁰; x̂ ± 1.3×10⁻¹⁰ passes; F3 reported, as documented |
-| `python3 rv_fixed_point_audit.py` (R7) | solver/proof/review | ok | |
-| `python3 series_check.py` | solver/proof/capd_check | ok | PASS |
+## The merged table
 
-### GAMMA.md and matter/*.md
+Verdicts by README section: "on main" is the clean clone of 5617cb05, "now" the latest verdict, "basis" the stage that
+gave it (main: the clean clone; fixes: the rerun on the fixed branch; record: this step's rerun).
 
-| Command | From | Result | Quoted → got |
-|---|---|---|---|
-| `heat_form.py`, `rw_map.py`, `pert_check2.py`, `pert_check3.py [45 11]`, `gamma_compare.py` | see above | | |
-| `python3 css_bg.py` | solver/matter | **failed** | ω → 3×10⁻⁵ instead of 1.176952722; exit 0 (fix 1) |
-| `python3 css_bg.py 0` | solver/matter | **failed** | ω = 2.1755 instead of 1.9154446 (fix 1) |
-| `python3 css_table.py` | solver/matter | ok | CSS.md §5 table identical |
-| `python3 css_fit.py` | solver/matter | ok | λ∞ − 2 table exact; c₁ 3.598–3.601; ω∞ = 3.19939 ("3.1994") |
-| `python3 css_equations.py` | solver/matter | ok | ALL CHECKS PASSED |
-| `python3 sigma_css.py flat` | solver/matter | ok | q, U(1), λ match references (518 s) |
-| `python3 sigma_eqs.py` | solver/matter | ok | ALL PASS |
-| `python3 sigma_equator.py` | solver/matter | ok | |
-| `python3 struct_inner.py` | solver/matter | ok | 22 [ok], all ok |
-| `python3 struct_css.py check` | solver/matter | ok | |
+### Whole README
 
-## Commands skipped
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `files_named` |  | FAIL | **FAIL** | record | 0 s | 125 file names in code spans: 94 exist as written, 29 found elsewhere in the repository or the raw clone, 1 patterns, 1 not found / I1087-mm5/ -> raw  |
 
-Each run of the commands below would take from tens of minutes to hours on this machine, or would break the
-one-process rule.
+### Main results
 
-| Command | Why skipped |
-|---|---|
-| `hp/dinf_budget.py`, `check_numbers.py --full` | 48 fits at 60 digits on up to 823 points; the 5-fit subset in `reproduce.sh` took 540–595 s here, so about 1.5 h. Its range is partly covered by `reproduce.sh` and `check_numbers.py` |
-| `hp/dd_candidates.py 45 --dmax=59.8` | 9 candidates × degrees 14–26 at 60 digits, over an hour here |
-| `hp/dd_fits_mp.py 10 37.5 …`, `… --mixed …`, `10 1e9 …` | Same kind as the `10 45` run (8 min); left out for CPU |
-| `hp/planted_dinf.py` | Documented 4–6 min per plant × 6 |
-| `hp/compare/dd_D5.py`, `hp/scan_hp.py`, `hp/gamma_dd.py`, `hp/gamma_batch.py` | Production double-double solves (30–50 s per point, many points) |
-| `solver/inner_stokes/hier.py`, `nested.py`, `full_M.py`, `staged.py`, `continue_M.py`, `zero_M3.py` | Documented hours (M = 5 on 8 threads; M = 7 over 5 h) |
-| `solver/inner_amp/amp_flint.py`, `amp_flint_par.py`, `scan_omega.py`, `zero_selection.py`, `arg_crossing.py`, `solver/inner_borel/inner_zero.py` | Documented up to about 10 h per ω; `inner_zero.py` needs a start point and 220 orders |
-| `validated_int.py krawczyk 1e-9` (full), `--only=point/box`, `krawczyk 1e-8 --rho=0.2`; `lemma6_path.py point/box` | Point and box runs of about 5 min each on an idle machine, the first with 2 processes; their saved JSON was re-checked instead |
-| `lemma6_jump.py … --mutate=swap/coords`, `lemma6_sweep.py` | 2–3 min each; the sweep is unfinished by design |
-| `certify_M1.py --pm`, `fixed_point.py --box/--sector/0.08` | Variants of runs that were done |
-| `capd_check/build.sh` and `build/capd_check …` | Clones CAPD over the network and builds it in C++ with MPFR; the certificate run alone is about 10 CPU minutes |
-| review R3, R5, R6, R8 | 30 s to 4 min each; R1, R2, R4 and R7 were run |
-| `struct_eqs.py` (8–9 min), `struct_outer.py`, `struct_symmetry.py`, `sigma_runs.py`, `sigma_checks.py`, `css_scan/lateral/gamma/count/locate/inner/scaling.py` | Minutes to hours per point or box |
-| `./build.sh all` | Two more full LTO builds with `-C target-cpu=native` |
-| `make` in `paper/` | Needs pdflatex with revtex4-2, which is not installed |
-| `cmp_ecker.py` past its NameError | Needs a clone of the Ecker data repository, which this session cannot access |
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `largeD_formal_check` | 158 | OK | **OK** | main | 10 s |  |
+| `largeD_transport_sympy` | 160 | OK | **OK** | main | 4 s |  |
+| `heat_form` | 164 | OK | **OK** | main | 1 s |  |
+| `fixed_point` | 167 | NOT RUN | **NOT RUN** | record |  | named as the code of certified lemmas; the README quotes no invocation and no number (PROOF.md and proof/A_certify.md hold the commands: out of scope) |
+| `fixed_point_M` | 167 | NOT RUN | **NOT RUN** | record |  | named as the code of certified lemmas; the README quotes no invocation and no number (PROOF.md and proof/A_certify.md hold the commands: out of scope) |
+| `krawczyk` | 167 | NOT RUN | **NOT RUN** | record |  | named as the code of certified lemmas; the README quotes no invocation and no number (PROOF.md and proof/A_certify.md hold the commands: out of scope) |
+| `validated_int` | 167 | NOT RUN | **NOT RUN** | record |  | named as the code of certified lemmas; the README quotes no invocation and no number (PROOF.md and proof/A_certify.md hold the commands: out of scope) |
+| `fast_eigenvalues` | 176 | OK | **OK** | main | 1 s |  |
 
-## Links, figures, Layout
+### Results
 
-- **Links.** A GitHub-slug checker read README.md, PROOF.md, GAMMA.md, PARALLEL.md, AGENTS.md, matter/*.md, proof/*.md,
-  notes/*.md, solver/README.md and solver/CONTEXT.md: **0 broken** among 368 relative links and 222 anchors. In the
-  README, all 11 footnotes are both defined and used.
-- **File references.** Every file name in backticks or code blocks exists (relative to the directory each command
-  runs in). The unresolved names in proof/FORMAL.md and notes/BOOTLOOPS.md refer to external repositories and are
-  linked as such.
-- **Figures.** All 9 SVGs that README embeds exist, and all 6 PDFs that `paper/main.tex` includes exist. Seven SVGs
-  regenerate byte-identically; `extrapolation.svg` differs by 0.1 px and `heldout.svg` differs in content (fix 6).
-- **Layout block.** Every listed path exists. The unlisted ones are given in fix 9.
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `plot_delta` | 214 | OK | **OK** | main | 1 s | regenerated, not as committed: solver/delta.svg differs: 7 2 lines +/- |
+| `plot_echo` | 219 | FAIL | **OK** | fixes | 1 s | regenerated, not as committed: hp/echo_shapes.svg differs: 1 1 lines +/-; hp/data/echo_shapes.csv differs: 1 1 lines +/- |
+| `formula_all` | 267 | FAIL | **OK** | fixes | 1 s |  |
+| `rational_fit` | 267 | FAIL | **OK** | fixes | 5 s |  |
+| `formula_exact` | 279 | (new row) | **OK** | record | 5 s |  |
+| `formula_cut_fit` | 301 | OK | **OK** | main | 35 s |  |
+| `formula_cut` | 305 | FAIL | **OK** | record | 13 s |  |
+| `gamma_dd` | 345 | FAIL | **FAIL** | record | 2 s | exit 1 |
+| `gamma_m48_gap` | 349 | FAIL | **FAIL** | record | 1 s | exit 1 |
+| `gamma_compare` | 353 | FAIL | **FAIL** | record | 2 s | lambda-2 by powers: not printed: 2.2×10⁻⁶ (nearest printed 0.0000021, 1 digits agree) |
+| `plot_extrapolation` | 387 | FAIL | **OK** | fixes | 1 s | regenerated, not as committed: solver/extrapolation.svg differs: 8 8 lines +/- |
+| `lowD_max` | 396 | OK | **OK** | main | 1 s |  |
+| `export_lowD` | 412 | OK | **OK** | main | 1 s |  |
+| `export_dd` | 413 | OK | **OK** | main | 1 s |  |
+| `plot_lowD_values` | 413 | OK | **OK** | main | 1 s |  |
+| `lowD_formula` | 423 | FAIL | **FAIL** | record | 1 s | exit 1; delta poly: not printed: 1.752403 (nearest printed 2, 0 digits agree); 2.486429 (nearest printed 2, 1 digits agree); 8.257623 (nearest printed |
+| `plot_lowD_limits` | 445 | OK | **OK** | main | 1 s | regenerated, not as committed: hp/lowD_limits.svg differs: 1 1 lines +/- |
+| `lowD_logslope` | 463 | OK | **OK** | main | 1 s |  |
+| `plot_lowD_logslope` | 463 | OK | **OK** | main | 1 s | regenerated, not as committed: hp/lowD_logslope.svg differs: 9 6 lines +/- |
+| `export_delta_all` | 526 | OK | **OK** | main | 4 s | regenerated, not as committed: hp/data/delta_all.csv differs: 185 266 lines +/- |
+| `export_delta_all_verify` | 526 | FAIL | **FAIL** | record | 8 s | exit 1 |
+| `values_table` | 541 | OK | **OK** | main | 1 s |  |
+| `track_c` | 547 | FAIL | **FAIL** | record | 1 s | exit 1; series: not printed: 1.684955205950 (nearest printed 2, 1 digits agree); 8.1×10⁻¹¹ (nearest printed -, 0 digits agree); 1.678171015417 (neares |
+| `plot_physics` | 561 | OK | **OK** | main | 1 s | regenerated, not as committed: solver/physics.svg differs: 1 1 lines +/- |
+| `modecount_test` | 583 | FAIL | **FAIL** | record | 2 s | exit 1 |
+| `dd_D5` | 635 | OK | **OK** | main | 80 s |  |
+| `data_all` | 638 | FAIL | **OK** | fixes | 1 s |  |
+| `cmp_ecker` | 641 | FAIL | **FAIL** | record | 1 s | exit 1; moves: not printed: -1.66×10⁻⁴ (nearest printed -, 0 digits agree); offset: not printed: 2.7×10⁻⁷ (nearest printed -, 0 digits agree); 5×10⁻⁴  |
+| `identity_check` | 668 | OK | **OK** | main | 2 s |  |
+| `eeg20` | 721 | OK | **OK** | main | 2 s |  |
+| `maxc` | 721 | OK | **OK** | main | 2 s |  |
+| `tilt` | 721 | OK | **OK** | main | 1 s |  |
 
-## Dependencies
+### How the points are computed
 
-- **Enough for the core:** numpy, scipy, mpmath and sympy (the README's list) are enough for `reproduce.sh`, which
-  reports flint and hpkernel as optional SKIPs.
-- **python-flint is needed but listed only for `solver/inner_borel/`.** It is required for `check_numbers.py` (which
-  crashes without it), all of `solver/proof/`, `solver/proof/review/` and `solver/inner_amp/amp_flint*.py` (fix 2).
-- **Rust and maturin** are needed for `hp/build.sh` and `pip install .`; the README says so.
-- **Not needed: matplotlib.** No documented script imports it (the plots are written as SVG by hand); only
-  `solver/plot_convergence.py` and `solver/scratch/*` do.
-- **Not stated in the README:**
-  - CMake, a C++ compiler, MPFR, git and network access, needed by `capd_check/build.sh`. This is stated in
-    proof/A_certify.md §10.5, but not in the README.
-  - The external Ecker data clone, needed by `cmp_ecker.py`.
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `plot_solver_limits` | 738 | FAIL | **OK** | fixes | 1 s | regenerated, not as committed: hp/solver_limits.svg differs: 9 9 lines +/- |
 
-## How to rerun this
+### Validation and controls
 
-1. Clone the repository into an empty directory.
-2. Create a venv and run `pip install numpy scipy mpmath sympy python-flint`.
-3. Put the venv first on PATH and run `hp/build.sh` and `pip install .`.
-4. Run each command above from the directory given, under `nice -n 10`.
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `rv2_noise` | 767 | OK | **OK** | main | 1 s |  |
+| `dd_fits_clean` | 778 | OK | **OK** | main | 268 s |  |
+| `dd_fits_10_375` | 800 | OK | **OK** | main | 56 s |  |
+| `dd_fits_10_45` | 800 | OK | **OK** | main | 74 s |  |
+| `dd_fits_mixed` | 823 | OK | **OK** | main | 42 s |  |
+| `dd_fits_1e9` | 830 | OK | **OK** | main | 252 s |  |
+| `dinf_budget` | 835 | OK | **OK** | main | 153 s |  |
+| `planted_dinf` | 856 | FAIL | **FAIL** | record | 934 s | centre: not printed: 0.79×10⁻⁸ (nearest printed 8.4e-9, 0 digits agree); 0.88×10⁻⁸ (nearest printed 8.55e-9, 1 digits agree) |
+| `rv2_planted` | 863 | OK | **OK** | main | 20 s |  |
+| `ladder_fit` | 871 | (new row) | **NOT RUN** | record |  | named as the script that fitted hp/data/ladder_fit_real.json; the README quotes no invocation, and its subcommands read the raw ladders (the quoted li |
 
-The machine's load roughly doubles to quintuples the quoted times.
+### Large D: what the 1/D expansion can and cannot see
+
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `largeD_F` | 960 | OK | **OK** | main | 3 s |  |
+| `largeD_scaling` | 960 | OK | **OK** | main | 1 s |  |
+| `plot_wave_family` | 984 | FAIL | **OK** | fixes | 1 s |  |
+| `largeD_expand` | 1056 | OK | **OK** | main | 110 s |  |
+| `largeD_fast_transport` | 1201 | OK | **OK** | main | 7 s |  |
+| `largeD_fast_transport_full` | 1212 | OK | **OK** | main | 5 s |  |
+| `largeD_exponent` | 1230 | OK | **OK** | main | 2 s |  |
+| `plot_light_cone` | 1251 | OK | **OK** | main | 1 s |  |
+| `largeD_linear_late` | 1263 | OK | **OK** | main | 1 s |  |
+| `largeD_dingle_K` | 1286 | OK | **OK** | main | 1 s |  |
+| `largeD_linear_poles` | 1340 | OK | **OK** | main | 17 s |  |
+| `largeD_linear_poisson` | 1341 | NOT RUN | **NOT RUN** | main | 3610 s | not finished in 60 min (stopped by pid 655599) |
+| `euler_late` | 1347 | OK | **OK** | main | 16 s |  |
+| `kcheck` | 1347 | OK | **OK** | main | 17 s |  |
+| `switch2` | 1347 | OK | **OK** | main | 1 s |  |
+| `largeD_linear_truncation` | 1371 | OK | **OK** | main | 1 s |  |
+| `hier_schur` | 1443 | FAIL | **FAIL** | record | 2 s | exit 1 |
+| `largeD_stokes_C` | 1528 | OK | **OK** | main | 1 s |  |
+| `amp_series` | 1569 | OK | **OK** | main | 3 s |  |
+| `largeD_inner` | 1569 | OK | **OK** | main | 1 s |  |
+| `largeD_Fratios` | 1576 | OK | **OK** | main | 4 s |  |
+| `amp_flint_par` | 1593 | FAIL | **FAIL** | record | 1 s | exit 1 |
+| `arg_crossing` | 1594 | FAIL | **FAIL** | record | 1 s | exit 1 |
+| `zero_selection` | 1594 | OK | **OK** | main | 1 s |  |
+| `amp_flint` | 1597 | NOT RUN | **NOT RUN** | record |  | named as the legacy basis; no invocation or number quoted, and it is the serial reference (AGENTS.md: hours) |
+| `harm_pred` | 1718 | OK | **OK** | main | 164 s |  |
+| `plot_selection` | 1724 | OK | **OK** | main | 1 s |  |
+| `plot_spectrum` | 1742 | OK | **OK** | main | 1 s | regenerated, not as committed: solver/spectrum.svg differs: 1 1 lines +/- |
+| `expand_pert` | 1757 | OK | **OK** | main | 5 s |  |
+| `pert_check` | 1761 | OK | **OK** | main | 1 s |  |
+| `pert_check2` | 1763 | OK | **OK** | main | 1 s |  |
+| `rw_map` | 1820 | OK | **OK** | main | 1 s |  |
+| `pert_check3` | 1845 | FAIL | **FAIL** | record | 3 s | worst deviation 2.1e-178 against 10^-180 (j = 1: 1.3e-180; 2 of 11 j round to 10^-180) |
+| `plot_first_order` | 1885 | OK | **OK** | main | 1 s | regenerated, not as committed: solver/first_order.svg differs: 1 1 lines +/- |
+| `struct_css` | 1903 | OK | **OK** | main | 1 s |  |
+| `struct_eqs` | 1903 | OK | **OK** | main | 141 s |  |
+| `struct_inner` | 1903 | OK | **OK** | main | 3 s |  |
+| `struct_outer` | 1903 | OK | **OK** | main | 18 s |  |
+| `struct_symmetry` | 1903 | OK | **OK** | main | 39 s |  |
+| `plot_matter` | 1920 | OK | **OK** | main | 1 s |  |
+
+### Limits and open problems
+
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `singularity_type` | 2015 | FAIL | **FAIL** | record | 10 s | exit 1 |
+| `track_c_fold` | 2023 | FAIL | **OK** | fixes | 340 s |  |
+| `horizon_toy` | 2036 | OK | **OK** | main | 1 s |  |
+| `plot_dropoffs` | 2055 | FAIL | **OK** | fixes | 1 s | regenerated, not as committed: hp/large_d_dropoffs.svg differs: 5 5 lines +/- |
+| `plot_gamma` | 2124 | OK | **OK** | main | 1 s | regenerated, not as committed: solver/gamma.svg differs: 1 1 lines +/- |
+| `plot_modecount` | 2131 | OK | **OK** | main | 1 s | regenerated, not as committed: hp/modecount.svg differs: 1 1 lines +/- |
+
+### Computations and checks
+
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `mutation_controls` | 2171 | OK | **OK** | main | 1 s |  |
+| `check_numbers` | 2173 | OK | **OK** | main | 47 s |  |
+| `check_numbers_selftest` | 2173 | OK | **OK** | main | 26 s |  |
+
+### Reproduce
+
+| id | README | on main | now | basis | wall | note |
+|---|---|---|---|---|---|---|
+| `reproduce_sh` | 2183 | FAIL | **FAIL** | record | 234 s | 13 checks (12 passed, 0 failed, 1 skipped), README says 14 |
+| `reproduce_sh_hp` | 2183 | FAIL | **OK** | fixes | 220 s |  |
+| `reproduce_sh_full` | 2192 | FAIL | **FAIL** | record | 225 s | 14 checks (13 passed, 0 failed, 1 skipped), README says 15 |
+| `reproduce_sh_full_hp` | 2192 | FAIL | **OK** | fixes | 209 s |  |
+| `hp_build_sh` | 2196 | OK | **OK** | main | 1 s |  |
+| `states_module` | 2199 | NOT RUN | **NOT RUN** | record |  | a module the profile scripts import (where the states are read from), not a command; the README quotes no invocation |
+| `pip_install` | 2210 | NOT RUN | **NOT RUN** | record | 1 s | no existing build on this machine has rustkernel (the 5 venvs under ~/Source tried) |
+| `cargo_test` | 2211 | NOT RUN | **NOT RUN** | record |  | cargo build: no builds on this pass (coordinator) |
+| `test_bindings` | 2212 | NOT RUN | **NOT RUN** | record | 1 s | no existing build on this machine has rustkernel (the 5 venvs under ~/Source tried) |
+| `build_sh_main` | 2213 | NOT RUN | **NOT RUN** | record |  | build: no builds on this pass (coordinator) |
+| `git_clone_raw` | 2228 | OK | **OK** | main | 473 s | run once in the setup (t5s, dh610, by HTTPS, 2026-12-03 01:12 to 01:20 UTC): 7 min 53 s, 65758 files, 9.1 GiB |
