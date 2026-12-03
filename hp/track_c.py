@@ -30,6 +30,7 @@ import mpmath as mp
 from flint import arb, arb_mat, ctx
 
 import dd_fits_mp as F_
+import dd_parts
 
 ctx.prec = 256
 mp.mp.dps = 60
@@ -67,7 +68,7 @@ def load_real():
         k, ek = r["kind"], r["err_kind"]
         if not ((k == "dd" and ek == "check") or (k == "qd" and ek == "starts") or k == "chain_fit"):
             continue
-        v = mp.fsum(mp.mpf(r["Delta_q%d" % i]) for i in range(4) if r["Delta_q%d" % i])
+        v = dd_parts.total(r)      # each part is repr() of an f64: the double, not its decimal
         s = max(float(r["err"]), 1e-16)
         if k == "dd":
             dd[round(D, 6)] = (v, s)
@@ -353,7 +354,7 @@ def cmd_csv():
     print("series: %d points to D %.2f, D0 = %s, %d fits used; %d rows (D %s to %s) and %d chain values -> %s "
           "(input %s)" % (len(real), max(real), D0, len(used), len(GRID), GRID[0], GRID[-1], len(chain), path, tag))
     for r in out[:1] + [o for o in out if o["use"] == "row" and float(o["D"]) in (300.0, 400.0)]:
-        print("  D %s: Delta %.12f, E %s (%s)" % (r["D"], float(mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"])),
+        print("  D %s: Delta %.12f, E %s (%s)" % (r["D"], float(dd_parts.total(r, dd_parts.DD)),
                                                  r["E"], r["err_kind"]))
 
 

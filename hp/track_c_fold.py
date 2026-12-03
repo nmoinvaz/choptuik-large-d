@@ -26,6 +26,7 @@ import sys
 import mpmath as mp
 from flint import arb
 
+import dd_parts
 import track_c as T
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -104,7 +105,7 @@ def bound(th, sign):
 def stored():
     rows = {r["D"]: r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_series.csv")))}
     pick = {"300": rows["300.0"], "400": rows["400.0"], "inf": rows["inf"]}
-    return {k: (mp.mpf(r["Delta_q0"]) + mp.mpf(r["Delta_q1"]), float(r["E"])) for k, r in pick.items()}
+    return {k: (dd_parts.total(r, dd_parts.DD), float(r["E"])) for k, r in pick.items()}
 
 
 def cmd_run():
