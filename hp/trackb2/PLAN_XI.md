@@ -73,3 +73,34 @@ mm5's raw clone, `I1154-mm5/`, and is relayed to the raw-data repository from th
 
 **Scope.** T2's X* solves the rows at every radius by construction. So (2) tests the solve's mechanics (cost, floor,
 polish), not whether the real solution moves. That question is (1)'s.
+
+## Amendment 1 to (1) (2026-12-03, before any of its runs; reason: step 0's stage B)
+
+**What step 0 found** (PLAN_STORED.md; `path_diag.py --locate=40`): the real solution, at the stored starts, has a
+singularity near the ray at ξ ≈ 0.179·e^(0.93i) at D 4·10³ and ξ ≈ 0.179·e^(0.94i) at D 10³. That is x ≈ 6.78 + 9.09i
+and 3.33 + 4.57i, 0.05 rad below the ray (arg x = 5π/16 = 0.98). Its place is fixed in ξ. The path to ξ₁ 0.2 fails at
+the step that passes it, at both D. The path to ξ₁ 0.10 stays within |ξ| 0.10 and meets nothing.
+
+**What it means for the argument.** The argument compares the rows read through two paths: the path to ξ₁ 0.10 and
+the path to 0.2, which goes further along the ray and comes down an arc at |ξ| 0.2. The singularity lies inside the
+loop that the two paths make with the real axis.
+- If it is a pole, or the solution is single-valued around it, u⁺ at 0.2 is the continuation of u⁺ at 0.10 along the
+  real axis. The argument stands.
+- If it is a branch point, u⁺ at 0.2 is read on another branch. Then the rows at 0.2 need not vanish where those at
+  0.10 do, and the solution can move with ξ₁. This is G0 of notes/LARGE_D_TRACKB2.md §5.
+- So the argument gains a fourth assumption: **no branch point between the path and the real axis.**
+
+**The check** (`loop_mono.py`): the solution is carried once around a circle by the path's own steps (with path_tp's
+starts), and m = max|y(after) − y(before)|/max|y(before)| is read.
+- **Planted, first:** T1's free model, n 3, λ 0.3, whose exponent at x = 1 is n/2 − λ = 1.2.
+  - **Must fire:** the loop about x = 1 through x = ½ gives m ≥ 10⁻³.
+  - **Must stay clean:** the loop about ½ + 3i/5 through ½ + i/10, which encloses no singular point, gives m ≤ 10⁻³⁰.
+- **Real**, at D 10³ and 4·10³ from the stored starts:
+  - x_a is the ray's first point past |x| 4.4 (D 10³) and 8.9 (D 4·10³).
+  - Loop 1 goes about the located point s; loop 2 about x_a + (x_a − s). Both have radius |x_a − s| and 48 chords.
+  - **Branch point** when loop 1's m ≥ 10⁻²⁰; **no monodromy** (a pole or a regular point) when m ≤ 10⁻³⁰;
+    inconclusive between.
+  - Each verdict counts only if loop 2's m ≤ 10⁻³⁰ and neither loop leaves a step unconverged.
+- **Consequence for (1):** with a branch point, (1)'s verdict at ξ₁ 0.2 on the real rows is **moves (the rows at 0.2
+  read another branch)**, whatever `xi_move.py` gives at X*, whose manufactured solution is entire. With no monodromy,
+  (1) rests on `xi_move.py` as registered.
