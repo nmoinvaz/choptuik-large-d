@@ -9,7 +9,10 @@ Writes the SVG and, with --csv=PREFIX, PREFIX_steps.csv (one row per diagnosed s
 (one row per traced iterate); prints the same numbers. Standard library and hp/data_graphs.py only.
 
     python3 plot_hsing.py TRACE.log LABEL=RUN.json [LABEL=RUN.json ...] [--out=hsing.svg] [--csv=trackb2_hsing]
-        [--src=...] [--machine=...]
+        [--radius="LABEL=path_diag.log;LABEL=path_diag.log"] [--src=...] [--machine=...]
+
+--radius also writes PREFIX_radius.csv: path_diag.py --locate's radius of the solution's Taylor series (from the decay
+of its coefficients) and the offset of the singularity it points to, at each converged point, with the step's length.
 """
 import csv
 import json
@@ -33,6 +36,20 @@ def read_trace(path):
         if m:
             out.append(dict(step=int(m.group(1)), res=[float(v) for v in m.group(2).split()],
                             jac_eps=float(m.group(3))))
+    return out
+
+
+def read_radius(path):
+    """path_diag.py --locate's readings: [(step, x, |h| of the step, radius from |a| decay, offset |s|)]"""
+    out, prev, cur = [], None, None
+    for ln in open(path):
+        m = re.match(r"step\s+(\d+): x \[(\S+) \+/- \S+\](?: \+ \[(\S+) \+/- \S+\]j)?", ln)
+        if m:
+            prev, cur = cur, (int(m.group(1)), complex(float(m.group(2)), float(m.group(3) or 0.0)))
+        m = re.match(r"\s+nearest singularity from .*radius (\S+) \(\|a\| decay\), offset \|s\| (\S+),", ln)
+        if m and cur:
+            out.append((cur[0], cur[1], abs(cur[1] - prev[1]) if prev else float("nan"), float(m.group(1)),
+                        float(m.group(2))))
     return out
 
 
@@ -73,8 +90,20 @@ def main():
     for t in tr:
         print("trace step %d: %s; Jacobian difference-step sensitivity %.1e" % (
             t["step"], " ".join("%.1e" % v for v in t["res"]), t["jac_eps"]))
+    rad = []
+    for a in [v for v in o.get("radius", "").split(";") if v]:
+        lab, _, p = a.partition("=")
+        for st_, x, hs, R, off in read_radius(p):
+            rad.append(dict(run=lab, step=st_, x_re=x.real, x_im=x.imag, step_length=hs, radius=R, offset=off))
+            print("radius %s step %d: x %.4f%+.4fi, step length %.4f, radius %.3f (%.1f steps), offset %.3f" % (
+                lab, st_, x.real, x.imag, hs, R, R / hs, off))
     if "csv" in o:
         pre = o["csv"]
+        if rad:
+            with open(pre + "_radius.csv", "w", newline="") as fh:
+                wr = csv.DictWriter(fh, fieldnames=list(rad[0]))
+                wr.writeheader()
+                wr.writerows(rad)
         with open(pre + "_steps.csv", "w", newline="") as fh:
             wr = csv.DictWriter(fh, fieldnames=list(rows[0]))
             wr.writeheader()
