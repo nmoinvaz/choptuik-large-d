@@ -63,9 +63,9 @@ def member_pulls(sig, eps, wscale=1.0):
         _, _, A, b = pw.eqs(a, degs, lp, nmax)
         r = A * x - b
         pulls = [(n + 2, float(abs(r[i]) / mp.sqrt(V[i]))) for i, n in enumerate(rows)]
-        tot = sum(p * p for _, p in pulls)
-        if abs(tot - float(chi2)) > 1e-30 * max(1.0, float(chi2)):
-            raise SystemExit(f"{degs} lp {lp}: sum of pull^2 {tot} differs from chi2 {float(chi2)}")
+        tot = mp.fsum(abs(r[i]) ** 2 / V[i] for i in range(len(rows)))
+        if abs(tot - chi2) > mp.mpf("1e-30") * max(1, chi2):
+            raise SystemExit(f"{degs} lp {lp}: sum of pull^2 {tot} differs from chi2 {chi2}")
         out.append((degs, lp, nu, float(chi2), pulls))
     return out
 
