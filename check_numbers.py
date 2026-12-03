@@ -4,8 +4,9 @@
 Each check recomputes a quoted number from its source (a data file, a log, a saved run, or arithmetic on other quoted
 numbers), compares it at the quoted precision, and confirms that the quoted text is really in the documents. Numbers
 are compared as numbers, never as formatted strings. `--selftest` proves every check can fail: it shifts each
-recomputed value by one unit in the last quoted digit and demands that the check then rejects it. `--full` adds the
-slow checks (the Delta_inf fit grid, about 5 minutes).
+recomputed value by one unit in the last quoted digit and demands that the check then rejects it, and it reruns the
+checks listed in MUTATIONS with one input changed (rt_delta_d4: Reiterer-Trubowitz's 2K + 1e-20) and demands that they
+fail. `--full` adds the slow checks (the Delta_inf fit grid, about 5 minutes).
 
     python3 check_numbers.py [--selftest] [--full]       # exit status 0 only if every check passes
 """
@@ -26,7 +27,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md")}
 
 
 def quoted_in(doc, text):
@@ -3687,6 +3688,44 @@ def d4_ladder():
 
 
 @check
+def rt_delta_d4(shift_2K="0"):
+    """Reiterer and Trubowitz's rigorous D = 4 enclosure Delta = 2K, radius 2e-80 (arXiv:1203.3766v1, page 2, Eq. (2),
+    every printed digit in hp/data/published_delta_enclosures.csv), against our M = 192 value, the exact sum of the
+    parts of hp/data/delta_all.csv's D = 4 row: they agree to 1e-22; the RT2012 row compare_published.py writes in
+    hp/data/delta_published_compare.csv; the differences notes/RT_FORMULATION.md quotes (#372). shift_2K (a decimal
+    string) is added to 2K: --selftest reruns this check with 2K + 1e-20 (MUTATIONS) and demands that it fail."""
+    import csv
+    from fractions import Fraction
+    rd = lambda f: list(csv.DictReader(l for l in open(os.path.join(ROOT, f)) if not l.startswith("#")))  # noqa: E731
+    enc = [r for r in rd("hp/data/published_delta_enclosures.csv") if r["ref"] == "RT2012"]
+    two_k = Fraction(enc[0]["factor"]) * Fraction(enc[0]["value"]) + Fraction(shift_2K)
+    rad = Fraction(enc[0]["factor"]) * Fraction(enc[0]["radius"])
+    row = [r for r in rd("hp/data/delta_all.csv") if float(r["D"]) == 4.0]
+    ours = sum(Fraction(float(row[0][f"Delta_q{i}"])) for i in range(4) if row[0][f"Delta_q{i}"])
+    diff = float(ours - two_k)
+    cmp = [r for r in rd("hp/data/delta_published_compare.csv") if r["published_ref"] == "RT2012"]
+    mgg = [r for r in rd("hp/data/published_delta.csv") if r["ref"] == "MGG2003"]
+    N = "notes/RT_FORMULATION.md"
+    return [("our Delta(4) minus RT's 2K, |diff| <= 1e-22", diff, 0.0, 2e-22, []),
+            ("RT2012 enclosures read", len(enc), 1, 1, []),
+            ("D = 4 rows of delta_all.csv", len(row), 1, 1, []),
+            ("our Delta(4) row's M", int(row[0]["M"]), 192, 1, []),
+            ("radius of RT's 2K", float(rad), 2e-80, 1e-81, [(N, "RT's enclosure of 2K (radius 2×10⁻⁸⁰)")]),
+            ("RT2012 rows of delta_published_compare.csv", len(cmp), 1, 1, []),
+            ("their diff, recomputed", diff, float(cmp[0]["diff"]), 1e-28, []),
+            ("their published_unc", float(cmp[0]["published_unc"]), 2e-80, 1e-81, []),
+            ("their within is yes", int(cmp[0]["within"] == "yes"), 1, 1, []),
+            ("|our Delta(4) - 2K| as quoted", abs(diff), 3.1e-26, 1e-27,
+             [(N, "our M = 192 point agrees with it to 3.1×10⁻²⁶"), (N, "and Δ is 3.1×10⁻²⁶ from their 2K")]),
+            ("our Delta(4) - MGG2003's as quoted", float(ours - Fraction(mgg[0]["Delta"])), 2.3e-10, 1e-11,
+             [(N, "against 2.3×10⁻¹⁰ with MGG2003")])]
+
+
+# Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
+MUTATIONS = [("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20"))]
+
+
+@check
 def gamma_61():
     """GAMMA.md and the physics paper: γ at the highest double-double D of hp/data/gamma_dd.jsonl and
     hp/data/local/gamma_dd.jsonl (61.03)"""
@@ -4168,6 +4207,15 @@ def main():
                     print(f"   selftest: a one-unit shift is NOT caught for {name}: {it[0]}")
         print(f"selftest: {caught} of {n_items} checks reject a value shifted by one unit")
         n_bad += n_items - caught
+        rejected = 0
+        for name, what, run in MUTATIONS:
+            if evaluate(run()):
+                rejected += 1
+            else:
+                print(f"   selftest: {name} does NOT fail with {what}")
+        print(f"selftest: {rejected} of {len(MUTATIONS)} input mutations rejected "
+              f"({'; '.join(f'{name}: {what}' for name, what, _ in MUTATIONS)})")
+        n_bad += len(MUTATIONS) - rejected
     sys.exit(1 if n_bad else 0)
 
 
