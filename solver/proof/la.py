@@ -1,12 +1,19 @@
 """The linear-algebra and ball-function switch of the certificates (#1159, step 3).
 
 `MODE` is "flint" (the default: every call goes to detla, the same bits on every platform that runs the same FLINT) or
-"numpy" (the old path, kept as the control: each function runs the exact expression that the call site had before). It is
+"numpy" (the old path, kept as the control: each function here runs the expression that its call site had before). It is
 set by the environment variable DETLA_LA, or by `--la=flint` / `--la=numpy` anywhere on the command line, which this module
 removes from sys.argv when it is imported, so that the scripts' own option parsers never see it. The command line wins.
 
-    python3 certify_M2.py box 1 ... --la=numpy      the numbers of the code before #1159 (platform-dependent)
+    python3 certify_M2.py box 1 ... --la=numpy      the old linear algebra, ball functions and libm pow of the step size in
+                                                    numerics_run (platform-dependent)
     python3 certify_M2.py box 1 ...                 the platform-independent numbers (flint)
+
+Numpy mode is not the code before #1159 at the float powers that d446e818 rewrote (products, math.sqrt, `Fraction(0.9) ** k`
+in place of a libm pow): they are not behind this switch and apply in both modes. They equal the old value wherever libm pow
+was correctly rounded, which is not always: x ** 2 differs from x * x for 1 double in 1200 on Linux, and on macOS 0.9 ** 112
+differs from the exact power by one ulp. In the runs compared (the design tables of M = 1, 3, 5; the M = 1 box, its Krawczyk
+step and row 11 in numpy mode before and after) no output changed.
 
 Two knobs exist for the controls of the issue and for nothing else: DETLA_LA_OFF=cexp,sin (a list of the function names below)
 sends those functions to the old path even in flint mode (the control that removing detla from a call site brings the
