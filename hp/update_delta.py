@@ -6,7 +6,8 @@ updated after every new result.
 
 The steps, in order:
 1. export_qd.py RAWDIR writes data/delta_qd.csv.
-2. export_lowD.py --raw RAWDIR writes data/delta_dd_lowD.csv.
+2. export_lowD.py --raw RAWDIR writes data/delta_dd_lowD.csv and data/gamma_tau_lowD.csv (gamma on the tau-mapped
+   grid, #1094).
 3. export_dd.py --raw RAWDIR writes data/delta_dd.csv, which takes the low-D rows.
 4. export_delta_all.py RAWDIR writes data/delta_all.csv and data/delta_fits.csv.
 4b. track_c.py csv writes data/delta_series.csv, track C's 1/n series fitted on the rows up to D 245.64 (#804), and
@@ -15,7 +16,8 @@ The steps, in order:
 6. Each --mutate control runs and must fail by its check (one per kind, and held, frontier and t85 for the chains'
    checks, fits, fits_table and half for the error bar over the held fit's degree, pinned_qd, gap, neighbours and
    cross for the pinned rows' rules, qd_neighbours, dm_neighbours and one_sided for the rules of the qd rows with one
-   start and the low-D rows at one M, series for the series rows and weak_pivot, K halved, for the weak pivot's err).
+   start and the low-D rows at one M, series for the series rows, weak_pivot, K halved, for the weak pivot's err and
+   tau_gamma for the tau-mapped gamma's rows).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
 7. export_delta_all.py --interp_check checks the interpolation of the comparison fits at D 173, 174 and 186 to 191, and
@@ -39,7 +41,8 @@ from export_delta_all import COLS, fit_span, replaced
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
-TABLES = ["delta_qd.csv", "delta_dd_lowD.csv", "delta_dd.csv", "delta_all.csv", "delta_fits.csv", "delta_series.csv"]
+TABLES = ["delta_qd.csv", "delta_dd_lowD.csv", "gamma_tau_lowD.csv", "delta_dd.csv", "delta_all.csv", "delta_fits.csv",
+          "delta_series.csv"]
 
 
 def rows(name):
@@ -86,7 +89,7 @@ def main():
     ok &= run(["export_delta_all.py", raw, "--verify"])
     for m in ("dd", "qd", "pinned", "pinned_qd", "gap", "neighbours", "cross", "chain_fit", "chain", "held", "frontier",
               "projector", "t85", "fits", "fits_table", "half", "qd_neighbours", "dm_neighbours", "one_sided",
-              "direct", "series", "weak_pivot", "M", "seconds", "Delta"):
+              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma"):
         ok &= run(["export_delta_all.py", raw, "--verify", f"--mutate={m}"], expect=1)
     with open(master, "wb") as f:
         f.write(built)

@@ -5,7 +5,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
     cd hp && python3 export_delta_all.py RAWDIR [--verify] [--mutate=dd|qd|pinned|pinned_qd|gap|neighbours|cross
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
-                                                   |M]
+                                                   |M|tau_gamma]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -22,6 +22,8 @@ and "dM neighbours one-sided" row (the controls of the qd and low-D rules, #764)
 --mutate=half drops the err of the first chain_fit row whose fits are all interpolated below D 191.5 (the half steps'
 control); --mutate=series moves the first series row by one unit (as for a kind); --mutate=weak_pivot halves the err of
 every "weak pivot" row (K halved, #806), which the coverage check must catch, first at D 255.05;
+--verify also rebuilds data/gamma_tau_lowD.csv from the raw records (export_lowD.verify_tau, #1094), and
+--mutate=tau_gamma shifts the gamma of its best row by 1e-9 (the control, which must fail);
 --mutate=M raises the M of the first row that has one; --mutate=held labels the last chain_fit row chain, and
 --mutate=frontier moves the first chain row below the chain_fit
 frontier (or, when chain_fit replaces every chain row, puts the chain's last row back), --mutate=projector drops the
@@ -1124,6 +1126,8 @@ def verify(rows, mutate=""):
             r["Delta"] = mp.nstr(mp.mpf(r["Delta"]) + 4 * mp.mpf(float(np.spacing(abs(last)))), len(r["Delta"]),
                                  strip_zeros=False)
         print(f"mutated: the Delta of the {r['kind']} row at D {r['D']} by four ulps of its last part")
+    elif mutate == "tau_gamma":
+        pass    # the best row's gamma of gamma_tau_lowD.csv, shifted in verify_tau
     elif mutate and not any(r["kind"] == mutate for r in rows):
         print(f"no {mutate} rows, so nothing to mutate")
         sys.exit(2)
@@ -1287,9 +1291,10 @@ def verify(rows, mutate=""):
             bad += 1
             print(f"DIFFERS: {r['kind']} D {r['D']}: Delta {r.get('Delta', '')!r} against its parts' sum")
     print(f"  Delta: {nD} of {len(rows)} rows carry the decimal of their parts' sum")
+    tbad, tn = export_lowD.verify_tau(RAW, mutate if mutate == "tau_gamma" else "")
     print(f"verify: {len(rows) - bad} of {len(rows)} rows equal their sources, {len(cfits)} rows of delta_fits.csv"
-          " rebuilt")
-    return bad == 0
+          f" rebuilt, {tn - tbad} of {tn} cells of gamma_tau_lowD.csv equal theirs")
+    return bad == 0 and tbad == 0
 
 
 def lam_screen(mutate=""):
