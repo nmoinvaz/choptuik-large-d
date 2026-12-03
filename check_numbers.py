@@ -2186,6 +2186,44 @@ def gamma_slope():
 
 
 @check
+def gamma_free_fit():
+    """README: lambda_inf - 2 of the free fits in powers of 1/n to D >= 30 (four to eight powers) and the standard error
+    of the last, from the double-double gamma rows (hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl). Not read
+    from hp/gamma_compare.py: its error comes from inv(A'A) at cond(A'A) 2e17, past f64, so its last digit is
+    rounding (2.2e-6 stored, 2.4e-6 on numpy 2.5.4; the exact value is 3.06e-6). Here the error is s * sqrt((A'A)^-1_00)
+    through the SVD of A, with s the larger of the rms residual over the degrees of freedom and the 3e-11 scatter of
+    four states at D = 61.02, the rule of gamma_compare.fit_lam. The fit is one point per 0.5 in D, |F| <= 1e-20."""
+    import numpy as np
+    rows = {}
+    for fn in ("hp/data/gamma_dd.jsonl", "hp/data/local/gamma_dd.jsonl"):
+        for line in open(os.path.join(ROOT, fn)):
+            r = json.loads(line)
+            if r.get("lam"):
+                rows[round(r["D"], 6)] = r
+    good = []
+    for d in sorted(rows):
+        if rows[d]["F"] <= 1e-20 and all(abs(d - e) >= 0.5 for e in good):
+            good.append(d)
+    D = np.array(good)
+    lam = np.array([rows[d]["lam"] for d in good])
+    m = D >= 30
+    n = D[m] - 2
+    fit = {}
+    for k in range(4, 9):
+        A = np.stack([np.ones(m.sum())] + [(n.min() / n) ** p for p in range(1, k + 1)], 1)
+        c, *_ = np.linalg.lstsq(A, lam[m], rcond=None)
+        s = max(np.sqrt(((lam[m] - A @ c) ** 2).sum() / (m.sum() - k - 1)), 3e-11)
+        _, sv, Vt = np.linalg.svd(A, full_matrices=False)
+        fit[k] = (c[0] - 2, s * np.sqrt(((Vt.T / sv ** 2) @ Vt)[0, 0]))
+    txt = [("README.md", "2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶ and (1.6 ± 3.1)×10⁻⁶"),
+           ("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |"),
+           ("paper/physics/main.tex", "$5.5\\times10^{-6}$ and $(1.6 \\pm 3.1)\\times10^{-6}$")]
+    return [(f"lambda_inf - 2, D >= 30, {k} powers", fit[k][0], q, u, txt)
+            for k, q, u in ((4, 2.4e-4, 1e-5), (5, 6.7e-5, 1e-6), (6, 1.9e-5, 1e-6), (7, 5.5e-6, 1e-7), (8, 1.6e-6, 1e-7))] + \
+           [("standard error of lambda_inf - 2, D >= 30, 8 powers (s >= 3e-11)", fit[8][1], 3.1e-6, 1e-7, txt)]
+
+
+@check
 def five_harmonics():
     log = open(os.path.join(ROOT, "solver/inner_stokes/logs/hier_M5_full_schur.log")).read()
     x = re.findall(r"x \[([0-9.]+), ([0-9.]+),", log)[-1]
