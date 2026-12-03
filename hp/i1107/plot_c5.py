@@ -12,7 +12,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
-from data_graphs import INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, footnote, legend, marker  # noqa: E402
+from data_graphs import (INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, footnote, legend,  # noqa: E402
+                         marker)
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 F_BAR = 1e-22

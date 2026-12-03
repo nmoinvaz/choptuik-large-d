@@ -95,7 +95,8 @@ def main():
         callout(svg, xm(1e-8), ym(abs(r39[0]["ratio"] - 1)), "n −39.3: rises from 1e-8 up", dx=36, dy=-34)
     r43 = [r for r in lam if r["seed"] == "n43" and r["lam"] == 1e-2]
     if r43:
-        callout(svg, xm(1e-2), ym(min(abs(r43[0]["ratio"] - 1), 1e3)), "at 1e-2: n −43.6 ×447, n −39.3 overflows", dx=-30, dy=30)
+        callout(svg, xm(1e-2), ym(min(abs(r43[0]["ratio"] - 1), 1e3)),
+                "at 1e-2: n −43.6 ×%.0f, n −39.3 overflows" % r43[0]["ratio"], dx=-30, dy=30)
     legend(svg, X + PW, y0 + 2, [(f"{name} (▲ rises, ▼ falls)", cols[key]) for key, name in SEEDS])
 
     y1 = y0 + 10 + PH + 64
