@@ -50,20 +50,33 @@ def step(model, xa, y, xb, k, tol, stats):
     return yb
 
 
-def loop(model, xa, ya, centre, nseg, k, tol):
+def loop(model, xa, ya, centre, nseg, k, tol, verbose=True):
     """(x_a, y_a) carried once counterclockwise around the circle about centre through x_a: (m, stats, path log)"""
     stats = dict(series=0, newton=0)
     rho, psi0 = abs(xa - centre), (xa - centre).arg()
-    x, y, log = xa, ya, []
+    x, y, log, done = xa, ya, [], False
     t = time.process_time()
+    scale = max(fl(v) for v in ya)
     for j in range(1, nseg + 1):
         xb = xa if j == nseg else centre + acb(rho) * acb(0, psi0 + 2 * arb.pi() * j / nseg).exp()
-        y = step(model, x, y, xb, k, tol, stats)
-        if j % (nseg // 4) == 0:
-            log.append(dict(j=j, x=PA.mid(xb).str(8), ymax=max(fl(v) for v in y)))
+        n0 = stats["newton"]
+        try:
+            y = step(model, x, y, xb, k, tol, stats)
+        except ZeroDivisionError as e:  # a singular step matrix: the loop stops there, recorded as unconverged
+            stats["unconverged"] = float("inf")
+            log.append(dict(j=j, x=PA.mid(xb).str(8), failed=str(e)))
+            print("    step %d to x %s: %s" % (j, PA.mid(xb).str(6), e))
+            sys.stdout.flush()
+            break
+        log.append(dict(j=j, x=PA.mid(xb).str(8), ymax=max(fl(v) for v in y), newton=stats["newton"] - n0,
+                        unconverged=stats.get("unconverged")))
+        if verbose:
+            print("    step %2d: x %s, max|y| %.3e, Newton %d, unconverged %s" % (
+                j, PA.mid(xb).str(6), log[-1]["ymax"], log[-1]["newton"], stats.get("unconverged")))
+            sys.stdout.flush()
         x = xb
-    scale = max(fl(v) for v in ya)
-    m = max(fl(a - b) for a, b in zip(y, ya)) / scale
+        done = j == nseg
+    m = max(fl(a - b) for a, b in zip(y, ya)) / scale if done else float("nan")
     st = {kk: stats[kk] for kk in ("series", "newton", "halvings", "unconverged", "floor") if kk in stats}
     return dict(m=m, centre=PA.mid(centre).str(10), radius=float(rho.mid()), x_a=PA.mid(xa).str(10),
                 cpu_s=round(time.process_time() - t, 1), stats=st, log=log, ymax_a=scale)
