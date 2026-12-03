@@ -335,6 +335,37 @@ argument's first-order structure.
   This discrepancy is reported, not fixed. A rerun at δ 10⁻⁴⁵ would bring the second-order part to about 10⁻³²
   relative, with the signal still about 10²⁸ above the rounding at 0.2 (an estimate). It has not run.
 
+## 9. The readout stays at ξ₁ 0.10: where s is against D, and the nested solve there (#1154, 2026-12-03)
+
+t5 kept the readout at ξ₁ ≤ 0.10, with no polish at 0.2. The terms are amendment 5 of `hp/trackb2/PLAN_XI.md`. The
+runs are in `I1154-mm5/sheet` and `/nested`; the checks and the graph are in `I1154-mac`. The numbers are in
+`hp/trackb2/trackb2_sheet.csv`.
+
+**The branch point s stays at |ξ| ≈ 0.1796 from D 10³ to 4·10³, so a fixed ξ₁ 0.10 stays well clear of it.**
+
+| D | loop radius (ξ) | m about s | m about nothing | \|ξ_s\| | arg ξ_s | α |
+|---|---|---|---|---|---|---|
+| 10³ | 0.0047 | 4.31 | 3.7·10⁻⁶³ | 0.17943 | 0.9445 | 0.558 |
+| 2·10³ | 0.0024 | 2.14 | 1.9·10⁻⁶³ | 0.17961 | 0.9348 | 0.556 |
+| 4·10³ | 0.0024 | 2.15 | 2.7·10⁻⁶³ | 0.17962 | 0.9296 | 0.570 |
+
+- **The locator** passed its planted check (`loc_check.py`). From 0.15 away on the free model it puts the branch
+  point within 6·10⁻⁶ and its exponent within 2.4·10⁻³. The control, a wrong exponent, fails.
+- **Each place is decisive:** a branch point by half loops, with every step converged, and the last two estimates
+  within 9·10⁻⁷ to 1.8·10⁻⁶ in ξ. Halving the loops' radius in ξ avoided the singular points on other sheets.
+- **Against D:** |ξ_s| moves by 1.8·10⁻⁴ and then 6.8·10⁻⁶ per doubling of D − 2. arg ξ_s falls by 0.0097, then
+  0.0053, toward the real axis and away from the ray (0.982).
+- **What it does not show.** The registered reading of the convergence radius along the ξ₁ 0.10 path does not
+  measure the distance to a singular point. Its smallest values, 0.0033 and 0.0015 in ξ at D 2·10³ and 4·10³, come
+  from a stiff exponential component on the ray's first points (`radius_prec.py`):
+  - the same at 282 and 564 bits;
+  - coefficients that fall to 10⁻¹⁷ at order 20, then grow 10¹² by order 30;
+  - α 17.2 and offsets within 4% of e^(λx)'s fingerprint under the same formulas, α = 1 + 39·3/7 = 17.71 and an
+    offset of 70/λ (λ 375 and 242).
+
+  So nothing here shows that the region between the ξ₁ 0.10 path and the real axis is free of singular points. A
+  comparison of ξ₁ 0.10's rows through a second, lower path would test that directly.
+
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
 [^fw]: B. Fornberg, J. A. C. Weideman, *A numerical methodology for the Painlevé equations*, J. Comput. Phys. 230
