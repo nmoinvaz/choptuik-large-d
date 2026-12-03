@@ -291,6 +291,17 @@ agree with twelve to 8.3e-40 at n = −55.9 and 3.0e-40 at n = −72.3. The cont
 only and fails with a non-finite difference (`I1107-mac/step3/qd/c2*.txt`). Its first run passed, because the NaNs it
 made dropped out of Python's max; the check now fails on any non-finite value.
 
+At e > 0 the mixed solver reproduces the stored double-double roots (check C3, x_m2 = x_h = 0.6875, twelve outward
+steps). At D = 100 it reaches max|F| 4.9e-28 with Δ within 7.3e-21 of the stored root's, and at D = 67.8 it reaches
+4.5e-26 and 4.9e-19 (bars 1e-22 and 1e-18; `I1107-dh610/step3/qd/c3_*.log`). The control, ω's sign flipped in the
+quad-double steps, fails at the start with a non-finite residual.
+
+W, the resonance unknown, must be scaled at the matching point. Scaled at x_c, as the double-double states store it
+(8e-29 at n = −72.3), its Jacobian step of 1e-10 grew by (x_m2/x_c)^kr out to x_m2, 2.5e23 at kr = 74, and overflowed
+the outward steps. The single-column test (`negn_qd.py cols`) found the W columns non-finite at n = −72.3 and −55.9 and
+every other block finite (`I1107-dh610/step3/qd/cols/`). Since 5b25f4fb, W = x_m2^kr U_kr, and stored states are
+converted on load.
+
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
     IEEE Symposium on Computer Arithmetic (ARITH-15, 2001), pp. 155–162, doi:10.1109/ARITH.2001.930115.
