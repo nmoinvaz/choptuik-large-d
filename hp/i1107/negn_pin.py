@@ -37,6 +37,11 @@ first visible point, n = -39.76, the residual 2.5e-13 lies along a direction wit
 it, 1.5e-4, is far outside the linear model (the family's curvature); the free solves wait until it is not
 (notes/NEG_N.md 2.7). Each row records the free chord's max|F| and Delta (free_F, free_Delta).
 
+--free_at E1,E2,...: no march; at each given e a free chord (as --free_try) from the src states' polynomial prediction
+(degree --pdeg) with Delta set to the series, a row per e (maxF: the start's; free_F, free_Delta: the chord's end) and
+the state saved as <tag>-free_NNNN when free_F <= --free_acc. For a first converged root where the selection is strong
+(x_m^(1-n) well above the double-double floor), from which the free march can start.
+
 --pin0: before the first step, a pinned solve at the start state's own e (step 0, Delta = series there), so that the
 march leaves from the series' member of the family and not from the one a free march drifted to; the march stops
 (why = pin0_fail) if it is not accepted.
@@ -250,6 +255,7 @@ def main():
     ap.add_argument("--free_try", action="store_true", help="a free chord at each visible point; stop at takeover")
     ap.add_argument("--tau_f", type=float, default=1e-14, help="the free chord's cut, relative to s_max")
     ap.add_argument("--free_acc", type=float, default=1e-20, help="takeover: the free chord's max|F| at most this")
+    ap.add_argument("--free_at", default=None, help="e1,e2,...: free chords from the src states' prediction there")
     a = ap.parse_args()
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, a.tag + ".jsonl"))
@@ -280,6 +286,36 @@ def main():
                         de=a.de, pdeg=a.pdeg, jstep=a.jstep, tau=a.tau, facc=a.facc, kmax=a.kmax,
                         vis_bar=a.vis_bar, mutate_series=a.mutate_series, code=code)))
     jac = Jac(prob, a.procs, rel=a.jstep)
+    if a.free_at:  # free chords at given e, from the src states' polynomial prediction with Delta = series
+        for k, e_req in enumerate(float(v) for v in a.free_at.split(",")):
+            e_t = ProblemDD.off_resonance(e_req, pts[-1][0])
+            e_dd = dd_scalar(e_t)
+            prob.kr = None
+            d_pin = series(A, e_t) + a.mutate_series
+            r = dict(tag=a.tag, step=k + 1, e=repr(e_t), n="%.6f" % (1.0 / e_t), Delta_in=mp.nstr(d_pin, 22), code=code)
+            try:
+                with np.errstate(over="ignore", invalid="ignore"):
+                    z0 = prob.switch_kr(Q.dd(poly_predict(pts, e_t, min(a.pdeg, len(pts) - 1))), e_dd,
+                                        ProblemDD.kr_for(e_t))
+                dp = Q.from_mp(d_pin)
+                z0[0][iD], z0[1][iD] = float(dp[0]), float(dp[1])
+                F0 = prob.residual(z0, e_dd)
+                r["maxF"] = "%.3e" % float(np.max(np.abs(F0[0] + F0[1])))
+                z, nF = free_chord(prob, jac, z0, e_dd, a, log)
+            except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # the start left the residual's domain
+                log(json.dumps(dict(free_at_fail=e_t, err=str(ex)[:120])))
+                csv_row(csv_path, **dict(r, free_F="inf"))
+                continue
+            dz = float(np.max(np.abs((z[0] - z0[0])[:iD + 1])))
+            r.update(kr=prob.kr, free_F="%.3e" % nF, free_Delta=mp.nstr(prob.delta(z), 22),
+                     accepted=int(nF <= a.free_acc))
+            log(json.dumps(dict(free_at=e_t, n=1.0 / e_t, F0=r.get("maxF"), F=nF, Delta=r["free_Delta"],
+                                Delta_series=r["Delta_in"], dz_max=dz)))
+            csv_row(csv_path, **r)
+            if nF <= a.free_acc:
+                save_state(a.out, a.tag + "-free", k + 1, 0, z, e_dd, prob.kr)
+        jac.close()
+        return
 
     def accepted(step, z, e_dd, d_pin, nF, info):
         """an accepted pinned point's CSV row and stop: without --free_try the march stops at the first visible point;
