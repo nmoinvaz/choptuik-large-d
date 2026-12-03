@@ -188,7 +188,7 @@ def draw(rows, folder):
     pos = {}
     for c in rows:
         for si, (key, lab, col) in enumerate(SERIES_OF):
-            dx = (si - 1) * 0.5 + (grids.index(c["grid"]) - (len(grids) - 1) / 2) * 0.1
+            dx = (si - 1) * 1.5 + (grids.index(c["grid"]) - (len(grids) - 1) / 2) * 0.3
             px, py = xm(c["D"] + dx), ym(math.log10(c[key]))
             if c["kappa_w_min"] is not None and key in ("kappa_w", "kappa_2"):
                 svg.line(px, ym(math.log10(c[key + "_min"])), px, ym(math.log10(c[key + "_max"])), col, 2)
@@ -201,11 +201,12 @@ def draw(rows, folder):
         marker(svg, shape[gr], lx + 6, y0 + 16, INK_SOFT, f"grid {gr}")
         svg.text(lx + 16, y0 + 20, gr, size=11, fill=INK)
         lx += 16 + 8 * len(gr) + 14
-    top = max((c for c in rows if c["D"] == ds[-1]), key=lambda c: c["kappa_w"])
+    last = [c for c in rows if c["D"] == ds[-1]]
+    top = max(last, key=lambda c: c["kappa_w_max"] or c["kappa_w"])
     big = max((c for c in rows if c["D"] == 10.0), key=lambda c: c["L"], default=None)
     if big:
         px, py = pos[(big["D"], big["grid"], "kappa_w")]
-        callout(svg, px, py, f"D 10 {big['grid']}: κ_w {sci(big['kappa_w'])} against κ₂ {sci(big['kappa_2'])}", dx=-50, dy=60)
+        callout(svg, px, py, f"D 10 {big['grid']}: κ_w {sci(big['kappa_w'])} against κ₂ {sci(big['kappa_2'])}", dx=40, dy=55)
         px, py = pos[(big["D"], big["grid"], "kappa_2")]
         old = f"; #91 recorded {sci(big['kappa_2_91'])}" if big["kappa_2_91"] else ""
         callout(svg, px, py, f"f64 rounding of an unresolved inverse{old}", dx=-50, dy=40)
@@ -213,13 +214,14 @@ def draw(rows, folder):
         px, py = pos[(top["D"], top["grid"], "kappa_w")]
         lab = f"D {top['D']:.2f} {top['grid']}: κ_w {sci(top['kappa_w'])}"
         if top["n_realizations"]:
-            lab = f"D {top['D']:.2f} {top['grid']}: κ_w {sci(top['kappa_w_min'])} to {sci(top['kappa_w_max'])} over {top['n_realizations']} maps"
+            py = ym(math.log10(top["kappa_w_max"]))
+            lab = (f"D {top['D']:.2f}: κ_w {sci(min(c['kappa_w_min'] or c['kappa_w'] for c in last))} to "
+                   f"{sci(top['kappa_w_max'])}, {sum(c['n_realizations'] or 0 for c in last)} maps")
         callout(svg, px, py, lab, dx=-40, dy=-40)
     better_hint(svg, X, y0, W, H, where="right", label="better conditioned", reverse=True)
-    warn = ["κ₁ and κ₂ at D 10 are f64 rounding of an unresolved inverse, as in #91; κ_w there moved less than 1% under a 1.1e-16 perturbation",
-            "weights on μ and the phase row are conventions of this code"]
+    warn = ["D 10 κ₁, κ₂: unresolved f64 inverse", "μ and phase weights are conventions"]
     if any(c["n_realizations"] for c in rows):
-        warn.append("bars: range over five BLAS settings of the map from the hp profile to the RT state (a spread, not a bound)")
+        warn.append("bars: range over 5 BLAS settings, not a bound")
     height = footnote(svg, [f"solver/rt/rt_cond_w1.py {git_rev()}, f64 full inverse", "states: raw I91-mac, hp profiles; I373-dh170"],
                       "dh170-fedora, " + host_specs(), warn, y0 + H + 56, REPO)
     with open(os.path.join(folder, "kappa_w.svg"), "w") as fh:
