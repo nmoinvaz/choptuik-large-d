@@ -95,7 +95,8 @@ def main(argv):
             if mut:
                 kk = 19 if mut == "shift19" else 18
                 if kk < len(psig):
-                    psig[kk] = psig[kk] + 10 * mp.mpf(rerr[19])
+                    with mp.workdps(sl.DPS_LOAD):             # the default 53 bits would round sigma_19 by 1e-4 of err
+                        psig[kk] = psig[kk] + 10 * mp.mpf(rerr[19])
             ratios = {}
             for k in KS:
                 if k < len(psig):
@@ -130,6 +131,8 @@ def main(argv):
               f"fail {len(bad)}")
         print("  ratio_19 range", f"{min(v for _, _, v in ctl):.2f}..{max(v for _, _, v in ctl):.2f}")
         fired = bool(bad)
+        for w, pth, v in bad[:12]:
+            print(f"  outside: wf {w} {pth.split('/')[0]}: ratio_19 {v:.4f}, unshifted {base[(w, pth)]:.4f}")
         if mut == "shift19":
             print("check passes (as it must)" if not bad else "CHECK FAILS under shift19")
             return 0 if not bad else 1
