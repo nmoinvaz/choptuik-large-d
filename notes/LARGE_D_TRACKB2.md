@@ -202,6 +202,64 @@ r_c = 0.7·n/998:
    there). The rows' gains fall by about 10²¹ from ξ 0.2 to 0.1 (amendment 3's x₀-in-x run), so a smaller radius
    trades gain for basin.
 
+## 7. B2's start: gates 1 and 2 (#1154, 2026-12-03)
+
+Both gates were posted with their criteria before they ran (`hp/trackb2/PLAN_START.md`, with amendment 1). The raw
+output is in `I1154-mac` of the raw-data repository. The numbers are in `hp/trackb2/trackb2_gate1.csv` and
+`trackb2_gate2.csv`.
+
+**Gate 1 fails: the stored D = ∞ start is 14 decades outside B2's level basins.** It is good to 2·10⁻⁵ (the M 7 inner
+solution), against a level bar of 2.2·10⁻¹⁹ (Δ's own basin over 10). So no ε schedule exists (`gate1_eps.py`).
+- **The ladder fit** of Δ(ε) to the 19 direct records, D 432–20000, needs order K = 10 (residuals within 2.4× err).
+  - a₁ and a₂ match the stored fits: 10.375286 against 10.3753, and −49.1687 against −49.1685.
+  - a₀ is 2.0·10⁻²⁴ from the README's Δ∞, inside its 5.9·10⁻²⁴.
+  - The relative coefficients alternate in sign and grow about 12× per order (envelope 0.54·0.0857^−k). §6's "6 orders
+    reach 10⁻¹⁸ if the coefficients are of order 1" therefore does not hold.
+- **What would pass.** An exact start (ε₀ = 0 and exact Δ₁, Δ₂) passes in 34 solves: 13 Taylor seeds from ε 6·10⁻¹⁶,
+  then 21 order-12 steps at r 3.81. That is 396 evaluations and 1.26 days of CPU, and only the last two solves are
+  nested.
+  - The largest ε₀ that passes is 8.8·10⁻⁴¹, the plain bar, since a seed above it costs 150 evaluations.
+  - The largest |δΔ₁| that passes is 1.2·10⁻⁸ relative.
+  - So the continuation needs B2's own M 8 solution at D = ∞ to about 10⁻⁴⁰, and its Δ₁ to about 10⁻⁸. What is stored
+    is 2·10⁻⁵ and 1.6·10⁻².
+- **Assumptions:**
+  - M 8's ε coefficients grow like the full-M ladder's.
+  - B2 keeps 275 s per evaluation far above D 4·10³.
+  - The start error is Δ's alone. The errors of P's harmonics are not measured.
+- **Controls:** all as registered.
+  - The planted R = 1 series passed with ε₀ = 0 and failed with ε₀ = 2·10⁻⁵.
+  - The error estimates matched the planted errors to 10^0.001, and the a_k = 100^k mutation fired at 10^26.
+  - The planted-truth refit recovered R to 1.000, and its R/4 mutation fired.
+  - Amendment 1 fixed the reference's precision: Lagrange extrapolation cancels about 10³⁴. The first run's misfire,
+    10^1.14, was that reference's own rounding.
+
+**Gate 2 passes at ξ₁ 0.10: there every level's own basin is at least 4.9·10⁻⁴,** against B₂ = 2·10⁻⁴ (10× the stored
+start, since gate 1 failed). These were measured at D 10³, 282 bits, at T2's X* (`t2b_probe.py --xi1`,
+`gate2_verdict.py`):
+
+| own basin (relative) | P₁ | P₃ | P₅ | P₇ | Δ |
+|---|---|---|---|---|---|
+| ξ₁ 0.10 | 7.9·10⁻³ | 4.9·10⁻⁴ | 3.7·10⁻² | 2.2·10² | 9.4·10⁻³ |
+| ξ₁ 0.125 | 1.4·10⁻⁵ | 1.6·10⁻⁵ | 3.2·10⁻⁴ | 1.8·10⁻² | 2.3·10⁻⁶ |
+| ξ₁ 0.15 | 3.2·10⁻¹¹ | 3.7·10⁻¹¹ | 7.0·10⁻¹⁰ | 2.9·10⁻⁸ | 5.2·10⁻¹² |
+| ξ₁ 0.175 | 5.9·10⁻¹⁵ | 7.4·10⁻¹⁵ | 1.3·10⁻¹³ | 4.6·10⁻¹² | 9.0·10⁻¹⁶ |
+| ξ₁ 0.2 (§6) | 1.5·10⁻¹⁷ | 1.8·10⁻¹⁷ | 3.1·10⁻¹⁶ | 8.6·10⁻¹⁵ | 2.2·10⁻¹⁸ |
+
+- **Validity.** Every new basin is valid (q(2s)/q(s) 3.999–4.003) and resolvable. In every run, q without the linear
+  term gave 2.000, so that control fired. The stored ξ₁ 0.2 basins failed, as their control must.
+- **Margin.** The Taylor start's error at D 10³, E_T(1/998) = 3.8·10⁻⁵ (reported, not a criterion), is 13× below P₃'s
+  basin at ξ₁ 0.10.
+- **What the pass does not show:**
+  - **Conditioning.** At ξ₁ 0.10 the raw condition number is 5.6·10²⁶, against 5.9·10²³ at 0.2, and P₇'s column still
+    dominates every selection row. The own basins hold the other levels fixed. A nested solve on these rows has not
+    run.
+  - **Whether the solution moves with ξ₁.** In T2, X* solves the rows at every radius by construction, so the probe
+    cannot show whether B2's M 8 solution moves with ξ₁. If the rows read only the jump's amplitude, it does not move.
+    Then a solve at ξ₁ 0.10 and a polish at 0.2 are `hier.py`'s approach and polish, and the polish needs the ξ₁ 0.10
+    floor inside ξ₁ 0.2's basins. Those are 2.2·10⁻¹⁸ for Δ's level and about 10⁻³⁹ for plain Newton. That floor is
+    not measured.
+  - **Scope.** It covers one D (10³) and one M (8).
+
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
 [^fw]: B. Fornberg, J. A. C. Weideman, *A numerical methodology for the Painlevé equations*, J. Comput. Phys. 230
