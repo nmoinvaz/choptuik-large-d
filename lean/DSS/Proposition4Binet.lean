@@ -937,8 +937,8 @@ theorem control_step_term :
   rw [step_factor (by norm_num), Complex.cpow_one] at h1
   norm_num at h1
 
-/-- F is not analytic at 2πi (at β = i): E(2πi) = 0 while M(2πi) ≠ 0, so H's radius at 0 is no more than 2π
-and Q's series has Borel radius no more than π in ε. -/
+/-- F is not analytic at 2πi (at β = i): E(2πi) = 0 while M(2πi) ≠ 0, so the Taylor series of H at 0 has radius no
+more than 2π, and Σ ℓ_jτ^j/j! no more than π. -/
 theorem control_F_analytic : ¬ AnalyticAt ℂ (F Complex.I) (2 * Real.pi * Complex.I) := by
   intro h
   set z₀ : ℂ := 2 * Real.pi * Complex.I with hz₀
