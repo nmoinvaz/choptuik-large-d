@@ -11,8 +11,8 @@ W scaled by x_c^kr as before, so that the stored states of the double-double run
 
 The quad-double centre series and steps are negn_dd.py's own code (ProblemDD.centre_series, centre_eval and
 regular_series), executed a second time as a module whose array module is qdarr.py instead of ddarr.py: the equations
-have one source. The unknowns, the Jacobian (negn_dd.Jac) and the solves' Newton (negn_dd.newton) are negn_dd's, and
-the march is negn_cont's fixed_march and turn, with a Newton that keeps its Jacobian across points (Chord).
+have one source. The unknowns and the Jacobian (negn_dd.Jac) are negn_dd's, and the march is negn_cont's fixed_march
+and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps its Jacobian across points.
 
     python3 negn_qd.py arith [--mutate trunc]                     # C1: qdarr against mpmath at 90 digits
     python3 negn_qd.py steps --state STATE.npz [--direct_kc 260] [--mutate qdstep]   # C2: outward steps
@@ -44,7 +44,7 @@ import numpy as np  # noqa: E402
 import ddarr as Q  # noqa: E402
 import qdarr as Q4  # noqa: E402
 import negn_march  # noqa: E402,F401
-from negn_dd import TWO_PI, Jac, ProblemDD, newton  # noqa: E402
+from negn_dd import TWO_PI, Jac, ProblemDD  # noqa: E402
 from negn_march import load_state, logger, save_state  # noqa: E402
 
 mp.mp.dps = 40
@@ -328,7 +328,7 @@ def cmd_solve(a):
         z1, nF, d0 = z, float(np.max(np.abs(F0[0] + F0[1]))), mp.mpf(a.ref) if a.ref not in (None, "state") else d0
     else:
         jac = Jac(prob, a.procs, rel=a.jstep)
-        z1, nF, hist = newton(prob, jac, z, e, it_max=a.it, tol=a.tol, log=log)
+        z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it)(z, e)
         jac.close()
         save_state(a.out, a.tag, 0, 0, z1, e, prob.kr)
     F, dg = prob.residual(z1, e, diag=True)
@@ -391,11 +391,12 @@ def cmd_lift(a):
 class Chord:
     """Newton at fixed e that keeps the last Jacobian's SVD across the march's points: chord steps in its strong
     subspace (s >= tau s_max), a fresh Jacobian when a step cuts max|F| by less than `cut` (at most `refresh` per
-    solve), and the stop at the floor (AGENTS.md): a step with a fresh Jacobian that cuts max|F| by less than 10x."""
+    solve), and the stop at the floor (AGENTS.md): a full step with a fresh Jacobian that cuts max|F| by less than 10x.
+    A step is taken only if it lowers max|F|; a fresh Jacobian's step is halved up to `halve` times until it does."""
 
-    def __init__(self, prob, jac, log, tol=1e-26, tau=1e-14, cut=4.0, refresh=3, it_max=40):
+    def __init__(self, prob, jac, log, tol=1e-26, tau=1e-14, cut=4.0, refresh=3, it_max=40, halve=6):
         self.prob, self.jac, self.log = prob, jac, log
-        self.tol, self.tau, self.cut, self.refresh, self.it_max = tol, tau, cut, refresh, it_max
+        self.tol, self.tau, self.cut, self.refresh, self.it_max, self.halve = tol, tau, cut, refresh, it_max, halve
         self.fac = None
 
     def factor(self, z, e):
@@ -424,27 +425,29 @@ class Chord:
                 break
             U, S, V = self.fac
             dz = -(V @ ((U.T @ f) / S))
-            z1 = Q.add(z, (dz, np.zeros_like(dz)))
-            with np.errstate(over="ignore", invalid="ignore"):
-                try:
-                    F1 = prob.residual(z1, e)
-                    nF1 = float(np.max(np.abs(F1[0] + F1[1])))
-                except (ValueError, FloatingPointError, ZeroDivisionError):
-                    nF1 = np.inf
-            fall = nF / nF1 if nF1 > 0 else np.inf
-            hist.append(dict(phase=2 if fresh else 1, it=it, F=nF, F1=nF1, dz=float(np.max(np.abs(dz))), fresh=fresh,
+            for h in range(self.halve + 1 if fresh else 1):  # damping only on a fresh Jacobian's step
+                lam = 0.5 ** h
+                z1 = Q.add(z, (lam * dz, np.zeros_like(dz)))
+                with np.errstate(over="ignore", invalid="ignore"):
+                    try:
+                        F1 = prob.residual(z1, e)
+                        nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+                    except (ValueError, FloatingPointError, ZeroDivisionError):
+                        nF1 = np.inf
+                if np.isfinite(nF1) and nF1 < nF:
+                    break
+            better = bool(np.isfinite(nF1) and nF1 < nF)
+            fall = nF / nF1 if better and nF1 > 0 else (np.inf if better else 0.0)
+            hist.append(dict(phase=2 if fresh else 1, it=it, F=nF, F1=nF1, lam=lam, dz=float(np.max(np.abs(dz))),
                              Delta=float(z1[0][prob.iD])))
             self.log(json.dumps(hist[-1]))
-            if np.isfinite(nF1) and nF1 < nF:
+            if better:
                 z, f, nF = z1, F1[0] + F1[1], nF1
-            if fall >= self.cut:
+            if better and fall >= self.cut:  # the chord contracts: keep its Jacobian
                 fresh = False
                 continue
-            if fresh:  # a fresh Jacobian's step that cuts less than 10x: the floor
-                if fall < 10:
-                    break
-                fresh = False
-                continue
+            if fresh and (not better or (lam == 1.0 and fall < 10)):
+                break  # no damped step lowers max|F|, or a full Newton step cuts it less than 10x: the floor
             if n_ref >= self.refresh:
                 break
             self.factor(z, e)
@@ -545,7 +548,7 @@ def main():
     ap.add_argument("--bar", type=float, default=1e-50)
     ap.add_argument("--procs", type=int, default=2)
     ap.add_argument("--jstep", type=float, default=1e-8)
-    ap.add_argument("--it", type=int, default=10)
+    ap.add_argument("--it", type=int, default=8, help="solve: at most this many fresh Jacobians")
     ap.add_argument("--tol", type=float, default=1e-26)
     ap.add_argument("--facc", type=float, default=1e-22)
     ap.add_argument("--tail_bar", type=float, default=1e-25)
