@@ -7,7 +7,8 @@ run takes the same ones), then at that state:
     step is not limited by the precision;
   - max|F| along the quad-double step at lam = 1, 1/2, ..., 1/64 (points in double-double, residual in quad-double): a residual that grows like lam^2 |dz|^2 past
     some lam is the nonlinearity of the near-null direction, not rounding;
-  - the exact Jacobian's singular values (float64 of its leading part, numpy SVD) and the weakest right singular
+  - the exact Jacobian's singular values (its double-double parts summed in float64, numpy SVD) at the start and after
+    each step, and the weakest right singular
     vector's weight per field group, and per harmonic in p1.
 Optionally (--S0_od=1) the stored M 48 state's residual on the ladder's system in octo-double, the ladder's own check.
 
@@ -48,10 +49,12 @@ def main():
     M = 8
     (zh, zl), _ = H.truncate(z8, M0, M, K, FS.groups_s)
     s = FS.make_solver_s(D, M, nodes, kfreeze=None, segs=segs, mob=mob, **kw)
+    path = [(zh, zl)]
     for it in range(int(o.get("steps", "2"))):
         d, _, _, _ = s.newton_s([zh, zl], 0)
         zh, zl = (np.ascontiguousarray(v) for v in dd_add(zh, zl, np.asarray(d[0]), np.asarray(d[1])))
         print("step %d: max|F| %.3e" % (it + 1, H.maxF(s.residual_s([zh, zl], 0))), flush=True)
+        path.append((zh, zl))
     z4 = [zh, zl, np.zeros(len(zh)), np.zeros(len(zh))]
     d2, _, p2a, p2b = s.newton_s([zh, zl], 0)
     d4, _, p4a, p4b = s.newton_s(z4, 0)
@@ -68,22 +71,29 @@ def main():
         th, tl = (np.ascontiguousarray(v) for v in dd_add(zh, zl, lam * np.asarray(d4[0]), lam * np.asarray(d4[1])))
         Ft = H.maxF(s.residual_s([th, tl, zero, zero], 0))
         print("  lam 1/%d: max|F| %.3e (from %.3e), ratio %.2e" % (2 ** k, Ft, F0, Ft / F0), flush=True)
-    J, ld = s.jacobian_s([zh, zl], 0, 1)
-    n = len(zh)
-    A = np.asarray(J[0]).reshape(n, ld).T[:n, :n] if ld != n else np.asarray(J[0]).reshape(n, n).T
-    U, sv, Vt = np.linalg.svd(A)
-    print("singular values: largest %.3e; smallest %s" % (sv[0], " ".join("%.2e" % x for x in sv[-6:])), flush=True)
+    def svd(z):
+        J = s.jacobian_s(list(z), 0)
+        return np.linalg.svd(np.asarray(J[0]) + np.asarray(J[1]))
+    for k, zk in enumerate(path):
+        sk = svd(zk)[1]
+        print("singular values after %d steps: largest %.3e; smallest %s" % (k, sk[0], " ".join(
+            "%.2e" % x for x in sk[-4:])), flush=True)
+    U, sv, Vt = svd((zh, zl))
     g = FS.groups_s(M, K)
     for r in (1, 2):
         v = Vt[-r]
         w = {nm: float(np.linalg.norm(v[sl])) for nm, sl in g.items()}
         w["Delta"] = float(abs(v[-1]))
         top = sorted(w.items(), key=lambda kv: -kv[1])[:6]
-        p1 = v[g["p1"]]
         th = np.pi * np.arange(M) / M
-        hw = {h: float(abs(np.sum(p1 * np.exp(-1j * h * th))) / M) for h in range(1, M, 2)}
-        print("  weakest %d (sv %.2e): by group %s; p1 by harmonic %s" % (
-            r, sv[-r], ", ".join("%s %.2f" % kv for kv in top), ", ".join("h%d %.2f" % kv for kv in hw.items())))
+        print("  weakest %d (sv %.2e): by group %s" % (r, sv[-r], ", ".join("%s %.2f" % kv for kv in top)))
+        for nm, _ in top[:3]:
+            if nm == "Delta":
+                continue
+            f = v[g[nm]]
+            hs = range(1, M, 2) if H.odd_group(nm) else range(0, M + 1, 2)
+            hw = {h: float(abs(np.sum(f * np.exp(-1j * h * th))) / M) for h in hs}
+            print("    %s by harmonic: %s" % (nm, ", ".join("h%d %.3f" % kv for kv in hw.items())))
     return 0
 
 
