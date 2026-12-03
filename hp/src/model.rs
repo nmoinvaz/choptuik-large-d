@@ -1976,6 +1976,42 @@ pub fn mode_matrix<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD
     Ok((h, l, ld))
 }
 
+/// The mode matrix M(lam) at the complex growth rate lam = re + i im in P (`Quad` on `Qun<2>` lanes, `Octo` on
+/// `Oun<2>`), the complex tangent's real and imaginary parts carried as the lanes' two tangents (multishoot's
+/// `mode_matrix_c`), the rate exact as given: (re, im, ld), each P::PARTS column-major part arrays with leading
+/// dimension ld_for(L-1). At a real rate the real part is `mode_matrix_real`'s bit for bit and the imaginary part zero.
+#[allow(clippy::type_complexity)]
+pub fn mode_matrix_c_in<P, T, const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], re: DD, im: DD, par: bool) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, usize), String>
+where
+    P: Precision<Native>,
+    T: Lane + multidouble::dual::Tangents<V = P::V>,
+{
+    ctx.shooting_in::<P>().mode_matrix_c::<P, T>(z, Rate::new(re, im), par)
+}
+
+/// The octo-double LU with partial pivoting (multidouble's `ODLu`) of `mode_matrix_c_in`'s M(lam) at `Octo` in its
+/// real form [[Re, -Im], [Im, Re]], of order 2(L-1), which acts on (x_re, x_im)
+pub fn mode_lu_o<const B: usize>(ctx: &Ctx<B>, z: &[&[f64]], re: DD, im: DD, par: bool) -> Result<crate::linalg::ODLu, String> {
+    let (mr, mi, ld) = mode_matrix_c_in::<Octo, multidouble::native::Oun<2>, B>(ctx, z, re, im, par)?;
+    let n = ctx.len() - 1;
+    let n2 = 2 * n;
+    let ld2 = crate::linalg::ld_for(n2);
+    let c: [Vec<f64>; 8] = std::array::from_fn(|q| {
+        let mut a = vec![0.0; ld2 * n2];
+        for j in 0..n {
+            for i in 0..n {
+                let (r, m) = (mr[q][j * ld + i], mi[q][j * ld + i]);
+                a[j * ld2 + i] = r;
+                a[j * ld2 + i + n] = m;
+                a[(j + n) * ld2 + i] = -m;
+                a[(j + n) * ld2 + i + n] = r;
+            }
+        }
+        a
+    });
+    crate::linalg::ODLu::factor(n2, ld2, c, par)
+}
+
 /// A solver context read from a file written by hp/dump_ctx.py (Rust benches and data-driven tests).
 #[cfg(test)]
 pub(crate) mod ctxfile {
