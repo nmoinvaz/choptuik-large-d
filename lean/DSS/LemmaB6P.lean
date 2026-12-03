@@ -33,11 +33,13 @@ n/2 + k ≥ 0, from the derivative of s^(k+1)e^{nψ} and ℓ ≥ ½ (`laplace_ex
 - `sup_bound_end`: the other repair, which keeps r(t₀) = 0. For a bounded r with Kt₀ < 1, the same bound on r′ gives
   ‖r‖ ≤ Kt₀A/(1 − Kt₀). With K = k₀t₀^(k+1)/(n/2 + k + 1) this needs n large.
 
+`DSS.LemmaB6PSolve` (`lemmaB6P_full`) proves the rest of the lemma for 𝓣₀ diagonalizable, with the real parts of
+its eigenvalues in [a, a + ρ], a ≥ 0 and ρ < 1: the solution exists, U = t^{𝓣₀}(I + O(t^(1−ρ))), and ‖r‖ ≤ C‖c‖/n,
+‖v‖ ≤ Ce^{nψ}t‖c‖/n with one C for every n ≥ 1. The form U = t^{𝓣₀}(I + O(t)) is false for 0 < ρ < 1
+(`control_frobenius_order` there).
+
 Not proved here:
-- that the solution exists (the Volterra integral equation for r, solved by iteration), and the block splitting into
-  fast and slow components;
-- the transport's structure U = t^{𝓣₀}(I + O(t)) and the bound by k₀e^{−nψ(τ)}∫₀^τ e^{nψ(s)}s^k ds on r′, which
-  enter `remainder_bound` as a hypothesis;
+- the block splitting into fast and slow components;
 - the consequence for B6 (the Frobenius branch, non-resonance, the block-diagonalization).
 
 Controls, false statements proved false: `control_psi_sign` (ψ ≠ +Φ(1 − t) at t = ½), `control_ell_one` (ℓ(0) < 1,
