@@ -12,3 +12,4 @@ __pycache__/
 !/.claude/settings.json
 /video/media/
 /video/dist/
+/reproduce_out/
