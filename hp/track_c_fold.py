@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Could track C miss a fold of the continuum near D 260? The largest planted square root its fit and checks pass (#835).
 
-    cd hp && python3 track_c_fold.py run [--out=FILE] [--Ds=259,260,...]
+    cd hp && python3 track_c_fold.py [run] [--out=FILE] [--Ds=259,260,...]      (run is the default)
 
 The plant (#835): Delta_plant(D) = Delta_real(D) + a g(D) on track C's real grid and sigma (track_c.load_real), with
 g = sqrt(D*_p - D) - r(D) and r the weighted least-squares fit of sqrt(D*_p - D) over all points by the form of track
@@ -167,6 +167,6 @@ def cmd_run():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] == "run":
+    if len(sys.argv) == 1 or sys.argv[1] == "run":          # no subcommand: run
         sys.exit(cmd_run())
     raise SystemExit(__doc__)
