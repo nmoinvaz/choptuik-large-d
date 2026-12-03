@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The type of the chain's nearest real singularity in D: a square-root point (a fold) or a pole (#782).
 
-    python3 singularity_type.py planted [--mutate=move]
+    python3 singularity_type.py planted [--clean] [--mutate=move]
     python3 singularity_type.py real JET.json [JET.json ...] [--D_min 256] [--json OUT]
     python3 singularity_type.py rows JET.npz [JET.npz ...] [--rows 24] [--delta]
 
@@ -23,7 +23,9 @@ D 258.78 had been read by #760): a square-root point (S, mu = 1/2) or a simple p
 conjugate pair at |s| 1.45, arg 60 degrees, each of amplitude 0.3 against the first), relative noise 1e-12, N = 24.
 Pass: in the clean plants both estimators return mu to 10% (0.05 for S, 0.1 for P) and s to 2%; in the contaminated
 plants at least one estimator does, and the other is reported. --mutate=move builds every plant at s1 + 0.5 and judges it
-against s1, which must fail. Exit 1 on failure.
+against s1, which must fail. Exit 1 on failure. --clean judges the clean plants only and prints the contaminated ones
+unjudged: the claim that the estimators return an isolated singularity's exponent. The default stays as registered, and
+exits 1 while the contaminated plants miss the 10% bar (first run, below).
 The near plant (added before #776's series were read): the same two types at s1 = 259.95 - 259.4928, with a second
 real singularity at 260.17 and a conjugate pair at 259.47 +- 1.17i, amplitudes 0.3, judged as the contaminated ones.
 First run (2026-11-14): the clean plants pass to 1e-9; the contaminated ones FAIL the 10% bar, the Dlog median giving
@@ -165,6 +167,7 @@ def fmt(est):
 def planted(argv):
     mp.mp.dps = DPS
     move = "--mutate=move" in argv
+    clean_only = "--clean" in argv
     ok = True
     print(f"planted: s1 {S1}" + (" (--mutate=move: built at s1 + 0.5, judged against s1)" if move else ""))
     for name, mu in (("S", 0.5), ("P", -1.0)):
@@ -173,20 +176,21 @@ def planted(argv):
             r, d = ratio_fit(c), dlog_fit(c)
             jr, jd = judge(r, S1, mu), judge(d, S1, mu)
             good = (jr and jd) if not cont else (jr or jd)
-            ok &= good
+            ok &= good or (clean_only and cont)
             print(f"  {name} {'contaminated' if cont else 'clean':12s} mu {mu:+.1f}: ratio {fmt(r)} -> {'ok' if jr else 'off'}"
                   f" ({kind(r[1]) if r else '-'}); dlog {fmt(d)}{f' over {d[4]} approximants' if d else ''} -> "
-                  f"{'ok' if jd else 'off'} ({kind(d[1]) if d else '-'}); {'pass' if good else 'FAIL'}")
+                  f"{'ok' if jd else 'off'} ({kind(d[1]) if d else '-'}); "
+                  f"{'pass' if good else ('not judged (--clean)' if clean_only and cont else 'FAIL')}")
     s1, s2, s3, a3 = NEAR
     for name, mu in (("S", 0.5), ("P", -1.0)):
         c = plant(mu, s1 + (0.5 if move else 0.0), True, s2=s2, s3=s3, arg3=a3)
         r, d = ratio_fit(c), dlog_fit(c)
         jr, jd = judge(r, s1, mu), judge(d, s1, mu)
-        ok &= jr or jd
+        ok &= jr or jd or clean_only
         print(f"  {name} near (s1 {s1:.3f}) mu {mu:+.1f}: ratio {fmt(r)} -> {'ok' if jr else 'off'} ({kind(r[1]) if r else '-'}); "
               f"dlog {fmt(d)}{f' over {d[4]} approximants' if d else ''} -> {'ok' if jd else 'off'} ({kind(d[1]) if d else '-'}); "
-              f"{'pass' if jr or jd else 'FAIL'}")
-    print("planted:", "pass" if ok else "FAIL")
+              f"{'pass' if jr or jd else ('not judged (--clean)' if clean_only else 'FAIL')}")
+    print("planted" + (" --clean" if clean_only else "") + ":", "pass" if ok else "FAIL")
     return 0 if ok else 1
 
 
