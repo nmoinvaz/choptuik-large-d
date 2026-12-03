@@ -232,14 +232,18 @@ family directions of J without Δ's column lie at 8e-9 to 9e-7 of s_max, and the
 counts the family directions as strong, and the chord's steps are of order max|F|/1e-8. On the family they lie at
 ≤ 5e-17, so any cut in the gap gives the same converged points: rDF at n = −61.2 is 1.4e-19 at both cuts.
 
-**Δ becomes visible at n = −39.76** (e = −0.025154) on jP 11's pinned march (`pin16j11/pinc.csv`): rDF rose 1.4e-19,
-2.1e-18, 1.2e-15, 7.0e-13, 5.6e-10 at n = −61.2, −52.9, −46.7, −41.8, −39.8, while max|F| (Δ pinned) rose 4.0e-24 to
-1.3e-13 and n_null fell 12 → 8. The full Jacobian there (`free/spec2_visible.txt`) has 8 singular values at the floor,
-4 lifted ones (9.3e-14 to 5.7e-10 of s_max) and then a gap to 1.4e-4. Nearly all of the residual lies along the lifted
-direction with s = 1.6e-9, where a Newton step is 1.5e-4, far beyond the linear model's reach s/κ ≈ 1e-7. The free
-Newton (`negn_march.py at`) diverged there: its first full step solved through s = 2.2e-17 and raised max|F| to 1e-4.
-So Δ is visible at n = −39.76 but not yet solvable, and the pinned march goes on with a free chord, holding only the
-floor directions, tried at each visible point (`--free_try`, amendment 8).
+**The pinned stretch left the horizon series' reach.** jP 11's pinned march (`pin16j11/pinc.csv`) crossed the rDF bar at
+n = −39.76, but its states are roots of the ks-200 truncation only (`tails_j11.txt`, `ksdep_j11.txt`). The horizon
+series' tail at x_h (its last terms) is 1e-39 and 2e-35 at the free states at n = −84.2 and −72.3, and on the pinned
+stretch 2.4e-14, 1.9e-10, 3.1e-7, 2.8e-4 and 9.5e-3 at n = −61.2, −52.9, −46.7, −41.8 and −39.76, in step with max|F|
+(4.0e-24 to 1.3e-13) and rDF (1.4e-19 to 5.6e-10). Re-evaluated at ks 260 and 320, with no new solve, max|F| is 7.9e-17
+at n = −61.2, 1.1e-9 at −46.7 and 6.3e-5 at −39.76, while the free state at −72.3 keeps 2.7e-27. Setting Δ to the
+series moved the state along the family to members whose horizon series barely converges at x_h (radius about 0.32
+against 1 − x_h = 0.3125); jP 9's free march drifted the same way without a pin (tail 1.3e-7 at n = −72.3,
+`tails_j9.txt`). So the rise of rDF and max|F| measured the truncation, not the centre's selection, and the free
+solves from those states failed (the free Newton's first full step went through s = 2.2e-17; starts extrapolated past
+e = −0.026 overflow the horizon series). Every solve at n < 0 now needs a bar on the horizon tail and a re-evaluation
+at a larger ks.
 
 ### 2.8 The ratio test on the series
 
