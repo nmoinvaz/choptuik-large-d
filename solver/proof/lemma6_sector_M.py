@@ -34,6 +34,7 @@ import fixed_point as FP  # noqa: E402
 import fixed_point_M as FPM  # noqa: E402
 import lemma6_sector as L6S  # noqa: E402
 from flint import arb, acb, ctx  # noqa: E402
+import math
 
 
 def xs_of(M, box="0"):
@@ -74,12 +75,12 @@ def lemma_S_M(M, rp, k, box="0", verbose=True, mutate=None):
     out["a_eff"], out["rp"], out["box"] = a_eff, rp, box
     if verbose:
         Rf = float(Rp.upper())
-        print(f"lemma S (M = {M}) on D (R+ = {rp}^2 = {Rf:.4g}, U0 = sqrt2/R+ = {2 ** 0.5 / Rf:.1f}), parameters "
+        print(f"lemma S (M = {M}) on D (R+ = {rp}^2 = {Rf:.4g}, U0 = sqrt2/R+ = {math.sqrt(2) / Rf:.1f}), parameters "
               f"{'x^' if not isbox else 'x^ +- ' + box}: N = {out['N']}, k = {k} (forcing allows {out['kmax']}), "
               f"a_eff = {float(a_eff):.4f}")
         FPM.report(out)
-        print(f"  D covers the real segment 0 < xi <= {(Rf / 2 ** 0.5) ** 0.5:.5f}, and directions arg z <= 3pi/4 - 0.4 "
-              f"up to |xi| = {(Rf * 0.389418) ** 0.5:.5f} (|u| >= {1 / (Rf * 0.389418342):.1f})")
+        print(f"  D covers the real segment 0 < xi <= {math.sqrt(Rf / math.sqrt(2)):.5f}, and directions arg z <= 3pi/4 - 0.4 "
+              f"up to |xi| = {math.sqrt(Rf * 0.389418):.5f} (|u| >= {1 / (Rf * 0.389418342):.1f})")
     return out
 
 
@@ -120,7 +121,7 @@ def flat_estimate_M(S, Z, diag=False, verbose=True):
     if verbose:
         big = sorted(((float(L[i][j].upper()), comps[i], comps[j]) for i in range(len(L)) for j in range(len(L))),
                      reverse=True)[:4]
-        print(f"flat estimate (M = {M_of(S)}) on 0 < z <= Z = {Z} (xi <= {float(Za.mid()) ** 0.5:.5f}), "
+        print(f"flat estimate (M = {M_of(S)}) on 0 < z <= Z = {Z} (xi <= {math.sqrt(float(Za.mid())):.5f}), "
               f"{'diag' if diag else 'plain'}, a_r = {float(a_r):.4f}: ||T0|| <= Lambda = {float(lam.upper()):.4f} "
               f"< 1: {bool(lam < 1)}; largest entries " + ", ".join(f"{t[1][0]}{t[1][1]:+d}<-{t[2][0]}{t[2][1]:+d} "
                                                                    f"{t[0]:.3g}" for t in big))
@@ -173,7 +174,7 @@ def main():
     S = lemma_S_M(M, rp, k, box)
     O = sector_old_M(M, box, diag=True)
     Rp = float((arb(rp) ** 2).mid())
-    Z = opts.get("Z", f"{0.98 * Rp / 2 ** 0.5:.6f}")
+    Z = opts.get("Z", f"{0.98 * Rp / math.sqrt(2):.6f}")
     Rr = flat_estimate_M(S, Z, diag=False)
     Rd = flat_estimate_M(S, Z, diag=True)
     allok = S["ok"] and O["ok"] and (Rr["ok"] or Rd["ok"])

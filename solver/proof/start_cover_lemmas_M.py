@@ -137,9 +137,9 @@ def gather(M, raw, mutate=None):
         c[1] = c[1] + arb("2e-6")
         x6[1] = x6[1] + arb("2e-6")
     elif mutate == "g0":
-        g0 = str(int(0.75 / (float(sec["rp"]) ** 2 * 0.389418342)))
+        g0 = str(int(0.75 / (float(sec["rp"]) * float(sec["rp"]) * 0.389418342)))
     elif mutate == "rho0":
-        rho0 = str(int(0.9 / float(r0) ** 2))
+        rho0 = str(int(0.9 / (float(r0) * float(r0))))
     cc = arb(CAUCHY)
     return dict(M=M, mutate=mutate, runs=rn, xhat=xhat, c=c, cs=ray["x"], h=h, rho0=rho0, g0=g0, r0=r0,
                 Xb=[acb(arb(v.mid(), arb(h))) for v in c],
@@ -165,7 +165,7 @@ def check(g, quiet=False):
     c1 = bool(1 / arb(g["rho0"]) < arb(g["r0"]) ** 2)
     say(f"    (a) X_b = c +- {g['h']} inside the complex box: {a1}")
     say(f"    (b) diag side condition M W0 sup|Im w/w_inf| = {imw:.4f} <= 3/2: {b1}")
-    say(f"    (c) start point |z0| = 1/{g['rho0']} = {1 / float(g['rho0']):.6f} < r0^2 = {float(g['r0']) ** 2:.6f}: {c1}")
+    say(f"    (c) start point |z0| = 1/{g['rho0']} = {1 / float(g['rho0']):.6f} < r0^2 = {float(g['r0']) * float(g['r0']):.6f}: {c1}")
     say(f"    -> {'proved in the run (start_data_u raises otherwise)' if a1 and b1 and c1 else 'NOT COVERED'}")
     fails += [p for p, okp in (("[1](a) X_b outside the complex box", a1), ("[1](b) diag side condition", b1),
                                ("[1](c) start point outside the lemma's radius", c1)) if not okp]

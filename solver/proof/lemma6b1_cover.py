@@ -84,7 +84,7 @@ def design():
         r, n = disc_params(rho)
         dl = 0.6 * r
         # tile corner distance at the outer radius: dl^2 + 2 (rho + dl) rho (1 - cos alpha) <= (0.92 r)^2
-        ca = 1 - ((0.92 * r) ** 2 - dl ** 2) / (2 * rho * (rho + dl))
+        ca = 1 - ((0.92 * r) * (0.92 * r) - dl * dl) / (2 * rho * (rho + dl))
         amax = la.acos(ca)
         K = math.ceil(pi34 / (1.6 * amax))
         dphi = pi34 / K
@@ -443,7 +443,7 @@ if __name__ == "__main__":
         for rw in design():
             L = 3 * math.pi / 4 * rw["rho"]
             tot_len += L
-            print(f"row {rw['j']:2d}: |u| = {rw['rho']:8.3f} (|xi| = {rw['rho'] ** -0.5:.4f}), tiles {rw['a']:.2f} < |u| < "
+            print(f"row {rw['j']:2d}: |u| = {rw['rho']:8.3f} (|xi| = {1 / math.sqrt(rw['rho']):.4f}), tiles {rw['a']:.2f} < |u| < "
                   f"{rw['b']:.2f}, disc radius {rw['r']}, n = {rw['n']}, {rw['K'] + 1} discs, tile half-angle "
                   f"{rw['alpha']:.4f}, arc length {L:.0f}")
         print(f"total arc length {tot_len:.0f}; discs {sum(rw['K'] + 1 for rw in design())}")
