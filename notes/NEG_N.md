@@ -346,6 +346,10 @@ too long (`step_probe.py`, `I1107-mac/step3/qd/probe/`).
 So a seed pinned to the series sits as far from the selected root, along the family, as the double-double family states
 did. C5's ends are in `hp/i1107/negn_c5.csv` and the probe in `negn_probe.csv`.
 
+The raw-data CSVs this note cites (raw 6bbcc81e) are also in `hp/i1107/data/`, each named by its raw path with `/` as
+`_` (for example `I1107-dh610_step3_pin320_pin.csv`). The graphs' scripts (`plot_c5.py`, `plot_march_qd.py`,
+`plot_pin.py`) stay on `wip/i1107-negn`.
+
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
     IEEE Symposium on Computer Arithmetic (ARITH-15, 2001), pp. 155–162, doi:10.1109/ARITH.2001.930115.
