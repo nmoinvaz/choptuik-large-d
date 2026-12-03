@@ -26,7 +26,8 @@ SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's er
     grid-real       dinf_budget.grid on the real points: unchanged, then with n^-1/3, then with n^-2/3 added.
     grid-null-with  the with-term grid on null planted data, seeds 4 to 10, both q: the estimator's noise.
     grade-real      the verdict on the real grids against README, the ten null seeds and the planted cells.
-                    Criteria and controls were posted on the issue before the run.
+                    Criteria and controls were posted on the issue before the run (comment 7378556261).
+    graph-real      real_grid.svg: the three real grids' ranges and centres against README's bar.
 
     python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
 
@@ -36,6 +37,7 @@ import argparse
 import json
 import os
 import random
+import subprocess
 import sys
 import time
 
@@ -47,6 +49,8 @@ sys.path.insert(0, HERE)
 import dd_fits_mp as F  # noqa: E402
 import dinf_budget as B  # noqa: E402
 import planted_dinf as PD  # noqa: E402
+from data_graphs import (INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs,  # noqa: E402
+                         legend, marker)
 from raw_out import FLAG, require_raw  # noqa: E402
 
 mp.mp.dps = 60
@@ -623,6 +627,7 @@ REAL_GRIDS = (("no", None), ("with", "1/3"), ("with", "2/3"))
 README_RANGE, README_CENTRE, README_TOL = (1.643893744, 1.643893763), 1.643893754, 1e-9  # README, 9 places
 README_Q = 1.643893746  # the quoted Delta_inf
 NULL_SEEDS, S4_Z, S4_LOO_MAX = range(4, 11), 3.0, 1
+UNIT = 1e-8  # x unit of the graph
 
 
 def jl(path):
@@ -784,6 +789,66 @@ def grade_real(a):
     return 1 if bad else 0
 
 
+def graph_real(a):
+    """real_grid.svg: each real grid's 48-fit range and centre, corrected by the null offsets, as Delta_inf less the
+    README value, against the README's 1.5e-8 bar and the zone within S4_Z sd_w of the no-term estimate (grade_real's
+    rule). No axis has a better direction, so there is no better arrow."""
+    s3, s4 = jl(os.path.join(a.s3, "grid_planted.jsonl")), jl(os.path.join(a.out, "null_with.jsonl"))
+    rg = jl(os.path.join(a.out, "real_grid.jsonl"))
+    ns, m_no = null_stats(s3, s4)
+    no = rg[real_key("no", None)]
+    e_no = (no["lo"] + no["hi"]) / 2 - m_no
+    rows = [("no term", no["lo"] - m_no, no["hi"] - m_no, e_no, None, None)]
+    for q in QS:
+        w, m = rg[real_key("with", q)], ns[q]["m"]
+        rows.append((f"+ n^-{q}", w["lo"] - m, w["hi"] - m, w["centre"] - m, ns[q]["sd"],
+                     (w["centre"] - m - e_no) / ns[q]["sd"]))
+    u = lambda v: (v - README_Q) / UNIT  # noqa: E731
+    zones = [(e_no - S4_Z * r[4], e_no + S4_Z * r[4]) for r in rows[1:]]
+    ends = [u(v) for r in rows for v in r[1:4]] + [u(v) for z in zones for v in z] + [-1.5, 1.5]
+    span = max(ends) - min(ends)
+    svg, x0, y0, w, h = Svg(760), 118, 74, 600, 210
+    caption(svg, 16, 24, "Δ∞ from the 48-fit grid, with and without the added term",
+            "real data less the null offsets (10 planted seeds per term); range = the 48 fits, dot = centre, "
+            f"dashed box = ±{S4_Z:g} sd_w around the no-term estimate")
+    pos = {rows[0][0]: 3, rows[1][0]: 2, rows[2][0]: 1}
+    xmap, ymap = axes(svg, x0, y0, w, h, (min(ends) - 0.04 * span, max(ends) + 0.04 * span), (0.4, 3.6),
+                      "Δ∞ less 1.643893746 (units of 1e-8)", "term added to the fit",
+                      xfmt=lambda v: f"{v:g}", yfmt=lambda v: {1: rows[2][0], 2: rows[1][0], 3: rows[0][0]}.get(v, ""))
+    svg.add(f'<rect x="{xmap(-1.5):.1f}" y="{y0}" width="{xmap(1.5) - xmap(-1.5):.1f}" height="{h}" fill="{INK_SOFT}" '
+            f'fill-opacity="0.15"/>')
+    svg.line(xmap(u(e_no)), y0, xmap(u(e_no)), y0 + h, INK_SOFT)
+    table = []
+    for (name, lo, hi, c, sd, z), col in zip(rows, SERIES):
+        y = ymap(pos[name])
+        if sd is not None:
+            zx0, zx1 = xmap(u(e_no - S4_Z * sd)), xmap(u(e_no + S4_Z * sd))
+            svg.add(f'<rect x="{zx0:.1f}" y="{y - 22:.1f}" width="{zx1 - zx0:.1f}" height="44" fill="none" '
+                    f'stroke="{INK_SOFT}" stroke-dasharray="4 3"/>')
+        svg.line(xmap(u(lo)), y, xmap(u(hi)), y, col, 3)
+        for v in (lo, hi):
+            svg.line(xmap(u(v)), y - 6, xmap(u(v)), y + 6, col, 2)
+        tip = f"{name}: centre {u(c):+.2f}e-8, range {u(lo):+.2f} .. {u(hi):+.2f}e-8"
+        marker(svg, "circle", xmap(u(c)), y, col, tip)
+        if z is not None:
+            svg.text(x0 + 6, y + 36, f"z = {z:+.2f}: {'moved' if abs(z) > S4_Z else 'not moved'}", size=10, fill=INK)
+        table.append(f"{name:>10}: range {u(lo):+9.2f} .. {u(hi):+9.2f}e-8, centre {u(c):+9.2f}e-8, "
+                     + ("" if sd is None else f"sd_w {sd / UNIT:.2f}e-8, z {z:+.2f}"))
+    ys = ymap(3)
+    callout(svg, xmap(u(e_no)), ys, "README: no term, ±1.5e-8", dx=-40, dy=-30)
+    legend(svg, x0 + w, y0 - 8, [(r[0], c) for r, c in zip(rows, SERIES)])
+    commit = subprocess.run(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
+                            check=False).stdout.strip()
+    h_end = footnote(svg, [f"dinf_budget.grid, hp {commit}"],
+                     host_specs(), [], y0 + h + 52, "https://github.com/nmoinvaz/choptuik-large-d")
+    path = os.path.join(a.out, "real_grid.svg")
+    require_raw(path, allow=a.allow_unraw)
+    open(path, "w").write(svg.finish(h_end))
+    print("\n".join(table))
+    print(f"wrote {path}", flush=True)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -830,6 +895,10 @@ def main():
     p.add_argument("--s3", required=True, help="the grid-planted output folder")
     p.add_argument("--mutate", choices=("tight", "planted-null", "baseline"), help="regrade with a broken rule or input")
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("graph-real")
+    p.add_argument("--out", required=True)
+    p.add_argument("--s3", required=True, help="the grid-planted output folder")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     p = sub.add_parser("t1-check")
     p.add_argument("--out", required=True)
     p.add_argument("--s3", required=True, help="the grid-planted output folder")
@@ -842,6 +911,8 @@ def main():
         sys.exit(grid_null_with(a))
     if a.cmd == "grade-real":
         sys.exit(grade_real(a))
+    if a.cmd == "graph-real":
+        sys.exit(graph_real(a))
     if a.cmd == "t1-check":
         sys.exit(t1_check(a))
     if a.cmd == "grid-validate":
