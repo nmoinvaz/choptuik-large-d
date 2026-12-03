@@ -29,8 +29,8 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
 Geometry options: --M 16 --jP 11 --kc 260 --ks 200 --xc 0.21875 --xm2 0.453125 --xh 0.6875 --nin 6 --nout 6 --kt 80
 --kto 100 (--nin 0: the horizon series summed at x_m2 itself). Mutations (controls): trunc (qdarr rounds every result
 to double-double), qdstep (the sign of the omega term in the quad-double steps only), ddcentre (the centre's values at
-x_c rounded to double-double before the outward steps), series (the series' Delta shifted by --series_shift, 1e-6), step and coupling
-(negn_dd.py's).
+x_c rounded to double-double before the outward steps), series (the series' Delta shifted by --series_shift, 1e-6),
+step and coupling (negn_dd.py's).
 """
 import argparse
 import json
