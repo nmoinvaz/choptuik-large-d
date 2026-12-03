@@ -1118,7 +1118,7 @@ def cmd_run(ctx, rows, readme, args):
 def cmd_control(ctx, readme, args):
     """Controls. A changed README number, a changed README command, a failing command and a named file that is
     missing each flag their own row and no other: the rows run on the real README, then on copies of it."""
-    fast = ["lowD_max", "values_table", "heat_form", "rw_map", "plot_light_cone"]
+    fast = ["lowD_max", "values_table", "heat_form", "rw_map", "plot_light_cone", "formula_exact"]
     base_rows = [r for r in ROWS if r.id in fast]
     synthetic = [Row("ctl_exit", "ctl", ["false"]), Row("ctl_file", "ctl", ["true"], files=["hp/no_such_file.csv"]),
                  Row("ctl_ok", "ctl", ["true"])]
@@ -1126,6 +1126,7 @@ def cmd_control(ctx, readme, args):
         "number planted": ("| 3.755725 | 3.46677169 |", "| 3.755725 | 3.46677179 |", ["lowD_max"]),
         "command changed": ("python3 lowD_max.py`)", "python3 lowD_maxx.py`)", ["lowD_max"]),
         "number planted in a second row": ("| 1000 | 1.654240854146 | 0.499250 |", "| 1000 | 1.654240854146 | 0.499251 |", ["values_table"]),
+        "number planted in the --exact row": ("differs from the stored Δ by 9.8×10⁻⁹ on the fitted range", "differs from the stored Δ by 9.9×10⁻⁹ on the fitted range", ["formula_exact"]),
     }
     texts = {"real README": readme}
     lines = []
