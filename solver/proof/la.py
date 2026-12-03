@@ -13,8 +13,8 @@ sends those functions to the old path even in flint mode (the control that remov
 platform difference back), and DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
 ulp of one Q entry changes the output).
 
-Functions: qr, norms, argsort, perron_vector, acos, inv, solve, matmul (float64 arrays and floats) and sin, cos, exp, cexp
-(arb and acb balls). The reasons and the bounds are in detla.py.
+Functions: qr, norms, argsort, perron_vector, acos, inv, solve, matmul, fpow (float64 arrays and floats) and sin, cos, exp,
+cexp (arb and acb balls). The reasons and the bounds are in detla.py.
 """
 import math
 import os
@@ -83,6 +83,11 @@ def acos(x):
     return detla.acos_mid(x) if _flint("acos") else math.acos(x)
 
 
+def fpow(x, y):
+    """x ** y of two floats, x > 0: libm pow in numpy mode (the old expression), the correctly rounded value in flint mode"""
+    return detla.pow_mid(x, y) if _flint("fpow") else x ** y
+
+
 def inv(a):
     return detla.inv_mid(a) if _flint("inv") else np.linalg.inv(a)
 
@@ -138,11 +143,13 @@ def selftest():
         ev, evec = np.linalg.eig(P)
         check("numpy mode: perron_vector is |Re evec| of the dominant eigenvalue", (perron_vector(P) == np.abs(evec[:, int(np.argmax(ev.real))].real)).all())
         check("numpy mode: sin, cos, exp, cexp are the ball methods", sin(x).str() == x.sin().str() and cexp(z).str() == z.exp().str())
+        check("numpy mode: fpow is the float ** (the old expression)", fpow(0.1, 1.0 / 24) == 0.1 ** (1.0 / 24) and fpow(2.0, 0.5) == 2.0 ** 0.5)
         set_mode("flint")
         q, r = qr(A)
         qd, rd = detla.qr_mid(A)
         check("flint mode: the functions are detla's", (q == qd).all() and (norms(A) == detla.norms_mid(A)).all()
-              and cexp(z).str() == detla.cexp(z).str() and acos(0.3) == detla.acos_mid(0.3))
+              and cexp(z).str() == detla.cexp(z).str() and acos(0.3) == detla.acos_mid(0.3)
+              and fpow(0.1, 1.0 / 24) == detla.pow_mid(0.1, 1.0 / 24))
         check("flint mode differs from numpy mode where detla differs (qr: a different but valid Q)", not (q == q0).all()
               and abs(q @ r - A).max() < 1e-14)
     finally:
