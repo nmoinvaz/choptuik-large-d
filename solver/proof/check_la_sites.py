@@ -65,18 +65,22 @@ EXEMPT = {
                                   "start_cover_lemmas_M.py (the start cover compares the two), so its balls (.cos, .exp, "
                                   ".hypgeom_u, a ball **) are NOT bit-checked yet: step 5 (a rerun of start_cover_M2.py on "
                                   "three machines) decides",
-    ("lin_check.py", None): "read by validated_int.py (kappa, jump_ball, H_enclosure) and certify_M1.py. jump_exact takes the "
-                            "exp of a ball of the Lohner box width and acb ** acb, gamma and hypgeom_u: NOT bit-checked. Those "
-                            "callers (krawczyk_assemble, lemma6_path.py, main_krawczyk) are outside the closure of ENTRIES, so "
-                            "none of the certificates run by ENTRIES passes here",
-    ("krawczyk.py", "normalization"): "printed by krawczyk.py's own main; also called by validated_int.krawczyk_assemble, which "
-                                      "puts N into K and the verdict (lemma6_path.py, main_krawczyk: outside the closure of "
-                                      "ENTRIES). Its arb gamma, hypgeom_u, ** and exp at radius about 1e-96 are NOT bit-checked "
-                                      "(flint_probe.py --tiny measures them)",
-    ("validated_int.py", "kappa", "ball ** x"): "complex power of a ball in kappa: reached from krawczyk_assemble and H_enclosure, "
-                                                "outside the closure of ENTRIES; NOT bit-checked",
-    ("validated_int.py", "jump_ball", "ball ** x"): "complex power of a ball in jump_ball (lemma6_path.py, main_krawczyk): outside "
-                                                    "the closure of ENTRIES; NOT bit-checked",
+    ("lin_check.py", None): "read by validated_int.py (kappa, jump_ball, H_enclosure) and certify_M1.py, with A and w as the Lohner "
+                            "box of a state. flint_probe.py --tiny (I1159-mac, -dh370, -win2): its hypgeom_u, acb ** acb and "
+                            "acb exp differ between arm64 and x86-64 from a ball radius of 1e-6 to 1e-5, so these paths are NOT "
+                            "bit-identical across platforms. Their callers (krawczyk_assemble, lemma6_path.py, main_krawczyk) "
+                            "are outside the closure of ENTRIES: no certificate run by an ENTRY passes here",
+    ("krawczyk.py", "normalization"): "called at a point x^ (balls of radius 0 to 1e-96): flint_probe.py --tiny gives identical "
+                                      "results for gamma, hypgeom_u, acb ** acb and exp on the Mac, dh370 and win2 at every "
+                                      "radius up to 1e-10 (200 of 280 lines; the 10 that differ are at 1e-6 and 1e-5). "
+                                      "Printed by krawczyk.py's main; also called by validated_int.krawczyk_assemble "
+                                      "(lemma6_path.py, main_krawczyk: outside ENTRIES), which puts N into K and the verdict",
+    ("validated_int.py", "kappa", "ball ** x"): "acb ** acb of the Lohner box in kappa: differs between arm64 and x86-64 from a "
+                                                "radius of 1e-5 (flint_probe.py --tiny). Reached from krawczyk_assemble and "
+                                                "H_enclosure, outside the closure of ENTRIES: NOT bit-identical",
+    ("validated_int.py", "jump_ball", "ball ** x"): "acb ** acb of the Lohner box in jump_ball (lemma6_path.py, main_krawczyk): "
+                                                    "differs between arm64 and x86-64 from a radius of 1e-5 (flint_probe.py "
+                                                    "--tiny). Outside the closure of ENTRIES: NOT bit-identical",
     ("certify_M_lohner.py", "numerics_run", "** with a float exponent"):
         "the step size of the midpoint-only Taylor run that chooses the box centre p^ (any centre is allowed; the test is what is "
         "rigorous) takes a libm pow of a float. Run by certify_M.py (M = 3, 5), which the audit did not run: NOT bit-checked, step 5 "
