@@ -20,7 +20,10 @@ branch's amplitude there.
         located again from each point on the way (domb_sykes), so that the loops enclose s alone.
     python3 loop_mono.py --judge F.json ...       the verdicts; exit 0 when the planted controls behave
 
-Each loop has --nseg (48) equal chords; k = 20 as in t2_core.Problem; 282 bits.
+Each loop has --nseg (48) equal chords; k = 20 as in t2_core.Problem; 282 bits. --half=1 (amendment 4) compares two
+half loops in place of one full loop: x_a carried half way around counterclockwise and half way clockwise to the
+antipode 2 centre - x_a. The two halves differ by the monodromy of what the circle encloses, and neither passes onto
+another sheet before it ends.
 """
 import json
 import sys
@@ -52,19 +55,19 @@ def step(model, xa, y, xb, k, tol, stats):
     return yb
 
 
-def loop(model, xa, ya, centre, nseg, k, tol, verbose=True):
-    """(x_a, y_a) carried once counterclockwise around the circle about centre through x_a: (m, stats, path log)"""
+def arc(model, xa, ya, centre, nsteps, dpsi, xend, k, tol, verbose=True):
+    """(x_a, y_a) carried along the circle about centre through x_a, nsteps chords of angle dpsi (sign: direction),
+    the last one ending exactly at xend: (y at the end or None, record)"""
     stats = dict(series=0, newton=0)
     rho, psi0 = abs(xa - centre), (xa - centre).arg()
     x, y, log, done = xa, ya, [], False
     t = time.process_time()
-    scale = max(fl(v) for v in ya)
-    for j in range(1, nseg + 1):
-        xb = xa if j == nseg else centre + acb(rho) * acb(0, psi0 + 2 * arb.pi() * j / nseg).exp()
+    for j in range(1, nsteps + 1):
+        xb = xend if j == nsteps else centre + acb(rho) * acb(0, psi0 + dpsi * j).exp()
         n0 = stats["newton"]
         try:
             y = step(model, x, y, xb, k, tol, stats)
-        except ZeroDivisionError as e:  # a singular step matrix: the loop stops there, recorded as unconverged
+        except ZeroDivisionError as e:  # a singular step matrix: the arc stops there, recorded as unconverged
             stats["unconverged"] = float("inf")
             log.append(dict(j=j, x=PA.mid(xb).str(8), failed=str(e)))
             print("    step %d to x %s: %s" % (j, PA.mid(xb).str(6), e))
@@ -77,11 +80,37 @@ def loop(model, xa, ya, centre, nseg, k, tol, verbose=True):
                 j, PA.mid(xb).str(6), log[-1]["ymax"], log[-1]["newton"], stats.get("unconverged")))
             sys.stdout.flush()
         x = xb
-        done = j == nseg
-    m = max(fl(a - b) for a, b in zip(y, ya)) / scale if done else float("nan")
+        done = j == nsteps
     st = {kk: stats[kk] for kk in ("series", "newton", "halvings", "unconverged", "floor") if kk in stats}
-    return dict(m=m, centre=PA.mid(centre).str(10), radius=float(rho.mid()), x_a=PA.mid(xa).str(10),
-                cpu_s=round(time.process_time() - t, 1), stats=st, log=log, ymax_a=scale)
+    return (y if done else None), dict(stats=st, log=log, cpu_s=round(time.process_time() - t, 1))
+
+
+def loop(model, xa, ya, centre, nseg, k, tol, half=False):
+    """full: (x_a, y_a) carried once counterclockwise around the circle about centre through x_a, against y_a.
+    half: carried half way around counterclockwise and half way clockwise to the antipode x_a' = 2 centre - x_a, the two
+    results against each other (they differ by the monodromy of what the circle encloses)"""
+    scale = max(fl(v) for v in ya)
+    rec = dict(centre=PA.mid(centre).str(10), radius=float(abs(xa - centre).mid()), x_a=PA.mid(xa).str(10),
+               ymax_a=scale, half=half)
+    dpsi = 2 * arb.pi() / nseg
+    if not half:
+        y, r = arc(model, xa, ya, centre, nseg, dpsi, xa, k, tol)
+        rec.update(r)
+        rec["m"] = max(fl(a - b) for a, b in zip(y, ya)) / scale if y is not None else float("nan")
+        return rec
+    anti = PA.mid(2 * centre - xa)
+    y1, r1 = arc(model, xa, ya, centre, nseg // 2, dpsi, anti, k, tol)
+    print("    counterclockwise half: %s" % ("done" if y1 is not None else "FAILED"))
+    y2, r2 = arc(model, xa, ya, centre, nseg // 2, -dpsi, anti, k, tol)
+    print("    clockwise half: %s" % ("done" if y2 is not None else "FAILED"))
+    st = dict(newton=r1["stats"]["newton"] + r2["stats"]["newton"])
+    unc = [r["stats"]["unconverged"] for r in (r1, r2) if "unconverged" in r["stats"]]
+    if unc:
+        st["unconverged"] = max(unc)
+    ok = y1 is not None and y2 is not None
+    rec.update(stats=st, ccw=r1, cw=r2, cpu_s=r1["cpu_s"] + r2["cpu_s"], x_anti=anti.str(10),
+               m=max(fl(a - b) for a, b in zip(y1, y2)) / scale if ok else float("nan"))
+    return rec
 
 
 def domb_sykes(model, x, y, K):
@@ -112,7 +141,7 @@ def run_free(o):
     for name, xa, c in (("around_1", acb(arb("0.5")), acb(1)),
                          ("encloses_none", acb(arb("0.5"), arb("0.1")), acb(arb("0.5"), arb("0.6")))):
         ya = csum(Cs, xa)
-        out[name] = loop(model, xa, ya, c, nseg, k, tol)
+        out[name] = loop(model, xa, ya, c, nseg, k, tol, half=o.get("half") == "1")
         out[name]["centre_tail"] = C.tail(Cs, xa)
         print("free model, loop %s: m %.3e, radius %.3f, %d Newton, CPU %.0f s" % (
             name, out[name]["m"], out[name]["radius"], out[name]["stats"]["newton"], out[name]["cpu_s"]))
@@ -164,7 +193,7 @@ def run_real(o):
                    approach_unconverged=stats.get("unconverged"))
     out["x_a"] = PA.mid(x).str(10)
     for name, c in (("around_s", s), ("encloses_none", x + (x - s))):
-        out[name] = loop(model, x, y, c, nseg, k, tol)
+        out[name] = loop(model, x, y, c, nseg, k, tol, half=o.get("half") == "1")
         print("D %d, loop %s: m %.3e, radius %.3f, %d Newton, unconverged %s, CPU %.0f s" % (
             D, name, out[name]["m"], out[name]["radius"], out[name]["stats"]["newton"],
             out[name]["stats"].get("unconverged"), out[name]["cpu_s"]))
