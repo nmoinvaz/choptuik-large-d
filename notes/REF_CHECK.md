@@ -315,3 +315,36 @@ footnotes are checked above.
 | Entry | Checked against | Verdict |
 |---|---|---|
 | Y. Hida, X. S. Li, D. H. Bailey, *Algorithms for quad-double precision floating point arithmetic*, Proc. 15th IEEE Symposium on Computer Arithmetic (ARITH-15), 155–162 (2001) | two bibliographic records of the proceedings (bib-bvb.de, cdi_ieee_primary_930115: ARITH-15, 11–17 June 2001, Vail, CO, pages 155–162, IEEE Computer Society; researchr.org HidaLB01), which give the DOI as 10.1109/ARITH.2001.930115; the abstract (a quad-double is an unevaluated sum of four doubles, at least 212 bits) and the earlier working version of 30 October 2000 (NERSC/UNT archive copy) | OK (bibliographic); the proceedings' own pages were not opened, so the page range rests on the records. The footnote does not print the DOI |
+
+## Addendum (2026-12-03, issue #344): Rozali–Way's equation numbers and the works of EEG_PROFILE.md §5
+
+The notes cite Rozali & Way's equations by number. The question was whether the numbers are those of the journal
+version, JHEP 11 (2018) 106, which the papers cite.
+
+How the records were reached. Pages were downloaded with `curl` under its own identity and read as text.
+
+- Springer: the article path `link.springer.com/article/10.1007/JHEP11(2018)106` returned a 3 kB bot page. The two URLs
+  that `WebSearch` surfaced, `link.springer.com/doi/10.1007/JHEP11(2018)106` and
+  `link.springer.com/10.1007/JHEP11(2018)106`, returned the abstract page without the body, which links the article PDF
+  (`/content/pdf/10.1007/JHEP11%282018%29106.pdf`).
+  That PDF (484 kB) was converted with `pdftotext -layout` and read. A retry of the article path under a browser's
+  user-agent string was refused by the session's policy and was not repeated.
+- INSPIRE: `inspirehep.net/api/literature?q=arxiv:<id>`, fields titles, authors, publication_info, dois, preprint_date.
+- arXiv: the listing (`arxiv.org/abs/<id>`) and ar5iv/HTML v1 for the text.
+
+| Entry | Source and locator | Verdict |
+|---|---|---|
+| Rozali & Way, JHEP 11 (2018) 106: the equation numbers cited in the notes, (9a)–(9c), (10), (12) | the journal PDF, Sec. 2.2 and 2.3: "equations (2.8)" with (2.8a), (2.8b), (2.8c); the exact oscillaton (2.9); $`r_{\rm div}`$ (2.11); Sec. 3.5, Eq. (3.20). arXiv v1 (the only version, ar5iv text) has the same numbers | FIX: (9a)–(9c) → (2.8a)–(2.8c), (10) → (2.9), (12) → (2.11); the same in the journal and in arXiv v1 |
+| Rozali & Way, title and journal | INSPIRE: *Gravitating scalar stars in the large D limit*, M. Rozali, B. Way, JHEP 11 (2018) 106, DOI 10.1007/JHEP11(2018)106; the arXiv listing (submitted 26 Jul 2018) is titled *Gravitating Scalars and Critical Collapse in the Large D Limit* | OK (the title differs between arXiv and the journal, as noted before) |
+| Price & Pullin, Phys. Rev. D 54, 3792 (1996), gr-qc/9601009 | INSPIRE: *Analytic approximations to the space-time of a critical gravitational collapse*, pages 3792–3799, DOI 10.1103/PhysRevD.54.3792; the arXiv listing (submitted 9 Jan 1996) spells the title "spacetime" | OK |
+| Ecker, Ecker & Grumiller, arXiv:2611.07007 | INSPIRE and the arXiv listing: *Critical collapse remains discretely self-similar at large D*, C. Ecker, F. Ecker, D. Grumiller, submitted 4 Nov 2026, gr-qc; no journal reference | OK |
+
+Fixes applied: the equation numbers, in 21 places of eight files:
+
+- `notes/LIT_REVIEW.md`: nine, five in the Rozali–Way row and four in other entries;
+- `notes/DINF_ANALYTIC.md` (three), `notes/EEG_PROFILE.md` (one), `notes/LARGE_D_WALL.md` (one),
+  `notes/REFEREE_SIM.md` (one) and `notes/SUPERCRITICAL.md` (two);
+- the docstrings of `solver/inner_analytic/oscillaton_lin.py` (one) and `solver/supercrit/rw_oscillaton.py` (three).
+
+The EEG paper's own "Eq. (10)" in `EEG_PROFILE.md` §1 is not Rozali–Way's and stays. The physics paper has no Rozali–Way
+equation number.

@@ -144,7 +144,7 @@ $`\Delta_0/2\pi`$ (*checked symbolically*; at $`\delta = 0`$ *numerically*, muta
 \delta = 0:\ \ \frac{A_*}{2\sqrt q}\,\mathrm{artanh}\Big(\frac{2\sqrt q}{1+q}\sin\theta\Big).
 ```
 
-At $`\delta = 0`$ this is the functional form of Rozali and Way's oscillaton at a fixed radius, their Eq. (10),
+At $`\delta = 0`$ this is the functional form of Rozali and Way's oscillaton at a fixed radius, their Eq. (2.9),
 $`\varphi_0 = \tanh^{-1}(\epsilon e^{-\omega^2r^2/2}\sin(\omega\tau - \tau_0))`$ (section 5), with
 $`\epsilon e^{-\omega^2r^2/2} = 2\sqrt q/(1+q)`$. This is an identity between elementary functions. The oscillaton is a
 single-mode solution of a different problem, and nothing here relates the two physically.

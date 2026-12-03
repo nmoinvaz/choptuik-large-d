@@ -117,7 +117,7 @@ indicates that (A) is not integrable.
 Exact solutions found along the way:
 - the pole family $`Y = 2/(u - f(s))`$, $`V = -1/(u - f(s)) + f'(s)`$ (the truncated Painlevé expansion; the drift
   carries the pole);
-- Rozali and Way's oscillaton [RW18, Eq. (10)], $`\phi = \operatorname{artanh} w`$ with
+- Rozali and Way's oscillaton [RW18, Eq. (2.9)], $`\phi = \operatorname{artanh} w`$ with
   $`w = \epsilon e^{-\omega^2 s}\sin\omega t`$, a single heat mode. If $`\operatorname{artanh}`$ of every heat solution
   solved (8), the problem would be linearizable. It does not. `oscillaton_lin.py` reproduces the single mode to
   $`5\times10^{-32}`$ (planted truth; its mutation, $`c_s = 2\phi_t^2/c`$, misses by $`0.04`$–$`0.09`$) and gives
@@ -304,7 +304,7 @@ Costin–Tanveer are not repeated).
 
 - **[RW18] Rozali, Way**, JHEP 11 (2018) 106, arXiv:1807.10283 (verified, JHEP DOI 10.1007/JHEP11(2018)106; arXiv title
   "Gravitating Scalars and Critical Collapse in the Large D Limit"). Read now beyond Sec. 2.3 (ar5iv, through a
-  summarizing fetch). *Contains:* the leading-order equations (9a)–(9c); the exact oscillaton Eq. (10),
+  summarizing fetch). *Contains:* the leading-order equations (2.8a)–(2.8c); the exact oscillaton Eq. (2.9),
   $`\phi_0 = \tanh^{-1}(\epsilon e^{-\omega^2r^2/2}\sin(\omega\tau - \tau_0))`$; "One can use scale invariance to fix
   ω"; the oscillatons "do not exhibit self symmetry of any sort"; $`\gamma = 1/2`$ from the divergence. *Not there:*
   integrability, DSS solutions at large $`D`$, $`\Delta`$ at large $`D`$ (only mentioned in the introduction), Stokes
