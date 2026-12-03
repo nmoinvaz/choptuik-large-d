@@ -2,6 +2,7 @@
 # The two runs of the #1159 step-1 audit under detla_audit.py, the same commands on every platform:
 #   the M = 1 point certificate (box run and its Krawczyk step) and row 11 of the M = 3 covering from the stored ray.json.
 # Usage:  bash solver/proof/audit_1159.sh OUTDIR [TAG]     (PY=python3 by default; needs numpy and python-flint 0.9.0)
+#         STANDIN=numpy.linalg.qr,numpy.argsort,numpy.linalg.eig,math.acos bash ...   runs with the audit's FLINT stand-ins
 # Writes OUTDIR/versions.txt and OUTDIR/TAG_{box,kr,row}.{log,sites,monitor,unwrapped,static}.tsv with the outputs.
 # Then:  python3 detla_audit.py compare OTHER/A_box.log.tsv OUTDIR/A_box.log.tsv   (also kr and row)
 PY=${PY:-python3}
@@ -20,7 +21,7 @@ print("numpy", numpy.__version__, "python-flint", flint.__version__, "FLINT", fl
 numpy.show_config()
 PYEOF
 } > "$OUT/versions.txt" 2>&1
-audit() { local name=$1; shift; $PY detla_audit.py --log="$OUT/${TAG}_$name" -- "$@"; }
+audit() { local name=$1; shift; $PY detla_audit.py --log="$OUT/${TAG}_$name" ${STANDIN:+--standin=$STANDIN} -- "$@"; }
 echo "$(date -u '+%F %T') $TAG start"
 audit box certify_M2.py box 1 --chart=data/A_M2_chart_M1.json --h=1e-6 --w=0 --out="$OUT/${TAG}_box.json" --log="$OUT/${TAG}_box.certlog" > "$OUT/${TAG}_box.out" 2>&1; echo "box exit $?"
 audit kr certify_M2.py krawczyk --box="$OUT/${TAG}_box.json" --shrink --reference=thmA1 > "$OUT/${TAG}_kr.out" 2>&1; echo "krawczyk exit $?"
