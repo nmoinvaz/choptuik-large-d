@@ -12,23 +12,30 @@ import mpmath as mp
 mp.mp.dps = 40
 
 
+def series_err(path, e, kmax=13):
+    """The series' value at e, its last term, the next term's estimate and the coefficient band."""
+    rows = sorted(json.load(open(path))["rows"], key=lambda r: r["k"])
+    use = [r for r in rows if r["k"] <= kmax]
+    last = use[-1]
+    e = mp.mpf(e)
+    val = sum(mp.mpf(r["a"]) * e ** r["k"] for r in use)
+    t_last = abs(mp.mpf(last["a"]) * e ** last["k"])
+    t_next = t_last * abs(e) * abs(last["ratio"]) if last["ratio"] else mp.mpf(0)
+    band = sum(mp.mpf(r["range"]) * abs(e) ** r["k"] for r in use if r["range"])
+    return val, t_last, t_next, band
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("series")
     ap.add_argument("n", nargs="+", type=float)
     ap.add_argument("--kmax", type=int, default=13)
     a = ap.parse_args()
-    rows = sorted(json.load(open(a.series))["rows"], key=lambda r: r["k"])
-    use = [r for r in rows if r["k"] <= a.kmax]
-    last = use[-1]
     print("| n | e | series | last term | next term (estimate) | coefficient band |")
     print("|---|---|---|---|---|---|")
     for n in a.n:
         e = mp.mpf(1) / mp.mpf(n)
-        val = sum(mp.mpf(r["a"]) * e ** r["k"] for r in use)
-        t_last = abs(mp.mpf(last["a"]) * e ** last["k"])
-        t_next = t_last * abs(e) * abs(last["ratio"]) if last["ratio"] else mp.mpf(0)
-        band = sum(mp.mpf(r["range"]) * abs(e) ** r["k"] for r in use if r["range"])
+        val, t_last, t_next, band = series_err(a.series, e, a.kmax)
         print("| %.4f | %.6f | %s | %.1e | %.1e | %.1e |" % (n, float(e), mp.nstr(val, 16), float(t_last),
                                                              float(t_next), float(band)))
 
