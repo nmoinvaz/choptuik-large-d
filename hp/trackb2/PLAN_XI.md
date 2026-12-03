@@ -104,3 +104,13 @@ starts), and m = max|y(after) − y(before)|/max|y(before)| is read.
 - **Consequence for (1):** with a branch point, (1)'s verdict at ξ₁ 0.2 on the real rows is **moves (the rows at 0.2
   read another branch)**, whatever `xi_move.py` gives at X*, whose manufactured solution is entire. With no monodromy,
   (1) rests on `xi_move.py` as registered.
+
+## Amendment 2 to (1) (2026-12-03, before any real loop counted)
+
+**Reason.** The first real loop at D 10³ (x_a at |x| 4.48, radius 1.20) met a second singular point near
+x ≈ 3.9 + 3.5i, 1.26 from s. On the circle's lower side max|y| rose from 1.05 to 6.5 in two steps, and a step stayed
+unconverged (raw `loop_D1000_r120_steps.log`). A loop must enclose s alone.
+
+**Change.** x_a is the ray's first point past |x| 5.1 at D 10³ and past 10.2 at D 4·10³. Those are the points next to
+s, at 0.556 and 1.18 from it, so the loops' radii are half the separation, and less. Everything else in amendment 1
+stands, including the bars.
