@@ -752,13 +752,12 @@ lemma pow_le_nat (p : ℝ) (j : ℕ) : ((j : ℝ) + 1) ^ |p| * j ≤ ((j : ℝ) 
   rw [pow_succ]
   exact mul_le_mul h2 (by linarith) (Nat.cast_nonneg j) (by positivity)
 
-/-- Lemma product: if c g(k) ≤ |a_k| ≤ C g(k) with g(k) = k!(k + 1)^p/ρ_A^k and |b_j| ≤ D j!/ρ^j with ρ_A < ρ,
-then (AB)_k = b₀a_k + O(|a_k|/k). -/
-theorem product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA) (hρ : ρA < ρ) (hc : 0 < c)
-    (ha : ∀ k, c * gfac ρA p k ≤ ‖a k‖ ∧ ‖a k‖ ≤ C * gfac ρA p k)
-    (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
-    ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k →
-      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * ‖a k‖ / k := by
+/-- The bound of Lemma product, from the upper bound |a_k| ≤ C g(k) alone: with g(k) = k!(k + 1)^p/ρ_A^k and
+|b_j| ≤ D j!/ρ^j, ρ_A < ρ, (AB)_k = b₀a_k + O(g(k)/k). -/
+theorem product_bound {a b : ℕ → ℂ} {ρA ρ p C D : ℝ} (hρA : 0 < ρA) (hρ : ρA < ρ)
+    (ha : ∀ k, ‖a k‖ ≤ C * gfac ρA p k) (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
+    ∃ E : ℝ, 0 ≤ E ∧ ∀ k : ℕ, 1 ≤ k →
+      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * gfac ρA p k / k := by
   have hρ0 : 0 < ρ := hρA.trans hρ
   set q := ρA / ρ with hq_def
   have hq0 : 0 < q := div_pos hρA hρ0
@@ -772,13 +771,15 @@ theorem product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA
     refine (h.mul_left q⁻¹).congr fun j => ?_
     simp only [hf_def]; push_cast; field_simp; ring
   have hg0 : gfac ρA p 0 = 1 := by simp [gfac]
-  have hC : 0 < C := by have := ha 0; rw [hg0] at this; linarith [this.1, this.2]
+  have hC : 0 ≤ C := by have := ha 0; rw [hg0] at this; linarith [norm_nonneg (a 0)]
   have hD : 0 ≤ D := by have := hb 0; simp at this; linarith [norm_nonneg (b 0)]
-  refine ⟨D * C / c * ∑' j, f j, fun k hk => ?_⟩
+  have hS0 : 0 ≤ ∑' j, f j := tsum_nonneg hf0
+  refine ⟨D * C * ∑' j, f j, by positivity, fun k hk => ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hgk : 0 ≤ gfac ρA p k := by unfold gfac; positivity
   rw [Finset.sum_range_succ', Nat.sub_zero, add_sub_cancel_right]
   have hterm : ∀ i ∈ Finset.range k,
-      ‖b (i + 1) * a (k - (i + 1))‖ ≤ D * C / c * f (i + 1) * ‖a k‖ / k := by
+      ‖b (i + 1) * a (k - (i + 1))‖ ≤ D * C * f (i + 1) * gfac ρA p k / k := by
     intro i hi
     have hjk : i + 1 ≤ k := Finset.mem_range.1 hi
     set j := i + 1 with hj
@@ -806,29 +807,41 @@ theorem product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA
     have e1 : (D * j.factorial / ρ ^ j) * (C * gfac ρA p (k - j)) =
         T * ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)) := by
       rw [hT, gfac, ← hX]; field_simp
-    have e2 : D * C / c * f j * (c * gfac ρA p k) / k = T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := by
+    have e2 : D * C * f j * gfac ρA p k / k = T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := by
       rw [hT, gfac, ← hY, hpow, hf_def, hq_def]; beta_reduce; rw [div_pow]; field_simp
     calc ‖b j * a (k - j)‖ = ‖b j‖ * ‖a (k - j)‖ := norm_mul _ _
       _ ≤ (D * j.factorial / ρ ^ j) * (C * gfac ρA p (k - j)) :=
-        mul_le_mul (hb j) (ha (k - j)).2 (norm_nonneg _) (by positivity)
+        mul_le_mul (hb j) (ha (k - j)) (norm_nonneg _) (by positivity)
       _ = T * ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)) := e1
       _ ≤ T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := mul_le_mul_of_nonneg_left key hT0
-      _ = D * C / c * f j * (c * gfac ρA p k) / k := e2.symm
-      _ ≤ D * C / c * f j * ‖a k‖ / k := by
-        gcongr
-        exact (ha k).1
+      _ = D * C * f j * gfac ρA p k / k := e2.symm
   have hS : ∑ i ∈ Finset.range k, f (i + 1) ≤ ∑' j, f j := by
     have h1 : ∑ i ∈ Finset.range k, f (i + 1) ≤ ∑ i ∈ Finset.range (k + 1), f i := by
       rw [Finset.sum_range_succ' f k]; linarith [hf0 0]
     exact h1.trans (hsum.sum_le_tsum _ fun i _ => hf0 i)
-  have hA : 0 ≤ D * C / c * ‖a k‖ / k := by positivity
+  have hA : 0 ≤ D * C * gfac ρA p k / k := by positivity
   calc ‖∑ i ∈ Finset.range k, b (i + 1) * a (k - (i + 1))‖
       ≤ ∑ i ∈ Finset.range k, ‖b (i + 1) * a (k - (i + 1))‖ := norm_sum_le _ _
-    _ ≤ ∑ i ∈ Finset.range k, D * C / c * f (i + 1) * ‖a k‖ / k := Finset.sum_le_sum hterm
-    _ = (D * C / c * ‖a k‖ / k) * ∑ i ∈ Finset.range k, f (i + 1) := by
+    _ ≤ ∑ i ∈ Finset.range k, D * C * f (i + 1) * gfac ρA p k / k := Finset.sum_le_sum hterm
+    _ = (D * C * gfac ρA p k / k) * ∑ i ∈ Finset.range k, f (i + 1) := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-    _ ≤ (D * C / c * ‖a k‖ / k) * ∑' j, f j := mul_le_mul_of_nonneg_left hS hA
-    _ = D * C / c * (∑' j, f j) * ‖a k‖ / k := by ring
+    _ ≤ (D * C * gfac ρA p k / k) * ∑' j, f j := mul_le_mul_of_nonneg_left hS hA
+    _ = D * C * (∑' j, f j) * gfac ρA p k / k := by ring
+
+/-- Lemma product: if c g(k) ≤ |a_k| ≤ C g(k) with g(k) = k!(k + 1)^p/ρ_A^k and |b_j| ≤ D j!/ρ^j with ρ_A < ρ,
+then (AB)_k = b₀a_k + O(|a_k|/k). -/
+theorem product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA) (hρ : ρA < ρ) (hc : 0 < c)
+    (ha : ∀ k, c * gfac ρA p k ≤ ‖a k‖ ∧ ‖a k‖ ≤ C * gfac ρA p k)
+    (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
+    ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k →
+      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * ‖a k‖ / k := by
+  obtain ⟨E, hE0, hE⟩ := product_bound hρA hρ (fun k => (ha k).2) hb
+  refine ⟨E / c, fun k hk => (hE k hk).trans ?_⟩
+  have e : E * gfac ρA p k / k = E / c * (c * gfac ρA p k) / k := by field_simp
+  rw [e]
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  gcongr
+  exact (ha k).1
 
 /-- Control: with equal radii (A = B = Σ k! εᵏ) the conclusion of Lemma product fails. -/
 theorem control_product :
