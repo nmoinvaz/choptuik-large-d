@@ -385,7 +385,7 @@ def cmd_solve(a):
     else:
         jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
         z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil, soc=a.soc,
-                             tau_soc=a.tau_soc,
+                             tau_soc=a.tau_soc, strict10=a.strict10,
                              jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
         jac.close()
         save_mix(a.out, a.tag, 0, 0, z1, e, prob.kr, prob.xm2)
@@ -529,7 +529,8 @@ def cmd_chordtest(a):
 
         def jnl(z, e):
             return (np.array([[1.0, 2 * z[0][1]], [0.0, 1e-6]]), np.zeros((2, 2)))
-        ch = Chord(NL(), jnl, lambda s_: None, tol=1e-12, tau=a.tau, refresh=20, soc=a.soc, tau_soc=a.tau_soc)
+        ch = Chord(NL(), jnl, lambda s_: None, tol=1e-12, tau=a.tau, refresh=20, soc=a.soc, tau_soc=a.tau_soc,
+                   strict10=a.strict10)
         z, nF, _ = ch((np.zeros(2), np.zeros(2)), (np.array(0.0), np.array(0.0)))
         ok = nF <= 1e-12 and abs(z[0][0] + 1) < 1e-9 and abs(z[0][1] - 1) < 1e-9
         print("chordtest nonlinear soc %d: max|F| %.1e at (%.9g, %.9g), root (-1, 1) (bar 1e-12): %s" % (
@@ -548,7 +549,8 @@ def cmd_chordtest(a):
         def residual(self, z, e, diag=False):
             F = (A @ z[0] - b, np.zeros(n))
             return (F, {}) if diag else F
-    ch = Chord(Lin(), lambda z, e: (A.copy(), np.zeros_like(A)), lambda s_: None, tol=0.0, tau=a.tau, equil=a.equil)
+    ch = Chord(Lin(), lambda z, e: (A.copy(), np.zeros_like(A)), lambda s_: None, tol=0.0, tau=a.tau, equil=a.equil,
+               strict10=a.strict10)
     z, nF, _ = ch((np.zeros(n), np.zeros(n)), (np.array(0.0), np.array(0.0)))
     err = float(np.max(np.abs(z[0] - x) / np.abs(x)))
     ok = err <= 1e-10
@@ -605,14 +607,15 @@ class Chord:
     A step is taken only if it lowers max|F|; a fresh Jacobian's step is halved up to `halve` times until it does.
     equil "rows" or "both" divides J's rows (then columns) by their largest entries before the SVD, so that the strong
     subspace does not depend on the rows' and unknowns' units; jac_dir keeps every Jacobian (npz).
+    strict10: any fresh Jacobian's step, damped or not, that cuts max|F| less than 10x ends the solve (AGENTS.md).
     soc > 0: a fresh Jacobian's full step that raises max|F| is followed by up to soc chord corrections in the
     subspace s >= tau_soc s_max, and taken if they bring max|F| below the start (a second-order correction, Fletcher
     1982): a step along a weakly determined, curved direction leaves the strong rows at second order, which the
     corrections remove, while halving the step cannot reach a root that far along it."""
 
     def __init__(self, prob, jac, log, tol=1e-26, tau=1e-14, cut=4.0, refresh=3, it_max=40, halve=6, equil="none",
-                 jac_dir=None, soc=0, tau_soc=1e-10):
-        self.soc, self.tau_soc = soc, tau_soc
+                 jac_dir=None, soc=0, tau_soc=1e-10, strict10=False):
+        self.soc, self.tau_soc, self.strict10 = soc, tau_soc, strict10
         self.prob, self.jac, self.log = prob, jac, log
         self.tol, self.tau, self.cut, self.refresh, self.it_max, self.halve = tol, tau, cut, refresh, it_max, halve
         self.equil, self.jac_dir, self.n_jac = equil, jac_dir, 0
@@ -714,7 +717,7 @@ class Chord:
             if better and fall >= self.cut:  # the chord contracts: keep its Jacobian
                 fresh = False
                 continue
-            if fresh and (not better or (lam == 1.0 and fall < 10)):
+            if fresh and (not better or (lam == 1.0 and fall < 10) or (self.strict10 and fall < 10)):
                 break  # no damped step lowers max|F|, or a full Newton step cuts it less than 10x: the floor
             if n_ref >= self.refresh:
                 break
@@ -848,6 +851,7 @@ def main():
     ap.add_argument("--tau", type=float, default=1e-14)
     ap.add_argument("--equil", default="none", choices=["none", "rows", "both"],
                     help="the Jacobian's rows (and columns) scaled to unit largest entries before the SVD")
+    ap.add_argument("--strict10", action="store_true", help="any fresh step cutting max|F| < 10x ends the solve")
     ap.add_argument("--soc", type=int, default=0, help="second-order corrections after a full step that raises max|F|")
     ap.add_argument("--tau_soc", type=float, default=1e-10, help="the corrections' subspace, s >= tau_soc s_max")
     ap.add_argument("--nonlinear", action="store_true", help="chordtest: the curved planted problem")
