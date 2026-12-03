@@ -810,3 +810,32 @@ What is critical below D* is scoped in [LOW_D_BELOW.md](LOW_D_BELOW.md). It read
 (Bland's thesis at d = 3.02, Δ = 2.083 ± 0.024; the 0.1379 our files quoted as its Δ is its γ), lists the candidates
 and what each needs at the sonic line, and specifies an evolution at D 3.02 and 3.03 with its predictions written
 before it.
+
+## 20. The nearest singularity in τ through the sonic closing (#368)
+
+Is the closing at D* = 3.04312 (section 17) a closing of the strip in which the family is analytic in τ? β is the slope
+of −ln|F_k| against the odd harmonic k of the centre slope F = √(D − 2) dp/dx at x = 0, the distance of the nearest
+singularity from the real τ axis in θ (`solver/lowD_spectrum.py`, whose planted selftest returns a planted β to 1% and
+whose noise-floor control fires). On the stored double-double states at M 256 to 384 from D 3.10 to 3.04315 (window
+k 21–63, highest M at each D; raw `I368-dh610/` at 0ae372f7, `beta_scan.csv`, predictions written before the run):
+
+| D | 3.04315 | 3.05 | 3.0625 | 3.075 | 3.0875 | 3.10 |
+|---|---|---|---|---|---|---|
+| β | 0.0338 | 0.0363 | 0.0404 | 0.0440 | 0.0473 | 0.0503 |
+| β / √(D − 3) | 0.1629 | 0.1624 | 0.1615 | 0.1606 | 0.1598 | 0.1591 |
+
+- **β falls smoothly through D*, with no kink.** β(3.04315)/β(3.10) = 0.673, and the line through the 11 points crosses
+  zero at D = 2.93, not at D*. So the closing is not a closing of the τ strip. It is the real-axis event of section 17:
+  the valley in x, where the p characteristic turns parallel to the τ lines. Planted spectra through the same fit and
+  line code read as they must: a strip closing at D* gives zero at 3.0431 and ratio 0.001, a flat β gives ratio 1.0.
+- The three windows (default, 21–35, 21–63) agree to 3%, M 320 and M 384 to 1.5%. Those are spreads over fit choices,
+  not error bars. A shifted window (k 42–126) moves β by 9×10⁻⁴ only: the spectrum is close to a pure exponential, so
+  that mutation could not fire, and the planted runs are the controls.
+- **A regularity, not a law:** β/√(D − 3) is 0.159 to 0.163 over the range (spread 2.4%), and β ∼ (D − 3)^0.47
+  (0.45–0.47 over the windows), from 11 points over a factor 1.5 in √(D − 3).
+
+**Discrepancy (reported, not fixed).** Section 2's table has |F₁| = 437 at D 3.046, Ecker et al.'s field (marked
+indicative), and q = 1.09 for |F₁| ∼ (D − 3)^(−q) between 3.7 and 3.046. Our states have |F₁| = 158.8 at D 3.05 and
+169.4 at D 3.04315. With them q is 0.81 between 3.7 and 3.1, and it falls from 0.59 to 0.43 between D 3.09 and D*.
+Section 6's "|F₁| grows like (D − 3)^(−1.09)" is therefore not what our own states show near D*. Their D = 3.046 row may
+be the slope at their smallest x and not at x = 0; that is not checked.
