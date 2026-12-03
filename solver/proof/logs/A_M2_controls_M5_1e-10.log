@@ -9,4 +9,3 @@ C6b zero planted inside, moved by half the clean margins (alternating signs): ex
 C7 g(p^) widened by 1e3 h |S| in the outer components: expected fail, got fail (relative margins -9.86e+02, -1.01e+03, +8.88e-01, +8.88e-01, +9.11e-01, +9.11e-01)  OK
 C8 zero planted outside in the first higher-harmonic coordinate, moved by 2w: expected fail, got fail (relative margins +9.96e-01, +9.98e-01, -1.11e+00, +8.89e-01, +9.12e-01, +9.11e-01)  OK
 CONTROLS ALL AS EXPECTED
-controls exit 0
