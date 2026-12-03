@@ -85,4 +85,4 @@ D >= 30 (31 points), 4 powers of 1/n: lam_inf - 2 = +2.39e-04 +- 6.4e-06 (rms re
 D >= 30 (31 points), 5 powers of 1/n: lam_inf - 2 = +6.73e-05 +- 1.8e-06 (rms residual 2.6e-09; with lam_inf = 2 fixed and 6 powers: 1.0e-09, a1 = 3.03132)
 D >= 30 (31 points), 6 powers of 1/n: lam_inf - 2 = +1.91e-05 +- 5.2e-07 (rms residual 1.4e-10; with lam_inf = 2 fixed and 7 powers: 5.5e-11, a1 = 3.03213)
 D >= 30 (31 points), 7 powers of 1/n: lam_inf - 2 = +5.47e-06 +- 5.5e-07 (rms residual 7.0e-12; with lam_inf = 2 fixed and 8 powers: 2.8e-12, a1 = 3.03236)
-D >= 30 (31 points), 8 powers of 1/n: lam_inf - 2 = +1.57e-06 +- 2.2e-06 (rms residual 3.7e-13; with lam_inf = 2 fixed and 9 powers: 1.4e-13, a1 = 3.03243)
+D >= 30 (31 points), 8 powers of 1/n: lam_inf - 2 = +1.57e-06 +- 3.1e-06 (rms residual 3.7e-13; with lam_inf = 2 fixed and 9 powers: 1.4e-13, a1 = 3.03243)
