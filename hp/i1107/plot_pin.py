@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Delta's gain on the residual (rDF) and max|F| along the pinned marches at n < 0 (#1107, notes/NEG_N.md 2.7), from
+"""Delta's gain on the residual (rDF) and max|F| along the pinned marches at n < 0 (#1107, notes/NEG_N.md 2.7: from
+n = -61.2 on the pinned states are roots of the ks-200 truncation only, so the rise measures the truncation), from
 the raw folder's CSVs: jP 11's point at n = -61.2 (checks3.csv, tau 4e-6) and its march pinc, and jP 9's march pind
 (from the series' member of the family at n = -72.3). Accepted points only, with x_m^(1-n) (x_m = 0.21875), the size
 of the centre's excluded solution at the matching point, unscaled, for its slope. Prints the table.
@@ -40,7 +41,7 @@ def main():
     j9 = rows(os.path.join(d, "pin16j9", "pind.csv"), "pind")
     W, X, Y, PW, PH = 780, 86, 70, 560, 300
     svg = Svg(W)
-    y0 = caption(svg, 16, 22, "Δ becomes visible to the residual near n = −40 on the pinned march",
+    y0 = caption(svg, 16, 22, "The pinned marches' rise of rDF and max|F| is the horizon truncation's (from n −61)",
                  "Δ held at #1098's series; circles jP 11, squares jP 9; rDF = max|F(Δ+δ) − F(Δ−δ)|/2δ, δ = 1e-8")
     xm, ym = axes(svg, X, y0 + 10, PW, PH, (-75, -35), (-52, -8), "n = D − 2", "rDF and max|F| (log₁₀)",
                   xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{int(v)}")
@@ -61,7 +62,7 @@ def main():
     vis = [r for r in j11 if r["rDF"] >= BAR]
     if vis:
         v = vis[0]
-        callout(svg, xm(v["n"]), ym(math.log10(v["rDF"])), f"visible: rDF {v['rDF']:.1e} at n {v['n']:.2f}",
+        callout(svg, xm(v["n"]), ym(math.log10(v["rDF"])), f"rDF {v['rDF']:.1e} at n {v['n']:.2f}: a ks-200 root",
                 dx=-110, dy=10)
     legend(svg, X + PW, y0 + 2, [("rDF, Δ's gain", SERIES[0]), ("max|F|, Δ pinned", SERIES[1]),
                                   ("x_m^(1−n), x_m = 0.21875", SERIES[2])])
