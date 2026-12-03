@@ -28,6 +28,10 @@ ENTRIES = ["certify_M2.py", "certify_M.py", "lemma6b1_cover_M.py", "lemma6_jump_
 SKIP_FILES = {"la.py", "detla.py"}
 # Why a site stays as it is. A key is (file, function, kind), (file, function) or (file, None) for a whole file; the narrowest
 # key that fits is used. Each reason says what the site feeds and, where the claim of #1159 does not reach it, says so.
+FPMB = ("the second implementation of the start-value lemma proper, independent of the first by design (AGENTS.md): it shares "
+        "no code with it, la.py and detla.py included. Run by fixed_point_M_b_check.py, which no ENTRY runs; its balls are NOT "
+        "bit-checked. start_cover_lemmas_M.py takes only stored_set from this file (a JSON reader with ball sums and products, "
+        "which has no site and stays scanned)")
 EXEMPT = {
     # prints only
     ("certify_M.py", "plan"): "prints the block structure of Dg (numerics, not rigorous); writes no file",
@@ -60,15 +64,17 @@ EXEMPT = {
     ("certify_M2.py", "krawczyk2_test", "np.linalg.svd"): "sets the width of the `widen` mutation control only (a control that "
                                                           "must fail, not a result)",
     # NOT covered by the claim of #1159: they reach certificate output, but only from scripts that no ENTRY runs
-    ("fixed_point_M_b.py", None): "the second implementation of the start-value lemma, independent of the first by design "
-                                  "(AGENTS.md): it shares no code with it, la.py and detla.py included. It IS read by "
-                                  "start_cover_lemmas_M.py (the start cover compares the two), so its balls (.cos, .exp, "
-                                  ".hypgeom_u, a ball **) are NOT bit-checked yet: step 5 (a rerun of start_cover_M2.py on "
-                                  "three machines) decides",
+    ("fixed_point_M_b.py", "__init__"): FPMB,
+    ("fixed_point_M_b.py", "eta_radius"): FPMB,
+    ("fixed_point_M_b.py", "start_set"): FPMB,
+    ("fixed_point_M_b.py", "start_data"): FPMB,
+    ("fixed_point_M_b.py", "kernel_integral"): FPMB,
+    ("fixed_point_M_b.py", "planted"): FPMB,
+    ("fixed_point_M_b.py", "two_truncations"): FPMB,
     ("lin_check.py", None): "read by validated_int.py (kappa, jump_ball, H_enclosure) and certify_M1.py, with A and w as the Lohner "
                             "box of a state. flint_probe.py --tiny (I1159-mac, -dh370, -win2): its hypgeom_u, acb ** acb and "
                             "acb exp differ between arm64 and x86-64 from a ball radius of 1e-6 to 1e-5, so these paths are NOT "
-                            "bit-identical across platforms. Their callers (krawczyk_assemble, lemma6_path.py, main_krawczyk) "
+                            "bit-identical across platforms (#1164). Their callers (krawczyk_assemble, lemma6_path.py, main_krawczyk) "
                             "are outside the closure of ENTRIES: no certificate run by an ENTRY passes here",
     ("krawczyk.py", "normalization"): "called at a point x^ (balls of radius 0 to 1e-96): flint_probe.py --tiny gives identical "
                                       "results for gamma, hypgeom_u, acb ** acb and exp on the Mac, dh370 and win2 at every "
@@ -77,10 +83,10 @@ EXEMPT = {
                                       "(lemma6_path.py, main_krawczyk: outside ENTRIES), which puts N into K and the verdict",
     ("validated_int.py", "kappa", "ball ** x"): "acb ** acb of the Lohner box in kappa: differs between arm64 and x86-64 from a "
                                                 "radius of 1e-5 (flint_probe.py --tiny). Reached from krawczyk_assemble and "
-                                                "H_enclosure, outside the closure of ENTRIES: NOT bit-identical",
+                                                "H_enclosure, outside the closure of ENTRIES: NOT bit-identical (#1164)",
     ("validated_int.py", "jump_ball", "ball ** x"): "acb ** acb of the Lohner box in jump_ball (lemma6_path.py, main_krawczyk): "
                                                     "differs between arm64 and x86-64 from a radius of 1e-5 (flint_probe.py "
-                                                    "--tiny). Outside the closure of ENTRIES: NOT bit-identical",
+                                                    "--tiny). Outside the closure of ENTRIES: NOT bit-identical (#1164)",
 }
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every
@@ -387,6 +393,11 @@ def selftest():
         mutated = dict(files)
         mutated[p] = ast.parse(open(p, encoding="utf-8").read() + f"\ndef planted(z):\n    return {code}\n")
         check(f"control: {what} added to a certified module is reported", classify(scan(mutated))[0])
+    q = os.path.join(HERE, "fixed_point_M_b.py")
+    mutated = dict(files)
+    mutated[q] = ast.parse(open(q, encoding="utf-8").read() + "\ndef stored_set(z):\n    return z.exp()\n")
+    check("control: a site added to stored_set (the one function of fixed_point_M_b.py that the start cover reads) is reported",
+          any(b[0] == "fixed_point_M_b.py" and b[2] == "stored_set" for b in classify(scan(mutated))[0]))
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
