@@ -421,7 +421,9 @@ resolution steps and the figures hp/lowD.svg, hp/lowD_errors.svg and hp/lowD_sqr
   3.4, while M = 96 → 128 stays at 1–2×10⁻⁹ down to D = 3.4.
 
 **A formula for 3 < D ≤ 4** (`hp/lowD_formula.py`). It is fitted to Ecker, Ecker, Grumiller & Jechtl's published values
-for 3.046 ≤ D ≤ 4, which are not included here. The variable that works is s = √(D − 3):
+for 3.046 ≤ D ≤ 4, which are not included here. They are read from a shallow clone of their repository beside the
+checkout (0.5 GB): `git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ../ecc`, then
+`python3 hp/lowD_formula.py ../ecc`. The variable that works is s = √(D − 3):
 
 ```math
 \Delta \approx 1.752403 + 2.486429\,s + 8.257623\,s^2 - 29.245836\,s^3 + 44.944706\,s^4 - 45.106964\,s^5 + 30.660868\,s^6 - 12.653060\,s^7 + 2.349289\,s^8 ,
@@ -524,7 +526,9 @@ The kinds of computation are:
 
 How the held harmonics' bias was found, removed and measured is in [notes/BIAS.md](notes/BIAS.md).
 `cd hp && python3 export_delta_all.py ../../choptuik-large-d-raw` rebuilds the file, and `--verify` checks every row
-against its source.
+against its source. Until #1097 is settled the file is built from a pinned raw tree, which
+`bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned` makes (2.0 GB); then
+`cd hp && python3 export_delta_all.py ../../raw-pinned --verify`.
 
 Where the values in the table come from:
 
@@ -544,7 +548,7 @@ Where the values in the table come from:
 - **Δ(1000)** is a full solve (kind direct). **γ(1000) and D = ∞** assume analyticity in 1/D. The half-integer
   series differ there by 3×10⁻⁶ and more. The second ∞ row is the full solves' limit
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d)).
-- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205950
+- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205950
   ± 8.1×10⁻¹¹ at D = 250, 1.678171015417 ± 1.25×10⁻¹⁰ at 300 and 1.669658064111 ± 2.31×10⁻¹⁰ at 400. Its limit,
   1.6438937453 ± 1.85×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
@@ -638,7 +642,7 @@ the footnotes.
     `solver/data_all.py`), and the double-double solver at M = 48 and 64 collocation points (3.22170194461806,
     3.22170194462672), which agree with each other to 10⁻¹¹. The f64 value lies 1.5×10⁻¹⁰ above the M = 64 value,
     about twice its estimate.
-  - Their published data ([github.com/EckerChristian/CriticalSpacetimeCrystal](https://github.com/EckerChristian/CriticalSpacetimeCrystal), compared by `hp/compare/cmp_ecker.py`) show their D = 5 value still moving by −1.66×10⁻⁴ between 256 and 512 modes, toward ours. That is in the range above D ≈ 4.8 where their paper notes that the light-cone expansion order has to be increased.
+  - Their published data ([github.com/EckerChristian/CriticalSpacetimeCrystal](https://github.com/EckerChristian/CriticalSpacetimeCrystal), compared by `python3 hp/compare/cmp_ecker.py ../ecc` on the clone above) show their D = 5 value still moving by −1.66×10⁻⁴ between 256 and 512 modes, toward ours. That is in the range above D ≈ 4.8 where their paper notes that the light-cone expansion order has to be increased.
   - Their offset from our values grows smoothly with D, from 2.7×10⁻⁷ at D = 4 to 5×10⁻⁴ at D = 5.5. The first is within
     their stated ±10⁻⁶, and ours matches Martín-García & Gundlach to 7×10⁻⁹ there.
   - Their γ list has no points for 4.79 < D < 5.49, the range where they report that their perturbation method fails. So
@@ -1591,7 +1595,7 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
      of 1.3–1.45 per harmonic. The extrapolations are not fully converged (they still fall by 0.003–0.004 from degree 2
      to 3).
 - *The harmonic-1 condition* (`solver/inner_amp/amp_flint_par.py --fit phys`, python-flint at 640 bits;
-  `zero_selection.py`, `arg_crossing.py`). With the higher harmonics tuned,
+  `zero_selection.py`, `arg_crossing.py scan13b`). With the higher harmonics tuned,
   $`S_1/S_1^{(1)} = 1 + \sigma_1A^2 + \sigma_2A^4 + \ldots`$. The late orders of harmonic ν at order k contain every
   neighbour family ν′ with |ν′| ≤ k (they enter through the label θ₀ at relative order 1/j), and the fits must include
   them all. A first basis with only ν′ − ν = ±2, ±4, ±6 (`amp_flint.py`) is good through σ₄, biases σ₅ by 7×10⁻⁷, and
@@ -2012,7 +2016,8 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
     branch point of Δ on the real axis, where the branch folds back. D* = 259.903 is the median of the sixteen
     estimates, from 259.900 to 259.905.
     - Δ's exponent there is 0.45 to 0.48 by Dlog Padé, which returns an isolated planted square root
-      (`hp/singularity_type.py planted`), and 0.52 to 0.72 by a ratio fit.
+      (`hp/singularity_type.py planted --clean`, which judges the isolated plants; the default also judges the
+      contaminated ones and exits 1, as its docstring records), and 0.52 to 0.72 by a ratio fit.
     - From the chain's own Taylor series near the fold, a differential approximant continued around D* and quadratic
       Padé agree on D* = 259.90330382883 and Δ* = 1.6323214210731, on an exponent of 1/2 to 8.9×10⁻¹⁵, and on
       the branch that folds back, the mirror, to 8.0×10⁻⁹ ([`hp/data/fold_mirror.csv`](hp/data/fold_mirror.csv)).
@@ -2181,7 +2186,7 @@ No human expert has reviewed it. The results should be read with that in mind, a
 ## Reproduce
 
 `./reproduce.sh` reruns the headline numbers and prints PASS / FAIL / SKIP for each check, with the expected value next
-to the computed one. Its 14 checks are:
+to the computed one. Its 14 checks (13 without the hpkernel module) are:
 
 - the data and the Values table;
 - the rational formula;
@@ -2189,7 +2194,8 @@ to the computed one. Its 14 checks are:
 - the held-out test (fit on D ≤ 45, predict 45–61);
 - the theory checks of Propositions 1–3, the Stokes constant C(n,s) and both inner-multiplier methods.
 
-It takes about 6 minutes on a busy 2-core machine and 2–3 on an idle laptop, and `--full` adds the Proposition 4 check.
+It takes about 6 minutes on a busy 2-core machine and 2–3 on an idle laptop, and `--full` adds the Proposition 4 check
+(15, or 14 without hpkernel).
 
 It needs numpy, scipy, mpmath and sympy. Two parts are optional and skipped if missing. They are python-flint (the
 Borel–Darboux check) and the compiled double-double kernel (the checks on saved solutions), which is built with
