@@ -10,7 +10,7 @@ and the f64 solver's residual are Rust kernels built on the machine that runs th
 | OS | macOS, Windows 10/11 or Linux | the runners: macOS 27 on Apple M3 and M5, Windows 11 on Intel x86_64 |
 | CPU | x86_64 or aarch64 | the kernels use AVX-512, AVX2+FMA or NEON when present, else a portable path; every path gives bitwise identical results ([SOFTWARE.md](SOFTWARE.md)) |
 | Memory | 8 GB for the Python scripts | building `hp` takes more: rustc peaked at 15.2–15.8 GB with LTO off and 16 codegen units, and the default fat-LTO build needs more again. Long runs grow with M and the process count: #82's three amplitude nodes took 55–70 GB together |
-| Disk | about 1 GB | the repository's history is about 400 MB, and the raw-data repository's about 220 MB |
+| Disk | about 0.6 GB, and 9.1 GiB more for a full raw-data clone | the repository clone is 0.28 GB (history 123 MiB, files 152 MB) and the venv 0.28 GB. The full raw-data clone is 9.1 GiB: 3.3 GiB of history and 5.8 GiB in 65,758 files (measured 2026-12-03 at raw `df2b89aa`; it grows with every run). The sparse clone below is 61 MB |
 | Network | crates.io and GitHub | for the Rust builds and multidouble's Python package |
 
 ## Software requirements
@@ -41,13 +41,23 @@ macOS and Linux:
 
 ```sh
 git clone https://github.com/nmoinvaz/choptuik-large-d && cd choptuik-large-d
-git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw   # raw output, read by some scripts
+git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw   # raw output, 9.1 GiB, read by some scripts
 uv python install 3.14                     # the newest 3.14 this uv offers
 uv venv --seed --python 3.14 .venv         # --seed puts pip in the venv, which hp/build.sh calls
 source .venv/bin/activate
 uv pip install -r requirements.txt
 pip install .                              # rustkernel, the f64 solver's residual (optional)
 hp/build.sh                                # hpkernel and multidouble's Python package (optional)
+```
+
+Most commands need none of the raw data. `hp/export_delta_all.py` scans the whole raw clone (a recursive search for every state and record), so it
+needs the full clone. `solver/plot_delta.py --raw` and `I200-mac/identity_check.py` read four folders, and a sparse clone of those replaces the raw
+clone line above with 61 MB (clone 3 s, checkout 3 s; the SVG it gives is byte-identical to the one from the full clone, and a clone without `T85-mac`
+stops with "missing"):
+
+```sh
+git clone --depth 1 --filter=blob:none --sparse https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw
+git -C ../choptuik-large-d-raw sparse-checkout set T73 T75 T85-mac I200-mac
 ```
 
 Windows, in PowerShell for the venv and Git Bash for `hp/build.sh`:
