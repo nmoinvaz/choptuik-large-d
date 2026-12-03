@@ -201,13 +201,35 @@ def gauss_newton(evalf, theta, data, w, max_it=MAX_IT, tol=TOL_R):
             if chin <= chi * (1 + mp.mpf("1e-12")):
                 break
             lam /= 2
-        else:
-            return dict(theta=theta, chi2=float(chi), iters=it, converged=False, why="no descent")
+        else:                       # no lower chi2 at any damping: at the arithmetic's floor if the step is below tol
+            conv = abs(d[0]) < tol
+            return dict(theta=theta, chi2=float(chi), iters=it, converged=conv, why="" if conv else "no descent", sig=sig, cols=cols)
         step = abs(lam * d[0])
         theta, sig, cols, r, chi = th, sn, cn, rn, chin
         if step < tol:
             return dict(theta=theta, chi2=float(chi), iters=it, converged=True, sig=sig, cols=cols)
     return dict(theta=theta, chi2=float(chi), iters=max_it, converged=False, why="iteration cap")
+
+
+def gauss_newton_floor(evalf, theta, data, sig_true, eps, w, f0=mp.mpf("1e-2")):
+    """gauss_newton from a start far from the minimum. The measured errors reach 1e-26, so the weighted problem is curved
+    on a scale of 1e-7 of the Newton step and a damped step from R + 0.05 finds no descent. The errors are floored at f0 and
+    the floor is lowered by decades to the measured errors; the last stage is gauss_newton at the true weights w."""
+    stages, f = [], f0
+    while f > min(eps[K1:K2 + 1]):
+        stages.append(f)
+        f /= 10
+    out = None
+    for f in stages:
+        ws = [mp.sqrt(2) / (max(eps[k], f) * abs(sig_true[k])) for k in range(K1, K2 + 1)]
+        out = gauss_newton(evalf, theta, data, ws, max_it=25, tol=mp.mpf("1e-9") * f)
+        if not out["converged"]:
+            out["why"] = f"floor {mp.nstr(f, 3)}: " + out.get("why", "")
+            return out
+        theta = out["theta"]
+    res = gauss_newton(evalf, theta, data, w, max_it=MAX_IT, tol=TOL_R)
+    res["stages"] = len(stages)
+    return res
 
 
 def gn_std(cols, w, j=0):
@@ -302,7 +324,7 @@ def control_i(name, mut):
         got = R0
         it, ok = 0, False
     else:
-        res = gauss_newton(ev, theta0(T, R0, True, c0), data, T.w, max_it=60)
+        res = gauss_newton_floor(ev, theta0(T, R0, True, c0), data, T.sig, T.eps, T.w)
         got, it, ok = res["theta"][0], res["iters"], res["converged"]
     err = abs(got - T.R)
     return dict(plant=name, start_error=0.05, R_err=float(err), iters=it, converged=bool(ok), seconds=round(time.time() - t0, 1),
