@@ -471,7 +471,8 @@ def load_state(p):
 def chain_states():
     """every anm_run.py state of the raw-data repository, and the states of each folder in D"""
     states, skipped = {}, set()
-    for p in glob.glob(os.path.join(RAW, "**", "anm_pin3_D*.npz"), recursive=True):
+    # sorted, so that a tie between byte-identical states (a pilot and its chain) names the same one on every filesystem
+    for p in sorted(glob.glob(os.path.join(RAW, "**", "anm_pin3_D*.npz"), recursive=True)):
         rel = os.path.relpath(p, RAW)
         # A state outside an anm_run.py run folder is a hand-made one under a chain's name (I900-mac's blends, #900).
         # It can never pass lineage_check, so it is no candidate for a backbone.

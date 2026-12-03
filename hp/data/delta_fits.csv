@@ -1,6 +1,6 @@
 D,diff_d6,how_d6,states_d6,diff_d10,how_d10,states_d10
-74.0,+2.6308e-16,direct,T140-win/pilot_d6/anm_pin3_D74.0000.npz,-1.4295e-15,direct,T140-win/chain_d10/anm_pin3_D74.0000.npz
-75.0,+1.3914e-15,direct,T140-win/pilot_d6/anm_pin3_D75.0000.npz,-3.8640e-15,direct,T140-win/chain_d10/anm_pin3_D75.0000.npz
+74.0,+2.6308e-16,direct,T140-win/chain_d6/anm_pin3_D74.0000.npz,-1.4295e-15,direct,T140-win/chain_d10/anm_pin3_D74.0000.npz
+75.0,+1.3914e-15,direct,T140-win/chain_d6/anm_pin3_D75.0000.npz,-3.8640e-15,direct,T140-win/chain_d10/anm_pin3_D75.0000.npz
 76.0,+3.6005e-15,direct,T140-win/chain_d6/anm_pin3_D76.0000.npz,-7.5932e-15,direct,T140-win/chain_d10/anm_pin3_D76.0000.npz
 77.0,+7.1122e-15,direct,T140-win/chain_d6/anm_pin3_D77.0000.npz,-1.2928e-14,direct,T140-win/chain_d10/anm_pin3_D77.0000.npz
 78.0,+1.2151e-14,direct,T140-win/chain_d6/anm_pin3_D78.0000.npz,-2.0192e-14,direct,T140-win/chain_d10/anm_pin3_D78.0000.npz
