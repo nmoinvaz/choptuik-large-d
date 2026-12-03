@@ -6,7 +6,8 @@ in the inputs, pred = sum_j w_j v_j, so one set of weights serves every entry of
 
 Blocks: p1 as one block per odd harmonic k (its (a_k, b_k), scaled by sqrt(n) as form_s.scale_s does), fitted on the
 states that released k; c0, each node's p, m, c, m_h as their M scaled samples (common.scale); Delta. Node 4's blocks use
-only the states with D >= 10000 (step 1: its x jumps with D below that, so those states hold another quantity).
+only the states with D >= 10000 (step 1: its x jumps with D below that, so those states hold another quantity). x4, node 4's
+position, is one more block (the step 3 test only).
 
 Stated spread (a spread over fit choices, not a bound): for the inputs of a block and a degree d with m inputs, the
 largest distance of the prediction from the predictions at (d, m - 1), the m - 1 largest inputs, and at (d + 1, m),
@@ -29,10 +30,10 @@ def add_harmonics(S, kmax=17):
         s["ck"] = {k: (a * sq, b * sq) for k, (a, b) in c.items()}
 
 
-def block_names(M, K, hmax):
+def block_names(M, K, hmax, with_x=False):
     names = [f"p1_k{k}" for k in range(1, hmax + 1, 2)] + ["c0"]
     names += [f"n{i}{f}" for i in range(K) for f in "pmc"]
-    return names + ["mh", "Delta"]
+    return names + ["mh", "Delta"] + (["x4"] if with_x else [])
 
 
 def block_slices(M, K):
@@ -45,6 +46,8 @@ def values(s, name, g):
     """block name's values in state s: a list of mp numbers"""
     if name.startswith("p1_k"):
         return list(s["ck"][int(name[4:])])
+    if name == "x4":
+        return [mp.mpf(s["meta"]["nodes"][4])]
     a, b = g[name]
     return s["y"][a:b]
 
@@ -61,7 +64,7 @@ def inputs_for(S, name, target, variant):
         if s["D_str"] not in best or s["h"] > best[s["D_str"]]["h"]:
             best[s["D_str"]] = s
     ins = sorted(best.values(), key=lambda s: s["n"])
-    if name.startswith("n4"):
+    if name.startswith("n4") or name == "x4":
         ins = [s for s in ins if mp.mpf(s["D_str"]) >= NODE4_MIN_D]
     if name.startswith("p1_k"):
         ins = [s for s in ins if s["h"] >= int(name[4:])]
