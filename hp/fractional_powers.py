@@ -28,6 +28,12 @@ SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's er
     grade-real      the verdict on the real grids against README, the ten null seeds and the planted cells.
                     Criteria and controls were posted on the issue before the run (comment 7378556261).
     graph-real      real_grid.svg: the three real grids' ranges and centres against README's bar.
+    gamma-validate  gamma_compare.fit_lam(extra=...) against a 60-digit normal-equations solve (lambda = 1/gamma).
+    gamma-planted   synthetic lambda with a planted c0 n^-q at the real D, noise 1e-12: recovery and detection in
+                    the cells of gamma_compare.main(), after a rule that picks the cells where noise, not
+                    truncation, sets the coefficient.
+    gamma-real      the same fits on the real lambda: lambda_inf - 2, the coefficient and the change of gamma(D).
+                    Criteria and controls were posted on the issue before the run (comment 7376980089).
 
     python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
 
@@ -48,6 +54,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dd_fits_mp as F  # noqa: E402
 import dinf_budget as B  # noqa: E402
+import gamma_compare as GC  # noqa: E402
 import planted_dinf as PD  # noqa: E402
 from data_graphs import (INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs,  # noqa: E402
                          legend, marker)
@@ -849,6 +856,217 @@ def graph_real(a):
     return 0
 
 
+# ---- lambda = 1/gamma: the same columns in gamma_compare.fit_lam (step 5) ----
+GAM_FILES = [os.path.join(HERE, "data", "gamma_dd.jsonl"), os.path.join(HERE, "data", "local", "gamma_dd.jsonl")]
+GAM_SIG, GAM_SEEDS, GAM_POW, GAM_LOS, GAM_KS = 1e-12, 20, 10, (16, 20, 24, 30), range(4, 9)
+GAM_C0S = ("0", "1e-5", "1e-4", "1e-3")
+GAM_PASS, GAM_Z, GAM_ZLI, GAM_INFO_MEAN, GAM_INFO_RMS, GAM_DET, GAM_V_TOL = 18, 3.0, 2.0, 3.0, 2.0, 5.0, 1e-3
+GAM_EXT_N = (68, 98, 998)
+
+
+def gamma_data():
+    good = GC.good_points(GC.load_rows(GAM_FILES))
+    D = np.array(sorted(good))
+    return D, np.array([good[d]["lam"] for d in D])
+
+
+def gamma_cells(D):
+    return [(lo, k) for lo in GAM_LOS for k in GAM_KS if k + 5 <= (D >= lo).sum()]
+
+
+def gamma_truth(D, lam):
+    """lambda_inf = 2 exactly: the fixed fit with GAM_POW powers of 1/n to the real points D >= 16."""
+    m = D >= 16
+    f = GC.fit_lam(D[m], lam[m], 16, GAM_POW - 1)
+    n = D[m] - 2
+    return D[m], 2 + sum(f["c2"][p - 1] * (f["n0"] / n) ** p for p in range(1, GAM_POW + 1)), f["rms2"]
+
+
+def gamma_row(D, y, lo, k, qfit, ext=False):
+    """No-term and with-term fits of one cell. Coefficients of the column are converted from (n0/n)^q to n^-q."""
+    a = GC.fit_lam(D, y, lo, k)
+    b = GC.fit_lam(D, y, lo, k, extra=(qfit,))
+    sc = b["n0"] ** qfit
+    r = {"lo": lo, "k": k, "n0": b["n0"], "li0": a["c"][0] - 2, "li0_err": a["err"], "rms0": a["rms"],
+         "rms20": a["rms2"], "li": b["c"][0] - 2, "li_err": b["err"], "c": b["ce"][0] * sc,
+         "c_err": b["ce_err"][0] * sc, "c_res": b["ce_res"][0] * sc, "c2": b["ce2"][0] * sc,
+         "c2_err": b["ce2_err"][0] * sc, "c2_res": b["ce2_res"][0] * sc, "rms": b["rms"], "rms2": b["rms2"]}
+    if ext:
+        for nn in GAM_EXT_N:
+            x = a["n0"] / nn
+            lam_no = 2 + sum(a["c2"][p - 1] * x ** p for p in range(1, k + 2))
+            lam_with = 2 + sum(b["c2"][p - 1] * x ** p for p in range(1, k + 2)) + b["ce2"][0] * x ** qfit
+            r[f"gam{nn}"], r[f"dgam{nn}"] = 1 / lam_no, 1 / lam_with - 1 / lam_no
+    return {n: float(v) for n, v in r.items()}
+
+
+def gamma_mp_fixed(D, y, lo, k, q):
+    """The fixed-lambda_inf fit with the column, at 60 digits: (coefficient of the column, its SE_res)."""
+    n = [mp.mpf(d) - 2 for d in D if d >= lo]
+    yy = [mp.mpf(float(v)) - 2 for d, v in zip(D, y) if d >= lo]
+    n0, q = min(n), mp.mpf(float(q))
+    cols = [[(n0 / x) ** p for x in n] for p in range(1, k + 2)] + [[(n0 / x) ** q for x in n]]
+    A = mp.matrix(len(n), len(cols))
+    for i in range(len(n)):
+        for j in range(len(cols)):
+            A[i, j] = cols[j][i]
+    G = A.T * A
+    c = mp.lu_solve(G, A.T * mp.matrix(yy))
+    r = mp.matrix(yy) - A * c
+    s = mp.sqrt(mp.fsum(x * x for x in r) / max(len(n) - len(cols), 1))
+    return c[len(cols) - 1], s * mp.sqrt((G ** -1)[len(cols) - 1, len(cols) - 1])
+
+
+def gamma_validate(a):
+    D, lam = gamma_data()
+    Dt, truth, _ = gamma_truth(D, lam)
+    n = Dt - 2
+    path = os.path.join(a.out, "gamma_validate")
+    require_raw(path + ".json", allow=a.allow_unraw)
+    rows, bad, log = [], [], []
+    for q in QS:
+        qq = float(QS[q])
+        y = truth + 1e-3 * n ** -qq + np.random.default_rng(1).normal(0, GAM_SIG, n.size)
+        for lo, k in ((30, 8), (24, 6), (16, 4)):
+            b = GC.fit_lam(Dt, y, lo, k, extra=(qq,))
+            c, se = gamma_mp_fixed(Dt, y, lo, k, qq + (0.1 if a.mutate == "exponent" else 0))
+            dc = abs(float(c) - b["ce2"][0]) / b["ce2_res"][0]
+            dse = abs(float(se) / b["ce2_res"][0] - 1)
+            ok = bool(dc <= GAM_V_TOL and dse <= GAM_V_TOL)
+            rows.append({"q": q, "lo": lo, "k": k, "dc_over_se": float(dc), "dse_rel": float(dse), "ok": ok})
+            log.append(f"q {q} lo {lo} k {k}: c differs {dc:.1e} SE, SE relatively {dse:.1e}  {'ok' if ok else 'OUT'}")
+            if not ok:
+                bad.append(log[-1])
+    print("\n".join(log))
+    json.dump({"mutate": a.mutate, "rows": rows}, open(path + (f"_mutate-{a.mutate}" if a.mutate else "") + ".json",
+                                                         "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {len(bad)} of {len(rows)} rows out of tolerance "
+          f"(c within {GAM_V_TOL} SE of the 60-digit solve, SE within {GAM_V_TOL} relatively)", flush=True)
+    return 1 if bad else 0
+
+
+def gamma_planted_rows(a, D, lam, cells):
+    Dt, truth, trms = gamma_truth(D, lam)
+    n = Dt - 2
+    shift = 0.1 if a.mutate == "exponent" else 0.0
+    rows = {}
+    for q in QS:
+        qq = float(QS[q])
+        for c0 in GAM_C0S:
+            for s in range(1, GAM_SEEDS + 1):
+                y = truth + float(c0) * n ** -qq + np.random.default_rng(s).normal(0, GAM_SIG, n.size)
+                rows[f"{q}|{c0}|{s}"] = {f"{lo},{k}": gamma_row(Dt, y, lo, k, qq + shift) for lo, k in cells}
+    return rows, trms
+
+
+def gamma_col(rows, q, c0, name, lo, k):
+    return np.array([rows[f"{q}|{c0}|{s}"][f"{lo},{k}"][name] for s in range(1, GAM_SEEDS + 1)])
+
+
+def gamma_info(rows, cells, q):
+    """Informative cells: on the planted null the fixed fit's coefficient has mean z within GAM_INFO_MEAN and rms z
+    within GAM_INFO_RMS, z = c2 / c2_res. Elsewhere truncation by higher powers of 1/n speaks, not noise."""
+    out = {}
+    for lo, k in cells:
+        z = gamma_col(rows, q, "0", "c2", lo, k) / gamma_col(rows, q, "0", "c2_res", lo, k)
+        out[(lo, k)] = (float(z.mean()), float(np.sqrt((z ** 2).mean())),
+                        bool(abs(z.mean()) <= GAM_INFO_MEAN and np.sqrt((z ** 2).mean()) <= GAM_INFO_RMS))
+    return out
+
+
+def gamma_grade(rows, cells, a, trms):
+    mut = a.mutate
+    null_c0 = "1e-3" if mut == "null" else "0"
+    det_null = mut == "det"
+    bad, summary = [], {}
+    csv = ["q,lo,k,informative,z_mean,z_rms,se_res_null,c0,frac_recovered,frac_detected,frac_li_fails"]
+    for q in QS:
+        info = gamma_info(rows, cells, q)
+        good = [c for c, v in info.items() if v[2]]
+        if not good:
+            bad.append(f"G0:{q}")
+        for lo, k in cells:
+            cc = lambda c0, name: gamma_col(rows, q, c0, name, lo, k)
+            se0 = float(cc("0", "c2_res").mean())
+            for c0 in GAM_C0S:
+                rec = float((abs(cc(c0, "c2") - float(c0)) <= GAM_Z * cc(c0, "c2_res")).mean())
+                det = float((abs(cc(c0, "c2")) > GAM_Z * cc(c0, "c2_res")).mean())
+                lif = float((abs(cc(c0, "li0")) > GAM_ZLI * cc(c0, "li0_err")).mean())
+                csv.append(f"{q},{lo},{k},{info[(lo, k)][2]},{info[(lo, k)][0]:.3f},{info[(lo, k)][1]:.3f},{se0:.3e},"
+                           f"{c0},{rec:.2f},{det:.2f},{lif:.2f}")
+        for lo, k in good:
+            cc = lambda c0, name: gamma_col(rows, q, c0, name, lo, k)
+            se0 = float(cc("0", "c2_res").mean())
+            g1 = float((abs(cc(null_c0, "c2")) <= GAM_Z * cc(null_c0, "c2_res")).sum()) >= GAM_PASS \
+                and bool((abs(cc(null_c0, "li0")) <= GAM_ZLI * cc(null_c0, "li0_err")).all())
+            g2 = all((abs(cc(c0, "c2") - float(c0)) <= GAM_Z * cc(c0, "c2_res")).sum() >= GAM_PASS
+                     for c0 in ("1e-4", "1e-3"))
+            dets = [c0 for c0 in GAM_C0S if float(c0) >= GAM_DET * se0]
+            kd = lambda c0: "0" if det_null else c0
+            g3 = bool(dets) and all((abs(cc(kd(c0), "c2")) > GAM_Z * cc(kd(c0), "c2_res")).sum() >= GAM_PASS
+                                    for c0 in dets)
+            g3b = bool((abs(cc(kd("1e-3"), "li0")) > GAM_ZLI * cc(kd("1e-3"), "li0_err")).sum() >= GAM_PASS)
+            summary[f"{q}|{lo},{k}"] = {"G1": g1, "G2": g2, "G3": g3, "G3b": g3b, "se_res_null": se0, "det_c0s": dets}
+            bad += [f"{n}:{q}:{lo},{k}" for n, ok in (("G1", g1), ("G2", g2), ("G3", g3), ("G3b", g3b)) if not ok]
+            print(f"q {q} cell lo {lo} k {k} (informative: mean z {info[(lo, k)][0]:+.2f}, rms z {info[(lo, k)][1]:.2f}; "
+                  f"SE_res on the null {se0:.2e}): G1 {g1} G2 {g2} G3 {g3} (c0 >= {GAM_DET:g} SE: {dets}) G3b {g3b}")
+        print(f"q {q}: informative cells {good} of {len(cells)}; others are truncation-limited "
+              f"(mean z / rms z): " + ", ".join(f"{c}: {v[0]:+.1f}/{v[1]:.1f}" for c, v in info.items() if not v[2]))
+    open(os.path.join(a.out, "gamma_planted_summary" + (f"_mutate-{mut}" if mut else "") + ".csv"), "w") \
+        .write("\n".join(csv) + "\n")
+    json.dump({"criteria_failed": bad, "mutate": mut, "truth_fixed_rms": trms, "summary": summary},
+              open(os.path.join(a.out, "gamma_planted" + (f"_mutate-{mut}" if mut else "") + ".json"), "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {bad or 'every graded criterion holds'}", flush=True)
+    return 1 if bad else 0
+
+
+def gamma_planted(a):
+    T0 = time.time()
+    D, lam = gamma_data()
+    cells = gamma_cells(D[D >= 16])
+    path = os.path.join(a.out, "gamma_planted" + (f"_mutate-{a.mutate}" if a.mutate == "exponent" else "") + ".jsonl")
+    require_raw(path, allow=a.allow_unraw)
+    if a.mutate in ("null", "det"):
+        path = os.path.join(a.out, "gamma_planted.jsonl")
+        rows = {r["key"]: r["fits"] for r in map(json.loads, open(path))}
+        trms = json.load(open(os.path.join(a.out, "gamma_planted.json")))["truth_fixed_rms"]
+    else:
+        rows, trms = gamma_planted_rows(a, D, lam, cells)
+        open(path, "w").write("".join(json.dumps({"key": k, "fits": v}) + "\n" for k, v in rows.items()))
+    print(f"{len(D)} points, {len(cells)} cells, truth = fixed fit with {GAM_POW} powers on D >= 16 (rms against the "
+          f"data {trms:.2e}); noise {GAM_SIG:g}; {GAM_SEEDS} seeds ({time.time() - T0:.0f} s)", flush=True)
+    return gamma_grade(rows, cells, a, trms)
+
+
+def gamma_real(a):
+    D, lam = gamma_data()
+    cells = gamma_cells(D)
+    path = os.path.join(a.out, "gamma_real")
+    require_raw(path + ".json", allow=a.allow_unraw)
+    prows = {r["key"]: r["fits"] for r in map(json.loads, open(os.path.join(a.out, "gamma_planted.jsonl")))}
+    pcells = gamma_cells(D[D >= 16])
+    out, csv = {}, ["q,lo,k,informative,li0,li0_err,li,li_err,c_free,c_free_res,c_fixed,c_fixed_se_res,z_fixed,"
+                    "rms_fixed_no,rms_fixed_with," + ",".join(f"dgam{n}" for n in GAM_EXT_N)]
+    for q in QS:
+        qq = float(QS[q])
+        info = gamma_info(prows, pcells, q)
+        for lo, k in cells:
+            r = gamma_row(D, lam, lo, k, qq, ext=True)
+            inf = info[(lo, k)][2]
+            out[f"{q}|{lo},{k}"] = {**r, "informative": bool(inf)}
+            csv.append(",".join(str(v) for v in (q, lo, k, inf, r["li0"], r["li0_err"], r["li"], r["li_err"], r["c"],
+                                                 r["c_res"], r["c2"], r["c2_res"], r["c2"] / r["c2_res"], r["rms20"],
+                                                 r["rms2"], *[r[f"dgam{n}"] for n in GAM_EXT_N])))
+            print(f"q {q} lo {lo} k {k}{' *' if inf else '  '}: lam_inf-2 no term {r['li0']:+.2e} +- {r['li0_err']:.1e}, "
+                  f"with {r['li']:+.2e} +- {r['li_err']:.1e}; c free {r['c']:+.2e} +- {r['c_res']:.1e}; "
+                  f"fixed {r['c2']:+.2e} +- {r['c2_res']:.1e} (z {r['c2'] / r['c2_res']:+.1f}); "
+                  f"dgamma(1000) {r['dgam998']:+.1e}")
+    json.dump(out, open(path + ".json", "w"), indent=1)
+    open(path + ".csv", "w").write("\n".join(csv) + "\n")
+    print("* informative cell (planted null: mean z and rms z of the fixed fit's coefficient within bounds)", flush=True)
+    return 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -899,6 +1117,17 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--s3", required=True, help="the grid-planted output folder")
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("gamma-validate")
+    p.add_argument("--out", required=True)
+    p.add_argument("--mutate", choices=("exponent",), help="the mpmath column's exponent shifted by 0.1: must fail")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("gamma-planted")
+    p.add_argument("--out", required=True)
+    p.add_argument("--mutate", choices=("null", "det", "exponent"), help="a broken grading or fitted exponent: must fail")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("gamma-real")
+    p.add_argument("--out", required=True)
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     p = sub.add_parser("t1-check")
     p.add_argument("--out", required=True)
     p.add_argument("--s3", required=True, help="the grid-planted output folder")
@@ -913,6 +1142,12 @@ def main():
         sys.exit(grade_real(a))
     if a.cmd == "graph-real":
         sys.exit(graph_real(a))
+    if a.cmd == "gamma-validate":
+        sys.exit(gamma_validate(a))
+    if a.cmd == "gamma-planted":
+        sys.exit(gamma_planted(a))
+    if a.cmd == "gamma-real":
+        sys.exit(gamma_real(a))
     if a.cmd == "t1-check":
         sys.exit(t1_check(a))
     if a.cmd == "grid-validate":
