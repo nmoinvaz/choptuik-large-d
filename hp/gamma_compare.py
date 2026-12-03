@@ -59,25 +59,43 @@ def good_points(rows):
     return good
 
 
-def fit_lam(D, lam, lo, k):
+def fit_lam(D, lam, lo, k, extra=()):
     """The fits of main() for the points D >= lo: a free fit (lam_inf + k powers of 1/n, columns (n0/n)^p, n0 the
     smallest n of the fit) and the fit with lam_inf = 2 fixed and k + 1 powers (the same number of parameters).
     Returns a dict: n0, N, c and err (the free fit's coefficients and the standard error of c[0], s * sqrt((A'A)^-1_00)
     with s the larger of the rms residual over the degrees of freedom and the 3e-11 scatter of four states at
-    D = 61.02), rms, c2 and rms2 (the fixed fit), resid and resid2 (the residuals of both fits)."""
+    D = 61.02), rms, c2 and rms2 (the fixed fit), resid and resid2 (the residuals of both fits).
+    extra: exponents q of further columns (n0/n)^q in both fits, after the integer powers. The dict then also has
+    ce and ce_err (their coefficients in the free fit and the standard errors with the same s), ce_res (the same
+    with s the rms residual alone, no floor), ce2, ce2_err and ce2_res (the same for the fixed fit)."""
     n = D - 2
     m = D >= lo
     n0 = n[m].min()
-    A = np.stack([np.ones(m.sum())] + [(n0 / n[m]) ** p for p in range(1, k + 1)], 1)
+    X = [(n0 / n[m]) ** q for q in extra]
+    A = np.stack([np.ones(m.sum())] + [(n0 / n[m]) ** p for p in range(1, k + 1)] + X, 1)
     c, *_ = np.linalg.lstsq(A, lam[m], rcond=None)
     r = lam[m] - A @ c
-    s_ = max(np.sqrt((r ** 2).sum() / max(m.sum() - k - 1, 1)), 3e-11)
-    err = s_ * np.sqrt(np.linalg.inv(A.T @ A)[0, 0])
-    B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 2)], 1)
+    s_res = np.sqrt((r ** 2).sum() / max(m.sum() - k - 1 - len(extra), 1))
+    s_ = max(s_res, 3e-11)
+    if extra:  # A'A with the extra columns is too ill-conditioned to invert in f64
+        _, sv, Vt = np.linalg.svd(A, full_matrices=False)
+        Ai = (Vt.T / sv ** 2) @ Vt
+    else:
+        Ai = np.linalg.inv(A.T @ A)
+    err = s_ * np.sqrt(Ai[0, 0])
+    B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 2)] + X, 1)
     c2, *_ = np.linalg.lstsq(B, lam[m] - 2, rcond=None)
     r2 = lam[m] - 2 - B @ c2
-    return dict(n0=n0, N=int(m.sum()), c=c, err=err, rms=np.sqrt((r ** 2).mean()), c2=c2,
-                rms2=np.sqrt((r2 ** 2).mean()), resid=r, resid2=r2)
+    out = dict(n0=n0, N=int(m.sum()), c=c, err=err, rms=np.sqrt((r ** 2).mean()), c2=c2,
+               rms2=np.sqrt((r2 ** 2).mean()), resid=r, resid2=r2)
+    if extra:
+        sd = np.sqrt(np.diag(Ai)[k + 1:])
+        _, sv2, Vt2 = np.linalg.svd(B, full_matrices=False)
+        sd2 = np.sqrt(np.diag((Vt2.T / sv2 ** 2) @ Vt2)[k + 1:])
+        s2_res = np.sqrt((r2 ** 2).sum() / max(m.sum() - k - 1 - len(extra), 1))
+        out.update(ce=c[k + 1:], ce_err=s_ * sd, ce_res=s_res * sd, ce2=c2[k + 1:],
+                   ce2_err=max(s2_res, 3e-11) * sd2, ce2_res=s2_res * sd2)
+    return out
 
 
 def main():
