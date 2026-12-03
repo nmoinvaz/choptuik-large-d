@@ -28,7 +28,7 @@ X, W = 90, 880
 
 def script_commit():
     try:
-        return subprocess.check_output(["git", "log", "-1", "--format=%h", "--", "i1080/plot_walk.py"], cwd=HERE,
+        return subprocess.check_output(["git", "log", "-1", "--format=%h", "--", os.path.abspath(__file__)], cwd=HERE,
                                        text=True, stderr=subprocess.DEVNULL).strip()
     except (OSError, subprocess.SubprocessError):
         return ""
