@@ -22,7 +22,10 @@ The path is path_tp.run's (Taylor-series starts, the same legs and points) with 
 --eta) and, with --first_arc=F, the first arc chord F times as long. The run stops after the first unconverged step.
 
     python3 ho_sing.py --start=START.json [--xi1=0.10] [--eta=0.075] [--arc_eta=E] [--first_arc=F] [--k=20]
-        [--svd=1] [--diag_from=3.0] [--out=FILE.json]
+        [--svd=1] [--diag_from=3.0] [--trace_steps=N,N] [--out=FILE.json]
+
+--trace_steps: before those steps, the step's Newton from ho_step's start with a fresh Jacobian at each iterate and full
+steps, and the Jacobian's sensitivity to the difference step (trace_newton); the path then goes on with ho_step.
 """
 import json
 import math
@@ -31,7 +34,7 @@ import time
 
 import mpmath as mp
 import numpy as np
-from flint import acb, arb
+from flint import acb, acb_mat, arb
 
 import path as PA
 import path_tp as TP
@@ -75,6 +78,50 @@ def lead(vec, M):
     f = max(hs, key=lambda k: hs[k][0])
     h = max(hs[f][1], key=lambda kk: hs[f][1][kk])
     return f, h, hs
+
+
+def trace_newton(model, xa, Ta, xb, yp, k, its=6):
+    """the step's Newton with a fresh Jacobian at every iterate and full steps, from the same start as ho_step:
+    max|G|/scale after each; and at the start the forward-difference Jacobian at relative steps 2^-141 (series_jac's)
+    against 2^-100, as the largest entry difference over the largest entry"""
+    h = xb - xa
+    nn, dd = PA.pade_exp(k)
+    F_ = math.factorial
+    wn = [nn[j] * F_(j) * h ** j for j in range(k + 1)]
+    wd = [dd[j] * F_(j) * h ** j for j in range(k + 3)]
+    rhs = PA.weighted(Ta, wn)
+    scale = max(max(fl(v) for v in rhs), 1.0)
+
+    def G(y):
+        return [g - r for g, r in zip(PA.weighted(PA.taylor(model, xb, y, k + 2), wd), rhs)]
+    st = dict(series=0)
+    y, out = list(yp), []
+    g = G(y)
+    out.append(max(fl(v) for v in g) / scale)
+    T0 = PA.taylor(model, xb, y, k + 2)
+    n = len(y)
+    jd = 0.0
+    _, Jy, _ = PA.series_jac(model, xb, y, k + 2, st)
+    J1 = PA.matmid(PA.wsum(wd, Jy))
+    big = max(fl(J1[r_, c_]) for r_ in range(n) for c_ in range(n))
+    for i in range(n):  # one column at a time at 2^-100
+        e = arb(2) ** -100 * max(abs(PA.mid(y[i])).mid(), arb(1))
+        yq = list(y)
+        yq[i] = y[i] + e
+        Tq = PA.taylor(model, xb, yq, k + 2)
+        col = [sum((wd[j] * (PA.coef(a, j) - PA.coef(b, j)) for j in range(k + 3)), acb(0)) / e for a, b in zip(Tq, T0)]
+        jd = max(jd, max(fl(col[r_] - J1[r_, i]) for r_ in range(n)))
+    for it in range(its):
+        if it > 0:
+            _, Jy, _ = PA.series_jac(model, xb, y, k + 2, st)
+            J1 = PA.matmid(PA.wsum(wd, Jy))
+        x = J1.solve(acb_mat(n, 1, [PA.mid(-v) for v in g]))
+        y = [PA.mid(a + x[r_, 0]) for r_, a in enumerate(y)]
+        g = G(y)
+        out.append(max(fl(v) for v in g) / scale)
+        if out[-1] < 1e-78:
+            break
+    return out, jd / big
 
 
 def main():
@@ -134,6 +181,11 @@ def main():
     for i, (xb, kind) in enumerate(zip(pts, kinds)):
         Ta = PA.taylor(model, xa, y, k + 2)
         _, yp = TP.taylor_pred(Ta, xb - xa)
+        if str(i + 1) in o.get("trace_steps", "").split(","):
+            tr, jd = trace_newton(model, xa, Ta, xb, yp, k)
+            print("    trace of step %d, fresh Jacobian and full steps: max|G|/scale %s; Jacobian at 2^-141 against "
+                  "2^-100: %.1e of its largest entry" % (i + 1, " ".join("%.1e" % v for v in tr), jd))
+            sys.stdout.flush()
         n0, u0 = stats["newton"], stats.get("unconverged")
         try:
             y_new, (wn, wd), _ = PA.ho_step(model, xa, y, xb, k, tol, stats, ypred=yp, Ta=Ta)
