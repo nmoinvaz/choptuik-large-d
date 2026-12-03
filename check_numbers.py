@@ -647,7 +647,9 @@ def other_matter_sigma():
             ("sigma DSS: gamma(eta = 0.3) - gamma(l = 1) at D = 8", g3[4], -0.017, 1e-3,
              [(R, "about −0.003 at η = 1 and −0.015 to −0.017 at η = 0.3")]),
             ("sigma DSS: gamma_inf upper end, 1 / smallest free lambda_inf", 1 / min(fr), 0.57, 0.01,
-             [(R, "give γ∞ from 0.36 to 0.57")])]
+             [(R, "give γ∞ from 0.37 to 0.57")]),
+            ("sigma DSS: gamma_inf lower end, 1 / largest free lambda_inf", 1 / max(fr), 0.37, 0.01,
+             [(R, "give γ∞ from 0.37 to 0.57")])]
 
 
 @check

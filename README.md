@@ -1955,8 +1955,8 @@ Followed up in D:
 | Δ | 0.4598611 | 0.7833439 | 0.9115281 | 0.9639878 | 0.9837905 | 0.988205 |
 | γ | 0.118904 | 0.215509 | 0.265565 | 0.295733 | 0.316203 | 0.331286 |
 
-Beyond D = 9 the period is selected ever more weakly (|dΔ/dF| ≈ 4×10⁵, a level the ℓ = 0 solution reaches only near D =
-21), and continuation needs steps of 0.05 in D, so the run stops there.
+Beyond D = 9 the period is selected ever more weakly (|dΔ/dF| ≈ 4×10⁵, a level the ℓ = 0 solution does not reach even at D
+= 21), and continuation needs steps of 0.05 in D, so the run stops there.
 
 Six points do not decide γ∞. Free fits put λ∞ anywhere from 0.55 to 3.95, and fixing λ∞ = 2 fits as well. Compared with
 ℓ = 0 at the same D, λ₁ − λ₀ falls roughly like 5.6/n, and windowed fits of its limit bracket λ₁∞ − 2 heuristically in
@@ -1988,7 +1988,7 @@ second solver on the multishoot engine ([matter/SIGMA_DSS.md](matter/SIGMA_DSS.m
 solver to that solver's truncation (1.2–2.1×10⁻⁹ at k_c = 39), and its own resolution error at M = 48 is about
 10⁻¹¹ (the change to M = 64).
 
-γ∞ is not established. Fits of λ(D) on 5 ≤ D ≤ 9 give γ∞ from 0.36 to 0.57 (a spread over fit choices), fit about as
+γ∞ is not established. Fits of λ(D) on 5 ≤ D ≤ 9 give γ∞ from 0.37 to 0.57 (a spread over fit choices), fit about as
 well with λ∞ = 2 imposed, and get worse when D = 10 is added. The points above D ≈ 10 are preliminary, because of a
 near-null band in the Jacobian and an unexplained drift of the gauge mode's root.
 

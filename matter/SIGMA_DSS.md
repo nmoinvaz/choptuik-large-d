@@ -60,7 +60,7 @@ Contents
   2 on these D if three powers described the data, but on the real data the three-power residuals alternate in sign at
   5×10⁻⁴, so the truncation is not adequate. Adding D = 10 makes the fits worse (λ(D) changes curvature near
   D ≈ 9.5), and the preliminary points beyond turn over (η = 0.3: γ = 0.3259 at D = 10.5, 0.3213 at D = 11). The D ≤ 9
-  extrapolations allow γ∞ anywhere in about 0.36–0.57; the turn at D ≈ 10.5, if it is the branch and not the
+  extrapolations allow γ∞ anywhere in about 0.37–0.57; the turn at D ≈ 10.5, if it is the branch and not the
   discretization, would put γ∞ below 1/2 at η = 0.3. Neither is established, so γ∞ ≠ 1/2 is not tested.
 - **What the data do show (computed).** At every D from 4 to 9, γ of the σ-model lies below the ℓ = 1 multiplet's by an
   amount that depends on η and is nearly D-independent: −0.0028 to −0.0033 at η = 1, and −0.0146 to −0.0165 at η = 0.3
@@ -352,7 +352,7 @@ the nodes 0.02 ≤ x ≤ 0.9 and the light cone.)
   within a factor 1.8 at m = 3. With four powers (one degree of freedom left) the free fits give 2.31 (η = 1) and 2.34
   (η = 0.3) and the λ∞ = 2 fits are 7 and 1.5 times worse; but at η = 1 the factor drops to 2 (λ∞ = 2.29) when the D = 9
   value is replaced by its k_c = 23 value, a change of 4×10⁻⁴, so this is not robust. The spread over fit choices,
-  λ∞ ≈ 1.7–2.7, i.e. γ∞ ≈ 0.36–0.57, is the honest range; it is not a statistical error bar.
+  λ∞ ≈ 1.7–2.7, i.e. γ∞ ≈ 0.37–0.57, is the honest range; it is not a statistical error bar.
 - **Adding D = 10 makes it worse** (`data/sigdss_fit_lam_eta1_D10.json`, `..._eta0.3_D10.json`): with D = 5–10 the free
   λ∞ is 1.82, 2.59, 1.91, 1.34 (η = 1) and 1.95, 2.65, 2.41, 3.19 (η = 0.3) for m = 1–4, with residuals of 3–5×10⁻³ at
   m = 3–4, ten times those on D ≤ 9. The D = 10 values are accurate (k_c = 23), so this is the curvature change of λ(D)
@@ -395,7 +395,7 @@ k_c = 23 by at most 4×10⁻⁴ in λ (5×10⁻⁵ in γ) at D ≤ 9, well below
   curvature near D ≈ 9.5. On the kernel it keeps rising at every step to D = 13, to 0.352532 (η = 0.3) and 0.364048
   (η = 1), with λ's slope there −0.054 and −0.048 per unit D and still easing (§11, #918, #928); sigdss's maximum near
   D = 10.5 was its own. Extrapolations from
-  D ≤ 9 give γ∞ anywhere in about 0.36–0.57, fits with λ∞ = 2 imposed are as good as free ones, and adding D = 10 makes
+  D ≤ 9 give γ∞ anywhere in about 0.37–0.57, fits with λ∞ = 2 imposed are as good as free ones, and adding D = 10 makes
   all fits worse. So γ∞ = 1/2 is neither confirmed nor excluded (not established). The kernel's points do not show
   where λ levels off, so γ∞ needs a fit to them with its own planted test.
 - What the data do support is the structural half of the prediction at finite D: the σ-model's γ(D) depends on η and
