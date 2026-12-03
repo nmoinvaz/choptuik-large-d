@@ -154,7 +154,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
 | 19 | P6 route 3: the O(1/j) cancellations ([notes/P6_route3.md](../notes/P6_route3.md), top) | in the one-step model of §1 the O(1/j) parts cancel identically in ν | `Filter.Tendsto` limits, `field_simp`, `ring` | nothing | S, done (#1135) | medium: replaces sympy in a step of (★)'s lowest-order form |
 | 20 | P6 route 3: hand lemmas B1–B4 (P6_route3.md §10.1) | the elementary bounds that the tail certificate assumes: B1 and B4 (proved in row 21), B2's weights and their limit P with its closed form, P_{ν+2} ≤ 1.63996×10⁵ at the physical ω, and B3's inequality | `Complex.GammaSeq_tendsto_Gamma`, `Complex.Gamma_mul_Gamma_one_sub`, `Complex.Gamma_conj`, `Real.exp_bound'` | nothing | S–M, done (#1135) | medium |
-| 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head and the whole Darboux sum at most Λ e^{0.736ν} from saved ball enclosures | `Real.pi_gt_d6`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the head's enclosures stay outside (row 20 proves P and B3's inequality, `Route3Interior.lean` B3's term list and B5's grouping for `rint`, `Route3Split.lean` that the model's r_j is `rint`, `Route3W.lean` B6's weight W, `Route3Sup.lean`, `Route3SupMinus.lean`, `Route3SupZero.lean` and `Route3SupPlus.lean` §10.2's sups S_λ) (`HeadEnclOK`, as `EnclOK` in §4) | M, done (#1135) | medium–high |
+| 21 | P6 route 3: the tail bound (§10) and the head (§11) | for odd ν ≥ 3 and j ≥ max(2ν, 10): the hand lemmas B1 and B4, B5's two facts, `Cr_sup`'s expression at most 22.609 (3 triples) and 45.217 (6), C_μ assembled from §10.2's table, the tail at most (3/5) C_μ\|p\|; the head at most Λ^head e^{0.736ν} (balls evaluated in the kernel for ν below 21, 19 and 31, lemma B7's closed form from there on), and the whole Darboux sum at most Λ^whole e^{0.736ν} given the tail | `Real.pi_gt_d6`, `Real.pi_gt_d20`, `Real.pi_lt_d20`, `Real.sum_le_exp_of_nonneg`, `gcongr`, rational arithmetic, `decide +kernel` | the join of the tail into `whole_*`, which take T_ν ≤ C_μ ν/(j₀ − 1) as a hypothesis; `tail_sum` with `tail_split_*_WC` gives it for every partial sum (row 20 proves P and B3's inequality, `Route3Interior.lean` B3's term list and B5's grouping for `rint`, `Route3Split.lean` that the model's r_j is `rint`, `Route3W.lean` B6's weight W, `Route3Sup.lean`, `Route3SupMinus.lean`, `Route3SupZero.lean` and `Route3SupPlus.lean` §10.2's sups S_λ, `Route3HeadChecks.lean` the head without `HeadEnclOK`) | M, done (#1135) | medium–high |
 | 22 | The ℓ = 2 operator ([notes/L2_MODE.md](../notes/L2_MODE.md) §8; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) finding 7) | on the lapse and the scalar, the ℓ = 2 operator is the ℓ = 0 operator conjugated by sY | `deriv`, `HasDerivAt.fun_mul`, `HasDerivAt.cos`, `deriv_const_mul_field'`, `Real.cos_two_mul`, `Real.sin_two_mul` | nothing | S–M, done (#1135) | medium: the algebra under c₂ = −λ₁ |
 | 23 | The ℓ = 2 forcing ([notes/L2_MODE.md](../notes/L2_MODE.md) §9.2; [L2_C2_REVIEW.md](../notes/L2_C2_REVIEW.md) findings 1–3) | on the leading background, F̃⁽²⁾ + F̃⁽⁰⁾ = 𝓛₀[(0, Φₛ)] in the rows W and E^t_t, with right-hand sides −4cₛΦₛ/c and 2ΦₜΦₜₛ/c²; 𝓛₀[(cₛ, Φₛ)] = 0; the forms in the heat variables | `ContDiffAt.isSymmSndFDerivAt`, `ContDiffOn.fderiv_of_isOpen`, `HasFDerivAt.comp_hasDerivAt`, `HasDerivAt.fun_div`, `HasDerivAt.sqrt`, `HasDerivAt.log` | nothing | S–M, done (#1135) | medium |
 | 24 | Theorem A at M = 3 and M = 5 ([A_certify.md](A_certify.md), [A_lemmas_M.md](A_lemmas_M.md)) | row 17's theorem applied to the saved M = 3 and M = 5 Krawczyk data | row 17 | row 17 | S, done (#1077, `DSS/KrawczykN.lean`, `DSS/M3cert.lean`, `DSS/M5cert.lean`; the products Y g and Y Dg are formed in arb and are part of `EnclOK`) | high: one Lean theorem checks the last step of three certified zeros |
@@ -254,6 +254,7 @@ notes/P6_route3.md §10 and §11 at the physical ω = 2π/1.64389375.
   writes them as rationals in `DSS/Route3HeadData.lean` (raw I1135-mac/row21). By `decide +kernel`, Lean checks that
   the entries' ν are exactly the odd 3..99, that each entry is at most Λ^head L^ν with L ≤ e^{0.736} (`Lexp_le`, a
   Taylor sum), and that head plus tail is at most Λ_whole e^{0.736ν} (§11.3's constants).
+  `Route3HeadChecks.lean` proves the same head bounds from the model itself, without `HeadEnclOK` (below).
 
 Controls proved false: r₁ < r₀ at the physical ω (so B5 needs m ≥ 1), the 3-triple surrogate above 22.608,
 Σ_{2≤j<8} 1/j² > 1/2, and ν/(j₀ − 1) > 1/2 at ν = 5. Each head and whole check fails one unit below its constant, and
@@ -420,6 +421,40 @@ the polynomials P_R, P_I, n_R, n_I and F_c, which it parses from the Lean files;
 scan are not shared. `review/MustFail1135zk.lean` to `review/MustFail1135zo.lean` restate the five files' 267 theorems
 other than the twelve controls with breaks under the true proof scripts (42, 52, 42, 54 and 78 errors), and every
 theorem, the controls included, uses only propext, Classical.choice and Quot.sound (`review/Axioms1135zk.lean`, 279
+theorems).
+
+The head is proved in `lean/DSS/Route3Ball.lean`, `Route3HeadKernel.lean`, `Route3HeadB7.lean`, `Route3HeadBound.lean`
+and `Route3HeadChecks.lean` (#1135), for H_μ(ν) = Σ_{j<j₀} ‖ΔR_j/K_ν‖ of `Route3Split.lean`'s model M3(μ, 1) with
+μ = ν − 2, ν and ν + 2 and j₀ = max(2ν, 10).
+
+- `Route3Ball.lean`: complex balls with integer midpoints and radii in units of 2⁻²⁵⁶, each operation proved to enclose
+  its exact result. ω's ball comes from Mathlib's twenty digits of π (`Real.pi_gt_d20`, `Real.pi_lt_d20`).
+- `Route3HeadKernel.lean`: `Route3Split`'s recursion evaluated on those balls. `headTerm_mem`: the j-th ball contains
+  ΔR_j/K_ν. `chk_sound`: when `chk` holds, which the kernel decides by evaluation (`decide +kernel`),
+  H_μ(ν) ≤ (num/den) L^ν with L = 2.08756851758619 ≤ e^{0.736}.
+- `Route3HeadB7.lean`, lemma B7 in closed form: for ‖p‖ ≤ 1, 0 < ω, ω² ≤ 20, ν ≥ 3, |μ| ≤ ν + 2, |ν − μ| ≥ 1 when
+  μ ≠ ν, and ‖ρ^μ_l‖ ≤ P with P ≥ 1, `sum_dR_le` bounds Σ_{j≤n} ‖ΔR_j/K_ν‖ by
+  N P A₀ (2 + 4n/3 + c₂ (2 − 1/(n + ½))) + (n + 1) 27P/(2ω), where N is the number of admissible triples,
+  A₀ = (2 + t₁)²/8 and c₂ = (ν + 2)ω/2 + νω/2 + ν(ν + 2)ω²/8.
+- `Route3HeadBound.lean`: H_μ(ν) ≤ G(ν) for ν ≥ 5 (`Hmu_le_Gq`) and G(ν + 1) ≤ L G(ν) (`Gq_step`), so the head bound
+  holds from ν = 21, 19 and 31 on (`head_minus_far`, `head_zero_far`, `head_plus_far`), each base checked in rational
+  arithmetic.
+- `Route3HeadChecks.lean`: the kernel checks of the odd ν below those bases (31 theorems `chk_*`), and for every odd
+  ν ≥ 3, `head_minus_le`, `head_zero_le`, `head_plus_le`: H_μ(ν) ≤ 0.011013, 0.058818 and 3.3073 times e^{0.736ν},
+  the constants of `Route3Head.lean`. `whole_minus_le`, `whole_zero_le`, `whole_plus_le`: given a tail
+  T_ν ≤ C_μ ν/(j₀ − 1) with §10's C_μ, H + T ≤ 1.0534, 2.1427 and 1.7464×10⁵ times e^{0.736ν}.
+
+Controls proved false: H_{ν−2}(3) ≤ 1/10 and H_{ν−2}(3) ≤ 0.011012 L³, one unit below the head constant, from the
+kernel's lower ends (`control_head_tenth`, `control_head_unit`, `above_sound`); G ≤ Λ^head L^ν one odd step below each
+base (`control_base_minus`, `control_base_zero`, `control_base_plus`); and at ν = 21 the summed bound of `sum_dR_le`
+at most G/100 (`control_sum_small`). An independent check (raw `I1135-mac/head/check_head_arb.py`, numerical evidence)
+encloses the 960 terms ΔR_j/K_ν of the odd ν from 3 to 21, 19 and 31 with `solver/proof/route3_cancel.py`'s order-3
+recursion in arb at 384 bits, and every arb ball meets the kernel's ball (largest kernel radius 3.34×10⁻⁷ of the
+term). With F²'s sign flipped in the Lean evaluator all 960 terms fail, and with E scaled by 3/2 on the arb side 872
+fail. It shares with the Lean proof only the model's definition (notes/P6_route3.md), from which both were written, not
+the code or the arithmetic. `review/MustFail1135zv.lean` to `review/MustFail1135zz.lean` restate the five files' 120
+theorems other than the six controls and the 31 kernel checks with breaks under the true proof scripts (41, 42, 23, 31
+and 28 errors), and every theorem uses only propext, Classical.choice and Quot.sound (`review/Axioms1135zv.lean`, 157
 theorems).
 
 Rows 2–5 are proved in `lean/DSS/Proposition2.lean`, `lean/DSS/Proposition2Connection.lean` and
