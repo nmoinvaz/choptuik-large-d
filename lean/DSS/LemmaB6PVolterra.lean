@@ -153,4 +153,93 @@ theorem volterra {Φ : (ℝ → E) → ℝ → E} {T c₀ ρ M : ℝ} (hT : 0 �
 
 end volterra
 
+section kernel
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+omit [CompleteSpace E] in
+/-- An integrand L(s)y(s) with ‖L(s)‖ ≤ c₀s^(−ρ) and y bounded is integrable on [0, t]. -/
+theorem kernel_integrable {L : ℝ → E →L[ℝ] E} {y : ℝ → E} {T c₀ ρ C t : ℝ} (hρ : ρ < 1)
+    (hL : ContinuousOn L (Ioc 0 T)) (hLb : ∀ s ∈ Ioc 0 T, ‖L s‖ ≤ c₀ * s ^ (-ρ))
+    (hy : ContinuousOn y (Ioc 0 T)) (hyb : ∀ s ∈ Ioc 0 T, ‖y s‖ ≤ C) (ht0 : 0 ≤ t) (htT : t ≤ T) :
+    IntervalIntegrable (fun s => L s (y s)) volume 0 t := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ht0]
+  have hg : IntegrableOn (fun s => C * (c₀ * s ^ (-ρ))) (Ioc 0 t) := by
+    have h := (intervalIntegral.intervalIntegrable_rpow' (a := 0) (b := t) (by linarith : -1 < -ρ)).const_mul
+      (C * c₀)
+    rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ht0] at h
+    exact h.congr_fun (fun s _ => by ring) measurableSet_Ioc
+  refine hg.mono' (((hL.clm_apply hy).mono (Ioc_subset_Ioc_right htT)).aestronglyMeasurable measurableSet_Ioc) ?_
+  refine ae_restrict_of_forall_mem measurableSet_Ioc fun s hs => ?_
+  have hs' : s ∈ Ioc 0 T := ⟨hs.1, hs.2.trans htT⟩
+  calc ‖L s (y s)‖ ≤ ‖L s‖ * ‖y s‖ := (L s).le_opNorm _
+    _ ≤ c₀ * s ^ (-ρ) * C :=
+        mul_le_mul (hLb s hs') (hyb s hs') (norm_nonneg _) ((norm_nonneg _).trans (hLb s hs'))
+    _ = C * (c₀ * s ^ (-ρ)) := by ring
+
+/-- The kernel form: x = x₀ + ∫₀ᵗ L(s)x(s)ds with ‖L(s)‖ ≤ c₀s^(−ρ) has a continuous solution on [0, T], with
+‖x‖ ≤ 2‖x₀‖e^{2g}, ‖x − x₀‖ ≤ 2‖x₀‖e^{2g(T)}c₀t^(1−ρ)/(1 − ρ), and x′ = Lx inside. -/
+theorem volterra_kernel {L : ℝ → E →L[ℝ] E} {x₀ : E} {T c₀ ρ : ℝ} (hT : 0 ≤ T) (hc₀ : 0 ≤ c₀) (hρ : ρ < 1)
+    (hL : ContinuousOn L (Ioc 0 T)) (hLb : ∀ s ∈ Ioc 0 T, ‖L s‖ ≤ c₀ * s ^ (-ρ)) :
+    ∃ x : ℝ → E, ContinuousOn x (Icc 0 T) ∧ (∀ t ∈ Icc 0 T, x t = x₀ + ∫ s in (0)..t, L s (x s)) ∧
+      (∀ t ∈ Icc 0 T, ‖x t‖ ≤ 2 * ‖x₀‖ * bw c₀ ρ t) ∧
+      (∀ t ∈ Icc 0 T, ‖x t - x₀‖ ≤ 2 * ‖x₀‖ * bw c₀ ρ T * (c₀ * t ^ (1 - ρ) / (1 - ρ))) ∧
+      ∀ t ∈ Ioo 0 T, HasDerivAt x (L t (x t)) t := by
+  have hbdd : ∀ y : ℝ → E, ContinuousOn y (Icc 0 T) → ∃ C, ∀ s ∈ Ioc 0 T, ‖y s‖ ≤ C := fun y hy => by
+    obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn hy
+    exact ⟨C, fun s hs => hC s (Ioc_subset_Icc_self hs)⟩
+  have hint : ∀ y : ℝ → E, ContinuousOn y (Icc 0 T) → ∀ t ∈ Icc 0 T,
+      IntervalIntegrable (fun s => L s (y s)) volume 0 t := fun y hy t ht => by
+    obtain ⟨C, hC⟩ := hbdd y hy
+    exact kernel_integrable hρ hL hLb (hy.mono Ioc_subset_Icc_self) hC ht.1 ht.2
+  let Φ : (ℝ → E) → ℝ → E := fun y t => x₀ + ∫ s in (0)..t, L s (y s)
+  have hcont : ∀ y, ContinuousOn y (Icc 0 T) → ContinuousOn (Φ y) (Icc 0 T) := fun y hy => by
+    have h := intervalIntegral.continuousOn_primitive_interval' (hint y hy T ⟨hT, le_rfl⟩) left_mem_uIcc
+    rw [uIcc_of_le hT] at h
+    exact continuousOn_const.add h
+  have hlip : ∀ x y : ℝ → E, ∀ B : ℝ → ℝ, ContinuousOn x (Icc 0 T) → ContinuousOn y (Icc 0 T) →
+      ContinuousOn B (Icc 0 T) → MonotoneOn B (Icc 0 T) → (∀ s ∈ Icc 0 T, ‖x s - y s‖ ≤ B s) →
+      ∀ t ∈ Icc 0 T, ‖Φ x t - Φ y t‖ ≤ ∫ τ in (0)..t, c₀ * τ ^ (-ρ) * B τ := by
+    intro x y B hx hy hB _ hxy t ht
+    have hBi : IntervalIntegrable (fun τ => c₀ * τ ^ (-ρ) * B τ) volume 0 t :=
+      ((intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < -ρ)).const_mul c₀).mul_continuousOn
+        (hB.mono (by rw [uIcc_of_le ht.1]; exact Icc_subset_Icc_right ht.2))
+    have heq : Φ x t - Φ y t = ∫ s in (0)..t, L s (x s - y s) := by
+      simp only [Φ, add_sub_add_left_eq_sub, map_sub]
+      rw [intervalIntegral.integral_sub (hint x hx t ht) (hint y hy t ht)]
+    rw [heq]
+    refine intervalIntegral.norm_integral_le_of_norm_le ht.1 (Filter.Eventually.of_forall fun s hs => ?_) hBi
+    have hs' : s ∈ Ioc 0 T := ⟨hs.1, hs.2.trans ht.2⟩
+    calc ‖L s (x s - y s)‖ ≤ ‖L s‖ * ‖x s - y s‖ := (L s).le_opNorm _
+      _ ≤ c₀ * s ^ (-ρ) * B s := mul_le_mul (hLb s hs') (hxy s (Ioc_subset_Icc_self hs')) (norm_nonneg _)
+          ((norm_nonneg _).trans (hLb s hs'))
+  obtain ⟨x, hxc, hfix, hxb⟩ := volterra (M := ‖x₀‖) hT hc₀ hρ hcont hlip (fun t _ => by simp [Φ])
+  have hx_eq : ∀ t ∈ Icc 0 T, x t = x₀ + ∫ s in (0)..t, L s (x s) := fun t ht => (hfix t ht).symm
+  refine ⟨x, hxc, hx_eq, hxb, fun t ht => ?_, fun t ht => ?_⟩
+  · have hK : 0 ≤ 2 * ‖x₀‖ * bw c₀ ρ T := by have := bw_pos c₀ ρ T; positivity
+    rw [hx_eq t ht, add_sub_cancel_left]
+    have hgi : IntervalIntegrable (fun s => 2 * ‖x₀‖ * bw c₀ ρ T * (c₀ * s ^ (-ρ))) volume 0 t :=
+      ((intervalIntegral.intervalIntegrable_rpow' (by linarith : -1 < -ρ)).const_mul c₀).const_mul _
+    refine (intervalIntegral.norm_integral_le_of_norm_le ht.1 (Filter.Eventually.of_forall fun s hs => ?_)
+      hgi).trans (le_of_eq ?_)
+    · have hs' : s ∈ Ioc 0 T := ⟨hs.1, hs.2.trans ht.2⟩
+      have hxs : ‖x s‖ ≤ 2 * ‖x₀‖ * bw c₀ ρ T :=
+        (hxb s (Ioc_subset_Icc_self hs')).trans (mul_le_mul_of_nonneg_left
+          (monotoneOn_bw hc₀ hρ hs'.1.le (hT : (0 : ℝ) ≤ T) hs'.2) (by positivity))
+      calc ‖L s (x s)‖ ≤ ‖L s‖ * ‖x s‖ := (L s).le_opNorm _
+        _ ≤ c₀ * s ^ (-ρ) * (2 * ‖x₀‖ * bw c₀ ρ T) :=
+            mul_le_mul (hLb s hs') hxs (norm_nonneg _) ((norm_nonneg _).trans (hLb s hs'))
+        _ = 2 * ‖x₀‖ * bw c₀ ρ T * (c₀ * s ^ (-ρ)) := by ring
+    · rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
+        integral_rpow (Or.inl (by linarith : -1 < -ρ)), show -ρ + 1 = 1 - ρ by ring,
+        Real.zero_rpow (by linarith : 1 - ρ ≠ 0), sub_zero]
+      ring
+  · have hIoo : ContinuousOn (fun s => L s (x s)) (Ioo 0 T) :=
+      (hL.mono Ioo_subset_Ioc_self).clm_apply (hxc.mono Ioo_subset_Icc_self)
+    have hd := (intervalIntegral.integral_hasDerivAt_right (hint x hxc t (Ioo_subset_Icc_self ht))
+      (hIoo.stronglyMeasurableAtFilter isOpen_Ioo t ht) (hIoo.continuousAt (Ioo_mem_nhds ht.1 ht.2))).const_add x₀
+    exact hd.congr_of_eventuallyEq (Filter.mem_of_superset (Icc_mem_nhds ht.1 ht.2) fun s hs => hx_eq s hs)
+
+end kernel
+
 end DSS.LemmaB6PVolterra
