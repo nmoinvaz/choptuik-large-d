@@ -52,6 +52,7 @@ import DSS.Route3HeadKernel
 import DSS.Route3HeadB7
 import DSS.Route3HeadBound
 import DSS.Route3HeadChecks
+import DSS.Route3Linear
 import DSS.Route3W
 import DSS.Route3Sup
 import DSS.Route3SupG
