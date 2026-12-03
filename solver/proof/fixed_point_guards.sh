@@ -6,7 +6,8 @@
 #   4 order    the Lohner order in the outputs: lemma6b1_cover_M.py (ray.json, rows) and lemma6_jump_M.py (--save-B, --json)
 #   5 0 in q   validated_int.require_zero_in_q, in the steps of the three Lohner classes (lohner_guard_check.py)
 # RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4).
-# Exit 0 if every verdict is as expected. The mutations of fixed_point_M.py exit 0 when the guard catches them.
+# Exit 0 if every verdict is as expected. The mutations of fixed_point_M.py exit 0 when the guard catches them; the
+# kmin mutation must also leave low_ok true and struct_ok false, and exits 3 against a copy with the old rule restored.
 PY=${PY:-python3}
 RAW=${RAW:-../../../choptuik-large-d-raw}
 bad=0
@@ -25,6 +26,12 @@ expect 0 "1+2 clean, M = 3 diag" "$PY" fixed_point_M.py --M=3 --diag --arg=5pi/1
 expect 0 "1+2 clean, M = 5 diag" "$PY" fixed_point_M.py --M=5 --diag --arg=5pi/16 --r0=0.0622
 expect 0 "1 mutation kmin, M = 3 (caught)" "$PY" fixed_point_M.py --M=3 --diag --arg=5pi/16 --r0=0.0741 --mutate=kmin
 expect 0 "1 mutation kmin, M = 5 (caught)" "$PY" fixed_point_M.py --M=5 --diag --arg=5pi/16 --r0=0.0622 --mutate=kmin
+# guard 1 removed: the same mutation against a copy with the old rule min(kmins) >= N - 1 must NOT be caught (exit 3)
+mkdir "$D/oldrule"
+sed 's/^    struct_ok = list(kmins) == expect$/    struct_ok = min(kmins) >= N - 1/' fixed_point_M.py > "$D/oldrule/fixed_point_M.py"
+if cmp -s fixed_point_M.py "$D/oldrule/fixed_point_M.py"; then echo "1 old-rule copy equals fixed_point_M.py: UNEXPECTED"; bad=1; fi
+PYTHONPATH=$PWD expect 3 "1 mutation kmin, guard 1 removed, M = 3 (not caught)" "$PY" "$D/oldrule/fixed_point_M.py" --M=3 --diag --arg=5pi/16 --r0=0.0741 --mutate=kmin
+PYTHONPATH=$PWD expect 3 "1 mutation kmin, guard 1 removed, M = 5 (not caught)" "$PY" "$D/oldrule/fixed_point_M.py" --M=5 --diag --arg=5pi/16 --r0=0.0622 --mutate=kmin
 expect 0 "2 mutation diagkernel, M = 3 (caught)" "$PY" fixed_point_M.py --M=3 --arg=5pi/16 --r0=0.0741 --mutate=diagkernel
 expect 0 "2 mutation diagkernel, M = 5 (caught)" "$PY" fixed_point_M.py --M=5 --arg=5pi/16 --r0=0.0622 --mutate=diagkernel
 
