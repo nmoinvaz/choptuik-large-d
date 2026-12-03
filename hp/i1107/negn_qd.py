@@ -559,7 +559,7 @@ def main():
     ap.add_argument("--dbar", type=float, default=1e-8)
     ap.add_argument("--ref", default=None, help="C3: 'state' (the start's own Delta) or a number")
     ap.add_argument("--series", default=None)
-    ap.add_argument("--floor", type=float, default=1e-16)
+    ap.add_argument("--floor", type=float, default=1e-18, help="lift: the double-double family sat at 2e-18 s_max")
     ap.add_argument("--fbar", type=float, default=1e-22)
     ap.add_argument("--tag", default="solve")
     ap.add_argument("--judge_only", action="store_true", help="solve: judge the state without a Newton run")
