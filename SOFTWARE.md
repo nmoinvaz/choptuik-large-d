@@ -366,3 +366,7 @@ solver/largeD_late_structure.py  where the nonlinear late-order growth lives (x,
   72-lane results bitwise identical (residuals on all backends and thread counts, and the exact Jacobian).
 
 </details>
+
+[^17]: R. E. Wengert, Commun. ACM 7, 463 (1964) (forward-mode automatic differentiation).
+[^18]: D. D. Morrison, J. D. Riley and J. F. Zancanaro, Commun. ACM 5, 613 (1962), doi:10.1145/355580.369128.
+[^19]: E. Anderson et al., *LAPACK Users' Guide*, 3rd ed., SIAM (1999) (the getf2 and blocked getrf factorizations).
