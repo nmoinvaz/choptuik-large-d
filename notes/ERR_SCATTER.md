@@ -97,7 +97,7 @@ R1, R2, R3, U2, U3 and U4 are left as run. No bar was loosened.
 |---|---|---|
 | P1 | an exact smooth curve stored as two f64 parts, read back from their text | sigma 4.8e-17 as text, 4.8e-33 as f64: the reading alone makes the issue's number |
 | P2 | the qd rows | sigma 2.97e-17 as text (the issue's 3.0e-17), 4.84e-24 as f64 and 4.84e-24 from `delta_all.csv`'s own `Delta` column (an independent route); sigma / err 0.2, bar 10; control (`--mutate=decimal`) exits 1 |
-| P3 | dd runs up7-up12 | sigma as text 3.6e-17 to 4.2e-17, which is the issue's "37 to 57 times" against 2e-15; as f64 3.2e-21 (up7), 5.4e-20, 3.0e-19, 6.8e-19, 2.4e-18 (up12) |
+| P3 | dd runs up7-up12 (`premise`), local-up14 and T48-up70 (`table`) | sigma as text 3.6e-17 to 4.2e-17 for up7-up12 and 4.38e-17, 4.30e-17 for local-up14 and T48-up70, which is the issue's "37 to 57 times" against 2e-15; as f64 3.2e-21 (up7), 5.4e-20, 3.0e-19, 6.8e-19, 2.4e-18 (up12), 1.7e-17 (local-up14), 2.0e-17 (T48-up70) |
 | P4 | the rule on up6 against a reference curve fitted to the rows corrected by +est | rows within err of it: the checks alone 0.78, max(check, \|est\|) 0.87, the proposed rule (`err_rules.dd_err`: check + \|est\| where \|est\| exceeds the check, err_kind "unconverged") 1.00; control (`--mutate=old`) exits 1 |
 
 P4's first version also required the checks alone to cover under 0.5; they cover 0.78, and that clause was dropped
@@ -131,7 +131,7 @@ of the discretization, none of them in the qd err:
 | horizon and centre series tails times the solve's gain | at most 2.9e-23 | `large_d/up70.jsonl`, dd | stored estimate |
 | Taylor order kt | at most 4.2e-29 | `I940-dh610/pilot4` | measured, pinned system |
 | the horizon series' 1/k rounding | +1.743e-25 at D 73 | notes/EXACT_RECIP.md | quoted, not recomputed |
-| the freezing cut (kfreeze 13) | not measured in quad-double; README: about 1e-15 at D 40-60; one stored dd check at D 65.0117 (kf 15 against 13) moves Delta by -1.2e-15 | `large_d/checks.jsonl` | at the dd noise floor (gain 3e14) |
+| the freezing cut (kfreeze 13) | not measured in quad-double; README: about 1e-15 at D 40-60; one stored dd check at D 65.0117 (kf 15 against 13) moves Delta by -1.33e-15, but the pair also differs in M (the kf 15 row is M 32, the kf 13 row M 48) | `large_d/checks.jsonl` | does not isolate the cut; the size is at the dd noise floor (gain 3e14) |
 
 So the omitted systematic term, if any, is the cut, and it is unmeasured at the precision of the qd rows. The three
 pinned quad-double rows (err_kind "kernel") have the same err and the same omission.
