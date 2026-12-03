@@ -13,7 +13,7 @@ Prints the numbers and writes data/dropoffs.json (what the README quotes). Stand
 are data_graphs.py.
 
     git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw   (beside the repository, once)
-    cd hp && python3 plot_dropoffs.py ../../choptuik-large-d-raw/T76
+    cd hp && python3 plot_dropoffs.py [../../choptuik-large-d-raw/T76]      (that folder is the default)
 """
 import json
 import math
@@ -44,9 +44,10 @@ def jl(path):
 
 
 def main():
-    if len(sys.argv) < 2 or not os.path.isfile(os.path.join(sys.argv[1], "kappa_states.jsonl")):
+    raw = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..",
+                                                           "choptuik-large-d-raw", "T76")
+    if not os.path.isfile(os.path.join(raw, "kappa_states.jsonl")):
         sys.exit(__doc__)
-    raw = sys.argv[1]
     rev = subprocess.run(["git", "-C", raw, "log", "-1", "--format=%h", "--", ".", ":(exclude)README.md"], capture_output=True, text=True).stdout.strip()
     recs = [r for f in ("kappa_states.jsonl", "smoke_kappa.jsonl", "kappa_pinned.jsonl", "t75_watch.jsonl") for r in jl(os.path.join(raw, f))]
     pts = {}
