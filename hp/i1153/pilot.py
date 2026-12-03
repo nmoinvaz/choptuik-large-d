@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+"""#1153 pilot step P1 (notes/LOW_D_CONTINUE.md section 4): Newton in the tilted chart on the valley's segment.
+
+    python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
+                     [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
+                     [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
+    python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
+
+STATE.npz is a converged state of the x-chart leg (I945-win2/leg/states). The valley's segment [0.01, 0.02] is tilted
+as in tilt_k2.py (the same h, set_tilt, plan and set_segs sequence, planned once from the start state; the other
+segments keep the stored plan), then solved with driver.newton_solve, jac f64 (block storage above M 128), one Newton
+step per call so that every accepted step is checkpointed (a resumed run continues from it).
+
+Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
+(the residual floor); --stall accepted steps that did not bring |F| below --stall_factor of its value before them;
+two steps in a row with line-search factors <= --stop_lam; --it_max steps. newton_solve itself ends on |F| < --tol
+or on a line search that finds no decrease. Converged means the floor rule or --tol.
+
+Each state (the start and after every accepted step) is logged, one row in OUT_DIR/<base>.jsonl and one line in the
+log: max |F|, Delta, the tilted segment's steps, and over the segment's plan points (the kernel's Taylor stepper, one
+step at a time, as p1_valley_profile.py) the tilt's margin min(c - x + omega x_theta) (the p coefficient's
+denominator; it must stay positive), min(c - x) (negative past the sonic closing) and the least theta-mean <c - x>
+(the tilt's own condition is that it stays positive), with x = xi + h beta at each angle. --mutate=nochart is the
+control: the chart's term omega x_theta dropped on the true chart's plan, as tilt_k2.py does; its logged margin has no
+chart term either, being the denominator the solver divides by.
+
+--selftest checks the logging on the stored M 320 state against runs that share only the state with it: the x-chart
+valley profile (REF_DIR/p1_D3.043150), the scipy DOP853 integration of the tilted segment (REF_DIR/p2/
+tilt_D3.043150.json) and tilt_k2's block (REF_DIR/k2/k2b_M320.json), with bars written in `selftest`. --mutate=idx
+reads x one plan point early, chart drops the chart term from the logged margin, rule makes the floor rule fire on any
+step; each makes the selftest exit 1.
+"""
+import argparse
+import json
+import os
+import subprocess
+import sys
+import time
+from decimal import Decimal, getcontext
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HP = os.path.dirname(HERE)
+sys.path.insert(0, HP)
+import numpy as np  # noqa: E402
+
+import lowD_dd  # noqa: E402
+from hpkernel.driver import dd_norm, load, make_solver, newton_solve, save, stalled  # noqa: E402
+from raw_out import FLAG, HELP, require_raw  # noqa: E402
+
+getcontext().prec = 50
+VALLEY = (0.01, 0.02)
+
+
+def tilt_chart(c_a, M, xa, A, kappa, iv=None):
+    """h and h' = dh/dtheta on the half grid theta_j = pi j / M, and the valley's index iv at x_a (tilt_k2.py's h:
+    h' = A (phi - <phi>), phi = exp(kappa (cos 2 (theta - theta_v) - 1)), h from h' by the spectral integral)"""
+    th = np.pi * np.arange(2 * M) / M
+    if iv is None:
+        iv = int(np.argmin(c_a - xa))
+    phi = np.exp(kappa * (np.cos(2 * (th - th[iv])) - 1))
+    hp_ = A * (phi - phi.mean())
+    k = np.fft.fftfreq(2 * M, d=1.0 / (2 * M))
+    k[M] = 0.0
+    hk = np.fft.fft(hp_)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        h = np.real(np.fft.ifft(np.where(k != 0, hk / (1j * k), 0.0)))
+    return h[:M], hp_[:M], iv
+
+
+def beta(xi, xa, xb):
+    s = (xi - xa) / (xb - xa)
+    return 16 * s * s * (1 - s) ** 2
+
+
+def profile(s, zh, zl, segs, b, M, h, hp_, chart=True, mutate=""):
+    """the tilted segment b along its plan, one Taylor step per call (hp/sonic_valley.py's `valley`): the margin
+    min(c - x + omega x_theta), min(c - x) and the least theta-mean of c - x over the plan points, with their xi, the
+    step count and the end state's largest difference from the next node (absolute, and relative to that node's
+    largest value as in tilt_k2.py). chart False drops omega x_theta from the margin (the control's denominator)."""
+    xs = segs[b]
+    xa, xb = xs[0], xs[-1]
+    omega = 2 * np.pi / float(zh[-1] + zl[-1])
+    o = 2 * M + 4 * M * b
+    sh, sl = np.array(zh[o:o + 4 * M]), np.array(zl[o:o + 4 * M])
+    out = dict(steps=len(xs) - 1, finite=True, margin_min=np.inf, gap_min=np.inf, mean_min=np.inf)
+    for j in range(len(xs)):
+        if j:
+            r = s.integrate(zh, zl, sh, sl, xs[j - 1:j + 1])
+            sh, sl = np.asarray(r[0]), np.asarray(r[1])
+        st = (sh + sl).reshape(4, M)
+        if not np.all(np.isfinite(st)):
+            out.update(finite=False)
+            break
+        xi = xs[j - 1] if mutate == "idx" and j else xs[j]
+        be = beta(xi, xa, xb)
+        d = st[3] - (xi + h * be)
+        mg = d + (omega * hp_ * be if chart else 0.0)
+        for key, v, at in (("margin", mg.min(), int(mg.argmin())), ("gap", d.min(), int(d.argmin())), ("mean", d.mean(), -1)):
+            if v < out[key + "_min"]:
+                out.update({key + "_min": float(v), key + "_xi": xi, key + "_theta_index": at})
+    if out["finite"]:
+        # hi and lo words apart: their float sum would hide a difference below 1e-16
+        diff = float(np.abs((sh - zh[o + 4 * M:o + 8 * M]) + (sl - zl[o + 4 * M:o + 8 * M])).max())
+        out.update(end_abs=diff, end_rel=diff / float(np.abs(zh[o + 4 * M:o + 8 * M]).max()))
+    else:
+        out.update(end_abs=float("inf"), end_rel=float("inf"))
+    for key in ("margin", "gap", "mean"):
+        if not out["finite"] or out[key + "_min"] == np.inf:
+            out[key + "_min"] = None
+    return out
+
+
+def at_floor(F_prev, F_now, accept, ratio):
+    """the residual floor: |F| below accept and the last step cut it by less than 1/ratio"""
+    return bool(F_now < accept and F_now > ratio * F_prev)
+
+
+def dec(hi, lo):
+    return Decimal(float(hi)) + Decimal(float(lo))
+
+
+def git_rev():
+    r = subprocess.run(["git", "-C", HERE, "rev-parse", "--short=8", "HEAD"], capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
+class Chart:
+    """the tilted solver of one state: kernel solver, chart h and h', plan, and the profile of a state"""
+
+    def __init__(self, zh, zl, meta, threads, A, kappa, mutate, tol_step, hmax, segs_t=None, iv=None, log=print):
+        self.M, self.nodes, self.D = int(meta["M"]), list(meta["nodes"]), float(meta["D"])
+        M = self.M
+        kfreeze, match_node = meta.get("kfreeze"), meta.get("match_node")
+        self.kt = int(meta.get("kt", 36))
+        self.kc = int(meta.get("kc", meta.get("kcs", 60)))
+        self.ks = int(meta.get("ks", 100))
+        self.kfreeze = None if kfreeze is None else int(kfreeze)
+        self.match_node = None if match_node is None else int(match_node)
+        segs = [list(g) for g in meta["segs"]]
+        self.b = max(range(len(self.nodes) - 1), key=lambda i: len(segs[i]))
+        self.xa, self.xb = self.nodes[self.b], self.nodes[self.b + 1]
+        if (self.xa, self.xb) != VALLEY:
+            raise SystemExit(f"the densest segment is [{self.xa}, {self.xb}], not the valley's {list(VALLEY)}")
+        o = 2 * M + 4 * M * self.b
+        c_a = np.asarray(zh[o + 3 * M:o + 4 * M]) + np.asarray(zl[o + 3 * M:o + 4 * M])
+        self.h, self.hp, self.iv = tilt_chart(c_a, M, self.xa, A, kappa, iv)
+        self.A, self.kappa, self.mutate = A, kappa, mutate
+        self.s = make_solver(self.D, M, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks, threads=threads,
+                             kfreeze=self.kfreeze, match_node=self.match_node)
+        self.set(0)
+        if segs_t is None:
+            self.s.set_segs(segs)
+            t0 = time.time()
+            plan = self.s.plan(zh, zl, tol_step, hmax)
+            segs_t = [list(g) for g in segs]
+            segs_t[self.b] = list(plan[self.b])
+            log(f"plan on the true chart: {len(segs[self.b]) - 1} steps in x -> {len(segs_t[self.b]) - 1} in xi "
+                f"({time.time() - t0:.0f} s)")
+        self.segs = [list(g) for g in segs_t]
+        self.s.set_segs(self.segs)
+        # the control runs the true chart's steps: planned on the mutated field the step size collapses (tilt_k2.py)
+        if mutate:
+            self.set(1)
+
+    def set(self, mutate):
+        z0 = np.zeros_like(self.h)
+        self.s.set_tilt(self.xa, self.xb, list(self.h), list(z0), list(self.hp), list(z0), mutate)
+
+    def profile(self, zh, zl, mutate=""):
+        return profile(self.s, zh, zl, self.segs, self.b, self.M, self.h, self.hp, chart=not self.mutate, mutate=mutate)
+
+    def F(self, zh, zl):
+        fh, fl = self.s.residual(zh, zl)
+        F = float(np.abs(np.asarray(fh) + np.asarray(fl)).max())
+        return F if np.isfinite(F) else float("inf")
+
+
+def solve(a):
+    state, outdir = a.state, a.out_dir
+    require_raw(os.path.join(outdir, "x"), allow=a.allow_unraw)
+    zh, zl, meta = load(state)
+    zh, zl = np.asarray(zh), np.asarray(zl)
+    M, D = int(meta["M"]), float(meta["D"])
+    base = f"{a.tag}{'_nochart' if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
+    path = lambda ext: os.path.join(outdir, base + ext)  # noqa: E731
+    os.makedirs(outdir, exist_ok=True)
+    logf = open(path(".log"), "a")
+
+    def log(msg):
+        line = f"{time.strftime('%H:%M:%S', time.gmtime())} {msg}"
+        print(line, flush=True)
+        logf.write(line + "\n")
+        logf.flush()
+
+    t0 = time.time()
+    fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate])
+    res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
+    Fs, rows, segs_t, iv = [], [], None, None
+    if res is not None:
+        zh, zl, mc = res
+        zh, zl = np.asarray(zh), np.asarray(zl)
+        Fs, segs_t, iv = mc["Fs"], mc["segs"], mc["iv"]
+        rows = [json.loads(ln) for ln in open(path(".jsonl")) if ln.strip()][:len(Fs)]
+        log(f"resuming from the checkpoint after {len(Fs) - 1} steps")
+    else:
+        for ext in (".jsonl",):
+            if os.path.exists(path(ext)):
+                os.replace(path(ext), path(ext) + ".old")
+    log(f"{base}: {state}, mutate {a.mutate or 'none'}, threads {a.threads}, hp rev {git_rev()}")
+    ch = Chart(zh, zl, meta, a.threads, a.A, a.kappa, 1 if a.mutate else 0, a.tol_step, a.hmax, segs_t, iv, log)
+    meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
+                  segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state))
+
+    def row(it, step=None):
+        t1 = time.time()
+        F = ch.F(zh, zl)
+        pr = ch.profile(zh, zl, a.sabotage)
+        r = dict(it=it, F=F, Delta=float(zh[-1]), Delta_str=str(dec(zh[-1], zl[-1])), Delta_lo=float(zl[-1]),
+                 **{k: v for k, v in pr.items() if k != "finite"}, finite=pr["finite"], wall_s=round(time.time() - t0, 1),
+                 rss_mb=lowD_dd.peak_rss_mb(), load=lowD_dd.load_avg())
+        if step:
+            r.update(step)
+        with open(path(".jsonl"), "a") as f:
+            f.write(json.dumps(r) + "\n")
+        fm = lambda v, f: "-" if v is None else format(v, f)  # noqa: E731
+        log(f"state {it}: |F| {F:.2e} Delta {zh[-1]:.16f} ({zl[-1]:+.2e}); {r['steps']} tilted steps, margin "
+            f"{fm(r['margin_min'], '.3e')}, min(c-x) {fm(r['gap_min'], '.3e')}, <c-x> {fm(r['mean_min'], '.4f')}, "
+            f"end rel {r['end_rel']:.2e} ({time.time() - t1:.0f} s)")
+        return r
+
+    if not rows:
+        r0 = row(0)
+        rows.append(r0)
+        Fs.append(r0["F"])
+    reason = None
+    lams = []
+    hist = []
+    while len(Fs) - 1 < a.it_max and reason is None:
+        k = len(Fs)
+        log(f"Newton call {k} of at most {a.it_max}")
+        try:
+            zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac="f64")
+        except Exception as e:  # the control's non-finite residual can end the kernel call
+            log(f"newton_solve raised {type(e).__name__}: {e}")
+            reason = f"raised {type(e).__name__}"
+            break
+        rec = h1[-1] if h1 else {}
+        hist += h1
+        if "failed" in rec:
+            reason = rec["failed"]
+            log(f"no step: {reason}")
+            break
+        changed = not (np.array_equal(zh2, zh) and np.array_equal(zl2, zl))
+        zh, zl = np.asarray(zh2), np.asarray(zl2)
+        step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve") if x in rec}
+        if "lam" not in rec:
+            reason = "tol"
+        if changed:
+            r = row(k, step)
+            rows.append(r)
+            Fs.append(r["F"])
+            save(path("_ckpt.npz"), zh, zl, dict(meta_c, Fs=Fs, it=k))
+        if reason:
+            break
+        lams.append(rec["lam"])
+        if at_floor(Fs[-2], Fs[-1], a.accept, a.floor_ratio):
+            reason = "floor"
+            log(f"|F| {Fs[-2]:.1e} -> {Fs[-1]:.1e}: below {a.accept:g} and cut by less than {1 / a.floor_ratio:g}: the "
+                "residual floor")
+        elif not Fs[-1] < a.tol and stalled(Fs[:-1], Fs[-1], a.stall, a.stall_factor):
+            reason = "stall"
+            log(f"|F| {Fs[-1 - a.stall]:.1e} -> {Fs[-1]:.1e} over {a.stall} accepted steps: a stall")
+        elif len(lams) >= 2 and max(lams[-2:]) <= a.stop_lam:
+            reason = "stop_lam"
+            log(f"two steps with line-search factors {lams[-2]:g}, {lams[-1]:g} <= {a.stop_lam:g}")
+    if reason is None:
+        reason = "it_max"
+    converged = reason in ("floor", "tol")
+    last = rows[-1]
+    res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, converged=converged,
+               reason=reason, Delta=last["Delta"], Delta_str=last["Delta_str"], F=last["F"], steps_taken=len(Fs) - 1,
+               steps_tilted=last["steps"], margin_min=min((r["margin_min"] for r in rows if r["margin_min"] is not None),
+                                                          default=None),
+               gap_min=min((r["gap_min"] for r in rows if r["gap_min"] is not None), default=None),
+               mean_min=min((r["mean_min"] for r in rows if r["mean_min"] is not None), default=None),
+               end_rel=last["end_rel"], F_start=Fs[0], Delta_start=rows[0]["Delta_str"], accept=a.accept,
+               floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
+               threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
+               rows=len(rows))
+    json.dump(res, open(path(".json"), "w"), indent=1)
+    save(path(".npz" if converged else "_fail.npz"), zh, zl, dict(meta_c, Delta=float(zh[-1])))
+    log(f"{base}: {reason}, converged {converged}, Delta {res['Delta_str']}, |F| {res['F']:.2e}, {res['steps_taken']} "
+        f"steps, {res['wall_s']:.0f} s")
+    return 0 if converged else 1
+
+
+def selftest(a):
+    """the logging against references that share only the state: bars written before the first run"""
+    ref = a.ref_dir
+    zh, zl, meta = load(a.state)
+    zh, zl = np.asarray(zh), np.asarray(zl)
+    if int(meta["M"]) != 320:
+        raise SystemExit("--selftest runs on the M 320 state of D 3.04315")
+    p1 = json.load(open(os.path.join(ref, "p1_D3.043150", "valley_fit.json")))
+    p2 = json.load(open(os.path.join(ref, "p2", "tilt_D3.043150.json")))
+    k2 = json.load(open(os.path.join(ref, "k2", "k2b_M320.json")))
+    rel = lambda x, y: abs(x - y) / abs(y)  # noqa: E731
+    checks = []
+
+    # h = 0, the stored x plan: the x chart's own valley profile (p1_valley_profile.py, 13235 steps)
+    t0 = time.time()
+    ch0 = Chart(zh, zl, meta, a.threads, 0.0, a.kappa, 0, 1e-30, 0.05, segs_t=[list(g) for g in meta["segs"]])
+    r0 = ch0.profile(zh, zl, a.mutate)
+    checks += [("h=0 steps", r0["steps"], p1["steps"], r0["steps"] == p1["steps"]),
+               ("h=0 min(c-x)", r0["gap_min"], p1["gap"], rel(r0["gap_min"], p1["gap"]) <= 1e-6),
+               ("h=0 least <c-x>", r0["mean_min"], p1["mean_c_minus_x_min_over_segment"],
+                rel(r0["mean_min"], p1["mean_c_minus_x_min_over_segment"]) <= 1e-9),
+               ("h=0 end |diff|", r0["end_abs"], p1["end_mismatch"], r0["end_abs"] <= 1e-19)]
+    print(f"h = 0 profile {time.time() - t0:.0f} s", flush=True)
+
+    # the tilt: scipy's DOP853 margin (p2) and tilt_k2's block
+    t0 = time.time()
+    ch = Chart(zh, zl, meta, a.threads, 1.45e-3, 5.5, 0, 1e-30, 0.05)
+    r = ch.profile(zh, zl, a.mutate)
+    chart = a.mutate != "chart"
+    if not chart:
+        r = profile(ch.s, zh, zl, ch.segs, ch.b, ch.M, ch.h, ch.hp, chart=False)
+    checks += [("tilted steps", r["steps"], k2["steps_tilted"], r["steps"] == k2["steps_tilted"]),
+               ("margin", r["margin_min"], p2["margin_min"], rel(r["margin_min"], p2["margin_min"]) <= 5e-2),
+               ("least <c-x>", r["mean_min"], p1["mean_c_minus_x_min_over_segment"],
+                rel(r["mean_min"], p1["mean_c_minus_x_min_over_segment"]) <= 1e-2),
+               ("end rel", r["end_rel"], k2["end_rel"], rel(r["end_rel"], k2["end_rel"]) <= 1e-3)]
+    print(f"tilted profile {time.time() - t0:.0f} s", flush=True)
+
+    # the floor rule (accept 1e-20, ratio 0.1) on planted |F| pairs: it stops below accept after a cut by less than
+    # 10 times, goes on after a cut by more than 10 times, and goes on above accept however small the cut
+    rule = (lambda f0, f1: True) if a.mutate == "rule" else (lambda f0, f1: at_floor(f0, f1, 1e-20, 0.1))
+    checks += [(f"rule: {f0:g} -> {f1:g} {'stops' if want else 'goes on'}", rule(f0, f1), want, rule(f0, f1) is want)
+               for f0, f1, want in ((1e-21, 6e-22, True), (1e-21, 1e-25, False), (1e-15, 1e-18, False), (1e-9, 6e-10, False))]
+    ok = all(c[3] for c in checks)
+    for name, got, want, good in checks:
+        print(f"{'ok  ' if good else 'FAIL'} {name}: {got} (reference {want})")
+    print("selftest", "passed" if ok else "FAILED", f"(mutate {a.mutate or 'none'})")
+    return 0 if ok else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("state")
+    ap.add_argument("out_dir", help="the output folder, or with --selftest the reference folder (I1153-mac)")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule")
+    ap.add_argument("--threads", type=int, default=10)
+    ap.add_argument("--tag", default="pilot")
+    ap.add_argument("--it_max", type=int, default=8)
+    ap.add_argument("--tol", type=float, default=1e-28)
+    ap.add_argument("--accept", type=float, default=1e-20)
+    ap.add_argument("--floor_ratio", type=float, default=0.1)
+    ap.add_argument("--stall", type=int, default=3)
+    ap.add_argument("--stall_factor", type=float, default=0.5)
+    ap.add_argument("--stop_lam", type=float, default=0.125)
+    ap.add_argument("--A", type=float, default=1.45e-3)
+    ap.add_argument("--kappa", type=float, default=5.5)
+    ap.add_argument("--tol_step", type=float, default=1e-30)
+    ap.add_argument("--hmax", type=float, default=0.05)
+    ap.add_argument("--no_resume", action="store_true")
+    ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
+    a = ap.parse_args()
+    a.ref_dir = a.out_dir
+    if a.selftest:
+        if a.mutate not in ("", "idx", "chart", "rule"):
+            ap.error("--selftest takes --mutate idx, chart or rule")
+        a.sabotage = a.mutate
+        sys.exit(selftest(a))
+    if a.mutate not in ("", "nochart"):
+        ap.error("--mutate takes nochart")
+    a.sabotage = ""
+    sys.exit(solve(a))
+
+
+if __name__ == "__main__":
+    main()
