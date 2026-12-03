@@ -302,6 +302,24 @@ the outward steps. The single-column test (`negn_qd.py cols`) found the W column
 every other block finite (`I1107-dh610/step3/qd/cols/`). Since 5b25f4fb, W = x_m2^kr U_kr, and stored states are
 converted on load.
 
+With W scaled so, C5 failed from both double-double starts (`I1107-dh610/step3/qd/`, amendments 13 and 14).
+- **n = −72.3.** Fresh Jacobians cut max|F| from 1.8e-3 to 2.2e-7. After that no damped step lowered it, and Δ
+  stalled 9.0e-4 above the series.
+- **n = −55.9.** Four Jacobians took max|F| only from 2.2e-3 to 1.7e-3.
+
+Two things were found:
+- **The c0 block's Jacobian columns are truncation-limited.** Their error falls 100× for each 10× smaller step, 2.2e-7
+  at a relative step of 1e-8. The other blocks are rounding-limited, at a residual noise of about 5e-24. A step of
+  1e-11 for that block (`--jstep_c0`) brings its error to about 7e-13, but the stall remained.
+- **Δ sits in the weakest directions.** At the stalled state Δ makes up much of the Jacobian's four weakest directions
+  (s/s_max 1e-17 to 1e-16). Along them the linear model asks for 3e-4 to 2e-2, while the residual lies almost entirely
+  in the strong subspace.
+
+The homotopy in x_m2 does not remove this: raising the matching point changes how strongly the selection shows, not
+how far along the family the root is. The family is curved, so the full step along it raises the strong rows at second
+order even when it is right. Since 7159e935, such a step is followed by chord corrections in the strong subspace before
+it is judged (`--soc`), checked on a planted curved problem (`chordtest --nonlinear`).
+
 [^ds]: C. Domb and M. F. Sykes, Proc. R. Soc. A 240, 214 (1957), doi:10.1098/rspa.1957.0078.
 [^hlb]: Y. Hida, X. S. Li and D. H. Bailey, Algorithms for quad-double precision floating point arithmetic, Proc. 15th
     IEEE Symposium on Computer Arithmetic (ARITH-15, 2001), pp. 155–162, doi:10.1109/ARITH.2001.930115.
