@@ -1124,8 +1124,15 @@ the step sizes change.
 
 | run | steps (ray, arc, real) | time | final radius |
 |---|---|---|---|
-| point at x̂ | 303, 322, 47 | 285 s | state 1.8×10⁻¹⁶ |
+| point at x̂ | 303, 322, 47 | 285 s | state 1.7×10⁻¹⁶ |
 | box over X, variational columns | 303, 322, 47 | 333 s | state set 5.2×10⁻¹⁰ |
+
+The point's final state radius is 1.687×10⁻¹⁶ at the head (`lemma6_path.py point` and `b7_adjoint.py point` alike,
+217 s on one i7-8700 core). The stored `lemma6_path_point.json` and `b7_box_point.json` have 1.797×10⁻¹⁶ and were made
+on another machine. The code before `1f88b37a` (which sends the QR and the inverse through flint, #1159) gives
+1.813×10⁻¹⁶ on the i7-8700, so a platform difference precedes that change; `1f88b37a` gives 1.687×10⁻¹⁶ and `6fa05d32`
+moves the tenth digit. With `DETLA_LA=numpy` the head gives 1.81×10⁻¹⁶. The cause of the first difference is not
+found. `b7_box_point.json` is regenerated at the head; `lemma6_path_point.json` is not.
 
 J_D(x̂) = 1.0547397×10⁻¹² − 3.4904294×10⁻¹²i (radius 6×10⁻¹⁷), the same as on the upper path (§9.3) to the digits shown there.
 The Krawczyk test of §5.1 passes: K(X) ⊂ int X with margins 8.570×10⁻¹⁰ and 9.712×10⁻¹⁰. J(X) also encloses the
