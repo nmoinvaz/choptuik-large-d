@@ -176,6 +176,7 @@ def probe_exact():
 
 
 def main():
+    sys.stdout.reconfigure(newline="\n")            # LF on Windows too, so that outputs diff across platforms
     if "--exact" in sys.argv:
         import flint
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, exact arguments")
