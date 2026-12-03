@@ -36,8 +36,8 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
     python3 lemma6_jump_M.py --centre-selftest       the centre guard on the stored box files, with its controls
         --check-centre stops after the centre guard (exit 0: accepted, 1: refused)
     python3 lemma6_jump_M.py --M=3 --pilot=1e-10 [--xi1=0.2] [--rho=0.2] [--save-B=b.json | --load-B=b.json]
-        --save-B stores the backward enclosure B (and the final state box); --load-B reuses it, for the mutations that
-        change only the post-processing (partial, coords)
+        --save-B stores the backward enclosure B (and the final state box) and the Lohner order; --load-B reuses it, for
+        the mutations that change only the post-processing (partial, coords), and refuses a B that records no order
     mutations: --mutate=swap    y- = conj(y+) without the reflection mu -> -mu: must fail
                --mutate=partial only J_{D,1} = 0 assumed (psi_{D,+-3} free): G_slow is not square, must fail
                --mutate=coords  (1 - i mu w) in the change of variables at xi_a: at M = 1 not caught (second order,
@@ -257,10 +257,13 @@ def main():
             with open(opts["load-B"]) as fh:
                 sb = json.load(fh)
             assert sb["M"] == M and sb["xi1"] == xi1 and sb["xia"] == xia and mutate != "swap"
-            # the order the saved B was made with (files saved since #1155 carry it): an LOHNER_ORDER that differs from it
-            # would label the output with an order that did not make B
+            # files saved since #1155 carry the order that made B: without it the output would go unlabeled, and an
+            # LOHNER_ORDER that differs from it would label the output with an order that did not make B
             border = sb.get("lohner_order")
-            if border is not None and "LOHNER_ORDER" in os.environ and lohner_order() != border:
+            if border is None:
+                print("the saved B records no Lohner order (saved before #1155): refused; save it again with --save-B")
+                return 1
+            if "LOHNER_ORDER" in os.environ and lohner_order() != border:
                 print(f"LOHNER_ORDER = {lohner_order()} differs from the order {border} that made the saved B: refused")
                 return 1
             V = acb_mat([[parse(sb["B"][i][j]) for j in range(nd)] for i in range(nd)])

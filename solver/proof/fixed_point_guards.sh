@@ -96,6 +96,7 @@ EOF
     J="$PY lemma6_jump_M.py --M=5 --box=$RAW/I103-macm3/A_M2_6a_M5_sub1e-18.json --x=$P5 --rp=0.08 --k=20"
     LOHNER_ORDER=24 expect 0 "4 --load-B, B made at order 24, LOHNER_ORDER = 24" $J --load-B=$D/B_order24.json
     LOHNER_ORDER=24 expect 1 "4 mutation: B made at order 20, LOHNER_ORDER = 24 (refused)" $J --load-B=$D/B_order20.json
+    expect_out 1 "4 mutation: B without lohner_order (refused)" "records no Lohner order" $J --load-B=$B184
 else
     echo "4 --load-B controls (2): SKIPPED, $B184 or $BOX103 is missing (clone the raw-data repository, or set RAW)"
     skipped=2
