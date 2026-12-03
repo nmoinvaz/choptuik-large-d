@@ -14,6 +14,9 @@ r′ = A∫₀ᵗ G(k + r) with A = e^{−nψ}U⁻¹𝓠Y and G = e^{nψ}Y⁻¹�
   ‖r(t)‖ ≤ ‖k‖(e^{Kt} − 1), K = αβT^(1−ρ)/(n/2 + a + 1), by `gronwall_history`.
 - `lemmaB6P_full`: the system holds exactly, U is a fundamental solution with t^{−𝓣₀}U = I + O(t^(1−ρ)), and
   ‖r‖ ≤ C‖k‖/n, ‖v‖ ≤ Ce^{nψ}t‖k‖/n, with one C for every n ≥ 1, k and 𝓣₁, 𝓠, 𝓡, 𝓢 within B.
+
+Control, a false statement proved false: `control_frobenius_order`, U = t^{𝓣₀}(I + O(t)) for 𝓣₀ = diag(0, ρ),
+𝓣₁ = E₂₁; `frobenius_order_attained` shows the same system meets the order t^(1−ρ).
 -/
 
 open Real Set MeasureTheory
@@ -404,5 +407,112 @@ theorem lemmaB6P_full {μ : ι → ℂ} {P : ι → V →L[ℂ] V} (hP : ∀ i j
       _ = (C1 + Cr + Cv) * Real.exp (n * psi t) * t * ‖k‖ / n := by ring
 
 end full
+
+/-! ## Controls -/
+
+section controls
+
+open Filter Topology
+
+/-- The order t^(1−ρ) of `lemmaB6P_full` cannot be raised to t. For 𝓣₀ = diag(0, ρ) and 𝓣₁ = E₂₁, a column (u₁, u₂)
+of a solution of tU′ = (𝓣₀ + t𝓣₁)U has u₁ = c and t^(−ρ)u₂ = ct^(1−ρ)/(1 − ρ) + const, so no solution has
+t^(−𝓣₀)U = I + O(t) in its first column once 0 < ρ < 1. -/
+theorem control_frobenius_order {ρ T : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ < 1) (hT : 0 < T) :
+    ¬ ∃ (u₁ u₂ : ℝ → ℝ) (C : ℝ), (∀ t ∈ Ioo 0 T, HasDerivAt u₁ 0 t ∧
+        HasDerivAt u₂ (t⁻¹ * (ρ * u₂ t + t * u₁ t)) t) ∧
+      ∀ t ∈ Ioo 0 T, |u₁ t - 1| ≤ C * t ∧ |t ^ (-ρ) * u₂ t| ≤ C * t := by
+  rintro ⟨u₁, u₂, C, hd, hb⟩
+  have hT2 : T / 2 ∈ Ioo 0 T := ⟨by linarith, by linarith⟩
+  have hc : ∀ t ∈ Ioo 0 T, u₁ t = u₁ (T / 2) := fun t ht =>
+    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
+      (fun s hs => (hd s hs).1.differentiableAt.differentiableWithinAt)
+      (fun s hs => (hd s hs).1.deriv) ht hT2
+  set c := u₁ (T / 2) with hcdef
+  have h1ρ : 0 < 1 - ρ := by linarith
+  -- g = t^(−ρ)u₂ − ct^(1−ρ)/(1 − ρ) has derivative 0 on (0, T).
+  set g : ℝ → ℝ := fun t => t ^ (-ρ) * u₂ t - c * t ^ (1 - ρ) / (1 - ρ) with hg
+  have hgd : ∀ t ∈ Ioo 0 T, HasDerivAt g 0 t := by
+    intro t ht
+    have ht0 : t ≠ 0 := ht.1.ne'
+    have hp := Real.hasDerivAt_rpow_const (p := -ρ) (Or.inl ht0)
+    have hq := Real.hasDerivAt_rpow_const (p := 1 - ρ) (Or.inl ht0)
+    have h := (hp.mul (hd t ht).2).sub ((hq.const_mul c).div_const (1 - ρ))
+    convert h using 1
+    rw [hc t ht, Real.rpow_sub_one ht0, show 1 - ρ - 1 = -ρ by ring]
+    field_simp
+    ring
+  have hgc : ∀ t ∈ Ioo 0 T, g t = g (t / 2) := fun t ht =>
+    isOpen_Ioo.is_const_of_deriv_eq_zero isPreconnected_Ioo
+      (fun s hs => (hgd s hs).differentiableAt.differentiableWithinAt)
+      (fun s hs => (hgd s hs).deriv) ht ⟨by linarith [ht.1], by linarith [ht.1, ht.2]⟩
+  -- k = (1 − 2^(−(1−ρ)))/(1 − ρ) > 0, and |c|t^(1−ρ)k ≤ (3/2)Ct.
+  set d : ℝ := (2 : ℝ) ^ (1 - ρ) with hd_def
+  have hd1 : 1 < d := Real.one_lt_rpow (by norm_num) h1ρ
+  set k : ℝ := (1 - 1 / d) / (1 - ρ) with hk_def
+  have hk : 0 < k := div_pos (by rw [sub_pos, div_lt_one (by linarith)]; exact hd1) h1ρ
+  have hkey : ∀ t ∈ Ioo 0 T, |c - 1| + |c| * k ≤ C * t + 3 / 2 * C * t ^ ρ := by
+    intro t ht
+    have ht2 : t / 2 ∈ Ioo 0 T := ⟨by linarith [ht.1], by linarith [ht.1, ht.2]⟩
+    have h1 : |c - 1| ≤ C * t := by rw [← hc t ht]; exact (hb t ht).1
+    have hw := hgc t ht
+    simp only [hg] at hw
+    have hsplit : (t / 2) ^ (1 - ρ) = t ^ (1 - ρ) / d := Real.div_rpow ht.1.le (by norm_num) _
+    have hdiff : t ^ (-ρ) * u₂ t - (t / 2) ^ (-ρ) * u₂ (t / 2) = c * t ^ (1 - ρ) * k := by
+      rw [hsplit] at hw
+      have hd0 : d ≠ 0 := by linarith
+      have hρ' : 1 - ρ ≠ 0 := h1ρ.ne'
+      rw [hk_def]
+      field_simp at hw ⊢
+      linarith
+    have hb1 := (hb t ht).2
+    have hb2 := (hb (t / 2) ht2).2
+    have htp : 0 < t ^ (1 - ρ) := Real.rpow_pos_of_pos ht.1 _
+    have hsplit2 : t = t ^ (1 - ρ) * t ^ ρ := by
+      rw [← Real.rpow_add ht.1, show 1 - ρ + ρ = 1 by ring, Real.rpow_one]
+    have h2 : t ^ (1 - ρ) * (|c| * k) ≤ t ^ (1 - ρ) * (3 / 2 * C * t ^ ρ) := by
+      calc t ^ (1 - ρ) * (|c| * k) = |c * t ^ (1 - ρ) * k| := by
+            rw [abs_mul, abs_mul, abs_of_pos htp, abs_of_pos hk]; ring
+        _ = |t ^ (-ρ) * u₂ t - (t / 2) ^ (-ρ) * u₂ (t / 2)| := by rw [hdiff]
+        _ ≤ |t ^ (-ρ) * u₂ t| + |(t / 2) ^ (-ρ) * u₂ (t / 2)| := abs_sub _ _
+        _ ≤ C * t + C * (t / 2) := add_le_add hb1 hb2
+        _ = 3 / 2 * C * (t ^ (1 - ρ) * t ^ ρ) := by rw [← hsplit2]; ring
+        _ = t ^ (1 - ρ) * (3 / 2 * C * t ^ ρ) := by ring
+    have h3 := le_of_mul_le_mul_left h2 htp
+    linarith
+  -- The right side tends to 0 as t → 0⁺, so |c − 1| + |c|k ≤ 0, which forces both c = 1 and c = 0.
+  have hlim : Tendsto (fun t : ℝ => C * t + 3 / 2 * C * t ^ ρ) (𝓝[>] 0) (𝓝 0) := by
+    have hcont : ContinuousAt (fun t : ℝ => C * t + 3 / 2 * C * t ^ ρ) 0 :=
+      (continuousAt_const.mul continuousAt_id).add
+        (continuousAt_const.mul (Real.continuousAt_rpow_const 0 ρ (Or.inr hρ0.le)))
+    convert hcont.tendsto.mono_left nhdsWithin_le_nhds using 2
+    simp [Real.zero_rpow hρ0.ne']
+  have hle : |c - 1| + |c| * k ≤ 0 :=
+    ge_of_tendsto hlim (by filter_upwards [Ioo_mem_nhdsGT hT] with t ht using hkey t ht)
+  have hck : |c| * k = 0 := le_antisymm (by linarith [abs_nonneg (c - 1)]) (mul_nonneg (abs_nonneg c) hk.le)
+  rcases mul_eq_zero.1 hck with h | h
+  · rw [abs_eq_zero] at h
+    rw [h] at hle
+    norm_num at hle
+  · linarith
+
+/-- The order t^(1−ρ) is attained: u₁ = 1, u₂ = t/(1 − ρ) solves the system of `control_frobenius_order` with
+t^(−ρ)u₂ = t^(1−ρ)/(1 − ρ), so that control fails on the order alone. -/
+theorem frobenius_order_attained {ρ T : ℝ} (hρ1 : ρ < 1) :
+    ∃ (u₁ u₂ : ℝ → ℝ) (C : ℝ), (∀ t ∈ Ioo 0 T, HasDerivAt u₁ 0 t ∧
+        HasDerivAt u₂ (t⁻¹ * (ρ * u₂ t + t * u₁ t)) t) ∧
+      ∀ t ∈ Ioo 0 T, |u₁ t - 1| ≤ C * t ^ (1 - ρ) ∧ |t ^ (-ρ) * u₂ t| ≤ C * t ^ (1 - ρ) := by
+  have h1ρ : 0 < 1 - ρ := by linarith
+  refine ⟨fun _ => 1, fun t => t / (1 - ρ), 1 / (1 - ρ), fun t ht => ⟨hasDerivAt_const t 1, ?_⟩, fun t ht => ⟨?_, ?_⟩⟩
+  · convert (hasDerivAt_id' t).div_const (1 - ρ) using 1
+    show t⁻¹ * (ρ * (t / (1 - ρ)) + t * 1) = 1 / (1 - ρ)
+    field_simp [ht.1.ne', h1ρ.ne']
+    ring
+  · simp only [sub_self, abs_zero]
+    exact mul_nonneg (by positivity) (Real.rpow_nonneg ht.1.le _)
+  · rw [mul_div_assoc', ← Real.rpow_add_one ht.1.ne', show -ρ + 1 = 1 - ρ by ring,
+      abs_of_nonneg (div_nonneg (Real.rpow_nonneg ht.1.le _) h1ρ.le)]
+    rw [div_eq_mul_inv, one_div, mul_comm]
+
+end controls
 
 end DSS.LemmaB6PSolve
