@@ -22,6 +22,7 @@ import DSS.Proposition1
 import DSS.Proposition1Proj
 import DSS.Proposition2
 import DSS.Proposition2Connection
+import DSS.Proposition2Gauss
 import DSS.Proposition2Selection
 import DSS.Proposition3
 import DSS.Proposition3Cons
