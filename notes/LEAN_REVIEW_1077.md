@@ -74,7 +74,7 @@ Severity is one of *error*, *needs change*, *minor*. There is no *error*.
    | M5cert | 0.0037, 0.0017, 0.1110, 0.1111, 0.0885, 0.0886 | 2.017, then unchanged | ×4.95×10⁵ |
 
    M5certWide passes the threshold by a factor 2. One minus the clean rows are the margins that A_certify.md, A_M.md
-   and A_M2.md quote (0.994, 0.997, 0.778, 0.778 at M = 3), so the Lean test and the Python tests agree to the digits
+   and A_M2.md quote (0.995, 0.997, 0.778, 0.778 at M = 3), so the Lean test and the Python tests agree to the digits
    shown.
 
 7. **"Its logic and its arithmetic no longer rest on Python" is overstated for M = 3 and 5** (*needs change*:
