@@ -113,15 +113,18 @@ def cases(folder):
 
 
 def arb_rows(folder):
+    """One row per arb run, with the f64 kappa_w of the same stored state (ensemble.jsonl) and their relative difference."""
     out = []
+    f64 = {r["state"]: r["kappa_w"] for r in load(folder, "ensemble.jsonl") if not r.get("mutate")}
     for r in load(folder, "arb.jsonl"):
         if r.get("mutate"):
             continue
         at2 = r.get("at_prec2")
+        f = f64.get(r["state"])
         out.append(dict(D=r["D"], grid=f"{r['grid'][0]}x{r['grid'][1]}", L=r["L"], state=r["state"], prec="/".join(map(str, r["prec"])),
                         kappa_w=r["kappa_w"], residual_w=r.get("residual_w"), err_bound=r.get("kappa_w_err_bound"),
                         kappa_w_prec2=at2["kappa_w"] if at2 else None, agreement=r.get("precision_agreement"),
-                        resolved=r.get("resolved"), kappa_2=r.get("kappa_2")))
+                        resolved=r.get("resolved"), kappa_w_f64=f, arb_over_f64=r["kappa_w"] / f - 1 if f else None))
     return sorted(out, key=lambda c: (c["D"], c["L"], c["prec"]))
 
 
@@ -145,7 +148,7 @@ def ens_table(folder):
                  resolved=x.get("resolved")) for (D, grid), e in sorted(ens.items()) for x in e]
 
 
-def tables(rows, arb):
+def tables(rows, arb, folder):
     print("| D | grid | state | RT residual | norm J_w | norm J^-1_w | kappa_w | kappa_1 | kappa_2 | #91 kappa_2 | perturb change | sens ratios |")
     print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     for c in rows:
@@ -154,11 +157,17 @@ def tables(rows, arb):
               f"{c['kappa_w']:.4g} | {c['kappa_1']:.4g} | {c['kappa_2']:.4g} | {g(c['kappa_2_91'])} | {g(c['kappa_w_perturb_change'], '%.1e')} | {sens} |")
     if arb:
         print()
-        print("| D | grid | bits | kappa_w (arb) | residual | error bound | at second precision | agreement | resolved |")
-        print("|---|---|---|---|---|---|---|---|---|")
+        print("| D | state | bits | kappa_w (arb) | kappa_w (f64) | arb / f64 - 1 | residual | error bound | at second precision | agreement | resolved |")
+        print("|---|---|---|---|---|---|---|---|---|---|---|")
         for a in arb:
-            print(f"| {a['D']:.4f} | {a['grid']} | {a['prec']} | {a['kappa_w']:.6g} | {g(a['residual_w'], '%.1e')} | {g(a['err_bound'], '%.1e')} | "
-                  f"{g(a['kappa_w_prec2'], '%.6g')} | {g(a['agreement'], '%.1e')} | {g(a['resolved'])} |")
+            print(f"| {a['D']:.4f} | {a['state']} | {a['prec']} | {a['kappa_w']:.6g} | {g(a['kappa_w_f64'], '%.6g')} | {g(a['arb_over_f64'], '%.2e')} | "
+                  f"{g(a['residual_w'], '%.1e')} | {g(a['err_bound'], '%.1e')} | {g(a['kappa_w_prec2'], '%.6g')} | "
+                  f"{g(a['agreement'], '%.1e')} | {g(a['resolved'])} |")
+        # control: the comparison must fail between realizations of different maps
+        base = next((a for a in arb if a["state"] == "D20_24x21_v1.npz"), None)
+        other = {r["state"]: r["kappa_w"] for r in load(folder, "ensemble.jsonl")}.get("D20_24x21_v4.npz")
+        if base and other:
+            print(f"control: D20_24x21_v1 arb against D20_24x21_v4 f64: {base['kappa_w'] / other - 1:.3f} (must exceed 1e-3 in size)")
 
 
 def git_rev():
@@ -233,7 +242,7 @@ def main():
     rows, arb = cases(folder), arb_rows(folder)
     if not rows:
         sys.exit(f"no f64 records in {folder}")
-    tables(rows, arb)
+    tables(rows, arb, folder)
     ens = ens_table(folder)
     with open(os.path.join(folder, "kappa_w.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
