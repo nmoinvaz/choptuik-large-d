@@ -168,7 +168,7 @@ def start_data(M, p, dirs, box=False):
         m = M + 1
         cols = [[sum((acb(dv[i]) * ders[i][k] for i in range(m)), acb(0)) for k in range(len(vals_c))] for dv in dirs]
         wcol = [W0 * dv[1] for dv in dirs]
-        info = {"start": f"fixed_point_M.start_data_M (rigorous given that lemma; {src}, sha256 {sha}), arg {ARG[M]}, "
+        info = {"start": f"fixed_point_M.start_data_M (rigorous given that lemma; {os.path.basename(src)}, sha256 {sha}), arg {ARG[M]}, "
                          f"diag splitting", "eta": float(eta_c[0].upper()), "eta_der": float(eta_x[1].upper()),
                 "rigorous": True, "fpm_sha256": sha}
         return vals_c, cols, wcol, info
