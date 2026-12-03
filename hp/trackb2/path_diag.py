@@ -2,7 +2,9 @@
 every path step logged (its end point, the largest |y|, its Newton iterations) and the first failure caught.
 
     python3 path_diag.py --start=START.json [--xi1=0.10] [--real=1] [--K0=80] [--rc=R] [--eta=0.15] [--k=20]
-        [--trace=1] [--go_on=1]
+        [--trace=1] [--go_on=1] [--tp=1]
+
+--tp=1 takes path_tp's Taylor-series starts (PLAN_STORED.md amendment 1) in place of path.run's.
 
 --real=0 runs T2's manufactured problem at its X* instead, the reference whose path is known to work.
 """
@@ -12,6 +14,7 @@ import sys
 from flint import acb, arb
 
 import path as PA
+import path_tp as TP
 import t2_core as C
 
 
@@ -174,6 +177,7 @@ def main():
         trace(pb, model, Cs)
         return
     PA.ho_step = step
+    TP.use(o.get("tp", "0") == "1")
     try:
         F, s = pb.rows(X)
     except Exception as e:
