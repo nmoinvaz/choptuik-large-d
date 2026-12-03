@@ -29,7 +29,8 @@ started with 'spawn', so this runs the same way on Windows; keep calls under an 
                              [--fit-logs N [--fit-logs-from K0] [--fit-log-lambda L]]
                              [--out FILE]
         writes sigF_w<wf>_K<K>_J<J>.json (or FILE), same keys as amp_flint.py (plus 'procs', 'seconds', 'timing',
-        'order_times', 'sigma_rad'; with --fit phys also 'sigma_err', 'fit_info', 'mf', 'fit_step', 'phys_prec')
+        'order_times', 'sigma_rad'; with --fit phys also 'sigma_err', 'fit_info', 'mf', 'fit_step', 'phys_prec',
+        'fit_S' (every Mf's S and residual of every fit), 'fit_floor_log2', 'fit_at_floor')
 
 4. The fit basis (--fit phys; the default 'legacy' keeps amp_flint.py's basis and its results).  At order k harmonic nu
    contains, besides its own family (exponent g_nu), every family nu' with |nu'| <= k: products of the fast mode with
@@ -40,7 +41,10 @@ started with 'spawn', so this runs the same way on Windows; keep calls under an 
    was wrong by 1e-5, and from there sigma_7, sigma_8 blew up.  'phys' fits the main family (M terms) and every family
    nu' (odd, |nu'| <= k, nu' != nu) with Mf terms 1/j^1..1/j^Mf each, for Mf = LO..HI (one normal matrix at
    --phys-prec bits serves all Mf as prefixes), and takes S at the Mf where it changes least from Mf - 1; that change is
-   the error estimate ('fit_info', 'sigma_err').  Use prec 640: the data's noise floor is then ~1e-187 relative
+   the error estimate ('fit_info', 'sigma_err'); S, the residual and its log2 at every Mf go to 'fit_S'.  When the
+   residual falls at no Mf because it is at the data's noise floor (2^-(prec - 20); at 1280 bits the float residual
+   underflows to 0.0), the err is the smallest step at the floor instead of inf, and the key is in 'fit_at_floor'
+   (pick_plateau; #421).  Use prec 640: the data's noise floor is then ~1e-187 relative
    (~1e-90 at prec 320), which the high-Mf fits need.  The fits for nu = 3..k at one order run in parallel on the
    workers.  --fit-step S uses every S-th j (the basis has 13 + k*HI columns; keep the rows (J - 2J/5)/S above that).
    The 'fit resid' printed in legacy mode is now computed on midpoints; before, it was dominated by the radii of y,
@@ -65,6 +69,7 @@ For K >= 13 use --fit phys with prec 640 (see the docstring of fit_phys); the le
 import sys
 import os
 import json
+import math
 import time
 import pickle
 import multiprocessing as mpr
@@ -143,7 +148,9 @@ def fit_phys(wmid, nu, k, jlo, J, M, mf_lo, mf_hi, step, fit_prec, logs, ys):
     1/(j+g0-1)...(j+g0-m)) plus every family nu' (odd, |nu'| <= k, nu' != nu), each with Mf terms
     Gamma(j+g')/Gamma(j+g0) / ((j+g'-1)...(j+g'-m)), m = 1..Mf. Columns are ordered by level m, so the bases for
     Mf = mf_lo..mf_hi are prefixes of one matrix: one normal matrix N = A^H A (at fit_prec, on midpoints) serves them all.
-    Returns [(Mf, S, relative residual)] with S = the coefficient of the constant column (the multiplier).
+    Returns [(Mf, S, relative residual, log2 of it)] with S = the coefficient of the constant column (the multiplier).
+    The float residual underflows to 0.0 below 5e-324 (at 1280 bits the data's own noise floor, 2^-1280 = 1e-385, is
+    there); the log2 does not (-inf only for an exactly zero residual), and pick_plateau compares it with the floor.
     logs > 0 (--fit-logs): ln^L j times the main family's 1 + M terms, L = 1..logs, as further fixed columns after the
     main family, for a sequence R_j = c ln j + S + O(1/j) (a truncated model's first truncated order, #1016); then S
     is returned as (S, c) with c the coefficient of ln j. logs = 0 is the basis above, unchanged."""
@@ -202,30 +209,80 @@ def fit_phys(wmid, nu, k, jlo, J, M, mf_lo, mf_hi, step, fit_prec, logs, ys):
             # |A c - y|^2 = |y|^2 - Re(c^H b) at the least-squares solution (fit_prec carries the cancellation)
             cb = sum((c[l, 0].conjugate() * b[l, 0] for l in range(p)), acb(0))
             r2 = (ny2 - cb.real).mid()
-            rel = float((abs(r2) / ny2).sqrt().mid()) if ny2 != 0 else float("nan")
+            relb = (abs(r2) / ny2).sqrt() if ny2 != 0 else None
+            rel = float(relb.mid()) if relb is not None else float("nan")
+            lrel = _log2(relb)
             S = (c[0, 0] / sc[0]).mid()
             if logs:                                     # (S, c_1, ..., c_N): the coefficients of ln^L(j / lambda)
                 S = (S,) + tuple((c[M + 1 + (L - 1) * (M + 1), 0] / sc[M + 1 + (L - 1) * (M + 1)]).mid()
                                  for L in range(1, logs + 1))
-            out.append((Mf, S, rel))
+            out.append((Mf, S, rel, lrel))
         return out
     finally:
         ctx.prec = p0
 
 
-def pick_plateau(res):
-    """choose among [(Mf, S, resid)] the Mf where S changes least from Mf - 1 (and the residual still falls);
-    returns (Mf, S, err = |S(Mf) - S(Mf-1)|, resid)"""
+# Relative-residual floor of data computed at prec bits: about 2^-(prec - 20) (docstring item 4: 1e-187 at 640 bits,
+# 1e-90 at 320).
+FLOOR_BITS = 20
+
+
+def floor_log2(prec):
+    """log2 of the relative residual below which a fit of data computed at prec bits cannot be told from an exact one"""
+    return -(prec - FLOOR_BITS)
+
+
+def _log2(x):
+    """log2 of a nonnegative arb as a float (-inf for 0, nan for None); the float of x itself underflows below 5e-324"""
+    if x is None:
+        return float("nan")
+    if x == 0:
+        return float("-inf")
+    return float((x.log() / arb(2).log()).mid())
+
+
+def _mult(S):
+    return S[0] if isinstance(S, tuple) else S
+
+
+def pick_plateau(res, floor=None):
+    """choose among [(Mf, S, resid[, log2 resid])] the Mf where S changes least from Mf - 1 while the residual still
+    falls; returns (Mf, S, err = |S(Mf) - S(Mf-1)|, resid, at_floor).
+
+    Fallback (the fix of #421): when no pair has a falling residual, the pairs whose residual is at or below floor (a
+    log2, from floor_log2) count as plateaus, because a fit that is at the data's noise floor cannot fall further. err
+    is then the smallest |S(Mf) - S(Mf - 1)| over them, and at_floor is True. A fit with a residual above floor that
+    does not fall anywhere still returns err = inf (no plateau). The fallback never touches a fit that has a falling
+    pair, so every err that was finite stays the same bit for bit.
+    The err is a spread of S over Mf (an estimator range), not an enclosure. The steps at the floor are compared as
+    arb balls, so the smallest is found even where it underflows as a float (below 5e-324 err is stored as 0.0; the
+    per-Mf S in 'fit_S' give it exactly)."""
+    def step(a, b):
+        return float(abs(_mult(b[1]) - _mult(a[1])).mid())
+
+    def lg(t):                                   # old 3-tuples: from the float residual
+        if len(t) > 3:
+            return t[3]
+        return float("-inf") if t[2] == 0 else (float("nan") if t[2] != t[2] else math.log2(t[2]))
+
     best = None
-    for (m0, S0, r0), (m1, S1, r1) in zip(res, res[1:]):
-        if not (r1 < r0):
+    for a, b in zip(res, res[1:]):
+        if not (b[2] < a[2]):
             continue
-        d = float(abs((S1[0] if isinstance(S1, tuple) else S1) - (S0[0] if isinstance(S0, tuple) else S0)).mid())
+        d = step(a, b)
         if best is None or d < best[2]:
-            best = (m1, S1, d, r1)
+            best = (b[0], b[1], d, b[2], False)
+    if best is None and floor is not None:
+        bd = None
+        for a, b in zip(res, res[1:]):
+            if not (lg(b) <= floor):
+                continue
+            d = abs(_mult(b[1]) - _mult(a[1])).mid()      # an arb: the steps at the floor underflow as floats
+            if bd is None or d < bd:
+                bd, best = d, (b[0], b[1], float(d), b[2], True)
     if best is None:
-        m, S, r = res[-1]
-        best = (m, S, float("inf"), r)
+        m, S, r = res[-1][:3]
+        best = (m, S, float("inf"), r, False)
     return best
 
 
@@ -239,8 +296,8 @@ def _worker(conn, prec):
             _, args, yblob = msg
             ys = _de_rows(yblob)[0]
             res = fit_phys(*args, ys)
-            conn.send_bytes(pickle.dumps([(m, _ser_rows([list(S) if isinstance(S, tuple) else [S]]), r) for m, S, r in res],
-                                         protocol=pickle.HIGHEST_PROTOCOL))
+            conn.send_bytes(pickle.dumps([(m, _ser_rows([list(S) if isinstance(S, tuple) else [S]]), r, lr)
+                                          for m, S, r, lr in res], protocol=pickle.HIGHEST_PROTOCOL))
             ctx.prec = prec
         elif op == "put":
             for key, blob in msg[1]:
@@ -299,6 +356,8 @@ class AmpPar(Amp):
         self.fit_prec = fit_prec or max(1024, 3 * prec)
         self.phys_prec = self.phys_prec or max(1600, 3 * prec)
         self.fit_info = {}                    # "k_nu" -> (Mf chosen, err estimate of S, relative residual)
+        self.fit_S = {}                       # "k_nu" -> [(Mf, S, relative residual, its log2)] for every Mf of the fit
+        self.fit_at_floor = []                # keys whose err comes from pairs at the residual floor (no falling pair)
         self.workers = []
         self.ctab = {}                      # compressed finished tables, keyed (name, order)
         self.fit_cache = {}
@@ -574,19 +633,23 @@ class AmpPar(Amp):
                                                  protocol=pickle.HIGHEST_PROTOCOL))
                 for (p, conn), nu in zip(self.workers, batch):
                     out = pickle.loads(conn.recv_bytes())
-                    res[nu] = [(m, (lambda row: row[0] if len(row) == 1 else tuple(row))(_de_rows(Sb)[0]), r)
-                               for m, Sb, r in out]
+                    res[nu] = [(m, (lambda row: row[0] if len(row) == 1 else tuple(row))(_de_rows(Sb)[0]), r, lr)
+                               for m, Sb, r, lr in out]
         else:
             for nu in nus:
                 res[nu] = fit_phys(*args[nu], yb[nu])
                 ctx.prec = self.prec
         out = {}
         for nu in nus:
-            Mf, S, err, rel = pick_plateau(res[nu])
+            Mf, S, err, rel, at_floor = pick_plateau(res[nu], floor_log2(self.prec))
             if isinstance(S, tuple):
                 S, cs = S[0], S[1:]
                 self.fit_logc[f"{k}_{nu}"] = cs
             self.fit_info[f"{k}_{nu}"] = (Mf, err, rel)
+            # every Mf's multiplier and residual, so the spread over Mf can be recomputed after the run (#421)
+            self.fit_S[f"{k}_{nu}"] = [(m, _mult(Sm), r, lr) for m, Sm, r, lr in res[nu]]
+            if at_floor:
+                self.fit_at_floor.append(f"{k}_{nu}")
             out[nu] = (S, err)
         return out
 
@@ -732,6 +795,14 @@ class AmpPar(Amp):
         return f"fit resid {rs:.1e}"
 
 
+def fit_S_json(fit_S, prec):
+    """{"k_nu": [[Mf, re S, im S, relative residual, log2 of it], ...]}: S as decimal strings, 1.25 x the digits of the
+    working precision, so that steps between the S of neighbouring Mf stay resolved down to the data's noise floor"""
+    dg = int(prec * 0.30103 * 1.25) + 8
+    return {key: [[m, S.real.str(dg, radius=False), S.imag.str(dg, radius=False), r, lr] for m, S, r, lr in rows]
+            for key, rows in fit_S.items()}
+
+
 def _opt(argv, name, default=None, conv=str):
     if name in argv:
         i = argv.index(name)
@@ -787,7 +858,9 @@ def main(argv):
            "procs": procs, "seconds": round(secs, 1), "timing": tm, "order_times": A.order_times}
     if fit != "legacy":
         rec.update({"fit": fit, "mf": list(A.mf), "fit_step": A.fit_step, "phys_prec": A.phys_prec,
-                    "sigma_err": A.sigma_err, "fit_info": A.fit_info})
+                    "sigma_err": A.sigma_err, "fit_info": A.fit_info,
+                    "fit_S": fit_S_json(A.fit_S, prec), "fit_floor_log2": floor_log2(prec),
+                    "fit_at_floor": A.fit_at_floor})
     if trunc is not None:
         rec.update({"trunc": trunc, "trunc_even": A.trunc_even, "trunc_fams": A.trunc_fams})
     if A.fit_logs:
