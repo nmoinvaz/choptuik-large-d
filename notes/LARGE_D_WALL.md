@@ -1127,7 +1127,8 @@ reading to test. The Δ values of the two orders agree to a few 10⁻¹² (same 
 **The departure of #603's chain from track C past D 246 is its order-130 cut.** Order 142, with #603's flags otherwise,
 was continued from D 225.13 to 251.13 (xfkappa, raw `I903-mac/chain_fixed/` 56d68b67). At #603's eleven states from
 D 246.26 to 250.84, Δ(142) minus track C's 1/n series runs smoothly and monotonically from −2.25×10⁻¹² to
-−3.06×10⁻¹². That is inside track C's spread over its 19 fits (±8.1×10⁻¹¹), while #603's chain departs from the same
+−3.06×10⁻¹². That is inside track C's spread over its 19 fits (±9.1×10⁻¹¹; the differences were computed before #1165's
+reading fix, which moves the series there by about 10⁻¹²), while #603's chain departs from the same
 series by up to 2.74×10⁻⁸ at 250.84. The last digits are limited to about ±5×10⁻¹³ by the printed comparison. Each
 series met the chain's next state within 2.0×10⁻³⁰ (bound 10⁻¹⁸; the base mutation fails as it should). Re-planning
 at D 225.13 moves Δ by −1.1×10⁻²⁰, so the rungs' lifts belong to the order.
