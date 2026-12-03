@@ -6,6 +6,7 @@ radius as integers (mantissa and exponent). Run it on two platforms and diff the
     python3 flint_probe.py > PLATFORM.txt          diff mac.txt linux.txt          (exit 0 only if the files are equal)
     python3 flint_probe.py --wide > PLATFORM.txt   the same for functions of wide balls (the case apriori uses)
     python3 flint_probe.py --all > PLATFORM.txt    every elementary and gamma-family function, exact, narrow and wide balls
+    python3 flint_probe.py --exact > PLATFORM.txt  sin, cos, exp, atan, log of 20000 exact arguments at four precisions
 Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 and the arc's exp(i phi0 (1 - t)) on the
 grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `--selftest` checks that a changed argument
 changes the output, so a diff of equal files means something.
@@ -138,7 +139,45 @@ def probe_all():
     return out
 
 
+def probe_exact():
+    """sin, cos, exp, log, atan of EXACT arguments (zero-radius balls): the primitive that a deterministic ball function would
+    rest on. 20000 arguments per precision, half doubles of magnitude 1e-6 to 1e3, half random 256-bit numbers, at four
+    precisions; one line per block of 500 arguments with a hash of all the results, so a diff names the block"""
+    import hashlib
+    import random
+    from flint import fmpq
+    out = []
+    for prec in (128, 256, 320, 1024):
+        ctx.prec = prec
+        rng = random.Random(12345 + prec)
+        args = []
+        for i in range(10000):
+            args.append(arb(rng.choice((-1, 1)) * rng.random() * 10.0 ** rng.uniform(-6, 3)))
+        for i in range(10000):
+            ctx.prec = 256
+            a = arb(fmpq(rng.getrandbits(256), 2 ** rng.randint(240, 256)) * rng.choice((1, 3, 17, 100)))
+            args.append(arb(a.mid()))
+            ctx.prec = prec
+        for nm in ("sin", "cos", "exp", "atan"):
+            for b in range(0, len(args), 500):
+                h = hashlib.sha256()
+                for x in args[b:b + 500]:
+                    h.update(bits(getattr(x, nm)()).encode())
+                out.append(f"exact {nm} p{prec} block {b // 500} {h.hexdigest()[:12]}")
+        for b in range(0, len(args), 500):
+            h = hashlib.sha256()
+            for x in args[b:b + 500]:
+                h.update(bits(abs(x).log() if x != 0 else arb(0)).encode())
+            out.append(f"exact log|x| p{prec} block {b // 500} {h.hexdigest()[:12]}")
+    return out
+
+
 def main():
+    if "--exact" in sys.argv:
+        import flint
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, exact arguments")
+        print("\n".join(probe_exact()))
+        return 0
     if "--all" in sys.argv:
         import flint
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, all functions")
