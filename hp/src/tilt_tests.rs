@@ -13,7 +13,7 @@
 use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{Fl, State};
-use crate::model::{centre_state, taylor_path, work, Ctx, Tilt, TILT_MUT_NOCHART};
+use crate::model::{centre_state, taylor_path, tilt_hp_mismatch, work, Ctx, Tilt, TILT_MUT_NOCHART};
 use crate::qd_residual::synth_b;
 use multishoot::Rate;
 use std::f64::consts::PI;
@@ -156,4 +156,20 @@ fn tilt_scan() {
         // the theta truncation falls fast with M until the double-double floor (about 1e-18 here) holds it
         assert!(d32 < 1e-3 * d16 && d64 < 1e-17, "no fall with M: {d16:e}, {d32:e}, {d64:e}");
     }
+}
+
+#[test]
+fn tilt_hp_check() {
+    // set_tilt's check: a consistent pair passes; hp off by 0.1% must fail it (the control)
+    let m = Ctx::<B>::M;
+    let th: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
+    let h: Vec<f64> = th.iter().map(|t| 1e-4 * (2.0 * t).cos() + 3e-5 * (6.0 * t).sin()).collect();
+    let hp: Vec<f64> = th.iter().map(|t| -2e-4 * (2.0 * t).sin() + 1.8e-4 * (6.0 * t).cos()).collect();
+    let (e, s) = tilt_hp_mismatch(&h, &hp);
+    println!("tilt_hp_check: consistent pair {:.3e} of max|hp| {s:.3e}", e);
+    assert!(e <= 1e-12 * s, "a consistent pair fails the check: {e:e} against {s:e}");
+    let bad: Vec<f64> = hp.iter().map(|v| v * 1.001).collect();
+    let (eb, sb) = tilt_hp_mismatch(&h, &bad);
+    println!("tilt_hp_check: control, hp x 1.001: {eb:.3e} of {sb:.3e}");
+    assert!(eb > 1e-10 * sb, "the control must fail the check: {eb:e} against {sb:e}");
 }
