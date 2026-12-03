@@ -4,9 +4,9 @@
 planted nested T2, runs only if it is still needed after this.
 
 **The start** (`stored_start.py`, run at the desk before these terms):
-- **Source:** #1098's ladder states at D 10³ and 4·10³ (raw `I1098-mac-a/ladder_records/D1000/release_ls_h31_D1000.0000.npz`
-  and `D4000/release_ls_h23_D4000.0000.npz`, M 48, form S). Each state's Δ equals its record's to 2.6·10⁻⁴⁰ and
-  3.8·10⁻⁴⁰; err_sum is 4.7·10⁻²⁶ and 6.4·10⁻²⁶.
+- **Source:** #1098's ladder states at D 10³ and 4·10³ (raw `I1098-mac-a/ladder_records/`, files
+  `D1000/release_ls_h31_D1000.0000.npz` and `D4000/release_ls_h23_D4000.0000.npz`, M 48, form S). Each state's Δ equals
+  its record's to 2.6·10⁻⁴⁰ and 3.8·10⁻⁴⁰; err_sum is 4.7·10⁻²⁶ and 6.4·10⁻²⁶.
 - **Resampling:** p₁ and c₀ are resampled to B2's 8 lanes by trigonometric interpolation. The time origin is shifted
   by φ₀ = −π/2 (hp's fundamental is cos θ, B2's phase row asks for sin θ). P = n^½ p₁, and Δ is the ladder's.
 - **Predicted distance to B2's M 8 solution, about 10⁻⁵ relative.** It is set by what 8 lanes cannot hold:
@@ -47,3 +47,41 @@ rows (no source), at ξ₁ 0.10, from the start, at D 10³ and 4·10³. Its cap 
   null), or if the gauge rows exceed 10⁻³ (a sign of a normalization mismatch between hp's and B2's c₀).
 - **Then:** A + B at D 10³ and at D 4·10³ as the two processes, and after them the radius control.
 - **Expected cost:** at most 50 evaluations per D, at 275–300 s each.
+
+## Amendment 1 (2026-12-03, after the pilot and before any stage-A run)
+
+**The pilot stopped the work.** At D 4·10³, ξ₁ 0.10, on the real rows at the stored start, path.run ended in a
+singular step matrix (raw `I1154-mm5/stored/pilot_D4000.log`). Without tangents (`path_diag.py`), its first
+Hermite–Obreshkov step ended at max|G| 4.6·10⁻³ of its scale after 40 Newton iterations. The next two ended at 19 and
+3.9·10³.
+
+**Cause** (`path_diag.py --trace=1`, the first step taken apart):
+- The step's equation is right. Its residual at the centre series' own value at x_b is 3.6·10⁻³¹ of its scale.
+- The step matrix is stiff, with singular values from 0.41 to 1.2·10¹⁵.
+- Newton's basin is narrower than path.run's start. The Lagrange extrapolation through seven points lies 1.3·10⁻¹⁰
+  from the step's solution, and one Newton step from it lands 1.9·10⁻⁶ away.
+- T2's manufactured solution is entire and smoother, so the same start was close enough there: at D 4·10³ its first
+  steps take 10–14 Newton iterations.
+- On the real rows at D 10³ the old start still converges, with 12–29 Newton iterations per step (337 over 17 steps).
+
+**Change** (`path_tp.py`): each step starts Newton from the Taylor series at x_a, summed at x_b up to its smallest term
+past order 8. ho_step forms that series anyway.
+- At the failing step this start lies 1.4·10⁻²⁶ away (cut at order 16). Two Newton steps reach the step's floor, at
+  the same point as from the series value (6.4·10⁻³⁶ from it, the step's own truncation).
+- The steps' equations are unchanged. Only Newton's start differs.
+- `b2_newton.py` takes it for every stage.
+
+**Check before stage A** (`tp_check.py`), with its pass criteria:
+- **Cases:**
+  - D 10³ real start: old, new and control, with Jacobians (`--jac=1`);
+  - D 4·10³ X*: old, new and control, rows only;
+  - D 4·10³ real start: new and control, rows only.
+- **Rows:** new and old agree within 10⁻⁴⁵ absolute. At the start the selection rows are about 10⁻¹⁰.
+- **Jacobians:** new and old agree within 10⁻²⁰ of their largest entry.
+- **D 4·10³ real:** the new path converges (`unconverged` null) and the gauge rows are at most 10⁻³, the pilot's own
+  criteria.
+- **Controls, must fire:** at Δ(1 + 10⁻¹⁵), the rows move by more than 10⁻⁴⁵, and the Jacobian by more than 10⁻²⁰ of
+  its largest entry.
+
+If the check passes, the pilot runs again on path_tp with its terms unchanged, then A + B as registered. If it fails,
+the work stops again.
