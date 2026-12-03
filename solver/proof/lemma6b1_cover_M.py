@@ -468,12 +468,27 @@ def ray_run_c1(M, h, resume=False):
     return out
 
 
-def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=1e-11):
+C1_TOL = 1e-11       # inflation of c1check's sets for the double-precision error
+C1_TOL_REL = 0.1     # at most this fraction of h, or a moved point stays inside without its derivative column
+C1_TOL_MIN = 1e-13   # 10 to 100 times the double-precision error of M = 5 (its clean check fails at 1e-15)
+C1_HMIN = 1e-15      # below it x^ +- h e_i equal x^ to an ulp or so: no mutation can fire, the inflation stays
+
+
+def c1_tol(h):
+    """c1check's inflation for the half-width h: C1_TOL, scaled down to C1_TOL_REL * h when h is small (at the excited
+    zeros' h = 1e-11 the fixed 1e-11 equals h, and the omega column's absence went unseen at rows 1 and 6, #1081), but
+    not below C1_TOL_MIN. It is C1_TOL at the fundamental zero (h = 1.1e-9) and at M = 5 (h = 1e-18)."""
+    h = float(h)
+    return C1_TOL if h < C1_HMIN else max(C1_TOL_MIN, min(C1_TOL, C1_TOL_REL * h))
+
+
+def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
     """planted truth for the C^1 sets (double precision, NOT rigorous, a control): y+(s_j; x) for x = x^ and
     x = x^ +- h e_i (each parameter), computed by the double-precision path of lemma6b1_estimate_M (series at rho0, the
-    ray), must lie in the saved set over X at s_j, inflated by tol for the double-precision error.
+    ray), must lie in the saved set over X at s_j, inflated by tol (c1_tol(h)) for the double-precision error.
     mutate='nov': the derivative columns dropped (the centre set only, inflated by tol): the off-centre points must
     fall outside."""
+    tol = c1_tol(h) if tol is None else tol
     import lemma6b1_estimate_M as EST
     from flint import arb_mat
     with open(os.path.join(runs_dir(M), "ray.json")) as fh:
