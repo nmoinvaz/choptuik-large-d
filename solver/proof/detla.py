@@ -233,9 +233,10 @@ def perron_mid(a):
     arb_mat products are not exactly rounded, so the bits rest on FLINT's choice of algorithm, which depends on the sizes and the
     precision, not on the platform (the stored vectors reproduce on x86-64 Linux, Windows and arm64, and flint_probe.py --matmul
     compares the products). The roundoff floor is about n 2^-212 / (1 - ratio^2), so the stop bound 1e-45 is an accuracy only
-    for gaps above about 1e-18; the float64 result is the nearest float64 to the eigenvector far below that. Raises ValueError if
-    the matrix is not real, square, finite and positive, if the vector has not converged, and if the result does not fit in
-    float64 (lambda infinite, a component 0): an unconverged or unrepresentable vector is never returned."""
+    for gaps above about 1e-18; the float64 result is the nearest float64 to the eigenvector down to gaps of about 1e-47, and
+    below that one ulp of product noise changes it. A gap below 1e-90 can pass the test at k = 150 and return an unconverged
+    vector. Raises ValueError if the matrix is not real, square, finite and positive, if the vector has not converged within 400
+    squarings, and if the result does not fit in float64 (lambda infinite, a component 0)."""
     a = np.asarray(a)
     if (a.ndim != 2 or a.shape[0] != a.shape[1] or a.size == 0 or np.iscomplexobj(a) or not np.isfinite(a).all()
             or not (a > 0).all()):
@@ -567,6 +568,21 @@ def selftest():
     check("D5 perron_mid on two blocks with the same dominant eigenvalue, coupled by 1e-50, equals mpmath's eigenvector to 1e-15",
           abs(perron_mid(T4)[1] - u4).max() < 1e-15)
     _mp2.mp.dps = 60
+    dg = np.array([2.0 ** -300, 1.0])                                # D T2 D^-1: entries over 90 decades and a gap of 1e-50
+    Tg = (dg[:, None] * T2) / dg[None, :]
+    tgg = dg * t2 / np.linalg.norm(dg * t2)
+    check("D5 perron_mid on the graded 2 x 2, D = diag(2^-300, 1), gap 1e-50, equals D (2, 1)/sqrt 5 to 1e-14 componentwise",
+          bool((abs(perron_mid(Tg)[1] / tgg - 1) < 1e-14).all()))
+    import inspect
+    src_pm = inspect.getsource(perron_mid)
+    rel = "float((abs(v[i] - prev[i]) / v[i]).mid())"
+    assert rel in src_pm, "the relative stop test is not where the control expects it"
+    ns_abs = dict(globals())                                         # perron_mid with the absolute stop test: the control of N1
+    exec(src_pm.replace(rel, "float(abs(v[i] - prev[i]).mid())").replace("def perron_mid(", "def _perron_abs_stop("), ns_abs)
+    v_abs = ns_abs["_perron_abs_stop"](Tg)[1]
+    check("D5 control: with the absolute stop test (and the minimum of 150 squarings) the graded 2 x 2 returns an unconverged vector, "
+          f"off by {float(abs(v_abs / tgg - 1).max()):.3g} relative",
+          bool((abs(v_abs / tgg - 1) > 1e-6).any()))
     Bg = np.array([[1.0, 2.0, 3.0], [2.0, 1.0, 0.5], [1.0, 1.0, 1.0]])
     ub = perron_mid(Bg)[1]
     ok_g = True

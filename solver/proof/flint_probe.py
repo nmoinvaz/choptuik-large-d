@@ -15,11 +15,23 @@ grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `-
 changes the output, so a diff of equal files means something.
 """
 import math
+import os
+import platform
+import subprocess
 import sys
 
 from flint import acb, arb, ctx
 
 I = acb(0, 1)
+
+
+def _commit():
+    """the short hash of the checkout this probe runs from, or unknown"""
+    try:
+        return subprocess.run(["git", "-C", os.path.dirname(os.path.abspath(__file__)), "rev-parse", "--short", "HEAD"], capture_output=True,
+                              text=True, timeout=10).stdout.strip() or "unknown"
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
 
 
 def bits(x):
@@ -178,17 +190,25 @@ def probe_exact():
     return out
 
 
-def probe_matmul():
+def probe_matmul(inorder=False):
     """arb_mat products, as detla.perron_mid forms them: P * P three times in a row (each time keeping the midpoints and dividing
     by the largest entry), P * ones and P * v, for n = 3 to 40 at 212 and 256 bits, on positive matrices built from integer
-    arithmetic alone (no libm). One line per case with a hash of the exact midpoints and radii of every entry: arb_mat products
-    are not exactly rounded, so the bits rest on the algorithm FLINT picks, which must not depend on the platform"""
+    arithmetic alone (no libm), and for n = 7, 19 and 30 also graded: D B D^-1 with D = diag(2^-160, 1, 2^160, ...) repeated, so
+    that the entries span about 96 decades (FLINT picks its arb_mat_mul algorithm partly from the exponent spread). One line per
+    case with a hash of the exact midpoints and radii of every entry: arb_mat products are not exactly rounded, so the bits rest
+    on the algorithm FLINT picks, which must not depend on the platform. inorder: every product from arb mul and add in order
+    instead, the control of --selftest (its lines must differ from the default's)"""
     import hashlib
     from flint import arb_mat
+
+    def mm(A, B):
+        if not inorder:
+            return A * B
+        return arb_mat([[sum((A[i, k] * B[k, j] for k in range(A.ncols())), arb(0)) for j in range(B.ncols())] for i in range(A.nrows())])
     out = []
     for prec in (212, 256):
         ctx.prec = prec
-        for n in (3, 5, 7, 12, 19, 25, 30, 40):
+        for n, graded in [(n, False) for n in (3, 5, 7, 12, 19, 25, 30, 40)] + [(n, True) for n in (7, 19, 30)]:
             st = 12345 + n
             rows = []
             for _ in range(n):
@@ -197,21 +217,24 @@ def probe_matmul():
                     st = (st * 6364136223846793005 + 1442695040888963407) % (1 << 64)
                     row.append((1 + (st >> 40)) / float(1 << 24))           # an exact division of integers: one IEEE rounding
                 rows.append(row)
+            if graded:                                                      # exact: ldexp scales by a power of two
+                e = [160 * ((i % 3) - 1) for i in range(n)]
+                rows = [[math.ldexp(rows[i][j], e[i] - e[j]) for j in range(n)] for i in range(n)]
             P = arb_mat([[arb(x) for x in r] for r in rows])
             ones = arb_mat([[arb(1)] for _ in range(n)])
             for step_ in range(3):
-                P = P * P
+                P = mm(P, P)
                 mx = max(P[i, j].mid() for i in range(n) for j in range(n))
                 P = arb_mat([[(P[i, j] / mx).mid() for j in range(n)] for i in range(n)])
                 txt = "".join(bits(P[i, j]) for i in range(n) for j in range(n))
-                out.append(f"p{prec} n={n} square {step_} {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
-            w = P * ones
+                out.append(f"p{prec} n={n}{' graded' if graded else ''} square {step_} {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
+            w = mm(P, ones)
             txt = "".join(bits(w[i, 0]) for i in range(n))
-            out.append(f"p{prec} n={n} P*ones {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
+            out.append(f"p{prec} n={n}{' graded' if graded else ''} P*ones {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
             L = arb_mat([[arb(x) for x in r] for r in rows])
-            Lw = L * w
+            Lw = mm(L, w)
             txt = "".join(bits(Lw[i, 0]) for i in range(n))
-            out.append(f"p{prec} n={n} L*w {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
+            out.append(f"p{prec} n={n}{' graded' if graded else ''} L*w {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
     return out
 
 
@@ -259,7 +282,8 @@ def main():
         return 0
     if "--matmul" in sys.argv:
         import flint
-        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, arb_mat products")
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, arb_mat products; machine {platform.machine()}, "
+              f"system {platform.system()}, commit {_commit()} (compare the lines that do not start with #)")
         print("\n".join(probe_matmul()))
         return 0
     if "--tiny" in sys.argv:
@@ -285,7 +309,8 @@ def main():
         w1, w2 = probe_wide(), probe_wide()
         m1, m2 = probe_matmul(), probe_matmul()
         t1, t2 = probe_tiny(), probe_tiny()
-        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 and t1 == t2 and len(t1) == 280 and m1 == m2 and len(m1) == 80 and len(set(m1)) == 80
+        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 and t1 == t2 and len(t1) == 280 and m1 == m2 and len(m1) == 110 and len(set(m1)) == 110
+              and sum(x != y for x, y in zip(m1, probe_matmul(inorder=True))) > 0
               and len({ln for ln in t1 if "gamma(a)" in ln}) == 28 else "FAIL")
         return 0
     ctx.prec = 53
