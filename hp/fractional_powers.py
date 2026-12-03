@@ -17,6 +17,10 @@ SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's er
     planted-verdict calibration of that verdict rule on synthetic Delta (truth of degree 18, noise at the data's bars
                     and at the real scatter): false-positive rate at c0 = 0, detection at c0 > 0. Criteria and
                     controls of both were posted on the issue before the run (comment 7374475728).
+    grid-validate   the column-adding fitter of the 48-fit grid against dd_fits_mp.fit(extra=...) on real points.
+    grid-planted    dinf_budget.grid itself with its fitter swapped for that one, on planted_dinf's synthetic Delta
+                    with a planted c0 n^-q: the without-term grid, the with-term grid, and the existing criteria.
+                    Criteria and controls were posted on the issue before the run (comment 7376567693).
 
     python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
 
@@ -35,6 +39,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import dd_fits_mp as F  # noqa: E402
+import dinf_budget as B  # noqa: E402
+import planted_dinf as PD  # noqa: E402
 from raw_out import FLAG, require_raw  # noqa: E402
 
 mp.mp.dps = 60
@@ -43,6 +49,7 @@ QS = {"1/3": mp.mpf(1) / 3, "2/3": mp.mpf(2) / 3}
 C0S = ("0", "1e-5", "1e-4", "1e-3", "1e-2", "1e-1")
 Z_MAX, RMS_MAX, MEAN_MAX, X_TOL, RATIO_MIN, CHI_SEEDS = 3.5, 1.6, 1.0, 1e-6, 20.0, 0.9
 NULL_DRAWS, NULL_SEED, NULL_Q = 4000, 12345, 0.99
+BAR, GRID_LIM_TOL, GRID_C_TOL, GRID_R_TOL, GRID_MAX_S, EXP_SHIFT = 1.5e-8, 1e-20, 1e-15, 1e-13, 900, mp.mpf("0.1")
 
 
 def load_err():
@@ -396,6 +403,189 @@ def planted_verdict(a):
     return 1 if bad else 0
 
 
+def term_fitter(qq, store):
+    """dinf_budget.fits_all_degrees with the column n^-qq added to the Chebyshev design: the same Gram-matrix route,
+    one solve per degree on that degree's leading columns plus the column. The limit is the polynomial part at
+    1/D = 0, where n^-qq vanishes; the column's coefficient goes into `store`, one {deg: c} per call."""
+    def fits(pts, Ds, model):
+        X, a, b = B.design(Ds, model)
+        N, K = len(Ds), B.DMAX + 1
+        y = [pts[d] for d in Ds]
+        e = [(mp.mpf(d) - 2) ** -qq for d in Ds]
+        sc = max(abs(v) for v in e)
+        cols = [[X[i, j] for i in range(N)] for j in range(K)] + [[v / sc for v in e]]
+        G = [[mp.mpf(0)] * (K + 1) for _ in range(K + 1)]
+        for j in range(K + 1):
+            for k in range(j, K + 1):
+                G[j][k] = G[k][j] = mp.fsum(u * v for u, v in zip(cols[j], cols[k]))
+        r = [mp.fsum(u * v for u, v in zip(cols[j], y)) for j in range(K + 1)]
+        t0 = F.cheb_rows([mp.mpf(0)], a, b, B.DMAX)
+        out, cs = {}, {}
+        for deg in B.DEGS:
+            idx = list(range(deg + 1)) + [K]
+            sol = mp.lu_solve(mp.matrix([[G[i][j] for j in idx] for i in idx]), mp.matrix([r[i] for i in idx]))
+            res = max(abs(mp.fsum(cols[j][i] * sol[n] for n, j in enumerate(idx)) - y[i]) for i in range(N))
+            out[deg] = (mp.fsum(t0[0, j] * sol[j] for j in range(deg + 1)), res)
+            cs[deg] = sol[deg + 1] / sc
+        store.append(cs)
+        return out
+    return fits
+
+
+def grid_with(pts, allD, qq):
+    """dinf_budget.grid on pts with its fitter swapped for term_fitter(qq); qq None runs it unchanged. Returns its
+    rows and, aligned with them, the column's coefficient."""
+    store, orig = [], B.fits_all_degrees
+    if qq is not None:
+        B.fits_all_degrees = term_fitter(qq, store)
+    try:
+        rows = B.grid(pts, allD, verbose=False, dmaxes=(60.1, 61.03))
+    finally:
+        B.fits_all_degrees = orig
+    return rows, [None if qq is None else store[i // len(B.DEGS)][r[4]] for i, r in enumerate(rows)]
+
+
+def grid_validate(a):
+    pts, _ = F.load_points()
+    allD = sorted(pts)
+    path = os.path.join(a.out, "grid_validate" + (f"_mutate-{a.mutate}" if a.mutate else "") + ".json")
+    require_raw(path, allow=a.allow_unraw)
+    shift = EXP_SHIFT if a.mutate == "exponent" else 0
+    out, bad = [], 0
+    for dmax, dmin, clean, model in ((60.1, 10, True, "1/D"), (60.1, 10, True, "1/n"), (61.03, 15, False, "1/D")):
+        base = [d for d in allD if dmin <= d <= dmax]
+        Ds = F.clean(pts, base, verbose=False) if clean else base
+        for q in a.qs.split(","):
+            store = []
+            fits = term_fitter(QS[q] + shift, store)(pts, Ds, model)
+            for deg in (14, 18):
+                ev, _, c = F.fit(pts, Ds, model, deg, column(QS[q]))
+                dl, dc = abs(fits[deg][0] - F.limit(ev)), abs(store[0][deg] - c) / abs(c)
+                ok = bool(dl <= GRID_LIM_TOL and dc <= GRID_C_TOL)
+                bad += not ok
+                out.append({"dmax": dmax, "dmin": dmin, "clean": clean, "model": model, "q": q, "deg": deg,
+                            "dlimit": float(dl), "dc_rel": float(dc), "ok": ok})
+                print(f"D {dmin}..{dmax} {'clean' if clean else 'all'} {model} q {q} deg {deg}: limit differs "
+                      f"{mp.nstr(dl, 2)}, c relatively {mp.nstr(dc, 2)}  {'ok' if ok else 'FAIL'}", flush=True)
+    json.dump({"mutate": a.mutate, "rows": out}, open(path, "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {bad} of {len(out)} rows out of tolerance "
+          f"(limit {GRID_LIM_TOL}, c {GRID_C_TOL} relative)", flush=True)
+    return 1 if bad else 0
+
+
+def grid_cells():
+    """(term, q, c0, seed) in run order; term no = grid unchanged, with = n^-q added, exp = n^-(q + 0.1) added."""
+    cells = []
+    for s, c0 in ((1, "0"), (None, "1e-3"), (None, "exp"), (None, "1e-4"), (2, "0"), (3, "0")):
+        if c0 == "0":
+            cells += [("no", None, "0", s)] + [("with", q, "0", s) for q in QS]
+        elif c0 == "exp":
+            cells.append(("exp", "1/3", "1e-3", 1))
+        else:
+            for q in QS:
+                cells += [("no", q, c0, 1), ("with", q, c0, 1)]
+    return cells
+
+
+def grid_key(term, q, c0, s):
+    return f"{term}|{q or '-'}|{c0}|{s}"
+
+
+def grid_planted(a):
+    T0 = time.time()
+    path = os.path.join(a.out, "grid_planted.jsonl")
+    require_raw(path, allow=a.allow_unraw)
+    rows = {}
+    if os.path.exists(path):
+        for line in open(path):
+            r = json.loads(line)
+            rows[r["key"]] = r
+    if not a.mutate:
+        real, _ = F.load_points()
+        allD = sorted(real)
+        base = F.clean(real, [d for d in allD if 10 <= d <= 61.03], verbose=False)
+        ev, _, _ = F.fit(real, base, "1/D", 18)
+        L = F.limit(ev)
+        print(f"planted limit P(0) = {mp.nstr(L, 15)}  ({time.time() - T0:.0f} s)", flush=True)
+        fh = open(path, "a")
+        for term, q, c0, s in grid_cells():
+            key = grid_key(term, q, c0, s)
+            if key in rows:
+                continue
+            t1 = time.time()
+            pts, _ = PD.make(allD, ev, None, None, seed=s)
+            if c0 != "0":
+                pts = {d: v + mp.mpf(c0) * (mp.mpf(d) - 2) ** -QS[q] for d, v in pts.items()}
+            qq = None if term == "no" else QS[q] + (EXP_SHIFT if term == "exp" else 0)
+            g, cs = grid_with(pts, allD, qq)
+            lo, hi, n = B.quoted(g)
+            used = [c for r, c in zip(g, cs) if r[7] and r[0] > 50 and c is not None]
+            r = {"key": key, "term": term, "q": q, "c0": c0, "seed": s, "n": n, "lo": float(lo - L),
+                 "hi": float(hi - L), "centre": float((lo + hi) / 2 - L), "seconds": time.time() - t1,
+                 "cmin": float(min(used)) if used else None, "cmax": float(max(used)) if used else None,
+                 "rows": [{"dmax": x[0], "dmin": x[1], "clean": x[2], "model": x[3], "deg": x[4],
+                           "dl": float(x[5] - L), "res": float(x[6]), "used": x[7],
+                           "c": None if c is None else float(c)} for x, c in zip(g, cs)]}
+            rows[key] = r
+            fh.write(json.dumps(r) + "\n")
+            fh.flush()
+            print(f"  {key}: {n} fits, range {r['lo']:.3e} .. {r['hi']:.3e}, centre {r['centre']:.3e}  "
+                  f"({r['seconds']:.0f} s, total {time.time() - T0:.0f} s)", flush=True)
+            if r["seconds"] > a.max_grid_s:
+                print(f"STOP: a grid took {r['seconds']:.0f} s, over the {a.max_grid_s} s limit", flush=True)
+                return 3
+        fh.close()
+    return grade_grid(rows, a)
+
+
+def grade_grid(rows, a):
+    mut = a.mutate
+    t1 = json.load(open(os.path.join(HERE, "data", "planted_dinf.json")))["T1"]
+    rr = rows[grid_key("no", None, "0", 2 if mut == "seed2" else 1)]
+    dev = max(abs(rr[k] - t1[n]) for k, n in (("lo", "lo_minus_L"), ("hi", "hi_minus_L"), ("centre", "centre_minus_L")))
+    R = dev <= GRID_R_TOL
+
+    def inside(r):
+        return r["lo"] <= 0 <= r["hi"]
+
+    def old_test(r):
+        return inside(r) and abs(r["centre"]) <= BAR
+
+    nul = [rows[grid_key("no", None, "0", s)] for s in (1, 2, 3)]
+    pl_no = [rows[grid_key("no", q, c0, 1)] for q in QS for c0 in ("1e-4", "1e-3")]
+    N = all(old_test(r) for r in nul) and not any(old_test(r) for r in pl_no)
+    with_keys = [grid_key("with", q, "0", s) for s in (1, 2, 3) for q in QS] + \
+                [grid_key("with", q, c0, 1) for q in QS for c0 in ("1e-4", "1e-3")]
+    cells = {k: rows[k] for k in with_keys}
+    if mut == "noterm":
+        cells = {k: (rows[k.replace("with", "no", 1)] if k.split("|")[2] != "0" else r) for k, r in cells.items()}
+    if mut == "exponent":
+        cells[grid_key("with", "1/3", "1e-3", 1)] = rows[grid_key("exp", "1/3", "1e-3", 1)]
+    C1 = all(inside(r) for r in cells.values())
+    C2 = all((r["cmin"] <= float(r["c0"]) <= r["cmax"]) for r in cells.values() if r["cmin"] is not None) \
+        if mut not in ("noterm", "exponent") else True
+    bad = [n for n, ok in (("R", R), ("N", N), ("C1", C1), ("C2", C2)) if not ok]
+    print(f"R: no-term seed {2 if mut == 'seed2' else 1} against stored T1 differs by {dev:.2e} (tolerance {GRID_R_TOL}): {R}")
+    print(f"N: no-term null seeds hold the old test {[old_test(r) for r in nul]}; planted cells hold it "
+          f"{[old_test(r) for r in pl_no]} (wanted all True, then all False): {N}")
+    print(f"C1: truth inside the range in {sum(inside(r) for r in cells.values())} of {len(cells)} cells: {C1}")
+    print(f"C2: c0 inside [cmin, cmax] in "
+          f"{sum(r['cmin'] <= float(r['c0']) <= r['cmax'] for r in cells.values() if r['cmin'] is not None)} of "
+          f"{len(cells)} cells: {C2}")
+    csv = ["term,q,c0,seed,n,lo,hi,centre,halfwidth,cmin,cmax,used_by_degree"]
+    for r in sorted(rows.values(), key=lambda r: r["key"]):
+        u = {d: sum(x["used"] and x["dmax"] > 50 and x["deg"] == d for x in r["rows"]) for d in B.DEGS}
+        csv.append(",".join(str(v) for v in (r["term"], r["q"] or "", r["c0"], r["seed"], r["n"], r["lo"], r["hi"],
+                                             r["centre"], (r["hi"] - r["lo"]) / 2, r["cmin"], r["cmax"],
+                                             "/".join(str(u[d]) for d in B.DEGS))))
+    if not mut:
+        open(os.path.join(a.out, "grid_planted_summary.csv"), "w").write("\n".join(csv) + "\n")
+    json.dump({"criteria_failed": bad, "mutate": mut, "R_dev": dev},
+              open(os.path.join(a.out, "grid_planted" + (f"_mutate-{mut}" if mut else "") + ".json"), "w"), indent=1)
+    print(f"{'FAIL' if bad else 'PASS'}: {bad or 'every graded criterion holds'}", flush=True)
+    return 1 if bad else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -419,7 +609,21 @@ def main():
     p.add_argument("--c0s", default="0,1e-4,1e-3,1e-2")
     p.add_argument("--mutate", choices=("always", "never", "se"), help="regrade the stored rows with a broken rule")
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("grid-validate")
+    p.add_argument("--out", required=True)
+    p.add_argument("--qs", default="1/3,2/3")
+    p.add_argument("--mutate", choices=("exponent",), help="the column's exponent shifted by 0.1: must fail")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("grid-planted")
+    p.add_argument("--out", required=True)
+    p.add_argument("--max-grid-s", type=float, default=GRID_MAX_S)
+    p.add_argument("--mutate", choices=("noterm", "seed2", "exponent"), help="regrade the stored rows with a broken input")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     a = ap.parse_args()
+    if a.cmd == "grid-validate":
+        sys.exit(grid_validate(a))
+    if a.cmd == "grid-planted":
+        sys.exit(grid_planted(a))
     if a.cmd == "real-delta":
         sys.exit(real_delta(a))
     if a.cmd == "planted-verdict":
