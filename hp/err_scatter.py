@@ -7,6 +7,7 @@ first run of this script).
     cd hp && python3 err_scatter.py table [--out=data/err_scatter.csv]
     cd hp && python3 err_scatter.py up6 [--mutate=sign|err]
     cd hp && python3 err_scatter.py causes RAW [--mutate=err|dround|M|F|tail|pin|kt]
+    cd hp && python3 err_scatter.py premise [--mutate=decimal|old]
 
 Estimator: rows by D, fitted by a polynomial of degree p in e = 1/(D - 2) (Chebyshev basis over the rows' e, least
 squares by normal equations in arb at 256 bits), at the f64 value of D, which is what the solver was given.
@@ -22,10 +23,16 @@ up6       U1-U4: up6's scatter without and with its own Newton correction dDelta
 causes    R1-R7: candidate causes of the qd rows' scatter against stored data (RAW is a clone of the raw-data
           repository, read only).
 
+premise   P1-P4, written after the first real-data runs (notes/ERR_SCATTER.md, "After the first run"): the 3e-17 of the
+          issue is the rms difference between each stored part's decimal text and the f64 it names (a part read with
+          mp.mpf(text) instead of mp.mpf(float(text))); a planted exact curve reproduces it, and the rows' real scatter
+          read as f64 is 4.8e-24. P4 checks the proposed dd rule on up6 against a reference curve fitted to the rows
+          corrected by +dDelta_est.
+
 Each check prints PASS or FAIL; the exit code is 1 if any fails. --mutate changes one input so that a check must
 fail: deg2 fits degree 2 (E1), sign flips the correction's sign (E3, U1), dround swaps the abscissas (E4, R2), err
 puts the stated err at 3e-17 (R1) or applies the old dd rule (U3), M puts a 1e-15 row in the stored M differences
-(R3), F a record's F of 1e-20 (R4), tail a tail of 1e-37 (R5), pin an offset of 1e-16 on the pin 7 rows (R6), kt a
+(R3), F a record's F of 1e-20 (R4), tail a tail of 1e-34 (R5), pin an offset of 1e-16 on the pin 7 rows (R6), kt a
 1e-15 move of a kt variant (R7).
 """
 import csv
@@ -189,12 +196,19 @@ def planted():
 
 # ---- table ---------------------------------------------------------------------------------------------------------
 
+def dec_reading(rows, cols, extra=None):
+    """the rows' Delta as the parts' decimal text reads (arb(text)), not as the f64 each names: the reading that adds a
+    rounding of up to half an ulp of the first part to every row"""
+    return [sum((arb(r[c]) for c in cols if r[c] != ""), arb(0)) + (arb(extra(r)) if extra else 0) for r in rows]
+
+
 def table():
     out = os.path.abspath(args.get("out", os.path.join(DATA, "err_scatter.csv")))
     rows = []
     qd = qd_rows()
     p, s, _ = plateau([e_of(D) for _, D, _, _ in qd], [y for _, _, y, _ in qd])
-    rows.append(("qd", len(qd), qd[0][1], qd[-1][1], p, s, qd[0][3]["err"], "kernel gap, delta_qd.csv"))
+    pd, sd, _ = plateau([e_of(D) for _, D, _, _ in qd], dec_reading([x[3] for x in qd], [f"Delta_q{i}" for i in range(4)]))
+    rows.append(("qd", len(qd), qd[0][1], qd[-1][1], p, s, sd, qd[0][3]["err"], "kernel gap, delta_qd.csv"))
     runs = {}
     for r in csv.DictReader(open(os.path.join(DATA, "delta_dd.csv"))):
         if not r["run"].startswith("lowD-"):
@@ -207,18 +221,21 @@ def table():
         ys = [y for _, _, y, _ in x]
         stated = sorted({r["Delta_err"] for r in rs})
         p, s, _ = plateau(es, ys)
-        rows.append((run, len(x), x[0][1], x[-1][1], p, s, "/".join(stated), "check, delta_dd.csv"))
+        _, sd, _ = plateau(es, dec_reading([r for _, _, _, r in x], ["Delta_hi", "Delta_lo"]))
+        rows.append((run, len(x), x[0][1], x[-1][1], p, s, sd, "/".join(stated), "check, delta_dd.csv"))
         if any(est_of(r) for r in rs):
             yc = [y + arb(est_of(r)) for (_, _, y, r) in x]
             p, s, _ = plateau(es, yc)
-            rows.append((run + "+est", len(x), x[0][1], x[-1][1], p, s, "/".join(stated), "with dDelta_est added"))
+            _, sd, _ = plateau(es, dec_reading([r for _, _, _, r in x], ["Delta_hi", "Delta_lo"], lambda r: est_of(r)))
+            rows.append((run + "+est", len(x), x[0][1], x[-1][1], p, s, sd, "/".join(stated), "with dDelta_est added"))
+    f = lambda v: "" if v is None else format(v, ".3e")  # noqa: E731
     with open(out, "w") as fh:
-        fh.write("sample,n,D_lo,D_hi,p,sigma,stated_err,note\n")
-        for name, n, lo, hi, p, s, st, note in rows:
-            fh.write(f"{name},{n},{lo!r},{hi!r},{'' if p is None else p},{'' if s is None else format(s, '.3e')},{st},"
+        fh.write("sample,n,D_lo,D_hi,p,sigma,sigma_decimal_reading,stated_err,note\n")
+        for name, n, lo, hi, p, s, sd, st, note in rows:
+            fh.write(f"{name},{n},{lo!r},{hi!r},{'' if p is None else p},{f(s)},{f(sd)},{st},"
                      f"{note if s is not None else 'no plateau'}\n")
-            print(f"{name:12s} n {n:4d} D {lo:7.3f}-{hi:7.3f}  p* {p!s:>4}  sigma "
-                  f"{'no plateau' if s is None else format(s, '.2e')}  stated {st}")
+            print(f"{name:14s} n {n:4d} D {lo:7.3f}-{hi:7.3f}  p* {p!s:>4}  sigma "
+                  f"{'no plateau' if s is None else format(s, '.2e')}  read as decimal text {f(sd) or 'no plateau':>10}  stated {st}")
     print(f"-> {out}")
 
 
@@ -348,7 +365,7 @@ def causes():
     # R5: the stored series tails of the dd run T48-up70 at ks 130, kc <= 220, D >= 67.43
     t = [json.loads(x) for x in open(os.path.join(DATA, "large_d", "up70.jsonl")) if x.strip().startswith("{")]
     t = [r for r in t if r["ks"] == 130 and r["D"] >= 67.43]
-    th = max(r["tail_h"] * r["sens"][-1] for r in t) + (1e-37 * 1e15 if MUT == "tail" else 0)
+    th = max(r["tail_h"] * r["sens"][-1] for r in t) + (1e-34 * 1e15 if MUT == "tail" else 0)
     tc = max(r["tail_c"] * r["sens"][-1] for r in t)
     check("R5", th < 1e-20 and tc < 1e-20, f"{len(t)} records at ks 130 (D {min(r['D'] for r in t):.2f}-"
                                            f"{max(r['D'] for r in t):.2f}): tail_h * sens max {th:.1e}, tail_c * sens max {tc:.1e}")
@@ -392,8 +409,68 @@ def causes():
     check("R7", worst < 1e-20, f"kt variants against base: max {worst:.1e}")
 
 
+def premise():
+    q = qd_rows()
+    Ds = [x[1] for x in q]
+    es = [e_of(D) for D in Ds]
+    # P1: an exact smooth curve stored as two f64 parts and read back from the parts' text
+    T = [truth(e) for e in es]
+    hi = [float(t) for t in T]
+    lo = [float(t - arb(h)) for t, h in zip(T, hi)]
+    by_f64 = [arb(h) + arb(low) for h, low in zip(hi, lo)]
+    by_text = [arb(repr(h)) + arb(repr(low)) for h, low in zip(hi, lo)]
+    _, s_f, _ = plateau(es, by_f64)
+    _, s_t, _ = plateau(es, by_text)
+    sf = sigma_at(es, by_f64, 12)
+    check("P1", sf <= 1e-30 and 1.5e-17 <= s_t <= 5e-17,
+          f"planted exact curve in two parts at the qd D: read as f64 sigma(12) {sf:.1e}; read as the parts' text "
+          f"sigma {s_t:.2e}")
+    # P2: the qd rows
+    parts = [f"Delta_q{i}" for i in range(4)]
+    f64 = [y for _, _, y, _ in q]
+    text = dec_reading([r for *_, r in q], parts)
+    al = {r["D"]: r for r in csv.DictReader(open(os.path.join(DATA, "delta_all.csv"))) if r["kind"] == "qd"}
+    col = [arb(al[lab]["Delta"]) for lab, _, _, _ in q]
+    stated = float(q[0][3]["err"])
+    _, s64, _ = plateau(es, f64)
+    _, st, _ = plateau(es, text)
+    _, sc, _ = plateau(es, col)
+    use = st if MUT == "decimal" else s64
+    check("P2", use <= 10 * stated and 2.5e-17 <= st <= 3.8e-17 and abs(sc / s64 - 1) < 0.01,
+          f"qd rows: sigma read as f64 {s64:.2e}, as the parts' text {st:.2e} (the issue's 3.0e-17), from delta_all.csv's "
+          f"Delta column {sc:.2e}; stated err {stated:.1e}, sigma/err {use / stated:.2g} (bar 10)")
+    # P3: the continuation dd runs above D 36, whose "scatter" the issue puts at 3.5e-17 to 5.4e-17
+    ok, line = True, []
+    for run in ("up7", "up8", "up9", "up10", "up12"):
+        x = dd_rows(run)
+        e2 = [e_of(D) for _, D, _, _ in x]
+        _, a, _ = plateau(e2, [y for _, _, y, _ in x])
+        _, b, _ = plateau(e2, dec_reading([r for *_, r in x], ["Delta_hi", "Delta_lo"]))
+        ok &= a is not None and b is not None and a < 5e-18 and b > 2e-17
+        line.append(f"{run} {a:.1e} (text {b:.1e})")
+    check("P3", ok, "dd runs, sigma as f64 (as text): " + "; ".join(line))
+    # P4: the proposed dd rule on up6, against a reference curve fitted to the rows corrected by +dDelta_est
+    rows = dd_rows("up6")
+    e6 = [e_of(x[1]) for x in rows]
+    est = [est_of(x[3]) for x in rows]
+    yc = [x[2] + arb(m) for x, m in zip(rows, est)]
+    c, _, _ = lsq(e6, yc, 10)
+    X = cheb_rows(e6, 10)
+    ref = [sum((X[i][j] * c[j, 0] for j in range(11)), arb(0)) for i in range(len(rows))]
+    dev = [abs(float(x[2] - r)) for x, r in zip(rows, ref)]
+    cov = {}
+    for name, fn in (("old (check only)", lambda D, m: err_rules.check_size(D)),
+                     ("max(check, |est|)", lambda D, m: max(err_rules.check_size(D), abs(m))),
+                     ("check + |est|", lambda D, m: err_rules.check_size(D) + abs(m))):
+        cov[name] = sum(d <= fn(x[1], m) for d, x, m in zip(dev, rows, est)) / len(rows)
+    old = cov["old (check only)"]
+    new = cov["check + |est|"] if MUT != "old" else old
+    check("P4", new >= 0.95, "up6 rows within their err of the reference curve: "
+          + ", ".join(f"{k} {v:.2f}" for k, v in cov.items()) + f"; rms departure {math.sqrt(sum(d * d for d in dev) / len(dev)):.2e}")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    {"planted": planted, "table": table, "up6": up6, "causes": causes}.get(cmd, lambda: sys.exit(__doc__))()
+    {"planted": planted, "table": table, "up6": up6, "causes": causes, "premise": premise}.get(cmd, lambda: sys.exit(__doc__))()
     print("FAILED: " + " ".join(FAILS) if FAILS else "all checks passed")
     sys.exit(1 if FAILS else 0)

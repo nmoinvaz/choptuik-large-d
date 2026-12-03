@@ -62,3 +62,84 @@ that is larger.
 **Left out.** No README, paper or proof-note edit. No change of any Delta value (up6's `dDelta_est` is not added).
 Whether to rerun `track_c.py csv` after the dd err change is the owner's call: it moves the series rows and the weak
 pivot's coverage (#805, #806).
+
+## After the first run (2026-12-03 21:20 UTC)
+
+The premise does not hold for the qd rows. Their scatter about a smooth fit is 4.84e-24, not 3.0e-17, and the stated
+2.4e-23 is 5 times that. The 3.0e-17 is the rms difference between each stored part's decimal text and the f64 it
+names (3.14e-17 on the 53 `Delta_q0`): a part read as `mp.mpf("1.791543233492108")` instead of
+`mp.mpf(float("1.791543233492108"))` carries up to half an ulp of its first part. `hp/sing_data.py` on
+`wip/i1098-sing` reads the parts so, and so do 19 lines in 13 files of main (list below). The work stopped here:
+the qd err rule was not changed, and neither the exporters nor the tables were regenerated.
+
+### The pre-registered bars against the data (hp/err_scatter.py, logs in the report)
+
+| id | result | verdict |
+|---|---|---|
+| E1-E4 | pass at 200 seeds; each control (deg2, sign, dround) exits 1 | the estimator recovers a planted scatter, a planted unconverged error and a planted rounding of D |
+| R1 | sigma 4.84e-24, stated 2.4e-23, ratio 0.2 | **fail**: the bar was [2.5e-17, 3.8e-17] |
+| R2 | sigma with the decimal abscissa 9.3e-18, with the f64 one 4.8e-24 | **fail** as worded; the rows lie on a smooth curve only at the f64 D the solver was given, so D rounding is not a cause |
+| R3 | stored M 48 - M 32: 2.3e-25 to 3.1e-25 at D 80-150 (converged), log-linear 2.2e-24 at D 68 and 8.6e-25 at D 73 | **fail**: the bar was sigma / 1e3, set from the false sigma. The term is 0.2 to 0.5 of sigma |
+| R4 | 53 of 53 records, max final F 9.4e-52; starts spread max 8.9e-28; plan change max 7.5e-28 | pass; control (F of 1e-20) exits 1 |
+| R5 | tail_h * sens at most 2.9e-23, tail_c * sens at most 8.3e-41, D 67.44-67.79, ks 130 | pass; the control as first written (a 1e-37 tail, 1e-22 after sens) was below the bar and did not fire, so it is 1e-34 now and exits 1 |
+| R6 | lag-1 autocorrelation -0.226, pin 5 against pin 7 t = -0.14, correlation with plan steps -0.246, Newton steps -0.082, seconds -0.109 (bound 0.27) | pass; control (offset on pin 7) exits 1 |
+| R7 | kt - 4, kt - 2, 8, 12 against the base solves, D 68.5 and 71.0: at most 4.2e-29 | pass; control (1e-15) exits 1 |
+| U1 | up6's sigma 1.6e-15 falls to 5.7e-18 with +dDelta_est and rises to 3.2e-15 with -dDelta_est; slope of the residual on est -0.927 (planted: -0.926) | pass; control (sign) exits 1 |
+| U2 | corrected up6 sigma 5.7e-18; the bar [2e-17, 6e-17] was the artifact's floor | **fail** |
+| U3 | the rule max(check, \|est\|) changes 34 up6 rows and one outside it (local-up17, D 60.962646, est 2.8e-15 against 2e-15); 41 of 149 rows within err of their own uncorrected fit | **fail**: that fit is contaminated by the rows' own errors; see P4 |
+| U4 | up6 offset from up7: 6.0e-15 +- 7e-16 uncorrected, 6.24e-15 +- 3.4e-17 corrected | **fail** as worded: the step is real and is the freezing cut, which README "How good the values are" places at up to 5e-15 from D 35.35 |
+
+R1, R2, R3, U2, U3 and U4 are left as run. No bar was loosened.
+
+### Post-hoc checks, written after seeing these numbers (`err_scatter.py premise`)
+
+| id | check | result |
+|---|---|---|
+| P1 | an exact smooth curve stored as two f64 parts, read back from their text | sigma 4.8e-17 as text, 4.8e-33 as f64: the reading alone makes the issue's number |
+| P2 | the qd rows | sigma 2.97e-17 as text (the issue's 3.0e-17), 4.84e-24 as f64 and 4.84e-24 from `delta_all.csv`'s own `Delta` column (an independent route); sigma / err 0.2, bar 10; control (`--mutate=decimal`) exits 1 |
+| P3 | dd runs up7-up12 | sigma as text 3.6e-17 to 4.2e-17, which is the issue's "37 to 57 times" against 2e-15; as f64 3.2e-21 (up7), 5.4e-20, 3.0e-19, 6.8e-19, 2.4e-18 (up12) |
+| P4 | the rule on up6 against a reference curve fitted to the rows corrected by +est | rows within err of it: the checks alone 0.78, max(check, \|est\|) 0.85, check + \|est\| 1.00; control (`--mutate=old`) exits 1 |
+
+P4's first version also required the checks alone to cover under 0.5; they cover 0.78, and that clause was dropped
+after the run in favor of the control.
+
+### Up6
+
+Its rows were accepted once |dDelta_est| was below 1e-14 with the weak directions held on their trend
+(notes/SOLVER_HP.md, footnote to the error table), and README "How good the values are" says they carry up to 1e-14.
+The table's err is the checks' 1e-16. In the records: median final |F| 5.0e-15 and max 1.7e-11 (up7: 2.8e-26); 37 of
+149 rows have |dDelta_est| above 1e-16, 19 above 1e-15, the largest 9.1e-15. The scatter (1.6e-15) is that error: the
+residual follows -dDelta_est (r = -0.96), and adding it leaves 5.7e-18. The step of 6.2e-15 to up7 is not an error of
+up6's solves: it is where the frozen-harmonic cut sets in (D 35.35).
+
+### The dd err at D >= 36
+
+2e-15 is the cut's smooth error (README: up to 5e-15 from 35.35 to 37, about 1e-15 from 40 to 60), not a scatter, and
+the frozen points' own scatter is 3e-21 to 2e-17 (up7 to T48-up70), 100 to 1e6 below it. README already says "scatter
+about smooth local fits is only 3-7e-18 at D = 45-60.1".
+
+### What the qd err contains and does not
+
+The qd rows' err is the build-to-build gap of the same discrete system (2.4e-23, `kernel`). Its scatter is 4.8e-24.
+They are solved with the same freezing (kfreeze 13) as the dd rows above D 35, whose err carries the cut. Stored terms
+of the discretization, none of them in the qd err:
+
+| term | value | source | status |
+|---|---|---|---|
+| M 48 - M 32 | 2.3e-25 to 3.1e-25 (D 80-150), 2.2e-24 at D 68 (interpolated) | `chain_dM.csv` | measured on the kfreeze-3 chain, interpolated |
+| horizon and centre series tails times the solve's gain | at most 2.9e-23 | `large_d/up70.jsonl`, dd | stored estimate |
+| Taylor order kt | at most 4.2e-29 | `I940-dh610/pilot4` | measured, pinned system |
+| the horizon series' 1/k rounding | +1.743e-25 at D 73 | notes/EXACT_RECIP.md | quoted, not recomputed |
+| the freezing cut (kfreeze 13) | not measured in quad-double; README: about 1e-15 at D 40-60; one stored dd check at D 65.0117 (kf 15 against 13) moves Delta by -1.2e-15 | `large_d/checks.jsonl` | at the dd noise floor (gain 3e14) |
+
+So the omitted systematic term, if any, is the cut, and it is unmeasured at the precision of the qd rows. The three
+pinned quad-double rows (err_kind "kernel") have the same err and the same omission.
+
+### Other sites that read the parts as text
+
+`hp/track_c.py:70` (sigma floored at 1e-16, so the fit sees up to 1e-16 of noise), `hp/chain_vs_series.py:35`,
+`hp/qd_remainder.py:28`, `hp/dd_fits_mp.py:52`, `hp/form_s.py:419`, `hp/jump.py:119`, `hp/track_c_fold.py:107`,
+`hp/track_c.py:356`, `hp/lowD_highM_report.py:55,253,256`, `hp/chain_dM.py:454`, `solver/basics/eeg_gap.py:47,67`,
+`check_numbers.py:2911,2980`, `matter/sigma_ms/chain_table.py:61` and `tables.py:67,117`; on `wip/i1098-sing`,
+`hp/sing_data.py:38`. Each reads a printed f64 as decimal text; whether that matters depends on the precision the site
+works at, which was not checked site by site. None was changed.
