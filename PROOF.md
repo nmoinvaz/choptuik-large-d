@@ -234,9 +234,10 @@ implementation of the lemma, which shares no code with the first, proves its con
 sets and at lemma 6b₁(5)'s start, and reproduces both sets of start data (proof/A_lemmas_M.md §2.5). The same code
 reproduces Theorem A(M = 1) and the M = 3 certificate on boxes 10² to 2×10⁴ times larger. An independent review with
 its own integrator (proof/A_M2_review.md) finds the claim holds; its issues are in the controls.
-Lemmas 6a(5) (at the certificate's p̂, #184, after the review #39 found the first run centred on x̂) and 6b₁(5) (independently reviewed, #39) are certified, so A(M = 5) holds, assuming Braaksma's theorem; a second validated integrator (CAPD, #189, #208) reproduces the flows of both lemmas, every row of 6b₁(5) included. An independent review (proof/A_M_review.md) confirms the
-M = 3 point certificate, H1–H3 and lemma 6a; the majorant code of lemmas S and 6b₀ and the 6b₁ disc certificates are
-not yet reviewed.
+Lemmas 6a(5) (at the certificate's p̂, #184, after the review #39 found the first run centred on x̂) and 6b₁(5) (independently reviewed, #39) are certified, so A(M = 5) holds, assuming Braaksma's theorem; a second validated integrator (CAPD, #189, #208) reproduces the flows of both lemmas, every row of 6b₁(5) included. Theorem A(M = 5) is stated once, with the code it trusts, its assumptions and
+the settings fixed only in code, in proof/A_lemmas_M.md §6.1. Independent checks: the M = 3 point certificate, H1–H3 and
+lemma 6a (proof/A_M_review.md); the M = 5 point certificate (proof/A_M2_review.md); lemma 6a and the 6b₁ disc
+certificates (#39). The majorant code of lemmas S and 6b₀ was read (#189) and has no second implementation.
 
 Staged targets: **A(M=5)** is done (above); next is **A(∞)**, the untruncated zero, adding A.3, or by the
 entire-function route below.

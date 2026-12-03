@@ -11,7 +11,7 @@ Status words as in AGENTS.md: *proved* (by hand), *certified* (computer-assisted
 Braaksma's summability theorem for the existence of the lateral solutions y± and their asymptotics
 ([C_selection.md](C_selection.md) Lemma B4(M)). Lemma 6a(3) and the M = 3 assembly are reviewed independently in
 [A_M_review.md](A_M_review.md), and the lemma 6a and 6b₁ code at M = 5 by #39 (the summary below); the majorant code
-of lemmas S and 6b₀ is not yet reviewed.
+of lemmas S and 6b₀ was read in #189 and has no second implementation (§6.1).
 
 Contents
 
@@ -22,6 +22,7 @@ Contents
 - [4. Lemma 6a](#4-lemma-6a)
 - [5. Lemma 6b₁](#5-lemma-6b)
 - [6. Theorem A(M), conditional on the point certificate](#6-theorem-am-conditional-on-the-point-certificate)
+  - [6.1 Theorem A(M = 5), stated once](#61-theorem-am--5-stated-once-40)
 - [7. What waits for the point certificate](#7-what-waits-for-the-point-certificate)
 - [8. Mutation table](#8-mutation-table)
 - [9. Cost, and a proposed task for the local machine](#9-cost-and-a-proposed-task-for-the-local-machine)
@@ -37,7 +38,7 @@ Contents
 | lemma S, lemma 6b₀ | **certified** over x̂ ± 10⁻⁶, R₊ = 0.01 (the M = 1 domain) | **certified** over x̂ ± 10⁻⁶, R₊ = 0.0064 | §3 |
 | lemma 6a | **certified** with the certificate's state box at ξ₁ = 0.3: ρ₆ₐ = 0.041 (`lemmas_M_runs/lemma6a_M3_cert.*`); the flat estimate Λ ≤ 0.29 | **certified** on the point certificate's Krawczyk sub-box p̂ ± (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷) at ξ₁ = 0.3, R₊ = 0.08, k = 20: ρ₆ₐ = 0.212, with the centre passed as `--x` = p̂; its controls partial, swap and coords fire, and #39's float flow at p̂ lies within 5×10⁻⁸ of B's radius (raw `I184-macm3/`, 5866dd4; #184). Reproduced at p̂ on win2: ρ₆ₐ = 0.2081 from its own B (raw `I196-win2/`, 1bcd9da; #196). Cross-loaded under #111's rule, macm3's B gives 0.2121 on win2 (#196) and win2's B gives [0.2081327461 ± 2.7×10⁻¹¹] on macm3 (raw `I220-macm3/`, 21520ab; #220), so each enclosure gives ρ₆ₐ < 1 on the other machine. The last ball and win2's own, [0.2081327454 ± 8.8×10⁻¹²], are disjoint by 6.4×10⁻¹⁰, as #111 explains for bounds built from upper bounds. The first runs, below, were centred on the stored double-precision zero x̂, 7.9×10⁻¹⁰ from p̂, because `lemma6_jump_M.py` falls back to x̂ when the box file has no `x` key (#39); they are not proofs at p̂. On x̂ ± (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷): ρ₆ₐ = 0.231 (0.088 on the sub-box 10⁻²⁰, 10⁻²⁷, 10⁻²⁸; at p̂ on that sub-box, 0.0873 on win2, #195); its controls partial, swap and coords fire (raw `I103-macm3/`, 684657c; #103). The whole 10⁻¹⁰ box does not pass: its start box makes B too wide (ρ₆ₐ = 39 at 10⁻¹⁶, #97). Reproduced on win2 (Windows, python-flint 0.9.0; raw `I104-win2/`, f71b04c; #104): ρ₆ₐ = 0.218 from its own B. Cross-loaded (#110), the two B have identical midpoints and radii that differ in the ninth digit, and win2 with macm3's B gives [0.2309898806 ± 4.0e-11] against macm3's [0.2309898799 ± 4.4e-13]: ρ₆ₐ is λ/(1 − λ) times a maximum of upper bounds, which move with every radius. Both machines run FLINT 3.6.0: most of the gap is the reload, which rounds each stored radius up to arb's 30-bit mag (macm3's own B reloaded gives [0.2309898805 ± 3.1e-11]), and the rest is the radii's ninth digit. So both are valid bounds (the criterion of #111) | §4 |
 | lemma 6b₁ | **certified** on the point certificate's box p̂ ± 1.1×10⁻⁹ (C¹ mode, 183 discs, check C1–C8 passes) | **certified** on p̂ ± 10⁻¹⁸ (C¹ mode, all 366 discs of rows 0–17, the covering check C1–C8 passes; its controls fire: a dropped tile (9, 5) fails the check and the wrong-sign mutation certifies 0 of 38 discs; the C¹ sets' planted-truth check passes at h = 10⁻⁹; raw `I37-macm3/`, `I113-macm3/`, `I38-macm3/` 6694698; #37, #112, #113, #38). Reproduced on win2 (Windows, python-flint 0.9.0 with FLINT 3.6.0; raw `I121-win2/`, 0547f83; #121): all 366 discs certify and the check passes, with the same disc counts and Lohner steps per row, max Λ equal to three digits and box radii 0.93–1.10 times macm3's. Reproduced on aarch64 Linux as well (#853, §10) | §5 |
-| Theorem A(M) | **certified** (H0–H3 of §6 hold, §7) | (H0)–(H3) of §6 hold with X_c the decimal box p(X), X = ±(9×10⁻¹⁹, 10⁻²⁶, 10⁻²⁷) in the chart around p̂, on which the certificate proves one simple zero (its Krawczyk test holds on the arb ball of radii (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷), which contains X, and K(X) lies in X, §7): (H0) the stored start-data rows contain the run's start sets at its truncation (#484), (H1) p̂ lies within 10⁻⁹ of x̂ in every parameter (the certificate's `p` against `fixed_point_M.ZEROS[5]`), (H2) X_c ⊂ X_b, the covering's ball of radius 10⁻¹⁸ + 2.19×10⁻²⁷ around p̂ cut at 39 decimals, with slack 10⁻¹⁹, which does not rest on the rounding of that radius (§7, #871, #881), (H3) #184 (lemma 6a(5) at p̂, with its state box over the ball that contains X_c; #103's run was at x̂, #39). So Theorem A(5) follows as in §6, assuming Braaksma's theorem; the independent review (#39) confirmed lemma 6b₁(5) disc by disc and found the centre gap, closed by #184; a second validated integrator (CAPD 6.1.0, #189) contains the stored enclosures' flows (lemma 6b₁(5)'s ray and all 18 rows, rows 0, 9 and 17 in #189 and the other 15 in #208, raw `I189-mac/` 41823aa and `I208-mac/` 6dba590, and lemma 6a(5)'s B at x̂ and p̂) and found no error in `lipschitz_M` or the kmin check; it awaits the write-up (#40) before it is relied on | §6–7 |
+| Theorem A(M) | **certified** (H0–H3 of §6 hold, §7) | (H0)–(H3) of §6 hold with X_c the decimal box p(X), X = ±(9×10⁻¹⁹, 10⁻²⁶, 10⁻²⁷) in the chart around p̂, on which the certificate proves one simple zero (its Krawczyk test holds on the arb ball of radii (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷), which contains X, and K(X) lies in X, §7): (H0) the stored start-data rows contain the run's start sets at its truncation (#484), (H1) p̂ lies within 10⁻⁹ of x̂ in every parameter (the certificate's `p` against `fixed_point_M.ZEROS[5]`), (H2) X_c ⊂ X_b, the covering's ball of radius 10⁻¹⁸ + 2.19×10⁻²⁷ around p̂ cut at 39 decimals, with slack 10⁻¹⁹, which does not rest on the rounding of that radius (§7, #871, #881), (H3) #184 (lemma 6a(5) at p̂, with its state box over the ball that contains X_c; #103's run was at x̂, #39). So Theorem A(5) follows as in §6, assuming Braaksma's theorem; the independent review (#39) confirmed lemma 6b₁(5) disc by disc and found the centre gap, closed by #184; a second validated integrator (CAPD 6.1.0, #189) contains the stored enclosures' flows (lemma 6b₁(5)'s ray and all 18 rows, rows 0, 9 and 17 in #189 and the other 15 in #208, raw `I189-mac/` 41823aa and `I208-mac/` 6dba590, and lemma 6a(5)'s B at x̂ and p̂) and found no error in `lipschitz_M` or the kmin check; its role is stated in §6.1 (#40) | §6–7 |
 
 - **What carries over verbatim:** the inverse operators, domains and kernel bounds (the fast eigenvalue repeats across
   harmonics), the identification with y± (the same Stokes directions), lemma D, lemma G, the geometric gluing check (its
@@ -960,6 +961,90 @@ So each hypothesis names a run that a step of the proof consumes: (H0) and (H2) 
 lemma 6b₀, and (H3) feeds step 3. The stored run of the old sector lemma over X₆ (§3.3) is not among them: the covering
 runs its own, at its centre, with r₀ = 0.07 at M = 5 (#872). The inclusion in (H1) follows from two that the scripts
 check, X_c ⊂ X_b (`theorem_A_sets_M.py`, §7) and X_b ⊂ X₆ (use 2 above).
+
+### 6.1 Theorem A(M = 5), stated once (#40)
+
+This subsection states the theorem at M = 5 with what its code proves, what it assumes and what is fixed only in code.
+The proofs are §6's; the numbers are those the cited runs print.
+
+**Setting.** The M = 5 truncation of the inner problem of `inner_np.py`: D and S on the odd harmonics |μ| ≤ 5, C on the
+even |ν| ≤ 6, every binary product projected onto those harmonics (§1). The parameters are
+x = (A, ω/ω∞, B₃, C₃, B₅, C₅), with F = A sin θ + Σ_{ν = 3, 5} (B_ν sin νθ + C_ν cos νθ). The selection condition
+y⁺ ≡ y⁻ is S₁ = S₃ = S₅ = 0, the Stokes multipliers of the lateral solutions y± (§4). p̂ is the centre in
+`data/A_M2_chart_M5.json`, and p(x) = p̂ + Tx + ½(0, Γ[x_o, x_o]) its chart ([A_M2.md](A_M2.md) §2).
+
+**Theorem A(5)** (certified, assuming Braaksma's theorem). Let X_c = p(X) with X = [−9×10⁻¹⁹, 9×10⁻¹⁹]² ×
+[−10⁻²⁶, 10⁻²⁶]² × [−10⁻²⁷, 10⁻²⁷]². Then S₁ = S₃ = S₅ = 0 holds at exactly one point x* of X_c, and the real 6 × 6
+Jacobian of (Re S_μ, Im S_μ) is non-singular at x*. The point x* lies in
+
+A ∈ [2.71857918921174, 2.71857918921175], ω/ω∞ ∈ [0.999228403206567, 0.999228403206568],
+B₃ ∈ [0.149203574911447, 0.149203574911448], C₃ ∈ [0.0147190524902513, 0.0147190524902514],
+B₅ ∈ [0.00840534690576166, 0.00840534690576167], C₅ ∈ [0.00147034518159157, 0.00147034518159158]
+
+(endpoints rounded outward; the zero of the smallest passing box of the h = 10⁻¹⁰ run,
+`logs/A_M2_krawczyk_M5_1e-10.log`, [A_M2.md](A_M2.md) §6.4). X_c lies inside that run's box, on which the zero of the
+D-jump function g is unique, so x* is the zero enclosed above.
+
+**What the code proves, apart from the theorem it serves** (each line is a run; the hypotheses are §6's):
+
+| hypothesis | what is proved | code | where |
+|---|---|---|---|
+| H0, step (i) | the start-value fixed point, at N = 132 terms on the ray 5π/16 from r₀ = 0.0622 (diag splitting), on the certificate's four start sets and their Cauchy boxes; reproduced by a second implementation that shares none of its code | `fixed_point_M.py`, `start_cover_M2.py`; `fixed_point_M_b.py` | §2.4, §2.5 |
+| point certificate, whole box | g has exactly one zero in the run's box, outer half-width 10⁻¹⁰ and inner 10⁻¹⁸, 10⁻¹⁹ (K(X) ⊂ int X, relative margins 0.996, 0.998, 0.889, 0.889, 0.912, 0.911), and Dg is non-singular there | `certify_M2.py`, `certify_M2_lohner.py` | [A_M2.md](A_M2.md) §6.4 |
+| point certificate, sub-box | K(X) ⊂ int X on the ball of radii (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷), relative margins 1.000, 1.000, 0.980, 0.980, 0.932, 0.932, and K(X) ⊂ p(X) | the same run, `theorem_A_sets_M.py` | §7 |
+| H1, lemma S, 6b₀ | the contraction on D at R₊ = 0.0064 (rp = 0.08, k = 20), 0.7247, and the flat estimate Λ = 0.4233 at Z = 0.004489, over x̂ ± 10⁻⁶ (the stored run; lemma 6a's run proves them again over p̂ ± 10⁻⁶) | `lemma6_sector_M.py` | §3.3 |
+| H3, lemma 6a | ρ₆ₐ < 1 (0.212 at p̂; 0.208 on win2) from the state box at ξ₁ = 0.3, backward flow 0.3 → 0.067 | `lemma6_jump_M.py` | §4.3, #184 |
+| H2, lemma 6b₁ | the 18 rows and 366 discs, and the covering check C1–C8 | `lemma6b1_cover_M.py`, `lemma6b1_disc_M.py` | §5.3 |
+| X_c ⊂ X_b, X_b ⊂ p̂ ± 10⁻⁶ | the inclusions | `theorem_A_sets_M.py`, `start_cover_lemmas_M.py` | §7 |
+
+**What it assumes.**
+
+- Braaksma's summability theorem: the existence of the lateral solutions y± and their asymptotics (Lemma B4(M),
+  [C_selection.md](C_selection.md)). The statement is about the truncated system, not about the full equations
+  (Theorem A(∞), PROOF.md).
+- The start-value lemma as proved in §2.2: a contraction on a weighted space gives the fixed point, and the fixed point
+  is y⁺. The hand proof (§2.2) is assumed correct; its hypotheses are what `fixed_point_M.py` verifies on each set.
+- The hand proofs of lemmas S, 6a, 6b₀, 6b₁ (§3.2, §4.2, §5.2) and of the assembly (§6, [A_certify.md](A_certify.md)
+  §12.6), and the transcription of the system into code (`certify_M_sys.SysM`, `lemma6_usys_M.SysUM`, `SysXiM`),
+  which was checked by an independent transcription (A_M2_review.md §5; CAPD in #189).
+- The trusted code, with python-flint 0.9.0 and FLINT 3.6.0 (arb/acb balls): `fixed_point_M.py`, `fixed_point.py`,
+  `series_arb.py`, `certify_M_sys.py`, `certify_M_lohner.py`, `certify_M2_lohner.py`, `certify_M2.py`,
+  `validated_int.py`, `lemma6_common.py`, `lemma6_sector_M.py`, `lemma6_sector.py`, `lemma6_usys_M.py`,
+  `lemma6_jump_M.py`, `lemma6b1_cover_M.py`, `lemma6b1_cover.py`, `lemma6b1_disc_M.py`, `lemma6b1_disc.py`,
+  `theorem_A_sets_M.py`. Each run records the SHA-256 prefix of `fixed_point_M.py`.
+
+**What was reviewed, and by what.** The point certificate: A_M2_review.md, with an independent computation of its
+second derivatives that shares no integration code. Lemma 6a and the 6b₁ disc certificates: #39, which
+confirmed 6b₁(5) disc by disc with its own mpmath interval code (`review_39/check_6b1.py`, which imports nothing
+from the code under review), and found the centre gap that #184 closed.
+The flows of 6b₁(5) (ray and all 18 rows) and of 6a(5): a second validated integrator, CAPD, in #189 and #208. The
+step-(i) contraction at the certificate's start sets and at 6b₁(5)'s start: a second implementation (§2.5). The code
+of lemma S and the flat estimate was read in #189 (`lipschitz_M` term by term against the system); it has no second
+implementation.
+
+**Lemma 6b₁(5)'s start configuration, fixed only in code** (`lemma6b1_cover_M.py`, `CONF[5]`, `START_R0`; #189):
+
+- the first row's radius ρ₀ = 405 (above g₀), so the start point is s₀ = 405 e^{−3iπ/4} in u = 1/ξ² (the ray
+  arg ξ = 3π/8), and the sector covered is 25 ≤ |u| ≤ 260 (u_in, u_out);
+- the C¹ start data are the old sector lemma's (step (i), diag splitting) at r₀ = 0.07 on the rays |arg ξ − 3π/8| ≤ 0.2,
+  with Cauchy radius 10⁻³, over p̂ ± h, h = 10⁻¹⁸ (the covering's centre is p̂ cut at 39 decimals);
+- G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0} with g₀ = 402, which is at least 1/(R₊ sin 0.4) = 401.2 for R₊ = rp² = 0.0064
+  (lemma S at rp = 0.08);
+- the Lohner order ORDER = 12 and the disc precision 128 bits.
+
+**Settings that change the numbers but not the validity.** Every enclosure is valid for any value of these; they change
+radii and margins, which is why a rerun on another machine agrees to the radii's last digits (§5.3, #121, #853).
+
+- `LOHNER_ORDER` (lemma 6a's Taylor order, default 24, from the environment; recorded in the run's JSON),
+  ORDER = 12 (6b₁) and the point certificate's orders N = 20, NJ = 12 (`CERTIFY_M_NTAY`, `CERTIFY_M_NJAC`; recorded in
+  its JSON);
+- `lemma6_common.MAXREL` = 0.05 (a step whose a-priori box grows by more than this is refused), the common floor of 10⁻²
+  of the largest radius in the a-priori inflation, 30 Picard iterations, the step floor 10⁻⁹ (below it a run stops);
+- the weight exponent cap k ≤ 40 of step (i), and numpy's `eig` (the Perron weights of `fixed_point_M.perron`) and QR
+  pivoting (the Lohner basis), whose rounding depends on the BLAS library.
+
+**Status: certified**, in the sense of AGENTS.md: computer-assisted, with the trusted code above, python-flint 0.9.0 and
+FLINT 3.6.0, and Braaksma's theorem. Reproduce: §10 and [A_M2.md](A_M2.md) §7.
 
 ## 7. What waits for the point certificate
 

@@ -25,7 +25,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
-                     "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md")}
+                      "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md")}
 
 
 def quoted_in(doc, text):
@@ -4017,6 +4017,53 @@ def track_c_fold():
             ("real residual", b["baseline"]["resid_max"], 2.76, 0.01, [(N, "data's 2.76σ")]),
             ("first change of any fit, smallest", min(fa), 1.0e-10, 1e-11, [(N, "1.0–2.4×10⁻¹⁰.")]),
             ("first change of any fit, largest", max(fa), 2.4e-10, 1e-11, [(N, "1.0–2.4×10⁻¹⁰.")])]
+
+@check
+def theorem_A5():
+    """proof/A_lemmas_M.md 6.1, Theorem A(M = 5) (#40): the zero's enclosure and the whole box's Krawczyk margins from
+    solver/proof/logs/A_M2_krawczyk_M5_1e-10.log, lemma S's contraction and the flat estimate over x^ +- 1e-6 from
+    lemmas_M_runs/lemma6_sector_M5_rp0.08_1e-6.json, and lemma 6b1(5)'s configuration fixed in code
+    (lemma6b1_cover_M.py: CONF[5], START_R0, ORDER, DISC_PREC; g0 against 1 / (R+ sin 0.4) for R+ = rp^2)"""
+    P = os.path.join(ROOT, "solver/proof")
+    A = "proof/A_lemmas_M.md"
+    log = open(os.path.join(P, "logs/A_M2_krawczyk_M5_1e-10.log"), encoding="utf-8").read()
+    pat = r"^   (A|w/w_inf|B3|C3|B5|C5) +in \[([0-9.]+), ([0-9.]+)\]"
+    zero = re.findall(pat, log[log.index("the zero (endpoints rounded outward)"):], re.M)[:6]
+    name = {"A": "A", "w/w_inf": "ω/ω∞", "B3": "B₃", "C3": "C₃", "B5": "B₅", "C5": "C₅"}
+    out = [("zero intervals read from the log (6 expected)", len(zero), 6, 0.5, [])]
+    for k, lo, hi in zero:
+        unit = 10.0 ** -len(lo.split(".")[1])
+        txt = [(A, f"{name[k]} ∈ [{lo}, {hi}]")]
+        out += [(f"Theorem A(5) zero: {name[k]}, lower end", float(lo), float(lo), unit, txt),
+                (f"Theorem A(5) zero: {name[k]}, upper end", float(hi), float(hi), unit, txt)]
+    marg = [float(m) for m in re.match(r"Krawczyk \(C\^2\) M = 5: K\(X\) in int X: True; relative margins ([^\n]+)",
+                                       log).group(1).replace("+", "").split(", ")]
+    q = [0.996, 0.998, 0.889, 0.889, 0.912, 0.911]
+    mt = [(A, "relative margins 0.996, 0.998, 0.889, 0.889, 0.912, 0.911")]
+    out += [(f"whole-box Krawczyk margin {i + 1}", m, v, 1e-3, mt) for i, (m, v) in enumerate(zip(marg, q))]
+    sec = json.load(open(os.path.join(P, "lemmas_M_runs/lemma6_sector_M5_rp0.08_1e-6.json")))
+    mid = lambda t: float(t.strip("[]").split("+/-")[0])  # noqa: E731
+    st = [(A, "0.7247, and the flat estimate Λ = 0.4233 at Z = 0.004489")]
+    out += [("lemma S(5) contraction, rp = 0.08, k = 20", mid(sec["lip_S"]), 0.7247, 1e-4, st),
+            ("flat estimate Lambda (plain), Z = 0.004489", mid(sec["Lambda_plain"]), 0.4233, 1e-4, st)]
+    src = open(os.path.join(P, "lemma6b1_cover_M.py"), encoding="utf-8").read()
+    conf = re.search(r"^    5: dict\(rho0=([0-9]+), u_in=([0-9]+), u_out=([0-9]+), g0=\"([0-9]+)\"\)", src, re.M)
+    rho0, g0 = float(conf.group(1)), float(conf.group(4))
+    r0 = float(re.search(r'^START_R0 = \{1: "0.1", 3: "0.1", 5: "([0-9.]+)"\}', src, re.M).group(1))
+    order = float(re.search(r"^ORDER = ([0-9]+)", src, re.M).group(1))
+    bits = float(re.search(r"^DISC_PREC = ([0-9]+)", src, re.M).group(1))
+    need = 1 / (float(sec["rp"]) ** 2 * math.sin(0.4))
+    g = [(A, "with g₀ = 402, which is at least 1/(R₊ sin 0.4) = 401.2 for R₊ = rp² = 0.0064")]
+    out += [("lemma 6b1(5): g0 in the code", g0, 402, 0.5, g),
+            ("lemma 6b1(5): 1 / (R+ sin 0.4) at R+ = rp^2", need, 401.2, 0.1, g),
+            ("lemma 6b1(5): g0 - 1 / (R+ sin 0.4) is positive (1 = yes)", float(g0 > need), 1, 0.5, g),
+            ("lemma 6b1(5): first row radius rho0", rho0, 405, 0.5, [(A, "the first row's radius ρ₀ = 405 (above g₀)")]),
+            ("lemma 6b1(5): old sector lemma's start radius r0", r0, 0.07, 0.005,
+             [(A, "at r₀ = 0.07 on the rays |arg ξ − 3π/8| ≤ 0.2")]),
+            ("lemma 6b1: Lohner order ORDER", order, 12, 0.5, [(A, "the Lohner order ORDER = 12 and the disc precision 128 bits")]),
+            ("lemma 6b1: disc precision DISC_PREC", bits, 128, 0.5, [(A, "the disc precision 128 bits")])]
+    return out
+
 
 def full_dinf():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
