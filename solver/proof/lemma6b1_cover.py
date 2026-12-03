@@ -145,7 +145,7 @@ def run_to(lo, leg, ta, tb, h):
         if not lo.step(leg, t, hs):
             h = hs / 2
             if h < 1e-9:
-                raise RuntimeError(f"step size underflow at t = {t}")
+                raise RuntimeError(f"step size underflow at t = {t}; last rejection: {getattr(lo, 'last_reject', 'not recorded')}")
             continue
         t = t + hs
         steps += 1

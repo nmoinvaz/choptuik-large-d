@@ -434,7 +434,7 @@ class Lohner:
             if not self.step(leg, t, hs):
                 h = hs / 2
                 if h < 1e-9:
-                    raise RuntimeError(f"step size underflow at t = {t}")
+                    raise RuntimeError(f"step size underflow at t = {t}; last rejection: {getattr(self, 'last_reject', 'not recorded')}")
                 continue
             t = t + hs                    # exact: both multiples of 2^-30, below 1
             steps += 1
