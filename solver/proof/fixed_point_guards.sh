@@ -6,7 +6,9 @@
 #              (its controls also assert the reason: lemma S not established, not holding, the cover too wide, the default h)
 #   4 order    the Lohner order in the outputs: lemma6b1_cover_M.py (ray.json, rows) and lemma6_jump_M.py (--save-B, --json)
 #   5 0 in q   validated_int.require_zero_in_q, in the steps of the three Lohner classes (lohner_guard_check.py)
-# RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4).
+#   6 c1 tol   lemma6b1_cover_M.py c1check: its tolerance scales with h, so --mutate=nov fires at the excited zeros' h = 1e-11 (#1081)
+# RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4)
+# and the C^1 rays of the excited zeros in I1079-macm3 (guard 6).
 # Exit 0 if every verdict is as expected and no control was skipped, 1 if one is unexpected, 2 if every control that ran
 # is as expected but some were skipped (the raw clone is missing): not a full pass. The mutations of fixed_point_M.py
 # exit 0 when the guard catches them; the kmin mutation must also leave low_ok true and struct_ok false, and exits 3
@@ -120,6 +122,24 @@ expect_out 0 "4 --mutate=swap without the fault: its own failure" "step size und
 
 # 5: the Lohner classes
 expect 0 "5 lohner_guard_check.py" "$PY" lohner_guard_check.py
+# 6: c1check's tolerance scales with h. The fundamental zero's (h = 1.1e-9) and M = 5's (h = 1e-18) stay at 1e-11. At the excited
+# zeros (h = 1e-11) a fixed 1e-11 hides the missing omega column at rows 1 and 6, so --mutate=nov could not fire there
+expect_out 0 "6 c1_tol at h = 1.1e-9, 1e-18, 1e-11" "c1_tol: 1e-11 1e-11 1e-12" "$PY" -c 'import lemma6b1_cover_M as L; print("c1_tol:", *(f"{L.c1_tol(h):.0e}" for h in ("1.1e-9", "1e-18", "1e-11")))'
+C3C="$PY lemma6b1_cover_M.py c1check --M=3 --h=1.1e-9 --x=$P3 --tag=_cert"
+expect_out 0 "6 c1check at the fundamental zero (h = 1.1e-9)" "every point inside its set: True" $C3C
+expect_out 0 "6 mutation nov at the fundamental zero (h = 1.1e-9)" "every off-centre point outside: True" $C3C --mutate=nov
+for z in 1 2; do
+    RX=$RAW/I1079-macm3/h2/lemma6b1_runs_M3_exc$z
+    if [ -f "$RX/ray.json" ]; then
+        CX="$PY lemma6b1_cover_M.py c1check --M=3 --h=1e-11 --x=$(jsonkey "$RX/ray.json" x) --runsdir=$RX"
+        expect_out 0 "6 c1check at excited zero $z (h = 1e-11)" "every point inside its set: True" $CX
+        expect_out 0 "6 mutation nov at excited zero $z (h = 1e-11)" "every off-centre point outside: True" $CX --mutate=nov
+    else
+        echo "6 c1check controls at excited zero $z (2): SKIPPED, $RX/ray.json is missing (clone the raw-data repository, or set RAW)"
+        skipped=$((skipped + 2))
+    fi
+done
+
 mv "$T" "$D/last.txt"
 if [ -n "${ONLY:-}" ]; then
     [ $bad = 0 ] && { echo "FIXED-POINT GUARDS (ONLY=$ONLY): the controls that ran are as expected"; exit 0; }
