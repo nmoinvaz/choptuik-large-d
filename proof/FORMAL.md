@@ -144,7 +144,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 8 | Proposition 4 | singulant, exponent and constant of the late terms of the 1/n series of $`x\,{}_2F_1`$ | `Complex.log` on `slitPlane`, `dslope`, `Complex.GammaSeq_tendsto_Gamma`, `cpow_conj`, `Complex.arg_neg_eq_arg_add_pi_of_im_neg`, `Real.exp_bound`, `summable_pow_mul_geometric_of_norm_lt_one` | Watson's lemma, Darboux's method, Euler's integral for ₂F₁, Binet's expansion | L–XL; the closed forms done (#1135): the singularities and the nearest two, the branch along the rays, h_ℓ and K_ℓ, the ℓ = −1 weight, the Gamma ratio's limit, Lemma product and the x-interval; the Gamma ratio's rate O(1/k) with its 1/k term, and step (iv) at leading order; Euler's integral and step (i); Watson's lemma and step (ii); Darboux's theorem and step (iii); not Binet's series of step (iv) | medium; Lean finds that eq:prop4 needs the ℓ = −1 term, and that the ℓ = 0 term dominates only for μω > 0 |
 | 9 | Heat form (GAMMA.md §3) | under $`s = \rho^2/2`$, $`y = \sqrt s\,Y`$, $`\sigma = \sqrt2\,s\,S`$, $`\xi = \rho/(-t)`$, $`\theta = -\omega\ln(-t)`$, the inner system is equivalent to $`Y_t = cS`$, $`S_t = c\,(Y_s + Y^3/4)`$, $`c_s = cY^2/4`$ | multivariable chain rule (`HasFDerivAt.comp_hasDerivAt`, the Fréchet derivative on ℝ² written in its two partials), `Real.sqrt`, `Real.log`, `Real.exp`, `field_simp`, `linear_combination` | nothing; the work is bookkeeping of partial derivatives in two coordinate systems | M, done (#1135) | medium: this change of variables carries the whole γ∞ = 1/2 argument |
 | 10 | The λ = 2 mode (GAMMA.md §4) | (a) $`a_k = 2(k+1)\,d_{k+1}`$, $`h_m = 2(m+1)\,g_{m+1}`$; (b) $`P + \omega P' = -2F^2`$ is solvable harmonic by harmonic, since $`1 + i\nu\omega \ne 0`$; (c) the ε-derivative of "s-shift composed with time reparametrization" solves the linearized inner equations | formal power series, Fourier coefficients, `HasFDerivAt`, symmetry of second derivatives; for (a)–(b) `HasDerivAt`, `summable_of_summable_hasDerivAt_of_isPreconnected`, `fourierCoeffOn`, `intervalIntegral.integral_hasDerivAt_right` | (a)–(b): nothing; (c): nothing beyond row 9 | S for (a)–(b), M for (c); done (#1135) | medium; that λ∞ = 2 *is the growth rate* stays conditional on Conjecture 1 |
-| 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial); for def:Mmodel's M-harmonic block (paper/math Lemma B2(M)), λ_u(γᵢ) at the eigenvalues γᵢ of the matrix of [c ·], −1/x #even times and 0 #odd + #even times; the same on the real fields (8N + 2 unknowns for M = 2N − 1), and min c ≤ γᵢ ≤ max c | `Matrix.charpoly`, `ring`, `Matrix.IsHermitian.eigenvectorBasis`, `LinearMap.charpoly_toMatrix` | nothing | S, done; M-harmonic block M, done; real system S, done (#1135) | low–medium (already checked in sympy) |
+| 11 | Lemma B2 (C_selection §3.2) | the Jacobian of $`\mathcal F_1`$ on the slow manifold has eigenvalues $`c^2/(x(x^2-c^2))`$, −1/x, 0, 0 (a factorization of its characteristic polynomial); for def:Mmodel's M-harmonic block (paper/math Lemma B2(M)), λ_u(γᵢ) at the eigenvalues γᵢ of the matrix of [c ·], −1/x #even times and 0 #odd + #even times; the same on the real fields (8N + 2 unknowns for M = 2N − 1), with its kernel and a real eigenbasis there, and min c ≤ γᵢ ≤ max c | `Matrix.charpoly`, `ring`, `Matrix.IsHermitian.eigenvectorBasis`, `LinearMap.charpoly_toMatrix` | nothing | S, done; M-harmonic block M, done; real system S, done; kernel and eigenvectors on the real fields S, done (#1135) | low–medium (already checked in sympy) |
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$; (3)–(4) the amplitude, label and gravity factors, and the continued fast mode is the inner one times κ^± (1 + r) | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le`, `integral_eq_sub_of_hasDerivAt`, `cpow_def_of_ne_zero` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
@@ -581,6 +581,37 @@ Classical.choice and Quot.sound (`review/Axioms1135zg.lean`). An independent che
 pointwise and projected, and the Jacobian by complex step. At M = 1, 3, 5 and 7 it compares the eigenvalues with the
 list above and the γᵢ with min c and max c refined on a fine grid (numerical evidence; it shares def:Mmodel's equations,
 the harmonic sets and λ_u, not cj, the products' sums or the characteristic polynomial argument).
+
+The kernel and the eigenvectors of Lemma B2(M) on the real fields are proved in `lean/DSS/FastEigenvaluesMRealKer.lean`
+with Mathlib v4.34.1 (#1135), with the hypotheses of `lemmaB2M_real` and, where named, that of `lemmaB2M_kernel`: no
+γᵢ = 0.
+
+- `kernel_real`, `finrank_ker`, `rootMult_zero`: with no γᵢ = 0, a real perturbation Y has 𝒥Y = 0 exactly when
+  δp + δm = 0 and δb = 0, and 𝒥²Y = 0 gives 𝒥Y = 0. The real kernel has real dimension #odd + #even, the multiplicity
+  of the root 0 of `jacR`'s characteristic polynomial over ℝ.
+- `eig_real`, `charpoly_CR`: [c ·] maps the real odd fields to themselves and is symmetric there for the real inner
+  product, so it has a real orthonormal eigenbasis aⱼ with real eigenvalues dⱼ, and ∏ⱼ (X − dⱼ) = ∏ᵢ (X − γᵢ).
+- `dirs_real`: for real a with [c a] = d a, the real perturbation with (δu, δv) = (d a, x a) and δb = δc = 0 has
+  𝒥Y = λ_u(d) Y; for real β, Y_b(β) is real with 𝒥Y_b(β) = −Y_b(β)/x; and x δu + 2[[c δb] p] of a real perturbation
+  is a real odd field that moves by Λ_u.
+- `eigenbasis_real`: with no γᵢ = 0, these directions for the aⱼ and for a real basis of the even fields, with the
+  kernel's (ν, −ν, 0, 0) and (0, 0, 0, κ), form a real basis of the real system in which `jacR` is diagonal, with the
+  entries λ_u(dⱼ), −1/x and 0. So 𝒥 is diagonalizable over ℝ on the real fields.
+
+Controls proved false: without "no γᵢ = 0" the kernel statement fails (`control_kernel_needs_gamma`: at M = 1, x = 1
+and c = 1 + 2 cos 2θ, whose γᵢ are 0 and 2, the real (2 sin θ, 2 sin θ, 0, 0) has 𝒥Y = 0), [c ·] with c not real does
+not keep real fields real (`control_meo_real`: c = i), and with δu and δv exchanged the direction is not an eigenvector
+(`control_exchanged`: M = 1, x = 2, c = 1, a = 2 cos θ). `review/MustFail1135zt.lean` and
+`review/MustFail1135zu.lean` restate the file's 37 theorems other than the three controls with breaks under the true
+proof scripts (17 and 22 errors), and every theorem uses only propext, Classical.choice and Quot.sound
+(`review/Axioms1135zt.lean`). An independent check in numpy (raw `I1135-mac/b2ker/check_b2ker.py`) writes
+def:Mmodel's order-n part in cos/sin unknowns on a grid of angles, with the Jacobian by complex step, at M = 1, 3, 5
+and 7. It compares the null spaces of the Jacobian and its square with #odd + #even, the eigenvalues of [c ·] on the
+real odd fields with those of the Toeplitz matrix, the eigen-equations of the directions above and the diagonal form in
+their basis. Its part 5 evaluates every mutated statement of the two MustFail files at the point its docstring names
+(numerical evidence; it shares the harmonic sets, the projection of every product and the directions Y_u, Y_b, the left
+coordinate, Λ_u and λ_u, from the paper for parts 1–4 and from the Lean file for part 5, not the Lean `jac`, the
+cos/sin representation or the proofs).
 
 Row 19 is proved in `lean/DSS/Route3Cancel.lean` with Mathlib v4.34.1 (#1135), for the one-step model of
 notes/P6_route3.md §1 as `solver/proof/route3_cancel.py`'s `tail()` writes it: C_λ(j) from the near-end terms (i = 1, 2
