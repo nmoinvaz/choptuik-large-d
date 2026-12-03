@@ -138,4 +138,71 @@ lemma dcoef_bound (β : ℂ) : ∃ K : ℝ, 0 < K ∧ ∀ j, ‖dcoef β j‖ �
     _ = ‖dcoef β j‖ * ((1 / 2 : NNReal) : ℝ) ^ j * 2 ^ j := by ring
     _ ≤ K * 2 ^ j := by gcongr; exact hj
 
+/-! ## 3. The series of Q(ε)(1 + ε)^β and its Gevrey bound -/
+
+/-- The coefficients of Q(ε)(1 + ε)^β: the Cauchy product of Binet's b and the binomial d. -/
+def ccoef (β : ℂ) (j : ℕ) : ℂ :=
+  PowerSeries.coeff j (PowerSeries.mk (Proposition4Binet.bcoef β) * PowerSeries.mk (dcoef β))
+
+lemma ccoef_zero (β : ℂ) : ccoef β 0 = 1 := by
+  simp [ccoef, PowerSeries.coeff_mul, Proposition4Binet.bcoef_zero, dcoef_zero]
+
+/-- Σ_{j≤n} ‖d_j‖ r^j/j! ≤ K e^{2r} when ‖d_j‖ ≤ K 2^j. -/
+lemma wsum_le_of_geom {d : ℕ → ℂ} {K r : ℝ} (hr : 0 ≤ r) (hd : ∀ j, ‖d j‖ ≤ K * 2 ^ j) (n : ℕ) :
+    wsum r n (PowerSeries.mk d) ≤ K * Real.exp (2 * r) := by
+  have hK : 0 ≤ K := by simpa using (norm_nonneg _).trans (hd 0)
+  calc wsum r n (PowerSeries.mk d) ≤ ∑ j ∈ Finset.range (n + 1), K * ((2 * r) ^ j / (j.factorial : ℝ)) := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        rw [PowerSeries.coeff_mk, mul_pow, mul_div_assoc, ← mul_assoc]
+        exact mul_le_mul_of_nonneg_right (hd j) (by positivity)
+    _ = K * ∑ j ∈ Finset.range (n + 1), (2 * r) ^ j / (j.factorial : ℝ) := by rw [Finset.mul_sum]
+    _ ≤ K * Real.exp (2 * r) := mul_le_mul_of_nonneg_left (Real.sum_le_exp_of_nonneg (by positivity) _) hK
+
+/-- Σ_{j≤n} ‖b_j‖ r^j/j! ≤ D/(1 − r/R) when ‖b_j‖ ≤ D j!/R^j and r < R. -/
+lemma wsum_le_of_gevrey {b : ℕ → ℂ} {D r R : ℝ} (hr : 0 ≤ r) (hrR : r < R)
+    (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / R ^ j) (n : ℕ) :
+    wsum r n (PowerSeries.mk b) ≤ D / (1 - r / R) := by
+  have hR : 0 < R := hr.trans_lt hrR
+  have hD : 0 ≤ D := by simpa using (norm_nonneg _).trans (hb 0)
+  set q := r / R with hq
+  have hq0 : 0 ≤ q := by positivity
+  have hq1 : q < 1 := (div_lt_one hR).2 hrR
+  calc wsum r n (PowerSeries.mk b) ≤ ∑ j ∈ Finset.range (n + 1), D * q ^ j := by
+        refine Finset.sum_le_sum fun j _ => ?_
+        rw [PowerSeries.coeff_mk]
+        calc ‖b j‖ * (r ^ j / (j.factorial : ℝ)) ≤ D * j.factorial / R ^ j * (r ^ j / (j.factorial : ℝ)) :=
+              mul_le_mul_of_nonneg_right (hb j) (by positivity)
+          _ = D * q ^ j := by
+              rw [hq, div_pow]
+              have : (j.factorial : ℝ) ≠ 0 := by positivity
+              have : R ^ j ≠ 0 := by positivity
+              field_simp
+    _ = D * ∑ j ∈ Finset.range (n + 1), q ^ j := by rw [Finset.mul_sum]
+    _ ≤ D * (1 - q)⁻¹ := by
+        refine mul_le_mul_of_nonneg_left ?_ hD
+        rw [← tsum_geometric_of_lt_one hq0 hq1]
+        exact (summable_geometric_of_lt_one hq0 hq1).sum_le_tsum _ fun j _ => by positivity
+    _ = D / (1 - q) := (div_eq_mul_inv D (1 - q)).symm
+
+/-- ‖c_j‖ ≤ D j!/r^j for every 0 < r < π. -/
+theorem ccoef_bound (β : ℂ) {r : ℝ} (hr : 0 < r) (hrπ : r < Real.pi) :
+    ∃ D : ℝ, ∀ j, ‖ccoef β j‖ ≤ D * j.factorial / r ^ j := by
+  set R := (r + Real.pi) / 2 with hR
+  have hrR : r < R := by rw [hR]; linarith
+  obtain ⟨D, hD⟩ := Proposition4Binet.bcoef_bound β (r := R) (by linarith) (by rw [hR]; linarith)
+  obtain ⟨K, -, hd⟩ := dcoef_bound β
+  refine ⟨D / (1 - r / R) * (K * Real.exp (2 * r)), fun n => ?_⟩
+  have h1 := term_le_wsum hr.le n (PowerSeries.mk (Proposition4Binet.bcoef β) * PowerSeries.mk (dcoef β))
+  have h2 := wsum_mul hr.le n (PowerSeries.mk (Proposition4Binet.bcoef β)) (PowerSeries.mk (dcoef β))
+  have h3 : wsum r n (PowerSeries.mk (Proposition4Binet.bcoef β)) * wsum r n (PowerSeries.mk (dcoef β)) ≤
+      D / (1 - r / R) * (K * Real.exp (2 * r)) :=
+    mul_le_mul (wsum_le_of_gevrey hr.le hrR hD n) (wsum_le_of_geom hr.le hd n) (wsum_nonneg r hr.le n _)
+      (le_trans (wsum_nonneg r hr.le n _) (wsum_le_of_gevrey hr.le hrR hD n))
+  have hpos : 0 < r ^ n / (n.factorial : ℝ) := by positivity
+  calc ‖ccoef β n‖ = ‖ccoef β n‖ * (r ^ n / (n.factorial : ℝ)) / (r ^ n / (n.factorial : ℝ)) := by
+        field_simp
+    _ ≤ D / (1 - r / R) * (K * Real.exp (2 * r)) / (r ^ n / (n.factorial : ℝ)) :=
+        div_le_div_of_nonneg_right (h1.trans (h2.trans h3)) hpos.le
+    _ = D / (1 - r / R) * (K * Real.exp (2 * r)) * n.factorial / r ^ n := by field_simp
+
 end DSS.Proposition4Product
