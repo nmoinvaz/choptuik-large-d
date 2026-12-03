@@ -22,7 +22,8 @@ The candidates are listed in [../proof/FORMAL.md](../proof/FORMAL.md) §3; the t
 | `DSS/Proposition1.lean` | Proposition 1 and Lemma B1(M) of paper/math: the 1/n system, and the M-harmonic model with a projection P_M, has exactly one formal solution in R[x][[ε]] with the ansatz and the proposition's structure, for every F, ω_k and K_k; its harmonic content, M_k(x) = P_k(−x), and the first orders | 6 | same |
 | `DSS/Proposition1Proj.lean` | def:Mmodel's per-product projection: when P splits into even and odd parts, the model with each product projected onto the harmonics of its result has the solutions of the single-projection model, so exactly one; for the complex trigonometric polynomials with ∂_θ and P_M as Fourier multipliers, every M | 6 | same |
 | `DSS/Proposition2.lean` | Proposition 2 of paper/math: C(n, s) ≠ 0; the reduction to Gauss's equation; ₂F₁'s derivative and Gauss's equation, so y = x ₂F₁(α, β; κ; x²) solves the reduction's equation; the Abelian limit, C(n, s) as the limit coefficient of the light-cone branch, y not analytic at x = 1, and C(n, s) the only coefficient of the connection formula's form | 2–5 | same |
-| `DSS/Proposition2Connection.lean` | row 5's connection formula: Cramer's rule by the Wronskian, the Wronskian of the two local solutions at t = 1 is (1 − t)^(−σ−1) V with V(1) = σ, so ₂F₁(a, b; c; t) = A ₂F₁(a, b; σ + 1; 1 − t) + Γ(c)Γ(σ)/(Γ(a)Γ(b)) (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t) near t = 1⁻ for σ ≠ 0, and for α, β, κ with the coefficient C(n, s); not Gauss's sum for A | 5 | same |
+| `DSS/Proposition2Connection.lean` | row 5's connection formula: Cramer's rule by the Wronskian, the Wronskian of the two local solutions at t = 1 is (1 − t)^(−σ−1) V with V(1) = σ, so ₂F₁(a, b; c; t) = A ₂F₁(a, b; σ + 1; 1 − t) + Γ(c)Γ(σ)/(Γ(a)Γ(b)) (1 − t)^(−σ) ₂F₁(c − a, c − b; 1 − σ; 1 − t) near t = 1⁻ for σ ≠ 0, and for α, β, κ with the coefficient C(n, s); the first coefficient A is in `DSS/Proposition2Gauss.lean` | 5 | same |
+| `DSS/Proposition2Gauss.lean` | row 5's remainder, when no parameter of the ₂F₁ involved is a non-positive integer: uniqueness at 0 for Gauss's equation; Euler's transformation ₂F₁(a, b; c; z) = (1 − z)^(c−a−b) ₂F₁(c − a, c − b; c; z) for ‖z‖ < 1; the connection formula's first coefficient A = Γ(c)Γ(c − a − b)/(Γ(c − a)Γ(c − b)); Gauss's sum ₂F₁(a, b; c; 1) = Γ(c)Γ(c − a − b)/(Γ(c − a)Γ(c − b)) for Re(c − a − b) > 0, the series converging absolutely | 5 | same |
 | `DSS/Proposition2Selection.lean` | row 5's selection at x = 0: Cramer's rule and Abel's identity for row 3's equation, a basis x loc₁(x²), x loc₂(x²) with no zero of its Wronskian on 0 < x < 1, so for Im s ≠ 0 a solution is C x ₂F₁(α, β; κ; x²) if n ≥ 3 and y, y′ are bounded near 0⁺, or if y is odd, continuous at 0 and y′ bounded near 0⁺ (n ≥ 2) | 5 | same |
 | `DSS/FastEigenvalues.lean` | Lemma B2(M) of proof/C_selection.md §3.2 at one θ: rhs = n 𝓕₁ + 𝓕₀; 𝓕₁ = 0 exactly on b = 1, p + m = 0 (c ≠ 0); the Fréchet derivative of 𝓕₁ there has characteristic polynomial X²(X + 1/x)(X − c²/(x(x² − c²))), with right and left eigenvector bases (determinants 2cx, −2cx); λ_u = −Φ′ at c = 1 | 11 | same |
 | `DSS/FastEigenvaluesM.lean` | Lemma B2(M) of paper/math for def:Mmodel's M-harmonic block: rhs = n 𝓕₁ + 𝓕₀, 𝓕₁ = 0 at b = 1, m = −p; at (p, −p, 1, c) the derivative `jac` has characteristic polynomial charpoly Λ_u · (X + 1/x)^{dim W} · X^{dim V + dim W}, Λ_u = ½(A⁻¹ − B⁻¹)[c ·]; for real c, ∏ᵢ (X − γᵢ²/(x(x² − γᵢ²))) at the eigenvalues γᵢ of the Hermitian matrix (c_{μ−ν}), with #even values −1/x and #odd + #even zeros; the kernel (ν, −ν, 0, κ) and its semisimplicity when no γᵢ is 0 | 11 | same |
@@ -111,6 +112,8 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135d.lean    # #1135 row 5, connection: must fail (34 errors)
     cd lean && lake env lean review/Axioms1135e.lean      # #1135 row 5, selection: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135e.lean    # #1135 row 5, selection: must fail (37 errors)
+    cd lean && lake env lean review/Axioms1135ga.lean     # #1135 row 5, Euler, A and Gauss's sum: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135ga.lean   # #1135 row 5, Euler, A and Gauss's sum: must fail (27 errors)
     cd lean && lake env lean review/Axioms1135f.lean      # #1135 row 11: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135f.lean    # #1135 row 11: must fail (16 errors)
     cd lean && lake env lean review/Axioms1135g.lean      # #1135 row 19: propext, Classical.choice, Quot.sound
@@ -142,6 +145,15 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/MustFail1135x.lean    # #1135 row 16 part B, C₃ at §6.5's ω: must fail (17 errors)
     cd lean && lake env lean review/Axioms1135w.lean      # #1135 row 21, r_j: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135w.lean    # #1135 row 21, r_j: must fail (33 errors)
+    cd lean && lake env lean review/Axioms1135zv.lean     # #1135 row 21, the head enclosures: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135zv.lean   # #1135 row 21, the head: the balls, their operations and ω: must fail (41 errors)
+    cd lean && lake env lean review/MustFail1135zw.lean   # #1135 row 21, the head: the lists of balls and the recursion's factors: must fail (42 errors)
+    cd lean && lake env lean review/MustFail1135zx.lean   # #1135 row 21, the head: convolutions, de-mixing, ψ and the sums: must fail (23 errors)
+    cd lean && lake env lean review/MustFail1135zy.lean   # #1135 row 21, the head: the per-term bounds past the head: must fail (31 errors)
+    cd lean && lake env lean review/MustFail1135zz.lean   # #1135 row 21, the head bound: must fail (28 errors)
+    cd lean && lake env lean review/Axioms1135wa.lean     # #1135 row 21, the linearity in p and the whole sum: propext, Classical.choice, Quot.sound
+    cd lean && lake env lean review/MustFail1135wa.lean   # #1135 row 21, the linearity in p: must fail (19 errors)
+    cd lean && lake env lean review/MustFail1135wb.lean   # #1135 row 21, the tails for every p, the join and the whole sum: must fail (17 errors)
     cd lean && lake env lean review/Axioms1135y.lean      # #1135 row 6, def:Mmodel's projection: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135y.lean    # #1135 row 6, def:Mmodel's projection: must fail (48 errors)
     cd lean && lake env lean review/Axioms1135z.lean      # #1135 row 13, B5.1 (3)–(4) and κ: propext, Classical.choice, Quot.sound
