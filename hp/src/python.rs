@@ -5,6 +5,7 @@ use crate::dv::DV;
 use crate::field::{DMat, Fl, State};
 use crate::linalg::{DDLu, ODLu, QDLu, StaircaseLu as BlockLu};
 use crate::qd::QD;
+use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad};
 use multisolver::newton::Step;
@@ -87,6 +88,12 @@ trait Api: Send + Sync {
     /// newton_o with its Jacobian kept: the step and (eight parts, ld) of the Jacobian it factored (newton_o_kept)
     #[allow(clippy::type_complexity)]
     fn newton_o_keep(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<(Step<Octo>, (Vec<Vec<f64>>, usize)), String>;
+    /// model::mode_matrix_c_in at `Octo` (`Oun<2>` lanes) at the rate re + i im: (Re's eight parts, Im's, ld)
+    fn mode_matrix_o(&mut self, z: [&[f64]; 8], re: DD, im: DD, mutate: u8) -> Result<(O8, O8, usize), String>;
+    /// model::mode_lu_o at the rate re + i im and its solves of the right-hand sides bs, each of 2(L-1) values (the
+    /// real parts, then the imaginary ones): (the solutions, (min |u_kk|, max |u_kk|))
+    #[allow(clippy::type_complexity)]
+    fn mode_solve_o(&mut self, z: [&[f64]; 8], re: DD, im: DD, bs: Vec<Vec<OD>>, mutate: u8) -> Result<(Vec<Vec<OD>>, (f64, f64)), String>;
     /// model::residual_jet_in at `Octo`: residual_jet in octo-double, each z_k and each output coefficient in eight parts;
     /// lanes: the jet's coefficient count, 0 for the smallest of OJET_LANES that holds nout and zs
     fn residual_jet_o(&mut self, zs: &[[&[f64]; 8]], nout: usize, lanes: usize, mutate: u8) -> Result<Vec<O8>, String>;
@@ -260,6 +267,28 @@ macro_rules! od_sizes {
             r.unwrap_or_else(|p| std::panic::resume_unwind(p))
         } else {
             Err("the octo-double solver is built for M = 32 only".to_string())
+        }
+    }};
+}
+
+/// f on the context as Ctx<4> or Ctx<6> (M = 32 or 48), with Ctx::mutate set for the call: the octo-double mode
+/// matrix (`Oun<2>` lanes) is instantiated for these sizes only, the other octo-double entry points for M = 32 only
+/// (od_sizes)
+macro_rules! od_mode_sizes {
+    ($me:expr, $mutate:expr, |$c:ident| $body:expr) => {{
+        let me: &mut dyn std::any::Any = $me;
+        if let Some($c) = me.downcast_mut::<Ctx<4>>() {
+            $c.mutate = $mutate;
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
+            $c.mutate = 0;
+            r.unwrap_or_else(|p| std::panic::resume_unwind(p))
+        } else if let Some($c) = me.downcast_mut::<Ctx<6>>() {
+            $c.mutate = $mutate;
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
+            $c.mutate = 0;
+            r.unwrap_or_else(|p| std::panic::resume_unwind(p))
+        } else {
+            Err("the octo-double mode matrix is built for M = 32 and 48 only".to_string())
         }
     }};
 }
@@ -494,6 +523,27 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn newton_o_keep(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<(Step<Octo>, (Vec<Vec<f64>>, usize)), String> {
         od_sizes!(self, mutate, |c| newton_o_kept(c, &z, tangents))
+    }
+    fn mode_matrix_o(&mut self, z: [&[f64]; 8], re: DD, im: DD, mutate: u8) -> Result<(O8, O8, usize), String> {
+        let eight = |v: Vec<Vec<f64>>| -> O8 { v.try_into().expect("eight parts") };
+        od_mode_sizes!(self, mutate, |c| model::mode_matrix_c_in::<Octo, Oun<2>, _>(c, &z, re, im, true).map(|(r, i, ld)| (eight(r), eight(i), ld)))
+    }
+    fn mode_solve_o(&mut self, z: [&[f64]; 8], re: DD, im: DD, bs: Vec<Vec<OD>>, mutate: u8) -> Result<(Vec<Vec<OD>>, (f64, f64)), String> {
+        let n2 = 2 * (self.len() - 1);
+        if let Some(b) = bs.iter().find(|b| b.len() != n2) {
+            return Err(format!("mode_solve_o: a right-hand side of {} values for the order {n2}", b.len()));
+        }
+        od_mode_sizes!(self, mutate, |c| model::mode_lu_o(c, &z, re, im, true).map(|lu| {
+            let xs = bs
+                .iter()
+                .map(|b| {
+                    let mut x = b.clone();
+                    lu.solve(&mut x);
+                    x
+                })
+                .collect();
+            (xs, lu.pivot_range())
+        }))
     }
     fn residual_jet_o(&mut self, zs: &[[&[f64]; 8]], nout: usize, lanes: usize, mutate: u8) -> Result<Vec<O8>, String> {
         let parts = |f: Vec<Vec<OD>>| -> Vec<O8> { f.iter().map(|v| od_parts(v)).collect() };
@@ -1858,6 +1908,58 @@ impl Solver {
             a
         };
         Ok((to2(mh).into_pyarray(py), to2(ml).into_pyarray(py)))
+    }
+
+    /// The mode matrix M(lam) in octo-double at the complex growth rate lam = lam_re + i lam_im, each a double-double
+    /// (hi, lo) pair taken as it is (model::mode_matrix_c_in at `Octo`, the complex tangent on `Oun<2>` lanes), at the
+    /// eight-part state z: (Re, Im), each a list of its eight parts as (L-1, L-1) arrays. At a real rate Re is the
+    /// real-rate octo-double matrix bit for bit and Im is zero. M = 32 and 48.
+    #[pyo3(signature = (z, lam_re, lam_im, mutate=0))]
+    #[allow(clippy::type_complexity)]
+    fn mode_matrix_o<'py>(
+        &mut self,
+        py: Python<'py>,
+        z: Vec<PyReadonlyArray1<'py, f64>>,
+        lam_re: (f64, f64),
+        lam_im: (f64, f64),
+        mutate: u8,
+    ) -> PyResult<(Vec<Bound<'py, PyArray2<f64>>>, Vec<Bound<'py, PyArray2<f64>>>)> {
+        self.dense_ok("mode_matrix_o")?;
+        let n = self.api.len() - 1;
+        let z = parts8(&z, self.api.len())?;
+        let (re, im) = (DD::new(lam_re.0, lam_re.1), DD::new(lam_im.0, lam_im.1));
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (mr, mi, ld) = py.detach(|| pool.install(|| api.mode_matrix_o(z, re, im, mutate))).map_err(PyValueError::new_err)?;
+        let to2 = |c: O8| -> Vec<Bound<'py, PyArray2<f64>>> { c.iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect() };
+        Ok((to2(mr), to2(mi)))
+    }
+
+    /// x = M(lam)^-1 b in octo-double at the complex growth rate lam (as mode_matrix_o's) for each right-hand side b of
+    /// bs, by one LU with partial pivoting of M's real form [[Re, -Im], [Im, Re]] (model::mode_lu_o): b and x are
+    /// octo-double vectors of 2(L-1) values, the real parts and then the imaginary ones, each a list of its eight part
+    /// arrays. Returns (xs, min |u_kk|, max |u_kk|). M = 32 and 48.
+    #[pyo3(signature = (z, lam_re, lam_im, bs, mutate=0))]
+    #[allow(clippy::type_complexity)]
+    fn mode_solve_o<'py>(
+        &mut self,
+        py: Python<'py>,
+        z: Vec<PyReadonlyArray1<'py, f64>>,
+        lam_re: (f64, f64),
+        lam_im: (f64, f64),
+        bs: Vec<Vec<PyReadonlyArray1<'py, f64>>>,
+        mutate: u8,
+    ) -> PyResult<(Vec<T8<'py>>, f64, f64)> {
+        self.dense_ok("mode_solve_o")?;
+        let n2 = 2 * (self.api.len() - 1);
+        let z = parts8(&z, self.api.len())?;
+        let bs: Vec<Vec<OD>> = bs
+            .iter()
+            .map(|b| parts8(b, n2).map(|p| (0..n2).map(|i| OD { x: std::array::from_fn(|q| p[q][i]) }).collect()))
+            .collect::<PyResult<_>>()?;
+        let (re, im) = (DD::new(lam_re.0, lam_re.1), DD::new(lam_im.0, lam_im.1));
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (xs, (pmin, pmax)) = py.detach(|| pool.install(|| api.mode_solve_o(z, re, im, bs, mutate))).map_err(PyValueError::new_err)?;
+        Ok((xs.iter().map(|x| arr8(py, od_parts(x))).collect(), pmin, pmax))
     }
 
     /// det M(lam) by double-double LU: (sign, ln|det|, min |u_kk|, max |u_kk|). Its sign changes at the growth rate of
