@@ -11,6 +11,7 @@ Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 
 grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `--selftest` checks that a changed argument
 changes the output, so a diff of equal files means something.
 """
+import math
 import sys
 
 from flint import acb, arb, ctx
@@ -141,7 +142,9 @@ def probe_all():
 
 def probe_exact():
     """sin, cos, exp, log, atan of EXACT arguments (zero-radius balls): the primitive that a deterministic ball function would
-    rest on. 20000 arguments per precision, half doubles of magnitude 1e-6 to 1e3, half random 256-bit numbers, at four
+    rest on. 20000 arguments per precision, half doubles of magnitude 1e-6 to 1e3 (built by exact scaling: an earlier
+    version used 10.0 ** x, a libm pow that differs between glibc and Apple and so made the ARGUMENTS differ), half random
+    256-bit numbers, at four
     precisions; one line per block of 500 arguments with a hash of all the results, so a diff names the block"""
     import hashlib
     import random
@@ -152,7 +155,7 @@ def probe_exact():
         rng = random.Random(12345 + prec)
         args = []
         for i in range(10000):
-            args.append(arb(rng.choice((-1, 1)) * rng.random() * 10.0 ** rng.uniform(-6, 3)))
+            args.append(arb(math.ldexp(rng.choice((-1, 1)) * rng.random(), rng.randint(-20, 10))))     # ldexp is exact: no libm pow
         for i in range(10000):
             ctx.prec = 256
             a = arb(fmpq(rng.getrandbits(256), 2 ** rng.randint(240, 256)) * rng.choice((1, 3, 17, 100)))
