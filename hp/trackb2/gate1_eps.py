@@ -162,26 +162,28 @@ def envelope(c, R):
 
 def actual_errors(rec, ET_terms, Rtrue, bars):
     """planted f = sum_k R^-k eps^k = 1/(1 - eps/R): the actual Taylor and extrapolation errors along rec's schedule,
-    by Lagrange interpolation at 30 digits beyond each error"""
+    by Lagrange interpolation at 30 digits beyond each error plus the digits its basis cancels, log10 sum |L_j|"""
     e0, d1, d2 = ET_terms
     sch = schedule(rec["eps_s"], rec["r"], rec["p"], taylor(e0, d1, d2, 1.0), envelope(1.0, 1.0), bars)[0]
     out, p = [], rec["p"]
+
+    def basis(xs, E):
+        return [mp.fprod((E - xm) / (xj - xm) for m_, xm in enumerate(xs) if m_ != j) for j, xj in enumerate(xs)]
+
     for i, (e, lg, kind) in enumerate(sch):
-        mp.mp.dps = max(30, int(-lg) + 30 + int(-math.log10(e)))
+        lam = 0
+        if kind == "step":
+            mp.mp.dps = 30
+            lam = int(mp.ceil(mp.log10(sum(abs(v) for v in basis([mp.mpf(x) for x, _, _ in sch[i - p - 1:i]],
+                                                                    mp.mpf(e))))))
+        mp.mp.dps = max(30, int(-lg) + 30 + max(lam, 0) + int(-math.log10(e)))
         E = mp.mpf(e)
         f = lambda x: 1 / (1 - x / Rtrue)
         if kind == "seed":
             act = abs(f(E) - (1 + E / Rtrue + E ** 2 / Rtrue ** 2))
         else:
             xs = [mp.mpf(x) for x, _, _ in sch[i - p - 1:i]]
-            P = mp.mpf(0)
-            for j, xj in enumerate(xs):
-                L = mp.mpf(1)
-                for m_, xm in enumerate(xs):
-                    if m_ != j:
-                        L *= (E - xm) / (xj - xm)
-                P += f(xj) * L
-            act = abs(P - f(E))
+            act = abs(sum(f(xj) * L for xj, L in zip(xs, basis(xs, E))) - f(E))
         out.append((kind, e, lg, float(mp.log10(act)) if act > 0 else -math.inf))
     mp.mp.dps = 80
     return out
