@@ -208,5 +208,5 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/Axioms1135s.lean      # #1135 row 15: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135s.lean    # #1135 row 15: must fail (41 errors)
     cd lean && lake env lean review/Axioms1135t.lean      # #1135 row 8: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135t.lean    # #1135 row 8: must fail (80 errors)
+    cd lean && lake env lean review/MustFail1135t.lean    # #1135 row 8: must fail (81 errors)
     cd lean && python3 review/ci_review.py                # all of the review files above, judged, with controls (CI)
