@@ -404,6 +404,20 @@ only; 6415a52e adds M 8, and the residual at M 32 is bit-identical before and af
 - **Unjudged readings.** Δ₈^hp/Δ_ladder − 1 is −6.398·10⁻⁵ and −6.383·10⁻⁵, against B₂'s −6.420·10⁻⁵ and
   −6.374·10⁻⁵. That is the size truncation predicts, but only to hp's own uncertainty of 5·10⁻⁶ and 8·10⁻⁸ of Δ.
 
+**B₂'s path does not carry an M 16 state at D 10³: the Hermite–Obreshkov step's matrix turns singular on the arc.**
+This was found by (d), which asks whether Δ_M converges in M. t5 set its bars: a fall of the offset by at least 100×
+from M 8 to M 16 means truncation, and less than 10× means not truncation alone. The nested solve was to run only if
+estimated under 8 h. It was not run.
+- **Prediction** (`m_decay.py`, the D 10³ ladder state). Each odd harmonic is about 15× smaller than the one before.
+  Scaling the offset with the largest dropped amplitude gives Δ₁₆/Δ_ladder − 1 = −1.2·10⁻⁹. Scaling it with that
+  amplitude squared gives −2.4·10⁻¹⁴. Both pass the 100× bar.
+- **Pilot.** At the path step 0.15 the step's matrix is singular on the arc's first step. At 0.075 the arc's steps
+  need 10, 13, 19 and 31 Newton iterations, then do not converge in 40. The full evaluation stops on a singular matrix
+  after 7 min. An M 8 evaluation takes 45 s. The cause has not been looked at.
+- **Estimate.** M 16 needs four more nested levels than M 8. (b)'s run gives 231 × 16–150 ≈ 3,700–35,000 evaluations
+  at more than 6 min each, so at least 370 h. Even if the new levels cost nothing, it is at least 23 h. The numbers
+  are in `hp/trackb2/trackb2_m16_*.csv`, and the graph is `I1154-mac/graphs/m16_estimate.svg`.
+
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
 [^fw]: B. Fornberg, J. A. C. Weideman, *A numerical methodology for the Painlevé equations*, J. Comput. Phys. 230
