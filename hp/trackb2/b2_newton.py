@@ -2,13 +2,15 @@
 (stored_start.py), #1154 step 0 (hp/trackb2/PLAN_STORED.md).
 
     python3 b2_newton.py --start=START.json --xi1=0.10 [--polish=0.2] [--bits=282] [--maxeval=30] [--cap=14400]
-        --out=FILE.json [--pilot]
+        --out=FILE.json [--pilot] [--predictor=taylor]
     python3 b2_newton.py --judge=DIR      the verdict over DIR/b2n_*.json; exit 0 when the controls fire
 
 Plain Newton is t2_levels.py's one-level solve (every row and unknown in one level, full steps first, then halved
 while |G| does not fall), with the problem's source removed (Problem.S = None). Each record holds max|G|, Delta,
 |Delta/Delta_ladder - 1| and the distance to the start. --polish runs a second plain Newton at that radius from the
 first one's final X (10 evaluations, 2 h of CPU). --pilot: one evaluation, its path flags and the gauge rows.
+Every path step starts its Newton from the Taylor series at its first point (path_tp.py, PLAN_STORED.md amendment 1);
+--predictor=lagrange restores path.run's start.
 """
 import glob
 import json
@@ -17,6 +19,7 @@ import time
 
 import mpmath as mp
 
+import path_tp as TP
 import t2_core as C
 import t2_levels as L
 import t2_xi as TX
@@ -84,9 +87,11 @@ def run(o):
     X0 = [mp.mpf(v) for v in st["X0"]]
     Dlad = mp.mpf(st["Delta_ladder"])
     maxeval = 1 if "pilot" in o else int(o.get("maxeval", "30"))
+    pred = o.get("predictor", "taylor")
+    TP.use(pred == "taylor")
     A, Xa = solve(D, o["xi1"], X0, X0, Dlad, maxeval, float(o.get("cap", "14400")), bits, "A")
     A.update(start_file=o["start"], Delta_ladder=st["Delta_ladder"], tail_p=st["tail_p"], tail_c=st["tail_c"])
-    res = dict(A=A)
+    res = dict(A=A, predictor=pred)
     if "polish" in o and "pilot" not in o:
         R, _ = solve(D, o["polish"], X0, X0, Dlad, 1, 7200.0, bits, "Bref")
         B, _ = solve(D, o["polish"], Xa, X0, Dlad, 10, 7200.0, bits, "B")
