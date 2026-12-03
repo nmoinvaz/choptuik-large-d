@@ -45,6 +45,7 @@ Selftest (each check can fail; written before the runs):
 --mutate=noweights drops all weights (the planted, operator and literal checks must fail and the run's numbers change).
 --mutate=rowsums uses row sums (the wrong, l-infinity-type, norm); the planted and operator checks must fail.
 --mutate=sensnoop leaves the mu and phase weights unscaled in the sensitivity variants; the planted sens check must fail.
+--mutate=xcscale drops the phase-scale correction of the inverse in the arb path; the arb path check must fail.
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -65,7 +66,7 @@ MUT = None
 for _a in sys.argv[1:]:
     if _a.startswith("--mutate="):
         MUT = _a.split("=", 1)[1]
-assert MUT in (None, "noweights", "rowsums", "sensnoop"), f"unknown mutation {MUT}"
+assert MUT in (None, "noweights", "rowsums", "sensnoop", "xcscale"), f"unknown mutation {MUT}"
 
 
 # ------------------------------------------------------------------ number back ends (exact rational arguments)
@@ -345,9 +346,10 @@ def to_f64(entries, shape):
     return np.array([float(e.mid()) for e in entries]).reshape(shape)
 
 
-def kappa_w_arb(lay, Jo, prec):
+def kappa_w_arb_dense(lay, Jo, prec):
     """Weighted norms of J_c = T_r J T_u^-1 and of its approximate inverse, all in arb at prec bits (J_c's entries
-    are read at f64 only for the norm sums, which have no cancellation)."""
+    are read at f64 only for the norm sums, which have no cancellation). Dense transforms: for small L, the check of
+    kappa_w_arb."""
     import flint
     flint.ctx.prec = prec
     L = lay.L
@@ -364,6 +366,42 @@ def kappa_w_arb(lay, Jo, prec):
     nX1, _ = opnorm(Xf, one, one)
     return dict(norm_J=nJ, norm_inv=nX, kappa_w=nJ * nX, norm_J_unweighted=nJ1, norm_inv_unweighted=nX1,
                 kappa_1=nJ1 * nX1, argmax_J=lay.label("u", jJ), argmax_inv=lay.label("r", jX))
+
+
+def kappa_w_arb(lay, Jo, prec):
+    """Weighted norms of J_c and J_c^-1 with the inverse X of J (grid basis, L x L object array of arb) formed in arb at
+    prec bits. J, X and the residual R = I - J X (a ball product: bounds the error of X) are then read at f64 midpoints
+    and moved to coefficient space in f64: J_c = T_r J T_u^-1, X_c = T_u X T_r^-1, R_c = T_r R T_r^-1. The transforms are
+    well conditioned and the norm sums have no cancellation, so this agrees with kappa_w_arb_dense (check_arb_paths)
+    at 1e-13, at a fraction of the memory. delta = |R_c|_w bounds the relative error of |J^-1|_w by delta / (1 - delta)."""
+    import flint
+    flint.ctx.prec = prec
+    L = lay.L
+    A = flint.arb_mat(L, L, Jo.ravel().tolist())
+    I = flint.arb_mat(L, L, [1 if i == j else 0 for i in range(L) for j in range(L)])
+    X = A.solve(I, algorithm="approx")
+    R = I - A * X
+    Jf, Xf, Rf = (to_f64(M.entries(), (L, L)) for M in (A, X, R))
+    del A, X, R, I
+    maps = maps64(lay.Nt, lay.N)
+    Jc = transform64(lay, Jf, "an", "syn", maps)
+    sp = lay.s_ph
+    Xc = transform64(lay, Xf, "an", "syn", maps)            # row mu and column phase carry T_r's scale: put them right
+    if MUT != "xcscale":
+        Xc[L - 1, :] /= sp
+        Xc[:, L - 1] /= sp
+    Rc = transform64(lay, Rf, "an", "syn", maps)
+    Rc[:, L - 1] /= sp
+    wu, wr = lay.weights()
+    one = np.ones(L)
+    nJ, jJ = opnorm(Jc, wr, wu)
+    nX, jX = opnorm(Xc, wu, wr)
+    nJ1, _ = opnorm(Jc, one, one)
+    nX1, _ = opnorm(Xc, one, one)
+    delta, _ = opnorm(Rc, wr, wr)
+    return dict(norm_J=nJ, norm_inv=nX, kappa_w=nJ * nX, norm_J_unweighted=nJ1, norm_inv_unweighted=nX1,
+                kappa_1=nJ1 * nX1, argmax_J=lay.label("u", jJ), argmax_inv=lay.label("r", jX), residual_w=delta,
+                kappa_w_err_bound=nJ * nX * delta / (1 - delta) if delta < 1 else None)
 
 
 # ------------------------------------------------------------------ selftest
@@ -622,6 +660,28 @@ def check_planted_arb(Nt, N, alpha_exp=30, seed=5, prec=256):
                            f"{tB * tI:.6e} (rel {max(e):.1e})")
 
 
+def check_arb_paths(Nt, N, alpha=1e4, seed=9, prec=256):
+    """kappa_w_arb (f64 transforms of J, X, R) against kappa_w_arb_dense (arb transforms, J_c inverted in arb) and the
+    closed forms, on a planted matrix whose dominant rows are the phase row and the mu row, where the scale of the
+    phase row decides the norms."""
+    import flint
+    lay = Layout(Nt, N)
+    L = lay.L
+    maps = maps64(Nt, N)
+    B, Binv, nB, nI = planted_full(L, alpha, seed, pin=lay.imu)
+    wu, wr = lay.weights(honor_mut=False)
+    J = transform64(lay, B * wu[None, :] / wr[:, None], "syn", "an", maps)
+    flint.ctx.prec = prec
+    Jo = np.array([flint.arb(float(v)) for v in J.ravel()], dtype=object).reshape(L, L)
+    r1 = kappa_w_arb(lay, Jo, prec)
+    r2 = kappa_w_arb_dense(lay, Jo, prec)
+    e = [abs(r1[k] / r2[k] - 1) for k in ("norm_J", "norm_inv", "kappa_w")]
+    e += [abs(r1["kappa_w"] / (nB * nI) - 1)]
+    ok = max(e) < 1e-9 and r1["residual_w"] < 1e-30
+    return ok, (f"arb paths {Nt}x{N} (a = {alpha:.0e}, {prec} bits): kappa_w {r1['kappa_w']:.8e} vs dense "
+                f"{r2['kappa_w']:.8e} vs closed form {nB * nI:.8e} (rel {max(e):.1e}), residual {r1['residual_w']:.1e}")
+
+
 def run_checks(quick=False):
     res = []
     steps = [lambda: check_maps(6, 7), lambda: check_literal(6, 7), lambda: check_literal(8, 9),
@@ -630,6 +690,8 @@ def run_checks(quick=False):
              lambda: check_planted_sens(6, 7), lambda: check_planted_sens(8, 9, seed=8)]
     if not quick:
         steps.append(lambda: check_planted_arb(4, 5))
+        steps.append(lambda: check_arb_paths(4, 5))
+        steps.append(lambda: check_arb_paths(6, 7, seed=10))
     else:
         steps = [lambda: check_literal(6, 7), lambda: check_planted(6, 7, 1e6)]
     for s in steps:
