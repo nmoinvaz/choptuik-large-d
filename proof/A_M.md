@@ -13,8 +13,8 @@ theorem, on a parallelepiped of outer half-width 10⁻¹⁰ (§6.2). Its start d
 start-value lemma `fixed_point_M.start_data_M` (§6.2). M = 5: **not certified by this note's first-order code**. The
 centre is refined (numerical evidence), but the
 four box runs of §7 on the local machine all failed: at h = 3×10⁻¹¹ and 10⁻¹² (twice) the derivative radius grew past
-order one on the arc, and the one run that finished (h = 10⁻¹³) fails the Krawczyk test (margins −13.7, −11.8, +0.29,
-+0.33, −542, −511; `logs/A_M_krawczyk_M5_1e-13.log`). The design change of §7, a second-order chart with C² enclosures,
+order one on the arc, and the one run that finished (h = 10⁻¹³) fails the Krawczyk test (margins −13.8, −12.3, +0.36,
++0.37, −487, −483; `logs/A_M_krawczyk_M5_1e-13.log`). The design change of §7, a second-order chart with C² enclosures,
 is [A_M2.md](A_M2.md): with it M = 5 is **certified** (given the same lemma and Braaksma's theorem; the new code reviewed in
 [A_M2_review.md](A_M2_review.md)) on a curved parallelepiped of outer half-width 10⁻¹⁰ (A_M2.md §6.4). An independent review
 ([A_M_review.md](A_M_review.md)) confirms the M = 3 certificate. With lemma 6a run on this certificate's state box
@@ -323,14 +323,12 @@ with an empty inner block, and LohnerM against validated_int. The independent as
 4.7×10⁷.
 
 **The run** (`data/A_M_box_M3_1e-10.json`, log `logs/A_M_box_M3_1e-10.log`): h = 10⁻¹⁰, w = 4×10⁻¹⁶, start data from
-`fixed_point_M.start_data_M` (SHA-256 prefix 589e5a810bc50289, the same file as on the lemma agent's branch
-`wip/layer-a-lemmas-m` when this was written; 2db81976f88a795c since the input guards of #1155, which the box records in its
-`hash_note`: a guard-only change, and dh370's rerun with the final file reproduces the verdict, raw `I1155-dh370/final`),
-955 + 552 + 72 steps, 55 minutes of run time at load about 20, in one
-uninterrupted run (its log).
+`fixed_point_M.start_data_M` (SHA-256 prefix 1f1945fa8089f4b1; the box is regenerated with that file, raw `I1159-mm5/step5-MC`,
+3f4e3a91e), 955 + 552 + 72 steps (the first run of this box took 55 minutes of run time at load about 20, in one
+uninterrupted run; the regenerated run took 3.4 minutes on the Mac, its log).
 
 **The test** (`python3 certify_M.py krawczyk --box=data/A_M_box_M3_1e-10.json --hier`, `logs/A_M_krawczyk_M3_1e-10.log`):
-K(X) ⊂ int X on the run's whole box, relative margins 0.994, 0.997, 0.778, 0.778; radius of g(p̂) 1.7×10⁻¹⁶, largest
+K(X) ⊂ int X on the run's whole box, relative margins 0.995, 0.997, 0.778, 0.778; radius of g(p̂) 1.7×10⁻¹⁶, largest
 radius in Y Dg̃(X) 0.23.
 
 > **Certified** (given the start-value lemma `fixed_point_M.start_data_M` and Braaksma's theorem; trusted code
@@ -339,15 +337,15 @@ radius in Y Dg̃(X) 0.23.
 > P = p̂ + T·([−10⁻¹⁰, 10⁻¹⁰]² × [−4×10⁻¹⁶, 4×10⁻¹⁶]²), and its Jacobian is non-singular there. The zero lies in
 > (endpoints rounded outward):
 >
-> A ∈ [2.72647588563032, 2.72647588563144], ω/ω∞ ∈ [1.01560309485743, 1.01560309485804],
-> B₃ ∈ [0.144419478469924, 0.144419478470230], C₃ ∈ [0.0110874258881079, 0.0110874258881255].
+> A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803],
+> B₃ ∈ [0.144419478469929, 0.144419478470225], C₃ ∈ [0.0110874258881082, 0.0110874258881252].
 
 The axis-aligned hull of P has half-widths 1.0×10⁻¹⁰, 1.0×10⁻¹⁰, 3.9×10⁻¹¹, 2.5×10⁻¹² (the krawczyk log). The refined
 numerical zero lies inside the enclosure in every coordinate.
 
 **Independent assembly** (`python3 certify_M_recheck.py data/A_M_box_M3_1e-10.json`, `logs/A_M_recheck_M3_1e-10.log`;
 mpmath intervals, its own jump functionals and preconditioner, sharing only the saved Lohner sets): the same verdict and
-margins, and the zero near A ≈ [2.7264758856303206, 2.7264758856314395] (printed to nearest: a comparison, not an
+margins, and the zero near A ≈ [2.7264758856303402, 2.7264758856314199] (printed to nearest: a comparison, not an
 enclosure). With the jump sign flipped (`--mutate`,
 `logs/A_M_recheck_M3_1e-10_mutate.log`) it fails (exit status 1), as it must.
 
@@ -373,11 +371,11 @@ is of the kind A_lemmas_M.md §6 assumes, and all (M + 1)/2 complex D-jumps are 
 
 **The first run** (h = 10⁻⁹, w = 10⁻¹⁶; `data/A_M_box_M3_1e-9.json`, `logs/A_M_krawczyk_M3_1e-9.log`,
 `logs/A_M_controls_M3_1e-9.log`, `logs/A_M_hier_M3_1e-9.log`, `logs/A_M_recheck_M3_1e-9.log`). It was centred at
-`data/A_M_refine_M3_a.json`'s `p_out`. On its own box the outer rows pass (0.944, 0.970) but the inner rows fail
+`data/A_M_refine_M3_a.json`'s `p_out`. On its own box the outer rows pass (0.946, 0.971) but the inner rows fail
 (|K_z| ≈ 89 w): the outer columns' enclosure excess in the J₃ components reaches 30–60 at ξ₁ (interval excess in slow
 harmonic-3 directions is amplified by the Stokes switching on the real leg), so the inner rows of Y Dg̃(X) have radii
 3–6×10⁻⁶ in the outer columns. Since Dg̃(X) encloses the Jacobian on every sub-box, the test passes on outer half-widths
-up to 9.7×10⁻¹² (inner widths kept; margins 0.916, 0.964, 0.100, 0.057), a box contained in the one above. On that
+up to 1.08×10⁻¹¹ (inner widths kept; margins 0.946, 0.971, 0.045, 0.044), a box contained in the one above. On that
 sub-box C6 did not give its expected verdict (its planted inner shift w/4 exceeded the clean inner margins); this is
 recorded, not changed, and is why C6b (CAPD's rule, half the clean margins) was added. The run at h = 10⁻¹⁰ removes
 the problem the way the scale estimate of §2 says it should: the excess scales with the run's box (the derivative
@@ -397,7 +395,7 @@ The h = 10⁻¹⁰ run's sets against the stored runs (`python3 start_cover_M2.p
 | start ray and radius | arg ξ = 5π/16, r₀ = 0.0741 (also 3π/8, r₀ = 0.085, N = 72) | arg ξ = 5π/16, r₀ = 0.0741 |
 | splitting, weight exponent k | diag, 40 | diag, 40 |
 | truncation N | 94, the optimal order at x̂ | 95, the optimal order at p̂ (the run does not store it) |
-| code | `fixed_point_M.py`, SHA-256 prefix 2db81976f88a795c (589e5a810bc50289 when the run was made; `hash_note`, §6.2) | the same file |
+| code | `fixed_point_M.py`, SHA-256 prefix 1f1945fa8089f4b1 (the lemma's stored runs and the certificate's boxes are regenerated with it, §6.2) | the same file |
 | centre | x̂ = `fixed_point_M.ZEROS[3]` | p̂, within 3.69×10⁻¹⁰ of x̂ (the largest offset, in A) |
 | real sets | x̂ ± 10⁻⁹ and x̂ ± 10⁻⁶ (the start-data rows) | p̂, and the hull of P with the half-widths above |
 | complex sets | the Cauchy boxes of those rows, real parts x̂ ± (h + 10⁻³) and imaginary parts ± 10⁻³; the table's box x̂ ± 10⁻³(1 + i) | the Cauchy boxes of p̂ and of the hull: real parts 10⁻³ beyond each, imaginary parts ± 10⁻³ |
@@ -413,7 +411,7 @@ The h = 10⁻¹⁰ run's sets against the stored runs (`python3 start_cover_M2.p
   stored rows is NOT COVERED (exit 1). The h = 10⁻⁹ run, whose centre is less than 3×10⁻¹³ away, cuts at N = 94 and
   is covered by the row over x̂ ± 10⁻⁶ (`logs/start_cover_M3_1e-9.log`).
 - The certificate's own run proves them. The rerun gives the contraction constants of the table and reproduces the
-  stored bounds, 4.0902588391219×10⁻⁶⁴ at p̂ and 7.1932724881226×10⁻¹⁴ over the hull, to 3×10⁻¹⁴ relative.
+  stored bounds, 4.0902588391219×10⁻⁶⁴ at p̂ and 7.1932724881225×10⁻¹⁴ over the hull, exactly.
 - With N = 95 the lemma also holds over x̂ ± 10⁻⁶ and its Cauchy box, which contain the four sets (the rerun:
   sup|η| ≤ 3.2×10⁻²⁰, Cauchy part 7.1973×10⁻¹⁴).
 - Both truncations enclose y⁺(ξ₀; p̂), and their 13 start values at p̂ overlap: the midpoints are 3.5×10⁻⁶⁷ apart
