@@ -5,7 +5,7 @@ graphs show the period Delta(D); this shows what repeats with that period). p1 i
 state (the half grid theta_j = pi j / M of the odd sector; the second half of the period is the first with the sign
 flipped). States from the raw-data repository (hp/raw_out.py's clone).
 
-    python3 plot_echo.py RAWDIR [-o echo_shapes.svg]
+    python3 plot_echo.py [RAWDIR] [-o echo_shapes.svg]        RAWDIR defaults to ../../choptuik-large-d-raw, beside the checkout
 
 It also writes hp/data/echo_shapes.csv, the table it prints (the README quotes it; check_numbers.py reads it).
 """
@@ -53,7 +53,8 @@ def full_period(p1):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("raw")
+    ap.add_argument("raw", nargs="?", default=os.path.join(HERE, "..", "..", "choptuik-large-d-raw"),
+                    help="the raw-data clone (default: beside the checkout, as SETUP.md has it)")
     ap.add_argument("-o", default=os.path.join(HERE, "echo_shapes.svg"))
     a = ap.parse_args()
     rows = []
