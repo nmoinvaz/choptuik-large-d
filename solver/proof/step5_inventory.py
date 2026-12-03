@@ -66,8 +66,8 @@ step(1, "mutations_M", "{PY} mutations_M.py", est=0.5, out=[],
 step(1, "m1_c1", "{PY} certify_M.py m1", est=None, out=["data/A_M_point_M1.json", "data/A_M_box_M1_1e-9.json"],
      doc="proof/A_M.md section 8 (writes data/A_M_point_M1.json and data/A_M_box_M1_1e-9.json); the document says about 40 min",
      note="the work copy is why this command can run as written: it writes into its own data/")
-step(1, "m1_c1_mut", "{PY} certify_M.py m1 --mutate=m1ref", exp=None, after=["m1_c1"], doc="proof/A_M.md section 8: must print NOT REPRODUCED",
-     est=1)
+step(1, "m1_c1_mut", "{PY} certify_M.py m1 --mutate=m1ref", exp=1, after=["m1_c1"], doc="proof/A_M.md section 8: must print NOT REPRODUCED",
+     est=1, note="exit 1 on dh370, mm5 and win2 in the first stage 1 run")
 
 # M = 1, second order
 A2 = "proof/A_M2.md section 7"
@@ -85,8 +85,8 @@ def c2_box(M, h, w, tag, mutate=None, est=2, after=("m1_chart",), chart="data/A_
 
 b6, f6 = c2_box(1, "1e-6", "0", "1e-6")
 step(1, "kr_M1_1e-6", f"{{PY}} certify_M2.py krawczyk --box={f6} --shrink --reference=thmA1", after=[b6], est=1, doc=A2 + ": REPRODUCED")
-step(1, "kr_M1_1e-6_ref", f"{{PY}} certify_M2.py krawczyk --box={f6} --shrink --reference=thmA1 --mutate=ref", exp=None, after=[b6], est=1,
-     doc=A2 + ": must not reproduce")
+step(1, "kr_M1_1e-6_ref", f"{{PY}} certify_M2.py krawczyk --box={f6} --shrink --reference=thmA1 --mutate=ref", exp=1, after=[b6], est=1,
+     doc=A2 + ": must not reproduce", note="exit 1 on dh370, mm5 and win2 in the first stage 1 run")
 step(1, "ctl_M1_1e-6", f"{{PY}} certify_M2.py controls --box={f6}", after=[b6], est=2, doc=A2 + ": exit 0")
 step(1, "rc_M1_1e-6", f"{{PY}} certify_M_recheck.py {f6}", after=[b6], est=1, doc=A2 + ": pass")
 step(1, "rc_M1_1e-6_mut", f"{{PY}} certify_M_recheck.py {f6} --mutate", exp=1, after=[b6], est=1, doc=A2 + ": fail")
@@ -105,9 +105,10 @@ step(1, "cover_M1_ray", "{PY} lemma6b1_cover.py ray --h=1e-9", est=None, out=["l
 step(1, "cover_M1_rows", "{PY} lemma6b1_cover.py rows", est=None, after=["cover_M1_ray"],
      out=[f"lemma6b1_runs/row_{j:02d}.json" for j in range(12)], doc=CV + ": every row not yet saved (none is saved in the work copy)")
 step(1, "cover_M1_check", "{PY} lemma6b1_cover.py check", est=0.1, after=["cover_M1_rows"], doc=CV)
-step(1, "cover_M1_check_drop", "{PY} lemma6b1_cover.py check --drop=5,3", exp=None, est=0.1, after=["cover_M1_rows"], doc=CV + ": must fail")
-step(1, "cover_M1_control", "{PY} lemma6b1_cover.py control", exp=None, est=None, after=["cover_M1_ray"],
-     out=["lemma6b1_runs/control.json"], doc=CV)
+step(1, "cover_M1_check_drop", "{PY} lemma6b1_cover.py check --drop=5,3", exp=3, est=0.1, after=["cover_M1_rows"], doc=CV + ": must fail",
+     note="exit 3 on dh370, mm5 and win2 in the first stage 1 run, as at M = 5")
+step(1, "cover_M1_control", "{PY} lemma6b1_cover.py control --json=lemma6b1_runs/control.json", exp=0, est=0.2, after=["cover_M1_ray"],
+     out=["lemma6b1_runs/control.json"], doc=CV + " (`control` writes its JSON only with --json; the first inventory omitted it)")
 
 # --------------------------------------------------------------------------------------------------------------------
 # stage 2: M = 3. Measured on dh370 in the #1155 rerun: first-order box 563-674 s, C^2 box 1110-1369 s, 6b1(3) ray 238 s, row 11 284 s
