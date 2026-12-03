@@ -30,6 +30,13 @@ point whose pinned solve stays above --facc, or whose start leaves the residual'
 (the second retry from the last state, a predictor of degree 0), at most twice; then the march stops (why =
 pin_fail). Every pinned solve is a row of OUT/<tag>.csv (n, rDF, rD, max|F|, the pinned Delta, ...).
 
+--free_try: the march goes on past the visible point. From each visible point a free chord (Delta an unknown) runs in
+the strong subspace of the full Jacobian, s >= --tau_f s_max (1e-14: only the floor directions held), and the march
+stops at the first point whose free chord reaches max|F| <= --free_acc (why = takeover; state <tag>-free_NNNN). At the
+first visible point, n = -39.76, the residual 2.5e-13 lies along a direction with s = 1.6e-9 and the Newton step along
+it, 1.5e-4, is far outside the linear model (the family's curvature); the free solves wait until it is not
+(notes/NEG_N.md 2.7). Each row records the free chord's max|F| and Delta (free_F, free_Delta).
+
 --pin0: before the first step, a pinned solve at the start state's own e (step 0, Delta = series there), so that the
 march leaves from the series' member of the family and not from the one a free march drifted to; the march stops
 (why = pin0_fail) if it is not accepted.
@@ -164,8 +171,28 @@ def pinned_solve(prob, jac, z, e_dd, d_pin, a, log, fac=None):
     return z, nF, info, fac
 
 
+def free_chord(prob, jac, z, e_dd, a, log):
+    """Delta an unknown: chord steps (chord) in the strong subspace of the full Jacobian, s >= a.tau_f s_max, so that
+    only the floor directions are held; up to a.refresh fresh Jacobians. Returns z, max|F|"""
+    z = (z[0].copy(), z[1].copy())
+    F = prob.residual(z, e_dd)
+    f = F[0] + F[1]
+    nF = float(np.max(np.abs(f)))
+    for r in range(a.refresh + 1):
+        J = jac(z, e_dd)
+        U, S, Vt = np.linalg.svd(J[0] + J[1], full_matrices=False)
+        strong = S >= a.tau_f * S[0]
+        fac = (U[:, strong], S[strong], Vt[strong].T, np.ones(len(z[0]), bool))
+        z, f, nF, it = chord(prob, z, e_dd, f, nF, fac, a)
+        log(json.dumps(dict(free_chord=float(e_dd[0]), jac=r, F=nF, chord_its=it, n_held=int((~strong).sum()),
+                            Delta=mp.nstr(prob.delta(z), 22))))
+        if nF < a.tol:
+            break
+    return z, nF
+
+
 CSV_COLS = ["tag", "step", "accepted", "e", "n", "kr", "Delta_in", "maxF", "rDF", "rD", "vis_bar", "visible",
-            "n_null", "s_max", "s_min", "dD_free", "code"]
+            "n_null", "s_max", "s_min", "dD_free", "free_F", "free_Delta", "code"]
 
 
 def csv_row(path, **kw):
@@ -220,6 +247,9 @@ def main():
     ap.add_argument("--shift", type=float, default=0.0, help="with --check: Delta(state) + shift")
     ap.add_argument("--mutate_series", type=float, default=0.0, help="control: pin to series + this")
     ap.add_argument("--pin0", action="store_true", help="first a pinned solve at the start's own e (step 0)")
+    ap.add_argument("--free_try", action="store_true", help="a free chord at each visible point; stop at takeover")
+    ap.add_argument("--tau_f", type=float, default=1e-14, help="the free chord's cut, relative to s_max")
+    ap.add_argument("--free_acc", type=float, default=1e-20, help="takeover: the free chord's max|F| at most this")
     a = ap.parse_args()
     prob, cfg = make(a.out, a)
     log = logger(os.path.join(a.out, a.tag + ".jsonl"))
@@ -250,21 +280,42 @@ def main():
                         de=a.de, pdeg=a.pdeg, jstep=a.jstep, tau=a.tau, facc=a.facc, kmax=a.kmax,
                         vis_bar=a.vis_bar, mutate_series=a.mutate_series, code=code)))
     jac = Jac(prob, a.procs, rel=a.jstep)
+
+    def accepted(step, z, e_dd, d_pin, nF, info):
+        """an accepted pinned point's CSV row and stop: without --free_try the march stops at the first visible point;
+        with it, a free chord (free_chord) runs from each visible point, and the march stops at the first whose chord
+        reaches max|F| <= --free_acc (why = takeover; its state is saved as <tag>-free)"""
+        r = row(a, step, True, e_dd[0], prob.kr, d_pin, nF, info, code)
+        stop = None
+        if info["rDF"] >= a.vis_bar and not a.free_try:
+            stop = "visible"
+        elif info["rDF"] >= a.vis_bar:
+            try:
+                zf, nFf = free_chord(prob, jac, z, e_dd, a, log)
+            except (ValueError, FloatingPointError, ZeroDivisionError) as ex:  # a Jacobian left the residual's domain
+                log(json.dumps(dict(free_fail=float(e_dd[0]), err=str(ex)[:120])))
+                zf, nFf = z, float("inf")
+            r.update(free_F="%.3e" % nFf, free_Delta=mp.nstr(prob.delta(zf), 22))
+            if nFf <= a.free_acc:
+                save_state(a.out, a.tag + "-free", step, 0, zf, e_dd, prob.kr)
+                stop = "takeover"
+        csv_row(csv_path, **r)
+        return stop
+
     e_cur, de, step, why, tries, fac = pts[-1][0], a.de, 0, "e_stop", 0, None
     if a.pin0:  # the start's own e first, Delta = series: the march then leaves from the series' member of the family
         z, e_dd, prob.kr = st[-1][2], st[-1][3], st[-1][4]
         d_pin = series(A, e_cur) + a.mutate_series
         z, nF, info, fac = pinned_solve(prob, jac, z, e_dd, d_pin, a, log)
-        csv_row(csv_path, **row(a, 0, nF <= a.facc, e_cur, prob.kr, d_pin, nF, info, code))
         log(json.dumps(dict(pin0=e_cur, Delta_from=mp.nstr(prob.delta(st[-1][2]), 22), Delta=mp.nstr(d_pin, 22), F=nF,
                             **info)))
         if nF > a.facc:
+            csv_row(csv_path, **row(a, 0, False, e_cur, prob.kr, d_pin, nF, info, code))
             why = "pin0_fail"
         else:
             save_state(a.out, a.tag, 0, 0, z, e_dd, prob.kr)
             pts = [(e_cur, (z[0][:iD + 1].copy(), z[1][:iD + 1].copy()))]
-            if info["rDF"] >= a.vis_bar:
-                why = "visible"
+            why = accepted(0, z, e_dd, d_pin, nF, info) or why
     while why == "e_stop" and sgn * (a.e_stop - e_cur) > 1e-15:
         e_t = e_cur + sgn * de
         if sgn * (e_t - a.e_stop) > 0:
@@ -282,8 +333,8 @@ def main():
             log(json.dumps(dict(pin_fail_start=e_t, err=str(ex)[:120])))
             nF, info = float("inf"), None
         ok = nF <= a.facc
-        if info is not None:
-            csv_row(csv_path, **row(a, step + 1 if ok else "", ok, e_t, prob.kr, d_pin, nF, info, code))
+        if info is not None and not ok:
+            csv_row(csv_path, **row(a, "", False, e_t, prob.kr, d_pin, nF, info, code))
         if not ok:
             tries += 1
             log(json.dumps(dict(pin_retry=e_t, F=nF, de=de, tries=tries, **(info or {}))))
@@ -297,13 +348,13 @@ def main():
         fac = fac_new
         save_state(a.out, a.tag, step, 0, z, e_dd, prob.kr)
         pts.append((e_t, (z[0][:iD + 1].copy(), z[1][:iD + 1].copy())))
-        vis = info["rDF"] >= a.vis_bar
-        log(json.dumps(dict(pin=step, e=e_t, n=1.0 / e_t, kr=prob.kr, Delta=mp.nstr(d_pin, 22), F=nF, visible=vis,
-                            **info)))
+        log(json.dumps(dict(pin=step, e=e_t, n=1.0 / e_t, kr=prob.kr, Delta=mp.nstr(d_pin, 22), F=nF,
+                            visible=info["rDF"] >= a.vis_bar, **info)))
+        stop = accepted(step, z, e_dd, d_pin, nF, info)
         e_cur = e_t
         de = a.de
-        if vis:
-            why = "visible"
+        if stop:
+            why = stop
             break
     jac.close()
     log(json.dumps(dict(pin_end=e_cur, steps=step, why=why)))
