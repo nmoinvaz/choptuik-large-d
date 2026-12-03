@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="470" viewBox="0 0 1100 470" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1100" height="470" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">The extrapolation's error against D, degree 2 through the three nearest smaller D</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">dots: error against the solved state; line: c3 |omega|, c3 the median over D 2000-32000; D 50000 is held out of c3</text>
+<text x="1084.0" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">Delta</text>
+<circle cx="1042.1" cy="60" r="4.5" fill="#eda100"/>
+<text x="1026.1" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">c0</text>
+<circle cx="1003.3" cy="60" r="4.5" fill="#1baf7a"/>
+<text x="987.3" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">p1_k9</text>
+<circle cx="945.4" cy="60" r="4.5" fill="#eb6834"/>
+<text x="929.4" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">p1_k13</text>
+<circle cx="881.2" cy="60" r="4.5" fill="#2a78d6"/>
+<line x1="132.1" y1="80.0" x2="132.1" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="132.1" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="262.8" y1="80.0" x2="262.8" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="262.8" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="435.6" y1="80.0" x2="435.6" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="435.6" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="566.3" y1="80.0" x2="566.3" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="566.3" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="697.0" y1="80.0" x2="697.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="697.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="869.8" y1="80.0" x2="869.8" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="869.8" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50000</text>
+<line x1="1000.5" y1="80.0" x2="1000.5" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1000.5" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">100000</text>
+<line x1="90.0" y1="370.0" x2="1050.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="374.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<line x1="90.0" y1="360.3" x2="1050.0" y2="360.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="364.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="347.5" x2="1050.0" y2="347.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="351.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="337.8" x2="1050.0" y2="337.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="341.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<line x1="90.0" y1="328.1" x2="1050.0" y2="328.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="332.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="315.3" x2="1050.0" y2="315.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="319.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="305.6" x2="1050.0" y2="305.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="309.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="295.9" x2="1050.0" y2="295.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="299.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="283.0" x2="1050.0" y2="283.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="287.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="273.3" x2="1050.0" y2="273.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="277.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
+<line x1="90.0" y1="263.6" x2="1050.0" y2="263.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="267.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="250.8" x2="1050.0" y2="250.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="254.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="241.1" x2="1050.0" y2="241.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="245.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<line x1="90.0" y1="231.4" x2="1050.0" y2="231.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="235.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="218.6" x2="1050.0" y2="218.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="222.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="208.9" x2="1050.0" y2="208.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="212.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
+<line x1="90.0" y1="199.2" x2="1050.0" y2="199.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="203.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="186.4" x2="1050.0" y2="186.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="190.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="176.7" x2="1050.0" y2="176.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="180.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<line x1="90.0" y1="167.0" x2="1050.0" y2="167.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="171.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="154.1" x2="1050.0" y2="154.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="158.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="144.4" x2="1050.0" y2="144.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="148.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
+<line x1="90.0" y1="134.7" x2="1050.0" y2="134.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="138.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="121.9" x2="1050.0" y2="121.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="125.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="112.2" x2="1050.0" y2="112.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="116.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-4</text>
+<line x1="90.0" y1="102.5" x2="1050.0" y2="102.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="106.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="89.7" x2="1050.0" y2="89.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="93.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="80.0" x2="1050.0" y2="80.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="84.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-3</text>
+<line x1="90.0" y1="370.0" x2="1050.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="80.0" x2="90.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<text x="570.0" y="404.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">target D</text>
+<text x="40.1" y="225.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 225.0)">relative error</text>
+<path d="M90,241.1 L1050,241.1" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="1046.0" y="235.1" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">aim 1e-8</text>
+<path d="M132.1,111.2 L180.2,102.9 L214.6,112.7 L262.8,113.8 L283.4,138.9 L328.1,136.2 L352.3,154.4 L393.5,152.6 L421.0,167.1 L455.4,171.2 L489.8,178.4 L524.2,184.8 L566.3,188.0 L697.0,169.5 L785.6,185.4 L869.8,206.3 L1000.5,222.5" fill="none" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="5 3"/>
+<g><circle cx="132.1" cy="116.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 1000: 7.57e-05</title></g>
+<g><circle cx="180.2" cy="106.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 1291: 0.000151</title></g>
+<g><circle cx="214.6" cy="115.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 1549: 7.88e-05</title></g>
+<g><circle cx="262.8" cy="115.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 2000: 7.81e-05</title></g>
+<g><circle cx="283.4" cy="140.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 2231: 1.32e-05</title></g>
+<g><circle cx="328.1" cy="137.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 2828: 1.68e-05</title></g>
+<g><circle cx="352.3" cy="155.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 3214: 4.64e-06</title></g>
+<g><circle cx="393.5" cy="152.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 4000: 5.46e-06</title></g>
+<g><circle cx="421.0" cy="167.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 4628: 1.96e-06</title></g>
+<g><circle cx="455.4" cy="171.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 5555: 1.49e-06</title></g>
+<g><circle cx="489.8" cy="178.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 6666: 9.04e-07</title></g>
+<g><circle cx="524.2" cy="184.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 8000: 5.79e-07</title></g>
+<g><circle cx="566.3" cy="187.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 10000: 4.68e-07</title></g>
+<g><circle cx="697.0" cy="168.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 20000: 1.81e-06</title></g>
+<g><circle cx="785.6" cy="184.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 32000: 5.87e-07</title></g>
+<g><polygon points="869.8,198.6 876.3,210.6 863.3,210.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 50000: 1.32e-07</title></g>
+<g><polygon points="998.3,216.0 1002.7,216.0 1002.7,220.3 1007.0,220.3 1007.0,224.7 1002.7,224.7 1002.7,229.0 998.3,229.0 998.3,224.7 994.0,224.7 994.0,220.3 998.3,220.3" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>p1_k13, D 100000 estimate: 3.78e-08</title></g>
+<path d="M132.1,147.0 L180.2,138.7 L214.6,148.5 L262.8,149.6 L283.4,174.7 L328.1,172.0 L352.3,190.2 L393.5,188.4 L421.0,203.0 L455.4,207.1 L489.8,214.2 L524.2,220.7 L566.3,223.8 L697.0,205.3 L785.6,221.2 L869.8,242.2 L1000.5,258.3" fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="5 3"/>
+<g><circle cx="132.1" cy="149.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 1000: 6.75e-06</title></g>
+<g><circle cx="180.2" cy="140.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 1291: 1.3e-05</title></g>
+<g><circle cx="214.6" cy="150.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 1549: 6.62e-06</title></g>
+<g><circle cx="262.8" cy="150.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 2000: 6.38e-06</title></g>
+<g><circle cx="283.4" cy="175.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 2231: 1.08e-06</title></g>
+<g><circle cx="328.1" cy="172.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 2828: 1.34e-06</title></g>
+<g><circle cx="352.3" cy="190.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 3214: 3.68e-07</title></g>
+<g><circle cx="393.5" cy="188.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 4000: 4.27e-07</title></g>
+<g><circle cx="421.0" cy="203.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 4628: 1.52e-07</title></g>
+<g><circle cx="455.4" cy="207.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 5555: 1.15e-07</title></g>
+<g><circle cx="489.8" cy="214.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 6666: 6.92e-08</title></g>
+<g><circle cx="524.2" cy="220.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 8000: 4.4e-08</title></g>
+<g><circle cx="566.3" cy="223.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 10000: 3.54e-08</title></g>
+<g><circle cx="697.0" cy="204.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 20000: 1.35e-07</title></g>
+<g><circle cx="785.6" cy="220.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 32000: 4.36e-08</title></g>
+<g><polygon points="869.8,234.9 876.3,246.9 863.3,246.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 50000: 9.76e-09</title></g>
+<g><polygon points="998.3,251.8 1002.7,251.8 1002.7,256.1 1007.0,256.1 1007.0,260.5 1002.7,260.5 1002.7,264.8 998.3,264.8 998.3,260.5 994.0,260.5 994.0,256.1 998.3,256.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>p1_k9, D 100000 estimate: 2.92e-09</title></g>
+<path d="M132.1,222.7 L180.2,214.4 L214.6,224.2 L262.8,225.3 L283.4,250.4 L328.1,247.7 L352.3,265.9 L393.5,264.1 L421.0,278.7 L455.4,282.8 L489.8,289.9 L524.2,296.4 L566.3,299.5 L697.0,281.0 L785.6,296.9 L869.8,317.9 L1000.5,334.0" fill="none" stroke="#1baf7a" stroke-width="1.5" stroke-dasharray="5 3"/>
+<g><circle cx="132.1" cy="223.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 1000: 3.54e-08</title></g>
+<g><circle cx="180.2" cy="215.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 1291: 6.48e-08</title></g>
+<g><circle cx="214.6" cy="224.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 1549: 3.23e-08</title></g>
+<g><circle cx="262.8" cy="225.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 2000: 3.02e-08</title></g>
+<g><circle cx="283.4" cy="250.6" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 2231: 5.07e-09</title></g>
+<g><circle cx="328.1" cy="247.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 2828: 6.18e-09</title></g>
+<g><circle cx="352.3" cy="266.0" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 3214: 1.69e-09</title></g>
+<g><circle cx="393.5" cy="264.1" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 4000: 1.93e-09</title></g>
+<g><circle cx="421.0" cy="278.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 4628: 6.83e-10</title></g>
+<g><circle cx="455.4" cy="282.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 5555: 5.11e-10</title></g>
+<g><circle cx="489.8" cy="289.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 6666: 3.06e-10</title></g>
+<g><circle cx="524.2" cy="296.3" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 8000: 1.94e-10</title></g>
+<g><circle cx="566.3" cy="299.4" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 10000: 1.55e-10</title></g>
+<g><circle cx="697.0" cy="280.9" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 20000: 5.82e-10</title></g>
+<g><circle cx="785.6" cy="296.7" r="5.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 32000: 1.88e-10</title></g>
+<g><polygon points="869.8,311.2 876.3,323.2 863.3,323.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 50000: 4.2e-11</title></g>
+<g><polygon points="998.3,327.5 1002.7,327.5 1002.7,331.8 1007.0,331.8 1007.0,336.2 1002.7,336.2 1002.7,340.5 998.3,340.5 998.3,336.2 994.0,336.2 994.0,331.8 998.3,331.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>c0, D 100000 estimate: 1.31e-11</title></g>
+<path d="M132.1,248.7 L180.2,240.4 L214.6,250.2 L262.8,251.3 L283.4,276.4 L328.1,273.7 L352.3,291.9 L393.5,290.1 L421.0,304.7 L455.4,308.8 L489.8,315.9 L524.2,322.4 L566.3,325.5 L697.0,307.0 L785.6,322.9 L869.8,343.9 L1000.5,360.0" fill="none" stroke="#eda100" stroke-width="1.5" stroke-dasharray="5 3"/>
+<g><circle cx="132.1" cy="249.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 1000: 5.53e-09</title></g>
+<g><circle cx="180.2" cy="240.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 1291: 1.01e-08</title></g>
+<g><circle cx="214.6" cy="250.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 1549: 5.06e-09</title></g>
+<g><circle cx="262.8" cy="251.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 2000: 4.72e-09</title></g>
+<g><circle cx="283.4" cy="276.6" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 2231: 7.92e-10</title></g>
+<g><circle cx="328.1" cy="273.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 2828: 9.64e-10</title></g>
+<g><circle cx="352.3" cy="292.0" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 3214: 2.63e-10</title></g>
+<g><circle cx="393.5" cy="290.1" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 4000: 3.01e-10</title></g>
+<g><circle cx="421.0" cy="304.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 4628: 1.07e-10</title></g>
+<g><circle cx="455.4" cy="308.7" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 5555: 7.96e-11</title></g>
+<g><circle cx="489.8" cy="315.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 6666: 4.78e-11</title></g>
+<g><circle cx="524.2" cy="322.3" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 8000: 3.02e-11</title></g>
+<g><circle cx="566.3" cy="325.4" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 10000: 2.42e-11</title></g>
+<g><circle cx="697.0" cy="306.9" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 20000: 9.07e-11</title></g>
+<g><circle cx="785.6" cy="322.8" r="5.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 32000: 2.93e-11</title></g>
+<g><polygon points="869.8,337.2 876.3,349.2 863.3,349.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 50000: 6.54e-12</title></g>
+<g><polygon points="998.3,353.5 1002.7,353.5 1002.7,357.8 1007.0,357.8 1007.0,362.2 1002.7,362.2 1002.7,366.5 998.3,366.5 998.3,362.2 994.0,362.2 994.0,357.8 998.3,357.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>Delta, D 100000 estimate: 2.04e-12</title></g>
+<text x="16.0" y="452.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">I1098-mac-a/ladder_records (D 250-20000), I1162-mac/states D 32000 and D 50000 tails  ·  hp/i1162/hindcast.py</text>
+<text x="16.0" y="436.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">triangle: D 50000, from D 10000, 20000, 32000, not used for c3; cross: D 100000 estimate from D 20000, 32000, 50000 (c3 |omega|, not a bound)</text>
+<a href="github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="452" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

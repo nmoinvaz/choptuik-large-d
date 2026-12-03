@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="470" viewBox="0 0 1100 470" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1100" height="470" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">D 50000: the tail's start against an extrapolated start, error of each block</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">released form-S states, M 48; error relative to the block's largest value; p1 is one point per harmonic k, odd, up to 17</text>
+<text x="1084.0" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">estimate at D 100000, degree 2</text>
+<circle cx="882.6" cy="60" r="4.5" fill="#eda100"/>
+<text x="866.6" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">extrapolated, degree 1, D 50000</text>
+<circle cx="658.8" cy="60" r="4.5" fill="#1baf7a"/>
+<text x="642.8" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">extrapolated, degree 2, D 50000</text>
+<circle cx="435.0" cy="60" r="4.5" fill="#eb6834"/>
+<text x="419.0" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">tail start (M 32 resampled), D 50000</text>
+<circle cx="179.4" cy="60" r="4.5" fill="#2a78d6"/>
+<line x1="109.2" y1="80.0" x2="109.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="109.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="301.2" y1="80.0" x2="301.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="301.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="493.2" y1="80.0" x2="493.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="493.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="685.2" y1="80.0" x2="685.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="685.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="877.2" y1="80.0" x2="877.2" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="877.2" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="370.0" x2="1050.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="374.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-18</text>
+<line x1="90.0" y1="364.2" x2="1050.0" y2="364.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="368.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="356.5" x2="1050.0" y2="356.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="360.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="350.7" x2="1050.0" y2="350.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="354.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-17</text>
+<line x1="90.0" y1="344.8" x2="1050.0" y2="344.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="348.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="337.2" x2="1050.0" y2="337.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="341.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="331.3" x2="1050.0" y2="331.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="335.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-16</text>
+<line x1="90.0" y1="325.5" x2="1050.0" y2="325.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="329.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="317.8" x2="1050.0" y2="317.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="321.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="312.0" x2="1050.0" y2="312.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="316.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
+<line x1="90.0" y1="306.2" x2="1050.0" y2="306.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="310.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="298.5" x2="1050.0" y2="298.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="302.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="292.7" x2="1050.0" y2="292.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="296.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-14</text>
+<line x1="90.0" y1="286.8" x2="1050.0" y2="286.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="290.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="279.2" x2="1050.0" y2="279.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="283.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="273.3" x2="1050.0" y2="273.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="277.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-13</text>
+<line x1="90.0" y1="267.5" x2="1050.0" y2="267.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="271.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="259.8" x2="1050.0" y2="259.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="263.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="254.0" x2="1050.0" y2="254.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="258.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<line x1="90.0" y1="248.2" x2="1050.0" y2="248.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="252.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="240.5" x2="1050.0" y2="240.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="244.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="234.7" x2="1050.0" y2="234.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="238.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<line x1="90.0" y1="228.8" x2="1050.0" y2="228.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="232.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="221.2" x2="1050.0" y2="221.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="225.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="215.3" x2="1050.0" y2="215.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="219.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="209.5" x2="1050.0" y2="209.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="213.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="201.8" x2="1050.0" y2="201.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="205.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="196.0" x2="1050.0" y2="196.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="200.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-9</text>
+<line x1="90.0" y1="190.2" x2="1050.0" y2="190.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="194.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="182.5" x2="1050.0" y2="182.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="186.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="176.7" x2="1050.0" y2="176.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="180.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<line x1="90.0" y1="170.8" x2="1050.0" y2="170.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="174.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="163.2" x2="1050.0" y2="163.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="167.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="157.3" x2="1050.0" y2="157.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="161.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-7</text>
+<line x1="90.0" y1="151.5" x2="1050.0" y2="151.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="155.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="143.8" x2="1050.0" y2="143.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="147.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="138.0" x2="1050.0" y2="138.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="142.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<line x1="90.0" y1="132.2" x2="1050.0" y2="132.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="136.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="124.5" x2="1050.0" y2="124.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="128.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="118.7" x2="1050.0" y2="118.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="122.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
+<line x1="90.0" y1="112.8" x2="1050.0" y2="112.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="116.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="105.2" x2="1050.0" y2="105.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="109.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="99.3" x2="1050.0" y2="99.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="103.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-4</text>
+<line x1="90.0" y1="93.5" x2="1050.0" y2="93.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="97.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="85.8" x2="1050.0" y2="85.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="89.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="80.0" x2="1050.0" y2="80.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="84.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-3</text>
+<line x1="90.0" y1="370.0" x2="1050.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="80.0" x2="90.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<text x="570.0" y="404.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">block</text>
+<text x="40.1" y="225.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 225.0)">relative error</text>
+<path d="M90,176.7 L1050,176.7" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="1046.0" y="170.7" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">aim 1e-8</text>
+<text x="109.2" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k1</text>
+<g><circle cx="95.7" cy="362.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, p1_k1: 2.33e-18</title></g>
+<g><rect x="99.2" y="235.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k1: 4.91e-12</title></g>
+<g><polygon points="113.7,166.2 120.2,172.7 113.7,179.2 107.2,172.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k1: 1.6e-08</title></g>
+<g><polygon points="122.7,243.9 129.2,255.9 116.2,255.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k1: 1.53e-12</title></g>
+<text x="147.6" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k3</text>
+<g><circle cx="134.1" cy="329.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, p1_k3: 1.31e-16</title></g>
+<g><rect x="137.6" y="219.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k3: 3.04e-11</title></g>
+<g><polygon points="152.1,150.4 158.6,156.9 152.1,163.4 145.6,156.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k3: 1.05e-07</title></g>
+<g><polygon points="161.1,228.7 167.6,240.7 154.6,240.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k3: 9.43e-12</title></g>
+<text x="186.0" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k5</text>
+<g><circle cx="172.5" cy="282.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, p1_k5: 3.25e-14</title></g>
+<g><rect x="176.0" y="225.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k5: 1.49e-11</title></g>
+<g><polygon points="190.5,126.6 197.0,133.1 190.5,139.6 184.0,133.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k5: 1.8e-06</title></g>
+<g><polygon points="199.5,234.5 206.0,246.5 193.0,246.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k5: 4.72e-12</title></g>
+<text x="224.4" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k7</text>
+<g><circle cx="210.9" cy="238.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, p1_k7: 6.09e-12</title></g>
+<g><rect x="214.4" y="188.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k7: 1.32e-09</title></g>
+<g><polygon points="228.9,113.5 235.4,120.0 228.9,126.5 222.4,120.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k7: 8.53e-06</title></g>
+<g><polygon points="237.9,197.2 244.4,209.2 231.4,209.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k7: 4.02e-10</title></g>
+<text x="262.8" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k9</text>
+<g><circle cx="249.3" cy="204.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, p1_k9: 3.52e-10</title></g>
+<g><rect x="252.8" y="171.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k9: 9.76e-09</title></g>
+<g><polygon points="267.3,104.1 273.8,110.6 267.3,117.1 260.8,110.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k9: 2.6e-05</title></g>
+<g><polygon points="276.3,180.5 282.8,192.5 269.8,192.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k9: 2.92e-09</title></g>
+<text x="301.2" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k11</text>
+<g><circle cx="287.7" cy="136.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, p1_k11: 1.25e-06</title></g>
+<g><rect x="291.2" y="159.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k11: 4.14e-08</title></g>
+<g><polygon points="305.7,96.8 312.2,103.3 305.7,109.8 299.2,103.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k11: 6.24e-05</title></g>
+<g><polygon points="314.7,168.5 321.2,180.5 308.2,180.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k11: 1.22e-08</title></g>
+<text x="339.6" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">k13</text>
+<g><rect x="329.6" y="149.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, p1_k13: 1.32e-07</title></g>
+<g><polygon points="344.1,90.7 350.6,97.2 344.1,103.7 337.6,97.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, p1_k13: 0.000129</title></g>
+<g><polygon points="353.1,159.0 359.6,171.0 346.6,171.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, p1_k13: 3.78e-08</title></g>
+<text x="378.0" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">c0</text>
+<g><circle cx="364.5" cy="184.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, c0: 3.73e-09</title></g>
+<g><rect x="368.0" y="217.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, c0: 4.2e-11</title></g>
+<g><polygon points="382.5,147.8 389.0,154.3 382.5,160.8 376.0,154.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, c0: 1.44e-07</title></g>
+<g><polygon points="391.5,225.9 398.0,237.9 385.0,237.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, c0: 1.31e-11</title></g>
+<text x="416.4" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n0p</text>
+<g><circle cx="402.9" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n0p: 2.26e-09</title></g>
+<g><rect x="406.4" y="232.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n0p: 7.12e-12</title></g>
+<g><polygon points="420.9,161.3 427.4,167.8 420.9,174.3 414.4,167.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n0p: 2.86e-08</title></g>
+<g><polygon points="429.9,240.8 436.4,252.8 423.4,252.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n0p: 2.22e-12</title></g>
+<text x="454.8" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n0m</text>
+<g><circle cx="441.3" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n0m: 2.26e-09</title></g>
+<g><rect x="444.8" y="233.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n0m: 5.8e-12</title></g>
+<g><polygon points="459.3,163.1 465.8,169.6 459.3,176.1 452.8,169.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n0m: 2.31e-08</title></g>
+<g><polygon points="468.3,242.5 474.8,254.5 461.8,254.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n0m: 1.81e-12</title></g>
+<text x="493.2" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n0c</text>
+<g><circle cx="479.7" cy="185.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n0c: 3.73e-09</title></g>
+<g><rect x="483.2" y="216.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n0c: 4.58e-11</title></g>
+<g><polygon points="497.7,147.0 504.2,153.5 497.7,160.0 491.2,153.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n0c: 1.59e-07</title></g>
+<g><polygon points="506.7,225.2 513.2,237.2 500.2,237.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n0c: 1.42e-11</title></g>
+<text x="531.6" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n1p</text>
+<g><circle cx="518.1" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n1p: 2.25e-09</title></g>
+<g><rect x="521.6" y="231.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n1p: 7.24e-12</title></g>
+<g><polygon points="536.1,159.6 542.6,166.1 536.1,172.6 529.6,166.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n1p: 3.52e-08</title></g>
+<g><polygon points="545.1,240.7 551.6,252.7 538.6,252.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n1p: 2.25e-12</title></g>
+<text x="570.0" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n1m</text>
+<g><circle cx="556.5" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n1m: 2.25e-09</title></g>
+<g><rect x="560.0" y="234.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n1m: 5.14e-12</title></g>
+<g><polygon points="574.5,163.2 581.0,169.7 574.5,176.2 568.0,169.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n1m: 2.29e-08</title></g>
+<g><polygon points="583.5,243.6 590.0,255.6 577.0,255.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n1m: 1.6e-12</title></g>
+<text x="608.4" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n1c</text>
+<g><circle cx="594.9" cy="185.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n1c: 3.72e-09</title></g>
+<g><rect x="598.4" y="215.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n1c: 4.91e-11</title></g>
+<g><polygon points="612.9,146.3 619.4,152.8 612.9,159.3 606.4,152.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n1c: 1.71e-07</title></g>
+<g><polygon points="621.9,224.6 628.4,236.6 615.4,236.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n1c: 1.53e-11</title></g>
+<text x="646.8" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n2p</text>
+<g><circle cx="633.3" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n2p: 2.24e-09</title></g>
+<g><rect x="636.8" y="231.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n2p: 7.76e-12</title></g>
+<g><polygon points="651.3,157.6 657.8,164.1 651.3,170.6 644.8,164.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n2p: 4.48e-08</title></g>
+<g><polygon points="660.3,240.1 666.8,252.1 653.8,252.1" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n2p: 2.42e-12</title></g>
+<text x="685.2" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n2m</text>
+<g><circle cx="671.7" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n2m: 2.24e-09</title></g>
+<g><rect x="675.2" y="236.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n2m: 4.25e-12</title></g>
+<g><polygon points="689.7,163.6 696.2,170.1 689.7,176.6 683.2,170.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n2m: 2.18e-08</title></g>
+<g><polygon points="698.7,245.2 705.2,257.2 692.2,257.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n2m: 1.32e-12</title></g>
+<text x="723.6" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n2c</text>
+<g><circle cx="710.1" cy="185.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n2c: 3.72e-09</title></g>
+<g><rect x="713.6" y="215.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n2c: 5.39e-11</title></g>
+<g><polygon points="728.1,145.6 734.6,152.1 728.1,158.6 721.6,152.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n2c: 1.88e-07</title></g>
+<g><polygon points="737.1,223.8 743.6,235.8 730.6,235.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n2c: 1.68e-11</title></g>
+<text x="762.0" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n3p</text>
+<g><circle cx="748.5" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n3p: 2.24e-09</title></g>
+<g><rect x="752.0" y="229.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n3p: 9.15e-12</title></g>
+<g><polygon points="766.5,155.3 773.0,161.8 766.5,168.3 760.0,161.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n3p: 5.86e-08</title></g>
+<g><polygon points="775.5,238.7 782.0,250.7 769.0,250.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n3p: 2.85e-12</title></g>
+<text x="800.4" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n3m</text>
+<g><circle cx="786.9" cy="189.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n3m: 2.24e-09</title></g>
+<g><rect x="790.4" y="238.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n3m: 3.13e-12</title></g>
+<g><polygon points="804.9,164.5 811.4,171.0 804.9,177.5 798.4,171.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n3m: 1.97e-08</title></g>
+<g><polygon points="813.9,247.7 820.4,259.7 807.4,259.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n3m: 9.75e-13</title></g>
+<text x="838.8" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n3c</text>
+<g><circle cx="825.3" cy="185.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n3c: 3.71e-09</title></g>
+<g><rect x="828.8" y="214.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n3c: 6.04e-11</title></g>
+<g><polygon points="843.3,144.6 849.8,151.1 843.3,157.6 836.8,151.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n3c: 2.1e-07</title></g>
+<g><polygon points="852.3,222.9 858.8,234.9 845.8,234.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n3c: 1.88e-11</title></g>
+<text x="877.2" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n4p</text>
+<g><circle cx="863.7" cy="189.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n4p: 2.23e-09</title></g>
+<g><rect x="867.2" y="212.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n4p: 7.14e-11</title></g>
+<g><polygon points="881.7,142.4 888.2,148.9 881.7,155.4 875.2,148.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n4p: 2.71e-07</title></g>
+<g><polygon points="890.7,221.4 897.2,233.4 884.2,233.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n4p: 2.25e-11</title></g>
+<text x="915.6" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n4m</text>
+<g><circle cx="902.1" cy="189.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n4m: 2.23e-09</title></g>
+<g><rect x="905.6" y="214.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n4m: 5.9e-11</title></g>
+<g><polygon points="920.1,147.5 926.6,154.0 920.1,160.5 913.6,154.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n4m: 1.49e-07</title></g>
+<g><polygon points="929.1,223.0 935.6,235.0 922.6,235.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n4m: 1.86e-11</title></g>
+<text x="954.0" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">n4c</text>
+<g><circle cx="940.5" cy="185.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, n4c: 3.7e-09</title></g>
+<g><rect x="944.0" y="219.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, n4c: 3e-11</title></g>
+<g><polygon points="958.5,150.9 965.0,157.4 958.5,163.9 952.0,157.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, n4c: 9.96e-08</title></g>
+<g><polygon points="967.5,228.6 974.0,240.6 961.0,240.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, n4c: 9.45e-12</title></g>
+<text x="992.4" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">mh</text>
+<g><circle cx="978.9" cy="189.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, mh: 2.19e-09</title></g>
+<g><rect x="982.4" y="216.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, mh: 4.46e-11</title></g>
+<g><polygon points="996.9,147.3 1003.4,153.8 996.9,160.3 990.4,153.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, mh: 1.53e-07</title></g>
+<g><polygon points="1005.9,225.4 1012.4,237.4 999.4,237.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, mh: 1.39e-11</title></g>
+<text x="1030.8" y="385.0" font-size="9" fill="#52514e" text-anchor="middle" font-weight="normal">Delta</text>
+<g><circle cx="1017.3" cy="353.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>tail start (M 32 resampled), D 50000, Delta: 7.04e-18</title></g>
+<g><rect x="1020.8" y="232.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 2, D 50000, Delta: 6.54e-12</title></g>
+<g><polygon points="1035.3,158.3 1041.8,164.8 1035.3,171.3 1028.8,164.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>extrapolated, degree 1, D 50000, Delta: 4.09e-08</title></g>
+<g><polygon points="1044.3,241.5 1050.8,253.5 1037.8,253.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>estimate at D 100000, degree 2, Delta: 2.04e-12</title></g>
+<text x="16.0" y="452.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">I1098-mac-a/ladder_records (D 622-20000), I1162-mac/states D 32000 and D 50000 tails  ·  hp/i1162/work.py, hindcast.py</text>
+<text x="16.0" y="436.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">tail start: p1 k = 13, 15, 17 not shown (the stored start is unpatched, M 32's values) · extrapolated, degree 2: no prediction for p1 k = 15, 17; k = 13 is the worst (1.3e-7) · k, odd harmonics of p1; n&lt;i&gt;p, n&lt;i&gt;m, n&lt;i&gt;c: node i's p, m, c; mh: m_h</text>
+<a href="github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="452" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
