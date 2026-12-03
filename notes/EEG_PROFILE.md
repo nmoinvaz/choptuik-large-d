@@ -551,22 +551,15 @@ lower end in A lies within 10⁻⁷ of A∞, and departs if it lies 4×10⁻⁷ 
 
 ## 5. Literature
 
-- **Rozali, Way**, JHEP 11 (2018) 106, arXiv:1807.10283 (verified in LIT_REVIEW.md). Read now in full text (ar5iv HTML,
-  Sec. 2.3): Eq. (10) is $`\varphi_0 = \tanh^{-1}(\epsilon e^{-\omega^2r^2/2}\sin(\omega\tau - \tau_0))`$, a single
-  frequency with a sharp threshold at $`\epsilon = 1`$. Sec. 3.5 has the AdS analogue. There is no geometric or rational
-  profile of the Eq. (16) type. The functional coincidence of §2 (INT) is noted there, and nothing more.
-- **Ecker, Ecker, Grumiller**, PRL 136, 191401 (2026), arXiv:2601.14358 (verified in REF_CHECK.md). Read now (HTML v1,
-  Secs. VII–VIII): Eq. (20) is the NLO condition, and Eq. (21) is the two-mode model
-  $`\beta = \cos 2\pi\tau + \sin(6\pi\tau)/A`$, $`A \approx 15.9476`$. In the present notation that is a two-term
-  truncation with $`|w| = 1/A = 0.0627`$ and $`\delta = \pi/2`$. No geometric series.
-- **Ecker, Ecker, Grumiller**, arXiv:2611.07007v1 (verified, arXiv listing; LIT_REVIEW.md): the source of Eq. (16),
-  which states the series, the closed form and the norm itself ((S58), (S60)). The poles, the reciprocal-oscillator and
-  ellipse forms, the ODE, the antiderivative and the $`(q,\delta)`$ reductions are not in it.
-- **Price, Pullin**, gr-qc/9601009, PRD 54, 3792 (1996) (as in LIT_REVIEW.md). This is a flat-space matching in
-  $`D = 4`$. The full text was not reread for this note, so whether it contains a profile of this form is
-  *(unverified)*.
-- The Poisson kernel, the geometric series and the link between pole distance and Fourier decay are textbook facts.
-  Nothing in §2 is claimed as new.
+The four works cited for the forms (Rozali–Way, the EEG letter arXiv:2601.14358, arXiv:2611.07007 and Price–Pullin) are
+recorded in LIT_REVIEW.md, [Addendum (2026-12-03, issue #344)][lr344]: metadata checked against INSPIRE and the arXiv
+listing, what each contains and does not contain, with locators, and the discrepancies found. The two earlier drafts of
+this section are superseded there, including the *(unverified)* on Price–Pullin, which is now read.
+
+[lr344]: LIT_REVIEW.md#addendum-2026-12-03-issue-344-the-literature-entries-of-eeg_profilemd-section-5
+
+The Poisson kernel, the geometric series and the link between pole distance and Fourier decay are textbook facts.
+Nothing in §2 is claimed as new.
 
 ## 6. Reproduction
 
@@ -592,6 +585,32 @@ For the physics paper Sec. V, after "a rate of 1.43 per harmonic":
 > single pole pair. Its ratio is the first tuned ratio, $`F_3/F_1 = 0.0551\,e^{0.0988i}`$, while the later ratios rise
 > to $`0.0575\,e^{0.073i}`$, which sets the singularities at $`|\mathrm{Im}\,\theta| = 1.428`$ rather than the model's
 > 1.449.
+
+The same sentence as LaTeX, for `paper/physics/main.tex` (not applied: agents do not edit the paper). Insert it
+after the sentence that ends "within the predicted $D = \infty$ band of Fig.~\ref{fig:spectrum}." (line 659) and
+before "The $D = \infty$ echo profile is then not an entire function" (line 660):
+
+```
+Ecker, Ecker and Grumiller~\cite{EckerEckerGrumiller2026b} model the extrapolated $D \le 200$ profile by
+$A_*\,\mathrm{Re}[e^{i\theta}/(1 + q\,e^{i(2\theta+\delta)})]$ with fitted $q = 0.0551$, $\delta = 0.0985$, our leading
+structure with a single pole pair. Its ratio is the first tuned ratio, $F_3/F_1 = 0.0551\,e^{0.0988i}$, while the later
+ratios rise to $0.0575\,e^{0.073i}$, which sets the singularities at $|\mathrm{Im}\,\theta| = 1.428$ rather than the
+model's $1.449$.
+```
+
+The paper does not cite arXiv:2611.07007 yet, so it needs one entry, after `EckerEckerGrumiller2026` (fields checked
+against INSPIRE and the arXiv listing on 2026-12-03: title, three authors, submitted 4 Nov 2026, no journal reference):
+
+```
+\bibitem{EckerEckerGrumiller2026b} C. Ecker, F. Ecker and D. Grumiller, Critical collapse remains discretely
+self-similar at large $D$, arXiv:2611.07007 (2026).
+```
+
+Every number in the sentence is in `solver/eeg_profile/data/tuned_profile_A2.72.txt` (the first ratio $`F_3/F_1`$, and
+the late-ratio fit on $`\nu`$ = 13–21: $`\lvert r_\infty\rvert = 0.05745`$, $`\arg r_\infty = 0.0726`$,
+$`\sigma_\infty = 1.4284`$) or is arithmetic on $`q`$: $`\tfrac12\ln(1/0.0551) = 1.449`$ (`check_numbers.py`, item
+`eeg_profile_sec7`). The paper was not built: there is no LaTeX on the machine. The sentence uses only macros the paper
+already uses, and `\cite{EckerEckerGrumiller2026b}` needs the entry above.
 
 ## 8. Rational profiles beyond Eq. (16) (issue #133)
 
