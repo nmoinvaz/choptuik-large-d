@@ -1,0 +1,126 @@
+26 released states, D 250.0 to 50000.0
+
+check 1: one vector
+  (form, parts, M, K, length, part arrays) over all states: [('S', 8, 32, 5, 577, 8), ('S', 8, 48, 5, 865, 8)]
+  groups (form_s order): p1, c0, n0p, n0m, n0c, n1p, n1m, n1c, n2p, n2m, n2c, n3p, n3m, n3c, n4p, n4m, n4c, mh, Delta (the last entry)
+
+check 2: meta fields, constant or varying
+  F              varies: 1.0590064629724759e-30, 1.1306340960508306e-24, 1.268572815534616e-28, 1.3331507770500105e-28, 1.3679397692150852e-19, 1.4602225023432157e-27 ...
+  M              varies: 32 .. 48 (2 values)
+  check          varies: <absent>, od, qd
+  deg            varies: 0 .. 3 (4 values)
+  delta_bound_first_order varies: 1.0471306252043617e-23, 1.092005359440479e-19, 1.197165764984869e-17, 1.3230376056591279e-20, 1.3676329553050307e-16, 1.3948927834447852e-18 ...
+  delta_gain     varies: 1.5902890744473113, 105523930.1646505, 1135.0166864946648, 1233726.0907989407, 1244366091.9311776, 134889566414.2891 ...
+  disc           varies: {'top_harmonic_rel_max': 7.139, <absent>, {'top_harmonic_rel_max': 2.527, {'top_harmonic_rel_max': 1.561, {'top_harmonic_rel_max': 1.008, {'top_harmonic_rel_max': 6.596 ...
+  floor_stop     varies: <absent>, False
+  form           constant: S
+  full_F         varies: 1.0668847933013853e-22, 1.2947862963874546e-19, 1.3080591249237179e-20, 1.45628157597078e-17, 1.513583908828107e-19, 2.068596134694477e-23 ...
+  full_dDelta_first_order varies: -1.095077512740586e-08, -1.2827130765503546e-08, -1.9148978466527068e-08, -1.9356844502027874e-08, -4.109059841468394e-09, -9.62545593463605e-09 ...
+  guess_blocks   varies: <absent>, <absent>, <absent>, <absent>, <absent>, <absent> ...
+  ham_check      varies: {'1': {'p': 9.241462055013421e, <absent>, {'1': {'p': 1.4680922896136197, {'1': {'p': 5.985773804999699e, {'1': {'p': 2.4594859185311625, {'1': {'p': 1.0353284450143967 ...
+  held           varies: [], [], [], [], [], [] ...
+  held_delta     varies: 1.6441012388479222191394034323, 1.6442179445131506199118121003, 1.6444124377844341981164721579, 1.6449309891708089235712010334, 1.6451902117053908370941740074, 1.6454495543481599456927648467 ...
+  hmob           varies: 0.0, 11.565, 124.995, 13.8825, 16.66, 19.995 ...
+  kc             varies: 146 .. 260 (7 values)
+  kfreeze        varies: 13 .. 31 (6 values)
+  ks             varies: 422 .. 50600 (24 values)
+  kt             constant: 36
+  parts          constant: 8
+  patched_from   varies: <absent>, h13_M48.npz
+  plan_tol       constant: 1e-40
+  resampled_from varies: <absent>, D1549_rls13_h13.npz at M 32, release_ls_h13_D1000.0000.npz , release_ls_h13_D10000.0000.npz, release_ls_h13_D1291.0000.npz , release_ls_h13_D2000.0000.npz  ...
+  solved         varies: <absent>, True
+  source         varies: form_s.py jump, form_s_lastnode.py
+  states         varies: [], [], [], [], [], [] ...
+  step_F         varies: 1.111583343575007e-39, 1.674253245297557e-27, 3.659580236366137e-48, 4.327776599953002e-53, 4.576656109467087e-38, 8.672340421681867e-54 ...
+  step_harm      varies: 13, 15, 19, 7, <absent>
+  step_it        varies: 0, 1, <absent>
+  step_outer     varies: 0, 1, <absent>
+  step_res       varies: <absent>, qd
+  variant        varies: <absent>, ks+200, ks=10600, ks=1338, ks=1761, ks=20600 ...
+  xl             varies: 0.7035589258590665, 0.7063991798509703, 0.7067531041047617, 0.7068857619928604, 0.706965340034678, <absent>
+  segs: each state's plan of Taylor steps per segment; counts in the CSV
+  fields that change an unknown's meaning: nodes (the x of a block). Discretization only: segs, kt, kc, ks, hmob, kfreeze
+
+check 3: node x against D
+  node 0: x 0.3 .. 0.3  fixed
+  node 1: x 0.4 .. 0.4  fixed
+  node 2: x 0.5 .. 0.5  fixed
+  node 3: x 0.6 .. 0.6  fixed
+  node 4: x 0.7 .. 0.706965340034678  MOVES
+  node 4: x by D (n (1/sqrt(2) - x) shows how smooth it is):
+    D    250.0  x 0.7  n (1/sqrt(2) - x) 1.7624817
+    D    300.0  x 0.7  n (1/sqrt(2) - x) 2.1178208
+    D    360.0  x 0.7  n (1/sqrt(2) - x) 2.5442277
+    D    432.0  x 0.7  n (1/sqrt(2) - x) 3.0559159
+    D    519.0  x 0.7  n (1/sqrt(2) - x) 3.6742059
+    D    622.0  x 0.7  n (1/sqrt(2) - x) 4.4062043
+    D    747.0  x 0.7  n (1/sqrt(2) - x) 5.294552
+    D    896.0  x 0.7  n (1/sqrt(2) - x) 6.3534624
+    D   1000.0  x 0.7  n (1/sqrt(2) - x) 7.0925676
+    D   1291.0  x 0.7  n (1/sqrt(2) - x) 9.1606409
+    D   1549.0  x 0.7  n (1/sqrt(2) - x) 10.99419
+    D   2000.0  x 0.7035589258590665  n (1/sqrt(2) - x) 7.0886149  <- changes
+    D   2231.0  x 0.7035589258590665  n (1/sqrt(2) - x) 7.9081695
+    D   2828.0  x 0.7035589258590665  n (1/sqrt(2) - x) 10.026239
+    D   3214.0  x 0.7058552367160431  n (1/sqrt(2) - x) 4.0199608  <- changes
+    D   4000.0  x 0.7035589258590665  n (1/sqrt(2) - x) 14.184326  <- changes
+    D   4628.0  x 0.7062221251334241  n (1/sqrt(2) - x) 4.0924189  <- changes
+    D   5555.0  x 0.7062221251334241  n (1/sqrt(2) - x) 4.9124951
+    D   6666.0  x 0.7062221251334241  n (1/sqrt(2) - x) 5.8953479
+    D   8000.0  x 0.7062221251334241  n (1/sqrt(2) - x) 7.0754791
+    D  10000.0  x 0.7063991798509703  n (1/sqrt(2) - x) 7.0745982  <- changes
+    D  20000.0  x 0.7067531041047617  n (1/sqrt(2) - x) 7.0728343  <- changes
+    D  32000.0  x 0.7068857619928604  n (1/sqrt(2) - x) 7.0721722  <- changes
+    D  50000.0  x 0.706965340034678  n (1/sqrt(2) - x) 7.0717747  <- changes
+  node 4: x(1/n) polynomial of degree 1 through the 4 D from 10000.0 up: x(inf) 0.707106879019, largest residual 3.28e-8
+  node 4: x(1/n) polynomial of degree 2 through the 4 D from 10000.0 up: x(inf) 0.707106781248, largest residual 5.5e-12
+  node 4: x(1/n) polynomial of degree 3 through the 4 D from 10000.0 up: x(inf) 0.707106781187, largest residual 1.7e-159
+  1/sqrt(2) = 0.707106781187 (for comparison with node x(inf))
+
+  block class
+    p1   same   sqrt(n) * value
+    c0   same   (value - 1) * n
+    n0p  same   sqrt(n) * value
+    n0m  same   sqrt(n) * value
+    n0c  same   (value - 1) * n
+    n1p  same   sqrt(n) * value
+    n1m  same   sqrt(n) * value
+    n1c  same   (value - 1) * n
+    n2p  same   sqrt(n) * value
+    n2m  same   sqrt(n) * value
+    n2c  same   (value - 1) * n
+    n3p  same   sqrt(n) * value
+    n3m  same   sqrt(n) * value
+    n3c  same   (value - 1) * n
+    n4p  moves  sqrt(n) * value
+    n4m  moves  sqrt(n) * value
+    n4c  moves  (value - 1) * n
+    mh   same   sqrt(n) * value
+
+check 4: truncation, D 50000's h13, h15, h17 (scaled units; Delta last)
+  block     max|y|   h13->h15   h15->h17   ratio  geometric tail past h17
+  p1         2.578   8.81e-16   2.56e-16    0.29                 1.05e-16
+  c0         6.646   4.35e-15   1.29e-15   0.297                 5.46e-16
+  n0p        6.616    4.2e-15   1.38e-15   0.329                  6.8e-16
+  n0m       0.7735   2.64e-16   7.64e-17    0.29                 3.12e-17
+  n0c       0.7735   2.63e-16    8.5e-17   0.324                 4.07e-17
+  n1p       0.7718   2.64e-16    8.5e-17   0.323                 4.05e-17
+  n1m        6.048   3.95e-15   1.17e-15   0.297                 4.95e-16
+  n1c        6.021   3.81e-15   1.26e-15   0.329                 6.17e-16
+  n2p        1.029   3.51e-16   1.13e-16   0.322                 5.38e-17
+  n2m        1.031   3.51e-16   1.02e-16    0.29                 4.15e-17
+  n2c        5.583   3.64e-15   1.08e-15   0.297                 4.56e-16
+  n3p        5.558   3.52e-15   1.16e-15   0.329                 5.69e-16
+  n3m        1.289   4.37e-16   1.27e-16    0.29                 5.16e-17
+  n3c        1.289   4.35e-16   1.41e-16   0.323                 6.73e-17
+  n4p        1.286   4.37e-16   1.41e-16   0.322                 6.69e-17
+  n4m        4.984   3.25e-15   9.63e-16   0.297                 4.07e-16
+  n4c        4.962   3.14e-15   1.03e-15   0.329                 5.07e-16
+  mh         1.543   5.22e-16   1.68e-16   0.322                 7.99e-17
+  Delta      1.644   5.52e-25   2.49e-25   0.451                 2.05e-25
+  (kfreeze, released h) over all states: [(13, 13), (15, 15), (17, 17), (23, 23), (25, 25), (31, 31)]
+
+verdict:
+  STOP, no common layout:
+    states differ in (form, parts, M, K, length, part arrays): [('S', 8, 32, 5, 577, 8), ('S', 8, 48, 5, 865, 8)]

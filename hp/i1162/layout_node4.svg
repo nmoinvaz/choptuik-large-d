@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="448" viewBox="0 0 1100 448" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1100" height="448" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">The last node's x against D (the only node of the five that moves)</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">released form-S states, M 48; nodes 0-3 stay at 0.3, 0.4, 0.5, 0.6</text>
+<line x1="80.4" y1="70.0" x2="80.4" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="80.4" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="140.7" y1="70.0" x2="140.7" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="140.7" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="200.9" y1="70.0" x2="200.9" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="200.9" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="280.5" y1="70.0" x2="280.5" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="280.5" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="340.7" y1="70.0" x2="340.7" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="340.7" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="401.0" y1="70.0" x2="401.0" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="401.0" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="480.6" y1="70.0" x2="480.6" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="480.6" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50000</text>
+<line x1="80.0" y1="317.1" x2="500.0" y2="317.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="321.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.7000</text>
+<line x1="80.0" y1="251.2" x2="500.0" y2="251.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="255.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.7020</text>
+<line x1="80.0" y1="185.3" x2="500.0" y2="185.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="189.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.7040</text>
+<line x1="80.0" y1="119.4" x2="500.0" y2="119.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="123.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.7060</text>
+<line x1="80.0" y1="350.0" x2="500.0" y2="350.0" stroke="#52514e" stroke-width="1"/>
+<line x1="80.0" y1="70.0" x2="80.0" y2="350.0" stroke="#52514e" stroke-width="1"/>
+<text x="290.0" y="384.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="23.7" y="210.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 23.7 210.0)">node 4's x</text>
+<path d="M80,83.0 L500,83.0" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="496.0" y="97.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">1/√2</text>
+<g><circle cx="99.4" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 622: x = 0.7</title></g>
+<g><circle cx="115.3" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 747: x = 0.7</title></g>
+<g><circle cx="131.1" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 896: x = 0.7</title></g>
+<g><circle cx="140.7" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1000: x = 0.7</title></g>
+<g><circle cx="162.8" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1291: x = 0.7</title></g>
+<g><circle cx="178.7" cy="317.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1549: x = 0.7</title></g>
+<g><circle cx="200.9" cy="199.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2000: x = 0.7035589258590665</title></g>
+<g><circle cx="210.4" cy="199.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2231: x = 0.7035589258590665</title></g>
+<g><circle cx="231.0" cy="199.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2828: x = 0.7035589258590665</title></g>
+<g><circle cx="242.1" cy="124.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3214: x = 0.7058552367160431</title></g>
+<g><circle cx="261.1" cy="199.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4000: x = 0.7035589258590665</title></g>
+<g><circle cx="273.8" cy="112.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4628: x = 0.7062221251334241</title></g>
+<g><circle cx="289.7" cy="112.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5555: x = 0.7062221251334241</title></g>
+<g><circle cx="305.5" cy="112.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6666: x = 0.7062221251334241</title></g>
+<g><circle cx="321.4" cy="112.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8000: x = 0.7062221251334241</title></g>
+<g><circle cx="340.7" cy="106.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000: x = 0.7063991798509703</title></g>
+<g><circle cx="401.0" cy="94.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 20000: x = 0.7067531041047617</title></g>
+<g><circle cx="441.8" cy="90.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 32000: x = 0.7068857619928604</title></g>
+<g><circle cx="480.6" cy="87.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 50000: x = 0.706965340034678</title></g>
+<line x1="610.4" y1="70.0" x2="610.4" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="610.4" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="670.7" y1="70.0" x2="670.7" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="670.7" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="730.9" y1="70.0" x2="730.9" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="730.9" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="810.5" y1="70.0" x2="810.5" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="810.5" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5000</text>
+<line x1="870.7" y1="70.0" x2="870.7" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="870.7" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">10000</text>
+<line x1="931.0" y1="70.0" x2="931.0" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="931.0" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20000</text>
+<line x1="1010.6" y1="70.0" x2="1010.6" y2="350.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="1010.6" y="365.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">50000</text>
+<line x1="610.0" y1="306.9" x2="1030.0" y2="306.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="310.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="610.0" y1="199.2" x2="1030.0" y2="199.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="203.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10</text>
+<line x1="610.0" y1="91.5" x2="1030.0" y2="91.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="604.0" y="95.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">15</text>
+<line x1="610.0" y1="350.0" x2="1030.0" y2="350.0" stroke="#52514e" stroke-width="1"/>
+<line x1="610.0" y1="70.0" x2="610.0" y2="350.0" stroke="#52514e" stroke-width="1"/>
+<text x="820.0" y="384.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D</text>
+<text x="579.2" y="210.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 579.2 210.0)">n (1/√2 − x)</text>
+<path d="M610,262.3 L1030,262.3" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="616.0" y="256.3" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">10/√2 = 7.071</text>
+<g><circle cx="629.4" cy="319.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 622: n (1/sqrt(2) - x) = 4.40620</title></g>
+<g><circle cx="645.3" cy="300.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 747: n (1/sqrt(2) - x) = 5.29455</title></g>
+<g><circle cx="661.1" cy="277.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 896: n (1/sqrt(2) - x) = 6.35346</title></g>
+<g><circle cx="670.7" cy="261.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1000: n (1/sqrt(2) - x) = 7.09257</title></g>
+<g><circle cx="692.8" cy="217.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1291: n (1/sqrt(2) - x) = 9.16064</title></g>
+<g><circle cx="708.7" cy="177.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 1549: n (1/sqrt(2) - x) = 10.99419</title></g>
+<g><circle cx="730.9" cy="261.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2000: n (1/sqrt(2) - x) = 7.08861</title></g>
+<g><circle cx="740.4" cy="244.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2231: n (1/sqrt(2) - x) = 7.90817</title></g>
+<g><circle cx="761.0" cy="198.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 2828: n (1/sqrt(2) - x) = 10.02624</title></g>
+<g><circle cx="772.1" cy="328.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3214: n (1/sqrt(2) - x) = 4.01996</title></g>
+<g><circle cx="791.1" cy="109.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4000: n (1/sqrt(2) - x) = 14.18433</title></g>
+<g><circle cx="803.8" cy="326.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 4628: n (1/sqrt(2) - x) = 4.09242</title></g>
+<g><circle cx="819.7" cy="308.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 5555: n (1/sqrt(2) - x) = 4.91250</title></g>
+<g><circle cx="835.5" cy="287.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 6666: n (1/sqrt(2) - x) = 5.89535</title></g>
+<g><circle cx="851.4" cy="262.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 8000: n (1/sqrt(2) - x) = 7.07548</title></g>
+<g><circle cx="870.7" cy="262.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 10000: n (1/sqrt(2) - x) = 7.07460</title></g>
+<g><circle cx="931.0" cy="262.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 20000: n (1/sqrt(2) - x) = 7.07283</title></g>
+<g><circle cx="971.8" cy="262.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 32000: n (1/sqrt(2) - x) = 7.07217</title></g>
+<g><circle cx="1010.6" cy="262.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 50000: n (1/sqrt(2) - x) = 7.07177</title></g>
+<text x="290.0" y="402.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">blue: D at least 10000, x on one smooth function of 1/n; orange: below</text>
+<text x="16.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">I1098-mac-a/ladder_records (D 622-20000), I1098-dh610 D 32000 and I1098-mm5 D 50000 tails  ·  hp/i1162/layout.py</text>
+<a href="github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="436" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
