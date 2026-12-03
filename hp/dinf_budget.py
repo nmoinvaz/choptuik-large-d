@@ -27,6 +27,16 @@ import dd_fits_mp as F  # noqa: E402
 mp.mp.dps = 60
 DEGS = (14, 16, 18, 20, 22)
 DMAX = 22
+DSNAP = 61.03          # upper end of the data snapshot: no fit reads a row above it
+
+
+def load_snapshot(pts=None):
+    """(points, D list) of the data set behind the 48 fits: the table's rows up to D = DSNAP, which is every row a fit
+    reads. Rows above it enter no fit, and planted_dinf.py draws its noise along this list, so a table that grows above
+    DSNAP must not change it. main() here and planted_dinf.py both take their rows from this function."""
+    pts = F.load_points()[0] if pts is None else pts
+    allD = sorted(d for d in pts if d <= DSNAP)
+    return {d: pts[d] for d in allD}, allD
 
 
 def design(Ds, model):
@@ -55,8 +65,7 @@ def fits_all_degrees(pts, Ds, model):
 
 def main():
     T0 = time.time()
-    pts, _ = F.load_points()
-    allD = sorted(pts)
+    pts, allD = load_snapshot()
     # consistency check of the normal-equation solve against dd_fits_mp.fit (QR) on one case
     Ds = [d for d in allD if 10 <= d <= 45]
     ev, res, _ = F.fit(pts, Ds, "1/D", 16)
@@ -67,7 +76,7 @@ def main():
     report(rows, T0)
 
 
-def grid(pts, allD, T0=None, verbose=True, dmaxes=(45, 60.1, 61.03)):
+def grid(pts, allD, T0=None, verbose=True, dmaxes=(45, 60.1, DSNAP)):
     """The fit grid: one row (dmax, dmin, clean, model, deg, limit, max residual, used) per fit. Shared with
     planted_dinf.py, which runs synthetic data through exactly this path."""
     T0 = T0 or time.time()

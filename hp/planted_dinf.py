@@ -3,9 +3,9 @@
 of hp/dinf_budget.py on D <= 60.1 and 61.03).
 
 Real data cannot grade the pipeline, because the answer is unknown. Here synthetic Delta(D) with a KNOWN limit is
-generated on exactly the real D grid, with noise and junk points like the real ones, and run through exactly the
-production path (dinf_budget.grid, the same cleaning, models, degrees and selection). The question is whether the
-planted limit lands inside the quoted range.
+generated on exactly the real D grid (the 857 rows of D <= 61.03 that the 48 fits read, dinf_budget.load_snapshot),
+with noise and junk points like the real ones, and run through exactly the production path (dinf_budget.grid, the
+same cleaning, models, degrees and selection). The question is whether the planted limit lands inside the quoted range.
 
 Plants (frozen before the first run). Base: P(t), t = 1/D, the degree-18 fit in 1/D to the real cleaned points
 (D = 10-61.03); its limit P(0) is known exactly. Each plant adds s h(t) with h(0) = 0, so the planted limit is P(0),
@@ -24,7 +24,14 @@ within the quoted half-width 1.5e-8 of that range's centre; the cleaning drops e
 T6 is reported, not graded (the README states the bar assumes analyticity in 1/D).
 
     python3 planted_dinf.py [T1 T2 ...]     (about 4-6 minutes per plant; writes hp/data/planted_dinf.json)
+    python3 planted_dinf.py --selftest      (seconds; exit 1 if the real D grid is not the logged one, or if a check
+                                             that must fire on a changed grid does not)
+
+The noise is drawn once per row of the grid, so the offsets in hp/data/planted_dinf.log belong to that grid: one row
+more or fewer is another realization of the noise and another range. GRID_N and GRID_SHA fix the grid; change them
+together with a rerun of the log.
 """
+import hashlib
 import json
 import os
 import random
@@ -49,6 +56,44 @@ PLANTS = {
     "T5": (lambda t: t ** 2 * mp.log(1 + t / mp.mpf("0.05")), "1e-3"),
     "T6": (lambda t: t ** mp.mpf("2.5"), "1e-6"),
 }
+GRID_N = 857
+GRID_SHA = "65abd232eda986b8"   # first 16 hex digits of the SHA-256 of the grid's D list (grid_fingerprint)
+
+
+def grid_fingerprint(allD):
+    """(row count, SHA-256 prefix) of a D list; each D enters as repr of the float, rounded to 1e-6 by load_points."""
+    return len(allD), hashlib.sha256("\n".join(repr(d) for d in allD).encode()).hexdigest()[:16]
+
+
+def grid_checks(extra_row=None):
+    """[(label, ok)]: the real D grid is the logged one, and the fingerprint reacts to a change of the grid. extra_row
+    puts one more row into the table before the grid is taken (a mutation, which must make the first check fail)."""
+    table, _ = F.load_points()
+    real = dict(table)
+    if extra_row is not None:
+        real[extra_row] = mp.mpf(0)
+    got = grid_fingerprint(B.load_snapshot(real)[1])
+    base = B.load_snapshot(table)[1]
+    changed = lambda allD: grid_fingerprint(allD) != (GRID_N, GRID_SHA)  # noqa: E731
+    return [(f"real D grid is the logged one: {got[0]} rows, {got[1]} (logged {GRID_N}, {GRID_SHA})",
+             got == (GRID_N, GRID_SHA)),
+            ("control: one row more inside the grid is seen", changed(sorted(base + [base[len(base) // 2] + 1e-6]))),
+            ("control: one row less is seen", changed(base[:-1])),
+            ("control: the whole table, uncut, is seen", changed(sorted(table))),
+            ("control: a row above the snapshot's end changes nothing",
+             grid_fingerprint(B.load_snapshot({**table, B.DSNAP + 1: mp.mpf(0)})[1]) == (GRID_N, GRID_SHA))]
+
+
+def selftest():
+    bad = 0
+    for label, ok in grid_checks():
+        print(f"{'ok  ' if ok else 'FAIL'} {label}")
+        bad += not ok
+    ok = not all(ok for _, ok in grid_checks(extra_row=40.123456))
+    print(f"{'ok  ' if ok else 'FAIL'} mutation: one extra row (D = 40.123456) in the table makes the grid check fail")
+    bad += not ok
+    print(f"selftest: {'FAIL' if bad else 'pass'}")
+    return 1 if bad else 0
 
 
 def make(allD, P, h, size, seed=1):
@@ -67,11 +112,12 @@ def make(allD, P, h, size, seed=1):
 
 
 def main():
+    if "--selftest" in sys.argv:
+        sys.exit(selftest())
     T0 = time.time()
     which = sys.argv[1:] or list(PLANTS)
-    real, _ = F.load_points()
-    allD = sorted(real)
-    base = F.clean(real, [d for d in allD if 10 <= d <= 61.03], verbose=False)
+    real, allD = B.load_snapshot()
+    base = F.clean(real, [d for d in allD if 10 <= d <= B.DSNAP], verbose=False)
     ev, res, _ = F.fit(real, base, "1/D", 18)
     L = F.limit(ev)
     print(f"base: degree-18 1/D fit to the real cleaned points, residual {mp.nstr(res, 3)}; planted limit "
@@ -82,9 +128,9 @@ def main():
     for name in which:
         h, size = PLANTS[name]
         pts, junk = make(allD, ev, h, size)
-        kept = F.clean(pts, [d for d in allD if 10 <= d <= 61.03], verbose=False)
+        kept = F.clean(pts, [d for d in allD if 10 <= d <= B.DSNAP], verbose=False)
         caught = all(d not in kept for d in junk)
-        rows = B.grid(pts, allD, verbose=False, dmaxes=(60.1, 61.03))
+        rows = B.grid(pts, allD, verbose=False, dmaxes=(60.1, B.DSNAP))
         lo, hi, nfit = B.quoted(rows)
         c = (lo + hi) / 2
         floor = max(r[6] for r in rows if r[7] and r[0] > 50)

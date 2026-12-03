@@ -864,6 +864,18 @@ def dinf_quotes():
 
 
 @check
+def planted_grid(extra_row=None):
+    """hp/planted_dinf.py draws its noise along the real D grid, so the offsets of hp/data/planted_dinf.log (README,
+    "0.79–0.88×10⁻⁸") hold for that grid only: the 857 rows of D <= 61.03 that the 48 fits of hp/dinf_budget.py read. The
+    grid must be the logged one (row count and SHA-256 of its D list), and the fingerprint must react to a row more, a row
+    less, an uncut table, and not to a row above 61.03. extra_row puts one more row into the table: --selftest reruns this
+    check with it (MUTATIONS) and demands that it fail."""
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import planted_dinf
+    return [(label, int(not ok), 0, 1, []) for label, ok in planted_dinf.grid_checks(extra_row)]
+
+
+@check
 def omega_quotes():
     w = 2 * math.pi / DINF
     dw = 2 * math.pi * BAR / DINF ** 2
@@ -3773,7 +3785,8 @@ def rt_delta_d4(shift_2K="0"):
 
 
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
-MUTATIONS = [("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20"))]
+MUTATIONS = [("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
+             ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456))]
 
 
 @check
