@@ -15,7 +15,7 @@ Tokens: {PY} the interpreter; {RAWREPO} a clone of choptuik-large-d-raw (inputs 
     python3 step5_inventory.py selftest         `check` with an unlisted file planted must fail; every step id is unique and
                                                 its `after` exists; no output is produced twice
 
-Stages: 1 = M = 1 (with the B7 adjoint at the point), the tables, the sectors, the cheap mutation set; 2 = M = 3 and
+Stages: 1 = M = 1 (with the B7 point run and adjoint), the tables, the sectors, the cheap mutation set; 2 = M = 3 and
 `mutations_M --all`; 3 = M = 5.
 """
 import fnmatch
@@ -59,10 +59,13 @@ step(1, "scan_M3", "{PY} lemma6_sector_M.py --M=3 --scan --json=lemmas_M_runs/le
 step(1, "scan_M5", "{PY} lemma6_sector_M.py --M=5 --scan --json=lemmas_M_runs/lemmaS_scan_M5.json", est=None,
      out=["lemmas_M_runs/lemmaS_scan_M5.json"], doc=SEC,
      note="the documents give the scan for M = 3 only; the M = 5 command is by symmetry (its JSON is stored): the pilot confirms it")
-ROOT_OUT = ("b7_adjoint_point.json",)            # outputs kept in solver/proof/ itself, not in a folder
-step(1, "b7_adjoint_point", "{PY} b7_adjoint.py adjoint --box=b7_box_point.json --out=b7_adjoint_point.json", est=2,
-     out=["b7_adjoint_point.json"], doc="proof/B_chain.md section 11 (lemma P at the point, M = 1)",
-     note="reads the stored b7_box_point.json, the output of `b7_adjoint.py point` (about 6 min), which is not regenerated here")
+ROOT_OUT = ("b7_box_point.json", "b7_adjoint_point.json")   # outputs kept in solver/proof/ itself, not in a folder
+B7 = "proof/B_chain.md section 11 (lemma P at the point, M = 1)"
+step(1, "b7_box_point", "{PY} b7_adjoint.py point --out=b7_box_point.json", est=3, out=["b7_box_point.json"], doc=B7,
+     note="the document gives about 6 min; 2.5 min on dh370. The state radius differs between machines (1.797e-16 stored, "
+          "1.687e-16 on dh370; proof/A_certify.md, the note after the point table), so the file may not compare bit for bit")
+step(1, "b7_adjoint_point", "{PY} b7_adjoint.py adjoint --box=b7_box_point.json --out=b7_adjoint_point.json", est=1,
+     after=["b7_box_point"], out=["b7_adjoint_point.json"], doc=B7)
 step(1, "mutations_M", "{PY} mutations_M.py", est=0.5, out=[],
      doc="proof/A_lemmas_M.md section 10 (`mutations_M.py`): the 13 cheap entries, verdict only. The stored lemmas_M_runs/mutations_M.json "
          "has 21 entries (`--all`: it also needs the saved 6b1(3) rows), so its step is `mutations_M --all` in stage 2")
