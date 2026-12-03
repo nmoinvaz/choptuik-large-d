@@ -18,6 +18,7 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
     python3 negn_qd.py steps --state STATE.npz [--direct_kc 260] [--mutate qdstep]   # C2: outward steps
     python3 negn_qd.py solve OUT --state STATE.npz [--ref state | --series S.json] [--mutate ...]   # C3, C5
     python3 negn_qd.py lift OUT --state ROOT.npz [--mutate ddcentre]   # C4: the Jacobian's smallest singular values
+    python3 negn_qd.py cols --state STATE.npz [--cols 0,12,...]  # single Jacobian columns: finite, and their size
     python3 negn_qd.py setup OUT --state A.npz,B.npz [geometry]  # a march folder: config.json and the start states
     python3 negn_qd.py march OUT --src start --e_stop -0.065 [--series S.json --de 2.5e-4 --turn --tag march]
 
@@ -390,6 +391,42 @@ def cmd_lift(a):
     sys.exit(0 if ok else 1)
 
 
+# ---- single Jacobian columns -----------------------------------------------------------------------------------------
+def cmd_cols(a):
+    """central differences of the residual in single unknowns, with negn_dd.Jac's steps: whether each is finite and
+    its size. Default: the first of each block (P1, c0, M_h), Delta, and the first and last of W"""
+    z, e, kr = load_state(a.state)
+    kw = {k: getattr(a, k) for k in GEOM}
+    prob = ProblemMix(**kw, kr=kr, mutate=a.mutate)
+    iD, M, nP = prob.iD, prob.M, prob.nP
+    names = {0: "P1[0]", nP: "c0[0]", nP + M: "Mh[0]", iD: "Delta"}
+    if kr is not None:
+        names.update({iD + 1: "W[0]", iD + M: "W[%d]" % (M - 1)})
+    js = [int(j) for j in a.cols.split(",")] if a.cols else sorted(names)
+    hz, _ = Jac(prob, 1, rel=a.jstep).steps(z, e)
+    F0 = prob.residual(z, e)
+    ee = float(e[0]) + float(e[1])
+    print(json.dumps(dict(state=os.path.basename(a.state), e=ee, n=1 / ee, kr=kr, code=code_id(), mutate=a.mutate,
+                          F0=float(np.max(np.abs(F0[0] + F0[1]))))))
+    nbad = 0
+    for j in js:
+        out = []
+        for sgn in (1.0, -1.0):
+            z1 = (z[0].copy(), z[1].copy())
+            z1[0][j], z1[1][j] = Q.add((z1[0][j], z1[1][j]), Q.dd(sgn * hz[j]))
+            with np.errstate(over="ignore", invalid="ignore"):
+                F1 = prob.residual(z1, e)
+            out.append(F1[0] + F1[1])
+        c = (out[0] - out[1]) / (2 * hz[j])
+        fin = bool(np.all(np.isfinite(c)))
+        nbad += not fin
+        print(json.dumps(dict(col=j, name=names.get(j, "z[%d]" % j), z=float(z[0][j]), h=float(hz[j]), finite=fin,
+                              norm=float(np.max(np.abs(c))) if fin else None,
+                              n_nonfinite=int((~np.isfinite(c)).sum()))), flush=True)
+    print("cols: %d of %d non-finite" % (nbad, len(js)))
+    sys.exit(1 if nbad else 0)
+
+
 # ---- the march -------------------------------------------------------------------------------------------------------
 class Chord:
     """Newton at fixed e that keeps the last Jacobian's SVD across the march's points: chord steps in its strong
@@ -405,6 +442,10 @@ class Chord:
     def factor(self, z, e):
         t0 = time.time()
         J = self.jac(z, e)
+        bad = np.where(~np.all(np.isfinite(J[0] + J[1]), axis=0))[0]
+        if len(bad):  # numpy's SVD only says it did not converge
+            self.log(json.dumps(dict(jac=float(e[0]), nonfinite_cols=[int(j) for j in bad])))
+            raise ValueError("non-finite Jacobian columns %s" % list(bad))
         U, S, Vt = np.linalg.svd(J[0] + J[1], full_matrices=False)
         strong = S >= self.tau * S[0]
         self.fac = (U[:, strong], S[strong], Vt[strong].T)
@@ -542,7 +583,7 @@ def cmd_setup(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march"])
+    ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols"])
     ap.add_argument("out", nargs="?")
     ap.add_argument("--state")
     geom_args(ap)
@@ -560,6 +601,7 @@ def main():
     ap.add_argument("--ref", default=None, help="C3: 'state' (the start's own Delta) or a number")
     ap.add_argument("--series", default=None)
     ap.add_argument("--floor", type=float, default=1e-18, help="lift: the double-double family sat at 2e-18 s_max")
+    ap.add_argument("--cols", default=None, help="cols: comma-separated unknowns (default: one per block)")
     ap.add_argument("--fbar", type=float, default=1e-22)
     ap.add_argument("--tag", default="solve")
     ap.add_argument("--judge_only", action="store_true", help="solve: judge the state without a Newton run")
@@ -574,7 +616,7 @@ def main():
     ap.add_argument("--tau", type=float, default=1e-14)
     ap.add_argument("--turn", action="store_true")
     a = ap.parse_args()
-    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup,
+    {"arith": cmd_arith, "steps": cmd_steps, "solve": cmd_solve, "lift": cmd_lift, "setup": cmd_setup, "cols": cmd_cols,
      "march": cmd_march}[a.cmd](a)
 
 
