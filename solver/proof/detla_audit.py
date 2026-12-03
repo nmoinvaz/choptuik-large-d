@@ -31,8 +31,8 @@ They do not affect validity but they change the numbers, and they differ by plat
         state is equal and whose output state differs is where an unlogged platform dependence enters
     --trace=certify_M2_lohner:LohnerM2.step:484
         for the N-th call (from 0) of that wrapped function, logs every repository function called inside it, with the exact
-        hash of its arguments on entry and of its return value, to PREFIX.trace.tsv (depth, function, file:line, in, out)
-        in the order the calls return. Two platforms' traces agree until the innermost function whose arguments are equal
+        hash of its arguments on entry and of its return value, to PREFIX.trace.tsv (depth, function, file:line, in, out,
+        ctx.prec/ctx.cap on entry, the same on return) in the order the calls return. Two platforms' traces agree until the innermost function whose arguments are equal
         and whose return value differs: that function contains the platform dependence.
     --dump=numpy.argsort,numpy.linalg.norm   writes PREFIX.dump.tsv: for every call of those functions the call's record
         number, function and its arguments as raw bits (float64 arrays as hex words, so that NaN signs and -0.0 show)
@@ -228,6 +228,7 @@ CALLS = collections.Counter()
 
 def traced(orig, args, kwargs):
     """run orig under a profile hook that records every repository function called in it"""
+    from flint import ctx as _ctx
     stack, rows = [], []
 
     def prof(frame, event, arg):
@@ -238,10 +239,11 @@ def traced(orig, args, kwargs):
             n = co.co_argcount + co.co_kwonlyargcount
             names = co.co_varnames[:n]
             stack.append((len(rows), co.co_name, f"{os.path.relpath(co.co_filename, REPO)}:{co.co_firstlineno}",
-                          hashlib.sha256(hv([frame.f_locals.get(k) for k in names])).hexdigest()[:12]))
+                          hashlib.sha256(hv([frame.f_locals.get(k) for k in names])).hexdigest()[:12],
+                          f"{_ctx.prec}/{_ctx.cap}"))
         elif event == "return" and stack:
-            _, nm, loc, hin = stack.pop()
-            rows.append((len(stack), nm, loc, hin, hashlib.sha256(hv(arg)).hexdigest()[:12]))
+            _, nm, loc, hin, pc = stack.pop()
+            rows.append((len(stack), nm, loc, hin, hashlib.sha256(hv(arg)).hexdigest()[:12], pc, f"{_ctx.prec}/{_ctx.cap}"))
 
     sys.setprofile(prof)
     try:
