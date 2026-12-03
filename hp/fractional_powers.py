@@ -21,6 +21,8 @@ SE_sigma = sqrt(sum r^2 sigma^2) / sum r^2. That is the error from the data's er
     grid-planted    dinf_budget.grid itself with its fitter swapped for that one, on planted_dinf's synthetic Delta
                     with a planted c0 n^-q: the without-term grid, the with-term grid, and the existing criteria.
                     Criteria and controls were posted on the issue before the run (comment 7376567693).
+    t1-check        the without-term grid on seed 1 against the stored planted_dinf.json T1, with the D set
+                    optionally cut to the stored run's size.
 
     python3 hp/fractional_powers.py planted-delta --out ../choptuik-large-d-raw/I430-dh170/s1 [--mutate=sign|se|noterm|proj]
 
@@ -586,6 +588,33 @@ def grade_grid(rows, a):
     return 1 if bad else 0
 
 
+def t1_check(a):
+    """The without-term grid on null data, seed 1, against a stored planted_dinf.json entry. allD cut at --alld-max
+    reproduces the draw count of the run that stored T1 (planted_dinf draws noise for every D, then the junk)."""
+    path = os.path.join(a.out, f"t1_check_{'all' if a.alld_max is None else a.alld_max}.json")
+    require_raw(path, allow=a.allow_unraw)
+    real, _ = F.load_points()
+    allD = [d for d in sorted(real) if a.alld_max is None or d <= a.alld_max]
+    base = F.clean(real, [d for d in allD if 10 <= d <= 61.03], verbose=False)
+    ev, _, _ = F.fit(real, base, "1/D", 18)
+    L = F.limit(ev)
+    pts, _ = PD.make(allD, ev, None, None, seed=1)
+    lo, hi, n = B.quoted(grid_with(pts, allD, None)[0])
+    got = {"lo_minus_L": lo - L, "hi_minus_L": hi - L, "centre_minus_L": (lo + hi) / 2 - L}
+    ref = json.load(open(os.path.join(HERE, "data", "planted_dinf.json")))["T1"]
+    dev = {k: float(got[k] - ref[k]) for k in got}
+    out = {"allD": len(allD), "n": n, "got": {k: float(v) for k, v in got.items()},
+           "stored": {k: ref[k] for k in got}, "dev": dev, "max_dev": max(abs(v) for v in dev.values())}
+    for line in open(os.path.join(a.s3, "grid_planted.jsonl")):
+        r = json.loads(line)
+        if r["key"] == grid_key("no", None, "0", 1):
+            out["dev_from_s3_seed1"] = {"lo": float(got["lo_minus_L"]) - r["lo"], "hi": float(got["hi_minus_L"]) - r["hi"],
+                                        "centre": float(got["centre_minus_L"]) - r["centre"]}
+    json.dump(out, open(path, "w"), indent=1)
+    print(json.dumps(out, indent=1), flush=True)
+    return 1 if out["max_dev"] > GRID_R_TOL else 0
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -619,7 +648,14 @@ def main():
     p.add_argument("--max-grid-s", type=float, default=GRID_MAX_S)
     p.add_argument("--mutate", choices=("noterm", "seed2", "exponent"), help="regrade the stored rows with a broken input")
     p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
+    p = sub.add_parser("t1-check")
+    p.add_argument("--out", required=True)
+    p.add_argument("--s3", required=True, help="the grid-planted output folder")
+    p.add_argument("--alld-max", type=float, help="cut the D set; 61.03 gives the draw count of the stored T1")
+    p.add_argument(FLAG, dest="allow_unraw", action="store_true", help="write outside the raw-data repository")
     a = ap.parse_args()
+    if a.cmd == "t1-check":
+        sys.exit(t1_check(a))
     if a.cmd == "grid-validate":
         sys.exit(grid_validate(a))
     if a.cmd == "grid-planted":
