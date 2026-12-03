@@ -8,13 +8,16 @@ intervals, no code shared) that certifies the same box at h = 10⁻⁴ and 10⁻
 
 Code: `solver/proof/entire_cert_omega.py`. Logs: `solver/proof/logs/entire_cert_omega_{planted,real}.{log,json}`, with
 copies and the reruns in the raw-data repository's `I353-mac/`. The planted log is the rerun of #1114 (2026-12-03, on
-Linux), which added the checks Q1 and Q2. That rerun's real stage reproduced the real log line for line. Both stages'
-reruns, with every control, are in `I1114-sprite/`. Python 3.14, python-flint 0.9.0, FLINT 3.6.0, 300-bit arb balls.
+Linux), which added the checks Q1 and Q2. The real stage of that rerun reproduced the real log line for line, as did
+its review's (Linux, same day). The JSON files hold doubles that differ between machines in the last digit (`far`,
+`r_raw`, `b_raw`, `Mraw`): the planted JSON is the Linux rerun's and the real JSON the Mac's, and no printed
+number differs. Both stages' reruns, with every control, are in `I1114-sprite/`. Python 3.14, python-flint 0.9.0,
+FLINT 3.6.0, 300-bit arb balls.
 
 ```
 cd solver/proof && python3 entire_cert_omega.py planted     # exit 0
 cd solver/proof && python3 entire_cert_omega.py planted --mutate=box   # also tail homega holdout node node10 holdT coef hermite node11
-cd solver/proof && python3 entire_cert_omega.py real        # exit 0; each --mutate=... but hermite and node11 exits 0 when its check fires
+cd solver/proof && python3 entire_cert_omega.py real        # exit 0; --mutate=box tail homega holdout node node10 holdT coef each exit 0 when its check fires
 ```
 
 ## 1. What the code proves
@@ -151,7 +154,9 @@ which is real only at t* = 0.0003. So the true zero is (A, w) = (√7.4, 1.00000
   run is a certificate of the planted zero with no hypotheses beyond the planted data's (H_σ), which holds by
   construction.
 - The enclosures contain exact values (Q1, Q2). P1 and P4 test only that the zero lies in K(X), so they would pass a
-  bound too small by less than the margin; Q1 and Q2 would not.
+  bound too small by less than the margin. Q1 and Q2 see an error only beyond the slack of what they test: Q1 fails
+  once `hermite()`'s bounds are more than 1/0.0799 = 12.5 times too small, and Q2 once an input error moves G by more
+  than the radius of its enclosure.
 - All ten mutations fire.
 
 ## 4. Changes made during the work
@@ -174,7 +179,9 @@ After the real run:
 
 After the review (#1114, 2026-12-03), its findings 3, 6 and 7:
 - The probes Q1 and Q2 of `entire_cert_omega_probe.py` are now checks of the planted stage, with the mutations
-  `hermite` and `node11`. They give the probe's numbers. The probe keeps its measurements Q3 and Q4.
+  `hermite` and `node11`. They give the probe's numbers. The probe keeps its measurements Q3 and Q4, and its stored
+  log `logs/entire_cert_omega_probe.log` is the review's run, which still prints Q1 and Q2 (its Q3 and Q4 lines are
+  what the probe prints now).
 - ρ_x is the decimal 0.05 as a 300-bit ball, not the double 0.05 + 2.8×10⁻¹⁸, so the Cauchy circle of ∂E/∂x stays
   inside the polydisc of (H_ω).
 - `tail()` caches its bound on the exact radius, C, r and b, not on 30 or 20 digits of them, so a larger radius can no
