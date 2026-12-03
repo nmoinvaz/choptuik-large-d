@@ -3,6 +3,7 @@
 #   1 kmin     fixed_point_M.run_M: the detected first orders of the residual numerators are exactly N (p, v) and N - 1 (c)
 #   2 diag     fixed_point_M.run_M: 3/2 - M max|Im w| >= 0 for the diag splitting on the parameter box
 #   3 g0       lemma6b1_cover_M.py check: G0's radius g0 >= 1 / (R+ sin 0.4) and lemma S holds at rp over a box with the cover's
+#              (its controls also assert the reason: lemma S not established, not holding, the cover too wide, the default h)
 #   4 order    the Lohner order in the outputs: lemma6b1_cover_M.py (ray.json, rows) and lemma6_jump_M.py (--save-B, --json)
 #   5 0 in q   validated_int.require_zero_in_q, in the steps of the three Lohner classes (lohner_guard_check.py)
 # RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4).
@@ -18,6 +19,12 @@ expect() {      # expect <exit status wanted> <label> <command ...>
     "$@" > "$T" 2>&1; local rc=$?
     local ok=OK; [ "$rc" = "$want" ] || { ok=UNEXPECTED; bad=1; }
     echo "$label: exit $rc (wanted $want) $ok   $(tail -1 "$T" | cut -c1-140)"
+}
+expect_out() {  # expect_out <exit status wanted> <label> <text the output must contain> <command ...>
+    local want=$1 label=$2 text=$3; shift 3
+    "$@" > "$T" 2>&1; local rc=$?
+    local ok=OK; { [ "$rc" = "$want" ] && grep -q -- "$text" "$T"; } || { ok=UNEXPECTED; bad=1; }
+    echo "$label: exit $rc (wanted $want, output with \"$text\") $ok   $(tail -1 "$T" | cut -c1-110)"
 }
 jsonkey() { "$PY" -c "import json, sys; print(','.join(json.load(open(sys.argv[1]))[sys.argv[2]]))" "$1" "$2"; }
 
@@ -40,7 +47,10 @@ P3=$(jsonkey lemma6b1_runs_M3_cert/ray.json x)
 C="$PY lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --x=$P3"
 expect 0 "3+4 clean check, stored runs" $C --tag=_cert
 expect 3 "3 mutation: g0 x 0.99" $C --tag=_cert --mutate=g0
-expect 3 "3 mutation: rp = 0.3 (lemma S not established)" $C --tag=_cert --rp=0.3
+expect_out 3 "3 mutation: rp = 0.3 (lemma S not established)" "is not established" $C --tag=_cert --rp=0.3
+expect_out 3 "3 mutation: rp = 0.15 (lemma S does not hold)" "does not hold" $C --tag=_cert --rp=0.15
+expect_out 3 "3 mutation: h = 2e-6 (cover not inside lemma S's box)" "is not inside" "$PY" lemma6b1_cover_M.py check --M=3 --h=2e-6 --x=$P3 --tag=_cert
+expect_out 0 "3 the default h = 1e-6 is not refused" "-> None" "$PY" -c 'import lemma6b1_cover_M as L; print("g0_problem(3, 1e-6) ->", L.g0_problem(3, "1e-6"))'
 "$PY" - "$D" <<'EOF'
 import json, os, shutil, sys
 src, d = "lemma6b1_runs_M3_cert", sys.argv[1]
