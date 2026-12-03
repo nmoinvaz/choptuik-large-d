@@ -281,7 +281,9 @@ row("export_delta_all", "cd hp && python3 export_delta_all.py ../../choptuik-lar
     regen=["hp/data/delta_all.csv"], alias=["hp/export_delta_all.py"])
 row("export_delta_all_verify", "--verify", py("export_delta_all.py", "../../choptuik-large-d-raw", "--verify"), cwd="hp", est=3,
     note="README: --verify checks every row against its source",
-    before=py("export_delta_all.py", "../../choptuik-large-d-raw"))
+    before=py("export_delta_all.py", "../../choptuik-large-d-raw"),
+    fix=dict(argv=py("export_delta_all.py", "{PINNED}", "--verify"), cwd="hp", needs="raw-pinned",
+             note="the pinned raw tree of hp/pinned_raw.sh (#1097), which the committed table is built from, beside the checkout"))
 row("plot_lowD_values", "hp/plot_lowD_values.py", py("hp/plot_lowD_values.py"), est=2, files=["hp/lowD_values.svg"], regen=["hp/lowD_values.svg"])
 row("lowD_formula", "hp/lowD_formula.py", py("hp/lowD_formula.py"), est=2,
     q=[Q("delta poly", rx=r"\\Delta \\approx ([\d.]+) \+ ([\d.]+)\\,s \+ ([\d.]+)\\,s\^2 - ([\d.]+)\\,s\^3 \+ ([\d.]+)\\,s\^4 - ([\d.]+)\\,s\^5 \+ ([\d.]+)\\,s\^6 - ([\d.]+)\\,s\^7 \+ ([\d.]+)\\,s\^8",
@@ -607,7 +609,8 @@ def git_changes(ctx):
 
 
 def subst(ctx, argv):
-    return [x.replace("{ECC}", str(ctx.tree.parent / "ecc")).replace("{RAW}", str(ctx.tree.parent / "choptuik-large-d-raw")) for x in argv]
+    return [x.replace("{ECC}", str(ctx.tree.parent / "ecc")).replace("{RAW}", str(ctx.tree.parent / "choptuik-large-d-raw"))
+            .replace("{PINNED}", str(ctx.tree.parent / "raw-pinned")) for x in argv]
 
 
 def score_output(r, readme, out):
@@ -1040,7 +1043,7 @@ def compact(rows, readme):
                 v += " [composite log, see Prioritised fixes]"
             fx = r.get("fix")
             if fx:
-                v += f". Adapted `{' '.join(fx['argv']).replace('{ECC}', '../ecc')}` from {fx.get('cwd', '.')}/: " + (fx["verdict"] if "rc" not in fx else f"exit {fx['rc']}, {fx['verdict']}") \
+                v += f". Adapted `{' '.join(fx['argv']).replace('{ECC}', '../ecc').replace('{PINNED}', '../raw-pinned')}` from {fx.get('cwd', '.')}/: " + (fx["verdict"] if "rc" not in fx else f"exit {fx['rc']}, {fx['verdict']}") \
                      + (" (one-line patch in a scratch copy)" if fx.get("patch") else "")
             if r.get("existing_build"):
                 v += " (existing build)"
