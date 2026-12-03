@@ -203,3 +203,60 @@ step starts from the Taylor series (path_tp.py).
 **Runs.** mm5, at most 2 processes, at nice 10, never touching the far point. (a) runs in one slot, one D after the
 other, then the path readings. (b) at D 10³ starts at once in the other slot, and (b) at D 4·10³ follows (a) in the
 first.
+
+## Amendment 6 (2026-12-03, t5's decision after (b); terms posted before any of its runs)
+
+**t5's decision.** (b)'s Δ₈ sits −6.4·10⁻⁵ from the ladder's Δ at both D. (c) asks whether that offset is M 8's
+truncation, shared by both formulations, or a difference between them. The linear outer tail is left for later.
+
+### (c) hp's form S at M 8 on the ladder's layout
+
+**Formulation.** The ladder's is form S (`hp/form_s.py`; its records say `"form": "S"`), and B2's rows are form S's
+equations. hp compiled form S for M 32, 48 and 64 only. With t5's leave, 6415a52e adds M 8 (Ctx<1>) to
+`hp/src/python.rs`'s `fs_sizes` and its error text, and nothing else.
+
+**Bit check, before (c).** `fs_bits.py`: form S's residual of one stored M 32 state
+(`I1088-dh610/rls1000h13q/release_ls_h13_D1000.0000.npz`, D 10³, Moebius a 8, kfreeze 13) on its own system, in
+double-, quad- and octo-double, on one thread. It is computed with the build of aefece8b (main's hp) and with that of
+6415a52e, both on mm5 by the same recipe (release-dev, `-C target-cpu=native`, `--locked`).
+- **Pass:** every precision's residual is equal bit for bit (sha256 of the bytes).
+- **Control, must fire:** Δ moved one ulp changes every precision's hash in both builds.
+- A failure stops (c).
+
+**The run.** `hp8_delta.py run` at D 10³ and 4·10³, on the ladder records' states
+(`I1098-mac-a/ladder_records/D<D>/release_ls_h31_D1000.0000.npz`, `release_ls_h23_D4000.0000.npz`):
+- **S0, the stop check:** the stored M 48 state's double-double residual on the ladder's own system (nodes, Taylor
+  steps, kt 36, kc, ks, kfreeze and Moebius horizon of its meta) is at most 10⁻²⁰. Control, must fire: the same with
+  form_s.rs's flux mutation exceeds 10⁻¹².
+- **Start:** the state truncated to M 8. Each field's trigonometric interpolant is taken from all eight parts at 50
+  digits, with harmonics up to 8 kept, and sampled on θ_j = πj/8. Planted check: `hp8_delta.py planted` (to 4.9·10⁻³³;
+  control `--mutate=kmax` fails at 1.0·10⁻⁵).
+- **The M 8 system:** the ladder's nodes, Taylor steps, kt, kc, ks and Moebius a, with no freeze: every harmonic up to
+  7 is free. The ladder's kfreeze (31, 23) is above M 8's top harmonic, so it means no freeze.
+- **Solve:** Newton in double-double (form_s.newton_dd's step and halving). A step that cuts max|F| by less than 10× ends
+  the run at its floor. Cap: 12 steps and 2 h of wall time per D.
+- **Δ₈^hp** is the solution's Δ, read the ladder's way (the state's last entry, all parts). Its error estimates are the
+  Δ part of one more Newton step (est), and the Δ parts of one step on the system with the centre series to kc + 20,
+  the horizon series to ks + 200 and every Taylor step halved, less est. The solve counts only when it ends at its
+  floor and every estimate is at most 10⁻¹² of Δ.
+
+**Verdict** (`hp8_delta.py judge`, criteria from t5):
+- |Δ₈^B2/Δ₈^hp − 1| ≤ 10⁻⁸ at both D: the −6.4·10⁻⁵ offset is M 8's truncation, shared by both formulations.
+- ≥ 10⁻⁶ at either D: the formulations differ at M 8, and the offset is not truncation alone.
+- In between: undecided.
+- **Control, must fire:** Δ₈^hp at D 10³ against Δ₈^B2 at D 4·10³ differ by more than 10⁻³.
+- **Then, only if truncation:** Δ₈^hp/Δ_ladder − 1 at both D, against B2's −6.420·10⁻⁵ and −6.374·10⁻⁵.
+
+**Predictions.**
+- S0 at most 10⁻²⁴, and the control near 10⁻³ or more.
+- The truncation drops at most about 10⁻⁵ of a field (p₁'s harmonics ≥ 9 were 1.2·10⁻⁵ of the fundamental at D 2·10³,
+  amendment 5 (a)). So the start's max|F| is 10⁻⁸ to 10⁻⁴. Newton converges quadratically in 3–6 steps to a
+  double-double floor of 10⁻³⁰ to 10⁻²⁶.
+- **The distance:** if the offset is truncation, Δ moves by Δ_ladder × 6.4·10⁻⁵, about 1.06·10⁻⁴ downward.
+- Both are the same truncated equations, solved to far below 10⁻⁸ (B2 to 10⁻⁷⁴; hp's est and discretization are below
+  10⁻²⁰, from the ladder's own bounds at M 48). So |Δ₈^B2/Δ₈^hp − 1| ≤ 10⁻¹⁸ at both D, which means truncation.
+- **Cost:** each build takes 10–30 min; each D then takes under 10 min at D 10³ and under 40 min at D 4·10³, on one
+  thread per D.
+
+**Runs.** mm5 at nice 10, two processes at most, one per D, each on one thread. The bit check runs first. The far
+point is never touched.
