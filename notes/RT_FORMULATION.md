@@ -353,8 +353,9 @@ Adopt:
 
 - **The map and its Δ–μ identity** (`gg_to_rt.py`, `mu_check.py`). They tie our horizon data to RT's geometric
   invariant. At D = 4 RT's enclosure of 2K (radius 2×10⁻⁸⁰) is a reference for our Δ in place of MGG2003's ±3×10⁻⁹:
-  our M = 192 point agrees with it to 3.1×10⁻²⁶ (`mu_check.py`), against 2.3×10⁻¹⁰ with MGG2003. Proposed: add it to
-  `hp/data/delta_published_compare.csv` as the D = 4 reference.
+  our M = 192 point agrees with it to 3.1×10⁻²⁶ (`mu_check.py`), against 2.3×10⁻¹⁰ with MGG2003. It is the RT2012
+  row of `hp/data/delta_published_compare.csv`, its digits are in `hp/data/published_delta_enclosures.csv`, and the
+  check `rt_delta_d4` in `check_numbers.py` holds the agreement to 10⁻²² (#372).
 - **The RT prototype as an independent check of Δ(D) at moderate D.** It shares nothing with `hp/` but the first guess
   at D = 4 (another gauge, other unknowns, a global discretization, no series), and it reproduces Δ(10) to 1.1×10⁻¹² of
   ours. With a double-double or quad-double LU, continued in D on grids fine enough to hold the solution (a coarse
