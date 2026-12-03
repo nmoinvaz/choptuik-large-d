@@ -366,6 +366,28 @@ runs are in `I1154-mm5/sheet` and `/nested`; the checks and the graph are in `I1
   So nothing here shows that the region between the ξ₁ 0.10 path and the real axis is free of singular points. A
   comparison of ξ₁ 0.10's rows through a second, lower path would test that directly.
 
+**With the harmonic levels, B₂'s real rows at ξ₁ 0.10 converge from the ladder's stored starts at D 10³ and 4·10³,
+where plain Newton stalled (§8). Δ₈ sits 6.4·10⁻⁵ below the ladder's Δ at both D.**
+
+The levels are t2_levels.py's: harmonic 1 with the gauge rows and Δ outermost, then harmonics 3, 5 and 7. Their terms
+are PLAN_XI.md amendment 5 (b), and the verdict is `b2_newton.py --judge --nested`.
+
+| D | evaluations | CPU | max\|G\| start → final | inner floors (h3, h5, h7) | Δ₈/Δ_ladder − 1 |
+|---|---|---|---|---|---|
+| 10³ | 231 | 2.99 h | 2.52·10⁻⁸ → 3.85·10⁻⁷⁸ | 7.6·10⁻⁸⁰, 4.2·10⁻⁸⁰, 3.4·10⁻⁸¹ | −6.420·10⁻⁵ |
+| 4·10³ | 149 | 2.18 h | 1.37·10⁻⁸ → 4.07·10⁻⁷⁴ | 1.7·10⁻⁷⁴, 2.4·10⁻⁷⁴, 9.7·10⁻⁷⁵ | −6.374·10⁻⁵ |
+
+- **Converged:** both runs reach the outer tolerance 2⁻²⁴², far past the registered 10⁻²⁰ of the start. Every outer
+  step was taken at full length. The first evaluation reproduces step 0's start exactly.
+- **Cost:** inside the predicted 43–260 evaluations and 1–4 h, at 47–53 s per evaluation. Solving the inner levels
+  at the start alone takes 49 and 78 evaluations.
+- **Δ:** inside the bar 2·10⁻⁴, and the control (D 10³ against D 4·10³'s ladder Δ, 4.65·10⁻³) fires. The predicted
+  +2·10⁻⁵ came from step 0's first step, which had not reached the solution, and is wrong in sign and 3.2× too small.
+  The offset is the same at both D to 4.6·10⁻⁷. That points to the truncation at M 8, which is not tested.
+- **The outer convergence is linear below 10⁻¹⁸.** Each step cuts the outer residual by 10⁻⁷–10⁻⁵ at D 4·10³ and
+  10⁻¹³–10⁻⁹ at D 10³, until the last step reaches the floor. The steps use the exact Jacobian's Schur complement, and
+  the cause has not been looked at. The linear tail costs about 30 of D 4·10³'s 149 evaluations.
+
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
 [^fw]: B. Fornberg, J. A. C. Weideman, *A numerical methodology for the Painlevé equations*, J. Comput. Phys. 230
