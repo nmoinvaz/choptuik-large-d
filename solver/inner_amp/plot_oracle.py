@@ -37,26 +37,30 @@ def script_commit():
 def draw(orc, e6, source):
     names = [r["name"] for r in orc]
     e6n = {r["plant"]: float(r["noise"]) for r in e6}
-    series = [("E6's noise (largest shift over 10 draws)", SERIES[0], "circle", [e6n[n] for n in names]),
-              ("oracle's noise (the same draws)", SERIES[1], "square", [float(r["noise_547"]) for r in orc]),
-              ("oracle's Gauss-Newton standard deviation", SERIES[2], "diamond", [float(r["gn_std"]) for r in orc])]
+    series = [("E6's noise", SERIES[0], "circle", [e6n[n] for n in names]),
+              ("oracle's noise", SERIES[1], "square", [float(r["noise_547"]) for r in orc]),
+              ("oracle's Gauss-Newton std", SERIES[2], "diamond", [float(r["gn_std"]) for r in orc])]
     vals = [v for _, _, _, s in series for v in s if v > 0 and math.isfinite(v)]
-    lo, hi = 10 ** (math.floor(math.log10(min(vals))) - 1), 1.0
+    lo, hi = math.floor(math.log10(min(vals))) - 1, 0
     svg = Svg(WIDTH)
     svg.text(16, 28, "The oracle's noise floor against E6's noise on the arcjump plants", size=15, fill=INK, weight="bold")
     legend(svg, WIDTH - 16, 58, [(n, c) for n, c, _, _ in series])
-    y = caption(svg, X, 58, "noise of the far end at the measured per-order errors (log scale)",
-                "The oracle fits the plant's own family (its c_m free, and the end R) to σ₁..σ₂₂; E6 does not know the family. "
-                "Hover a point for its value.")
+    y = caption(svg, X, 84, "noise of the far end at the measured per-order errors",
+                "Noise: largest shift over C3's 10 draws. The oracle fits the plant's own family (c_m free, end R) to σ₁..σ₂₂; "
+                "E6 does not know it.")
     h = 330
-    xf = lambda v: SHORT.get(names[int(round(v))], "") if abs(v - round(v)) < 1e-9 and 0 <= round(v) < len(names) else ""  # noqa: E731
-    xmap, ymap = axes(svg, X, y, W, h, (-0.6, len(names) - 0.4), (lo, hi, "log"), "plant", "noise (log scale)", xfmt=xf,
-                      yfmt=lambda v: f"{v:g}")
+    xmap, ym = axes(svg, X, y, W, h, (-0.6, len(names) - 0.4), (lo, hi), "plant", "noise (log scale)", xfmt=lambda v: "",
+                    yfmt=lambda v: f"1e{int(round(v))}")
+
+    def ymap(v):
+        return ym(math.log10(v))
+    for i, n in enumerate(names):
+        svg.text(xmap(i), y + h + 16, SHORT[n], size=11, fill=INK_SOFT, anchor="middle")
     better_hint(svg, X, y, W, h, "right", reverse=True, label="smaller")
     yb = ymap(BAR)
     svg.add(f'<line x1="{X}" y1="{yb:.1f}" x2="{X + W}" y2="{yb:.1f}" stroke="{INK_SOFT}" stroke-width="1.5" stroke-dasharray="5 4"/>')
     svg.text(X + 6, yb - 6, f"C3 bar {BAR:g}", size=11, fill=INK_SOFT)
-    where = {k: {i: (xmap(i), ymap(max(v, lo))) for i, v in enumerate(s)} for k, (_, _, _, s) in enumerate(series)}
+    where = {k: {i: (xmap(i), ymap(v)) for i, v in enumerate(s)} for k, (_, _, _, s) in enumerate(series)}
     dodged = dodge_markers(where, step=9.0)
     print(f"{'plant':>18} {'E6 noise':>10} {'oracle':>10} {'oracle fresh':>12} {'GN std':>10}")
     for i, r in enumerate(orc):
@@ -66,9 +70,9 @@ def draw(orc, e6, source):
         for i, v in enumerate(s):
             marker(svg, shape, *dodged[k][i], color, f"{names[i]}: {name} {v:.3e}")
     i = max(range(len(names)), key=lambda j: float(orc[j]["noise_547"]))
-    callout(svg, xmap(i), ymap(max(float(orc[i]["noise_547"]), lo)), f"oracle: at most {float(orc[i]['noise_547']):.1e}", dx=40, dy=-30)
+    callout(svg, xmap(i), ymap(float(orc[i]["noise_547"])), f"oracle: at most {float(orc[i]['noise_547']):.1e}", dx=40, dy=-30)
     srcs = [source or "oracle_floor.csv, e6_plants.csv", f"solver/inner_amp/plot_oracle.py at choptuik-large-d {script_commit()}"]
-    return svg.finish(footnote(svg, srcs, "", [], y + h + 46, repo_url=REPO))
+    return svg.finish(footnote(svg, srcs, "", [], y + h + 56, repo_url=REPO))
 
 
 def main(argv):
