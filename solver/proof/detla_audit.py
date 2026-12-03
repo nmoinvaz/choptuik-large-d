@@ -36,7 +36,7 @@ They do not affect validity but they change the numbers, and they differ by plat
         and whose return value differs: that function contains the platform dependence.
     --dump=numpy.argsort,numpy.linalg.norm   writes PREFIX.dump.tsv: for every call of those functions the call's record
         number, function and its arguments as raw bits (float64 arrays as hex words, so that NaN signs and -0.0 show)
-    --standin=certify_M_sys:LegM.xi,certify_M_sys:LegM.__init__
+    --standin=certify_M_sys:LegM.xi,certify_M_sys:LegM.__init__,lemma6_usys_M:UArc.xi,lemma6_usys_M:URay.__init__
         repository-level stand-ins: those methods with detla.cexp (a ball exp that is the same on every platform) in place of
         arb's own, which differs between arm64 and x86-64 for wide balls
     --standin=numpy.linalg.qr,numpy.argsort,numpy.linalg.eig,math.acos
@@ -416,7 +416,25 @@ def standin_legm_xi(self, t):
     return acb(self.r1) * detla.cexp(acb(0, 1) * self.phi0 * (1 - t))
 
 
-STANDINS_REPO = {"certify_M_sys:LegM.xi": standin_legm_xi, "certify_M_sys:LegM.__init__": standin_legm_init}
+def standin_uarc_xi(self, t):
+    """lemma6_usys_M.UArc.xi with detla.cexp"""
+    import detla
+    from flint import acb
+    return acb(self.rho) * detla.cexp(acb(0, 1) * (self.pa + self.dp * t))
+
+
+def standin_uray_init(self, ra, rb, phi=None):
+    """lemma6_usys_M.URay.__init__ with detla.cexp for e = exp(i phi)"""
+    import importlib
+    import detla
+    from flint import acb, arb
+    UM = importlib.import_module("lemma6_usys_M")
+    self.ra, self.rb = arb(ra), arb(rb)
+    self.e = detla.cexp(acb(0, 1) * (-UM.PHI_U if phi is None else arb(phi)))
+
+
+STANDINS_REPO = {"certify_M_sys:LegM.xi": standin_legm_xi, "certify_M_sys:LegM.__init__": standin_legm_init,
+                 "lemma6_usys_M:UArc.xi": standin_uarc_xi, "lemma6_usys_M:URay.__init__": standin_uray_init}
 
 
 STANDINS = {"numpy.argsort": standin_argsort, "math.acos": standin_acos, "numpy.linalg.qr": standin_qr,
