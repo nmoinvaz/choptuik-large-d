@@ -115,7 +115,7 @@ def loop(model, xa, ya, centre, nseg, k, tol, half=False):
 
 def domb_sykes(model, x, y, K):
     """the nearest singularity of the solution through (x, y), from its Taylor series to order K: (point, exponent
-    alpha, radius from the coefficients' decay), with the ratios a_j/a_(j+1) = s (1 + (1 - alpha)/j) of the field whose
+    alpha, radius from the coefficients' decay, field read), with the ratios a_j/a_(j+1) = s (1 + (1 - alpha)/j) of the field whose
     order-K term is largest (Domb and Sykes, Proc. R. Soc. A 240 (1957) 214) at j = 3K/4 and K - 1"""
     T = PA.taylor(model, x, y, K)
     f = max(range(len(T)), key=lambda i: fl(PA.coef(T[i], K)))
@@ -124,7 +124,7 @@ def domb_sykes(model, x, y, K):
     r1, r2 = a[j1] / a[j1 + 1], a[j2] / a[j2 + 1]
     sd = (j2 * r2 - j1 * r1) / (j2 - j1)
     alpha = 1 - (r2 / sd - 1) * j2
-    return PA.mid(x + sd), alpha, (fl(a[j1]) / fl(a[K])) ** (1.0 / (K - j1))
+    return PA.mid(x + sd), alpha, (fl(a[j1]) / fl(a[K])) ** (1.0 / (K - j1)), f
 
 
 def csum(Cs, x):
@@ -184,7 +184,7 @@ def run_real(o):
             xb = s + (x - s) * (max(d * arb("0.7"), rho) / d)
             y = step(model, x, y, xb, k, tol, stats)
             x = xb
-            s_new, alpha, R = domb_sykes(model, x, y, int(o.get("K", "40")))
+            s_new, alpha, R, _ = domb_sykes(model, x, y, int(o.get("K", "40")))
             print("  approach to %s: %.4f from s; located again at %s (alpha %s, radius %.4f)" % (
                 PA.mid(x).str(6), fl(x - s), PA.mid(s_new).str(8), PA.mid(alpha).str(3), R))
             sys.stdout.flush()
