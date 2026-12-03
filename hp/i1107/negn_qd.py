@@ -22,6 +22,7 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
     python3 negn_qd.py cols [OUT.npz] --state STATE.npz [--cols 0,12,...] [--jstep 1e-8]  # single columns
     python3 negn_qd.py homotopy OUT --state STATE.npz [--stages 0.28125,...] [--series S.json --equil both]
     python3 negn_qd.py chordtest --equil both                     # Chord on a planted scaled problem (control: none)
+    python3 negn_qd.py chordtest --nonlinear --soc 3              # a planted curved weak direction (control: --soc 0)
     python3 negn_qd.py setup OUT --state A.npz,B.npz [geometry]  # a march folder: config.json and the start states
     python3 negn_qd.py march OUT --src start --e_stop -0.065 [--series S.json --de 2.5e-4 --turn --tag march]
 
@@ -383,8 +384,8 @@ def cmd_solve(a):
         z1, nF, d0 = z, float(np.max(np.abs(F0[0] + F0[1]))), mp.mpf(a.ref) if a.ref not in (None, "state") else d0
     else:
         jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
-        z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil,
-                             jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
+        z1, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil, soc=a.soc,
+                             tau_soc=a.tau_soc, jac_dir=os.path.join(a.out, "jac_" + a.tag) if a.save_jac else None)(z, e)
         jac.close()
         save_mix(a.out, a.tag, 0, 0, z1, e, prob.kr, prob.xm2)
     F, dg = prob.residual(z1, e, diag=True)
@@ -489,7 +490,8 @@ def cmd_homotopy(a):
                                   x_pow=xm2 ** (1 - 1 / ee), sec=round(time.time() - t0, 1), **dg0)), flush=True)
             continue
         jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
-        z, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil)(z, e)
+        z, nF, hist = Chord(prob, jac, log, tol=a.tol, tau=a.tau, refresh=a.it, equil=a.equil, soc=a.soc,
+                            tau_soc=a.tau_soc)(z, e)
         jac.close()
         save_mix(a.out, a.tag, i, 0, z, e, kr, xm2)
         d1 = prob.delta(z)
@@ -512,7 +514,26 @@ def cmd_homotopy(a):
 # ---- the Chord on a planted linear problem ---------------------------------------------------------------------------
 def cmd_chordtest(a):
     """A z = b with A = R A0 C, rows and columns scaled over 15 decades (condition about 1e26), from z = 0: PASS if
-    the Chord with --equil recovers z to 1e-10 relative; --equil none is the control (its SVD holds directions)"""
+    the Chord with --equil recovers z to 1e-10 relative; --equil none is the control (its SVD holds directions).
+    --nonlinear: F = (z1 + w^2, 1e-6 (w - 1)) from (0, 0), a weakly determined direction w whose root is far along a
+    curve: PASS if the Chord with --soc reaches max|F| 1e-12 at the root (-1, 1); --soc 0 (halving only) is the
+    control"""
+    if a.nonlinear:
+        class NL:
+            iD = 1
+
+            def residual(self, z, e, diag=False):
+                F = (np.array([z[0][0] + z[0][1] ** 2, 1e-6 * (z[0][1] - 1.0)]), np.zeros(2))
+                return (F, {}) if diag else F
+
+        def jnl(z, e):
+            return (np.array([[1.0, 2 * z[0][1]], [0.0, 1e-6]]), np.zeros((2, 2)))
+        ch = Chord(NL(), jnl, lambda s_: None, tol=1e-12, tau=a.tau, refresh=20, soc=a.soc, tau_soc=a.tau_soc)
+        z, nF, _ = ch((np.zeros(2), np.zeros(2)), (np.array(0.0), np.array(0.0)))
+        ok = nF <= 1e-12 and abs(z[0][0] + 1) < 1e-9 and abs(z[0][1] - 1) < 1e-9
+        print("chordtest nonlinear soc %d: max|F| %.1e at (%.9g, %.9g), root (-1, 1) (bar 1e-12): %s" % (
+            a.soc, nF, z[0][0], z[0][1], "PASS" if ok else "FAIL"))
+        sys.exit(0 if ok else 1)
     rng = np.random.default_rng(3)
     n = 12
     R, C = 10.0 ** rng.uniform(-6, 9, n), 10.0 ** rng.uniform(-6, 9, n)
@@ -582,10 +603,15 @@ class Chord:
     solve), and the stop at the floor (AGENTS.md): a full step with a fresh Jacobian that cuts max|F| by less than 10x.
     A step is taken only if it lowers max|F|; a fresh Jacobian's step is halved up to `halve` times until it does.
     equil "rows" or "both" divides J's rows (then columns) by their largest entries before the SVD, so that the strong
-    subspace does not depend on the rows' and unknowns' units; jac_dir keeps every Jacobian (npz)."""
+    subspace does not depend on the rows' and unknowns' units; jac_dir keeps every Jacobian (npz).
+    soc > 0: a fresh Jacobian's full step that raises max|F| is followed by up to soc chord corrections in the
+    subspace s >= tau_soc s_max, and taken if they bring max|F| below the start (a second-order correction, Fletcher
+    1982): a step along a weakly determined, curved direction leaves the strong rows at second order, which the
+    corrections remove, while halving the step cannot reach a root that far along it."""
 
     def __init__(self, prob, jac, log, tol=1e-26, tau=1e-14, cut=4.0, refresh=3, it_max=40, halve=6, equil="none",
-                 jac_dir=None):
+                 jac_dir=None, soc=0, tau_soc=1e-10):
+        self.soc, self.tau_soc = soc, tau_soc
         self.prob, self.jac, self.log = prob, jac, log
         self.tol, self.tau, self.cut, self.refresh, self.it_max, self.halve = tol, tau, cut, refresh, it_max, halve
         self.equil, self.jac_dir, self.n_jac = equil, jac_dir, 0
@@ -614,8 +640,36 @@ class Chord:
         U, S, Vt = np.linalg.svd(Jf / r[:, None] / c[None, :], full_matrices=False)
         strong = S >= self.tau * S[0]
         self.fac = (U[:, strong], S[strong], Vt[strong].T, r, c)
+        hard = S >= self.tau_soc * S[0]
+        self.fac_soc = (U[:, hard], S[hard], Vt[hard].T, r, c)
         self.log(json.dumps(dict(jac=float(e[0]), sec=round(time.time() - t0), s_max=float(S[0]),
                                  s_low=[float(v) for v in S[-4:]], n_held=int((~strong).sum()), equil=self.equil)))
+
+    def corrected(self, z, dz, e, nF):
+        """the full step dz from z, then chord corrections in the s >= tau_soc s_max subspace while they lower max|F|;
+        (z1, max|F| at z1, corrections taken, 1.0) if it ends below nF, else (z, inf, corrections tried, 1.0)"""
+        U, S, V, r, c = self.fac_soc
+        z1 = Q.add(z, (dz, np.zeros_like(dz)))
+        nF1, k = np.inf, 0
+        with np.errstate(over="ignore", invalid="ignore"):
+            try:
+                F1 = self.prob.residual(z1, e)
+                nF1 = float(np.max(np.abs(F1[0] + F1[1])))
+                for k in range(1, self.soc + 1):
+                    f1 = F1[0] + F1[1]
+                    d = -(V @ ((U.T @ (f1 / r)) / S)) / c
+                    z2 = Q.add(z1, (d, np.zeros_like(d)))
+                    F2 = self.prob.residual(z2, e)
+                    nF2 = float(np.max(np.abs(F2[0] + F2[1])))
+                    if not (np.isfinite(nF2) and nF2 < nF1):
+                        k -= 1
+                        break
+                    z1, F1, nF1 = z2, F2, nF2
+            except (ValueError, FloatingPointError, ZeroDivisionError):
+                nF1 = np.inf
+        if np.isfinite(nF1) and nF1 < nF:
+            return z1, nF1, k, 1.0
+        return z, np.inf, k, 1.0
 
     def __call__(self, z, e):
         prob = self.prob
@@ -645,12 +699,16 @@ class Chord:
                         nF1 = np.inf
                 if np.isfinite(nF1) and nF1 < nF:
                     break
+            n_soc = 0
+            if fresh and self.soc and not (np.isfinite(nF1) and nF1 < nF):
+                z1, nF1, n_soc, lam = self.corrected(z, dz, e, nF)
             better = bool(np.isfinite(nF1) and nF1 < nF)
             fall = nF / nF1 if better and nF1 > 0 else (np.inf if better else 0.0)
             hist.append(dict(phase=2 if fresh else 1, it=it, F=nF, F1=nF1, lam=lam, dz=float(np.max(np.abs(dz))),
-                             Delta=float(z1[0][prob.iD])))
+                             Delta=float(z1[0][prob.iD]), soc=n_soc))
             self.log(json.dumps(hist[-1]))
             if better:
+                F1 = prob.residual(z1, e) if n_soc else F1
                 z, f, nF = z1, F1[0] + F1[1], nF1
             if better and fall >= self.cut:  # the chord contracts: keep its Jacobian
                 fresh = False
@@ -686,7 +744,7 @@ def cmd_march(a):
     log(json.dumps(dict(march_start=a.src, n_src=len(pts), e=pts[-1][0], de=a.de, pdeg=a.pdeg, e_stop=a.e_stop,
                         facc=a.facc, code=code_id(), cfg=cfg)))
     jac = JacMix(prob, a.procs, rel=a.jstep, rel_c0=a.jstep_c0)
-    chord = Chord(prob, jac, log, tol=a.tol, tau=a.tau, equil=a.equil)
+    chord = Chord(prob, jac, log, tol=a.tol, tau=a.tau, equil=a.equil, soc=a.soc, tau_soc=a.tau_soc)
     last = {}
 
     def predict(p, e_t):
@@ -788,6 +846,9 @@ def main():
     ap.add_argument("--tau", type=float, default=1e-14)
     ap.add_argument("--equil", default="none", choices=["none", "rows", "both"],
                     help="the Jacobian's rows (and columns) scaled to unit largest entries before the SVD")
+    ap.add_argument("--soc", type=int, default=0, help="second-order corrections after a full step that raises max|F|")
+    ap.add_argument("--tau_soc", type=float, default=1e-10, help="the corrections' subspace, s >= tau_soc s_max")
+    ap.add_argument("--nonlinear", action="store_true", help="chordtest: the curved planted problem")
     ap.add_argument("--save_jac", action="store_true", help="solve: keep every Jacobian in OUT/jac_<tag>/")
     ap.add_argument("--turn", action="store_true")
     a = ap.parse_args()
