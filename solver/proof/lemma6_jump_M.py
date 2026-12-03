@@ -275,6 +275,10 @@ def main():
                     json.dump({"M": M, "xi1": xi1, "xia": xia, "lohner_order": lohner_order(), "steps": steps, "sec": sec,
                                "X": [enc(z) for z in X[:nd]],
                                "B": [[enc(V[i, j]) for j in range(nd)] for i in range(nd)]}, fh)
+    except VI.LohnerGuardError as e:                # a guard, not the failure that --mutate=swap expects
+        print(f"a Lohner guard fired ({e}): lemma 6a NOT established"
+              + (f"   [MUTATION {mutate}: not its expected failure]" if mutate else ""))
+        return 2
     except RuntimeError as e:
         print(f"backward integration failed ({e}): lemma 6a NOT established"
               + (f"   [MUTATION {mutate}: failure expected]" if mutate else ""))
