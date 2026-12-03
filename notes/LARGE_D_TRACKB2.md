@@ -417,6 +417,16 @@ estimated under 8 h. It was not run.
 - **Estimate.** M 16 needs four more nested levels than M 8. (b)'s run gives 231 × 16–150 ≈ 3,700–35,000 evaluations
   at more than 6 min each, so at least 370 h. Even if the new levels cost nothing, it is at least 23 h. The numbers
   are in `hp/trackb2/trackb2_m16_*.csv`, and the graph is `I1154-mac/graphs/m16_estimate.svg`.
+- **Why the path fails** (`ho_sing.py`; numbers in `trackb2_hsing_*.csv`, graph `I1154-mac/graphs/m16_hsing.svg`).
+  - **Not the step matrix.** Its smallest singular value stays at 0.15–0.17 on the arc, up to the failing step.
+    h·λ stays 24 or more from every zero of the Padé denominator, and the step matrix matches D(hA) there.
+  - **Not the Jacobian.** From ho_step's own start, Newton with a fresh Jacobian converges quadratically, while
+    ho_step's Newton, which reuses its Jacobian, takes 10, 19 and then over 40 iterations.
+  - **The start.** Its residual grows from 7·10⁻⁸ to 1.6 along the arc. The solution's Taylor radius falls from 0.48
+    to 0.24 there, against a step of 0.22. At M 8 the radius is about 1.9 at the same points.
+  - **What would not help.** Halving the arc's chords only moves the failure further along the arc. A different
+    variable along the same arc cannot help, since the radius belongs to the solution. Whether the short radius
+    is a singular point of the M 16 system or stiff growth of harmonic 15 is not settled.
 
 [^hw]: E. Hairer, G. Wanner, *Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems*,
     2nd rev. ed., Springer Ser. Comput. Math. 14 (1996), ISBN 978-3-540-60452-5.
