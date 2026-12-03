@@ -881,7 +881,7 @@ this row.
 | 6 | 102.16 | 24, 70 | 11 | 891 | 0.231 | 7.5×10⁻⁹ | 6.16 | 491 s |
 | 7 | 79.60 | 16, 60 | 13 | 835 | 0.191 | 1.3×10⁻⁸ | 1.42 | 495 s |
 | 8 | 61.84 | 16, 60 | 10 | 803 | 0.221 | 2.4×10⁻⁸ | 2.72 | 380 s |
-| 9 | 47.14 | 10, 50 | 12 | 811 | 0.182 | 5.5×10⁻⁸ | 2.97 | 424 s |
+| 9 | 47.14 | 10, 50 | 12 | 811 | 0.182 | 5.4×10⁻⁸ | 2.97 | 424 s |
 | 10 | 36.04 | 10, 50 | 10 | 799 | 0.245 | 1.5×10⁻⁷ | 6.41 | 208 s |
 | 11 | 26.98 | 6, 50 | 12 | 834 | 0.179 | 3.4×10⁻⁵ | 7.54 | 1566 s |
 | all | | | 183 | 11 676 (+ 903 on the ray) | 0.245 | 3.4×10⁻⁵ | 7.54 | 12 565 s of process time |
@@ -1367,6 +1367,9 @@ with 183 tiles, 579 pieces and 461 links. Lemma 6a(3) gives ρ₆ₐ = 0.04128 a
 gives 0.2133 against the Pi's 0.2125 and macm3's 0.2121. The B of 6a(5) has the Pi's midpoints in all 722 strings and
 radii up to 24% apart. macm3's and the Pi's B pass on Windows, and Windows's covering and B pass on the Mac (ρ₆ₐ =
 [0.2133038160 ± 2.11×10⁻¹¹]). With #121 (6b₁(5) on win2), every lemma of A(M = 3) and A(M = 5) has a Windows run.
+The stored 6a files are now the run of #1159 (raw `I1159-mm5/step5-MC`, 3f4e3a91e): `lemmas_M_runs/lemma6a_M3_cert.json`
+gives ρ₆ₐ = [0.04121056093 ± 2.71×10⁻¹²] and `lemma6a_M5_cert.json` (the sub-box p̂ ± (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷) of
+`data/A_M2_6a_M5_sub1e-18.json`) gives [0.2105055979 ± 2.44×10⁻¹¹].
 
 ## 11. Proposed text for A_certify.md and PROOF.md
 
