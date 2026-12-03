@@ -324,7 +324,9 @@ with an empty inner block, and LohnerM against validated_int. The independent as
 
 **The run** (`data/A_M_box_M3_1e-10.json`, log `logs/A_M_box_M3_1e-10.log`): h = 10⁻¹⁰, w = 4×10⁻¹⁶, start data from
 `fixed_point_M.start_data_M` (SHA-256 prefix 589e5a810bc50289, the same file as on the lemma agent's branch
-`wip/layer-a-lemmas-m` when this was written), 955 + 552 + 72 steps, 55 minutes of run time at load about 20, in one
+`wip/layer-a-lemmas-m` when this was written; 2db81976f88a795c since the input guards of #1155, which the box records in its
+`hash_note`: a guard-only change, and dh370's rerun with the final file reproduces the verdict, raw `I1155-dh370/final`),
+955 + 552 + 72 steps, 55 minutes of run time at load about 20, in one
 uninterrupted run (its log).
 
 **The test** (`python3 certify_M.py krawczyk --box=data/A_M_box_M3_1e-10.json --hier`, `logs/A_M_krawczyk_M3_1e-10.log`):
@@ -395,7 +397,7 @@ The h = 10⁻¹⁰ run's sets against the stored runs (`python3 start_cover_M2.p
 | start ray and radius | arg ξ = 5π/16, r₀ = 0.0741 (also 3π/8, r₀ = 0.085, N = 72) | arg ξ = 5π/16, r₀ = 0.0741 |
 | splitting, weight exponent k | diag, 40 | diag, 40 |
 | truncation N | 94, the optimal order at x̂ | 95, the optimal order at p̂ (the run does not store it) |
-| code | `fixed_point_M.py`, SHA-256 prefix 589e5a810bc50289 | the same file |
+| code | `fixed_point_M.py`, SHA-256 prefix 2db81976f88a795c (589e5a810bc50289 when the run was made; `hash_note`, §6.2) | the same file |
 | centre | x̂ = `fixed_point_M.ZEROS[3]` | p̂, within 3.69×10⁻¹⁰ of x̂ (the largest offset, in A) |
 | real sets | x̂ ± 10⁻⁹ and x̂ ± 10⁻⁶ (the start-data rows) | p̂, and the hull of P with the half-widths above |
 | complex sets | the Cauchy boxes of those rows, real parts x̂ ± (h + 10⁻³) and imaginary parts ± 10⁻³; the table's box x̂ ± 10⁻³(1 + i) | the Cauchy boxes of p̂ and of the hull: real parts 10⁻³ beyond each, imaginary parts ± 10⁻³ |

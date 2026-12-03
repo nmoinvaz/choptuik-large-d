@@ -352,7 +352,7 @@ h = 10⁻¹⁰ box the contributions are at most 6.8×10⁻¹⁰ (|Y g̃(0)|), 2
 widths, while the (outer, outer) pairs that the chart removes contribute at most 2.9×10⁻⁶ there. In the outer rows the
 largest pair term is 6.1×10⁻⁴.
 
-> **Certified** (given the start-value lemma `fixed_point_M.start_data_M`, SHA-256 prefix 589e5a810bc50289, and
+> **Certified** (given the start-value lemma `fixed_point_M.start_data_M`, SHA-256 prefix 2db81976f88a795c, and
 > Braaksma's theorem; trusted code certify_M2_lohner.py, certify_M2.py, certify_M_lohner.py, certify_M_sys.py,
 > validated_int.py and python-flint 0.9; certify_M2*.py reviewed in A_M2_review.md): the D-jump function g of A_M.md §1 at M = 5 has
 > exactly one zero in the curved parallelepiped p(X), X = [−10⁻¹⁰, 10⁻¹⁰]² × [−10⁻¹⁸, 10⁻¹⁸]² × [−10⁻¹⁹, 10⁻¹⁹]²,
@@ -362,6 +362,11 @@ largest pair term is 6.1×10⁻⁴.
 > A ∈ [2.71857918921174, 2.71857918921175], ω/ω∞ ∈ [0.999228403206567, 0.999228403206568],
 > B₃ ∈ [0.149203574911447, 0.149203574911448], C₃ ∈ [0.0147190524902513, 0.0147190524902514],
 > B₅ ∈ [0.00840534690576166, 0.00840534690576167], C₅ ∈ [0.00147034518159157, 0.00147034518159158].
+
+The prefix is that of `fixed_point_M.py` after the input guards of #1155 (589e5a810bc50289 before). The boxes in `data/` were
+computed by the previous code on another machine, so each carries the new hash with a `hash_note` field: the guards
+change no path a clean run takes (independent review at 79fe3026), and dh370's rerun with the final file (raw
+`I1155-dh370/final`) reproduces their verdicts, with platform-dependent QR bases in the Lohner sets.
 
 The intervals the recheck prints (`certify_M_recheck.py`, §6.3 and the log of this section) are mpmath's `nstr` rounded
 to nearest, not outward (A_M2_review.md, issue 6): approximate to half a unit of their last digit, so comparisons with
@@ -467,7 +472,7 @@ also lie inside a stored run of the lemma (`python3 start_cover_M2.py --rerun`, 
 |---|---|---|
 | start ray and radius | arg ξ = 5π/16, r₀ = 0.0622 (also 3π/8, r₀ = 0.07, N = 105) | arg ξ = 5π/16, r₀ = 0.0622 |
 | splitting, N, weight exponent k | diag, 132, 40 | diag, 132, 40 |
-| code | `fixed_point_M.py`, SHA-256 prefix 589e5a810bc50289 | the same file |
+| code | `fixed_point_M.py`, SHA-256 prefix 2db81976f88a795c (589e5a810bc50289 when the run was made; `hash_note`, §6.4) | the same file |
 | centre | x̂ = `fixed_point_M.ZEROS[5]` | p̂, within 7.94×10⁻¹⁰ of x̂ (the largest offset, in ω/ω∞) |
 | real sets | x̂ ± 10⁻⁹ and x̂ ± 10⁻⁶ (the start-data rows) | p̂, and the hull of p(X) with the half-widths of §6.4 |
 | complex sets | the Cauchy boxes of those rows, real parts x̂ ± (h + 10⁻³) and imaginary parts ± 10⁻³; the table's box x̂ ± 10⁻³(1 + i) | the Cauchy boxes of p̂ and of the hull: real parts 10⁻³ beyond each, imaginary parts ± 10⁻³ |

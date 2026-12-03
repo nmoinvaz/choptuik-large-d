@@ -177,7 +177,8 @@ input (centre, sixa), R₊ = 0.0099 (g0), the point file's ξ₁ relabelled 0.2 
 - The box file's p, the point file's p, the lemma 6a input's x and p, the covering's `ray.json` x and the centre
   printed by the H1 run are the same four decimal strings, for each zero.
 - Box and point files have the path (0.0741, 5π/16, 0.2, 0.3), start records marked rigorous, and the same
-  `fixed_point_M.py` hash 589e5a810bc50289.
+  `fixed_point_M.py` hash 589e5a810bc50289 (the file then; the input guards of #1155 changed it to 2db81976f88a795c.
+  The boxes of A_M.md and A_M2.md were re-stamped with a `hash_note`, these excited-zero files were not).
 - The path is of the kind Theorem A(M) allows: the ray's angle 5π/16 exceeds 3π/8 − 0.2 by 0.0037, r₀ = 0.0741 ≤ 0.1,
   ρ_arc = 0.2, and the start point lies in the covering's annulus (1/r₀² = 182.1 ≤ 260).
 
