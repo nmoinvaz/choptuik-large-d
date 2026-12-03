@@ -119,7 +119,7 @@ record("Delta_inf, 5 analytic fits on all cleaned points", "1.64389375 +- 1e-8 (
 # ---------------------------------------------------------------------------------------------------------------
 section("3. Held-out test: fit on D <= 45, predict 45 < D <= 61.03")
 fitD = [d for d in Dc if d <= 45]
-hold = [d for d in Dc if d > 45]
+hold = [d for d in Dc if 45 < d <= 61.03]
 held = {}
 for model, deg in (("1/D", 16), ("1/n", 18), ("n^-1/2", 20)):
     ev, res, _ = F.fit(pts, fitD, model, deg)
