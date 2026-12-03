@@ -26,7 +26,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md")}
 
 
 def quoted_in(doc, text):
@@ -4077,6 +4077,29 @@ def eeg2026_delta_inf():
     return [("4 pi mu_0 for mu_0 = 0.130818", 4 * math.pi * mu0, 1.643907, 1e-6, t),
             ("4 pi mu_0 at the paper's four decimals", 4 * math.pi * mu0, 1.6439, 1e-4,
              [(L, "Δ∞ ≳ 1.6439 (Eq. (8))")])]
+
+
+@check
+def eeg_profile_sec7():
+    """notes/EEG_PROFILE.md section 7 (#344), the proposed physics-paper sentence: the first tuned ratio F3/F1 and the
+    late-ratio fit on nu = 13..21 from solver/eeg_profile/data/tuned_profile_A2.72.txt, and the model's singularity
+    distance (1/2) ln(1/q) at the paper's q = 0.0551"""
+    E = "notes/EEG_PROFILE.md"
+    txt = open(os.path.join(ROOT, "solver/eeg_profile/data/tuned_profile_A2.72.txt"), encoding="utf-8").read()
+    row = re.search(r"^\s*3\s+(\S+)\s+([+-]\S+)\s", txt, re.M)                    # nu = 3: |F3/F1|, arg(F3/F1)
+    r19 = [l.split() for l in txt.splitlines() if l.split()[:1] == ["19"]][0]      # nu = 19: |r_nu| is the 7th column
+    late = re.search(r"late-ratio fit on nu = 13\.\.21: \|r_inf\| = (\S+) .*?arg r_inf = ([+-]\S+), sigma_inf = .*= (\S+)", txt)
+    t1 = [(E, r"$`F_3/F_1 = 0.0551\,e^{0.0988i}`$")]
+    t2 = [(E, r"to $`0.0575\,e^{0.073i}`$, which sets the singularities at")]
+    t3 = [(E, r"$`|\mathrm{Im}\,\theta| = 1.428`$ rather than the model's")]
+    return [("|F3/F1| of the tuned profile at A = 2.72", float(row.group(1)), 0.0551, 1e-4, t1),
+            ("arg(F3/F1)", float(row.group(2)), 0.0988, 1e-4, t1),
+            ("latest ratio |r_19| (the fit's limit 0.05745 is within 1e-5 of it)", float(r19[6]), 0.0575, 1e-4, t2),
+            ("the fit's limit |r_inf| (nu = 13..21), within the printed digits of 0.0575", float(late.group(1)), 0.05745, 1e-5, t2),
+            ("late-ratio arg r_inf", float(late.group(2)), 0.073, 1e-3, t2),
+            ("late-ratio singularity distance sigma_inf", float(late.group(3)), 1.428, 1e-3, t3),
+            ("the model's distance (1/2) ln(1/q) at q = 0.0551", 0.5 * math.log(1 / 0.0551), 1.449, 1e-3,
+             [(E, "> 1.449.")])]
 
 
 def full_dinf():
