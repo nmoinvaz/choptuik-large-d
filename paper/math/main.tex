@@ -1208,14 +1208,15 @@ with $C$ depending only on $M$, $F$, $\omega$ and $t_0$.
 $v = \int_0^t(\cdots)$, which is fast-type; then $v' = \mathcal Sv + \mathcal R\,e^{n\psi}U(\mathbf k+r)$, and one integration by parts in the
 factor $e^{n\psi}$ gives $v = e^{n\psi}\big[t\,\mathcal RU(\mathbf k+r)/(n\ell) + O(t/n^2)\big]$, using $\ell \ne 0$; the boundary term at
 $t = 0$ vanishes. (3) Substituting the ansatz for $a$, the transport cancels exactly and
-$r' = e^{-n\psi}U^{-1}\mathcal Qv = t\,U^{-1}\mathcal Q\mathcal R U\,(\mathbf k+r)/(n\ell) + O(t/n^2)$. With $U(t) = t^{\mathcal T_0}(I + O(t))$, the
+$r' = e^{-n\psi}U^{-1}\mathcal Qv = t\,U^{-1}\mathcal Q\mathcal R U\,(\mathbf k+r)/(n\ell) + O(t/n^2)$. With $U(t) = t^{\mathcal T_0}(I + O(t^{1-\rho}))$, the
 entries of $U^{-1}(\mathcal Q\mathcal R)U$ are $O(t^{-\rho})$, where $\rho$ is the largest difference of the real parts of the
 eigenvalues of $\mathcal T_0$: $\rho = 0$ untruncated and $\rho < 0.02$ in the truncations. So
 $|r'(t)| \le C_2\,t^{1-\rho}\big(|\mathbf k| + \sup_{(0,t]}|r|\big)/n$, which is integrable at $0$; the supremum enters because
 $v(t)$ is an integral over $(0, t]$. (4) With $r(0) = 0$, Gronwall's inequality for the running maximum of $|r|$ gives
 $|r(t)| \le |\mathbf k|\,\big(e^{C_2 t_0^{2-\rho}/n} - 1\big) \le C|\mathbf k|/n$ uniformly on $(0, t_0]$. The amplitude at $t_0$ is
-$\mathbf k + r(t_0)$, and $\mathbf k \mapsto r(t_0)$ is linear with norm at most $C/n$. The phase, the cancellation, the bound and
-the Gronwall step are proved in Lean (\repo{lean/DSS/LemmaB6P.lean}).
+$\mathbf k + r(t_0)$, and $\mathbf k \mapsto r(t_0)$ is linear with norm at most $C/n$. The lemma for the system in this
+form, with $\mathcal T_0$ diagonalizable, $0 \le \re\lambda$ for its eigenvalues $\lambda$ and $\rho < 1$, is proved in Lean
+(\repo{lean/DSS/LemmaB6PSolve.lean}); the split into fast and slow components is not.
 \end{proof}
 
 As $t \to 0$, $a \sim t^{n\ell(0)}t^{\mathcal T_0}\mathbf k$, the Frobenius branch with $\Lambda_\mu = n/2 + $ (eigenvalues of
@@ -2357,7 +2358,7 @@ Lemma~\ref{lem:B50} & \repo{LemmaB50.lean} & the transcription of the equations 
 Lemma~\ref{lem:B51} & \repo{LemmaB51.lean}\newline\repo{LemmaB51Kappa.lean} & the matrix $n^{\mathcal G_M}$ of the $M$-harmonic model; the check at $F = 0$ \\
 Lemmas B8.1 and B8.2 & \repo{LemmaB8.lean} & the conclusions drawn after Lemma B8.2 \\
 Lemma~\ref{lem:sigma1}, its tail's identities and bounds at $\winf$, $J \ge 800$ & \repo{DarbouxSigma.lean}\newline\repo{DarbouxSigmaB.lean}\newline\repo{DarbouxSigmaC.lean}\newline\repo{DarbouxSigmaF.lean}\newline\repo{DigammaSeries.lean} & the enclosure itself; $C_3$ at other $\omega$ \\
-Lemma~\ref{lem:B6p}, its bounds & \repo{LemmaB6P.lean} & the existence of the solution, $U = t^{\mathcal T_0}(I + O(t))$ and the bound on $r'$ \\
+Lemma~\ref{lem:B6p} & \repo{LemmaB6P.lean}\newline\repo{LemmaB6PVolterra.lean}\newline\repo{LemmaB6PTransport.lean}\newline\repo{LemmaB6PPower.lean}\newline\repo{LemmaB6PSolve.lean} & the split into fast and slow components; $\mathcal T_0$ diagonalizable with $0 \le \re\lambda$ and $\rho < 1$ \\
 Theorem~\ref{thm:A}, step (iv), at $M = 1$, $3$ and $5$ & \repo{Krawczyk.lean}\newline\repo{M1capd.lean}\newline\repo{M1arb.lean}\newline\repo{KrawczykN.lean}\newline\repo{M3cert.lean}\newline\repo{M5cert.lean} & the enclosures of
 $g(\hx)$ and $J(X)$; at $M = 3$ and $5$ also the products $Y g$ and $Y\,Dg$, formed in ball arithmetic \\
 \bottomrule
