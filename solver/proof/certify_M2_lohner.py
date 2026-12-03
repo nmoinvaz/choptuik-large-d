@@ -404,7 +404,7 @@ class LohnerM2(CL.LohnerM):
             if not self.step(leg, t, hs):
                 h = hs / 2
                 if h < 1e-9:
-                    raise RuntimeError(f"step size underflow at t = {t} on the {leg.kind} leg")
+                    raise RuntimeError(f"step size underflow at t = {t} on the {leg.kind} leg; {self.reject_summary()}")
                 continue
             t = t + hs
             steps += 1
@@ -419,6 +419,9 @@ class LohnerM2(CL.LohnerM):
                 if log:
                     with open(log, "a") as fh:
                         fh.write(msg + "\n")
+        if log and getattr(self, "rejects", None):
+            with open(log, "a") as fh:
+                fh.write(f"   {leg.kind}: {self.reject_summary()}\n")
         return steps
 
 
@@ -705,12 +708,56 @@ def check_step_halving(M, K=8, NJ=8, verbose=True):
     return worst <= 1, worst
 
 
+def check_rejects(mutate=False, verbose=True):
+    """a step rejected by an exception (here a vanishing column of qr_mid, and a planted ValueError) is counted by cause, and a run
+    that cannot shrink h further says why in its RuntimeError. mutate: the summary is blanked, which the check must notice"""
+    import la
+    import numpy as np
+
+    class Stub(CL.LohnerM):
+        mode = "qr"
+
+        def _step(self, leg, t0, h):
+            if self.mode == "qr":
+                la.qr(np.array([[1.0, 0.0], [0.0, 0.0]]))             # a vanishing second column
+            raise ValueError("planted")
+
+    class Leg:
+        kind = "stub"
+
+    saved, old = CL.LohnerM.reject_summary, la.MODE
+    if mutate:
+        CL.LohnerM.reject_summary = lambda self: ""
+    try:
+        la.set_mode("flint")
+        st = Stub.__new__(Stub)
+        r1 = st.step(Leg(), 0.0, 0.1)
+        got1 = dict(st.rejects)
+        st.mode = "plain"
+        st.rejects.clear()
+        try:
+            st.run(Leg(), 0.5)
+            msg = ""
+        except RuntimeError as e:
+            msg = str(e)
+    finally:
+        CL.LohnerM.reject_summary = saved
+        la.set_mode(old)
+    ok = (r1 is False and list(got1) == ["NumericalDependence: qr_mid: a column vanishes after the projections on the earlier ones"]
+          and "step size underflow" in msg and "ValueError: planted" in msg)
+    if verbose:
+        print(f"rejected-step counter{' (mutated: the summary blanked)' if mutate else ''}: step -> {r1}, causes {got1}; "
+              f"underflow message: {msg[:140]!r}: {'ok' if ok else 'FAIL'}")
+    return ok
+
+
 def selftest():
     e1 = check_secondvar()
     e2 = check_H_series()
     okw, e3 = check_W_step()
     okh = [check_step_halving(M)[0] for M in (1, 3)]
-    ok = e1 < 1e-40 and e2 < 1e-20 and okw and e3 < 1e-6 and all(okh)
+    okr = check_rejects() and not check_rejects(mutate=True, verbose=False)
+    ok = e1 < 1e-40 and e2 < 1e-20 and okw and e3 < 1e-6 and all(okh) and okr
     print("SELFTEST2 " + ("PASS" if ok else "FAIL"))
     return ok
 

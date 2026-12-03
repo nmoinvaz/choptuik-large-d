@@ -20,6 +20,7 @@ Two kinds of run:
 Every run starts from start data (values and derivative columns at xi0), passed in by the caller (certify_M.py), and
 saves its final Lohner sets exactly (Q matrices as float hex, balls as decimal strings with radius).
 """
+import collections
 import json
 import os
 import sys
@@ -125,9 +126,25 @@ class LohnerM(VI.Lohner):
 
     def step(self, leg, t0, h):
         try:
-            return self._step(leg, t0, h)
-        except (ZeroDivisionError, ValueError, OverflowError, FloatingPointError):
+            ok = self._step(leg, t0, h)
+        except (ZeroDivisionError, ValueError, OverflowError, FloatingPointError) as e:
+            self._reject(f"{type(e).__name__}: {e}")
             return False
+        if not ok:
+            self._reject("no a priori enclosure (h too large)")
+        return ok
+
+    def _reject(self, why):
+        """count a rejected step by its cause, so that a run that shrinks h and stalls says why"""
+        if "rejects" not in self.__dict__:
+            self.rejects = collections.Counter()
+        self.rejects[why[:90] if len(self.rejects) < 50 or why[:90] in self.rejects else "other"] += 1
+
+    def reject_summary(self):
+        r = getattr(self, "rejects", None)
+        if not r:
+            return "no step was rejected"
+        return f"{sum(r.values())} steps rejected: " + "; ".join(f"{n} x {why}" for why, n in r.most_common(4))
 
     def _step(self, leg, t0, h):
         s, N, n = self.s, self.N, self.s.n
@@ -192,7 +209,7 @@ class LohnerM(VI.Lohner):
             if not self.step(leg, t, hs):
                 h = hs / 2
                 if h < 1e-9:
-                    raise RuntimeError(f"step size underflow at t = {t} on the {leg.kind} leg")
+                    raise RuntimeError(f"step size underflow at t = {t} on the {leg.kind} leg; {self.reject_summary()}")
                 continue
             t = t + hs
             steps += 1
@@ -212,6 +229,9 @@ class LohnerM(VI.Lohner):
                 if log:
                     with open(log, "a") as fh:
                         fh.write(msg + "\n")
+        if log and getattr(self, "rejects", None):
+            with open(log, "a") as fh:
+                fh.write(f"   {leg.kind}: {self.reject_summary()}\n")
         return steps
 
 
