@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Rozali and Way's exact oscillaton (JHEP 11 (2018) 106, arXiv:1807.10283, Sec. 2.3, Eq. (10)) and where it diverges.
+"""Rozali and Way's exact oscillaton (JHEP 11 (2018) 106, arXiv:1807.10283, Sec. 2.3, Eq. (2.9)) and where it diverges.
 
-Their leading-order equations (Sec. 2.2, Eqs. (9b)-(9c); as in solver/inner_pert/rw_map.py), with c^2 = 1 - delta_0:
+Their leading-order equations (Sec. 2.2, Eqs. (2.8b)-(2.8c); as in solver/inner_pert/rw_map.py), with c^2 = 1 - delta_0:
     d_r phi = r (1-delta)^(-1/2) d_tau[(1-delta)^(-1/2) d_tau phi],     d_r delta = -2 r (d_tau phi)^2,
-and the solution as transcribed from their Eq. (10):
+and the solution as transcribed from their Eq. (2.9):
     phi_0 = artanh(eps e^{-w^2 r^2/2} sin(w tau - tau0)),
     delta_0 = eps^2 e^{-w^2 r^2} cos^2(w tau - tau0) / (1 - eps^2 e^{-w^2 r^2} sin^2(w tau - tau0)).
 The script checks the transcription (residuals 0, for the stated w-dependence or with w = 1), then shows that

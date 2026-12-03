@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does phi = artanh(w), w a solution of the flat heat equation w_s = w_tt, solve the inner problem in general?
 
-Rozali and Way's exact oscillaton (JHEP 11 (2018) 106, Sec. 2.3, Eq. (10)) is phi = artanh(eps e^{-w^2 r^2/2} sin(w tau)),
+Rozali and Way's exact oscillaton (JHEP 11 (2018) 106, Sec. 2.3, Eq. (2.9)) is phi = artanh(eps e^{-w^2 r^2/2} sin(w tau)),
 i.e. phi = artanh(w) with w = eps e^{-w^2 s} sin(w t) a single heat mode (s = r^2/2, t = tau). If every heat solution
 gave a solution this way, the inner problem would be linearizable, against the Painleve test of painleve.py. This
 script tests that, in Rozali and Way's form of eq. (8): phi_s = c^-1 d_t(c^-1 phi_t), c_s = phi_t^2/c, with
