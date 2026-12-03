@@ -98,10 +98,11 @@ R1, R2, R3, U2, U3 and U4 are left as run. No bar was loosened.
 | P1 | an exact smooth curve stored as two f64 parts, read back from their text | sigma 4.8e-17 as text, 4.8e-33 as f64: the reading alone makes the issue's number |
 | P2 | the qd rows | sigma 2.97e-17 as text (the issue's 3.0e-17), 4.84e-24 as f64 and 4.84e-24 from `delta_all.csv`'s own `Delta` column (an independent route); sigma / err 0.2, bar 10; control (`--mutate=decimal`) exits 1 |
 | P3 | dd runs up7-up12 | sigma as text 3.6e-17 to 4.2e-17, which is the issue's "37 to 57 times" against 2e-15; as f64 3.2e-21 (up7), 5.4e-20, 3.0e-19, 6.8e-19, 2.4e-18 (up12) |
-| P4 | the rule on up6 against a reference curve fitted to the rows corrected by +est | rows within err of it: the checks alone 0.78, max(check, \|est\|) 0.85, check + \|est\| 1.00; control (`--mutate=old`) exits 1 |
+| P4 | the rule on up6 against a reference curve fitted to the rows corrected by +est | rows within err of it: the checks alone 0.78, max(check, \|est\|) 0.87, the proposed rule (`err_rules.dd_err`: check + \|est\| where \|est\| exceeds the check, err_kind "unconverged") 1.00; control (`--mutate=old`) exits 1 |
 
 P4's first version also required the checks alone to cover under 0.5; they cover 0.78, and that clause was dropped
-after the run in favor of the control.
+after the run in favor of the control. It first scored `check + |est|` on every row; `err_rules.dd_err` now applies it
+to the unconverged rows only, which is the proposal. `dd_err_max` is the amendment's rule, kept for U3.
 
 ### Up6
 

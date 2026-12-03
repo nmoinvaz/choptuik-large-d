@@ -269,11 +269,11 @@ def up6():
         if r["run"].startswith("lowD-"):
             continue
         D = float(r["D"])
-        err, kind = err_rules.dd_err(D, r["dDelta_est"])
+        err, kind = err_rules.dd_err_max(D, r["dDelta_est"])
         if (err, kind) != (r["Delta_err"], r["err_kind"]):
             changed.setdefault(r["run"], []).append(r["D"])
     for r, e in zip(rows, res0):
-        err = float(r[3]["Delta_err"]) if MUT == "err" else float(err_rules.dd_err(float(r[0]), r[3]["dDelta_est"])[0])
+        err = float(r[3]["Delta_err"]) if MUT == "err" else float(err_rules.dd_err_max(float(r[0]), r[3]["dDelta_est"])[0])
         cover += abs(e) <= err
         n6 += 1
     outside = {k: v for k, v in changed.items() if k != "up6"}
@@ -460,11 +460,11 @@ def premise():
     dev = [abs(float(x[2] - r)) for x, r in zip(rows, ref)]
     cov = {}
     for name, fn in (("old (check only)", lambda D, m: err_rules.check_size(D)),
-                     ("max(check, |est|)", lambda D, m: max(err_rules.check_size(D), abs(m))),
-                     ("check + |est|", lambda D, m: err_rules.check_size(D) + abs(m))):
+                     ("max(check, |est|)", lambda D, m: float(err_rules.dd_err_max(D, format(m, ".2e"))[0])),
+                     ("proposed: check + |est| where unconverged", lambda D, m: float(err_rules.dd_err(D, format(m, ".2e"))[0]))):
         cov[name] = sum(d <= fn(x[1], m) for d, x, m in zip(dev, rows, est)) / len(rows)
     old = cov["old (check only)"]
-    new = cov["check + |est|"] if MUT != "old" else old
+    new = cov["proposed: check + |est| where unconverged"] if MUT != "old" else old
     check("P4", new >= 0.95, "up6 rows within their err of the reference curve: "
           + ", ".join(f"{k} {v:.2f}" for k, v in cov.items()) + f"; rms departure {math.sqrt(sum(d * d for d in dev) / len(dev)):.2e}")
 
