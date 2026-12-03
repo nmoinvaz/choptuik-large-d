@@ -7,6 +7,8 @@ radius as integers (mantissa and exponent). Run it on two platforms and diff the
     python3 flint_probe.py --wide > PLATFORM.txt   the same for functions of wide balls (the case apriori uses)
     python3 flint_probe.py --all > PLATFORM.txt    every elementary and gamma-family function, exact, narrow and wide balls
     python3 flint_probe.py --exact > PLATFORM.txt  sin, cos, exp, atan, log of 20000 exact arguments at four precisions
+    python3 flint_probe.py --tiny > PLATFORM.txt   the calls of krawczyk.normalization and lin_check.jump_exact (gamma,
+                                                   hypgeom_u, acb ** acb, exp) with A and w balls of radius 0 to 1e-5
 Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 and the arc's exp(i phi0 (1 - t)) on the
 grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `--selftest` checks that a changed argument
 changes the output, so a diff of equal files means something.
@@ -175,12 +177,52 @@ def probe_exact():
     return out
 
 
+def probe_tiny():
+    """the calls of krawczyk.normalization and lin_check.jump_exact, with the parameters A and w as balls of radius r from 0 to
+    1e-5 (the Lohner box of a state is of this size or wider): one line per call, radius and precision, with the first digits
+    of the midpoint and a hash of the exact midpoint and radius, so that a diff lists every call that differs"""
+    import hashlib
+    out = []
+    w0_ = lambda: 2 * arb.pi() / arb("1.64389375")
+    for prec in (256, 320):
+        ctx.prec = prec
+        for A0, wf0 in (("2.54214804761656", "0.77699401361"), ("2.5", "0.8")):
+            for r in ("0", "1e-96", "1e-77", "1e-30", "1e-10", "1e-6", "1e-5"):
+                A = arb(arb(A0).mid(), arb(r))
+                w = w0_() * arb(arb(wf0).mid(), arb(r))
+                s = I * w
+                a, b = (1 + s) / 2, (2 + s) / 2
+                x1 = arb("0.2")
+                X = 1 / (2 * x1 * x1)
+                a2, b2 = 1 - a, 1 - b
+                cases = (("gamma(a)", lambda: a.gamma()), ("gamma(b)", lambda: b.gamma()),
+                         ("2^(-s-1/2)", lambda: acb(2) ** (-s - acb(0.5))), ("x1^(-2s)", lambda: acb(x1) ** (-2 * s)),
+                         ("exp(-X)", lambda: (-acb(X)).exp()), ("X^a2", lambda: acb(X) ** a2),
+                         ("U(a2, 1+a2-b2, X)", lambda: acb(X).hypgeom_u(a2, 1 + a2 - b2)),
+                         ("r1^(-A^2)", lambda: acb(x1) ** (-(A * A))),
+                         ("exp(I pi a)", lambda: (I * arb.pi() * a).exp()), ("exp(-I pi a)", lambda: (-I * arb.pi() * a).exp()))
+                for name, fn in cases:
+                    try:
+                        z = fn()
+                        txt = cbits(z)
+                        head = z.real.mid().str(12, radius=False) + " " + z.imag.mid().str(12, radius=False)
+                    except Exception as e:
+                        txt, head = "err " + type(e).__name__, "-"
+                    out.append(f"p{prec} A={A0} r={r} {name:18s} {hashlib.sha256(txt.encode()).hexdigest()[:10]} {head}")
+    return out
+
+
 def main():
     sys.stdout.reconfigure(newline="\n")            # LF on Windows too, so that outputs diff across platforms
     if "--exact" in sys.argv:
         import flint
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, exact arguments")
         print("\n".join(probe_exact()))
+        return 0
+    if "--tiny" in sys.argv:
+        import flint
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, normalization and jump_exact at small radii")
+        print("\n".join(probe_tiny()))
         return 0
     if "--all" in sys.argv:
         import flint
@@ -198,7 +240,9 @@ def main():
         import flint
         b = a.replace("exp(I phi0 (1-t))", "EXP")
         w1, w2 = probe_wide(), probe_wide()
-        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 else "FAIL")
+        t1, t2 = probe_tiny(), probe_tiny()
+        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 and t1 == t2 and len(t1) == 280
+              and len({ln for ln in t1 if "gamma(a)" in ln}) == 28 else "FAIL")
         return 0
     ctx.prec = 53
     import flint
