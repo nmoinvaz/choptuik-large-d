@@ -81,10 +81,6 @@ EXEMPT = {
     ("validated_int.py", "jump_ball", "ball ** x"): "acb ** acb of the Lohner box in jump_ball (lemma6_path.py, main_krawczyk): "
                                                     "differs between arm64 and x86-64 from a radius of 1e-5 (flint_probe.py "
                                                     "--tiny). Outside the closure of ENTRIES: NOT bit-identical",
-    ("certify_M_lohner.py", "numerics_run", "** with a float exponent"):
-        "the step size of the midpoint-only Taylor run that chooses the box centre p^ (any centre is allowed; the test is what is "
-        "rigorous) takes a libm pow of a float. Run by certify_M.py (M = 3, 5), which the audit did not run: NOT bit-checked, step 5 "
-        "decides whether the centre is the same on three machines",
 }
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every

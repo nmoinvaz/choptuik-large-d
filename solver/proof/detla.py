@@ -52,7 +52,7 @@ import numpy as np
 from flint import acb, acb_mat, arb, arb_mat, ctx
 
 __all__ = ["sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid", "argsort_stable", "perron_mid", "acos_mid",
-           "inv_mid", "solve_mid", "matmul_mid"]
+           "inv_mid", "solve_mid", "matmul_mid", "pow_mid"]
 
 WORKPREC = 212
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -244,6 +244,20 @@ def acos_mid(x):
         return float(arb(x).acos().mid())
 
 
+def pow_mid(x, y):
+    """x ** y of two float64, x > 0, nearest float64 to the exact value: exp(y log x) at 212 bits, the log of an exact argument
+    and detla's exp of the ball that follows. libm pow, which a float ** calls, differs between platforms in the last bit for
+    about 1 double in 1000. ValueError for x <= 0, NaN, inf and a result out of range."""
+    x, y = float(x), float(y)
+    if not (np.isfinite(x) and np.isfinite(y) and x > 0.0):
+        raise ValueError("pow_mid: x > 0 and finite, y finite")
+    with _Prec():
+        v = float(exp(arb(y) * arb(x).log()).mid())
+    if not np.isfinite(v) or v == 0.0:
+        raise ValueError("pow_mid: the result is out of range")
+    return float(np.nextafter(v, np.inf)) if _MUT == "pow_ulp" else v
+
+
 def inv_mid(a):
     """the inverse of a square float64 or complex128 array, entries nearest float64 to the exact inverse; ZeroDivisionError if
     the matrix is singular at 212 bits"""
@@ -322,6 +336,8 @@ def _vectors():
     out["argsort"] = [int(i) for i in argsort_stable(np.array([1.0, 0.5, 0.5, -2.0, 0.5, 3.0, -2.0]))]
     lam, v = perron_mid(P); out["perron"] = [_hexf(lam)] + [_hexf(x) for x in v]
     out["acos"] = [_hexf(acos_mid(x)) for x in (0.3, -0.5, 0.999, 0.001, 0.92)]
+    out["pow"] = [_hexf(pow_mid(x, y)) for x, y in ((0.1, 2.0), (2.0, 0.5), (1e-40, 1.0 / 24), (7.5e3, -0.3), (0.9, 117.0),
+                                                    (12345.678, 1.0 / 23), (3.0, 40.0))]
     out["inv"] = [_hexf(x) for x in inv_mid(A).reshape(-1)]
     out["solve"] = [_hexf(x) for x in solve_mid(A, A[:, 0] + A[:, 1])]
     out["matmul"] = [_hexf(x) for x in matmul_mid(A, A.T).reshape(-1)] + [_hexf(x) for x in matmul_mid(Ac.T, Ac).reshape(-1)]
@@ -497,6 +513,28 @@ def selftest():
             pass
     check("D5 acos_mid raises ValueError for NaN, inf and values outside [-1, 1], as math.acos; the end points are exact",
           not bad and acos_mid(1.0) == 0.0 and acos_mid(-1.0) == float(__import__("mpmath").pi))
+    import mpmath as _mp
+    _mp.mp.prec = 400
+    rngp = np.random.default_rng(9)
+    pts = [(float(np.exp(rngp.uniform(-69.0, 69.0))), float(rngp.uniform(-3.0, 3.0))) for _ in range(4000)]
+    pts += [(float(rngp.uniform(0.01, 100.0)), t) for t in (2.0, 0.5, 1.0 / 24, 1.0 / 23, 3.0) for _ in range(400)]
+    want = [float(_mp.power(_mp.mpf(a), _mp.mpf(b))) for a, b in pts]
+    check("D5 pow_mid is the nearest float64 to x ** y at 6000 points (x log-uniform over 1e-30 to 1e30, y in [-3, 3], and the "
+          "exponents 2, 1/2, 1/24, 1/23, 3 that the code uses)", [pow_mid(a, b) for a, b in pts] == want)
+    _MUT = "pow_ulp"
+    try:
+        wrong = sum(pow_mid(a, b) != w for (a, b), w in zip(pts[:200], want))
+    finally:
+        _MUT = None
+    check("D5 control: one ulp added to the result is found at every one of 200 points", wrong == 200)
+    bad = []
+    for a, b in ((0.0, 1.0), (-1.0, 0.5), (float("nan"), 1.0), (float("inf"), 1.0), (2.0, float("nan")), (2.0, 5000.0)):
+        try:
+            pow_mid(a, b)
+            bad.append((a, b))
+        except ValueError:
+            pass
+    check("D5 pow_mid raises ValueError for x <= 0, NaN, inf and a result out of range", not bad)
     check("D5 control: a planted wrong sign (R -> -R) breaks the positive-diagonal check", not (np.diag(-R).real > 0).all())
     # the sizes of the Lohner bases are 16, 28 and 40: without re-centering the radii grow about tenfold per column
     big = [rng.normal(size=(40, 40)), np.eye(40) + 0.1 * rng.normal(size=(40, 40)), rng.normal(size=(20, 20)) + 1j * rng.normal(size=(20, 20))]
@@ -547,7 +585,7 @@ def selftest():
           not static_problems(src))
     check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid",
                                                               "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid",
-                                                              "matmul_mid"} and all(callable(globals()[n]) for n in __all__))
+                                                              "matmul_mid", "pow_mid"} and all(callable(globals()[n]) for n in __all__))
     check("D6 control: an added import of numpy.linalg is found", "numpy.linalg" in static_problems(src + "\nimport numpy.linalg\n"))
     marker = "# self-test"
     check("D6 control: an added np.linalg call in the helpers is found",

@@ -32,6 +32,7 @@ from flint import acb, arb, acb_mat, arb_mat, acb_series, ctx
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import validated_int as VI  # noqa: E402
+import la  # noqa: E402
 import lemma6_common  # noqa: E402
 import certify_M_sys as CS  # noqa: E402
 
@@ -259,7 +260,7 @@ def numerics_run(sys_, y0, w, cols0, path, N=24, tol=1e-40, log=None, with_legs=
             def cmax(k):
                 return max(float(abs(c[k]).mid()) if k < len(c) else 0.0 for c in cs) + 1e-300
             ymax = max(1.0, max(float(abs(c[0]).mid()) for c in cs))
-            h = min((tol * ymax / cmax(N)) ** (1.0 / N), (tol * ymax / cmax(N - 1)) ** (1.0 / (N - 1)), 1.0 - t)
+            h = min(la.fpow(tol * ymax / cmax(N), 1.0 / N), la.fpow(tol * ymax / cmax(N - 1), 1.0 / (N - 1)), 1.0 - t)
             Vk, A0 = taylor_V_cols(sys_, ctxs, N, W, with_A0=True)
             h = min(h, NUM_RATE / A0)             # the linearization's rate (row-sum norm): growing modes are resolved
             # the derivative columns too: they carry the large, Stokes-switched fast components (the trajectory
@@ -268,7 +269,7 @@ def numerics_run(sys_, y0, w, cols0, path, N=24, tol=1e-40, log=None, with_legs=
                 wj = max(float(abs(W[i, j]).mid()) for i in range(n)) + 1e-300
                 for k in (N - 1, N):
                     ck = max(float(abs(Vk[k][i, j]).mid()) for i in range(n)) / wj + 1e-300
-                    h = min(h, (tol / ck) ** (1.0 / k))
+                    h = min(h, la.fpow(tol / ck, 1.0 / k))
             # steps on the grid 2^-40 Z, so that t stays exact: a rounded t would restart the series at a time
             # about 1e-16 off the true one, an error the Stokes switching amplifies by 1e7 (M = 3) and more
             g40 = 2.0 ** -40
