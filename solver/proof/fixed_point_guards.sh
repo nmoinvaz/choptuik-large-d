@@ -17,13 +17,16 @@ bad=0
 skipped=0
 T=$(mktemp)
 D=$(mktemp -d)
+only() { [ -z "${ONLY:-}" ] || [[ $1 =~ $ONLY ]]; }   # ONLY=<regex of labels> runs those controls alone
 expect() {      # expect <exit status wanted> <label> <command ...>
+    only "$2" || return 0
     local want=$1 label=$2; shift 2
     "$@" > "$T" 2>&1; local rc=$?
     local ok=OK; [ "$rc" = "$want" ] || { ok=UNEXPECTED; bad=1; }
     echo "$label: exit $rc (wanted $want) $ok   $(tail -1 "$T" | cut -c1-140)"
 }
 expect_out() {  # expect_out <exit status wanted> <label> <text the output must contain> <command ...>
+    only "$2" || return 0
     local want=$1 label=$2 text=$3; shift 3
     "$@" > "$T" 2>&1; local rc=$?
     local ok=OK; { [ "$rc" = "$want" ] && grep -q -- "$text" "$T"; } || { ok=UNEXPECTED; bad=1; }
@@ -57,16 +60,27 @@ expect_out 0 "3 the default h = 1e-6 is not refused" "-> None" "$PY" -c 'import 
 "$PY" - "$D" <<'EOF'
 import json, os, shutil, sys
 src, d = "lemma6b1_runs_M3_cert", sys.argv[1]
-for name, (ray_o, row_o) in {"same": (12, 12), "differ": (12, 24)}.items():
+rows = sorted(f for f in os.listdir(src) if f.startswith("row_"))
+# name: (ray.json's order, the orders of the row files); None removes the key, as in a run made before #1155
+cases = {"same": (12, {"row_00.json": 12}), "differ": (12, {"row_00.json": 24}),
+         "ray_unrecorded_rows24": (None, dict.fromkeys(rows, 24)), "ray_unrecorded_rows12": (None, dict.fromkeys(rows, 12)),
+         "all24": (24, dict.fromkeys(rows, 24))}
+for name, (ray_o, row_o) in cases.items():
     dst = os.path.join(d, name)
     shutil.copytree(src, dst)
-    for f, o in (("ray.json", ray_o), ("row_00.json", row_o)):
+    for f, o in {"ray.json": ray_o, **row_o}.items():
         j = json.load(open(os.path.join(dst, f)))
-        j["lohner_order"] = o
+        if o is None:
+            del j["lohner_order"]
+        else:
+            j["lohner_order"] = o
         json.dump(j, open(os.path.join(dst, f), "w"))
 EOF
 expect 0 "4 orders recorded and equal (ray.json 12, row_00 12)" $C --runsdir=$D/same
 expect 3 "4 mutation: ray.json 12, row_00.json 24" $C --runsdir=$D/differ
+expect_out 3 "4 mutation: ray.json not recorded, every row 24" "ray.json not recorded" $C --runsdir=$D/ray_unrecorded_rows24
+expect_out 0 "4 ray.json not recorded, every row 12 (a stored run, accepted)" "Lohner order: 12, 12 of 13" $C --runsdir=$D/ray_unrecorded_rows12
+expect_out 0 "4 every run recorded at 24 (the order printed is 24)" "Lohner order: 24, 13 of 13" $C --runsdir=$D/all24
 
 # 4: lemma 6a's saved B carries its order, and --load-B refuses an LOHNER_ORDER that is another
 B184=$RAW/I184-macm3/B_M5_sub1e-18_phat.json
@@ -90,6 +104,10 @@ fi
 # 5: the Lohner classes
 expect 0 "5 lohner_guard_check.py" "$PY" lohner_guard_check.py
 mv "$T" "$D/last.txt"
+if [ -n "${ONLY:-}" ]; then
+    [ $bad = 0 ] && { echo "FIXED-POINT GUARDS (ONLY=$ONLY): the controls that ran are as expected"; exit 0; }
+    echo "FIXED-POINT GUARDS (ONLY=$ONLY): SOME UNEXPECTED"; exit 1
+fi
 if [ $bad != 0 ]; then
     echo "FIXED-POINT GUARDS: SOME UNEXPECTED"; exit 1
 elif [ $skipped != 0 ]; then
