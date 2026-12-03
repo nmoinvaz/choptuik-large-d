@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""Run a stage of step 5 of #1159 (step5_inventory.py lists the steps).
+
+    python3 step5_run.py STAGE --commit=F --work=DIR --raw=DIR --py=PYTHON [--jobs=4] [--only=id,..] [--with-deps]
+                               [--rawrepo=DIR] [--dry-run]
+    python3 step5_run.py selftest
+
+--commit  the commit under test; the work copy is `git archive F solver` extracted into DIR, so the checkout is never touched
+          and the commands run as written. The outputs of the steps are not in the work copy (they are removed when a step
+          starts), so a step that reads an upstream output reads the regenerated one.
+--raw     the machine's folder in choptuik-large-d-raw (I1159-<machine>/step5): the outputs of each step are copied there under
+          the repository's relative paths, with exits.tsv (id, exit, expected, seconds, start, end), step_logs/<id>.log (the
+          command's output) and README.md.
+--jobs    processes at once (at most 4 beside other lanes), each at below-normal priority, one BLAS thread.
+A step whose exit status is not the expected one blocks its dependents; the other steps go on. A step already in exits.tsv with
+its expected exit is skipped (a resume), and its outputs are copied back into the work copy if they are missing there. The exit
+status is 0 only if every step ran as expected.
+"""
+import argparse
+import concurrent.futures as cf
+import datetime
+import io
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+import tarfile
+import threading
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import step5_inventory as INV  # noqa: E402
+
+
+def utc():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
+def repo_root():
+    return subprocess.check_output(["git", "-C", HERE, "rev-parse", "--show-toplevel"], text=True).strip()
+
+
+def make_work(commit, work):
+    """the work copy: `git archive commit solver` into work; refuses a directory that holds another commit"""
+    root = repo_root()
+    full = subprocess.check_output(["git", "-C", root, "rev-parse", commit + "^{commit}"], text=True).strip()
+    mark = os.path.join(work, ".step5_commit")
+    if os.path.exists(mark):
+        have = open(mark).read().strip()
+        if have != full:
+            raise SystemExit(f"step5_run: {work} holds commit {have}, not {full}")
+        return full
+    if os.path.exists(work) and os.listdir(work):
+        raise SystemExit(f"step5_run: {work} is not empty and has no .step5_commit")
+    os.makedirs(work, exist_ok=True)
+    data = subprocess.check_output(["git", "-C", root, "archive", "--format=tar", full, "solver"])
+    with tarfile.open(fileobj=io.BytesIO(data)) as t:
+        t.extractall(work)
+    open(mark, "w").write(full + "\n")
+    return full
+
+
+def read_exits(raw):
+    done = {}
+    f = os.path.join(raw, "exits.tsv")
+    if os.path.exists(f):
+        for ln in open(f, encoding="utf-8").read().splitlines()[1:]:
+            c = ln.split("\t")
+            if len(c) >= 3:
+                done[c[0]] = (int(c[1]), None if c[2] == "-" else int(c[2]))
+    return done
+
+
+def ok_exit(code, exp):
+    return exp is None or code == exp
+
+
+def expand(cmd, py, rawrepo, wd):
+    """argv of a step: split first, then the tokens, so that a Windows path in {PY} is not mangled by the shell syntax"""
+    argv = shlex.split(cmd)
+    out = []
+    for a in argv:
+        a = a.replace("{PY}", py).replace("{RAWREPO}", rawrepo or "")
+        while "{P:" in a:
+            i = a.index("{P:")
+            j = a.index("}", i)
+            p = json.load(open(os.path.join(wd, a[i + 3:j]), encoding="utf-8"))["p"]
+            a = a[:i] + ",".join(p) + a[j + 1:]
+        out.append(a)
+    return out
+
+
+def fp_sha(wd):
+    f = os.path.join(wd, "fixed_point_M.py")
+    return __import__("hashlib").sha256(open(f, "rb").read()).hexdigest()[:16] if os.path.exists(f) else "n/a"
+
+
+def versions(py):
+    code = "import sys, platform, numpy, flint; print(sys.version.split()[0], platform.platform(), 'numpy', numpy.__version__, " \
+           "'python-flint', flint.__version__, 'FLINT', flint.__FLINT_VERSION__)"
+    return subprocess.check_output([py, "-c", code], text=True).strip()
+
+
+def run_stage(a):
+    wd_root = os.path.abspath(a.work)
+    full = make_work(a.commit, wd_root)
+    wd = os.path.join(wd_root, "solver", "proof")
+    raw = os.path.abspath(a.raw)
+    os.makedirs(os.path.join(raw, "step_logs"), exist_ok=True)
+    steps = {s["id"]: s for s in INV.STEPS if s["stage"] == a.stage}
+    if not steps:
+        raise SystemExit(f"step5_run: no steps in stage {a.stage}")
+    chosen = set(steps) if not a.only else set(a.only.split(","))
+    if a.with_deps:
+        todo = list(chosen)
+        while todo:
+            for d in steps[todo.pop()]["after"]:
+                if d not in chosen:
+                    chosen.add(d)
+                    todo.append(d)
+    unknown = chosen - set(steps)
+    if unknown:
+        raise SystemExit(f"step5_run: unknown steps {sorted(unknown)}")
+    done = read_exits(raw)
+    ok = {i for i, (c, e) in done.items() if i in steps and ok_exit(c, steps[i]["exp"])
+          and not (c == 0 and any(not os.path.exists(os.path.join(raw, o)) for o in steps[i]["out"]))}
+    for i in ok:                                           # a resume: bring the outputs of finished steps back into the work copy
+        for o in steps[i]["out"]:
+            src, dst = os.path.join(raw, o), os.path.join(wd, o)
+            if os.path.exists(src) and not os.path.exists(dst):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+    if a.dry_run:
+        for i, s in steps.items():
+            if i in chosen:
+                try:
+                    line = " ".join(shlex.quote(x) for x in expand(s["cmd"], a.py, a.rawrepo, wd))
+                except (OSError, KeyError, ValueError):       # a {P:file} whose file an earlier step writes
+                    line = s["cmd"].replace("{PY}", a.py)
+                print(f"[{i}] (cd {wd} && {line})")
+        return 0
+    readme = os.path.join(raw, "README.md")
+    if not os.path.exists(readme):
+        with open(readme, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(f"# {os.path.basename(os.path.dirname(raw)) + '/' + os.path.basename(raw)}: step 5 outputs of #1159 (certificate "
+                     f"reruns for the cross-platform comparison)\n\nMachine: {os.environ.get('COMPUTERNAME') or os.uname().nodename}. "
+                     f"Issue: https://github.com/nmoinvaz/choptuik-large-d/issues/1159\n\nCommit under test: {full} (an archive: "
+                     f"`git archive`, so the tree is clean). {versions(a.py)}.\n`fixed_point_M.py` sha256 prefix: {fp_sha(wd)}.\n"
+                     f"Run by `step5_run.py`; outputs are under the repository's own relative paths (data/, lemmas_M_runs/, "
+                     f"lemma6b1_runs*/, logs/), exits.tsv has every step's exit status, step_logs/ its output.\n")
+    lock = threading.Lock()
+    exits = os.path.join(raw, "exits.tsv")
+    if not os.path.exists(exits):
+        with open(exits, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("id\texit\texpected\tseconds\tstart\tend\n")
+    results = {}
+
+    def collect(s):
+        miss = []
+        for o in s["out"]:
+            src, dst = os.path.join(wd, o), os.path.join(raw, o)
+            if os.path.exists(src):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+            else:
+                miss.append(o)
+        return miss
+
+    def run(s):
+        for o in s["out"]:                                 # the stored copy of an output must not be read by a later step
+            p = os.path.join(wd, o)
+            if os.path.exists(p):
+                os.remove(p)
+        argv = expand(s["cmd"], a.py, a.rawrepo, wd)
+        env = dict(os.environ, OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", PYTHONUNBUFFERED="1")
+        kw = {}
+        if os.name == "nt":
+            kw["creationflags"] = 0x4000                   # BELOW_NORMAL_PRIORITY_CLASS
+        else:
+            argv = ["nice", "-n", "10"] + argv
+        t0, s0 = time.time(), utc()
+        with open(os.path.join(raw, "step_logs", s["id"] + ".log"), "wb") as lg:
+            lg.write((" ".join(shlex.quote(x) for x in argv) + "\n").encode())
+            lg.flush()
+            code = subprocess.call(argv, cwd=wd, stdout=lg, stderr=subprocess.STDOUT, env=env, **kw)
+        miss = collect(s)
+        sec = time.time() - t0
+        with lock:
+            with open(exits, "a", encoding="utf-8", newline="\n") as fh:
+                fh.write(f"{s['id']}\t{code}\t{'-' if s['exp'] is None else s['exp']}\t{sec:.0f}\t{s0}\t{utc()}\n")
+            print(f"{utc()} {s['id']}: exit {code} (expected {'any' if s['exp'] is None else s['exp']}), {sec / 60:.1f} min"
+                  + (f", MISSING outputs {miss}" if miss and code == 0 else ""), flush=True)
+        return code, miss
+
+    pending = {i for i in chosen if i not in ok}
+    running, failed = {}, set()
+    with cf.ThreadPoolExecutor(max_workers=a.jobs) as ex:
+        while pending or running:
+            ready = [i for i in sorted(pending) if all(d in ok for d in steps[i]["after"])]
+            for i in ready:
+                pending.discard(i)
+                running[ex.submit(run, steps[i])] = i
+                if len(running) >= a.jobs:
+                    break
+            if not running:                                 # nothing can start: the rest is blocked by a failed or missing step
+                for i in sorted(pending):
+                    print(f"{utc()} {i}: BLOCKED (waits for {[d for d in steps[i]['after'] if d not in ok]})", flush=True)
+                    failed.add(i)
+                break
+            fin, _ = cf.wait(list(running), return_when=cf.FIRST_COMPLETED)
+            for f in fin:
+                i = running.pop(f)
+                code, miss = f.result()
+                results[i] = (code, miss)
+                if ok_exit(code, steps[i]["exp"]) and not (code == 0 and miss):
+                    ok.add(i)
+                else:
+                    failed.add(i)
+    print(f"{utc()} stage {a.stage}: {len(ok & chosen)} of {len(chosen)} steps as expected, {len(failed)} not")
+    return 0 if not failed else 1
+
+
+def selftest():
+    """the runner on fake steps (stage 99) in a fake work copy: order, collection, a failed step blocks its dependents but not the
+    others, an expected failure is a pass, a resume skips finished steps and reruns one whose output is gone, a stored output
+    is not visible to the step, and a work copy of another commit is refused"""
+    import tempfile
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        ok &= bool(cond)
+        print(f"{'ok  ' if cond else 'FAIL'} {name}")
+
+    full = subprocess.check_output(["git", "-C", repo_root(), "rev-parse", "HEAD"], text=True).strip()
+    tmp = tempfile.mkdtemp(prefix="step5_selftest_")
+    work, raw = os.path.join(tmp, "work"), os.path.join(tmp, "raw")
+    os.makedirs(os.path.join(work, "solver", "proof", "data"))
+    open(os.path.join(work, ".step5_commit"), "w").write(full + "\n")
+    open(os.path.join(work, "solver", "proof", "data", "planted_stored.json"), "w").write("{}")      # a stored output
+    py = sys.executable
+
+    def fake(id, code, exp=0, after=(), out=()):
+        INV.STEPS.append(dict(stage=99, id=id, cmd=f'{{PY}} -c "{code}"', exp=exp, est=None, after=list(after), out=list(out), doc="", note=""))
+
+    mk = "import os; os.makedirs('data', exist_ok=True); open('data/%s.json', 'w').write('{}')"
+    fake("a", mk % "a", out=["data/a.json"])
+    fake("b", "import sys; sys.exit(0 if not __import__('os').path.exists('data/planted_stored.json') else 7)", after=["a"], out=["data/planted_stored.json"])
+    fake("c", "import sys; sys.exit(3)", after=["a"])
+    fake("d", "pass", after=["c"])
+    fake("e", "import sys; sys.exit(1)", exp=1, after=["a"])
+    fake("f", "pass", after=["e"])
+    args = argparse.Namespace(stage=99, commit=full, work=work, raw=raw, py=py, jobs=2, only=None, with_deps=False, rawrepo=None, dry_run=False)
+    try:
+        rc = run_stage(args)
+        ex = {r.split("\t")[0]: r.split("\t") for r in open(os.path.join(raw, "exits.tsv")).read().splitlines()[1:]}
+        check("a failed step (exit 3, 0 expected) makes the stage fail, and blocks its dependent", rc == 1 and "c" in ex and ex["c"][1] == "3" and "d" not in ex)
+        check("an expected failure (exit 1, 1 expected) is a pass and its dependent runs", ex.get("e", ["", ""])[1] == "1" and "f" in ex)
+        check("a stored output is removed from the work copy when its step starts (step b exits 0 only if it is not there)",
+              ex.get("b", ["", ""])[1] == "0" and "b" in ex)
+        check("the outputs are collected under their relative paths", os.path.exists(os.path.join(raw, "data", "a.json")))
+        check("README.md starts with `# folder: what it holds`", open(os.path.join(raw, "README.md")).readline().startswith("# "))
+        n1 = len(ex)
+        os.remove(os.path.join(raw, "data", "a.json"))                                    # an output that is gone from raw
+        run_stage(args)
+        ex2 = [r.split("\t")[0] for r in open(os.path.join(raw, "exits.tsv")).read().splitlines()[1:]]
+        check("a resume skips the finished steps and reruns a done step whose output is gone (and what depends on none of the "
+              "failures)", ex2.count("a") == 2 and ex2.count("e") == 1 and ex2.count("f") == 1 and len(ex2) > n1)
+        args2 = argparse.Namespace(**dict(vars(args), commit="HEAD~1", work=work))
+        try:
+            run_stage(args2)
+            refused = False
+        except SystemExit:
+            refused = True
+        check("control: a work copy that holds another commit is refused", refused)
+    finally:
+        INV.STEPS[:] = [s_ for s_ in INV.STEPS if s_["stage"] != 99]
+        shutil.rmtree(tmp, ignore_errors=True)
+    print("SELFTEST " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+def main():
+    if sys.argv[1:2] == ["selftest"]:
+        return selftest()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("stage", type=int)
+    ap.add_argument("--commit", required=True)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--raw", required=True)
+    ap.add_argument("--py", default=sys.executable)
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--only")
+    ap.add_argument("--with-deps", action="store_true")
+    ap.add_argument("--rawrepo")
+    ap.add_argument("--dry-run", action="store_true")
+    a = ap.parse_args()
+    if a.jobs > 4:
+        raise SystemExit("step5_run: at most 4 processes")
+    return run_stage(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
