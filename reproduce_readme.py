@@ -465,7 +465,9 @@ for f in ["struct_common", "struct_css", "struct_eqs", "struct_inner", "struct_o
         row(f, "solver/matter/struct_*.py", py(p), est=2, alias=[])
 row("plot_matter", "solver/plot_matter.py", py("solver/plot_matter.py"), est=2, files=["solver/matter.svg"], regen=["solver/matter.svg"])
 row("singularity_type", "hp/singularity_type.py planted", py("hp/singularity_type.py", "planted"), est=2,
-    q=[Q("sqrt exponent", rx=r"(returns an isolated planted square root)", tok=lambda g: ["0.5"])])
+    q=[Q("sqrt exponent", rx=r"(returns an isolated planted square root)", tok=lambda g: ["0.5"])],
+    fix=dict(argv=py("hp/singularity_type.py", "planted", "--clean"), cwd=".", note="planted exits 1 by its registered criteria "
+             "(the contaminated plants miss the 10% bar); --clean judges the isolated plants, the README's claim"))
 row("horizon_toy", "hp/horizon_toy.py", py("hp/horizon_toy.py"), est=2)
 row("plot_dropoffs", "hp/plot_dropoffs.py", py("hp/plot_dropoffs.py"), est=2, files=["hp/large_d_dropoffs.svg"], regen=["hp/large_d_dropoffs.svg"],
     fix=dict(argv=py("plot_dropoffs.py", "../../choptuik-large-d-raw/T76"), cwd="hp", note="the usage line in the script's docstring"))
