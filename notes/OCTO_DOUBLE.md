@@ -383,3 +383,150 @@ A quad-double state (four parts) as the start is polished in octo-double first. 
 145–360 s on 3 threads of the Mac in these runs, against 19–41 s for a quad-double one, nearly all of it the Jacobian
 (`newton_o`'s timing, 355 s of 360 s at D 188 under load, `probe_time.py`, `probe_time.log`). From a prediction the
 corrector took three steps in (b) and (d), 518–629 s with the re-seed.
+
+## 7. The mode matrix in octo-double and #542's Beyn residues (2026-12-03)
+
+#542 asks whether the extra zeros of det M at D 54–61 (notes/MODE_COUNT.md 5) are modes, by reading each zero's null
+vector from Beyn's contour residue. In double-double that residue carries a junk floor on p1's weak ladder of about
+10⁻³² (max |S⁻¹ b|)², which reaches the signal unless the unit roundoff is at most about 1.7×10⁻⁵⁷, and the
+double-double mode matrix itself carries build noise of 2.3×10⁻²⁰ in Ruiz-scaled units. This section builds the mode
+matrix and its LU in octo-double at M 48 (#1157) and runs #542's Beyn residues at the three zeros known in advance on
+the D 55, M 48, kf 23 state of #238. Raw `I1157-win2/` (b7983e51, e3d2ca8c, ca3da04b) and `I1157-mac/` (61ad54a0).
+
+### 7.1 What was added
+
+- multishoot 5.3.1, `Shooting::mode_matrix_c`: M(λ) at a complex rate on lanes with two tangents in quad- or
+  octo-double (`Qun<2>`, `Oun<2>`), read as λ's real and imaginary parts. The horizon's two tangents are solved together
+  at the complex rate.
+- multishoot 5.3.2: each column of the Jacobians and mode matrices is its own rayon task. Under rayon's default split
+  the run of centre-block columns (the centre series to order 420) fell to one thread, so an octo-double build took
+  729–987 s on 15 threads of win2, 650–900 s of it on one core. With one task per column it takes 137–171 s, with
+  bit-identical results (multishoot's suite on NEON and portable; hp's `highm_check.py` ref 72 of 72 and jets 28 of 28
+  bit-identical, scaled passes, and the jets control `--mutate=kappa` differs in 28 of 28).
+- hp `model.rs`, `python.rs`: `Solver.mode_matrix_o`, M(λ) in octo-double at M 32 and 48, and `Solver.mode_solve_o`,
+  one LU with partial pivoting of the real form [[Re, −Im], [Im, Re]] (order 2304 at M 48).
+- `hp/mode_o_check.py` checks the build on a stored state, `hp/beyn_o_planted.py` is #542's planted pre-check, and
+  `hp/beyn_o_controls.py` the residue at one known zero.
+- The contour sum. 67 nodes on a circle about c. The trapezoid weights (τ_j − c)/N are not exact at the nodes as
+  rounded to f64, and miss by about 10⁻¹⁷ of the analytic part's amplitude (2.5×10²⁸ here). The weights used are exact
+  on 1/(τ − c) and (τ − c)^m, m = 0..65, at the rounded nodes (a Vandermonde solve at 600 bits, moment defect below
+  10⁻¹⁸⁰). M(conj λ) = conj M(λ) bit for bit, so with real probes 34 nodes are solved and their conjugates summed.
+
+### 7.2 Checks of the build
+
+Each check has a control that fires.
+
+| check | result | control |
+|---|---|---|
+| hp tests, M 8: a real rate gives the real matrix bit for bit | bitwise | `JAC_MUT_TANGENT_ORDER` differs |
+| hp tests: complex rate, quad- against octo-double | 2.3e-62 | 6.2e-2 and 1.08 |
+| hp tests: Cauchy-Riemann at h = 2⁻⁶⁰ | 8.3e-38 | 0.18 |
+| hp tests: the conjugate rate gives the conjugate matrix | 0 entries differ | one ulp: 5120 |
+| D 55, M 48: octo-double's real part against double-double, relative | 1.95e-22 (≤ 1e-18), Im 0 | 1.0 |
+| D 55: second differences along the real axis at h = 2⁻¹⁰⁰, 2⁻⁹⁹, 2⁻⁹⁸ | ratios 4.0000000000 | double-double: 1.13, 0.97 |
+| D 55: solve at 0.25i, max \|M x − b\| / max \|b\| at 600 bits | 8.0e-104 (≤ 1e-90) | tangents swapped: 1.0e24 |
+
+A build, LU and solve takes 153–163 s on win2 (15 threads), against 1.3 s for a double-double build.
+
+### 7.3 Planted pre-check
+
+S0 = S(1.7) in octo-double. The pencil is S0 with column k replaced by τy, which is #542's S0(I − x xᴴ) + τ y xᴴ at
+x = e_k, exact in octo-double. Its one zero is τ = 0, and S_pl(τ)⁻¹ b = r e_k / τ + c with c the same at every node.
+k = 988 is the component of S0⁻¹ b of least magnitude, so S0's near-null directions stay in the pencil. 225 s on win2.
+
+| | value |
+|---|---|
+| max \|S⁻¹ b\| over the nodes | 3.9e24 (gate: at least 1e20) |
+| r | −2.275e-4; x_k τ agrees over the 68 nodes to 2.1e-105 of \|r\| |
+| c over the nodes | spread 1.3e-84 |
+| circle \|τ − 0.3\| = 1: \|x_k − r\|, and max over i ≠ k of \|x_i\| | 1.3e-15 and 1.4e-82 of \|r\| (gate 1e-12, #542's floor) |
+| circle \|τ − 3\| = 1, no zero: max \|x\| | 1.1e-32 of \|r\|, the outside pole's aliasing as predicted |
+| control: double-double solves | floor 6.7e16 of \|r\|: fails, as it must |
+| control: trapezoid weights at the rounded nodes | floor 5.9e11 of \|r\|: fails |
+| control: weights 1/N (#542's mutant) | floor 1.7e28 of \|r\|: fails |
+
+### 7.4 The three controls
+
+Radius 0.2 about λ_phys = 2.04768412771239 and λ_g = 1 + ⟨c₁⟩ = 0.8903164674, and 0.1 about 0, so that the nearest
+other zero of #238's count (0.1996 ± 0.2548i, then λ_g and λ_phys; the poles lie on Im λ = ±ω, ω = 3.44) is at least 3
+radii away. Two random real probes. Gates, from #542: the probes' residues parallel, 1 − |cos| ≤ 1e-6; Beyn's first
+moment puts λ* within 1e-3 of the known value; σ_true = |S(λ*) y| / |y| ≤ 1e-18 in the Ruiz-scaled unknowns y (the
+product at 600 bits from S(λ*) built in octo-double); at 0, the residue parallel to ∂θz, 1 − |cos| ≤ 1e-6. The
+trapezoid, 1/N and double-double variants must fail them. About 89 min a control on win2.
+
+| | λ_phys | λ_g | 0 |
+|---|---|---|---|
+| λ* | 2.04768412771209 | 0.89031646753511 | −4.99e-9 |
+| probes, 1 − \|cos\| | 4.1e-96 | 5.8e-53 | 1.7e-51 |
+| σ_true, Ruiz-scaled | 6.2e-36 | 1.1e-28 | 1.1e-28 |
+| 1 − \|cos(x, ∂θz)\| | | | 0.998: fails |
+| m1, m2, k* (#542's measures, Ruiz-scaled) | 0.038, 1.3e-3, 1 | 0.78, 2.2e-3, 23 | 0.98, 2.2e-4, 23 |
+| r(40), r(64) | 3.4e-10, 9.0e-12 | 3.7e-9, 6.3e-11 | 1.9e-8, 3.9e-10 |
+| trapezoid control: probes, λ* off | 6.8e-4, 1.2e-3: fires | 1.3e-9, 1.2e-6: does not fire | 1.7e-16, 4.4e-9: does not fire |
+| 1/N and double-double controls | fire | fire | fire |
+
+At λ_phys the residue is smooth, with m1 0.038 and k* 1, where #542's double-double inverse iteration gave m1 0.96 and
+k* 23. At 0 the contour holds one simple zero, at λ* = −5.0×10⁻⁹, and its residue is a rank-one null vector, but it
+lies 98% on p1's weak ladder (k* 23) and nearly orthogonal to ∂θz, whose m1 #542 measured at 3×10⁻¹⁹. λ_g's residue
+lies 78% on the weak ladder.
+
+### 7.5 Whether ∂θz is a null vector of S(0)
+
+`hp/beyn_o_dtheta.py` (raw `I1157-win2/diag/`) builds S(0) in octo-double and forms products with it at 600 bits from
+the octo-double entries and f64 vectors, so it resolves residuals down to about 10⁻¹⁶. 3 min on win2.
+
+| vector | \|S(0) y\| / \|y\|, Ruiz-scaled | m1 | k* |
+|---|---|---|---|
+| ∂θz | 3.3e-12 | 3.4e-19 | 1 |
+| the 0 control's residue x | 2.7e-11 | 0.98 | 23 |
+
+- ∂θz is not a null vector of the pinned S(0) at octo-double precision: its residual is 3.3×10⁻¹², where x reaches
+  1.1×10⁻²⁸ at its λ\*. x's 2.7×10⁻¹¹ at λ = 0 is what its distance to λ\* = −5×10⁻⁹ leaves.
+- S(0)∂θz lies in the rows of the last four of the 24 blocks (blocks 22, 23, 20 and 21: 31%, 29%, 24%, 15%; every
+  other block below 3×10⁻⁶).
+- With p1's harmonics 14..23 removed from both, which removes 97.7% of x (Ruiz-scaled), x and ∂θz still differ:
+  1 − |cos| 0.49 Ruiz-scaled and 0.78 in the plain unknowns, against 0.92 and 0.998 with nothing removed. Removing
+  14..48 gives the same. So x is not ∂θz plus a weak-ladder part.
+
+So S(0) has two nearly orthogonal directions of small residual, ∂θz and x, and the contour holds the pole of only one
+of them, x's. Not determined: which equations of blocks 20–23 break the translation symmetry (their discretization,
+the pins, or ∂θz's form for those blocks), and whether S(λ)∂θz changes with λ, which a build at λ = ±0.05 would show.
+
+### 7.6 Discrepancies (reported, not fixed)
+
+1. **The 0 control fails its ∂θz gate**, so by #542's rule the extra zeros are not run. 7.5 has what it shows.
+2. **The trapezoid control does not fire at λ_g and 0.** It leaks about 10⁻¹⁷ of max |S⁻¹ b| (7×10²⁴ to 8×10²⁵),
+   which stays under #542's gates where the residue is large (6.8×10¹³ at λ_g, 3.8×10¹⁶ at 0) and only just exceeds
+   them at λ_phys (5.1×10¹⁰). The 1/N and double-double controls fire at all three. The gates were not changed.
+3. **#542's m1 bar loses its force.** Its bars are 10 and 100 times the controls' largest m1, here 0.98, so 9.8 and 98,
+   which no share reaches.
+4. **λ_g's λ\* lies 1.0×10⁻¹⁰ from 1 + ⟨c₁⟩**, inside the 10⁻³ gate, though `modecount_common` takes 1 + ⟨c₁⟩ as the
+   zero itself.
+5. **#542's floor law.** #542 measured the double-double floor at 1.29 times 10⁻³² (max |S⁻¹ b|)². In the planted
+   pre-check the double-double floor is 8.3×10⁻⁵ of ε (max |S⁻¹ b|)² and the octo-double one 1.5×10⁻⁹ of it. The
+   pencils differ (S0 Ruiz-scaled there, unscaled here; a band vector x there, e_988 here), so the law is a scale here,
+   not a bound. #542's `law_check.py` also takes octo-double's unit roundoff as 10⁻⁶⁴, which is quad-double's;
+   octo-double's is 2⁻⁴¹⁸ ≈ 1.5×10⁻¹²⁶.
+6. **The solve check's first gate could not fire.** The backward error max |M x − b| / (max |M| max |x| n) stayed small
+   for two wrong solutions (the LU at the conjugate rate, 4.7×10⁻¹⁶; the tangents swapped, 3.8×10⁻¹⁵), because x is
+   dominated by directions M nearly annihilates (max |x| 3.7×10²⁷ for max |b| 3.4, pivots down to 1.3×10⁻¹⁴). The gate
+   is now the residual against b (7.2), whose control fires. Its bound 1e-90 was set from a scale max |M| max |x| /
+   max |b| estimated at 10³³; measured, it is 2.5×10³⁵.
+7. **A first double-double control of the planted pre-check could not fire.** It cut the octo-double node solutions to
+   two parts, but that pencil's analytic part is the same at every node and cancels exactly. Double-double node solves
+   replaced it before the run.
+
+### 7.7 Reproduction
+
+From `hp/`, with RAW the raw-data repository and TASK its task folder:
+
+    python3 -u mode_o_check.py STATE RAW/TASK --kf 23 --threads 15
+    python3 -u beyn_o_planted.py STATE RAW/TASK --kf 23 --threads 15 --workers 15
+    python3 -u beyn_o_controls.py STATE RAW/TASK NAME --inst542 RAW/I542-dh170/code --fine 40=F40,64=F64
+        --kf 23 --threads 15
+    python3 -u beyn_o_dtheta.py STATE . RAW/I542-dh170/code RAW/TASK/beyn_o_zero_x.npz
+
+with STATE = `RAW/I238-macm3/D55/hp_data_after/modecount_state_D55.0351_M48_kf23.npz`,
+F40 = `RAW/I231-macm3/D55_M40/hp_data_after/modecount_state_D55.0351_M40_kf23.npz`,
+F64 = `RAW/I252-mac/states/modecount_state_D55.0351_M64_kf23.npz` and NAME one of phys, gauge and zero. On win2 with
+15 threads: the build check 28 min, the planted pre-check 225 s, a control about 89 min.
