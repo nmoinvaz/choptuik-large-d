@@ -3,7 +3,33 @@ import DSS.Proposition4Watson
 /-!
 # Proposition 4 of the math paper, step (iv): Binet's series of the prefactor (#1135, FORMAL.md row 8)
 
-Work in progress; the file header is completed with section 5.
+Im β ≠ 0 throughout, κ = (1 + 1/ε)/2, and the prefactor Q(ε) = P(κ)(2ε)^β(1 + ε)^{−β}Γ(β) is
+g(κ) = Γ(κ)/(Γ(κ − β)κ^β) (`Proposition4Rate.Q`, `Proposition4Rate.Q_eq`). Every power is principal. This file proves:
+
+1. the formal exponential: if ‖ℓ_j‖ ≤ C j!/R^j, the coefficients b_n of exp(Σ ℓ_j X^j) satisfy
+   ‖b_n‖ ≤ e^{C/(1 − r/R)} n!/r^n for 0 < r < R (`pexp_bound`), since Σ_{j≤n} ‖a_j‖r^j/j! is submultiplicative under
+   the Cauchy product (`wsum_mul`); and if L(ε) = Σ_{j<N} ℓ_jε^j + O(ε^N) for every N, with ℓ₀ = 0, then
+   exp L(ε) = Σ_{j<N} b_jε^j + O(ε^N) for every N (`exp_asymp`);
+2. Binet's density: F(t) = [(e^{βt} − 1) − β(1 − e^{−t})]/(t(1 − e^{−t})), by slopes at 0 (`E`, `Nn`, `M`, `F`), with
+   F(0) = (β² + β)/2 (`F_zero`), analytic where 1 − e^{−t} ≠ 0 for t ≠ 0, so on |t| < 2π (`differentiableAt_F`,
+   `E_ne_zero`), and ‖F(t)‖ ≤ (‖β‖² + ‖β‖)e^{(‖β‖+2)t} for t > 0 (`norm_F_le`);
+3. Binet's representation: Frullani's integral ∫₀^∞ e^{−κt}(e^{ct} − 1)/t dt = −Log(1 − c/κ) for ‖c‖ < κ, by
+   termwise integration (`frullani`); so I(κ) = ∫₀^∞ e^{−κt}F(t) dt has exp(−(I(κ) − I(κ + 1))) equal to
+   `g_step`'s factor (1 − β/κ)(1 + 1/κ)^β (`step_factor`), I(κ + n) → 0 (`norm_I_le`) and g(κ + n) → 1
+   (`g_tendsto`), and g(κ) = exp(−I(κ)) for real κ > ‖β‖ + 2 (`g_eq`). No branch of the logarithm of g enters;
+4. step (iv): with H(τ) = e^{−τ/2}F(τ) and H_m its Taylor coefficients at 0, I(κ(ε)) is the Laplace integral of H in
+   2ε (`I_kap`), so Watson's lemma gives −I(κ(ε)) = Σ_{j<N} ℓ_jε^j + O(ε^N) with ℓ₀ = 0 and
+   ℓ_{m+1} = −2^{m+1}m! H_m (`L_asymp`). Hence Q(ε) = Σ_{j<N} b_jε^j + O(ε^N) for every N, with b the formal
+   exponential of ℓ (`Q_asymp`), b₀ = 1 and b₁ = −β(β + 1) (`bcoef_zero`, `bcoef_one`), and for every 0 < r < π a D
+   with ‖b_j‖ ≤ D j!/r^j (`bcoef_bound`), from Cauchy's estimate for H on the circle of radius r + π < 2π
+   (`norm_ell_le`). `binet` states the four together;
+5. controls, false statements proved false: b₁ = −β(β + 1)/2, the 1/κ coefficient of g read as the ε coefficient
+   (`control_b1`, at β = i); Frullani's integral equal to Log(1 − c/κ) (`control_frullani_sign`, at c = 1, κ = 2);
+   the step of I without the term β(1 − e^{−t}) of F, exp(−(I(κ) − I(κ + 1))) = 1 − β/κ (`control_step_term`, at
+   β = 1, κ = 4); F analytic at 2πi (`control_F_analytic`, at β = i, where E(2πi) = 0 and M(2πi) ≠ 0).
+
+Not proved here: step (v), and that π is the exact radius of the Borel transform Σ b_jτ^j/j! (the bound gives at
+least π).
 -/
 
 open Complex Filter Topology Set MeasureTheory Asymptotics
@@ -697,5 +723,265 @@ theorem g_eq {β : ℂ} (hβ : β.im ≠ 0) {κ : ℝ} (hκ : ‖β‖ + 2 < κ)
   calc Proposition4Rate.g β κ = Proposition4Rate.g β κ * Complex.exp (I β κ) * Complex.exp (-I β κ) := by
         rw [mul_assoc, ← Complex.exp_add, add_neg_cancel, Complex.exp_zero, mul_one]
     _ = Complex.exp (-I β κ) := by rw [hr1', one_mul]
+
+
+/-! ## 5. Watson's lemma, the series of the prefactor and its Gevrey bound -/
+
+lemma hasFPowerSeriesOnBall_H (β : ℂ) {R : NNReal} (hR0 : 0 < R) (hR : (R : ℝ) < 2 * Real.pi) :
+    HasFPowerSeriesOnBall (H β) (cauchyPowerSeries (H β) 0 R) 0 R :=
+  (differentiableOn_H β hR).hasFPowerSeriesOnBall hR0
+
+/-- H's power series at 0, from Cauchy's integral on the unit circle. -/
+def hser (β : ℂ) : FormalMultilinearSeries ℂ ℂ ℂ := cauchyPowerSeries (H β) 0 1
+
+lemma hasFPowerSeriesAt_H (β : ℂ) : HasFPowerSeriesAt (H β) (hser β) 0 := by
+  have h := (hasFPowerSeriesOnBall_H β (R := 1) one_pos
+    (by rw [NNReal.coe_one]; linarith [Real.pi_gt_three])).hasFPowerSeriesAt
+  rwa [NNReal.coe_one] at h
+
+/-- The coefficients of −I(κ(ε)) in ε: ℓ₀ = 0 and ℓ_{m+1} = −H_m m! 2^{m+1}. -/
+def ell (β : ℂ) : ℕ → ℂ
+  | 0 => 0
+  | m + 1 => -((hser β).coeff m * (m.factorial : ℂ) * 2 ^ (m + 1))
+
+/-- The coefficients of Q's series: the formal exponential of ℓ. -/
+def bcoef (β : ℂ) : ℕ → ℂ := pexp (ell β)
+
+/-- At κ(ε) = 1/(2ε) + 1/2, I is the Laplace integral of H in the variable 2ε. -/
+lemma I_kap (β : ℂ) (ε : ℝ) :
+    I β (Proposition4Rate.kap ε) = ∫ τ in Ioi (0 : ℝ), Complex.exp (-τ / ((2 * ε : ℝ) : ℂ)) * H β τ := by
+  rw [I]
+  congr 1; funext τ
+  rw [H, ← mul_assoc, ← Complex.exp_add]
+  congr 2
+  simp only [Proposition4Rate.kap]; push_cast; ring_nf
+
+lemma watson_H (β : ℂ) (N : ℕ) :
+    (fun ε : ℝ => (∫ τ in Ioi (0 : ℝ), Complex.exp (-τ / ε) * H β τ) -
+        ∑ m ∈ Finset.range N, (hser β).coeff m * Gamma (m + 1) * (ε : ℂ) ^ ((m : ℂ) + 1))
+      =O[𝓝[>] 0] fun ε : ℝ => ε ^ ((N : ℝ) + 1) := by
+  have hb : 0 < ‖β‖ + 2 := by positivity
+  have hx : ((‖β‖ : ℂ) + 2) ≠ 0 := by exact_mod_cast hb.ne'
+  have hint : IntegrableOn (fun τ : ℝ => Complex.exp (-τ / ((1 / (‖β‖ + 2) : ℝ) : ℂ)) * H β τ) (Ioi 0) := by
+    refine (integrableOn_F (β := β) (κ := ‖β‖ + 2 + 1 / 2) (by linarith)).congr_fun (fun τ _ => ?_)
+      measurableSet_Ioi
+    rw [H, ← mul_assoc, ← Complex.exp_add]
+    push_cast
+    field_simp
+    ring_nf
+  have h := DSS.Proposition4Watson.watson (β := 1) (by simp) (hasFPowerSeriesAt_H β)
+    (G := fun τ : ℝ => H β τ) (fun τ _ => by simp) (by positivity) hint N
+  rw [Complex.one_re] at h
+  exact h
+
+lemma tendsto_two_mul : Tendsto (fun ε : ℝ => 2 * ε) (𝓝[>] 0) (𝓝[>] 0) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+  · have h : Tendsto (fun ε : ℝ => 2 * ε) (𝓝 0) (𝓝 (2 * 0)) := (continuous_const.mul continuous_id).tendsto 0
+    rw [mul_zero] at h
+    exact h.mono_left nhdsWithin_le_nhds
+  · filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact mul_pos two_pos (show (0 : ℝ) < ε from hε)
+
+/-- −I(κ(ε)) = Σ_{j≤N} ℓ_j ε^j + O(ε^{N+1}), by Watson's lemma in 2ε. -/
+lemma L_asymp_succ (β : ℂ) (N : ℕ) :
+    (fun ε : ℝ => -I β (Proposition4Rate.kap ε) - ∑ j ∈ Finset.range (N + 1), ell β j * (ε : ℂ) ^ j)
+      =O[𝓝[>] (0 : ℝ)] fun ε : ℝ => ε ^ (N + 1) := by
+  have hpow : (fun ε : ℝ => (2 * ε) ^ ((N : ℝ) + 1)) =O[𝓝[>] (0 : ℝ)] fun ε : ℝ => ε ^ (N + 1) := by
+    refine IsBigO.of_bound (2 ^ (N + 1)) (Eventually.of_forall fun ε => ?_)
+    rw [show (N : ℝ) + 1 = ((N + 1 : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast, mul_pow, norm_mul,
+      norm_pow 2, Real.norm_two]
+  refine ((watson_H β N).comp_tendsto tendsto_two_mul).trans hpow |>.neg_left.congr'
+    (Eventually.of_forall fun ε => ?_) EventuallyEq.rfl
+  have hs : ∀ m ∈ Finset.range N, (hser β).coeff m * Gamma (m + 1) * (((2 * ε : ℝ) : ℂ)) ^ ((m : ℂ) + 1) =
+      -(ell β (m + 1) * (ε : ℂ) ^ (m + 1)) := by
+    intro m _
+    rw [Complex.Gamma_nat_eq_factorial, show (m : ℂ) + 1 = ((m + 1 : ℕ) : ℂ) by push_cast; ring,
+      Complex.cpow_natCast]
+    simp only [ell]
+    push_cast
+    ring
+  simp only [Function.comp_apply]
+  rw [← I_kap, Finset.sum_congr rfl hs, Finset.sum_neg_distrib, Finset.sum_range_succ']
+  simp only [ell, zero_mul, add_zero]
+  ring
+
+lemma L_asymp (β : ℂ) (N : ℕ) :
+    (fun ε : ℝ => -I β (Proposition4Rate.kap ε) - ∑ j ∈ Finset.range N, ell β j * (ε : ℂ) ^ j)
+      =O[𝓝[>] (0 : ℝ)] fun ε : ℝ => ε ^ N := by
+  cases N with
+  | zero =>
+    have h := L_asymp_succ β 0
+    simp only [zero_add, Finset.sum_range_one, ell, zero_mul, sub_zero] at h
+    simp only [Finset.sum_range_zero, sub_zero]
+    exact h.trans (pow_isBigO_pow (Nat.zero_le 1))
+  | succ N => exact L_asymp_succ β N
+
+/-- Q(ε) = exp(−I(κ(ε))) for 0 < ε < 1/(2‖β‖ + 3), where κ(ε) > ‖β‖ + 2. -/
+lemma Q_eventually {β : ℂ} (hβ : β.im ≠ 0) :
+    (fun ε : ℝ => Proposition4Rate.Q β ε) =ᶠ[𝓝[>] (0 : ℝ)]
+      fun ε => Complex.exp (-I β (Proposition4Rate.kap ε)) := by
+  have h0 : (0 : ℝ) < 1 / (2 * ‖β‖ + 3) := by positivity
+  filter_upwards [Ioo_mem_nhdsGT h0] with ε hε
+  have h1 : 2 * ‖β‖ + 3 < 1 / ε := (lt_one_div (by positivity) hε.1).2 hε.2
+  rw [Proposition4Rate.Q_eq hβ hε.1, g_eq hβ]
+  simp only [Proposition4Rate.kap]
+  linarith
+
+/-- Q(ε) = Σ_{j<N} b_j ε^j + O(ε^N) for every N. -/
+theorem Q_asymp {β : ℂ} (hβ : β.im ≠ 0) (N : ℕ) :
+    (fun ε : ℝ => Proposition4Rate.Q β ε - ∑ j ∈ Finset.range N, bcoef β j * (ε : ℂ) ^ j)
+      =O[𝓝[>] (0 : ℝ)] fun ε : ℝ => ε ^ N := by
+  refine (exp_asymp (L := fun ε => -I β (Proposition4Rate.kap ε)) (ℓ := ell β) rfl (L_asymp β) N).congr'
+    ?_ EventuallyEq.rfl
+  filter_upwards [Q_eventually hβ] with ε hε
+  rw [hε]
+  rfl
+
+lemma bcoef_zero (β : ℂ) : bcoef β 0 = 1 := by
+  simp [bcoef, pexp]
+
+lemma hser_coeff_zero (β : ℂ) : (hser β).coeff 0 = (β ^ 2 + β) / 2 := by
+  have h := (hasFPowerSeriesAt_H β).coeff_zero 1
+  rw [FormalMultilinearSeries.coeff, h, H, F_zero]
+  simp
+
+lemma bcoef_one (β : ℂ) : bcoef β 1 = -(β * (β + 1)) := by
+  simp only [bcoef, pexp, Finset.sum_range_succ, Finset.sum_range_zero, zero_add, pow_zero, pow_one,
+    PowerSeries.coeff_one, PowerSeries.coeff_mk, Nat.factorial, Nat.cast_one, div_one]
+  simp only [ell, hser_coeff_zero]
+  norm_num
+  ring
+
+/-- ‖ℓ_j‖ ≤ C j!/(R/2)^j for 0 < R < 2π, by Cauchy's estimate on the circle of radius R. -/
+lemma norm_ell_le (β : ℂ) {R : NNReal} (hR0 : 0 < R) (hR : (R : ℝ) < 2 * Real.pi) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ j, ‖ell β j‖ ≤ C * j.factorial / ((R : ℝ) / 2) ^ j := by
+  have hRr : (0 : ℝ) < R := hR0
+  have hRne : (R : ℝ) ≠ 0 := hRr.ne'
+  have heq : hser β = cauchyPowerSeries (H β) 0 R :=
+    (hasFPowerSeriesAt_H β).eq_formalMultilinearSeries (hasFPowerSeriesOnBall_H β hR0 hR).hasFPowerSeriesAt
+  set K := max ((2 * Real.pi)⁻¹ * ∫ θ : ℝ in 0..2 * Real.pi, ‖H β (circleMap 0 R θ)‖) 0 with hK
+  have hK0 : 0 ≤ K := le_max_right _ _
+  have hc : ∀ m, ‖(hser β).coeff m‖ ≤ K * ((R : ℝ)⁻¹) ^ m := by
+    intro m
+    rw [← FormalMultilinearSeries.norm_apply_eq_norm_coef, heq]
+    refine (norm_cauchyPowerSeries_le _ _ _ m).trans ?_
+    rw [abs_of_pos hRr]
+    gcongr
+    exact le_max_left _ _
+  refine ⟨K * R, by positivity, fun j => ?_⟩
+  cases j with
+  | zero => simp [ell]; positivity
+  | succ m =>
+    have hf : (m.factorial : ℝ) ≤ ((m + 1).factorial : ℝ) := by
+      exact_mod_cast Nat.factorial_le (Nat.le_succ m)
+    calc ‖ell β (m + 1)‖ = ‖(hser β).coeff m‖ * m.factorial * 2 ^ (m + 1) := by
+          simp [ell, norm_neg, norm_pow]
+      _ ≤ K * ((R : ℝ)⁻¹) ^ m * (m + 1).factorial * 2 ^ (m + 1) := by
+          gcongr
+          · exact hc m
+      _ = K * R * (m + 1).factorial / ((R : ℝ) / 2) ^ (m + 1) := by
+          rw [inv_pow, div_pow]
+          field_simp
+          ring
+
+/-- ‖b_j‖ ≤ D j!/r^j for every 0 < r < π. -/
+theorem bcoef_bound (β : ℂ) {r : ℝ} (hr : 0 < r) (hrπ : r < Real.pi) :
+    ∃ D : ℝ, ∀ j, ‖bcoef β j‖ ≤ D * j.factorial / r ^ j := by
+  set R : NNReal := ⟨r + Real.pi, by positivity⟩
+  have hR0 : 0 < R := by
+    change (0 : ℝ) < r + Real.pi
+    positivity
+  obtain ⟨C, hC, hℓ⟩ := norm_ell_le β hR0 (show r + Real.pi < 2 * Real.pi by linarith)
+  exact ⟨_, pexp_bound hC hr (show r < (r + Real.pi) / 2 by linarith) hℓ⟩
+
+/-- Step (iv): Binet's series of the prefactor, with b₀ = 1, b₁ = −β(β + 1), to every order, and Gevrey
+bounds for every radius below π. -/
+theorem binet {β : ℂ} (hβ : β.im ≠ 0) :
+    bcoef β 0 = 1 ∧ bcoef β 1 = -(β * (β + 1)) ∧
+      (∀ N : ℕ, (fun ε : ℝ => Proposition4Rate.Q β ε - ∑ j ∈ Finset.range N, bcoef β j * (ε : ℂ) ^ j)
+          =O[𝓝[>] (0 : ℝ)] fun ε : ℝ => ε ^ N) ∧
+      ∀ r : ℝ, 0 < r → r < Real.pi → ∃ D : ℝ, ∀ j, ‖bcoef β j‖ ≤ D * j.factorial / r ^ j :=
+  ⟨bcoef_zero β, bcoef_one β, Q_asymp hβ, fun _ hr hrπ => bcoef_bound β hr hrπ⟩
+
+/-! ## 6. Controls: false statements proved false -/
+
+/-- b₁ is not −β(β + 1)/2, the 1/κ coefficient read as the ε coefficient (1/κ = 2ε/(1 + ε)). -/
+theorem control_b1 : ¬ ∀ β : ℂ, β.im ≠ 0 → bcoef β 1 = -(β * (β + 1)) / 2 := by
+  intro h
+  have h1 := h Complex.I (by simp)
+  rw [bcoef_one] at h1
+  have h2 : Complex.I * (Complex.I + 1) = 0 := by linear_combination (-2 : ℂ) * h1
+  have h3 := congrArg Complex.re h2
+  simp at h3
+
+/-- Frullani's integral is −log(1 − c/κ), not log(1 − c/κ) (at c = 1, κ = 2). -/
+theorem control_frullani_sign :
+    ¬ ∀ (c : ℂ) (κ : ℝ), ‖c‖ < κ →
+      ∫ t in Ioi (0 : ℝ), Complex.exp (-(κ : ℂ) * t) * ((Complex.exp (c * t) - 1) / t) =
+        Complex.log (1 - c / κ) := by
+  intro h
+  have h1 := h 1 2 (by norm_num)
+  rw [frullani (by norm_num)] at h1
+  have h2 : Complex.log (1 - 1 / ((2 : ℝ) : ℂ)) = 0 := by linear_combination (-1 / 2 : ℂ) * h1
+  have h3 := congrArg Complex.exp h2
+  rw [Complex.exp_log (by norm_num), Complex.exp_zero] at h3
+  norm_num at h3
+
+/-- The step of I is not exp(−J(β, κ)) = 1 − β/κ alone: the term β(1 − e^{−t}) of F gives the factor
+(1 + 1/κ)^β (at β = 1, κ = 4). -/
+theorem control_step_term :
+    ¬ ∀ (β : ℂ) (κ : ℝ), ‖β‖ + 2 < κ →
+      Complex.exp (-(I β κ - I β (κ + 1))) = 1 - β * ((1 / κ : ℝ) : ℂ) := by
+  intro h
+  have h1 := h 1 4 (by norm_num)
+  rw [step_factor (by norm_num), Complex.cpow_one] at h1
+  norm_num at h1
+
+/-- F is not analytic at 2πi (at β = i): E(2πi) = 0 while M(2πi) ≠ 0, so H's radius at 0 is no more than 2π
+and Q's series has Borel radius no more than π in ε. -/
+theorem control_F_analytic : ¬ AnalyticAt ℂ (F Complex.I) (2 * Real.pi * Complex.I) := by
+  intro h
+  set z₀ : ℂ := 2 * Real.pi * Complex.I with hz₀
+  have hz0 : z₀ ≠ 0 := by simp [hz₀, Real.pi_ne_zero, Complex.I_ne_zero]
+  have hexp : Complex.exp (-z₀) = 1 := by rw [Complex.exp_neg, hz₀, Complex.exp_two_pi_mul_I, inv_one]
+  have hE0 : E z₀ = 0 := by rw [E_of_ne hz0, hexp, sub_self, zero_div]
+  have hIz : Complex.I * z₀ = ((-(2 * Real.pi) : ℝ) : ℂ) := by
+    rw [hz₀]; push_cast; linear_combination (2 * (Real.pi : ℂ)) * Complex.I_sq
+  have hNn : Nn Complex.I z₀ = ((Real.exp (-(2 * Real.pi)) - 1 : ℝ) : ℂ) := by
+    rw [Nn, hexp, sub_self, mul_zero, sub_zero, hIz, ← Complex.ofReal_exp]
+    push_cast; ring
+  have hM0 : M Complex.I z₀ ≠ 0 := by
+    rw [M_of_ne _ hz0, hNn]
+    refine div_ne_zero ?_ (pow_ne_zero 2 hz0)
+    exact_mod_cast (sub_neg.2 (exp_neg_lt_one (by positivity : (0 : ℝ) < 2 * Real.pi))).ne
+  set φ : ℝ → ℂ := fun s => z₀ + s with hφ
+  have hφt : Tendsto φ (𝓝 0) (𝓝 z₀) := by
+    have hc : Continuous φ := by fun_prop
+    simpa [hφ] using hc.tendsto 0
+  have key : ∀ s : ℝ, s ≠ 0 → F Complex.I (φ s) * E (φ s) = M Complex.I (φ s) := by
+    intro s hs
+    have hφ0 : φ s ≠ 0 := fun h0 => by
+      have := congrArg Complex.im h0
+      simp [hφ, hz₀, Real.pi_ne_zero] at this
+    have hEs : E (φ s) ≠ 0 := by
+      rw [E_of_ne hφ0]
+      refine div_ne_zero ?_ hφ0
+      rw [hφ, neg_add, Complex.exp_add, hexp, one_mul, one_sub_exp_ofReal]
+      refine Complex.ofReal_ne_zero.2 (sub_ne_zero.2 fun he => hs ?_)
+      have := Real.exp_eq_one_iff (-s) |>.1 he.symm
+      linarith
+    exact div_mul_cancel₀ _ hEs
+  have hP : Tendsto (fun s : ℝ => F Complex.I (φ s) * E (φ s)) (𝓝[≠] 0) (𝓝 0) := by
+    have hc : ContinuousAt (fun z => F Complex.I z * E z) z₀ :=
+      h.continuousAt.mul (differentiable_E z₀).continuousAt
+    have := (hc.tendsto.comp hφt).mono_left (nhdsWithin_le_nhds (s := ({0}ᶜ : Set ℝ)))
+    simpa [Function.comp_def, hE0] using this
+  have hMt : Tendsto (fun s : ℝ => M Complex.I (φ s)) (𝓝[≠] 0) (𝓝 (M Complex.I z₀)) :=
+    (((differentiable_M Complex.I).continuous.tendsto z₀).comp hφt).mono_left nhdsWithin_le_nhds
+  have hP' : Tendsto (fun s : ℝ => M Complex.I (φ s)) (𝓝[≠] 0) (𝓝 0) := by
+    refine hP.congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    exact key s hs
+  exact hM0 (tendsto_nhds_unique hMt hP')
 
 end DSS.Proposition4Binet
