@@ -41,6 +41,7 @@ import math
 import os
 import sys
 import time
+from decimal import Decimal
 
 import numpy as np
 
@@ -89,20 +90,21 @@ def ray_centre_problem(M, ray):
 
 def g0_problem(M, h, g0=None, rp=None):
     """None if G0's radius is justified by lemma S, else the reason it is not (#1155). G0 = {|u| > g0, ...} is covered by
-    lemma S on D at R+ = rp^2 only if g0 >= 1/(R+ sin 0.4) (the SSH annulus: g0 = 401.2 for R+ = 0.0064), and lemma S holds
+    lemma S on D at R+ = rp^2 only if g0 >= 1/(R+ sin a), a = lemma6b1_cover.G0_ANG (the SSH annulus: g0 = 401.2 for
+    R+ = 0.0064, a = 0.4), and lemma S holds
     at rp in k = 20 powers over a box that contains the cover's own (the centre in force +- h, inside the centre +- 10^-6
     that lemma 6a uses). g0 and rp default to CONF's; the arguments are for the mutations."""
     cf = CONF[M]
     g0 = arb(cf["g0"] if g0 is None else g0)
     rp = cf["rp"] if rp is None else rp
     ctx.prec = 320
-    need = 1 / (arb(rp) ** 2 * la.sin(arb("0.4")))
+    ang = LC.G0_ANG
+    need = 1 / (arb(rp) ** 2 * la.sin(arb(ang)))
     if not (g0 - need).lower() >= 0:
-        return f"G0's radius {g0.str(6)} is below 1 / (R+ sin 0.4) = {need.str(8)} for R+ = {rp}^2"
-    # the radii the two boxes are built with, as exact numbers (.rad().upper()): lemma6_sector_M.xs_of makes
-    # arb(v, arb("1e-6")) and the cover arb(v, arb(h)). Comparing arb(h) with the ball arb("1e-6") is False for
-    # h = "1e-6", which would refuse the default.
-    if not (arb(0, arb(h)).rad().upper() <= arb(0, arb("1e-6")).rad().upper()):
+        return f"G0's radius {g0.str(6)} is below 1 / (R+ sin {ang}) = {need.str(8)} for R+ = {rp}^2"
+    # the half-widths as the decimals given: a box radius is a 30-bit mag rounded up, so decimals 1e-10 apart share one,
+    # and the two mags would call h = 1.0000000001e-6 inside lemma S's 1e-6 (lemma6_sector_M.xs_of: arb(v, arb("1e-6")))
+    if not Decimal(h) <= Decimal("1e-6"):
         return f"the cover's half-width {h} is not inside lemma S's box centre +- 1e-6"
     try:
         S = L6SM.lemma_S_M(M, rp, 20, "1e-6", verbose=False)
@@ -658,7 +660,7 @@ def main():
         if why:
             print(f"G0: FAIL: {why}")
             sys.exit(3)
-        print(f"G0: g0 = {g0} is at least 1 / (R+ sin 0.4), R+ = {CONF[M]['rp']}^2, and lemma S holds at "
+        print(f"G0: g0 = {g0} is at least 1 / (R+ sin {LC.G0_ANG}), R+ = {CONF[M]['rp']}^2, and lemma S holds at "
               f"rp = {opts.get('rp') or CONF[M]['rp']} over the centre +- 1e-6, which contains the cover's box")
         with open(os.path.join(runs_dir(M), "ray.json")) as fh:
             ray = json.load(fh)
