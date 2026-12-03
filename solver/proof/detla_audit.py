@@ -25,6 +25,11 @@ They do not affect validity but they change the numbers, and they differ by plat
 
     --perturb=qr:3   flips the last bit of the first entry of the 3rd np.linalg.qr output (the run's output must then change)
     --drop=numpy.linalg.inv   does not wrap that function (the monitoring pass must then report its sites as unwrapped)
+    --standin=numpy.linalg.qr,numpy.argsort,numpy.linalg.eig,math.acos
+        replaces those functions, for the whole run, by deterministic versions on FLINT at 212 bits (below), so that a logged
+        run on another platform can show whether the sources listed are all there are. Audit only: the stand-ins cover just
+        the uses on the certificates' path (qr of a 2-D array, argsort of a 1-D array, the dominant eigenpair of a positive
+        matrix, acos of a float) and raise on anything else.
 
 Calls whose caller is outside the repository (numpy's own internals) are not logged. Only calls from files of this
 repository are. Operators other than `@` and `**` are IEEE-exact on float64 and are not logged.
@@ -190,13 +195,101 @@ class WrappedUfunc:
         return getattr(self._orig, n)
 
 
-def install(drop=()):
+# ---- stand-ins: deterministic, on FLINT at 212 bits, rounded to float64 by float() (nearest) -------------------------
+
+PREC = 212
+
+
+def _flint():
+    import flint
+    return flint
+
+
+def standin_argsort(a, *args, **kwargs):
+    a = np.asarray(a)
+    if a.ndim != 1 or args or kwargs.get("axis", -1) not in (-1, 0) or np.isnan(a).any():
+        raise NotImplementedError("stand-in argsort: 1-D arrays without NaN only")
+    return np.array(sorted(range(len(a)), key=lambda i: (a[i], i)), dtype=np.intp)       # stable: ties by index
+
+
+def standin_acos(x):
+    fl = _flint()
+    with fl.ctx.workprec(PREC):
+        return float(fl.arb(x).acos())
+
+
+def standin_qr(a, mode="reduced"):
+    """Q, R of a 2-D array by Gram-Schmidt with one reorthogonalization, in acb at 212 bits; R has a positive diagonal"""
+    fl = _flint()
+    a = np.asarray(a)
+    if a.ndim != 2 or mode != "reduced" or a.shape[0] < a.shape[1]:
+        raise NotImplementedError("stand-in qr: reduced mode of a tall or square 2-D array only")
+    m, n = a.shape
+    cplx = np.iscomplexobj(a)
+    with fl.ctx.workprec(PREC):
+        cols = [[fl.acb(complex(a[i, j])) for i in range(m)] for j in range(n)]
+        Q, R = [], [[fl.acb(0)] * n for _ in range(n)]
+        for j in range(n):
+            v = list(cols[j])
+            for _ in range(2):
+                for i, q in enumerate(Q):
+                    h = sum((q[k].conjugate() * v[k] for k in range(m)), fl.acb(0))
+                    R[i][j] = R[i][j] + h
+                    v = [v[k] - h * q[k] for k in range(m)]
+            nrm = sum((x.real * x.real + x.imag * x.imag for x in v), fl.arb(0)).sqrt()
+            if not nrm > fl.arb("1e-150"):
+                raise ValueError("stand-in qr: a column is numerically dependent on the earlier ones")
+            R[j][j] = fl.acb(nrm)
+            Q.append([x / nrm for x in v])
+        def out(z):
+            return complex(z.real.mid()) if False else complex(float(z.real), float(z.imag))
+        Qn = np.array([[out(Q[j][i]) for j in range(n)] for i in range(m)])
+        Rn = np.array([[out(R[i][j]) for j in range(n)] for i in range(n)])
+    return (Qn, Rn) if cplx else (Qn.real.copy(), Rn.real.copy())
+
+
+def standin_eig(a):
+    """the dominant eigenpair of a matrix with positive entries (Perron): power iteration in arb at 212 bits until the
+    unit-norm vector moves by less than 1e-45. Returns (values, vectors) with the pair in column 0 and zeros elsewhere, which
+    is all the callers read (argmax of the real parts, then that column)."""
+    fl = _flint()
+    a = np.asarray(a)
+    if a.ndim != 2 or a.shape[0] != a.shape[1] or not (a > 0).all() or np.iscomplexobj(a):
+        raise NotImplementedError("stand-in eig: a real square matrix with positive entries only")
+    n = a.shape[0]
+    with fl.ctx.workprec(PREC):
+        L = fl.arb_mat([[fl.arb(float(a[i, j])) for j in range(n)] for i in range(n)])
+        v = fl.arb_mat([[fl.arb(1)] for _ in range(n)])
+        for it in range(200000):
+            w = L * v
+            nrm = sum((w[i, 0] * w[i, 0] for i in range(n)), fl.arb(0)).sqrt()
+            w = fl.arb_mat([[fl.arb((w[i, 0] / nrm).mid())] for i in range(n)])      # midpoints: the radii would grow
+            d = max(float(abs(w[i, 0] - v[i, 0]).mid()) for i in range(n))
+            v = w
+            if d < 1e-45:
+                break
+        else:
+            raise ValueError("stand-in eig: no convergence")
+        Lv = L * v
+        lam = sum((v[i, 0] * Lv[i, 0] for i in range(n)), fl.arb(0))
+        vals = np.zeros(n); vecs = np.zeros((n, n))
+        vals[0] = float(lam)
+        for i in range(n):
+            vecs[i, 0] = float(v[i, 0])
+    return vals, vecs
+
+
+STANDINS = {"numpy.argsort": standin_argsort, "math.acos": standin_acos, "numpy.linalg.qr": standin_qr,
+            "numpy.linalg.eig": standin_eig}
+
+
+def install(drop=(), standin=()):
     done = []
 
     def put(mod, attr, name):
         if name in drop or not hasattr(mod, attr):
             return
-        o = getattr(mod, attr)
+        o = STANDINS[name] if name in standin else getattr(mod, attr)
         if isinstance(o, np.ufunc):
             w = WrappedUfunc(o, name)
         elif callable(o):
@@ -351,7 +444,7 @@ def write_reports(prefix):
 
 
 def run(argv):
-    prefix, drop, perturb = "detla_audit", [], None
+    prefix, drop, perturb, standin = "detla_audit", [], None, []
     i = 0
     while i < len(argv) and argv[i] != "--":
         a = argv[i]
@@ -359,6 +452,11 @@ def run(argv):
             prefix = a[6:]
         elif a.startswith("--drop="):
             drop.append(a[7:])
+        elif a.startswith("--standin="):
+            standin = [x for x in a[10:].split(",") if x]
+            for x in standin:
+                if x not in STANDINS:
+                    raise SystemExit(f"no stand-in for {x}; have {sorted(STANDINS)}")
         elif a.startswith("--perturb="):
             n, k = a[10:].split(":")
             perturb = (n, int(k))
@@ -369,7 +467,7 @@ def run(argv):
     if not script:
         raise SystemExit(__doc__)
     LOG.perturb = perturb
-    wrapped = install(drop)
+    wrapped = install(drop, standin)
     tool = start_monitor()
     sys.argv = script
     sys.path.insert(0, os.path.dirname(os.path.abspath(script[0])))
@@ -521,6 +619,15 @@ def selftest():
     rpi, opi = go("pi", "--perturb=inv:1")
     srcs = compare(os.path.join(tmp, "a.log.tsv"), os.path.join(tmp, "pi.log.tsv"), open(os.devnull, "w"))
     check("a planted difference in one inverse is found as the only source", [s[0][1] for s in srcs] == ["numpy.linalg.inv"])
+    rs1, os1 = go("s1", "--standin=numpy.linalg.qr")
+    rs2, os2 = go("s2", "--standin=numpy.linalg.qr")
+    check("a run with the qr stand-in works and is reproducible", rs1.returncode == 0 and rs2.returncode == 0
+          and open(os.path.join(tmp, "s1.log.tsv")).read() == open(os.path.join(tmp, "s2.log.tsv")).read())
+    srcs = compare(os.path.join(tmp, "a.log.tsv"), os.path.join(tmp, "s1.log.tsv"), open(os.devnull, "w"))
+    check("the stand-in's QR is a different function from numpy's (it is a source against the plain run)",
+          [x[0][1] for x in srcs] == ["numpy.linalg.qr"])
+    rbad = subprocess.run([sys.executable, me, "--standin=numpy.linalg.cholesky", "--", prog, "x"], capture_output=True, text=True)
+    check("an unknown stand-in is refused", rbad.returncode != 0)
     rd, od = go("d", "--drop=numpy.linalg.inv")
     unw = open(os.path.join(tmp, "d.unwrapped.tsv")).read()
     check("a dropped wrapper is reported unwrapped by the monitoring", "numpy.linalg.inv" in unw)
