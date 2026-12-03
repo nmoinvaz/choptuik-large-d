@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
 """No call site of a function that la.py replaces is left in the certified code (#1159, step 3, criterion L6).
 
-Scans the import closure of the certificate entry scripts for the calls that la.py dispatches: a ball's `.sin()`, `.cos()`,
-`.exp()`; `np.linalg.qr`, `norm`, `inv`, `solve`, `eig`; `np.argsort`; `math.acos`; and the `@` operator. Every hit outside
-EXEMPT is an error (exit 1). A series `exp` whose constant term is the literal 0 is allowed (its result does not call a
-transcendental of a ball). `la.py` and `detla.py` hold the replacements and are not scanned.
+Scans the import closure of the certificate entry scripts (ENTRIES) for every call or reference to a function whose result
+depends on the platform: LAPACK, BLAS and numpy ufuncs (`np.linalg.*`, `np.dot`, `np.exp`, ...), libm (`math.exp`, ...), FLINT's
+transcendentals of a ball (`.sin()`, `.cos()`, `.exp()`, `.log()`, `.gamma()`, `.hypgeom_u()`, ...), the `@` operator, a float
+`**` (libm pow), a ball `**` with a non-literal exponent, and the ways to reach a function without writing its name (an
+import alias, `from numpy.linalg import qr`, `getattr`, a bare reference `f = x.exp`). The lists of numpy and math names that
+are allowed fail closed: a name not on them is a site. Every site outside EXEMPT is an error (exit 1). A series `exp` whose
+constant term is the literal 0 is allowed (its result does not call a transcendental of a ball). `la.py` and `detla.py` hold
+the replacements and are not scanned.
+
+What it cannot see: a `**` between two plain names (z ** z, R ** j) has no visible types, and a ball method called through a
+name it does not know (a wrapper). A script outside the closure of ENTRIES is not scanned; the scripts with a main that are
+outside it are listed in the output, and the claim of #1159 is for the certificates run by the ENTRIES only.
 
     python3 check_la_sites.py              exit 0 if no site is left, 1 with the sites listed
-    python3 check_la_sites.py --selftest   a planted site is found, a planted exemption is accepted, and every exemption still
-                                           matches a real site (a stale exemption fails)
+    python3 check_la_sites.py --selftest   a planted site of every kind is found, a planted exemption is accepted, and every
+                                           exemption still matches a real site (a stale exemption fails)
 """
 import ast
 import os
@@ -18,26 +26,86 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ENTRIES = ["certify_M2.py", "certify_M.py", "lemma6b1_cover_M.py", "lemma6_jump_M.py", "lemma6_sector_M.py", "start_cover_M2.py",
            "theorem_A_sets_M.py", "fixed_point_M.py", "lemma6b1_cover.py", "krawczyk.py"]
 SKIP_FILES = {"la.py", "detla.py"}
-# (file, function) -> why the site stays on numpy. A whole file: function None.
+# Why a site stays as it is. A key is (file, function, kind), (file, function) or (file, None) for a whole file; the narrowest
+# key that fits is used. Each reason says what the site feeds and, where the claim of #1159 does not reach it, says so.
 EXEMPT = {
+    # prints only
     ("certify_M.py", "plan"): "prints the block structure of Dg (numerics, not rigorous); writes no file",
     ("certify_M2.py", "diag1"): "prints the radii of Y Dgt(X) of a first-order run; writes no file",
     ("krawczyk.py", "budget"): "the double-precision dry run (not rigorous): prints only",
     ("krawczyk.py", "mock"): "the double-precision mock Krawczyk test (not rigorous): prints only",
-    ("pm_dryrun.py", None): "the double-precision dry run of the path: prints only",
-    ("lemma6b1_estimate_M.py", None): "an estimate of the 6b1 geometry: prints only",
-    ("fixed_point_M_b.py", None): "the second implementation of the start-value lemma: independent of the first by design "
-                                  "(AGENTS.md), so it shares no code with it, la.py and detla.py included; it writes checks, "
-                                  "not certificate data",
-    ("lin_check.py", None): "the exact reference of a check (the linear Stokes normalization): arguments of radius 1e-77 at most; "
-                            "an independent check",
-    ("krawczyk.py", "normalization"): "the exact linear normalization used as the reference of a check; not a certificate output",
-    ("lemma6_sweep.py", None): "an exploratory tube sweep that does not finish (its docstring says so): writes no certificate",
+    ("pm_dryrun.py", None): "the double-precision dry run of the path: prints only; read by krawczyk.py (budget, mock) and by "
+                            "certify_M1.py (its dry-run command)",
+    ("lemma6b1_estimate_M.py", None): "a double-precision estimate of the 6b1 geometry: prints only; read lazily by "
+                                      "lemma6b1_cover_M.py in c1check and probe",
+    ("lemma6b1_cover_M.py", "c1check"): "planted-truth control in double precision, NOT rigorous (its docstring): prints its verdict, "
+                                        "with tol = 1e-11 far above the ulp noise of the platform",
+    ("lemma6b1_cover_M.py", "probe"): "NOT rigorous (its docstring): prints how discs of the design certify, to choose radii and "
+                                      "orders; the stored design table is what the certificate uses",
+    ("lemma6_jump_M.py", "pilot_state", "np.exp"): "the --pilot option: a double-precision start state, labelled PILOT (not "
+                                                    "rigorous) in its output",
+    ("fixed_point_M.py", "r0_inner_np"): "the double-precision solver's start radius, formatted to 4 digits (:.4f) in the table "
+                                         "rows before it is used; an ulp of the platform changes the string only on a rounding "
+                                         "boundary",
+    ("lemma6_sweep.py", "sweep"): "an exploratory tube sweep that does not finish (its docstring says so): writes no certificate; "
+                                  "lemma6b1_cover.py takes only start_box from this file, which has no site",
     ("lemma6_usys.py", "selftest"): "a self-test with random points: prints its verdict",
+    # random test points of self-checks and the mutation branch of a control
+    ("certify_M2_lohner.py", "check_secondvar", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
+    ("certify_M2_lohner.py", "check_H_series", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
+    ("certify_M2_lohner.py", "check_W_step", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
+    ("certify_M_sys.py", "selftest", "np.random.default_rng"): "self-check at seeded random points: prints its verdict",
+    ("certify_M.py", "krawczyk_test", "np.linalg.svd"): "sets the width of the `widen` mutation control only (a control that must "
+                                                        "fail, not a result)",
+    ("certify_M2.py", "krawczyk2_test", "np.linalg.svd"): "sets the width of the `widen` mutation control only (a control that "
+                                                          "must fail, not a result)",
+    # NOT covered by the claim of #1159: they reach certificate output, but only from scripts that no ENTRY runs
+    ("fixed_point_M_b.py", None): "the second implementation of the start-value lemma, independent of the first by design "
+                                  "(AGENTS.md): it shares no code with it, la.py and detla.py included. It IS read by "
+                                  "start_cover_lemmas_M.py (the start cover compares the two), so its balls (.cos, .exp, "
+                                  ".hypgeom_u, a ball **) are NOT bit-checked yet: step 5 (a rerun of start_cover_M2.py on "
+                                  "three machines) decides",
+    ("lin_check.py", None): "read by validated_int.py (kappa, jump_ball, H_enclosure) and certify_M1.py. jump_exact takes the "
+                            "exp of a ball of the Lohner box width and acb ** acb, gamma and hypgeom_u: NOT bit-checked. Those "
+                            "callers (krawczyk_assemble, lemma6_path.py, main_krawczyk) are outside the closure of ENTRIES, so "
+                            "none of the certificates run by ENTRIES passes here",
+    ("krawczyk.py", "normalization"): "printed by krawczyk.py's own main; also called by validated_int.krawczyk_assemble, which "
+                                      "puts N into K and the verdict (lemma6_path.py, main_krawczyk: outside the closure of "
+                                      "ENTRIES). Its arb gamma, hypgeom_u, ** and exp at radius about 1e-96 are NOT bit-checked "
+                                      "(flint_probe.py --tiny measures them)",
+    ("validated_int.py", "kappa", "ball ** x"): "complex power of a ball in kappa: reached from krawczyk_assemble and H_enclosure, "
+                                                "outside the closure of ENTRIES; NOT bit-checked",
+    ("validated_int.py", "jump_ball", "ball ** x"): "complex power of a ball in jump_ball (lemma6_path.py, main_krawczyk): outside "
+                                                    "the closure of ENTRIES; NOT bit-checked",
+    ("certify_M_lohner.py", "numerics_run", "** with a float exponent"):
+        "the step size of the midpoint-only Taylor run that chooses the box centre p^ (any centre is allowed; the test is what is "
+        "rigorous) takes a libm pow of a float. Run by certify_M.py (M = 3, 5), which the audit did not run: NOT bit-checked, step 5 "
+        "decides whether the centre is the same on three machines",
 }
-BALL = {"sin", "cos", "exp"}
-NP_LINALG = {"qr", "norm", "inv", "solve", "eig"}
-SAFE_BASES = {"la", "np", "numpy", "math", "cmath", "mp", "mpmath", "sp", "sympy", "scipy"}
+# What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
+# fail closed: an operation not named is reported). The names below are operations whose result is the same on every
+# platform: constants, shape and indexing operations, comparisons, rounding to an integer, one correctly rounded IEEE
+# operation per element. Sums, products and dot products over an array are not on the list (their order of evaluation is a
+# platform choice), nor are the transcendentals. sqrt is on the list: IEEE 754 requires it correctly rounded, and the hardware
+# instruction of every platform here (x86-64 and arm64) does it.
+NP_OK = {"array", "asarray", "zeros", "ones", "eye", "arange", "empty", "full", "copy", "pi", "e", "inf", "nan", "isnan", "isfinite",
+         "isinf", "isclose", "allclose", "abs", "absolute", "conj", "conjugate", "real", "imag", "round", "around", "floor", "ceil",
+         "max", "min", "maximum", "minimum", "argmax", "argmin", "ix_", "where", "concatenate", "hstack", "vstack", "stack",
+         "float64", "complex128", "uint64", "int64", "intp", "iscomplexobj", "isrealobj", "set_printoptions", "nan_to_num", "ndarray",
+         "diag", "sort", "reshape", "transpose", "shape", "ndim", "size", "any", "all", "logical_and", "logical_or", "nonzero",
+         "flatnonzero", "sign", "take", "sqrt"}
+MATH_OK = {"pi", "e", "tau", "inf", "nan", "ceil", "floor", "fabs", "isfinite", "isnan", "isinf", "copysign", "ldexp", "frexp",
+           "trunc", "isclose", "gcd", "comb", "factorial", "fsum", "sqrt"}
+# a ball (arb, acb, series), mpmath-free method whose result depends on FLINT's evaluation of a transcendental of a ball
+TRANSC = {"sin", "cos", "tan", "cot", "sec", "csc", "sin_pi", "cos_pi", "tan_pi", "cot_pi", "sin_cos", "sinc", "exp", "expm1",
+          "exp_pi_i", "log", "log1p", "log_gamma", "atan", "asin", "acos", "atan2", "sinh", "cosh", "tanh", "coth", "asinh", "acosh",
+          "atanh", "gamma", "lgamma", "rgamma", "digamma", "zeta", "polylog", "erf", "erfc", "erfi", "ei", "ci", "si", "li",
+          "hypgeom", "hypgeom_u", "hypgeom_1f1", "hypgeom_2f1", "hypgeom_0f1", "bessel_j", "bessel_y", "bessel_i", "bessel_k",
+          "airy", "legendre_p", "legendre_q", "pow", "root", "agm", "elliptic_k", "elliptic_e", "lambertw", "dot", "matmul",
+          "einsum", "tensordot", "inner", "vdot"}
+# modules whose functions are the replacements or are deterministic by construction
+SAFE_ROOTS = {"la", "detla", "mp", "mpmath", "sympy", "sp"}
+NP_ROOTS, MATH_ROOTS, OTHER_ROOTS = {"numpy"}, {"math"}, {"cmath", "scipy"}
 
 
 def closure(entries):
@@ -58,34 +126,124 @@ def closure(entries):
     return files
 
 
+def aliases(tree):
+    """(alias -> module root of every `import X [as Y]`, the import statements that are sites in themselves)"""
+    amap, bad = {}, []
+    roots = NP_ROOTS | MATH_ROOTS | OTHER_ROOTS | {"operator", "importlib"}
+    for nd in ast.walk(tree):
+        if isinstance(nd, ast.Import):
+            for al in nd.names:
+                root = al.name.split(".")[0]
+                amap[al.asname or root] = root
+                if root in roots and (("." in al.name) or root in ("operator", "importlib")):
+                    bad.append((nd.lineno, "import " + al.name))
+        elif isinstance(nd, ast.ImportFrom) and nd.module and nd.level == 0 and nd.module.split(".")[0] in roots:
+            root = nd.module.split(".")[0]
+            for al in nd.names:
+                ok = (nd.module == "numpy" and al.name in NP_OK) or (nd.module == "math" and al.name in MATH_OK)
+                if not ok:
+                    bad.append((nd.lineno, f"from {nd.module} import {al.name}"))
+    return amap, bad
+
+
+def chain(node):
+    """(root name, [attributes]) of a.b.c, or None when the chain does not end in a plain name"""
+    attrs = []
+    while isinstance(node, ast.Attribute):
+        attrs.append(node.attr)
+        node = node.value
+    return (node.id, attrs[::-1]) if isinstance(node, ast.Name) and attrs else None
+
+
+def float_evident(node):
+    """a float literal or a float() call in the expression, outside a Fraction(...) (exact): a hint that a Python float, not a
+    ball or a rational, is raised"""
+    if isinstance(node, ast.Constant):
+        return isinstance(node.value, float)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        if node.func.id == "Fraction":
+            return False
+        if node.func.id == "float":
+            return True
+    return any(float_evident(c) for c in ast.iter_child_nodes(node))
+
+
+def pow_kind(base, exp):
+    """the kind of a `**` that can call a platform's pow or a transcendental of a ball, or None. Not decided by syntax: a `**`
+    between two plain names (z ** z, R ** j), whose types are not visible."""
+    if isinstance(base, ast.Constant) and not isinstance(base.value, bool) and (
+            base.value in (-1, 2, 4, 8, 0.5, 0.25) or base.value in (2.0, 4.0, 8.0)) and not float_evident(exp):
+        return None                                       # a power of two or -1 to an integer power is exact
+    if float_evident(exp):
+        return "** with a float exponent"
+    if float_evident(base):
+        return "float ** x"
+    is_int = isinstance(exp, ast.Constant) and isinstance(exp.value, int) or (
+        isinstance(exp, ast.UnaryOp) and isinstance(exp.operand, ast.Constant) and isinstance(exp.operand.value, int))
+    if isinstance(base, ast.Call) and getattr(base.func, "id", "") in ("acb", "arb") and not is_int:
+        return "ball ** x"
+    return None
+
+
 def sites(tree):
-    """(line, function, kind, snippet) of every dispatched call in a module"""
-    out = []
+    """(line, function, kind, snippet) of every site in a module: a call or a reference to a function that la.py replaces or
+    whose result is not the same on every platform"""
+    amap, bad_imports = aliases(tree)
+    out = [(ln, "<module>", k, k) for ln, k in bad_imports]
+
+    def series0(v):
+        return (isinstance(v, ast.Call) and getattr(v.func, "id", "") == "acb_series" and v.args
+                and isinstance(v.args[0], ast.List) and v.args[0].elts and isinstance(v.args[0].elts[0], ast.Constant)
+                and v.args[0].elts[0].value == 0)
+
+    def classify_chain(root, attrs):
+        mod = amap.get(root)
+        if mod in NP_ROOTS:
+            return ("np." + ".".join(attrs)) if attrs[0] not in NP_OK else None
+        if mod in MATH_ROOTS:
+            return ("math." + ".".join(attrs)) if attrs[0] not in MATH_OK else None
+        if mod in OTHER_ROOTS or mod in ("operator", "importlib"):
+            return mod + "." + ".".join(attrs)
+        if root in SAFE_ROOTS:
+            return None
+        if attrs[-1] in TRANSC:
+            return "." + attrs[-1]
+        return None
 
     def walk(node, func):
         for ch in ast.iter_child_nodes(node):
             f = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else func
-            kind = None
-            if isinstance(ch, ast.Call) and isinstance(ch.func, ast.Attribute):
-                a, v = ch.func.attr, ch.func.value
-                base = v.id if isinstance(v, ast.Name) else (v.value.id if isinstance(v, ast.Attribute) and isinstance(v.value, ast.Name) else None)
-                if a in BALL and base not in SAFE_BASES:
-                    is_series0 = (isinstance(v, ast.Call) and getattr(v.func, "id", "") == "acb_series" and v.args
-                                  and isinstance(v.args[0], ast.List) and v.args[0].elts
-                                  and isinstance(v.args[0].elts[0], ast.Constant) and v.args[0].elts[0].value == 0)
-                    if not is_series0:
-                        kind = f".{a}()"
-                elif a in NP_LINALG and isinstance(v, ast.Attribute) and v.attr == "linalg":
-                    kind = f"np.linalg.{a}"
-                elif a == "argsort" and base in ("np", "numpy"):
-                    kind = "np.argsort"
-                elif a == "acos" and base == "math":
-                    kind = "math.acos"
+            kind, descend = None, True
+            if isinstance(ch, ast.Attribute) and isinstance(ch.ctx, ast.Load):
+                c = chain(ch)
+                if c:
+                    kind, descend = classify_chain(*c), False
+                elif ch.attr in TRANSC and not series0(ch.value):
+                    kind = "." + ch.attr
             elif isinstance(ch, ast.BinOp) and isinstance(ch.op, ast.MatMult):
                 kind = "@"
+            elif isinstance(ch, ast.AugAssign) and isinstance(ch.op, ast.MatMult):
+                kind = "@="
+            elif isinstance(ch, ast.BinOp) and isinstance(ch.op, ast.Pow):
+                kind = pow_kind(ch.left, ch.right)
+            elif isinstance(ch, ast.AugAssign) and isinstance(ch.op, ast.Pow):
+                kind = pow_kind(ch.target, ch.value)
+            elif isinstance(ch, ast.Call) and isinstance(ch.func, ast.Name):
+                n = ch.func.id
+                if n in ("eval", "exec", "__import__", "compile", "pow"):
+                    kind = n + "()"
+                elif n in ("getattr", "hasattr") and len(ch.args) >= 2:
+                    a1 = ch.args[1]
+                    if not (isinstance(a1, ast.Constant) and isinstance(a1.value, str)):
+                        kind = n + " with a computed name"
+                    elif a1.value in TRANSC:
+                        kind = f'{n} of "{a1.value}"'
             if kind:
                 out.append((ch.lineno, func or "<module>", kind, ast.unparse(ch)[:70]))
-            walk(ch, f)
+            if descend:
+                walk(ch, f)
+            elif isinstance(ch, ast.Attribute):
+                pass
 
     walk(tree, None)
     return out
@@ -101,14 +259,26 @@ def scan(files):
 
 
 def classify(hits):
+    """(sites outside EXEMPT, the EXEMPT keys that were used); the narrowest key that fits is used"""
     bad, exempt_used = [], set()
     for base, line, func, kind, snip in hits:
-        key = (base, func) if (base, func) in EXEMPT else ((base, None) if (base, None) in EXEMPT else None)
+        key = next((k for k in ((base, func, kind), (base, func), (base, None)) if k in EXEMPT), None)
         if key:
             exempt_used.add(key)
         else:
             bad.append((base, line, func, kind, snip))
     return bad, exempt_used
+
+
+def unscanned(files):
+    """the scripts with a main that are outside the closure of ENTRIES"""
+    out = []
+    for f in sorted(os.listdir(HERE)):
+        if f.endswith(".py") and f not in SKIP_FILES and os.path.join(HERE, f) not in files:
+            src = open(os.path.join(HERE, f), encoding="utf-8").read()
+            if "__name__ == \"__main__\"" in src or "__name__ == '__main__'" in src:
+                out.append(f)
+    return out
 
 
 def main():
@@ -120,9 +290,70 @@ def main():
         print("SITE LEFT: %s:%d in %s: %s  %s" % b)
     for k in sorted(stale, key=str):
         print(f"STALE EXEMPTION: {k} matches no site")
-    print(f"check_la_sites: {len(files)} files, {len(hits)} dispatched calls, {len(hits) - len(bad)} exempt, "
-          f"{len(bad)} left, {len(stale)} stale exemptions")
+    out = unscanned(files)
+    print(f"check_la_sites: {len(files)} files, {len(hits)} sites, {len(hits) - len(bad)} exempt, {len(bad)} left, "
+          f"{len(stale)} stale exemptions; {len(out)} scripts with a main are outside the scan (the claim does not cover them)")
     return 1 if (bad or stale) else 0
+
+
+# one planted violation per kind: (group, label, source). Every one must be found. The groups are those of the independent
+# review of 8656b9ab (comment 7374707002) and a few more.
+PLANTS = [
+    ("1 ball sin, cos, exp", "x.sin()", "def f(x):\n    return x.sin()\n"),
+    ("1 ball sin, cos, exp", "x.cos()", "def f(x):\n    return x.cos()\n"),
+    ("1 ball sin, cos, exp", "x.exp()", "def f(x):\n    return x.exp()\n"),
+    ("2 an alias of numpy or scipy", "import numpy as xp; xp.linalg.inv(A)", "import numpy as xp\ndef f(A):\n    return xp.linalg.inv(A)\n"),
+    ("2 an alias of numpy or scipy", "from numpy.linalg import qr", "from numpy.linalg import qr\n"),
+    ("2 an alias of numpy or scipy", "import numpy.linalg as nl", "import numpy.linalg as nl\ndef f(A):\n    return nl.qr(A)\n"),
+    ("2 an alias of numpy or scipy", "from numpy import linalg", "from numpy import linalg\ndef f(A):\n    return linalg.qr(A)\n"),
+    ("2 an alias of numpy or scipy", "import scipy.linalg as sl", "import scipy.linalg as sl\ndef f(A):\n    return sl.lu_factor(A)\n"),
+    ("2 an alias of numpy or scipy", "from math import exp", "from math import exp\ndef f(x):\n    return exp(x)\n"),
+] + [("3 numpy.linalg", f"np.linalg.{n}", f"import numpy as np\ndef f(A):\n    return np.linalg.{n}(A)\n")
+     for n in ("qr", "norm", "inv", "solve", "eig", "svd", "eigvals", "eigh", "cond", "det", "pinv", "lstsq")] + [
+    ("4 a product", "np.dot", "import numpy as np\ndef f(A):\n    return np.dot(A, A)\n"),
+    ("4 a product", "np.matmul", "import numpy as np\ndef f(A):\n    return np.matmul(A, A)\n"),
+    ("4 a product", "np.einsum", "import numpy as np\ndef f(A):\n    return np.einsum('ij,jk', A, A)\n"),
+    ("4 a product", "A.dot(A)", "def f(A):\n    return A.dot(A)\n"),
+    ("4 a product", "A @ A", "def f(A):\n    return A @ A\n"),
+    ("4 a product", "A @= A", "def f(A):\n    A @= A\n"),
+    ("5 a numpy ufunc", "np.exp", "import numpy as np\ndef f(A):\n    return np.exp(A)\n"),
+    ("5 a numpy ufunc", "np.sin", "import numpy as np\ndef f(A):\n    return np.sin(A)\n"),
+    ("5 a numpy ufunc", "np.power", "import numpy as np\ndef f(A):\n    return np.power(A, 3)\n"),
+    ("5 a numpy ufunc", "np.sum", "import numpy as np\ndef f(A):\n    return np.sum(A)\n"),
+    ("6 libm", "math.exp", "import math\ndef f(x):\n    return math.exp(x)\n"),
+    ("6 libm", "math.log", "import math\ndef f(x):\n    return math.log(x)\n"),
+    ("6 libm", "math.acos", "import math\ndef f(x):\n    return math.acos(x)\n"),
+    ("6 libm", "math.pow", "import math\ndef f(x):\n    return math.pow(x, 0.37)\n"),
+    ("7 a float power", "A ** 0.37", "def f(A):\n    return A ** 0.37\n"),
+    ("7 a float power", "(0.92 * r) ** 2", "def f(r):\n    return (0.92 * r) ** 2\n"),
+    ("7 a float power", "float(x) ** 2", "def f(x):\n    return float(x) ** 2\n"),
+    ("7 a float power", "x **= 0.5", "def f(x):\n    x **= 0.5\n"),
+    ("7 a float power", "pow(a, b)", "def f(a, b):\n    return pow(a, b)\n"),
+    ("8 getattr", 'getattr(x, "cos")()', 'def f(x):\n    return getattr(x, "cos")()\n'),
+    ("8 getattr", "getattr(x, name)()", "def f(x, name):\n    return getattr(x, name)()\n"),
+    ("9 a bare reference", "f = x.exp", "def g(x):\n    f = x.exp\n    return f()\n"),
+    ("9 a bare reference", "f = np.linalg.qr", "import numpy as np\ndef g():\n    f = np.linalg.qr\n    return f\n"),
+    ("9 a bare reference", "f = math.exp", "import math\ndef g():\n    f = math.exp\n    return f\n"),
+    ("10 another ball function", "z.log()", "def f(z):\n    return z.log()\n"),
+    ("10 another ball function", "z.gamma()", "def f(z):\n    return z.gamma()\n"),
+    ("10 another ball function", "x.atan()", "def f(x):\n    return x.atan()\n"),
+    ("10 another ball function", "z.hypgeom_u(a, b)", "def f(z, a, b):\n    return z.hypgeom_u(a, b)\n"),
+    ("11 a ball power", "acb(x) ** acb(y)", "def f(x, y):\n    return acb(x) ** acb(y)\n"),
+    ("11 a ball power", "acb(2) ** (-s)", "def f(s):\n    return acb(2) ** (-s)\n"),
+]
+# what must not be reported: the replacements, exact operations, constants, and the documented limit
+NOT_PLANTS = [
+    ("la.cexp(z)", "def f(z):\n    return la.cexp(z)\n"),
+    ("mp.exp(x) (mpmath is pure Python)", "def f(x):\n    return mp.exp(x)\n"),
+    ("np.array, np.pi, np.abs, np.round", "import numpy as np\ndef f(x):\n    return np.abs(np.round(np.array([x]) * np.pi))\n"),
+    ("math.sqrt, np.sqrt (IEEE 754 correctly rounded)", "import math\nimport numpy as np\ndef f(x):\n    return math.sqrt(x) + np.sqrt(x)\n"),
+    ("a series exp with constant term 0", "def f(c):\n    return acb_series([0, c], prec=3).exp()\n"),
+    ("Fraction(0.9) ** k: exact rational arithmetic", "def f(k):\n    return float(Fraction(0.9) ** k)\n"),
+    ("2.0 ** (-30), (-1) ** i: exact", "def f(i):\n    return 2.0 ** (-30) + (-1) ** i + 2.0 ** (-i)\n"),
+    ("getattr(self, 'hmax', 1.0): a plain attribute", "def f(self):\n    return getattr(self, 'hmax', 1.0)\n"),
+    ("R ** j and z ** z: no visible types (documented limit)", "def f(R, j, z):\n    return R ** j + z ** z\n"),
+    ("a method named like a replacement in la: la.sin(x)", "def f(x):\n    return la.sin(x)\n"),
+]
 
 
 def selftest():
@@ -133,21 +364,29 @@ def selftest():
         ok &= bool(cond)
         print(f"{'ok  ' if cond else 'FAIL'} {name}")
 
-    src = "import numpy as np\ndef f(x, a):\n    y = x.exp()\n    q = np.linalg.qr(a)\n    return a @ a\n"
-    kinds = sorted(k for _, _, k, _ in sites(ast.parse(src)))
-    check("a planted ball exp, np.linalg.qr and @ are found", kinds == [".exp()", "@", "np.linalg.qr"])
-    ok_src = "def f(x):\n    return acb_series([0, x], prec=3).exp() + la.cexp(x) + mp.exp(x)\n"
-    check("a series exp with constant term 0, la.cexp and mpmath are not flagged", not sites(ast.parse(ok_src)))
-    check("a planted site in a certified function is an error, in an exempt one it is not",
-          classify([("validated_int.py", 1, "f", ".exp()", "x")])[0] and not classify([("certify_M.py", 1, "plan", "@", "x")])[0])
+    groups = {}
+    for grp, label, src in PLANTS:
+        groups.setdefault(grp, []).append((label, bool(sites(ast.parse(src)))))
+    for grp, items in groups.items():
+        missed = [lab for lab, found in items if not found]
+        check(f"planted group {grp}: all {len(items)} found" + (f" (missed: {missed})" if missed else ""), not missed)
+    check(f"{len(groups)} groups, {len(PLANTS)} planted violations, all found", all(found for it in groups.values() for _, found in it))
+    wrongly = [lab for lab, src in NOT_PLANTS if sites(ast.parse(src))]
+    check(f"{len(NOT_PLANTS)} things that are not sites are not reported" + (f" (reported: {wrongly})" if wrongly else ""), not wrongly)
+    check("a planted site in a certified function is an error, in an exempt one it is not, and a kind-specific exemption holds only "
+          "for its kind",
+          classify([("validated_int.py", 1, "f", ".exp", "x")])[0] and not classify([("certify_M.py", 1, "plan", "@", "x")])[0]
+          and not classify([("certify_M.py", 1, "krawczyk_test", "np.linalg.svd", "x")])[0]
+          and classify([("certify_M.py", 1, "krawczyk_test", "np.linalg.qr", "x")])[0])
     files = closure(ENTRIES)
     bad, used = classify(scan(files))
     check("the repository has no site left outside the exemptions", not bad)
     check("every exemption matches a real site", not (set(EXEMPT) - used))
-    mutated = dict(files)
     p = os.path.join(HERE, "validated_int.py")
-    mutated[p] = ast.parse(open(p, encoding="utf-8").read() + "\ndef planted(z):\n    return z.exp()\n")
-    check("control: a call added to a certified module is reported", classify(scan(mutated))[0])
+    for what, code in (("a ball exp", "z.exp()"), ("np.linalg.svd", "np.linalg.svd(z)"), ("a float power", "z ** 0.37"), ("getattr", "getattr(z, 'cos')()")):
+        mutated = dict(files)
+        mutated[p] = ast.parse(open(p, encoding="utf-8").read() + f"\ndef planted(z):\n    return {code}\n")
+        check(f"control: {what} added to a certified module is reported", classify(scan(mutated))[0])
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
