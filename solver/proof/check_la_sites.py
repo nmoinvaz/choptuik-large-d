@@ -10,8 +10,9 @@ are allowed fail closed: a name not on them is a site. Every site outside EXEMPT
 constant term is the literal 0 is allowed (its result does not call a transcendental of a ball). `la.py` and `detla.py` hold
 the replacements and are not scanned.
 
-What it cannot see: a `**` between two plain names (z ** z, R ** j) has no visible types, and a ball method called through a
-name it does not know (a wrapper). A script outside the closure of ENTRIES is not scanned; the scripts with a main that are
+What it cannot see: a `**` between two plain names (z ** z, R ** j) has no visible types, the builtin abs of a Python complex
+(libm hypot; its four uses in the closure are tolerance checks: certify_M.py crosscheck, certify_M_sys.py and lemma6_usys_M.py
+selftests, fixed_point_M.py check_series), and a ball method called through a name it does not know (a wrapper). A script outside the closure of ENTRIES is not scanned; the scripts with a main that are
 outside it are listed in the output, and the claim of #1159 is for the certificates run by the ENTRIES only.
 
     python3 check_la_sites.py              exit 0 if no site is left, 1 with the sites listed
