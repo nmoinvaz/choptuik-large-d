@@ -41,6 +41,7 @@ sys.path.insert(0, HERE)
 import fixed_point as FP  # noqa: E402
 from flint import arb, acb, acb_poly, ctx  # noqa: E402
 import la  # noqa: E402
+import math
 
 A_STAR, WF_STAR = FP.A_STAR, FP.WF_STAR
 RP, KW = "0.1", 30                 # lemma S: R+ = RP^2, weight exponent KW
@@ -188,7 +189,7 @@ def lemma_S(rp=RP, k=KW, box="0", verbose=True, mutate=None):
         print(f"  contraction constant <= {float(lip.upper()):.4f}; forcing {float(F.upper()):.3e}; ball rho = "
               f"{float(rho.upper()):.3e}; F + Lip rho = {float(selfmap.upper()):.3e} < rho: {bool(selfmap < rho)}")
         print(f"  => unique fixed point in the ball (y+ on D): {ok}")
-        print(f"  D covers: the real segment 0 < z <= R+/sqrt2 = {Rpf / 2 ** 0.5:.5f} (xi <= {(Rpf / 2 ** 0.5) ** 0.5:.5f}),"
+        print(f"  D covers: the real segment 0 < z <= R+/sqrt2 = {Rpf / math.sqrt(2):.5f} (xi <= {math.sqrt(Rpf / math.sqrt(2)):.5f}),"
               f" and |z| <= R+ sin(3pi/4 - theta) in direction theta = arg z")
     FP.Maj.BOX = False
     return out
@@ -234,7 +235,7 @@ def flat_estimate(S, Z="0.0045", verbose=True):
     lam = weighted_norm(L, wts)
     out = dict(Z=Za, k=k, L=L, wts=wts, lam=lam, comps=comps, a_r=arb(a_r), ok=bool(lam < 1))
     if verbose:
-        print(f"flat estimate on the real segment 0 < z <= Z = {Z} (xi <= {float(Za.mid()) ** 0.5:.5f}), "
+        print(f"flat estimate on the real segment 0 < z <= Z = {Z} (xi <= {math.sqrt(float(Za.mid())):.5f}), "
               f"a_eff = 1/2 - k Z = {float(a_r):.4f}:")
         print("  ||T0|| matrix (rows/cols " + ", ".join(f"{t}{m:+d}" for t, m in comps) + "):")
         for row in L:

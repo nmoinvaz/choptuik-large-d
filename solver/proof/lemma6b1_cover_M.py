@@ -158,7 +158,7 @@ def design(M):
     while True:
         r, n = disc_params(M, rho)
         dl = 0.6 * r
-        ca = 1 - ((0.92 * r) ** 2 - dl ** 2) / (2 * rho * (rho + dl))
+        ca = 1 - ((0.92 * r) * (0.92 * r) - dl * dl) / (2 * rho * (rho + dl))
         amax = la.acos(ca)
         K = math.ceil(pi34 / (1.6 * amax))
         dphi = pi34 / K
@@ -620,7 +620,7 @@ def main():
         for rw in design(M):
             L = 3 * math.pi / 4 * rw["rho"]
             tot += L
-            print(f"row {rw['j']:2d}: |u| = {rw['rho']:8.3f} (|xi| = {rw['rho'] ** -0.5:.4f}), tiles {rw['a']:.2f} < |u| < "
+            print(f"row {rw['j']:2d}: |u| = {rw['rho']:8.3f} (|xi| = {1 / math.sqrt(rw['rho']):.4f}), tiles {rw['a']:.2f} < |u| < "
                   f"{rw['b']:.2f}, disc radius {rw['r']}, n = {rw['n']}, {rw['K'] + 1} discs, tile half-angle "
                   f"{rw['alpha']:.4f}, arc length {L:.0f}")
         print(f"M = {M}: total arc length {tot:.0f}; discs {sum(rw['K'] + 1 for rw in design(M))}")

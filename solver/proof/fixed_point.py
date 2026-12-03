@@ -127,7 +127,7 @@ def setup(A, w, r0, prec=320, N_in=None):
     """formal series (A, w acb, possibly boxes), optimal truncation at |xi| = r0 (or the given N), polynomials in z"""
     ctx.prec = prec
     sa = SeriesArb({1: -acb(0, 1) * A / 2, -1: acb(0, 1) * A / 2}, w, prec=prec)
-    J = int(1 / (2 * float(r0) ** 2)) + 30
+    J = int(1 / (2 * (float(r0) * float(r0)))) + 30
     d, s, g = sa.series(J)
     R = arb(r0) ** 2
     mags = [max(abs(d[j][mu]) for mu in sa.odd) * R ** j for j in range(J)]

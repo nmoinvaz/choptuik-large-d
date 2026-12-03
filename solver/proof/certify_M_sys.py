@@ -338,7 +338,7 @@ def optimal_n(p, M, r0):
     """optimal truncation of the series at |xi| = r0 (smallest term of D over all harmonics); p: list of arb"""
     w = W0() * p[1]
     Fh = profile([acb(x) for x in p], M, acb(1))
-    J = int(1 / (2 * float(r0) ** 2)) + 40
+    J = int(1 / (2 * (float(r0) * float(r0)))) + 40
     d, _, _ = series_generic_M(Fh, acb(w), J, M)
     x2 = arb(r0) ** 2
     odd, _ = harmonics(M)
@@ -379,7 +379,7 @@ def placeholder_start(p, M, r0, phi0, dirs=None, eps_factor=100.0, verbose=False
     n, smallest = optimal_n([arb(x.mid()) for x in p], M, r0)
     xi0, vals, ders = start_series(p, M, r0, phi0, n, dirs)
     e0 = eps_factor * smallest * float(r0)
-    e1 = eps_factor * smallest / float(r0) ** 2
+    e1 = eps_factor * smallest / (float(r0) * float(r0))
     eb0 = acb(arb(0, e0), arb(0, e0))
     eb1 = acb(arb(0, e1), arb(0, e1))
     vals = [v + eb0 for v in vals]

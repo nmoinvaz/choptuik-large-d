@@ -138,7 +138,7 @@ def setup_M(x, M, r0, prec=320, N_in=None, mutate=None):
     ctx.prec = prec
     w = W0() * acb(x[1])
     Fh = fh_from(x, M)
-    J = int(1 / (2 * float(r0) ** 2)) + 30
+    J = int(1 / (2 * (float(r0) * float(r0)))) + 30
     if N_in is not None:
         J = max(J, N_in + 1)
     if mutate == "cdrop":

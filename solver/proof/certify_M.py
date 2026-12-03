@@ -43,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import certify_M_sys as CS  # noqa: E402
 import certify_M_lohner as CL  # noqa: E402
+from fractions import Fraction
 
 DATA = os.path.join(HERE, "data")
 LOGS = os.path.join(HERE, "logs")
@@ -450,8 +451,8 @@ def best_outer(bx, pt=None, lo=1e-6):
     [-h', h']^2 x prod [-w, w]^2 of the run's box. Returns (h', result) or (None, None)."""
     h = float(bx["h"])
     k = 0
-    while 0.9 ** k >= lo:
-        hp = h * 0.9 ** k
+    while float(Fraction(0.9) ** k) >= lo:
+        hp = h * float(Fraction(0.9) ** k)
         r = krawczyk_test(bx, pt, verbose=False, sub=[repr(hp)] + list(bx["w"]))
         if r["ok"]:
             return hp, r

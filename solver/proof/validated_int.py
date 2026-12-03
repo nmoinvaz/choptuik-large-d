@@ -530,7 +530,7 @@ def series_value(A, w, r0, n):
 
 
 def optimal_n(A, w, r0):
-    J = int(1 / (2 * float(r0) ** 2)) + 30
+    J = int(1 / (2 * (float(r0) * float(r0)))) + 30
     d, _, _ = series_generic(acb(A), acb(w), J)
     x2 = arb(r0) ** 2
     mags = [max(abs(d[j][mu]) for mu in ODD) * x2 ** j for j in range(J)]

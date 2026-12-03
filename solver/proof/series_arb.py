@@ -109,4 +109,4 @@ def demo(A="2.5421480475", wf="0.7769940136", r0="0.1", J=80):
 
 if __name__ == "__main__":
     for r0 in ("0.1", "0.08", "0.06"):
-        demo(r0=r0, J=int(1 / (2 * float(r0) ** 2)) + 30)
+        demo(r0=r0, J=int(1 / (2 * (float(r0) * float(r0)))) + 30)

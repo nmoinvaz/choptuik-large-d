@@ -53,6 +53,7 @@ import certify_M_lohner as CL  # noqa: E402
 import certify_M as CM  # noqa: E402
 import certify_M2_lohner as C2  # noqa: E402
 import la  # noqa: E402
+from fractions import Fraction
 
 DATA = os.path.join(HERE, "data")
 LOGS = os.path.join(HERE, "logs")
@@ -397,8 +398,8 @@ def contributions(bx, sub=None, asm=None):
 def best_outer2(bx, lo=1e-6, asm=None):
     h = float(bx["h"])
     k = 0
-    while 0.9 ** k >= lo:
-        hp = h * 0.9 ** k
+    while float(Fraction(0.9) ** k) >= lo:
+        hp = h * float(Fraction(0.9) ** k)
         r = krawczyk2_test(bx, sub=[repr(hp)] + list(bx["w"]), verbose=False, asm=asm)
         if r["ok"]:
             return hp, r
