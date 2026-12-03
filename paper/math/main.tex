@@ -571,7 +571,8 @@ so they cannot cancel. If $|\tau_0| > \pi$, then $R = \pi$ and step (iii) applie
 proved in Lean (\repo{lean/DSS/Proposition4.lean}), as are step (i) (\repo{lean/DSS/Proposition4Euler.lean}), step (ii) to every order in $\eps$
 (\repo{lean/DSS/Proposition4Watson.lean}), step (iii) for $|\tau_0| < \pi$ (\repo{lean/DSS/DarbouxCoeff.lean},
 \repo{lean/DSS/DarbouxH.lean}), the rate
-$O(1/k)$ of step (vi)'s Gamma ratio, with its $1/k$ term $s(1-s)/(4k)$, and step (iv) to $1 + O(\eps)$ (\repo{lean/DSS/Proposition4Rate.lean}).
+$O(1/k)$ of step (vi)'s Gamma ratio, with its $1/k$ term $s(1-s)/(4k)$ (\repo{lean/DSS/Proposition4Rate.lean}), and
+step (iv) to every order in $\eps$, with $|p_j| \le D\,j!/r^j$ for every $r < \pi$ (\repo{lean/DSS/Proposition4Binet.lean}).
 \end{proof}
 
 The prediction is confirmed numerically to order $122$ at $90$ digits (\repo{solver/largeD\_prop4/}): at $x = 0.9$,
@@ -2346,7 +2347,7 @@ Proposition~\ref{prop:1}, Lemma~\ref{lem:B1} & \repo{Proposition1.lean}\newline\
 Proposition~\ref{prop:2} & \repo{Proposition2.lean}\newline\repo{Proposition2Connection.lean}\newline\repo{Proposition2Selection.lean}\newline\repo{Proposition2Gauss.lean} &
 nothing \\
 Proposition~\ref{prop:3} & \repo{Proposition3.lean}\newline\repo{Proposition3Cons.lean}\newline\repo{Proposition3Mean.lean}\newline\repo{Proposition3Orders.lean} & uniformity in $n$; in (iii), the step from a regular solution to bounded terms of its WKB series; the factor of about $40$ in (i) (a numerical integration) \\
-Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean}\newline\repo{DarbouxCoeff.lean}\newline\repo{DarbouxH.lean} & Binet's expansion past $1 + O(\eps)$ (step (iv)) \\
+Proposition~\ref{prop:4}, its closed forms and Lemma~\ref{lem:product} & \repo{Proposition4.lean}\newline\repo{Proposition4Rate.lean}\newline\repo{Proposition4Euler.lean}\newline\repo{Proposition4Watson.lean}\newline\repo{DarbouxCoeff.lean}\newline\repo{DarbouxH.lean}\newline\repo{Proposition4Binet.lean} & step (v): Lemma~\ref{lem:product} applied to the two series of $y$ \\
 Proposition~\ref{prop:5}(i) & \repo{HeatForm.lean}\newline\repo{Lambda2Linear.lean} & the inner system \eqref{eq:inner} \\
 Proposition~\ref{prop:5}(ii) & \repo{Lambda2Linear.lean}\newline\repo{Lambda2Mode.lean} & the leading profile \eqref{eq:f}; the parity of the $P\,X$ terms \\
 $K'(s)$, \eqref{eq:Kprime} & \repo{InnerConstant.lean} & nothing \\
