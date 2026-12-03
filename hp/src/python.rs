@@ -157,16 +157,25 @@ macro_rules! fs_sizes {
     ($me:expr, $mutate:expr, |$c:ident| $body:expr) => {{
         let me: &mut dyn std::any::Any = $me;
         if let Some($c) = me.downcast_mut::<Ctx<4>>() {
+            if $c.tilt.is_some() {
+                return Err("form S does not take the tilted chart: set_tilt(None) first".into());
+            }
             $c.mutate = $mutate;
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
             $c.mutate = 0;
             r.unwrap_or_else(|p| std::panic::resume_unwind(p))
         } else if let Some($c) = me.downcast_mut::<Ctx<6>>() {
+            if $c.tilt.is_some() {
+                return Err("form S does not take the tilted chart: set_tilt(None) first".into());
+            }
             $c.mutate = $mutate;
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
             $c.mutate = 0;
             r.unwrap_or_else(|p| std::panic::resume_unwind(p))
         } else if let Some($c) = me.downcast_mut::<Ctx<8>>() {
+            if $c.tilt.is_some() {
+                return Err("form S does not take the tilted chart: set_tilt(None) first".into());
+            }
             $c.mutate = $mutate;
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| $body));
             $c.mutate = 0;
@@ -667,6 +676,30 @@ impl<const B: usize> Api for Ctx<B> {
         }
         if mutate > model::TILT_MUT_NOCHART {
             return Err(format!("set_tilt: mutate must be 0 or 1, not {mutate}"));
+        }
+        // hp must be dh/dtheta, or the chart is no change of variables and only node x_b's mismatch would show it:
+        // compare with h's spectral derivative on the grid theta_j = pi j / M (period pi, Nyquist term dropped)
+        let h: Vec<f64> = hh.iter().zip(&hl).map(|(a, b)| a + b).collect();
+        let hp: Vec<f64> = qh.iter().zip(&ql).map(|(a, b)| a + b).collect();
+        let tau = std::f64::consts::TAU / m as f64;
+        let modes: Vec<(f64, f64)> = (1..m.div_ceil(2))
+            .map(|k| h.iter().enumerate().fold((0.0, 0.0), |(re, im), (l, v)| {
+                let a = tau * (k * l % m) as f64;
+                (re + v * a.cos(), im - v * a.sin())
+            }))
+            .collect();
+        let (mut err, mut size) = (0.0f64, 0.0f64);
+        for (j, hpj) in hp.iter().enumerate() {
+            let d: f64 = modes.iter().enumerate().map(|(i, (re, im))| {
+                let k = i + 1;
+                let a = tau * (k * j % m) as f64;
+                -4.0 * k as f64 * (re * a.sin() + im * a.cos()) / m as f64
+            }).sum();
+            err = err.max((d - hpj).abs());
+            size = size.max(hpj.abs());
+        }
+        if err > 1e-10 * size {
+            return Err(format!("set_tilt: hp is not dh/dtheta on the grid (max difference {err:e}, max|hp| {size:e})"));
         }
         self.tilt = Some(model::Tilt { xa, xb, h: Fl::<DV, B>::load(&hh, &hl), hp: Fl::<DV, B>::load(&qh, &ql), mutate });
         Ok(())

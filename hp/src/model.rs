@@ -1769,9 +1769,10 @@ impl<const B: usize> Equations<B> for Dss<'_, B> {
         taylor_coeffs(self.0, x0, omega_of(self.0, g[0]), w);
     }
 
-    /// order k alone on jet lanes at rate zero (`taylor_coeffs_at`), every order on any other lane
+    /// order k alone on jet lanes at rate zero (`taylor_coeffs_at`), every order on any other lane and on the tilted
+    /// segment, which has no order-at-a-time form
     fn taylor_coeffs_at<T: Lane>(&self, x0: f64, g: &[T], w: &mut Work<T, B>, k: usize) {
-        if T::NJ > 0 && w.rate == Rate::ZERO {
+        if T::NJ > 0 && w.rate == Rate::ZERO && !self.0.tilt.as_ref().is_some_and(|t| t.covers(x0)) {
             taylor_coeffs_at(self.0, x0, &g[0], w, k);
         } else {
             self.taylor_coeffs(x0, g, w);
