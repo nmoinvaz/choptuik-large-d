@@ -98,8 +98,10 @@ def g0_problem(M, h, g0=None, rp=None):
     need = 1 / (arb(rp) ** 2 * arb("0.4").sin())
     if not (g0 - need).lower() >= 0:
         return f"G0's radius {g0.str(6)} is below 1 / (R+ sin 0.4) = {need.str(8)} for R+ = {rp}^2"
-    hbox = arb("1e-6")
-    if not (arb(h) <= hbox):
+    # the radii the two boxes are built with, as exact numbers (.rad().upper()): lemma6_sector_M.xs_of makes
+    # arb(v, arb("1e-6")) and the cover arb(v, arb(h)). Comparing arb(h) with the ball arb("1e-6") is False for
+    # h = "1e-6", which would refuse the default.
+    if not (arb(0, arb(h)).rad().upper() <= arb(0, arb("1e-6")).rad().upper()):
         return f"the cover's half-width {h} is not inside lemma S's box centre +- 1e-6"
     try:
         S = L6SM.lemma_S_M(M, rp, 20, "1e-6", verbose=False)
