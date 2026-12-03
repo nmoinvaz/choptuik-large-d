@@ -36,6 +36,9 @@ They do not affect validity but they change the numbers, and they differ by plat
         and whose return value differs: that function contains the platform dependence.
     --dump=numpy.argsort,numpy.linalg.norm   writes PREFIX.dump.tsv: for every call of those functions the call's record
         number, function and its arguments as raw bits (float64 arrays as hex words, so that NaN signs and -0.0 show)
+    --standin=certify_M_sys:LegM.xi,certify_M_sys:LegM.__init__
+        repository-level stand-ins: those methods with detla.cexp (a ball exp that is the same on every platform) in place of
+        arb's own, which differs between arm64 and x86-64 for wide balls
     --standin=numpy.linalg.qr,numpy.argsort,numpy.linalg.eig,math.acos
         replaces those functions, for the whole run, by deterministic versions on FLINT at 212 bits (below), so that a logged
         run on another platform can show whether the sources listed are all there are. Audit only: the stand-ins cover just
@@ -396,6 +399,26 @@ def standin_eig(a):
     return vals, vecs
 
 
+def standin_legm_init(self, kind, r0, r1, phi0):
+    """certify_M_sys.LegM.__init__ with detla.cexp for u = exp(i phi0): a ball exp that is the same on every platform"""
+    import detla
+    from flint import acb, arb
+    self.kind, self.r0, self.r1, self.phi0 = kind, arb(r0), arb(r1), arb(phi0)
+    self.u = detla.cexp(acb(0, 1) * self.phi0) if kind == "ray" else acb(1)
+
+
+def standin_legm_xi(self, t):
+    """certify_M_sys.LegM.xi with detla.cexp: the arc's r1 exp(i phi0 (1 - t)) for a ball t, identical on every platform"""
+    import detla
+    from flint import acb
+    if self.kind in ("ray", "real"):
+        return (acb(self.r0) + acb(self.r1 - self.r0) * t) * self.u
+    return acb(self.r1) * detla.cexp(acb(0, 1) * self.phi0 * (1 - t))
+
+
+STANDINS_REPO = {"certify_M_sys:LegM.xi": standin_legm_xi, "certify_M_sys:LegM.__init__": standin_legm_init}
+
+
 STANDINS = {"numpy.argsort": standin_argsort, "math.acos": standin_acos, "numpy.linalg.qr": standin_qr,
             "numpy.linalg.eig": standin_eig}
 
@@ -602,8 +625,8 @@ def run(argv):
         elif a.startswith("--standin="):
             standin = [x for x in a[10:].split(",") if x]
             for x in standin:
-                if x not in STANDINS:
-                    raise SystemExit(f"no stand-in for {x}; have {sorted(STANDINS)}")
+                if x not in STANDINS and x not in STANDINS_REPO:
+                    raise SystemExit(f"no stand-in for {x}; have {sorted(STANDINS) + sorted(STANDINS_REPO)}")
         elif a.startswith("--perturb="):
             n, k = a[10:].split(":")
             perturb = (n, int(k))
@@ -616,7 +639,13 @@ def run(argv):
     LOG.perturb = perturb
     LOG.dump = tuple(dump)
     sys.path.insert(0, os.path.dirname(os.path.abspath(script[0])))
-    wrapped = install(drop, standin)
+    wrapped = install(drop, [x for x in standin if x not in STANDINS_REPO])
+    import importlib
+    for x in standin:                                      # repository-level stand-ins: replace a method of a class
+        if x in STANDINS_REPO:
+            mod, _, attr = x.partition(":")
+            owner, _, last = attr.rpartition(".")
+            setattr(getattr(importlib.import_module(mod), owner), last, STANDINS_REPO[x])
     wrapped += wrap_repo(wrap)
     tool = start_monitor()
     sys.argv = script
