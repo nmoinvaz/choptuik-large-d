@@ -305,3 +305,13 @@ Claim check of the sentence that names the method:
 | Sentence (location) | Source and locator | Verdict |
 |---|---|---|
 | "Solving a recurrence backward for its minimal solution is Miller's method" (FACTORED_HORIZON.md 3.3) | Miller's algorithm as DLMF 3.6(iii), Gautschi 1967 §3 and Olver 1967a §8 describe it: homogeneous, second order, with trial values and a normalization. The form the note uses, an inhomogeneous recurrence with an end condition of zero, is Olver 1967a §3 and Gautschi 1997b (2.14), and Olver 1967a §8 calls it a generalization of Miller's algorithm | PARTIAL: the credit belongs to Olver and Gautschi (LIT_REVIEW.md, addendum of #733, discrepancy 1) |
+
+## Addendum (2026-12-03, issue #349): the quad-double reference
+
+Checked by the runner of #349 (web search, bibliographic records), when the footnotes that SOFTWARE.md,
+notes/SOLVER_HP.md and notes/LARGE_D_WALL.md cite were defined in those files. The other seven entries of those
+footnotes are checked above.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| Y. Hida, X. S. Li, D. H. Bailey, *Algorithms for quad-double precision floating point arithmetic*, Proc. 15th IEEE Symposium on Computer Arithmetic (ARITH-15), 155–162 (2001) | two bibliographic records of the proceedings (bib-bvb.de, cdi_ieee_primary_930115: ARITH-15, 11–17 June 2001, Vail, CO, pages 155–162, IEEE Computer Society; researchr.org HidaLB01), which give the DOI as 10.1109/ARITH.2001.930115; the abstract (a quad-double is an unevaluated sum of four doubles, at least 212 bits) and the earlier working version of 30 October 2000 (NERSC/UNT archive copy) | OK (bibliographic); the proceedings' own pages were not opened, so the page range rests on the records. The footnote does not print the DOI |

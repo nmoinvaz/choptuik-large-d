@@ -163,3 +163,9 @@ at D = 10, 20, 60: 12×, 8.3×, 6.1× per echo) and the profile turns into a pur
 the first at D = 60, and the D = ∞ theory predicts 5.5%. The D = 4 profile is from the f64 solver (39 harmonics, Δ
 within 3×10⁻⁶ of the best value); the others are double-double solutions (`solver/plot_echo.py`, data from
 `solver/echo_data.py`).
+
+[^15]: T. J. Dekker, Numer. Math. 18, 224 (1971), doi:10.1007/BF01397083 (double-length arithmetic from pairs of
+    floating-point numbers, with the exact two-product).
+[^16]: T. Ogita, S. M. Rump and S. Oishi, SIAM J. Sci. Comput. 26, 1955 (2005), doi:10.1137/030601818.
+[^17]: R. E. Wengert, Commun. ACM 7, 463 (1964) (forward-mode automatic differentiation).
+[^20]: Y. Hida, X. S. Li, D. H. Bailey, *Algorithms for quad-double precision floating point arithmetic*, Proc. 15th IEEE Symposium on Computer Arithmetic (ARITH-15), 155–162 (2001).

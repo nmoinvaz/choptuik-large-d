@@ -1536,3 +1536,6 @@ harmonics 5–13 of the centre field on a fit, to D = 259.74, below a fold of it
       ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Where the series is singular" and "Track C";
       [`hp/data/fold_259.csv`](hp/data/fold_259.csv)).
 ```
+
+[^21]: N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM (2002).
+[^22]: R. S. Dembo, S. C. Eisenstat and T. Steihaug, *Inexact Newton methods*, SIAM J. Numer. Anal. 19, 400–408 (1982), doi:10.1137/0719025 *(partly verified: notes/REF_CHECK.md)*.
