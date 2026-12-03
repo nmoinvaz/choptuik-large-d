@@ -738,7 +738,7 @@ def execute(ctx, r, readme):
         return {**res, "verdict": "NOT RUN", "reason": "needs a build (hpkernel or rustkernel): second pass", "deferred": True,
                 "tail": out.strip().split("\n")[-3:]}
     if ctx.pass2 and re.search(r"No module named '?rustkernel", out) and m["rc"] != 0:
-        return {**res, "verdict": "NOT RUN", "reason": "no existing build on this machine has rustkernel (the 5 venvs under ~/Source tried)",
+        return {**res, "verdict": "NOT RUN", "reason": "no existing build on this machine has rustkernel (the existing builds under ~/Source tried)",
                 "tail": out.strip().split("\n")[-3:]}
     judge(r, res, readme, out)
     if res["verdict"] == "FAIL" and r.fix and not r.need:
