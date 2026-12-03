@@ -15,6 +15,10 @@ They do not affect validity but they change the numbers, and they differ by plat
     python3 detla_audit.py compare A.log.tsv B.log.tsv
         a SOURCE is a call (matched by site, function and occurrence) whose input hashes are equal and whose output hashes
         differ; a call with other inputs is downstream of one. Prints the sources in call order and the first differing record.
+    python3 detla_audit.py inventory [--ran=A_box.sites.tsv,...] entry.py ...
+        static inventory of every call to the wrapped numpy/scipy/math/cmath functions, `.dot`, `@` and `**` with a
+        non-integer exponent in the entry scripts and in the solver/proof modules they import (transitively), with the sites
+        the given logged runs exercised marked "ran"; prints TSV: file, line, function, kind, snippet, ran
     python3 detla_audit.py selftest
         the controls of the tool itself: a perturbed run differs, a dropped wrapper is reported unwrapped, a run against
         itself has no source, a planted source is found.
@@ -382,6 +386,65 @@ def run(argv):
     return rc
 
 
+RECEIVERS = {"np", "numpy", "math", "cmath", "sl", "scipy", "linalg", "la", "spl"}
+
+
+def inventory(entries, ran=()):
+    names = set(LIBM_UFUNCS) | set(NP_FUNCS) | set(NP_LINALG) | set(SCIPY_LINALG) | set(MATH_NAMES) | set(CMATH_NAMES)
+    ran_sites = set()
+    for path in ran:
+        for line in open(path):
+            site = line.split("\t")[0]
+            f, ln, _ = site.rsplit(":", 2)
+            ran_sites.add((f, int(ln)))
+    files, todo = {}, [os.path.abspath(e) for e in entries]
+    while todo:
+        f = todo.pop()
+        if f in files or not os.path.exists(f):
+            continue
+        tree = ast.parse(open(f, encoding="utf-8").read())
+        files[f] = tree
+        for nd in ast.walk(tree):
+            mods = []
+            if isinstance(nd, ast.Import):
+                mods = [a.name for a in nd.names]
+            elif isinstance(nd, ast.ImportFrom) and nd.module and nd.level == 0:
+                mods = [nd.module]
+            for m in mods:
+                cand = os.path.join(HERE, m.split(".")[0] + ".py")
+                if os.path.exists(cand):
+                    todo.append(cand)
+    rows = []
+    for f, tree in sorted(files.items()):
+        rel = os.path.relpath(f, REPO)
+        for fn in [t for t in ast.walk(tree) if isinstance(t, (ast.FunctionDef, ast.AsyncFunctionDef))] + [tree]:
+            fname = getattr(fn, "name", "<module>")
+            body = fn.body if fname != "<module>" else [t for t in tree.body if not isinstance(t, (ast.FunctionDef, ast.ClassDef))]
+            for top in body:
+                for nd in ast.walk(top):
+                    if isinstance(nd, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and nd is not top:
+                        continue
+                    kind = None
+                    if isinstance(nd, ast.Call) and isinstance(nd.func, ast.Attribute):
+                        v, a = nd.func.value, nd.func.attr
+                        base = v.value.id if isinstance(v, ast.Attribute) and isinstance(v.value, ast.Name) else (v.id if isinstance(v, ast.Name) else None)
+                        if base in RECEIVERS and a in names:
+                            kind = (f"{base}." + (v.attr + "." if isinstance(v, ast.Attribute) else "") + a)
+                        elif a == "dot" and base not in RECEIVERS:
+                            kind = ".dot"
+                    elif isinstance(nd, ast.BinOp) and isinstance(nd.op, ast.MatMult):
+                        kind = "@"
+                    elif isinstance(nd, ast.BinOp) and isinstance(nd.op, ast.Pow):
+                        e = nd.right
+                        if not (isinstance(e, ast.Constant) and isinstance(e.value, int)):
+                            kind = "**"
+                    elif isinstance(nd, ast.Call) and isinstance(nd.func, ast.Name) and nd.func.id == "pow":
+                        kind = "pow()"
+                    if kind:
+                        rows.append((rel, nd.lineno, fname, kind, ast.unparse(nd)[:70], (rel, nd.lineno) in ran_sites))
+    return sorted(set(rows))
+
+
 def read_log(path):
     return [tuple(l.rstrip("\n").split("\t")) for l in open(path)]
 
@@ -471,6 +534,12 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "compare":
         srcs = compare(sys.argv[2], sys.argv[3])
         sys.exit(0 if not srcs else 4)
+    if len(sys.argv) > 1 and sys.argv[1] == "inventory":
+        args = [a for a in sys.argv[2:] if not a.startswith("--ran=")]
+        ran = [x for a in sys.argv[2:] if a.startswith("--ran=") for x in a[6:].split(",")]
+        for r in inventory(args, ran):
+            print("\t".join(("ran" if x is True else "-" if x is False else str(x)) for x in r))
+        sys.exit(0)
     if len(sys.argv) > 1 and sys.argv[1] == "selftest":
         sys.exit(selftest())
     sys.exit(run(sys.argv[1:]))
