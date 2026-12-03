@@ -161,15 +161,15 @@ it. [PROOF.md](PROOF.md) and the notes in [proof/](proof/) are the full account.
 | Proposition 4 | the late orders of the leading-order series carry the light-cone coefficient as a Stokes multiplier, for about 0.0657 < x < 0.9978 | proved | Euler integral, Watson's lemma, Darboux | — | — | [Proposition 4](#proposition-4-late-orders-of-the-leading-order-series) |
 | Inner linear constant | the inner Weber Stokes constant equals the outer one | proved; checked numerically to 6×10⁻²⁷ | the duplication formula; Borel–Darboux | — | — | [PROOF.md](PROOF.md) 2 |
 | Exact inner modes | the inner growth rates λ = 0 (θ shift) and λ = 1 (time shift) are exact | proved | symmetries | — | — | [PROOF.md](PROOF.md) 2 |
-| Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically (`solver/inner_pert/heat_form.py`, `expand_pert.py`, `rw_map.py`) | symmetry, explicit series, Borel sums that commute with the generator | — | — | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
+| Proposition 5 | the inner problem is an autonomous nonlinear heat equation in s = r²/(2n), and its r² shift is an exact λ = 2 mode | proved; checked symbolically (`solver/inner_pert/heat_form.py`, `solver/inner_pert/expand_pert.py`, `solver/inner_pert/rw_map.py`) | symmetry, explicit series, Borel sums that commute with the generator | — | — | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
 | γ∞ = 1/2 | the critical exponent's limit | conditional on Conjecture 1 and one unstable mode | Proposition 5 | Conjecture 1; uniqueness of the unstable mode | — | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact) |
 | Conjecture 1 | the selection rule: Δ∞ is set by the zero of the inner Stokes multiplier | conjecture; its value numerical evidence | the amplitude expansion of the D = ∞ inner problem | — | — | [The inner problem at large x](#the-inner-problem-at-large-x) |
-| Lemmas A.1, A.2, A.4 | the three computer-assisted steps of Theorem A: the start-value lemma, a start from the formal series with its derivatives in the parameters (A.1), the validated integration to the matching radius (A.2) and the Krawczyk test (A.4) | certified (M = 1, 3, 5; `fixed_point.py`, `fixed_point_M.py`, `validated_int.py`, `krawczyk.py`) | contraction in a weighted ball; Lohner-type integration in ball arithmetic; interval Newton | — | as Theorem A(M) below | [PROOF.md](PROOF.md) 4, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 2 |
+| Lemmas A.1, A.2, A.4 | the three computer-assisted steps of Theorem A: the start-value lemma, a start from the formal series with its derivatives in the parameters (A.1), the validated integration to the matching radius (A.2) and the Krawczyk test (A.4) | certified (M = 1, 3, 5; `solver/proof/fixed_point.py`, `solver/proof/fixed_point_M.py`, `solver/proof/validated_int.py`, `solver/proof/krawczyk.py`) | contraction in a weighted ball; Lohner-type integration in ball arithmetic; interval Newton | — | as Theorem A(M) below | [PROOF.md](PROOF.md) 4, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 2 |
 | Lemma A.3 | a bound on how much the omitted harmonics |ν| > M move the zero, which Theorem A(∞) needs | open | | | | [PROOF.md](PROOF.md) 4, [proof/B_tail.md](proof/B_tail.md) |
 | Lemmas S, 6b₀ | start values on a domain that reaches the real axis; y⁺ analytic near ξ = 0 | certified (M = 1, 3, 5) | majorants in ball arithmetic | — | M = 3 majorant code not yet reviewed | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 3 |
 | Lemma 6a | one component of the jump vanishing forces the whole jump to vanish | certified (M = 1, 3, 5) | contraction for y⁺ − y⁻ | — | M = 3: proof/A_M_review.md; M = 5: #184 after #39 | [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 4 |
 | Lemma 6b₁ | y⁺ is analytic on the annular sector, so the continuation is the Borel sum | certified (M = 1: 178 discs; M = 3; M = 5: 366 discs) | validated Taylor discs | — | M = 5: #39 disc by disc, CAPD flows (#189, #208); M = 1: a re-implementation of the covering not yet done; M = 3: not yet reviewed | [proof/A_certify.md](proof/A_certify.md) 12, [proof/A_lemmas_M.md](proof/A_lemmas_M.md) 5 |
-| Theorem A(M = 1) | the one-harmonic selection condition has exactly one zero in the box, and it is simple | certified | Lohner integration (`validated_int.py`), Krawczyk test (`krawczyk.py`), lemmas above | Braaksma's summability theorem | proof/A_review.md; CAPD re-implementation | [proof/A_certify.md](proof/A_certify.md) |
+| Theorem A(M = 1) | the one-harmonic selection condition has exactly one zero in the box, and it is simple | certified | Lohner integration (`solver/proof/validated_int.py`), Krawczyk test (`solver/proof/krawczyk.py`), lemmas above | Braaksma's summability theorem | proof/A_review.md; CAPD re-implementation | [proof/A_certify.md](proof/A_certify.md) |
 | Theorem A(M = 3) | the same with three harmonics | certified | point certificate, lemmas above, the start-value lemma proved in each run | Braaksma's theorem | proof/A_M_review.md (point certificate, H1–H3, lemma 6a); a second implementation of the start-value lemma reproduces its start data (proof/A_lemmas_M.md §2.5) | [proof/A_M.md](proof/A_M.md) |
 | Theorem A(M = 5) | the same with five harmonics | certified | second-order chart with C² enclosures, the start-value lemma proved in each run | Braaksma's theorem | proof/A_M2_review.md; CAPD (#189, #208); the start-value lemma's code reviewed at M = 3 (proof/A_M_review.md §4), and a second implementation reproduces its start data and lemma 6b₁(5)'s (proof/A_lemmas_M.md §2.5) | [proof/A_M2.md](proof/A_M2.md) |
 | Lemma B.3 | inner–outer matching: the outer late-order constant equals the inner Stokes multiplier | proved in the linear case (Proposition 4 with the Weber constant); the nonlinear matching is open | Euler integral, Watson's lemma; Baldomá–Fontich–Guardia–Seara for the nonlinear case | — | — | [PROOF.md](PROOF.md) 5 |
@@ -348,8 +348,8 @@ As D → ∞ (ε → 0):
   10⁻⁸–10⁻¹². From M = 32 to 48, λ moves by less than the root's resolution, 10⁻¹⁴ at D = 50 and 5×10⁻¹³ at D = 58
   (`hp/gamma_m48_gap.py`, raw I266-mac).
 - In free fits in powers of 1/n, λ∞ − 2 (λ = 1/γ) falls by a factor of about 3.5 with each added power. On D ≥ 30 it is
-  2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶ and (1.6 ± 2.2)×10⁻⁶ (the fit's standard error) for four to eight powers, with
-  no sign of levelling off
+  2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶ and (1.6 ± 3.1)×10⁻⁶ (the fit's standard error, its residual scatter taken as
+  at least 3×10⁻¹¹) for four to eight powers, with no sign of levelling off
   (`cd hp && python3 gamma_compare.py data/gamma_dd.jsonl data/local/gamma_dd.jsonl`). Fixing λ∞ = 2 fits better with
   the same number of parameters.
 
@@ -1348,7 +1348,8 @@ dominates.
 
 </details>
 
-*Check* (`solver/largeD_prop4/`: `euler_late.py`, `kcheck.py`, `switch2.py`).
+*Check* (`solver/largeD_prop4/euler_late.py`, `solver/largeD_prop4/kcheck.py`,
+`solver/largeD_prop4/switch2.py`).
 
 - At x = 0.9, $`y_k`$/prediction − 1 extrapolates to (−0.9 − 2.3i)×10⁻³ over k = 100–122.
 - The derived constant equals K to 1 + s(1 − s)/(4k), that is 1 + (3.65 + 0.96i)/k at μ = 1, at x = 0.5, 0.8, 0.9.
@@ -1570,7 +1571,8 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
 
 - *Every harmonic exact.* Put $`F = A\sin\theta + \sum_{\nu\ge3} f_\nu(A)\,e^{i\nu\theta}`$ (+ c.c.). Harmonic μ first
   appears at order $`A^{\lvert\mu\rvert}`$, so keeping $`\lvert\mu\rvert \le K`$ at each order in A is exact. There is
-  no truncation error, unlike fixed M (`amp_series.py` matches `solver/largeD_inner.py` to 2–4×10⁻¹⁶ at orders 0–3). The
+  no truncation error, unlike fixed M (`solver/inner_amp/amp_series.py` matches `solver/largeD_inner.py` to 2–4×10⁻¹⁶ at
+  orders 0–3). The
   late orders of each harmonic are normalized by its exact linear form Γ(α + j - δ/2) Γ(β + j - δ/2),
   $`\delta = \langle F^2\rangle`$, and de-mixed by $`e^{-\Pi}`$. Without that, harmonics ≥ 5 never reach their
   asymptotic regime (corrections ~(νω)²/j), which is probably part of why fixed-M truncation misbehaves.
@@ -1595,15 +1597,17 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
      of 1.3–1.45 per harmonic. The extrapolations are not fully converged (they still fall by 0.003–0.004 from degree 2
      to 3).
 - *The harmonic-1 condition* (`solver/inner_amp/amp_flint_par.py --fit phys`, python-flint at 640 bits;
-  `zero_selection.py`, `arg_crossing.py scan13b`). With the higher harmonics tuned,
+  `solver/inner_amp/zero_selection.py`, `arg_crossing.py scan13b`). With the higher harmonics tuned,
   $`S_1/S_1^{(1)} = 1 + \sigma_1A^2 + \sigma_2A^4 + \ldots`$. The late orders of harmonic ν at order k contain every
   neighbour family ν′ with |ν′| ≤ k (they enter through the label θ₀ at relative order 1/j), and the fits must include
-  them all. A first basis with only ν′ − ν = ±2, ±4, ±6 (`amp_flint.py`) is good through σ₄, biases σ₅ by 7×10⁻⁷, and
+  them all. A first basis with only ν′ − ν = ±2, ±4, ±6 (`solver/inner_amp/amp_flint.py`) is good through σ₄, biases σ₅
+  by 7×10⁻⁷, and
   from order 13 on mis-tunes the higher harmonics, which wrecked σ₆–σ₈. With all families, at ω∞, J = 750 and 1000 agree
   to about 10⁻¹⁹: σ₁ = 0.74358457992 + 0.52447485276i, σ₂ = 0.11879383784 + 0.39807457035i, σ₃ = −0.05397185243 +
   0.11658742432i, σ₄ = −0.02886475753 + 0.01077835879i, σ₅ = −0.00555413676 − 0.00280595708i, σ₆ = −2.7853745790×10⁻⁴ −
-  1.0776628405×10⁻³i, σ₇ = 1.0223846436×10⁻⁴ − 1.4905053530×10⁻⁴i (`data/sigF_w1.0000_K15_J750_phys.json`,
-  `_J1000_phys.json`).
+  1.0776628405×10⁻³i, σ₇ = 1.0223846436×10⁻⁴ − 1.4905053530×10⁻⁴i
+  (`solver/inner_amp/data/sigF_w1.0000_K15_J750_phys.json`, and `solver/inner_amp/data/sigF_w1.0000_K15_J1000_phys.json`
+  for J = 1000).
 - *At ω∞ the harmonic-1 condition has a nearly real zero at the measured amplitude.* The coefficients τ_k of $`\ln S_1`$
   in x = A² have arg τ_k/π = 0.878, 0.944, 0.978, 0.986, 0.992, 0.995 for k = 2–7, approaching π, as a real zero x₀
   requires (then $`\tau_k \to -1/(k\,x_0^k)`$; a complex x₀ would turn them with k). Padé approximants [1/5] to [5/1] of
@@ -1611,10 +1615,11 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
   ratio estimates from τ₅/τ₆ and τ₆/τ₇ give 2.744 − 0.026i and 2.748 − 0.013i. The D = ∞ amplitude measured from the
   solutions is 2.70–2.72, so the zero lies within about 1% of it.
 - *Across ω: where the zero is exactly real.* Two families of estimates approach from opposite sides (σ₁–σ₁₅ at ω/ω∞ =
-  0.99, 1.00, 1.01, K = 31, J = 1000, `scan31J1000/`; σ₁–σ₁₄ at the same ω, K = 29, `scan29J1000/`; σ₁–σ₁₂ at the same
-  ω, K = 25, `scan25phys/`; σ₁–σ₁₁ at the same ω, K = 23, `scan23phys/`; σ₁–σ₁₀ at the same ω, K = 21, `scan21phys/`;
-  σ₁–σ₉ at the same ω, K = 19, `scan19phys/`; σ₁–σ₈ at five ω, 0.98–1.02, `scan17phys/`; σ₁–σ₇ at seven ω, 0.97–1.03,
-  `scan15phys/`; earlier coarser scans agree to 10⁻⁴):
+  0.99, 1.00, 1.01, K = 31, J = 1000, `solver/inner_amp/scan31J1000/`; σ₁–σ₁₄ at the same ω, K = 29,
+  `solver/inner_amp/scan29J1000/`; σ₁–σ₁₂ at the same ω, K = 25, `solver/inner_amp/scan25phys/`; σ₁–σ₁₁ at the same ω,
+  K = 23, `solver/inner_amp/scan23phys/`; σ₁–σ₁₀ at the same ω, K = 21, `solver/inner_amp/scan21phys/`; σ₁–σ₉ at the
+  same ω, K = 19, `solver/inner_amp/scan19phys/`; σ₁–σ₈ at five ω, 0.98–1.02, `solver/inner_amp/scan17phys/`; σ₁–σ₇ at
+  seven ω, 0.97–1.03, `solver/inner_amp/scan15phys/`; earlier coarser scans agree to 10⁻⁴):
 
 | Order k | arg τₖ = π crossing (from above) | ratio τₖ₋₁/τₖ real (from below) | effective exponent c at ω∞ |
 |---|---|---|---|
@@ -1719,7 +1724,8 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
   evaluates the multiplier at real amplitude with no series to resum (done: 1.000022).
 - *Shape.* The shape predictions at A = 2.72 are F₃/F₁ = 0.0551, F₅/F₁ = 0.00314 (data: above), and the D = ∞
   relation evaluated at each D's own amplitude and ω tracks the measured F₃/F₁ at D = 20–60 to within 0.004–0.006
-  (0.126, 0.099, 0.087, 0.080, 0.075 against 0.130, 0.105, 0.093, 0.085, 0.080; `harm_pred.py`, heuristic).
+  (0.126, 0.099, 0.087, 0.080, 0.075 against 0.130, 0.105, 0.093, 0.085, 0.080; `solver/inner_amp/harm_pred.py`,
+  heuristic).
 
 </details>
 
@@ -1762,9 +1768,9 @@ replaced by $`\lambda + \omega\partial_\theta`$ (`solver/inner_pert/expand_pert.
 
 In the inner problem, though, three growth rates are exact, from symmetries:
 
-- λ = 0, a shift of θ (`pert_check.py`, to 6×10⁻³⁰);
+- λ = 0, a shift of θ (`solver/inner_pert/pert_check.py`, to 6×10⁻³⁰);
 - λ = 1, a shift of the time of the singularity, $`\delta Z = (\xi\partial_\xi + \omega\partial_\theta)Z`$
-  (`pert_check2.py`, with gravity, to 10⁻¹⁷⁷). It is the D = ∞ limit of the solver's gauge mode
+  (`solver/inner_pert/pert_check2.py`, with gravity, to 10⁻¹⁷⁷). It is the D = ∞ limit of the solver's gauge mode
   $`1 - \langle G(1)\rangle`$;
 - λ = 2, the one the data show (λ∞ = 2 to about 10⁻⁶ from the double-double γ, `hp/gamma_dd.py`;
   [The formula](#the-formula)), which this proposition derives.
@@ -1846,11 +1852,11 @@ series of δZ is 𝒟 applied to the background's. Lateral Borel–Laplace sums 
 multiplication by convergent series, so the jump of δZ across the Stokes line is 𝒟 applied to the background's jump,
 which is zero when the background's multipliers vanish. $`\square`$
 
-**Check** (`solver/inner_pert/pert_check3.py 45 11`). The perturbation recursion of `pert.py` includes gravity, imposes
-δc(0) = 0 and builds in nothing about symmetries. Run at λ = 2 from the profile f above, it reproduces the predicted
-coefficients to 10⁻¹⁸⁰ relative in every harmonic that the Galerkin truncation resolves, for
-F = 2.72 sin θ + 0.15 sin 3θ, through j = 11 at 45 harmonics. With λ = 1.9 or 2.1 the same f misses by 7.5% already at
-the third order.
+**Check** (`solver/inner_pert/pert_check3.py 45 11`). The perturbation recursion of `solver/inner_pert/pert.py` includes
+gravity, imposes δc(0) = 0 and builds in nothing about symmetries. Run at λ = 2 from the profile f above, it reproduces
+the predicted coefficients in every harmonic that the Galerkin truncation resolves, for F = 2.72 sin θ + 0.15 sin 3θ,
+through j = 11 at 45 harmonics. The worst relative deviation is 2.1×10⁻¹⁷⁸ (1.3×10⁻¹⁸⁰ at j = 1). With λ = 1.9 or 2.1
+the same f misses by 7.5% already at the third order.
 
 </details>
 
@@ -2196,6 +2202,12 @@ to the computed one. Its 14 checks (13 without the hpkernel module) are:
 
 It takes about 6 minutes on a busy 2-core machine and 2–3 on an idle laptop, and `--full` adds the Proposition 4 check
 (15, or 14 without hpkernel).
+
+The tools that the text names as the source of a number take inputs (a state file, M and A and ω, a path) and are not
+run bare. Their usage lines, with every option in the docstring, are `python3 hp/gamma_dd.py out.jsonl STATE.npz ...`,
+`python3 hp/modecount_test.py STATE.npz`, `python3 hp/gamma_m48_gap.py solve|analyze|qd|lam|lamres ...`,
+`python3 solver/inner_amp/amp_flint_par.py wf K J [prec_bits] [--procs N] [--fit phys ...]` and
+`python3 solver/inner_stokes/hier.py M A wf [--fixA] [--x=...] [--schur] ...`.
 
 It needs numpy, scipy, mpmath and sympy. Two parts are optional and skipped if missing. They are python-flint (the
 Borel–Darboux check) and the compiled double-double kernel (the checks on saved solutions), which is built with

@@ -29,7 +29,7 @@ fits of λ = 1/γ in powers of 1/n (`cd hp && python3 gamma_compare.py data/gamm
 | Fit range | 4 powers | 5 powers | 6 powers | 7 powers | 8 powers |
 |---|---|---|---|---|---|
 | D ≥ 24, λ∞ − 2 | 3.8×10⁻⁴ | 1.2×10⁻⁴ | 3.7×10⁻⁵ | 1.1×10⁻⁵ | 3.6×10⁻⁶ |
-| D ≥ 30, λ∞ − 2 | 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 2.2)×10⁻⁶ |
+| D ≥ 30, λ∞ − 2 | 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |
 
 Each added power divides λ∞ − 2 by about 3.5, with no sign of levelling off, and at every order fixing λ∞ = 2 fits
 better than leaving it free with the same number of parameters. So λ∞ = 2 to about 10⁻⁶, γ∞ = 1/2 to about 5×10⁻⁷.
