@@ -198,9 +198,10 @@ theorem wrong_split_terms (M : Inputs ι) (w nu : ℝ) {j : ℕ} (hj : 2 ≤ j) 
 0, J = 3, where the sides differ by 15/224. -/
 theorem wrong_Cg_lam (M : Inputs ι) (w nu fam : ℝ) (J : ℂ) : Cg M w nu M.lam fam J = M.C w nu 1 2 fam J := rfl
 
-/-- G k p p r in place of G k p q r: false at ι = Fin 2, S = {0}, G k p q r = [p = 0 ∧ q = 1], 2 against 0. -/
+/-- G k p p r in place of G k p q r: false at ι = Fin 2, S = {0}, G k p q r = [p = 0 ∧ q = 1], 2 against 0. The
+unused q is typed `q : ι`, so that the statement elaborates and the script fails. -/
 theorem wrong_sum4_comm {κ : Type*} (S : Finset κ) (G : κ → ι → ι → ι → ℂ) :
-    ∑ k ∈ S, ∑ p, ∑ q, ∑ r, G k p q r = ∑ p, ∑ q, ∑ r, ∑ k ∈ S, G k p p r :=
+    ∑ k ∈ S, ∑ p, ∑ q, ∑ r, G k p q r = ∑ p, ∑ q : ι, ∑ r, ∑ k ∈ S, G k p p r :=
   calc ∑ k ∈ S, ∑ p, ∑ q, ∑ r, G k p q r = ∑ p, ∑ k ∈ S, ∑ q, ∑ r, G k p q r := sum_comm
     _ = ∑ p, ∑ q, ∑ k ∈ S, ∑ r, G k p q r := sum_congr rfl fun _ _ => sum_comm
     _ = ∑ p, ∑ q, ∑ r, ∑ k ∈ S, G k p q r := sum_congr rfl fun _ _ => sum_congr rfl fun _ _ => sum_comm

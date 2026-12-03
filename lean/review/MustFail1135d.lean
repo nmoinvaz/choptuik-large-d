@@ -163,13 +163,17 @@ theorem wrong_continuousAt_dF_one_sub {p q r : ℂ} (h : ND p q r) :
   (hasDerivAt_dF h (z := 0) (by simp)).continuousAt.comp_of_eq (by fun_prop) (by simp)
 
 /-- V continuous at t = 0: false at a = b = 1, c = 3/2, where V(t) = σ t^(−c) on (0, 1) (Abel's formula: W = σ t^(−c) (1
-− t)^(−σ−1) solves `wr_deriv`'s equation with V(1) = σ) is unbounded as t → 0⁺. -/
+− t)^(−σ−1) solves `wr_deriv`'s equation with V(1) = σ) is unbounded as t → 0⁺. The true term is typed at t = 1, as
+in `wrV_continuousAt`, and `convert … using 1` leaves 0 = 1 unsolved; the bare term fails only on a timeout in
+`isDefEq`. -/
 theorem wrong_wrV_continuousAt {a b c : ℂ} (h1 : ND a b (a + b - c + 1)) (h2 : ND (c - a) (c - b) (c - a - b + 1)) :
-    ContinuousAt (wrV a b c) 0 :=
-  ((continuousAt_const.mul (continuousAt_F_one_sub h1)).mul (continuousAt_F_one_sub h2)).add
-    ((continuousAt_const.sub continuous_ofReal.continuousAt).mul
-      (((continuousAt_dF_one_sub h1).mul (continuousAt_F_one_sub h2)).sub
-        ((continuousAt_F_one_sub h1).mul (continuousAt_dF_one_sub h2))))
+    ContinuousAt (wrV a b c) 0 := by
+  have h : ContinuousAt (wrV a b c) 1 :=
+    ((continuousAt_const.mul (continuousAt_F_one_sub h1)).mul (continuousAt_F_one_sub h2)).add
+      ((continuousAt_const.sub continuous_ofReal.continuousAt).mul
+        (((continuousAt_dF_one_sub h1).mul (continuousAt_F_one_sub h2)).sub
+          ((continuousAt_F_one_sub h1).mul (continuousAt_dF_one_sub h2))))
+  convert h using 1
 
 /-- V(1) = a + b + c: false at a = b = 0, c = 1 (−1 vs 1). -/
 theorem wrong_wrV_one (a b c : ℂ) : wrV a b c 1 = a + b + c := by

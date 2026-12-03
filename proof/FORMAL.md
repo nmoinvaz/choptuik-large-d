@@ -1088,7 +1088,7 @@ drawn after B8.2 (no free fast mode, the Stokes jump), which belong to B8 and B6
 Controls proved false: at α = π/6 < π/4, Re Φ falls along the ray (`control_ray_below`); counterclockwise along an
 arc it falls (`control_arc_ccw`); the diagonal arg = π/4 is not the anti-Stokes curve (`control_antiStokes_diag`); and
 off Σ⁺, Im w = 0 also at x = i, where w = −½ ln 2 < 0 (`control_stokes_imag`). `review/MustFail1135o.lean` restates
-all 63 lemmas with breaks under the true proof scripts (80 errors). Every theorem uses only propext, Classical.choice
+all 63 lemmas with breaks under the true proof scripts (78 errors). Every theorem uses only propext, Classical.choice
 and Quot.sound. An independent check in mpmath (raw `I1135-mac/row14/check_b8.py`) samples Re Φ along 200 random
 paths P_x, finds the zeros of Re Φ on circles by bisection, and evaluates Im χ⁺ at random points of Σ⁺; it shares
 only Φ's formula with the Lean proof.
