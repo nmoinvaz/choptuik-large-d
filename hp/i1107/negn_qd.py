@@ -19,7 +19,7 @@ and turn. Newton (Chord) takes only steps that lower max|F|, and the march keeps
     python3 negn_qd.py steps --state STATE.npz [--direct_kc 260] [--mutate qdstep]   # C2: outward steps
     python3 negn_qd.py solve OUT --state STATE.npz [--ref state | --series S.json] [--mutate ...]   # C3, C5
     python3 negn_qd.py lift OUT --state ROOT.npz [--mutate ddcentre]   # C4: the Jacobian's smallest singular values
-    python3 negn_qd.py cols --state STATE.npz [--cols 0,12,...]  # single Jacobian columns: finite, and their size
+    python3 negn_qd.py cols [OUT.npz] --state STATE.npz [--cols 0,12,...] [--jstep 1e-8]  # single columns
     python3 negn_qd.py chordtest --equil both                     # Chord on a planted scaled problem (control: none)
     python3 negn_qd.py setup OUT --state A.npz,B.npz [geometry]  # a march folder: config.json and the start states
     python3 negn_qd.py march OUT --src start --e_stop -0.065 [--series S.json --de 2.5e-4 --turn --tag march]
@@ -464,7 +464,7 @@ def cmd_cols(a):
     ee = float(e[0]) + float(e[1])
     print(json.dumps(dict(state=os.path.basename(a.state), e=ee, n=1 / ee, kr=kr, code=code_id(), mutate=a.mutate,
                           F0=float(np.max(np.abs(F0[0] + F0[1]))))))
-    nbad = 0
+    nbad, keep = 0, []
     for j in js:
         out = []
         for sgn in (1.0, -1.0):
@@ -474,11 +474,14 @@ def cmd_cols(a):
                 F1 = prob.residual(z1, e)
             out.append(F1[0] + F1[1])
         c = (out[0] - out[1]) / (2 * hz[j])
+        keep.append(c)
         fin = bool(np.all(np.isfinite(c)))
         nbad += not fin
         print(json.dumps(dict(col=j, name=names.get(j, "z[%d]" % j), z=float(z[0][j]), h=float(hz[j]), finite=fin,
                               norm=float(np.max(np.abs(c))) if fin else None,
                               n_nonfinite=int((~np.isfinite(c)).sum()))), flush=True)
+    if a.out:  # the columns themselves, to compare steps
+        np.savez(a.out, cols=np.array(keep).T, js=np.array(js), h=np.array([hz[j] for j in js]), jstep=a.jstep)
     print("cols: %d of %d non-finite" % (nbad, len(js)))
     sys.exit(1 if nbad else 0)
 
