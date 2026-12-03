@@ -148,7 +148,7 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 | 12 | Lemma B5.0 (C_selection §9) | in inner variables the exact equations read $`\mathcal I + \nu^2\mathcal Q_1 + \nu^4\mathcal Q_2 = 0`$: only even powers of ν occur | polynomial identities (`field_simp`, `ring`; `match_scalars` in an ℝ-algebra for the M-harmonic model), `HasDerivAt.comp` | nothing; the transcription of the exact equations is the trusted step | S–M, done (#1135) | low–medium |
 | 13 | Lemma B5.1 (C_selection §10.1) | (1) continuing Φ through the upper (lower) half plane gives Φ = w ± iπ/2; (2) $`nw = 1/(2u) + 1/(4nu^2) + \dots`$; (3)–(4) the amplitude, label and gravity factors, and the continued fast mode is the inner one times κ^± (1 + r) | `Complex.log_mul` and `arg_mul` on the quadrants, the identity theorem (`eqOn_of_preconnected_of_frequently_eq`), `hasSum_taylorSeries_neg_log'`, `norm_log_one_add_sub_self_le`, `norm_exp_sub_one_le`, `integral_eq_sub_of_hasDerivAt`, `cpow_def_of_ne_zero` | nothing | S–M, done (#1135) | medium: branch-choice signs are a classic source of error |
 | 14 | Lemmas B8.1–B8.2 (C_selection §11) | Re Φ is non-decreasing along the progressive paths; the anti-Stokes curve runs from $`1/\sqrt2`$ to $`\infty e^{i\pi/4}`$; the only Stokes line is x > 1 | monotonicity by algebra, not derivatives: on the ray Q(t₁)t₂⁴ ≥ Q(t₂)t₁⁴ when cos 2α ≤ 0, on the arc Q rises with φ (`Real.cos` antitone on [0, π]); `Real.arccos` for the curve (`Real.strictAntiOn_arccos`); `continuousWithinAt_log_of_re_neg_of_im_zero` for w on the cut | nothing | S–M, done (#1135) | medium: the domain geometry of layer B, proved by hand here |
-| 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t))`$ at a regular singular point; explicit constants | M–L; the bounds done (#1135): the phase, the transport's cancellation, the Laplace bound and Gronwall with r(0) = 0; not the existence, U's structure or Lemma B6(M) | medium |
+| 15 | Lemma B6′ (C_selection §12) | the Volterra/Gronwall bound $`\sup\lvert r\rvert \le C\lvert c\rvert/n`$ | Gronwall (`norm_le_gronwallBound_of_norm_deriv_right_le`), matrix exponential | fundamental matrices $`t^{\mathcal T_0}(I + O(t^{1-\rho}))`$ at a regular singular point; explicit constants | M–L; done (#1135) for a diagonalizable 𝓣₀: the solution, U = t^(𝓣₀)(I + O(t^(1−ρ))) and the bounds with one C for every n ≥ 1; not the split into fast and slow components or Lemma B6(M) | medium |
 | 16 | D_entire §6 | $`\mathrm{base}_j T_j = 1/(\Gamma(a)\Gamma(b))`$; the Darboux solution of $`\tilde d_{j+1} = a_j\tilde d_j - b_j`$; the exact cancellation of the O(1/j) parts; $`r_m`$ increasing (log-convexity) | `ascPochhammer`, `Complex.Gamma_add_one`, `Complex.digamma` with its functional equation, Hurwitz zeta | the explicit rational functions F, G (large but mechanical); verified evaluation of ψ and ζ(k, ·) | part A (the identities, the exact split and its cancellation, the r_m bounds, monotonicity and log-convexity, summation by parts): S, done (#1135); part B (the bounds on g_i, the j⁻³ remainder with C₃ at ω∞, the summation-by-parts remainder with C₂ for J ≥ 800, the F sum in closed form by the digamma series): M, done (#1135); C₃ at 0.99, 1 and 1.01 ω∞ for §6.5's rows: S, done (#1135); C₂ below J = 800 and the numerical σ₁ enclosure stay outside | medium: σ₁ feeds route A3 but is not yet a certificate |
 | 17 | Krawczyk step of the M = 1 certificate (A_certify §5.1, §9) | `krawczyk_of_check` and the M = 1 instance under `EnclOK` (§5 below) | Banach's fixed point theorem on complete subsets (`ContractingWith.exists_fixedPoint'`), the mean value inequality (`Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le`), the ℓ∞ operator norm (`Matrix.linfty_opNorm_mulVec`), `decide +kernel` | the Krawczyk theorem itself and an interval-matrix checker | M, done (#1077, `DSS/Krawczyk.lean`, `DSS/M1capd.lean`, `DSS/M1arb.lean`) | **high**: the logic and arithmetic of the project's only certified result become kernel-checked, and the interface to the integrator is fixed |
 | 18 | Start values and validated integration (A_certify §4.4, §9) | the lateral solution exists, lies in the computed balls, and so do its parameter derivatives | ODE existence and uniqueness, flows Lipschitz in the initial point, Gronwall | rounding-aware interval/ball arithmetic, Taylor models, differentiability of flows in parameters (the variational equation), Kummer U | XL | high in principle; in practice keep as `EnclOK`, produced by two independent implementations |
@@ -1237,9 +1237,8 @@ r(½) = 0 that obeys such a bound with ρ = 0 and C₂/n = 7 and breaks step 4's
 gives the lemma's bound for every n (`remainder_bound`), and the amplitude at t₀ is c + r(t₀), within C|c|/n of c, as
 Lemma B6(M) needs. Fixing r(t₀) = 0 gives it for n large (`sup_bound_end`).
 
-Not proved for row 15: that the solution exists (the Volterra integral equation for r) and the split into fast and slow
-components; U = t^(𝓣₀)(I + O(t)) and the bound on r′ through e^(−nψ)∫e^(nψ)s^(−ρ), which `remainder_bound` takes as a
-hypothesis; and the consequence, Lemma B6(M). Controls proved false: ψ = +Φ(1 − t) at t = ½ (`control_psi_sign`); ℓ ≥ 1
+`remainder_bound` takes the bound on r′ through e^(−nψ)∫e^(nψ)s^(−ρ) as a hypothesis; `lemmaB6P_full` below proves
+the lemma without it. Controls proved false in `LemmaB6P.lean`: ψ = +Φ(1 − t) at t = ½ (`control_psi_sign`); ℓ ≥ 1
 on [0, 1), which would make the Laplace denominator n + k + 1 (`control_ell_one`); Gronwall without r(0) = 0
 (`control_unpinned`); and Gronwall from r(t₀) = 0 (`control_backward`). `review/MustFail1135s.lean` restates all 31
 theorems with breaks under the true proof scripts (41 errors). Every theorem uses only propext, Classical.choice and
@@ -1250,6 +1249,48 @@ both bounds in all 48 cases. From r(t₀) = 0, r = W/W(t₀) − 1 with W the so
 QR ≈ −19.39, so that condition has no solution there, and 10⁻⁷ above that QR, sup |r| is 3.0 × 10⁸, past step 4's
 estimate with any C₂ ≤ 2|QR|. It shares only the lemma's equations with the Lean proof, and each of its six mutations
 fails.
+
+Lemma B6′ in full is proved in `lean/DSS/LemmaB6PSolve.lean` with Mathlib v4.34.1 (#1135), on `LemmaB6PVolterra.lean`,
+`LemmaB6PTransport.lean` and `LemmaB6PPower.lean`. `lemmaB6P_full` takes 𝓣₀ = Σμᵢ Pᵢ with projections PᵢPⱼ = δᵢⱼPᵢ,
+ΣPᵢ = I on a finite-dimensional complex space, 0 ≤ a ≤ Re μᵢ ≤ a + ρ with ρ < 1, 0 < T < 1, any finite-dimensional real
+space of slow components, and 𝓣₁, 𝓠, 𝓡, 𝓢 continuous on [0, T] with norms at most B. It gives one C for every n ≥ 1,
+every k and every such 𝓣₁, 𝓠, 𝓡, 𝓢: a fundamental solution U of tU′ = (𝓣₀ + t𝓣₁)U, invertible on (0, T], with
+‖t^(−𝓣₀)U(t) − I‖ ≤ Ct^(1−ρ); and r, v such that a = e^(nψ)U(k + r) and v solve the system exactly, r is continuous with
+r(0) = 0, ‖r‖ ≤ C‖k‖/n and ‖v‖ ≤ Ce^(nψ)t‖k‖/n.
+
+- `volterra`, `volterra_kernel`, `kernel_integrable`: a linear Volterra equation whose kernel is bounded by c₀τ^(−ρ),
+  ρ < 1, has a continuous solution on [0, T], by Banach's fixed point (`ContractingWith.fixedPoint`) in the norm
+  weighted by e^(−2c₀t^(1−ρ)/(1−ρ)) (Bielecki), with ‖x − x₀‖ = O(t^(1−ρ)).
+- `transport`, `norm_kern`, `powerFamily`: U = t^(𝓣₀)W with W = I + ∫₀ᵗ s^(−𝓣₀)𝓣₁s^(𝓣₀)W, where t^(𝓣₀) = Σe^(μᵢ ln t)Pᵢ;
+  U⁻¹ = Zt^(−𝓣₀) from the adjoint equation, ‖U‖ ≤ Ct^a, ‖U⁻¹‖ ≤ Ct^(−(a+ρ)) and W − I = O(t^(1−ρ)).
+- `integral_G`, `norm_AG`, `solve_r`: with the slow propagator Y, r′ = A∫₀ᵗG(k + r) for A = e^(−nψ)U⁻¹𝓠Y and
+  G = e^(nψ)Y⁻¹𝓡U. The weights e^(±nψ) cancel through `laplace`, so ‖A(τ)∫₀^τ Gy‖ ≤ αβT^(1−ρ)‖y‖/(n/2 + a + 1), and
+  `gronwall_history` from r(0) = 0 gives ‖r‖ ≤ ‖k‖(e^(Kt) − 1) with K of order 1/n.
+
+A finding in step 3 (posted on #1135). The paper's U = t^(𝓣₀)(I + O(t)) is false when 0 < ρ < 1:
+`control_frobenius_order` proves that for 𝓣₀ = diag(0, ρ) and 𝓣₁ = E₂₁ no solution has t^(−𝓣₀)U = I + O(t) in its first
+column, and `frobenius_order_attained` shows that the order t^(1−ρ) is met there. The proof's bound O(t^(−ρ)) on the
+entries of U⁻¹(𝓠𝓡)U holds with I + O(t^(1−ρ)) as well, so the lemma stands. The paper's hypotheses meet the Lean
+statement's: the eigenvalues of 𝓣₀ differ pairwise by |Im| ≥ 6.89 (paper/math, before Lemma B6′), so 𝓣₀ is
+diagonalizable, and their real parts are near ⟨F²⟩ − 1 = 2.7234, so a ≥ 0.
+
+Not proved for row 15: the split of the M-harmonic system into fast and slow components in the lemma's form, and the
+consequence, Lemma B6(M). Controls proved false: `control_unweighted` (`volterra`'s bound without its weight:
+Φx(t) = 1 + ∫₀ᵗx on [0, 3] has the fixed point eᵗ, and e³ > 2), `control_rho_one` (τ^(−1) is not integrable at 0) and
+`control_frobenius_order`. `review/Axioms1135ba.lean` prints the axioms of all 33 theorems of the four files, only
+propext, Classical.choice and Quot.sound, and `review/MustFail1135ba.lean` to `review/MustFail1135bd.lean` restate the
+30 that are not controls with breaks under the true proof scripts (10, 7, 8 and 8 errors); each break fails on its own,
+and each break's docstring names a point where its statement is false.
+
+An independent check in scipy and mpmath (raw `I1135-mac/b6p/check_b6p_full.py`) integrates the system in u = ln t for
+W − I, b − k and e^(−nψ)v/t from t = 10⁻³⁰, with two fast and two slow components, 𝓣₀ = X diag(λ) X⁻¹ for a non-normal X
+and λ = (0.5 + 0.7i, 0.8 − 0.2i), so ρ = 0.3, and smooth 𝓣₁, 𝓠, 𝓡, 𝓢 drawn from a seeded generator. On [10⁻²⁰, 10⁻⁴],
+‖W − I‖/t^(0.7) varies by a factor 1.19, while ‖W − I‖/t grows by 5.3 × 10⁴ (by a factor 2.9 at ρ = 0). n sup‖r‖/‖k‖ is
+0.829, 0.918, 0.924, 0.923 and 0.923 at n = 4, 16, 64, 256 and 1024, and n sup‖v‖/(e^(nψ)t‖k‖) is 2.55, 3.03, 3.13, 3.15
+and 3.15. 𝓠 = 0 gives r = 0 to 4.8 × 10⁻¹⁵, the original system integrated directly from 10⁻² to ½ at n = 16 meets the
+scaled solution to 2.6 × 10⁻¹¹, and the points named in the review files' docstrings are evaluated. It shares with the
+Lean proof the system, ℓ, ψ and the form a = e^(nψ)t^(𝓣₀)W(k + r), and none of the proof: no Volterra map, Bielecki
+weight or fixed point. Each of its six mutations fails.
 
 Row 8 is proved in `lean/DSS/Proposition4.lean` with Mathlib v4.34.1 (#1135), for the closed forms and the elementary
 analysis of steps (ii), (iii), (v) and (vi) of the proof of Proposition 4 in paper/math, Lemma product, and the
