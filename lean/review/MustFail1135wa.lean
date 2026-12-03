@@ -4,7 +4,7 @@ import DSS
 #1135: 16 mutated statements under the proof scripts of the true ones in `DSS/Route3Linear.lean` (the linearity of the
 model's ΔR_j in the amplitude p; FORMAL.md row 21). This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail1135wa.lean      -- exit 1, with ? errors (a script can fail at several steps)
+    lake env lean review/MustFail1135wa.lean      -- exit 1, with 19 errors (a script can fail at several steps)
 
 It shows that those proof scripts do not close a false goal. Each mutated statement is false at the point its docstring
 names. Made by the scratch script `mkreview1135wa.py`, which copies each true theorem and changes only its statement;
