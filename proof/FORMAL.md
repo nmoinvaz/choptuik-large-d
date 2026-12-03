@@ -176,6 +176,9 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 
 Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their Mathlib columns were not checked, and rows 25–28 name a candidate by its label only.
 
+Every theorem of `lean/DSS` is printed by an Axioms file, and each one that is not a control is broken by a MustFail
+file or listed in `lean/review/coverage.txt` with its reason; `lean/review/ci_review.py` checks this in CI (#1135).
+
 Rows 30–36 are proved in `lean/` with Mathlib v4.34.1 (#1130): `DSS/MomentumConstraint.lean` (rows 30–32),
 `DSS/FactoredFormS.lean` (33–35) and `DSS/MobiusForm.lean` (36). Their sources are notes/LIT_GAPS_DSS.md with
 `solver/lit_gaps_dss/mc_check.py`, and notes/FACTORED_FORM_S.md with `solver/factored_s/derive_s.py`. Each identity is stated in jet variables, every
