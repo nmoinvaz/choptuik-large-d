@@ -77,11 +77,9 @@ def fit_lam(D, lam, lo, k, extra=()):
     r = lam[m] - A @ c
     s_res = np.sqrt((r ** 2).sum() / max(m.sum() - k - 1 - len(extra), 1))
     s_ = max(s_res, 3e-11)
-    if extra:  # A'A with the extra columns is too ill-conditioned to invert in f64
-        _, sv, Vt = np.linalg.svd(A, full_matrices=False)
-        Ai = (Vt.T / sv ** 2) @ Vt
-    else:
-        Ai = np.linalg.inv(A.T @ A)
+    # SVD of A, not inv(A'A): cond(A'A) reaches 2e17 (8 powers, D >= 30), past f64's 1e16
+    _, sv, Vt = np.linalg.svd(A, full_matrices=False)
+    Ai = (Vt.T / sv ** 2) @ Vt
     err = s_ * np.sqrt(Ai[0, 0])
     B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 2)] + X, 1)
     c2, *_ = np.linalg.lstsq(B, lam[m] - 2, rcond=None)
