@@ -76,3 +76,4 @@ import DSS.FastEigenvaluesMRealKer
 import DSS.DarbouxCoeff
 import DSS.DarbouxH
 import DSS.Proposition4Binet
+import DSS.Proposition4Product
