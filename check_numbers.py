@@ -4048,7 +4048,7 @@ def theorem_A5():
     out += [("lemma S(5) contraction, rp = 0.08, k = 20", mid(sec["lip_S"]), 0.7247, 1e-4, st),
             ("flat estimate Lambda (plain), Z = 0.004489", mid(sec["Lambda_plain"]), 0.4233, 1e-4, st)]
     src = open(os.path.join(P, "lemma6b1_cover_M.py"), encoding="utf-8").read()
-    conf = re.search(r"^    5: dict\(rho0=([0-9]+), u_in=([0-9]+), u_out=([0-9]+), g0=\"([0-9]+)\"\)", src, re.M)
+    conf = re.search(r"^    5: dict\(rho0=([0-9]+), u_in=([0-9]+), u_out=([0-9]+), g0=\"([0-9]+)\"[^)]*\)", src, re.M)
     rho0, g0 = float(conf.group(1)), float(conf.group(4))
     r0 = float(re.search(r'^START_R0 = \{1: "0.1", 3: "0.1", 5: "([0-9.]+)"\}', src, re.M).group(1))
     order = float(re.search(r"^ORDER = ([0-9]+)", src, re.M).group(1))
