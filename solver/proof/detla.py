@@ -60,6 +60,13 @@ VECTORS = os.path.join(HERE, "data", "detla_vectors.json")
 _MUT = None                    # a mutation switch for the self-test controls (never set outside it)
 
 
+class NumericalDependence(RuntimeError):
+    """a column of a matrix vanishes (norm below 1e-150) after the projections on the earlier ones; a column that is dependent
+    only up to rounding leaves a residual of 1e-16 or 1e-64 and passes, as in LAPACK. Not a ValueError, ZeroDivisionError, OverflowError or
+    FloatingPointError: Lohner.step turns those into a rejected step, and a rejected step would hide this behind a run that
+    shrinks h and stalls"""
+
+
 class _Prec:
     """run a block at WORKPREC and restore the caller's precision"""
     def __enter__(self):
@@ -129,6 +136,16 @@ def _mat(a, cplx):
     return (acb_mat if cplx else arb_mat)(rows)
 
 
+def _c(z):
+    """the midpoint of a ball as an exact ball: Gram-Schmidt would amplify its radius"""
+    return z if _MUT == "no_recenter" else acb(z.real.mid(), z.imag.mid())
+
+
+def _cr(x):
+    """the same for an arb"""
+    return x if _MUT == "no_recenter" else arb(x.mid())
+
+
 def _flt(z, cplx):
     return complex(float(z.real.mid()), float(z.imag.mid())) if cplx else float(z.mid())
 
@@ -140,8 +157,11 @@ def _unmat(M, cplx):
 
 def qr_mid(a):
     """(Q, R), reduced, of a 2-D float64 or complex128 array with at least as many rows as columns: Gram-Schmidt with one
-    reorthogonalization at 212 bits, R with a positive real diagonal. Raises ValueError if a column is numerically dependent
-    on the earlier ones."""
+    reorthogonalization at 212 bits, R with a positive real diagonal. Every intermediate is re-centered to its midpoint, so
+    the radius of a ball cannot grow from column to column (without it the relative radius of the norms grows about tenfold
+    per column and the function fails near n = 24 on a well-conditioned matrix); the result is the nearest float64 to the
+    212-bit midpoint computation, not an enclosure. Raises NumericalDependence (a RuntimeError) if a column vanishes
+    (norm below 1e-150) after the projections on the earlier ones, and ValueError if the array is not tall or square."""
     a = np.asarray(a)
     if a.ndim != 2 or a.shape[0] < a.shape[1]:
         raise ValueError("qr_mid: a tall or square 2-D array")
@@ -154,14 +174,14 @@ def qr_mid(a):
             v = list(cols[j])
             for _ in range(2):
                 for i, q in enumerate(Q):
-                    h = sum((q[k].conjugate() * v[k] for k in range(m)), acb(0))
-                    R[i][j] = R[i][j] + h
-                    v = [v[k] - h * q[k] for k in range(m)]
-            nrm = sum((x.real * x.real + x.imag * x.imag for x in v), arb(0)).sqrt()
+                    h = _c(sum((q[k].conjugate() * v[k] for k in range(m)), acb(0)))
+                    R[i][j] = _c(R[i][j] + h)
+                    v = [_c(v[k] - h * q[k]) for k in range(m)]
+            nrm = _cr(sum((x.real * x.real + x.imag * x.imag for x in v), arb(0)).sqrt())
             if not nrm > arb("1e-150"):
-                raise ValueError("qr_mid: a column is numerically dependent on the earlier ones")
+                raise NumericalDependence("qr_mid: a column is numerically dependent on the earlier ones")
             R[j][j] = acb(nrm)
-            Q.append([x / nrm for x in v])
+            Q.append([_c(x / nrm) for x in v])
         Qn = np.array([[_flt(Q[j][i], True) for j in range(n)] for i in range(m)])
         Rn = np.array([[_flt(R[i][j], True) for j in range(n)] for i in range(n)])
     return (Qn, Rn) if cplx else (Qn.real.copy(), Rn.real.copy())
@@ -217,9 +237,12 @@ def perron_mid(a):
 
 
 def acos_mid(x):
-    """acos of a float64, nearest float64 to the exact value"""
+    """acos of a float64, nearest float64 to the exact value; ValueError outside [-1, 1] and for NaN, as math.acos"""
+    x = float(x)
+    if not -1.0 <= x <= 1.0:
+        raise ValueError("math domain error")
     with _Prec():
-        return float(arb(float(x)).acos().mid())
+        return float(arb(x).acos().mid())
 
 
 def inv_mid(a):
@@ -401,6 +424,7 @@ def _bounds_hold(mutation=None):
 
 
 def selftest():
+    global _MUT
     ok = True
 
     def check(name, cond):
@@ -465,7 +489,42 @@ def selftest():
     check("D5 matmul_mid is the correctly rounded exact product", (got == want).all())
     check("D5 acos_mid is the nearest float64 to acos", all(acos_mid(t) == float(__import__("mpmath").acos(__import__("mpmath").mpf(t)))
                                                             for t in (0.3, -0.5, 0.999, 0.001)))
+    bad = []
+    for t in (float("nan"), 1.0 + 1e-7, -1.0 - 1e-7, float("inf")):
+        try:
+            acos_mid(t)
+            bad.append(t)
+        except ValueError:
+            pass
+    check("D5 acos_mid raises ValueError for NaN, inf and values outside [-1, 1], as math.acos; the end points are exact",
+          not bad and acos_mid(1.0) == 0.0 and acos_mid(-1.0) == float(__import__("mpmath").pi))
     check("D5 control: a planted wrong sign (R -> -R) breaks the positive-diagonal check", not (np.diag(-R).real > 0).all())
+    # the sizes of the Lohner bases are 16, 28 and 40: without re-centering the radii grow about tenfold per column
+    big = [rng.normal(size=(40, 40)), np.eye(40) + 0.1 * rng.normal(size=(40, 40)), rng.normal(size=(20, 20)) + 1j * rng.normal(size=(20, 20))]
+    okb = True
+    for Bm in big:
+        Qb, Rb = qr_mid(Bm)
+        okb &= abs(Qb @ Rb - Bm).max() < 1e-14 and abs(Qb.conj().T @ Qb - np.eye(Bm.shape[1])).max() < 1e-14 and (np.diag(Rb).real > 0).all()
+    check("D5 qr_mid at n = 40 (real, two kinds) and n = 20 (complex): residual and orthogonality below 1e-14", okb)
+    _MUT = "no_recenter"
+    try:
+        qr_mid(big[0])
+        raised = False
+    except NumericalDependence:
+        raised = True
+    finally:
+        _MUT = None
+    check("D5 control: without re-centering the n = 40 case raises (the failure of the earlier version)", raised)
+    dep = np.array(rng.normal(size=(6, 6)))
+    dep[:, 3] = 0.0                                    # a column that vanishes after the projections (norm below 1e-150)
+    try:
+        qr_mid(dep)
+        got = None
+    except Exception as e:
+        got = e
+    check("D5 a vanishing column raises NumericalDependence, which Lohner.step does not catch (not a ValueError, ZeroDivisionError, "
+          "OverflowError or FloatingPointError)", isinstance(got, NumericalDependence)
+          and not isinstance(got, (ValueError, ZeroDivisionError, OverflowError, FloatingPointError)))
     swapped = list(np.argsort(x, kind="stable"))
     t = [k for k in range(len(x) - 1) if x[swapped[k]] == x[swapped[k + 1]]][0]
     swapped[t], swapped[t + 1] = swapped[t + 1], swapped[t]

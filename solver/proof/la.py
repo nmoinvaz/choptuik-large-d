@@ -154,6 +154,12 @@ def selftest():
         env.pop("DETLA_LA", None) if "DETLA_LA" not in extra_env else None
         return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=here, env=env).stdout.strip()
 
+    set_mode("flint")
+    big = rng.normal(size=(40, 40))
+    qb, rb = qr(big)
+    check("flint mode: la.qr of a 40 x 40 matrix (the size of the M = 5 Lohner basis) is orthogonal and reproduces it",
+          abs(qb.T @ qb - np.eye(40)).max() < 1e-14 and abs(qb @ rb - big).max() < 1e-14)
+    set_mode(old)
     check("--la=numpy on the command line selects numpy mode and is removed from argv",
           child({}, "import sys; sys.argv += ['--la=numpy', 'x']; import la; print(la.MODE, sys.argv[1:])") == "numpy ['x']")
     check("the command line wins over DETLA_LA", child({"DETLA_LA": "numpy"}, "import sys; sys.argv += ['--la=flint']; import la; print(la.MODE)") == "flint")
