@@ -633,10 +633,16 @@ full texts checked:
   3.05 ≤ D ≤ 5.5, analytic expansions in 1/D and in D − 3 suggesting Δ, γ → 0 as D → 3⁺, and the conjectures Δ → 0,
   γ → 1/2 as D → ∞; no fitting formula.
 - **Ecker, Ecker & Grumiller**, "Critical collapse remains discretely self-similar at large D", arXiv:2611.07007v1
-  (4 Nov 2026; verified, arXiv listing; HTML read 2026-11-06): computed Δ for D ≤ 200 (supplemental Table 1, six
-  decimals, no stated uncertainty), the fit Δ ≈ 1.6439 + 10.37/D, Δ(∞) = 1.643911 from a fit in 1/(D − 1), and an
-  explicit large-D model profile; no analytic value of Δ∞. It argues that Δ stays finite as D → ∞. Its values are
-  compared with ours in hp/data/delta_published_compare.csv (hp/compare_published.py).
+  (4 Nov 2026; verified, arXiv listing; HTML read 2026-11-06, the fit passages re-read 2026-12-03, #346): computed Δ for
+  D ≤ 200 (supplemental Table 1, six decimals, no stated uncertainty) and an explicit large-D model profile; no analytic
+  value of Δ∞. It argues that Δ stays finite as D → ∞. **Its D = ∞ entry** is the last row of Table 1, 1.643911, which
+  the supplement calls "our best-fit result for D→∞". The main text fits Δ = Σ_{n≥0} Δₙεⁿ with ε = 1/(D − 1),
+  "independently" of its μ fit and "using our data", and prints Δ₀ ≈ 1.6439 and Δ₁ ≈ 10.37 (Eq. (9); the abstract writes
+  1.6439 + 10.37/D − O(1/D²)). It states no truncation order, no D range and no uncertainty for that fit, and does not
+  say that the table entry is that fit's Δ₀ (the text prints 1.6439). Its μ fit is stated: Σ_{n=0}^{4} μₙεⁿ over
+  160 ≤ D ≤ 200, μ₀ ≈ 0.130818, μ₁ ≈ −0.1449 (Eq. (7)); with the exact relation Δ ≥ 4πμ it gives the "lower bound"
+  Δ∞ ≳ 1.6439 (Eq. (8)), and 4πμ₀ = 1.643907. Its values are compared with ours in hp/data/delta_published_compare.csv
+  (hp/compare_published.py).
 - **Kol**, hep-th/0502033 (full text, already recorded above): 2π/Δ = √((10 − D)/(D − 2)) and a formula for γ, but for
   the black-string merger, not for scalar-field collapse.
 
