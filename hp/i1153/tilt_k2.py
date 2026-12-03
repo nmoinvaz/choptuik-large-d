@@ -11,7 +11,8 @@ two charts' difference: the tilted integration from the stored node state at x_a
 
 Pass (written before the run, LOW_D_CONTINUE.md section 4): that block's largest relative mismatch at most 1e-6 at
 M 320 and 1.5e-7 at M 384, falling with M; every other block equal to the untilted residual's (the tilt touches one
-segment). Control: --mutate=nochart (the chart's term omega x_theta dropped) must fail, above 1e-3 or non-finite.
+segment). Control: --mutate=nochart (the chart's term omega x_theta dropped) on the true chart's plan must fail, above
+1e-3 or non-finite.
 
 Residual block b of multishoot holds segment n_(b-1) -> n_b (rows 4M b on, row_block; hp/renode_o.py), so the segment
 nodes[b] -> nodes[b+1] is block b + 1, while node b + 1's data sit at 2M + 4M (b + 1) in z (off_node). The segment
@@ -78,11 +79,15 @@ def main():
     t0 = time.time()
     fh0, fl0 = s.residual(zh, zl)
     f0 = np.asarray(fh0) + np.asarray(fl0)
-    s.set_tilt(xa, xb, list(hh), list(hl), list(qh), list(ql), mutate)
+    s.set_tilt(xa, xb, list(hh), list(hl), list(qh), list(ql), 0)
     plan = s.plan(zh, zl, float(opt("tol_step", "1e-30")), float(opt("hmax", "0.05")))
     segs_t = [list(g) for g in segs]
     segs_t[b] = list(plan[b])
     s.set_segs(segs_t)
+    if mutate:
+        # the control runs the true chart's steps: planned on the mutated field the step size collapses and the
+        # planner does not end (11.5 h at M 320 before it was stopped)
+        s.set_tilt(xa, xb, list(hh), list(hl), list(qh), list(ql), mutate)
     fh, fl = s.residual(zh, zl)
     f = np.asarray(fh) + np.asarray(fl)
     blk = slice(4 * M * (b + 1), 4 * M * (b + 2))
