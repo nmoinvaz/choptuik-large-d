@@ -52,7 +52,7 @@ def solve(D, xi1, X0, Xref, Dlad, maxeval, cap, bits, name):
     pb.S = None  # the real problem: no manufactured source
     lv = Real(pb, cap, Xref, Dlad, nlev=1, maxeval=maxeval, verbose=2)
     y = lv.Ei * mp.matrix(X0)
-    hist, why, t0 = [], "converged or at the floor", time.time()
+    hist, why, t0 = [], "", time.time()
     print("%s: D %d, xi1 %s, plain Newton, cap %d evaluations and %.0f s CPU" % (name, D, xi1, maxeval, cap))
     sys.stdout.flush()
     try:
@@ -63,6 +63,8 @@ def solve(D, xi1, X0, Xref, Dlad, maxeval, cap, bits, name):
             hist[0]["dDelta_ladder"]))
         sys.stdout.flush()
         lv.solve(0, y, hist)
+        why = ("converged (max|G| at most the tolerance)" if hist[-1]["res"] <= float(lv.tol) else
+               "stopped short: no damped step (lam down to 1/32) lowered |G|, or 40 iterations")
     except L.Stop as e:
         why = str(e)
     Xf = lv.E * lv.last_y
@@ -92,9 +94,16 @@ def run(o):
     A, Xa = solve(D, o["xi1"], X0, X0, Dlad, maxeval, float(o.get("cap", "14400")), bits, "A")
     A.update(start_file=o["start"], Delta_ladder=st["Delta_ladder"], tail_p=st["tail_p"], tail_c=st["tail_c"])
     res = dict(A=A, predictor=pred)
+    json.dump(res, open(o["out"], "w"), indent=1)  # A's record survives a failure in B
     if "polish" in o and "pilot" not in o:
-        R, _ = solve(D, o["polish"], X0, X0, Dlad, 1, 7200.0, bits, "Bref")
-        B, _ = solve(D, o["polish"], Xa, X0, Dlad, 10, 7200.0, bits, "B")
+        try:
+            R, _ = solve(D, o["polish"], X0, X0, Dlad, 1, 7200.0, bits, "Bref")
+            B, _ = solve(D, o["polish"], Xa, X0, Dlad, 10, 7200.0, bits, "B")
+        except Exception as e:  # a path or a solve that fails at the polish radius: recorded, not fatal
+            res["B_failed"] = "%s: %s" % (type(e).__name__, e)
+            print("B failed: %s" % res["B_failed"])
+            json.dump(res, open(o["out"], "w"), indent=1)
+            return
         B["ref_res"] = R["start"]["res"]  # max|G| at the polish radius at the stored start
         B["ratio_ref"] = B["final"]["res"] / R["start"]["res"]
         B["dDelta_AB"] = float(mp.mpf(B["final"]["Delta"]) / mp.mpf(A["final"]["Delta"]) - 1)
