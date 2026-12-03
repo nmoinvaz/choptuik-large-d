@@ -16,7 +16,8 @@ no solve is rerun: everything is read from stored rows, records and states. Re-s
 `hp/data/large_d/up70.jsonl`, and a few exploratory polynomial fits of the qd rows and of up6 (scatter about 3e-17
 for the qd rows at polynomial degrees 10 to 24; up6's rms falling from 1.6e-15 to 4e-17 when its `dDelta_est` is
 added). The bars on those numbers confirm the premise and are not blind. The bars below were fixed before
-`hp/err_scatter.py` was run.
+`hp/err_scatter.py` was run. R3 was refined and R7 added after reading `chain_dM.csv` (two unconverged floor rows)
+and `I940-dh610/pilot4`, also before the run.
 
 **The estimator.** Rows sorted by D, fitted by a polynomial of degree p in the variable e = 1/(D - 2), scaled to
 [-1, 1], by least squares at 50 digits (mpmath, QR). sigma(p) = sqrt(sum r^2 / (n - p - 1)). The headline sigma is
@@ -42,7 +43,8 @@ planted) fails E3; `--mutate=dround` (runs R2's test on E4's data with the absci
 |---|---|---|---|
 | R1 | qd rows' sigma (53 rows, D 67.74 to 73.0) | sigma in [2.5e-17, 3.8e-17]; stated err at most sigma / 1e5 | `--mutate=err` (stated err set to 3e-17) fails the second clause |
 | R2 | D rounding: rms with the f64 abscissa over rms with the decimal one | at least 0.8 (rounding explains under 36% of the variance) | `--mutate=dround` |
-| R3 | M truncation, stored in `hp/data/chain_dM.csv` (M 48 minus M 32) | every row at D >= 60 below 1e-20, so the term is under sigma / 1e3 at D 68 to 73 (log-linear from the D 20.04 row, an interpolation) | `--mutate=M` (a row of 1e-15 put in) fails |
+| R3 | M truncation, stored in `hp/data/chain_dM.csv` (M 48 minus M 32; the chain's kfreeze 3 system, not the qd window's kfreeze 13) | every converged row (conv48 = 1) at D >= 60 below 1e-20, so the term is under sigma / 1e3 at D 68 to 73 (log-linear from the D 20.04 row, an interpolation); the D 200 and 240.12 rows are at the quad-double floor, not converged, and left out | `--mutate=M` (a row of 1e-15 put in) fails |
+| R7 | Taylor order kt, stored in `I940-dh610/pilot4` (pin 5 pinned system, kt - 4, and kt - 2, 8, 12 at D 71.0) against `pilot3b`'s base solves | every \|Delta(kt variant) - Delta(base)\| below 1e-20 | `--mutate=kt` (a variant's Delta moved by 1e-15) fails |
 | R4 | solve quality of the 52 `qd_window.jsonl` records the rows came from (RAW needed) | max final F below 1e-45; delta_qd.csv's starts spread and plan change each below 1e-26 | `--mutate=F` (a record's F set to 1e-20) fails |
 | R5 | stored series tails of `up70.jsonl` at ks 130, D >= 67.43: tail_h and tail_c times the solve's largest sens | below 1e-20 | `--mutate=tail` (a tail of 1e-37 put in) fails |
 | R6 | residual structure: lag-1 autocorrelation in D order; Welch t of pin 5 against pin 7 starts; correlation with plan steps, Newton steps and seconds | each below 2/sqrt(n) (0.27) in magnitude, t below 2 | `--mutate=pin` (offset 1e-16 added to the pin 7 rows) fails the t test |
