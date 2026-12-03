@@ -390,6 +390,12 @@ quad-double improves the entries by at most 4× where 100× is needed (#259; raw
 terms themselves in quad-double, that is, a complex quad-double lane in multidouble. So no extra zero tested keeps its λ
 across M = 40, 48 and 64. The circles cover discs only, and no full M = 64 count was made (#274).
 
+**Null vectors in octo-double (#1157; raw `I1157-win2/`).** #542 reads each zero's null vector from Beyn's contour
+residue, which double-double cannot resolve. With the mode matrix built and factored in octo-double, the residue at
+λ_phys is smooth and passes every gate of #542, but at 0 it lies on p1's weak ladder and not on ∂θz, which is not
+a null vector of the pinned M(0) (residual 3.3×10⁻¹²). So the control at 0 fails and the extra zeros were not run;
+notes/OCTO_DOUBLE.md 7.
+
 **D = 56 to 59 at M = 48, kf 23 (#249; raw `I249-macm3/`, 6f5a46c).** With the fixed left column of #241, every setup
 passing the gate (|F| ≤ 4.4×10⁻¹⁹):
 
