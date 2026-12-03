@@ -6,9 +6,10 @@
 
 The criterion (S5-3): every leaf of every JSON output equal on all machines, bit for bit (a leaf is compared as the JSON text of
 its value), ignoring only the wall-clock keys IGNORE_KEYS; the exit status of every step equal on all machines and equal to the
-expected one; the text outputs (logs/, step_logs/) equal after the times (`[N s]`, `N s`) are removed, where a difference is
-listed for a person to read and fails the comparison. S5-4: the `fixed_point_M.py` hash printed in every box and written in every
-README equals --sha. --stored (S5-5) only reports, per JSON output, how many leaves differ from the stored file: it never fails.
+expected one; the text outputs (the declared logs/ and the step_logs/ of every step, whose first line, the command, is skipped) equal after the
+times (`[N s]`, `N s`) are removed and the one known double-precision diagnostic (DIAG) is masked, where a difference is listed
+for a person to read and fails the comparison. S5-4: the `fixed_point_M.py` hash printed in every box and written in every
+README equals --sha; no output holds the path of a machine's own work copy or home (ABSPATH). --stored (S5-5) only reports, per JSON output, how many leaves differ from the stored file: it never fails.
 Exit status 0 only if every check holds.
 """
 import json
@@ -22,6 +23,10 @@ import step5_inventory as INV  # noqa: E402
 
 IGNORE_KEYS = {"sec", "sec_per_step", "ray_sec"}              # the only wall-clock keys in the stored JSON files
 TIMES = [(re.compile(r"\[\s*\d+(\.\d+)?\s*s\]"), "[T s]"), (re.compile(r"(?<=[ ,(])\d+(\.\d+)? s\b"), "T s")]
+# the one double-precision diagnostic known to vary with the platform: item (b) of lemma6_usys_M.py's self-test compares the ball
+# system with the numpy solver inner_np (double precision), so its value is the rounding noise of numpy's convolutions (3.3e-16 on
+# arm64, 3.5e-16 on x86-64 in stage 2). It is not a certificate quantity; only the number after "(b)" is masked.
+DIAG = [(re.compile(r"\(b\) [0-9.]+e[-+]\d+ ok"), "(b) X ok")]
 
 
 def leaves(x, p=""):
@@ -35,16 +40,31 @@ def leaves(x, p=""):
         yield p, json.dumps(x)
 
 
+def leaves_norm(x, p=""):
+    """leaves(), with the wall-clock text and the known diagnostic removed from the strings under a `tail` key (the console tail
+    that mutations_M.json stores)"""
+    for k, v in leaves(x, p):
+        yield (k, json.dumps(norm_str(json.loads(v)))) if "/tail[" in k or k.endswith("/tail") else (k, v)
+
+
 def load_leaves(path):
-    d = dict(leaves(json.load(open(path, encoding="utf-8"))))
+    d = dict(leaves_norm(json.load(open(path, encoding="utf-8"))))
     return {k: v for k, v in d.items() if re.split(r"[/\[]", k.rstrip("]"))[-1] not in IGNORE_KEYS and k.rsplit("/", 1)[-1] not in IGNORE_KEYS}
 
 
-def norm_text(path):
-    t = open(path, "rb").read().decode("utf-8", "replace").replace("\r", "")
-    for rx, rep in TIMES:
+ABSPATH = re.compile(r"(?:[A-Za-z]:\\|/Users/|/home/)")             # the path of a machine's own work copy or home
+
+
+def norm_str(t):
+    for rx, rep in TIMES + DIAG:
         t = rx.sub(rep, t)
-    return t.split("\n")
+    return t
+
+
+def norm_text(path, skip_first=False):
+    t = open(path, "rb").read().decode("utf-8", "replace").replace("\r", "")
+    lines = norm_str(t).split("\n")
+    return lines[1:] if skip_first else lines          # a step log's first line is the command with this machine's paths
 
 
 def exits(folder):
@@ -107,6 +127,27 @@ def compare(folders, stage, sha=None, stored=None, verbose=True):
                 d = [(k, a, b) for k, (a, b) in enumerate(zip(ts[0], ts[i])) if a != b] + ([(-1, "", "")] if len(ts[0]) != len(ts[i]) else [])
                 if d:
                     probs.append(f"{o}: {len(d)} text lines differ between machine 0 and {i}, first {d[0][1][:70]!r} / {d[0][2][:70]!r}")
+    for o, _ in outs:                                                     # a leaf or a line that holds a machine's own path
+        for f in folders:
+            p = os.path.join(f, o)
+            if os.path.exists(p):
+                txt = open(p, "rb").read().decode("utf-8", "replace")
+                m = ABSPATH.search(txt)
+                if m:
+                    probs.append(f"{o}: holds a machine path ({txt[max(0, m.start() - 20):m.end() + 40]!r}) in {os.path.basename(os.path.dirname(f))}")
+                    break
+    nlog = 0
+    for s_ in steps:                                                  # the output of every command, first line (the command) aside
+        ps = [os.path.join(f, "step_logs", s_["id"] + ".log") for f in folders]
+        if not all(os.path.exists(p) for p in ps):
+            probs.append(f"step_logs/{s_['id']}.log: missing in {[os.path.basename(os.path.dirname(f)) for f, p in zip(folders, ps) if not os.path.exists(p)]}")
+            continue
+        nlog += 1
+        ts = [norm_text(p, skip_first=True) for p in ps]
+        for i in range(1, len(ts)):
+            d = [(k, a, b) for k, (a, b) in enumerate(zip(ts[0], ts[i])) if a != b] + ([(-1, "", "")] if len(ts[0]) != len(ts[i]) else [])
+            if d:
+                probs.append(f"step_logs/{s_['id']}.log: {len(d)} lines differ between machine 0 and {i}, first {d[0][1][:80]!r} / {d[0][2][:80]!r}")
     for f in folders:
         rd = os.path.join(f, "README.md")
         if sha is not None and os.path.exists(rd) and f"sha256 prefix: {sha}" not in open(rd, encoding="utf-8").read():
@@ -125,7 +166,8 @@ def compare(folders, stage, sha=None, stored=None, verbose=True):
             for o, n in sorted(diff.items()):
                 print(f"  {n:6d}  {o}")
     if verbose:
-        print(f"{len(folders)} folders, stage {stage}: {len(steps)} steps, {nfile} output files compared, {nleaf} JSON leaves per machine, {len(probs)} problems")
+        print(f"{len(folders)} folders, stage {stage}: {len(steps)} steps, {nfile} output files and {nlog} step logs compared, {nleaf} JSON leaves "
+              f"per machine, {len(probs)} problems")
     return probs
 
 
@@ -152,6 +194,9 @@ def selftest():
         open(os.path.join(d, "logs", "x.log"), "w").write(f"result {logn}\nwent on for {t} and [ {sec} s]\n")
         open(os.path.join(d, "exits.tsv"), "w").write(f"id\texit\texpected\tseconds\tstart\tend\nx\t0\t0\t1\t-\t-\ny\t{y_exit}\t1\t1\t-\t-\n")
         open(os.path.join(d, "README.md"), "w").write(f"# {name}: test\nfixed_point_M.py sha256 prefix: {sha}.\n")
+        os.makedirs(os.path.join(d, "step_logs"), exist_ok=True)
+        for sid in ("x", "y"):
+            open(os.path.join(d, "step_logs", sid + ".log"), "w").write(f"cmd {name}\nsame {t}\n")
         return d
 
     try:
@@ -172,7 +217,22 @@ def selftest():
         h = mk("h")
         os.remove(os.path.join(h, "exits.tsv"))
         check("control: a folder without exit statuses is reported", any("no exit status" in x for x in compare([a, h], st, verbose=False)))
+        pth = mk("pth")
+        open(os.path.join(pth, "logs", "x.log"), "w").write("start: fixed_point_M.py at /Users/nathan/work/solver/proof/fixed_point_M.py\n")
+        check("control: a machine's own path in an output is reported", any("machine path" in x for x in compare([pth], st, verbose=False)))
         check("only the three wall-clock keys are ignored", IGNORE_KEYS == {"sec", "sec_per_step", "ray_sec"})
+        check("the diagnostic mask hides the value after (b) and nothing else",
+              norm_str("(b) 3.3e-16 ok; (c) 2.6e+00 FAIL") == norm_str("(b) 3.5e-16 ok; (c) 2.6e+00 FAIL") and
+              norm_str("(b) 3.3e-16 ok; (c) 2.6e+00 FAIL") != norm_str("(b) 3.3e-16 ok; (c) 2.7e+00 FAIL"))
+        os.makedirs(os.path.join(a, "step_logs"), exist_ok=True)
+        os.makedirs(os.path.join(b, "step_logs"), exist_ok=True)
+        for fo, txt in ((a, "cmd /here/py\nresult 1 in 5 s\n"), (b, "cmd D:\\there\\py\nresult 1 in 9 s\n")):
+            open(os.path.join(fo, "step_logs", "x.log"), "w").write(txt)
+            open(os.path.join(fo, "step_logs", "y.log"), "w").write(txt)
+        check("step logs that differ only in the command line and the times pass",
+              not [x for x in compare([a, b], st, verbose=False) if "step_logs" in x])
+        open(os.path.join(b, "step_logs", "y.log"), "w").write("cmd D:\\there\\py\nresult 2 in 9 s\n")
+        check("control: one number changed in a step log is reported", any("step_logs/y.log" in x for x in compare([a, b], st, verbose=False)))
     finally:
         INV.STEPS[:] = [s for s in INV.STEPS if s["stage"] != st]
         shutil.rmtree(tmp, ignore_errors=True)
