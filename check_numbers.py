@@ -25,7 +25,8 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
-                     "proof/D_entire.md", "notes/HARMONY.md", "proof/A_lemmas_M.md")}
+                     "proof/D_entire.md", "notes/HARMONY.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
+                     "notes/DINF_ANALYTIC.md")}
 
 
 def quoted_in(doc, text):
@@ -3949,6 +3950,19 @@ def theorem_A5():
             ("lemma 6b1: Lohner order ORDER", order, 12, 0.5, [(A, "the Lohner order ORDER = 12 and the disc precision 128 bits")]),
             ("lemma 6b1: disc precision DISC_PREC", bits, 128, 0.5, [(A, "the disc precision 128 bits")])]
     return out
+
+
+@check
+def eeg2026_delta_inf():
+    """notes/LIT_REVIEW.md and DINF_ANALYTIC.md on arXiv:2611.07007's Delta_inf (#346): 4 pi mu_0 for the paper's printed
+    mu_0 = 0.130818 (its Eq. (7)), which the paper rounds to 1.6439 (Eq. (8)); the notes quote it as 1.643907"""
+    mu0 = 0.130818
+    L, D = "notes/LIT_REVIEW.md", "notes/DINF_ANALYTIC.md"
+    t = [(L, "and 4πμ₀ = 1.643907. Its values are compared"),
+         (D, "$`\\mu_0 \\approx 0.130818`$ is 1.643907. The inner-problem value of")]
+    return [("4 pi mu_0 for mu_0 = 0.130818", 4 * math.pi * mu0, 1.643907, 1e-6, t),
+            ("4 pi mu_0 at the paper's four decimals", 4 * math.pi * mu0, 1.6439, 1e-4,
+             [(L, "Δ∞ ≳ 1.6439 (Eq. (8))")])]
 
 
 def full_dinf():

@@ -16,8 +16,9 @@ frequency of the inner problem, *conditional* on Braaksma's theorem and on a har
 fails (T33), so it needs a second-order chart or C² enclosures first.
 Matching eq. (9)'s $`\pm 0.00006`$ needs $`M = 9`$ explicit plus that lemma. Even then, the identification of the inner
 zero with $`\lim_{D\to\infty}\Delta(D)`$ rests on Conjecture 1. A paper of 4 Nov 2026 (Ecker, Ecker, Grumiller,
-arXiv:2611.07007) also has no analytic value. It extrapolates its $`D \le 200`$ solutions to 1.643911,
-$`1.7\times10^{-5}`$ above the finite-$`D`$ limit of eq. (4), a discrepancy recorded in §5. (Equation numbers are
+arXiv:2611.07007) also has no analytic value. It extrapolates its $`D \le 200`$ solutions to 1.643911, by a fit in
+$`1/(D-1)`$ (LIT_REVIEW.md, the Δ(D) addendum), $`1.7\times10^{-5}`$ above the finite-$`D`$ limit of eq. (4), a
+discrepancy recorded in §5. (Equation numbers are
 the physics paper's.)
 
 Scripts: `solver/inner_analytic/`. Logs of the runs quoted here are in the raw-data repository's `dinf-analytic-mac/`
@@ -315,10 +316,13 @@ Costin–Tanveer are not repeated).
   shows does not select $`\Delta`$.
 - **[EEG26b] C. Ecker, F. Ecker, D. Grumiller**, *Critical collapse remains discretely self-similar at large D*,
   arXiv:2611.07007, submitted 4 Nov 2026 (verified, arXiv listing; recorded in LIT_REVIEW.md). Read through summarizing
-  fetches of the abstract and the HTML. *Contains:* critical solutions from $`D = 4`$ to 200 in steps of 1/2 (spectral
+  fetches of the abstract and the HTML; the fit passages and the Table 1 caption were re-read in the HTML text on
+  2026-12-03 (#346). *Contains:* critical solutions from $`D = 4`$ to 200 in steps of 1/2 (spectral
   Newton, Reiterer–Trubowitz infrastructure, GMP); "we predict Delta remains finite at infinite dimension D, contrary to
   a recent conjecture" (their own $`\Delta \to 0`$ of EEGJ); the fit "Delta=1.6439+10.37/D-O(1/D^2)"; a Table 1 whose
-  last row is $`D = \infty`$, 1.643911, with no fit range or method given; and "an explicit large-D model", the profile
+  last row is $`D = \infty`$, 1.643911, "our best-fit result for D→∞" (a fit of $`\sum_n\Delta_n\epsilon^n`$ in
+  $`\epsilon = 1/(D-1)`$ with no order, range or uncertainty stated: the method is in LIT_REVIEW.md, the Δ(D)
+  addendum); and "an explicit large-D model", the profile
   $`\tilde\beta = A_*\,\mathrm{Re}[e^{i\theta}/(1 + qe^{i(2\theta+\delta)})]`$ with $`q \approx 0.0551`$ and
   $`\delta \approx 0.0985`$ fitted to the numerical profile. That is the geometric form of the math paper's tuned
   profile ($`|q|A^2 \approx 0.063`$ at leading order; $`|F_3/F_1| \to 0.0549`$–$`0.0552`$). It cites this project: "A
