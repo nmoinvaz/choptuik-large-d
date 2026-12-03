@@ -2,9 +2,13 @@
 every path step logged (its end point, the largest |y|, its Newton iterations) and the first failure caught.
 
     python3 path_diag.py --start=START.json [--xi1=0.10] [--real=1] [--K0=80] [--rc=R] [--eta=0.15] [--k=20]
-        [--trace=1] [--go_on=1] [--tp=1]
+        [--trace=1] [--go_on=1] [--tp=1] [--locate=K]
 
 --tp=1 takes path_tp's Taylor-series starts (PLAN_STORED.md amendment 1) in place of path.run's.
+--locate=K: at each converged point past |x| 2, the Taylor series to order K and the nearest singularity it implies,
+from the ratios a_j/a_(j+1) = s (1 + (1 - alpha)/j) of the field whose order-K term is largest (Domb and Sykes, Proc.
+R. Soc. A 240 (1957) 214): the offset s (so x + s is the singular point) and the exponent alpha (a pole of order 1 has
+alpha 1), from the ratios at j = 3K/4 and K - 1. The run stops at the first unconverged step.
 
 --real=0 runs T2's manufactured problem at its X* instead, the reference whose path is known to work.
 """
@@ -104,6 +108,23 @@ def taylor_pred(Ta, h, jmin=8):
     return jt, [PA.mid(sum((PA.coef(s, j) * h ** j for j in range(jt + 1)), acb(0))) for s in Ta]
 
 
+def locate(model, x, y, K):
+    """the nearest singularity of the solution through (x, y), from its Taylor series to order K (Domb-Sykes)"""
+    T = PA.taylor(model, x, y, K)
+    f = max(range(len(T)), key=lambda i: fl(PA.coef(T[i], K)))
+    a = [PA.coef(T[f], j) for j in range(K + 1)]
+    j1, j2 = (3 * K) // 4, K - 1
+    r1, r2 = a[j1] / a[j1 + 1], a[j2] / a[j2 + 1]
+    s = (j2 * r2 - j1 * r1) / (j2 - j1)  # r_j = s + s (1 - alpha)/j, extrapolated to 1/j = 0
+    alpha = 1 - (r2 / s - 1) * j2
+    R = (fl(a[j1]) / fl(a[K])) ** (1.0 / (K - j1))
+    xs = PA.mid(x + s)
+    print("    nearest singularity from x %s: field %d, radius %.3f (|a| decay), offset |s| %.3f, at x %s "
+          "(|x| %.3f, arg x %.4f rad), alpha %s" % (PA.mid(x).str(5), f, R, fl(s), xs.str(5), fl(xs),
+                                                     float(xs.arg().mid()), PA.mid(alpha).str(3)))
+    sys.stdout.flush()
+
+
 def acb_mat_col(g):
     from flint import acb_mat
     return acb_mat(len(g), 1, [PA.mid(v) for v in g])
@@ -168,6 +189,8 @@ def main():
                                   min(fl(v) for v in yb[2 * M:]), min(fl(xb - v) for v in yb[2 * M:]),
                                   stats["newton"] - n0, stats.get("halvings", 0), stats.get("unconverged")))
         sys.stdout.flush()
+        if "locate" in o and fl(xb) > 2 and stats.get("unconverged") is None:
+            locate(model, xb, yb, int(o["locate"]))
         if stats.get("unconverged") is not None and o.get("go_on", "0") != "1":
             print("stopped at the first unconverged step (--go_on=1 continues)")
             sys.exit(3)
