@@ -14,13 +14,14 @@ Each check has its control, and the script exits 1 when a check fails or a contr
          --es: its Frobenius norm grows by 4 per doubling of h (ratios within 1e-6 of 4), so the build's noise is below
          h^2 S'' at the smallest h. Control: the same second differences of the double-double build, whose noise (#542:
          2.3e-20 per matrix) is far above h^2 S'' there, must miss 4 by more than 1e-6 in a ratio.
-  solve  x = M(lam_c)^-1 b by mode_solve_o at lam_c = lam + 0.25 i, b a vector of f64 values: max |M x - b| / max |b|
-         at most 1e-90, formed in 600-bit arithmetic (mpmath) from the octo-double parts: octo-double's unit roundoff
-         (about 1.5e-126) times max |M| max |x| / max |b| (about 1e33 on the D 55 state), with 1e3 to spare for the LU's
-         growth. Control: x from the LU of the matrix built with JAC_MUT_TANGENT_ORDER must leave more than 1e-6. The
-         backward error max |M x - b| / (max |M| max |x| n) is logged but tests nothing: x is dominated by directions
-         that M nearly annihilates (max |x| 3.7e27 for max |b| 3.5 at 0.25 i on the D 55 state), so a wrong x of the same
-         kind, from the LU at the conjugate rate or with the tangents swapped, leaves a backward error near 1e-15.
+  solve  x = M(lam_c)^-1 b by mode_solve_o at lam_c = lam + 0.25 i, b a vector of f64 values: max |M x - b| / max |b| at
+         most 1e-90, formed in 600-bit arithmetic (mpmath) from the octo-double parts: about 3 times octo-double's unit
+         roundoff (about 1.5e-126) times max |M| max |x| / max |b| (2.5e35 at 0.25 i on the D 55 state: max |M| 2.3e8,
+         max |x| 3.7e27, max |b| 3.4); the LU leaves 8e-104 there. Control: x from the LU of the matrix built with
+         JAC_MUT_TANGENT_ORDER must leave more than 1e-6. The backward error max |M x - b| / (max |M| max |x| n) is
+         logged but tests nothing: x is dominated by directions that M nearly annihilates (max |x| 3.7e27 for max |b|
+         3.4 at 0.25 i on the D 55 state), so a wrong x of the same kind, from the LU at the conjugate rate or with the
+         tangents swapped, leaves a backward error near 1e-15.
 
 Every sum of parts is exact (math.fsum), and every build's seconds are logged: the cost of the Beyn residues follows
 from them. The record goes to OUTDIR/mode_o_check.json (mode_o_check_NAME.json with --only); OUTDIR is a task folder
