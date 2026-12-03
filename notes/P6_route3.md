@@ -597,6 +597,10 @@ H_\mu(\nu) \le \Lambda^{\rm head}_\mu\,e^{0.736\nu},\qquad \Lambda^{\rm head}_{\
 - **The whole Darboux sum, with §10's tail** (*certified*): sup_ν e^{−0.736ν} Σ_{j≥0}|ΔR_j/K_ν|/|p| ≤ 1.0534, 2.1427 and
   1.7464×10⁵. The tail's C_μ ν/(j₀ − 1) dominates these, against the head's 0.011013, 0.058818 and 3.3073. The last
   constant carries the untuned weight P ≈ 1.6×10⁵ (§10.5 item 2).
+- **In Lean** (*certified*, proof/FORMAL.md row 21): the head bound for every odd ν ≥ 3, for the model at p = 1, from
+  `Route3Split.lean`'s model itself, without the saved enclosures. The kernel evaluates 256-bit fixed-point complex
+  balls for ν ≤ 19, 17 and 29 (μ = ν − 2, ν, ν + 2), and B7's closed form, summed by telescoping, covers ν from 21, 19
+  and 31 on. Two links are not in Lean: ΔR_j(p) = p ΔR_j(1), and §10's tail, which the whole sum takes as a hypothesis.
 - **The head does not grow with ν at all** (numerical evidence beyond the certificate, §11.1). H falls from 0.100 to
   0.034 for μ = ν − 2, from 0.535 to 0.406 for μ = ν, and levels off near 15 for μ = ν + 2 over ν = 3 to 99. The tail's
   form C_μ ν/j² also holds throughout the head, at most 8.1×10⁻³ of the bound.
