@@ -98,6 +98,7 @@ fn tilt_chart() {
     let (d, dc) = (rel(&plain, &tilted), rel(&plain, &control));
     println!("tilt_chart: tilted against the march in x {d:.3e}; the control (no chart term) {dc:.3e}");
     assert!(d.is_finite() && dc.is_finite());
+    assert!(d < 1e-12, "the tilted chart misses the march in x by {d:e} at M 16 (6.6e-14 when written)");
     assert!(dc > 1e3 * d, "the control must miss by far more than the chart: {dc:e} against {d:e}");
 }
 
@@ -150,6 +151,9 @@ fn scan_one<const BB: usize>(amp: f64) -> f64 {
 #[ignore]
 fn tilt_scan() {
     for amp in [1e-4, 5e-5, 2.5e-5] {
-        println!("amp {amp:.1e}: M 16 {:.3e}  M 32 {:.3e}  M 64 {:.3e}", scan_one::<2>(amp), scan_one::<4>(amp), scan_one::<8>(amp));
+        let (d16, d32, d64) = (scan_one::<2>(amp), scan_one::<4>(amp), scan_one::<8>(amp));
+        println!("amp {amp:.1e}: M 16 {d16:.3e}  M 32 {d32:.3e}  M 64 {d64:.3e}");
+        // the theta truncation falls fast with M until the double-double floor (about 1e-18 here) holds it
+        assert!(d32 < 1e-3 * d16 && d64 < 1e-17, "no fall with M: {d16:e}, {d32:e}, {d64:e}");
     }
 }
