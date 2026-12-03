@@ -11,9 +11,12 @@ of [0, T] for every c₀ ≥ 0 and ρ < 1.
 - `bw c₀ ρ t = e^{2g(t)}`; `hasDerivAt_bw`: (e^{2g})′ = 2c₀t^(−ρ)e^{2g};
   `integral_bw`: ∫₀ᵗ c₀τ^(−ρ)e^{2g} = (e^{2g(t)} − 1)/2.
 - `volterra`: the fixed point and its bound.
+- `kernel_integrable`: L(s)y(s) is integrable on [0, t] when ‖L(s)‖ ≤ c₀s^(−ρ) and y is bounded.
+- `volterra_kernel`: x = x₀ + ∫₀ᵗ L(s)x(s)ds, with ‖x‖ ≤ 2‖x₀‖e^{2g}, ‖x − x₀‖ = O(t^(1−ρ)) and x′ = Lx.
 
-Controls, false statements proved false: `control_unweighted`, the plain sup norm instead of the weight, where Φ is
-not a contraction once c₀T > 1; `control_rho_one`: for ρ = 1 the kernel τ^(−1) is not integrable at 0.
+Controls, false statements proved false: `control_unweighted`, `volterra` with the weight dropped from its bound
+(Φx(t) = 1 + ∫₀ᵗx on [0, 3] has the fixed point eᵗ, and e³ > 2M = 2); `control_rho_one`: for ρ = 1 the kernel τ^(−1)
+is not integrable at 0.
 -/
 
 open Real Set MeasureTheory
@@ -241,5 +244,71 @@ theorem volterra_kernel {L : ℝ → E →L[ℝ] E} {x₀ : E} {T c₀ ρ : ℝ}
     exact hd.congr_of_eventuallyEq (Filter.mem_of_superset (Icc_mem_nhds ht.1 ht.2) fun s hs => hx_eq s hs)
 
 end kernel
+
+/-! ## Controls -/
+
+/-- `volterra` without its weight fails: Φx(t) = 1 + ∫₀ᵗ x on [0, 3] meets the hypotheses with c₀ = 1, ρ = 0 and
+M = 1, and its fixed point eᵗ exceeds 2M = 2 at t = 3. -/
+theorem control_unweighted : ¬ ∀ Φ : (ℝ → ℝ) → ℝ → ℝ, ∀ T c₀ ρ M : ℝ, 0 ≤ T → 0 ≤ c₀ → ρ < 1 →
+    (∀ x, ContinuousOn x (Icc 0 T) → ContinuousOn (Φ x) (Icc 0 T)) →
+    (∀ x y : ℝ → ℝ, ∀ B : ℝ → ℝ, ContinuousOn x (Icc 0 T) → ContinuousOn y (Icc 0 T) →
+      ContinuousOn B (Icc 0 T) → MonotoneOn B (Icc 0 T) → (∀ s ∈ Icc 0 T, ‖x s - y s‖ ≤ B s) →
+      ∀ t ∈ Icc 0 T, ‖Φ x t - Φ y t‖ ≤ ∫ τ in (0)..t, c₀ * τ ^ (-ρ) * B τ) →
+    (∀ t ∈ Icc 0 T, ‖Φ 0 t‖ ≤ M) →
+    ∃ x : ℝ → ℝ, ContinuousOn x (Icc 0 T) ∧ (∀ t ∈ Icc 0 T, Φ x t = x t) ∧ ∀ t ∈ Icc 0 T, ‖x t‖ ≤ 2 * M := by
+  intro h
+  set Φ : (ℝ → ℝ) → ℝ → ℝ := fun x t => 1 + ∫ s in (0)..t, x s with hΦ
+  have hint : ∀ x : ℝ → ℝ, ContinuousOn x (Icc 0 3) → ∀ t ∈ Icc (0 : ℝ) 3, IntervalIntegrable x volume 0 t :=
+    fun x hx t ht => (hx.mono (Icc_subset_Icc_right ht.2)).intervalIntegrable_of_Icc ht.1
+  obtain ⟨x, hxc, hxfix, hxb⟩ := h Φ 3 1 0 1 (by norm_num) (by norm_num) (by norm_num)
+    (fun x hx => by
+      have h := intervalIntegral.continuousOn_primitive_interval' (hint x hx 3 ⟨by norm_num, le_rfl⟩) left_mem_uIcc
+      rw [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 3)] at h
+      exact continuousOn_const.add h)
+    (fun x y B hx hy hB _ hxy t ht => by
+      simp only [hΦ, add_sub_add_left_eq_sub, neg_zero, Real.rpow_zero, mul_one, one_mul]
+      rw [← intervalIntegral.integral_sub (hint x hx t ht) (hint y hy t ht)]
+      exact intervalIntegral.norm_integral_le_of_norm_le ht.1
+        (Filter.Eventually.of_forall fun s hs => hxy s ⟨hs.1.le, hs.2.trans ht.2⟩)
+        ((hB.mono (Icc_subset_Icc_right ht.2)).intervalIntegrable_of_Icc ht.1))
+    (fun t ht => by simp [hΦ])
+  -- x′ = x on (0, 3) and x(0) = 1, so xe^{−t} is constant and x(3) = e³ > 2.
+  have hd : ∀ t ∈ Ioo (0 : ℝ) 3, HasDerivAt x (x t) t := by
+    intro t ht
+    have hIoo := hxc.mono Ioo_subset_Icc_self
+    have h := intervalIntegral.integral_hasDerivAt_right (hint x hxc t ⟨ht.1.le, ht.2.le⟩)
+      (hIoo.stronglyMeasurableAtFilter isOpen_Ioo t ht) (hIoo.continuousAt (Ioo_mem_nhds ht.1 ht.2))
+    refine (h.const_add 1).congr_of_eventuallyEq ?_
+    filter_upwards [Ioo_mem_nhds ht.1 ht.2] with s hs
+    exact (hxfix s ⟨hs.1.le, hs.2.le⟩).symm
+  have hx0 : x 0 = 1 := by
+    rw [← hxfix 0 ⟨le_rfl, by norm_num⟩]
+    simp [hΦ]
+  set g : ℝ → ℝ := fun t => x t * Real.exp (-t) with hg
+  have hgd : ∀ t ∈ Ioo (0 : ℝ) 3, HasDerivAt g 0 t := by
+    intro t ht
+    convert (hd t ht).mul (hasDerivAt_neg t).exp using 1
+    ring
+  have hgc : ContinuousOn g (Icc 0 3) := hxc.mul (Real.continuous_exp.comp continuous_neg).continuousOn
+  obtain ⟨c, -, hslope⟩ := exists_hasDerivAt_eq_slope g (fun _ => (0 : ℝ)) (by norm_num : (0 : ℝ) < 3) hgc hgd
+  have hs : (g 3 - g 0) / (3 - 0) = 0 := hslope.symm
+  rw [div_eq_zero_iff] at hs
+  have h30 : g 3 = g 0 := by
+    rcases hs with hs | hs
+    · linarith
+    · norm_num at hs
+  simp only [hg, neg_zero, Real.exp_zero, mul_one, hx0] at h30
+  have h3 : x 3 = Real.exp 3 := by
+    calc x 3 = x 3 * Real.exp (-3) * Real.exp 3 := by rw [mul_assoc, ← Real.exp_add]; simp
+      _ = Real.exp 3 := by rw [h30, one_mul]
+  have hb := hxb 3 ⟨by norm_num, le_rfl⟩
+  rw [h3, Real.norm_eq_abs, abs_of_pos (Real.exp_pos 3)] at hb
+  have := Real.add_one_lt_exp (by norm_num : (3 : ℝ) ≠ 0)
+  linarith
+
+/-- At ρ = 1 the kernel bound τ^(−ρ) is not integrable at 0, so `volterra` needs ρ < 1. -/
+theorem control_rho_one : ¬ IntegrableOn (fun τ : ℝ => τ ^ (-(1 : ℝ))) (Ioo 0 1) := by
+  rw [intervalIntegral.integrableOn_Ioo_rpow_iff one_pos]
+  norm_num
 
 end DSS.LemmaB6PVolterra
