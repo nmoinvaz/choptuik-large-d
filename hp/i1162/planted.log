@@ -1,0 +1,90 @@
+check                                         judged  pass  fail   worst
+1 exact quadratic, degree 2                       74    74     0   max rel err 1.57e-160
+2 control: c2 doubled at the target               74    74     0   min rel err 4.53e-9
+3 tail truth, error <= 1.5 spread                120   120     0   max err/spread 1.0
+4 control: c2 times 4 at the target              120    41    79   min err/spread 0.0618
+
+not judged: 58 rows (fewer than 3 inputs, or no stated spread); listed in planted.csv
+  FAIL check 4: D 50000.0 ladder p1_k1 deg 1 err 8.06454e-6 spread 8.03636e-6 ratio 1.00351
+  FAIL check 4: D 50000.0 ladder p1_k3 deg 1 err 2.94119e-6 spread 2.93112e-6 ratio 1.00343
+  FAIL check 4: D 50000.0 ladder p1_k5 deg 1 err 2.96247e-6 spread 2.97108e-6 ratio 0.997101
+  FAIL check 4: D 50000.0 ladder p1_k5 deg 2 err 8.61425e-9 spread 2.20191e-8 ratio 0.391217
+  FAIL check 4: D 50000.0 ladder p1_k7 deg 1 err 8.41308e-7 spread 8.53088e-7 ratio 0.986191
+  FAIL check 4: D 50000.0 ladder p1_k7 deg 2 err 1.17804e-8 spread 1.56142e-8 ratio 0.754472
+  FAIL check 4: D 50000.0 ladder p1_k9 deg 1 err 1.57179e-7 spread 1.62025e-7 ratio 0.970087
+  FAIL check 4: D 50000.0 ladder p1_k9 deg 2 err 4.84674e-9 spread 5.61388e-9 ratio 0.863349
+  FAIL check 4: D 50000.0 ladder p1_k11 deg 1 err 2.37316e-8 spread 2.50246e-8 ratio 0.94833
+  FAIL check 4: D 50000.0 ladder p1_k11 deg 2 err 1.29301e-9 spread 1.43026e-9 ratio 0.90404
+  FAIL check 4: D 50000.0 ladder p1_k13 deg 1 err 3.18135e-9 spread 3.45466e-9 ratio 0.920886
+  FAIL check 4: D 50000.0 ladder p1_k13 deg 2 err 2.73312e-10 spread 2.97548e-10 ratio 0.918548
+  FAIL check 4: D 50000.0 ladder p1_k15 deg 1 err 4.53011e-10 spread 5.16057e-10 ratio 0.877832
+  FAIL check 4: D 50000.0 ladder p1_k15 deg 2 err 6.30457e-11 spread 6.86746e-11 ratio 0.918035
+  FAIL check 4: D 50000.0 ladder p1_k17 deg 1 err 5.58526e-11 spread 6.65554e-11 ratio 0.83919
+  FAIL check 4: D 50000.0 ladder p1_k17 deg 2 err 1.07028e-11 spread 1.17406e-11 ratio 0.911602
+  FAIL check 4: D 50000.0 ladder c0 deg 1 err 0.000180949 spread 0.000181293 ratio 0.998103
+  FAIL check 4: D 50000.0 ladder c0 deg 2 err 3.43822e-7 spread 1.16357e-6 ratio 0.295488
+  FAIL check 4: D 50000.0 ladder n0p deg 1 err 4.13743e-6 spread 4.12594e-6 ratio 1.00279
+  FAIL check 4: D 50000.0 ladder n0m deg 1 err 3.33285e-6 spread 3.32389e-6 ratio 1.0027
+  FAIL check 4: D 50000.0 ladder n0m deg 2 err 8.96294e-9 spread 6.28218e-9 ratio 1.42672
+  FAIL check 4: D 50000.0 ladder n0c deg 1 err 0.000181359 spread 0.000181716 ratio 0.998036
+  FAIL check 4: D 50000.0 ladder n0c deg 2 err 3.56962e-7 spread 1.1785e-6 ratio 0.302896
+  FAIL check 4: D 50000.0 ladder n1p deg 1 err 6.81887e-6 spread 6.80268e-6 ratio 1.00238
+  FAIL check 4: D 50000.0 ladder n1p deg 2 err 1.61889e-8 spread 1.49742e-8 ratio 1.08112
+  FAIL check 4: D 50000.0 ladder n1m deg 1 err 4.43415e-6 spread 4.42375e-6 ratio 1.00235
+  FAIL check 4: D 50000.0 ladder n1m deg 2 err 1.03931e-8 spread 9.86981e-9 ratio 1.05302
+  FAIL check 4: D 50000.0 ladder n1c deg 1 err 0.00018015 spread 0.000180516 ratio 0.997969
+  FAIL check 4: D 50000.0 ladder n1c deg 2 err 3.66672e-7 spread 1.18266e-6 ratio 0.310041
+  FAIL check 4: D 50000.0 ladder n2p deg 1 err 1.09318e-5 spread 1.09122e-5 ratio 1.0018
+  FAIL check 4: D 50000.0 ladder n2p deg 2 err 1.95914e-8 spread 3.02907e-8 ratio 0.646781
+  FAIL check 4: D 50000.0 ladder n2m deg 1 err 5.31292e-6 spread 5.30375e-6 ratio 1.00173
+  FAIL check 4: D 50000.0 ladder n2m deg 2 err 9.1743e-9 spread 1.50648e-8 ratio 0.60899
+  FAIL check 4: D 50000.0 ladder n2c deg 1 err 0.00017677 spread 0.000177151 ratio 0.997845
+  FAIL check 4: D 50000.0 ladder n2c deg 2 err 3.81707e-7 spread 1.18226e-6 ratio 0.322863
+  FAIL check 4: D 50000.0 ladder n3p deg 1 err 1.72265e-5 spread 1.72086e-5 ratio 1.00104
+  FAIL check 4: D 50000.0 ladder n3p deg 2 err 1.78953e-8 spread 6.05656e-8 ratio 0.29547
+  FAIL check 4: D 50000.0 ladder n3m deg 1 err 5.81509e-6 spread 5.81355e-6 ratio 1.00026
+  FAIL check 4: D 50000.0 ladder n3m deg 2 err 1.53884e-9 spread 2.49022e-8 ratio 0.0617951
+  FAIL check 4: D 50000.0 ladder n3c deg 1 err 0.000168784 spread 0.000169177 ratio 0.997677
+  FAIL check 4: D 50000.0 ladder n3c deg 2 err 3.92925e-7 spread 1.15715e-6 ratio 0.339563
+  FAIL check 4: D 50000.0 ladder mh deg 1 err 7.4624e-5 spread 7.48179e-5 ratio 0.997408
+  FAIL check 4: D 50000.0 ladder mh deg 2 err 1.93894e-7 spread 5.31672e-7 ratio 0.364688
+  FAIL check 4: D 50000.0 ladder Delta deg 1 err 1.26884e-5 spread 1.26609e-5 ratio 1.00217
+  FAIL check 4: D 50000.0 ladder Delta deg 2 err 2.75362e-8 spread 3.04192e-8 ratio 0.905227
+  FAIL check 4: D 32000.0 ladder p1_k1 deg 1 err 8.59673e-6 spread 8.51633e-6 ratio 1.00944
+  FAIL check 4: D 32000.0 ladder p1_k3 deg 1 err 3.13668e-6 spread 3.10759e-6 ratio 1.00936
+  FAIL check 4: D 32000.0 ladder p1_k5 deg 1 err 3.16106e-6 spread 3.15311e-6 ratio 1.00252
+  FAIL check 4: D 32000.0 ladder p1_k5 deg 2 err 7.95196e-9 spread 2.46174e-8 ratio 0.323021
+  FAIL check 4: D 32000.0 ladder p1_k7 deg 1 err 8.98391e-7 spread 9.06777e-7 ratio 0.990752
+  FAIL check 4: D 32000.0 ladder p1_k7 deg 2 err 8.3856e-9 spread 1.74919e-8 ratio 0.479398
+  FAIL check 4: D 32000.0 ladder p1_k9 deg 1 err 1.68035e-7 spread 1.72626e-7 ratio 0.973402
+  FAIL check 4: D 32000.0 ladder p1_k9 deg 2 err 4.59145e-9 spread 6.30651e-9 ratio 0.72805
+  FAIL check 4: D 32000.0 ladder p1_k11 deg 1 err 2.54133e-8 spread 2.67505e-8 ratio 0.950009
+  FAIL check 4: D 32000.0 ladder p1_k11 deg 2 err 1.33727e-9 spread 1.61257e-9 ratio 0.829283
+  FAIL check 4: D 32000.0 ladder p1_k13 deg 1 err 3.41511e-9 spread 3.70974e-9 ratio 0.92058
+  FAIL check 4: D 32000.0 ladder p1_k13 deg 2 err 2.94627e-10 spread 3.37028e-10 ratio 0.874191
+  FAIL check 4: D 32000.0 ladder c0 deg 1 err 0.000192934 spread 0.00019224 ratio 1.00361
+  FAIL check 4: D 32000.0 ladder c0 deg 2 err 6.93807e-7 spread 1.29887e-6 ratio 0.53416
+  FAIL check 4: D 32000.0 ladder n0p deg 1 err 4.41154e-6 spread 4.37366e-6 ratio 1.00866
+  FAIL check 4: D 32000.0 ladder n0m deg 1 err 3.55349e-6 spread 3.52332e-6 ratio 1.00856
+  FAIL check 4: D 32000.0 ladder n0c deg 1 err 0.000193373 spread 0.000192691 ratio 1.00354
+  FAIL check 4: D 32000.0 ladder n0c deg 2 err 6.81317e-7 spread 1.31556e-6 ratio 0.517891
+  FAIL check 4: D 32000.0 ladder n1p deg 1 err 7.27138e-6 spread 7.21208e-6 ratio 1.00822
+  FAIL check 4: D 32000.0 ladder n1m deg 1 err 4.7282e-6 spread 4.68979e-6 ratio 1.00819
+  FAIL check 4: D 32000.0 ladder n1c deg 1 err 0.000192079 spread 0.000191416 ratio 1.00346
+  FAIL check 4: D 32000.0 ladder n1c deg 2 err 6.63038e-7 spread 1.32016e-6 ratio 0.502242
+  FAIL check 4: D 32000.0 ladder n2p deg 1 err 1.16589e-5 spread 1.15711e-5 ratio 1.00759
+  FAIL check 4: D 32000.0 ladder n2m deg 1 err 5.66614e-6 spread 5.62385e-6 ratio 1.00752
+  FAIL check 4: D 32000.0 ladder n2c deg 1 err 0.000188477 spread 0.000187851 ratio 1.00333
+  FAIL check 4: D 32000.0 ladder n2c deg 2 err 6.25676e-7 spread 1.31974e-6 ratio 0.474092
+  FAIL check 4: D 32000.0 ladder n3p deg 1 err 1.83733e-5 spread 1.82496e-5 ratio 1.00678
+  FAIL check 4: D 32000.0 ladder n3m deg 1 err 6.20287e-6 spread 6.16626e-6 ratio 1.00594
+  FAIL check 4: D 32000.0 ladder n3m deg 2 err 3.66159e-8 spread 2.78178e-8 ratio 1.31628
+  FAIL check 4: D 32000.0 ladder n3c deg 1 err 0.000179963 spread 0.000179398 ratio 1.00315
+  FAIL check 4: D 32000.0 ladder n3c deg 2 err 5.65038e-7 spread 1.29174e-6 ratio 0.437425
+  FAIL check 4: D 32000.0 ladder mh deg 1 err 7.9566e-5 spread 7.93391e-5 ratio 1.00286
+  FAIL check 4: D 32000.0 ladder mh deg 2 err 2.26886e-7 spread 5.9351e-7 ratio 0.382279
+  FAIL check 4: D 32000.0 ladder Delta deg 1 err 1.35316e-5 spread 1.34242e-5 ratio 1.008
+
+verdict: FAIL
+nice -n 10 /Users/nathan/venv-314/bin/python -I planted.py  --out=planted  6.31s user 0.15s system 37% cpu 17.001 total
+exit 1
