@@ -1,12 +1,17 @@
 1+2 clean, M = 3 diag: exit 0 (wanted 0) OK     => fixed point exists and is unique in the ball: True; |eta| <= 5.51e-46 at |z| = R (p, v, c variables)
 1+2 clean, M = 5 diag: exit 0 (wanted 0) OK     => fixed point exists and is unique in the ball: True; |eta| <= 3.39e-57 at |z| = R (p, v, c variables)
-1 mutation kmin, M = 3 (caught): exit 0 (wanted 0) OK   MUTATION kmin: the lemma holds: False (must be False)
-1 mutation kmin, M = 5 (caught): exit 0 (wanted 0) OK   MUTATION kmin: the lemma holds: False (must be False)
+1 mutation kmin, M = 3 (caught): exit 0 (wanted 0) OK   MUTATION kmin: the lemma holds: False (must be False); low_ok True, struct_ok False
+1 mutation kmin, M = 5 (caught): exit 0 (wanted 0) OK   MUTATION kmin: the lemma holds: False (must be False); low_ok True, struct_ok False
+1 mutation kmin, guard 1 removed, M = 3 (not caught): exit 3 (wanted 3) OK   MUTATION kmin: low_ok True (must be True), struct_ok True (must be False): the control does not test guard 1
+1 mutation kmin, guard 1 removed, M = 5 (not caught): exit 3 (wanted 3) OK   MUTATION kmin: low_ok True (must be True), struct_ok True (must be False): the control does not test guard 1
 2 mutation diagkernel, M = 3 (caught): exit 0 (wanted 0) OK   MUTATION diagkernel: refused (the diag splitting needs 3/2 - M max|Im w| >= 0 on the parameter box; it is -4.233 (M = 3, max |Im w| <= 1.91)
 2 mutation diagkernel, M = 5 (caught): exit 0 (wanted 0) OK   MUTATION diagkernel: refused (the diag splitting needs 3/2 - M max|Im w| >= 0 on the parameter box; it is -8.055 (M = 5, max |Im w| <= 1.91)
 3+4 clean check, stored runs: exit 0 (wanted 0) OK   LEMMA 6b_1 CHECK: PASS
 3 mutation: g0 x 0.99: exit 3 (wanted 3) OK   G0: FAIL: G0's radius [254.430 +/- 3e-8] is below 1 / (R+ sin 0.4) = [256.79325 +/- 4.45e-6] for R+ = 0.1^2
-3 mutation: rp = 0.3 (lemma S not established): exit 3 (wanted 3) OK   G0: FAIL: lemma S at rp = 0.3 is not established (a_eff <= 0)
+3 mutation: rp = 0.3 (lemma S not established): exit 3 (wanted 3, output with "is not established") OK   G0: FAIL: lemma S at rp = 0.3 is not established (a_eff <= 0)
+3 mutation: rp = 0.15 (lemma S does not hold): exit 3 (wanted 3, output with "does not hold") OK   G0: FAIL: lemma S at rp = 0.15, k = 20, over the centre +- 1e-6 does not hold
+3 mutation: h = 2e-6 (cover not inside lemma S's box): exit 3 (wanted 3, output with "is not inside") OK   G0: FAIL: the cover's half-width 2e-6 is not inside lemma S's box centre +- 1e-6
+3 the default h = 1e-6 is not refused: exit 0 (wanted 0, output with "-> None") OK   g0_problem(3, 1e-6) -> None
 4 orders recorded and equal (ray.json 12, row_00 12): exit 0 (wanted 0) OK   LEMMA 6b_1 CHECK: PASS
 4 mutation: ray.json 12, row_00.json 24: exit 3 (wanted 3) OK   Lohner order: FAIL: the runs were made with different Lohner orders: ray.json 12, row_00.json 24
 4 --load-B, B made at order 24, LOHNER_ORDER = 24: exit 0 (wanted 0) OK   rho_6a = 2.121e-01 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
