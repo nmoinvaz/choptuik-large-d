@@ -4,7 +4,35 @@ import DSS.DarbouxH
 /-!
 # Proposition 4 of the math paper, step (v) and eq:prop4 (#1135, FORMAL.md row 8)
 
-Draft header; rewritten when the file is complete.
+For 0 < x < 1, s with Im s ≠ 0 and −1 < Re s < 1, α = (1 + s)/2, β = (2 + s)/2 and κ(ε) = (1 + 1/ε)/2, let
+y(ε) = x ₂F₁(α, β; κ(ε); x²) (`yfun`). Every power is principal. This file proves:
+
+1. asymptotic series at 0⁺ (`Asymp`): the series of a product is the Cauchy product (`asymp_mul`), a function
+   analytic at 0 has its Taylor series (`asymp_of_hasFPowerSeriesAt`), and the coefficients are unique
+   (`asymp_unique`);
+2. the binomial series d of (1 + ε)^β, with ‖d_j‖ ≤ K 2^j (`asymp_one_add_cpow`, `dcoef_bound`);
+3. the series c = b * d of Q(ε)(1 + ε)^β, with b Binet's series of step (iv) (`Proposition4Binet.Q_asymp`), and for
+   every 0 < r < π a D with ‖c_j‖ ≤ D j!/r^j (`ccoef_bound`, through `wsum_mul`);
+4. step (v): y = K₀ Q(ε)(1 + ε)^β A(ε) with K₀ = x2^{−s/2}/Γ(β) = x2^{1−β}/Γ(β) (`K0`) and A(ε) ~ Σ a_mε^m,
+   a_m = H_mΓ(m + β), H_m the Taylor coefficients of `Proposition4.Hg` at 0, from Watson's series of step (ii)
+   (`Proposition4Watson.y_watson`); so y(ε) = Σ_{k<N} y_kε^k + O(ε^N) for every N with y_k = K₀ (c * a)_k
+   (`y_asymp`), and these y_k are unique (`y_unique`);
+5. step (vi) and eq:prop4, for |Φ(x)| < (√3/2)π, that is |τ₀| < π (`Proposition4.norm_tau0_lt_pi_iff`). With
+   T_ℓ(k) = K_ℓ τ_ℓ^{−(k+s+½)} x²(1 − x²)^{−1−s} Γ(k + s + ½)/(Γ(α)Γ(β)) (`T`, K_ℓ = `Proposition4.Kc s ℓ`) and
+   M_k = T₀(k) + T₋₁(k) (`Mk`, `Mk_eq`): K₀Γ(k + β) times the ℓ-th Darboux term of H_k is T_ℓ(k) times the Gamma
+   ratio Γ(k + α)Γ(k + β)/(k!Γ(k + s + ½)) (`T_identity`), so step (iii)'s H_k = Σ_ℓ term_ℓ(k)(1 + O(1/k))
+   (`DarbouxH.step_iii_paper`) gives K₀a_k (`K0_acoef`); ‖T₋₁(k)‖ = W‖T₀(k)‖ with W ≠ 1 (`norm_T_neg_one`,
+   `weight_ne_one`), so ‖M_k‖ ≥ |1 − W|‖T₀(k)‖ > 0 (`norm_Mk_ge`, `Mk_ne_zero`); ‖T₀(k)‖ is a fixed multiple of
+   k!(k + 1)^{Re s − ½}/|τ₀|^k times a factor that tends to 1 (`norm_T_zero`, `gamma_gfac`, `R_eventually`), so a is
+   bounded by that Gevrey sequence and Lemma product (`Proposition4.product_bound`, with r between |τ₀| and π)
+   gives y_k = K₀a_k + O(gfac/k). `eq_prop4`: y has an asymptotic series Σ y_kε^k at 0⁺ to every order, its
+   coefficients are unique, and ‖y_k − M_k‖ ≤ C‖M_k‖/k for every k ≥ 1;
+6. controls, false statements proved false: eq:prop4 without the ℓ = −1 term (`control_drop_neg_one`, at every
+   admissible x and s); eq:prop4 with K and K′ both multiplied by 2^{s/2}, the factor 2^{1−β} of K₀ read as 2
+   (`control_K_scale`, at s = i and every admissible x, through `scaled_not_asymp`); the combining step at W = 1,
+   where T₋₁ = −T₀ is allowed (`control_combine`).
+
+Not proved here: the case |Φ(x)| > (√3/2)π, for which the paper states no formula.
 -/
 
 open Complex Filter Topology Set Asymptotics
@@ -314,5 +342,425 @@ theorem y_asymp {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {s : ℂ} (hs : s.im ≠ 0) 
 theorem y_unique {x : ℝ} {s : ℂ} {p : FormalMultilinearSeries ℂ ℂ ℂ} (hp : Asymp (yfun x s) (ycoef x s p))
     {u : ℕ → ℂ} (hu : Asymp (yfun x s) u) : u = ycoef x s p :=
   asymp_unique hu hp
+
+/-! ## 5. Step (vi) and eq:prop4 -/
+
+open DSS.Proposition4 (tau Kc gfac)
+
+/-- An eventual bound u ≤ C g with g > 0 extends to every k with a larger constant. -/
+lemma all_of_eventually {u g : ℕ → ℝ} (hg : ∀ k, 0 < g k) {C : ℝ} (h : ∀ᶠ k in atTop, u k ≤ C * g k) :
+    ∃ C' : ℝ, ∀ k, u k ≤ C' * g k := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 h
+  have hnn : ∀ j, 0 ≤ |u j| / g j := fun j => div_nonneg (abs_nonneg _) (hg j).le
+  refine ⟨|C| + ∑ j ∈ Finset.range N, |u j| / g j, fun k => ?_⟩
+  have hs : 0 ≤ ∑ j ∈ Finset.range N, |u j| / g j := Finset.sum_nonneg fun j _ => hnn j
+  rcases lt_or_ge k N with hk | hk
+  · have h1 : |u k| / g k ≤ ∑ j ∈ Finset.range N, |u j| / g j :=
+      Finset.single_le_sum (f := fun j => |u j| / g j) (fun j _ => hnn j) (Finset.mem_range.2 hk)
+    calc u k ≤ |u k| / g k * g k := by rw [div_mul_cancel₀ _ (hg k).ne']; exact le_abs_self _
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith [abs_nonneg C]) (hg k).le
+  · calc u k ≤ C * g k := hN k hk
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith [le_abs_self C]) (hg k).le
+
+/-- The same for every k ≥ 1, with g > 0 there. -/
+lemma all_of_eventually_one {u g : ℕ → ℝ} (hg : ∀ k, 1 ≤ k → 0 < g k) {C : ℝ}
+    (h : ∀ᶠ k in atTop, u k ≤ C * g k) : ∃ C' : ℝ, ∀ k, 1 ≤ k → u k ≤ C' * g k := by
+  obtain ⟨C', hC'⟩ := all_of_eventually (u := fun k => u (k + 1)) (g := fun k => g (k + 1))
+    (fun k => hg (k + 1) (by omega)) (C := C) ((tendsto_add_atTop_nat 1).eventually h)
+  refine ⟨C', fun k hk => ?_⟩
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  exact hC' j
+
+/-- The factor x²(1 − x²)^{−1−s}/(Γ(α)Γ(β)) of eq:prop4. -/
+def Lc (x : ℝ) (s : ℂ) : ℂ :=
+  (x : ℂ) ^ 2 * ((1 - x ^ 2 : ℝ) : ℂ) ^ (-1 - s) / (Complex.Gamma ((1 + s) / 2) * Complex.Gamma ((2 + s) / 2))
+
+/-- The ℓ-th term of eq:prop4, K_ℓ τ_ℓ^{−(k+s+½)} x²(1 − x²)^{−1−s} Γ(k + s + ½)/(Γ(α)Γ(β)), with
+K_ℓ = `Kc s ℓ`. -/
+def T (x : ℝ) (s : ℂ) (l : ℤ) (k : ℕ) : ℂ :=
+  Kc s l * tau x l ^ (-((k : ℂ) + s + 1 / 2)) * (Lc x s * Complex.Gamma (s + 1 / 2 + k))
+
+/-- M_k of eq:prop4: x²(1 − x²)^{−1−s} Γ(k + s + ½)(K τ₀^{−(k+s+½)} + K′ τ₋₁^{−(k+s+½)}), with
+K = `Kc s 0`/(Γ(α)Γ(β)) and K′ = `Kc s (-1)`/(Γ(α)Γ(β)). -/
+def Mk (x : ℝ) (s : ℂ) (k : ℕ) : ℂ :=
+  (x : ℂ) ^ 2 * ((1 - x ^ 2 : ℝ) : ℂ) ^ (-1 - s) * Complex.Gamma (k + s + 1 / 2) *
+    (Kc s 0 / (Complex.Gamma ((1 + s) / 2) * Complex.Gamma ((2 + s) / 2)) * tau x 0 ^ (-((k : ℂ) + s + 1 / 2))
+      + Kc s (-1) / (Complex.Gamma ((1 + s) / 2) * Complex.Gamma ((2 + s) / 2))
+        * tau x (-1) ^ (-((k : ℂ) + s + 1 / 2)))
+
+lemma Mk_eq (x : ℝ) (s : ℂ) (k : ℕ) : Mk x s k = T x s 0 k + T x s (-1) k := by
+  rw [Mk, T, T, Lc, show (k : ℂ) + s + 1 / 2 = s + 1 / 2 + k by ring]
+  ring
+
+lemma Gamma_alpha_ne_zero {s : ℂ} (hs : s.im ≠ 0) : Complex.Gamma ((1 + s) / 2) ≠ 0 :=
+  Proposition4Rate.Gamma_ne_zero_of_im (by simpa using hs)
+
+lemma Gamma_beta_ne_zero {s : ℂ} (hs : s.im ≠ 0) : Complex.Gamma ((2 + s) / 2) ≠ 0 :=
+  Proposition4Rate.Gamma_ne_zero_of_im (by simpa using hs)
+
+lemma Gamma_gamma_ne_zero {s : ℂ} (hs : s.im ≠ 0) (k : ℕ) : Complex.Gamma (s + 1 / 2 + k) ≠ 0 :=
+  Proposition4Rate.Gamma_ne_zero_of_im (by simpa using hs)
+
+lemma Lc_ne_zero {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {s : ℂ} (hs : s.im ≠ 0) : Lc x s ≠ 0 := by
+  have hz : 0 < 1 - x ^ 2 := by nlinarith
+  exact div_ne_zero (mul_ne_zero (pow_ne_zero 2 (Complex.ofReal_ne_zero.2 h0.ne'))
+    (Proposition4Rate.ofReal_cpow_ne_zero hz _)) (mul_ne_zero (Gamma_alpha_ne_zero hs) (Gamma_beta_ne_zero hs))
+
+lemma T_ne_zero {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {s : ℂ} (hs : s.im ≠ 0) (l : ℤ) (k : ℕ) : T x s l k ≠ 0 :=
+  mul_ne_zero (mul_ne_zero (Proposition4.Kc_ne_zero s l) (Proposition4.tau_cpow_ne_zero x l _))
+    (mul_ne_zero (Lc_ne_zero h0 h1 hs) (Gamma_gamma_ne_zero hs k))
+
+lemma K0_ne_zero {x : ℝ} (h0 : 0 < x) {s : ℂ} (hs : s.im ≠ 0) : K0 x s ≠ 0 :=
+  div_ne_zero (mul_ne_zero (Complex.ofReal_ne_zero.2 h0.ne')
+    (by rw [Ne, Complex.cpow_eq_zero_iff]; exact fun h => two_ne_zero h.1)) (Gamma_beta_ne_zero hs)
+
+/-- Step (vi)'s identity: K₀Γ(k + β) times the ℓ-th Darboux term of H_k is the ℓ-th term of eq:prop4 times
+Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) (`Proposition4Rate.ratio`). -/
+lemma T_identity {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {l : ℤ} (hl : l = 0 ∨ l = -1) {s : ℂ} (hs : s.im ≠ 0)
+    (k : ℕ) : K0 x s * Complex.Gamma ((k : ℂ) + (2 + s) / 2) * DarbouxH.term x s l k =
+      T x s l k * Proposition4Rate.ratio s k := by
+  have hti := Proposition4.term_identity h0 h1 hl s (k : ℂ)
+  have hα := Gamma_alpha_ne_zero hs
+  have hβ := Gamma_beta_ne_zero hs
+  have hγ := Gamma_gamma_ne_zero hs k
+  have hf : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
+  have h1k : Complex.Gamma (1 + (k : ℂ)) = k.factorial := by rw [add_comm, Complex.Gamma_nat_eq_factorial]
+  have hτ : (tau x l)⁻¹ ^ k = tau x l ^ (-(k : ℂ)) := by
+    rw [Complex.cpow_neg, Complex.cpow_natCast, inv_pow]
+  rw [DarbouxH.term, hτ, Proposition4Rate.ratio, Proposition4Rate.Fr, h1k, T, Lc, K0,
+    show (k : ℂ) + (2 + s) / 2 = (2 + s) / 2 + k by ring]
+  linear_combination (norm := skip) (Complex.Gamma ((2 + s) / 2 + k) * Complex.Gamma ((1 + s) / 2 + k) /
+    (Complex.Gamma ((2 + s) / 2) * Complex.Gamma ((1 + s) / 2) * k.factorial)) * hti
+  generalize Complex.Gamma (s + 1 / 2 + k) = G at hγ ⊢
+  field_simp
+  ring
+
+/-- ‖T₋₁(k)‖ = W‖T₀(k)‖ with W = e^{−2 Im s(π − arg τ₋₁)} (`Proposition4.weight`). -/
+lemma norm_T_neg_one (x : ℝ) (s : ℂ) (k : ℕ) :
+    ‖T x s (-1) k‖ = Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) * ‖T x s 0 k‖ := by
+  have hw := Proposition4.weight x s (k : ℂ) (by simp)
+  simp only [T]
+  rw [norm_mul (Kc s (-1) * tau x (-1) ^ (-((k : ℂ) + s + 1 / 2))),
+    norm_mul (Kc s 0 * tau x 0 ^ (-((k : ℂ) + s + 1 / 2))), hw]
+  ring
+
+/-- W ≠ 1 for Im s ≠ 0, since 0 < arg τ₋₁ < π. -/
+lemma weight_ne_one (x : ℝ) {s : ℂ} (hs : s.im ≠ 0) :
+    Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) ≠ 1 := by
+  have hθ := (Proposition4.arg_tau_neg_one_mem x).2
+  rw [Ne, Real.exp_eq_one_iff]
+  exact mul_ne_zero (mul_ne_zero (by norm_num) hs) (sub_pos.2 hθ).ne'
+
+/-- The two terms of eq:prop4 do not cancel: ‖M_k‖ ≥ |1 − W| ‖T₀(k)‖. -/
+lemma norm_Mk_ge (x : ℝ) (s : ℂ) (k : ℕ) :
+    |1 - Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))| * ‖T x s 0 k‖ ≤ ‖Mk x s k‖ := by
+  have h := abs_norm_sub_norm_le (T x s 0 k) (-T x s (-1) k)
+  rw [norm_neg, sub_neg_eq_add, ← Mk_eq, norm_T_neg_one,
+    show ‖T x s 0 k‖ - Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) * ‖T x s 0 k‖ =
+      (1 - Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))) * ‖T x s 0 k‖ by ring,
+    abs_mul, abs_of_nonneg (norm_nonneg _)] at h
+  exact h
+
+/-- ‖T₀(k)‖ = c₀‖Γ(k + s + ½)‖/|τ₀|^k. -/
+lemma norm_T_zero (x : ℝ) (s : ℂ) (k : ℕ) :
+    ‖T x s 0 k‖ = ‖Kc s 0 * tau x 0 ^ (-(s + 1 / 2)) * Lc x s‖ *
+      (‖Complex.Gamma (s + 1 / 2 + k)‖ / ‖tau x 0‖ ^ k) := by
+  have hτ := Proposition4.tau_ne_zero x 0
+  have hsplit : tau x 0 ^ (-((k : ℂ) + s + 1 / 2)) = tau x 0 ^ (-(s + 1 / 2)) * (tau x 0 ^ k)⁻¹ := by
+    rw [show -((k : ℂ) + s + 1 / 2) = -(s + 1 / 2) + -(k : ℂ) by ring, Complex.cpow_add _ _ hτ]
+    congr 1
+    rw [Complex.cpow_neg, Complex.cpow_natCast]
+  rw [T, hsplit]
+  simp only [norm_mul, norm_inv, norm_pow]
+  ring
+
+/-- ‖Γ(k + s + ½)‖/ρ^k = ‖R_{s−3/2}(k + 1)‖ g(k), with g(k) = k!(k + 1)^{Re s − ½}/ρ^k (`Proposition4.gfac`). -/
+lemma gamma_gfac (s : ℂ) {ρ : ℝ} (hρ : 0 < ρ) (k : ℕ) :
+    ‖Complex.Gamma (s + 1 / 2 + k)‖ / ρ ^ k =
+      ‖Proposition4.R (s - 3 / 2) (k + 1)‖ * gfac ρ (s.re - 1 / 2) k := by
+  have hk : (0 : ℝ) < (k : ℝ) + 1 := by positivity
+  have hre : (s - 3 / 2).re = s.re - 1 / 2 - 1 := by simp; ring
+  rw [Proposition4.R, norm_div, norm_mul, Complex.norm_natCast_cpow_of_pos (Nat.succ_pos k), Complex.norm_natCast,
+    gfac, show s - 3 / 2 + ((k + 1 : ℕ) : ℂ) + 1 = s + 1 / 2 + k by push_cast; ring, Nat.factorial_succ, hre]
+  push_cast
+  rw [Real.rpow_sub_one hk.ne']
+  have hp : 0 < ((k : ℝ) + 1) ^ (s.re - 1 / 2) := Real.rpow_pos_of_pos hk _
+  have hf : (0 : ℝ) < k.factorial := by exact_mod_cast k.factorial_pos
+  field_simp
+
+/-- R_{s−3/2}(k + 1) → 1, so it lies in [1/2, 2] for large k. -/
+lemma R_eventually {s : ℂ} (hs : s.im ≠ 0) :
+    ∀ᶠ k : ℕ in atTop, 1 / 2 ≤ ‖Proposition4.R (s - 3 / 2) (k + 1)‖ ∧
+      ‖Proposition4.R (s - 3 / 2) (k + 1)‖ ≤ 2 := by
+  have h := ((Proposition4.R_tendsto (s - 3 / 2) (Proposition4.add_nat_ne_zero (by simpa using hs))).comp
+    (tendsto_add_atTop_nat 1)).norm
+  rw [norm_one] at h
+  filter_upwards [h.eventually (Icc_mem_nhds (show (1 / 2 : ℝ) < 1 by norm_num) (show (1 : ℝ) < 2 by norm_num))]
+    with k hk
+  exact hk
+
+/-- K₀ a_k = ρ(k)(T₀(k)(1 + δ₀(k)) + T₋₁(k)(1 + δ₁(k))), with ρ(k) the Gamma ratio, from step (iii)'s
+H_k = Σ_ℓ term_ℓ(k)(1 + δ_ℓ(k)). -/
+lemma K0_acoef {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {s : ℂ} (hs : s.im ≠ 0) {p : FormalMultilinearSeries ℂ ℂ ℂ}
+    {δ₀ δ₁ : ℕ → ℂ} (hc : ∀ m, p.coeff m = DarbouxH.term x s 0 m * (1 + δ₀ m) +
+      DarbouxH.term x s (-1) m * (1 + δ₁ m)) (k : ℕ) :
+    K0 x s * acoef p s k =
+      Proposition4Rate.ratio s k * (T x s 0 k * (1 + δ₀ k) + T x s (-1) k * (1 + δ₁ k)) := by
+  have e0 := T_identity h0 h1 (Or.inl rfl) hs k
+  have e1 := T_identity h0 h1 (Or.inr rfl) hs k
+  rw [acoef, hc k]
+  linear_combination (1 + δ₀ k) * e0 + (1 + δ₁ k) * e1
+
+lemma ycoef_eq (x : ℝ) (s : ℂ) (p : FormalMultilinearSeries ℂ ℂ ℂ) (k : ℕ) :
+    ycoef x s p k = K0 x s * ∑ j ∈ Finset.range (k + 1), ccoef ((2 + s) / 2) j * acoef p s (k - j) := by
+  rw [ycoef, PowerSeries.coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  simp only [PowerSeries.coeff_mk]
+
+/-- ‖ρ(k)‖ ≤ 1 + |c| when ‖ρ(k) − 1‖ ≤ |c|/k and k ≥ 1. -/
+lemma norm_le_one_add {r : ℂ} {k c : ℝ} (hk : 1 ≤ k) (h : ‖r - 1‖ ≤ |c| / k) : ‖r‖ ≤ 1 + |c| := by
+  have h1 : |c| / k ≤ |c| := div_le_self (abs_nonneg c) hk
+  calc ‖r‖ = ‖(r - 1) + 1‖ := by rw [sub_add_cancel]
+    _ ≤ ‖r - 1‖ + ‖(1 : ℂ)‖ := norm_add_le _ _
+    _ ≤ 1 + |c| := by rw [norm_one]; linarith
+
+/-- The upper bound of a_k at one k: from K₀a_k = ρ(k)(T₀(1 + δ₀) + T₋₁(1 + δ₁)) and ‖T₋₁‖ = W‖T₀‖. -/
+lemma upper_at {Ka rt T0 T1 d0 d1 : ℂ} {k cr Cd W : ℝ} (hKa : Ka = rt * (T0 * (1 + d0) + T1 * (1 + d1)))
+    (hk : 1 ≤ k) (hrt : ‖rt - 1‖ ≤ |cr| / k) (hd0 : ‖d0‖ ≤ |Cd| / k) (hd1 : ‖d1‖ ≤ |Cd| / k)
+    (hT1 : ‖T1‖ = W * ‖T0‖) (hW : 0 ≤ W) : ‖Ka‖ ≤ (1 + |cr|) * (1 + |Cd|) * (1 + W) * ‖T0‖ := by
+  have hr := norm_le_one_add hk hrt
+  have hd : ∀ d : ℂ, ‖d‖ ≤ |Cd| / k → ‖1 + d‖ ≤ 1 + |Cd| := fun d h => by
+    calc ‖1 + d‖ ≤ ‖(1 : ℂ)‖ + ‖d‖ := norm_add_le _ _
+      _ ≤ 1 + |Cd| := by rw [norm_one]; linarith [div_le_self (abs_nonneg Cd) hk]
+  have a0 := hd _ hd0
+  have a1 := hd _ hd1
+  rw [hKa]
+  calc ‖rt * (T0 * (1 + d0) + T1 * (1 + d1))‖ ≤ ‖rt‖ * (‖T0‖ * ‖1 + d0‖ + ‖T1‖ * ‖1 + d1‖) := by
+        rw [norm_mul, ← norm_mul T0, ← norm_mul T1]; gcongr; exact norm_add_le _ _
+    _ ≤ (1 + |cr|) * (‖T0‖ * (1 + |Cd|) + W * ‖T0‖ * (1 + |Cd|)) := by
+        rw [hT1]; gcongr
+    _ = (1 + |cr|) * (1 + |Cd|) * (1 + W) * ‖T0‖ := by ring
+
+/-- The error of eq:prop4 at one k: from y_k − M_k = K₀S + (ρ(k) − 1)M_k + ρ(k)(T₀δ₀ + T₋₁δ₁) with S the remainder of
+Lemma product, ‖T₋₁‖ = W‖T₀‖, |1 − W|‖T₀‖ ≤ ‖M_k‖ and c₀g(k) ≤ 2‖T₀‖. -/
+lemma error_at {Y M T0 T1 Sd rt d0 d1 K0 : ℂ} {g k cr Cd W c0 u E : ℝ}
+    (hdec : Y - M = K0 * Sd + (rt - 1) * M + rt * (T0 * d0 + T1 * d1)) (hk : 1 ≤ k)
+    (hSd : ‖Sd‖ ≤ E * g / k) (hrt : ‖rt - 1‖ ≤ |cr| / k) (hd0 : ‖d0‖ ≤ |Cd| / k) (hd1 : ‖d1‖ ≤ |Cd| / k)
+    (hT1 : ‖T1‖ = W * ‖T0‖) (hW : 0 ≤ W) (hu : 0 < u) (hM : u * ‖T0‖ ≤ ‖M‖) (hc0 : 0 < c0)
+    (hg : c0 * g ≤ 2 * ‖T0‖) (hE : 0 ≤ E) :
+    ‖Y - M‖ ≤ (2 * ‖K0‖ * E / (c0 * u) + |cr| + (1 + |cr|) * |Cd| * (1 + W) / u) * (‖M‖ / k) := by
+  have hk0 : 0 < k := by linarith
+  have hr := norm_le_one_add hk hrt
+  have hT0M : ‖T0‖ ≤ ‖M‖ / u := by rw [le_div_iff₀ hu]; linarith
+  have hgM : g ≤ 2 * ‖M‖ / (c0 * u) := by
+    rw [le_div_iff₀ (mul_pos hc0 hu)]; nlinarith
+  have h1 : ‖Y - M‖ ≤ ‖K0‖ * ‖Sd‖ + ‖rt - 1‖ * ‖M‖ + ‖rt‖ * (‖T0‖ * ‖d0‖ + ‖T1‖ * ‖d1‖) := by
+    rw [hdec]
+    refine (norm_add₃_le).trans ?_
+    rw [norm_mul, norm_mul, norm_mul rt, ← norm_mul T0, ← norm_mul T1]
+    gcongr
+    exact norm_add_le _ _
+  have e1 : ‖K0‖ * ‖Sd‖ ≤ 2 * ‖K0‖ * E / (c0 * u) * (‖M‖ / k) := by
+    calc ‖K0‖ * ‖Sd‖ ≤ ‖K0‖ * (E * (2 * ‖M‖ / (c0 * u)) / k) := by
+          gcongr; exact hSd.trans (by gcongr)
+      _ = 2 * ‖K0‖ * E / (c0 * u) * (‖M‖ / k) := by ring
+  have e2 : ‖rt - 1‖ * ‖M‖ ≤ |cr| * (‖M‖ / k) := by
+    calc ‖rt - 1‖ * ‖M‖ ≤ |cr| / k * ‖M‖ := by gcongr
+      _ = |cr| * (‖M‖ / k) := by ring
+  have e3 : ‖rt‖ * (‖T0‖ * ‖d0‖ + ‖T1‖ * ‖d1‖) ≤ (1 + |cr|) * |Cd| * (1 + W) / u * (‖M‖ / k) := by
+    calc ‖rt‖ * (‖T0‖ * ‖d0‖ + ‖T1‖ * ‖d1‖) ≤ (1 + |cr|) * (‖T0‖ * (|Cd| / k) + W * ‖T0‖ * (|Cd| / k)) := by
+          rw [hT1]; gcongr
+      _ = (1 + |cr|) * ((1 + W) * |Cd| / k * ‖T0‖) := by ring
+      _ ≤ (1 + |cr|) * ((1 + W) * |Cd| / k * (‖M‖ / u)) := by gcongr
+      _ = (1 + |cr|) * |Cd| * (1 + W) / u * (‖M‖ / k) := by ring
+  have hsplit : (2 * ‖K0‖ * E / (c0 * u) + |cr| + (1 + |cr|) * |Cd| * (1 + W) / u) * (‖M‖ / k) =
+      2 * ‖K0‖ * E / (c0 * u) * (‖M‖ / k) + |cr| * (‖M‖ / k) + (1 + |cr|) * |Cd| * (1 + W) / u * (‖M‖ / k) := by
+    ring
+  rw [hsplit]
+  linarith
+
+lemma gfac_pos {ρ : ℝ} (hρ : 0 < ρ) (p : ℝ) (k : ℕ) : 0 < gfac ρ p k :=
+  div_pos (mul_pos (Nat.cast_pos.2 k.factorial_pos) (Real.rpow_pos_of_pos (by positivity) _)) (pow_pos hρ _)
+
+/-- **eq:prop4** (Proposition 4, |Φ| < (√3/2)π): y(ε) = x ₂F₁(α, β; κ(ε); x²) has an asymptotic series Σ y_kε^k at
+ε → 0⁺ to every order, its coefficients are unique, and ‖y_k − M_k‖ ≤ C‖M_k‖/k for every k ≥ 1. -/
+theorem eq_prop4 {x : ℝ} (h0 : 0 < x) (h1 : x < 1) (hP : |Proposition4.Phi x| < Real.sqrt 3 / 2 * Real.pi)
+    {s : ℂ} (hs : s.im ≠ 0) (hs0 : -1 < s.re) (hs1 : s.re < 1) :
+    ∃ y : ℕ → ℂ, Asymp (yfun x s) y ∧ (∀ u : ℕ → ℂ, Asymp (yfun x s) u → u = y) ∧
+      ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ‖y k - Mk x s k‖ ≤ C * ‖Mk x s k‖ / k := by
+  obtain ⟨p, hp, hy⟩ := y_asymp h0 h1 hs hs0
+  refine ⟨ycoef x s p, hy, fun u hu => y_unique hy hu, ?_⟩
+  obtain ⟨Cd, δ₀, δ₁, hδ, hc⟩ := DarbouxH.step_iii_paper h0 h1 hP hs0 hs1 hp
+  obtain ⟨cr, hcr0⟩ := (Proposition4Rate.ratio_isBigO hs).bound
+  have hcr : ∀ᶠ k : ℕ in atTop, ‖Proposition4Rate.ratio s k - 1‖ ≤ cr * ‖1 / (k : ℝ)‖ := hcr0
+  have hρ : 0 < ‖tau x 0‖ := norm_pos_iff.2 (Proposition4.tau_ne_zero x 0)
+  have hρπ : ‖tau x 0‖ < Real.pi := (Proposition4.norm_tau0_lt_pi_iff x).2 hP
+  obtain ⟨D, hD⟩ := ccoef_bound ((2 + s) / 2) (r := (‖tau x 0‖ + Real.pi) / 2) (by linarith) (by linarith)
+  have hW0 : 0 < Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) := Real.exp_pos _
+  have hu : 0 < |1 - Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))| :=
+    abs_pos.2 (sub_ne_zero.2 (weight_ne_one x hs).symm)
+  have hc0 : 0 < ‖Kc s 0 * tau x 0 ^ (-(s + 1 / 2)) * Lc x s‖ :=
+    norm_pos_iff.2 (mul_ne_zero (mul_ne_zero (Proposition4.Kc_ne_zero s 0) (Proposition4.tau_cpow_ne_zero x 0 _))
+      (Lc_ne_zero h0 h1 hs))
+  have hK : 0 < ‖K0 x s‖ := norm_pos_iff.2 (K0_ne_zero h0 hs)
+  have hT0 : ∀ k : ℕ, ‖T x s 0 k‖ = ‖Kc s 0 * tau x 0 ^ (-(s + 1 / 2)) * Lc x s‖ *
+      (‖Proposition4.R (s - 3 / 2) (k + 1)‖ * gfac ‖tau x 0‖ (s.re - 1 / 2) k) := fun k => by
+    rw [norm_T_zero, gamma_gfac s hρ]
+  have hMk : ∀ k : ℕ, |1 - Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))| * ‖T x s 0 k‖ ≤ ‖Mk x s k‖ :=
+    norm_Mk_ge x s
+  have hT1 : ∀ k : ℕ, ‖T x s (-1) k‖ = Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) * ‖T x s 0 k‖ :=
+    norm_T_neg_one x s
+  have hKa : ∀ k : ℕ, K0 x s * acoef p s k = Proposition4Rate.ratio s k *
+      (T x s 0 k * (1 + δ₀ k) + T x s (-1) k * (1 + δ₁ k)) := K0_acoef h0 h1 hs hc
+  generalize Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)) = W at hW0 hu hMk hT1
+  generalize ‖Kc s 0 * tau x 0 ^ (-(s + 1 / 2)) * Lc x s‖ = c0 at hc0 hT0
+  generalize |1 - W| = u at hu hMk
+  -- The four eventual facts at k: k ≥ 1, the δ bounds, the ratio bound, and R ∈ [1/2, 2].
+  have hev : ∀ᶠ k : ℕ in atTop, 1 ≤ (k : ℝ) ∧ (‖δ₀ k‖ ≤ |Cd| / k ∧ ‖δ₁ k‖ ≤ |Cd| / k) ∧
+      ‖Proposition4Rate.ratio s k - 1‖ ≤ |cr| / k ∧
+      (1 / 2 ≤ ‖Proposition4.R (s - 3 / 2) (k + 1)‖ ∧ ‖Proposition4.R (s - 3 / 2) (k + 1)‖ ≤ 2) := by
+    filter_upwards [eventually_ge_atTop 1, hδ, hcr, R_eventually hs] with k hk hd hr hR
+    have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
+    have hk0 : (0 : ℝ) ≤ k := by linarith
+    refine ⟨hk1, ⟨hd.1.trans (by gcongr; exact le_abs_self _), hd.2.trans (by gcongr; exact le_abs_self _)⟩, ?_, hR⟩
+    rw [Real.norm_of_nonneg (by positivity), ← mul_div_assoc, mul_one] at hr
+    exact hr.trans (by gcongr; exact le_abs_self _)
+  -- Upper bound on a_k for every k.
+  obtain ⟨CA, hCA⟩ := all_of_eventually (u := fun k => ‖acoef p s k‖) (g := gfac ‖tau x 0‖ (s.re - 1 / 2))
+    (gfac_pos hρ _) (C := (1 + |cr|) * (1 + |Cd|) * (1 + W) * (2 * c0) / ‖K0 x s‖) (by
+      filter_upwards [hev] with k hk
+      obtain ⟨hk1, ⟨hd0, hd1⟩, hrt, -, hR2⟩ := hk
+      have hup := upper_at (hKa k) hk1 hrt hd0 hd1 (hT1 k) hW0.le
+      have hT0le : ‖T x s 0 k‖ ≤ 2 * c0 * gfac ‖tau x 0‖ (s.re - 1 / 2) k := by
+        rw [hT0 k]
+        nlinarith [mul_le_mul_of_nonneg_left hR2 (mul_pos hc0 (gfac_pos hρ (s.re - 1 / 2) k)).le]
+      rw [norm_mul] at hup
+      show ‖acoef p s k‖ ≤ _
+      rw [div_mul_eq_mul_div, le_div_iff₀ hK]
+      have hA : 0 ≤ (1 + |cr|) * (1 + |Cd|) * (1 + W) := by positivity
+      nlinarith [norm_nonneg (acoef p s k)])
+  obtain ⟨E, hE, hprod⟩ := Proposition4.product_bound (a := acoef p s) (b := ccoef ((2 + s) / 2)) hρ
+    (show ‖tau x 0‖ < (‖tau x 0‖ + Real.pi) / 2 by linarith) hCA hD
+  -- The error bound eventually, then for every k ≥ 1.
+  obtain ⟨C, hC⟩ := all_of_eventually_one (u := fun k => ‖ycoef x s p k - Mk x s k‖) (g := fun k => ‖Mk x s k‖ / k)
+    (fun k hk => div_pos ((mul_pos hu (norm_pos_iff.2 (T_ne_zero h0 h1 hs 0 k))).trans_le (hMk k))
+      (by exact_mod_cast hk))
+    (C := 2 * ‖K0 x s‖ * E / (c0 * u) + |cr| + (1 + |cr|) * |Cd| * (1 + W) / u) (by
+      filter_upwards [hev, eventually_ge_atTop 1] with k hk hk1'
+      obtain ⟨hk1, ⟨hd0, hd1⟩, hrt, hR1, -⟩ := hk
+      have hdec : ycoef x s p k - Mk x s k = K0 x s * ((∑ j ∈ Finset.range (k + 1),
+          ccoef ((2 + s) / 2) j * acoef p s (k - j)) - ccoef ((2 + s) / 2) 0 * acoef p s k) +
+          (Proposition4Rate.ratio s k - 1) * Mk x s k +
+          Proposition4Rate.ratio s k * (T x s 0 k * δ₀ k + T x s (-1) k * δ₁ k) := by
+        rw [ycoef_eq, ccoef_zero]
+        linear_combination hKa k - Proposition4Rate.ratio s k * Mk_eq x s k
+      have hg : c0 * gfac ‖tau x 0‖ (s.re - 1 / 2) k ≤ 2 * ‖T x s 0 k‖ := by
+        rw [hT0 k]
+        nlinarith [mul_le_mul_of_nonneg_left hR1 (mul_pos hc0 (gfac_pos hρ (s.re - 1 / 2) k)).le]
+      exact error_at hdec hk1 (hprod k hk1') hrt hd0 hd1 (hT1 k) hW0.le hu (hMk k) hc0 hg hE)
+  exact ⟨C, fun k hk => by rw [mul_div_assoc]; exact hC k hk⟩
+
+/-- M_k ≠ 0: the two terms of eq:prop4 never cancel. -/
+theorem Mk_ne_zero {x : ℝ} (h0 : 0 < x) (h1 : x < 1) {s : ℂ} (hs : s.im ≠ 0) (k : ℕ) : Mk x s k ≠ 0 := by
+  have hu : 0 < |1 - Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))| :=
+    abs_pos.2 (sub_ne_zero.2 (weight_ne_one x hs).symm)
+  exact norm_pos_iff.1 ((mul_pos hu (norm_pos_iff.2 (T_ne_zero h0 h1 hs 0 k))).trans_le (norm_Mk_ge x s k))
+
+/-- Two relative O(1/k) approximations of y_k, by M_k and by V_k, cannot both hold when ‖M_k − V_k‖ ≥ θ‖V_k‖
+with θ > 0 and ‖M_k‖ ≤ Λ‖V_k‖. -/
+lemma two_bounds_absurd {y M V : ℕ → ℂ} {θ Λ C C' : ℝ} (hθ : 0 < θ) (hV : ∀ k, 1 ≤ k → V k ≠ 0)
+    (hMV : ∀ k, 1 ≤ k → θ * ‖V k‖ ≤ ‖M k - V k‖) (hM : ∀ k, 1 ≤ k → ‖M k‖ ≤ Λ * ‖V k‖)
+    (h1 : ∀ k, 1 ≤ k → ‖y k - M k‖ ≤ C' * ‖M k‖ / k) (h2 : ∀ k, 1 ≤ k → ‖y k - V k‖ ≤ C * ‖V k‖ / k) :
+    False := by
+  obtain ⟨n, hn⟩ := exists_nat_gt ((|C'| * Λ + |C|) / θ)
+  have hk : 1 ≤ n + 1 := by omega
+  have hk0 : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) := by positivity
+  have hVk := norm_pos_iff.2 (hV _ hk)
+  have tri : ‖M (n + 1) - V (n + 1)‖ ≤ ‖y (n + 1) - M (n + 1)‖ + ‖y (n + 1) - V (n + 1)‖ := by
+    calc ‖M (n + 1) - V (n + 1)‖ = ‖(y (n + 1) - V (n + 1)) - (y (n + 1) - M (n + 1))‖ := by ring_nf
+      _ ≤ ‖y (n + 1) - V (n + 1)‖ + ‖y (n + 1) - M (n + 1)‖ := norm_sub_le _ _
+      _ = _ := add_comm _ _
+  have e1 : C' * ‖M (n + 1)‖ ≤ |C'| * (Λ * ‖V (n + 1)‖) :=
+    (mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)).trans
+      (mul_le_mul_of_nonneg_left (hM _ hk) (abs_nonneg _))
+  have e2 : C * ‖V (n + 1)‖ ≤ |C| * ‖V (n + 1)‖ := mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _)
+  have key : θ * ‖V (n + 1)‖ * ((n + 1 : ℕ) : ℝ) ≤ C' * ‖M (n + 1)‖ + C * ‖V (n + 1)‖ := by
+    have h := (hMV _ hk).trans (tri.trans (add_le_add (h1 _ hk) (h2 _ hk)))
+    rw [← add_div, le_div_iff₀ hk0] at h
+    exact h
+  have hθk : |C'| * Λ + |C| < θ * ((n + 1 : ℕ) : ℝ) := by
+    rw [div_lt_iff₀ hθ] at hn
+    push_cast at hn ⊢
+    nlinarith
+  nlinarith [mul_lt_mul_of_pos_right hθk hVk]
+
+/-- Control: eq:prop4 without the ℓ = −1 term is false. No asymptotic series of y has ‖y_k − T₀(k)‖ ≤ C‖T₀(k)‖/k for
+every k ≥ 1, since ‖T₋₁(k)‖ = W‖T₀(k)‖ with W > 0. -/
+theorem control_drop_neg_one {x : ℝ} (h0 : 0 < x) (h1 : x < 1)
+    (hP : |Proposition4.Phi x| < Real.sqrt 3 / 2 * Real.pi) {s : ℂ} (hs : s.im ≠ 0) (hs0 : -1 < s.re)
+    (hs1 : s.re < 1) :
+    ¬ ∃ y : ℕ → ℂ, Asymp (yfun x s) y ∧ ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k → ‖y k - T x s 0 k‖ ≤ C * ‖T x s 0 k‖ / k := by
+  rintro ⟨y, hy, C, hC⟩
+  obtain ⟨y', -, huniq, C', hC'⟩ := eq_prop4 h0 h1 hP hs hs0 hs1
+  obtain rfl := huniq y hy
+  have hT1 := norm_T_neg_one x s
+  refine two_bounds_absurd (M := Mk x s) (V := T x s 0) (θ := Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg)))
+    (Λ := 1 + Real.exp (-2 * s.im * (Real.pi - (tau x (-1)).arg))) (Real.exp_pos _)
+    (fun k _ => T_ne_zero h0 h1 hs 0 k) (fun k _ => ?_) (fun k _ => ?_) hC' hC
+  · rw [Mk_eq, add_sub_cancel_left, hT1 k]
+  · rw [Mk_eq, add_mul, one_mul, ← hT1 k]
+    exact norm_add_le _ _
+
+/-- Control: eq:prop4 with M_k multiplied by c ≠ 1 is false. -/
+theorem scaled_not_asymp {x : ℝ} (h0 : 0 < x) (h1 : x < 1)
+    (hP : |Proposition4.Phi x| < Real.sqrt 3 / 2 * Real.pi) {s : ℂ} (hs : s.im ≠ 0) (hs0 : -1 < s.re)
+    (hs1 : s.re < 1) {c : ℂ} (hc0 : c ≠ 0) (hc : c ≠ 1) :
+    ¬ ∃ y : ℕ → ℂ, Asymp (yfun x s) y ∧ ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k →
+      ‖y k - c * Mk x s k‖ ≤ C * ‖c * Mk x s k‖ / k := by
+  rintro ⟨y, hy, C, hC⟩
+  obtain ⟨y', -, huniq, C', hC'⟩ := eq_prop4 h0 h1 hP hs hs0 hs1
+  obtain rfl := huniq y hy
+  have hcn : 0 < ‖c‖ := norm_pos_iff.2 hc0
+  refine two_bounds_absurd (M := Mk x s) (V := fun k => c * Mk x s k) (θ := ‖1 - c‖ / ‖c‖) (Λ := 1 / ‖c‖)
+    (div_pos (norm_pos_iff.2 (sub_ne_zero.2 hc.symm)) hcn)
+    (fun k _ => mul_ne_zero hc0 (Mk_ne_zero h0 h1 hs k)) (fun k _ => le_of_eq ?_) (fun k _ => le_of_eq ?_) hC' hC
+  · rw [show Mk x s k - c * Mk x s k = (1 - c) * Mk x s k by ring, norm_mul, norm_mul]
+    field_simp
+  · rw [norm_mul]
+    field_simp
+
+/-- 2^{i/2} ≠ 1, since 0 < (ln 2)/2 < 2π. -/
+lemma two_cpow_I_half_ne_one : (2 : ℂ) ^ (Complex.I / 2) ≠ 1 := by
+  rw [Complex.cpow_def_of_ne_zero two_ne_zero, Ne, Complex.exp_eq_one_iff]
+  rintro ⟨n, hn⟩
+  have hlog : Complex.log 2 = ((Real.log 2 : ℝ) : ℂ) := by
+    rw [Complex.ofReal_log (by norm_num : (0 : ℝ) ≤ 2)]; norm_num
+  rw [hlog] at hn
+  have him := congrArg Complex.im hn
+  simp at him
+  rw [Complex.log_re, Complex.norm_ofNat] at him
+  have hl0 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  have hl1 : Real.log 2 < 1 := by have := Real.log_two_lt_d9; linarith
+  have hπ := Real.pi_gt_three
+  rcases le_or_gt n 0 with h | h
+  · have : (n : ℝ) ≤ 0 := by exact_mod_cast h
+    nlinarith
+  · have : (1 : ℝ) ≤ n := by exact_mod_cast h
+    nlinarith
+
+/-- Control: eq:prop4 with K and K′ both multiplied by 2^{s/2} (the factor 2^{1−β} of K₀ read as 2) is false, at
+s = i and every admissible x. -/
+theorem control_K_scale {x : ℝ} (h0 : 0 < x) (h1 : x < 1)
+    (hP : |Proposition4.Phi x| < Real.sqrt 3 / 2 * Real.pi) :
+    ¬ ∃ y : ℕ → ℂ, Asymp (yfun x Complex.I) y ∧ ∃ C : ℝ, ∀ k : ℕ, 1 ≤ k →
+      ‖y k - (2 : ℂ) ^ (Complex.I / 2) * Mk x Complex.I k‖ ≤ C * ‖(2 : ℂ) ^ (Complex.I / 2) * Mk x Complex.I k‖ / k :=
+  scaled_not_asymp h0 h1 hP (by simp) (by simp) (by simp)
+    (by rw [Ne, Complex.cpow_eq_zero_iff]; exact fun h => two_ne_zero h.1) two_cpow_I_half_ne_one
+
+/-- Control: the combining step fails at W = 1. No c > 0 has c‖a‖ ≤ ‖a + b‖ whenever ‖b‖ = 1·‖a‖ (a = 1, b = −1). -/
+theorem control_combine : ¬ ∃ c : ℝ, 0 < c ∧ ∀ a b : ℂ, ‖b‖ = 1 * ‖a‖ → c * ‖a‖ ≤ ‖a + b‖ := by
+  rintro ⟨c, hc, h⟩
+  have := h 1 (-1) (by simp)
+  simp at this
+  linarith
 
 end DSS.Proposition4Product
