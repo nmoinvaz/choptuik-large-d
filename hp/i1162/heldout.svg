@@ -1,0 +1,210 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="470" viewBox="0 0 1100 470" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1100" height="470" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="15" fill="#52514e" text-anchor="start" font-weight="bold">D 50000 predicted from smaller D, error of each block against the solved state</text>
+<text x="16.0" y="42.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">released form-S states, M 48; error relative to the block's largest value; p1 is the worst of its harmonics k ≤ 13</text>
+<text x="1084.0" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">nearest D as is</text>
+<circle cx="978.3" cy="60" r="4.5" fill="#e87ba4"/>
+<text x="962.3" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">all D below, degree 1</text>
+<circle cx="818.3" cy="60" r="4.5" fill="#eda100"/>
+<text x="802.3" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">all D below, degree 2</text>
+<circle cx="658.3" cy="60" r="4.5" fill="#1baf7a"/>
+<text x="642.3" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">issue set, degree 1</text>
+<circle cx="511.1" cy="60" r="4.5" fill="#eb6834"/>
+<text x="495.1" y="64.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">issue set, degree 2</text>
+<circle cx="363.9" cy="60" r="4.5" fill="#2a78d6"/>
+<line x1="114.0" y1="80.0" x2="114.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="114.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="354.0" y1="80.0" x2="354.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="354.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="594.0" y1="80.0" x2="594.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="594.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="834.0" y1="80.0" x2="834.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="834.0" y="385.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="90.0" y1="370.0" x2="1050.0" y2="370.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="374.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<line x1="90.0" y1="360.3" x2="1050.0" y2="360.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="364.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-12</text>
+<line x1="90.0" y1="347.5" x2="1050.0" y2="347.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="351.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-12</text>
+<line x1="90.0" y1="337.8" x2="1050.0" y2="337.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="341.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-11</text>
+<line x1="90.0" y1="328.1" x2="1050.0" y2="328.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="332.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-11</text>
+<line x1="90.0" y1="315.3" x2="1050.0" y2="315.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="319.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-11</text>
+<line x1="90.0" y1="305.6" x2="1050.0" y2="305.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="309.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="295.9" x2="1050.0" y2="295.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="299.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-10</text>
+<line x1="90.0" y1="283.0" x2="1050.0" y2="283.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="287.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-10</text>
+<line x1="90.0" y1="273.3" x2="1050.0" y2="273.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="277.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-09</text>
+<line x1="90.0" y1="263.6" x2="1050.0" y2="263.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="267.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-09</text>
+<line x1="90.0" y1="250.8" x2="1050.0" y2="250.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="254.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-09</text>
+<line x1="90.0" y1="241.1" x2="1050.0" y2="241.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="245.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-08</text>
+<line x1="90.0" y1="231.4" x2="1050.0" y2="231.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="235.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-08</text>
+<line x1="90.0" y1="218.6" x2="1050.0" y2="218.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="222.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-08</text>
+<line x1="90.0" y1="208.9" x2="1050.0" y2="208.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="212.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-07</text>
+<line x1="90.0" y1="199.2" x2="1050.0" y2="199.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="203.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-07</text>
+<line x1="90.0" y1="186.4" x2="1050.0" y2="186.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="190.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-07</text>
+<line x1="90.0" y1="176.7" x2="1050.0" y2="176.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="180.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-06</text>
+<line x1="90.0" y1="167.0" x2="1050.0" y2="167.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="171.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-06</text>
+<line x1="90.0" y1="154.1" x2="1050.0" y2="154.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="158.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-06</text>
+<line x1="90.0" y1="144.4" x2="1050.0" y2="144.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="148.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-05</text>
+<line x1="90.0" y1="134.7" x2="1050.0" y2="134.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="138.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-05</text>
+<line x1="90.0" y1="121.9" x2="1050.0" y2="121.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="125.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-05</text>
+<line x1="90.0" y1="112.2" x2="1050.0" y2="112.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="116.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-04</text>
+<line x1="90.0" y1="102.5" x2="1050.0" y2="102.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="106.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2e-04</text>
+<line x1="90.0" y1="89.7" x2="1050.0" y2="89.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="93.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5e-04</text>
+<line x1="90.0" y1="80.0" x2="1050.0" y2="80.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="84.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-03</text>
+<line x1="90.0" y1="370.0" x2="1050.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="80.0" x2="90.0" y2="370.0" stroke="#52514e" stroke-width="1"/>
+<text x="570.0" y="404.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">block</text>
+<text x="40.1" y="225.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 225.0)">relative error</text>
+<path d="M90,241.1 L1050,241.1" fill="none" stroke="#52514e" stroke-width="1" stroke-dasharray="4 4"/>
+<text x="1046.0" y="235.1" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">aim 1e-8</text>
+<text x="114.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">p1</text>
+<g><circle cx="94.0" cy="347.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, p1: 4.91e-12</title></g>
+<g><rect x="98.5" y="229.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, p1: 1.6e-08</title></g>
+<g><polygon points="114.0,222.6 120.5,229.1 114.0,235.6 107.5,229.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, p1: 2.36e-08</title></g>
+<g><polygon points="124.0,155.0 130.5,167.0 117.5,167.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, p1: 2.96e-06</title></g>
+<g><polygon points="131.8,112.9 136.2,112.9 136.2,117.2 140.5,117.2 140.5,121.6 136.2,121.6 136.2,125.9 131.8,125.9 131.8,121.6 127.5,121.6 127.5,117.2 131.8,117.2" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, p1: 6.01e-05</title></g>
+<text x="162.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">c0</text>
+<g><circle cx="142.0" cy="317.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, c0: 4.2e-11</title></g>
+<g><rect x="146.5" y="198.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, c0: 1.44e-07</title></g>
+<g><polygon points="162.0,192.7 168.5,199.2 162.0,205.7 155.5,199.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, c0: 2e-07</title></g>
+<g><polygon points="172.0,124.2 178.5,136.2 165.5,136.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, c0: 2.67e-05</title></g>
+<g><polygon points="179.8,106.8 184.2,106.8 184.2,111.1 188.5,111.1 188.5,115.5 184.2,115.5 184.2,119.8 179.8,119.8 179.8,115.5 175.5,115.5 175.5,111.1 179.8,111.1" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, c0: 9.29e-05</title></g>
+<text x="210.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n0p</text>
+<g><circle cx="190.0" cy="342.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n0p: 7.12e-12</title></g>
+<g><rect x="194.5" y="220.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n0p: 2.86e-08</title></g>
+<g><polygon points="210.0,217.4 216.5,223.9 210.0,230.4 203.5,223.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n0p: 3.41e-08</title></g>
+<g><polygon points="220.0,146.8 226.5,158.8 213.5,158.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n0p: 5.32e-06</title></g>
+<g><polygon points="227.8,111.6 232.2,111.6 232.2,115.9 236.5,115.9 236.5,120.3 232.2,120.3 232.2,124.6 227.8,124.6 227.8,120.3 223.5,120.3 223.5,115.9 227.8,115.9" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n0p: 6.57e-05</title></g>
+<text x="258.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n0m</text>
+<g><circle cx="238.0" cy="345.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n0m: 5.8e-12</title></g>
+<g><rect x="242.5" y="223.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n0m: 2.31e-08</title></g>
+<g><polygon points="258.0,220.3 264.5,226.8 258.0,233.3 251.5,226.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n0m: 2.78e-08</title></g>
+<g><polygon points="268.0,149.8 274.5,161.8 261.5,161.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n0m: 4.29e-06</title></g>
+<g><polygon points="275.8,115.3 280.2,115.3 280.2,119.6 284.5,119.6 284.5,124.0 280.2,124.0 280.2,128.3 275.8,128.3 275.8,124.0 271.5,124.0 271.5,119.6 275.8,119.6" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n0m: 5.04e-05</title></g>
+<text x="306.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n0c</text>
+<g><circle cx="286.0" cy="316.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n0c: 4.58e-11</title></g>
+<g><rect x="290.5" y="196.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n0c: 1.59e-07</title></g>
+<g><polygon points="306.0,191.5 312.5,198.0 306.0,204.5 299.5,198.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n0c: 2.18e-07</title></g>
+<g><polygon points="316.0,122.9 322.5,134.9 309.5,134.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n0c: 2.94e-05</title></g>
+<g><polygon points="323.8,105.6 328.2,105.6 328.2,109.9 332.5,109.9 332.5,114.3 328.2,114.3 328.2,118.6 323.8,118.6 323.8,114.3 319.5,114.3 319.5,109.9 323.8,109.9" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n0c: 0.000101</title></g>
+<text x="354.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n1p</text>
+<g><circle cx="334.0" cy="342.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n1p: 7.24e-12</title></g>
+<g><rect x="338.5" y="218.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n1p: 3.52e-08</title></g>
+<g><polygon points="354.0,217.2 360.5,223.7 354.0,230.2 347.5,223.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n1p: 3.47e-08</title></g>
+<g><polygon points="364.0,143.8 370.5,155.8 357.5,155.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n1p: 6.56e-06</title></g>
+<g><polygon points="371.8,111.5 376.2,111.5 376.2,115.8 380.5,115.8 380.5,120.2 376.2,120.2 376.2,124.5 371.8,124.5 371.8,120.2 367.5,120.2 367.5,115.8 371.8,115.8" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n1p: 6.64e-05</title></g>
+<text x="402.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n1m</text>
+<g><circle cx="382.0" cy="347.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n1m: 5.14e-12</title></g>
+<g><rect x="386.5" y="224.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n1m: 2.29e-08</title></g>
+<g><polygon points="402.0,222.0 408.5,228.5 402.0,235.0 395.5,228.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n1m: 2.46e-08</title></g>
+<g><polygon points="412.0,149.9 418.5,161.9 405.5,161.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n1m: 4.27e-06</title></g>
+<g><polygon points="419.8,117.7 424.2,117.7 424.2,122.0 428.5,122.0 428.5,126.4 424.2,126.4 424.2,130.7 419.8,130.7 419.8,126.4 415.5,126.4 415.5,122.0 419.8,122.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n1m: 4.26e-05</title></g>
+<text x="450.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n1c</text>
+<g><circle cx="430.0" cy="315.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n1c: 4.91e-11</title></g>
+<g><rect x="434.5" y="195.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n1c: 1.71e-07</title></g>
+<g><polygon points="450.0,190.5 456.5,197.0 450.0,203.5 443.5,197.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n1c: 2.34e-07</title></g>
+<g><polygon points="460.0,121.8 466.5,133.8 453.5,133.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n1c: 3.16e-05</title></g>
+<g><polygon points="467.8,104.7 472.2,104.7 472.2,109.0 476.5,109.0 476.5,113.4 472.2,113.4 472.2,117.7 467.8,117.7 467.8,113.4 463.5,113.4 463.5,109.0 467.8,109.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n1c: 0.000108</title></g>
+<text x="498.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n2p</text>
+<g><circle cx="478.0" cy="341.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n2p: 7.76e-12</title></g>
+<g><rect x="482.5" y="214.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n2p: 4.48e-08</title></g>
+<g><polygon points="498.0,216.2 504.5,222.7 498.0,229.2 491.5,222.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n2p: 3.72e-08</title></g>
+<g><polygon points="508.0,140.4 514.5,152.4 501.5,152.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n2p: 8.39e-06</title></g>
+<g><polygon points="515.8,111.2 520.2,111.2 520.2,115.5 524.5,115.5 524.5,119.9 520.2,119.9 520.2,124.2 515.8,124.2 515.8,119.9 511.5,119.9 511.5,115.5 515.8,115.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n2p: 6.75e-05</title></g>
+<text x="546.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n2m</text>
+<g><circle cx="526.0" cy="349.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n2m: 4.25e-12</title></g>
+<g><rect x="530.5" y="224.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n2m: 2.18e-08</title></g>
+<g><polygon points="546.0,224.7 552.5,231.2 546.0,237.7 539.5,231.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n2m: 2.03e-08</title></g>
+<g><polygon points="556.0,150.5 562.5,162.5 549.5,162.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n2m: 4.08e-06</title></g>
+<g><polygon points="563.8,121.7 568.2,121.7 568.2,126.0 572.5,126.0 572.5,130.4 568.2,130.4 568.2,134.7 563.8,134.7 563.8,130.4 559.5,130.4 559.5,126.0 563.8,126.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n2m: 3.2e-05</title></g>
+<text x="594.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n2c</text>
+<g><circle cx="574.0" cy="314.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n2c: 5.39e-11</title></g>
+<g><rect x="578.5" y="194.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n2c: 1.88e-07</title></g>
+<g><polygon points="594.0,189.2 600.5,195.7 594.0,202.2 587.5,195.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n2c: 2.57e-07</title></g>
+<g><polygon points="604.0,120.5 610.5,132.5 597.5,132.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n2c: 3.47e-05</title></g>
+<g><polygon points="611.8,103.6 616.2,103.6 616.2,107.9 620.5,107.9 620.5,112.3 616.2,112.3 616.2,116.6 611.8,116.6 611.8,112.3 607.5,112.3 607.5,107.9 611.8,107.9" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n2c: 0.000116</title></g>
+<text x="642.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n3p</text>
+<g><circle cx="622.0" cy="339.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n3p: 9.15e-12</title></g>
+<g><rect x="626.5" y="210.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n3p: 5.86e-08</title></g>
+<g><polygon points="642.0,213.9 648.5,220.4 642.0,226.9 635.5,220.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n3p: 4.4e-08</title></g>
+<g><polygon points="652.0,136.6 658.5,148.6 645.5,148.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n3p: 1.1e-05</title></g>
+<g><polygon points="659.8,110.8 664.2,110.8 664.2,115.1 668.5,115.1 668.5,119.5 664.2,119.5 664.2,123.8 659.8,123.8 659.8,119.5 655.5,119.5 655.5,115.1 659.8,115.1" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n3p: 6.98e-05</title></g>
+<text x="690.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n3m</text>
+<g><circle cx="670.0" cy="354.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n3m: 3.13e-12</title></g>
+<g><rect x="674.5" y="226.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n3m: 1.97e-08</title></g>
+<g><polygon points="690.0,228.9 696.5,235.4 690.0,241.9 683.5,235.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n3m: 1.5e-08</title></g>
+<g><polygon points="700.0,151.9 706.5,163.9 693.5,163.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n3m: 3.69e-06</title></g>
+<g><polygon points="707.8,128.7 712.2,128.7 712.2,133.0 716.5,133.0 716.5,137.4 712.2,137.4 712.2,141.7 707.8,141.7 707.8,137.4 703.5,137.4 703.5,133.0 707.8,133.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n3m: 1.93e-05</title></g>
+<text x="738.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n3c</text>
+<g><circle cx="718.0" cy="312.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n3c: 6.04e-11</title></g>
+<g><rect x="722.5" y="193.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n3c: 2.1e-07</title></g>
+<g><polygon points="738.0,187.6 744.5,194.1 738.0,200.6 731.5,194.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n3c: 2.88e-07</title></g>
+<g><polygon points="748.0,119.0 754.5,131.0 741.5,131.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n3c: 3.88e-05</title></g>
+<g><polygon points="755.8,102.4 760.2,102.4 760.2,106.7 764.5,106.7 764.5,111.1 760.2,111.1 760.2,115.4 755.8,115.4 755.8,111.1 751.5,111.1 751.5,106.7 755.8,106.7" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n3c: 0.000127</title></g>
+<text x="786.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n4p</text>
+<g><circle cx="766.0" cy="310.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n4p: 7.14e-11</title></g>
+<g><rect x="770.5" y="189.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n4p: 2.71e-07</title></g>
+<g><polygon points="786.0,303.8 792.5,310.3 786.0,316.8 779.5,310.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n4p: 7.14e-11</title></g>
+<g><polygon points="796.0,188.4 802.5,200.4 789.5,200.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n4p: 2.71e-07</title></g>
+<g><polygon points="803.8,102.2 808.2,102.2 808.2,106.5 812.5,106.5 812.5,110.9 808.2,110.9 808.2,115.2 803.8,115.2 803.8,110.9 799.5,110.9 799.5,106.5 803.8,106.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n4p: 0.000129</title></g>
+<text x="834.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n4m</text>
+<g><circle cx="814.0" cy="312.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n4m: 5.9e-11</title></g>
+<g><rect x="818.5" y="197.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n4m: 1.49e-07</title></g>
+<g><polygon points="834.0,306.4 840.5,312.9 834.0,319.4 827.5,312.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n4m: 5.9e-11</title></g>
+<g><polygon points="844.0,196.8 850.5,208.8 837.5,208.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n4m: 1.49e-07</title></g>
+<g><polygon points="851.8,101.7 856.2,101.7 856.2,106.0 860.5,106.0 860.5,110.4 856.2,110.4 856.2,114.7 851.8,114.7 851.8,110.4 847.5,110.4 847.5,106.0 851.8,106.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n4m: 0.000133</title></g>
+<text x="882.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">n4c</text>
+<g><circle cx="862.0" cy="322.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, n4c: 3e-11</title></g>
+<g><rect x="866.5" y="203.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, n4c: 9.96e-08</title></g>
+<g><polygon points="882.0,315.9 888.5,322.4 882.0,328.9 875.5,322.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, n4c: 3e-11</title></g>
+<g><polygon points="892.0,202.4 898.5,214.4 885.5,214.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, n4c: 9.96e-08</title></g>
+<g><polygon points="899.8,101.7 904.2,101.7 904.2,106.0 908.5,106.0 908.5,110.4 904.2,110.4 904.2,114.7 899.8,114.7 899.8,110.4 895.5,110.4 895.5,106.0 899.8,106.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, n4c: 0.000133</title></g>
+<text x="930.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">mh</text>
+<g><circle cx="910.0" cy="316.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, mh: 4.46e-11</title></g>
+<g><rect x="914.5" y="197.4" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, mh: 1.53e-07</title></g>
+<g><polygon points="930.0,191.8 936.5,198.3 930.0,204.8 923.5,198.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, mh: 2.13e-07</title></g>
+<g><polygon points="940.0,123.4 946.5,135.4 933.5,135.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, mh: 2.83e-05</title></g>
+<g><polygon points="947.8,107.3 952.2,107.3 952.2,111.6 956.5,111.6 956.5,116.0 952.2,116.0 952.2,120.3 947.8,120.3 947.8,116.0 943.5,116.0 943.5,111.6 947.8,111.6" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, mh: 8.91e-05</title></g>
+<text x="978.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">Delta</text>
+<g><circle cx="958.0" cy="343.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, Delta: 6.54e-12</title></g>
+<g><rect x="962.5" y="215.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, Delta: 4.09e-08</title></g>
+<g><polygon points="978.0,218.6 984.5,225.1 978.0,231.6 971.5,225.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, Delta: 3.15e-08</title></g>
+<g><polygon points="988.0,141.7 994.5,153.7 981.5,153.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, Delta: 7.65e-06</title></g>
+<g><polygon points="995.8,110.5 1000.2,110.5 1000.2,114.8 1004.5,114.8 1004.5,119.2 1000.2,119.2 1000.2,123.5 995.8,123.5 995.8,119.2 991.5,119.2 991.5,114.8 995.8,114.8" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, Delta: 7.1e-05</title></g>
+<text x="1026.0" y="385.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">x4</text>
+<g><circle cx="1006.0" cy="326.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 2, x4: 2.26e-11</title></g>
+<g><rect x="1010.5" y="208.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>issue set, degree 1, x4: 6.83e-08</title></g>
+<g><polygon points="1026.0,319.9 1032.5,326.4 1026.0,332.9 1019.5,326.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 2, x4: 2.26e-11</title></g>
+<g><polygon points="1036.0,207.7 1042.5,219.7 1029.5,219.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>all D below, degree 1, x4: 6.83e-08</title></g>
+<g><polygon points="1043.8,104.1 1048.2,104.1 1048.2,108.4 1052.5,108.4 1052.5,112.8 1048.2,112.8 1048.2,117.1 1043.8,117.1 1043.8,112.8 1039.5,112.8 1039.5,108.4 1043.8,108.4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>nearest D as is, x4: 0.000113</title></g>
+<text x="16.0" y="452.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">I1098-mac-a/ladder_records (D 622-20000), I1098-dh610 D 32000 and I1098-mm5 D 50000 tails  ·  hp/i1162/heldout.py</text>
+<text x="16.0" y="436.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">issue set, degree 2: p1 k = 15, 17 have no prediction (D 32000 released h13); its p1 point covers k ≤ 13</text>
+<a href="github.com/nmoinvaz/choptuik-large-d"><text x="1084" y="452" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

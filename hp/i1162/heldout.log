@@ -1,0 +1,38 @@
+ target    set deg  worst block   rel err  <=1e-8  misses judged     err/spread  not predicted
+  50000  issue   1          n4p   2.71e-7      no      20     20        1.0-1.0  
+  50000  issue   2          n4p  7.14e-11    yes*       0      0              -  p1 k15,17
+  50000 ladder   1          n3c   3.88e-5      no      20     20      1.0-1.008  
+  50000 ladder   2          n3c   2.88e-7      no      16     16    1.004-1.006  
+  50000 ladder   0          n4m  0.000133      no       0      0              -  
+  32000  issue   1          n4p   2.56e-7      no       0      0              -  
+  32000  issue   2  no block predicted
+  32000 ladder   1          n3c   4.12e-5      no      16     16    1.003-1.008  
+  32000 ladder   2          n3c   3.22e-7      no      16     16    1.005-1.007  n4p n4m n4c x4
+  32000 ladder   0          n4m  0.000222      no       0      0              -  
+  yes*: every predicted block meets 1e-8; the blocks named under 'not predicted' have no prediction
+
+check 4: D 50000 predictions against D 32000's solved blocks: 85 of 104 block-predictions have error >= 10 x the real one; smallest ratio 1.27
+  NOT FIRED: ladder deg 1 p1_k5: real 2.87e-6 wrong 1.16e-5
+  NOT FIRED: ladder deg 1 p1_k7: real 7.81e-7 wrong 1.76e-6
+  NOT FIRED: ladder deg 1 p1_k9: real 1.37e-7 wrong 2.29e-7
+  NOT FIRED: ladder deg 1 p1_k11: real 1.88e-8 wrong 2.66e-8
+  NOT FIRED: ladder deg 1 p1_k13: real 2.23e-9 wrong 2.84e-9
+  NOT FIRED: ladder deg 1 c0: real 0.000177 wrong 0.000462
+  NOT FIRED: ladder deg 1 n0c: real 0.000178 wrong 0.000454
+  NOT FIRED: ladder deg 1 n1p: real 6.77e-6 wrong 6.5e-5
+  NOT FIRED: ladder deg 1 n1m: real 4.4e-6 wrong 4.07e-5
+  NOT FIRED: ladder deg 1 n1c: real 0.000176 wrong 0.000443
+  NOT FIRED: ladder deg 1 n2p: real 1.08e-5 wrong 8.09e-5
+  NOT FIRED: ladder deg 1 n2m: real 5.26e-6 wrong 3.73e-5
+  NOT FIRED: ladder deg 1 n2c: real 0.000173 wrong 0.000423
+  NOT FIRED: ladder deg 1 n3p: real 1.7e-5 wrong 9.76e-5
+  NOT FIRED: ladder deg 1 n3m: real 5.71e-6 wrong 2.66e-5
+  NOT FIRED: ladder deg 1 n3c: real 0.000165 wrong 0.00039
+  NOT FIRED: ladder deg 1 mh: real 7.3e-5 wrong 0.000167
+  NOT FIRED: ladder deg 1 Delta: real 1.26e-5 wrong 0.000104
+  NOT FIRED: ladder deg 2 p1_k13: real 5.77e-11 wrong 5.52e-10
+check 1: 200 block rows (expected 200), 80 p1 harmonic rows
+
+verdict: FAIL
+nice -n 10 /Users/nathan/venv-314/bin/python -I heldout.py  --out=heldout  2.00s user 0.09s system 88% cpu 2.359 total
+exit 1
