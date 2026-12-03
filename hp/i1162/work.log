@@ -1,0 +1,79 @@
+W1: outer steps and seconds, release_ls.jsonl against rls.log
+  D 32000: 3 timed steps in the jsonl, 3 closing lines in the log
+  D 50000: 5 timed steps in the jsonl, 5 closing lines in the log
+  14 of 14 comparisons agree (seconds within 1 s; check seconds present; step counts equal)
+  D 10000: outer 0 step 3.3141263e-09, outer 1 step 3.3141261e-09, relative difference 5.27e-08, dDelta -9.0652e-15 then 9.0529e-15: equal and flipped yes
+  D 20000: outer 0 step 2.601284e-09, outer 1 step 2.6012844e-09, relative difference 1.39e-07, dDelta -1.0027e-14 then 1.0015e-14: equal and flipped yes
+  D 32000: outer 0 step 2.1638515e-09, outer 1 step 2.1638519e-09, relative difference 1.68e-07, dDelta -1.0652e-14 then 1.0641e-14: equal and flipped yes
+  D 50000: outer 0 step 1.7229782e-09, outer 1 step 1.7229779e-09, relative difference 1.62e-07, dDelta -1.0898e-14 then 1.0886e-14: equal and flipped yes
+
+W2: start to released state, block's largest absolute and relative error (judged: k <= 11 and the other blocks)
+  block    D 10000    D 20000    D 32000    D 50000    control min ratio
+  p1_k1   2.69e-18   2.47e-18   2.38e-18   2.33e-18    2.52e+13
+  p1_k3   1.99e-16   1.56e-16   1.40e-16   1.31e-16    2.67e+12
+  p1_k5   4.92e-14   3.87e-14   3.48e-14   3.25e-14    2.98e+10
+  p1_k7   1.02e-11   7.62e-12   6.66e-12   6.09e-12    3.07e+08
+  p1_k9   6.27e-10   6.82e-11   2.18e-10   3.52e-10    9.72e+06
+ p1_k11   1.04e-06   1.18e-06   1.23e-06   1.25e-06    4.12e+03
+ p1_k13   1.16e-09   1.67e-08   1.04e-03   1.04e-03    5.96
+ p1_k15   1.47e-52   6.74e-08   1.00e+00   1.00e+00    0.99
+ p1_k17   2.65e-51   7.26e-51   1.00e+00   1.00e+00    0.988
+     c0   3.73e-09   3.73e-09   3.73e-09   3.73e-09    2.49e+04
+    n0p   2.37e-09   2.30e-09   2.27e-09   2.26e-09    2.89e+04
+    n0m   2.37e-09   2.30e-09   2.27e-09   2.26e-09    2.22e+04
+    n0c   3.70e-09   3.72e-09   3.72e-09   3.73e-09    2.72e+04
+    n1p   2.35e-09   2.29e-09   2.26e-09   2.25e-09    2.93e+04
+    n1m   2.35e-09   2.29e-09   2.26e-09   2.25e-09    1.88e+04
+    n1c   3.68e-09   3.71e-09   3.72e-09   3.72e-09    2.9e+04
+    n2p   2.31e-09   2.27e-09   2.25e-09   2.24e-09    2.99e+04
+    n2m   2.31e-09   2.27e-09   2.25e-09   2.24e-09    1.42e+04
+    n2c   3.65e-09   3.69e-09   3.71e-09   3.72e-09    3.13e+04
+    n3p   2.27e-09   2.25e-09   2.24e-09   2.24e-09    3.11e+04
+    n3m   2.27e-09   2.25e-09   2.24e-09   2.24e-09    8.62e+03
+    n3c   3.62e-09   3.68e-09   3.70e-09   3.71e-09    3.42e+04
+    n4p   2.22e-09   2.22e-09   2.23e-09   2.23e-09    5.8e+04
+    n4m   2.22e-09   2.22e-09   2.22e-09   2.23e-09    6e+04
+    n4c   3.58e-09   3.66e-09   3.68e-09   3.70e-09    3.6e+04
+     mh   2.04e-09   2.13e-09   2.17e-09   2.19e-09    4.07e+04
+  Delta   7.48e-18   7.20e-18   7.10e-18   7.04e-18    1e+13
+     x4   0.00e+00   0.00e+00   0.00e+00   0.00e+00    -
+  control (the start against another tail's released state) at least 10x farther in every judged block: yes
+
+W3: extrapolated state's error against the start's distance, same measure
+  D 50000 issue degree 2: prediction closer in 18 of 24 judged blocks; start/prediction error from 4.75e-07 to 7.14e+02; no prediction: p1_k15 p1_k17
+     start closer in: p1_k1 (4.8e-07) p1_k3 (4.3e-06) p1_k5 (2.2e-03) p1_k7 (4.6e-03) p1_k9 (3.6e-02) Delta (1.1e-06)
+  D 50000 issue degree 1: prediction closer in 0 of 24 judged blocks; start/prediction error from 1.45e-10 to 1.14e-01; no prediction: -
+     start closer in: p1_k1 (1.5e-10) p1_k3 (1.3e-09) p1_k5 (1.8e-08) p1_k7 (7.1e-07) p1_k9 (1.4e-05) p1_k11 (2.0e-02) c0 (2.6e-02) n0p (7.9e-02) n0m (9.8e-02) n0c (2.4e-02) n1p (6.4e-02) n1m (9.8e-02) n1c (2.2e-02) n2p (5.0e-02) n2m (1.0e-01) n2c (2.0e-02) n3p (3.8e-02) n3m (1.1e-01) n3c (1.8e-02) n4p (8.2e-03) n4m (1.5e-02) n4c (3.7e-02) mh (1.4e-02) Delta (1.7e-10)
+  D 32000 issue degree 1: prediction closer in 0 of 24 judged blocks; start/prediction error from 1.58e-10 to 1.21e-01; no prediction: p1_k15 p1_k17
+     start closer in: p1_k1 (1.6e-10) p1_k3 (1.4e-09) p1_k5 (2.1e-08) p1_k7 (8.3e-07) p1_k9 (8.9e-06) p1_k11 (2.1e-02) c0 (2.8e-02) n0p (8.4e-02) n0m (1.0e-01) n0c (2.5e-02) n1p (6.8e-02) n1m (1.0e-01) n1c (2.3e-02) n2p (5.3e-02) n2m (1.1e-01) n2c (2.1e-02) n3p (4.1e-02) n3m (1.2e-01) n3c (1.9e-02) n4p (8.7e-03) n4m (1.6e-02) n4c (3.9e-02) mh (1.5e-02) Delta (1.8e-10)
+
+W4: rule: closer in every judged block -> no more outer steps than the tail
+  D 50000 issue degree 2: rule not met: gives no answer (18 of 24 judged blocks closer)
+  D 50000 issue degree 1: rule not met: gives no answer (0 of 24 judged blocks closer)
+  D 32000 issue degree 1: rule not met: gives no answer (0 of 24 judged blocks closer)
+
+tail seconds (finished outer steps; the release check where the log gives it)
+  D  10000 h13: 3 steps     92194 s, check not logged, 25.6 h (steps only)
+  D  10000 h15: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  10000 h17: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  10000 h19: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  10000 h21: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  10000 h23: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  20000 h13: 3 steps     25657 s, check not logged, 7.1 h (steps only)
+  D  20000 h15: 1 steps      4582 s, check not logged, 1.3 h (steps only)
+  D  20000 h17: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  20000 h19: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  20000 h21: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  20000 h23: 0 steps         0 s, check not logged, 0.0 h (steps only)
+  D  32000 h13: 3 steps    220369 s, check 18554 s, 66.4 h
+  D  50000 h13: 3 steps    127974 s, check 6645 s, 37.4 h
+  D  50000 h15: 1 steps     26258 s, check 10825 s, 10.3 h
+  D  50000 h17: 1 steps     57244 s, check 11766 s, 19.2 h
+
+stages before the M 48 tail, from hp/data/ladder_seconds.csv (D 4628-8000; no such seconds for D 10000 and up)
+  D  4628:  29.9 h; jump + M 32 releases  34288 s (32%), tail  55484 s (52%), k*  17761 s (17%)
+  D  5555:  32.8 h; jump + M 32 releases  44494 s (38%), tail  62596 s (53%), k*  11165 s (9%)
+  D  6666:  34.9 h; jump + M 32 releases  57400 s (46%), tail  58724 s (47%), k*   9605 s (8%)
+  D  8000:  18.3 h; jump + M 32 releases  39293 s (60%), tail  21937 s (33%), k*   4746 s (7%)
+
+verdict: W1 holds and W2's control fires in every judged block; W3 and W4 are findings
