@@ -574,8 +574,8 @@ the Schur-corrected outer condition and whose inner rows are the interval Newton
 unknowns; the preconditioner is applied to the Lohner sets before any interval hull, so the leakage cancels in a point
 matrix before any interval product. At M = 3 this certifies, given the M-harmonic start-value lemma
 (`fixed_point_M.start_data_M`) and Braaksma's theorem, exactly one simple zero of the D-jump function in an explicit
-parallelepiped of outer half-width 10⁻¹⁰, with A ∈ [2.72647588563032, 2.72647588563144] and
-ω/ω∞ ∈ [1.01560309485743, 1.01560309485804]. Theorem A(3) follows as in [A_lemmas_M.md](proof/A_lemmas_M.md) §6 once
+parallelepiped of outer half-width 10⁻¹⁰, with A ∈ [2.72647588563034, 2.72647588563142] and
+ω/ω∞ ∈ [1.01560309485744, 1.01560309485803]. Theorem A(3) follows as in [A_lemmas_M.md](proof/A_lemmas_M.md) §6 once
 its hypotheses H2 (the 6b₁ covering) and H3 (lemma 6a(3) on this run's state box) are discharged. M = 5 is not
 certified yet: its box runs are a queued local-machine task (A_M.md §7)."
 
@@ -585,6 +585,6 @@ Krawczyk test on the whole system does what the nested test would. Multiprecisio
 (condition about 10⁷ at M = 3 in raw jump units) but not for the integration, which runs at 256 bits as at M = 1."
 
 **README, where the M = 3 and M = 5 zeros are quoted (the selection-rule section):** "At M = 3 the zero is certified (computer-assisted, given the M-harmonic start-value lemma; proof/A_M.md §6.2):
-A ∈ [2.72647588563032, 2.72647588563144], ω/ω∞ ∈ [1.01560309485743, 1.01560309485804]. hier.py's and nested.py's
+A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803]. hier.py's and nested.py's
 zeros agree with it to within their own spread (at most 1.2×10⁻¹¹). At M = 5 the zero is numerical evidence (hier.py,
 refined by Newton steps in proof/A_M.md §6.3); its certificate runs are queued."

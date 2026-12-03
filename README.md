@@ -1470,7 +1470,7 @@ selection condition.
 **Theorem A(M = 3)** ([proof/A_M.md](proof/A_M.md), [proof/A_lemmas_M.md](proof/A_lemmas_M.md) §7). Assume Braaksma's
 theorem. Then the three-harmonic selection condition (S₁ = S₃ = 0) has exactly one zero in a box of half-width 10⁻¹⁰
 about A = 2.7264758856, ω/ω∞ = 1.0156030949 (with B₃, C₃ about 0.1444194785, 0.0110874259), and it is simple. It lies at
-A ∈ [2.72647588563032, 2.72647588563144], ω/ω∞ ∈ [1.01560309485743, 1.01560309485804].
+A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01560309485803].
 
 - Unlike the one-harmonic zero, which is 29% from the selected period, this one is 1.6% above ω∞, with the measured
   amplitude (2.70–2.72).
