@@ -7,6 +7,7 @@ radius as integers (mantissa and exponent). Run it on two platforms and diff the
     python3 flint_probe.py --wide > PLATFORM.txt   the same for functions of wide balls (the case apriori uses)
     python3 flint_probe.py --all > PLATFORM.txt    every elementary and gamma-family function, exact, narrow and wide balls
     python3 flint_probe.py --exact > PLATFORM.txt  sin, cos, exp, atan, log of 20000 exact arguments at four precisions
+    python3 flint_probe.py --matmul > PLATFORM.txt arb_mat products (detla.perron_mid squares matrices) at n = 3 to 40
     python3 flint_probe.py --tiny > PLATFORM.txt   the calls of krawczyk.normalization and lin_check.jump_exact (gamma,
                                                    hypgeom_u, acb ** acb, exp) with A and w balls of radius 0 to 1e-5
 Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 and the arc's exp(i phi0 (1 - t)) on the
@@ -177,6 +178,43 @@ def probe_exact():
     return out
 
 
+def probe_matmul():
+    """arb_mat products, as detla.perron_mid forms them: P * P three times in a row (each time keeping the midpoints and dividing
+    by the largest entry), P * ones and P * v, for n = 3 to 40 at 212 and 256 bits, on positive matrices built from integer
+    arithmetic alone (no libm). One line per case with a hash of the exact midpoints and radii of every entry: arb_mat products
+    are not exactly rounded, so the bits rest on the algorithm FLINT picks, which must not depend on the platform"""
+    import hashlib
+    from flint import arb_mat
+    out = []
+    for prec in (212, 256):
+        ctx.prec = prec
+        for n in (3, 5, 7, 12, 19, 25, 30, 40):
+            st = 12345 + n
+            rows = []
+            for _ in range(n):
+                row = []
+                for _ in range(n):
+                    st = (st * 6364136223846793005 + 1442695040888963407) % (1 << 64)
+                    row.append((1 + (st >> 40)) / float(1 << 24))           # an exact division of integers: one IEEE rounding
+                rows.append(row)
+            P = arb_mat([[arb(x) for x in r] for r in rows])
+            ones = arb_mat([[arb(1)] for _ in range(n)])
+            for step_ in range(3):
+                P = P * P
+                mx = max(P[i, j].mid() for i in range(n) for j in range(n))
+                P = arb_mat([[(P[i, j] / mx).mid() for j in range(n)] for i in range(n)])
+                txt = "".join(bits(P[i, j]) for i in range(n) for j in range(n))
+                out.append(f"p{prec} n={n} square {step_} {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
+            w = P * ones
+            txt = "".join(bits(w[i, 0]) for i in range(n))
+            out.append(f"p{prec} n={n} P*ones {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
+            L = arb_mat([[arb(x) for x in r] for r in rows])
+            Lw = L * w
+            txt = "".join(bits(Lw[i, 0]) for i in range(n))
+            out.append(f"p{prec} n={n} L*w {hashlib.sha256(txt.encode()).hexdigest()[:12]}")
+    return out
+
+
 def probe_tiny():
     """the calls of krawczyk.normalization and lin_check.jump_exact, with the parameters A and w as balls of radius r from 0 to
     1e-5 (the Lohner box of a state is of this size or wider): one line per call, radius and precision, with the first digits
@@ -219,6 +257,11 @@ def main():
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, exact arguments")
         print("\n".join(probe_exact()))
         return 0
+    if "--matmul" in sys.argv:
+        import flint
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, arb_mat products")
+        print("\n".join(probe_matmul()))
+        return 0
     if "--tiny" in sys.argv:
         import flint
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, normalization and jump_exact at small radii")
@@ -240,8 +283,9 @@ def main():
         import flint
         b = a.replace("exp(I phi0 (1-t))", "EXP")
         w1, w2 = probe_wide(), probe_wide()
+        m1, m2 = probe_matmul(), probe_matmul()
         t1, t2 = probe_tiny(), probe_tiny()
-        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 and t1 == t2 and len(t1) == 280
+        print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 and t1 == t2 and len(t1) == 280 and m1 == m2 and len(m1) == 80 and len(set(m1)) == 80
               and len({ln for ln in t1 if "gamma(a)" in ln}) == 28 else "FAIL")
         return 0
     ctx.prec = 53
