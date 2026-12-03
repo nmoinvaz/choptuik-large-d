@@ -62,6 +62,7 @@ controls: every theorem of `DSS/Proposition4.lean`. Run from `lean/` after `lake
 #print axioms DSS.Proposition4.fact_ratio
 #print axioms DSS.Proposition4.pow_ratio
 #print axioms DSS.Proposition4.pow_le_nat
+#print axioms DSS.Proposition4.product_bound
 #print axioms DSS.Proposition4.product_lemma
 #print axioms DSS.Proposition4.control_product
 #print axioms DSS.Proposition4.abs_Phi_lt_iff

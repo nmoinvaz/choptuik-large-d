@@ -1,12 +1,12 @@
 import DSS
 
 /-!
-#1135: 63 mutated statements under the proof scripts of the true ones in `DSS/Proposition4.lean` (row 8 of
+#1135: 64 mutated statements under the proof scripts of the true ones in `DSS/Proposition4.lean` (row 8 of
 proof/FORMAL.md, Proposition 4 of paper/math: the singularities, the nearest ones, the branch along the rays, the
 constants K_ℓ, the ℓ = −1 weight, the Gamma ratio, Lemma product and the x-interval; the controls are not copied).
 This file must NOT compile. From `lean/`:
 
-    lake env lean review/MustFail1135t.lean      -- exit 1, with 80 errors (a script can fail at several steps)
+    lake env lean review/MustFail1135t.lean      -- exit 1, with 81 errors (a script can fail at several steps)
 
 It shows that those proof scripts do not close a false goal. Each mutated statement is false at the point its
 docstring names. Made by the scratch script `mkmustfail1135t.py`, which copies each true theorem and
@@ -681,12 +681,11 @@ theorem wrong_pow_le_nat (p : ℝ) (j : ℕ) : ((j : ℝ) + 1) ^ |p| * j ≤ ((j
   rw [pow_succ]
   exact mul_le_mul h2 (by linarith) (Nat.cast_nonneg j) (by positivity)
 
-/-- ρ_A ≤ ρ in place of ρ_A < ρ: false at ρ_A = ρ = 1, a_k = b_k = k!, p = 0, c = C = D = 1 (`control_product`). -/
-theorem wrong_product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA) (hρ : ρA ≤ ρ) (hc : 0 < c)
-    (ha : ∀ k, c * gfac ρA p k ≤ ‖a k‖ ∧ ‖a k‖ ≤ C * gfac ρA p k)
-    (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
-    ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k →
-      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * ‖a k‖ / k := by
+/-- ρ_A ≤ ρ in place of ρ_A < ρ: false at ρ_A = ρ = 1, a_k = b_k = k!, p = 0, C = D = 1 (`control_product`). -/
+theorem wrong_product_bound {a b : ℕ → ℂ} {ρA ρ p C D : ℝ} (hρA : 0 < ρA) (hρ : ρA ≤ ρ)
+    (ha : ∀ k, ‖a k‖ ≤ C * gfac ρA p k) (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
+    ∃ E : ℝ, 0 ≤ E ∧ ∀ k : ℕ, 1 ≤ k →
+      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * gfac ρA p k / k := by
   have hρ0 : 0 < ρ := hρA.trans hρ
   set q := ρA / ρ with hq_def
   have hq0 : 0 < q := div_pos hρA hρ0
@@ -700,13 +699,15 @@ theorem wrong_product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0
     refine (h.mul_left q⁻¹).congr fun j => ?_
     simp only [hf_def]; push_cast; field_simp; ring
   have hg0 : gfac ρA p 0 = 1 := by simp [gfac]
-  have hC : 0 < C := by have := ha 0; rw [hg0] at this; linarith [this.1, this.2]
+  have hC : 0 ≤ C := by have := ha 0; rw [hg0] at this; linarith [norm_nonneg (a 0)]
   have hD : 0 ≤ D := by have := hb 0; simp at this; linarith [norm_nonneg (b 0)]
-  refine ⟨D * C / c * ∑' j, f j, fun k hk => ?_⟩
+  have hS0 : 0 ≤ ∑' j, f j := tsum_nonneg hf0
+  refine ⟨D * C * ∑' j, f j, by positivity, fun k hk => ?_⟩
   have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
+  have hgk : 0 ≤ gfac ρA p k := by unfold gfac; positivity
   rw [Finset.sum_range_succ', Nat.sub_zero, add_sub_cancel_right]
   have hterm : ∀ i ∈ Finset.range k,
-      ‖b (i + 1) * a (k - (i + 1))‖ ≤ D * C / c * f (i + 1) * ‖a k‖ / k := by
+      ‖b (i + 1) * a (k - (i + 1))‖ ≤ D * C * f (i + 1) * gfac ρA p k / k := by
     intro i hi
     have hjk : i + 1 ≤ k := Finset.mem_range.1 hi
     set j := i + 1 with hj
@@ -734,29 +735,40 @@ theorem wrong_product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0
     have e1 : (D * j.factorial / ρ ^ j) * (C * gfac ρA p (k - j)) =
         T * ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)) := by
       rw [hT, gfac, ← hX]; field_simp
-    have e2 : D * C / c * f j * (c * gfac ρA p k) / k = T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := by
+    have e2 : D * C * f j * gfac ρA p k / k = T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := by
       rw [hT, gfac, ← hY, hpow, hf_def, hq_def]; beta_reduce; rw [div_pow]; field_simp
     calc ‖b j * a (k - j)‖ = ‖b j‖ * ‖a (k - j)‖ := norm_mul _ _
       _ ≤ (D * j.factorial / ρ ^ j) * (C * gfac ρA p (k - j)) :=
-        mul_le_mul (hb j) (ha (k - j)).2 (norm_nonneg _) (by positivity)
+        mul_le_mul (hb j) (ha (k - j)) (norm_nonneg _) (by positivity)
       _ = T * ((k : ℝ) * ((j.factorial : ℝ) * ((k - j).factorial : ℝ) * X)) := e1
       _ ≤ T * (((j : ℝ) + 1) ^ N * ((k.factorial : ℝ) * Y)) := mul_le_mul_of_nonneg_left key hT0
-      _ = D * C / c * f j * (c * gfac ρA p k) / k := e2.symm
-      _ ≤ D * C / c * f j * ‖a k‖ / k := by
-        gcongr
-        exact (ha k).1
+      _ = D * C * f j * gfac ρA p k / k := e2.symm
   have hS : ∑ i ∈ Finset.range k, f (i + 1) ≤ ∑' j, f j := by
     have h1 : ∑ i ∈ Finset.range k, f (i + 1) ≤ ∑ i ∈ Finset.range (k + 1), f i := by
       rw [Finset.sum_range_succ' f k]; linarith [hf0 0]
     exact h1.trans (hsum.sum_le_tsum _ fun i _ => hf0 i)
-  have hA : 0 ≤ D * C / c * ‖a k‖ / k := by positivity
+  have hA : 0 ≤ D * C * gfac ρA p k / k := by positivity
   calc ‖∑ i ∈ Finset.range k, b (i + 1) * a (k - (i + 1))‖
       ≤ ∑ i ∈ Finset.range k, ‖b (i + 1) * a (k - (i + 1))‖ := norm_sum_le _ _
-    _ ≤ ∑ i ∈ Finset.range k, D * C / c * f (i + 1) * ‖a k‖ / k := Finset.sum_le_sum hterm
-    _ = (D * C / c * ‖a k‖ / k) * ∑ i ∈ Finset.range k, f (i + 1) := by
+    _ ≤ ∑ i ∈ Finset.range k, D * C * f (i + 1) * gfac ρA p k / k := Finset.sum_le_sum hterm
+    _ = (D * C * gfac ρA p k / k) * ∑ i ∈ Finset.range k, f (i + 1) := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-    _ ≤ (D * C / c * ‖a k‖ / k) * ∑' j, f j := mul_le_mul_of_nonneg_left hS hA
-    _ = D * C / c * (∑' j, f j) * ‖a k‖ / k := by ring
+    _ ≤ (D * C * gfac ρA p k / k) * ∑' j, f j := mul_le_mul_of_nonneg_left hS hA
+    _ = D * C * (∑' j, f j) * gfac ρA p k / k := by ring
+
+/-- ρ_A ≤ ρ in place of ρ_A < ρ: false at ρ_A = ρ = 1, a_k = b_k = k!, p = 0, c = C = D = 1 (`control_product`). -/
+theorem wrong_product_lemma {a b : ℕ → ℂ} {ρA ρ p c C D : ℝ} (hρA : 0 < ρA) (hρ : ρA ≤ ρ) (hc : 0 < c)
+    (ha : ∀ k, c * gfac ρA p k ≤ ‖a k‖ ∧ ‖a k‖ ≤ C * gfac ρA p k)
+    (hb : ∀ j, ‖b j‖ ≤ D * j.factorial / ρ ^ j) :
+    ∃ E : ℝ, ∀ k : ℕ, 1 ≤ k →
+      ‖(∑ j ∈ Finset.range (k + 1), b j * a (k - j)) - b 0 * a k‖ ≤ E * ‖a k‖ / k := by
+  obtain ⟨E, hE0, hE⟩ := product_bound hρA hρ (fun k => (ha k).2) hb
+  refine ⟨E / c, fun k hk => (hE k hk).trans ?_⟩
+  have e : E * gfac ρA p k / k = E / c * (c * gfac ρA p k) / k := by field_simp
+  rw [e]
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  gcongr
+  exact (ha k).1
 
 /-- √2π in place of √3π in the lower end: false at x = 0.09, where x² = 0.0081 lies between 1/(1 + e^{√3π}) and 1/(1 +
 e^{√2π}) > 1/87. -/

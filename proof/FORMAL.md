@@ -1274,9 +1274,9 @@ K_ℓ = e^(−(2ℓ+1)iπ(1+s))2^(−s−½) (`Kc`), so the paper's K is K₀/(�
   O(1/k) times the ℓ = 0 term.
 - `gamma_ratio`: Γ(k + α)Γ(k + β)/(Γ(k + 1)Γ(k + s + ½)) → 1 for Im s ≠ 0, from Mathlib's Gauss product (step (vi);
   the rate is below, in `Proposition4Rate.lean`).
-- `product_lemma`: if c g(k) ≤ |a_k| ≤ C g(k) with g(k) = k!(k + 1)^p/ρ_A^k, and |b_j| ≤ D j!/ρ^j with
-  0 < ρ_A < ρ, then |(ab)_k − b₀a_k| ≤ E|a_k|/k for k ≥ 1 (Lemma product, with its exact factorial growth read as
-  this two-sided bound).
+- `product_bound`, `product_lemma`: if |a_k| ≤ C g(k) with g(k) = k!(k + 1)^p/ρ_A^k, and |b_j| ≤ D j!/ρ^j with
+  0 < ρ_A < ρ, then |(ab)_k − b₀a_k| ≤ E g(k)/k for k ≥ 1; if also c g(k) ≤ |a_k|, this is ≤ E|a_k|/k (Lemma
+  product, with its exact factorial growth read as this two-sided bound).
 - `abs_Phi_lt_iff'`, `xm_xp_bounds`: |Φ| < (√3/2)π exactly when x₋ < x < x₊, with x₋ = (1 + e^(√3π))^(−1/2) and
   x₊ = (1 + e^(−√3π))^(−1/2), and 0.0656 < x₋ < 0.0658, 0.9978 < x₊ < 0.9979.
 
@@ -1305,8 +1305,8 @@ step (v) with eq:prop4 itself are below, in `Proposition4Euler.lean`, `Propositi
 that step (vi) combines and the facts that decide which terms enter. Controls proved false: Lemma product fails at ρ_A =
 ρ, with a_k = b_k = k! (`control_product`); the hypothesis is not 0.066 < x < 0.998, since x = 0.0659 satisfies it
 (`control_interval`); the weight is not below 1 for every imaginary s, since s = −i breaks it (`control_mu_neg`); and K₀
-with e^(+iπ(1+s)) breaks the ℓ = 0 identity at s = i/2 (`control_K_sign`). `review/MustFail1135t.lean` restates all 63
-theorems other than the controls with breaks under the true proof scripts (80 errors). Every theorem uses only propext,
+with e^(+iπ(1+s)) breaks the ℓ = 0 identity at s = i/2 (`control_K_sign`). `review/MustFail1135t.lean` restates all 64
+theorems other than the controls with breaks under the true proof scripts (81 errors). Every theorem uses only propext,
 Classical.choice and Quot.sound. An independent check in mpmath (raw `I1135-mac/row8/check_p4.py`) continues H along the
 rays with unwrapped logarithms and compares the limit with `hcl`, tests the identities at random complex s and k,
 computes y_k to order 400 at 330 and 400 digits and fits both terms, and tests the interval, the Gamma ratio at k = 10⁶

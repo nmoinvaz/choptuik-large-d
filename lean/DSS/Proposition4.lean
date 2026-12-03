@@ -27,8 +27,9 @@ x-interval of the hypothesis. It also shows that eq:prop4 as written needs the �
    ℓ = 0 term.
 6. The Gamma ratio (step (vi)). `gamma_ratio`: Γ(α + k)Γ(β + k)/(Γ(k + 1)Γ(k + s + ½)) → 1 for Im s ≠ 0, from
    Mathlib's Gauss product (`R_tendsto`).
-7. Lemma product. `product_lemma`: if c gfac k ≤ |a_k| ≤ C gfac k with gfac k = k!(k + 1)^p/ρ_A^k, and
-   |b_j| ≤ D j!/ρ^j with 0 < ρ_A < ρ, then |(ab)_k − b₀a_k| ≤ E|a_k|/k for k ≥ 1.
+7. Lemma product. `product_bound`: if |a_k| ≤ C gfac k with gfac k = k!(k + 1)^p/ρ_A^k, and |b_j| ≤ D j!/ρ^j
+   with 0 < ρ_A < ρ, then |(ab)_k − b₀a_k| ≤ E gfac k/k for k ≥ 1. `product_lemma`: if also c gfac k ≤ |a_k|,
+   then |(ab)_k − b₀a_k| ≤ E|a_k|/k for k ≥ 1.
 8. The hypothesis. `abs_Phi_lt_iff'`: |Φ| < (√3/2)π ⟺ x₋ < x < x₊, with x₋ = (1 + e^{√3π})^{−1/2} and
    x₊ = (1 + e^{−√3π})^{−1/2}. `xm_xp_bounds`: 0.0656 < x₋ < 0.0658 and 0.9978 < x₊ < 0.9979, from
    230 < e^{√3π} < 231 (`exp_sqrt3_pi_bounds`).
