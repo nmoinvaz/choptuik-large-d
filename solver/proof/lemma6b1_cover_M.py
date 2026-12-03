@@ -55,6 +55,7 @@ import lemma6b1_disc_M as LDM  # noqa: E402
 import lemma6_sector_M as L6SM  # noqa: E402
 import fixed_point_M as FPM  # noqa: E402
 from flint import arb, acb, acb_mat, ctx  # noqa: E402
+import la  # noqa: E402
 
 STORED_ZERO = {k: list(v) for k, v in FPM.ZEROS.items()}   # the centre when --x is not given
 
@@ -95,7 +96,7 @@ def g0_problem(M, h, g0=None, rp=None):
     g0 = arb(cf["g0"] if g0 is None else g0)
     rp = cf["rp"] if rp is None else rp
     ctx.prec = 320
-    need = 1 / (arb(rp) ** 2 * arb("0.4").sin())
+    need = 1 / (arb(rp) ** 2 * la.sin(arb("0.4")))
     if not (g0 - need).lower() >= 0:
         return f"G0's radius {g0.str(6)} is below 1 / (R+ sin 0.4) = {need.str(8)} for R+ = {rp}^2"
     # the radii the two boxes are built with, as exact numbers (.rad().upper()): lemma6_sector_M.xs_of makes
@@ -158,7 +159,7 @@ def design(M):
         r, n = disc_params(M, rho)
         dl = 0.6 * r
         ca = 1 - ((0.92 * r) ** 2 - dl ** 2) / (2 * rho * (rho + dl))
-        amax = math.acos(ca)
+        amax = la.acos(ca)
         K = math.ceil(pi34 / (1.6 * amax))
         dphi = pi34 / K
         alpha = 0.6 * dphi
@@ -246,7 +247,7 @@ def ray_run(M, h):
     if not old["ok"]:
         raise RuntimeError("sector start-value lemma failed")
     nd = UM.SysUM(M).nd
-    E3 = (acb(0, -1) * UM.PHI_U).exp()
+    E3 = la.cexp(acb(0, -1) * UM.PHI_U)
     ctx.prec = 320
     H = start_box(M, old, w, xb[0], acb(arb(rows[0]["rho"])) * E3)
     out = {"M": M, "h": h, "x": list(FPM.ZEROS[M]), "lohner_order": ORDER, "rho": [rw["rho"] for rw in rows],
@@ -427,7 +428,7 @@ def ray_run_c1(M, h, resume=False):
         print(f"M = {M} (C^1): resumed at row {last} (|u| = {rows[last]['rho']}), set radius {maxrad(lo.box(), nd):.2e}",
               flush=True)
     else:
-        E3 = (acb(0, -1) * UM.PHI_U).exp()
+        E3 = la.cexp(acb(0, -1) * UM.PHI_U)
         ctx.prec = 320
         u0 = acb(arb(rows[0]["rho"])) * E3
         vals, cols = start_data_u(M, h, u0)

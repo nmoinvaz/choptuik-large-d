@@ -19,6 +19,7 @@ the integrator calls rhs(Y, x, 1/x, zero) and lin(...) with x = u (so the second
 from flint import acb, arb, acb_series
 
 import validated_int as VI
+import la  # noqa: E402
 
 ODD, EVEN = (-1, 1), (-2, 0, 2)
 I = acb(0, 1)
@@ -179,7 +180,7 @@ class UArc:
         self.rho = arb(rho)
 
     def xi(self, t):
-        return acb(self.rho) * (-I * PHI_U * (1 - t)).exp()
+        return acb(self.rho) * la.cexp(-I * PHI_U * (1 - t))
 
     def dxi(self, u):
         return I * PHI_U * u
@@ -197,7 +198,7 @@ class URay:
 
     def __init__(self, ra, rb):
         self.ra, self.rb = arb(ra), arb(rb)
-        self.e = (-I * PHI_U).exp()
+        self.e = la.cexp(-I * PHI_U)
 
     def xi(self, t):
         return (acb(self.ra) + acb(self.rb - self.ra) * t) * self.e

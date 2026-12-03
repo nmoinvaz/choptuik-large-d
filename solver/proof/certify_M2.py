@@ -52,6 +52,7 @@ import certify_M_sys as CS  # noqa: E402
 import certify_M_lohner as CL  # noqa: E402
 import certify_M as CM  # noqa: E402
 import certify_M2_lohner as C2  # noqa: E402
+import la  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
 LOGS = os.path.join(HERE, "logs")
@@ -120,7 +121,7 @@ def series2(pbox, dirs, M, r0, phi0, N):
     3 through certify_M_sys.series_generic_M, valid for every p in pbox and every direction in the ball d)"""
     m = M + 1
     W = CS.W0()
-    xi0 = acb(arb(r0)) * (CS.I * arb(phi0)).exp()
+    xi0 = acb(arb(r0)) * la.cexp(CS.I * arb(phi0))
     out = []
     for d in dirs:
         ctx.cap = 3
@@ -560,8 +561,8 @@ def d2check(bx, fdfile, verbose=True, mutate=None):
     worst, worst_mid, worst_rel, ok_in, ok_mid = 0.0, 0.0, 0.0, True, True
     rows = []
     for p, (j, k) in enumerate(C2.pair_list(m)):
-        yfd = Yn @ D2c[:, j, k]
-        yerr = np.abs(Yn) @ err[:, j, k]
+        yfd = la.matmul(Yn, D2c[:, j, k])
+        yerr = la.matmul(np.abs(Yn), err[:, j, k])
         for i in range(m):
             z = A["G2"][i][p]
             dev = abs(yfd[i] - float(z.mid()))
@@ -605,13 +606,13 @@ def make_chart(M, centre, use_out, fdfile, out):
         with open(centre) as fh:
             rec = json.load(fh)
         Dg = np.array([[float(arb(x).mid()) for x in r] for r in rec["history"][-1]["Dg"]])
-        D1 = Dg @ T
+        D1 = la.matmul(Dg, T)
         H = list(range(2, m))
         DHH = D1[np.ix_(H, H)]
         for i in range(M - 1):
             G.append([None, None, None])
         for (j, k), slot in (((0, 0), 0), ((0, 1), 1), ((1, 1), 2)):
-            g = -np.linalg.solve(DHH, D2[H, j, k])
+            g = -la.solve(DHH, D2[H, j, k])
             for i in range(M - 1):
                 G[i][slot] = g[i]
         G = [[repr(float(x)) for x in r] for r in G]

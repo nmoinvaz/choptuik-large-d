@@ -2,6 +2,7 @@
 |mu| <= M, c on even |nu| <= M + 1, every product projected), in ball arithmetic (python-flint acb), and the rigorous
 residual of the truncated series in the ODE. A, w may be balls (parameter boxes)."""
 from flint import acb, arb, ctx
+import la  # noqa: E402
 
 
 class SeriesArb:
@@ -93,7 +94,7 @@ def demo(A="2.5421480475", wf="0.7769940136", r0="0.1", J=80):
     sa = SeriesArb(Fh, w)
     d, s, g = sa.series(J)
     phi = 3 * arb.pi() / 8
-    xi = acb(arb(r0) * phi.cos(), arb(r0) * phi.sin())
+    xi = acb(arb(r0) * la.cos(phi), arb(r0) * la.sin(phi))
     x2 = abs(xi * xi)
     mags = [max(abs(d[j][mu]) for mu in sa.odd) * x2 ** j for j in range(J)]
     jt = min(range(1, J), key=lambda j: float(mags[j].mid()))

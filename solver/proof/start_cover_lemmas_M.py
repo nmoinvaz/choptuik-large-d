@@ -59,6 +59,7 @@ sys.path.insert(0, HERE)
 import fixed_point_M as FPM  # noqa: E402
 import lemma6_sector_M as L6SM  # noqa: E402
 import lemma6b1_cover_M as LCM  # noqa: E402
+import la  # noqa: E402
 
 PREC = 320
 CAUCHY = "1e-3"               # start_data_u's default Cauchy radius (ray_run_c1 passes none)
@@ -171,7 +172,7 @@ def check(g, quiet=False):
     # ---- [2]
     sec = g["sec"]
     Rp = arb(sec["rp"]) ** 2
-    need = 1 / (Rp * arb("0.4").sin())
+    need = 1 / (Rp * la.sin(arb("0.4")))
     a2 = bool(arb(g["g0"]) >= need) and bool(arb(g["rho0"]) > arb(g["g0"]))
     X6 = [arb(v.mid(), arb(sec["box"])) for v in g["xhat"]]
     b2in = all(X6[i].contains(g["Xb"][i].real) for i in range(m))
@@ -238,7 +239,7 @@ def rerun(g, raw):
     FPM.run_M = spy
     try:
         ctx.prec = PREC
-        u0 = acb(arb(g["rho0"])) * (acb(0, -1) * LCM.UM.PHI_U).exp()
+        u0 = acb(arb(g["rho0"])) * la.cexp(acb(0, -1) * LCM.UM.PHI_U)
         vals, cols = LCM.start_data_u(M, g["h"], u0)
         held = True
     except (RuntimeError, ValueError) as e:

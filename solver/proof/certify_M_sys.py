@@ -33,6 +33,7 @@ import time
 
 import numpy as np
 from flint import acb, arb, acb_series, ctx
+import la  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -215,12 +216,12 @@ class LegM:
 
     def __init__(self, kind, r0, r1, phi0):
         self.kind, self.r0, self.r1, self.phi0 = kind, arb(r0), arb(r1), arb(phi0)
-        self.u = (I * self.phi0).exp() if kind == "ray" else acb(1)
+        self.u = la.cexp(I * self.phi0) if kind == "ray" else acb(1)
 
     def xi(self, t):
         if self.kind in ("ray", "real"):
             return (acb(self.r0) + acb(self.r1 - self.r0) * t) * self.u
-        return acb(self.r1) * (I * self.phi0 * (1 - t)).exp()
+        return acb(self.r1) * la.cexp(I * self.phi0 * (1 - t))
 
     def dxi(self, xi):
         return acb(self.r1 - self.r0) * self.u if self.kind in ("ray", "real") else -I * self.phi0 * xi
@@ -353,7 +354,7 @@ def start_series(p, M, r0, phi0, n, dirs=None):
     m = M + 1
     if dirs is None:
         dirs = [[arb(1) if i == k else arb(0) for i in range(m)] for k in range(m)]
-    xi0 = acb(arb(r0)) * (I * arb(phi0)).exp()
+    xi0 = acb(arb(r0)) * la.cexp(I * arb(phi0))
     W = W0()
     pa = [acb(x) for x in p]
     Fh = profile(pa, M, acb(1))

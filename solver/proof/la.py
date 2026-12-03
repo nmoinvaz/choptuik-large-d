@@ -1,0 +1,174 @@
+"""The linear-algebra and ball-function switch of the certificates (#1159, step 3).
+
+`MODE` is "flint" (the default: every call goes to detla, the same bits on every platform that runs the same FLINT) or
+"numpy" (the old path, kept as the control: each function runs the exact expression that the call site had before). It is
+set by the environment variable DETLA_LA, or by `--la=flint` / `--la=numpy` anywhere on the command line, which this module
+removes from sys.argv when it is imported, so that the scripts' own option parsers never see it. The command line wins.
+
+    python3 certify_M2.py box 1 ... --la=numpy      the numbers of the code before #1159 (platform-dependent)
+    python3 certify_M2.py box 1 ...                 the platform-independent numbers (flint)
+
+Two knobs exist for the controls of the issue and for nothing else: DETLA_LA_OFF=cexp,sin (a list of the function names below)
+sends those functions to the old path even in flint mode (the control that removing detla from a call site brings the
+platform difference back), and DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
+ulp of one Q entry changes the output).
+
+Functions: qr, norms, argsort, perron_vector, acos, inv, solve, matmul (float64 arrays and floats) and sin, cos, exp, cexp
+(arb and acb balls). The reasons and the bounds are in detla.py.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+import detla
+
+MODE = os.environ.get("DETLA_LA", "flint")
+for _a in list(sys.argv[1:]):
+    if _a.startswith("--la="):
+        MODE = _a[5:]
+        sys.argv.remove(_a)
+if MODE not in ("flint", "numpy"):
+    raise SystemExit(f"la: --la / DETLA_LA must be flint or numpy, not {MODE!r}")
+
+
+def set_mode(mode):
+    """for tests: switch the mode of the running process"""
+    global MODE
+    if mode not in ("flint", "numpy"):
+        raise ValueError(mode)
+    MODE = mode
+
+
+OFF = {x for x in os.environ.get("DETLA_LA_OFF", "").split(",") if x}
+PERTURB_QR = int(os.environ.get("DETLA_LA_PERTURB_QR", "0"))
+_NQR = 0
+
+
+def _flint(name=None):
+    return MODE == "flint" and name not in OFF
+
+
+def qr(a):
+    global _NQR
+    if not _flint("qr"):
+        return np.linalg.qr(a)
+    Q, R = detla.qr_mid(a)
+    _NQR += 1
+    if PERTURB_QR and _NQR == PERTURB_QR:
+        Q = Q.copy()
+        Q.reshape(-1).view(np.uint64)[0] ^= 1                  # float64 and complex128: the real part
+    return Q, R
+
+
+def norms(a):
+    return detla.norms_mid(a) if _flint("norms") else np.linalg.norm(a, axis=0)
+
+
+def argsort(a):
+    return detla.argsort_stable(a) if _flint("argsort") else np.argsort(a)
+
+
+def perron_vector(a):
+    """the absolute value of the real part of the eigenvector of the dominant eigenvalue of a positive matrix (unit 2-norm)"""
+    if _flint("perron"):
+        return detla.perron_mid(a)[1]
+    ev, evec = np.linalg.eig(a)
+    i = int(np.argmax(ev.real))
+    return np.abs(evec[:, i].real)
+
+
+def acos(x):
+    return detla.acos_mid(x) if _flint("acos") else math.acos(x)
+
+
+def inv(a):
+    return detla.inv_mid(a) if _flint("inv") else np.linalg.inv(a)
+
+
+def solve(a, b):
+    return detla.solve_mid(a, b) if _flint("solve") else np.linalg.solve(a, b)
+
+
+def matmul(a, b):
+    return detla.matmul_mid(a, b) if _flint("matmul") else a @ b
+
+
+def sin(x):
+    return detla.sin(x) if _flint("sin") else x.sin()
+
+
+def cos(x):
+    return detla.cos(x) if _flint("cos") else x.cos()
+
+
+def exp(x):
+    return detla.exp(x) if _flint("exp") else x.exp()
+
+
+def cexp(z):
+    return detla.cexp(z) if _flint("cexp") else z.exp()
+
+
+def selftest():
+    """python3 la.py --selftest: the numpy branch is the old expression, the flint branch is detla, the knobs act"""
+    import subprocess
+    from flint import acb, arb
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        ok &= bool(cond)
+        print(f"{'ok  ' if cond else 'FAIL'} {name}")
+
+    rng = np.random.default_rng(2)
+    A = rng.normal(size=(6, 6)) + 1j * rng.normal(size=(6, 6))
+    P = np.abs(rng.normal(size=(6, 6))) + 1e-3
+    z = acb(arb("0.3"), arb("1.7"))
+    x = arb(arb("0.9").mid(), arb("1e-3"))
+    old = MODE
+    try:
+        set_mode("numpy")
+        q, r = qr(A)
+        q0, r0 = np.linalg.qr(A)
+        check("numpy mode: qr, norms, argsort, inv, matmul are the old numpy calls",
+              (q == q0).all() and (norms(A) == np.linalg.norm(A, axis=0)).all() and (argsort(A[:, 0].real) == np.argsort(A[:, 0].real)).all()
+              and (inv(A) == np.linalg.inv(A)).all() and (matmul(A, A) == A @ A).all() and acos(0.3) == math.acos(0.3))
+        ev, evec = np.linalg.eig(P)
+        check("numpy mode: perron_vector is |Re evec| of the dominant eigenvalue", (perron_vector(P) == np.abs(evec[:, int(np.argmax(ev.real))].real)).all())
+        check("numpy mode: sin, cos, exp, cexp are the ball methods", sin(x).str() == x.sin().str() and cexp(z).str() == z.exp().str())
+        set_mode("flint")
+        q, r = qr(A)
+        qd, rd = detla.qr_mid(A)
+        check("flint mode: the functions are detla's", (q == qd).all() and (norms(A) == detla.norms_mid(A)).all()
+              and cexp(z).str() == detla.cexp(z).str() and acos(0.3) == detla.acos_mid(0.3))
+        check("flint mode differs from numpy mode where detla differs (qr: a different but valid Q)", not (q == q0).all()
+              and abs(q @ r - A).max() < 1e-14)
+    finally:
+        set_mode(old)
+    here = os.path.dirname(os.path.abspath(__file__))
+
+    def child(extra_env, code):
+        env = dict(os.environ, **extra_env)
+        env.pop("DETLA_LA", None) if "DETLA_LA" not in extra_env else None
+        return subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=here, env=env).stdout.strip()
+
+    check("--la=numpy on the command line selects numpy mode and is removed from argv",
+          child({}, "import sys; sys.argv += ['--la=numpy', 'x']; import la; print(la.MODE, sys.argv[1:])") == "numpy ['x']")
+    check("the command line wins over DETLA_LA", child({"DETLA_LA": "numpy"}, "import sys; sys.argv += ['--la=flint']; import la; print(la.MODE)") == "flint")
+    check("DETLA_LA=numpy alone selects numpy mode", child({"DETLA_LA": "numpy"}, "import la; print(la.MODE)") == "numpy")
+    check("an unknown mode is refused", "must be flint or numpy" in subprocess.run([sys.executable, "-c", "import sys; sys.argv += ['--la=gpu']; import la"],
+          capture_output=True, text=True, cwd=here).stderr)
+    off = child({"DETLA_LA_OFF": "cexp"}, "import la; from flint import acb, arb; z = acb(arb('0.3'), arb('1.7')); print(la.cexp(z).str() == z.exp().str())")
+    on = child({}, "import la; from flint import acb, arb; z = acb(arb('0.3'), arb('1.7')); print(la.cexp(z).str() == z.exp().str())")
+    check("DETLA_LA_OFF=cexp sends cexp to the ball method (and the default does not, for this ball)", off == "True" and on in ("True", "False"))
+    pert = child({"DETLA_LA_PERTURB_QR": "1"}, "import la, numpy as np; A = np.eye(3) + 0.1; Q, R = la.qr(A); print(Q[0, 0].hex())")
+    plain = child({}, "import la, numpy as np; A = np.eye(3) + 0.1; Q, R = la.qr(A); print(Q[0, 0].hex())")
+    check("DETLA_LA_PERTURB_QR=1 changes Q[0, 0] by one ulp", pert != plain and abs(float.fromhex(pert) - float.fromhex(plain)) < 1e-15)
+    print("SELFTEST " + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+if __name__ == "__main__" and "--selftest" in sys.argv:
+    sys.exit(selftest())

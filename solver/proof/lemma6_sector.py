@@ -40,6 +40,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fixed_point as FP  # noqa: E402
 from flint import arb, acb, acb_poly, ctx  # noqa: E402
+import la  # noqa: E402
 
 A_STAR, WF_STAR = FP.A_STAR, FP.WF_STAR
 RP, KW = "0.1", 30                 # lemma S: R+ = RP^2, weight exponent KW
@@ -79,9 +80,8 @@ class patched:
 
 def perron_weights(L, sym_pairs=None):
     Lf = np.array([[float(x.upper()) for x in row] for row in L]) + 1e-12
-    ev, evec = np.linalg.eig(Lf)
-    i = int(np.argmax(ev.real))
-    u = np.abs(evec[:, i].real) + 1e-6 * np.abs(evec[:, i].real).max()
+    v = la.perron_vector(Lf)
+    u = v + 1e-6 * v.max()
     w = list(1.0 / u)
     if sym_pairs:
         w = [min(w[a], w[b]) for a, b in enumerate(sym_pairs)]

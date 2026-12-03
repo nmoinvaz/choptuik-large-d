@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 from flint import acb, arb, acb_poly, acb_series, ctx  # noqa: E402
 import lemma6_usys_M as UM  # noqa: E402
 from lemma6b1_disc import box_add, up, perron_weights  # noqa: E402
+import la  # noqa: E402
 
 
 def taylor(M, c, Y0, w, n):
@@ -123,7 +124,7 @@ def selftest():
     for j, r, n in (("6", "24", 70), ("11", "10", 40)):
         H = [acb(arb(p[0]), arb(p[1])) for p in ray["starts"][j]]
         rho = ray["rho"][int(j)]
-        c = acb(arb(str(rho))) * (acb(0, -1) * 3 * arb.pi() / 4).exp()
+        c = acb(arb(str(rho))) * la.cexp(acb(0, -1) * 3 * arb.pi() / 4)
         r1 = LD.certify(c, H[:7], H[7], r, n)
         r2 = certify(1, c, H[:7], H[7], r, n)
         d = max(abs(float(r1[key].upper()) - float(r2[key].upper())) / float(r1[key].upper()) for key in ("Lam", "F0"))

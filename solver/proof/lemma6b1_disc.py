@@ -35,6 +35,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from flint import acb, arb, acb_poly, acb_series, ctx  # noqa: E402
 import lemma6_usys as U  # noqa: E402
+import la  # noqa: E402
 
 ODD, EVEN = U.ODD, U.EVEN
 I = acb(0, 1)
@@ -106,9 +107,8 @@ def up(x):
 
 def perron_weights(L):
     Lf = np.array([[float(x.upper()) for x in row] for row in L]) + 1e-12
-    ev, evec = np.linalg.eig(Lf)
-    i = int(np.argmax(ev.real))
-    u = np.abs(evec[:, i].real) + 1e-6 * np.abs(evec[:, i].real).max()
+    v = la.perron_vector(Lf)
+    u = v + 1e-6 * v.max()
     return list(1.0 / u)
 
 

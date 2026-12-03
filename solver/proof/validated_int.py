@@ -39,6 +39,7 @@ import time
 T0 = time.time()
 import numpy as np
 from flint import acb, arb, acb_mat, arb_mat, acb_series, ctx
+import la  # noqa: E402
 
 PREC = 256
 ctx.prec = PREC
@@ -136,12 +137,12 @@ class Leg:
 
     def __init__(self, kind, r0, r1):
         self.kind, self.r0, self.r1 = kind, arb(r0), arb(r1)
-        self.u = (I * PHI0).exp() if kind == "ray" else acb(1)
+        self.u = la.cexp(I * PHI0) if kind == "ray" else acb(1)
 
     def xi(self, t):                       # t: acb (point or ball)
         if self.kind in ("ray", "real"):
             return (acb(self.r0) + acb(self.r1 - self.r0) * t) * self.u
-        return acb(self.r1) * (I * PHI0 * (1 - t)).exp()
+        return acb(self.r1) * la.cexp(I * PHI0 * (1 - t))
 
     def dxi(self, xi):
         return acb(self.r1 - self.r0) * self.u if self.kind in ("ray", "real") else -I * PHI0 * xi
@@ -274,11 +275,11 @@ def qr_pivot(Am, wts=None):
     """orthogonal Q (numpy) from QR of A with columns sorted by decreasing norm * weight. With the weights = the
     sizes of the q components, Q's leading columns follow the largest axes of the set (Lohner's pivoting rule),
     which keeps the wrapping in (Q'^-1 J Q) q small where the flow is strongly non-normal (start of the arc)."""
-    nrm = np.linalg.norm(Am, axis=0)
+    nrm = la.norms(Am)
     if wts is not None:
         nrm = nrm * (np.asarray(wts) + 1e-300)
-    order = np.argsort(-nrm)
-    Q, R = np.linalg.qr(Am[:, order])
+    order = la.argsort(-nrm)
+    Q, R = la.qr(Am[:, order])
     return Q
 
 
@@ -509,7 +510,7 @@ def series_generic(A, w, J):
 def series_value(A, w, r0, n):
     """the first n terms of the formal series at xi0 = r0 e^{3 i pi/8}: [D_-1, D_1, S_-1, S_1, C_-2, C_0, C_2]"""
     d, sl, g = series_generic(A, w, n)
-    xi0 = acb(arb(r0)) * (I * PHI0).exp()
+    xi0 = acb(arb(r0)) * la.cexp(I * PHI0)
     x2 = xi0 * xi0
     D, S, C = {}, {}, {}
     for mu in ODD:
@@ -778,7 +779,7 @@ def linear_start(sys_, A, w, r0, eps0):
     """linear (no gravity) start: Dd = 2F xi 2F0(a,b;;2xi^2) per harmonic, sigma = xi^2 Dd' + i mu w xi Dd, c = 1,
     optimally truncated, plus eps0"""
     Fh = {1: acb(0, -A / 2), -1: acb(0, A / 2)}
-    xi0 = acb(arb(r0)) * (I * PHI0).exp()
+    xi0 = acb(arb(r0)) * la.cexp(I * PHI0)
     Y, Sv = [], {}
     for m in ODD:
         s_ = I * m * w
@@ -816,7 +817,7 @@ def precond(A, wf, r1, hfd=1e-6):
         return np.array([z.real, z.imag])
     g0 = G(A, wf)
     J0 = np.array([(G(A + hfd, wf) - g0) / hfd, (G(A, wf + hfd) - g0) / hfd]).T
-    return np.linalg.inv(J0), J0, g0
+    return la.inv(J0), J0, g0
 
 
 def face_job(args):
