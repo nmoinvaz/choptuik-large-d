@@ -169,8 +169,8 @@ theorem whole_minus_le (T : ℕ → ℝ)
     have h := hT n hn
     push_cast at h ⊢
     exact h
-  refine whole_of_L (11013 / 1000000) (10534 / 10000) (284492 / 10000) (Hmu (-2)) T (by norm_num) (by norm_num) (by norm_num) head_minus_L
-    hT' ?_ ?_ nu hodd h3 <;>
+  refine whole_of_L (11013 / 1000000) (10534 / 10000) (284492 / 10000) (Hmu (-2)) T (by norm_num) (by norm_num)
+    (by norm_num) head_minus_L hT' ?_ ?_ nu hodd h3 <;>
   · rw [show (Lexp : ℝ) = 208756851758619 / 100000000000000 by simp [Lexp]]; norm_num
 
 /-- **The whole Darboux sum, μ = ν.** H + T ≤ 2.1427 e^{0.736ν}, with C_ν = 56.8735. -/
@@ -181,8 +181,8 @@ theorem whole_zero_le (T : ℕ → ℝ)
     have h := hT n hn
     push_cast at h ⊢
     exact h
-  refine whole_of_L (58818 / 1000000) (21427 / 10000) (568735 / 10000) (Hmu 0) T (by norm_num) (by norm_num) (by norm_num) head_zero_L
-    hT' ?_ ?_ nu hodd h3 <;>
+  refine whole_of_L (58818 / 1000000) (21427 / 10000) (568735 / 10000) (Hmu 0) T (by norm_num) (by norm_num)
+    (by norm_num) head_zero_L hT' ?_ ?_ nu hodd h3 <;>
   · rw [show (Lexp : ℝ) = 208756851758619 / 100000000000000 by simp [Lexp]]; norm_num
 
 /-- **The whole Darboux sum, μ = ν + 2.** H + T ≤ 1.7464×10⁵ e^{0.736ν}, with C_{ν+2} = 4.76611×10⁶. -/
