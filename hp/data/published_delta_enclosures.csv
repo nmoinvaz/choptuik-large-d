@@ -1,0 +1,13 @@
+# Rigorous published enclosures of Delta, with every printed digit. data/published_delta.csv holds the published values
+# whose digits fit a float, and compare_published.py compares both files' values with ours. Columns: D; the quantity
+# the publication encloses; value and radius, as printed; factor, with Delta = factor * value (radius factor * radius);
+# ref.
+# RT2012: M. Reiterer and E. Trubowitz, "Choptuik's critical spacetime exists", arXiv:1203.3766v1 (16 Mar 2012, the only
+#   arXiv version), Commun. Math. Phys. 368, 143-186 (2019). Page 2 of the arXiv PDF, Introduction, Eq. (2):
+#     |K - 17227262011139106749857559727881918622210 3458805781088634788403570540271455648855 * 10^-80| <= 10^-80
+#   (the integer is printed on two lines, 41 and 40 digits). Theta, with phi o Theta = -phi, "rescales all lengths by a
+#   constant e^-K", so the echo period is Delta = 2K, with radius 2e-80; the paper calls MGG2003's 3.445452402(3) "the
+#   numerical result ... for 2K". Copied on 2026-12-03 from the text of the arXiv PDF and from the e-print's TeX source
+#   (choptuik.tex), which give the same digits; solver/rt/mu_check.py's K_RT holds the same digits.
+D,quantity,value,radius,factor,ref
+4.0,K,1.72272620111391067498575597278819186222103458805781088634788403570540271455648855,1e-80,2,RT2012
