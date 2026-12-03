@@ -57,10 +57,19 @@ The planted stage runs the same code on S(x, t) = e^{k1(t) x} + c(t) e^{k2(t) x}
 placing the zero at x = xi(t) = 7.4 + (0.0004 - 0.077i)(t - t*), real only at t* = 0.0003: the true zero
 (A, w) = (sqrt 7.4, 1.000003) must lie in the certified box, the rule constants must dominate the exact ones (P2: the
 (H_T) rule against |g_k| for k = K+1..K+60 at the nodes; P3: M against a rigorous arb bound of |G| on the torus), and
-the certificate must also pass with the exact constants (P4, an unconditional certificate of the planted zero).
+the certificate must also pass with the exact constants (P4, an unconditional certificate of the planted zero). Two
+checks there test the enclosures themselves against exact values (the review's probes Q1 and Q2, proof/P5_cert_review.md
+finding 3, moved here by #1114), since P1 and P4 would pass a bound too small by less than the margin:
+  Q1  hermite() against the exact remainder of the interpolation of f(x, t) = e^(x - x_c)/(15 - t) through t = -1, 0,
+      1, which is e^(x - x_c) omega(t)/(omega(15) (15 - t)), at 24 points (|E|, dE/dt, dE/dx; |f| <= e^RHO_X / 5 on
+      the polydisc): |true| / bound < 1 (mutation hermite: hermite()'s bounds / 30, everywhere in the run);
+  Q2  Model with P4's exact constants: the node enclosures of G, dG/dx at x_c, x_c +- 0.04 and the box enclosures of
+      G, dG/dA, dG/dw at the 9 points (A_c + {0, +-0.9e-4}, w_c + {0, +-0.9e-4}) of the box h = 1e-4 contain the exact
+      values (the planted G written again in mpmath, derivatives by mpmath.diff at 60 digits; mutation node11:
+      sigma_11 at the node 0.99 scaled by 1 + 1e-9, which the (H_sigma) radii, 1e-11 relative, do not cover).
 
-    python3 entire_cert_omega.py planted [--mutate=box|tail|homega|holdout|node|node10|holdT|coef]
-    python3 entire_cert_omega.py real    [--mutate=...]
+    python3 entire_cert_omega.py planted [--mutate=box|tail|homega|holdout|node|node10|holdT|coef|hermite|node11]
+    python3 entire_cert_omega.py real    [--mutate=box|tail|homega|holdout|node|node10|holdT|coef]
 Exit 0: no mutation and every check passes, or a mutation and its check fires. Exit 1 otherwise.
 """
 import contextlib
@@ -91,11 +100,15 @@ U = acb(arb(0, 1), arb(0, 1))               # e U contains the disc of radius e
 
 K_MAIN, K_HOLD = 22, 19
 MU_SIGMA, MU_T, KMIN_T, WIN_LATE = 10, 2, 4, 12
-RHO_T, RHO_X, MU_W, NTH, NPH = 10, 0.05, 4, 64, 256
+RHO_T, MU_W, NTH, NPH = 10, 4, 64, 256
+RHO_X_STR = "0.05"
+RHO_X = arb(RHO_X_STR)                      # the decimal 0.05 as a 300-bit ball, not the double 0.05 + 2.8e-18 (#1114)
 H_HEAD = 1e-4
 H_SCAN = (1e-6, 1e-5, 1e-4, 1e-3, 2e-3, 5e-3)
 MUTS = {"box": "C1", "tail": "C1", "homega": "C1", "coef": "C1", "holdT": "T1", "node10": "T1b", "node": "T2",
-        "holdout": "T3"}
+        "holdout": "T3", "hermite": "Q1", "node11": "Q2"}
+PLANTED_ONLY = ("hermite", "node11")        # their checks Q1 and Q2 test the enclosures against the planted function
+HERMITE_DIV = 1                             # the mutation hermite sets 30: hermite()'s bounds / 30
 
 MAIN = {0.99: "scan45J1250/sigF_w0.9900_K45_J1250_p1280.json", 1.0: "scan45J1250/sigF_w1.0000_K45_J1250_p1280.json",
         1.01: "scan45J1250/sigF_w1.0100_K45_J1250_p1280.json"}
@@ -333,9 +346,16 @@ def ht_test(HT, series, kb, ks, name):
 _tail_cache = {}
 
 
+def exact_key(a):
+    """a hashable key that determines the arb a exactly: its midpoint and radius as (mantissa, exponent) pairs"""
+    (m, e), (rm, re) = a.mid().man_exp(), a.rad().man_exp()
+    return int(m), int(e), int(rm), int(re)
+
+
 def tail(HT, R, deriv=0):
-    """an arb upper bound of sum_(k>K) C r^k R^k / Gamma(k + b), or of sum k C r^k R^(k-1) / Gamma(k + b)"""
-    key = (HT["C"].str(20), HT["r"].str(20), HT["b"].str(20), HT["K"], R.str(30), deriv)
+    """an arb upper bound of sum_(k>K) C r^k R^k / Gamma(k + b), or of sum k C r^k R^(k-1) / Gamma(k + b); cached on
+    the exact R, C, r and b (not on 30 or 20 digits of them, which let a larger R reuse a smaller one's bound; #1114)"""
+    key = (exact_key(HT["C"]), exact_key(HT["r"]), exact_key(HT["b"]), HT["K"], exact_key(R), deriv)
     if key in _tail_cache:
         return _tail_cache[key]
     C, b, q0, K = HT["C"], HT["b"], HT["r"] * R, HT["K"]
@@ -388,7 +408,7 @@ def lagrange(ts, t):
 def hermite(M, ts, t, dx, rho_t=RHO_T):
     """Hermite's remainder of the interpolation through the nodes ts at t, for |G| <= M on the polydisc: upper bounds
     of |E|, |dE/dt| and |dE/dx| (the last by Cauchy on |x' - x| <= RHO_X - dx)"""
-    rho, rx = arb(rho_t), arb(RHO_X)
+    rho, rx = arb(rho_t), RHO_X
     mw = arb(1)
     for ti in ts:
         mw *= (rho - abs(ti)).lower()                         # min over |z| = rho of |omega(z)|
@@ -400,8 +420,8 @@ def hermite(M, ts, t, dx, rho_t=RHO_T):
     if not (at < rho and mw > 0 and dx < rx):
         raise ValueError("the point is not inside the (H_omega) polydisc")
     om, dom = om.abs_upper(), dom.abs_upper()
-    E = M * rho * om / (mw * (rho - at))
-    Et = M * rho / mw * (dom / (rho - at) + om / (rho - at) ** 2)
+    E = M * rho * om / (mw * (rho - at)) / HERMITE_DIV
+    Et = M * rho / mw * (dom / (rho - at) + om / (rho - at) ** 2) / HERMITE_DIV
     Ex = E / (rx - dx)
     return E.upper(), Et.upper(), Ex.upper()
 
@@ -466,7 +486,7 @@ def centre_of(nodes, kb):
 
 def hw_rule(nodes, five, kb, xc, rho_t=RHO_T, verbose=True):
     """M = MU_W max over the torus of the node interpolants of the computed G (midpoints, double precision)"""
-    xs = float(xc.mid()) + RHO_X * np.exp(2j * np.pi * np.arange(NTH) / NTH)
+    xs = float(xc.mid()) + float(RHO_X) * np.exp(2j * np.pi * np.arange(NTH) / NTH)   # the rule samples in doubles
     ts = rho_t * np.exp(2j * np.pi * (np.arange(NPH) + 0.5) / NPH)
     out = []
     for group in (nodes, five):
@@ -486,8 +506,8 @@ def hw_rule(nodes, five, kb, xc, rho_t=RHO_T, verbose=True):
         out.append(float(np.abs(p).max()))
     M = arb(up(MU_W * out[0], 3))
     if verbose:
-        print(f"(H_omega) rule: x_c {xc.str(12)}, RHO_X {RHO_X}, RHO_T {rho_t}; max on the torus of the three-node quadratic"
-              f" {out[0]:.4g} (of the five-node quartic {out[1]:.4g}, not used); M = {MU_W} x {out[0]:.4g} = {M.str(4)}")
+        print(f"(H_omega) rule: x_c {xc.str(12)}, RHO_X {RHO_X_STR}, RHO_T {rho_t}; max on the torus of the three-node"
+              f" quadratic {out[0]:.4g} (of the five-node quartic {out[1]:.4g}, not used); M = {MU_W} x {out[0]:.4g} = {M.str(4)}")
     return M, out
 
 
@@ -513,17 +533,102 @@ def certify(model, Ac, wc, h, label="", verbose=True):
     return ok, Kx, margins
 
 
+# ---------------------------------------------------- the planted stage's checks of the enclosures (Q1, Q2; #1114)
+
+def exact_constants(P, nodes, kb):
+    """the planted function's exact (H_T) constants for P4 and Q2: C = 1 + max |c(t_i)|, r = max |k_j(t_i) - kbar|,
+    b = 1 (|g_k| <= (|k1 - kbar|^k + |c| |k2 - kbar|^k)/k!)"""
+    return {"C": arb(up(float((1 + max(P.c(nd["t"]).abs_upper() for nd in nodes)).upper()), 6)),
+            "r": arb(up(max(float(max((P.k1(nd["t"]) - kb).abs_upper(), (P.k2(nd["t"]) - kb).abs_upper()).upper())
+                            for nd in nodes), 6)), "b": arb(1), "K": K_MAIN}
+
+
+def q1_hermite():
+    """Q1: hermite() against the exact Hermite remainder of f(x, t) = e^(x - x_c)/(15 - t) through t = -1, 0, 1, which
+    is e^(x - x_c) omega(t)/(omega(15) (15 - t)), at real t and x - x_c = d; |f| <= e^RHO_X / 5 on the polydisc"""
+    ts = [arb(-1), arb(0), arb(1)]
+    M = RHO_X.exp() / 5
+    w15 = arb(16 * 15 * 14)                                   # omega(15)
+    worst = [0.0] * 3
+    for t in ("-0.9", "-0.5", "-0.01", "0.01", "0.5", "0.9"):
+        for d in ("0", "0.01", "0.03", "0.045"):
+            tt, dd = arb(t), arb(d)
+            om, dom = (tt + 1) * tt * (tt - 1), 3 * tt * tt - 1
+            E = dd.exp() * om / (w15 * (15 - tt))
+            Et = dd.exp() / w15 * (dom / (15 - tt) + om / ((15 - tt) * (15 - tt)))
+            for n, (true, bound) in enumerate(zip((E, Et, E), hermite(M, ts, acb(tt), dd))):
+                worst[n] = max(worst[n], float((abs(true) / bound).upper()))
+    check("Q1", max(worst) < 1, f"hermite() dominates the exact remainder of e^(x - x_c)/(15 - t) through t = -1, 0, 1 "
+                                f"at 24 points: largest |true| / bound for E, dE/dt, dE/dx {worst[0]:.3g}, "
+                                f"{worst[1]:.3g}, {worst[2]:.3g}")
+    return worst
+
+
+def mp_planted():
+    """the planted G of Planted, written again in mpmath for Q2"""
+    k1 = lambda t: mp.mpc("1.30", "1.05") + mp.mpf("0.004") * t / (1 - t / 40)
+    k2 = lambda t: mp.mpc("0.72", "0.20") + mp.mpf("0.003") * t
+    xi = lambda t: 7.4 + mp.mpc("0.0004", "-0.077") * (t - mp.mpf("0.0003"))
+    c = lambda t: -mp.exp((k1(t) - k2(t)) * xi(t))
+    return lambda x, t, kb: mp.exp((k1(t) - kb) * x) + c(t) * mp.exp((k2(t) - kb) * x)
+
+
+def mp_inside(z, v):
+    """the acb ball z contains the 50-digit decimal of the mpc v"""
+    return bool(z.real.contains(arb(mp.nstr(v.real, 50)))) and bool(z.imag.contains(arb(mp.nstr(v.imag, 50))))
+
+
+def q2_enclosures(nodes, kb, Ac, wc, HTx, Mx, xc):
+    """Q2: Model with the exact constants HTx, Mx; its node enclosures of G, dG/dx at x_c, x_c +- 0.04 and its box
+    enclosures of G, dG/dA, dG/dw at the 9 points A_c + {0, +-0.9e-4}, w_c + {0, +-0.9e-4} against the exact values.
+    Each point is a 50-digit decimal, read both by arb (a ball that contains it) and by mpmath at 60 digits, as are
+    kbar (6-digit decimals) and the t_i (binary floats, exact in 60 digits): the mpmath values and mpmath.diff's
+    derivatives are off by far less than the enclosures' radii (1e-4 and more), so the test is sharp, not rigorous."""
+    model = Model(nodes, kb, HTx, Mx, xc)
+    G = mp_planted()
+    okn, okb, nn, nb = True, True, 0, 0
+    with mp.workdps(60):
+        kbm = mp.mpc(kb.real.mid().str(40, radius=False), kb.imag.mid().str(40, radius=False))
+        Acm, wcm = mp.mpf(Ac.mid().str(40, radius=False)), mp.mpf(wc.mid().str(40, radius=False))
+        for i, nd in enumerate(model.nodes):
+            t = mp.mpf(nd["t"].mid().str(60, radius=False))
+            for dx in ("0", "0.04", "-0.04"):
+                xs = mp.nstr(Acm ** 2 + mp.mpf(dx), 50)
+                x, xa = mp.mpf(xs), acb(arb(xs))
+                N, Np = model.nodeval(i, xa), model.nodeval(i, xa, True)
+                okn = okn and mp_inside(N, G(x, t, kbm)) and mp_inside(Np, mp.diff(lambda s: G(s, t, kbm), x))
+                nn += 2
+        f = lambda a, ww: G(a * a, (ww - 1) * 100, kbm)
+        for da in (-1, 0, 1):
+            for dw in (-1, 0, 1):
+                As, ws = mp.nstr(Acm + da * mp.mpf("0.9e-4"), 50), mp.nstr(wcm + dw * mp.mpf("0.9e-4"), 50)
+                A, w = mp.mpf(As), mp.mpf(ws)
+                g0, gA, gw = model.enclose(arb(As), arb(ws))
+                for z, v in ((g0, f(A, w)), (gA, mp.diff(lambda a: f(a, w), A)), (gw, mp.diff(lambda ww: f(A, ww), w))):
+                    okb = okb and mp_inside(z, v)
+                    nb += 1
+    check("Q2", okn and okb, f"Model with P4's exact constants (C {HTx['C'].str(5)}, r {HTx['r'].str(5)}, b 1, "
+                             f"M {Mx.str(4)}): the node enclosures {'contain' if okn else 'MISS'} the exact G, dG/dx "
+                             f"({nn} values); the box enclosures {'contain' if okb else 'MISS'} the exact G, dG/dA, "
+                             f"dG/dw ({nb} values)")
+    return okn and okb
+
+
 # --------------------------------------------------------------------------------------------------------- run
 
 def run(stage, mutate=None):
+    global HERMITE_DIV
     print(f"entire_cert_omega {stage}" + (f", mutate {mutate}" if mutate else "")
           + f"; python-flint {__import__('flint').__version__}, FLINT {__import__('flint').__FLINT_VERSION__},"
             f" {ctx.prec} bits")
     P = Planted() if stage == "planted" else None
     D = planted_data(P) if P else real_data()
     nodes, hold, five, k49 = D["nodes"], D["hold"], D["five"], D["k49"]
+    HERMITE_DIV = 30 if mutate == "hermite" else 1            # hermite()'s three bounds / 30, everywhere in the run
     if mutate == "node10":                                    # sigma_10 at the node 1.01 scaled by 1 + 1e-7
         nodes[2]["mid"][10] = nodes[2]["mid"][10] * (1 + arb("1e-7"))
+    if mutate == "node11":                                    # sigma_11 at the node 0.99 scaled by 1 + 1e-9
+        nodes[0]["mid"][11] = nodes[0]["mid"][11] * (1 + arb("1e-9"))
     if mutate == "node":                                      # the held-out node 0.995 scaled by 2 at every order
         hold[0]["mid"] = [z * 2 for z in hold[0]["mid"]]
         five[1]["mid"] = [z * 2 for z in five[1]["mid"]]
@@ -572,6 +677,10 @@ def run(stage, mutate=None):
     if P:
         Mtrue = torus_bound(P, kb, xc)
         check("P3", Mtrue < M, f"a rigorous bound of |G| on the torus, {Mtrue.str(4)}, is below the rule's M {M.str(4)}")
+        print("planted: the enclosures against exact values (the review's probes Q1 and Q2)")
+        q1 = q1_hermite()
+        HTx = exact_constants(P, nodes, kb)
+        q2 = q2_enclosures(nodes, kb, Ac, wc, HTx, Mtrue, xc)
     print("checks of (H_omega) at the held-out nodes 0.995, 1.005")
     xs = [acb(xc)] + [acb(xc) + RHO_X / 2 * acb(c) for c in ((1, 0), (-1, 0), (0, 1), (0, -1))]
     worst2, worst3 = [], []
@@ -622,6 +731,8 @@ def run(stage, mutate=None):
            "HT": {k: (v.str(6) if isinstance(v, arb) else v) for k, v in HT.items()},
            "HT19": {k: (v.str(6) if isinstance(v, arb) else v) for k, v in HT19.items()}, "M": M.str(6), "Mraw": mraw,
            "centre": [Ac.str(14), wc.str(14)], "T1": t1, "T1b": t1b, "radinfo": D["radinfo"]}
+    if P:
+        res["Q1"], res["Q2"] = q1, q2
     if ok:
         res["K_head"] = [outward(Kx[0]), outward(Kx[1])]
         print(f"   the zero lies in A in [{', '.join(res['K_head'][0])}], w in [{', '.join(res['K_head'][1])}]")
@@ -649,10 +760,7 @@ def run(stage, mutate=None):
             inside = all(abs(true[i] - [Ac, wc][i]) < H_HEAD for i in range(2)) and \
                 all(Kx[i].overlaps(true[i]) for i in range(2))
             check("P1", ok and inside, f"the planted zero (sqrt 7.4, {(1 + P.tstar / 100).str(10)}) lies in X and in K(X)")
-            HTx = {"C": arb(up(float((1 + max(P.c(nd["t"]).abs_upper() for nd in nodes)).upper()), 6)),
-                   "r": arb(up(max(float(max((P.k1(nd["t"]) - kb).abs_upper(), (P.k2(nd["t"]) - kb).abs_upper()).upper())
-                                   for nd in nodes), 6)), "b": arb(1), "K": K_MAIN}
-            Mx = torus_bound(P, kb, xc)
+            Mx = Mtrue                                        # the arb bound of |G| on the torus (P3)
             okx, Kxx, _ = certify(Model(nodes, kb, HTx, Mx, xc), Ac, wc, H_HEAD, "P4 (exact constants C "
                                   f"{HTx['C'].str(4)}, r {HTx['r'].str(5)}, b 1, M {Mx.str(4)}): ")
             check("P4", okx and all(Kxx[i].overlaps(true[i]) for i in range(2)),
@@ -740,6 +848,8 @@ def main():
     mutate = opts.get("mutate")
     if mutate is not None and mutate not in MUTS:
         raise SystemExit(f"mutations: {', '.join(MUTS)}")
+    if a[0] == "real" and mutate in PLANTED_ONLY:
+        raise SystemExit(f"--mutate={mutate} is for the planted stage: its check {MUTS[mutate]} runs there only")
     res = run(a[0], mutate)
     res["checks"] = CHECKS
     if mutate is None:

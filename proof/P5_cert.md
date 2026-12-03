@@ -7,13 +7,14 @@ real zero of S₁. Written 2026-11-28 by Claude (Anthropic) under Nathan Moinvaz
 intervals, no code shared) that certifies the same box at h = 10⁻⁴ and 10⁻⁵.
 
 Code: `solver/proof/entire_cert_omega.py`. Logs: `solver/proof/logs/entire_cert_omega_{planted,real}.{log,json}`, with
-copies and the reruns in the raw-data repository's `I353-mac/`. Python 3.14, python-flint 0.9.0, FLINT 3.6.0, 300-bit
-arb balls.
+copies and the reruns in the raw-data repository's `I353-mac/`. The planted log is the rerun of #1114 (2026-12-03, on
+Linux), which added the checks Q1 and Q2. That rerun's real stage reproduced the real log line for line. Both stages'
+reruns, with every control, are in `I1114-sprite/`. Python 3.14, python-flint 0.9.0, FLINT 3.6.0, 300-bit arb balls.
 
 ```
 cd solver/proof && python3 entire_cert_omega.py planted     # exit 0
-cd solver/proof && python3 entire_cert_omega.py planted --mutate=box   # also tail homega holdout node node10 holdT coef
-cd solver/proof && python3 entire_cert_omega.py real        # exit 0; each --mutate=... exits 0 when its check fires
+cd solver/proof && python3 entire_cert_omega.py planted --mutate=box   # also tail homega holdout node node10 holdT coef hermite node11
+cd solver/proof && python3 entire_cert_omega.py real        # exit 0; each --mutate=... but hermite and node11 exits 0 when its check fires
 ```
 
 ## 1. What the code proves
@@ -92,7 +93,7 @@ view. None sits at the edge of passing: ρ_t ≥ 6 passes, and so do C × 32 and
     k = 4, w = 0.99.
   - At x_c the tail is 7.44×10⁻⁸ and its x-derivative 2.34×10⁻⁷.
 - **(H_ω), analyticity in ω.** G is analytic on a neighbourhood of the polydisc |x − x_c| ≤ 0.05, |t| ≤ 10, and
-  |G| ≤ M = 0.1070 there. The code takes ρ_x as the double 0.05 + 2.8×10⁻¹⁸, so (H_ω) is assumed on that polydisc.
+  |G| ≤ M = 0.1070 there.
   - |t| ≤ 10 means |w − 1| ≤ 0.1. That is a sixth of the radius of analyticity 0.62 that `homega_interp.py` measured on
     the late σ_k.
   - M is 4 × 0.02651, the largest value of the three-node quadratic in t on the torus.
@@ -122,7 +123,8 @@ Sensitivity, computed after the run and not pre-registered, with C or M recalibr
 
 ## 3. The checks
 
-Each check can fail. Each has a mutation that was seen to make it fire, on the planted function and on the real data.
+Each check can fail. Each has a mutation that was seen to make it fire, on the planted function and, except for Q1
+and Q2, which run in the planted stage only, on the real data.
 
 | check | what it tests | real data | its mutation |
 |---|---|---|---|
@@ -134,6 +136,8 @@ Each check can fail. Each has a mutation that was seen to make it fire, on the p
 | T4 | the five-node quartic's \|a_j\| ρ_t^j/M, j = 1–4 (Cauchy's estimate; numerical evidence) | 0.145, 0.086, 0.022, 0.003: pass | fails under `holdout` and `node` |
 | T5 | ρ_t ≤ R_min/3, with R_min from `logs/homega_interp.json` for k = 5–19 | 10 ≤ 20.52: pass | none of its own; it is a rule check |
 | K49 | the K 49 files' σ₀–σ₂₂ equal the K 45 files' at the same J | 23 of 23 at each J: pass | none |
+| Q1 | `hermite()`'s bounds on \|E\|, ∂E/∂t and ∂E/∂x against the exact remainder of e^{x−x_c}/(15 − t) through t = −1, 0, 1, at 24 points (the review's probe Q1) | planted stage only: \|true\|/bound at most 0.0799, 0.0799 and 0.00382: pass | `hermite` (the bounds / 30) fails Q1, and Q2 and T3 with it |
+| Q2 | `Model` with P4's exact constants: the node enclosures of G and ∂G/∂x (18 values) and the box enclosures of G, ∂G/∂A and ∂G/∂w (27 values) contain the planted function's exact values (the review's probe Q2) | planted stage only: pass | `node11` (σ₁₁ at 0.99 × (1 + 10⁻⁹), outside the 10⁻¹¹ radii) fails Q2, and T1b with it |
 
 **Planted stage.** S(x, t) = e^{k₁x} + c e^{k₂x}, with k₁(t) = 1.30 + 1.05i + 0.004t/(1 − t/40), which has a pole at
 t = 40, and k₂(t) = 0.72 + 0.20i + 0.003t. The factor c(t) places the zero at x = 7.4 + (0.0004 − 0.077i)(t − t*),
@@ -146,7 +150,9 @@ which is real only at t* = 0.0003. So the true zero is (A, w) = (√7.4, 1.00000
 - With the exact constants (C 79.7, r 0.683, b 1, M 45.4) the certificate also passes and contains the zero (P4). That
   run is a certificate of the planted zero with no hypotheses beyond the planted data's (H_σ), which holds by
   construction.
-- All eight mutations fire.
+- The enclosures contain exact values (Q1, Q2). P1 and P4 test only that the zero lies in K(X), so they would pass a
+  bound too small by less than the margin; Q1 and Q2 would not.
+- All ten mutations fire.
 
 ## 4. Changes made during the work
 
@@ -165,6 +171,17 @@ After the real run:
 - The K49 check compared the J 1500 file with the J 1250 file. That was a bug in the check, not in the data, and it now
   compares each J with its own K 45 file.
 - The diagnostic lines and the sensitivity scan were added. Neither changes C1.
+
+After the review (#1114, 2026-12-03), its findings 3, 6 and 7:
+- The probes Q1 and Q2 of `entire_cert_omega_probe.py` are now checks of the planted stage, with the mutations
+  `hermite` and `node11`. They give the probe's numbers. The probe keeps its measurements Q3 and Q4.
+- ρ_x is the decimal 0.05 as a 300-bit ball, not the double 0.05 + 2.8×10⁻¹⁸, so the Cauchy circle of ∂E/∂x stays
+  inside the polydisc of (H_ω).
+- `tail()` caches its bound on the exact radius, C, r and b, not on 30 or 20 digits of them, so a larger radius can no
+  longer reuse a smaller one's bound.
+- The reruns of both stages and of every control reproduce the C1 margins and the K(X) endpoints to the printed digits.
+  The real log is reproduced line for line, and the planted log apart from the new checks' lines. Under `node10` the
+  planted stage now also fails Q2.
 
 `entire_cert_rig.py` changed too. Its tail remainder used the ratio rR/(N + 1 + b) where the next ratio is rR/(N + b),
 so the remainder bound was not an upper bound. The dropped part is below 10⁻³⁰⁰. Fixed in 1dee2215; its planted log, the
@@ -210,15 +227,12 @@ real zero is within 2.4×10⁻⁶ of ω∞, conditionally.
 4. **The box.** The mean-value form certifies h = 10⁻⁵ and 10⁻⁴. It fails at 10⁻⁶, where |G(y)|'s radius 1.05×10⁻⁷ over
    s_min exceeds h. It fails at h ≥ 10⁻³, where the Jacobian varies too much across the box. Uniqueness in a larger
    region would need a second-order form or subdivision.
-5. **The review's open items** ([P5_cert_review.md](P5_cert_review.md)). Its probes of the enclosures (Q1, Hermite's
-   bounds against an exact remainder; Q2, the model against exact values) pass and should move into the planted stage.
-   The tail cache keys on 30 digits of the radius (no result affected).
 
 ## 6. Proposed text (not applied; the README and the papers are the author's)
 
 For notes/PROOF_QUEUE.md, row P5, after "the step across ω (H_ω) is next":
 
-> the (A, ω) step is done (2026-11-28, #353, `solver/proof/entire_cert_omega.py`, [proof/P5_cert.md](../proof/P5_cert.md)): given (H₀), (H_σ), (H_T) at the three nodes (C 46.8, r 0.890, b 4.79, κ̄ 1.05123 + 0.320662i) and (H_ω) (G analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107), S₁ has exactly one zero, simple, in |A − 2.719205325| ≤ 10⁻⁴, |ω/ω∞ − 0.99999999| ≤ 10⁻⁴, inside A ∈ [2.719201396, 2.719209255], ω/ω∞ ∈ [0.9999976, 1.0000024]; held-out σ₂₃, σ₂₄ at 0.04–0.09 of the type bound (evidence at the J-spread level), held-out nodes 0.995, 1.005 at 0.017 of the (H_ω) remainder; planted test and eight mutations; reviewed with a second implementation ([proof/P5_cert_review.md](../proof/P5_cert_review.md))
+> the (A, ω) step is done (2026-11-28, #353, `solver/proof/entire_cert_omega.py`, [proof/P5_cert.md](../proof/P5_cert.md)): given (H₀), (H_σ), (H_T) at the three nodes (C 46.8, r 0.890, b 4.79, κ̄ 1.05123 + 0.320662i) and (H_ω) (G analytic on |ω/ω∞ − 1| ≤ 0.1 with |G| ≤ 0.107), S₁ has exactly one zero, simple, in |A − 2.719205325| ≤ 10⁻⁴, |ω/ω∞ − 0.99999999| ≤ 10⁻⁴, inside A ∈ [2.719201396, 2.719209255], ω/ω∞ ∈ [0.9999976, 1.0000024]; held-out σ₂₃, σ₂₄ at 0.04–0.09 of the type bound (evidence at the J-spread level), held-out nodes 0.995, 1.005 at 0.017 of the (H_ω) remainder; planted test and ten mutations; reviewed with a second implementation ([proof/P5_cert_review.md](../proof/P5_cert_review.md))
 
 For the README's layer A paragraph, if the author wants one sentence:
 
