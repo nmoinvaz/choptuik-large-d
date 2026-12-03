@@ -6,9 +6,9 @@
 STAGE_DIR holds one folder per state (`T20000/step_T20000.jsonl`, `P20000/...`, `R20000/...`). Writes OUT_PREFIX_steps.csv (per
 state: F, dh13, dDelta, products, refreshes, whether the preconditioner was formed at this state, seconds, B4's ratios,
 the step's size per unknown block, absolute and against the block's largest scaled value, and p1's harmonics 1-13) and
-prints markdown. H1 (P's h13 step within --bar of T's, dDelta of T's sign) is evaluated per D with two controls that must
-fail: R against T (R's step is ~0) and P against T with T's dDelta sign flipped. Exit 1 if B4 or B5 fails for a state,
-2 if a control passes, 0 otherwise.
+prints markdown. H1 (P's h13 step within --bar of T's, dDelta of T's sign) is evaluated per D with three controls: R
+against T must fail (R's step is ~0), T against itself must pass, and T against itself with T's dDelta sign flipped must
+fail (the sign clause alone). Exit 1 if B4 or B5 fails for a state, 2 if a control gives the wrong answer, 0 otherwise.
 """
 import csv
 import glob
@@ -83,10 +83,11 @@ def main():
             continue
         ok = h1(P, T, bar)
         cR = h1(R, T, bar) if R else None
-        cF = h1(P, T, bar, flip=True)
+        cS, cF = h1(T, T, bar), h1(T, T, bar, flip=True)
         print(f"D {D}: P/T dh13 = {P['step']['dh'] / T['step']['dh']:.6g}, dDelta P/T = {P['step']['dDelta_full'] / T['step']['dDelta_full']:.6g}; "
-              f"H1 (within {bar:g}, T's sign): {ok}; control R vs T: {cR} (must be False); control flipped sign: {cF} (must be False)")
-        if cR or cF:
+              f"H1 (within {bar:g}, T's sign): {ok}; controls: R vs T {cR} (must be False), T vs T {cS} (must be True), "
+              f"T vs T with T's sign flipped {cF} (must be False)")
+        if cR or cF or not cS:
             rc = 2
     return rc
 
