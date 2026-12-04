@@ -163,15 +163,7 @@ EXEMPT.update({
     ("fixed_point_M_b_check.py", "m1"): "the mutation and planted checks of fixed_point_M_b.py (see FPMB): its balls are NOT "
         "bit-checked",
 })
-# a libm value of a constant that is stored: not routed, since la.py has no float64 cos or log; the stored digits are those of the
-# correctly rounded value (libm_check.py in the raw folder)
-LIBM = ("libm {fn} of the constant {c}, stored as {name}: the stored value equals the one recomputed here and equals the "
-        "correctly rounded value (I1158-dh170/lascan/libm). Not routed: la.py has no float64 {fn}. Another libm can differ in "
-        "the last digit, so NOT bit-identical (#1164)")
 EXEMPT.update({
-    ("b5_bounds.py", "run", "math.cos"): LIBM.format(fn="cos", c="kappa = 0.3", name="ln_n0_domain (b5_bounds_k0.3_Z0.0085.json)"),
-    ("b5_bounds.py", "<module>", "math.cos"): LIBM.format(fn="cos", c="kappa = 0.3", name="n0e (b5_bounds_k0.3_Z0.0085.json)"),
-    ("b7_ift.py", "main", "math.log"): LIBM.format(fn="log", c="C7", name="lnC7 (b7_ift.json)"),
     ("b5_bounds.py", "point_checks"): "self-check at seeded random points in double precision: prints its verdict",
     ("b7_adjoint.py", "check", "@"): "the solve_ivp check in double precision: prints its error",
     ("b7_adjoint.py", "<module>", "from scipy.integrate import solve_ivp"): "the solve_ivp check in double precision: prints "
@@ -711,6 +703,17 @@ def selftest():
                 silent.append(nth)
         check(f"control: each of the {n} la.sin/cos/exp/log calls of {fname}, put back as the ball method, is reported"
               + (f" (silent: {silent})" if silent else ""), n > 0 and not silent)
+    # the libm cos of kappa and log of C7 of the stored outputs, routed through la.fcos and la.flog (#1164): each put back is reported
+    for fname, cases in (("b5_bounds.py", (("la.fcos(kappa)", "math.cos(kappa)"), ("la.fcos(kap)", "math.cos(kap)"))),
+                         ("b7_ift.py", (("la.flog(C7)", "math.log(C7)"),))):
+        path = os.path.join(HERE, fname)
+        src = open(path, encoding="utf-8").read()
+        check(f"{fname} has no exemption for a libm cos or log", not any(k[0] == fname and k[-1] in ("math.cos", "math.log") for k in EXEMPT))
+        for new, old in cases:
+            assert new in src, f"{new} is not in {fname}: update this control with the code"
+            mutated = ast.parse("import math\n" + src.replace(new, old))
+            check(f"control: {old.split('(')[0]} put back in place of {new.split('(')[0]} in {fname} is reported",
+                  any(b[0] == fname and b[3] in ("math.cos", "math.log") for b in classify(scan({path: mutated}))[0]))
     # discovery (#1158): a float64 inverse in a file that no list names is found wherever the file is
     on_disk = {os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}
     check("every *.py under solver/proof is scanned, except la.py and detla.py", on_disk - set(files) == {os.path.join(HERE, n) for n in SKIP_FILES})
