@@ -38,6 +38,7 @@ from flint import arb, ctx
 import b8_alg as E
 import b8m_atoms as AT
 import b8m_bounds as MB
+import la
 ctx.prec = AT.BF.PREC       # the working precision of the B8 chain, stated here (#887)
 
 B, Q = E.B, E.Q
@@ -604,16 +605,17 @@ def lipschitz(geo, k, kc, h, eta="1e-6", verbose=False, floor=LIP_FLOOR):
 
 def contraction_check(rows, cols, M):
     """find v > 0 with M v < theta v: v = (I - M/lam)^-1 1 for lam slightly above the spectral radius (floats; then
-    M v = lam (v - 1) < lam v), and theta = max_i (M v)_i / v_i is recomputed in arb from the upper bounds of M"""
+    M v = lam (v - 1) < lam v), and theta = max_i (M v)_i / v_i is recomputed in arb from the upper bounds of M. The radius
+    and the solve go through la.py, which needs every entry of M positive (the floor of lipschitz() makes them so)"""
     import numpy as np
     n = len(rows)
     idx = {r: i for i, r in enumerate(rows)}
     A = np.array([[float(M[c][r]) for c in cols] for r in rows])
-    rho = float(max(abs(np.linalg.eigvals(A))))
+    rho = la.spectral_radius(A)
     lam = min(0.5 * (rho + 1), rho + 0.05) if rho < 1 else rho
     try:
-        v = np.linalg.solve(np.eye(n) - A / lam, np.ones(n))
-    except np.linalg.LinAlgError:
+        v = la.solve(np.eye(n) - A / lam, np.ones(n))
+    except (np.linalg.LinAlgError, ZeroDivisionError):
         v = np.ones(n)
     if not (v > 0).all():
         v = np.ones(n)

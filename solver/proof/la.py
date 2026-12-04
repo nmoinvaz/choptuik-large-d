@@ -20,8 +20,8 @@ sends those functions to the old path even in flint mode (the control that remov
 platform difference back), and DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
 ulp of one Q entry changes the output).
 
-Functions: qr, norms, argsort, perron_vector, acos, inv, solve, matmul, fpow (float64 arrays and floats) and sin, cos, exp,
-cexp (arb and acb balls). The reasons and the bounds are in detla.py.
+Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
+sin, cos, exp, cexp (arb and acb balls). The reasons and the bounds are in detla.py.
 """
 import math
 import os
@@ -84,6 +84,13 @@ def perron_vector(a):
     ev, evec = np.linalg.eig(a)
     i = int(np.argmax(ev.real))
     return np.abs(evec[:, i].real)
+
+
+def spectral_radius(a):
+    """the dominant eigenvalue of a positive matrix: the largest |eigenvalue| in numpy mode (the old expression)"""
+    if _flint("perron"):
+        return detla.perron_mid(a)[0]
+    return float(max(abs(np.linalg.eigvals(a))))
 
 
 def acos(x):
@@ -149,6 +156,7 @@ def selftest():
               and (inv(A) == np.linalg.inv(A)).all() and (matmul(A, A) == A @ A).all() and acos(0.3) == math.acos(0.3))
         ev, evec = np.linalg.eig(P)
         check("numpy mode: perron_vector is |Re evec| of the dominant eigenvalue", (perron_vector(P) == np.abs(evec[:, int(np.argmax(ev.real))].real)).all())
+        check("numpy mode: spectral_radius is the largest |eigenvalue|", spectral_radius(P) == float(max(abs(np.linalg.eigvals(P)))))
         check("numpy mode: sin, cos, exp, cexp are the ball methods", sin(x).str() == x.sin().str() and cexp(z).str() == z.exp().str())
         check("numpy mode: fpow is the float ** (the old expression)", fpow(0.1, 1.0 / 24) == 0.1 ** (1.0 / 24) and fpow(2.0, 0.5) == 2.0 ** 0.5)
         set_mode("flint")
@@ -157,6 +165,8 @@ def selftest():
         check("flint mode: the functions are detla's", (q == qd).all() and (norms(A) == detla.norms_mid(A)).all()
               and cexp(z).str() == detla.cexp(z).str() and acos(0.3) == detla.acos_mid(0.3)
               and fpow(0.1, 1.0 / 24) == detla.pow_mid(0.1, 1.0 / 24))
+        check("flint mode: spectral_radius is detla's Perron value and agrees with numpy's to 1e-13",
+              spectral_radius(P) == detla.perron_mid(P)[0] and abs(spectral_radius(P) / float(max(abs(np.linalg.eigvals(P)))) - 1) < 1e-13)
         check("flint mode differs from numpy mode where detla differs (qr: a different but valid Q)", not (q == q0).all()
               and abs(q @ r - A).max() < 1e-14)
     finally:
