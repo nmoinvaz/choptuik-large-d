@@ -12,7 +12,9 @@ import os
 import sys
 
 import numpy as np
-from numpy.polynomial import polynomial as P
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "solver", "proof"))
+import la  # noqa: E402     double-double least squares (multidouble 6.7.0, requirements-dd.txt)
 
 Dmin = float(sys.argv[1]) if len(sys.argv) > 1 else 10.0
 Dfit = float(sys.argv[2]) if len(sys.argv) > 2 else 1e9
@@ -31,10 +33,9 @@ print(f"{len(D)} DD points, D = {D.min():.2f} .. {D.max():.2f}; fit on D <= {Dfi
 
 
 def lsq(X, y):
-    # scaled least squares in extended precision via QR on the f64 design (columns normalised)
+    # scaled least squares in double-double (la.lstsq: Householder QR and refinement, rounded once) on the f64 design, columns normalised
     s = np.abs(X).max(0)
-    c, *_ = np.linalg.lstsq(X / s, y, rcond=None)
-    return c / s
+    return la.lstsq(X / s, y, cov=False).x / s
 
 
 def report(name, X, Xh, lim_index=0):
