@@ -2,13 +2,14 @@ name: Bits
 # The certificates' outputs are the same bits on every platform (#1159, #1167): a fast subset of step 5 runs on Ubuntu, macOS and
 # Windows with the pinned packages, each runner hashes its outputs and uploads them, and a last job fails if any output differs,
 # naming it. The subset is stage 4 of solver/proof/step5_inventory.py and m1_c1 of stage 1 (the M = 1 box, a covering ray and its
-# row 11, the M = 5 structure block in both charts, the M = 5 plan), about 5 minutes.
+# row 11, the M = 5 structure block in both charts, the M = 5 plan, and la.py's double-double path on planted Hilbert, Vandermonde and
+# eigenvalue problems), about 5 minutes after the build of multidouble.
 on:
   pull_request:
-    paths: ["solver/**", "requirements.txt", ".github/workflows/bits.yml"]
+    paths: ["solver/**", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
   push:
     branches: [main]
-    paths: ["solver/**", "requirements.txt", ".github/workflows/bits.yml"]
+    paths: ["solver/**", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +17,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  ONLY: m1_c1,ci_cover_ray,ci_cover_row11,ci_structure_M5,ci_structure_M5_chart,ci_plan_M5
+  ONLY: m1_c1,ci_cover_ray,ci_cover_row11,ci_structure_M5,ci_structure_M5_chart,ci_plan_M5,ci_la_dd
   STAGES: "1,4"
 jobs:
   run:
@@ -45,6 +46,13 @@ jobs:
       - name: Install the pinned packages
         run: python -m pip install -r requirements.txt
 
+      # multidouble's Python package at its 6.7.0 commit, for la.py's double-double path (requirements-dd.txt): maturin builds it with Rust
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install multidouble 6.7.0
+        run: python -m pip install -r requirements-dd.txt
+
       - name: Versions
         run: |
           python - <<'PY'
@@ -54,8 +62,12 @@ jobs:
           assert flint.__version__ == "0.9.0" and flint.__FLINT_VERSION__ == "3.6.0", "the bits are claimed for python-flint 0.9.0 with FLINT 3.6.0"
           PY
 
-      - name: la.py selftest
-        run: python solver/proof/la.py --selftest
+      - name: la.py and fit_audit.py selftests
+        run: |
+          python solver/proof/la.py --selftest
+          python solver/proof/fit_audit.py --selftest
+        env:
+          LA_REQUIRE_DD: "1"
 
       # The commands run from solver/proof of a work copy that `git archive` makes of this commit, below-normal, one BLAS thread.
       - name: Step 5 subset
