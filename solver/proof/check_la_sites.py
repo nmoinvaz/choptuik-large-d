@@ -17,7 +17,11 @@ The claim of #1159 (the same bits on every platform that runs the same FLINT) is
 import closure `claim()` returns. The output counts the exempt sites inside and outside it. An exemption outside it that feeds a
 certificate output says so (NOT bit-identical, #1164).
 
-What it cannot see: a `**` between two plain names (z ** z, R ** j) has no visible types, the builtin abs of a Python complex
+A `**` whose exponent is not proved an int (a literal, len, int(), a range or enumerate index, shape[i], sums of those) is a site:
+an arb ** arb or ** float calls exp and log (arb_pow) or libm pow, and looks like an int exponent. A parameter, a dict key and a
+name bound twice are never proved. The exemptions of this kind say what the exponent is.
+
+What it cannot see: the builtin abs of a Python complex
 (libm hypot; its four uses in the closure are tolerance checks: certify_M.py crosscheck, certify_M_sys.py and lemma6_usys_M.py
 selftests, fixed_point_M.py check_series), a ball method called through a name it does not know (a wrapper), and a script that
 is neither under solver/proof nor named by a step 5 command.
@@ -186,7 +190,7 @@ _funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin"]})
 _funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"), {"__init__": [".asin"]})
 _funcs("b8m_lc.py", _ball("b8m_lc_K4.log and .out (LC)"), {"__init__": [".asin"]})
 _funcs("entire_cert_omega.py", _ball("entire_cert_omega_real.json"),
-       {"ht_rule": [".gamma"], "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".gamma", "ball ** x"]})
+       {"ht_rule": [".gamma"], "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".gamma"]})
 _funcs("entire_cert_rig.py", _ball("the Rouche certificate of one zero (conditional, P5_scope.md)"),
        {"gcoef": [".gamma"], "planted": [".gamma"], "tail_bound": [".gamma"]})
 _funcs("entire_cert_omega_probe.py", _ball("the probes Q1 to Q4 of the review of #353 (printed)"), {"q4": [".gamma"]})
@@ -206,8 +210,6 @@ _funcs("entire_cert_omega.py", "mpmath mpf ** an integer (pure Python): the scan
        {"run": ["float ** x"]})
 _funcs("entire_cert_omega.py", "python-flint's version string for the header", {"run": ["__import__()"]})
 _funcs("entire_cert_omega_probe.py", "python-flint's version string for the header", {"main": ["__import__()"]})
-_funcs("residual_poly.py", "arb ** an integer (the index of enumerate): arb_pow_ui, multiplications in FLINT, no transcendental",
-       {"weighted_bound": ["ball ** x"]})
 _funcs("route3_tuned.py", "os.path through __import__ to set sys.path", {"<module>": ["__import__()"]})
 _funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
        "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
@@ -258,6 +260,59 @@ EXEMPT.update({(f, None): REVIEW for f in (
 EXEMPT[("review_p2/p2_lc_fix.py", None)] = ("a P2 REVIEW COPY of b8m_lc.py, NOT an independent implementation (its docstring): "
     "contraction_check keeps the numpy eigenvalue and solve that b8m_lc.py had before #1158 routed them through la.py; run by "
     "hand for proof/P2_review.md, no ENTRY or step 5 command runs it")
+# `**` with an exponent not proved int (#1164). A ball to an int power is arb_pow_ui, repeated multiplication in FLINT with no
+# transcendental; a ball to a ball or float power calls exp and log (arb_pow) and is routed through la.pow_arb. The base is a
+# ball unless the reason says otherwise
+POWK = "** with an exponent not proved int"
+
+
+def _pow(reason, files):
+    """files is {file: [function, ...]}: the sites of the kind POWK in those functions"""
+    for f, fns in files.items():
+        _funcs(f, reason, {fn: [POWK] for fn in fns})
+
+
+_pow("a ball to an int power: the exponent is a series degree, an order or a count (a loop index, a key of the series data, an "
+     "int option), so FLINT multiplies (arb_pow_ui) and calls no transcendental. pow_audit.py, a hook on every ** run over "
+     "chains A to G of la_chain_hashes.py, saw only ints at the sites those chains reach; the sites they do not reach were "
+     "read, not run", {
+         "b5_bounds.py": ["cell_inner"], "b5_label.py": ["cell_data"], "b7_adjoint.py": ["eta_bounds", "step"],
+         "b8_alg.py": ["_merge", "_theta_far", "mk", "term_sup"], "b8_atoms.py": ["wval"],
+         "b8_bounds.py": ["kernel_consts", "mk", "msup"], "b8_formal.py": ["bx"], "b8m_atoms.py": ["wv"],
+         "b8m_bounds.py": ["kernel_consts"], "b8m_formal.py": ["pmulx"], "b8m_h8.py": ["tm_cinv"],
+         "b8m_lc.py": ["evaluate", "kernel_lc", "supLn"], "certify_M2_lohner.py": ["_step"], "certify_M_lohner.py": ["_step"],
+         "entire_cert_omega.py": ["gk", "ht_test", "run"], "exact_sigma.py": ["ev"],
+         "fixed_point.py": ["__add__", "eta_bounds", "intbound", "start_values", "tail_maj"], "fixed_point_M.py": ["eta_bounds"],
+         "lemma6_jump.py": ["main"], "lemma6_jump_M.py": ["main"], "lemma6_sector.py": ["intbound_strict"],
+         "lemma6_sweep.py": ["start_box"], "lemma6b1_cover_M.py": ["ebs", "start_box"],
+         "lemma6b1_disc.py": ["certify"], "lemma6b1_disc_M.py": ["certify"], "residual_poly.py": ["<module>"],
+         "validated_int.py": ["step"]})
+_pow("a ball to an int power in a script that no ENTRY runs and that writes no certificate output (FPMB, a second implementation "
+     "by design): the exponent is a loop index, an order or a count; read, not run", {
+         "fixed_point_M_b.py": ["_forcing", "absup", "fast_norm", "kernel_check", "slow_norm"]})
+_pow("an mpmath mpf or mpc to a power (pure Python integer arithmetic: no libm, the same bits on every platform); "
+     "prints, or writes a file that is not a certificate", {
+         "b3_borel_scan.py": ["clean", "scan"], "b3_pair_fit.py": ["series"], "b3_pole_stability.py": ["<module>"],
+         "b3_strip_check.py": ["poles"], "homega_interp.py": ["interp_coeffs"]})
+_pow("a sympy expression to a power (exact symbolic arithmetic: no float, no ball)", {
+         "b3_taylor_rational.py": ["<module>"], "inner_corrections.py": ["<module>", "series"],
+         "exact_sigma.py": ["sum_F", "sup_in_x"]})
+_pow("a Fraction or an int to an int power (exact): formats a decimal string", {
+         "outward.py": ["_sig"], "review_a3/rv3_krawczyk_exact.py": ["round_fr"], "review_p6/model.py": ["_decimal"]})
+_pow("a review script (see REVIEW): a power of an mpmath, sympy or Fraction value, or an int power of a ball (a degree, an order "
+     "or a count); no ENTRY or step 5 command runs it", {
+         "review/rv_fixed_point_audit.py": ["<module>"], "review/rv_kernel_bounds.py": ["intbound_spot", "op_bounds"],
+         "review/rv_taylor_step.py": ["lohner_parts"], "review_867/rv_kernel.py": ["I_n", "main", "offbyone"],
+         "review_867/rv_lipschitz.py": ["fast_value", "slow_value"], "review_p2/p2_formal.py": ["peval", "run"],
+         "review_p2/p2_identities.py": ["ev"], "review_p2b/p2b_atoms_cmp.py": ["ev"], "review_p2b/p2b_series.py": ["ev"],
+         "review_p2c/p2c_b8_series.py": ["peval", "ptheta"],
+         "review_p6/explicit.py": ["check_numeric", "coeff_iv", "combine", "complex_eval"]})
+_pow("a float power whose result is rounded to an int sample point: (hi / lo) ** (k / 8) over J = 200 to 2000 (16 pairs) and "
+     "J / 4 * 4 ** (k / 127) at J = 600 and 1600 give the same points as mpmath at 60 digits, and the nearest value to a "
+     "half-integer is 1.3e-4 away, over 1e8 ulps, so a libm ulp moves none (I1164-dh170/fixes/pow_samples.txt)",
+     {"route3_cancel.py": ["wmax"], "route3_growth.py": ["measure"]})
+_pow("the double-precision lateral solver of precond (its docstring: not rigorous, any matrix is allowed, libm and BLAS are not "
+     "routed)", {"validated_int.py": ["G"]})
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every
 # platform for every argument type: constants, shape and indexing operations, comparisons, rounding to an integer (round
@@ -386,20 +441,68 @@ def float_evident(node):
     return any(float_evident(c) for c in ast.iter_child_nodes(node))
 
 
-def pow_kind(base, exp):
-    """the kind of a `**` that can call a platform's pow or a transcendental of a ball, or None. Not decided by syntax: a `**`
-    between two plain names (z ** z, R ** j), whose types are not visible."""
+def int_prover(scope):
+    """a function e -> bool that is true for an expression that is a Python int by syntax: an int literal, `int(...)`, `len(...)`,
+    `x.shape[i]`, arithmetic of those, and a name that `scope` (a function or the module) binds only to such an expression or as the
+    target of a `for` over `range` (or the index of `enumerate`). A parameter is not proved, whatever its name"""
+    good, bad = set(), set()
+
+    def is_int(e):
+        if isinstance(e, ast.Constant):
+            return isinstance(e.value, int) and not isinstance(e.value, bool)
+        if isinstance(e, ast.Name):
+            return e.id in good
+        if isinstance(e, ast.UnaryOp):
+            return isinstance(e.op, (ast.USub, ast.UAdd)) and is_int(e.operand)
+        if isinstance(e, ast.BinOp):
+            return isinstance(e.op, (ast.Add, ast.Sub, ast.Mult, ast.FloorDiv, ast.Mod)) and is_int(e.left) and is_int(e.right)
+        if isinstance(e, ast.IfExp):
+            return is_int(e.body) and is_int(e.orelse)
+        if isinstance(e, ast.Subscript):
+            return isinstance(e.value, ast.Attribute) and e.value.attr == "shape"
+        if isinstance(e, ast.Call) and isinstance(e.func, ast.Name):
+            if e.func.id in ("int", "len"):
+                return True
+            return e.func.id in ("max", "min", "abs") and bool(e.args) and all(is_int(a) for a in e.args)
+        return False
+
+    for _ in range(3):
+        for nd in ast.walk(scope):
+            if isinstance(nd, (ast.For, ast.comprehension)):
+                it, tg = nd.iter, nd.target
+                if isinstance(it, ast.Call) and isinstance(it.func, ast.Name):
+                    if it.func.id == "range" and isinstance(tg, ast.Name):
+                        good.add(tg.id)
+                    elif it.func.id == "enumerate" and isinstance(tg, ast.Tuple) and isinstance(tg.elts[0], ast.Name):
+                        good.add(tg.elts[0].id)
+            elif isinstance(nd, ast.Assign):
+                for t in nd.targets:
+                    for n in (ast.walk(t) if not isinstance(t, ast.Name) else [t]):
+                        if isinstance(n, ast.Name):
+                            (good if isinstance(t, ast.Name) and len(nd.targets) == 1 and is_int(nd.value) else bad).add(n.id)
+            elif isinstance(nd, (ast.AugAssign, ast.AnnAssign)) and isinstance(nd.target, ast.Name):
+                if nd.value is None or not is_int(nd.value):
+                    bad.add(nd.target.id)
+        good -= bad
+    return is_int
+
+
+def pow_kind(base, exp, is_int=lambda e: False):
+    """the kind of a `**` that can call a platform's pow or a transcendental of a ball, or None. `is_int` proves an exponent to be a
+    Python int (int_prover): an `arb ** int` is repeated multiplication, which no platform changes. Every other exponent is a
+    site, because the type of a name is not visible here: a ball exponent (arb_pow, which calls exp and log) and a float one
+    (libm pow) look the same as an int one"""
     if isinstance(base, ast.Constant) and not isinstance(base.value, bool) and (
-            base.value in (-1, 2, 4, 8, 0.5, 0.25) or base.value in (2.0, 4.0, 8.0)) and not float_evident(exp):
+            base.value in (-1, 2, 4, 8, 0.5, 0.25) or base.value in (2.0, 4.0, 8.0)) and not float_evident(exp) and is_int(exp):
         return None                                       # a power of two or -1 to an integer power is exact
     if float_evident(exp):
         return "** with a float exponent"
     if float_evident(base):
         return "float ** x"
-    is_int = isinstance(exp, ast.Constant) and isinstance(exp.value, int) or (
-        isinstance(exp, ast.UnaryOp) and isinstance(exp.operand, ast.Constant) and isinstance(exp.operand.value, int))
-    if isinstance(base, ast.Call) and getattr(base.func, "id", "") in ("acb", "arb") and not is_int:
+    if isinstance(base, ast.Call) and getattr(base.func, "id", "") in ("acb", "arb") and not is_int(exp):
         return "ball ** x"
+    if not is_int(exp):
+        return "** with an exponent not proved int"
     return None
 
 
@@ -428,9 +531,18 @@ def sites(tree):
             return "." + attrs[-1]
         return None
 
-    def walk(node, func):
+    provers = {}
+
+    def prover(scope):
+        if id(scope) not in provers:
+            provers[id(scope)] = int_prover(scope)
+        return provers[id(scope)]
+
+    def walk(node, func, scope):
         for ch in ast.iter_child_nodes(node):
-            f = ch.name if isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef)) else func
+            isfn = isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef))
+            f = ch.name if isfn else func
+            sc = ch if isfn else scope
             kind, descend = None, True
             if isinstance(ch, ast.Attribute) and isinstance(ch.ctx, ast.Load):
                 c = chain(ch)
@@ -443,9 +555,9 @@ def sites(tree):
             elif isinstance(ch, ast.AugAssign) and isinstance(ch.op, ast.MatMult):
                 kind = "@="
             elif isinstance(ch, ast.BinOp) and isinstance(ch.op, ast.Pow):
-                kind = pow_kind(ch.left, ch.right)
+                kind = pow_kind(ch.left, ch.right, prover(scope))
             elif isinstance(ch, ast.AugAssign) and isinstance(ch.op, ast.Pow):
-                kind = pow_kind(ch.target, ch.value)
+                kind = pow_kind(ch.target, ch.value, prover(scope))
             elif isinstance(ch, ast.Call) and isinstance(ch.func, ast.Name):
                 n = ch.func.id
                 if n in ("eval", "exec", "__import__", "compile", "pow"):
@@ -459,11 +571,9 @@ def sites(tree):
             if kind:
                 out.append((ch.lineno, func or "<module>", kind, ast.unparse(ch)[:70]))
             if descend:
-                walk(ch, f)
-            elif isinstance(ch, ast.Attribute):
-                pass
+                walk(ch, f, sc)
 
-    walk(tree, None)
+    walk(tree, None, tree)
     return out
 
 
@@ -554,6 +664,14 @@ PLANTS = [
     ("10 another ball function", "z.hypgeom_u(a, b)", "def f(z, a, b):\n    return z.hypgeom_u(a, b)\n"),
     ("11 a ball power", "acb(x) ** acb(y)", "def f(x, y):\n    return acb(x) ** acb(y)\n"),
     ("11 a ball power", "acb(2) ** (-s)", "def f(s):\n    return acb(2) ** (-s)\n"),
+    ("12 an exponent not proved int", "u ** (1 - mu) with mu a ball", "def f(u):\n    mu = arb('0.3') + arb('1e-12')\n    return u ** (1 - mu)\n"),
+    ("12 an exponent not proved int", "(arb(Z) / R0) ** (arb(i) / n)", "def f(Z, R0, n):\n    return [(arb(Z) / R0) ** (arb(i) / n) for i in range(n)]\n"),
+    ("12 an exponent not proved int", "R ** j, j a parameter", "def f(R, j):\n    return R ** j\n"),
+    ("12 an exponent not proved int", "z ** z", "def f(z):\n    return z ** z\n"),
+    ("12 an exponent not proved int", "x ** k with k reassigned to a ball", "def f(x):\n    k = 2\n    k = arb('0.5')\n    return x ** k\n"),
+    ("12 an exponent not proved int", "x ** y with y read from a dict", "def f(x, d):\n    return x ** d['y']\n"),
+    ("12 an exponent not proved int", "x **= j, j a parameter", "def f(x, j):\n    x **= j\n"),
+    ("12 an exponent not proved int", "2.0 ** (k / 8)", "def f():\n    return [2.0 ** (k / 8) for k in range(9)]\n"),
 ]
 # what must not be reported: the replacements, exact operations, constants, and the documented limit
 NOT_PLANTS = [
@@ -562,10 +680,13 @@ NOT_PLANTS = [
     ("np.array, np.pi, np.fabs, np.round", "import numpy as np\ndef f(x):\n    return np.fabs(np.round(np.array([x]) * np.pi))\n"),
     ("math.sqrt (real arguments only, correctly rounded)", "import math\ndef f(x):\n    return math.sqrt(x)\n"),
     ("a series exp with constant term 0", "def f(c):\n    return acb_series([0, c], prec=3).exp()\n"),
-    ("Fraction(0.9) ** k: exact rational arithmetic", "def f(k):\n    return float(Fraction(0.9) ** k)\n"),
-    ("2.0 ** (-30), (-1) ** i: exact", "def f(i):\n    return 2.0 ** (-30) + (-1) ** i + 2.0 ** (-i)\n"),
+    ("Fraction(0.9) ** k: exact rational arithmetic", "def f(n):\n    return [float(Fraction(0.9) ** k) for k in range(n)]\n"),
+    ("2.0 ** (-30), (-1) ** i for an index i: exact", "def f(n):\n    return [2.0 ** (-30) + (-1) ** i + 2.0 ** (-i) for i in range(n)]\n"),
+    ("a power with an exponent proved int: a literal, len, int(), range index, enumerate index, sums of those, shape[i]",
+     "def f(x, a, n):\n    m = 2 * len(a) + 1\n    out = x ** 3 + x ** (-2) + x ** len(a) + x ** int(n) + x ** m + x ** a.shape[0]\n"
+     "    for k, v in enumerate(a):\n        out += x ** (k + 1)\n    return out + sum(x ** (j - 1) for j in range(n))\n"),
+    ("a name bound twice to ints", "def f(x, a):\n    k = 2\n    k = 3 * len(a) if a else 4\n    return x ** k\n"),
     ("getattr(self, 'hmax', 1.0): a plain attribute", "def f(self):\n    return getattr(self, 'hmax', 1.0)\n"),
-    ("R ** j and z ** z: no visible types (documented limit)", "def f(R, j, z):\n    return R ** j + z ** z\n"),
     ("a method named like a replacement in la: la.sin(x)", "def f(x):\n    return la.sin(x)\n"),
     ("np.linalg.LinAlgError (an exception class)", "import numpy as np\ndef f(A):\n    try:\n        return A\n"
                                                     "    except np.linalg.LinAlgError:\n        return None\n"),
@@ -707,6 +828,34 @@ def selftest():
             if not any(b[3] in {"." + fn for fn in BALL_FNS} for b in classify(scan({path: ast.fix_missing_locations(mutated)}))[0]):
                 silent.append(nth)
         check(f"control: each of the {n} la.sin/cos/exp/log calls of {fname}, put back as the ball method, is reported"
+              + (f" (silent: {silent})" if silent else ""), n > 0 and not silent)
+    # the ball powers with a ball exponent of the stored-output scripts, routed through la.pow_arb (#1164): each call, put back one at a
+    # time as `x ** y`, is reported (found by scanning for `la.pow_arb(x, y)`, so a call routed later is controlled too)
+    class PutBackPow(ast.NodeTransformer):
+        def __init__(self, nth):
+            self.nth, self.i = nth, -1
+
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            f = node.func
+            if (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "la" and f.attr == "pow_arb"
+                    and len(node.args) == 2 and not node.keywords):
+                self.i += 1
+                if self.i == self.nth:
+                    return ast.copy_location(ast.BinOp(node.args[0], ast.Pow(), node.args[1]), node)
+            return node
+    for fname in ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_ift.py"):
+        path = os.path.join(HERE, fname)
+        tree = ast.parse(open(path, encoding="utf-8").read())
+        counter = PutBackPow(-1)
+        counter.visit(ast.parse(ast.unparse(tree)))
+        n = counter.i + 1
+        silent = []
+        for nth in range(n):
+            mutated = PutBackPow(nth).visit(ast.parse(ast.unparse(tree)))
+            if not any(b[3] == "** with an exponent not proved int" for b in classify(scan({path: ast.fix_missing_locations(mutated)}))[0]):
+                silent.append(nth)
+        check(f"control: each of the {n} la.pow_arb calls of {fname}, put back as `x ** y`, is reported"
               + (f" (silent: {silent})" if silent else ""), n > 0 and not silent)
     # the libm cos of kappa and log of C7 of the stored outputs, routed through la.fcos and la.flog (#1164): each put back is reported
     for fname, cases in (("b5_bounds.py", (("la.fcos(kappa)", "math.cos(kappa)"), ("la.fcos(kap)", "math.cos(kap)"))),
