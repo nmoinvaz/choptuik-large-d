@@ -728,6 +728,34 @@ def f64_dinf_range():
 
 
 @check
+def f64_dinf_exact():
+    """notes/CONSISTENCY_AUDIT.md "The float64 route of the range" (#1180): the 24 fits of f64_dinf_range in exact rational
+    arithmetic and through la.lstsq, and the c0 of final_fit.weighted_series against them (solver/final_fit_exact.py). The
+    float64 route's own figures (platform-dependent) are in the note, not checked here."""
+    sys.path.insert(0, os.path.join(ROOT, "solver"))
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    cwd = os.getcwd()
+    os.chdir(os.path.join(ROOT, "solver", "data"))         # step_converged reads the scan files from here
+    try:
+        import final_fit_exact
+        rows = final_fit_exact.fits()
+    finally:
+        os.chdir(cwd)
+    kept = [r for r in rows if r[7] <= 1.0]
+    N = "notes/CONSISTENCY_AUDIT.md"
+    ex = [("%s" % N, "| exact rational | 1.643881897 – 1.644027463 |")]
+    la = [(N, "| `la.lstsq` | 1.643881897 – 1.644027463 | 4.1×10⁻¹⁰ |")]
+    return [("exact range, low end", min(r[5] for r in kept), 1.643881897, 1e-9, ex),
+            ("exact range, high end", max(r[5] for r in kept), 1.644027463, 1e-9, ex),
+            ("la.lstsq range, low end", min(r[4] for r in kept), 1.643881897, 1e-9, la),
+            ("la.lstsq range, high end", max(r[4] for r in kept), 1.644027463, 1e-9, la),
+            ("largest |c0 la - exact| of the 24 fits", max(abs(r[4] - r[5]) for r in rows), 4.1e-10, 1e-10, la),
+            ("fits kept in the exact route", len(kept), 19, 1, [(N, "Every route keeps the same 19 fits")]),
+            ("fits whose weighted_series c0 equals la's bit for bit", sum(r[9] == r[4] for r in rows), 24, 1,
+             [(N, "equal the la column")])]
+
+
+@check
 def lowD_logslope():
     """README "The local exponent already separates them": the local exponent (D - 3) Delta'/Delta of the low-D points
     and of the sqrt(D - 3) formula (hp/lowD_logslope.py)"""
