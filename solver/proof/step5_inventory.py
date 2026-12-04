@@ -103,7 +103,23 @@ step(1, "b5_bounds", "{PY} b5_bounds.py --kappa=0.3 --Z=0.0085 --json=b5_bounds_
      "file and are not regenerated here")
 step(1, "b5_path", "{PY} b5_path.py --n=1e8", est=0.3, after=["b5_bounds"], doc=B5B,
      note="reads this step's b5_bounds_k0.3_Z0.0085.json; the stored b5_path_n1e8.log is its output (step_logs/b5_path.log), about 10 s")
-LCS ="proof/B_chain.md section 11 (Reproduce): lemma LC"
+# the twelve commands of b5_mutations.log, one step each; a script exits 0 when its mutation is caught
+B5_MUT = [("stokes", "b5_path.py --n=1e8 --mutate=stokes", ["b5_bounds"]),
+          ("system_epsCB", "b5_system.py --mutate=epsCB", []),
+          ("system_theta", "b5_system.py --mutate=theta", []),
+          ("system_t5", "b5_system.py --mutate=t5", []),
+          ("formulas_res", "b5_formulas.py --mutate=res", []),
+          ("numeric_offsol", "b5_numeric.py residual --mutate=offsol", []),
+          ("bounds_check_res", "b5_bounds.py check --mutate=res", []),
+          ("bounds_check_jacP", "b5_bounds.py check --mutate=jacP", []),
+          ("bounds_jac", "b5_bounds.py --kappa=0.3 --Z=0.0085 --mutate=jac", []),
+          ("bounds_series", "b5_bounds.py --kappa=0.3 --Z=0.0085 --mutate=series", []),
+          ("data_gauge", "b5_data.py --mutate=gauge", []),
+          ("threshold_sum", "b5_threshold.py --mutate=sum", ["b5_bounds"])]
+for tag, args, after in B5_MUT:
+    step(1, "b5_mut_" + tag, "{PY} " + args, est=0.1, after=after, doc=B5B,
+         note="exit 0: the mutation is caught (its block of b5_mutations.log, step_logs/b5_mut_" + tag + ".log)")
+LCS = "proof/B_chain.md section 11 (Reproduce): lemma LC"
 step(1, "b8m_lc", "{PY} b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --lip --log=b8m_lc_K4.log", est=12,
      out=["b8m_lc_K4.log", "b8m_lc_lip.json"], doc=LCS, note="the document gives about 4 + 8 min; 3.2 min on dh370; "
      "reads the stored b8m_h8 and b8m_bounds logs. The stored b8m_lc_K4.log has two run times that differ")
