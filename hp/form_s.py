@@ -1270,6 +1270,35 @@ def cmd_release(argv):
     return 0
 
 
+def release_ls_eta(prev_F, tol, tgt_s, full_s):
+    """(seconds, rule) an outer step of release_ls is priced at. An outer that follows one which left |F| within --tol
+    meets the release test's residual condition, so it is priced as the last target step: the full step runs only when
+    its Delta part is above --ddelta. Any other outer (rule "above"), and the first of a harmonic ("first"), is
+    priced as the last full step."""
+    if prev_F is None:
+        return full_s, "first"
+    if prev_F <= tol:
+        return (tgt_s, "target") if tgt_s else (full_s, "untimed")
+    return full_s, "above"
+
+
+def release_ls_eta_note(t0, jac, prev_F, tol, tgt_s, full_s):
+    """The predicted-end text of an outer that starts at t0 (empty without a price), naming the rule."""
+    est, rule = release_ls_eta(prev_F, tol, tgt_s, full_s)
+    if not est:
+        return ""
+
+    def end(sec):
+        return time.strftime("%H:%M", time.gmtime(t0 + sec))
+
+    why = {"first": f"the last {jac} full step; first outer of the harmonic",
+           "above": f"the last {jac} full step; the last outer left |F| {prev_F:.2e}, above --tol {tol:g}",
+           "untimed": f"the last {jac} full step; no {jac} target step timed yet",
+           "target": f"the last {jac} target step; the last outer left |F| {prev_F:.2e}, within --tol {tol:g}"
+                     + (f"; {end(full_s)} UTC if the full step runs" if full_s else "")}[rule]
+    return f", predicted end {end(est)} UTC ({est:.0f} s, {why})"
+
+
 def cmd_release_ls(argv):
     """Release p1's harmonic k by an outer Newton on its two coefficients over inner held solves (a Lyapunov-Schmidt
     split in explicit coordinates): the target system has harmonics up to k free and k+2..13 held; the inner one holds k
@@ -1320,7 +1349,8 @@ def cmd_release_ls(argv):
         raise SystemExit(f"--harm {o['harm']} needs --kmax at least {max(harms)}, and at most M - 1 = {M - 1}")
     meta["held_delta"] = o["held_delta"] or meta.get("held_delta") or (delta0 if harms[0] == 5 else None)
     npart = {"qd": 4, "od": 8}[o["res"]]
-    step_s = {}  # the last outer step's seconds by Jacobian mode, for each step's predicted end
+    step_s = {}  # the last full outer step's seconds by Jacobian mode, for each step's predicted end
+    tgt_s = {}  # the last target step's seconds by Jacobian mode
 
     def resid(sx, z):
         return sx.residual_s([np.ascontiguousarray(z[q]) for q in range(npart)])
@@ -1340,16 +1370,14 @@ def cmd_release_ls(argv):
         s_tg = HeldS(s_tg0, M, K, band_field(co[1:], held_tg, M, parts=8)) if held_tg else s_tg0
         delta_k0 = delta_digits(z8, 40)  # Delta before this harmonic's release (the record's last_release_dDelta)
         prev_dd = None
+        prev_F = None  # the target residual the last outer of this harmonic left
         for outer in range(int(o["outer"])):
             t0 = time.time()
-            est = step_s.get(jac_by.get(k, o["jac"]))
-            print(f"    h{k} outer {outer} ({jac_by.get(k, o['jac'])} Jacobian) starts "
-                  f"{time.strftime('%H:%M:%S', time.gmtime(t0))} UTC"
-                  + (f", predicted end {time.strftime('%H:%M', time.gmtime(t0 + est))} UTC ({est:.0f} s, the last "
-                     f"{jac_by.get(k, o['jac'])} outer step)" if est else ""), flush=True)
+            jk = jac_by.get(k, o["jac"])
+            print(f"    h{k} outer {outer} ({jk} Jacobian) starts {time.strftime('%H:%M:%S', time.gmtime(t0))} UTC"
+                  + release_ls_eta_note(t0, jk, prev_F, float(o["tol"]), tgt_s.get(jk), step_s.get(jk)), flush=True)
             F = resid(s_tg, z8)
             nr = float(np.abs(np.asarray(F[0]) + np.asarray(F[1])).max())
-            jk = jac_by.get(k, o["jac"])
             if jk in ("qd", "dd", "qq"):
                 d, pmin, pmax = (qj_step(s_tg, z8, F, parts=2 if jk == "dd" else 4, solve="qd" if jk == "qq" else "dd"),
                                  float("nan"), float("nan"))
@@ -1359,7 +1387,8 @@ def cmd_release_ls(argv):
                              rest=[np.asarray(p)[:M] for p in d[2:]])[0]
             ndk = float(max(abs(dk[0]), abs(dk[1])))
             rec = dict(harm=k, outer=outer, F=nr, dh=ndk, dDelta_full=float(np.asarray(d[0])[-1]), pmin=pmin, pmax=pmax)
-            print(f"    h{k} outer {outer}: target |F| {nr:.2e}, harmonic-{k} step {ndk:.2e} ({time.time() - t0:.0f} s)",
+            tgt_s[jk] = time.time() - t0
+            print(f"    h{k} outer {outer}: target |F| {nr:.2e}, harmonic-{k} step {ndk:.2e} ({tgt_s[jk]:.0f} s)",
                   flush=True)
             small = nr <= float(o["tol"])
             add = abs(rec["dDelta_full"])
@@ -1420,6 +1449,7 @@ def cmd_release_ls(argv):
             rec.update(trials=trials, accepted=acc, lam=lam if acc else 0.0, F_new=nt if acc else nr,
                        Delta=delta_digits(z8, 40), s=round(time.time() - t0, 1),
                        utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
+            prev_F = rec["F_new"]
             with open(log, "a") as fh:
                 fh.write(json.dumps(rec) + "\n")
             print(f"  h{k} outer {outer}: target |F| {nr:.2e} -> {rec['F_new']:.2e}, harmonic-{k} step {ndk:.2e} "
