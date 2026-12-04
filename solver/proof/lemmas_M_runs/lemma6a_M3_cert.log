@@ -1,6 +1,7 @@
+box centre x = 2.7264758856308800372834222800288896458263657683534,1.0156030948577332959818935898539950643117923696826,0.14441947847007689382003847248966823205707988182888,0.011087425888116708624533378935052262476049386867387 (the file's x); lemma centre x^ = 2.726475886,1.015603095,0.144419478488,0.011087425887; half-width h = 1e-10
 lemma S (M = 3, rp = 0.1, k = 20): contraction 0.8252; flat estimate on 0 < z <= Z = 0.004489: Lambda = 0.2923
 start box at xi1 = 0.3 (y+ and sigma(y+)): radius 3.42e-08
-backward along the real axis 0.3 -> 0.067: 449 steps, 1049 s; final state radius 3.81e-07; max radius of B 1.99e-03
+backward along the real axis 0.3 -> 0.067: 449 steps, 324 s; final state radius 3.81e-07; max radius of B 1.97e-03
 |H| = |G_fast G_slow^-1| entries <= 1.16e+01; G_slow^-1 entries <= 1.62e+00
-rho_6a = 4.135e-02 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
+rho_6a = 4.121e-02 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
 exit 0
