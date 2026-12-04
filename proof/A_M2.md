@@ -397,14 +397,18 @@ separately, and both are far below 1. Its controls at M = 5 all exit 1, and the 
 | mutated run | Krawczyk test, smallest margin | D2 containment form | D2 midpoint form (`review_M2_d2mid.py`) |
 |---|---|---|---|
 | secondvar's sign flipped, h = 10⁻¹¹ (`data/A_M2_box_M5_1e-11_mut_lin2.json`) | passes, 0.994 | fails, 1.6×10⁴ | 2.2×10¹¹ (2.2×10¹¹) |
-| start second derivatives dropped (`--mutate=w0`), h = 10⁻¹⁰ | passes, 0.645 | passes, 0.15 | 2.4×10⁴ (2.4×10⁴) |
-| chart term dropped (`--mutate=chart`), h = 10⁻¹⁰ | passes, 0.417 | passes, 0.19 | 2.5×10⁴ (2.5×10⁴) |
+| start second derivatives dropped (`--mutate=w0`), h = 10⁻¹⁰ | passes, 0.655 | passes, 0.16 | 2.4×10⁴ (2.4×10⁴) |
+| chart term dropped (`--mutate=chart`), h = 10⁻¹⁰ | passes, 0.472 | passes, 0.22 | 2.5×10⁴ (2.5×10⁴) |
 | finite differences scaled by 1 + 10⁻⁶ (`--mutate=fd`), h = 10⁻¹⁰ | | passes, 2.4×10⁻³ | 1.0×10⁴ |
 
 (Logs: `logs/A_M2_d2check_M5_1e-11_mut_lin2.log`, `logs/A_M2_krawczyk_M5_1e-11_mut_lin2.log`;
 `logs/A_M2_{box,d2check,d2mid,krawczyk}_M5_1e-10_mut_w0.log` and `_mut_chart.log`;
 `logs/A_M2_d2check_M5_1e-10_mutate_fd.log`. The w0 and chart boxes are `I300-dh370/` of the raw-data repository,
-d90f4d91.) So the containment form does not see the w0 and chart errors at M = 5: the mutations widen the shared frame
+d90f4d91;
+the `_mut_w0` and `_mut_chart` logs were regenerated on 2026-12-04 at main 24430df0, #1158,
+`I1158-win2/long-regen/`: the Krawczyk margins and containment ratios of the two rows were 0.645, 0.15 and 0.417,
+0.19 in the first runs, and every verdict is the same.)
+So the containment form does not see the w0 and chart errors at M = 5: the mutations widen the shared frame
 of the W columns as much as they move the midpoints (A_M2_review.md issue 1 measured the radii of the inner rows'
 (outer, inner) entries growing from 8×10⁻³ to 2.5×10² and 4×10² times the entries). The midpoint form sees them, at
 2.4×10⁴ and 2.5×10⁴ of its tolerance, and the Krawczyk test does not.
