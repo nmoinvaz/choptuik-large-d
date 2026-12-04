@@ -121,7 +121,8 @@ def _ball(feeds):
 
 def _same(feeds, why):
     """a ball function that la.py does not route, whose probe lines agree on the three platforms (#1159): `why` gives the argument's
-    measured radius at the site (I1164-dh170/fixes/call_audit.txt) and the function's probe lines (I1159-*/flint_probe_all_*.txt)"""
+    measured radius at the site (choptuik-large-d-raw: I1164-dh170/fixes/call_audit.txt) and the function's probe lines
+    (choptuik-large-d-raw: I1159-dh370/flint_probe_all_dh370.txt, I1159-mac/flint_probe_all_mac.txt, I1159-win2/flint_probe_all_win2.txt)"""
     return f"{feeds}: {why}"
 
 
@@ -298,7 +299,7 @@ def _pow(reason, files):
 
 
 _pow("a ball to an int power: the exponent is a series degree, an order or a count (a loop index, a key of the series data, an "
-     "int option), so FLINT multiplies (arb_pow_ui) and calls no transcendental. pow_audit.py, a hook on every ** run over "
+     "int option), so FLINT multiplies (arb_pow_ui) and calls no transcendental. pow_audit.py (choptuik-large-d-raw: I1164-dh170/fixes/f1/pow_audit.py), a hook on every ** run over "
      "chains A to G of la_chain_hashes.py, saw only ints at the sites those chains reach; the sites they do not reach were "
      "read, not run", {
          "b5_bounds.py": ["cell_inner"], "b5_label.py": ["cell_data"], "b7_adjoint.py": ["eta_bounds", "step"],
@@ -334,7 +335,7 @@ _pow("a review script (see REVIEW): a power of an mpmath, sympy or Fraction valu
          "review_p6/explicit.py": ["check_numeric", "coeff_iv", "combine", "complex_eval"]})
 _pow("a float power whose result is rounded to an int sample point: (hi / lo) ** (k / 8) over J = 200 to 2000 (16 pairs) and "
      "J / 4 * 4 ** (k / 127) at J = 600 and 1600 give the same points as mpmath at 60 digits, and the nearest value to a "
-     "half-integer is 1.3e-4 away, over 1e8 ulps, so a libm ulp moves none (I1164-dh170/fixes/pow_samples.txt)",
+     "half-integer is 1.3e-4 away, over 1e8 ulps, so a libm ulp moves none (choptuik-large-d-raw: I1164-dh170/fixes/pow_samples.txt)",
      {"route3_cancel.py": ["wmax"], "route3_growth.py": ["measure"]})
 _pow("the double-precision lateral solver of precond (its docstring: not rigorous, any matrix is allowed, libm and BLAS are not "
      "routed)", {"validated_int.py": ["G"]})
