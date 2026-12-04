@@ -327,8 +327,8 @@ step(3, "sets_M5_selftest", "{PY} theorem_A_sets_M.py --M=5 --raw={RAWREPO} --se
 # --------------------------------------------------------------------------------------------------------------------
 # what is not regenerated, with the reason (a file or a glob relative to solver/proof)
 NOT_REGEN = {
-    "data/A_M2_fd_M*.json": "finite differences of the C^1 numerics: an input made by certify_M2_fd.py, outside the 10 scripts; the "
-                            "runs read the same bytes on every machine",
+    "data/A_M2_fd_M*.json": "finite differences of the C^1 numerics: an input made by certify_M2_fd.py (`run` and `combine`: long runs, not a "
+                            "step here); the runs read the same bytes on every machine",
     "data/A_M_pilot_M5.json": "a pilot (timing and a stopped run), not a certificate",
     "data/A_M_refine_M*_[abcd].json": "the centres p^ (a numerical choice: any centre is allowed, the test is what is rigorous): inputs, "
                                       "kept so that the quoted zero stays the same; the refine runs are comparison-only steps under "

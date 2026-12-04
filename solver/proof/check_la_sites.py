@@ -24,7 +24,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ENTRIES = ["certify_M2.py", "certify_M.py", "lemma6b1_cover_M.py", "lemma6_jump_M.py", "lemma6_sector_M.py", "start_cover_M2.py",
+ENTRIES = ["certify_M2.py", "certify_M2_fd.py", "certify_M.py", "lemma6b1_cover_M.py", "lemma6_jump_M.py", "lemma6_sector_M.py", "start_cover_M2.py",
            "theorem_A_sets_M.py", "fixed_point_M.py", "lemma6b1_cover.py", "krawczyk.py"]
 SKIP_FILES = {"la.py", "detla.py"}
 # Why a site stays as it is. A key is (file, function, kind), (file, function) or (file, None) for a whole file; the narrowest
@@ -37,6 +37,8 @@ EXEMPT = {
     # prints only
     ("certify_M.py", "plan"): "prints the block structure of Dg (numerics, not rigorous); writes no file",
     ("certify_M2.py", "diag1"): "prints the radii of Y Dgt(X) of a first-order run; writes no file",
+    ("certify_M2_fd.py", "combine", "np.abs"): "|x| of a real float64 array (tonp returns floats), which is exact; the error estimate that d2check reads",
+    ("certify_M2_fd.py", "combine", "np.nanmax"): "the largest error estimate, printed to 3 digits: a maximum is exact",
     ("krawczyk.py", "budget"): "the double-precision dry run (not rigorous): prints only",
     ("krawczyk.py", "mock"): "the double-precision mock Krawczyk test (not rigorous): prints only",
     ("pm_dryrun.py", None): "the double-precision dry run of the path: prints only; read by krawczyk.py (budget, mock) and by "
@@ -405,6 +407,17 @@ def selftest():
     mutated[q] = ast.parse(open(q, encoding="utf-8").read() + "\ndef stored_set(z):\n    return z.exp()\n")
     check("control: a site added to stored_set (the one function of fixed_point_M_b.py that the start cover reads) is reported",
           any(b[0] == "fixed_point_M_b.py" and b[2] == "stored_set" for b in classify(scan(mutated))[0]))
+    # the structure block of certify_M2_fd.py (A_M2 6.4): each call that was routed through la.py, put back as it was
+    fd = os.path.join(HERE, "certify_M2_fd.py")
+    src = open(fd, encoding="utf-8").read()
+    for what, new, old in (("the inverse", "la.inv(D1)", "np.linalg.inv(D1)"), ("the product Dg T", "la.matmul(Dg, T)", "Dg @ T"),
+                           ("the contraction", "la.matmul(Y, D2.reshape(m, m * m)).reshape(m, m, m)",
+                            'np.einsum("ia,ajk->ijk", Y, D2)')):
+        assert src.count(new) == 1, f"{new} is not in certify_M2_fd.py once: update this control with the code"
+        mutated = dict(files)
+        mutated[fd] = ast.parse(src.replace(new, old))
+        check(f"control: {old} put back in place of {what} in certify_M2_fd.py structure is reported",
+              any(b[0] == "certify_M2_fd.py" and b[2] == "structure" for b in classify(scan(mutated))[0]))
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 

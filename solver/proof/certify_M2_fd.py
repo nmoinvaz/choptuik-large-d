@@ -26,6 +26,7 @@ from flint import arb, arb_mat, ctx
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import certify_M as CM  # noqa: E402
+import la  # noqa: E402
 
 DATA = os.path.join(HERE, "data")
 
@@ -117,15 +118,15 @@ def structure(M, centre_file, fdfile, chart_file=None):
     with open(centre_file) as fh:
         rec = json.load(fh)
     Dg = np.array([[float(arb(x).mid()) for x in r] for r in (rec["history"][-1]["Dg"] if "history" in rec else rec["Dg"])])
-    D1 = Dg @ T
+    D1 = la.matmul(Dg, T)
     if chart_file:
         G = [[float(x) for x in r] for r in json.load(open(chart_file))["Gamma"]]
         for j in range(2):
             for k in range(2):
                 for i in range(2, m):
                     D2[:, j, k] += D1[:, i] * G[i - 2][j + k]
-    Y = np.linalg.inv(D1)
-    YD2 = np.einsum("ia,ajk->ijk", Y, D2)
+    Y = la.inv(D1)
+    YD2 = la.matmul(Y, D2.reshape(m, m * m)).reshape(m, m, m)
     blocks = {"o": [0, 1]}
     for nu in range(3, M + 1, 2):
         blocks[f"z{nu}"] = [2 + (nu - 3), 3 + (nu - 3)]
@@ -133,19 +134,19 @@ def structure(M, centre_file, fdfile, chart_file=None):
     print(f"M = {M}: max |Y D^2 gt| per (row block, pair block) at 0 ({'second' if chart_file else 'first'}-order chart)")
     print("   rows / pairs  " + "  ".join(f"{a + b:>9s}" for ai, a in enumerate(names) for b in names[ai:]))
     for r in names:
-        vals = [np.abs(YD2[np.ix_(blocks[r], blocks[a], blocks[b])]).max()
+        vals = [np.fabs(YD2[np.ix_(blocks[r], blocks[a], blocks[b])]).max()
                 for ai, a in enumerate(names) for b in names[ai:]]
         print(f"   {r:13s} " + "  ".join(f"{v:9.2e}" for v in vals))
-    oo = np.abs(YD2[np.ix_([0, 1], [0, 1], [0, 1])]).max()
+    oo = np.fabs(YD2[np.ix_([0, 1], [0, 1], [0, 1])]).max()
     zoz = 0.0
     for z in names[1:]:
         for zz in names[1:]:
-            zoz = max(zoz, np.abs(YD2[np.ix_(blocks[z], [0, 1], blocks[zz])]).max())
+            zoz = max(zoz, np.fabs(YD2[np.ix_(blocks[z], [0, 1], blocks[zz])]).max())
     print(f"   outer rows: h < 1/|Y D^2|_(o,oo) = {1 / oo:.2e}; inner rows: h < 1/(2 max |Y D^2|_(z,oz)) = "
           f"{(1 / (2 * zoz)) if zoz else float('inf'):.2e}")
     for zz in names[1:]:
-        a = np.abs(YD2[np.ix_([0, 1], [0, 1], blocks[zz])]).max()
-        b = max(np.abs(YD2[np.ix_(blocks[z], blocks[zz], blocks[zz])]).max() for z in names[1:])
+        a = np.fabs(YD2[np.ix_([0, 1], [0, 1], blocks[zz])]).max()
+        b = max(np.fabs(YD2[np.ix_(blocks[z], blocks[zz], blocks[zz])]).max() for z in names[1:])
         print(f"   inner width {zz}: w < 1/(2 |Y D^2|_(o,o{zz})) = {1 / (2 * a):.2e} and < 1/|Y D^2|_(z,{zz}{zz}) = "
               f"{1 / b:.2e}")
     return YD2
