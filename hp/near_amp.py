@@ -41,6 +41,8 @@ import fold_cancel as FC
 import lam_singularity as LS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "solver", "proof"))
+import la  # noqa: E402     the double-double least squares (multidouble 6.7.0, requirements-dd.txt)
 DSTAR = FC.DSTAR
 KS = range(12, 25)          # the registered orders; the issue's text had 4-24 (see the docstring)
 AMPS = (0.003, 0.01, 0.03, 0.3)
@@ -70,12 +72,13 @@ def fit(c, D0):
                                                                         float(-2 * f3.imag * w)])
         y.append(float(c[k - 1] * w))
     A, y = np.array(rows), np.array(y)
-    p, *_ = np.linalg.lstsq(A, y, rcond=None)
+    f = la.lstsq(A, y, cov=False)          # cond up to 5e15: a float64 lstsq is off by order 1 in the amplitudes (#1167)
+    p = f.x
     b1 = p[0]
     A3 = complex(p[4], p[5])
     norm = abs(b1) * float(mp.sqrt(s))
     return dict(b=[float(x) for x in p[:3]], A2=float(p[3]), A3=[A3.real, A3.imag], a2=abs(p[3]) / norm,
-                a3=abs(A3) / norm, res=float(np.max(np.abs(A @ p - y))))
+                a3=abs(A3) / norm, res=float(np.max(np.abs(f.resid))))
 
 
 def plant(D0, b, a, reg, seed):
