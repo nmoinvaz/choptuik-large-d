@@ -43,6 +43,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import certify_M_sys as CS  # noqa: E402
 import certify_M_lohner as CL  # noqa: E402
+import la  # noqa: E402
 from fractions import Fraction
 
 DATA = os.path.join(HERE, "data")
@@ -798,9 +799,9 @@ def plan(d):
         return
     o, H = [0, 1], list(range(2, M + 1))
     DHH, DHo, DoH, Doo = D[np.ix_(H, H)], D[np.ix_(H, o)], D[np.ix_(o, H)], D[np.ix_(o, o)]
-    L = DoH @ np.linalg.inv(DHH)
-    S = Doo - L @ DHo
-    C = -np.linalg.solve(DHH, DHo)
+    L = la.matmul(DoH, la.inv(DHH))
+    S = la.inv(la.inv(D)[np.ix_(o, o)])    # Doo - L DHo cancels 1e11 to 0.4, which float64 cannot do
+    C = -la.solve(DHH, DHo)
     np.set_printoptions(precision=3, linewidth=150)
     print(f"   |Dg_oo| (raw outer block) max {np.abs(Doo).max():.2e}; Schur complement S singular values "
           f"{np.linalg.svd(S, compute_uv=False)}")
