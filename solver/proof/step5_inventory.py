@@ -384,7 +384,7 @@ step(3, "sets_M5_selftest", "{PY} theorem_A_sets_M.py --M=5 --raw={RAWREPO} --se
 
 # --------------------------------------------------------------------------------------------------------------------
 # stage 4: the fast subset that .github/workflows/bits.yml runs on Ubuntu, macOS and Windows and compares across them (#1167): about 5
-# minutes on one runner. Its M = 1 box is m1_c1 (stage 1); the rest are below. A covering row needs its ray in the same run directory,
+# minutes on one runner. Its M = 1 box is m1_c1 (stage 1); the rest are below, with la.py's double-double path. A covering row needs its ray in the same run directory,
 # so both use the tag _ci (the same commands as cover_M1_ray and row 11 of cover_M1_rows: their files equal those of stage 1). The two
 # structure steps and the plan print only (step_logs/<id>.log); their inputs are stored files: the refinement centres, the finite
 # differences and the chart.
@@ -399,8 +399,12 @@ step(4, "ci_structure_M5_chart", "{PY} certify_M2_fd.py structure 5 --centre=dat
      "--chart=data/A_M2_chart_M5.json", est=0.1, doc="proof/A_M2.md section 6.4 (line 517)", note="second-order chart")
 step(4, "ci_plan_M5", "{PY} certify_M.py plan --centre=data/A_M_refine_M5_a.json", est=0.1, doc="proof/A_M.md section 8 (the plan logs)",
      note="its output is logs/A_M_plan_M5_it0.log")
+step(4, "ci_la_dd", "{PY} la_dd_bits.py", est=0.1, doc="solver/proof/la_dd_bits.py (#1167, part 4)",
+     note="la.py's double-double path (multidouble 6.7.0, requirements-dd.txt) on planted Hilbert, Vandermonde and eigenvalue problems: the sha256 "
+          "of every result; its output is step_logs/ci_la_dd.log")
 # (stage, id) of every step of the fast subset, in the order of the runs
-CI_SUBSET = [(1, "m1_c1"), (4, "ci_cover_ray"), (4, "ci_cover_row11"), (4, "ci_structure_M5"), (4, "ci_structure_M5_chart"), (4, "ci_plan_M5")]
+CI_SUBSET = [(1, "m1_c1"), (4, "ci_cover_ray"), (4, "ci_cover_row11"), (4, "ci_structure_M5"), (4, "ci_structure_M5_chart"), (4, "ci_plan_M5"),
+             (4, "ci_la_dd")]
 
 # --------------------------------------------------------------------------------------------------------------------
 # what is not regenerated, with the reason (a file or a glob relative to solver/proof)
