@@ -26,6 +26,10 @@ records and stored checks).
 
     nice -n 10 python3 planted_k19.py STAGE [--scratch DIR] [--mutate=...] [--data DIR]
 
+The stored planted_checks_k19.json and planted_results_k19.jsonl are `planted_k19.py STAGE --nodes scan41J1250`
+(--nodes below). Without it the stages run the 960-bit procedure: `converge` exits 1 (item 1(c)), and `converge` and
+`real` overwrite their stored keys.
+
 --data DIR reads the scans from DIR/scan39J1000 and DIR/scan39J1250 and writes the records and checks there (the dry
 run of section 11.0 item 0, planted_k19_dry.py); the default is this directory.
 --amend DIR applies section 11.0's amendment of item 1 (2026-10-29): err19 at each node becomes the node's plateau error

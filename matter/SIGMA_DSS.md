@@ -198,7 +198,11 @@ symmetry (§6).
   (largest relative residual 1.8×10⁻⁴); with η ≤ 0.21 and 0.23, a = 0.334 and 0.305. LTHA02 find η_c ≈ 0.17 and a within
   7% of 2/λ_CSS = 0.389 (λ_CSS = 5.1428 at η = 0.17, SIGMA.md §4). Here a rises toward 0.389 as the fit window narrows
   (8% short at η ≤ 0.195), consistent with the heteroclinic picture: near η_c the DSS orbit spends a time
-  (1/λ_CSS) ln 1/(η − η_c) near each of ±u_CSS per period.
+  (1/λ_CSS) ln 1/(η − η_c) near each of ±u_CSS per period. The fits are
+  `nice -n 10 python3 sigdss_etac.py 0.195`, run in `solver/matter/`: it writes the keys `"0.195"`, `"0.21"` and
+  `"0.23"` of `data/sigdss_etac_d4.json` and prints `eta_c = 0.17022` for the first (without the argument the first key
+  is `"0.2"`). A rerun matches the stored `"0.195"` entry to the last few digits; the other two entries stop at
+  `least_squares`' default `ftol` of 10⁻⁸, so their later digits follow the machine's float64 rounding.
 - **Not monotonic at large η.** At k_c = 23 and 39, Δ(η) falls below its η = ∞ value, has its minimum between
   η = 6 and 8.5 (near η ≈ 7.2 at k_c = 39), and rises back to Δ(∞) from below; the neighbouring differences are
   resolved against their change between the two k_c (#623, #630, #631, #633; notes/REVIEW_GHMG25.md D9). The left
@@ -442,7 +446,7 @@ Data in `solver/matter/data/` (prefix `sigdss_`).
 | `sigdss_parity.py SOL D eps kc` | the half-period symmetry check (§6) |
 | `sigdss_svd.py SOL D eps kc` | weakest Jacobian directions (§6) |
 | `sigdss_count.py SOL D eps kc` | argument-principle mode count (prepared, not run) |
-| `sigdss_etac.py` | D = 4 fit of Δ(η) near η_c |
+| `sigdss_etac.py 0.195` | D = 4 fit of Δ(η) near η_c; the argument is the largest η of the first window (§4) |
 | `sigdss_fit.py FILES --eps E [--plant ...]` | fits of λ(D) with λ∞ free and fixed, planted controls |
 | `sigdss_diff.py` | γ(σ) − γ(ℓ = 1) and its fits |
 | `sigdss_tables.py` | tables from all jsonl files; `sigdss_tables.py tangent`: secant tangents and centre harmonics along the marches (§5) |

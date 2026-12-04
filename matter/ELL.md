@@ -271,7 +271,11 @@ selection is weaker at a given D.
 ## 7. Extrapolation to D = ∞
 
 **Direct fits of λ(D)** ([`ell_fit.py`](../solver/matter/ell_fit.py), `data/ell_fit.json`), D = 5–9, with λ∞ free and with
-λ∞ = 2 imposed (same number of fitted coefficients):
+λ∞ = 2 imposed (same number of fitted coefficients). The command is
+`nice -n 10 python3 ell_fit.py l1_kc23r 5,6 3`, run in `solver/matter/`; it writes the six fits below and prints
+`lambda_inf free 2.65761` for the first row (the default arguments, `6,8,10` and `5`, fit other windows). A rerun
+differs from the stored file in the last digits of about half its numbers: the rounding of `numpy`'s `lstsq`, which
+depends on the platform's BLAS.
 
 | variable | points | free coefficients | λ∞ free | rms, λ∞ free | rms, λ∞ = 2 |
 |---|---|---|---|---|---|

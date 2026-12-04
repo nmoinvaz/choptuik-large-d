@@ -1,6 +1,13 @@
 """D = 4: fit Delta(eta) near the DSS-CSS transition to Lechner et al.'s form Delta = -a ln(eta - eta_c) + b
 (data/sigdss_d4eta15.jsonl, kc 15), and compare a with 2/lambda_CSS (lambda_CSS = 5.1428 at eta = 0.17, SIGMA.md).
-usage: python sigdss_etac.py [eta_max]"""
+usage: python sigdss_etac.py [eta_max]    (default 0.2, which writes the key "0.2")
+
+The stored data/sigdss_etac_d4.json is `nice -n 10 python3 sigdss_etac.py 0.195`, run in solver/matter/. It fits the
+windows eta <= eta_max, 0.21 and 0.23, keyed "0.195", "0.21" and "0.23" (check_numbers.py reads "0.195"), and for the
+first prints
+    eta <= 0.195: 7 points (eta 0.1800..0.1928); a = 0.3585 (...), b = -0.3826, eta_c = 0.17022, max rel err 1.8e-04
+A rerun writes the same keys. Its "0.195" entry matches the stored one to the last few digits; the "0.21" and "0.23"
+entries stop at least_squares' default ftol of 1e-8, so their later digits follow the float64 rounding of the machine."""
 import os, sys, json
 import numpy as np
 from scipy.optimize import least_squares

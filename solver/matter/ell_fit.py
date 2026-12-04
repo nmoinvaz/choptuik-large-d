@@ -4,7 +4,15 @@ Data: data/l1_kc23r.jsonl (kc 23 refinement and growth rates) plus the D = 4 val
 For lambda: lambda_inf free, and lambda_inf = 2 imposed (the s-translation value of the l = 0 scalar), with the same
 number of fitted coefficients; rms residuals and the extrapolations are printed for several fit windows and degrees,
 and the spread over the stable fits is the quoted error bar. Writes data/ell_fit.json.
-usage: python ell_fit.py [tag=l1_kc23r] [Dmin_list=6,8,10] [maxdeg=5]"""
+usage: python ell_fit.py [tag=l1_kc23r] [Dmin_list=6,8,10] [maxdeg=5]
+
+The stored data/ell_fit.json is `nice -n 10 python3 ell_fit.py l1_kc23r 5,6 3`, run in solver/matter/: the windows
+D >= 5 (5 points) and D >= 6 (4 points) at degrees 2 and 3, six fits in all (the table of matter/ELL.md section 7). The
+default arguments fit other windows and write a different file. For the first fit the command prints
+    variable 1/n, D >= 5.0 (5 points)
+      deg 2: lambda_inf free 2.65761 (rms 6.6e-03) | ...
+A rerun writes the same fits. About half of the file's numbers differ from the stored ones in the last digits: the
+rounding of numpy's lstsq, which depends on the platform's BLAS."""
 import os, sys, json
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
