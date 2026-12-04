@@ -717,7 +717,7 @@ flat estimate are over X₆, and ω is a ball over X₆.
 | entries of G_slow⁻¹, of H = G_fast G_slow⁻¹ | ≤ 1.26, ≤ 7.7 | ≤ 1.13, ≤ 10.7 |
 | ρ₆ₐ | 4.22×10⁻³ | **3.04×10⁻²** |
 
-From the certificate's matching radius ξ₁ = 0.3, at its centre p̂, the same pilot gives **ρ₆ₐ = 0.052** (§7). From x̂
+From the certificate's matching radius ξ₁ = 0.3, at its centre p̂, the same pilot gives **ρ₆ₐ = 0.050** (§7). From x̂
 it fails, because x̂ is too far from the zero for a hull at 0.3 (§7).
 
 So the 6a computation works at M = 3 with a margin of about 20–30, as numerical evidence. B is wider than at M = 1. One
@@ -1089,10 +1089,10 @@ Against that, this note's status for M = 3:
 | the zero and its simplicity | — | its Krawczyk test on the (M + 1) real D-jump conditions at ξ₁ |
 
 **The 6a pilots from ξ₁ = 0.3** (not rigorous). From x̂, the backward flow ran (450 steps), but G_slow was not
-proved invertible: the start hull was 8.0×10⁻⁶ and B's entries reached radius 0.49. The hull is mostly the pilot's
+proved invertible: the start hull was 8.0×10⁻⁶ and B's entries reached radius 0.47. The hull is mostly the pilot's
 own ψ(0.3) at x̂, which is about 4×10⁻¹⁰ from the zero in A, magnified by ∂J/∂x at 0.3. From the certificate's p̂,
-which is closer to the zero, the start hull is 3.9×10⁻⁹ and the pilot passes: 449 steps, 912 s at low load, max
-radius of B 5.1×10⁻³, |G_slow⁻¹| ≤ 1.65, |H| ≤ 13.1, and **ρ₆ₐ = 0.052** (`lemma6a_pilot_M3_xi0.3_phat.*`). The
+which is closer to the zero, the start hull is 4.3×10⁻⁹ and the pilot passes: 449 steps, 564 s on dh170, max
+radius of B 4.9×10⁻³, |G_slow⁻¹| ≤ 1.64, |H| ≤ 13.0, and **ρ₆ₐ = 0.050** (`lemma6a_pilot_M3_xi0.3_phat.*`). The
 certificate's B₁ is a box over X_c around the zero, so its hull is its own width, about |∂y/∂x|·h. That is comparable
 to this pilot's hull, so the run with the real B₁ is expected to pass with a similar margin. It remains to be run.
 
