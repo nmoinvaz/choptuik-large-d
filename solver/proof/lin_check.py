@@ -20,15 +20,16 @@ def U_lower(a, b, X):
 
 def ref_exact(w, xi1, mu=1, Fmu=acb(0, -0.5)):
     """ref = 2 pi i K'(s) f(xi1) 2 F_mu, the normalization of lateral_np: the only quantity of this file that kappa and jump_ball
-    (validated_int.py) and krawczyk.normalization use. Its powers and exponential go through la.py"""
+    (validated_int.py) and krawczyk.normalization use. Its powers, exponential, gamma and U go through la.py; 1 + a2 - b2 is 3/2
+    for every s (b - a = 1/2), which la.hypgeom_u takes as the exact c"""
     s = I * mu * w
     a, b = (1 + s) / 2, (2 + s) / 2
     X = 1 / (2 * xi1 * xi1)
     # f = xi^{-2s} e^{-1/(2 xi^2)} 2F0(1-a, 1-b;; -2 xi^2)
-    Kp = la.pow_pos(2, -s - acb(0.5)) / (a.gamma() * b.gamma())
+    Kp = la.pow_pos(2, -s - acb(0.5)) / (la.gamma(a) * la.gamma(b))
     a2, b2 = 1 - a, 1 - b
     Y = acb(X)                         # 2F0(a2,b2;;-1/Y) = Y^{a2} U(a2, 1+a2-b2, Y), Y = 1/(2 xi^2) > 0
-    f = la.pow_pos(xi1, -2 * s) * la.cexp(-acb(X)) * la.pow_pos(Y, a2) * Y.hypgeom_u(a2, 1 + a2 - b2)
+    f = la.pow_pos(xi1, -2 * s) * la.cexp(-acb(X)) * la.pow_pos(Y, a2) * la.hypgeom_u(a2, 1 + a2 - b2, Y, c_exact=arb(3) / 2)
     return 2 * PI * I * Kp * f * 2 * Fmu
 
 

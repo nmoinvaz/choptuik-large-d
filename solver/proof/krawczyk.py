@@ -60,11 +60,11 @@ def normalization(xhat, xi1=XI1, prec=256):
     w = W0 * wf
     s = I * w
     a, b = (1 + s) / 2, (2 + s) / 2
-    Kp = la.pow_pos(2, -s - acb(0.5)) / (a.gamma() * b.gamma())
+    Kp = la.pow_pos(2, -s - acb(0.5)) / (la.gamma(a) * la.gamma(b))
     x1 = arb(xi1)
     X = 1 / (2 * x1 * x1)
     a2, b2 = 1 - a, 1 - b
-    f = la.pow_pos(x1, -2 * s) * la.cexp(-acb(X)) * la.pow_pos(X, a2) * acb(X).hypgeom_u(a2, 1 + a2 - b2)
+    f = la.pow_pos(x1, -2 * s) * la.cexp(-acb(X)) * la.pow_pos(X, a2) * la.hypgeom_u(a2, 1 + a2 - b2, acb(X), c_exact=arb(3) / 2)
     F1 = -I * A / 2
     N = 2 * arb.pi() * I * Kp * f * 2 * F1
     return N, la.pow_pos(x1, -(A * A))
