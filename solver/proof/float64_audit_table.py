@@ -99,6 +99,7 @@ for n, sp in specs.items():
 
 
 EXTRA = ('err_fitted', 'err_first', 'err_last')
+SITE = ('err_median', 'err_p90', 'err_last')            # the audited calls of the worst site: median, 90th percentile and last call (site_ prefix in the table)
 
 
 def agg(sites, via_filter=None):
@@ -116,7 +117,10 @@ def agg(sites, via_filter=None):
             if best is None or e > best[0]:
                 kept = [r for r in s.get('rows', []) if 'err' in r and (via_filter is None or via_filter(r.get('via', '')))]
                 rx = max(kept, key=lambda r: r['err']) if kept else {}
-                best = (e, er, c, s['func'], s['where'], {k: rx[k] for k in EXTRA if k in rx})
+                ex = {k: rx[k] for k in EXTRA if k in rx}
+                ex.update({'site_' + k: s[k] for k in SITE if k in s})
+                ex['site_calls'] = s['calls']
+                best = (e, er, c, s['func'], s['where'], ex)
     return (best[:5] + (n, best[5])) if best else (None, None, None, None, None, n, {})
 
 
@@ -165,7 +169,7 @@ for it in items:
     q, unit = it['quoted'], it['unit']
     cov = 'complete' if not pc['missing'] else ('partial' if pc['ran'] or pc['ev'] else 'check only')
     row = dict(check=c, label=it['label'], quoted=q, unit=unit, kind=r['kind'], producers=r['producers'], coverage=cov, status='', runs=';'.join(sorted({n for e in pc['ev'] for n in e['runs']})),
-               err='', err_result='', cond='', func='', where='', calls_audited='', margin='', verdict='', margin_result='', verdict_result='', err_fitted='', err_first='', err_last='',
+               err='', err_result='', cond='', func='', where='', calls_audited='', margin='', verdict='', margin_result='', verdict_result='', err_fitted='', err_first='', err_last='', site_err_median='', site_err_p90='', site_err_last='', site_calls='',
                tol_rel='', tol_abs='', tol_func='', tol_margin='', tol_verdict='', note='')
     if c in TRANSCRIPTION:
         row.update(coverage='-', status='transcription', verdict='TRANSCRIPTION', note='the published side is a transcription from a paper, not computed: no float64 row')
