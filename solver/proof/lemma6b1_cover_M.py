@@ -27,6 +27,9 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
     python3 lemma6b1_cover_M.py c1check --M=3 [--mutate=nov]   planted truth for the C^1 sets (double precision): y+ at
                                                               x^ and x^ +- h e_i must lie in the saved sets; with nov
                                                               (derivative columns dropped) the off-centre points must not
+                                                              lie in them. The sets are inflated by c1_tol(h); --c1tol=T
+                                                              replaces it (1e-11, the earlier fixed value, fails the
+                                                              control at h <= 1e-11)
 Runs are saved in lemma6b1_runs_M<M><tag>/ (ray.json, row_JJ.json).
 check also fails, exit 3, if G0's radius is not justified by lemma S (g0 >= 1/(R+ sin 0.4) at R+ = rp^2, and lemma S
 holding at rp over the centre +- 1e-6; --mutate=g0 takes 0.99 g0, --rp=0.3 another rp) or if the runs were made with
@@ -468,32 +471,25 @@ def ray_run_c1(M, h, resume=False):
     return out
 
 
-C1_TOL = 1e-11       # inflation of c1check's sets for the double-precision error
-C1_TOL_REL = 0.1     # at most this fraction of h, or a moved point stays inside without its derivative column
-C1_TOL_MIN = 1e-13   # 10 to 100 times the double-precision error of M = 5 (its clean check fails at 1e-15)
-C1_HMIN = 1e-15      # below it x^ +- h e_i equal x^ to an ulp or so: no mutation can fire, the inflation stays
+C1_TOL = 1e-11       # inflation of c1check's sets for the double-precision error; also where no mutation can fire
+C1_TOL_REL = 0.1     # for C1_HMIN <= h <= 10 C1_TOL: C1_TOL_REL * h
+C1_HMIN = 1e-13      # below it 0.1 h is within 1.5 of M = 5's double-precision error (6.5e-15): no mutation can fire
 
 
 def c1_tol(h):
-    """c1check's inflation for the half-width h: C1_TOL, scaled down to C1_TOL_REL * h when h is small (at the excited
-    zeros' h = 1e-11 the fixed 1e-11 equals h, and the omega column's absence went unseen at rows 1 and 6, #1081), but
-    not below C1_TOL_MIN. It is C1_TOL at the fundamental zero (h = 1.1e-9) and at M = 5 (h = 1e-18)."""
+    """c1check's inflation for the half-width h. Dropping the derivative columns moves a point out of its set by at least
+    0.3 h (rows 1, 6, 9, 11 at M = 3, h = 1e-13 to 1.1e-9, x1 at row 1 the smallest), and the double-precision error of
+    y+ over the clean sets is at most 6.5e-15 (M = 5, row 11). So the inflation is 0.1 h, capped at C1_TOL: a fixed 1e-11 equals h = 1e-11
+    and hid the omega column at rows 1 and 6 (#1081). It is C1_TOL at the fundamental zero (h = 1.1e-9) and at M = 5
+    (h = 1e-18, where x^ +- h e_i equal x^ in doubles)."""
     h = float(h)
-    return C1_TOL if h < C1_HMIN else max(C1_TOL_MIN, min(C1_TOL, C1_TOL_REL * h))
+    return C1_TOL if h < C1_HMIN else min(C1_TOL, C1_TOL_REL * h)
 
 
-def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
-    """planted truth for the C^1 sets (double precision, NOT rigorous, a control): y+(s_j; x) for x = x^ and
-    x = x^ +- h e_i (each parameter), computed by the double-precision path of lemma6b1_estimate_M (series at rho0, the
-    ray), must lie in the saved set over X at s_j, inflated by tol (c1_tol(h)) for the double-precision error.
-    mutate='nov': the derivative columns dropped (the centre set only, inflated by tol): the off-centre points must
-    fall outside."""
-    tol = c1_tol(h) if tol is None else tol
+def c1_values(M, h, rows_to):
+    """y+ at x^ and at x^ +- h e_i, in double precision (series at rho0, then the ray, lemma6b1_estimate_M): the points
+    (name, x) and vals[name][j] for the rows j in rows_to."""
     import lemma6b1_estimate_M as EST
-    from flint import arb_mat
-    with open(os.path.join(runs_dir(M), "ray.json")) as fh:
-        ray = json.load(fh)
-    assert ray.get("c1"), "c1check needs a --c1 ray run"
     design_rows = design(M)
     xs0 = list(FPM.ZEROS[M])
     hh = float(h)
@@ -514,8 +510,34 @@ def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
             FPM.ZEROS[M] = xs0
         sr = EST.integrate(lambda t: (t * E3, E3), y0, rho0, float(design_rows[max(rows_to)]["rho"]) - 1, M, w)
         vals[name] = {j: EST.val(sr, float(design_rows[j]["rho"])) for j in rows_to}
+    return pts, vals
+
+
+def c1_excess(Xb, y):
+    """the smallest inflation of the set Xb (balls) that contains the double-precision point y, as a float"""
+    ex = 0.0
+    for z, v in zip(Xb, y):
+        for ball, t in ((z.real, v.real), (z.imag, v.imag)):
+            ex = max(ex, float((abs(arb(t) - ball.mid()) - ball.rad()).upper()))
+    return ex
+
+
+def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
+    """planted truth for the C^1 sets (double precision, NOT rigorous, a control): y+(s_j; x) for x = x^ and
+    x = x^ +- h e_i (each parameter), computed by the double-precision path of lemma6b1_estimate_M (series at rho0, the
+    ray), must lie in the saved set over X at s_j, inflated by tol (c1_tol(h)) for the double-precision error.
+    mutate='nov': the derivative columns dropped (the centre set only, inflated by tol): the off-centre points must
+    fall outside."""
+    tol = c1_tol(h) if tol is None else tol
+    from flint import arb_mat
+    with open(os.path.join(runs_dir(M), "ray.json")) as fh:
+        ray = json.load(fh)
+    assert ray.get("c1"), "c1check needs a --c1 ray run"
+    design_rows = design(M)
+    pts, vals = c1_values(M, h, rows_to)
     nd = UM.SysUM(M).nd
     allin, offout = True, True
+    worst, least = 0.0, float("inf")      # the largest excess of a point over its set, the smallest of an off-centre one
     for j in rows_to:
         lo = lohner_restore(M, ray["sets"][str(j)])
         if mutate == "nov":
@@ -524,6 +546,11 @@ def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
             Xb = [lo.c[i] + acb(Qq[i, 0], Qq[n + i, 0]) for i in range(nd)]
         else:
             Xb = lo.box()[:nd]
+        for name, _ in pts:
+            ex = c1_excess(Xb, vals[name][j])
+            worst = max(worst, ex)
+            if name != "centre":
+                least = min(least, ex)
         Xb = [acb(arb(z.real.mid(), z.real.rad() + tol), arb(z.imag.mid(), z.imag.rad() + tol)) for z in Xb]
         for name, _ in pts:
             y = vals[name][j]
@@ -537,8 +564,10 @@ def c1check(M, h, rows_to=(1, 6, 9, 11), mutate=None, tol=None):
               + ", ".join(f"{name} {'in' if all(Xb[i].contains(acb(vals[name][j][i].real, vals[name][j][i].imag)) for i in range(nd)) else 'OUT'}"
                           for name, _ in pts), flush=True)
     if mutate == "nov":
+        print(f"smallest excess of an off-centre point over the centre set: {least:.1e}, inflation {tol:.1e}")
         print(f"MUTATION nov (derivative columns dropped): every off-centre point outside: {offout} (must be True)")
         return offout
+    print(f"largest excess of a point over its set: {worst:.1e}, inflation {tol:.1e}")
     print(f"C1 PLANTED TRUTH: every point inside its set: {allin}")
     return allin
 
@@ -695,7 +724,7 @@ def main():
                 json.dump(res, fh, indent=1)
         sys.exit(0 if res["ok"] else 3)
     elif cmd == "c1check":
-        ok = c1check(M, h, mutate=opts.get("mutate"))
+        ok = c1check(M, h, mutate=opts.get("mutate"), tol=float(opts["c1tol"]) if "c1tol" in opts else None)
         sys.exit(0 if ok else 3)
     elif cmd == "mutate":
         j = int(opts.get("j", str(len(design(M)) - 1)))

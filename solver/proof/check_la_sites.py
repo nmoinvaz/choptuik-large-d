@@ -91,9 +91,9 @@ EXEMPT = {
     ("pm_dryrun.py", None): "the double-precision dry run of the path: prints only; read by krawczyk.py (budget, mock) and by "
                             "certify_M1.py (its dry-run command)",
     ("lemma6b1_estimate_M.py", None): "a double-precision estimate of the 6b1 geometry: prints only; read lazily by "
-                                      "lemma6b1_cover_M.py in c1check and probe",
-    ("lemma6b1_cover_M.py", "c1check"): "planted-truth control in double precision, NOT rigorous (its docstring): prints its verdict, "
-                                        "with tol = 1e-11 far above the ulp noise of the platform",
+                                      "lemma6b1_cover_M.py in c1_values (c1check's points) and probe",
+    ("lemma6b1_cover_M.py", "c1_values"): "the points of c1check, a planted-truth control in double precision, NOT rigorous (its docstring): "
+                                          "c1check prints its verdict, with the inflation c1_tol(h) of 1e-14 or more, 50 ulp of the values",
     ("lemma6b1_cover_M.py", "probe"): "NOT rigorous (its docstring): prints how discs of the design certify, to choose radii and "
                                       "orders; the stored design table is what the certificate uses",
     ("lemma6_jump_M.py", "pilot_start", "np.exp"): "the --pilot start state in la numpy mode, the control of flint mode (det_ivp): "
