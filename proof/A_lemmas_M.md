@@ -1205,7 +1205,7 @@ Every verdict matches (`python3 mutations_M.py --all`; the verdicts are in `lemm
 console output of the 21 entries is in three logs: `lemmas_M_runs/mutations_cheap.log` (the 13 cheap entries, the output
 of `python3 mutations_M.py`), `mutations_cover.log` (5) and `mutations_jump.log` (3). Notes:
 
-- `fp_series_M3` was first seen *not* to fire. Without the structural vanishing check, the harness lowered the weight
+- `fp_series_M3`, `fp_series_M5` and `fp_cdrop_M3` were first seen *not* to fire. Without the structural vanishing check, the harness lowered the weight
   exponent to fit the mutated polynomial and proved a weaker, true lemma about it. The check was added and the entry
   rerun (§2.2).
 - `S_series_M3` fired only at a point until #865 (found on the Pi in #861). Over a box the residual numerators' lower
