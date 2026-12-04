@@ -68,7 +68,7 @@ XCHECK_BASES = ("difference of two resolutions", "difference of two runs", "diff
 NONE_BASES = ("no err recorded",)
 BASES = BOUND_BASES + ESTIMATOR_BASES + XCHECK_BASES + NONE_BASES
 # cross-checks whose two computations run outside the code: ladder_record.py takes the value from --xcheck
-SUPPLIED = ("err_xcheck_horizon", "err_xcheck_machine")
+SUPPLIED = ("err_xcheck_horizon", "err_xcheck_machine", "err_xcheck_kernel")
 # the files that write a kind's name or form its number
 SOURCES = sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(HERE, "export_*.py"))) + [
     "hp/ladder_record.py", "hp/track_c.py"]
