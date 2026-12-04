@@ -168,8 +168,9 @@ refine_test(3, "b", 2, "full,full")
 refine_test(3, "c", 3, "H,full,H")
 
 
-def c1_box(M, h, w, name, st, est, after=()):
-    step(st, f"c1box_{name}", f"{{PY}} certify_M.py box {M} --centre=data/A_M_refine_M{M}_{'c' if M == 3 else 'd'}.json --use_out --h={h} --w={w} "
+def c1_box(M, h, w, name, st, est, after=(), refine=None):
+    r = refine or ('c' if M == 3 else 'd')
+    step(st, f"c1box_{name}", f"{{PY}} certify_M.py box {M} --centre=data/A_M_refine_M{M}_{r}.json --use_out --h={h} --w={w} "
          f"--out=data/A_M_box_M{M}_{name}.json --log=logs/A_M_box_M{M}_{name}.log", est=est, after=list(after),
          out=[f"data/A_M_box_M{M}_{name}.json", f"logs/A_M_box_M{M}_{name}.log"], doc=A1 if M == 3 else "proof/A_M.md section 6.3 (line 504)")
     return f"c1box_{name}", f"data/A_M_box_M{M}_{name}.json"
@@ -191,7 +192,8 @@ step(2, "sc_M3_stored", f"{{PY}} start_cover_M2.py --box={f10}", exp=1, after=[b
 step(2, "sc_M3_rerun", f"{{PY}} start_cover_M2.py --box={f10} --rerun", after=[b10], est=1, doc=A1)
 step(2, "sc_M3_rerun_overlap", f"{{PY}} start_cover_M2.py --box={f10} --rerun --mutate=overlap", exp=1, after=[b10], est=1, doc=A1 + " (1 expected)")
 step(2, "sc_M3_selftest", f"{{PY}} start_cover_M2.py --box={f10} --selftest", after=[b10], est=2, doc=A1)
-b9, f9 = c1_box(3, "1e-9", "1e-16", "1e-9", 2, 10)
+# centred at refine_a like the stored rows of lemma FP(3), so its series cuts at N = 94
+b9, f9 = c1_box(3, "1e-9", "1e-16", "1e-9", 2, 10, refine="a")
 step(2, "c1exp_M3_1e-9", f"{{PY}} certify_M.py export6a --box={f9} --out=data/A_M_6a_M3_1e-9.json", after=[b9], est=1, out=["data/A_M_6a_M3_1e-9.json"],
      doc="proof/A_M.md section 6.2: the first run (h = 1e-9, w = 1e-16); the export as for 1e-10")
 
