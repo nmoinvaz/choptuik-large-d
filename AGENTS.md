@@ -55,7 +55,8 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   34.7 GB (fat, #935) and 378 min and 32.3 GB (low-memory, 4 jobs at below-normal priority, #962). Build it on Windows
   only when a task needs it there. Since multishoot 5 the build is much lighter: with multishoot 5.3.2 (#1157,
   2026-12-04) the fat build took 51 min with a 5.9 GB rustc peak on win2 beside a far point, and the low-memory recipe
-  15 min and 8.1 GB (cgroup peak) on dh170; an older far-point commit (16166226) still ran out of memory at 27.9 GB on
+  15 min and 8.1 GB (cgroup peak) on dh170, and the fat build 19 min with a 15.1 GB largest process on an M5 Pro Mac
+  (macOS, NEON); an older far-point commit (16166226) still ran out of memory at 27.9 GB on
   dh170, so the peak depends on the commit built. γ(D) comes from `hp/gamma_dd.py` / `hp/gamma_batch.py --procs N`. Its
   root search is local (around the formula's value): to count unstable modes, use a winding count of det M(λ)
   (notes/MODE_COUNT.md, if present).
