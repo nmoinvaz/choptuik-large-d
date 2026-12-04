@@ -21,6 +21,8 @@ A `**` whose exponent is not proved an int (a literal, len, int(), a range or en
 an arb ** arb or ** float calls exp and log (arb_pow) or libm pow, and looks like an int exponent. A parameter, a dict key and a
 name bound twice are never proved. The exemptions of this kind say what the exponent is.
 
+The scripts of QUOTED_FITS (hp/gamma_compare.py and three more, whose fits the README quotes) are scanned as files too.
+
 What it cannot see: the builtin abs of a Python complex
 (libm hypot; its four uses in the closure are tolerance checks: certify_M.py crosscheck, certify_M_sys.py and lemma6_usys_M.py
 selftests, fixed_point_M.py check_series), a ball method called through a name it does not know (a wrapper), and a script that
@@ -42,6 +44,26 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ENTRIES = ["certify_M2.py", "certify_M2_fd.py", "certify_M.py", "lemma6b1_cover_M.py", "lemma6_jump_M.py", "lemma6_sector_M.py", "start_cover_M2.py",
            "theorem_A_sets_M.py", "fixed_point_M.py", "lemma6b1_cover.py", "krawczyk.py"]
 SKIP_FILES = {"la.py", "detla.py"}
+# Scripts outside solver/proof whose fits are quoted (README, GAMMA.md, the papers) and now go through la's double-double path (#1167, part 4).
+# They are scanned as files, not by their imports, and must stay free of raw numpy fits (lstsq, polyfit, SVD, inv) without an exemption.
+# Paths from solver/proof.
+QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py"]
+FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
+             "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
+FIT_MODULES = {"linalg", "optimize", "polynomial"}
+
+
+def is_fit(kind):
+    """a site kind that is a numpy or scipy fit: a call (np.linalg.lstsq, nl.lstsq through an alias), a name imported from numpy or scipy
+    (from numpy.linalg import lstsq as ls; from numpy import polyfit), or a module that holds fits (from numpy import linalg; import
+    scipy.optimize as so), whatever the name it is bound to"""
+    if kind.startswith("from "):
+        mod, _, name = kind[5:].partition(" import ")
+        return mod.split(".")[0] in ("numpy", "scipy") and (name in FIT_CALLS or name in FIT_MODULES or mod.split(".")[-1] in FIT_MODULES)
+    if kind.startswith("import "):
+        parts = kind[7:].split(".")
+        return parts[0] in ("numpy", "scipy") and any(p in FIT_MODULES for p in parts)
+    return kind.split(".")[-1] in FIT_CALLS and kind.startswith(("np.", "numpy.", "scipy"))
 # Why a site stays as it is. A key is (file, function, kind), (file, function) or (file, None) for a whole file; the narrowest
 # key that fits is used. Each reason says what the site feeds and, where the claim of #1159 does not reach it, says so.
 FPMB = ("the second implementation of the start-value lemma proper, independent of the first by design (AGENTS.md): it shares "
@@ -137,7 +159,7 @@ DD = "double-precision numerics, a check or an estimate and not a certificate: p
 EXEMPT.update({(f, None): DD for f in (
     "b3_crosscheck_M.py", "b3_crosscheck_m1.py", "b3_double_noise.py", "b3_old_check_controls.py", "b5_numeric.py", "b5_path.py",
     "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
-    "entire_cert.py")})
+    "entire_cert.py", "fit_audit.py")})
 EXEMPT.update({
     ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
         "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
@@ -416,7 +438,15 @@ def discover(root=HERE, cmds=None):
     missing = [f for f in named if not os.path.exists(f)]
     if missing:
         raise SystemExit(f"check_la_sites: step5_inventory names scripts that do not exist: {missing}")
-    return load(paths + named, root)
+    files = load(paths + named, root)
+    for q in QUOTED_FITS:                                   # only where the tree is the repository's (the selftest's temporary trees have none)
+        f = os.path.normpath(os.path.join(root, q))
+        if os.path.exists(f):
+            with open(f, encoding="utf-8") as fh:
+                files[f] = ast.parse(fh.read(), f)
+        elif root == HERE:
+            raise SystemExit(f"check_la_sites: QUOTED_FITS names a script that does not exist: {q}")
+    return files
 
 
 def claim():
@@ -604,9 +634,12 @@ def sites(tree):
 
 def scan(files, root=HERE):
     hits = []
+    quoted = {os.path.normpath(os.path.join(root, q)) for q in QUOTED_FITS}
     for f, tree in sorted(files.items()):
         name = rel(f, root)
         for line, func, kind, snip in sites(tree):
+            if os.path.normpath(f) in quoted and not is_fit(kind):
+                continue                                    # a quoted fit script is held to its fits, not to every numpy call
             hits.append((name, line, func, kind, snip))
     return hits
 
@@ -893,8 +926,28 @@ def selftest():
             mutated = ast.parse("import math\n" + src.replace(new, old))
             check(f"control: {old.split('(')[0]} put back in place of {new.split('(')[0]} in {fname} is reported",
                   any(b[0] == fname and b[3] in ("math.cos", "math.log") for b in classify(scan({path: mutated}))[0]))
+    # the quoted fit scripts (#1167, part 4): each is scanned, a raw numpy fit added to it is reported, and a numpy call that is no fit is not
+    for q in QUOTED_FITS:
+        path = os.path.normpath(os.path.join(HERE, q))
+        src = open(path, encoding="utf-8").read()
+        mutated = dict(files)
+        mutated[path] = ast.parse(src + "\n\n\ndef planted(a, b):\n    return np.linalg.lstsq(a, b, rcond=None)\n")
+        check(f"control: a raw np.linalg.lstsq added to {os.path.basename(q)} is reported",
+              path in files and any(b[0] == rel(path) for b in classify(scan(mutated))[0]))
+        for what, plant in (("from numpy.linalg import lstsq as ls", "from numpy.linalg import lstsq as ls\n\n\ndef planted(a, b):\n    return ls(a, b)\n"),
+                            ("from numpy import polyfit", "from numpy import polyfit\n\n\ndef planted(x, y):\n    return polyfit(x, y, 3)\n"),
+                            ("from scipy.optimize import least_squares", "from scipy.optimize import least_squares\n\n\ndef planted(f, x):\n    return least_squares(f, x)\n"),
+                            ("from numpy import linalg", "from numpy import linalg\n\n\ndef planted(a, b):\n    return linalg.lstsq(a, b)\n"),
+                            ("import numpy.linalg as nl", "import numpy.linalg as nl\n\n\ndef planted(a, b):\n    return nl.lstsq(a, b)\n"),
+                            ("np.polynomial.Polynomial.fit", "import numpy as np\n\n\ndef planted(x, y):\n    return np.polynomial.Polynomial.fit(x, y, 3)\n"),
+                            ("from numpy.polynomial import Chebyshev", "from numpy.polynomial import Chebyshev\n\n\ndef planted(x, y):\n    return Chebyshev.fit(x, y, 3)\n")):
+            mutated[path] = ast.parse(src + "\n\n" + plant)
+            check(f"control: `{what}` added to {os.path.basename(q)} is reported",
+                  any(b[0] == rel(path) for b in classify(scan(mutated))[0]))
+        mutated[path] = ast.parse(src + "\n\n\ndef planted(a):\n    return np.abs(a) + np.median(a)\n")
+        check(f"a np.abs and np.median added to {os.path.basename(q)} are not reported: only its fits are", not any(b[0] == rel(path) for b in classify(scan(mutated))[0]))
     # discovery (#1158): a float64 inverse in a file that no list names is found wherever the file is
-    on_disk = {os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}
+    on_disk ={os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}
     check("every *.py under solver/proof is scanned, except la.py and detla.py", on_disk - set(files) == {os.path.join(HERE, n) for n in SKIP_FILES})
     inv = "import numpy as np\n\ndef f(a):\n    return np.linalg.inv(a)\n"
     with tempfile.TemporaryDirectory() as tmp:
