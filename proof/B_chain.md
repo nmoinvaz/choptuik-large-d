@@ -222,11 +222,11 @@ Let Ψ_out = Y⁺_out − Y⁻_out be the outer jump on the Stokes line, in the 
 and every p ∈ 𝒦,
 
 ```math
-V^{-1}L_{u_*}(\Psi_{\rm out}) = (I + \tilde R)\,V^{-1}k(p) + \tilde E,\qquad \lVert\tilde R\rVert_\infty \le 0.3527,\qquad \lvert\tilde E\rvert_\infty \le \frac{C_E}{n},\quad C_E = e^{76.914} .
+V^{-1}L_{u_*}(\Psi_{\rm out}) = (I + \tilde R)\,V^{-1}k(p) + \tilde E,\qquad \lVert\tilde R\rVert_\infty \le 0.3527,\qquad \lvert\tilde E\rvert_\infty \le \frac{C_E}{n},\quad C_E = e^{76.916} .
 ```
 
 This is for B8's gauge c(0) = c^K(0). For every normalization c(0) = c^K(0) + d with $`\lvert d\rvert_1 \le 10^7n^{-5}`$
-(§4) the same holds with C_E = e^{76.940} (`b5_jump_d0_1e7.json`); for |d|₁ ≤ 10⁶n⁻⁵, C_E = e^{76.916}.
+(§4) the same holds with C_E = e^{76.942} (`b5_jump_d0_1e7.json`); for |d|₁ ≤ 10⁶n⁻⁵, C_E = e^{76.918}.
 
 R̃ and Ẽ are holomorphic in p on 𝒦. For real p with |p − x̂| ≤ 10⁻⁶ (componentwise), Cauchy's estimate on the polydisc
 of radius 10⁻⁶ gives $`\lvert\partial_j\tilde E\rvert \le 10^6C_E/n`$ and $`\lVert\partial_j\tilde R\rVert \le 10^6\cdot0.3527`$.
@@ -248,8 +248,8 @@ $`V^{-1}L_{u_*}(Y) = e^{1/(2u_*)}u_*^{-\Lambda}V^{-1}Y_\Phi`$ and $`\lvert u_*^{
 ```
 
 x_Φ is the B5(1) super-solution for the (H8) data certified by B8, δ = (8.3×10⁻⁵, 79.04, 3.232, 6.464), by
-superposition of the certified super-solutions (B5_inner.md §5.2): x_Φ = (39784, 38776) for μ = (−1, +1). With
-e^{1/(2u*)} = e^{61.728}, $`u_*^{1-\mu_+}`$ = 33.84 and ‖V⁻¹‖ ≤ 1.481, C_E = 2.53×10³³ = e^{76.914}. ∎
+superposition of the certified super-solutions (B5_inner.md §5.2): x_Φ = (39861, 38849) for μ = (−1, +1). With
+e^{1/(2u*)} = e^{61.728}, $`u_*^{1-\mu_+}`$ = 33.84 and ‖V⁻¹‖ ≤ 1.481, C_E = 2.54×10³³ = e^{76.916}. ∎
 
 **Correction to B5_inner.md §7 and `b5_threshold.py`.** Their model of the relative error,
 $`x_\Phi n^{-1+1/(2\kappa_1)}(\ln n/\kappa_1)^{\langle F^2\rangle}`$, has two inaccuracies:
@@ -532,7 +532,7 @@ re-implemented B7, Lemma LC and Lemma J and audited lemma L, B5(2) and Lemma P; 
 | file | claim | shares machinery with |
 |---|---|---|
 | `b5_label.py` | lemma L (L1): the Volterra/Grönwall bound ε_L(0.0081) ≤ 0.3527; the identity for (J_F − 𝒢)/z (`jf_div`); the 2 × 2 eigen-decomposition over 𝒦 (`eigen`); (L2) via `lemma6_sector.flat_estimate` on lemma S over 𝒦 | `b5_bounds.py` (inner enclosures on cells), `b5_formulas.py` (Jacobian blocks), `lemma6_sector.py`, `fixed_point.py` |
-| `b5_jump.py` | B5(2): C_E = e^{76.940} (d₀ = 10⁷ data), the superposition of B5(1)'s super-solutions | the B5(1) certificate JSON, the (H8) logs |
+| `b5_jump.py` | B5(2): C_E = e^{76.942} (d₀ = 10⁷ data), the superposition of B5(1)'s super-solutions | the B5(1) certificate JSON, the (H8) logs |
 | `b8m_bounds.py --d0` | the two added terms of B8_constants.md §8.4 | B8 (unchanged otherwise) |
 | `b8m_lc.py` | Lemma LC: the closure with constants per band and the region L (`build_L`: the bounded forms of §13.3; `kernel_lc`: N_L; the S-, c- and d-formulas on L in `evaluate`); the Lipschitz matrix (`lipschitz`: ball-mode secants per candidate, the sum hypotheses on the ray parts, the perturbation of the derivative bounds through `CONTAINS`, the floor of the entries) and the Perron check (`contraction_check`) | `b8m_bounds.py` (`known`, the atoms), `b8_alg.py` (the up/lo functions are swapped for ball-mode versions; `b8_alg` itself is unchanged) |
 | `b8m_lcj.py` | Lemma J: the forward differentiation `DQ` (the secant coefficients, inverses with frozen lower bounds, the v_c′ pseudo-component on L), the gain matrix Γ and its derivation (§14), the endpoint at x* | `b8m_lc.py`, `b8m_bounds.py` |

@@ -173,7 +173,7 @@ extends that reading to D 50 and 55. So those trends measure the solves' floors,
 | Piece | Value | What sets it | Source |
 |---|---|---|---|
 | e^{1/(2u*)} at the fixed matching point u* = 0.0081 | e^{61.73} | u* = Z cos κ with Z = 0.0085, inside Z_max ≈ 0.009, the largest disc in z = x²/n on which B5(1)'s perturbative fixed point around the inner series closes. Its two limits are lemma S's coverage and the loops of the inner variational operator through the fast row | B_chain.md §3.2; [B5_inner.md](../proof/B5_inner.md) §5.4 |
-| x_Φ = (39784, 38776), u*^{1−μ₊} = 33.84, ‖V⁻¹‖ ≤ 1.481 | with the row above, C_E = e^{76.91} (e^{76.94} for d₀ = 10⁷) | B5(1)'s super-solution for B8's (H8) data, δ_Φ = 79 to 122 | B_chain.md §§3.2, 4 |
+| x_Φ = (39861, 38849), u*^{1−μ₊} = 33.84, ‖V⁻¹‖ ≤ 1.481 | with the row above, C_E = e^{76.92} (e^{76.94} for d₀ = 10⁷) | B5(1)'s super-solution for B8's (H8) data, δ_Φ = 79 to 122 | B_chain.md §§3.2, 4 |
 | B7's margin | from ln C_E = 76.94 to ln n₀ = 89.75 | the degree condition on ∂X, X = x̂ ± 10⁻⁹. The multiplier on ∂X, bounded below through min \|J_D\| ≥ 2.63×10⁻¹¹ and ‖ℓ̃‖ ≤ 1.626×10⁻⁶, times 1 − ‖R‖, must exceed ‖V‖C_E/n | B_chain.md §8.3 |
 | B8, (H8), B5(1), Lemma LC | n ≥ e^{73.89}, and B8 alone between e^{58} and e^{62} | ln n ≥ κ₁/(Z cos κ). B8's own limit is the far-region fast-kernel gain γ_F | B5_inner.md §5.3; [B8_constants.md](../proof/B8_constants.md) §§7.1–7.3 |
 
