@@ -722,7 +722,7 @@ In the variables (P, Φ = 2uP_u, C, ϑ = Θ − [PP]/2) of B5_inner.md §1, $`W 
 
 where x is any positive super-solution of the explicit linear inequality b + Lx < x of B5_inner.md §4. A super-solution
 exists for n ≥ n₀(M). For M = 1 it is certified for n ≥ max(e^{73.89}, n₈) (κ = 0.3, κ₁ = 0.6, γ = 0.3), with
-x = (392, 9.2×10⁴, 21, 30); n₈ is B8's threshold, and B8 delivers (H8) for n ≥ e^{73.89} (Section 11). Since |u| ≤ 1 on
+x = (393, 9.2×10⁴, 21, 30); n₈ is B8's threshold, and B8 delivers (H8) for n ≥ e^{73.89} (Section 11). Since |u| ≤ 1 on
 $`\mathcal M^\pm`$, this implies the weaker bound $`\lvert W^\pm(u)\rvert \le C\,m(u)/(n\lvert u\rvert^2)`$ of the first version.
 
 *(2) The jump (corrected, see the note below).* On the Stokes line arg u = 0 let

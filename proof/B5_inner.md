@@ -394,8 +394,8 @@ corresponding component of Z_in and C proportional to max_j x_j.
 | quantity | certified bound | double-precision value (`b5_numeric.py`, not rigorous) |
 |---|---|---|
 | largest entries of L | Φ₋₁ ← C₀ 278; Φ₊₁ ← C₀ 235; Φ₊₁ ← C₂ 173; Φ ← P 101 | 237; 196; 137; 97 |
-| contraction (Perron-weighted norm of L) | 0.9663 | 0.937 |
-| R_Φ | 91.5 | 32–40 on the domain; 35.18 at z → 0 |
+| contraction (Perron-weighted norm of L) | 0.9664 | 0.937 |
+| R_Φ | 91.6 | 32–40 on the domain; 35.18 at z → 0 |
 | R_C | 3.43 | 3.23 at z → 0 |
 | T_F | 4.15 | |
 | ε-part ℓ_j | ≤ 7.6×10⁻¹⁴ (G ≤ 34) | |
@@ -404,21 +404,21 @@ The certified componentwise super-solutions (b + Lx < x checked in arb; maxima o
 
 | right-hand side b | x_P | x_Φ | x_C | x_ϑ |
 |---|---|---|---|---|
-| forcing only | 65.8 | 1.53×10⁴ | 2.27 | 8.94 |
-| unit data in P | 10.05 | 2130 | 0.235 | 0.001 |
-| unit data in Φ | 0.101 | 23.6 | 0.0034 | 0.001 |
-| unit data in C | 29.4 | 6911 | 1.74 | 0.001 |
-| unit data in ϑ | 0.170 | 39.8 | 0.0098 | 1.002 |
+| forcing only | 66.0 | 1.54×10⁴ | 2.27 | 8.94 |
+| unit data in P | 10.07 | 2133 | 0.235 | 0.001 |
+| unit data in Φ | 0.102 | 23.6 | 0.0034 | 0.001 |
+| unit data in C | 29.4 | 6921 | 1.75 | 0.001 |
+| unit data in ϑ | 0.171 | 39.9 | 0.0098 | 1.002 |
 
 Super-solutions add, so the bound for data δ is $`x = x^{\rm forcing} + \sum_B\delta_B\,x^{(B)}`$. Two cases:
-- With the leading data of section 7, δ = (0, 76.56, 3.23, 6.46): x = (169.6, 3.97×10⁴, 8.23, 15.5) (`b5_threshold.py`).
-- With the reference data δ_ref = (1, 200, 10, 20), certified directly: x = (392, 9.18×10⁴, 20.8, 29.2). The
+- With the leading data of section 7, δ = (0, 76.56, 3.23, 6.46): x = (169.9, 3.98×10⁴, 8.24, 15.5) (`b5_threshold.py`).
+- With the reference data δ_ref = (1, 200, 10, 20), certified directly: x = (393, 9.20×10⁴, 20.8, 29.2). The
   superposition reproduces this to 3×10⁻³ (the check in `b5_threshold.py`; dropping the forcing term gives 0.3).
 
 So, for M = 1, every n ≥ n₀(1) and (H8) with δ ≤ δ_ref:
 
 ```math
-\lvert W_P\rvert \le \frac{392}{n},\qquad \lvert W_\Phi\rvert \le \frac{9.2\times10^4\,\lvert z\rvert}{n},\qquad \lvert W_C\rvert \le \frac{21}{n},\qquad \lvert W_\vartheta\rvert \le \frac{30}{n}\qquad\text{on }\mathcal W^+_n \supset \mathcal M^+_n .
+\lvert W_P\rvert \le \frac{393}{n},\qquad \lvert W_\Phi\rvert \le \frac{9.2\times10^4\,\lvert z\rvert}{n},\qquad \lvert W_C\rvert \le \frac{21}{n},\qquad \lvert W_\vartheta\rvert \le \frac{30}{n}\qquad\text{on }\mathcal W^+_n \supset \mathcal M^+_n .
 ```
 
 ### 5.3 n₀(1)
@@ -564,12 +564,12 @@ relative error of the jump is of order $`x\,n^{-1+1/(2\kappa_1)}(\ln n/\kappa_1)
 - The error enters Theorem B(1) additively, S + R_n, at a zero of S. The implicit function theorem on the certified
   box needs |R_n| and, by Cauchy's estimate with the factor 10⁶ of section 5.1, its derivative small against
   σ_min(DS). That asks for an error of about 10⁻⁷ or less.
-- An estimate, not certified (`b5_threshold.py`): with x_Φ = 9.18×10⁴ that needs $`(1 - 1/(2\kappa_1))\ln n \gtrsim 43`$.
+- An estimate, not certified (`b5_threshold.py`): with x_Φ = 9.20×10⁴ that needs $`(1 - 1/(2\kappa_1))\ln n \gtrsim 43`$.
   *(Superseded by [B_chain.md](B_chain.md) §3: this model has a wrong exponent. The fast mode of the Φ-component is
   $`e^{-1/(2z)}z^{\mathcal G}`$ with Re 𝒢 = ⟨F²⟩ − 3/2 = 1.73, not $`u^{\langle F^2\rangle}`$, and the Φ-bound carries the
   weight |z|, so the true error is smaller by about $`u_*^{5/2}`$; and u* need not move with n.)*
   Together with B5(1)'s ln n ≥ κ₁/(Z cos κ), the best choice on the grid is κ₁ = 0.85, giving ln n ≥ 104.7; κ₁ = 1
-  gives 123.2. With the leading-data x_Φ = 3.97×10⁴ the optimum is the same, since B5(1)'s condition binds there.
+  gives 123.2. With the leading-data x_Φ = 3.98×10⁴ the optimum is the same, since B5(1)'s condition binds there.
 - So the threshold of the full chain B(1) is set by B5(2) together with B5(1)'s Z_max, not by B5(1) alone.
 
 ## 8. Status
@@ -600,7 +600,7 @@ the working domain $`\mathcal W^\pm_n \supset \mathcal M^\pm`$, and within O(1/n
 variables (P, Φ = 2zP_z, C, ϑ = Θ − [PP]/2), $`\lvert W_j\rvert \le x_j m_j(u)/n`$ with m_Φ = |u|, m_j = 1 otherwise, where x
 is any positive super-solution of the explicit linear inequality b + Lx < x of B5_inner.md §4. A super-solution exists
 for n ≥ n₀(M). For M = 1 it is certified for n ≥ max(e^{73.89}, n₈) (κ = 0.3, κ₁ = 0.6, γ = 0.3), with
-x = (392, 9.2×10⁴, 21, 30)." Replace the proof sketch by a pointer to B5_inner.md §§2–4.
+x = (393, 9.2×10⁴, 21, 30)." Replace the proof sketch by a pointer to B5_inner.md §§2–4.
 
 **C_selection.md §10.4 and §13** (B5(1) row): "**proved conditional on (H8)** for fixed M; **certified** for M = 1 with
 n₀(1) = max(e^{73.89}, n₈). The input from B8 is (H8) of B5_inner.md §7: analyticity on the working domain and the
