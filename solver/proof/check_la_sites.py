@@ -47,7 +47,8 @@ SKIP_FILES = {"la.py", "detla.py"}
 # Scripts outside solver/proof whose fits are quoted (README, GAMMA.md, the papers) and now go through la's double-double path (#1167, part 4).
 # They are scanned as files, not by their imports, and must stay free of raw numpy fits (lstsq, polyfit, SVD, inv) without an exemption.
 # Paths from solver/proof.
-QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py"]
+QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py",
+               "../matter/css_fit.py", "../../hp/near_amp.py", "../inner_amp/pade_twin_peak.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
@@ -162,6 +163,10 @@ EXEMPT.update({(f, None): DD for f in (
     "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
     "entire_cert.py", "fit_audit.py")})
 EXEMPT.update({
+    ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
+        "residual of fits that go through la.lstsq (cmd_posthoc): it chooses D* and is not a fit",
+    ("../inner_amp/pade_twin_peak.py", "ipm", "np.linalg.svd"): "the whitening basis T of the interior-point method: any orthonormal basis "
+        "of the range serves, its rounding error is a change of variables; the Newton solves go through la.dd_solve",
     ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
         "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
     ("b3_gevrey_certificate.py", "main", "importlib.util.module_from_spec"): "loads b3_outer_m1.py for the check against the "

@@ -53,7 +53,8 @@ hp/build.sh                                # hpkernel and multidouble's Python p
 The double-double fits of `solver/proof/la.py` (`la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv`, `la.eigh`) need multidouble 6.7.0's
 Python package, which [requirements-dd.txt](requirements-dd.txt) pins. `hp/build.sh` installs the older commit that `hp/pyproject.toml`
 names over it, so keep the two in separate venvs. The second needs Rust, like the first, and no hpkernel: `hp/gamma_compare.py`,
-`hp/values_table.py`, `hp/lowD_max.py` and `hp/dd_fits.py` run in it as they are.
+`hp/values_table.py`, `hp/lowD_max.py`, `hp/dd_fits.py`, `solver/matter/css_fit.py`, `hp/near_amp.py` (with a raw-data clone) and
+`solver/inner_amp/pade_twin_peak.py` run in it as they are.
 
 ```sh
 uv venv --seed --python 3.14 .venv-dd && source .venv-dd/bin/activate
