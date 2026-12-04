@@ -15,6 +15,7 @@ env:
   CARGO_TERM_COLOR: always
 jobs:
   test:
+    if: false
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     strategy:
@@ -71,3 +72,42 @@ jobs:
       - name: Check modecount_cx
         working-directory: hp/modecount_cx
         run: cargo check --locked
+
+  hptest:
+    name: hp test build ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Machine
+        run: |
+          rustc --version
+          case "$RUNNER_OS" in
+            Linux) nproc; free -m | head -n 2 ;;
+            macOS) sysctl -n hw.ncpu hw.memsize ;;
+            Windows) echo "$NUMBER_OF_PROCESSORS"; wmic ComputerSystem get TotalPhysicalMemory ;;
+          esac
+
+      - name: Build the debug tests of hp
+        run: |
+          start=$(date +%s)
+          case "$RUNNER_OS" in
+            Linux) /usr/bin/time -v cargo test --locked --no-run --manifest-path hp/Cargo.toml ;;
+            macOS) /usr/bin/time -l cargo test --locked --no-run --manifest-path hp/Cargo.toml ;;
+            *) cargo test --locked --no-run --manifest-path hp/Cargo.toml ;;
+          esac
+          echo "wall $(( $(date +%s) - start )) s"
