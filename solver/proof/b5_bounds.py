@@ -511,7 +511,7 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
         try:
             # solve with a margin (1e-3 relative + 1e-3 bmax per row), so that b + L x < x holds with room to spare
             xf = la.solve(np.eye(len(COMPS)) - Lf, bf * (1 + 1e-3) + 1e-3 * bmax)
-        except (np.linalg.LinAlgError, ZeroDivisionError):
+        except (np.linalg.LinAlgError, ZeroDivisionError, la.IllConditioned):
             xf = np.full(len(COMPS), np.inf)
         good = bool(np.all(np.isfinite(xf)) and np.all(xf > 0))
         if good:

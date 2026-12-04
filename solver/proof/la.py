@@ -22,10 +22,23 @@ ulp of one Q entry changes the output).
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
 sin, cos, exp, cexp (arb and acb balls). The reasons and the bounds are in detla.py.
+
+The conditioning guard (#1167). `inv(a)` and `solve(a, b)` take the 1-norm condition number of the float64 matrix `a` and refuse
+(raise IllConditioned, a ValueError) when cond * U exceeds `rtol`, the relative accuracy the caller asks of the result. U = 2**-53
+is the relative error of one stored entry, and the answer of a float64 matrix is no better than cond times that, whatever the
+arithmetic behind it: the flint branch rounds the exact inverse of the matrix it was given, but the matrix is what was stored.
+`rtol` is strict by default (RTOL = 1e-8: eight of the sixteen digits). A caller that needs less says so and says why: a
+Krawczyk preconditioner needs an approximate inverse (|I - Y J| < 1) and the printed numbers of a plan need three digits. With
+noise="mark" the result is returned as a `Noisy` array, which carries `cond` and `rtol` through arithmetic, and is recorded in
+MARKS. The guard only reads: a call that passes returns the same bits as before. The arb certificates do not go through it.
+cond is estimated from the inverse (the 1-norm of a times that of its inverse, each column summed exactly), so an estimate costs
+one inverse per matrix: inv has it, solve computes it once per matrix (the last 16 matrices are remembered). DETLA_LA_COND_LOG=file
+appends one line per guarded call and refuses nothing, for the audit that every call site passes (the controls of #1167 only).
 """
 import math
 import os
 import sys
+import warnings
 
 import numpy as np
 
@@ -102,12 +115,127 @@ def fpow(x, y):
     return detla.pow_mid(x, y) if _flint("fpow") else x ** y
 
 
-def inv(a):
-    return detla.inv_mid(a) if _flint("inv") else np.linalg.inv(a)
+U = 2.0 ** -53                     # the relative error of a stored float64 entry, which the condition number multiplies
+RTOL = 1e-8                        # the default `rtol`: strict
+COND_LOG = os.environ.get("DETLA_LA_COND_LOG", "")
+MARKS = []                         # (function, cond, rtol, caller) of every call that noise="mark" let through
+_CONDS = {}
 
 
-def solve(a, b):
-    return detla.solve_mid(a, b) if _flint("solve") else np.linalg.solve(a, b)
+class IllConditioned(ValueError):
+    """cond(a) * U exceeds the relative accuracy that the caller asked of inv or solve: the result is noise at that level"""
+
+
+class Noisy(np.ndarray):
+    """a result of inv or solve that the guard marked (noise="mark"). `cond` and `rtol` follow it through arithmetic, which keeps the class"""
+    def __array_finalize__(self, obj):
+        self.cond = getattr(obj, "cond", None)
+        self.rtol = getattr(obj, "rtol", None)
+
+
+def _cabs(z):
+    """|z| of a Python complex without the overflow or underflow of the squares (1e200 + 0j has |z| = 1e200, not inf; 1e-200 + 0j not 0):
+    scaled by the larger part, and only division, multiplication, addition and sqrt, which round the same on every platform (the libm
+    hypot may not)"""
+    x, y = abs(z.real), abs(z.imag)
+    m = max(x, y)
+    if m == 0.0 or m == math.inf or m != m:
+        return m
+    x, y = x / m, y / m
+    return m * math.sqrt(x * x + y * y)
+
+
+def _norm1_parts(a):
+    """(f, k) with the 1-norm of a 2-D float64 or complex128 array (the largest column sum of |entries|) equal to f * 2**k, each sum exact
+    (fsum): the same bits on every platform. The entries are scaled by the power of 2 of the largest part first, so that no sum
+    overflows: the 1-norm of 2**1023 [[1, 1], [1, -1]] is 2**1024, which a float cannot hold, and its inverse has entries 2**-1024.
+    (NaN, 0) for a matrix with a NaN, (inf, 0) with an infinity"""
+    a = np.asarray(a)
+    if not np.isfinite(a).all():
+        return (math.nan if np.isnan(a).any() else math.inf), 0
+    cols, cplx = a.T.tolist(), np.iscomplexobj(a)
+    m = max((max(abs(z.real), abs(z.imag)) if cplx else abs(z) for c in cols for z in c), default=0.0)
+    if m == 0.0:
+        return 0.0, 0
+    k = math.frexp(m)[1]
+    if cplx:
+        return max(math.fsum(_cabs(complex(math.ldexp(z.real, -k), math.ldexp(z.imag, -k))) for z in c) for c in cols), k
+    return max(math.fsum(abs(math.ldexp(x, -k)) for x in c) for c in cols), k
+
+
+def norm1(a):
+    """the 1-norm of a 2-D float64 or complex128 array (the largest column sum of |entries|), each sum exact (fsum): the same bits on
+    every platform; inf if it does not fit in a float"""
+    f, k = _norm1_parts(a)
+    try:
+        return math.ldexp(f, k)
+    except OverflowError:
+        return math.inf
+
+
+def cond1(a, inverse=None):
+    """the 1-norm condition number of a square float64 or complex128 array a: norm1(a) * norm1(a^-1), the inverse as la.inv gives it
+    (computed here if not given). NaN if a holds a NaN; ZeroDivisionError or LinAlgError, as inv, if a is singular"""
+    a = np.asarray(a)
+    key = (a.shape, a.dtype.str, a.tobytes(), MODE)
+    if inverse is None and key in _CONDS:
+        return _CONDS[key]
+    X = inverse if inverse is not None else (detla.inv_mid(a) if _flint("inv") else np.linalg.inv(a))
+    (fa, ka), (fx, kx) = _norm1_parts(a), _norm1_parts(X)       # the scales are added after the product: neither norm need fit in a float
+    try:
+        c = math.ldexp(fa * fx, ka + kx)
+    except OverflowError:
+        c = math.inf
+    _CONDS[key] = c
+    while len(_CONDS) > 16:
+        _CONDS.pop(next(iter(_CONDS)))
+    return c
+
+
+def _guard(name, a, inverse, out, rtol, noise):
+    """out of inv or solve, unchanged if cond(a) * U <= rtol; else IllConditioned, or the same values as a Noisy array (noise="mark")"""
+    a = np.asarray(a)
+    if a.ndim != 2 or a.shape[0] != a.shape[1]:
+        return out
+    c = cond1(a, inverse)
+    where = ""
+    if COND_LOG or noise == "mark":
+        f = sys._getframe(2)
+        where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_code.co_name}:{f.f_lineno}"
+    if COND_LOG:
+        with open(COND_LOG, "a", encoding="utf-8") as fh:
+            fh.write("\t".join([name, str(a.shape[0]), repr(c), repr(rtol), MODE, where]) + "\n")
+        return out
+    if c * U <= rtol:                                      # False for NaN: a matrix with a NaN is refused
+        return out
+    msg = (f"la.{name}: the 1-norm condition number of this {a.shape[0]} x {a.shape[0]} matrix is {c:.3e}, so its {name} is good to about "
+           f"{c * U:.1e} relative and {rtol:.1e} was asked (pass rtol= to ask for less)")
+    if noise == "raise":
+        raise IllConditioned(msg)
+    MARKS.append((name, c, rtol, where))
+    warnings.warn(msg, RuntimeWarning, stacklevel=3)
+    res = np.asarray(out).view(Noisy)
+    res.cond, res.rtol = c, rtol
+    return res
+
+
+def _check_noise(noise):
+    if noise not in ("raise", "mark"):
+        raise ValueError(f"la: noise must be 'raise' or 'mark', not {noise!r}")
+
+
+def inv(a, rtol=RTOL, noise="raise"):
+    """the inverse of a square float64 or complex128 array; IllConditioned if cond * 2**-53 > rtol (see the module docstring)"""
+    _check_noise(noise)
+    x = detla.inv_mid(a) if _flint("inv") else np.linalg.inv(a)
+    return _guard("inv", a, x, x, rtol, noise)
+
+
+def solve(a, b, rtol=RTOL, noise="raise"):
+    """x with a x = b; IllConditioned if cond(a) * 2**-53 > rtol (see the module docstring)"""
+    _check_noise(noise)
+    x = detla.solve_mid(a, b) if _flint("solve") else np.linalg.solve(a, b)
+    return _guard("solve", a, None, x, rtol, noise)
 
 
 def matmul(a, b):
@@ -196,8 +324,188 @@ def selftest():
     pert = child({"DETLA_LA_PERTURB_QR": "1"}, "import la, numpy as np; A = np.eye(3) + 0.1; Q, R = la.qr(A); print(Q[0, 0].hex())")
     plain = child({}, "import la, numpy as np; A = np.eye(3) + 0.1; Q, R = la.qr(A); print(Q[0, 0].hex())")
     check("DETLA_LA_PERTURB_QR=1 changes Q[0, 0] by one ulp", pert != plain and abs(float.fromhex(pert) - float.fromhex(plain)) < 1e-15)
+    ok &= guard_tests(check)
+    ok &= handler_tests(check)
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
+
+
+def handler_tests(check):
+    """a caller that guards its la.inv or la.solve with try/except must catch the refusal too (#1170, review): a nearly singular matrix
+    then takes the caller's failure path (b5_bounds, b8m_lc: the float64 candidate is dropped and the arb check goes on) and does not
+    abort it. Every such `try` under solver/proof names IllConditioned or a base class, found by walking the sources; b8m_lc's
+    contraction_check, on a matrix whose I - A / lam is singular to rounding, returns; the walk with the name removed finds the handler"""
+    import ast
+    from flint import arb
+    here = os.path.dirname(os.path.abspath(__file__))
+    good = True
+
+    def calls_la(nodes):
+        return any(isinstance(m, ast.Call) and isinstance(m.func, ast.Attribute) and m.func.attr in ("inv", "solve")
+                   and isinstance(m.func.value, ast.Name) and m.func.value.id == "la" for n in nodes for m in ast.walk(n))
+
+    def names(t):
+        if t is None:
+            return {"BaseException"}
+        if isinstance(t, ast.Tuple):
+            return set().union(*(names(e) for e in t.elts))
+        return {t.attr if isinstance(t, ast.Attribute) else getattr(t, "id", "?")}
+
+    def tries(src, fname):
+        """[(file:line, caught names)] of every try with handlers whose body calls la.inv or la.solve"""
+        return [(f"{fname}:{n.lineno}", set().union(*(names(h.type) for h in n.handlers))) for n in ast.walk(ast.parse(src))
+                if isinstance(n, ast.Try) and n.handlers and calls_la(n.body)]
+
+    def catches(caught):
+        return bool(caught & {"IllConditioned", "ValueError", "Exception", "BaseException"})
+
+    found = []
+    for d, _, fs in os.walk(here):
+        for f in fs:
+            if f.endswith(".py") and "__pycache__" not in d and f not in ("la.py", "detla.py"):
+                found += tries(open(os.path.join(d, f), encoding="utf-8").read(), f)
+    miss = [w for w, c in found if not catches(c)]
+    good &= bool(found) and not miss
+    check(f"every try around la.inv or la.solve ({len(found)}: " + ", ".join(w for w, _ in found) + ") catches IllConditioned" + (f" (not: {miss})" if miss else ""),
+          bool(found) and not miss)
+    src = open(os.path.join(here, "b8m_lc.py"), encoding="utf-8").read()
+    wo = src.replace(", la.IllConditioned", "")
+    c = bool(wo != src and [w for w, cc in tries(wo, "b8m_lc.py") if not catches(cc)])
+    good &= c
+    check("control: b8m_lc.py without the name in its handler is found by the walk", c)
+    import b8m_lc
+    rows = [("a",), ("b",)]
+    M = {r: {c_: arb(1) for c_ in rows} for r in rows}
+    M[rows[1]][rows[1]] = arb(1) + arb("1e-12")
+    A = np.array([[float(M[c_][r]) for c_ in rows] for r in rows])
+    lam = spectral_radius(A)
+    B = np.eye(2) - A / lam
+    c = other_error(solve, B, np.ones(2)) is IllConditioned
+    good &= c
+    check("b8m_lc.contraction_check: the matrix I - A / lam (A of spectral radius 2) is refused by la.solve ...", c)
+    try:
+        rho, theta, v = b8m_lc.contraction_check(rows, rows, M)
+        c = abs(rho - 2.0) < 1e-6 and v == {"a": 1.0, "b": 1.0} and theta > 0
+    except Exception as e:                                   # the point: nothing escapes
+        c = False
+        print("   contraction_check raised", type(e).__name__, e)
+    good &= c
+    check("... and contraction_check goes on with its fallback weights v = 1 (rho 2, theta finite)", c)
+    keep = b8m_lc.la.solve
+
+    def boom(*args, **kw):
+        raise RuntimeError("an exception the handler does not name")
+    b8m_lc.la.solve = boom
+    try:
+        c = other_error(b8m_lc.contraction_check, rows, rows, M) is RuntimeError
+    finally:
+        b8m_lc.la.solve = keep
+    good &= c
+    check("control: an exception that the handler does not name escapes contraction_check, so the check above can fail", c)
+    return good
+
+
+def hilbert(n):
+    return np.array([[1.0 / (i + j + 1) for j in range(n)] for i in range(n)])
+
+
+def guard_tests(check):
+    """the conditioning guard (#1167) in both modes: a Hilbert matrix is refused and a well-conditioned one passes with the bits of
+    the unguarded call, rtol and noise="mark" act, and the guard blinded (U = 0) lets the Hilbert matrix through, which the test
+    for the refusal must catch"""
+    global U
+    import subprocess
+    import tempfile
+    good = True
+
+    def sub(name, cond):
+        nonlocal good
+        good &= bool(cond)
+        check(name, cond)
+
+    def refused(f, *args, **kw):
+        try:
+            f(*args, **kw)
+        except IllConditioned:
+            return True
+        return False
+
+    rng = np.random.default_rng(7)
+    H, W = hilbert(10), rng.normal(size=(8, 8)) + 8 * np.eye(8)
+    b = rng.normal(size=10)
+    old = MODE
+    try:
+        for mode in ("flint", "numpy"):
+            set_mode(mode)
+            raw_inv = detla.inv_mid if mode == "flint" else np.linalg.inv
+            raw_solve = detla.solve_mid if mode == "flint" else np.linalg.solve
+            sub(f"guard, {mode} mode: the Hilbert matrix of order 10 (cond 3.5e13) is refused by inv and by solve",
+                refused(inv, H) and refused(solve, H, b) and 1e13 < cond1(H) < 1e14)
+            sub(f"guard, {mode} mode: a well-conditioned matrix passes, with the bits of the unguarded call",
+                cond1(W) < 100 and (inv(W) == raw_inv(W)).all() and (solve(W, b[:8]) == raw_solve(W, b[:8])).all()
+                and type(inv(W)) is np.ndarray)
+            sub(f"guard, {mode} mode: rtol asks for less (Hilbert 10 passes at rtol 1e-2) and for more (the well-conditioned matrix fails at rtol 1e-16)",
+                (inv(H, rtol=1e-2) == raw_inv(H)).all() and refused(inv, W, rtol=1e-16) and not refused(inv, W, rtol=1e-12))
+        set_mode("numpy")
+        sub("guard: a matrix with a NaN is refused (numpy mode returns NaN without an error)",
+            refused(inv, np.array([[1.0, np.nan], [0.0, 1.0]])))
+        set_mode("flint")
+        sub("guard: cond1 of the identity is 1 and of diag(1, 1e-6) is 1e6; norm1 is the largest column sum, summed exactly",
+            cond1(np.eye(5)) == 1.0 and abs(cond1(np.diag([1.0, 1e-6])) / 1e6 - 1) < 1e-9 and norm1(np.array([[1.0, -2.0], [3.0, 4.0]])) == 6.0
+            and norm1(np.array([[1e16], [1.0], [1.0]])) == 1e16 + 2.0 and norm1(np.array([[3 + 4j]])) == 5.0)
+        big, small = np.array([[1e200 + 0j]]), np.array([[1e-200 + 0j]])
+        naive = lambda z: math.sqrt(z.real * z.real + z.imag * z.imag)
+        sub("guard: complex magnitudes do not overflow or underflow: |1e200| and |1e-200| and |(3 + 4j) 1e200| and |(3 + 4j) 1e-200| are exact "
+            "to a rounding, cond1 of a 1 x 1 complex matrix of either scale is 1 and inv passes it; the naive sum of squares fails there",
+            norm1(big) == 1e200 and norm1(small) == 1e-200 and abs(norm1(np.array([[3e200 + 4e200j]])) / 5e200 - 1) < 4e-16
+            and abs(norm1(np.array([[3e-200 + 4e-200j]])) / 5e-200 - 1) < 4e-16 and abs(cond1(big) - 1) < 1e-14 and abs(cond1(small) - 1) < 1e-14
+            and (inv(big) == detla.inv_mid(big)).all() and (inv(small) == detla.inv_mid(small)).all()
+            and naive(complex(big[0, 0])) == math.inf and naive(complex(small[0, 0])) == 0.0)
+        s = 2.0 ** 1023
+        H2 = np.array([[1.0, 1.0], [1.0, -1.0]])
+        sub("guard: a matrix near the top of the float range (2**1023 [[1, 1], [1, -1]], cond 2, inverse entries 2**-1024) has cond1 2 and passes "
+            "inv with the bits of the unguarded call, as its unscaled counterpart does; the plain 1-norm of it overflows",
+            norm1(s * H2) == math.inf and abs(cond1(s * H2) - 2) < 1e-12 and abs(cond1(H2) - 2) < 1e-12
+            and (inv(s * H2) == detla.inv_mid(s * H2)).all() and inv(s * H2)[0, 0] == 2.0 ** -1024 and (inv(H2) == detla.inv_mid(H2)).all()
+            and abs(cond1(H2 / s) - 2) < 1e-12 and inv(H2 / s)[0, 0] == 2.0 ** 1022)
+        MARKS.clear()
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            m = inv(H, noise="mark")
+            m2 = m * 2.0 + 1.0
+        sub("guard: noise='mark' returns the inverse as a Noisy array with its cond, which arithmetic keeps, records the call and warns",
+            isinstance(m, Noisy) and (np.asarray(m) == detla.inv_mid(H)).all() and m.cond > 1e13 and isinstance(m2, Noisy) and m2.cond == m.cond
+            and len(MARKS) == 1 and MARKS[0][0] == "inv" and "guard_tests" in MARKS[0][3] and len(w) == 1 and "condition number" in str(w[0].message))
+        MARKS.clear()
+        sub("guard: a noise mode other than raise and mark is a ValueError, and a matrix that is not square is the arithmetic's own error",
+            other_error(inv, W, noise="shrug") is ValueError and other_error(inv, np.ones((2, 3))) not in (None, IllConditioned))
+        U = 0.0                                              # the control: a blind guard lets the Hilbert matrix through
+        blind = not refused(inv, H) and not refused(solve, H, b)
+        U = 2.0 ** -53
+        sub("control: with U = 0 the guard is blind and the refusal of the Hilbert matrix is not seen (the test above can fail)",
+            blind and refused(inv, H))
+    finally:
+        U = 2.0 ** -53
+        set_mode(old)
+    with tempfile.TemporaryDirectory() as tmp:
+        log = os.path.join(tmp, "cond.log")
+        here = os.path.dirname(os.path.abspath(__file__))
+        code = "import la, numpy as np; H = la.hilbert(10); X = la.inv(H); Y = la.inv(np.eye(3)); print(type(X).__name__)"
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, cwd=here, env=dict(os.environ, DETLA_LA_COND_LOG=log))
+        lines = open(log, encoding="utf-8").read().splitlines() if os.path.exists(log) else []
+        sub("DETLA_LA_COND_LOG records the condition number of each call and refuses nothing",
+            r.stdout.strip() == "ndarray" and len(lines) == 2 and lines[0].split("\t")[:2] == ["inv", "10"] and float(lines[0].split("\t")[2]) > 1e13
+            and float(lines[1].split("\t")[2]) == 1.0)
+    return good
+
+
+def other_error(f, *args, **kw):
+    """the class of the exception that a call raises, or None if it does not raise (IllConditioned is its own class)"""
+    try:
+        f(*args, **kw)
+    except Exception as e:                                   # any: the point is what the guard did not turn into IllConditioned
+        return type(e)
+    return None
 
 
 if __name__ == "__main__" and "--selftest" in sys.argv:
