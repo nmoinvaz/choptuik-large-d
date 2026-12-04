@@ -103,7 +103,7 @@ EXEMPT = {
 
 
 BALL_FNS = ("sin", "cos", "exp", "log")
-GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py")
+GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_adjoint.py", "b7_ift.py")
 
 
 def _ball(feeds):
@@ -186,8 +186,6 @@ EXEMPT.update({
 # .sin, .cos, .exp and .log of a ball in these scripts are routed through la.py (#1164); what is exempt is what la.py has no
 # replacement for
 _funcs("b5_bounds.py", _ball("b5_bounds_k0.3_Z0.0085.json (B5(1))"), {"run": ["ball ** x"]})
-_funcs("b7_adjoint.py", _ball("b7_box_point.json, b7_adjoint_point.json (step 5)"), {"start_data_c": [".cos", ".sin"]})
-_funcs("b7_ift.py", _ball("b7_ift.json (step 5)"), {"ell_bound": [".exp", ".log"], "main": [".exp"]})
 _funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
 _funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"),
        {"__init__": [".asin", ".cos", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
