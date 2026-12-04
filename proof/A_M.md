@@ -99,7 +99,9 @@ hier.py's de-mixed residuals at M = 5 (its docstring): ∂r₅/∂B₅ ≈ 4×10
 ∂r₃/∂B₃ ≈ 5×10⁵ and ∂r₁/∂A ≈ 10⁴. So r₁ ≈ L·r_H + (intrinsic part), with a leakage L of the higher conditions into the
 lower ones, and the outer derivative that matters is the Schur complement S, many orders of magnitude smaller than
 the raw entries. The same in the raw jumps J_ν at ξ₁ = 0.3, from the Newton runs of the centre refinement
-(`python3 certify_M.py plan --centre=data/A_M_refine_M{M}_....json`, numerics; logs `logs/A_M_plan_M3.log`, `logs/A_M_plan_M5_it0.log`):
+(`python3 certify_M.py plan --centre=data/A_M_refine_M3_c.json` for M = 3 and `--centre=data/A_M_refine_M5_a.json` for
+M = 5, numerics; logs `logs/A_M_plan_M3.log`, `logs/A_M_plan_M5_it0.log`, and the table at the end of §8 on the M = 5
+one):
 
 | raw jump units at ξ₁ = 0.3 | M = 3 | M = 5 |
 |---|---|---|
@@ -562,6 +564,28 @@ enclosures equal §6.2's, and it passes on the Mac with the same margins, as the
 Windows x86-64 (a Surface laptop, Python 3.14, python-flint 0.9.0, FLINT 3.6.0; #860, raw `I860-winb/` e6b7c048), every
 run exits 0 and every control fails, with the same margins. The stored and the Pi's boxes pass there, and its own box
 passes on the Mac.
+
+**The plan logs and the refine logs.** The audit read these nine logs as having no recorded command. Each command is
+recoverable: `refine` takes its start from the first `p_in` of the file's `history` (`--p=`) with the recorded
+`--iters`, `--modes` and `--mixed`, and `plan` takes the stored centre. A rerun uses a new `--tag`, so the centres, which
+are inputs, stay as they are (`step5_inventory.py`'s `refine_test` runs the same commands under the tags `s5a`–`s5d`).
+Rerun at main 640c3ee6 on x86-64 Linux (python-flint 0.9.0), one process each, and for the refine logs also by the
+step-5 run F3 on a second machine (same text):
+
+| file | command | rerun |
+|---|---|---|
+| `logs/A_M_plan_M3.log` | `plan --centre=data/A_M_refine_M3_c.json` | equal byte for byte; the other M = 3 centres do not give this log |
+| `logs/A_M_plan_M5_it0.log` | `plan --centre=data/A_M_refine_M5_a.json` | 8 of 10 lines equal. S comes from a float64 inverse of a block of condition 10¹⁵, which depends on the BLAS kernel: its singular values read 1.621, 0.123 here against the stored 5.454, 0.248, and the condition lines differ in the last digits. S formed exactly (arb) from the same stored `Dg` is 0.3825, 0.2036. The 5.45 quoted in §2 and §6.3 is the stored log's float64 value, not the exact one; it is not requoted here |
+| `logs/A_M_refine_M3_b.log`, `_stdout.log` | `refine 3 --iters=2 --modes=full,full --p=<first p_in>` | differs: \|g\| at it 0 is 8.364×10⁻¹¹ (stored 1.474×10⁻¹⁰) and at it 1 4.4×10⁻²¹ (stored 1.384×10⁻¹⁰). A historical record of the second version of the stepper (§2: t accumulated in double precision, a noise floor of 1.4×10⁻¹⁰), which main no longer has |
+| `logs/A_M_refine_M3_c.log` | `refine 3 --iters=3 --p=<first p_in>` | equal |
+| `logs/A_M_refine_M5_a.log` | `refine 5 --iters=1` | equal |
+| `logs/A_M_refine_M5_b.log` | `refine 5 --iters=1 --modes=full --p=<first p_in>` | equal |
+| `logs/A_M_refine_M5_c.log` | `refine 5 --iters=2 --modes=full,full --mixed --p=<first p_in>` (above) | equal |
+| `logs/A_M_refine_M5_d.log` | `refine 5 --iters=1 --modes=full --mixed --p=<first p_in>` | equal |
+
+The `_stdout.log` files of M3_c and M5_a–d are equal too, and the reruns' JSON equals each stored centre except that main
+writes three more keys (`mixed`, `g_mixed`, `full_step_xi1`) in the files made without `--mixed`; no shared value
+differs. The two b3 logs of `B3_borel.md` are in the table at the end of its §5.3.
 
 ## 9. Proposed text for README.md, PROOF.md and A_certify.md
 
