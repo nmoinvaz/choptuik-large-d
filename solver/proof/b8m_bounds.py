@@ -52,7 +52,7 @@ class Geo:
         if outer == "full":
             self.Rout = (self.kappa1 * n / (la.cos(self.kappa) * la.log(n))).sqrt()
         else:
-            self.Rout = n ** self.gamma0
+            self.Rout = la.pow_arb(n, self.gamma0)
         self.outer = outer
         # rho_max(n) = (1 + R_out(n))^2/n is decreasing in n for n >= n_0 (Lemma D of the notes)
         self.rho_max = up((1 + self.Rout) ** 2 / n)
@@ -74,7 +74,7 @@ class Geo:
         if arc:
             # the inner arc |x| = n^gamma0 of B5 (a subset of F for n >= n_0), as its own region: X = 1 + n^gamma0 >= Xlo,
             # rho = (1 + n^gamma0)^2/n <= its value at n_0 (2 gamma0 < 1); evaluated by arc_sup below
-            xa = n ** self.gamma0
+            xa = la.pow_arb(n, self.gamma0)
             if not xa > self.xF:
                 raise ValueError("inner arc below x_F")
             boxes["A"] = dict(Xlo=lo(1 + xa), Xhi=None, thlo=lo(xa / (1 + xa)), thhi=arb(1),
