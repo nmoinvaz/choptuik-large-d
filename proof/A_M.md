@@ -299,7 +299,7 @@ Dg̃(X) unchanged.
 | | this code | Theorem A(M = 1), A_certify.md §11.2 |
 |---|---|---|
 | steps (ray, arc, real), point run | 303, 320, 46 | 303, 322, 47 |
-| J_D(x̂) | 1.054739676292166×10⁻¹² − 3.490429414033870×10⁻¹²i, radius 7×10⁻¹⁷ | the same digits (§10.3), radius 6×10⁻¹⁷ |
+| J_D(x̂) | 1.054739676292166×10⁻¹² − 3.490429414033870×10⁻¹²i, radius 7×10⁻¹⁷ | the same digits (§10.3), radius 5.6×10⁻¹⁷ |
 | K(X) ⊂ int X at h = 10⁻⁹ | yes, relative margins 0.863, 0.976 | yes, 0.857, 0.971 |
 | smallest passing sub-box | x̂ ± 1.22×10⁻¹⁰ | x̂ ± 1.2×10⁻¹⁰ |
 | the zero, A | [2.54214804761406, 2.54214804761906] | [2.54214804761338, 2.54214804761975] |
