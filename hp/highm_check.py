@@ -5,6 +5,7 @@ storage of the mixed-precision Newton system (notes/HIGH_M.md).
     cd hp && python3 highm_check.py ref --save=REF.json [--Ms=8,16,48,64,80,96,128]    (with a build of main)
     cd hp && python3 highm_check.py ref --compare=REF.json [--Ms=...]                   (with this branch's build)
     cd hp && python3 highm_check.py jets --save=F.json | --compare=F.json [--Ms=32,48,64] [--mutate=kappa]
+    cd hp && python3 highm_check.py lu --inputs=J.json --save=F.json | --compare=F.json [--Ms=32,48] [--mutate=norefine] [--arrays=A.npz] [--skip=jacobian_o,newton_o]
     cd hp && python3 highm_check.py block [--Ms=16,48,80,128] [--variants=f64x4,f64x1,dd4] [--mutate=pivot|link] [--expect_fail] [--json=F]
     cd hp && python3 highm_check.py controls
     cd hp && python3 highm_check.py converge [--M=80] [--json=F]
@@ -27,6 +28,11 @@ ref: bit-identity at M <= 128 of everything the kernel computes there (residual,
 jets: the same for the jet residuals, which ref does not run: Solver.residual_jet at M 32, 48, 64 and
   Solver.residual_jet_q at M 32, 48 on a state jet at the D = 3.7 state, at nout 8 and 20 (so every lane size the
   bindings choose); --mutate=kappa (model.rs JET_MUT_KAPPA) must make --compare fail.
+lu: the same for the quad-double and octo-double Newton paths, which ref and jets do not run: at M 32 and 48
+  residual_q, jacobian_q, newton_q (dz, F, pivots) and qlu_solve with the factors it kept, at M 32 also residual_o,
+  jacobian_o, newton_o and olu_solve, at the stored state z_0 of the jets reference J (--inputs=J.json: its plans and
+  its inputs file J_inputs.npz are used as they are, so no numpy resampling enters); each solve J x = b and J^T x = b
+  for b = e_Delta and a seeded direction. --mutate=norefine (model.rs QD_MUT_NOREFINE) must make --compare fail.
 block: at M <= 128, newton_mixed in block storage (block=True) against the dense path (block=False) at the state
   and at a perturbed state (Delta + 1e-6, fields + 1e-8, seed 1): the residuals must be bit-identical (same code);
   the steps dz, the sensitivities y = J^-T e_Delta (lu_solve_t) and a chord step after are compared relative to
@@ -280,6 +286,121 @@ def jets(opts):
             bad += not same
             print(f"  M = {M:>3} {k:18s} {v[:16]} {'bit-identical' if same else 'DIFFERS from ' + str(want.get(M, {}).get(k))[:16]}")
     print(f"PASS: {n} outputs bit-identical" if not bad else f"FAIL: {bad} of {n} outputs differ")
+    return 1 if bad else 0
+
+
+# ------------------------------------------------------------------ lu
+LU_MUT_NOREFINE = 7  # model.rs QD_MUT_NOREFINE: the horizon solves without their refinement
+
+
+def sha_parts(parts):
+    """sha(np.concatenate(parts)) of float64 arrays, without the concatenation (a Jacobian's parts are 60-250 MB)"""
+    h = hashlib.sha256()
+    for p in parts:
+        h.update(np.ascontiguousarray(np.asarray(p, dtype=np.float64)).tobytes())
+    return h.hexdigest()
+
+
+def lu_rhs(n, q):
+    """the right-hand sides of the LU solves, q parts: the unit vector of Delta, and a fixed seeded direction whose
+    each part is 1e-17 times the one before, so that every part of the quad- and octo-double LU's solve is read"""
+    e = [np.zeros(n) for _ in range(q)]
+    e[0][-1] = 1.0
+    rng = np.random.default_rng(11)
+    return {"delta": e, "dir": [1e-17 ** p * rng.uniform(-1, 1, n) for p in range(q)]}
+
+
+def lu_hashes(M, threads, mutate=0, segs=None, inp=None, keep=None, skip=()):
+    """the quad-double paths at M 32 and 48 (residual_q, jacobian_q, newton_q and qlu_solve with the factors it
+    kept) and the octo-double paths at M 32 (residual_o, jacobian_o, newton_o and olu_solve), at the state z_0 itself,
+    as SHA-256 hashes of every output's parts: the solves are by b = e_Delta and by a seeded direction, J x = b and
+    J^T x = b; the plan (segs when given) and the input (inp = (zh, zl) when given) are hashed as outputs. keep, a
+    dict, receives each output's parts as arrays (the arrays option of lu, for sizing the differences between builds);
+    skip names octo-double work left out: jacobian_o (newton_o forms the same Jacobian again), newton_o (and with it
+    olu_solve, which reads its LU)"""
+    s, zh, zl, m = solver_at(M, threads, segs=segs)
+    own = sha(np.concatenate([zh, zl]))
+    if inp is not None:
+        zh, zl = np.ascontiguousarray(inp[0]), np.ascontiguousarray(inp[1])
+    n = len(zh)
+    z = np.zeros(n)
+    plan = [list(map(float, g)) for g in m["segs_used"]]
+    out = {"input": sha(np.concatenate([zh, zl])), "plan": sha(np.concatenate([np.asarray(g) for g in plan]))}
+    t0 = time.time()
+
+    def put(name, parts):
+        out[name] = sha_parts(parts)
+        if keep is not None:
+            keep[name] = [np.array(p, dtype=np.float64) for p in parts]
+        print(f"    M = {M} {name:20s} {out[name][:16]} at {time.time() - t0:.0f} s", flush=True)
+
+    def solves(name, solve, q):
+        for tag, b in lu_rhs(n, q).items():
+            for tr in (False, True):
+                put(f"{name}_{tag}{'_t' if tr else ''}", solve(*b, tr) if q == 4 else solve(b, tr))
+
+    put("residual_q", s.residual_q(zh, zl, z, z, mutate))
+    put("jacobian_q", s.jacobian_q(zh, zl, z, z, mutate))
+    r = s.newton_q(zh, zl, z, z, mutate)
+    put("newton_q_dz", r[0:4])
+    put("newton_q_F", r[4:6])
+    put("newton_q_piv", [np.array(r[6:8])])
+    solves("qlu", s.qlu_solve, 4)
+    if M == 32:
+        o = [zh, zl] + [z] * 6
+        put("residual_o", s.residual_o(o, mutate))
+        if "jacobian_o" not in skip:
+            put("jacobian_o", s.jacobian_o(o, mutate))
+        if "newton_o" not in skip:
+            r = s.newton_o(o, mutate)
+            put("newton_o_dz", r[0])
+            put("newton_o_F", r[1:3])
+            put("newton_o_piv", [np.array(r[3:5])])
+            solves("olu", s.olu_solve, 8)
+    print(f"  M = {M} (N = {n}, from {m['source']}, plan sha {out['plan'][:16]}, input sha {out['input'][:16]}, this "
+          f"machine's own input {own[:16]}): {len(out)} outputs in {time.time() - t0:.0f} s", flush=True)
+    return out
+
+
+def lu(opts):
+    """bit-identity of the quad-double and octo-double Newton paths and their LU solves, as jets for the jet residuals:
+    --save=F with one build, --compare=F with another (--arrays=A.npz also saves every output's parts, keys
+    M/output/part, for sizing a difference; the Jacobians are 60-250 MB each); --inputs=J is the jets reference (J.json
+    with its plans, and J_inputs.npz), whose plans and inputs both runs use, so that no resampling enters;
+    --mutate=norefine (model.rs QD_MUT_NOREFINE) must make --compare fail. Ms: 32 (quad and octo) and 48 (quad);
+    the octo kernel is M 32 only.
+    --skip=jacobian_o,newton_o leaves out the octo Jacobian (about half of the octo time) and the octo step; a compare
+    then covers the outputs it computed"""
+    Ms = [int(v) for v in str(opts.get("Ms", "32,48")).split(",")]
+    threads = int(opts.get("threads", 2))
+    mutate = LU_MUT_NOREFINE if opts.get("mutate") == "norefine" else 0
+    skip = set(str(opts.get("skip", "")).split(",")) - {""}
+    if "save" in opts and (skip or mutate):
+        raise SystemExit("lu: --save with --skip or --mutate would store a reference that is not the full, unmutated one")
+    fin = opts["inputs"]
+    plans = json.load(open(fin))["plans"]
+    inputs = np.load(fin[:-5] + "_inputs.npz")
+    want = json.load(open(opts["compare"])) if "compare" in opts else {}
+    keep = {str(M): {} for M in Ms}
+    allh = {str(M): lu_hashes(M, threads, mutate, plans[str(M)], (inputs[f"zh_{M}"], inputs[f"zl_{M}"]), keep[str(M)], skip)
+            for M in Ms}
+    if "arrays" in opts:
+        np.savez(opts["arrays"], **{f"{M}/{k}/{i}": p for M, kp in keep.items() for k, parts in kp.items()
+                                    for i, p in enumerate(parts)})
+        print(f"saved the outputs' arrays to {opts['arrays']}")
+    if "save" in opts:
+        json.dump(allh, open(opts["save"], "w"), indent=1)
+        print(f"saved {sum(len(v) for v in allh.values())} hashes to {opts['save']}")
+        return 0
+    bad = n = 0
+    for M, h in allh.items():
+        for k, v in h.items():
+            n += 1
+            same = want.get(M, {}).get(k) == v
+            bad += not same
+            print(f"  M = {M:>3} {k:20s} {v[:16]} {'bit-identical' if same else 'DIFFERS from ' + str(want.get(M, {}).get(k))[:16]}")
+    left = f" (left out: {','.join(sorted(skip))})" if skip else ""
+    print((f"PASS: {n} outputs bit-identical" if not bad else f"FAIL: {bad} of {n} outputs differ") + left)
     return 1 if bad else 0
 
 
@@ -621,7 +742,7 @@ def scaled(opts):
 def main():
     pos, opts = opts_of(sys.argv[1:])
     cmd = pos[0] if pos else "block"
-    return {"ref": ref, "jets": jets, "block": block, "controls": controls, "converge": converge, "lift": lift, "profile": profile,
+    return {"ref": ref, "jets": jets, "lu": lu, "block": block, "controls": controls, "converge": converge, "lift": lift, "profile": profile,
             "scaled": scaled}[cmd](opts)
 
 
