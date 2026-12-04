@@ -24,7 +24,7 @@ platform switch of FLINT's and libm's transcendentals: a run in numpy mode chang
 output prints few digits needs N > 1 to show it.
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
-sin, cos, exp, cexp, log, pow_pos, gamma, hypgeom_u (arb and acb balls), fcos and flog (floats). The reasons and the bounds are in detla.py.
+sin, cos, exp, cexp, log, pow_pos, pow_arb, gamma, hypgeom_u (arb and acb balls), fcos and flog (floats). The reasons and the bounds are in detla.py.
 
 The conditioning guard (#1167). `inv(a)` and `solve(a, b)` take the 1-norm condition number of the float64 matrix `a` and refuse
 (raise IllConditioned, a ValueError) when cond * U exceeds `rtol`, the relative accuracy the caller asks of the result. U = 2**-53
@@ -301,6 +301,11 @@ def pow_pos(x, y):
     return acb(detla.pow_pos(x, y)) if _flint("pow") else _bump(acb(x) ** y)
 
 
+def pow_arb(x, y):
+    """x ** y of a positive arb ball x and a real ball exponent y, as an arb; `x ** y` in numpy mode (the old expression)"""
+    return detla.pow_pos(x, y) if _flint("pow") else _bump(x ** y)
+
+
 def gamma(a):
     """Gamma of an acb ball (the real part of its midpoint above 1/4 in flint mode)"""
     return detla.gamma(a) if _flint("gamma") else _bump(a.gamma())
@@ -362,6 +367,8 @@ def selftest():
         check("numpy mode: log is the ball method and pow_pos is acb(x) ** y",
               log(xp).str() == xp.log().str() and pow_pos(xp, yc).str() == (acb(xp) ** yc).str()
               and pow_pos(2, -z - acb(0.5)).str() == (acb(2) ** (-z - acb(0.5))).str())
+        yr = arb("0.37") - arb("1e-9") + arb(0, "1e-9")
+        check("numpy mode: pow_arb is the ball power x ** y of arb balls", pow_arb(xp, yr).str() == (xp ** yr).str())
         ag = acb(arb("0.5"), arb("-1.484888354")) + acb(arb(0, "1e-9"), arb(0, "1e-9"))
         cg = 1 + (1 - ag) - (1 - (ag + acb(0.5)))                       # a ball around 3/2, wide because it ignores the correlation
         zg = acb(arb(arb("12.5").mid(), arb("1e-9")))
@@ -378,6 +385,10 @@ def selftest():
               log(xp).str() == detla.log(xp).str() and pow_pos(xp, yc).str() == acb(detla.pow_pos(xp, yc)).str()
               and log(xp).overlaps(xp.log()) and pow_pos(xp, yc).overlaps(acb(xp) ** yc)
               and pow_pos(2, -z - acb(0.5)).overlaps(acb(2) ** (-z - acb(0.5))))
+        pf = pow_arb(xp, yr)
+        check("flint mode: pow_arb is detla's pow_pos, an arb, and encloses the ball power's value",
+              isinstance(pf, arb) and pf.str() == detla.pow_pos(xp, yr).str() and pf.overlaps(xp ** yr) and pf.rad() > 0
+              and pow_arb(xp, arb(0)).str() == arb(1).str())
         check("flint mode: fcos and flog are detla's cos_mid and log_mid", fcos(0.3) == detla.cos_mid(0.3) and flog(2.8937e29) == detla.log_mid(2.8937e29))
         q, r = qr(A)
         qd, rd = detla.qr_mid(A)
@@ -411,6 +422,10 @@ def selftest():
           capture_output=True, text=True, cwd=here).stderr)
     offp = child({"DETLA_LA_OFF": "pow"}, "import la; from flint import acb, arb; x = arb(arb('0.7').mid(), arb('1e-9')); y = acb(arb('0.5'), arb('-1.484888354')); print(la.pow_pos(x, y).str() == (acb(x) ** y).str())")
     check("DETLA_LA_OFF=pow sends pow_pos to acb(x) ** y", offp == "True")
+    offa = child({"DETLA_LA_OFF": "pow"}, "import la; from flint import arb; x = arb('0.7'); y = arb('0.37'); print(la.pow_arb(x, y).str(60) == (x ** y).str(60))")
+    ona = child({}, "import la; from flint import arb; x = arb('0.7'); y = arb('0.37'); print(la.pow_arb(x, y).str(60) == (x ** y).str(60))")
+    check("DETLA_LA_OFF=pow sends pow_arb to x ** y (and the default, flint mode, does not give the same string for this ball)",
+          offa == "True" and ona == "False")
     off = child({"DETLA_LA_OFF": "cexp"}, "import la; from flint import acb, arb; z = acb(arb('0.3'), arb('1.7')); print(la.cexp(z).str() == z.exp().str())")
     on = child({}, "import la; from flint import acb, arb; z = acb(arb('0.3'), arb('1.7')); print(la.cexp(z).str() == z.exp().str())")
     check("DETLA_LA_OFF=cexp sends cexp to the ball method (and the default does not, for this ball)", off == "True" and on in ("True", "False"))
@@ -422,16 +437,16 @@ def selftest():
     calls = ("import la; from flint import acb, arb, ctx; ctx.prec = 256; x = arb(arb('0.7').mid(), arb('1e-30')); z = acb(arb('0.3'), arb('1.7')); "
              "a = acb(arb('0.5'), arb('-1.484888354')); c = arb(3) / 2; zz = arb(arb('12.5').mid(), arb('1e-30')); "
              "m = lambda v: acb(v).real.mid().str(90, radius=False) + acb(v).imag.mid().str(90, radius=False); "
-             "print([m(la.sin(x)), m(la.cos(x)), m(la.exp(x)), m(la.exp(z)), m(la.cexp(z)), m(la.log(x)), m(la.pow_pos(x, a)), m(la.gamma(a)), "
+             "print([m(la.sin(x)), m(la.cos(x)), m(la.exp(x)), m(la.exp(z)), m(la.cexp(z)), m(la.log(x)), m(la.pow_pos(x, a)), m(la.pow_arb(x, arb('0.37'))), m(la.gamma(a)), "
              "m(la.hypgeom_u(a, c, zz, c_exact=c)), la.fcos(0.3).hex(), la.flog(2.8937e29).hex()])")
     for mode, n in (("flint", "1"), ("numpy", "1"), ("flint", "40"), ("numpy", "40")):
         base = child({"DETLA_LA": mode}, calls)
         bump = child({"DETLA_LA": mode, "DETLA_LA_PERTURB_BALL": n}, calls)
         if mode == "flint":
-            check(f"DETLA_LA_PERTURB_BALL={n} changes no result in flint mode (all eleven calls)", base == bump and base.startswith("["))
+            check(f"DETLA_LA_PERTURB_BALL={n} changes no result in flint mode (all twelve calls)", base == bump and base.startswith("["))
         else:
-            check(f"DETLA_LA_PERTURB_BALL={n} changes every result in numpy mode (all eleven calls: the planted platform switch)",
-                  base.startswith("[") and all(u != v for u, v in zip(eval(base), eval(bump))) and len(eval(base)) == 11)
+            check(f"DETLA_LA_PERTURB_BALL={n} changes every result in numpy mode (all twelve calls: the planted platform switch)",
+                  base.startswith("[") and all(u != v for u, v in zip(eval(base), eval(bump))) and len(eval(base)) == 12)
     # N > 1 sets the size: the shift of a ball midpoint is 2^-N of it
     sz = child({"DETLA_LA": "numpy", "DETLA_LA_PERTURB_BALL": "40"},
                "import la; from flint import arb, ctx; ctx.prec = 256; x = arb('0.7'); print(float(((la.exp(x) - x.exp()) / x.exp()).mid()))")
