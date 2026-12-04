@@ -17,6 +17,7 @@ All constants are python-flint balls; sups are upper bounds of balls; nothing is
 import sys
 from flint import arb, acb, ctx
 import b8_atoms as AT
+import la
 ctx.prec = AT.BF.PREC       # the working precision of the B8 chain, stated here (#887)
 
 PI = arb.pi()
@@ -37,18 +38,18 @@ class Geo:
     def __init__(self, K, L0, kappa1="1", kappa="0.7", delta="0.05", xF="5", rA="0", rW="0"):
         self.K = K
         self.L0 = arb(L0)
-        self.n0 = self.L0.exp()
+        self.n0 = la.exp(self.L0)
         self.kappa1 = arb(kappa1)
         self.kappa = arb(kappa)
         self.delta = arb(delta)
         self.xF = arb(xF)
         self.XF = 1 + self.xF
         self.alpha = PI / 4 + self.kappa / 2
-        self.sk = self.kappa.sin()
-        self.calpha = (2 * self.alpha).sin() / (2 * self.alpha)
+        self.sk = la.sin(self.kappa)
+        self.calpha = la.sin(2 * self.alpha) / (2 * self.alpha)
         self.phid = (self.delta / 2).asin()
         n = self.n0
-        self.Rn = (self.kappa1 * n / n.log()).sqrt()
+        self.Rn = (self.kappa1 * n / la.log(n)).sqrt()
         self.rho_max = up((1 + self.Rn) ** 2 / n)        # decreasing in n for n >= e (notes, Lemma D)
         d2 = self.delta / 2
         lN = max(up((2 - d2) / d2), up((2 + d2) ** 2 / (d2 * (2 * (1 - d2) ** 2 + 2 - d2 * d2).sqrt())),
@@ -322,7 +323,7 @@ def kernel_consts(geo, k, nsub=3000):
     HF = up(bsup_r(geo, eta.v * B.mono(1, eX=-2), "F") * geo.ell["F"] / (1 - gmax["F"]))
     qF = up(1 + 2 * geo.sk / geo.xF**2 + 1 / geo.xF**4)
     NF = lo((1 - 1 / n0) / (geo.rho_max * qF))
-    KF = up((HF * HF / (4 * NF * geo.calpha)).exp())
+    KF = up(la.exp(HF * HF / (4 * NF * geo.calpha)))
     gF = up(KF * qF.sqrt() * geo.rho_max * nf / sstar + KF * (PI / (geo.calpha * NF)).sqrt())
     # region N: exact r-dependence at n = n_0 (all terms decrease in n at fixed r)
     ce = D["eta"]["coef"]
@@ -356,13 +357,13 @@ def kernel_consts(geo, k, nsub=3000):
         if Np > 0:
             opt2 = up(Hp * Hp / (4 * Np * ca))
             lnK = opt1 if opt1 < opt2 else opt2
-            arc2 = up((Hp * Hp / (4 * Np * ca)).exp() * (PI / (Np * ca)).sqrt())
+            arc2 = up(la.exp(Hp * Hp / (4 * Np * ca)) * (PI / (Np * ca)).sqrt())
         else:
             lnK = opt1
             arc2 = None
-        arc1 = up(al * (Hp * al).exp())
+        arc1 = up(al * la.exp(Hp * al))
         arcp = arc1 if arc2 is None or arc1 < arc2 else arc2
-        Kr = up(lnK.exp())
+        Kr = up(la.exp(lnK))
         g = up(Kr * Qa.sqrt() / ((n0 - 1) * sstar) + arcp)
         gN = g if g > gN else gN
         KN = Kr if Kr > KN else KN

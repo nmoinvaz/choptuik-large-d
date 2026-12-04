@@ -71,17 +71,17 @@ class GeoLC:
                  rA="0", rW="0", atoms=None):
         self.K = K
         self.L0 = arb(L0)
-        self.n0 = self.L0.exp()
+        self.n0 = la.exp(self.L0)
         self.kappa, self.kappa1, self.delta, self.xF = arb(kappa), arb(kappa1), arb(delta), arb(xF)
         self.r1, self.xa = arb(r1), arb(xa)
         self.gamma0 = arb("0.3")
         self.XF = 1 + self.xF
         self.alpha = PI / 4 + self.kappa / 2
-        self.sk = self.kappa.sin()
-        self.salpha = self.alpha.sin() / self.alpha
+        self.sk = la.sin(self.kappa)
+        self.salpha = la.sin(self.alpha) / self.alpha
         self.phid = (self.delta / 2).asin()
         n = self.n0
-        self.Rout = (self.kappa1 * n / (self.kappa.cos() * n.log())).sqrt()
+        self.Rout = (self.kappa1 * n / (la.cos(self.kappa) * la.log(n))).sqrt()
         self.outer = "full"
         self.rho_max = up((1 + self.Rout) ** 2 / n)
         d2 = self.d2 = self.delta / 2
@@ -188,7 +188,7 @@ def kernel_lc(geo, k, nsub=1500):
     qF = up(1 + 2 * geo.sk / geo.xF ** 2 + 1 / geo.xF ** 4)
     NF = lo((1 - 1 / n0) / (geo.rho_max * qF))
     lnKF = up(HF * HF / (4 * NF * geo.salpha ** 2))
-    KF = up(lnKF.exp())
+    KF = up(la.exp(lnKF))
     gF = up(KF * qF.sqrt() * geo.rho_max * nf / sstar + KF * (PI / (NF * geo.salpha ** 2)).sqrt())
     D = geo.D
     cN, cd, cg = D["Neta"]["coef"], D["det-1"]["coef"], D["Gamma"]["coef"]
@@ -221,12 +221,12 @@ def kernel_lc(geo, k, nsub=1500):
             if Np > 0:
                 opt2 = up(Hp * Hp / (4 * Np * sa * sa))
                 lnK = opt1 if opt1 < opt2 else opt2
-                arc2 = up(opt2.exp() * (PI / (Np * sa * sa)).sqrt())
+                arc2 = up(la.exp(opt2) * (PI / (Np * sa * sa)).sqrt())
             else:
                 lnK, arc2 = opt1, None
-            arc1 = up(al * opt1.exp())
+            arc1 = up(al * la.exp(opt1))
             arcp = arc1 if arc2 is None or arc1 < arc2 else arc2
-            Kr = up(lnK.exp())
+            Kr = up(la.exp(lnK))
             g = up(Kr * Qa.sqrt() / ((n0 - 1) * sstar) + arcp)
             if float(b) <= float(geo.r1) + 1e-15:
                 reg = "N0"

@@ -103,7 +103,8 @@ EXEMPT = {
 
 
 BALL_FNS = ("sin", "cos", "exp", "log")
-GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_adjoint.py", "b7_ift.py")
+GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_adjoint.py", "b7_ift.py", "b8_bounds.py", "b8m_bounds.py",
+           "b8m_h8.py", "b8m_lc.py")
 
 
 def _ball(feeds):
@@ -186,12 +187,9 @@ EXEMPT.update({
 # .sin, .cos, .exp and .log of a ball in these scripts are routed through la.py (#1164); what is exempt is what la.py has no
 # replacement for
 _funcs("b5_bounds.py", _ball("b5_bounds_k0.3_Z0.0085.json (B5(1))"), {"run": ["ball ** x"]})
-_funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
-_funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"),
-       {"__init__": [".asin", ".cos", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
-_funcs("b8m_h8.py", _ball("the (H8)(ii) constants"), {"eta_part": [".exp"], "nsc": [".exp"]})
-_funcs("b8m_lc.py", _ball("b8m_lc_K4.log and .out (LC)"),
-       {"__init__": [".asin", ".cos", ".exp", ".log", ".sin"], "kernel_lc": [".exp"]})
+_funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin"]})
+_funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"), {"__init__": [".asin"]})
+_funcs("b8m_lc.py", _ball("b8m_lc_K4.log and .out (LC)"), {"__init__": [".asin"]})
 _funcs("entire_cert_omega.py", _ball("entire_cert_omega_real.json"),
        {"G": [".exp"], "c": [".exp"], "q1_hermite": [".exp"], "torus_bound": [".exp"], "ht_rule": [".gamma"],
         "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".exp", ".gamma", "ball ** x"]})
