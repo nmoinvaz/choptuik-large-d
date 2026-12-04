@@ -78,6 +78,10 @@ def _multidouble():
         import multidouble as mod
     if not hasattr(mod, "dd_dot"):
         raise ImportError(f"multidouble at {mod.__file__} has no dd_dot (an older package); set MULTIDOUBLE_SITE")
+    if not hasattr(mod, "_dd_dot"):
+        # the package at hp/pyproject.toml's commit (6.4.0) exports only the checked dd_dot; its Rust function is the
+        # unchecked one the triangular solves call (issue #424)
+        mod._dd_dot = getattr(getattr(mod, "_md", None), "dd_dot", mod.dd_dot)
     return mod
 
 

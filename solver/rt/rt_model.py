@@ -24,6 +24,19 @@ at the K points next to xi = -1 (j = N - 1 .. N - K) are replaced by the Taylor 
 residuals at xi = -1 (order 0 is the row at xi = -1 itself), computed from the fields' Taylor coefficients there by
 truncated series products. An analytic solution satisfies them; a branch with Re lambda < K violates the order
 ceil(Re lambda) row. The residual stays exactly quadratic. Row n is scaled so that its largest entry is N^2.
+
+Centre rows (issue #424, `centre=Kc`, default 0 = the collocation above). At xi = 0 every 1/xi of the rows acts on an
+odd combination ((omega_2^+ + omega_2^-), (omega_4^+ + omega_4^-), omega_1), so the collocated division is exact for
+polynomials; the centre's Frobenius exponents are -2 (odd part of omega_2), -(D - 2) (odd part of omega_4) and the two
+roots of mu r^2 + (mu + i k + <omega_2^- - omega_3^->) r - <omega_2^-> (D - 3)(D - 2) = 0 (omega_1 with the odd part of
+omega_3), with the means at xi = 0 (rt_centre.py, sympy). With Kc > 0 the collocated rows of Omega_{2,3,4}^+ / xi at
+the 2 Kc points nearest xi = 0 (Kc on each side, j = (N + 1)/2 - Kc .. (N - 1)/2 + Kc) are replaced by the Taylor
+coefficients of orders 0..2 Kc - 1 of the same rows at xi = 0, and the rows of (1 + P) Omega_1^+ / xi at the Kc points
+of xi > 0 nearest 0 by its (odd) Taylor coefficients of orders 1, 3, .., 2 Kc - 1. They are computed from the fields'
+Taylor coefficients at xi = 0 (orders 0..2 Kc, the rows of Dx^n / n! interpolated to xi = 0) by truncated series
+products, the division by xi done exactly as a shift of the series. The residual stays exactly quadratic. Row n is
+scaled so that its largest field coefficient (order n + 1) has largest entry N, the size of a collocated derivative
+near the centre.
 """
 import numpy as np
 
@@ -90,8 +103,51 @@ def horizon_series(m2, m3, m4, p2, p4, a1, mu, D, cm, Dp, tm=1.0):
     return [-np.cumsum(O, axis=-1) for O in (O2, O3, O4)]
 
 
+def xshift(a):
+    """xi a for a series in xi (last axis), truncated at the same length."""
+    out = a * 0
+    out[..., 1:] = a[..., :-1]
+    return out
+
+
+def centre_series(w1, m2, m3, m4, mu, D, cm, Dt, cmut=1.0):
+    """Taylor coefficients at xi = 0 of (1 + P) Omega_1^+ / xi and Omega_{2,3,4}^+ / xi (issue #424), from those of the
+    fields at xi = 0 (last axis, orders 0..T): w1 = omega_1 (odd), m_i = omega_i^- (the unknowns); omega_i^+ = -P m_i
+    has the coefficients -(-1)^n m_{i,n}. Dt(S, anti) is d_t on the coefficients. The formulas are rt_model.RT.omegas
+    with products as series products and D^+ = d_t + mu (1 + xi) d_xi, whose order n needs order n + 1; Omega_i^+ is
+    formed to order T and divided by xi exactly (its order 0 vanishes for every state: the 1/xi terms act on odd
+    combinations). Returns four arrays of orders 0..T - 1; rows of the odd (1 + P) Omega_1^+ / xi are its odd orders.
+    cmut scales the coefficient 2 (D - 1) of Omega_2 (the planted check's control)."""
+    T1 = m2.shape[-1]
+    sgn = np.array([(-1.0) ** n for n in range(T1)])
+    nn = np.arange(T1)
+
+    def Dp(S, anti=False):
+        """D^+ S to order T - 1 (order T, which needs S_{T+1}, is left 0: xshift drops it)."""
+        out = Dt(S, anti) + mu * nn * S
+        out[..., :-1] = out[..., :-1] + mu * nn[1:] * S[..., 1:]
+        out[..., -1] = out[..., -1] * 0
+        return out
+
+    if isinstance(sgn[0], float) and m2.dtype == object:
+        sgn = np.array([type(m2.flat[0])(int(v)) for v in sgn], dtype=object)
+    p2, p3, p4 = -sgn * m2, -sgn * m3, -sgn * m4
+    X, S = xshift, smul
+    O1 = (X(Dp(w1) + mu * w1) + mu * (D - 2) * w1
+          + X((D - 3) * (S(w1, w1) + S(p2, p2) + S(m2, m2) - 2 * S(m2, p2 + w1)) - 2 * (D - 1) * S(w1, p2)
+              + 4 * S(p3, w1 + p2 - m2) - 4 * S(p4, p4)) / 4)
+    O2 = (X(Dp(m2) + mu * m2) + mu * ((D - 3) * w1 + p2 + m2)
+          + X((D - 3) * (S(w1, w1) + S(p2, p2) + S(m2, m2) - 2 * S(w1, p2 + m2)) - 2 * (D - 1) * cmut * S(p2, m2)) / 4)
+    O3 = (X(Dp(m3) + mu * m3) - mu / 2 * (D - 3) * (D - 2) * cm * w1
+          + X((D - 2) * ((D - 3) * (S(p2 + m2, w1) - S(w1, w1) / 2 - S(p2 - m2, p2 - m2) / 2) - 2 * S(p4, m4))) / 4)
+    O4 = (X(Dp(m4, True) + mu * m4) + mu / 2 * (D - 2) * (p4 + m4)
+          - X((D - 2) * (S(p4, m2) + S(m4, p2))) / 2)
+    E1 = (1 + sgn) * O1                                  # (1 + P) Omega_1^+
+    return [E[..., 1:] for E in (E1, O2, O3, O4)]       # / xi: order 0 of each vanishes
+
+
 class RT:
-    def __init__(self, D, Nt, N, coef_mut=1.0, horizon=0, taylor_mut=1.0):
+    def __init__(self, D, Nt, N, coef_mut=1.0, horizon=0, taylor_mut=1.0, centre=0, centre_mut=1.0):
         assert Nt % 2 == 0 and N % 2 == 1
         self.D, self.Nt, self.N = float(D), Nt, N
         self.coef_mut = coef_mut           # the --mutate=coef control: one coefficient of Omega_3 scaled
@@ -116,6 +172,10 @@ class RT:
         self.taylor_mut = taylor_mut
         if self.K:
             self._horizon_setup()
+        self.Kc = int(centre)
+        self.centre_mut = centre_mut
+        if self.Kc:
+            self._centre_setup()
 
     def _horizon_setup(self):
         """TR[n] . f = f^(n)(-1) / n! for Lobatto values f (row N of Dx^n over n!), and the row scales. The rows are
@@ -148,6 +208,41 @@ class RT:
         Dp = lambda S, anti=False: self.dt(S, anti) + mu * nn * S
         return horizon_series(T(w2), T(w3), T(w4), T(-self.P(w2)), T(-self.P(w4)), T(w1), mu, self.D,
                               self.coef_mut, Dp, self.taylor_mut)
+
+    def _centre_setup(self):
+        """TC[n] . f = f^(n)(0) / n! for Lobatto values f (the barycentric row to xi = 0 times Dx^n, over n!), n = 0..2 Kc,
+        computed at 200 bits (mpmath) and rounded; the replaced points and the row scales (issue #424)."""
+        import mpmath
+        Kc, N = self.Kc, self.N
+        assert 1 <= Kc and 2 * Kc < (N + 1) // 2, "centre rows: 1 <= Kc and 2 Kc < (N + 1) / 2"
+        with mpmath.workprec(200):
+            x = [mpmath.cos(mpmath.pi * j / N) for j in range(N + 1)]
+            c = [(2 if j in (0, N) else 1) * (-1) ** j for j in range(N + 1)]
+            Dm = [[mpmath.mpf(c[i]) / c[j] / (x[i] - x[j]) if i != j else 0 for j in range(N + 1)] for i in range(N + 1)]
+            for i in range(N + 1):
+                Dm[i][i] = -mpmath.fsum(Dm[i][j] for j in range(N + 1) if j != i)
+            w = [mpmath.mpf((-1) ** j) * (mpmath.mpf(1) / 2 if j in (0, N) else 1) for j in range(N + 1)]
+            r = [w[j] / (0 - x[j]) for j in range(N + 1)]
+            sr = mpmath.fsum(r)
+            r = [v / sr for v in r]
+            rows = [[float(v) for v in r]]
+            for n in range(1, 2 * Kc + 1):
+                r = [mpmath.fsum(r[i] * Dm[i][j] for i in range(N + 1)) / n for j in range(N + 1)]
+                rows.append([float(v) for v in r])
+        self.TC = np.array(rows)
+        # row n (order n of the equations) is led by the field coefficients of order n + 1
+        self.cscale = np.array([float(N) / np.abs(self.TC[n + 1]).max() for n in range(2 * Kc)])
+        h = (N + 1) // 2                                  # xi_{h - 1} > 0 > xi_h are the points nearest 0
+        self.crows = np.arange(h - Kc, h + Kc)            # orders 0..2 Kc - 1 of Omega_{2,3,4}^+ / xi
+        self.crows1 = np.arange(h - Kc, h)                # (1 + P) Omega_1^+ / xi on xi > 0: orders 1, 3, ..
+        self.corders1 = np.arange(1, 2 * Kc, 2)
+
+    def centre_rows(self, z):
+        """The Taylor coefficients at xi = 0 (orders 0..2 Kc - 1) of (1 + P) Omega_1^+ / xi and Omega_{2,3,4}^+ / xi,
+        each (B, Nt, 2 Kc)."""
+        w1, w2, w3, w4, mu = self.unpack(z)
+        T = lambda f: f @ self.TC.T
+        return centre_series(T(w1), T(w2), T(w3), T(w4), mu, self.D, self.coef_mut, self.dt, self.centre_mut)
 
     # ---------------------------------------------------------------- layout
     def unpack(self, z):
@@ -217,6 +312,13 @@ class RT:
             for E, R in zip((E2, E3, E4), self.horizon_rows(z)):
                 for n, j in enumerate(self.hrows, start=1):
                     E[:, :, j] = self.tscale[n] * R[:, :, n]
+        if self.Kc:
+            C1, C2, C3, C4 = self.centre_rows(z)
+            for E, R in zip((E2, E3, E4), (C2, C3, C4)):
+                for n, j in enumerate(self.crows):
+                    E[:, :, j] = self.cscale[n] * R[:, :, n]
+            for n, j in zip(self.corders1, self.crows1):
+                E1[:, :, list(self.pos).index(j)] = self.cscale[n] * C1[:, :, n]
         F = np.concatenate([E1.reshape(B, -1), E2.reshape(B, -1), E3.reshape(B, -1),
                             E4.reshape(B, -1), ph[:, None]], axis=1)
         if forcing is not None:

@@ -42,6 +42,11 @@ exclude a singular branch s^lambda with Re lambda < K). The default 0 is the col
 and records carry `horizon`. --mutate=norows runs the same command with the rows dropped (K = 0), the control that
 must bring back the collocation's miss. --resample_mp resamples the start in xi exactly in arb (rt_mp.resample_xi_m)
 instead of in f64, whose rounding of about 1e-17 the horizon rows amplify to a residual of about 1e-11.
+
+Issue #424 adds --centre Kc: the discretization with centre rows (rt_model.py), the Taylor coefficients at xi = 0 of
+the rows, orders 0..2 Kc - 1, in place of the collocated rows at the 2 Kc points nearest xi = 0 (Kc for (1 + P)
+Omega_1^+ / xi). The default 0 is the collocation. --mutate=nocentre runs the same command with the centre rows dropped
+(Kc = 0), the control that must bring back the collocation's miss. States and records carry `centre`.
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -125,6 +130,9 @@ def main():
     ap.add_argument("--horizon", type=int, default=0,
                     help="issue #163: K > 0 replaces the collocated rows of Omega_2,3,4 at the K points next to xi = -1 "
                     "by the Taylor coefficients of orders 1..K at xi = -1 (rt_model.py); --mutate=norows drops them")
+    ap.add_argument("--centre", type=int, default=0,
+                    help="issue #424: Kc > 0 replaces the collocated rows at the 2 Kc points nearest xi = 0 by the "
+                    "Taylor coefficients of orders 0..2 Kc - 1 at xi = 0 (rt_model.py); --mutate=nocentre drops them")
     ap.add_argument("--solver", default="f64", choices=["f64", "mp"])
     ap.add_argument("--mp", type=int, default=0, help="bits of the arb residual (f64 solver: final solves only, 0: none;"
                     " mp solver: every solve, default 192)")
@@ -156,7 +164,8 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     coef = 1.0 + 1e-3 if a.mutate == "coef" else 1.0
     HK = 0 if a.mutate == "norows" else a.horizon          # --mutate=norows drops the horizon rows
-    tag = a.tag + (f"_mut{a.mutate}" if a.mutate in ("coef", "norows") else "")
+    KC = 0 if a.mutate == "nocentre" else a.centre          # --mutate=nocentre drops the centre rows (issue #424)
+    tag = a.tag + (f"_mut{a.mutate}" if a.mutate in ("coef", "norows", "nocentre") else "")
     log = open(os.path.join(a.out, f"{tag}.log"), "a")
     rec = open(os.path.join(a.out, f"{tag}.jsonl"), "a")
 
@@ -175,14 +184,14 @@ def main():
         f = os.path.join(a.out, f"{tag}_D{D:.4f}_{rt.Nt}x{rt.N}.npz")
         if z.dtype == object:
             zh, zl = mps.to_dd(z)
-            np.savez(f, z=zh, zh=zh, zl=zl, D=D, Nt=rt.Nt, N=rt.N, horizon=rt.K)
+            np.savez(f, z=zh, zh=zh, zl=zl, D=D, Nt=rt.Nt, N=rt.N, horizon=rt.K, centre=rt.Kc)
         else:
-            np.savez(f, z=z, D=D, Nt=rt.Nt, N=rt.N, horizon=rt.K)
+            np.savez(f, z=z, D=D, Nt=rt.Nt, N=rt.N, horizon=rt.K, centre=rt.Kc)
 
     def solve_mp(rt, z, D, label):
         """rt_mpsolve.newton_mp at D on rt's grid from z (f64 or arb). Returns (z_arb, ok, record)."""
         t0 = time.time()
-        rm = RTmp(D, rt.Nt, rt.N, prec=a.mp, coef_mut=coef, horizon=HK)
+        rm = RTmp(D, rt.Nt, rt.N, prec=a.mp, coef_mut=coef, horizon=HK, centre=KC)
         zf = mps.to_f64(z) if z.dtype == object else z
         J = rt.jacobian(zf)
         t_jac = time.time() - t0
@@ -208,7 +217,7 @@ def main():
                  t_refresh=round(info["t_refresh"], 1), t_newton=round(sum(info["secs"]), 1),
                  secs=round(time.time() - t0, 1), label=label, mutate=a.mutate, step_secs=info["secs"],
                  t_prod=info["t_prod"], t_prec=info["t_prec"], pred_order=a.pred_order, rss_peak_gb=rss_peak_gb(),
-                 newton_tol=a.newton_tol, horizon=rt.K)
+                 newton_tol=a.newton_tol, horizon=rt.K, centre=rt.Kc)
         rec.write(json.dumps(r) + "\n")
         rec.flush()
         say(f"  {label} D {D:.6f} grid {rt.Nt}x{rt.N} L {rt.L}: {len(info['res']) - 1} Newton steps, max|F| "
@@ -228,7 +237,7 @@ def main():
         if a.mp and label in ("start", "end"):
             # the residual in arb (rt_mp.py), f64 Jacobian: removes f64's rounding along the weak direction
             from rt_mp import RTmp, newton_mixed, to_f64
-            rm = RTmp(D, rt.Nt, rt.N, prec=a.mp, coef_mut=coef, horizon=HK)
+            rm = RTmp(D, rt.Nt, rt.N, prec=a.mp, coef_mut=coef, horizon=HK, centre=KC)
             zm, ok, mp_hist = newton_mixed(rm, z, tol=1e-28, it_max=40, log=lambda s: None)
             dm0, dm1 = rm.delta_m(zm)
             d0, d1 = float(dm0.mid()), float(dm1.mid())
@@ -267,8 +276,8 @@ def main():
         D0 = a.D_start if a.D_start is not None else Ds
         src = RT(Ds, Nts, Ns)
         say(f"== {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC  start {a.start} (D {Ds}, {Nts}x{Ns}) "
-            f"D_start {D0} grids {grids} solver {a.solver} prec {a.mp} mutate {a.mutate} horizon {HK}")
-        rt = RT(D0, *grids[0], coef_mut=coef, horizon=HK)
+            f"D_start {D0} grids {grids} solver {a.solver} prec {a.mp} mutate {a.mutate} horizon {HK} centre {KC}")
+        rt = RT(D0, *grids[0], coef_mut=coef, horizon=HK, centre=KC)
         z = zh if (Nts, Ns) == grids[0] else src.resample_to(zh, rt)
         zlo = zl if (Nts, Ns) == grids[0] else src.resample_to(zl, rt)
         if a.solver == "mp":
@@ -285,14 +294,14 @@ def main():
         D0 = g.D
         say(f"== {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC  profile {a.profile} D {D0} grids {grids} "
             f"mutate {a.mutate}  map: lam {g.lam:.15f} mu {g.mu:.15f} {g.check}")
-        rt = RT(D0, *grids[0], coef_mut=coef, horizon=HK)
+        rt = RT(D0, *grids[0], coef_mut=coef, horizon=HK, centre=KC)
         z, err, s = g.to_rt_phased(rt)
         say(f"  mapped initial guess: inversion error {err:.1e}, t shift {s:.4f}, max|F(z0)| "
             f"{np.abs(rt.residual(z)[0]).max():.2e}")
     states = {}
     for i, gr in enumerate(grids):
         if i > 0:
-            new = RT(D0, *gr, coef_mut=coef, horizon=HK)
+            new = RT(D0, *gr, coef_mut=coef, horizon=HK, centre=KC)
             zf = mps.to_f64(z) if z.dtype == object else z
             z = rt.resample_to(zf, new)
             rt = new
@@ -313,7 +322,7 @@ def main():
 
     # ------------------------------------------------ continuation in D
     cg = tuple(int(v) for v in a.cont_grid.split("x")) if a.cont_grid else grids[0]
-    rtc = RT(D0, *cg, coef_mut=coef, horizon=HK)
+    rtc = RT(D0, *cg, coef_mut=coef, horizon=HK, centre=KC)
     if cg in states:
         zc = states[cg]
     else:
@@ -334,7 +343,7 @@ def main():
     for Dn in Ds_:
         off = a.extras_off_path and Dn in extras
         zg = predict(hist, Dn, a.pred_order)
-        rtn = RT(Dn, *cg, coef_mut=coef, horizon=HK)
+        rtn = RT(Dn, *cg, coef_mut=coef, horizon=HK, centre=KC)
         zn, ok, r = solve(rtn, zg, Dn, "extra" if off else "cont")
         if not ok:
             say("  continuation step failed; stopping")
@@ -353,7 +362,7 @@ def main():
         for gr in grids:
             if gr == cg:
                 continue
-            new = RT(D, *gr, coef_mut=coef, horizon=HK)
+            new = RT(D, *gr, coef_mut=coef, horizon=HK, centre=KC)
             zz, ok, r = solve(new, rtc.resample_to(mps.to_f64(zc), new), D, "end")
             save(zz, D, new)
             if checks is None or any(abs(D - c) < 1e-9 for c in checks):
@@ -365,7 +374,7 @@ def main():
             if gr == cg:
                 zz, ok, r = solve(rtc, zc, D, "end")
             else:
-                new = RT(D, *gr, coef_mut=coef, horizon=HK)
+                new = RT(D, *gr, coef_mut=coef, horizon=HK, centre=KC)
                 zz, ok, r = solve(new, rtc.resample_to(zc, new), D, "end")
                 save(zz, D, new)
         check(r, f"D = {D}")
