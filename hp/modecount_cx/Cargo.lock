@@ -85,9 +85,9 @@ dependencies = [
 
 [[package]]
 name = "multidouble"
-version = "6.4.0"
+version = "6.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a4ff56cc79b7f5aa7435f995f3733ed4984c0f81353cf6f89b20f733751e9374"
+checksum = "476cb6f9e51955081d855cd661a6a8dab022de1aad5a9d8541b89bd37329357d"
 dependencies = [
  "rayon",
 ]
