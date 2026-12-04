@@ -7,9 +7,9 @@ name = "hpkernel"
 version = "0.1.0"
 requires-python = ">=3.9"
 # multidouble: its Python package (the double-double helpers, dd_matvec and qd_axpy the driver and the checks use), from
-# the repository at release 5.1.0's commit (tag 5.1.0; the package is not on PyPI); hp/Cargo.toml takes the same release
+# the repository at release 6.8.0's commit (tag 6.8.0; the package is not on PyPI); hp/Cargo.toml takes the same release
 # from crates.io
-dependencies = ["numpy", "multidouble @ git+https://github.com/nmoinvaz/multidouble@372709037a16909a23686d0f53b80f43eb550147#subdirectory=python"]
+dependencies = ["numpy", "multidouble @ git+https://github.com/nmoinvaz/multidouble@6462310b5ac4b4ac6e27468b0411a3dba4378297#subdirectory=python"]
 
 [tool.maturin]
 python-source = "python"

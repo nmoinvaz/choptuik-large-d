@@ -39,10 +39,12 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   (`highm_check.py ref` and `scaled`, against a build of the previous version on the same machine; a build on a new
   machine is checked against the stored reference files of the raw-data repository at the resolutions whose plan is
   stored, `ref --compare=<T81/ref_main.json or T45-win/scratch/t45/diag/ref_new.json> --Ms=48,64,80` and
-  `scaled --compare=<T81/scaled_main.json>`, and for the jets `jets --compare=<anm-mac/jets_inputs/jets_inputs.json>`,
-  which runs on the plans and inputs stored with the reference because M 32's input is the M 48 state resampled by
-  numpy, whose rounding differs on Windows (its control `--mutate=kappa` must fail; the NEON build and the AVX-512 build
-  of T112 pass it bit for bit); the other M use a computed plan whose libm `pow` differs between macOS and Windows,
+  `scaled --compare=<T81/scaled_main.json>`, and for the jets `jets --compare=<I1169-dh170/jets_md680/jets_md680.json>`
+  (made with multidouble 6.8.0; the qd jets of 6.8.0 differ from `anm-mac/jets_inputs/jets_inputs.json`, made with
+  6.4.0, in 8 of its 28 hashes, and its README sizes the change), which runs on the plans and inputs stored with the
+  reference because M 32's input is the M 48 state resampled by numpy, whose rounding differs on Windows (its control
+  `--mutate=kappa` must fail; with the 6.4.0 file the NEON build and the AVX-512 build of T112 pass it bit for bit on
+  6.4.0); the other M use a computed plan whose libm `pow` differs between macOS and Windows,
   notes/HIGH_M.md 9.5 and 9.7). hp's Python driver takes its double-double helpers (`dd_add`, `dd_scale`, `dd_axpy`,
   ...) from multidouble's Python package, which `hp/build.sh` installs from the repository at the commit
   `hp/pyproject.toml` names (it builds with maturin, so it needs Rust and access to GitHub); `hpkernel.dd_op` and
@@ -91,9 +93,9 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   `la.polyfit`, `la.dd_solve`, `la.dd_inv` or `la.eigh` (multidouble 6.7.0's double-double, rounded once to float64), not
   `np.linalg.lstsq`, `np.polyfit` or an SVD: a float64 fit at cond 1e14 and above is off by order 1 (`hp/dd_fits.py` was). They
   refuse (`IllConditioned`) what double-double cannot keep, and the powers of a design matrix come from `la.fpow_columns`. The
-  package is `requirements-dd.txt` (builds with Rust); `hp/pyproject.toml` still pins an older multidouble, so install it in a
-  venv of its own beside hp's. `python3 solver/proof/fit_audit.py script.py` runs a script with numpy's fits instrumented and
-  prints each one's condition number and float64 error; `check_la_sites.py` keeps the scripts of `QUOTED_FITS` free of raw fits.
+  package is `requirements-dd.txt` (builds with Rust); `hp/pyproject.toml` names the same commit, so hp's venv serves both.
+  `python3 solver/proof/fit_audit.py script.py` runs a script with numpy's fits instrumented and prints each one's condition
+  number and float64 error; `check_la_sites.py` keeps the scripts of `QUOTED_FITS` free of raw fits.
 - **python-flint pitfall (0.9.0):** `arb(0, r)**k` returns NaN for a ball that contains 0 with r > 0 and k = 2 or 3,
   while `x*x` is correct. Write powers of balls that may contain 0 as products. (`solver/proof/` is unaffected: its
   powers are of exact positive balls. Found by the BootLoops review, notes/BOOTLOOPS.md.)
