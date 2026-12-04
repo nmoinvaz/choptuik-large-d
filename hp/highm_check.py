@@ -382,7 +382,8 @@ def lu(opts):
     inputs = np.load(fin[:-5] + "_inputs.npz")
     want = json.load(open(opts["compare"])) if "compare" in opts else {}
     keep = {str(M): {} for M in Ms}
-    allh = {str(M): lu_hashes(M, threads, mutate, plans[str(M)], (inputs[f"zh_{M}"], inputs[f"zl_{M}"]), keep[str(M)], skip)
+    allh = {str(M): lu_hashes(M, threads, mutate, plans[str(M)], (inputs[f"zh_{M}"], inputs[f"zl_{M}"]),
+                              keep[str(M)] if "arrays" in opts else None, skip)
             for M in Ms}
     if "arrays" in opts:
         np.savez(opts["arrays"], **{f"{M}/{k}/{i}": p for M, kp in keep.items() for k, parts in kp.items()
