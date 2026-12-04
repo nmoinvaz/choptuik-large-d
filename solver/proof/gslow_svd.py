@@ -27,13 +27,18 @@ Labels. Slow rows: p(mu) = D_mu/xi at xi_a (mu odd, |mu| <= M) and c(nu) = C_nu 
 (the free part u of psi(xi1)): S(mu) = psi_S,mu and C(nu) = psi_C,nu. The frequency w enters only T_a's fast rows, so
 G_slow does not depend on it: the script passes the stored zero's w (fixed_point_M.ZEROS[M], or --x=A,wf,..).
 
-Acceptance (written before the first real run; issue #370):
+Acceptance (1 to 3 written before the first real run, the layout part of 1 before its first run; issue #370):
   1. Planted first. It always runs first, at the B's M (alone with --planted, at --M). A matrix P = U diag(s) V^H of
      size n with known singular values s (log-spaced from 1e2 down to 1e-3), U and V unitary to 60 digits, the smallest
      pair planted on one slow row, p(+M), and one u-component, C(-(M+1)), is embedded in an nd x nd B (each slow row of
      the u-columns divided by the factor that slow_fast applies to it, found by running slow_fast on an all-ones B;
      random entries elsewhere; exact entries, radius 0), written with lemma6_jump_M.enc in the --save-B format, and
      run through the same path as a real B (load_B, slow_fast, midpoint, SVD, inverse, labels).
+     It also compares labels() and slow_fast's split with the state layout of lemma6_usys_M.SysXiM.pack (a state of
+     tagged values [D odd asc, S odd asc, C even asc]), which the planted B's construction cannot check, because it
+     reads its labels back through the same labels(): the slow rows are the D and C slots, the u-columns the S and C
+     slots, every label is its slot's field and harmonic, and slow_fast's row factor is 1/xi_a on p rows and 1 on c
+     rows. --mutate=labels (labels() takes the odd harmonics in descending order, in every use) must fail it.
      Why radius 0: FLINT's acb_mat_mul rounds a product's midpoint to about 4e-8 times its inputs' radius (n >= 9
      here; a 2 x 2 product is exact). The first planted run, before any real run, had radius 1e-6 on every entry of B,
      and that drift (3.9e-14) moved s_min = 1e-3 by 2.4e-11 relative, so this check failed for a reason outside this
@@ -48,9 +53,9 @@ Acceptance (written before the first real run; issue #370):
      (G_mid - (1 - 1e-4) s_min u v^H), which must make this check fail.
   3. The script exits non-zero when a check fails: 1 the planted check, 2 the bound check, 3 a malformed input.
 
-    python3 gslow_svd.py --planted [--M=5] [--mutate=plant] [--plant-rad=0]
+    python3 gslow_svd.py --planted [--M=5] [--mutate=plant|labels] [--plant-rad=0]
     python3 gslow_svd.py --B=<B.json> [--bound=1.28e3] [--x=A,wf,..] [--top=3] [--attribute] [--json=out.json]
-                         [--mutate=plant|gs]
+                         [--mutate=plant|gs|labels]
 
 Reference: H. Weyl, Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller Differentialgleichungen,
 Math. Ann. 71 (1912) 441-479, doi:10.1007/BF01456804 (Weyl's inequality).
@@ -78,12 +83,15 @@ PLANT_TOL = mp.mpf("1e-12")
 PLANT_W = 0.999         # weight of the planted row and column in the smallest singular pair
 PLANT_MOVE = mp.mpf("1e-6")
 GS_FACTOR = mp.mpf("1e-4")
+LABEL_MUTATION = False  # --mutate=labels: labels() takes the odd harmonics in descending order, in every use
 
 
 def labels(M, ucols, slow_rows):
     """(field, harmonic) of each slow row and each u-column, from slow_fast's indices into the state
     [D_mu, S_mu, C_nu]"""
     odd, even = UM.harmonics(M)
+    if LABEL_MUTATION:
+        odd = odd[::-1]
     no = len(odd)
 
     def lab(i, names):
@@ -267,6 +275,23 @@ def analyse(M, Gs, ucols, slow_rows, top, mutate=None, quiet=False):
     return out
 
 
+def layout_check(M, ucols, slow_rows, d, xia):
+    """labels() and slow_fast's split against the state layout of lemma6_usys_M.SysXiM (its pack, read through none of
+    this file's code): the slow rows are the D and C slots, the u-columns the S and C slots, each label is its slot's
+    field and harmonic, and the factor slow_fast applies to a slow row is 1/xi_a on a p row and 1 on a c row"""
+    sysm = UM.SysXiM(M)
+    odd, even = sysm.odd, sysm.even
+    Y = sysm.pack({m: ("D", m) for m in odd}, {m: ("S", m) for m in odd}, {k: ("C", k) for k in even}, 0)
+    row_name = {"D": "p", "S": "v", "C": "c"}
+    split_ok = (list(slow_rows) == [i for i in range(sysm.nd) if Y[i][0] in "DC"]
+                and list(ucols) == [j for j in range(sysm.nd) if Y[j][0] in "SC"])
+    rowl, coll = labels(M, ucols, slow_rows)
+    lab_ok = (rowl == [(row_name[Y[i][0]], Y[i][1]) for i in slow_rows] and coll == [Y[j] for j in ucols])
+    inv_xa = 1 / acb(arb(xia))
+    fac_ok = all(float(abs(d[a] - (inv_xa if rowl[a][0] == "p" else acb(1))).upper()) < 1e-80 for a in range(len(rowl)))
+    return split_ok, lab_ok, fac_ok
+
+
 def planted(M, mutate, keep=None, seed=370, plant_rad="0"):
     """acceptance 1: a planted G_slow through load_B and slow_fast; returns (reproduced?, a summary dict)"""
     mp.mp.dps = 60
@@ -280,6 +305,7 @@ def planted(M, mutate, keep=None, seed=370, plant_rad="0"):
     G1, _, ucols, slow_rows = L6J.slow_fast(M, ones, xia, w)
     d = [G1[i, 0] for i in range(n)]            # the factor slow_fast applies to slow row i
     rowl, coll = labels(M, ucols, slow_rows)
+    split_ok, lab_map_ok, fac_ok = layout_check(M, ucols, slow_rows, d, xia)
     i0, j0 = rowl.index(("p", M)), coll.index(("C", -(M + 1)))
     rng = np.random.default_rng(seed)
     s = [mp.mpf(10) ** (mp.mpf(2) - mp.mpf(5) * k / (n - 1)) for k in range(n)]
@@ -351,9 +377,15 @@ def planted(M, mutate, keep=None, seed=370, plant_rad="0"):
           f"{fmt(r['coll'][top_col])} weight {mp.nstr(pair['cols'][top_col], 12)}: {'OK' if ok_lab else 'FAIL'}")
     print(f"  largest |inverse| entry {mp.nstr(r['inv_max'], 12)} at {fmt(r['inv_at'][0])}, {fmt(r['inv_at'][1])}; "
           f"|value s_min - 1| = {mp.nstr(inv_err, 3)}: {'OK' if ok_inv else 'FAIL'}")
-    ok = ok_s and ok_lab and ok_inv
-    print("PLANTED CHECK " + ("PASSED" if ok else "FAILED") + (f"   [MUTATION {mutate}]" if mutate == "plant" else ""))
-    return ok, {"max_rel_err": mp.nstr(e, 6), "labels_ok": ok_lab, "inv_rel_err": mp.nstr(inv_err, 6), "ok": ok}
+    ok_layout = split_ok and lab_map_ok and fac_ok
+    print(f"  layout against lemma6_usys_M.SysXiM.pack [D, S, C]: slow rows = D and C slots, u-columns = S and C "
+          f"slots: {'OK' if split_ok else 'FAIL'}; labels = the slots' fields and harmonics: "
+          f"{'OK' if lab_map_ok else 'FAIL'}; slow_fast's row factors 1/xi_a (p), 1 (c): {'OK' if fac_ok else 'FAIL'}")
+    ok = ok_s and ok_lab and ok_inv and ok_layout
+    print("PLANTED CHECK " + ("PASSED" if ok else "FAILED")
+          + (f"   [MUTATION {mutate}]" if mutate in ("plant", "labels") else ""))
+    return ok, {"max_rel_err": mp.nstr(e, 6), "labels_ok": ok_lab, "inv_rel_err": mp.nstr(inv_err, 6),
+                "layout_ok": ok_layout, "ok": ok}
 
 
 def main():
@@ -369,9 +401,11 @@ def main():
     ap.add_argument("--plant-rad", default="0", help="radius of the planted B's entries (0; 1e-6 shows the drift)")
     ap.add_argument("--attribute", action="store_true",
                     help="inv() bounds with the radii of one group of rows or columns set to 0, or kept alone")
-    ap.add_argument("--mutate", choices=["plant", "gs"])
+    ap.add_argument("--mutate", choices=["plant", "gs", "labels"])
     a = ap.parse_args()
     mp.mp.dps = DPS
+    global LABEL_MUTATION
+    LABEL_MUTATION = a.mutate == "labels"
     if not a.planted and not a.B:
         ap.error("give --B=<file> or --planted")
     sb = None
