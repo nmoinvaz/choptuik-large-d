@@ -40,7 +40,7 @@ mutated on the code side and on the symbolic side): each must exit 1.
 exponents. For each state, the centre values and the roots r of B for k = 0..N_t / 2 (k = N_t / 2 is the periodic
 fields' Nyquist mode, whose discrete d_t is 0).
 
-planted (criteria written before the first run, here and in the README of the raw folder of #424):
+planted (criteria written before the first run, here and in raw `I424-sprite/README.md`):
   (a) At a manufactured analytic state (rt_horizon.manufactured: Chebyshev degree <= 9 in xi, harmonics <= 2 and 5/2,
       mu = 0.13, D = 50.007491, on 16 x 41), the unscaled centre rows (orders 0..2 Kc - 1; (1 + P) Omega_1^+ / xi at
       odd orders) of rt_model (f64) and rt_mp (arb, 192 bits) equal sympy's Taylor coefficients at xi = 0 of the rows of
