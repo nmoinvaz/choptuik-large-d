@@ -12,6 +12,7 @@ built from those, in fixed precision, so the results are the same bits on every 
 Provided (only what the certified paths call; see the step-2 criteria on the issue for the sites):
     sin(x), cos(x), sincos(x), exp(x)    arb ball -> arb ball
     cexp(z)                              acb ball -> acb ball
+    log(x), pow_pos(x, y)                a positive arb ball; x ** y for a positive ball x and a ball exponent y
     qr_mid, norms_mid, argsort_stable    float64 arrays
     perron_mid                           the Perron pair of a positive matrix
     acos_mid                             float -> float
@@ -38,6 +39,10 @@ is exact), and write x = m + delta with |delta| <= rho. Only exact-argument eval
   part exp(a) cos b and the imaginary part exp(a) sin b are the products of the independent ranges: the enclosure by `exp`
   of A and `sincos` of B is the interval product, exact for the rectangle up to the O(rho**2) of sincos; |exp'(z)| = exp(a).
 
+  log: x = m (1 + u) with |u| <= q = rho / m < 1/2, log x = log m + log(1 + u), and |log(1 + u)| <= q / (1 - q) (log(1 - q) >=
+  -q / (1 - q), log(1 + q) <= q), so the enclosure is log m + [-q / (1 - q), q / (1 - q)] with q rounded up. For a positive
+  ball x, x ** y = exp(y log x): `pow_pos` is `exp` (real y) or `cexp` (complex y) of the product of the balls y and log x.
+
 Self-test (`python3 detla.py --selftest`, exit 0 if every check passes and every mutation fails; `--record` rewrites
 `data/detla_vectors.json`, the hex bits of every helper on fixed inputs, which the self-test compares on each platform).
 """
@@ -51,8 +56,8 @@ from fractions import Fraction
 import numpy as np
 from flint import acb, acb_mat, arb, arb_mat, ctx
 
-__all__ = ["sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid", "argsort_stable", "perron_mid", "acos_mid",
-           "inv_mid", "solve_mid", "matmul_mid", "pow_mid"]
+__all__ = ["sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "qr_mid", "norms_mid",
+           "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid", "matmul_mid", "pow_mid"]
 
 WORKPREC = 212
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -125,6 +130,37 @@ def cexp(z):
     s, c = sincos(z.imag)
     e = exp(z.real)
     return acb(e * c, e * s)
+
+
+def log(x):
+    """log x of a positive arb ball x = m + delta, |delta| <= rho: log m + [-q/(1 - q), q/(1 - q)] with q = rho / m < 1/2, since
+    |log(1 + u)| <= q / (1 - q) for |u| <= q (log(1 - q) >= -q / (1 - q) and log(1 + q) <= q)"""
+    m, rho = _mid_rho(x)
+    if not m > 0:
+        raise ValueError("detla.log: a ball that does not lie in x > 0")
+    l0 = m.log()
+    if rho == 0:
+        return l0
+    q = (rho / m).upper()
+    if not q < arb("0.5"):
+        raise ValueError("detla.log: the ball is wider than half its midpoint")
+    t = arb(0) if _MUT == "no_log" else (q / (1 - q)).upper()
+    return l0 + arb(0, t)
+
+
+def pow_pos(x, y):
+    """x ** y = exp(y log x) for a positive ball x (arb, or acb with an exact zero imaginary part) and a ball exponent y (arb, acb,
+    int or float): an arb for a real y, an acb for a complex one. Only exact-argument log, sin, cos and exp are called."""
+    if isinstance(x, acb):
+        if x.imag != 0 or x.imag.rad() != 0:
+            raise ValueError("detla.pow_pos: the base must be a real ball")
+        x = x.real
+    if not isinstance(x, arb):
+        x = arb(x)
+    L = log(x)
+    if isinstance(y, acb):
+        return cexp(acb(y.real * L, y.imag * L))
+    return exp((y if isinstance(y, arb) else arb(y)) * L)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -334,6 +370,14 @@ def matmul_mid(a, b):
 # ---------------------------------------------------------------------------------------------------------------------
 # self-test
 
+def _raises(f, exc):
+    try:
+        f()
+    except exc:
+        return True
+    return False
+
+
 def _hexf(x):
     x = complex(x)
     return x.real.hex() if x.imag == 0 else (x.real.hex(), x.imag.hex())
@@ -365,6 +409,13 @@ def _vectors():
     z = [cexp(acb(arb(arb(c).mid(), arb(r)), arb(arb("0.456").mid(), arb(r)))) for c, r in balls]
     out["cexp"] = [[str(w.real.mid().man_exp()[0]), str(w.real.mid().man_exp()[1]), str(w.imag.mid().man_exp()[0]),
                     str(w.imag.mid().man_exp()[1])] for w in z]
+    pb = [(c, k) for c in (0.3, 1.7, 12.25, 0.001, 100.3) for k in (0.0, 1e-30, 1e-5, 1e-3, 1e-1)]
+    lg = [log(arb(arb(c).mid(), arb(c) * arb(k))) for c, k in pb]
+    out["log"] = [[str(w.mid().man_exp()[0]), str(w.mid().man_exp()[1]), str(w.rad().mid().man_exp()[0] if w.rad() != 0 else 0)] for w in lg]
+    pw = [pow_pos(arb(arb(c).mid(), arb(c) * arb(k)), acb(arb(arb("0.5").mid(), arb(k)), arb(arb("-1.484888354").mid(), arb(k))))
+          for c, k in pb]
+    out["pow_pos"] = [[str(w.real.mid().man_exp()[0]), str(w.real.mid().man_exp()[1]), str(w.imag.mid().man_exp()[0]),
+                       str(w.imag.mid().man_exp()[1])] for w in pw]
     Q, R = qr_mid(A); out["qr"] = [[_hexf(v) for v in Q.reshape(-1)], [_hexf(v) for v in R.reshape(-1)]]
     Q, R = qr_mid(Ac); out["qr_c"] = [[_hexf(v) for v in Q.reshape(-1)], [_hexf(v) for v in R.reshape(-1)]]
     out["norms"] = [_hexf(v) for v in norms_mid(Ac)]
@@ -420,6 +471,51 @@ def _count_outside(n_per, mutation=None):
                     for _ in range(n_per):
                         t = _mpf(x) + (2 * mp.mpf(rng.random()) - 1) * _mpf(arb(rs))
                         for ball, val in ((s_d, mp.sin(t)), (c_d, mp.cos(t)), (e_d, mp.exp(t))):
+                            tot += 1
+                            bad += not _inside(ball, val)
+    finally:
+        _MUT = None
+    return bad, tot
+
+
+def _log_bound_holds(mutation=None):
+    """|log(1 + u)| <= q / (1 - q) for |u| <= q < 1/2 at 10**4 points; mutation 'wrong_log' tests the bound q instead"""
+    import mpmath as mp
+    mp.mp.prec = 300
+    rng = random.Random(4)
+    for _ in range(10000):
+        q = mp.mpf(rng.random()) * mp.mpf("0.499")
+        u = (2 * mp.mpf(rng.random()) - 1) * q if rng.random() < 0.7 else (-q if rng.random() < 0.5 else q)
+        bound = q if mutation == "wrong_log" else q / (1 - q)
+        if abs(mp.log(1 + u)) > bound:
+            return False
+    return True
+
+
+def _count_outside_pow(n_per, mutation=None):
+    """points of random balls that fall outside log x, x ** y (y real) and x ** y (y complex), against mpmath at 1200 bits"""
+    import mpmath as mp
+    global _MUT
+    _MUT = mutation
+    mp.mp.prec = 1200
+    rng = random.Random(11)
+    bad = tot = 0
+    try:
+        for prec in (256, 320):
+            ctx.prec = prec
+            for c in ("0.001", "0.2", "0.5", "2", "12.5", "100.3"):
+                for k in ("1e-77", "1e-30", "1e-10", "1e-5", "1e-3", "1e-2", "1e-1"):
+                    x = arb(arb(c).mid(), arb(c) * arb(k))
+                    yr = arb(arb("-6.25").mid(), arb(k))
+                    yc = acb(arb(arb("0.5").mid(), arb(k)), arb(arb("-1.484888354").mid(), arb(k)))
+                    l_d, pr_d, pc_d = log(x), pow_pos(x, yr), pow_pos(x, yc)
+                    for _ in range(n_per):
+                        t = _mpf(x) + (2 * mp.mpf(rng.random()) - 1) * _mpf(x.rad())
+                        e = [(2 * mp.mpf(rng.random()) - 1) * _mpf(arb(k)) for _ in range(3)]
+                        lt = mp.log(t)
+                        vr = mp.exp((_mpf(yr) + e[0]) * lt)
+                        vc = mp.exp(mp.mpc(_mpf(yc.real) + e[1], _mpf(yc.imag) + e[2]) * lt)
+                        for ball, val in ((l_d, lt), (pr_d, vr), (pc_d.real, vc.real), (pc_d.imag, vc.imag)):
                             tot += 1
                             bad += not _inside(ball, val)
     finally:
@@ -681,6 +777,22 @@ def selftest():
     t = [k for k in range(len(x) - 1) if x[swapped[k]] == x[swapped[k + 1]]][0]
     swapped[t], swapped[t + 1] = swapped[t + 1], swapped[t]
     check("D5 control: a swapped tie is not the stable order", swapped != list(argsort_stable(x)))
+    # D7: log and pow_pos
+    check("D7 the bound |log(1 + u)| <= q / (1 - q) of detla.log holds at 10^4 points", _log_bound_holds())
+    check("D7 control: the bound q (without the factor 1 / (1 - q)) fails", not _log_bound_holds("wrong_log"))
+    bad, tot = _count_outside_pow(40)
+    check(f"D7 soundness: {bad} of {tot} points outside the ball of log, x ** y (y real), x ** y (y complex), x from 0.001 to 100.3, "
+          f"radius 1e-77 to 0.1 x", bad == 0 and tot >= 10000)
+    bad_m, tot_m = _count_outside_pow(40, "no_log")
+    check(f"D7 control: dropping the q / (1 - q) term puts {bad_m} of {tot_m} points outside", bad_m > 0)
+    ctx.prec = 256
+    xx = arb(arb("0.2").mid(), arb("1e-3"))
+    ok_err = all(raised for raised in (_raises(lambda: log(arb(arb("0.2").mid(), arb("0.15"))), ValueError),
+                                       _raises(lambda: log(arb(arb("-0.2").mid(), arb("1e-3"))), ValueError),
+                                       _raises(lambda: pow_pos(acb(arb("0.2"), arb("1e-3")), arb(2)), ValueError)))
+    check("D7 log raises ValueError for a ball wider than half its midpoint and for a negative ball; pow_pos for a complex base", ok_err)
+    check("D7 pow_pos of an exact base and exponent equals exp(y log x)", pow_pos(arb("0.2").mid(), arb(3)).contains(arb("0.008"))
+          and pow_pos(arb(2), arb("0.5")).contains(arb(2).sqrt()) and pow_pos(xx, 0) .contains(arb(1)))
     # D6: scope
     src = open(os.path.abspath(__file__), encoding="utf-8").read()
 
@@ -699,7 +811,7 @@ def selftest():
 
     check("D6 no import of scipy, math, cmath or numpy.linalg, and no numpy.linalg or transcendental in the helpers",
           not static_problems(src))
-    check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "qr_mid", "norms_mid",
+    check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "qr_mid", "norms_mid",
                                                               "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid",
                                                               "matmul_mid", "pow_mid"} and all(callable(globals()[n]) for n in __all__))
     check("D6 control: an added import of numpy.linalg is found", "numpy.linalg" in static_problems(src + "\nimport numpy.linalg\n"))
