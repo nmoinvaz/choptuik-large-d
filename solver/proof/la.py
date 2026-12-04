@@ -21,7 +21,7 @@ platform difference back), and DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 
 ulp of one Q entry changes the output).
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
-sin, cos, exp, cexp, log, pow_pos (arb and acb balls). The reasons and the bounds are in detla.py.
+sin, cos, exp, cexp, log, pow_pos, gamma, hypgeom_u (arb and acb balls). The reasons and the bounds are in detla.py.
 
 The conditioning guard (#1167). `inv(a)` and `solve(a, b)` take the 1-norm condition number of the float64 matrix `a` and refuse
 (raise IllConditioned, a ValueError) when cond * U exceeds `rtol`, the relative accuracy the caller asks of the result. U = 2**-53
@@ -270,6 +270,32 @@ def pow_pos(x, y):
     return acb(detla.pow_pos(x, y)) if _flint("pow") else acb(x) ** y
 
 
+def gamma(a):
+    """Gamma of an acb ball (the real part of its midpoint above 1/4 in flint mode)"""
+    return detla.gamma(a) if _flint("gamma") else a.gamma()
+
+
+def hypgeom_u(a, c, z, c_exact=None):
+    """U(a, c, z) of an acb ball a, a ball c and a positive real ball z, as `z.hypgeom_u(a, c)` (acb z) in numpy mode. Flint mode
+    needs c exact: `c_exact` is the exact value that the ball c encloses by construction (1 + a2 - b2 = 3/2 for b - a = 1/2),
+    which replaces c after a check that c contains it"""
+    if not _flint("hypgeom_u"):
+        return (z if isinstance(z, acb) else acb(z)).hypgeom_u(a, c)
+    if c_exact is not None:
+        if not acb(c).contains(acb(c_exact)):
+            raise ValueError("la.hypgeom_u: the ball c does not contain c_exact")
+        c = c_exact
+    return detla.hypgeom_u(a, c, z)
+
+
+def _raises_value(f):
+    try:
+        f()
+    except ValueError:
+        return True
+    return False
+
+
 def selftest():
     """python3 la.py --selftest: the numpy branch is the old expression, the flint branch is detla, the knobs act"""
     import subprocess
@@ -304,6 +330,17 @@ def selftest():
         check("numpy mode: log is the ball method and pow_pos is acb(x) ** y",
               log(xp).str() == xp.log().str() and pow_pos(xp, yc).str() == (acb(xp) ** yc).str()
               and pow_pos(2, -z - acb(0.5)).str() == (acb(2) ** (-z - acb(0.5))).str())
+        ag = acb(arb("0.5"), arb("-1.484888354")) + acb(arb(0, "1e-9"), arb(0, "1e-9"))
+        cg = 1 + (1 - ag) - (1 - (ag + acb(0.5)))                       # a ball around 3/2, wide because it ignores the correlation
+        zg = acb(arb(arb("12.5").mid(), arb("1e-9")))
+        check("numpy mode: gamma and hypgeom_u are the ball methods (c_exact is ignored)",
+              gamma(ag).str() == ag.gamma().str() and hypgeom_u(ag, cg, zg, c_exact=arb(3) / 2).str() == zg.hypgeom_u(ag, cg).str())
+        set_mode("flint")
+        gf, uf = gamma(ag), hypgeom_u(ag, cg, zg, c_exact=arb(3) / 2)
+        check("flint mode: gamma and hypgeom_u are detla's, overlap the ball methods, and c_exact replaces the wide ball c",
+              gf.str() == detla.gamma(ag).str() and uf.str() == detla.hypgeom_u(ag, arb(3) / 2, zg).str() and gf.overlaps(ag.gamma())
+              and uf.overlaps(zg.hypgeom_u(ag, cg)) and uf.real.rad() < 1e-3 * zg.hypgeom_u(ag, cg).real.rad() + 1e-6
+              and _raises_value(lambda: hypgeom_u(ag, cg, zg, c_exact=arb(2))))
         set_mode("flint")
         check("flint mode: log and pow_pos are detla's, an acb with the value of a real power, and enclose the ball methods' values",
               log(xp).str() == detla.log(xp).str() and pow_pos(xp, yc).str() == acb(detla.pow_pos(xp, yc)).str()

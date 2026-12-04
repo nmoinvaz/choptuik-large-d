@@ -48,7 +48,6 @@ CUT = ("the lateral values D+ and D- of the Borel sums, from U on the two sides 
        "detla.hypgeom_u does not reach the cut): printed by certify_M1.py (J / ref, 20 digits) and by validated_int.py linear "
        "(the overlap with a validated D_1); no stored certificate output. NOT bit-identical across platforms for a wide ball "
        "(flint_probe.py --tiny), which no stored output depends on (#1164)")
-REFG = "gamma and hypgeom_u of the parameter ball in the normalization ref: still the ball methods until their detla replacements land (#1164)"
 EXEMPT = {
     # prints only
     # plan prints the block structure of Dg (numerics, not rigorous; writes no file). Its products and inverses go through la.py:
@@ -100,11 +99,6 @@ EXEMPT = {
     ("lin_check.py", "U_lower"): CUT,
     ("lin_check.py", "cut_values", "ball ** x"): CUT,
     ("lin_check.py", "cut_values", ".exp"): CUT,
-    # the normalization ref (ref_exact): gamma and hypgeom_u of the parameter ball are still the ball methods (#1164)
-    ("lin_check.py", "ref_exact", ".gamma"): REFG,
-    ("lin_check.py", "ref_exact", ".hypgeom_u"): REFG,
-    ("krawczyk.py", "normalization", ".gamma"): REFG,
-    ("krawczyk.py", "normalization", ".hypgeom_u"): REFG,
 }
 
 
@@ -668,11 +662,15 @@ def selftest():
                   any(b[0] == fname and b[2] == func for b in classify(scan(mutated))[0]))
     # the powers and exponentials of the normalization ref, routed through la.py (#1164): each put back as it was is reported
     for fname, func, cases in (
-            ("lin_check.py", "ref_exact", (("the power of 2", "la.pow_pos(2, -s - acb(0.5))", "acb(2) ** (-s - acb(0.5))"),
+            ("lin_check.py", "ref_exact", (("gamma of a", "la.gamma(a)", "a.gamma()"), ("gamma of b", "la.gamma(b)", "b.gamma()"),
+                                           ("U", "la.hypgeom_u(a2, 1 + a2 - b2, Y, c_exact=arb(3) / 2)", "Y.hypgeom_u(a2, 1 + a2 - b2)"),
+                                           ("the power of 2", "la.pow_pos(2, -s - acb(0.5))", "acb(2) ** (-s - acb(0.5))"),
                                            ("the power of xi1", "la.pow_pos(xi1, -2 * s)", "acb(xi1) ** (-2 * s)"),
                                            ("the power of Y", "la.pow_pos(Y, a2)", "acb(Y) ** a2"),
                                            ("the exponential", "la.cexp(-acb(X))", "(-acb(X)).exp()"))),
-            ("krawczyk.py", "normalization", (("the power of 2", "la.pow_pos(2, -s - acb(0.5))", "acb(2) ** (-s - acb(0.5))"),
+            ("krawczyk.py", "normalization", (("gamma of a", "la.gamma(a)", "a.gamma()"), ("gamma of b", "la.gamma(b)", "b.gamma()"),
+                                              ("U", "la.hypgeom_u(a2, 1 + a2 - b2, acb(X), c_exact=arb(3) / 2)", "acb(X).hypgeom_u(a2, 1 + a2 - b2)"),
+                                              ("the power of 2", "la.pow_pos(2, -s - acb(0.5))", "acb(2) ** (-s - acb(0.5))"),
                                               ("the power of x1", "la.pow_pos(x1, -2 * s)", "acb(x1) ** (-2 * s)"),
                                               ("the power of X", "la.pow_pos(X, a2)", "acb(X) ** a2"),
                                               ("the exponential", "la.cexp(-acb(X))", "(-acb(X)).exp()"),
@@ -681,8 +679,8 @@ def selftest():
             ("validated_int.py", "jump_ball", (("r1 ** -A^2", "R1 * la.pow_pos(arb(r1), -(A * A))", "R1 * acb(arb(r1)) ** (-(A * A))"),))):
         path = os.path.join(HERE, fname)
         src = open(path, encoding="utf-8").read()
-        check(f"{fname} {func} is routed: no exemption for a ball power or a ball exp", not any(
-            k in EXEMPT for k in ((fname, func), (fname, None)) + tuple((fname, func, kd) for kd in ("ball ** x", ".exp"))))
+        check(f"{fname} {func} is routed: no exemption for a ball power, exp, gamma or U", not any(
+            k in EXEMPT for k in ((fname, func), (fname, None)) + tuple((fname, func, kd) for kd in ("ball ** x", ".exp", ".gamma", ".hypgeom_u"))))
         for what, new, old in cases:
             assert src.count(new) == 1, f"{new} is not in {fname} once: update this control with the code"
             mutated = dict(files)
