@@ -779,6 +779,10 @@ numpy (`resample_z`), whose bits differ between platforms, and the plan follows 
 input differs in 827 of 1793 entries and 148 of 175 plan points differ (#1169, `I1169-dh170/libm`). This paragraph
 first blamed libm's `pow` in `plan_path`. No `pow` result differed in about 428 calls on three platforms, which bounds
 a difference per call at 0.7% (95%) but does not rule it out.
+Since #1179 `resample_z` evaluates the resampling in exact integer arithmetic and rounds each entry once, so the
+resampled states and their plans are the same on every platform: `ref` at M = 8 to 128 against
+`I1169-dh170/resample/ref_resample_exact.json` is 192 of 192 bit-identical on x86 Linux, ARM macOS and Windows, and
+`--resample=numpy`, the control, differs in 120 of 192 (`I1169-mm5/resample`, `I1169-win2/side`).
 
 ### 9.6 Handover: the pilot continues on the local machine (T45)
 
@@ -817,8 +821,8 @@ at 72 of 168, differing only at M = 8, 16, 96 and 128, which start from a state 
 between the two Windows machines. The scaled series at M = 192 and 256 against the Mac's T81/scaled_main.json: 22 of
 22 bit-identical, the control fires (`scaled_vs_mac.log`). M = 128 of the `ref` table took
 346 s on win2 against 1573 s on win's laptop (`ref_save.log`, T45's `ref_new.log`). So a build on a new machine
-is checked against the stored reference files at M = 48, 64, 80 and the scaled M = 192, 256, with no reference
-build on that machine.
+is checked against the stored reference files at M = 48, 64, 80 (at every M against the exact-resample file since
+#1179, 9.5) and the scaled M = 192, 256, with no reference build on that machine.
 At M = 320 (the D = 3.7 state resampled from M = 80, N = 17921, a coarse plan of 825 Taylor steps;
 `profile_M320.jsonl`, `profile_M320_t4.log`, `profile_M320_t8.log`): the Jacobian build takes 382 s at 4 threads and
 218 s at 8, the tau derivative about 45% of it, the block factorization 0.5 s with a 418 MB LU. Scaled to T82's
