@@ -3,133 +3,133 @@
   "250.0": {
    "Delta": "1.684955205941560365",
    "sigma": 2.1e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D250/direct_s.jsonl:1"
   },
   "300.0": {
    "Delta": "1.678171015400871496",
    "sigma": 1.7e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D300/direct_s.jsonl:1"
   },
   "360.0": {
    "Delta": "1.6724997937931570833",
    "sigma": 1.7e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D360/direct_s.jsonl:1"
   },
   "432.0": {
    "Delta": "1.6677612922298111432",
    "sigma": 1.3e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D432/direct_s.jsonl:1"
   },
   "519.0": {
    "Delta": "1.66378087138832511",
    "sigma": 9.1e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D519/direct_s.jsonl:1"
   },
   "622.0": {
    "Delta": "1.6605018123954544521",
    "sigma": 1.6e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D622/direct_s.jsonl:1"
   },
   "747.0": {
    "Delta": "1.6577326661349667304",
    "sigma": 7.3e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D747/direct_s.jsonl:1"
   },
   "896.0": {
    "Delta": "1.6554382422944803225",
    "sigma": 6.8e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D896/direct_s.jsonl:1"
   },
   "1000.0": {
    "Delta": "1.6542408541458917165",
    "sigma": 4.7e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D1000/direct_s.jsonl:1"
   },
   "1291.0": {
    "Delta": "1.6519134340245542273",
    "sigma": 7.8e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D1291/direct_s.jsonl:1"
   },
   "1549.0": {
    "Delta": "1.6505800204808355118",
    "sigma": 6.6e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D1549/direct_s.jsonl:1"
   },
   "2000.0": {
    "Delta": "1.6490743137452893093",
    "sigma": 6.5e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D2000/direct_s.jsonl:1"
   },
   "2231.0": {
    "Delta": "1.6485385665373699523",
    "sigma": 6.6e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D2231/direct_s.jsonl:1"
   },
   "2828.0": {
    "Delta": "1.647558973970246673",
    "sigma": 6.5e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D2828/direct_s.jsonl:1"
   },
   "3214.0": {
    "Delta": "1.6471191549520145629",
    "sigma": 1.3e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D3214/direct_s.jsonl:1"
   },
   "4000.0": {
    "Delta": "1.6464857942000993009",
    "sigma": 6.4e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D4000/direct_s.jsonl:1"
   },
   "4628.0": {
    "Delta": "1.6461342715969986012",
    "sigma": 1.5e-25,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D4628/direct_s.jsonl:1"
   },
   "5555.0": {
    "Delta": "1.6457605638004373581",
    "sigma": 6.3e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D5555/direct_s.jsonl:1"
   },
   "6666.0": {
    "Delta": "1.6454495549003653858",
    "sigma": 6.4e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D6666/direct_s.jsonl:1"
   },
   "8000.0": {
    "Delta": "1.6451902122710472609",
    "sigma": 7e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D8000/direct_s.jsonl:1"
   },
   "10000.0": {
    "Delta": "1.6449309897503044086",
    "sigma": 4.4e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D10000/direct_s.jsonl:1"
   },
   "20000.0": {
    "Delta": "1.6444124383918505876",
    "sigma": 5.5e-26,
-   "err_kind": "ladder err_sum (bound to k*, estimator past it, cross-checks)",
+   "err_kind": "ladder err_sum (first order to k*, estimator past it, cross-checks)",
    "src": "raw 19019637b:I1098-mac-a/ladder_records/D20000/direct_s.jsonl:1"
   }
  },

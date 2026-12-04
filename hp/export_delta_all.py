@@ -150,7 +150,7 @@ the value is double-double), for exact use. The kinds, in order of precedence wh
           zero, not a missing value: the stored Delta has as many nonzero parts as the precision of the solve that last
           moved it gives (eight for an octo-double solve, three to five for double-double and quad-double ones), and
           every part below err is the discrete system's value, not Delta's. err is the largest of the
-          record's terms, and err_kind names it: "residual bound" (delta_bound_first_order, gain times |F|),
+          record's terms, and err_kind names it: "residual first order" (delta_bound_first_order, gain times |F|),
           "discretization" (the largest first-order dDelta bound of its kc + 20, ks + 200 and halved-step checks),
           "last release" (a full solve released from a partial one: Delta's change in the last harmonic's accepted
           outer steps, from the release_ls.jsonl beside the record) and, for a held solve, "held bias, first order" (|full_dDelta_first_order|, the full system's
@@ -160,7 +160,7 @@ the value is double-double), for exact use. The kinds, in order of precedence wh
           err_kind "held bias not estimated" and no err. The angular truncation at M = 32 is not in err, as for the
           chain rows. state is the record's state file, found by its git blob. #1098's ladder records
           (RAWDIR/I1098-*/ladder_records, method "ladder", fastmul6 kernel, harmonics released to kmax 23-31) come
-          first at their D and carry their own err_sum: a first-order bound to kfree k*, an estimator for the harmonics
+          first at their D and carry their own err_sum: a first-order term to kfree k*, an estimator for the harmonics
           past it, and the empirical cross-checks (horizon, M, machine), err_kind "ladder err_sum". Ranks above series
           only.
   series  track C's 1/n series (#801, #804; hp/track_c.py, notes/LARGE_D_WALL.md "Track C") at D 250 to 400, from
@@ -791,14 +791,14 @@ def release_change(src):
 
 def direct_err(r, src, recs):
     """(err, err_kind) of a direct record: the largest of its terms (the module's docstring, kind direct); a #1098
-    ladder record (method "ladder") carries its own err_sum, a sum of a first-order bound to kfree k*, an estimator past
+    ladder record (method "ladder") carries its own err_sum, a sum of a first-order term to kfree k*, an estimator past
     it and empirical cross-checks, which is taken as it is"""
     if r.get("method") == "ladder" and r.get("err_sum") is not None:
-        return f"{r['err_sum']:.1e}", "ladder err_sum (bound to k*, estimator past it, cross-checks)"
+        return f"{r['err_sum']:.1e}", "ladder err_sum (first order to k*, estimator past it, cross-checks)"
     D = float(r["D_str"])
     terms = []
     if r.get("delta_bound_first_order") is not None:
-        terms.append((abs(r["delta_bound_first_order"]), "residual bound"))
+        terms.append((abs(r["delta_bound_first_order"]), "residual first order"))
     disc = [r["disc"][k]["dDelta_bound"] for k in ("kc+20", "ks+200", "steps halved")
             if r.get("disc") and isinstance(r["disc"].get(k), dict) and r["disc"][k].get("dDelta_bound") is not None]
     if disc:
