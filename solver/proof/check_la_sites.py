@@ -44,6 +44,11 @@ FPMB = ("the second implementation of the start-value lemma proper, independent 
         "no code with it, la.py and detla.py included. Run by fixed_point_M_b_check.py, which no ENTRY runs; its balls are NOT "
         "bit-checked. start_cover_lemmas_M.py takes only stored_set from this file (a JSON reader with ball sums and products, "
         "which has no site and stays scanned)")
+CUT = ("the lateral values D+ and D- of the Borel sums, from U on the two sides of its cut (the integral representation behind "
+       "detla.hypgeom_u does not reach the cut): printed by certify_M1.py (J / ref, 20 digits) and by validated_int.py linear "
+       "(the overlap with a validated D_1); no stored certificate output. NOT bit-identical across platforms for a wide ball "
+       "(flint_probe.py --tiny), which no stored output depends on (#1164)")
+REFG = "gamma and hypgeom_u of the parameter ball in the normalization ref: still the ball methods until their detla replacements land (#1164)"
 EXEMPT = {
     # prints only
     # plan prints the block structure of Dg (numerics, not rigorous; writes no file). Its products and inverses go through la.py:
@@ -91,22 +96,15 @@ EXEMPT = {
     ("fixed_point_M_b.py", "kernel_integral"): FPMB,
     ("fixed_point_M_b.py", "planted"): FPMB,
     ("fixed_point_M_b.py", "two_truncations"): FPMB,
-    ("lin_check.py", None): "read by validated_int.py (kappa, jump_ball, H_enclosure) and certify_M1.py, with A and w as the Lohner "
-                            "box of a state. flint_probe.py --tiny (I1159-mac, -dh370, -win2): its hypgeom_u, acb ** acb and "
-                            "acb exp differ between arm64 and x86-64 from a ball radius of 1e-6 to 1e-5, so these paths are NOT "
-                            "bit-identical across platforms (#1164). Their callers (krawczyk_assemble, lemma6_path.py, main_krawczyk) "
-                            "are outside the closure of ENTRIES: no certificate run by an ENTRY passes here",
-    ("krawczyk.py", "normalization"): "called at a point x^ (balls of radius 0 to 1e-96): flint_probe.py --tiny gives identical "
-                                      "results for gamma, hypgeom_u, acb ** acb and exp on the Mac, dh370 and win2 at every "
-                                      "radius up to 1e-10 (200 of 280 lines; the 10 that differ are at 1e-6 and 1e-5). "
-                                      "Printed by krawczyk.py's main; also called by validated_int.krawczyk_assemble "
-                                      "(lemma6_path.py, main_krawczyk: outside ENTRIES), which puts N into K and the verdict",
-    ("validated_int.py", "kappa", "ball ** x"): "acb ** acb of the Lohner box in kappa: differs between arm64 and x86-64 from a "
-                                                "radius of 1e-5 (flint_probe.py --tiny). Reached from krawczyk_assemble and "
-                                                "H_enclosure, outside the closure of ENTRIES: NOT bit-identical (#1164)",
-    ("validated_int.py", "jump_ball", "ball ** x"): "acb ** acb of the Lohner box in jump_ball (lemma6_path.py, main_krawczyk): "
-                                                    "differs between arm64 and x86-64 from a radius of 1e-5 (flint_probe.py "
-                                                    "--tiny). Outside the closure of ENTRIES: NOT bit-identical (#1164)",
+    ("lin_check.py", "U_upper"): CUT,
+    ("lin_check.py", "U_lower"): CUT,
+    ("lin_check.py", "cut_values", "ball ** x"): CUT,
+    ("lin_check.py", "cut_values", ".exp"): CUT,
+    # the normalization ref (ref_exact): gamma and hypgeom_u of the parameter ball are still the ball methods (#1164)
+    ("lin_check.py", "ref_exact", ".gamma"): REFG,
+    ("lin_check.py", "ref_exact", ".hypgeom_u"): REFG,
+    ("krawczyk.py", "normalization", ".gamma"): REFG,
+    ("krawczyk.py", "normalization", ".hypgeom_u"): REFG,
 }
 
 
@@ -667,6 +665,29 @@ def selftest():
             mutated = dict(files)
             mutated[path] = ast.parse(src.replace(new, old))
             check(f"control: {old.split('(')[0]} put back in place of {what} in {fname} {func} is reported",
+                  any(b[0] == fname and b[2] == func for b in classify(scan(mutated))[0]))
+    # the powers and exponentials of the normalization ref, routed through la.py (#1164): each put back as it was is reported
+    for fname, func, cases in (
+            ("lin_check.py", "ref_exact", (("the power of 2", "la.pow_pos(2, -s - acb(0.5))", "acb(2) ** (-s - acb(0.5))"),
+                                           ("the power of xi1", "la.pow_pos(xi1, -2 * s)", "acb(xi1) ** (-2 * s)"),
+                                           ("the power of Y", "la.pow_pos(Y, a2)", "acb(Y) ** a2"),
+                                           ("the exponential", "la.cexp(-acb(X))", "(-acb(X)).exp()"))),
+            ("krawczyk.py", "normalization", (("the power of 2", "la.pow_pos(2, -s - acb(0.5))", "acb(2) ** (-s - acb(0.5))"),
+                                              ("the power of x1", "la.pow_pos(x1, -2 * s)", "acb(x1) ** (-2 * s)"),
+                                              ("the power of X", "la.pow_pos(X, a2)", "acb(X) ** a2"),
+                                              ("the exponential", "la.cexp(-acb(X))", "(-acb(X)).exp()"),
+                                              ("xi1 ** -A^2", "la.pow_pos(x1, -(A * A))", "acb(x1) ** (-(A * A))"))),
+            ("validated_int.py", "kappa", (("r1 ** -A^2", "la.pow_pos(arb(r1), -(A * A)) / ref", "acb(arb(r1)) ** (-(A * A)) / ref"),)),
+            ("validated_int.py", "jump_ball", (("r1 ** -A^2", "R1 * la.pow_pos(arb(r1), -(A * A))", "R1 * acb(arb(r1)) ** (-(A * A))"),))):
+        path = os.path.join(HERE, fname)
+        src = open(path, encoding="utf-8").read()
+        check(f"{fname} {func} is routed: no exemption for a ball power or a ball exp", not any(
+            k in EXEMPT for k in ((fname, func), (fname, None)) + tuple((fname, func, kd) for kd in ("ball ** x", ".exp"))))
+        for what, new, old in cases:
+            assert src.count(new) == 1, f"{new} is not in {fname} once: update this control with the code"
+            mutated = dict(files)
+            mutated[path] = ast.parse(src.replace(new, old))
+            check(f"control: {old.split('(')[0]}... put back in place of {what} in {fname} {func} is reported",
                   any(b[0] == fname and b[2] == func for b in classify(scan(mutated))[0]))
     # discovery (#1158): a float64 inverse in a file that no list names is found wherever the file is
     on_disk = {os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}

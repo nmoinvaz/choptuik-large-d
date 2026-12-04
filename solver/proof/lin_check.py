@@ -2,6 +2,7 @@
 Linear (c = 1) harmonic mu: Dd = 2F_mu xi 2F0(a,b;;2 xi^2), a = (1+s)/2, b = (2+s)/2, s = i mu w.
 Lateral sums: Dd(xi) = 2F_mu xi x^a U(a, 1/2, x), x = -1/(2 xi^2), continued from arg x < pi (y+) or > pi (y-)."""
 from flint import acb, arb, ctx
+import la
 ctx.prec = 256
 I = acb(0, 1)
 PI = arb.pi()
@@ -17,7 +18,23 @@ def U_lower(a, b, X):
     return acb(-X).hypgeom_u(a.conjugate(), b.conjugate()).conjugate()
 
 
-def jump_exact(w, xi1, mu=1, Fmu=acb(0, -0.5)):
+def ref_exact(w, xi1, mu=1, Fmu=acb(0, -0.5)):
+    """ref = 2 pi i K'(s) f(xi1) 2 F_mu, the normalization of lateral_np: the only quantity of this file that kappa and jump_ball
+    (validated_int.py) and krawczyk.normalization use. Its powers and exponential go through la.py"""
+    s = I * mu * w
+    a, b = (1 + s) / 2, (2 + s) / 2
+    X = 1 / (2 * xi1 * xi1)
+    # f = xi^{-2s} e^{-1/(2 xi^2)} 2F0(1-a, 1-b;; -2 xi^2)
+    Kp = la.pow_pos(2, -s - acb(0.5)) / (a.gamma() * b.gamma())
+    a2, b2 = 1 - a, 1 - b
+    Y = acb(X)                         # 2F0(a2,b2;;-1/Y) = Y^{a2} U(a2, 1+a2-b2, Y), Y = 1/(2 xi^2) > 0
+    f = la.pow_pos(xi1, -2 * s) * la.cexp(-acb(X)) * la.pow_pos(Y, a2) * Y.hypgeom_u(a2, 1 + a2 - b2)
+    return 2 * PI * I * Kp * f * 2 * Fmu
+
+
+def cut_values(w, xi1, mu=1, Fmu=acb(0, -0.5)):
+    """the lateral values D+ and D- of the Borel sums at xi1, from U on the two sides of its cut (printed J / ref and the
+    comparison with a validated D_1; no stored certificate output)"""
     s = I * mu * w
     a, b = (1 + s) / 2, (2 + s) / 2
     c = acb(0.5)                       # 1 + a - b
@@ -27,13 +44,12 @@ def jump_exact(w, xi1, mu=1, Fmu=acb(0, -0.5)):
     Xa = acb(X) ** a
     Dp = 2 * Fmu * xi1 * Xa * (I * PI * a).exp() * U_upper(a, c, X)
     Dm = 2 * Fmu * xi1 * Xa * (-I * PI * a).exp() * U_lower(a, c, X)
-    # normalization of lateral_np: 2 pi i K'(s) f(xi1) 2F_mu, f = xi^{-2s} e^{-1/(2 xi^2)} 2F0(1-a, 1-b;; -2 xi^2)
-    Kp = acb(2) ** (-s - acb(0.5)) / (a.gamma() * b.gamma())
-    a2, b2 = 1 - a, 1 - b
-    Y = acb(X)                         # 2F0(a2,b2;;-1/Y) = Y^{a2} U(a2, 1+a2-b2, Y), Y = 1/(2 xi^2) > 0
-    f = acb(xi1) ** (-2 * s) * (-acb(X)).exp() * Y ** a2 * Y.hypgeom_u(a2, 1 + a2 - b2)
-    ref = 2 * PI * I * Kp * f * 2 * Fmu
-    return Dp, Dm, Dp - Dm, ref
+    return Dp, Dm
+
+
+def jump_exact(w, xi1, mu=1, Fmu=acb(0, -0.5)):
+    Dp, Dm = cut_values(w, xi1, mu, Fmu)
+    return Dp, Dm, Dp - Dm, ref_exact(w, xi1, mu, Fmu)
 
 
 if __name__ == "__main__":

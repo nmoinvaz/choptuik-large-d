@@ -732,8 +732,8 @@ def kappa(A, w, r1):
     import os
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import lin_check
-    _, _, _, ref = lin_check.jump_exact(w, arb(r1), mu=1, Fmu=acb(0, -A / 2) if isinstance(A, arb) else A * acb(0, -0.5))
-    return acb(arb(r1)) ** (-(A * A)) / ref
+    ref = lin_check.ref_exact(w, arb(r1), mu=1, Fmu=acb(0, -A / 2) if isinstance(A, arb) else A * acb(0, -0.5))
+    return la.pow_pos(arb(r1), -(A * A)) / ref
 
 
 def H_enclosure(lo, r1, P):
@@ -774,9 +774,9 @@ def jump_ball(sys_, lo, A, w, r1):
     import os
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import lin_check
-    _, _, _, ref = lin_check.jump_exact(w, arb(r1), mu=1, Fmu=acb(0, -A / 2))
+    ref = lin_check.ref_exact(w, arb(r1), mu=1, Fmu=acb(0, -A / 2))
     R1 = J1 / ref
-    G = R1 * acb(arb(r1)) ** (-(A * A))
+    G = R1 * la.pow_pos(arb(r1), -(A * A))
     return J1, ref, R1, G
 
 

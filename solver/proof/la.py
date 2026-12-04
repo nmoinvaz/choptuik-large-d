@@ -21,7 +21,7 @@ platform difference back), and DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 
 ulp of one Q entry changes the output).
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
-sin, cos, exp, cexp (arb and acb balls). The reasons and the bounds are in detla.py.
+sin, cos, exp, cexp, log, pow_pos (arb and acb balls). The reasons and the bounds are in detla.py.
 
 The conditioning guard (#1167). `inv(a)` and `solve(a, b)` take the 1-norm condition number of the float64 matrix `a` and refuse
 (raise IllConditioned, a ValueError) when cond * U exceeds `rtol`, the relative accuracy the caller asks of the result. U = 2**-53
@@ -41,6 +41,7 @@ import sys
 import warnings
 
 import numpy as np
+from flint import acb
 
 import detla
 
@@ -258,6 +259,17 @@ def cexp(z):
     return detla.cexp(z) if _flint("cexp") else z.exp()
 
 
+def log(x):
+    """log of a positive arb ball"""
+    return detla.log(x) if _flint("log") else x.log()
+
+
+def pow_pos(x, y):
+    """x ** y of a positive real ball x (arb, acb with a zero imaginary part, int, float) and a ball or float exponent y, as an
+    acb; `acb(x) ** y` in numpy mode (the old expression)"""
+    return acb(detla.pow_pos(x, y)) if _flint("pow") else acb(x) ** y
+
+
 def selftest():
     """python3 la.py --selftest: the numpy branch is the old expression, the flint branch is detla, the knobs act"""
     import subprocess
@@ -287,7 +299,16 @@ def selftest():
         check("numpy mode: spectral_radius is the largest |eigenvalue|", spectral_radius(P) == float(max(abs(np.linalg.eigvals(P)))))
         check("numpy mode: sin, cos, exp, cexp are the ball methods", sin(x).str() == x.sin().str() and cexp(z).str() == z.exp().str())
         check("numpy mode: fpow is the float ** (the old expression)", fpow(0.1, 1.0 / 24) == 0.1 ** (1.0 / 24) and fpow(2.0, 0.5) == 2.0 ** 0.5)
+        xp = arb(arb("0.7").mid(), arb("1e-9"))
+        yc = acb(arb("0.5"), arb("-1.484888354"))
+        check("numpy mode: log is the ball method and pow_pos is acb(x) ** y",
+              log(xp).str() == xp.log().str() and pow_pos(xp, yc).str() == (acb(xp) ** yc).str()
+              and pow_pos(2, -z - acb(0.5)).str() == (acb(2) ** (-z - acb(0.5))).str())
         set_mode("flint")
+        check("flint mode: log and pow_pos are detla's, an acb with the value of a real power, and enclose the ball methods' values",
+              log(xp).str() == detla.log(xp).str() and pow_pos(xp, yc).str() == acb(detla.pow_pos(xp, yc)).str()
+              and log(xp).overlaps(xp.log()) and pow_pos(xp, yc).overlaps(acb(xp) ** yc)
+              and pow_pos(2, -z - acb(0.5)).overlaps(acb(2) ** (-z - acb(0.5))))
         q, r = qr(A)
         qd, rd = detla.qr_mid(A)
         check("flint mode: the functions are detla's", (q == qd).all() and (norms(A) == detla.norms_mid(A)).all()
@@ -318,6 +339,8 @@ def selftest():
     check("DETLA_LA=numpy alone selects numpy mode", child({"DETLA_LA": "numpy"}, "import la; print(la.MODE)") == "numpy")
     check("an unknown mode is refused", "must be flint or numpy" in subprocess.run([sys.executable, "-c", "import sys; sys.argv += ['--la=gpu']; import la"],
           capture_output=True, text=True, cwd=here).stderr)
+    offp = child({"DETLA_LA_OFF": "pow"}, "import la; from flint import acb, arb; x = arb(arb('0.7').mid(), arb('1e-9')); y = acb(arb('0.5'), arb('-1.484888354')); print(la.pow_pos(x, y).str() == (acb(x) ** y).str())")
+    check("DETLA_LA_OFF=pow sends pow_pos to acb(x) ** y", offp == "True")
     off = child({"DETLA_LA_OFF": "cexp"}, "import la; from flint import acb, arb; z = acb(arb('0.3'), arb('1.7')); print(la.cexp(z).str() == z.exp().str())")
     on = child({}, "import la; from flint import acb, arb; z = acb(arb('0.3'), arb('1.7')); print(la.cexp(z).str() == z.exp().str())")
     check("DETLA_LA_OFF=cexp sends cexp to the ball method (and the default does not, for this ball)", off == "True" and on in ("True", "False"))
