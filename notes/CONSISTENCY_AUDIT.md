@@ -1156,7 +1156,30 @@ python3 ../final_fit.py --range               # 19 of 24 fits ... c0 1.643882 ..
 python3 ../final_fit.py --plant               # every plant passes, exit 0
 python3 ../final_fit.py --plant --mutate      # every plant fails, exit 1
 python3 ../final_fit.py --plant --seeds 40    # each plant: 14 of 40 seeds pass, c0 inside 32
+python3 ../final_fit_exact.py                 # PASS: every criterion holds, exit 0
 ```
+
+### The float64 route of the range (#1180)
+
+The float64 audit (#1175) marked the range's ends and centre BAD at its bar, which takes the largest error of any
+component of a fit's solution (cond up to 1.5×10¹², last component off by 2×10⁻⁵ relative). The quoted limit is the
+first component. `final_fit_exact.py` solves each of the 24 fits in float64 (`np.linalg.lstsq`), through `la.lstsq`
+(double-double, rounded once) and in exact rational arithmetic on the same float64 inputs. Its five criteria were
+fixed in its docstring before the first run; `--mutate=c0` and `--mutate=planted` each exit 1.
+
+| route | range of c₀ over the 19 fits | largest \|c₀ − exact\| of the 24 | margin of the two ends (10⁻⁶ / \|end − exact end\|) |
+|---|---|---|---|
+| float64 (win2: Windows 11, numpy 2.5.4) | 1.643881894 – 1.644027463 | 3.5×10⁻⁹ | 290 and 2.9×10³ |
+| `la.lstsq` | 1.643881897 – 1.644027463 | 4.1×10⁻¹⁰ | 4.6×10³ and 2.4×10³ |
+| exact rational | 1.643881897 – 1.644027463 | | |
+
+Every route keeps the same 19 fits and rounds to the quoted ends, centre and half-width; the margins are at least 290
+against the audit's bar of 10. `weighted_series` solves with `la.lstsq` since #1180, and its c₀ equal the la column
+bit for bit. The 4.1×10⁻¹⁰ is the rounding of the design itself (powers of x / max(x), product with the weights),
+which `la.lstsq` takes as given; it moves the higher coefficients more. `python3 ../final_fit_exact.py --formula`
+prints it for `formula.py`'s degree 10 fit of Δ in 1/D, whose c₁₀ differs from the exact fit of the same inputs by
+5×10⁻⁶ (`la.lstsq`) and 9×10⁻⁶ (float64) relative, and c₀ by 6×10⁻¹¹ and 5×10⁻¹¹. The float64 figures are those of one
+platform: another BLAS gives other last digits, within the margins above.
 
 ### The plant
 
