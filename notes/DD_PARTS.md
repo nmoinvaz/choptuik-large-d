@@ -139,8 +139,9 @@ Regenerated on `wip/i1165-review` by the documented commands only, on the pinned
    file already differed from its generator in row counts (notes/REPRODUCTION.md), so these lines are in a commit of
    their own.
 
-Not regenerated: `hp/data/chain_fit_vs_series.txt`. It was stale before the fix (9 `delta_qd.csv` rows missing), and the
-fix changes those rows by at most 1.1×10⁻¹⁵ and no other line. Its plant file was not rerun.
+`hp/data/chain_fit_vs_series.txt` and its plant file were regenerated afterwards by `chain_vs_series.py RAW
+--folders=T138-win2/chain` (raw `I1165-dh170/chainfit`): they gain the 46 `delta_qd.csv` rows added since they were made,
+and the fix changes the other rows by at most 1.1×10⁻¹⁵.
 
 Unchanged by the fix: `delta_qd.csv`, `delta_dd.csv`, every JSON site's output, and everything that reads `Delta`
 columns or `float()` parts.

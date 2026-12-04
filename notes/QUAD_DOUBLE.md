@@ -2449,7 +2449,7 @@ log's, the 1/D fit of degree 20.
 
 The fit removes the held harmonics' bias, by a factor of about 4e6 at 80 and 1e6 at 215. Had the step's 0.5–2% error on
 the chain been a fixed offset, about 7e-8 at 200, it would show here, so it scales with the bias or is below 2e-12. At
-80 and 100 the step lies inside the spread over the fit's degree. chain_fit's distance from the series, 1.1e-10 at 215,
+80 and 100 the step lies inside the spread over the fit's degree. chain_fit's distance from the series, 1.2e-10 at 215,
 is inside the series' own spread (9.1e-11 at 100 and 1.5e-9 at 173.5, notes/HELD_HARMONICS.md 4.2), so above about 100
 the series no longer resolves chain_fit's error and the step does. The iteration took 3–4 steps without converging at
 80 and 100 and accepted no trial step at 150–215, so each value is a linear estimate, as T137's were.

@@ -72,7 +72,7 @@ Each refinement answered the one before it:
 - The spreads (9, 10) say how far chain_fit moves with its own choices. The planted tests (12, 13) say how far the step
   can be trusted. The second test is stricter, and the step does not pass it.
 
-## The 1.1e-10 at D 215 (#313, resolved in #801)
+## The 1.2e-10 at D 215 (#313, resolved in #801)
 
 chain_fit's distance of 1.2×10⁻¹⁰ at D 215 from the 1/D series fitted on the double-double points (D ≤ 67.77,
 the fits of `hp/data/chain_fit_vs_series.txt`) is that series' extrapolation, not chain_fit's bias (numerical evidence).
