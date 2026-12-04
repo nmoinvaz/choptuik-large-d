@@ -70,8 +70,10 @@ EXEMPT = {
                                         "with tol = 1e-11 far above the ulp noise of the platform",
     ("lemma6b1_cover_M.py", "probe"): "NOT rigorous (its docstring): prints how discs of the design certify, to choose radii and "
                                       "orders; the stored design table is what the certificate uses",
-    ("lemma6_jump_M.py", "pilot_state", "np.exp"): "the --pilot option: a double-precision start state, labelled PILOT (not "
-                                                    "rigorous) in its output",
+    ("lemma6_jump_M.py", "pilot_start", "np.exp"): "the --pilot start state in la numpy mode, the control of flint mode (det_ivp): "
+                                                    "double precision, labelled PILOT (not rigorous) in its output",
+    ("det_ivp.py", "<module>", "from scipy.integrate._ivp import dop853_coefficients"): "the DOP853 tables, decimal constants "
+                                                                                          "that are the same on every platform",
     ("fixed_point_M.py", "r0_inner_np"): "the double-precision solver's start radius, formatted to 4 digits (:.4f) in the table "
                                          "rows before it is used; an ulp of the platform changes the string only on a rounding "
                                          "boundary",
