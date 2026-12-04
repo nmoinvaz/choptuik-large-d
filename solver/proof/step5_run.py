@@ -2,7 +2,7 @@
 """Run a stage of step 5 of #1159 (step5_inventory.py lists the steps).
 
     python3 step5_run.py STAGE --commit=F --work=DIR --raw=DIR --py=PYTHON [--jobs=4] [--only=id,..] [--with-deps]
-                               [--rawrepo=DIR] [--dry-run]
+                               [--rawrepo=DIR] [--dry-run]       (STAGE: 3, or several as 1,4)
     python3 step5_run.py selftest
 
 --commit  the commit under test; the work copy is `git archive F solver` extracted into DIR, so the checkout is never touched
@@ -115,7 +115,8 @@ def run_stage(a):
     wd = os.path.join(wd_root, "solver", "proof")
     raw = os.path.abspath(a.raw)
     os.makedirs(os.path.join(raw, "step_logs"), exist_ok=True)
-    steps = {s["id"]: s for s in INV.STEPS if s["stage"] == a.stage}
+    stages = {int(x) for x in str(a.stage).split(",")}
+    steps = {s["id"]: s for s in INV.STEPS if s["stage"] in stages}
     if not steps:
         raise SystemExit(f"step5_run: no steps in stage {a.stage}")
     chosen = set(steps) if not a.only else set(a.only.split(","))
@@ -292,7 +293,7 @@ def main():
     if sys.argv[1:2] == ["selftest"]:
         return selftest()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", type=int)
+    ap.add_argument("stage", help="a stage, or several separated by commas")
     ap.add_argument("--commit", required=True)
     ap.add_argument("--work", required=True)
     ap.add_argument("--raw", required=True)
