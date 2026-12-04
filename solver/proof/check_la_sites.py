@@ -912,7 +912,9 @@ def selftest():
                 if self.i == self.nth:
                     return ast.copy_location(ast.BinOp(node.args[0], ast.Pow(), node.args[1]), node)
             return node
-    for fname in ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_ift.py"):
+    # a count that moves means a power was unrouted, or a routed one has no control
+    ROUTED_POW = {"b5_bounds.py": 1, "b5_jump.py": 2, "b5_label.py": 5, "b7_ift.py": 2, "b8m_bounds.py": 2, "b8m_h8.py": 3}
+    for fname, want in ROUTED_POW.items():
         path = os.path.join(HERE, fname)
         tree = ast.parse(open(path, encoding="utf-8").read())
         counter = PutBackPow(-1)
@@ -923,8 +925,10 @@ def selftest():
             mutated = PutBackPow(nth).visit(ast.parse(ast.unparse(tree)))
             if not any(b[3] == "** with an exponent not proved int" for b in classify(scan({path: ast.fix_missing_locations(mutated)}))[0]):
                 silent.append(nth)
-        check(f"control: each of the {n} la.pow_arb calls of {fname}, put back as `x ** y`, is reported"
-              + (f" (silent: {silent})" if silent else ""), n > 0 and not silent)
+        check(f"control: each of the {n} la.pow_arb calls of {fname} ({want} routed), put back as `x ** y`, is reported"
+              + (f" (silent: {silent})" if silent else "") + ("" if n == want else " (a power is unrouted or a new one is not listed)"),
+              n == want and not silent)
+    check(f"{sum(ROUTED_POW.values())} routed powers are controlled", sum(ROUTED_POW.values()) == 15)
     # the libm cos of kappa and log of C7 of the stored outputs, routed through la.fcos and la.flog (#1164): each put back is reported
     for fname, cases in (("b5_bounds.py", (("la.fcos(kappa)", "math.cos(kappa)"), ("la.fcos(kap)", "math.cos(kap)"))),
                          ("b7_ift.py", (("la.flog(C7)", "math.log(C7)"),))):
