@@ -1526,6 +1526,9 @@ res["norm2"] = np.linalg.norm(np.array([3.0, 4.0, 12.0]))
 res["brentq"] = scipy.optimize.brentq(lambda z: z * z - 2, 0, 2, xtol=1e-3)
 res["quad"] = scipy.integrate.quad(math.sqrt, 0, 1)[0]
 res["ivp"] = scipy.integrate.solve_ivp(lambda s, y: -y, (0, 1), [1.0]).y[0, -1]
+res["cf"] = scipy.optimize.curve_fit(lambda xx, q: q * xx, t, 2.0 * t)[0]
+res["mini"] = scipy.optimize.minimize(lambda z: (z[0] - 1.0) ** 2, [0.0], tol=1e-6).x
+res["ode"] = scipy.integrate.odeint(lambda y, s: -y, [1.0], [0.0, 1.0])
 '''
 
 WELL = '''
@@ -1549,6 +1552,9 @@ res["seig"] = scipy.linalg.eig(G)
 res["svd"] = np.linalg.svd(G)
 res["svdr"] = np.linalg.svd(R, full_matrices=False)
 res["ssvd"] = scipy.linalg.svd(R)
+res["svdc"] = np.linalg.svd(Z)
+res["eigc"] = np.linalg.eig(Z)
+res["detc"] = np.linalg.det(Z)
 res["inv"] = np.linalg.inv(G)
 res["invc"] = np.linalg.inv(Z)
 res["sinv"] = scipy.linalg.inv(G)
@@ -1732,8 +1738,12 @@ def selftest(mutate=None):
     bad = [(r["func"], r["err"], r["where"]) for r in well if r["err"] > 1e-12 and not r["func"].startswith(("np.linalg.eig", "scipy.linalg.eig"))]
     bad += [(r["func"], r["err"], r["where"]) for r in well if r["func"] in ("np.linalg.eig", "scipy.linalg.eig") and r["err"] > 1e-10]
     check("well-conditioned: no float64 error above 1e-12 (1e-10 for the eigenvalues of a non-symmetric matrix), so the references agree with numpy and scipy", not bad, f"{bad[:4]}")
-    check("well-conditioned: scipy and numpy variants and the complex cases are audited, not skipped", not [k for k in SKIPPED if "well" in str(k)] and len(well) >= 45, f"{len(well)} rows, skipped {dict(list(SKIPPED.items())[:4])}")
+    check("well-conditioned: scipy and numpy variants and the complex cases are audited, not skipped", not [k for k in SKIPPED if "well" in str(k)] and len(well) >= 48, f"{len(well)} rows, skipped {dict(list(SKIPPED.items())[:4])}")
     ROWS[:0] = reset_rows
+    t = tolrows.get("scipy.optimize.curve_fit")
+    check("scipy.optimize.curve_fit is a tolerance row with its default xtol 1.49e-8; minimize with tol 1e-6 and odeint with its defaults are rows too",
+          t is not None and t["tol_rel"] == 1.49012e-08 and not t["explicit"] and tolrows.get("scipy.optimize.minimize", {}).get("tol_rel") == 1e-6
+          and tolrows.get("scipy.integrate.odeint", {}).get("tol_rel") == 1.49012e-08)
     check("the calls the audit does not take are counted, with the reason", sum(SKIPPED.values()) >= 0)
     print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate else ""))
     return 0 if ok else 1
