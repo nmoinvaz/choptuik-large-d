@@ -856,7 +856,21 @@ python3 lam_singularity.py control RAW                    # the series' construc
 python3 lam_singularity.py planted RAW --json=data/lam_singularity_planted.json
 python3 lam_singularity.py real RAW --planted=data/lam_singularity_planted.json --json=data/lam_singularity.json
 python3 lam_singularity.py posthoc RAW --json=data/lam_singularity_posthoc.json
+python3 ratio_fit_exact.py RAW                    # PASS: every criterion holds, exit 0 (3 min)
 ```
+
+**The ratio estimator's least squares (#1182).** The ratio estimator fits c_k / c_(k−1) to a₀ + a₁/k + a₂/k², and
+takes s = 1/a₀ and μ = −1 − a₁/a₀; a₂ is dropped. It was `np.linalg.lstsq`, and `singularity_type.ratio_fit` now
+solves it with `la.lstsq`. The float64 audit (#1175) had found a₂ off by 3×10⁻³ relative in the plants of
+`singularity_type.py planted`, where a₂ is 0 up to the noise. `ratio_fit_exact.py RAW` (from `hp/`) reruns `planted`
+and `real` above on the 42 stored bases (the jets that the raw-data repository gained later are left out), with the
+fit solved in float64, through `la.lstsq` and in exact rational arithmetic on the same float64 inputs, over 1764
+windows. `la.lstsq` returns the exact solution rounded once, in every window. The float64 solution differs from it by
+at most 8×10⁻¹³ (a₀), 8×10⁻⁸ (a₁) and 9×10⁻⁸ (a₂) relative; on the six plants of `singularity_type.py planted` its a₂
+differs by 3.1×10⁻³, s by 3×10⁻¹⁵ and μ by 9×10⁻¹⁴. The eight ratio ends of the table above move by at most 9×10⁻¹¹ of
+their last unit, and the 26 bases, the 39 discriminating bases and the verdict are the same in the three routes.
+Nothing quoted moves. The script's five criteria were fixed in its docstring before the first run; `--mutate=mu` and
+`--mutate=planted` each exit 1.
 
 **Whether the two folds are one point is not settled (#819; raw `I819-mac/` 567f1b72).**
 - One shared branch point would cancel the square root in λ_g − rΔ, leaving μ = 3/2. With the two series' measured
