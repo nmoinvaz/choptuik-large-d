@@ -23,7 +23,8 @@ relative error about u_kappa along the weakest direction, so Newton (an inexact 
 term) can no longer converge once u_kappa nears 1.
 At a converged point the floor is the quantity; at a step's seed (a predictor's state) kappa and theta are.
 
-    python3 stall_margin.py --selftest [--mutate=half_curv|no_proj]
+    python3 stall_margin.py --selftest [--mutate=half_curv|no_proj | --controls]
+    python3 stall_margin.py --noise [N] [--eta E]
     python3 stall_margin.py OUT.jsonl STATE.npz ... [--kfreeze 13] [--qdh 1] [--pin K] [--k 4] [--threads N]
     python3 stall_margin.py OUT.jsonl --attempts ATTEMPTS.jsonl --states_dir DIR --tag up70 [--D LO,HI] [--every N]
 
@@ -39,13 +40,29 @@ F_seed beside the rebuilt one (they agree only if the run used no other seed adj
 
 Control (--selftest): two planted problems F(z) = A (z - z*) + (b + c ((z - z*).v)^2 / 2) u with known sigma, c and
 b, seeded off z* along strong directions, kappa = c b / sigma^2 = 0.3 and 2.5; sigma, c, F0, kappa and theta
-(= kappa / 2) must come out to 1e-6, and floor within a factor 30 of c eta^2 / (2 sigma^2) for a planted rounding
-eta. --mutate=half_curv halves the curvature estimate, no_proj takes F0 as |F| instead of its u component; each must
-make the selftest fail. Exit 1 on failure.
+(= kappa / 2) must come out to BAR, and floor within a factor 30 of c eta^2 / (2 sigma^2) for a planted rounding
+eta = 1e-20. --mutate=half_curv halves the curvature estimate, no_proj takes F0 as |F| instead of its u component; each
+must make the selftest fail (--selftest --controls checks all three and exits 0 only if the clean one passes and both
+fire). Exit 1 on failure. It needs la.py's double-double solve (multidouble 6.7.0, requirements-dd.txt), not hpkernel's kernel.
+
+The bar (the rule was written before the bar was set, #1167). The planted problem rounds nowhere but where it says: F, J and
+the solves are exactly rounded (math.fsum dots, la.dd_solve), U and V come from Gram-Schmidt with exactly rounded dots, A is
+stored in float64, and the rounding vectors of size eta are drawn from (noise_seed, the rank of the state among those the
+residual meets), so every platform computes the same bits. A recovered quantity's error then has two sources. (i) A's own
+float64 rounding: its entries carry 1e-16 |A|, which puts a spurious component of about 1e-16 |A| |z0 - z*| = 6e-19 into u.F
+at the seed, against b = kappa sigma^2 / c = 3e-13 at kappa 0.3; it is fixed by the draw of U, V and z* (seed) and falls as
+kappa rises. (ii) The rounding eta, linear in eta. `--noise N [--eta E]` draws N realizations r = 1..N, each a new planted
+problem (seed r) with its own rounding vectors (noise_seed r), and prints each quantity's median, 95th percentile and
+maximum relative error at both kappa. The bar is B = 10 x the largest 95th percentile over the quantities and both kappa,
+rounded up to one digit; `--noise 60` exits 1 if BAR is below B (it is, at eta = 1e-19). Result at eta = 1e-20 (`--noise 60`):
+the largest 95th percentile is theta at kappa 0.3, 3.7e-6 (median 1.4e-6, maximum 4.3e-6; at eta = 0 it is 3.7e-6 as well, so
+(i) is all of it), so B = 4e-5. The first bar, 1e-6, was set on one realization, of a rounding that was a hash of the
+state's bytes and of A and the solves in BLAS and LAPACK arithmetic: it lies below the median error of theta at kappa 0.3,
+and the draw passed on one machine only. Each mutation moves a quantity by 50% or more, at least 10^4 times B.
 """
 import argparse
-import hashlib
 import json
+import math
 import os
 import sys
 
@@ -128,44 +145,78 @@ def margins(s, zh, zl, k=4, M=0, mutate=""):
     return out, float(np.linalg.norm(f64(F0)))
 
 
+def fdot(a, b):
+    """the dot product rounded once (math.fsum of the products): the same on every platform, unlike BLAS's"""
+    return math.fsum(x * y for x, y in zip(a, b))
+
+
+def matvec(M, x):
+    return np.array([fdot(row, x) for row in M])
+
+
+def orthonormal(M):
+    """the orthonormal columns of M by classical Gram-Schmidt run twice, with exactly rounded dots: the same bits on every
+    platform, which np.linalg.qr's are not"""
+    Q = []
+    for j in range(M.shape[1]):
+        v = M[:, j].copy()
+        for _ in range(2):
+            for q in Q:
+                v = v - fdot(q, v) * q
+        Q.append(v / math.sqrt(fdot(v, v)))
+    return np.array(Q).T
+
+
 class Planted:
     """F(z) = A (z - z*) + (b + c ((z - z*).v)^2 / 2) u, A = U diag(sigmas) V^T with v, u its weakest pair. The
     residual is (F(z_hi), J z_lo + rounding): the low word carries the state's low part to first order and a planted
-    rounding, eta times a fixed pseudo-random vector per distinct state (hash of its bytes)"""
+    rounding, eta times a pseudo-random vector that is fixed per distinct state. The vector is drawn from (noise_seed, the
+    state's rank in the order in which the residual first meets distinct states), so it is the planted problem's own and
+    does not depend on the last bits of a state, which differ between LAPACKs (the rounding was a hash of the state's
+    bytes, and the selftest's draw changed with the platform: #1167). F, J, A, U and V are built with exactly rounded sums
+    (math.fsum) and the solves are la.dd_solve, so every platform gets the same bits; A's own float64 entries are part of the problem"""
 
-    def __init__(self, sigmas, c, b, eta, seed=3):
+    def __init__(self, sigmas, c, b, eta, seed=3, noise_seed=0):
         rng = np.random.default_rng(seed)
         n = len(sigmas)
-        self.U = np.linalg.qr(rng.standard_normal((n, n)))[0]
-        self.V = np.linalg.qr(rng.standard_normal((n, n)))[0]
-        self.A = self.U @ np.diag(sigmas) @ self.V.T
+        self.U = orthonormal(rng.standard_normal((n, n)))
+        self.V = orthonormal(rng.standard_normal((n, n)))
+        self.A = np.array([[math.fsum((self.U[i, k] * sigmas[k]) * self.V[j, k] for k in range(n)) for j in range(n)] for i in range(n)])
         self.u, self.v = self.U[:, -1], self.V[:, -1]
         self.zs = rng.standard_normal(n)
         self.c, self.b, self.eta, self.size = c, b, eta, n
+        self.noise_seed, self.seen = noise_seed, {}
         self.J = None
+        proof = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "solver", "proof"))
+        if proof not in sys.path:
+            sys.path.insert(0, proof)
+        import la                                       # noqa: E402  multidouble 6.7.0 (requirements-dd.txt): the selftest only
+        self.dd_solve = la.dd_solve
 
     def F(self, z):
-        t = (z - self.zs) @ self.v
-        return self.A @ (z - self.zs) + (self.b + 0.5 * self.c * t * t) * self.u
+        d = z - self.zs
+        t = fdot(d, self.v)
+        return matvec(self.A, d) + (self.b + 0.5 * self.c * t * t) * self.u
 
     def jac(self, z):
-        return self.A + self.c * ((z - self.zs) @ self.v) * np.outer(self.u, self.v)
+        return self.A + self.c * fdot(z - self.zs, self.v) * np.outer(self.u, self.v)
 
     def residual(self, zh, zl):
         zh, zl = np.asarray(zh), np.asarray(zl)
-        g = np.random.default_rng(int.from_bytes(hashlib.sha256(zh.tobytes() + zl.tobytes()).digest()[:8], "little"))
-        return self.F(zh), self.jac(zh) @ zl + self.eta * g.standard_normal(self.size)
+        k = self.seen.setdefault(zh.tobytes() + zl.tobytes(), len(self.seen))
+        g = np.random.default_rng([self.noise_seed, k])
+        return self.F(zh), matvec(self.jac(zh), zl) + self.eta * g.standard_normal(self.size)
 
     def newton(self, zh, zl):
         self.J = self.jac(np.asarray(zh))
         Fh, Fl = self.residual(zh, zl)
-        return -np.linalg.solve(self.J, Fh + Fl), np.zeros(self.size), Fh, Fl, 0.0, 0.0
+        return -self.dd_solve(self.J, Fh + Fl, rtol=1e-3), np.zeros(self.size), Fh, Fl, 0.0, 0.0
 
     def lu_solve(self, rh, rl):
-        return np.linalg.solve(self.J, np.asarray(rh) + np.asarray(rl)), np.zeros(self.size)
+        return self.dd_solve(self.J, np.asarray(rh) + np.asarray(rl), rtol=1e-3), np.zeros(self.size)
 
     def lu_solve_t(self, rh, rl):
-        return np.linalg.solve(self.J.T, np.asarray(rh) + np.asarray(rl)), np.zeros(self.size)
+        return self.dd_solve(self.J.T, np.asarray(rh) + np.asarray(rl), rtol=1e-3), np.zeros(self.size)
 
     def jacobian(self, zh, zl):
         return self.jac(np.asarray(zh)), np.zeros((self.size, self.size))
@@ -174,26 +225,70 @@ class Planted:
         return self.jac(np.asarray(zh) + np.asarray(zl)) @ (np.asarray(uh) + np.asarray(ul)), np.zeros(self.size)
 
 
-def selftest(mutate=""):
+SIGMAS = [3.0, 1.0, 0.4, 0.1, 0.02, 1e-6]    # the planted singular values; the weakest, sigma_w, is the one measured
+SIG_W, C_PLANT, ETA = 1e-6, 1.0, 1e-20          # its value, the curvature c and the planted rounding eta
+KAPPAS = (0.3, 2.5)
+BAR = 4e-5                                       # the bar of the docstring's rule: 10 x the largest 95th percentile of `--noise 60`, one digit up
+
+
+def planted_case(kappa, noise_seed=0, mutate="", eta=ETA, seed=3):
+    """margins() at the seed of the planted problem of kappa: (the problem, its weakest direction's record). seed draws U, V and z*,
+    noise_seed the rounding's vectors"""
+    p = Planted(SIGMAS, C_PLANT, kappa * SIG_W ** 2 / C_PLANT, eta, seed=seed, noise_seed=noise_seed)
+    z0 = p.zs + 1e-3 * p.V[:, 0] - 2e-3 * p.V[:, 1]        # off z* in strong directions, t = 0 along v
+    return p, margins(p, z0, np.zeros(p.size), k=2, mutate=mutate)[0][0]
+
+
+def planted_truth(p, kappa):
+    return dict(sigma=SIG_W, c=C_PLANT, F0=p.b, kappa=kappa, theta=kappa / 2)
+
+
+def selftest(mutate="", bar=BAR):
     ok = True
-    sig_w, c, eta = 1e-6, 1.0, 1e-20
-    for kappa in (0.3, 2.5):
-        p = Planted([3.0, 1.0, 0.4, 0.1, 0.02, sig_w], c, kappa * sig_w ** 2 / c, eta)
-        z0 = p.zs + 1e-3 * p.V[:, 0] - 2e-3 * p.V[:, 1]        # off z* in strong directions, t = 0 along v
-        r = margins(p, z0, np.zeros(p.size), k=2, mutate=mutate)[0][0]
-        want = dict(sigma=sig_w, c=c, F0=p.b, kappa=kappa, theta=kappa / 2)
-        for key, w in want.items():
-            good = abs(r[key] - w) <= 1e-6 * abs(w)
+    for kappa in KAPPAS:
+        p, r = planted_case(kappa, mutate=mutate)
+        for key, w in planted_truth(p, kappa).items():
+            good = abs(r[key] - w) <= bar * abs(w)
             print(f"  kappa {kappa}: {key} {r[key]:.6g} (planted {w:.6g}): {'PASS' if good else 'FIRE'}")
             ok &= good
-        good = abs(r["sigma_max"] - 3.0) <= 1e-6 * 3.0
+        good = abs(r["sigma_max"] - 3.0) <= bar * 3.0
         print(f"  kappa {kappa}: sigma_max {r['sigma_max']:.6g} (planted 3): {'PASS' if good else 'FIRE'}")
         ok &= good
-        fl = c * eta ** 2 / (2 * sig_w ** 2)
+        fl = C_PLANT * ETA ** 2 / (2 * SIG_W ** 2)
         good = fl / 30 <= r["floor"] <= 30 * fl
         print(f"  kappa {kappa}: floor {r['floor']:.2e} (c eta^2 / 2 sigma^2 = {fl:.2e}): {'PASS' if good else 'FIRE'}")
         ok &= good
     return ok
+
+
+def noise_study(n=60, kappas=KAPPAS, eta=ETA):
+    """--noise N: the relative error of each recovered quantity over N realizations r = 1..N, each a new planted problem (seed r: U, V, z*
+    and so the rounding of A's float64 entries) with its own rounding vectors (noise_seed r), per kappa: median, 95th percentile and
+    maximum. Returns the largest 95th percentile"""
+    worst = 0.0
+    for kappa in kappas:
+        errs = {}
+        for seed in range(1, n + 1):
+            p, r = planted_case(kappa, noise_seed=seed, eta=eta, seed=seed)
+            for key, w in planted_truth(p, kappa).items():
+                errs.setdefault(key, []).append(abs(r[key] - w) / abs(w))
+        print(f"kappa {kappa}, eta {eta:g}, {n} realizations: relative error median / 95th percentile / maximum")
+        for key, v in errs.items():
+            q = np.percentile(v, [50, 95, 100])
+            worst = max(worst, q[1])
+            print(f"  {key:6s} {q[0]:.2e} / {q[1]:.2e} / {q[2]:.2e}")
+    print(f"largest 95th percentile {worst:.2e}; the bar of the rule, 10 x that: {10 * worst:.1e}; BAR = {BAR:g}: "
+          f"{'at least that (OK)' if BAR >= 10 * worst else 'BELOW THE RULE'}")
+    return worst
+
+
+def controls():
+    """the clean selftest passes and each mutation makes it fail (exit status 0 only then)"""
+    clean = selftest()
+    fired = {m: not selftest(m) for m in ("half_curv", "no_proj")}
+    print(f"controls: clean selftest {'PASS' if clean else 'FAIL'}; half_curv {'fires' if fired['half_curv'] else 'DOES NOT FIRE'}; "
+          f"no_proj {'fires' if fired['no_proj'] else 'DOES NOT FIRE'}")
+    return clean and all(fired.values())
 
 
 def seeds_of(a):
@@ -228,6 +323,9 @@ def main():
     ap.add_argument("out", nargs="?")
     ap.add_argument("states", nargs="*")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--controls", action="store_true", help="with --selftest: also the two mutations, which must fail it")
+    ap.add_argument("--noise", type=int, nargs="?", const=60, default=0, metavar="N", help="the planted rounding's error over N realizations")
+    ap.add_argument("--eta", type=float, default=ETA, help="with --noise: the planted rounding (10 x the default must break the rule)")
     ap.add_argument("--mutate", default="", choices=["", "half_curv", "no_proj"])
     ap.add_argument("--kfreeze", type=int, default=None)
     ap.add_argument("--qdh", type=int, default=0)
@@ -244,6 +342,10 @@ def main():
     ap.add_argument("--predictor", default="lagrange_dd", choices=["lagrange_dd", "lagrange"])
     ap.add_argument(FLAG, action="store_true", help=HELP)
     a = ap.parse_args()
+    if a.noise:
+        sys.exit(0 if BAR >= 10 * noise_study(a.noise, eta=a.eta) else 1)
+    if a.selftest and a.controls:
+        sys.exit(0 if controls() else 1)
     if a.selftest:
         good = selftest(a.mutate)
         print(f"selftest: {'PASS' if good else 'FAIL'}")
