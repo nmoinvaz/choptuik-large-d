@@ -14,7 +14,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 SOLVER = os.path.join(HERE, "..", "solver")
 sys.path.insert(0, HERE)
-from gamma_dd import gamma_formula  # noqa: E402
+sys.path.insert(0, os.path.join(SOLVER, "proof"))
+from gamma_formula import gamma_formula  # noqa: E402     not gamma_dd: no hpkernel is needed here
+import la  # noqa: E402     the double-double least squares (multidouble 6.7.0, requirements-dd.txt), and the correctly rounded powers
 
 
 def f64_points():
@@ -34,7 +36,7 @@ def interp(Dp, gp, D, k=6, deg=4):
     i = np.argsort(np.abs(Dp - D))[:k]
     if not (Dp[i].min() <= D <= Dp[i].max()):
         return None
-    c = np.polyfit(Dp[i] - D, gp[i], deg)
+    c = la.polyfit(Dp[i] - D, gp[i], deg)
     return c[-1]
 
 
@@ -71,25 +73,24 @@ def fit_lam(D, lam, lo, k, extra=()):
     n = D - 2
     m = D >= lo
     n0 = n[m].min()
-    X = [(n0 / n[m]) ** q for q in extra]
-    A = np.stack([np.ones(m.sum())] + [(n0 / n[m]) ** p for p in range(1, k + 1)] + X, 1)
-    c, *_ = np.linalg.lstsq(A, lam[m], rcond=None)
-    r = lam[m] - A @ c
+    u = n0 / n[m]
+    X = la.fpow_columns(u, extra)
+    A = np.stack([np.ones(m.sum())] + la.fpow_columns(u, range(1, k + 1)) + X, 1)
+    # la.lstsq: Householder QR and refinement in double-double (multidouble), rounded once to float64: the solution, the residual and
+    # (A'A)^-1 are accurate for cond(A'A) up to 1e30 (here 2e17 at 8 powers, D >= 30, past f64's 1e16), and the same bits on every machine
+    f = la.lstsq(A, lam[m], cov=True)
+    c, r, Ai = f.x, f.resid, f.cov
     s_res = np.sqrt((r ** 2).sum() / max(m.sum() - k - 1 - len(extra), 1))
     s_ = max(s_res, 3e-11)
-    # SVD of A, not inv(A'A): cond(A'A) reaches 2e17 (8 powers, D >= 30), past f64's 1e16
-    _, sv, Vt = np.linalg.svd(A, full_matrices=False)
-    Ai = (Vt.T / sv ** 2) @ Vt
     err = s_ * np.sqrt(Ai[0, 0])
-    B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 2)] + X, 1)
-    c2, *_ = np.linalg.lstsq(B, lam[m] - 2, rcond=None)
-    r2 = lam[m] - 2 - B @ c2
+    B = np.stack(la.fpow_columns(u, range(1, k + 2)) + X, 1)
+    f2 = la.lstsq(B, lam[m] - 2, cov=bool(extra))
+    c2, r2 = f2.x, f2.resid
     out = dict(n0=n0, N=int(m.sum()), c=c, err=err, rms=np.sqrt((r ** 2).mean()), c2=c2,
                rms2=np.sqrt((r2 ** 2).mean()), resid=r, resid2=r2)
     if extra:
         sd = np.sqrt(np.diag(Ai)[k + 1:])
-        _, sv2, Vt2 = np.linalg.svd(B, full_matrices=False)
-        sd2 = np.sqrt(np.diag((Vt2.T / sv2 ** 2) @ Vt2)[k + 1:])
+        sd2 = np.sqrt(np.diag(f2.cov)[k + 1:])
         s2_res = np.sqrt((r2 ** 2).sum() / max(m.sum() - k - 1 - len(extra), 1))
         out.update(ce=c[k + 1:], ce_err=s_ * sd, ce_res=s_res * sd, ce2=c2[k + 1:],
                    ce2_err=max(s2_res, 3e-11) * sd2, ce2_res=s2_res * sd2)

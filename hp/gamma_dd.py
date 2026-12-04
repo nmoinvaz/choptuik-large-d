@@ -61,15 +61,8 @@ import modecount_common as mc  # noqa: E402
 # and 5e-18 (D 58) (#266); Newton stopped one step short gives 1.2e-11 at D 50.
 EST_MAX = 1e-15
 
-# README rational formula for gamma (solver/formula_all.py), used only for the starting guess
-E = [0.5, 1.8083629635e1, 1.5241588758e2, -5.2341588541e1, 9.9259594505, -9.8386450353e1, 7.4529506074e1,
-     -4.8272358903e1]
-FQ = [1, 3.7683686025e1, 3.4245505235e2]
-
-
-def gamma_formula(D):
-    x = 1.0 / (D - 2)
-    return sum(c * x ** i for i, c in enumerate(E)) / sum(c * x ** i for i, c in enumerate(FQ))
+# README rational formula for gamma (solver/formula_all.py), used only for the starting guess: in gamma_formula.py, which needs no hpkernel
+from gamma_formula import E, FQ, gamma_formula  # noqa: E402,F401
 
 
 def build(meta, zh, zl, threads, M=None, kfreeze=None):
