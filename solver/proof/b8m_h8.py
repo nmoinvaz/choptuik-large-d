@@ -43,6 +43,7 @@ import b8m_atoms as AT
 import b8m_bounds as MB
 import b8m_formal as FM
 from series_arb import SeriesArb
+import la
 
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 up, lo = E.up, E.lo
@@ -57,7 +58,7 @@ def wt(i, j):
 
 def nsc(w):
     """n_0^-w for a rational weight w"""
-    return (-(arb(w.numerator) / w.denominator) * CT["L0"]).exp()
+    return la.exp(-(arb(w.numerator) / w.denominator) * CT["L0"])
 
 
 class TM:
@@ -245,7 +246,7 @@ def part_T(K, rA, rW, N=31, verbose=True):
 
 def eta_part(L0, gam):
     """lemma S's eta on the arc (B5's certified bound, see the docstring), relative to the required orders"""
-    n0 = arb(L0).exp()
+    n0 = la.exp(arb(L0))
     base = arb("5.5e-7") / arb("0.0085") ** 12            # |eta| <= base |z|^12, |z| = n^(2 gamma - 1)
     e = (2 * gam - 1) * 12
     res = {}
