@@ -285,6 +285,18 @@ step(2, "cover_M3_check", f"{{PY}} lemma6b1_cover_M.py check {C3} --json=lemmas_
      out=["lemmas_M_runs/lemma6b1_check_M3_cert.json"], doc=CV)
 step(2, "cover_M3_c1check", f"{{PY}} lemma6b1_cover_M.py c1check {C3}", after=rows3, est=5, doc=CV)
 step(2, "cover_M3_c1check_nov", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov {C3}", after=rows3, est=5, doc=CV + " (exit 0 at M = 3)")
+# c1check at the half-widths of the excited zeros' boxes (1e-11) and below (1e-13), on the fundamental centre: its inflation scales
+# with h, so the nov control fires there (#1081). The fixed 1e-11 of before does not fire at h = 1e-11: exit 3
+for e, hz in (("11", "1e-11"), ("13", "1e-13")):
+    CH = f"--M=3 --h={hz} --tag=_c1h{e} --x={P3}"
+    CH1081 = "#1081; proof/A_lemmas_M.md, controls for the C^1 mode"
+    step(2, f"cover_M3_h{e}_ray", f"{{PY}} lemma6b1_cover_M.py ray --c1 {CH}", est=4, doc=CH1081,
+         note="its ray.json is not stored: only the controls below read it")
+    step(2, f"cover_M3_h{e}_c1check", f"{{PY}} lemma6b1_cover_M.py c1check {CH}", after=[f"cover_M3_h{e}_ray"], est=1, doc=CH1081)
+    step(2, f"cover_M3_h{e}_c1check_nov", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov {CH}", after=[f"cover_M3_h{e}_ray"], est=1,
+         doc=CH1081 + f" (exit 0 at h = {hz})")
+step(2, "cover_M3_h11_c1check_nov_fixed", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov --c1tol=1e-11 --M=3 --h=1e-11 --tag=_c1h11 --x={P3}",
+     exp=3, after=["cover_M3_h11_ray"], est=1, doc=CH1081 + " (3 expected: the fixed 1e-11 equals h, the control cannot fire)")
 step(2, "sc_lemmas_M3", "{PY} start_cover_lemmas_M.py --M=3 --rerun", after=["jump_M3"], est=1, doc="I1155-dh370/run_fp.sh")
 step(2, "sets_M3", "{PY} theorem_A_sets_M.py --M=3", after=[b10, "cover_M3_ray", "jump_M3"], est=1,
      doc="solver/proof/theorem_A_sets_M.py usage block (X_c and X_b at M = 3)",
