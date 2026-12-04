@@ -105,7 +105,7 @@ one):
 
 | raw jump units at ξ₁ = 0.3 | M = 3 | M = 5 |
 |---|---|---|
-| outer Schur complement S, singular values | 0.443, 0.238 | 5.45, 0.248 |
+| outer Schur complement S, singular values | 0.443, 0.238 | 0.383, 0.204 |
 | inner block ∂g_H/∂p_H, singular values | 1.05×10⁷, 1.04×10⁷ | 3.24×10¹⁴ (twice), 1.07×10⁷ (twice) |
 | raw outer block ∂g_o/∂p_o, largest entry | 3.7×10⁵ | 6.9×10¹⁰ |
 | ∂g_o/∂p_H, largest entry | 1.8×10⁶ | 6.5×10¹² |
@@ -444,9 +444,11 @@ low load) shows quadratic convergence: |g| at ξ₁ at most 2.5×10⁻²⁹, ful
 (inner). Its `p_out` is the centre for the M = 5 box runs; it is far closer to the zero of g than any box width a run
 can use.
 
-**Structure** (`logs/A_M_plan_M5_it0.log`): outer Schur complement S with singular values 5.45 and 0.248; Dg_HH with
+**Structure** (`logs/A_M_plan_M5_it0.log`): outer Schur complement S with singular values 0.383 and 0.204; Dg_HH with
 singular values 3.2×10¹⁴ (twice, harmonic 5) and 1.07×10⁷ (twice, harmonic 3); raw outer block up to 6.9×10¹⁰; leakage
-at most 0.18; condition of Dg 1.6×10¹⁵.
+at most 0.18; condition of Dg 1.6×10¹⁵. `plan` forms S exactly, through `la.py` (arb): the float64 value this log held
+before, 5.45 and 0.248, was rounding noise (S is a difference of numbers up to 7×10¹⁰ that comes out near 0.4) and changed
+with the BLAS kernel.
 
 **The pilot** (`logs/A_M_pilot_M5.log`, `data/A_M_pilot_M5.json`): the box run at h = 10⁻¹², w = (10⁻¹⁸, 10⁻²²),
 stopped after 40 steps (ray t = 0.0059): 147 s including the start data at load about 4, state radius 5.9×10⁻¹⁴,
@@ -575,7 +577,7 @@ step-5 run F3 on a second machine (same text):
 | file | command | rerun |
 |---|---|---|
 | `logs/A_M_plan_M3.log` | `plan --centre=data/A_M_refine_M3_c.json` | equal byte for byte; the other M = 3 centres do not give this log |
-| `logs/A_M_plan_M5_it0.log` | `plan --centre=data/A_M_refine_M5_a.json` | 8 of 10 lines equal. S comes from a float64 inverse of a block of condition 10¹⁵, which depends on the BLAS kernel: its singular values read 1.621, 0.123 here against the stored 5.454, 0.248, and the condition lines differ in the last digits. S formed exactly (arb) from the same stored `Dg` is 0.3825, 0.2036. The 5.45 quoted in §2 and §6.3 is the stored log's float64 value, not the exact one; it is not requoted here |
+| `logs/A_M_plan_M5_it0.log` | `plan --centre=data/A_M_refine_M5_a.json` | regenerated: that centre's last history entry is iteration 0, with its `p_in` and `Dg` stored, so the whole log is rerun. Two lines changed, S (5.454, 0.248 → 0.383, 0.204) and the condition lines (1.61×10¹⁵, 1.33×10¹⁵ → 1.62×10¹⁵ twice); the other eight are equal to the stored ones. The new log is byte for byte the same under the OpenBLAS kernels Haswell, Prescott and Nehalem and by default. The old `plan` gave S = 1.621, 0.123 here, 4.99, 0.15 under Prescott and 2.916, 0.171 under Nehalem, from a float64 inverse of a block of condition 10¹⁵; S formed in arb from the same stored `Dg` is 0.38254597, 0.20364385 |
 | `logs/A_M_refine_M3_b.log`, `_stdout.log` | `refine 3 --iters=2 --modes=full,full --p=<first p_in>` | differs: \|g\| at it 0 is 8.364×10⁻¹¹ (stored 1.474×10⁻¹⁰) and at it 1 4.4×10⁻²¹ (stored 1.384×10⁻¹⁰). A historical record of the second version of the stepper (§2: t accumulated in double precision, a noise floor of 1.4×10⁻¹⁰), which main no longer has |
 | `logs/A_M_refine_M3_c.log` | `refine 3 --iters=3 --p=<first p_in>` | equal |
 | `logs/A_M_refine_M5_a.log` | `refine 5 --iters=1` | equal |
