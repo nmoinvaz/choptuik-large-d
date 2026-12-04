@@ -6,10 +6,10 @@ name: Bits
 # eigenvalue problems), about 5 minutes after the build of multidouble.
 on:
   pull_request:
-    paths: ["solver/**", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
+    paths: ["solver/**", "hp/stall_margin.py", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
   push:
     branches: [main]
-    paths: ["solver/**", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
+    paths: ["solver/**", "hp/stall_margin.py", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,6 +66,26 @@ jobs:
         run: |
           python solver/proof/la.py --selftest
           python solver/proof/fit_audit.py --selftest
+        env:
+          LA_REQUIRE_DD: "1"
+
+      # hp/stall_margin.py's planted selftest, its two controls and the rule of its bar (#1167). The selftest needs the driver's Python and
+      # la.py's double-double solve, not the compiled kernel (stubbed here); the planted problem is exactly rounded, so every runner
+      # prints the same errors. The last command is the rule's own control: a rounding ten times larger must break the bar.
+      - name: stall_margin selftest, controls and the bar's rule
+        run: |
+          cat > "$RUNNER_TEMP/stall_run.py" <<'PY'
+          import os, runpy, sys, types
+          sys.path[:0] = [os.path.abspath("hp/python"), os.path.abspath("hp")]
+          stub = types.ModuleType("hpkernel._hpkernel")
+          stub.Solver = object
+          sys.modules["hpkernel._hpkernel"] = stub
+          sys.argv = ["stall_margin.py"] + sys.argv[1:]
+          runpy.run_path("hp/stall_margin.py", run_name="__main__")
+          PY
+          python "$RUNNER_TEMP/stall_run.py" --selftest --controls
+          python "$RUNNER_TEMP/stall_run.py" --noise 60
+          if python "$RUNNER_TEMP/stall_run.py" --noise 60 --eta 1e-19; then echo "the rule did not fire at eta 1e-19"; exit 1; fi
         env:
           LA_REQUIRE_DD: "1"
 
