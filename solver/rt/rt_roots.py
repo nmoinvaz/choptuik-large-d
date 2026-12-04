@@ -19,7 +19,8 @@ B(z, z) = (F(2 z) - 2 F(z) + F(0)) / 2 by another route. --mutate=mid takes zm =
 then fail (exit 1).
 
 Issue #163: the residual is that of the discretization the states were solved with, their `horizon` K (rt_run.py
---horizon; 0 when the state has no such field), and two states with different K are refused.
+--horizon; 0 when the state has no such field), and two states with different K are refused. Issue #424: the same for
+the centre rows Kc (`centre`, rt_run.py --centre).
 """
 import os
 import sys
@@ -43,6 +44,12 @@ def horizon_of(path):
     """The horizon rows K the state was solved with (issue #163; 0 for states without the field)."""
     d = np.load(path)
     return int(d["horizon"]) if "horizon" in d else 0
+
+
+def centre_of(path):
+    """The centre rows Kc the state was solved with (issue #424; 0 for states without the field)."""
+    d = np.load(path)
+    return int(d["centre"]) if "centre" in d else 0
 
 
 def pair_B(rm, z1, z2, s):
@@ -69,8 +76,12 @@ def main():
     if horizon_of(a.b if a.mutate != "same" else a.a) != K:
         print(f"the states were solved with different horizon rows; exit 1")
         sys.exit(1)
-    print(f"horizon rows K = {K}")
-    rm = RTmp(D, Nt, N, prec=a.prec, horizon=K)
+    Kc = centre_of(a.a)
+    if centre_of(a.b if a.mutate != "same" else a.a) != Kc:
+        print(f"the states were solved with different centre rows; exit 1")
+        sys.exit(1)
+    print(f"horizon rows K = {K}, centre rows Kc = {Kc}")
+    rm = RTmp(D, Nt, N, prec=a.prec, horizon=K, centre=Kc)
     # planted: z and z + 1e-20 along mu
     zp = za.copy()
     zp[-1] = zp[-1] + arb("1e-20")
