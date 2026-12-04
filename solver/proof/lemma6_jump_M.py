@@ -166,6 +166,51 @@ def backward(M, H, xi1, xia, verbose=False):
     return lo.var_box(), lo.box(), steps, time.time() - t0
 
 
+POST_PREC = 320     # the post-processing's precision (G = T_a B, G_slow^-1, H)
+
+
+def load_B(path):
+    """a stored backward enclosure (--save-B): (the file's dict, B as an acb_mat, the final state box), parsed at the
+    current ctx.prec (main loads it at VI.PREC)"""
+    with open(path) as fh:
+        sb = json.load(fh)
+    nd = len(sb["B"])
+    V = acb_mat([[parse(sb["B"][i][j]) for j in range(nd)] for i in range(nd)])
+    return sb, V, [parse(p) for p in sb["X"]]
+
+
+def slow_fast(M, V, xia, w, mutate=None):
+    """step 2 of the docstring: G = T_a B, and its u-columns split into G_slow (the slow rows p, c) and G_fast (the
+    fast rows v), at the current ctx.prec (main uses POST_PREC). w enters only T's fast rows, so G_slow does not depend
+    on it. V is backward()'s variational box (nd + 2 rows: the state, then w and A) or a reloaded B (nd rows); only its
+    leading nd x nd block enters. Returns (G_slow, G_fast, ucols, slow_rows): ucols and slow_rows index the state
+    [D_mu, S_mu, C_nu]"""
+    odd, even = UM.harmonics(M)
+    no, ne = len(odd), len(even)
+    nd = 2 * no + ne
+    xa = acb(arb(xia))
+    I = acb(0, 1)
+    T = acb_mat(nd, nd)
+    for r, mu in enumerate(odd):
+        sgn = -1 if mutate == "coords" else 1
+        T[r, r] = 1 / xa
+        T[no + r, no + r] = 1 / (xa * xa)
+        T[no + r, r] = -(1 + sgn * I * mu * acb(w)) / xa
+    for r in range(ne):
+        T[2 * no + r, 2 * no + r] = acb(1)
+    B = acb_mat([[V[i, j] for j in range(nd)] for i in range(nd)])
+    G = T * B
+    ucols = list(range(no, nd))
+    if mutate == "partial":
+        # only J_{D,+-1} = 0 assumed: psi_{D,mu}(xi1) with |mu| >= 3 is free and joins u
+        ucols = [i for i, m in enumerate(odd) if abs(m) >= 3] + ucols
+    slow_rows = list(range(no)) + list(range(2 * no, nd))
+    fast_rows = list(range(no, 2 * no))
+    Gs = acb_mat([[G[i, j] for j in ucols] for i in slow_rows])
+    Gf = acb_mat([[G[i, j] for j in ucols] for i in fast_rows])
+    return Gs, Gf, ucols, slow_rows
+
+
 def pilot_state(M, xi1, rho, rad):
     """NOT rigorous: y+(xi1) at the hier.py zero in double precision (lateral_np), inflated by rad"""
     sys.path.insert(0, os.path.join(HERE, "..", "inner_stokes"))
@@ -254,9 +299,8 @@ def main():
     try:
         if "load-B" in opts:
             # the saved enclosure of a clean run with the same start box (the post-processing mutations reuse it)
-            with open(opts["load-B"]) as fh:
-                sb = json.load(fh)
-            assert sb["M"] == M and sb["xi1"] == xi1 and sb["xia"] == xia and mutate != "swap"
+            sb, V, X = load_B(opts["load-B"])
+            assert sb["M"] == M and sb["xi1"] == xi1 and sb["xia"] == xia and mutate != "swap" and V.nrows() == nd
             # files saved since #1155 carry the order that made B: without it the output would go unlabeled, and an
             # LOHNER_ORDER that differs from it would label the output with an order that did not make B
             border = sb.get("lohner_order")
@@ -266,8 +310,7 @@ def main():
             if "LOHNER_ORDER" in os.environ and lohner_order() != border:
                 print(f"LOHNER_ORDER = {lohner_order()} differs from the order {border} that made the saved B: refused")
                 return 1
-            V = acb_mat([[parse(sb["B"][i][j]) for j in range(nd)] for i in range(nd)])
-            X, steps, sec = [parse(p) for p in sb["X"]], sb["steps"], 0.0
+            steps, sec = sb["steps"], 0.0
         else:
             V, X, steps, sec = backward(M, H, xi1, xia, verbose="verbose" in opts)
             if "save-B" in opts:
@@ -286,29 +329,10 @@ def main():
     print(f"backward along the real axis {xi1} -> {xia}: {steps} steps, {sec:.0f} s; final state radius "
           f"{max(VI.rad_of(z) for z in X[:nd]):.2e}; max radius of B "
           f"{max(VI.rad_of(V[i, j]) for i in range(nd) for j in range(nd)):.2e}", flush=True)
-    ctx.prec = 320
+    ctx.prec = POST_PREC
     odd, even = UM.harmonics(M)
-    no, ne = len(odd), len(even)
-    xa = acb(arb(xia))
-    I = acb(0, 1)
-    T = acb_mat(nd, nd)
-    for r, mu in enumerate(odd):
-        sgn = -1 if mutate == "coords" else 1
-        T[r, r] = 1 / xa
-        T[no + r, no + r] = 1 / (xa * xa)
-        T[no + r, r] = -(1 + sgn * I * mu * acb(w)) / xa
-    for r in range(ne):
-        T[2 * no + r, 2 * no + r] = acb(1)
-    B = acb_mat([[V[i, j] for j in range(nd)] for i in range(nd)])
-    G = T * B
-    ucols = list(range(no, nd))
-    if mutate == "partial":
-        # only J_{D,+-1} = 0 assumed: psi_{D,mu}(xi1) with |mu| >= 3 is free and joins u
-        ucols = [i for i, m in enumerate(odd) if abs(m) >= 3] + ucols
-    slow_rows = list(range(no)) + list(range(2 * no, nd))
-    fast_rows = list(range(no, 2 * no))
-    Gs = acb_mat([[G[i, j] for j in ucols] for i in slow_rows])
-    Gf = acb_mat([[G[i, j] for j in ucols] for i in fast_rows])
+    no = len(odd)
+    Gs, Gf, _, _ = slow_fast(M, V, xia, w, mutate)
     if Gs.nrows() != Gs.ncols():
         print(f"G_slow is {Gs.nrows()} x {Gs.ncols()}: not square, beta is not determined by the slow data; lemma 6a "
               f"NOT established" + (f"   [MUTATION {mutate}: failure expected]" if mutate else ""))
