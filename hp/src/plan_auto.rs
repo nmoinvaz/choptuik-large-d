@@ -3,7 +3,7 @@
 //! planned from the node states of z, and the one of least estimated cost, the sum of the steps times the step cost
 //! k^2 + w k, is kept, the lower order on a tie. The choice counts steps and
 //! never times anything, so it is the same on every machine. The planner is multishoot's (`plan_path`, roots from
-//! `kth_root`), so at the same order its points differ from hp's own (`model::plan_path`, `powf`) in the last bits.
+//! `kth_root`), so at the same order its points differ from hp's own (`model::plan_path`) in the last bits.
 //!
 //! A Jacobian and a residual cost about the plan's steps times a step cost, and at low D a Newton call is 99.5%
 //! Jacobian (notes/LOW_D_SPEEDUP.md appendix A), so the weight w is the f64 Jacobian's (`Fun<4>` lanes) there. The

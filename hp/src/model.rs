@@ -1082,9 +1082,9 @@ fn coef_norm<T: Lane, const B: usize>(w: &Work<T, B>, k: usize) -> f64 {
 }
 
 /// Adaptive step points from xa to xb for a state s (values): h from the last two Taylor coefficients so that the
-/// truncation term is ~ tol (absolute; the fields are O(1)), capped at hmax. hp's planner, kept for its plans' bits:
-/// multishoot's `plan_path` takes its roots from `kth_root` instead of `powf` and stops at the end exactly, so its
-/// plans differ from these in the last bits.
+/// truncation term is ~ tol (absolute; the fields are O(1)), capped at hmax. hp's planner: the roots are the
+/// double-double rational power rounded once, with no libm call; multishoot's `plan_path` takes them from `kth_root`
+/// and stops at the end exactly, so its plans differ from these in the last bits.
 pub fn plan_path<const B: usize>(ctx: &Ctx<B>, s0: &State<DV, B>, xa: f64, xb: f64, omega: DV, tol: f64, hmax: f64) -> Vec<f64> {
     let mut w = work::<DV, B>(ctx.kt);
     let kt = ctx.kt;
@@ -1102,8 +1102,8 @@ pub fn plan_path<const B: usize>(ctx: &Ctx<B>, s0: &State<DV, B>, xa: f64, xb: f
         taylor_coeffs(ctx, x, omega, &mut w);
         let e1 = coef_norm(&w, kt - 1).max(1e-300);
         let e2 = coef_norm(&w, kt).max(1e-300);
-        let h1 = (tol / e1).powf(1.0 / (kt - 1) as f64);
-        let h2 = (tol / e2).powf(1.0 / kt as f64);
+        let h1 = DD::from_f64(tol / e1).powr(1, (kt - 1) as u32).to_f64();
+        let h2 = DD::from_f64(tol / e2).powr(1, kt as u32).to_f64();
         let mut h = h1.min(h2).min(hmax);
         let rest = (xb - x) * dir;
         if h >= rest {
