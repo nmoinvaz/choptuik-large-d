@@ -6,6 +6,7 @@
     python3 ../final_fit.py --range    the README's f64 range of Delta_inf on D <= 30.2 (limit_range)
     python3 ../final_fit.py --plant [--mutate]    planted-truth test of that range (exit 1 when a plant fails)
     python3 ../final_fit.py --plant --seeds N      the plants at noise seeds 1..N (informative, not graded)
+    python3 ../final_fit_exact.py       the 24 fits of --range in float64, la.lstsq and exact rational arithmetic (#1180)
     from final_fit import step_converged
 
 --range: the free limit c0 of weighted_series for each of the README's 24 fit choices, variable 1/D, 1/(D-1) or
@@ -32,6 +33,9 @@ import sys
 import numpy as np
 
 from data_best import load as old_load
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "proof"))
+import la  # noqa: E402     double-double least squares (multidouble, requirements-dd.txt)
 
 
 def step_converged(Dmin=8.0, hi_from=30.2, hi_junk=1.2e-15, hi_refined=True):
@@ -87,10 +91,10 @@ def weighted_series(x, y, w, m, c0=None):
     sc = x.max()
     A = np.vander(x / sc, m + 1, increasing=True)
     if c0 is None:
-        c, *_ = np.linalg.lstsq(A * w[:, None], y * w, rcond=None)
+        c = la.lstsq(A * w[:, None], y * w, cov=False).x
         chi = np.sum(((A @ c - y) * w) ** 2) / (len(y) - m - 1)
     else:
-        c, *_ = np.linalg.lstsq(A[:, 1:] * w[:, None], (y - c0) * w, rcond=None)
+        c = la.lstsq(A[:, 1:] * w[:, None], (y - c0) * w, cov=False).x
         chi = np.sum(((A[:, 1:] @ c - (y - c0)) * w) ** 2) / (len(y) - m)
         c = np.r_[c0, c]
     return c / sc ** np.arange(m + 1), chi
