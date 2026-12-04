@@ -72,7 +72,7 @@ RamisSibuya1994, Sokal1980 added, Sokal flagged "volume and pages from a citing 
    model than Theorem B(1). Not on the critical path, but those claims should be relabelled or rerun. Stated in
    C_selection.md §8, §13 and §13.1.
 2. **κ₁.** B5(1), B8 and (H8) are certified at κ₁ = 0.6. The B5(2) threshold ln n ≳ 104.7 (B5_inner.md §7 and the task
-   prompt) is at κ₁ = 0.85, where B8 and (H8) have not been run; at κ₁ = 0.6 `b5_threshold.log` gives ln n ≳ 284.75.
+   prompt) is at κ₁ = 0.85, where B8 and (H8) have not been run; at κ₁ = 0.6 `b5_threshold.log` gives ln n ≳ 284.76.
 3. **H-a1/H-a2 labels.** B3_borel.md §1 restates them as "all singularities at |arg| ≥ 0.48π" and "2Φ absent";
    C_selection.md §4.2 defined them as "b-mode singularities off ℝ⁺" and "x-independent singularities not on ℝ⁺". Both
    are replaced, so this is harmless.
