@@ -60,7 +60,7 @@ step(1, "scan_M5", "{PY} lemma6_sector_M.py --M=5 --scan --json=lemmas_M_runs/le
      out=["lemmas_M_runs/lemmaS_scan_M5.json"], doc=SEC,
      note="the documents give the scan for M = 3 only; the M = 5 command is by symmetry (its JSON is stored): the pilot confirms it")
 ROOT_OUT = ("b7_box_point.json", "b7_adjoint_point.json", "lemma6_path_point.json", "lemma6_path_box_1e-9.json", "lemma6_jump_1e-9.json",
-            "b7_ift.json")   # kept in solver/proof/ itself, not in a folder
+            "b7_ift.json", "b5_bounds_k0.3_Z0.0085.json", "b8m_lc_lip.json", "b8m_lc_K4.log")   # kept in solver/proof/ itself, not in a folder
 B7 = "proof/B_chain.md section 11 (lemma P at the point, M = 1)"
 step(1, "b7_box_point", "{PY} b7_adjoint.py point --out=b7_box_point.json", est=3, out=["b7_box_point.json"], doc=B7,
      note="the document gives about 6 min; 2.5 min on dh370. The state radius differs between machines (1.797e-16 stored, "
@@ -96,6 +96,14 @@ step(1, "b7_ift_d0_1e6", "{PY} b7_ift.py --adj=b7_adjoint.json --jump=b5_jump_d0
      doc=IFT, note="the stored b7_ift_d0_1e6.log has the exit status appended by b8_chain_regen.sh")
 step(1, "b7_ift_d0_0", "{PY} b7_ift.py --adj=b7_adjoint.json --jump=b5_jump.json", est=0.1, after=["lemma6_path_point", "lemma6_path_box"],
      doc=IFT, note="the stored b7_ift_d0_0.log has the exit status appended by b8_chain_regen.sh")
+B5B = "proof/B5_inner.md section 10 (Reproduce)"
+step(1, "b5_bounds", "{PY} b5_bounds.py --kappa=0.3 --Z=0.0085 --json=b5_bounds_k0.3_Z0.0085.json", est=0.2,
+     out=["b5_bounds_k0.3_Z0.0085.json"], doc=B5B, note="the document gives about 10 s; the stored b5_label.json and b5_jump*.json read this "
+     "file and are not regenerated here")
+LCS = "proof/B_chain.md section 11 (Reproduce): lemma LC"
+step(1, "b8m_lc", "{PY} b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --lip --log=b8m_lc_K4.log", est=12,
+     out=["b8m_lc_K4.log", "b8m_lc_lip.json"], doc=LCS, note="the document gives about 4 + 8 min; 3.2 min on dh370; "
+     "reads the stored b8m_h8 and b8m_bounds logs. The stored b8m_lc_K4.log has two run times that differ")
 step(1, "mutations_M", "{PY} mutations_M.py", est=0.5, out=[],
      doc="proof/A_lemmas_M.md section 10 (`mutations_M.py`): the 13 cheap entries, verdict only. The stored lemmas_M_runs/mutations_M.json "
          "has 21 entries (`--all`: it also needs the saved 6b1(3) rows), so its step is `mutations_M --all` in stage 2")
