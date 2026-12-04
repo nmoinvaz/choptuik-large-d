@@ -104,7 +104,7 @@ EXEMPT = {
 
 BALL_FNS = ("sin", "cos", "exp", "log")
 GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_adjoint.py", "b7_ift.py", "b8_bounds.py", "b8m_bounds.py",
-           "b8m_h8.py", "b8m_lc.py")
+           "b8m_h8.py", "b8m_lc.py", "entire_cert_omega.py", "entire_cert_rig.py")
 
 
 def _ball(feeds):
@@ -191,10 +191,9 @@ _funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin"]})
 _funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"), {"__init__": [".asin"]})
 _funcs("b8m_lc.py", _ball("b8m_lc_K4.log and .out (LC)"), {"__init__": [".asin"]})
 _funcs("entire_cert_omega.py", _ball("entire_cert_omega_real.json"),
-       {"G": [".exp"], "c": [".exp"], "q1_hermite": [".exp"], "torus_bound": [".exp"], "ht_rule": [".gamma"],
-        "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".exp", ".gamma", "ball ** x"]})
+       {"ht_rule": [".gamma"], "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".gamma", "ball ** x"]})
 _funcs("entire_cert_rig.py", _ball("the Rouche certificate of one zero (conditional, P5_scope.md)"),
-       {"circle_min": [".exp"], "gcoef": [".gamma"], "planted": [".exp", ".gamma"], "tail_bound": [".gamma"]})
+       {"gcoef": [".gamma"], "planted": [".gamma"], "tail_bound": [".gamma"]})
 _funcs("entire_cert_omega_probe.py", _ball("the probes Q1 to Q4 of the review of #353 (printed)"), {"q4": [".gamma"]})
 _funcs("exact_sigma.py", _ball("sigma_1 at D = infinity"), {"R_at": [".digamma"], "ev": [".exp"], "sum_F": [".digamma", ".zeta"]})
 _funcs("family_amps.py", _ball("family_amps_K11_J500.json (a late-order refit, not an enclosure)"), {"fit_coeffs": [".exp", ".lgamma"]})
