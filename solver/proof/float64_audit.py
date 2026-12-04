@@ -166,11 +166,10 @@ def rec(func, where, via, shape, cond, err, err_result=None, **extra):
     bv = s.setdefault("by_via", {}).setdefault(via[:200], dict(audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0))
     bv["audited"] += 1
     bv["max_err"], bv["max_err_result"] = max(bv["max_err"], err), max(bv["max_err_result"], err_result)
-    bv["max_cond"] = float("inf") if not (cond == cond and cond != float("inf")) else max(bv["max_cond"], cond)
-    if cond == cond and cond != float("inf"):
+    if cond == cond:
+        bv["max_cond"] = max(bv["max_cond"], cond)
+    if cond == cond:                       # NaN: the condition number is not defined for the call
         s["max_cond"] = max(s["max_cond"], cond)
-    else:
-        s["max_cond"] = float("inf")
     row = dict(func=func, where=where, via=via, shape=list(shape) if isinstance(shape, tuple) else shape, cond=cond, err=err, err_result=err_result, **extra)
     kept = s.setdefault("rows", [])
     if len(kept) < KEEP_ROWS - 1 or new_max:
@@ -303,12 +302,13 @@ def audit_elementwise(func, key, args, out, where, via, s):
     xs = []
     for v in args[:nin]:
         a = np.asarray(v)
-        if a.dtype.kind == "c" or a.dtype == object or (a.dtype.kind == "f" and a.dtype != np.float64):
+        if a.dtype == object or (a.dtype.kind == "f" and a.dtype != np.float64) or (a.dtype.kind == "c" and (a.dtype != np.complex128 or nin != 1)):
             skip(func, "dtype " + str(a.dtype))
             return
         xs.append(a)
+    cx = any(a.dtype.kind == "c" for a in xs)
     o = np.asarray(out)
-    if o.dtype != np.float64:
+    if o.dtype != (np.complex128 if cx else np.float64):
         skip(func, "output dtype " + str(o.dtype))
         return
     bx = np.broadcast_arrays(*xs)
@@ -321,6 +321,22 @@ def audit_elementwise(func, key, args, out, where, via, s):
     worst, wcond, cnt = 0.0, 0.0, 0
     with mp.workdps(DPS):
         for i in range(len(idx)):
+            if cx:
+                vals = [mp.mpc(complex(c[i])) for c in flat]
+                r = complex(res[i])
+                if not (cmath_isfinite(r) and all(cmath_isfinite(complex(v)) for v in vals)):
+                    continue
+                try:
+                    e = f(*vals)
+                except (ValueError, ZeroDivisionError, TypeError):
+                    continue
+                if not (mp.isfinite(e.real) and mp.isfinite(e.imag)) or e == 0:
+                    continue
+                err = float(abs(mp.mpc(r) - e) / abs(e))
+                worst = max(worst, err)
+                wcond = float("nan")
+                cnt += 1
+                continue
             vals = [mpf_(c[i]) for c in flat]
             r = float(res[i])
             if not (math.isfinite(r) and all(math.isfinite(float(v)) for v in vals)):
@@ -344,6 +360,10 @@ def audit_elementwise(func, key, args, out, where, via, s):
             cnt += 1
     if cnt:
         rec(func, where, via, o.shape, wcond, worst)
+
+
+def cmath_isfinite(z):
+    return math.isfinite(z.real) and math.isfinite(z.imag)
 
 
 def _scalar_args(a):
@@ -939,6 +959,9 @@ def audit_sum(func, name, a, k, out, where, via, s):
         if (k.get("ord", a[1] if len(a) > 1 else None) not in (None, 2, "fro")) or axis is not None:
             skip(func, "ord or axis")
             return
+    if x.dtype.kind in "iub":
+        skip(func, "integer or boolean array (exact)")
+        return
     if x.dtype != np.float64 or x.size == 0 or x.size > 4_000_000:
         skip(func, "dtype or size")
         return
@@ -1503,6 +1526,7 @@ res["cheb"] = C.chebval(1.0, np.array([1e16, 1.0, -1e16]))
 res["sin"] = np.sin(np.array([1e22, 0.5, 3.0]))
 res["exp"] = np.exp(np.array([1.0, 700.0, -30.0]))
 res["power"] = np.power(np.array([2.0, 10.0]), np.array([0.5, 22.0]))
+res["cexp"] = np.exp(np.array([1.0 + 2.0j, -3.0 + 0.5j, 700.0 + 1.0j]))
 res["msin"] = math.sin(1e22)
 res["mlog"] = math.log(1.0000001)
 H12 = 1.0 / (np.arange(12)[:, None] + np.arange(12)[None, :] + 1.0)
@@ -1687,6 +1711,8 @@ def selftest(mutate=None):
           r is not None and abs(r["err_result"] - abs(float(res["cheb"]) - exact)) < 1e-12 and r["cond"] > 1e15, f"{r and (r['err_result'], r['cond'], float(res['cheb']))}")
     r = row("np.sin")
     check("np.sin(1e22) is within 1 ulp and its condition number (about 1e22) is recorded", r is not None and r["err"] < 2.5e-16 and r["cond"] > 1e20, f"{r and (r['err'], r['cond'])}")
+    rc = [r for r in by.get("np.exp", []) if r["shape"] == [3] and r["cond"] != r["cond"]]
+    check("np.exp of complex128 is audited (the condition number is not defined there)", len(rc) == 1 and rc[0]["err"] < 5e-16, f"{[r['err'] for r in rc]}")
     check("np.exp and np.power are audited within 1 ulp", row("np.exp") is not None and row("np.exp")["err"] < 2.5e-16 and row("np.power") is not None and row("np.power")["err"] < 2.5e-16)
     check("math.sin(1e22) and math.log(1.0000001) are audited", row("math.sin") is not None and row("math.log") is not None and row("math.log")["cond"] > 1e6)
     r = row("np.linalg.inv")
