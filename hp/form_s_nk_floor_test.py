@@ -13,10 +13,10 @@ A stub NK (no kernel, no Jacobian): the state is [t, Delta] in eight parts, F = 
   c. smaller than the step before: it 1 is rejected by the forward product with |dz| 1e-12, below it 0's 3.2e-9 (a
      Newton step falls with F, so this is not the floor's noise). Pass: the retry still happens and converges.
 
-    python3 form_s_nk_floor_test.py [--mutate none|retry|never] [--nk_dir DIR]
+    python3 form_s_nk_floor_test.py [--mutate=none|retry|never] [--nk_dir=DIR]
 
 --mutate retry: floor_stop off, the rule before #1098 (a must fail: four solves); never: no escalation at all (b must
-fail); --nk_dir DIR: import form_s_nk from DIR (the unfixed file from git, which has no floor_stop: a must fail).
+fail); --nk_dir=DIR: import form_s_nk from DIR (the unfixed file from git, which has no floor_stop: a must fail).
 Exit 1 when a check fails (with a --mutate: the control fires), 0 when all pass.
 """
 import inspect
@@ -26,6 +26,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = sys.argv[1:]
 opt = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in args)
+# options take their value after "=": a value after a space would leave nk_dir at "1" and test the fixed file, so the
+# control would pass without having run
+if any(not a.startswith("--") for a in args) or set(opt) - {"mutate", "nk_dir"}:
+    raise SystemExit(f"usage: --mutate=none|retry|never --nk_dir=DIR (got {args})")
 if "nk_dir" in opt:
     sys.path.insert(0, os.path.abspath(opt["nk_dir"]))
 sys.path.insert(1, HERE)
@@ -33,6 +37,9 @@ import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 import form_s_nk  # noqa: E402
 from form_s_nk import NK  # noqa: E402
+
+if "nk_dir" in opt and os.path.dirname(os.path.abspath(form_s_nk.__file__)) != os.path.abspath(opt["nk_dir"]):
+    raise SystemExit(f"--nk_dir={opt['nk_dir']}: form_s_nk came from {form_s_nk.__file__}, not from that directory")
 
 mutate = opt.get("mutate", "none")
 if mutate not in ("none", "retry", "never"):
