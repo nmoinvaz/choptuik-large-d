@@ -248,9 +248,11 @@ step(2, "jump_M3_coords", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-1
 
 C3 = f"--M=3 --h=1.1e-9 --tag=_cert --x={P3}"
 CV3 = "proof/A_lemmas_M.md section 10; I1155-dh370/run_6b1_M3.sh and run_6b1_rows.sh"
-step(2, "cover_M3_ray", f"{{PY}} lemma6b1_cover_M.py ray --c1 {C3}", est=4, out=["lemma6b1_runs_M3_cert/ray.json"], doc=CV)
+step(2, "cover_M3_ray", f"{{PY}} lemma6b1_cover_M.py ray --c1 {C3}", est=4, out=["lemma6b1_runs_M3_cert/ray.json"], doc=CV,
+     note="its stdout is lemmas_M_runs/cover_M3_cert_ray.log (regenerated at main 24430df0 in one uninterrupted run, #1158)")
 for j in range(12):
-    step(2, f"cover_M3_row{j}", f"{{PY}} lemma6b1_cover_M.py row {C3} --j={j}", est=5, after=["cover_M3_ray"], out=[f"lemma6b1_runs_M3_cert/row_{j:02d}.json"], doc=CV)
+    step(2, f"cover_M3_row{j}", f"{{PY}} lemma6b1_cover_M.py row {C3} --j={j}", est=5, after=["cover_M3_ray"], out=[f"lemma6b1_runs_M3_cert/row_{j:02d}.json"], doc=CV,
+         note="its stdout is lemmas_M_runs/cover_M3_cert_row11.log" if j == 11 else "")
 rows3 = [f"cover_M3_row{j}" for j in range(12)]
 step(2, "cover_M3_check", f"{{PY}} lemma6b1_cover_M.py check {C3} --json=lemmas_M_runs/lemma6b1_check_M3_cert.json", after=rows3, est=0.1,
      out=["lemmas_M_runs/lemma6b1_check_M3_cert.json"], doc=CV)
@@ -300,6 +302,17 @@ step(3, "kr_M5_1e-11", f"{{PY}} certify_M2.py krawczyk --box={f511} --shrink", a
      "1e-11 being below hier's spread 1.7e-11 (the first inventory had --hier and exited 1)")
 b5m, f5m = c2_box5("1e-11", "1e-19,1e-20", "1e-11_mut_lin2", mutate="lin2")
 step(3, "d2_M5_mut_lin2", f"{{PY}} certify_M2.py d2check --box={f5m} --fd=data/A_M2_fd_M5.json", exp=1, after=[b5m], est=2, doc=A5 + ": exit 1")
+# D2's other two M = 5 controls (proof/A_M2.md section 5: the start data's second derivatives dropped, the chart term dropped): the box
+# run about 46 min at below-normal priority on win2 (I1158-win2/long-regen, with 6 other jobs), then the three readers. The raw-data
+# repository keeps these two boxes (I300-dh370/), so data/A_M2_box_M5_1e-10_mut_*.json is a new file here, not stored.
+for mu in ("w0", "chart"):
+    bm, fm = c2_box5("1e-10", "1e-18,1e-19", f"1e-10_mut_{mu}", mutate=mu, est=46)
+    step(3, f"d2_M5_mut_{mu}", f"{{PY}} certify_M2.py d2check --box={fm} --fd=data/A_M2_fd_M5.json", exp=1, after=[bm], est=1,
+         doc=A5 + ": exit 1", note=f"stdout: logs/A_M2_d2check_M5_1e-10_mut_{mu}.log")
+    step(3, f"d2mid_M5_mut_{mu}", f"{{PY}} review_M2_d2mid.py {fm} data/A_M2_fd_M5.json", exp=1, after=[bm], est=1,
+         doc=A5 + ": the midpoint form is far outside (exit 1)", note=f"stdout: logs/A_M2_d2mid_M5_1e-10_mut_{mu}.log")
+    step(3, f"kr_M5_mut_{mu}", f"{{PY}} certify_M2.py krawczyk --box={fm}", after=[bm], est=1,
+         doc=A5 + ": the Krawczyk test passes (the table of section 5)", note=f"stdout: logs/A_M2_krawczyk_M5_1e-10_mut_{mu}.log")
 # lemma 6a(5): the stored result (raw I103-macm3, rho_6a 0.2310) used the sub-box export, start box radius 4.39e-12; the full export has 4.34e-4
 J5 = "I103-macm3/*.cmd (the chain of the stored lemma 6a(5)); I1155-dh370/run_m1_m3_6a.sh for --x and the controls; proof/A_M2.md line 441"
 SUB = "--sub=1e-18,1e-26,1e-27"
@@ -356,6 +369,36 @@ NOT_REGEN = {
     "lemmas_M_runs/zero_M*.json": "hier.py's double-precision zeros: inputs",
     "lemma6b1_runs_M3/*.json": "the hull method of 6b1, kept for the record (it fails on row 11)",
 }
+# stored outputs of long units that are not steps: not certificate steps, or kept for the record, each run once by hand (I1158-win2/long-regen:
+# below-normal, 6 at a time, main 24430df0). (id, minutes on win2, files, reason). The pilots are not platform-independent: at 43c8c104 the
+# same unit gives different B and rho_6a balls on Linux and on Windows (I1158-win2/long-regen/ctl_43c8c104 against I1158-dh370/pilot_B_regen).
+LONG = [
+    ("A_M_box_M5_{3e-11,1e-12a,1e-12b}", 23, ["logs/A_M_box_M5_3e-11.log", "logs/A_M_box_M5_1e-12a.log", "logs/A_M_box_M5_1e-12b.log"],
+     "the first-order M = 5 box runs of proof/A_M.md section 7: all fail (section 6.3); their JSON is not stored"),
+    ("hull_M3_{h1e-9,h1e-8}", 4, ["lemma6b1_runs_M3/ray.json", "lemma6b1_runs_M3/ray_partial.json", "lemma6b1_runs_M3/ray_h1e-8.json",
+                                  "lemma6b1_runs_M3/ray_partial_h1e-8.json", "lemmas_M_runs/cover_M3_row11.log",
+                                  "lemmas_M_runs/cover_M3_row11_h1e-9_hullrestart.log", "lemmas_M_runs/cover_M3_row11_h1e-8_hullrestart.log"],
+     "the hull method of 6b1 at M = 3, kept for the record: row 11 fails (NOT_REGEN)"),
+    ("lemma6a_pilot_xi{0.2,0.3,0.3_phat}", 4, ["lemmas_M_runs/lemma6a_pilot_M3_xi0.2.json", "lemmas_M_runs/lemma6a_pilot_M3_xi0.2.log",
+                                               "lemmas_M_runs/lemma6a_pilot_M3_B.json", "lemmas_M_runs/lemma6a_pilot_M3_xi0.3.log",
+                                               "lemmas_M_runs/lemma6a_pilot_M3_xi0.3_phat.json", "lemmas_M_runs/lemma6a_pilot_M3_xi0.3_phat.log"],
+     "NOT rigorous pilots (double-precision B1), platform-dependent (NOT_REGEN)"),
+    ("trunc_hier_M5", 7, ["trunc_hier_M5.log", "trunc_hier_M5_cut.log", "trunc_hier_M5_K13_J500_w1.0000.json"],
+     "the hierarchical truncation model (amp_trunc_hiermodel.py 5 13 500): a numerical estimate, not a certificate"),
+    ("b3_outer_M3_K100", 2, ["b3_outer_M3_K100.json", "b3_outer_M3_K100.log"],
+     "the B3 outer series (b3_outer_M.py 3 100 --prec=512; the default 400 gives other leaves): no certificate output"),
+    ("lemma6b1_rows_M1", 5, ["lemma6b1_runs/rows.log"],
+     "the M = 1 covering rows 0 to 10 one after the other with --tag=_repro (the stored log's form); cover_M1_rows is the one-command form"),
+]
+
+
+def long_problems(outs=None):
+    """a LONG file that is not stored, or that a step also lists as an output"""
+    outs = outputs() if outs is None else outs
+    files = [f for _, _, fs, _ in LONG for f in fs]
+    return [f for f in files if not os.path.exists(os.path.join(HERE, f))] + [f for f in files if f in outs]
+
+
 # the stored files whose steps belong to a stage that is not written yet
 PENDING = {}
 
@@ -448,6 +491,10 @@ def selftest():
     c("stage 1 covers every stored file of its families: the M = 1 boxes, charts, point, the tables, the sectors, the M = 1 rows",
       all(f in outs for f in ("data/A_M2_box_M1_1e-6.json", "data/A_M2_chart_M1.json", "data/A_M_point_M1.json", "data/A_M_box_M1_1e-9.json",
                               "lemmas_M_runs/fixed_point_M_table_M5.json", "lemmas_M_runs/lemmaS_scan_M3.json", "lemma6b1_runs/row_11.json")))
+    c("every file of LONG is stored and no step lists it as an output", not long_problems())
+    c("control: a LONG file that a step also lists is found", bool(long_problems(dict(outs, **{"logs/A_M_box_M5_3e-11.log": "planted"}))))
+    c("control: the M = 5 w0 and chart controls have a box step, d2check, d2mid and Krawczyk readers",
+      all(i in {s["id"] for s in STEPS} for mu in ("w0", "chart") for i in (f"box_M5_1e-10_mut_{mu}", f"d2_M5_mut_{mu}", f"d2mid_M5_mut_{mu}", f"kr_M5_mut_{mu}")))
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
