@@ -615,7 +615,7 @@ def contraction_check(rows, cols, M):
     lam = min(0.5 * (rho + 1), rho + 0.05) if rho < 1 else rho
     try:
         v = la.solve(np.eye(n) - A / lam, np.ones(n))
-    except (np.linalg.LinAlgError, ZeroDivisionError):
+    except (np.linalg.LinAlgError, ZeroDivisionError, la.IllConditioned):
         v = np.ones(n)
     if not (v > 0).all():
         v = np.ones(n)
