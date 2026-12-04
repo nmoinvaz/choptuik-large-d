@@ -357,14 +357,18 @@ class NK:
     formed at the first step that needs it and reused across inner steps, trials, outer steps and harmonics; formed
     again, and the step solved again, when a GCR solve reaches max_products. A Newton step that is rejected or ends at a
     floor above tol is solved again with a more accurate product (the central difference, or after the quad-double
-    exact product the octo-double one), which then stays on for the run. jvp: make_jvp's "diff", "exact" or "exact8".
+    exact product the octo-double one), which then stays on for the run. The exception, floor_stop: a step rejected
+    after an accepted one of the same inner solve and larger than it is the residual's floor (noise through the
+    near-null directions), not a product's error: the loop ends there with floor set, and the more accurate product
+    is switched on for the later solves without solving that step again (#1098: the retry returned the same step in
+    every recorded run). jvp: make_jvp's "diff", "exact" or "exact8".
     One record per solve
     and per preconditioner in log (jsonl). meta: the start state's (D_str and the layout, for the saved
     preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs."""
 
     def __init__(self, log, meta, hexp=HEXP, central=False, max_products=25, pc_parts=4, pc_path="", mutate="none",
-                 verbose=True, jvp="diff"):
-        self.log, self.meta, self.jvp = log, meta, jvp
+                 verbose=True, jvp="diff", floor_stop=True):
+        self.log, self.meta, self.jvp, self.floor_stop = log, meta, jvp, bool(floor_stop)
         self.hexp, self.central, self.max_products = int(hexp), bool(central), int(max_products)
         self.pc_parts, self.mutate, self.verbose = int(pc_parts), mutate, verbose
         self.layout = layout_hash(meta)
@@ -451,6 +455,21 @@ class NK:
                   f"{' (refreshed)' if info['refreshed'] else ''}", flush=True)
         return d
 
+    def _raise_product(self, tag, why, shown):
+        """the next more accurate product, for the solves from here on: the central difference (its truncation is
+        h^2 |F'''| where the forward one's is h |F''|), or from the quad-double exact product the octo-double one; one
+        record, and False when there is none left"""
+        if self.central or self.jvp == "exact8":
+            return False
+        if self.jvp == "exact":
+            self.jvp, what = "exact8", "the octo-double exact product"
+        else:
+            self.central, what = True, "the central difference"
+        self._rec(dict(event="escalate", to=what, tag=tag, why=why))
+        if self.verbose:
+            print(f"    nk {tag}: {shown}; {what} from here on", flush=True)
+        return True
+
     def newton(self, s, z8, tol, it_max, halvings, kf, tag, floor_cut=10.0, floor_dz=1e-12):
         """newton_o_s's loop with the Newton-Krylov step, octo-double residual: (z8, converged, records), the records
         with newton_o_s's keys F, F_new, dz, dDelta, accepted, floor, cut"""
@@ -489,26 +508,26 @@ class NK:
                     lam *= 0.5
                 cut = nF / nt if acc else float("nan")
                 floor = bool(acc and floor_cut > 0 and cut < floor_cut and lam == 1.0 and nt > tol and dz <= floor_dz)
+                # a step rejected after an accepted one, and larger than it: a Newton step falls with |F|, this one is
+                # the floor's noise through the near-null directions (D 10000 to D 100000: |dz| 1e-12 after 1e-17),
+                # and a more accurate product returns the same step, so it is not solved again
+                at_floor = bool(self.floor_stop and not acc and recs and dz > recs[-1]["dz"])
+                if at_floor:
+                    self._raise_product(f"{tag} it {it}", "floor, rejected after an accepted step", "step rejected")
+                    break
                 if (acc and not floor) or attempt == 1 or self.central or self.jvp == "exact8":
                     break
-                # a rejected step or a floor above tol: a more accurate product from here on, the central difference
-                # (its truncation is h^2 |F'''| where the forward one's is h |F''|) or the octo-double exact one
-                if self.jvp == "exact":
-                    self.jvp, what = "exact8", "the octo-double exact product"
-                else:
-                    self.central, what = True, "the central difference"
-                self._rec(dict(event="escalate", to=what, tag=f"{tag} it {it}",
-                               why="rejected" if not acc else f"floor, cut {cut:.2f}x"))
-                if self.verbose:
-                    print(f"    nk {tag} it {it}: step {'rejected' if not acc else f'cut |F| {cut:.2f}x'}; {what} from "
-                          f"here on", flush=True)
+                # a rejected step or a floor above tol: a more accurate product from here on
+                self._raise_product(f"{tag} it {it}", "rejected" if not acc else f"floor, cut {cut:.2f}x",
+                                    "step rejected" if not acc else f"step cut |F| {cut:.2f}x")
             rec = dict(it=it, F=nF, dz=dz, dDelta=float(np.asarray(d[0])[-1]), products=info["products"],
                        gcr_res=info["res"][-1] if info["res"] else None, eta=eta, refreshed=info["refreshed"],
                        central=self.central, trials=trials, accepted=acc, nk=True)
             if acc:
                 z8, nF, F = zt, nt, Ft
                 conv = nF <= tol
-            rec.update(F_new=nF, cut=cut, floor=floor and not conv, Delta=delta_digits(z8, 40), s=round(time.time() - t0, 1),
+            rec.update(F_new=nF, cut=cut, floor=(floor or at_floor) and not conv, Delta=delta_digits(z8, 40),
+                       s=round(time.time() - t0, 1),
                        utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
             recs.append(rec)
             self._rec(dict(event="newton", tag=tag, kfreeze=kf, **{k: v for k, v in rec.items() if k != "trials"},
