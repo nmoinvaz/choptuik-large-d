@@ -128,15 +128,19 @@ before the runs, is |F_fact| ≤ 2 |F_ref|, where F_ref is the state's own recor
 | 2·10⁴ | `I1098-mm5/ladder/D20000/tail/release_ls_h13_D20000.0000_step.npz` | 4.6·10⁻³⁸ | the release step's inner solve at its floor (`release_ls.jsonl` line 1; arithmetic not recorded) |
 
 The series is formed in mpmath at 80 digits. Every constant hp uses is reproduced: ω with multidouble's DD::TWO_PI, and
-the d/dθ matrices as hp's quad- and octo-double lanes apply them (`form_s.dmat_corr`, good to about 2⁻¹⁵⁹). The
-control of the arithmetic is the same series at 120 digits.
+the d/dθ matrices as hp's quad- and octo-double lanes apply them (`form_s.dmat_corr`, good to about 2⁻¹⁵⁹), and the
+−ω D_e·1 term of X₀'s equation (form_s.rs `horizon_mob`: those matrices' rows sum to their own rounding, not to 0; #1140).
+The control of the arithmetic is the same series at 120 digits. Without the term, which `profile_s.py` left out until
+#1140, the table's D 8000 row read 10⁻⁵⁹·⁹³, 10⁻⁵⁹·⁷⁵, 10⁻⁵⁸·⁶⁶ and the other rows were the same to the two decimals
+quoted (the largest move is 0.0015 in the exponent); the series' orders move by 10⁻⁵⁹ of themselves, and every verdict is
+unchanged.
 
 | D | A₀ with hp's constants: p, m, c | F_ref | step 4 | exact 2π and exact matrices: p |
 |---|---|---|---|---|
 | 1000 | 10⁻⁵⁷·⁰⁷, 10⁻⁵⁷·⁰⁵, 10⁻⁵⁶·⁴⁶ | 10⁻⁵²·⁶⁴ | PASS | 10⁻³⁶·²² (FAIL) |
 | 2000 | 10⁻⁵⁸·⁰², 10⁻⁵⁸·⁰¹, 10⁻⁵⁷·³⁰ | 10⁻⁵⁶·⁶⁰ | PASS | 10⁻³⁶·⁶⁷ (FAIL) |
 | 4000 | 10⁻⁵⁶·⁸⁸, 10⁻⁵⁵·³³, 10⁻⁵⁵·⁸¹ | 10⁻⁵¹·²¹ | PASS | 10⁻³⁷·¹² (FAIL) |
-| 8000 | 10⁻⁵⁹·⁹³, 10⁻⁵⁹·⁷⁵, 10⁻⁵⁸·⁶⁶ | 10⁻⁵⁸·⁴⁵ | PASS | 10⁻³⁷·⁵⁷ (FAIL) |
+| 8000 | 10⁻⁵⁹·⁹², 10⁻⁵⁹·⁷⁴, 10⁻⁵⁸·⁶² | 10⁻⁵⁸·⁴⁵ | PASS | 10⁻³⁷·⁵⁷ (FAIL) |
 | 10⁴ | 10⁻²⁴·⁸⁴, 10⁻²¹·⁰⁸, 10⁻²⁶·¹⁹ | 10⁻²⁴·¹⁹ | FAIL in m: the freeze's band (below) | not informative: F_ref is above both constants' parts |
 | 2·10⁴ | 10⁻³⁹·⁰⁵, 10⁻³⁸·⁷¹, 10⁻³⁷·³⁴ | 10⁻³⁷·³⁴ | PASS | 10⁻³⁸·¹⁸ (PASS: below F_ref) |
 
