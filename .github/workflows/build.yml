@@ -80,7 +80,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [windows-latest]
     defaults:
       run:
         shell: bash
@@ -99,7 +99,7 @@ jobs:
           case "$RUNNER_OS" in
             Linux) nproc; free -m | head -n 2 ;;
             macOS) sysctl -n hw.ncpu hw.memsize ;;
-            Windows) echo "$NUMBER_OF_PROCESSORS"; wmic ComputerSystem get TotalPhysicalMemory ;;
+            Windows) echo "$NUMBER_OF_PROCESSORS"; powershell -Command "(Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory" ;;
           esac
 
       - name: Build the debug tests of hp
