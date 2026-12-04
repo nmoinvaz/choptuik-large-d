@@ -15,7 +15,7 @@ Tokens: {PY} the interpreter; {RAWREPO} a clone of choptuik-large-d-raw (inputs 
     python3 step5_inventory.py selftest         `check` with an unlisted file planted must fail; every step id is unique and
                                                 its `after` exists; no output is produced twice
 
-Stages: 1 = M = 1 (with the B7 point run and adjoint), the tables, the sectors, the cheap mutation set; 2 = M = 3 and
+Stages: 1 = M = 1 (with the B7 point run and adjoint, the lower-path point run and B7's IFT), the tables, the sectors, the cheap mutation set; 2 = M = 3 and
 `mutations_M --all`; 3 = M = 5.
 """
 import fnmatch
@@ -59,13 +59,28 @@ step(1, "scan_M3", "{PY} lemma6_sector_M.py --M=3 --scan --json=lemmas_M_runs/le
 step(1, "scan_M5", "{PY} lemma6_sector_M.py --M=5 --scan --json=lemmas_M_runs/lemmaS_scan_M5.json", est=None,
      out=["lemmas_M_runs/lemmaS_scan_M5.json"], doc=SEC,
      note="the documents give the scan for M = 3 only; the M = 5 command is by symmetry (its JSON is stored): the pilot confirms it")
-ROOT_OUT = ("b7_box_point.json", "b7_adjoint_point.json")   # outputs kept in solver/proof/ itself, not in a folder
+ROOT_OUT = ("b7_box_point.json", "b7_adjoint_point.json", "lemma6_path_point.json", "b7_ift.json")   # kept in solver/proof/ itself, not in a folder
 B7 = "proof/B_chain.md section 11 (lemma P at the point, M = 1)"
 step(1, "b7_box_point", "{PY} b7_adjoint.py point --out=b7_box_point.json", est=3, out=["b7_box_point.json"], doc=B7,
      note="the document gives about 6 min; 2.5 min on dh370. The state radius differs between machines (1.797e-16 stored, "
           "1.687e-16 on dh370; proof/A_certify.md, the note after the point table), so the file may not compare bit for bit")
 step(1, "b7_adjoint_point", "{PY} b7_adjoint.py adjoint --box=b7_box_point.json --out=b7_adjoint_point.json", est=1,
      after=["b7_box_point"], out=["b7_adjoint_point.json"], doc=B7)
+LP = "proof/A_certify.md section 11 (the lower path), Reproduce"
+step(1, "lemma6_path_point", "{PY} lemma6_path.py point --out=lemma6_path_point.json", est=3, out=["lemma6_path_point.json"], doc=LP,
+     note="the document gives about 5 min; 2.6 min on dh370. The state radius differs between machines (1.797e-16 on the machine "
+          "that made the earlier file, 1.687e-16 on dh370; proof/A_certify.md, the note after the point table), so the file may not "
+          "compare bit for bit")
+IFT = "proof/B_chain.md section 11 (B7's implicit function theorem); b8_chain_regen.sh"
+IFTN = "reads this step's lemma6_path_point.json and the stored lemma6_path_box_1e-9.json, b7_adjoint.json and b5_jump*.json; "
+step(1, "b7_ift", "{PY} b7_ift.py --adj=b7_adjoint.json --jump=b5_jump_d0_1e7.json --json=b7_ift.json", est=0.1,
+     after=["lemma6_path_point"], out=["b7_ift.json"], doc=IFT, note=IFTN + "its log is b7_ift.log (step_logs/b7_ift.log)")
+step(1, "b7_ift_mutJD", "{PY} b7_ift.py --adj=b7_adjoint.json --jump=b5_jump_d0_1e7.json --mutate=JD", est=0.1,
+     after=["lemma6_path_point"], doc=IFT, note="exit 0: the control is caught (b7_ift_mutJD.log ends 'MUTATION JD: the test must FAIL: caught')")
+step(1, "b7_ift_d0_1e6", "{PY} b7_ift.py --adj=b7_adjoint.json --jump=b5_jump_d0_1e6.json", est=0.1, after=["lemma6_path_point"],
+     doc=IFT, note="the stored b7_ift_d0_1e6.log has the exit status appended by b8_chain_regen.sh")
+step(1, "b7_ift_d0_0", "{PY} b7_ift.py --adj=b7_adjoint.json --jump=b5_jump.json", est=0.1, after=["lemma6_path_point"],
+     doc=IFT, note="the stored b7_ift_d0_0.log has the exit status appended by b8_chain_regen.sh")
 step(1, "mutations_M", "{PY} mutations_M.py", est=0.5, out=[],
      doc="proof/A_lemmas_M.md section 10 (`mutations_M.py`): the 13 cheap entries, verdict only. The stored lemmas_M_runs/mutations_M.json "
          "has 21 entries (`--all`: it also needs the saved 6b1(3) rows), so its step is `mutations_M --all` in stage 2")
