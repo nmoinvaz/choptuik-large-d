@@ -77,3 +77,29 @@ jobs:
           cat "$RUNNER_TEMP/planted.out"
           test $rc -eq 1
           grep -q "SITE LEFT: zz_planted_la_site.py" "$RUNNER_TEMP/planted.out"
+
+  err_classes:
+    name: err_kind classes
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # Every err_kind of delta_all.csv has a class that rests on a cited file:line of its exporter (#1178), so an edit
+      # that moves a cited line fails here, not at the next update_delta.py. It needs only the standard library.
+      # controls runs each --mutate and requires it to trip the check it targets.
+      - name: Check the err_kind registry
+        run: |
+          cd hp
+          python err_classes.py check
+          python err_classes.py controls
