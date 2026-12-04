@@ -61,6 +61,36 @@ def lemma_lc_theta():
 
 
 @check
+def b7_chain():
+    """proof/B_chain.md 8.2-8.3: Lemma P's enclosure (b7_box.json, b7_adjoint.json) and B7's constants (b7_ift.json for
+    d0 = 1e7, the logs of d0 = 0 and 1e6); bounds are the computed value rounded outward (#1158)"""
+    D = os.path.join(ROOT, "solver/proof")
+    box, adj, ift = (json.load(open(os.path.join(D, f"b7_{n}.json"))) for n in ("box", "adjoint", "ift"))
+    first = open(os.path.join(D, "b7_ift.log")).readline()
+    ell0 = float(re.search(r"l~0 part ([0-9.e+-]+),", first).group(1))
+    lnc7 = {}
+    for d0 in ("0", "1e6"):
+        m = re.search(r"C7 = ([0-9.e+]+) = e\^([0-9.]+)", open(os.path.join(D, f"b7_ift_d0_{d0}.log")).read())
+        lnc7[d0] = (float(m.group(1)), float(m.group(2)))
+    B = "proof/B_chain.md"
+    up = lambda x, k: math.ceil(x * 10 ** k) / 10 ** k
+    return [("chi's relative radius", adj["chi_rad_rel"], 1.95e-4, 1e-6, [(B, "relative radius 1.95×10⁻⁴)")]),
+            ("box state radius", box["state_rad"], 8.3e-9, 1e-10, [(B, "state radius 8.3×10⁻⁹;")]),
+            ("sup of the l-tilde norm", up(ift["lnorm"], 9), 1.626e-6, 1e-9, [(B, "\\le 1.626\\times10^{-6}")]),
+            ("its l-tilde0 part", ell0, 1.139e-6, 1e-9, [(B, "ℓ̃₀ part 1.139×10⁻⁶")]),
+            ("derivative bound", up(ift["dl"], 1), 162.6, 0.1, [(B, "\\le 162.6")]),
+            ("norm of J(X)^-1", up(ift["invJ"], 1), 44.4, 0.1, [(B, "‖J(X)⁻¹‖ ≤ 44.4.")]),
+            ("min of |J_D| on the boundary", ift["minbd"], 2.63e-11, 1e-13, [(B, "≥ 2.63×10⁻¹¹ (from")]),
+            ("ln n0", ift["ln_n0"], 89.75, 0.01, [(B, "n₀ = e^{89.75}")]),
+            ("C7 / 1e29", ift["C7"] / 1e29, 2.89, 0.01, [(B, "C₇ = 2.89×10²⁹ = e^{67.84}")]),
+            ("ln C7", ift["lnC7"], 67.84, 0.01, [(B, "C₇ = 2.89×10²⁹ = e^{67.84}")]),
+            ("C7 for d0 = 0", lnc7["0"][0] / 1e29, 2.8211, 1e-4, [(B, "C₇ = 2.8211×10²⁹ and 2.8264×10²⁹")]),
+            ("C7 for d0 = 1e6", lnc7["1e6"][0] / 1e29, 2.8264, 1e-4, [(B, "C₇ = 2.8211×10²⁹ and 2.8264×10²⁹")]),
+            ("ln C7 of both, rounded up", up(max(v[1] for v in lnc7.values()), 2), 67.82, 0.01,
+             [(B, "both below e^{67.82}")])]
+
+
+@check
 def data_points():
     rows = [r for r in list(open(os.path.join(ROOT, "hp/data/delta_dd.csv")))[1:] if ",lowD" not in r]
     D = [float(r.split(",")[0]) for r in rows]
