@@ -34,7 +34,7 @@ The missing links of C_selection.md §13.1, in this order (the computational one
 
 Progress (wip/theoremB1):
 - 2026-10-23, item 1 done (785c895): B5(2)'s remainder is certified for M = 1 (new lemma L, `b5_label.py`;
-  `b5_jump.py`), |E| ≤ e^{76.91}/n for every n ≥ e^{73.89}. The evaluation point need not move with n, so the
+  `b5_jump.py`), |E| ≤ e^{76.92}/n for every n ≥ e^{73.89}. The evaluation point need not move with n, so the
   certified B5(1), B8 and (H8) already cover it (the κ₁ = 0.85 reruns confirm; this also gives the O(1/n) rate, item 3).
   `b5_threshold.py`'s error model used the wrong exponent (⟨F²⟩ = 3.23 instead of 1.73); the true error is about 10⁻⁵ of
   its estimate. A link the notes did not list: B7 needs the Jacobian of the multiplier itself, while Theorem A certifies
