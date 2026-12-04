@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Compare the step 5 outputs of #1159 (step5_run.py folders) between machines, and with the stored files.
 
-    python3 step5_compare.py compare --stage=N --sha=PREFIX [--stored=solver/proof] FOLDER FOLDER [FOLDER ...]
+    python3 step5_compare.py compare --stage=N --sha=PREFIX [--stored=solver/proof] [--only=ID,..] FOLDER FOLDER [FOLDER ...]
+    python3 step5_compare.py hashes --stage=N [--only=ID,..] FOLDER       sha256 of every output and step log, as compare reads them
+    python3 step5_compare.py table --stage=N [--only=ID,..] FOLDER FOLDER [FOLDER ...]   the hashes side by side (markdown)
     python3 step5_compare.py selftest
+
+N is one stage or several (1,4). --only restricts the steps to the named ones (the fast subset of the CI, #1167): a step of the
+stage that is not named is not looked at.
 
 The criterion (S5-3): every leaf of every JSON output equal on all machines, bit for bit (a leaf is compared as the JSON text of
 its value), ignoring only the wall-clock keys IGNORE_KEYS; the exit status of every step equal on all machines and equal to the
@@ -88,10 +93,24 @@ def box_sha(path):
         return None
 
 
-def compare(folders, stage, sha=None, stored=None, verbose=True):
+def chosen_steps(stage, only=None):
+    """the steps of one stage or of several (a list or a set of stage numbers), or of the named ids among them. Exits on an id that is not
+    a step of those stages and on an empty selection: a misspelled --only would otherwise compare nothing and pass"""
+    stages = set(stage) if isinstance(stage, (list, tuple, set)) else {stage}
+    here = [s for s in INV.STEPS if s["stage"] in stages]
+    unknown = sorted(set(only or ()) - {s["id"] for s in here})
+    if unknown:
+        raise SystemExit(f"step5_compare: not steps of stage {sorted(stages)}: {unknown}")
+    steps = [s for s in here if only is None or s["id"] in only]
+    if not steps:
+        raise SystemExit(f"step5_compare: no steps in stage {sorted(stages)}" + (f" among {sorted(only)}" if only is not None else ""))
+    return steps
+
+
+def compare(folders, stage, sha=None, stored=None, verbose=True, only=None):
     """list of problems (empty: all checks hold)"""
     probs = []
-    steps = [s for s in INV.STEPS if s["stage"] == stage]
+    steps = chosen_steps(stage, only)
     outs = [(o, s["id"]) for s in steps for o in s["out"]]
     ex = [exits(f) for f in folders]
     for s in steps:
@@ -173,6 +192,51 @@ def compare(folders, stage, sha=None, stored=None, verbose=True):
     return probs
 
 
+def digest(path, log=False):
+    """sha256 of a file as compare reads it: a JSON by its leaves (the wall-clock keys dropped), a text by its lines (the times
+    masked, the separators mapped; a step log without its first line, the command)"""
+    import hashlib
+    if path.endswith(".json") and not log:
+        txt = "\n".join(f"{k}\t{v}" for k, v in sorted(load_leaves(path).items()))
+    else:
+        txt = "\n".join(norm_text(path, skip_first=log))
+    return hashlib.sha256(txt.encode("utf-8")).hexdigest()
+
+
+def hashes(folder, stage, only=None):
+    """[(file, step id, sha256)] of every output and step log of the chosen steps that the folder holds, in the order of the steps"""
+    out = []
+    for s in chosen_steps(stage, only):
+        for o in s["out"]:
+            p = os.path.join(folder, o)
+            if os.path.exists(p):
+                out.append((o, s["id"], digest(p)))
+        p = os.path.join(folder, "step_logs", s["id"] + ".log")
+        if os.path.exists(p):
+            out.append(("step_logs/" + s["id"] + ".log", s["id"], digest(p, log=True)))
+    return out
+
+
+def table(folders, stage, only=None, width=16):
+    """markdown: one row per file, the first `width` digits of each folder's sha256 and whether they are all the same; the number of
+    files whose digests differ is the second value. A row for every file the chosen steps owe (their outputs, which an expected-failure
+    step need not write unless some folder has it, and their step logs), so a file that no folder holds is a row of `missing`"""
+    hs = [{f: h for f, _, h in hashes(fo, stage, only)} for fo in folders]
+    owed = []
+    for s in chosen_steps(stage, only):
+        owed += [o for o in s["out"] if s["exp"] in (0, None) or any(o in h for h in hs)] + ["step_logs/" + s["id"] + ".log"]
+    files = owed + [f for h in hs for f in h]
+    names = [os.path.basename(os.path.dirname(os.path.abspath(fo))) + "/" + os.path.basename(os.path.abspath(fo)) for fo in folders]
+    lines = ["| file | " + " | ".join(names) + " | |", "|---|" + "---|" * (len(folders) + 1)]
+    bad = 0
+    for f in dict.fromkeys(files):
+        row = [h.get(f) for h in hs]
+        same = all(r == row[0] for r in row) and row[0] is not None
+        bad += not same
+        lines.append(f"| `{f}` | " + " | ".join(f"`{r[:width]}`" if r else "missing" for r in row) + f" | {'equal' if same else '**DIFFERENT**'} |")
+    return "\n".join(lines), bad
+
+
 def selftest():
     import shutil
     import tempfile
@@ -238,11 +302,51 @@ def selftest():
               not [x for x in compare([a, b], st, verbose=False) if "step_logs" in x])
         open(os.path.join(b, "step_logs", "y.log"), "w").write("cmd D:\\there\\py\nresult 2 in 9 s\n")
         check("control: one number changed in a step log is reported", any("step_logs/y.log" in x for x in compare([a, b], st, verbose=False)))
+        INV.STEPS.append(dict(stage=st + 1, id="z", cmd="", exp=0, est=None, after=[], out=["data/z.json"], doc="", note=""))
+        p1, q1 = mk("p1"), mk("q1", sec=99, t="400 s")
+        check("--only: a step that is not named is not looked at (z has no exit status in the folders)",
+              not compare([p1, q1], [st, st + 1], only={"x", "y"}, verbose=False)
+              and any("step z" in x for x in compare([p1, q1], [st, st + 1], verbose=False)))
+        check("several stages: the steps of every stage are chosen", {s["id"] for s in chosen_steps([st, st + 1])} == {"x", "y", "z"})
+        hp, hq = hashes(p1, st), hashes(q1, st)
+        check("hashes: folders that differ only in wall-clock keys, times and the command line have the same digests",
+              hp and [h for _, _, h in hp] == [h for _, _, h in hq] and {f for f, _, _ in hp} >= {"data/x.json", "logs/x.log", "step_logs/x.log"})
+        c2 = mk("c2b", leaf=2)
+        check("control: one leaf changed in a JSON gives another digest, and the table marks the file",
+              dict((f, h) for f, _, h in hashes(c2, st))["data/x.json"] != dict((f, h) for f, _, h in hp)["data/x.json"]
+              and table([p1, c2], st)[1] == 1 and table([p1, q1], st)[1] == 0)
+
+        def exits_with(f, *args, **kw):
+            try:
+                f(*args, **kw)
+            except SystemExit:
+                return True
+            return False
+        check("--only with an unknown id, and an empty selection, exit in compare, hashes and table; a valid subset does not",
+              exits_with(compare, [p1, q1], st, only={"x", "nope"}, verbose=False) and exits_with(hashes, p1, st, only={"nope"})
+              and exits_with(table, [p1, q1], st, only={"x", "nope"}) and exits_with(compare, [p1, q1], 97, verbose=False)
+              and not exits_with(compare, [p1, q1], st, only={"x"}, verbose=False) and not exits_with(table, [p1, q1], st, only={"y"}))
+        e1, e2 = os.path.join(tmp, "e1"), os.path.join(tmp, "e2")
+        os.makedirs(e1)
+        os.makedirs(e2)
+        txt, nbad = table([e1, e2], st, only={"x"})
+        check("control: two folders that hold nothing of the chosen step are not equal: every owed file is a row of `missing`",
+              nbad == 3 and txt.count("missing") == 6 and "`data/x.json`" in txt and "`step_logs/x.log`" in txt and "`logs/x.log`" in txt)
+        os.remove(os.path.join(q1, "logs", "x.log"))
+        check("control: a file that one folder lacks is reported by the table", table([p1, q1], st)[1] == 1)
     finally:
-        INV.STEPS[:] = [s for s in INV.STEPS if s["stage"] != st]
+        INV.STEPS[:] = [s for s in INV.STEPS if s["stage"] not in (st, st + 1)]
         shutil.rmtree(tmp, ignore_errors=True)
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
+
+
+def stages_of(txt):
+    return [int(x) for x in txt.split(",")]
+
+
+def only_of(opts):
+    return set(opts["--only"].split(",")) if "--only" in opts else None
 
 
 if __name__ == "__main__":
@@ -252,8 +356,18 @@ if __name__ == "__main__":
     if a[:1] == ["compare"]:
         opts = {x.split("=", 1)[0]: x.split("=", 1)[1] for x in a[1:] if x.startswith("--") and "=" in x}
         folders = [x for x in a[1:] if not x.startswith("--")]
-        probs = compare(folders, int(opts["--stage"]), opts.get("--sha"), opts.get("--stored"))
+        probs = compare(folders, stages_of(opts["--stage"]), opts.get("--sha"), opts.get("--stored"), only=only_of(opts))
         for p in probs:
             print("PROBLEM:", p)
         sys.exit(1 if probs else 0)
+    if a[:1] in (["hashes"], ["table"]):
+        opts = {x.split("=", 1)[0]: x.split("=", 1)[1] for x in a[1:] if x.startswith("--") and "=" in x}
+        folders = [x for x in a[1:] if not x.startswith("--")]
+        if a[0] == "hashes":
+            for f, sid, h in hashes(folders[0], stages_of(opts["--stage"]), only_of(opts)):
+                print(f"{h}  {f}  {sid}")
+            sys.exit(0)
+        txt, bad = table(folders, stages_of(opts["--stage"]), only_of(opts))
+        print(txt)
+        sys.exit(1 if bad else 0)
     print(__doc__)
