@@ -25,6 +25,9 @@ The steps, in order:
    The master table is then restored and verified again.
 6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), and its controls
    (err_classes.py controls: each --mutate must fail, on the check it targets).
+6c. export_lowD.py --verify_picks: no low-D value rests on a record whose series tail is above TAIL_MAX (a node set too short
+   for M, which the solve's |F| does not see; #1178 E2), and its control --mutate=pick (the smaller |F| whatever the node
+   layout) must fail.
 7. export_delta_all.py --interp_check checks the interpolation of the comparison fits at D 173, 174 and 186 to 191, and
    its control --mutate=interp must fail.
 7b. export_delta_all.py --lam_screen screens the chain_fit backbone's gauge rate (#637; past D 250.46 against each
@@ -105,6 +108,8 @@ def main():
     # every err_kind has a class (bound, estimator or cross-check) that rests on a cited line; each control must fail
     ok &= run(["err_classes.py", "check"])
     ok &= run(["err_classes.py", "controls"])     # every --mutate must fail, each on the check it targets
+    ok &= run(["export_lowD.py", "--raw", raw, "--verify_picks"])
+    ok &= run(["export_lowD.py", "--raw", raw, "--mutate=pick"], expect=1)
     ok &= run(["export_delta_all.py", raw, "--interp_check"])
     ok &= run(["export_delta_all.py", raw, "--interp_check", "--mutate=interp"], expect=1)
     ok &= run(["export_delta_all.py", raw, "--lam_screen"])

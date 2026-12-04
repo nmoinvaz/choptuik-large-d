@@ -783,6 +783,25 @@ def f64_dinf_exact():
 
 
 @check
+def lowD_37_steps():
+    """README "Below D = 4" and notes/LOW_D.md 3: Delta(3.7) and its M steps, from the clean rows of hp/data/delta_dd_lowD.csv. At M 64
+    the row is the 0.0025..0.9 nodes' record; the 0.01..0.7 nodes' record, whose series tails are 5e-7 and 4e-6 and which is 4.1e-8
+    off, is a polluted row (hp/export_lowD.py TAIL_MAX, #1178 E2)"""
+    import csv
+    rows = {int(r["M"]): r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_dd_lowD.csv")))
+            if float(r["D"]) == 3.7 and r["status"] == "clean"}
+    step = lambda M: float(rows[M]["change_from_lower_M"])                    # noqa: E731
+    t = [("notes/LOW_D.md", "-9.35e-7, -2.83e-8 (ratio 0.030")]
+    r = [("README.md", "Δ(3.7) = 3.46520048 ± 3×10⁻⁸")]
+    return [("Delta(3.7) at M 80", float(rows[80]["Delta_hi"]) + float(rows[80]["Delta_lo"]), 3.46520048, 1e-8, r),
+            ("its last M step, M 64 to 80", abs(step(80)), 3e-8, 1e-8, r),
+            ("M 48 to 64", step(64), -9.35e-7, 1e-9, t),
+            ("M 64 to 80", step(80), -2.83e-8, 1e-10, t),
+            ("M 64's record is the one with series tails below 1e-12",
+             float(max(float(rows[64]["tail_c"]), float(rows[64]["tail_h"])) < 1e-12), 1, 0.1, t)]
+
+
+@check
 def lowD_logslope():
     """README "The local exponent already separates them": the local exponent (D - 3) Delta'/Delta of the low-D points
     and of the sqrt(D - 3) formula (hp/lowD_logslope.py)"""
