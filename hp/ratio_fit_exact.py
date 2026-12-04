@@ -5,7 +5,8 @@ on the series behind the quoted numbers of notes/LARGE_D_WALL.md "The gauge rate
     cd hp && python3 ratio_fit_exact.py RAWDIR [--mutate=mu|planted]       exit 0 iff every criterion below holds
 
 RAWDIR is a clone of the raw-data repository (I603-win2/chain_nsr, as lam_singularity.py). The series are those of the 42 bases
-of data/lam_singularity.json (jets that the raw repository gained later are left out). Each route runs lam_singularity.py's
+of data/lam_singularity_bases.txt, which lam_singularity.py reads (jets that the raw repository gained later are left out). Each
+route runs lam_singularity.py's
 `real` and `planted` commands with ratio_fit's solver replaced:
   f64    np.linalg.lstsq on the float64 design (columns 1, 1/k, 1/k^2) and ratios, the site of the float64 audit (#1175)
   la     la.lstsq: double-double QR, rounded once (the route of singularity_type.ratio_fit)
@@ -96,7 +97,7 @@ class Meter:
         return x
 
 
-ORIG_RATIO, ORIG_DLOG, ORIG_JETS = ST.ratio_fit, ST.dlog_fit, LS.jets
+ORIG_RATIO, ORIG_DLOG = ST.ratio_fit, ST.dlog_fit
 _cache = {}
 
 
@@ -110,8 +111,6 @@ def dlog_cached(c):
 
 def run(solve):
     """lam_singularity.py's real and planted commands on the 42 stored bases with ratio_fit solving by `solve` (None: as it is)"""
-    keep = {round(float(k), 4) for k in json.load(open(STORED_REAL))["bases"]}
-    LS.jets = lambda raw: [f for f in ORIG_JETS(raw) if round(float(f.rsplit("_D", 1)[1][:-4]), 4) in keep]
     ST.dlog_fit = dlog_cached
     meter = None
     if solve is None:
