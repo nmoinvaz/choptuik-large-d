@@ -499,7 +499,7 @@ Code (for the branch's author; the review changed no file under review):
 2. `krawczyk_test`: assert `pt["path"] == bx["path"]`.
 3. `theorem_A_sets_M.py`: print `CERT[M]` when `--cert` is not given.
 4. `lemma6_sector_M.py`, `lemma6_jump_M.py`: write the centre into the JSON, and print it in the second.
-5. `c1check`: a tolerance that scales with h.
+5. `c1check`: a tolerance that scales with h. Done in #1081 (`c1_tol`).
 6. `certify_M.py` line 90: "A_lemmas_M §6".
 7. `lean/review/`: the two instances in `regen_check.sh`, `reproduce.py`, `Axioms.lean`, `Mutations.lean`.
 

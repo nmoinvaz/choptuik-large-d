@@ -917,7 +917,10 @@ analytically to an open set containing the annular sector 25 ≤ |u| ≤ 260, �
 eight points p̂ ± h·e_i, computed independently of the Lohner code (series, then DOP853 along the ray), lies in the
 saved sets inflated by 10⁻¹¹. With the derivative columns dropped (`--mutate=nov`), all eight off-centre points fall
 outside while the centre stays inside, so the control discriminates. The centre trajectory alone is enclosed to about
-4×10⁻¹² at |u| = 27 (`c1check_M3_cert*.log`).
+4×10⁻¹² at |u| = 27 (`c1check_M3_cert*.log`). The inflation is `c1_tol(h)`: 10⁻¹¹ at h = 1.1×10⁻⁹, and 0.1 h from h =
+10⁻¹³ to 10⁻¹⁰ (10⁻¹² at the excited zeros' h = 10⁻¹¹). Dropping the columns moves a point out of its set by at least
+0.3 h, so the mutation fires at h = 10⁻⁹, 10⁻¹¹ and 10⁻¹³ (`step5_inventory.py`: `cover_M3_h11_*`, `cover_M3_h13_*`),
+and does not with the fixed 10⁻¹¹ at h = 10⁻¹¹ (#1081).
 
 ## 6. Theorem A(M), conditional on the point certificate
 
