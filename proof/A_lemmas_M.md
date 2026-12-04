@@ -720,6 +720,14 @@ flat estimate are over X₆, and ω is a ball over X₆.
 From the certificate's matching radius ξ₁ = 0.3, at its centre p̂, the same pilot gives **ρ₆ₐ = 0.052** (§7). From x̂
 it fails, because x̂ is too far from the zero for a hull at 0.3 (§7).
 
+The pilot is not platform-independent (#1158). At 43c8c104 (`LOHNER_ORDER=24`) the same unit gives on Linux
+(`I1158-dh370/pilot_B_regen/`) and on Windows (`I1158-win2/long-regen/ctl_43c8c104/`) the same log and the same
+`Gslow_inv_max` and `H_max` to the last digit, but ρ₆ₐ = [0.03043281131 ± 2.4×10⁻¹³] against [0.03043281120 ±
+5.9×10⁻¹³], and a saved B that differs in 724 of its 733 leaves (relative change up to 0.39). A run at main 24430df0
+on Windows gives the same as at 43c8c104 there. The table above agrees with both to the digits quoted. The stored
+pilot files are not regenerated on a second platform: B is the Linux regeneration, and the `xi0.2`, `xi0.3` and
+`xi0.3_phat` files are as first run.
+
 So the 6a computation works at M = 3 with a margin of about 20–30, as numerical evidence. B is wider than at M = 1. One
 plausible contributor, not separated out here: ω ranges over X₆ (10⁻⁶) in this pilot, against a 10⁻⁹ box at M = 1.
 The run itself is the cost to plan for: about 50 minutes at load 15–19.
@@ -805,6 +813,8 @@ At M = 1 the same run grew from 2.9×10⁻⁸ to 7.9×10⁻⁸.
 **Row 11 over x̂ ± 10⁻⁸ fails** (`cover_M3_row11_h1e-8_hullrestart.log`). Discs 0–3 are certified (Λ ≤ 0.34). Then
 the Lohner box grows from 2.5×10⁻⁵ at the arc's start to 2.7×10⁻³ (t = 0.18) and 5.6×10⁻² (t = 0.36), and disc 4 fails
 (Λ = 2.2).
+The first log stops there; the regenerated `cover_M3_row11_h1e-8_hullrestart.log` (main 24430df0, #1158) goes on:
+disc 5 fails too (Λ = 3×10¹⁸, box 0.37) and the run ends in a step-size underflow at t = 0.461.
 
 The cause, from `lemma6b1_estimate_M.py --arc=26.98` (double precision; `arc_diagnostic_M3_row11.log`):
 
@@ -820,7 +830,10 @@ The cause, from `lemma6b1_estimate_M.py --arc=26.98` (double precision; `arc_dia
 **A smaller box does not cure it** (h = 10⁻⁹; `cover_M3_ray.log`, `cover_M3_row11_h1e-9_hullrestart.log`). The ray
 run scales exactly: 5.8×10⁻⁸ at the start, 2.5×10⁻⁶ at |u| = 27. On the arc the boxes are 10× smaller than at 10⁻⁸ up
 to disc 4 (3.8×10⁻³). They still jump by 10–15× at the same discs as at h = 10⁻⁸, about 10⁴ times the true spread, and
-disc 6 fails (box 1.4×10⁻², Λ = 2.5). So the excess is mostly the Lohner set's own growth on this arc after a restart
+disc 6 fails (box 1.4×10⁻², Λ = 2.5).
+The regenerated log goes on: disc 7 fails too (Λ = 19.5, box 4.4×10⁻²) and the run ends in a step-size underflow at
+t = 0.694.
+So the excess is mostly the Lohner set's own growth on this arc after a restart
 from a full box; it is not quadratic feedback alone.
 
 **The C¹ (mean-value) mode** (`--c1`). The set over X is y(t; x̂) + V(t; X)(x − x̂):
@@ -862,8 +875,14 @@ diagnostic).
 
 **Row 11, the hardest row: certified** (`row_11.json`, `cover_M3_cert_row11.log`). All 12 discs pass with
 r = 6, n = 50: Λ ≤ 0.179, box radius ≤ 3.4×10⁻⁵ (at the real axis; at most 1.1×10⁻⁶ before the last two discs),
-sup|y − y(c)| ≤ 7.5, 834 Lohner steps, 1566 s. The hull runs failed at disc 4 (h = 10⁻⁸) and disc 6 (h = 10⁻⁹) of
-this row.
+sup|y − y(c)| ≤ 7.5, 834 Lohner steps, 148 s on win2 in the regenerated log (1566 s in the first run). The hull runs
+failed at disc 4 (h = 10⁻⁸) and disc 6 (h = 10⁻⁹) of this row.
+
+`cover_M3_cert_ray.log` and `cover_M3_cert_row11.log` were regenerated on 2026-12-04 at main 24430df0 in one
+uninterrupted run each (#1158). The first ray log was resumed at row 6 from a stored set whose radius had been
+rounded up (7.49×10⁻⁹ against 7.42×10⁻⁹), so its later radii were about 1 % larger (row 11's box radius at disc 0
+was 5.1×10⁻⁷ against 5.0×10⁻⁷). The new logs equal dh370's step 5 F3 run on Fedora (`I1159-dh370/step5-F3`) line for
+line, and its `ray.json` and `row_11.json` leaf for leaf but the run times.
 
 **All rows, and the check: lemma 6b₁(3) certified on the certificate's box** (`lemma6b1_runs_M3_cert/row_JJ.json`;
 `python3 lemma6b1_cover_M.py check ...`, exit status 0, `lemmas_M_runs/lemma6b1_check_M3_cert.json`). Trusted code:
