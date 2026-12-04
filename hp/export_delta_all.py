@@ -5,7 +5,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
     cd hp && python3 export_delta_all.py RAWDIR [--verify] [--mutate=dd|qd|pinned|pinned_qd|gap|neighbours|cross
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
-                                                   |M|tau_gamma]
+                                                   |M|tau_gamma|cut_qd|cut_pinned]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -24,6 +24,8 @@ control); --mutate=series moves the first series row by one unit (as for a kind)
 every "weak pivot" row (K halved, #806), which the coverage check must catch, first at D 255.05;
 --verify also rebuilds data/gamma_tau_lowD.csv from the raw records (export_lowD.verify_tau, #1094), and
 --mutate=tau_gamma shifts the gamma of its best row by 1e-9 (the control, which must fail);
+--mutate=cut_qd and cut_pinned give the first qd or pinned row with the freezing cut in its err the err and err_kind it had
+before the cut (#1176);
 --mutate=M raises the M of the first row that has one; --mutate=held labels the last chain_fit row chain, and
 --mutate=frontier moves the first chain row below the chain_fit
 frontier (or, when chain_fit replaces every chain row, puts the chain's last row back), --mutate=projector drops the
@@ -103,6 +105,12 @@ the value is double-double), for exact use. The kinds, in order of precedence wh
           double-double error scatters by an order of magnitude from one D to the next, so neither term alone covers
           the other (at 71.0 to 71.5 the gap is 7.6e-17 and the waypoint 71.177466's spread 8.7e-16; at 70.5 the gap
           is 1.9e-16 and the neighbouring spreads at most 1.2e-16).
+          The freezing cut (#1176): every qd and pinned row of D 67.7 to 73.3 is a solution of the system with the p1
+          harmonics above 13 pinned to zero, which moves Delta by c(D) = Delta(kfreeze 13) - Delta(no cut) = 1e-15
+          (data/freezing_cut.csv, freezing_cut.py: measured at D 68.0, 70.114552 and 73.0, piecewise linear between
+          them, the end segments continued over the last 0.3). err is the err above plus c(D) and err_kind has
+          " + cut" appended ("kernel + cut"; "cut" where there was no err), an estimate: Delta itself is not moved.
+          The rows' own terms are of 1e-23 to 1e-14, so the sum is c(D) at the qd rows and most of the pinned rows.
   chain_fit  the asymptotic numerical method's chain (anm_run.py) with harmonics 5-13 of p1 held on a 1/n fit of the
           full-system states (--held_fit, notes/HELD_HARMONICS.md), its backbone traced from its highest-D state back
           through each run's start state to T81's quad-double state at 73.0. err as for chain, or, where a run with
@@ -173,6 +181,8 @@ from collections import defaultdict
 
 import mpmath as mp
 import numpy as np
+
+import freezing_cut
 
 mp.mp.dps = 80
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -301,6 +311,18 @@ def qd_state(src):
     return os.path.join(folder, r["state"])
 
 
+def cut(D, err, kind):
+    """err and err_kind with the freezing cut c(D) added (#1176): the quad-double rows of D 67.7 to 73.3 solve the system with
+    the p1 harmonics above 13 pinned to zero, which moves Delta by c(D) = 1e-15 (data/freezing_cut.csv), an estimate"""
+    D = float(D)
+    return freezing_cut.add(D, err, kind) if freezing_cut.LO <= D <= freezing_cut.HI else (err, kind)
+
+
+def base_kind(kind):
+    """err_kind without the freezing cut's suffix"""
+    return kind[:-len(freezing_cut.SUFFIX)] if kind.endswith(freezing_cut.SUFFIX) else "" if kind == "cut" else kind
+
+
 def qd_err(qd):
     """{D: (err, err_kind)} of the rows of data/delta_qd.csv: the two starts' spread, or, for a row with one start, the
     larger spread of the nearest rows below and above with two (#764)"""
@@ -315,7 +337,7 @@ def qd_err(qd):
         lo, hi = [s for d, s in two if d < D][-1:], [s for d, s in two if d > D][:1]
         out[r["D"]] = ((r["spread"], "starts") if r["spread"] else
                        (f"{max(lo + hi):.1e}", "starts neighbours") if lo and hi else ("", ""))
-    return out
+    return {D: cut(D, *v) for D, v in out.items()}
 
 
 def qd_rows():
@@ -448,6 +470,8 @@ def pinned_rows(Dmin):
         if terms:
             r["err_kind"] = max(terms, key=terms.get)
             r["err"] = f"{float(terms[r['err_kind']]):.1e}"
+    for r in rows:
+        r["err"], r["err_kind"] = cut(r["D"], r["err"], r["err_kind"])
     return rows
 
 
@@ -1048,8 +1072,8 @@ def verify(rows, mutate=""):
         # a quad-double pinned row as its first two parts only; a dd-qd gap or pins neighbours row without its err
         # (as before #756 and #759); a qd row with one start, a dd row at one M without its err (as before #764)
         test = {"pinned_qd": lambda r: r["kind"] == "pinned" and r["Delta_q2"],
-                "gap": lambda r: r["err_kind"] == "dd-qd gap",
-                "neighbours": lambda r: r["kind"] == "pinned" and r["err_kind"].endswith(" neighbours"),
+                "gap": lambda r: base_kind(r["err_kind"]) == "dd-qd gap",
+                "neighbours": lambda r: r["kind"] == "pinned" and base_kind(r["err_kind"]).endswith(" neighbours"),
                 "qd_neighbours": lambda r: r["err_kind"] == "starts neighbours",
                 "dm_neighbours": lambda r: r["err_kind"] == "dM neighbours",
                 "one_sided": lambda r: r["err_kind"] == "dM neighbours one-sided"}[mutate]
@@ -1062,10 +1086,20 @@ def verify(rows, mutate=""):
         else:
             r["err"] = r["err_kind"] = ""
         print(f"mutated: the {mutate} row at D {r['D']}")
+    elif mutate in ("cut_qd", "cut_pinned"):
+        # the first qd or pinned row with the freezing cut in its err, as an export before #1176 wrote it
+        kind = mutate[4:]
+        r = next((r for r in rows if r["kind"] == kind and r["err_kind"].endswith(freezing_cut.SUFFIX)), None)
+        if r is None:
+            print(f"no {kind} rows with the cut, so nothing to mutate")
+            sys.exit(2)
+        was = max(float(r["err"]) - freezing_cut.at(float(r["D"])), 0.0)
+        r["err"], r["err_kind"] = f"{was:.1e}", base_kind(r["err_kind"])
+        print(f"mutated: the {kind} row at D {r['D']} without the freezing cut")
     elif mutate == "cross":
         # the first shared waypoint of T75's pin 7 and T73's pin 5 as T73's pin 5 alone, as before #759
         p7, p5 = PINNED[0][0][1], PINNED[0][1][0]
-        r = next((r for r in rows if r["source"].startswith(p7 + ":") and r["err_kind"] == "pins"
+        r = next((r for r in rows if r["source"].startswith(p7 + ":") and base_kind(r["err_kind"]) == "pins"
                   and any(abs(x["D"] - float(r["D"])) < TOL_D for x in records(p5) if "Delta_full1" in x)), None)
         if r is None:
             print("no cross-run waypoints, so nothing to mutate")
