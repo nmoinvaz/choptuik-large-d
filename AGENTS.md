@@ -23,10 +23,10 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   running: on Windows kill the tree, `taskkill /T /F /PID <pid>`.
 - **Double-double solver (`hp/`):** rebuild with `hp/build.sh` after pulling changes to `hp/src` or `hp/Cargo.toml`.
   Our builds are native on every machine (`hp/build.sh` sets `RUSTFLAGS="-C target-cpu=native"`; the Windows recipe in
-  notes/LARGE_D_MIXED.md sets the same in PowerShell), and CI builds generic x86-64. multidouble relaxes its forced
-  inlining only where the build has the lane features (aarch64, or AVX2 on x86; #1122), so a generic build is not the
-  code we run. Run the bit checks on a native build, one per kind of machine (x86 Linux, Windows, ARM Mac), before a far
-  point's kernel is switched to a new multidouble. A running far point keeps its kernel until its next rebuild. Its
+  notes/LARGE_D_MIXED.md sets the same in PowerShell), and CI only checks hp, generic, with no release build.
+  multidouble relaxes its forced inlining only where the build has the lane features (aarch64, or AVX2 on x86; #1122),
+  so a generic build is not the code we run. Run the bit checks on a native build, one per kind of machine (x86 Linux,
+  Windows, ARM Mac), before a far point's kernel is switched to a new multidouble. A running far point keeps its kernel until its next rebuild. Its
   arithmetic is the crate multidouble (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multidouble,
   release tags X.Y.Z), and its multiple-shooting engine (residual, exact Jacobians, jets, jvp, mode matrix, the exact
   freeze projector) is the crate multishoot (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multishoot;
@@ -48,9 +48,10 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   `dd_solve` are now that package's. Memory: the release build of hp (fat LTO, one codegen unit) needs more than the
   cloud machine's 6.27 GB, and with `CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16` it peaked
   at 6.09 GB on 2026-10-25 (5.7 GB with multidouble 1.0.0), so Nathan's rule: build hp's release module only on the
-  local machines, never on the cloud; `cargo check` and multidouble's own tests are fine there, and
-  for a pull request the CI is the build check. Since #523 (multishoot) the release build takes about 31 min and
-  24 GB on macOS and on Linux, but about 150 min and 29–31 GB on an idle Windows machine, with fat LTO or the
+  local machines, never on the cloud; `cargo check` and multidouble's own tests are fine there, and for a pull request
+  the CI's `cargo check --locked --all-targets` of hp and hp/modecount_cx on Linux, Windows and macOS (build.yml, since
+  #1172; no earlier workflow built hp) is the build check. Since #523 (multishoot) the release build takes about 31 min
+  and 24 GB on macOS and on Linux, but about 150 min and 29–31 GB on an idle Windows machine, with fat LTO or the
   low-memory recipe alike, and the two give the same bits (#600, #604). On win2 beside other jobs it took 250 min and
   34.7 GB (fat, #935) and 378 min and 32.3 GB (low-memory, 4 jobs at below-normal priority, #962). Build it on Windows
   only when a task needs it there. Since multishoot 5 the build is much lighter: with multishoot 5.3.2 (#1157,
