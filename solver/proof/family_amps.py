@@ -12,6 +12,7 @@ import json
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inner_amp"))
 import amp_flint_par as P  # noqa: E402
 from flint import acb, acb_mat, ctx  # noqa: E402
+import la  # noqa: E402
 
 
 def fit_coeffs(A, nu, k, Mf):
@@ -31,7 +32,7 @@ def fit_coeffs(A, nu, k, Mf):
                 t = t / (j + g0 - m)
                 main.append(t)
             lg0 = (j + g0).lgamma()
-            ts = [(g0 + acb(0, tsh) * w, ((j + g0 + acb(0, tsh) * w).lgamma() - lg0).exp()) for tsh in fams]
+            ts = [(g0 + acb(0, tsh) * w, la.exp((j + g0 + acb(0, tsh) * w).lgamma() - lg0)) for tsh in fams]
             levels = []
             for m in range(1, Mf + 1):
                 for i, (gs, t) in enumerate(ts):
