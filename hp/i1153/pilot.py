@@ -20,7 +20,9 @@ an unsolved start's plan can fail to return; lowD_highM.py's plan_prev). The nod
 When the solve converges, the converged state's own plan is made and its tilted steps are logged against the steps used.
 
 Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
-(the residual floor); --stall accepted steps that did not bring |F| below --stall_factor of its value before them;
+(the residual floor); the jump's rule when --min_cut or --gate_calls is set (reason cut: a call cut |F| by less than --min_cut;
+reason gate: |F| not below --gate_F after --gate_calls calls; gate_check.py); --stall accepted steps that did not bring |F| below
+--stall_factor of its value before them;
 two steps in a row with line-search factors <= --stop_lam; --it_max steps. Before every Newton call, |F| < --tol ends the
 solve (reason tol, no call: a converged state costs one residual and one profile); newton_solve itself ends on a line
 search that finds no decrease. Converged means the floor rule or --tol. --no_tol_check is that test's control: it calls
@@ -129,6 +131,16 @@ def profile(s, zh, zl, segs, b, M, h, hp_, chart=True, mutate=""):
 def at_floor(F_prev, F_now, accept, ratio):
     """the residual floor: |F| below accept and the last step cut it by less than 1/ratio"""
     return bool(F_now < accept and F_now > ratio * F_prev)
+
+
+def gated(Fs, calls, F_gate, min_cut):
+    """the stop rule of a long jump: "cut" when the last call cut |F| by less than min_cut, "gate" when |F| is not below
+    F_gate after `calls` calls (0 turns a part off); a non-finite |F| fails both"""
+    if min_cut and len(Fs) >= 2 and not Fs[-2] >= min_cut * Fs[-1]:
+        return "cut"
+    if calls and len(Fs) - 1 >= calls and not Fs[-1] < F_gate:
+        return "gate"
+    return None
 
 
 def dec(hi, lo):
@@ -323,6 +335,10 @@ def solve(a):
             reason = "floor"
             log(f"|F| {Fs[-2]:.1e} -> {Fs[-1]:.1e}: below {a.accept:g} and cut by less than {1 / a.floor_ratio:g}: the "
                 "residual floor")
+        elif not Fs[-1] < a.tol and (why := gated(Fs, a.gate_calls, a.gate_F, a.min_cut)):
+            reason = why
+            log(f"|F| {Fs[-2]:.1e} -> {Fs[-1]:.1e} at call {len(Fs) - 1}: the jump's stop rule ({why}; min cut {a.min_cut:g}, "
+                f"|F| below {a.gate_F:g} after {a.gate_calls} calls)")
         elif not Fs[-1] < a.tol and stalled(Fs[:-1], Fs[-1], a.stall, a.stall_factor):
             reason = "stall"
             log(f"|F| {Fs[-1 - a.stall]:.1e} -> {Fs[-1]:.1e} over {a.stall} accepted steps: a stall")
@@ -463,6 +479,9 @@ def main():
     ap.add_argument("--stall", type=int, default=3)
     ap.add_argument("--stall_factor", type=float, default=0.5)
     ap.add_argument("--stop_lam", type=float, default=0.125)
+    ap.add_argument("--min_cut", type=float, default=0, help="stop when a call cuts |F| by less than this factor (0: off)")
+    ap.add_argument("--gate_calls", type=int, default=0, help="stop when |F| is not below --gate_F after this many calls (0: off)")
+    ap.add_argument("--gate_F", type=float, default=1e-3)
     ap.add_argument("--A", type=float, default=1.45e-3)
     ap.add_argument("--kappa", type=float, default=5.5)
     ap.add_argument("--tol_step", type=float, default=1e-30)
