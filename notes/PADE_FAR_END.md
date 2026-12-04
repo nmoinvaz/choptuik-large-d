@@ -807,7 +807,11 @@ s_j = j/200, j < 200.
   ridge twin with ‖residual‖₂ = 1/2.
 - **Solver.** A log-barrier method (Boyd and Vandenberghe 2004, ch. 11) with damped Newton steps, after the unknowns
   are whitened by numpy's SVD. Directions below 10⁻¹³ of the largest singular value, which move neither the density
-  nor a residual, are dropped. The polydisc radius is 1 − 10⁻⁹, so the explicit twin has χ < 1.
+  nor a residual, are dropped. The polydisc radius is 1 − 10⁻⁹, so the explicit twin has χ < 1. The barrier's gradient,
+  Hessian (condition number up to 10²⁴) and Newton steps are in double-double, on the exact products of the problem's
+  matrices with the whitening basis, and each stage is centred to a Newton decrement of at most 10⁻²⁴. The central
+  points, the duals λ_j = 2(u_j + iv_j)/(t D₁,j) and the final twin then agree between machines to about 10⁻¹⁵
+  relative, whatever float64 bits its SVD and BLAS give.
 - **The bracket.** P_hi is the peak of an explicit twin, rebuilt at 150 digits, whose χ is recomputed from its
   coefficients at 150 digits and, with the 250-digit basis, at 250. P_lo is a dual bound (ibid. ch. 5). For any λ with
   ‖λ‖₁ = 1 and Φ^H λ = A^H μ, every twin has max_j |(Φc)_j| ≥ Re μ^H (b + r) ≥ Re μ^H b − ‖μ‖₁. λ comes from the
@@ -826,6 +830,7 @@ Written into `pade_twin_peak.py`'s `FROZEN` and here before the `peak` and `peak
 |---|---|
 | planted (selftest) | (1) a separable problem hidden by a random unitary rotation, with weights 10⁻³⁰–10³⁰, P⋆ = max_k (\|b_k\| − 1)/s_k = 3.1; (2) the Chebyshev problem on a grid holding the 11 extrema of T₁₀, one constraint \|S 2⁹ c₁₀ − S\| ≤ 1 with S = 100, P⋆ = (1 − 1/S) 2⁻⁹. Each needs P_hi and P_lo within 10⁻⁶ of P⋆, each on its side, and χ ≤ 1. (3) #670's planted 8-term chord density at ω/ω∞ = 1.00, n = 23: P_lo ≤ P_hi ≤ its own peak, P_hi/P_lo − 1 ≤ 0.01, χ ≤ 1 + 10⁻⁶ at 250 digits |
 | selftest mutations | `radius` (polydisc radius 1.05), `noproj` (λ not projected) and `dual` (the bound's −‖μ‖₁ dropped) each make the selftest fail |
+| platform independence (added by #1167, after the first runs) | (4) the 8-term problem again with the whitening basis's entries moved by 10⁻¹⁶ relative: P_lo and P_hi change by at most 10⁻¹². Mutation `f64data` (the barrier's data rounded to float64) must fail it |
 | P_gap | P_hi/P_lo − 1 ≤ 0.01 for every target, n and node |
 | P_valid | P_lo ≤ P_hi (1 + 10⁻¹²); the explicit twin's χ at 250 digits ≤ 1 + 10⁻⁶; P_lo recomputed at 250 digits from the same λ within 10⁻⁶ relative |
 | P0 calibration | chord2's smallest peak lies within 10% of its own peak P_own (its 6-term density on the same grid): P_lo ≥ 0.9 P_own and P_hi ≤ 1.1 P_own, at n = 23 and 31 and every node |
@@ -852,17 +857,18 @@ density only, not on chord2, arcjump or arc.
 
 All runs used one process under `nice -n 10`, single-threaded, 2026-11-13 11:18–11:47 UTC, with `pade_twin_peak.py`
 at 15a53292. The records are in the raw-data repository's `I672-mac/` (13ae7a4). The selftest margins, P_gap's lower end
-and two cells of the second table are requoted from a rerun on win2 after the barrier's Newton solve moved to
-`la.dd_solve` (#1167, `I1167-win2/fitaudit`): float64 had them at 6.8×10⁻¹⁰ and 2.0×10⁻⁸ (selftest), 3.4×10⁻⁵ (P_gap),
-4.411 and 2.698. The dual bound P_lo still carries float64 noise from the barrier's duals, so its third decimal can
-differ by one between machines: a rerun on macOS (arm64) differs from win2 by up to 2.0×10⁻⁴ relative in P_lo, which
-moves P_gap's lower end and the Chebyshev margin; both machines' values are quoted below.
+and the second table are requoted from a rerun on win2 (`I1167-win2/pade`) with the barrier in double-double (#1167).
+Its central points and duals depend on the platform's float64 bits only at about 10⁻¹⁵ relative, so P_lo is one value
+at the quoted digits on every machine (the selftest's lines are the same on ubuntu, macOS and Windows runners). In
+float64 the duals carry the cancellation in D₁ = τ² − u² − v², about 10⁻¹⁶ τ²/D₁ relative at D₁ ≈ 10⁻¹⁰ τ², which is
+why the barrier is in double-double. The rerun's outputs are the same under OpenBLAS's default and Haswell kernels in
+every field but the timings.
 
 | check | result | verdict |
 |---|---|---|
-| selftest | separable problem within 3.3×10⁻¹⁰, Chebyshev problem within 2.2–2.4×10⁻⁸ (macOS, win2), the 8-term density bracketed to 1.9×10⁻⁴; exit 0 | OK |
-| selftest `--mutate=radius`, `noproj`, `dual` | exit 1, 1, 1 | all fire |
-| P_gap | P_hi/P_lo − 1 is 3.3×10⁻⁵ (win2) or 5.4×10⁻⁵ (macOS) to 6.8×10⁻³, largest for arcjump at n = 31 | OK |
+| selftest | separable problem within 3.3×10⁻¹⁰, Chebyshev problem within 3.3×10⁻¹¹, the 8-term density bracketed to 3.3×10⁻⁶, the moved whitening basis changing P_lo by 1.1×10⁻¹⁶ and P_hi by 0; exit 0 | OK |
+| selftest `--mutate=radius`, `noproj`, `dual`, `f64data` | exit 1, 1, 1, 1 (`f64data` moves P_lo by 7.2×10⁻⁶) | all fire |
+| P_gap | P_hi/P_lo − 1 is 2.2×10⁻⁷ to 6.8×10⁻³, largest for arcjump at n = 31 | OK |
 | P_valid | P_lo < P_hi everywhere; χ at 250 digits at most 0.999999999; P_lo at 250 digits equal to 150 in double precision | OK |
 | P0, chord2's smallest peak against its own | 0.922–0.929 at every n and node | OK |
 | `peak --mutate=scale` | P/P_own = 0.691–0.697, P0 fails at every n and node; exit 1 | fires |
@@ -874,11 +880,11 @@ arcjump's smallest against chord2's smallest, from ρ_lo to ρ_hi.
 
 | ω/ω∞ | n | chord2's own peak | chord2 | arcjump | arc | chord2 / own | ρ | arcjump / chord2's own |
 |---|---|---|---|---|---|---|---|---|
-| 0.99 | 23 | 2.870 | 2.654 | 4.410–4.413 | 2.460–2.461 | 0.925 | 1.662–1.663 | 1.54 |
+| 0.99 | 23 | 2.870 | 2.654 | 4.413 | 2.461 | 0.925 | 1.663 | 1.54 |
 | 0.99 | 31 | 2.870 | 2.667 | 4.810–4.843 | 2.467 | 0.929 | 1.804–1.816 | 1.69 |
-| 1.00 | 23 | 2.922 | 2.699 | 4.088–4.089 | 2.529 | 0.923 | 1.515 | 1.40 |
-| 1.00 | 31 | 2.922 | 2.711 | 4.392–4.404 | 2.537–2.538 | 0.928 | 1.620–1.625 | 1.51 |
-| 1.01 | 23 | 2.998 | 2.763 | 3.830–3.831 | 2.647 | 0.922 | 1.386–1.387 | 1.28 |
+| 1.00 | 23 | 2.922 | 2.699 | 4.089 | 2.529 | 0.924 | 1.515 | 1.40 |
+| 1.00 | 31 | 2.922 | 2.711 | 4.395–4.404 | 2.537–2.538 | 0.928 | 1.621–1.625 | 1.51 |
+| 1.01 | 23 | 2.998 | 2.763 | 3.831 | 2.647 | 0.922 | 1.387 | 1.28 |
 | 1.01 | 31 | 2.998 | 2.776 | 4.023–4.045 | 2.658 | 0.926 | 1.449–1.457 | 1.35 |
 
 Context, not judged:
