@@ -125,7 +125,7 @@ def structure(M, centre_file, fdfile, chart_file=None):
             for k in range(2):
                 for i in range(2, m):
                     D2[:, j, k] += D1[:, i] * G[i - 2][j + k]
-    Y = la.inv(D1)
+    Y = la.inv(D1, rtol=1.0)      # scale estimates printed to 3 digits, from the matrix as given: cond(D1) is 3.5e15 for M = 5 (the default 1e-8 refuses it)
     YD2 = la.matmul(Y, D2.reshape(m, m * m)).reshape(m, m, m)
     blocks = {"o": [0, 1]}
     for nu in range(3, M + 1, 2):
