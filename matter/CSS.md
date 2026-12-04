@@ -344,13 +344,13 @@ new spacing counts right.
 | 12 | 2.72×10⁻³ | 1.05×10⁻³ | 3.98×10⁻⁴ | 1.51×10⁻⁴ | 5.78×10⁻⁵ |
 | 16 | 1.62×10⁻³ | 5.50×10⁻⁴ | 1.86×10⁻⁴ | 6.26×10⁻⁵ | 2.16×10⁻⁵ |
 | 20 | 1.08×10⁻³ | 3.27×10⁻⁴ | 9.93×10⁻⁵ | 3.02×10⁻⁵ | 8.64×10⁻⁶ |
-| 24 | 7.76×10⁻⁴ | 2.17×10⁻⁴ | 6.21×10⁻⁵ | 1.68×10⁻⁵ | (1.70×10⁻⁵) |
-| 30 | 5.08×10⁻⁴ | 1.32×10⁻⁴ | 3.33×10⁻⁵ | 8.18×10⁻⁶ | (8.27×10⁻⁶) |
+| 24 | 7.76×10⁻⁴ | 2.17×10⁻⁴ | 6.21×10⁻⁵ | 1.68×10⁻⁵ | (4.48×10⁻⁶) |
+| 30 | 5.08×10⁻⁴ | 1.32×10⁻⁴ | 3.33×10⁻⁵ | 8.18×10⁻⁶ | (1.50×10⁻⁶) |
 
 (The entries in parentheses use 8 parameters on 11–13 points.)
 
-Each added power divides λ∞ − 2 by about 3, with no sign of levelling off until the number of points runs out
-(K = 7 with D ≥ 24 or 30). At every order, the fit with λ∞ = 2 fixed has an rms residual about half that of the free
+Each added power divides λ∞ − 2 by about 3 (2.6 on D ≥ 12, 3.5 to 3.8 on D ≥ 20–24, 5.5 from K = 6 to 7 on D ≥ 30),
+with no sign of levelling off through K = 7, the last order that the points allow. At every order, the fit with λ∞ = 2 fixed has an rms residual about half that of the free
 fit with the same number of parameters. This is the same pattern as the real scalar's (GAMMA.md §1). With λ∞ = 2 fixed,
 
 ```math
@@ -362,7 +362,7 @@ The 1/n coefficient is 3.598–3.601 over the fits with 5–6 powers and D ≥ 2
 c₁ = 3.60 ± 0.01. For the real scalar's DSS solution GAMMA.md has λ = 2 + 3.0324/n − 34.3/n², a similar series.
 **Conclusion: λ∞ = 2 to about 10⁻⁵, γ∞ = 1/2 to about 3×10⁻⁶** (an extrapolation from D ≤ 80; at D = 80,
 γ = 0.4896024). Both are read off the highest-order free fits of the table, K = 7 on D ≥ 20 and K = 6–7 on D ≥ 24
-and 30 (λ∞ − 2 = 0.8–1.7×10⁻⁵): an estimate, not a bound. `css_fit.py`'s own summary in `data/css_fit_k1.json`, the
+and 30 (λ∞ − 2 = 0.15–1.7×10⁻⁵): an estimate, not a bound. `css_fit.py`'s own summary in `data/css_fit_k1.json`, the
 median of the best third of its converged fits over (K, D ≥), includes lower orders and gives λ∞ − 2 = 9.6×10⁻⁵
 (0.9×10⁻⁵ to 2.6×10⁻⁴) and γ∞ − 1/2 = −3.2×10⁻⁵ (−8.5×10⁻⁵ to −3.1×10⁻⁶).
 

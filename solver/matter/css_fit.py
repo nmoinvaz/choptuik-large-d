@@ -7,11 +7,16 @@ For each quantity Q: least-squares fits Q = Q_inf + sum_{k=1..K} c_k n^-k over t
 (K, Dmin); a fit is kept when it has at least K + 3 points.  The quoted limit is the median of the kept fits whose
 truncation is "converged" (the change from K-1 to K is below the spread), with the full spread over (K, Dmin) as the
 error bar.  For lambda the fits with lambda_inf = 2 fixed are compared (rms residual) with the free fits.
+
+The fits go through la.lstsq (double-double, rounded once to float64; multidouble 6.7.0, requirements-dd.txt) and the powers n^-k
+through la.fpow_columns: the K = 7 fits have cond 5e15, where a float64 lstsq is off by order 1 (#1167).
 """
 import sys, os, json
 import numpy as np
 
 here = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(here, "..", "proof"))
+import la  # noqa: E402
 bgf = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, "data", "css_bg_k1.jsonl")
 gmf = sys.argv[2] if len(sys.argv) > 2 else os.path.join(here, "data", "css_gamma_k1.jsonl")
 bg = {r["D"]: r for r in (json.loads(l) for l in open(bgf))}
@@ -20,15 +25,15 @@ gm = {r["D"]: r for r in (json.loads(l) for l in open(gmf))} if os.path.exists(g
 
 def fit(Ds, Q, K, fixed=None):
     n = np.asarray(Ds) - 2.0
-    cols = [n ** -k for k in range(1, K + 1)]
+    cols = la.fpow_columns(n, range(-1, -K - 1, -1))
     y = np.asarray(Q, float)
     if fixed is None:
         cols = [np.ones_like(n)] + cols
     else:
         y = y - fixed
     Amat = np.array(cols).T
-    c, *_ = np.linalg.lstsq(Amat, y, rcond=None)
-    rms = np.sqrt(np.mean((Amat @ c - y) ** 2))
+    f = la.lstsq(Amat, y, cov=False)
+    c, rms = f.x, np.sqrt(np.mean(f.resid ** 2))
     return (c[0] if fixed is None else fixed), c, rms
 
 
