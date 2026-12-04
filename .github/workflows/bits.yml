@@ -70,12 +70,13 @@ jobs:
           LA_REQUIRE_DD: "1"
 
       # solver/inner_amp/pade_twin_peak.py's selftest (#1167): its barrier runs in double-double, so every runner prints the same bounds to 7 digits, and
-      # one of its checks moves the whitening basis by 1e-16 and must see no change. Each mutation, --mutate=f64data (the barrier's data
-      # rounded to float64) among them, must fail it.
+      # one of its checks moves the whitening basis by 1e-16 and must see no change, another moves numpy's lstsq, polyfit and log10 by 4e-16 and must
+      # see no change in the data of the problem. Each mutation, --mutate=f64data (the barrier's data rounded to float64) and --mutate=floatdata
+      # (the data through numpy's float64 fits) among them, must fail it.
       - name: pade_twin_peak selftest and its mutations
         run: |
           python solver/inner_amp/pade_twin_peak.py --selftest
-          for m in radius noproj dual f64data; do
+          for m in radius noproj dual f64data floatdata; do
             if python solver/inner_amp/pade_twin_peak.py --selftest --mutate=$m > "$RUNNER_TEMP/mut_$m.txt"; then echo "--mutate=$m did not fail"; exit 1; fi
             tail -n 3 "$RUNNER_TEMP/mut_$m.txt"
           done
@@ -90,6 +91,22 @@ jobs:
 
       - name: Hash the outputs
         run: python solver/proof/step5_compare.py hashes --stage="$STAGES" --only="$ONLY" "$RUNNER_TEMP/raw" | tee "$RUNNER_TEMP/raw/hashes.txt"
+
+      # Two small cases of pade_twin_peak's peak stage (#1167), printed with the md5 of each stage of their data and the bracket at full digits.
+      # The compare job requires the three runners to print the same fingerprints and P_lo, P_hi, tau to 1e-12 relative. The control: the same cases with
+      # --mutate=floatdata (the data through numpy's float64 fits, whose last bits differ between platforms) must differ from the clean ones.
+      - name: pade_twin_peak cases, clean and with numpy's float64 fits
+        run: |
+          mkdir -p "$RUNNER_TEMP/raw"
+          for m in "" "--mutate=floatdata"; do
+            out="$RUNNER_TEMP/raw/pade_case${m:+_floatdata}.txt"
+            : > "$out"
+            python solver/inner_amp/pade_twin_peak.py case --wf=0.99 --n=23 --kind=chord2 $m | tee -a "$out"
+            python solver/inner_amp/pade_twin_peak.py case --wf=0.99 --n=31 --kind=arcjump $m | tee -a "$out"
+          done
+          python solver/inner_amp/pade_case_compare.py --expect-different "$RUNNER_TEMP/raw/pade_case.txt" "$RUNNER_TEMP/raw/pade_case_floatdata.txt"
+        env:
+          LA_REQUIRE_DD: "1"
 
       - name: Upload the outputs
         if: ${{ !cancelled() }}
@@ -177,6 +194,18 @@ jobs:
           rc_compare=$?
           echo "table exit $rc_table, compare exit $rc_compare"
           test $rc_table -eq 0 -a $rc_compare -eq 0
+
+      # pade_twin_peak's two cases (#1167): the same data fingerprints on the three runners and P_lo, P_hi, tau within 1e-12 relative. The control
+      # of the comparison: on each runner the clean cases against the float64-fit ones must be reported as different. The float64 cases of the
+      # three runners are compared as well, for the record: they differ if numpy's LAPACK and libm differ between the runners.
+      - name: The three platforms print the same pade_twin_peak cases
+        run: |
+          A=artifacts
+          python solver/inner_amp/pade_case_compare.py $A/step5-ubuntu-latest/pade_case.txt $A/step5-macos-latest/pade_case.txt $A/step5-windows-latest/pade_case.txt
+          for os in ubuntu macos windows; do
+            python solver/inner_amp/pade_case_compare.py --expect-different $A/step5-$os-latest/pade_case.txt $A/step5-$os-latest/pade_case_floatdata.txt | tail -n 1
+          done
+          python solver/inner_amp/pade_case_compare.py $A/step5-ubuntu-latest/pade_case_floatdata.txt $A/step5-macos-latest/pade_case_floatdata.txt $A/step5-windows-latest/pade_case_floatdata.txt || true
 
       # The comparison must be able to fail: the planted run differs from the clean Ubuntu run by one ulp in one leaf of the row, and
       # the comparison must exit 1 and name the file and the number of leaves.
