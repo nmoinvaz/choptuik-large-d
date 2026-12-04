@@ -140,8 +140,8 @@ Regenerated on `wip/i1165-review` by the documented commands only, on the pinned
    their own.
 
 `hp/data/chain_fit_vs_series.txt` and its plant file were regenerated afterwards by `chain_vs_series.py RAW
---folders=T138-win2/chain` (raw `I1165-dh170/chainfit`): they gain the 46 `delta_qd.csv` rows added since they were made,
-and the fix changes the other rows by at most 1.1×10⁻¹⁵.
+--folders=T138-win2/chain` (raw `I1165-dh170/chainfit`): they gain the 46 `delta_qd.csv` rows added since they were
+made, and the fix changes the other rows by at most 1.1×10⁻¹⁵.
 
 Unchanged by the fix: `delta_qd.csv`, `delta_dd.csv`, every JSON site's output, and everything that reads `Delta`
 columns or `float()` parts.
