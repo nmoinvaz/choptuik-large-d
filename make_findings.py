@@ -19,7 +19,7 @@ STATUS = {'proved', 'certified', 'checked symbolically', 'numerical evidence', '
           'negative result', 'correction', 'retraction'}
 KIND = ['discovery', 'result', 'negative', 'correction', 'retraction']
 REPO = 'https://github.com/nmoinvaz/choptuik-large-d'
-RESULTS_SHOWN = 30
+RESULTS_SHOWN = 25
 SHOWN_CHARS = 200
 
 
