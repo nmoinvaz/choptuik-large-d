@@ -1,9 +1,9 @@
 == python3 b5_path.py --n=1e8 --mutate=stokes
-n = 1e+08, r_n = 6.310e-04, path to |z| = 0.008 then the arc to arg z = 0 [MUTATION: Stokes-side start]  (4 s)
+n = 1e+08, r_n = 6.310e-04, path to |z| = 0.008 then the arc to arg z = 0 [MUTATION: Stokes-side start]  (1 s)
   integration failed: blow-up of the fast mode at |z| = 0.000657
-  max |W_P|/eps          = 6.533e+07   certified bound 169.6   ratio 3.85e+05   VIOLATED
-  max |W_Phi|/(eps|z|)   = 1.522e+14   certified bound 3.973e+04   ratio 3.83e+09   VIOLATED
-  max |W_C|/eps          = 147.6   certified bound 8.231   ratio 1.79e+01   VIOLATED
+  max |W_P|/eps          = 6.533e+07   certified bound 169.9   ratio 3.85e+05   VIOLATED
+  max |W_Phi|/(eps|z|)   = 1.522e+14   certified bound 3.98e+04   ratio 3.82e+09   VIOLATED
+  max |W_C|/eps          = 147.6   certified bound 8.239   ratio 1.79e+01   VIOLATED
   expected from eps Z^(1): |W_Phi|/(eps|z|) ~ |phi_1| = 76.6 near z = 0, |W_C|/eps ~ |[F^2]| = 3.23
 MUTATION stokes: the bound must be violated: caught
    exit 0
@@ -74,7 +74,7 @@ MUTATION jacP: the check must FAIL: caught
 == python3 b5_bounds.py --kappa=0.3 --Z=0.0085 --mutate=jac
 kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.14, k = 12, contraction 0.9519, ok True; D covers |z| <= 0.00914 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
   inner solution: N = 31 series terms; lemma S's eta at |z| = Z (and eta/|z|^2): p 2.7e-08 (0.00038), v 5.5e-07 (0.0077), c 6.5e-11 (9e-07)
-  Lambda <= 1.2693; forcing (weighted) F <= 1.16e+07; R_Phi <= 91.46, R_C <= 3.426, TF <= 4.15; eps-part ell = P 3.79e-15, F 3.79e-16, C 7.58e-14, v 3.79e-15 (G <= 34)
+  Lambda <= 1.2694; forcing (weighted) F <= 1.16e+07; R_Phi <= 91.59, R_C <= 3.426, TF <= 4.151; eps-part ell = P 3.79e-15, F 3.79e-16, C 7.58e-14, v 3.79e-15 (G <= 34)
   largest L entries: F-1<-C+0 278; F+1<-C+0 235; F+1<-P+1 202; F-1<-P-1 200; F+1<-C+2 173; F-1<-C-2 145
   Perron weights P-1 414.1, P+1 414.1, F-1 1.397, F+1 1.397, C-2 4.161e+04, C+0 2.235e+04, C+2 4.161e+04, v-2 1.397e+06, v+0 1.397e+06, v+2 1.397e+06
   super-solution (forcing + data delta = {'P': 1.0, 'F': 200.0, 'C': 10.0, 'v': 20.0}): certified False: x = -
@@ -83,22 +83,22 @@ kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.14, k = 12, contraction 0.9519, ok True
   super-solution (unit data in F): certified False: x = -
   super-solution (unit data in C): certified False: x = -
   super-solution (unit data in v): certified False: x = -
-  => contraction: False;  domain condition gives ln n0 >= kappa1/(Z cos kappa) = 73.89 (kappa1 = 0.6); the run assumed ln n >= 73.88834834386486  [6 s]
+  => contraction: False;  domain condition gives ln n0 >= kappa1/(Z cos kappa) = 73.89 (kappa1 = 0.6); the run assumed ln n >= 73.88834834386486  [1 s]
 MUTATION jac: the run must FAIL: caught
    exit 0
 == python3 b5_bounds.py --kappa=0.3 --Z=0.0085 --mutate=series
 kappa = 0.3, Z = 0.0085 (lemma S: rp = 0.14, k = 12, contraction 0.9519, ok False; D covers |z| <= 0.00914 in 0 <= arg z <= pi/2 + kappa: True); derived polynomials exact: True; 145 cells
   inner solution: N = 31 series terms; lemma S's eta at |z| = Z (and eta/|z|^2): p 2.7e-08 (0.00038), v 5.5e-07 (0.0077), c 6.5e-11 (9e-07)
-  Lambda <= 0.9663; forcing (weighted) F <= 1.159e+07; R_Phi <= 91.46, R_C <= 3.426, TF <= 4.15; eps-part ell = P 3.79e-15, F 3.79e-16, C 7.58e-14, v 3.79e-15 (G <= 34)
+  Lambda <= 0.9664; forcing (weighted) F <= 1.16e+07; R_Phi <= 91.59, R_C <= 3.426, TF <= 4.151; eps-part ell = P 3.79e-15, F 3.79e-16, C 7.58e-14, v 3.79e-15 (G <= 34)
   largest L entries: F-1<-C+0 278; F+1<-C+0 235; F+1<-C+2 173; F-1<-C-2 145; F+1<-P+1 101; F-1<-P-1 100
   Perron weights P-1 315, P+1 315, F-1 1.397, F+1 1.397, C-2 2.403e+04, C+0 1.288e+04, C+2 2.403e+04, v-2 1.397e+06, v+0 1.397e+06, v+2 1.397e+06
-  super-solution (forcing + data delta = {'P': 1.0, 'F': 200.0, 'C': 10.0, 'v': 20.0}): certified True: x = P-1 392, P+1 381.9, F-1 9.181e+04, F+1 8.942e+04, C-2 16.35, C+0 20.77, C+2 16.02, v-2 29.16, v+0 29.16, v+2 29.16
-  super-solution (forcing only): certified True: x = P-1 65.78, P+1 64.24, F-1 1.533e+04, F+1 1.497e+04, C-2 1.542, C+0 2.269, C+2 1.491, v-2 8.938, v+0 8.938, v+2 8.938
-  super-solution (unit data in P): certified True: x = P-1 10.05, P+1 9.837, F-1 2130, F+1 2079, C-2 0.125, C+0 0.2346, C+2 0.1175, v-2 0.001001, v+0 0.001001, v+2 0.001001
-  super-solution (unit data in F): certified True: x = P-1 0.1014, P+1 0.09903, F-1 23.62, F+1 23.07, C-2 0.002302, C+0 0.00342, C+2 0.002224, v-2 0.001001, v+0 0.001001, v+2 0.001001
-  super-solution (unit data in C): certified True: x = P-1 29.37, P+1 28.59, F-1 6911, F+1 6726, C-2 1.411, C+0 1.744, C+2 1.386, v-2 0.001001, v+0 0.001001, v+2 0.001001
-  super-solution (unit data in v): certified True: x = P-1 0.1703, P+1 0.1658, F-1 39.84, F+1 38.78, C-2 0.007791, C+0 0.009779, C+2 0.007643, v-2 1.002, v+0 1.002, v+2 1.002
-  => contraction: False;  domain condition gives ln n0 >= kappa1/(Z cos kappa) = 73.89 (kappa1 = 0.6); the run assumed ln n >= 73.88834834386486  [5 s]
+  super-solution (forcing + data delta = {'P': 1.0, 'F': 200.0, 'C': 10.0, 'v': 20.0}): certified True: x = P-1 392.7, P+1 382.5, F-1 9.196e+04, F+1 8.957e+04, C-2 16.36, C+0 20.78, C+2 16.03, v-2 29.16, v+0 29.16, v+2 29.16
+  super-solution (forcing only): certified True: x = P-1 65.95, P+1 64.41, F-1 1.537e+04, F+1 1.501e+04, C-2 1.546, C+0 2.274, C+2 1.494, v-2 8.942, v+0 8.942, v+2 8.942
+  super-solution (unit data in P): certified True: x = P-1 10.07, P+1 9.848, F-1 2133, F+1 2081, C-2 0.1251, C+0 0.2348, C+2 0.1176, v-2 0.001001, v+0 0.001001, v+2 0.001001
+  super-solution (unit data in F): certified True: x = P-1 0.1015, P+1 0.09915, F-1 23.65, F+1 23.09, C-2 0.002304, C+0 0.003423, C+2 0.002225, v-2 0.001001, v+0 0.001001, v+2 0.001001
+  super-solution (unit data in C): certified True: x = P-1 29.42, P+1 28.63, F-1 6921, F+1 6736, C-2 1.412, C+0 1.745, C+2 1.387, v-2 0.001001, v+0 0.001001, v+2 0.001001
+  super-solution (unit data in v): certified True: x = P-1 0.1706, P+1 0.166, F-1 39.9, F+1 38.83, C-2 0.007795, C+0 0.009785, C+2 0.007646, v-2 1.002, v+0 1.002, v+2 1.002
+  => contraction: False;  domain condition gives ln n0 >= kappa1/(Z cos kappa) = 73.89 (kappa1 = 0.6); the run assumed ln n >= 73.88834834386486  [1 s]
 MUTATION series: the run must FAIL: caught
    exit 0
 == python3 b5_data.py --mutate=gauge
@@ -109,29 +109,29 @@ leading data: delta_P -> 0 (|W_P| ~ eps |phi_1|/2 r_n), delta_Phi -> 76.56, delt
 checks: z-independence 4.7e-06 (< 1e-5), agreement with first_order_jet 1.8e+00 (< 1e-6): FAIL
    exit 0
 == python3 b5_threshold.py --mutate=sum
-1. leading data delta0 = (0, 76.56, 3.23125, 6.46251): x = forcing + sum delta_B x^(B), max over harmonics: x_P 103.8, x_F 2.44e+04, x_C 5.962, x_v 6.555   [MUTATION sum]
-   check: superposition for delta_ref vs the directly certified x(delta_ref), worst relative difference 3.05e-01 (< 0.02): FAIL
+1. leading data delta0 = (0, 76.56, 3.23125, 6.46251): x = forcing + sum delta_B x^(B), max over harmonics: x_P 103.9, x_F 2.443e+04, x_C 5.965, x_v 6.555   [MUTATION sum]
+   check: superposition for delta_ref vs the directly certified x(delta_ref), worst relative difference 3.06e-01 (< 0.02): FAIL
    n0 from B5(1)'s domain condition (kappa1 = 0.6, reference run): ln n0 = 73.8883, n0 = 1.23e+32 = 10^32.09
    n0 from B5(1)'s domain condition (kappa1 = 0.6, Z = 0.009, certified in b5_bounds_scan.log): ln n0 = 69.7834, n0 = 2.03e+30 = 10^30.31
 2. ESTIMATE (not certified): jump error x_Phi n^(-1+1/(2 kappa1)) (ln n/kappa1)^<F^2> <= 1e-07, <F^2> = A^2/2 = 3.23126, Z = 0.0085, kappa = 0.3
-   x_Phi = 9.181e+04 (delta_ref):
-     kappa1 = 0.60: B5(2) needs ln n >=  284.75 [(1 - 1/(2 kappa1)) ln n =  47.46], B5(1) needs ln n >=   73.89;  chain: ln n >=  284.75
-     kappa1 = 0.70: B5(2) needs ln n >=  157.67 [(1 - 1/(2 kappa1)) ln n =  45.05], B5(1) needs ln n >=   86.20;  chain: ln n >=  157.67
+   x_Phi = 9.196e+04 (delta_ref):
+     kappa1 = 0.60: B5(2) needs ln n >=  284.76 [(1 - 1/(2 kappa1)) ln n =  47.46], B5(1) needs ln n >=   73.89;  chain: ln n >=  284.76
+     kappa1 = 0.70: B5(2) needs ln n >=  157.68 [(1 - 1/(2 kappa1)) ln n =  45.05], B5(1) needs ln n >=   86.20;  chain: ln n >=  157.68
      kappa1 = 0.75: B5(2) needs ln n >=  132.82 [(1 - 1/(2 kappa1)) ln n =  44.27], B5(1) needs ln n >=   92.36;  chain: ln n >=  132.82
-     kappa1 = 0.80: B5(2) needs ln n >=  116.36 [(1 - 1/(2 kappa1)) ln n =  43.64], B5(1) needs ln n >=   98.52;  chain: ln n >=  116.36
+     kappa1 = 0.80: B5(2) needs ln n >=  116.37 [(1 - 1/(2 kappa1)) ln n =  43.64], B5(1) needs ln n >=   98.52;  chain: ln n >=  116.37
      kappa1 = 0.85: B5(2) needs ln n >=  104.67 [(1 - 1/(2 kappa1)) ln n =  43.10], B5(1) needs ln n >=  104.68;  chain: ln n >=  104.68
-     kappa1 = 0.90: B5(2) needs ln n >=   95.92 [(1 - 1/(2 kappa1)) ln n =  42.63], B5(1) needs ln n >=  110.83;  chain: ln n >=  110.83
+     kappa1 = 0.90: B5(2) needs ln n >=   95.93 [(1 - 1/(2 kappa1)) ln n =  42.63], B5(1) needs ln n >=  110.83;  chain: ln n >=  110.83
      kappa1 = 0.95: B5(2) needs ln n >=   89.13 [(1 - 1/(2 kappa1)) ln n =  42.22], B5(1) needs ln n >=  116.99;  chain: ln n >=  116.99
-     kappa1 = 1.00: B5(2) needs ln n >=   83.70 [(1 - 1/(2 kappa1)) ln n =  41.85], B5(1) needs ln n >=  123.15;  chain: ln n >=  123.15
+     kappa1 = 1.00: B5(2) needs ln n >=   83.71 [(1 - 1/(2 kappa1)) ln n =  41.85], B5(1) needs ln n >=  123.15;  chain: ln n >=  123.15
      kappa1 = 1.10: B5(2) needs ln n >=   75.56 [(1 - 1/(2 kappa1)) ln n =  41.21], B5(1) needs ln n >=  135.46;  chain: ln n >=  135.46
-     kappa1 = 1.20: B5(2) needs ln n >=   69.72 [(1 - 1/(2 kappa1)) ln n =  40.67], B5(1) needs ln n >=  147.78;  chain: ln n >=  147.78
+     kappa1 = 1.20: B5(2) needs ln n >=   69.73 [(1 - 1/(2 kappa1)) ln n =  40.67], B5(1) needs ln n >=  147.78;  chain: ln n >=  147.78
      best on this grid: kappa1 = 0.85, ln n >= 104.68
-   x_Phi = 2.44e+04 (leading data):
-     kappa1 = 0.60: B5(2) needs ln n >=  276.21 [(1 - 1/(2 kappa1)) ln n =  46.03], B5(1) needs ln n >=   73.89;  chain: ln n >=  276.21
-     kappa1 = 0.70: B5(2) needs ln n >=  152.67 [(1 - 1/(2 kappa1)) ln n =  43.62], B5(1) needs ln n >=   86.20;  chain: ln n >=  152.67
-     kappa1 = 0.75: B5(2) needs ln n >=  128.52 [(1 - 1/(2 kappa1)) ln n =  42.84], B5(1) needs ln n >=   92.36;  chain: ln n >=  128.52
-     kappa1 = 0.80: B5(2) needs ln n >=  112.54 [(1 - 1/(2 kappa1)) ln n =  42.20], B5(1) needs ln n >=   98.52;  chain: ln n >=  112.54
-     kappa1 = 0.85: B5(2) needs ln n >=  101.18 [(1 - 1/(2 kappa1)) ln n =  41.66], B5(1) needs ln n >=  104.68;  chain: ln n >=  104.68
+   x_Phi = 2.443e+04 (leading data):
+     kappa1 = 0.60: B5(2) needs ln n >=  276.22 [(1 - 1/(2 kappa1)) ln n =  46.04], B5(1) needs ln n >=   73.89;  chain: ln n >=  276.22
+     kappa1 = 0.70: B5(2) needs ln n >=  152.68 [(1 - 1/(2 kappa1)) ln n =  43.62], B5(1) needs ln n >=   86.20;  chain: ln n >=  152.68
+     kappa1 = 0.75: B5(2) needs ln n >=  128.53 [(1 - 1/(2 kappa1)) ln n =  42.84], B5(1) needs ln n >=   92.36;  chain: ln n >=  128.53
+     kappa1 = 0.80: B5(2) needs ln n >=  112.55 [(1 - 1/(2 kappa1)) ln n =  42.21], B5(1) needs ln n >=   98.52;  chain: ln n >=  112.55
+     kappa1 = 0.85: B5(2) needs ln n >=  101.19 [(1 - 1/(2 kappa1)) ln n =  41.67], B5(1) needs ln n >=  104.68;  chain: ln n >=  104.68
      kappa1 = 0.90: B5(2) needs ln n >=   92.69 [(1 - 1/(2 kappa1)) ln n =  41.20], B5(1) needs ln n >=  110.83;  chain: ln n >=  110.83
      kappa1 = 0.95: B5(2) needs ln n >=   86.10 [(1 - 1/(2 kappa1)) ln n =  40.78], B5(1) needs ln n >=  116.99;  chain: ln n >=  116.99
      kappa1 = 1.00: B5(2) needs ln n >=   80.83 [(1 - 1/(2 kappa1)) ln n =  40.41], B5(1) needs ln n >=  123.15;  chain: ln n >=  123.15
@@ -140,4 +140,3 @@ checks: z-independence 4.7e-06 (< 1e-5), agreement with first_order_jet 1.8e+00 
      best on this grid: kappa1 = 0.85, ln n >= 104.68
 MUTATION sum: the check must FAIL: caught
    exit 0
-BATCH DONE
