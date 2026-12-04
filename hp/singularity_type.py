@@ -45,11 +45,15 @@ doi:10.1098/rspa.1957.0078; Dlog Pade approximants, G. A. Baker, Jr. and P. Grav
 Cambridge University Press, 1996, ch. 8.
 """
 import json
+import os
 import statistics
 import sys
 
 import mpmath as mp
 import numpy as np
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "solver", "proof"))
+import la  # noqa: E402     double-double least squares (multidouble, requirements-dd.txt)
 
 DPS = 60
 S1, S2, S3, ARG3, AMP = 1.17, 1.39, 1.45, 60.0, 0.3
@@ -79,8 +83,13 @@ def plant(mu, s1=S1, contaminated=False, N=24, seed=1, s2=S2, s3=S3, arg3=ARG3):
     return c
 
 
-def ratio_fit(c):
-    """(s, mu, spread of s, spread of mu) from the ratios over the windows k0..N"""
+def ratio_solve(A, y):
+    """(a0, a1, a2) of y ~ a0 + a1 / k + a2 / k^2, the columns of A: la.lstsq, double-double and rounded once, the same on every platform"""
+    return la.lstsq(A, y, cov=False).x
+
+
+def ratio_fit(c, solve=ratio_solve):
+    """(s, mu, spread of s, spread of mu) from the ratios over the windows k0..N; a2 is not used"""
     v = [mp.mpf(x) for x in c]
     N = len(v)
     out = []
@@ -90,7 +99,7 @@ def ratio_fit(c):
             continue
         A = np.array([[1.0, 1.0 / k, 1.0 / k ** 2] for k in ks])
         y = np.array([float(v[k - 1] / v[k - 2]) for k in ks])
-        a0, a1, _ = np.linalg.lstsq(A, y, rcond=None)[0]
+        a0, a1, _ = solve(A, y)
         if a0 == 0:
             continue
         out.append((1.0 / a0, -1.0 - a1 / a0))
