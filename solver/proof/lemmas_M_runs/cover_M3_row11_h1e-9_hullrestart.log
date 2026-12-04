@@ -1,7 +1,21 @@
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 0/11: ok True, Lam 0.179, box radius 2.5e-06, sup|y - y0| 7.554, 0 Lohner steps [6 s]
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 1/11: ok True, Lam 0.187, box radius 3.3e-05, sup|y - y0| 22.161, 89 Lohner steps [221 s]
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 2/11: ok True, Lam 0.177, box radius 2.6e-04, sup|y - y0| 19.839, 168 Lohner steps [414 s]
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 3/11: ok True, Lam 0.168, box radius 2.5e-04, sup|y - y0| 16.063, 232 Lohner steps [578 s]
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 4/11: ok True, Lam 0.172, box radius 3.8e-03, sup|y - y0| 93.133, 288 Lohner steps [719 s]
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 5/11: ok True, Lam 0.195, box radius 4.1e-03, sup|y - y0| 194.123, 359 Lohner steps [907 s]
-M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 6/11: ok False, Lam 2.481, box radius 1.4e-02, sup|y - y0| None, 437 Lohner steps [1090 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 0/11: ok True, Lam 0.179, box radius 2.5e-06, sup|y - y0| 7.554, 0 Lohner steps [0 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 1/11: ok True, Lam 0.187, box radius 3.3e-05, sup|y - y0| 22.161, 89 Lohner steps [13 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 2/11: ok True, Lam 0.177, box radius 2.6e-04, sup|y - y0| 19.839, 168 Lohner steps [25 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 3/11: ok True, Lam 0.168, box radius 2.5e-04, sup|y - y0| 16.063, 232 Lohner steps [34 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 4/11: ok True, Lam 0.172, box radius 3.8e-03, sup|y - y0| 93.133, 288 Lohner steps [43 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 5/11: ok True, Lam 0.195, box radius 4.1e-03, sup|y - y0| 194.123, 359 Lohner steps [54 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 6/11: ok False, Lam 2.481, box radius 1.4e-02, sup|y - y0| None, 437 Lohner steps [65 s]
+M = 3 row 11 (|u| = 26.98, r = 6, n = 50) disc 7/11: ok False, Lam 19.546, box radius 4.4e-02, sup|y - y0| None, 515 Lohner steps [77 s]
+Traceback (most recent call last):
+  File "D:\choptuik-i1158-audit-work2\units\w_hull_M3_h1e-9\solver\proof\lemma6b1_cover_M.py", line 710, in <module>
+    main()
+    ~~~~^^
+  File "D:\choptuik-i1158-audit-work2\units\w_hull_M3_h1e-9\solver\proof\lemma6b1_cover_M.py", line 656, in main
+    row_run(M, int(opts["j"]), h)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\choptuik-i1158-audit-work2\units\w_hull_M3_h1e-9\solver\proof\lemma6b1_cover_M.py", line 569, in row_run
+    ns, hstep = LC.run_to(lo, leg, rw["t"][k - 1], tk, hstep)
+                ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\choptuik-i1158-audit-work2\units\w_hull_M3_h1e-9\solver\proof\lemma6b1_cover.py", line 148, in run_to
+    raise RuntimeError(f"step size underflow at t = {t}; last rejection: {getattr(lo, 'last_reject', 'not recorded')}")
+RuntimeError: step size underflow at t = 0.693718671798706; last rejection: no a priori enclosure (h too large)
