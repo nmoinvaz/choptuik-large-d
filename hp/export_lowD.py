@@ -8,7 +8,8 @@ hp/lowD_dd.py and the larger-M runs), the *points*.jsonl of the task folders RAW
 (the continuation below D = 3.05, which writes its records there; AGENTS.md), the relayout.py states m64_D*.npz of the
 folders RELAYOUT_TASKS (an M 48 state re-solved at M 64: Delta from the last entries of zh and zl, D, M and |F| from its
 meta), and data/lowD_gamma*.jsonl for gamma.
-One row per (D, M); where several runs have the same (D, M), the one with the smaller |F| is kept. Columns:
+One row per (D, M); where several runs have the same (D, M), the one with the smaller |F| is kept, unless a series tail
+of it is above TAIL_MAX: that record is a polluted row, whatever its |F| (#1178 E2). Columns:
   D, M, Delta_hi, Delta_lo   Delta as hi + lo (double-double), at tau resolution M
   F                          the final residual |F|
   tail_c, tail_h             the centre and horizon series tails at that solution
@@ -68,6 +69,10 @@ from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESOLVED = 1e-8
+# a series tail above this (tail_c or tail_h): the node set is too short for M, the solve's |F| does not see the series' truncation, and
+# the Delta is off by about the tail (notes/LOW_D.md 3: "the node set has to follow M"; D 3.7, M 64 on the 0.01..0.7 nodes: tails 5e-7 and
+# 4e-6, 4.1e-8 off). Clean tails are 1e-17 or less. Such a record is kept as a row with status "polluted", never used as a value
+TAIL_MAX = 1e-12
 # task folders of the raw-data repository whose *points*.jsonl are read, with the commit the CSV was last built from:
 # T82-win, the continuation below D = 3.05 at steps of 0.0025 (lowD_highM.py from T45's states, the Windows machine),
 # 83e99d6 (2026-10-31, D 3.045 at M 320/384); I343-win2, the leg from D 3.04375 in steps of at most 0.00035 (#343),
@@ -166,8 +171,9 @@ def floor_ok(r):
     return r.get("F") is not None and r["F"] <= FLOOR_F and e is not None and abs(e) <= FLOOR_DDELTA
 
 
-def build(raw_root=RAW_ROOT):
-    """the rows of delta_dd_lowD.csv (dicts), sorted by D and M"""
+def build(raw_root=RAW_ROOT, tail_rule=True):
+    """the rows of delta_dd_lowD.csv (dicts), sorted by D and M; tail_rule=False keeps a record whose series tail is above TAIL_MAX
+    when its |F| is the smallest at its (D, M) (the control of verify_picks)"""
     best, polluted = {}, {}
     for r in list(records("lowD_dd*.jsonl")) + list(records("lowD_highM/*points*.jsonl")) + raw_records(raw_root) \
             + relayout_records(raw_root):
@@ -180,10 +186,14 @@ def build(raw_root=RAW_ROOT):
         hi, lo = (d[0], d[1]) if isinstance(d, (list, tuple)) else (d, r.get("Delta_lo", 0.0))
         sens = r.get("sens_max", max(r["sens"]) if r.get("sens") else None)
         row = dict(D=key[0], M=key[1], Delta_hi=hi, Delta_lo=lo, F=r.get("F"), tail_c=r.get("tail_c"),
-                   tail_h=r.get("tail_h"), sens_max=sens, dDelta_est=r.get("dDelta_est"), source=r["_src"],
+                   tail_h=r.get("tail_h"), sens_max=sens, dDelta_est=r.get("dDelta_est"), source=r["_src"].replace(os.sep, "/"),
                    seconds=r.get("seconds"))
-        # a clean solve is used over a polluted one at the same (D, M) whatever their |F|; among equals, the smaller |F|
+        # a clean solve is used over a polluted one at the same (D, M) whatever their |F|, a series tail above TAIL_MAX making one
+        # polluted; among equals, the smaller |F|
         pol = POLLUTED.get(key + (r["_src"].replace(os.sep, "/"),))
+        tails = [t for t in (r.get("tail_c"), r.get("tail_h")) if t is not None]
+        if not pol and tail_rule and tails and max(tails) > TAIL_MAX:
+            pol = f"series tail {max(tails):.1e} above {TAIL_MAX:g}"
         row["status"] = "polluted: " + pol if pol else "clean"
         store = polluted if pol else best
         if key not in store or (row["F"] or 1) < (store[key]["F"] or 1):
@@ -209,6 +219,16 @@ def build(raw_root=RAW_ROOT):
             rows.append(row)
     rows.sort(key=lambda r: (r["D"], r["M"]))
     return rows
+
+
+def verify_picks(raw_root, mutate=""):
+    """(problems, values): no row used as a value (status clean) has a series tail above TAIL_MAX. mutate == "pick" builds the rows
+    without the tail rule, which keeps the smaller |F| whatever the node layout: D 3.7, M 64 then takes the 0.01..0.7 nodes' record"""
+    rows = build(raw_root, tail_rule=mutate != "pick")
+    bad = [r for r in rows if r["status"] == "clean" and any(t is not None and t > TAIL_MAX for t in (r["tail_c"], r["tail_h"]))]
+    for r in bad:
+        print(f"  D {r['D']}, M {r['M']}: tails {r['tail_c']:.1e}, {r['tail_h']:.1e} above {TAIL_MAX:g}, source {r['source']}")
+    return len(bad), sum(1 for r in rows if r["status"] == "clean")
 
 
 def neighbour_err(rows):
@@ -360,6 +380,10 @@ def main():
     args = sys.argv[1:]
     raw_root = args[args.index("--raw") + 1] if "--raw" in args else RAW_ROOT
     mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
+    if "--verify_picks" in args or mutate == "pick":
+        bad, n = verify_picks(raw_root, mutate)
+        print(f"verify: {n - bad} of {n} clean rows have both series tails at most {TAIL_MAX:g}")
+        sys.exit(1 if bad else 0)
     if "--verify" in args or mutate:
         bad, n = verify_tau(raw_root, mutate)
         print(f"verify: {n - bad} of {n} cells of {TAU_CSV} equal their sources")

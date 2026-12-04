@@ -140,7 +140,9 @@ contraction between successive differences is below 0.5 (an estimator, tested on
 Node sets: D = 4 on 0.01, 0.02, 0.05, 0.1, 0.16, 0.23, 0.3, 0.4, 0.5, 0.6, 0.7 (80 centre / 200 horizon terms); D = 3.7
 on 0.005, 0.01, then the same, and 0.8 (100 / 250 terms, step tolerance 1e-30). At D = 3.7 the 0.01..0.7 set is exact at
 M = 48 (< 1e-16 from the wider set) but 4.1e-8 off at M = 64, where its series tails are 5e-7 and 4e-6: the node set has
-to follow M.
+to follow M. `export_lowD.py` keeps a record whose series tail is above 1e-12 as a polluted row, never as a value, so
+the M = 64 row of `delta_dd_lowD.csv` at D = 3.7 is the 0.0025..0.9 record, and the table's M steps there are the ones
+above (the check `lowD_37_steps`).
 
 - D = 4 against others: Martin-Garcia & Gundlach 3.445452402(3) (2.4e-10); f64 kc 55 3.4454524280 (+2.6e-8);
   f64 kc 47 3.4454526772 (+2.75e-7); Ecker et al. 3.445452682 (+2.8e-7, their 512 modes).
