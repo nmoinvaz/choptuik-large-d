@@ -46,6 +46,33 @@ def check(fn):
     return fn
 
 
+def cut_in(r):
+    """the freezing cut c(D) (hp/freezing_cut.py, #1176) that the err of a qd or pinned row of hp/data/delta_all.csv at
+    D 67.7 to 73.3 contains, read from the table of the cut and not from the row's err_kind"""
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import freezing_cut
+    return freezing_cut.at(float(r["D"]))
+
+
+def base_kind(r):
+    """the err_kind of a row of hp/data/delta_all.csv without the freezing cut's suffix"""
+    return r["err_kind"].removesuffix(" + cut")
+
+
+def delta_all_rows(precut=False):
+    """the rows of hp/data/delta_all.csv. precut gives the qd and pinned rows as they were before the freezing cut entered
+    their err (#1176): --selftest reruns the checks of the cut with it (MUTATIONS) and demands that they fail"""
+    import csv
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))))
+    if precut:
+        for r in rows:
+            if r["err_kind"].endswith(" + cut"):
+                kernel = r["err_kind"] == "kernel + cut"
+                r["err"] = "2.4e-23" if kernel else f"{max(float(r['err']) - cut_in(r), 0.0):.1e}"
+                r["err_kind"] = base_kind(r)
+    return rows
+
+
 # Each check returns a list of items (label, computed value, quoted value, unit, documents-and-texts).
 # An item passes when |computed - quoted| <= unit/2 (the quoted value is the computed one rounded) and every text is
 # present in its document.
@@ -3238,21 +3265,23 @@ def full_solves():
 
 
 @check
-def pinned_frontier():
+def pinned_frontier(precut=False):
     """the pinned rows of hp/data/delta_all.csv from D 73.1 to the frontier 73.265722 (#756, notes/CONSISTENCY_AUDIT.md
     P2-2): each has an err; the quad-double Delta_full1 is the row at 73.1 and at the frontier (rule (a) of
     hp/export_delta_all.py), whose pins differ by 5.0e-16 there; the double-double rows between carry the dd-qd gap
-    (rule (b)), which notes/QUAD_DOUBLE.md 12.4 quotes at the frontier"""
-    import csv
-    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv")))
-            if r["kind"] == "pinned" and float(r["D"]) >= 73.1 - 1e-9]
+    (rule (b)), which notes/QUAD_DOUBLE.md 12.4 quotes at the frontier. precut reads them without the freezing cut in
+    their err: --selftest reruns this check with it (MUTATIONS) and demands that it fail"""
+    rows = [r for r in delta_all_rows(precut) if r["kind"] == "pinned" and float(r["D"]) >= 73.1 - 1e-9]
     qd = [r for r in rows if r["Delta_q2"]]
-    gap = max((float(r["err"]) for r in rows if r["err_kind"] == "dd-qd gap"), default=0.0)
+    gap = max((float(r["err"]) - cut_in(r) for r in rows if base_kind(r) == "dd-qd gap"), default=0.0)
     front = max(rows, key=lambda r: float(r["D"]))
     return [("pinned rows at D >= 73.1 without an err", sum(not r["err"] for r in rows), 0, 1, []),
+            ("pinned rows at D >= 73.1 whose err_kind lacks the freezing cut",
+             sum(not r["err_kind"].endswith(" + cut") for r in rows), 0, 1, []),
             ("quad-double pinned rows at D >= 73.1", len(qd), 2, 1, []),
-            ("the frontier row's quad-double pins' spread", float(front["err"] or 0) if front["Delta_q2"] else 0.0,
-             5.0e-16, 0.1e-16, []),
+            # the err is the spread plus the cut, stored to two digits (1.4e-15): the spread is left to 1e-16 of rounding
+            ("the frontier row's quad-double pins' spread (err less the freezing cut)",
+             float(front["err"] or 0) - cut_in(front) if front["Delta_q2"] else 0.0, 5.0e-16, 2e-16, []),
             ("the dd-qd gap of the rows below the frontier", gap, 1.1e-14, 0.1e-14,
              [("notes/QUAD_DOUBLE.md", "1.06e-14 and 1.11e-14 above them")])]
 
@@ -3267,7 +3296,7 @@ def table_errs():
     import csv
     rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))))
     bare = lambda kind: sum(r["kind"] == kind and not r["err"] and not r["err_kind"] for r in rows)
-    cross = [r for r in rows if r["source"].startswith("T75/pin7.jsonl:") and r["err_kind"] == "pins"
+    cross = [r for r in rows if r["source"].startswith("T75/pin7.jsonl:") and base_kind(r) == "pins"
              and float(r["D"]) < 71.0]
     half = [r for r in rows if r["kind"] == "chain_fit" and float(r["D"]) in (173.5, 190.5)
             and r["err_kind"].endswith(" interp")]
@@ -3609,30 +3638,39 @@ def ks_vs_res():
 
 
 @check
-def table_errs_all():
+def table_errs_all(precut=False):
     """every row of hp/data/delta_all.csv has an err or a reason named in its err_kind (#764). The full-system
     quad-double rows with one start (71.0, 72.8) take the larger two-start spread of the nearest qd rows below and
     above. The low-D rows solved at one M (3.72-3.8 at M 80) take that M's departure from the best value at the nearest
     D below and above with a larger M (hp/export_lowD.py). From 4.25 to 8.2 the rows are the M 64 relayouts of #766 and
     #775, with the measured change from M 48 as err (dM). Delta(7)'s err stays below half the last digit the README
-    quotes"""
+    quotes. precut reads the qd and pinned rows without the freezing cut in their err: --selftest reruns this check with it
+    (MUTATIONS) and demands that it fail"""
     import csv
-    rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))))
+    rows = delta_all_rows(precut)
     at = {(r["kind"], float(r["D"])): r for r in rows}
     err = lambda kind, D: float(at[(kind, D)]["err"] or "nan")  # noqa: E731
-    kinds = lambda ek: [r for r in rows if r["err_kind"] == ek]  # noqa: E731
+    kinds = lambda ek: [r for r in rows if base_kind(r) == ek]  # noqa: E731
+    kgap = {float(r["D"]): float(r["err"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_qd.csv")))}
     txt7 = [("README.md", "| 7 | 2.84275320647 | 0.439991242 |"),
             ("notes/LOW_D.md", "1.8×10⁻¹⁷ at\nD = 7")]
     m64 = [r for r in rows if r["source"] == "data/delta_dd.csv:lowD-M64" and 4.25 <= float(r["D"]) <= 8.2]
     return [("rows of any kind without an err or a named reason", sum(not r["err"] and not r["err_kind"] for r in rows),
              0, 1, []),
             ("qd rows with the neighbouring starts' spread", len(kinds("starts neighbours")), 0, 1, []),
-            ("rows whose err is the kernel gap: 53 qd and 3 pinned quad-double (#940)", len(kinds("kernel")), 56, 1, []),
+            ("rows whose err is the kernel gap plus the freezing cut: 53 qd and 3 pinned quad-double (#940, #1176)",
+             sum(r["err_kind"] == "kernel + cut" for r in rows), 56, 1, []),
+            ("qd rows whose err_kind lacks the freezing cut", sum(r["err_kind"] == "kernel" for r in rows), 0, 1, []),
             ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 6, 1, []),
             ("low-D rows with the dM below only", len(kinds("dM neighbours one-sided")), 0, 1, []),
             ("M 64 rows from 4.25 to 8.2", len(m64), 21, 1, []),
-            ("qd err at 71.0 (kernel)", err("qd", 71.0), 2.4e-23, 0.1e-23, []),
-            ("qd err at 72.8 (kernel)", err("qd", 72.8), 2.4e-23, 0.1e-23, []),
+            ("qd kernel gap at 71.0 (delta_qd.csv)", kgap[71.0], 2.4e-23, 0.1e-23, []),
+            ("qd kernel gap at 72.8 (delta_qd.csv)", kgap[72.8], 2.4e-23, 0.1e-23, []),
+            # the stored sum has two digits, so the kernel gap (1e-8 of it) is below its rounding
+            ("qd err at 71.0 (kernel + cut): the cut plus the kernel gap", err("qd", 71.0),
+             cut_in(at[("qd", 71.0)]) + kgap[71.0], 2e-17, []),
+            ("qd err at 72.8 (kernel + cut): the cut plus the kernel gap", err("qd", 72.8),
+             cut_in(at[("qd", 72.8)]) + kgap[72.8], 2e-17, []),
             ("M 80 err at 3.72 (dM neighbours)", err("dd", 3.72), 1.3e-9, 0.1e-9, []),
             ("M 64 err at 4.25 (dM)", err("dd", 4.25), 5.2e-9, 0.1e-9, [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
             ("M 64 err at 7 (dM)", err("dd", 7.0), 1.8e-17, 0.1e-17, txt7),
@@ -3886,7 +3924,11 @@ def rt_delta_d4(shift_2K="0"):
 
 
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
-MUTATIONS = [("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
+MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as before the freezing cut",
+              lambda: table_errs_all(precut=True)),
+             ("pinned_frontier", "the pinned rows' err and err_kind as before the freezing cut",
+              lambda: pinned_frontier(precut=True)),
+             ("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),
              ("m5_plan_schur", "the old quote 5.45, 0.248 expected in proof/A_M.md", lambda: m5_plan_schur(quote=(5.45, 0.248)))]
