@@ -811,7 +811,8 @@ def linear_start(sys_, A, w, r0, eps0):
 
 
 def precond(A, wf, r1, hfd=1e-6):
-    """J0^{-1} for H = J0^{-1} G, from the double-precision lateral solver (not rigorous; any matrix is allowed)"""
+    """J0^{-1} for H = J0^{-1} G, from the double-precision lateral solver (not rigorous; any matrix is allowed).
+    The solver's libm and BLAS calls are not routed through la, so J0 can differ between platforms in its last digits"""
     import os
     sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inner_stokes"))
     from lateral_np import jump, Fharm, W0 as W0f
