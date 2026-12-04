@@ -17,7 +17,7 @@ Provided (only what the certified paths call; see the step-2 criteria on the iss
     hypgeom_u(a, c, z)                   Tricomi U: acb ball a, exact real c, positive real ball z
     qr_mid, norms_mid, argsort_stable    float64 arrays
     perron_mid                           the Perron pair of a positive matrix
-    acos_mid                             float -> float
+    acos_mid, cos_mid, log_mid           float -> float
     inv_mid, solve_mid, matmul_mid       float64 or complex128 arrays
 
 Rounding rules. The array helpers convert each float64 or complex128 entry to a ball exactly, compute in `WORKPREC` = 212 bits,
@@ -67,7 +67,7 @@ import numpy as np
 from flint import acb, acb_mat, arb, arb_mat, ctx
 
 __all__ = ["sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "rgamma", "gamma", "hypgeom_u", "qr_mid", "norms_mid",
-           "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid", "matmul_mid", "pow_mid"]
+           "argsort_stable", "perron_mid", "acos_mid", "cos_mid", "log_mid", "inv_mid", "solve_mid", "matmul_mid", "pow_mid"]
 
 WORKPREC = 212
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -443,6 +443,34 @@ def acos_mid(x):
         return float(arb(x).acos().mid())
 
 
+def _round_f64(b):
+    """the float64 nearest to every value of the ball b, which is the nearest to the exact value that b encloses; ValueError when
+    the ends of b round to different floats (b straddles the midpoint of two floats)"""
+    lo, hi = float(b.lower()), float(b.upper())
+    if not (np.isfinite(lo) and lo == hi):
+        raise ValueError("the ball does not round to one float64")
+    return float(np.nextafter(lo, np.inf)) if _MUT == "f_ulp" else lo
+
+
+def cos_mid(x):
+    """cos of a float64, nearest float64 to the exact value; ValueError for NaN and inf, as math.cos. libm's cos is correctly
+    rounded on some platforms and not on others."""
+    x = float(x)
+    if not np.isfinite(x):
+        raise ValueError("math domain error")
+    with _Prec():
+        return _round_f64(arb(x).cos())
+
+
+def log_mid(x):
+    """log of a float64 x > 0, nearest float64 to the exact value; ValueError for x <= 0, NaN and inf, as math.log"""
+    x = float(x)
+    if not (np.isfinite(x) and x > 0.0):
+        raise ValueError("math domain error")
+    with _Prec():
+        return _round_f64(arb(x).log())
+
+
 def pow_mid(x, y):
     """x ** y of two float64, x > 0, nearest float64 to the exact value: exp(y log x) at 212 bits, the log of an exact argument
     and detla's exp of the ball that follows. libm pow, which a float ** calls, differs between platforms in the last bit for
@@ -560,6 +588,8 @@ def _vectors():
     lam, v = perron_mid(P); out["perron"] = [_hexf(lam)] + [_hexf(x) for x in v]
     lam, v = perron_mid(_perron_gap_matrix()); out["perron_gap"] = [_hexf(lam)] + [_hexf(x) for x in v]
     out["acos"] = [_hexf(acos_mid(x)) for x in (0.3, -0.5, 0.999, 0.001, 0.92)]
+    out["fcos"] = [_hexf(cos_mid(x)) for x in (0.3, 0.0, 1.0, 1e-8, 5.0, 100.0, -0.7)]
+    out["flog"] = [_hexf(log_mid(x)) for x in (2.8937e29, 1.0, 0.5, 1e-300, 7.0, 73.89)]
     out["pow"] = [_hexf(pow_mid(x, y)) for x, y in ((0.1, 2.0), (2.0, 0.5), (1e-40, 1.0 / 24), (7.5e3, -0.3), (0.9, 117.0),
                                                     (12345.678, 1.0 / 23), (3.0, 40.0))]
     out["inv"] = [_hexf(x) for x in inv_mid(A).reshape(-1)]
@@ -1000,6 +1030,28 @@ def selftest():
           not bad and acos_mid(1.0) == 0.0 and acos_mid(-1.0) == float(__import__("mpmath").pi))
     import mpmath as _mp
     _mp.mp.prec = 400
+    rngc = np.random.default_rng(11)
+    cpts = [float(t) for t in rngc.uniform(-50.0, 50.0, 3000)] + [0.3, 0.0, 1.0, 1e-8, 1e5, -2.5]
+    lpts = [float(np.exp(t)) for t in rngc.uniform(-690.0, 690.0, 3000)] + [1.0, 0.5, 2.8937e29, 73.89, 1e-300]
+    wantc = [float(_mp.cos(_mp.mpf(t))) for t in cpts]
+    wantl = [float(_mp.log(_mp.mpf(t))) for t in lpts]
+    check("D5 cos_mid and log_mid are the nearest float64 to cos and log at 3000 points each (cos on [-50, 50], log over 1e-300 to "
+          "1e300) and at the constants the certificates use", [cos_mid(t) for t in cpts] == wantc and [log_mid(t) for t in lpts] == wantl)
+    _MUT = "f_ulp"
+    try:
+        wrong = sum(cos_mid(t) != w for t, w in zip(cpts[:200], wantc)) + sum(log_mid(t) != w for t, w in zip(lpts[:200], wantl))
+    finally:
+        _MUT = None
+    check("D5 control: one ulp added to the result is found at every one of 400 points", wrong == 400)
+    bad = []
+    for fn, v in ((cos_mid, float("nan")), (cos_mid, float("inf")), (log_mid, 0.0), (log_mid, -1.0), (log_mid, float("nan")),
+                  (log_mid, float("inf"))):
+        try:
+            fn(v)
+            bad.append((fn.__name__, v))
+        except ValueError:
+            pass
+    check("D5 cos_mid raises ValueError for NaN and inf, log_mid for x <= 0, NaN and inf", not bad)
     rngp = np.random.default_rng(9)
     pts = [(float(np.exp(rngp.uniform(-69.0, 69.0))), float(rngp.uniform(-3.0, 3.0))) for _ in range(4000)]
     pts += [(float(rngp.uniform(0.01, 100.0)), t) for t in (2.0, 0.5, 1.0 / 24, 1.0 / 23, 3.0) for _ in range(400)]
@@ -1121,8 +1173,8 @@ def selftest():
     check("D6 no import of scipy, math, cmath or numpy.linalg, and no numpy.linalg or transcendental in the helpers",
           not static_problems(src))
     check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "rgamma", "gamma", "hypgeom_u", "qr_mid", "norms_mid",
-                                                              "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid",
-                                                              "matmul_mid", "pow_mid"} and all(callable(globals()[n]) for n in __all__))
+                                                              "argsort_stable", "perron_mid", "acos_mid", "cos_mid", "log_mid", "inv_mid",
+                                                              "solve_mid", "matmul_mid", "pow_mid"} and all(callable(globals()[n]) for n in __all__))
     check("D6 control: an added import of numpy.linalg is found", "numpy.linalg" in static_problems(src + "\nimport numpy.linalg\n"))
     marker = "# self-test"
     check("D6 control: an added np.linalg call in the helpers is found",
