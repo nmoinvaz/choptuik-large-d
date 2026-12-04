@@ -17,8 +17,8 @@
 //!   applied to re and im separately;
 //! * `dtau_c`: d/dtau = omega D, plus lambda (complex) times the tangent: re += lr re - li im, im += lr im + li re;
 //! * `psolve_c`: the horizon series' periodic solves (A + lambda) f_d = r_d - kappa_d f_v with A = omega D + diag
-//!   kappa_kk, as the real 2M x 2M system [[A + lr, -li], [li, A + lr]] (hp's `model::horizon_lus_c`; li = 0: the
-//!   M x M solves of `model::horizon_lus`, for re and im separately);
+//!   kappa_kk, as the real 2M x 2M system [[A + lr, -li], [li, A + lr]] (`PeriodicLu::lu_c` of `model::horizon_lus` at
+//!   the rate; li = 0: its M x M solves, for re and im separately);
 //! * `centre_series_c`, `taylor_coeffs_c`, `horizon_series_c`: model.rs's series in the power-of-two scaled variables
 //!   (model::series_scale), for the default layout (Ctx::horizon_alpha 0; no early series end, which is for f64 lanes);
 //! * `mode_matrix_c`: the (L-1) x (L-1) assembly (Delta fixed, no phase row), with the frozen rows of the double-double
@@ -30,8 +30,10 @@ use hpk::dd::DD;
 use hpk::dv::DV;
 use hpk::field::{cs, cs_range, cs_w, horner, FieldSolve, Fl, State};
 use hpk::lane::{BaseLane, Dc};
-use hpk::linalg::{ld_for, DDLu};
+use hpk::linalg::ld_for;
 use hpk::model::{self as hm, series_scale, Ctx};
+use multishoot::series::PeriodicLu;
+use multishoot::Rate;
 use rayon::prelude::*;
 
 /// `Cx::test`: the full linearisation
@@ -269,13 +271,11 @@ fn taylor_path_c<const B: usize>(cx: &Cx<B>, s0: &State<Dc, B>, xs: &[f64], omeg
 // horizon series (model.rs horizon_series, in u / sigma, with complex lambda in the tangent solves)
 // ---------------------------------------------------------------------------------------------------------------
 
-/// The horizon solves' factors: `lus` at the values; `lus_t` = A + lr (M x M, model::horizon_lus with shift lr; for
-/// the tangents when li = 0, then empty when lr = 0 too: `lus` serves); `lus2` the 2M x 2M form when li != 0
-/// (model::horizon_lus_c).
+/// The horizon solves' factors at the rate (`model::horizon_lus`), kk = 0..=ks: `lu` is A at the values; `lu_t` is
+/// A + lr (M x M, for the tangents when li = 0; none at rate zero, where `lu` serves); `lu_c` the 2M x 2M form when
+/// li != 0.
 struct HLus {
-    lus: Vec<DDLu>,
-    lus_t: Vec<DDLu>,
-    lus2: Vec<DDLu>,
+    lus: Vec<PeriodicLu>,
 }
 
 impl HLus {
@@ -284,15 +284,7 @@ impl HLus {
         let l = ctx.len();
         let delta = DD { hi: zh[l - 1], lo: zl[l - 1] };
         let ah = ctx.fld(zh, zl, ctx.off_ah());
-        let lus = hm::horizon_lus(ctx, &ah, delta, par, DD::ZERO)?;
-        let (lus_t, lus2) = if cx.li.hi != 0.0 {
-            (Vec::new(), hm::horizon_lus_c(ctx, &ah, delta, cx.lr, cx.li, par)?)
-        } else if cx.lr.hi != 0.0 {
-            (hm::horizon_lus(ctx, &ah, delta, par, cx.lr)?, Vec::new())
-        } else {
-            (Vec::new(), Vec::new())
-        };
-        Ok(HLus { lus, lus_t, lus2 })
+        Ok(HLus { lus: hm::horizon_lus(ctx, &ah, delta, par, Rate::new(cx.lr, cx.li))? })
     }
 }
 
@@ -301,13 +293,14 @@ impl HLus {
 /// for re and im (model.rs psolve's operations), otherwise the 2M x 2M real form.
 fn psolve_c<const B: usize>(h: &HLus, kk: usize, kappa: &Fl<Dc, B>, rhs: &Fl<Dc, B>) -> Fl<Dc, B> {
     let m = 8 * B;
-    let fv = h.lus[kk].solve_lanes(&rhs.val());
+    let lu = h.lus[kk].lu();
+    let fv = lu.solve_lanes(&rhs.val());
     let rr = rhs.tan_re() - kappa.tan_re() * fv;
     let ri = rhs.tan_im() - kappa.tan_im() * fv;
-    if h.lus2.is_empty() {
-        let lu_t = if h.lus_t.is_empty() { &h.lus[kk] } else { &h.lus_t[kk] };
+    let Some(lu_c) = h.lus[kk].lu_c() else {
+        let lu_t = h.lus[kk].lu_t().unwrap_or(lu);
         return Fl::from_vri(&fv, &lu_t.solve_lanes(&rr), &lu_t.solve_lanes(&ri));
-    }
+    };
     let mut hh = vec![0.0; m];
     let mut ll = vec![0.0; m];
     let mut b = vec![DD::ZERO; 2 * m];
@@ -319,7 +312,7 @@ fn psolve_c<const B: usize>(h: &HLus, kk: usize, kappa: &Fl<Dc, B>, rhs: &Fl<Dc,
     for i in 0..m {
         b[i + m] = DD { hi: hh[i], lo: ll[i] };
     }
-    h.lus2[kk].solve(&mut b);
+    lu_c.solve(&mut b);
     for i in 0..m {
         hh[i] = b[i].hi;
         ll[i] = b[i].lo;
