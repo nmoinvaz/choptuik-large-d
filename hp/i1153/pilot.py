@@ -4,7 +4,7 @@
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
                      [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
-                     [--D D --Delta0 X]
+                     [--D D --Delta0 X] [--no_tol_check]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
 
@@ -21,8 +21,11 @@ When the solve converges, the converged state's own plan is made and its tilted 
 
 Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
 (the residual floor); --stall accepted steps that did not bring |F| below --stall_factor of its value before them;
-two steps in a row with line-search factors <= --stop_lam; --it_max steps. newton_solve itself ends on |F| < --tol
-or on a line search that finds no decrease. Converged means the floor rule or --tol.
+two steps in a row with line-search factors <= --stop_lam; --it_max steps. Before every Newton call, |F| < --tol ends the
+solve (reason tol, no call: a converged state costs one residual and one profile); newton_solve itself ends on a line
+search that finds no decrease. Converged means the floor rule or --tol. --no_tol_check is that test's control: it calls
+Newton first, as the P2/P3 runs did, where a call with |F| < --tol ran a full Jacobian (1843 s at M 320, 3373 s at
+M 384) before it returned with the state unchanged (tol_check.py).
 
 Each state (the start and after every accepted step) is logged, one row in OUT_DIR/<base>.jsonl and one line in the
 log: max |F|, Delta, the tilted segment's steps, and over the segment's plan points (the kernel's Taylor stepper, one
@@ -260,9 +263,15 @@ def solve(a):
         log("the start's residual is not finite on the reused plan: no Newton step")
     lams = []
     hist = []
+    calls = 0
     while len(Fs) - 1 < a.it_max and reason is None:
+        if Fs[-1] < a.tol and not a.no_tol_check:
+            reason = "tol"
+            log(f"|F| {Fs[-1]:.2e} < {a.tol:g}: no Newton call")
+            break
         k = len(Fs)
         log(f"Newton call {k} of at most {a.it_max}")
+        calls += 1
         try:
             zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac="f64")
         except Exception as e:  # the control's non-finite residual can end the kernel call
@@ -316,7 +325,7 @@ def solve(a):
                end_rel=last["end_rel"], F_start=Fs[0], Delta_start=rows[0]["Delta_str"], accept=a.accept,
                floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
                threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
-               rows=len(rows), Delta0=a.Delta0, own_plan_steps=own,
+               rows=len(rows), Delta0=a.Delta0, own_plan_steps=own, newton_calls=calls,
                final={k: last[k] for k in ("margin_min", "margin_xi", "margin_theta_index", "gap_min", "gap_xi", "gap_theta_index",
                                            "mean_min", "end_rel") if k in last})
     json.dump(res, open(path(".json"), "w"), indent=1)
@@ -436,6 +445,7 @@ def main():
     ap.add_argument("--tol_step", type=float, default=1e-30)
     ap.add_argument("--hmax", type=float, default=0.05)
     ap.add_argument("--no_resume", action="store_true")
+    ap.add_argument("--no_tol_check", action="store_true", help="control: call Newton before testing |F| < tol")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
