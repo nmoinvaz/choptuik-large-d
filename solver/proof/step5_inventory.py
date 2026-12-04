@@ -196,6 +196,19 @@ step(2, "sc_M3_selftest", f"{{PY}} start_cover_M2.py --box={f10} --selftest", af
 b9, f9 = c1_box(3, "1e-9", "1e-16", "1e-9", 2, 10, refine="a")
 step(2, "c1exp_M3_1e-9", f"{{PY}} certify_M.py export6a --box={f9} --out=data/A_M_6a_M3_1e-9.json", after=[b9], est=1, out=["data/A_M_6a_M3_1e-9.json"],
      doc="proof/A_M.md section 6.2: the first run (h = 1e-9, w = 1e-16); the export as for 1e-10")
+# the sub-box is this box's largest passing outer half-width, which c1kr_M3_1e-9 prints; it is tuned to the centre, so it moves with it
+SUB9 = "9.697737297875248e-12,1e-16"
+A9 = "proof/A_M.md section 6.2 (lines 372-382)"
+step(2, "c1kr_M3_1e-9", f"{{PY}} certify_M.py krawczyk --box={f9} --best --shrink", after=[b9], est=1, doc=A9,
+     note="prints `largest passing outer half-width 9.697737297875248e-12`, the --sub of the next four; log: logs/A_M_krawczyk_M3_1e-9.log")
+step(2, "c1ctl_M3_1e-9", f"{{PY}} certify_M.py controls --box={f9} --sub={SUB9}", exp=1, after=[b9], est=1,
+     doc=A9 + " (1 expected: C6 UNEXPECTED, `CONTROLS SOME UNEXPECTED`)", note="log: logs/A_M_controls_M3_1e-9.log")
+step(2, "c1hier_M3_1e-9", f"{{PY}} certify_M.py krawczyk --box={f9} --sub={SUB9} --hier", exp=1, after=[b9], est=1,
+     doc=A9 + " (1 expected: K(X) True, hier check (a) False, (b) True)", note="log: logs/A_M_hier_M3_1e-9.log")
+step(2, "c1hier_M3_1e-9_mut", f"{{PY}} certify_M.py krawczyk --box={f9} --sub={SUB9} --hier --mutate=hier", exp=1, after=[b9], est=1,
+     doc=A9 + " (1 expected: the mutation is caught, (a) and (b) False)", note="log: logs/A_M_hier_M3_1e-9_mutate.log")
+step(2, "c1rc_M3_1e-9", f"{{PY}} certify_M_recheck.py {f9} --sub={SUB9}", after=[b9], est=1, doc=A9,
+     note="log: logs/A_M_recheck_M3_1e-9.log")
 
 A2 = "proof/A_M2.md section 7"
 step(2, "m3_chart", "{PY} certify_M2.py chart 3 --centre=data/A_M_refine_M3_c.json --use_out --fd=data/A_M2_fd_M3.json --out=data/A_M2_chart_M3.json",
