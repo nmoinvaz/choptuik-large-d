@@ -93,6 +93,7 @@ import entire_cert_rig                       # noqa: E402,F401  (sets ctx.prec =
 import homega_interp as HI                   # noqa: E402  the five J 1250 node files
 import sigma_err_fit as SEF                  # noqa: E402
 from krawczyk import krawczyk                # noqa: E402
+import la  # noqa: E402
 
 ctx.prec = 300
 mp.mp.dps = 60
@@ -237,14 +238,14 @@ class Planted:
         return 7.4 + self.lam * (t - self.tstar)
 
     def c(self, t):
-        return -((self.k1(t) - self.k2(t)) * self.xi(t)).exp()
+        return -la.exp((self.k1(t) - self.k2(t)) * self.xi(t))
 
     def sigma(self, t, kmax):
         a, b, c = self.k1(t), self.k2(t), self.c(t)
         return [(a ** k + c * b ** k) / math.factorial(k) for k in range(kmax + 1)]
 
     def G(self, x, t, kb):
-        return ((self.k1(t) - kb) * x).exp() + self.c(t) * ((self.k2(t) - kb) * x).exp()
+        return la.exp((self.k1(t) - kb) * x) + self.c(t) * la.exp((self.k2(t) - kb) * x)
 
     def gk(self, t, kb, k):
         return ((self.k1(t) - kb) ** k + self.c(t) * (self.k2(t) - kb) ** k) / math.factorial(k)
@@ -547,15 +548,15 @@ def q1_hermite():
     """Q1: hermite() against the exact Hermite remainder of f(x, t) = e^(x - x_c)/(15 - t) through t = -1, 0, 1, which
     is e^(x - x_c) omega(t)/(omega(15) (15 - t)), at real t and x - x_c = d; |f| <= e^RHO_X / 5 on the polydisc"""
     ts = [arb(-1), arb(0), arb(1)]
-    M = RHO_X.exp() / 5
+    M = la.exp(RHO_X) / 5
     w15 = arb(16 * 15 * 14)                                   # omega(15)
     worst = [0.0] * 3
     for t in ("-0.9", "-0.5", "-0.01", "0.01", "0.5", "0.9"):
         for d in ("0", "0.01", "0.03", "0.045"):
             tt, dd = arb(t), arb(d)
             om, dom = (tt + 1) * tt * (tt - 1), 3 * tt * tt - 1
-            E = dd.exp() * om / (w15 * (15 - tt))
-            Et = dd.exp() / w15 * (dom / (15 - tt) + om / ((15 - tt) * (15 - tt)))
+            E = la.exp(dd) * om / (w15 * (15 - tt))
+            Et = la.exp(dd) / w15 * (dom / (15 - tt) + om / ((15 - tt) * (15 - tt)))
             for n, (true, bound) in enumerate(zip((E, Et, E), hermite(M, ts, acb(tt), dd))):
                 worst[n] = max(worst[n], float((abs(true) / bound).upper()))
     check("Q1", max(worst) < 1, f"hermite() dominates the exact remainder of e^(x - x_c)/(15 - t) through t = -1, 0, 1 "
@@ -662,7 +663,7 @@ def run(stage, mutate=None):
     s0, z0 = nodes[1]["mid"], kb * acb(xc)
     Es = [sum(((-z0) ** j / math.factorial(j) for j in range(n + 1)), acb(0)) for n in range(K_MAIN + 1)]
     wts = [float((s0[m] * acb(xc) ** m * Es[K_MAIN - m]).abs_upper()) for m in range(K_MAIN + 1)]
-    wtrue = sum(float((s0[m] * acb(xc) ** m).abs_upper()) for m in range(K_MAIN + 1)) * float((-z0).exp().abs_upper())
+    wtrue = sum(float((s0[m] * acb(xc) ** m).abs_upper()) for m in range(K_MAIN + 1)) * float(la.exp(-z0).abs_upper())
     print(f"   weights of the sigma_m in G_K at x_c (w_inf node): |s_m x^m E_(K-m)(kbar x)| largest "
           f"{max(wts):.3g} at m {wts.index(max(wts))}, sum {sum(wts):.3g}; in G itself, sum |s_m x^m| |e^(-kbar x)| "
           f"{wtrue:.3g}")
@@ -772,8 +773,8 @@ def torus_bound(P, kb, xc, n0=(32, 128), depth=7):
     """a rigorous upper bound of max |G| on the torus |x - x_c| = RHO_X, |t| = RHO_T for the planted G (arcs as balls,
     bisected where the bound exceeds 1.25 times the sampled maximum)"""
     two_pi = 2 * arb.pi()
-    samp = max(float(P.G(acb(xc) + RHO_X * acb(0, 2 * math.pi * i / 64).exp(),
-                         RHO_T * acb(0, 2 * math.pi * (j + 0.5) / 128).exp(), kb).abs_upper())
+    samp = max(float(P.G(acb(xc) + RHO_X * la.exp(acb(0, 2 * math.pi * i / 64)),
+                         RHO_T * la.exp(acb(0, 2 * math.pi * (j + 0.5) / 128)), kb).abs_upper())
                for i in range(64) for j in range(128))
     cap = 1.25 * samp
     best = arb(0)
@@ -782,8 +783,8 @@ def torus_bound(P, kb, xc, n0=(32, 128), depth=7):
         i, ni, j, nj, dep = stack.pop()
         th = arb(2 * i + 1) / (2 * ni) * two_pi + arb(0, 1) * (two_pi / (2 * ni)) * (1 + arb("1e-10"))
         ph = arb(2 * j + 1) / (2 * nj) * two_pi + arb(0, 1) * (two_pi / (2 * nj)) * (1 + arb("1e-10"))
-        x = acb(xc) + RHO_X * (acb(0, 1) * th).exp()
-        t = RHO_T * (acb(0, 1) * ph).exp()
+        x = acb(xc) + RHO_X * la.exp(acb(0, 1) * th)
+        t = RHO_T * la.exp(acb(0, 1) * ph)
         v = P.G(x, t, kb).abs_upper()
         if v > cap and dep < depth:
             stack += [(2 * i + a, 2 * ni, 2 * j + c, 2 * nj, dep + 1) for a in (0, 1) for c in (0, 1)]

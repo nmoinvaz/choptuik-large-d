@@ -27,6 +27,7 @@ import os
 import sys
 
 from flint import acb, arb, acb_poly, ctx
+import la
 
 ctx.prec = 300
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -61,7 +62,7 @@ def circle_min(p, x0, rho, arcs):
     lo, wid = None, 0.0
     for j in range(arcs):
         th = arb((2 * j + 1) * half.mid(), half.upper())
-        x = x0 + rho * (acb(0, 1) * acb(th)).exp()
+        x = x0 + rho * la.exp(acb(0, 1) * acb(th))
         v = p(x)
         m = v.abs_lower()
         wid = max(wid, float(v.rad()))
@@ -107,7 +108,7 @@ def planted(mutate=None):
     max(|k1|, |k2|); in G form |g_k| <= (1 + |c|) r^k / k! with r = max |k_i - kbar|"""
     k1, k2 = acb(1.2, 1.0), acb(0.7, 0.2)
     xz = arb(7.4)
-    c = -((k1 - k2) * xz).exp()
+    c = -la.exp((k1 - k2) * xz)
     K = 17
     sig = [(k1 ** k + c * k2 ** k) / arb(k + 1).gamma() for k in range(K + 1)]
     sig = [acb(arb(s.real.mid(), abs(s.real.mid()) * 1e-12 + 1e-40), arb(s.imag.mid(), abs(s.imag.mid()) * 1e-12 + 1e-40))
