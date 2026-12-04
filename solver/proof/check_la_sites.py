@@ -163,6 +163,9 @@ EXEMPT.update({(f, None): DD for f in (
     "b3_crosscheck_M.py", "b3_crosscheck_m1.py", "b3_double_noise.py", "b3_old_check_controls.py", "b5_numeric.py", "b5_path.py",
     "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
     "entire_cert.py", "fit_audit.py")})
+AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
+         "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
+EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py")})
 EXEMPT.update({
     ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
         "residual of fits that go through la.lstsq (cmd_posthoc): it chooses D* and is not a fit",
