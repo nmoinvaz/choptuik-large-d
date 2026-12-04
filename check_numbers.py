@@ -3448,7 +3448,7 @@ def near_amp():
     fres = [fr[k][n]["res"] for k in fr if rb[k]["usable"] for n in ("lam", "delta")]
     t_u = [(N, "recovered to 30% at 8 bases, 259.4928 to 259.6462")]
     t_r = [(N, "There the real fit reads a₂ (D 260.17) at 0.020–0.53 and a₃ (the pair) at 0.53–1.0×10³")]
-    t_o = [(N, "reads a₂ 0.11 to\n    1.1×10⁴ and a₃ 1.2 to 7.6×10⁹ over the 26 bases")]
+    t_o = [(N, "reads a₂ 0.11 to\n    3.1×10⁴ and a₃ 1.2 to 8.2×10¹⁰ over the 26 bases")]
     return [("usable bases", len(U), 8, 1, t_u), ("first usable", min(float(k) for k in U), 259.4928, 1e-4, t_u),
             ("last usable", max(float(k) for k in U), 259.6462, 1e-4, t_u),
             ("worst recovery at the usable bases", worst, 0.14, 0.01, [(N, "(`near_amp.py planted`, worst 14%)")]),
@@ -3458,8 +3458,8 @@ def near_amp():
             ("real residual high", max(rng("res")), 6.9e-7, 1e-8, [(N, "residual is 2.6–6.9×10⁻⁷")]),
             ("plants' residual", pres, 1.9e-11, 1e-12, [(N, "against the plants' 1.9×10⁻¹¹")]),
             ("registered: does not apply", float(not re_["applies"]), 1, 1, [(N, "#820's bound does not apply")]),
-            ("offset 1e-5: a2 first", o[ks[0]]["a2"], 0.11, 0.01, t_o), ("offset 1e-5: a2 last", o[ks[-1]]["a2"], 1.1e4, 1e3, t_o),
-            ("offset 1e-5: a3 first", o[ks[0]]["a3"], 1.2, 0.1, t_o), ("offset 1e-5: a3 last", o[ks[-1]]["a3"], 7.6e9, 1e8, t_o),
+            ("offset 1e-5: a2 first", o[ks[0]]["a2"], 0.11, 0.01, t_o), ("offset 1e-5: a2 last", o[ks[-1]]["a2"], 3.1e4, 1e3, t_o),
+            ("offset 1e-5: a3 first", o[ks[0]]["a3"], 1.2, 0.1, t_o), ("offset 1e-5: a3 last", o[ks[-1]]["a3"], 8.2e10, 1e9, t_o),
             ("free D* low", min(Ds), 259.903301, 1e-6, [(N, "259.903301–259.903306")]),
             ("free D* high", max(Ds), 259.903306, 1e-6, [(N, "259.903301–259.903306")]),
             ("free D*: the separation", sep, 8.3e-7, 1e-8, [(N, "|D*(λ_g) − D*(Δ)| ≤ 8.3×10⁻⁷")]),
