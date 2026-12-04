@@ -59,7 +59,7 @@ fn cauchy_riemann(mutate: u8) -> f64 {
     let sh = ctx.shooting();
     let z = [&zh[..], &zl[..]];
     let (lr, h) = (DD::from_f64(1.3), 2f64.powi(-20));
-    let mc = sh.mode_matrix(&z, Rate::new(lr, DD::from_f64(h)), false).unwrap();
+    let mc = sh.mode_matrix(&z, Rate::new(lr), false).unwrap();
     let mp = sh.mode_matrix(&z, Rate::new(lr + DD::from_f64(h), DD::ZERO), false).unwrap();
     let mm = sh.mode_matrix(&z, Rate::new(lr - DD::from_f64(h), DD::ZERO), false).unwrap();
     let n = mc.n;
