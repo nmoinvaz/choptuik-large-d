@@ -73,6 +73,22 @@ jobs:
         env:
           LA_REQUIRE_DD: "1"
 
+      # The float64 audit (#1175): float64_audit.py's wrappers and references, and the table builder's verdicts, on planted inputs. Each
+      # mutation breaks one wrapper or one rule of the builder and must fail its selftest. About 20 s in all.
+      - name: float64 audit selftests and their mutations
+        run: |
+          cd solver/proof
+          python float64_audit.py --selftest
+          for m in ufunc math poly fft linalg scipy_linalg fit blas reduce tol rewrite; do
+            if python float64_audit.py --selftest --mutate=$m > "$RUNNER_TEMP/fa_$m.txt" 2>&1; then echo "float64_audit --mutate=$m did not fail"; exit 1; fi
+          done
+          python float64_audit_table.py --selftest
+          for m in margin exclude notrun transcription resolved; do
+            if python float64_audit_table.py --selftest --mutate=$m > "$RUNNER_TEMP/fat_$m.txt" 2>&1; then echo "float64_audit_table --mutate=$m did not fail"; exit 1; fi
+          done
+        env:
+          LA_REQUIRE_DD: "1"
+
       # hp/stall_margin.py's planted selftest, its two controls and the rule of its bar (#1167). The selftest needs the driver's Python and
       # la.py's double-double solve, not the compiled kernel (stubbed here); the planted problem is exactly rounded, so every runner
       # prints the same errors. The last command is the rule's own control: a rounding ten times larger must break the bar.
