@@ -188,11 +188,14 @@ _funcs("entire_cert_omega.py", _ball("entire_cert_omega_real.json"),
 _funcs("entire_cert_rig.py", _ball("the Rouche certificate of one zero (conditional, P5_scope.md)"),
        {"gcoef": [".gamma"], "planted": [".gamma"], "tail_bound": [".gamma"]})
 _funcs("entire_cert_omega_probe.py", _ball("the probes Q1 to Q4 of the review of #353 (printed)"), {"q4": [".gamma"]})
-_funcs("exact_sigma.py", _ball("sigma_1 at D = infinity"), {"R_at": [".digamma"], "ev": [".exp"], "sum_F": [".digamma", ".zeta"]})
+_funcs("exact_sigma.py", _ball("sigma_1 at D = infinity"), {"R_at": [".digamma"], "sum_F": [".digamma", ".zeta"]})
 _funcs("family_amps.py", _ball("family_amps_K11_J500.json (a late-order refit, not an enclosure)"), {"fit_coeffs": [".lgamma"]})
 _funcs("route3_bound.py", _ball("the P6 route 3 constants"), {"P_closed": [".sinh"]})
-_funcs("route3_cancel.py", _ball("the P6 route 3 cancellation check"), {"ser": [".exp"]})
 _funcs("route3_head.py", _ball("the P6 route 3 head sum"), {"P": [".sinh"], "majorants": [".sinh"]})
+# sympy's Pow.exp, the exponent of a power: an attribute, not a call
+SYMEXP = "sympy's Pow.exp (the exponent of a power): an attribute read, not a call of exp"
+_funcs("exact_sigma.py", SYMEXP, {"ev": [".exp"]})
+_funcs("route3_cancel.py", SYMEXP, {"ser": [".exp"]})
 SQ = "a ball or an mpmath value squared (exact): the scanner reads the float literal in the base as the base's type"
 _funcs("exact_sigma.py", SQ, {"remainder_sup": ["float ** x"]})
 _funcs("route3_bound.py", SQ, {"r_m": ["float ** x"], "rho_pm": ["float ** x"], "lemmas": ["float ** x"]})
