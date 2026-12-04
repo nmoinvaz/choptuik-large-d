@@ -1,15 +1,15 @@
-   largest passing outer half-width with the run's inner widths: 1.077526366430583e-11
-Krawczyk M = 3: K(X) in int X: True; relative margins +0.946, +0.971, +0.045, +0.044
+   largest passing outer half-width with the run's inner widths: 9.697737297875248e-12
+Krawczyk M = 3: K(X) in int X: True; relative margins +0.918, +0.966, +0.100, +0.057
    start values: fixed_point_M.start_data_M (rigorous given that lemma; fixed_point_M.py, sha256 1f1945fa8089f4b1), arg 5pi/16, diag splitting
    g(p^) radius 1.7e-16; max radius of Y Dgt(X) 2.6e+00
-   box of the run: h = 1e-9, w = ['1e-16']; tested on: half-widths 1.08e-11, 1.08e-11, 1e-16, 1e-16
-   A        in [2.72647588563029, 2.72647588563147]  (radius 5.82e-13)
-   w/w_inf  in [1.01560309485742, 1.01560309485805]  (radius 3.10e-13)
-   B3       in [0.144419478469918, 0.144419478470236]  (radius 1.59e-13)
-   C3       in [0.0110874258881076, 0.0110874258881259]  (radius 9.10e-15)
-   smallest passing box: theta = 0.0001045 (half-widths 1.126e-15 outer); relative margins +0.946, +0.971, +0.043, +0.042
+   box of the run: h = 1e-9, w = ['1e-16']; tested on: half-widths 9.7e-12, 9.7e-12, 1e-16, 1e-16
+   A        in [2.72647588563035, 2.72647588563141]  (radius 5.24e-13)
+   w/w_inf  in [1.01560309485745, 1.01560309485802]  (radius 2.79e-13)
+   B3       in [0.144419478469934, 0.144419478470220]  (radius 1.43e-13)
+   C3       in [0.0110874258881085, 0.0110874258881249]  (radius 8.19e-15)
+   smallest passing box: theta = 0.6561 (half-widths 6.363e-12 outer); relative margins +0.904, +0.963, +0.079, +0.014
    the zero (endpoints rounded outward):
-   A        in [2.72647588563087, 2.72647588563089]  (radius 6.09e-17)
-   w/w_inf  in [1.01560309485773, 1.01560309485774]  (radius 3.24e-17)
-   B3       in [0.144419478470076, 0.144419478470077]  (radius 1.66e-17)
-   C3       in [0.0110874258881167, 0.0110874258881168]  (radius 9.51e-19)
+   A        in [2.72647588563053, 2.72647588563123]  (radius 3.44e-13)
+   w/w_inf  in [1.01560309485755, 1.01560309485792]  (radius 1.83e-13)
+   B3       in [0.144419478469983, 0.144419478470171]  (radius 9.37e-14)
+   C3       in [0.0110874258881113, 0.0110874258881221]  (radius 5.37e-15)
