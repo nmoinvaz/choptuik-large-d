@@ -10,6 +10,9 @@ radius as integers (mantissa and exponent). Run it on two platforms and diff the
     python3 flint_probe.py --matmul > PLATFORM.txt arb_mat products (detla.perron_mid squares matrices) at n = 3 to 40
     python3 flint_probe.py --tiny > PLATFORM.txt   the calls of krawczyk.normalization and lin_check.jump_exact (gamma,
                                                    hypgeom_u, acb ** acb, exp) with A and w balls of radius 0 to 1e-5
+    python3 flint_probe.py --la > PLATFORM.txt     the same calls through la.py's flint mode (detla: exact-argument values plus
+                                                   a derived bound), ref_exact and normalization, and gamma and U at 2 x 150
+                                                   exact arguments. The lines must be equal on every platform
 Arguments include those of the M = 1 certificate's path (the ray angle 3 pi / 8 and the arc's exp(i phi0 (1 - t)) on the
 grid t = k 2^-30, which is where audit_1159_t.sh found the first difference). `--selftest` checks that a changed argument
 changes the output, so a diff of equal files means something.
@@ -273,6 +276,64 @@ def probe_tiny():
     return out
 
 
+def probe_la():
+    """probe_tiny's calls through la.py in flint mode, then lin_check.ref_exact, krawczyk.normalization and detla's rgamma, gamma and
+    hypgeom_u at exact arguments (U(1/2 + i y, 3/2, z)), as lines of the same form. Unlike probe_tiny's, these must not differ
+    between platforms: the exact-argument FLINT values are the only platform input, and the bound is integer arithmetic"""
+    import hashlib
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import detla
+    import krawczyk
+    import la
+    import lin_check
+    la.set_mode("flint")
+    out = []
+
+    def line(tag, z):
+        try:
+            if isinstance(z, tuple):
+                txt = " ; ".join(cbits(v) if isinstance(v, acb) else bits(v) for v in z)
+                zz = z[0]
+            else:
+                txt, zz = cbits(z), z
+            head = zz.real.mid().str(12, radius=False) + " " + zz.imag.mid().str(12, radius=False)
+        except Exception as e:
+            txt, head = "err " + type(e).__name__, "-"
+        out.append(f"{tag} {hashlib.sha256(txt.encode()).hexdigest()[:10]} {head}")
+
+    w0_ = lambda: 2 * arb.pi() / arb("1.64389375")
+    for prec in (256, 320):
+        ctx.prec = prec
+        for A0, wf0 in (("2.54214804761656", "0.77699401361"), ("2.5", "0.8")):
+            for r in ("0", "1e-96", "1e-77", "1e-30", "1e-10", "1e-6", "1e-5"):
+                A = arb(arb(A0).mid(), arb(r))
+                w = w0_() * arb(arb(wf0).mid(), arb(r))
+                s = I * w
+                a, b = (1 + s) / 2, (2 + s) / 2
+                x1 = arb("0.2")
+                X = 1 / (2 * x1 * x1)
+                a2, b2 = 1 - a, 1 - b
+                tag = f"p{prec} A={A0} r={r}"
+                cases = (("gamma(a)", lambda: la.gamma(a)), ("gamma(b)", lambda: la.gamma(b)),
+                         ("2^(-s-1/2)", lambda: la.pow_pos(2, -s - acb(0.5))), ("x1^(-2s)", lambda: la.pow_pos(x1, -2 * s)),
+                         ("exp(-X)", lambda: la.cexp(-acb(X))), ("X^a2", lambda: la.pow_pos(X, a2)),
+                         ("U(a2, 1+a2-b2, X)", lambda: la.hypgeom_u(a2, 1 + a2 - b2, acb(X), c_exact=arb(3) / 2)),
+                         ("r1^(-A^2)", lambda: la.pow_pos(x1, -(A * A))),
+                         ("ref_exact", lambda: lin_check.ref_exact(w, x1)),
+                         ("normalization", lambda: krawczyk.normalization((A, wf0 and arb(arb(wf0).mid(), arb(r))), 0.2, prec)))
+                for name, fn in cases:
+                    line(f"{tag} {name:18s}", fn())
+    for prec in (256, 320):
+        ctx.prec = prec
+        for k in range(150):
+            y = arb(k * 7 + 3) / 128 - 5                                # -4.98 to 5.5, exact (a power of 2 divides exactly)
+            z = arb(11 + (k * 13) % 60) / 4                              # 2.75 to 17.75, exact
+            a = acb(arb(1) / 2, y)
+            assert a.real.rad() == 0 and a.imag.rad() == 0 and z.rad() == 0
+            line(f"p{prec} exact k={k:3d} 1/Gamma,Gamma,U", (detla.rgamma(a), detla.gamma(a), detla.hypgeom_u(a, arb(3) / 2, z)))
+    return out
+
+
 def main():
     sys.stdout.reconfigure(newline="\n")            # LF on Windows too, so that outputs diff across platforms
     if "--exact" in sys.argv:
@@ -290,6 +351,12 @@ def main():
         import flint
         print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, normalization and jump_exact at small radii")
         print("\n".join(probe_tiny()))
+        return 0
+    if "--la" in sys.argv:
+        import flint
+        print(f"# python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}, la.py flint mode at small radii, commit {_commit()} "
+              f"(compare the lines that do not start with #)")
+        print("\n".join(probe_la()))
         return 0
     if "--all" in sys.argv:
         import flint
@@ -309,9 +376,19 @@ def main():
         w1, w2 = probe_wide(), probe_wide()
         m1, m2 = probe_matmul(), probe_matmul()
         t1, t2 = probe_tiny(), probe_tiny()
+        l1, l2 = probe_la(), probe_la()
+        import detla
+        detla._MUT = "no_delta"
+        l3 = probe_la()
+        detla._MUT = None
+        diff = [i for i, (x, y) in enumerate(zip(l1, l3)) if x != y]
+        # dropping the parameter term changes the lines of balls (pi's rounding radius is a ball already at r=0) and leaves the
+        # sweep of exact arguments as it was
+        la_ok = l1 == l2 and len(l1) == 280 + 300 and len(diff) > 100 and all(" exact k=" not in l1[i] for i in diff)
+        print("la lines:", len(l1), "the planted no_delta changes", len(diff), "of them:", "PASS" if la_ok else "FAIL")
         print("selftest:", "PASS" if a != b and a == "\n".join(probe()) and w1 == w2 and len(w1) > 1000 and t1 == t2 and len(t1) == 280 and m1 == m2 and len(m1) == 110 and len(set(m1)) == 110
               and sum(x != y for x, y in zip(m1, probe_matmul(inorder=True))) > 0
-              and len({ln for ln in t1 if "gamma(a)" in ln}) == 28 else "FAIL")
+              and len({ln for ln in t1 if "gamma(a)" in ln}) == 28 and la_ok else "FAIL")
         return 0
     ctx.prec = 53
     import flint
