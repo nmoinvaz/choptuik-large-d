@@ -414,7 +414,7 @@ containing a polydisc of radius 10⁻⁸ around every point of Theorem A's box X
 box 𝒦.
 
 **Lemma P.** For every p ∈ X_ℂ, $`J_D(p) = \chi(p)^T\psi(0.09; p)`$ in the variables (D, S, C) of `validated_int.py`, where
-χ(p) is holomorphic and lies in the enclosure of `b7_adjoint.json` (entries about 10²⁵, relative radius 2.3×10⁻⁴).
+χ(p) is holomorphic and lies in the enclosure of `b7_adjoint.json` (entries about 10²⁵, relative radius 1.95×10⁻⁴).
 
 *Proof.* The backward run starts from the hull of {y⁺(0.3; p), y⁻(0.3; p) : p ∈ X_ℂ} (the lower-path run over X_ℂ,
 `b7_adjoint.py box`, state radius 8.3×10⁻⁹; y⁻ = σ(y⁺(p̄)) and X_ℂ is conjugation-invariant) and integrates along the
@@ -472,7 +472,7 @@ inclusion-monotone in the widths |Q|, |DQ| (both increasing in C_E/n), and the d
 so passing at n₀ gives every n ≥ n₀ (the script also checks that every later row of the scan passes).
 So for every n ≥ n₀ = e^{89.75} exactly one p_n ∈ X satisfies L_{u*}(Ψ_out) = 0, and
 $`\lvert p_n - p_*\rvert_\infty \le C_7/n`$ with C₇ = 2.89×10²⁹ = e^{67.84}. With B5(2) for the data of d₀ = 0 and 10⁶ the
-threshold is the same and C₇ = 2.8214×10²⁹ and 2.8266×10²⁹, both below e^{67.82} (`b7_ift_d0_0.log`,
+threshold is the same and C₇ = 2.8211×10²⁹ and 2.8264×10²⁹, both below e^{67.82} (`b7_ift_d0_0.log`,
 `b7_ift_d0_1e6.log`). Mutation: J_D(x̂) shifted by 5×10⁻¹¹ (a wrong input that moves
 the zero of J_D out of X) fails at every n of the scan (`--mutate=JD`), caught.
 
