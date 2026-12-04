@@ -16,7 +16,8 @@ Tokens: {PY} the interpreter; {RAWREPO} a clone of choptuik-large-d-raw (inputs 
                                                 its `after` exists; no output is produced twice
 
 Stages: 1 = M = 1 (with the B7 point run and adjoint, the lower-path point and box runs, lemma 6a and B7's IFT), the tables, the sectors, the cheap mutation set; 2 = M = 3 and
-`mutations_M --all`; 3 = M = 5.
+`mutations_M --all`; 3 = M = 5; 4 = the fast subset of the cross-platform test in CI (.github/workflows/bits.yml, #1167), which
+`CI_SUBSET` names.
 """
 import fnmatch
 import glob
@@ -356,6 +357,26 @@ step(3, "sets_M5", "{PY} theorem_A_sets_M.py --M=5 --raw={RAWREPO}", est=1, doc=
 step(3, "sets_M5_selftest", "{PY} theorem_A_sets_M.py --M=5 --raw={RAWREPO} --selftest", est=2, doc=SC5, note="as above")
 
 # --------------------------------------------------------------------------------------------------------------------
+# stage 4: the fast subset that .github/workflows/bits.yml runs on Ubuntu, macOS and Windows and compares across them (#1167): about 5
+# minutes on one runner. Its M = 1 box is m1_c1 (stage 1); the rest are below. A covering row needs its ray in the same run directory,
+# so both use the tag _ci (the same commands as cover_M1_ray and row 11 of cover_M1_rows: their files equal those of stage 1). The two
+# structure steps and the plan print only (step_logs/<id>.log); their inputs are stored files: the refinement centres, the finite
+# differences and the chart.
+step(4, "ci_cover_ray", "{PY} lemma6b1_cover.py ray --tag=_ci --h=1e-9", est=0.5, out=["lemma6b1_runs_ci/ray.json"], doc=CV,
+     note="cover_M1_ray with the tag _ci: lemma6b1_runs_ci/ray.json has the leaves of lemma6b1_runs/ray.json")
+step(4, "ci_cover_row11", "{PY} lemma6b1_cover.py row --tag=_ci --j=11 --h=1e-9", est=0.3, after=["ci_cover_ray"],
+     out=["lemma6b1_runs_ci/row_11.json"], doc=CV, note="row 11 of cover_M1_rows with the tag _ci: lemma6b1_runs_ci/row_11.json has "
+     "the leaves of lemma6b1_runs/row_11.json")
+step(4, "ci_structure_M5", "{PY} certify_M2_fd.py structure 5 --centre=data/A_M_refine_M5_d.json --fd=data/A_M2_fd_M5.json", est=0.1,
+     doc="proof/A_M2.md section 6.4 (line 517)", note="first-order chart; logs/A_M2_structure_M5.log is this output followed by the next step's")
+step(4, "ci_structure_M5_chart", "{PY} certify_M2_fd.py structure 5 --centre=data/A_M_refine_M5_d.json --fd=data/A_M2_fd_M5.json "
+     "--chart=data/A_M2_chart_M5.json", est=0.1, doc="proof/A_M2.md section 6.4 (line 517)", note="second-order chart")
+step(4, "ci_plan_M5", "{PY} certify_M.py plan --centre=data/A_M_refine_M5_a.json", est=0.1, doc="proof/A_M.md section 8 (the plan logs)",
+     note="its output is logs/A_M_plan_M5_it0.log")
+# (stage, id) of every step of the fast subset, in the order of the runs
+CI_SUBSET = [(1, "m1_c1"), (4, "ci_cover_ray"), (4, "ci_cover_row11"), (4, "ci_structure_M5"), (4, "ci_structure_M5_chart"), (4, "ci_plan_M5")]
+
+# --------------------------------------------------------------------------------------------------------------------
 # what is not regenerated, with the reason (a file or a glob relative to solver/proof)
 NOT_REGEN = {
     "data/A_M2_fd_M*.json": "finite differences of the C^1 numerics: an input made by certify_M2_fd.py (`run` and `combine`: long runs, not a "
@@ -495,6 +516,11 @@ def selftest():
     c("control: a LONG file that a step also lists is found", bool(long_problems(dict(outs, **{"logs/A_M_box_M5_3e-11.log": "planted"}))))
     c("control: the M = 5 w0 and chart controls have a box step, d2check, d2mid and Krawczyk readers",
       all(i in {s["id"] for s in STEPS} for mu in ("w0", "chart") for i in (f"box_M5_1e-10_mut_{mu}", f"d2_M5_mut_{mu}", f"d2mid_M5_mut_{mu}", f"kr_M5_mut_{mu}")))
+    c("every step of the CI subset exists in its stage, and its steps wait only for steps of the subset",
+      all(any(s["id"] == i and s["stage"] == st for s in STEPS) for st, i in CI_SUBSET)
+      and all(a in {i for _, i in CI_SUBSET} for s in STEPS if s["stage"] == 4 for a in s["after"]))
+    c("control: a subset that names a step in the wrong stage is found",
+      not all(any(s["id"] == i and s["stage"] == st for s in STEPS) for st, i in CI_SUBSET + [(2, "ci_plan_M5")]))
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
