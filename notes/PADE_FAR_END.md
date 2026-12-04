@@ -851,13 +851,16 @@ density only, not on chord2, arcjump or arc.
 ### 9.5 Results, part 2
 
 All runs used one process under `nice -n 10`, single-threaded, 2026-11-13 11:18–11:47 UTC, with `pade_twin_peak.py`
-at 15a53292. The records are in the raw-data repository's `I672-mac/` (13ae7a4).
+at 15a53292. The records are in the raw-data repository's `I672-mac/` (13ae7a4). The selftest margins, P_gap's lower end and two
+cells of the second table are requoted from a rerun on win2 after the barrier's Newton solve moved to `la.dd_solve` (#1167,
+`I1167-win2/fitaudit`): float64 had them at 6.8×10⁻¹⁰ and 2.0×10⁻⁸ (selftest), 3.4×10⁻⁵ (P_gap), 4.411 and 2.698. The dual
+bound P_lo still carries float64 noise from the barrier's duals, so its third decimal can differ by one between machines.
 
 | check | result | verdict |
 |---|---|---|
-| selftest | separable problem within 6.8×10⁻¹⁰, Chebyshev problem within 2.0×10⁻⁸, the 8-term density bracketed to 1.9×10⁻⁴; exit 0 | OK |
+| selftest | separable problem within 3.3×10⁻¹⁰, Chebyshev problem within 2.4×10⁻⁸, the 8-term density bracketed to 1.9×10⁻⁴; exit 0 | OK |
 | selftest `--mutate=radius`, `noproj`, `dual` | exit 1, 1, 1 | all fire |
-| P_gap | P_hi/P_lo − 1 is 3.4×10⁻⁵ to 6.8×10⁻³, largest for arcjump at n = 31 | OK |
+| P_gap | P_hi/P_lo − 1 is 3.3×10⁻⁵ to 6.8×10⁻³, largest for arcjump at n = 31 | OK |
 | P_valid | P_lo < P_hi everywhere; χ at 250 digits at most 0.999999999; P_lo at 250 digits equal to 150 in double precision | OK |
 | P0, chord2's smallest peak against its own | 0.922–0.929 at every n and node | OK |
 | `peak --mutate=scale` | P/P_own = 0.691–0.697, P0 fails at every n and node; exit 1 | fires |
@@ -869,9 +872,9 @@ arcjump's smallest against chord2's smallest, from ρ_lo to ρ_hi.
 
 | ω/ω∞ | n | chord2's own peak | chord2 | arcjump | arc | chord2 / own | ρ | arcjump / chord2's own |
 |---|---|---|---|---|---|---|---|---|
-| 0.99 | 23 | 2.870 | 2.654 | 4.411–4.413 | 2.460–2.461 | 0.925 | 1.662–1.663 | 1.54 |
+| 0.99 | 23 | 2.870 | 2.654 | 4.410–4.413 | 2.460–2.461 | 0.925 | 1.662–1.663 | 1.54 |
 | 0.99 | 31 | 2.870 | 2.667 | 4.810–4.843 | 2.467 | 0.929 | 1.804–1.816 | 1.69 |
-| 1.00 | 23 | 2.922 | 2.698–2.699 | 4.088–4.089 | 2.529 | 0.923 | 1.515 | 1.40 |
+| 1.00 | 23 | 2.922 | 2.699 | 4.088–4.089 | 2.529 | 0.923 | 1.515 | 1.40 |
 | 1.00 | 31 | 2.922 | 2.711 | 4.392–4.404 | 2.537–2.538 | 0.928 | 1.620–1.625 | 1.51 |
 | 1.01 | 23 | 2.998 | 2.763 | 3.830–3.831 | 2.647 | 0.922 | 1.386–1.387 | 1.28 |
 | 1.01 | 31 | 2.998 | 2.776 | 4.023–4.045 | 2.658 | 0.926 | 1.449–1.457 | 1.35 |

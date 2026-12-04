@@ -48,6 +48,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+import la                                                              # noqa: E402     double-double solve (multidouble 6.7.0, requirements-dd.txt)
 import pade_twin_size as ts                                            # noqa: E402
 
 tc, pg = ts.tc, ts.pg
@@ -64,6 +66,7 @@ TOL_GAP = 1e-9                      # barrier stops when (2J + n)/t <= TOL_GAP t
 THRESH = (1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12, 0)
 SCALE_MUT = mp.mpf("0.75")
 MUT_DUAL = None                     # set by selftest(--mutate=dual)
+PLANT_NULL = 0.0                    # the selftest's planted component of lambda along a null direction, relative to |lambda|_1
 FROZEN = {                          # written before the peak and peak_real stages were first run (#672)
     "size": "P = max_j |phi(s_j)| on s_j = j/200, j < 200, of the chord twin with M = 40 terms (pade_twin_size.py's "
             "chord basis and #670's errors, F = 1), minimised exactly subject to chi <= 1; bracket [P_lo, P_hi] from "
@@ -232,7 +235,9 @@ def ipm(a, G, H, R, r0, tol=TOL_GAP, mu=10.0, log=None):
                             + Hq.T @ (hpq[:, None] * Hp) + Hq.T @ (hqq[:, None] * Hq))
             Hs[:-1, -1] = Hs[-1, :-1] = Lu.T @ htu + Lv.T @ htv
             Hs[-1, -1] = np.sum(-2 * i1 + 4 * tau * tau * i1 ** 2)
-            dz = np.linalg.solve(Hs, -g)
+            # the barrier's Hessian has cond up to 1e24 (weights 1e-30..1e30): a float64 solve is noise there (#1167). rtol 1e-2: a direction good to
+            # two digits serves the damped Newton step, and a hopeless matrix stops the run
+            dz = la.dd_solve(Hs, -g, rtol=1e-2)
             dec = max(-float(g @ dz), 0.0)
             newton += 1
             if dec <= 1e-14:
@@ -269,6 +274,9 @@ def lower_bound(red, lam, R, thr, project=True):
         n, M, J = red.n, red.M, red.J
         lm = mp.matrix([mp.mpc(complex(z)) for z in lam])
         sel = [i for i in range(M) if i >= n or red.S[i] < thr]
+        if PLANT_NULL and sel:      # the selftest: the projection must remove this exactly, and --mutate=noproj must feel it
+            col = red.PV[:, sel[0]]
+            lm = lm + PLANT_NULL * mp.fsum(abs(z) for z in lm) / mp.fsum(abs(z) for z in col) * col
         if project and sel:
             Q = mp.matrix(J, len(sel))
             for j in range(J):
@@ -382,8 +390,9 @@ def planted_cheb(dps, N=10, S=100, extra=60):
 
 
 def selftest(mut=None):
-    global MUT_DUAL
+    global MUT_DUAL, PLANT_NULL
     MUT_DUAL = mut
+    PLANT_NULL = 1e-3
     ok = True
     rad = mp.mpf("1.05") if mut == "radius" else 1
     proj = mut != "noproj"
