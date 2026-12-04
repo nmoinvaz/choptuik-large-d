@@ -169,9 +169,6 @@ EXEMPT.update({
         "to show that the problem's data do not pass through it (the data fingerprints must not change); no result comes from it",
     ("../inner_amp/pade_twin_peak.py", "numpy_noise", "np.polyfit"): "the same control for numpy's polyfit (and log10, which is no fit): moved by 4e-16, "
         "the data fingerprints must not change",
-    ("../inner_amp/pade_twin_peak.py", "ipm", "np.linalg.svd"): "the whitening basis T of the interior-point method: any orthonormal basis "
-        "of the range serves, its rounding error is a change of variables: the barrier runs in double-double on the exact products G T and H T, "
-        "so its central points and duals do not depend on T's float64 bits (the selftest moves T by 1e-16 and requires no change)",
     ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
         "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
     ("b3_gevrey_certificate.py", "main", "importlib.util.module_from_spec"): "loads b3_outer_m1.py for the check against the "

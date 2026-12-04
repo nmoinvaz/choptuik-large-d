@@ -70,7 +70,7 @@ THRESH = (1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12, 0)
 SCALE_MUT = mp.mpf("0.75")
 MUT_DUAL = None                     # set by selftest(--mutate=dual)
 PLANT_NULL = 0.0                    # the selftest's planted component of lambda along a null direction, relative to |lambda|_1
-TILT_SEED = None                    # the selftest's: the whitening basis T's entries moved by 1e-16 relative (another platform's SVD)
+TILT_SEED = None                    # the selftest's: the whitening basis T's entries moved by 1e-16 relative
 MUT_DATA = None                     # set by selftest(--mutate=f64data): the barrier's data G T, H T rounded to float64
 FROZEN = {                          # written before the peak and peak_real stages were first run (#672)
     "size": "P = max_j |phi(s_j)| on s_j = j/200, j < 200, of the chord twin with M = 40 terms (pade_twin_size.py's "
@@ -180,41 +180,65 @@ class Reduced:
             return self.V.H * w
 
 
+def real_forms(G, H):
+    """the real forms of the complex matrices G (J x M) and H (n x n, padded to M columns): u + i v = a + G x and p + i q = r0 + H x with
+    x = (Re x, Im x), as Lu = [Re G, -Im G], Lv = [Im G, Re G], Hp = [Re H, -Im H], Hq = [Im H, Re H]"""
+    n, M = H.shape[0], G.shape[1]
+    Hpad = np.zeros((n, M), dtype=complex)
+    Hpad[:, :n] = H
+    c = np.ascontiguousarray
+    return (c(np.hstack([G.real, -G.imag])), c(np.hstack([G.imag, G.real])),
+            c(np.hstack([Hpad.real, -Hpad.imag])), c(np.hstack([Hpad.imag, Hpad.real])))
+
+
+def whitening(G, H, cut=1e-26):
+    """a real basis T (2M x N', float64) of the unknowns (Re x, Im x), orthonormal for the problem's matrices: the eigenvectors, divided by
+    the square roots of their eigenvalues, of S = Lu^T Lu + Lv^T Lv + Hp^T Hp + Hq^T Hq (the real forms), dropping the eigenvalues below
+    cut = 1e-26 of the largest (singular values below 1e-13 of the largest: they move neither the density nor a residual). S and its
+    eigensystem are in double-double (multidouble's dd_eigh, the same bits on every machine), so T is the same on every machine: numpy's
+    SVD, which this replaces, differs in its last bits between platforms and moved P_lo by up to 4e-13 (#1167)"""
+    md = la.multidouble()
+    S = None
+    for X in real_forms(G, H):
+        Xt = np.ascontiguousarray(X.T)
+        P = md.dd_matmul(Xt, np.zeros_like(Xt), X, np.zeros_like(X))
+        if S is None:
+            S = P
+        else:
+            h, l = md.add(S[0].ravel(), S[1].ravel(), P[0].ravel(), P[1].ravel())
+            S = (np.asarray(h).reshape(P[0].shape), np.asarray(l).reshape(P[0].shape))
+    e = md.dd_eigh(S)
+    if not e.converged:
+        raise RuntimeError("whitening: the Jacobi sweeps of dd_eigh did not converge")
+    w, v = np.asarray(e.w[0]), np.asarray(e.v[0])
+    keep = w > cut * float(w.max())
+    return np.ascontiguousarray(v[:, keep] / np.sqrt(w[keep]))
+
+
 class Barrier:
     """ipm's barrier in double-double (multidouble 6.7.0's elementwise, matrix and LU routines, bitwise the same on every machine):
     the data, the gradient and Hessian at a point and the damped Newton iteration at a fixed t. Vectors are (hi, lo) pairs of
-    float64 arrays. The data are the exact products G T and H T of the float64 matrices, so the problem is the same whichever
-    float64 bits the platform's SVD gave T (the map x = T xi, not T, defines it)"""
+    float64 arrays. The data are the exact products of the float64 matrices G and H (as real forms, Lu = [Re G, -Im G], Lv = [Im G,
+    Re G], Hp, Hq likewise) with the real whitening basis T (2M x N'), so the problem is the same whichever basis of the span T has"""
 
     def __init__(self, a, G, H, R, r0, T):
         md = self.md = la.multidouble()
         J, M = G.shape
         n = H.shape[0]
-        Hpad = np.zeros((n, M), dtype=complex)
-        Hpad[:, :n] = H
-        mm = lambda X, Y: md.dd_matmul(X, np.zeros_like(X), Y, np.zeros_like(Y))
 
-        def cmm(A, B):                    # the complex product A B as (real, imaginary) pairs
-            if MUT_DATA == "f64":         # --mutate=f64data: the product rounded to float64, as ipm's float64 barrier had it
-                C = A @ B
-                return (np.ascontiguousarray(C.real), np.zeros(C.shape)), (np.ascontiguousarray(C.imag), np.zeros(C.shape))
-            Ar, Ai, Br, Bi = (np.ascontiguousarray(w) for w in (A.real, A.imag, B.real, B.imag))
-            return self.sub(mm(Ar, Br), mm(Ai, Bi)), self.add(mm(Ar, Bi), mm(Ai, Br))
+        def prod(X):                      # X T in double-double, T real (2M x N') and X the real form of G or H
+            if MUT_DATA == "f64":         # --mutate=f64data: the product rounded to float64, as the float64 barrier had it
+                return np.ascontiguousarray(X @ T), np.zeros((X.shape[0], T.shape[1]))
+            return md.dd_matmul(X, np.zeros_like(X), T, np.zeros_like(T))
 
-        def rows(X, Y):                   # [X, Y] by columns
-            return np.hstack([X[0], Y[0]]), np.hstack([X[1], Y[1]])
-
-        neg = lambda X: (-X[0], -X[1])
-        Gr, Gi = cmm(G, T)
-        Hr, Hi = cmm(Hpad, T)
-        self.Lu, self.Lv, self.Hp, self.Hq = rows(Gr, neg(Gi)), rows(Gi, Gr), rows(Hr, neg(Hi)), rows(Hi, Hr)
+        self.Lu, self.Lv, self.Hp, self.Hq = (prod(X) for X in real_forms(G, H))
         self.LuT, self.LvT, self.HpT, self.HqT = ((np.ascontiguousarray(X[0].T), np.ascontiguousarray(X[1].T))
                                                   for X in (self.Lu, self.Lv, self.Hp, self.Hq))
         pair = lambda x: (np.asarray(x, dtype=float), np.zeros(len(x)))
         self.au, self.av, self.pu, self.pv = pair(a.real), pair(a.imag), pair(r0.real), pair(r0.imag)
         R2 = self.mul(pair([R]), pair([R]))
         self.R2 = (np.full(n, R2[0][0]), np.full(n, R2[1][0]))
-        self.J, self.n, self.r, self.N = J, n, T.shape[1], 2 * T.shape[1] + 1
+        self.J, self.n, self.r, self.N = J, n, T.shape[1], T.shape[1] + 1
 
     # elementwise double-double on pairs of equal shape
     def _el(self, f, a, b):
@@ -328,30 +352,25 @@ class Barrier:
 
 def ipm(a, G, H, R, r0, tol=TOL_GAP, mu=10.0, log=None):
     """min tau s.t. |a_j + (G x)_j| <= tau, |r0_k + (H x[:n])_k| <= R, started at x = 0 (so |r0| < R is required).
-    The unknowns are whitened first: x = T xi with [G; H 0] T orthonormal (numpy SVD), dropping the directions whose
-    singular value is below 1e-13 of the largest (they move neither the density nor a residual). Then a log-barrier
-    method in (Re xi, Im xi, tau): damped Newton steps 1/(1 + sqrt(dec)) for these self-concordant barriers (Boyd and
+    The unknowns are whitened first: (Re x, Im x) = T xi with the real forms of [G; H 0] T orthonormal (whitening: the double-double
+    eigensystem of their Gram matrix), dropping the directions whose singular value is below 1e-13 of the largest (they move neither
+    the density nor a residual). Then a log-barrier method in (xi, tau): damped Newton steps 1/(1 + sqrt(dec)) for these self-concordant barriers (Boyd and
     Vandenberghe 2004, 9.6), full steps once sqrt(dec) < 1/4, with t x mu per stage until
     (2J + n)/t <= tol tau, run entirely in double-double (Barrier): the iterates, the duals lam_j = 2 (u_j + i v_j) / (t D1_j)
-    of every centred stage, tau and the final x agree between machines to about 1e-15 relative, whatever float64 bits the
-    platform's SVD and BLAS give (the Newton iteration stops at a decrement of 1e-24, so another T moves the last digits;
-    in float64 the duals carry D1's cancellation, which was up to 2e-4 in P_lo between machines, #1167). The stage whose
-    centring fails (the Hessian's condition number beyond double-double's reach) ends the run. Returns x (mp numbers), tau,
-    lam of the last three centred stages (mp numbers) and stats"""
+    of every centred stage, tau and the final x are the same bits on every machine given the same float64 a, G, H, r0 (multidouble's
+    routines and the double-double eigensystem of the whitening have no platform dependence; in float64 the duals carry D1's
+    cancellation, which was up to 2e-4 in P_lo between machines, #1167). The stage whose centring fails (the Hessian's condition
+    number beyond double-double's reach) ends the run. Returns x (mp numbers), tau, lam of the last three centred stages (mp
+    numbers) and stats"""
     J, M = G.shape
     n = H.shape[0]
     R = float(R)
-    Hpad = np.zeros((n, M), dtype=complex)
-    Hpad[:, :n] = H
-    P, sv, Qh = np.linalg.svd(np.vstack([G, Hpad]), full_matrices=False)
-    keep = sv > 1e-13 * sv[0]
-    T = Qh.conj().T[:, keep] / sv[keep]
+    T = whitening(G, H)
     if TILT_SEED is not None:
-        rng = np.random.default_rng(TILT_SEED)
-        T = T * (1 + 1e-16 * (rng.standard_normal(T.shape) + 1j * rng.standard_normal(T.shape)))
+        T = T * (1 + 1e-16 * np.random.default_rng(TILT_SEED).standard_normal(T.shape))
     B = Barrier(a, G, H, R, r0, T)
     r = T.shape[1]
-    z = np.zeros(2 * r + 1)
+    z = np.zeros(r + 1)
     z[-1] = 1.1 * float(np.max(np.abs(a))) + 1e-6
     zdd = (z, np.zeros_like(z))
     mpar = 2 * J + n
@@ -375,12 +394,10 @@ def ipm(a, G, H, R, r0, tol=TOL_GAP, mu=10.0, log=None):
             break
         t *= mu
     rd = lambda X: (np.ascontiguousarray(X), np.zeros_like(X))
-    xr, xi = (zdd[0][:r, None], zdd[1][:r, None]), (zdd[0][r:2 * r, None], zdd[1][r:2 * r, None])
-    x_re = B.sub(B.mm(rd(T.real), xr), B.mm(rd(T.imag), xi))
-    x_im = B.add(B.mm(rd(T.real), xi), B.mm(rd(T.imag), xr))
-    x = [mp.mpc(a_, b_) for a_, b_ in zip(md_parts((x_re[0][:, 0], x_re[1][:, 0])), md_parts((x_im[0][:, 0], x_im[1][:, 0])))]
+    x2 = B.mm(rd(T), (zdd[0][:r, None], zdd[1][:r, None]))                  # (Re x, Im x) in double-double
+    x = [mp.mpc(a_, b_) for a_, b_ in zip(md_parts((x2[0][:M, 0], x2[1][:M, 0])), md_parts((x2[0][M:, 0], x2[1][M:, 0])))]
     return {"x": x, "tau": float(zdd[0][-1]), "snaps": snaps[-3:], "t": t, "stages": stages, "newton": steps,
-            "stalled": not ok, "centred": ok, "gap_est": mpar / t, "rank": int(r)}
+            "stalled": not ok, "centred": ok, "gap_est": mpar / t, "rank": r // 2}
 
 
 def md_parts(pair):
