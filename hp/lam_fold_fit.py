@@ -17,7 +17,9 @@ c0 = 1 fits, a spread over fit choices, used as each state's weight. The states'
 (notes/LARGE_D_WALL.md, #807), far below sigma.
 
 The forms, each fitted by weighted least squares (residuals in units of sigma), the linear coefficients solved for
-each value of the nonlinear ones, which a grid and Nelder-Mead minimise:
+each value of the nonlinear ones, which a grid and Nelder-Mead minimise (the search solves them in float64; each form's
+quoted fit, its r and coefficients, is solved once more at the optimum in double-double with la.lstsq, which needs
+requirements-dd.txt):
   S       sum_{k=0}^{3} a_k u^k, u = sqrt(D* - D), D* free above the window's top: a square root at a fold, with a
           regular part of degree 1 in D* - D
   W       Re[A e^{kappa (D - 250)}], A complex, kappa = beta + i omega free: #805's entire 1/p_min term
@@ -63,6 +65,9 @@ import frontier_audit as FA
 import lam_gauge_fit as LF
 import mpmath as mp
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "solver", "proof"))
+import la  # noqa: E402     double-double least squares (multidouble 6.8.0, requirements-dd.txt)
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 DSTAR = 259.9033                 # the fold of Delta's series, hp/data/fold_259.csv (kept plan)
 DSTAR_TOL = 0.01
@@ -97,8 +102,15 @@ def data():
     return sorted(out)
 
 
-def lin(cols, y, sig):
+def lin(cols, y, sig, final=False):
+    """(coefficients, residuals in units of sigma) of the linear part at fixed nonlinear parameters. The search calls it in
+    float64: it only ranks parameter values, and where the columns differ in scale by many orders or are nearly dependent
+    (cond up to 1e28) it is wrong by order one. final=True is each form's quoted fit, la.lstsq in double-double
+    (IllConditioned past cond 8e23)"""
     A = np.vstack(cols).T
+    if final:
+        r = la.lstsq(A / sig[:, None], y / sig, cov=False)
+        return r.x, r.resid
     c, *_ = np.linalg.lstsq(A / sig[:, None], y / sig, rcond=None)
     return c, (y - A @ c) / sig
 
@@ -134,21 +146,21 @@ def form(D, y, sig, name, K=3, m=1):
         f = lambda p: lrms(lin(scols(D, p[0], K), y, sig)[1])        # noqa: E731
         g = np.linspace(top + 1e-3, top + 2, 200)
         m = nm(f, [[g[i]] for i in np.argsort([f([x]) for x in g])[:3]], lambda p: p[0] > top)
-        c, res = lin(scols(D, m.x[0], K), y, sig)
+        c, res = lin(scols(D, m.x[0], K), y, sig, final=True)
         return dict(r=float(np.max(np.abs(res))), Dstar=float(m.x[0]), a=[float(x) for x in c])
     if name in ("W", "C_even"):
         extra = [(D - 259.0) ** j for j in range(m + 1)] if name == "C_even" else []
         f = lambda p: lrms(lin(wcols(D, *p) + extra, y, sig)[1])     # noqa: E731
         G = [(b, w) for b in np.linspace(0, 5, 26) for w in np.linspace(0.05, 5, 50)]
         m = nm(f, [list(G[i]) for i in np.argsort([f(p) for p in G])[:4]], lambda p: True)
-        c, res = lin(wcols(D, *m.x) + extra, y, sig)
+        c, res = lin(wcols(D, *m.x) + extra, y, sig, final=True)
         return dict(r=float(np.max(np.abs(res))), beta=float(m.x[0]), omega=float(abs(m.x[1])), a=[float(x) for x in c])
     if name == "C":
         f = lambda p: lrms(lin(wcols(D, p[0], p[1]) + scols(D, p[2], K), y, sig)[1])   # noqa: E731
         G = [(b, w, s) for b in np.linspace(0, 5, 11) for w in np.linspace(0.1, 5, 21)
              for s in top + np.geomspace(1e-3, 2, 12)]
         m = nm(f, [list(G[i]) for i in np.argsort([f(p) for p in G])[:6]], lambda p: p[2] > top)
-        c, res = lin(wcols(D, m.x[0], m.x[1]) + scols(D, m.x[2], K), y, sig)
+        c, res = lin(wcols(D, m.x[0], m.x[1]) + scols(D, m.x[2], K), y, sig, final=True)
         Wv = np.vstack(wcols(D, m.x[0], m.x[1])).T @ c[:2]
         u = np.sqrt(m.x[2] - D)
         odd = c[3] * u + (c[5] * u ** 3 if K >= 3 else 0)
@@ -182,7 +194,7 @@ def pivot_law(raw):
     """b and p_min(250) from log p_min on 245.6 to 255.8, as frontier_audit.plant_funcs takes them"""
     ri = FA.record_info(raw)
     R = sorted((k, v["min_pivot"]) for k, v in ri.items() if 245.6 <= k <= 255.8 and v["min_pivot"])
-    pf = np.polyfit([k for k, _ in R], np.log([p for _, p in R]), 1)
+    pf = la.polyfit([k for k, _ in R], np.log([p for _, p in R]), 1)
     return float(-pf[0]), math.exp(float(np.polyval(pf, 250.0)))
 
 

@@ -49,7 +49,7 @@ SKIP_FILES = {"la.py", "detla.py"}
 # Paths from solver/proof.
 QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py",
                "../matter/css_fit.py", "../../hp/near_amp.py", "../inner_amp/pade_twin_peak.py", "../final_fit.py",
-               "../../hp/singularity_type.py"]
+               "../../hp/singularity_type.py", "../../hp/lam_fold_fit.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
@@ -166,6 +166,11 @@ EXEMPT.update({(f, None): DD for f in (
 EXEMPT.update({
     ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
         "residual of fits that go through la.lstsq (cmd_posthoc): it chooses D* and is not a fit",
+    ("../../hp/lam_fold_fit.py", "<module>", "from scipy.optimize import minimize"): "the Nelder-Mead over the nonlinear parameters of each form "
+        "(D*, beta, omega): it chooses them and is not a fit; each form's quoted fit is la.lstsq at its optimum (lin, final=True)",
+    ("../../hp/lam_fold_fit.py", "lin", "np.linalg.lstsq"): "the search's objective (final=False): it ranks values of the nonlinear parameters and no "
+        "quoted number comes from it. The same search with la.lstsq in its place ends at quoted digits that agree with it on all 34 rows of the "
+        "check lam_fold (#1181)",
     ("../inner_amp/pade_twin_peak.py", "numpy_noise", "np.linalg.lstsq"): "the selftest's control: numpy's lstsq with its result moved by 4e-16, "
         "to show that the problem's data do not pass through it (the data fingerprints must not change); no result comes from it",
     ("../inner_amp/pade_twin_peak.py", "numpy_noise", "np.polyfit"): "the same control for numpy's polyfit (and log10, which is no fit): moved by 4e-16, "
