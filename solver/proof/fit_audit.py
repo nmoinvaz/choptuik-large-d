@@ -10,6 +10,10 @@ log, default stderr): the call, the shape, the 1-norm condition number from the 
 difference between numpy's solution and the double-double one, |x_np - x_dd|_max / |x_dd|_max: the float64 error of that fit, which
 cond * 2**-53 bounds. A fit whose quoted digits all lie above that difference is unaffected by a move to la.lstsq. The audit is the
 dynamic counterpart of check_la_sites.py (which finds the calls in the sources). It does not run in CI.
+
+A complex system is audited through its real embedding [[Re a, -Im a], [Im a, Re a]] [x_re; x_im] = [b_re; b_im], whose solution is the complex one
+and whose condition number is the matrix's up to a factor 2 (the kind is then solvec or lstsqc, the shape the complex one). Taking the real parts
+audits another system.
 """
 import os
 import runpy
@@ -47,23 +51,39 @@ _lstsq, _solve, _polyfit = np.linalg.lstsq, np.linalg.solve, np.polyfit
 _DEFAULT_RCOND = [False]            # inside an np.polyfit call whose caller gave no rcond: the rcond that polyfit passes to lstsq is numpy's own
 
 
+def embed(a, b):
+    """(A, B, complex): the real system that the audit repeats in double-double. A and b real: as float64 arrays. Either complex: the real embedding of
+    the complex system, with b as [b_re; b_im] along its first axis."""
+    a, b = np.asarray(a), np.asarray(b)
+    if not (np.iscomplexobj(a) or np.iscomplexobj(b)):
+        return a.astype(float), b.astype(float), False
+    a, b = a.astype(complex), b.astype(complex)
+    return np.block([[a.real, -a.imag], [a.imag, a.real]]), np.concatenate([b.real, b.imag], axis=0), True
+
+
+def unembed(x, n):
+    """the complex solution (n unknowns) of the real embedding's solution x"""
+    return x[:n] + 1j * x[n:2 * n]
+
+
 def lstsq(a, b, *args, **kw):
     """numpy's lstsq with the caller's arguments as they are (an omitted rcond is numpy's own default, which differs between numpy 1.x and
     2.x). A call with an rcond of its own cuts singular values by choice, which is not rounding error: it is not audited"""
     out = _lstsq(a, b, *args, **kw)
-    a2, b2 = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    a2, b2, cx = embed(a, b)
+    shape = np.shape(a)
     own = [r for r in list(args[:1]) + [kw.get("rcond")] if r is not None and not (isinstance(r, str) and r == "warn")]
     own = [] if _DEFAULT_RCOND[0] else own
     try:
         if own:
-            print(f"fit_audit: lstsq {a2.shape} not audited (rcond {own[0]!r} of the caller cuts singular values) at {caller()}", file=LOG)
+            print(f"fit_audit: lstsq {shape} not audited (rcond {own[0]!r} of the caller cuts singular values) at {caller()}", file=LOG)
         elif b2.ndim == 1 and a2.ndim == 2 and a2.shape[0] >= a2.shape[1]:
             f = la.lstsq(a2, b2, cov=False, rtol=float("inf"))
-            note("lstsq", a2.shape, f.cond, rel(out[0], f.x), caller())
+            note("lstsq" + ("c" if cx else ""), shape, f.cond, rel(out[0], unembed(f.x, shape[1]) if cx else f.x), caller())
         else:
-            print(f"fit_audit: lstsq {a2.shape} not audited (b of {b2.ndim} dimensions, or fewer rows than columns) at {caller()}", file=LOG)
+            print(f"fit_audit: lstsq {shape} not audited (b of {b2.ndim} dimensions, or fewer rows than columns) at {caller()}", file=LOG)
     except Exception as e:                                   # a call the dd path does not take (rank deficient, 2-D b): not audited
-        print(f"fit_audit: lstsq {a2.shape} not audited ({type(e).__name__}) at {caller()}", file=LOG)
+        print(f"fit_audit: lstsq {shape} not audited ({type(e).__name__}) at {caller()}", file=LOG)
     return out
 
 
@@ -79,12 +99,13 @@ def polyfit(x, y, deg, rcond=None, full=False, w=None, cov=False):
 
 def solve(a, b):
     out = _solve(a, b)
-    a2, b2 = np.asarray(a, dtype=float), np.asarray(b, dtype=float)
+    a2, b2, cx = embed(a, b)
+    shape = np.shape(a)
     try:
         x = la.dd_solve(a2, b2, rtol=float("inf"))
-        note("solve", a2.shape, la.cond1(a2), rel(out, x), caller())
+        note("solve" + ("c" if cx else ""), shape, la.cond1(a2), rel(out, unembed(x, shape[0]) if cx else x), caller())
     except Exception as e:
-        print(f"fit_audit: solve {a2.shape} not audited ({type(e).__name__}) at {caller()}", file=LOG)
+        print(f"fit_audit: solve {shape} not audited ({type(e).__name__}) at {caller()}", file=LOG)
     return out
 
 
@@ -151,6 +172,22 @@ def selftest():
         check("np.polyfit with an rcond of the caller's is not audited", not ROWS and "not audited" in LOG.getvalue())
     finally:
         restore()
+    ROWS.clear()
+    LOG = io.StringIO()
+    c3, bc = np.array([[2 + 1j, 0.5, 1j], [0.3j, 3 - 1j, 0.2], [0.1, 0.4j, 1 + 2j]]), np.array([1 + 2j, 3 - 1j, 0.5j])
+    A5 = np.array([[1, 1j, 0], [0, 1, 1j], [1j, 0, 1], [1, 1, 1], [0.5j, 2, 1 - 1j]])
+    b5 = np.array([1, 2j, 3, 1 + 1j, -1])
+    install()
+    try:
+        np.linalg.solve(c3, bc)
+        np.linalg.lstsq(A5, b5, rcond=None)
+        check(f"a planted complex 3 x 3 solve (cond about 2) and a complex 5 x 3 fit are audited by their real embeddings, whose float64 errors are {ROWS[0][3]:.0e} and {ROWS[1][3]:.0e}",
+              len(ROWS) == 2 and [r[0] for r in ROWS] == ["solvec", "lstsqc"] and ROWS[0][1] == (3, 3) and ROWS[1][1] == (5, 3)
+              and ROWS[0][2] < 5 and ROWS[0][3] < 1e-14 and ROWS[1][3] < 1e-14)
+    finally:
+        restore()
+    real_part = rel(np.linalg.solve(c3, bc), la.dd_solve(c3.real, bc.real))
+    check(f"control: the audit of the real parts (the earlier path) reads that solve as a float64 error of {real_part:.1e}", real_part > 0.1)
     ROWS.clear()
     LOG = io.StringIO()
     lstsq(np.eye(2), np.eye(2))
