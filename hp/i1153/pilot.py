@@ -4,7 +4,7 @@
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
                      [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
-                     [--D D --Delta0 X] [--no_tol_check] [--replan]
+                     [--D D --Delta0 X [--prev STATE2.npz]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
 
@@ -19,6 +19,8 @@ valley angle are reused (planning from a state that is not a solution at its D i
 an unsolved start's plan can fail to return; lowD_highM.py's plan_prev). The nodes' unknowns are those of the D above.
 When the solve converges, the converged state's own plan is made and its tilted steps are logged against the steps used.
 
+A fresh run whose start has |F| not below --start_max ends before any Newton call (reason start).
+
 Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
 (the residual floor); the jump's rule when --min_cut or --gate_calls is set (reason cut: a call cut |F| by less than --min_cut;
 reason gate: |F| not below --gate_F after --gate_calls calls; gate_check.py); --stall accepted steps that did not bring |F| below
@@ -28,6 +30,10 @@ solve (reason tol, no call: a converged state costs one residual and one profile
 search that finds no decrease. Converged means the floor rule or --tol. --no_tol_check is that test's control: it calls
 Newton first, as the P2/P3 runs did, where a call with |F| < --tol ran a full Jacobian (1843 s at M 320, 3373 s at
 M 384) before it returned with the state unchanged (tol_check.py).
+
+--prev STATE2.npz, with --D, starts at the secant predictor instead of the copy: z(D) = z1 + r (z1 - z2), r = (D - D1)/(D1 - D2),
+in double-double, from STATE (z1, D1) and STATE2 (z2, D2), both converged tilted states of the same M and nodes; Delta0 still
+replaces Delta, and the plan and valley angle are STATE's (secant_check.py).
 
 --replan replans the tilted segment at the start state itself (no --D; the state is a solution, so its plan is regular),
 with --tol_step and --hmax, and keeps the other segments' plans. The discretization then differs from the stored one,
@@ -62,7 +68,7 @@ sys.path.insert(0, HP)
 import numpy as np  # noqa: E402
 
 import lowD_dd  # noqa: E402
-from hpkernel.driver import dd_norm, load, make_solver, newton_solve, save, stalled  # noqa: E402
+from hpkernel.driver import dd_add, dd_axpy, dd_norm, load, make_solver, newton_solve, save, stalled  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 getcontext().prec = 50
@@ -152,10 +158,30 @@ def git_rev():
     return r.stdout.strip() or None
 
 
-def start_state(zh, zl, meta, D=None, Delta0=None):
+def extrapolate(zh, zl, D1, ph, pl, D2, D):
+    """the secant predictor: z(D) = z1 + r (z1 - z2), r = (D - D1)/(D1 - D2), in double-double, from the converged states z1
+    at D1 and z2 at D2 (r from the decimal D's, so that 0.0025/0.0005 is 5 and not 5 + 4e-15); returns z(D) and r"""
+    r = float((Decimal(repr(D)) - Decimal(repr(D1))) / (Decimal(repr(D1)) - Decimal(repr(D2))))
+    dh, dl = dd_add(zh, zl, -np.asarray(ph), -np.asarray(pl))
+    return (*(np.array(x) for x in dd_axpy(r, dh, dl, zh, zl)), r)
+
+
+def start_state(zh, zl, meta, D=None, Delta0=None, prev=None):
     """the state to start from: D and Delta replaced when given (Delta0 a decimal string, split into its hi and lo words),
-    and for a state saved by this script (its meta holds the valley angle iv) its plan and iv, to be reused"""
+    and for a state saved by this script (its meta holds the valley angle iv) its plan and iv, to be reused. prev, the
+    converged state at the D above this one's (zh, zl, meta of --prev), makes the start the secant predictor's z(D) from the
+    two states instead of a copy of the first (the plan, iv and unknowns' layout are the first's; Delta0 still replaces Delta)"""
     zh, zl, meta = np.array(zh), np.array(zl), dict(meta)
+    if prev is not None:
+        if D is None:
+            raise SystemExit("--prev needs --D")
+        ph, pl, pm = prev
+        if len(ph) != len(zh) or int(pm["M"]) != int(meta["M"]) or list(pm["nodes"]) != list(meta["nodes"]):
+            raise SystemExit("--prev is not a state of the same M and nodes")
+        if float(pm["D"]) == float(meta["D"]):
+            raise SystemExit("--prev is at the same D as the state")
+        zh, zl, r = extrapolate(zh, zl, float(meta["D"]), ph, pl, float(pm["D"]), float(D))
+        meta["secant"] = dict(r=r, D1=float(meta["D"]), D2=float(pm["D"]))
     if D is not None:
         meta["D"] = float(D)
     if Delta0 is not None:
@@ -231,7 +257,7 @@ class Chart:
 def solve(a):
     state, outdir = a.state, a.out_dir
     require_raw(os.path.join(outdir, "x"), allow=a.allow_unraw)
-    zh, zl, meta, segs_t, iv = start_state(*load(state), a.D, a.Delta0)
+    zh, zl, meta, segs_t, iv = start_state(*load(state), a.D, a.Delta0, load(a.prev) if a.prev else None)
     M, D = int(meta["M"]), float(meta["D"])
     base = f"{a.tag}{'_nochart' if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
     path = lambda ext: os.path.join(outdir, base + ext)  # noqa: E731
@@ -246,7 +272,8 @@ def solve(a):
 
     t0 = time.time()
     fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0]
-                                   + (["replan", a.tol_step, a.hmax] if a.replan else []))
+                                   + (["replan", a.tol_step, a.hmax] if a.replan else [])
+                                   + (["prev", os.path.basename(a.prev)] if a.prev else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
     Fs, rows = [], []
     if res is not None:
@@ -260,6 +287,10 @@ def solve(a):
             if os.path.exists(path(ext)):
                 os.replace(path(ext), path(ext) + ".old")
     log(f"{base}: {state}, mutate {a.mutate or 'none'}, threads {a.threads}, hp rev {git_rev()}")
+    if "secant" in meta:
+        sc = meta["secant"]
+        log(f"secant start from D {sc['D1']} ({os.path.basename(state)}) and D {sc['D2']} ({os.path.basename(a.prev)}): "
+            f"r {sc['r']:.12g}")
     ch = Chart(zh, zl, meta, a.threads, a.A, a.kappa, 1 if a.mutate else 0, a.tol_step, a.hmax, segs_t, iv, log)
     old_steps, t_replan = len(ch.segs[ch.b]) - 1, None
     if a.replan and res is None:
@@ -268,7 +299,8 @@ def solve(a):
         t_replan = time.time() - t1
         log(f"replan at the state: {old_steps} tilted steps -> {len(ch.segs[ch.b]) - 1} ({t_replan:.0f} s)")
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
-                  segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state))
+                  segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state),
+                  prev=os.path.basename(a.prev) if a.prev else None)
 
     def row(it, step=None):
         t1 = time.time()
@@ -295,6 +327,9 @@ def solve(a):
     if a.D is not None and not np.isfinite(Fs[0]):
         reason = "nonfinite start"
         log("the start's residual is not finite on the reused plan: no Newton step")
+    elif res is None and a.start_max and not Fs[0] < a.start_max:
+        reason = "start"
+        log(f"the start's |F| {Fs[0]:.2e} is not below {a.start_max:g}: no Newton call")
     lams = []
     hist = []
     calls = 0
@@ -363,7 +398,8 @@ def solve(a):
                end_rel=last["end_rel"], F_start=Fs[0], Delta_start=rows[0]["Delta_str"], accept=a.accept,
                floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
                threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
-               rows=len(rows), Delta0=a.Delta0, own_plan_steps=own, newton_calls=calls, replan=a.replan,
+               rows=len(rows), Delta0=a.Delta0, prev=os.path.basename(a.prev) if a.prev else None,
+               secant_r=meta.get("secant", {}).get("r"), own_plan_steps=own, newton_calls=calls, replan=a.replan,
                plan_steps_before=old_steps, replan_s=None if t_replan is None else round(t_replan, 1),
                final={k: last[k] for k in ("margin_min", "margin_xi", "margin_theta_index", "gap_min", "gap_xi", "gap_theta_index",
                                            "mean_min", "end_rel") if k in last})
@@ -469,6 +505,8 @@ def main():
     ap.add_argument("--selftest_reuse", action="store_true")
     ap.add_argument("--D", type=float, help="the D to solve at, from the converged tilted state of the D above")
     ap.add_argument("--Delta0", help="Delta at the start, a decimal string")
+    ap.add_argument("--prev", help="with --D: the converged state at the D above STATE's; the start is the secant predictor "
+                    "z(D) = z1 + r (z1 - z2) from the two (Delta0 replaces its Delta)")
     ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta")
     ap.add_argument("--threads", type=int, default=10)
     ap.add_argument("--tag", default="pilot")
@@ -482,6 +520,8 @@ def main():
     ap.add_argument("--min_cut", type=float, default=0, help="stop when a call cuts |F| by less than this factor (0: off)")
     ap.add_argument("--gate_calls", type=int, default=0, help="stop when |F| is not below --gate_F after this many calls (0: off)")
     ap.add_argument("--gate_F", type=float, default=1e-3)
+    ap.add_argument("--start_max", type=float, default=0, help="end a fresh run before any Newton call when the start's |F| is not "
+                    "below this (reason start; 0: off)")
     ap.add_argument("--A", type=float, default=1.45e-3)
     ap.add_argument("--kappa", type=float, default=5.5)
     ap.add_argument("--tol_step", type=float, default=1e-30)
@@ -505,6 +545,8 @@ def main():
         ap.error("--mutate takes nochart")
     if a.replan and (a.D is not None or a.Delta0 is not None or a.mutate):
         ap.error("--replan replans at a solved state: no --D, --Delta0 or --mutate")
+    if a.prev and (a.D is None or a.replan):
+        ap.error("--prev needs --D and does not go with --replan")
     a.sabotage = ""
     sys.exit(solve(a))
 
