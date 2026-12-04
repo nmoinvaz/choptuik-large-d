@@ -50,6 +50,16 @@ pip install .                              # rustkernel, the f64 solver's residu
 hp/build.sh                                # hpkernel and multidouble's Python package (optional)
 ```
 
+The double-double fits of `solver/proof/la.py` (`la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv`, `la.eigh`) need multidouble 6.7.0's
+Python package, which [requirements-dd.txt](requirements-dd.txt) pins. `hp/build.sh` installs the older commit that `hp/pyproject.toml`
+names over it, so keep the two in separate venvs. The second needs Rust, like the first, and no hpkernel: `hp/gamma_compare.py`,
+`hp/values_table.py`, `hp/lowD_max.py` and `hp/dd_fits.py` run in it as they are.
+
+```sh
+uv venv --seed --python 3.14 .venv-dd && source .venv-dd/bin/activate
+uv pip install -r requirements.txt -r requirements-dd.txt
+```
+
 Most commands need none of the raw data. `hp/export_delta_all.py` scans the whole raw clone (a recursive search for every state and record), so it
 needs the full clone. `solver/plot_delta.py --raw` and `I200-mac/identity_check.py` read four folders, and a sparse clone of those replaces the raw
 clone line above with 61 MB (clone 3 s, checkout 3 s; the SVG it gives is byte-identical to the one from the full clone, and a clone without `T85-mac`
