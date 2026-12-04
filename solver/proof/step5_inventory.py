@@ -209,6 +209,9 @@ step(2, "c1hier_M3_1e-9_mut", f"{{PY}} certify_M.py krawczyk --box={f9} --sub={S
      doc=A9 + " (1 expected: the mutation is caught, (a) and (b) False)", note="log: logs/A_M_hier_M3_1e-9_mutate.log")
 step(2, "c1rc_M3_1e-9", f"{{PY}} certify_M_recheck.py {f9} --sub={SUB9}", after=[b9], est=1, doc=A9,
      note="log: logs/A_M_recheck_M3_1e-9.log")
+step(2, "sc_M3_1e-9_rerun", f"{{PY}} start_cover_M2.py --box={f9} --rerun", after=[b9], est=1,
+     doc="proof/A_M.md section 6.2 (lines 409-412): N = 94, covered by the row about x_hat +- 1e-6, the rerun passes",
+     note="log: logs/start_cover_M3_1e-9.log")
 
 A2 = "proof/A_M2.md section 7"
 step(2, "m3_chart", "{PY} certify_M2.py chart 3 --centre=data/A_M_refine_M3_c.json --use_out --fd=data/A_M2_fd_M3.json --out=data/A_M2_chart_M3.json",
