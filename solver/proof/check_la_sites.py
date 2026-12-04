@@ -104,7 +104,8 @@ EXEMPT = {
 
 BALL_FNS = ("sin", "cos", "exp", "log")
 GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py", "b7_adjoint.py", "b7_ift.py", "b8_bounds.py", "b8m_bounds.py",
-           "b8m_h8.py", "b8m_lc.py", "entire_cert_omega.py", "entire_cert_rig.py", "route3_bound.py", "route3_head.py")
+           "b8m_h8.py", "b8m_lc.py", "entire_cert_omega.py", "entire_cert_rig.py", "route3_bound.py", "route3_head.py",
+           "family_amps.py")
 
 
 def _ball(feeds):
@@ -196,7 +197,7 @@ _funcs("entire_cert_rig.py", _ball("the Rouche certificate of one zero (conditio
        {"gcoef": [".gamma"], "planted": [".gamma"], "tail_bound": [".gamma"]})
 _funcs("entire_cert_omega_probe.py", _ball("the probes Q1 to Q4 of the review of #353 (printed)"), {"q4": [".gamma"]})
 _funcs("exact_sigma.py", _ball("sigma_1 at D = infinity"), {"R_at": [".digamma"], "ev": [".exp"], "sum_F": [".digamma", ".zeta"]})
-_funcs("family_amps.py", _ball("family_amps_K11_J500.json (a late-order refit, not an enclosure)"), {"fit_coeffs": [".exp", ".lgamma"]})
+_funcs("family_amps.py", _ball("family_amps_K11_J500.json (a late-order refit, not an enclosure)"), {"fit_coeffs": [".lgamma"]})
 _funcs("route3_bound.py", _ball("the P6 route 3 constants"), {"P_closed": [".sinh"]})
 _funcs("route3_cancel.py", _ball("the P6 route 3 cancellation check"), {"ser": [".exp"]})
 _funcs("route3_head.py", _ball("the P6 route 3 head sum"), {"P": [".sinh"], "majorants": [".sinh"]})
