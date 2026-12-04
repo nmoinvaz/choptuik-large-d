@@ -914,7 +914,10 @@ far more than on the start or the plan. Solved again with today's hpkernel (mult
 with either sign, and the Nov 5 kernel reproduces T84-mac's records exactly. The full system is singular to about
 1e-29 here (12.4), so the converged root moves along its weak direction with the arithmetic's rounding. The spreads
 above measure one kernel's starts and plans, not the error of Δ. `export_qd.py` now gives each quad-double row the
-largest kernel gap, 2.4e-23, as its err (err_kind "kernel"), and the pins' quad-double rows take it as a floor.
+largest kernel gap, 2.4e-23, as its err (err_kind "kernel"), and the pins' quad-double rows take it as a floor. The
+freezing cut (kfreeze 13) is 4e7 times that gap: c(13) = Δ(kf 13) − Δ(no cut) is +1.0370e-15 at D 68, +9.913e-16 at
+D 70.1146 and +9.2997e-16 at D 73 (`hp/data/freezing_cut.csv`, raw `I1176-dh170`). It is added to the err of these rows
+as c(D), interpolated between the three D (err_kind "kernel + cut"). No Δ moved.
 
 Freezing p1's harmonics 3-13 or 9-13 as bare band fields (qd_freezeh.py) does not deflate: the first projected step
 of 5e-7 leaves a residual of 5e-7, identical for both sets, because a bare harmonic is not a weak direction of J

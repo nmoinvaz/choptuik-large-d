@@ -121,9 +121,9 @@ about smooth local fits is only 3-7e-18 at D = 45-60.1".
 
 ### What the qd err contains and does not
 
-The qd rows' err is the build-to-build gap of the same discrete system (2.4e-23, `kernel`). Its scatter is 4.8e-24.
-They are solved with the same freezing (kfreeze 13) as the dd rows above D 35, whose err carries the cut. Stored terms
-of the discretization, none of them in the qd err:
+The qd rows' err is the build-to-build gap of the same discrete system (2.4e-23, `kernel`) plus the freezing cut
+(`kernel + cut`, below). The gap's scatter is 4.8e-24. They are solved with the same freezing (kfreeze 13) as the dd rows
+above D 35, whose err carries the cut. Stored terms of the discretization, all but the cut outside the qd err:
 
 | term | value | source | status |
 |---|---|---|---|
@@ -131,10 +131,12 @@ of the discretization, none of them in the qd err:
 | horizon and centre series tails times the solve's gain | at most 2.9e-23 | `large_d/up70.jsonl`, dd | stored estimate |
 | Taylor order kt | at most 4.2e-29 | `I940-dh610/pilot4` | measured, pinned system |
 | the horizon series' 1/k rounding | +1.743e-25 at D 73 | notes/EXACT_RECIP.md | quoted, not recomputed |
-| the freezing cut (kfreeze 13) | not measured in quad-double; README: about 1e-15 at D 40-60; one stored dd check at D 65.0117 (kf 15 against 13) moves Delta by -1.33e-15, but the pair also differs in M (the kf 15 row is M 32, the kf 13 row M 48) | `large_d/checks.jsonl` | does not isolate the cut; the size is at the dd noise floor (gain 3e14) |
+| the freezing cut (kfreeze 13) | c(13) = Δ(kf 13) − Δ(no cut) = +1.0370e-15 (D 68), +9.913e-16 (D 70.1146), +9.2997e-16 (D 73), linear in D (a quadratic through the three differs from the line by 1.3e-4 of c at most); kf 21 leaves 3.6e-24 to 4.0e-24 | `hp/data/freezing_cut.csv`, raw `I1176-dh170` | measured in quad-double at three D, in the err of the rows of D 67.7 to 73.3 as c(D) (interpolated between the three D); the no-cut Δ is the polish chained from kf 21 (from kf 17 at D 73) |
 
-So the omitted systematic term, if any, is the cut, and it is unmeasured at the precision of the qd rows. The three
-pinned quad-double rows (err_kind "kernel") have the same err and the same omission.
+The cut is 4e7 times the kernel gap, and the qd rows' err (the kernel gap) left it out until it was measured (#1176).
+Their err is now the kernel gap plus c(D), and so is that of the three pinned quad-double rows, with err_kind "kernel +
+cut" (an estimate: c is interpolated between the three measured D and its no-cut Δ is chained). No Δ moved. The other
+terms are below the cut and stay outside the err.
 
 ### Other sites that read the parts as text
 
