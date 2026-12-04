@@ -885,7 +885,7 @@ python3 lam_singularity.py posthoc RAW --json=data/lam_singularity_posthoc.json
     residual is 2.6–6.9×10⁻⁷, against the plants' 1.9×10⁻¹¹. By the registered rule, #820's bound does not apply.
 - **Post hoc, those amplitudes are the signature of the fixed fold, not of contamination.**
   - A plant with both folds 10⁻⁵ above 259.9033 and no near singularities, fitted at 259.9033, reads a₂ 0.11 to
-    1.1×10⁴ and a₃ 1.2 to 7.6×10⁹ over the 26 bases, growing toward the fold as the real ones do.
+    3.1×10⁴ and a₃ 1.2 to 8.2×10¹⁰ over the 26 bases, growing toward the fold as the real ones do.
   - With D* free at each base, both series put the fold at 259.903301–259.903306, and they agree base by base to
     |D*(λ_g) − D*(Δ)| ≤ 8.3×10⁻⁷. The residual falls to 4×10⁻⁹–2.1×10⁻⁷ at the usable bases, still above the plants',
     so the near amplitudes stay unread.
