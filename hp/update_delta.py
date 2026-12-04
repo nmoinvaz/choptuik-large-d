@@ -20,6 +20,8 @@ The steps, in order:
    tau_gamma for the tau-mapped gamma's rows).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
+6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), and its controls
+   (err_classes.py controls: each --mutate must fail, on the check it targets).
 7. export_delta_all.py --interp_check checks the interpolation of the comparison fits at D 173, 174 and 186 to 191, and
    its control --mutate=interp must fail.
 7b. export_delta_all.py --lam_screen screens the chain_fit backbone's gauge rate (#637; past D 250.46 against each
@@ -94,6 +96,9 @@ def main():
     with open(master, "wb") as f:
         f.write(built)
     ok &= run(["export_delta_all.py", raw, "--verify"])
+    # every err_kind has a class (bound, estimator or cross-check) that rests on a cited line; each control must fail
+    ok &= run(["err_classes.py", "check"])
+    ok &= run(["err_classes.py", "controls"])     # every --mutate must fail, each on the check it targets
     ok &= run(["export_delta_all.py", raw, "--interp_check"])
     ok &= run(["export_delta_all.py", raw, "--interp_check", "--mutate=interp"], expect=1)
     ok &= run(["export_delta_all.py", raw, "--lam_screen"])
