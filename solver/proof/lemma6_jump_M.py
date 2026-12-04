@@ -53,6 +53,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import validated_int as VI  # noqa: E402
+import la  # noqa: E402
 import lemma6_common  # noqa: E402
 lemma6_common.install()            # a-priori inflation with a common floor (see lemma6_common.py)
 import lemma6_sector_M as L6SM  # noqa: E402
@@ -211,8 +212,10 @@ def slow_fast(M, V, xia, w, mutate=None):
     return Gs, Gf, ucols, slow_rows
 
 
-def pilot_state(M, xi1, rho, rad):
-    """NOT rigorous: y+(xi1) at the hier.py zero in double precision (lateral_np), inflated by rad"""
+def pilot_start(M, xi1, rho):
+    """NOT rigorous: y+(xi1) at the hier.py zero in double precision (lateral_np), as a list of complex.
+    la flint mode (the default): det_ivp's DOP853 on Python floats, the same bits on every platform; numpy mode: scipy's, whose
+    bits depend on the OpenBLAS kernel and the numpy SIMD level (#1164)"""
     sys.path.insert(0, os.path.join(HERE, "..", "inner_stokes"))
     import lateral_np as LNP
     import inner_np
@@ -221,13 +224,21 @@ def pilot_state(M, xi1, rho, rad):
     w = LNP.W0 * x[1]
     r0 = 0.085
     phi0 = 3 * np.pi / 8
-    Y0, jt, err = LNP.series_data(Fh, w, M, r0 * np.exp(1j * phi0))
-    nm = LNP.NP(M, w)
     segs = [("ray", phi0, r0, rho), ("arc", rho, phi0, 0.0)]
     if xi1 > rho:
         segs.append(("real", rho, xi1))
-    Y = nm.path(Y0, segs, rtol=1e-13, atol=1e-16)
-    return [acb(arb(v.real, rad), arb(v.imag, rad)) for v in Y]
+    if la.MODE == "flint":
+        import det_ivp
+        c, s = det_ivp.cis(phi0)
+        Y0, jt, err = LNP.series_data(Fh, w, M, complex(r0 * c, r0 * s))
+        return [complex(*v) for v in det_ivp.path(M, w, Y0, segs, rtol=1e-13, atol=1e-16)]
+    Y0, jt, err = LNP.series_data(Fh, w, M, r0 * np.exp(1j * phi0))
+    return list(LNP.NP(M, w).path(Y0, segs, rtol=1e-13, atol=1e-16))
+
+
+def pilot_state(M, xi1, rho, rad):
+    """pilot_start inflated by rad"""
+    return [acb(arb(v.real, rad), arb(v.imag, rad)) for v in pilot_start(M, xi1, rho)]
 
 
 def main():
