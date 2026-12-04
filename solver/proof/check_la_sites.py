@@ -35,7 +35,13 @@ FPMB = ("the second implementation of the start-value lemma proper, independent 
         "which has no site and stays scanned)")
 EXEMPT = {
     # prints only
-    ("certify_M.py", "plan"): "prints the block structure of Dg (numerics, not rigorous); writes no file",
+    # plan prints the block structure of Dg (numerics, not rigorous; writes no file). Its products and inverses go through la.py:
+    # float64 ones are reported. What stays is exact (|x|, a concatenation) or a float64 SVD that is printed to 3-4 digits
+    ("certify_M.py", "plan", "np.abs"): "|x| of a float64 array: exact; the largest entry, printed to 3 digits",
+    ("certify_M.py", "plan", "np.block"): "the block-triangular matrix, a concatenation: exact",
+    ("certify_M.py", "plan", "np.linalg.cond"): "the condition numbers of Dg and of its tilted block-triangular form, printed to 3 digits",
+    ("certify_M.py", "plan", "np.linalg.svd"): "singular values of S and Dg_HH printed to 4 digits, from float64 matrices that are "
+                                              "well conditioned for it (S 2 x 2, cond 2; Dg_HH to 3e-9 relative)",
     ("certify_M2.py", "diag1"): "prints the radii of Y Dgt(X) of a first-order run; writes no file",
     ("certify_M2_fd.py", "combine", "np.abs"): "|x| of a real float64 array (tonp returns floats), which is exact; the error estimate that d2check reads",
     ("certify_M2_fd.py", "combine", "np.nanmax"): "the largest error estimate, printed to 3 digits: a maximum is exact",
@@ -390,7 +396,8 @@ def selftest():
     check(f"{len(NOT_PLANTS)} things that are not sites are not reported" + (f" (reported: {wrongly})" if wrongly else ""), not wrongly)
     check("a planted site in a certified function is an error, in an exempt one it is not, and a kind-specific exemption holds only "
           "for its kind",
-          classify([("validated_int.py", 1, "f", ".exp", "x")])[0] and not classify([("certify_M.py", 1, "plan", "@", "x")])[0]
+          classify([("validated_int.py", 1, "f", ".exp", "x")])[0] and classify([("certify_M.py", 1, "plan", "@", "x")])[0]
+          and not classify([("certify_M.py", 1, "plan", "np.linalg.svd", "x")])[0]
           and not classify([("certify_M.py", 1, "krawczyk_test", "np.linalg.svd", "x")])[0]
           and classify([("certify_M.py", 1, "krawczyk_test", "np.linalg.qr", "x")])[0])
     files = closure(ENTRIES)
@@ -418,6 +425,17 @@ def selftest():
         mutated[fd] = ast.parse(src.replace(new, old))
         check(f"control: {old} put back in place of {what} in certify_M2_fd.py structure is reported",
               any(b[0] == "certify_M2_fd.py" and b[2] == "structure" for b in classify(scan(mutated))[0]))
+    # the block structure that plan prints (the Schur complement of #1158): each call routed through la.py, put back as it was
+    cm = os.path.join(HERE, "certify_M.py")
+    src = open(cm, encoding="utf-8").read()
+    for what, new, old in (("the leakage L", "la.matmul(DoH, la.inv(DHH))", "DoH @ np.linalg.inv(DHH)"),
+                           ("the Schur complement S", "la.inv(la.inv(D)[np.ix_(o, o)])", "Doo - L @ DHo"),
+                           ("the tilt C", "-la.solve(DHH, DHo)", "-np.linalg.solve(DHH, DHo)")):
+        assert src.count(new) == 1, f"{new} is not in certify_M.py once: update this control with the code"
+        mutated = dict(files)
+        mutated[cm] = ast.parse(src.replace(new, old))
+        check(f"control: {old} put back in place of {what} in certify_M.py plan is reported",
+              any(b[0] == "certify_M.py" and b[2] == "plan" for b in classify(scan(mutated))[0]))
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
