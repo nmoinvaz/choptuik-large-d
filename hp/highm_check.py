@@ -4,6 +4,7 @@ storage of the mixed-precision Newton system (notes/HIGH_M.md).
 
     cd hp && python3 highm_check.py ref --save=REF.json [--Ms=8,16,48,64,80,96,128]    (with a build of main)
     cd hp && python3 highm_check.py ref --compare=REF.json [--Ms=...]                   (with this branch's build)
+    cd hp && python3 highm_check.py ref --compare=REF.json --resample=numpy              (the control: numpy's resample)
     cd hp && python3 highm_check.py jets --save=F.json | --compare=F.json [--Ms=32,48,64] [--mutate=kappa]
     cd hp && python3 highm_check.py lu --inputs=J.json --save=F.json | --compare=F.json [--Ms=32,48] [--mutate=norefine] [--arrays=A.npz] [--skip=jacobian_o,newton_o]
     cd hp && python3 highm_check.py block [--Ms=16,48,80,128] [--variants=f64x4,f64x1,dd4] [--mutate=pivot|link] [--expect_fail] [--json=F]
@@ -25,6 +26,8 @@ ref: bit-identity at M <= 128 of everything the kernel computes there (residual,
   for M <= 48, the M = 64 and 80 states at their own M, M = 96 and 128 from M = 80). Each output is stored as the
   sha256 of its float64 bytes (so M = 128, where a dense Jacobian is 400-800 MB, costs no disk); --compare exits 1
   on any differing hash. Uses only methods that the parent commit's kernel has, so --save runs on a build of main.
+  The resample is driver.resample_z's exact path, the same bits on every platform; --resample=numpy takes numpy's rfft
+  and exp instead (the control: its hashes differ between platforms at the M that are resampled, 8, 16, 32, 96, 128).
 jets: the same for the jet residuals, which ref does not run: Solver.residual_jet at M 32, 48, 64 and
   Solver.residual_jet_q at M 32, 48 on a state jet at the D = 3.7 state, at nout 8 and 20 (so every lane size the
   bindings choose); --mutate=kappa (model.rs JET_MUT_KAPPA) must make --compare fail.
@@ -97,6 +100,9 @@ def opts_of(argv):
     return pos, opts
 
 
+RESAMPLE = "exact"  # --resample=numpy: the control
+
+
 def peak_rss_mb():
     return lowD_dd.peak_rss_mb()
 
@@ -118,12 +124,12 @@ def source_for(M):
 
 def solver_at(M, threads=2, path=None, plan=(1e-30, 0.05), segs=None):
     """solver and z at the D = 3.7 state resampled to M, with the state's meta settings and a plan for z: segs when
-    given, else the state's stored plan at its own M, else one computed for z (its libm pow differs between macOS
-    and Windows, notes/HIGH_M.md 9.5); the plan used is the result's segs_used"""
+    given, else the state's stored plan at its own M, else one computed for z (it follows z, notes/HIGH_M.md 9.5);
+    the plan used is the result's segs_used"""
     path = path or source_for(M)
     zh, zl, m = load(path)
     if M != m["M"]:
-        zh, zl = resample_z(zh + zl, m["M"], M, len(m["nodes"]))
+        zh, zl = resample_z(zh + zl, m["M"], M, len(m["nodes"]), method=RESAMPLE)
     s = make_solver(m["D"], M, nodes=m["nodes"], kt=m["kt"], kc=m["kc"], ks=m["ks"], threads=threads)
     if segs is None:
         segs = m.get("segs") if M == m["M"] and m.get("segs") else s.plan(zh, zl, *plan)
@@ -187,6 +193,8 @@ def ref(opts):
     Ms = [int(v) for v in str(opts.get("Ms", "8,16,48,64,80,96,128")).split(",")]
     threads = int(opts.get("threads", 2))
     allh = {}
+    print(f"resample: {RESAMPLE}, hpkernel.driver {hashlib.sha256(open(sys.modules['hpkernel.driver'].__file__, 'rb').read()).hexdigest()[:12]}"
+          f" ({sys.modules['hpkernel.driver'].__file__})", flush=True)
     if "save" in opts:
         # incremental: one M at a time, so an interrupted run keeps what it has (M already in the file are skipped)
         if os.path.exists(opts["save"]):
@@ -227,7 +235,8 @@ def jet_hashes(M, threads, mutate=0, segs=None, inp=None):
     """the residual's Taylor coefficients on the state jet z_0 + h v at the D = 3.7 state resampled to M (v a fixed
     seeded direction of size 1e-3, Delta excluded): Solver.residual_jet at nout 8 and 20 (its N 8 and 32 lanes), and at
     M 32 and 48 Solver.residual_jet_q at nout 8 and 20 (its N 8 and 24 lanes), as SHA-256 hashes, the plan used
-    (segs when given) and the input z (inp = (zh, zl) when given; at M 32 it is the M 48 state resampled by numpy here)"""
+    (segs when given) and the input z (inp = (zh, zl) when given; at M 32 it is the M 48 state resampled by resample_z, whose
+    exact path gives the same bits on every machine; the stored jets_inputs.npz holds the Mac's numpy resample)"""
     s, zh, zl, m = solver_at(M, threads, segs=segs)
     own = sha(np.concatenate([zh, zl]))
     if inp is not None:
@@ -255,7 +264,7 @@ def jets(opts):
     """bit-identity of the jet residuals (the dd jet and the qd jet), as ref for the solver: --save=F with one build,
     --compare=F with another; --mutate=kappa runs the jets with model.rs JET_MUT_KAPPA, which must make --compare fail.
     --save stores each M's plan with its hashes (key "plans"), and --compare runs on those plans, so the comparison
-    holds across operating systems at the M whose plan is computed (M 32: libm pow differs between macOS and Windows);
+    holds across operating systems at the M whose plan is computed (M 32, whose input is resampled);
     a reference without plans is compared on this machine's own plans."""
     Ms = [int(v) for v in str(opts.get("Ms", "32,48,64")).split(",")]
     threads = int(opts.get("threads", 2))
@@ -741,7 +750,9 @@ def scaled(opts):
 
 
 def main():
+    global RESAMPLE
     pos, opts = opts_of(sys.argv[1:])
+    RESAMPLE = opts.get("resample", RESAMPLE)
     cmd = pos[0] if pos else "block"
     return {"ref": ref, "jets": jets, "lu": lu, "block": block, "controls": controls, "converge": converge, "lift": lift, "profile": profile,
             "scaled": scaled}[cmd](opts)
