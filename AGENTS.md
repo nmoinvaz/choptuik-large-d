@@ -84,6 +84,13 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   `validated_int.py`; Taylor-disc certificates in `lemma6b1_disc.py`. Quote enclosures with endpoints rounded outward.
   A first-order (C¹) family integration only tolerates widths of about 0.1% of the radius here; for analyticity over a
   region, certify Taylor discs at points instead (their radius is limited only by the nearest singularity).
+- **Float64 fits and solves (`solver/proof/la.py`, #1167):** a fit or a solve whose result is quoted goes through `la.lstsq`,
+  `la.polyfit`, `la.dd_solve`, `la.dd_inv` or `la.eigh` (multidouble 6.7.0's double-double, rounded once to float64), not
+  `np.linalg.lstsq`, `np.polyfit` or an SVD: a float64 fit at cond 1e14 and above is off by order 1 (`hp/dd_fits.py` was). They
+  refuse (`IllConditioned`) what double-double cannot keep, and the powers of a design matrix come from `la.fpow_columns`. The
+  package is `requirements-dd.txt` (builds with Rust); `hp/pyproject.toml` still pins an older multidouble, so install it in a
+  venv of its own beside hp's. `python3 solver/proof/fit_audit.py script.py` runs a script with numpy's fits instrumented and
+  prints each one's condition number and float64 error; `check_la_sites.py` keeps the scripts of `QUOTED_FITS` free of raw fits.
 - **python-flint pitfall (0.9.0):** `arb(0, r)**k` returns NaN for a ball that contains 0 with r > 0 and k = 2 or 3,
   while `x*x` is correct. Write powers of balls that may contain 0 as products. (`solver/proof/` is unaffected: its
   powers are of exact positive balls. Found by the BootLoops review, notes/BOOTLOOPS.md.)

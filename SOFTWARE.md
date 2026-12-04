@@ -299,7 +299,7 @@ check_numbers.py              ties the numbers quoted in the README, paper and p
                               (--selftest: every check must reject a one-unit shift; --full: the Delta_inf fit grid)
 hp/states.py                  where saved solutions are read from (hp/data/states, else the runs' directory)
 hp/planted_dinf.py            planted-truth test of the Delta_inf error bar (log in hp/data/planted_dinf.log)
-hp/dd_fits.py                 an earlier, double-precision version of the large-D fits (dd_fits_mp.py supersedes it)
+hp/dd_fits.py                 an earlier version of the large-D fits (dd_fits_mp.py supersedes it); la.lstsq since #1167, its float64 fits had errors up to 1
 hp/pinning.py                 pin-to-trend for the weak p1 harmonics (used by scan_hp.py --pin, --predictor lagrange_dd)
 hp/compare_interp.py, hp/compare_old.py   the f64 data set against the double-double scans
 hp/data/states/               53 double-double solutions, about one per unit of D from 8.25 to 60, for the profile scripts
