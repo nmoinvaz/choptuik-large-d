@@ -4,7 +4,7 @@
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
                      [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
-                     [--D D --Delta0 X] [--no_tol_check]
+                     [--D D --Delta0 X] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
 
@@ -26,6 +26,11 @@ solve (reason tol, no call: a converged state costs one residual and one profile
 search that finds no decrease. Converged means the floor rule or --tol. --no_tol_check is that test's control: it calls
 Newton first, as the P2/P3 runs did, where a call with |F| < --tol ran a full Jacobian (1843 s at M 320, 3373 s at
 M 384) before it returned with the state unchanged (tol_check.py).
+
+--replan replans the tilted segment at the start state itself (no --D; the state is a solution, so its plan is regular),
+with --tol_step and --hmax, and keeps the other segments' plans. The discretization then differs from the stored one,
+so the start |F| is not below --tol and Newton re-converges; the check is not bit identity but the new Delta against
+the stored plan's at the same D and M (replan_check.py). A fresh run only: a resumed run takes the plan of its checkpoint.
 
 Each state (the start and after every accepted step) is logged, one row in OUT_DIR/<base>.jsonl and one line in the
 log: max |F|, Delta, the tilted segment's steps, and over the segment's plan points (the kernel's Taylor stepper, one
@@ -188,6 +193,16 @@ class Chart:
         if mutate:
             self.set(1)
 
+    def replan(self, zh, zl, tol_step, hmax):
+        """the valley segment replanned at the state itself, on the true chart (the other segments keep their plan)"""
+        self.set(0)
+        segs = [list(g) for g in self.segs]
+        segs[self.b] = list(self.s.plan(zh, zl, tol_step, hmax)[self.b])
+        self.segs = segs
+        self.s.set_segs(self.segs)
+        if self.mutate:
+            self.set(1)
+
     def set(self, mutate):
         z0 = np.zeros_like(self.h)
         self.s.set_tilt(self.xa, self.xb, list(self.h), list(z0), list(self.hp), list(z0), mutate)
@@ -218,7 +233,8 @@ def solve(a):
         logf.flush()
 
     t0 = time.time()
-    fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0])
+    fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0]
+                                   + (["replan", a.tol_step, a.hmax] if a.replan else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
     Fs, rows = [], []
     if res is not None:
@@ -233,6 +249,12 @@ def solve(a):
                 os.replace(path(ext), path(ext) + ".old")
     log(f"{base}: {state}, mutate {a.mutate or 'none'}, threads {a.threads}, hp rev {git_rev()}")
     ch = Chart(zh, zl, meta, a.threads, a.A, a.kappa, 1 if a.mutate else 0, a.tol_step, a.hmax, segs_t, iv, log)
+    old_steps, t_replan = len(ch.segs[ch.b]) - 1, None
+    if a.replan and res is None:
+        t1 = time.time()
+        ch.replan(zh, zl, a.tol_step, a.hmax)
+        t_replan = time.time() - t1
+        log(f"replan at the state: {old_steps} tilted steps -> {len(ch.segs[ch.b]) - 1} ({t_replan:.0f} s)")
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
                   segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state))
 
@@ -325,7 +347,8 @@ def solve(a):
                end_rel=last["end_rel"], F_start=Fs[0], Delta_start=rows[0]["Delta_str"], accept=a.accept,
                floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
                threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
-               rows=len(rows), Delta0=a.Delta0, own_plan_steps=own, newton_calls=calls,
+               rows=len(rows), Delta0=a.Delta0, own_plan_steps=own, newton_calls=calls, replan=a.replan,
+               plan_steps_before=old_steps, replan_s=None if t_replan is None else round(t_replan, 1),
                final={k: last[k] for k in ("margin_min", "margin_xi", "margin_theta_index", "gap_min", "gap_xi", "gap_theta_index",
                                            "mean_min", "end_rel") if k in last})
     json.dump(res, open(path(".json"), "w"), indent=1)
@@ -446,6 +469,7 @@ def main():
     ap.add_argument("--hmax", type=float, default=0.05)
     ap.add_argument("--no_resume", action="store_true")
     ap.add_argument("--no_tol_check", action="store_true", help="control: call Newton before testing |F| < tol")
+    ap.add_argument("--replan", action="store_true", help="replan the tilted segment at the start state itself")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
@@ -460,6 +484,8 @@ def main():
         sys.exit(selftest(a))
     if a.mutate not in ("", "nochart"):
         ap.error("--mutate takes nochart")
+    if a.replan and (a.D is not None or a.Delta0 is not None or a.mutate):
+        ap.error("--replan replans at a solved state: no --D, --Delta0 or --mutate")
     a.sabotage = ""
     sys.exit(solve(a))
 
