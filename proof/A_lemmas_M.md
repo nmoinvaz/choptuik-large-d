@@ -1112,8 +1112,12 @@ proved invertible: the start hull was 8.0×10⁻⁶ and B's entries reached radi
 own ψ(0.3) at x̂, which is about 4×10⁻¹⁰ from the zero in A, magnified by ∂J/∂x at 0.3. From the certificate's p̂,
 which is closer to the zero, the start hull is 4.3×10⁻⁹ and the pilot passes: 449 steps, 564 s on dh170, max
 radius of B 4.9×10⁻³, |G_slow⁻¹| ≤ 1.64, |H| ≤ 13.0, and **ρ₆ₐ = 0.050** (`lemma6a_pilot_M3_xi0.3_phat.*`). The
-certificate's B₁ is a box over X_c around the zero, so its hull is its own width, about |∂y/∂x|·h. That is comparable
-to this pilot's hull, so the run with the real B₁ is expected to pass with a similar margin. It remains to be run.
+start-box radius 4.3×10⁻⁹ is flow-error scatter, not a converged number: the double-precision flow to ξ₁ = 0.3 is run
+at rtol 10⁻¹³ (`pilot_start`), and at this centre rtol 10⁻¹¹, 10⁻¹², 10⁻¹⁴ and 10⁻¹⁵ give 1.5×10⁻⁷, 1.6×10⁻⁸,
+1.6×10⁻⁹ and 5.6×10⁻⁹ (`I1164-dh370/f1/` of the raw-data repository). `det_ivp` makes the value reproducible, not
+smaller, and B and ρ₆ₐ inherit it. The certificate's B₁ is a box over X_c around the zero, so its hull is its own width,
+about |∂y/∂x|·h. That is comparable to this pilot's hull, so the run with the real B₁ is expected to pass with a similar
+margin. It remains to be run.
 
 If the certificate's final box or path differs from the above, these must be rerun:
 
