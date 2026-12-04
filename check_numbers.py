@@ -26,7 +26,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
-                     "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
+                     "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md")}
 
 
@@ -3853,6 +3853,23 @@ def _outward(lo, hi, places):
     from decimal import Decimal, ROUND_FLOOR, ROUND_CEILING
     q = Decimal(1).scaleb(-places)
     return (float(Decimal(lo).quantize(q, rounding=ROUND_FLOOR)), float(Decimal(hi).quantize(q, rounding=ROUND_CEILING)))
+
+
+@check
+def m5_structure_harmonic_rows():
+    """the harmonic rows of |Y D^2 gt|_(o,oo) at M = 5 in the first- and second-order charts (proof/A_M2.md section 6.4), from
+    the two tables of solver/proof/logs/A_M2_structure_M5.log (Y formed in arb, the same on every platform, #1158); numerics"""
+    lines = open(os.path.join(ROOT, "solver/proof/logs/A_M2_structure_M5.log"), encoding="utf-8").read().splitlines()
+    tab = {}
+    for chart in ("first", "second"):
+        i = next(k for k, ln in enumerate(lines) if ln.endswith(f"({chart}-order chart)"))
+        tab[chart] = {ln.split()[0]: float(ln.split()[1]) for ln in lines[i + 2:i + 5]}
+    t1 = [("proof/A_M2.md", "drops from 0.66 (harmonic-3 rows)\nand 0.13 (harmonic-5 rows)")]
+    t2 = [("proof/A_M2.md", "to 6.2×10⁻¹⁰ and 4.6×10⁻¹¹ (`logs/A_M2_structure_M5.log`)")]
+    return [("first-order chart, harmonic-3 rows", tab["first"]["z3"], 0.66, 0.01, t1),
+            ("first-order chart, harmonic-5 rows", tab["first"]["z5"], 0.13, 0.01, t1),
+            ("second-order chart, harmonic-3 rows", tab["second"]["z3"], 6.2e-10, 1e-11, t2),
+            ("second-order chart, harmonic-5 rows", tab["second"]["z5"], 4.6e-11, 1e-12, t2)]
 
 
 @check
