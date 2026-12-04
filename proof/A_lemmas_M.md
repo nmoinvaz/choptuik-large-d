@@ -1201,8 +1201,9 @@ column), and `mutations_M.py` compares it with the outcome; exit status 0 only i
 | `c1_truth_M3` | control (double precision): y+ at x^ and x^ +- h e_i lies in the saved C^1 sets at rows 1, 6, 9, 11 | passes | 0 | yes |
 | `c1_nov_M3` | C^1 sets with the derivative columns dropped: the off-centre points must fall outside | caught | 0 | yes |
 
-Every verdict matches (`python3 mutations_M.py --all`; the entries ran in four batches, recorded in
-`lemmas_M_runs/mutations_cheap.log`, `mutations_jump.log` and `mutations_cover.log`). Notes:
+Every verdict matches (`python3 mutations_M.py --all`; the verdicts are in `lemmas_M_runs/mutations_M.json`). The
+console output of the 21 entries is in three logs: `lemmas_M_runs/mutations_cheap.log` (the 13 cheap entries, the output
+of `python3 mutations_M.py`), `mutations_cover.log` (5) and `mutations_jump.log` (3). Notes:
 
 - `fp_series_M3` was first seen *not* to fire. Without the structural vanishing check, the harness lowered the weight
   exponent to fit the mutated polynomial and proved a weaker, true lemma about it. The check was added and the entry
