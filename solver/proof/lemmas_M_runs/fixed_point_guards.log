@@ -12,9 +12,25 @@
 3 mutation: rp = 0.15 (lemma S does not hold): exit 3 (wanted 3, output with "does not hold") OK   G0: FAIL: lemma S at rp = 0.15, k = 20, over the centre +- 1e-6 does not hold
 3 mutation: h = 2e-6 (cover not inside lemma S's box): exit 3 (wanted 3, output with "is not inside") OK   G0: FAIL: the cover's half-width 2e-6 is not inside lemma S's box centre +- 1e-6
 3 the default h = 1e-6 is not refused: exit 0 (wanted 0, output with "-> None") OK   g0_problem(3, 1e-6) -> None
+3 mutation: h = 1.0000000001e-6 (1e-10 above lemma S's box): exit 0 (wanted 0, output with "is not inside") OK   g0_problem(3, 1.0000000001e-6) -> the cover's half-width 1.0000000001e-6 is not inside lemma S's box centre +-
+3 mutation: G0_ANG = 0.39 (the sector's angle is read from lemma6b1_cover): exit 0 (wanted 0, output with "is below 1 / (R+ sin 0.39)") OK   g0_problem(3, 1e-6) -> G0's radius 257.000 is below 1 / (R+ sin 0.39) = [263.02748 +/- 1.99e-6] for R+ = 0.1^2
 4 orders recorded and equal (ray.json 12, row_00 12): exit 0 (wanted 0) OK   LEMMA 6b_1 CHECK: PASS
-4 mutation: ray.json 12, row_00.json 24: exit 3 (wanted 3) OK   Lohner order: FAIL: the runs were made with different Lohner orders: ray.json 12, row_00.json 24
+4 mutation: ray.json 12, row_00.json 24: exit 3 (wanted 3) OK   Lohner order: FAIL: the runs were made with different Lohner orders: ray.json 12, row_00.json 24, row_01.json 12, row_02.json 12, row_03.jso
+4 mutation: ray.json not recorded, every row 24: exit 3 (wanted 3, output with "ray.json not recorded") OK   Lohner order: FAIL: the runs were made with different Lohner orders: ray.json not recorded (made at ORDER = 12
+4 ray.json not recorded, every row 12 (a stored run, accepted): exit 0 (wanted 0, output with "Lohner order: 12, 12 of 13") OK   LEMMA 6b_1 CHECK: PASS
+4 every run recorded at 24 (the order printed is 24): exit 0 (wanted 0, output with "Lohner order: 24, 13 of 13") OK   LEMMA 6b_1 CHECK: PASS
 4 --load-B, B made at order 24, LOHNER_ORDER = 24: exit 0 (wanted 0) OK   rho_6a = 2.121e-01 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
 4 mutation: B made at order 20, LOHNER_ORDER = 24 (refused): exit 1 (wanted 1) OK   LOHNER_ORDER = 24 differs from the order 20 that made the saved B: refused
+4 mutation: B without lohner_order (refused): exit 1 (wanted 1, output with "records no Lohner order") OK   the saved B records no Lohner order (saved before #1155): refused; save it again with --save-B
+4 mutation: a firing guard under --mutate=swap: exit 2 (wanted 2, output with "Lohner guard fired") OK   a Lohner guard fired (the Lohner set's centre is outside its box: 0 is not in q[0] = [1.0000000 +/- 2e-12]): l
+4 a firing guard, no mutation: exit 2 (wanted 2, output with "Lohner guard fired") OK   a Lohner guard fired (the Lohner set's centre is outside its box: 0 is not in q[0] = [1.0000000 +/- 2e-12]): l
+4 --mutate=swap without the fault: its own failure: exit 0 (wanted 0, output with "step size underflow") OK   backward integration failed (step size underflow at t = 0.06811416894197464; last rejection: no a priori enclo
 5 lohner_guard_check.py: exit 0 (wanted 0) OK   LOHNER GUARD ALL AS EXPECTED
+6 c1_tol at h = 1.1e-9, 1e-18, 1e-11: exit 0 (wanted 0, output with "c1_tol: 1e-11 1e-11 1e-12") OK   c1_tol: 1e-11 1e-11 1e-12
+6 c1check at the fundamental zero (h = 1.1e-9): exit 0 (wanted 0, output with "every point inside its set: True") OK   C1 PLANTED TRUTH: every point inside its set: True
+6 mutation nov at the fundamental zero (h = 1.1e-9): exit 0 (wanted 0, output with "every off-centre point outside: True") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: True (must be True)
+6 c1check at excited zero 1 (h = 1e-11): exit 0 (wanted 0, output with "every point inside its set: True") OK   C1 PLANTED TRUTH: every point inside its set: True
+6 mutation nov at excited zero 1 (h = 1e-11): exit 0 (wanted 0, output with "every off-centre point outside: True") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: True (must be True)
+6 c1check at excited zero 2 (h = 1e-11): exit 0 (wanted 0, output with "every point inside its set: True") OK   C1 PLANTED TRUTH: every point inside its set: True
+6 mutation nov at excited zero 2 (h = 1e-11): exit 0 (wanted 0, output with "every off-centre point outside: True") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: True (must be True)
 FIXED-POINT GUARDS ALL AS EXPECTED
