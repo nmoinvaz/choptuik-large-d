@@ -1,0 +1,23 @@
+{
+ "hp/build.sh": "builds hpkernel and installs it (#1157: 51 min on win2); it produces no number itself: saved_states counts files that the continuation runs (hp/scan_hp.py) wrote",
+ "hp/scan_hp.py": "the large-D continuation with the double-double kernel (hpkernel): days of solver time per its notes; not attempted, cost not measured",
+ "hp/chain_dM.py": "solves the pinned system at M 48 from chain states with hpkernel (#636); expected over 30 min per state, not attempted, cost not measured",
+ "hp/gamma_batch.py": "multi-process driver of hp/gamma_dd.py (one process per state); gamma_dd.py was run on one state",
+ "hp/hopf_amp_mode.py": "amplitude-mode scan over D from raw states (RAWDIR OUT.jsonl, --threads); not attempted, cost not measured",
+ "hp/ladder_fit.py": "reads the ladder records of several raw folders (I1088-*, I1098-*; the folders are hundreds of MB); not attempted, cost not measured",
+ "hp/lowD_highM.py": "lifts the low-D points to M 96-192 with hpkernel (T46): not attempted, expected over 30 min, cost not measured",
+ "hp/plan_split.py": "solves at D 252 with hpkernel (#736): not attempted, expected over 30 min, cost not measured",
+ "hp/review/rv2_fits.py": "command not recorded (see the inventory); not attempted",
+ "solver/inner_amp/amp_flint_par.py": "over 30 min, not run: the node files record their own wall time at 960 to 1280 bits, J 1000 to 1500: scan29J1000 5.3-9.5 h, scan39J1000 3.5-6.5 h, scan39J1250 7.7 h, scan41J1250 12.4-24.3 h, scan41J1500 13.0 h, scan43J1250 9.2-39.0 h, scan43J1500 17.1-40.1 h, scan45J1250 14.3-14.4 h, scan45J1500 16.6 h",
+ "solver/inner_stokes/hier.py": "hierarchical solve at M 5 with --schur (log header: procs 2); the arguments of the stored log are not recorded; not attempted",
+ "solver/matter/complex_css.py": "CSS solver of the complex scalar (kappa 0); not attempted, cost not measured",
+ "solver/matter/ell_march.py": "the l = 1 march past D = 9 (T31), a solver run; not attempted, cost not measured",
+ "solver/matter/ell_validate.py": "needs a seed file and k_c (usage: D seedfile kc); not attempted",
+ "solver/matter/sigma_fold.py": "solver run; arguments not recorded; not attempted",
+ "solver/matter/sigma_runs.py": "scans of the sigma-model CSS solutions in D (SIGMA.md); not attempted, cost not measured",
+ "solver/matter/sigdss_fit.py": "needs its data files and --eps (usage error on a bare call); not attempted",
+ "solver/proof/start_cover_lemmas_M.py": "rigorous Lohner covers for M = 5 (arb): not attempted, cost not measured; it calls no routine of the list in the runs of its siblings (certify_M*)",
+ "solver/rt/mu_check.py": "needs the D = 4 state STATE.npz of the raw-data repository; not attempted",
+ "hp/export_delta_all.py": "its inputs are chain states and records in about 40 raw folders (T138-win2, I1098-*, ...); the sparse checkout stops at the first folder missing; a full checkout of the raw-data repository does not fit on this disk (11 GB free)",
+ "hp/fold_mirror.py": "run as raw_fold_mirror_planted"
+}
