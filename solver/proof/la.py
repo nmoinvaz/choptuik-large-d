@@ -42,6 +42,7 @@ import math
 import os
 import sys
 import warnings
+from collections import namedtuple
 
 import numpy as np
 from flint import acb, arb, ctx
@@ -332,6 +333,148 @@ def _raises_value(f):
     return False
 
 
+# ---------------------------------------------------------------------------------------------------------------------
+# the double-double path of fits and diagnostics (#1167, part 4)
+
+UDD = 2.0 ** -106                 # the unit roundoff of double-double, which the guard of this path measures cond against
+MD_VERSION = (6, 7)               # multidouble 6.7.0: dd_inv, dd_lstsq and dd_eigh (requirements-dd.txt pins the commit of its tag)
+_MD = None
+
+
+def multidouble():
+    """multidouble's Python package (the Rust crate's double-double routines on numpy arrays), imported on first use. ImportError
+    with the pin if it is missing or older than 6.7.0: the arb path of the certificates never needs it"""
+    global _MD
+    if _MD is None:
+        try:
+            import multidouble as md
+            from importlib.metadata import version
+            got = tuple(int(x) for x in version("multidouble").split(".")[:2])
+        except Exception as e:                               # missing, or a version string that is not numeric
+            raise ImportError("la: the double-double path needs multidouble 6.7.0 (Python package, built with Rust): pip install -r "
+                              "requirements-dd.txt") from e
+        if got < MD_VERSION:
+            raise ImportError(f"la: multidouble {'.'.join(map(str, got))} is older than 6.7.0 (dd_inv, dd_lstsq, dd_eigh): pip install -r "
+                              "requirements-dd.txt")
+        _MD = md
+    return _MD
+
+
+def _once(pair):
+    """a double-double array (hi, lo) rounded once to float64"""
+    return pair[0] + pair[1]
+
+
+def _dd_check(name, c, desc, out, rtol, noise, why=""):
+    """out of a double-double function, unchanged if c * UDD <= rtol and `why` is empty; else IllConditioned, or the values as a Noisy
+    array (noise="mark"). c is the 1-norm condition number of the matrix (the ratio |A| / gap for eigh, its bound on the vectors)"""
+    if not why and c * UDD <= rtol:                          # False for NaN
+        return out
+    where = ""
+    if noise == "mark":
+        f = sys._getframe(2)
+        where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_code.co_name}:{f.f_lineno}"
+    msg = (f"la.{name}: {why or 'cond'} {desc}: the condition number is {c:.3e}, so the result is good to about {c * UDD:.1e} relative in "
+           f"double-double (unit roundoff 2**-106) and {rtol:.1e} was asked (pass rtol= to ask for less)")
+    if noise == "raise":
+        raise IllConditioned(msg)
+    MARKS.append((name, c, rtol, where))
+    warnings.warn(msg, RuntimeWarning, stacklevel=3)
+    res = np.asarray(out).view(Noisy)
+    res.cond, res.rtol = c, rtol
+    return res
+
+
+def _dd_cond(a, x_pair):
+    """the 1-norm condition number of a square float64 matrix from its double-double inverse, norm1(a) norm1(a^-1)"""
+    return cond1(a, _once(x_pair))
+
+
+def dd_inv(a, rtol=RTOL, noise="raise", max_steps=10):
+    """the inverse of a square float64 matrix, each entry the double-double inverse (multidouble's dd_inv: LU with refinement in
+    quad-double residuals, the same bits on every machine) rounded once to float64. IllConditioned if cond * 2**-106 > rtol or the
+    refinement did not converge. The matrix is taken as given (its float64 entries are exact)."""
+    _check_noise(noise)
+    a = np.asarray(a, dtype=np.float64)
+    r = multidouble().dd_inv(a, max_steps=max_steps)
+    x = _once(r.x)
+    n = a.shape[0]
+    return _dd_check("dd_inv", _dd_cond(a, r.x), f"of this {n} x {n} matrix", x, rtol, noise, "" if r.converged else "no convergence of the refinement:")
+
+
+def dd_solve(a, b, rtol=RTOL, noise="raise"):
+    """x with a x = b for a square float64 matrix and a vector or matrix b: the double-double LU with partial pivoting (multidouble's
+    DDLu), rounded once to float64. IllConditioned if cond * 2**-106 > rtol (cond from the LU's inverse)"""
+    _check_noise(noise)
+    md = multidouble()
+    a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+    lu = md.DDLu(a, np.zeros_like(a))
+    x = _once(lu.solve(b, np.zeros_like(b)))
+    n = a.shape[0]
+    return _dd_check("dd_solve", _dd_cond(a, md.dd_inv(a, max_steps=0).x), f"of this {n} x {n} matrix", x, rtol, noise)
+
+
+Lstsq = namedtuple("Lstsq", ["x", "resid", "cov", "cond", "steps"])
+Lstsq.__doc__ = """lstsq's result: x, resid (b - A x), cov ((A^T A)^-1 or None), cond (the 1-norm condition number of R, the factor of A = Q [R; 0],
+within a factor n of cond_2(A)), each float64 rounded once from double-double, and the refinement steps"""
+Eigh = namedtuple("Eigh", ["w", "v", "bound"])
+Eigh.__doc__ = "eigh's result: the eigenvalues ascending, the eigenvectors as columns and the bound n |A| / gap"
+
+
+def lstsq(a, b, cov=True, rtol=RTOL, noise="raise", max_steps=10):
+    """the x minimizing |b - A x|_2 for an (m, n) float64 matrix of rank n (m >= n) and a vector b, with (A^T A)^-1 if cov: multidouble's
+    dd_lstsq (Householder QR in double-double and Bjorck's refinement with quad-double residuals, the same bits on every machine),
+    each result rounded once to float64. Replaces np.linalg.lstsq, np.polyfit and the SVD route to (A^T A)^-1: the accuracy does not
+    fall with cond(A)^2 and the normal equations are never formed. IllConditioned if cond * 2**-106 > rtol (cond the 1-norm
+    condition number of R) or a refinement did not converge. Returns a Lstsq (x, resid, cov, cond, steps)."""
+    _check_noise(noise)
+    md = multidouble()
+    a, b = np.asarray(a, dtype=np.float64), np.asarray(b, dtype=np.float64)
+    r = md.dd_lstsq(a, b, cov=bool(cov), max_steps=max_steps)
+    n = a.shape[1]
+    Rinv = md.dd_inv(r.r, max_steps=0).x
+    c = cond1(_once(r.r), _once(Rinv))
+    out = Lstsq(_once(r.x), _once(r.resid), _once(r.cov) if r.cov is not None else None, c, r.steps)
+    why = "" if r.converged else "no convergence of the refinement:"
+    chk = _dd_check("lstsq", c, f"of this {a.shape[0]} x {n} matrix", out.x, rtol, noise, why)
+    return out._replace(x=chk) if isinstance(chk, Noisy) else out          # noise="mark": the solution carries the mark
+
+
+def fpow_columns(u, exps):
+    """[u ** p for p in exps] for a float64 array u > 0, each entry the correctly rounded power (fpow): libm's pow, which `u ** p` calls,
+    differs between platforms in the last bit for about 1 double in 1000, and a fit on such columns differs in the digits that cond(A)
+    amplifies. A list of arrays, to stack as the columns of a design matrix"""
+    return [np.array([fpow(float(x), float(p)) for x in np.ravel(u)]).reshape(np.shape(u)) for p in exps]
+
+
+def polyfit(x, y, deg, rtol=RTOL, noise="raise"):
+    """the coefficients, highest power first, of the least-squares polynomial of degree deg through the float64 points (x, y): np.polyfit
+    through lstsq on the Vandermonde matrix np.vander (built by products, the same bits on every machine). Returns a float64 array"""
+    x, y = np.asarray(x, dtype=np.float64), np.asarray(y, dtype=np.float64)
+    return lstsq(np.vander(x, deg + 1), y, cov=False, rtol=rtol, noise=noise).x
+
+
+def eigh(a, rtol=RTOL, noise="raise", max_sweeps=60):
+    """the eigenvalues (ascending) and eigenvectors (columns, the entry of largest magnitude positive) of a symmetric float64 matrix, whose
+    lower triangle is read: multidouble's dd_eigh (cyclic Jacobi in double-double, the same bits on every machine), rounded once to
+    float64. The eigenvectors are good to about n 2**-106 |A| / gap (gap the smallest distance between two eigenvalues) and each
+    eigenvalue to the square of that times |A|, so small eigenvalues of an ill-conditioned matrix keep their relative accuracy.
+    IllConditioned if that bound exceeds rtol (a repeated eigenvalue has gap 0: pass rtol=inf for its eigenvalues) or the sweeps did not
+    converge. Returns an Eigh (w, v, bound), the bound being n |A| / gap."""
+    _check_noise(noise)
+    a = np.asarray(a, dtype=np.float64)
+    r = multidouble().dd_eigh(a, max_sweeps=max_sweeps)
+    w, v = _once(r.w), _once(r.v)
+    n = a.shape[0]
+    scale = float(np.abs(w).max()) if n else 0.0
+    with np.errstate(over="ignore"):                         # a gap of two eigenvalues of opposite sign near the top of the range is inf: a gap that large
+        # the gap from the double-double eigenvalues: 1 + 1e-20 and 1 - 1e-20 round to the same float64 but are 2e-20 apart (hi parts, then lo parts)
+        gap = float((np.diff(r.w[0]) + np.diff(r.w[1])).min()) if n > 1 else math.inf
+    bound = 0.0 if n < 2 else (math.inf if gap <= 0.0 else n * (scale / gap))      # the ratio first: n * scale overflows where the bound is 4
+    chk = _dd_check("eigh", bound, f"of this {n} x {n} matrix (|A| / gap)", w, rtol, noise, "" if r.converged else "no convergence of the Jacobi sweeps:")
+    return Eigh(chk, v, bound)
+
+
 def selftest():
     """python3 la.py --selftest: the numpy branch is the old expression, the flint branch is detla, the knobs act"""
     import subprocess
@@ -434,6 +577,7 @@ def selftest():
     check("DETLA_LA_PERTURB_QR=1 changes Q[0, 0] by one ulp", pert != plain and abs(float.fromhex(pert) - float.fromhex(plain)) < 1e-15)
     ok &= guard_tests(check)
     ok &= handler_tests(check)
+    ok &= dd_tests(check)
     calls = ("import la; from flint import acb, arb, ctx; ctx.prec = 256; x = arb(arb('0.7').mid(), arb('1e-30')); z = acb(arb('0.3'), arb('1.7')); "
              "a = acb(arb('0.5'), arb('-1.484888354')); c = arb(3) / 2; zz = arb(arb('12.5').mid(), arb('1e-30')); "
              "m = lambda v: acb(v).real.mid().str(90, radius=False) + acb(v).imag.mid().str(90, radius=False); "
@@ -634,6 +778,105 @@ def guard_tests(check):
         sub("DETLA_LA_COND_LOG records the condition number of each call and refuses nothing",
             r.stdout.strip() == "ndarray" and len(lines) == 2 and lines[0].split("\t")[:2] == ["inv", "10"] and float(lines[0].split("\t")[2]) > 1e13
             and float(lines[1].split("\t")[2]) == 1.0)
+    return good
+
+
+def dd_tests(check):
+    """the double-double path against mpmath at 60 digits on planted ill-conditioned problems (Hilbert matrices of order 11 and 12, the
+    1-norm condition 1e15 and 4e16; Vandermonde least squares at the 2-norm condition 2e14, 1e16 and 4e17), the old float64 path as the
+    control that is off by many orders of magnitude, the guard, and the bits (hex) the cross-platform job hashes. Without multidouble
+    the tests are skipped with a notice, unless LA_REQUIRE_DD is set (the CI sets it): then a missing package fails"""
+    try:
+        multidouble()
+        import mpmath as mp
+    except ImportError as e:
+        if os.environ.get("LA_REQUIRE_DD"):
+            check(f"the double-double path is installed (LA_REQUIRE_DD is set): {e}", False)
+            return False
+        print(f"skip  the double-double tests: {e}")
+        return True
+    global UDD
+    good = True
+
+    def sub(name, cond):
+        nonlocal good
+        good &= bool(cond)
+        check(name, cond)
+
+    mp.mp.dps = 60
+    mpm = lambda a: mp.matrix([[mp.mpf(float(x)) for x in row] for row in np.atleast_2d(a)])
+    norm1_mp = lambda M: max(sum(abs(M[i, j]) for i in range(M.rows)) for j in range(M.cols))
+    rel = lambda x, ref: float(max(abs(mp.mpf(float(a)) - b) for a, b in zip(x, ref)) / max(abs(b) for b in ref))
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")                          # np.polyfit's RankWarning: the control is meant to be ill-conditioned
+        for n in (11, 12):
+            H = hilbert(n)
+            Hm = mpm(H)
+            cond = float(norm1_mp(Hm) * norm1_mp(Hm ** -1))
+            ref = mp.lu_solve(Hm, mp.matrix([1] * n))
+            Xm, X = Hm ** -1, dd_inv(H)
+            e_dd = rel(dd_solve(H, np.ones(n)), ref)
+            e_inv = float(max(abs(mp.mpf(float(X[i, j])) - Xm[i, j]) / abs(Xm[i, j]) for i in range(n) for j in range(n)))
+            e_np = rel(np.linalg.solve(H, np.ones(n)), ref)
+            sub(f"dd_solve of the Hilbert matrix of order {n} (float64 entries, cond_1 {cond:.1e}): {e_dd:.0e} from mpmath, and every entry of "
+                f"dd_inv to {e_inv:.0e}; np.linalg.solve {e_np:.0e}", 1e15 < cond < 1e18 and e_dd < 4e-16 and e_inv < 4e-16 and e_np > 1e4 * e_dd)
+        t = np.linspace(0.0, 1.0, 40)
+        y = np.exp(t)
+        for n in (20, 22, 24):
+            A = np.vander(t, n, increasing=True)
+            Am = mpm(A)
+            cond2 = float(mp.svd_r(Am, compute_uv=False)[0] / mp.svd_r(Am, compute_uv=False)[n - 1])
+            ref, _ = mp.qr_solve(Am, mp.matrix([mp.mpf(float(v)) for v in y]))
+            f = lstsq(A, y)
+            e_dd, e_np = rel(f.x, ref), rel(np.linalg.lstsq(A, y, rcond=None)[0], ref)
+            e_pf = rel(polyfit(t, y, n - 1)[::-1], ref)
+            e_npf = rel(np.polyfit(t, y, n - 1)[::-1], ref)
+            sub(f"lstsq and polyfit, Vandermonde 40 x {n} (cond_2 {cond2:.1e}): {e_dd:.0e} and {e_pf:.0e} from mpmath; np.linalg.lstsq {e_np:.0e}, np.polyfit {e_npf:.0e}",
+                1e14 < cond2 < 1e18 and e_dd < 1e-15 and e_pf < 1e-15 and e_np > 1e3 * e_dd and e_npf > 1e3 * e_dd)
+        A = np.vander(t, 20, increasing=True)
+        f = lstsq(A, y)
+        Am = mpm(A)
+        covm = (Am.T * Am) ** -1
+        resm = mp.qr_solve(Am, mp.matrix([mp.mpf(float(v)) for v in y]))[1]
+        sub("lstsq's (A^T A)^-1 of the 40 x 20 Vandermonde matrix (cond(A^T A) 5e28, past float64's 1e16 and the SVD route's reach) has the diagonal "
+            "to 1e-14 of mpmath's, and its residual b - A x has the norm of mpmath's to 1e-10",
+            max(abs(float(f.cov[i, i]) / float(covm[i, i]) - 1) for i in range(20)) < 1e-14
+            and abs(float(np.linalg.norm(f.resid)) / float(resm) - 1) < 1e-10)
+    H = hilbert(8)
+    w_ref = mp.eigsy(mpm(H), eigvals_only=True)
+    r = eigh(H, rtol=1.0)
+    w_np = np.linalg.eigvalsh(H)
+    e_dd = max(float(abs(mp.mpf(float(a)) - b) / b) for a, b in zip(r.w, w_ref))
+    e_np = max(float(abs(mp.mpf(float(a)) - b) / b) for a, b in zip(w_np, w_ref))
+    sub(f"eigh of the Hilbert matrix of order 8: every eigenvalue to {e_dd:.0e} relative from mpmath (the smallest is 1e-10), and the eigenvectors "
+        f"orthonormal; np.linalg.eigvalsh {e_np:.0e}", e_dd < 4e-16 and e_np > 1e-8 and abs(r.v.T @ r.v - np.eye(8)).max() < 1e-15
+        and abs(r.v @ np.diag(r.w) @ r.v.T - H).max() < 1e-15)
+    sub("eigh's bound n |A| / gap is formed without overflow at the ends of the float range: diag(5e307, 1e308) has the bound 4 (n * scale "
+        "would be inf), diag(-1e308, 1e308) has a gap of inf and the bound 0, diag(1e-300, 2e-300) the bound 4; all pass",
+        eigh(np.diag([5e307, 1e308])).bound == 4.0 and eigh(np.diag([-1e308, 1e308])).bound == 0.0 and eigh(np.diag([1e-300, 2e-300])).bound == 4.0)
+    close = eigh(np.array([[1.0, 1e-20], [1e-20, 1.0]]))
+    sub("eigh takes the gap from the double-double eigenvalues: [[1, 1e-20], [1e-20, 1]] has the eigenvalues 1 +- 1e-20, both 1.0 in float64, a gap of 2e-20 "
+        "and the bound 1e20 (1e-12 of double-double's accuracy), which passes; a truly repeated eigenvalue (the identity) is still refused",
+        (close.w == 1.0).all() and 0.9e20 < close.bound < 1.1e20 and other_error(eigh, np.eye(2)) is IllConditioned)
+    sub("the guard refuses what double-double cannot keep: the diagonal matrix of 1 and 1e-26 (cond 1e26, cond * 2**-106 = 1e-6) at the default "
+        "rtol and passes it at rtol 1e-5; the dependent columns of lstsq (cond 5e31, no convergence) are refused even at rtol inf",
+        other_error(dd_inv, np.diag([1.0, 1e-26])) is IllConditioned and np.allclose(dd_inv(np.diag([1.0, 1e-26]), rtol=1e-5), np.diag([1.0, 1e26]), rtol=4e-16, atol=0)
+        and other_error(lstsq, np.ones((5, 2)), np.arange(5.0), rtol=math.inf) is IllConditioned)
+    UDD = 0.0                                                   # the control: a blind guard lets cond 1e26 through
+    try:
+        blind = other_error(dd_inv, np.diag([1.0, 1e-26])) is None
+    finally:
+        UDD = 2.0 ** -106
+    sub("control: with the unit roundoff set to 0 the guard is blind to cond 1e26 and the refusal above is not seen (it can fail)", blind)
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        MARKS.clear()
+        m = dd_inv(np.diag([1.0, 1e-26]), noise="mark")
+    sub("noise='mark' returns the inverse as a Noisy array with its cond, records the call and warns", isinstance(m, Noisy) and m.cond > 1e25
+        and len(MARKS) == 1 and MARKS[0][0] == "dd_inv" and len(w) == 1)
+    MARKS.clear()
+    sub("eigh refuses a repeated eigenvalue (gap 0, the eigenvectors are not determined) and accepts it at rtol inf",
+        other_error(eigh, np.eye(3)) is IllConditioned and (eigh(np.eye(3), rtol=math.inf).w == 1.0).all())
     return good
 
 
