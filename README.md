@@ -90,7 +90,7 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 25 full solves, D = 250–2×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a bound up to the released harmonics and an estimate past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 25 full solves, D = 250–2×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.643893746 ± 1.5×10⁻⁸ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
@@ -518,9 +518,9 @@ The kinds of computation are:
   ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier").
 - full solves of the whole system at one D each (kind direct), from D = 250 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
-  is an error sum, a bound up to the released harmonics and an estimate past them (err_kind "ladder err_sum"),
-  4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below. Four held the high harmonics instead (err_kind "held
-  bias"), and D = 5×10⁴ has no error estimate yet;
+  is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
+  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below.
+  Four held the high harmonics instead (err_kind "held bias"), and D = 5×10⁴ has no error estimate yet;
 - the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
   made (kind series).
 
