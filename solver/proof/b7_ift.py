@@ -26,7 +26,6 @@ around X) and |D R~| <= eps_L / 1e-6, |D E~| <= C_E / (n 1e-6) (Cauchy on B5(1)'
                                       then leaves X): no n may pass
 """
 import json
-import math
 import os
 import sys
 
@@ -221,9 +220,9 @@ def main():
         return 1
     C7 = float((inm * L / (1 - epsL) * CE).upper())
     print(f"=> for every n >= n0 = e^{first:.2f} (D = n + 2): exactly one p_n in X satisfies the outer selection "
-          f"condition L(Psi_out) = 0, and |p_n - p*|_inf <= C7/n with C7 = {C7:.4e} = e^{math.log(C7):.3f}"
+          f"condition L(Psi_out) = 0, and |p_n - p*|_inf <= C7/n with C7 = {C7:.4e} = e^{la.flog(C7):.3f}"
           + (f"   [MUTATION {MUT}]" if MUT else ""))
-    res = dict(ln_n0=first, C7=C7, lnC7=math.log(C7), lnorm=float(L.upper()), dl=float(dL.upper()),
+    res = dict(ln_n0=first, C7=C7, lnC7=la.flog(C7), lnorm=float(L.upper()), dl=float(dL.upper()),
                invJ=float(inm), minbd=float(mbd), rows=rows, adj=adj_path, jump=OPTS.get("jump", "b5_jump_d0_1e6.json"))
     if "json" in OPTS:
         with open(os.path.join(HERE, OPTS["json"]), "w") as fh:

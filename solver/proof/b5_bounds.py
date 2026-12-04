@@ -534,7 +534,7 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
     out["Lmax_entries"] = sorted(((float(L[i][j].upper()), f"{COMPS[i][0]}{COMPS[i][1]:+d}<-{COMPS[j][0]}{COMPS[j][1]:+d}")
                                   for i in range(len(COMPS)) for j in range(len(COMPS))), reverse=True)[:10]
     # n0 from the domain condition: Z_n / cos(kappa) <= Z, Z_n = kappa1/ln n
-    out["ln_n0_domain"] = kappa1 / (Z * math.cos(kappa))
+    out["ln_n0_domain"] = kappa1 / (Z * la.fcos(kappa))
     # for the report: number of series terms and lemma S's eta bound at |z| = Z, per block (p, v, c), and divided by |z|^2
     out["N"] = int(rep["N"])
     out["eta_at_Z"] = {}
@@ -679,7 +679,7 @@ if __name__ == "__main__":
     k1 = float(OPTS.get("kappa1", "0.6"))
     for Z in Zs:
         # by default the run assumes exactly the n0 that the domain condition gives, ln n0 = kappa1/(Z cos kappa)
-        n0e = float(OPTS["n0exp"]) if "n0exp" in OPTS else k1 / (Z * math.cos(kap))
+        n0e = float(OPTS["n0exp"]) if "n0exp" in OPTS else k1 / (Z * la.fcos(kap))
         outs.append(run(kappa=kap, Z=Z, rp=OPTS.get("rp", "0.14"), k=int(OPTS.get("k", "12")), box=box,
                         n0exp=n0e, gamma=float(OPTS.get("gamma", "0.3")), kappa1=k1))
     if "json" in OPTS:
