@@ -4,12 +4,16 @@ name: Bits
 # naming it. The subset is stage 4 of solver/proof/step5_inventory.py and m1_c1 of stage 1 (the M = 1 box, a covering ray and its
 # row 11, the M = 5 structure block in both charts, the M = 5 plan, and la.py's double-double path on planted Hilbert, Vandermonde and
 # eigenvalue problems), about 5 minutes after the build of multidouble.
+# hp/resample_check.py's stored case (#1169) runs beside it: the sha256 of each resampled D = 3.7 state, which the exact resample_z makes the
+# same on every platform.
 on:
   pull_request:
-    paths: ["solver/**", "hp/stall_margin.py", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
+    paths: ["solver/**", "hp/stall_margin.py", "hp/resample_check.py", "hp/python/hpkernel/driver.py", "requirements.txt", "requirements-dd.txt",
+            ".github/workflows/bits.yml"]
   push:
     branches: [main]
-    paths: ["solver/**", "hp/stall_margin.py", "requirements.txt", "requirements-dd.txt", ".github/workflows/bits.yml"]
+    paths: ["solver/**", "hp/stall_margin.py", "hp/resample_check.py", "hp/python/hpkernel/driver.py", "requirements.txt", "requirements-dd.txt",
+            ".github/workflows/bits.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -128,6 +132,32 @@ jobs:
         env:
           LA_REQUIRE_DD: "1"
 
+      # hp/resample_check.py's stored case (#1169): resample_z's exact path (integers and one correctly rounded division, no numpy FFT, no libm)
+      # is a correct rounding of the exact interpolation, so the sha256 of each resampled state is the same on every runner; the compare job
+      # requires it. The driver needs multidouble's Python package but not the compiled kernel (stubbed here). The controls, each of which must
+      # fail the check on every runner: numpy's rfft path and the four mutations of the exact path.
+      - name: resample_z, the exact path and its controls
+        run: |
+          cat > "$RUNNER_TEMP/resample_run.py" <<'PY'
+          import os, runpy, sys, types
+          sys.path[:0] = [os.path.abspath("hp/python"), os.path.abspath("hp")]
+          stub = types.ModuleType("hpkernel._hpkernel")
+          stub.Solver = object
+          sys.modules["hpkernel._hpkernel"] = stub
+          sys.argv = ["resample_check.py"] + sys.argv[1:]
+          runpy.run_path("hp/resample_check.py", run_name="__main__")
+          PY
+          mkdir -p "$RUNNER_TEMP/raw"
+          python "$RUNNER_TEMP/resample_run.py" --only=stored | tr -d '\r' | tee "$RUNNER_TEMP/resample_stored.txt"
+          sed -nE 's/^ *stored ([0-9]+->[0-9]+) .*sha256 ([0-9a-f]+)$/\1 \2/p' "$RUNNER_TEMP/resample_stored.txt" > "$RUNNER_TEMP/raw/resample_sha.txt"
+          test "$(wc -l < "$RUNNER_TEMP/raw/resample_sha.txt")" -eq 5
+          for c in --method=numpy --mutate=table --mutate=weight --mutate=topk --mutate=parity; do
+            if python "$RUNNER_TEMP/resample_run.py" --only=p1a $c > "$RUNNER_TEMP/resample_control.txt"; then echo "$c did not fail"; exit 1; fi
+            last=$(tail -n 1 "$RUNNER_TEMP/resample_control.txt" | tr -d '\r')
+            case "$last" in FAIL:*) ;; *) echo "$c: exit 1 without a FAIL line, last line: $last"; exit 1 ;; esac
+            echo "$c: $last"
+          done
+
       - name: Upload the outputs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -226,6 +256,23 @@ jobs:
             python solver/inner_amp/pade_case_compare.py --expect-different $A/step5-$os-latest/pade_case.txt $A/step5-$os-latest/pade_case_floatdata.txt | tail -n 1
           done
           python solver/inner_amp/pade_case_compare.py $A/step5-ubuntu-latest/pade_case_floatdata.txt $A/step5-macos-latest/pade_case_floatdata.txt $A/step5-windows-latest/pade_case_floatdata.txt || true
+
+      # resample_check's stored case: each runner's five sha256 lines equal the lines below (dh170, Linux x86-64, 4 Dec 2026, #1169), which are
+      # those of every correct rounding of the exact interpolation. The control: one character of the Ubuntu lines changed must be reported.
+      - name: The three platforms resample to the same bits
+        run: |
+          cat > "$RUNNER_TEMP/resample_expected.txt" <<'EOF'
+          48->8 1d9adfda5f1e7812
+          48->16 fc98cf24bff82a7f
+          48->32 ef948cbb8680f8e5
+          80->96 742c8490e3243962
+          80->128 cf4d082e5fbce956
+          EOF
+          for os in ubuntu macos windows; do
+            diff "$RUNNER_TEMP/resample_expected.txt" artifacts/step5-$os-latest/resample_sha.txt
+          done
+          sed '1s/.$/#/' artifacts/step5-ubuntu-latest/resample_sha.txt > "$RUNNER_TEMP/resample_planted.txt"
+          if diff "$RUNNER_TEMP/resample_expected.txt" "$RUNNER_TEMP/resample_planted.txt"; then echo "the planted difference was not reported"; exit 1; fi
 
       # The comparison must be able to fail: the planted run differs from the clean Ubuntu run by one ulp in one leaf of the row, and
       # the comparison must exit 1 and name the file and the number of leaves.
