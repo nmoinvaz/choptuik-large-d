@@ -26,6 +26,7 @@ from flint import acb, arb, ctx
 
 import route3_cancel as R
 from outward import up_str
+import la
 
 MUT = R.MUT
 PERTS = {"m": -2, "0": 0, "p": 2}
@@ -210,7 +211,7 @@ class Consts:
 
     def P_sup(self):
         pi = arb.pi()
-        return (pi * self.W).exp() / (1 - (-6 * pi * self.W).exp()).sqrt()
+        return la.exp(pi * self.W) / (1 - la.exp(-6 * pi * self.W)).sqrt()
 
 
 def labels_of(nu, pk):
@@ -259,7 +260,7 @@ def B_term(K, nu, pk, jv):
 def S_ab():
     """S_a = sum_(j>=1) 1/((j+1)(j-1/2)) = (2/3)(1 + 2 ln 2), S_b = sum_(j>=1) 1/((j+1)(j^2-1/4)) = (8/3)(1 - ln 2),
     by partial fractions and psi(2) - psi(1/2) = 1 + 2 ln 2, psi(3/2) - psi(1/2) = 2"""
-    l2 = arb(2).log()
+    l2 = la.log(arb(2))
     return 2 * (1 + 2 * l2) / 3, 8 * (1 - l2) / 3
 
 
@@ -275,13 +276,13 @@ def G_closed(K, nu, pk, Pm=None):
     A0 = (2 + K.r(0)) ** 2 / 8
     Sa, Sb = S_ab()
     Lam = arb(nu + 2)
-    l0 = 1 + arb(j0).log()
-    T1 = 2 + arb(2 * j0 - 1).log()
+    l0 = 1 + la.log(arb(j0))
+    T1 = 2 + la.log(arb(2 * j0 - 1))
     T2 = Lam * K.W                                   # (1/2) Lam w sum 1/(j^2 - 1/4) = Lam w
     T3 = nu * K.W / 2 * Sa
     T4 = nu * K.W * Lam * K.W / 4 * Sb
     ssum = NTR[pk] * l0 * (T1 + T2 + T3 + T4)
-    sdsum = NTR[pk] * l0 * (1 / K.r(0) + arb(2 * j0 - 1).log())
+    sdsum = NTR[pk] * l0 * (1 / K.r(0) + la.log(arb(2 * j0 - 1)))
     return Pm * A0 * (ssum + sdsum) + j0 * demix_psi(K, nu, pk, None, Pm if sh == 2 else None)
 
 
@@ -305,7 +306,7 @@ def certify(nu1=99, prec=512):
                         raise
             ctx.prec = prec
             H = sum((abs(v).upper() for v in vals), arb(0))
-            e = (-arb("0.736") * nu).exp()
+            e = la.exp(-arb("0.736") * nu)
             tail = arb(C_TAIL[pk]) * nu / (j0 - 1)               # section 10: sum_(j >= j0) <= C_mu nu / (j0 - 1)
             for key, val, store in (("head", H, worst), ("all", H + tail, allw)):
                 v = (e * val).upper()
@@ -315,7 +316,7 @@ def certify(nu1=99, prec=512):
             out[(nu, pk)] = H.upper()
     # beyond nu1: the closed form at nu1 + 2 with P_(nu+2) <= P_sup, e^(-0.736 nu) G decreasing for nu >= 7
     nb = nu1 + 2
-    beyond = {pk: ((-arb("0.736") * nb).exp() * G_closed(K, nb, pk, K.P_sup() if pk == "p" else None)).upper()
+    beyond = {pk: (la.exp(-arb("0.736") * nb) * G_closed(K, nb, pk, K.P_sup() if pk == "p" else None)).upper()
               for pk in PERTS}
     print(f"head sums H_mu(nu) = sum_(j < j0) |DR_j / K_nu| / |p| from the exact recursion ({prec} bits, raised where the "
           f"guard asks), odd nu = 3..{nu1}:")
@@ -331,7 +332,7 @@ def certify(nu1=99, prec=512):
     res = {}
     for pk in PERTS:
         lam_head = max(worst[pk][0], beyond[pk])
-        tb = (-arb("0.736") * nb).exp() * (G_closed(K, nb, pk, K.P_sup() if pk == "p" else None)
+        tb = la.exp(-arb("0.736") * nb) * (G_closed(K, nb, pk, K.P_sup() if pk == "p" else None)
                                           + arb(C_TAIL[pk]) * nb / (j0_of(nb) - 1))
         lam_all = max(allw[pk][0], tb.upper())
         res[pk] = (lam_head, lam_all)
@@ -413,8 +414,8 @@ def lemmas():
     for nu in (7, 9, 21, 101, 1001):                     # e^(-0.736 nu) G decreasing from nu = 7 (sampled)
         for pk in PERTS:
             Ps = K.P_sup() if pk == "p" else None
-            g0 = (-arb("0.736") * nu).exp() * G_closed(K, nu, pk, Ps)
-            g1 = (-arb("0.736") * (nu + 2)).exp() * G_closed(K, nu + 2, pk, Ps)
+            g0 = la.exp(-arb("0.736") * nu) * G_closed(K, nu, pk, Ps)
+            g1 = la.exp(-arb("0.736") * (nu + 2)) * G_closed(K, nu + 2, pk, Ps)
             good = g1 < g0
             ok &= good
             if not good:

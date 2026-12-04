@@ -37,6 +37,7 @@ from flint import acb, arb, ctx
 import route3_cancel as R
 from exact_sigma import ev
 from outward import lo_str, up_str
+import la
 
 ctx.prec = 128
 MUT = R.MUT
@@ -153,7 +154,7 @@ def P_closed(nu):
 def P_sup():
     """sup over nu >= 3 of P_{nu+2} <= e^{pi w} / sqrt(1 - e^{-6 pi w}) (sinh(A+B)/sinh(A) <= e^B / (1 - e^{-2A}))"""
     pi = arb.pi()
-    return ((pi * W_R).exp() / (1 - (-6 * pi * W_R).exp()).sqrt()).upper()
+    return (la.exp(pi * W_R) / (1 - la.exp(-6 * pi * W_R)).sqrt()).upper()
 
 
 def rho_pm(nu, j0):
@@ -180,7 +181,7 @@ def W_sup(kappa, J0, nu_max=99):
         best = max(best, (nu * rho_pm(nu, j0_of(nu, kappa, J0))).upper())
     nu = nu_max + 2
     q = ((nu * W_R / 4 + 1) ** 2 + W_R * W_R / 4) / (nu * nu * W_R * W_R / 4)
-    assert q.upper() < arb(-1).exp().lower()
+    assert q.upper() < la.exp(arb(-1)).lower()
     M = int(float((nu * W_R / 4).lower()))                          # M <= floor(nu w / 4) <= j0, factors m < M
     tail = nu * q ** M
     return max(best, tail.upper()), tail.upper()
@@ -208,7 +209,7 @@ def constants(kappa, J0, N=48, quiet=False):
         print("|---|---|---|---|---|")
         for (pk, lam), (up, lo, deg) in S.items():
             print(f"| {pk} | {lam} | {up_str(up, 5)} | {lo_str(lo, 5)} | {deg} |")
-        print(f"P = sup P_(nu+2) <= {up_str(P, 6)}  (e^(pi w) = {(arb.pi() * W_R).exp().str(6, radius=False)})")
+        print(f"P = sup P_(nu+2) <= {up_str(P, 6)}  (e^(pi w) = {la.exp(arb.pi() * W_R).str(6, radius=False)})")
         print(f"W = sup nu |rho^(+-1)_j0| <= {up_str(W, 4)}  (hand tail at nu = 101: {up_str(Wtail, 3)})")
         for pk in PERTS:
             print(f"Cr({pk}) = sup j^2 |r_j| / (nu P |p|) <= {up_str(Cr[pk], 5)}  ({NTR[pk]} triples)")
