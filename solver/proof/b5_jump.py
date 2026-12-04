@@ -27,6 +27,7 @@ import os
 import sys
 
 from flint import arb, ctx
+import la
 ctx.prec = 192             # the working precision, stated here: that of b5_label.py and b7_ift.py (#887)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -81,13 +82,13 @@ def main():
     if not arb(ustar.upper()) <= arb(arb(lab["ZL"]).upper()):
         print("u* beyond lemma L's segment")
         return 1
-    Zc = arb(b5["Z"]) * arb(b5["kappa"]).cos()
+    Zc = arb(b5["Z"]) * la.cos(arb(b5["kappa"]))
     ok_dom = bool(ustar <= Zc)
     mu_hi = arb(lab["mu_hi"]) + arb("1e-12")       # u*^(1 - mu) increases with mu (u* < 1): inflate upward
     Vinv = arb(lab["Vinv_norm"]) * (1 + INFL)
     epsL = arb(lab["epsL"]) * (1 + INFL)
-    CE = (1 / (2 * ustar)).exp() * ustar ** (1 - mu_hi) * Vinv * (xF[-1] + xF[1])
-    lnCE = CE.log()
+    CE = la.exp(1 / (2 * ustar)) * ustar ** (1 - mu_hi) * Vinv * (xF[-1] + xF[1])
+    lnCE = la.log(CE)
     cauchy = arb("1e-6")
     print(f"B5(1) certificate: kappa = {b5['kappa']}, Z = {b5['Z']}, ln n0 = {b5['ln_n0_domain']:.4f}; matching radius "
           f"Z cos(kappa) = {float(Zc.lower()):.6f} >= u* = {float(ustar.mid())}: {ok_dom}")
@@ -100,10 +101,10 @@ def main():
     print(f"B5(2): V^-1 L(Psi_out) = (I + R~) V^-1 k + E~, ||R~|| <= {float(epsL.upper()):.5f}, |E~| <= C_E/n with "
           f"C_E = {float(CE.upper()):.6e} = e^{float(lnCE.upper()):.4f}")
     print(f"   e^(1/(2u*)) = e^{float((1 / (2 * ustar)).upper()):.4f}; u*^(1 - mu_hi) = {float((ustar ** (1 - mu_hi)).upper()):.5g}")
-    print(f"   derivatives (Cauchy, real p within 1e-6 of x^): |d E~| <= C_E/(n 1e-6) = e^{float((lnCE - cauchy.log()).upper()):.4f}/n, "
+    print(f"   derivatives (Cauchy, real p within 1e-6 of x^): |d E~| <= C_E/(n 1e-6) = e^{float((lnCE - la.log(cauchy)).upper()):.4f}/n, "
           f"||d R~|| <= {float((epsL / cauchy).upper()):.4g}")
     for L in (73.89, 80, 85, 90, 95, 100, 105):
-        print(f"   ln n = {L:6.2f}: |E~| <= {float((CE * arb(-L).exp()).upper()):.3e}")
+        print(f"   ln n = {L:6.2f}: |E~| <= {float((CE * la.exp(arb(-L))).upper()):.3e}")
     ok = ok_sup and ok_ref and ok_dom and lab["ok"]
     out = dict(h8log=OPTS.get("h8log", "b8m_h8_K4_L73.89.log"), ustar=float(ustar.mid()), Zc=float(Zc.lower()), delta=delta, xPhi=[float(xF[-1].upper()), float(xF[1].upper())],
                epsL=float(epsL.upper()), Vinv=float(Vinv.upper()), mu_hi=float(mu_hi.upper()), CE=float(CE.upper()),
