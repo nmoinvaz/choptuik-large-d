@@ -18,9 +18,10 @@ step and row 11 in numpy mode before and after) no output changed.
 Two knobs exist for the controls of the issue and for nothing else: DETLA_LA_OFF=cexp,sin (a list of the function names below)
 sends those functions to the old path even in flint mode (the control that removing detla from a call site brings the
 platform difference back), DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
-ulp of one Q entry changes the output), and DETLA_LA_PERTURB_BALL=1 moves the midpoint of every result of the old ball method
-in numpy mode by 2^-(prec-8) of itself and moves the float results of fcos and flog by one ulp (a planted platform switch of FLINT's
-and libm's transcendentals: a run in numpy mode changes, a run in flint mode does not).
+ulp of one Q entry changes the output), and DETLA_LA_PERTURB_BALL=N moves the midpoint of every result of the old ball method
+in numpy mode by 2^-(prec-8) of itself for N = 1, by 2^-N for N > 1, and moves the float results of fcos and flog by one ulp (a planted
+platform switch of FLINT's and libm's transcendentals: a run in numpy mode changes, a run in flint mode does not). A family whose
+output prints few digits needs N > 1 to show it.
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
 sin, cos, exp, cexp, log, pow_pos, gamma, hypgeom_u (arb and acb balls), fcos and flog (floats). The reasons and the bounds are in detla.py.
@@ -262,7 +263,7 @@ def _bump(r):
         return r
     if isinstance(r, acb):
         return acb(_bump(r.real), _bump(r.imag))
-    return arb((r.mid() * (1 + arb(2) ** (8 - ctx.prec))).mid(), r.rad())
+    return arb((r.mid() * (1 + arb(2) ** (8 - ctx.prec if PERTURB_BALL == 1 else -PERTURB_BALL))).mid(), r.rad())
 
 
 def _bump_f(v):
@@ -423,14 +424,18 @@ def selftest():
              "m = lambda v: acb(v).real.mid().str(90, radius=False) + acb(v).imag.mid().str(90, radius=False); "
              "print([m(la.sin(x)), m(la.cos(x)), m(la.exp(x)), m(la.exp(z)), m(la.cexp(z)), m(la.log(x)), m(la.pow_pos(x, a)), m(la.gamma(a)), "
              "m(la.hypgeom_u(a, c, zz, c_exact=c)), la.fcos(0.3).hex(), la.flog(2.8937e29).hex()])")
-    for mode in ("flint", "numpy"):
+    for mode, n in (("flint", "1"), ("numpy", "1"), ("flint", "40"), ("numpy", "40")):
         base = child({"DETLA_LA": mode}, calls)
-        bump = child({"DETLA_LA": mode, "DETLA_LA_PERTURB_BALL": "1"}, calls)
+        bump = child({"DETLA_LA": mode, "DETLA_LA_PERTURB_BALL": n}, calls)
         if mode == "flint":
-            check("DETLA_LA_PERTURB_BALL=1 changes no result in flint mode (all eleven calls)", base == bump and base.startswith("["))
+            check(f"DETLA_LA_PERTURB_BALL={n} changes no result in flint mode (all eleven calls)", base == bump and base.startswith("["))
         else:
-            check("DETLA_LA_PERTURB_BALL=1 changes every result in numpy mode (all eleven calls: the planted platform switch)",
+            check(f"DETLA_LA_PERTURB_BALL={n} changes every result in numpy mode (all eleven calls: the planted platform switch)",
                   base.startswith("[") and all(u != v for u, v in zip(eval(base), eval(bump))) and len(eval(base)) == 11)
+    # N > 1 sets the size: the shift of a ball midpoint is 2^-N of it
+    sz = child({"DETLA_LA": "numpy", "DETLA_LA_PERTURB_BALL": "40"},
+               "import la; from flint import arb, ctx; ctx.prec = 256; x = arb('0.7'); print(float(((la.exp(x) - x.exp()) / x.exp()).mid()))")
+    check("DETLA_LA_PERTURB_BALL=40 shifts a midpoint by 2^-40 of itself", abs(float(sz) / 2.0 ** -40 - 1) < 1e-9)
     # the two stored constants that were libm values: kappa1 / (Z cos kappa) of b5_bounds and log C7 of b7_ift
     import json
     with open(os.path.join(here, "b5_bounds_k0.3_Z0.0085.json")) as fh:
