@@ -27,7 +27,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md")}
 
 
 def quoted_in(doc, text):
@@ -3816,7 +3816,9 @@ def rt_delta_d4(shift_2K="0"):
 
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
 MUTATIONS = [("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
-             ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456))]
+             ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
+             ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),
+             ("m5_plan_schur", "the old quote 5.45, 0.248 expected in proof/A_M.md", lambda: m5_plan_schur(quote=(5.45, 0.248)))]
 
 
 @check
@@ -3900,6 +3902,31 @@ def m5_structure_harmonic_rows():
             ("first-order chart, harmonic-5 rows", tab["first"]["z5"], 0.13, 0.01, t1),
             ("second-order chart, harmonic-3 rows", tab["second"]["z3"], 6.2e-10, 1e-11, t2),
             ("second-order chart, harmonic-5 rows", tab["second"]["z5"], 4.6e-11, 1e-12, t2)]
+
+
+@check
+def m5_plan_schur(log_edit=None, quote=(0.383, 0.204)):
+    """the singular values of the outer Schur complement S of Dg at the last refinement point, M = 3 and M = 5 (proof/A_M.md
+    section 2 table and the Structure paragraphs of 6.2 and 6.3), from solver/proof/logs/A_M_plan_M3.log and
+    A_M_plan_M5_it0.log (S formed in arb through la.py, the same on every platform, #1158); numerics. --selftest reruns this
+    check with the log's old float64 S line (log_edit = (old, new) on its text: 5.454, 0.248) and with the old quote (5.45,
+    0.248) expected in the note (MUTATIONS), and demands that each fail."""
+    def sv(log, edit=None):
+        txt = open(os.path.join(ROOT, "solver/proof/logs", log), encoding="utf-8").read()
+        if edit:
+            assert edit[0] in txt, edit[0]
+            txt = txt.replace(*edit)
+        return [float(x) for x in re.search(r"Schur complement S singular values \[([0-9. ]+)\]", txt).group(1).split()]
+    s3, s5 = sv("A_M_plan_M3.log"), sv("A_M_plan_M5_it0.log", log_edit)
+    A = "proof/A_M.md"
+    q5 = f"{quote[0]}, {quote[1]}"
+    t_tab = [(A, f"| outer Schur complement S, singular values | 0.443, 0.238 | {q5} |")]
+    t3 = [(A, "outer Schur complement S with singular values\n0.443 and 0.238; inner block")]
+    t5 = [(A, f"outer Schur complement S with singular values {quote[0]} and {quote[1]}; Dg_HH with")]
+    return [("M = 3, larger singular value of S", s3[0], 0.443, 1e-3, t_tab + t3),
+            ("M = 3, smaller singular value of S", s3[1], 0.238, 1e-3, t_tab + t3),
+            ("M = 5, larger singular value of S", s5[0], quote[0], 1e-3, t_tab + t5),
+            ("M = 5, smaller singular value of S", s5[1], quote[1], 1e-3, t_tab + t5)]
 
 
 @check
