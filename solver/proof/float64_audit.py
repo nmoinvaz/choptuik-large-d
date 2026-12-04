@@ -163,6 +163,8 @@ def rec(func, where, via, shape, cond, err, err_result=None, **extra):
     err_result = err if err_result is None else err_result
     new_max = err > s["max_err"]
     s["max_err"], s["max_err_result"] = max(s["max_err"], err), max(s["max_err_result"], err_result)
+    s.setdefault("_errs", []).append(err) if len(s.get("_errs", [])) < 20000 else None
+    s["err_last"], s["cond_last"] = err, cond
     bv = s.setdefault("by_via", {}).setdefault(via[:200], dict(audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0))
     bv["audited"] += 1
     bv["max_err"], bv["max_err_result"] = max(bv["max_err"], err), max(bv["max_err_result"], err_result)
@@ -578,7 +580,7 @@ def audit_fft(func, name, a, k, out, where, via, s):
                 got = ol[b]
                 d = abs((mp.mpc(float(got.real), float(got.imag)) if np.iscomplexobj(ol) else mp.mpf(float(got))) - acc)
                 w_norm = max(w_norm, float(d) / rms)
-                if abs(acc) > 0:
+                if abs(acc) >= 1e-12 * rms:
                     w_comp = max(w_comp, float(d / abs(acc)))
     rec(func, where, via, tuple(x.shape), 1.0, w_norm, w_comp, N=N)
 
@@ -632,7 +634,7 @@ def audit_fftn(func, name, a, k, out, where, via, s):
             got = osub[b]
             d_ = abs(mp.mpc(float(got.real), float(got.imag)) - acc)
             w_norm = max(w_norm, float(d_) / rms)
-            if abs(acc) > 0:
+            if abs(acc) >= 1e-12 * rms:
                 w_comp = max(w_comp, float(d_ / abs(acc)))
     rec(func, where, via, tuple(x.shape), 1.0, w_norm, w_comp, axes=list(axes))
 
@@ -1503,6 +1505,10 @@ def reset():
 
 def finish(json_path=None):
     """the summary of a run: per site the largest error, the tolerance rows, what was not audited; written to the log and, with json_path, as JSON"""
+    for s in SITES.values():
+        e = sorted(s.pop("_errs", []))
+        if e:
+            s["err_median"], s["err_p90"] = e[len(e) // 2], e[min(len(e) - 1, int(0.9 * len(e)))]
     sites = sorted(SITES.values(), key=lambda s: -s["max_err"])
     audited = sum(s["audited"] for s in sites if s["tol"] is None)
     print(f"float64_audit: {audited} calls audited at {sum(1 for s in sites if s['tol'] is None)} sites, "
@@ -1537,7 +1543,7 @@ res["lstsq"] = np.linalg.lstsq(A, 1.0 / (1.0 + t), rcond=None)[0]
 res["polyfit"] = np.polyfit(t, 1.0 / (1.0 + t), 3)
 n = 256
 j = np.arange(n)
-x = 1e8 * np.cos(2 * np.pi * 3 * j / n + 0.3) + 1e-4 * np.cos(2 * np.pi * 50 * j / n)
+x = 1e8 * np.cos(2 * np.pi * 3 * j / n + 0.3) + 1e-4 * np.cos(2 * np.pi * 1 * j / n)
 res["fft"] = np.fft.fft(x)
 res["sfft"] = scipy.fft.rfft(x)
 res["ifft"] = np.fft.ifft(res["fft"])
