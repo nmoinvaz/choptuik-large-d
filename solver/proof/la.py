@@ -17,8 +17,10 @@ step and row 11 in numpy mode before and after) no output changed.
 
 Two knobs exist for the controls of the issue and for nothing else: DETLA_LA_OFF=cexp,sin (a list of the function names below)
 sends those functions to the old path even in flint mode (the control that removing detla from a call site brings the
-platform difference back), and DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
-ulp of one Q entry changes the output).
+platform difference back), DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
+ulp of one Q entry changes the output), and DETLA_LA_PERTURB_BALL=1 moves the midpoint of every result of the old ball method
+in numpy mode by 2^-(prec-8) of itself (a planted platform switch of FLINT's transcendentals: a run in numpy mode changes, a run in
+flint mode does not).
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
 sin, cos, exp, cexp, log, pow_pos, gamma, hypgeom_u (arb and acb balls). The reasons and the bounds are in detla.py.
@@ -28,7 +30,7 @@ import os
 import sys
 
 import numpy as np
-from flint import acb
+from flint import acb, arb, ctx
 
 import detla
 
@@ -51,6 +53,7 @@ def set_mode(mode):
 
 OFF = {x for x in os.environ.get("DETLA_LA_OFF", "").split(",") if x}
 PERTURB_QR = int(os.environ.get("DETLA_LA_PERTURB_QR", "0"))
+PERTURB_BALL = int(os.environ.get("DETLA_LA_PERTURB_BALL", "0"))
 _NQR = 0
 
 
@@ -115,36 +118,48 @@ def matmul(a, b):
     return detla.matmul_mid(a, b) if _flint("matmul") else a @ b
 
 
+def _bump(r):
+    """the result of an old ball method, with the midpoint moved if DETLA_LA_PERTURB_BALL is set (the radius is kept)"""
+    if not PERTURB_BALL:
+        return r
+    if isinstance(r, acb):
+        return acb(_bump(r.real), _bump(r.imag))
+    return arb((r.mid() * (1 + arb(2) ** (8 - ctx.prec))).mid(), r.rad())
+
+
 def sin(x):
-    return detla.sin(x) if _flint("sin") else x.sin()
+    return detla.sin(x) if _flint("sin") else _bump(x.sin())
 
 
 def cos(x):
-    return detla.cos(x) if _flint("cos") else x.cos()
+    return detla.cos(x) if _flint("cos") else _bump(x.cos())
 
 
 def exp(x):
-    return detla.exp(x) if _flint("exp") else x.exp()
+    """exp of an arb ball (detla.exp), or of an acb ball (cexp)"""
+    if isinstance(x, acb):
+        return cexp(x)
+    return detla.exp(x) if _flint("exp") else _bump(x.exp())
 
 
 def cexp(z):
-    return detla.cexp(z) if _flint("cexp") else z.exp()
+    return detla.cexp(z) if _flint("cexp") else _bump(z.exp())
 
 
 def log(x):
     """log of a positive arb ball"""
-    return detla.log(x) if _flint("log") else x.log()
+    return detla.log(x) if _flint("log") else _bump(x.log())
 
 
 def pow_pos(x, y):
     """x ** y of a positive real ball x (arb, acb with a zero imaginary part, int, float) and a ball or float exponent y, as an
     acb; `acb(x) ** y` in numpy mode (the old expression)"""
-    return acb(detla.pow_pos(x, y)) if _flint("pow") else acb(x) ** y
+    return acb(detla.pow_pos(x, y)) if _flint("pow") else _bump(acb(x) ** y)
 
 
 def gamma(a):
     """Gamma of an acb ball (the real part of its midpoint above 1/4 in flint mode)"""
-    return detla.gamma(a) if _flint("gamma") else a.gamma()
+    return detla.gamma(a) if _flint("gamma") else _bump(a.gamma())
 
 
 def hypgeom_u(a, c, z, c_exact=None):
@@ -152,7 +167,7 @@ def hypgeom_u(a, c, z, c_exact=None):
     needs c exact: `c_exact` is the exact value that the ball c encloses by construction (1 + a2 - b2 = 3/2 for b - a = 1/2),
     which replaces c after a check that c contains it"""
     if not _flint("hypgeom_u"):
-        return (z if isinstance(z, acb) else acb(z)).hypgeom_u(a, c)
+        return _bump((z if isinstance(z, acb) else acb(z)).hypgeom_u(a, c))
     if c_exact is not None:
         if not acb(c).contains(acb(c_exact)):
             raise ValueError("la.hypgeom_u: the ball c does not contain c_exact")
@@ -256,6 +271,19 @@ def selftest():
     pert = child({"DETLA_LA_PERTURB_QR": "1"}, "import la, numpy as np; A = np.eye(3) + 0.1; Q, R = la.qr(A); print(Q[0, 0].hex())")
     plain = child({}, "import la, numpy as np; A = np.eye(3) + 0.1; Q, R = la.qr(A); print(Q[0, 0].hex())")
     check("DETLA_LA_PERTURB_QR=1 changes Q[0, 0] by one ulp", pert != plain and abs(float.fromhex(pert) - float.fromhex(plain)) < 1e-15)
+    calls = ("import la; from flint import acb, arb, ctx; ctx.prec = 256; x = arb(arb('0.7').mid(), arb('1e-30')); z = acb(arb('0.3'), arb('1.7')); "
+             "a = acb(arb('0.5'), arb('-1.484888354')); c = arb(3) / 2; zz = arb(arb('12.5').mid(), arb('1e-30')); "
+             "m = lambda v: acb(v).real.mid().str(90, radius=False) + acb(v).imag.mid().str(90, radius=False); "
+             "print([m(la.sin(x)), m(la.cos(x)), m(la.exp(x)), m(la.exp(z)), m(la.cexp(z)), m(la.log(x)), m(la.pow_pos(x, a)), m(la.gamma(a)), "
+             "m(la.hypgeom_u(a, c, zz, c_exact=c))])")
+    for mode in ("flint", "numpy"):
+        base = child({"DETLA_LA": mode}, calls)
+        bump = child({"DETLA_LA": mode, "DETLA_LA_PERTURB_BALL": "1"}, calls)
+        if mode == "flint":
+            check("DETLA_LA_PERTURB_BALL=1 changes no result in flint mode (all nine calls)", base == bump and base.startswith("["))
+        else:
+            check("DETLA_LA_PERTURB_BALL=1 changes every result in numpy mode (all nine calls: the planted platform switch)",
+                  base.startswith("[") and all(u != v for u, v in zip(eval(base), eval(bump))) and len(eval(base)) == 9)
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
