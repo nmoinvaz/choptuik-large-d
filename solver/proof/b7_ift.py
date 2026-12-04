@@ -35,6 +35,7 @@ from flint import arb, acb, acb_mat, ctx
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import la  # noqa: E402
 import b5_bounds as BB  # noqa: E402
 import b5_label as LB  # noqa: E402
 
@@ -104,7 +105,7 @@ def theoremA_data():
 
 def krawczyk(xhat, Fhat, JF, h):
     Jm = np.array([[float(JF[i][j].mid()) for j in range(2)] for i in range(2)])
-    Yf = np.linalg.inv(Jm)
+    Yf = la.inv(Jm)
     Y = [[arb(float(Yf[i][j])) for j in range(2)] for i in range(2)]
     dX = [arb(0, h.upper()), arb(0, h.upper())]
     K = []

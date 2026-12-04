@@ -39,6 +39,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixed_point as FP  # noqa: E402
 import lemma6_sector as LS  # noqa: E402
 import b5_formulas as BF  # noqa: E402
+import la  # noqa: E402
 
 ODD, EVEN = BF.ODD, BF.EVEN
 proj = BF.proj
@@ -429,9 +430,8 @@ def assemble(J, ell, Z, kappa, eps0, vt_lip):
 
 def perron(L):
     Lf = np.array([[float(x.upper()) for x in row] for row in L]) + 1e-12
-    ev, evec = np.linalg.eig(Lf)
-    i = int(np.argmax(ev.real))
-    u = np.abs(evec[:, i].real) + 1e-6 * np.abs(evec[:, i].real).max()
+    v = la.perron_vector(Lf)
+    u = v + 1e-6 * v.max()
     w = 1.0 / u
     # symmetric in mu -> -mu
     idx = {c: i for i, c in enumerate(COMPS)}
@@ -510,8 +510,8 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
         bf = np.array([float(v.upper()) for v in b])
         try:
             # solve with a margin (1e-3 relative + 1e-3 bmax per row), so that b + L x < x holds with room to spare
-            xf = np.linalg.solve(np.eye(len(COMPS)) - Lf, bf * (1 + 1e-3) + 1e-3 * bmax)
-        except np.linalg.LinAlgError:
+            xf = la.solve(np.eye(len(COMPS)) - Lf, bf * (1 + 1e-3) + 1e-3 * bmax)
+        except (np.linalg.LinAlgError, ZeroDivisionError):
             xf = np.full(len(COMPS), np.inf)
         good = bool(np.all(np.isfinite(xf)) and np.all(xf > 0))
         if good:
