@@ -4,11 +4,20 @@
     python3 float64_audit_table.py --items ITEMS.json
         every item (check, label, computed, quoted, unit) of every check of check_numbers.py, to ITEMS.json
     python3 float64_audit_table.py ITEMS.json INVENTORY.json RUNDIR PILOT.json NOT_RUN.json OUT.csv SCRIPTS.csv
-        INVENTORY.json   the inventory of #1175 step 1 (check -> kind, producing scripts), raw-data I1175-win2/inventory
-        RUNDIR           the runs of step 3: specs.txt and, per run NAME, NAME.json (float64_audit.py --json), NAME.exit, NAME.time, NAME.err
-        PILOT.json       check_numbers.py run under float64_audit.py (the checks that compute in process, and each check's own arithmetic)
-        NOT_RUN.json     script -> why it has no valid run
+        INVENTORY.json   data/float64_audit_inventory.json: each check's kind (S: its numbers come from a stored file of a producing script,
+                         C: it recomputes them in process, A: arithmetic) and its producing scripts, resolved by hand (#1175 step 1)
+        RUNDIR           the runs of step 3: specs.txt and, per run NAME, NAME.json (float64_audit.py --json), NAME.exit, NAME.time, NAME.err;
+                         I1175-win2/runs2 of the raw-data repository (63 runs on main 906de79c, the 54 that import a file main changed since
+                         rerun on main 85eff963: runs2/RERUN.txt)
+        PILOT.json       check_numbers.py run under float64_audit.py (the checks that compute in process, and each check's own arithmetic):
+                         python3 float64_audit.py --json=PILOT.json check_numbers.py, from the repository's root
+        NOT_RUN.json     data/float64_audit_not_run.json: script -> why it has no valid run
         OUT.csv          the table (data/float64_audit.csv); SCRIPTS.csv: one row per run
+    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved]
+        builds a table from planted inputs (a margin of 1e9, 2, 0.5, a call excluded from a path, a producer that was not run, a
+        transcription, a check with no float64 call, two tolerance rows) and requires each row's verdict; exit 0 iff all hold. With
+        --mutate the builder is broken in one place (margins x 1000, the exclusion ignored, a missing producer ignored, the
+        transcription list emptied, the resolutions emptied) and the selftest must fail, exit 1.
 
 A row's error is the largest relative float64 error of any audited call on the check's path: the calls of the check's own code (the pilot, found
 through the calling chain) and of its producing scripts (their runs, whole-script maxima). It is a bound at the level of the check, not of the number.
@@ -16,6 +25,9 @@ The margin and the verdict are float64_audit.margin and float64_audit.verdict, w
 of the worst call; err_result against the result; err_fitted, err_first and err_last for a fit's fitted values and first and last components),
 tolerance (scipy.optimize and scipy.integrate calls: the tolerance given against the quoted last digit), audited, no float64 call (the runs reached no
 routine of the list), transcription (a published number copied by hand), arithmetic, not run (a producer that was not run, with the reason).
+EXCLUDE names, per check, a function whose calls are left out of the check's path with the reason (the row says so).
+RESOLVED names, per check, the issue that examined its BAD or WATCH rows and what it found; the column `resolved` carries it and the
+verdict stays the bar's.
 """
 import csv
 import importlib.util
@@ -48,6 +60,96 @@ def export_items(out):
     print(len(rows), "items of", len(cn.CHECKS), "checks")
 
 
+MUTATE = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
+sys.argv = [a for a in sys.argv if not a.startswith("--mutate=")]
+if MUTATE == "margin":
+    _margin = fa.margin
+    fa.margin = lambda u, v, e: _margin(u, v, e) * 1000
+EXCLUDE = {"f64_dinf_exact": {"f64_route": "the float64 route is the control whose error the check measures: none of its quoted numbers reads it"}}
+if MUTATE == "exclude":
+    EXCLUDE = {}
+RESOLVED = {"lam_fold": "#1181 (main 870dd2e0): the quoted fits are la.lstsq in double-double at the optimum, and the float64 search moves no "
+                        "quoted digit in 10 variants (all 34 rows hold)"}
+if MUTATE == "resolved":
+    RESOLVED = {}
+
+
+def on_path(c, via):
+    """True when a call with this calling chain belongs to check c's path: c is in the chain and no excluded function is"""
+    k = via.split(">")
+    return c in k and not any(f in k for f in EXCLUDE.get(c, ()))
+
+
+def selftest():
+    """planted inputs through this script as a subprocess; the rows' verdicts against the ones fixed here"""
+    import subprocess
+    import tempfile
+
+    def site(func, where, via, err, err_result=None):
+        e2 = err if err_result is None else err_result
+        return dict(func=func, where=where, calls=3, audited=3, max_err=err, max_err_result=e2, max_cond=1.0, tol=None, rows=[],
+                    by_via={via: dict(audited=3, max_err=err, max_err_result=e2, max_cond=1.0)})
+
+    def tol_site(via, rel):
+        t = dict(tol_rel=rel, tol_abs=None, explicit=True)
+        return dict(func="scipy.optimize.least_squares", where="x.py:1", calls=1, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0,
+                    tol=t, rows=[], by_via={via: dict(t)})
+
+    def item(c, label="v"):
+        return dict(check=c, label=label, computed=1.0, quoted=1.0, unit=1e-3)
+
+    pilot = dict(sites=[site("np.exp", "a.py:1", "main>c_ok>f", 1e-12), site("np.exp", "a.py:2", "main>c_watch>f", 5e-4),
+                        site("np.exp", "a.py:3", "main>c_bad>f", 2e-3),
+                        site("np.linalg.lstsq", "b.py:1", "main>f64_dinf_exact>fits>f64_route", 2e-3),
+                        site("np.linalg.lstsq", "b.py:2", "main>f64_dinf_exact>fits>la_route", 1e-12),
+                        tol_site("main>c_tol", 1e-8), tol_site("main>c_tolbad", 1e-2)])
+    pilot["sites"].append(site("np.linalg.lstsq", "c.py:1", "main>lam_fold>lin", 2e-3))
+    inv = [dict(check=c, kind=k, producers=p) for c, k, p in (
+        ("lam_fold", "C", ""), ("c_ok", "C", ""), ("c_watch", "C", ""), ("c_bad", "C", ""), ("f64_dinf_exact", "C", ""), ("s_ok", "S", "hp/ran.py"),
+        ("s_notrun", "S", "hp/missing.py"), ("published_gamma", "S", "hp/none.py"), ("c_nofp", "C", ""), ("c_tol", "C", ""), ("c_tolbad", "C", ""))]
+    items = [item(r["check"]) for r in inv]
+    want = {"lam_fold": ("audited", "BAD"), "c_ok": ("audited", "OK"), "c_watch": ("audited", "WATCH"), "c_bad": ("audited", "BAD"), "f64_dinf_exact": ("audited", "OK"),
+            "s_ok": ("audited", "OK"), "s_notrun": ("not run", "NOT RUN"), "published_gamma": ("transcription", "TRANSCRIPTION"),
+            "c_nofp": ("audited, no float64 call", "OK"), "c_tol": ("tolerance", ""), "c_tolbad": ("tolerance", "")}
+    with tempfile.TemporaryDirectory() as d:
+        runs = os.path.join(d, "runs")
+        os.mkdir(runs)
+        open(os.path.join(runs, "specs.txt"), "w").write("ran|.|60|hp/ran.py|\n")
+        json.dump(dict(sites=[site("np.exp", "r.py:1", "main", 1e-14)], skipped=[]), open(os.path.join(runs, "ran.json"), "w"))
+        for ext, v in (("exit", "0"), ("time", "1"), ("err", "")):
+            open(os.path.join(runs, "ran." + ext), "w").write(v)
+        for n, o in (("items", items), ("inv", inv), ("pilot", pilot), ("notrun", {"hp/missing.py": "over 30 min"})):
+            json.dump(o, open(os.path.join(d, n + ".json"), "w"))
+        out, sc = os.path.join(d, "t.csv"), os.path.join(d, "s.csv")
+        cmd = [sys.executable, os.path.abspath(__file__)] + ([f"--mutate={MUTATE}"] if MUTATE else []) + [os.path.join(d, n + ".json") for n in ("items", "inv")] + [
+            runs, os.path.join(d, "pilot.json"), os.path.join(d, "notrun.json"), out, sc]
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+        if r.returncode:
+            print("builder exit", r.returncode, r.stderr.strip().splitlines()[-1:])
+            return 1
+        rows = {x["check"]: x for x in csv.DictReader(open(out, encoding="utf-8"))}
+    bad = 0
+    for c, (st, vd) in want.items():
+        x = rows[c]
+        ok = x["status"] == st and x["verdict"] == vd
+        if c == "c_tol":
+            ok &= x["tol_verdict"] == "OK"
+        if c == "c_tolbad":
+            ok &= x["tol_verdict"] == "BAD"
+        if c == "f64_dinf_exact":
+            ok &= "f64_route" in x["note"] or MUTATE is not None
+        if c == "lam_fold":
+            ok &= x["resolved"].startswith("#1181")
+        else:
+            ok &= x["resolved"] == ""
+        bad += not ok
+        print(f"  {c:16s} status {x['status']!r}, verdict {x['verdict']!r}, tol {x['tol_verdict']!r}: {'ok' if ok else 'WRONG, expected ' + repr((st, vd))}")
+    print("selftest:", "PASS" if not bad else f"FAIL ({bad} rows)")
+    return 1 if bad else 0
+
+
+if "--selftest" in sys.argv:
+    sys.exit(selftest())
 if len(sys.argv) == 3 and sys.argv[1] == "--items":
     export_items(sys.argv[2])
     sys.exit(0)
@@ -60,6 +162,8 @@ inv = {r['check']: r for r in json.load(open(inv_p, encoding='utf-8'))}
 pilot = json.load(open(pilot_p, encoding='utf-8'))
 NOT_RUN = json.load(open(notrun_p, encoding='utf-8'))          # script -> reason, for producers with no valid run
 TRANSCRIPTION = {'published_gamma', 'published_matter', 'rt_delta_d4', 'lowD_limits'}   # t5: marked transcription, no float64 row
+if MUTATE == "transcription":
+    TRANSCRIPTION = set()
 
 specs = {}
 for line in open(os.path.join(rundir, 'specs.txt'), encoding='utf-8'):
@@ -141,8 +245,8 @@ def tolrows(sites, via_filter=None):
 
 per_check = {}
 for c, r in inv.items():
-    own = agg(pilot['sites'], via_filter=lambda k, c=c: c in k.split('>'))
-    own_tol = tolrows(pilot['sites'], via_filter=lambda k, c=c: c in k.split('>'))
+    own = agg(pilot['sites'], via_filter=lambda k, c=c: on_path(c, k))
+    own_tol = tolrows(pilot['sites'], via_filter=lambda k, c=c: on_path(c, k))
     ev = []
     if own[0] is not None or own_tol:
         ev.append(dict(source='check_numbers.py in process', err=own[0], err_result=own[1], cond=own[2], func=own[3], where=own[4], calls=own[5], extras=own[6], tol=own_tol, runs=['pilot_check_numbers']))
@@ -159,7 +263,7 @@ for c, r in inv.items():
             a = agg(x['json']['sites'])
             ev.append(dict(source=f"producer {p} ({x['name']})", err=a[0], err_result=a[1], cond=a[2], func=a[3], where=a[4], calls=a[5], extras=a[6], tol=tolrows(x['json']['sites']), runs=[x['name']]))
             ran_names.append(x['name'])
-    per_check[c] = dict(ev=ev, missing=missing, needed=needed, ran=ran_names)
+    per_check[c] = dict(ev=ev, missing=[] if MUTATE == "notrun" else missing, needed=needed, ran=ran_names)
 
 out_rows = []
 for it in items:
@@ -170,7 +274,7 @@ for it in items:
     cov = 'complete' if not pc['missing'] else ('partial' if pc['ran'] or pc['ev'] else 'check only')
     row = dict(check=c, label=it['label'], quoted=q, unit=unit, kind=r['kind'], producers=r['producers'], coverage=cov, status='', runs=';'.join(sorted({n for e in pc['ev'] for n in e['runs']})),
                err='', err_result='', cond='', func='', where='', calls_audited='', margin='', verdict='', margin_result='', verdict_result='', err_fitted='', err_first='', err_last='', site_err_median='', site_err_p90='', site_err_last='', site_calls='',
-               tol_rel='', tol_abs='', tol_func='', tol_margin='', tol_verdict='', note='')
+               tol_rel='', tol_abs='', tol_func='', tol_margin='', tol_verdict='', note='', resolved=RESOLVED.get(c, ''))
     if c in TRANSCRIPTION:
         row.update(coverage='-', status='transcription', verdict='TRANSCRIPTION', note='the published side is a transcription from a paper, not computed: no float64 row')
         out_rows.append(row)
@@ -205,6 +309,8 @@ for it in items:
             row.update(status='not run', verdict='NOT RUN')
     if pc['missing']:
         row['note'] = (row['note'] + '; ' if row['note'] else '') + 'producer not run: ' + '; '.join(f"{p} ({why})" for p, why in pc['missing'])[:600]
+    if EXCLUDE.get(c):
+        row['note'] = (row['note'] + '; ' if row['note'] else '') + 'left out of the path: ' + '; '.join(f"{f} ({why})" for f, why in EXCLUDE[c].items())
     out_rows.append(row)
 
 cols = list(out_rows[0].keys())
