@@ -13,6 +13,8 @@ Provided (only what the certified paths call; see the step-2 criteria on the iss
     sin(x), cos(x), sincos(x), exp(x)    arb ball -> arb ball
     cexp(z)                              acb ball -> acb ball
     log(x), pow_pos(x, y)                a positive arb ball; x ** y for a positive ball x and a ball exponent y
+    rgamma(a), gamma(a)                  acb ball a with Re > 1/4 at its midpoint
+    hypgeom_u(a, c, z)                   Tricomi U: acb ball a, exact real c, positive real ball z
     qr_mid, norms_mid, argsort_stable    float64 arrays
     perron_mid                           the Perron pair of a positive matrix
     acos_mid                             float -> float
@@ -43,6 +45,14 @@ is exact), and write x = m + delta with |delta| <= rho. Only exact-argument eval
   -q / (1 - q), log(1 + q) <= q), so the enclosure is log m + [-q / (1 - q), q / (1 - q)] with q rounded up. For a positive
   ball x, x ** y = exp(y log x): `pow_pos` is `exp` (real y) or `cexp` (complex y) of the product of the balls y and log x.
 
+  rgamma, gamma, hypgeom_u: FLINT's value at the exact midpoint m of the parameter (the platforms agree on every exact argument
+  tested, flint_probe.py) plus a box that bounds the change over the parameter ball. f is entire in the parameter, so with
+  |f| <= M on the disc |a' - m| <= R = 1/4, g(w) = (f(m + w) - f(m)) / w is analytic with |g| <= 2 M / R on |w| = R, hence on
+  |w| <= R, and |f(m + delta) - f(m)| <= rho 2 M / R for |delta| <= rho <= R. The M of 1 / Gamma comes from the product of DLMF
+  5.8.3 and 1 / Gamma(x) <= 1 / 0.885; the M of U(a, c, z) from the integral of DLMF 13.4.4 (the derivations are in
+  `_bounds_U` and `rgamma`). The z ball of U adds eps sup |dU/dz|. Both M have the factor S = sqrt((1 + yb^2 / al^2) cosh(pi yb)),
+  which is about e^(pi yb / 2) |a| / al: the box is 10^2 to 4 10^2 times the true change at Im a = -1.4849 (D8).
+
 Self-test (`python3 detla.py --selftest`, exit 0 if every check passes and every mutation fails; `--record` rewrites
 `data/detla_vectors.json`, the hex bits of every helper on fixed inputs, which the self-test compares on each platform).
 """
@@ -56,7 +66,7 @@ from fractions import Fraction
 import numpy as np
 from flint import acb, acb_mat, arb, arb_mat, ctx
 
-__all__ = ["sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "qr_mid", "norms_mid",
+__all__ = ["sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "rgamma", "gamma", "hypgeom_u", "qr_mid", "norms_mid",
            "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid", "matmul_mid", "pow_mid"]
 
 WORKPREC = 212
@@ -161,6 +171,124 @@ def pow_pos(x, y):
     if isinstance(y, acb):
         return cexp(acb(y.real * L, y.imag * L))
     return exp((y if isinstance(y, arb) else arb(y)) * L)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# 1 / Gamma, Gamma and U of a ball parameter: the value at the midpoint and a first-order Cauchy bound
+
+_R = arb(1) / 4                # radius of the disc about the midpoint on which the bound is taken (exact)
+_GMIN = arb(885) / 1000        # Gamma(x) >= 0.885 for x > 0 (the minimum is 0.8856031944 at x = 1.4616, DLMF 5.4)
+
+
+def _exact_real(v, what):
+    """an arb with radius 0 from an exact real (arb, int, float, or acb with an exact zero imaginary part)"""
+    if isinstance(v, acb):
+        if v.imag != 0 or v.imag.rad() != 0:
+            raise ValueError(f"detla: {what} must be real")
+        v = v.real
+    v = v if isinstance(v, arb) else arb(v)
+    if v.rad() != 0:
+        raise ValueError(f"detla: {what} must be an exact number")
+    return v
+
+
+def _consts(a):
+    """for an acb ball a: its exact midpoint m, an upper bound rho of the distance of its points from m, and for the disc
+    |a' - m| <= R the bounds al <= Re a' <= ah (al > 0) and S >= Gamma(x) / |Gamma(a')|, x = Re a' (DLMF 5.8.3)"""
+    m = acb(a.real.mid(), a.imag.mid())
+    rho = (a.real.rad() ** 2 + a.imag.rad() ** 2).sqrt().upper()
+    if not rho <= _R:
+        raise ValueError("detla: the parameter ball is wider than 1/4")
+    al = (m.real - _R).lower()
+    if not al > 0:
+        raise ValueError("detla: the real part of the parameter ball's midpoint is not above 1/4")
+    ah = (m.real + _R).upper()
+    yb = (abs(m.imag) + _R).upper()
+    e = exp(arb.pi() * yb)
+    ch = arb(1) if _MUT == "no_cosh" else ((e + 1 / e) / 2).upper()
+    S = ((1 + (yb / al) ** 2) * ch).sqrt().upper()
+    if _MUT == "m1e4":
+        S = S / 10000
+    return m, rho, al, ah, S
+
+
+def _cauchy(rho, M):
+    """an upper bound of |f(m + delta) - f(m)| for |delta| <= rho <= R, f analytic with |f| <= M on |a' - m| <= R: g(w) =
+    (f(m + w) - f(m)) / w is analytic there and |g| <= 2 M / R on |w| = R, hence on |w| <= R (maximum principle)"""
+    if _MUT == "no_delta":
+        return arb(0)
+    return (rho * (2 * M / _R)).upper()
+
+
+def _box(t):
+    return acb(arb(0, t), arb(0, t))
+
+
+def _bounds_rgamma(a):
+    m, rho, al, ah, S = _consts(a)
+    return m, rho, (S / _GMIN).upper()
+
+
+def rgamma(a):
+    """1 / Gamma(a) of an acb ball a (Re m > 1/4 at the midpoint m, radius <= 1/4): rgamma(m) at the exact midpoint m plus the box of radius
+    rho 2 M / R, M = S / 0.885 >= |rgamma| on |a' - m| <= R. 1 / Gamma(x + i y) = (1 / Gamma(x)) prod (1 + y^2 / (x + k)^2)^(1/2)
+    (DLMF 5.8.3), the product is at most (1 + y^2 / x^2) sinh(pi y) / (pi y) <= (1 + y^2 / x^2) cosh(pi y), and 1 / Gamma(x) <=
+    1 / 0.885, so |rgamma| <= sqrt((1 + yb^2 / al^2) cosh(pi yb)) / 0.885 with the disc's al = Re m - R, yb = |Im m| + R."""
+    m, rho, M = _bounds_rgamma(a)
+    r0 = m.rgamma()
+    return r0 if rho == 0 else r0 + _box(_cauchy(rho, M))
+
+
+def gamma(a):
+    """Gamma(a) of an acb ball a: FLINT's gamma at an exact a, else 1 / rgamma(a) (ValueError if that ball contains 0)"""
+    a = a if isinstance(a, acb) else acb(a)
+    if a.real.rad() == 0 and a.imag.rad() == 0:
+        return a.gamma()
+    r = rgamma(a)
+    if r.contains(acb(0)):
+        raise ValueError("detla.gamma: the ball of 1 / Gamma contains 0")
+    return 1 / r
+
+
+def _bounds_U(a, c, z):
+    """m, rho of the parameter a, the exact c, the exact midpoint zm and radius eps of the real ball z > 0, and the bounds M >=
+    |U(a', c, zm)| on |a' - m| <= R and Mz >= |dU/dz (a', c, z')| for z' in z, from the integral representation DLMF 13.4.4
+    (Re a' = x > 0, z' > 0): |U| <= (1 / |Gamma(a')|) int e^(-z t) t^(x-1) (1 + t)^(c-x-1) dt, and (1 + t)^(c-x-1) <= e^(k t) with
+    k = max(0, c - 1 - al), so |U| <= (Gamma(x) / |Gamma(a')|) (z - k)^(-x) <= S zk^(-x), zk = (lower end of z) - k > 0, x in
+    [al, ah]; dU/dz = -(1 / Gamma(a')) int t e^(-z t) t^(a'-1) (1 + t)^(c-a'-1) dt, whose modulus is at most
+    (Gamma(x + 1) / |Gamma(a')|) zk^(-x-1) = x (Gamma(x) / |Gamma(a')|) zk^(-x-1) <= ah S zk^(-x-1)"""
+    c = _exact_real(c, "c")
+    if isinstance(z, acb) and (z.imag != 0 or z.imag.rad() != 0):
+        raise ValueError("detla.hypgeom_u: z must be a real ball")
+    zr = z.real if isinstance(z, acb) else (z if isinstance(z, arb) else arb(z))
+    m, rho, al, ah, S = _consts(a)
+    k = (c - 1 - al).upper()
+    k = k if k > 0 else arb(0)
+    zk = (zr.lower() - k).lower()
+    if not zk > 0:
+        raise ValueError("detla.hypgeom_u: z is not above max(0, c - 1 - Re a + 1/4)")
+
+    def up(x):
+        return (S * x).upper()
+    p0, p1 = pow_pos(zk, -al).upper(), pow_pos(zk, -ah).upper()
+    q0, q1 = pow_pos(zk, -al - 1).upper(), pow_pos(zk, -ah - 1).upper()
+    M = up(p0 if p0 > p1 else p1)
+    Mz = (ah * up(q0 if q0 > q1 else q1)).upper()
+    return m, rho, c, zr.mid(), zr.rad(), M, Mz
+
+
+def hypgeom_u(a, c, z):
+    """U(a, c, z) of an acb ball a (Re m > 1/4 at the midpoint m, radius <= 1/4), an exact real c and a positive real ball z = [zm +- eps] (arb or
+    acb with an exact zero imaginary part) with zk > 0: FLINT's U at the exact midpoints plus the boxes of radius rho 2 M / R
+    (the parameter) and eps Mz (the argument), U(a, c, z) - U(a, c, zm) being bounded by eps sup |dU/dz| on the segment"""
+    m, rho, c, zm, eps, M, Mz = _bounds_U(a, c, z)
+    u0 = acb(zm).hypgeom_u(m, c)
+    t = arb(0)
+    if rho != 0:
+        t = (t + _cauchy(rho, M)).upper()
+    if eps != 0 and _MUT != "no_ez":
+        t = (t + eps * Mz).upper()
+    return u0 if t == 0 else u0 + _box(t)
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -416,6 +544,15 @@ def _vectors():
           for c, k in pb]
     out["pow_pos"] = [[str(w.real.mid().man_exp()[0]), str(w.real.mid().man_exp()[1]), str(w.imag.mid().man_exp()[0]),
                        str(w.imag.mid().man_exp()[1])] for w in pw]
+    gm = [(acb(arb("0.5").mid(), arb(y).mid()), k) for y in ("0.3", "-1.484888354", "3.5") for k in (0.0, 1e-30, 1e-5, 1e-3, 1e-1)]
+    gb = [acb(arb(m.real, arb(k)), arb(m.imag, arb(k))) for m, k in gm]
+    def _cx(w):
+        return [str(w.real.mid().man_exp()[0]), str(w.real.mid().man_exp()[1]), str(w.imag.mid().man_exp()[0]), str(w.imag.mid().man_exp()[1]),
+                str(w.real.rad().mid().man_exp()[0] if w.real.rad() != 0 else 0), str(w.imag.rad().mid().man_exp()[0] if w.imag.rad() != 0 else 0)]
+    out["rgamma"] = [_cx(rgamma(a)) for a in gb]
+    out["gamma"] = [_cx(gamma(a)) for a, (_, k) in zip(gb, gm) if k <= 1e-3]
+    out["hypgeom_u"] = [_cx(hypgeom_u(a, arb(3) / 2, arb(arb(zm).mid(), arb(zm) * arb(ez))))
+                        for a, (_, k) in zip(gb, gm) for zm in ("5.5", "12.5", "50") for ez in ("0", "1e-30", "1e-3") if (k, ez) in ((0.0, "0"), (1e-5, "1e-30"), (1e-3, "1e-3"), (1e-30, "0"))]
     Q, R = qr_mid(A); out["qr"] = [[_hexf(v) for v in Q.reshape(-1)], [_hexf(v) for v in R.reshape(-1)]]
     Q, R = qr_mid(Ac); out["qr_c"] = [[_hexf(v) for v in Q.reshape(-1)], [_hexf(v) for v in R.reshape(-1)]]
     out["norms"] = [_hexf(v) for v in norms_mid(Ac)]
@@ -521,6 +658,142 @@ def _count_outside_pow(n_per, mutation=None):
     finally:
         _MUT = None
     return bad, tot
+
+
+_GU = {}
+
+
+def _gu_cases():
+    """the cases of D8, with the true values (mpmath at 400 bits) at the corners and at random points of each ball. A case is
+    (a ball, c, z ball, [(a point, z point, 1/Gamma(a point), U(a point, c, z point))]); the mutation-free values are computed once"""
+    import mpmath as mp
+    if "cases" in _GU:
+        return _GU["cases"]
+    mp.mp.prec = 400
+    ctx.prec = 256
+    rng = random.Random(23)
+    cases = []
+    ys = ("0", "0.3", "-1.484888354", "3.5", "10")
+    rhos = ("1e-77", "1e-30", "1e-12", "1e-8", "1e-4", "0.0625", "0.125")
+    zs = (("5.5", 0), ("12.5", 1), ("50", 2), ("0.6", 3))
+    cs = (arb(3) / 2, arb(1) / 2, arb(5) / 2)
+    i = 0
+    for x in ("0.5", "1"):
+        for y in ys:
+            for rs in rhos:
+                rho = arb(rs)
+                ri = rho if (i % 3) else rho * arb("0.3")
+                a = acb(arb(arb(x).mid(), rho), arb(arb(y).mid(), ri))
+                zm, kz = zs[i % len(zs)]
+                c = cs[i % len(cs)]
+                if c > arb(1) and zm == "0.6" and x == "0.5":
+                    c = arb(3) / 2                              # zk = 0.6 - 1/4 > 0
+                if zm == "0.6" and c == arb(5) / 2:
+                    c = arb(1) / 2
+                eps = (arb(0), arb("1e-77") * arb(zm), arb("1e-12") * arb(zm), arb("1e-4") * arb(zm))[(i // 2) % 4]
+                z = arb(arb(zm).mid(), eps)
+                pts = []
+                for k in range(16):
+                    if k < 4:
+                        ur, ui, uz = (1 if k & 1 else -1), (1 if k & 2 else -1), (1 if k in (1, 2) else -1)
+                    else:
+                        ur, ui, uz = (2 * rng.random() - 1, 2 * rng.random() - 1, 2 * rng.random() - 1)
+                    ap = mp.mpc(_mpf(a.real) + ur * _mpf(a.real.rad()), _mpf(a.imag) + ui * _mpf(a.imag.rad()))
+                    zp = _mpf(z) + uz * _mpf(z.rad())
+                    pts.append((ap, zp, mp.rgamma(ap), mp.hyperu(ap, _mpf(c), zp)))
+                cases.append((a, c, z, pts))
+                i += 1
+    _GU["cases"] = cases
+    return cases
+
+
+def _inside_c(ball, val):
+    return _inside(ball.real, val.real) and _inside(ball.imag, val.imag)
+
+
+def _count_outside_gu(mutation=None):
+    """points whose true 1 / Gamma, Gamma or U lies outside the ball of rgamma, gamma or hypgeom_u (mpmath at 400 bits)"""
+    global _MUT
+    cases = _gu_cases()
+    _MUT = mutation
+    ctx.prec = 256
+    bad = {"rgamma": 0, "gamma": 0, "U": 0}
+    tot = {"rgamma": 0, "gamma": 0, "U": 0}
+    try:
+        for a, c, z, pts in cases:
+            r, u = rgamma(a), hypgeom_u(a, c, z)
+            try:
+                g = gamma(a)
+            except ValueError:
+                g = None
+            for ap, zp, rg, uv in pts:
+                tot["rgamma"] += 1
+                bad["rgamma"] += not _inside_c(r, rg)
+                tot["U"] += 1
+                bad["U"] += not _inside_c(u, uv)
+                if g is not None:
+                    tot["gamma"] += 1
+                    bad["gamma"] += not _inside_c(g, 1 / rg)
+    finally:
+        _MUT = None
+    return bad, tot
+
+
+def _check_bounds_gu(mutation=None):
+    """on 24 points of each circle |a' - m| = R and its centre, for the centres and z of D8: |1 / Gamma(a')| <= M, Gamma(x) /
+    |Gamma(a')| <= S, |U(a', c, zm)| <= M and |dU/dz (a', c, z')| <= Mz, with dU/dz = -a' U(a' + 1, c + 1, z'). Returns whether
+    every bound holds and the smallest ratio bound / value of each (the slack)"""
+    import mpmath as mp
+    global _MUT
+    mp.mp.prec = 300
+    ctx.prec = 256
+    _MUT = mutation
+    ok = True
+    slack = {"rgamma": mp.inf, "S": mp.inf, "U": mp.inf, "dU": mp.inf}
+    try:
+        for x in ("0.5", "1"):
+            for y in ("0", "0.3", "-1.484888354", "3.5", "10"):
+                m = acb(arb(x).mid(), arb(y).mid())
+                mm = mp.mpc(_mpf(m.real), _mpf(m.imag))
+                _, _, Mg = _bounds_rgamma(m)
+                S = _consts(m)[4]
+                for zs, c in (("5.5", arb(3) / 2), ("12.5", arb(1) / 2), ("50", arb(5) / 2), ("0.6", arb(3) / 2)):
+                    if zs == "0.6" and x == "0.5" and False:
+                        continue
+                    z = arb(zs).mid()
+                    _, _, cc, zm, eps, MU, Mz = _bounds_U(m, c, z)
+                    for k in range(25):
+                        ap = mm if k == 24 else mm + mp.mpf(1) / 4 * mp.expjpi(mp.mpf(k) / 12)
+                        rg = abs(mp.rgamma(ap))
+                        sr = mp.gamma(ap.real) * rg
+                        uu = abs(mp.hyperu(ap, _mpf(c), _mpf(zm)))
+                        du = abs(ap * mp.hyperu(ap + 1, _mpf(c) + 1, _mpf(zm)))
+                        for key, bound, val in (("rgamma", _mpf(Mg), rg), ("S", _mpf(S), sr), ("U", _mpf(MU), uu), ("dU", _mpf(Mz), du)):
+                            ok &= bool(val <= bound)
+                            slack[key] = min(slack[key], bound / val)
+    finally:
+        _MUT = None
+    return ok, slack
+
+
+def _tightness_gu():
+    """the ratio of the radius of ours to the true largest change of 1 / Gamma and U over the ball, at the centre 1/2 - 1.4849 i
+    (the value in the certificates), rho = 1e-12 and 1e-8"""
+    import mpmath as mp
+    mp.mp.prec = 300
+    ctx.prec = 256
+    m = acb(arb("0.5").mid(), arb("-1.484888354").mid())
+    mm = mp.mpc(_mpf(m.real), _mpf(m.imag))
+    z = arb("12.5").mid()
+    out = []
+    for rs in ("1e-12", "1e-8"):
+        rho = arb(rs)
+        a = acb(arb(m.real, rho), arb(m.imag, rho))
+        r, u = rgamma(a), hypgeom_u(a, arb(3) / 2, z)
+        dr = max(abs(mp.rgamma(mm + _mpf(rho) * (ur + 1j * ui)) - mp.rgamma(mm)) for ur in (-1, 1) for ui in (-1, 1))
+        du = max(abs(mp.hyperu(mm + _mpf(rho) * (ur + 1j * ui), 1.5, _mpf(z)) - mp.hyperu(mm, 1.5, _mpf(z))) for ur in (-1, 1) for ui in (-1, 1))
+        out.append((float(_mpf(r.real.rad()) / dr), float(_mpf(u.real.rad()) / du)))
+    return out
 
 
 def _tightness(mutation=None):
@@ -793,6 +1066,42 @@ def selftest():
     check("D7 log raises ValueError for a ball wider than half its midpoint and for a negative ball; pow_pos for a complex base", ok_err)
     check("D7 pow_pos of an exact base and exponent equals exp(y log x)", pow_pos(arb("0.2").mid(), arb(3)).contains(arb("0.008"))
           and pow_pos(arb(2), arb("0.5")).contains(arb(2).sqrt()) and pow_pos(xx, 0) .contains(arb(1)))
+    # D8: 1 / Gamma, Gamma and U of a ball parameter
+    bad, tot = _count_outside_gu()
+    n = len(_gu_cases())
+    check(f"D8 soundness: {bad['rgamma']} of {tot['rgamma']} points outside the ball of rgamma, {bad['gamma']} of {tot['gamma']} outside gamma, "
+          f"{bad['U']} of {tot['U']} outside hypgeom_u ({n} balls: Re a 1/2 and 1, Im a 0 to 10, radius 1e-77 to 1/8, z 0.6 to 50 with radius "
+          f"0 to 1e-4 z, c 1/2, 3/2, 5/2; corners and random points, mpmath at 400 bits)",
+          not any(bad.values()) and tot["U"] >= 1000 and tot["gamma"] >= 500)
+    check(f"D8 gamma is defined for {tot['gamma'] // 16} of the {n} balls (the others have a ball of 1 / Gamma that contains 0: ValueError)", tot["gamma"] // 16 >= 50)
+    for mut, key, what in (("no_delta", "rgamma", "the parameter term rho 2 M / R of rgamma"), ("no_delta", "U", "the parameter term of hypgeom_u"),
+                           ("no_ez", "U", "the argument term eps Mz of hypgeom_u"), ("m1e4", "rgamma", "M of rgamma (M / 10^4)"),
+                           ("m1e4", "U", "M and Mz of hypgeom_u (M / 10^4)")):
+        bm, tm = _count_outside_gu(mut)
+        check(f"D8 control: dropping {what} puts {bm[key]} of {tm[key]} points outside", bm[key] > 0)
+    ok_b, slack = _check_bounds_gu()
+    check(f"D8 the bounds hold on the circles |a' - m| = R and at m: |1 / Gamma| <= M (slack {float(slack['rgamma']):.1f}), Gamma(x) / |Gamma| <= S "
+          f"({float(slack['S']):.2f}), |U| <= M ({float(slack['U']):.1f}), |dU/dz| <= Mz ({float(slack['dU']):.1f}); slack = smallest bound / value",
+          ok_b)
+    for mut in ("m1e4", "no_cosh"):
+        check(f"D8 control: {'M / 10^4' if mut == 'm1e4' else 'S without the cosh factor'} violates a bound on the circles", not _check_bounds_gu(mut)[0])
+    tg = _tightness_gu()
+    check("D8 tightness at a = 1/2 - 1.4849 i, z = 12.5: radius of ours / largest true change of 1/Gamma and U = "
+          + ", ".join(f"{r:.0f} and {u:.0f} (rho {rs})" for (r, u), rs in zip(tg, ("1e-12", "1e-8"))) + " (bound 1000)",
+          all(r <= 1000 and u <= 1000 for r, u in tg))
+    ctx.prec = 256
+    A0 = acb(arb("0.5").mid(), arb("-1.484888354").mid())
+    wide = acb(arb(A0.real, arb("0.2")), arb(A0.imag, arb("0.2")))
+    errs = (_raises(lambda: rgamma(wide), ValueError),
+            _raises(lambda: rgamma(acb(arb("0.2"), arb("0.5").mid())), ValueError),
+            _raises(lambda: hypgeom_u(A0, arb(3) / 2, arb("0.2").mid()), ValueError),
+            _raises(lambda: hypgeom_u(A0, arb(3) / 2, acb(arb("12.5"), arb("1e-3"))), ValueError),
+            _raises(lambda: hypgeom_u(A0, arb(3) / 2 + arb(0, "1e-5"), arb("12.5")), ValueError),
+            _raises(lambda: gamma(acb(arb(arb("0.5").mid(), arb("0.15")), A0.imag)), ValueError))
+    check("D8 rgamma raises ValueError for a ball wider than 1/4 and for a midpoint with Re <= 1/4; hypgeom_u for z at or below c - 1 - Re a + 1/4, a "
+          "non-real z and an inexact c; gamma for a ball of 1 / Gamma that contains 0", all(errs))
+    check("D8 gamma and rgamma of an exact parameter are FLINT's; U at exact arguments equals FLINT's", gamma(A0).str() == A0.gamma().str()
+          and rgamma(A0).str() == A0.rgamma().str() and hypgeom_u(A0, arb(3) / 2, arb("12.5").mid()).str() == acb(arb("12.5").mid()).hypgeom_u(A0, arb(3) / 2).str())
     # D6: scope
     src = open(os.path.abspath(__file__), encoding="utf-8").read()
 
@@ -811,7 +1120,7 @@ def selftest():
 
     check("D6 no import of scipy, math, cmath or numpy.linalg, and no numpy.linalg or transcendental in the helpers",
           not static_problems(src))
-    check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "qr_mid", "norms_mid",
+    check("D6 __all__ is the provided list", set(__all__) == {"sin", "cos", "sincos", "exp", "cexp", "log", "pow_pos", "rgamma", "gamma", "hypgeom_u", "qr_mid", "norms_mid",
                                                               "argsort_stable", "perron_mid", "acos_mid", "inv_mid", "solve_mid",
                                                               "matmul_mid", "pow_mid"} and all(callable(globals()[n]) for n in __all__))
     check("D6 control: an added import of numpy.linalg is found", "numpy.linalg" in static_problems(src + "\nimport numpy.linalg\n"))
