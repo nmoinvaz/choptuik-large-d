@@ -628,7 +628,7 @@ def selftest():
     # the structure block of certify_M2_fd.py (A_M2 6.4): each call that was routed through la.py, put back as it was
     fd = os.path.join(HERE, "certify_M2_fd.py")
     src = open(fd, encoding="utf-8").read()
-    for what, new, old in (("the inverse", "la.inv(D1)", "np.linalg.inv(D1)"), ("the product Dg T", "la.matmul(Dg, T)", "Dg @ T"),
+    for what, new, old in (("the inverse", "la.inv(D1, rtol=1.0)", "np.linalg.inv(D1)"), ("the product Dg T", "la.matmul(Dg, T)", "Dg @ T"),
                            ("the contraction", "la.matmul(Y, D2.reshape(m, m * m)).reshape(m, m, m)",
                             'np.einsum("ia,ajk->ijk", Y, D2)')):
         assert src.count(new) == 1, f"{new} is not in certify_M2_fd.py once: update this control with the code"
@@ -639,10 +639,10 @@ def selftest():
     # the block structure that plan prints (the Schur complement of #1158): each call routed through la.py, put back as it was
     cm = os.path.join(HERE, "certify_M.py")
     src = open(cm, encoding="utf-8").read()
-    for what, new, old in (("the leakage L", "la.matmul(DoH, la.inv(DHH))", "DoH @ np.linalg.inv(DHH)"),
-                           ("the Schur complement S", "la.inv(la.inv(D)[np.ix_(o, o)])", "Doo - L @ DHo"),
-                           ("the tilt C", "-la.solve(DHH, DHo)", "-np.linalg.solve(DHH, DHo)"),
-                           ("the condition of Dg", "svmax(D) * svmax(la.inv(D))", "np.linalg.cond(D)")):
+    for what, new, old in (("the leakage L", "la.matmul(DoH, la.inv(DHH, rtol=RT))", "DoH @ np.linalg.inv(DHH)"),
+                           ("the Schur complement S", "la.inv(la.inv(D, rtol=RT)[np.ix_(o, o)], rtol=RT)", "Doo - L @ DHo"),
+                           ("the tilt C", "-la.solve(DHH, DHo, rtol=RT)", "-np.linalg.solve(DHH, DHo)"),
+                           ("the condition of Dg", "svmax(D) * svmax(la.inv(D, rtol=RT))", "np.linalg.cond(D)")):
         assert src.count(new) == 1, f"{new} is not in certify_M.py once: update this control with the code"
         mutated = dict(files)
         mutated[cm] = ast.parse(src.replace(new, old))

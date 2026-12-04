@@ -799,9 +799,13 @@ def plan(d):
         return
     o, H = [0, 1], list(range(2, M + 1))
     DHH, DHo, DoH, Doo = D[np.ix_(H, H)], D[np.ix_(H, o)], D[np.ix_(o, H)], D[np.ix_(o, o)]
-    L = la.matmul(DoH, la.inv(DHH))
-    S = la.inv(la.inv(D)[np.ix_(o, o)])    # Doo - L DHo cancels 1e11 to 0.4, which float64 cannot do
-    C = -la.solve(DHH, DHo)
+    # The numbers below are those of the stored Dg as given (its float64 midpoints), which la inverts exactly. A printed diagnostic, not a
+    # certificate: rtol = 1 refuses only a matrix that float64 cannot tell from singular (the M = 5 centres have cond(D) 3.5e15, which
+    # fails the default 1e-8, and S is checked against the arb value in proof/A_M.md).
+    RT = 1.0
+    L = la.matmul(DoH, la.inv(DHH, rtol=RT))
+    S = la.inv(la.inv(D, rtol=RT)[np.ix_(o, o)], rtol=RT)    # Doo - L DHo cancels 1e11 to 0.4, which float64 cannot do
+    C = -la.solve(DHH, DHo, rtol=RT)
     np.set_printoptions(precision=3, linewidth=150)
     print(f"   |Dg_oo| (raw outer block) max {np.abs(Doo).max():.2e}; Schur complement S singular values "
           f"{np.linalg.svd(S, compute_uv=False)}")
@@ -809,8 +813,8 @@ def plan(d):
     print(f"   leakage L = Dg_oH Dg_HH^-1, max |entry| {np.abs(L).max():.2e}; tilt C =\n{C}")
     T = np.block([[S, DoH], [np.zeros((M - 1, 2)), DHH]])
     svmax = lambda A: np.linalg.svd(A, compute_uv=False)[0]    # np.linalg.cond is good to 2 digits at 1e15
-    print(f"   condition of Dg {svmax(D) * svmax(la.inv(D)):.2e}; of the tilted, block-triangular Dg T: "
-          f"{svmax(T) * svmax(la.inv(T)):.2e}")
+    print(f"   condition of Dg {svmax(D) * svmax(la.inv(D, rtol=RT)):.2e}; of the tilted, block-triangular Dg T: "
+          f"{svmax(T) * svmax(la.inv(T, rtol=RT)):.2e}")
 
 
 def centre_and_tilt(o, M):
