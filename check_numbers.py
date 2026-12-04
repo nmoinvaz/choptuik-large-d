@@ -2227,14 +2227,8 @@ def gamma_slope():
             ("gamma = 1/2 - (a1/4)/n", a1 / 4, 0.758, 1e-3, [("README.md", "0.758/n")])]
 
 
-@check
-def gamma_free_fit():
-    """README: lambda_inf - 2 of the free fits in powers of 1/n to D >= 30 (four to eight powers) and the standard error
-    of the last, from the double-double gamma rows (hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl). Not read
-    from hp/gamma_compare.py: its error comes from inv(A'A) at cond(A'A) 2e17, past f64, so its last digit is
-    rounding (2.2e-6 stored, 2.4e-6 on numpy 2.5.4; the exact value is 3.06e-6). Here the error is s * sqrt((A'A)^-1_00)
-    through the SVD of A, with s the larger of the rms residual over the degrees of freedom and the 3e-11 scatter of
-    four states at D = 61.02, the rule of gamma_compare.fit_lam. The fit is one point per 0.5 in D, |F| <= 1e-20."""
+def _gamma_fit_rows():
+    """(D, lam) of the double-double gamma rows, one point per 0.5 in D, |F| <= 1e-20 (hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl)"""
     import numpy as np
     rows = {}
     for fn in ("hp/data/gamma_dd.jsonl", "hp/data/local/gamma_dd.jsonl"):
@@ -2246,23 +2240,72 @@ def gamma_free_fit():
     for d in sorted(rows):
         if rows[d]["F"] <= 1e-20 and all(abs(d - e) >= 0.5 for e in good):
             good.append(d)
-    D = np.array(good)
-    lam = np.array([rows[d]["lam"] for d in good])
+    return np.array(good), np.array([rows[d]["lam"] for d in good])
+
+
+GAMMA_FIT_TXT = [("README.md", "2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶ and (1.6 ± 3.1)×10⁻⁶"),
+                 ("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |"),
+                 ("paper/physics/main.tex", "$5.5\\times10^{-6}$ and $(1.6 \\pm 3.1)\\times10^{-6}$")]
+GAMMA_FIT_Q = ((4, 2.4e-4, 1e-5), (5, 6.7e-5, 1e-6), (6, 1.9e-5, 1e-6), (7, 5.5e-6, 1e-7), (8, 1.6e-6, 1e-7))
+
+
+def _gamma_fit_items(fit, how):
+    return [(f"lambda_inf - 2, D >= 30, {k} powers ({how})", fit[k][0], q, u, GAMMA_FIT_TXT) for k, q, u in GAMMA_FIT_Q] + \
+           [(f"standard error of lambda_inf - 2, D >= 30, 8 powers (s >= 3e-11) ({how})", fit[8][1], 3.1e-6, 1e-7, GAMMA_FIT_TXT)]
+
+
+@check
+def gamma_free_fit():
+    """README: lambda_inf - 2 of the free fits in powers of 1/n to D >= 30 (four to eight powers) and the standard error of the last,
+    from the double-double gamma rows. Recomputed here by mpmath at 60 digits on the exact columns (n0/n)^p, with no float64 anywhere
+    (neither numpy's lstsq nor an SVD: cond(A'A) is 2e17 at 8 powers, past float64's 1e16, so the last digit of a float64 error is
+    rounding: 2.2e-6 stored, 2.4e-6 on numpy 2.5.4 when it was inv(A'A); the exact value is 3.06e-6). The error is s sqrt((A'A)^-1_00)
+    with s the larger of the rms residual over the degrees of freedom and the 3e-11 scatter of four states at D = 61.02, the rule of
+    gamma_compare.fit_lam, which goes through la.lstsq (gamma_free_fit_la). The fit is one point per 0.5 in D, |F| <= 1e-20."""
+    import mpmath as mp
+    mp.mp.dps = 60
+    D, lam = _gamma_fit_rows()
+    m = D >= 30
+    n = D[m] - 2
+    b = mp.matrix([mp.mpf(float(v)) for v in lam[m]])
+    fit = {}
+    for k in range(4, 9):
+        A = mp.matrix(int(m.sum()), k + 1)
+        for i in range(int(m.sum())):
+            u = mp.mpf(float(n.min())) / mp.mpf(float(n[i]))
+            for p in range(k + 1):
+                A[i, p] = u ** p
+        x, _ = mp.qr_solve(A, b)
+        r = b - A * x
+        s = max(mp.sqrt(sum(v ** 2 for v in r) / (int(m.sum()) - k - 1)), mp.mpf("3e-11"))
+        fit[k] = (float(x[0] - 2), float(s * mp.sqrt(((A.T * A) ** -1)[0, 0])))
+    return _gamma_fit_items(fit, "mpmath, exact columns")
+
+
+@check
+def gamma_free_fit_la():
+    """the same numbers through the path that hp/gamma_compare.py takes (#1167): la.lstsq (multidouble 6.7.0's dd_lstsq, Householder QR
+    and refinement in double-double, rounded once to float64) on float64 columns, the powers correctly rounded (la.fpow), with the
+    standard error from its (A'A)^-1. Needs multidouble (requirements-dd.txt): without it the check is skipped with a notice"""
+    import numpy as np
+    sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
+    import la
+    try:
+        la.multidouble()
+    except ImportError as e:
+        print(f"gamma_free_fit_la: skipped, {e}")
+        return []
+    D, lam = _gamma_fit_rows()
     m = D >= 30
     n = D[m] - 2
     fit = {}
     for k in range(4, 9):
-        A = np.stack([np.ones(m.sum())] + [(n.min() / n) ** p for p in range(1, k + 1)], 1)
-        c, *_ = np.linalg.lstsq(A, lam[m], rcond=None)
-        s = max(np.sqrt(((lam[m] - A @ c) ** 2).sum() / (m.sum() - k - 1)), 3e-11)
-        _, sv, Vt = np.linalg.svd(A, full_matrices=False)
-        fit[k] = (c[0] - 2, s * np.sqrt(((Vt.T / sv ** 2) @ Vt)[0, 0]))
-    txt = [("README.md", "2.4×10⁻⁴, 6.7×10⁻⁵, 1.9×10⁻⁵, 5.5×10⁻⁶ and (1.6 ± 3.1)×10⁻⁶"),
-           ("GAMMA.md", "| 2.4×10⁻⁴ | 6.7×10⁻⁵ | 1.9×10⁻⁵ | 5.5×10⁻⁶ | (1.6 ± 3.1)×10⁻⁶ |"),
-           ("paper/physics/main.tex", "$5.5\\times10^{-6}$ and $(1.6 \\pm 3.1)\\times10^{-6}$")]
-    return [(f"lambda_inf - 2, D >= 30, {k} powers", fit[k][0], q, u, txt)
-            for k, q, u in ((4, 2.4e-4, 1e-5), (5, 6.7e-5, 1e-6), (6, 1.9e-5, 1e-6), (7, 5.5e-6, 1e-7), (8, 1.6e-6, 1e-7))] + \
-           [("standard error of lambda_inf - 2, D >= 30, 8 powers (s >= 3e-11)", fit[8][1], 3.1e-6, 1e-7, txt)]
+        u = n.min() / n
+        A = np.stack([np.ones(m.sum())] + [np.array([la.fpow(float(x), float(p)) for x in u]) for p in range(1, k + 1)], 1)
+        f = la.lstsq(A, lam[m], cov=True)
+        s = max(np.sqrt((f.resid ** 2).sum() / (m.sum() - k - 1)), 3e-11)
+        fit[k] = (f.x[0] - 2, s * np.sqrt(f.cov[0, 0]))
+    return _gamma_fit_items(fit, "la.lstsq, float64 columns")
 
 
 @check
