@@ -48,7 +48,7 @@ SKIP_FILES = {"la.py", "detla.py"}
 # They are scanned as files, not by their imports, and must stay free of raw numpy fits (lstsq, polyfit, SVD, inv) without an exemption.
 # Paths from solver/proof.
 QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py",
-               "../matter/css_fit.py", "../../hp/near_amp.py", "../inner_amp/pade_twin_peak.py"]
+               "../matter/css_fit.py", "../../hp/near_amp.py", "../inner_amp/pade_twin_peak.py", "../../hp/singularity_type.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
