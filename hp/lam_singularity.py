@@ -12,6 +12,9 @@ by hp/singularity_type.py's estimators (#782), beside Delta's series from the sa
 
 RAWDIR is a clone of the raw-data repository; the jets are I603-win2/chain_nsr/jet_pin3_D*.npz (25 orders, eight
 parts), read by lam_frontier.load_ah_jet for the horizon block a_h and by the same sums for Delta (the last entry).
+Only the 42 jets of data/lam_singularity_bases.txt are read: those of D >= 258.78 that the raw-data repository had at
+f65c5e43, from which data/lam_singularity*.json were made, so that the commands reproduce them with any later RAWDIR. The
+repository has more jets now (90 from D 258.78); --all reads every one.
 
 lam_g's series. With a_h(D_b + h) = sum_n z_n h^n at each of the M points, <a_h^2 - 1> = sum_k m_k h^k by the Cauchy
 product (exact to order N = 24, since it needs z_0..z_k only), and lam_g = 1 - (D_b - 3 + h) <a_h^2 - 1> gives
@@ -67,7 +70,11 @@ pos = [a for a in sys.argv[2:] if not a.startswith("--")]
 
 def jets(raw):
     fs = sorted(glob.glob(os.path.join(raw, "I603-win2", "chain_nsr", "jet_pin3_D*.npz")))
-    return [f for f in fs if float(f.rsplit("_D", 1)[1][:-4]) >= D_MIN - 1e-9]
+    fs = [f for f in fs if float(f.rsplit("_D", 1)[1][:-4]) >= D_MIN - 1e-9]
+    if "all" in args:
+        return fs
+    keep = {x.split()[0] for x in open(os.path.join(HERE, "data", "lam_singularity_bases.txt")) if x.strip() and x[0] != "#"}
+    return [f for f in fs if f.rsplit("_D", 1)[1][:-4] in keep]
 
 
 def delta_series(path):

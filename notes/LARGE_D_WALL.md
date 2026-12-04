@@ -849,7 +849,9 @@ with s = 259.9033 − D₀:
   has its sign.
 
 This is numerical evidence, from one discretization and one plan, as for Δ above. From `hp/`, with the raw-data
-repository at RAW (f65c5e43 or later):
+repository at RAW, at f65c5e43 or later. The commands read the 42 jets of `data/lam_singularity_bases.txt`, those of
+D ≥ 258.78 that RAW had at f65c5e43, so a later RAW (90 such jets now) gives the stored files' bases;
+`--all` reads every jet:
 
 ```
 python3 lam_singularity.py control RAW                    # the series' construction; --mutate=n exits 1
@@ -858,6 +860,10 @@ python3 lam_singularity.py real RAW --planted=data/lam_singularity_planted.json 
 python3 lam_singularity.py posthoc RAW --json=data/lam_singularity_posthoc.json
 python3 ratio_fit_exact.py RAW                    # PASS: every criterion holds, exit 0 (3 min)
 ```
+
+On win2 the four commands exit 0 and give the stored files' bases (42, 42 and 31), hits, discriminating bases and
+verdict; `posthoc` writes the stored file's numbers exactly, and `planted` and `real` differ from it in the last
+digits of float64 (another platform wrote it); with all 90 jets `real` gives 90 bases, not the stored 42.
 
 **The ratio estimator's least squares (#1182).** The ratio estimator fits c_k / c_(k−1) to a₀ + a₁/k + a₂/k², and
 takes s = 1/a₀ and μ = −1 − a₁/a₀; a₂ is dropped. It was `np.linalg.lstsq`, and `singularity_type.ratio_fit` now
