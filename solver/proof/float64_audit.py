@@ -163,6 +163,10 @@ def rec(func, where, via, shape, cond, err, err_result=None, **extra):
     err_result = err if err_result is None else err_result
     new_max = err > s["max_err"]
     s["max_err"], s["max_err_result"] = max(s["max_err"], err), max(s["max_err_result"], err_result)
+    bv = s.setdefault("by_via", {}).setdefault(via[:200], dict(audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0))
+    bv["audited"] += 1
+    bv["max_err"], bv["max_err_result"] = max(bv["max_err"], err), max(bv["max_err_result"], err_result)
+    bv["max_cond"] = float("inf") if not (cond == cond and cond != float("inf")) else max(bv["max_cond"], cond)
     if cond == cond and cond != float("inf"):
         s["max_cond"] = max(s["max_cond"], cond)
     else:
@@ -185,6 +189,7 @@ def tol_rec(func, where, via, tols, defaults, tol_rel, tol_abs, **extra):
     s["audited"] += 1
     row = dict(func=func, where=where, via=via, tolerances=tols, defaults=defaults, tol_rel=tol_rel, tol_abs=tol_abs, **extra)
     s["tol"] = row
+    s.setdefault("by_via", {})[via[:200]] = dict(tol_rel=tol_rel, tol_abs=tol_abs, explicit=extra.get("explicit"))
     s.setdefault("rows", []).append(row) if len(s.get("rows", [])) < KEEP_ROWS else None
     if s["calls"] <= 2:
         print(f"float64_audit: {func:11s} tolerance rel {tol_rel} abs {tol_abs} (given {tols}, defaults {defaults}) at {where}", file=LOG, flush=True)
