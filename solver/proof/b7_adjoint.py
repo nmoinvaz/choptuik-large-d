@@ -43,6 +43,7 @@ import lemma6_common  # noqa: E402
 lemma6_common.install()
 import fixed_point as FP  # noqa: E402
 from flint import arb, acb, acb_mat, arb_mat, ctx  # noqa: E402
+import la  # noqa: E402
 
 AH, WH = "2.5421480475", "0.7769940136"
 R0, RHO, XI1, XIL = "0.1", "0.2", "0.3", "0.09"
@@ -89,7 +90,7 @@ def start_data_c(A, wf, r0="0.1", theta_sign=+1, cauchy=None):
     odd, even, d, s, g = FP.series_jet(A, wf, N)
     phi = theta_sign * 3 * arb.pi() / 8
     r0a = arb(r0)
-    xi0 = acb(r0a * phi.cos(), r0a * phi.sin())
+    xi0 = acb(r0a * la.cos(phi), r0a * la.sin(phi))
     z0 = xi0 * xi0
     zp = [acb(1)]
     for _ in range(N):

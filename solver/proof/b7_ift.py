@@ -67,8 +67,8 @@ def ell_bound(adj, lab_rep, ustar):
     Cm = acb_mat([[C.get(a - b, acb(0)) for b in ODD] for a in ODD])
     Ci = Cm.inv()
     Dg = acb_mat([[(1 + acb(0, 1) * a * rep["w"]) if a == b else acb(0) for b in ODD] for a in ODD])
-    upl = acb_mat([[(lam[j] * u.log()).exp() if i == j else acb(0) for j in range(2)] for i in range(2)])
-    ef = (-1 / (2 * u)).exp()
+    upl = acb_mat([[la.exp(lam[j] * la.log(u)) if i == j else acb(0) for j in range(2)] for i in range(2)])
+    ef = la.exp(-1 / (2 * u))
     rowS = acb_mat([[chiS[0], chiS[1]]])
     rowD = acb_mat([[chiD[0], chiD[1]]])
     l0 = rowS * Ci * V * upl * acb(u * ef)                # 1 x 2
@@ -77,9 +77,9 @@ def ell_bound(adj, lab_rep, ustar):
     I = arb(lab["int_g"])
     mu_lo = arb(lab["mu_lo"]) - arb("1e-12")          # u^(mu + c) decreases with mu (u < 1): inflate downward
     kP, kC = arb(lab["coef_sup"]["kP"]), arb(lab["coef_sup"]["kC"])
-    eI = I.exp()
+    eI = la.exp(I)
     pt = ef * u ** (mu_lo + 1) * eI                       # max_j |p~_j| per unit |S~|
-    psC = 2 * (kC * u).exp() * kP * u ** (mu_lo + 3) * ef * eI     # |psi_C|_inf per unit |S~| (smallest Re lambda; F6)
+    psC = 2 * la.exp(kC * u) * kP * u ** (mu_lo + 3) * ef * eI     # |psi_C|_inf per unit |S~| (smallest Re lambda; F6)
     t1 = xi * rowabs1([(rowD * V)[0, j] for j in range(2)]) * pt
     t2 = u * rowabs1([(rowS * Ci * Dg * V)[0, j] for j in range(2)]) * pt
     sQ = sum((up(q["Q"][m]) for m in ODD), arb(0))
@@ -190,7 +190,7 @@ def main():
     rows = []
     for L10 in range(7400, 11001, 25):
         lnn = arb(L10) / 100
-        En = CE * (-lnn).exp()
+        En = CE * la.exp(-lnn)
         dEn = En / rC
         Qb = L * En / (1 - epsL)
         dQ = dL * En / (1 - epsL) + L * (epsL / rC * En / (1 - epsL) ** 2 + dEn / (1 - epsL))
