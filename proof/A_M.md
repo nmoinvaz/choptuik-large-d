@@ -433,6 +433,16 @@ correct.
 *Outcome (2026-10-22, T33):* the four runs of §7 were made and the certificate fails; see the summary at the top of this
 note. What follows is the plan as it stood before them.
 
+*Logs.* The logs of the three failed runs (`logs/A_M_box_M5_3e-11.log`, `_1e-12a.log`, `_1e-12b.log`) were
+regenerated on 2026-12-04 at main 24430df0 by the three box commands of §7 (#1158, `I1158-win2/long-regen/` of the
+raw-data repository). The T33 logs end where the runs were cut, at arc step 650 (h = 3×10⁻¹¹) and 800 (the two 10⁻¹²
+runs) of 863; the regenerated ones run to the end of the arc and through the real leg (101 steps), and print each
+leg's rejected steps (681 on the ray, 956 on the arc, 984 on the real leg, all "no a priori enclosure"). On the
+progress lines that both share, t, h and the state radius are equal (one line each of two logs differs, by 0.16 %
+and 0.77 %) and the derivative radius moves by up to 13 % (up to 4.9 % with `--la=numpy`, the arithmetic from before
+#1159). The failure is the same: the derivative radius is past 1 by arc step 800 in all three (by 675 at 3×10⁻¹¹)
+and ends the real leg at 1.8×10¹¹ (state radius 9.3×10⁻³) and 3.3×10⁹ (both 10⁻¹² runs; 2.0×10⁻⁴).
+
 **The centre** (numerics). Two Newton iterations at ξ₁ (`data/A_M_refine_M5_a.json`, `_b.json`; logs of the same names)
 took |g| from 3.9×10⁻³ to 2.7×10⁻⁸ but the higher-harmonic steps only from 4.6×10⁻¹⁶ to 1.1×10⁻¹⁶ (§2, "The centre").
 The mixed system (`--mixed`; `data/A_M_refine_M5_c.json`, `logs/A_M_refine_M5_c.log`) then converged: full Newton steps
