@@ -371,11 +371,11 @@ is of the kind A_lemmas_M.md §6 assumes, and all (M + 1)/2 complex D-jumps are 
 
 **The first run** (h = 10⁻⁹, w = 10⁻¹⁶; `data/A_M_box_M3_1e-9.json`, `logs/A_M_krawczyk_M3_1e-9.log`,
 `logs/A_M_controls_M3_1e-9.log`, `logs/A_M_hier_M3_1e-9.log`, `logs/A_M_recheck_M3_1e-9.log`). It was centred at
-`data/A_M_refine_M3_a.json`'s `p_out`. On its own box the outer rows pass (0.946, 0.971) but the inner rows fail
-(|K_z| ≈ 89 w): the outer columns' enclosure excess in the J₃ components reaches 30–60 at ξ₁ (interval excess in slow
-harmonic-3 directions is amplified by the Stokes switching on the real leg), so the inner rows of Y Dg̃(X) have radii
-3–6×10⁻⁶ in the outer columns. Since Dg̃(X) encloses the Jacobian on every sub-box, the test passes on outer half-widths
-up to 1.08×10⁻¹¹ (inner widths kept; margins 0.946, 0.971, 0.045, 0.044), a box contained in the one above. On that
+`data/A_M_refine_M3_a.json`'s `p_out` (step 5's `c1box_1e-9` rebuilds it with that centre). On its own box the outer rows
+pass (0.946, 0.971) but the inner rows fail (|K_z| ≈ 89 w): the outer columns' enclosure excess in the J₃ components
+reaches 30–60 at ξ₁ (interval excess in slow harmonic-3 directions is amplified by the Stokes switching on the real leg),
+so the inner rows of Y Dg̃(X) have radii 3–6×10⁻⁶ in the outer columns. Since Dg̃(X) encloses the Jacobian on every sub-box, the test passes on outer half-widths
+up to 9.7×10⁻¹² (inner widths kept; margins 0.918, 0.966, 0.100, 0.057), a box contained in the one above. On that
 sub-box C6 did not give its expected verdict (its planted inner shift w/4 exceeded the clean inner margins); this is
 recorded, not changed, and is why C6b (CAPD's rule, half the clean margins) was added. The run at h = 10⁻¹⁰ removes
 the problem the way the scale estimate of §2 says it should: the excess scales with the run's box (the derivative
@@ -409,7 +409,7 @@ The h = 10⁻¹⁰ run's sets against the stored runs (`python3 start_cover_M2.p
 - The truncation differs. The stored rows prove the fixed point for the series cut at N = 94, and the certificate uses
   the series cut at N = 95. So no stored row proves the certificate's own start data, and the script's verdict on the
   stored rows is NOT COVERED (exit 1). The h = 10⁻⁹ run, whose centre is less than 3×10⁻¹³ away, cuts at N = 94 and
-  is covered by the row over x̂ ± 10⁻⁶ (`logs/start_cover_M3_1e-9.log`).
+  is covered by the row over x̂ ± 10⁻⁶, and its `--rerun` passes (`logs/start_cover_M3_1e-9.log`).
 - The certificate's own run proves them. The rerun gives the contraction constants of the table and reproduces the
   stored bounds, 4.0902588391219×10⁻⁶⁴ at p̂ and 7.1932724881225×10⁻¹⁴ over the hull, exactly.
 - With N = 95 the lemma also holds over x̂ ± 10⁻⁶ and its Cauchy box, which contain the four sets (the rerun:
