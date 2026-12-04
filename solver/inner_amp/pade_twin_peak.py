@@ -29,13 +29,16 @@ Context. The grid of 200 points leaves room between its points: the minimiser ca
 its polynomial factor can grow near s = 1, where (1-s)^ex hides it. So the same minimisation is repeated on s = j/1000,
 and each twin's peak is also given on s = j/2000. Neither is judged.
 
-    python3 pade_twin_peak.py --selftest [--mutate=radius|noproj|dual|f64data]
+    python3 pade_twin_peak.py --selftest [--mutate=radius|noproj|dual|f64data|floatdata]
+    python3 pade_twin_peak.py case [--wf=0.99] [--n=23] [--kind=chord2] [--no-ipm] [--mutate=floatdata]
     python3 pade_twin_peak.py peak OUTDIR [--mutate=scale] [--allow_unraw]
     python3 pade_twin_peak.py peak_real OUTDIR [--allow_unraw]        (reads OUTDIR/peak_plants.json)
 
 Exit 1 when a frozen control fails, or when a frozen rule forbids the real stage. Numerical evidence, not a bound on
 the real series.
 """
+import contextlib
+import hashlib
 import json
 import math
 import os
@@ -420,10 +423,10 @@ def peak_of(Phi, c, dps):
         return max(abs(d[j]) for j in range(Phi.rows))
 
 
-def peak_min(Phi, A, b, dps, radius=1, project=True, log=None):
+def peak_min(Phi, A, b, dps, radius=1, project=True, log=None, red=None):
     """the smallest peak over the twins with chi <= radius: P_lo, P_hi, the explicit twin c and the duals"""
     t0 = time.time()
-    red = Reduced(Phi, A, b, dps)
+    red = red or Reduced(Phi, A, b, dps)
     res = ipm(red.a, red.G, red.H, R_SOLVE * radius, red.r0, log=log)
     c = red.coeffs(res["x"])
     with mp.workdps(dps):
@@ -510,6 +513,7 @@ def selftest(mut=None):
     global MUT_DUAL, PLANT_NULL, MUT_DATA, TILT_SEED
     MUT_DUAL = mut
     MUT_DATA = "f64" if mut == "f64data" else None
+    tc.FLOAT_FIT = pg.FLOAT_FIT = (mut == "floatdata")
     PLANT_NULL = 1e-3
     ok = True
     rad = mp.mpf("1.05") if mut == "radius" else 1
@@ -546,7 +550,7 @@ def selftest(mut=None):
     print(f"selftest planted 8-term chord density, n {ts.N23}: own peak {p_own:.6f}; P in [{out['P_lo']:.6f}, "
           f"{out['P_hi']:.6f}] (P_lo <= P_hi <= own, gap {out['gap']:.1e} <= 0.01), chi at 250 digits "
           f"{out['chi_check']:.9f} (<= 1): {'PASS' if good else 'FAIL'}")
-    # 4: the bound and the twin do not depend on the float64 bits of the whitening basis (what another platform's SVD gives): the same
+    # 4: the bound and the twin do not depend on the float64 bits of the whitening basis (what another platform's SVD moves): the same
     # problem with T's entries moved by 1e-16 relative agrees to 1e-12. --mutate=f64data rounds the barrier's data to float64, and
     # then it does not (about 1e-6 in P_lo)
     TILT_SEED = 1
@@ -557,25 +561,49 @@ def selftest(mut=None):
     d_lo, d_hi = abs(out2["P_lo"] / out["P_lo"] - 1), abs(out2["P_hi"] / out["P_hi"] - 1)
     good = d_lo <= 1e-12 and d_hi <= 1e-12
     ok &= good
-    print(f"selftest platform independence, the same problem with the whitening basis moved by 1e-16: P_lo changes by {d_lo:.1e}, P_hi by "
+    print(f"selftest whitening basis, the same problem with its entries moved by 1e-16: P_lo changes by {d_lo:.1e}, P_hi by "
           f"{d_hi:.1e} (<= 1e-12): {'PASS' if good else 'FAIL'}")
+    # 5: the problem's data (the error model, the plant's fit, the targets, the weighted system and the arrays of the interior-point method)
+    # are the same bits whatever numpy's lstsq, polyfit and log10 give: the same fingerprints with those three moved by 4e-16 relative.
+    # Another platform's LAPACK and libm move them by that much or more, and P_lo moves by 1e9 times the data (#1167). --mutate=floatdata
+    # takes the data through numpy's float64 fits, and then the fingerprints differ
+    def data_stages():
+        pl1 = {"chord2": tc.plant(wf, "chord2")}               # the plant's fit and the error model are inside the comparison
+        fit1 = ts.chord_cols(pl1["chord2"][0], DPS_FIT, M_PEAK, NMAX)
+        return {n: data_fingerprint(wf, n, "chord2", pl1, fit1, None)[0] for n in (23, 31)}     # 31 reads the error model's tail fit
+
+    fp0 = data_stages()
+    with numpy_noise():
+        fp1 = data_stages()
+    moved = sorted({f"n {n} {k}" for n in fp0 for k in fp0[n] if fp0[n][k] != fp1[n][k]})
+    good = not moved
+    ok &= good
+    print(f"selftest data independent of numpy's lstsq, polyfit and log10 moved by 4e-16 (stages {', '.join(fp0[23])}, at n 23 and 31): "
+          f"{'all equal' if good else 'differ at ' + ', '.join(moved)}: {'PASS' if good else 'FAIL'}")
     print("selftest:", "PASS" if ok else "FAIL")
     return ok
 
 
 # ---------------------------------------------------------------- stages
+def case_data(base, target, rel, n, M, fit, J=GRID, mut=None):
+    """the data of one minimisation at DPS_FIT: the targets sigma_0..sigma_(n-1) (scaled by --mutate=scale), the weighted system A c = b and
+    the grid matrix"""
+    sig = target[:n]
+    err = tc.weights(sig, rel, n, 1.0, DPS_FIT)
+    if mut == "scale":
+        sig = [z * SCALE_MUT for z in sig]
+    A, b = ts.weighted(fit, sig, err, n, M)
+    return sig, A, b, grid_matrix(base.ex, M, J, DPS_FIT)
+
+
 def run_one(base, target, rel, n, M, radius=1, project=True, log=None, mut=None, fit=None, chk=None, J=GRID):
     """the smallest peak chord twin of target (sigma_0..sigma_(n-1)) at n and M on s = j/J, with its checks at
     DPS_CHECK"""
     fit = fit or ts.chord_cols(base, DPS_FIT, M, NMAX)
     chk = chk or ts.chord_cols(base, DPS_CHECK, M, NMAX)
     sig = target[:n]
-    err = tc.weights(sig, rel, n, 1.0, DPS_FIT)
     errc = tc.weights(sig, rel, n, 1.0, DPS_CHECK)
-    if mut == "scale":
-        sig = [z * SCALE_MUT for z in sig]
-    A, b = ts.weighted(fit, sig, err, n, M)
-    Phi = grid_matrix(base.ex, M, J, DPS_FIT)
+    sig, A, b, Phi = case_data(base, target, rel, n, M, fit, J, mut)
     out, c, red, res = peak_min(Phi, A, b, DPS_FIT, radius, project, log)
     with mp.workdps(DPS_CHECK):
         A2, b2 = ts.weighted(chk, sig, errc, n, M)
@@ -722,6 +750,91 @@ def run_peak_real(outdir):
     return True
 
 
+def _md5(*items):
+    h = hashlib.md5()
+    for x in items:
+        h.update(x if isinstance(x, bytes) else str(x).encode())
+    return h.hexdigest()[:12]
+
+
+def _nstr(z):
+    return mp.nstr(z, 40)
+
+
+def data_fingerprint(wf, n, kind, pl=None, fit=None, rel=None, with_reduced=True):
+    """a short md5 of each stage of a case's data, in the order they are made: the error model, the plant (coefficients and end points), its
+    targets, the weighted system and the reduced float64 arrays that go to the interior-point method. Two machines whose lines are equal
+    solve the same problem; the first stage that differs is where they part. Returns (stages, the pieces for the minimisation)"""
+    pl = pl or ts.size_targets(wf)
+    base, target = pl[kind]
+    fit = fit or ts.chord_cols(pl["chord2"][0], DPS_FIT, M_PEAK, NMAX)
+    rel = rel or tc.err_model(wf)[0]
+    fp = {"rel": _md5(repr(rel)),
+          "plant": _md5(*[_nstr(z) for z in base.c], _nstr(base.P0), _nstr(base.P1), _nstr(base.ex), base.M),
+          "target": _md5(*[_nstr(z) for z in target[:n]])}
+    sig, A, b, Phi = case_data(base, target, rel, n, M_PEAK, fit)
+    fp["Ab"] = _md5(*[_nstr(A[i, j]) for i in range(A.rows) for j in range(A.cols)], *[_nstr(b[i]) for i in range(b.rows)])
+    red = None
+    if with_reduced:
+        red = Reduced(Phi, A, b, DPS_FIT)
+        fp["reduced"] = _md5(*(np.ascontiguousarray(x).tobytes() for x in (red.a, red.G, red.H, red.r0)), repr(red.ridge_log10))
+    return fp, (A, b, Phi, red)
+
+
+def case_line(wf, n, kind, ipm=True, pl=None, fit=None, rel=None):
+    """one line: wf, n, kind, the data fingerprints and (with ipm) the printed bracket at full digits, no timings: a line that two
+    machines print equal is the same minimisation to the last bit"""
+    fp, (A, b, Phi, red) = data_fingerprint(wf, n, kind, pl, fit, rel)
+    line = f"case wf {wf} n {n} {kind}: " + " ".join(f"{k} {v}" for k, v in fp.items())
+    if ipm:
+        res = ipm_run(red, A, b, Phi)
+        line += (f" | P_lo {float(res['P_lo'])!r} P_hi {float(res['P_hi'])!r} tau {float(res['tau_ipm'])!r} thr {res['thr']} "
+                 f"snap_t {float(res['snap_t'])!r} stages {res['stages']} newton {res['newton']}")
+    return line
+
+
+def ipm_run(red, A, b, Phi):
+    out, _, _, _ = peak_min(Phi, A, b, DPS_FIT, 1, True, None, red=red)
+    return out
+
+
+@contextlib.contextmanager
+def numpy_noise(rel=4e-16):
+    """numpy's lstsq, polyfit and log10 with every result moved by 4e-16 relative: another platform's LAPACK and libm, milder than the real
+    difference (the plant fit's float64 lstsq is off by up to 1.4e-12 in x)"""
+    f_lstsq, f_poly, f_log = np.linalg.lstsq, np.polyfit, np.log10
+
+    def lstsq(*a, **k):
+        r = f_lstsq(*a, **k)
+        return (r[0] * (1 + rel),) + tuple(r[1:])
+
+    np.linalg.lstsq = lstsq
+    np.polyfit = lambda *a, **k: f_poly(*a, **k) * (1 + rel)
+    np.log10 = lambda *a, **k: f_log(*a, **k) * (1 + rel)
+    try:
+        yield
+    finally:
+        np.linalg.lstsq, np.polyfit, np.log10 = f_lstsq, f_poly, f_log
+
+
+def run_cases(argv, mut):
+    """the `case` command: lines of case_line for the given --wf, --n, --kind (default all 18), --no-ipm for the data fingerprints only"""
+    opt = {a.split("=", 1)[0]: a.split("=", 1)[1] for a in argv if a.startswith("--") and "=" in a}
+    wfs = [float(opt["--wf"])] if "--wf" in opt else list(pg.NODES)
+    ns = [int(opt["--n"])] if "--n" in opt else list(NS)
+    kinds = [opt["--kind"]] if "--kind" in opt else ["chord2", "arcjump", "arc"]
+    if mut == "floatdata":
+        tc.FLOAT_FIT = pg.FLOAT_FIT = True
+    for wf in wfs:
+        pl = ts.size_targets(wf)
+        fit = ts.chord_cols(pl["chord2"][0], DPS_FIT, M_PEAK, NMAX)
+        rel = tc.err_model(wf)[0]
+        for n in ns:
+            for kind in kinds:
+                print(case_line(wf, n, kind, "--no-ipm" not in argv, pl, fit, rel), flush=True)
+    return True
+
+
 def main():
     argv = sys.argv[1:]
     from raw_out import pop_allow, require_raw
@@ -729,6 +842,8 @@ def main():
     mut = next((a.split("=", 1)[1] for a in argv if a.startswith("--mutate=")), None)
     if "--selftest" in argv:
         sys.exit(0 if selftest(mut) else 1)
+    if argv and argv[0] == "case":
+        sys.exit(0 if run_cases(argv[1:], mut) else 1)
     argv = [a for a in argv if not a.startswith("--")]
     if len(argv) != 2 or argv[0] not in ("peak", "peak_real"):
         raise SystemExit(__doc__)
