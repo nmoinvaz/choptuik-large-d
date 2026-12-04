@@ -37,18 +37,19 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   build (needs access to crates.io). A change to the arithmetic, the engine or the solvers goes into that repository
   and a release first, then the version here is bumped, and the bit-identity checks are rerun
   (`highm_check.py ref` and `scaled`, against a build of the previous version on the same machine; a build on a new
-  machine is checked against the stored reference files of the raw-data repository at the resolutions whose plan is
-  stored, `ref --compare=<T81/ref_main.json or T45-win/scratch/t45/diag/ref_new.json> --Ms=48,64,80` and
+  machine is checked against the stored reference files of the raw-data repository at the resolutions that start from
+  their own stored state, `ref --compare=<T81/ref_main.json or T45-win/scratch/t45/diag/ref_new.json> --Ms=48,64,80` and
   `scaled --compare=<T81/scaled_main.json>`, and for the jets `jets --compare=<I1169-dh170/jets_md680/jets_md680.json>`
   (made with multidouble 6.8.0; the qd jets of 6.8.0 differ from `anm-mac/jets_inputs/jets_inputs.json`, made with
   6.4.0, in 8 of its 28 hashes, and its README sizes the change), which runs on the plans and inputs stored with the
   reference because M 32's input is the M 48 state resampled by numpy, whose rounding differs on Windows (its control
   `--mutate=kappa` must fail; with the 6.4.0 file the NEON build and the AVX-512 build of T112 pass it bit for bit on
-  6.4.0); the other M use a computed plan whose libm `pow` differs between macOS and Windows,
-  notes/HIGH_M.md 9.5 and 9.7). hp's Python driver takes its double-double helpers (`dd_add`, `dd_scale`, `dd_axpy`,
-  ...) from multidouble's Python package, which `hp/build.sh` installs from the repository at the commit
-  `hp/pyproject.toml` names (it builds with maturin, so it needs Rust and access to GitHub); `hpkernel.dd_op` and
-  `dd_solve` are now that package's. Memory: the release build of hp (fat LTO, one codegen unit) needs more than the
+  6.4.0); the other M start from a state resampled by numpy (`resample_z`), whose bits differ
+  between platforms, and the plan follows the state, notes/HIGH_M.md 9.5). hp's Python driver takes its double-double
+  helpers (`dd_add`, `dd_scale`, `dd_axpy`, ...) from multidouble's Python package, which `hp/build.sh` installs from
+  the repository at the commit `hp/pyproject.toml` names (it builds with maturin, so it needs Rust and access to
+  GitHub); `hpkernel.dd_op` and `dd_solve` are now that package's. Memory: the release build of hp (fat LTO, one codegen
+  unit) needs more than the
   cloud machine's 6.27 GB, and with `CARGO_PROFILE_RELEASE_LTO=false CARGO_PROFILE_RELEASE_CODEGEN_UNITS=16` it peaked
   at 6.09 GB on 2026-10-25 (5.7 GB with multidouble 1.0.0), so Nathan's rule: build hp's release module only on the
   local machines, never on the cloud; `cargo check` and multidouble's own tests are fine there, and for a pull request

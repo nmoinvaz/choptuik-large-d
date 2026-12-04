@@ -773,8 +773,12 @@ An M = 384 Newton step with the scaled build ran on the local machine (T45 step 
 D = 3.15 state resampled from M = 256 (N = 29185, 1452 Taylor steps, kc 100, ks 250, 2 threads) no non-finite pivot;
 |F| from 7.0×10⁻⁸ to 6.7×10⁻¹⁴ in one step (ΔΔ = −4.9×10⁻¹⁵); the Jacobian 5262 s of the step's 5285 s, the block LU
 826 MB, peak RSS 1554 MB. The same machine's ref check (old build against new, 168 of 168) and scaled check (against the
-cloud file, 22 of 22, control fires) passed; the cloud ref file itself matches there only at the M whose plan is
-stored (48, 64, 80), because a computed plan uses the platform libm's `pow` (`plan_path`).
+cloud file, 22 of 22, control fires) passed; the cloud ref file itself matches there only at M = 48, 64 and 80.
+Those start from their own stored states, and every plan is computed. The other M start from a state resampled by
+numpy (`resample_z`), whose bits differ between platforms, and the plan follows the state: at M = 32 the resampled
+input differs in 827 of 1793 entries and 148 of 175 plan points differ (#1169, `I1169-dh170/libm`). This paragraph
+first blamed libm's `pow` in `plan_path`. No `pow` result differed in about 428 calls on three platforms, which bounds
+a difference per call at 0.7% (95%) but does not rule it out.
 
 ### 9.6 Handover: the pilot continues on the local machine (T45)
 
@@ -806,12 +810,12 @@ The hp build on the Windows desktop win2 (Core Ultra 7 265K, AVX2 without AVX-51
 raw T98-win2 868d38c, `hp_build/`) at main 0f0e20c, multidouble 1.8.0 and its package at 00c6dfd: `cargo test
 --release --lib` 9 passed, 0 failed, 2 ignored; `highm_check.py controls` (both mutations fire), `block` and `converge`
 pass (`controls.log`, `block.log`, `converge.log`). Bit identity across the three instruction sets, at the resolutions
-whose plan is stored (M = 48, 64, 80, `ref --compare --Ms=48,64,80`): all 72 outputs equal to win's AVX-512 file
-(T45-win/scratch/t45/diag/ref_new.json) and to the Mac's NEON file (T81/ref_main.json), `ref_vs_win.log`,
+that start from their own stored state (M = 48, 64, 80, `ref --compare --Ms=48,64,80`): all 72 outputs equal to win's
+AVX-512 file (T45-win/scratch/t45/diag/ref_new.json) and to the Mac's NEON file (T81/ref_main.json), `ref_vs_win.log`,
 `ref_vs_mac.log`. The full table (`ref_win2.json`, 168 hashes) equals win's at every one of the seven M and the Mac's
-at 72 of 168, differing only at M = 8, 16, 96 and 128, where the plan is computed and its libm `pow` differs between
-macOS and Windows (9.5), not between the two Windows machines. The scaled series at M = 192 and 256 against the Mac's
-T81/scaled_main.json: 22 of 22 bit-identical, the control fires (`scaled_vs_mac.log`). M = 128 of the `ref` table took
+at 72 of 168, differing only at M = 8, 16, 96 and 128, which start from a state resampled by numpy (9.5), and not
+between the two Windows machines. The scaled series at M = 192 and 256 against the Mac's T81/scaled_main.json: 22 of
+22 bit-identical, the control fires (`scaled_vs_mac.log`). M = 128 of the `ref` table took
 346 s on win2 against 1573 s on win's laptop (`ref_save.log`, T45's `ref_new.log`). So a build on a new machine
 is checked against the stored reference files at M = 48, 64, 80 and the scaled M = 192, 256, with no reference
 build on that machine.
