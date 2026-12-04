@@ -44,6 +44,13 @@ def repo_root():
     return subprocess.check_output(["git", "-C", HERE, "rev-parse", "--show-toplevel"], text=True).strip()
 
 
+def git_archive(root, commit, path):
+    """`git archive commit path` as tar bytes, with the blobs as committed: core.autocrlf=true, the default of Git for Windows (and of
+    the Windows runners of GitHub), would turn every text file into CRLF and change the sha256 of fixed_point_M.py that the boxes and
+    the README record"""
+    return subprocess.check_output(["git", "-c", "core.autocrlf=false", "-c", "core.eol=lf", "-C", root, "archive", "--format=tar", commit, path])
+
+
 def make_work(commit, work):
     """the work copy: `git archive commit solver` into work; refuses a directory that holds another commit"""
     root = repo_root()
@@ -57,7 +64,7 @@ def make_work(commit, work):
     if os.path.exists(work) and os.listdir(work):
         raise SystemExit(f"step5_run: {work} is not empty and has no .step5_commit")
     os.makedirs(work, exist_ok=True)
-    data = subprocess.check_output(["git", "-C", root, "archive", "--format=tar", full, "solver"])
+    data = git_archive(root, full, "solver")
     with tarfile.open(fileobj=io.BytesIO(data)) as t:
         t.extractall(work)
     open(mark, "w").write(full + "\n")
@@ -319,6 +326,22 @@ def selftest():
             refused = True
         check("control: a work copy that holds another commit is refused", refused)
         import math
+        env_crlf = dict(GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="core.autocrlf", GIT_CONFIG_VALUE_0="true")       # a Windows runner's default
+        fx = "solver/proof/fixed_point_M.py"
+        plain = subprocess.check_output(["git", "-C", repo_root(), "archive", "--format=tar", full, fx], env=dict(os.environ, **env_crlf))
+        saved = {k: os.environ.get(k) for k in env_crlf}
+        os.environ.update(env_crlf)
+        try:
+            ours = git_archive(repo_root(), full, fx)
+        finally:
+            for k, v in saved.items():
+                os.environ.pop(k, None) if v is None else os.environ.__setitem__(k, v)
+
+        def has_crlf(tar_bytes):
+            with tarfile.open(fileobj=io.BytesIO(tar_bytes)) as t:
+                return b"\r\n" in t.extractfile(fx).read()
+        check("the work copy's source is the committed bytes even when core.autocrlf=true",
+              not has_crlf(ours) and has_crlf(plain))
         pj = os.path.join(tmp, "plant.json")
         json.dump({"sec": 2.5, "a": 1.5, "b": [3, 0.25]}, open(pj, "w"))
         plant_ulp(tmp, dict(id="x", out=["plant.json"]))
