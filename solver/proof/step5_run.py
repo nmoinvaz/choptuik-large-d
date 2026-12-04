@@ -12,6 +12,7 @@
           the repository's relative paths, with exits.tsv (id, exit, expected, seconds, start, end), step_logs/<id>.log (the
           command's output) and README.md.
 --jobs    processes at once (at most 4 beside other lanes), each at below-normal priority, one BLAS thread.
+STEP5_PLANT_ULP=<step id> (test only) moves one float leaf of that step's output by one ulp, for the control of the comparison.
 A step whose exit status is not the expected one blocks its dependents; the other steps go on. A step already in exits.tsv with
 its expected exit is skipped (a resume), and its outputs are copied back into the work copy if they are missing there. The exit
 status is 0 only if every step ran as expected.
@@ -96,6 +97,39 @@ def expand(cmd, py, rawrepo, wd):
             a = a[:i] + ",".join(p) + a[j + 1:]
         out.append(a)
     return out
+
+
+WALL_CLOCK = {"sec", "sec_per_step", "ray_sec"}      # step5_compare.IGNORE_KEYS: a platform difference there is no difference
+
+
+def plant_ulp(wd, s):
+    """test-only, STEP5_PLANT_ULP=<step id>: the first float leaf of the step's first JSON output that is not a wall-clock key moved up
+    by one ulp, before the output is collected. It plants one platform difference of one bit for the control of the cross-platform
+    comparison (.github/workflows/bits.yml, #1167: the comparison must fail and name the file). Exits if there is no such leaf."""
+    import math
+
+    def walk(x):
+        for k, v in (x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, list) else ()):
+            if isinstance(v, float) and k not in WALL_CLOCK:
+                x[k] = math.nextafter(v, math.inf)
+                return f"{k}: {v!r} -> {x[k]!r}"
+            if isinstance(v, (dict, list)):
+                r = walk(v)
+                if r:
+                    return r
+        return None
+
+    for o in s["out"]:
+        if o.endswith(".json"):
+            path = os.path.join(wd, o)
+            d = json.load(open(path, encoding="utf-8"))
+            moved = walk(d)
+            if moved:
+                with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                    json.dump(d, fh, indent=1)
+                print(f"{utc()} {s['id']}: STEP5_PLANT_ULP moved a leaf of {o} by one ulp ({moved})", flush=True)
+                return
+    raise SystemExit(f"step5_run: STEP5_PLANT_ULP={s['id']}: no float leaf to move in {s['out']}")
 
 
 def fp_sha(wd):
@@ -192,6 +226,8 @@ def run_stage(a):
             lg.write((" ".join(shlex.quote(x) for x in argv) + "\n").encode())
             lg.flush()
             code = subprocess.call(argv, cwd=wd, stdout=lg, stderr=subprocess.STDOUT, env=env, **kw)
+        if os.environ.get("STEP5_PLANT_ULP") == s["id"] and code == 0:
+            plant_ulp(wd, s)
         miss = collect(s)
         sec = time.time() - t0
         with lock:
@@ -282,6 +318,20 @@ def selftest():
         except SystemExit:
             refused = True
         check("control: a work copy that holds another commit is refused", refused)
+        import math
+        pj = os.path.join(tmp, "plant.json")
+        json.dump({"sec": 2.5, "a": 1.5, "b": [3, 0.25]}, open(pj, "w"))
+        plant_ulp(tmp, dict(id="x", out=["plant.json"]))
+        d = json.load(open(pj))
+        check("STEP5_PLANT_ULP moves the first float leaf that is not a wall-clock key by one ulp and nothing else",
+              d == {"sec": 2.5, "a": math.nextafter(1.5, math.inf), "b": [3, 0.25]} and d["a"] != 1.5)
+        json.dump({"sec": 2.5, "n": 3}, open(pj, "w"))
+        try:
+            plant_ulp(tmp, dict(id="x", out=["plant.json"]))
+            refused = False
+        except SystemExit:
+            refused = True
+        check("control: an output without a float leaf is refused, so the planted run cannot be a silent no-op", refused)
     finally:
         INV.STEPS[:] = [s_ for s_ in INV.STEPS if s_["stage"] != 99]
         shutil.rmtree(tmp, ignore_errors=True)
