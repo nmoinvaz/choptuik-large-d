@@ -712,8 +712,8 @@ flat estimate are over X₆, and ω is a ball over X₆.
 |---|---|---|
 | ξ₁ → ξ_a | 0.3 → 0.067 | 0.2 → 0.067 |
 | start hull radius | (box run, h = 10⁻⁹) | 3.9×10⁻¹⁰ |
-| Lohner steps, time | 291, 130 s | 389, 3014 s |
-| max radius of B | 1.8×10⁻⁶ | 1.1×10⁻³ |
+| Lohner steps, time | 291, 61 s | 389, 3014 s |
+| max radius of B | 2.1×10⁻⁶ | 1.1×10⁻³ |
 | entries of G_slow⁻¹, of H = G_fast G_slow⁻¹ | ≤ 1.26, ≤ 7.7 | ≤ 1.13, ≤ 10.7 |
 | ρ₆ₐ | 4.22×10⁻³ | **3.04×10⁻²** |
 
