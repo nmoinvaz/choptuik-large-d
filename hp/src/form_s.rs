@@ -1034,7 +1034,7 @@ impl<const B: usize> Equations<B> for DssS<'_, B> {
             })
             .unzip();
         let ah = Fl::<DV, B>::load(&ah_h, &ah_l);
-        let lus = horizon_lus(ctx, &ah, delta, true, multishoot::Rate::ZERO)?;
+        let lus = horizon_lus(ctx, &ah, delta, true)?;
         let n1 = ctx.n - DD::ONE;
         let lu_c = slave_lu(de, DD::TWO_PI / delta, &vec![-n1; m])?;
         Ok(SPrep { h: HPrep::of(lus), lu_h: Some(lu_h), lu_c: Some(lu_c) })
