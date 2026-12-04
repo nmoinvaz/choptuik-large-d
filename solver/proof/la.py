@@ -19,11 +19,11 @@ Two knobs exist for the controls of the issue and for nothing else: DETLA_LA_OFF
 sends those functions to the old path even in flint mode (the control that removing detla from a call site brings the
 platform difference back), DETLA_LA_PERTURB_QR=N flips the last bit of Q[0, 0] of the N-th `qr` call (the control that one
 ulp of one Q entry changes the output), and DETLA_LA_PERTURB_BALL=1 moves the midpoint of every result of the old ball method
-in numpy mode by 2^-(prec-8) of itself (a planted platform switch of FLINT's transcendentals: a run in numpy mode changes, a run in
-flint mode does not).
+in numpy mode by 2^-(prec-8) of itself and moves the float results of fcos and flog by one ulp (a planted platform switch of FLINT's
+and libm's transcendentals: a run in numpy mode changes, a run in flint mode does not).
 
 Functions: qr, norms, argsort, perron_vector, spectral_radius, acos, inv, solve, matmul, fpow (float64 arrays and floats) and
-sin, cos, exp, cexp, log, pow_pos, gamma, hypgeom_u (arb and acb balls). The reasons and the bounds are in detla.py.
+sin, cos, exp, cexp, log, pow_pos, gamma, hypgeom_u (arb and acb balls), fcos and flog (floats). The reasons and the bounds are in detla.py.
 
 The conditioning guard (#1167). `inv(a)` and `solve(a, b)` take the 1-norm condition number of the float64 matrix `a` and refuse
 (raise IllConditioned, a ValueError) when cond * U exceeds `rtol`, the relative accuracy the caller asks of the result. U = 2**-53
@@ -112,6 +112,16 @@ def spectral_radius(a):
 
 def acos(x):
     return detla.acos_mid(x) if _flint("acos") else math.acos(x)
+
+
+def fcos(x):
+    """cos of a float: libm in numpy mode (the old expression), the correctly rounded value in flint mode"""
+    return detla.cos_mid(x) if _flint("fcos") else _bump_f(math.cos(x))
+
+
+def flog(x):
+    """log of a float x > 0: libm in numpy mode (the old expression), the correctly rounded value in flint mode"""
+    return detla.log_mid(x) if _flint("flog") else _bump_f(math.log(x))
 
 
 def fpow(x, y):
@@ -255,6 +265,11 @@ def _bump(r):
     return arb((r.mid() * (1 + arb(2) ** (8 - ctx.prec))).mid(), r.rad())
 
 
+def _bump_f(v):
+    """a float result of libm, one ulp up if DETLA_LA_PERTURB_BALL is set"""
+    return math.nextafter(v, math.inf) if PERTURB_BALL else v
+
+
 def sin(x):
     return detla.sin(x) if _flint("sin") else _bump(x.sin())
 
@@ -340,6 +355,7 @@ def selftest():
         check("numpy mode: spectral_radius is the largest |eigenvalue|", spectral_radius(P) == float(max(abs(np.linalg.eigvals(P)))))
         check("numpy mode: sin, cos, exp, cexp are the ball methods", sin(x).str() == x.sin().str() and cexp(z).str() == z.exp().str())
         check("numpy mode: fpow is the float ** (the old expression)", fpow(0.1, 1.0 / 24) == 0.1 ** (1.0 / 24) and fpow(2.0, 0.5) == 2.0 ** 0.5)
+        check("numpy mode: fcos and flog are libm's math.cos and math.log", fcos(0.3) == math.cos(0.3) and flog(2.8937e29) == math.log(2.8937e29))
         xp = arb(arb("0.7").mid(), arb("1e-9"))
         yc = acb(arb("0.5"), arb("-1.484888354"))
         check("numpy mode: log is the ball method and pow_pos is acb(x) ** y",
@@ -361,6 +377,7 @@ def selftest():
               log(xp).str() == detla.log(xp).str() and pow_pos(xp, yc).str() == acb(detla.pow_pos(xp, yc)).str()
               and log(xp).overlaps(xp.log()) and pow_pos(xp, yc).overlaps(acb(xp) ** yc)
               and pow_pos(2, -z - acb(0.5)).overlaps(acb(2) ** (-z - acb(0.5))))
+        check("flint mode: fcos and flog are detla's cos_mid and log_mid", fcos(0.3) == detla.cos_mid(0.3) and flog(2.8937e29) == detla.log_mid(2.8937e29))
         q, r = qr(A)
         qd, rd = detla.qr_mid(A)
         check("flint mode: the functions are detla's", (q == qd).all() and (norms(A) == detla.norms_mid(A)).all()
@@ -405,15 +422,28 @@ def selftest():
              "a = acb(arb('0.5'), arb('-1.484888354')); c = arb(3) / 2; zz = arb(arb('12.5').mid(), arb('1e-30')); "
              "m = lambda v: acb(v).real.mid().str(90, radius=False) + acb(v).imag.mid().str(90, radius=False); "
              "print([m(la.sin(x)), m(la.cos(x)), m(la.exp(x)), m(la.exp(z)), m(la.cexp(z)), m(la.log(x)), m(la.pow_pos(x, a)), m(la.gamma(a)), "
-             "m(la.hypgeom_u(a, c, zz, c_exact=c))])")
+             "m(la.hypgeom_u(a, c, zz, c_exact=c)), la.fcos(0.3).hex(), la.flog(2.8937e29).hex()])")
     for mode in ("flint", "numpy"):
         base = child({"DETLA_LA": mode}, calls)
         bump = child({"DETLA_LA": mode, "DETLA_LA_PERTURB_BALL": "1"}, calls)
         if mode == "flint":
-            check("DETLA_LA_PERTURB_BALL=1 changes no result in flint mode (all nine calls)", base == bump and base.startswith("["))
+            check("DETLA_LA_PERTURB_BALL=1 changes no result in flint mode (all eleven calls)", base == bump and base.startswith("["))
         else:
-            check("DETLA_LA_PERTURB_BALL=1 changes every result in numpy mode (all nine calls: the planted platform switch)",
-                  base.startswith("[") and all(u != v for u, v in zip(eval(base), eval(bump))) and len(eval(base)) == 9)
+            check("DETLA_LA_PERTURB_BALL=1 changes every result in numpy mode (all eleven calls: the planted platform switch)",
+                  base.startswith("[") and all(u != v for u, v in zip(eval(base), eval(bump))) and len(eval(base)) == 11)
+    # the two stored constants that were libm values: kappa1 / (Z cos kappa) of b5_bounds and log C7 of b7_ift
+    import json
+    with open(os.path.join(here, "b5_bounds_k0.3_Z0.0085.json")) as fh:
+        bb = json.load(fh)[0]
+    with open(os.path.join(here, "b7_ift.json")) as fh:
+        ift = json.load(fh)
+    set_mode("flint")
+    n0, ln7 = 0.6 / (0.0085 * fcos(0.3)), flog(ift["C7"])
+    check("flint mode: 0.6 / (0.0085 fcos 0.3) is the stored ln_n0_domain and n0exp of b5_bounds, flog(C7) is the stored lnC7 of b7_ift",
+          n0 == bb["ln_n0_domain"] == bb["n0exp"] and ln7 == ift["lnC7"])
+    check("control: one ulp off the stored constant is not equal to it (the stored check can fail)",
+          n0 != math.nextafter(bb["ln_n0_domain"], math.inf) and ln7 != math.nextafter(ift["lnC7"], math.inf))
+    set_mode(old)
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
