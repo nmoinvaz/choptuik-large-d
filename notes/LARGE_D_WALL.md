@@ -94,8 +94,10 @@ What the solver has shown:
 - **Why the solver stalls: double-double runs out of precision.** `hp/stall_margin.py` measures the Jacobian J at a
   solved point: its weakest singular directions, its largest singular value σ_max (from the dense double-double
   Jacobian) and the condition number κ = σ_max/σ_min. Its runs are in folder `T76` of the raw-data repository and `hp/stall_summary.py`
-  prints the numbers below; its controls are two planted problems with known answers and two mutations. From
-  D = 40 to 67.74, with n = D − 2, the weakest direction is always p1's harmonic 13, the highest the solver keeps;
+  prints the numbers below; its controls are two planted problems with known answers and two mutations (their first
+  bar, 10⁻⁶, was set on one realization of the planted rounding, which changed with the platform; the bar is now 4×10⁻⁵,
+  ten times the 95th percentile of 60 realizations, #1167). From D = 40 to 67.74,
+  with n = D − 2, the weakest direction is always p1's harmonic 13, the highest the solver keeps;
   σ_min falls like n^−20.8 (to 4% at 9 points) and σ_max grows like n^18.1. Since ∂Δ/∂F is a row of J⁻¹,
   σ_min ≤ 1/max|∂Δ/∂F| (proved), and in fact σ_min·max|∂Δ/∂F| stays between 6.5 and 9.5×10⁻⁹, so the sensitivity
   in the CSV tracks the weakest direction. The product u·κ, with u = 2⁻¹⁰⁴ double-double's unit roundoff, grows
