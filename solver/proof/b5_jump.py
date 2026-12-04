@@ -87,7 +87,7 @@ def main():
     mu_hi = arb(lab["mu_hi"]) + arb("1e-12")       # u*^(1 - mu) increases with mu (u* < 1): inflate upward
     Vinv = arb(lab["Vinv_norm"]) * (1 + INFL)
     epsL = arb(lab["epsL"]) * (1 + INFL)
-    CE = la.exp(1 / (2 * ustar)) * ustar ** (1 - mu_hi) * Vinv * (xF[-1] + xF[1])
+    CE = la.exp(1 / (2 * ustar)) * la.pow_arb(ustar, 1 - mu_hi) * Vinv * (xF[-1] + xF[1])
     lnCE = la.log(CE)
     cauchy = arb("1e-6")
     print(f"B5(1) certificate: kappa = {b5['kappa']}, Z = {b5['Z']}, ln n0 = {b5['ln_n0_domain']:.4f}; matching radius "
@@ -100,7 +100,7 @@ def main():
     print(f"lemma L at u*: eps_L = {float(epsL):.5f}, ||V^-1||_inf = {float(Vinv):.5f}, max Re lambda = {float(mu_hi):.6f}")
     print(f"B5(2): V^-1 L(Psi_out) = (I + R~) V^-1 k + E~, ||R~|| <= {float(epsL.upper()):.5f}, |E~| <= C_E/n with "
           f"C_E = {float(CE.upper()):.6e} = e^{float(lnCE.upper()):.4f}")
-    print(f"   e^(1/(2u*)) = e^{float((1 / (2 * ustar)).upper()):.4f}; u*^(1 - mu_hi) = {float((ustar ** (1 - mu_hi)).upper()):.5g}")
+    print(f"   e^(1/(2u*)) = e^{float((1 / (2 * ustar)).upper()):.4f}; u*^(1 - mu_hi) = {float((la.pow_arb(ustar, 1 - mu_hi)).upper()):.5g}")
     print(f"   derivatives (Cauchy, real p within 1e-6 of x^): |d E~| <= C_E/(n 1e-6) = e^{float((lnCE - la.log(cauchy)).upper()):.4f}/n, "
           f"||d R~|| <= {float((epsL / cauchy).upper()):.4g}")
     for L in (73.89, 80, 85, 90, 95, 100, 105):

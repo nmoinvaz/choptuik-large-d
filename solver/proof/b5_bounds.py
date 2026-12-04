@@ -186,7 +186,7 @@ def make_cells(Z, alpha, n_r=6, d_theta=0.08, c0=0.12):
     cells = []
     R0 = arb(c0) * arb(Z)
     cells.append((ball(R0 * arb(2).sqrt() / 2 * arb(2).sqrt()), arb(0), R0 * arb(2).sqrt()))  # square of half-side R0
-    radii = [R0 * (arb(Z) / R0) ** (arb(i) / n_r) for i in range(n_r + 1)]
+    radii = [R0 * la.pow_arb(arb(Z) / R0, arb(i) / n_r) for i in range(n_r + 1)]
     nth = max(1, int(math.ceil(float(alpha) / d_theta)))
     for i in range(n_r):
         r1, r2 = radii[i], radii[i + 1]

@@ -253,7 +253,7 @@ def eta_part(L0, gam):
     for f, s, fac in (("P", arb(1), 1), ("Phi", 2 - 2 * gam, 100), ("C", arb(1), 1), ("th", arb(1), 0)):
         if not e + s <= 0:
             raise ValueError("eta not small enough")
-        res[f] = up(fac * base * n0 ** (e + s))
+        res[f] = up(fac * base * la.pow_arb(n0, e + s))
     return res
 
 
@@ -265,8 +265,8 @@ def arc_sup(bb, s, geo):
         ex = gam * a + e + s
         if not ex <= 0:
             raise ValueError(f"arc term X^{a} n^{e}: exponent {float(ex):.3f} > 0 after n^{float(s):.2f}")
-        f = (1 + n0 ** (-gam)) ** max(a, 0)
-        tot = up(tot + c * f * n0 ** ex)
+        f = (1 + la.pow_arb(n0, -gam)) ** int(max(a, 0))
+        tot = up(tot + c * f * la.pow_arb(n0, ex))
     return tot
 
 

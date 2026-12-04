@@ -233,15 +233,15 @@ def run(ZL="0.0081", Zf="0.004489", ncell=60, box=BOX, verbose=True, scale=None)
         for k_, v in cf.items():
             worst[k_] = max(worst[k_], v, key=float)
         if i == 0:
-            lin = t2 ** (1 - delta) / (1 - delta)
+            lin = la.pow_arb(t2, 1 - delta) / (1 - delta)
         else:
-            lin = (t2 - t1) * t1 ** (-delta)
+            lin = (t2 - t1) * la.pow_arb(t1, -delta)
         # the C-term: |z^-Lambda| <= z^-mu_+ and |psi_C| <= 2 e^{kappa_C z} kappa_P A z^(mu_- + 3) e^{-1/(2z)}, so its
         # integrand is t^(2 - delta) (P2 finding F5); int_t1^t2 t^(2 - delta) dt = (t2^(3-delta) - t1^(3-delta))/(3-delta)
         if i == 0:
-            cubic = t2 ** (3 - delta) / (3 - delta)
+            cubic = la.pow_arb(t2, 3 - delta) / (3 - delta)
         else:
-            cubic = (t2 ** (3 - delta) - t1 ** (3 - delta)) / (3 - delta)
+            cubic = (la.pow_arb(t2, 3 - delta) - la.pow_arb(t1, 3 - delta)) / (3 - delta)
         I = I + (cf["gF"] + cf["gP"]) * lin + 2 * cf["gC"] * cf["kP"] * la.exp(cf["kC"] * t2) * cubic
         table.append((float(t2.upper()), float(I.upper()), float((la.exp(I) - 1).upper())))
     epsL = la.exp(I) - 1
