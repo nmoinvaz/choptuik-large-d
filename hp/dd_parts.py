@@ -22,6 +22,7 @@ import math
 import os
 import random
 import re
+import subprocess
 import sys
 from fractions import Fraction
 
@@ -67,6 +68,11 @@ SKIP = {".git", "lean", "target", "node_modules", "__pycache__", ".venv", "venv"
 
 
 def py_files(root):
+    # tracked files only: agents' worktrees under .claude/ hold old copies of the readers
+    r = subprocess.run(["git", "-C", root, "ls-files", "-z", "--", "*.py"], capture_output=True, text=True)
+    if r.returncode == 0:
+        yield from (f for f in r.stdout.split("\0") if f)
+        return
     for d, ds, fs in os.walk(root):
         ds[:] = [x for x in ds if x not in SKIP]
         for f in fs:
