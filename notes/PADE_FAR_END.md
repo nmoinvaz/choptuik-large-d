@@ -806,8 +806,14 @@ s_j = j/200, j < 200.
   unknowns every entry of the problem is at most of order one, so it is solved in double precision. The start is the
   ridge twin with ‖residual‖₂ = 1/2.
 - **Solver.** A log-barrier method (Boyd and Vandenberghe 2004, ch. 11) with damped Newton steps, after the unknowns
-  are whitened by numpy's SVD. Directions below 10⁻¹³ of the largest singular value, which move neither the density
-  nor a residual, are dropped. The polydisc radius is 1 − 10⁻⁹, so the explicit twin has χ < 1.
+  are whitened by the eigensystem of their Gram matrix. Directions below 10⁻¹³ of the largest singular value, which
+  move neither the density nor a residual, are dropped. The polydisc radius is 1 − 10⁻⁹, so the explicit twin has
+  χ < 1.
+- **Arithmetic.** Every step that feeds a result is in double-double or exact: the plant fit and the error model
+  (`la.lstsq`, `la.polyfit`, `la.flog`), the whitening (multidouble's `dd_eigh`), the barrier's Newton steps, centred to
+  a decrement of at most 10⁻²⁴, and each twin's peak on the finer grids (Clenshaw at 60 digits). So the stage gives the
+  same bits on every machine. In float64 it did not: the plant fit's least squares is off by up to 1.4×10⁻¹² in digits
+  that differ between LAPACKs, and P_lo moves by about 10⁹ times a change in its data.
 - **The bracket.** P_hi is the peak of an explicit twin, rebuilt at 150 digits, whose χ is recomputed from its
   coefficients at 150 digits and, with the 250-digit basis, at 250. P_lo is a dual bound (ibid. ch. 5). For any λ with
   ‖λ‖₁ = 1 and Φ^H λ = A^H μ, every twin has max_j |(Φc)_j| ≥ Re μ^H (b + r) ≥ Re μ^H b − ‖μ‖₁. λ comes from the
@@ -852,17 +858,16 @@ density only, not on chord2, arcjump or arc.
 
 All runs used one process under `nice -n 10`, single-threaded, 2026-11-13 11:18–11:47 UTC, with `pade_twin_peak.py`
 at 15a53292. The records are in the raw-data repository's `I672-mac/` (13ae7a4). The selftest margins, P_gap's lower end
-and two cells of the second table are requoted from a rerun on win2 after the barrier's Newton solve moved to
-`la.dd_solve` (#1167, `I1167-win2/fitaudit`): float64 had them at 6.8×10⁻¹⁰ and 2.0×10⁻⁸ (selftest), 3.4×10⁻⁵ (P_gap),
-4.411 and 2.698. The dual bound P_lo still carries float64 noise from the barrier's duals, so its third decimal can
-differ by one between machines: a rerun on macOS (arm64) differs from win2 by up to 2.0×10⁻⁴ relative in P_lo, which
-moves P_gap's lower end and the Chebyshev margin; both machines' values are quoted below.
+and the second table are requoted from the rerun with the arithmetic above (#1167, `I1167-win2/pade3`). Its peak stage
+gives the same floats, timings apart, on win2 under two OpenBLAS kernels and on macOS (arm64, `I1167-mac/pade_peak3`).
+Float64 had the margins at 6.8×10⁻¹⁰ and 2.0×10⁻⁸ (selftest), P_gap's lower end at 3.4×10⁻⁵, and P_lo differed
+between machines by up to 2.0×10⁻⁴ relative.
 
 | check | result | verdict |
 |---|---|---|
-| selftest | separable problem within 3.3×10⁻¹⁰, Chebyshev problem within 2.2–2.4×10⁻⁸ (macOS, win2), the 8-term density bracketed to 1.9×10⁻⁴; exit 0 | OK |
-| selftest `--mutate=radius`, `noproj`, `dual` | exit 1, 1, 1 | all fire |
-| P_gap | P_hi/P_lo − 1 is 3.3×10⁻⁵ (win2) or 5.4×10⁻⁵ (macOS) to 6.8×10⁻³, largest for arcjump at n = 31 | OK |
+| selftest | separable problem within 3.3×10⁻¹⁰, Chebyshev problem within 3.3×10⁻¹¹, the 8-term density bracketed to 3.3×10⁻⁶; the whitening basis moved by 10⁻¹⁶ changes P_lo by 2.2×10⁻¹⁶ and P_hi by 0; numpy's fits moved by 4×10⁻¹⁶ change no data; exit 0 | OK |
+| selftest `--mutate=radius`, `noproj`, `dual`, `f64data`, `floatdata` | exit 1 each | all fire |
+| P_gap | P_hi/P_lo − 1 is 6.2×10⁻⁷ to 6.8×10⁻³, largest for arcjump at n = 31 | OK |
 | P_valid | P_lo < P_hi everywhere; χ at 250 digits at most 0.999999999; P_lo at 250 digits equal to 150 in double precision | OK |
 | P0, chord2's smallest peak against its own | 0.922–0.929 at every n and node | OK |
 | `peak --mutate=scale` | P/P_own = 0.691–0.697, P0 fails at every n and node; exit 1 | fires |
@@ -874,11 +879,11 @@ arcjump's smallest against chord2's smallest, from ρ_lo to ρ_hi.
 
 | ω/ω∞ | n | chord2's own peak | chord2 | arcjump | arc | chord2 / own | ρ | arcjump / chord2's own |
 |---|---|---|---|---|---|---|---|---|
-| 0.99 | 23 | 2.870 | 2.654 | 4.410–4.413 | 2.460–2.461 | 0.925 | 1.662–1.663 | 1.54 |
+| 0.99 | 23 | 2.870 | 2.654 | 4.413 | 2.461 | 0.925 | 1.663 | 1.54 |
 | 0.99 | 31 | 2.870 | 2.667 | 4.810–4.843 | 2.467 | 0.929 | 1.804–1.816 | 1.69 |
-| 1.00 | 23 | 2.922 | 2.699 | 4.088–4.089 | 2.529 | 0.923 | 1.515 | 1.40 |
-| 1.00 | 31 | 2.922 | 2.711 | 4.392–4.404 | 2.537–2.538 | 0.928 | 1.620–1.625 | 1.51 |
-| 1.01 | 23 | 2.998 | 2.763 | 3.830–3.831 | 2.647 | 0.922 | 1.386–1.387 | 1.28 |
+| 1.00 | 23 | 2.922 | 2.699 | 4.089 | 2.529 | 0.924 | 1.515 | 1.40 |
+| 1.00 | 31 | 2.922 | 2.711 | 4.395–4.404 | 2.537–2.538 | 0.928 | 1.621–1.625 | 1.51 |
+| 1.01 | 23 | 2.998 | 2.763 | 3.831 | 2.647 | 0.922 | 1.387 | 1.28 |
 | 1.01 | 31 | 2.998 | 2.776 | 4.023–4.045 | 2.658 | 0.926 | 1.449–1.457 | 1.35 |
 
 Context, not judged:
