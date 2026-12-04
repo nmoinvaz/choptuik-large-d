@@ -1,27 +1,38 @@
 #!/usr/bin/env python3
-"""No call site of a function that la.py replaces is left in the certified code (#1159, step 3, criterion L6).
+"""No call site of a function that la.py replaces is left in the code that makes or checks a certificate (#1159, step 3,
+criterion L6; #1158, discovery).
 
-Scans the import closure of the certificate entry scripts (ENTRIES) for every call or reference to a function whose result
-depends on the platform: LAPACK, BLAS and numpy ufuncs (`np.linalg.*`, `np.dot`, `np.exp`, ...), libm (`math.exp`, ...), FLINT's
-transcendentals of a ball (`.sin()`, `.cos()`, `.exp()`, `.log()`, `.gamma()`, `.hypgeom_u()`, ...), the `@` operator, a float
-`**` (libm pow), a ball `**` with a non-literal exponent, and the ways to reach a function without writing its name (an
+Scans every Python module under solver/proof (all depths, found by walking the directory), every script that a command of
+step5_inventory.py runs (wherever it lives), and the modules those import, for every call or reference to a function whose
+result depends on the platform: LAPACK, BLAS and numpy ufuncs (`np.linalg.*`, `np.dot`, `np.exp`, ...), libm (`math.exp`, ...),
+FLINT's transcendentals of a ball (`.sin()`, `.cos()`, `.exp()`, `.log()`, `.gamma()`, `.hypgeom_u()`, ...), the `@` operator, a
+float `**` (libm pow), a ball `**` with a non-literal exponent, and the ways to reach a function without writing its name (an
 import alias, `from numpy.linalg import qr`, `getattr`, a bare reference `f = x.exp`). The lists of numpy and math names that
 are allowed fail closed: a name not on them is a site. Every site outside EXEMPT is an error (exit 1). A series `exp` whose
 constant term is the literal 0 is allowed (its result does not call a transcendental of a ball). `la.py` and `detla.py` hold
-the replacements and are not scanned.
+the replacements and are not scanned. A new file is scanned the day it is written: no list names the files, and an EXEMPT
+key names one file or function, never a directory.
+
+The claim of #1159 (the same bits on every platform that runs the same FLINT) is for the certificates run by the ENTRIES, whose
+import closure `claim()` returns. The output counts the exempt sites inside and outside it. An exemption outside it that feeds a
+certificate output says so (NOT bit-identical, #1164).
 
 What it cannot see: a `**` between two plain names (z ** z, R ** j) has no visible types, the builtin abs of a Python complex
 (libm hypot; its four uses in the closure are tolerance checks: certify_M.py crosscheck, certify_M_sys.py and lemma6_usys_M.py
-selftests, fixed_point_M.py check_series), and a ball method called through a name it does not know (a wrapper). A script outside the closure of ENTRIES is not scanned; the scripts with a main that are
-outside it are listed in the output, and the claim of #1159 is for the certificates run by the ENTRIES only.
+selftests, fixed_point_M.py check_series), a ball method called through a name it does not know (a wrapper), and a script that
+is neither under solver/proof nor named by a step 5 command.
 
     python3 check_la_sites.py              exit 0 if no site is left, 1 with the sites listed
-    python3 check_la_sites.py --selftest   a planted site of every kind is found, a planted exemption is accepted, and every
-                                           exemption still matches a real site (a stale exemption fails)
+    python3 check_la_sites.py --selftest   a planted site of every kind is found, a planted exemption is accepted, a float64
+                                           inverse planted in a new unlisted file (new top-level file, new subdirectory, a step 5
+                                           script outside solver/proof) is found, and every exemption still matches a real site
+                                           (a stale exemption fails)
 """
 import ast
 import os
+import re
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENTRIES = ["certify_M2.py", "certify_M2_fd.py", "certify_M.py", "lemma6b1_cover_M.py", "lemma6_jump_M.py", "lemma6_sector_M.py", "start_cover_M2.py",
@@ -97,6 +108,171 @@ EXEMPT = {
                                                     "differs between arm64 and x86-64 from a radius of 1e-5 (flint_probe.py "
                                                     "--tiny). Outside the closure of ENTRIES: NOT bit-identical (#1164)",
 }
+
+
+def _ball(feeds):
+    return (f"{feeds}: a transcendental of a ball in a script that is outside the closure of ENTRIES. NOT bit-identical across "
+            "platforms (#1164): the enclosure is valid on each, its last digits are not the same (flint_probe.py --tiny)")
+
+
+def _funcs(file, reason, funcs):
+    """one reason for the sites of the given kinds in each function of a file: funcs is {function: [kinds]}"""
+    EXEMPT.update({(file, fn, k): reason for fn, kinds in funcs.items() for k in kinds})
+
+
+# Discovery (#1158) found these sites in files outside the closure of ENTRIES. A file that prints a double-precision estimate
+# is exempt as a whole; a script that writes a stored certificate output is exempt by function and kind, so that a new kind of
+# call in it is still reported, and a function that is routed through la.py has no function-wide key.
+DD = "double-precision numerics, a check or an estimate and not a certificate: prints, and writes no file"
+EXEMPT.update({(f, None): DD for f in (
+    "b3_crosscheck_M.py", "b3_crosscheck_m1.py", "b3_double_noise.py", "b3_old_check_controls.py", "b5_numeric.py", "b5_path.py",
+    "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
+    "entire_cert.py")})
+EXEMPT.update({
+    ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
+        "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
+    ("b3_gevrey_certificate.py", "main", "importlib.util.module_from_spec"): "loads b3_outer_m1.py for the check against the "
+        "actual coefficients (balls)",
+    ("b3_gevrey_certificate.py", "main", "importlib.util.spec_from_file_location"): "loads b3_outer_m1.py for the check against "
+        "the actual coefficients (balls)",
+    ("b3_gevrey_certificate.py", "<module>", "import importlib.util"): "loads b3_outer_m1.py for the check against the actual "
+        "coefficients (balls)",
+    ("b5_threshold.py", None): "prints numbers derived from the stored b5_bounds JSON; its docstring marks the threshold of the "
+        "chain an ESTIMATE, not certified (float64 libm cos, exp, log of constants and a bisection); the sums of upper bounds "
+        "(arb) have no site",
+    ("b8_formal.py", "crosscheck"): "a double-precision FFT cross-check against solver/largeD_late_orders.py: prints the worst "
+        "difference; the formal series itself is in balls (no site)",
+    ("b8m_numcheck.py", None): "double precision, NOT rigorous: prints, and saves b8m_numcheck_n*.npz, which nothing in "
+        "solver/proof reads (only its own --load)",
+})
+EXEMPT.update({
+    ("trunc_seq_M7.py", "amp", "float ** x"): "2.7196 ** 2 is the x of a printed ratio: prints only",
+    ("graph_1155.py", "pow10"): "tick positions of an SVG plot (10 ** e, log10)",
+    ("graph_d2_range.py", "pow10"): "tick positions of an SVG plot (10 ** e, log10)",
+    ("lohner_guard_check.py", None): "seeded random points of the control of a guard: prints its verdict",
+    ("gslow_svd.py", None): "a DIAGNOSTIC, NOT A CERTIFICATE (its docstring): the singular values of a midpoint matrix, "
+        "computed in mpmath; its float64 sites are the seeded random fixtures of its planted controls, a norm of a Weyl bound that "
+        "it prints, and a log2 and a power of 2 that scale a ball matrix before the inverse (exact in balls)",
+    ("detla_audit.py", None): "the audit instrument (#1159): it wraps every numpy and ball function to record the calls whose "
+        "bits depend on the platform, so getattr, importlib and the ufunc names are its subject; writes its own TSV",
+    ("flint_probe.py", None): "the probe of FLINT's transcendentals across platforms (#1159, #1164): the calls are its subject, "
+        "its output is not a certificate",
+    ("prec_trace.py", None): "a tracer that runs a script at two precisions (compile, exec, getattr) to list the numbers read "
+        "before the precision is set (#879); writes its own JSON, no certificate",
+    ("step5_run.py", "fp_sha"): "hashlib through __import__: the sha256 prefix of fixed_point_M.py in the run's header",
+    ("fixed_point_M_b_check.py", "cert"): "the mutation and planted checks of fixed_point_M_b.py (see FPMB): its balls are NOT "
+        "bit-checked",
+    ("fixed_point_M_b_check.py", "m1"): "the mutation and planted checks of fixed_point_M_b.py (see FPMB): its balls are NOT "
+        "bit-checked",
+})
+# a libm value of a constant that is stored: not routed, since la.py has no float64 cos or log; the stored digits are those of the
+# correctly rounded value (libm_check.py in the raw folder)
+LIBM = ("libm {fn} of the constant {c}, stored as {name}: the stored value equals the one recomputed here and equals the "
+        "correctly rounded value (I1158-dh170/lascan/libm). Not routed: la.py has no float64 {fn}. Another libm can differ in "
+        "the last digit, so NOT bit-identical (#1164)")
+EXEMPT.update({
+    ("b5_bounds.py", "run", "math.cos"): LIBM.format(fn="cos", c="kappa = 0.3", name="ln_n0_domain (b5_bounds_k0.3_Z0.0085.json)"),
+    ("b5_bounds.py", "<module>", "math.cos"): LIBM.format(fn="cos", c="kappa = 0.3", name="n0e (b5_bounds_k0.3_Z0.0085.json)"),
+    ("b7_ift.py", "main", "math.log"): LIBM.format(fn="log", c="C7", name="lnC7 (b7_ift.json)"),
+    ("b5_bounds.py", "point_checks"): "self-check at seeded random points in double precision: prints its verdict",
+    ("b7_adjoint.py", "check", "@"): "the solve_ivp check in double precision: prints its error",
+    ("b7_adjoint.py", "<module>", "from scipy.integrate import solve_ivp"): "the solve_ivp check in double precision: prints "
+        "its error",
+    ("b5_label.py", "numeric_label_variation"): "a double-precision control of the label variation, called by check_main: prints "
+        "4 digits, feeds no stored output",
+    ("b5_label.py", "rhs"): "right-hand side of the double-precision control numeric_label_variation",
+    ("b5_label.py", "<module>", "from scipy.integrate import solve_ivp"): "imports of the double-precision control "
+        "numeric_label_variation",
+    ("b5_label.py", "<module>", "from scipy.linalg import eig"): "imports of the double-precision control numeric_label_variation",
+    ("b5_label.py", "<module>", "from scipy.linalg import expm"): "imports of the double-precision control numeric_label_variation",
+})
+# stored certificate output from a script that no ENTRY runs
+_funcs("b5_bounds.py", _ball("b5_bounds_k0.3_Z0.0085.json (B5(1))"),
+       {"make_cells": [".cos", ".sin"], "assemble": [".sin"], "run": [".exp", ".sin", "ball ** x"]})
+_funcs("b5_jump.py", _ball("b5_jump*.json (B5(2))"), {"main": [".cos", ".exp", ".log"]})
+_funcs("b5_label.py", _ball("b5_label.json"), {"run": [".exp"]})
+_funcs("b7_adjoint.py", _ball("b7_box_point.json, b7_adjoint_point.json (step 5)"), {"start_data_c": [".cos", ".sin"]})
+_funcs("b7_ift.py", _ball("b7_ift.json (step 5)"), {"ell_bound": [".exp", ".log"], "main": [".exp"]})
+_funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
+_funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"),
+       {"__init__": [".asin", ".cos", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
+_funcs("b8m_h8.py", _ball("the (H8)(ii) constants"), {"eta_part": [".exp"], "nsc": [".exp"]})
+_funcs("b8m_lc.py", _ball("b8m_lc_K4.log and .out (LC)"),
+       {"__init__": [".asin", ".cos", ".exp", ".log", ".sin"], "kernel_lc": [".exp"]})
+_funcs("entire_cert_omega.py", _ball("entire_cert_omega_real.json"),
+       {"G": [".exp"], "c": [".exp"], "q1_hermite": [".exp"], "torus_bound": [".exp"], "ht_rule": [".gamma"],
+        "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".exp", ".gamma", "ball ** x"]})
+_funcs("entire_cert_rig.py", _ball("the Rouche certificate of one zero (conditional, P5_scope.md)"),
+       {"circle_min": [".exp"], "gcoef": [".gamma"], "planted": [".exp", ".gamma"], "tail_bound": [".gamma"]})
+_funcs("entire_cert_omega_probe.py", _ball("the probes Q1 to Q4 of the review of #353 (printed)"), {"q4": [".gamma"]})
+_funcs("exact_sigma.py", _ball("sigma_1 at D = infinity"), {"R_at": [".digamma"], "ev": [".exp"], "sum_F": [".digamma", ".zeta"]})
+_funcs("family_amps.py", _ball("family_amps_K11_J500.json (a late-order refit, not an enclosure)"), {"fit_coeffs": [".exp", ".lgamma"]})
+_funcs("route3_bound.py", _ball("the P6 route 3 constants"),
+       {"P_closed": [".sinh"], "P_sup": [".exp"], "W_sup": [".exp"], "constants": [".exp"]})
+_funcs("route3_cancel.py", _ball("the P6 route 3 cancellation check"), {"ser": [".exp"]})
+_funcs("route3_head.py", _ball("the P6 route 3 head sum"),
+       {"G_closed": [".log"], "P": [".sinh"], "majorants": [".sinh"], "P_sup": [".exp"], "S_ab": [".log"], "certify": [".exp"],
+        "lemmas": [".exp"]})
+SQ = "a ball or an mpmath value squared (exact): the scanner reads the float literal in the base as the base's type"
+_funcs("exact_sigma.py", SQ, {"remainder_sup": ["float ** x"]})
+_funcs("route3_bound.py", SQ, {"r_m": ["float ** x"], "rho_pm": ["float ** x"], "lemmas": ["float ** x"]})
+_funcs("route3_head.py", SQ, {"r": ["float ** x"]})
+_funcs("entire_cert_omega.py", "mpmath mpf ** an integer (pure Python): the scanner reads float() in the base as a float",
+       {"run": ["float ** x"]})
+_funcs("entire_cert_omega.py", "python-flint's version string for the header", {"run": ["__import__()"]})
+_funcs("entire_cert_omega_probe.py", "python-flint's version string for the header", {"main": ["__import__()"]})
+_funcs("residual_poly.py", "arb ** an integer (the index of enumerate): arb_pow_ui, multiplications in FLINT, no transcendental",
+       {"weighted_bound": ["ball ** x"]})
+_funcs("route3_tuned.py", "os.path through __import__ to set sys.path", {"<module>": ["__import__()"]})
+_funcs("route3_head.py", "a table and a slope fit in double precision, and a check with the tolerance 1e-12 (far above the "
+       "ulp noise of the platform): prints", {"scope": ["math.exp", "math.log"], "lemmas": ["math.log"]})
+# the (H_T) and (H_omega) rules of entire_cert_omega.py are float64 fits whose constants are rounded outward to 3 to 4 digits
+# (up, down: a margin of 1e-12) before use and are then tested in balls (ht_test, T2 to T4); a platform ulp changes a stored
+# constant only when the raw value lies within 1e-12 of a rounding boundary (not measured)
+RULE = ("a float64 fit or sample whose result is rounded outward to 3 to 4 digits before use (up, down: a margin of 1e-12) and "
+        "is then tested in balls (ht_test, T2 to T4): an ulp of the platform changes a stored constant only when the raw "
+        "value lies within 1e-12 of a rounding boundary (not measured). NOT bit-identical (#1164), outside the closure of ENTRIES")
+_funcs("entire_cert_omega.py", RULE, {"ratio_fit_w": ["np.linalg.lstsq"], "hw_rule": ["np.abs", "np.exp", "np.polyval"]})
+# review scripts: independent implementations by design (AGENTS.md), shared code with nothing in the ENTRIES, run by hand
+MPIV = ("a review script on mpmath.iv (pure Python, outward rounding: no FLINT, no libm); the scanner cannot tell its method calls "
+        "(.exp, .log, .sin, .cos, .matmul) from a ball's, and no ENTRY or step 5 command runs it")
+EXEMPT.update({(f, None): MPIV for f in (
+    "entire_cert_omega_check.py", "review_p2/p2_b7.py", "review_p2/p2_b8.py", "review_p2/p2_common.py", "review_p2b/p2b_alg.py",
+    "review_p2c/p2c_b5.py", "review_p2c/p2c_cover.py", "review_p6/constants.py", "review_p6/head.py", "review_p6/interior.py")})
+# float64 sites in review scripts that otherwise run on mpmath: each only picks a candidate, a count or a step, or formats a number
+EXEMPT.update({
+    ("review_p2c/p2c_cover.py", "g4_cells", k): "float64 cell centres only order the discs tried first (the six nearest); each cell "
+        "is then proved inside a disc in intervals (cell_in_disc), so a platform changes at most the number of bisections"
+    for k in ("math.cos", "math.sin", "float ** x")})
+EXEMPT.update({
+    ("review_39/check_6b1.py", "design", k): "design() chooses the disc rows and the count K of rays in float64; the rows are then "
+        "proved by the disc lemma in mpmath intervals, so a platform changes at most which valid design is built"
+    for k in ("float ** x", "math.acos")})
+EXEMPT.update({
+    ("review_39/ray_hp.py", "main", "** with a float exponent"): "a high-precision control, NOT rigorous (its docstring): the step "
+        "length is estimated from the coefficients in float64 and the endpoint is compared with the stored box",
+    ("review_p6/model.py", "literal", ".rgamma"): "C is mpmath's mp or iv context (pure Python)",
+    ("review_p6/model.py", "_decimal", "math.log10"): "the decimal exponent of a Fraction for printing; the while loops after it "
+        "correct it exactly",
+})
+WEIGHT = ("a review script: a float64 eigenvalue, solve or power iteration only proposes a positive weight (or a candidate h), "
+          "and the bound that follows is evaluated in exact rational arithmetic or in balls from the weight as given, so its "
+          "verdict does not depend on the platform's bits; no ENTRY or step 5 command runs it")
+EXEMPT.update({(f, None): WEIGHT for f in (
+    "review_p2/p2_lc.py", "review_p2/p2_perron.py", "review_p2b/p2b_lc.py", "review_p2b/p2b_lcj.py", "review_p2c/p2c_theta0.py",
+    "review_p2c/p2c_b8_boot.py")})
+REVIEW = ("a review script, an independent implementation by design (AGENTS.md): it shares no code with la.py or the ENTRIES, no "
+          "ENTRY or step 5 command runs it, and its balls and double-precision cross-checks are NOT bit-checked; its verdict is "
+          "the pass of its own bound")
+EXEMPT.update({(f, None): REVIEW for f in (
+    "review/rv_jump_xi1.py", "review/rv_krawczyk_recheck.py", "review/rv_residual_modp.py", "review_1079/perturb_box.py",
+    "review_1079/sets_check.py", "review_189/stored.py", "review_39/b_float.py", "review_39/controls.py",
+    "review_39/lohner_float.py", "review_867/rv_system.py", "review_M2_d2mid.py", "review_M2_indep.py", "review_M2_misc.py",
+    "review_M2_remainder.py", "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
+    "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py")})
+EXEMPT[("review_p2/p2_lc_fix.py", None)] = ("a P2 REVIEW COPY of b8m_lc.py, NOT an independent implementation (its docstring): "
+    "contraction_check keeps the numpy eigenvalue and solve that b8m_lc.py had before #1158 routed them through la.py; run by "
+    "hand for proof/P2_review.md, no ENTRY or step 5 command runs it")
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every
 # platform for every argument type: constants, shape and indexing operations, comparisons, rounding to an integer (round
@@ -110,9 +286,9 @@ NP_OK = {"array", "asarray", "zeros", "ones", "eye", "arange", "empty", "full", 
          "max", "min", "maximum", "minimum", "argmax", "argmin", "ix_", "where", "concatenate", "hstack", "vstack", "stack",
          "float64", "complex128", "uint64", "int64", "intp", "iscomplexobj", "isrealobj", "set_printoptions", "nan_to_num", "ndarray",
          "diag", "sort", "reshape", "transpose", "shape", "ndim", "size", "any", "all", "logical_and", "logical_or", "nonzero",
-         "flatnonzero", "take"}
+         "flatnonzero", "take", "ones_like", "zeros_like"}
 MATH_OK = {"pi", "e", "tau", "inf", "nan", "ceil", "floor", "fabs", "isfinite", "isnan", "isinf", "copysign", "ldexp", "frexp",
-           "trunc", "isclose", "gcd", "comb", "factorial", "fsum", "sqrt"}
+           "trunc", "isclose", "gcd", "comb", "factorial", "fsum", "sqrt", "nextafter"}
 # a ball (arb, acb, series), mpmath-free method whose result depends on FLINT's evaluation of a transcendental of a ball
 TRANSC = {"sin", "cos", "tan", "cot", "sec", "csc", "sin_pi", "cos_pi", "tan_pi", "cot_pi", "sin_cos", "sinc", "exp", "expm1",
           "exp_pi_i", "log", "log1p", "log_gamma", "atan", "asin", "acos", "atan2", "sinh", "cosh", "tanh", "coth", "asinh", "acosh",
@@ -125,22 +301,62 @@ SAFE_ROOTS = {"la", "detla", "mp", "mpmath", "sympy", "sp"}
 NP_ROOTS, MATH_ROOTS, OTHER_ROOTS = {"numpy"}, {"math"}, {"cmath", "scipy"}
 
 
-def closure(entries):
-    files, todo = {}, [os.path.join(HERE, e) for e in entries]
+def rel(f, root=HERE):
+    """the key of a file in EXEMPT and in the output: its path from solver/proof, with / as separator"""
+    return os.path.relpath(f, root).replace(os.sep, "/")
+
+
+def imported(tree):
+    """the top-level module names that a module imports (absolute imports only)"""
+    out = []
+    for nd in ast.walk(tree):
+        out += ([a.name for a in nd.names] if isinstance(nd, ast.Import) else
+                [nd.module] if isinstance(nd, ast.ImportFrom) and nd.module and nd.level == 0 else [])
+    return [m.split(".")[0] for m in out]
+
+
+def load(paths, root=HERE):
+    """{path: tree} of the given files and of the modules they import, found beside the importing file or in root (the places
+    python looks for a script's own modules: its directory, and the directory the step 5 commands run from)"""
+    files, todo = {}, list(paths)
     while todo:
         f = todo.pop()
-        if f in files or not os.path.exists(f):
+        if f in files or rel(f, root) in SKIP_FILES:
             continue
-        tree = ast.parse(open(f, encoding="utf-8").read())
-        files[f] = tree
-        for nd in ast.walk(tree):
-            mods = [a.name for a in nd.names] if isinstance(nd, ast.Import) else (
-                [nd.module] if isinstance(nd, ast.ImportFrom) and nd.module and nd.level == 0 else [])
-            for m in mods:
-                c = os.path.join(HERE, m.split(".")[0] + ".py")
-                if os.path.exists(c) and os.path.basename(c) not in SKIP_FILES:
+        with open(f, encoding="utf-8") as fh:
+            files[f] = ast.parse(fh.read(), f)
+        for m in imported(files[f]):
+            for d in (os.path.dirname(f), root):
+                c = os.path.join(d, m + ".py")
+                if os.path.exists(c):
                     todo.append(c)
+                    break
     return files
+
+
+def step5_scripts(root=HERE, cmds=None):
+    """the scripts named in the commands of step5_inventory.STEPS, which run from root"""
+    if cmds is None:
+        sys.path.insert(0, HERE)
+        import step5_inventory
+        cmds = [st["cmd"] for st in step5_inventory.STEPS]
+    return sorted({os.path.normpath(os.path.join(root, m)) for c in cmds for m in re.findall(r"[\w./-]+\.py\b", c)})
+
+
+def discover(root=HERE, cmds=None):
+    """{path: tree} of every module that is scanned: all *.py under root, the scripts of the step 5 commands (a missing one is an
+    error) and what they import"""
+    paths = [os.path.join(d, f) for d, dirs, fs in os.walk(root) for f in fs if f.endswith(".py") and "__pycache__" not in d]
+    named = step5_scripts(root, cmds)
+    missing = [f for f in named if not os.path.exists(f)]
+    if missing:
+        raise SystemExit(f"check_la_sites: step5_inventory names scripts that do not exist: {missing}")
+    return load(paths + named, root)
+
+
+def claim():
+    """the files of the claim of #1159: the import closure of the ENTRIES"""
+    return load([os.path.join(HERE, e) for e in ENTRIES])
 
 
 def aliases(tree):
@@ -216,7 +432,7 @@ def sites(tree):
     def classify_chain(root, attrs):
         mod = amap.get(root)
         if mod in NP_ROOTS:
-            return ("np." + ".".join(attrs)) if attrs[0] not in NP_OK else None
+            return ("np." + ".".join(attrs)) if attrs[0] not in NP_OK and attrs != ["linalg", "LinAlgError"] else None
         if mod in MATH_ROOTS:
             return ("math." + ".".join(attrs)) if attrs[0] not in MATH_OK else None
         if mod in OTHER_ROOTS or mod in ("operator", "importlib"):
@@ -266,40 +482,30 @@ def sites(tree):
     return out
 
 
-def scan(files):
+def scan(files, root=HERE):
     hits = []
     for f, tree in sorted(files.items()):
-        base = os.path.basename(f)
+        name = rel(f, root)
         for line, func, kind, snip in sites(tree):
-            hits.append((base, line, func, kind, snip))
+            hits.append((name, line, func, kind, snip))
     return hits
 
 
 def classify(hits):
     """(sites outside EXEMPT, the EXEMPT keys that were used); the narrowest key that fits is used"""
     bad, exempt_used = [], set()
-    for base, line, func, kind, snip in hits:
-        key = next((k for k in ((base, func, kind), (base, func), (base, None)) if k in EXEMPT), None)
+    for name, line, func, kind, snip in hits:
+        key = next((k for k in ((name, func, kind), (name, func), (name, None)) if k in EXEMPT), None)
         if key:
             exempt_used.add(key)
         else:
-            bad.append((base, line, func, kind, snip))
+            bad.append((name, line, func, kind, snip))
     return bad, exempt_used
 
 
-def unscanned(files):
-    """the scripts with a main that are outside the closure of ENTRIES"""
-    out = []
-    for f in sorted(os.listdir(HERE)):
-        if f.endswith(".py") and f not in SKIP_FILES and os.path.join(HERE, f) not in files:
-            src = open(os.path.join(HERE, f), encoding="utf-8").read()
-            if "__name__ == \"__main__\"" in src or "__name__ == '__main__'" in src:
-                out.append(f)
-    return out
-
-
 def main():
-    files = closure(ENTRIES)
+    files = discover()
+    outside = sorted(rel(f) for f in files if rel(f).startswith("../"))
     hits = scan(files)
     bad, used = classify(hits)
     stale = set(EXEMPT) - used
@@ -307,9 +513,11 @@ def main():
         print("SITE LEFT: %s:%d in %s: %s  %s" % b)
     for k in sorted(stale, key=str):
         print(f"STALE EXEMPTION: {k} matches no site")
-    out = unscanned(files)
-    print(f"check_la_sites: {len(files)} files, {len(hits)} sites, {len(hits) - len(bad)} exempt, {len(bad)} left, "
-          f"{len(stale)} stale exemptions; {len(out)} scripts with a main are outside the scan (the claim does not cover them)")
+    inside = {rel(f) for f in claim()}
+    exempt_in = sum(1 for h in hits if h[0] in inside) - sum(1 for b in bad if b[0] in inside)
+    print(f"check_la_sites: {len(files)} files ({len(files) - len(outside)} under solver/proof, {len(outside)} outside it), "
+          f"{len(hits)} sites, {len(hits) - len(bad)} exempt ({exempt_in} in the {len(inside)} files of the claim of #1159, "
+          f"{len(hits) - len(bad) - exempt_in} outside it), {len(bad)} left, {len(stale)} stale exemptions")
     return 1 if (bad or stale) else 0
 
 
@@ -374,6 +582,9 @@ NOT_PLANTS = [
     ("getattr(self, 'hmax', 1.0): a plain attribute", "def f(self):\n    return getattr(self, 'hmax', 1.0)\n"),
     ("R ** j and z ** z: no visible types (documented limit)", "def f(R, j, z):\n    return R ** j + z ** z\n"),
     ("a method named like a replacement in la: la.sin(x)", "def f(x):\n    return la.sin(x)\n"),
+    ("np.linalg.LinAlgError (an exception class)", "import numpy as np\ndef f(A):\n    try:\n        return A\n"
+                                                    "    except np.linalg.LinAlgError:\n        return None\n"),
+    ("np.ones_like, math.nextafter (exact)", "import numpy as np\nimport math\ndef f(A):\n    return np.ones_like(A), math.nextafter(1.0, 2.0)\n"),
 ]
 
 
@@ -400,7 +611,7 @@ def selftest():
           and not classify([("certify_M.py", 1, "plan", "np.linalg.svd", "x")])[0]
           and not classify([("certify_M.py", 1, "krawczyk_test", "np.linalg.svd", "x")])[0]
           and classify([("certify_M.py", 1, "krawczyk_test", "np.linalg.qr", "x")])[0])
-    files = closure(ENTRIES)
+    files = discover()
     bad, used = classify(scan(files))
     check("the repository has no site left outside the exemptions", not bad)
     check("every exemption matches a real site", not (set(EXEMPT) - used))
@@ -437,6 +648,52 @@ def selftest():
         mutated[cm] = ast.parse(src.replace(new, old))
         check(f"control: {old} put back in place of {what} in certify_M.py plan is reported",
               any(b[0] == "certify_M.py" and b[2] == "plan" for b in classify(scan(mutated))[0]))
+    # the stored certificate scripts whose float64 calls were routed through la.py (#1158): each call put back as it was is reported
+    for fname, func, cases in (
+            ("b5_bounds.py", "perron", (("the eigenvector", "la.perron_vector(Lf)", "np.linalg.eig(Lf)[1][:, 0].real"),)),
+            ("b5_bounds.py", "run", (("the solve", "la.solve(np.eye(len(COMPS)) - Lf, bf * (1 + 1e-3) + 1e-3 * bmax)",
+                                      "np.linalg.solve(np.eye(len(COMPS)) - Lf, bf * (1 + 1e-3) + 1e-3 * bmax)"),)),
+            ("b7_ift.py", "krawczyk", (("the inverse", "la.inv(Jm)", "np.linalg.inv(Jm)"),)),
+            ("b8m_lc.py", "contraction_check", (("the radius", "la.spectral_radius(A)", "float(max(abs(np.linalg.eigvals(A))))"),
+                                                ("the solve", "la.solve(np.eye(n) - A / lam, np.ones(n))",
+                                                 "np.linalg.solve(np.eye(n) - A / lam, np.ones(n))")))):
+        path = os.path.join(HERE, fname)
+        src = open(path, encoding="utf-8").read()
+        check(f"{fname} {func} is routed: no function-wide exemption and none for a numpy.linalg call", not any(
+            k in EXEMPT for k in ((fname, func), (fname, None)) + tuple((fname, func, kd) for kd in ("np.linalg.inv", "np.linalg.solve",
+                                                                                                    "np.linalg.eig", "np.linalg.eigvals"))))
+        for what, new, old in cases:
+            assert src.count(new) == 1, f"{new} is not in {fname} once: update this control with the code"
+            mutated = dict(files)
+            mutated[path] = ast.parse(src.replace(new, old))
+            check(f"control: {old.split('(')[0]} put back in place of {what} in {fname} {func} is reported",
+                  any(b[0] == fname and b[2] == func for b in classify(scan(mutated))[0]))
+    # discovery (#1158): a float64 inverse in a file that no list names is found wherever the file is
+    on_disk = {os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}
+    check("every *.py under solver/proof is scanned, except la.py and detla.py", on_disk - set(files) == {os.path.join(HERE, n) for n in SKIP_FILES})
+    inv = "import numpy as np\n\ndef f(a):\n    return np.linalg.inv(a)\n"
+    with tempfile.TemporaryDirectory() as tmp:
+        root = os.path.join(tmp, "proof")
+        for d in ("proof/new_dir/deeper", "elsewhere"):
+            os.makedirs(os.path.join(tmp, d))
+
+        def left(cmds=("{PY} clean.py",)):
+            return [b[0] for b in classify(scan(discover(root, list(cmds)), root))[0]]
+        open(os.path.join(root, "clean.py"), "w").write("def f(a):\n    return a\n")
+        check("a tree of one clean file has no site", left() == [])
+        for what, rel_path, cmds in (("a new top-level file", "proof/new_unlisted.py", ("{PY} clean.py",)),
+                                     ("a new file in a new subdirectory", "proof/new_dir/deeper/new_unlisted.py", ("{PY} clean.py",)),
+                                     ("a step 5 script outside the root", "elsewhere/ext.py", ("{PY} clean.py", "{PY} ../elsewhere/ext.py x"))):
+            path = os.path.join(tmp, rel_path)
+            open(path, "w").write(inv)
+            check(f"control: np.linalg.inv planted in {what} is reported", [os.path.basename(n) for n in left(cmds)] == [os.path.basename(rel_path)])
+            os.remove(path)
+        check("the tree is clean again once the plants are removed", left() == [])
+        try:
+            discover(root, ["{PY} missing.py"])
+            check("control: a step 5 command that names a missing script is an error", False)
+        except SystemExit:
+            check("control: a step 5 command that names a missing script is an error", True)
     print("SELFTEST " + ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
