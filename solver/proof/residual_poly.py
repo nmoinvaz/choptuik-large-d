@@ -71,7 +71,7 @@ if __name__ == "__main__":
     W0 = 2 * arb.pi() / arb("1.64389375")
     A, wf = arb("2.5421480475"), arb("0.7769940136")
     sa = SeriesArb({1: acb(0, -A / 2), -1: acb(0, A / 2)}, W0 * wf, prec=320)
-    J = int(1 / (2 * float(r0) ** 2)) + 30
+    J = int(1 / (2 * (float(r0) * float(r0)))) + 30
     d, s, g = sa.series(J)
     x2 = arb(r0) ** 2
     mags = [max(abs(d[j][mu]) for mu in sa.odd) * x2 ** j for j in range(J)]
