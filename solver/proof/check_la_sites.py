@@ -119,6 +119,12 @@ def _ball(feeds):
             "platforms (#1164): the enclosure is valid on each, its last digits are not the same (flint_probe.py --tiny)")
 
 
+def _same(feeds, why):
+    """a ball function that la.py does not route, whose probe lines agree on the three platforms (#1159): `why` gives the argument's
+    measured radius at the site (I1164-dh170/fixes/call_audit.txt) and the function's probe lines (I1159-*/flint_probe_all_*.txt)"""
+    return f"{feeds}: {why}"
+
+
 def _funcs(file, reason, funcs):
     """one reason for the sites of the given kinds in each function of a file: funcs is {function: [kinds]}"""
     EXEMPT.update({(file, fn, k): reason for fn, kinds in funcs.items() for k in kinds})
@@ -186,18 +192,37 @@ EXEMPT.update({
 # .sin, .cos, .exp and .log of a ball in these scripts are routed through la.py (#1164); what is exempt is what la.py has no
 # replacement for
 _funcs("b5_bounds.py", _ball("b5_bounds_k0.3_Z0.0085.json (B5(1))"), {"run": ["ball ** x"]})
-_funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin"]})
-_funcs("b8m_bounds.py", _ball("the B8 constants of the M = 1 model"), {"__init__": [".asin"]})
-_funcs("b8m_lc.py", _ball("b8m_lc_K4.log and .out (LC)"), {"__init__": [".asin"]})
-_funcs("entire_cert_omega.py", _ball("entire_cert_omega_real.json"),
+ASIN = ("one arb.asin of delta / 2 at 256 bits, radius 5.4e-80; arb.asin gave the same bits on dh370, mac and win2 in 90 of 90 probe "
+        "lines (256 and 320 bits, radii 0 to 1e-1)")
+_funcs("b8_bounds.py", _same("the B8 constants", ASIN + "; the same line, not run here (the script exits 1 on main)"), {"__init__": [".asin"]})
+_funcs("b8m_bounds.py", _same("the B8 constants of the M = 1 model", ASIN), {"__init__": [".asin"]})
+_funcs("b8m_lc.py", _same("b8m_lc_K4.log and .out (LC)", ASIN), {"__init__": [".asin"]})
+GAMMA = ("arb.gamma at 300 bits, {rad}; arb.gamma gave the same bits on dh370, mac and win2 in 90 of 90 probe lines (256 and 320 "
+         "bits, radii 0 to 1e-1). acb.gamma differs on mac from radius 1e-5 up, and no site here calls it")
+_funcs("entire_cert_omega.py", _same("entire_cert_omega_real.json", GAMMA.format(rad="argument radius at most 2.6e-88")),
        {"ht_rule": [".gamma"], "ht_test": [".gamma"], "sensitivity": [".gamma"], "tail": [".gamma"], "run": [".gamma"]})
-_funcs("entire_cert_rig.py", _ball("the Rouche certificate of one zero (conditional, P5_scope.md)"),
+_funcs("entire_cert_rig.py", _same("the Rouche certificate of one zero (conditional, P5_scope.md)", GAMMA.format(rad="exact arguments, radius 0")),
        {"gcoef": [".gamma"], "planted": [".gamma"], "tail_bound": [".gamma"]})
-_funcs("entire_cert_omega_probe.py", _ball("the probes Q1 to Q4 of the review of #353 (printed)"), {"q4": [".gamma"]})
-_funcs("exact_sigma.py", _ball("sigma_1 at D = infinity"), {"R_at": [".digamma"], "sum_F": [".digamma", ".zeta"]})
-_funcs("family_amps.py", _ball("family_amps_K11_J500.json (a late-order refit, not an enclosure)"), {"fit_coeffs": [".lgamma"]})
-_funcs("route3_bound.py", _ball("the P6 route 3 constants"), {"P_closed": [".sinh"]})
-_funcs("route3_head.py", _ball("the P6 route 3 head sum"), {"P": [".sinh"], "majorants": [".sinh"]})
+_funcs("entire_cert_omega_probe.py", _same("the probes Q1 to Q4 of the review of #353 (printed)", GAMMA.format(rad="argument radius at most 1.7e-89")),
+       {"q4": [".gamma"]})
+_funcs("exact_sigma.py", _same("sigma_1 at D = infinity (printed)",
+                               "acb.digamma at 256 bits, argument radius at most 3.4e-77; acb.digamma gave the same bits on dh370, mac and "
+                               "win2 in 90 of 90 probe lines (256 and 320 bits, radii 0 to 1e-1)"), {"R_at": [".digamma"], "sum_F": [".digamma"]})
+_funcs("exact_sigma.py", _same("sigma_1 at D = infinity (printed)",
+                               "Hurwitz zeta, not probed and not reached: the partial fractions of F have simple poles only (five terms, "
+                               "all of order 1), so sum_F takes the digamma branch"), {"sum_F": [".zeta"]})
+_funcs("family_amps.py", _same("family_amps_K11_J500.json (a late-order refit, not an enclosure)",
+                               "acb.lgamma at 1920 bits (3 x 640, above the probe's 256 and 320), where the file keeps only midpoints, so a "
+                               "last-bit difference moves a fit and no bound; acb.lgamma gave the same bits on dh370, mac and win2 in 90 of "
+                               "90 probe lines"), {"fit_coeffs": [".lgamma"]})
+SINH = ("arb.sinh at {prec} bits, argument radius at most {rad}; arb.sinh gave the same bits on dh370, mac and win2 in 90 of 90 "
+        "probe lines (256 and 320 bits, radii 0 to 1e-1){note}")
+_funcs("route3_head.py", _same("the route 3 head sum, --scope and --check (printed, no file)", SINH.format(prec=256, rad="1.3e-73", note="")),
+       {"P": [".sinh"], "majorants": [".sinh"]})
+_funcs("route3_bound.py", _same("the closed form of P at three nu in --lemmas (printed)",
+                                SINH.format(prec=128, rad="5.3e-36 (nu 21)", note="; 128 bits is below the probe's 256, and the call takes "
+                                            "only a 30-digit midpoint, compared with mpmath at the tolerance 1e-25")),
+       {"P_closed": [".sinh"]})
 # sympy's Pow.exp, the exponent of a power: an attribute, not a call
 SYMEXP = "sympy's Pow.exp (the exponent of a power): an attribute read, not a call of exp"
 _funcs("exact_sigma.py", SYMEXP, {"ev": [".exp"]})
