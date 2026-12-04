@@ -253,7 +253,7 @@ def case_det():
     a = resample_z(z, 48, 32, K)[0]
     b = resample_z(z, 48, 32, K)[0]
     drv._resample_kernel.cache_clear()  # the patched call must build the table, not read the cached one
-    saved =(np.fft.rfft, np.exp, math.cos, math.sin)
+    saved = (np.fft.rfft, np.exp, math.cos, math.sin)
 
     def boom(*args, **kw):
         raise RuntimeError("called")
@@ -284,7 +284,7 @@ def main():
     METHOD = opts.get("method", "exact")
     if METHOD not in ("exact", "numpy"):
         sys.exit(f"resample_check: --method must be exact or numpy, not {METHOD!r}")
-    mut ={"table": 1, "weight": 2, "topk": 3, "parity": 4}[opts["mutate"]] if "mutate" in opts else 0
+    mut = {"table": 1, "weight": 2, "topk": 3, "parity": 4}[opts["mutate"]] if "mutate" in opts else 0
     drv._RS_MUT = mut
     if "bits" in opts:
         drv._RS_BITS = int(opts["bits"])
@@ -292,7 +292,7 @@ def main():
     only = set(str(opts.get("only", ",".join(names))).split(","))
     if only - set(names):
         sys.exit(f"resample_check: --only names unknown cases {sorted(only - set(names))}, the cases are {','.join(names)}")
-    Ms =[int(v) for v in str(opts.get("Ms", "8,16,32,96,128")).split(",")]
+    Ms = [int(v) for v in str(opts.get("Ms", "8,16,32,96,128")).split(",")]
     print(f"resample_check: method {METHOD}, mutation {opts.get('mutate', 'none')}, cases {sorted(only)}", flush=True)
     tally, sizes, res = [], [], {}
     t0 = time.time()
