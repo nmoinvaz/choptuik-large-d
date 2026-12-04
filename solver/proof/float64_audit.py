@@ -256,7 +256,6 @@ def _cond_pow(x, y):
 
 
 # name -> (number of arguments, reference function, domain test, condition number)
-_ONE = lambda f: (1, f)
 ELEM = {
     "exp": (1, mp.exp, lambda x: True, lambda x, y=None: float(abs(x))),
     "expm1": (1, mp.expm1, lambda x: True, lambda x, y=None: float(abs(x * mp.exp(x) / mp.expm1(x))) if x != 0 else 1.0),
@@ -506,13 +505,17 @@ def audit_fft(func, name, a, k, out, where, via, s):
     olines = om.reshape(-1, M)
     pick = sorted({0, len(lines) - 1})
     inverse = name in ("ifft", "irfft")
-    scale = {None: 1 / N if inverse else 1.0, "backward": 1 / N if inverse else 1.0, "ortho": N ** -0.5, "forward": 1.0 if inverse else 1 / N}.get(norm)
-    if scale is None:
+    if norm not in (None, "backward", "ortho", "forward"):
         skip(func, "norm")
         return
     with mp.workdps(DPS):
         T = _twiddles(N)
-        sc = mp.mpf(scale) if norm in (None, "backward", "forward") and scale in (1.0, ) else (mp.mpf(1) / N if (inverse and norm in (None, "backward")) or (not inverse and norm == "forward") else 1 / mp.sqrt(N))
+        if norm == "ortho":
+            sc = 1 / mp.sqrt(N)
+        elif (inverse and norm in (None, "backward")) or (not inverse and norm == "forward"):
+            sc = mp.mpf(1) / N
+        else:
+            sc = mp.mpf(1)
         w_norm = w_comp = 0.0
         for li in pick:
             ln, ol = lines[li], olines[li]
@@ -555,15 +558,71 @@ def audit_fft(func, name, a, k, out, where, via, s):
     rec(func, where, via, tuple(x.shape), 1.0, w_norm, w_comp, N=N)
 
 
+def audit_fftn(func, name, a, k, out, where, via, s):
+    """fft2, ifft2, fftn, ifftn without `s`: the exact N-D DFT at sampled bins of the first slice over the leading axes, as audit_fft"""
+    import itertools
+    x = np.asarray(a[0])
+    s_arg = a[1] if len(a) > 1 else k.get("s")
+    axes = a[2] if len(a) > 2 else k.get("axes")
+    norm = a[3] if len(a) > 3 else k.get("norm")
+    if s_arg is not None or x.dtype.kind not in "fc" or x.ndim == 0:
+        skip(func, "arguments")
+        return
+    if axes is None:
+        axes = (-2, -1) if name in ("fft2", "ifft2") else tuple(range(x.ndim))
+    axes = tuple(sorted(int(q) % x.ndim for q in axes))
+    o = np.asarray(out)
+    lead = [q for q in range(x.ndim) if q not in axes]
+    sl = tuple(0 if q in lead else slice(None) for q in range(x.ndim))
+    sub, osub = x[sl], o[sl]
+    dims = sub.shape
+    size = int(np.prod(dims))
+    if size > 4096 or max(dims) > NMAX_FFT or size < 2:
+        skip(func, "size")
+        return
+    inverse = name in ("ifft2", "ifftn")
+    Ntot = size
+    sc = {None: mp.mpf(1) / Ntot if inverse else mp.mpf(1), "backward": mp.mpf(1) / Ntot if inverse else mp.mpf(1), "ortho": 1 / mp.sqrt(Ntot),
+          "forward": mp.mpf(1) if inverse else mp.mpf(1) / Ntot}.get(norm)
+    if sc is None:
+        skip(func, "norm")
+        return
+    rms = float(np.linalg.norm(osub)) / math.sqrt(size)
+    if rms == 0:
+        return
+    w_norm = w_comp = 0.0
+    with mp.workdps(DPS):
+        T = [_twiddles(N) for N in dims]
+        cx = np.iscomplexobj(sub)
+        flat = [(j, mp.mpc(float(v.real), float(v.imag)) if cx else mp.mpf(float(v))) for j, v in zip(itertools.product(*[range(N) for N in dims]), sub.ravel().tolist()) if v != 0]
+        for _ in range(6):
+            b = tuple(_rng.randrange(N) for N in dims)
+            acc = mp.mpc(0)
+            for j, v in flat:
+                ph = v
+                for d, N in enumerate(dims):
+                    ph = ph * T[d][((-j[d] * b[d]) if inverse else (j[d] * b[d])) % N]
+                acc += ph
+            acc *= sc
+            got = osub[b]
+            d_ = abs(mp.mpc(float(got.real), float(got.imag)) - acc)
+            w_norm = max(w_norm, float(d_) / rms)
+            if abs(acc) > 0:
+                w_comp = max(w_comp, float(d_ / abs(acc)))
+    rec(func, where, via, tuple(x.shape), 1.0, w_norm, w_comp, axes=list(axes))
+
+
 # ------------------------------------------------------------ dense linear algebra
 def _nrm2(A):
     return float(np.linalg.norm(np.asarray(A, dtype=complex if np.iscomplexobj(A) else float), 2))
 
 
 def _sin_theta(v, ref):
-    """sin of the angle between two vectors (columns as 1-D arrays), 0 for a parallel pair"""
-    nv, nr = np.linalg.norm(v), mp.sqrt(mp.fsum(abs(c) ** 2 for c in ref))
-    ov = abs(mp.fsum(mp.conj(mp.mpmathify(complex(c))) * r for c, r in zip(v, ref))) / (mpf_(nv) * nr)
+    """sin of the angle between a float vector and an mpmath one, all in mpmath (a norm taken in float64 would limit sin to 1e-8)"""
+    vm = [mp.mpc(complex(c)) if np.iscomplexobj(v) else mp.mpf(float(c)) for c in v]
+    nv = mp.sqrt(mp.fsum(abs(c) ** 2 for c in vm))
+    nr = mp.sqrt(mp.fsum(abs(c) ** 2 for c in ref))
+    ov = abs(mp.fsum(mp.conj(a) * b for a, b in zip(vm, ref))) / (nv * nr)
     return float(mp.sqrt(max(mp.mpf(0), 1 - ov * ov)))
 
 
@@ -1152,10 +1211,13 @@ def install():
     for nm in ("fft", "ifft", "rfft", "irfft"):
         for mod, lbl in ((np.fft, "np.fft."), (sfft, "scipy.fft.")):
             patch(mod, nm, wrap("fft", lbl + nm, lambda f, a, k, o, w, v, s, nm=nm: audit_fft(f, nm, a, k, o, w, v, s))(getattr(mod, nm)))
-    for nm in ("fft2", "ifft2", "fftn", "ifftn", "rfft2", "irfft2", "rfftn", "irfftn", "hfft", "ihfft"):
+    for nm in ("fft2", "ifft2", "fftn", "ifftn"):
+        for mod, lbl in ((np.fft, "np.fft."), (sfft, "scipy.fft.")):
+            patch(mod, nm, wrap("fft", lbl + nm, lambda f, a, k, o, w, v, s, nm=nm: audit_fftn(f, nm, a, k, o, w, v, s))(getattr(mod, nm)))
+    for nm in ("rfft2", "irfft2", "rfftn", "irfftn", "hfft", "ihfft"):
         for mod, lbl in ((np.fft, "np.fft."), (sfft, "scipy.fft.")):
             if hasattr(mod, nm):
-                patch(mod, nm, wrap("fft", lbl + nm, lambda f, a, k, o, w, v, s: skip(f, "N-D or Hermitian transform not audited"))(getattr(mod, nm)))
+                patch(mod, nm, wrap("fft", lbl + nm, lambda f, a, k, o, w, v, s: skip(f, "real N-D or Hermitian transform not audited"))(getattr(mod, nm)))
     for mod, lbl, fl in ((np.linalg, "np.linalg.", "np"), (sla, "scipy.linalg.", "sp")):
         patch(mod, "eigh", wrap("linalg", lbl + "eigh", lambda f, a, k, o, w, v, s, fl=fl: audit_eigh(f, fl, a, k, o, w, v, s))(mod.eigh))
         patch(mod, "eig", wrap("linalg", lbl + "eig", lambda f, a, k, o, w, v, s, fl=fl: audit_eig(f, fl, a, k, o, w, v, s))(mod.eig))
@@ -1429,6 +1491,9 @@ x = 1e8 * np.cos(2 * np.pi * 3 * j / n + 0.3) + 1e-4 * np.cos(2 * np.pi * 50 * j
 res["fft"] = np.fft.fft(x)
 res["sfft"] = scipy.fft.rfft(x)
 res["ifft"] = np.fft.ifft(res["fft"])
+j2 = np.arange(16)
+x2 = 1e8 * np.cos(2 * np.pi * 2 * j2[:, None] / 16) + 1e-4 * np.cos(2 * np.pi * 5 * j2[None, :] / 16)
+res["fft2"] = np.fft.fft2(x2)
 res["cheb"] = C.chebval(1.0, np.array([1e16, 1.0, -1e16]))
 res["sin"] = np.sin(np.array([1e22, 0.5, 3.0]))
 res["exp"] = np.exp(np.array([1.0, 700.0, -30.0]))
@@ -1461,6 +1526,77 @@ res["norm2"] = np.linalg.norm(np.array([3.0, 4.0, 12.0]))
 res["brentq"] = scipy.optimize.brentq(lambda z: z * z - 2, 0, 2, xtol=1e-3)
 res["quad"] = scipy.integrate.quad(math.sqrt, 0, 1)[0]
 res["ivp"] = scipy.integrate.solve_ivp(lambda s, y: -y, (0, 1), [1.0]).y[0, -1]
+'''
+
+WELL = '''
+import numpy as np
+import scipy.fft
+import scipy.linalg
+
+rng = np.random.default_rng(1175)
+res = {}
+G = rng.standard_normal((8, 8))
+S = G @ G.T + 8.0 * np.eye(8)
+Z = rng.standard_normal((8, 8)) + 1j * rng.standard_normal((8, 8))
+Hc = Z @ Z.conj().T + 8.0 * np.eye(8)
+R = rng.standard_normal((12, 5))
+b = rng.standard_normal(8)
+res["eigh"] = np.linalg.eigh(S)
+res["eighc"] = np.linalg.eigh(Hc)
+res["seigh"] = scipy.linalg.eigh(S)
+res["eig"] = np.linalg.eig(G)
+res["seig"] = scipy.linalg.eig(G)
+res["svd"] = np.linalg.svd(G)
+res["svdr"] = np.linalg.svd(R, full_matrices=False)
+res["ssvd"] = scipy.linalg.svd(R)
+res["inv"] = np.linalg.inv(G)
+res["invc"] = np.linalg.inv(Z)
+res["sinv"] = scipy.linalg.inv(G)
+res["det"] = np.linalg.det(G)
+res["sdet"] = scipy.linalg.det(G)
+res["slogdet"] = np.linalg.slogdet(G)
+res["qr"] = np.linalg.qr(R)
+res["qrc"] = np.linalg.qr(R, mode="complete")
+res["sqr"] = scipy.linalg.qr(R)
+res["chol"] = np.linalg.cholesky(S)
+res["schol"] = scipy.linalg.cholesky(S)
+res["scholl"] = scipy.linalg.cholesky(S, lower=True)
+res["solve"] = np.linalg.solve(G, b)
+res["lstsq"] = np.linalg.lstsq(R, np.ones(12), rcond=None)
+res["ssolve"] = scipy.linalg.solve(G, b)
+res["slstsq"] = scipy.linalg.lstsq(R, np.ones(12))
+res["lu"] = scipy.linalg.lu_solve(scipy.linalg.lu_factor(G), b)
+x = rng.standard_normal(200)
+xc = x + 1j * rng.standard_normal(200)
+res["fft"] = np.fft.fft(xc)
+res["ifft"] = np.fft.ifft(xc)
+res["rfft"] = np.fft.rfft(x)
+res["irfft"] = np.fft.irfft(res["rfft"])
+res["irfft_odd"] = np.fft.irfft(np.fft.rfft(x[:99]), n=99)
+res["fft_ortho"] = np.fft.fft(x, norm="ortho")
+res["fft_pad"] = np.fft.fft(x[:100], n=128)
+res["fft_forward"] = np.fft.ifft(x, norm="forward")
+res["sfft"] = scipy.fft.fft(xc)
+res["fft_axis"] = np.fft.fft(rng.standard_normal((6, 40)), axis=0)
+res["fft2"] = np.fft.fft2(rng.standard_normal((12, 10)))
+res["ifftn"] = np.fft.ifftn(rng.standard_normal((4, 5, 6)) + 0j)
+res["dot"] = np.dot(G, G)
+res["dotv"] = np.dot(G, b)
+res["mm"] = np.matmul(R.T, R)
+res["ein"] = np.einsum("ij,jk->ik", G, G)
+res["sum"] = np.sum(G, axis=1)
+res["mean"] = np.mean(x)
+res["cs"] = np.cumsum(x)
+res["nrm"] = np.linalg.norm(G)
+res["ch"] = np.polynomial.chebyshev.chebval(rng.uniform(-1, 1, 5), rng.standard_normal(9))
+res["pv"] = np.polynomial.polynomial.polyval(0.7, rng.standard_normal(9))
+res["lg"] = np.polynomial.legendre.legval(0.3, rng.standard_normal(9))
+res["hm"] = np.polynomial.hermite.hermval(0.3, rng.standard_normal(6))
+res["lag"] = np.polynomial.laguerre.lagval(0.3, rng.standard_normal(6))
+res["npv"] = np.polyval(rng.standard_normal(7), 0.9)
+res["cls"] = np.polynomial.Chebyshev(rng.standard_normal(6))(0.2)
+res["u"] = (np.exp(x[:5]), np.log(np.abs(x[:5])), np.sin(x[:5]), np.cos(x[:5]), np.tan(x[:5]), np.arctan2(x[:5], x[5:10]), np.hypot(x[:5], x[5:10]),
+            np.power(np.abs(x[:5]), x[5:10]), np.sqrt(np.abs(x[:5])), np.log10(np.abs(x[:5])), np.log2(np.abs(x[:5])))
 '''
 
 PLANTED_OPS = '''
@@ -1528,6 +1664,8 @@ def selftest(mutate=None):
     r = row("np.fft.fft")
     check("planted: an FFT of 1e8 cos + 1e-4 cos (n 256) reports its normwise error (about 1e-16) and its componentwise error at the small bin (above 1e-8)",
           r is not None and 0 < r["err"] < 1e-13 and r["err_result"] > 1e-8, f"{r and (r['err'], r['err_result'])}")
+    r = row("np.fft.fft2")
+    check("planted: a 16 x 16 fft2 of 1e8 cos + 1e-4 cos is audited (normwise error about 1e-16)", r is not None and r["err"] < 1e-13, f"{r and (r['err'], r['err_result'])}")
     r = row("scipy.fft.rfft")
     check("scipy.fft.rfft is audited", r is not None and r["err"] < 1e-13)
     r = row("np.fft.ifft")
@@ -1569,6 +1707,33 @@ def selftest(mutate=None):
     check("scipy.integrate.quad with its defaults is a tolerance row: epsrel and epsabs 1.49e-8, not explicit", t is not None and t["tol_rel"] == 1.49e-08 and t["tol_abs"] == 1.49e-08 and not t["explicit"])
     t = tolrows.get("scipy.integrate.solve_ivp")
     check("scipy.integrate.solve_ivp with its defaults: rtol 1e-3, atol 1e-6", t is not None and t["tol_rel"] == 1e-3 and t["tol_abs"] == 1e-6)
+    # well-conditioned cases: every reference must agree with numpy and scipy to rounding, which tests the references (signs, scales, orderings)
+    reset_rows = list(ROWS)
+    ROWS.clear()
+    ENABLED.clear()
+    ENABLED.update(set(FAMILIES) - ({mutate} if mutate else set()))
+    install()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            exec(compile(WELL, "well.py", "exec"), {})
+    finally:
+        restore()
+    well = [r for r in ROWS if r["where"].startswith("well.py")]
+    seen = {r["func"] for r in well}
+    want = ["np.linalg.eigh", "scipy.linalg.eigh", "np.linalg.eig", "scipy.linalg.eig", "np.linalg.svd", "scipy.linalg.svd", "np.linalg.inv", "scipy.linalg.inv",
+            "np.linalg.det", "scipy.linalg.det", "np.linalg.slogdet", "np.linalg.qr", "scipy.linalg.qr", "np.linalg.cholesky", "scipy.linalg.cholesky",
+            "np.linalg.solve", "np.linalg.lstsq", "scipy.linalg.solve", "scipy.linalg.lstsq", "scipy.linalg.lu_solve", "np.fft.fft", "np.fft.ifft", "np.fft.rfft",
+            "np.fft.irfft", "scipy.fft.fft", "np.fft.fft2", "np.fft.ifftn", "np.dot", "np.matmul", "np.einsum", "np.sum", "np.mean", "np.cumsum", "np.linalg.norm",
+            "np.polynomial.chebval", "np.polynomial.polynomial.polyval", "np.polynomial.legval", "np.polynomial.hermval",
+            "np.polynomial.lagval", "np.polyval", "np.exp", "np.log", "np.sin", "np.cos", "np.tan", "np.arctan2", "np.hypot", "np.power", "np.sqrt", "np.log10", "np.log2"]
+    missing = [f for f in want if f not in seen]
+    check(f"well-conditioned: every routine of the list has a row at the planted sites ({len(want) - len(missing)} of {len(want)})", not missing, f"missing {missing}")
+    bad = [(r["func"], r["err"], r["where"]) for r in well if r["err"] > 1e-12 and not r["func"].startswith(("np.linalg.eig", "scipy.linalg.eig"))]
+    bad += [(r["func"], r["err"], r["where"]) for r in well if r["func"] in ("np.linalg.eig", "scipy.linalg.eig") and r["err"] > 1e-10]
+    check("well-conditioned: no float64 error above 1e-12 (1e-10 for the eigenvalues of a non-symmetric matrix), so the references agree with numpy and scipy", not bad, f"{bad[:4]}")
+    check("well-conditioned: scipy and numpy variants and the complex cases are audited, not skipped", not [k for k in SKIPPED if "well" in str(k)] and len(well) >= 45, f"{len(well)} rows, skipped {dict(list(SKIPPED.items())[:4])}")
+    ROWS[:0] = reset_rows
     check("the calls the audit does not take are counted, with the reason", sum(SKIPPED.values()) >= 0)
     print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate else ""))
     return 0 if ok else 1
