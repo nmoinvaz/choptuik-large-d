@@ -42,3 +42,33 @@ jobs:
         run: cargo test --release
         env:
           RUSTKERNEL_ISA: avx2
+
+  # hp and hp/modecount_cx pin multidouble and multishoot each, and the resolver rejects the two crates at once when the
+  # pins differ. cargo check only: the release build of hp is too large for a hosted runner, and its debug tests overflow
+  # the default test-thread stack.
+  hp:
+    name: hp ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # --locked also fails a Cargo.lock that its Cargo.toml has outrun; --all-targets type-checks the tests and benches
+      - name: Check hp
+        run: cargo check --locked --all-targets --manifest-path hp/Cargo.toml
+
+      - name: Check modecount_cx
+        working-directory: hp/modecount_cx
+        run: cargo check --locked
