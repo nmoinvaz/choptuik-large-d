@@ -69,6 +69,19 @@ jobs:
         env:
           LA_REQUIRE_DD: "1"
 
+      # solver/inner_amp/pade_twin_peak.py's selftest (#1167): its barrier runs in double-double, so every runner prints the same bounds to 7 digits, and
+      # one of its checks moves the whitening basis by 1e-16 and must see no change. Each mutation, --mutate=f64data (the barrier's data
+      # rounded to float64) among them, must fail it.
+      - name: pade_twin_peak selftest and its mutations
+        run: |
+          python solver/inner_amp/pade_twin_peak.py --selftest
+          for m in radius noproj dual f64data; do
+            if python solver/inner_amp/pade_twin_peak.py --selftest --mutate=$m > "$RUNNER_TEMP/mut_$m.txt"; then echo "--mutate=$m did not fail"; exit 1; fi
+            tail -n 3 "$RUNNER_TEMP/mut_$m.txt"
+          done
+        env:
+          LA_REQUIRE_DD: "1"
+
       # The commands run from solver/proof of a work copy that `git archive` makes of this commit, below-normal, one BLAS thread.
       - name: Step 5 subset
         run: |
