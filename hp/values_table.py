@@ -13,10 +13,13 @@
 """
 import json
 import os
+import sys
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "solver", "proof"))
+import la  # noqa: E402     double-double least squares (multidouble 6.7.0, requirements-dd.txt) and correctly rounded powers
 
 
 def load(paths):
@@ -32,7 +35,7 @@ def load(paths):
 
 def interp(Dp, yp, D, k, deg):
     i = np.argsort(np.abs(Dp - D))[:k]
-    c = np.polyfit(Dp[i] - D, yp[i], deg)
+    c = la.polyfit(Dp[i] - D, yp[i], deg)
     return c[-1]
 
 
@@ -60,11 +63,11 @@ def main():
         m = D >= lo
         n0 = n[m].min()
         for k in (5, 6, 7):
-            B = np.stack([(n0 / n[m]) ** p for p in range(1, k + 1)], 1)
-            c, *_ = np.linalg.lstsq(B, L[m] - 2, rcond=None)
+            B = np.stack(la.fpow_columns(n0 / n[m], range(1, k + 1)), 1)
+            c = la.lstsq(B, L[m] - 2, cov=False).x
             for Dq in preds:
                 nq = Dq - 2
-                preds[Dq].append(1 / (2 + sum(c[p - 1] * (n0 / nq) ** p for p in range(1, k + 1))))
+                preds[Dq].append(1 / (2 + sum(c[p - 1] * la.fpow(n0 / nq, p) for p in range(1, k + 1))))
     print("gamma extrapolated with lam_inf = 2 fixed (D >= 24 and 30; 5-7 powers of 1/n)")
     for Dq, v in preds.items():
         v = np.array(v)

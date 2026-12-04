@@ -6,10 +6,13 @@ local run T35 part D; the D = 3.70 reference point from data/lowD_dd.jsonl), by 
 """
 import json
 import os
+import sys
 
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "solver", "proof"))
+import la  # noqa: E402     double-double least squares (multidouble 6.7.0, requirements-dd.txt)
 
 
 def main():
@@ -25,7 +28,7 @@ def main():
     for label, data, deg in (("quartic, 3.72-3.80", pts, 4), ("quartic, 3.70-3.80", {**pts, 3.7: ref}, 4),
                              ("quintic, 3.70-3.80", {**pts, 3.7: ref}, 5)):
         D = np.array(sorted(data)); y = np.array([data[d] for d in D])
-        c = np.polyfit(D - 3.75, y, deg)
+        c = la.polyfit(D - 3.75, y, deg)
         roots = [r.real + 3.75 for r in np.roots(np.polyder(c)) if abs(r.imag) < 1e-12 and 3.72 < r.real + 3.75 < 3.78]
         dm = roots[0]; ym = np.polyval(c, dm - 3.75)
         resid = np.abs(y - np.polyval(c, D - 3.75)).max()
