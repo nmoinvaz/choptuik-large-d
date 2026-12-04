@@ -807,8 +807,10 @@ def plan(d):
           f"{np.linalg.svd(S, compute_uv=False)}")
     print(f"   Dg_HH singular values {np.linalg.svd(DHH, compute_uv=False)}; |Dg_oH| max {np.abs(DoH).max():.2e}")
     print(f"   leakage L = Dg_oH Dg_HH^-1, max |entry| {np.abs(L).max():.2e}; tilt C =\n{C}")
-    print(f"   condition of Dg {np.linalg.cond(D):.2e}; of the tilted, block-triangular Dg T: "
-          f"{np.linalg.cond(np.block([[S, DoH], [np.zeros((M - 1, 2)), DHH]])):.2e}")
+    T = np.block([[S, DoH], [np.zeros((M - 1, 2)), DHH]])
+    svmax = lambda A: np.linalg.svd(A, compute_uv=False)[0]    # np.linalg.cond is good to 2 digits at 1e15
+    print(f"   condition of Dg {svmax(D) * svmax(la.inv(D)):.2e}; of the tilted, block-triangular Dg T: "
+          f"{svmax(T) * svmax(la.inv(T)):.2e}")
 
 
 def centre_and_tilt(o, M):

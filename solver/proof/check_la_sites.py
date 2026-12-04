@@ -39,9 +39,9 @@ EXEMPT = {
     # float64 ones are reported. What stays is exact (|x|, a concatenation) or a float64 SVD that is printed to 3-4 digits
     ("certify_M.py", "plan", "np.abs"): "|x| of a float64 array: exact; the largest entry, printed to 3 digits",
     ("certify_M.py", "plan", "np.block"): "the block-triangular matrix, a concatenation: exact",
-    ("certify_M.py", "plan", "np.linalg.cond"): "the condition numbers of Dg and of its tilted block-triangular form, printed to 3 digits",
-    ("certify_M.py", "plan", "np.linalg.svd"): "singular values of S and Dg_HH printed to 4 digits, from float64 matrices that are "
-                                              "well conditioned for it (S 2 x 2, cond 2; Dg_HH to 3e-9 relative)",
+    ("certify_M.py", "plan", "np.linalg.svd"): "singular values printed to 3-4 digits: those of S and Dg_HH, from float64 matrices "
+                                              "that are well conditioned for it (S 2 x 2, cond 2; Dg_HH to 3e-9 relative), and the "
+                                              "largest of Dg, of the tilted Dg T and of their la.py inverses (relative 1e-16)",
     ("certify_M2.py", "diag1"): "prints the radii of Y Dgt(X) of a first-order run; writes no file",
     ("certify_M2_fd.py", "combine", "np.abs"): "|x| of a real float64 array (tonp returns floats), which is exact; the error estimate that d2check reads",
     ("certify_M2_fd.py", "combine", "np.nanmax"): "the largest error estimate, printed to 3 digits: a maximum is exact",
@@ -430,7 +430,8 @@ def selftest():
     src = open(cm, encoding="utf-8").read()
     for what, new, old in (("the leakage L", "la.matmul(DoH, la.inv(DHH))", "DoH @ np.linalg.inv(DHH)"),
                            ("the Schur complement S", "la.inv(la.inv(D)[np.ix_(o, o)])", "Doo - L @ DHo"),
-                           ("the tilt C", "-la.solve(DHH, DHo)", "-np.linalg.solve(DHH, DHo)")):
+                           ("the tilt C", "-la.solve(DHH, DHo)", "-np.linalg.solve(DHH, DHo)"),
+                           ("the condition of Dg", "svmax(D) * svmax(la.inv(D))", "np.linalg.cond(D)")):
         assert src.count(new) == 1, f"{new} is not in certify_M.py once: update this control with the code"
         mutated = dict(files)
         mutated[cm] = ast.parse(src.replace(new, old))
