@@ -637,6 +637,16 @@ M = 5 from these data; Lemma B3.7 covers the disc.
 | M = 3 | Φ ∓ iπ/2; −1.2248 ± 0.1502i (x-independent) | 1.0–1.27 (one probe 0.76) | no stable pole; four unstable ones dropped |
 | M = 5 (K = 70) | not resolved (Padé ring at the circle of convergence, \|a\| ≈ 0.91–1.05); isolated poles near −0.8 | ≲ 0.8 | not resolvable from 70 orders |
 
+**Two records with no command.** The audit lists these two logs as not reproducible, which is expected: each is the
+printed output of an inline computation on the stored series, and its command was not kept. A recomputation from the
+stored `b3_outer_*.json` (`b3_derive.py` in the raw-data repository's `I1158-dh170/notrepro/`) gives all six lines to the
+digits printed, and fails when a coefficient is changed.
+
+| file | what it holds | why no rerun |
+|---|---|---|
+| `b3_ball_radii.log` | largest relative ball radius at the last order, over all series of `b3_outer_m1_lc_K120.json`, `b3_outer_M3_K100.json`, `b3_outer_M5_K70.json` | historical record of an inline computation; no script produces it |
+| `b3_roottest_M3_x1.log` | root test of B0, D1, D3 at x = 1, k = 80, 90, 100, from `b3_outer_M3_K100.json` | historical record of an inline computation; no script produces it |
+
 ## 6. The computer-assisted step: design and pilot
 
 The natural certificate for "no singularity in a neighbourhood of ℝ⁺" has two stages.
