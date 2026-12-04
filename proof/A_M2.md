@@ -169,7 +169,8 @@ the columns of T, Richardson; δ = 10⁻⁸ at M = 1; 10⁻⁹ outer and 10⁻¹
 10⁻²² harmonic 5 at M = 5), differenced in 768-bit arithmetic (in double precision the rounding of Dg̃, whose entries
 reach 10¹⁴, would swamp the inner differences). `python3 certify_M2_fd.py structure M ...`
 (`logs/A_M2_structure_M{M}.log`) gives the largest |Y D²g̃|_{i,jk} at 0 per block (rows: outer, harmonic 3,
-harmonic 5; pairs of coordinates), Y = Dg̃(0)⁻¹. If the enclosures were exact, an outer half-width h needs
+harmonic 5; pairs of coordinates), Y = Dg̃(0)⁻¹ (the inverse of the float64 matrix, formed in arb by `la.py` and rounded
+once, so the log is the same on every platform). If the enclosures were exact, an outer half-width h needs
 |Y D²g̃|_{o,oo} h < 1 and 2|Y D²g̃|_{z,oz} h < 1, and the inner widths need 2|Y D²g̃|_{o,oz} w < 1 and
 |Y D²g̃|_{z,zz} w < 1 and the cross conditions between w₃ and w₅.
 
@@ -329,7 +330,7 @@ ratio of the shift to the floor, while the containment form still passes: only t
 
 **The chart** (`data/A_M2_chart_M5.json`): p̂ and C from `data/A_M_refine_M5_d.json` (the centre of A_M.md §6.3), Γ
 from the finite differences. In the second-order chart the largest |Y D²g̃|_{H,oo} drops from 0.66 (harmonic-3 rows)
-and 0.13 (harmonic-5 rows) to 3.6×10⁻¹⁰ and 3.1×10⁻¹¹ (`logs/A_M2_structure_M5.log`).
+and 0.13 (harmonic-5 rows) to 6.2×10⁻¹⁰ and 4.6×10⁻¹¹ (`logs/A_M2_structure_M5.log`).
 
 **What the structure allows** (§3, numerics; `logs/A_M2_structure_M5.log`). The blocks of |Y D²g̃| reach 1.9×10²²,
 2.3×10²³ and 3.0×10²⁴ in the outer rows for the (z3, z3), (z3, z5) and (z5, z5) pairs, 6.1×10¹⁵, 8.2×10¹⁶ and
