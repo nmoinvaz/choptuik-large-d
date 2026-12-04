@@ -265,6 +265,7 @@ def arc_sup(bb, s, geo):
         ex = gam * a + e + s
         if not ex <= 0:
             raise ValueError(f"arc term X^{a} n^{e}: exponent {float(ex):.3f} > 0 after n^{float(s):.2f}")
+        assert a == int(a), f"arc term: the X exponent {a} is not an integer"
         f = (1 + la.pow_arb(n0, -gam)) ** int(max(a, 0))
         tot = up(tot + c * f * la.pow_arb(n0, ex))
     return tot
