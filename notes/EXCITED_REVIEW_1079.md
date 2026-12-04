@@ -279,7 +279,7 @@ a control that can fail. This run is not part of the covering of record.
 - From macm3's stored backward enclosure B (`--load-B`), rerun here: ρ₆ₐ = 1.365×10⁻² and 1.259×10⁻², and `partial`
   is caught ("G_slow is 9 x 11").
 - `--mutate=coords` (not run before; the wrong mode normalization at ξ_a) gives ρ₆ₐ = 0.2824 and 0.1727, both below
-  1. So this mutation is not caught at the excited zeros. At the fundamental zero's certificate it is caught (1.45,
+  1. So this mutation is not caught at the excited zeros. At the fundamental zero's certificate it is caught (1.058,
   A_M_review.md F8), and at M = 1 it is not (0.12). A_lemmas_M.md §8 lists it as report-only and names what guards the
   normalization: `lemma6_usys_M.py`'s test (c), which does not depend on the centre.
 
