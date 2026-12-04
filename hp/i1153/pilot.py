@@ -4,12 +4,20 @@
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
                      [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
+                     [--D D --Delta0 X]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
+    python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
 
 STATE.npz is a converged state of the x-chart leg (I945-win2/leg/states). The valley's segment [0.01, 0.02] is tilted
 as in tilt_k2.py (the same h, set_tilt, plan and set_segs sequence, planned once from the start state; the other
 segments keep the stored plan), then solved with driver.newton_solve, jac f64 (block storage above M 128), one Newton
 step per call so that every accepted step is checkpointed (a resumed run continues from it).
+
+--D and --Delta0 start the solve at a lower D (#1153 P2): STATE.npz is then a converged state of pilot.py at the D above
+(same M), D is replaced by --D, Delta by --Delta0 (a decimal string, the series' value), and the state's own plan and
+valley angle are reused (planning from a state that is not a solution at its D is not regular at the sonic line, and
+an unsolved start's plan can fail to return; lowD_highM.py's plan_prev). The nodes' unknowns are those of the D above.
+When the solve converges, the converged state's own plan is made and its tilted steps are logged against the steps used.
 
 Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
 (the residual floor); --stall accepted steps that did not bring |F| below --stall_factor of its value before them;
@@ -124,6 +132,19 @@ def git_rev():
     return r.stdout.strip() or None
 
 
+def start_state(zh, zl, meta, D=None, Delta0=None):
+    """the state to start from: D and Delta replaced when given (Delta0 a decimal string, split into its hi and lo words),
+    and for a state saved by this script (its meta holds the valley angle iv) its plan and iv, to be reused"""
+    zh, zl, meta = np.array(zh), np.array(zl), dict(meta)
+    if D is not None:
+        meta["D"] = float(D)
+    if Delta0 is not None:
+        d = Decimal(Delta0)
+        zh[-1], zl[-1] = float(d), float(d - Decimal(float(d)))
+    tilted = "iv" in meta
+    return zh, zl, meta, [list(g) for g in meta["segs"]] if tilted else None, int(meta["iv"]) if tilted else None
+
+
 class Chart:
     """the tilted solver of one state: kernel solver, chart h and h', plan, and the profile of a state"""
 
@@ -137,10 +158,12 @@ class Chart:
         self.kfreeze = None if kfreeze is None else int(kfreeze)
         self.match_node = None if match_node is None else int(match_node)
         segs = [list(g) for g in meta["segs"]]
-        self.b = max(range(len(self.nodes) - 1), key=lambda i: len(segs[i]))
+        self.b = next((i for i in range(len(self.nodes) - 1) if (self.nodes[i], self.nodes[i + 1]) == VALLEY), None)
+        if self.b is None:
+            raise SystemExit(f"nodes {self.nodes} have no segment {list(VALLEY)}")
         self.xa, self.xb = self.nodes[self.b], self.nodes[self.b + 1]
-        if (self.xa, self.xb) != VALLEY:
-            raise SystemExit(f"the densest segment is [{self.xa}, {self.xb}], not the valley's {list(VALLEY)}")
+        if self.b != max(range(len(self.nodes) - 1), key=lambda i: len(segs[i])) and segs_t is None:
+            raise SystemExit(f"the densest segment of an x-chart state is not the valley's {list(VALLEY)}")
         o = 2 * M + 4 * M * self.b
         c_a = np.asarray(zh[o + 3 * M:o + 4 * M]) + np.asarray(zl[o + 3 * M:o + 4 * M])
         self.h, self.hp, self.iv = tilt_chart(c_a, M, self.xa, A, kappa, iv)
@@ -178,8 +201,7 @@ class Chart:
 def solve(a):
     state, outdir = a.state, a.out_dir
     require_raw(os.path.join(outdir, "x"), allow=a.allow_unraw)
-    zh, zl, meta = load(state)
-    zh, zl = np.asarray(zh), np.asarray(zl)
+    zh, zl, meta, segs_t, iv = start_state(*load(state), a.D, a.Delta0)
     M, D = int(meta["M"]), float(meta["D"])
     base = f"{a.tag}{'_nochart' if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
     path = lambda ext: os.path.join(outdir, base + ext)  # noqa: E731
@@ -193,9 +215,9 @@ def solve(a):
         logf.flush()
 
     t0 = time.time()
-    fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate])
+    fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0])
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
-    Fs, rows, segs_t, iv = [], [], None, None
+    Fs, rows = [], []
     if res is not None:
         zh, zl, mc = res
         zh, zl = np.asarray(zh), np.asarray(zl)
@@ -233,6 +255,9 @@ def solve(a):
         rows.append(r0)
         Fs.append(r0["F"])
     reason = None
+    if a.D is not None and not np.isfinite(Fs[0]):
+        reason = "nonfinite start"
+        log("the start's residual is not finite on the reused plan: no Newton step")
     lams = []
     hist = []
     while len(Fs) - 1 < a.it_max and reason is None:
@@ -277,6 +302,11 @@ def solve(a):
         reason = "it_max"
     converged = reason in ("floor", "tol")
     last = rows[-1]
+    own = None
+    if converged and not a.mutate:
+        # the plan is a start-state property; a converged state must not need more steps than the plan it was solved on
+        own = len(ch.s.plan(zh, zl, a.tol_step, a.hmax)[ch.b]) - 1
+        log(f"the converged state's own plan: {own} tilted steps, {last['steps']} used")
     res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, converged=converged,
                reason=reason, Delta=last["Delta"], Delta_str=last["Delta_str"], F=last["F"], steps_taken=len(Fs) - 1,
                steps_tilted=last["steps"], margin_min=min((r["margin_min"] for r in rows if r["margin_min"] is not None),
@@ -286,7 +316,9 @@ def solve(a):
                end_rel=last["end_rel"], F_start=Fs[0], Delta_start=rows[0]["Delta_str"], accept=a.accept,
                floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
                threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
-               rows=len(rows))
+               rows=len(rows), Delta0=a.Delta0, own_plan_steps=own,
+               final={k: last[k] for k in ("margin_min", "margin_xi", "margin_theta_index", "gap_min", "gap_xi", "gap_theta_index",
+                                           "mean_min", "end_rel") if k in last})
     json.dump(res, open(path(".json"), "w"), indent=1)
     save(path(".npz" if converged else "_fail.npz"), zh, zl, dict(meta_c, Delta=float(zh[-1])))
     log(f"{base}: {reason}, converged {converged}, Delta {res['Delta_str']}, |F| {res['F']:.2e}, {res['steps_taken']} "
@@ -344,12 +376,52 @@ def selftest(a):
     return 0 if ok else 1
 
 
+def selftest_reuse(a):
+    """the start at a new D, on a converged tilted state (--selftest_reuse STATE.npz RESULT_DIR; the state is P1's M 320
+    state at D 3.04315 and RESULT_DIR holds its result json). Bars written before the run:
+    - replacing nothing: the start |F| is the stored one (relative 1e-6), the tilted steps and Delta are the stored ones, and
+      the margin is the stored final row's (relative 1e-12): the reused plan and valley angle reproduce the state;
+    - Delta + 1e-6 and D + 1e-4 (each alone) give a finite |F| of at least 1e-12 (the floor is 5e-29): the overrides reach
+      the solver. --mutate=noD or noDelta drops one override, and its check then fails."""
+    res = json.load(open(os.path.join(a.out_dir, "pilot_D3.043150_M320.json")))
+    last = [json.loads(ln) for ln in open(os.path.join(a.out_dir, "pilot_D3.043150_M320.jsonl")) if ln.strip()][-1]
+    zh0, zl0, meta0 = load(a.state)
+    checks = []
+    shift = str(Decimal(res["Delta_str"]) + Decimal("1e-6"))
+    for name, D, Delta0 in (("same", None, None), ("Delta + 1e-6", None, shift), ("D + 1e-4", res["D"] + 1e-4, None)):
+        if (a.mutate == "noD" and D is not None) or (a.mutate == "noDelta" and Delta0 is not None):
+            D, Delta0 = None, None
+        zh, zl, meta, segs_t, iv = start_state(zh0, zl0, meta0, D, Delta0)
+        t0 = time.time()
+        ch = Chart(zh, zl, meta, a.threads, res["A"], res["kappa"], 0, res["tol_step"], res["hmax"], segs_t, iv)
+        F = ch.F(zh, zl)
+        r = ch.profile(zh, zl) if np.isfinite(F) else dict(steps=0, margin_min=None)
+        print(f"{name}: |F| {F:.3e}, {r['steps']} steps ({time.time() - t0:.0f} s)", flush=True)
+        if name == "same":
+            checks += [("same: |F| is the stored", F, res["F"], abs(F - res["F"]) <= 1e-6 * res["F"]),
+                       ("same: tilted steps", r["steps"], res["steps_tilted"], r["steps"] == res["steps_tilted"]),
+                       ("same: Delta", str(dec(zh[-1], zl[-1])), res["Delta_str"], str(dec(zh[-1], zl[-1])) == res["Delta_str"]),
+                       ("same: margin", r["margin_min"], last["margin_min"],
+                        abs(r["margin_min"] - last["margin_min"]) <= 1e-12 * abs(last["margin_min"])),
+                       ("same: iv", ch.iv, meta0["iv"], ch.iv == meta0["iv"])]
+        else:
+            checks.append((f"{name}: |F| finite and above 1e-12", F, ">= 1e-12", bool(np.isfinite(F) and F >= 1e-12)))
+    ok = all(c[3] for c in checks)
+    for name, got, want, good in checks:
+        print(f"{'ok  ' if good else 'FAIL'} {name}: {got} (reference {want})")
+    print("selftest_reuse", "passed" if ok else "FAILED", f"(mutate {a.mutate or 'none'})")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("out_dir", help="the output folder, or with --selftest the reference folder (I1153-mac)")
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule")
+    ap.add_argument("--selftest_reuse", action="store_true")
+    ap.add_argument("--D", type=float, help="the D to solve at, from the converged tilted state of the D above")
+    ap.add_argument("--Delta0", help="Delta at the start, a decimal string")
+    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta")
     ap.add_argument("--threads", type=int, default=10)
     ap.add_argument("--tag", default="pilot")
     ap.add_argument("--it_max", type=int, default=8)
@@ -367,6 +439,10 @@ def main():
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
+    if a.selftest_reuse:
+        if a.mutate not in ("", "noD", "noDelta"):
+            ap.error("--selftest_reuse takes --mutate noD or noDelta")
+        sys.exit(selftest_reuse(a))
     if a.selftest:
         if a.mutate not in ("", "idx", "chart", "rule"):
             ap.error("--selftest takes --mutate idx, chart or rule")
