@@ -54,6 +54,7 @@ import b5_bounds as BB  # noqa: E402
 import b5_formulas as BF  # noqa: E402
 import fixed_point as FP  # noqa: E402
 import lemma6_sector as LS  # noqa: E402
+import la  # noqa: E402
 
 ODD, EVEN = BF.ODD, BF.EVEN
 proj = BF.proj
@@ -241,9 +242,9 @@ def run(ZL="0.0081", Zf="0.004489", ncell=60, box=BOX, verbose=True, scale=None)
             cubic = t2 ** (3 - delta) / (3 - delta)
         else:
             cubic = (t2 ** (3 - delta) - t1 ** (3 - delta)) / (3 - delta)
-        I = I + (cf["gF"] + cf["gP"]) * lin + 2 * cf["gC"] * cf["kP"] * (cf["kC"] * t2).exp() * cubic
-        table.append((float(t2.upper()), float(I.upper()), float((I.exp() - 1).upper())))
-    epsL = I.exp() - 1
+        I = I + (cf["gF"] + cf["gP"]) * lin + 2 * cf["gC"] * cf["kP"] * la.exp(cf["kC"] * t2) * cubic
+        table.append((float(t2.upper()), float(I.upper()), float((la.exp(I) - 1).upper())))
+    epsL = la.exp(I) - 1
     out = dict(ZL=ZL, Zf=Zf, ncell=ncell, box=list(box), rp=RP, k=KW, lemmaS_ok=rep["ok"], lemmaS_lip=float(rep["lip"].upper()),
                flat_Lambda=float(flat["lam"].upper()), flat_ok=flat["ok"], delta=float(delta.upper()),
                mu_lo=float(mu_lo.lower()), mu_hi=float(mu_hi.upper()),

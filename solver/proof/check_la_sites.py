@@ -102,6 +102,10 @@ EXEMPT = {
 }
 
 
+BALL_FNS = ("sin", "cos", "exp", "log")
+GROUP_B = ("b5_bounds.py", "b5_jump.py", "b5_label.py")
+
+
 def _ball(feeds):
     return (f"{feeds}: a transcendental of a ball in a script that is outside the closure of ENTRIES. NOT bit-identical across "
             "platforms (#1164): the enclosure is valid on each, its last digits are not the same (flint_probe.py --tiny)")
@@ -179,10 +183,9 @@ EXEMPT.update({
     ("b5_label.py", "<module>", "from scipy.linalg import expm"): "imports of the double-precision control numeric_label_variation",
 })
 # stored certificate output from a script that no ENTRY runs
-_funcs("b5_bounds.py", _ball("b5_bounds_k0.3_Z0.0085.json (B5(1))"),
-       {"make_cells": [".cos", ".sin"], "assemble": [".sin"], "run": [".exp", ".sin", "ball ** x"]})
-_funcs("b5_jump.py", _ball("b5_jump*.json (B5(2))"), {"main": [".cos", ".exp", ".log"]})
-_funcs("b5_label.py", _ball("b5_label.json"), {"run": [".exp"]})
+# .sin, .cos, .exp and .log of a ball in these scripts are routed through la.py (#1164); what is exempt is what la.py has no
+# replacement for
+_funcs("b5_bounds.py", _ball("b5_bounds_k0.3_Z0.0085.json (B5(1))"), {"run": ["ball ** x"]})
 _funcs("b7_adjoint.py", _ball("b7_box_point.json, b7_adjoint_point.json (step 5)"), {"start_data_c": [".cos", ".sin"]})
 _funcs("b7_ift.py", _ball("b7_ift.json (step 5)"), {"ell_bound": [".exp", ".log"], "main": [".exp"]})
 _funcs("b8_bounds.py", _ball("the B8 constants"), {"__init__": [".asin", ".exp", ".log", ".sin"], "kernel_consts": [".exp"]})
@@ -687,6 +690,34 @@ def selftest():
             mutated[path] = ast.parse(src.replace(new, old))
             check(f"control: {old.split('(')[0]}... put back in place of {what} in {fname} {func} is reported",
                   any(b[0] == fname and b[2] == func for b in classify(scan(mutated))[0]))
+    # the sin, cos, exp and log of a ball in the stored-output scripts, routed through la.py (#1164): each call, put back one at a
+    # time as the ball method, is reported (found by scanning for `la.<fn>(x)`, so a call routed later is controlled too)
+    class PutBack(ast.NodeTransformer):
+        def __init__(self, nth):
+            self.nth, self.i = nth, -1
+
+        def visit_Call(self, node):
+            self.generic_visit(node)
+            f = node.func
+            if (isinstance(f, ast.Attribute) and isinstance(f.value, ast.Name) and f.value.id == "la" and f.attr in BALL_FNS
+                    and len(node.args) == 1 and not node.keywords):
+                self.i += 1
+                if self.i == self.nth:
+                    return ast.copy_location(ast.Call(ast.Attribute(node.args[0], f.attr, ast.Load()), [], []), node)
+            return node
+    for fname in GROUP_B:
+        path = os.path.join(HERE, fname)
+        tree = ast.parse(open(path, encoding="utf-8").read())
+        counter = PutBack(-1)
+        counter.visit(ast.parse(ast.unparse(tree)))
+        n = counter.i + 1
+        silent = []
+        for nth in range(n):
+            mutated = PutBack(nth).visit(ast.parse(ast.unparse(tree)))
+            if not any(b[3] in {"." + fn for fn in BALL_FNS} for b in classify(scan({path: ast.fix_missing_locations(mutated)}))[0]):
+                silent.append(nth)
+        check(f"control: each of the {n} la.sin/cos/exp/log calls of {fname}, put back as the ball method, is reported"
+              + (f" (silent: {silent})" if silent else ""), n > 0 and not silent)
     # discovery (#1158): a float64 inverse in a file that no list names is found wherever the file is
     on_disk = {os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}
     check("every *.py under solver/proof is scanned, except la.py and detla.py", on_disk - set(files) == {os.path.join(HERE, n) for n in SKIP_FILES})

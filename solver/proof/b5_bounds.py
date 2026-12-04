@@ -196,7 +196,7 @@ def make_cells(Z, alpha, n_r=6, d_theta=0.08, c0=0.12):
             t1, t2 = arb(alpha) * j / nth, arb(alpha) * (j + 1) / nth
             tm, tr = (t1 + t2) / 2, (t2 - t1) / 2
             tb = arb(tm.mid(), (tr + tm.rad() + tr.rad()).upper())
-            z = acb(rb * tb.cos(), rb * tb.sin())
+            z = acb(rb * la.cos(tb), rb * la.sin(tb))
             cells.append((z, r1, r2))
     return cells
 
@@ -391,7 +391,7 @@ def assemble(J, ell, Z, kappa, eps0, vt_lip):
     n = len(COMPS)
     idx = {c: i for i, c in enumerate(COMPS)}
     L = [[arb(0)] * n for _ in range(n)]
-    sk = arb(kappa).sin()
+    sk = la.sin(arb(kappa))
     a = sk / 2
     Za = arb(Z)
     f1 = 1 / (a - sk * Za)              # fast kernel, integrand |t|^-1: |z| / (a - sin k Z)
@@ -450,12 +450,12 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
     alpha = arb.pi() / 2 + arb(kappa)
     rep = inner_rep(rp, k, box[0], box[1])
     Rp = arb(rp) ** 2
-    cover = Rp * (arb.pi() / 4 - arb(kappa)).sin()
+    cover = Rp * la.sin(arb.pi() / 4 - arb(kappa))
     dom_ok = bool(arb(Z) <= cover) and kappa <= 0.385
     dp = derived_polys(rep)
     ctx.prec = PREC
-    eps0 = arb(-n0exp).exp()
-    t0 = arb(-2 * gamma * n0exp).exp()
+    eps0 = la.exp(arb(-n0exp))
+    t0 = la.exp(arb(-2 * gamma * n0exp))
     o = acb_ops(rep["w"])
     cells = make_cells(Z, alpha)
     wpad = rhoW * (eps0 if eps0 > t0 else t0)          # |W_j|/m_j <= rho eps/w_j; w_j >= 1 after normalization
@@ -476,7 +476,7 @@ def run(kappa=0.3, Z=0.008, rp="0.14", k=12, box=("1e-9", "1e-6"), n0exp=100, ga
     L, idx = assemble(J, ell, Z, kappa, eps0, vt_lip)
     w = perron(L)
     lam = weighted(L, w)
-    sk = arb(kappa).sin()
+    sk = la.sin(arb(kappa))
     a = sk / 2
     # forcing (weighted): Phi row R_phi/(a - sin k Z), C row R_C Z, vt row 2 TF
     Fj = {}
