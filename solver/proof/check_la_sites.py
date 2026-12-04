@@ -311,8 +311,12 @@ _pow("a ball to an int power: the exponent is a series degree, an order or a cou
          "fixed_point.py": ["__add__", "eta_bounds", "intbound", "start_values", "tail_maj"], "fixed_point_M.py": ["eta_bounds"],
          "lemma6_jump.py": ["main"], "lemma6_jump_M.py": ["main"], "lemma6_sector.py": ["intbound_strict"],
          "lemma6_sweep.py": ["start_box"], "lemma6b1_cover_M.py": ["ebs", "start_box"],
-         "lemma6b1_disc.py": ["certify"], "lemma6b1_disc_M.py": ["certify"], "residual_poly.py": ["<module>"],
+         "lemma6b1_disc.py": ["certify"], "lemma6b1_disc_M.py": ["certify"],
          "validated_int.py": ["step"]})
+_pow("a power with a range index as its exponent (k in range(4, 25) with m in range(k + 1); k in range(nu, K + 1, 2)) in a printing "
+     "script that no ENTRY runs, where the same name is also a comprehension variable over data (a printed row, a key split into "
+     "ints), so the int prover reads the name as bound twice", {
+         "entire_cert_omega_probe.py": ["q4"], "tail_harmonics.py": ["<module>"]})
 _pow("a ball to an int power in a script that no ENTRY runs and that writes no certificate output (FPMB, a second implementation "
      "by design): the exponent is a loop index, an order or a count; read, not run", {
          "fixed_point_M_b.py": ["_forcing", "absup", "fast_norm", "kernel_check", "slow_norm"]})
@@ -470,8 +474,20 @@ def float_evident(node):
 def int_prover(scope):
     """a function e -> bool that is true for an expression that is a Python int by syntax: an int literal, `int(...)`, `len(...)`,
     `x.shape[i]`, arithmetic of those, and a name that `scope` (a function or the module) binds only to such an expression or as the
-    target of a `for` over `range` (or the index of `enumerate`). A parameter is not proved, whatever its name"""
+    target of a `for` over `range` (or the index of `enumerate`). A parameter is not proved, whatever its name, and neither is a name
+    bound by `:=`, `with ... as`, `except ... as`, `import ... as`, a def or a class, or as a loop target over anything else, anywhere
+    in the scope. A nested function, lambda or class is a scope of its own: only its name is bound here. A comprehension is read as
+    part of the scope, so a name that it binds and the scope binds otherwise is bound twice"""
     good, bad = set(), set()
+
+    def names(t):
+        return {n.id for n in ast.walk(t) if isinstance(n, ast.Name)}
+
+    def own(node):
+        for ch in ast.iter_child_nodes(node):
+            yield ch
+            if not isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef)):
+                yield from own(ch)
 
     def is_int(e):
         if isinstance(e, ast.Constant):
@@ -493,14 +509,31 @@ def int_prover(scope):
         return False
 
     for _ in range(3):
-        for nd in ast.walk(scope):
-            if isinstance(nd, (ast.For, ast.comprehension)):
+        for nd in own(scope):
+            if isinstance(nd, (ast.For, ast.AsyncFor, ast.comprehension)):
                 it, tg = nd.iter, nd.target
-                if isinstance(it, ast.Call) and isinstance(it.func, ast.Name):
-                    if it.func.id == "range" and isinstance(tg, ast.Name):
-                        good.add(tg.id)
-                    elif it.func.id == "enumerate" and isinstance(tg, ast.Tuple) and isinstance(tg.elts[0], ast.Name):
-                        good.add(tg.elts[0].id)
+                fn = it.func.id if isinstance(it, ast.Call) and isinstance(it.func, ast.Name) else None
+                if fn == "range" and isinstance(tg, ast.Name):
+                    good.add(tg.id)
+                elif fn == "enumerate" and isinstance(tg, ast.Tuple) and isinstance(tg.elts[0], ast.Name):
+                    good.add(tg.elts[0].id)
+                    bad.update(*map(names, tg.elts[1:]))
+                else:
+                    bad.update(names(tg))
+            elif isinstance(nd, ast.arguments):
+                bad.update(a.arg for a in nd.posonlyargs + nd.args + nd.kwonlyargs + [nd.vararg, nd.kwarg] if a)
+            elif isinstance(nd, ast.NamedExpr):
+                bad.add(nd.target.id)
+            elif isinstance(nd, ast.withitem) and nd.optional_vars is not None:
+                bad.update(names(nd.optional_vars))
+            elif isinstance(nd, ast.ExceptHandler) and nd.name:
+                bad.add(nd.name)
+            elif isinstance(nd, (ast.Import, ast.ImportFrom)):
+                bad.update((a.asname or a.name).split(".")[0] for a in nd.names)
+            elif isinstance(nd, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                bad.add(nd.name)
+            elif isinstance(nd, (ast.Global, ast.Nonlocal)):
+                bad.update(nd.names)
             elif isinstance(nd, ast.Assign):
                 for t in nd.targets:
                     for n in (ast.walk(t) if not isinstance(t, ast.Name) else [t]):
@@ -568,7 +601,7 @@ def sites(tree):
         for ch in ast.iter_child_nodes(node):
             isfn = isinstance(ch, (ast.FunctionDef, ast.AsyncFunctionDef))
             f = ch.name if isfn else func
-            sc = ch if isfn else scope
+            sc = ch if isfn or isinstance(ch, ast.Lambda) else scope
             kind, descend = None, True
             if isinstance(ch, ast.Attribute) and isinstance(ch.ctx, ast.Load):
                 c = chain(ch)
@@ -698,6 +731,15 @@ PLANTS = [
     ("12 an exponent not proved int", "x ** y with y read from a dict", "def f(x, d):\n    return x ** d['y']\n"),
     ("12 an exponent not proved int", "x **= j, j a parameter", "def f(x, j):\n    x **= j\n"),
     ("12 an exponent not proved int", "2.0 ** (k / 8)", "def f():\n    return [2.0 ** (k / 8) for k in range(9)]\n"),
+    ("13 a name the int prover must not trust", "n = 2, then (n := y)", "def f(x, y):\n    n = 2\n    (n := y)\n    return x ** n\n"),
+    ("13 a name the int prover must not trust", "n = 2, then with c as n",
+     "def f(x, c):\n    n = 2\n    with c as n:\n        pass\n    return x ** n\n"),
+    ("13 a name the int prover must not trust", "a parameter k shadowed by a comprehension over range",
+     "def f(x, k):\n    [k for k in range(3)]\n    return x ** k\n"),
+    ("13 a name the int prover must not trust", "for k in range, then for k in a list of balls",
+     "def f(x, ball):\n    for k in range(3):\n        pass\n    for k in [ball]:\n        pass\n    return x ** k\n"),
+    ("13 a name the int prover must not trust", "a parameter k of the outer function, a range loop in a nested one",
+     "def f(x, k):\n    def g():\n        for k in range(3):\n            pass\n    return x ** k\n"),
 ]
 # what must not be reported: the replacements, exact operations, constants, and the documented limit
 NOT_PLANTS = [
