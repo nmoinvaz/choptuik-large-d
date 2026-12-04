@@ -254,7 +254,7 @@
    "backward along the real axis 0.2 -> 0.067: 389 steps, 0 s; final state radius 9.07e-08; max radius of B 1.07e-03",
    "G_slow is 9 x 11: not square, beta is not determined by the slow data; lemma 6a NOT established   [MUTATION partial: failure expected]"
   ],
-  "sec": 3.2
+  "sec": 3.9
  },
  {
   "name": "jump_swap_M3",
@@ -268,7 +268,7 @@
    "start box at xi1 = 0.2 (y+ and sigma(y+)): radius 3.50e-01",
    "backward integration failed (step size underflow at t = 0.06811416894197464; last rejection: no a priori enclosure (h too large)): lemma 6a NOT established   [MUTATION swap: failure expected]"
   ],
-  "sec": 216.3
+  "sec": 239.0
  },
  {
   "name": "jump_coords_M3",
@@ -282,6 +282,6 @@
    "|H| = |G_fast G_slow^-1| entries <= 2.33e+01; G_slow^-1 entries <= 1.13e+00",
    "rho_6a = 8.711e-01 < 1: True  => all J_D,mu(0.2) = 0 implies psi = 0 (whole jump): True   [MUTATION coords]   [PILOT: not rigorous]"
   ],
-  "sec": 3.2
+  "sec": 3.8
  }
 ]
