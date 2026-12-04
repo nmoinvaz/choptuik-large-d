@@ -41,9 +41,13 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+import la                                                              # noqa: E402     correctly rounded log and pow, double-double fits
 import pade_farend as F                                                # noqa: E402
 
 pg, pp = F.pg, F.pp
+FLOAT_FIT = False                   # True: err_model through numpy's log10, polyfit and the libm pow (the control of pade_twin_peak's selftest)
+LN10 = 2.302585092994046            # the double nearest to ln 10
 NMAX = 31                           # sigma_0..sigma_30
 pg.KM = NMAX                        # plants keep sigma_0..sigma_31; their fit to sigma_0..sigma_12 is unchanged
 N_MEAS = 23                         # measured errors: sigma_0..sigma_22
@@ -117,14 +121,19 @@ def err_model(wf, mut=None):
     if mut == "errtail":
         rel[20] *= 3
     ks = np.arange(TAIL[0], TAIL[1] + 1)
-    y = np.log10(np.array(rel[TAIL[0]:TAIL[1] + 1]))
-    b, a = np.polyfit(ks, y, 1)
+    # numpy's log10 and the libm pow differ between platforms in the last bit, and np.polyfit (LAPACK) in the digits that the fit's cond amplifies,
+    # and the extrapolated errors weight every twin's fit: la.flog, la.polyfit (double-double) and la.fpow give the same bits on every machine (#1167)
+    log10 = (lambda v: float(np.log10(v))) if FLOAT_FIT else (lambda v: la.flog(float(v)) / LN10)
+    polyfit = np.polyfit if FLOAT_FIT else la.polyfit
+    pow10 = (lambda e: float(10 ** e)) if FLOAT_FIT else (lambda e: la.fpow(10.0, float(e)))
+    y = np.array([log10(r) for r in rel[TAIL[0]:TAIL[1] + 1]])
+    b, a = polyfit(ks, y, 1)
     resid = float(np.max(np.abs(y - (a + b * ks))))
-    out = [max(r, FLOOR) for r in rel] + [float(10 ** (a + b * k)) for k in range(N_MEAS, NMAX)]
-    q = np.polyfit(ks, y, 2)        # context: the tail's slope falls with k; a quadratic continues that
+    out = [max(r, FLOOR) for r in rel] + [pow10(a + b * k) for k in range(N_MEAS, NMAX)]
+    q = polyfit(ks, y, 2)           # context: the tail's slope falls with k; a quadratic continues that
     return out, {"slope_dex": float(b), "intercept": float(a), "tail_resid_dex": resid,
                  "rel_22": rel[22], "rel_30": out[NMAX - 1],
-                 "linear_over_quadratic_30": float(10 ** (a + b * (NMAX - 1) - np.polyval(q, NMAX - 1)))}
+                 "linear_over_quadratic_30": pow10(a + b * (NMAX - 1) - np.polyval(q, NMAX - 1))}
 
 
 # ---------------------------------------------------------------- exact chord moments

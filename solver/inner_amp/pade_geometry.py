@@ -44,6 +44,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+import la                                                              # noqa: E402     double-double solves (multidouble 6.7.0)
 import planted_plants as pp                                            # noqa: E402
 import sigma_load as sl                                                # noqa: E402
 
@@ -147,7 +149,10 @@ class Plant:
         A = np.array([[complex(cols[m][k] / abs(sig_real[k])) for m in range(M)] for k in range(K + 1)])
         b = np.array([complex(sig_real[k] / abs(sig_real[k])) for k in range(K + 1)])
         Ar = np.block([[A.real, -A.imag], [A.imag, A.real]])
-        sol, *_ = np.linalg.lstsq(Ar, np.concatenate([b.real, b.imag]), rcond=None)
+        br = np.concatenate([b.real, b.imag])
+        # the 2(K + 1) x 2M real system has cond about 2e4, and numpy's lstsq (LAPACK) is off by up to 1.4e-12 in x, in digits that differ between
+        # platforms (and the plant's sigma_k, k <= 30, feed every twin bound): double-double, the same bits on every machine (#1167)
+        sol = (np.linalg.lstsq(Ar, br, rcond=None)[0] if FLOAT_FIT else la.lstsq(Ar, br, cov=False).x)
         self.c = [mp.mpc(complex(z)) for z in sol[:M] + 1j * sol[M:]]
         sig = self.sigma(M)
         return [float(abs(sig[k] - sig_real[k]) / abs(sig_real[k])) for k in range(K + 1)]
@@ -241,6 +246,7 @@ def noisy(sig, seed, eps=NOISE_REL):
 
 
 NOISE_MODE = "frozen"               # post-freeze option --noise=measured: the per-order plateau errors
+FLOAT_FIT = False                   # True: Plant.fit through numpy's lstsq (the control of pade_twin_peak's selftest, #1167)
 
 
 def noise_eps(wf):
