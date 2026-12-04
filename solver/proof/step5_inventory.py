@@ -228,7 +228,7 @@ step(2, "jump_M3", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.js
 step(2, "jump_M3_partial", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=lemmas_M_runs/lemma6a_M3_cert_B.json --mutate=partial",
      after=["jump_M3"], est=2, doc=J3 + " (exit 0: caught)")
 step(2, "jump_M3_coords", "{PY} lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=lemmas_M_runs/lemma6a_M3_cert_B.json --mutate=coords",
-     exp=2, after=["jump_M3"], est=2, doc=J3 + " (exit 2, rho_6a 1.45)")
+     exp=2, after=["jump_M3"], est=2, doc=J3 + " (exit 2, rho_6a 1.058)")
 
 C3 = f"--M=3 --h=1.1e-9 --tag=_cert --x={P3}"
 CV3 = "proof/A_lemmas_M.md section 10; I1155-dh370/run_6b1_M3.sh and run_6b1_rows.sh"

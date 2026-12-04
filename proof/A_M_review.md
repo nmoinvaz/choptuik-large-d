@@ -222,6 +222,7 @@ reusing the saved backward enclosure (`--load-B`; logs `lemma6a_M3_cert_{partial
 - The reloaded B is wider than the original (largest radius 9.05×10⁻³ against 1.99×10⁻³). `--save-B` writes
   `str(80, radius=True)` without `more=True`, so arb prints only the digits it can certify and moves the rest into the
   radius. It is still an enclosure, and it is used only by these post-processing mutations (cosmetic).
+  With B stored exactly (`7a36683a`) the same two runs give ρ₆ₐ = 1.058 (`coords`) and 4.121×10⁻² (clean).
 
 **The assembly** (A_lemmas_M.md §6) holds together.
 
@@ -384,8 +385,8 @@ each for lemma S and the flat estimate), and the 6b₁ controls (about 5 minutes
 ```
 python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --json=review_a3/lemma6a_M3_cert_rerun.json --save-B=B.json
 python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json --mutate=partial   # exit 0 = caught
-python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json --mutate=coords    # rho_6a 1.45, exit 2
-python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json                    # rho_6a 0.0785, exit 0
+python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json --mutate=coords    # rho_6a 1.058, exit 2
+python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json                    # rho_6a 0.04121, exit 0
 P=2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,0.14441947847010155933389143095194965903793037966287,0.011087425888116783540971263261694760868044985018780
 python3 lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --tag=_cert --x=$P                 # PASS, exit 0
 python3 lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --tag=_cert --x=$P --drop=5,6      # FAIL, exit 3
