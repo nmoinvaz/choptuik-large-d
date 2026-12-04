@@ -1179,7 +1179,9 @@ bit for bit. The 4.1×10⁻¹⁰ is the rounding of the design itself (powers of
 which `la.lstsq` takes as given; it moves the higher coefficients more. `python3 ../final_fit_exact.py --formula`
 prints it for `formula.py`'s degree 10 fit of Δ in 1/D, whose c₁₀ differs from the exact fit of the same inputs by
 5×10⁻⁶ (`la.lstsq`) and 9×10⁻⁶ (float64) relative, and c₀ by 6×10⁻¹¹ and 5×10⁻¹¹. The float64 figures are those of one
-platform: another BLAS gives other last digits, within the margins above.
+platform: another BLAS gives other last digits, within the margins above. The table of `notes/FORMULA_FORMS.md` now
+prints the evaluation digits with each coefficient's spread beside it; the check is
+`cd solver/data && python3 ../series_digits.py --check ../../notes/FORMULA_FORMS.md`.
 
 ### The plant
 

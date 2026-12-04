@@ -58,19 +58,29 @@ singularity near D ≈ −9 on the negative axis, which the rational form repres
 −11.0. That singularity limits the series to $`D \gtrsim 10`$ and forbids cutting it short (five terms are off by 4×10⁻³
 at D ≥ 20).
 
-| k | $`c_k`$ (for Δ) | $`g_k`$ (for γ) |
-|---|---|---|
-| 0 | +1.6438931360 | +0.5 (fixed) |
-| 1 | +1.0374964007 × 10¹ | −7.5854191958 × 10⁻¹ |
-| 2 | −2.8355347834 × 10¹ | +8.2843462006 |
-| 3 | +2.3900833130 × 10² | −1.2603029673 × 10² |
-| 4 | −2.2446858552 × 10³ | +1.8446582182 × 10³ |
-| 5 | +2.0424472078 × 10⁴ | −2.5165496284 × 10⁴ |
-| 6 | −1.6230686158 × 10⁵ | +2.8434887038 × 10⁵ |
-| 7 | +1.0037347608 × 10⁶ | −2.4157799331 × 10⁶ |
-| 8 | −4.4127962953 × 10⁶ | +1.4042658549 × 10⁷ |
-| 9 | +1.2046388629 × 10⁷ | −4.9128734266 × 10⁷ |
-| 10 | −1.5266460427 × 10⁷ | +7.7494021741 × 10⁷ |
+| k | $`c_k`$ (for Δ) | spread | $`g_k`$ (for γ) | spread |
+|---|---|---|---|---|
+| 0 | +1.6438931360 | 7.0 × 10⁻¹⁰ | +0.5 (fixed) | – |
+| 1 | +1.0374963996 × 10¹ | 1.1 × 10⁻⁷ | −7.585419196 × 10⁻¹ | 4.4 × 10⁻¹¹ |
+| 2 | −2.835534696 × 10¹ | 8.3 × 10⁻⁶ | +8.284346201 | 7.2 × 10⁻⁹ |
+| 3 | +2.390082907 × 10² | 3.5 × 10⁻⁴ | −1.2603029677 × 10² | 5.1 × 10⁻⁷ |
+| 4 | −2.244684632 × 10³ | 9.7 × 10⁻³ | +1.8446582199 × 10³ | 2.1 × 10⁻⁵ |
+| 5 | +2.042444716 × 10⁴ | 1.8 × 10⁻¹ | −2.5165496327 × 10⁴ | 5.3 × 10⁻⁴ |
+| 6 | −1.623065140 × 10⁵ | 2.4 | +2.8434887109 × 10⁵ | 8.9 × 10⁻³ |
+| 7 | +1.003731479 × 10⁶ | 2.1 × 10¹ | −2.415779941 × 10⁶ | 9.8 × 10⁻² |
+| 8 | −4.41277623 × 10⁶ | 1.2 × 10² | +1.404265860 × 10⁷ | 6.9 × 10⁻¹ |
+| 9 | +1.2046317 × 10⁷ | 4.1 × 10² | −4.91287345 × 10⁷ | 2.8 |
+| 10 | −1.526635 × 10⁷ | 6.3 × 10² | +7.7494022 × 10⁷ | 4.9 |
+
+The printed values are the exact minimizer of the weighted least squares on the float64 inputs, each rounded to the unit
+of its last digit, so that the printed series differs from the exact one by at most 1.45×10⁻⁹ (Δ) and 2.30×10⁻¹⁰ (γ) for
+every D ≥ 10: a bound, by the triangle inequality, below a tenth of the fit's error quoted above. The measured
+difference on the 61 fit points and a grid of 203 points on 10 ≤ D ≤ 30.2 is 3.5×10⁻¹⁰ (Δ) and 7.5×10⁻¹¹ (γ), a
+cross-check of the bound. The spread is an estimator, not a bound, of how well that coefficient alone is determined (the
+range of 20 exact fits, seeds 0 to 19, whose weighted design $`(A w, y w)`$ has every entry moved by one ulp with a
+random sign; its second digit changes with the draws), and the printed digits go past it because the coefficients are
+correlated. `cd solver/data && python3 ../formula.py` prints the table, the bound and the measured error, and
+`python3 ../series_digits.py --check ../../notes/FORMULA_FORMS.md` checks the table against them.
 
 </details>
 
