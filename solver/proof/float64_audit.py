@@ -913,7 +913,7 @@ def audit_sp_solve(func, name, a, k, out, where, via, s):
     e = fit_audit.rel(x, ref)
     nz = np.abs(ref) > 0
     ec = float((np.abs(x - ref)[nz] / np.abs(ref)[nz]).max()) if nz.any() else 0.0
-    rec(func, where, via, tuple(A.shape), float(cond), e, ec)
+    rec(func, where, via, tuple(A.shape), float(cond), e, ec, **(fit_extras(A2, x, ref) if x.ndim == 1 and not cx else {}))
 
 
 # ------------------------------------------------------------ products and reductions
@@ -1024,6 +1024,25 @@ def audit_sum(func, name, a, k, out, where, via, s):
 
 
 # ------------------------------------------------------------ numpy's lstsq, solve, polyfit (as fit_audit.py, here under the same log and rows)
+def fit_extras(A, x, ref):
+    """what a solution vector's error means for the quantities built from it: err_fitted = max |A (x - ref)| / max |A ref| (the error of the fitted values,
+    exact rational arithmetic: a least-squares fit whose coefficients are garbage at cond 1e16 can still fit), err_first and err_last = the relative errors of
+    the first and the last component (numpy.polyfit returns the highest power first, so the constant is the last)"""
+    A = np.asarray(A, dtype=float)
+    x, ref = np.asarray(x).ravel(), np.asarray(ref).ravel()
+    if np.iscomplexobj(x) or np.iscomplexobj(ref) or A.ndim != 2 or A.shape[1] != len(x) or len(x) != len(ref) or A.size > 200000:
+        return {}
+    d = [Fraction(float(p)) - Fraction(float(q)) for p, q in zip(x, ref)]
+    rf = [Fraction(float(q)) for q in ref]
+    num = den = Fraction(0)
+    for row in A.tolist():
+        fr = [Fraction(v) for v in row]
+        num = max(num, abs(sum((u * w for u, w in zip(fr, d)), Fraction(0))))
+        den = max(den, abs(sum((u * w for u, w in zip(fr, rf)), Fraction(0))))
+    rel = lambda i: float(abs(d[i]) / abs(rf[i])) if rf[i] != 0 else (0.0 if d[i] == 0 else float("inf"))
+    return dict(err_fitted=float(num / den) if den else 0.0, err_first=rel(0), err_last=rel(len(x) - 1))
+
+
 def audit_np_lstsq(func, a, k, out, where, via, s):
     A, b = np.asarray(a[0]), np.asarray(a[1] if len(a) > 1 else k["b"])
     rc = k.get("rcond", a[2] if len(a) > 2 else "warn")
@@ -1038,7 +1057,8 @@ def audit_np_lstsq(func, a, k, out, where, via, s):
     ref = f.x[:A.shape[1]] + 1j * f.x[A.shape[1]:2 * A.shape[1]] if cx else f.x
     x = np.asarray(out[0])
     nz = np.abs(ref) > 0
-    rec(func, where, via, tuple(A.shape), float(f.cond), fit_audit.rel(x, ref), float((np.abs(x - ref)[nz] / np.abs(ref)[nz]).max()) if nz.any() else 0.0)
+    rec(func, where, via, tuple(A.shape), float(f.cond), fit_audit.rel(x, ref), float((np.abs(x - ref)[nz] / np.abs(ref)[nz]).max()) if nz.any() else 0.0,
+        **fit_extras(A2, x if not cx else np.concatenate([x.real, x.imag]), f.x))
 
 
 def audit_np_solve(func, a, k, out, where, via, s):
@@ -1053,7 +1073,8 @@ def audit_np_solve(func, a, k, out, where, via, s):
         ref = ref[:n] + 1j * ref[n:2 * n]
     x = np.asarray(out)
     nz = np.abs(ref) > 0
-    rec(func, where, via, tuple(A.shape), float(la.cond1(A2)), fit_audit.rel(x, ref), float((np.abs(x - ref)[nz] / np.abs(ref)[nz]).max()) if nz.any() else 0.0)
+    rec(func, where, via, tuple(A.shape), float(la.cond1(A2)), fit_audit.rel(x, ref), float((np.abs(x - ref)[nz] / np.abs(ref)[nz]).max()) if nz.any() else 0.0,
+        **(fit_extras(A2, x, ref) if x.ndim == 1 and not cx else {}))
 
 
 def audit_polyfit(func, a, k, out, where, via, s):
@@ -1073,7 +1094,8 @@ def audit_polyfit(func, a, k, out, where, via, s):
     f = la.lstsq(lhs, rhs, cov=False, rtol=float("inf"))
     c = np.asarray(out)
     nz = np.abs(f.x) > 0
-    rec(func, where, via, lhs.shape, float(f.cond), fit_audit.rel(c, f.x), float((np.abs(c - f.x)[nz] / np.abs(f.x)[nz]).max()) if nz.any() else 0.0)
+    rec(func, where, via, lhs.shape, float(f.cond), fit_audit.rel(c, f.x), float((np.abs(c - f.x)[nz] / np.abs(f.x)[nz]).max()) if nz.any() else 0.0,
+        **(fit_extras(lhs, c, f.x) if c.ndim == 1 else {}))
 
 
 def audit_einsum(func, a, k, out, where, via, s):
@@ -1693,6 +1715,9 @@ def selftest(mutate=None):
     check(f"every wrapped call returns numpy's own bits ({len(same)} outputs)", all(same))
     r = row("np.linalg.lstsq")
     check("planted: a Vandermonde fit 40 x 22 (cond 1e16) shows its float64 error", r is not None and r["cond"] > 1e15 and r["err"] > 1e-3, f"{r and (r['cond'], r['err'])}")
+    r = row("np.linalg.lstsq")
+    check("planted: the same fit's coefficients are wrong at 0.97 but its fitted values are right (err_fitted below 1e-8), and the first and last components' errors are recorded",
+          r is not None and r.get("err_fitted", 1) < 1e-8 and "err_first" in r and "err_last" in r, f"{r and (r.get('err_fitted'), r.get('err_first'), r.get('err_last'))}")
     r = row("np.polyfit")
     check("planted: np.polyfit of degree 3 is audited once at its own site and its error is small", r is not None and r["err"] < 1e-9 and len(by.get("np.polyfit", [])) == 1)
     check("a call made inside numpy (polyfit's lstsq) is not counted: one np.linalg.lstsq row", len(by.get("np.linalg.lstsq", [])) == 1)
