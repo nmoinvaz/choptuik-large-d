@@ -29,7 +29,7 @@ Context. The grid of 200 points leaves room between its points: the minimiser ca
 its polynomial factor can grow near s = 1, where (1-s)^ex hides it. So the same minimisation is repeated on s = j/1000,
 and each twin's peak is also given on s = j/2000. Neither is judged.
 
-    python3 pade_twin_peak.py --selftest [--mutate=radius|noproj|dual]
+    python3 pade_twin_peak.py --selftest [--mutate=radius|noproj|dual|f64data]
     python3 pade_twin_peak.py peak OUTDIR [--mutate=scale] [--allow_unraw]
     python3 pade_twin_peak.py peak_real OUTDIR [--allow_unraw]        (reads OUTDIR/peak_plants.json)
 
@@ -67,6 +67,8 @@ THRESH = (1e-2, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12, 0)
 SCALE_MUT = mp.mpf("0.75")
 MUT_DUAL = None                     # set by selftest(--mutate=dual)
 PLANT_NULL = 0.0                    # the selftest's planted component of lambda along a null direction, relative to |lambda|_1
+TILT_SEED = None                    # the selftest's: the whitening basis T's entries moved by 1e-16 relative (another platform's SVD)
+MUT_DATA = None                     # set by selftest(--mutate=f64data): the barrier's data G T, H T rounded to float64
 FROZEN = {                          # written before the peak and peak_real stages were first run (#672)
     "size": "P = max_j |phi(s_j)| on s_j = j/200, j < 200, of the chord twin with M = 40 terms (pade_twin_size.py's "
             "chord basis and #670's errors, F = 1), minimised exactly subject to chi <= 1; bracket [P_lo, P_hi] from "
@@ -169,10 +171,156 @@ class Reduced:
             self.ridge_log10 = float(lo) if lam != mp.inf else None
 
     def coeffs(self, x):
-        """c = V^H (w0 + E x) at the working precision, x a numpy complex vector"""
+        """c = V^H (w0 + E x) at the working precision, x a list of mp numbers (ipm's)"""
         with mp.workdps(self.dps):
-            w = mp.matrix([self.w0[i] + self.E[i] * mp.mpc(complex(x[i])) for i in range(self.M)])
+            w = mp.matrix([self.w0[i] + self.E[i] * mp.mpc(x[i]) for i in range(self.M)])
             return self.V.H * w
+
+
+class Barrier:
+    """ipm's barrier in double-double (multidouble 6.7.0's elementwise, matrix and LU routines, bitwise the same on every machine):
+    the data, the gradient and Hessian at a point and the damped Newton iteration at a fixed t. Vectors are (hi, lo) pairs of
+    float64 arrays. The data are the exact products G T and H T of the float64 matrices, so the problem is the same whichever
+    float64 bits the platform's SVD gave T (the map x = T xi, not T, defines it)"""
+
+    def __init__(self, a, G, H, R, r0, T):
+        md = self.md = la.multidouble()
+        J, M = G.shape
+        n = H.shape[0]
+        Hpad = np.zeros((n, M), dtype=complex)
+        Hpad[:, :n] = H
+        mm = lambda X, Y: md.dd_matmul(X, np.zeros_like(X), Y, np.zeros_like(Y))
+
+        def cmm(A, B):                    # the complex product A B as (real, imaginary) pairs
+            if MUT_DATA == "f64":         # --mutate=f64data: the product rounded to float64, as ipm's float64 barrier had it
+                C = A @ B
+                return (np.ascontiguousarray(C.real), np.zeros(C.shape)), (np.ascontiguousarray(C.imag), np.zeros(C.shape))
+            Ar, Ai, Br, Bi = (np.ascontiguousarray(w) for w in (A.real, A.imag, B.real, B.imag))
+            return self.sub(mm(Ar, Br), mm(Ai, Bi)), self.add(mm(Ar, Bi), mm(Ai, Br))
+
+        def rows(X, Y):                   # [X, Y] by columns
+            return np.hstack([X[0], Y[0]]), np.hstack([X[1], Y[1]])
+
+        neg = lambda X: (-X[0], -X[1])
+        Gr, Gi = cmm(G, T)
+        Hr, Hi = cmm(Hpad, T)
+        self.Lu, self.Lv, self.Hp, self.Hq = rows(Gr, neg(Gi)), rows(Gi, Gr), rows(Hr, neg(Hi)), rows(Hi, Hr)
+        self.LuT, self.LvT, self.HpT, self.HqT = ((np.ascontiguousarray(X[0].T), np.ascontiguousarray(X[1].T))
+                                                  for X in (self.Lu, self.Lv, self.Hp, self.Hq))
+        pair = lambda x: (np.asarray(x, dtype=float), np.zeros(len(x)))
+        self.au, self.av, self.pu, self.pv = pair(a.real), pair(a.imag), pair(r0.real), pair(r0.imag)
+        R2 = self.mul(pair([R]), pair([R]))
+        self.R2 = (np.full(n, R2[0][0]), np.full(n, R2[1][0]))
+        self.J, self.n, self.r, self.N = J, n, T.shape[1], 2 * T.shape[1] + 1
+
+    # elementwise double-double on pairs of equal shape
+    def _el(self, f, a, b):
+        sh = np.shape(a[0])
+        h, l = f(*(np.ascontiguousarray(w).ravel() for w in (a[0], a[1], b[0], b[1])))
+        return np.asarray(h).reshape(sh), np.asarray(l).reshape(sh)
+
+    def add(self, a, b):
+        return self._el(self.md.add, a, b)
+
+    def sub(self, a, b):
+        return self._el(self.md.sub, a, b)
+
+    def mul(self, a, b):
+        return self._el(self.md.mul, a, b)
+
+    def div(self, a, b):
+        return self._el(self.md.div, a, b)
+
+    def scale(self, a, s):
+        sh = np.shape(a[0])
+        h, l = self.md.dd_scale(np.ascontiguousarray(a[0]).ravel(), np.ascontiguousarray(a[1]).ravel(), float(s))
+        return np.asarray(h).reshape(sh), np.asarray(l).reshape(sh)
+
+    def mv(self, A, v):
+        return self.md.dd_matvec(A[0], A[1], v[0], v[1])
+
+    def mm(self, A, B):
+        return self.md.dd_matmul(A[0], A[1], B[0], B[1])
+
+    def total(self, a):                   # the sum of a pair's entries, as a (hi, lo) of length 1
+        h, l = self.md.dd_dot(a[0], a[1], np.ones_like(a[0]), np.zeros_like(a[0]))
+        return np.array([h]), np.array([l])
+
+    def rowscale(self, w, L):             # diag(w) L
+        c = L[0].shape[1]
+        return self._el(self.md.mul, (np.repeat(w[0], c).reshape(L[0].shape), np.repeat(w[1], c).reshape(L[0].shape)), L)
+
+    def parts(self, z):
+        J, n = self.J, self.n
+        x = (z[0][:-1], z[1][:-1])
+        u, v = self.add(self.au, self.mv(self.Lu, x)), self.add(self.av, self.mv(self.Lv, x))
+        p, q = self.add(self.pu, self.mv(self.Hp, x)), self.add(self.pv, self.mv(self.Hq, x))
+        tau = (z[0][-1:], z[1][-1:])
+        t2 = self.mul(tau, tau)
+        T2 = (np.full(J, t2[0][0]), np.full(J, t2[1][0]))
+        D1 = self.sub(self.sub(T2, self.mul(u, u)), self.mul(v, v))
+        D2 = self.sub(self.sub(self.R2, self.mul(p, p)), self.mul(q, q))
+        return u, v, p, q, D1, D2
+
+    def feasible(self, z):
+        u, v, p, q, D1, D2 = self.parts(z)
+        return z[0][-1] > 0 and bool(np.all(D1[0] > 0)) and bool(np.all(D2[0] > 0))
+
+    def grad_hess(self, z, t):
+        """the barrier's gradient and Hessian at z (t tau - sum log D1 - sum log D2) as pairs, with the point's parts"""
+        J, n, r, N = self.J, self.n, self.r, self.N
+        u, v, p, q, D1, D2 = self.parts(z)
+        one = lambda k: (np.ones(k), np.zeros(k))
+        tau = (np.full(J, z[0][-1]), np.full(J, z[1][-1]))
+        i1, i2 = self.div(one(J), D1), self.div(one(n), D2)
+        s1, s2 = self.mul(i1, i1), self.mul(i2, i2)
+        sc = self.scale
+        g = self.add(self.add(self.mv(self.LuT, sc(self.mul(u, i1), 2)), self.mv(self.LvT, sc(self.mul(v, i1), 2))),
+                     self.add(self.mv(self.HpT, sc(self.mul(p, i2), 2)), self.mv(self.HqT, sc(self.mul(q, i2), 2))))
+        gt = self.sub((np.array([t]), np.zeros(1)), self.total(sc(self.mul(tau, i1), 2)))
+        huu = self.add(sc(i1, 2), sc(self.mul(self.mul(u, u), s1), 4))
+        hvv = self.add(sc(i1, 2), sc(self.mul(self.mul(v, v), s1), 4))
+        huv = sc(self.mul(self.mul(u, v), s1), 4)
+        hpp = self.add(sc(i2, 2), sc(self.mul(self.mul(p, p), s2), 4))
+        hqq = self.add(sc(i2, 2), sc(self.mul(self.mul(q, q), s2), 4))
+        hpq = sc(self.mul(self.mul(p, q), s2), 4)
+        htu = sc(self.mul(self.mul(tau, u), s1), -4)
+        htv = sc(self.mul(self.mul(tau, v), s1), -4)
+        A = self.add(self.add(self.mm(self.LuT, self.add(self.rowscale(huu, self.Lu), self.rowscale(huv, self.Lv))),
+                              self.mm(self.LvT, self.add(self.rowscale(huv, self.Lu), self.rowscale(hvv, self.Lv)))),
+                     self.add(self.mm(self.HpT, self.add(self.rowscale(hpp, self.Hp), self.rowscale(hpq, self.Hq))),
+                              self.mm(self.HqT, self.add(self.rowscale(hpq, self.Hp), self.rowscale(hqq, self.Hq)))))
+        b = self.add(self.mv(self.LuT, htu), self.mv(self.LvT, htv))
+        htt = self.total(self.add(sc(i1, -2), sc(self.mul(self.mul(tau, tau), s1), 4)))
+        Hh, Hl = np.zeros((N, N)), np.zeros((N, N))
+        Hh[:-1, :-1], Hl[:-1, :-1] = A
+        Hh[:-1, -1], Hl[:-1, -1] = b
+        Hh[-1, :-1], Hl[-1, :-1] = b
+        Hh[-1, -1], Hl[-1, -1] = htt[0][0], htt[1][0]
+        return (np.concatenate([g[0], gt[0]]), np.concatenate([g[1], gt[1]])), (Hh, Hl)
+
+    def centre(self, z, t, steps_max=40, dec_tol=1e-24):
+        """damped Newton in double-double (the steps of ipm's float64 loop) from z at the fixed t until the decrement is at most dec_tol:
+        (z, whether it was reached, the steps, the last decrement)"""
+        dec = math.inf
+        for k in range(steps_max):
+            g, Hs = self.grad_hess(z, t)
+            dz = self.md.DDLu(Hs[0], Hs[1]).solve(np.ascontiguousarray(-g[0]), np.ascontiguousarray(-g[1]))
+            dec = max(-float(self.md.dd_dot(g[0], g[1], dz[0], dz[1])[0]), 0.0)
+            if not np.isfinite(dec):
+                return z, False, k, dec
+            if dec <= dec_tol:
+                return z, True, k, dec
+            s = 1.0 if math.sqrt(dec) < 0.25 else 1 / (1 + math.sqrt(dec))
+            while True:
+                zn = self.add(z, self.scale(dz, s))
+                if self.feasible(zn):
+                    break
+                s /= 2
+                if s < 1e-14:
+                    return z, False, k, dec
+            z = zn
+        return z, False, steps_max, dec
 
 
 def ipm(a, G, H, R, r0, tol=TOL_GAP, mu=10.0, log=None):
@@ -181,7 +329,12 @@ def ipm(a, G, H, R, r0, tol=TOL_GAP, mu=10.0, log=None):
     singular value is below 1e-13 of the largest (they move neither the density nor a residual). Then a log-barrier
     method in (Re xi, Im xi, tau): damped Newton steps 1/(1 + sqrt(dec)) for these self-concordant barriers (Boyd and
     Vandenberghe 2004, 9.6), full steps once sqrt(dec) < 1/4, with t x mu per stage until
-    (2J + n)/t <= tol tau. Returns x, tau, lambda (the density duals on the last centring point) and stats"""
+    (2J + n)/t <= tol tau, run entirely in double-double (Barrier): the iterates, the duals lam_j = 2 (u_j + i v_j) / (t D1_j)
+    of every centred stage, tau and the final x agree between machines to about 1e-15 relative, whatever float64 bits the
+    platform's SVD and BLAS give (the Newton iteration stops at a decrement of 1e-24, so another T moves the last digits;
+    in float64 the duals carry D1's cancellation, which was up to 2e-4 in P_lo between machines, #1167). The stage whose
+    centring fails (the Hessian's condition number beyond double-double's reach) ends the run. Returns x (mp numbers), tau,
+    lam of the last three centred stages (mp numbers) and stats"""
     J, M = G.shape
     n = H.shape[0]
     R = float(R)
@@ -190,89 +343,53 @@ def ipm(a, G, H, R, r0, tol=TOL_GAP, mu=10.0, log=None):
     P, sv, Qh = np.linalg.svd(np.vstack([G, Hpad]), full_matrices=False)
     keep = sv > 1e-13 * sv[0]
     T = Qh.conj().T[:, keep] / sv[keep]
-    Gw, Hw = G @ T, Hpad @ T
-    r = Gw.shape[1]
-    Lu, Lv = np.hstack([Gw.real, -Gw.imag]), np.hstack([Gw.imag, Gw.real])
-    Hp, Hq = np.hstack([Hw.real, -Hw.imag]), np.hstack([Hw.imag, Hw.real])
-    au, av, pu, pv = a.real, a.imag, r0.real, r0.imag
-    N = 2 * r + 1
-    z = np.zeros(N)
+    if TILT_SEED is not None:
+        rng = np.random.default_rng(TILT_SEED)
+        T = T * (1 + 1e-16 * (rng.standard_normal(T.shape) + 1j * rng.standard_normal(T.shape)))
+    B = Barrier(a, G, H, R, r0, T)
+    r = T.shape[1]
+    z = np.zeros(2 * r + 1)
     z[-1] = 1.1 * float(np.max(np.abs(a))) + 1e-6
+    zdd = (z, np.zeros_like(z))
     mpar = 2 * J + n
     t = mpar / z[-1]
-
-    def parts(z):
-        x, tau = z[:-1], z[-1]
-        u, v, p, q = au + Lu @ x, av + Lv @ x, pu + Hp @ x, pv + Hq @ x
-        return u, v, p, q, tau * tau - u * u - v * v, R * R - p * p - q * q
-
-    def feasible(z):
-        u, v, p, q, D1, D2 = parts(z)
-        return z[-1] > 0 and np.min(D1) > 0 and np.min(D2) > 0
-
-    def duals(z, t):
-        u, v, p, q, D1, D2 = parts(z)
-        return 2 * (u + 1j * v) / (t * D1)
-
-    stages = newton = 0
-    stalled = False
-    snaps = []                      # the duals of every stage whose centring converged
+    stages = steps = 0
+    snaps = []                      # the duals of every centred stage
     while True:
-        centred = False
-        for _ in range(100):
-            u, v, p, q, D1, D2 = parts(z)
-            tau = z[-1]
-            g = np.empty(N)
-            g[:-1] = Lu.T @ (2 * u / D1) + Lv.T @ (2 * v / D1) + Hp.T @ (2 * p / D2) + Hq.T @ (2 * q / D2)
-            g[-1] = t - np.sum(2 * tau / D1)
-            i1, i2 = 1 / D1, 1 / D2
-            huu, hvv, huv = 2 * i1 + 4 * u * u * i1 ** 2, 2 * i1 + 4 * v * v * i1 ** 2, 4 * u * v * i1 ** 2
-            htu, htv = -4 * tau * u * i1 ** 2, -4 * tau * v * i1 ** 2
-            hpp, hqq, hpq = 2 * i2 + 4 * p * p * i2 ** 2, 2 * i2 + 4 * q * q * i2 ** 2, 4 * p * q * i2 ** 2
-            Hs = np.empty((N, N))
-            Hs[:-1, :-1] = (Lu.T @ (huu[:, None] * Lu) + Lu.T @ (huv[:, None] * Lv) + Lv.T @ (huv[:, None] * Lu)
-                            + Lv.T @ (hvv[:, None] * Lv) + Hp.T @ (hpp[:, None] * Hp) + Hp.T @ (hpq[:, None] * Hq)
-                            + Hq.T @ (hpq[:, None] * Hp) + Hq.T @ (hqq[:, None] * Hq))
-            Hs[:-1, -1] = Hs[-1, :-1] = Lu.T @ htu + Lv.T @ htv
-            Hs[-1, -1] = np.sum(-2 * i1 + 4 * tau * tau * i1 ** 2)
-            # the barrier's Hessian has cond up to 1e24 (weights 1e-30..1e30): a float64 solve is noise there (#1167). rtol 1e-2: a direction good to
-            # two digits serves the damped Newton step, and a hopeless matrix stops the run
-            dz = la.dd_solve(Hs, -g, rtol=1e-2)
-            dec = max(-float(g @ dz), 0.0)
-            newton += 1
-            if dec <= 1e-14:
-                centred = True
-                break
-            s = 1.0 if math.sqrt(dec) < 0.25 else 1 / (1 + math.sqrt(dec))
-            while not feasible(z + s * dz):
-                s /= 2
-                if s < 1e-14:
-                    break
-            if s < 1e-14:
-                stalled = True
-                break
-            z = z + s * dz
-            if s == 1.0 and dec <= 1e-10:
-                centred = True
-                break
+        zn, ok, k, dec = B.centre(zdd, t, steps_max=200)
+        steps += k
         stages += 1
-        if centred:
-            snaps.append({"t": t, "tau": float(z[-1]), "lam": duals(z, t)})
+        if ok:
+            zdd = zn
+            u, v, p, q, D1, D2 = B.parts(zdd)
+            den = B.scale(D1, t)
+            lam_re, lam_im = B.div(B.scale(u, 2), den), B.div(B.scale(v, 2), den)
+            snaps.append({"t": t, "tau": float(zdd[0][-1]), "lam": [mp.mpc(x, y) for x, y in zip(md_parts(lam_re), md_parts(lam_im))]})
         if log:
-            log(f"      stage {stages}: t {t:.2e}, tau {z[-1]:.12f}, Newton decrement {dec:.1e}, steps {newton}"
-                + ("" if centred else ", not centred") + (", stalled" if stalled else ""))
-        if stalled or not centred or mpar / t <= tol * z[-1]:
+            log(f"      stage {stages}: t {t:.2e}, tau {float(zn[0][-1]):.12f}, Newton decrement {dec:.1e}, steps {steps}"
+                + ("" if ok else ", not centred"))
+        if not ok or mpar / t <= tol * float(zdd[0][-1]):
             break
         t *= mu
-    return {"x": T @ (z[:r] + 1j * z[r:2 * r]), "tau": float(z[-1]), "snaps": snaps[-3:], "t": t, "stages": stages,
-            "newton": newton, "stalled": stalled, "centred": centred, "gap_est": mpar / t, "rank": int(r)}
+    rd = lambda X: (np.ascontiguousarray(X), np.zeros_like(X))
+    xr, xi = (zdd[0][:r, None], zdd[1][:r, None]), (zdd[0][r:2 * r, None], zdd[1][r:2 * r, None])
+    x_re = B.sub(B.mm(rd(T.real), xr), B.mm(rd(T.imag), xi))
+    x_im = B.add(B.mm(rd(T.real), xi), B.mm(rd(T.imag), xr))
+    x = [mp.mpc(a_, b_) for a_, b_ in zip(md_parts((x_re[0][:, 0], x_re[1][:, 0])), md_parts((x_im[0][:, 0], x_im[1][:, 0])))]
+    return {"x": x, "tau": float(zdd[0][-1]), "snaps": snaps[-3:], "t": t, "stages": stages, "newton": steps,
+            "stalled": not ok, "centred": ok, "gap_est": mpar / t, "rank": int(r)}
+
+
+def md_parts(pair):
+    """the exact mp numbers of a (hi, lo) pair of float64 arrays"""
+    return la.multidouble().mp_from_parts(np.asarray(pair[0]), np.asarray(pair[1]))
 
 
 def lower_bound(red, lam, R, thr, project=True):
     """the dual bound of the module docstring for one threshold, at red.dps; None when it is not finite"""
     with mp.workdps(red.dps):
         n, M, J = red.n, red.M, red.J
-        lm = mp.matrix([mp.mpc(complex(z)) for z in lam])
+        lm = mp.matrix([mp.mpc(z) for z in lam])
         sel = [i for i in range(M) if i >= n or red.S[i] < thr]
         if PLANT_NULL and sel:      # the selftest: the projection must remove this exactly, and --mutate=noproj must feel it
             col = red.PV[:, sel[0]]
@@ -390,8 +507,9 @@ def planted_cheb(dps, N=10, S=100, extra=60):
 
 
 def selftest(mut=None):
-    global MUT_DUAL, PLANT_NULL
+    global MUT_DUAL, PLANT_NULL, MUT_DATA, TILT_SEED
     MUT_DUAL = mut
+    MUT_DATA = "f64" if mut == "f64data" else None
     PLANT_NULL = 1e-3
     ok = True
     rad = mp.mpf("1.05") if mut == "radius" else 1
@@ -428,6 +546,19 @@ def selftest(mut=None):
     print(f"selftest planted 8-term chord density, n {ts.N23}: own peak {p_own:.6f}; P in [{out['P_lo']:.6f}, "
           f"{out['P_hi']:.6f}] (P_lo <= P_hi <= own, gap {out['gap']:.1e} <= 0.01), chi at 250 digits "
           f"{out['chi_check']:.9f} (<= 1): {'PASS' if good else 'FAIL'}")
+    # 4: the bound and the twin do not depend on the float64 bits of the whitening basis (what another platform's SVD gives): the same
+    # problem with T's entries moved by 1e-16 relative agrees to 1e-12. --mutate=f64data rounds the barrier's data to float64, and
+    # then it does not (about 1e-6 in P_lo)
+    TILT_SEED = 1
+    try:
+        out2, _, _ = run_one(c2, target, rel, ts.N23, M_PEAK, rad, proj)
+    finally:
+        TILT_SEED = None
+    d_lo, d_hi = abs(out2["P_lo"] / out["P_lo"] - 1), abs(out2["P_hi"] / out["P_hi"] - 1)
+    good = d_lo <= 1e-12 and d_hi <= 1e-12
+    ok &= good
+    print(f"selftest platform independence, the same problem with the whitening basis moved by 1e-16: P_lo changes by {d_lo:.1e}, P_hi by "
+          f"{d_hi:.1e} (<= 1e-12): {'PASS' if good else 'FAIL'}")
     print("selftest:", "PASS" if ok else "FAIL")
     return ok
 
