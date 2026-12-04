@@ -56,7 +56,7 @@ Contents
     lemma; `fixed_point_M.py` now checks the structural vanishing orders.
   - `hier.py` prints (B_ν, C_ν) only at intermediate iterates; `refine_zero_M.py` gives them at the final (A, ω).
   - The coords mutation of 6a, not caught at M = 1 (ρ₆ₐ = 0.12), is not caught on the pilot's state box at M = 3
-    (ρ₆ₐ = 0.89), but on the certificate's own state box it is: ρ₆ₐ = 1.058 against 0.0412 for the clean run on that box
+    (ρ₆ₐ = 0.871), but on the certificate's own state box it is: ρ₆ₐ = 1.058 against 0.0412 for the clean run on that box
     (A_M_review.md F8, rerun with B stored exactly: `step5_inventory.py` `jump_M3_coords`).
 
 ## 1. The M-harmonic setting
@@ -1217,7 +1217,7 @@ of `python3 mutations_M.py`), `mutations_cover.log` (5) and `mutations_jump.log`
   `I912-winb/` 2799f34e) every run has its required status, and the code before the fix misses the box mutation
   (exit 3). The two certificate JSONs differ from the Mac's only in the last digits of the f64 weights (up to
   1.2×10⁻¹² relative) and in four of M = 5's ball radii (up to 3%), with equal midpoints and verdicts.
-- `jump_coords_M3` is reported, not caught on the pilot's box: ρ₆ₐ = 0.89 < 1 with the wrong mode normalization (0.12
+- `jump_coords_M3` is reported, not caught on the pilot's box: ρ₆ₐ = 0.871 < 1 with the wrong mode normalization (0.12
   at M = 1). On the certificate's state box it is caught (ρ₆ₐ = 1.058; A_M_review.md F8). As at
   M = 1 (§11.6), the error enters at second order through the flat estimate. What guards the normalization is
   `lemma6_usys_M.py`'s test (c).
