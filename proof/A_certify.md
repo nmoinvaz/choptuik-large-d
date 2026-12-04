@@ -1132,12 +1132,14 @@ The point's final state radius is 1.687×10⁻¹⁶ at the head (`lemma6_path.py
 on another machine. The code before `1f88b37a` (which sends the QR and the inverse through flint, #1159) gives
 1.813×10⁻¹⁶ on the i7-8700, so a platform difference precedes that change; `1f88b37a` gives 1.687×10⁻¹⁶ and `6fa05d32`
 moves the tenth digit. With `DETLA_LA=numpy` the head gives 1.81×10⁻¹⁶. The cause of the first difference is not
-found. `b7_box_point.json` and `lemma6_path_point.json` are regenerated at the head. `lemma6_path_box_1e-9.json` is as
-stored; a rerun at the head differs in the same way (state radius 5.1991×10⁻¹⁰ against 5.1992×10⁻¹⁰, `V_rad` 1.096×10⁻³
-against 1.133×10⁻³, raw `I1158-dh370/path_regen/`). The numbers below are from the regenerated point and the stored box.
+found. `b7_box_point.json`, `lemma6_path_point.json` and `lemma6_path_box_1e-9.json` are regenerated at the head, and
+so are `lemma6_jump_1e-9.json` and `b7_ift.json`, which read them (raw `I1158-dh370/step5-box/`). The new box differs
+from the stored one in the same way as the point: state radius 5.1991×10⁻¹⁰ against 5.1992×10⁻¹⁰, `V_rad` 1.096×10⁻³
+against 1.133×10⁻³, and all 53 of its balls overlap the stored ones. The box run takes 161 s on the same core. The
+numbers below are from the regenerated point and box.
 
 J_D(x̂) = 1.0547397×10⁻¹² − 3.4904294×10⁻¹²i (radius 5.6×10⁻¹⁷), the same as on the upper path (§9.3) to the digits shown there.
-The Krawczyk test of §5.1 passes: K(X) ⊂ int X with margins 8.570×10⁻¹⁰ and 9.712×10⁻¹⁰. J(X) also encloses the
+The Krawczyk test of §5.1 passes: K(X) ⊂ int X with margins 8.574×10⁻¹⁰ and 9.716×10⁻¹⁰. J(X) also encloses the
 Jacobian over every sub-box centred at x̂, and the test passes on x̂ ± 1.2×10⁻¹⁰ as well. Hence, with endpoints rounded
 outward,
 
@@ -1145,8 +1147,9 @@ outward,
 J_D^{\rm path}(0.3;\,\cdot\,) \text{ has exactly one zero in } X, \text{ it is simple, and it lies in } A \in [2.54214804761338,\ 2.54214804761975], \quad \omega/\omega_\infty \in [0.776994013607438,\ 0.776994013612010]
 ```
 
-(ω ≈ 2.96977670855). This box lies inside the enclosure from the upper path (§9), which is consistent with the two
-paths giving the same function, but does not prove it.
+(ω ≈ 2.96977670855). The regenerated run's own enclosure, A ∈ [2.54214804761343, 2.54214804761969] and ω/ω∞ ∈
+[0.776994013607484, 0.776994013611964], lies inside this one, which is kept. This box lies inside the enclosure from the
+upper path (§9), which is consistent with the two paths giving the same function, but does not prove it.
 
 ### 11.3 Lemma S: start values on a domain that reaches the real axis
 
@@ -1338,7 +1341,7 @@ $`\lVert b\rVert = Z^{-k}\max_\mu w_{v,\mu}|\beta_\mu|`$. Hence ε := ‖ψ − 
 **Step 2: the backward flow.** If J_D(0.3) = 0, then ψ(0.3) = (0, 0, u) with u = (ψ_S, ψ_C) ∈ ℂ⁵. The C¹ Lohner
 integrator runs backward along the real axis from 0.3 to ξ_a, where the fast modes decay by about $`e^{-106}`$. It starts
 from the hull of B₁ and σ(B₁), with the 7 identity columns as variational columns. The resulting enclosure B ∋ DΦ(y)
-holds for every y in that hull (291 steps, 130 s, max radius of B 1.8×10⁻⁶). By the mean value theorem
+holds for every y in that hull (291 steps, 61 s, max radius of B 2.1×10⁻⁶). By the mean value theorem
 ψ(ξ_a) ∈ B ψ(0.3). In the (p, v, c) variables at ξ_a, with T_a the exact change of variables
 (p = D/ξ, v = S/ξ² − (1 + iμω)D/ξ, c = C) and G = T_a B restricted to the columns of u:
 
@@ -1819,7 +1822,7 @@ steps to `lemma6b1_check_1e-9.json`.
 
 These commands and those of §11.7 were rerun on aarch64 Linux (Raspberry Pi 5, python-flint 0.9.0, FLINT 3.6.0; #873,
 raw `I873-rpi5/` 7fe32c93), every row recomputed with `row --j=J`. Lemma S and the lower path pass, with Krawczyk
-margins 8.562×10⁻¹⁰ and 9.706×10⁻¹⁰. Lemma 6a gives ρ₆ₐ = [0.004220618728 ± 2.23×10⁻¹³] < 1, against the stored
+margins 8.562×10⁻¹⁰ and 9.706×10⁻¹⁰. Lemma 6a gives ρ₆ₐ = [0.004220618728 ± 2.23×10⁻¹³] < 1, against the then stored
 [0.004220711508 ± 1.90×10⁻¹³]. The two are 2.2×10⁻⁵ apart and disjoint, as a bound assembled from upper bounds can be
 (AGENTS.md). All 178 discs certify, with Λ equal to the stored rows' to 5.9×10⁻⁸ per disc. The check passes with
 178 tiles, 566 rectangles and 450 links, and the controls give their verdicts (`--mutate=sign` certifies 0 of 7 discs,
@@ -1837,8 +1840,13 @@ Windows's boxes it is:
 | Mac | 0.0042206583 to 0.0042206594 |
 | Windows | 0.0042207076 to 0.0042207087 |
 | Pi | 0.0042206187 |
-| the stored run | 0.0042207115 |
+| the previous stored run | 0.0042207115 |
+| i7-8700, code before `1f88b37a`, stored box | 0.0042207195 |
+| i7-8700, head, stored box and regenerated box | 0.0042211819 |
 
-So it moves by 10⁻⁹ relative between boxes on one machine, and by up to 2.2×10⁻⁵ between machines. That is AGENTS.md's
-case of a bound assembled from upper bounds along an integration path that can differ between machines. Every value is
-far below 1.
+So it moves by 10⁻⁹ relative between boxes on one machine, and by up to 1.3×10⁻⁴ between machines and code versions.
+That is AGENTS.md's case of a bound assembled from upper bounds along an integration path that can differ between
+machines. Every value is far below 1. On the i7-8700 the move to 0.0042211819 comes from `1f88b37a`, which sends the QR
+and the inverse through flint (#1159): the max radius of B goes from 1.82×10⁻⁶ to 2.12×10⁻⁶ and H_max from 7.719122 to
+7.719209, and the regenerated box gives the same ρ₆ₐ to the digits shown (raw `I1158-dh370/lemma6a_bisect/`). The
+stored `lemma6_jump_1e-9.json` is the head's run on the regenerated box.
