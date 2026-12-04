@@ -589,13 +589,19 @@ def selftest(mut=None):
         fit1 = ts.chord_cols(pl1["chord2"][0], DPS_FIT, M_PEAK, NMAX)
         return {n: data_fingerprint(wf, n, "chord2", pl1, fit1, None)[0] for n in (23, 31)}     # 31 reads the error model's tail fit
 
+    own_cl = [own[m] for m in range(M_PEAK)]
     fp0 = data_stages()
+    fine0 = fine_peak(own_cl, c2.ex)
     with numpy_noise():
         fp1 = data_stages()
+        fine1 = fine_peak(own_cl, c2.ex)
+    for fp, fine in ((fp0, fine0), (fp1, fine1)):
+        fp["fine peak"] = {"value": repr(fine)}                    # the fine-grid peak of the planted density, with its s
     moved = sorted({f"n {n} {k}" for n in fp0 for k in fp0[n] if fp0[n][k] != fp1[n][k]})
     good = not moved
     ok &= good
-    print(f"selftest data independent of numpy's lstsq, polyfit and log10 moved by 4e-16 (stages {', '.join(fp0[23])}, at n 23 and 31): "
+    print(f"selftest data independent of numpy's lstsq, polyfit, log10 and chebval moved by 4e-16 (stages {', '.join(fp0[23])}, at n 23 and 31, "
+          f"and the fine peak): "
           f"{'all equal' if good else 'differ at ' + ', '.join(moved)}: {'PASS' if good else 'FAIL'}")
     print("selftest:", "PASS" if ok else "FAIL")
     return ok
@@ -635,10 +641,7 @@ def run_one(base, target, rel, n, M, radius=1, project=True, log=None, mut=None,
     out["c_norm"] = float(mp.sqrt(mp.fsum(abs(z) ** 2 for z in cl)))
     out["c_max"] = max(float(abs(z)) for z in cl)
     out["c_abs"] = [float(abs(z)) for z in cl]
-    s = np.arange(FINE) / FINE
-    v = np.polynomial.chebyshev.chebval(2 * s - 1, np.array([complex(z) for z in cl])) * (1 - s) ** complex(base.ex)
-    out["P_fine"] = float(np.max(np.abs(v)))
-    out["argmax_fine"] = float(s[int(np.argmax(np.abs(v)))])
+    out["P_fine"], out["argmax_fine"] = fine_peak(cl, base.ex)
     if log:
         log(f"    250 digits: chi {out['chi_check']:.9f}, P_lo {out['P_lo_check']:.8f} (rel "
             f"{out['P_lo_check_rel']:.1e}); context: peak on s = j/{FINE} {out['P_fine']:.6f} at s "
@@ -646,14 +649,36 @@ def run_one(base, target, rel, n, M, radius=1, project=True, log=None, mut=None,
     return out, cl, True
 
 
+def fine_peak(c, ex):
+    """(peak, its s): the largest |(1-s)^ex sum_m c_m T_m(2s-1)| on s = j/FINE, j < FINE, and the first s that reaches it. The value is the
+    correctly rounded float of a 60-digit mpmath evaluation (Clenshaw), because numpy's chebval and complex power, which this replaces, differ
+    between platforms in the last bit (libm's cpow, fused multiply-adds): one ulp in one float of the peak stage between win2 and macOS (#1167).
+    tc.FLOAT_FIT (the control of the selftest) takes the numpy path"""
+    if tc.FLOAT_FIT:
+        s = np.arange(FINE) / FINE
+        v = np.polynomial.chebyshev.chebval(2 * s - 1, np.array([complex(z) for z in c])) * (1 - s) ** complex(ex)
+        return float(np.max(np.abs(v))), float(s[int(np.argmax(np.abs(v)))])
+    with mp.workdps(60):
+        cs = [mp.mpc(z) for z in c]
+        ex = mp.mpc(ex)
+        best, arg = mp.mpf(-1), 0
+        for j in range(FINE):
+            x = mp.mpf(2 * j) / FINE - 1
+            b1 = b2 = mp.mpc(0)
+            for m in range(len(cs) - 1, 0, -1):
+                b1, b2 = 2 * x * b1 - b2 + cs[m], b1
+            v = abs((x * b1 - b2 + cs[0]) * mp.power(1 - mp.mpf(j) / FINE, ex))
+            if v > best:
+                best, arg = v, j
+        return float(best), arg / FINE
+
+
 def own_peaks(base, own_c):
     """chord2's own density (6 terms) on the judged grid, the context grid and s = j/FINE"""
     with mp.workdps(DPS_FIT):
         own = mp.matrix(list(own_c) + [mp.mpc(0)] * (M_PEAK - len(own_c)))
         out = {J: float(peak_of(grid_matrix(base.ex, M_PEAK, J, DPS_FIT), own, DPS_FIT)) for J in (GRID, GRID_CTX)}
-    s = np.arange(FINE) / FINE
-    v = np.polynomial.chebyshev.chebval(2 * s - 1, np.array([complex(z) for z in own_c])) * (1 - s) ** complex(base.ex)
-    out[FINE] = float(np.max(np.abs(v)))
+    out[FINE] = fine_peak(own_c, base.ex)[0]
     return out
 
 
@@ -802,24 +827,26 @@ def case_line(wf, n, kind, ipm=True, pl=None, fit=None, rel=None):
     """one line: wf, n, kind, the data fingerprints and (with ipm) the printed bracket at full digits, no timings: a line that two
     machines print equal is the same minimisation to the last bit"""
     fp, (A, b, Phi, red) = data_fingerprint(wf, n, kind, pl, fit, rel)
+    ex = (pl or ts.size_targets(wf))[kind][0].ex
     line = f"case wf {wf} n {n} {kind}: " + " ".join(f"{k} {v}" for k, v in fp.items())
     if ipm:
-        res = ipm_run(red, A, b, Phi)
+        res = ipm_run(red, A, b, Phi, ex)
         line += (f" | P_lo {float(res['P_lo'])!r} P_hi {float(res['P_hi'])!r} tau {float(res['tau_ipm'])!r} thr {res['thr']} "
-                 f"snap_t {float(res['snap_t'])!r} stages {res['stages']} newton {res['newton']}")
+                 f"snap_t {float(res['snap_t'])!r} stages {res['stages']} newton {res['newton']} P_fine {res['P_fine']!r} argmax_fine {res['argmax_fine']!r}")
     return line
 
 
-def ipm_run(red, A, b, Phi):
-    out, _, _, _ = peak_min(Phi, A, b, DPS_FIT, 1, True, None, red=red)
+def ipm_run(red, A, b, Phi, ex):
+    out, c, _, _ = peak_min(Phi, A, b, DPS_FIT, 1, True, None, red=red)
+    out["P_fine"], out["argmax_fine"] = fine_peak([c[m] for m in range(M_PEAK)], ex)
     return out
 
 
 @contextlib.contextmanager
 def numpy_noise(rel=4e-16):
-    """numpy's lstsq, polyfit and log10 with every result moved by 4e-16 relative: another platform's LAPACK and libm, milder than the real
-    difference (the plant fit's float64 lstsq is off by up to 1.4e-12 in x)"""
-    f_lstsq, f_poly, f_log = np.linalg.lstsq, np.polyfit, np.log10
+    """numpy's lstsq, polyfit, log10 and chebval with every result moved by 4e-16 relative: another platform's LAPACK and libm, milder than the
+    real difference (the plant fit's float64 lstsq is off by up to 1.4e-12 in x)"""
+    f_lstsq, f_poly, f_log, f_cheb = np.linalg.lstsq, np.polyfit, np.log10, np.polynomial.chebyshev.chebval
 
     def lstsq(*a, **k):
         r = f_lstsq(*a, **k)
@@ -828,10 +855,11 @@ def numpy_noise(rel=4e-16):
     np.linalg.lstsq = lstsq
     np.polyfit = lambda *a, **k: f_poly(*a, **k) * (1 + rel)
     np.log10 = lambda *a, **k: f_log(*a, **k) * (1 + rel)
+    np.polynomial.chebyshev.chebval = lambda *a, **k: f_cheb(*a, **k) * (1 + rel)
     try:
         yield
     finally:
-        np.linalg.lstsq, np.polyfit, np.log10 = f_lstsq, f_poly, f_log
+        np.linalg.lstsq, np.polyfit, np.log10, np.polynomial.chebyshev.chebval = f_lstsq, f_poly, f_log, f_cheb
 
 
 def run_cases(argv, mut):
