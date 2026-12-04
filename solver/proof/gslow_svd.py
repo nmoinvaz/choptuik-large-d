@@ -27,18 +27,13 @@ Labels. Slow rows: p(mu) = D_mu/xi at xi_a (mu odd, |mu| <= M) and c(nu) = C_nu 
 (the free part u of psi(xi1)): S(mu) = psi_S,mu and C(nu) = psi_C,nu. The frequency w enters only T_a's fast rows, so
 G_slow does not depend on it: the script passes the stored zero's w (fixed_point_M.ZEROS[M], or --x=A,wf,..).
 
-Acceptance (1 to 3 written before the first real run, the layout part of 1 before its first run; issue #370):
-  1. Planted first. It always runs first, at the B's M (alone with --planted, at --M). A matrix P = U diag(s) V^H of
-     size n with known singular values s (log-spaced from 1e2 down to 1e-3), U and V unitary to 60 digits, the smallest
-     pair planted on one slow row, p(+M), and one u-component, C(-(M+1)), is embedded in an nd x nd B (each slow row of
-     the u-columns divided by the factor that slow_fast applies to it, found by running slow_fast on an all-ones B;
-     random entries elsewhere; exact entries, radius 0), written with lemma6_jump_M.enc in the --save-B format, and
-     run through the same path as a real B (load_B, slow_fast, midpoint, SVD, inverse, labels).
-     It also compares labels() and slow_fast's split with the state layout of lemma6_usys_M.SysXiM.pack (a state of
-     tagged values [D odd asc, S odd asc, C even asc]), which the planted B's construction cannot check, because it
-     reads its labels back through the same labels(): the slow rows are the D and C slots, the u-columns the S and C
-     slots, every label is its slot's field and harmonic, and slow_fast's row factor is 1/xi_a on p rows and 1 on c
-     rows. --mutate=labels (labels() takes the odd harmonics in descending order, in every use) must fail it.
+Acceptance (1 to 3 written before the first real run, 4 and the layout part of 1 before their first run; issue #370):
+  1. Planted first. It runs first on every run but --selftest, at the B's M (alone with --planted, at --M). A matrix P =
+     U diag(s) V^H of size n with known singular values s (log-spaced from 1e2 down to 1e-3), U and V unitary to 60
+     digits, the smallest pair planted on one slow row, p(+M), and one u-component, C(-(M+1)), is embedded in an nd x nd
+     B (each slow row of the u-columns divided by the factor that slow_fast applies to it, found by running slow_fast on
+     an all-ones B; random entries elsewhere; exact entries, radius 0), written with lemma6_jump_M.enc in the --save-B
+     format, and run through the same path as a real B (load_B, slow_fast, midpoint, SVD, inverse, labels).
      Why radius 0: FLINT's acb_mat_mul rounds a product's midpoint to about 4e-8 times its inputs' radius (n >= 9
      here; a 2 x 2 product is exact). The first planted run, before any real run, had radius 1e-6 on every entry of B,
      and that drift (3.9e-14) moved s_min = 1e-3 by 2.4e-11 relative, so this check failed for a reason outside this
@@ -47,15 +42,35 @@ Acceptance (1 to 3 written before the first real run, the layout part of 1 befor
      planted labels with weight >= 0.999; the largest |inverse| entry is 1/s_min to 1e-12 relative, at the planted
      (column, row). --mutate=plant moves one planted singular value (the middle one) by 1e-6 relative after the
      matrix is built (P + 1e-6 s_k u_k v_k^H), and the check must then fail.
+     It also compares labels() and slow_fast's split with the state layout of lemma6_usys_M.SysXiM.pack (a state of
+     tagged values [D odd asc, S odd asc, C even asc]), which the planted B's construction cannot check, because it
+     reads its labels back through the same labels(): the slow rows are the D and C slots, the u-columns the S and C
+     slots, every label is its slot's field and harmonic, and slow_fast's row factor is 1/xi_a on p rows and 1 on c
+     rows. --mutate=labels (labels() takes the odd harmonics in descending order, in every use) must fail it.
   2. --bound=X: the midpoint's largest |G_slow^-1| entry does not exceed X, the rigorous bound printed by the lemma 6a
      run that stored the B (1.28e3 for I97-macm3's sub-box 1e-16: "G_slow^-1 entries <= 1.28e+03"). The ratio is
      printed. Its control, --mutate=gs, divides the midpoint's smallest singular value by 1e4 after G_slow is formed
      (G_mid - (1 - 1e-4) s_min u v^H), which must make this check fail.
-  3. The script exits non-zero when a check fails: 1 the planted check, 2 the bound check, 3 a malformed input.
+  3. The script exits non-zero when a check fails: 1 the planted check, 2 the bound check, 3 a malformed input, 4 the
+     selftest. The exit code names the first failure, in the order the checks run (1, 4, 2).
+  4. --selftest (also run before every --B analysis): controls for what a radius-0 planted run never reaches, on a
+     planted 13 x 13 ball with exact dyadic midpoints, rows and columns scaled by 2^a 3^b, unequal real and imaginary
+     radii. Truths come from mpmath at 50 digits. (a) rad_np's R >= the exact radii rr + ri and within 1e-12 of them;
+     (b) weyl_delta equals mpmath's sigma_max(R) to 1e-9 relative; (c) the corner of the ball aligned with the top
+     singular pair, and two random corners, move no singular value by more than delta (1 + 1e-9); (d) inv(), the scaled
+     inverse and the preconditioned solve, on the radius-0 ball: the bound equals the largest |entry| of mpmath's
+     inverse to 1e-12 relative; on the ball: the bound is at least that of the first-order worst corner (chosen from
+     the midpoint inverse's largest entry), and for the scaled and the preconditioned ones at most twice it (inv() is a
+     ball LU, sound but loose here: no upper bound); the worst corner's inverse must exceed the midpoint's by 1e-10, or
+     the fixture is blunt. Mutations: --mutate=scaled (mapped back with dr and dc exchanged; (d) fires), =precond (the
+     solution's midpoints in place of its upper bounds; (d) on the ball fires), =weyl (the largest entry of R in place
+     of its 2-norm; (b) fires, (c) does not: the aligned corner moves sigma_1 by 0.74 delta only), =weyl_half (delta
+     halved; (b) and (c) fire).
 
     python3 gslow_svd.py --planted [--M=5] [--mutate=plant|labels] [--plant-rad=0]
+    python3 gslow_svd.py --selftest [--mutate=scaled|precond|weyl|weyl_half]
     python3 gslow_svd.py --B=<B.json> [--bound=1.28e3] [--x=A,wf,..] [--top=3] [--attribute] [--json=out.json]
-                         [--mutate=plant|gs|labels]
+                         [--mutate=plant|gs|labels|scaled|precond|weyl|weyl_half]
 
 Reference: H. Weyl, Das asymptotische Verteilungsgesetz der Eigenwerte linearer partieller Differentialgleichungen,
 Math. Ann. 71 (1912) 441-479, doi:10.1007/BF01456804 (Weyl's inequality).
@@ -83,6 +98,12 @@ PLANT_TOL = mp.mpf("1e-12")
 PLANT_W = 0.999         # weight of the planted row and column in the smallest singular pair
 PLANT_MOVE = mp.mpf("1e-6")
 GS_FACTOR = mp.mpf("1e-4")
+BALL_N = 13             # size of the selftest's planted ball (n = 2M + 3 at M = 5)
+BALL_RHO = 1e-11        # its radii relative to an entry's scale (inv() proves nothing on a wider ball at this scaling)
+BALL_TRUTH_TOL = 1e-12  # a bound on the exact ball against mpmath's inverse
+BALL_WEYL_TOL = 1e-9    # delta against mpmath's sigma_max(R), and the corners' shifts against delta
+BALL_SLACK = 2.0        # a ball bound may exceed the worst corner's inverse by at most this factor
+BALL_MIN_GAIN = 1e-10   # the worst corner's inverse must exceed the midpoint's by this much, or the fixture is blunt
 LABEL_MUTATION = False  # --mutate=labels: labels() takes the odd harmonics in descending order, in every use
 
 
@@ -184,7 +205,7 @@ def ball_inv_max(X):
     return max(float(abs(Y[i, j]).upper()) for i in range(Y.nrows()) for j in range(Y.ncols()))
 
 
-def scaled_ball_inv_max(Gs):
+def scaled_ball_inv_max(Gs, mutate=None):
     """arb's inv() after an exact scaling by powers of two, rows then columns to about unit 2-norm (of the midpoint),
     mapped back: G^-1 = D_c (D_r G D_c)^-1 D_r. None if inv() does not prove it"""
     n = Gs.nrows()
@@ -197,7 +218,26 @@ def scaled_ball_inv_max(Gs):
         Y = S2.inv()
     except ZeroDivisionError:
         return None
-    return max(float(abs(Y[i, j] * dc[i] * dr[j]).upper()) for i in range(n) for j in range(n))
+    a, b = (dr, dc) if mutate == "scaled" else (dc, dr)
+    return max(float(abs(Y[i, j] * a[i] * b[j]).upper()) for i in range(n) for j in range(n))
+
+
+def precond_inv_max(Gs, mutate=None):
+    """the largest |entry| upper bound of arb's preconditioned solve of G X = I, or None if it does not prove it"""
+    n = Gs.nrows()
+    try:
+        Y = Gs.solve(acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)]), algorithm="precond")
+    except ZeroDivisionError:
+        return None
+    pick = (lambda z: z.mid()) if mutate == "precond" else (lambda z: z)
+    return max(float(abs(pick(Y[i, j])).upper()) for i in range(n) for j in range(n))
+
+
+def weyl_delta(R, mutate=None):
+    """delta = || R ||_2 in double: |E| <= R entrywise gives || E ||_2 <= || |E| ||_2 <= delta"""
+    if mutate in ("weyl", "weyl_half"):
+        return float(R.max()) if mutate == "weyl" else 0.5 * float(np.linalg.norm(R, 2))
+    return float(np.linalg.norm(R, 2))
 
 
 def attribute(Gs, rowl, coll):
@@ -388,10 +428,124 @@ def planted(M, mutate, keep=None, seed=370, plant_rad="0"):
                 "layout_ok": ok_layout, "ok": ok}
 
 
+def ball_fixture(n, rho, seed=3703):
+    """acceptance 4's planted ball: n x n, exact dyadic midpoints k/1024 (|k| <= 1024) with row i scaled by r_i and
+    column j by c_j (products of a power of 2 and of 3), real and imaginary radii of unequal size, about rho times an
+    entry's scale. Returns (G, rr, ri): the acb_mat and the radii read back from its entries as mp matrices"""
+    rng = np.random.default_rng(seed)
+    ctx.prec = L6J.POST_PREC
+
+    def scale():
+        return arb(2) ** int(rng.integers(-12, 13)) * arb(3) ** int(rng.integers(0, 7))
+    r, c = [scale() for _ in range(n)], [scale() for _ in range(n)]
+
+    def part(s):
+        return arb(arb(int(rng.integers(-1024, 1025))) / 1024 * s, arb(float(rho * rng.uniform(0.1, 1.0))) * s)
+    G = acb_mat([[acb(part(r[i] * c[j]), part(r[i] * c[j])) for j in range(n)] for i in range(n)])
+    rr, ri = mp.matrix(n, n), mp.matrix(n, n)
+    for i in range(n):
+        for j in range(n):
+            rr[i, j], ri[i, j] = to_mpf(G[i, j].real.rad()), to_mpf(G[i, j].imag.rad())
+    return G, rr, ri
+
+
+def corner(A, rr, ri, sre, sim):
+    """the matrix mid + sre * rr + i sim * ri (entrywise signs sre, sim), a member of the ball"""
+    n = A.rows
+    return mp.matrix([[A[i, j] + mp.mpc(sre[i][j] * rr[i, j], sim[i][j] * ri[i, j]) for j in range(n)]
+                      for i in range(n)])
+
+
+def max_abs(X):
+    return max(abs(X[i, j]) for i in range(X.rows) for j in range(X.cols))
+
+
+def sgn(x):
+    return 1 if x >= 0 else -1
+
+
+def ball_controls(mutate=None):
+    """acceptance 4: the quantities of a real run that its radius-0 planted check never reaches (rad_np, Weyl's delta,
+    the inverse bounds of inv(), of the scaled inverse and of the preconditioned solve), on a planted ball, against
+    mpmath"""
+    mp.mp.dps = DPS
+    n = BALL_N
+    G, rr, ri = ball_fixture(n, BALL_RHO)
+    A = mid_mp(G)
+    G0 = acb_mat([[G[i, j].mid() for j in range(n)] for i in range(n)])
+    out, oks = {}, []
+
+    def line(name, ok, text):
+        oks.append(ok)
+        out[name] = ok
+        print(f"  {name}: {text}: {'OK' if ok else 'FAIL'}")
+    print(f"SELFTEST (a planted {n} x {n} ball, radii about {BALL_RHO:g} of an entry's scale, rows and columns "
+          f"scaled by 2^a 3^b, |a| <= 12, 0 <= b <= 6; truths from mpmath at {DPS} digits):")
+    R = rad_np(G)
+    Rt = mp.matrix([[rr[i, j] + ri[i, j] for j in range(n)] for i in range(n)])
+    lo = all(mp.mpf(R[i, j]) >= Rt[i, j] for i in range(n) for j in range(n))
+    hi = max(mp.mpf(R[i, j]) / Rt[i, j] for i in range(n) for j in range(n)) - 1
+    line("rad_np", lo and hi <= BALL_TRUTH_TOL, f"R >= the exact radii rr + ri, and at most {mp.nstr(hi, 2)} above "
+         f"(tolerance {BALL_TRUTH_TOL:g})")
+    delta = weyl_delta(R, mutate)
+    sv = mp.svd_r(Rt, compute_uv=False)
+    sig_R = max(sv[k] for k in range(n))
+    d_err = abs(delta / sig_R - 1)
+    line("weyl delta", d_err <= BALL_WEYL_TOL, f"delta {delta:.6e} against mpmath's sigma_max(R) "
+         f"{mp.nstr(sig_R, 8)}, relative difference {mp.nstr(d_err, 2)} (tolerance {BALL_WEYL_TOL:g})")
+    s, U, Vh, _ = svd_sorted(A)
+    w = [[mp.conj(U[i, 0]) * mp.conj(Vh[0, j]) for j in range(n)] for i in range(n)]
+    corners = [("aligned", corner(A, rr, ri, [[sgn(w[i][j].real) for j in range(n)] for i in range(n)],
+                                 [[-sgn(w[i][j].imag) for j in range(n)] for i in range(n)]))]
+    rng = np.random.default_rng(3704)
+    for k in range(2):
+        corners.append((f"random {k + 1}", corner(A, rr, ri, rng.choice([-1, 1], (n, n)).tolist(),
+                                                  rng.choice([-1, 1], (n, n)).tolist())))
+    shifts = {}
+    for name, C in corners:
+        sC = svd_sorted(C)[0]
+        shifts[name] = max(abs(sC[k] - s[k]) for k in range(n))
+    worst = max(shifts.values())
+    line("weyl corners", worst <= delta * (1 + BALL_WEYL_TOL),
+         "largest |sigma_k(corner) - sigma_k(mid)|: " + ", ".join(f"{k} {mp.nstr(v, 3)}" for k, v in shifts.items())
+         + f" against delta {delta:.3e} (ratio {mp.nstr(worst / delta, 3)})")
+    Ai = A ** -1
+    t0 = max_abs(Ai)
+    i0, j0 = max(((i, j) for i in range(n) for j in range(n)), key=lambda t: abs(Ai[t[0], t[1]]))
+    ph = Ai[i0, j0] / abs(Ai[i0, j0])
+    # d(G^-1)_{i0 j0} = -sum_kl Ai[i0, k] dG[k, l] Ai[l, j0]: the signs that raise its modulus most to first order
+    t = [[mp.conj(ph) * Ai[i0, k] * Ai[l, j0] for l in range(n)] for k in range(n)]
+    Cw = corner(A, rr, ri, [[-sgn(t[k][l].real) for l in range(n)] for k in range(n)],
+                [[sgn(t[k][l].imag) for l in range(n)] for k in range(n)])
+    tw = max_abs(Cw ** -1)
+    gain = tw / t0 - 1
+    line("fixture", gain >= BALL_MIN_GAIN, f"first-order worst corner's largest inverse entry {mp.nstr(tw, 10)} "
+         f"exceeds the midpoint's {mp.nstr(t0, 10)} by {mp.nstr(gain, 3)} (at least {BALL_MIN_GAIN:g}, or the checks "
+         f"below are blunt)")
+    # arb's inv() is a ball LU: sound but loose on this ball (why the scaled inverse exists), so it gets no slack bound
+    for name, fn, slack in (("inv()", ball_inv_max, None),
+                            ("scaled inverse", lambda X: scaled_ball_inv_max(X, mutate), BALL_SLACK),
+                            ("precond solve", lambda X: precond_inv_max(X, mutate), BALL_SLACK)):
+        b0, b1 = fn(G0), fn(G)
+        e0 = None if b0 is None else abs(b0 / t0 - 1)
+        line(f"{name}, radius 0", e0 is not None and e0 <= BALL_TRUTH_TOL,
+             f"bound {'not proved' if b0 is None else f'{b0:.10e}'} against mpmath's largest inverse entry "
+             f"{mp.nstr(t0, 10)} (tolerance {BALL_TRUTH_TOL:g})")
+        ok1 = b1 is not None and b1 >= tw * (1 - BALL_TRUTH_TOL) and (slack is None or b1 <= slack * tw)
+        line(f"{name}, ball", ok1, f"bound {'not proved' if b1 is None else f'{b1:.10e}'}, at least the worst "
+             f"corner's inverse {mp.nstr(tw, 10)}" + ("" if slack is None else f" and at most {slack:g} times it"))
+        out[f"{name}_bounds"] = [b0, b1]
+    ok = all(oks)
+    muted = mutate in ("scaled", "precond", "weyl", "weyl_half")
+    print("SELFTEST " + ("PASSED" if ok else "FAILED") + (f"   [MUTATION {mutate}]" if muted else ""))
+    return ok, {"checks": out, "ok": ok}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--B", help="a B file written by lemma6_jump_M.py --save-B")
     ap.add_argument("--planted", action="store_true", help="only the planted check (at --M)")
+    ap.add_argument("--selftest", action="store_true", help="only the controls of the ball quantities (planted ball)")
     ap.add_argument("--M", type=int, default=5)
     ap.add_argument("--x", help="the centre A,wf,.. whose w is passed (G_slow does not depend on it)")
     ap.add_argument("--bound", type=float, help="the rigorous |G_slow^-1| bound of the run that stored B")
@@ -401,13 +555,13 @@ def main():
     ap.add_argument("--plant-rad", default="0", help="radius of the planted B's entries (0; 1e-6 shows the drift)")
     ap.add_argument("--attribute", action="store_true",
                     help="inv() bounds with the radii of one group of rows or columns set to 0, or kept alone")
-    ap.add_argument("--mutate", choices=["plant", "gs", "labels"])
+    ap.add_argument("--mutate", choices=["plant", "gs", "labels", "scaled", "precond", "weyl", "weyl_half"])
     a = ap.parse_args()
     mp.mp.dps = DPS
+    if not a.planted and not a.B and not a.selftest:
+        ap.error("give --B=<file>, --planted or --selftest")
     global LABEL_MUTATION
     LABEL_MUTATION = a.mutate == "labels"
-    if not a.planted and not a.B:
-        ap.error("give --B=<file> or --planted")
     sb = None
     if a.B:
         with open(a.B) as fh:
@@ -424,10 +578,19 @@ def main():
         M = a.M
     print(f"gslow_svd.py: DIAGNOSTIC, NOT A CERTIFICATE (the midpoint of G_slow only). python-flint/FLINT versions: "
           f"{__import__('flint').__version__}/{__import__('flint').__FLINT_VERSION__}, mpmath {mp.__version__}")
-    ok_p, rep_p = planted(M, a.mutate, keep=a.keep_planted, plant_rad=a.plant_rad)
-    mp.mp.dps = DPS
-    result = {"M": M, "planted": rep_p, "mutate": a.mutate}
-    rc = 0 if ok_p else 1
+    result = {"M": M, "mutate": a.mutate}
+    rc = 0
+    if a.planted or a.B:
+        ok_p, rep_p = planted(M, a.mutate, keep=a.keep_planted, plant_rad=a.plant_rad)
+        mp.mp.dps = DPS
+        result["planted"] = rep_p
+        rc = 0 if ok_p else 1
+    if a.selftest or a.B:
+        ok_t, rep_t = ball_controls(a.mutate)
+        mp.mp.dps = DPS
+        result["selftest"] = rep_t
+        if not ok_t and rc == 0:
+            rc = 4
     if a.B:
         short = not isinstance(sb["B"][0][0][0], list)
         ctx.prec = VI.PREC
@@ -444,20 +607,14 @@ def main():
         gb = ball_inv_max(Gs)
         print("ball inverse of the reloaded G_slow (arb's inv(), lemma6_jump_M's bound): "
               + (f"G_slow^-1 entries <= {gb:.6e}" if gb is not None else "not proved"))
-        n = Gs.nrows()
-        try:
-            gsp = Gs.solve(acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)]), algorithm="precond")
-            gp = max(float(abs(gsp[i, j]).upper()) for i in range(n) for j in range(n))
-            print(f"the same ball inverted by arb's preconditioned solve (solve(I, algorithm='precond'), for "
-                  f"comparison; lemma6_jump_M uses inv()): entries <= {gp:.6e}")
-        except ZeroDivisionError:
-            gp = None
-            print("the same ball inverted by arb's preconditioned solve (for comparison): not proved")
-        gsc = scaled_ball_inv_max(Gs)
+        gp = precond_inv_max(Gs, a.mutate)
+        print("the same ball inverted by arb's preconditioned solve (solve(I, algorithm='precond'), for comparison; "
+              "lemma6_jump_M uses inv()): " + (f"entries <= {gp:.6e}" if gp is not None else "not proved"))
+        gsc = scaled_ball_inv_max(Gs, a.mutate)
         print("the same ball scaled exactly by powers of two (rows, then columns, to about unit 2-norm), inverted by "
               "inv() and scaled back: " + (f"entries <= {gsc:.6e}" if gsc is not None else "not proved"))
         R = rad_np(Gs)
-        delta = float(np.linalg.norm(R, 2))
+        delta = weyl_delta(R, a.mutate)
         print(f"max radius of G_slow {R.max():.2e}; Weyl radius delta = || |G_slow - mid| ||_2 <= {delta:.3e}")
         Gm, _, _, _ = L6J.slow_fast(M, V.mid(), sb["xia"], w)
         drift = max(float(abs(Gs[i, j].mid() - Gm[i, j].mid()).upper()) for i in range(Gs.nrows())
