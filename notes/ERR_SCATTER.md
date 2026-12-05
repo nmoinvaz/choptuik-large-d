@@ -68,9 +68,9 @@ pivot's coverage (#805, #806).
 The premise does not hold for the qd rows. Their scatter about a smooth fit is 4.84e-24, not 3.0e-17, and the stated
 2.4e-23 is 5 times that. The 3.0e-17 is the rms difference between each stored part's decimal text and the f64 it
 names (3.14e-17 on the 53 `Delta_q0`): a part read as `mp.mpf("1.791543233492108")` instead of
-`mp.mpf(float("1.791543233492108"))` carries up to half an ulp of its first part. `hp/sing_data.py:38`
-reads the parts so, and so do 19 lines in 13 other files of main (list below). The work stopped here:
-the qd err rule was not changed, and neither the exporters nor the tables were regenerated.
+`mp.mpf(float("1.791543233492108"))` carries up to half an ulp of its first part. `hp/sing_data.py:38` read
+the parts so (it uses `dd_parts.part` now), and so do 19 lines in 13 other files of main (list below). The work
+stopped here: the qd err rule was not changed, and neither the exporters nor the tables were regenerated.
 
 ### The pre-registered bars against the data (hp/err_scatter.py, logs in the report)
 
