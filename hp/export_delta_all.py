@@ -5,7 +5,8 @@ chain's frontier, with the kind of computation, an error estimate and what that 
     cd hp && python3 export_delta_all.py RAWDIR [--verify] [--mutate=dd|qd|pinned|pinned_qd|gap|neighbours|cross
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
-                                                   |M|tau_gamma|cut_qd|cut_pinned|kf21|onestep]
+                                                   |M|tau_gamma|cut_qd|cut_pinned|kf21|onestep|unconverged
+                                                   |columns|missing]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -66,7 +67,15 @@ state clock times only, and for series rows; --verify checks it and --mutate=sec
 published_Delta and published_diff, the most precise value of data/published_delta.csv at this D (6 decimals), as
 printed, and this row's Delta minus it (empty where none is listed); the state file (relative to RAWDIR, empty where
 none was stored); Delta_q0-Delta_q3, Delta in up to four f64 parts, Delta = q0 + q1 + q2 + q3 (q2 and q3 empty where
-the value is double-double), for exact use. The kinds, in order of precedence where two share a D:
+the value is double-double), for exact use; err_terms, err_rule, err_bound, err_estimator, err_xcheck and err_class, the terms err is formed from
+(#1178 section 6, hp/err_classes.py): err_terms is "name:class:value;..." with one entry per term, each named as a line of
+data/err_kinds.csv and carrying that line's class, and a last entry "missing:name|name" for the terms of this kind of row that
+could not be formed (a continuation row without its dDelta_est, a chain_fit row that fewer comparison fits reach, a ladder
+record's absent checks); err_rule combines the terms into err ("max", "sum", or "max+cut": the largest term plus the freezing
+cut); err_bound, err_estimator and err_xcheck are the terms of each class combined by err_rule, empty where there is none;
+err_class is the class of err (the largest term's under "max", the weakest term's under a sum); --verify rebuilds them from
+the sources, and --mutate=columns (a term ten times as large) and --mutate=missing (the missing entry dropped) are its
+controls. The kinds, in order of precedence where two share a D:
   qd      the full system converged in quad-double (data/delta_qd.csv, export_qd.py). err: where export_qd.py gives
           one, its largest term: the two starts' spread ("starts"), #940's plan change ("plan") or the gap between the
           Nov 5 kernel's solution and today's ("kernel"), each an estimate, not a bound. Otherwise the spread between two
@@ -184,6 +193,8 @@ import mpmath as mp
 import numpy as np
 
 import dd_parts
+import err_classes
+import err_rules
 import freezing_cut
 import kf21_rows
 
@@ -191,7 +202,8 @@ mp.mp.dps = 80
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "delta_all.csv")
 COLS = ["D", "Delta", "M", "kind", "seconds", "err", "err_kind", "source",
-        "published_ref", "published_Delta", "published_diff", "state", "Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3"]
+        "published_ref", "published_Delta", "published_diff", "state", "Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3",
+        "err_bound", "err_estimator", "err_xcheck", "err_rule", "err_class", "err_terms"]
 RANK = {"qd": 0, "dd": 1, "pinned": 2, "chain_fit": 3, "chain": 4, "direct": 5, "series": 6}
 HELD = {"chain_fit": "fit", "chain": "trend"}
 # pinned runs whose rows chain_fit replaces inside its span (their layouts' spread, 13.25)
@@ -293,12 +305,27 @@ DD_SECONDS = {}         # (D, run) -> the solve's seconds in data/delta_dd.csv (
 LADDER_SECONDS = {}     # D -> a ladder point's seconds in data/ladder_seconds.csv (ladder_seconds.py)
 
 
+def dd_terms(r):
+    """(terms, rule, missing) of a row of data/delta_dd.csv: a continuation row's checks' size, with the |dDelta_est| of an unconverged
+    row (err_rules.dd_err sums them), or the row's own kind below D 8.25"""
+    ek = r["err_kind"]
+    if not r["Delta_err"]:
+        return None, "max", []
+    if ek == "unconverged":
+        return {"check": err_rules.check_size(float(r["D"])), "unconverged": abs(float(r["dDelta_est"]))}, "sum", []
+    if ek == "check":
+        return {"check": err_rules.check_size(float(r["D"]))}, "max", [] if r["dDelta_est"] else ["unconverged"]
+    return {ek.removesuffix(" one-sided"): float(r["Delta_err"])}, "max", []
+
+
 def dd_rows():
     rows = []
     for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_dd.csv"))):
         DD_SECONDS[(round(float(r["D"]), 6), r["run"])] = r.get("seconds") or ""
+        terms, rule, missing = dd_terms(r)
         rows.append(dict(D=r["D"], Delta_q0=r["Delta_hi"], Delta_q1=r["Delta_lo"], Delta_q2="", Delta_q3="", kind="dd",
-                         err=r["Delta_err"], err_kind=r["err_kind"], source=f"data/delta_dd.csv:{r['run']}", state=""))
+                         err=r["Delta_err"], err_kind=r["err_kind"], source=f"data/delta_dd.csv:{r['run']}", state="",
+                         _terms=terms, _rule=rule, _missing=missing))
     return rows
 
 
@@ -326,6 +353,35 @@ def base_kind(kind):
     return kind[:-len(freezing_cut.SUFFIX)] if kind.endswith(freezing_cut.SUFFIX) else "" if kind == "cut" else kind
 
 
+REGISTRY = err_classes.read(err_classes.REGISTRY)
+QD_TERMS = {}       # D -> the terms of a qd row of data/delta_qd.csv, by qd_err
+
+
+def cut_terms(D, err, kind):
+    """(err, err_kind, terms) of cut(): terms is {kind: err} and, where the freezing cut is added, {"cut": c(D)}: the row's err is the
+    largest term other than the cut plus the cut ("max+cut")"""
+    e, k = cut(D, err, kind)
+    terms = {kind: float(err)} if kind and err not in ("", None) else {}
+    if (e, k) != (err, kind):
+        terms["cut"] = freezing_cut.at(float(D))
+    return e, k, terms
+
+
+def err_columns(r):
+    """the err_terms columns of a row, as the table prints them, from the terms its err was formed from (the private keys _terms,
+    _rule and _missing of the row; a row with an err and no _terms has its err_kind as its one term)"""
+    terms, rule, missing = r.get("_terms"), r.get("_rule", "max"), r.get("_missing", ())
+    if terms is None:
+        terms = {r["err_kind"]: float(r["err"])} if r["err"] else {}
+    if not terms and not missing:
+        return {c: "" for c in ERR_COLS}
+    c = err_classes.columns(terms, rule, REGISTRY, missing=missing)
+    return {k: ("" if v is None else f"{v:.1e}" if isinstance(v, float) else v) for k, v in c.items()}
+
+
+ERR_COLS = ["err_bound", "err_estimator", "err_xcheck", "err_rule", "err_class", "err_terms"]
+
+
 def qd_err(qd):
     """{D: (err, err_kind)} of the rows of data/delta_qd.csv: the two starts' spread, or, for a row with one start, the
     larger spread of the nearest rows below and above with two (#764)"""
@@ -340,7 +396,11 @@ def qd_err(qd):
         lo, hi = [s for d, s in two if d < D][-1:], [s for d, s in two if d > D][:1]
         out[r["D"]] = ((r["spread"], "starts") if r["spread"] else
                        (f"{max(lo + hi):.1e}", "starts neighbours") if lo and hi else ("", ""))
-    return {D: cut(D, *v) for D, v in out.items()}
+    res = {}
+    for D, v in out.items():
+        e, k, QD_TERMS[D] = cut_terms(D, *v)
+        res[D] = (e, k)
+    return res
 
 
 def qd_rows():
@@ -350,13 +410,17 @@ def qd_rows():
     # the kfreeze 21 polish of a stored state replaces its row, with its own err (no cut added); D 70.114552 has no qd row,
     # so its polish replaces the pinned row by rank (kf21_rows.py)
     kf = kf21_rows.qd_rows()
-    src = [(r, errs[r["D"]], f"data/delta_qd.csv:{r['source']}", qd_state(r["source"])) for r in qd if r["D"] not in kf]
-    src += [(k, (k["err"], k["err_kind"]), f"data/delta_kf21.csv:{k['source']}", k["state"]) for k in kf.values()]
-    for r, (err, kind), source, st in src:
+    src = [(r, errs[r["D"]], f"data/delta_qd.csv:{r['source']}", qd_state(r["source"]), (QD_TERMS[r["D"]], "max+cut" if "cut" in QD_TERMS[r["D"]] else "max")) for r in qd
+           if r["D"] not in kf]
+    # a kfreeze 21 row: the kernel gap, |c21| and the route difference, summed (kf21_rows.py)
+    src += [(k, (k["err"], k["err_kind"]), f"data/delta_kf21.csv:{k['source']}", k["state"],
+             ({"kernel": float(k["kgap"]), "c21": abs(float(k["c21"])), "route": float(k["route"])}, "sum")) for k in kf.values()]
+    for r, (err, kind), source, st, (terms, rule) in src:
         if not os.path.exists(os.path.join(RAW, st)):
             sys.exit(f"qd row D {r['D']}: state {st} missing in {RAW}")
         rows.append(dict(D=r["D"], Delta_q0=r["Delta_q0"], Delta_q1=r["Delta_q1"], Delta_q2=r["Delta_q2"],
-                         Delta_q3=r["Delta_q3"], kind="qd", err=err, err_kind=kind, source=source, state=st))
+                         Delta_q3=r["Delta_q3"], kind="qd", err=err, err_kind=kind, source=source, state=st,
+                         _terms=terms or None, _rule=rule))
     return rows
 
 
@@ -435,7 +499,7 @@ def pinned_rows(Dmin):
                 err = f"{float(wp[ek][k]):.1e}" if f in mains and k in sec else ""
                 rows.append(dict(D=fmt(r["D"]), Delta_q0=fmt(r["Delta_full1"]), Delta_q1=fmt(r["Delta_full1_lo"]), Delta_q2="",
                                  Delta_q3="", kind="pinned", err=err, err_kind=ek if err else "", source=f"{f}:D{r['D']}",
-                                 state=pinned_state(f, r)))
+                                 state=pinned_state(f, r), _terms={ek: float(err)} if err else None, _rule="max"))
     # (a) the quad-double Delta_full1 replaces the double-double rows at its D, with the pins' spread as err
     qd = {k: v for k, v in pinned_qd().items() if k > Dmin}
     rows = [r for r in rows if round(float(r["D"]), 6) not in qd]
@@ -451,17 +515,21 @@ def pinned_rows(Dmin):
     for k, sols in qd.items():
         pin, v, f, r = sols[0]
         err = max((abs(v - w) for _, w, _, _ in sols[1:]), default=None)
-        kind = "pins qd"
+        spread, move, kind = err, None, "pins qd"
         if err is not None and kgap > err:
             err, kind = mp.mpf(kgap), "kernel"
         if round(float(r["D"]), 6) in onestep:
             # a one-step Newton value: its polish moves Delta by the larger of the kernel gap and the move (kf21_rows.py)
-            err, kind = mp.mpf(max(float(err or 0), kgap, onestep[round(float(r["D"]), 6)])), kf21_rows.ONESTEP
+            move = onestep[round(float(r["D"]), 6)]
+            err, kind = mp.mpf(max(float(err or 0), kgap, move)), kf21_rows.ONESTEP
+        # the terms: the pins' spread, the kernel gap, the one-step move; those that exist
+        terms = {} if err is None else {n: float(v) for n, v in (("pins qd", spread), ("kernel", kgap), (kf21_rows.ONESTEP, move))
+                                         if v is not None}
         st = f"{os.path.dirname(f)}/{r['state']}"
         rows.append(dict(D=fmt(r["D"]), **dict(zip(("Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3"), parts4(v))),
                          kind="pinned", err="" if err is None else f"{float(err):.1e}",
                          err_kind="" if err is None else kind, source=f"{f}:D{r['D']}",
-                         state=st if os.path.exists(os.path.join(RAW, st)) else ""))
+                         state=st if os.path.exists(os.path.join(RAW, st)) else "", _terms=terms or None, _rule="max"))
         ref[k] += [w for _, w, _, _ in sols]
     # the dd-qd gap: the largest difference between a double-double Delta_full1 and a quad-double value at a D
     gap = {k: max(abs(a - w) for a in dd[k] for w in ws) for k, ws in ref.items() if dd.get(k)}
@@ -480,8 +548,11 @@ def pinned_rows(Dmin):
         if terms:
             r["err_kind"] = max(terms, key=terms.get)
             r["err"] = f"{float(terms[r['err_kind']]):.1e}"
+            r["_terms"], r["_rule"] = {n: float(v) for n, v in terms.items()}, "max"
     for r in rows:
-        r["err"], r["err_kind"] = cut(r["D"], r["err"], r["err_kind"])
+        r["err"], r["err_kind"], t = cut_terms(r["D"], r["err"], r["err_kind"])
+        if "cut" in t:
+            r["_terms"], r["_rule"] = {**(r.get("_terms") or {}), "cut": t["cut"]}, "max+cut"
     return rows
 
 
@@ -614,7 +685,7 @@ def chain_rows(keep=False, quiet=False):
     for kind, bb in (("chain_fit", fit), ("chain", [r for r in trend if keep or states[r][0]["D"] > front + TOL_D])):
         for rel in bb:
             m, parts = states[rel]
-            v, err, ek = total(parts), "", ""
+            v, err, ek, absent = total(parts), "", "", []
             sysk = (held[os.path.dirname(rel)], parts[3] != "", exact(rel))
             # runs: the same held harmonics and precision; a comparison fit's (T140) states at this D
             spread = {"runs": [], **{f: [] for f in FITS}}
@@ -655,11 +726,13 @@ def chain_rows(keep=False, quiet=False):
                 # some comparison fits reach this D and others do not: the spread is over fewer fits than its neighbours'
                 if kind == "chain_fit" and 0 < sum(f"diff_{lab}" in frow for lab in FITS.values()) < len(FITS):
                     ek += " one-sided"
+                    absent = [f"fits {lab}" for lab in FITS.values() if f"diff_{lab}" not in frow]
             if frow:
                 fits.append({c: "" for c in FITS_COLS} | frow | {"D": fmt(m["D"])})
             rows.append(dict(D=fmt(m["D"]), Delta_q0=parts[0], Delta_q1=parts[1], Delta_q2=parts[2], Delta_q3=parts[3],
                              kind=kind, err=err, err_kind=ek,
-                             source=os.path.join(os.path.dirname(rel), "anm_run.jsonl"), state=rel))
+                             source=os.path.join(os.path.dirname(rel), "anm_run.jsonl"), state=rel,
+                             _terms={n: float(v) for n, v in big.items()} or None, _rule="max", _missing=absent))
     extrapolate_fits(rows)
     weak_pivot(rows, backbone_pivots(states, fit))
     return rows, fits
@@ -684,6 +757,7 @@ def extrapolate_fits(rows):
     for r in rows:
         if r["kind"] == "chain_fit" and float(r["D"]) > fr[-1][0] + TOL_D:
             est = float(np.exp(icpt + slope * float(r["D"])))
+            r["_terms"] = {**(r.get("_terms") or {}), "fits extrapolated": est}
             if est > (float(r["err"]) if r["err"] else 0.0):
                 r["err"], r["err_kind"] = f"{est:.1e}", "fits extrapolated"
 
@@ -718,6 +792,7 @@ def weak_pivot(rows, pmin):
                 held_back.append(r)
                 continue
             t = WP_K / p
+            r["_terms"] = {**(r.get("_terms") or {}), "weak pivot": t}
             if t > (float(r["err"]) if r["err"] else 0.0):
                 r["err"], r["err_kind"] = f"{t:.1e}", "weak pivot"
     for r in held_back:
@@ -743,7 +818,8 @@ def series_csv():
 def series_rows():
     """the series rows of the table (use "row" of data/delta_series.csv): Delta in two parts, err its E"""
     return [dict(D=r["D"], Delta_q0=r["Delta_q0"], Delta_q1=r["Delta_q1"], Delta_q2="", Delta_q3="", kind="series",
-                 err=r["E"], err_kind=r["err_kind"], source="data/delta_series.csv:track_c", state="")
+                 err=r["E"], err_kind=r["err_kind"], source="data/delta_series.csv:track_c", state="",
+                 _terms={"series fits": float(r["h"]), "series data": float(r["s"])}, _rule="max")
             for r in series_csv() if r["use"] == "row"]
 
 
@@ -797,11 +873,20 @@ def release_change(src):
     return sum(x["dDelta_full"] for x in rows if x["harm"] == h)
 
 
+DIRECT_TERMS = {}       # D_str -> (terms, rule, missing) of the direct record direct_err last read
+LADDER_TERMS = ("err_resid", "err_tail", "err_xcheck_horizon", "err_xcheck_M", "err_xcheck_machine", "err_xcheck_kernel",
+                "err_steps", "err_ks", "err_kc", "err_kt", "err_arith")
+
+
 def direct_err(r, src, recs):
     """(err, err_kind) of a direct record: the largest of its terms (the module's docstring, kind direct); a #1098
     ladder record (method "ladder") carries its own err_sum, a sum of a first-order term to kfree k*, an estimator past
     it and empirical cross-checks, which is taken as it is"""
+    DIRECT_TERMS.pop(r["D_str"], None)
     if r.get("method") == "ladder" and r.get("err_sum") is not None:
+        # the record's terms, summed (ladder_record.py): the present checks, the measured constants; the absent checks are missing
+        t = {n: float(r[n]) for n in LADDER_TERMS if r.get(n) is not None}
+        DIRECT_TERMS[r["D_str"]] = (t, "sum", [n for n in LADDER_TERMS if r.get(n) is None])
         return f"{r['err_sum']:.1e}", "ladder err_sum (first order to k*, estimator past it, cross-checks)"
     D = float(r["D_str"])
     terms = []
@@ -830,11 +915,15 @@ def direct_err(r, src, recs):
             Dl = lower[-1][0]
             terms.append((max(abs(v) for d, v in lower if d == Dl), f"held bias, first order at D {Dl:g}"))
         else:
+            DIRECT_TERMS[r["D_str"]] = ({}, "max", ["held bias, first order"])
             return "", "held bias not estimated"
+    dropped = [k for e, k in terms if not np.isfinite(e)]
     terms = [(e, k) for e, k in terms if np.isfinite(e)]      # a check that did not run is recorded as NaN
     if not terms:
+        DIRECT_TERMS[r["D_str"]] = ({}, "max", dropped)
         return "", "none recorded"
     e, k = max(terms)
+    DIRECT_TERMS[r["D_str"]] = ({n: float(v) for v, n in terms}, "max", dropped)
     return f"{e:.1e}", k
 
 
@@ -855,8 +944,10 @@ def direct_rows():
         _, src, r = best[k]
         q = direct_delta(r)
         err, ek = direct_err(r, src, recs)
+        terms, rule, missing = DIRECT_TERMS.get(r["D_str"], (None, "max", []))
         out.append(dict(D=r["D_str"], Delta_q0=q[0], Delta_q1=q[1], Delta_q2=q[2], Delta_q3=q[3], kind="direct",
-                        err=err, err_kind=ek, source=src, state=direct_state(src, r)))
+                        err=err, err_kind=ek, source=src, state=direct_state(src, r),
+                        _terms=terms or None, _rule=rule, _missing=missing))
     return out
 
 
@@ -1043,8 +1134,8 @@ def build():
         print(f"series: data/delta_series.csv was fitted on other rows (input {sc[0]['input']}, the table's"
               f" {series_input(rows.values())}); rerun track_c.py csv, then this export", flush=True)
     pub = published()
-    return [{**rows[k], **published_cols(rows[k], pub), "M": row_M(rows[k]), "seconds": row_seconds(rows[k]),
-             "Delta": delta_str(rows[k])}
+    return [{**{c: v for c, v in rows[k].items() if not c.startswith("_")}, **err_columns(rows[k]), **published_cols(rows[k], pub),
+             "M": row_M(rows[k]), "seconds": row_seconds(rows[k]), "Delta": delta_str(rows[k])}
             for k in sorted(rows)], fits
 
 
@@ -1188,6 +1279,17 @@ def verify(rows, mutate=""):
             r["Delta"] = mp.nstr(mp.mpf(r["Delta"]) + 4 * mp.mpf(float(np.spacing(abs(last)))), len(r["Delta"]),
                                  strip_zeros=False)
         print(f"mutated: the Delta of the {r['kind']} row at D {r['D']} by four ulps of its last part")
+    elif mutate == "columns":
+        # the first term of the first dd row's err_terms ten times as large: the columns no longer follow from the source
+        r = next(r for r in rows if r["kind"] == "dd" and r["err_terms"])
+        name, cls, v = r["err_terms"].split(";")[0].rsplit(":", 2)
+        r["err_terms"] = r["err_terms"].replace(f"{name}:{cls}:{v}", f"{name}:{cls}:{float(v) * 10:.1e}", 1)
+        print(f"mutated: the err_terms of the dd row at D {r['D']}, {name} ten times as large")
+    elif mutate == "missing":
+        # the missing entry of the first row that has one dropped (a continuation row's, "unconverged")
+        r = next(r for r in rows if ";missing:" in r["err_terms"])
+        r["err_terms"] = r["err_terms"].partition(";missing:")[0]
+        print(f"mutated: the missing entry of the {r['kind']} row at D {r['D']} dropped")
     elif mutate == "tau_gamma":
         pass    # the best row's gamma of gamma_tau_lowD.csv, shifted in verify_tau
     elif mutate and not any(r["kind"] == mutate for r in rows):
@@ -1284,6 +1386,17 @@ def verify(rows, mutate=""):
             bad += 1
             print(f"DIFFERS: {r['kind']} D {r['D']}: err {r['err']} ({r['err_kind']}) against {w['err']}"
                   f" ({w['err_kind']})")
+    # the err_terms columns of every row, rebuilt from its source with the err above (#1178 section 6)
+    if drows is None and any(r["kind"] == "direct" for r in rows):
+        drows = {x["D"]: x for x in direct_rows()}
+    again = {}
+    for rr in dd_rows() + qd_rows() + list(pin.values()) + crow + list((drows or {}).values()) + series_rows():
+        again.setdefault((rr["kind"], rr["D"]), err_columns(rr))
+    for r in rows:
+        w = again.get((r["kind"], r["D"]))
+        if w is None or any(r[c] != w[c] for c in ERR_COLS):
+            bad += 1
+            print(f"DIFFERS: {r['kind']} D {r['D']}: err_terms {r['err_terms']!r} against {w and w['err_terms']!r}")
     have = {t["D"]: t for t in ftab}
     for t in cfits:
         if have.pop(t["D"], None) != t:
