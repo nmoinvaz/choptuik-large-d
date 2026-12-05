@@ -48,7 +48,7 @@ MUTATE_ENV = False            # --mutate=envelope: the 6e-15 step read as 5e-15,
 FROZEN_FROM = 35.353229       # the first row of up7, the first dd run with kfreeze 13
 BAR_B0 = 1e-50
 BAR_PLANT = mp.mpf("1e-24")   # |polish(planted) - polish| and the route's |diff|
-PLANTS = ("1e-15", "1e-18", "1e-21")
+PLANTS = {13: ("5e-15", "1e-15", "1e-17", "1e-18", "1e-21"), 21: ("1e-15", "1e-18", "1e-21")}   # per kf; only NEEDED gates
 NEEDED = "1e-18"              # recovered at kf 13 and kf 21, or the table is not accepted
 LOO_BAR = 0.2                 # leave-one-out |read - measured| / c13
 B5_NODES = ("D10", "D25", "D40", "D55", "D60")   # the nodes when PLAN.md was written
@@ -290,7 +290,7 @@ def checks(raw, mutate=""):
         d3 = abs(total(r3["Delta_q"]) - refd)
         print(f"  kf {k} R3 (re-polish): {mp.nstr(d3, 3)} {'ok' if valid(r3) and d3 <= BAR_PLANT else 'FAIL'}")
         bad += not (valid(r3) and d3 <= BAR_PLANT)
-        for s in PLANTS:
+        for s in PLANTS[k]:
             p = read(raw, f"pl{k}_{s}_D40")
             if p is None:
                 print(f"  kf {k} plant {s}: not run")
