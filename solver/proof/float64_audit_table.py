@@ -93,7 +93,12 @@ RESOLVED = {"lam_fold": "#1181 (main 870dd2e0): the quoted fits are la.lstsq in 
             "lam_fold_planted": "#1181: the planted run's worst call, err 6.1e-5 at cond 2.2e13, is a Nelder-Mead trial point of the search "
                                 "(judge>form>nm>lin), which ranks values of the nonlinear parameters and moves no quoted digit; the run's final fits have err "
                                 "up to 2.3e-9 at cond up to 3.1e8. The 2 rows read this run alone and hold by a margin of 589 or more; lam_fold leaves this run out of "
-                                "its path and this check leaves out the real run"}
+                                "its path and this check leaves out the real run",
+            "full_solves": "#1185 (I1185e-dh370): the worst call is np.polyfit in hp/export_delta_all.py:extrapolate_fits, err 4.2e-13 at cond 1.7e6. "
+                           "It sets the 2-digit err of the chain_fit rows past the comparison chains' frontier (124 rows): a dd row of the same D "
+                           "replaces each in delta_all.csv, and delta_replaced.csv keeps them (err of 24 rows, err_terms of 123). No number of this "
+                           "check reads one. Scaling the fit's coefficients by 1 + 1e-9 (2400 times its err) moves no row of delta_all.csv, "
+                           "delta_replaced.csv or delta_fits.csv; the 6 rows carry the producer's pooled worst call, not a call on their path"}
 if MUTATE == "resolved":
     RESOLVED = {}
 
