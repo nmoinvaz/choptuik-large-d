@@ -1135,11 +1135,11 @@ def ladder_fit_band(shift=None):
               "263.0": ("| 263 | −1.93×10⁻²² | 5.20×10⁻²⁰ | 1.2×10⁻²⁰ |", -1.93e-22, 5.20e-20),
               "265.08": ("| 265.08 | −1.81×10⁻²² | 4.21×10⁻²⁰ | 9.2×10⁻²¹ |", -1.81e-22, 4.21e-20),
               "267.0": ("| 267 | −1.68×10⁻²² | 3.45×10⁻²⁰ | 2.4×10⁻²⁰ |", -1.68e-22, 3.45e-20)}
-    items = [("ladder_fit rows of D 253 to 260 in the table", sum(r["kind"] == "ladder_fit" and 253 < float(r["D"]) < 260 for r in tab), 133, 1, [(L, "The other 133 take the ladder fit's value"), ("README.md", "by the ladder fit's value at the other 133")]),
-             ("rows of the file with use row", len(rows), 155, 1, []),
-             ("chain_fit rows of D 253 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and float(r["D"]) > 253 for r in rep), 138, 1, [(L, "The 138 chain_fit rows they replace"), ("README.md", "259.9 its 138 rows with that error column")]),
-             ("smallest E of the rows of D 253 to 260", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899"), ("README.md", "7.1×10⁻²⁰ to 1.36×10⁻¹⁹")]),
-             ("largest E of the rows of D 253 to 260", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210"), ("README.md", "7.1×10⁻²⁰ to 1.36×10⁻¹⁹")]),
+    items = [("ladder_fit rows of D 253 to 260 in the table", sum(r["kind"] == "ladder_fit" and 253 < float(r["D"]) < 260 for r in tab), 133, 1, [(L, "The other 133 take the ladder fit's value")]),
+             ("rows of the file with use row", len(rows), 162, 1, []),
+             ("chain_fit rows of D 253 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and float(r["D"]) > 253 for r in rep), 138, 1, [(L, "The 138 chain_fit rows they replace")]),
+             ("smallest E of the rows of D 253 to 260", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899")]),
+             ("largest E of the rows of D 253 to 260", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210")]),
              ("the file's ladder fingerprint equals the table's (1 = yes)", int(band[0]["input"] == X.ladder_input(tab)), 1, 1, [])]
     diffs, inside = [], []
     with mp.workdps(60):
@@ -1171,7 +1171,7 @@ def ladder_fit_band(shift=None):
     items += [("ladder_fit rows of D 260 to 390 in the table", sum(r["kind"] == "ladder_fit" and 260 <= float(r["D"]) <= 390 for r in tab), 11, 1,
                [(L, "11 of them kind `ladder_fit`"), ("README.md", "the 12 series rows")]),
               ("series rows kept in delta_replaced.csv", len(ser), 12, 1, [(L, "The 12 rows of kind series, D 260 to 390")]),
-              ("rows kept in delta_replaced.csv", len(rep), 162, 1, [(L, "162 rows in all")]),
+              ("rows kept in delta_replaced.csv", len(rep), 169, 1, [(L, "169 rows in all")]),
               ("held-bias rows kept in delta_replaced.csv", sum(r["kind"] == "direct" for r in rep), 3, 1,
                [(L, "and so do the held-bias direct rows at D 400, 2828.43 and 5656.85"), ("README.md", "D = 400, 2828.43 and 5656.85")]),
               ("smallest E at the series D", min(sE), 1.3e-23, 0.05e-23, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
@@ -1217,6 +1217,28 @@ def ladder_fit_band(shift=None):
               ("largest |row - fit| of those 8 rows", max(abs(d) for d in ld), 4.9e-9, 0.1e-9, [(L, "from 6.0×10⁻¹¹ to 4.9×10⁻⁹")]),
               ("smallest share of the row's own err", min(lshare), 0.06, 0.01, [(L, "0.06 to 0.48 of their own err")]),
               ("largest share of the row's own err", max(lshare), 0.48, 0.01, [(L, "0.06 to 0.48 of their own err")])]
+    # D 250.17 to 252.61: above the lowest record, inside the fit's data
+    up = [r for r in rep if r["kind"] == "chain_fit" and 250 < float(r["D"]) < 253]
+    with mp.workdps(60):
+        ud = [float(mp.mpf(r["Delta"]) - mp.mpf(bfit[r["D"]]["Delta"])) for r in up]
+    ushare = [abs(d) / float(r["err"]) for d, r in zip(ud, up)]
+    uE = [float(bfit[r["D"]]["E"]) for r in up]
+    allE = [float(r["E"]) for r in rows if 246 < float(r["D"]) < 260]
+    items += [("ladder_fit rows of D 250 to 253 in the table", sum(r["kind"] == "ladder_fit" and 250 < float(r["D"]) < 253 for r in tab), 7, 1,
+               [(L, "7 weak-pivot rows of D 250.17 to 252.61"), ("README.md", "at the 7 of D = 250.17 to 252.61")]),
+              ("chain_fit rows of D 250 to 253 kept in delta_replaced.csv", len(up), 7, 1, [(L, "7 weak-pivot rows of D 250.17 to 252.61")]),
+              ("smallest E of those 7 rows", min(uE), 1.4e-19, 0.1e-19, [(L, "E of the fit is 1.4×10⁻¹⁹ to 1.8×10⁻¹⁹ there")]),
+              ("largest E of those 7 rows", max(uE), 1.8e-19, 0.1e-19, [(L, "E of the fit is 1.4×10⁻¹⁹ to 1.8×10⁻¹⁹ there")]),
+              ("smallest |row - fit| of those 7 rows", min(abs(d) for d in ud), 1.8e-9, 0.1e-9, [(L, "from 1.8×10⁻⁹ to 3.0×10⁻⁷")]),
+              ("largest |row - fit| of those 7 rows", max(abs(d) for d in ud), 3.0e-7, 0.1e-7, [(L, "from 1.8×10⁻⁹ to 3.0×10⁻⁷")]),
+              ("smallest share of the row's own err, those 7", min(ushare), 0.04, 0.01, [(L, "0.04 to 0.50 of their own err")]),
+              ("largest share of the row's own err, those 7", max(ushare), 0.50, 0.01, [(L, "0.04 to 0.50 of their own err")]),
+              ("ladder_fit rows of D 246 to 260 in the table", sum(r["kind"] == "ladder_fit" and 246 < float(r["D"]) < 260 for r in tab), 148, 1,
+               [("README.md", "by the ladder fit's value at the other 148")]),
+              ("chain_fit rows of D 246 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and 246 < float(r["D"]) < 260 for r in rep), 153, 1,
+               [("README.md", "259.9 its 153 rows with that error column")]),
+              ("smallest E of the rows of D 246 to 260", min(allE), 7.1e-20, 0.1e-20, [("README.md", "7.1×10⁻²⁰ to 2.6×10⁻¹⁹")]),
+              ("largest E of the rows of D 246 to 260", max(allE), 2.6e-19, 0.1e-19, [("README.md", "7.1×10⁻²⁰ to 2.6×10⁻¹⁹")])]
     return items
 
 
