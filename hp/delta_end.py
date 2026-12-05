@@ -532,6 +532,37 @@ def cmd_real(argv):
     return 0
 
 
+def cmd_sens(argv):
+    """post hoc: the real rows of a set with its `--drop` lowest-D direct rows left out, read from the row with each D_min"""
+    name = argv[argv.index("--set") + 1]
+    out = argv[argv.index("--out") + 1]
+    drop = int(argv[argv.index("--drop") + 1]) if "--drop" in argv else 0
+    sd = SetData(name)
+    y = sd.y_real()
+    kinds = sorted(((float(r["D"]), r["kind"]) for r in csv.DictReader(open(CSV))
+                    if r["kind"] in SETKINDS[name] and not (name == "B" and r["kind"] == "dd" and float(r["D"]) < 30)),
+                   key=lambda t: t[0])
+    gone = set([i for i, (_, k) in enumerate(kinds) if k == "direct"][:drop])
+    keep = [i for i in range(len(kinds)) if i not in gone]
+    D, sig, yy = [sd.D[i] for i in keep], [sd.sig[i] for i in keep], [y[i] for i in keep]
+    starts = list(range(20)) if name == "A" else [next(i for i, d in enumerate(D) if d >= m) for m in LEVELS["B"] + [200, 250, 300]]
+    print(f"set {name}, dropped rows D = {[round(kinds[i][0], 2) for i in sorted(gone)]}")
+    res = []
+    for j in starts:
+        if len(D) - j < 15:
+            break
+        lv = Level(D[j:], sig[j:])
+        r = estimate(lv, lv.fits(yy[j:]), np.random.default_rng(12345))
+        ctx.prec = PREC
+        r["D_min_row"] = D[j]
+        res.append(r)
+        print({k: (round(float(v), 4) if isinstance(v, (float, np.floating)) else v) for k, v in r.items() if k != "a_k"})
+    os.makedirs(out, exist_ok=True)
+    json.dump(dict(dropped=sorted(gone), levels=res), open(os.path.join(out, f"real_sens_{name}_drop{drop}.json"), "w"),
+              indent=1, default=lambda o: o.item())
+    return 0
+
+
 def cmd_controls(argv):
     out = argv[argv.index("--out") + 1]
     os.makedirs(out, exist_ok=True)
@@ -577,5 +608,5 @@ def cmd_controls(argv):
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    fn = dict(plants=cmd_plants, summary=cmd_summary, real=cmd_real, controls=cmd_controls).get(cmd)
+    fn = dict(plants=cmd_plants, summary=cmd_summary, real=cmd_real, controls=cmd_controls, sens=cmd_sens).get(cmd)
     sys.exit(fn(sys.argv[2:]) if fn else __doc__)
