@@ -119,8 +119,10 @@ def read(path):
 
 def load(table=TABLE, companion=None):
     """(rows, comp): the table's rows with the companion's six columns merged in by D (empty where the companion has no row), and the
-    companion's own rows, which check() compares with the table's by key"""
+    companion's own rows, which check() compares with the table's by key; comp is None for a table with the columns of its own"""
     rows = read(table)
+    if rows and "err_terms" in rows[0]:
+        return rows, None                      # a table that carries the columns itself (data/gamma_all.csv): no companion
     comp = read(companion or os.path.join(os.path.dirname(table), os.path.basename(COMPANION)))
     by = {r["D"]: r for r in comp}
     for r in rows:

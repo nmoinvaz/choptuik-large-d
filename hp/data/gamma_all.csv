@@ -1,0 +1,103 @@
+D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
+3.5,96,0.32238557898599024,lowD,data/lowD_highM/pilot_points.jsonl,,,,,,sum,,missing:gamma dM
+3.5,128,0.3223855827556097,lowD,data/lowD_dd_local.jsonl,3.8e-09,gamma dM,,,3.8e-09,sum,cross-check,gamma dM:cross-check:3.8e-09
+3.6,96,0.3368409842110796,lowD,data/lowD_dd_local.jsonl,,,,,,sum,,missing:gamma dM
+3.7,48,0.34865577848333007,lowD,data/lowD_dd.jsonl,,,,,,sum,,missing:gamma dM
+3.7,64,0.34865027343077853,lowD,data/lowD_dd.jsonl,5.5e-06,gamma dM,,,5.5e-06,sum,cross-check,gamma dM:cross-check:5.5e-06
+3.7,64,0.34865027343077853,lowD,data/lowD_dd.jsonl,5.5e-06,gamma dM,,,5.5e-06,sum,cross-check,gamma dM:cross-check:5.5e-06
+3.7,80,0.34865018963297023,lowD,data/lowD_dd.jsonl,8.4e-08,gamma dM,,,8.4e-08,sum,cross-check,gamma dM:cross-check:8.4e-08
+4.0,48,0.37396028912241874,lowD,data/lowD_dd.jsonl,,,,,,sum,,missing:gamma dM
+4.0,48,0.37396028912241874,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+4.0,64,0.37396071201142594,lowD,data/lowD_dd.jsonl,4.2e-07,gamma dM,,,4.2e-07,sum,cross-check,gamma dM:cross-check:4.2e-07
+4.0,80,0.37396071598076647,lowD,data/lowD_highM/lift_D4_points.jsonl,4.0e-09,gamma dM,,,4.0e-09,sum,cross-check,gamma dM:cross-check:4.0e-09
+4.25,48,0.3880737820357293,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+4.5,48,0.39853854021006124,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+4.75,48,0.40664097724148035,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+5.0,48,0.41312693606744594,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+5.25,48,0.4184580096474348,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+5.5,48,0.42293469179642074,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+5.75,48,0.4267608211375425,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+6.0,48,0.43007948122643574,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+6.25,48,0.4329940555992239,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+6.5,48,0.43558111813188005,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+6.75,48,0.437898617815191,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+7.0,48,0.43999124170163745,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+7.25,48,0.4418940266658517,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+7.5,48,0.4436348513538964,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+7.559265,48,0.44402633491892834,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+7.75,48,0.4452361928682785,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+7.87793,48,0.44600775547476856,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+8.0,48,0.44671638917918655,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+8.059375,48,0.44705184769515793,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+8.1375,48,0.44748444778946544,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+8.2,48,0.4478235731954508,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+3.044375,96,0.15793476925904296,tau,I1078-win2/4_root_m96_6.25_6.50.jsonl,,,,,,sum,,missing:gamma dM
+3.044375,128,0.1579347405150509,tau,I1078-win2/root_m128.jsonl,2.9e-08,gamma dM,,,2.9e-08,sum,cross-check,gamma dM:cross-check:2.9e-08
+3.044375,160,0.1579347401232502,tau,I1078-dh370/m160_root/root_M160.jsonl,3.9e-10,gamma dM,,,3.9e-10,sum,cross-check,gamma dM:cross-check:3.9e-10
+8.25,48,0.4480905621766111,dd,hp/data/local/gamma_dd.jsonl:up_D8.2500.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
+9.0,48,0.45169317931902225,dd,hp/data/local/gamma_dd.jsonl:up_D9.0000.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
+10.0,48,0.4555879375038044,dd,hp/data/local/gamma_dd.jsonl:up_D10.0000.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
+11.0,48,0.4587557984518607,dd,hp/data/local/gamma_dd.jsonl:up_D11.0000.npz,,,,2.6e-15,,sum,estimator,gamma root:estimator:2.6e-15;missing:gamma dM
+12.0,48,0.4614055891397257,dd,hp/data/local/gamma_dd.jsonl:up_D12.0000.npz,,,,2.6e-15,,sum,estimator,gamma root:estimator:2.6e-15;missing:gamma dM
+13.0,48,0.4636693675624898,dd,hp/data/local/gamma_dd.jsonl:up_D13.0000.npz,,,,2.6e-15,,sum,estimator,gamma root:estimator:2.6e-15;missing:gamma dM
+14.0,48,0.4656354487135004,dd,hp/data/local/gamma_dd.jsonl:up_D14.0000.npz,,,,2.6e-15,,sum,estimator,gamma root:estimator:2.6e-15;missing:gamma dM
+15.0,48,0.46736556893510656,dd,hp/data/local/gamma_dd.jsonl:up_D15.0000.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+16.76,32,0.4699669835678575,dd,hp/data/local/gamma_dd.jsonl:up2_D16.7600.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+17.018024,32,0.47030912533263747,dd,hp/data/local/gamma_dd.jsonl:up2_D17.0180.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+18.175192,32,0.471740983904582,dd,hp/data/local/gamma_dd.jsonl:up2_D18.1752.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+19.019201,32,0.47269152329223446,dd,hp/data/local/gamma_dd.jsonl:up2_D19.0192.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+20.043653,32,0.4737540651458064,dd,hp/data/local/gamma_dd.jsonl:up2_D20.0437.npz,2.7e-15,gamma dM + root,,2.7e-15,0.0e+00,sum,estimator,gamma root:estimator:2.7e-15;gamma dM:cross-check:0.0e+00
+21.029666,32,0.47469420242658455,dd,hp/data/local/gamma_dd.jsonl:up2_D21.0297.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+22.303226,32,0.47580495312567644,dd,hp/data/local/gamma_dd.jsonl:up3_D22.3032.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+23.043278,32,0.4764031455077171,dd,hp/data/local/gamma_dd.jsonl:up3_D23.0433.npz,,,,2.7e-15,,sum,estimator,gamma root:estimator:2.7e-15;missing:gamma dM
+24.07972,32,0.4771892293166206,dd,hp/data/local/gamma_dd.jsonl:up4_D24.0797.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+25.07972,32,0.4778962076257309,dd,hp/data/local/gamma_dd.jsonl:up4_D25.0797.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+26.07972,32,0.4785579136340181,dd,hp/data/local/gamma_dd.jsonl:up4_D26.0797.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+27.042175,32,0.4791561983376573,dd,hp/data/local/gamma_dd.jsonl:up6_D27.0422.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+28.059543,32,0.4797513605852055,dd,hp/data/local/gamma_dd.jsonl:up6_D28.0595.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+29.051805,32,0.48029829263893226,dd,hp/data/local/gamma_dd.jsonl:up6_D29.0518.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+30.068824,32,0.48082755333603466,dd,hp/data/local/gamma_dd.jsonl:up6_D30.0688.npz,2.9e-15,gamma dM + root,,2.8e-15,1.1e-16,sum,estimator,gamma root:estimator:2.8e-15;gamma dM:cross-check:1.1e-16
+31.034001,32,0.4813029918809494,dd,hp/data/local/gamma_dd.jsonl:up6_D31.0340.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+32.021319,32,0.4817644961424227,dd,hp/data/local/gamma_dd.jsonl:up6_D32.0213.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+33.032742,32,0.4822132717058698,dd,hp/data/local/gamma_dd.jsonl:up6_D33.0327.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+34.052147,32,0.48264292707131495,dd,hp/data/local/gamma_dd.jsonl:up6_D34.0521.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+35.024756,32,0.48303324568488104,dd,hp/data/local/gamma_dd.jsonl:up6_D35.0248.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+36.073229,32,0.4834341426514263,dd,hp/data/local/gamma_dd.jsonl:up7_D36.0732.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+37.082917,32,0.48380212223318975,dd,hp/data/local/gamma_dd.jsonl:up7_D37.0829.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+38.020417,32,0.484129000859118,dd,hp/data/local/gamma_dd.jsonl:up7_D38.0204.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+39.001863,32,0.48445694500349695,dd,hp/data/local/gamma_dd.jsonl:up7_D39.0019.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+40.020065,32,0.48478274886723444,dd,hp/data/local/gamma_dd.jsonl:up7_D40.0201.npz,3.1e-15,gamma dM + root,,2.8e-15,2.2e-16,sum,estimator,gamma root:estimator:2.8e-15;gamma dM:cross-check:2.2e-16
+41.088972,32,0.48511000924078945,dd,hp/data/local/gamma_dd.jsonl:up7_D41.0890.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+42.04394,32,0.48539040308911824,dd,hp/data/local/gamma_dd.jsonl:up7_D42.0439.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+43.135332,32,0.4856978839642585,dd,hp/data/local/gamma_dd.jsonl:up7_D43.1353.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+44.090299,32,0.4859562592908695,dd,hp/data/local/gamma_dd.jsonl:up7_D44.0903.npz,,,,2.8e-15,,sum,estimator,gamma root:estimator:2.8e-15;missing:gamma dM
+45.050722,32,0.48620665507340904,dd,hp/data/local/gamma_dd.jsonl:up7_D45.0507.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+46.001135,32,0.48644561707911,dd,hp/data/local/gamma_dd.jsonl:up8_D46.0011.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+47.008218,32,0.48668977183821865,dd,hp/data/local/gamma_dd.jsonl:up8_D47.0082.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+48.015301,32,0.4869251148801994,dd,hp/data/local/gamma_dd.jsonl:up8_D48.0153.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+49.022384,32,0.48715212443906,dd,hp/data/local/gamma_dd.jsonl:up8_D49.0224.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+50.007491,32,0.4873665438045933,dd,hp/data/local/gamma_dd.jsonl:up8_D50.0075.npz,1.6e-13,gamma dM + root,,2.9e-15,1.6e-13,sum,estimator,gamma root:estimator:2.9e-15;gamma dM:cross-check:1.6e-13
+51.027023,32,0.48758091742703774,dd,hp/data/local/gamma_dd.jsonl:up8_D51.0270.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+52.041398,32,0.4877869863754094,dd,hp/data/local/gamma_dd.jsonl:up9_D52.0414.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+53.791398,32,0.4881266202315638,dd,hp/data/local/gamma_dd.jsonl:up10_D53.7914.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+54.041398,32,0.4881735793760467,dd,hp/data/local/gamma_dd.jsonl:up10_D54.0414.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+55.035148,32,0.4883565714391546,dd,hp/data/local/gamma_dd.jsonl:up10_D55.0351.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+56.01171,32,0.48853088492663665,dd,hp/data/local/gamma_dd.jsonl:up11_D56.0117.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+57.033269,32,0.48870765340192507,dd,hp/data/local/gamma_dd.jsonl:up12_D57.0333.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+58.00599,32,0.4888709119917951,dd,hp/data/local/gamma_dd.jsonl:up12_D58.0060.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+59.025013,32,0.4890368887535104,dd,hp/data/local/gamma_dd.jsonl:up12_D59.0250.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+59.767567,32,0.48915471057271614,dd,hp/data/local/gamma_dd.jsonl:up12_D59.7676.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+59.785838,32,0.48915757732888115,dd,hp/data/local/gamma_dd.jsonl:up12_D59.7858.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+59.804109,32,0.48916044255066243,dd,hp/data/local/gamma_dd.jsonl:up12_D59.8041.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+59.822109,32,0.48916326377539643,dd,hp/data/local/gamma_dd.jsonl:up13_D59.8221.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.001952,32,0.4891913699689511,dd,hp/data/local/gamma_dd.jsonl:up13_D60.0020.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.96093,32,0.4893387831089677,dd,hp/data/local/gamma_dd.jsonl:up17_D60.9609.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.961788,32,0.4893389131772868,dd,hp/data/local/gamma_dd.jsonl:up17_D60.9618.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.964146,32,0.4893392706215697,dd,hp/data/local/gamma_dd.jsonl:up18_D60.9641.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.965646,32,0.4893394979906777,dd,hp/data/local/gamma_dd.jsonl:up20_D60.9656.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.967146,32,0.48933972535002257,dd,hp/data/local/gamma_dd.jsonl:up20_D60.9671.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+60.968646,32,0.48933995269963987,dd,hp/data/local/gamma_dd.jsonl:up20_D60.9686.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+61.021123,32,0.4893479002730182,dd,hp/data/local/gamma_dd.jsonl:up23_D61.0211.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+61.02252,32,0.48934811168300757,dd,hp/data/local/gamma_dd.jsonl:up23_D61.0225.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+61.024266,32,0.4893483758955658,dd,hp/data/local/gamma_dd.jsonl:up23_D61.0243.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM
+61.026449,32,0.4893487062183311,dd,hp/data/local/gamma_dd.jsonl:up23_D61.0264.npz,,,,2.9e-15,,sum,estimator,gamma root:estimator:2.9e-15;missing:gamma dM

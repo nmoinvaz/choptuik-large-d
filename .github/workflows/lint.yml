@@ -104,3 +104,9 @@ jobs:
           python err_classes.py check
           python err_classes.py controls
           python err_classes.py selftest
+          # gamma's table (#1178 section 6b): rebuilt from its sources, each control must fail, and its terms pass C1 to C12
+          python export_gamma.py --verify
+          for m in terms missing gamma drop; do
+            if python export_gamma.py --verify --mutate=$m; then echo "control $m did not fail"; exit 1; fi
+          done
+          python err_classes.py check --table=data/gamma_all.csv

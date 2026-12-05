@@ -31,6 +31,9 @@ The steps, in order:
 6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
    add up to its err and carry each term's class (C10-C13: C13 pairs delta_all.csv with its companion), and its controls (err_classes.py controls: each --mutate must
    fail, on the check it targets).
+6b'. export_gamma.py --verify: data/gamma_all.csv (gamma with the terms its error is formed from, #1178 section 6b) is what its
+   sources give, its controls --mutate=terms, missing, gamma and drop must fail, and err_classes.py check --table
+   data/gamma_all.csv passes. It needs no raw-data clone.
 6c. export_lowD.py --verify_picks: no low-D value rests on a record whose series tail is above TAIL_MAX (a node set too short
    for M, which the solve's |F| does not see; #1178 E2), and its control --mutate=pick (the smaller |F| whatever the node
    layout) must fail.
@@ -123,6 +126,10 @@ def main():
     # every err_kind has a class (bound, estimator or cross-check) that rests on a cited line; each control must fail
     ok &= run(["err_classes.py", "check"])
     ok &= run(["err_classes.py", "controls"])     # every --mutate must fail, each on the check it targets
+    ok &= run(["export_gamma.py", "--verify"])
+    for m in ("terms", "missing", "gamma", "drop"):
+        ok &= run(["export_gamma.py", "--verify", f"--mutate={m}"], expect=1)
+    ok &= run(["err_classes.py", "check", "--table=data/gamma_all.csv"])
     ok &= run(["export_lowD.py", "--raw", raw, "--verify_picks"])
     ok &= run(["export_lowD.py", "--raw", raw, "--mutate=pick"], expect=1)
     ok &= run(["export_delta_all.py", raw, "--interp_check"])

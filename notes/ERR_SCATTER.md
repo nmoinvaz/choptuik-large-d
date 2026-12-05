@@ -192,3 +192,15 @@ stopped rendering. Without them it is 452 KB, byte for byte what it was before t
 `--verify` checks both (`--mutate=companion` drops the companion's first row). `err_classes.py` reads the companion by `D` and fails
 on a row in one file only, a repeated `D` or a different order (C13; its control `companion` drops the first row).
 `check_numbers.py` keeps both files under 524288 bytes (`delta_table_size`; its `--selftest` mutation pads `delta_all.csv` over it).
+
+### The gamma table (#1178 section 6b)
+
+`hp/data/gamma_all.csv` (`hp/export_gamma.py`, which needs no raw data) is gamma in the same record format: 102 rows (32 low-D, 3
+tau-mapped, 67 continuation D from `gamma_dd.jsonl` and `local/gamma_dd.jsonl`, the local file's where both have a D), with the
+six columns of the companion table beside `err` and `err_kind`. Two terms are registered. `gamma dM` is the difference of two
+resolutions at one D, a cross-check: 6 low-D rows, the 2 tau rows (equal to the file's `gamma_change_from_lower_Mp`) and the 4
+continuation D that have an M 48 re-solve (D 20.04, 30.07, 40.02, 50.01). `gamma root` is brentq's tolerance carried to gamma, an
+estimator (the records do not store `xtol`; find_lam's default is used). A row without `gamma dM` lists it as `missing` and has no
+`err`, since the root tolerance alone, 2.9e-15, is not an error bar for gamma: 90 of the 102 rows. No term for the node layout is
+registered, because no stored data and no code forms one. `make_all_values.py` takes the gamma rows' `err` and `err_kind` from this
+table and lists the continuation rows. The tau rows' err is now printed to two digits (2.9e-8 for 2.874399e-8).
