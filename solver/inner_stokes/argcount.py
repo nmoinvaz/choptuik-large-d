@@ -91,18 +91,40 @@ def f_M1(args):
 
 
 _PATH = {}
+_BOUND = {}            # this worker's point: right-hand-side calls per integration, wall-clock deadline (#1021)
+NOISE3_CAP = 1e7       # --m3noisecap's default, from data (#1021): valued points reach noise_3 1.9e3 (A 4.36,
+                       # xi1 0.175), false starts 2.0e10-4.8e10; above A 4.5 real noise passes the cap before xi1
+                       # 0.17 (A 5.11: 9.5e6 at 0.19, 2.5e8 at 0.18), so there it does not separate the two
+
+
+class PointBound(Exception):
+    """an integration or the point's wall time passed its bound; the point is recorded without value, with the cause"""
+
+    def __init__(self, msg, wall):
+        super().__init__(msg)
+        self.wall = wall
 
 
 def _probe_inner_np():
     """inner_np with its solve_ivp wrapped to record max |Y| and the end |Y| of each jumps() path (the same call,
-    so the same bits); jumps() resets the record, so after nested.inner it holds the final evaluation's path"""
+    so the same bits); jumps() resets the record, so after nested.inner it holds the final evaluation's path.
+    The right-hand side is called unchanged, counted against _BOUND (the bounds stop it; they change no value)."""
     import inner_np as I
     if getattr(I, "_argcount_probe", False):
         return I
     ivp, jumps = I.solve_ivp, I.Inner.jumps
 
-    def solve_ivp(*a, **k):
-        sol = ivp(*a, **k)
+    def solve_ivp(fun, *a, **k):
+        n, nmax, until = [0], _BOUND.get("rhs", math.inf), _BOUND.get("until", math.inf)
+
+        def counted(t, y):
+            n[0] += 1
+            if n[0] > nmax:
+                raise PointBound(f"integration past {nmax:.3g} right-hand-side calls", False)
+            if not n[0] % 1000 and time.monotonic() > until:
+                raise PointBound(f"wall bound {_BOUND['wall']:.0f} s", True)
+            return fun(t, y)
+        sol = ivp(counted, *a, **k)
         _PATH["ymax"] = max(_PATH.get("ymax", 0.0), float(np.abs(sol.y).max()))
         _PATH["yend"] = float(np.abs(sol.y[:, -1]).max())
         return sol
@@ -115,11 +137,138 @@ def _probe_inner_np():
     return I
 
 
+def _res3(I, A, wf, v, r1, rtol=1e-12):
+    """residual_demixed (M = 3) at (A, wf, v), with the integration tolerance rtol (1e-12 is the default path)"""
+    x = np.array([A, wf, v[0], v[1]])
+    if rtol == 1e-12:
+        return I.residual_demixed(x, 3, r1=r1)
+    jumps = I.Inner.jumps
+
+    def jt(self, r1s=(0.2,), r0=None, rtol_=1e-12):
+        return jumps(self, r1s, r0, rtol)
+    I.Inner.jumps = jt
+    try:
+        return I.residual_demixed(x, 3, r1=r1)
+    finally:
+        I.Inner.jumps = jumps
+
+
+def _refine3(I, A, wf, v, r1, hrel=1e-4, iters=20):
+    """damped Newton on S_3 = 0 with central differences at a step 1e-4 |v|, above the residual's rounding noise
+    (least_squares' default step, sqrt(eps) |v|, moves r_3 by less than its noise at small xi1 and large A, #1021);
+    returns (v, residual, Jacobian of the full residual in v)"""
+    r = _res3(I, A, wf, v, r1)
+    J = None
+    for _ in range(iters):
+        h = hrel * max(float(np.abs(v).max()), 1e-3)
+        J = np.column_stack([(_res3(I, A, wf, v + h * e, r1) - _res3(I, A, wf, v - h * e, r1)) / (2 * h)
+                             for e in np.eye(2)])
+        try:
+            dv = np.linalg.solve(J[2:], -r[2:])
+        except np.linalg.LinAlgError:
+            break
+        lam, rn = 1.0, None
+        while lam >= 1e-3:
+            rn = _res3(I, A, wf, v + lam * dv, r1)
+            if np.abs(rn[2:]).max() < np.abs(r[2:]).max():
+                break
+            lam /= 2
+        if rn is None or not np.abs(rn[2:]).max() < np.abs(r[2:]).max():
+            break
+        v, r = v + lam * dv, rn
+    return v, r, J
+
+
+def _floor3(I, A, wf, v, r1):
+    """the residual's rounding noise at v: the same residual at rtol 1e-12 and 1e-13"""
+    return np.abs(_res3(I, A, wf, v, r1) - _res3(I, A, wf, v, r1, 1e-13))
+
+
+def _accept3(I, A, wf, v, r, rr):
+    """(accepted, cause): |r_3| at its rounding noise (<= 3 x noise_3), with that noise below the cap _BOUND["noise3"]
+    (#1021): where the integration is unresolved, the two tolerances differ by more than the residual, and the first
+    test then passes far from S_3's zero (3.6623, 0.9065 at xi1 0.25: |r_3| 4.1e7, noise_3 2.0e10)"""
+    n = float(_floor3(I, A, wf, v, rr)[2:].max())
+    if not np.abs(r[2:]).max() <= 3 * n:
+        return False, None
+    if n > _BOUND.get("noise3", math.inf):
+        return False, f"noise3 {n:.3g} above the cap {_BOUND['noise3']:g}"
+    return True, None
+
+
+_MUTATE = set()        # selftest mutations of the M = 3 path
+
+
+def _starts():
+    """the continuation's start radii in the order tried: _BOUND["starts"] (--m3starts), default (0.25, 0.2)"""
+    if "starts" in _MUTATE:                        # --mutate=starts: the option is ignored
+        return (0.25, 0.2)
+    return tuple(_BOUND.get("starts", (0.25, 0.2)))
+
+
+def _continue3(I, nested, A, wf, F3, r1, starts=(0.25, 0.2), h0=0.01, hmin=0.00125):
+    """S_3 = 0 at xi1 = r1 by continuation in xi1 from a radius where it converges: at each radius the noise-safe
+    Newton, accepted when |r_3| <= 3 x its noise and that noise is below the cap (_accept3); the step in xi1 is
+    halved when a radius is not reached. A start rejected by the cap is skipped, and so is a start
+    whose integration passes its bound; a bound in the march, or the wall bound, ends it; each such stop, and each
+    march step the cap rejects, is returned as [xi1, cause]"""
+    trail, stops = [], []
+    for rs in starts:
+        if rs <= r1:
+            continue
+        try:
+            F3s, _, _ = nested.inner(A, wf, complex(*F3), rs)
+            v = np.array([-2 * F3s.imag, 2 * F3s.real])
+            v, r, J = _refine3(I, A, wf, v, rs)
+            ok, cause = _accept3(I, A, wf, v, r, rs)
+        except PointBound as ex:
+            stops.append([rs, str(ex)])
+            if ex.wall:
+                return None, trail, stops
+            continue
+        if cause:
+            stops.append([rs, cause])
+        if ok:
+            trail.append(rs)
+            break
+    else:
+        return None, trail, stops
+    rr, h = trail[-1], h0
+    while rr > r1:
+        rn = max(round(rr - h, 6), r1)
+        try:
+            v2, r2, J2 = _refine3(I, A, wf, v, rn)
+            ok, cause = _accept3(I, A, wf, v2, r2, rn)
+        except PointBound as ex:
+            return None, trail, stops + [[rn, str(ex)]]
+        if cause:
+            stops.append([rn, cause])
+        if ok:
+            v, r, J, rr = v2, r2, J2, rn
+            trail.append(rn)
+            h = min(h0, 2 * h)
+        else:
+            h /= 2
+            if h < hmin:
+                return None, trail, stops
+    return (v, r, J), trail, stops
+
+
 def f_M3(args):
-    """[Re, Im, |r_3|, F3re, F3im, max |Y|, sigma]; sigma = 1e-15 |Y(xi1)| times residual_demixed's scale for r_1"""
+    """[Re, Im, |r_3|, F3re, F3im, max |Y|, sigma(, fix)]; sigma = 1e-15 |Y(xi1)| times residual_demixed's scale for
+    r_1. With fix (#1021), a point whose inner solve leaves |r_3| >= 1e-8 is solved again by continuation in xi1 and
+    accepted when |r_3| is at its rounding noise; its sigma then includes r_1's noise and the error the residual r_3
+    induces in r_1 (|J_1 J_3^-1| (|r_3| + noise_3)), so the guard |R| >= 10 sigma keeps its phase. Points the first
+    solve accepts are unchanged. args[4], if given, bounds the point: dict(rhs=right-hand-side calls per integration,
+    wall=seconds, noise3=the acceptance's cap on noise_3, starts=the start radii in order); a point stopped by a
+    bound has no value, and its record says which bound and where."""
     I = _probe_inner_np()
     import nested
-    (A, wf), F3, r1 = args
+    (A, wf), F3, r1 = args[:3]
+    fix = len(args) > 3 and args[3]
+    _BOUND.clear()
+    if len(args) > 4 and args[4]:
+        _BOUND.update(args[4], until=time.monotonic() + args[4].get("wall", math.inf))
     nan = float("nan")
     try:
         F3n, R, r3 = nested.inner(A, wf, complex(*F3), r1)
@@ -127,27 +276,61 @@ def f_M3(args):
         Fh = I.Fh_from(np.array([A, wf, -2 * F3n.imag, 2 * F3n.real]), 3)
         sc = np.exp(1 / (2 * r1 * r1)) * r1 ** (-2 * I.F2mean(Fh)) / (2 * np.pi * abs(I.Kp(1j * w)))
         ym, sig = _PATH.get("ymax", nan), 1e-15 * _PATH.get("yend", nan) * sc
-        if not float(r3) < 1e-8:                  # the inner solve did not tune S_3 to zero: no value
+        if float(r3) < 1e-8:
+            return [R.real, R.imag, float(r3), F3n.real, F3n.imag, ym, sig]
+        if not fix:                               # the inner solve did not tune S_3 to zero: no value
             return [nan, nan, float(r3), F3[0], F3[1], ym, sig]
-        return [R.real, R.imag, float(r3), F3n.real, F3n.imag, ym, sig]
+        got, trail, stops = _continue3(I, nested, A, wf, F3, r1, starts=_starts())
+        more = dict(bound=stops) if stops else {}   # only a bounded point's record gains a field
+        if got is None:
+            return [nan, nan, float(r3), F3[0], F3[1], ym, sig, dict(trail=trail, ok=False, **more)]
+        v, r, J = got
+        n = _floor3(I, A, wf, v, r1)
+        r = _res3(I, A, wf, v, r1)                # the last evaluation is the default path (for _PATH)
+        F3f = v[0] / 2j + v[1] / 2
+        Fh = I.Fh_from(np.array([A, wf, v[0], v[1]]), 3)
+        sc = np.exp(1 / (2 * r1 * r1)) * r1 ** (-2 * I.F2mean(Fh)) / (2 * np.pi * abs(I.Kp(1j * w)))
+        ym, sig0 = _PATH.get("ymax", nan), 1e-15 * _PATH.get("yend", nan) * sc
+        r3f = float(np.abs(r[2:]).max())
+        dr1 = float(np.abs(J[:2] @ np.abs(np.linalg.inv(J[2:])) @ np.full(2, r3f + float(n[2:].max()))).max())
+        sigf = max(sig0, float(n[:2].max()) + dr1)
+        return [float(r[0]), float(r[1]), r3f, F3f.real, F3f.imag, ym, sigf,
+                dict(trail=trail, ok=True, noise3=float(n[2:].max()), noise1=float(n[:2].max()), dr1=dr1, sig0=sig0,
+                     **more)]
     except Exception as ex:
         return [nan, nan, str(ex)[:80], F3[0], F3[1], nan, nan]
 
 
+def _indexed(job):
+    """(index, fn(args), CPU seconds) for the pool's unordered map"""
+    fn, i, a = job
+    c = time.process_time()
+    r = fn(a)
+    return i, r, time.process_time() - c
+
+
 class Multiplier:
-    def __init__(self, M, cache, procs, plant=None, mutate=None, r1=0.2, ymax=1e2):
+    def __init__(self, M, cache, procs, plant=None, mutate=None, r1=0.2, ymax=1e2, m3fix=False, retry=False,
+                 bounds=None):
         self.M, self.procs, self.plant, self.mutate = M, procs, plant, mutate
-        self.r1, self.ymax = r1, ymax
+        self.r1, self.ymax, self.m3fix, self.bounds = r1, ymax, m3fix, bounds
         self.vals, self.extra = {}, {}
         self.cache = cache
         self.pool = None
         if cache and os.path.exists(cache):
             for line in open(cache):
                 r = json.loads(line)
+                if retry and M == 3 and not (Multiplier.valued3(r)):
+                    continue                          # --retry: a point without value is computed again
                 if r.get("r1") != r1 and (M == 1 or "r1" in r):
                     raise SystemExit(f"cache {cache} holds points at r1 {r.get('r1')}, not {r1}")
                 self.store((r["A"], r["wf"]), r)
         self.F3seed = {}
+
+    @staticmethod
+    def valued3(r):
+        """an M = 3 record with a value: tuned below 1e-8, or by the continuation at its rounding noise (#1021)"""
+        return (isinstance(r.get("info"), float) and r["info"] < 1e-8) or bool((r.get("fix") or {}).get("ok"))
 
     @staticmethod
     def key(p):
@@ -167,24 +350,50 @@ class Multiplier:
             fn, args = f_M1, [(p, self.r1) for p in todo]
         else:
             fn = f_M3
-            args = [(p, self.seed(p), self.r1) for p in todo]
+            args = [(p, self.seed(p), self.r1) + ((True,) if self.m3fix else ()) for p in todo]
+            if self.bounds:
+                args = [a[:3] + (self.m3fix, self.bounds) for a in args]
+        jobs = [(fn, i, a) for i, a in enumerate(args)]
         if self.procs > 1:
             if self.pool is None:
                 import multiprocessing as mp_
                 self.pool = mp_.get_context("spawn").Pool(self.procs)
-            res = self.pool.map(fn, args, chunksize=1)
+            it = self.pool.imap_unordered(_indexed, jobs)
         else:
-            res = [fn(a) for a in args]
+            it = map(_indexed, jobs)
+        recs = [None] * len(todo)
         with open(self.cache, "a") as fh:
-            for p, r in zip(todo, res):
-                k = self.key(p)
+            for i, r, cpu in it:                    # each point's record and log line as soon as it returns
+                k = self.key(todo[i])
                 rec = dict(A=k[0], wf=k[1], re=r[0], im=r[1], info=r[2])
                 if self.M == 1:
                     rec.update(r1=self.r1, ymax=r[3], sig=r[4])
                 if self.M == 3:
                     rec.update(r1=self.r1, F3re=r[3], F3im=r[4], ymax=r[5], sig=r[6])
-                self.store(k, rec)
+                    if len(r) > 7:
+                        rec["fix"] = r[7]
                 fh.write(json.dumps(rec) + "\n")
+                fh.flush()
+                print(f"  point A {k[0]:.7f} wf {k[1]:.8f}: {self.note(rec)}, {cpu:.0f} CPU s", flush=True)
+                recs[i] = rec
+        for p, rec in zip(todo, recs):              # stored in batch order, so the seeds do not depend on the
+            self.store(self.key(p), rec)            # order in which the points returned
+
+    def note(self, r):
+        """a record in words: the value, or why there is none"""
+        v, fx = complex(r["re"], r["im"]), r.get("fix") or {}
+        if not isinstance(r["info"], float):
+            return f"no value: {r['info']}"
+        if np.isfinite(v):
+            if not (r.get("ymax", 0.0) <= self.ymax and abs(v) >= 10 * r.get("sig", 0.0)):
+                return f"no value: |R| {abs(v):.3g} within 10 sigma ({r['sig']:.3g}) or max|Y| {r['ymax']:.3g}"
+            return (f"R {v:.6g}, |r3| {r['info']:.2g}" + (f", continuation {fx['trail']}" if fx else "")
+                    + (f", stops {fx['bound']}" if fx.get("bound") else ""))
+        if fx.get("bound"):
+            return f"no value: {fx['bound'][-1][1]} at xi1 {fx['bound'][-1][0]}, continuation {fx['trail']}"
+        if fx:
+            return f"no value: continuation lost S3's zero after {fx['trail']}"
+        return f"no value: |r3| {r['info']:.3g} (inner solve)"
 
     def store(self, k, r):
         """a point's value, or none (NaN) when its path came near a singularity (max |Y| > ymax) or |R_1| is within
@@ -199,7 +408,7 @@ class Multiplier:
         """M = 3: F_3 from the nearest computed point (its tuned F_3), else the known zero's ratio"""
         best, bd = None, 1e300
         for k, r in self.extra.items():
-            if "F3re" in r and math.isfinite(r["F3re"]) and isinstance(r["info"], float) and r["info"] < 1e-8:
+            if "F3re" in r and math.isfinite(r["F3re"]) and Multiplier.valued3(r):
                 d = (k[0] - p[0]) ** 2 + (k[1] - p[1]) ** 2
                 if d < bd:
                     best, bd = (r["F3re"], r["F3im"]), d
@@ -207,6 +416,15 @@ class Multiplier:
             z = (p[0] / 2j) * (0.0532 + 0.0041j)
             best = (z.real, z.imag)
         return best
+
+    @staticmethod
+    def seed_record(r):
+        """the fields of a record that seed() reads, for a seed taken from another file or radius; 'fix' is kept so
+        that a point valued by the continuation seeds its neighbours as in its own run (#1021)"""
+        s = dict(F3re=r.get("F3re", float("nan")), F3im=r.get("F3im", float("nan")), info=r.get("info"))
+        if "seedfix" not in _MUTATE:                  # --mutate=seedfix: 'fix' dropped
+            s["fix"] = r.get("fix")
+        return s
 
     def value(self, p):
         """the value without the guards"""
@@ -459,6 +677,107 @@ class Analytic:
         return 0.0
 
 
+class _Synth3:
+    """a synthetic M = 3 residual for _continue3's acceptance: linear in v about S_3's zero v*(xi1) with a small
+    rtol-proportional error inside |v - v*| < 0.05, and far from it a constant |r_3| 4e7 whose two tolerances differ
+    by 2e10 (an unresolved integration); nested.inner's start lands there at 0.25 and near v* at 0.2; cgood sets
+    the error inside (noise_3 = 0.9e-12 cgood), jscale the slope"""
+    Jt = np.array([[5e3, 1e2], [-3e2, 4e3]])
+
+    def __init__(self, cgood=1e6, jscale=1.0):
+        self.rtol, self.calls = 1e-12, []
+        self.cgood, self.Jt = cgood, _Synth3.Jt * jscale
+        synth = self
+
+        class Inner:
+            def jumps(self, r1s=(0.2,), r0=None, rtol=1e-12):
+                synth.rtol = rtol
+        self.Inner = Inner
+
+    @staticmethod
+    def vstar(r1):
+        return np.array([0.3 + (0.2 - r1), 0.01])
+
+    def residual_demixed(self, x, M, r1=0.2):
+        self.rtol = 1e-12
+        self.Inner().jumps()                       # _res3 swaps jumps() to set another rtol
+        v, d = x[2:], x[2:] - self.vstar(r1)
+        if np.abs(d).max() < 0.05:
+            r3 = self.Jt @ d + self.rtol * self.cgood
+        else:
+            r3 = np.full(2, 4e7) + 2e10 * self.rtol / 1e-12
+        return np.array([1 + v[0], 2 + v[1], r3[0], r3[1]])
+
+    def inner(self, A, wf, F3, rs):
+        self.calls.append(rs)
+        v = np.array([0.1, 0.05]) if rs > 0.22 else self.vstar(rs) + 0.01
+        return v[0] / 2j + v[1] / 2, 0j, 1.0
+
+
+def selftest_m3accept(mutate=None):
+    """the acceptance on _Synth3: with the cap, the false start at 0.25 is skipped and the march from 0.2 ends at
+    v*(0.17); --mutate=nocap drops the cap, the false start is taken, and the end is far from v*"""
+    S = _Synth3()
+    _BOUND.clear()
+    if mutate != "nocap":
+        _BOUND["noise3"] = NOISE3_CAP
+    got, trail, stops = _continue3(S, S, 3.66, 0.9, (0.0, -0.1), 0.17)
+    _BOUND.clear()
+    err = float(np.abs(got[0] - S.vstar(0.17)).max()) if got else float("inf")
+    ok = err < 1e-9 and trail[0] == 0.2
+    print(f"selftest M = 3 acceptance{' --mutate=' + mutate if mutate else ''}: trail {trail}, stops {stops}, "
+          f"end |v - v*| {err:.2g}: {'PASS' if ok else 'FAIL'}")
+    # --m3starts=0.2,0.25: the 0.2 start is tried first, so the false start at 0.25 is never evaluated;
+    # --mutate=starts ignores the option, and the 0.25 start is then evaluated (and rejected by the cap)
+    S = _Synth3()
+    _MUTATE.clear()
+    if mutate == "starts":
+        _MUTATE.add("starts")
+    _BOUND.clear()
+    _BOUND.update(noise3=NOISE3_CAP, starts=[0.2, 0.25])
+    got, trail, stops = _continue3(S, S, 3.66, 0.9, (0.0, -0.1), 0.17, starts=_starts())
+    _BOUND.clear()
+    _MUTATE.clear()
+    err = float(np.abs(got[0] - S.vstar(0.17)).max()) if got else float("inf")
+    ok2 = err < 1e-9 and trail[0] == 0.2 and 0.25 not in S.calls and not stops
+    print(f"selftest M = 3 start order 0.2, 0.25: starts evaluated {S.calls}, trail {trail}, stops {stops}, "
+          f"end |v - v*| {err:.2g}: {'PASS' if ok2 else 'FAIL'}")
+    # a valued point's noise_3 near 1e3 (as at larger A): the default cap accepts it and still skips the false start;
+    # --mutate=lowcap sets the cap to 1e2, which rejects it, so the point gets no value
+    S = _Synth3(cgood=1.1e15, jscale=1e5)
+    _BOUND.clear()
+    if mutate != "nocap":
+        _BOUND["noise3"] = 1e2 if mutate == "lowcap" else NOISE3_CAP
+    got, trail, stops = _continue3(S, S, 3.66, 0.9, (0.0, -0.1), 0.17)
+    _BOUND.clear()
+    z = S.vstar(0.17) - np.linalg.solve(S.Jt, np.full(2, 1e-12 * S.cgood))   # S_3's zero on the rtol 1e-12 path
+    err = float(np.abs(got[0] - z).max()) if got else float("inf")
+    n3 = float(_floor3(S, 3.66, 0.9, got[0], 0.17)[2:].max()) if got else float("nan")
+    ok3 = err < 1e-9 and trail[0] == 0.2 and 0.25 in S.calls
+    print(f"selftest M = 3 acceptance at noise3 {n3:.3g}: trail {trail}, stops {stops}, end |v - v*| {err:.2g}: "
+          f"{'PASS' if ok3 else 'FAIL'}")
+    return ok and ok2 and ok3
+
+
+def selftest_seed(mutate=None):
+    """seeds copied from another file or radius (--seed, --r1b): a neighbour valued by the continuation (|r_3| 0.05,
+    fix ok) must seed a point before a directly tuned point 0.84 away, as at A 3.55, w/w_inf 0.41 (#1021);
+    --mutate=seedfix drops 'fix' from the copy, and the far point then seeds it"""
+    _MUTATE.clear()
+    if mutate == "seedfix":
+        _MUTATE.add("seedfix")
+    F = Multiplier(3, None, 1)
+    near = dict(A=3.547111225, wf=0.40654321, F3re=0.0060005, F3im=-0.3829243, info=0.05, fix=dict(ok=True))
+    far = dict(A=3.0123456, wf=1.05654321, F3re=0.0056425, F3im=-0.0880019, info=3e-10)
+    for r in (near, far):
+        F.extra.setdefault((r["A"], r["wf"]), Multiplier.seed_record(r))
+    _MUTATE.clear()
+    got = F.seed((3.5467206, 0.41029321))
+    ok = got == (near["F3re"], near["F3im"])
+    print(f"selftest M = 3 seed from a continuation-valued neighbour: seed {got}: {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def selftest(mutate=None):
     zs = [(2.54, 0.777, +1), (3.4, 0.36, -1), (3.45, 0.37, +1), (1.2, 2.2, +1)]
     F = Analytic(zs, mutate)
@@ -479,7 +798,7 @@ def selftest(mutate=None):
     ok2 = bool(r1["unresolved"]) and not r2["unresolved"] and got == want and r1["leaf_sum"] + r2["leaf_sum"] == 2
     print(f"selftest recount: {len(r1['unresolved'])} cells unresolved by the hole, {len(r2['unresolved'])} after the "
           f"recount; found {got}: {'PASS' if ok2 else 'FAIL'}")
-    return ok and ok2
+    return ok and ok2 and selftest_m3accept(mutate) and selftest_seed(mutate)
 
 
 def main():
@@ -504,8 +823,21 @@ def main():
                     help="M = 3: points file (any xi1) whose tuned F_3 values seed the inner solves")
     ap.add_argument("--recount", default=None,
                     help="leaves file of an earlier count: recount each of its unresolved cells as its own box")
+    ap.add_argument("--m3fix", action="store_true",
+                    help="M = 3: continuation in xi1 where the inner solve leaves |r_3| >= 1e-8 (#1021)")
+    ap.add_argument("--retry", action="store_true", help="M = 3: compute again the cached points without value")
+    ap.add_argument("--m3maxrhs", type=float, default=2.4e6,
+                    help="M = 3: right-hand-side calls per integration (DOP853: 12 a step) past which the point is "
+                         "recorded without value, with the cause; 0 for none (#1021)")
+    ap.add_argument("--m3wall", type=float, default=3600.0,
+                    help="M = 3: seconds per point past which it is recorded without value, with the cause; 0 for none")
+    ap.add_argument("--m3noisecap", type=float, default=NOISE3_CAP,
+                    help="M = 3: the continuation accepts a radius only if noise_3 is below this as well; 0 for none")
     ap.add_argument("--selftest", action="store_true")
-    ap.add_argument("--mutate", default=None, choices=["conj", "nosplit", "norecount"])
+    ap.add_argument("--m3starts", default="0.25,0.2",
+                    help="M = 3: the continuation's start radii in the order tried; those at or below xi1 are skipped")
+    ap.add_argument("--mutate", default=None, choices=["conj", "nosplit", "norecount", "nocap", "starts", "lowcap",
+                                                       "seedfix"])
     a = ap.parse_args()
     if a.selftest:
         return 0 if selftest(a.mutate) else 1
@@ -517,14 +849,19 @@ def main():
     a.r1 = a.r1 or (0.17 if a.M == 1 else 0.2)
     a.r1b = a.r1b or (0.2 if a.M == 1 else 0.17)
     cache = a.cache or os.path.join(a.out, f"points_M{a.M}_r{a.r1}.jsonl")
-    F = Multiplier(a.M, cache, a.procs, plant, r1=a.r1, ymax=a.ymax)
+    bounds = {k: v for k, v in (("rhs", a.m3maxrhs), ("wall", a.m3wall), ("noise3", a.m3noisecap)) if v}
+    starts = [float(x) for x in a.m3starts.split(",")]
+    if starts != [0.25, 0.2]:
+        bounds["starts"] = starts
+    bounds = bounds or None
+    F = Multiplier(a.M, cache, a.procs, plant, r1=a.r1, ymax=a.ymax, m3fix=a.m3fix, retry=a.retry, bounds=bounds)
     if a.M == 3:
         # seed the continuation at the known M = 3 zero's tuned F_3
         F.extra[(-1.0, -1.0)] = dict(F3re=float(((2.7264758856 / 2j) * (0.0532 + 0.0041j)).real),
                                      F3im=float(((2.7264758856 / 2j) * (0.0532 + 0.0041j)).imag), info=0.0)
         if a.seed:                                # F_3 from another radius's points (seeds only, no values)
             for r in map(json.loads, open(a.seed)):
-                F.extra.setdefault((r["A"], r["wf"]), dict(F3re=r["F3re"], F3im=r["F3im"], info=r["info"]))
+                F.extra.setdefault((r["A"], r["wf"]), Multiplier.seed_record(r))
     t0 = time.time()
     if a.recount:
         # a rung of the radius ladder: the zero set does not depend on xi1, and each cell is counted at one xi1,
@@ -539,11 +876,10 @@ def main():
     if a.r1b:
         # the zero set does not depend on xi1: locate each zero again at r1b, from the same cell
         Fb = Multiplier(a.M, os.path.join(a.out, f"points_M{a.M}_r{a.r1b}.jsonl"), a.procs, plant, r1=a.r1b,
-                        ymax=a.ymax)
+                        m3fix=a.m3fix, ymax=a.ymax, bounds=bounds)
         if a.M == 3:                              # seed F_3 from the first radius's tuned values
             for k, r in F.extra.items():
-                Fb.extra.setdefault(k, dict(F3re=r.get("F3re", float("nan")), F3im=r.get("F3im", float("nan")),
-                                            info=r.get("info")))
+                Fb.extra.setdefault(k, Multiplier.seed_record(r))
         for z, zb in zip(res["zeros"], locate_many(Fb, [z["cell"] for z in res["zeros"]])):
             z["located_r1b"] = zb
         Fb.close()
