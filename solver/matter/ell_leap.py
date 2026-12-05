@@ -3,7 +3,7 @@
 
 ell_march.py's tangent predictor dz/dD = -J^-1 dF/dn follows the Jacobian's near-null directions past D ~ 10 (#810:
 four of them at k_c 23, singular values 2e-12 to 1e-11), and at k_c 31 it left the branch by D 10.3 (psi-constraint
-2.8e-4 at D 10.125, 2.2e-2 at 10.31; raw I1025-mac/march_kc31_D10_15_stopped.log). Here the predictor is the secant
+2.8e-4 at D 10.125, 2.2e-2 at 10.31; raw I1025-mac/march_kc31_D10_15.log). Here the predictor is the secant
 through the two previous converged states, with no Jacobian, and each state is solved as ell_refine.py solves it
 (lm with refrozen RK steps, then a polish at fixed steps). It stops when the psi-constraint exceeds --cmax or the
 solve does not reach --fmax.
