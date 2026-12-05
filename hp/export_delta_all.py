@@ -5,7 +5,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
     cd hp && python3 export_delta_all.py RAWDIR [--verify] [--mutate=dd|qd|pinned|pinned_qd|gap|neighbours|cross
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
-                                                   |M|tau_gamma|cut_qd|cut_pinned|kf21|onestep|unconverged
+                                                   |M|tau_gamma|cut_qd|cut_pinned|cut_back|kf21|onestep|unconverged
                                                    |columns|missing|companion]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
@@ -26,8 +26,8 @@ every "weak pivot" row (K halved, #806), which the coverage check must catch, fi
 --verify also rebuilds data/gamma_tau_lowD.csv from the raw records (export_lowD.verify_tau, #1094), and
 --mutate=tau_gamma shifts the gamma of its best row by 1e-9 (the control, which must fail);
 --mutate=cut_qd and cut_pinned give the first qd or pinned row with the freezing cut in its err the err and err_kind it had
-before the cut (#1176); --mutate=kf21 gives the first qd row that takes the kfreeze 21 value its stored kfreeze 13 value and
-err, and --mutate=onestep gives the first "one-step + cut" row the label "kernel + cut" (data/delta_kf21.csv, kf21_rows.py);
+before the cut (#1176), cut_back the cut in its err to the first qd row of data/delta_kf21.csv (no qd row carries it now),
+kf21 its stored kfreeze 13 value and err, and onestep the first "one-step + cut" row the label "kernel + cut" (kf21_rows.py);
 --mutate=M raises the M of the first row that has one; --mutate=held labels the last chain_fit row chain, and
 --mutate=frontier moves the first chain row below the chain_fit
 frontier (or, when chain_fit replaces every chain row, puts the chain's last row back), --mutate=projector drops the
@@ -428,9 +428,9 @@ def qd_rows():
     kf = kf21_rows.qd_rows()
     src = [(r, errs[r["D"]], f"data/delta_qd.csv:{r['source']}", qd_state(r["source"]), (QD_TERMS[r["D"]], "max+cut" if "cut" in QD_TERMS[r["D"]] else "max")) for r in qd
            if r["D"] not in kf]
-    # a kfreeze 21 row: the kernel gap, |c21| and the route difference, summed (kf21_rows.py)
-    src += [(k, (k["err"], k["err_kind"]), f"data/delta_kf21.csv:{k['source']}", k["state"],
-             ({"kernel": float(k["kgap"]), "c21": abs(float(k["c21"])), "route": float(k["route"])}, "sum")) for k in kf.values()]
+    # a kfreeze 21 row: its own err, from the terms of its kind (kf21_rows.py): the kernel, c21 and route terms summed, or
+    # the one term of the polish's agreement with the stored value less the cut, past the plant's reach
+    src += [(k, (k["err"], k["err_kind"]), f"data/delta_kf21.csv:{k['source']}", k["state"], kf21_rows.terms(k)) for k in kf.values()]
     for r, (err, kind), source, st, (terms, rule) in src:
         if not os.path.exists(os.path.join(RAW, st)):
             sys.exit(f"qd row D {r['D']}: state {st} missing in {RAW}")
@@ -1220,6 +1220,11 @@ def verify(rows, mutate=""):
         was = max(float(r["err"]) - freezing_cut.at(float(r["D"])), 0.0)
         r["err"], r["err_kind"] = f"{was:.1e}", base_kind(r["err_kind"])
         print(f"mutated: the {kind} row at D {r['D']} without the freezing cut")
+    elif mutate == "cut_back":
+        # the first kfreeze 21 row with the freezing cut in its err again, the err the qd rows had before they took it
+        r = next(r for r in rows if r["kind"] == "qd" and r["source"].startswith("data/delta_kf21.csv:"))
+        r["err"], r["err_kind"] = f"{float(r['err']) + freezing_cut.at(float(r['D'])):.1e}", r["err_kind"] + freezing_cut.SUFFIX
+        print(f"mutated: the kfreeze 21 row at D {r['D']} given the freezing cut in its err")
     elif mutate == "kf21":
         # the first row that takes the kfreeze 21 value with the kfreeze 13 value and err that data/delta_qd.csv gives it
         q = {x["D"]: x for x in csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv")))}

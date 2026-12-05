@@ -11,8 +11,8 @@ The steps, in order:
 3. export_dd.py --raw RAWDIR writes data/delta_dd.csv, which takes the low-D rows.
 3b. freezing_cut.py RAWDIR writes data/freezing_cut.csv, the freezing cut's size at D 68.0, 70.114552 and 73.0 from the
    records of I1176-dh170 (#1176), which export_delta_all.py adds to the err of the qd and pinned rows of D 67.7 to 73.3.
-3c. kf21_rows.py RAWDIR writes data/delta_kf21.csv, the kfreeze 21 polishes of the qd rows of D 68.0 to 70.114552 and
-   the polishes of the one-step pinned rows (#1176), which export_delta_all.py takes into the qd and pinned rows.
+3c. kf21_rows.py RAWDIR writes data/delta_kf21.csv, the kfreeze 21 polishes of the qd rows of D 67.74 to 73.0 and the
+   polish of the one-step pinned row D 73.1 (#1176), which export_delta_all.py takes into the qd and pinned rows.
 4. export_delta_all.py RAWDIR writes data/delta_all.csv, its companion data/delta_err_terms.csv (the err_terms columns, #1178) and data/delta_fits.csv.
 4b. track_c.py csv writes data/delta_series.csv, track C's 1/n series fitted on the rows up to D 245.64 (#804), and
    export_delta_all.py RAWDIR runs again, so the table takes its series rows.
@@ -21,7 +21,7 @@ The steps, in order:
    checks, fits, fits_table and half for the error bar over the held fit's degree, pinned_qd, gap, neighbours and
    cross for the pinned rows' rules, qd_neighbours, dm_neighbours and one_sided for the rules of the qd rows with one
    start and the low-D rows at one M, series for the series rows, weak_pivot, K halved, for the weak pivot's err,
-   tau_gamma for the tau-mapped gamma's rows, cut_qd and cut_pinned for the freezing cut in the qd and pinned rows'
+   tau_gamma for the tau-mapped gamma's rows, cut_back and cut_pinned for the freezing cut in the kfreeze 21 and pinned rows'
    err, kf21 and onestep for the kfreeze 21 rows' value and the one-step rows' label, and unconverged for the dd rows' own
    unconverged step (#1178 M4), columns, missing and companion for the err_terms columns of #1178 section 6 (a term ten times as
    large, a missing entry dropped, the companion's first row dropped); freezing_cut.py --verify --mutate=point and kf21_rows.py --verify --mutate=point for the two
@@ -115,7 +115,7 @@ def main():
     ok &= run(["export_delta_all.py", raw, "--verify"])
     for m in ("dd", "qd", "pinned", "pinned_qd", "gap", "neighbours", "cross", "chain_fit", "chain", "held", "frontier",
               "projector", "t85", "fits", "fits_table", "half", "qd_neighbours", "dm_neighbours", "one_sided",
-              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_qd", "cut_pinned", "kf21", "onestep", "unconverged",
+              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_back", "cut_pinned", "kf21", "onestep", "unconverged",
               "columns", "missing", "companion"):
         ok &= run(["export_delta_all.py", raw, "--verify", f"--mutate={m}"], expect=1)
     with open(master, "wb") as f:
