@@ -2278,15 +2278,5 @@ Files that were moved out of this repository are listed with their new paths in 
     J. R. King and K. L. Adams, Proc. R. Soc. Lond. A 454, 2733 (1998).
 [^23]: C. Ecker, F. Ecker and D. Grumiller, "Critical collapse remains discretely self-similar at large D", arXiv:2611.07007 (2026).
 [^24]: E. W. Hirschmann and D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078).
-[^25]: `dDelta_exact` comes from `hp/qdh_delta_check.py` (version 3), which is at the tag
-    `archive/claude-qd-mac-on-main` and not on main: it needs that tag's kernel (`Solver.residual_qdh`). Its record is
-    `hp/data/large_d/qdh_delta_check3_mac.jsonl` (run T60b, on the Mac). The command below was not rerun: it needs the
-    tag's own release build. Use a virtual environment of its own, since `build.sh` reinstalls `hpkernel` and
-    `multidouble`:
-
-    ```
-    git fetch origin tag archive/claude-qd-mac-on-main
-    git worktree add ../choptuik-qdh-archive archive/claude-qd-mac-on-main
-    cd ../choptuik-qdh-archive/hp && ./build.sh
-    python3 qdh_delta_check.py --out=<a folder of the raw-data repository>/qdh_delta_check.jsonl
-    ```
+[^25]: `dDelta_exact` comes from `hp/qdh_delta_check.py` (version 3) at the tag `archive/claude-qd-mac-on-main`,
+    not on main; its record and how to run it are in [notes/QUAD_DOUBLE.md](notes/QUAD_DOUBLE.md) section 9.

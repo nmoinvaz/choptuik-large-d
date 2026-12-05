@@ -535,6 +535,20 @@ truncation error it is 2–4 times that. The Jacobian stays f64.
 - Changes to existing files: additions only in `v8.rs` (masks, `sqrt`, `pow2_floor`) and `lib.rs` (modules), and the
   `qd_mutate` feature in `Cargo.toml`. No existing function changed.
 
+**`dDelta_exact`.** The README's row for Newton's remaining correction with the horizon rows' residual in quad-double
+quotes `dDelta_exact`, made by `hp/qdh_delta_check.py` (version 3). The script is at the tag
+`archive/claude-qd-mac-on-main`, not on main, because it needs that tag's kernel (`Solver.residual_qdh`). Its record
+is `hp/data/large_d/qdh_delta_check3_mac.jsonl` (run T60b, on the Mac). The command has not been rerun since the
+archive; it needs the tag's own release build, in a virtual environment of its own, since `build.sh` reinstalls
+`hpkernel` and `multidouble`:
+
+```
+git fetch origin tag archive/claude-qd-mac-on-main
+git worktree add ../choptuik-qdh-archive archive/claude-qd-mac-on-main
+cd ../choptuik-qdh-archive/hp && ./build.sh
+python3 qdh_delta_check.py --out=<a folder of the raw-data repository>/qdh_delta_check.jsonl
+```
+
 ## 10. Proposed README text (for the coordinator)
 
 In "The double-double solver" list:
