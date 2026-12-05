@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """#1153: step down in D at one M with the quadratic predictor, one pilot.py solve per D (the M 384 track).
 
-    python3 chain_q.py RAW_REPO OUT_FOLDER Z1.npz Z2.npz Z3.npz D [D ...] [--threads 8] [--k3 7.54e5] [--tag q384] [--dry]
+    python3 chain_q.py RAW_REPO OUT_FOLDER Z1.npz Z2.npz Z3.npz D [D ...] [--threads 8] [--k3 7.54e5] [--tag q384] [--feeder_tol 1e-12] [--dry]
 
 RAW_REPO is a checkout of the raw-data repository and OUT_FOLDER a task folder in it (I1153-<machine>/...), where everything is
 written. Z1, Z2, Z3 are converged states of the same M, the nearest D first; each D in the ladder starts at the parabola through
@@ -10,8 +10,8 @@ the last three states (pilot.py --prev --prev2), with Delta0 from the M 512 seri
 - the predicted start |F| is K3 |(D - D1)(D - D2)(D - D3)|, written to OUT_FOLDER/p5q_predictions.csv before the run, with K3
   the last measured one (--k3 for the first step); the measured start |F| and its K3 are written beside it afterwards;
 - the solve runs the stop rules of the M 320 track: --start_max 0.4 (a start in 0.1-0.4 is logged as such), at most 3 calls to
-  |F| < 1e-3 with every call cutting |F| by 2x, and --tol 1e-12 on every D but the last (a feeder state: it only feeds the next
-  predictor, no replan);
+  |F| < 1e-3 with every call cutting |F| by 2x, and --tol (--feeder_tol, 1e-12) on every D but the last (a feeder state: it
+  only feeds the next predictor, no replan);
 - the last D converges to 1e-28 and is replanned once (pilot.py --replan, tag <tag>r).
 The chain stops at the first solve that does not end converged (OUT_FOLDER/chain_stopped.txt) and is restarted by running the
 same command again: a finished D is skipped and an interrupted solve resumes from its checkpoint. --dry prints each step's
@@ -65,7 +65,7 @@ def run(cmd, dry):
 def main():
     argv = sys.argv[1:]
     dry = "--dry" in argv
-    opt = {"--threads": "8", "--k3": "7.54e5", "--tag": "q384"}
+    opt = {"--threads": "8", "--k3": "7.54e5", "--tag": "q384", "--feeder_tol": "1e-12"}
     args = []
     i = 0
     while i < len(argv):
@@ -112,7 +112,7 @@ def main():
         cmd = [py, os.path.join(HERE, "pilot.py"), z1, out, "--D", D, "--Delta0", D0, "--prev", z2, "--prev2", z3, "--it_max", "12",
                "--tag", tag, "--threads", threads, "--start_max", "0.4", "--min_cut", "2", "--gate_calls", "3", "--gate_F", "1e-3"]
         if not last:
-            cmd += ["--tol", "1e-12"]
+            cmd += ["--tol", opt["--feeder_tol"]]
         if not os.path.exists(done):
             rc = run(cmd, dry)
         else:
