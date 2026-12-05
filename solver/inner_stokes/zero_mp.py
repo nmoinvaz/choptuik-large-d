@@ -1,6 +1,7 @@
 """#1076: a zero of the M = 3 multiplier R_1(A, w_f) located by Newton in (A, w_f) on its extended-precision values.
 
     python zero_mp.py A0 WF0 CACHE OUT.jsonl [--r1=0.17] [--procs=5] [--iters=5] [--hA=1e-7] [--hw=1e-8] [--f3=RE,IM]
+        [--allow_unraw]
     python zero_mp.py selftest [--mutate=sign]      a planted analytic map through the same Newton; exit 0 iff it lands
     python zero_mp.py A0 WF0 - OUT.jsonl --M=5 --v0=B3,C3,B5,C5 [...]   M harmonics (#1080): the harmonics v of the
         inner solve (value_mp.value_v) start from v0 and then from the previous point's solved v; no cache
@@ -13,6 +14,7 @@ argument principle's +1 or -1), dx. A zero is reported as located when the last 
 next step is below the float64 coordinate grid (1e-13) and |R| is what that step would remove (within 10x)."""
 import json
 import math
+import os
 import sys
 import time
 
@@ -101,6 +103,9 @@ def main():
         print(__doc__)
         return 2
     A0, wf0, cache, out = float(args[0]), float(args[1]), args[2], args[3]
+    sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "hp"))
+    from raw_out import FLAG, require_raw
+    require_raw(out, allow=FLAG in sys.argv)        # OUT.jsonl is appended to: a raw-data folder, or --allow_unraw
     if "M" in o and int(o["M"]) > 3:                 # M harmonics from --v0 (#1080)
         M = int(o["M"])
         v0 = o["v0"].split(",")

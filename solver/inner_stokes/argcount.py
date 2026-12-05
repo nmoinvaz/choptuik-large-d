@@ -31,8 +31,9 @@ The count:
 --plant=A0,wf0 multiplies R_1 by (A - A0) + 2i (wf - wf0), which adds a zero of sign +1 at (A0, wf0); the count must
 find it. Values are cached (--cache, one JSON line per point), so a planted run reuses the plain run's points.
 
-    python3 argcount.py --M=1 --A=0.5,6 --wf=0.2,3 --nA=22 --nwf=28 --out=DIR [--procs=2] [--plant=A0,wf0]
+    python3 argcount.py --M=1 --A=0.5,6 --wf=0.2,3 --nA=22 --nwf=28 --out=DIR [--procs=2] [--plant=A0,wf0] [--allow_unraw]
     python3 argcount.py --M=1 --recount=DIR/leaves_TAG.jsonl --r1=0.2 --r1b=0.25 --out=DIR --tag=TAG_r0.2
+    (DIR, with --cache, is a task folder of the raw-data repository, hp/raw_out.py, or --allow_unraw)
     python3 argcount.py --selftest      # a planted map with four zeros, two of them a close pair of opposite sign
     python3 argcount.py --selftest --mutate=nosplit   # no splitting of winding-0 cells: the pair is missed, FAIL
     python3 argcount.py --selftest --mutate=conj      # the map conjugated: every sign flips, FAIL
@@ -862,6 +863,8 @@ def selftest(mutate=None):
 
 
 def main():
+    sys.path.append(os.path.join(HERE, "..", "..", "hp"))
+    from raw_out import FLAG, HELP, require_raw
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--M", type=int, default=1)
     ap.add_argument("--A", default="0.5,6")
@@ -896,6 +899,7 @@ def main():
     ap.add_argument("--m3noisecap", type=float, default=NOISE3_CAP,
                     help="M = 3: the continuation accepts a radius only if noise_3 is below this as well; 0 for none")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument(FLAG, action="store_true", help=HELP)
     ap.add_argument("--m3starts", default="0.25,0.2",
                     help="M = 3: the continuation's start radii in the order tried; those at or below xi1 are skipped")
     ap.add_argument("--mutate", default=None, choices=["conj", "nosplit", "norecount", "nocap", "starts", "lowcap",
@@ -905,12 +909,15 @@ def main():
         return 0 if selftest(a.mutate) else 1
     box = (tuple(float(v) for v in a.A.split(",")), tuple(float(v) for v in a.wf.split(",")))
     plant = tuple(float(v) for v in a.plant.split(",")) if a.plant else None
-    os.makedirs(a.out, exist_ok=True)
     tag = a.tag or f"M{a.M}_A{a.A}_wf{a.wf}" + (f"_plant{a.plant}" if plant else "")
 
     a.r1 = a.r1 or (0.17 if a.M == 1 else 0.2)
     a.r1b = a.r1b or (0.2 if a.M == 1 else 0.17)
     cache = a.cache or os.path.join(a.out, f"points_M{a.M}_r{a.r1}.jsonl")
+    cache_b = os.path.join(a.out, f"points_M{a.M}_r{a.r1b}.jsonl") if a.r1b else None
+    count_json, leaves_jsonl = (os.path.join(a.out, f"{k}_{tag}.{e}") for k, e in (("count", "json"), ("leaves", "jsonl")))
+    require_raw(cache, cache_b, count_json, leaves_jsonl, allow=a.allow_unraw)    # a raw-data folder, or --allow_unraw
+    os.makedirs(a.out, exist_ok=True)
     bounds = {k: v for k, v in (("rhs", a.m3maxrhs), ("wall", a.m3wall), ("noise3", a.m3noisecap)) if v}
     starts = [float(x) for x in a.m3starts.split(",")]
     if starts != [0.25, 0.2]:
@@ -938,7 +945,7 @@ def main():
     F.close()
     if a.r1b:
         # the zero set does not depend on xi1: locate each zero again at r1b, from the same cell
-        Fb = Multiplier(a.M, os.path.join(a.out, f"points_M{a.M}_r{a.r1b}.jsonl"), a.procs, plant, r1=a.r1b,
+        Fb = Multiplier(a.M, cache_b, a.procs, plant, r1=a.r1b,
                         m3fix=a.m3fix, ymax=a.ymax, bounds=bounds)
         if a.M == 3:                              # seed F_3 from the first radius's tuned values
             for k, r in F.extra.items():
@@ -949,9 +956,9 @@ def main():
     res["sec"] = time.time() - t0
     res.update(M=a.M, box=box, plant=plant, dphi=a.dphi, nA=a.nA, nwf=a.nwf, r1=a.r1, r1b=a.r1b, ymax=a.ymax)
     leaves = res.pop("leaves")
-    with open(os.path.join(a.out, f"count_{tag}.json"), "w") as fh:
+    with open(count_json, "w") as fh:
         json.dump(res, fh, indent=1)
-    with open(os.path.join(a.out, f"leaves_{tag}.jsonl"), "w") as fh:
+    with open(leaves_jsonl, "w") as fh:
         for L in leaves:
             fh.write(json.dumps(L) + "\n")
     where = f"recount of {box}" if a.recount else f"box A {box[0]}, wf {box[1]}"

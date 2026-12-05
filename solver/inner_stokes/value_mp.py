@@ -12,8 +12,9 @@ with a floor of 10^-(dps - 6) |R_1|. A value is valid when |R_1| >= 10 sigma_mp,
     python3 value_mp.py check1 CACHE.jsonl [--n=3] [...]   check 1 of #1076 on the n best-valued float64 points (fu = mp rows
         are skipped: such a row would be compared with itself; no row selected is a FAIL)
     python3 value_mp.py check2 CACHE.jsonl [--n=1]         check 2: R_1 at (34, 40, margin 12) against (42, 50, 14)
-    python3 value_mp.py batch CACHE ROWS --points="A,w;A,w" [--procs=N]   value the points, write every row to ROWS,
-        append the valued ones to CACHE (as argcount reads it: later records of a key win)
+    python3 value_mp.py batch CACHE ROWS --points="A,w;A,w" [--procs=N] [--allow_unraw]   value the points, write every
+        row to ROWS, append the valued ones to CACHE (as argcount reads it: later records of a key win); CACHE and ROWS
+        lie in a task folder of the raw-data repository (hp/raw_out.py), or --allow_unraw
 
 At its rounding floor the Newton solve skips a Jacobian refresh that cannot change the next step's v, in the solves
 whose Jacobian is not used afterwards (#1084: solve()'s floor and keep_J); --floor=0 or VALUE_MP_FLOOR=0 runs it as
@@ -259,6 +260,9 @@ def main():
         return 0 if ok_all else 1
     if args and args[0] == "batch":
         cache, rows = args[1], args[2]
+        sys.path.append(os.path.join(HERE, "..", "..", "hp"))
+        from raw_out import FLAG, require_raw
+        require_raw(cache, rows, allow=FLAG[2:] in opts)      # both are appended to: a raw-data folder, or --allow_unraw
         recs = {}
         for line in open(cache):
             r = json.loads(line)
