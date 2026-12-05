@@ -82,7 +82,10 @@ if MUTATE == "margin":
     fa.margin = lambda u, v, e: _margin(u, v, e) * 1000
 EXCLUDE = {"f64_dinf_exact": {"f64_route": "the float64 route is the control whose error the check measures: none of its quoted numbers reads it"},
            "lam_fold": {"cmd_planted": "the planted run is graded in lam_fold_planted: none of this check's numbers reads it"},
-           "lam_fold_planted": {"cmd_real": "the real run is graded in lam_fold: none of this check's numbers reads it"}}
+           "lam_fold_planted": {"cmd_real": "the real run is graded in lam_fold: none of this check's numbers reads it"},
+           "full_solves": {"extrapolate_fits": "it sets the err of the chain_fit rows past the comparison chains' frontier, which no number of this check "
+                                               "reads: a dd row replaces each in delta_all.csv, and no item of this check moves when the fit is scaled by "
+                                               "1 + 1e-9 or 0.5 or its level raised by 14, which moves items of other checks (extrap_reach.py)"}}
 if MUTATE == "exclude":
     EXCLUDE = {}
 if MUTATE == "pool":
