@@ -31,6 +31,8 @@ import mpmath as mp
 import numpy as np
 from scipy.optimize import minimize
 
+import la
+
 mp.mp.dps = 60
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCAN = os.path.join(HERE, "..", "inner_amp", "scan25phys")
@@ -187,7 +189,7 @@ def resummed(S, Kmax):
         zs = {wf: mp.findroot(poly(gcoef(S[wf], kb, K)), mp.mpc(X0, 0)) for wf in WFS}
         im = [float(mp.im(mp.sqrt(zs[w]))) for w in WFS]
         re = [float(mp.re(mp.sqrt(zs[w]))) for w in WFS]
-        c = np.polyfit(WFS, im, 2)
+        c = la.polyfit(WFS, im, 2)
         r = [x.real for x in np.roots(c) if abs(x.imag) < 1e-12 and 0.97 < x.real < 1.03]
         out[K] = (kb, r)
         print(f"   K {K}: kbar {mp.nstr(kb, 5)}, last terms {last:.1e}; A0(w_inf) = {re[1]:.6f}{im[1]:+.6f}i;"

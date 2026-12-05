@@ -33,6 +33,7 @@ import mpmath as mp
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "inner_amp"))
+sys.path.append(os.path.join(HERE, "proof"))
 from plot_delta import BAND, GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, esc, marker  # noqa: E402
 from arg_crossing import taus  # noqa: E402
 
@@ -81,7 +82,8 @@ def crossings(scandir, pattern="*.json"):
 
     def root(vals):                     # quadratic through the three points
         import numpy as np
-        c = np.polyfit(ws, vals, 2)
+        import la
+        c = la.polyfit(ws, vals, 2)
         rts = [x.real for x in np.roots(c) if abs(x.imag) < 1e-12 and ws[0] - 0.03 < x.real < ws[-1] + 0.03]
         return min(rts, key=lambda x: abs(x - 1)) if rts else None
     above = {k: root([float(mp.arg(t[k]) / mp.pi) % 2 - 1 for _, t in rows]) for k in range(4, len(rows[0][1]))}
