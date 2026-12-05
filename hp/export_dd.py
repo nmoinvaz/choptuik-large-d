@@ -129,7 +129,7 @@ lost = sorted(old - set(rows))
 if lost and "--allow_drop" not in sys.argv:
     sys.exit(f"export_dd: {len(lost)} rows of {out} have no input (D = {lost[0]} .. {lost[-1]}); not written "
              "(--allow_drop writes anyway)")
-with open(out, "w") as fh:
+with open(out, "w", newline="\n") as fh:                 # LF on every platform: the committed table has it
     fh.write("D,Delta_hi,Delta_lo,F,max_dDelta_dF,dDelta_est,run,Delta_err,err_kind,published_ref,published_diff,"
              "published_match,dDelta_exact,seconds\n")
     for d in sorted(rows):
