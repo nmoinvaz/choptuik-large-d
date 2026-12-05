@@ -148,6 +148,11 @@ python3 highm_check.py jets --compare=$RAW/anm-mac/jets_inputs/jets_inputs.json 
 python3 highm_check.py jets --compare=$RAW/anm-mac/jets_inputs/jets_inputs.json --mutate=kappa  # control: 28 differ, exit 1
 ```
 
+These outputs are of the kernel this section describes. From multidouble 6.9.0 on, hp's planner takes its step roots
+from `DD::powr` instead of libm's `pow` (#1169), so the plan moves and `T81/ref_main.json` differs from a build of
+main in the `segs` hash at M 48, 64 and 80 (48 of 72 outputs); a new build is checked against
+`I1169-dh370/ref_md690/ref_md690.json` (AGENTS.md).
+
 The four took 15 min together on dh370 (#935). They do not run the octo-double path, which the chain uses. `bits` does,
 against a build of main whose `hp/src` is main's at this branch's base (multidouble 5.1.0, multishoot 4.1.0, multisolver
 0.2.2 since #1056), run in that build's venv first. dh610's runs of these checks (3.3) were at the earlier base
