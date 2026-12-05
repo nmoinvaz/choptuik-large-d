@@ -6,7 +6,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
                                                    |M|tau_gamma|cut_qd|cut_pinned|cut_back|kf21|onestep|unconverged
-                                                   |columns|missing|companion|rank|ladder_fit|replaced_file]
+                                                   |columns|missing|companion|rank|ladder_fit|ladder_D|replaced_file]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -1173,6 +1173,9 @@ def ladder_fit_rows():
     return out
 
 
+LADDER_D_ROWS = ("400.0", "2828.4271247461903", "5656.854249492381")   # the held-bias rows, which --verify re-evaluates beside the check D
+
+
 def replaceable(old, new, in_band=False):
     """a row the ladder fit takes over, which delta_replaced.csv keeps: a chain_fit row under any better row, a series row under a ladder_fit
     row or, at a D of data/ladder_fit_band.csv, a direct one (a check), a held-bias direct row under a ladder_fit row"""
@@ -1384,6 +1387,8 @@ def verify(rows, mutate=""):
         pass    # the best row's gamma of gamma_tau_lowD.csv, shifted in verify_tau
     elif mutate == "replaced_file":
         pass    # the first row of data/delta_replaced.csv dropped, below
+    elif mutate == "ladder_D":
+        pass    # the band's rows re-evaluated at the double of D, not its decimal, below
     elif mutate == "series":
         pass    # the Delta of the first series row of data/delta_replaced.csv moved, below (no series row is left in the table)
     elif mutate and not any(r["kind"] == mutate for r in rows):
@@ -1531,6 +1536,19 @@ def verify(rows, mutate=""):
             bad += 1
             print(f"DIFFERS: data/ladder_fit_band.csv was predicted from other ladder records (input {band[0]['input']}, the table's"
                   f" {ladder_input(rows)}): rerun i1087/predict.py and ladder_band.py")
+        # Delta is the fit's value at the exact decimal of the D string, where the direct solves are made: the check D and the held-bias rows are
+        # re-evaluated there (the whole file: i1087/band_check.py), and at the double of D under --mutate=ladder_D, which must differ
+        import subprocess
+        pick = [x["D"] for x in band if x["use"] == "check" or x["D"] in LADDER_D_ROWS]
+        at = "double" if mutate == "ladder_D" else "decimal"
+        p = subprocess.run([sys.executable, os.path.join(HERE, "i1087", "band_check.py"), os.path.join(RAW, "I1098-mac-a", "ladder_records"),
+                            f"--rows={','.join(pick)}", f"--at={at}"], capture_output=True, text=True)
+        lines = p.stdout.splitlines()
+        out = [l for l in lines if l.startswith("DIFFERS")]
+        if p.returncode and not out:
+            out = [f"DIFFERS: i1087/band_check.py failed: {(p.stderr.strip().splitlines() or ['no output'])[-1]}"]
+        bad += len(out)
+        print("\n".join(out or lines[-1:]))
         print(f"  ladder_fit: {sum(r['kind'] == 'ladder_fit' for r in rows)} rows, {sum(x['use'] == 'check' for x in band)} check D of the file hold direct solves")
     # the weak pivot's coverage (#806): past WP_FROM each chain_fit row with a series value within its err of it, and
     # every row in WP_CHECK with one

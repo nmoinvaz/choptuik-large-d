@@ -116,7 +116,7 @@ def main():
     for m in ("dd", "qd", "pinned", "pinned_qd", "gap", "neighbours", "cross", "chain_fit", "chain", "held", "frontier",
               "projector", "t85", "fits", "fits_table", "half", "qd_neighbours", "dm_neighbours", "one_sided",
               "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_back", "cut_pinned", "kf21", "onestep", "unconverged",
-              "columns", "missing", "companion", "ladder_fit", "rank", "replaced_file"):
+              "columns", "missing", "companion", "ladder_fit", "ladder_D", "rank", "replaced_file"):
         ok &= run(["export_delta_all.py", raw, "--verify", f"--mutate={m}"], expect=1)
     with open(master, "wb") as f:
         f.write(built)

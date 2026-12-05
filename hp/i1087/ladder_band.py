@@ -11,6 +11,7 @@ against: mm5's D 245.637 (below the fit's lowest record, D 250), #1177's D 253.0
 fit's coverage check fails and the held-bias row stays (its value is kept here, not in the table), "row" for every other D, a row of the table that
 takes the fit's value (the band's weak rows, the series rows of D 260 to 390, the held-bias rows of D 400, 2828.43 and 5656.85). "input" is the fingerprint of the ladder records the prediction was made from (export_delta_all.ladder_input
 of the table's rows); --verify of the exporter compares it with the table's.
+Each Delta is the fit's value at the exact decimal of its D string, which --verify re-evaluates (band_check.py) on the check D and the held-bias rows.
 """
 import csv
 import os
