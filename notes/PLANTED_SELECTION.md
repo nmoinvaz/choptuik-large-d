@@ -2061,7 +2061,10 @@ stopped the work is "K19 converge under (a')" there and `real/converge_amend.log
 
 51 plants at K = 17, 18, 19 (11.8 min in all), before the real data. All four checks pass:
 - the regenerated plants' K = 17 and 18 estimates equal the stored K = 18 records exactly (both runs on the Mac; the
-  plants do not read the node data below σ₁₈, so the change of node data leaves them unchanged);
+  plants do not read the node data below σ₁₈, so the change of node data leaves them unchanged). The same plants
+  recomputed on dh370 (x86 Linux) differ from the Mac's K = 18 records by 1.1×10⁻¹² at most (raw
+  `I1191-dh370/k6/pfull_k19/plants.out` line 54, `6e5706841`): the size of a float64 reproduction across machines, not
+  an error of the result;
 - N1, 7/7: a lone simple zero recovered at K = 19 by arg, ratio, Padé and G to 3.5×10⁻⁷ at worst; graded against
   ω_t + 0.002 it fails, as it must;
 - N2, 2/2: no estimator prints a number.
