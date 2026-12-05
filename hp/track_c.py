@@ -12,9 +12,11 @@ the inverse normal matrix), F from the planted test.
     cd hp && python3 track_c.py planted [--out=FILE]         P0-P4 on the real D grid with noise N(0, sigma)
     cd hp && python3 track_c.py real [--F=1] [--out=FILE]     the real data
     cd hp && python3 track_c.py csv [--out=data/delta_series.csv]    the series for hp/export_delta_all.py (#804)
+    cd hp && python3 track_c.py chain_rows [--mutate=old]    the "chain" rows of data/delta_series.csv against the table's; exit 1 if they differ
 
 csv: the estimate at D 250, 260, ..., 400 (use "row", the table's series rows) and at every chain_fit row of
-data/delta_all.csv past D 245.64 (use "chain", for the exporter's check of the weak pivot's err, #806): Delta in two
+data/delta_all.csv and data/delta_replaced.csv (the chain rows a ladder_fit or direct row outranks, #1177) past D 245.64
+(use "chain", for the exporter's check of the weak pivot's err, #806): Delta in two
 parts, E, h, s and err_kind ("series fits" where h >= s, else "series data"), with the fingerprint of the rows fitted
 (export_delta_all.series_input) in every row. A last row, D inf with use "limit", is the series' limit, which the
 exporter does not read.
@@ -325,6 +327,14 @@ def cmd_real():
     return out
 
 
+def chain_rows(table):
+    """the D of every chain_fit row past DMAX, in order: the table's and data/delta_replaced.csv's, which the exporter still
+    builds from the chains and checks against the series (the weak pivot's err of the rows a ladder_fit row replaces)"""
+    p = os.path.join(HERE, "data", "delta_replaced.csv")
+    rows = table + (list(csv.DictReader(open(p))) if os.path.exists(p) else [])
+    return [r["D"] for r in sorted(rows, key=lambda r: float(r["D"])) if r["kind"] == "chain_fit" and float(r["D"]) > DMAX + 1e-9]
+
+
 def cmd_csv():
     """data/delta_series.csv for export_delta_all.py: the series rows and its values at the chain past 245.64"""
     dps = mp.mp.dps
@@ -335,7 +345,7 @@ def cmd_csv():
     real = load_real()
     fits = all_fits(real)
     D0, used = levels(fits)
-    chain = [r["D"] for r in table if r["kind"] == "chain_fit" and float(r["D"]) > DMAX + 1e-9]
+    chain = chain_rows(table)
     out = []
     for use, Ds in (("row", [X.fmt(D) for D in GRID]), ("chain", chain), ("limit", ["inf"])):
         for Ds_ in Ds:
@@ -355,6 +365,19 @@ def cmd_csv():
     for r in out[:1] + [o for o in out if o["use"] == "row" and float(o["D"]) in (300.0, 400.0)]:
         print("  D %s: Delta %.12f, E %s (%s)" % (r["D"], float(dd_parts.total(r, dd_parts.DD)),
                                                  r["E"], r["err_kind"]))
+
+
+def cmd_chain_rows():
+    """the D of the "chain" rows stored in data/delta_series.csv equal chain_rows(table), the chain_fit rows of delta_all.csv and
+    delta_replaced.csv past DMAX, in order; exit 1 if not. --mutate=old reads delta_all.csv alone (the selection before #1177's ladder_fit
+    rows), the control: it must exit 1"""
+    table = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))))
+    stored = [r["D"] for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_series.csv"))) if r["use"] == "chain"]
+    got = ([r["D"] for r in table if r["kind"] == "chain_fit" and float(r["D"]) > DMAX + 1e-9] if args.get("mutate") == "old"
+           else chain_rows(table))
+    ok = got == stored
+    print(f"chain rows: {len(stored)} stored in delta_series.csv, {len(got)} selected from the tables: " + ("equal" if ok else "DIFFER"))
+    sys.exit(0 if ok else 1)
 
 
 def cmd_fold():
@@ -409,6 +432,8 @@ if __name__ == "__main__":
     if cmd == "csv":
         cmd_csv()
         sys.exit(0)
+    if cmd == "chain_rows":
+        cmd_chain_rows()
     if cmd == "planted":
         cmd_planted()
         sys.exit(0)
