@@ -821,7 +821,7 @@ def dd_unconverged():
     """notes/ERR_SCATTER.md "The unconverged rule" (#1178 M4): the continuation rows of hp/data/delta_dd.csv whose own dDelta_est exceeded
     the checks' size carry the size plus |dDelta_est| (err_kind "unconverged", hp/err_rules.py); after it no row's |dDelta_est| is above its err"""
     import csv
-    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_dd.csv"))) if r["err_kind"] in ("check", "unconverged")]
+    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_dd.csv"))) if r["err_kind"].startswith(("check", "unconverged"))]
     est = lambda r: abs(float(r["dDelta_est"])) if r["dDelta_est"] else 0.0                   # noqa: E731
     unc = [r for r in rows if r["err_kind"] == "unconverged"]
     up6 = [float(r["D"]) for r in unc if r["run"] == "up6"]
