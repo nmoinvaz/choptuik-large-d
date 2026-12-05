@@ -8,12 +8,16 @@ past x_c it hides it (the fine mesh's drift); at x_c neither.
     python3 form_s_lastnode.py solve OUTDIR --D 2420 --states_s S1,S2,S3 --xl xc    (xc: 1/sqrt 2 - 0.79/n)
     python3 form_s_lastnode.py guess OUTDIR --D 10000 --states_s ... --xl xc --mob 25   (saves the guess state)
     python3 form_s_lastnode.py solvestate OUTDIR --state GUESS.npz                     (solves a saved guess)
+    python3 form_s_lastnode.py selftest [--mutate=noguard]                             (the M = 32 guard's control, seconds)
 
 ratio: the held system's guess residual per block at each x_l and the horizon block over the largest other block (the
 basin measure). solve: held Newton at one x_l (the double-double Jacobian, the octo-double residual, Delta's first-order
 bound 1e-15), the quad-double check, the Hamiltonian check, and a direct_s.jsonl record.
 The guess: each source state's solution carried from its node 0.7 to x_l by Taylor steps (Solver.path_s), then every
 unknown fitted in 1/n as form_s.py jump does.
+
+Every state read is at M = 32 (the layout of the constant M below); a state of another M, or with none, ends the command with
+exit 1 and a message naming the M it holds (a guess seeded from an M 48 state once ran 2 h 52 min on misread unknowns).
 """
 import glob
 import json
@@ -37,12 +41,21 @@ def xc_of(D, c=0.79):
     return 1.0 / np.sqrt(2.0) - c / (float(D) - 2.0)
 
 
+def load_m32(path):
+    """(z, meta) of a saved state, read only when its meta says M = 32: the layout of every index below is M = 32's"""
+    from octo_corrector import load_o
+    z, m = load_o(path)
+    got = m.get("M")
+    if got is None or int(got) != M:
+        raise SystemExit(f"form_s_lastnode.py reads M = {M} states only: {path} has M = {got} ({len(z[0])} unknowns)")
+    return z, m
+
+
 def sources(globs, D_target, xl, sub, thr):
     """per source: (D, the inner unknowns p1, c0, nodes 0-3 (0.3-0.6), m_h, Delta as float64, its solution at x_l)"""
-    from octo_corrector import load_o
     rows = []
     for p in sorted(set(q for g in globs.split(",") if g for q in glob.glob(g))):
-        z, m = load_o(p)
+        z, m = load_m32(p)
         with mp.workdps(60):
             Dm = mp.mpf(m["D_str"])
         zi = inner_z(z, m)  # p1, c0, nodes 0-4, m_h, Delta
@@ -126,10 +139,52 @@ def full_correction(Dt, meta, z8, thr, jac="dd"):
     return float(np.abs(Fv).max()), float(-(g @ Fv)), float(np.abs(g).sum()), time.time() - t0
 
 
+def selftest(args):
+    """the M = 32 guard's control: a state at M 32 is read; an M 48 state and one with no M are refused, naming what they hold, by load_m32,
+    by sources() and by the command line (exit 1 before any solve). --mutate=noguard reads states without the check: this must then fail"""
+    import subprocess
+    import tempfile
+    from octo_corrector import load_o, save_o
+    noguard = "--mutate=noguard" in args
+    guard = (lambda path: load_o(path)) if noguard else load_m32
+    ok = True
+
+    def check(label, good):
+        nonlocal ok
+        ok &= bool(good)
+        print(f"{'ok  ' if good else 'FAIL'} {label}", flush=True)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = {}
+        for name, meta in (("m32", dict(M=32, D_str="10")), ("m48", dict(M=48, D_str="10")), ("none", dict(D_str="10"))):
+            paths[name] = os.path.join(tmp, name + ".npz")
+            save_o(paths[name], [np.zeros(7)] * 8, meta)
+        check("a state at M 32 is read", guard(paths["m32"])[1]["M"] == 32)
+        for name, what in (("m48", "M = 48"), ("none", "M = None")):
+            try:
+                guard(paths[name])
+                check(f"load_m32 refuses a state with {what}", False)
+            except SystemExit as e:
+                check(f"load_m32 refuses a state with {what}, naming it: {e}", f"reads M = {M} states only" in str(e) and what in str(e))
+        # the command line: the guess of a point from the M 48 state, through main(), in a child process (the guard patched out for the mutation)
+        patch = "f.load_m32 = lambda p: f.__dict__['_raw_load'](p); " if noguard else ""
+        code = ("import sys, form_s_lastnode as f; from octo_corrector import load_o; f._raw_load = load_o; " + patch +
+                "sys.exit(f.main(sys.argv[1:]))")
+        cli = [sys.executable, "-c", code, "guess", os.path.join(tmp, "out"), "--D", "259.9", "--states_s", paths["m48"], "--ks", "400",
+               "--kc", "146", "--deg", "2", "--threads", "1", "--allow_unraw"]
+        r = subprocess.run(cli, capture_output=True, text=True, cwd=os.path.dirname(os.path.abspath(__file__)))
+        check(f"the command line with an M 48 source exits non-zero (rc {r.returncode}) and says why: {r.stderr.strip().splitlines()[-1][:110] if r.stderr.strip() else ''}",
+              r.returncode != 0 and f"reads M = {M} states only" in r.stderr and "M = 48" in r.stderr)
+    print(f"selftest: {'pass' if ok else 'FAIL'}")
+    return 0 if ok else 1
+
+
 def main(argv):
     from octo_corrector import delta_digits, save_o
     from raw_out import pop_allow, require_raw
     cmd = argv[0]
+    if cmd == "selftest":
+        return selftest(argv[1:])
     argv = list(argv[1:])
     allow = pop_allow(argv)
     pos, o = opts(argv, dict(D="2828.4271247461903", states_s="", xl="xc", deg="2", mob="8", ks="auto", kc="250",
@@ -164,8 +219,7 @@ def main(argv):
         # the full system's first-order correction at a saved held solution (a backfill for records written before
         # solvestate computed it): one record per state, the matching direct_s record (--record, by state name) with
         # full_F, full_dDelta_first_order, full_gain and full_jac added, appended to OUTDIR/direct_s.jsonl
-        from octo_corrector import load_o
-        z8, meta = load_o(o["state"])
+        z8, meta = load_m32(o["state"])
         with mp.workdps(60):
             Dt = mp.mpf(meta["D_str"])
         fF, dD1, gF, ts = full_correction(Dt, meta, z8, thr, o["full_jac"])
@@ -189,8 +243,7 @@ def main(argv):
     if cmd in ("solvestate", "checkstate"):
         # a guess saved by "guess" (this machine need not have path_s), or for checkstate a solved state: its nodes,
         # plan and held values
-        from octo_corrector import load_o
-        z8, meta = load_o(o["state"])
+        z8, meta = load_m32(o["state"])
         with mp.workdps(60):
             Dt = mp.mpf(meta["D_str"])
         if o["ks"] != "auto":
