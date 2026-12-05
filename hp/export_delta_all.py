@@ -179,7 +179,7 @@ the sources, and --mutate=columns (a term ten times as large), --mutate=missing 
           to D 245.64, in two parts. err is E = Fc max(h, s), Fc = 1 (track_c.py's default, not in the table): err_kind "series fits" where h, half the accepted fits'
           range, is the larger, "series data" where s, the central fit's propagated data error, is. A spread over fit
           choices calibrated on planted functions (Fc = 1 from the planted rational function P0 alone: the planted fold is missed by 0.8 to 2.6 E, and exponentially small terms leave no usable value at D 300 to 400), not a bound, and conditional on Delta being analytic in 1/n below
-          245 up to exponentially small terms. It has the lowest precedence.
+          245 up to exponentially small terms. It has the lowest precedence: since #1177 a ladder_fit row holds each D of 260 to 390, and these rows are in data/delta_replaced.csv.
 """
 import bisect
 import csv
@@ -1173,21 +1173,30 @@ def ladder_fit_rows():
     return out
 
 
+def replaceable(old, new):
+    """a row the ladder fit takes over, which delta_replaced.csv keeps: a chain_fit row under any better row, a series row or a held-bias
+    direct row under a ladder_fit row"""
+    return old["kind"] == "chain_fit" or (new["kind"] == "ladder_fit" and (
+        old["kind"] == "series" or (old["kind"] == "direct" and old["err_kind"].startswith("held bias"))))
+
+
 def build():
     dd = dd_rows()
     dmax = max(float(r["D"]) for r in dd)
     chain, fits = chain_rows()
     span = fit_span(chain)
-    rows, lost = {}, []
+    rows, lost, lost_D = {}, [], set()
     for r in (qd_rows() + dd + [r for r in pinned_rows(dmax) if not replaced(r, span)] + chain + direct_rows()
               + ladder_fit_rows() + series_rows()):
         k = round(float(r["D"]), 9)
         if k not in rows or row_rank(r) < row_rank(rows[k]):
-            if k in rows and rows[k]["kind"] == "chain_fit":
+            if k in rows and replaceable(rows[k], r):
                 lost.append((rows[k], r["kind"]))
+                lost_D.add(k)
             rows[k] = r
-        elif r["kind"] == "chain_fit":
+        elif replaceable(r, rows[k]) and k not in lost_D:       # one replaced row per D: the one the table had
             lost.append((r, rows[k]["kind"]))
+            lost_D.add(k)
     sc = series_csv()
     if sc and sc[0]["input"] != series_input(rows.values()):
         print(f"series: data/delta_series.csv was fitted on other rows (input {sc[0]['input']}, the table's"
@@ -1376,6 +1385,8 @@ def verify(rows, mutate=""):
         pass    # the best row's gamma of gamma_tau_lowD.csv, shifted in verify_tau
     elif mutate == "replaced_file":
         pass    # the first row of data/delta_replaced.csv dropped, below
+    elif mutate == "series":
+        pass    # the Delta of the first series row of data/delta_replaced.csv moved, below (no series row is left in the table)
     elif mutate and not any(r["kind"] == mutate for r in rows):
         print(f"no {mutate} rows, so nothing to mutate")
         sys.exit(2)
@@ -1582,18 +1593,22 @@ def verify(rows, mutate=""):
                 bad += 1
                 print(f"DIFFERS: D {r['D']} has a ladder record and the row is {r['kind']}, not direct")
     print(f"  ladder: {nL} of {len(ladder_D)} ladder records' D hold their direct row")
-    # data/delta_replaced.csv: the chain_fit rows a ladder row outranks, rebuilt from the chains
+    # data/delta_replaced.csv: the chain_fit, series and held-bias rows a ladder row outranks, rebuilt from the chains, the series file and the solves
     build()
     keys = ("D", "Delta", "err", "err_kind", "source", "state", "replaced_by")
     got = list(csv.DictReader(open(REPLACED_OUT))) if os.path.exists(REPLACED_OUT) else []
     if mutate == "replaced_file":
         got = got[1:]
         print("mutated: the first row of data/delta_replaced.csv dropped")
+    if mutate == "series":
+        g = next(g for g in got if g["source"].endswith("delta_series.csv:track_c"))
+        g["Delta"] = g["Delta"][:-1] + ("1" if g["Delta"][-1] != "1" else "2")
+        print(f"mutated: the Delta of the series row at D {g['D']} in data/delta_replaced.csv")
     want = [{c: str(r.get(c, "")).replace("\\", "/") if c in ("source", "state") else str(r.get(c, "")) for c in keys} for r in REPLACED]
     if [{c: g[c] for c in keys} for g in got] != want:
         bad += 1
         print(f"DIFFERS: data/delta_replaced.csv holds {len(got)} rows, the chains' {len(want)} (or one differs)")
-    print(f"  replaced: {len(got)} chain_fit rows under a ladder row, as the chains give them")
+    print(f"  replaced: {len(got)} chain_fit, series and held-bias rows under a ladder row, as their sources give them")
     tbad, tn = export_lowD.verify_tau(RAW, mutate if mutate == "tau_gamma" else "")
     print(f"verify: {len(rows) - bad} of {len(rows)} rows equal their sources, {len(cfits)} rows of delta_fits.csv"
           f" rebuilt, {tn - tbad} of {tn} cells of gamma_tau_lowD.csv equal theirs")
