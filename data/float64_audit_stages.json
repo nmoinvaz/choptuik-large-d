@@ -1,0 +1,298 @@
+{
+ "solver/inner_amp/planted_k19.py": {
+  "note": "made 2026-12-05 on the sprite (chain3.sh) on main fc8af861 with the fits of the K 20 and 22 paths through la (the tree of #1185 before the two shared sites): each stage of planted_k19.py --nodes scan41J1250 run with the stored work of that stage removed in a scratch copy of the data; plants: 3 of the 51 records recomputed (C-EXP, P-ARC wt=1.0000, REFIT P-ARC wt=1.0000); real: the 3 N0 scan41J1250 records, and the stage exits 1 on this machine (its two checks K = 17, 18 agree with N0 scan37J1000 within 3 rms report ratio inf at arg4: a last-bit difference against a zero noise rms), the run is whole; ring: the C18-* completions (the BP calibration sums C13-C17 kept from the store)",
+  "stages": {
+   "calib": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   },
+   "combine": {
+    "calls": 60,
+    "fits": [],
+    "seconds": 52
+   },
+   "converge": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   },
+   "plants": {
+    "calls": 51,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 77
+   },
+   "plants-check": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   },
+   "project": {
+    "calls": 55,
+    "fits": [
+     "np.polyfit at planted_k19.py:870",
+     "np.polyfit at planted_k19.py:913"
+    ],
+    "seconds": 2
+   },
+   "real": {
+    "calls": 347,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 391
+   },
+   "recomplete": {
+    "calls": 22,
+    "fits": [],
+    "seconds": 122
+   },
+   "ring": {
+    "calls": 186,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 331
+   },
+   "table": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   }
+  }
+ },
+ "solver/inner_amp/planted_k20.py": {
+  "note": "made 2026-12-05 on the sprite (chain2.sh) on main fc8af861: each stage of planted_k20.py run with the stored work of that stage removed in a scratch copy of the data; plants: 3 of the 51 records recomputed (C-EXP, P-ARC wt=1.0000, REFIT P-ARC wt=1.0000), the other 48 would take about 25 min; real: the 3 N0 records; ring: the 14 C19-* completions (the 16 BP calibration sums C13-C18 kept from the store)",
+  "stages": {
+   "calib": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   },
+   "combine": {
+    "calls": 65,
+    "fits": [
+     "np.polyfit at planted_k14.py:732"
+    ],
+    "seconds": 58
+   },
+   "converge": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "plants": {
+    "calls": 60,
+    "fits": [
+     "np.linalg.lstsq at planted_plants.py:135",
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at planted_plants.py:300",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 90
+   },
+   "plants-check": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   },
+   "project": {
+    "calls": 56,
+    "fits": [
+     "np.polyfit at planted_k20.py:677",
+     "np.polyfit at planted_k20.py:720"
+    ],
+    "seconds": 1
+   },
+   "real": {
+    "calls": 54,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 84
+   },
+   "recomplete": {
+    "calls": 53,
+    "fits": [
+     "np.linalg.lstsq at planted_plants.py:135",
+     "np.polyfit at planted_k14.py:511",
+     "np.polyfit at planted_plants.py:300",
+     "np.polyfit at planted_post.py:55",
+     "np.polyfit at planted_post.py:89"
+    ],
+    "seconds": 130
+   },
+   "ring": {
+    "calls": 222,
+    "fits": [
+     "np.linalg.lstsq at planted_plants.py:135",
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at planted_k14.py:511",
+     "np.polyfit at planted_plants.py:300",
+     "np.polyfit at planted_post.py:55",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 414
+   },
+   "table": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 1
+   }
+  }
+ },
+ "solver/inner_amp/planted_k21.py": {
+  "note": "made 2026-12-05 on the sprite (chain2.sh) on main fc8af861 with the fits of the K 20 and 22 paths through la (the tree of #1185 before the two shared sites): each stage of planted_k21.py run with the stored work of that stage removed in a scratch copy of the data; plants: 3 of the 51 records recomputed (C-EXP, P-ARC wt=1.0000, REFIT P-ARC wt=1.0000); real: the 3 N0 records; ring: the 14 C20-* completions (the BP calibration sums C13-C19 kept from the store)",
+  "stages": {
+   "calib": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "combine": {
+    "calls": 60,
+    "fits": [],
+    "seconds": 63
+   },
+   "converge": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "plants": {
+    "calls": 58,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 107
+   },
+   "plants-check": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "project": {
+    "calls": 56,
+    "fits": [
+     "np.polyfit at planted_k21.py:681",
+     "np.polyfit at planted_k21.py:724"
+    ],
+    "seconds": 2
+   },
+   "real": {
+    "calls": 58,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 102
+   },
+   "recomplete": {
+    "calls": 22,
+    "fits": [],
+    "seconds": 138
+   },
+   "ring": {
+    "calls": 230,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 539
+   },
+   "table": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   }
+  }
+ },
+ "solver/inner_amp/planted_k22.py": {
+  "note": "made 2026-12-05 on the sprite (chain2.sh) on main fc8af861: each stage of planted_k22.py run with the stored work of that stage removed in a scratch copy of the data; plants: 3 of the 51 records recomputed (C-EXP, P-ARC wt=1.0000, REFIT P-ARC wt=1.0000), the other 48 would take about 25 min; real: the 3 N0 records; ring: the 15 C21-* completions (the 25 BP calibration sums C13-C20 kept from the store)",
+  "stages": {
+   "calib": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "combine": {
+    "calls": 65,
+    "fits": [
+     "np.polyfit at planted_k14.py:732"
+    ],
+    "seconds": 65
+   },
+   "converge": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "plants": {
+    "calls": 67,
+    "fits": [
+     "np.linalg.lstsq at planted_plants.py:135",
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at planted_plants.py:300",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 126
+   },
+   "plants-check": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   },
+   "project": {
+    "calls": 56,
+    "fits": [
+     "np.polyfit at planted_k22.py:676",
+     "np.polyfit at planted_k22.py:719"
+    ],
+    "seconds": 2
+   },
+   "real": {
+    "calls": 61,
+    "fits": [
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 122
+   },
+   "recomplete": {
+    "calls": 53,
+    "fits": [
+     "np.linalg.lstsq at planted_plants.py:135",
+     "np.polyfit at planted_k14.py:511",
+     "np.polyfit at planted_plants.py:300",
+     "np.polyfit at planted_post.py:55",
+     "np.polyfit at planted_post.py:89"
+    ],
+    "seconds": 142
+   },
+   "ring": {
+    "calls": 268,
+    "fits": [
+     "np.linalg.lstsq at planted_plants.py:135",
+     "np.polyfit at entire_cert.py:190",
+     "np.polyfit at planted_k14.py:511",
+     "np.polyfit at planted_plants.py:300",
+     "np.polyfit at planted_post.py:55",
+     "np.polyfit at plot_selection.py:84"
+    ],
+    "seconds": 642
+   },
+   "table": {
+    "calls": 0,
+    "fits": [],
+    "seconds": 2
+   }
+  }
+ }
+}
