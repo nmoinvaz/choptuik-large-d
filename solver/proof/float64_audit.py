@@ -102,6 +102,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import fit_audit  # noqa: E402
+import float64_audit_anchors as anchors  # noqa: E402
 import la  # noqa: E402
 import mpmath as mp  # noqa: E402
 
@@ -119,11 +120,23 @@ SITES = {}                # (func, where) -> aggregate
 SKIPPED = {}              # (func, reason) -> count: calls not audited, by reason
 ENABLED = set()           # the families that are on (--mutate=NAME removes one)
 _busy = [0]
+MUTATE_ANCHOR = False      # --selftest --mutate=anchor: the sites carry no anchor
 _libcache = {}
 _STD = os.path.normcase(os.path.dirname(os.__file__))
 _ME = os.path.normcase(os.path.abspath(__file__))
 _ME_NAMES = {_ME, os.path.normcase((lambda: 0).__code__.co_filename)}      # co_filename keeps the spelling this file was started with, `..` and all
 _rng = random.Random(1175)
+
+
+class Where(str):
+    """`file:line` of a call; .anchor is the anchor (path:function) of the code that makes it, which an edit of the file does not move"""
+    anchor = ""
+
+
+def where_of(f):
+    w = Where(f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}")
+    w.anchor = "" if MUTATE_ANCHOR else anchors.anchor_of_code(f.f_code)
+    return w
 
 
 def is_lib(fn):
@@ -167,7 +180,7 @@ def gate(func, where, shape, heavy):
     """(site, audit?): the first calls, a shape not yet seen at the site, then powers of two and every 100th (heavy) or 1000th call"""
     s = SITES.get((func, where))
     if s is None:
-        s = SITES[(func, where)] = dict(func=func, where=where, calls=0, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0, shapes=[], tol=None)
+        s = SITES[(func, where)] = dict(func=func, where=where, fn=getattr(where, "anchor", ""), calls=0, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0, shapes=[], tol=None)
     s["calls"] += 1
     c = s["calls"]
     new = shape is not None and shape not in s["shapes"] and len(s["shapes"]) < 6
@@ -206,7 +219,7 @@ def rec(func, where, via, shape, cond, err, err_result=None, **extra):
 
 
 def tol_rec(func, where, via, tols, defaults, tol_rel, tol_abs, **extra):
-    s = SITES.setdefault((func, where), dict(func=func, where=where, calls=0, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0, shapes=[], tol=None))
+    s = SITES.setdefault((func, where), dict(func=func, where=where, fn=getattr(where, "anchor", ""), calls=0, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0, shapes=[], tol=None))
     s["calls"] += 1
     s["audited"] += 1
     row = dict(func=func, where=where, via=via, tolerances=tols, defaults=defaults, tol_rel=tol_rel, tol_abs=tol_abs, **extra)
@@ -407,7 +420,7 @@ class UWrap:
         f = user_frame(2)
         if f is None:
             return out
-        where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}"
+        where = where_of(f)
         nin = ELEM[self._key][0]
         if len(a) < nin:
             return out
@@ -437,7 +450,7 @@ def math_wrap(orig, name):
         f = user_frame(2)
         if f is None:
             return out
-        where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}"
+        where = where_of(f)
         s, ok = gate("math." + name, where, None, False)
         if not ok:
             return out
@@ -1213,7 +1226,7 @@ def tol_wrap(orig, modname, name):
                                 given[key] = bound["kwargs"][key]
                     eff = dict(defaults)
                     eff.update(given)
-                    where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}"
+                    where = where_of(f)
                     tol_rec(f"{modname}.{name}", where, via_chain(f), given, defaults, eff.get(relname) if relname else None,
                             eff.get(absname) if absname else None, explicit=bool(given))
                 except Exception as e:
@@ -1238,7 +1251,7 @@ def wrap(family, func, auditor, heavy=True, shape_arg=0):
             f = user_frame(2)
             if f is None:
                 return out
-            where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}"
+            where = where_of(f)
             try:
                 shp = tuple(np.shape(a[shape_arg])) if len(a) > shape_arg else None
             except Exception:
@@ -1363,7 +1376,7 @@ def _blas_audit(func, a, k, out):
     f = user_frame(2)
     if f is None:
         return out
-    where = f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno}"
+    where = where_of(f)
     shp = (tuple(np.shape(a[0])), tuple(np.shape(a[1])))
     s, ok = gate(func, where, shp, True)
     if ok:
@@ -1403,7 +1416,7 @@ def _h_meth(obj, name, *a, **k):
         if name in ("sum", "mean", "cumsum") and "reduce" in ENABLED:
             fr = user_frame(2)
             if fr is not None:
-                where = f"{os.path.basename(fr.f_code.co_filename)}:{fr.f_lineno}"
+                where = where_of(fr)
                 s, ok = gate("ndarray." + name, where, tuple(obj.shape), False)
                 if ok:
                     _busy[0] += 1
@@ -1857,6 +1870,7 @@ def selftest(mutate=None):
     # is attributed to the audited script. --mutate=relpath leaves the spelling out of _ME_NAMES
     driver = ("import sys; sys.path.insert(0, sys.argv[1]); import float64_audit as fa\n"
               "if sys.argv[2] == '1': fa._ME_NAMES.intersection_update({fa._ME})\n"
+              "import os\nif os.environ.get('F64_NO_ANCHOR'): fa.MUTATE_ANCHOR = True\n"
               "sys.argv = ['float64_audit.py', '--json=' + sys.argv[3], sys.argv[4]]; sys.exit(fa.main())")
     with tempfile.TemporaryDirectory(dir=HERE) as td:
         tiny, out = os.path.join(td, "tiny.py"), os.path.join(td, "out.json")
@@ -1866,7 +1880,18 @@ def selftest(mutate=None):
         pr = subprocess.run([sys.executable, "-c", driver, spelled, "1" if mutate == "relpath" else "0", out, tiny], cwd=td, capture_output=True, text=True)
         where = sorted(r["where"] for r in json.load(open(out, encoding="utf-8"))["sites"]) if os.path.exists(out) else []
     check("a path to this file with `..` in it: the calls of a script are attributed to the script and not to this file", where == ["tiny.py:3", "tiny.py:4"], f"{where} rc {pr.returncode}")
-    print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate in FAMILIES else f" (control: --mutate={mutate} leaves this file's spelling out of the frames it skips)" if mutate == "relpath" else f" (control: --mutate={mutate} hides one stage's calls)" if mutate else ""))
+    # a site records the function that makes the call (path from the repository's root, lambda and class folded in), which an edit of the file does not move
+    with tempfile.TemporaryDirectory(dir=HERE) as td:
+        tiny, out = os.path.join(td, "tiny2.py"), os.path.join(td, "out2.json")
+        with open(tiny, "w") as f:
+            f.write("import numpy as np\n\n\ndef f(x):\n    return np.exp(x)\n\n\nclass C:\n    def m(self, x):\n        g = lambda v: np.exp(v)\n        return g(x)\n\n\n"
+                    "x = np.arange(1.0, 9.0) / 4\nf(x)\nC().m(x)\nnp.exp(x)\n")
+        env = dict(os.environ, **({"F64_NO_ANCHOR": "1"} if mutate == "anchor" else {}))
+        pr = subprocess.run([sys.executable, "-c", driver, HERE, "0", out, tiny], cwd=td, capture_output=True, text=True, env=env)
+        fn = {r["where"]: r.get("fn", "") for r in json.load(open(out, encoding="utf-8"))["sites"]} if os.path.exists(out) else {}
+    rel = os.path.relpath(td, anchors.ROOT).replace(os.sep, "/") + "/tiny2.py:"
+    check("a site records the anchor of its function: a def, a method with a lambda, the module", fn == {"tiny2.py:5": rel + "f", "tiny2.py:10": rel + "C.m", "tiny2.py:17": rel + "<module>"}, f"{fn} rc {pr.returncode}")
+    print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate in FAMILIES else f" (control: --mutate={mutate} leaves this file's spelling out of the frames it skips)" if mutate == "relpath" else f" (control: --mutate={mutate} records no anchor)" if mutate == "anchor" else f" (control: --mutate={mutate} hides one stage's calls)" if mutate else ""))
     return 0 if ok else 1
 
 
@@ -1875,8 +1900,8 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == "--selftest" or (args and args[0].startswith("--mutate") and "--selftest" in args):
         mut = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), None)
-        if mut and mut not in FAMILIES + ("stage", "relpath"):
-            print(f"--mutate={mut}: one of {', '.join(FAMILIES + ('stage', 'relpath'))}")
+        if mut and mut not in FAMILIES + ("stage", "relpath", "anchor"):
+            print(f"--mutate={mut}: one of {', '.join(FAMILIES + ('stage', 'relpath', 'anchor'))}")
             return 2
         rc = selftest(mut)
         sys.stderr.write(LOG.getvalue()) if os.environ.get("F64_VERBOSE") else None
