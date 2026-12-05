@@ -170,7 +170,7 @@ the sources, and --mutate=columns (a term ten times as large), --mutate=missing 
           from D / DIRECT_BORROW up, err_kind "held bias, first order at D <D'>", an estimate carried over; with none,
           err_kind "held bias not estimated" and no err. The angular truncation at M = 32 is not in err, as for the
           chain rows. state is the record's state file, found by its git blob. #1098's ladder records
-          (RAWDIR/I1098-*/ladder_records, I1098-*/ladder/D*/record and I1177-*/rerun/D*/record, method "ladder", fastmul6 kernel, harmonics
+          (RAWDIR/I1098-*/ladder_records, I1098-*/ladder/D*/record and I1177-*/*/D*/record, method "ladder", fastmul6 kernel, harmonics
           released to kmax 23-31) come first at their D and carry their own err_sum: a first-order term to kfree k*, an
           estimator for the harmonics past it, and the empirical cross-checks (horizon, M, machine), err_kind "ladder
           err_sum". Ranks above series only.
@@ -247,7 +247,7 @@ WP_CHECK = (253.64, 259.72)
 SERIES = os.path.join(HERE, "data", "delta_series.csv")
 SERIES_DMAX = 245.64
 # #1088's form-S direct solves: the task folders holding direct_s.jsonl (I1087-mm5: full solves at D 263, 265.08, 267,
-# #1087; I1098-*/ladder/D*/record: a ladder record made in place; I1177-*/*/D*/record: the full solves of #1177: rerun, pilot_records, pilot253)
+# #1087; I1098-*/ladder/D*/record: a ladder record made in place; I1177-*/*/D*/record: the full solves of #1177: rerun, pilot_records, pilot253, below216_records)
 DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1098-*/ladder/D*/record", "I1087-mm5", "I1177-*/*/D*/record")
 DIRECT_BORROW = 4.0      # the farthest lower D (D / DIRECT_BORROW) whose first-order held bias a held solve takes
 INTERP_N = 6
