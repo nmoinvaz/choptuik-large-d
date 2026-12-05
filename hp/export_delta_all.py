@@ -816,11 +816,11 @@ def weak_pivot(rows, pmin):
         print(f"chain_fit D {r['D']} ({r['state']}): no LU pivot stored yet, so the row waits for it")
 
 
-def series_input(rows):
+def series_input(rows, extra=()):
     """the fingerprint of the rows track C is fitted on (dd_parts.in_series, as track_c.load_real: the rows of kind dd, qd and
-    chain_fit, D <= SERIES_DMAX): sha256 of their D, parts and err"""
+    chain_fit, D <= SERIES_DMAX): sha256 of their D, parts and err; extra: the chain_fit rows a better row replaced (delta_replaced.csv)"""
     import hashlib
-    sel = [r for r in rows if dd_parts.in_series(r, SERIES_DMAX + TOL_D)]
+    sel = [r for r in list(rows) + list(extra) if dd_parts.in_series(r, SERIES_DMAX + TOL_D)]
     txt = "\n".join(",".join([r["D"]] + [r[f"Delta_q{i}"] for i in range(4)] + [r["err"]])
                     for r in sorted(sel, key=lambda r: float(r["D"])))
     return hashlib.sha256(txt.encode()).hexdigest()[:16]
@@ -1173,11 +1173,11 @@ def ladder_fit_rows():
     return out
 
 
-def replaceable(old, new):
-    """a row the ladder fit takes over, which delta_replaced.csv keeps: a chain_fit row under any better row, a series row or a held-bias
-    direct row under a ladder_fit row"""
-    return old["kind"] == "chain_fit" or (new["kind"] == "ladder_fit" and (
-        old["kind"] == "series" or (old["kind"] == "direct" and old["err_kind"].startswith("held bias"))))
+def replaceable(old, new, in_band=False):
+    """a row the ladder fit takes over, which delta_replaced.csv keeps: a chain_fit row under any better row, a series row under a ladder_fit
+    row or, at a D of data/ladder_fit_band.csv, a direct one (a check), a held-bias direct row under a ladder_fit row"""
+    return old["kind"] == "chain_fit" or (old["kind"] == "series" and in_band and new["kind"] in ("ladder_fit", "direct")) or (
+        new["kind"] == "ladder_fit" and old["kind"] == "direct" and old["err_kind"].startswith("held bias"))
 
 
 def build():
@@ -1186,21 +1186,23 @@ def build():
     chain, fits = chain_rows()
     span = fit_span(chain)
     rows, lost, lost_D = {}, [], set()
+    band_D = {round(float(x["D"]), 9) for x in ladder_band()}
     for r in (qd_rows() + dd + [r for r in pinned_rows(dmax) if not replaced(r, span)] + chain + direct_rows()
               + ladder_fit_rows() + series_rows()):
         k = round(float(r["D"]), 9)
         if k not in rows or row_rank(r) < row_rank(rows[k]):
-            if k in rows and replaceable(rows[k], r):
+            if k in rows and replaceable(rows[k], r, k in band_D):
                 lost.append((rows[k], r["kind"]))
                 lost_D.add(k)
             rows[k] = r
-        elif replaceable(r, rows[k]) and k not in lost_D:       # one replaced row per D: the one the table had
+        elif replaceable(r, rows[k], k in band_D) and k not in lost_D:       # one replaced row per D: the one the table had
             lost.append((r, rows[k]["kind"]))
             lost_D.add(k)
     sc = series_csv()
-    if sc and sc[0]["input"] != series_input(rows.values()):
+    lost_rows = [r for r, by in lost if by in ("ladder_fit", "direct")]        # D 245.6366's chain_fit row is in track C's data, a direct row now holds its D
+    if sc and sc[0]["input"] != series_input(rows.values(), lost_rows):
         print(f"series: data/delta_series.csv was fitted on other rows (input {sc[0]['input']}, the table's"
-              f" {series_input(rows.values())}); rerun track_c.py csv, then this export", flush=True)
+              f" {series_input(rows.values(), lost_rows)}); rerun track_c.py csv, then this export", flush=True)
     pub = published()
     full = lambda r: {**{c: v for c, v in r.items() if not c.startswith("_")}, **err_columns(r), **published_cols(r, pub),   # noqa: E731
                       "M": row_M(r), "seconds": row_seconds(r), "Delta": delta_str(r)}
@@ -1515,10 +1517,11 @@ def verify(rows, mutate=""):
         if miss:
             bad += len(miss)
             print(f"DIFFERS: {len(miss)} series rows of data/delta_series.csv not in the table: {miss[:3]}")
-        if sc[0]["input"] != series_input(rows):
+        repl = list(csv.DictReader(open(REPLACED_OUT))) if os.path.exists(REPLACED_OUT) else []      # compared with its sources below
+        if sc[0]["input"] != series_input(rows, repl):
             bad += 1
             print(f"DIFFERS: data/delta_series.csv was fitted on other rows (input {sc[0]['input']}, the table's"
-                  f" {series_input(rows)}): rerun track_c.py csv")
+                  f" {series_input(rows, repl)}): rerun track_c.py csv")
     # the ladder_fit rows: each "row" of data/ladder_fit_band.csv holds its D in the table (its own row, or a direct solve's), and the file was
     # predicted from the ladder records the table holds
     band = ladder_band()
