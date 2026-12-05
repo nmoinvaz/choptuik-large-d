@@ -10,7 +10,7 @@ with a floor of 10^-(dps - 6) |R_1|. A value is valid when |R_1| >= 10 sigma_mp,
     python3 value_mp.py point A WF F3RE F3IM [--r1=0.17] [--dps=34] [--dps2=42] [--order=40] [--order2=50] [--iters=8]
     python3 value_mp.py pointv A WF --M=5 --v=B3,C3,B5,C5 [same options]   M harmonics: v solved from the given start
     python3 value_mp.py check1 CACHE.jsonl [--n=3] [...]   check 1 of #1076 on the n best-valued float64 points (fu = mp rows
-        are skipped: such a row would be compared with itself)
+        are skipped: such a row would be compared with itself; no row selected is a FAIL)
     python3 value_mp.py check2 CACHE.jsonl [--n=1]         check 2: R_1 at (34, 40, margin 12) against (42, 50, 14)
     python3 value_mp.py batch CACHE ROWS --points="A,w;A,w" [--procs=N]   value the points, write every row to ROWS,
         append the valued ones to CACHE (as argcount reads it: later records of a key win)
@@ -242,8 +242,11 @@ def main():
                     and abs(complex(r["re"], r["im"])) >= 1e3 * r["sig"] and abs(r.get("r1", 0.17) - float(kw["r1"])) < 1e-12):
                 good.append((lineno, r))
         good.sort(key=lambda t: -abs(complex(t[1]["re"], t[1]["im"])) / t[1]["sig"])
-        ok_all = True
-        for lineno, r in good[: int(opts.get("n", 3))]:
+        rows = good[: int(opts.get("n", 3))]
+        ok_all = bool(rows)                         # a check that selected no row has tested nothing
+        if not rows:
+            print("no float64 row of the cache has |R| >= 1e3 sigma at this r1", flush=True)
+        for lineno, r in rows:
             row = value_point(str(r["A"]), str(r["wf"]), str(r["F3re"]), str(r["F3im"]), **kw)
             dR = abs(complex(row["re"], row["im"]) - complex(r["re"], r["im"]))
             dv = max(abs(row["F3re"] - r["F3re"]), abs(row["F3im"] - r["F3im"])) * 2
