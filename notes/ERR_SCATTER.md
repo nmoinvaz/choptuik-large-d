@@ -122,6 +122,13 @@ sensitivity is 1.3e14), and their err is 2e-16 to 9.2e-15. After it no row has |
 rows below D 26.83 record no dDelta_est and keep the checks' size. The check `dd_unconverged` reads these numbers from
 `data/delta_dd.csv`.
 
+Track C reads these rows. It is fitted on the rows of kind dd (from D 8.25), qd and chain_fit of `data/delta_all.csv`
+(`dd_parts.in_series`, by the row's kind), and the qd rows had left its input on 2026-11-17, when their err_kind
+changed from "starts" to "kernel" and the selection tested that string. They are back, with the 35 unconverged rows'
+larger sigma and the kfreeze 21 rows of #1186, so the series of notes/LARGE_D_WALL.md "Track C" moved at D 250, 300
+and 400 and its E grew by 2% to 9%, in one step. The check `series_input_kinds` fails when a kind is missing from the
+input, and `check_numbers.py --selftest` drops each kind in turn.
+
 ### The dd err at D >= 36
 
 2e-15 is the cut's smooth error (README: up to 5e-15 from 35.35 to 37, about 1e-15 from 40 to 60), not a scatter, and

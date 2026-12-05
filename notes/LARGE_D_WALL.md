@@ -622,9 +622,9 @@ amendments made on planted functions before any fit to the real data.
 
 | D | Δ | E |
 |---|---|---|
-| 250 | 1.684955205949 | 9.1×10⁻¹¹ |
-| 300 | 1.678171015416 | 1.38×10⁻¹⁰ |
-| 400 | 1.669658064111 | 2.49×10⁻¹⁰ |
+| 250 | 1.684955205953 | 9.7×10⁻¹¹ |
+| 300 | 1.678171015420 | 1.51×10⁻¹⁰ |
+| 400 | 1.669658064122 | 2.55×10⁻¹⁰ |
 | ∞ | 1.6438937453 | 1.9×10⁻⁹ |
 
 - **In the table.** These are the series rows of `hp/data/delta_all.csv`, kind series, every 10 from D 250 to 400
@@ -1149,7 +1149,7 @@ reading to test. The Δ values of the two orders agree to a few 10⁻¹² (same 
 **The departure of #603's chain from track C past D 246 is its order-130 cut.** Order 142, with #603's flags otherwise,
 was continued from D 225.13 to 251.13 (xfkappa, raw `I903-mac/chain_fixed/` 56d68b67). At #603's eleven states from
 D 246.26 to 250.84, Δ(142) minus track C's 1/n series runs smoothly and monotonically from −2.25×10⁻¹² to
-−3.06×10⁻¹². That is inside track C's spread over its 19 fits (±9.1×10⁻¹¹; the differences were computed before #1165's
+−3.06×10⁻¹². That is inside track C's spread over its 19 fits (±9.7×10⁻¹¹; the differences were computed before #1165's
 reading fix, which moves the series there by about 10⁻¹²), while #603's chain departs from the same
 series by up to 2.74×10⁻⁸ at 250.84. The last digits are limited to about ±5×10⁻¹³ by the printed comparison. Each
 series met the chain's next state within 2.0×10⁻³⁰ (bound 10⁻¹⁸; the base mutation fails as it should). Re-planning
@@ -1532,9 +1532,9 @@ harmonics 5–13 of the centre field on a fit, to D = 259.74, below a fold of it
 **4. Values, a bullet after "D = 1000 and ∞ assume analyticity in 1/D"** (line 562):
 
 ```text
-- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205949
-  ± 9.1×10⁻¹¹ at D = 250, 1.678171015416 ± 1.38×10⁻¹⁰ at 300 and 1.669658064111 ± 2.49×10⁻¹⁰ at 400. Its limit,
-  1.6438937453 ± 1.85×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
+- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205953
+  ± 9.7×10⁻¹¹ at D = 250, 1.678171015420 ± 1.51×10⁻¹⁰ at 300 and 1.669658064122 ± 2.55×10⁻¹⁰ at 400. Its limit,
+  1.6438937453 ± 1.92×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
   small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C").
 ```
