@@ -4,7 +4,7 @@
 guess   The unknowns of stored large-D states, scaled by their large-D laws (p, m, p1 and m_h times sqrt(n); c0, a, c and
         a_h as (v - 1) n; n = D - 2), are fitted by a polynomial in t = 1/n of low degree, component by component, and
         the fit is evaluated at the target D. Delta is Track C's series value at that D (hp/data/delta_all.csv, kind
-        series), or the fit's with --delta fit. The segments are planned at the guess at --plan_tol, and the horizon
+        series, or hp/data/delta_replaced.csv where a ladder_fit row holds the D), or the fit's with --delta fit. The segments are planned at the guess at --plan_tol, and the horizon
         order is tied to D (ks_rule). The horizon data are then re-seeded at that order from the guess's last node by
         the octo-double ladder below. The guess is saved with eight parts (octo_corrector.save_o).
 solve   Newton in octo-double on the system of --kfreeze (13: p1's harmonics 1-13 solved, 15 and up set to zero, no
@@ -111,14 +111,42 @@ def unscale(y, D, M, K):
     return z
 
 
-def series_delta(D, path=os.path.join(HERE, "data", "delta_all.csv")):
-    """Track C's series value at D from delta_all.csv (kind series): (Delta as mpf, err) or None"""
+def series_delta(D, path=os.path.join(HERE, "data", "delta_all.csv"), replaced=os.path.join(HERE, "data", "delta_replaced.csv")):
+    """Track C's series value at D from delta_all.csv (kind series) or, where a ladder_fit row holds the D, from delta_replaced.csv, the
+    series rows it replaced (#1177): (Delta as mpf, err) or None. replaced=None reads delta_all.csv alone"""
     import csv
-    for r in csv.DictReader(open(path)):
-        if r["kind"] == "series" and abs(float(r["D"]) - float(D)) < 1e-9:
-            with mp.workdps(40):
-                return dd_parts.total(r, dd_parts.DD), float(r["err"])     # the parts are repr() of f64
+    for p in (path, replaced):
+        if p is None or not os.path.exists(p):
+            continue
+        for r in csv.DictReader(open(p)):
+            if r["kind"] == "series" and abs(float(r["D"]) - float(D)) < 1e-9:
+                with mp.workdps(40):
+                    return dd_parts.total(r, dd_parts.DD), float(r["err"])     # the parts are repr() of f64
     return None
+
+
+def series_check(mutate=None):
+    """series_delta(D) at every D of data/delta_series.csv's rows equals that file's value and E where a table or replaced series row holds
+    the D (the guess of a solve at D 260 to 390 is unchanged by the ladder_fit rows, #1177) and is None where a direct row holds it;
+    --mutate=old reads delta_all.csv alone, which must fail. Exit 1 on any difference"""
+    import csv
+    ser = {r["D"]: r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_series.csv"))) if r["use"] == "row"}
+    held = set()
+    for f in ("delta_all.csv", "delta_replaced.csv"):
+        held |= {float(r["D"]) for r in csv.DictReader(open(os.path.join(HERE, "data", f))) if r["kind"] == "series"}
+    bad = n = 0
+    for D, r in ser.items():
+        want = None
+        if float(D) in held:
+            with mp.workdps(40):
+                want = (dd_parts.total(r, dd_parts.DD), float(r["E"]))
+        got = series_delta(D, replaced=None) if mutate == "old" else series_delta(D)
+        n += want is not None
+        if got != want:
+            bad += 1
+            print(f"DIFFERS: series_delta({D}) = {got and (mp.nstr(got[0], 20), got[1])}, the series file's {want and (mp.nstr(want[0], 20), want[1])}")
+    print(f"series_delta: {n} of {len(ser)} D of delta_series.csv hold a series row; {len(ser) - bad} equal the file's value and E")
+    return 0 if bad == 0 else 1
 
 
 # ------------------------------------------------------------------ a_h from the momentum constraint
@@ -528,6 +556,8 @@ def main():
     if cmd == "ks":
         print(ks_rule(float(argv[1])))
         return 0
+    if cmd == "series_check":
+        return series_check("old" if "--mutate=old" in argv else None)
     return dict(guess=cmd_guess, solve=cmd_solve)[cmd](argv[1:])
 
 
