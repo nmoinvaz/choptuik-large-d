@@ -173,6 +173,7 @@ def sizes_panel(svg, x, y, w, h, xaxis=(3, 220, "log")):
     D range of xaxis, points below it left out. Prints the plotted numbers and returns the x map."""
     lo_D = xaxis[0]
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))))
+    rows += [r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_replaced.csv"))) if r["kind"] == "chain_fit" and float(r["D"]) <= xaxis[1]]   # the chain's rows a direct solve or the ladder fit outranks
     pub = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_published_compare.csv"))))
     spread = table_col(os.path.join(HERE, "data", "published_vs_series.txt"), 3)
     shift = table_col(os.path.join(HERE, "data", "chain_fit_shift.txt"), 3)
@@ -182,8 +183,9 @@ def sizes_panel(svg, x, y, w, h, xaxis=(3, 220, "log")):
     shape = {"dd": SHAPES[0], "qd": SHAPES[1], "pinned": SHAPES[2], "chain_fit": SHAPES[3]}
     best = {}
     for r in rows:
-        # direct and series rows start at D 250, past this panel's axis
-        if r["err"] and float(r["err"]) > 0 and float(r["D"]) <= xaxis[1]:
+        # the panel draws the chain's and the full systems' rows; the full solves (direct) and the ladder fit's rows reach below this panel's axis
+        # since #1177 (D 216.13) and are not drawn here
+        if r["err"] and float(r["err"]) > 0 and float(r["D"]) <= xaxis[1] and r["kind"] in shape:
             b = (r["kind"], int(60 * math.log(float(r["D"]) / 3) / math.log(220 / 3)))
             if b not in best or float(r["err"]) > float(best[b]["err"]):
                 best[b] = r
