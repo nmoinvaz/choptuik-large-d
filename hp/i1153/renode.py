@@ -298,7 +298,7 @@ def main():
         check("C4", pr["margin_min"] >= 0.7 * a.eps0 and abs(pr["margin_min"] - ev["margin"]) <= 0.1 * a.eps0,
               f"kernel margin {pr['margin_min']:.4e} (bar {0.7 * a.eps0:.4e}), model {ev['margin']:.4e}, difference "
               f"{abs(pr['margin_min'] - ev['margin']):.2e} (bar {0.1 * a.eps0:.1e})")
-    rec.update(kernel=dict(F=F, steps=steps, **{k: v for k, v in pr.items() if k != "finite"}), unknowns=len(zh2),
+    rec.update(kernel=dict({k: v for k, v in pr.items() if k != "finite"}, F=F, steps=steps), unknowns=len(zh2),
                nodes=meta2["nodes"], wall_s=round(time.time() - t0, 1))
     json.dump(rec, open(os.path.join(a.out_dir, base + ".json"), "w"), indent=1)
     save(os.path.join(a.out_dir, base + ".npz"), zh2, zl2, dict(meta2, Delta=float(zh2[-1])))
