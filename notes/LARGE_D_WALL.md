@@ -666,9 +666,9 @@ amendments made on planted functions before any fit to the real data.
 
 ### The largest fold of the continuum that track C would pass (#835)
 
-**Track C flags every planted square-root fold a√(D*_p − D) with D*_p in 259–270 once |a| exceeds 2.5–3.3×10⁻¹⁰.**
-At the chain's fold, D*_p 259.903, the bound is 2.8×10⁻¹⁰ (a > 0) and 2.5×10⁻¹⁰ (a < 0). The chain's own a = 0.035 is
-1.3×10⁸ times that, and with it none of the 135 fits is accepted. So the data below 245 rule out a fold of the
+**Track C flags every planted square-root fold a√(D*_p − D) with D*_p in 259–270 once |a| exceeds 2.2–2.7×10⁻¹⁰.**
+At the chain's fold, D*_p 259.903, the bound is 2.3×10⁻¹⁰ (a > 0) and 2.2×10⁻¹⁰ (a < 0). The chain's own a = 0.035 is
+1.5×10⁸ times that, and with it none of the 135 fits is accepted. So the data below 245 rule out a fold of the
 continuum near 260 of more than 10⁻⁸ of the chain's. Script: `hp/track_c_fold.py`. Raw: `I835-mac/`, `I1165-dh170/`.
 
 **How it is computed.**
@@ -679,12 +679,12 @@ continuum near 260 of more than 10⁻⁸ of the chain's. Script: `hp/track_c_fol
 - **The bound:** each fit's χ² is a quadratic in a, which gives the bound exactly. Each bound is verified through the
   full code path: unflagged at 0.9 |a|_max, flagged (D₀ 20) at 1.1 |a|_max.
 - **Which fits set it:** at every D*_p, the bound is set by the D_min-10 fits 1/(D−2) K18, 1/(D−1) K18 and 1/D K16.
-- **The baseline:** a = 0 reproduces the stored Δ(300), Δ(400) and Δ∞ to 5×10⁻³⁰.
+- **The baseline:** a = 0 reproduces the stored Δ(300), Δ(400) and Δ∞ to 4×10⁻³⁰.
 
 **Just under the bound, the fold is not covered by E.** At 0.9 |a|_max, the plant passes unflagged but moves Δ(250),
-Δ(300), Δ(400) and Δ∞ by 1.6–2.5 E. The central fit's largest residual on D 150–245 is then 7.5–9.0σ, against the real
-data's 2.74σ. That residual is not one of track C's flags. The first of the 135 fits changes acceptance at |a| of
-0.9–2.3×10⁻¹⁰.
+Δ(300), Δ(400) and Δ∞ by 1.2–2.5 E. The central fit's largest residual on D 150–245 is then 6.0–7.1σ, against the real
+data's 0.72σ. That residual is not one of track C's flags. The first of the 135 fits changes acceptance at |a| of
+0.6–1.8×10⁻¹⁰.
 
 **What the bound assumes.** These rest on track C's own premise: the data below 245 are the continuum's Δ within their
 σ, analytic in 1/n. The plant's amplitude a is constant over the data. A singular term too small to see below 245 and

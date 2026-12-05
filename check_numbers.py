@@ -4764,18 +4764,18 @@ def track_c_fold():
     rec = [r for v in b["bounds"].values() for r in v.values()]
     am = [r["amax"] for r in rec]
     c = b["bounds"]["259.903"]
-    t1 = [(N, "once |a| exceeds 2.5–3.3×10⁻¹⁰.")]
-    t2 = [(N, "At the chain's fold, D*_p 259.903, the bound is 2.8×10⁻¹⁰ (a > 0) and 2.5×10⁻¹⁰ (a < 0)")]
+    t1 = [(N, "once |a| exceeds 2.2–2.7×10⁻¹⁰.")]
+    t2 = [(N, "At the chain's fold, D*_p 259.903, the bound is 2.3×10⁻¹⁰ (a > 0) and 2.2×10⁻¹⁰ (a < 0)")]
     sh = [v for r in rec for v in r["shift_over_E"].values()]
     rs = [r["at09"]["resid_max"] for r in rec]
     fa = [r["first_any"] for r in rec]
     setters = set(tuple(r["setters"]) for r in rec)
-    tR = [("README.md", "coefficient above 2.5–3.3×10⁻¹⁰")]
-    return [("smallest bound", min(am), 2.5e-10, 1e-11, t1 + tR), ("largest bound", max(am), 3.3e-10, 1e-11, t1 + tR),
-            ("bound at 259.903, a > 0", c["+"]["amax"], 2.8e-10, 1e-11, t2),
-            ("bound at 259.903, a < 0", c["-"]["amax"], 2.5e-10, 1e-11, t2),
-            ("the chain's a over the bound", 0.035 / max(c["+"]["amax"], c["-"]["amax"]), 1.3e8, 1e7,
-             [(N, "The chain's own a = 0.035 is"), (N, "1.3×10⁸ times that, and with it none of the 135 fits is accepted")]),
+    tR = [("README.md", "coefficient above 2.2–2.7×10⁻¹⁰")]
+    return [("smallest bound", min(am), 2.2e-10, 1e-11, t1 + tR), ("largest bound", max(am), 2.7e-10, 1e-11, t1 + tR),
+            ("bound at 259.903, a > 0", c["+"]["amax"], 2.3e-10, 1e-11, t2),
+            ("bound at 259.903, a < 0", c["-"]["amax"], 2.2e-10, 1e-11, t2),
+            ("the chain's a over the bound", 0.035 / max(c["+"]["amax"], c["-"]["amax"]), 1.5e8, 1e7,
+             [(N, "The chain's own a = 0.035 is"), (N, "1.5×10⁸ times that, and with it none of the 135 fits is accepted")]),
             ("the chain's fold: fits accepted", b["chain_fold"]["naccepted"], 0, 1,
              [(N, "none of the 135 fits is accepted")]),
             ("the chain's fold flagged", float(b["chain_fold"]["flagged"]), 1, 1, []),
@@ -4784,15 +4784,15 @@ def track_c_fold():
             ("flagged at 1.1x by D0 20", float(all(r["at11"]["D0"] == 20 for r in rec)), 1, 1, []),
             ("the same three setters everywhere", float(setters == {("1/(D-2) K18", "1/(D-1) K18", "1/D K16")}), 1, 1,
              [(N, "the D_min-10 fits 1/(D−2) K18, 1/(D−1) K18 and 1/D K16")]),
-            ("a = 0 reproduces, largest difference", max(b["reproduce_diff"].values()), 5e-30, 1e-30,
-             [(N, "reproduces the stored Δ(300), Δ(400) and Δ∞ to 5×10⁻³⁰")]),
-            ("shift over E, smallest", min(sh), 1.6, 0.1, [(N, "Δ(300), Δ(400) and Δ∞ by 1.6–2.5 E")]),
-            ("shift over E, largest", max(sh), 2.5, 0.1, [(N, "Δ(300), Δ(400) and Δ∞ by 1.6–2.5 E")]),
-            ("residual at 0.9x, smallest", min(rs), 7.5, 0.1, [(N, "is then 7.5–9.0σ, against the real")]),
-            ("residual at 0.9x, largest", max(rs), 9.0, 0.1, [(N, "is then 7.5–9.0σ, against the real")]),
-            ("real residual", b["baseline"]["resid_max"], 2.74, 0.01, [(N, "data's 2.74σ")]),
-            ("first change of any fit, smallest", min(fa), 0.9e-10, 1e-11, [(N, "0.9–2.3×10⁻¹⁰.")]),
-            ("first change of any fit, largest", max(fa), 2.3e-10, 1e-11, [(N, "0.9–2.3×10⁻¹⁰.")])]
+            ("a = 0 reproduces, largest difference", max(b["reproduce_diff"].values()), 4e-30, 1e-30,
+             [(N, "reproduces the stored Δ(300), Δ(400) and Δ∞ to 4×10⁻³⁰")]),
+            ("shift over E, smallest", min(sh), 1.2, 0.1, [(N, "Δ(300), Δ(400) and Δ∞ by 1.2–2.5 E")]),
+            ("shift over E, largest", max(sh), 2.5, 0.1, [(N, "Δ(300), Δ(400) and Δ∞ by 1.2–2.5 E")]),
+            ("residual at 0.9x, smallest", min(rs), 6.0, 0.1, [(N, "is then 6.0–7.1σ, against the real")]),
+            ("residual at 0.9x, largest", max(rs), 7.1, 0.1, [(N, "is then 6.0–7.1σ, against the real")]),
+            ("real residual", b["baseline"]["resid_max"], 0.72, 0.01, [(N, "data's 0.72σ")]),
+            ("first change of any fit, smallest", min(fa), 0.6e-10, 1e-11, [(N, "0.6–1.8×10⁻¹⁰.")]),
+            ("first change of any fit, largest", max(fa), 1.8e-10, 1e-11, [(N, "0.6–1.8×10⁻¹⁰.")])]
 
 @check
 def theorem_A5():
