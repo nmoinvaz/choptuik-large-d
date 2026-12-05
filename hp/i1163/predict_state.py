@@ -9,7 +9,7 @@
 
 DIR holds the input states in common.py's layout (I1098-mac-a/ladder_records/D*/..., I1162-mac/states/D*_tail/...).
 
-The state is built the way #1162's heldout.py and hindcast.py predict blocks (fit.py, copied from wip/i1162 ddb3f858):
+The state is built the way #1162's heldout.py and hindcast.py predict blocks (fit.py, copied from hp/i1162/fit.py):
 each block's scaled values as a polynomial in u = 1/n through the inputs' blocks, at 160 digits, degree 2 where three
 inputs reach (fit.fit). Inputs: D 50000 from D 10000, 20000, 32000 (#1162's issue set); D 20000 from D 6666, 8000,
 10000 (the three nearest ladder records below it). p1's harmonics 15-23 exist only in the h23 records, so D 50000's come

@@ -1,6 +1,6 @@
 # The mode determinant near D 3: where its sign is lost, and a matched determinant (#1083)
 
-Status: design done; prototype `hp/mode_matched.py` on branch `wip/mode-horizon-1083`, checked on the Mac (its
+Status: design done; prototype `hp/mode_matched.py`, checked on the Mac (its
 hpkernel build of 2026-11-08). The criteria on main's build are a Linux runner's (section 5). This note starts from
 #1078's measurements (dh370). The status words are AGENTS.md's.
 

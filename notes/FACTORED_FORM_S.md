@@ -302,8 +302,8 @@ change by 68.7× and 3.97·10³×. The control `--mutate=today` puts today's siz
 
 ## 10. Commands
 
-From `solver/factored_s/`, with `ref/inner/mobius_mp.py` from
-`git show origin/wip/large-d-inner:solver/inner_large_d/mobius_mp.py`. The checks without a state:
+From `solver/factored_s/`, with `ref/inner/mobius_mp.py` copied from
+`solver/inner_large_d/mobius_mp.py`. The checks without a state:
 
 ```
 python3 derive_s.py                       # 14 checks; --mutate=N breaks check N, --mutate=sign takes S -> -S

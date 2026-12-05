@@ -7,7 +7,7 @@ point of the Cauchy integral this is the statement d ln|y_k|/dk = -ln t_k with k
 rate is set by n S'. Nothing here is fitted: m comes from D alone, and the profile from the state's horizon data.
 
 The profile is that of the Moebius horizon series of a converged state (U, V, X and c in t, data Q_0 = 2 m_h, c_0 = 1,
-omega = 2 pi/Delta), computed by mobius_mp.py (wip/large-d-inner, solver/inner_large_d/, the mpmath reference of
+omega = 2 pi/Delta), computed by mobius_mp.py (solver/inner_large_d/, the mpmath reference of
 form_s.rs horizon_mob, which shares no code with derive_s.py) at --dps digits. With |y_k| the 2-norm over the theta
 points, the measured rate g_k = ln(|y_(k+1)|/|y_k|) is put in the form of a local exponent,
 m(k) = k + 1 - k |y_k|/|y_(k+1)|, which is exactly m on E^j's coefficients and m + O(1) on E^j A_j, A_j smooth.
@@ -48,7 +48,7 @@ precisions can run as separate processes; --load FILE judges a run's --out file 
 --coef saves the series coefficients (U, V, X, c, G by order and theta point, as decimal strings at the run's digits)
 for the band split of step 3. A field with no orders in the window (ks <= 0.6 n) is reported as empty and fails.
 
-DIR holds mobius_mp.py (git show origin/wip/large-d-inner:solver/inner_large_d/mobius_mp.py). Exit status 1 when a
+DIR holds mobius_mp.py (solver/inner_large_d/mobius_mp.py). Exit status 1 when a
 check fails.
 """
 import json

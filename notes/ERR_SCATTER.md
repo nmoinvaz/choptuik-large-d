@@ -68,8 +68,8 @@ pivot's coverage (#805, #806).
 The premise does not hold for the qd rows. Their scatter about a smooth fit is 4.84e-24, not 3.0e-17, and the stated
 2.4e-23 is 5 times that. The 3.0e-17 is the rms difference between each stored part's decimal text and the f64 it
 names (3.14e-17 on the 53 `Delta_q0`): a part read as `mp.mpf("1.791543233492108")` instead of
-`mp.mpf(float("1.791543233492108"))` carries up to half an ulp of its first part. `hp/sing_data.py` on
-`wip/i1098-sing` reads the parts so, and so do 19 lines in 13 files of main (list below). The work stopped here:
+`mp.mpf(float("1.791543233492108"))` carries up to half an ulp of its first part. `hp/sing_data.py:38`
+reads the parts so, and so do 19 lines in 13 other files of main (list below). The work stopped here:
 the qd err rule was not changed, and neither the exporters nor the tables were regenerated.
 
 ### The pre-registered bars against the data (hp/err_scatter.py, logs in the report)
@@ -178,6 +178,6 @@ one-step value (`pins qd + cut`); it was not polished.
 `hp/track_c.py:70` (sigma floored at 1e-16, so the fit sees up to 1e-16 of noise), `hp/chain_vs_series.py:35`,
 `hp/qd_remainder.py:28`, `hp/dd_fits_mp.py:52`, `hp/form_s.py:419`, `hp/jump.py:119`, `hp/track_c_fold.py:107`,
 `hp/track_c.py:356`, `hp/lowD_highM_report.py:55,253,256`, `hp/chain_dM.py:454`, `solver/basics/eeg_gap.py:47,67`,
-`check_numbers.py:2911,2980`, `matter/sigma_ms/chain_table.py:61` and `tables.py:67,117`; on `wip/i1098-sing`,
-`hp/sing_data.py:38`. Each reads a printed f64 as decimal text; whether that matters depends on the precision the site
-works at, which was not checked site by site. None was changed.
+`check_numbers.py:2911,2980`, `matter/sigma_ms/chain_table.py:61` and `tables.py:67,117`. Each reads a printed f64 as
+decimal text; whether that matters depends on the precision the site works at, which was not checked site by site. None
+was changed.

@@ -1,4 +1,4 @@
-# Copy of wip/i1162 ddb3f858 hp/i1162/common.py (blob fc48eaa0), unchanged below this line.
+# Copy of hp/i1162/common.py (blob fc48eaa0), unchanged below this line.
 """Shared by #1162's scripts: the released form-S states, their blocks, and their scaled values at 160 digits.
 
 States come from a raw-data checkout (--raw ROOT, a worktree of choptuik-large-d-raw, never pulled): the ladder records

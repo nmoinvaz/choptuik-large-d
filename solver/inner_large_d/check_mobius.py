@@ -1,9 +1,9 @@
-"""mobius_s.py against Track B's form-S series (solver/factored/fseries_s.py on wip/large-d-factored) at a stored
+"""mobius_s.py against Track B's form-S series (solver/factored/fseries_s.py) at a stored
 form-S solution: the horizon and centre sums at x* must agree to 1e-13 relative for a = 0 (the same recurrence in w)
 and for a = 1 (a different recurrence, the same function). Exit status 1 on failure.
 
 Usage: python3 check_mobius.py FACTORED_DIR SOL.json [--mutate=Lk]
-  FACTORED_DIR: a checkout of solver/factored/ from wip/large-d-factored; SOL.json: e.g. Sdd_D100_M8.json of the raw
+  FACTORED_DIR: solver/factored/ (../factored from here); SOL.json: e.g. Sdd_D100_M8.json of the raw
   folder I1088-mac/. --mutate=Lk drops the factor 2 on c_1 in the resonant operator: the check must FAIL.
 """
 import json
