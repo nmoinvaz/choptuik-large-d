@@ -1727,7 +1727,8 @@ def k22_stages():
     plants = [x for x in recs.values() if not x["name"].startswith(("N0", "C1", "C2"))]
     out += [("plants at K = 22", sum(pc["families"].values()), 51, 0.5, [(P, "51 plants at K = 20, 21, 22 (10.2 min in all)")]),
             ("plants' minutes at K = 22", sum(x["seconds"] for x in plants) / 60, 10.2, 0.1, [(P, "51 plants at K = 20, 21, 22 (10.2 min in all)")]),
-            ("plants' reproduction at K = 22, worst", pc["repro_worst"][0], 1.4e-12, 0.1e-12, [(P, "records to 1.4×10⁻¹² at worst")]),
+            ("plants' reproduction at K = 22, worst (win2's float64 value)", pc["repro_worst"][0], 1.4e-12, 0.1e-12, [(P, "records to 1.4×10⁻¹² at worst")]),
+            ("plants' reproduction at K = 22 within its bound", int(pc["repro_worst"][0] <= 1e-9), 1, 0.5, [(P, "not a bound: a rerun on another machine prints another value of that size")]),
             ("N1 worst error at K = 22", pc["n1_worst"], 3.5e-7, 0.1e-7, [(P, "Padé and G to 3.5×10⁻⁷ at worst")])]
     e = rl["est"]
     rows = {"arg": "| arg crossing | 1.0000002 | 1.0000004 | 1.0000009 |", "ratio": "| ratio | 0.999996 | 0.999992 | 0.999988 |",

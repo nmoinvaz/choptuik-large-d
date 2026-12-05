@@ -32,6 +32,10 @@ K = 21 node data and records are planted_k21.py's.
 
     nice -n 10 python3 planted_k22.py STAGE [--scratch DIR] [--mutate=...] [--data DIR]
 
+plants-check takes --mutate=repro, which shifts one stored K = 21 estimate by 1e-8 and must fire the reproduction check
+(the 1e-9 of item 2). The check's stored worst difference, 1.4e-12, is float64 rounding of the machine that made the
+records, not a bound.
+
 --data DIR reads the scans from DIR/scan45J1250 and DIR/scan45J1500 and writes the records and checks there (the dry
 run of section 14.0 item 0, planted_k22_dry.py); the default is this directory. A file whose stored sigma_err is finite
 (the dry run's) is read with those errors; the real 1280-bit files store inf and are recomputed.
@@ -304,10 +308,15 @@ def stage_plants(scratch):
     plants_check()
 
 
-def plants_check():
+def plants_check(mutate=None):
+    if mutate not in (None, "repro"):
+        raise SystemExit(f"unknown mutation {mutate} (plants-check: repro)")
     old, new = k21_records(), new_records()
     names = [n for n in new if not n.startswith(("N0", "C13", "C14", "C15", "C16", "C17", "C18", "C19", "C20", "C21", "C22"))]
     print(f"\n{len(names)} plants with K = 22 records")
+    if mutate == "repro":                     # one stored K = 21 estimate off by 1e-8: the reproduction check must fire
+        arg = old[names[0]]["est"]["21"]["arg"]
+        arg[next(iter(arg))] += 1e-8
     worst = (0.0, None)
     for n in names:
         for K in (20, 21):
@@ -331,8 +340,9 @@ def plants_check():
     for n in names:
         fams.setdefault(new[n]["family"], []).append(n)
     print("  records per family:", {f: len(v) for f, v in fams.items()})
-    save_checks("K22 plants check", {"repro_worst": worst, "n1_worst": max(errs), "n2_printed": printed,
-                                     "families": {f: len(v) for f, v in fams.items()}})
+    if not mutate:
+        save_checks("K22 plants check", {"repro_worst": worst, "n1_worst": max(errs), "n2_printed": printed,
+                                         "families": {f: len(v) for f, v in fams.items()}})
 
 
 # ---------------------------------------------------------------- real data
@@ -775,7 +785,7 @@ def main():
     {"converge": lambda: stage_converge(a.mutate), "plants": lambda: stage_plants(a.scratch),
      "real": lambda: stage_real(a.scratch), "ring": lambda: stage_ring(a.scratch), "calib": stage_calib,
      "recomplete": stage_recomplete, "project": stage_project, "combine": stage_combine, "table": stage_table,
-     "plants-check": plants_check}[a.stage]()
+     "plants-check": lambda: plants_check(a.mutate)}[a.stage]()
     if FAILED:
         print(f"\n{len(FAILED)} check(s) failed")
         sys.exit(1)

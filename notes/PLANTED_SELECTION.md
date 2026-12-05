@@ -3117,7 +3117,9 @@ and 14.1.
 
 51 plants at K = 20, 21, 22 (10.2 min in all), before the real data. All four checks pass:
 - the regenerated plants' K = 20 and 21 estimates equal the stored K = 21 records to 1.4×10⁻¹² at worst (the 10⁻⁹ of
-  item 2; the two runs on different machines, the Mac at K = 21 and win2 here);
+  item 2; the two runs on different machines, the Mac at K = 21 and win2 here). The 1.4×10⁻¹² is win2's float64
+  rounding, not a bound: a rerun on another machine prints another value of that size, and the bound is the 10⁻⁹.
+  `planted_k22.py plants-check --mutate=repro` shifts one stored estimate by 10⁻⁸ and fails the check;
 - N1, 7/7: a lone simple zero recovered at K = 22 by arg, ratio, Padé and G to 3.5×10⁻⁷ at worst; graded against
   ω_t + 0.002 it fails, as it must;
 - N2, 2/2: no estimator prints a number.
