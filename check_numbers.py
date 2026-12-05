@@ -1105,11 +1105,12 @@ def rv2_window():
 def ladder_fit_band(shift=None):
     """hp/data/ladder_fit_band.csv (#1177 step 3, option C), notes/LADDER_BAND.md: the ladder fit's value and E at the D of the band D 253-260's
     weak rows against the Delta table: the 133 rows the table holds (kind ladder_fit), the 138 chain_fit rows kept in delta_replaced.csv, E from
-    7.1e-20 to 1.36e-19, and at the twelve D with a direct solve (use "check") |direct - fit| against E and the solve's err_sum: the largest
+    7.1e-20 to 1.36e-19, and at the fourteen D with a direct solve (use "check") |direct - fit| against E and the solve's err_sum: the largest
     2.0e-22, every one inside its E, and the file predicted from the ladder records the table holds. The same fit's rows at D 260 to 390 (the
     12 series rows it replaced) and at D 400, 2828.43 and 5656.85 (held-bias rows), and the open D 1414 (item 4): E, the replaced row's distance
     from the fit and its share of its own err. Below the fit's lowest record (D 250): the direct solve at D 245.637 as a check, and the 8 weak-pivot
-    rows of D 246.26 to 249.87 that take the fit's value (E, each row's distance from it and its share of its own err). shift moves the first check's fit by 1e-18: --selftest reruns this check with it (MUTATIONS) and
+    rows of D 246.26 to 249.87 that take the fit's value (E, each row's distance from it and its share of its own err); and mm5's solves at
+    D 228.131 and 216.131 as checks with the 34 spread rows of D 217.13 to 245.14 that take the fit's value, the table's chain_fit rows from D 216.13 up. shift moves the first check's fit by 1e-18: --selftest reruns this check with it (MUTATIONS) and
     demands that it fail."""
     import csv
     import mpmath as mp
@@ -1123,7 +1124,9 @@ def ladder_fit_band(shift=None):
     rows = [r for r in band if r["use"] == "row"]
     E = [float(r["E"]) for r in rows if 253 < float(r["D"]) < 260]
     last = lambda q, n: 10.0 ** (math.floor(math.log10(abs(q))) - n)      # noqa: E731  the unit of q's last printed digit, n + 1 digits
-    quoted = {"330.0": ("| 330 | −1.84×10⁻²³ | 2.18×10⁻²² | 1.9×10⁻²⁰ |", -1.84e-23, 2.18e-22),
+    quoted = {"228.13125": ("| 228.131 | −4.90×10⁻²⁰ | 1.38×10⁻¹⁸ | 5.6×10⁻²⁰ |", -4.90e-20, 1.38e-18),
+              "216.13125": ("| 216.131 | −2.37×10⁻¹⁹ | 4.07×10⁻¹⁸ | 5.3×10⁻²⁰ |", -2.37e-19, 4.07e-18),
+              "330.0": ("| 330 | −1.84×10⁻²³ | 2.18×10⁻²² | 1.9×10⁻²⁰ |", -1.84e-23, 2.18e-22),
               "245.6366177558899": ("| 245.637 | −1.83×10⁻²¹ | 2.78×10⁻¹⁹ | 2.6×10⁻²⁰ |", -1.83e-21, 2.78e-19),
               "253.06821491606533": ("| 253.068 | −1.21×10⁻²² | 1.38×10⁻¹⁹ | 1.5×10⁻²¹ |", -1.21e-22, 1.38e-19),
               "256.5686101485725": ("| 256.569 | −1.85×10⁻²² | 9.84×10⁻²⁰ | 3.6×10⁻²² |", -1.85e-22, 9.84e-20),
@@ -1136,7 +1139,7 @@ def ladder_fit_band(shift=None):
               "265.08": ("| 265.08 | −1.81×10⁻²² | 4.21×10⁻²⁰ | 9.2×10⁻²¹ |", -1.81e-22, 4.21e-20),
               "267.0": ("| 267 | −1.68×10⁻²² | 3.45×10⁻²⁰ | 2.4×10⁻²⁰ |", -1.68e-22, 3.45e-20)}
     items = [("ladder_fit rows of D 253 to 260 in the table", sum(r["kind"] == "ladder_fit" and 253 < float(r["D"]) < 260 for r in tab), 133, 1, [(L, "The other 133 take the ladder fit's value")]),
-             ("rows of the file with use row", len(rows), 162, 1, []),
+             ("rows of the file with use row", len(rows), 196, 1, []),
              ("chain_fit rows of D 253 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and float(r["D"]) > 253 for r in rep), 138, 1, [(L, "The 138 chain_fit rows they replace")]),
              ("smallest E of the rows of D 253 to 260", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899")]),
              ("largest E of the rows of D 253 to 260", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210")]),
@@ -1171,7 +1174,7 @@ def ladder_fit_band(shift=None):
     items += [("ladder_fit rows of D 260 to 390 in the table", sum(r["kind"] == "ladder_fit" and 260 <= float(r["D"]) <= 390 for r in tab), 11, 1,
                [(L, "11 of them kind `ladder_fit`"), ("README.md", "the 12 series rows")]),
               ("series rows kept in delta_replaced.csv", len(ser), 12, 1, [(L, "The 12 rows of kind series, D 260 to 390")]),
-              ("rows kept in delta_replaced.csv", len(rep), 169, 1, [(L, "169 rows in all")]),
+              ("rows kept in delta_replaced.csv", len(rep), 205, 1, [(L, "205 rows in all")]),
               ("held-bias rows kept in delta_replaced.csv", sum(r["kind"] == "direct" for r in rep), 3, 1,
                [(L, "and so do the held-bias direct rows at D 400, 2828.43 and 5656.85"), ("README.md", "D = 400, 2828.43 and 5656.85")]),
               ("smallest E at the series D", min(sE), 1.3e-23, 0.05e-23, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
@@ -1223,7 +1226,7 @@ def ladder_fit_band(shift=None):
         ud = [float(mp.mpf(r["Delta"]) - mp.mpf(bfit[r["D"]]["Delta"])) for r in up]
     ushare = [abs(d) / float(r["err"]) for d, r in zip(ud, up)]
     uE = [float(bfit[r["D"]]["E"]) for r in up]
-    allE = [float(r["E"]) for r in rows if 246 < float(r["D"]) < 260]
+    allE = [float(r["E"]) for r in rows if 216 < float(r["D"]) < 260]
     items += [("ladder_fit rows of D 250 to 253 in the table", sum(r["kind"] == "ladder_fit" and 250 < float(r["D"]) < 253 for r in tab), 7, 1,
                [(L, "7 weak-pivot rows of D 250.17 to 252.61"), ("README.md", "at the 7 of D = 250.17 to 252.61")]),
               ("chain_fit rows of D 250 to 253 kept in delta_replaced.csv", len(up), 7, 1, [(L, "7 weak-pivot rows of D 250.17 to 252.61")]),
@@ -1233,12 +1236,36 @@ def ladder_fit_band(shift=None):
               ("largest |row - fit| of those 7 rows", max(abs(d) for d in ud), 3.0e-7, 0.1e-7, [(L, "from 1.8×10⁻⁹ to 3.0×10⁻⁷")]),
               ("smallest share of the row's own err, those 7", min(ushare), 0.04, 0.01, [(L, "0.04 to 0.50 of their own err")]),
               ("largest share of the row's own err, those 7", max(ushare), 0.50, 0.01, [(L, "0.04 to 0.50 of their own err")]),
-              ("ladder_fit rows of D 246 to 260 in the table", sum(r["kind"] == "ladder_fit" and 246 < float(r["D"]) < 260 for r in tab), 148, 1,
-               [("README.md", "by the ladder fit's value at the other 148")]),
-              ("chain_fit rows of D 246 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and 246 < float(r["D"]) < 260 for r in rep), 153, 1,
-               [("README.md", "259.9 its 153 rows with that error column")]),
-              ("smallest E of the rows of D 246 to 260", min(allE), 7.1e-20, 0.1e-20, [("README.md", "7.1×10⁻²⁰ to 2.6×10⁻¹⁹")]),
-              ("largest E of the rows of D 246 to 260", max(allE), 2.6e-19, 0.1e-19, [("README.md", "7.1×10⁻²⁰ to 2.6×10⁻¹⁹")])]
+              ("ladder_fit rows of D 216 to 260 in the table", sum(r["kind"] == "ladder_fit" and 216 < float(r["D"]) < 260 for r in tab), 182, 1,
+               [("README.md", "by the ladder fit's value at the other 182")]),
+              ("chain_fit rows of D 216 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and 216 < float(r["D"]) < 260 for r in rep), 190, 1,
+               [("README.md", "259.9 its 190 rows are replaced")]),
+              ("smallest E of the rows of D 216 to 260", min(allE), 7.1e-20, 0.1e-20, [("README.md", "7.1×10⁻²⁰ to 3.7×10⁻¹⁸")]),
+              ("largest E of the rows of D 216 to 260", max(allE), 3.7e-18, 0.1e-18, [("README.md", "7.1×10⁻²⁰ to 3.7×10⁻¹⁸")])]
+    # D 216.13 to 245.14: mm5's P2 and P3 as checks, the 34 spread rows between them and D 245.64 take the fit's value
+    spread = [r for r in rep if r["kind"] == "chain_fit" and 216 < float(r["D"]) < 245.5 and r["D"] not in ("228.13125", "216.13125")]
+    with mp.workdps(60):
+        sp_d = [float(mp.mpf(r["Delta"]) - mp.mpf(bfit[r["D"]]["Delta"])) for r in spread]
+        old23 = {D: next(r for r in rep if r["D"] == D and r["kind"] == "chain_fit") for D in ("228.13125", "216.13125")}
+        o_d = {D: float(mp.mpf(r["Delta"]) - mp.mpf(by[D]["Delta"])) for D, r in old23.items()}
+    sp_sh = [abs(d) / float(r["err"]) for d, r in zip(sp_d, spread)]
+    sp_E = [float(bfit[r["D"]]["E"]) for r in spread]
+    items += [("ladder_fit rows of D 217 to 246 in the table", sum(r["kind"] == "ladder_fit" and 216 < float(r["D"]) < 246 for r in tab), 34, 1,
+               [(L, "the 34 spread rows of D 217.13 to 245.14"), ("README.md", "the 34 rows of D = 217.13 to 245.14")]),
+              ("chain_fit rows of D 216 to 246 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and 216 < float(r["D"]) < 245.5 for r in rep), 36, 1,
+               [(L, "the 36 chain_fit rows of D 216.13 to 245.14")]),
+              ("smallest E of those 34 rows", min(sp_E), 2.9e-19, 0.1e-19, [(L, "E of the fit is 2.9×10⁻¹⁹ to 3.7×10⁻¹⁸ there")]),
+              ("largest E of those 34 rows", max(sp_E), 3.7e-18, 0.1e-18, [(L, "E of the fit is 2.9×10⁻¹⁹ to 3.7×10⁻¹⁸ there")]),
+              ("smallest |row - fit| of those 34 rows", min(abs(d) for d in sp_d), 2.9e-13, 0.1e-13, [(L, "from 2.9×10⁻¹³ to 4.4×10⁻¹²")]),
+              ("largest |row - fit| of those 34 rows", max(abs(d) for d in sp_d), 4.4e-12, 0.1e-12, [(L, "from 2.9×10⁻¹³ to 4.4×10⁻¹²")]),
+              ("smallest share of the row's own err, those 34", min(sp_sh), 0.008, 0.001, [(L, "0.008 to 0.115 of their own err")]),
+              ("largest share of the row's own err, those 34", max(sp_sh), 0.115, 0.001, [(L, "0.008 to 0.115 of their own err")]),
+              ("the replaced chain row at D 228.131 minus the direct row", o_d["228.13125"], 4.09e-12, 0.01e-12, [(L, "lay 4.09×10⁻¹² and 3.06×10⁻¹² from the solves")]),
+              ("the replaced chain row at D 216.131 minus the direct row", o_d["216.13125"], 3.06e-12, 0.01e-12, [(L, "lay 4.09×10⁻¹² and 3.06×10⁻¹² from the solves")]),
+              ("its share of its own err (3.9e-11) at D 228.131", abs(o_d["228.13125"]) / float(old23["228.13125"]["err"]), 0.105, 0.001, [(L, "0.105 and 0.090 of their own err")]),
+              ("its share of its own err (3.4e-11) at D 216.131", abs(o_d["216.13125"]) / float(old23["216.13125"]["err"]), 0.090, 0.001, [(L, "0.105 and 0.090 of their own err")]),
+              ("its err_sum at D 228.131", float(by["228.13125"]["err"]), 5.6e-20, 0.1e-20, [("README.md", "5.6×10⁻²⁰ at D = 228.13")]),
+              ("its err_sum at D 216.131", float(by["216.13125"]["err"]), 5.3e-20, 0.1e-20, [("README.md", "5.3×10⁻²⁰ at D = 216.13")])]
     return items
 
 
@@ -3558,7 +3585,7 @@ def full_solves():
              (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
-    t_n = [(R, "35 full solves, D = 245.64–5×10⁴"), (P, "reach from $D = 245.64$ to $5\\times10^4$"),
+    t_n = [(R, "37 full solves, D = 216.13–5×10⁴"), (P, "reach from $D = 216.13$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
@@ -3588,8 +3615,8 @@ def full_solves():
             ("Delta(5e4), past 1.6441012394", tail(rows[50000.0]["Delta"], "1.6441012394"),
              tail("1.644101239472611795919200", "1.6441012394"), 1e-24, t_50k),
             ("its error sum", float(rows[50000.0]["err"]), 2.2e-25, 0.1e-25, t_50k),
-            ("full solves with an error sum", len(full), 35, 1, t_n),
-            ("their lowest D", min(float(r["D"]) for r in full), 245.64, 0.01, t_n),
+            ("full solves with an error sum", len(full), 37, 1, t_n),
+            ("their lowest D", min(float(r["D"]) for r in full), 216.13, 0.01, t_n),
             ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
