@@ -2109,7 +2109,7 @@
   "check": "ladder_fit_band",
   "confidence": "strong",
   "line": 1105,
-  "items": 55,
+  "items": 71,
   "kind": "S",
   "producers": "hp/i1087/predict.py;hp/i1087/ladder_band.py;hp/export_delta_all.py",
   "imports": "hp/export_delta_all.py",
