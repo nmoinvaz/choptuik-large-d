@@ -19,7 +19,7 @@ STATUS = {'proved', 'certified', 'checked symbolically', 'numerical evidence', '
           'negative result', 'correction', 'retraction'}
 KIND = ['discovery', 'result', 'negative', 'correction', 'retraction']
 REPO = 'https://github.com/nmoinvaz/choptuik-large-d'
-RESULTS_SHOWN = 25
+SHOWN = {'result': 25, 'correction': 30, 'negative': 30}   # newest rows per kind in the issue; the CSV keeps all
 SHOWN_CHARS = 200
 
 
@@ -92,9 +92,10 @@ def issue_body(rows):
         if not part:
             continue
         out += [f'### {k.capitalize()}', '']
-        if k == 'result' and len(part) > RESULTS_SHOWN:      # the issue body is capped at 65536 characters
-            out += [f'The {RESULTS_SHOWN} newest of {len(part)}; the rest are in the CSV.', '']
-            part = part[:RESULTS_SHOWN]
+        cap = SHOWN.get(k)                                   # the issue body is capped at 65536 characters
+        if cap and len(part) > cap:
+            out += [f'The {cap} newest of {len(part)}; the rest are in the CSV.', '']
+            part = part[:cap]
         out += ['| id | date | finding | status | issues |', '|---|---|---|---|---|']
         out += [f"| {r['id']} | {r['date']} | {short(r['finding'])} | {r['status']} | {link(r['issues'])} |"
                 for r in part]
