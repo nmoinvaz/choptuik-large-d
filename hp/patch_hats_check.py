@@ -7,6 +7,10 @@ not by a discrete Fourier sum.
     python3 patch_hats_check.py OLD NEW HATS.csv --k=15,17 [--kind=far] [--bar=1e-100]
     python3 patch_hats_check.py OLD NEW --self --k=15,17        (NEW must carry OLD's own coefficients)
 
+    python3 patch_hats_check.py emit OUT.csv --kind=far --from=15:STATE15,17:STATE17,19:STATE19
+        (planted truth for the controls: a CSV in the refit's columns whose hats are the states' own coefficients of the named
+        harmonic times sqrt(n); patch_vs_hat left empty so patch_hats.py skips its old-value check)
+
 Exit 0 when every written harmonic equals the CSV's a_hat_sqrt_n / sqrt(n), b_hat_sqrt_n / sqrt(n) within the bar, every other odd
 harmonic is unchanged within it, every array other than p1's M samples is bit-identical and the two states have the same keys and
 meta except for the entries patch_hats.py adds. Otherwise exit 1, naming the harmonic or array."""
@@ -18,7 +22,63 @@ import mpmath as mp
 import numpy as np
 
 
+PARTS = ["zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7"]
+
+
+def odd_harmonics(M):
+    return list(range(1, M, 2))
+
+
+def basis(M):
+    """theta_j = pi j / M and the M x M matrix of cos(k theta_j), sin(k theta_j) over the odd k below M"""
+    ks = odd_harmonics(M)
+    th = [mp.pi * j / M for j in range(M)]
+    A = mp.matrix(M, M)
+    for j in range(M):
+        for i, k in enumerate(ks):
+            A[j, i] = mp.cos(k * th[j])
+            A[j, len(ks) + i] = mp.sin(k * th[j])
+    return th, A
+
+
+def harmonics(z, M, A):
+    """{k: (a_k, b_k)} of the sum of a state's parts over its first M entries (p1's samples), by a linear solve"""
+    ks = odd_harmonics(M)
+    v = mp.matrix(M, 1)
+    for j in range(M):
+        v[j] = sum(mp.mpf(float(z[p][j])) for p in PARTS if p in z.files)
+    x = mp.lu_solve(A, v)
+    return {k: (x[i], x[len(ks) + i]) for i, k in enumerate(ks)}
+
+
+def emit(argv):
+    pos = [a for a in argv if not a.startswith("--")]
+    fl = dict((a[2:].split("=", 1) + ["1"])[:2] for a in argv if a.startswith("--"))
+    mp.mp.dps = 160
+    rows = []
+    for item in fl["from"].split(","):
+        k, path = item.split(":", 1)
+        k, z = int(k), np.load(path)
+        meta = json.loads(str(z["meta"]))
+        M = int(meta["M"])
+        D = mp.mpf(meta["D_str"])
+        _, A = basis(M)
+        a, b = harmonics(z, M, A)[k]
+        s = mp.sqrt(D - 2)
+        rows.append(dict(kind=fl.get("kind", "far"), k=k, target_D=int(mp.nint(D)), pool_top_D="", sel_d="", sel_m="", eps="",
+                         a_hat_sqrt_n=mp.nstr(a * s, 150), b_hat_sqrt_n=mp.nstr(b * s, 150), patch_vs_hat="", truth_err="",
+                         patch_err=""))
+    with open(pos[0], "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    print(f"wrote {pos[0]}: {len(rows)} rows")
+    return 0
+
+
 def main(argv):
+    if argv and argv[0] == "emit":
+        return emit(argv[1:])
     pos = [a for a in argv if not a.startswith("--")]
     fl = dict((a[2:].split("=", 1) + ["1"])[:2] for a in argv if a.startswith("--"))
     old_p, new_p = pos[0], pos[1]
@@ -35,31 +95,21 @@ def main(argv):
     if diff:
         bad.append(f"meta differs in {diff}")
     M = int(mo["M"])
-    parts = ["zh", "zl", "z2", "z3", "z4", "z5", "z6", "z7"]
-    for p in parts:
+    for p in PARTS:
         if p in o.files and not np.array_equal(o[p][M:], n[p][M:]):
             bad.append(f"array {p} outside p1's samples changed")
         if p in o.files and o[p].shape != n[p].shape:
             bad.append(f"array {p} changed shape")
 
-    ks = list(range(1, M, 2))
-    th = [mp.pi * j / M for j in range(M)]
-    A = mp.matrix(M, M)
-    for j in range(M):
-        for i, k in enumerate(ks):
-            A[j, i] = mp.cos(k * th[j])
-            A[j, len(ks) + i] = mp.sin(k * th[j])
+    ks, parts = odd_harmonics(M), PARTS
+    th, A = basis(M)
 
     def coeffs(z):
-        v = mp.matrix(M, 1)
-        for j in range(M):
-            v[j] = sum(mp.mpf(float(z[p][j])) for p in parts if p in z.files)
-        x = mp.lu_solve(A, v)
-        return {k: (x[i], x[len(ks) + i]) for i, k in enumerate(ks)}
+        return harmonics(z, M, A)
     co, cn = coeffs(o), coeffs(n)
     # the basis must reproduce the samples it was solved from
     # (a singular or mis-ordered system would pass the comparisons below with garbage)
-    sn = [sum(mp.mpf(float(n[p][j])) for p in parts if p in n.files) for j in range(M)]
+    sn = [sum(mp.mpf(float(n[p][j])) for p in PARTS if p in n.files) for j in range(M)]
     rec = max(abs(sum(cn[k][0] * mp.cos(k * th[j]) + cn[k][1] * mp.sin(k * th[j]) for k in ks) - sn[j]) for j in range(M))
     if rec > mp.mpf("1e-120"):
         bad.append(f"the harmonic basis does not reproduce NEW's samples ({mp.nstr(rec, 3)})")
