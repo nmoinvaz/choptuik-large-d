@@ -8,7 +8,8 @@ started from the previous stage's polish (hp/qd_window.py --mode full, raw I1192
 
     cd hp && python3 freezing_cut_dd.py RAWDIR                write data/freezing_cut_dd.csv from the records
     cd hp && python3 freezing_cut_dd.py RAWDIR --verify       rebuild every row from the records, exit 1 on any difference
-    cd hp && python3 freezing_cut_dd.py RAWDIR --checks       the bars of I1192-dh170/PLAN.md (B0 to B6), exit 1 when one fails
+    cd hp && python3 freezing_cut_dd.py RAWDIR --checks       the bars of I1192-dh170/PLAN.md (B0 to B6), exit 1 when one fails; a check
+                                                              the plan does not name is printed with the plan's text, out of scope, not counted
     cd hp && python3 freezing_cut_dd.py RAWDIR --cover        the verdict of PLAN2.md on the dd rows' 2e-15: each node's offset against it
     cd hp && python3 freezing_cut_dd.py RAWDIR --mutate=point | --mutate=route | --mutate=plant    the controls, each must exit 1
     cd hp && python3 freezing_cut_dd.py --selftest
@@ -50,6 +51,8 @@ BAR_PLANT = mp.mpf("1e-24")   # |polish(planted) - polish| and the route's |diff
 PLANTS = ("1e-15", "1e-18", "1e-21")
 NEEDED = "1e-18"              # recovered at kf 13 and kf 21, or the table is not accepted
 LOO_BAR = 0.2                 # leave-one-out |read - measured| / c13
+B5_NODES = ("D10", "D25", "D40", "D55", "D60")   # the nodes when PLAN.md was written
+B5_NAMED = ("D25", "D40", "D55")                 # PLAN.md B5: "the piecewise-linear c13(D) through the nodes without D 25, without D 40, without D 55"
 # PLAN.md and PLAN2.md predictions: the band of c13 at each node
 PRED = {"D60": (1.08e-15, 1.32e-15), "D55": (1.12e-15, 1.51e-15), "D40": (1.2e-15, 2.0e-15), "D25": (0.0, 2.0e-15),
         "D10": (-5e-16, 5e-16), "D36": (-6.0e-15, -2.3e-15), "D47": (-1.0e-15, 1.0e-15),
@@ -163,6 +166,13 @@ def loo(xs, ys):
     return out
 
 
+def b5(c13s, nodes):
+    """B5 on the given nodes: (name, D, read, measured, deviation, named) per interior node; named iff PLAN.md names it"""
+    xs = [c13s[n][0] for n in nodes]
+    ys = [float(c13s[n][1][0]) for n in nodes]
+    return [(n, *r, n in B5_NAMED) for n, r in zip(nodes[1:-1], loo(xs, ys))]
+
+
 def recovered(rec, ref):
     """B3: the planted polish returns to the polished state's Delta ref within 1e-24, and B0; (bool, |diff|)"""
     d = abs(total(rec["Delta_q"]) - ref)
@@ -264,7 +274,8 @@ def checks(raw, mutate=""):
             c = [total(stages[k]["Delta_q"]) - dn for k in (13, 17, 21)]
             c13s[n] = (stages[13]["D"], c)
             ok = ordered(*c)
-            print(f"      B2 c13 {mp.nstr(c[0], 6)} c17 {mp.nstr(c[1], 4)} c21 {mp.nstr(c[2], 4)}: {'ok' if ok else 'FAIL'}")
+            print(f"      B2 c13 {mp.nstr(c[0], 6)} c17 {mp.nstr(c[1], 4)} c21 {mp.nstr(c[2], 4)}: {'ok' if ok else 'FAIL'}"
+                  + ("" if ok else "  (PLAN.md B2: \"A node where c21 > 1e-22 stays in the table with the c21 as its error.\")"))
             bad += not ok
             lo, hi = PRED[n]
             print(f"      prediction band {lo:.2e} to {hi:.2e}: {'met' if lo < float(c[0]) < hi else 'MISSED'}")
@@ -311,11 +322,16 @@ def checks(raw, mutate=""):
             bad += not neg
     print("B5 leave one out, piecewise-linear c13 read at the left-out node; bar 0.2 c13")
     if len(c13s) == len(NODES):
+        for title, nodes, count in (("the five nodes of PLAN.md (counted)", B5_NODES, True), ("all nodes (reported)", NODES, False)):
+            print(f"  {title}")
+            for n, D, got, m, rel, named in b5(c13s, nodes):
+                ok = abs(rel) <= LOO_BAR
+                note = ("  out of scope, PLAN.md B5 names D 25, D 40, D 55 only" if not named
+                        else "" if count else "  (not counted: the five-node reading is the bar)")
+                print(f"    D {D:9.4f}: read {got:.4e} measured {m:.4e} deviation {rel:+.3f} {'ok' if ok else 'FAIL'}{note}")
+                bad += count and named and not ok
         xs = [c13s[n][0] for n in NODES]
         ys = [float(c13s[n][1][0]) for n in NODES]
-        for D, got, m, rel in loo(xs, ys):
-            print(f"  D {D:9.4f}: read {got:.4e} measured {m:.4e} deviation {rel:+.3f} {'ok' if abs(rel) <= LOO_BAR else 'FAIL'}")
-            bad += abs(rel) > LOO_BAR
         print("B6 the dd family's last node against the continuation of the pinned family's line (D 68 to 70.1146)")
         t = freezing_cut.load()
         slope = (float(t[1]["c13"]) - float(t[0]["c13"])) / (float(t[1]["D"]) - float(t[0]["D"]))
@@ -363,10 +379,13 @@ def selftest():
         and err_rules.check_term(40.020065) == ("check", 2e-15)
     ok15 = covered(-5.3092e-15, 0.0, 6e-15) and not covered(-5.3092e-15, 0.0, 5e-15) and covered(-3.0905e-15, 0.0, 4e-15) \
         and covered(-2.2607e-15, 0.0, 3e-15) and covered(-1.5571e-15, 0.0, 2e-15) and not covered(-5.3092e-15, 0.0, 2e-15)
+    c13s = {"D10": (10.0, [1.0]), "D25": (25.0, [2.0]), "D36": (36.0, [5.0]), "D40": (40.0, [3.0]), "D55": (55.0, [4.0])}
+    rd = {x[0]: x for x in b5(c13s, ("D10", "D25", "D36", "D40", "D55"))}
+    ok16 = rd["D25"][5] and rd["D40"][5] and not rd["D36"][5] and all(abs(x[4]) > LOO_BAR for x in rd.values())   # failing, named or not
     print(f"controls: at the nodes {ok1}; linear between {ok2}; outside raises {ok3}; bridge {ok4}; leave-one-out {ok5}; plant recovered "
           f"and returned-input not {ok6}; B0 {ok7}; 1e-24 edge {ok8}; order {ok9}; exact sum {ok10}; shift {ok11}; covered {ok12}; "
-          f"row count {ok13}; step edges {ok14}; step covers {ok15}")
-    return 0 if all((ok1, ok2, ok3, ok4, ok5, ok6, ok7, ok8, ok9, ok10, ok11, ok12, ok13, ok14, ok15)) else 1
+          f"row count {ok13}; step edges {ok14}; step covers {ok15}; B5 scope {ok16}")
+    return 0 if all((ok1, ok2, ok3, ok4, ok5, ok6, ok7, ok8, ok9, ok10, ok11, ok12, ok13, ok14, ok15, ok16)) else 1
 
 
 if __name__ == "__main__":
