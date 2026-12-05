@@ -1174,7 +1174,7 @@ def ladder_fit_band(shift=None):
     items += [("ladder_fit rows of D 260 to 390 in the table", sum(r["kind"] == "ladder_fit" and 260 <= float(r["D"]) <= 390 for r in tab), 11, 1,
                [(L, "11 of them kind `ladder_fit`"), ("README.md", "the 12 series rows")]),
               ("series rows kept in delta_replaced.csv", len(ser), 12, 1, [(L, "The 12 rows of kind series, D 260 to 390")]),
-              ("rows kept in delta_replaced.csv", len(rep), 205, 1, [(L, "205 rows in all")]),
+              ("rows kept in delta_replaced.csv", len(rep), 209, 1, [(L, "209 rows in all")]),
               ("held-bias rows kept in delta_replaced.csv", sum(r["kind"] == "direct" for r in rep), 3, 1,
                [(L, "and so do the held-bias direct rows at D 400, 2828.43 and 5656.85"), ("README.md", "D = 400, 2828.43 and 5656.85")]),
               ("smallest E at the series D", min(sE), 1.3e-23, 0.05e-23, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
@@ -3585,7 +3585,7 @@ def full_solves():
              (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
-    t_n = [(R, "37 full solves, D = 216.13–5×10⁴"), (P, "reach from $D = 216.13$ to $5\\times10^4$"),
+    t_n = [(R, "44 full solves, D = 100–5×10⁴"), (P, "reach from $D = 100$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
@@ -3615,8 +3615,8 @@ def full_solves():
             ("Delta(5e4), past 1.6441012394", tail(rows[50000.0]["Delta"], "1.6441012394"),
              tail("1.644101239472611795919200", "1.6441012394"), 1e-24, t_50k),
             ("its error sum", float(rows[50000.0]["err"]), 2.2e-25, 0.1e-25, t_50k),
-            ("full solves with an error sum", len(full), 37, 1, t_n),
-            ("their lowest D", min(float(r["D"]) for r in full), 216.13, 0.01, t_n),
+            ("full solves with an error sum", len(full), 44, 1, t_n),
+            ("their lowest D", min(float(r["D"]) for r in full), 100.0, 0.01, t_n),
             ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
