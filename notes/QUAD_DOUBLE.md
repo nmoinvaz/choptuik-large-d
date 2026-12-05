@@ -917,7 +917,11 @@ above measure one kernel's starts and plans, not the error of Δ. `export_qd.py`
 largest kernel gap, 2.4e-23, as its err (err_kind "kernel"), and the pins' quad-double rows take it as a floor. The
 freezing cut (kfreeze 13) is 4e7 times that gap: c(13) = Δ(kf 13) − Δ(no cut) is +1.0370e-15 at D 68, +9.913e-16 at
 D 70.1146 and +9.2997e-16 at D 73 (`hp/data/freezing_cut.csv`, raw `I1176-dh170`). It is added to the err of these rows
-as c(D), interpolated between the three D (err_kind "kernel + cut"). No Δ moved.
+as c(D), interpolated between the three D (err_kind "kernel + cut"). The 25 rows of D 68.0 to 70.114552 instead take the
+kfreeze 21 polish of their stored states, which moves Δ by −c(13) (to within 9.3e-6 c(13) for the 24 quad-double rows;
+the pinned row at 70.114552 moves by 6.4e-17 more, the err of its stored double-double Δ) and gives them err 2.8e-23
+(err_kind "kernel + c21 + route", notes/ERR_SCATTER.md). The three one-step rows of D 72.0, 72.4 and 73.1 carry
+"one-step + cut". No other Δ moved.
 
 Freezing p1's harmonics 3-13 or 9-13 as bare band fields (qd_freezeh.py) does not deflate: the first projected step
 of 5e-7 leaves a residual of 5e-7, identical for both sets, because a bare harmonic is not a weak direction of J
