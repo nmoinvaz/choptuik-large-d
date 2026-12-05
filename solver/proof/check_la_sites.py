@@ -49,7 +49,9 @@ SKIP_FILES = {"la.py", "detla.py"}
 # Paths from solver/proof.
 QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py",
                "../matter/css_fit.py", "../../hp/near_amp.py", "../inner_amp/pade_twin_peak.py", "../final_fit.py",
-               "../../hp/singularity_type.py", "../../hp/lam_fold_fit.py"]
+               "../../hp/singularity_type.py", "../../hp/lam_fold_fit.py",
+               "../inner_amp/planted_plants.py", "../inner_amp/planted_post.py", "../inner_amp/planted_k14.py", "../inner_amp/planted_k20.py",
+               "../inner_amp/planted_k22.py", "../inner_amp/planted_estimators.py", "../plot_selection.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
@@ -165,7 +167,7 @@ EXEMPT.update({(f, None): DD for f in (
     "entire_cert.py", "fit_audit.py")})
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
-EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py")})
+EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
 EXEMPT.update({
     ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
         "residual of fits that go through la.lstsq (cmd_posthoc): it chooses D* and is not a fit",
@@ -178,6 +180,9 @@ EXEMPT.update({
         "to show that the problem's data do not pass through it (the data fingerprints must not change); no result comes from it",
     ("../inner_amp/pade_twin_peak.py", "numpy_noise", "np.polyfit"): "the same control for numpy's polyfit (and log10, which is no fit): moved by 4e-16, "
         "the data fingerprints must not change",
+    ("../inner_amp/planted_k14.py", "<module>", "from scipy.optimize import minimize"): "Nelder-Mead on the scalar objective of entire_cert's kbar (the "
+        "last two terms of G_K at X0, evaluated in mpmath at 60 digits and rounded once to float64): no linear algebra, and the minimum is set by the "
+        "tolerances given (xatol 1e-7, fatol 1e-15), which float64_audit.py records as a tolerance row, not by float64 conditioning (#1185)",
     ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
         "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
     ("b3_gevrey_certificate.py", "main", "importlib.util.module_from_spec"): "loads b3_outer_m1.py for the check against the "
