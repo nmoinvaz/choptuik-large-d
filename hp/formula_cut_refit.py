@@ -9,6 +9,8 @@ from D 263 to 20000) are left out of a held-out fit and in the final one; D 1414
 direct rows under D out of both fits. Weighted least squares by the normal equations in python-flint at --bits (default 256), solved on
 midpoints, as formula_cut_fit.py; hp/data/formula_cut.json is not touched. The fit's n_s is the double nearest --ns, and the JSON's
 n_s_exact is its exact value: evaluate the formula with that, not with the decimal (they differ by 7e-16, which moves Delta by 1e-19 at D 2828).
+Each row's D is the exact decimal of its table string (D_READER exact, the default), as the solves and the ladder band are made at it; the
+float reader of the first run (D_READER=float in the environment) is kept as the mutation that reproduces that run.
 
     cd hp && python3 formula_cut_refit.py --tilted TILTED_POINTS.csv [--ns -18.2] [--K 32] [--bits 256] [--data-commit fae52d9b]
         [--floor 1e-25] [--drop-below 0] [--out data/formula_cut_refit_ns-18.2.json]
@@ -35,11 +37,16 @@ EXCLUDED = (250.0, 253.06821491606533, 255.05502977642467, 256.5686101485725, 25
 HELD_D_EXPECTED = (263.0, 300.0, 432.0, 747.0, 1291.0, 2231.0, 4000.0, 6666.0, 20000.0)
 VACUOUS_D = 1414.0
 MAXS = 3.5
+D_READER = os.environ.get("D_READER", "exact")
+assert D_READER in ("exact", "float"), f"D_READER is {D_READER!r}: exact or float"
 
 
 class Row:
-    def __init__(self, D, y, sigma, group, tag=""):
-        self.D, self.y, self.sigma, self.group, self.tag, self.role = D, y, sigma, group, tag, "fit"
+    """D is the float used to find roles and to print; Ds the table's decimal string, which the basis and the plants read"""
+
+    def __init__(self, D, Ds, y, sigma, group, tag=""):
+        assert isinstance(Ds, str) and float(Ds) == D, f"D string {Ds!r} is not the string of {D!r}"
+        self.D, self.Ds, self.y, self.sigma, self.group, self.tag, self.role = D, Ds, y, sigma, group, tag, "fit"
 
     def __repr__(self):
         return f"Row({self.D}, {self.group}, {self.role}, {self.sigma:.2e})"
@@ -56,13 +63,13 @@ def load_rows(commit, tilted_csv, floor=1e-25):
     ctx.prec = 256
     F.DATA = os.path.join(F.tables_at(commit), "data")
     pts, drop = F.points(), set(F.dropped())
-    rows = [Row(d, arb(pts[d][0]) + arb(pts[d][1]), pts[d][2], "dd", pts[d][3]) for d in sorted(pts) if d not in drop]
+    rows = [Row(d, repr(d), arb(pts[d][0]) + arb(pts[d][1]), pts[d][2], "dd", pts[d][3]) for d in sorted(pts) if d not in drop]
     blob = subprocess.run(["git", "-C", HERE, "show", f"{commit}:hp/data/delta_all.csv"], check=True, capture_output=True, text=True).stdout
     for r in csv.DictReader(blob.splitlines()):
         if r["kind"] == "direct":
-            rows.append(Row(float(r["D"]), arb(r["Delta"]), max(float(r["err"]), floor), "direct", r["source"]))
+            rows.append(Row(float(r["D"]), r["D"], arb(r["Delta"]), max(float(r["err"]), floor), "direct", r["source"]))
     for r in csv.DictReader(open(tilted_csv)):
-        rows.append(Row(float(r["D"]), arb(r["Delta"]), float(r["sigma"]), "tilted", r["sigma_kind"]))
+        rows.append(Row(float(r["D"]), r["D"], arb(r["Delta"]), float(r["sigma"]), "tilted", r["sigma_kind"]))
     set_roles(rows)
     return rows
 
@@ -83,8 +90,19 @@ def set_roles(rows):
     assert sum(1 for r in rows if r.role == "excl") == len(EXCLUDED)
 
 
-def zeta(D, ns):
-    n = arb(float(D)) - 2
+def dexact(r):
+    """the row's D as an arb: the midpoint at 1024 bits of its decimal string (1e-308 from it, the same number at every working precision),
+    or with D_READER=float the double nearest to it"""
+    if D_READER == "float":
+        return arb(r.D)
+    p, ctx.prec = ctx.prec, 1024
+    x = arb(r.Ds).mid()
+    ctx.prec = p
+    return x
+
+
+def zeta(r, ns):
+    n = dexact(r) - 2
     u = (2 * n - (1 + arb(ns))) / (1 - arb(ns))
     return u - (u * u - 1).sqrt()
 
@@ -94,7 +112,7 @@ def basis(rows, ns, K, bits):
     ctx.prec = bits
     out = []
     for r in rows:
-        x, T = 2 * zeta(r.D, ns) - 1, None
+        x, T = 2 * zeta(r, ns) - 1, None
         T = [arb(1), x]
         for _ in range(K - 1):
             T.append(2 * x * T[-1] - T[-2])
@@ -205,7 +223,7 @@ def main():
     sj, sinf = sf.formal()
     ctx.prec = bits
     dinf, d3 = sf.delta_inf(cf), sum(cf, arb(0))
-    res = dict(form="Delta(D) = sum_k c_k T_k(2 zeta - 1); zeta = u - sqrt(u^2 - 1); u = (2 (D - 2) - (1 + n_s)) / (1 - n_s)",
+    res = dict(d_reader=D_READER, form="Delta(D) = sum_k c_k T_k(2 zeta - 1); zeta = u - sqrt(u^2 - 1); u = (2 (D - 2) - (1 + n_s)) / (1 - n_s)",
                n_s=ns, n_s_exact=str(Decimal(ns)), D_cut=[ns + 2, 3.0], K=K, bits=bits, c=[c.mid().str(50, radius=False) for c in cf],
                Delta_inf=dinf.mid().str(25, radius=False), Delta_3=d3.mid().str(15, radius=False),
                formal_sigma_Delta_inf=sinf, rows=len(use),
@@ -216,7 +234,7 @@ def main():
                produced_by="hp/formula_cut_refit.py (python-flint, %d bits)" % bits,
                command="cd hp && python3 formula_cut_refit.py " + " ".join(sys.argv[1:]))
     json.dump(res, open(out, "w"), indent=1)
-    print(f"K {K}, n_s {ns:g}: {len(use)} rows, max |r|/sigma {res['max_abs_residual_over_sigma']:.2f}, chi2/dof {res['chi2_per_dof']:.3f}; "
+    print(f"D reader {D_READER}; K {K}, n_s {ns:g}: {len(use)} rows, max |r|/sigma {res['max_abs_residual_over_sigma']:.2f}, chi2/dof {res['chi2_per_dof']:.3f}; "
           f"Delta_inf {res['Delta_inf']}, Delta(3) {res['Delta_3']}; written {out}")
 
 
