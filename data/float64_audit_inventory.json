@@ -1084,7 +1084,7 @@
   "confidence": "strong",
   "line": 2407,
   "items": 8,
-  "kind": "C",
+  "kind": "S",
   "producers": "hp/plot_solver_limits.py;hp/export_delta_all.py",
   "imports": "hp/plot_solver_limits.py",
   "command": "cd hp && python3 plot_solver_limits.py [RAWDIR] [-o solver_limits.svg]",
@@ -1094,7 +1094,7 @@
   "producer_found": "yes",
   "reads": "hp/data/delta_all.csv;hp/data/fold_259.csv",
   "census": "{\"math\": 8}",
-  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer. Kind S since the item \"the largest weak-pivot err\" reads the err that extrapolate_fits sets in that table: extrap_reach.py's control moves it.",
   "closure": 2
  },
  {
