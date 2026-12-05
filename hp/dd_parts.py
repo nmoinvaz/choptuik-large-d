@@ -195,7 +195,7 @@ def cmd_audit(args):
     da, dq, ds = rows_of("hp/data/delta_all.csv"), rows_of("hp/data/delta_qd.csv"), rows_of("hp/data/delta_series.csv")
     sel = {
         "track_c.py:70": [r for r in da if float(r["D"]) <= 245.64 + 1e-9 and (
-            (r["kind"] == "dd" and r["err_kind"] == "check") or (r["kind"] == "qd" and r["err_kind"] == "starts") or r["kind"] == "chain_fit")],
+            (r["kind"] == "dd" and r["err_kind"] in ("check", "unconverged")) or (r["kind"] == "qd" and r["err_kind"] == "starts") or r["kind"] == "chain_fit")],
         "form_s.py:419": da,
         "jump.py:119": [r for r in da if r["kind"] == "series"],
         "eeg_gap.py:47": [r for r in da if r["kind"] == "dd" and 10 <= float(r["D"]) <= 61.1],

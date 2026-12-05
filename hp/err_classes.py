@@ -71,7 +71,7 @@ BASES = BOUND_BASES + ESTIMATOR_BASES + XCHECK_BASES + NONE_BASES
 SUPPLIED = ("err_xcheck_horizon", "err_xcheck_machine", "err_xcheck_kernel")
 # the files that write a kind's name or form its number
 SOURCES = sorted(os.path.relpath(f, ROOT) for f in glob.glob(os.path.join(HERE, "export_*.py"))) + [
-    "hp/ladder_record.py", "hp/track_c.py"]
+    "hp/ladder_record.py", "hp/track_c.py", "hp/err_rules.py"]
 LITERAL_CALLS = ("dict", "tuple", "list", "set", "frozenset", "float", "int", "str")
 SCOPES = ("row", "neighbours", "all", "none")
 # the words with which the exporters say that a kind is not a bound

@@ -22,8 +22,9 @@ The steps, in order:
    cross for the pinned rows' rules, qd_neighbours, dm_neighbours and one_sided for the rules of the qd rows with one
    start and the low-D rows at one M, series for the series rows, weak_pivot, K halved, for the weak pivot's err,
    tau_gamma for the tau-mapped gamma's rows, cut_qd and cut_pinned for the freezing cut in the qd and pinned rows'
-   err, kf21 and onestep for the kfreeze 21 rows' value and the one-step rows' label; freezing_cut.py --verify
-   --mutate=point and kf21_rows.py --verify --mutate=point for the two tables' own checks).
+   err, kf21 and onestep for the kfreeze 21 rows' value and the one-step rows' label, and unconverged for the dd rows' own
+   unconverged step (#1178 M4); freezing_cut.py --verify --mutate=point and kf21_rows.py --verify --mutate=point for the two
+   tables' own checks).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
 6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), and its controls
@@ -106,7 +107,7 @@ def main():
     ok &= run(["export_delta_all.py", raw, "--verify"])
     for m in ("dd", "qd", "pinned", "pinned_qd", "gap", "neighbours", "cross", "chain_fit", "chain", "held", "frontier",
               "projector", "t85", "fits", "fits_table", "half", "qd_neighbours", "dm_neighbours", "one_sided",
-              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_qd", "cut_pinned", "kf21", "onestep"):
+              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_qd", "cut_pinned", "kf21", "onestep", "unconverged"):
         ok &= run(["export_delta_all.py", raw, "--verify", f"--mutate={m}"], expect=1)
     with open(master, "wb") as f:
         f.write(built)

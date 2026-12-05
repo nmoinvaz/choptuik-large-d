@@ -26,7 +26,9 @@ residual |F|, the largest |dDelta/dF| (how far a residual error moves Delta), th
                         M, the larger of the two, or the one side's where only one has it; export_lowD.neighbour_err,
                         #764), or "check" (the continuation rows: the size of the resolution and harmonic-freezing
                         checks near this D, README "Accuracy", 1e-16 below D = 35 and 2e-15 from D = 35 on, not computed
-                        at this D). Each is an estimate, not a bound
+                        at this D), or "unconverged" (a continuation row whose own dDelta_est is larger than that size:
+                        the size plus |dDelta_est|, err_rules.py, #1178 M4: 35 rows, 34 in up6 at D 26.9-35.2 and one in
+                        local-up17 at 60.96). Each is an estimate, not a bound
   published_ref, published_diff, published_match
                         a published value at this D (data/published_delta.csv: reference key, Delta - published), and
                         "yes" when the difference is within the uncertainty the publication states, "no" otherwise;
@@ -76,6 +78,7 @@ for f, prefix in files:
 # lowD-M<M>, with "-unresolved" when the two largest M differ by more than 1e-8); the per-M detail is in
 # data/delta_dd_lowD.csv. The fits use D >= 10 and do not see these rows.
 sys.path.insert(0, here)
+import err_rules  # noqa: E402     the err of a continuation row (#1178 M4)
 import export_lowD  # noqa: E402
 LOWD = export_lowD.build(raw or export_lowD.RAW_ROOT)
 NEIGHBOURS = export_lowD.neighbour_err(LOWD)     # the rows solved at one M only (#764)
@@ -141,7 +144,7 @@ with open(out, "w", newline="\n") as fh:                 # LF on every platform:
         elif run.startswith("lowD-"):
             err, kind = format(abs(r["err"]), ".1e"), "dM"
         else:
-            err, kind = format(CHECK_BELOW_35 if r["D"] < 35 else CHECK_FROM_35, ".0e"), "check"
+            err, kind = err_rules.dd_err(r["D"], "" if est is None else format(est, ".2e"))
         # the most precise published value at this D
         ref = diff = match = ""
         if d in pub:

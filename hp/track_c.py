@@ -66,7 +66,7 @@ def load_real():
         if D > DMAX + 1e-9:
             continue
         k, ek = r["kind"], r["err_kind"]
-        if not ((k == "dd" and ek == "check") or (k == "qd" and ek == "starts") or k == "chain_fit"):
+        if not ((k == "dd" and ek in ("check", "unconverged")) or (k == "qd" and ek == "starts") or k == "chain_fit"):
             continue
         v = dd_parts.total(r)      # each part is repr() of an f64: the double, not its decimal
         s = max(float(r["err"]), 1e-16)
