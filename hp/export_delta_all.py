@@ -170,10 +170,10 @@ the sources, and --mutate=columns (a term ten times as large), --mutate=missing 
           from D / DIRECT_BORROW up, err_kind "held bias, first order at D <D'>", an estimate carried over; with none,
           err_kind "held bias not estimated" and no err. The angular truncation at M = 32 is not in err, as for the
           chain rows. state is the record's state file, found by its git blob. #1098's ladder records
-          (RAWDIR/I1098-*/ladder_records, method "ladder", fastmul6 kernel, harmonics released to kmax 23-31) come
-          first at their D and carry their own err_sum: a first-order term to kfree k*, an estimator for the harmonics
-          past it, and the empirical cross-checks (horizon, M, machine), err_kind "ladder err_sum". Ranks above series
-          only.
+          (RAWDIR/I1098-*/ladder_records and I1098-*/ladder/D*/record, method "ladder", fastmul6 kernel, harmonics
+          released to kmax 23-31) come first at their D and carry their own err_sum: a first-order term to kfree k*, an
+          estimator for the harmonics past it, and the empirical cross-checks (horizon, M, machine), err_kind "ladder
+          err_sum". Ranks above series only.
   series  track C's 1/n series (#801, #804; hp/track_c.py, notes/LARGE_D_WALL.md "Track C") at D 250 to 400, from
           data/delta_series.csv (track_c.py csv): the median of the accepted fits to the dd, qd and chain_fit rows up
           to D 245.64, in two parts. err is E = Fc max(h, s), Fc = 1 (track_c.py's default, not in the table): err_kind "series fits" where h, half the accepted fits'
@@ -246,10 +246,10 @@ WP_CHECK = (253.64, 259.72)
 # past WP_FROM ("chain"), with the fingerprint of the rows it was fitted on
 SERIES = os.path.join(HERE, "data", "delta_series.csv")
 SERIES_DMAX = 245.64
-# #1088's form-S direct solves: the task folders holding direct_s.jsonl, and the farthest lower D (D / DIRECT_BORROW)
-# whose first-order held bias a held solve without its own takes
-DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1087-mm5")      # I1087-mm5: full solves at D 263, 265.08, 267 (#1087)
-DIRECT_BORROW = 4.0
+# #1088's form-S direct solves: the task folders holding direct_s.jsonl (I1087-mm5: full solves at D 263, 265.08, 267,
+# #1087; I1098-*/ladder/D*/record: a ladder record made in place)
+DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1098-*/ladder/D*/record", "I1087-mm5")
+DIRECT_BORROW = 4.0      # the farthest lower D (D / DIRECT_BORROW) whose first-order held bias a held solve takes
 INTERP_N = 6
 # the interpolation's control: leave-one-out at these D, where every chain has a state (173, 174, 190 and 191 beside
 # the half steps 173.5 and 190.5)
