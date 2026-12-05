@@ -1,4 +1,5 @@
 run,script,args,exit,seconds,valid,sites,calls_audited,tolerance_sites,worst_err,worst_cond,worst_func,worst_where,not_audited,why
+amp_node_w099_K27,solver/inner_amp/amp_flint_par.py,0.99 27 1000 960 --procs 6 --fit phys --mf 6:12 --out @RAW@/I1185e-dh370/amp_node/sigF_w0.,0,4611.0,True,0,0,0,,,,,0,
 chain_front_fits,hp/chain_front.py,fits,0,1.0,True,0,0,0,,,,,0,
 compare_gamma_published,hp/compare_gamma_published.py,,0,1.0,True,1,22,0,9.427474493720536e-17,0.4342944819032518,math.log,hp/compare_gamma_published.py:ours,0,
 compare_published,hp/compare_published.py,,0,1.0,True,0,0,0,,,,,0,
