@@ -7,7 +7,10 @@ each value stays its own file (AGENTS.md, one place per fact); this index gather
 Sources:
 - hp/data/delta_all.csv: Delta of the l = 0 scalar field, one best row per D (value = the sum of its parts);
 - hp/data/delta_dd_lowD.csv: gamma at low D, per M (rows with a gamma);
-- hp/data/gamma_tau_lowD.csv: gamma on the tau-mapped grid, per M' (err = the change from the next lower M');
+- hp/data/gamma_tau_lowD.csv: gamma on the tau-mapped grid, per M';
+- hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D;
+  the err and err_kind of these three are hp/data/gamma_all.csv's (hp/export_gamma.py, #1178 section 6b), empty where no term of the error is
+  formed;
 - hp/data/gamma_published_compare.csv: our gamma (and other quantities) beside published ones (the 'ours' column);
 - matter/published_compare.csv: other matter models beside published values (the 'ours' column);
 - matter/ell1_best.csv: the l = 1 multiplet's lambda_1 and Delta per D;
@@ -48,23 +51,39 @@ def delta_l0():
                    method=r.get("kind", ""), source=f"hp/data/delta_all.csv ({r.get('source', '')})")
 
 
+def gamma_errs():
+    """{(kind, D, M, source): (err, err_kind)} of hp/data/gamma_all.csv"""
+    return {(r["kind"], r["D"], r["M"], r["source"]): (r["err"], r["err_kind"]) for r in rd("hp/data/gamma_all.csv")}
+
+
 def gamma_lowd():
+    errs = gamma_errs()
     for r in rd("hp/data/delta_dd_lowD.csv"):
         if num(r.get("gamma")) is None:
             continue
-        yield dict(quantity="gamma", model="l0 scalar field", D=r["D"], params=f"M={r['M']}", value=r["gamma"],
+        err, err_kind = errs[("lowD", r["D"], r["M"], r["source"])]
+        yield dict(quantity="gamma", model="l0 scalar field", D=r["D"], params=f"M={r['M']}", value=r["gamma"], err=err, err_kind=err_kind,
                    status="numerical evidence", method=f"lowD dd ({r.get('status', '')})",
                    source=f"hp/data/delta_dd_lowD.csv ({r.get('source', '')})")
 
 
 def gamma_tau():
+    errs = gamma_errs()
     for r in rd("hp/data/gamma_tau_lowD.csv"):
-        ch = num(r.get("gamma_change_from_lower_Mp"))
+        err, err_kind = errs[("tau", r["D"], r["Mp"], r["source"])]
         yield dict(quantity="gamma", model="l0 scalar field", D=r["D"],
                    params=f"M'={r['Mp']}, tau map s0={r['map_s0']}, L={r['map_L']}", value=r["gamma"],
-                   err="" if ch is None else repr(abs(ch)), err_kind="" if ch is None else "dM'",
+                   err=err, err_kind=err_kind,
                    status="numerical evidence", method="tau-mapped grid, matched determinant",
                    source=f"hp/data/gamma_tau_lowD.csv ({r['source']})")
+
+
+def gamma_dd():
+    for r in rd("hp/data/gamma_all.csv"):
+        if r["kind"] == "dd":
+            yield dict(quantity="gamma", model="l0 scalar field", D=r["D"], params=f"M={r['M']}", value=r["gamma"], err=r["err"],
+                       err_kind=r["err_kind"], status="numerical evidence", method="continuation states, brentq on det M",
+                       source=r["source"])
 
 
 def gamma_published():
@@ -112,7 +131,7 @@ def main():
     rows = []
     n = {}
     for name, gen in (("Delta l0", delta_l0), ("gamma lowD", gamma_lowd), ("gamma tau", gamma_tau),
-                      ("gamma published", gamma_published),
+                      ("gamma dd", gamma_dd), ("gamma published", gamma_published),
                       ("matter", matter_published), ("l = 1", ell1), ("zeros", named)):
         k = 0
         for r in gen():

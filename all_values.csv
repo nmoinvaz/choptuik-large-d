@@ -2539,16 +2539,16 @@ Delta,l0 scalar field,10000.0,,1.6449309897503044243474984486,,,4.4e-26,"ladder 
 Delta,l0 scalar field,20000.0,,1.644412438391850603773531436,,,5.5e-26,"ladder err_sum (first order to k*, estimator past it, cross-checks)",numerical evidence,direct,hp/data/delta_all.csv (I1098-mac-a/ladder_records/D20000/direct_s.jsonl:1)
 Delta,l0 scalar field,50000.0,,1.6441012388479222,,,,held bias not estimated,numerical evidence,direct,hp/data/delta_all.csv (I1088-mm5/L50000/direct_s.jsonl:1)
 gamma,l0 scalar field,3.5,M=96,0.32238557898599024,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_highM/pilot_points.jsonl)
-gamma,l0 scalar field,3.5,M=128,0.3223855827556097,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_local.jsonl)
+gamma,l0 scalar field,3.5,M=128,0.3223855827556097,,,3.8e-09,gamma dM,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_local.jsonl)
 gamma,l0 scalar field,3.6,M=96,0.3368409842110796,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_local.jsonl)
 gamma,l0 scalar field,3.7,M=48,0.34865577848333007,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
-gamma,l0 scalar field,3.7,M=64,0.34865027343077853,,,,,numerical evidence,lowD dd (polluted: series tail 3.9e-06 above 1e-12),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
-gamma,l0 scalar field,3.7,M=64,0.34865027343077853,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
-gamma,l0 scalar field,3.7,M=80,0.34865018963297023,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
+gamma,l0 scalar field,3.7,M=64,0.34865027343077853,,,5.5e-06,gamma dM,numerical evidence,lowD dd (polluted: series tail 3.9e-06 above 1e-12),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
+gamma,l0 scalar field,3.7,M=64,0.34865027343077853,,,5.5e-06,gamma dM,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
+gamma,l0 scalar field,3.7,M=80,0.34865018963297023,,,8.4e-08,gamma dM,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
 gamma,l0 scalar field,4.0,M=48,0.37396028912241874,,,,,numerical evidence,lowD dd (polluted: series tail 6.7e-06 above 1e-12),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
 gamma,l0 scalar field,4.0,M=48,0.37396028912241874,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_t79.jsonl)
-gamma,l0 scalar field,4.0,M=64,0.37396071201142594,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
-gamma,l0 scalar field,4.0,M=80,0.37396071598076647,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_highM/lift_D4_points.jsonl)
+gamma,l0 scalar field,4.0,M=64,0.37396071201142594,,,4.2e-07,gamma dM,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd.jsonl)
+gamma,l0 scalar field,4.0,M=80,0.37396071598076647,,,4.0e-09,gamma dM,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_highM/lift_D4_points.jsonl)
 gamma,l0 scalar field,4.25,M=48,0.3880737820357293,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_t79.jsonl)
 gamma,l0 scalar field,4.5,M=48,0.39853854021006124,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_t79.jsonl)
 gamma,l0 scalar field,4.75,M=48,0.40664097724148035,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_t79.jsonl)
@@ -2571,8 +2571,75 @@ gamma,l0 scalar field,8.059375,M=48,0.44705184769515793,,,,,numerical evidence,l
 gamma,l0 scalar field,8.1375,M=48,0.44748444778946544,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_t79.jsonl)
 gamma,l0 scalar field,8.2,M=48,0.4478235731954508,,,,,numerical evidence,lowD dd (clean),hp/data/delta_dd_lowD.csv (data/lowD_dd_t79.jsonl)
 gamma,l0 scalar field,3.044375,"M'=96, tau map s0=1.9634954084936205, L=0.4",0.15793476925904296,,,,,numerical evidence,"tau-mapped grid, matched determinant",hp/data/gamma_tau_lowD.csv (I1078-win2/4_root_m96_6.25_6.50.jsonl)
-gamma,l0 scalar field,3.044375,"M'=128, tau map s0=1.9634954084936205, L=0.4",0.1579347405150509,,,2.874399204766398e-08,dM',numerical evidence,"tau-mapped grid, matched determinant",hp/data/gamma_tau_lowD.csv (I1078-win2/root_m128.jsonl)
-gamma,l0 scalar field,3.044375,"M'=160, tau map s0=1.9634954084936205, L=0.4",0.1579347401232502,,,3.9180070299238423e-10,dM',numerical evidence,"tau-mapped grid, matched determinant",hp/data/gamma_tau_lowD.csv (I1078-dh370/m160_root/root_M160.jsonl)
+gamma,l0 scalar field,3.044375,"M'=128, tau map s0=1.9634954084936205, L=0.4",0.1579347405150509,,,2.9e-08,gamma dM,numerical evidence,"tau-mapped grid, matched determinant",hp/data/gamma_tau_lowD.csv (I1078-win2/root_m128.jsonl)
+gamma,l0 scalar field,3.044375,"M'=160, tau map s0=1.9634954084936205, L=0.4",0.1579347401232502,,,3.9e-10,gamma dM,numerical evidence,"tau-mapped grid, matched determinant",hp/data/gamma_tau_lowD.csv (I1078-dh370/m160_root/root_M160.jsonl)
+gamma,l0 scalar field,8.25,M=48,0.4480905621766111,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D8.2500.npz
+gamma,l0 scalar field,9.0,M=48,0.45169317931902225,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D9.0000.npz
+gamma,l0 scalar field,10.0,M=48,0.4555879375038044,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D10.0000.npz
+gamma,l0 scalar field,11.0,M=48,0.4587557984518607,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D11.0000.npz
+gamma,l0 scalar field,12.0,M=48,0.4614055891397257,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D12.0000.npz
+gamma,l0 scalar field,13.0,M=48,0.4636693675624898,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D13.0000.npz
+gamma,l0 scalar field,14.0,M=48,0.4656354487135004,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D14.0000.npz
+gamma,l0 scalar field,15.0,M=48,0.46736556893510656,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D15.0000.npz
+gamma,l0 scalar field,16.76,M=32,0.4699669835678575,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up2_D16.7600.npz
+gamma,l0 scalar field,17.018024,M=32,0.47030912533263747,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up2_D17.0180.npz
+gamma,l0 scalar field,18.175192,M=32,0.471740983904582,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up2_D18.1752.npz
+gamma,l0 scalar field,19.019201,M=32,0.47269152329223446,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up2_D19.0192.npz
+gamma,l0 scalar field,20.043653,M=32,0.4737540651458064,,,2.7e-15,gamma dM + root,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up2_D20.0437.npz
+gamma,l0 scalar field,21.029666,M=32,0.47469420242658455,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up2_D21.0297.npz
+gamma,l0 scalar field,22.303226,M=32,0.47580495312567644,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up3_D22.3032.npz
+gamma,l0 scalar field,23.043278,M=32,0.4764031455077171,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up3_D23.0433.npz
+gamma,l0 scalar field,24.07972,M=32,0.4771892293166206,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up4_D24.0797.npz
+gamma,l0 scalar field,25.07972,M=32,0.4778962076257309,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up4_D25.0797.npz
+gamma,l0 scalar field,26.07972,M=32,0.4785579136340181,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up4_D26.0797.npz
+gamma,l0 scalar field,27.042175,M=32,0.4791561983376573,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D27.0422.npz
+gamma,l0 scalar field,28.059543,M=32,0.4797513605852055,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D28.0595.npz
+gamma,l0 scalar field,29.051805,M=32,0.48029829263893226,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D29.0518.npz
+gamma,l0 scalar field,30.068824,M=32,0.48082755333603466,,,2.9e-15,gamma dM + root,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D30.0688.npz
+gamma,l0 scalar field,31.034001,M=32,0.4813029918809494,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D31.0340.npz
+gamma,l0 scalar field,32.021319,M=32,0.4817644961424227,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D32.0213.npz
+gamma,l0 scalar field,33.032742,M=32,0.4822132717058698,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D33.0327.npz
+gamma,l0 scalar field,34.052147,M=32,0.48264292707131495,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D34.0521.npz
+gamma,l0 scalar field,35.024756,M=32,0.48303324568488104,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up6_D35.0248.npz
+gamma,l0 scalar field,36.073229,M=32,0.4834341426514263,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D36.0732.npz
+gamma,l0 scalar field,37.082917,M=32,0.48380212223318975,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D37.0829.npz
+gamma,l0 scalar field,38.020417,M=32,0.484129000859118,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D38.0204.npz
+gamma,l0 scalar field,39.001863,M=32,0.48445694500349695,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D39.0019.npz
+gamma,l0 scalar field,40.020065,M=32,0.48478274886723444,,,3.1e-15,gamma dM + root,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D40.0201.npz
+gamma,l0 scalar field,41.088972,M=32,0.48511000924078945,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D41.0890.npz
+gamma,l0 scalar field,42.04394,M=32,0.48539040308911824,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D42.0439.npz
+gamma,l0 scalar field,43.135332,M=32,0.4856978839642585,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D43.1353.npz
+gamma,l0 scalar field,44.090299,M=32,0.4859562592908695,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D44.0903.npz
+gamma,l0 scalar field,45.050722,M=32,0.48620665507340904,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up7_D45.0507.npz
+gamma,l0 scalar field,46.001135,M=32,0.48644561707911,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up8_D46.0011.npz
+gamma,l0 scalar field,47.008218,M=32,0.48668977183821865,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up8_D47.0082.npz
+gamma,l0 scalar field,48.015301,M=32,0.4869251148801994,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up8_D48.0153.npz
+gamma,l0 scalar field,49.022384,M=32,0.48715212443906,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up8_D49.0224.npz
+gamma,l0 scalar field,50.007491,M=32,0.4873665438045933,,,1.6e-13,gamma dM + root,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up8_D50.0075.npz
+gamma,l0 scalar field,51.027023,M=32,0.48758091742703774,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up8_D51.0270.npz
+gamma,l0 scalar field,52.041398,M=32,0.4877869863754094,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up9_D52.0414.npz
+gamma,l0 scalar field,53.791398,M=32,0.4881266202315638,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up10_D53.7914.npz
+gamma,l0 scalar field,54.041398,M=32,0.4881735793760467,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up10_D54.0414.npz
+gamma,l0 scalar field,55.035148,M=32,0.4883565714391546,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up10_D55.0351.npz
+gamma,l0 scalar field,56.01171,M=32,0.48853088492663665,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up11_D56.0117.npz
+gamma,l0 scalar field,57.033269,M=32,0.48870765340192507,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up12_D57.0333.npz
+gamma,l0 scalar field,58.00599,M=32,0.4888709119917951,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up12_D58.0060.npz
+gamma,l0 scalar field,59.025013,M=32,0.4890368887535104,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up12_D59.0250.npz
+gamma,l0 scalar field,59.767567,M=32,0.48915471057271614,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up12_D59.7676.npz
+gamma,l0 scalar field,59.785838,M=32,0.48915757732888115,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up12_D59.7858.npz
+gamma,l0 scalar field,59.804109,M=32,0.48916044255066243,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up12_D59.8041.npz
+gamma,l0 scalar field,59.822109,M=32,0.48916326377539643,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up13_D59.8221.npz
+gamma,l0 scalar field,60.001952,M=32,0.4891913699689511,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up13_D60.0020.npz
+gamma,l0 scalar field,60.96093,M=32,0.4893387831089677,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up17_D60.9609.npz
+gamma,l0 scalar field,60.961788,M=32,0.4893389131772868,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up17_D60.9618.npz
+gamma,l0 scalar field,60.964146,M=32,0.4893392706215697,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up18_D60.9641.npz
+gamma,l0 scalar field,60.965646,M=32,0.4893394979906777,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up20_D60.9656.npz
+gamma,l0 scalar field,60.967146,M=32,0.48933972535002257,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up20_D60.9671.npz
+gamma,l0 scalar field,60.968646,M=32,0.48933995269963987,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up20_D60.9686.npz
+gamma,l0 scalar field,61.021123,M=32,0.4893479002730182,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0211.npz
+gamma,l0 scalar field,61.02252,M=32,0.48934811168300757,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0225.npz
+gamma,l0 scalar field,61.024266,M=32,0.4893483758955658,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0243.npz
+gamma,l0 scalar field,61.026449,M=32,0.4893487062183311,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up23_D61.0264.npz
 gamma,l0 scalar field,6.0,beside GCD1999,0.4300794812,,,,,numerical evidence,ours beside a published value,hp/data/gamma_published_compare.csv (data/delta_dd_lowD.csv M48)
 gamma_mass,l0 scalar field,6.0,beside GCD1999,1.2902384437,,,,,numerical evidence,ours beside a published value,hp/data/gamma_published_compare.csv (data/delta_dd_lowD.csv M48)
 Delta,l0 scalar field,6.0,beside GCD1999,3.0094832205,,,,,numerical evidence,ours beside a published value,hp/data/gamma_published_compare.csv (data/delta_all.csv)
