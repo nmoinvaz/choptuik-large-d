@@ -648,8 +648,9 @@ def other_matter_ell():
     peak = max([json.loads(open(os.path.join(d, "l1_D4_kc47.jsonl")).readline())["Delta"]] + [r["Delta"] for r in rows.values()])
     br = [(R, "0.09–0.31 (γ ≈ 0.43–0.48)")]
     dn = [(R, "falls roughly like 5.6/n"), (E, "δ falls like ~5.6/n")]
+    # the D 8.71 row compares lambda_0 with its stored value and has no stored 4-field Delta to agree with
     return [("l = 0 validation: |Delta - stored Delta| <= 9e-14 at D = 4 and 8 (1 = yes)",
-             float(max(abs(r["Delta"] - r["Delta_seed"]) for r in val) <= 9e-14), 1, 0.1,
+             float(max(abs(r["Delta"] - r["Delta_seed"]) for r in val if r["D"] in (4.0, 8.0)) <= 9e-14), 1, 0.1,
              [(R, "(Δ to 9×10⁻¹⁴)"), (E, "(≤ 9×10⁻¹⁴)")]),
             ("l = 1: |dDelta/dF| at D = 9.05", march[0]["dDelta_dF"], 4e5, 1e5, [(R, "|dΔ/dF| ≈ 4×10⁵")]),
             ("l = 1: step in D of the march past D = 9", march[0]["step"], 0.05, 0.01, [(R, "steps of 0.05 in D")]),
