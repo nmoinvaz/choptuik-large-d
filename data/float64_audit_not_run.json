@@ -18,6 +18,5 @@
  "solver/matter/sigdss_fit.py": "needs its data files and --eps (usage error on a bare call); not attempted",
  "solver/proof/start_cover_lemmas_M.py": "rigorous Lohner covers for M = 5 (arb): not attempted, cost not measured; it calls no routine of the list in the runs of its siblings (certify_M*)",
  "solver/rt/mu_check.py": "needs the D = 4 state STATE.npz of the raw-data repository; not attempted",
- "hp/export_delta_all.py": "its inputs are chain states and records in about 40 raw folders (T138-win2, I1098-*, ...); the sparse checkout stops at the first folder missing; a full checkout of the raw-data repository does not fit on this disk (11 GB free)",
  "hp/fold_mirror.py": "run as raw_fold_mirror_planted"
 }

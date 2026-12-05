@@ -89,7 +89,7 @@ proof_lemma6b1_cover_M_design,solver/proof/lemma6b1_cover_M.py,design --M=5,0,1.
 proof_lemma6b1_cover_design,solver/proof/lemma6b1_cover.py,design,0,1.0,True,1,12,0,9.861518793958658e-17,0.5,math.sqrt,solver/proof/lemma6b1_cover.py:<module>,0,
 raw_compare_published_matter,solver/matter/compare_published_matter.py,@RAW@,0,1.0,True,0,0,0,,,,,0,
 raw_export_dd,hp/export_dd.py,--raw @RAW@,0,1.0,True,0,0,0,,,,,0,
-raw_export_delta_all,hp/export_delta_all.py,@RAW@ --verify,1,1.0,False,0,0,0,,,,,0,stopped by an error: FileNotFoundError: [Errno 2] No such file or directory: 'D:\\choptuik-i1175-raw\\I19-win2/crawl/anm_pin3_D214.6000.npz'
+raw_export_delta_all,hp/export_delta_all.py,@RAW@ --verify,0,8.0,True,5,76,0,4.1931635644354915e-13,1659328.2272661328,np.polyfit,hp/export_delta_all.py:extrapolate_fits,0,
 raw_export_lowD,hp/export_lowD.py,--raw @RAW@,0,1.0,True,0,0,0,,,,,0,
 raw_export_pinned_qd,hp/export_pinned_qd.py,@RAW@,0,1.0,True,0,0,0,,,,,0,
 raw_export_qd,hp/export_qd.py,@RAW@,0,1.0,True,0,0,0,,,,,0,
