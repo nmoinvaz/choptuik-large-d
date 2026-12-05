@@ -2306,42 +2306,42 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 215.025,,4.6e-19,3.4e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.6e-19;fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:1.1e-11
 215.03125,,4.7e-19,3.4e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.7e-19;fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:1.1e-11
 215.13125,,5.0e-19,3.4e-11,max,cross-check,runs:cross-check:8.5e-21;projector:estimator:5.0e-19;fits d6:cross-check:3.4e-11;fits d10:cross-check:1.1e-11
-216.13125,,1.0e-18,3.4e-11,max,cross-check,runs:cross-check:5.4e-21;projector:estimator:1.0e-18;fits d6:cross-check:3.4e-11;fits d10:cross-check:1.2e-11
-217.13125,,2.2e-18,3.4e-11,max,cross-check,runs:cross-check:2.2e-20;projector:estimator:2.2e-18;fits d6:cross-check:3.4e-11;fits d10:cross-check:1.2e-11
-218.13125,,4.5e-18,3.5e-11,max,cross-check,runs:cross-check:4.9e-21;projector:estimator:4.5e-18;fits d6:cross-check:3.5e-11;fits d10:cross-check:1.3e-11
-219.13125,,9.5e-18,3.5e-11,max,cross-check,runs:cross-check:6.9e-20;projector:estimator:9.5e-18;fits d6:cross-check:3.5e-11;fits d10:cross-check:1.4e-11
-220.13125,,2.0e-17,3.6e-11,max,cross-check,runs:cross-check:2.0e-19;projector:estimator:2.0e-17;fits d6:cross-check:3.6e-11;fits d10:cross-check:1.5e-11
-221.13125,,4.1e-17,3.6e-11,max,cross-check,runs:cross-check:4.6e-20;projector:estimator:4.1e-17;fits d6:cross-check:3.6e-11;fits d10:cross-check:1.6e-11
-222.13125,,8.6e-17,3.7e-11,max,cross-check,runs:cross-check:2.2e-19;projector:estimator:8.6e-17;fits d6:cross-check:3.7e-11;fits d10:cross-check:1.7e-11
-223.13125,,1.8e-16,3.7e-11,max,cross-check,runs:cross-check:9.9e-19;projector:estimator:1.8e-16;fits d6:cross-check:3.7e-11;fits d10:cross-check:1.7e-11
-224.13125,,3.7e-16,3.7e-11,max,cross-check,runs:cross-check:2.5e-19;projector:estimator:3.7e-16;fits d6:cross-check:3.7e-11;fits d10:cross-check:1.8e-11
-225.13125,,7.8e-16,3.8e-11,max,cross-check,runs:cross-check:6.1e-18;projector:estimator:7.8e-16;fits d6:cross-check:3.8e-11;fits d10:cross-check:1.9e-11
-226.13125,,,3.8e-11,max,cross-check,fits d6:cross-check:3.8e-11;fits d10:cross-check:1.9e-11
-227.13125,,,3.9e-11,max,cross-check,fits d6:cross-check:3.9e-11;fits d10:cross-check:1.9e-11
-228.13125,,,3.9e-11,max,cross-check,fits d6:cross-check:3.9e-11;fits d10:cross-check:1.8e-11
-229.13125,,,3.9e-11,max,cross-check,fits d6:cross-check:3.9e-11;fits d10:cross-check:1.8e-11
-230.13125,,,3.9e-11,max,cross-check,fits d6:cross-check:3.9e-11;fits d10:cross-check:1.6e-11
-231.13125,,,4.0e-11,max,cross-check,fits d6:cross-check:4.0e-11;fits d10:cross-check:1.4e-11
-232.13125,,,4.0e-11,max,cross-check,fits d6:cross-check:4.0e-11;fits d10 interp:cross-check:1.1e-11
-233.13125,,,4.0e-11,max,cross-check,fits d6:cross-check:4.0e-11;fits d10 interp:cross-check:7.7e-12
-234.13125,,,4.0e-11,max,cross-check,fits d6:cross-check:4.0e-11;fits d10 interp:cross-check:3.2e-12
-235.13125,,,3.9e-11,max,cross-check,fits d6:cross-check:3.9e-11;fits d10 interp:cross-check:2.3e-12
-236.13125,,,3.9e-11,max,cross-check,fits d6:cross-check:3.9e-11;fits d10 interp:cross-check:9.0e-12
-236.63125,,,3.8e-11,max,cross-check,fits d6:cross-check:3.8e-11;fits d10:cross-check:1.2e-11
-237.13125,,,3.8e-11,max,cross-check,fits d6 interp:cross-check:3.8e-11;fits d10:cross-check:1.6e-11
-237.75625,,,3.7e-11,max,cross-check,fits d6 interp:cross-check:3.7e-11;fits d10 interp:cross-check:2.0e-11
-238.5375,,,3.6e-11,max,cross-check,fits d6 interp:cross-check:3.6e-11;fits d10 interp:cross-check:2.6e-11
-239.02578125,,,3.6e-11,max,cross-check,fits d6 interp:cross-check:3.6e-11;fits d10 interp:cross-check:2.9e-11
-239.5140625,,,3.5e-11,max,cross-check,fits d6 interp:cross-check:3.5e-11;fits d10 interp:cross-check:3.2e-11
-240.1244140625,,,3.4e-11,max,cross-check,fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:3.4e-11
-240.5058837890625,,,3.5e-11,max,cross-check,fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:3.5e-11
-240.887353515625,,,3.6e-11,max,cross-check,fits d6 interp:cross-check:3.3e-11;fits d10 interp:cross-check:3.6e-11
-241.36419067382812,,,3.8e-11,max,cross-check,fits d6 interp:cross-check:3.2e-11;fits d10 interp:cross-check:3.8e-11
-241.96023712158203,,,3.8e-11,max,cross-check,fits d6 interp:cross-check:3.1e-11;fits d10 interp:cross-check:3.8e-11
-242.7052951812744,,,3.4e-11,max,cross-check,fits d6 interp:cross-check:3.1e-11;fits d10 interp:cross-check:3.4e-11
-243.6366177558899,,,2.9e-11,max,cross-check,fits d6 interp:cross-check:2.8e-11;fits d10 interp:cross-check:2.9e-11
-244.6366177558899,,,3.8e-11,max,cross-check,fits d6 interp:cross-check:2.8e-11;fits d10 interp:cross-check:3.8e-11
-245.1366177558899,,,3.7e-11,max,cross-check,fits d6 interp:cross-check:2.7e-11;fits d10 interp:cross-check:3.7e-11
+216.13125,,9.2e-23,5.3e-20,sum,estimator,err_resid:estimator:9.2e-23;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:5.3e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+217.13125,,3.7e-18,,max,estimator,ladder fit:estimator:3.7e-18
+218.13125,,3.4e-18,,max,estimator,ladder fit:estimator:3.4e-18
+219.13125,,3.1e-18,,max,estimator,ladder fit:estimator:3.1e-18
+220.13125,,2.8e-18,,max,estimator,ladder fit:estimator:2.8e-18
+221.13125,,2.6e-18,,max,estimator,ladder fit:estimator:2.6e-18
+222.13125,,2.4e-18,,max,estimator,ladder fit:estimator:2.4e-18
+223.13125,,2.2e-18,,max,estimator,ladder fit:estimator:2.2e-18
+224.13125,,2.0e-18,,max,estimator,ladder fit:estimator:2.0e-18
+225.13125,,1.8e-18,,max,estimator,ladder fit:estimator:1.8e-18
+226.13125,,1.7e-18,,max,estimator,ladder fit:estimator:1.7e-18
+227.13125,,1.5e-18,,max,estimator,ladder fit:estimator:1.5e-18
+228.13125,,1.8e-22,5.6e-20,sum,estimator,err_resid:estimator:1.8e-22;err_tail:estimator:2.4e-25;err_xcheck_M:cross-check:5.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+229.13125,,1.3e-18,,max,estimator,ladder fit:estimator:1.3e-18
+230.13125,,1.2e-18,,max,estimator,ladder fit:estimator:1.2e-18
+231.13125,,1.1e-18,,max,estimator,ladder fit:estimator:1.1e-18
+232.13125,,9.6e-19,,max,estimator,ladder fit:estimator:9.6e-19
+233.13125,,8.8e-19,,max,estimator,ladder fit:estimator:8.8e-19
+234.13125,,8.0e-19,,max,estimator,ladder fit:estimator:8.0e-19
+235.13125,,7.3e-19,,max,estimator,ladder fit:estimator:7.3e-19
+236.13125,,6.7e-19,,max,estimator,ladder fit:estimator:6.7e-19
+236.63125,,6.4e-19,,max,estimator,ladder fit:estimator:6.4e-19
+237.13125,,6.1e-19,,max,estimator,ladder fit:estimator:6.1e-19
+237.75625,,5.8e-19,,max,estimator,ladder fit:estimator:5.8e-19
+238.5375,,5.4e-19,,max,estimator,ladder fit:estimator:5.4e-19
+239.02578125,,5.1e-19,,max,estimator,ladder fit:estimator:5.1e-19
+239.5140625,,4.9e-19,,max,estimator,ladder fit:estimator:4.9e-19
+240.1244140625,,4.6e-19,,max,estimator,ladder fit:estimator:4.6e-19
+240.5058837890625,,4.5e-19,,max,estimator,ladder fit:estimator:4.5e-19
+240.887353515625,,4.3e-19,,max,estimator,ladder fit:estimator:4.3e-19
+241.36419067382812,,4.1e-19,,max,estimator,ladder fit:estimator:4.1e-19
+241.96023712158203,,3.9e-19,,max,estimator,ladder fit:estimator:3.9e-19
+242.7052951812744,,3.6e-19,,max,estimator,ladder fit:estimator:3.6e-19
+243.6366177558899,,3.3e-19,,max,estimator,ladder fit:estimator:3.3e-19
+244.6366177558899,,3.1e-19,,max,estimator,ladder fit:estimator:3.1e-19
+245.1366177558899,,2.9e-19,,max,estimator,ladder fit:estimator:2.9e-19
 245.6366177558899,,3.0e-22,2.5e-20,sum,estimator,err_resid:estimator:3.0e-22;err_tail:estimator:2.2e-25;err_xcheck_M:cross-check:2.5e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 246.2616177558899,,2.6e-19,,max,estimator,ladder fit:estimator:2.6e-19
 247.0428677558899,,2.4e-19,,max,estimator,ladder fit:estimator:2.4e-19
