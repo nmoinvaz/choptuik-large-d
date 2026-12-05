@@ -74,16 +74,17 @@ jobs:
           LA_REQUIRE_DD: "1"
 
       # The float64 audit (#1175): float64_audit.py's wrappers and references, and the table builder's verdicts, on planted inputs. Each
-      # mutation breaks one wrapper or one rule of the builder and must fail its selftest. About 20 s in all.
+      # mutation breaks one wrapper or one rule of the builder (or hides one stage's calls) and must fail its selftest. About 20 s in all.
       - name: float64 audit selftests and their mutations
         run: |
           cd solver/proof
           python float64_audit.py --selftest
-          for m in ufunc math poly fft linalg scipy_linalg fit blas reduce tol rewrite; do
+          for m in ufunc math poly fft linalg scipy_linalg fit blas reduce tol rewrite stage; do
             if python float64_audit.py --selftest --mutate=$m > "$RUNNER_TEMP/fa_$m.txt" 2>&1; then echo "float64_audit --mutate=$m did not fail"; exit 1; fi
           done
           python float64_audit_table.py --selftest
-          for m in margin exclude notrun transcription resolved; do
+          python float64_audit_stages.py --selftest
+          for m in margin exclude notrun transcription resolved stages; do
             if python float64_audit_table.py --selftest --mutate=$m > "$RUNNER_TEMP/fat_$m.txt" 2>&1; then echo "float64_audit_table --mutate=$m did not fail"; exit 1; fi
           done
         env:

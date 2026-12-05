@@ -13,11 +13,13 @@
                          python3 float64_audit.py --json=PILOT.json check_numbers.py, from the repository's root
         NOT_RUN.json     data/float64_audit_not_run.json: script -> why it has no valid run
         OUT.csv          the table (data/float64_audit.csv); SCRIPTS.csv: one row per run
-    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved]
+    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved|stages]
         builds a table from planted inputs (a margin of 1e9, 2, 0.5, a call excluded from a path, a producer that was not run, a
-        transcription, a check with no float64 call, two tolerance rows) and requires each row's verdict; exit 0 iff all hold. With
-        --mutate the builder is broken in one place (margins x 1000, the exclusion ignored, a missing producer ignored, the
-        transcription list emptied, the resolutions emptied) and the selftest must fail, exit 1.
+        transcription, a check with no float64 call, two tolerance rows, a producer whose stage `norm` saw no call) and requires each
+        row's verdict and coverage; exit 0 iff all hold. With --mutate the builder is broken in one place (margins x 1000, the exclusion
+        ignored, a missing producer ignored, the transcription list emptied, the resolutions emptied, the stage registry ignored) and the
+        selftest must fail, exit 1.
+    --stages=FILE (before the arguments of the builder): the registry of stages, default float64_audit_stages.json beside INVENTORY.json
 
 A row's error is the largest relative float64 error of any audited call on the check's path: the calls of the check's own code (the pilot, found
 through the calling chain) and of its producing scripts (their runs, whole-script maxima). It is a bound at the level of the check, not of the number.
@@ -25,6 +27,8 @@ The margin and the verdict are float64_audit.margin and float64_audit.verdict, w
 of the worst call; err_result against the result; err_fitted, err_first and err_last for a fit's fitted values and first and last components),
 tolerance (scipy.optimize and scipy.integrate calls: the tolerance given against the quoted last digit), audited, no float64 call (the runs reached no
 routine of the list), transcription (a published number copied by hand), arithmetic, not run (a producer that was not run, with the reason).
+Coverage: complete (every producer has a valid run and every stage of it saw its calls), partial (a producer has no valid run, or a stage of it saw none
+of the calls that a full run of the stage sees: the column stages_no_calls names those stages, from data/float64_audit_stages.json, #1185), check only.
 EXCLUDE names, per check, a function whose calls are left out of the check's path with the reason (the row says so).
 RESOLVED names, per check, the issue that examined its BAD or WATCH rows and what it found; the column `resolved` carries it and the
 verdict stays the bar's.
@@ -61,7 +65,8 @@ def export_items(out):
 
 
 MUTATE = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
-sys.argv = [a for a in sys.argv if not a.startswith("--mutate=")]
+STAGES_PATH = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--stages=")), None)
+sys.argv = [a for a in sys.argv if not a.startswith(("--mutate=", "--stages="))]
 if MUTATE == "margin":
     _margin = fa.margin
     fa.margin = lambda u, v, e: _margin(u, v, e) * 1000
@@ -106,19 +111,32 @@ def selftest():
     pilot["sites"].append(site("np.linalg.lstsq", "c.py:1", "main>lam_fold>lin", 2e-3))
     inv = [dict(check=c, kind=k, producers=p) for c, k, p in (
         ("lam_fold", "C", ""), ("c_ok", "C", ""), ("c_watch", "C", ""), ("c_bad", "C", ""), ("f64_dinf_exact", "C", ""), ("s_ok", "S", "hp/ran.py"),
-        ("s_notrun", "S", "hp/missing.py"), ("published_gamma", "S", "hp/none.py"), ("c_nofp", "C", ""), ("c_tol", "C", ""), ("c_tolbad", "C", ""))]
+        ("s_notrun", "S", "hp/missing.py"), ("published_gamma", "S", "hp/none.py"), ("c_nofp", "C", ""), ("c_tol", "C", ""), ("c_tolbad", "C", ""),
+        ("s_staged", "S", "hp/staged.py"), ("s_staged_ok", "S", "hp/staged_ok.py"))]
     items = [item(r["check"]) for r in inv]
     want = {"lam_fold": ("audited", "BAD"), "c_ok": ("audited", "OK"), "c_watch": ("audited", "WATCH"), "c_bad": ("audited", "BAD"), "f64_dinf_exact": ("audited", "OK"),
             "s_ok": ("audited", "OK"), "s_notrun": ("not run", "NOT RUN"), "published_gamma": ("transcription", "TRANSCRIPTION"),
-            "c_nofp": ("audited, no float64 call", "OK"), "c_tol": ("tolerance", ""), "c_tolbad": ("tolerance", "")}
+            "c_nofp": ("audited, no float64 call", "OK"), "c_tol": ("tolerance", ""), "c_tolbad": ("tolerance", ""),
+            "s_staged": ("audited", "OK"), "s_staged_ok": ("audited", "OK")}
+    want_cov = {"s_ok": ("complete", ""), "s_notrun": ("check only", ""), "s_staged": ("partial", "norm"), "s_staged_ok": ("complete", "")}
     with tempfile.TemporaryDirectory() as d:
         runs = os.path.join(d, "runs")
         os.mkdir(runs)
-        open(os.path.join(runs, "specs.txt"), "w").write("ran|.|60|hp/ran.py|\n")
+        # two producers that run in stages (fit, norm, table): in `staged` the run of `norm` saw no call (it took its work from a stored file) and a
+        # full run of it saw 3; in `staged_ok` every stage saw its calls and `table`, which has none in a full run, saw none
+        stage_runs = [("staged_fit", "hp/staged.py", "fit --x", 4), ("staged_norm", "hp/staged.py", "norm --x", 0), ("staged_table", "hp/staged.py", "table", 0),
+                      ("ok_fit", "hp/staged_ok.py", "fit --x", 4), ("ok_norm", "hp/staged_ok.py", "norm --x", 3), ("ok_table", "hp/staged_ok.py", "table", 0)]
+        open(os.path.join(runs, "specs.txt"), "w").write("ran|.|60|hp/ran.py|\n" + "".join(f"{n}|.|60|{sc}|{a}\n" for n, sc, a, _ in stage_runs))
         json.dump(dict(sites=[site("np.exp", "r.py:1", "main", 1e-14)], skipped=[]), open(os.path.join(runs, "ran.json"), "w"))
-        for ext, v in (("exit", "0"), ("time", "1"), ("err", "")):
-            open(os.path.join(runs, "ran." + ext), "w").write(v)
-        for n, o in (("items", items), ("inv", inv), ("pilot", pilot), ("notrun", {"hp/missing.py": "over 30 min"})):
+        for n, sc, a, calls in stage_runs:
+            st = site("np.polyfit", "s.py:1", "main", 1e-14)
+            st.update(calls=calls, audited=calls)
+            json.dump(dict(sites=[st] if calls else [], skipped=[]), open(os.path.join(runs, n + ".json"), "w"))
+        for n in ["ran"] + [x[0] for x in stage_runs]:
+            for ext, v in (("exit", "0"), ("time", "1"), ("err", "")):
+                open(os.path.join(runs, n + "." + ext), "w").write(v)
+        stage_reg = {sc: dict(stages={"fit": dict(calls=4), "norm": dict(calls=3), "table": dict(calls=0)}) for sc in ("hp/staged.py", "hp/staged_ok.py")}
+        for n, o in (("items", items), ("inv", inv), ("pilot", pilot), ("notrun", {"hp/missing.py": "over 30 min"}), ("float64_audit_stages", stage_reg)):
             json.dump(o, open(os.path.join(d, n + ".json"), "w"))
         out, sc = os.path.join(d, "t.csv"), os.path.join(d, "s.csv")
         cmd = [sys.executable, os.path.abspath(__file__)] + ([f"--mutate={MUTATE}"] if MUTATE else []) + [os.path.join(d, n + ".json") for n in ("items", "inv")] + [
@@ -138,12 +156,15 @@ def selftest():
             ok &= x["tol_verdict"] == "BAD"
         if c == "f64_dinf_exact":
             ok &= "f64_route" in x["note"] or MUTATE is not None
+        if c in want_cov:
+            ok &= (x["coverage"], x["stages_no_calls"]) == want_cov[c]
         if c == "lam_fold":
             ok &= x["resolved"].startswith("#1181")
         else:
             ok &= x["resolved"] == ""
         bad += not ok
-        print(f"  {c:16s} status {x['status']!r}, verdict {x['verdict']!r}, tol {x['tol_verdict']!r}: {'ok' if ok else 'WRONG, expected ' + repr((st, vd))}")
+        print(f"  {c:16s} status {x['status']!r}, verdict {x['verdict']!r}, tol {x['tol_verdict']!r}, coverage {x['coverage']!r} {x['stages_no_calls']!r}: "
+              f"{'ok' if ok else 'WRONG, expected ' + repr((st, vd) + (want_cov.get(c, ()),))}")
     print("selftest:", "PASS" if not bad else f"FAIL ({bad} rows)")
     return 1 if bad else 0
 
@@ -164,6 +185,10 @@ NOT_RUN = json.load(open(notrun_p, encoding='utf-8'))          # script -> reaso
 TRANSCRIPTION = {'published_gamma', 'published_matter', 'rt_delta_d4', 'lowD_limits'}   # t5: marked transcription, no float64 row
 if MUTATE == "transcription":
     TRANSCRIPTION = set()
+STAGES = {}                      # producer script -> {stage: calls a full run of the stage saw}: float64_audit_stages.json (#1185)
+_sp = STAGES_PATH or os.path.join(os.path.dirname(os.path.abspath(inv_p)), 'float64_audit_stages.json')
+if os.path.exists(_sp) and MUTATE != "stages":
+    STAGES = {k: {st: v['calls'] for st, v in e['stages'].items()} for k, e in json.load(open(_sp, encoding='utf-8')).items() if not k.startswith('_')}
 
 specs = {}
 for line in open(os.path.join(rundir, 'specs.txt'), encoding='utf-8'):
@@ -253,17 +278,24 @@ for c, r in inv.items():
     needed = [p for p in r['producers'].split(';') if p] if r['kind'] == 'S' else []
     missing = []
     ran_names = []
+    gaps = []
     for p in needed:
         good = [x for x in runs.values() if x['script'] == p and x['valid']]
         if not good:
             bad = [x for x in runs.values() if x['script'] == p]
             missing.append((p, '; '.join(sorted({x['why'] for x in bad if x['why']})) or NOT_RUN.get(p, 'no run')))
             continue
+        if STAGES.get(p):                # the calls each stage's run saw against those of a full run of the stage
+            seen = {}
+            for x in good:
+                st = (x['args'].split() or [''])[0]
+                seen[st] = seen.get(st, 0) + fa.run_calls(x['json']['sites'])
+            gaps += [(os.path.basename(p) + ':' if len(needed) > 1 else '') + st for st in fa.stage_coverage(seen, STAGES[p])[1]]
         for x in good:
             a = agg(x['json']['sites'])
             ev.append(dict(source=f"producer {p} ({x['name']})", err=a[0], err_result=a[1], cond=a[2], func=a[3], where=a[4], calls=a[5], extras=a[6], tol=tolrows(x['json']['sites']), runs=[x['name']]))
             ran_names.append(x['name'])
-    per_check[c] = dict(ev=ev, missing=[] if MUTATE == "notrun" else missing, needed=needed, ran=ran_names)
+    per_check[c] = dict(ev=ev, missing=[] if MUTATE == "notrun" else missing, needed=needed, ran=ran_names, gaps=gaps)
 
 out_rows = []
 for it in items:
@@ -271,8 +303,8 @@ for it in items:
     r = inv[c]
     pc = per_check[c]
     q, unit = it['quoted'], it['unit']
-    cov = 'complete' if not pc['missing'] else ('partial' if pc['ran'] or pc['ev'] else 'check only')
-    row = dict(check=c, label=it['label'], quoted=q, unit=unit, kind=r['kind'], producers=r['producers'], coverage=cov, status='', runs=';'.join(sorted({n for e in pc['ev'] for n in e['runs']})),
+    cov = 'complete' if not (pc['missing'] or pc['gaps']) else ('partial' if pc['ran'] or pc['ev'] else 'check only')
+    row = dict(check=c, label=it['label'], quoted=q, unit=unit, kind=r['kind'], producers=r['producers'], coverage=cov, stages_no_calls=';'.join(pc['gaps']), status='', runs=';'.join(sorted({n for e in pc['ev'] for n in e['runs']})),
                err='', err_result='', cond='', func='', where='', calls_audited='', margin='', verdict='', margin_result='', verdict_result='', err_fitted='', err_first='', err_last='', site_err_median='', site_err_p90='', site_err_last='', site_calls='',
                tol_rel='', tol_abs='', tol_func='', tol_margin='', tol_verdict='', note='', resolved=RESOLVED.get(c, ''))
     if c in TRANSCRIPTION:
@@ -307,6 +339,8 @@ for it in items:
             row.update(status='arithmetic', verdict='NO FLOAT64 ROW')
         else:
             row.update(status='not run', verdict='NOT RUN')
+    if pc['gaps']:
+        row['note'] = (row['note'] + '; ' if row['note'] else '') + 'stages with no audited call, though a full run of each has some: ' + ', '.join(pc['gaps'])
     if pc['missing']:
         row['note'] = (row['note'] + '; ' if row['note'] else '') + 'producer not run: ' + '; '.join(f"{p} ({why})" for p, why in pc['missing'])[:600]
     if EXCLUDE.get(c):

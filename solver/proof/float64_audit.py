@@ -19,6 +19,11 @@ THE BAR (written before any run of the audit on a repository script; #1175 step 
 A number whose path has no audited call has no float64 row (a number that is a published number copied by hand is marked transcription).
 The bar is applied by `verdict()` below, and the table of step 4 uses that function and no other rule. It is not moved to make a number pass.
 
+COVERAGE OF STAGES (#1185). A producer that runs in stages (planted_k22.py converge, plants, ..., combine) takes the work of a stage from a stored file
+when the file is there, and then the stage's run sees none of that stage's calls. `stage_coverage()` below compares the calls each stage's run saw with
+those of a full run of the stage (data/float64_audit_stages.json, made with the stored work removed in a scratch copy; float64_audit_stages.py): a
+stage with calls in the full run and none in the run is named, and the table's coverage of every check that reads the producer is `partial`.
+
 WHAT IS AUDITED. Each call of an instrumented routine is repeated in a reference, and one line records the call site, the shape, the condition
 number where it is defined and the float64 error of the call on its own inputs:
 
@@ -61,6 +66,19 @@ def margin(unit, value, err):
 def verdict(m):
     """OK, WATCH or BAD by the bar above"""
     return "OK" if m >= BAR_OK else "WATCH" if m >= BAR_WATCH else "BAD"
+
+
+def run_calls(sites):
+    """the calls of one run that the audit saw: the audited calls of the instrumented routines, and the calls of the tolerance rows"""
+    return sum(s["calls"] if s.get("tol") is not None else s["audited"] for s in sites)
+
+
+def stage_coverage(seen, full):
+    """(coverage, gaps) of a producer that runs in stages. seen: {stage: calls the run of that stage saw}; full: {stage: calls a full run of it saw, with
+    the stored work removed}. A stage that has calls in the full run and saw none (its work came from a stored file, or it was not run) is a gap:
+    the coverage is `partial` and the gaps are named. A stage with no calls in the full run (a table of a stored file) is not one."""
+    gaps = sorted(st for st, n in full.items() if n > 0 and not seen.get(st, 0))
+    return ("partial" if gaps else "complete"), gaps
 
 import ast
 import functools
@@ -1807,7 +1825,32 @@ def selftest(mutate=None):
           t is not None and t["tol_rel"] == 1.49012e-08 and not t["explicit"] and tolrows.get("scipy.optimize.minimize", {}).get("tol_rel") == 1e-6
           and tolrows.get("scipy.integrate.odeint", {}).get("tol_rel") == 1.49012e-08)
     check("the calls the audit does not take are counted, with the reason", sum(SKIPPED.values()) >= 0)
-    print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate else ""))
+    # stages (#1185): a producer run once per stage; a stage that took its work from a stored file saw none of its calls. --mutate=stage hides the calls of
+    # the stage `fit` (its source is not run under the audit, as when the stage reads its result from a file), and the coverage must stop being complete
+    stage_src = {"fit": "import numpy as np\nnp.polyfit([0.99, 1.0, 1.01], [1.0, 2.0, 4.5], 2)\n",
+                 "norm": "import numpy as np\nnp.linalg.norm(np.arange(5.0))\n", "table": "x = 1  # a table printed from a stored file\n"}
+
+    def stage_seen(stage, hide=False):
+        reset()
+        ENABLED.clear()
+        ENABLED.update(set(FAMILIES) - ({mutate} if mutate else set()))
+        install()
+        try:
+            if not hide:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    exec(compile(stage_src[stage], f"stage_{stage}.py", "exec"), {})
+        finally:
+            restore()
+        return run_calls(SITES.values())
+    full = {st: stage_seen(st) for st in stage_src}
+    seen = {st: stage_seen(st, hide=(mutate == "stage" and st == "fit")) for st in stage_src}
+    check("planted stages: `fit` and `norm` have audited calls in a full run and `table` has none", full["fit"] >= 1 and full["norm"] >= 1 and full["table"] == 0, f"{full}")
+    cov, gaps = stage_coverage(seen, full)
+    check("planted stages: every stage with calls in a full run saw them, so the coverage is complete and no stage is named", cov == "complete" and not gaps, f"{cov} {gaps}")
+    cov, gaps = stage_coverage(dict(full, fit=0), full)
+    check("planted stages: `fit` saw no call although a full run has some: the coverage is partial and names `fit` and not `table`", cov == "partial" and gaps == ["fit"], f"{cov} {gaps}")
+    print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate in FAMILIES else f" (control: --mutate={mutate} hides one stage's calls)" if mutate else ""))
     return 0 if ok else 1
 
 
@@ -1816,8 +1859,8 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == "--selftest" or (args and args[0].startswith("--mutate") and "--selftest" in args):
         mut = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), None)
-        if mut and mut not in FAMILIES:
-            print(f"--mutate={mut}: one of {', '.join(FAMILIES)}")
+        if mut and mut not in FAMILIES + ("stage",):
+            print(f"--mutate={mut}: one of {', '.join(FAMILIES + ('stage',))}")
             return 2
         rc = selftest(mut)
         sys.stderr.write(LOG.getvalue()) if os.environ.get("F64_VERBOSE") else None
