@@ -1,6 +1,6 @@
 {
  "solver/inner_amp/planted_k19.py": {
-  "note": "made 2026-12-05 on the sprite (chain3.sh) on main fc8af861 with the fits of the K 20 and 22 paths through la (the tree of #1185 before the two shared sites): each stage of planted_k19.py --nodes scan41J1250 run with the stored work of that stage removed in a scratch copy of the data; plants: 3 of the 51 records recomputed (C-EXP, P-ARC wt=1.0000, REFIT P-ARC wt=1.0000); real: the 3 N0 scan41J1250 records, and the stage exits 1 on this machine (its two checks K = 17, 18 agree with N0 scan37J1000 within 3 rms report ratio inf at arg4: a last-bit difference against a zero noise rms), the run is whole; ring: the C18-* completions (the BP calibration sums C13-C17 kept from the store)",
+  "note": "made 2026-12-05 on the sprite (chain3.sh) on main fc8af861 with the fits of the K 20 and 22 paths through la (the tree of #1185 before the two shared sites): each stage of planted_k19.py --nodes scan41J1250 run with the stored work of that stage removed in a scratch copy of the data; plants: 3 of the 51 records recomputed (C-EXP, P-ARC wt=1.0000, REFIT P-ARC wt=1.0000); real: the 3 N0 scan41J1250 records, and the stage exited 1 on the sprite (its two checks K = 17, 18 reported ratio inf at arg4: a last-bit difference against a zero noise rms; planted_k19.py differences a recomputed record against a control of its own machine since #1191, and the stage exits 0), the run is whole; ring: the C18-* completions (the BP calibration sums C13-C17 kept from the store)",
   "stages": {
    "calib": {
     "calls": 0,

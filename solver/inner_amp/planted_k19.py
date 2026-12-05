@@ -47,6 +47,11 @@ J 1500 pilot difference at wf 1.00 (scan41J1500/), (a''); the real record is "N0
 (2026-10-31): the K = 17, 18 estimates of "N0 scan41J1250" agree with "N0 scan37J1000"'s within 3 rms of the plateau-error
 noise reference (the 960-bit sigma_0..18 with Gaussian noise of their own sigma_err, 20 seeds, planted_noise_k19.jsonl,
 the unperturbed data as the control); --mutate=real scales sigma_18 at wf 1.00 of the node data by 1 + 1e-9 and must fire.
+The difference is taken against the control of the machine that made the record (#1191), not against the stored
+"N0 scan37J1000" record: the estimators whose noise rms is 0 (arg4, arg5) differ from it by float64 rounding when the
+machines differ, which no multiple of 0 covers. A stage that makes the record again runs the control again too; one that
+reads the stored record reads the stored control. The stored "N0 scan37J1000" is held to the control by the 1e-9
+reproduction check; --mutate=stored shifts one of its estimators by 1e-8 and must fire that check.
 """
 import argparse
 import json
@@ -508,6 +513,25 @@ def noise_reference(scratch):
     return recs
 
 
+def control_record(scratch):
+    """the control of noise_reference run again here, into a scratch file: the new record and its reference come from one
+    machine, so that the float64 offsets between machines cancel in their difference (#1191)"""
+    real = load_real(SCAN19, "*_p960.json")
+    base = {wf: list(real[wf][0][:19]) for wf in PP.NODES}
+    out, ks, done = R.OUT, R.KS, set(R.DONE)
+    R.OUT, R.KS = os.path.join(scratch, "control_records.jsonl"), (17, 18)
+    if os.path.exists(R.OUT):
+        os.remove(R.OUT)
+    R.DONE.clear()
+    try:
+        R.run_plant("N0 scan39J1000 sigma_0..18", "N0 control", base, None, scratch)
+        return R.records()[0]
+    finally:
+        R.OUT, R.KS = out, ks
+        R.DONE.clear()
+        R.DONE.update(done)
+
+
 def stage_real(scratch, mutate=None):
     use19()
     real = load_real19()
@@ -519,8 +543,11 @@ def stage_real(scratch, mutate=None):
         if os.path.exists(R.OUT):
             os.remove(R.OUT)
         R.DONE.clear()
-    elif mutate:
-        raise SystemExit(f"unknown mutation {mutate} (real stage: real)")
+    elif mutate and mutate != "stored":
+        raise SystemExit(f"unknown mutation {mutate} (real stage: real|stored)")
+    elif mutate == "stored" and not NODES:
+        raise SystemExit("--mutate=stored needs --nodes")
+    here = REAL19 not in R.DONE               # the record is made on this machine, so its reference must be
     R.run_plant(REAL19, "N0", {wf: real[wf][0] for wf in PP.NODES}, None, scratch)
     flip = {wf: list(real[wf][0]) for wf in PP.NODES}
     flip[1.0][19] = -flip[1.0][19]
@@ -529,11 +556,13 @@ def stage_real(scratch, mutate=None):
     sc[1.0][19] = sc[1.0][19] * (1 + mp.mpf("1e-3"))
     R.run_plant(f"{REAL19} X2 scale sigma_19", "N0 mutation", sc, None, scratch)
     old, new = k18_records(), {r["name"]: r for r in R.records()}
+    if mutate == "stored":                    # the cross-machine reproduction check must see a shifted stored record
+        old[REAL18]["est"]["18"]["arg"]["4"] += 1e-8
     rec = new[REAL19]
     noise = {}
     if NODES:                                 # the third amendment: agreement within 3 rms of the plateau-error noise
         ref = noise_reference(scratch)
-        ctl = ref["N0 scan39J1000 sigma_0..18"]
+        ctl = control_record(scratch) if here else ref["N0 scan39J1000 sigma_0..18"]
         for K in (17, 18):
             d, k = K14.max_diff(K14.est_vector(ctl, K), K14.est_vector(old[REAL18], K))
             check(d <= REPRO_TOL, f"K = {K}: control, the 960-bit sigma_0..18 through the harness reproduce N0 scan37J1000 "
@@ -545,15 +574,15 @@ def stage_real(scratch, mutate=None):
                 if None in (vn[key], vo.get(key), vc.get(key)) or any(v is None for v in vals):
                     continue
                 rms = float(np.sqrt(np.mean([(v - vc[key]) ** 2 for v in vals])))
-                obs = abs(vn[key] - vo[key])
+                obs = abs(vn[key] - vc[key])
                 ratio = obs / rms if rms else (0.0 if obs == 0 else float("inf"))
                 rows[key] = {"observed": obs, "noise_rms": rms, "ratio": ratio}
                 if ratio > worst[0]:
                     worst = (ratio, key)
             big = max(rows.items(), key=lambda kv: kv[1]["observed"])
             noise[str(K)] = {"rows": rows, "worst_ratio": worst, "largest_difference": [big[0], big[1]["observed"]]}
-            check(worst[0] <= 3, f"K = {K}: the {REAL19[3:]} estimates agree with N0 scan37J1000's within 3 rms of the "
-                                 f"plateau-error noise ({NOISE_SEEDS} seeds): largest ratio {worst[0]:.2f} ({worst[1]}); "
+            check(worst[0] <= 3, f"K = {K}: the {REAL19[3:]} estimates agree with the control (N0 scan37J1000's data) "
+                                 f"within 3 rms of the plateau-error noise ({NOISE_SEEDS} seeds): largest ratio {worst[0]:.2f} ({worst[1]}); "
                                  f"largest difference {big[1]['observed']:.1e} ({big[0]}, noise rms {big[1]['noise_rms']:.1e})")
     else:
         for K in (17, 18):
