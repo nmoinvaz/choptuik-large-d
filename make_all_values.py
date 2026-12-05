@@ -21,9 +21,12 @@ import math
 import os
 import sys
 
-from mpmath import mp, mpf
+from mpmath import mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "hp"))
+import dd_parts  # noqa: E402
+
 COLS = ["quantity", "model", "D", "params", "value", "lo", "hi", "err", "err_kind", "status", "method", "source"]
 
 
@@ -42,8 +45,7 @@ def num(x):
 def delta_l0():
     mp.dps = 80
     for r in rd("hp/data/delta_all.csv"):
-        parts = [r.get(f"Delta_q{i}", "") for i in range(4)]
-        s = sum((mpf(p) for p in parts if p not in ("", None)), mpf(0))
+        s = dd_parts.total(r)      # the parts are repr() of f64: read the doubles (hp/dd_parts.py)
         err = num(r.get("err"))
         dig = 17 if not err else max(17, min(70, int(-math.log10(err)) + 4))
         yield dict(quantity="Delta", model="l0 scalar field", D=r["D"], params="", value=mp.nstr(s, dig),
