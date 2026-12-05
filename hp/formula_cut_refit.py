@@ -120,6 +120,9 @@ def basis(rows, ns, K, bits):
     return out
 
 
+RAD_MAX = 1e-30                                 # largest radius of a coefficient whose midpoint is used (they are written to 50 digits)
+
+
 class System:
     """the weighted normal equations of the rows `use` on the first K + 1 columns of T (the rows' basis), at `bits`. N is formed once;
     solve(y) takes any right-hand side (the rows' own values by default), so noise-free and noisy plants share the matrix"""
@@ -139,11 +142,16 @@ class System:
         g = self.W * b
         gm = arb_mat([[arb(g[i, 0].mid())] for i in range(self.K + 1)])
         self.certified = True
+        rad = lambda m: max(float(m[i, 0].rad()) for i in range(self.K + 1))  # noqa: E731
         try:
             c = self.N.solve(gm)
+            if rad(c) > RAD_MAX:                # flint's default picks lu at some precisions (512 bits), whose ball loses every digit
+                c = self.N.solve(gm, algorithm="precond")
         except ZeroDivisionError:               # the ball LU cannot certify at these bits: the midpoints of the plain LU, checked against 1024
             self.certified = False
             c = self.N.solve(gm, algorithm="approx")
+        if self.certified and rad(c) > RAD_MAX:
+            raise ValueError(f"the ball solve at {self.bits} bits has radius {rad(c):.3g} > {RAD_MAX:g}; its midpoint is no fit")
         return [arb(c[i, 0].mid()) for i in range(self.K + 1)]
 
     def value(self, c, i):
