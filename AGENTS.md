@@ -38,16 +38,18 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   and a release first, then the version here is bumped, and the bit-identity checks are rerun
   (`highm_check.py ref` and `scaled`, against a build of the previous version on the same machine; a build on a new
   machine is checked against the stored reference files of the raw-data repository: `ref
-  --compare=<I1169-dh170/resample/ref_resample_exact.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
+  --compare=<I1169-dh370/ref_md690/ref_md690.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
   --compare=<T81/scaled_main.json>`, `lu --inputs=<I1169-dh170/jets_md680/jets_md680.json>
   --compare=<I1169-dh170/lu/lu_md680.json>` (its control `--mutate=norefine --Ms=32` must fail) and `jets
   --compare=<I1169-dh170/jets_md680/jets_md680.json>` (made with multidouble 6.8.0; the qd jets of 6.8.0 differ from
   `anm-mac/jets_inputs/jets_inputs.json`, made with 6.4.0, in 8 of its 28 hashes, and its README sizes the change; its
-  control `--mutate=kappa` must fail). `resample_z` resamples in exact integer arithmetic (#1179), so every M starts
-  from the same bits on every platform; `--resample=numpy` restores numpy's FFT path, whose rounding differs between
-  platforms, and is the control (notes/HIGH_M.md 9.5). Files made before #1179 hold numpy's bits wherever a state was
-  resampled: compare `T81/ref_main.json` and `T45-win/scratch/t45/diag/ref_new.json` only at M 48, 64 and 80, and the
-  jets and LU files run on the plans and inputs stored with them. hp's Python driver takes its double-double
+  control `--mutate=kappa` must fail). hp's planner (`model::plan_path`) takes its step roots from multidouble's
+  `DD::powr` (6.9.0), with no libm call, and `resample_z` resamples in exact integer arithmetic (#1179), so every M
+  starts from the same bits and has the same plan on every platform; `--resample=numpy` restores numpy's FFT path, whose
+  rounding differs between platforms, and is the control (notes/HIGH_M.md 9.5). `ref_md690.json` is the reference of
+  that plan. `ref_resample_exact.json`, `T81/ref_main.json` and `T45-win/scratch/t45/diag/ref_new.json` hold the plans
+  of libm's `pow` and differ from it in the `segs` hash at every M (122 of 192 outputs; 48 of 72 at M 48, 64 and 80).
+  The jets and LU files run on the plans and inputs stored with them. hp's Python driver takes its double-double
   helpers (`dd_add`, `dd_scale`, `dd_axpy`, ...) from multidouble's Python package, which `hp/build.sh` installs from
   the repository at the commit `hp/pyproject.toml` names (it builds with maturin, so it needs Rust and access to
   GitHub); `hpkernel.dd_op` and `dd_solve` are now that package's. Memory: the release build of hp (fat LTO, one codegen
