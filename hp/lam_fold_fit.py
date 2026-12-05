@@ -7,6 +7,8 @@
                                                                    259.9033 + 0.5, and must exit 1
     cd hp && python3 lam_fold_fit.py real [--json=OUT]             the chain's states, with the verdict rule below
                                                                    (hp/data/lam_fold.json is its output)
+                                                                   --mutate=noscale leaves the search's columns unscaled
+                                                                   (the float64 audit must then rate lin's lstsq BAD)
 
 RAWDIR is a clone of the raw-data repository (I603-win2/ at 1a3c1d04 or later), read for p_min only (the smallest LU
 pivot of each state, frontier_audit.record_info), which sets the 1/p_min plant's rate and size.
@@ -17,9 +19,9 @@ c0 = 1 fits, a spread over fit choices, used as each state's weight. The states'
 (notes/LARGE_D_WALL.md, #807), far below sigma.
 
 The forms, each fitted by weighted least squares (residuals in units of sigma), the linear coefficients solved for
-each value of the nonlinear ones, which a grid and Nelder-Mead minimise (the search solves them in float64; each form's
-quoted fit, its r and coefficients, is solved once more at the optimum in double-double with la.lstsq, which needs
-requirements-dd.txt):
+each value of the nonlinear ones, which a grid and Nelder-Mead minimise (the search solves them in float64 on columns
+scaled by powers of two; each form's quoted fit, its r and coefficients, is solved once more at the optimum in
+double-double with la.lstsq, which needs requirements-dd.txt):
   S       sum_{k=0}^{3} a_k u^k, u = sqrt(D* - D), D* free above the window's top: a square root at a fold, with a
           regular part of degree 1 in D* - D
   W       Re[A e^{kappa (D - 250)}], A complex, kappa = beta + i omega free: #805's entire 1/p_min term
@@ -77,6 +79,7 @@ SEED = 815
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:] if a.startswith("--"))
 pos = [a for a in sys.argv[2:] if not a.startswith("--")]
 DREF = DSTAR + (0.5 if args.get("mutate") == "dstar" else 0.0)     # the fold the rule judges D*_C against
+NOSCALE = args.get("mutate") == "noscale"
 
 
 def data():
@@ -103,16 +106,20 @@ def data():
 
 
 def lin(cols, y, sig, final=False):
-    """(coefficients, residuals in units of sigma) of the linear part at fixed nonlinear parameters. The search calls it in
-    float64: it only ranks parameter values, and where the columns differ in scale by many orders or are nearly dependent
-    (cond up to 1e28) it is wrong by order one. final=True is each form's quoted fit, la.lstsq in double-double
-    (IllConditioned past cond 8e23)"""
-    A = np.vstack(cols).T
+    """(coefficients, residuals in units of sigma) of the linear part at fixed nonlinear parameters. The columns differ in
+    scale by up to 1e21 (and by 1e150 where the search tries a wild beta), which put cond at up to 5e27 and made the
+    search's float64 solve wrong by order one; each column is scaled by the power of two nearest its largest entry, an
+    exact change of units that leaves only the matrix's own conditioning. The search calls it with final=False in
+    float64 and takes the residuals only, to rank parameter values. final=True is each form's quoted fit, la.lstsq
+    in double-double (IllConditioned past cond 8e23 of the scaled matrix)"""
+    M = np.vstack(cols).T / sig[:, None]
+    e = np.clip(np.frexp(np.abs(M).max(axis=0))[1], -1000, 1000) * (not NOSCALE)       # exp(b x) at a wild b leaves 1e-310
+    Ms = np.ldexp(M, -e)
     if final:
-        r = la.lstsq(A / sig[:, None], y / sig, cov=False)
-        return r.x, r.resid
-    c, *_ = np.linalg.lstsq(A / sig[:, None], y / sig, rcond=None)
-    return c, (y - A @ c) / sig
+        r = la.lstsq(Ms, y / sig, cov=False)
+        return np.ldexp(r.x, -e), r.resid
+    x = np.linalg.lstsq(Ms, y / sig, rcond=None)[0]
+    return None, y / sig - Ms @ x                                  # a wild beta's coefficient overflows float64
 
 
 def wcols(D, b, w):
