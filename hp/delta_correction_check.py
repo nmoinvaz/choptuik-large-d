@@ -18,9 +18,9 @@ against the exact -y.F (fractions.Fraction of the double-double inputs), L = 140
   Controls, each of which must fail that bound: the f64 dot product used before (f64_correction) in case b, and the
   exact value times (1 + 2^-49) in case a. Exit 1 otherwise.
 States (a measurement, no pass/fail): at each saved state (default: those of the run's rows in --csv, every
---every-th; the solver as qdh_delta_check.py's: the state's kt, kc, ks, kfreeze 13, the Taylor plan at tol_step 1e-32
-and hmax 0.05), F and the LU from Solver.newton at the state; delta_correction, the f64 dot product, their difference,
-sum |y_i F_i| and the row's dDelta_est in the csv.
+--every-th; the solver as qdh_delta_check.py's (at the tag archive/claude-qd-mac-on-main): the state's kt, kc, ks,
+kfreeze 13, the Taylor plan at tol_step 1e-32 and hmax 0.05), F and the LU from Solver.newton at the state;
+delta_correction, the f64 dot product, their difference, sum |y_i F_i| and the row's dDelta_est in the csv.
 """
 import csv
 import glob
