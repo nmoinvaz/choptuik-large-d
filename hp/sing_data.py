@@ -5,7 +5,8 @@
 
 Sources and sigma (each an estimate, not a bound):
   ladder     full form-S records (ladder_fit.full_points, sigma err_sum), D 250-8000
-  qd         delta_all.csv kind qd (D 67.7-73, quad-double full system; err the kernel gap 2.4e-23, which omits M)
+  qd         delta_all.csv kind qd (D 67.7-73, quad-double full system; err the kernel gap with the cut or the c21 and route
+             terms, 2.8e-23 to 1e-15), selected by the kind column and not by err_kind, which is relabelled
   dd         delta_all.csv kind dd, err_kind check (D 8.25-67.8; err the size of the resolution checks near D)
   chain_fit  delta_all.csv kind chain_fit, err_kind fits d10 / fits d6 and their interp rows (D 74-245.6)
 Left out: dd rows with err_kind dM (D < 8.25, M-limited), pinned rows (single-pin dd, gaps to 1e-14), chain_fit weak
@@ -31,10 +32,10 @@ mp.mp.dps = 60
 pts = []
 for D, v in LF.full_points(folders).items():
     pts.append(dict(D=v[4], kind="ladder", Delta=mp.nstr(v[0], 40), sigma=v[1], src=v[2]))
-KEEP = {("qd", "kernel"), ("dd", "check"), ("chain_fit", "fits d10"), ("chain_fit", "fits d6"),
+KEEP = {("dd", "check"), ("chain_fit", "fits d10"), ("chain_fit", "fits d6"),
         ("chain_fit", "fits d10 interp"), ("chain_fit", "fits d6 interp")}
 for r in csv.DictReader(open(args.get("csv", os.path.join(HERE, "data", "delta_all.csv")))):
-    if (r["kind"], r["err_kind"]) not in KEEP:
+    if r["kind"] != "qd" and (r["kind"], r["err_kind"]) not in KEEP:
         continue
     v = mp.fsum(dd_parts.part(r["Delta_q%d" % i]) for i in range(4) if r["Delta_q%d" % i])
     pts.append(dict(D=r["D"], kind=r["kind"], Delta=mp.nstr(v, 40), sigma=float(r["err"]), src=r["source"]))
