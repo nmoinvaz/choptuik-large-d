@@ -182,7 +182,8 @@ def sizes_panel(svg, x, y, w, h, xaxis=(3, 220, "log")):
     shape = {"dd": SHAPES[0], "qd": SHAPES[1], "pinned": SHAPES[2], "chain_fit": SHAPES[3]}
     best = {}
     for r in rows:
-        if r["err"] and float(r["err"]) > 0:
+        # direct and series rows start at D 250, past this panel's axis
+        if r["err"] and float(r["err"]) > 0 and float(r["D"]) <= xaxis[1]:
             b = (r["kind"], int(60 * math.log(float(r["D"]) / 3) / math.log(220 / 3)))
             if b not in best or float(r["err"]) > float(best[b]["err"]):
                 best[b] = r
