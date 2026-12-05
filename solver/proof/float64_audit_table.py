@@ -82,7 +82,10 @@ EXCLUDE = {"f64_dinf_exact": {"f64_route": "the float64 route is the control who
 if MUTATE == "exclude":
     EXCLUDE = {}
 RESOLVED = {"lam_fold": "#1181 (main 870dd2e0): the quoted fits are la.lstsq in double-double at the optimum, and the float64 search moves no "
-                        "quoted digit in 10 variants (all 34 rows hold)"}
+                        "quoted digit in 10 variants (all 34 rows hold). The search scales its columns by powers of two (I1185b-dh370): the real "
+                        "run's worst call has err 1.1e-8 at cond 3.1e8, so the 5 rows of C's D*, which read that run alone, hold by a margin of 36 or "
+                        "more. The planted run's worst call, err 8.1e-5 at cond 2.2e13 at a Nelder-Mead trial point, is pooled with them and keeps "
+                        "them BAD"}
 if MUTATE == "resolved":
     RESOLVED = {}
 
