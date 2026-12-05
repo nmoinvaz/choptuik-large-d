@@ -115,7 +115,7 @@ the value is double-double), for exact use. The kinds, in order of precedence wh
           full-system states (--held_fit, notes/HELD_HARMONICS.md), its backbone traced from its highest-D state back
           through each run's start state to T81's quad-double state at 73.0. err as for chain, or, where a run with
           the harmonics held on a fit of another degree (T140: 6 and 10, against chain_fit's 8) differs by more, the
-          largest such difference, a spread over the fit's degree, not a bound. Each fit's difference is taken where
+          largest such difference to one other run (at most two values, so not a spread), not a bound. Each fit's difference is taken where
           one of its runs reached the same D, or else interpolated from the six states of that fit's chain nearest D
           by the polynomial of degree 5 in 1/(D - 2) (Lagrange, mpmath), when they bracket D. That happens from D 191.5
           on, where the degree-6 chain stepped at integer D and the degree-10 chain at half-integer D, and at the
@@ -165,9 +165,9 @@ the value is double-double), for exact use. The kinds, in order of precedence wh
           only.
   series  track C's 1/n series (#801, #804; hp/track_c.py, notes/LARGE_D_WALL.md "Track C") at D 250 to 400, from
           data/delta_series.csv (track_c.py csv): the median of the accepted fits to the dd, qd and chain_fit rows up
-          to D 245.64, in two parts. err is E = max(h, s): err_kind "series fits" where h, half the accepted fits'
+          to D 245.64, in two parts. err is E = Fc max(h, s), Fc = 1 (track_c.py's default, not in the table): err_kind "series fits" where h, half the accepted fits'
           range, is the larger, "series data" where s, the central fit's propagated data error, is. A spread over fit
-          choices calibrated on planted functions, not a bound, and conditional on Delta being analytic in 1/n below
+          choices calibrated on planted functions (Fc = 1 from the planted rational function P0 alone: the planted fold is missed by 0.8 to 2.6 E, and exponentially small terms leave no usable value at D 300 to 400), not a bound, and conditional on Delta being analytic in 1/n below
           245 up to exponentially small terms. It has the lowest precedence.
 """
 import bisect
