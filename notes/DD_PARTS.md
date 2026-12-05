@@ -18,7 +18,7 @@ built to be read as one. Neither is the artifact.
 ## The helper and its check
 
 `hp/dd_parts.py`: `part(text)` is the double a part's text names, `total(row, names)` the sum of a row's parts (an empty
-part is 0), `text_total` the old reading, kept for the controls. Seven files use it (`track_c.py`, `track_c_fold.py`,
+part is 0), `text_total` the old reading, kept for the controls. Eight files use it (`make_all_values.py`, `track_c.py`, `track_c_fold.py`,
 `chain_vs_series.py`, `qd_remainder.py`, `form_s.py`, `jump.py`, `check_numbers.py`). `solver/basics/eeg_gap.py` stays
 standalone and converts with `float()` on the line, as `solver/quadform/algfit.py` does.
 
@@ -29,8 +29,8 @@ standalone and converts with `float()` on the line, as `solver/quadform/algfit.p
 | P1 | 40 planted rows of four parts, the first with a first part whose text is 1.8×10⁻¹⁶ from its double; exact sums as fractions | `total()` equals every one exactly |
 | P2 | the same rows read as text | the first row misses by at least 10⁻¹⁷ (the control: the artifact is visible) |
 | P3 | `total()` against the text reading, first row | differ by at least 10⁻¹⁷ |
-| S1 | every tracked `.py` outside the JSON sites | no `mpf` of a `Delta_q*`, `Delta_hi` or `Delta_lo` text |
-| S2 | the eight fixed files | each imports `dd_parts` or converts with `float()` |
+| S1 | every tracked `.py` outside the JSON sites | no `mpf` of a `Delta_q*`, `Delta_hi` or `Delta_lo` text, and no list of the parts' raw text built with `row.get` (`OLD_LIST`) |
+| S2 | the nine fixed files | each imports `dd_parts` or converts with `float()` |
 
 Controls that must exit 1: `--mutate=text` (P1 and P3 fail), `--mutate=source` (an old line added to `track_c.py`: S1
 fails), and `--root=<export of the commit before the fix>` (S1 finds 11 lines in 8 files, S2 finds 8 files). S1 is a
@@ -176,3 +176,19 @@ its own and reports an unavailable one as unavailable.
 
 No README or paper edit. The review regenerated 1 to 3 and the notes' numbers above. The README's two sites take the
 digits of rows 1 to 3, 6 and 8, and `check_numbers.py --selftest` then runs on a machine with `hpkernel`.
+
+## A reader the pattern missed: `make_all_values.py` (#1177)
+
+`make_all_values.py` took the parts through a list (`parts = [r.get(f"Delta_q{i}", "") ...]`) and summed `mpf(p)` of the
+text, so S1's pattern, which wants the subscript inside the `mpf(...)`, did not see it. Every Delta `value` of
+`all_values.csv` carried the text reading's error. It now calls `dd_parts.total`; S1 also matches a list of part text
+built with `row.get`; S2 lists the file among those that must import `dd_parts`.
+
+Control, on the line it replaces: `python3 hp/dd_parts.py check --root=<export of main 9fb024bb>` exits 1 with
+`S1 ... 1 lines: make_all_values.py:45` and `S2 ... missing in ['make_all_values.py']`; the fixed tree passes.
+
+Effect on `all_values.csv` (regenerated; `all_values.csv` is an index, the table's `Delta` column was exact all along):
+2186 of its 2541 Delta values change their printed text and 355 print the same. The change is at most 3.0×10⁻¹⁶ (a dd
+row at D 3.0875, whose value prints to 17 digits), median 3×10⁻¹⁷, more than 10⁻¹⁶ in 74 rows. After the fix every
+Delta value is within half a unit of its last printed digit of the table's `Delta` column; before, 1950 were farther,
+up to 9×10¹¹ units (the high-precision rows, printed to 60 digits and more).

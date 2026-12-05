@@ -11,7 +11,8 @@ Neither needs this.
     python3 dd_parts.py audit [RAW]                                  every site of #1165, what it reads, the size of the text reading
 
 check: (P) planted rows with a known exact sum: total() must equal it exactly and the old reading must miss it by 1e-17
-or more; (S) no tracked .py outside JSON_SITES passes a CSV part's text to mpf, and every file in FIXED imports this
+or more; (S) no tracked .py outside JSON_SITES passes a CSV part's text to mpf (a subscript of a row by the part's name, and its f-string
+forms: OLD) or builds a list of the parts' raw text with row.get (OLD_LIST), and every file in FIXED imports this
 module (INLINE files convert with float() on the line). --mutate=text makes (P) read the text; --mutate=source adds the
 old line to a fixed file's source; each must exit 1. --root=DIR scans another tree, for example an export of the commit
 before the fix.
@@ -51,7 +52,7 @@ def text_total(row, names=QD):
 
 # files that read a part as a double through this module (the 13 files of #1165 that read CSV text)
 FIXED = ["hp/track_c.py", "hp/track_c_fold.py", "hp/chain_vs_series.py", "hp/qd_remainder.py", "hp/form_s.py",
-         "hp/jump.py", "check_numbers.py"]
+         "hp/jump.py", "check_numbers.py", "make_all_values.py"]
 INLINE = ["solver/basics/eeg_gap.py"]       # standalone: converts with float() on the line
 # files that read Delta_hi / Delta_lo from json.loads records, which are doubles (types checked by `audit`)
 JSON_SITES = {
@@ -64,6 +65,8 @@ JSON_SITES = {
     "matter/sigma_ms/tables.py": "run_eta.py records: Delta_hi, Delta_lo are float()",
 }
 OLD = re.compile(r"mpf\(\s*\w+\[\s*f?[\"'](Delta_q(\d|%d|\{)|Delta_hi|Delta_lo)")
+# a list of the parts' raw text built with row.get, which a later mpf(text) reads (make_all_values.py before #1177's fix)
+OLD_LIST = re.compile(r"\[\s*\w+\.get\(\s*f?[\"']Delta_q(\d|%d|\{)")
 SKIP = {".git", "lean", "target", "node_modules", "__pycache__", ".venv", "venv"}
 
 
@@ -91,7 +94,7 @@ def source_hits(root, mutate=None):
         if mutate == "source" and rel == FIXED[0]:
             text += '\nv = mp.mpf(r["Delta_' + 'q0"])\n'      # the old reading, split so that this line does not match
         for n, line in enumerate(text.splitlines(), 1):
-            if OLD.search(line):
+            if OLD.search(line) or OLD_LIST.search(line):
                 hits.append((rel, n, line.strip()))
     for rel, needle in [(f, "dd_parts") for f in FIXED] + [(f, "mpf(float(") for f in INLINE]:
         p = os.path.join(root, rel)
