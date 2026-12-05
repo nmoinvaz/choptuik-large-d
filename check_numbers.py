@@ -4433,8 +4433,7 @@ def held_release():
     """notes/HELD_HARMONICS.md 4.4: the `fits` spread column against the err of hp/data/delta_all.csv at D 74-79, and
     the range quoted for D 80, 100, 150 and 200"""
     import csv
-    err = {float(r["D"]): float(r["err"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv")))
-           if r["kind"] == "chain_fit" and r["err"]}
+    err = {float(r["D"]): float(r["err"]) for r in chain_fit_rows() if r["err"]}      # the chain's own rows, also where a full solve outranks them (D 150, #1220)
     H = "notes/HELD_HARMONICS.md"
     out = []
     for D, q, s in ((74.0, 1.4e-15, "| 1.4e-15 |"), (75.0, 3.9e-15, "| 3.9e-15 |"), (76.0, 7.6e-15, "| 7.6e-15 |"),
