@@ -13,7 +13,7 @@ The steps, in order:
    records of I1176-dh170 (#1176), which export_delta_all.py adds to the err of the qd and pinned rows of D 67.7 to 73.3.
 3c. kf21_rows.py RAWDIR writes data/delta_kf21.csv, the kfreeze 21 polishes of the qd rows of D 68.0 to 70.114552 and
    the polishes of the one-step pinned rows (#1176), which export_delta_all.py takes into the qd and pinned rows.
-4. export_delta_all.py RAWDIR writes data/delta_all.csv and data/delta_fits.csv.
+4. export_delta_all.py RAWDIR writes data/delta_all.csv, its companion data/delta_err_terms.csv (the err_terms columns, #1178) and data/delta_fits.csv.
 4b. track_c.py csv writes data/delta_series.csv, track C's 1/n series fitted on the rows up to D 245.64 (#804), and
    export_delta_all.py RAWDIR runs again, so the table takes its series rows.
 5. export_delta_all.py --verify checks the master table, the series rows and the weak pivot's coverage (#806).
@@ -23,13 +23,13 @@ The steps, in order:
    start and the low-D rows at one M, series for the series rows, weak_pivot, K halved, for the weak pivot's err,
    tau_gamma for the tau-mapped gamma's rows, cut_qd and cut_pinned for the freezing cut in the qd and pinned rows'
    err, kf21 and onestep for the kfreeze 21 rows' value and the one-step rows' label, and unconverged for the dd rows' own
-   unconverged step (#1178 M4), columns and missing for the err_terms columns of #1178 section 6 (a term ten times as large,
-   a missing entry dropped); freezing_cut.py --verify --mutate=point and kf21_rows.py --verify --mutate=point for the two
+   unconverged step (#1178 M4), columns, missing and companion for the err_terms columns of #1178 section 6 (a term ten times as
+   large, a missing entry dropped, the companion's first row dropped); freezing_cut.py --verify --mutate=point and kf21_rows.py --verify --mutate=point for the two
    tables' own checks).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
 6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
-   add up to its err and carry each term's class (C10-C12), and its controls (err_classes.py controls: each --mutate must
+   add up to its err and carry each term's class (C10-C13: C13 pairs delta_all.csv with its companion), and its controls (err_classes.py controls: each --mutate must
    fail, on the check it targets).
 6c. export_lowD.py --verify_picks: no low-D value rests on a record whose series tail is above TAIL_MAX (a node set too short
    for M, which the solve's |F| does not see; #1178 E2), and its control --mutate=pick (the smaller |F| whatever the node
@@ -55,7 +55,7 @@ from export_delta_all import COLS, fit_span, replaced
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(HERE, "data")
-TABLES = ["freezing_cut.csv", "delta_kf21.csv", "delta_qd.csv", "delta_dd_lowD.csv", "gamma_tau_lowD.csv", "delta_dd.csv", "delta_all.csv", "delta_fits.csv",
+TABLES = ["freezing_cut.csv", "delta_kf21.csv", "delta_qd.csv", "delta_dd_lowD.csv", "gamma_tau_lowD.csv", "delta_dd.csv", "delta_all.csv", "delta_err_terms.csv", "delta_fits.csv",
           "delta_series.csv"]
 
 
@@ -99,8 +99,11 @@ def main():
     if not ok:
         return 1
     master = os.path.join(DATA, "delta_all.csv")
+    companion = os.path.join(DATA, "delta_err_terms.csv")
     with open(master, "rb") as f:
         built = f.read()
+    with open(companion, "rb") as f:
+        built_companion = f.read()
     print("checks of the master table:", flush=True)
     ok &= run(["freezing_cut.py", raw, "--verify"])
     ok &= run(["freezing_cut.py", raw, "--mutate=point"], expect=1)
@@ -110,10 +113,12 @@ def main():
     for m in ("dd", "qd", "pinned", "pinned_qd", "gap", "neighbours", "cross", "chain_fit", "chain", "held", "frontier",
               "projector", "t85", "fits", "fits_table", "half", "qd_neighbours", "dm_neighbours", "one_sided",
               "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_qd", "cut_pinned", "kf21", "onestep", "unconverged",
-              "columns", "missing"):
+              "columns", "missing", "companion"):
         ok &= run(["export_delta_all.py", raw, "--verify", f"--mutate={m}"], expect=1)
     with open(master, "wb") as f:
         f.write(built)
+    with open(companion, "wb") as f:
+        f.write(built_companion)
     ok &= run(["export_delta_all.py", raw, "--verify"])
     # every err_kind has a class (bound, estimator or cross-check) that rests on a cited line; each control must fail
     ok &= run(["err_classes.py", "check"])

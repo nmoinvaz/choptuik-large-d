@@ -6,7 +6,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
                                                    |M|tau_gamma|cut_qd|cut_pinned|kf21|onestep|unconverged
-                                                   |columns|missing]
+                                                   |columns|missing|companion]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -67,15 +67,16 @@ state clock times only, and for series rows; --verify checks it and --mutate=sec
 published_Delta and published_diff, the most precise value of data/published_delta.csv at this D (6 decimals), as
 printed, and this row's Delta minus it (empty where none is listed); the state file (relative to RAWDIR, empty where
 none was stored); Delta_q0-Delta_q3, Delta in up to four f64 parts, Delta = q0 + q1 + q2 + q3 (q2 and q3 empty where
-the value is double-double), for exact use; err_terms, err_rule, err_bound, err_estimator, err_xcheck and err_class, the terms err is formed from
-(#1178 section 6, hp/err_classes.py): err_terms is "name:class:value;..." with one entry per term, each named as a line of
+the value is double-double), for exact use. The terms err is formed from (#1178 section 6, hp/err_classes.py) are in the companion table
+data/delta_err_terms.csv, one row per row of this table in its order, keyed by D (GitHub does not render a CSV over 512 KB, and
+check_numbers.py keeps this one under it): D, err_bound, err_estimator, err_xcheck, err_rule, err_class and err_terms; err_terms is "name:class:value;..." with one entry per term, each named as a line of
 data/err_kinds.csv and carrying that line's class, and a last entry "missing:name|name" for the terms of this kind of row that
 could not be formed (a continuation row without its dDelta_est, a chain_fit row that fewer comparison fits reach, a ladder
 record's absent checks); err_rule combines the terms into err ("max", "sum", or "max+cut": the largest term plus the freezing
 cut); err_bound, err_estimator and err_xcheck are the terms of each class combined by err_rule, empty where there is none;
 err_class is the class of err (the largest term's under "max", the weakest term's under a sum); --verify rebuilds them from
-the sources, and --mutate=columns (a term ten times as large) and --mutate=missing (the missing entry dropped) are its
-controls. The kinds, in order of precedence where two share a D:
+the sources, and --mutate=columns (a term ten times as large), --mutate=missing (the missing entry dropped) and
+--mutate=companion (the companion's first row dropped) are its controls. The kinds, in order of precedence where two share a D:
   qd      the full system converged in quad-double (data/delta_qd.csv, export_qd.py). err: where export_qd.py gives
           one, its largest term: the two starts' spread ("starts"), #940's plan change ("plan") or the gap between the
           Nov 5 kernel's solution and today's ("kernel"), each an estimate, not a bound. Otherwise the spread between two
@@ -201,9 +202,9 @@ import kf21_rows
 mp.mp.dps = 80
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "data", "delta_all.csv")
+ERR_OUT = os.path.join(HERE, "data", "delta_err_terms.csv")     # the err_terms columns, one row per row of OUT, keyed by D
 COLS = ["D", "Delta", "M", "kind", "seconds", "err", "err_kind", "source",
-        "published_ref", "published_Delta", "published_diff", "state", "Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3",
-        "err_bound", "err_estimator", "err_xcheck", "err_rule", "err_class", "err_terms"]
+        "published_ref", "published_Delta", "published_diff", "state", "Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3"]
 RANK = {"qd": 0, "dd": 1, "pinned": 2, "chain_fit": 3, "chain": 4, "direct": 5, "series": 6}
 HELD = {"chain_fit": "fit", "chain": "trend"}
 # pinned runs whose rows chain_fit replaces inside its span (their layouts' spread, 13.25)
@@ -380,6 +381,21 @@ def err_columns(r):
 
 
 ERR_COLS = ["err_bound", "err_estimator", "err_xcheck", "err_rule", "err_class", "err_terms"]
+ERR_OUT_COLS = ["D"] + ERR_COLS
+
+
+def load_table(drop=False):
+    """(rows, problems): the rows of delta_all.csv with the columns of delta_err_terms.csv merged in by D, and what is wrong with the
+    pairing (a D in one file only, a repeated D, a different order); drop removes the companion's first row (the control)"""
+    rows = list(csv.DictReader(open(OUT)))
+    comp = list(csv.DictReader(open(ERR_OUT)))
+    if drop:
+        comp = comp[1:]
+    bad = err_classes.check_companion(rows, comp)
+    by = {r["D"]: r for r in comp}
+    for r in rows:
+        r.update({c: by.get(r["D"], {}).get(c, "") for c in ERR_COLS})
+    return rows, bad
 
 
 def qd_err(qd):
@@ -1545,19 +1561,22 @@ if __name__ == "__main__":
     if "interp_check" in opts:
         sys.exit(0 if interp_check("D" if opts.get("mutate") == "interp" else "1/n") else 1)
     if "verify" in opts or "mutate" in opts:
-        rows = list(csv.DictReader(open(OUT)))
-        sys.exit(0 if verify(rows, opts.get("mutate", "")) else 1)
+        rows, pairing = load_table(drop=opts.get("mutate") == "companion")
+        for b in pairing:
+            print("DIFFERS:", b)
+        ok = verify(rows, "" if opts.get("mutate") == "companion" else opts.get("mutate", ""))
+        sys.exit(0 if ok and not pairing else 1)
     rows, fits = build()
-    for path, cols, rs in ((OUT, COLS, rows), (FITS_OUT, FITS_COLS, fits)):
+    for path, cols, rs in ((OUT, COLS, rows), (ERR_OUT, ERR_OUT_COLS, rows), (FITS_OUT, FITS_COLS, fits)):
         with open(path, "w", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=cols)
+            w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
             w.writeheader()
             w.writerows(rs)
     print(f"{len(fits)} rows -> {FITS_OUT}")
     n = defaultdict(int)
     for r in rows:
         n[r["kind"]] += 1
-    print(f"{len(rows)} rows -> {OUT}: " + ", ".join(f"{k} {n[k]}" for k in RANK))
+    print(f"{len(rows)} rows -> {OUT} and {ERR_OUT}: " + ", ".join(f"{k} {n[k]}" for k in RANK))
     for k in RANK:
         ks = [r for r in rows if r["kind"] == k]
         if ks:

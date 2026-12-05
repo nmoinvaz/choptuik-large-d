@@ -2,7 +2,8 @@
 """The class of every err_kind of data/delta_all.csv: a bound, an estimator or a cross-check (#1178), and the check that
 fails when an estimator is labelled as a bound.
 
-    cd hp && python3 err_classes.py check [--table data/delta_all.csv] [--registry data/err_kinds.csv] [--mutate=NAME]
+    cd hp && python3 err_classes.py check [--table data/delta_all.csv] [--companion data/delta_err_terms.csv]
+                                          [--registry data/err_kinds.csv] [--mutate=NAME]
     cd hp && python3 err_classes.py selftest             columns() on a planted row and a planted bound label
     cd hp && python3 err_classes.py table --out=FILE     one line per err_kind: rows, D range, class, formation, misses
     cd hp && python3 err_classes.py controls             every --mutate in one process; exit 1 if one trips nothing
@@ -46,6 +47,9 @@ Checks (each has a control, --mutate=NAME, which must exit 1; the clean run must
       no single term and is not compared)
   C12 every name after "missing:" is a registry term, no term is both formed and missing, and a chain_fit row whose err_kind
       ends in " one-sided" lists the comparison fits it misses
+  C13 the companion table data/delta_err_terms.csv, which holds the six err_terms columns beside delta_all.csv's rows (GitHub
+      does not render a CSV over 512 KB), has one row per row of delta_all.csv, in its order, each keyed by D, which is unique in
+      both files; a row in one file only, a repeated D or a different order fails
 What the code can and cannot tie. C8 and C9 read the cited line, so they catch a relabelling that leaves the citation
 where it is. A relabelling that also moves the citation to another subtraction, or to a function that reads a constant,
 passes: no syntactic rule ties a difference to the number it feeds, because the value passes through dicts, records and
@@ -53,7 +57,7 @@ files (dM is subtracted in export_lowD.py and written in export_dd.py). Which li
 Controls (--mutate=NAME, each of which must exit 1, and `controls` runs all of them and names the check that fires):
 termclass (one term's class set to bound, C10), colsum (a class column changed, C10), terms (one term's value x10, C11), rule (max and
 sum swapped on a row, C11), twounits (the largest term of every planted row moved by two units of its last printed digit, C11 at each),
-missing (an unregistered name, C12),
+missing (an unregistered name, C12), companion (the companion's first row dropped, C13),
 class (an estimator relabelled a bound, C2), basis (also given a bound's basis and a certificate, so that only C5 can
 see it), row (one table row's err_class set to bound, C6), unregistered (a row's err_kind renamed, C1), line (a
 citation moved by one line, C3), shares (a cross-check's shares emptied, C4), rename (a line relabelled a bound under a
@@ -73,6 +77,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TABLE = os.path.join(HERE, "data", "delta_all.csv")
 REGISTRY = os.path.join(HERE, "data", "err_kinds.csv")
+COMPANION = os.path.join(HERE, "data", "delta_err_terms.csv")
+TERM_COLS = ["err_bound", "err_estimator", "err_xcheck", "err_rule", "err_class", "err_terms"]
 CLASSES = ("bound", "estimator", "cross-check", "none")
 BOUND_BASES = ("certified enclosure", "proved inequality")
 ESTIMATOR_BASES = ("first-order linearization", "fit spread", "extrapolation", "calibrated envelope",
@@ -109,6 +115,18 @@ def derive(basis, scope):
 def read(path):
     with open(path, newline="", encoding="utf-8") as fh:
         return list(csv.DictReader(fh))
+
+
+def load(table=TABLE, companion=None):
+    """(rows, comp): the table's rows with the companion's six columns merged in by D (empty where the companion has no row), and the
+    companion's own rows, which check() compares with the table's by key"""
+    rows = read(table)
+    comp = read(companion or os.path.join(os.path.dirname(table), os.path.basename(COMPANION)))
+    by = {r["D"]: r for r in comp}
+    for r in rows:
+        c = by.get(r["D"], {})
+        r.update({k: c.get(k, "") for k in TERM_COLS})
+    return rows, comp
 
 
 def match(registry, kind):
@@ -212,8 +230,8 @@ def sites(e, kinds):
     return sorted(out)
 
 
-def check(rows, registry):
-    """the problems found, as strings (empty when every check passes)"""
+def check(rows, registry, comp=None):
+    """the problems found, as strings (empty when every check passes); comp, the companion table's rows, adds C13"""
     bad = []
     for e in registry:
         try:
@@ -303,12 +321,31 @@ def check(rows, registry):
     # C10, C11, C12
     if rows and "err_terms" in rows[0]:
         bad += check_columns(rows, registry)
+    # C13
+    if comp is not None:
+        bad += check_companion(rows, comp)
     return bad
 
 
-def mutate(name, rows, registry):
-    """a copy of the table and the registry with one planted mislabel; the check must fail on it"""
+def check_companion(rows, comp):
+    """C13: the companion has one row per table row, in the table's order, keyed by D, unique in both"""
+    bad = []
+    for name, rs in (("delta_all.csv", rows), ("delta_err_terms.csv", comp)):
+        dup = [d for d, n in Counter(r["D"] for r in rs).items() if n > 1]
+        bad += [f"C13 D {d}: repeated in {name}" for d in dup]
+    a, b = [r["D"] for r in rows], [r["D"] for r in comp]
+    sa, sb = set(a), set(b)
+    bad += [f"C13 D {d}: in delta_all.csv only" for d in a if d not in sb]
+    bad += [f"C13 D {d}: in delta_err_terms.csv only" for d in b if d not in sa]
+    if not bad and a != b:
+        bad.append("C13: delta_err_terms.csv's rows are not in delta_all.csv's order")
+    return bad
+
+
+def mutate(name, rows, registry, comp=None):
+    """a copy of the table, the registry and the companion with one planted defect; the check must fail on it"""
     rows = [dict(r) for r in rows]
+    comp = None if comp is None else [dict(r) for r in comp]
     registry = [dict(e) for e in registry]
     by = {e["err_kind"]: e for e in registry}
     if name == "class":
@@ -320,6 +357,9 @@ def mutate(name, rows, registry):
         for r in rows:
             r["err_class"] = next(e["class"] for e in match(registry, r["err_kind"]))
         next(r for r in rows if r["err_kind"] == "fits d6")["err_class"] = "bound"
+    elif name == "companion":
+        # the companion without its first row: a table row with no terms
+        comp = comp[1:]
     elif name in ("termclass", "colsum", "terms", "rule", "missing"):
         rows = planted_table(registry)
         if name == "termclass":
@@ -365,21 +405,22 @@ def mutate(name, rows, registry):
                                 "class": "bound", "basis": "proved inequality", "certificate": "README.md"})
     else:
         sys.exit(f"unknown --mutate={name}")
-    return rows, registry
+    return rows, registry, comp
 
 
 # the checks that each control must trip (it may trip more)
 CONTROLS = {"termclass": {"C10"}, "colsum": {"C10"}, "terms": {"C11"}, "rule": {"C11"}, "twounits": {"C11"}, "missing": {"C12"},
+            "companion": {"C13"},
             "class": {"C2"}, "basis": {"C5"}, "row": {"C6"}, "unregistered": {"C1"}, "line": {"C3"}, "shares": {"C4"},
             "rename": {"C7", "C5"}, "xcheck": {"C8"}, "constant": {"C9", "C5"}, "renamed_both": {"C5"}}
 
 
-def controls(rows, registry):
-    """run every control on the table and the registry; true when each trips the checks that it is meant to trip"""
+def controls(rows, registry, comp=None):
+    """run every control on the table, the registry and the companion; true when each trips the checks that it is meant to trip"""
     ok = True
     for name, want in CONTROLS.items():
-        r, g = mutate(name, rows, registry)
-        found = check(r, g)
+        r, g, c = mutate(name, rows, registry, comp)
+        found = check(r, g, c)
         got = {b.split()[0] for b in found}
         hit = want <= got
         if name == "twounits":
@@ -613,7 +654,7 @@ def selftest():
     reg2 = [dict(e) for e in reg]
     next(e for e in reg2 if e["err_kind"] == "weak pivot")["class"] = "bound"
     c2 = columns({"fits d6": 3e-11, "weak pivot": 2e-10}, "max", reg2)
-    caught = c2["err_bound"] == 2e-10 and any(b.startswith("C2") for b in check(read(TABLE), reg2))
+    caught = c2["err_bound"] == 2e-10 and any(b.startswith("C2") for b in check(load()[0], reg2))
     # export_delta_all.py appends " one-sided" to the largest term of a chain_fit row when some comparison fits do not reach its D: every
     # spelling it can write is registered, and a pattern without the suffix would leave one out
     spell = [n + sfx for n in ("runs", "projector", "projector first order", "fits d6", "fits d10", "fits d6 interp", "fits d10 interp")
@@ -651,17 +692,17 @@ def main():
     if not args or args[0] not in ("check", "table", "controls"):
         print(__doc__)
         return 2
-    rows = read(opt.get("table", TABLE))
+    rows, comp = load(opt.get("table", TABLE), opt.get("companion"))
     registry = read(opt.get("registry", REGISTRY))
     if args[0] == "controls":
-        return 0 if controls(rows, registry) else 1
+        return 0 if controls(rows, registry, comp) else 1
     if args[0] == "table":
         table(rows, registry, opt["out"])
         print(f"verify: {len(registry)} err_kinds written to {opt['out']}")
         return 0
     if "mutate" in opt:
-        rows, registry = mutate(opt["mutate"], rows, registry)
-    bad = check(rows, registry)
+        rows, registry, comp = mutate(opt["mutate"], rows, registry, comp)
+    bad = check(rows, registry, comp)
     for b in bad:
         print("DIFFERS:", b)
     n_kinds = len({r["err_kind"] for r in rows if r["err_kind"]})
