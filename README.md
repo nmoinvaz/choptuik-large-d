@@ -90,7 +90,7 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 33 full solves, D = 250–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 35 full solves, D = 245.64–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
@@ -515,24 +515,35 @@ The kinds of computation are:
   [notes/QUAD_DOUBLE.md](notes/QUAD_DOUBLE.md), 13.25). Past 245.64 the chain leaves the 1/n series of the next bullet,
   by one smooth term of its discrete system that grows as the system's smallest LU pivot p_min falls. There the error
   column is 4.4×10⁻³⁷/p_min (err_kind "weak pivot"), an envelope of that departure, an estimate, not a bound
-  ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier"). From D = 253.07 to
-  259.9 its 138 rows with that error column are replaced, by full solves at D = 253.068, 255.055, 256.569, 258.068 and
-  259.8994 and by the ladder fit's value at the other 133 (two bullets down); the chain's rows stay in
-  `hp/data/delta_replaced.csv`.
-- full solves of the whole system at one D each (kind direct), from D = 250 to 5×10⁴, in quad- and octo-double, with
+  ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier"). From D = 246.26 to
+  259.9 its 153 rows with that error column are replaced, by full solves at D = 253.068, 255.055, 256.569, 258.068 and
+  259.8994 and by the ladder fit's value at the other 148 (two bullets down), and the row at D = 245.64 by a full solve;
+  the chain's rows stay in `hp/data/delta_replaced.csv`.
+- full solves of the whole system at one D each (kind direct), from D = 245.64 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
   (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below and 2.2×10⁻²⁵ at
-  D = 5×10⁴, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267. Four held the high harmonics instead
-  (err_kind "held bias");
-- the ladder fit's value at the other 133 weak-pivot rows, D = 253.21 to 259.899 (kind ladder_fit): the central of 12
+  D = 5×10⁴, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267 (2.6×10⁻²⁰ at D = 245.64). Four held the high harmonics instead
+  (err_kind "held bias"); the ladder fit's value replaces three of them, at
+  D = 400, 2828.43 and 5656.85, and the one at D = 1414 stays, the fit's coverage check failing there
+  ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
+- the ladder fit's value at the 8 weak-pivot rows of D = 246.26 to 249.87, at the 7 of D = 250.17 to 252.61, at the other
+  133, D = 253.21 to 259.899, at the 12 series rows, D = 260 to 390,
+  and at the three held-bias rows (kind ladder_fit): the central of 12
   analytic fits in 1/D to the 22 full solves of D = 250 to 2×10⁴ (`hp/i1087/predict.py`). Its error column is the fit's
-  E, 7.1×10⁻²⁰ to 1.36×10⁻¹⁹ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
+  E, 7.1×10⁻²⁰ to 2.6×10⁻¹⁹ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
   planted truths, an estimator conditional on Δ analytic in 1/D. The ten full solves from D = 253.07 to 267 differ
   from it by at most 2.0×10⁻²². The two at D = 253.068 and 256.569 were held out, with the bar |direct − fit| ≤ E written
-  before each run ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
+  before each run. The full solve at D = 245.64, below the fit's lowest record (D = 250), lies 1.8×10⁻²¹ from it (0.7% of
+  E = 2.8×10⁻¹⁹), and the 15 rows from D = 246.26 to 252.61 lay 0.04 to 0.50 of their own error from it. At D = 330, one of
+  the 12 series rows, a full solve lies 1.8×10⁻²³ from the fit (0.085 of E = 2.2×10⁻²²).
+  At the 12 series rows E is 1.3×10⁻²³ to 7.0×10⁻²⁰, where their error column was 9.4×10⁻¹¹ to
+  2.45×10⁻¹⁰, and they lay 0.10 of that error from the fit. The held-bias row at D = 5656.85 lies 1.06 of its own error
+  from it (that error is 6% short), the one at D = 2828.43 0.88 of its own
+  ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
 - the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
-  made (kind series).
+  made (kind series). No row of that kind is left: the ladder fit's rows replace them, and
+  `hp/data/delta_replaced.csv` keeps them.
 
 How the held harmonics' bias was found, removed and measured is in [notes/BIAS.md](notes/BIAS.md).
 `cd hp && python3 export_delta_all.py ../../choptuik-large-d-raw` rebuilds the file, and `--verify` checks every row
