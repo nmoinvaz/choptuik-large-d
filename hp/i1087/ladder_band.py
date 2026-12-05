@@ -7,7 +7,7 @@
 predict.py (the ladder fit's rule on the 22 ladder records, its value at each target, E = F_t max(h, s) with F_t calibrated on planted truths,
 its coverage check and its two controls) is run once for every D wanted. This script turns its csv into the file export_delta_all.py reads:
 D as written, Delta, E, F, h, s, the central candidate, and "use": "check" for the D that hold a direct solve (the solves the fit is checked
-against: #1177's D 253.068, 255.055, 258.068, 259.0, 259.8994 and 259.903, #1087's D 263, 265.08 and 267), "row" for every other D, a weak row of the
+against: #1177's D 253.068, 255.055, 256.569, 258.068, 259.0, 259.8994 and 259.903, #1087's D 263, 265.08 and 267), "row" for every other D, a weak row of the
 band that takes the fit's value. "input" is the fingerprint of the ladder records the prediction was made from (export_delta_all.ladder_input
 of the table's rows); --verify of the exporter compares it with the table's.
 """
@@ -19,7 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 HP = os.path.dirname(HERE)
 sys.path.insert(0, HP)
 
-CHECK_D = (253.06821491606533, 255.05502977642467, 258.06797467813294, 259.89943950473935, 259.0, 259.903, 263.0, 265.08, 267.0)
+CHECK_D = (253.06821491606533, 255.05502977642467, 256.5686101485725, 258.06797467813294, 259.89943950473935, 259.0, 259.903, 263.0, 265.08, 267.0)
 COLS = ["D", "Delta", "E", "F", "h", "s", "central", "n_cands", "n_records", "use", "input"]
 
 
