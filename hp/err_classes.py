@@ -36,11 +36,20 @@ Checks (each has a control, --mutate=NAME, which must exit 1; the clean run must
   C8 a cross-check's formed_at line holds a difference of two computed values (a subtraction with no literal side,
      overlapping the anchor). Exempt: SUPPLIED, whose difference is typed into the record from outside the code
   C9 a bound, a cross-check or a scope "row" kind is not formed at module level as a literal constant
+  C10 a table with an err_terms column: every term's class is its name's registry class, and err_bound, err_estimator and
+      err_xcheck are the terms of that class combined by err_rule
+  C11 err is err_rule of the terms, err_class is the class of the row (the largest term's for "max", the weakest term's for a sum),
+      and err_kind names one of the terms, with " + cut" or " one-sided" after it (a composite kind, basis "composite sum", names
+      no single term and is not compared)
+  C12 every name after "missing:" is a registry term, no term is both formed and missing, and a chain_fit row whose err_kind
+      ends in " one-sided" lists the comparison fits it misses
 What the code can and cannot tie. C8 and C9 read the cited line, so they catch a relabelling that leaves the citation
 where it is. A relabelling that also moves the citation to another subtraction, or to a function that reads a constant,
 passes: no syntactic rule ties a difference to the number it feeds, because the value passes through dicts, records and
 files (dM is subtracted in export_lowD.py and written in export_dd.py). Which line forms the number stays a reading.
 Controls (--mutate=NAME, each of which must exit 1, and `controls` runs all of them and names the check that fires):
+termclass (one term's class set to bound, C10), colsum (a class column changed, C10), terms (one term's value x10, C11), rule (max and
+sum swapped on a row, C11), missing (an unregistered name, C12),
 class (an estimator relabelled a bound, C2), basis (also given a bound's basis and a certificate, so that only C5 can
 see it), row (one table row's err_class set to bound, C6), unregistered (a row's err_kind renamed, C1), line (a
 citation moved by one line, C3), shares (a cross-check's shares emptied, C4), rename (a line relabelled a bound under a
@@ -286,6 +295,9 @@ def check(rows, registry):
             if hits and r["err_class"] != hits[0]["class"] and not none:
                 bad.append(f"C6 D {r['D']}: err_class {r['err_class']!r}, registry {hits[0]['class']!r} "
                            f"for {r['err_kind']!r}")
+    # C10, C11, C12
+    if rows and "err_terms" in rows[0]:
+        bad += check_columns(rows, registry)
     return bad
 
 
@@ -303,6 +315,19 @@ def mutate(name, rows, registry):
         for r in rows:
             r["err_class"] = next(e["class"] for e in match(registry, r["err_kind"]))
         next(r for r in rows if r["err_kind"] == "fits d6")["err_class"] = "bound"
+    elif name in ("termclass", "colsum", "terms", "rule", "missing"):
+        rows = planted_table(registry)
+        if name == "termclass":
+            t = rows[0]
+            t["err_terms"] = t["err_terms"].replace("unconverged:estimator", "unconverged:bound")
+        elif name == "colsum":
+            rows[3]["err_estimator"] = "3.0e-15"
+        elif name == "terms":
+            rows[5]["err_terms"] = rows[5]["err_terms"].replace("series fits:estimator:1.5e-10", "series fits:estimator:1.5e-09")
+        elif name == "rule":
+            rows[0]["err_rule"] = "max"
+        elif name == "missing":
+            rows[1]["err_terms"] = rows[1]["err_terms"].replace("missing:unconverged", "missing:unconvergd")
     elif name == "unregistered":
         rows[0]["err_kind"] = "dM, rounded"
     elif name == "line":
@@ -330,7 +355,8 @@ def mutate(name, rows, registry):
 
 
 # the checks that each control must trip (it may trip more)
-CONTROLS = {"class": {"C2"}, "basis": {"C5"}, "row": {"C6"}, "unregistered": {"C1"}, "line": {"C3"}, "shares": {"C4"},
+CONTROLS = {"termclass": {"C10"}, "colsum": {"C10"}, "terms": {"C11"}, "rule": {"C11"}, "missing": {"C12"},
+            "class": {"C2"}, "basis": {"C5"}, "row": {"C6"}, "unregistered": {"C1"}, "line": {"C3"}, "shares": {"C4"},
             "rename": {"C7", "C5"}, "xcheck": {"C8"}, "constant": {"C9", "C5"}, "renamed_both": {"C5"}}
 
 
@@ -375,10 +401,11 @@ def table(rows, registry, out):
                         enclosing(e["formed_at"]), e["formed_how"], e["shares"], e["can_miss"]])
 
 
-def columns(terms, rule, registry=None):
-    """the proposed class columns of a row from its terms {name: value} (names are registry lines) and the rule that
-    combines them, "max" or "sum": err_bound, err_estimator, err_xcheck, err_class (of the largest term), err_rule and
-    err_terms. A term of a name the registry does not have raises KeyError"""
+def columns(terms, rule, registry=None, missing=()):
+    """the class columns of a row from its terms {name: value} (names are registry lines) and the rule that combines them,
+    "max", "sum" or "max+cut": err_bound, err_estimator, err_xcheck, err_class (the largest term's class for "max", the weakest term's for
+    "sum" and "max+cut", which is the class of a composite kind), err_rule and err_terms, which ends with "missing:name|name" for the terms of
+    this kind of row that could not be formed. A term of a name the registry does not have raises KeyError"""
     registry = registry or read(REGISTRY)
     by = {"bound": [], "estimator": [], "cross-check": []}
     for name, v in terms.items():
@@ -387,13 +414,113 @@ def columns(terms, rule, registry=None):
             raise KeyError(f"{name!r} matches {len(hits)} registry lines")
         if hits[0]["class"] == "none":
             raise ValueError(f"{name!r} records no err, so it has no term")
-        by[hits[0]["class"]].append(v)
-    comb = max if rule == "max" else sum
-    col = {c: (comb(v) if v else None) for c, v in by.items()}
+        by[hits[0]["class"]].append((name, v))
+    col = {c: combine(v, rule) for c, v in by.items()}
     top = max(terms, key=terms.get) if terms else None
+    classes = [match(registry, n)[0]["class"] for n in terms]
+    cls = "" if not top else row_class(classes if rule != "max" else [match(registry, top)[0]["class"]], rule)
+    items = [f"{n}:{match(registry, n)[0]['class']}:{v:.1e}" for n, v in terms.items()]
+    if missing:
+        for m in missing:
+            if not match(registry, m):
+                raise KeyError(f"missing {m!r} matches no registry line")
+        items.append("missing:" + "|".join(missing))
     return {"err_bound": col["bound"], "err_estimator": col["estimator"], "err_xcheck": col["cross-check"],
-            "err_class": match(registry, top)[0]["class"] if top else "", "err_rule": rule,
-            "err_terms": ";".join(f"{n}:{match(registry, n)[0]['class']}:{v:.1e}" for n, v in terms.items())}
+            "err_class": cls, "err_rule": rule, "err_terms": ";".join(items)}
+
+
+ORDER = {"bound": 0, "cross-check": 1, "estimator": 2}       # the weakest class of a sum is the largest here
+
+
+def parse_terms(text):
+    """([(name, class, value)], [missing names]) of an err_terms cell: "name:class:value;...;missing:name|name" (a name may hold a comma) """
+    terms, missing = [], []
+    for item in text.split(";") if text else []:
+        if item.startswith("missing:"):
+            missing += [m for m in item[len("missing:"):].split("|") if m]
+        else:
+            name, cls, v = item.rsplit(":", 2)
+            terms.append((name, cls, float(v)))
+    return terms, missing
+
+
+def row_class(classes, rule):
+    """the class of a row's err: the largest term's for "max" (classes ordered by value), the weakest term's for a sum """
+    return classes[0] if rule == "max" else max(classes, key=ORDER.get)
+
+
+def combine(items, rule):
+    """err from terms [(name, value)] by rule: "max", "sum", or "max+cut" (the largest term other than cut, plus the cut)"""
+    if not items:
+        return None
+    if rule == "max+cut":
+        rest = [v for n, v in items if n != "cut"]
+        return (max(rest) if rest else 0.0) + sum(v for n, v in items if n == "cut")
+    return (max if rule == "max" else sum)([v for _, v in items])
+
+
+def check_columns(rows, registry):
+    """C10, C11 and C12 on a table that has the err_terms column"""
+    bad = []
+    names = {e["err_kind"] for e in registry}
+    col = {"bound": "err_bound", "estimator": "err_estimator", "cross-check": "err_xcheck"}
+    near = lambda a, b: abs(a - b) <= 0.06 * max(abs(a), abs(b), 1e-300)     # the table prints two digits
+    for r in rows:
+        terms, missing = parse_terms(r.get("err_terms", ""))
+        rule, D = r.get("err_rule", ""), r["D"]
+        if not terms and r["err"]:
+            bad.append(f"C10 D {D}: err {r['err']} and no err_terms")
+        for n, c, v in terms:
+            hits = match(registry, n)
+            if len(hits) != 1 or hits[0]["class"] != c:
+                bad.append(f"C10 D {D}: term {n!r} has class {c!r}, registry {[h['class'] for h in hits]}")
+        for c, cn in col.items():
+            want = combine([(n, v) for n, k, v in terms if k == c], rule)
+            got = float(r[cn]) if r.get(cn) not in ("", None) else None
+            if (want is None) != (got is None) or (want is not None and not near(want, got)):
+                bad.append(f"C10 D {D}: {cn} {got}, the {c} terms combined by {rule!r} give {want}")
+        if terms:
+            top = max(terms, key=lambda t: t[2])
+            allt = [(n, v) for n, _, v in terms]
+            if r["err"] and not near(float(r["err"]), combine(allt, rule)):
+                bad.append(f"C11 D {D}: err {r['err']}, the terms combined by {rule!r} give {combine(allt, rule):.1e}")
+            if r["err_class"] != row_class([top[1]] if rule == "max" else [k for _, k, _ in terms], rule):
+                bad.append(f"C11 D {D}: err_class {r['err_class']!r} for terms {[(n, k) for n, k, _ in terms]} by {rule!r}")
+            hits = match(registry, r["err_kind"]) if r["err_kind"] else []
+            if hits and hits[0]["basis"] != "composite sum":
+                base = r["err_kind"].removesuffix(" one-sided").removesuffix(" + cut")
+                if base not in {n for n, _, _ in terms}:
+                    bad.append(f"C11 D {D}: err_kind {r['err_kind']!r} names none of the terms {[n for n, _, _ in terms]}")
+        for m in missing:
+            if m not in names:
+                bad.append(f"C12 D {D}: missing {m!r} is not a registry term")
+            if any(n == m for n, _, _ in terms):
+                bad.append(f"C12 D {D}: {m!r} is both formed and missing")
+        if r.get("kind") == "chain_fit" and r["err_kind"].endswith(" one-sided") and not missing:
+            bad.append(f"C12 D {D}: err_kind {r['err_kind']!r} and nothing missing: a chain_fit row is one-sided when it misses a fit")
+    return bad
+
+
+def planted_table(registry):
+    """six rows with the err_terms columns, one of each way a row's err is formed (two terms summed, one term with a missing entry,
+    a cut, a composite ladder sum with its missing list, a chain row's maximum, the series' two terms): the check must pass them"""
+    spec = [
+        ("26.899206", "dd", "unconverged", {"check": 1e-16, "unconverged": 7.3e-16}, "sum", []),
+        ("27.5", "dd", "check", {"check": 1e-16}, "max", ["unconverged"]),
+        ("255.1", "chain_fit", "fits d6 one-sided", {"runs": 3e-12, "projector": 1e-12, "fits d6": 5e-12}, "max", ["fits d10"]),
+        ("68.5", "qd", "kernel + cut", {"kernel": 2.4e-23, "cut": 1.0e-15}, "max+cut", []),
+        ("250.0", "direct", "ladder err_sum (first order to k*, estimator past it, cross-checks)",
+         {"err_resid": 1.8e-26, "err_tail": 2.1e-25, "err_xcheck_M": 4.8e-26, "err_steps": 0.0, "err_arith": 1e-30}, "sum",
+         ["err_xcheck_horizon", "err_xcheck_machine", "err_xcheck_kernel"]),
+        ("300.0", "series", "series fits", {"series fits": 1.5e-10, "series data": 6.9e-12}, "max", []),
+    ]
+    rows = []
+    for D, kind, ek, terms, rule, missing in spec:
+        c = columns(terms, rule, registry, missing=missing)
+        r = dict(D=D, kind=kind, err_kind=ek, err=f"{combine(list(terms.items()), rule):.1e}")
+        r.update({k: ("" if v is None else (f"{v:.1e}" if isinstance(v, float) else v)) for k, v in c.items()})
+        rows.append(r)
+    return rows
 
 
 def selftest():
@@ -414,9 +541,12 @@ def selftest():
     reg3 = [dict(e) for e in reg]
     next(e for e in reg3 if e["err_kind"] == "runs")["pattern"] = "runs"
     gap = not match(reg3, "runs one-sided")
+    pt = planted_table(reg)
+    planted = not check_columns(pt, reg)
     print(f"verify: columns {'ok' if ok else 'DIFFERS'}; planted bound label {'caught' if caught else 'MISSED'}; "
-          f"one-sided spellings {'registered' if spelled else 'MISSING'}, a pattern without the suffix {'misses one' if gap else 'ACCEPTS IT'}")
-    return 0 if ok and caught and spelled and gap else 1
+          f"one-sided spellings {'registered' if spelled else 'MISSING'}, a pattern without the suffix {'misses one' if gap else 'ACCEPTS IT'}; "
+          f"planted err_terms rows {'pass C10-C12' if planted else 'FAIL ' + str(check_columns(pt, reg)[:2])}")
+    return 0 if ok and caught and spelled and gap and planted else 1
 
 
 def tally(rows, registry):
