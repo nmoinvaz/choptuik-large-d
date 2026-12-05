@@ -2,6 +2,9 @@
 """#1087: the #1098 ladder fit's prediction of Delta at given D (default 263, 265.08, 267), with a bar calibrated on
 planted truths at the same D and sigmas, fixed before the full solves there.
 
+Each target is the exact decimal of its string, at 60 digits, as a direct solve at that D is made: not the double float(t), which differs by
+up to half an ulp of t (i1087/band_check.py re-evaluates the band at both).
+
 Rule: hp/ladder_fit.py's rule (select) on the real ladder records, unchanged. Its candidate fits (variable, D_min
 level, K) are each evaluated at D_t in place of x = 0. Value: the lower middle of the candidates sorted by their value
 at D_t; h_t half their range; s_t the central fit's propagated data error at D_t (1 sigma); E_t = F_t max(h_t, s_t).
