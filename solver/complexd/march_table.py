@@ -1,0 +1,81 @@
+"""
+The step 4 table: for each target D of the march, Delta of the solve, the formula's Delta_f, their difference, the same-N
+real-axis offset at that Re D (Delta_real - Delta_f, solved with the same RK counts), the remainder (difference - offset),
+and the change of Delta at N2 = 1.5 N where it was solved (refine_c.py). The remainder is what the continuation can be
+judged by: the raw difference mostly repeats the real-axis error. All three are single solves of a floor-limited problem,
+so each carries the weak-mode noise of a solve (about 1e-7 at N 48, notes in the issue's posts); none is a bound.
+
+usage: python3 march_table.py MARCH.jsonl --real RE=STATE.npz ... [--refine refine_c.jsonl] [--md out.md]
+"""
+import argparse, json, sys, os
+import numpy as np
+import mpmath as mp
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from formula_cont import Formula   # noqa: E402
+
+TARGETS = [(10.0, 0.25), (10.0, 0.5), (10.0, 1.0), (10.0, 2.0), (5.0, 1.0), (20.0, 1.0)]
+
+
+def fmt(x):
+    return f"{x:+.3e}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("march")
+    ap.add_argument("--real", nargs="+", required=True, help="RE=STATE.npz of the real-axis states (same N, same RK counts)")
+    ap.add_argument("--refine", default=None)
+    ap.add_argument("--md", default=None)
+    a = ap.parse_args()
+    f = Formula()
+    recs = [json.loads(l) for l in open(a.march)]
+    ok = {}
+    for r in recs:
+        if r["ok"]:
+            ok[(r["D_re"], r["D_im"])] = r
+    off = {}
+    for s in a.real:
+        re, path = s.split("=")
+        d = np.load(path)
+        Df = f.value(f.D(re))
+        off[float(re)] = (float(d["z"][-1]) - float(Df.real), float(d["z"][-1]))
+    ref = {}
+    if a.refine:
+        for l in open(a.refine):
+            r = json.loads(l)
+            ref[(r["D_re"], r["D_im"])] = r
+    rows, out = [], []
+    hdr = ("| D | Δ(solve) | Δ_f | solve − Δ_f | real-axis offset | remainder | N′ change (N′ = 72) |\n"
+           "|---|---|---|---|---|---|---|")
+    out.append(hdr)
+    for key in TARGETS:
+        if key not in ok:
+            out.append(f"| {key[0]:g}{key[1]:+g}i | not reached | | | | | |")
+            continue
+        r = ok[key]
+        Df = mp.mpc(r["Delta_f_re"], r["Delta_f_im"])
+        dl = complex(r["Delta_re"], r["Delta_im"])
+        diff = dl - complex(Df)
+        o = off.get(key[0])
+        rem = None if o is None else diff - o[0]
+        rf = ref.get(key)
+        ch = "" if rf is None else f"{fmt(rf['change_re'])}{fmt(rf['change_im'])}i ({rf['status']}, max abs(F) {rf['maxF']:.1e})"
+        out.append(f"| {key[0]:g}{key[1]:+g}i | {dl.real:.10f}{dl.imag:+.10f}i | {mp.nstr(Df.real, 10)}{mp.nstr(Df.imag, 10):>14}i | "
+                   f"{fmt(diff.real)}{fmt(diff.imag)}i | {'' if o is None else fmt(o[0])} | "
+                   f"{'' if rem is None else fmt(rem.real) + fmt(rem.imag) + 'i'} | {ch} |")
+        rows.append((key, diff, rem))
+    # growth of the remainder at Re D = 10
+    pts = [(k[1], abs(rem)) for k, diff, rem in rows if k[0] == 10.0 and rem is not None]
+    lines = []
+    for (y0, e0), (y1, e1) in zip(pts, pts[1:]):
+        lines.append(f"Im D {y0:g} to {y1:g}: abs(remainder) {e0:.2e} to {e1:.2e}, local power {np.log(e1 / e0) / np.log(y1 / y0):.2f}")
+    text = "\n".join(out) + "\n\n" + "\n".join(lines) + "\n"
+    print(text)
+    if a.md:
+        open(a.md, "w").write(text)
+
+
+if __name__ == "__main__":
+    main()
