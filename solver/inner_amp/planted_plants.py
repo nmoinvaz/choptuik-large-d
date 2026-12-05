@@ -19,6 +19,7 @@ precision independently of the estimators.
 The planted zero: x0(wf) = XT + V (wf - wt) + W (wf - wt)^2, Im x0(wt) = 0 exactly.
 """
 import os
+import sys
 
 import mpmath as mp
 import numpy as np
@@ -26,6 +27,8 @@ import numpy as np
 import sigma_load
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "proof"))
+import la  # noqa: E402  double-double polyfit for the cond 9e4 quadratic through the nodes (requirements-dd.txt)
 REAL = os.path.join(HERE, "scan25phys")
 NODES = (0.99, 1.0, 1.01)
 XT = mp.mpf("7.400")
@@ -132,7 +135,7 @@ class Laplace:
         b = np.array([complex(sig_real[k] / abs(sig_real[k])) for k in range(K + 1)])
         Ar = np.block([[A.real, -A.imag], [A.imag, A.real]])
         br = np.concatenate([b.real, b.imag])
-        sol, *_ = np.linalg.lstsq(Ar, br, rcond=None)
+        sol = la.lstsq(Ar, br, cov=False).x
         c = sol[:self.M] + 1j * sol[self.M:]
         self.c = [mp.mpc(complex(z)) for z in c]
         fitted = self.coeffs(pref, K + 1)
@@ -190,7 +193,9 @@ def ratio_law(sig, lo=6, hi=11):
     rat = [complex(sig[k] / sig[k + 1]) for k in range(lo, hi + 1)]
     ks = np.arange(lo, hi + 1)
     A = np.vstack([ks, np.ones_like(ks)]).T.astype(complex)
-    c = np.linalg.lstsq(A, np.array(rat), rcond=None)[0]
+    b = np.array(rat)
+    sol = la.lstsq(np.block([[A.real, -A.imag], [A.imag, A.real]]), np.concatenate([b.real, b.imag]), cov=False).x
+    c = sol[:2] + 1j * sol[2:]                  # the complex system as a real block, as Arc.fit
     kap = 1 / c[0]
     return kap, c[1] * kap
 
@@ -297,7 +302,7 @@ def completion(kind, real=None, nmax=250, kc=12):
         info[wf]["x_R"] = [float(mp.re(xr[wf])), float(mp.im(xr[wf]))]
     truth = {}
     for lab, fn in (("im_x", lambda z: mp.im(z)), ("im_sqrt", lambda z: mp.im(mp.sqrt(z)))):
-        c = np.polyfit(NODES, [float(fn(xr[w])) for w in NODES], 2)
+        c = la.polyfit(NODES, [float(fn(xr[w])) for w in NODES], 2)
         rts = [r.real for r in np.roots(c) if abs(r.imag) < 1e-12 and 0.95 < r.real < 1.05]
         truth[lab] = min(rts, key=lambda r: abs(r - 1)) if rts else None
     return nodes, funcs, info, truth

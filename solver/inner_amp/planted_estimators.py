@@ -32,6 +32,7 @@ import mpmath as mp  # noqa: E402
 import zero_selection  # noqa: E402
 import plot_selection  # noqa: E402
 import entire_cert  # noqa: E402
+import la  # noqa: E402  (solver/proof is on the path above)
 from arg_crossing import taus  # noqa: E402
 
 X0 = entire_cert.X0                  # 7.397, the production prior for the zero (findroot start, kbar objective)
@@ -153,7 +154,7 @@ def run_all(dirs_by_K, wfs, Kmax_G=None, mid_key=None, linear=True):
                 import numpy as np
                 for k in range(4, len(rows[0][1])):
                     vals = [float(mp.arg(t[k]) / mp.pi) % 2 - 1 for _, t in rows]
-                    c = np.polyfit(ws, vals, 2)
+                    c = la.polyfit(ws, vals, 2)
                     rts = [x.real for x in np.roots(c) if abs(x.imag) < 1e-12 and ws[0] - 0.03 < x.real < ws[-1] + 0.03]
                     above[k] = min(rts, key=lambda x: abs(x - 1)) if rts else None
             except Exception as e2:                             # noqa: BLE001

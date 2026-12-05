@@ -508,7 +508,7 @@ def truth_of(funcs, start="7.40"):
         xr[wf] = mp.findroot(funcs[wf], mp.mpc(start, "0"), tol=mp.mpf(10) ** -40, maxsteps=200)
     truth = {}
     for lab, fn in (("im_x", lambda z: mp.im(z)), ("im_sqrt", lambda z: mp.im(mp.sqrt(z)))):
-        c = np.polyfit(PP.NODES, [float(fn(xr[w])) for w in PP.NODES], 2)
+        c = PP.la.polyfit(PP.NODES, [float(fn(xr[w])) for w in PP.NODES], 2)
         rts = [r.real for r in np.roots(c) if abs(r.imag) < 1e-12 and 0.95 < r.real < 1.05]
         truth[lab] = min(rts, key=lambda r: abs(r - 1)) if rts else None
     return truth, xr
@@ -648,7 +648,7 @@ def stage_project():
               + ", ".join(f"{back[k]:+.1e}" for k in (11, 12, 13)))
     for lo, hi in ((4, 13), (4, 14)):          # the zoom figure's dashed trend: log10(arg_k - 1) linear in k
         ks = list(range(lo, hi + 1))
-        sl, ic = np.polyfit(ks, [np.log10(a[k] - 1) for k in ks], 1)
+        sl, ic = PP.la.polyfit(ks, [np.log10(a[k] - 1) for k in ks], 1)
         out[f"trend_{lo}_{hi}"] = {"per_order": 10 ** sl, "at14": 10 ** (ic + 14 * sl)}
         print(f"  log-linear trend of arg_k - 1 (zero at 1) over k = {lo}-{hi}: x{10 ** sl:.3f} per order; "
               f"at k = 14: {10 ** (ic + 14 * sl):.3e}")
@@ -697,7 +697,7 @@ def stage_project():
                 sig[k] = sig[k] + mp.mpf(rl[wf][1][k]) * mp.mpc(n[0], n[1])
             rows.append((wf, taus(sig)))
         vals = [float(mp.arg(t[14]) / mp.pi) % 2 - 1 for _, t in rows]
-        c = np.polyfit(PP.NODES, vals, 2)
+        c = PP.la.polyfit(PP.NODES, vals, 2)
         rts = [x.real for x in np.roots(c) if abs(x.imag) < 1e-12 and 0.96 < x.real < 1.04]
         sh.append(min(rts, key=lambda x: abs(x - 1)) - a14)
     out["noise_shift"] = [min(sh), max(sh)]
@@ -729,7 +729,7 @@ def G_at(nodes, kb, K):
     import entire_cert as EC
     mp.mp.dps = 60
     zs = {wf: mp.findroot(EC.poly(EC.gcoef(nodes[wf], kb, K)), mp.mpc(EC.X0, 0)) for wf in PP.NODES}
-    c = np.polyfit(PP.NODES, [float(mp.im(mp.sqrt(zs[w]))) for w in PP.NODES], 2)
+    c = PP.la.polyfit(PP.NODES, [float(mp.im(mp.sqrt(zs[w]))) for w in PP.NODES], 2)
     r = [x.real for x in np.roots(c) if abs(x.imag) < 1e-12 and 0.97 < x.real < 1.03]
     return min(r, key=lambda x: abs(x - 1)) if r else None
 
