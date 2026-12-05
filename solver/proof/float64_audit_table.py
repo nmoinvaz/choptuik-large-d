@@ -7,18 +7,21 @@
         INVENTORY.json   data/float64_audit_inventory.json: each check's kind (S: its numbers come from a stored file of a producing script,
                          C: it recomputes them in process, A: arithmetic) and its producing scripts, resolved by hand (#1175 step 1)
         RUNDIR           the runs of step 3: specs.txt and, per run NAME, NAME.json (float64_audit.py --json), NAME.exit, NAME.time, NAME.err;
-                         I1175-win2/runs2 of the raw-data repository (63 runs on main 906de79c, the 54 that import a file main changed since
-                         rerun on main 85eff963: runs2/RERUN.txt)
+                         I1191-dh370/runs3 of the raw-data repository: I1175-win2/runs2 (63 runs on main 906de79c, the 54 that import a file main
+                         changed since rerun on main 85eff963: runs2/RERUN.txt) and the three runs of the producers added by #1191 (one specs.txt
+                         line each, name|cwd|timeout|script|args)
         PILOT.json       check_numbers.py run under float64_audit.py (the checks that compute in process, and each check's own arithmetic):
                          python3 float64_audit.py --json=PILOT.json check_numbers.py, from the repository's root
         NOT_RUN.json     data/float64_audit_not_run.json: script -> why it has no valid run
         OUT.csv          the table (data/float64_audit.csv); SCRIPTS.csv: one row per run
-    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved|stages]
+    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved|stages|inventory]
         builds a table from planted inputs (a margin of 1e9, 2, 0.5, a call excluded from a path, a producer that was not run, a
         transcription, a check with no float64 call, two tolerance rows, a producer whose stage `norm` saw no call) and requires each
         row's verdict and coverage; exit 0 iff all hold. With --mutate the builder is broken in one place (margins x 1000, the exclusion
-        ignored, a missing producer ignored, the transcription list emptied, the resolutions emptied, the stage registry ignored) and the
-        selftest must fail, exit 1.
+        ignored, a missing producer ignored, the transcription list emptied, the resolutions emptied, the stage registry ignored, the check for
+        a check with no inventory entry removed) and the selftest must fail, exit 1.
+    A check of ITEMS.json that INVENTORY.json lacks stops the builder with exit 2 and the names of the checks: each new check of check_numbers.py
+    needs its entry (kind, producers) by hand before the table is rebuilt (#1175 step 1, #1191).
     --stages=FILE (before the arguments of the builder): the registry of stages, default float64_audit_stages.json beside INVENTORY.json
 
 A row's error is the largest relative float64 error of any audited call on the check's path: the calls of the check's own code (the pilot, found
@@ -139,13 +142,22 @@ def selftest():
         for n, o in (("items", items), ("inv", inv), ("pilot", pilot), ("notrun", {"hp/missing.py": "over 30 min"}), ("float64_audit_stages", stage_reg)):
             json.dump(o, open(os.path.join(d, n + ".json"), "w"))
         out, sc = os.path.join(d, "t.csv"), os.path.join(d, "s.csv")
-        cmd = [sys.executable, os.path.abspath(__file__)] + ([f"--mutate={MUTATE}"] if MUTATE else []) + [os.path.join(d, n + ".json") for n in ("items", "inv")] + [
-            runs, os.path.join(d, "pilot.json"), os.path.join(d, "notrun.json"), out, sc]
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+
+        def build(items_json):
+            cmd = [sys.executable, os.path.abspath(__file__)] + ([f"--mutate={MUTATE}"] if MUTATE else []) + [items_json, os.path.join(d, "inv.json")] + [
+                runs, os.path.join(d, "pilot.json"), os.path.join(d, "notrun.json"), out, sc]
+            return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8")
+
+        r = build(os.path.join(d, "items.json"))
         if r.returncode:
             print("builder exit", r.returncode, r.stderr.strip().splitlines()[-1:])
             return 1
         rows = {x["check"]: x for x in csv.DictReader(open(out, encoding="utf-8"))}
+        # a check with no inventory entry: the builder must stop with exit 2 and name it, and write nothing
+        json.dump(items + [item("c_unlisted")], open(os.path.join(d, "items_unlisted.json"), "w"))
+        os.remove(out)
+        r = build(os.path.join(d, "items_unlisted.json"))
+        unlisted_ok = r.returncode == 2 and "c_unlisted" in r.stderr and not os.path.exists(out)
     bad = 0
     for c, (st, vd) in want.items():
         x = rows[c]
@@ -165,6 +177,8 @@ def selftest():
         bad += not ok
         print(f"  {c:16s} status {x['status']!r}, verdict {x['verdict']!r}, tol {x['tol_verdict']!r}, coverage {x['coverage']!r} {x['stages_no_calls']!r}: "
               f"{'ok' if ok else 'WRONG, expected ' + repr((st, vd) + (want_cov.get(c, ()),))}")
+    print(f"  {'c_unlisted':16s} builder exit {r.returncode}: {'ok' if unlisted_ok else 'WRONG, expected exit 2, the check named and no table'}")
+    bad += not unlisted_ok
     print("selftest:", "PASS" if not bad else f"FAIL ({bad} rows)")
     return 1 if bad else 0
 
@@ -180,6 +194,11 @@ if len(sys.argv) != 8:
 items_p, inv_p, rundir, pilot_p, notrun_p, out_p, scripts_p = sys.argv[1:8]
 items = json.load(open(items_p, encoding='utf-8'))
 inv = {r['check']: r for r in json.load(open(inv_p, encoding='utf-8'))}
+unlisted = sorted({it['check'] for it in items} - inv.keys())
+if unlisted and MUTATE != "inventory":
+    print(f"float64_audit_table: {len(unlisted)} checks of {os.path.basename(items_p)} have no entry in {inv_p}: {', '.join(unlisted)}\n"
+          "add each (kind S, C or A and its producers, #1175 step 1) and run again", file=sys.stderr)
+    sys.exit(2)
 pilot = json.load(open(pilot_p, encoding='utf-8'))
 NOT_RUN = json.load(open(notrun_p, encoding='utf-8'))          # script -> reason, for producers with no valid run
 TRANSCRIPTION = {'published_gamma', 'published_matter', 'rt_delta_d4', 'lowD_limits'}   # t5: marked transcription, no float64 row
