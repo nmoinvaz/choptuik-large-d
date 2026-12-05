@@ -803,6 +803,20 @@ def series_input_kinds(drop=None):
 
 
 @check
+def delta_table_size(pad=0):
+    """hp/data/delta_all.csv and hp/data/delta_err_terms.csv stay under 524288 bytes (512 KB): GitHub renders a CSV as a table only up to
+    that size (docs.github.com, "Working with non-code files": "Our rendering only works for files up to 512KB"), and the err_terms
+    columns were moved out of delta_all.csv for that reason (#1178). pad=<bytes> adds that to delta_all.csv's size: --selftest reruns this
+    check with pad 100000 (MUTATIONS) and demands that it fail"""
+    t = [("notes/ERR_SCATTER.md", "Our rendering only works for files up to 512KB")]
+    out = []
+    for f, extra in (("hp/data/delta_all.csv", pad), ("hp/data/delta_err_terms.csv", 0)):
+        n = os.path.getsize(os.path.join(ROOT, f)) + extra
+        out.append((f"{f} is at most 524288 bytes ({n} bytes)", float(n <= 524288), 1, 0.1, t))
+    return out
+
+
+@check
 def dd_unconverged():
     """notes/ERR_SCATTER.md "The unconverged rule" (#1178 M4): the continuation rows of hp/data/delta_dd.csv whose own dDelta_est exceeded
     the checks' size carry the size plus |dDelta_est| (err_kind "unconverged", hp/err_rules.py); after it no row's |dDelta_est| is above its err"""
@@ -4039,7 +4053,8 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("m5_plan_schur", "the old quote 5.45, 0.248 expected in proof/A_M.md", lambda: m5_plan_schur(quote=(5.45, 0.248))),
              ("series_input_kinds", "the qd rows removed from the table", lambda: series_input_kinds(drop="qd")),
              ("series_input_kinds", "the dd rows removed from the table", lambda: series_input_kinds(drop="dd")),
-             ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit"))]
+             ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit")),
+             ("delta_table_size", "delta_all.csv padded by 100000 bytes", lambda: delta_table_size(pad=100000))]
 
 
 @check

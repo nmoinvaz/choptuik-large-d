@@ -181,3 +181,14 @@ one-step value (`pins qd + cut`); it was not polished.
 `check_numbers.py:2911,2980`, `matter/sigma_ms/chain_table.py:61` and `tables.py:67,117`; on `wip/i1098-sing`,
 `hp/sing_data.py:38`. Each reads a printed f64 as decimal text; whether that matters depends on the precision the site
 works at, which was not checked site by site. None was changed.
+
+### The err_terms companion table (#1178 section 6)
+
+The terms each err is formed from are not columns of `hp/data/delta_all.csv`. They are in `hp/data/delta_err_terms.csv`: one row per
+row of `delta_all.csv`, in its order, keyed by `D` (unique in both files), with `err_bound`, `err_estimator`, `err_xcheck`,
+`err_rule`, `err_class` and `err_terms` after the key. The reason is size. With the six columns `delta_all.csv` was 654 KB, and
+GitHub states "Our rendering only works for files up to 512KB" (docs.github.com, "Working with non-code files"), so the table
+stopped rendering. Without them it is 452 KB, byte for byte what it was before the columns. `export_delta_all.py` writes both files and
+`--verify` checks both (`--mutate=companion` drops the companion's first row). `err_classes.py` reads the companion by `D` and fails
+on a row in one file only, a repeated `D` or a different order (C13; its control `companion` drops the first row).
+`check_numbers.py` keeps both files under 524288 bytes (`delta_table_size`; its `--selftest` mutation pads `delta_all.csv` over it).
