@@ -1942,8 +1942,8 @@ belongs with that diff, once it is applied.
   fits 1.92247–1.92282) against A₀ = 1.9225686; ELL.md's D = 4 values against Olabarrieta et al.'s; CSS.md's κ = 1
   uniqueness against COMPLEX_CRITICAL.md's κ = 0 pair, which are different models.
 - **Paths**: every repository path that the scope files cite exists on main, apart from two that the notes date
-  themselves: `hp/full_step_check.py` (on wip/qd-horizon, QUAD_DOUBLE.md §12) and `hp/src/qd.rs` (moved to multidouble,
-  the note's opening).
+  themselves: `hp/full_step_check.py` (at the tag `archive/claude-qd-mac-on-main`, QUAD_DOUBLE.md §12) and
+  `hp/src/qd.rs` (moved to multidouble, the note's opening).
 
 ### Coverage: files read
 
