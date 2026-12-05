@@ -1396,7 +1396,7 @@ def verify(rows, mutate=""):
         w = again.get((r["kind"], r["D"]))
         if w is None or any(r[c] != w[c] for c in ERR_COLS):
             bad += 1
-            print(f"DIFFERS: {r['kind']} D {r['D']}: err_terms {r['err_terms']!r} against {w and w['err_terms']!r}")
+            print(f"DIFFERS: {r['kind']} D {r['D']}: err_terms {r.get('err_terms')!r} against {w and w['err_terms']!r}")
     have = {t["D"]: t for t in ftab}
     for t in cfits:
         if have.pop(t["D"], None) != t:
