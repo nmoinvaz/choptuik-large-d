@@ -1,9 +1,10 @@
-"""The err of the continuation double-double rows of hp/data/delta_all.csv that #1106 proposes (notes/ERR_SCATTER.md),
-for hp/err_scatter.py to check. Not read by the exporters.
+"""The err of the continuation double-double rows of hp/data/delta_all.csv (#1106's proposal, notes/ERR_SCATTER.md; #1178 M4),
+read by export_dd.py and checked by hp/err_scatter.py.
 
-A continuation row's err is now the resolution and freezing checks' size alone (err_kind "check"). Proposed: where the
-row's own unconverged error, the first-order Delta change of one more Newton step (dDelta_est), exceeds that, add it:
-the rows solved before the freezing (up6, D 26.9-35.2) carry up to 9e-15 of it and the checks' 1e-16 does not cover it.
+A continuation row's err is the resolution and freezing checks' size (err_kind "check"). Where the row's own unconverged
+error, the first-order Delta change of one more Newton step (dDelta_est), exceeds that, it is the checks' size plus
+|dDelta_est| (err_kind "unconverged"): the rows solved before the freezing (up6, D 26.9-35.2) carry up to 9e-15 of it and
+the checks' 1e-16 does not cover it.
 """
 
 # README "Accuracy": tau resolution (D = 7-17, 40) and freezing (40-60), not computed at each D

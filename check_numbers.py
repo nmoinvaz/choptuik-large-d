@@ -27,7 +27,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md")}
 
 
 def quoted_in(doc, text):
@@ -780,6 +780,29 @@ def f64_dinf_exact():
             ("fits kept in the exact route", len(kept), 19, 1, [(N, "Every route keeps the same 19 fits")]),
             ("fits whose weighted_series c0 equals la's bit for bit", sum(r[9] == r[4] for r in rows), 24, 1,
              [(N, "equal the la column")])]
+
+
+@check
+def dd_unconverged():
+    """notes/ERR_SCATTER.md "The unconverged rule" (#1178 M4): the continuation rows of hp/data/delta_dd.csv whose own dDelta_est exceeded
+    the checks' size carry the size plus |dDelta_est| (err_kind "unconverged", hp/err_rules.py); after it no row's |dDelta_est| is above its err"""
+    import csv
+    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_dd.csv"))) if r["err_kind"] in ("check", "unconverged")]
+    est = lambda r: abs(float(r["dDelta_est"])) if r["dDelta_est"] else 0.0                   # noqa: E731
+    unc = [r for r in rows if r["err_kind"] == "unconverged"]
+    up6 = [float(r["D"]) for r in unc if r["run"] == "up6"]
+    N = "notes/ERR_SCATTER.md"
+    t = [(N, "It applies to 35 of the 1199 rows, 34 in up6")]
+    return [("continuation rows", len(rows), 1199, 1, t),
+            ("unconverged rows", len(unc), 35, 1, t),
+            ("in up6", len(up6), 34, 1, t),
+            ("up6's lowest D", min(up6, default=0.0), 26.899206, 1e-6, [(N, "(D 26.899206 to 35.19795, accepted at")]),
+            ("up6's highest D", max(up6, default=0.0), 35.19795, 1e-5, [(N, "(D 26.899206 to 35.19795, accepted at")]),
+            ("the other row's D", next((float(r["D"]) for r in unc if r["run"] != "up6"), 0.0), 60.962646, 1e-6, [(N, "(D 60.962646, where the")]),
+            ("smallest unconverged err", min((float(r["Delta_err"]) for r in unc), default=0.0), 2e-16, 1e-17, [(N, "their err is 2e-16 to 9.2e-15")]),
+            ("largest unconverged err", max((float(r["Delta_err"]) for r in unc), default=0.0), 9.2e-15, 1e-16, [(N, "their err is 2e-16 to 9.2e-15")]),
+            ("rows with |dDelta_est| above err", sum(est(r) > float(r["Delta_err"]) for r in rows), 0, 1, [(N, "After it no row has |dDelta_est| above its err")]),
+            ("rows with no dDelta_est below D 26.83", sum(1 for r in rows if not r["dDelta_est"]), 131, 1, [(N, "rows below D 26.83 record no dDelta_est")])]
 
 
 @check

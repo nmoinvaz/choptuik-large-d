@@ -113,6 +113,15 @@ The table's err is the checks' 1e-16. In the records: median final |F| 5.0e-15 a
 residual follows -dDelta_est (r = -0.96), and adding it leaves 5.7e-18. The step of 6.2e-15 to up7 is not an error of
 up6's solves: it is where the frozen-harmonic cut sets in (D 35.35).
 
+### The unconverged rule (#1178 M4)
+
+The continuation rows' err is the checks' size, and, where |dDelta_est| exceeds it, the checks' size plus |dDelta_est|
+(err_kind "unconverged"; `err_rules.dd_err`, which `export_dd.py` reads). It applies to 35 of the 1199 rows, 34 in up6
+(D 26.899206 to 35.19795, accepted at |dDelta_est| below 1e-14) and one in local-up17 (D 60.962646, where the
+sensitivity is 1.3e14), and their err is 2e-16 to 9.2e-15. After it no row has |dDelta_est| above its err. The 131
+rows below D 26.83 record no dDelta_est and keep the checks' size. The check `dd_unconverged` reads these numbers from
+`data/delta_dd.csv`.
+
 ### The dd err at D >= 36
 
 2e-15 is the cut's smooth error (README: up to 5e-15 from 35.35 to 37, about 1e-15 from 40 to 60), not a scatter, and

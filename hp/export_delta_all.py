@@ -78,8 +78,8 @@ the value is double-double), for exact use. The kinds, in order of precedence wh
           the change from the next lower tau resolution M; "dM neighbours" or "dM neighbours one-sided" at the low-D
           rows solved at one M only (3.72-3.8 at M 80; 4.25-8.2 had M 48 alone until #766's and #775's M 64 relayouts),
           that M's departure from the best value at the nearest D below and above that have a larger M (export_lowD.py,
-          #764); or "check", the size of the
-          resolution and harmonic-freezing checks near this D. Each is an estimate, not a bound.
+          #764); or "check", the size of the resolution and harmonic-freezing checks near this D, or "unconverged" (err_rules.py)
+          for a row whose own dDelta_est is larger: that size plus |dDelta_est|. Each is an estimate, not a bound.
   pinned  a pinned double-double run (T73 then T75: pin 7 and pin 5; T85-mac: last node 0.8 and 0.85) above the dd
           points' last D: Delta_full1, the pinned Delta plus one linearised full-system correction, as the README
           graph draws them (solver/plot_delta.py). T75 continues T73's pins (each T75 pin starts 0.005 past the same
@@ -729,7 +729,7 @@ def series_input(rows):
     chain_fit, D <= SERIES_DMAX): sha256 of their D, parts and err"""
     import hashlib
     sel = [r for r in rows if float(r["D"]) <= SERIES_DMAX + TOL_D and (
-        (r["kind"] == "dd" and r["err_kind"] == "check") or (r["kind"] == "qd" and r["err_kind"] == "starts")
+        (r["kind"] == "dd" and r["err_kind"] in ("check", "unconverged")) or (r["kind"] == "qd" and r["err_kind"] == "starts")
         or r["kind"] == "chain_fit")]
     txt = "\n".join(",".join([r["D"]] + [r[f"Delta_q{i}"] for i in range(4)] + [r["err"]])
                     for r in sorted(sel, key=lambda r: float(r["D"])))
@@ -1069,6 +1069,15 @@ def verify(rows, mutate=""):
         else:
             t.update({f"{c}_{lab}": "" for c in ("diff", "how", "states")})
             print(f"mutated: the {lab} entry of delta_fits.csv at D {r['D']} dropped")
+    elif mutate == "unconverged":
+        # the first continuation row whose err is the unconverged rule's: given the checks' size alone, as before #1178 M4
+        r = next((r for r in rows if r["kind"] == "dd" and r["err_kind"] == "unconverged"), None)
+        if r is None:
+            print("no unconverged rows, so nothing to mutate")
+            sys.exit(2)
+        import err_rules
+        r["err"], r["err_kind"] = format(err_rules.check_size(float(r["D"])), ".0e"), "check"
+        print(f"mutated: the dd row at D {r['D']} given the checks' size alone")
     elif mutate == "projector":
         # the first row whose err is the projector's: given its old err (the runs' or none), as without the shift
         r = next((r for r in rows if r["err_kind"].startswith("projector")), None)
