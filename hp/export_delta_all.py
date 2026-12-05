@@ -1315,13 +1315,10 @@ def verify(rows, mutate=""):
         print(f"mutated: the chain_fit row at D {r['D']} without its err")
     elif mutate == "weak_pivot":
         # K halved: every weak-pivot row's err halved (WP_K / p_min exceeds twice the fits term at every such row)
-        wp = [r for r in rows if r["err_kind"] == "weak pivot"]
-        if not wp:
-            print("no weak pivot rows, so nothing to mutate")
-            sys.exit(2)
+        wp = [r for r in rows if r["err_kind"] == "weak pivot"]      # none are left in the table once the ladder fit holds their D: delta_replaced.csv's, below
         for r in wp:
             r["err"] = f"{float(r['err']) / 2:.1e}"
-        print(f"mutated: the {len(wp)} weak pivot rows' err halved (K {WP_K / 2:.1e})")
+        print(f"mutated: the {len(wp)} weak pivot rows' err halved (K {WP_K / 2:.1e}), and those of data/delta_replaced.csv")
     elif mutate == "ladder_fit":
         # the first ladder_fit row's err ten times too small, as a file written with another E would give
         r = next((r for r in rows if r["kind"] == "ladder_fit"), None)
@@ -1538,7 +1535,12 @@ def verify(rows, mutate=""):
     # the weak pivot's coverage (#806): past WP_FROM each chain_fit row with a series value within its err of it, and
     # every row in WP_CHECK with one
     cov = {r["D"]: total([r["Delta_q0"], r["Delta_q1"]]) for r in sc if r["use"] == "chain"}
-    past = [r for r in rows if r["kind"] == "chain_fit" and float(r["D"]) > WP_FROM + TOL_D]
+    # the rows past WP_FROM are the table's and data/delta_replaced.csv's: the ladder fit holds their D, their err is the chain's own
+    repl_wp = list(csv.DictReader(open(REPLACED_OUT))) if os.path.exists(REPLACED_OUT) else []
+    for r in repl_wp:
+        if mutate == "weak_pivot" and r["err_kind"] == "weak pivot":
+            r["err"] = f"{float(r['err']) / 2:.1e}"
+    past = [r for r in rows + repl_wp if r["kind"] == "chain_fit" and float(r["D"]) > WP_FROM + TOL_D]
     ncov, worst = 0, (0.0, None)
     for r in past:
         if r["D"] not in cov:
@@ -1603,6 +1605,10 @@ def verify(rows, mutate=""):
     if mutate == "replaced_file":
         got = got[1:]
         print("mutated: the first row of data/delta_replaced.csv dropped")
+    if mutate == "weak_pivot":
+        for g in got:
+            if g["err_kind"] == "weak pivot":
+                g["err"] = f"{float(g['err']) / 2:.1e}"
     if mutate == "series":
         g = next(g for g in got if g["source"].endswith("delta_series.csv:track_c"))
         g["Delta"] = g["Delta"][:-1] + ("1" if g["Delta"][-1] != "1" else "2")
