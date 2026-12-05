@@ -46,7 +46,8 @@ import singularity_type as st  # noqa: E402
 PINNED_BLOB = "90aeee3b71a52b64724783c2dee923ff2906d3ea"          # hp/data/delta_all.csv at main 0ba3e99b
 CSV = os.path.join(HERE, "data", "delta_all.csv")
 PREC = 384
-KMIN, KMAX = 8, 36
+KMIN, KMAX = 8, 30
+RATE = (41, 60)                  # seeds of the stated rate; 1 to 10 are the calibration
 NMIN = 10                       # a level is usable when 10 orders are stable and resolved
 QUANT, RMAX = 0.99, 4.0         # accepted fit: chi^2 quantile, largest |r| / sigma
 ZNEST, SDFLOOR, RES = 3.0, 0.3, 0.25
@@ -457,39 +458,51 @@ def group(files):
     return {k: [v[i] for i in sorted(v)] for k, v in runs.items()}
 
 
+def _overlap(a, b):
+    return max(a[0], b[0]) <= min(a[2], b[2])
+
+
 def cmd_summary(argv):
     name = argv[argv.index("--set") + 1]
     files = [a for a in argv if a.endswith(".jsonl")]
     runs = group(files)
     out = {}
-    print(f"set {name}: plant | calibration seeds 1-10 identified | rate seeds 21-40 (typed: type also right) | "
-          f"verdicts of the 21-40 runs | quoted D_s (median, 5-95%)")
+    print(f"set {name}: plant | calibration seeds 1-10 identified | rate seeds {RATE[0]}-{RATE[1]} (typed: type also right) | "
+          f"verdicts of the rate runs | quoted D_s (median, 5-95%)")
     for p in PLANTS:
         cal = [identified(p, r) for (q, s), r in sorted(runs.items()) if q == p and s <= 10]
-        rate = [(s, identified(p, r)) for (q, s), r in sorted(runs.items()) if q == p and 21 <= s <= 40]
-        ests = [set_estimate(r) for (q, s), r in sorted(runs.items()) if q == p and 21 <= s <= 40]
+        rate = [(s, identified(p, r)) for (q, s), r in sorted(runs.items()) if q == p and RATE[0] <= s <= RATE[1]]
+        ests = [set_estimate(r) for (q, s), r in sorted(runs.items()) if q == p and RATE[0] <= s <= RATE[1]]
         vs = {}
         for e in ests:
             vs[e["verdict"]] = vs.get(e["verdict"], 0) + 1
         ds = [e["D_s"] for e in ests if "D_s" in e]
         band = (float(np.percentile(ds, 5)), float(np.median(ds)), float(np.percentile(ds, 95))) if ds else None
-        typed = [identified(p, r, typed=True) for (q, s), r in sorted(runs.items()) if q == p and 21 <= s <= 40]
+        typed = [identified(p, r, typed=True) for (q, s), r in sorted(runs.items()) if q == p and RATE[0] <= s <= RATE[1]]
         out[p] = dict(cal=f"{sum(cal)}/{len(cal)}", rate=f"{sum(v for _, v in rate)}/{len(rate)}",
                       typed=f"{sum(typed)}/{len(typed)}", verdicts=vs, D_s_band=band)
         b = f"{band[1]:.2f} ({band[0]:.2f} to {band[2]:.2f})" if band else "-"
         print(f"  {p:7s} | {out[p]['cal']:5s} | {out[p]['rate']:5s} ({out[p]['typed']}) | {vs} | {b}")
+    # resolution: neighbours of the S grid whose 5-95% bands of D_s do not overlap, and their step
+    grid = [p for p in PLANTS if p.startswith("S-") and out[p]["D_s_band"]]
+    res = [(a, b, PLANTS[a][2] - PLANTS[b][2]) for a, b in zip(grid, grid[1:])
+           if not _overlap(out[a]["D_s_band"], out[b]["D_s_band"])]
+    out["resolution"] = dict(separated=[(a, b, d) for a, b, d in res],
+                             smallest_step=min((d for _, _, d in res), default=None))
+    print("  neighbours with disjoint bands (plant, plant, D_s step):", res)
+    print("  smallest separated step:", out["resolution"]["smallest_step"])
     if "--json" in argv:
         json.dump(out, open(argv[argv.index("--json") + 1], "w"), indent=1)
     return 0
 
 
 def matched(est, runs):
-    """the plants whose 5-95% band of quoted D_s (seeds 21-40) holds the real set's D_s, with their band"""
+    """the plants whose 5-95% band of quoted D_s (the rate seeds) holds the real set's D_s, with their band"""
     out = {}
     if "D_s" not in est:
         return out
     for p in PLANTS:
-        ds = [e["D_s"] for (q, s), r in runs.items() if q == p and 21 <= s <= 40 for e in [set_estimate(r)] if "D_s" in e]
+        ds = [e["D_s"] for (q, s), r in runs.items() if q == p and RATE[0] <= s <= RATE[1] for e in [set_estimate(r)] if "D_s" in e]
         if len(ds) >= 10:
             lo, hi = float(np.percentile(ds, 5)), float(np.percentile(ds, 95))
             out[p] = dict(band=(lo, hi), inside=bool(min(lo, hi) <= est["D_s"] <= max(lo, hi)))
@@ -509,7 +522,7 @@ def cmd_real(argv):
         print(f"set {name}: {res[name]['verdict']}")
         for r in recs:
             print("  ", {k: (round(v, 4) if isinstance(v, float) else v) for k, v in r.items()})
-        files = [a for a in argv[argv.index("--plants_files") + 1:] if a.endswith(f"plants_{name}_21-40.jsonl")] \
+        files = [a for a in argv[argv.index("--plants_files") + 1:] if a.endswith(f"plants_{name}_{RATE[0]}-{RATE[1]}.jsonl")] \
             if "--plants_files" in argv else []
         if files:
             res[name]["matched"] = matched(res[name]["verdict"], group(files))
@@ -523,27 +536,34 @@ def cmd_controls(argv):
     out = argv[argv.index("--out") + 1]
     os.makedirs(out, exist_ok=True)
     fired, log = {}, {}
-    sd = SetData("A")
-    y = sd.y_plant("S-11", 21)
-    ys = sd.y_plant("S-11", 21, shift=1000.0)
-    # prec: 256 bits against 384 at K = 20 (must agree) and K = 30 (must differ)
-    lv384, lv256 = sd.levels[0], Level(sd.D[sd.starts[0]:], sd.sig[sd.starts[0]:], prec=256)
-    f384, f256 = lv384.fits(y[sd.starts[0]:]), lv256.fits(y[sd.starts[0]:])
-    ctx.prec = PREC
-    for K in (20, 30):
-        d = max(abs(float((f384[K]["u"][k, 0] - f256[K]["u"][k, 0]) / f384[K]["u"][k, 0])) for k in range(1, 13))
-        log[f"prec K{K}"] = d
-    fired["prec"] = log["prec K20"] <= 1e-8 and log["prec K30"] > 1e-6
+    sd = SetData(argv[argv.index("--set") + 1] if "--set" in argv else "A")
+    y = sd.y_plant("S-11", RATE[0])
+    ys = sd.y_plant("S-11", RATE[0], shift=1000.0)
+    # prec: 384 bits agrees with 768 bits at every K <= KMAX; the 128-bit mutation does not (256 bits is logged only)
+    i0 = sd.starts[0]
+
+    def uerr(prec):
+        lv = Level(sd.D[i0:], sd.sig[i0:], prec=prec, kmax=KMAX)
+        f = lv.fits(y[i0:])
+        ctx.prec = PREC
+        return f, lv
+
+    ref, lv_ref = uerr(768)
+    for prec in (384, 256, 128):
+        f, lv = uerr(prec)
+        log[f"prec {prec}"] = max(float(abs((ref[K]["u"][k, 0] - f[K]["u"][k, 0]) / ref[K]["u"][k, 0]))
+                                  for K in range(KMIN, lv.kmax + 1) if f[K]["u"] is not None for k in range(1, K + 1))
+    fired["prec"] = log["prec 384"] <= 1e-10 and log["prec 128"] > 1e-6
     # shift: one row 30 sigma off must change the verdict or leave no accepted fit
-    base, moved = sd.run(y, 21), sd.run(ys, 21)
+    base, moved = sd.run(y, RATE[0]), sd.run(ys, RATE[0])
     log["shift"] = [(a["verdict"], b["verdict"], b["usable"]) for a, b in zip(base, moved)]
     fired["shift"] = all(b["verdict"] != a["verdict"] or not b["usable"] for a, b in zip(base, moved))
     # move and drift: judged from stored plant runs
     files = [a for a in argv[argv.index("--plants_files") + 1:] if a.endswith(".jsonl")] if "--plants_files" in argv else []
     if files:
         runs = group(files)
-        s7 = [r for (q, s), r in runs.items() if q == "S-7" and s >= 21]
-        r50 = [r for (q, s), r in runs.items() if q == "R50" and s >= 21]
+        s7 = [r for (q, s), r in runs.items() if q == "S-7" and s >= RATE[0]]
+        r50 = [r for (q, s), r in runs.items() if q == "R50" and s >= RATE[0]]
         log["move"] = (sum(identified("S-7", r) for r in s7), sum(identified("S-7", r, truth="S-11") for r in s7), len(s7))
         log["drift"] = (sum(identified("R50", r) for r in r50), sum(identified("R50", r, truth="S-7") for r in r50), len(r50))
         fired["move"] = log["move"][2] > 0 and log["move"][1] == 0
