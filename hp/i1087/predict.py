@@ -42,6 +42,7 @@ from flint import arb  # noqa: E402
 OPT = dict(a.lstrip("-").split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
 FOLDERS = [a for a in sys.argv[1:] if not a.startswith("--")]
 TARGETS = [mp.mpf(t) for t in OPT.get("targets", "263,265.08,267").split(",")]
+DSTR = {mp.nstr(mp.mpf(t), 10): t for t in OPT.get("targets", "263,265.08,267").split(",")}   # the target as written, for the csv
 SEEDS = int(OPT.get("seeds", "40"))
 SIGMA0 = float(OPT.get("sigma0", "1e-25"))
 CALT = ("T1", "T2", "T3")
@@ -184,7 +185,7 @@ def main():
         out["targets"][key] = dict(Delta=val, E=E, F=F, h=r["h"], s=r["s"], central=r["central"], range=r["range"],
                                    cover={k: cov[k][0] for k in LF.TRUTHS}, cover_tight={k: cov10[k][0] for k in CALT},
                                    quoted=quoted, err_max=errmax, check=chk, tight_fired=tight)
-        rows.append(dict(D=key, Delta_pred=val, E=E, F=F, h=r["h"], s=r["s"], D0=real["D0"],
+        rows.append(dict(D=key, D_str=DSTR[key], Delta_pred=val, E=E, F=F, h=r["h"], s=r["s"], D0=real["D0"],
                          central="/".join(map(str, r["central"])), n_cands=len(real["cands"]), n_records=len(L),
                          kind="ladder_fit prediction", err_kind="estimator (planted-calibrated, T1-T3)"))
     # control shift: D 300 moved by +10 E_t of the first target
