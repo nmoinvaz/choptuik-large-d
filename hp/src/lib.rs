@@ -69,6 +69,8 @@ mod split_tests;
 #[cfg(test)]
 mod recip_tests;
 #[cfg(test)]
+mod tilt_tests;
+#[cfg(test)]
 mod cols_tests;
 #[cfg(test)]
 mod fill_bench;
