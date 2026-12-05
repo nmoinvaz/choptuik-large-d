@@ -1394,7 +1394,7 @@ def verify(rows, mutate=""):
         again.setdefault((rr["kind"], rr["D"]), err_columns(rr))
     for r in rows:
         w = again.get((r["kind"], r["D"]))
-        if w is None or any(r[c] != w[c] for c in ERR_COLS):
+        if w is None or any(r.get(c) != w[c] for c in ERR_COLS):
             bad += 1
             print(f"DIFFERS: {r['kind']} D {r['D']}: err_terms {r.get('err_terms')!r} against {w and w['err_terms']!r}")
     have = {t["D"]: t for t in ftab}

@@ -37,8 +37,11 @@ Checks (each has a control, --mutate=NAME, which must exit 1; the clean run must
      overlapping the anchor). Exempt: SUPPLIED, whose difference is typed into the record from outside the code
   C9 a bound, a cross-check or a scope "row" kind is not formed at module level as a literal constant
   C10 a table with an err_terms column: every term's class is its name's registry class, and err_bound, err_estimator and
-      err_xcheck are the terms of that class combined by err_rule
-  C11 err is err_rule of the terms, err_class is the class of the row (the largest term's for "max", the weakest term's for a sum),
+      err_xcheck are the terms of that class combined by err_rule; a row with an err has terms
+  C11 err is err_rule of the terms to the printed rounding (the bound is exact: half a unit of err's last printed digit plus
+      each printed term's half unit, combined by the rule: the largest for "max", the sum for "sum", the largest of the
+      non-cut terms plus the cut's for "max+cut"; read from the strings as written), err_class is the class of the row (the
+      largest term's for "max", the weakest term's for a sum),
       and err_kind names one of the terms, with " + cut" or " one-sided" after it (a composite kind, basis "composite sum", names
       no single term and is not compared)
   C12 every name after "missing:" is a registry term, no term is both formed and missing, and a chain_fit row whose err_kind
@@ -49,7 +52,8 @@ passes: no syntactic rule ties a difference to the number it feeds, because the 
 files (dM is subtracted in export_lowD.py and written in export_dd.py). Which line forms the number stays a reading.
 Controls (--mutate=NAME, each of which must exit 1, and `controls` runs all of them and names the check that fires):
 termclass (one term's class set to bound, C10), colsum (a class column changed, C10), terms (one term's value x10, C11), rule (max and
-sum swapped on a row, C11), missing (an unregistered name, C12),
+sum swapped on a row, C11), twounits (the largest term of every planted row moved by two units of its last printed digit, C11 at each),
+missing (an unregistered name, C12),
 class (an estimator relabelled a bound, C2), basis (also given a bound's basis and a certificate, so that only C5 can
 see it), row (one table row's err_class set to bound, C6), unregistered (a row's err_kind renamed, C1), line (a
 citation moved by one line, C3), shares (a cross-check's shares emptied, C4), rename (a line relabelled a bound under a
@@ -59,6 +63,7 @@ constant relabelled a bound: C9 and C5), renamed_both (name and pattern of a lin
 import ast
 import csv
 import glob
+from decimal import Decimal
 import os
 import re
 import sys
@@ -328,6 +333,15 @@ def mutate(name, rows, registry):
             rows[0]["err_rule"] = "max"
         elif name == "missing":
             rows[1]["err_terms"] = rows[1]["err_terms"].replace("missing:unconverged", "missing:unconvergd")
+    elif name == "twounits":
+        rows = planted_table(registry)
+        MOVED.clear()
+        for r in rows:
+            terms, miss = parse_terms(r["err_terms"])
+            i = max(range(len(terms)), key=lambda k: Decimal(terms[k][2]))
+            terms[i] = (terms[i][0], terms[i][1], shift(terms[i][2], 2))
+            MOVED.append(r["D"])
+            r["err_terms"] = ";".join(":".join(t) for t in terms) + (";missing:" + "|".join(miss) if miss else "")
     elif name == "unregistered":
         rows[0]["err_kind"] = "dM, rounded"
     elif name == "line":
@@ -355,7 +369,7 @@ def mutate(name, rows, registry):
 
 
 # the checks that each control must trip (it may trip more)
-CONTROLS = {"termclass": {"C10"}, "colsum": {"C10"}, "terms": {"C11"}, "rule": {"C11"}, "missing": {"C12"},
+CONTROLS = {"termclass": {"C10"}, "colsum": {"C10"}, "terms": {"C11"}, "rule": {"C11"}, "twounits": {"C11"}, "missing": {"C12"},
             "class": {"C2"}, "basis": {"C5"}, "row": {"C6"}, "unregistered": {"C1"}, "line": {"C3"}, "shares": {"C4"},
             "rename": {"C7", "C5"}, "xcheck": {"C8"}, "constant": {"C9", "C5"}, "renamed_both": {"C5"}}
 
@@ -365,8 +379,15 @@ def controls(rows, registry):
     ok = True
     for name, want in CONTROLS.items():
         r, g = mutate(name, rows, registry)
-        got = {b.split()[0] for b in check(r, g)}
+        found = check(r, g)
+        got = {b.split()[0] for b in found}
         hit = want <= got
+        if name == "twounits":
+            # the check must fire at every row the control moved, not at one of them
+            quiet = [d for d in MOVED if not any(b.startswith(f"C11 D {d}:") for b in found)]
+            hit &= not quiet
+            if quiet:
+                print(f"verify: control twounits misses C11 at D {quiet}")
         ok &= hit
         print(f"verify: control {name:13s} {'trips ' + ','.join(sorted(got)) if got else 'TRIPS NOTHING':24s}"
               f"{'' if hit else ' MISSES ' + ','.join(sorted(want - got))}")
@@ -433,15 +454,22 @@ ORDER = {"bound": 0, "cross-check": 1, "estimator": 2}       # the weakest class
 
 
 def parse_terms(text):
-    """([(name, class, value)], [missing names]) of an err_terms cell: "name:class:value;...;missing:name|name" (a name may hold a comma) """
+    """([(name, class, value as written)], [missing names]) of an err_terms cell: "name:class:value;...;missing:name|name" (a name may
+    hold a comma)"""
     terms, missing = [], []
     for item in text.split(";") if text else []:
         if item.startswith("missing:"):
             missing += [m for m in item[len("missing:"):].split("|") if m]
         else:
             name, cls, v = item.rsplit(":", 2)
-            terms.append((name, cls, float(v)))
+            terms.append((name, cls, v))
     return terms, missing
+
+
+def half_unit(s):
+    """half a unit of the last digit of the number as written ("2.4e-23": 5e-25); a printed zero is exact"""
+    d = Decimal(s)
+    return Decimal(0) if d == 0 else Decimal(1).scaleb(d.as_tuple().exponent) / 2
 
 
 def row_class(classes, rule):
@@ -449,14 +477,31 @@ def row_class(classes, rule):
     return classes[0] if rule == "max" else max(classes, key=ORDER.get)
 
 
+def shift(s, units):
+    """the number as written, moved by units of its last printed digit"""
+    d = Decimal(s)
+    return format(d + units * Decimal(1).scaleb(d.as_tuple().exponent), "e")
+
+
+MOVED = []      # the D of the planted rows that the control twounits moved
+
+
 def combine(items, rule):
-    """err from terms [(name, value)] by rule: "max", "sum", or "max+cut" (the largest term other than cut, plus the cut)"""
+    """err from terms [(name, value)] by rule: "max", "sum", or "max+cut" (the largest term other than cut, plus the cut); the values
+    are floats or Decimals"""
     if not items:
         return None
+    zero = items[0][1] * 0
     if rule == "max+cut":
         rest = [v for n, v in items if n != "cut"]
-        return (max(rest) if rest else 0.0) + sum(v for n, v in items if n == "cut")
-    return (max if rule == "max" else sum)([v for _, v in items])
+        return (max(rest) if rest else zero) + sum((v for n, v in items if n == "cut"), zero)
+    return max(v for _, v in items) if rule == "max" else sum((v for _, v in items), zero)
+
+
+def printed_bound(items, rule):
+    """the largest |combine(printed terms) - combine(true terms)| that printing the terms can cause: items [(name, half unit)] combined
+    by the same rule (max of the halves for "max", their sum for "sum", the largest non-cut half plus the cut's for "max+cut")"""
+    return combine(items, rule) or Decimal(0)
 
 
 def check_columns(rows, registry):
@@ -464,9 +509,10 @@ def check_columns(rows, registry):
     bad = []
     names = {e["err_kind"] for e in registry}
     col = {"bound": "err_bound", "estimator": "err_estimator", "cross-check": "err_xcheck"}
-    near = lambda a, b: abs(a - b) <= 0.06 * max(abs(a), abs(b), 1e-300)     # the table prints two digits
     for r in rows:
-        terms, missing = parse_terms(r.get("err_terms", ""))
+        strs, missing = parse_terms(r.get("err_terms", ""))
+        terms = [(n, c, Decimal(v)) for n, c, v in strs]
+        half = [(n, half_unit(v)) for n, _, v in strs]
         rule, D = r.get("err_rule", ""), r["D"]
         if not terms and r["err"]:
             bad.append(f"C10 D {D}: err {r['err']} and no err_terms")
@@ -475,16 +521,25 @@ def check_columns(rows, registry):
             if len(hits) != 1 or hits[0]["class"] != c:
                 bad.append(f"C10 D {D}: term {n!r} has class {c!r}, registry {[h['class'] for h in hits]}")
         for c, cn in col.items():
-            want = combine([(n, v) for n, k, v in terms if k == c], rule)
-            got = float(r[cn]) if r.get(cn) not in ("", None) else None
-            if (want is None) != (got is None) or (want is not None and not near(want, got)):
-                bad.append(f"C10 D {D}: {cn} {got}, the {c} terms combined by {rule!r} give {want}")
+            sub = [(n, v, h) for (n, k, v), (_, h) in zip(terms, half) if k == c]
+            want = combine([(n, v) for n, v, _ in sub], rule)
+            got = Decimal(r[cn]) if r.get(cn) not in ("", None) else None
+            slack = printed_bound([(n, h) for n, _, h in sub], rule) + (half_unit(r[cn]) if got is not None else 0)
+            if (want is None) != (got is None) or (want is not None and abs(want - got) > slack):
+                bad.append(f"C10 D {D}: {cn} {got}, the {c} terms combined by {rule!r} give {want} (printed bound {slack:.1e})")
         if terms:
-            top = max(terms, key=lambda t: t[2])
             allt = [(n, v) for n, _, v in terms]
-            if r["err"] and not near(float(r["err"]), combine(allt, rule)):
-                bad.append(f"C11 D {D}: err {r['err']}, the terms combined by {rule!r} give {combine(allt, rule):.1e}")
-            if r["err_class"] != row_class([top[1]] if rule == "max" else [k for _, k, _ in terms], rule):
+            slack = printed_bound(half, rule) + (half_unit(r["err"]) if r["err"] else 0)
+            if r["err"] and abs(Decimal(r["err"]) - combine(allt, rule)) > slack:
+                bad.append(f"C11 D {D}: err {r['err']}, the terms combined by {rule!r} give {combine(allt, rule):.2e} "
+                           f"(printed bound {slack:.1e})")
+            # under "max" the class is the largest term's: any term that rounding leaves a candidate for the largest may give it
+            if rule == "max":
+                low = max(v - h for (_, _, v), (_, h) in zip(terms, half))
+                ok = {k for (_, k, v), (_, h) in zip(terms, half) if v + h >= low}
+            else:
+                ok = {row_class([k for _, k, _ in terms], rule)}
+            if r["err_class"] not in ok:
                 bad.append(f"C11 D {D}: err_class {r['err_class']!r} for terms {[(n, k) for n, k, _ in terms]} by {rule!r}")
             hits = match(registry, r["err_kind"]) if r["err_kind"] else []
             if hits and hits[0]["basis"] != "composite sum":
@@ -523,6 +578,32 @@ def planted_table(registry):
     return rows
 
 
+def rounding_rows(registry, n=3000, seed=1):
+    """n rows of random terms printed as the exporter prints them (two digits), under each rule, with terms of one size as well as of
+    many; the exact printed bound of C10 and C11 must hold on every one"""
+    import random
+    rnd = random.Random(seed)
+    pools = {"max": ["runs", "projector", "fits d6", "fits d10", "weak pivot"],
+             "sum": ["err_resid", "err_tail", "err_xcheck_M", "err_steps", "err_arith", "err_ks", "err_kc"],
+             "max+cut": ["kernel", "pins qd", "one-step", "cut"]}
+    rows = []
+    for i in range(n):
+        rule = rnd.choice(list(pools))
+        sel = rnd.sample(pools[rule], rnd.randint(1, len(pools[rule])))
+        if rule == "max+cut" and "cut" not in sel:
+            sel.append("cut")
+        centre = rnd.uniform(-30, -10)
+        width = rnd.choice((0.05, 0.3, 3.0))
+        terms = {n: 10 ** (centre + rnd.uniform(-width, width)) for n in sel}
+        c = columns(terms, rule, registry)
+        big = max((n for n in terms if n != "cut"), key=terms.get, default="cut")
+        r = dict(D=str(i), kind="dd", err=f"{combine(list(terms.items()), rule):.1e}",
+                 err_kind=big + (" + cut" if rule == "max+cut" and "cut" in terms else ""))
+        r.update({k: ("" if v is None else (f"{v:.1e}" if isinstance(v, float) else v)) for k, v in c.items()})
+        rows.append(r)
+    return rows
+
+
 def selftest():
     """columns() on a planted row, and the check on a registry in which that row's largest term is a bound"""
     reg = read(REGISTRY)
@@ -542,10 +623,12 @@ def selftest():
     next(e for e in reg3 if e["err_kind"] == "runs")["pattern"] = "runs"
     gap = not match(reg3, "runs one-sided")
     pt = planted_table(reg)
-    planted = not check_columns(pt, reg)
+    rr = check_columns(rounding_rows(reg), reg)
+    planted = not check_columns(pt, reg) and not rr
     print(f"verify: columns {'ok' if ok else 'DIFFERS'}; planted bound label {'caught' if caught else 'MISSED'}; "
           f"one-sided spellings {'registered' if spelled else 'MISSING'}, a pattern without the suffix {'misses one' if gap else 'ACCEPTS IT'}; "
-          f"planted err_terms rows {'pass C10-C12' if planted else 'FAIL ' + str(check_columns(pt, reg)[:2])}")
+          f"planted err_terms rows {'pass C10-C12' if planted else 'FAIL ' + str((check_columns(pt, reg) + rr)[:2])}, 3000 random "
+          f"rows {'within the printed bound' if not rr else 'FAIL ' + str(len(rr))}")
     return 0 if ok and caught and spelled and gap and planted else 1
 
 
