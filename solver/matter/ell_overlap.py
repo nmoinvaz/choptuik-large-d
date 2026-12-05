@@ -54,9 +54,12 @@ usage: python ell_overlap.py run REC.jsonl STATE.npy D LAM_R LO HI --mode I [--w
   --mode I: the falling mode's index in the record's sv_reg_small (0 = the smallest regular value).
   run exits 0 when R1-R4, E1 and E2 pass and J's four smallest regular values match the record's (relative 1e-3), 1 if
   not; the reading is printed and recorded, not exit-coded. planted runs a synthetic pencil M(lam) = A - lam B (n 120:
-  a translation null vector, lambda_1 0.8, three weak lambda-independent modes, ten junk directions near 1e-15, all in a
-  random generalised Schur form, bordered as in R1-R3) through the same code: P1 (lambda_1 slope 1e-10) must read
-  "consistent with H", P2 (slope 1) "refuted"; exit 0 only then. P1b (a diagnostic, no wanted reading) spaces J's weak
+  a translation null vector, lambda_1 0.8, three weak lambda-independent modes, ten junk directions of size JUNK = 1e-12,
+  all in a random generalised Schur form, bordered as in R1-R3) through the same code: P1 (lambda_1 slope 1e-10) must read
+  "consistent with H", P2 (slope 1) "refuted"; exit 0 only then. Junk below eps |M| (about 5e-15; 1e-15 was the first
+  choice) leaves M's LU pivots at the roundoff floor, and the verdict then depends on the BLAS kernel (a NaN in lu_solve on
+  Haswell and Zen, P2 or P1 failing on Sandybridge and Prescott); at 1e-14 and above, and at JUNK, the five kernels tried agree.
+  --junk X sets the size. P1b (a diagnostic, no wanted reading) spaces J's weak
   values as at k_c 87, D 21.125 (0.43, 1.4, 1.89, 1.894 e-10), to show how near-equal singular vectors mix.
   --mutate=border scales J's Delta column by 1.001 (R3 must fail); --mutate=trans builds t with k^2 for k (R3, R4 must
   fail); --mutate=vec rolls v1 by one entry (E2 must fail). Each makes run and planted exit 1.
@@ -76,6 +79,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 MUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
 CUT = 1e-12                                   # null cutoff relative to sigma_max, as ell_leap.py
+JUNK = 1e-12                                  # planted junk size: above eps |M| (5e-15), so LU(M) holds on every kernel
 TOL = dict(R1=1e-12, R3=1e-6, R4=1e-8, E2=0.05, sv=1e-3)
 T0 = time.time()
 
@@ -158,11 +162,11 @@ class EllProblem:
 class PlantedProblem:
     """M(lam) = A - lam B = W (TA - lam TB) V^T, TA, TB upper triangular (generalised Schur form): column 0 the
     translation (TA[0, 0] = 0), 1 the lambda_1 mode (lam1 slope, slope), 2-4 weak modes with eigenvalues 3-5 (sizes
-    0.4, 2, 3.5 e-10 unless weak= gives them), 5-14 junk near 1e-15 (eigenvalues 2-4), the rest O(1) with eigenvalues
+    0.4, 2, 3.5 e-10 unless weak= gives them), 5-14 junk of size junk (eigenvalues 2-4), the rest O(1) with eigenvalues
     above 1.5; off-diagonal entries 0.3 randn min(d_i, d_j), d = |a| + |b| (a weak or junk column or row stays weak).
     Delta = sqrt(2 pi), so J[:n, n] = -M'(0) t = B t."""
 
-    def __init__(self, slope, lam1=0.8, n=120, seed=1, weak=(0.4e-10, 2.0e-10, 3.5e-10)):
+    def __init__(self, slope, lam1=0.8, n=120, seed=1, weak=(0.4e-10, 2.0e-10, 3.5e-10), junk=JUNK):
         rng = np.random.default_rng(seed)
         V = np.linalg.qr(rng.standard_normal((n, n)))[0]
         W = np.linalg.qr(rng.standard_normal((n, n)))[0]
@@ -171,7 +175,7 @@ class PlantedProblem:
         a[1], b[1] = lam1 * slope, slope
         for j, (sz, ev) in enumerate(zip(weak, (3.0, 4.0, 5.0))):
             a[2 + j], b[2 + j] = sz, sz / ev
-        u = 1e-15 * rng.uniform(0.5, 1.0, 10)
+        u = junk * rng.uniform(0.5, 1.0, 10)
         a[5:15], b[5:15] = u, u / rng.uniform(2.0, 4.0, 10)
         a[15:] = rng.uniform(1.0, 10.0, n - 15)
         b[15:] = a[15:] / rng.uniform(1.5, 6.0, n - 15)
@@ -431,6 +435,7 @@ def main():
     ap.add_argument("--wrong", default="-0.05,0.05")
     ap.add_argument("--out", default="")
     ap.add_argument("--mutate", default="")
+    ap.add_argument("--junk", type=float, default=JUNK)
     ap.add_argument("--records", default=""); ap.add_argument("--reads", default="")
     ap.add_argument("--start", default=""); ap.add_argument("--ranges", default="")
     a = ap.parse_args()
@@ -447,7 +452,7 @@ def main():
         cases = (("P1", 1e-10, None, "consistent with H"), ("P2", 1.0, None, "refuted"),
                  ("P1b", 1.75e-10, (0.43e-10, 1.89e-10, 1.894e-10), None))
         for name, slope, weak, want in cases:
-            P = PlantedProblem(slope, weak=weak) if weak else PlantedProblem(slope)
+            P = PlantedProblem(slope, weak=weak, junk=a.junk) if weak else PlantedProblem(slope, junk=a.junk)
             r = analyze(P, 0.8 + 4e-4, 0.795, 0.805, mode=1, wrong=wrong, verbose=False)
             # lambda_1 of a weak mode is conditioned like eps |M| / slope (1e-5 at slope 1e-10): bar 1e-4
             good = r["checks_ok"] and abs(r["lam1"] - P.lam1) <= 1e-4 and (want is None or r["reading"] == want)
