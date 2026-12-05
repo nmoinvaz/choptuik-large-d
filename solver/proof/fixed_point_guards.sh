@@ -7,7 +7,8 @@
 #   4 order    the Lohner order in the outputs: lemma6b1_cover_M.py (ray.json, rows) and lemma6_jump_M.py (--save-B, --json)
 #   5 0 in q   validated_int.require_zero_in_q, in the steps of the three Lohner classes (lohner_guard_check.py)
 #   6 c1 tol   lemma6b1_cover_M.py c1check: its tolerance scales with h, so --mutate=nov fires at the excited zeros' h = 1e-11 and
-#              down to h = 1e-13 (#1081); with the earlier fixed 1e-11 it does not fire at 1e-11
+#              at the fundamental zero's down to h = 1e-13 (#1081); with the earlier fixed 1e-11 it does not fire at 1e-11. At the
+#              excited zeros it does not fire at 1e-13 (excited 2: nor at 1e-12): the centre set's radius does not shrink with h
 # RAW is the raw-data clone (default ../../../choptuik-large-d-raw), for the box file of I103 and the B of I184 (guard 4)
 # and the C^1 rays of the excited zeros in I1079-macm3 (guard 6).
 # Exit 0 if every verdict is as expected and no control was skipped, 1 if one is unexpected, 2 if every control that ran
@@ -124,8 +125,9 @@ expect_out 0 "4 --mutate=swap without the fault: its own failure" "step size und
 # 5: the Lohner classes
 expect 0 "5 lohner_guard_check.py" "$PY" lohner_guard_check.py
 # 6: c1check's tolerance scales with h. The fundamental zero's (h = 1.1e-9) and M = 5's (h = 1e-18) stay at 1e-11. At the excited
-# zeros (h = 1e-11) a fixed 1e-11 hides the missing omega column at rows 1 and 6, so --mutate=nov could not fire there
-# (h = 1e-13 and below: step5_inventory's cover_M3_h13_* and cover_M3_h11_*)
+# zeros (h = 1e-11) a fixed 1e-11 hides the missing omega column at rows 1 and 6, so --mutate=nov could not fire there.
+# step5_inventory's cover_M3_h11_* and cover_M3_h13_* run the fundamental centre at 1e-11 and 1e-13. Below 1e-13 c1_tol is
+# 1e-11 again and nothing fires. At the excited centres the control does not fire at 1e-13 (proof/A_lemmas_M.md)
 expect_out 0 "6 c1_tol at h = 1.1e-9, 1e-18, 1e-11, 1e-13, 5e-14" "c1_tol: 1e-11 1e-11 1e-12 1e-14 1e-11" "$PY" -c 'import lemma6b1_cover_M as L; print("c1_tol:", *(f"{L.c1_tol(h):.0e}" for h in ("1.1e-9", "1e-18", "1e-11", "1e-13", "5e-14")))'
 C3C="$PY lemma6b1_cover_M.py c1check --M=3 --h=1.1e-9 --x=$P3 --tag=_cert"
 expect_out 0 "6 c1check at the fundamental zero (h = 1.1e-9)" "every point inside its set: True" $C3C

@@ -477,11 +477,17 @@ C1_HMIN = 1e-13      # below it 0.1 h is within 1.5 of M = 5's double-precision 
 
 
 def c1_tol(h):
-    """c1check's inflation for the half-width h. Dropping the derivative columns moves a point out of its set by at least
-    0.3 h (rows 1, 6, 9, 11 at M = 3, h = 1e-13 to 1.1e-9, x1 at row 1 the smallest), and the double-precision error of
-    y+ over the clean sets is at most 6.5e-15 (M = 5, row 11). So the inflation is 0.1 h, capped at C1_TOL: a fixed 1e-11 equals h = 1e-11
-    and hid the omega column at rows 1 and 6 (#1081). It is C1_TOL at the fundamental zero (h = 1.1e-9) and at M = 5
-    (h = 1e-18, where x^ +- h e_i equal x^ in doubles)."""
+    """c1check's inflation for the half-width h. With the derivative columns dropped (nov), a moved point lies h |dy/dx_i|
+    from the midpoint of the centre set, at least 0.335 h at the fundamental centre, 0.309 h at excited 1 and 0.213 h at
+    excited 2 (all at row 1), and leaves the set only if that exceeds the set's radius r_c, which does not shrink with h. So
+    nov fires at the fundamental centre for h = 1e-13 to 1.1e-9 (smallest excess 0.32 to 0.335 h) and at the excited centres
+    for h = 1e-9 and 1e-11 (0.31 h and 0.21 h), but not at h = 1e-13 (both) or 1e-12 (excited 2): there a moved point lies
+    inside the uninflated set, and no inflation fires it. The double-precision error of y+ over the clean sets is at most
+    6.5e-15 (M = 5, row 11). So the inflation is 0.1 h, 2.1 to 3.4 times below the excess where nov fires, capped at
+    C1_TOL: a fixed 1e-11 equals h = 1e-11 and hid the omega column at rows 1 and 6 (#1081). It is C1_TOL at the
+    fundamental zero (h = 1.1e-9) and at M = 5 (h = 1e-18, where x^ +- h e_i equal x^ in doubles). The nov verdict does
+    not test that the centre is inside: at h = 1e-13 at the fundamental centre it is out at row 11 by 1.9e-13, which
+    0.1 h absorbs only from h = 1.9e-12 (the logs and numbers: proof/A_lemmas_M.md, controls for the C^1 mode)."""
     h = float(h)
     return C1_TOL if h < C1_HMIN else min(C1_TOL, C1_TOL_REL * h)
 

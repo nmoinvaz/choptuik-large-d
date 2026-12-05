@@ -286,7 +286,8 @@ step(2, "cover_M3_check", f"{{PY}} lemma6b1_cover_M.py check {C3} --json=lemmas_
 step(2, "cover_M3_c1check", f"{{PY}} lemma6b1_cover_M.py c1check {C3}", after=rows3, est=5, doc=CV)
 step(2, "cover_M3_c1check_nov", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov {C3}", after=rows3, est=5, doc=CV + " (exit 0 at M = 3)")
 # c1check at the half-widths of the excited zeros' boxes (1e-11) and below (1e-13), on the fundamental centre: its inflation scales
-# with h, so the nov control fires there (#1081). The fixed 1e-11 of before does not fire at h = 1e-11: exit 3
+# with h, so the nov control fires there (#1081). At the excited centres it fires at 1e-11, not at 1e-13 (proof/A_lemmas_M.md).
+# The fixed 1e-11 of before does not fire at h = 1e-11: exit 3
 for e, hz in (("11", "1e-11"), ("13", "1e-13")):
     CH = f"--M=3 --h={hz} --tag=_c1h{e} --x={P3}"
     CH1081 = "#1081; proof/A_lemmas_M.md, controls for the C^1 mode"

@@ -913,14 +913,63 @@ analytically to an open set containing the annular sector 25 ≤ |u| ≤ 260, �
 0 ≤ arg ξ ≤ 3π/8. Together with lemma 6b₀(3), which holds over x̂ ± 10⁻⁶ ⊃ p̂ ± 1.1×10⁻⁹, y⁺ is analytic on
 Ω = {0 < |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8} for every such x.
 
-**Controls for the C¹ mode** (`c1check`, double precision, not rigorous). At rows 1, 6, 9 and 11, y⁺ at p̂ and at the
-eight points p̂ ± h·e_i, computed independently of the Lohner code (series, then DOP853 along the ray), lies in the
-saved sets inflated by 10⁻¹¹. With the derivative columns dropped (`--mutate=nov`), all eight off-centre points fall
-outside while the centre stays inside, so the control discriminates. The centre trajectory alone is enclosed to about
-4×10⁻¹² at |u| = 27 (`c1check_M3_cert*.log`). The inflation is `c1_tol(h)`: 10⁻¹¹ at h = 1.1×10⁻⁹, and 0.1 h from h =
-10⁻¹³ to 10⁻¹⁰ (10⁻¹² at the excited zeros' h = 10⁻¹¹). Dropping the columns moves a point out of its set by at least
-0.3 h, so the mutation fires at h = 10⁻⁹, 10⁻¹¹ and 10⁻¹³ (`step5_inventory.py`: `cover_M3_h11_*`, `cover_M3_h13_*`),
-and does not with the fixed 10⁻¹¹ at h = 10⁻¹¹ (#1081).
+**Controls for the C¹ mode** (`c1check`, double precision, not rigorous: numerical evidence). At rows 1, 6, 9 and 11,
+y⁺ at p̂ and at the eight points p̂ ± h·e_i, computed independently of the Lohner code (series, then DOP853 along the
+ray), lies in the saved sets inflated by `c1_tol(h)`: 10⁻¹¹ at h = 1.1×10⁻⁹, and 0.1 h from h = 10⁻¹³ to 10⁻¹⁰ (10⁻¹²
+at the excited zeros' h = 10⁻¹¹). With the derivative columns dropped (`--mutate=nov`), the verdict is that every
+off-centre point falls outside the centre set, the enclosure of the centre trajectory alone, inflated the same. At the
+certificate's h = 1.1×10⁻⁹ all eight points fall outside at every row and the centre stays inside
+(`lemmas_M_runs/c1check_M3_cert_nov.log`), so the control discriminates there. Whether it does at another h depends on
+the radius r_c of the centre set. A moved point lies h·|∂y/∂xᵢ| from the set's midpoint, linear in h, and leaves the set
+only if that exceeds r_c, which does not shrink with h: at the fundamental centre r_c is the same to six digits at
+h = 1.1×10⁻⁹, 10⁻⁹, 10⁻¹¹ and 10⁻¹³ (raw `I1081-sprite/logs/scan2_fund_h1e-*.txt`). The printed set radius of
+`c1check_M3_cert*.log` is r_c plus the inflation (row 11: 1.42×10⁻¹¹ = 4.2×10⁻¹² + 10⁻¹¹).
+
+| centre | r_c, row 1 | row 6 | row 9 | row 11 | smallest ∣∂y/∂xᵢ∣ (row 1) | file (raw `I1081-sprite/logs/`, h = 10⁻⁹) |
+|---|---|---|---|---|---|---|
+| fundamental | 3.7×10⁻¹⁵ | 6.1×10⁻¹⁴ | 4.9×10⁻¹³ | 4.2×10⁻¹² | 0.335 | `scan2_fund_h1e-9.txt` |
+| excited 1 | 3.2×10⁻¹⁴ | 7.0×10⁻¹³ | 3.1×10⁻¹² | 1.1×10⁻¹¹ | 0.309 | `scan2_exc1_h1e-9.txt` |
+| excited 2 | 6.9×10⁻¹⁴ | 2.0×10⁻¹² | 9.6×10⁻¹² | 3.1×10⁻¹¹ | 0.213 | `scan2_exc2_h1e-9.txt` |
+
+The `nov` control at the three centres, from C¹ rays of each centre at each h (the excited zeros' h = 10⁻¹¹ on the
+stored rays of raw `I1079-macm3/h2`). The excess is that of the least displaced off-centre point over the centre set
+before inflation; its ratio to h is from `scan2_<centre>_h1e-<h>.txt` of the same run.
+
+| centre | h | inflation | `nov` | smallest excess | in units of h | log (raw `I1081-sprite/logs/`) |
+|---|---|---|---|---|---|---|
+| fundamental | 1.1×10⁻⁹ | 10⁻¹¹ | fires | 3.7×10⁻¹⁰ | 0.335 | `solver/proof/lemmas_M_runs/c1check_M3_cert_nov.log` (this repository) |
+| fundamental | 10⁻¹¹ | 10⁻¹² | fires | 3.4×10⁻¹² | 0.335 | `c1_fund_h11_nov.log` |
+| fundamental | 10⁻¹³ | 10⁻¹⁴ | fires | 3.2×10⁻¹⁴ | 0.322 | `c1_fund_h13_nov.log` |
+| excited 1 | 10⁻⁹ | 10⁻¹¹ | fires | 3.1×10⁻¹⁰ | 0.309 | `c1_exc1_h9_nov.log` |
+| excited 1 | 10⁻¹¹ | 10⁻¹² | fires | 3.1×10⁻¹² | 0.307 | `exc1_h11_new_nov.log` |
+| excited 1 | 10⁻¹³ | 10⁻¹⁴ | **does not** (exit 3) | 0 | 0 | `c1_exc1_h13_nov.log` |
+| excited 2 | 10⁻⁹ | 10⁻¹¹ | fires | 2.1×10⁻¹⁰ | 0.213 | `c1_exc2_h9_nov.log` |
+| excited 2 | 10⁻¹¹ | 10⁻¹² | fires | 2.1×10⁻¹² | 0.207 | `exc2_h11_new_nov.log` |
+| excited 2 | 10⁻¹² | 10⁻¹³ | **does not** (exit 3) | 0 | 0 | `c1_exc2_h12_nov.log` |
+| excited 2 | 10⁻¹³ | 10⁻¹⁴ | **does not** (exit 3) | 0 | 0 | `c1_exc2_h13_nov.log` |
+
+So the mutation fires at the fundamental centre for h = 10⁻⁹, 10⁻¹¹ and 10⁻¹³ (`step5_inventory.py`: `cover_M3_h11_*`
+and `cover_M3_h13_*` run that centre), and at the excited centres for h = 10⁻⁹ and 10⁻¹¹ but not at 10⁻¹³ (excited 2:
+not at 10⁻¹² either; excited 1 at 10⁻¹² was not run). There the excess is 0 against the set before inflation: every
+off-centre point of rows 9 and 11 (and, at 10⁻¹³, of row 6) lies inside the centre set, where the smallest
+displacements h·|∂y/∂xᵢ| (excited 2, rows 9 and 11, h = 10⁻¹²: 2.9×10⁻¹² and 1.0×10⁻¹¹) are below r_c (9.6×10⁻¹² and
+3.1×10⁻¹¹). No inflation, zero included, makes the control fire there. The excited zeros' coverings of record are over
+p̂ ± 10⁻¹¹ (§7.1), where it fires at both.
+
+The smallest excess is 0.335 h at the fundamental centre, 0.31 h at excited 1 and 0.21 h at excited 2 for h = 10⁻⁹ and
+10⁻¹¹ (0.322 h at the fundamental centre for 10⁻¹³), so 3.4, 3.1 and 2.1 times the inflation 0.1 h at h = 10⁻¹¹, and not
+at least 0.3 h at every centre. With the fixed 10⁻¹¹ the mutation does not fire at h = 10⁻¹¹ at any of the three
+centres (exit 3: `c1_fund_h11_nov_c1tol1e11.log`, `exc1_h11_new_nov_c1tol1e-11.log`, `exc2_h11_new_nov_c1tol1e-11.log`;
+#1081).
+
+The `nov` verdict is the outside test of the off-centre points alone: the run prints the centre's membership and does
+not use it. At the fundamental centre, h = 10⁻¹³, the centre is outside the set at row 11 by 1.9×10⁻¹³, the
+double-precision error of its path (`c1_fund_h13_nov.log`, "centre OUT"; `exC0` of row 11 in `scan2_fund_h1e-13.txt`).
+That excess is 1.9×10⁻¹³ at every h run (1.1×10⁻⁹ to 10⁻¹³), and the inflation absorbs it from h = 10⁻¹¹ up
+(`c1_fund_h11_nov.log`: centre in). The verdict rests on rows 1, 6 and 9, where the centre is inside and every moved
+point outside (smallest excesses 3.2×10⁻¹⁴, 6.7×10⁻¹⁴ and 1.8×10⁻¹³); at row 11 the moved points are outside by at least
+8.9×10⁻¹³. An open choice, not applied: `nov` could also require the centre inside at every row, which would make
+`cover_M3_h13_c1check_nov` exit 3 and raise `C1_HMIN` to about 2×10⁻¹², where 0.1 h absorbs the centre's error.
 
 ## 6. Theorem A(M), conditional on the point certificate
 

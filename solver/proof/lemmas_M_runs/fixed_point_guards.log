@@ -26,11 +26,13 @@
 4 a firing guard, no mutation: exit 2 (wanted 2, output with "Lohner guard fired") OK   a Lohner guard fired (the Lohner set's centre is outside its box: 0 is not in q[0] = [1.0000000 +/- 2e-12]): l
 4 --mutate=swap without the fault: its own failure: exit 0 (wanted 0, output with "step size underflow") OK   backward integration failed (step size underflow at t = 0.06811416894197464; last rejection: no a priori enclo
 5 lohner_guard_check.py: exit 0 (wanted 0) OK   LOHNER GUARD ALL AS EXPECTED
-6 c1_tol at h = 1.1e-9, 1e-18, 1e-11: exit 0 (wanted 0, output with "c1_tol: 1e-11 1e-11 1e-12") OK   c1_tol: 1e-11 1e-11 1e-12
+6 c1_tol at h = 1.1e-9, 1e-18, 1e-11, 1e-13, 5e-14: exit 0 (wanted 0, output with "c1_tol: 1e-11 1e-11 1e-12 1e-14 1e-11") OK   c1_tol: 1e-11 1e-11 1e-12 1e-14 1e-11
 6 c1check at the fundamental zero (h = 1.1e-9): exit 0 (wanted 0, output with "every point inside its set: True") OK   C1 PLANTED TRUTH: every point inside its set: True
 6 mutation nov at the fundamental zero (h = 1.1e-9): exit 0 (wanted 0, output with "every off-centre point outside: True") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: True (must be True)
 6 c1check at excited zero 1 (h = 1e-11): exit 0 (wanted 0, output with "every point inside its set: True") OK   C1 PLANTED TRUTH: every point inside its set: True
 6 mutation nov at excited zero 1 (h = 1e-11): exit 0 (wanted 0, output with "every off-centre point outside: True") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: True (must be True)
+6 mutation nov at excited zero 1 (h = 1e-11), the earlier fixed 1e-11 (not caught): exit 3 (wanted 3, output with "every off-centre point outside: False") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: False (must be True)
 6 c1check at excited zero 2 (h = 1e-11): exit 0 (wanted 0, output with "every point inside its set: True") OK   C1 PLANTED TRUTH: every point inside its set: True
 6 mutation nov at excited zero 2 (h = 1e-11): exit 0 (wanted 0, output with "every off-centre point outside: True") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: True (must be True)
+6 mutation nov at excited zero 2 (h = 1e-11), the earlier fixed 1e-11 (not caught): exit 3 (wanted 3, output with "every off-centre point outside: False") OK   MUTATION nov (derivative columns dropped): every off-centre point outside: False (must be True)
 FIXED-POINT GUARDS ALL AS EXPECTED
