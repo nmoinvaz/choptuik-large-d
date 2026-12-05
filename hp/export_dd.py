@@ -20,7 +20,7 @@ Columns: D, Delta as hi + lo (double-double: Delta_lo is the low word, digits 17
 residual |F|, the largest |dDelta/dF| (how far a residual error moves Delta), the linearised Delta correction
 -dDelta/dF . F where the run recorded it, and the run name; then
   Delta_err, err_kind   an estimate of Delta's error, and what it is: "dM" (low-D rows: |Delta(M) - Delta(next lower M)|
-                        at this D, an estimator that overestimates where the change falls fast with M), "dM neighbours"
+                        at this D, a difference of two resolutions: the finer value's error only where M converges geometrically), "dM neighbours"
                         or "dM neighbours one-sided" (low-D rows solved at one M only, M 80 at 3.72-3.8 and M 48 at
                         4.25-8.2: that M's departure from the best value at the nearest D below and above with a larger
                         M, the larger of the two, or the one side's where only one has it; export_lowD.neighbour_err,
