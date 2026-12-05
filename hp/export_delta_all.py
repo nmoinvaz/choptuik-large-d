@@ -1121,6 +1121,8 @@ def row_seconds(r):
         d = os.path.dirname(r["state"])
         m = json.loads(str(np.load(os.path.join(RAW, r["state"]))["meta"]))
         # the step that produced the state: its accepted attempt reached the state's D (D0 is where the step began)
+        if not os.path.exists(os.path.join(RAW, d, "anm_run.jsonl")):
+            return ""                       # a state outside an anm_run.py folder (the --mutate=rank control hands a ladder record's row this kind)
         hit = [x for x in _recs(os.path.join(d, "anm_run.jsonl"))
                if any(a.get("accepted") and (a.get("D_str") == m.get("D_str")
                                              or round(float(a.get("D", -1)), 9) == round(float(m["D"]), 9))
