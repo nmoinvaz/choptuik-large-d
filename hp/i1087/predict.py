@@ -15,12 +15,13 @@ which no fit through D >= 250 resolves, and the real fit's leave-one-out check p
 Checks (exit 1 if one fails): coverage of T1-T3 on seeds 21-40 >= 90% at F_t.
 Controls (exit 1 if one does not fire):
   tight: E_t / 10; the validation coverage of T1-T3 must fall below 90% for at least one truth at each D_t.
-  shift: the real D 300 record moved by +10 E_t (E_t at the first target: the bar is set by the candidates' spread,
-         about 1e5 sigma, so a shift of 30 sigma could not fire); the rule must quote nothing, or move D0, or move the
-         prediction at every D_t by more than its E_t.
+  shift: the real D 300 record (--shift_record=D for another: a record far from the targets cannot move their prediction by
+         E_t, so a run at D 2828 or 5657 names a record near it) moved by +10 E_t (E_t at the first target: the bar is set by
+         the candidates' spread, about 1e5 sigma, so a shift of 30 sigma could not fire); the rule must quote nothing, or
+         move D0, or move the prediction at every D_t by more than its E_t.
 
     cd hp && python3 i1087/predict.py RAW/I1098-mac-a/ladder_records [--targets=263,265.08,267] [--seeds=40]
-        [--sigma0=1e-25] [--out=PREFIX]      (writes PREFIX.json and PREFIX.csv)
+        [--sigma0=1e-25] [--shift_record=300] [--out=PREFIX]      (writes PREFIX.json and PREFIX.csv)
 """
 import csv
 import json
@@ -188,8 +189,9 @@ def main():
         rows.append(dict(D=key, D_str=DSTR[key], Delta_pred=val, E=E, F=F, h=r["h"], s=r["s"], D0=real["D0"],
                          central="/".join(map(str, r["central"])), n_cands=len(real["cands"]), n_records=len(L),
                          kind="ladder_fit prediction", err_kind="estimator (planted-calibrated, T1-T3)"))
-    # control shift: D 300 moved by +10 E_t of the first target
-    j = L.index(300.0) if 300.0 in L else len(L) // 2
+    # control shift: the --shift_record record (D 300) moved by +10 E_t of the first target
+    srec = float(OPT.get("shift_record", "300"))
+    j = L.index(srec) if srec in L else len(L) // 2
     ys2 = list(ys)
     shift = 10 * out["targets"][mp.nstr(TARGETS[0], 10)]["E"]
     ys2[j] = ys2[j] + LF.a(mp.mpf(shift))
