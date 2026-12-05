@@ -151,16 +151,18 @@ The brief's D 3.7 value, 3.4652004835, is hp's M 80 value, 1.2×10⁻⁹ above t
 
 **The stored D 4 state's horizon block** (`d4hm_D4.0000_M96.npz`, last node 0.7, horizon series of 200 terms at u 0.3)
 is hypersensitive: a change of 10⁻⁹ in one horizon unknown changes that block by 1.3×10⁻⁷, and a change of 10⁻⁶ by
-6×10¹⁸. The first chord step, of 3×10⁻⁹ in the horizon data, took the block to 5.2 (raw `p3_lastnode0.7.log`). With
-nodes 0.8 and 0.9 added (the horizon series at u 0.1) P3 converges. On that state hp's f64 Jacobian also differs from
-its double-double one by 2.3×10⁻⁶ in the horizon block and by at most 9×10⁻¹³ elsewhere.
+6×10¹⁸. The first chord step, of 3×10⁻⁹ in the horizon data, took the block to 5.2 (raw
+`planted/p3_lastnode0.7.log`). With nodes 0.8 and 0.9 added (the horizon series at u 0.1) P3 converges. On that state
+hp's f64 Jacobian also differs from its double-double one by 2.3×10⁻⁶ in the horizon block and by at most 9×10⁻¹³
+elsewhere.
 
 ## 4. The real test
 
 Start: hp's D 3.045 state at M 320 (raw `T82-win/states/lowDhm_x0.000157-0.975_D3.0450_M320.npz`, Δ
 2.4464747275328005), renoded to 15 nodes (0.000313, 0.16, 0.3, 0.5, 0.7, 0.9 dropped, to keep hp's LU small; L =
 20481), the warp designed from it (ε₀ 2×10⁻³, max |φ| 1.58×10⁻⁴), hp's M 320 states at 3.04375, 3.04355, 3.04335 and
-3.04315 as the predictor's history. Command in raw `real/run_real.sh`, log `real/real.log`, records `real/real.jsonl`.
+3.04315 as the predictor's history. Command in raw `real/run_real.sh`, which writes `real.log` and `real.jsonl`; they
+are stored as `real/real_attempt6_split_before.log` and `.jsonl`.
 
 The runs before the one of record, each stopped by a failure that changed the method (logs in raw `real/`):
 
@@ -192,8 +194,9 @@ second step it converges in six (raw `planted/rejac_test*.log`). At M 320 a new 
 which hp forms only with its own band, and below the closing hp's band meets x = c. hp's dense Jacobian, whose band
 rows can come from a two-step plan and be replaced, exists only for M ≤ 128. **R2 at M 320 is not reached.**
 
-**R2 at M 128, a Jacobian at every D** (raw `real128/`; `run128.sh`, then `run128_cont.sh`, table by `summary.py` in
-`m128_summary.txt`). The same start resampled to M 128 (its M 128 residual 7.5×10⁻³), the warp designed from it,
+**R2 at M 128, a Jacobian at every D** (raw `real128/` (not in the raw repository); `run128.sh`, then
+`run128_cont.sh` (not in the raw repository), table by `summary.py` in `m128_summary.txt` (not in the raw repository)).
+The same start resampled to M 128 (its M 128 residual 7.5×10⁻³), the warp designed from it,
 `--jac band --rejac 1 --rejac_it 2` (hp's dense Jacobian with the band rows replaced, formed at the start of every D and
 again every second step). The first run stopped at 3.042: its predictor mixed in hp's M 320 states resampled to M 128,
 which are not M 128 solutions, and started 3.042 at |F| 0.2. The second continued from its own 3.0425 solution with its
