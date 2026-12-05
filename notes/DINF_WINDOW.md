@@ -36,7 +36,8 @@ row fails them; K4 T6 at 1e-3, seed 2 fails G2.
 Not graded and reported: T6 at its size of 1e-6 (offsets within 2.4×10⁻¹⁰ of o); the junk criterion, which held in seed
 2 only (the cleaning misses the one junk point at its threshold in seeds 1 and 3, as it did in every plant of the old
 log); the plants are made from the degree-18 1/D fit of the real rows, so the second, independent test that the README
-cites for the old bar (`hp/review/rv2_planted.py`, the rational formula as the truth) was not run at this window.
+cites for the old bar (`hp/review/rv2_planted.py`, the rational formula as the truth) was run separately: see the last
+section.
 
 ## What the bar is
 
@@ -52,7 +53,39 @@ D = 10 is not covered. Its size is set by the real half-range, so by the window:
 |---|---|---|
 | README 7, 21, 95, 335, 494, 844, 1714; `check_numbers.py` 979, 3228; `hp/dinf_check.py` 49–50; `hp/fractional_powers.py` 69, 635; `hp/plot_error_methods.py` 73; `notes/CLOSED_FORMS.md` 22; `notes/DINF_ANALYTIC.md` 334 | Δ∞ = 1.643893746 ± 1.5×10⁻⁸ | Δ∞ = 1.6438937454 ± 3×10⁻⁹ |
 | README 837–842 | the 48 fits "D ≤ 60.1, 61.03", range 1.643893744–1.643893763, centre 1.643893754, 0.8×10⁻⁸ too high | upper ends D ≤ 65.0 and 67.767, range 1.6438937450–1.6438937506, centre 1.6438937478, 2.4×10⁻⁹ too high |
-| README 845–880 (the planted test paragraphs) | "the planted offsets 0.79–0.88×10⁻⁸", "contains the whole 48-fit range except its top 2×10⁻⁹" | offsets 1.7–2.6×10⁻⁹ at seed 1; the bar contains the planted limits at the corrected centre in 10 of 10 held-out runs; the second test (`rv2_planted.py`) not rerun |
+| README 845–880 (the planted test paragraphs) | "the planted offsets 0.79–0.88×10⁻⁸", "contains the whole 48-fit range except its top 2×10⁻⁹" | offsets 1.7–2.6×10⁻⁹ at seed 1; the bar contains the planted limits at the corrected centre in 10 of 10 held-out runs; the second test (`rv2_planted.py`) at the window: see the last section |
 | README 888 | "The value lies inside the bar of the D ≤ 61 fits." | "…of the D ≤ 67.77 fits" (1.643893745125 is 3×10⁻¹⁰ below the new value) |
 | README 772–787, 802–806 | 857 points to D = 61.03; "94 points above 60.1" | 1199 points to D = 67.767; the rows above 61.03 carry up to 2×10⁻¹⁵ (their `check` err) |
 | `hp/dinf_budget.py` | `DSNAP = 61.03` | `load_snapshot(dsnap=…)` added, default unchanged; a decision whether the budget moves to 67.767 is the owner's |
+
+## The second test at the window (`hp/review/rv2_planted.py --window=67.767091`): the bar survives
+
+The README cites a second test of the old bar whose truth is not made by the fitting code: the rational formula as the
+planted function, with the real data's residual pattern (N1), iid noise per band (N2) and a coherent 3×10⁻¹⁵ above D
+60.1 (N3), and a control that must fall outside the range (C1, a non-analytic 1e-4 (10/D)^{5/2}). `rv2_planted.py` now
+takes `--window` (the default is the old window; its N2 reproduces the stored log to the digit). The criteria were
+pushed before the run (raw `I1189-win2/criteria_rv2.md`, `7cee25c9d`); the log is `hp/review/rv2_planted_w67.log`. The
+old rules, unchanged: N1 to N3 inside the 48 limits' range, C1 outside. New, graded as S: |centre − o − L| ≤ B for N1 to
+N3, with part 1's o = +2.405×10⁻⁹ and B = 3.0×10⁻⁹, not recalibrated.
+
+| plant | range about the planted limit | centre | centre − o | |
+|---|---|---|---|---|
+| N1 real residual pattern | −4.3×10⁻¹⁰ .. +7.26×10⁻⁹ | +3.42×10⁻⁹ | +1.01×10⁻⁹ | inside |
+| N2 iid per-band noise | −1.21×10⁻⁹ .. +8.95×10⁻¹⁰ | −1.57×10⁻¹⁰ | −2.56×10⁻⁹ | inside |
+| N3 N1 + 3×10⁻¹⁵ above 60.1 | −6.98×10⁻⁹ .. +7.09×10⁻⁹ | +5.4×10⁻¹¹ | −2.35×10⁻⁹ | inside |
+| N4 N1 + 3×10⁻¹⁴ above 60.1 (not graded) | −4.32×10⁻⁸ .. +6.60×10⁻⁹ | −1.83×10⁻⁸ | −2.07×10⁻⁸ | inside |
+| C1 control | +1.98×10⁻⁹ .. +9.04×10⁻⁹ | +5.51×10⁻⁹ | +3.11×10⁻⁹ | outside |
+
+Verdict: **SURVIVES**. The old rules pass; S holds, the largest |centre − o − L| being 2.56×10⁻⁹ (N2) against
+B = 3.0×10⁻⁹; the controls fire (C1 outside; S against B/10 fails; S against L + 2B fails).
+
+What it also shows. The margin is thin: 85% of B. The offset of the centre is not the same in the two tests: +2.4×10⁻⁹
+in the planted-fit tests, +3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ here, so the correction o does not hold for all noise
+structures and B has to cover its spread; without the correction the bar around the raw centre would fail N1
+(3.42×10⁻⁹). N4 is outside S's reach: a coherent error of 3×10⁻¹⁴ in the rows above D 60.1, ten times N3's, moves the
+centre by −1.8×10⁻⁸. The README puts the error of those rows at up to 3×10⁻¹⁵, and the bar is conditional on that.
+
+README line it would change (proposed, not edited): README 866, "A second test with a truth not made by the fitting code
+(the rational formula, carrying the real data's residual pattern) finds the same offset, 0.78×10⁻⁸": at the window to D
+67.77 the same test gives offsets +3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ for its three graded plants, all inside the range,
+with the control outside, and the corrected value 1.6438937454 ± 3.0×10⁻⁹ holds for all three.
