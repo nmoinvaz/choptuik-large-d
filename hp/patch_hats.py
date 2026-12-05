@@ -40,7 +40,7 @@ def main(argv):
     from octo_corrector import load_o, save_o
     from pinning import band_coeffs
 
-    mp.mp.dps = 60
+    mp.mp.dps = 160
     HK = [int(k) for k in flags["k"].split(",")]
     z8, meta = load_o(path)
     M = int(meta["M"])
