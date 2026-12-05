@@ -99,6 +99,8 @@ raw_fold_plan_planted,hp/fold_plan.py,planted @RAW@ --json=@OUT@/raw_fold_plan_p
 raw_fold_separation_planted,hp/fold_separation.py,planted @RAW@ --json=@OUT@/raw_fold_separation_planted.result.json,0,22.0,True,0,0,1,,,,,0,
 raw_fold_table,hp/fold_table.py,@RAW@ --out=@OUT@/raw_fold_table.csv,0,1.0,True,0,0,0,,,,,0,
 raw_jet_singularity_t4fit,hp/jet_singularity.py,planted --case T4fit --jet @RAW@/I712-dh370/repro/jet_pin3_D255.7661.npz --json @OUT@/raw_,0,11.0,True,9,31,0,2.5944394925210008e-15,3927.2423599715007,np.linalg.lstsq,hp/jet_singularity.py:planted_t4fit,0,
+raw_ladder_band,hp/i1087/ladder_band.py,@OUT@/raw_ladder_predict.csv --out=@OUT@/raw_ladder_band.csv,0,0.0,True,0,0,0,,,,,0,
+raw_ladder_predict,hp/i1087/predict.py,"@RAW@/I1098-mac-a/ladder_records --targets=253.06821491606533,253.21032346321735,253.35243",0,148.0,True,11,5518,0,3.9907567515328875e-16,1.0,@,hp/ladder_fit.py:real_recs,0,
 raw_lam_fold_fit_planted,hp/lam_fold_fit.py,planted @RAW@ --json=@OUT@/raw_lam_fold_fit_planted.result.json,0,1658.0,True,20,123610,1,6.114962550970472e-05,22392465829828.082,np.linalg.lstsq,hp/lam_fold_fit.py:lin,1,
 raw_lam_singularity_control,hp/lam_singularity.py,control @RAW@,0,21.0,True,0,0,0,,,,,0,
 raw_near_amp_planted,hp/near_amp.py,planted @RAW@ --json=@OUT@/raw_near_amp_planted.result.json,0,4.0,True,0,0,0,,,,,0,

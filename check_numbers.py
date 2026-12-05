@@ -1101,13 +1101,13 @@ def rv2_window():
     return out
 
 
+@check
 def ladder_fit_band(shift=None):
     """hp/data/ladder_fit_band.csv (#1177 step 3, option C), notes/LADDER_BAND.md: the ladder fit's value and E at the D of the band D 253-260's
     weak rows against the Delta table: the 134 rows the table holds (kind ladder_fit), the 138 chain_fit rows kept in delta_replaced.csv, E from
     7.1e-20 to 1.36e-19, and at the nine D with a direct solve (use "check") |direct - fit| against E and the solve's err_sum: the largest
     2.0e-22, every one inside its E, and the file predicted from the ladder records the table holds. shift moves the first check's fit by 1e-18:
-    --selftest reruns this check with it (MUTATIONS) and demands that it fail. It runs with --full, outside CHECKS: a check in CHECKS needs its
-    entry in data/float64_audit_inventory.json and a rebuilt data/float64_audit.csv (#1175; the table's rows are counted against the items)."""
+    --selftest reruns this check with it (MUTATIONS) and demands that it fail."""
     import csv
     import mpmath as mp
     sys.path.insert(0, os.path.join(ROOT, "hp"))
@@ -4798,7 +4798,6 @@ def main():
     groups.append(("float64_audit_fresh", float64_audit_fresh()))
     if full:
         groups.append(("full_dinf", full_dinf()))
-        groups.append(("full_ladder_band", ladder_fit_band()))
         groups.append(("full_lam_gauge", full_lam_gauge()))
     n_items = sum(len(items) for _, items in groups)
     n_bad = 0

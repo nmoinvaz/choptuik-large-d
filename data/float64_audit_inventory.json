@@ -2104,5 +2104,23 @@
   "census": "{}",
   "note": " Added by hand (#1191): census and closure not computed.",
   "closure": 0
+ },
+ {
+  "check": "ladder_fit_band",
+  "confidence": "strong",
+  "line": 1105,
+  "items": 29,
+  "kind": "S",
+  "producers": "hp/i1087/predict.py;hp/i1087/ladder_band.py;hp/export_delta_all.py",
+  "imports": "hp/export_delta_all.py",
+  "command": "cd hp && python3 i1087/predict.py RAW/I1098-mac-a/ladder_records --targets=D1,D2,... --seeds=40 --out=PREFIX; python3 i1087/ladder_band.py PREFIX.csv (the 143 targets are the D column of hp/data/ladder_fit_band.csv; hp/i1087/ladder_band.py docstring, notes/LADDER_BAND.md); the rows of the Delta table: python3 export_delta_all.py RAW --verify",
+  "inputs": "raw (I1098-mac-a/ladder_records, 6 MB); repo",
+  "cost": "205 s plain, 148 s under the audit (predict.py on the 143 targets, dh370)",
+  "found_by": "docstring of the producer",
+  "producer_found": "yes",
+  "reads": "hp/data/ladder_fit_band.csv;hp/data/delta_all.csv;hp/data/delta_replaced.csv",
+  "census": "{}",
+  "note": "Moved from --full into CHECKS (#1185). Added by hand: census and closure not computed.",
+  "closure": 0
  }
 ]
