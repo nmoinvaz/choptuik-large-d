@@ -5,7 +5,7 @@ import DSS
 proof/FORMAL.md, Lemmas B8.1–B8.2 of proof/C_selection.md §11; the controls are not copied). This file must
 NOT compile. From `lean/`:
 
-    lake env lean review/MustFail1135o.lean      -- exit 1, with 80 errors (a script can fail at several steps)
+    lake env lean review/MustFail1135o.lean      -- exit 1, with 78 errors (a script can fail at several steps)
 
 It shows that those proof scripts do not close a false goal. Each mutated statement is false at the point its
 docstring names. Made by the scratch script `mkmustfail1135o.py`, which copies each true theorem and lemma and
@@ -226,7 +226,8 @@ theorem wrong_Ppath_mem {κ δ R : ℝ} (hκ : κ ∈ Ioo 0 (Real.pi / 4)) (hδ 
     exact arc_mem hκ hx (by linarith) (by linarith)
 
 /-- Icc in place of Ioc: false at κ = π/8, δ = 1/10, R = 1, x = ½, where Re Φ(0) = 0 in Mathlib (log 0 = 0) and Re
-Φ(P_x(τ)) < 0 for small τ > 0. -/
+Φ(P_x(τ)) < 0 for small τ > 0. The true script's `ha.1.le` and `hb.1.le` are written `show 0 ≤ a by linarith [ha.1]`,
+which holds on either interval, so the script fails where it needs 0 < a, not on a field name. -/
 theorem wrong_lemmaB81 {κ δ R : ℝ} (hκ : κ ∈ Ioo 0 (Real.pi / 4)) (hδ : δ ∈ Ioo 0 (1 / 4)) {x : ℂ}
     (hx : x ∈ Sig κ δ R) : MonotoneOn (fun τ => (Phi (Ppath κ x τ)).re) (Icc 0 (plen κ x)) := by
   intro a ha b hb hab
@@ -235,7 +236,8 @@ theorem wrong_lemmaB81 {κ δ R : ℝ} (hκ : κ ∈ Ioo 0 (Real.pi / 4)) (hδ :
   simp only
   unfold Ppath
   by_cases hbr : b ≤ ‖x‖
-  · rw [ite_eq_left (hab.trans hbr), ite_eq_left hbr, re_Phi_pol ha.1.le, re_Phi_pol hb.1.le]
+  · rw [ite_eq_left (hab.trans hbr), ite_eq_left hbr, re_Phi_pol (show (0 : ℝ) ≤ a by linarith [ha.1]),
+      re_Phi_pol (show (0 : ℝ) ≤ b by linarith [hb.1])]
     exact ray_mono hc ha.1 hab
   · rw [ite_eq_right hbr, re_Phi_pol hr.le]
     have hb2 := hb.2
@@ -245,12 +247,13 @@ theorem wrong_lemmaB81 {κ δ R : ℝ} (hκ : κ ∈ Ioo 0 (Real.pi / 4)) (hδ :
     have hψ0 : 0 ≤ alpha κ - (b - ‖x‖) := by linarith [hx.2.2.1]
     have hα2 := alpha_lt hκ
     by_cases har : a ≤ ‖x‖
-    · rw [ite_eq_left har, re_Phi_pol ha.1.le]
+    · rw [ite_eq_left har, re_Phi_pol (show (0 : ℝ) ≤ a by linarith [ha.1])]
       exact (ray_mono hc ha.1 har).trans (arc_anti hψ0 (by linarith) hα2.le hQb)
     · rw [ite_eq_right har, re_Phi_pol hr.le]
       exact arc_anti hψ0 (by linarith) (by linarith) hQb
 
-/-- Icc in place of Ioc: false at κ = π/8, δ = 1/10, R = 1, x = ½, where log 0 = 0 and Re log(τe^{iα}) = ln τ < 0. -/
+/-- Icc in place of Ioc: false at κ = π/8, δ = 1/10, R = 1, x = ½, where log 0 = 0 and Re log(τe^{iα}) = ln τ < 0.
+The true script's `ha.1.le` and `hb.1.le` are written as in `wrong_lemmaB81`. -/
 theorem wrong_lemmaB81_log {κ δ R : ℝ} {x : ℂ} (hx : x ∈ Sig κ δ R) :
     MonotoneOn (fun τ => (log (Ppath κ x τ)).re) (Icc 0 (plen κ x)) := by
   intro a ha b hb hab
@@ -259,11 +262,11 @@ theorem wrong_lemmaB81_log {κ δ R : ℝ} {x : ℂ} (hx : x ∈ Sig κ δ R) :
   unfold Ppath
   apply Real.log_le_log
   · split_ifs
-    · rw [norm_pol ha.1.le]; exact ha.1
+    · rw [norm_pol (show (0 : ℝ) ≤ a by linarith [ha.1])]; exact ha.1
     · rw [norm_pol hr.le]; exact hr
   · split_ifs with h1 h2 h2
-    · rw [norm_pol ha.1.le, norm_pol hb.1.le]; exact hab
-    · rw [norm_pol ha.1.le, norm_pol hr.le]; exact h1
+    · rw [norm_pol (show (0 : ℝ) ≤ a by linarith [ha.1]), norm_pol (show (0 : ℝ) ≤ b by linarith [hb.1])]; exact hab
+    · rw [norm_pol (show (0 : ℝ) ≤ a by linarith [ha.1]), norm_pol hr.le]; exact h1
     · exact absurd (lt_of_not_ge h1) (not_lt.2 (hab.trans h2))
     · simp only [norm_pol hr.le, le_rfl]
 
