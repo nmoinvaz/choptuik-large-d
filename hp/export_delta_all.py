@@ -6,7 +6,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
                                                    |M|tau_gamma|cut_qd|cut_pinned|cut_back|kf21|onestep|unconverged
-                                                   |columns|missing|companion]
+                                                   |columns|missing|companion|rank]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -1134,6 +1134,13 @@ def row_seconds(r):
     return ""
 
 
+LADDER_RANK = 2.5       # a ladder record's direct row (err_sum, first order to k*) outranks the chain_fit rows at its D (their weak pivot err is 1e-6 to 1.5)
+
+
+def row_rank(r):
+    return LADDER_RANK if r["kind"] == "direct" and r["err_kind"].startswith("ladder err_sum") else RANK[r["kind"]]
+
+
 def build():
     dd = dd_rows()
     dmax = max(float(r["D"]) for r in dd)
@@ -1143,7 +1150,7 @@ def build():
     for r in (qd_rows() + dd + [r for r in pinned_rows(dmax) if not replaced(r, span)] + chain + direct_rows()
               + series_rows()):
         k = round(float(r["D"]), 9)
-        if k not in rows or RANK[r["kind"]] < RANK[rows[k]["kind"]]:
+        if k not in rows or row_rank(r) < row_rank(rows[k]):
             rows[k] = r
     sc = series_csv()
     if sc and sc[0]["input"] != series_input(rows.values()):
@@ -1267,6 +1274,15 @@ def verify(rows, mutate=""):
         for r in wp:
             r["err"] = f"{float(r['err']) / 2:.1e}"
         print(f"mutated: the {len(wp)} weak pivot rows' err halved (K {WP_K / 2:.1e})")
+    elif mutate == "rank":
+        # a ladder record's D held by a chain_fit row, as an export without LADDER_RANK writes it
+        ld = {round(float(x["D_str"]), 9) for _, x in direct_records() if x.get("method") == "ladder" and x.get("err_sum") is not None}
+        r = next((r for r in rows if r["kind"] == "direct" and round(float(r["D"]), 9) in ld), None)
+        if r is None:
+            print("no ladder rows, so nothing to mutate")
+            sys.exit(2)
+        r["kind"] = "chain_fit"
+        print(f"mutated: the ladder record's row at D {r['D']} given the kind chain_fit")
     elif mutate == "held":
         r = [r for r in rows if r["kind"] == "chain_fit"][-1]
         r["kind"] = "chain"
@@ -1488,6 +1504,16 @@ def verify(rows, mutate=""):
             bad += 1
             print(f"DIFFERS: {r['kind']} D {r['D']}: Delta {r.get('Delta', '')!r} against its parts' sum")
     print(f"  Delta: {nD} of {len(rows)} rows carry the decimal of their parts' sum")
+    # a ladder record's D holds its direct row: the chain_fit row there, if any, is outranked (LADDER_RANK)
+    ladder_D = {round(float(x["D_str"]), 9) for _, x in direct_records() if x.get("method") == "ladder" and x.get("err_sum") is not None}
+    nL = 0
+    for r in rows:
+        if round(float(r["D"]), 9) in ladder_D:
+            nL += 1
+            if r["kind"] != "direct":
+                bad += 1
+                print(f"DIFFERS: D {r['D']} has a ladder record and the row is {r['kind']}, not direct")
+    print(f"  ladder: {nL} of {len(ladder_D)} ladder records' D hold their direct row")
     tbad, tn = export_lowD.verify_tau(RAW, mutate if mutate == "tau_gamma" else "")
     print(f"verify: {len(rows) - bad} of {len(rows)} rows equal their sources, {len(cfits)} rows of delta_fits.csv"
           f" rebuilt, {tn - tbad} of {tn} cells of gamma_tau_lowD.csv equal theirs")
