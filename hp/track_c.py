@@ -64,7 +64,7 @@ def load_real(rows=None):
     table's, read from data/delta_all.csv by default"""
     out = {}
     dd = {}
-    for r in (csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))) if rows is None else rows):
+    for r in (table_rows() if rows is None else rows):
         D = float(r["D"])
         if not dd_parts.in_series(r, DMAX + 1e-9):
             continue
@@ -341,7 +341,7 @@ def cmd_csv():
     import export_delta_all as X                    # its import sets mpmath's precision; restored below
     mp.mp.dps = dps
     table = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))))
-    tag = X.series_input(table)
+    tag = X.series_input(table, replaced_chain_rows())
     real = load_real()
     fits = all_fits(real)
     D0, used = levels(fits)
@@ -365,6 +365,18 @@ def cmd_csv():
     for r in out[:1] + [o for o in out if o["use"] == "row" and float(o["D"]) in (300.0, 400.0)]:
         print("  D %s: Delta %.12f, E %s (%s)" % (r["D"], float(dd_parts.total(r, dd_parts.DD)),
                                                  r["E"], r["err_kind"]))
+
+
+def replaced_chain_rows():
+    """the chain_fit rows of data/delta_replaced.csv: rows track C was fitted on that a direct solve (D 245.6366, #1177) or the ladder fit
+    outranks in the table"""
+    p = os.path.join(HERE, "data", "delta_replaced.csv")
+    return [r for r in csv.DictReader(open(p)) if r["kind"] == "chain_fit"] if os.path.exists(p) else []
+
+
+def table_rows():
+    """the rows track C is fitted on: data/delta_all.csv's and the replaced chain_fit rows of data/delta_replaced.csv"""
+    return list(csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv")))) + replaced_chain_rows()
 
 
 def cmd_chain_rows():
