@@ -29,9 +29,10 @@ At a converged point the floor is the quantity; at a step's seed (a predictor's 
     python3 stall_margin.py OUT.jsonl --attempts ATTEMPTS.jsonl --states_dir DIR --tag up70 [--D LO,HI] [--every N]
 
 STATE.npz: driver.save files (zh, zl, meta with D, M, nodes and the run's kt, kc, ks, which the solver is built
-with). --kfreeze: default 13 from D 35.35 on (as the runs), none below. --pin K: the system T73's runs solve, p1's
-harmonics in (K, kfreeze] held at the state's own values (pinning.PinnedSolver) on a kfreeze = K solver. OUT must be
-in a raw-data folder (raw_out.py). Each state gives one record in OUT and one line on stdout.
+with). --kfreeze: default 13 from D 35.35 on (as the runs), none below. --qdh 1 (QdhSolver, the residual with the
+horizon block in quad-double) needs the driver of the tag archive/claude-qd-mac-on-main. --pin K: the system T73's
+runs solve, p1's harmonics in (K, kfreeze] held at the state's own values (pinning.PinnedSolver) on a kfreeze = K
+solver. OUT must be in a raw-data folder (raw_out.py). Each state gives one record in OUT and one line on stdout.
 --attempts: a scan's attempted steps (scan_hp --attempts) in D_from LO..HI, every Nth (all failed ones near
 the end are wanted, so N = 1 there): the step's seed rebuilt as scan_hp --predictor lagrange_dd (default, T48's)
 or lagrange does it, through the 4 saved states <tag>_D<D>.npz up to D_from, and the margins at that
@@ -71,7 +72,7 @@ import numpy as np  # noqa: E402
 
 from hpkernel.driver import junk_subspace, load, make_solver, predict  # noqa: E402
 try:
-    from hpkernel.driver import zadd  # noqa: E402  (the wip/qd-horizon driver, whose QdhSolver keeps more state parts)
+    from hpkernel.driver import zadd  # noqa: E402  (the driver of the tag archive/claude-qd-mac-on-main, QdhSolver)
 except ImportError:  # main's driver: the state update is multidouble's dd_add (T76 ran with the branch's driver)
     from multidouble import dd_add  # noqa: E402
 
@@ -369,7 +370,10 @@ def main():
         s = make_solver(D, M, **kw, kfreeze=a.pin if a.pin is not None else kf)
         s.set_segs(s.plan(zh, zl, a.tol_step, a.hmax))
         if a.qdh:
-            from hpkernel.driver import QdhSolver
+            try:
+                from hpkernel.driver import QdhSolver
+            except ImportError:
+                raise SystemExit("--qdh needs QdhSolver, from the driver of the tag archive/claude-qd-mac-on-main")
             s = QdhSolver(s)
         if a.pin is not None:
             from pinning import PinnedSolver
