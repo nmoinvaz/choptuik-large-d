@@ -392,9 +392,10 @@ def mutate(name, rows, registry, comp=None):
     elif name == "shares":
         by["dM"]["shares"] = ""
     elif name == "rename":
-        # a line relabelled a bound under a new display name, its pattern kept (the reviewer's planted registry)
-        by["weak pivot"].update({"err_kind": "weak pivot (bounded)", "class": "bound", "basis": "proved inequality",
-                                 "certificate": "README.md"})
+        # a line relabelled a bound under a new display name, its pattern kept (the reviewer's planted registry); "fits d6", a kind the
+        # table carries (the ladder fit holds the rows of "weak pivot" since #1177, so no row binds that line to C5)
+        by["fits d6"].update({"err_kind": "fits d6 (bounded)", "class": "bound", "basis": "proved inequality",
+                              "certificate": "README.md"})
     elif name == "xcheck":
         # an estimator relabelled a cross-check, its citation kept
         by["check"].update({"class": "cross-check", "basis": "difference of two resolutions", "scope": "row",
