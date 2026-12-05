@@ -5,7 +5,7 @@ and the change of Delta at N2 = 1.5 N where it was solved (refine_c.py). The rem
 judged by: the raw difference mostly repeats the real-axis error. All three are single solves of a floor-limited problem,
 so each carries the weak-mode noise of a solve (about 1e-7 at N 48, notes in the issue's posts); none is a bound.
 
-usage: python3 march_table.py MARCH.jsonl --real RE=STATE.npz ... [--refine refine_c.jsonl] [--md out.md]
+usage: python3 march_table.py MARCH.jsonl [MARCH2.jsonl ...] --real RE=STATE.npz ... [--refine refine_c.jsonl] [--md out.md]
 """
 import argparse, json, sys, os
 import numpy as np
@@ -24,13 +24,13 @@ def fmt(x):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("march")
+    ap.add_argument("march", nargs="+", help="march jsonl files, the later ones win for a repeated D")
     ap.add_argument("--real", nargs="+", required=True, help="RE=STATE.npz of the real-axis states (same N, same RK counts)")
     ap.add_argument("--refine", default=None)
     ap.add_argument("--md", default=None)
     a = ap.parse_args()
     f = Formula()
-    recs = [json.loads(l) for l in open(a.march)]
+    recs = [json.loads(l) for m in a.march for l in open(m)]
     ok = {}
     for r in recs:
         if r["ok"]:
