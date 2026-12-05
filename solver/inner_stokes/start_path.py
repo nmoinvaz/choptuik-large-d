@@ -8,7 +8,8 @@ and the level-3 and level-5 Newton steps over that distance cross a near-fold of
 x1, whose M = 5 solution is known near its M = 3 harmonics (macm3's x1fm), each step moves the harmonics by about 0.01.
 
     python -u start_path.py M A0 WF0 A1 WF1 --v0=B3,C3[,B5,C5,...] [--n=20] [--xi1=0.2] [--floor_max=1e-3]
-                            [--h3=1e-4] [--out=ROWS.jsonl] [--ref=B3,C3,... --tol=T] [--mutate=end]
+                            [--h3=1e-4] [--out=ROWS.jsonl] [--allow_unraw] [--ref=B3,C3,... --tol=T] [--mutate=end]
+  --out         ROWS lies in a task folder of the raw-data repository (hp/raw_out.py), or --allow_unraw
   --h3=REL      level-3 finite-difference step (hier_nb.py's --h3; hier's 1e-6 makes the C_3 column noise near x2,
                 where C_3 is about -0.002 and the float64 floor of r_3 about 5e-2)
   --ref, --tol  the check: exit 0 iff every component of the end's harmonics is within T of --ref
@@ -29,6 +30,10 @@ sys.path.insert(0, HERE)
 def main():
     argv = sys.argv[1:]
     o = dict(a[2:].split("=", 1) for a in argv if a.startswith("--") and "=" in a)
+    if "out" in o:                                  # before hier_nb compiles: ROWS is appended to
+        sys.path.append(os.path.join(HERE, "..", "..", "hp"))
+        from raw_out import FLAG, require_raw
+        require_raw(o["out"], allow=FLAG in argv)   # a raw-data folder, or --allow_unraw
     if "h3" in o:                                   # before hier_nb is imported (it reads the environment)
         os.environ["HIER_NB_H3"] = o["h3"]
     import hier_nb  # noqa: F401                    numba backend and LazyHier, installed into hier
