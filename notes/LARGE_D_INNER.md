@@ -18,7 +18,7 @@ Status words as in AGENTS.md. Every number below comes from a log in `I1090-mac/
 
 ## 1. The problem and the layout
 
-Form S of notes/LARGE_D_FACTORED.md (Track B, `wip/large-d-factored`): parity variables U = p + m, V = (p − m)/x, a
+Form S of notes/LARGE_D_FACTORED.md (Track B, `solver/factored/`): parity variables U = p + m, V = (p − m)/x, a
 slaved by the momentum constraint (gr-qc/9604019 Eq. 19), c, all series in z = x². With n = D − 2 and θ = ωτ,
 
 ```
@@ -373,8 +373,8 @@ here (§7).
 
 From `solver/inner_large_d/`, with the raw-data repository cloned beside the checkout
 (`git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw`), so that
-`R=../../../choptuik-large-d-raw`, and Track B's `solver/factored/` checked out from `wip/large-d-factored` into a
-directory `FACT` (for the two checks that compare with it):
+`R=../../../choptuik-large-d-raw`, and `FACT=../factored`, Track B's directory (for the two checks that compare with
+it):
 
 ```
 python3 check_mobius.py FACT $R/I1088-mac/Sdd_D100_M8.json                    # exit 0; --mutate=Lk: exit 1

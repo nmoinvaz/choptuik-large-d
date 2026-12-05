@@ -1,4 +1,4 @@
-# Copied unchanged from solver/factored/ddnp.py on wip/large-d-factored (Track B of #1088, commit 77e86e79).
+# Copied unchanged from solver/factored/ddnp.py (Track B of #1088).
 """Double-double arrays on numpy, with multidouble's Python package for the arithmetic (#1088).
 
 DD holds hi and lo float64 arrays of one shape; + - * / broadcast like numpy and round once per operation to

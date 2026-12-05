@@ -65,7 +65,7 @@ Not changed, and not the artifact either: `hp/lowD_highM_report.py:64, 257, 259`
 `hp/chain_monitor.py:182` reads a decimal out of a log line printed as `{x:.17f}`: a rounded print, not an f64 repr,
 within 5×10⁻¹⁸ of the double (analysis, not measured). It forms differences printed to five digits.
 
-`hp/sing_data.py:38` is on `wip/i1098-sing`, not in this branch: it reads `delta_all.csv` rows as text, and the same
+`hp/sing_data.py:38` reads `delta_all.csv` rows as text, and the same
 one-line change fixes it (the diff is in #1165's report). It writes a JSON into the raw-data repository, not a file of
 this one.
 

@@ -1,5 +1,5 @@
 """Track C's Delta(D) (hp/track_c.py: load_real, all_fits, levels, estimate; LARGE_D_WALL, notes/LIT_GAPS_LARGED.md
-§7 on wip/lit-gaps-larged) at the D of the #1090 runs, written as JSON: D -> value, E (the spread over fit choices),
+§7) at the D of the #1090 runs, written as JSON: D -> value, E (the spread over fit choices),
 h, s. Conditional on Delta analytic in 1/n (Track C's premise).
 
 Usage (from hp/): python3 ../solver/inner_large_d/trackc_at.py OUT.json D1,D2,...

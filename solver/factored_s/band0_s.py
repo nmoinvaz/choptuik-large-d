@@ -30,7 +30,7 @@ then reports, for K > N, the largest term of order >= N against |Y_K(t_l)|: the 
         [--bar B] [--dDelta X]
         [--coef COEF.npz] [--out OUT.json]
 
-DIR holds mobius_mp.py (git show origin/wip/large-d-inner:solver/inner_large_d/mobius_mp.py). Exit status 1 when a
+DIR holds mobius_mp.py (solver/inner_large_d/mobius_mp.py). Exit status 1 when a
 check fails.
 """
 import json

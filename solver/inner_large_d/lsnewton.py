@@ -1,4 +1,4 @@
-# Copied unchanged from solver/factored/lsnewton.py on wip/large-d-factored (Track B of #1088, commit 77e86e79).
+# Copied unchanged from solver/factored/lsnewton.py (Track B of #1088).
 """Newton with the weak directions split off (a Lyapunov-Schmidt reduction), in double-double (#1088).
 
 The DSS Jacobian has a few near-null directions (the high harmonics' selection conditions, with Delta in their span;

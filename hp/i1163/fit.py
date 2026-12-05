@@ -1,4 +1,4 @@
-# Copy of wip/i1162 ddb3f858 hp/i1162/fit.py (blob 0e3d8d18), unchanged below this line.
+# Copy of hp/i1162/fit.py (blob 0e3d8d18), unchanged below this line.
 """#1162's fit code, shared by the planted test (step 2) and the held-out test (step 3).
 
 A block's scaled values at a target D from released states of smaller D: a polynomial in u = 1/n (n = D - 2), fitted by

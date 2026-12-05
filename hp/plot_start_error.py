@@ -50,7 +50,7 @@ callout(svg, xm(xi[50000]) + 7, ym(lg(r15["e_ext"])), f"h15 at D 50000: {float(r
 legend(svg, WIDTH - 16, 96, [("h15", col[15]), ("h17", col[17])])
 svg.text(WIDTH - 16, 140, "circle: patch start", size=11, fill=INK, anchor="end")
 svg.text(WIDTH - 16, 156, "diamond: extrapolated start", size=11, fill=INK, anchor="end")
-height = footnote(svg, [f"table from outers_saved.py (wip/i1161-extrap-start), raw I1161-mac {RAW_REV}"],
+height = footnote(svg, [f"table from outers_saved.py, raw I1161-mac {RAW_REV}"],
                   "stored data only; graph drawn on the Mac",
                   ["G_17 rests on one stage; the patch error at D 32000 and D 100000 is a proxy (distance to the prediction)"],
                   y + H + 46, repo_url=REPO)

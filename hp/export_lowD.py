@@ -94,8 +94,8 @@ POLLUTED = {(3.4, 128, "data/lowD_dd_local_t41.jsonl"): "centre tail 1.2e-9",
             (3.3875, 128, "data/lowD_dd_local_t41.jsonl"): "centre tail 2.8e-10; stepped from the polluted 3.40"}
 # gamma on the tau-mapped grid at D 3.044375, one root record per M': M' 96 (hmax 0.05) and 128 from #1078's win2 runs
 # (I1078-win2, f011583b, 2026-11-24), M' 160 from dh370's (I1078-dh370/m160_root, e66a4244, 2026-11-25); the CSV was
-# built from raw e095a329. The roots come from hp/mode_matched.py (wip/mode-horizon-1083, 7c6177e1) and
-# hp/mode_matched_bracket.py (wip/i1078-dm, 2d476f48), neither on main
+# built from raw e095a329. The roots come from hp/mode_matched.py (as at 7c6177e1) and
+# hp/mode_matched_bracket.py (as at 2d476f48)
 RAW_TAU = (("I1078-win2", "4_root_m96_6.25_6.50.jsonl"), ("I1078-win2", "root_m128.jsonl"),
            ("I1078-dh370", "m160_root/root_M160.jsonl"))
 # Delta of the M' 96 and 128 states, from the converged solves of #1072's step 3 (matched by state name); the M' 160
