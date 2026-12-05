@@ -792,8 +792,8 @@ it is the correctly rounded power of a slightly different exponent. At M = 48, s
 0.47 ulp below it and libm's 0.53 ulp above; over 150 dithers of e₁ libm is more than 0.5 ulp from the root in 129,
 at most 1.38 ulps (`I1169-dh370/plans/dither_fit_M48s5.log`). The new plan has the shape of the old one (12 segments)
 and moves 1, 30, 75, 5, 6, 16, 116 and 9 of its 87, 113, 175, 68, 84, 98, 358 and 373 points at M = 8, 16, 32, 48, 64,
-80, 96 and 128, by up to 5 ulps of the point at M = 8, 16, 32, 96 and 128 and up to 4.3×10⁸, 6.1×10⁶ and 1.7×10¹¹ ulps at
-M = 48, 64 and 80, where a 1-ulp difference of a point grows within its segment to 10⁻⁸ to 5×10⁻⁶ in x
+80, 96 and 128, by up to 5 ulps of the point at M = 8, 16, 32, 96 and 128 and up to 4.3×10⁸, 6.1×10⁶ and 1.7×10¹¹
+ulps at M = 48, 64 and 80, where a 1-ulp difference of a point grows within its segment to 10⁻⁸ to 5×10⁻⁶ in x
 (`I1169-dh370/plans/plan_moved.json`, `results_1169.md`). So `ref` against `ref_resample_exact.json` fails in 122 of
 192 outputs (the `segs` hash at every M; the series and `newton_piv` hashes stay identical), and against
 `T81/ref_main.json` at M = 48, 64 and 80 in 48 of 72 (`I1169-dh370/checks/bits_ref.log`, `bits_ref_T81_main.log`).
