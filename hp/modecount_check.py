@@ -16,9 +16,10 @@
    determinant, against lam_g;
 5. with --regress=CACHE, a modecount_<tag>_evals.jsonl written on the same state and layout (modecount_wind.py,
    modecount_circle.py): CSolver.mode_det at regress_n of its lambda (spread over the file) bit for bit against the
-   cached ln|det|, arg det, min |u_kk| and max |u_kk|. The layout's segment plan uses libm, so a cache from another
-   operating system can differ in the last bits (notes/HIGH_M.md 9.5). Control: the first of them with Re lambda one
-   ulp up must differ in one of the four.
+   cached ln|det|, arg det, min |u_kk| and max |u_kk|. The layout's segment plan is hp's plan_path, whose roots are
+   multidouble's DD::powr with no libm call, so it is the same on every platform, and a cache made with libm's pow
+   in the planner differs in the plan's last bits (notes/HIGH_M.md 9.5). Control: the first of them with Re lambda
+   one ulp up must differ in one of the four.
 6. CSolver.mode_det by multidouble's blocked complex LU (clu_logdet from 4.5.0) bit for bit against its unblocked
    elimination (mode_det's dense=True, CluControl::Dense, clu_logdet before 4.5.0) on the same matrices, at four lambda
    on and off the real axis, and every pivot of the first (mode_pivots, multidouble's clu_pivots) the same way.
