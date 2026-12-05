@@ -168,10 +168,10 @@ def grid_checks(extra_row=None):
     ne = lambda allD: P.grid_fingerprint(allD) != (GRID_N, GRID_SHA)  # noqa: E731
     return [(f"this window's D grid is the logged one: {got[0]} rows, {got[1]} (logged {GRID_N}, {GRID_SHA})", got == (GRID_N, GRID_SHA)),
             ("the old window's grid (D <= 61.03) is unchanged: " f"{P.GRID_N} rows, {P.GRID_SHA}",
-             P.grid_fingerprint(B.load_snapshot(table)[1]) == (P.GRID_N, P.GRID_SHA)),
+             P.grid_fingerprint(B.load_snapshot(table, dsnap=B.DSNAP_OLD)[1]) == (P.GRID_N, P.GRID_SHA)),
             ("control: one row more inside the grid is seen", ne(sorted(base + [base[len(base) // 2] + 1e-6]))),
             ("control: one row less is seen", ne(base[:-1])),
-            ("control: the old window's rows are another grid", ne(B.load_snapshot(table)[1])),
+            ("control: the old window's rows are another grid", ne(B.load_snapshot(table, dsnap=B.DSNAP_OLD)[1])),
             ("control: a row above the end changes nothing",
              P.grid_fingerprint(snapshot({**table, DSNAP + 1: mp.mpf(0)})[1]) == (GRID_N, GRID_SHA))]
 

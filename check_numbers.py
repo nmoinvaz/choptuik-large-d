@@ -122,7 +122,7 @@ def data_points():
     rows = [r for r in list(open(os.path.join(ROOT, "hp/data/delta_dd.csv")))[1:] if ",lowD" not in r]
     D = [float(r.split(",")[0]) for r in rows]
     txt = [("README.md", "Δ is computed at 1199 points from D = 8.25 to 67.77"),
-           ("README.md", "The 857 points up to D = 61.03 fit smooth")]
+           ("README.md", "The 857 points up to D = 61.03 fit")]
     fit = [d for d in D if d <= 61.03]
     return [("double-double points", len(D), 1199, 1, txt),
             ("lowest D", min(D), 8.25, 0.01, txt),
@@ -976,51 +976,66 @@ def gamma_tau_3044(path=None):
             ("lambda * gamma, M' 160", float(rows[-1]["lam"]) * g[160], 1.0, 1e-12, [])]
 
 
-DINF, BAR = 1.643893746, 1.5e-8
-RANGE = (1.643893744, 1.643893763)
-BIAS = 0.8e-8   # the correction applied to the centre of the 48-fit range (README, "Is the period analytic in 1/D?")
+DINF, BAR = 1.6438937454, 3.0e-9
+RANGE = (1.6438937450, 1.6438937506)   # the 48 fits of the window to D 67.767091 (hp/data/planted_dinf_w67.json, "real")
+BIAS = 2.405e-9   # the correction applied to the centre of the 48-fit range (README, "Is the period analytic in 1/D?"): the planted test's o
+W67 = "hp/data/planted_dinf_w67.json"
 
 
 def planted_offsets():
-    """Centre minus planted limit, from the repository's planted test (T1-T6) and the review's independent one (N1-N3)."""
-    rep = [float(m.group(1)) for m in re.finditer(r"centre off by ([0-9.e+-]+)",
-                                                   open(os.path.join(ROOT, "hp/data/planted_dinf.log")).read())]
-    rev = {m.group(1): float(m.group(2)) for m in re.finditer(r"^(N[0-9]) .*?centre off by ([0-9.e+-]+)",
-                                                             open(os.path.join(ROOT, "hp/review/rv2_planted.log")).read(), re.M)}
-    return rep, rev
+    """Centre minus planted limit at the window to D 67.767091: seed 1 of the plants T1-T5 (hp/data/planted_dinf_w67.json), the
+    independent test's N1-N3 (hp/review/rv2_planted_w67.log), and the largest |centre - o - L| of the ten held-out runs."""
+    t = json.load(open(os.path.join(ROOT, W67)))
+    rep = [t["runs"][f"T{i}_s1"]["centre_minus_L"] for i in range(1, 6)]
+    held = max(abs(t["runs"][f"T{i}_s{s}"]["centre_minus_L"] - t["o"]) for i in range(1, 6) for s in (2, 3))
+    log = open(os.path.join(ROOT, "hp/review/rv2_planted_w67.log"), encoding="utf-8").read()
+    rev = {m.group(1): float(m.group(2)) for m in re.finditer(r"^(N[0-9]) .*?centre off by ([+-][0-9.e+-]+);", log, re.M)}
+    return rep, rev, held
 
 
 @check
 def dinf_quotes():
-    """Delta_inf is the centre of the 48-fit range less the planted-truth offset; the bar contains the fit range but its
-    top 2e-9 and every graded plant; every quote of Delta_inf in the README and the papers carries the same value and bar."""
-    rep, rev = planted_offsets()
-    # the 48-fit range to 11 digits, as the review's independent refit prints it (the quoted selection: factor 2.5, two
-    # lowest degrees); the full mode below recomputes the 9-digit RANGE with the repository's own code
-    m = re.search(r"factor\s+2\.5\s+lowest 2\s+48 fits\s+([0-9.]+) \.\. ([0-9.]+)",
-                  open(os.path.join(ROOT, "hp/review/rv2_fits_rules.log")).read())
-    lo, hi = float(m.group(1)), float(m.group(2))
+    """Delta_inf is the centre of the 48-fit range (the fits to D <= 65.0 and 67.767091) less the planted-truth offset o of
+    hp/planted_dinf_w67.py; the bar B holds every graded plant (T1-T5, the independent test's N1-N3) and the fit range but its
+    top 2.2e-9; every quote of Delta_inf in the README and the papers carries the same value and bar."""
+    rep, rev, held = planted_offsets()
+    t = json.load(open(os.path.join(ROOT, W67)))
+    lo, hi = float(t["real"]["lo"]), float(t["real"]["hi"])
     centre = (lo + hi) / 2
-    readme = [("README.md", "1.643893744–1.643893763")]
-    items = [("fit range, low end", lo, RANGE[0], 1e-9, readme), ("fit range, high end", hi, RANGE[1], 1e-9, readme),
-             ("centre of the fit range", centre, 1.643893754, 1e-9, [("README.md", "centred on 1.643893754")]),
-             ("planted offset, repository test, lowest (7.85e-9: half-way, so a 2e-10 unit)", min(rep), 0.79e-8, 0.02e-8, [("README.md", "0.79–0.88×10⁻⁸")]),
-             ("planted offset, repository test, highest", max(rep), 0.88e-8, 0.01e-8, [("README.md", "0.79–0.88×10⁻⁸")]),
-             ("planted offset, independent test (N1)", rev["N1"], 0.78e-8, 0.01e-8, [("README.md", "0.78×10⁻⁸")]),
-             ("correction within the measured offsets", min(max(BIAS, min(rep + [rev["N1"]])), max(rep)), BIAS, 1e-12, []),
-             ("Delta_inf = centre less the correction", centre - BIAS, DINF, 1e-9, readme),
+    readme = [("README.md", "1.6438937450–1.6438937506")]
+    # the spread of the 24 fits of each upper end, the old window's (D <= 61.03) from the stored run of dinf_budget.py on it
+    old = float(re.search(r"D <= 61\.03 \(all data\)\s+24 fits:.*?spread ([0-9.e+-]+)",
+                          open(os.path.join(ROOT, "hp/data/loader_fix/R8_dinf_budget.log"), encoding="utf-8").read()).group(1))
+    items = [("fit range, low end", lo, RANGE[0], 1e-10, readme), ("fit range, high end", hi, RANGE[1], 1e-10, readme),
+             ("centre of the fit range", centre, 1.6438937478, 1e-10, [("README.md", "centred on 1.6438937478")]),
+             ("planted offset, seed 1, lowest of T1-T5", min(rep), 1.7e-9, 0.1e-9, [("README.md", "centre comes out 1.7–2.6×10⁻⁹ too high")]),
+             ("planted offset, seed 1, highest of T1-T5", max(rep), 2.6e-9, 0.1e-9, [("README.md", "centre comes out 1.7–2.6×10⁻⁹ too high")]),
+             ("correction o = the mean planted offset", t["o"], BIAS, 1e-12, [("README.md", "the centre less 2.4×10⁻⁹:")]),
+             ("correction, quoted", BIAS, 2.4e-9, 0.1e-9, [("README.md", "2.4×10⁻⁹ on")]),
+             ("correction within the measured offsets", min(max(BIAS, min(rep)), max(rep)), BIAS, 1e-12, []),
+             ("Delta_inf = centre less the correction", centre - BIAS, DINF, 1e-10, readme),
              ("bar reaches the bottom of the fit range", max(DINF - BAR, RANGE[0]), RANGE[0], 1e-12, []),
-             ("fit range above the bar (quoted 2e-9)", RANGE[1] - (DINF + BAR), 2e-9, 1e-9, []),
-             ("bar contains every graded plant", max(BAR, max(abs(o - BIAS) for o in rep + [rev[k] for k in ("N1", "N2", "N3")])),
-              BAR, 1e-12, [])]
-    pat = re.compile(r"1\.643893746\s*(?:±|\\pm)\s*([0-9.]+)(?:\s*(?:×|\\times)\s*10\^?\{?([⁻\-−]?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)\}?)?")
-    old = re.compile(r"1\.64389375\s*(?:±|\\pm)")
+             ("fit range above the bar (quoted 2.2e-9)", RANGE[1] - (DINF + BAR), 2.2e-9, 0.1e-9, [("README.md", "except its top 2.2×10⁻⁹")]),
+             ("bar contains every graded plant", max(BAR, max(abs(o - BIAS) for o in rep + [rev[k] for k in ("N1", "N2", "N3")])), BAR, 1e-12, []),
+             ("largest deviation of the seed-1 offsets from o", max(abs(o - BIAS) for o in rep), 7e-10, 1e-10, [("README.md", "(7×10⁻¹⁰), rounded up to one figure")]),
+             ("largest |centre - o - L| of the ten held-out runs", held, 8.6e-10, 0.1e-10, [("README.md", "at most 8.6×10⁻¹⁰ away")]),
+             ("independent test N1: centre about the planted limit", rev["N1"], 3.4e-9, 0.1e-9, [("README.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
+             ("independent test N2", rev["N2"], -1.6e-10, 0.1e-10, [("README.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
+             ("independent test N3", rev["N3"], 5e-11, 1e-11, [("README.md", "3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it")]),
+             ("independent test: the worst |centre - o - L| of N1-N3", max(abs(rev[k] - BIAS) for k in ("N1", "N2", "N3")), 2.6e-9, 0.1e-9,
+              [("README.md", "the farthest 2.6×10⁻⁹ from it")]),
+             ("independent test N4 (ten times N3's error): centre below the planted limit", -rev["N4"], 1.8e-8, 0.1e-8, [("README.md", "puts the centre 1.8×10⁻⁸ below the")]),
+             ("spread of the 24 fits of upper end D <= 61.03", old, 1.2e-8, 0.1e-8, [("README.md", "spread 1.2×10⁻⁸ on D ≤ 61.03")]),
+             ("spread of the 24 fits of upper end D <= 65.0", t["real"]["spread_65.0"], 5.5e-9, 0.1e-9, [("README.md", "5.5×10⁻⁹ on D ≤ 65.0")]),
+             ("spread of the 24 fits of upper end D <= 67.767091", t["real"]["spread_67.767091"], 2.3e-9, 0.1e-9, [("README.md", "2.3×10⁻⁹ on D ≤ 67.77")])]
+    pat = re.compile(r"1\.6438937454\s*(?:±|\\pm)\s*([0-9.]+)(?:\s*(?:×|\\times)\s*10\^?\{?([⁻\-−]?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)\}?)?")
+    old_q = re.compile(r"1\.64389375\s*(?:±|\\pm)|1\.643893746")
     sup = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹−", "-0123456789-")
     for doc in ("README.md", "paper/physics/main.tex", "paper/math/main.tex"):
         for m in pat.finditer(DOCS[doc]):
             v = float(m.group(1)) * (10 ** int(m.group(2).translate(sup)) if m.group(2) else 1)
             items.append((f"bar quoted in {doc}: '{m.group(0)}'", BAR, v, 1e-10, []))
-        items.append((f"old quote 1.64389375 ± left in {doc}", len(old.findall(DOCS[doc])), 0, 1, []))
+        items.append((f"old quote (1.64389375 ± or 1.643893746) left in {doc}", len(old_q.findall(DOCS[doc])), 0, 1, []))
     return items
 
 
@@ -1118,8 +1133,11 @@ def formula_refit_dd(shift=None):
 def omega_quotes():
     w = 2 * math.pi / DINF
     dw = 2 * math.pi * BAR / DINF ** 2
-    items = [("omega_inf = 2 pi / Delta_inf", w, 3.82213590, 1e-8, [("README.md", "3.82213590")])]
-    pat = re.compile(r"3\.82213590\s*(?:±|\\pm)\s*([0-9.]+)(?:\s*(?:×|\\times)\s*10\^?\{?([⁻\-−]?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)\}?)?")
+    ref = 2 * math.pi / 1.64389375   # the codes' reference value (README Theorem A(M = 1), paper/math Section numbers)
+    items = [("omega_inf = 2 pi / Delta_inf", w, 3.822135904, 1e-9, [("README.md", "3.822135904")]),
+             ("the codes' reference 2 pi / 1.64389375 differs from 2 pi / Delta_inf by (relative)", abs(ref - w) / w, 2.8e-9, 0.1e-9,
+              [("README.md", "2.8×10⁻⁹ relative."), ("paper/math/main.tex", "$2\\pi/\\Dinf$ by $2.8\\times10^{-9}$ relative)")])]
+    pat = re.compile(r"3\.822135904\s*(?:±|\\pm)\s*([0-9.]+)(?:\s*(?:×|\\times)\s*10\^?\{?([⁻\-−]?[0-9⁰¹²³⁴⁵⁶⁷⁸⁹]+)\}?)?")
     sup = str.maketrans("⁻⁰¹²³⁴⁵⁶⁷⁸⁹−", "-0123456789-")
     for doc in ("README.md", "paper/physics/main.tex", "paper/math/main.tex"):
         for m in pat.finditer(DOCS[doc]):
@@ -1137,7 +1155,7 @@ def selection_range():
     """The selection rule's estimator range from the D = infinity inner problem (notes/PLANTED_SELECTION.md section 14.9,
     the headline of solver/inner_amp/planted_checks_k22.json, the union of the K = 21 headline and the K = 22 range),
     the K = 22, 21, 20, 19, 18, 17 and 16 ranges alone, the unions of each pair of neighbouring orders, and the Delta_inf
-    range the headline gives with the finite-D value 1.643893746 (dinf_quotes): Delta = 1.643893746 / (omega* / omega_inf)."""
+    range the headline gives with the finite-D value 1.6438937454 (dinf_quotes): Delta = 1.6438937454 / (omega* / omega_inf)."""
     c22 = json.load(open(os.path.join(ROOT, "solver/inner_amp/planted_checks_k22.json")))["K22 combine"]
     lo, hi = c22["headline"]
     lo22, hi22 = c22["range22"]
@@ -3304,7 +3322,7 @@ def proposed_readme():
             ("its E at D 400", float(ser["400.0"]["E"]), 2.91e-10, 0.01e-10, t_ser),
             ("the series' limit", val(lim), 1.6438937452, 1e-10, t_lim),
             ("the limit's E", float(lim["E"]), 3.05e-9, 0.01e-9, t_lim),
-            ("the limit inside Delta_inf's bar (1 = yes)", int(abs(val(lim) - 1.643893746) <= 1.5e-8), 1, 1, t_lim),
+            ("the limit inside Delta_inf's bar (1 = yes)", int(abs(val(lim) - DINF) <= BAR), 1, 1, t_lim),
             ("bases on the chain's plan", len(kept), 8, 1, t_fold),
             ("their first D", min(float(r["D0"]) for r in kept), 259.26, 0.01, t_fold),
             ("their last D", max(float(r["D0"]) for r in kept), 259.67, 0.01, t_fold),
@@ -3396,7 +3414,7 @@ def full_solves():
             ("its lowest D", d20[0], 250, 1, t_dinf),
             ("its highest D", d20[-1], 8000, 1, t_dinf),
             ("its checks pass (1 = yes)", int(j20["ok"]), 1, 1, t_dinf),
-            ("inside the D <= 61 bar (1 = yes)", int(abs(float(j20["Delta_inf"]) - DINF) <= BAR), 1, 1, t_dinf),
+            ("inside the D <= 67.77 bar (1 = yes)", int(abs(float(j20["Delta_inf"]) - DINF) <= BAR), 1, 1, t_dinf),
             ("Delta_inf of the 22-point fit, past 1.6438937451", tail(j22["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
              t_22),
             ("its bar E", j22["E"], 7.8e-25, 0.1e-25, t_22),
@@ -4632,11 +4650,17 @@ def full_dinf():
     import dd_fits_mp as F
     import dinf_budget as B
     pts, _ = F.load_points()
-    rows = B.grid(pts, sorted(pts), verbose=False, dmaxes=(60.1, 61.03))
+    rows = B.grid(pts, sorted(pts), verbose=False, dmaxes=B.UPPERS[B.DSNAP])
     lo, hi, n = B.quoted(rows)
+    top = max((r for r in rows if r[7] and r[0] > 50), key=lambda r: r[5])
+    nxt = [r for r in rows if r[:4] == top[:4] and r[4] == top[4] + 2][0]
     return [("fits in the quoted selection", n, 48, 1, []),
-            ("lowest limit", float(lo), RANGE[0], 1e-9, []),
-            ("highest limit", float(hi), RANGE[1], 1e-9, [])]
+            ("lowest limit", float(lo), RANGE[0], 1e-10, []),
+            ("highest limit", float(hi), RANGE[1], 1e-10, []),
+            ("the highest fit is 1/(D-2), degree 18, D >= 10, D <= 65.0, uncleaned (1 = yes)",
+             int((top[0], top[1], top[2], top[3], top[4]) == (65.0, 10, False, "1/n", 18)), 1, 1,
+             [("README.md", "1/(D-2) at degree 18 on D ≥ 10, D ≤ 65.0, uncleaned")]),
+            ("the next degree moves the highest fit by", float(top[5] - nxt[5]), 4.6e-9, 0.1e-9, [("README.md", "next degree moves by 4.6×10⁻⁹")])]
 
 
 def evaluate(items, shift=False):

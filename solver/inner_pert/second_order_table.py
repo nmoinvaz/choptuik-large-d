@@ -64,6 +64,6 @@ if len(L2) >= 3:
     print(f"  error ratios: M3/M1 {(l3 - FIT['L2']) / (L2[1][0] - FIT['L2']):+.3f}, M5/M3 {(l5 - FIT['L2']) / (l3 - FIT['L2']):+.3f}")
     for r in (-0.05, -0.2):
         print(f"  M -> infinity reading with r = {r}: {l5 + (-r / (1 - r)) * (l3 - l5):.3f}")
-Dinf = 1.643893746
+Dinf = 1.6438937454
 print(f"\nfit in omega: omega_1 = {-2 * np.pi * FIT['D1'] / Dinf ** 2:.4f}, "
       f"omega_2 = 2 pi (Delta_1^2/Delta_inf^3 - Delta_2/Delta_inf^2) = {2 * np.pi * (FIT['D1'] ** 2 / Dinf ** 3 - FIT['D2'] / Dinf ** 2):.3f}")

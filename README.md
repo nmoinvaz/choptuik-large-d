@@ -4,7 +4,7 @@
 
 Papers (drafts, not yet reviewed):
 
-- **Physics:** [*Choptuik's echo period and critical exponent at large dimension: evidence for Δ∞ = 1.643893746 and an
+- **Physics:** [*Choptuik's echo period and critical exponent at large dimension: evidence for Δ∞ = 1.643893745 and an
   r²-shift symmetry behind γ∞ = 1/2*](paper/physics/dss_physics.pdf). The computed Δ(D) and γ(D), the formula, the
   limit D → ∞, the large-D picture and other matter.
 - **Mathematics:** [*The echo period of Choptuik's critical solution at large dimension: a selection rule and a
@@ -18,7 +18,7 @@ harmonics 5–13 of the centre field on a fit, to D = 259.899, below a fold of i
 (numerical evidence). Full solves of the whole system, one D at a time, reach from D = 250 to 2×10⁴.
 
 - One rational formula in 1/(D − 2) fits its echo period Δ(D) and critical exponent γ(D) for every D ≥ 4.
-- If Δ is analytic in 1/D, its limit is Δ∞ = 1.643893746 ± 1.5×10⁻⁸. That is finite, against the published
+- If Δ is analytic in 1/D, its limit is Δ∞ = 1.6438937454 ± 3.0×10⁻⁹. That is finite, against the published
   conjecture Δ → 0. Under the same assumption the full solves from D = 250 to 8000 give
   Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar.
 - γ → 1/2 is explained by an exact symmetry of the D = ∞ equations.
@@ -92,7 +92,7 @@ Each ± says what kind of bar it is.
 |---|---|---|---|---|
 | Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 25 full solves, D = 250–2×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
-| The limit of Δ | Δ∞ = 1.643893746 ± 1.5×10⁻⁸ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
+| The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of γ | γ∞ = 1/2 to about 5×10⁻⁷ | numerical evidence; explained given Conjecture 1 and one unstable mode | fit spread | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact), [GAMMA.md](GAMMA.md) |
 | The 1/D expansion fixes no period | Propositions 1–4 | proved (parts checked symbolically) | — | [Large D](#large-d-what-the-1d-expansion-can-and-cannot-see) |
@@ -332,9 +332,9 @@ As D → ∞ (ε → 0):
 ```
 
 ```math
-\Delta_\infty = 1.643893746 \pm 0.000000015,
+\Delta_\infty = 1.6438937454 \pm 0.0000000030,
 \qquad
-\omega_\infty = \frac{2\pi}{\Delta_\infty} = 3.82213590 \pm 0.00000004,
+\omega_\infty = \frac{2\pi}{\Delta_\infty} = 3.822135904 \pm 0.000000007,
 \qquad
 \gamma_\infty = \frac{1}{2} .
 ```
@@ -491,7 +491,7 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
 | 70 | 1.78693476494 | 0.490552 |
 | 100 | 1.7450264844 | 0.493134 |
 | 1000 | 1.654240854146 | 0.499250 |
-| ∞ | 1.643893746 ± 0.000000015 | 1/2 (free fits: to about 5×10⁻⁷) |
+| ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 5×10⁻⁷) |
 | ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
 **Every value of Δ** we computed, from D = 3.04375 to 5×10⁴, is in
@@ -774,10 +774,10 @@ number types, and why their precision has to grow with D.
 
 </details>
 
-- **How good the values are.** Δ is computed at 1199 points from D = 8.25 to 67.77.
-  The 857 points up to D = 61.03 fit smooth curves to about 4×10⁻¹⁵ (degree 18–20 on D ≤ 60.1), not 10⁻²⁰, with an
-  estimated error per point of 10⁻¹⁶ to a few 10⁻¹⁵. The 342 above them, from the continuation toward D = 70, are not
-  used in the fits.
+- **How good the values are.** Δ is computed at 1199 points from D = 8.25 to 67.77. The 857 points up to D = 61.03 fit
+  smooth curves to about 4×10⁻¹⁵ (degree 18–20 on D ≤ 60.1), not 10⁻²⁰, with an estimated error per point of 10⁻¹⁶ to a
+  few 10⁻¹⁵. The 342 above them, from the continuation toward D = 70, carry up to 2×10⁻¹⁵ and enter only the 48 fits of
+  Δ∞ ([below](#is-the-period-analytic-in-1d)), not these smooth-curve fits.
   - Points between D = 27 and 35.2, solved before the freezing, carry up to 10⁻¹⁴ from the weak directions. About 25 of
     them sit visibly off their neighbours, and `hp/dd_fits_mp.py --clean` drops them (25 on today's file with
     `--dmax=60.1`). The cleaning leaves errors up to 5×10⁻¹⁵ there.
@@ -803,7 +803,8 @@ on the cleaned double-double points 10 ≤ D ≤ 45 (or ≤ 37.5) and compared w
 it never saw. The table and the figure use the points up to D = 60.1, the data when they were made
 (`hp/dd_fits_mp.py 10 45 --clean --dmax=60.1`, and `10 37.5 --clean --dmax=60.1` for the fourth column, on today's
 file). The 94 points above 60.1, solved to a looser tolerance, are tested separately. They lie within 2.6×10⁻¹⁵ of the
-degree-18 fit on D ≤ 60.1 (checks table above).
+degree-18 fit on D ≤ 60.1 (checks table above). The 342 points above D = 61.03 are not held out: they enter the 48 fits
+of Δ∞ below.
 
 ![How well each model predicts double-double points it never saw](hp/heldout.svg)
 
@@ -822,9 +823,10 @@ Every model fits its range to the level of the points, so the fit alone decides 
 - Their limits also jump with the degree, from 1.644 to 1.677 for $`(D-2)^{-1/2}`$ and from 1.64 to 2.63 for
   $`D^{-1/2}`$ at degree 20–24 on the points to D = 60.1. So they give no usable Δ∞.
 - Adding one non-analytic term ($`D^{-1/2}`$, $`D^{-3/2}`$, $`\ln D / D`$, $`\ln D / D^2`$ or $`e^{-D/4}`$) to the
-  degree-16 series does not degrade the prediction (1.2–3.2×10⁻¹³ at D = 60) and keeps the limit within the quoted bar
-  (1.643893736 to 1.643893754). The term's coefficient is not determined, since $`D^{-1/2}`$ gets 3×10⁻⁵ at degree 14
-  and 6×10⁻⁷ at degree 16 (`hp/dd_fits_mp.py 10 45 --clean --mixed --dmax=60.1`).
+  degree-16 series does not degrade the prediction (1.2–3.2×10⁻¹³ at D = 60) and keeps the limit within 1×10⁻⁸ of the
+  quoted value (1.643893736 to 1.643893754; these fits end at D = 45, so they are not held to the bar of the fits to D =
+  67.77). The term's coefficient is not determined, since $`D^{-1/2}`$ gets 3×10⁻⁵ at degree 14 and 6×10⁻⁷ at degree 16
+  (`hp/dd_fits_mp.py 10 45 --clean --mixed --dmax=60.1`).
 
 The transseries test and the data range of these fits are in [notes/DINF_FITS.md](notes/DINF_FITS.md).
 
@@ -835,19 +837,22 @@ for 1/D at degree 16, 1.5×10⁻¹⁴ for 1/(D-2) at degree 18). Their limits ru
 = 61.03.
 
 The quoted limit comes from 48 fit choices. They vary the model (1/D, 1/(D-2)), the degree (the two lowest that reach
-the noise), the lower and upper fit ends (D ≥ 10, 12, 15; D ≤ 60.1, 61.03) and cleaning on or off. Over them the limit
-ranges over 1.643893744–1.643893763 (`hp/dinf_budget.py`), centred on 1.643893754. Fitting on D ≤ 45 alone pins it only
-to 2.5×10⁻⁷. In synthetic data with a known limit (below) that centre comes out 0.8×10⁻⁸ too high every time, so the
-quoted value is the centre less 0.8×10⁻⁸:
+the noise), the lower and upper fit ends (D ≥ 10, 12, 15; D ≤ 65.0, 67.77) and cleaning on or off. Over them the limit
+ranges over 1.6438937450–1.6438937506 (`hp/dinf_budget.py`), centred on 1.6438937478. Fitting on D ≤ 45 alone pins it
+only to 2.5×10⁻⁷. In synthetic data with a known limit (below) that centre comes out 1.7–2.6×10⁻⁹ too high, 2.4×10⁻⁹ on
+average, so the quoted value is the centre less 2.4×10⁻⁹:
 
 ```math
-\Delta_\infty = 1.643893746 \pm 0.000000015 .
+\Delta_\infty = 1.6438937454 \pm 0.0000000030 .
 ```
 
 The bar is an estimator range, not a calibrated error. It contains the planted limit in every graded case of both tests
-and the whole 48-fit range except its top 2×10⁻⁹, which comes from an under-resolved fit. An independent review
-([notes/NUMERICS_REVIEW.md](notes/NUMERICS_REVIEW.md)) found it fragile. Other reasonable rules for choosing the fits,
-or removing the 168 points the runs themselves flag, widen it to 0.7–1×10⁻⁷.
+and the 48-fit range except its top 2.2×10⁻⁹, which is one fit: 1/(D-2) at degree 18 on D ≥ 10, D ≤ 65.0, uncleaned,
+the lower of the two degrees used, which the next degree moves by 4.6×10⁻⁹. Its size is set by the length of the fitted
+window: the same kind of 24 fits spread 1.2×10⁻⁸ on D ≤ 61.03, 5.5×10⁻⁹ on D ≤ 65.0 and 2.3×10⁻⁹ on D ≤ 67.77. Other
+reasonable rules for choosing the fits, or removing the 168 points the runs themselves flag, widened the bar of the fits
+on D ≤ 61.03 to 0.7–1×10⁻⁷ ([notes/NUMERICS_REVIEW.md](notes/NUMERICS_REVIEW.md) found it fragile); they have not been
+run on the window to D = 67.77.
 
 The analytic form is the natural default. The large-D expansion of the equations has no other scale, and the only
 structure the data show is a singularity on the negative D axis, near D ≈ −9 to −11. Nothing in the points up to D = 61
@@ -857,17 +862,31 @@ But it is not proven. The period is selected by an exponentially small effect th
 Ecker, Ecker and Grumiller conjecture Δ → 0 ([above](#relation-to-ecker-ecker--grumiller)). A proof needs the D → ∞
 equations themselves.
 
-A planted-truth test checks that bar ([`hp/planted_dinf.py`](hp/planted_dinf.py), log in
-[`hp/data/planted_dinf.log`](hp/data/planted_dinf.log)). Synthetic Δ(D) with a known limit was put on the real D grid,
-with noise and junk points like the real ones. Five extra structures were added, from a pole far away to a complex pole
-pair and a log branch point near the data, plus one term outside the fitted model class. All six went through exactly
-the same 48-fit procedure, and in all six the known limit lands inside the reported range. The range's centre sits
-0.79–0.88×10⁻⁸ above it every time, which is the correction applied above. A second test with a truth not made by the
-fitting code (the rational formula, carrying the real data's residual pattern) finds the same offset, 0.78×10⁻⁸
-([`hp/review/rv2_planted.py`](hp/review/rv2_planted.py)).
+A planted-truth test checks that bar ([`hp/planted_dinf_w67.py`](hp/planted_dinf_w67.py), result in
+[`hp/data/planted_dinf_w67.json`](hp/data/planted_dinf_w67.json), notes in
+[notes/DINF_WINDOW.md](notes/DINF_WINDOW.md)). Synthetic Δ(D) with a known limit was put on the real D grid, the 1199
+points, with noise and junk points like the real ones. Five extra structures were added, from a pole far away to a
+complex pole pair and a log branch point near the data, plus one term outside the fitted model class. All six plants
+(these five and a plain one) went through exactly the same 48-fit procedure, with the pass rules written before the
+first run. One seed set the correction and the bar. In the five plants inside the model class the range's centre sits
+1.7–2.6×10⁻⁹ above the planted limit, 2.4×10⁻⁹ on average, which is the correction applied above. The bar is the larger
+of half the real range and the largest deviation from that average (7×10⁻¹⁰), rounded up to one figure. Two other seeds
+were held out, ten graded runs. In all ten the planted limit lies inside the range and the corrected centre lies within
+the bar of it, at most 8.6×10⁻¹⁰ away. The four controls fire: the same runs graded against a limit shifted by two bars
+and against a tenth of the bar, a grid with one row more, and the plant outside the model class at 10⁻³, which the bar
+does not cover.
 
-One of the pre-set criteria failed in every case. The cleaning step missed one of the 20 planted junk points, the one
-placed at its 10⁻¹⁵ threshold. That is a limit of the cleaning, not of the bar.
+A second test with a truth not made by the fitting code (the rational formula, with the real data's residual pattern,
+with independent noise per band, and with a coherent 3×10⁻¹⁵ added above D = 60.1) puts the planted limit inside the
+range in all three, with the centre 3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ above it
+([`hp/review/rv2_planted.py`](hp/review/rv2_planted.py) with `--window=67.767091`). The corrected value is within the
+bar of the planted limit in all three, the farthest 2.6×10⁻⁹ from it. The margin is thin, and the offset depends on the noise
+structure: the first plant would fall outside the bar without the correction. The bar is conditional on the points above
+D = 60.1 being good to about 3×10⁻¹⁵, since a coherent error ten times larger puts the centre 1.8×10⁻⁸ below the planted
+limit.
+
+The junk criterion, which is not part of the pass rule, holds in one of the three seeds. The cleaning step misses the
+one planted junk point placed at its 10⁻¹⁵ threshold in the other two. That is a limit of the cleaning, not of the bar.
 
 These limits are the Δ∞ quoted in [The formula](#the-formula) and [Values](#values).
 
@@ -885,7 +904,7 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
 - **The bar** is the larger of the candidates' half range and the central fit's propagated data error, times a factor
   F = 2.7 calibrated on planted truths: rational ones, a nearer complex pole pair, a branch point and exponentially
   small terms (run planted_X_s20 of [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)). It is an estimator, not a bound. The
-  value lies inside the bar of the D ≤ 61 fits.
+  value lies inside the bar of the D ≤ 67.77 fits.
 - **The far points.** The solves at D = 10⁴, Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶), and at
   D = 2×10⁴, Δ = 1.644412438391850587614423 (5.5×10⁻²⁶), came after that fit. In the fit of all 22 solves
   ([`hp/data/ladder_fit_real22.json`](hp/data/ladder_fit_real22.json)) each is compared with the prediction of the
@@ -1456,7 +1475,7 @@ A computer-assisted certificate of the inner zero has a concrete route ([proof/A
 fact taken from the literature. Then the one-harmonic selection condition has exactly one zero in the box (2.5421480475,
 0.7769940136) ± 10⁻⁹ in (A, ω/ω∞), it is simple, and it lies at A ∈ [2.54214804761338, 2.54214804761975], ω/ω∞ ∈
 [0.776994013607438, 0.776994013612010]. Here ω∞ is the codes' reference value 2π/1.64389375, which differs from 2π/Δ∞ by
-2.4×10⁻⁹ relative. The proof is computer-assisted in ball arithmetic:
+2.8×10⁻⁹ relative. The proof is computer-assisted in ball arithmetic:
 - a validated Lohner integrator and Krawczyk's test certify one jump component at one radius (§9, redone on a lower
   path in §11);
 - an independent review checked it ([proof/A_review.md](proof/A_review.md)), and a separate C++ implementation with CAPD
@@ -1711,7 +1730,7 @@ This is Weber's classical Stokes constant $`\sqrt{2\pi}/\Gamma(-\nu_W)`$ with $`
   Taken together over the last nine orders, **ω*/ω∞ = 0.999975–1.00005, Δ∞ = 1.64387 ± 0.00006 (1.64381–1.64393) from
   the D = ∞ inner equations alone** (the last two orders alone give 0.9999984–1.0000016). This is an estimator range
   over nine orders, the planted functions and the ring-free completions, not a bound. It uses no input from the finite-D
-  solutions, and their value, 1.643893746, lies inside it.
+  solutions, and their value, 1.6438937454, lies inside it.
 
   The range assumes no zeros of S₁ nearer than x₀. Every ring that put zeros there was rejected. The rings just beyond
   x₀ fitted to all the known coefficients put the zero inside the range, and survived one coefficient at a time

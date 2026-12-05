@@ -324,7 +324,7 @@ such.
 
 | claim | source | ours | verdict |
 |---|---|---|---|
-| Δ has a minimum near D ≃ 12 | Sorkin–Oren, Sec. V | Δ falls monotonically: 2.4496 (D 11), 2.3892 (12), 2.3374 (13), 2.2924 (14), 1.6829 (263.60); Δ∞ = 1.643893746 ± 1.5×10⁻⁸ | contradicted (`hp/data/delta_all.csv`, README) |
+| Δ has a minimum near D ≃ 12 | Sorkin–Oren, Sec. V | Δ falls monotonically: 2.4496 (D 11), 2.3892 (12), 2.3374 (13), 2.2924 (14), 1.6829 (263.60); Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | contradicted (`hp/data/delta_all.csv`, README) |
 | γ has a maximum near D ≈ 11 | Sorkin–Oren, Sec. V | γ rises: 0.45559 (10), 0.45876 (11), 0.46141 (12), 0.46564 (14), 0.48935 (61.03) | contradicted (`hp/data/gamma_dd.jsonl`); Bland et al. also see no maximum |
 | Δ → "just below 2.4" | Bland et al., Sec. IV | 2.2924 at D 14; Δ∞ = 1.6439 | contradicted |
 | γ → 0.466, γ = 0.466(1 − e^{−0.408D}) | Bland et al., Introduction and Sec. IV | 0.46737 at D 15, 0.48935 at D 61.03 | contradicted from D 15 on |

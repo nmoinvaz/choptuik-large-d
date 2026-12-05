@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Planted-truth test of the Delta_inf error bar (README: Delta_inf = 1.64389375 +- 1.5e-8, the range of the 48 fits
-of hp/dinf_budget.py on D <= 60.1 and 61.03).
+"""Planted-truth test of the Delta_inf error bar of the 48 fits of hp/dinf_budget.py on D <= 60.1 and 61.03
+(dinf_budget.py --dsnap=61.03; 1.64389375 +- 1.5e-8). The README's quoted bar is that of the window to D = 67.77, tested by
+planted_dinf_w67.py with the same plants and the same production path.
 
 Real data cannot grade the pipeline, because the answer is unknown. Here synthetic Delta(D) with a KNOWN limit is
 generated on exactly the real D grid (the 857 rows of D <= 61.03 that the 48 fits read, dinf_budget.load_snapshot),
@@ -72,8 +73,8 @@ def grid_checks(extra_row=None):
     real = dict(table)
     if extra_row is not None:
         real[extra_row] = mp.mpf(0)
-    got = grid_fingerprint(B.load_snapshot(real)[1])
-    base = B.load_snapshot(table)[1]
+    got = grid_fingerprint(B.load_snapshot(real, dsnap=B.DSNAP_OLD)[1])
+    base = B.load_snapshot(table, dsnap=B.DSNAP_OLD)[1]
     changed = lambda allD: grid_fingerprint(allD) != (GRID_N, GRID_SHA)  # noqa: E731
     return [(f"real D grid is the logged one: {got[0]} rows, {got[1]} (logged {GRID_N}, {GRID_SHA})",
              got == (GRID_N, GRID_SHA)),
@@ -81,7 +82,7 @@ def grid_checks(extra_row=None):
             ("control: one row less is seen", changed(base[:-1])),
             ("control: the whole table, uncut, is seen", changed(sorted(table))),
             ("control: a row above the snapshot's end changes nothing",
-             grid_fingerprint(B.load_snapshot({**table, B.DSNAP + 1: mp.mpf(0)})[1]) == (GRID_N, GRID_SHA))]
+             grid_fingerprint(B.load_snapshot({**table, B.DSNAP_OLD + 1: mp.mpf(0)}, dsnap=B.DSNAP_OLD)[1]) == (GRID_N, GRID_SHA))]
 
 
 def selftest():
@@ -116,8 +117,8 @@ def main():
         sys.exit(selftest())
     T0 = time.time()
     which = sys.argv[1:] or list(PLANTS)
-    real, allD = B.load_snapshot()
-    base = F.clean(real, [d for d in allD if 10 <= d <= B.DSNAP], verbose=False)
+    real, allD = B.load_snapshot(dsnap=B.DSNAP_OLD)
+    base = F.clean(real, [d for d in allD if 10 <= d <= B.DSNAP_OLD], verbose=False)
     ev, res, _ = F.fit(real, base, "1/D", 18)
     L = F.limit(ev)
     print(f"base: degree-18 1/D fit to the real cleaned points, residual {mp.nstr(res, 3)}; planted limit "
@@ -128,9 +129,9 @@ def main():
     for name in which:
         h, size = PLANTS[name]
         pts, junk = make(allD, ev, h, size)
-        kept = F.clean(pts, [d for d in allD if 10 <= d <= B.DSNAP], verbose=False)
+        kept = F.clean(pts, [d for d in allD if 10 <= d <= B.DSNAP_OLD], verbose=False)
         caught = all(d not in kept for d in junk)
-        rows = B.grid(pts, allD, verbose=False, dmaxes=(60.1, B.DSNAP))
+        rows = B.grid(pts, allD, verbose=False, dmaxes=(60.1, B.DSNAP_OLD))
         lo, hi, nfit = B.quoted(rows)
         c = (lo + hi) / 2
         floor = max(r[6] for r in rows if r[7] and r[0] > 50)

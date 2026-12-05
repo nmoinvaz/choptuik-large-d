@@ -162,7 +162,7 @@ c_6 &= \tfrac{1}{16}\tilde\beta^6 - \tfrac{11}{12}\tilde\beta^4 - \tfrac{37}{24}
 
 with $`N_0 = \langle\tilde\beta_0^2\rangle`$ (their (S59), *checked symbolically*) and
 $`\langle\Omega_2(\tau,1)\rangle = -\langle\tilde\beta'^2\rangle - \langle\tilde\beta^4\rangle`$ from (S41). With
-N₀ = 2⟨F²⟩ = 7.416425 of the tuned D = ∞ profile (EEG_PROFILE.md §3.5), Δ∞ = 1.643893746 and Δ₁ = 10.37528:
+N₀ = 2⟨F²⟩ = 7.416425 of the tuned D = ∞ profile (EEG_PROFILE.md §3.5), Δ∞ = 1.6438937454 and Δ₁ = 10.37528:
 μ₀ = 0.1308169 and μ₁ = −0.14456, against EEG's fits 0.130818 and −0.1449 (*numerical evidence*; the 0.2% in μ₁ is
 within what their printed digits of Δ₁ allow).
 
@@ -302,7 +302,7 @@ over fit choices, below).
 | 5 | 0.000756 − 0.004212i | −0.0294 − 0.7766i ± 0.0004 | −0.249 − 11.07i ± 0.09 |
 | 7 | 0.0000613 − 0.0002377i | 0.0051 − 0.0869i ± 0.0002 | −0.129 − 2.955i ± 0.07 |
 
-So the fundamental's amplitude is A(n) = 2.71918 + 14.529/n − 32.84/n² + …. The period is Δ∞ = 1.643893746 (README),
+So the fundamental's amplitude is A(n) = 2.71918 + 14.529/n − 32.84/n² + …. The period is Δ∞ = 1.6438937454 (README),
 Δ₁ = 10.3753 (FIRST_ORDER.md, the fit row) and Δ₂ = −49.1685 (Summary above), all from the double-double fits. The time
 origin is aligned on each state's fundamental, one gauge number per state. K₂'s higher harmonics are large next to
 F's: |K₂,₇|/(2n²) exceeds |F₇| for n below about 78, so the 1/n series of the high harmonics converges slowly. Their
@@ -529,7 +529,7 @@ at M = 3).
 
 | | M = 1 | M = 3 | M = 5 | fit (double-double) |
 |---|---|---|---|---|
-| Δ* (n = ∞) | 2.115710 | 1.618638 | 1.645163 | 1.643893746 |
+| Δ* (n = ∞) | 2.115710 | 1.618638 | 1.645163 | 1.6438937454 |
 | Δ₁ (FIRST_ORDER.md) | 14.998 | 9.886 | 10.4023 | 10.37528 |
 | ω₂ | 213.60 | 251.34 | 268.89 ± 0.42 | 266.57 |
 | **Δ₂** | **−45.859** | **−44.422** | **−50.06 ± 0.18** | **−49.1685** [−49.16867, −49.16780] |

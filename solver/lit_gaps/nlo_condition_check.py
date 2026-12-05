@@ -9,7 +9,7 @@ second derivative vanishes there. Profiles:
   laiwen   2610.04960 Eq. (4) (= 2601.14358 Eq. (21)): cos 2 pi tau + sin(6 pi tau)/15.9476, Delta = 1. Built to satisfy
            Eq. (20), so it is the planted control: |R| must be below 1e-4 at every zero.
   tuned    the D = infinity tuned profile F of notes/SECOND_ORDER.md 1.2 (harmonics nu <= 7, b = sum 2 Re(c e^{i nu th})),
-           Delta = 1.643893746.
+           Delta = 1.6438937454.
 
 Usage: python3 nlo_condition_check.py [--mutate=drop3]
   --mutate=drop3: removes the third harmonic from the laiwen control; its |R| must then exceed 0.1 (exit 1 otherwise).
@@ -58,7 +58,7 @@ def zeros_R(f_th, Delta, label):
 def main():
     mutate = '--mutate=drop3' in sys.argv
     zeros_R(eeg16, mp.mpf('1.6439'), "2611.07007 Eq. (16)")
-    zeros_R(tuned, mp.mpf('1.643893746'), "tuned D = inf profile F (SECOND_ORDER 1.2)")
+    zeros_R(tuned, mp.mpf('1.6438937454'), "tuned D = inf profile F (SECOND_ORDER 1.2)")
     c3 = 0 if mutate else 1 / mp.mpf('15.9476')
     # Lai-Wen: tau-period 1 = Delta, th = 2 pi tau
     lw = lambda th: mp.cos(th) + c3 * mp.sin(3 * th)

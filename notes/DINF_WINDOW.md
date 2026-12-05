@@ -47,16 +47,18 @@ calibrated error, and it is conditional on Δ being analytic in 1/D: K4 shows th
 D = 10 is not covered. Its size is set by the real half-range, so by the window: the spread falls from 1.2×10⁻⁸ to
 5.6×10⁻⁹ to 2.3×10⁻⁹ as the end moves from 61.03 to 65.0 to 67.767.
 
-## README and other lines this would change (proposed, none edited)
+## README and other lines this changed (the headline patch, #1189)
 
-| where | now | proposed |
+Every line changed, with its old and new text, is in `I1189-win2/proposed_headline_lines.md` of the raw-data repository.
+
+| where | before | after |
 |---|---|---|
 | README 7, 21, 95, 335, 494, 844, 1714; `check_numbers.py` 979, 3228; `hp/dinf_check.py` 49–50; `hp/fractional_powers.py` 69, 635; `hp/plot_error_methods.py` 73; `notes/CLOSED_FORMS.md` 22; `notes/DINF_ANALYTIC.md` 334 | Δ∞ = 1.643893746 ± 1.5×10⁻⁸ | Δ∞ = 1.6438937454 ± 3×10⁻⁹ |
 | README 837–842 | the 48 fits "D ≤ 60.1, 61.03", range 1.643893744–1.643893763, centre 1.643893754, 0.8×10⁻⁸ too high | upper ends D ≤ 65.0 and 67.767, range 1.6438937450–1.6438937506, centre 1.6438937478, 2.4×10⁻⁹ too high |
 | README 845–880 (the planted test paragraphs) | "the planted offsets 0.79–0.88×10⁻⁸", "contains the whole 48-fit range except its top 2×10⁻⁹" | offsets 1.7–2.6×10⁻⁹ at seed 1; the bar contains the planted limits at the corrected centre in 10 of 10 held-out runs; the second test (`rv2_planted.py`) at the window: see the last section |
 | README 888 | "The value lies inside the bar of the D ≤ 61 fits." | "…of the D ≤ 67.77 fits" (1.643893745125 is 3×10⁻¹⁰ below the new value) |
 | README 772–787, 802–806 | 857 points to D = 61.03; "94 points above 60.1" | 1199 points to D = 67.767; the rows above 61.03 carry up to 2×10⁻¹⁵ (their `check` err) |
-| `hp/dinf_budget.py` | `DSNAP = 61.03` | `load_snapshot(dsnap=…)` added, default unchanged; a decision whether the budget moves to 67.767 is the owner's |
+| `hp/dinf_budget.py` | `DSNAP = 61.03` | `DSNAP = 67.767091`, so `python3 dinf_budget.py` prints the quoted number; `--dsnap=61.03` keeps the old window (its range 1.6438937444 to 1.6438937631); `hp/planted_dinf.py` passes `DSNAP_OLD` |
 
 ## The second test at the window (`hp/review/rv2_planted.py --window=67.767091`): the bar survives
 
@@ -85,7 +87,7 @@ structures and B has to cover its spread; without the correction the bar around 
 (3.42×10⁻⁹). N4 is outside S's reach: a coherent error of 3×10⁻¹⁴ in the rows above D 60.1, ten times N3's, moves the
 centre by −1.8×10⁻⁸. The README puts the error of those rows at up to 3×10⁻¹⁵, and the bar is conditional on that.
 
-README line it would change (proposed, not edited): README 866, "A second test with a truth not made by the fitting code
+README line changed: README 866, "A second test with a truth not made by the fitting code
 (the rational formula, carrying the real data's residual pattern) finds the same offset, 0.78×10⁻⁸": at the window to D
 67.77 the same test gives offsets +3.4×10⁻⁹, −1.6×10⁻¹⁰ and +5×10⁻¹¹ for its three graded plants, all inside the range,
 with the control outside, and the corrected value 1.6438937454 ± 3.0×10⁻⁹ holds for all three.
