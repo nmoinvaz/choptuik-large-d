@@ -50,8 +50,10 @@ SKIP_FILES = {"la.py", "detla.py"}
 QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../hp/lowD_max.py", "../../hp/dd_fits.py",
                "../matter/css_fit.py", "../../hp/near_amp.py", "../inner_amp/pade_twin_peak.py", "../final_fit.py",
                "../../hp/singularity_type.py", "../../hp/lam_fold_fit.py",
-               "../inner_amp/planted_plants.py", "../inner_amp/planted_post.py", "../inner_amp/planted_k14.py", "../inner_amp/planted_k20.py",
-               "../inner_amp/planted_k22.py", "../inner_amp/planted_estimators.py", "../plot_selection.py"]
+               "../inner_amp/planted_plants.py", "../inner_amp/planted_post.py", "../inner_amp/planted_k14.py", "../inner_amp/planted_k15.py",
+               "../inner_amp/planted_k16.py", "../inner_amp/planted_k17.py", "../inner_amp/planted_k18.py", "../inner_amp/planted_k19.py",
+               "../inner_amp/planted_k20.py", "../inner_amp/planted_k21.py", "../inner_amp/planted_k22.py", "../inner_amp/planted_estimators.py",
+               "../plot_selection.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
