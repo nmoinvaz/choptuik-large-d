@@ -3286,8 +3286,8 @@ def proposed_readme():
     t_fits = [(W, "comparison ends. To D = 245.64 its error column is the spread over the fit's degree"),
               (W, "Past 245.64 the chain leaves the 1/n series of the next bullet")]
     t_wp = [(W, "column is 4.4×10⁻³⁷/p_min (err_kind \"weak pivot\")")]
-    t_ser = [(W, "1.684955205953\n  ± 9.7×10⁻¹¹ at D = 250, 1.678171015420 ± 1.51×10⁻¹⁰ at 300 and 1.669658064122 ± 2.55×10⁻¹⁰ at 400.")]
-    t_lim = [(W, "1.6438937453 ± 1.92×10⁻⁹, lies inside the Δ∞ above.")]
+    t_ser = [(W, "1.684955205949\n  ± 8.46×10⁻¹¹ at D = 250, 1.678171015414 ± 1.42×10⁻¹⁰ at 300 and 1.669658064105 ± 2.91×10⁻¹⁰ at 400.")]
+    t_lim = [(W, "1.6438937452 ± 3.05×10⁻⁹, lies inside the Δ∞ above.")]
     t_fold = [(W, "at eight bases from D = 259.26 to 259.67 place a square-root"),
               (W, "D* = 259.903 is the median of the sixteen\n    estimates, from 259.900 to 259.905.")]
     t_mu = [(W, "Δ's exponent there is 0.45 to 0.48 by Dlog Padé"), (W, "and 0.52 to 0.72 by a ratio fit.")]
@@ -3296,14 +3296,14 @@ def proposed_readme():
             ("the fold's D*, to 0.01", statistics.median(est), 259.90, 0.01, t_reach),
             ("the highest chain_fit row with the fits err", fits_top, 245.64, 0.01, t_fits),
             ("the weak pivot's K", WP_K, 4.4e-37, 0.1e-37, t_wp),
-            ("the series at D 250", val(ser["250.0"]), 1.684955205953, 1e-12, t_ser),
-            ("its E at D 250", float(ser["250.0"]["E"]), 9.7e-11, 0.1e-11, t_ser),
-            ("the series at D 300", val(ser["300.0"]), 1.678171015420, 1e-12, t_ser),
-            ("its E at D 300", float(ser["300.0"]["E"]), 1.51e-10, 0.01e-10, t_ser),
-            ("the series at D 400", val(ser["400.0"]), 1.669658064122, 1e-12, t_ser),
-            ("its E at D 400", float(ser["400.0"]["E"]), 2.55e-10, 0.01e-10, t_ser),
-            ("the series' limit", val(lim), 1.6438937453, 1e-10, t_lim),
-            ("the limit's E", float(lim["E"]), 1.92e-9, 0.01e-9, t_lim),
+            ("the series at D 250", val(ser["250.0"]), 1.684955205949, 1e-12, t_ser),
+            ("its E at D 250", float(ser["250.0"]["E"]), 8.46e-11, 0.01e-11, t_ser),
+            ("the series at D 300", val(ser["300.0"]), 1.678171015414, 1e-12, t_ser),
+            ("its E at D 300", float(ser["300.0"]["E"]), 1.42e-10, 0.01e-10, t_ser),
+            ("the series at D 400", val(ser["400.0"]), 1.669658064105, 1e-12, t_ser),
+            ("its E at D 400", float(ser["400.0"]["E"]), 2.91e-10, 0.01e-10, t_ser),
+            ("the series' limit", val(lim), 1.6438937452, 1e-10, t_lim),
+            ("the limit's E", float(lim["E"]), 3.05e-9, 0.01e-9, t_lim),
             ("the limit inside Delta_inf's bar (1 = yes)", int(abs(val(lim) - 1.643893746) <= 1.5e-8), 1, 1, t_lim),
             ("bases on the chain's plan", len(kept), 8, 1, t_fold),
             ("their first D", min(float(r["D0"]) for r in kept), 259.26, 0.01, t_fold),
@@ -3334,8 +3334,8 @@ def series_rows():
             if r["use"] == "row"}
     W = "notes/LARGE_D_WALL.md"
     items = []
-    for D, v, e, ue in ((250.0, "1.684955205953", "9.7×10⁻¹¹", 1e-12), (300.0, "1.678171015420", "1.51×10⁻¹⁰", 1e-12),
-                        (400.0, "1.669658064122", "2.55×10⁻¹⁰", 1e-12)):
+    for D, v, e, ue in ((250.0, "1.684955205949", "8.46×10⁻¹¹", 1e-12), (300.0, "1.678171015414", "1.42×10⁻¹⁰", 1e-12),
+                        (400.0, "1.669658064105", "2.91×10⁻¹⁰", 1e-12)):
         r = rows[D]
         txt = [(W, f"| {D:.0f} | {v} | {e} |")]
         mant, ex = e.split("×10")
@@ -3814,22 +3814,17 @@ def table_errs_all(precut=False):
              0, 1, []),
             ("qd rows with the neighbouring starts' spread", len(kinds("starts neighbours")), 0, 1, []),
             ("qd rows whose err is the kernel gap plus the freezing cut (#940, #1176)",
-             sum(r["err_kind"] == "kernel + cut" for r in rows), 29, 1, []),
+             sum(r["err_kind"] == "kernel + cut" for r in rows), 0, 1, []),
             ("qd and pinned rows whose err is the kernel gap, c21 and the route difference (kfreeze 21 values, #1176)",
              sum(r["err_kind"] == "kernel + c21 + route" for r in rows), 25, 1, []),
             ("pinned quad-double rows that are one-step values, err the larger of the kernel gap and the polish's move, plus the cut",
-             sum(r["err_kind"] == "one-step + cut" for r in rows), 3, 1, []),
+             sum(r["err_kind"] == "one-step + cut" for r in rows), 1, 1, []),
             ("qd rows whose err_kind lacks the freezing cut", sum(r["err_kind"] == "kernel" for r in rows), 0, 1, []),
             ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 6, 1, []),
             ("low-D rows with the dM below only", len(kinds("dM neighbours one-sided")), 0, 1, []),
             ("M 64 rows from 4.25 to 8.2", len(m64), 21, 1, []),
             ("qd kernel gap at 71.0 (delta_qd.csv)", kgap[71.0], 2.4e-23, 0.1e-23, []),
             ("qd kernel gap at 72.8 (delta_qd.csv)", kgap[72.8], 2.4e-23, 0.1e-23, []),
-            # the stored sum has two digits, so the kernel gap (1e-8 of it) is below its rounding
-            ("qd err at 71.0 (kernel + cut): the cut plus the kernel gap", err("qd", 71.0),
-             cut_in(at[("qd", 71.0)]) + kgap[71.0], 2e-17, []),
-            ("qd err at 72.8 (kernel + cut): the cut plus the kernel gap", err("qd", 72.8),
-             cut_in(at[("qd", 72.8)]) + kgap[72.8], 2e-17, []),
             ("M 80 err at 3.72 (dM neighbours)", err("dd", 3.72), 1.3e-9, 0.1e-9, []),
             ("M 64 err at 4.25 (dM)", err("dd", 4.25), 5.2e-9, 0.1e-9, [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
             ("M 64 err at 7 (dM)", err("dd", 7.0), 1.8e-17, 0.1e-17, txt7),
@@ -3838,14 +3833,18 @@ def table_errs_all(precut=False):
 
 
 @check
-def kf21_rows(shift=0.0, drop=0):
-    """hp/data/delta_kf21.csv (hp/kf21_rows.py, #1176): the 25 rows whose Delta is the kfreeze 21 value are the rows of
-    hp/data/delta_all.csv at those D, with its err the kernel gap, |c21| of the nearest measured D (data/freezing_cut.csv)
-    and the route difference, and the three one-step rows (T84-mac pinned7_dz) carry the larger of the kernel gap and
-    their polish's move, plus the cut. The err is stored to two digits, so it is compared to half a unit of its last one. shift
-    moves the expected err of every kfreeze 21 row and drop leaves the first rows of delta_all.csv out of the lookup:
-    --selftest reruns this check with each (MUTATIONS) and demands that it fail"""
+def kf21_rows(shift=0.0, drop=0, move=0.0):
+    """hp/data/delta_kf21.csv (hp/kf21_rows.py, #1176): the rows whose Delta is the kfreeze 21 value are the rows of
+    hp/data/delta_all.csv at those D. In D 68.0 to 70.114552 their err is the kernel gap, |c21| of the nearest measured D
+    (data/freezing_cut.csv) and the route difference; past it, where the plant is not recovered, their err is the larger of
+    3e-4 c13(D) and |dev|, dev the polish less the stored Delta less the cut (kf21 vs cut), and dev is checked against the stored
+    Delta of data/delta_qd.csv. The one-step row (T84-mac pinned7_dz) carries the larger of the kernel gap and its polish's
+    move, plus the cut. The err is stored to two digits, so it is compared to half a unit of its last one. shift moves the
+    expected err of every kfreeze 21 and one-step row, drop leaves the first rows of delta_all.csv out of the lookup and
+    move shifts the stored Delta that dev is checked against: --selftest reruns this check with each (MUTATIONS) and demands
+    that it fail"""
     import csv
+    from fractions import Fraction
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import freezing_cut
     kf = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_kf21.csv"))))
@@ -3853,20 +3852,34 @@ def kf21_rows(shift=0.0, drop=0):
     for r in kf[:drop]:
         da.pop(round(float(r["D"]), 6), None)
     new = [r for r in kf if r["use"] == "kf21"]
+    inr = [r for r in new if r["err_kind"] == "kernel + c21 + route"]
+    out = [r for r in new if r["err_kind"] == "kf21 vs cut"]
     one = [r for r in kf if r["use"] == "onestep"]
+    qd = {round(float(r["D"]), 6): r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_qd.csv")))}
     parts = ("Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3")
     row = lambda r: da.get(round(float(r["D"]), 6))  # noqa: E731
     half = lambda x: 0.5 * 10 ** (int(f"{float(x):.1e}".partition("e")[2]) - 1)  # noqa: E731
     off = lambda r, want: row(r) is None or abs(float(row(r)["err"]) - want) > half(row(r)["err"])  # noqa: E731
-    return [("rows of delta_kf21.csv with the kfreeze 21 value", len(new), 25, 1, []),
-            ("rows of delta_kf21.csv that are one-step values", len(one), 3, 1, []),
+    delta = lambda r, cols: sum(Fraction(float(r[c])) for c in cols)  # noqa: E731
+    stored = lambda r: delta(qd[round(float(r["D"]), 6)], parts) + Fraction(move)  # noqa: E731
+    c13 = lambda r: freezing_cut.at(float(r["D"]))  # noqa: E731
+    sub = [r for r in out if round(float(r["D"]), 6) in qd]
+    return [("rows of delta_kf21.csv with the kfreeze 21 value in D 68.0 to 70.114552", len(inr), 25, 1, []),
+            ("rows of delta_kf21.csv with the kfreeze 21 value past D 70.114552 (kf21 vs cut) or below D 68.0", len(out), 31, 1, []),
+            ("rows of delta_kf21.csv that are one-step values", len(one), 1, 1, []),
             ("kfreeze 21 rows whose Delta parts in delta_all.csv differ from delta_kf21.csv's",
              sum(row(r) is None or any(row(r)[c] != r[c] for c in parts) for r in new), 0, 1, []),
-            ("kfreeze 21 rows whose err_kind is not kernel + c21 + route",
-             sum(row(r) is None or row(r)["err_kind"] != "kernel + c21 + route" for r in new), 0, 1, []),
-            ("kfreeze 21 rows whose err is not the kernel gap + |c21| + the route difference",
+            ("kfreeze 21 rows whose err_kind in delta_all.csv differs from delta_kf21.csv's",
+             sum(row(r) is None or row(r)["err_kind"] != r["err_kind"] for r in new), 0, 1, []),
+            ("rows of D 68.0 to 70.114552 whose err is not the kernel gap + |c21| + the route difference",
              sum(off(r, float(r["kgap"]) + abs(freezing_cut.nearest(float(r["D"]), col="c21")[0]) + float(r["route"]) + shift)
-                 for r in new), 0, 1, []),
+                 for r in inr), 0, 1, []),
+            ("kf21 vs cut rows whose err is not max(3e-4 c13(D), |dev|)",
+             sum(off(r, max(3e-4 * c13(r), abs(float(r["dev"]))) + shift) for r in out), 0, 1, []),
+            ("kf21 vs cut rows whose dev is not Delta21 - (the stored Delta - c13(D)), qd rows",
+             sum(abs(float(delta(r, parts) - (stored(r) - Fraction(c13(r)))) - float(r["dev"])) > 1e-5 * abs(float(r["dev"])) + 1e-30
+                 for r in sub), 0, 1, []),
+            ("kf21 vs cut rows whose |dev| is above 3e-4 c13(D)", sum(abs(float(r["dev"])) > 3e-4 * c13(r) for r in out), 0, 1, []),
             ("one-step rows whose err_kind is not one-step + cut",
              sum(row(r) is None or row(r)["err_kind"] != "one-step + cut" for r in one), 0, 1, []),
             ("one-step rows whose err is not max(kernel gap, move) + c13(D)",
@@ -4126,6 +4139,7 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
               lambda: pinned_frontier(precut=True)),
              ("kf21_rows", "the err of every kfreeze 21 and one-step row moved by 1e-16", lambda: kf21_rows(shift=1e-16)),
              ("kf21_rows", "the first three rows of delta_kf21.csv missing from delta_all.csv", lambda: kf21_rows(drop=3)),
+             ("kf21_rows", "the stored Delta of the dev check moved by 1e-16", lambda: kf21_rows(move=1e-16)),
              ("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),
