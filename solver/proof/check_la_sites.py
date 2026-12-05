@@ -53,7 +53,7 @@ QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../h
                "../inner_amp/planted_plants.py", "../inner_amp/planted_post.py", "../inner_amp/planted_k14.py", "../inner_amp/planted_k15.py",
                "../inner_amp/planted_k16.py", "../inner_amp/planted_k17.py", "../inner_amp/planted_k18.py", "../inner_amp/planted_k19.py",
                "../inner_amp/planted_k20.py", "../inner_amp/planted_k21.py", "../inner_amp/planted_k22.py", "../inner_amp/planted_estimators.py",
-               "../plot_selection.py"]
+               "../plot_selection.py", "entire_cert.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
@@ -166,7 +166,7 @@ DD = "double-precision numerics, a check or an estimate and not a certificate: p
 EXEMPT.update({(f, None): DD for f in (
     "b3_crosscheck_M.py", "b3_crosscheck_m1.py", "b3_double_noise.py", "b3_old_check_controls.py", "b5_numeric.py", "b5_path.py",
     "b8_numcheck.py", "b8m_lc_numcheck.py", "feasibility.py", "lemma6b1_estimate.py", "lightcone_exponents.py", "outer_borel.py",
-    "entire_cert.py", "fit_audit.py")})
+    "fit_audit.py")})
 AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to compare each with an exact or la.py's double-double route, "
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
@@ -185,6 +185,16 @@ EXEMPT.update({
     ("../inner_amp/planted_k14.py", "<module>", "from scipy.optimize import minimize"): "Nelder-Mead on the scalar objective of entire_cert's kbar (the "
         "last two terms of G_K at X0, evaluated in mpmath at 60 digits and rounded once to float64): no linear algebra, and the minimum is set by the "
         "tolerances given (xatol 1e-7, fatol 1e-15), which float64_audit.py records as a tolerance row, not by float64 conditioning (#1185)",
+    # entire_cert.py (fits only, QUOTED_FITS): measure_entire.py of choptuik-large-d-raw I1191-dh370/k5/ gives the float64 effects below
+    ("entire_cert.py", "<module>", "from scipy.optimize import minimize"): "Nelder-Mead on the scalar objective of kbar (best_kbar; the last two terms "
+        "of G_K at X0 in mpmath, rounded once to float64): kbar is free, since G has the zeros of S_1 for any kbar, and the minimum is set by xatol "
+        "1e-7. A shift of kbar by 1e-7 moves the printed zero's A0 by 1e-13 and its w/w_inf by 8e-14 (K 22, scan45J1250; the print has 6 and 5 digits)",
+    ("entire_cert.py", "ratio_law", "np.linalg.lstsq"): "the 2-parameter complex fit of sigma_k/sigma_{k+1} over k = 6..K-1 (the ratio law's kappa_*, beta), "
+        "printed to 4 and 3 digits. Against the same fit in 60 digits: relative 6e-16 at most (K 22, scan45J1250, three w/w_inf)",
+    ("entire_cert.py", "ratio_fit", "np.linalg.lstsq"): "the same fit, whose kappa_*, beta calibrate the type bound (C, and the ratio of the tail it predicts); "
+        "printed to 4, 2, 1 and 3 digits. Against the same fit in 60 digits: relative 6e-16 at most (K 22, scan45J1250, three w/w_inf)",
+    ("entire_cert.py", "zeros_and_margins", "np.linalg.svd"): "the singular values of the 2 x 2 Jacobian of (Re G, Im G), printed to 3 digits and scaled "
+        "into a box radius's error budget; against mpmath's svd: relative 1.4e-16 (K 22, scan45J1250)",
     ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
         "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
     ("b3_gevrey_certificate.py", "main", "importlib.util.module_from_spec"): "loads b3_outer_m1.py for the check against the "
