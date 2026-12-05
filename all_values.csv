@@ -2390,7 +2390,7 @@ Delta,l0 scalar field,255.37107918529077,,1.68410034489978587519,,,1.1e-19,ladde
 Delta,l0 scalar field,255.76614094637338,,1.684038870379096218363,,,1.1e-19,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
 Delta,l0 scalar field,256.01305454705005,,1.684000544195055380786,,,1.0e-19,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
 Delta,l0 scalar field,256.2599681477267,,1.6839622911369435385314,,,1.0e-19,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
-Delta,l0 scalar field,256.5686101485725,,1.6839145773291184181775,,,9.8e-20,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
+Delta,l0 scalar field,256.5686101485725,,1.683914577329118418177341,,,3.6e-22,"ladder err_sum (first order to k*, estimator past it, cross-checks)",numerical evidence,direct,hp/data/delta_all.csv (I1177-win2/check256_records/D256.5686101485725/record/direct_s.jsonl:1)
 Delta,l0 scalar field,256.7615113991011,,1.6838848138748062977505,,,9.7e-20,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
 Delta,l0 scalar field,256.9544126496297,,1.6838550946675782194096,,,9.5e-20,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
 Delta,l0 scalar field,257.1955392127905,,1.6838180077307969563818,,,9.3e-20,ladder fit,numerical evidence,ladder_fit,hp/data/delta_all.csv (data/ladder_fit_band.csv:predict)
