@@ -170,7 +170,7 @@ the sources, and --mutate=columns (a term ten times as large), --mutate=missing 
           from D / DIRECT_BORROW up, err_kind "held bias, first order at D <D'>", an estimate carried over; with none,
           err_kind "held bias not estimated" and no err. The angular truncation at M = 32 is not in err, as for the
           chain rows. state is the record's state file, found by its git blob. #1098's ladder records
-          (RAWDIR/I1098-*/ladder_records and I1098-*/ladder/D*/record, method "ladder", fastmul6 kernel, harmonics
+          (RAWDIR/I1098-*/ladder_records, I1098-*/ladder/D*/record and I1177-*/rerun/D*/record, method "ladder", fastmul6 kernel, harmonics
           released to kmax 23-31) come first at their D and carry their own err_sum: a first-order term to kfree k*, an
           estimator for the harmonics past it, and the empirical cross-checks (horizon, M, machine), err_kind "ladder
           err_sum". Ranks above series only.
@@ -247,8 +247,8 @@ WP_CHECK = (253.64, 259.72)
 SERIES = os.path.join(HERE, "data", "delta_series.csv")
 SERIES_DMAX = 245.64
 # #1088's form-S direct solves: the task folders holding direct_s.jsonl (I1087-mm5: full solves at D 263, 265.08, 267,
-# #1087; I1098-*/ladder/D*/record: a ladder record made in place)
-DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1098-*/ladder/D*/record", "I1087-mm5")
+# #1087; I1098-*/ladder/D*/record: a ladder record made in place; I1177-*/rerun/D*/record: the held-out full solves of #1177)
+DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1098-*/ladder/D*/record", "I1087-mm5", "I1177-*/rerun/D*/record")
 DIRECT_BORROW = 4.0      # the farthest lower D (D / DIRECT_BORROW) whose first-order held bias a held solve takes
 INTERP_N = 6
 # the interpolation's control: leave-one-out at these D, where every chain has a state (173, 174, 190 and 191 beside
@@ -596,7 +596,7 @@ def chain_states():
     states, skipped = {}, set()
     # sorted, so that a tie between byte-identical states (a pilot and its chain) names the same one on every filesystem
     for p in sorted(glob.glob(os.path.join(RAW, "**", "anm_pin3_D*.npz"), recursive=True)):
-        rel = os.path.relpath(p, RAW)
+        rel = os.path.relpath(p, RAW).replace(os.sep, "/")
         # A state outside an anm_run.py run folder is a hand-made one under a chain's name (I900-mac's blends, #900).
         # It can never pass lineage_check, so it is no candidate for a backbone.
         if not os.path.exists(os.path.join(os.path.dirname(p), "anm_run.jsonl")):
@@ -1572,6 +1572,10 @@ if __name__ == "__main__":
         ok = verify(rows, "" if opts.get("mutate") == "companion" else opts.get("mutate", ""))
         sys.exit(0 if ok and not pairing else 1)
     rows, fits = build()
+    for r in rows:                      # a path in the table is a repository path: "/" on every system (Windows joins with "\\")
+        for c in ("source", "state"):
+            if r.get(c):
+                r[c] = r[c].replace("\\", "/")
     for path, cols, rs in ((OUT, COLS, rows), (ERR_OUT, ERR_OUT_COLS, rows), (FITS_OUT, FITS_COLS, fits)):
         with open(path, "w", newline="") as fh:
             w = csv.DictWriter(fh, fieldnames=cols, extrasaction="ignore")
