@@ -66,7 +66,8 @@ def load_points():
     """[(D, Delta arb, sigma, kind)] sorted by D: the rows of hp/data/delta_all.csv named in the note's section 2"""
     drop = dropped()
     best = {}
-    for r in csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_all.csv"))):
+    for r in [*csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_all.csv"))),
+              *csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_replaced.csv")))]:       # the chain row a direct solve outranks (D 245.64)
         D = float(r["D"])
         k, ek = r["kind"], r["err_kind"]
         if D > DMAX + 1e-9:

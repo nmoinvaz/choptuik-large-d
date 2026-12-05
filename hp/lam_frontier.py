@@ -75,7 +75,7 @@ def chain_states(raw):
 def backbone(raw, lo=0.0):
     """[(D, lam_g)] of chain_fit's backbone states (delta_all.csv's state column) from lo to the frontier"""
     out = []
-    for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))):
+    for r in [*csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))), *csv.DictReader(open(os.path.join(HERE, "data", "delta_replaced.csv")))]:
         if r["kind"] == "chain_fit" and lo <= float(r["D"]) <= FRONT + 1e-9 and r["state"]:
             D, v = lam_of(os.path.join(raw, r["state"]))
             out.append((D, v))

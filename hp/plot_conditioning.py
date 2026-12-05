@@ -87,7 +87,7 @@ def main():
     cond = [(float(r["D"]), float(r["pivot_max"]) / float(r["pivot_min"])) for r in piv]
     pmin = [(float(r["D"]), float(r["pivot_min"])) for r in piv]
     pmax = [(float(r["D"]), float(r["pivot_max"])) for r in piv]
-    rows = csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv")))
+    rows = [*csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))), *(r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_replaced.csv"))) if float(r["D"]) <= 245.65)]   # D 245.64: its chain row a direct solve outranks
     fits = [(float(r["D"]), float(r["err"])) for r in rows if r["kind"] == "chain_fit" and r["err_kind"].startswith("fits")]
     # the error bar: the largest spread in each bin, since rows that only one other fit reached show a part of it
     bins = {}
