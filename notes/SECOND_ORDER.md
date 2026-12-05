@@ -615,9 +615,9 @@ fit reaches the residual criterion, Δ∞ = 1.64389375259, inside the free fits'
 | M → ∞ reading, r = −0.2 | 10.316 | −49.117 | 3.7×10⁻⁹ | 1.644134–1.644279 |
 
 (log `second_order_fits.log`). P3 shows why: Δ∞ moves by about 4–7×10⁻³ times the error of Δ₁. To keep Δ∞ within the
-README's 1.5×10⁻⁸, Δ₁ would have to be known to about 3×10⁻⁶ (3×10⁻⁷ relative) and Δ₂ correspondingly; the M = 5 values
-are 0.26% and about 2% off. So holding the derived coefficients fixed does not sharpen Δ∞ at this truncation; with exact
-Δ₁ and Δ₂ it would (P2: spread 2.5×10⁻¹¹ instead of 6.8×10⁻⁹).
+1.5×10⁻⁸ bar of the fits to D = 61.03, Δ₁ would have to be known to about 3×10⁻⁶ (3×10⁻⁷ relative) and Δ₂
+correspondingly; the M = 5 values are 0.26% and about 2% off. So holding the derived coefficients fixed does not sharpen
+Δ∞ at this truncation; with exact Δ₁ and Δ₂ it would (P2: spread 2.5×10⁻¹¹ instead of 6.8×10⁻⁹).
 
 ## 6. What EEG's e^(−1/ε) corresponds to here (a reading)
 
