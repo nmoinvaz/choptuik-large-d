@@ -622,10 +622,10 @@ amendments made on planted functions before any fit to the real data.
 
 | D | Δ | E |
 |---|---|---|
-| 250 | 1.684955205949 | 8.46×10⁻¹¹ |
-| 300 | 1.678171015414 | 1.42×10⁻¹⁰ |
-| 400 | 1.669658064105 | 2.91×10⁻¹⁰ |
-| ∞ | 1.6438937452 | 3.05×10⁻⁹ |
+| 250 | 1.684955205950 | 8.54×10⁻¹¹ |
+| 300 | 1.678171015415 | 1.35×10⁻¹⁰ |
+| 400 | 1.669658064105 | 2.58×10⁻¹⁰ |
+| ∞ | 1.6438937453 | 2.26×10⁻⁹ |
 
 - **In the table.** These are the series rows of `hp/data/delta_all.csv`, kind series, every 10 from D 250 to 400
   (#804). `hp/track_c.py csv` refits them whenever the table is rebuilt (`hp/update_delta.py`).
@@ -1532,9 +1532,9 @@ harmonics 5–13 of the centre field on a fit, to D = 259.74, below a fold of it
 **4. Values, a bullet after "D = 1000 and ∞ assume analyticity in 1/D"** (line 562):
 
 ```text
-- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205949
-  ± 8.46×10⁻¹¹ at D = 250, 1.678171015414 ± 1.42×10⁻¹⁰ at 300 and 1.669658064105 ± 2.91×10⁻¹⁰ at 400. Its limit,
-  1.6438937452 ± 3.05×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
+- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205950
+  ± 8.54×10⁻¹¹ at D = 250, 1.678171015415 ± 1.35×10⁻¹⁰ at 300 and 1.669658064105 ± 2.58×10⁻¹⁰ at 400. Its limit,
+  1.6438937453 ± 2.26×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
   small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C").
 ```

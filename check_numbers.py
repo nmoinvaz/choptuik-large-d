@@ -3304,8 +3304,8 @@ def proposed_readme():
     t_fits = [(W, "comparison ends. To D = 245.64 its error column is the spread over the fit's degree"),
               (W, "Past 245.64 the chain leaves the 1/n series of the next bullet")]
     t_wp = [(W, "column is 4.4×10⁻³⁷/p_min (err_kind \"weak pivot\")")]
-    t_ser = [(W, "1.684955205949\n  ± 8.46×10⁻¹¹ at D = 250, 1.678171015414 ± 1.42×10⁻¹⁰ at 300 and 1.669658064105 ± 2.91×10⁻¹⁰ at 400.")]
-    t_lim = [(W, "1.6438937452 ± 3.05×10⁻⁹, lies inside the Δ∞ above.")]
+    t_ser = [(W, "1.684955205950\n  ± 8.54×10⁻¹¹ at D = 250, 1.678171015415 ± 1.35×10⁻¹⁰ at 300 and 1.669658064105 ± 2.58×10⁻¹⁰ at 400.")]
+    t_lim = [(W, "1.6438937453 ± 2.26×10⁻⁹, lies inside the Δ∞ above.")]
     t_fold = [(W, "at eight bases from D = 259.26 to 259.67 place a square-root"),
               (W, "D* = 259.903 is the median of the sixteen\n    estimates, from 259.900 to 259.905.")]
     t_mu = [(W, "Δ's exponent there is 0.45 to 0.48 by Dlog Padé"), (W, "and 0.52 to 0.72 by a ratio fit.")]
@@ -3314,14 +3314,14 @@ def proposed_readme():
             ("the fold's D*, to 0.01", statistics.median(est), 259.90, 0.01, t_reach),
             ("the highest chain_fit row with the fits err", fits_top, 245.64, 0.01, t_fits),
             ("the weak pivot's K", WP_K, 4.4e-37, 0.1e-37, t_wp),
-            ("the series at D 250", val(ser["250.0"]), 1.684955205949, 1e-12, t_ser),
-            ("its E at D 250", float(ser["250.0"]["E"]), 8.46e-11, 0.01e-11, t_ser),
-            ("the series at D 300", val(ser["300.0"]), 1.678171015414, 1e-12, t_ser),
-            ("its E at D 300", float(ser["300.0"]["E"]), 1.42e-10, 0.01e-10, t_ser),
+            ("the series at D 250", val(ser["250.0"]), 1.684955205950, 1e-12, t_ser),
+            ("its E at D 250", float(ser["250.0"]["E"]), 8.54e-11, 0.01e-11, t_ser),
+            ("the series at D 300", val(ser["300.0"]), 1.678171015415, 1e-12, t_ser),
+            ("its E at D 300", float(ser["300.0"]["E"]), 1.35e-10, 0.01e-10, t_ser),
             ("the series at D 400", val(ser["400.0"]), 1.669658064105, 1e-12, t_ser),
-            ("its E at D 400", float(ser["400.0"]["E"]), 2.91e-10, 0.01e-10, t_ser),
-            ("the series' limit", val(lim), 1.6438937452, 1e-10, t_lim),
-            ("the limit's E", float(lim["E"]), 3.05e-9, 0.01e-9, t_lim),
+            ("its E at D 400", float(ser["400.0"]["E"]), 2.58e-10, 0.01e-10, t_ser),
+            ("the series' limit", val(lim), 1.6438937453, 1e-10, t_lim),
+            ("the limit's E", float(lim["E"]), 2.26e-9, 0.01e-9, t_lim),
             ("the limit inside Delta_inf's bar (1 = yes)", int(abs(val(lim) - DINF) <= BAR), 1, 1, t_lim),
             ("bases on the chain's plan", len(kept), 8, 1, t_fold),
             ("their first D", min(float(r["D0"]) for r in kept), 259.26, 0.01, t_fold),
@@ -3352,8 +3352,8 @@ def series_rows():
             if r["use"] == "row"}
     W = "notes/LARGE_D_WALL.md"
     items = []
-    for D, v, e, ue in ((250.0, "1.684955205949", "8.46×10⁻¹¹", 1e-12), (300.0, "1.678171015414", "1.42×10⁻¹⁰", 1e-12),
-                        (400.0, "1.669658064105", "2.91×10⁻¹⁰", 1e-12)):
+    for D, v, e, ue in ((250.0, "1.684955205950", "8.54×10⁻¹¹", 1e-12), (300.0, "1.678171015415", "1.35×10⁻¹⁰", 1e-12),
+                        (400.0, "1.669658064105", "2.58×10⁻¹⁰", 1e-12)):
         r = rows[D]
         txt = [(W, f"| {D:.0f} | {v} | {e} |")]
         mant, ex = e.split("×10")
