@@ -4,7 +4,7 @@
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
                      [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
-                     [--D D --Delta0 X [--prev STATE2.npz]] [--no_tol_check] [--replan]
+                     [--D D --Delta0 X [--prev STATE2.npz [--prev2 STATE3.npz]]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
 
@@ -33,7 +33,9 @@ M 384) before it returned with the state unchanged (tol_check.py).
 
 --prev STATE2.npz, with --D, starts at the secant predictor instead of the copy: z(D) = z1 + r (z1 - z2), r = (D - D1)/(D1 - D2),
 in double-double, from STATE (z1, D1) and STATE2 (z2, D2), both converged tilted states of the same M and nodes; Delta0 still
-replaces Delta, and the plan and valley angle are STATE's (secant_check.py).
+replaces Delta, and the plan and valley angle are STATE's (secant_check.py). --prev2 STATE3.npz, with --prev, makes it the
+parabola through the three: z(D) = z1 + a (z1 - z2) + b (z2 - z3), in double-double, with a and b from the Lagrange form
+(quad_check.py); the start's |F| then goes as (D - D1)(D - D2)(D - D3).
 
 --replan replans the tilted segment at the start state itself (no --D; the state is a solution, so its plan is regular),
 with --tol_step and --hmax, and keeps the other segments' plans. The discretization then differs from the stored one,
@@ -166,11 +168,30 @@ def extrapolate(zh, zl, D1, ph, pl, D2, D):
     return (*(np.array(x) for x in dd_axpy(r, dh, dl, zh, zl)), r)
 
 
-def start_state(zh, zl, meta, D=None, Delta0=None, prev=None):
+def extrapolate_quad(zh, zl, D1, ph, pl, D2, qh, ql, D3, D):
+    """the quadratic predictor: the parabola through the converged states z1, z2, z3 at D1, D2, D3 (the nearest D first), at D,
+    z1 + a (z1 - z2) + b (z2 - z3) with P = (D - D1)(D - D2)/(D1 - D3), a = (D - D1)/(D1 - D2) + P/(D1 - D2), b = -P/(D2 - D3);
+    a and b are formed from the decimal D's and applied as two doubles each, so that a non-dyadic weight costs no accuracy;
+    returns z(D) and (a, b)"""
+    d1, d2, d3, d = (Decimal(repr(x)) for x in (D1, D2, D3, D))
+    P = (d - d1) * (d - d2) / (d1 - d3)
+    a, b = (d - d1) / (d1 - d2) + P / (d1 - d2), -P / (d2 - d3)
+    d12 = dd_add(zh, zl, -np.asarray(ph), -np.asarray(pl))
+    d23 = dd_add(ph, pl, -np.asarray(qh), -np.asarray(ql))
+    h, l = zh, zl
+    for w, (dh, dl) in ((a, d12), (b, d23)):
+        w0 = float(w)
+        h, l = dd_axpy(w0, dh, dl, h, l)
+        h, l = dd_axpy(float(w - Decimal(w0)), dh, dl, h, l)
+    return np.array(h), np.array(l), (float(a), float(b))
+
+
+def start_state(zh, zl, meta, D=None, Delta0=None, prev=None, prev2=None):
     """the state to start from: D and Delta replaced when given (Delta0 a decimal string, split into its hi and lo words),
     and for a state saved by this script (its meta holds the valley angle iv) its plan and iv, to be reused. prev, the
     converged state at the D above this one's (zh, zl, meta of --prev), makes the start the secant predictor's z(D) from the
-    two states instead of a copy of the first (the plan, iv and unknowns' layout are the first's; Delta0 still replaces Delta)"""
+    two states instead of a copy of the first (the plan, iv and unknowns' layout are the first's; Delta0 still replaces Delta);
+    prev2, the one at the D above that, makes it the parabola through the three"""
     zh, zl, meta = np.array(zh), np.array(zl), dict(meta)
     if prev is not None:
         if D is None:
@@ -180,8 +201,19 @@ def start_state(zh, zl, meta, D=None, Delta0=None, prev=None):
             raise SystemExit("--prev is not a state of the same M and nodes")
         if float(pm["D"]) == float(meta["D"]):
             raise SystemExit("--prev is at the same D as the state")
-        zh, zl, r = extrapolate(zh, zl, float(meta["D"]), ph, pl, float(pm["D"]), float(D))
-        meta["secant"] = dict(r=r, D1=float(meta["D"]), D2=float(pm["D"]))
+        if prev2 is None:
+            zh, zl, r = extrapolate(zh, zl, float(meta["D"]), ph, pl, float(pm["D"]), float(D))
+            meta["secant"] = dict(r=r, D1=float(meta["D"]), D2=float(pm["D"]))
+        else:
+            qh, ql, qm = prev2
+            if len(qh) != len(zh) or int(qm["M"]) != int(meta["M"]) or list(qm["nodes"]) != list(meta["nodes"]):
+                raise SystemExit("--prev2 is not a state of the same M and nodes")
+            if len({float(meta["D"]), float(pm["D"]), float(qm["D"])}) != 3:
+                raise SystemExit("--prev2 is at the same D as another state")
+            zh, zl, (a, b) = extrapolate_quad(zh, zl, float(meta["D"]), ph, pl, float(pm["D"]), qh, ql, float(qm["D"]), float(D))
+            meta["quad"] = dict(a=a, b=b, D1=float(meta["D"]), D2=float(pm["D"]), D3=float(qm["D"]))
+    elif prev2 is not None:
+        raise SystemExit("--prev2 needs --prev")
     if D is not None:
         meta["D"] = float(D)
     if Delta0 is not None:
@@ -257,7 +289,8 @@ class Chart:
 def solve(a):
     state, outdir = a.state, a.out_dir
     require_raw(os.path.join(outdir, "x"), allow=a.allow_unraw)
-    zh, zl, meta, segs_t, iv = start_state(*load(state), a.D, a.Delta0, load(a.prev) if a.prev else None)
+    zh, zl, meta, segs_t, iv = start_state(*load(state), a.D, a.Delta0, load(a.prev) if a.prev else None,
+                                                  load(a.prev2) if a.prev2 else None)
     M, D = int(meta["M"]), float(meta["D"])
     base = f"{a.tag}{'_nochart' if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
     path = lambda ext: os.path.join(outdir, base + ext)  # noqa: E731
@@ -273,7 +306,8 @@ def solve(a):
     t0 = time.time()
     fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0]
                                    + (["replan", a.tol_step, a.hmax] if a.replan else [])
-                                   + (["prev", os.path.basename(a.prev)] if a.prev else []))
+                                   + (["prev", os.path.basename(a.prev)] if a.prev else [])
+                                   + (["prev2", os.path.basename(a.prev2)] if a.prev2 else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
     Fs, rows = [], []
     if res is not None:
@@ -291,6 +325,10 @@ def solve(a):
         sc = meta["secant"]
         log(f"secant start from D {sc['D1']} ({os.path.basename(state)}) and D {sc['D2']} ({os.path.basename(a.prev)}): "
             f"r {sc['r']:.12g}")
+    if "quad" in meta:
+        qd = meta["quad"]
+        log(f"quadratic start from D {qd['D1']} ({os.path.basename(state)}), D {qd['D2']} ({os.path.basename(a.prev)}) and D "
+            f"{qd['D3']} ({os.path.basename(a.prev2)}): a {qd['a']:.12g}, b {qd['b']:.12g}")
     ch = Chart(zh, zl, meta, a.threads, a.A, a.kappa, 1 if a.mutate else 0, a.tol_step, a.hmax, segs_t, iv, log)
     old_steps, t_replan = len(ch.segs[ch.b]) - 1, None
     if a.replan and res is None:
@@ -300,7 +338,7 @@ def solve(a):
         log(f"replan at the state: {old_steps} tilted steps -> {len(ch.segs[ch.b]) - 1} ({t_replan:.0f} s)")
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
                   segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state),
-                  prev=os.path.basename(a.prev) if a.prev else None)
+                  prev=os.path.basename(a.prev) if a.prev else None, prev2=os.path.basename(a.prev2) if a.prev2 else None)
 
     def row(it, step=None):
         t1 = time.time()
@@ -399,6 +437,7 @@ def solve(a):
                floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
                threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
                rows=len(rows), Delta0=a.Delta0, prev=os.path.basename(a.prev) if a.prev else None,
+               prev2=os.path.basename(a.prev2) if a.prev2 else None, quad=meta.get("quad"),
                secant_r=meta.get("secant", {}).get("r"), own_plan_steps=own, newton_calls=calls, replan=a.replan,
                plan_steps_before=old_steps, replan_s=None if t_replan is None else round(t_replan, 1),
                final={k: last[k] for k in ("margin_min", "margin_xi", "margin_theta_index", "gap_min", "gap_xi", "gap_theta_index",
@@ -507,6 +546,8 @@ def main():
     ap.add_argument("--Delta0", help="Delta at the start, a decimal string")
     ap.add_argument("--prev", help="with --D: the converged state at the D above STATE's; the start is the secant predictor "
                     "z(D) = z1 + r (z1 - z2) from the two (Delta0 replaces its Delta)")
+    ap.add_argument("--prev2", help="with --prev: the converged state at the D above that one's; the start is the parabola "
+                    "through the three states")
     ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta")
     ap.add_argument("--threads", type=int, default=10)
     ap.add_argument("--tag", default="pilot")
@@ -547,6 +588,8 @@ def main():
         ap.error("--replan replans at a solved state: no --D, --Delta0 or --mutate")
     if a.prev and (a.D is None or a.replan):
         ap.error("--prev needs --D and does not go with --replan")
+    if a.prev2 and not a.prev:
+        ap.error("--prev2 needs --prev")
     a.sabotage = ""
     sys.exit(solve(a))
 
