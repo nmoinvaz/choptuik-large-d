@@ -19,7 +19,13 @@ on / off, 1/D and 1/(D-2), the two lowest degrees within 2.5x of the group's bes
 
     python3 hp/review/rv2_planted.py
 Pass: the planted limit inside the 48-fit range for N1-N3.
+
+#1189: --window=67.767091 runs the same test with the data to D 67.767091 (the last double-double row) and the 48 fits' upper ends
+65.0 and 67.767091 (hp/planted_dinf_w67.py's), the control and the pass rules unchanged. The default is the old window. The criteria were
+pushed before the run (raw I1189-win2/criteria_rv2.md). --only=NAME runs one plant and --out=DIR writes its record; --verdict=DIR grades
+the records: the old rules (N1-N3 inside, C1 outside) and S, whether 1.6438937454 +- 3.0e-9 (o = +2.405e-9, B = 3.0e-9, part 1's) holds.
 """
+import json
 import os
 import random
 import sys
@@ -35,6 +41,10 @@ Bc = ["1", "1.8251453626e1", "6.8182050167e1"]
 A = [arb(a) for a in A]
 Bc = [arb(b) for b in Bc]
 LIMIT = A[0]
+ARGS = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[1:] if a.startswith("--"))
+WINDOW = float(ARGS.get("window", 61.03))
+UPPERS = (60.1, 61.03) if WINDOW == 61.03 else (65.0, WINDOW)
+O_PART1, B_PART1 = 2.405e-9, 3.0e-9
 
 
 def R(d):
@@ -45,9 +55,11 @@ def R(d):
 
 
 def main():
+    if "verdict" in ARGS:
+        sys.exit(verdict(ARGS["verdict"]))
     pts, run = RF.load()
     allD = sorted(pts)
-    keep, _ = RF.clean(pts, [d for d in allD if 10 <= d <= 61.03])
+    keep, _ = RF.clean(pts, [d for d in allD if 10 <= d <= WINDOW])
     f = RF.Fit(pts, keep, "1/D", 18)
     _, _, c = f.solve(18)
     lo_, hi_ = f.a, f.b
@@ -59,7 +71,8 @@ def main():
     resid = {d: pts[d] - P18(d) for d in allD}
     shape = max(abs(float((R(d) - pts[d]).mid())) for d in allD if d >= 10)
     print(f"truth R(D) = P8/Q2, limit {RF.fmt(LIMIT)}; max |R - real Delta| on 10..61.03: {shape:.1e}")
-    loo = {(10, 27): 1e-16, (27, 35.25): 1.2e-15, (35.25, 45): 1e-15, (45, 60.1): 1e-17, (60.1, 62): 4e-16}
+    loo = {(10, 27): 1e-16, (27, 35.25): 1.2e-15, (35.25, 45): 1e-15, (45, 60.1): 1e-17, (60.1, 62): 4e-16,
+           (62, 67.8): 1e-16}   # the last band: #1189 (the old file gave no noise above D 62; the real residual rms there is 3e-17 to 8e-17)
     rng = random.Random(7)
 
     def iid(d):
@@ -85,7 +98,9 @@ def main():
     plants["C1 control: N1 + 1e-4 (10/D)^(5/2)"] = {d: R(d) + resid[d] + nonan(d) for d in allD}
     bad = 0
     for name, p in plants.items():
-        rows = RF.grid(p, dmaxes=(60.1, 61.03))
+        if "only" in ARGS and not name.startswith(ARGS["only"]):
+            continue
+        rows = RF.grid(p, dmaxes=UPPERS)
         lo, hi, n = RF.span(rows)
         cen = (lo + hi) / 2
         inside = lo <= LIMIT.mid() <= hi
@@ -100,8 +115,41 @@ def main():
             if r["use"] and r["clean"]:
                 print(f"     D {r['dmin']:>2}..{r['dmax']:<5} {r['model']:3s} deg {r['deg']}: "
                       f"{float((r['lim'] - LIMIT).mid()):+.2e} (res {r['res']:.1e})")
+        if "out" in ARGS:
+            os.makedirs(ARGS["out"], exist_ok=True)
+            json.dump({"plant": name, "n": n, "lo_minus_L": float((lo - LIMIT).mid()), "hi_minus_L": float((hi - LIMIT).mid()),
+                       "centre_minus_L": float((cen - LIMIT).mid()), "inside": bool(inside), "window": WINDOW,
+                       "fits": [[r["dmin"], r["dmax"], r["model"], r["deg"], float((r["lim"] - LIMIT).mid()), r["res"], r["clean"]]
+                                for r in rows if r["use"]]},
+                      open(os.path.join(ARGS["out"], name.split()[0] + ".json"), "w"), indent=1)
+    if "only" in ARGS:
+        return
     print("PASS (N1-N3 inside, control outside)" if not bad else f"FAIL ({bad} of {len(plants)} plants on the wrong side)")
     sys.exit(1 if bad else 0)
+
+
+def verdict(out):
+    """grade the records of --only runs: the old rules and S (#1189)"""
+    rec = {n: json.load(open(os.path.join(out, n + ".json"))) for n in ("N1", "N2", "N3", "N4", "C1")}
+    old = all(rec[n]["inside"] for n in ("N1", "N2", "N3")) and not rec["C1"]["inside"]
+    dev = {n: abs(rec[n]["centre_minus_L"] - O_PART1) for n in ("N1", "N2", "N3", "N4")}
+    for n in ("N1", "N2", "N3", "N4", "C1"):
+        r = rec[n]
+        print(f"{n}: {r['n']} fits, range {r['lo_minus_L']:+.2e} .. {r['hi_minus_L']:+.2e}, centre {r['centre_minus_L']:+.2e}, "
+              f"centre - o {r['centre_minus_L'] - O_PART1:+.2e}, {'inside' if r['inside'] else 'OUTSIDE'}")
+    S = all(dev[n] <= B_PART1 for n in ("N1", "N2", "N3"))
+    k_tight = not all(dev[n] <= B_PART1 / 10 for n in ("N1", "N2", "N3"))
+    k_shift = not all(abs(rec[n]["centre_minus_L"] - O_PART1 - 2 * B_PART1) <= B_PART1 for n in ("N1", "N2", "N3"))
+    c1 = not rec["C1"]["inside"]
+    print(f"old rules (N1-N3 inside, C1 outside): {old}; S (|centre - o - L| <= B for N1-N3): {S}, largest {max(dev[n] for n in ('N1', 'N2', 'N3')):.2e}")
+    print(f"controls: C1 outside {c1}; S against B/10 fails {k_tight}; S against L + 2B fails {k_shift}")
+    if not (c1 and k_tight and k_shift):
+        print("VERDICT: VOID (a control did not fire)")
+        return 1
+    v = "SURVIVES" if old and S else "NOT SURVIVE"
+    print(f"VERDICT: {v}" + ("" if old and S else f"; the bar covering N1-N3 about o would be {max(dev[n] for n in ('N1', 'N2', 'N3')):.1e}"
+                              if old else "; the old rules fail"))
+    return 0 if old and S else 1
 
 
 if __name__ == "__main__":
