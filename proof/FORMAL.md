@@ -176,6 +176,9 @@ Prerequisites were checked by name against Mathlib `v4.33.1` (file names, and th
 
 Rows 19–29 were added on 23 November 2026 by the coordinator, from the status words in `notes/` and `proof/`. Their Mathlib columns were not checked, and rows 25–28 name a candidate by its label only.
 
+Every theorem of `lean/DSS` is printed by an Axioms file, and each one that is not a control is broken by a MustFail
+file or listed in `lean/review/coverage.txt` with its reason; `lean/review/ci_review.py` checks this in CI (#1135).
+
 Rows 30–36 are proved in `lean/` with Mathlib v4.34.1 (#1130): `DSS/MomentumConstraint.lean` (rows 30–32),
 `DSS/FactoredFormS.lean` (33–35) and `DSS/MobiusForm.lean` (36). Their sources are notes/LIT_GAPS_DSS.md with
 `solver/lit_gaps_dss/mc_check.py`, and notes/FACTORED_FORM_S.md with `solver/factored_s/derive_s.py`. Each identity is stated in jet variables, every
@@ -1088,7 +1091,7 @@ drawn after B8.2 (no free fast mode, the Stokes jump), which belong to B8 and B6
 Controls proved false: at α = π/6 < π/4, Re Φ falls along the ray (`control_ray_below`); counterclockwise along an
 arc it falls (`control_arc_ccw`); the diagonal arg = π/4 is not the anti-Stokes curve (`control_antiStokes_diag`); and
 off Σ⁺, Im w = 0 also at x = i, where w = −½ ln 2 < 0 (`control_stokes_imag`). `review/MustFail1135o.lean` restates
-all 63 lemmas with breaks under the true proof scripts (80 errors). Every theorem uses only propext, Classical.choice
+all 63 lemmas with breaks under the true proof scripts (78 errors). Every theorem uses only propext, Classical.choice
 and Quot.sound. An independent check in mpmath (raw `I1135-mac/row14/check_b8.py`) samples Re Φ along 200 random
 paths P_x, finds the zeros of Re Φ on circles by bisection, and evaluates Im χ⁺ at random points of Σ⁺; it shares
 only Φ's formula with the Lean proof.

@@ -144,7 +144,7 @@ Checks (the independent review of #1077, `notes/LEAN_REVIEW_1077.md`), from the 
     cd lean && lake env lean review/Axioms1135n.lean      # #1135 row 13: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135n.lean    # #1135 row 13: must fail (37 errors)
     cd lean && lake env lean review/Axioms1135o.lean      # #1135 row 14: propext, Classical.choice, Quot.sound
-    cd lean && lake env lean review/MustFail1135o.lean    # #1135 row 14: must fail (80 errors)
+    cd lean && lake env lean review/MustFail1135o.lean    # #1135 row 14: must fail (78 errors)
     cd lean && lake env lean review/Axioms1135p.lean      # #1135 row 9: propext, Classical.choice, Quot.sound
     cd lean && lake env lean review/MustFail1135p.lean    # #1135 row 9: must fail (47 errors)
     cd lean && lake env lean review/Axioms1135q.lean      # #1135 row 16: propext, Classical.choice, Quot.sound
