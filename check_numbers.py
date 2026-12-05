@@ -1128,11 +1128,11 @@ def ladder_fit_band(shift=None):
               "263.0": ("| 263 | −1.93×10⁻²² | 5.20×10⁻²⁰ | 1.2×10⁻²⁰ |", -1.93e-22, 5.20e-20),
               "265.08": ("| 265.08 | −1.81×10⁻²² | 4.21×10⁻²⁰ | 9.2×10⁻²¹ |", -1.81e-22, 4.21e-20),
               "267.0": ("| 267 | −1.68×10⁻²² | 3.45×10⁻²⁰ | 2.4×10⁻²⁰ |", -1.68e-22, 3.45e-20)}
-    items = [("ladder_fit rows in the table", sum(r["kind"] == "ladder_fit" for r in tab), 134, 1, [(L, "The other 134 take the ladder fit's value")]),
+    items = [("ladder_fit rows in the table", sum(r["kind"] == "ladder_fit" for r in tab), 134, 1, [(L, "The other 134 take the ladder fit's value"), ("README.md", "by the ladder fit's value at the other 134")]),
              ("rows of the file with use row", len(rows), 134, 1, []),
-             ("chain_fit rows kept in delta_replaced.csv", len(rep), 138, 1, [(L, "The 138 chain_fit rows they replace")]),
-             ("smallest E of the rows", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899")]),
-             ("largest E of the rows", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210")]),
+             ("chain_fit rows kept in delta_replaced.csv", len(rep), 138, 1, [(L, "The 138 chain_fit rows they replace"), ("README.md", "259.9 its 138 rows with that error column")]),
+             ("smallest E of the rows", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899"), ("README.md", "7.1×10⁻²⁰ to 1.36×10⁻¹⁹")]),
+             ("largest E of the rows", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210"), ("README.md", "7.1×10⁻²⁰ to 1.36×10⁻¹⁹")]),
              ("the file's ladder fingerprint equals the table's (1 = yes)", int(band[0]["input"] == X.ladder_input(tab)), 1, 1, [])]
     diffs, inside = [], []
     with mp.workdps(60):
@@ -1147,8 +1147,12 @@ def ladder_fit_band(shift=None):
             txt, qd, qe = quoted[next(k for k in quoted if abs(float(k) - float(r["D"])) < 1e-9)]
             items += [(f"direct - fit at D {float(r['D']):g}", d, qd, 0.01e-22, [(L, txt)]),
                       (f"its E at D {float(r['D']):g}", float(r["E"]), qe, 0.005 * qe, [(L, txt)])]
-    items += [("the largest |direct - fit| at the nine checks", max(abs(d) for d in diffs), 2.0e-22, 0.05e-22, [(L, "The largest |direct − fit| is 2.0×10⁻²²")]),
+    items += [("the largest |direct - fit| at the nine checks", max(abs(d) for d in diffs), 2.0e-22, 0.05e-22, [(L, "The largest |direct − fit| is 2.0×10⁻²²"), ("README.md", "from it by at most 2.0×10⁻²²")]),
               ("every |direct - fit| inside its E, at a direct row (1 = yes)", int(all(inside)), 1, 1, [])]
+    near = [float(r["err"]) for r in tab if r["kind"] == "direct" and 253 <= float(r["D"]) <= 267]
+    items += [("full solves from D 253.07 to 267", len(near), 9, 1, [("README.md", "on the nine from D = 253.07 to 267")]),
+              ("their smallest err_sum", min(near), 1.5e-21, 0.05e-21, [("README.md", "1.5×10⁻²¹ to 2.4×10⁻²⁰ on the nine")]),
+              ("their largest err_sum", max(near), 2.4e-20, 0.05e-20, [("README.md", "1.5×10⁻²¹ to 2.4×10⁻²⁰ on the nine")])]
     return items
 
 
@@ -3465,7 +3469,7 @@ def full_solves():
     t_20k = [(R, "Δ = 1.644412438391850587614423 (5.5×10⁻²⁶)"),
              (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
-    t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴.")]
+    t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
     t_n = [(R, "32 full solves, D = 250–5×10⁴"), (P, "reach from $D = 250$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]

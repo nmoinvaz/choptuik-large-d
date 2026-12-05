@@ -90,7 +90,7 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 26 full solves, D = 250–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 32 full solves, D = 250–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
@@ -515,12 +515,22 @@ The kinds of computation are:
   [notes/QUAD_DOUBLE.md](notes/QUAD_DOUBLE.md), 13.25). Past 245.64 the chain leaves the 1/n series of the next bullet,
   by one smooth term of its discrete system that grows as the system's smallest LU pivot p_min falls. There the error
   column is 4.4×10⁻³⁷/p_min (err_kind "weak pivot"), an envelope of that departure, an estimate, not a bound
-  ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier").
+  ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier"). From D = 253.07 to
+  259.9 its 138 rows with that error column are replaced, by full solves at D = 253.068, 255.055, 258.068 and 259.8994
+  and by the ladder fit's value at the other 134 (two bullets down); the chain's rows stay in
+  `hp/data/delta_replaced.csv`.
 - full solves of the whole system at one D each (kind direct), from D = 250 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
   (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below and 2.2×10⁻²⁵ at
-  D = 5×10⁴. Four held the high harmonics instead (err_kind "held bias");
+  D = 5×10⁴, and 1.5×10⁻²¹ to 2.4×10⁻²⁰ on the nine from D = 253.07 to 267. Four held the high harmonics instead
+  (err_kind "held bias");
+- the ladder fit's value at the other 134 weak-pivot rows, D = 253.21 to 259.899 (kind ladder_fit): the central of 12
+  analytic fits in 1/D to the 22 full solves of D = 250 to 2×10⁴ (`hp/i1087/predict.py`). Its error column is the fit's
+  E, 7.1×10⁻²⁰ to 1.36×10⁻¹⁹ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
+  planted truths, an estimator conditional on Δ analytic in 1/D. The nine full solves from D = 253.07 to 267 differ
+  from it by at most 2.0×10⁻²². The one at D = 253.068 was held out, with the bar |direct − fit| ≤ E written before the
+  run ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
 - the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
   made (kind series).
 
@@ -748,7 +758,9 @@ number types, and why their precision has to grow with D.
   above 10⁻²⁸, and an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90.
 - **Full solves** of the whole system at one D each run from D = 250 to 5×10⁴ ([Values](#values)).
 - **The error panel** shows each row's err: a change of resolution, a fit spread, a gap between pins or starts, or
-  the weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold.
+  the weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold. The full system has no fold there (a full
+  solve at D = 259.903, 3×10⁻⁴ below D*, is smooth; [findings](findings.csv) F458), and from D = 253.07 the table holds
+  full solves and the ladder fit in place of the chain's weak rows.
 
 ## Validation and controls
 
