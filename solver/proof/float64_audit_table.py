@@ -14,15 +14,19 @@
                          python3 float64_audit.py --json=PILOT.json check_numbers.py, from the repository's root
         NOT_RUN.json     data/float64_audit_not_run.json: script -> why it has no valid run
         OUT.csv          the table (data/float64_audit.csv); SCRIPTS.csv: one row per run
-    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved|stages|inventory]
+    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved|stages|inventory|anchors]
         builds a table from planted inputs (a margin of 1e9, 2, 0.5, a call excluded from a path, a producer that was not run, a
         transcription, a check with no float64 call, two tolerance rows, a producer whose stage `norm` saw no call) and requires each
         row's verdict and coverage; exit 0 iff all hold. With --mutate the builder is broken in one place (margins x 1000, the exclusion
         ignored, a missing producer ignored, the transcription list emptied, the resolutions emptied, the stage registry ignored, the check for
-        a check with no inventory entry removed) and the selftest must fail, exit 1.
+        a check with no inventory entry removed, the sites cited by their lines) and the selftest must fail, exit 1.
     A check of ITEMS.json that INVENTORY.json lacks stops the builder with exit 2 and the names of the checks: each new check of check_numbers.py
     needs its entry (kind, producers) by hand before the table is rebuilt (#1175 step 1, #1191).
     --stages=FILE (before the arguments of the builder): the registry of stages, default float64_audit_stages.json beside INVENTORY.json
+    --anchors=FILE (likewise): the registry of anchors, default float64_audit_anchors.json beside INVENTORY.json. A site is cited by its anchor, the
+    function that makes the call (`path:qualname`, float64_audit_anchors.py), which an edit of the file does not move: the site's own `fn`, which
+    float64_audit.py records, or, for a run made before it did, the registry's entry for its `file:line`. A site with neither stops the builder
+    with exit 2 and the runs and lines (float64_audit_anchors.py --resolve makes the registry), and nothing is written.
 
 A row's error is the largest relative float64 error of any audited call on the check's path: the calls of the check's own code (the pilot, found
 through the calling chain) and of its producing scripts (their runs, whole-script maxima). It is a bound at the level of the check, not of the number.
@@ -69,7 +73,8 @@ def export_items(out):
 
 MUTATE = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
 STAGES_PATH = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--stages=")), None)
-sys.argv = [a for a in sys.argv if not a.startswith(("--mutate=", "--stages="))]
+ANCHORS_PATH = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--anchors=")), None)
+sys.argv = [a for a in sys.argv if not a.startswith(("--mutate=", "--stages=", "--anchors="))]
 if MUTATE == "margin":
     _margin = fa.margin
     fa.margin = lambda u, v, e: _margin(u, v, e) * 1000
@@ -93,14 +98,15 @@ def selftest():
     import subprocess
     import tempfile
 
-    def site(func, where, via, err, err_result=None):
+    def site(func, where, via, err, err_result=None, fn=None):
         e2 = err if err_result is None else err_result
-        return dict(func=func, where=where, calls=3, audited=3, max_err=err, max_err_result=e2, max_cond=1.0, tol=None, rows=[],
+        fn = "hp/" + where.replace(":", "_") + ":fn" if fn is None else fn           # a site of a run made before `fn` has none: the registry's
+        return dict(func=func, where=where, fn=fn, calls=3, audited=3, max_err=err, max_err_result=e2, max_cond=1.0, tol=None, rows=[],
                     by_via={via: dict(audited=3, max_err=err, max_err_result=e2, max_cond=1.0)})
 
     def tol_site(via, rel):
         t = dict(tol_rel=rel, tol_abs=None, explicit=True)
-        return dict(func="scipy.optimize.least_squares", where="x.py:1", calls=1, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0,
+        return dict(func="scipy.optimize.least_squares", where="x.py:1", fn="hp/x.py:tol", calls=1, audited=0, max_err=0.0, max_err_result=0.0, max_cond=0.0,
                     tol=t, rows=[], by_via={via: dict(t)})
 
     def item(c, label="v"):
@@ -130,16 +136,17 @@ def selftest():
         stage_runs = [("staged_fit", "hp/staged.py", "fit --x", 4), ("staged_norm", "hp/staged.py", "norm --x", 0), ("staged_table", "hp/staged.py", "table", 0),
                       ("ok_fit", "hp/staged_ok.py", "fit --x", 4), ("ok_norm", "hp/staged_ok.py", "norm --x", 3), ("ok_table", "hp/staged_ok.py", "table", 0)]
         open(os.path.join(runs, "specs.txt"), "w").write("ran|.|60|hp/ran.py|\n" + "".join(f"{n}|.|60|{sc}|{a}\n" for n, sc, a, _ in stage_runs))
-        json.dump(dict(sites=[site("np.exp", "r.py:1", "main", 1e-14)], skipped=[]), open(os.path.join(runs, "ran.json"), "w"))
+        json.dump(dict(sites=[site("np.exp", "r.py:1", "main", 1e-14, fn="")], skipped=[]), open(os.path.join(runs, "ran.json"), "w"))
         for n, sc, a, calls in stage_runs:
-            st = site("np.polyfit", "s.py:1", "main", 1e-14)
+            st = site("np.polyfit", "s.py:1", "main", 1e-14, fn="")
             st.update(calls=calls, audited=calls)
             json.dump(dict(sites=[st] if calls else [], skipped=[]), open(os.path.join(runs, n + ".json"), "w"))
         for n in ["ran"] + [x[0] for x in stage_runs]:
             for ext, v in (("exit", "0"), ("time", "1"), ("err", "")):
                 open(os.path.join(runs, n + "." + ext), "w").write(v)
         stage_reg = {sc: dict(stages={"fit": dict(calls=4), "norm": dict(calls=3), "table": dict(calls=0)}) for sc in ("hp/staged.py", "hp/staged_ok.py")}
-        for n, o in (("items", items), ("inv", inv), ("pilot", pilot), ("notrun", {"hp/missing.py": "over 30 min"}), ("float64_audit_stages", stage_reg)):
+        reg = dict(anchors={"r.py:1": "hp/r.py:main", "s.py:1": "hp/s.py:stage"})
+        for n, o in (("items", items), ("inv", inv), ("pilot", pilot), ("notrun", {"hp/missing.py": "over 30 min"}), ("float64_audit_stages", stage_reg), ("float64_audit_anchors", reg)):
             json.dump(o, open(os.path.join(d, n + ".json"), "w"))
         out, sc = os.path.join(d, "t.csv"), os.path.join(d, "s.csv")
 
@@ -153,11 +160,18 @@ def selftest():
             print("builder exit", r.returncode, r.stderr.strip().splitlines()[-1:])
             return 1
         rows = {x["check"]: x for x in csv.DictReader(open(out, encoding="utf-8"))}
+        scripts = {x["run"]: x for x in csv.DictReader(open(sc, encoding="utf-8"))}
         # a check with no inventory entry: the builder must stop with exit 2 and name it, and write nothing
         json.dump(items + [item("c_unlisted")], open(os.path.join(d, "items_unlisted.json"), "w"))
         os.remove(out)
         r = build(os.path.join(d, "items_unlisted.json"))
         unlisted_ok = r.returncode == 2 and "c_unlisted" in r.stderr and not os.path.exists(out)
+        # a run site with no `fn` and no entry in the registry: exit 2 with the run and the line, and no table
+        json.dump(dict(anchors={"s.py:1": "hp/s.py:stage"}), open(os.path.join(d, "float64_audit_anchors.json"), "w"))
+        os.remove(out) if os.path.exists(out) else None
+        r2 = build(os.path.join(d, "items.json"))
+        unresolved_ok = r2.returncode == 2 and "ran: r.py:1" in r2.stderr and not os.path.exists(out)
+        json.dump(reg, open(os.path.join(d, "float64_audit_anchors.json"), "w"))
     bad = 0
     for c, (st, vd) in want.items():
         x = rows[c]
@@ -179,6 +193,15 @@ def selftest():
               f"{'ok' if ok else 'WRONG, expected ' + repr((st, vd) + (want_cov.get(c, ()),))}")
     print(f"  {'c_unlisted':16s} builder exit {r.returncode}: {'ok' if unlisted_ok else 'WRONG, expected exit 2, the check named and no table'}")
     bad += not unlisted_ok
+    print(f"  {'no anchor':16s} builder exit {r2.returncode}: {'ok' if unresolved_ok else 'WRONG, expected exit 2, the run and the line named and no table'}")
+    bad += not unresolved_ok
+    # each site is cited by its anchor, not by its line: the pilot's from its `fn`, a run's from the registry, the tolerance row's and the run table's too
+    cite = {("c_ok", rows["c_ok"]["where"]): "hp/a.py_1:fn", ("c_watch", rows["c_watch"]["where"]): "hp/a.py_2:fn", ("s_ok", rows["s_ok"]["where"]): "hp/r.py:main",
+            ("s_staged", rows["s_staged"]["where"]): "hp/s.py:stage", ("c_tol", rows["c_tol"]["tol_func"]): "scipy.optimize.least_squares at hp/x.py:tol",
+            ("run ran", scripts["ran"]["worst_where"]): "hp/r.py:main", ("run staged_fit", scripts["staged_fit"]["worst_where"]): "hp/s.py:stage"}
+    for (what, got), want_ in cite.items():
+        print(f"  {what:16s} cited as {got!r}: {'ok' if got == want_ else 'WRONG, expected ' + repr(want_)}")
+        bad += got != want_
     print("selftest:", "PASS" if not bad else f"FAIL ({bad} rows)")
     return 1 if bad else 0
 
@@ -208,6 +231,23 @@ STAGES = {}                      # producer script -> {stage: calls a full run o
 _sp = STAGES_PATH or os.path.join(os.path.dirname(os.path.abspath(inv_p)), 'float64_audit_stages.json')
 if os.path.exists(_sp) and MUTATE != "stages":
     STAGES = {k: {st: v['calls'] for st, v in e['stages'].items()} for k, e in json.load(open(_sp, encoding='utf-8')).items() if not k.startswith('_')}
+
+ANCHORS = {}                     # file:line of a site of a run made before float64_audit.py recorded `fn` -> its anchor: float64_audit_anchors.json (#1185)
+_ap = ANCHORS_PATH or os.path.join(os.path.dirname(os.path.abspath(inv_p)), 'float64_audit_anchors.json')
+if os.path.exists(_ap):
+    ANCHORS = json.load(open(_ap, encoding='utf-8'))['anchors']
+UNRESOLVED = set()               # (run, file:line) of the sites cited that have neither
+
+
+def anchor(s, who):
+    """the anchor of a site: the function that makes the call, from the site's `fn` or the registry's entry for its line; the line itself under --mutate=anchors"""
+    a = None if MUTATE == "anchors" else s.get('fn') or ANCHORS.get(s['where'])
+    if not a:
+        if MUTATE != "anchors":
+            UNRESOLVED.add((who, s['where']))
+        return s['where']
+    return a
+
 
 specs = {}
 for line in open(os.path.join(rundir, 'specs.txt'), encoding='utf-8'):
@@ -250,8 +290,8 @@ EXTRA = ('err_fitted', 'err_first', 'err_last')
 SITE = ('err_median', 'err_p90', 'err_last')            # the audited calls of the worst site: median, 90th percentile and last call (site_ prefix in the table)
 
 
-def agg(sites, via_filter=None):
-    """(err, err_result, cond, func, where, audited calls, extras) of the worst audited site; extras: the fit rows' fitted-value and component errors"""
+def agg(sites, who, via_filter=None):
+    """(err, err_result, cond, func, anchor, audited calls, extras) of the worst audited site; extras: the fit rows' fitted-value and component errors"""
     best, n = None, 0
     for s in sites:
         if s.get('tol') is not None:
@@ -268,29 +308,29 @@ def agg(sites, via_filter=None):
                 ex = {k: rx[k] for k in EXTRA if k in rx}
                 ex.update({'site_' + k: s[k] for k in SITE if k in s})
                 ex['site_calls'] = s['calls']
-                best = (e, er, c, s['func'], s['where'], ex)
-    return (best[:5] + (n, best[5])) if best else (None, None, None, None, None, n, {})
+                best = (e, er, c, s['func'], s, ex)
+    return (best[:3] + (best[3], anchor(best[4], who), n, best[5])) if best else (None, None, None, None, None, n, {})
 
 
-def tolrows(sites, via_filter=None):
+def tolrows(sites, who, via_filter=None):
     out = []
     for s in sites:
         if s.get('tol') is None:
             continue
         if via_filter is None:
             r = s['tol']
-            out.append((r.get('tol_rel'), r.get('tol_abs'), s['func'], s['where'], r.get('explicit')))
+            out.append((r.get('tol_rel'), r.get('tol_abs'), s['func'], anchor(s, who), r.get('explicit')))
         else:
             for k, v in s.get('by_via', {}).items():
                 if via_filter(k) and 'tol_rel' in v:
-                    out.append((v['tol_rel'], v['tol_abs'], s['func'], s['where'], v.get('explicit')))
+                    out.append((v['tol_rel'], v['tol_abs'], s['func'], anchor(s, who), v.get('explicit')))
     return out
 
 
 per_check = {}
 for c, r in inv.items():
-    own = agg(pilot['sites'], via_filter=lambda k, c=c: on_path(c, k))
-    own_tol = tolrows(pilot['sites'], via_filter=lambda k, c=c: on_path(c, k))
+    own = agg(pilot['sites'], 'the pilot', via_filter=lambda k, c=c: on_path(c, k))
+    own_tol = tolrows(pilot['sites'], 'the pilot', via_filter=lambda k, c=c: on_path(c, k))
     ev = []
     if own[0] is not None or own_tol:
         ev.append(dict(source='check_numbers.py in process', err=own[0], err_result=own[1], cond=own[2], func=own[3], where=own[4], calls=own[5], extras=own[6], tol=own_tol, runs=['pilot_check_numbers']))
@@ -311,8 +351,8 @@ for c, r in inv.items():
                 seen[st] = seen.get(st, 0) + fa.run_calls(x['json']['sites'])
             gaps += [(os.path.basename(p) + ':' if len(needed) > 1 else '') + st for st in fa.stage_coverage(seen, STAGES[p])[1]]
         for x in good:
-            a = agg(x['json']['sites'])
-            ev.append(dict(source=f"producer {p} ({x['name']})", err=a[0], err_result=a[1], cond=a[2], func=a[3], where=a[4], calls=a[5], extras=a[6], tol=tolrows(x['json']['sites']), runs=[x['name']]))
+            a = agg(x['json']['sites'], x['name'])
+            ev.append(dict(source=f"producer {p} ({x['name']})", err=a[0], err_result=a[1], cond=a[2], func=a[3], where=a[4], calls=a[5], extras=a[6], tol=tolrows(x['json']['sites'], x['name']), runs=[x['name']]))
             ran_names.append(x['name'])
     per_check[c] = dict(ev=ev, missing=[] if MUTATE == "notrun" else missing, needed=needed, ran=ran_names, gaps=gaps)
 
@@ -366,6 +406,19 @@ for it in items:
         row['note'] = (row['note'] + '; ' if row['note'] else '') + 'left out of the path: ' + '; '.join(f"{f} ({why})" for f, why in EXCLUDE[c].items())
     out_rows.append(row)
 
+script_rows = []
+for n, x in sorted(runs.items()):
+    j = x['json']
+    sites = j['sites'] if j else []
+    a = agg(sites, n)
+    na = sum(v['count'] for v in j['skipped']) if j else ''
+    script_rows.append([n, x['script'], x['args'][:90], x['exit'], x['seconds'], x['valid'], sum(1 for s in sites if s.get('tol') is None), a[5], sum(1 for s in sites if s.get('tol') is not None),
+                        a[0] if a[0] is not None else '', a[2] if a[2] is not None else '', a[3] or '', a[4] or '', na, x['why']])
+if UNRESOLVED:
+    print(f"float64_audit_table: {len(UNRESOLVED)} sites have neither `fn` nor an entry in {_ap}:\n" + '\n'.join(f"  {w}: {l}" for w, l in sorted(UNRESOLVED)) +
+          "\nrun float64_audit_anchors.py --resolve for the runs, or make the pilot again with the current float64_audit.py", file=sys.stderr)
+    sys.exit(2)
+
 cols = list(out_rows[0].keys())
 with open(out_p, 'w', newline='', encoding='utf-8') as f:
     w = csv.DictWriter(f, fieldnames=cols)
@@ -375,13 +428,7 @@ with open(out_p, 'w', newline='', encoding='utf-8') as f:
 with open(scripts_p, 'w', newline='', encoding='utf-8') as f:
     w = csv.writer(f)
     w.writerow(['run', 'script', 'args', 'exit', 'seconds', 'valid', 'sites', 'calls_audited', 'tolerance_sites', 'worst_err', 'worst_cond', 'worst_func', 'worst_where', 'not_audited', 'why'])
-    for n, x in sorted(runs.items()):
-        j = x['json']
-        sites = j['sites'] if j else []
-        a = agg(sites)
-        na = sum(v['count'] for v in j['skipped']) if j else ''
-        w.writerow([n, x['script'], x['args'][:90], x['exit'], x['seconds'], x['valid'], sum(1 for s in sites if s.get('tol') is None), a[5], sum(1 for s in sites if s.get('tol') is not None),
-                    a[0] if a[0] is not None else '', a[2] if a[2] is not None else '', a[3] or '', a[4] or '', na, x['why']])
+    w.writerows(script_rows)
 print(len(out_rows), 'rows')
 print('status', dict(Counter(r['status'] for r in out_rows)))
 print('verdict', dict(Counter(r['verdict'] for r in out_rows)))
