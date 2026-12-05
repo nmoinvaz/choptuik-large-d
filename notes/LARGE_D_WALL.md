@@ -614,18 +614,18 @@ amendments made on planted functions before any fit to the real data.
   bits on delta_all.csv's dd, qd and chain_fit rows up to D 245.64, accepted at χ²/dof ≤ 4.
 - The fit starts at D₀, the smallest D_min with at least 5 accepted fits, and also uses the next D_min.
 - The error is E = max(h, s): h is half the range of those fits, and s the central fit's propagated data error.
-- On the real data D₀ = 10, with 19 fits used (χ²/dof 0.24–2.7). The central fit's residuals on D 150–245 are at most
-  2.8σ (rms 0.44σ, at most 9.7×10⁻¹¹).
+- On the real data D₀ = 10, with 19 fits used (χ²/dof 0.14–3.4). The central fit's residuals on D 150–245 are at most
+  2.7σ (rms 0.44σ, at most 9.6×10⁻¹¹).
 - **Error kind:** a spread over fit choices, calibrated on planted functions. It is not a bound, and it is conditional
   on Δ being analytic in 1/n below 245 up to exponentially small terms, and on chain_fit lying within its stated errors.
   Those errors are themselves spreads over the held fit's degree.
 
 | D | Δ | E |
 |---|---|---|
-| 250 | 1.684955205953 | 9.7×10⁻¹¹ |
-| 300 | 1.678171015420 | 1.51×10⁻¹⁰ |
-| 400 | 1.669658064122 | 2.55×10⁻¹⁰ |
-| ∞ | 1.6438937453 | 1.9×10⁻⁹ |
+| 250 | 1.684955205949 | 8.46×10⁻¹¹ |
+| 300 | 1.678171015414 | 1.42×10⁻¹⁰ |
+| 400 | 1.669658064105 | 2.91×10⁻¹⁰ |
+| ∞ | 1.6438937452 | 3.05×10⁻⁹ |
 
 - **In the table.** These are the series rows of `hp/data/delta_all.csv`, kind series, every 10 from D 250 to 400
   (#804). `hp/track_c.py csv` refits them whenever the table is rebuilt (`hp/update_delta.py`).
@@ -1532,9 +1532,9 @@ harmonics 5–13 of the centre field on a fit, to D = 259.74, below a fold of it
 **4. Values, a bullet after "D = 1000 and ∞ assume analyticity in 1/D"** (line 562):
 
 ```text
-- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205953
-  ± 9.7×10⁻¹¹ at D = 250, 1.678171015420 ± 1.51×10⁻¹⁰ at 300 and 1.669658064122 ± 2.55×10⁻¹⁰ at 400. Its limit,
-  1.6438937453 ± 1.92×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
+- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py`): 1.684955205949
+  ± 8.46×10⁻¹¹ at D = 250, 1.678171015414 ± 1.42×10⁻¹⁰ at 300 and 1.669658064105 ± 2.91×10⁻¹⁰ at 400. Its limit,
+  1.6438937452 ± 3.05×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
   small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C").
 ```

@@ -257,7 +257,7 @@ err of all 190 chain rows up to D 245.64 (largest miss 2.4×10⁻¹¹, at D 245.
 | source | Δ∞ | the bar's kind |
 |---|---|---|
 | README (48 fits to D 61.03) | 1.643893746 ± 1.5×10⁻⁸ | fit spread, corrected by a planted test |
-| track C (1/n series to D 245.64, `hp/data/delta_series.csv`) | 1.6438937453 ± 1.9×10⁻⁹ | series fits |
+| track C (1/n series to D 245.64, `hp/data/delta_series.csv`) | 1.6438937452 ± 3.05×10⁻⁹ | series fits |
 | quadratic (7,7,7), all points to D 245.64 | 1.643893745128 | none calibrated |
 | quadratic (7,7,8), points to D 67.77 only | 1.643893745129 | none calibrated |
 | the 7 quadratic forms with N ≥ 21, all points | 1.643893745012 to 1.643893745128 | spread over forms |
