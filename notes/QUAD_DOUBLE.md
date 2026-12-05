@@ -563,10 +563,11 @@ In the Layout block under `hp/`:
 6×10⁻⁴ in D stall at |F| ≈ 10⁻¹⁹ against a tolerance of 1.1×10⁻²⁰, and the two pin choices' corrected Δ drift apart
 (10⁻¹⁶ at D = 71, 8.6×10⁻¹⁵ at 73.1). The full system's u·κ is 10³ there (README, "Why the solver stalls"): the
 double-double Jacobian's rounding, u·σ_max ≈ 10⁻²¹, exceeds its weakest singular value, 3×10⁻²⁴, so no double-double
-Jacobian or LU resolves that direction. Done on `wip/qd-horizon` (be10434, 37468e6): `residual_qd`, the residual with
-every block in quad-double (kernel test `residual_qd_agrees`), `QdSolver` (Newton–GCR on it, preconditioned by the
-double-double LU) and `hp/full_step_check.py`. At D = 72.80 one such step with 60 GCR products (not converged) raised
-|F| from 6×10⁻²² to 10⁻¹⁷, and Newton with line search made no progress (`raw/T76` 84517a1, 1e59a76).
+Jacobian or LU resolves that direction. Done at the tag `archive/claude-qd-mac-on-main` (be10434, 37468e6):
+`residual_qd`, the residual with every block in quad-double (kernel test `residual_qd_agrees`), `QdSolver` (Newton–GCR
+on it, preconditioned by the double-double LU) and `hp/full_step_check.py`. At D = 72.80 one such step with 60 GCR
+products (not converged) raised |F| from 6×10⁻²² to 10⁻¹⁷, and Newton with line search made no progress (`raw/T76`
+84517a1, 1e59a76).
 
 **First, the deciding experiment.** The same step with GCR converged (up to 300 products):
 - if it lowers |F|, the linear solve was the limit: Newton–GCR on `residual_qd` is the solver, no quad-double Jacobian;
@@ -701,11 +702,12 @@ estimate of 12.2 predicts; at 0.75 it is not. But past 0.75 the Newton no longer
 along one direction with Delta content, which is nearly singular in these layouts (below). Newton at D + 1e-3 fails
 from every layout.
 
-**The pinned double-double continuation in the new layouts** (T84, scan_hp of wip/qd-horizon dd0186e with the pin of
-T73-T80, steps of 0.005 from T75's frontier): it converges points at 73.27-73.28 in both layouts, but the full
-system's sensitivity dDelta/dF there is 1e22-1e25 (T75: 1.3e11) and the linearised full-system correction
-dDelta_pin is 2e-8 to 1.6e-7 (T75: 1e-12); a third 0.85 point at 73.2832 lies 5e-3 off. Delta is undetermined at
-double-double precision in these layouts. The pilot was stopped (its criterion was |dDelta_pin| <= 1e-10).
+**The pinned double-double continuation in the new layouts** (T84, scan_hp of dd0186e at the tag
+`archive/claude-qd-mac-on-main` with the pin of T73-T80, steps of 0.005 from T75's frontier): it converges points at
+73.27-73.28 in both layouts, but the full system's sensitivity dDelta/dF there is 1e22-1e25 (T75: 1.3e11) and the
+linearised full-system correction dDelta_pin is 2e-8 to 1.6e-7 (T75: 1e-12); a third 0.85 point at 73.2832 lies 5e-3
+off. Delta is undetermined at double-double precision in these layouts. The pilot was stopped (its criterion was
+|dDelta_pin| <= 1e-10).
 
 **Single jumps with the state held** (T84, jump_resid.py: the full-system residual at D + dD, the converged state
 unchanged):
@@ -983,10 +985,11 @@ more numerics, and the quad-double points are its test when it exists.
 
 ### 12.6 Jumps toward D = 100 (2026-11-02, T101-mac; the author's instruction "just jump to 100")
 
-With the pinned double-double scan of T84 and T85 (`scan_hp.py` of wip/qd-horizon, patched on wip/t101-mac 0129a65 so
-that a solve raising on the predicted state counts as a failed step), from two starts, the Lagrange predictor through
-the waypoints each start has, and the scan's own halving from the full jump (folder T101-mac of the raw-data
-repository, 7c06884; its README has the expectation written before the runs and every attempt):
+With the pinned double-double scan of T84 and T85 (`scan_hp.py` of the tag `archive/claude-qd-mac-on-main`, patched in
+0129a65 at the tag `archive/wip-t101-mac` so that a solve raising on the predicted state counts as a failed step), from
+two starts, the Lagrange predictor through the waypoints each start has, and the scan's own halving from the full jump
+(folder T101-mac of the raw-data repository, 7c06884; its README has the expectation written before the runs and every
+attempt):
 
 | start | jump | result |
 |---|---|---|
