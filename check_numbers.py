@@ -27,7 +27,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md")}
 
 
 def quoted_in(doc, text):
@@ -1034,6 +1034,64 @@ def planted_grid(extra_row=None):
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import planted_dinf
     return [(label, int(not ok), 0, 1, []) for label, ok in planted_dinf.grid_checks(extra_row)]
+
+
+@check
+def planted_grid_w67(extra_row=None):
+    """hp/planted_dinf_w67.py (#1189 part 1): the planted test of the Delta_inf bar at the fit window to D 67.767091, notes/DINF_WINDOW.md.
+    Its D grid must be the logged one (1199 rows, SHA-256 of the D list) and the fingerprint must react to a row more, a row less, the
+    old window's rows, and not to a row above the end; and hp/data/planted_dinf_w67.json holds the verdict that the note quotes: PASS,
+    bar B 3.0e-9, correction 2.405e-9, G1 and G2 in all ten held-out runs, every control fired. extra_row puts one more row into the
+    table: --selftest reruns this check with it (MUTATIONS) and demands that it fail."""
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import planted_dinf_w67
+    out = [(label, int(not ok), 0, 1, []) for label, ok in planted_dinf_w67.grid_checks(extra_row)]
+    r = json.load(open(os.path.join(ROOT, "hp/data/planted_dinf_w67.json")))
+    t = [("notes/DINF_WINDOW.md", "B = 3.0×10⁻⁹"), ("notes/DINF_WINDOW.md", "G1 and G2 hold in 10 of 10")]
+    return out + [("the bar B of the planted test at the window to D 67.77", r["B"], 3.0e-9, 1e-10, t),
+                  ("the correction o (mean planted offset)", r["o"], 2.405e-9, 1e-12, [("notes/DINF_WINDOW.md", "+2.405×10⁻⁹")]),
+                  ("held-out runs that break G1 or G2", len(r["heldout_fails"]), 0, 1, t),
+                  ("the verdict is PASS (1 = yes)", int(r["verdict"] == "PASS"), 1, 1, t),
+                  ("every control of the test fired (1 = yes)", int(all(r["controls"].values())), 1, 1, t)]
+
+
+@check
+def formula_refit(shift=None):
+    """hp/formula_refit.py (#1189 part 2), notes/FORMULA_REFIT.md: the 11 constants of the README's rational form for Delta refitted on
+    the dd rows of delta_all.csv from D 10 (hp/data/formula_refit_dlo10.json). Recomputed here from the stored constants: the largest
+    |formula - computed| over D 30.2-67.78 (1.72e-12) and over 10 <= D <= 30.2 (1.53e-11), and the stored constants' 5.84e-8 over
+    D 30.2-67.78. shift multiplies the constant a4 by 1 + shift: --selftest reruns this check with 1e-6 (MUTATIONS) and demands that
+    it fail."""
+    import csv
+    from mpmath import mp, mpf, polyval
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    mp.dps = 60
+    d = json.load(open(os.path.join(ROOT, "hp/data/formula_refit_dlo10.json")))
+    c = d["constants"]["a"] + d["constants"]["b"]
+    if shift:
+        c[4] *= 1 + shift
+    stored = json.load(open(os.path.join(ROOT, "solver/data/formula_coefficients.json")))
+    c0 = [float(x) for x in stored["a"]] + [float(x) for x in stored["b"]]
+
+    def f(cc, D):
+        e = 1 / (mpf(D) - 2)
+        return polyval([mpf(x) for x in cc[8::-1]], e) / (1 + mpf(cc[9]) * e + mpf(cc[10]) * e ** 2)
+
+    err, err0 = {"lo": 0.0, "hi": 0.0}, 0.0
+    for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))):
+        D = float(r["D"])
+        if r["kind"] != "dd" or not 10 <= D <= 67.78:
+            continue
+        y = sum((mpf(float(r[f"Delta_q{i}"])) for i in range(4) if r[f"Delta_q{i}"] != ""), mpf(0))
+        k = "hi" if D > 30.2 else "lo"
+        err[k] = max(err[k], float(abs(f(c, D) - y)))
+        if k == "hi":
+            err0 = max(err0, float(abs(f(c0, D) - y)))
+    t = [("notes/FORMULA_REFIT.md", "1.72×10⁻¹²"), ("notes/FORMULA_REFIT.md", "1.53×10⁻¹¹")]
+    return [("refit: largest error over D 30.2-67.78", err["hi"], 1.72e-12, 1e-14, t),
+            ("refit: largest error over D 10-30.2", err["lo"], 1.53e-11, 1e-13, t),
+            ("stored constants: largest error over D 30.2-67.78", err0, 5.84e-8, 1e-10, [("notes/FORMULA_REFIT.md", "5.84×10⁻⁸")]),
+            ("held-out D 49.022384: formula - computed", d["held_out"]["49.0"][1], 1.11e-12, 1e-14, [("notes/FORMULA_REFIT.md", "+1.11×10⁻¹²")])]
 
 
 @check
@@ -4054,7 +4112,9 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("series_input_kinds", "the qd rows removed from the table", lambda: series_input_kinds(drop="qd")),
              ("series_input_kinds", "the dd rows removed from the table", lambda: series_input_kinds(drop="dd")),
              ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit")),
-             ("delta_table_size", "delta_all.csv padded by 100000 bytes", lambda: delta_table_size(pad=100000))]
+             ("delta_table_size", "delta_all.csv padded by 100000 bytes", lambda: delta_table_size(pad=100000)),
+             ("planted_grid_w67", "one extra row (D = 40.123456) in the table", lambda: planted_grid_w67(extra_row=40.123456)),
+             ("formula_refit", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit(shift=1e-6))]
 
 
 @check
