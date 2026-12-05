@@ -10,10 +10,10 @@ usage: python i1103_twovar.py OUT_JSON [--mutate=zeroB]
     geo      D_c(k) = D_inf + a rho^(k/8), rho free            (a k_c-only geometric extrapolation)
     last     D_c(135)                                         (no extrapolation)
     geo+rk4  D_inf + a rho^(k/8) + b (k/100)^-4, rho free    (the two-variable model)
-  and the bias of each against D_c* is the answer. Pass criterion (set before the real fits): the two-variable fit's
-  median lies within 2 of its MC spreads of D_c*; the control --mutate=zeroB plants rho-only data with B = 0, where
-  geo must be unbiased (so a geo bias in the main test is the RK term's), and the main test must then report no
-  geo bias (it does fail as a test of the RK term).
+  and the bias of each against D_c* is the answer. Pass criterion (set before the real fits), which is the exit code:
+  the two-variable fit's median lies within 2 of its MC spreads of D_c*, and the k_c-only geo fit is biased over 2 of
+  its spreads in at least one case (that bias is then the RK term's). The control --mutate=zeroB plants rho-only data
+  with B = 0, where geo is unbiased, so the test reports no geo bias and exits 1.
 """
 import json, sys
 import numpy as np
@@ -62,6 +62,8 @@ def main():
     geo_biased = any(abs(r["geo"]["bias"]) > 2 * r["geo"]["spread"] for r in res.values())
     print(f"\ntwo-variable fit within 2 spreads of the truth: {'pass' if ok_tv else 'FAIL'}; k_c-only geo biased "
           f"(over 2 spreads) in at least one case: {geo_biased}")
+    ok = ok_tv and geo_biased
+    print(f"test of the RK term: {'pass' if ok else 'FAIL'}")
     # the real zeros with each method
     real = {}
     for nm in ("geo", "geo+rk4", "rk4", "alg"):
@@ -73,7 +75,7 @@ def main():
     res["real"] = real
     with open(out, "w") as fh:
         json.dump(res, fh)
-    sys.exit(0 if ok_tv else 1)
+    sys.exit(0 if ok else 1)
 
 
 if __name__ == "__main__":
