@@ -3009,3 +3009,22 @@ have chosen E1, which misses C1 or C3 on four of five development plants, so the
 validation. (2) On the arcjump plants E6 fails in the same place #547's DA2 did, so the error-weighting alone does not
 meet #547's criteria for a jump in the Borel density. (3) The 26 non-jump plants pass at 0.015 and 0.008, which is a
 pass of C1 and C3 on those families only, and the acceptance asks for all 35.
+
+### 19.10 The control of `pulls.py`
+
+`solver/inner_amp/pulls.py` (a follow-up of #668 on the real series) draws the gate's residuals of E6's best members as
+pulls against k, and its control D1, a plant with the measured-error noise, expects the rms pull at every k inside (0.3,
+3.0). **The band does not hold for k ≤ 15 or at k = 22, so the unmutated run exits 1.** The stored run of
+`I668-macm3/pulls/pulls.log` has the same control line. The thresholds are not changed.
+
+| k | rms pull, unmutated | rms pull, `--mutate=err_x0.1` |
+|---|---|---|
+| 3–15 | 0.00–0.06 | 0.00–0.59 |
+| 16–21 | 0.32–0.86 | 3.16–8.58 |
+| 22 | 0.10 | 0.99 |
+
+The mutation fires (exit 0, "FIRED"). Its separation from the unmutated run is at k = 16–21, where it leaves the band
+above 3.0 and the unmutated run is inside it. The verdicts the unmutated run prints below its control line (SPREAD at
+all four points) are not a result here, since the control that licenses them fails. Logs:
+`I1071-dh370/checks/pulls_f46c.log` (unmutated, exit 1) and `pulls_39f7.log` (mutated). The cause of the low pulls at
+small k was not examined.
