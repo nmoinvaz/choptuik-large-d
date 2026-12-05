@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Does a number of check_numbers.py read hp/export_delta_all.py's extrapolate_fits? The control of float64_audit_table.py's EXCLUDE for
-full_solves (#1185).
+"""Does a number of check_numbers.py read hp/export_delta_all.py's extrapolate_fits? The control of float64_audit_table.py's EXCLUDE of it
+and of the table's claim that a check carries it (#1185).
 
 extrapolate_fits fits np.polyfit(D, log err, 1) to the last EXTRAP_N chain_fit rows that have a fits term and sets the err of the chain_fit
 rows past the comparison chains' frontier from it. The audit finds that call at 4.2e-13 and the table builder pools it into every check whose
@@ -9,7 +9,8 @@ producer is export_delta_all.py. This script moves the fit and reads which items
     python3 solver/proof/extrap_reach.py SCRATCH RAW [--check=NAME] [--keep]
         SCRATCH   a git worktree of this repository (git worktree add --detach SCRATCH HEAD) whose hp/data tables it rewrites and restores
         RAW       the pinned raw tree (bash hp/pinned_raw.sh <raw clone> <dest>), from which export_delta_all.py rebuilds the tables
-        --check   the check whose items must not move (default full_solves); --keep leaves the last variant's tables in SCRATCH
+        --check   checks, comma separated, whose items must not move, besides the checks whose rows in SCRATCH's data/float64_audit.csv say
+                  "left out of the path: extrapolate_fits"; --keep leaves the last variant's tables in SCRATCH
 
 Variants, each: the tables rewritten by export_delta_all.py (no --verify) with the fit's (slope, intercept) changed, then every item of every
 check read back (float64_audit_table.py --items):
@@ -17,9 +18,12 @@ check read back (float64_audit_table.py --items):
     eps       both coefficients times 1 + 1e-9 (2400 times the audited error): no item of any check may move
     half      both coefficients times 0.5: the err of the rows moves, and no item of any check may move
     control   intercept + 14, the rows' err times 1.2e6: an item of a check that reads the rows must move
-Passes (exit 0) iff base reproduces the tables, eps and half move no item, the control moves an item, and no variant moves an item of CHECK.
-The control is what shows that the probe can fail: with --check=NAME for a check that reads the rows (chain_dM_table: its largest chain_fit err)
-the run must exit 1."""
+Passes (exit 0) iff base reproduces the tables, eps and half move no item, the control moves an item, no variant moves an item of a check that
+leaves the fit out, and every check whose item the control moves has extrapolate_fits on its path in the table (a row's `where` names it). The
+last rule fails for a reader the table does not cover: solver_limits while it is kind C. The control is what shows that the probe can fail: with
+--check=NAME for a check that reads the rows (chain_dM_table: its largest chain_fit err) the run must exit 1. A check that carries the fit and
+moves no item is printed as "carries it, no item moves": it is a candidate for an EXCLUDE, not a failure."""
+import csv
 import json
 import os
 import subprocess
@@ -57,13 +61,25 @@ def tables(scratch):
     return sorted(l[3:] for l in sh(["git", "status", "--porcelain", "--", "hp/data"], scratch).splitlines())
 
 
+def table_claims(scratch):
+    """(checks that leave extrapolate_fits out of their path, checks that carry it) in SCRATCH's committed audit table"""
+    left, carry = set(), set()
+    for r in csv.DictReader(open(os.path.join(scratch, "data", "float64_audit.csv"))):
+        if "left out of the path: extrapolate_fits" in r["note"]:
+            left.add(r["check"])
+        if "extrapolate_fits" in r["where"]:
+            carry.add(r["check"])
+    return left, carry
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict((a[2:] + "=").split("=")[:2] for a in sys.argv[1:] if a.startswith("--"))
     if len(args) != 2:
         sys.exit(__doc__)
     scratch, raw = (os.path.abspath(a) for a in args)
-    target = opts.get("check") or "full_solves"
+    left, carry = table_claims(scratch)
+    targets = left | {c for c in opts.get("check", "").split(",") if c}
     hp = os.path.join(scratch, "hp")
     restore = lambda: sh(["git", "checkout", "-q", "--", "hp/data"], scratch)    # noqa: E731
     if tables(scratch):
@@ -88,12 +104,16 @@ def main():
             print(f"{name}: tables changed: {', '.join(changed) or 'none'}; items moved: {len(moved)} in {len(by)} checks")
             for c, v in by.items():
                 print(f"    {c}: {'; '.join(v[:3])}{' ...' if len(v) > 3 else ''}")
-            if target in by:
-                fails.append(f"{name} moves {len(by[target])} items of {target}")
+            for t in sorted(targets & set(by)):
+                fails.append(f"{name} moves {len(by[t])} items of {t}")
             if name != "control" and moved:
                 fails.append(f"{name} moves {len(moved)} items")
-            if name == "control" and not any(c != target for c in by):
-                fails.append("the control moves no item of any other check: the probe could not have seen a reader")
+            if name == "control":
+                if not any(c not in targets for c in by):
+                    fails.append("the control moves no item of any other check: the probe could not have seen a reader")
+                fails += [f"the control moves an item of {c}, whose path in the table lacks extrapolate_fits" for c in sorted(set(by) - carry - targets)]
+                print(f"    leave it out of their path: {', '.join(sorted(left)) or 'none'}; carry it and no item moves: "
+                      f"{', '.join(sorted(carry - set(by) - targets)) or 'none'}")
         if not ("keep" in opts and name == VARIANTS[-1][0]):
             restore()
     print("PASS" if not fails else "FAIL: " + "; ".join(fails))
