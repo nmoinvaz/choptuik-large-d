@@ -7,8 +7,9 @@
 predict.py (the ladder fit's rule on the 22 ladder records, its value at each target, E = F_t max(h, s) with F_t calibrated on planted truths,
 its coverage check and its two controls) is run once for every D wanted. This script turns its csv into the file export_delta_all.py reads:
 D as written, Delta, E, F, h, s, the central candidate, and "use": "check" for the D that hold a direct solve (the solves the fit is checked
-against: #1177's D 253.068, 255.055, 256.569, 258.068, 259.0, 259.8994 and 259.903, #1087's D 263, 265.08 and 267), "row" for every other D, a weak row of the
-band that takes the fit's value. "input" is the fingerprint of the ladder records the prediction was made from (export_delta_all.ladder_input
+against: #1177's D 253.068, 255.055, 256.569, 258.068, 259.0, 259.8994 and 259.903, #1087's D 263, 265.08 and 267), "open" for D 1414, where the
+fit's coverage check fails and the held-bias row stays (its value is kept here, not in the table), "row" for every other D, a row of the table that
+takes the fit's value (the band's weak rows, the series rows of D 260 to 390, the held-bias rows of D 400, 2828.43 and 5656.85). "input" is the fingerprint of the ladder records the prediction was made from (export_delta_all.ladder_input
 of the table's rows); --verify of the exporter compares it with the table's.
 """
 import csv
@@ -20,7 +21,14 @@ HP = os.path.dirname(HERE)
 sys.path.insert(0, HP)
 
 CHECK_D = (253.06821491606533, 255.05502977642467, 256.5686101485725, 258.06797467813294, 259.89943950473935, 259.0, 259.903, 263.0, 265.08, 267.0)
+OPEN_D = (1414.0,)
 COLS = ["D", "Delta", "E", "F", "h", "s", "central", "n_cands", "n_records", "use", "input"]
+
+
+def use_of(D):
+    """"check" for a D with a direct solve the fit is checked against, "open" for D 1414, "row" for the rest"""
+    d = float(D)
+    return "check" if any(abs(d - c) < 1e-9 for c in CHECK_D) else "open" if any(abs(d - c) < 1e-9 for c in OPEN_D) else "row"
 
 
 def main():
@@ -44,11 +52,10 @@ def main():
         w = csv.DictWriter(fh, fieldnames=COLS)
         w.writeheader()
         for r in rows:
-            use = "check" if any(abs(float(r["D_str"]) - d) < 1e-9 for d in CHECK_D) else "row"
             w.writerow(dict(D=r["D_str"], Delta=r["Delta_pred"], E=r["E"], F=r["F"], h=r["h"], s=r["s"], central=r["central"],
-                            n_cands=r["n_cands"], n_records=r["n_records"], use=use, input=fp))
-    n = {u: sum(1 for r in rows if (("check" if any(abs(float(r["D_str"]) - d) < 1e-9 for d in CHECK_D) else "row") == u)) for u in ("row", "check")}
-    print(f"{len(rows)} rows -> {out}: {n['row']} row, {n['check']} check; input {fp}")
+                            n_cands=r["n_cands"], n_records=r["n_records"], use=use_of(r["D_str"]), input=fp))
+    n = {u: sum(1 for r in rows if use_of(r["D_str"]) == u) for u in ("row", "check", "open")}
+    print(f"{len(rows)} rows -> {out}: {n['row']} row, {n['check']} check, {n['open']} open; input {fp}")
 
 
 if __name__ == "__main__":
