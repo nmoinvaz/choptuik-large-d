@@ -4,7 +4,7 @@ Status of everything here: numerical evidence. Nothing is rigorous. It bears on 
 which follow from the farthest singularity of the Borel transform (proof/D_entire.md sections 1 and 7). Sections 1–4
 are #547, sections 5–6 are #548, section 7 is #670, section 8 is #669, section 9 is #672, section 10 is #683,
 section 11 is #684, section 12 is #667, section 13 is #689, section 14 is #702, section 15 is #703, section 16
-is #718, section 17 is #746, and section 18 is #747.
+is #718, section 17 is #746, section 18 is #747, and section 19 is #668.
 
 - **#547.** A calibrated estimator recovers the far end of smooth-density plants within 0.009, but it fails #547's
   acceptance. On the real series two controls fire, so no far end is quoted (§4).
@@ -51,6 +51,10 @@ is #718, section 17 is #746, and section 18 is #747.
   tell it from noise. No lattice plant of 30720 does (smallest d_P 0.070), but a refinement of eight starts reaches
   d_P ≤ 0.03 at all three nodes for 202 plants, all in one place, ending near 1.50 + 1.08i with η = 0.011–0.054. At that
   strength the real series' own noise moves a plant's poles by 0.03–0.08, so the pass fits one noise draw (§18).
+- **#668.** An error-weighted, χ²-gated least-squares differential approximant (E6) fails #547's criteria on 35 plants,
+  but far less than #547's DA2: C1 fails on 6 plants (7 in #547) and C3 on 6 (24 in #547), all of them arcjump. The 26
+  plants of the other four families pass both, within 0.015 and 0.008. The controls and the real series were not run
+  (§19.9).
 
 ## 1. Question
 
@@ -2694,3 +2698,311 @@ In 7.4, after the bullet on #746's profile:
 +  the pass is a fit to the real series' noise draw, and (a) and (c′) are not judged
 +  (notes/PADE_FAR_END.md §18).
 ```
+
+## 19. An error-weighted far-end estimator, recalibrated on #547's plants (#668)
+
+#547's DA2 fails C1–C3 (§4.1): 7 of 35 plants miss by more than 0.02, and the noise spread reaches 0.36. #747 showed that the
+measured errors, not the method's structure, now set the limit (§18.5). Here the differential approximant is fitted by
+least squares with each equation weighted by its measured error, and judged against #547's criteria, unchanged, on
+#547's 35 plants. Status of everything here: numerical evidence.
+
+### 19.1 Estimator
+
+`solver/inner_amp/pade_farend_w.py`, on #547's plants (`FarPlant`, `PLANTS`, `PAIRS`) and #547's noise (`pg.noisy`,
+`pg.noise_eps` in the measured mode), called unchanged.
+
+**Equations.** In u = 1/t, f(u) = Σ a_k u^k with a_k = k! σ_k, k ≤ 22. A member is a second-order inhomogeneous
+approximant of degrees (d₀, d₁, d₂) as in §2.1, with Q₂(0) = 1. Its equation at order n is
+
+```
+R_n(q) = Σ_j Σ_{i≤d_j} q_{j,i} c_j(n − i) = 0,   c_j(m) = (m+1)_j a_{m+j}  (0 for m < 0),   q_{2,0} = 1,
+```
+
+for n = lp + 1, …, 20, where (x)_j is the rising factorial. The orders n ≤ lp are the ones P absorbs, so these are
+#547's conditions with P eliminated. A member has nq = Σ(d_j + 1) − 1 unknowns and 20 − lp equations, and is used only
+if 20 − lp ≥ nq. With 20 − lp = nq the system is square and the solution is #547's exact one. The far end of a member is
+its farthest zero t = 1/u of Q₂ in the window below, with Im t > 0.
+
+**Weights.** The error of a_k is s_k = ε_k |a_k|, with ε_k the measured relative error of σ_k (`pg.noise_eps`:
+0 at k = 0, 3.3×10⁻²⁶ at k = 1, 1.4×10⁻¹² at k = 22, for the node of the series). The error of equation n is
+
+```
+V_n(q) = Σ_j Σ_{i≤d_j} |q_{j,i}|² ((n − i + 1)_j s_{n−i+j})²,
+```
+
+and the fit minimizes Σ_n |R_n(q)|² / V_n. V depends on q, so the fit is solved three times. The first solve uses the
+proxy V_n⁽⁰⁾ = ((n+1)₂ s_{n+2})², the error of the equation's highest coefficient a_{n+2}, which enters with q_{2,0} =
+1. The second and third use V_n at the previous solution. The count is fixed at three, so that the estimator is a
+deterministic function of (σ, ε). Each solve is a complex Householder QR (`mp.qr_solve`) at 100 digits.
+
+**Window.** #547's window 1.2 < |t| < 3 is absolute, and #547's scale1.03 control failed because it pushed zeros through
+the edge at 3. Here the window is (1.2, 3.0) ρ/ρ_ref, with ρ = (|a₁₂|/|a₆|)^(1/6) and ρ_ref = 1.2370. ρ is 1.23696 for
+the real series at ω/ω∞ = 1.00 (J 1250), 1.23870 at 0.99 and 1.23517 at 1.01, and the plants, fitted to σ₀–σ₁₂, match it
+to about 10⁻⁴. A scaling a_k → c^k a_k scales ρ by c, V_n by c^(2n+4) (a common factor of the Q₂(0) = 1 normalization
+aside) and every zero by c, so the estimator is equivariant under it exactly, up to rounding.
+
+**Estimate.** The componentwise median over the members that have an admissible zero, as in §2.1, with the median
+absolute deviation of the members as `spread`. No admissible member gives no estimate, which fails C1.
+
+**Ensembles.** The members differ from #547's in the degree of P, which is lowered so that the accurate low orders
+constrain Q instead of being absorbed by P, and in the degrees, which may be lower.
+
+| preset | (d₂, drop) | lp | equations | members |
+|---|---|---|---|---|
+| E0 | #547's `members(2)` | its own (top − 2, top) | square | 11, a regression only, not a candidate |
+| E1 | d₂ = 4, 5, 6; drop 0, 1; degrees (d₂ − drop, d₂ − drop, d₂) | 0, 2 | n = lp + 1…20 | 11 |
+| E2 | d₂ = 3, 4, 5; drop 0, 1 | 0, 2 | n = lp + 1…20 | 12 |
+
+E1 keeps (6,6,6) at lp = 0 only, which is square, and (5,5,6) at lp = 0 and 2, since 20 − lp must be at least nq.
+
+### 19.2 Protocol
+
+1. **Development.** The five development plants of #547 (D1–D5, §2.2) choose the preset. For E1 and E2 the score is the
+   largest over D1–D5 of max(error/0.02, noise/0.01), with the error and the noise as in 19.3 and the noise draws
+   547000 + i. The lower score is chosen, E1 on a tie. Nothing else is tuned. If both presets score above 1, the
+   protocol allows up to three amendment rounds, each adding presets that are written into this section, with the D1–D5
+   scores that prompted it, before they run. No other plant is judged during development.
+2. **Freeze.** The chosen preset, with the criteria below, is committed before the 30 validation plants are run. The
+   judged run is all 35 plants with the frozen preset, the development plants included, as in #547.
+3. **Controls**, then **the real series** (19.3).
+
+### 19.3 Frozen criteria
+
+C1–C3, B1 and the real range are #547's (§3), unchanged. Plants, pairs and noise are #547's: `PLANTS`, `PAIRS`, 10 draws
+of relative complex Gaussian noise at the measured per-order errors of the plant's node, seeds 547000 + i. The weights
+use the same ε_k and the |a_k| of the series being estimated, noisy or not.
+
+| check | criterion |
+|---|---|
+| C1 recovery | every plant: \|estimate − P1\| ≤ 0.02 |
+| C2 response | the 9 pairs of #547 (`PAIRS`): the estimates differ by more than 0.03 |
+| C3 noise | every plant: the largest shift of the estimate over the 10 draws is ≤ 0.01 |
+| C3′ fresh draws | the same on 10 other draws, seeds 668000 + i, ≤ 0.01 on every plant. It exists because the preset is chosen on the draws of C3 |
+| B1 baseline | the ratio law over k = 12–21 misses every plant with P1 = κ⋆ by more than 0.05 |
+| real range | the real estimate counts as calibrated only if its modulus lies in 1.62–1.90 |
+| scale1.03 | `--mutate=scale1.03` on the real series at ω/ω∞ = 1.00, J 1250: σ_k × 1.03^k, with ε unchanged (relative). The estimate must equal 1.03 times the unmutated one within 10⁻⁶ and move by more than 0.03 |
+| acceptance | the issue's: C1–C3 on all 35 plants and scale1.03 on the real series. C3′ is added to it. If C1–C3 hold and C3′ fails, both verdicts are reported, and the real number is quoted as not robust to fresh draws |
+| quote | only if the acceptance holds. The real far end at ω/ω∞ = 1.00 (J 1250), with each error bar named: the calibration (the largest plant error, an empirical spread over the 35 plants, not a bound), the noise (the largest shift over the 10 draws), the member spread (the MAD) and J (J 1250 against J 1500). The other two nodes are listed apart. If the acceptance fails, the real run is reported as a diagnostic and no far end is quoted |
+| B-regression | the ensemble E0 through this code gives the same zeros of Q₂ as `pade_farend.da_zeros` for each of its 11 members, on the plant D1 and on the real series at ω∞, within 10⁻³⁰ relative. `--mutate=e0_row` (one equation dropped from the E0 path) must fail it |
+
+The selftest (`python3 pade_farend_w.py selftest`) checks, each with a mutation that must fire:
+
+1. **S1 solver.** The weighted solution of three members of E1 against an independent solve of the normal equations by
+   `mp.lu_solve` at 250 digits, with the same V_n: the coefficients q agree within 10⁻³⁰ relative.
+   `--mutate=selftest_row` (one equation's weight × 1.01 in the normal-equations path) must fail it.
+2. **S2 gauge.** The errors ε multiplied by 10³ in the weights change no zero of any member of E1 on D1 beyond 10⁻³⁰
+   relative (a uniform error scale is not part of the weights). `--mutate=err_x1e3_tail` (× 10³ for k ≥ 12 only) must
+   move the estimate by more than 10⁻⁹.
+3. **S3 equivariance.** On D1's series and the real series at ω∞, with c = 1.03 and 1.6, the estimate of σ_k c^k equals
+   c times the estimate within 10⁻²⁰. `--mutate=abs_window` (the window not scaled by ρ) must fail it at c = 1.6.
+4. **S4 planted exactness.** A density in #547's semi-classical class, whose function has an exact low-degree DA
+   (selftest 1 of §3), through the E1 member (4,4,4) at lp = 0: the far end to 10⁻¹⁰. `--mutate=selftest_sigma18`
+   (σ₁₈ × 1.01) must make it fail.
+
+The mutations on the plants, each a run of all 35 plants, at the frozen preset:
+
+| mutation | what it does | it must |
+|---|---|---|
+| `--mutate=unweighted` | V_n = 1 for every equation, one solve | fail C1, C2 or C3. This is the fall back to #547's failures |
+| `--mutate=err_reversed` | the weights use ε_(23−k) for ε_k, k = 1…22. The noise is not changed | fail C1, C2 or C3 |
+| `--mutate=noise1000` | the noise draws at 1000 times the measured ε. The weights keep ε | fail C3 |
+
+A mutation that does not fail what it must is a finding, not a pass (exit 2), and its meaning is written here. On the
+real series, `--mutate=sigma7` (σ₇ × 1.01) is reported and not judged, as in §3.
+
+**Exits.** 0 all pass. 1 a check failed, or a mutation fired as it must. 2 a mutation did not fire. A verdict is not a
+failure. **Raw output** goes to `I668-rpi5/` of the raw-data repository, and `raw_out.require_raw` refuses another path.
+
+### 19.4 Disclosed before the freeze
+
+- #547's published results (§4), in the aggregate. The per-plant records of `I547-mac/plants.json` were not read.
+- The ε_k and ρ above, printed from `pg.noise_eps` and the real σ_k, and a check that `mp.qr_solve` solves a complex
+  overdetermined random system to its stationarity condition at 100 digits (10⁻¹⁰⁰).
+- A timing check of #547's plant D1 and its DA2 estimate, printing times only: 0.7 s for the plant and its σ_k, 1.1 s
+  for 11 members, 34 MB.
+- The equations' form, the three-solve count, the presets and the window were chosen from the structure of the problem
+  and from §4 and §18, not from any plant's error under this estimator.
+
+**Prior art.** Differential approximants are Guttmann and Joyce's and Hunter and Baker's (§3). Least-squares Padé
+approximants, which fit more equations than unknowns by the singular value decomposition to tolerate noisy coefficients,
+are P. Gonnet, S. Güttel and L. N. Trefethen, SIAM Rev. 55, 101–117 (2013), doi:10.1137/110853236 (the record was
+checked in the SIAM and Oxford listings, not the full text). The paper was not read, and nothing here says that its use
+in differential approximants, or the weighting by measured errors, is new. The weighting is the generalized least
+squares estimator, reweighted from the previous solution.
+
+### 19.5 Amendments before any plant was judged
+
+Made after the selftest first ran and before any plant was judged under this estimator (the timing check printed times
+only). None changes a criterion of 19.3 for the plants or the real series.
+
+- **The QR.** `mp.qr_solve` refuses a column whose squared norm is below the absolute eps, and it raised "numerically
+  singular" on S4's series, which is consistent to 50 digits. The script has its own Householder QR with the unitary
+  complex reflector, after scaling the columns to unit norm, a reparametrization that leaves the minimizer alone. S1
+  checks it against the normal equations. The ε of the weights are mpf, so that a uniform scale is exact in S2.
+- **S1 and S2 on a noisy series.** On the noise-free D1 the weights barely matter, since the plant is consistent to 60
+  digits and the mutation moved q by 10⁻⁵¹. They use D1 plus the measured noise, draw 547000. The members of S1 are
+  indices 0, 5 and 9 of E1, since index 10 is square and has no weights.
+- **S1 thresholds.** QR and normal equations agree to 10⁻⁸⁶–10⁻⁹⁰. The pass bound is 10⁻⁶⁰, and the mutation (one weight
+  × 1.01) must exceed it. It moves q by 1.1×10⁻²⁴, 6.5×10⁻²³ and 1.5×10⁻⁴⁶: a series that a degree-4 member fits to the
+  noise level is insensitive to the weights, which §19.6 reads against the plants.
+- **S3.** The estimate is a double, so the pass bound is 10⁻¹² and not 10⁻²⁰ (the deviations are 4.4×10⁻¹⁶). The
+  stress factor of `abs_window` is c = 1.9 and not 1.6, since a zero of modulus above 1.58 leaves the absolute window at
+  1.9 whatever the far end is.
+- **`e0_row`.** One right side × (1 + 10⁻⁶), not a dropped equation, which leaves a square system underdetermined.
+- **Timing.** 2.0 s for one estimate of 11 or 12 members, so a plant with its 21 estimates costs about 45 s and the
+  35 plants about 25 min.
+
+The selftest passes with all five of its mutations (`e0_row`, `selftest_row`, `err_x1e3_tail`, `abs_window`,
+`selftest_sigma18`) firing, at the script of the commit that holds this section.
+
+### 19.6 Development, round 1: both presets score above 1, and a χ² gate is added
+
+`develop` on D1–D5 (`I668-rpi5/development.log`, script at db8c9539, 2026-11-18 05:07 UTC). Error and noise as in 19.3,
+draws 547000 + i.
+
+| preset | D1 | D2 | D3 | D4 | D5 | score |
+|---|---|---|---|---|---|---|
+| E1, error / noise | 2.4×10⁻⁴ / 0.0031 | 0.0103 / 0.0254 | 0.0238 / 0.0062 | 0.0213 / 0.0166 | 0.0070 / 0.0195 | 2.54 |
+| E2, error / noise | 0.0018 / 0.0015 | 0.0665 / 0.0357 | 0.0249 / 0.0105 | 0.0314 / 0.0092 | 0.0067 / 0.0154 | 3.57 |
+
+Both presets score above 1, so the protocol of 19.2 allows an amendment round. E1 would be chosen, and it fails C1 on D3
+and D4 and C3 on D2, D4 and D5.
+
+**Read from D1–D5 before this round** (a throwaway per-member diagnostic, which the stage `table` of the script
+reproduces for E1 in `I668-rpi5/table_E1.log`, and the same through the E0 members, the square ensemble, in the
+diagnostic run). On the same plants and draws, the square E0 members, which are #547's DA2, give noise 0.0050, 0.256,
+0.0230 and 0.0056 on D1, D2, D4 and D5, so the weights cut the noise of D2 tenfold and of D4 by a quarter, and raise
+D5's from 0.0056 to 0.0195. The members of E1 split in two.
+
+- The members with 4–8 surplus equations (nu ≥ 4 at degrees up to 5) move by 0 to 10⁻⁴ over the draws and miss the far
+  end by 0.05–0.35. They are rigid, since the accurate low orders fix them, and biased.
+- The square and nearly square members, nu = 0 or 1, have the far end within 0.003–0.03 and move by up to 0.03 with some
+  members jumping by 1–3 to another zero.
+- Their weighted misfit separates the two. χ²/ν of the rigid members is 2×10² or more on every plant (up to 10¹⁴), and
+  of the members with nu = 1 to 3 at degree 5 or more it is 2.2 or less on D1–D5. These are noise-free plants, so their
+  χ² is far below ν when the plant is consistent, and a noisy series has χ² near ν.
+
+So the measured errors say which members to believe. **E3 and E4** are added, both gated.
+
+| preset | members | gate |
+|---|---|---|
+| E4 | E1's 11 members | counted only if ν ≥ 1 and χ²/ν ≤ 10 |
+| E3 | 17 members, degrees (d₀, d₁, d₂) with d₂ = 5, 6, 7, d₁ = d₂ − 2 … d₂, d₀ = d₁ − 1 or d₁, lp = 0, 1, 2, keeping those with ν = 2, 3 or 4 equations in surplus | the same |
+
+χ² = Σ_n |R_n|² / V_n at the member's last solve, with the V of that solve, and ν = equations − unknowns. A gated
+estimate is the median over the counted members with an admissible zero, and needs at least 3 of them, or there is no
+estimate and C1 fails. The threshold 10 was read off the D1–D5 table above, where the two groups are separated by two
+orders of magnitude, and is not a fit. The rest of 19.1 is unchanged, and the gate is scale invariant, since χ² is. The
+development protocol of 19.2 now runs on E3 and E4, with E1 and E2 kept in the selection (`develop ... E1,E2,E3,E4`),
+and the lowest score is chosen. The members of E3 and E4 are in the script's `members`.
+
+### 19.7 Development, round 2
+
+`develop ... E3,E4` (`I668-rpi5/development_r1.log`, script at 597c2c59, 05:13–05:19 UTC).
+
+| preset | D1 | D2 | D3 | D4 | D5 | score |
+|---|---|---|---|---|---|---|
+| E3, error / noise | 1.2×10⁻⁴ / 0.0035 | 0.0167 / 0.0459 | 0.0143 / 0.0108 | 0.0176 / 0.0069 | 0.0115 / 0.0074 | 4.59 |
+| E4, error / noise | 2.4×10⁻⁴ / 0.0047 | 0.0106 / 0.136 | 0.0192 / 0.0093 | 0.115 / 0.128 | 0.0091 / 0.0094 | 13.56 |
+
+Both are above 1, E3 on D2's noise (and D3's, 0.0108), E4 on D2 and D4. E3's family matters and not only the gate. The
+table of E3's members (`I668-rpi5/table_E3.log`, stage `table`) shows that the members with ν = 2 or 3 are the ones that
+move under the noise, by 0.06–2 on D2 and D3 (the farthest zero jumps to another zero), while those with ν = 4 move by
+0.0001–0.007 and miss the far end of D2 by 0.016–0.10. Three of the 17 members repeat another's solution exactly
+((3,4,6) at lp 1 and 2 give (4,4,5)'s, (4,5,7) at lp 0 gives (5,5,6)'s, whose extra coefficient the fit sets to 10⁻⁷ or
+less), and are kept.
+
+Two presets are added, both gated as in 19.6 (χ²/ν ≤ 10, ν ≥ 1, at least 3 counted members).
+
+| preset | members | the zero a member gives |
+|---|---|---|
+| E5 | E3's members with ν = 3 or 4 (11) | the farthest admissible zero |
+| E6 | E3's 17 members | the admissible zero (window, Im t > 0) nearest to t₀, the componentwise median of the farthest zeros of the counted members with ν ≥ 3; no estimate if fewer than 3 such members |
+
+E6's rule is scale equivariant, since t₀ and the window scale with the series. The protocol of 19.2 allows a third
+round, and this is the second. The development selects by the lowest score over E1–E6.
+
+**Seen before this freeze.** A duplicate check printed two members' χ² on the real series at ω∞ (not a plant): (4,4,5)
+and (3,4,6) at lp 1 have χ²/ν = 7×10⁵, and (5,5,6) and (4,5,7) at lp 0 have 88, both above the gate. The gate is not
+changed for it.
+
+### 19.8 Development, round 2 results, the choice of E6, and the freeze
+
+`develop ... E5,E6` (`I668-rpi5/development_r2.log`, script at 93e33c2f, 05:26–05:32 UTC). Error / noise on D1–D5, with
+the plants that miss C1 or C3 marked.
+
+| preset | D1 | D2 | D3 | D4 | D5 | plants failing | largest score |
+|---|---|---|---|---|---|---|---|
+| E1 | 0.0002 / 0.0031 | 0.0103 / 0.0254 | 0.0238 / 0.0062 | 0.0213 / 0.0166 | 0.0070 / 0.0195 | D2, D3, D4, D5 | 2.54 |
+| E2 | 0.0018 / 0.0015 | 0.0665 / 0.0357 | 0.0249 / 0.0105 | 0.0314 / 0.0092 | 0.0067 / 0.0154 | D2, D3, D4, D5 | 3.57 |
+| E3 | 0.0001 / 0.0035 | 0.0167 / 0.0459 | 0.0143 / 0.0108 | 0.0176 / 0.0069 | 0.0115 / 0.0074 | D2, D3 | 4.59 |
+| E4 | 0.0002 / 0.0047 | 0.0106 / 0.1356 | 0.0192 / 0.0093 | 0.1153 / 0.1277 | 0.0091 / 0.0094 | D2, D4 | 13.56 |
+| E5 | 0.0014 / 0.0030 | 0.0178 / 0.0561 | 0.0167 / 0.0078 | 0.0228 / 0.0016 | 0.0136 / 0.0099 | D2, D4 | 5.61 |
+| E6 | 0.0002 / 0.0033 | 0.0139 / 0.0382 | 0.0141 / 0.0079 | 0.0138 / 0.0016 | 0.0115 / 0.0074 | D2 | 3.82 |
+
+Every preset is above 1, so no preset meets the criterion of 19.2. The rule of 19.2, the lowest largest score, would
+choose E1, which misses C1 or C3 on four of the five plants, and E6 on one. **An amendment to the selection rule, made
+after seeing these scores and before any validation plant ran:** the preset is the one with the fewest development
+plants that miss C1 or C3, ties by the lowest largest score. That chooses **E6**. The rule is changed because the
+largest score is set by one plant, D2, whose noise is 0.025–0.14 in every preset.
+
+D2's noise is a shift that every draw makes, and not a scatter. For E6 each of the ten draws moves the estimate by
+0.022–0.038, the imaginary part up by about 0.02, and the same flexible members (ν = 2 and 3) move by 0.05–0.15 in every
+draw, while two rigid members, (4,4,5) and (3,4,6) at lp 1, have χ²/ν = 9.0 on the noise-free plant, below the gate, and
+10–15 with noise, above it. The noise-free plant is the reference of C1 and C3, as in §3, so what C3 measures for D2 is
+the difference between the estimator on an exact series and on a noisy one. Nothing was changed for it.
+
+**The frozen estimator** is E6: the 17 members of 19.7, the gate of 19.6, the scaled window of 19.1, three solves,
+median over the counted members' zeros nearest to t₀. The judged run is all 35 plants with it, and the real series after
+it. The criteria of 19.3 are as written, with one amendment to the mutation runs on the plants: **`unweighted`,
+`err_reversed` and `noise1000` run on the five development plants** and not on the 35, since a run of 35 takes about 55
+minutes and the 5 take 8, and a mutation that fires on D1–D5 fires. They are judged on C1 and C3 of those plants.
+`unweighted` computes no χ², so it has no gate. With `err_flat`, which replaces the measured profile by a constant
+relative error, a run on D1–D5 that is reported and not judged.
+
+### 19.9 Results: the 35 plants with the frozen estimator
+
+`plants I668-rpi5/` with the code at 43481472 (preset E6, nothing changed since the freeze of 19.8), 05:33–06:24 UTC,
+`I668-rpi5/plants.log` and `plants.json`, about 88 s per plant. The criteria are those of 19.3. **The acceptance is not
+met:** C1 and C3 fail, on the same family.
+
+| criterion | result | verdict |
+|---|---|---|
+| C1, every plant within 0.02 | 29 of 35 pass; 6 fail, all arcjump: R1.80 0.045, R1.85 0.042, R−0.05 0.023, R+0.05 0.043, R1.75 0.053, R1.9 0.041 | **FAIL** |
+| C2, the 9 pairs differ by more than 0.03 | all 9, smallest 0.046 | pass |
+| C3, noise ≤ 0.01 over 10 draws | 29 of 35 pass; 6 fail, all arcjump: D2 0.038, wf0.99 0.033, wf1.01 0.069, R−0.05 0.026, R+0.05 0.040, R1.9 inf | **FAIL** |
+| C3′, the same on fresh draws (668000+i) | the same 6 fail, largest 0.077 | **FAIL** |
+| B1, the ratio law misses the κ⋆ plants by more than 0.05 | all 9 | holds |
+
+By family (the largest error and noise over each family):
+
+| family | plants | C1 | C3 | largest error | largest noise |
+|---|---|---|---|---|---|
+| chord2 | 16 | 16 | 16 | 0.0149 | 0.0079 |
+| arc | 8 | 8 | 8 | 0.0147 | 0.0076 |
+| arcmid | 1 | 1 | 1 | 0.0139 | 0.0051 |
+| arcsteps | 1 | 1 | 1 | 0.0101 | 0.0074 |
+| arcjump | 9 | 3 | 3 | 0.0531 | inf |
+
+No arcjump plant passes both: D2, wf0.99 and wf1.01 pass C1 and fail C3, R1.80, R1.85 and R1.75 fail C1 and pass C3, and
+R−0.05, R+0.05 and R1.9 fail both. Against #547's DA2 (§3), C1 fails on 6 plants and not 7, and C3 on 6 and not 24. The
+29 plants that pass have noise at most 0.0079, where #547's reached 0.36 on the arcjump plants. **The weights and the
+gate remove the noise on every plant of the four smooth-density families, and not on the jump.**
+
+The arcjump failures are of two kinds. At R1.75, R1.80, R1.85 and R1.9 the error is 0.041–0.053 and the estimate's
+modulus is 0.033–0.042 below the plant's, with a noise of 0.006–0.009 (R1.9 aside), so it is a bias, and 9–13 of the 17
+members are counted. At D2, wf0.99, wf1.01 and R−0.05 the error is 0.013–0.023 and the noise 0.026–0.069, with 14–16
+members counted, as D2's was in 19.8. R+0.05 has both, an error of 0.043 and a noise of 0.040. For R1.9 a noise draw
+left fewer than 3 counted members, so its noise is `inf` by the rule of 19.3 and that estimate does not exist.
+
+**Not run.** The controls (`--mutate=unweighted`, `err_reversed`, `noise1000`, `err_flat` on D1–D5), the real series and
+the scale1.03 equivariance control were not run: the coordinator reassigned the runner on 2026-11-18, with C1 and C3
+failed on the validation plants. So whether the weights are what removes the noise (the controls of 19.3) is **not
+tested** here, and the real series has no result, estimate or spread, and none is quoted. The selftest of 19.3 (S1–S4
+and the B-regression) did run and pass before the plants, with its five mutations firing.
+
+**For the coordinator.** (1) The selection rule was amended after the development scores (19.8). The original rule would
+have chosen E1, which misses C1 or C3 on four of five development plants, so the amendment did not make E6 pass the
+validation. (2) On the arcjump plants E6 fails in the same place #547's DA2 did, so the error-weighting alone does not
+meet #547's criteria for a jump in the Borel density. (3) The 26 non-jump plants pass at 0.015 and 0.008, which is a
+pass of C1 and C3 on those families only, and the acceptance asks for all 35.
