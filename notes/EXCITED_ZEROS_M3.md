@@ -10,12 +10,13 @@ Drafted 2026-11-20 by the Mac's xfchecks session for the coordinator. Raw data a
 
 **M ≥ 5 test of three excited zeros (#1021).** The adaptive count found −1 zeros of the M = 3 multiplier in box 7, at
 (A, ω/ω∞) = (3.245479, 0.345852), located at ξ₁ = 0.17, and in box 16, at (3.553347, 0.413172), located at ξ₁ = 0.18,
-and a +1 zero in boxes 11-15, at (3.526471, 0.211495), located at ξ₁ = 0.18. A zero
-counts as converging when it survives at M = 5 and M = 7 under #1027's rule: |F₇/F₅| ≤ 0.2 at the M = 5 zero, with an M
-5 → 7 shift smaller than the M 3 → 5 shift. The route is an outer (A, ω) Newton over fixed-(A, ω) hierarchical solves
-(`walk1026b.py` at M = 5, `walk1027b.py` at M = 7, `hier_nb.py` at fc7dee4d). The criteria were fixed on #1048 before
-the runs. Of ξ₁ = 0.15–0.25, only at 0.15 do both of the known zero's controls converge, so the box walks run at 0.15.
-Each run's result counts only if both controls pass in that run.
+and a +1 zero in boxes 11-15, at (3.526471, 0.211495), located at ξ₁ = 0.18. A zero counts as converging when it
+survives at M = 5 and M = 7 under #1027's rule: |F₇/F₅| ≤ 0.2 at the M = 5 zero, with an M 5 → 7 shift smaller than the
+M 3 → 5 shift. The route is an outer (A, ω) Newton over fixed-(A, ω) hierarchical solves (`walk1026b.py` at M = 5 and
+`walk1027b.py` at M = 7, which are in raw `I1021-mac/z7_m7/`, and `hier_nb.py` at 005b99f3, blob 30a15592; main's later
+version adds `--h5`, `--h7` and `--h9` with the defaults unchanged). The criteria were fixed on #1048 before the runs.
+Of ξ₁ = 0.15–0.25, only at 0.15 do both of the known zero's controls converge, so the box walks run at 0.15. Each run's
+result counts only if both controls pass in that run.
 
 - **Controls.** Both pass in all five counted runs. #1026's M = 5 walk ends +2.16×10⁻⁶ and +1.38×10⁻⁶ from the stored
   zero in A and ω/ω∞. #1027's M = 7 walk ends −1.43×10⁻⁶ and +6.06×10⁻⁷ from its zero, with |F₇/F₅| = 0.0573 (stored
