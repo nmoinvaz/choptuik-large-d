@@ -19,7 +19,8 @@ at the last solution fails at Im D = 0.25 and 0.125 (march_N48_plain.jsonl), so 
 Each point is one line of the jsonl: D, Delta, the formula's Delta_f (mpmath, 25 digits), the difference, the Newton
 history, the status. The solved states are saved as npz beside it.
 
-usage: python3 march_imD.py STATE.npz OUTDIR [--shifted 0|1] [--which im,re5,re20] [--tol 1e-7] [--maxit 12]
+usage: python3 march_imD.py STATE.npz OUTDIR [--shifted 0|1] [--which im,re5,re20] [--tol 1e-7] [--maxit 12] [--adaptive 1]
+                           [--grow_its 3] [--start_state march_*.npz] [--tag T]
 """
 import argparse, json, os, sys, time
 import numpy as np
@@ -136,7 +137,7 @@ class Marcher:
             self.record(Dn, zz, hh, st, ok, time.time() - t, kind)
             if ok:
                 pts = pts + [(Dn, zz)]
-                if len(hh) - 1 <= 3:
+                if len(hh) - 1 <= self.a.grow_its:
                     h = min(h * 1.5, self.hmax)
             else:
                 h /= 2
@@ -164,6 +165,8 @@ def main():
     ap.add_argument("--N", type=int, default=None, help="resample the state to this N first")
     ap.add_argument("--tag", default=None)
     ap.add_argument("--adaptive", type=int, default=0)
+    ap.add_argument("--grow_its", type=int, default=3, help="the sub-step grows after a solve of at most this many iterations")
+    ap.add_argument("--start_state", default=None, help="a march_*.npz at (RE, 1) to start the Re marches from")
     ap.add_argument("--h_im", type=float, default=0.25, help="first sub-step in Im D")
     ap.add_argument("--h_re", type=float, default=1.0, help="first sub-step in Re D")
     a = ap.parse_args()
@@ -192,6 +195,9 @@ def main():
             M.save(*pts[-1])
             if y == 1.0:
                 at_im1 = pts[-1]
+    if a.start_state:
+        m = np.load(a.start_state)
+        at_im1 = (complex(float(m["D_re"]), float(m["D_im"])), m["z"].astype(complex))
     if at_im1 is None and ("re5" in which or "re20" in which):
         raise SystemExit("the Re marches start from (RE, 1): run the Im march first or give --which im,...")
     for name, target in (("re5", 5.0), ("re20", 20.0)):
