@@ -25,6 +25,7 @@ args = dict(a.lstrip("-").split("=", 1) for a in sys.argv[1:] if a.startswith("-
 folders = [a for a in sys.argv[1:] if not a.startswith("--")]
 sys.argv = [sys.argv[0], "sing"]
 import ladder_fit as LF  # noqa: E402
+import dd_parts  # noqa: E402
 
 mp.mp.dps = 60
 pts = []
@@ -35,7 +36,7 @@ KEEP = {("qd", "kernel"), ("dd", "check"), ("chain_fit", "fits d10"), ("chain_fi
 for r in csv.DictReader(open(args.get("csv", os.path.join(HERE, "data", "delta_all.csv")))):
     if (r["kind"], r["err_kind"]) not in KEEP:
         continue
-    v = mp.fsum(mp.mpf(r["Delta_q%d" % i]) for i in range(4) if r["Delta_q%d" % i])
+    v = mp.fsum(dd_parts.part(r["Delta_q%d" % i]) for i in range(4) if r["Delta_q%d" % i])
     pts.append(dict(D=r["D"], kind=r["kind"], Delta=mp.nstr(v, 40), sigma=float(r["err"]), src=r["source"]))
 pts.sort(key=lambda p: float(p["D"]))
 json.dump(dict(folders=folders, points=pts), open(args["out"], "w"), indent=0)
