@@ -155,7 +155,7 @@ def polish(Mr, Mc, ev, c, r, nopolish_complex=False):
             lam, it, h = e, 0, []
         else:
             lam, it, h = ruhe(Mr, float(e.real), real=True) if real else ruhe(Mc, complex(e))
-        conv = (h[-1] < 1e-9 * max(1.0, abs(lam))) if h else None   # None: not polished
+        conv = bool(h[-1] < 1e-9 * max(1.0, abs(lam))) if h else None   # None: not polished; numpy's False is not False
         rec = dict(beyn=[float(e.real), float(e.imag)], lam=[float(np.real(lam)), float(np.imag(lam))], its=it,
                    last_mu=h[-1] if h else None, moved=float(abs(lam - e)), polished=bool(h), converged=conv,
                    inside=bool(abs(lam - c) < r))
