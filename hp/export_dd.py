@@ -35,9 +35,10 @@ residual |F|, the largest |dDelta/dF| (how far a residual error moves Delta), th
                         empty where no published value is known at this D
   dDelta_exact          T48-up70 rows only: the linearised Delta correction as dDelta_est, but from the residual with
                         the horizon block in quad-double, which removes the horizon rows' rounding that |dDelta/dF|
-                        (up to 1e15 there) amplifies; the dot product in double-double (qdh_delta_check.py version 3 on
-                        branch wip/qd-horizon, run on the Mac as T60b: data/large_d/qdh_delta_check3_mac.jsonl, every
-                        |dDelta_exact| <= Delta_err, its control passing); empty elsewhere
+                        (up to 1e15 there) amplifies; the dot product in double-double (qdh_delta_check.py version 3 at
+                        the tag archive/claude-qd-mac-on-main, run on the Mac as T60b:
+                        data/large_d/qdh_delta_check3_mac.jsonl, every |dDelta_exact| <= Delta_err, its control
+                        passing); empty elsewhere
 A D that appears in several runs (to 1e-6) keeps the last run's value, as the fits do.
 
 Above the scans' last point (61.026449) come T48's points: the cloud pilot (data/large_d/pilot_cloud/pilotB.jsonl,
