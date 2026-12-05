@@ -406,8 +406,17 @@ def selftest():
     next(e for e in reg2 if e["err_kind"] == "weak pivot")["class"] = "bound"
     c2 = columns({"fits d6": 3e-11, "weak pivot": 2e-10}, "max", reg2)
     caught = c2["err_bound"] == 2e-10 and any(b.startswith("C2") for b in check(read(TABLE), reg2))
-    print(f"verify: columns {'ok' if ok else 'DIFFERS'}; planted bound label {'caught' if caught else 'MISSED'}")
-    return 0 if ok and caught else 1
+    # export_delta_all.py appends " one-sided" to the largest term of a chain_fit row when some comparison fits do not reach its D: every
+    # spelling it can write is registered, and a pattern without the suffix would leave one out
+    spell = [n + sfx for n in ("runs", "projector", "projector first order", "fits d6", "fits d10", "fits d6 interp", "fits d10 interp")
+             for sfx in ("", " one-sided")]
+    spelled = all(len(match(reg, k)) == 1 for k in spell)
+    reg3 = [dict(e) for e in reg]
+    next(e for e in reg3 if e["err_kind"] == "runs")["pattern"] = "runs"
+    gap = not match(reg3, "runs one-sided")
+    print(f"verify: columns {'ok' if ok else 'DIFFERS'}; planted bound label {'caught' if caught else 'MISSED'}; "
+          f"one-sided spellings {'registered' if spelled else 'MISSING'}, a pattern without the suffix {'misses one' if gap else 'ACCEPTS IT'}")
+    return 0 if ok and caught and spelled and gap else 1
 
 
 def tally(rows, registry):
