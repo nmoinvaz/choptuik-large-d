@@ -77,13 +77,27 @@ def check_blob():
         raise SystemExit(f"{CSV} is blob {h}, not the pinned {PINNED_BLOB}")
 
 
+class DRow(float):
+    """a row's D as float64 for ordering, with the decimal string the solve ran at in .s"""
+
+    def __new__(cls, s):
+        x = super().__new__(cls, s)
+        x.s = s
+        return x
+
+
+def exact(d):
+    """the abscissa as an arb: the exact decimal of a CSV row, else the float64"""
+    return arb(d.s).mid() if isinstance(d, DRow) else arb(d)
+
+
 def load_set(name):
     """(D, Delta strings, sigma) of the set, sorted by D"""
     rows = []
     for r in csv.DictReader(open(CSV)):
         if r["kind"] not in SETKINDS[name]:
             continue
-        D = float(r["D"])
+        D = DRow(r["D"])
         if name == "B" and r["kind"] == "dd" and D < 30:
             continue
         rows.append((D, r["Delta"], float(r["err"])))
@@ -120,8 +134,8 @@ class Level:
         self.D, self.sig = D, sig
         self.kmax = min(kmax, self.n - 5)
         self.sig_arb = [arb(s) for s in sig]
-        eps = [1 / (arb(d) - 2) for d in D]
-        lo, hi = 1 / (arb(max(D)) - 2), 1 / (arb(min(D)) - 2)
+        eps = [1 / (exact(d) - 2) for d in D]
+        lo, hi = 1 / (exact(max(D)) - 2), 1 / (exact(min(D)) - 2)
         self.eps_range = (float(lo), float(hi))
         al, be = 2 / (hi - lo), -(hi + lo) / (hi - lo)
         W = []
@@ -338,7 +352,7 @@ class SetData:
         self.D, self.strs, self.sig = load_set(name)
         self.starts = [next(i for i, d in enumerate(self.D) if d >= m) for m in LEVELS[name]]
         self.levels = [Level(self.D[s:], self.sig[s:]) for s in self.starts]
-        self.eps = [1 / (arb(d) - 2) for d in self.D]
+        self.eps = [1 / (exact(d) - 2) for d in self.D]
         self.cache = {}
 
     def plant(self, name):
