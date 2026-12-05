@@ -79,12 +79,16 @@ jobs:
         run: |
           cd solver/proof
           python float64_audit.py --selftest
-          for m in ufunc math poly fft linalg scipy_linalg fit blas reduce tol rewrite stage; do
+          for m in ufunc math poly fft linalg scipy_linalg fit blas reduce tol rewrite stage anchor; do
             if python float64_audit.py --selftest --mutate=$m > "$RUNNER_TEMP/fa_$m.txt" 2>&1; then echo "float64_audit --mutate=$m did not fail"; exit 1; fi
           done
           python float64_audit_table.py --selftest
           python float64_audit_stages.py --selftest
-          for m in margin exclude notrun transcription resolved stages; do
+          python float64_audit_anchors.py --selftest
+          for m in resolve guard stale; do
+            if python float64_audit_anchors.py --selftest --mutate=$m > "$RUNNER_TEMP/faa_$m.txt" 2>&1; then echo "float64_audit_anchors --mutate=$m did not fail"; exit 1; fi
+          done
+          for m in margin exclude notrun transcription resolved stages anchors; do
             if python float64_audit_table.py --selftest --mutate=$m > "$RUNNER_TEMP/fat_$m.txt" 2>&1; then echo "float64_audit_table --mutate=$m did not fail"; exit 1; fi
           done
         env:
