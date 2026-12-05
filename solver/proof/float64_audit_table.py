@@ -89,10 +89,10 @@ if MUTATE == "pool":
     EXCLUDE = {c: v for c, v in EXCLUDE.items() if not c.startswith("lam_fold")}
 RESOLVED = {"lam_fold": "#1181 (main 870dd2e0): the quoted fits are la.lstsq in double-double at the optimum, and the float64 search moves no "
                         "quoted digit in 10 variants (all 34 rows of this check and lam_fold_planted hold). The search scales its columns by powers of "
-                        "two (I1185b-dh370): the real run's worst call has err 1.9e-9 at cond 3.1e8, and the rows hold by a margin of 36 or more",
+                        "two (I1185b-dh370): the real run's worst call has err 1.9e-9 at cond 2.3e8, and the rows hold by a margin of 36 or more",
             "lam_fold_planted": "#1181: the planted run's worst call, err 6.1e-5 at cond 2.2e13, is a Nelder-Mead trial point of the search "
                                 "(judge>form>nm>lin), which ranks values of the nonlinear parameters and moves no quoted digit; the run's final fits have err "
-                                "2.3e-9 at cond 3e8. The 2 rows read this run alone and hold by a margin of 589 or more; lam_fold leaves this run out of "
+                                "up to 2.3e-9 at cond up to 3.1e8. The 2 rows read this run alone and hold by a margin of 589 or more; lam_fold leaves this run out of "
                                 "its path and this check leaves out the real run"}
 if MUTATE == "resolved":
     RESOLVED = {}
