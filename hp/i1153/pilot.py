@@ -2,7 +2,7 @@
 """#1153 pilot step P1 (notes/LOW_D_CONTINUE.md section 4): Newton in the tilted chart on the valley's segment.
 
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
-                     [--floor_ratio 0.1] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
+                     [--floor_ratio 0.1] [--floor_cut 10] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
                      [--D D --Delta0 X [--prev STATE2.npz [--prev2 STATE3.npz]]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
@@ -22,7 +22,9 @@ When the solve converges, the converged state's own plan is made and its tilted 
 A fresh run whose start has |F| not below --start_max ends before any Newton call (reason start).
 
 Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
-(the residual floor); the jump's rule when --min_cut or --gate_calls is set (reason cut: a call cut |F| by less than --min_cut;
+(the residual floor); a call that cut |F| by less than --floor_cut (default 10, 0 turns it off) while |F| is not below --accept
+(reason floor_cut: not converged; the log gives the bound reached, and a resumed run applies it to the last recorded call;
+floor_cut_check.py); the jump's rule when --min_cut or --gate_calls is set (reason cut: a call cut |F| by less than --min_cut;
 reason gate: |F| not below --gate_F after --gate_calls calls; gate_check.py); --stall accepted steps that did not bring |F| below
 --stall_factor of its value before them;
 two steps in a row with line-search factors <= --stop_lam; --it_max steps. Before every Newton call, |F| < --tol ends the
@@ -139,6 +141,22 @@ def profile(s, zh, zl, segs, b, M, h, hp_, chart=True, mutate=""):
 def at_floor(F_prev, F_now, accept, ratio):
     """the residual floor: |F| below accept and the last step cut it by less than 1/ratio"""
     return bool(F_now < accept and F_now > ratio * F_prev)
+
+
+def cut_factor(F_prev, F_now):
+    """how many times a call cut |F|: infinite for 0, nan for a non-finite |F|"""
+    return F_prev / F_now if F_now > 0 else (float("inf") if F_now == 0 else float("nan"))
+
+
+def floor_cut(F_prev, F_now, cut):
+    """the floor of a Newton run: the last call cut |F| by less than `cut` (0 turns it off); a non-finite |F| fires"""
+    return bool(cut and not F_prev >= cut * F_now)
+
+
+def floor_stop(Fs, accept, cut):
+    """the stop after a step: |F| is not below accept (the floor rule above covers that) and the last call cut it by less than
+    `cut`"""
+    return len(Fs) >= 2 and not Fs[-1] < accept and floor_cut(Fs[-2], Fs[-1], cut)
 
 
 def gated(Fs, calls, F_gate, min_cut):
@@ -367,6 +385,12 @@ def solve(a):
             f"end rel {r['end_rel']:.2e} ({time.time() - t1:.0f} s)")
         return r
 
+    def log_floor_cut():
+        dD = rows[-1].get("dDelta")
+        log(f"|F| {Fs[-2]:.2e} -> {Fs[-1]:.2e}: the call cut max|F| by {cut_factor(Fs[-2], Fs[-1]):.3g}, less than "
+            f"{a.floor_cut:g}: the floor, bound reached max|F| {Fs[-1]:.2e}, Delta {rows[-1]['Delta_str']}"
+            + ("" if dD is None else f", last step dDelta {dD:+.2e}"))
+
     if not rows:
         r0 = row(0)
         rows.append(r0)
@@ -378,6 +402,9 @@ def solve(a):
     elif res is None and a.start_max and not Fs[0] < a.start_max:
         reason = "start"
         log(f"the start's |F| {Fs[0]:.2e} is not below {a.start_max:g}: no Newton call")
+    elif res is not None and floor_stop(Fs, a.accept, a.floor_cut):
+        reason = "floor_cut"
+        log_floor_cut()
     lams = []
     hist = []
     calls = 0
@@ -418,6 +445,9 @@ def solve(a):
             reason = "floor"
             log(f"|F| {Fs[-2]:.1e} -> {Fs[-1]:.1e}: below {a.accept:g} and cut by less than {1 / a.floor_ratio:g}: the "
                 "residual floor")
+        elif floor_stop(Fs, a.accept, a.floor_cut):
+            reason = "floor_cut"
+            log_floor_cut()
         elif not Fs[-1] < a.tol and (why := gated(Fs, a.gate_calls, a.gate_F, a.min_cut)):
             reason = why
             log(f"|F| {Fs[-2]:.1e} -> {Fs[-1]:.1e} at call {len(Fs) - 1}: the jump's stop rule ({why}; min cut {a.min_cut:g}, "
@@ -444,8 +474,8 @@ def solve(a):
                gap_min=min((r["gap_min"] for r in rows if r["gap_min"] is not None), default=None),
                mean_min=min((r["mean_min"] for r in rows if r["mean_min"] is not None), default=None),
                end_rel=last["end_rel"], F_start=Fs[0], Delta_start=rows[0]["Delta_str"], accept=a.accept,
-               floor_ratio=a.floor_ratio, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt, kc=ch.kc, ks=ch.ks,
-               threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
+               floor_ratio=a.floor_ratio, floor_cut=a.floor_cut, tol=a.tol, tol_step=a.tol_step, hmax=a.hmax, kt=ch.kt,
+               kc=ch.kc, ks=ch.ks, threads=a.threads, wall_s=round(time.time() - t0, 1), peak_rss_mb=lowD_dd.peak_rss_mb(), rev=git_rev(),
                rows=len(rows), Delta0=a.Delta0, prev=os.path.basename(a.prev) if a.prev else None,
                prev2=os.path.basename(a.prev2) if a.prev2 else None, quad=meta.get("quad"),
                secant_r=meta.get("secant", {}).get("r"), own_plan_steps=own, newton_calls=calls, replan=a.replan,
@@ -565,6 +595,8 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-28)
     ap.add_argument("--accept", type=float, default=1e-20)
     ap.add_argument("--floor_ratio", type=float, default=0.1)
+    ap.add_argument("--floor_cut", type=float, default=10, help="stop when a call cuts |F| by less than this factor, not "
+                    "converged (reason floor_cut; 0: off)")
     ap.add_argument("--stall", type=int, default=3)
     ap.add_argument("--stall_factor", type=float, default=0.5)
     ap.add_argument("--stop_lam", type=float, default=0.125)
