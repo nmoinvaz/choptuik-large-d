@@ -783,6 +783,25 @@ def f64_dinf_exact():
 
 
 @check
+def series_input_kinds(drop=None):
+    """notes/LARGE_D_WALL.md "Track C" (#1178 E1): track C is fitted on delta_all.csv's dd, qd and chain_fit rows, and each of the three
+    kinds is in the input track_c.load_real returns. The qd rows fell out of it for two weeks when their err_kind changed, because the
+    selection tested a string; dd_parts.in_series tests the row's kind. drop=<kind> removes that kind from the table first: --selftest
+    reruns this check with the qd rows removed (MUTATIONS) and demands that it fail"""
+    import csv
+    from collections import Counter
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import track_c
+    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))) if r["kind"] != drop]
+    try:
+        n = Counter(v[2] for v in track_c.load_real(rows).values())
+    except ValueError:                                   # dd_fits_mp.clean has nothing to clean without dd rows: no input at all
+        n = Counter()
+    t = [("notes/LARGE_D_WALL.md", "delta_all.csv's dd, qd and chain_fit rows up to D 245.64")]
+    return [(f"the series input has {k} rows", float(n[k] > 0), 1, 0.1, t) for k in ("dd", "qd", "chain_fit")]
+
+
+@check
 def dd_unconverged():
     """notes/ERR_SCATTER.md "The unconverged rule" (#1178 M4): the continuation rows of hp/data/delta_dd.csv whose own dDelta_est exceeded
     the checks' size carry the size plus |dDelta_est| (err_kind "unconverged", hp/err_rules.py); after it no row's |dDelta_est| is above its err"""
@@ -4016,7 +4035,10 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("rt_delta_d4", "Reiterer-Trubowitz's 2K + 1e-20", lambda: rt_delta_d4(shift_2K="1e-20")),
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),
-             ("m5_plan_schur", "the old quote 5.45, 0.248 expected in proof/A_M.md", lambda: m5_plan_schur(quote=(5.45, 0.248)))]
+             ("m5_plan_schur", "the old quote 5.45, 0.248 expected in proof/A_M.md", lambda: m5_plan_schur(quote=(5.45, 0.248))),
+             ("series_input_kinds", "the qd rows removed from the table", lambda: series_input_kinds(drop="qd")),
+             ("series_input_kinds", "the dd rows removed from the table", lambda: series_input_kinds(drop="dd")),
+             ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit"))]
 
 
 @check
