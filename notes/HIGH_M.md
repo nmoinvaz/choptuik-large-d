@@ -776,13 +776,31 @@ D = 3.15 state resampled from M = 256 (N = 29185, 1452 Taylor steps, kc 100, ks 
 cloud file, 22 of 22, control fires) passed; the cloud ref file itself matches there only at M = 48, 64 and 80.
 Those start from their own stored states, and every plan is computed. The other M start from a state resampled by
 numpy (`resample_z`), whose bits differ between platforms, and the plan follows the state: at M = 32 the resampled
-input differs in 827 of 1793 entries and 148 of 175 plan points differ (#1169, `I1169-dh170/libm`). This paragraph
-first blamed libm's `pow` in `plan_path`. No `pow` result differed in about 428 calls on three platforms, which bounds
-a difference per call at 0.7% (95%) but does not rule it out.
+input differs in 827 of 1793 entries and 148 of 175 plan points differ (#1169, `I1169-dh170/libm`). The cause is the
+resampled input, not libm: no `pow` result of `plan_path` differed in about 428 calls on three platforms, which
+bounds a difference per call at 0.7% (95%).
 Since #1179 `resample_z` evaluates the resampling in exact integer arithmetic and rounds each entry once, so the
 resampled states and their plans are the same on every platform: `ref` at M = 8 to 128 against
 `I1169-dh170/resample/ref_resample_exact.json` is 192 of 192 bit-identical on x86 Linux, ARM macOS and Windows, and
 `--resample=numpy`, the control, differs in 120 of 192 (`I1169-mm5/resample`, `I1169-win2/side`).
+
+Since #1169 `plan_path` forms the step's roots, (tol/e₁)^(1/(kt−1)) and (tol/e₂)^(1/kt), by multidouble 6.9.0's
+`DD::powr` (the exact rational power in double-double, rounded once to f64), and no f64 libm call is left in the
+planner. libm's `pow(x, fl(1/k))` is not that root: k·fl(1/k) − 1 is −3.1×10⁻¹⁷ (k = 35) and −5.6×10⁻¹⁷ (k = 36), so
+it is the correctly rounded power of a slightly different exponent. At M = 48, segment 5, first step (e₁ =
+6.782172672253357×10³⁸, tol = 10⁻³⁰) the exact root is 0.0107991472170611982… (mpmath, 40 digits), `powr`'s value is
+0.47 ulp below it and libm's 0.53 ulp above; over 150 dithers of e₁ libm is more than 0.5 ulp from the root in 129,
+at most 1.38 ulps (`I1169-dh370/plans/dither_fit_M48s5.log`). The new plan has the shape of the old one (12 segments)
+and moves 1, 30, 75, 5, 6, 16, 116 and 9 of its 87, 113, 175, 68, 84, 98, 358 and 373 points at M = 8, 16, 32, 48, 64,
+80, 96 and 128, by up to 5 ulps of the point at M = 8, 16, 32, 96 and 128 and up to 4.3×10⁸, 6.1×10⁶ and 1.7×10¹¹ ulps at
+M = 48, 64 and 80, where a 1-ulp difference of a point grows within its segment to 10⁻⁸ to 5×10⁻⁶ in x
+(`I1169-dh370/plans/plan_moved.json`, `results_1169.md`). So `ref` against `ref_resample_exact.json` fails in 122 of
+192 outputs (the `segs` hash at every M; the series and `newton_piv` hashes stay identical), and against
+`T81/ref_main.json` at M = 48, 64 and 80 in 48 of 72 (`I1169-dh370/checks/bits_ref.log`, `bits_ref_T81_main.log`).
+`scaled`, `lu` and `jets` stay bit-identical to their stored files (22, 31 and 28 outputs; `scaled` reads the stored
+plan and the other two the stored plans and inputs), each with its control firing. The reference of the new plan is
+`I1169-dh370/ref_md690/ref_md690.json` (192 hashes, made by x86 Linux and equal to a second run, 192 of 192; its
+reproduction on other platforms is recorded in #1169).
 
 ### 9.6 Handover: the pilot continues on the local machine (T45)
 
@@ -821,8 +839,9 @@ at 72 of 168, differing only at M = 8, 16, 96 and 128, which start from a state 
 between the two Windows machines. The scaled series at M = 192 and 256 against the Mac's T81/scaled_main.json: 22 of
 22 bit-identical, the control fires (`scaled_vs_mac.log`). M = 128 of the `ref` table took
 346 s on win2 against 1573 s on win's laptop (`ref_save.log`, T45's `ref_new.log`). So a build on a new machine
-is checked against the stored reference files at M = 48, 64, 80 (at every M against the exact-resample file since
-#1179, 9.5) and the scaled M = 192, 256, with no reference build on that machine.
+was checked against the stored reference files at M = 48, 64, 80 and the scaled M = 192, 256, with no reference build
+on that machine. Since #1169 those two ref files hold the plans of libm's `pow` and no longer compare (9.5); a new
+machine compares at every M against `I1169-dh370/ref_md690/ref_md690.json`.
 At M = 320 (the D = 3.7 state resampled from M = 80, N = 17921, a coarse plan of 825 Taylor steps;
 `profile_M320.jsonl`, `profile_M320_t4.log`, `profile_M320_t8.log`): the Jacobian build takes 382 s at 4 threads and
 218 s at 8, the tau derivative about 45% of it, the block factorization 0.5 s with a 418 MB LU. Scaled to T82's
