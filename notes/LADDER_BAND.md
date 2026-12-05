@@ -9,7 +9,7 @@ does not have: [findings F458](../findings.csv), `I1177-win2`). Five of those D 
 
 `hp/i1087/predict.py` runs the rule of `hp/ladder_fit.py` on the 22 ladder records of `I1098-mac-a/ladder_records` (the full solves D 250 to 20000), evaluates its 12 candidates (a variable 1/D, 1/(D−1) or 1/(D−2), a D_min level and a degree K, each analytic in 1/n) at the target D,
 takes the central one as the value, h the half range of the candidates, s the central fit's propagated data error, and E = F_t max(h, s) with F_t the largest |error| / max(h, s) of its planted truths (T1 to T3 analytic in 1/n, seeds 1 to 40), floored at 1.
-`hp/i1087/ladder_band.py` writes `hp/data/ladder_fit_band.csv` from its output (143 targets in one run: the 133 rows and 10 checks, F_t 1.00 at every one, the rows' E from 7.1×10⁻²⁰ at D 259.899 to 1.36×10⁻¹⁹ at D 253.210, and 1.38×10⁻¹⁹ at D 253.068, a check); the exporter
+`hp/i1087/ladder_band.py` writes `hp/data/ladder_fit_band.csv` from its output (143 targets in one run: the 133 rows and 10 checks, F_t 1.00 at every one, the rows' E from 7.1×10⁻²⁰ at D 259.899 to 1.36×10⁻¹⁹ at D 253.210, and 1.38×10⁻¹⁹ at D 253.068, a check; the series and held-bias rows below come from four more runs, `--shift_record` naming the record the shift control moves); the exporter
 reads that file. The run's coverage check (T1 to T3 at least 90%) passes, its control "E/10" fires and its control "D 300 moved by 10 E" is seen by the prediction. The file records a fingerprint of the ladder records; `--verify` fails if they change.
 
 ## Checked against the direct solves
@@ -37,6 +37,37 @@ E bounds nothing: it is the fit's own spread and planted calibration, an estimat
 reported, not calibrated) would move all the rows together. The checks run from D 253.068 to 267. Two were held out, each with its value and the bar |direct − fit| ≤ E written before the run: D 253.068, the low end of the band
 (`I1177-win2/step3/pilot253_criteria.md`, win2), which came 1.21×10⁻²² from the fit, 0.09% of E (`pilot253_result.md`); and D 256.569, the middle (`I1177-dh170/check256/criteria.md`, dh170),
 which came 1.85×10⁻²² from it, 0.19% of E (`I1177-dh170/check256/D256.5686101485725/grade.txt`). Between D 250 (a record) and 253.068 there is no solve.
+
+## The series rows and the held-bias rows (#1177, item 4)
+
+Past the band the same fit takes rows with a far larger err. The 12 rows of kind series, D 260 to 390 (track C's 1/n series, fitted to the dd, qd and chain_fit rows to D 245.64), take its value, kind
+`ladder_fit` as in the band, and so do the held-bias direct rows at D 400, 2828.43 and 5656.85 (the harmonics held at D 2000's first-order values, `I1088-dh610` and `I1088-dh370`). `delta_replaced.csv`
+keeps the 12 and the 3 with the 138 chain rows, 153 rows in all. `data/delta_series.csv` itself stays (track C's estimate, the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 22 records
+(D 2828.43 is not D 2828). The series' data and the fit's are disjoint: the rows below D 245.64, and the 22 full solves from D 250.
+
+The fit's E at the 12 series D is 7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err was 9.4×10⁻¹¹ to 2.45×10⁻¹⁰. The series row lies above the fit by 9.5×10⁻¹² at D 260 to 2.4×10⁻¹¹ at D 390,
+0.10 of its own err at every D (one sign, smooth). The coverage check passes at every D and both controls fire (`predict.py`, 13 targets, D 260 to 400, exit 0).
+
+| D | held-bias row − fit | row's err | share of its err | E of the fit |
+|---|---|---|---|---|
+| 400 | +1.70×10⁻¹¹ | 8.7×10⁻¹⁰ | 0.02 | 9.1×10⁻²⁴ |
+| 1414 (open) | −3.00×10⁻¹⁰ | 5.3×10⁻¹⁰ | 0.57 | 8.0×10⁻²⁶ |
+| 2828.43 | −4.50×10⁻¹⁰ | 5.1×10⁻¹⁰ | 0.88 | 8.4×10⁻²⁶ |
+| 5656.85 | −5.38×10⁻¹⁰ | 5.1×10⁻¹⁰ | 1.06 | 6.8×10⁻²⁶ |
+
+**A discrepancy.** At D 5656.85 the held-bias row lies 1.06 of its own err from the fit, so its err (a first-order estimate with the harmonics held at D 2000's values, not a bound) is 6% short there, and at D 2828.43
+the row lies 0.88 of its err from it. The err of the three replaced rows is 10¹⁴ to 10¹⁶ times the fit's E, so they cannot check the fit.
+
+**Open: D 1414.** The fit's coverage check fails there: its planted truths T1, T2 and T3 are covered 80%, 68% and 70% against the 90% bar, and the planted errors reach 1.5×10⁻²⁵ against E = 8.0×10⁻²⁶ (F_t 1.53), so E is about
+twice too small. It is a control firing on the estimator, so the held-bias row stays in the table (err 5.3×10⁻¹⁰, 0.57 of it from the fit) until the cause is known. The fit's value and E there are in
+`hp/data/ladder_fit_band.csv` (use `open`), not in the table. The coverage check passes at D 400, 2828.43 and 5656.85 (`I1177-win2/step3/item4`, the logs of the runs, in the raw-data repository).
+
+`predict.py`'s shift control moves the D 300 record and asks that every target's prediction move by more than its E; a record that far from D 1414 and up cannot, so those D are run with `--shift_record` naming a
+record near them (D 2828, 5555, 1291), and the control fires in each run.
+
+Readers of the series rows: `jump.py series_delta(D)` (the guess of a new solve at D 260 to 390) reads `delta_replaced.csv` where the table has no series row, and `jump.py series_check` compares it with
+`delta_series.csv` at every D (`--mutate=old`, which reads the table alone, exits 1); `plot_solver_limits.py` reads the replaced rows, and its figure is unchanged; `err_classes.py`'s planted series row is
+synthetic, and its control `--mutate=terms` still trips C11; `check_numbers.py series_rows` and track C read `delta_series.csv`.
 
 ## Scripts that read the chain_fit rows of `delta_all.csv`
 
