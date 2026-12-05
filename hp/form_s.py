@@ -1279,7 +1279,8 @@ def cmd_release_ls(argv):
     pos, o = opts(argv, dict(harm="5", outer="6", tol="1e-40", tol_h="1e-38", it_in="6", halvings="6", threads="2",
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
                              ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="210",
-                             nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff"))
+                             nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff", joint="0",
+                             step_est=""))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
@@ -1307,9 +1308,14 @@ def cmd_release_ls(argv):
     kmax = int(o["kmax"])
     if max(harms) > kmax or kmax > M - 1:
         raise SystemExit(f"--harm {o['harm']} needs --kmax at least {max(harms)}, and at most M - 1 = {M - 1}")
+    joint = o["joint"] == "1"
+    if joint and harms != list(range(harms[0], harms[-1] + 1, 2)):
+        raise SystemExit(f"--joint 1 takes consecutive odd harmonics (--harm 15,17,19), not {o['harm']}")
     meta["held_delta"] = o["held_delta"] or meta.get("held_delta") or (delta0 if harms[0] == 5 else None)
     npart = {"qd": 4, "od": 8}[o["res"]]
     step_s = {}  # the last outer step's seconds by Jacobian mode, for each step's predicted end
+    if o["step_est"]:
+        step_s[jac_by.get(harms[0], o["jac"])] = float(o["step_est"])
     nk = None
     if o["inner"] == "nk" or o["target"] == "nk":
         if o["res"] != "od":
@@ -1324,25 +1330,29 @@ def cmd_release_ls(argv):
     def resid(sx, z):
         return sx.residual_s([np.ascontiguousarray(z[q]) for q in range(npart)])
     print(f"release_ls from {os.path.basename(path)}: D {float(D):.6g}, Delta {delta0}, {o['res']} residual", flush=True)
-    for k in harms:
+    # --joint 1: --harm's harmonics are one group released together (target kfreeze their top, inner kfreeze below
+    # their bottom, the group held), one outer step moving all of their coefficients (#1222)
+    for grp in ([harms] if joint else [[h] for h in harms]):
+        k, kt, ng = grp[0], grp[-1], len(grp)
+        lab = f"{k}-{kt}" if ng > 1 else str(k)
         # --kmax: the top harmonic released; past 13 the full system of record (kfreeze 13) is itself a truncation,
         # its p1 harmonics 15 and up held at zero (#1098)
         held_in = list(range(k, kmax + 1, 2))
-        held_tg = list(range(k + 2, kmax + 1, 2))
+        held_tg = list(range(kt + 2, kmax + 1, 2))
         s_in0 = make_solver_s(D, M, nodes, kfreeze=k - 2, **kw)
-        s_tg0 = make_solver_s(D, M, nodes, kfreeze=k, **kw)
+        s_tg0 = make_solver_s(D, M, nodes, kfreeze=kt, **kw)
         # --inner_chord 1: the inner held solves keep their Jacobian (by mode) across steps, trials and outer steps of
         # this harmonic and take chord steps with it, forming it again when a chord step gains less than 10x
         jst_in = {}
         co = band_coeffs(np.asarray(z8[0])[:M], np.asarray(z8[1])[:M], M, held_in, exact=True,
                          rest=[np.asarray(p)[:M] for p in z8[2:]])
-        s_tg = HeldS(s_tg0, M, K, band_field(co[1:], held_tg, M, parts=8)) if held_tg else s_tg0
+        s_tg = HeldS(s_tg0, M, K, band_field(co[ng:], held_tg, M, parts=8)) if held_tg else s_tg0
         delta_k0 = delta_digits(z8, 40)  # Delta before this harmonic's release (the record's last_release_dDelta)
         prev_dd = None
         for outer in range(int(o["outer"])):
             t0 = time.time()
             est = step_s.get(jac_by.get(k, o["jac"]))
-            print(f"    h{k} outer {outer} ({jac_by.get(k, o['jac'])} Jacobian) starts "
+            print(f"    h{lab} outer {outer} ({jac_by.get(k, o['jac'])} Jacobian) starts "
                   f"{time.strftime('%H:%M:%S', time.gmtime(t0))} UTC"
                   + (f", predicted end {time.strftime('%H:%M', time.gmtime(t0 + est))} UTC ({est:.0f} s, the last "
                      f"{jac_by.get(k, o['jac'])} outer step)" if est else ""), flush=True)
@@ -1350,17 +1360,19 @@ def cmd_release_ls(argv):
             nr = float(np.abs(np.asarray(F[0]) + np.asarray(F[1])).max())
             jk = jac_by.get(k, o["jac"])
             if nk is not None and o["target"] == "nk":
-                d, pmin, pmax = nk.step(s_tg, z8, F, k, f"h{k} outer {outer} target"), float("nan"), float("nan")
+                d, pmin, pmax = nk.step(s_tg, z8, F, kt, f"h{lab} outer {outer} target"), float("nan"), float("nan")
             elif jk in ("qd", "dd", "qq"):
                 d, pmin, pmax = (qj_step(s_tg, z8, F, parts=2 if jk == "dd" else 4, solve="qd" if jk == "qq" else "dd"),
                                  float("nan"), float("nan"))
             else:
                 d, _, pmin, pmax = s_tg.newton_s(list(z8))
-            dk = band_coeffs(np.asarray(d[0])[:M], np.asarray(d[1])[:M], M, [k], exact=True,
-                             rest=[np.asarray(p)[:M] for p in d[2:]])[0]
-            ndk = float(max(abs(dk[0]), abs(dk[1])))
+            dks = band_coeffs(np.asarray(d[0])[:M], np.asarray(d[1])[:M], M, grp, exact=True,
+                              rest=[np.asarray(p)[:M] for p in d[2:]])
+            ndk = float(max(max(abs(a), abs(b)) for a, b in dks))
             rec = dict(harm=k, outer=outer, F=nr, dh=ndk, dDelta_full=float(np.asarray(d[0])[-1]), pmin=pmin, pmax=pmax)
-            print(f"    h{k} outer {outer}: target |F| {nr:.2e}, harmonic-{k} step {ndk:.2e} ({time.time() - t0:.0f} s)",
+            if joint:
+                rec.update(group=grp, dh_by_k={str(h): float(max(abs(a), abs(b))) for h, (a, b) in zip(grp, dks)})
+            print(f"    h{lab} outer {outer}: target |F| {nr:.2e}, harmonic-{lab} step {ndk:.2e} ({time.time() - t0:.0f} s)",
                   flush=True)
             small = nr <= float(o["tol"])
             add = abs(rec["dDelta_full"])
@@ -1368,29 +1380,29 @@ def cmd_release_ls(argv):
                 rec.update(done=True, released_by="harmonic step" if ndk < float(o["tol_h"]) else "residual and dDelta")
                 with open(log, "a") as fh:
                     fh.write(json.dumps(rec) + "\n")
-                print(f"  h{k} outer {outer}: target |F| {nr:.2e}, harmonic-{k} step {ndk:.2e}, the step's dDelta "
+                print(f"  h{lab} outer {outer}: target |F| {nr:.2e}, harmonic-{lab} step {ndk:.2e}, the step's dDelta "
                       f"{rec['dDelta_full']:+.2e}: released", flush=True)
                 break
             if small and prev_dd is not None and add * 10.0 > prev_dd:
                 rec.update(done=False, ddelta_floor=add)
                 with open(log, "a") as fh:
                     fh.write(json.dumps(rec) + "\n")
-                print(f"  h{k}: Delta floor, the pending step's dDelta {rec['dDelta_full']:+.2e} fell by less than 10x "
-                      f"(from {prev_dd:.2e}) at target |F| {nr:.2e}: harmonic {k} not released", flush=True)
+                print(f"  h{lab}: Delta floor, the pending step's dDelta {rec['dDelta_full']:+.2e} fell by less than 10x "
+                      f"(from {prev_dd:.2e}) at target |F| {nr:.2e}: harmonic {lab} not released", flush=True)
                 break
             if small:
-                print(f"    h{k} outer {outer}: target |F| {nr:.2e} is below --tol, but the step's dDelta "
+                print(f"    h{lab} outer {outer}: target |F| {nr:.2e} is below --tol, but the step's dDelta "
                       f"{rec['dDelta_full']:+.2e} is above --ddelta {o['ddelta']}: the step is taken", flush=True)
                 prev_dd = add
             lam, acc, trials = 1.0, False, []
             for _ in range(int(o["tries"])):
                 with mp.workdps(60):
-                    co_t = [(co[0][0] + lam * dk[0], co[0][1] + lam * dk[1])] + list(co[1:])
+                    co_t = [(a + lam * da, b + lam * db) for (a, b), (da, db) in zip(co[:ng], dks)] + list(co[ng:])
                 s_in = HeldS(s_in0, M, K, band_field(co_t, held_in, M, parts=8))
                 ich = o["inner_chord"] == "1" and jk in ("dd", "qd", "qq")
                 if nk is not None and o["inner"] == "nk":
                     zt, conv, recs = nk.newton(s_in, z8, float(o["tol"]), int(o["it_in"]), int(o["halvings"]), k - 2,
-                                               f"h{k} outer {outer} lam {lam:g} inner")
+                                               f"h{lab} outer {outer} lam {lam:g} inner")
                 else:
                     zt, conv, recs = newton_o_s(s_in, z8, float(o["tol"]), int(o["it_in"]) + (4 if ich else 0),
                                                 int(o["halvings"]), None, verbose=False, jac=jk, res=o["res"], chord=ich,
@@ -1404,7 +1416,7 @@ def cmd_release_ls(argv):
                     floor = True
                 trials.append(dict(lam=lam, inner_conv=bool(conv), inner_floor=floor, inner_steps=len(recs),
                                    inner_F=recs[-1].get("F_new") if recs else None, F=nt))
-                print(f"    h{k} outer {outer} trial lam {lam:g}: inner {'converged' if conv else 'floor' if floor else 'NOT converged'} "
+                print(f"    h{lab} outer {outer} trial lam {lam:g}: inner {'converged' if conv else 'floor' if floor else 'NOT converged'} "
                       f"in {len(recs)} steps (|F| {trials[-1]['inner_F'] if recs else float('nan'):.2e}), target |F| {nt:.2e} "
                       f"against {nr:.2e} ({time.time() - t0:.0f} s)", flush=True)
                 if (conv or floor) and (nt < nr or (small and nt <= float(o["tol"]))):
@@ -1420,7 +1432,7 @@ def cmd_release_ls(argv):
                 lam *= 0.5
             if acc:
                 z8, co = zt, co_t
-                sp = os.path.join(outdir, f"release_ls_h{k}_D{float(D):.4f}_step.npz")
+                sp = os.path.join(outdir, f"release_ls_h{lab}_D{float(D):.4f}_step.npz")
                 save_o(sp, z8, dict(meta, kfreeze=k - 2, held=held_in, step_harm=k, step_outer=outer, step_F=nt))
                 if nk is not None:
                     nk.save_beside(sp)
@@ -1429,7 +1441,7 @@ def cmd_release_ls(argv):
                        utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()))
             with open(log, "a") as fh:
                 fh.write(json.dumps(rec) + "\n")
-            print(f"  h{k} outer {outer}: target |F| {nr:.2e} -> {rec['F_new']:.2e}, harmonic-{k} step {ndk:.2e} "
+            print(f"  h{lab} outer {outer}: target |F| {nr:.2e} -> {rec['F_new']:.2e}, harmonic-{lab} step {ndk:.2e} "
                   f"(full step's dDelta {rec['dDelta_full']:+.2e}), lam {rec['lam']:g}, Delta {rec['Delta']} ({rec['s']} s)",
                   flush=True)
             step_s[jk] = rec["s"]
@@ -1441,10 +1453,10 @@ def cmd_release_ls(argv):
                 rec_floor = f"cut {nr / nt:.2f}x (< 10x)"
                 if nxt:
                     jac_by[k] = nxt
-                    print(f"  h{k}: outer floor stop, the step {rec_floor}; harmonic {k} continues with Jacobian mode "
+                    print(f"  h{lab}: outer floor stop, the step {rec_floor}; harmonic {lab} continues with Jacobian mode "
                           f"{nxt}", flush=True)
                     continue
-                print(f"  h{k}: outer floor stop at Jacobian mode {jk}, the step {rec_floor}: harmonic {k} not released",
+                print(f"  h{lab}: outer floor stop at Jacobian mode {jk}, the step {rec_floor}: harmonic {lab} not released",
                       flush=True)
                 break
             if not acc and nxt and any(t.get("inner_floor") for t in trials):
@@ -1452,21 +1464,21 @@ def cmd_release_ls(argv):
                 # whose step is solved in double-double: h13 at D 2000): the harmonic goes on with the next precision,
                 # the quad-double Jacobian, then that Jacobian solved in quad-double ("qq")
                 jac_by[k] = nxt
-                print(f"  h{k}: the {jk} inner solve floored above the target residual {nr:.2e}; harmonic {k} continues "
+                print(f"  h{lab}: the {jk} inner solve floored above the target residual {nr:.2e}; harmonic {lab} continues "
                       f"with Jacobian mode {nxt}", flush=True)
                 continue
             if not acc:
                 break
-        out = os.path.join(outdir, f"release_ls_h{k}_D{float(D):.4f}.npz")
-        save_o(out, z8, dict(meta, kfreeze=k, held=held_tg))
+        out = os.path.join(outdir, f"release_ls_h{lab}_D{float(D):.4f}.npz")
+        save_o(out, z8, dict(meta, kfreeze=kt, held=held_tg))
         if nk is not None:
             nk.saved = False
             nk.save_beside(out)
-            print(f"  h{k} nk totals: {nk.counts['solves']} solves, {nk.counts['products']} products, "
+            print(f"  h{lab} nk totals: {nk.counts['solves']} solves, {nk.counts['products']} products, "
                   f"{nk.counts['jvp_resid']} jvp residuals ({nk.counts['t_jvp']:.0f} s), preconditioner solves "
                   f"{nk.counts['t_pc']:.0f} s, {nk.counts['refresh']} preconditioners formed "
                   f"({nk.counts['t_form']:.0f} s)", flush=True)
-        if k == kmax and rec.get("done"):
+        if kt == kmax and rec.get("done"):
             # the full system (harmonics 1-13 free): its direct_s.jsonl record, the end state's check in the other
             # arithmetic (quad-double after an octo-double solve, octo-double after a quad-double one) and the held ->
             # full change of Delta (#1088's tables)
