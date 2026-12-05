@@ -31,19 +31,22 @@ def sigma_eff(p):
     """the sigma used in the fits: the ladder's err_sum; for the low-D rows about twice the point-to-point scatter
     that sing_noise.py measures (leave-one-out local polynomials, K 8, H 7; its planted check passes for D >= 16),
     which differs from the table's err in both directions (raw I1098-mac-sing/noise_real_K8H7.log):
-      dd, runs up7 on (D >= 35.35, err 2e-15), and qd (err 2.4e-23): rms 4e-17 to 6.5e-17, so 1e-16;
+      dd, runs up7 on (D >= 35.35, err 2e-15): rms 4e-17 to 6.5e-17, so 1e-16;
       dd, runs up2-up5 (D 16.76-26.84, err 1e-16): rms 9e-17 to 1.3e-16, so 2e-16;
       dd, run up6 (D 26.9-35.2, err 1e-16 and 2e-15): deviations to 1e-14 with alternating signs, so 5e-15;
       dd, runs local-up15 to up23 (D 60.85-61.03, err 2e-15): deviations to 3.4e-15, so 4e-15;
       dd, run up (D 8.25-16.75, err 1e-16): not measurable this way (the local polynomial's truncation dominates
       below D 16.5), so 1e-15 as a guard;
+      qd, delta_kf21.csv (err 2.8e-23, a solver tolerance): rms 4e-17 to 1.1e-16, so 1e-16 (max(err, 1e-16));
+      qd, delta_qd.csv (err 9e-16 to 1e-15): their err, since they lie 6e-16 to 1e-15 above the fits through the kf21
+      rows, a step the kf21 rows' err does not carry;
       chain_fit keeps its err: it scatters by 5e-17 to 7e-17 below D 200, but departs smoothly from the fits to the
       other data by up to 1.6e-12 (a systematic error, inside its err)."""
     D, k = float(p["D"]), p["kind"]
     if k == "ladder" or k == "chain_fit":
         return p["sigma"]
     if k == "qd":
-        return 1e-16
+        return max(p["sigma"], 1e-16)
     if k == "dd":
         run = p["src"].split(":")[-1]
         if run in LOCAL_UP:
