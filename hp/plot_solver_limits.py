@@ -38,6 +38,7 @@ def chain_folder(src):
 def rows_by_solver():
     """D of every row per solver, and (D, err) of the rows with an err"""
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))))
+    rows += [r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_replaced.csv")))]     # the chain's rows a ladder row outranks
     out = {k: [] for k in ("dd", "pinned", "qd", "chain_q", "chain_o", "series")}
     err = {k: [] for k in out}
     for r in rows:

@@ -27,11 +27,22 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md")}
 
 
 def quoted_in(doc, text):
     return text in DOCS[doc]
+
+
+def chain_fit_rows():
+    """the chain's own rows: the chain_fit rows of hp/data/delta_all.csv and those a ladder row outranks at their D (hp/data/delta_replaced.csv)"""
+    import csv as _csv
+    out = []
+    for f in ("delta_all.csv", "delta_replaced.csv"):
+        p = os.path.join(ROOT, "hp/data", f)
+        if os.path.exists(p):
+            out += [r for r in _csv.DictReader(open(p)) if r["kind"] == "chain_fit"]
+    return out
 
 
 def rnd(x, places):
@@ -1088,6 +1099,57 @@ def rv2_window():
     out.append(("C1 control falls outside the range (1 = yes)", int(m.group(1) == "OUTSIDE"), 1, 1, t))
     out.append(("the verdict is SURVIVES (1 = yes)", int("VERDICT: SURVIVES" in log), 1, 1, t))
     return out
+
+
+def ladder_fit_band(shift=None):
+    """hp/data/ladder_fit_band.csv (#1177 step 3, option C), notes/LADDER_BAND.md: the ladder fit's value and E at the D of the band D 253-260's
+    weak rows against the Delta table: the 134 rows the table holds (kind ladder_fit), the 138 chain_fit rows kept in delta_replaced.csv, E from
+    7.1e-20 to 1.36e-19, and at the nine D with a direct solve (use "check") |direct - fit| against E and the solve's err_sum: the largest
+    2.0e-22, every one inside its E, and the file predicted from the ladder records the table holds. shift moves the first check's fit by 1e-18:
+    --selftest reruns this check with it (MUTATIONS) and demands that it fail. It runs with --full, outside CHECKS: a check in CHECKS needs its
+    entry in data/float64_audit_inventory.json and a rebuilt data/float64_audit.csv (#1175; the table's rows are counted against the items)."""
+    import csv
+    import mpmath as mp
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import export_delta_all as X
+    L = "notes/LADDER_BAND.md"
+    tab = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))))
+    rep = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_replaced.csv"))))
+    band = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/ladder_fit_band.csv"))))
+    by = {r["D"]: r for r in tab}
+    rows = [r for r in band if r["use"] == "row"]
+    E = [float(r["E"]) for r in rows]
+    quoted = {"253.06821491606533": ("| 253.068 | −1.21×10⁻²² | 1.38×10⁻¹⁹ | 1.5×10⁻²¹ |", -1.21e-22, 1.38e-19),
+              "255.05502977642467": ("| 255.055 | −1.65×10⁻²² | 1.14×10⁻¹⁹ | 1.4×10⁻²⁰ |", -1.65e-22, 1.14e-19),
+              "258.06797467813294": ("| 258.068 | −1.96×10⁻²² | 8.50×10⁻²⁰ | 8.7×10⁻²¹ |", -1.96e-22, 8.50e-20),
+              "259.0": ("| 259.0 | −1.99×10⁻²² | 7.75×10⁻²⁰ | 2.9×10⁻²¹ |", -1.99e-22, 7.75e-20),
+              "259.89943950473935": ("| 259.8994 | −2.01×10⁻²² | 7.09×10⁻²⁰ | 6.3×10⁻²¹ |", -2.01e-22, 7.09e-20),
+              "259.903": ("| 259.903 | −2.01×10⁻²² | 7.09×10⁻²⁰ | 6.3×10⁻²¹ |", -2.01e-22, 7.09e-20),
+              "263.0": ("| 263 | −1.93×10⁻²² | 5.20×10⁻²⁰ | 1.2×10⁻²⁰ |", -1.93e-22, 5.20e-20),
+              "265.08": ("| 265.08 | −1.81×10⁻²² | 4.21×10⁻²⁰ | 9.2×10⁻²¹ |", -1.81e-22, 4.21e-20),
+              "267.0": ("| 267 | −1.68×10⁻²² | 3.45×10⁻²⁰ | 2.4×10⁻²⁰ |", -1.68e-22, 3.45e-20)}
+    items = [("ladder_fit rows in the table", sum(r["kind"] == "ladder_fit" for r in tab), 134, 1, [(L, "The other 134 take the ladder fit's value")]),
+             ("rows of the file with use row", len(rows), 134, 1, []),
+             ("chain_fit rows kept in delta_replaced.csv", len(rep), 138, 1, [(L, "The 138 chain_fit rows they replace")]),
+             ("smallest E of the rows", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899")]),
+             ("largest E of the rows", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210")]),
+             ("the file's ladder fingerprint equals the table's (1 = yes)", int(band[0]["input"] == X.ladder_input(tab)), 1, 1, [])]
+    diffs, inside = [], []
+    with mp.workdps(60):
+        for r in band:
+            if r["use"] != "check":
+                continue
+            t = by[r["D"]] if r["D"] in by else next(x for x in tab if abs(float(x["D"]) - float(r["D"])) < 1e-9)
+            fit = mp.mpf(r["Delta"]) + (mp.mpf("1e-18") if shift and not diffs else 0)
+            d = float(mp.mpf(t["Delta"]) - fit)
+            diffs.append(d)
+            inside.append(abs(d) <= float(r["E"]) and t["kind"] == "direct")
+            txt, qd, qe = quoted[next(k for k in quoted if abs(float(k) - float(r["D"])) < 1e-9)]
+            items += [(f"direct - fit at D {float(r['D']):g}", d, qd, 0.01e-22, [(L, txt)]),
+                      (f"its E at D {float(r['D']):g}", float(r["E"]), qe, 0.005 * qe, [(L, txt)])]
+    items += [("the largest |direct - fit| at the nine checks", max(abs(d) for d in diffs), 2.0e-22, 0.05e-22, [(L, "The largest |direct − fit| is 2.0×10⁻²²")]),
+              ("every |direct - fit| inside its E, at a direct row (1 = yes)", int(all(inside)), 1, 1, [])]
+    return items
 
 
 @check
@@ -2655,7 +2717,7 @@ def solver_limits():
 def chain_reach():
     """the README's reach of the large-D chain: a chain_fit row of hp/data/delta_all.csv at that D (#603)"""
     import csv
-    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))) if r["kind"] == "chain_fit"]
+    rows = chain_fit_rows()
     D = max(float(r["D"]) for r in rows)
     txt = [("README.md", "harmonics 5–13 of the centre field on a fit, to D = 259.899,"),
            ("README.md", "held on a fit of the full solutions, to D = 259.899.")]
@@ -2969,7 +3031,7 @@ def chain_dM_table():
                   (f"D {D}: est at M 48", float(r["est48"]), est, abs(est) / 10, txt),
                   (f"D {D}: Delta(M 48) - Delta(M 32)", float(r["dDelta"]), dd, abs(dd) / 1e3, txt),
                   (f"D {D}: lam_g(M 48) - lam_g(M 32)", float(r["dlam"]), dl, ul, txt)]
-    da = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))) if r["kind"] == "chain_fit"]
+    da = chain_fit_rows()
     de = [float(r["err"]) for r in da if r["err"]]
     t_err = [(N, "all 343 chain_fit rows (1.4×10⁻¹⁵ to 1.5), so every row\nkeeps its err")]
     items += [("chain_fit rows with an err", len(de), 343, 1, t_err), ("smallest chain_fit err", min(de), 1.4e-15, 1e-16, t_err),
@@ -3258,7 +3320,7 @@ def chain_frontier():
     "fits extrapolated" where that is larger, and the README's reach is moved separately; every chain_fit row past the
     reach must carry one of the two"""
     import csv
-    rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))) if r["kind"] == "chain_fit"]
+    rows = chain_fit_rows()
     measured = lambda r: r["err_kind"] not in ("weak pivot", "fits extrapolated")   # the other two are estimates
     top = max(float(r["D"]) for r in rows if measured(r))
     past = [r for r in rows if float(r["D"]) > top + 1e-9]
@@ -3280,7 +3342,7 @@ def proposed_readme():
     import mpmath as mp
     W = "README.md"
     rows = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))))
-    fit = [r for r in rows if r["kind"] == "chain_fit"]
+    fit = chain_fit_rows()
     reach = max(float(r["D"]) for r in fit)
     fits_top = max(float(r["D"]) for r in fit if r["err_kind"].startswith("fits") and r["err_kind"] != "fits extrapolated")
     _sys.path.insert(0, os.path.join(ROOT, "hp"))
@@ -3404,7 +3466,7 @@ def full_solves():
              (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴.")]
-    t_n = [(R, "28 full solves, D = 250–5×10⁴"), (P, "reach from $D = 250$ to $5\\times10^4$"),
+    t_n = [(R, "32 full solves, D = 250–5×10⁴"), (P, "reach from $D = 250$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
@@ -3434,7 +3496,7 @@ def full_solves():
             ("Delta(5e4), past 1.6441012394", tail(rows[50000.0]["Delta"], "1.6441012394"),
              tail("1.644101239472611795919200", "1.6441012394"), 1e-24, t_50k),
             ("its error sum", float(rows[50000.0]["err"]), 2.2e-25, 0.1e-25, t_50k),
-            ("full solves with an error sum", len(full), 28, 1, t_n),
+            ("full solves with an error sum", len(full), 32, 1, t_n),
             ("their lowest D", min(float(r["D"]) for r in full), 250, 1, t_n),
             ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
@@ -4207,6 +4269,7 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit")),
              ("delta_table_size", "delta_all.csv padded by 100000 bytes", lambda: delta_table_size(pad=100000)),
              ("planted_grid_w67", "one extra row (D = 40.123456) in the table", lambda: planted_grid_w67(extra_row=40.123456)),
+             ("ladder_fit_band", "the first check's fit moved by 1e-18", lambda: ladder_fit_band(shift=1)),
              ("formula_refit_dd", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit_dd(shift=1e-6)),
              ("float64_audit_fresh", "the first row's anchor renamed to a function that is not there", lambda: float64_audit_fresh(rename="check_numbers.py:gone")),
              ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1))]
@@ -4723,6 +4786,7 @@ def main():
     groups.append(("float64_audit_fresh", float64_audit_fresh()))
     if full:
         groups.append(("full_dinf", full_dinf()))
+        groups.append(("full_ladder_band", ladder_fit_band()))
         groups.append(("full_lam_gauge", full_lam_gauge()))
     n_items = sum(len(items) for _, items in groups)
     n_bad = 0
