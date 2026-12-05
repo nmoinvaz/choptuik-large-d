@@ -23,12 +23,14 @@ The steps, in order:
    start and the low-D rows at one M, series for the series rows, weak_pivot, K halved, for the weak pivot's err,
    tau_gamma for the tau-mapped gamma's rows, cut_qd and cut_pinned for the freezing cut in the qd and pinned rows'
    err, kf21 and onestep for the kfreeze 21 rows' value and the one-step rows' label, and unconverged for the dd rows' own
-   unconverged step (#1178 M4); freezing_cut.py --verify --mutate=point and kf21_rows.py --verify --mutate=point for the two
+   unconverged step (#1178 M4), columns and missing for the err_terms columns of #1178 section 6 (a term ten times as large,
+   a missing entry dropped); freezing_cut.py --verify --mutate=point and kf21_rows.py --verify --mutate=point for the two
    tables' own checks).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
-6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), and its controls
-   (err_classes.py controls: each --mutate must fail, on the check it targets).
+6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
+   add up to its err and carry each term's class (C10-C12), and its controls (err_classes.py controls: each --mutate must
+   fail, on the check it targets).
 6c. export_lowD.py --verify_picks: no low-D value rests on a record whose series tail is above TAIL_MAX (a node set too short
    for M, which the solve's |F| does not see; #1178 E2), and its control --mutate=pick (the smaller |F| whatever the node
    layout) must fail.
@@ -107,7 +109,8 @@ def main():
     ok &= run(["export_delta_all.py", raw, "--verify"])
     for m in ("dd", "qd", "pinned", "pinned_qd", "gap", "neighbours", "cross", "chain_fit", "chain", "held", "frontier",
               "projector", "t85", "fits", "fits_table", "half", "qd_neighbours", "dm_neighbours", "one_sided",
-              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_qd", "cut_pinned", "kf21", "onestep", "unconverged"):
+              "direct", "series", "weak_pivot", "M", "seconds", "Delta", "tau_gamma", "cut_qd", "cut_pinned", "kf21", "onestep", "unconverged",
+              "columns", "missing"):
         ok &= run(["export_delta_all.py", raw, "--verify", f"--mutate={m}"], expect=1)
     with open(master, "wb") as f:
         f.write(built)
