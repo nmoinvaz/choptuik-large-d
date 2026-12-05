@@ -2411,6 +2411,7 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 258.85310446564756,,2.1e-02,,max,estimator,fits extrapolated:estimator:2.0e-02;weak pivot:estimator:2.1e-02
 258.94082579830814,,2.5e-02,,max,estimator,fits extrapolated:estimator:2.4e-02;weak pivot:estimator:2.5e-02
 258.995651631221,,2.8e-02,,max,estimator,fits extrapolated:estimator:2.8e-02;weak pivot:estimator:2.7e-02
+259.0,,8.6e-22,2.0e-21,sum,estimator,err_resid:estimator:8.6e-22;err_tail:estimator:2.0e-25;err_xcheck_M:cross-check:2.0e-21;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 259.05047746413385,,3.1e-02,,max,estimator,fits extrapolated:estimator:3.1e-02;weak pivot:estimator:2.0e-02
 259.11900975527493,,3.6e-02,,max,estimator,fits extrapolated:estimator:3.6e-02;weak pivot:estimator:2.5e-02
 259.16184243723814,,4.0e-02,,max,estimator,fits extrapolated:estimator:4.0e-02;weak pivot:estimator:2.9e-02
@@ -2497,6 +2498,7 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 259.8988850839961,,1.4e+00,,max,estimator,fits extrapolated:estimator:2.2e-01;weak pivot:estimator:1.4e+00
 259.89922626599196,,1.5e+00,,max,estimator,fits extrapolated:estimator:2.2e-01;weak pivot:estimator:1.5e+00
 259.89943950473935,,1.5e+00,,max,estimator,fits extrapolated:estimator:2.2e-01;weak pivot:estimator:1.5e+00
+259.903,,2.7e-22,6.0e-21,sum,estimator,err_resid:estimator:2.7e-22;err_tail:estimator:2.0e-25;err_xcheck_M:cross-check:6.0e-21;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 260.0,,9.4e-11,,max,estimator,series fits:estimator:9.4e-11;series data:estimator:3.7e-12
 263.0,,4.0e-22,1.1e-20,sum,estimator,err_resid:estimator:4.0e-22;err_tail:estimator:1.9e-25;err_xcheck_M:cross-check:1.1e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 265.08,,1.5e-22,9.0e-21,sum,estimator,err_resid:estimator:1.5e-22;err_tail:estimator:1.9e-25;err_xcheck_M:cross-check:9.0e-21;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
