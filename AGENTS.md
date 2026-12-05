@@ -110,10 +110,13 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   crashes at exit. The multithreaded AVX-512 (SkylakeX) kernels corrupt the heap, and the AVX2 kernels
   (`OPENBLAS_CORETYPE=Haswell`) pass at 21500 and 23857 (#423, `I423-win/`, raw 5eaddb4b and 572e606d; reported as
   OpenMathLib/OpenBLAS#6252). Run such solves on Windows with one BLAS thread.
-- **Stored D:** each Δ in the tables is the value at the exact decimal of its D string, where the solve or the fit's
-  evaluation was made. A fit, a difference or a comparison below 1e-15 parses D exactly (`Fraction(Decimal(s))`, or mpmath
-  or arb from the string), never `float(D)`: at D 255 half an ulp of D moves Δ by up to 4×10⁻¹⁸, thousands of times the
-  rows' err (#1218, #1219). `hp/i1087/band_check.py` checks the ladder band at the decimal.
+- **Stored D:** read each row's D the way its solve was made (#1224). The direct, ladder_fit and chain rows (D ≥ 74) were
+  solved at the exact decimal of their D string: a fit, a difference or a comparison below 1e-15 parses it exactly
+  (`Fraction(Decimal(s))`, or mpmath or arb from the string), never `float(D)`, since at D 255 half an ulp of D moves Δ by
+  up to 4×10⁻¹⁸, thousands of times the rows' err (#1218, #1219). The qd and kf21 rows (D 67.7–73.1) were solved at the
+  double `float(D)`, and the dd rows at `round(D, 6)` as a double (`hp/scan_hp.py`), so those are read as doubles: at the
+  decimal they scatter by 10⁻¹⁷. The pinned rows' D is untested. `hp/i1087/band_check.py` checks the ladder band at the
+  decimal.
 - **Stored Δ parts:** `delta_all.csv`, `delta_qd.csv` and `delta_series.csv` store each Δ part as the `repr` of an f64.
   Read one with `hp/dd_parts.py` (`part(text)`, `total(row, names)`), never with `mp.mpf(text)`: the decimal is up to
   1.1×10⁻¹⁶ from the double, and Track C's σ floor of 10⁻¹⁶ turns that into a change of Δ(250) and its E
