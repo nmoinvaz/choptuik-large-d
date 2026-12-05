@@ -47,6 +47,25 @@ UPPERS = (60.1, 61.03) if WINDOW == 61.03 else (65.0, WINDOW)
 O_PART1, B_PART1 = 2.405e-9, 3.0e-9
 
 
+def plant_e(spec, sign=1):
+    """#1198: the stored rows' offset e(D) from the no-cut solution as a function d -> arb, from --plant_e: 'const:X' or
+    'nodes:D1=e1,D2=e2,...' (piecewise linear in D, flat beyond the ends); sign=-1 is the mutation"""
+    kind, _, body = spec.partition(":")
+    if kind == "const":
+        return lambda d: sign * arb(body)
+    pts = sorted((float(a), arb(b)) for a, b in (t.split("=") for t in body.split(",")))
+
+    def e(d):
+        d = float(d)
+        if d <= pts[0][0]:
+            return sign * pts[0][1]
+        for (d0, e0), (d1, e1) in zip(pts, pts[1:]):
+            if d <= d1:
+                return sign * (e0 + (e1 - e0) * arb(repr((d - d0) / (d1 - d0))))
+        return sign * pts[-1][1]
+    return e
+
+
 def R(d):
     e = 1 / (arb(RF.fmpq(*float(d).as_integer_ratio())) - 2)
     num = sum((A[k] * e ** k for k in range(len(A))), arb(0))
@@ -86,6 +105,10 @@ def main():
         "N2 iid per-band noise": {d: R(d) + iid(d) for d in allD},
         "N3 N1 + 3e-15 above 60.1": {d: R(d) + resid[d] + (arb("3e-15") if d > 60.1 else 0) for d in allD},
     }
+    if "plant_e" in ARGS:
+        e = plant_e(ARGS["plant_e"], -1 if ARGS.get("mutate") == "e_sign" else 1)
+        plants["N5 N1 + e(D) above 60.1"] = {d: R(d) + resid[d] + (e(d) if d > 60.1 else 0) for d in allD}
+
     # informative: ten times N3's coherent error only widens the range (the 60.1 snapshot does not see it)
     plants["N4 N1 + 3e-14 above 60.1"] = {d: R(d) + resid[d] + (arb("3e-14") if d > 60.1 else 0) for d in allD}
 
@@ -130,24 +153,26 @@ def main():
 
 def verdict(out):
     """grade the records of --only runs: the old rules and S (#1189)"""
-    rec = {n: json.load(open(os.path.join(out, n + ".json"))) for n in ("N1", "N2", "N3", "N4", "C1")}
+    names = ("N1", "N2", "N3", "N4", "C1") + (("N5",) if os.path.exists(os.path.join(out, "N5.json")) else ())
+    rec = {n: json.load(open(os.path.join(out, n + ".json"))) for n in names}
     old = all(rec[n]["inside"] for n in ("N1", "N2", "N3")) and not rec["C1"]["inside"]
-    dev = {n: abs(rec[n]["centre_minus_L"] - O_PART1) for n in ("N1", "N2", "N3", "N4")}
-    for n in ("N1", "N2", "N3", "N4", "C1"):
+    dev = {n: abs(rec[n]["centre_minus_L"] - O_PART1) for n in names if n != "C1"}
+    for n in names:
         r = rec[n]
         print(f"{n}: {r['n']} fits, range {r['lo_minus_L']:+.2e} .. {r['hi_minus_L']:+.2e}, centre {r['centre_minus_L']:+.2e}, "
               f"centre - o {r['centre_minus_L'] - O_PART1:+.2e}, {'inside' if r['inside'] else 'OUTSIDE'}")
-    S = all(dev[n] <= B_PART1 for n in ("N1", "N2", "N3"))
+    gated = ("N1", "N2", "N3") + (("N5",) if "N5" in rec else ())   # #1198: N5 (the measured offsets of the stored rows) joins S
+    S = all(dev[n] <= B_PART1 for n in gated)
     k_tight = not all(dev[n] <= B_PART1 / 10 for n in ("N1", "N2", "N3"))
     k_shift = not all(abs(rec[n]["centre_minus_L"] - O_PART1 - 2 * B_PART1) <= B_PART1 for n in ("N1", "N2", "N3"))
     c1 = not rec["C1"]["inside"]
-    print(f"old rules (N1-N3 inside, C1 outside): {old}; S (|centre - o - L| <= B for N1-N3): {S}, largest {max(dev[n] for n in ('N1', 'N2', 'N3')):.2e}")
+    print(f"old rules (N1-N3 inside, C1 outside): {old}; S (|centre - o - L| <= B): {S}, largest {max(dev[n] for n in gated):.2e} over {', '.join(gated)}")
     print(f"controls: C1 outside {c1}; S against B/10 fails {k_tight}; S against L + 2B fails {k_shift}")
     if not (c1 and k_tight and k_shift):
         print("VERDICT: VOID (a control did not fire)")
         return 1
     v = "SURVIVES" if old and S else "NOT SURVIVE"
-    print(f"VERDICT: {v}" + ("" if old and S else f"; the bar covering N1-N3 about o would be {max(dev[n] for n in ('N1', 'N2', 'N3')):.1e}"
+    print(f"VERDICT: {v}" + ("" if old and S else f"; the bar covering N1-N3 about o would be {max(dev[n] for n in gated):.1e}"
                               if old else "; the old rules fail"))
     return 0 if old and S else 1
 
