@@ -90,6 +90,7 @@ def main():
 
     # data
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))))
+    rows += [r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_replaced.csv"))) if float(r["D"]) <= D_top + 1e-9]   # the chain row a direct solve outranks (D 245.64)
     full_kinds = ("dd", "qd", "pinned")
     dfull = sorted((float(r["D"]), float(r["Delta_q0"])) for r in rows if r["kind"] in full_kinds)
     dchain = sorted((float(r["D"]), float(r["Delta_q0"])) for r in rows if r["kind"] == "chain_fit"

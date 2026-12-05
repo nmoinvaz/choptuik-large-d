@@ -23,8 +23,8 @@ FIGURES = "fits"
 
 def front(rule="top"):
     """(D, state path) of the front's chain_fit row"""
-    rows = [r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv")))
-            if r["kind"] == "chain_fit" and r["state"]]
+    rows = [r for f in ("delta_all.csv", "delta_replaced.csv") for r in csv.DictReader(open(os.path.join(HERE, "data", f)))
+            if r["kind"] == "chain_fit" and r["state"]]       # delta_replaced.csv: the chain rows a direct solve or the ladder fit outranks
     if rule == "fits":
         # a measured spread; "fits extrapolated" (past the comparison chains' frontier) is an estimate, as the weak
         # pivot's term is

@@ -33,7 +33,8 @@ pts = []
 for D, v in LF.full_points(folders).items():
     pts.append(dict(D=v[4], kind="ladder", Delta=mp.nstr(v[0], 40), sigma=v[1], src=v[2]))
 KEEP = {("chain_fit", "fits d10"), ("chain_fit", "fits d6"), ("chain_fit", "fits d10 interp"), ("chain_fit", "fits d6 interp")}
-for r in csv.DictReader(open(args.get("csv", os.path.join(HERE, "data", "delta_all.csv")))):
+for r in [*csv.DictReader(open(args.get("csv", os.path.join(HERE, "data", "delta_all.csv")))),
+          *csv.DictReader(open(os.path.join(HERE, "data", "delta_replaced.csv")))]:        # the chain row a direct solve outranks (D 245.64)
     keep = (r["kind"], r["err_kind"]) in KEEP or (r["kind"] == "dd" and r["err_kind"].startswith("check"))   # "check envelope" too
     if r["kind"] != "qd" and not keep:
         continue
