@@ -40,7 +40,7 @@ reported, not calibrated) would move all the rows together. The checks run from 
 (`I1177-win2/step3/pilot253_criteria.md`, win2), which came 1.21×10⁻²² from the fit, 0.09% of E (`pilot253_result.md`); and D 256.569, the middle (`I1177-dh170/check256/criteria.md`, dh170),
 which came 1.85×10⁻²² from it, 0.19% of E (`I1177-dh170/check256/D256.5686101485725/grade.txt`). A third, mm5's at D 245.637, is below the fit's lowest record (the next section).
 
-## Below D 250: the check at D 245.637 and the 8 rows between
+## Below D 250 and just above: the check at D 245.637 and the 15 rows to D 252.61
 
 The fit's data begin at D 250, its lowest record, so below it the fit is extrapolated. mm5's full solve at D 245.6366177558899 (pilot 1 of `I1177-mm5/below250`, graded against bars written before the run; its record
 is copied to `I1177-win2/below250_records`) is a check 4.4 below that record. C, the fit's value there, is 1.685676920135983106927146075649542633067 with E = 2.78×10⁻¹⁹ (F_t 1.00, the central candidate 1/D, level 0, K 13;
@@ -49,12 +49,14 @@ the coverage check passes, T1 to T3 covered 100% with planted errors up to 7.4×
 
 So the 8 weak-pivot rows of D 246.26 to 249.87 (their err 2.1×10⁻¹⁰ to 2.3×10⁻⁸, a weak pivot's envelope) take the fit's value as the band's rows do (kind `ladder_fit`, err_kind `ladder fit`). The E of the fit is 1.9×10⁻¹⁹ to 2.6×10⁻¹⁹ there,
 and the rows lay from 6.0×10⁻¹¹ to 4.9×10⁻⁹ from it, 0.06 to 0.48 of their own err, every one inside it. One solve checks the fit below D 250, at the low end of that range; the 8 rows lie between it and D 250, nearer the records.
-The 7 weak-pivot rows of D 250.17 to 252.61 (err 4×10⁻⁸ to 6×10⁻⁷) lie above the lowest record and are not changed here.
+The 7 weak-pivot rows of D 250.17 to 252.61 (err 4.1×10⁻⁸ to 6.0×10⁻⁷) lie above the lowest record, inside the fit's data, and take its value the same way. The E of the fit is 1.4×10⁻¹⁹ to 1.8×10⁻¹⁹ there,
+and the rows lay from 1.8×10⁻⁹ to 3.0×10⁻⁷ from it, 0.04 to 0.50 of their own err (the largest share, 0.502, at D 252.61), every one inside it. With them the table holds no weak-pivot chain row: the 153 rows of D 246.26 to 259.9
+are in `delta_replaced.csv`, and `--verify` still checks their err against track C's series (153 of 153 within it, the largest |chain − series|/err 0.649 at D 255.055).
 
 ## The series rows and the held-bias rows (#1177, item 4)
 
 Past the band the same fit takes rows with a far larger err. The 12 rows of kind series, D 260 to 390 (track C's 1/n series, fitted to the dd, qd and chain_fit rows to D 245.64), take its value (11 of them kind `ladder_fit`; D 330 holds dh170's full solve, the check of the fit there: direct − fit −1.84×10⁻²³, 0.085 of E, `I1177-dh170/check330`), as in the band, and so do the held-bias direct rows at D 400, 2828.43 and 5656.85 (the harmonics held at D 2000's first-order values, `I1088-dh610` and `I1088-dh370`). `delta_replaced.csv`
-keeps the 12 and the 3 with the 138 chain rows of the band and the 9 of the section above, 162 rows in all. `data/delta_series.csv` itself stays (track C's estimate, the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 22 records
+keeps the 12 and the 3 with the 138 chain rows of the band and the 16 of the section above (D 245.64 to 252.61), 169 rows in all. `data/delta_series.csv` itself stays (track C's estimate, the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 22 records
 (D 2828.43 is not D 2828). The series' data and the fit's are disjoint: the rows below D 245.64, and the 22 full solves from D 250.
 
 The fit's E at the 12 series D is 7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err was 9.4×10⁻¹¹ to 2.45×10⁻¹⁰. The series row lies above the fit by 9.5×10⁻¹² at D 260 to 2.4×10⁻¹¹ at D 390,
