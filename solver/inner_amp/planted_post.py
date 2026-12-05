@@ -52,7 +52,7 @@ def arc_completion(kind, wt_fit, M=6, kc=12, real=None, funcs=None):
                          "corr_at_x0_max": float(max(abs(c) * 7.4 ** k for k, c in enumerate(corr)))}
     truth = {}
     for lab, fn in (("im_x", lambda z: mp.im(z)), ("im_sqrt", lambda z: mp.im(mp.sqrt(z)))):
-        c = np.polyfit(PP.NODES, [float(fn(xr[w])) for w in PP.NODES], 2)
+        c = PP.la.polyfit(PP.NODES, [float(fn(xr[w])) for w in PP.NODES], 2)
         rts = [r.real for r in np.roots(c) if abs(r.imag) < 1e-12 and 0.95 < r.real < 1.05]
         truth[lab] = min(rts, key=lambda r: abs(r - 1)) if rts else None
     return nodes, info, truth
@@ -86,7 +86,7 @@ def best_wt(scan):
     i = int(np.argmin(v))
     i = min(max(i, 1), len(w) - 2)
     xs = [float(w[j]) for j in (i - 1, i, i + 1)]
-    c = np.polyfit(xs, [v[j] ** 2 for j in (i - 1, i, i + 1)], 2)
+    c = PP.la.polyfit(xs, [v[j] ** 2 for j in (i - 1, i, i + 1)], 2)
     return -c[1] / (2 * c[0])
 
 

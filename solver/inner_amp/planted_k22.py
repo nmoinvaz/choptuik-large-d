@@ -673,7 +673,7 @@ def stage_project():
               f"predicted) at k = 19, 20, 21: " + ", ".join(f"{back[k]:+.1e}" for k in (19, 20, 21)))
     for lo, hi in ((4, 21), (4, 22)):
         ks = list(range(lo, hi + 1))
-        sl, ic = np.polyfit(ks, [np.log10(a[k] - 1) for k in ks], 1)
+        sl, ic = PP.la.polyfit(ks, [np.log10(a[k] - 1) for k in ks], 1)
         out[f"trend_{lo}_{hi}"] = {"per_order": 10 ** sl, "at22": 10 ** (ic + 22 * sl)}
         print(f"  log-linear trend of arg_k - 1 (zero at 1) over k = {lo}-{hi}: x{10 ** sl:.3f} per order; "
               f"at k = 22: {10 ** (ic + 22 * sl):.3e}")
@@ -716,7 +716,7 @@ def stage_project():
                 sig[k] = sig[k] + mp.mpf(rl[wf][1][k]) * mp.mpc(nz[0], nz[1])
             rows.append((wf, taus(sig)))
         vals = [float(mp.arg(t[22]) / mp.pi) % 2 - 1 for _, t in rows]
-        c = np.polyfit(PP.NODES, vals, 2)
+        c = PP.la.polyfit(PP.NODES, vals, 2)
         rts = [x.real for x in np.roots(c) if abs(x.imag) < 1e-12 and 0.96 < x.real < 1.04]
         sh.append(min(rts, key=lambda x: abs(x - 1)) - a22)
     out["noise_shift"] = [min(sh), max(sh)]
