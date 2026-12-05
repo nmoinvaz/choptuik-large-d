@@ -320,7 +320,7 @@ def solve(a):
         for ext in (".jsonl",):
             if os.path.exists(path(ext)):
                 os.replace(path(ext), path(ext) + ".old")
-    log(f"{base}: {state}, mutate {a.mutate or 'none'}, threads {a.threads}, hp rev {git_rev()}")
+    log(f"{base}: {state}, mutate {a.mutate or 'none'}, threads {a.threads}, A {a.A:g}, hp rev {git_rev()}")
     if "secant" in meta:
         sc = meta["secant"]
         log(f"secant start from D {sc['D1']} ({os.path.basename(state)}) and D {sc['D2']} ({os.path.basename(a.prev)}): "
@@ -335,7 +335,7 @@ def solve(a):
         t1 = time.time()
         ch.replan(zh, zl, a.tol_step, a.hmax)
         t_replan = time.time() - t1
-        log(f"replan at the state: {old_steps} tilted steps -> {len(ch.segs[ch.b]) - 1} ({t_replan:.0f} s)")
+        log(f"replan at the state: {old_steps} tilted steps -> {len(ch.segs[ch.b]) - 1} ({t_replan:.0f} s), A {a.A:g}")
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
                   segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state),
                   prev=os.path.basename(a.prev) if a.prev else None, prev2=os.path.basename(a.prev2) if a.prev2 else None)
