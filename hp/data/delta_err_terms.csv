@@ -355,54 +355,54 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 35.19795,,4.6e-15,,sum,estimator,check:estimator:2.0e-15;unconverged:estimator:2.6e-15
 35.200296,,2.0e-15,,max,estimator,check:estimator:2.0e-15
 35.203229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-35.353229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-35.473229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-35.593229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-35.713229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-35.833229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-35.953229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.073229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.193229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.343229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.463229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.583229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.703229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.778229,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.871979,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-36.965729,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.082917,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.229401,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.346589,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.463777,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.580965,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.727449,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-37.873933,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.020417,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.137605,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.254793,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.313387,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.371981,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.430575,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.489169,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.562411,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.635653,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.708895,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.782137,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.855379,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-38.928621,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.001863,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.075105,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.148347,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.221589,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.294831,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.331452,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.377228,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.434448,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.505974,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.595381,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.684788,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.796547,,2.0e-15,,max,estimator,check:estimator:2.0e-15
-39.908306,,2.0e-15,,max,estimator,check:estimator:2.0e-15
+35.353229,,7.0e-15,,max,estimator,check envelope extrapolated:estimator:7.0e-15
+35.473229,,7.0e-15,,max,estimator,check envelope extrapolated:estimator:7.0e-15
+35.593229,,7.0e-15,,max,estimator,check envelope extrapolated:estimator:7.0e-15
+35.713229,,7.0e-15,,max,estimator,check envelope extrapolated:estimator:7.0e-15
+35.833229,,7.0e-15,,max,estimator,check envelope extrapolated:estimator:7.0e-15
+35.953229,,7.0e-15,,max,estimator,check envelope extrapolated:estimator:7.0e-15
+36.073229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.193229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.343229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.463229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.583229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.703229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.778229,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.871979,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+36.965729,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.082917,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.229401,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.346589,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.463777,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.580965,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.727449,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+37.873933,,6.0e-15,,max,estimator,check envelope:estimator:6.0e-15
+38.020417,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.137605,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.254793,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.313387,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.371981,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.430575,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.489169,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.562411,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.635653,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.708895,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.782137,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.855379,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+38.928621,,4.0e-15,,max,estimator,check envelope:estimator:4.0e-15
+39.001863,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.075105,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.148347,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.221589,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.294831,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.331452,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.377228,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.434448,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.505974,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.595381,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.684788,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.796547,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
+39.908306,,3.0e-15,,max,estimator,check envelope:estimator:3.0e-15
 40.020065,,2.0e-15,,max,estimator,check:estimator:2.0e-15
 40.075944,,2.0e-15,,max,estimator,check:estimator:2.0e-15
 40.131823,,2.0e-15,,max,estimator,check:estimator:2.0e-15
@@ -2497,23 +2497,23 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 259.8988850839961,,1.4e+00,,max,estimator,fits extrapolated:estimator:2.2e-01;weak pivot:estimator:1.4e+00
 259.89922626599196,,1.5e+00,,max,estimator,fits extrapolated:estimator:2.2e-01;weak pivot:estimator:1.5e+00
 259.89943950473935,,1.5e+00,,max,estimator,fits extrapolated:estimator:2.2e-01;weak pivot:estimator:1.5e+00
-260.0,,9.5e-11,,max,estimator,series fits:estimator:9.5e-11;series data:estimator:4.8e-12
+260.0,,9.4e-11,,max,estimator,series fits:estimator:9.4e-11;series data:estimator:3.7e-12
 263.0,,4.0e-22,1.1e-20,sum,estimator,err_resid:estimator:4.0e-22;err_tail:estimator:1.9e-25;err_xcheck_M:cross-check:1.1e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 265.08,,1.5e-22,9.0e-21,sum,estimator,err_resid:estimator:1.5e-22;err_tail:estimator:1.9e-25;err_xcheck_M:cross-check:9.0e-21;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 267.0,,2.1e-22,2.4e-20,sum,estimator,err_resid:estimator:2.1e-22;err_tail:estimator:1.9e-25;err_xcheck_M:cross-check:2.4e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
-270.0,,1.1e-10,,max,estimator,series fits:estimator:1.1e-10;series data:estimator:5.3e-12
-280.0,,1.2e-10,,max,estimator,series fits:estimator:1.2e-10;series data:estimator:5.7e-12
-290.0,,1.3e-10,,max,estimator,series fits:estimator:1.3e-10;series data:estimator:6.2e-12
+270.0,,1.0e-10,,max,estimator,series fits:estimator:1.0e-10;series data:estimator:4.0e-12
+280.0,,1.1e-10,,max,estimator,series fits:estimator:1.1e-10;series data:estimator:4.4e-12
+290.0,,1.2e-10,,max,estimator,series fits:estimator:1.2e-10;series data:estimator:4.7e-12
 300.0,,9.4e-26,7.3e-26,sum,estimator,err_resid:estimator:2.9e-30;err_tail:estimator:9.4e-26;err_xcheck_horizon:cross-check:3.5e-29;err_xcheck_M:cross-check:7.3e-26;err_xcheck_machine:cross-check:0.0e+00;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_kernel
-310.0,,1.6e-10,,max,estimator,series fits:estimator:1.6e-10;series data:estimator:7.2e-12
-320.0,,1.7e-10,,max,estimator,series fits:estimator:1.7e-10;series data:estimator:7.6e-12
-330.0,,1.8e-10,,max,estimator,series fits:estimator:1.8e-10;series data:estimator:8.1e-12
-340.0,,2.0e-10,,max,estimator,series fits:estimator:2.0e-10;series data:estimator:8.6e-12
-350.0,,2.1e-10,,max,estimator,series fits:estimator:2.1e-10;series data:estimator:9.0e-12
+310.0,,1.5e-10,,max,estimator,series fits:estimator:1.5e-10;series data:estimator:5.4e-12
+320.0,,1.6e-10,,max,estimator,series fits:estimator:1.6e-10;series data:estimator:5.7e-12
+330.0,,1.7e-10,,max,estimator,series fits:estimator:1.7e-10;series data:estimator:6.1e-12
+340.0,,1.8e-10,,max,estimator,series fits:estimator:1.8e-10;series data:estimator:6.4e-12
+350.0,,1.9e-10,,max,estimator,series fits:estimator:1.9e-10;series data:estimator:6.7e-12
 360.0,,1.2e-25,4.8e-26,sum,estimator,err_resid:estimator:2.0e-30;err_tail:estimator:1.2e-25;err_xcheck_M:cross-check:4.8e-26;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
-370.0,,2.4e-10,,max,estimator,series fits:estimator:2.4e-10;series data:estimator:9.9e-12
-380.0,,2.6e-10,,max,estimator,series fits:estimator:2.6e-10;series data:estimator:1.0e-11
-390.0,,2.7e-10,,max,estimator,series fits:estimator:2.7e-10;series data:estimator:1.1e-11
+370.0,,2.2e-10,,max,estimator,series fits:estimator:2.2e-10;series data:estimator:7.4e-12
+380.0,,2.3e-10,,max,estimator,series fits:estimator:2.3e-10;series data:estimator:7.7e-12
+390.0,,2.4e-10,,max,estimator,series fits:estimator:2.4e-10;series data:estimator:8.0e-12
 400.0,,8.7e-10,,max,estimator,"residual first order:estimator:4.2e-38;discretization:estimator:3.8e-19;held bias, first order:estimator:8.7e-10"
 432.0,,9.9e-26,2.9e-26,sum,estimator,err_resid:estimator:1.4e-30;err_tail:estimator:9.9e-26;err_xcheck_horizon:cross-check:5.6e-28;err_xcheck_M:cross-check:2.8e-26;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_machine|err_xcheck_kernel
 519.0,,8.3e-26,7.7e-27,sum,estimator,err_resid:estimator:1.1e-30;err_tail:estimator:8.3e-26;err_xcheck_M:cross-check:7.7e-27;err_xcheck_machine:cross-check:0.0e+00;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_kernel
