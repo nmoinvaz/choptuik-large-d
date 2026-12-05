@@ -2,7 +2,9 @@
 """Track C (#801): Delta(D) at D 250-400 from a 1/n series matched to the data below D 245 (pre-registered on #801).
 
 Data: data/delta_all.csv rows of kind dd (from D 8.25, cleaned as dd_fits_mp.clean), qd and chain_fit (dd_parts.in_series),
-D_min <= D <= 245.64; Delta = the sum of the four parts, sigma = err floored at 1e-16.
+D_min <= D <= 245.64; Delta = the sum of the four parts, sigma = err floored at 1e-16. A row's D is read the way the row was solved
+(#1224, #1229): the dd and qd rows at the double, the chain_fit rows at the decimal of their D string (anm_run.py reads the state's D_str);
+no key is rounded, so a chain_fit D of 7 to 13 decimals (D 239.03-245.64) is the abscissa of its own solve.
 Fit: Delta = sum_{j<=K} a_j eps^j,
 eps in {1/(D-2), 1/(D-1), 1/D}, K in {12, 14, 16, 18, 20}, D_min in {10, 20, 30}: weighted least squares in arb at
 256 bits (Chebyshev basis over the fitted eps range; normal equations), accepted when chi^2/dof <= 4. At each target:
@@ -13,6 +15,8 @@ the inverse normal matrix), F from the planted test.
     cd hp && python3 track_c.py real [--F=1] [--out=FILE]     the real data
     cd hp && python3 track_c.py csv [--out=data/delta_series.csv]    the series for hp/export_delta_all.py (#804)
     cd hp && python3 track_c.py chain_rows [--mutate=old]    the "chain" rows of data/delta_series.csv against the table's; exit 1 if they differ
+    cd hp && python3 track_c.py csv|real --mutate=round6[:D]  the control: the keys of every chain_fit row (or of the row with D string D)
+                                                              rounded to 6 decimals again, as before #1229; it must change the output
 
 csv: the estimate at D 250, 260, ..., 400 (use "row", the table's series rows) and at every chain_fit row of
 data/delta_all.csv and data/delta_replaced.csv (the chain rows a ladder_fit or direct row outranks, #1177) past D 245.64
@@ -53,6 +57,31 @@ RA = ["1.6438975180", "4.0378045077e1", "2.5233285989e2", "2.0673502321e2", "-3.
 RB = ["1.8251453626e1", "6.8182050167e1"]
 
 
+class DX(float):
+    """the D of a chain_fit row: hashes, sorts and prints as the double, and keeps its string for exact()"""
+
+    def __new__(cls, s):
+        o = float.__new__(cls, float(s))
+        o.s = s.strip()
+        return o
+
+
+DECIMAL_KINDS = ("chain_fit",)      # the in_series kinds solved at the decimal of the D string; dd and qd were solved at the double
+
+
+def exact(D):
+    """D as an mpf: the decimal for a row solved at its string, else the double (a target or a float key)"""
+    return mp.mpf(D.s) if isinstance(D, DX) else mp.mpf(D)
+
+
+def row_key(r):
+    """the key and abscissa of a table row; --mutate=round6 (every row) or round6:<D string> (one row) restores the old rounded key"""
+    mut = args.get("mutate", "")
+    if mut == "round6" or mut == "round6:" + r["D"]:
+        return round(float(r["D"]), 6)
+    return DX(r["D"]) if r["kind"] in DECIMAL_KINDS else float(r["D"])
+
+
 def readme_formula(D):
     e = 1 / (mp.mpf(D) - 2)
     num = mp.fsum(mp.mpf(a) * e ** k for k, a in enumerate(RA))
@@ -65,16 +94,16 @@ def load_real(rows=None):
     out = {}
     dd = {}
     for r in (table_rows() if rows is None else rows):
-        D = float(r["D"])
         if not dd_parts.in_series(r, DMAX + 1e-9):
             continue
+        D = row_key(r)
         k = r["kind"]
         v = dd_parts.total(r)      # each part is repr() of an f64: the double, not its decimal
         s = max(float(r["err"]), 1e-16)
         if k == "dd":
-            dd[round(D, 6)] = (v, s)
+            dd[D] = (v, s)
         else:
-            out[round(D, 6)] = (v, s, k)
+            out[D] = (v, s, k)
     keep = F_.clean({d: v for d, (v, _) in dd.items()}, sorted(dd), verbose=False)
     for d in keep:
         out[d] = (dd[d][0], dd[d][1], "dd")
@@ -93,7 +122,7 @@ def fit(data, var, K, dmin):
     """weighted least squares; returns dict with ev(D), s(D), chi2dof, n"""
     Ds = sorted(d for d in data if d >= dmin)
     f = VARS[var]
-    ts = [arb(mp.nstr(f(mp.mpf(d)), 70)) for d in Ds]
+    ts = [arb(mp.nstr(f(exact(d)), 70)) for d in Ds]
     a, b = min(ts, key=lambda x: float(x)), max(ts, key=lambda x: float(x))
     rows = [cheb(t, a, b, K) for t in ts]
     w = [arb(1) / arb(data[d][1]) for d in Ds]
@@ -108,12 +137,12 @@ def fit(data, var, K, dmin):
     cf = [c[j, 0] for j in range(K + 1)]
 
     def ev(D):
-        t = arb(mp.nstr(f(mp.mpf(D)), 70)) if D != "inf" else arb(0)
+        t = arb(mp.nstr(f(exact(D)), 70)) if D != "inf" else arb(0)
         row = cheb(t, a, b, K)
         return sum((row[j] * cf[j] for j in range(K + 1)), arb(0))
 
     def sd(D):
-        t = arb(mp.nstr(f(mp.mpf(D)), 70)) if D != "inf" else arb(0)
+        t = arb(mp.nstr(f(exact(D)), 70)) if D != "inf" else arb(0)
         row = cheb(t, a, b, K)
         v = arb(0)
         for i in range(K + 1):
@@ -173,7 +202,7 @@ def planted_data(real, kind, seed):
     rng = random.Random(seed)
     out = {}
     for d, (v, s, k) in real.items():
-        D = mp.mpf(d)
+        D = exact(d)
         t = readme_formula(D)
         if kind == "P1":
             t += plant_exp(D, 0.1)
@@ -419,7 +448,7 @@ def cmd_fold():
     sq, Ds = sol[0], sol[1]
     real = load_real()
     rng = random.Random(6)
-    data = {d: (readme_formula(mp.mpf(d)) + sq * mp.sqrt(Ds - mp.mpf(d)) + mp.mpf(rng.gauss(0, s_)), s_, k)
+    data = {d: (readme_formula(exact(d)) + sq * mp.sqrt(Ds - exact(d)) + mp.mpf(rng.gauss(0, s_)), s_, k)
             for d, (v, s_, k) in real.items()}
     fits = all_fits(data)
     print("(2) P0 + s sqrt(D* - D) with that s and D*: %d of %d fits accepted (per D_min %s); "

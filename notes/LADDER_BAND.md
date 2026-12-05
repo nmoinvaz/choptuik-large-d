@@ -70,8 +70,8 @@ Past the band the same fit takes rows with a far larger err. The 12 rows of kind
 keeps the 12 and the 3 with the 138 chain rows of the band and the 52 of the section above (D 216.13 to 252.61) and the 4 below it (D 100, 150, 180 and 206), 209 rows in all. `data/delta_series.csv` itself stays (track C's estimate, the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 22 records
 (D 2828.43 is not D 2828). The series' data and the fit's are disjoint: the rows below D 245.64, and the 22 full solves from D 250.
 
-The fit's E at the 12 series D is 7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err was 9.4×10⁻¹¹ to 2.45×10⁻¹⁰. The series row lies above the fit by 9.5×10⁻¹² at D 260 to 2.4×10⁻¹¹ at D 390,
-0.10 of its own err at every D (one sign, smooth). The coverage check passes at every D and both controls fire (`predict.py`, 13 targets, D 260 to 400, exit 0).
+The fit's E at the 12 series D is 7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err is 9.75×10⁻¹¹ to 2.71×10⁻¹⁰. The series row lies above the fit by 7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390,
+at most 0.08 of its own err at every D (one sign, smooth). The coverage check passes at every D and both controls fire (`predict.py`, 13 targets, D 260 to 400, exit 0).
 
 | D | held-bias row − fit | row's err | share of its err | E of the fit |
 |---|---|---|---|---|

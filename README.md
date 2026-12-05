@@ -539,8 +539,8 @@ The kinds of computation are:
   216.13 lie 4.9×10⁻²⁰ and 2.4×10⁻¹⁹ from it (0.036 and 0.058 of E = 1.4×10⁻¹⁸ and 4.1×10⁻¹⁸), and the 34 rows between lay 0.008 to
   0.115 of their own error from it (their error was 2.9×10⁻¹¹ to 4.0×10⁻¹¹); the fit is not used below D = 216.13. At D = 330, one of
   the 12 series rows, a full solve lies 1.8×10⁻²³ from the fit (0.085 of E = 2.2×10⁻²²).
-  At the 12 series rows E is 1.3×10⁻²³ to 7.0×10⁻²⁰, where their error column was 9.4×10⁻¹¹ to
-  2.45×10⁻¹⁰, and they lay 0.10 of that error from the fit. The held-bias row at D = 5656.85 lies 1.06 of its own error
+  At the 12 series rows E is 1.3×10⁻²³ to 7.0×10⁻²⁰, where their error column is 9.75×10⁻¹¹ to
+  2.71×10⁻¹⁰, and they lie at most 0.08 of that error from the fit. The held-bias row at D = 5656.85 lies 1.06 of its own error
   from it (that error is 6% short), the one at D = 2828.43 0.88 of its own
   ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
 - the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
@@ -571,9 +571,9 @@ Where the values in the table come from:
 - **Δ(1000)** is a full solve (kind direct). **γ(1000) and D = ∞** assume analyticity in 1/D. The half-integer
   series differ there by 3×10⁻⁶ and more. The second ∞ row is the full solves' limit
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d)).
-- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205950
-  ± 8.54×10⁻¹¹ at D = 250, 1.678171015415 ± 1.35×10⁻¹⁰ at 300 and 1.669658064105 ± 2.58×10⁻¹⁰ at 400. Its limit,
-  1.6438937453 ± 2.26×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
+- **Δ for D = 250–400** is the 1/n series fitted to the rows up to D = 245.64 (track C, `hp/track_c.py real`): 1.684955205947
+  ± 8.70×10⁻¹¹ at D = 250, 1.678171015413 ± 1.45×10⁻¹⁰ at 300 and 1.669658064102 ± 2.86×10⁻¹⁰ at 400. Its limit,
+  1.6438937452 ± 2.66×10⁻⁹, lies inside the Δ∞ above. Each ± is a spread over fit choices, calibrated on planted
   functions. It is not a bound, and it is conditional on Δ being analytic in 1/n below D = 245, up to exponentially
   small terms ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "Track C"). The full solves at D = 250, 300 and 400 lie
   inside these bars, and the full solves' Δ∞ inside the limit's.
