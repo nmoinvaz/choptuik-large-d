@@ -136,9 +136,9 @@ def main(argv):
         dn = max(abs(cn[k][0] - co[k][0]), abs(cn[k][1] - co[k][1]))
         print(f"{k:>3} {mp.nstr(dw, 3) if dw is not None else '-':>14} {mp.nstr(dn, 3):>14}" + ("  written" if k in want else ""))
         if dw is not None and dw > bar:
-            bad.append(f"harmonic {k}: written value is {mp.nstr(dw, 3)} from the hat (bar {bar})")
+            bad.append(f"harmonic {k}: written value is {mp.nstr(dw, 3)} from the hat (bar {mp.nstr(bar, 3)})")
         if dw is None and dn > bar:
-            bad.append(f"harmonic {k}: moved by {mp.nstr(dn, 3)} though not written (bar {bar})")
+            bad.append(f"harmonic {k}: moved by {mp.nstr(dn, 3)} though not written (bar {mp.nstr(bar, 3)})")
     for b in bad:
         print("FAIL: " + b)
     print(f"{'FAIL' if bad else 'ok'}: {len(HK)} harmonics written, {len(ks) - len(HK)} others, meta {sorted(added & set(mn))}")
