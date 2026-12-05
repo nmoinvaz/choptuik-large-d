@@ -183,6 +183,7 @@ from collections import defaultdict
 import mpmath as mp
 import numpy as np
 
+import dd_parts
 import freezing_cut
 import kf21_rows
 
@@ -725,12 +726,10 @@ def weak_pivot(rows, pmin):
 
 
 def series_input(rows):
-    """the fingerprint of the rows track C is fitted on (track_c.load_real's: dd with err_kind check, qd with starts,
+    """the fingerprint of the rows track C is fitted on (dd_parts.in_series, as track_c.load_real: the rows of kind dd, qd and
     chain_fit, D <= SERIES_DMAX): sha256 of their D, parts and err"""
     import hashlib
-    sel = [r for r in rows if float(r["D"]) <= SERIES_DMAX + TOL_D and (
-        (r["kind"] == "dd" and r["err_kind"] in ("check", "unconverged")) or (r["kind"] == "qd" and r["err_kind"] == "starts")
-        or r["kind"] == "chain_fit")]
+    sel = [r for r in rows if dd_parts.in_series(r, SERIES_DMAX + TOL_D)]
     txt = "\n".join(",".join([r["D"]] + [r[f"Delta_q{i}"] for i in range(4)] + [r["err"]])
                     for r in sorted(sel, key=lambda r: float(r["D"])))
     return hashlib.sha256(txt.encode()).hexdigest()[:16]

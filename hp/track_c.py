@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Track C (#801): Delta(D) at D 250-400 from a 1/n series matched to the data below D 245 (pre-registered on #801).
 
-Data: data/delta_all.csv rows of kind dd (err_kind "check", cleaned as dd_fits_mp.clean), qd ("starts") and chain_fit,
+Data: data/delta_all.csv rows of kind dd (from D 8.25, cleaned as dd_fits_mp.clean), qd and chain_fit (dd_parts.in_series),
 D_min <= D <= 245.64; Delta = the sum of the four parts, sigma = err floored at 1e-16.
 Fit: Delta = sum_{j<=K} a_j eps^j,
 eps in {1/(D-2), 1/(D-1), 1/D}, K in {12, 14, 16, 18, 20}, D_min in {10, 20, 30}: weighted least squares in arb at
@@ -57,17 +57,16 @@ def readme_formula(D):
     return num / (1 + mp.mpf(RB[0]) * e + mp.mpf(RB[1]) * e ** 2)
 
 
-def load_real():
-    """{D: (Delta mpf, sigma float, kind)} for D <= DMAX, kinds dd(check), qd(starts), chain_fit"""
+def load_real(rows=None):
+    """{D: (Delta mpf, sigma float, kind)} for D <= DMAX, the rows dd_parts.in_series selects by their kind (dd, qd, chain_fit); rows: the
+    table's, read from data/delta_all.csv by default"""
     out = {}
     dd = {}
-    for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))):
+    for r in (csv.DictReader(open(os.path.join(HERE, "data", "delta_all.csv"))) if rows is None else rows):
         D = float(r["D"])
-        if D > DMAX + 1e-9:
+        if not dd_parts.in_series(r, DMAX + 1e-9):
             continue
-        k, ek = r["kind"], r["err_kind"]
-        if not ((k == "dd" and ek in ("check", "unconverged")) or (k == "qd" and ek == "starts") or k == "chain_fit"):
-            continue
+        k = r["kind"]
         v = dd_parts.total(r)      # each part is repr() of an f64: the double, not its decimal
         s = max(float(r["err"]), 1e-16)
         if k == "dd":

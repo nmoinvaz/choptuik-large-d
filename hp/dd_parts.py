@@ -190,12 +190,23 @@ def kinds(path):
     return c
 
 
+SERIES_KINDS = ("dd", "qd", "chain_fit")
+SERIES_DD_FROM = 8.25         # the continuation's first D: below it the dd rows are the low-D solver's (err_kind dM), not a fit input
+
+
+def in_series(r, dmax):
+    """True for a row of data/delta_all.csv that track C is fitted on (#801, #1178 E1): the rows of kind dd (from D 8.25), qd and
+    chain_fit up to dmax. By the row's kind and D, not by an err_kind string: the qd rows fell out of the input for two weeks when their
+    err_kind changed from "starts" to "kernel" """
+    D = float(r["D"])
+    return D <= dmax and (r["kind"] in ("qd", "chain_fit") or (r["kind"] == "dd" and D >= SERIES_DD_FROM))
+
+
 def cmd_audit(args):
     raw = args[0] if args else None
     da, dq, ds = rows_of("hp/data/delta_all.csv"), rows_of("hp/data/delta_qd.csv"), rows_of("hp/data/delta_series.csv")
     sel = {
-        "track_c.py:70": [r for r in da if float(r["D"]) <= 245.64 + 1e-9 and (
-            (r["kind"] == "dd" and r["err_kind"] in ("check", "unconverged")) or (r["kind"] == "qd" and r["err_kind"] == "starts") or r["kind"] == "chain_fit")],
+        "track_c.py:70": [r for r in da if in_series(r, 245.64 + 1e-9)],
         "form_s.py:419": da,
         "jump.py:119": [r for r in da if r["kind"] == "series"],
         "eeg_gap.py:47": [r for r in da if r["kind"] == "dd" and 10 <= float(r["D"]) <= 61.1],
