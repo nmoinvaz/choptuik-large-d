@@ -21,7 +21,9 @@ in planted_dinf.py.
   bst  the median lies within 1.5e-8 of the planted limit for T1-T5.
   aic  the mean lies within 0.3e-8 of the planted limit with no offset, and within 2 standard deviations, for T1-T5.
 A method that fails a graded plant is dropped. Then the real value is printed next to the README's
-1.643893746 +- 1.5e-8, and a disagreement is reported, not fixed.
+1.6438937454 +- 3.0e-9, and a disagreement is reported, not fixed. The methods and their frozen criteria are those of #906:
+the plants are planted_dinf.py's, on the rows of D <= 61.03, and BAR_BST and BAR_AIC are the pass rules of that test, so
+the real value printed here is the estimate from those rows.
 
     python3 dinf_check.py bst|aic [--plants T1,T2,...] [--real 0|1] [--mutate MUT] [--noise fixed|est]
 
@@ -46,8 +48,8 @@ import dinf_budget as B  # noqa: E402
 import planted_dinf as P  # noqa: E402
 
 mp.mp.dps = 60
-README = (mp.mpf("1.643893746"), mp.mpf("1.5e-8"))
-BAR_BST = mp.mpf("1.5e-8")
+README = (mp.mpf("1.6438937454"), mp.mpf("3.0e-9"))
+BAR_BST = mp.mpf("1.5e-8")      # the frozen pass rule of the #906 test on the rows of D <= 61.03
 BAR_AIC = mp.mpf("0.3e-8")
 
 
@@ -216,7 +218,7 @@ def main():
             print(f"real: {n} fits, mean {mp.nstr(est, 12)}, sd {mp.nstr(sd, 2)}, largest weight {mp.nstr(top, 3)}; "
                   f"noise {mp.nstr(NOISE['lo'], 3)}, {mp.nstr(NOISE['hi'], 3)}\n    heaviest: {desc}")
         dev = est - README[0]
-        print(f"against the README's {mp.nstr(README[0], 10)} +- {mp.nstr(README[1], 2)}: {mp.nstr(dev, 3)} "
+        print(f"against the README's {mp.nstr(README[0], 11)} +- {mp.nstr(README[1], 2)}: {mp.nstr(dev, 3)} "
               f"({'inside' if abs(dev) <= README[1] else 'OUTSIDE'} the bar) ({time.time() - T0:.0f} s)", flush=True)
     return 1 if bad else 0
 

@@ -59,7 +59,7 @@ a selection rule and a computer-assisted proof}
 
 \begin{abstract}
 Choptuik's critical solution of spherical scalar-field collapse is discretely self-similar, with an echo period $\Delta$
-that depends on the spacetime dimension $D = n + 2$; computed to $D = 61$, it approaches $1.643893746$ as $D \to \infty$, if it is
+that depends on the spacetime dimension $D = n + 2$; computed to $D = 67.77$, it approaches $1.6438937454$ as $D \to \infty$, if it is
 analytic in $1/D$. We study the
 limit as a selection problem of exponential asymptotics. Within a scaling ansatz measured on the solutions, the $1/n$
 expansion of the self-similar field equations is unobstructed to all orders for any period and any time profile, so the
@@ -99,8 +99,8 @@ can be posed in any number $D = n + 2$ of spacetime dimensions, with $n$ enterin
 review~\cite{GundlachReview2025} for the physics.
 
 This paper is about the limit $n \to \infty$. In the companion paper~\cite{companion} the critical solution is
-computed up to $D = 61$, and by full solves to $D = 2\times10^4$, and the echo period approaches a finite limit,
-$\Dinf = 1.643893746$ if $\Delta$ is analytic in $1/D$ (Section~\ref{sec:numbers}).
+computed up to $D = 67.77$, and by full solves to $D = 2\times10^4$, and the echo period approaches a finite limit,
+$\Dinf = 1.6438937454$ if $\Delta$ is analytic in $1/D$ (Section~\ref{sec:numbers}).
 The questions here are mathematical. Why does the expansion of the equations in powers of $1/n$ not determine $\Dinf$?
 What does? And what can be proved about it?
 
@@ -238,9 +238,9 @@ exact symmetry $m(x) = p(-x)$.
 
 \subsection{Numerical input}
 \label{sec:numbers}
-The companion paper~\cite{companion} computes the critical solution at 857 values $8.25 \le D \le 61.03$ in
+The companion paper~\cite{companion} computes the critical solution at 1199 values $8.25 \le D \le 67.77$ in
 double-double arithmetic~\cite{Dekker1971}. If $\Delta$ is analytic in $1/D$, which held-out tests there support but do not prove,
-$\Dinf = 1.643893746$ and $2\pi/\Dinf = 3.82213590$, to about $10^{-8}$ (an estimator range rather than a calibrated
+$\Dinf = 1.6438937454$ and $2\pi/\Dinf = 3.822135904$, to about $3\times10^{-9}$ (an estimator range rather than a calibrated
 error; its construction is described there). Full solves of the whole system at $250 \le D \le 8000$ give, under the
 same assumption, $\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24}$ (a spread over fit choices times a factor
 calibrated on planted truths, not a bound), inside that bar. The growth rate $\lambda$ of the unstable mode, $\lambda = 1/\gamma$
@@ -251,7 +251,7 @@ and $n\,(1 - \langle c(0)\rangle)$ and $\langle F^2\rangle$ approach a common li
 mean over $\theta$); the measured values are tabulated in~\cite{companion}. None of these numbers is used in a
 proof below. Where an exact value of $\winf$ is needed, as in Theorem~\ref{thm:A}, we \emph{define}
 $\winf := 2\pi/1.64389375$, the reference value used in all the codes; this is a convention (it differs from
-$2\pi/\Dinf$ by $2.4\times10^{-9}$ relative), and the theorem is equally a statement about $\omega$ itself.
+$2\pi/\Dinf$ by $2.8\times10^{-9}$ relative), and the theorem is equally a statement about $\omega$ itself.
 
 \subsection{The scaling at large \texorpdfstring{$n$}{n}}
 \label{sec:ansatz}
@@ -2252,7 +2252,7 @@ last nine orders, and read as a value of the echo period,
 \[
 \Dinf = 1.64387 \pm 0.00006 \qquad (1.64381\text{--}1.64393)
 \]
-from the $D = \infty$ inner equations alone, with no input from the finite-$D$ solutions, against $1.643893746$ from
+from the $D = \infty$ inner equations alone, with no input from the finite-$D$ solutions, against $1.6438937454$ from
 them~\cite{companion}, which lies inside the range. The range holds only if $S_1$ has no zeros closer to the origin
 than $x_0$; every ring with such zeros constructed so far has been rejected.
 
@@ -2370,7 +2370,7 @@ $g(\hx)$ and $J(X)$; at $M = 3$ and $5$ also the products $Y g$ and $Y\,Dg$, for
 \footnotesize
 
 \bibitem{companion} N. Moinvaziri, \emph{Choptuik's echo period and critical exponent at large dimension: evidence for
-$\Delta_\infty = 1.643893746$ and an $r^2$-shift symmetry behind $\gamma_\infty = 1/2$}, in preparation.
+$\Delta_\infty = 1.643893745$ and an $r^2$-shift symmetry behind $\gamma_\infty = 1/2$}, in preparation.
 
 \bibitem{repo} N. Moinvaziri, \emph{choptuik-large-d} (data, code and derivation scripts),
 \url{https://github.com/nmoinvaz/choptuik-large-d}.

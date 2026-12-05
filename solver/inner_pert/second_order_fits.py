@@ -13,10 +13,10 @@ Planted truth (--planted), run before the real data, with the criteria fixed bef
   P1  the estimator of Delta_2: on the README's rational formula in 1/n (known Taylor coefficients) at the same D,
       noise 1e-14 (as first_order_fits.py --planted), every fit with max|res| <= 1e-13 recovers Delta_2 within 2e-3.
   P2  the fixed fit: with the planted Delta_1, Delta_2 held fixed, every fixed fit with max|res| <= 1e-13 recovers
-      Delta_inf within 1.5e-8 (the README's bar), and the spread of those Delta_inf is not larger than the spread of
+      Delta_inf within BAR = 3.0e-9 (the README's bar), and the spread of those Delta_inf is not larger than the spread of
       the free fits on the same data.
   P3  control, must fire: with Delta_1 held 0.027 too high (the M = 5 derivation's distance from the fit), every fixed
-      fit misses the residual criterion (max|res| > 1e-13) or moves Delta_inf by more than 1.5e-8.
+      fit misses the residual criterion (max|res| > 1e-13) or moves Delta_inf by more than BAR.
   P4  lambda_2: on 1/gamma from the README's rational gamma(D) at the double-double growth-rate points (as
       first_order_fits.py --planted, noise 1e-12), the estimator's fits (LAM_DEGS on D >= 24, 30, lambda_inf = 2
       fixed) recover the planted 1/n^2 coefficient within 0.02 (criterion fixed before the first run of P4).
@@ -50,6 +50,7 @@ from first_order_fits import polyfit, DEGS  # noqa: E402
 
 mp.mp.dps = 60
 RES = mp.mpf("1e-13")
+BAR = 3.0e-9          # the README's bar of Delta_inf (hp/data/planted_dinf_w67.json)
 DEG_MAX16 = 16          # the highest degree on D >= 16 (see History above)
 LAM_DEGS = (10, 11)     # the lambda_2 estimator's degrees (see History above)
 
@@ -172,8 +173,8 @@ def planted():
         err = r["D0"] - D0t
         flag = ""
         if r["res"] <= RES:
-            flag = "ok" if abs(err) <= 1.5e-8 else "MISS"
-            p2 &= abs(err) <= 1.5e-8
+            flag = "ok" if abs(err) <= BAR else "MISS"
+            p2 &= abs(err) <= BAR
         print(f"  fixed D >= {r['Dmin']:2d} deg {r['deg']:2d}: Delta_inf - planted {mp.nstr(err, 3):>10s}  max|res| {mp.nstr(r['res'], 2)}  {flag}")
     gf = [r["D0"] - D0t for r in fx if r["res"] <= RES]
     flo, fhi = spread(gf)
@@ -183,7 +184,7 @@ def planted():
     print(f"P2: {'PASS' if p2 else 'FAIL'}")
     print("P3 (control, must fire): Delta_1 held 0.027 too high", flush=True)
     fx3 = fixed_rows(Ds, syn, D1t + mp.mpf("0.027"), D2t, verbose=False)
-    fired = all(r["res"] > RES or abs(r["D0"] - D0t) > 1.5e-8 for r in fx3)
+    fired = all(r["res"] > RES or abs(r["D0"] - D0t) > BAR for r in fx3)
     for r in fx3:
         print(f"  fixed D >= {r['Dmin']:2d} deg {r['deg']:2d}: Delta_inf - planted {mp.nstr(r['D0'] - D0t, 3):>10s}  max|res| {mp.nstr(r['res'], 2)}")
     print(f"P3: {'fires (PASS)' if fired else 'does not fire (FAIL)'}")

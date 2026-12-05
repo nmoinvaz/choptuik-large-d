@@ -131,8 +131,8 @@ Every fitted point lies within 3.47 times its error (χ²/dof 0.152). The larges
 | 30–67.8 | 987 | 5.4×10⁻¹⁵ |
 
 The integral equals the series to 10⁻⁵⁸ at D = 3.1–1000. With c₁₀ shifted by 10⁻¹², the first check fails at 1000
-times the error (`--mutate`, the control). The series gives Δ∞ = 1.643893745, against the README's 1.643893746 ±
-1.5×10⁻⁸, and Δ(3) = 1.919.
+times the error (`--mutate`, the control). The series gives Δ∞ = 1.643893745, against the README's 1.6438937454 ±
+3.0×10⁻⁹, and Δ(3) = 1.919.
 
 **What it is not.** It is a fit. Its error between D 4 and 8.25, where only four resolved points lie, is not
 established: the unresolved M 48 rows there differ from it by up to 5.3×10⁻⁹ (at D 4.25), inside their own

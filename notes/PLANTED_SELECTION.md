@@ -823,7 +823,7 @@ A ring of fifteen or more zeros remains possible: the re-glued completions of se
 - This is an *estimator range* over two orders, five plant shapes and four ring-free completions. It is not a
   confidence interval and not a bound.
 - At K = 14 alone the range is 0.99998–1.00005 (Δ∞ = 1.64381–1.64393).
-- The finite-D value, ω*/ω∞ = 1 (Δ∞ = 1.643893746), lies inside both. The 4×10⁻⁵ gap that section 5.4 reported is gone.
+- The finite-D value, ω*/ω∞ = 1 (Δ∞ = 1.6438937454), lies inside both. The 4×10⁻⁵ gap that section 5.4 reported is gone.
 - Within the range:
   - the ring-free completions, the most stable element (0.999957 → 0.999983 and 0.999982 → 0.999993 from K = 13 to 14),
     sit 0.7–4×10⁻⁵ below 1;
@@ -849,7 +849,7 @@ A ring of fifteen or more zeros remains possible: the re-glued completions of se
 >   ([notes/PLANTED_SELECTION.md](PLANTED_SELECTION.md) §6). Taken together, **ω*/ω∞ = 0.99992–1.00005,
 >   Δ∞ = 1.6439 ± 0.0001 (1.64381–1.64403) from the D = ∞ inner equations alone**. This is an estimator range over two
 >   orders, five plant shapes and four completions, not a bound, and it uses no input from the finite-D solutions.
->   Their value, 1.643893746, lies inside it. The range assumes no zeros besides x₀ within |x| ≈ 12. A ring of fifteen
+>   Their value, 1.6438937454, lies inside it. The range assumes no zeros besides x₀ within |x| ≈ 12. A ring of fifteen
 >   or more zeros is still possible, and σ₁₅ is its test. The rule itself is still a conjecture (hypotheses H1–H2,
 >   gaps (a)–(c)). Tightening the number needs more orders, approximants that model the competing singularity
 >   explicitly (differential or algebraic approximants), or M = 7, which evaluates the multiplier at real amplitude

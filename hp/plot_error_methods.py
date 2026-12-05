@@ -70,7 +70,7 @@ ROWS = [
      (["Newton on the full system in", "double- and quad-double"], None, False),
      (["Two resolutions M, or two starts,", "a spread, not a bound", "(1e-22 to 4e-10; 1e-28 in qd)"], "two", False),
      (["1/D and 1/n series (degree 16–20),", "rational in 1/(D − 2), cut-plane", "ζ-series: 48 fit choices"], None, False),
-     (["Δ∞ = 1.643893746 ± 1.5e-8,", "fit spread, corrected by", "a planted-truth test"], "fits", False)),
+     (["Δ∞ = 1.6438937454 ± 3.0e-9,", "fit spread, corrected by", "a planted-truth test"], "fits", False)),
     (["This project", "ANM chain, D 74–215"],
      (["Taylor steps in D, harmonics 5–13", "held on a fit of 138 full states"], None, False),
      (["Spread over the held fit's degree,", "1e-15 to 1e-11; release step:", "bias 1e-14 to 3e-12"], "fits", False),

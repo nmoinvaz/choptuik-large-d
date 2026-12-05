@@ -38,7 +38,7 @@ import nnlo_vs_solution as NV            # noqa: E402
 
 FIELDS = NV.FIELDS
 A_TUNED = 2.71918                        # the tuned profile's fundamental amplitude, |F_1| = A/2
-DELTA_SERIES = (1.643893746, 10.3753, -49.1685)    # Delta_inf (README), Delta_1, Delta_2 (FIRST_ORDER.md 6, SECOND_ORDER.md)
+DELTA_SERIES = (1.6438937454, 10.3753, -49.1685)    # Delta_inf (README), Delta_1, Delta_2 (FIRST_ORDER.md 6, SECOND_ORDER.md)
 TEST_D = (40.020065, 60.001952, 100.0, 200.0)
 NU_MAX = 31                              # odd harmonics fitted (the M = 32 grid resolves nu <= 31)
 A1_M5 = 14.453173450552613               # M = 5 inner run's 1/n coefficient of A (data/first_order_hier_M5_xi0.2.json)

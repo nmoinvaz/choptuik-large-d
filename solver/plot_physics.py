@@ -32,7 +32,7 @@ A = [float(v) for v in _C["a"]]
 B = [1] + [float(v) for v in _C["b"]]
 E = [float(v) for v in _C["e"]]
 Fq = [1] + [float(v) for v in _C["f"]]
-DINF = 1.643893746
+DINF = 1.6438937454
 
 
 def poly(c, x):

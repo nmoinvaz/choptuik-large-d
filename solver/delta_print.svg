@@ -173,7 +173,7 @@
 <g><polygon points="583.0,256.5 587.7,261.2 583.0,265.9 578.3,261.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 66.4721, Δ = 1.7942690548784 (double-double, never in the fit; formula -7.8e-08)</title></g>
 <g><polygon points="587.2,256.6 591.9,261.3 587.2,266.0 582.5,261.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 66.9758, Δ = 1.7931759339167 (double-double, never in the fit; formula -7.6e-08)</title></g>
 <g><polygon points="591.5,256.7 596.2,261.4 591.5,266.1 586.8,261.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 67.4908, Δ = 1.7920748030133 (double-double, never in the fit; formula -7.5e-08)</title></g>
-<text x="72.6" y="294.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">Δ∞ = 1.643893746  (double-double; formula limit 1.643897)</text>
+<text x="72.6" y="294.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">Δ∞ = 1.6438937454  (double-double; formula limit 1.643897)</text>
 <text x="72.6" y="270.2" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">π²/6 = 1.6449</text>
 <g><circle cx="61.0" cy="32.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>in the fit</title></g>
 <text x="70.0" y="36.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">in the fit</text>
@@ -314,7 +314,7 @@
 <g><polygon points="70.7,577.4 75.2,581.9 70.7,586.4 66.2,581.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 55.4726, Δ = 1.8229042118984 (double-double)</title></g>
 <g><polygon points="69.5,578.9 74.0,583.4 69.5,587.9 65.0,583.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 60.4745, Δ = 1.8086343920677 (double-double)</title></g>
 <g><polygon points="68.5,580.2 73.0,584.7 68.5,589.2 64.0,584.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 65.4825, Δ = 1.7964637577868 (double-double)</title></g>
-<g><polygon points="56.0,595.4 62.0,601.4 56.0,607.4 50.0,601.4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = ∞: Δ∞ = 1.643893746 ± 1.5e-8 (double-double points, analytic in 1/D; the formula's own limit is 1.643897)</title></g>
+<g><polygon points="56.0,595.4 62.0,601.4 56.0,607.4 50.0,601.4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = ∞: Δ∞ = 1.6438937454 ± 3.0e-9 (double-double points, analytic in 1/D; the formula's own limit is 1.643897)</title></g>
 <text x="68.0" y="619.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">D = ∞:  Δ∞ = 1.643894</text>
 <text x="266.2" y="420.9" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D=4</text>
 <text x="198.1" y="468.4" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D=6</text>

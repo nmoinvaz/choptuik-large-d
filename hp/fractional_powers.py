@@ -67,6 +67,7 @@ C0S = ("0", "1e-5", "1e-4", "1e-3", "1e-2", "1e-1")
 Z_MAX, RMS_MAX, MEAN_MAX, X_TOL, RATIO_MIN, CHI_SEEDS = 3.5, 1.6, 1.0, 1e-6, 20.0, 0.9
 NULL_DRAWS, NULL_SEED, NULL_Q = 4000, 12345, 0.99
 BAR, GRID_LIM_TOL, GRID_C_TOL, GRID_R_TOL, GRID_MAX_S, EXP_SHIFT = 1.5e-8, 1e-20, 1e-15, 1e-13, 900, mp.mpf("0.1")
+# BAR is the bar of the 48 fits on D <= 60.1 and 61.03 (dinf_budget.py --dsnap=61.03), the window of every grid here
 
 
 def load_err():
@@ -631,8 +632,8 @@ def t1_check(a):
 
 
 REAL_GRIDS = (("no", None), ("with", "1/3"), ("with", "2/3"))
-README_RANGE, README_CENTRE, README_TOL = (1.643893744, 1.643893763), 1.643893754, 1e-9  # README, 9 places
-README_Q = 1.643893746  # the quoted Delta_inf
+README_RANGE, README_CENTRE, README_TOL = (1.643893744, 1.643893763), 1.643893754, 1e-9  # the 48 fits on D <= 60.1 and 61.03, 9 places
+README_Q = 1.643893746  # the quoted Delta_inf of those fits (their centre less 0.8e-8)
 NULL_SEEDS, S4_Z, S4_LOO_MAX = range(4, 11), 3.0, 1
 UNIT = 1e-8  # x unit of the graph
 

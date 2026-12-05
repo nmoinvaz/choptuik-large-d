@@ -633,7 +633,7 @@ amendments made on planted functions before any fit to the real data.
     the fit. That moved the values from #801's by at most 2×10⁻¹², well inside E, and the central fit's residuals with
     them.
 
-- **Against D = ∞.** The limit lies inside the fitted Δ∞ = 1.643893746 ± 1.5×10⁻⁸, and inside the inner problem's
+- **Against D = ∞.** The limit lies inside the fitted Δ∞ = 1.6438937454 ± 3.0×10⁻⁹, and inside the inner problem's
   1.64387 ± 6×10⁻⁵. The slope is Δ₁ = 10.375285 (fits 10.37109–10.37529). The fitted value is 10.3753, and the inner
   problem at M = 5 gives 10.402 (FIRST_ORDER.md).
 

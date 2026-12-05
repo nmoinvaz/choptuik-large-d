@@ -18,7 +18,7 @@
 \begin{document}
 
 \title{Choptuik's echo period and critical exponent at large dimension:\\
-evidence for $\Delta_\infty = 1.643893746$ and an $r^2$-shift symmetry behind $\gamma_\infty = 1/2$}
+evidence for $\Delta_\infty = 1.643893745$ and an $r^2$-shift symmetry behind $\gamma_\infty = 1/2$}
 
 \author{Nathan Moinvaziri}
 \email{nathan@nathanm.com}
@@ -27,11 +27,11 @@ evidence for $\Delta_\infty = 1.643893746$ and an $r^2$-shift symmetry behind $\
 
 \begin{abstract}
 We compute the echo period $\Delta(D)$ of Choptuik's critical solution of massless scalar collapse in $D$ dimensions at
-857 points $8.25 \le D \le 61.03$ with a double-double (about 32-digit) solver, and the critical exponent $\gamma$ of the
+1199 points $8.25 \le D \le 67.77$ with a double-double (about 32-digit) solver, and the critical exponent $\gamma$ of the
 black-hole radius at 67 points up to $D = 61$; an independent double-precision solver covers $3.6 \le D \le 40$. One
 rational function of $1/(D-2)$ reproduces both for all $D \ge 4$ and agrees with the published values; a
 $6\times10^{-5}$ difference at $D = 5$ is traced to resolution in the published data. Held-out tests support, but do not
-prove, analyticity in $1/D$, which gives $\Dinf = 1.643893746 \pm 1.5\times10^{-8}$; an approach to $\Delta = 0$, as
+prove, analyticity in $1/D$, which gives $\Dinf = 1.6438937454 \pm 3.0\times10^{-9}$; an approach to $\Delta = 0$, as
 conjectured in the literature, is excluded by the data if it is a power law (exponent at least $0.01$) and disfavoured if
 it is logarithmic. Full solves at $250 \le D \le 8000$ give, under the same assumption,
 $\Dinf = 1.643893745125357513722869 \pm 5.9\times10^{-24}$, inside that bar.
@@ -81,12 +81,12 @@ $\Delta \to 5/2$.
 This paper computes $\Delta(D)$ and $\gamma(D)$ to high precision up to $D = 61$, asks what happens as $D \to \infty$,
 and explains what it can from the structure of the equations at large $D$. It reports:
 \begin{enumerate}
-\item $\Delta(D)$ at 857 points $8.25 \le D \le 61.03$ from a double-double (about 32-digit) solver, $\gamma(D)$ at 67
+\item $\Delta(D)$ at 1199 points $8.25 \le D \le 67.77$ from a double-double (about 32-digit) solver, $\gamma(D)$ at 67
 points up to $D = 61$, and both for $3.6 \le D \le 40$ from an independent double-precision solver; one rational
 function of $1/(D-2)$ that reproduces them for all $D \ge 4$; and the comparison with published values, including a
 $6\times10^{-5}$ difference at $D = 5$ that the published higher-resolution data trace to resolution
 (Sec.~\ref{sec:results}).
-\item Held-out tests that support analyticity of $\Delta$ in $1/D$, giving $\Dinf = 1.643893746 \pm 1.5\times10^{-8}$; a
+\item Held-out tests that support analyticity of $\Delta$ in $1/D$, giving $\Dinf = 1.6438937454 \pm 3.0\times10^{-9}$; a
 power-law approach to $\Delta = 0$ (exponent at least $0.01$) is excluded and a logarithmic one disfavoured by the data
 to $D = 61$; given analyticity, nine constants tested as closed forms for $\Dinf$ are excluded; and $\gamma_\infty = 1/2$
 to about $5\times10^{-7}$ (Sec.~\ref{sec:limit}).
@@ -141,7 +141,7 @@ Fourier modes in $\tau$ (23--47 modes), with the integration-step error extrapol
 extrapolated in the mode count. Above $D \approx 26$ rounding at $10^{-16}$ in the residual moves $\Delta$ by
 $10^{-7}$--$10^{-6}$ at $D = 30$--$40$.
 
-\emph{Double-double solver} ($8.25 \le D \le 61.03$ for the fits, and the values at $D = 4$--$8$ of Table~\ref{tab:values}): double-double arithmetic~\cite{Dekker1971} (about 32 digits) on SIMD vectors;
+\emph{Double-double solver} ($8.25 \le D \le 67.77$ for the fits, and the values at $D = 4$--$8$ of Table~\ref{tab:values}): double-double arithmetic~\cite{Dekker1971} (about 32 digits) on SIMD vectors;
 Taylor series in $x$ of order 36 with truncation $10^{-32}$; centre and horizon series to $10^{-33}$; collocation in
 $\tau$ on the half period (32 points); an exact Jacobian by forward-mode duals~\cite{Wengert1964} with a double-double LU; continuation in
 $D$ with deflated Newton steps. The Jacobian has a ladder of near-null directions (high $\tau$-harmonics of the centre
@@ -258,7 +258,7 @@ $D$ & $\Delta$ & $\gamma$ & $D$ & $\Delta$ & $\gamma$ \\ \hline
 10 & 2.521078919562 & 0.4555879375 & 70 & 1.78693476494 & 0.490552 \\
 12 & 2.389188553641 & 0.4614055891 & 100 & 1.7450264844 & 0.493134 \\
 15 & 2.253098407194 & 0.4673655689 & 1000 & 1.654240854146 & 0.499250 \\
- & & & $\infty$ & $1.643893746 \pm 1.5\times10^{-8}$ & $1/2$ (fits: $\pm5\times10^{-7}$) \\
+ & & & $\infty$ & $1.6438937454 \pm 3.0\times10^{-9}$ & $1/2$ (fits: $\pm5\times10^{-7}$) \\
 \end{tabular}
 \end{ruledtabular}
 \end{table}
@@ -357,22 +357,28 @@ $10 \le D \le 37.5$ (top) and $10 \le D \le 45$ (bottom); shaded: the level of t
 Fitted on all cleaned points, power series in $1/D$ of degree 16--20 and in $1/(D-2)$ of degree 18--20 fit to the
 noise and give limits from $1.643893744$ to $1.643893753$ (snapshot $D \le 60.1$) and from $1.643893745$ to
 $1.643893752$ (all 823 cleaned points to $D = 61.03$). Over 48 choices of model ($1/D$, $1/(D-2)$), degree, fit range
-and cleaning, the limit ranges over $1.643893744$--$1.643893763$, centred on $1.643893754$; fitting on $D \le 45$ alone
+(upper ends $D \le 65.0$ and $D \le 67.77$, on 1199 points) and cleaning, the limit ranges over
+$1.6438937450$--$1.6438937506$, centred on $1.6438937478$; fitting on $D \le 45$ alone
 pins it only to $2.5\times10^{-7}$. A spread over fit choices is not an error with a stated coverage, so we tested the
 procedure on synthetic data with a known limit: the real $D$ grid, noise and junk points like the real ones, and added
 structures ranging from a distant pole to a complex pole pair and a logarithmic branch point near the data, plus one
-term outside the fitted model class. In all six cases the 48 fits put the known limit inside their range, with the
-centre $0.79$--$0.88\times10^{-8}$ above it. A second test, whose planted truth is not made by the fitting code (the
-rational formula of Sec.~\ref{sec:results} carrying the real data's residual pattern), finds $0.78\times10^{-8}$. We
-therefore lower the centre by $0.8\times10^{-8}$ and quote, if $\Delta$ is analytic in $1/D$,
+term outside the fitted model class, with the pass rules written before the first run. In the five graded cases the 48
+fits put the known limit inside their range, with the centre $1.7$--$2.6\times10^{-9}$ above it; two further seeds,
+held out, grade the correction and the bar. A second test, whose planted truth is not made by the fitting code (the
+rational formula of Sec.~\ref{sec:results} with the real data's residual pattern, independent noise per band, and a
+coherent $3\times10^{-15}$ above $D = 60.1$), finds $+3.4\times10^{-9}$, $-1.6\times10^{-10}$ and $+5\times10^{-11}$. We
+therefore lower the centre by $2.4\times10^{-9}$ and quote, if $\Delta$ is analytic in $1/D$,
 \begin{equation}
-\Dinf = 1.643893746 \pm 1.5\times10^{-8}, \qquad \omega_\infty = 2\pi/\Dinf = 3.82213590 \pm 4\times10^{-8},
+\Dinf = 1.6438937454 \pm 3.0\times10^{-9}, \qquad \omega_\infty = 2\pi/\Dinf = 3.822135904 \pm 7\times10^{-9},
 \label{eq:dinf}
 \end{equation}
 and $\Delta(D) \approx \Dinf + 10.37/n + \dots$. The bar is an estimator range, not a calibrated error: it contains
-the planted limit in every graded case of both tests and the 48-fit range except its top $2\times10^{-9}$, which comes from an under-resolved fit. Other
-reasonable rules for choosing the fits, or removing the points the runs themselves flag, widen it to
-$0.7$--$1\times10^{-7}$ (an independent review of the numerics, in the repository). Analyticity is the natural default, since the large-$D$ expansion of the equations has
+the planted limit in every graded case of both tests and the 48-fit range except its top $2.2\times10^{-9}$, which is one
+fit, the lower of the two degrees used, moved by $4.6\times10^{-9}$ by the next. The margin of the second test is thin
+and its offset depends on the noise structure, and the bar is conditional on the points above $D = 60.1$ being good to
+about $3\times10^{-15}$. Other reasonable rules for choosing the fits, or removing the points the runs themselves flag,
+widened the bar of the fits on $D \le 61.03$ to $0.7$--$1\times10^{-7}$ (an independent review of the numerics, in the
+repository); they have not been run on the window to $D = 67.77$. Analyticity is the natural default, since the large-$D$ expansion of the equations has
 no other scale, but it is not proven: as Sec.~\ref{sec:picture} explains, the period is selected by an effect that the
 $1/D$ expansion does not see.
 
@@ -430,7 +436,7 @@ $G$ is Catalan's constant, $j_{\nu,k}$ the $k$-th zero of $J_\nu$.}
 \begin{ruledtabular}
 \begin{tabular}{llll}
 Candidate & value & minus $\Dinf$ & held-out error (ratio) \\ \hline
-none (free fit) & $1.643893746 \pm 1.5\times10^{-8}$ & & $4.8\times10^{-13}$ \\
+none (free fit) & $1.6438937454 \pm 3.0\times10^{-9}$ & & $4.8\times10^{-13}$ \\
 $\tfrac57\sqrt{G}\,j_{0,1}$ & 1.6439747 & $+8.1\times10^{-5}$ & $6.3\times10^{-11}$ (130) \\
 $\tfrac75(\ln2)^{-2}\pi^{-1/2}$ & 1.6440014 & $+1.1\times10^{-4}$ & $1.1\times10^{-10}$ (230) \\
 $\tfrac72\sqrt{\ln2/\pi}$ & 1.6440152 & $+1.2\times10^{-4}$ & $1.3\times10^{-10}$ (280) \\
@@ -646,7 +652,7 @@ at fourteen to twenty-two orders, at $\omega/\omega_\infty = 0.999975$--$1.00005
 \begin{equation}
 \Dinf = 1.64387 \pm 0.00006
 \end{equation}
-from the $D = \infty$ inner equations alone, against $1.643893746$ from the finite-$D$ solutions, which lies inside
+from the $D = \infty$ inner equations alone, against $1.6438937454$ from the finite-$D$ solutions, which lies inside
 the range. The $\pm0.00006$ is the range of estimators calibrated on planted functions of the same class and of the
 ring-free completions of the series, over those orders, not an error bound, and it assumes the selection function
 has no zeros closer to the origin than the selected one. The fourteenth to twenty-second coefficients rejected every

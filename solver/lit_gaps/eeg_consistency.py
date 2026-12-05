@@ -2,7 +2,7 @@
 
 Inputs, all printed below with their sources:
   EEG26b: Table I's D -> inf entry 1.643911 (SM), mu_0 0.130818 and mu_1 -0.1449 (Eq. (7)), Delta_1 10.37 (Eq. (9)).
-  Ours:   Delta_inf 1.643893746 +- 1.5e-8 (README), Delta_1 10.3753 (notes/FIRST_ORDER.md, fit row), the tuned D = inf
+  Ours:   Delta_inf 1.6438937454 +- 3.0e-9 (README), Delta_1 10.3753 (notes/FIRST_ORDER.md, fit row), the tuned D = inf
           profile F (notes/SECOND_ORDER.md 1.2, harmonics nu <= 7, b = sum 2 Re(c_nu e^{i nu th})).
 Relations used:
   Delta = 4 pi mu / (1 - gbar)       (EEG26b Eq. (3); notes/RT_FORMULATION.md 2, gbar = (n-1)<a_h^2 - 1>)
@@ -16,7 +16,7 @@ import math
 import sys
 
 mutate = '--mutate=norm' in sys.argv
-dinf_ours, dinf_err = 1.643893746, 1.5e-8
+dinf_ours, dinf_err = 1.6438937454, 3.0e-9
 d1_ours = 10.3753
 dinf_eeg, mu0_eeg, mu1_eeg, d1_eeg = 1.643911, 0.130818, -0.1449, 10.37
 F = {1: complex(0, -1.35959), 3: complex(0.007383, -0.074488), 5: complex(0.000756, -0.004212),

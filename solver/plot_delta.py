@@ -55,8 +55,8 @@ DARK = {
 
 REPO_URL = "https://github.com/nmoinvaz/choptuik-large-d"
 # Delta_inf from the double-double points (hp/dd_fits_mp.py: power series in 1/D and 1/(D-2), degree 16-20, on
-# 10 <= D <= 60), if Delta is analytic in 1/D; README.
-DINF_DD = 1.643893746  # the quoted value: centre of the 48-fit range less the planted-truth bias (README)
+# 10 <= D <= 67.77), if Delta is analytic in 1/D; README.
+DINF_DD = 1.6438937454  # the quoted value: centre of the 48-fit range less the planted-truth offset (README)
 DD_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hp", "data", "delta_dd.csv")
 
 
@@ -384,7 +384,7 @@ def main():
                  size=12)
         svg.text(16, 66, f"and the double-double points (green) up to D = {dd_max:.0f} to {dd_err:.0e}"
                          + (f", the pinned runs (amber) to D = {pin_max:.1f} to {pin_err:.0e}" if pin else "")
-                         + f".  Δ∞ = {DINF_DD:.9f} from the double-double points, γ∞ = 1/2", size=12)
+                         + f".  Δ∞ = {DINF_DD:.10f} from the double-double points, γ∞ = 1/2", size=12)
         svg.text(16, 84, "Shading (top): how well Δ is known in each range, the median error from the next resolution, nearby checks or "
                          "two runs; grey trace: the error per point, right axis", size=12)
 
@@ -452,7 +452,7 @@ def main():
         marker(svg, A.sx(d), A.sy(v), SERIES[3], f"D = {d:.4f}, Δ = {v:.13f} (pinned double-double run {run}, after "
                                                   f"one full-system step; formula {fR(d) - v:+.1e})", shape="diamond", r=3.2)
     xa = A.sx(5) if P else A.sx(44)                 # print: left, clear of the band and the diamonds
-    svg.text(xa, A.sy(DINF_DD) + 16, f"Δ∞ = {DINF_DD:.9f}  (double-double; formula limit {dinf:.6f})",
+    svg.text(xa, A.sy(DINF_DD) + 16, f"Δ∞ = {DINF_DD:.10f}  (double-double; formula limit {dinf:.6f})",
              size=11, fill=INK)
     svg.text(xa, A.sy(zeta2) - 8, f"π²/6 = {zeta2:.4f}", size=10)
     A.key("dot", SERIES[0], "in the fit")
@@ -477,7 +477,7 @@ def main():
         marker(svg, B.sx(1 / d), B.sy(v), SERIES[2], f"D = {d:.4f}, Δ = {v:.13f} (double-double)", shape="diamond", r=3.0)
     for d, v, run in pin[::4]:
         marker(svg, B.sx(1 / d), B.sy(v), SERIES[3], f"D = {d:.4f}, Δ = {v:.13f} (pinned run {run})", shape="diamond", r=3.0)
-    marker(svg, B.sx(0), B.sy(DINF_DD), SERIES[1], f"D = ∞: Δ∞ = {DINF_DD:.9f} ± 1.5e-8 (double-double points, analytic "
+    marker(svg, B.sx(0), B.sy(DINF_DD), SERIES[1], f"D = ∞: Δ∞ = {DINF_DD:.10f} ± 3.0e-9 (double-double points, analytic "
                                                    f"in 1/D; the formula's own limit is {dinf:.6f})", shape="diamond")
     svg.text(B.sx(0) + 12, B.sy(DINF_DD) + 18, f"D = ∞:  Δ∞ = {DINF_DD:.6f}", size=11, fill=INK)
     for d in (4, 6, 10, 20):

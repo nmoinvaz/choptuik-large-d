@@ -349,26 +349,15 @@ row("dd_fits_10_375", "10 37.5 --clean --dmax=60.1", py("hp/dd_fits_mp.py", "10"
     q=[trow(A_TAB, m, [3], m.replace("\\", "")) for m in MODELS])
 row("dd_fits_mixed", "hp/dd_fits_mp.py 10 45 --clean --mixed --dmax=60.1", py("hp/dd_fits_mp.py", "10", "45", "--clean", "--mixed", "--dmax=60.1"), est=3,
     q=[Q("coefficient", rx=r"gets (3×10⁻⁵) at degree 14\s+and (6×10⁻⁷) at degree 16"),
-       Q("limits", rx=r"quoted bar\s+\(([\d.]+) to ([\d.]+)\)")])
+       Q("limits", rx=r"of the\s+quoted value\s+\(([\d.]+) to ([\d.]+);")])
 row("dd_fits_1e9", "hp/dd_fits_mp.py 10 1e9 --clean --dmax=60.1", py("hp/dd_fits_mp.py", "10", "1e9", "--clean", "--dmax=60.1"), est=3,
     q=[Q("limits", rx=r"Their limits run from ([\d.]+) to ([\d.]+) on 10 ≤ D ≤\s+60\.1")])
 row("dinf_budget", "hp/dinf_budget.py", py("hp/dinf_budget.py"), est=3,
     q=[Q("range", rx=r"ranges over ([\d.]+)–([\d.]+) \(`hp/dinf_budget\.py`\), centred on ([\d.]+)\.")])
-def planted_dinf_claims(out):
-    """README: the known limit inside the reported range in all six, and a pre-set criterion (the junk) failed in every case."""
-    out = out.split("$ cd ")[-1]  # the last run: a failing first run from the root is followed by one from hp/
-    n_in, n_junk = out.count("inside range True"), out.count("junk caught False")
-    return n_in == 6 and n_junk == 6, f"inside range True in {n_in} of 6, junk caught False in {n_junk} of 6 (README: all six; every case)"
-
-
-row("planted_dinf", "hp/planted_dinf.py", py("hp/planted_dinf.py"), est=3, files=["hp/data/planted_dinf.log"], expect_rc=1,
-    post=planted_dinf_claims, note="README: one of the pre-set criteria failed in every case, so exit 1 is expected",
-    q=[Q("centre", rx=r"centre sits\s+([\d.]+)–([\d.]+)×10⁻⁸ above it", tok=lambda g: [g[0] + "×10⁻⁸", g[1] + "×10⁻⁸"]),
-       # 8e-9: the correction the README applies to the centre of the 48-fit range ("less 0.8×10⁻⁸")
-       Q("largest offset less the correction (derived)", rx=r"differs from that by at most ([\d.]+)×10⁻⁸", tok=lambda g: [g[0] + "×10⁻⁸"],
-         extra=lambda t: [max(Decimal(a) for a in re.findall(r"centre off by ([\d.e+-]+)", t)) - Decimal("8e-9")])])
-row("rv2_planted", "hp/review/rv2_planted.py", py("hp/review/rv2_planted.py"), est=3,
-    q=[Q("offset", rx=r"finds\s+(?:the same offset,\s+)?([\d.]+)×10⁻⁸", tok=lambda g: [g[0] + "×10⁻⁸"])])
+row("planted_dinf_w67", "hp/planted_dinf_w67.py", py("hp/planted_dinf_w67.py", "selftest"), est=1, files=["hp/data/planted_dinf_w67.json"],
+    note="the grid checks and their mutation; the numbers the README quotes from the planted runs (hp/data/planted_dinf_w67.json) are checked by check_numbers.py (dinf_quotes, planted_grid_w67)")
+row("rv2_planted", "hp/review/rv2_planted.py", py("hp/review/rv2_planted.py", "--window=67.767091"), est=3,
+    q=[Q("offsets", rx=r"with the centre ([\d.]+×10⁻⁹), (−[\d.]+×10⁻¹⁰) and \+([\d.]+×10⁻¹¹) above it", tok=lambda g: [g[0], g[1], g[2]])])
 
 # --- large D: the checks of the propositions
 row("largeD_scaling", "hp/largeD_scaling.py", py("hp/largeD_scaling.py"), est=2)

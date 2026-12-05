@@ -322,7 +322,7 @@ is recovered at D 155. So the cause is open.
 5×10⁻¹⁰ there):
 
 - Orders 135 and 142, D 226–251.8: −1.02×10⁻⁸ to −7.9×10⁻⁹, smooth and slowly shrinking. That is within the D ≤ 61
-  extrapolation's own uncertainty, of the size of Δ∞'s ±1.5×10⁻⁸.
+  extrapolation's own uncertainty, of the size of ±1.5×10⁻⁸ (the spread of the fits on D ≤ 61.03).
 - Order 293, D 238.8–253.8: scatter of ±(0.5–8)×10⁻⁹ about zero. It differs from orders 135/142 by about 1.5×10⁻⁸ at
   the same D. **Discrepancy, not explained**: the chains' other flags differ, and this review did not separate them.
 - **Order 293 from D 254: a growing oscillation.** Extrema +4.0×10⁻⁸ (256.85), −9.4×10⁻⁸ (258.69), +2.7×10⁻⁷ (260.93)
@@ -379,9 +379,10 @@ What the derivation gives:
   them with an O(1) coupling, Δ(D) would carry a period-2 or period-4 term of 10⁻¹⁰. The D ≤ 61 fits' residual of
   4×10⁻¹⁵ rules that out at D ≤ 61 (numerical evidence). The coupling at D → ∞ is not known.
 
-So the derivation **supports** the assumption behind Δ∞ = 1.643893746 ± 1.5×10⁻⁸: Δ analytic in 1/D up to terms that are
-exponentially small in ω, not in D. That is a conjecture with numerical support, not proved. It predicts no half-integer
-powers and no logs. Since Δ∞ is fitted on D ≤ 61.03 only, none of the large-D chain's issues (§5, §6.3) touch it.
+So the derivation **supports** the assumption behind Δ∞ = 1.6438937454 ± 3.0×10⁻⁹: Δ analytic in 1/D up to terms that
+are exponentially small in ω, not in D. That is a conjecture with numerical support, not proved. It predicts no
+half-integer powers and no logs. Since Δ∞ is fitted on D ≤ 67.77 only, none of the large-D chain's issues (§5, §6.3)
+touch it.
 
 ## 9. What I could not check
 

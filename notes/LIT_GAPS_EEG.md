@@ -374,7 +374,7 @@ Eq. (20) then gives Δ ≈ 0. This is a reading, not a statement of theirs.
   good as μ₀.
 - **μ₀ and the ∞ entry are biased high** (`eeg_consistency.py`):
   - 4π × 0.130818 = 1.6439075 is 1.37×10⁻⁵ above our Δ∞, which is 2.2 times the rounding of μ₀'s last digit (6.3×10⁻⁶).
-  - Table I's ∞ entry, 1.643911, is 1.73×10⁻⁵ above. That is 1150 times our ±1.5×10⁻⁸, a spread over fit choices,
+  - Table I's ∞ entry, 1.643911, is 1.73×10⁻⁵ above. That is 5750 times our ±3.0×10⁻⁹, a spread over fit choices,
     conditional on analyticity in 1/D.
   - Both are consistent with a fit that inherits the table's bias, which grows with D (§4.1).
 - **The printed NNLO.** EEG26b's Π₃ (S46) is wrong (#142), and β is printed for β̃ from (S43) on. This was known and is
@@ -390,7 +390,7 @@ Eq. (20) then gives Δ ≈ 0. This is a reading, not a statement of theirs.
 ## 5. Connections to our results (question 4)
 
 - **Δ∞.**
-  - EEG26b's Δ₀ ≈ 1.6439 and Eq. (8) agree with Δ∞ = 1.643893746 ± 1.5×10⁻⁸ in their printed digits.
+  - EEG26b's Δ₀ ≈ 1.6439 and Eq. (8) agree with Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ in their printed digits.
   - Their extra digits (1.643911) do not (§4.5).
   - The μ₀ implied by ours is Δ∞/4π = 0.130816908.
 - **The identity.** EEG26b's Eq. (3) is RT_FORMULATION §2's Δ = 4πμ/(1 − (n − 1)⟨a_h² − 1⟩), with ⟨ψ₋₁²⟩ = ḡ. That note

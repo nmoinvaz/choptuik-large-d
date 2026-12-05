@@ -236,7 +236,7 @@ No WKB or matched limit of the inner problem itself was found. The weights $`e^{
 supply no small parameter.
 
 The approximations available, all numerical, against $`\Delta = 1.64387`$ (from the papers' numbers;
-$`\Delta = 1.643893746/(\omega/\omega_\infty)`$):
+$`\Delta = 1.6438937454/(\omega/\omega_\infty)`$):
 
 | approximation | $`\omega/\omega_\infty`$ | $`\Delta`$ | minus 1.64387 | closed form? |
 |---|---|---|---|---|
@@ -331,7 +331,7 @@ Costin–Tanveer are not repeated).
   *Not there:* any analytic value of $`\Delta_\infty`$ (it is an input of the model), Stokes phenomena, the heat
   equation. Rozali and Way appear only as a future matching target, and a first-principles derivation "will likely
   require to add instanton corrections" $`e^{-1/\varepsilon}`$. **A discrepancy:** their $`D = \infty`$ entry, 1.643911,
-  is $`1.7\times10^{-5}`$ above the finite-$`D`$ limit of eq. (4), 1.643893746 ± 1.5×10⁻⁸, about 1100 times its bar,
+  is $`1.7\times10^{-5}`$ above the finite-$`D`$ limit of eq. (4), 1.6438937454 ± 3.0×10⁻⁹, about 5800 times its bar,
   while their finite-$`D`$ values agree with ours in all six printed decimals at $`D = 20`$, 40 and 50 (README table:
   2.112080154580, 1.888568197910, 1.841659503007) and with the repository's formula
   (solver/data/formula_coefficients.json, fitted on $`D \le 30.2`$) to $`3\times10^{-6}`$ at $`D = 200`$ (1.695090
