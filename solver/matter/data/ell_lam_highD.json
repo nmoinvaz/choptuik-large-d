@@ -1,0 +1,649 @@
+{
+ "points": [
+  {
+   "D": 4.0,
+   "lam": 8.410157888673963,
+   "kc": 47,
+   "lam_err": 1.6031423655249455e-07,
+   "has_err": true,
+   "kcs": {
+    "23": 8.410420009319703,
+    "31": 8.410164558238899,
+    "39": 8.4101580489882,
+    "47": 8.410157888673963
+   },
+   "kcs_constraint": {
+    "23": 0.015304603450435932,
+    "31": 0.0017277590798190636,
+    "39": 0.00020111257127704404,
+    "47": 2.6612747202400022e-05
+   },
+   "source": "data/l1_D4_kc47.jsonl",
+   "constraint": 2.6612747202400022e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 5.0,
+   "lam": 4.640172992191951,
+   "kc": 39,
+   "lam_err": 5.512966083642823e-09,
+   "has_err": true,
+   "kcs": {
+    "23": 4.6401735443592065,
+    "31": 4.640172997704917,
+    "39": 4.640172992191951
+   },
+   "kcs_constraint": {
+    "23": 0.00031712023275693645,
+    "31": 1.4607444380768403e-05,
+    "39": 6.847854519507609e-07
+   },
+   "source": "I810-mac/out/l1kc39d5s810.jsonl",
+   "constraint": 6.847854519507609e-07,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 6.0,
+   "lam": 3.7655545224163687,
+   "kc": 31,
+   "lam_err": 2.6163383548549746e-07,
+   "has_err": true,
+   "kcs": {
+    "23": 3.765554784050204,
+    "31": 3.7655545224163687
+   },
+   "kcs_constraint": {
+    "23": 1.7235600419492384e-05,
+    "31": 2.8535365633062933e-07
+   },
+   "source": "data/l1_kc31r.jsonl",
+   "constraint": 2.8535365633062933e-07,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 7.0,
+   "lam": 3.3814286384651124,
+   "kc": 39,
+   "lam_err": 1.546568166865825e-07,
+   "has_err": true,
+   "kcs": {
+    "23": 3.3814293525927384,
+    "31": 3.381428793121929,
+    "39": 3.3814286384651124
+   },
+   "kcs_constraint": {
+    "23": 2.0928322455221494e-05,
+    "31": 1.405295153024708e-07,
+    "39": 4.330381498677806e-08
+   },
+   "source": "I810-mac/out/l1kc39s810.jsonl",
+   "constraint": 4.330381498677806e-08,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 8.0,
+   "lam": 3.162527599680922,
+   "kc": 39,
+   "lam_err": 2.2763572582462643e-07,
+   "has_err": true,
+   "kcs": {
+    "23": 3.1625286633718033,
+    "31": 3.162527827316648,
+    "39": 3.162527599680922
+   },
+   "kcs_constraint": {
+    "23": 2.206779315850245e-06,
+    "31": 2.1960311934170894e-07,
+    "39": 8.748631539554132e-08
+   },
+   "source": "I810-mac/out/l1kc39s810.jsonl",
+   "constraint": 8.748631539554132e-08,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 9.0,
+   "lam": 3.018540652766078,
+   "kc": 39,
+   "lam_err": 6.698595291787512e-07,
+   "has_err": true,
+   "kcs": {
+    "23": 3.018537415131726,
+    "31": 3.0185399829065487,
+    "39": 3.018540652766078
+   },
+   "kcs_constraint": {
+    "23": 2.4119168022022405e-06,
+    "31": 2.990217289858405e-07,
+    "39": 1.1912405360643656e-07
+   },
+   "source": "I810-mac/out/l1kc39s810.jsonl",
+   "constraint": 1.1912405360643656e-07,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 10.0,
+   "lam": 2.9149491218352623,
+   "kc": 39,
+   "lam_err": 3.48327131227677e-06,
+   "has_err": true,
+   "kcs": {
+    "23": 2.9149659589718757,
+    "31": 2.9149526051065746,
+    "39": 2.9149491218352623
+   },
+   "kcs_constraint": {
+    "23": 8.195335943858128e-05,
+    "31": 1.5786058741621324e-06,
+    "39": 2.3798538203144737e-07
+   },
+   "source": "I660-mac/out/l1kc39t660.jsonl",
+   "constraint": 2.3798538203144737e-07,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 10.5,
+   "lam": 2.8729584633461327,
+   "kc": 47,
+   "lam_err": 2.2093115849664002e-05,
+   "has_err": true,
+   "kcs": {
+    "31": 2.8730073224857087,
+    "39": 2.8729805564619824,
+    "47": 2.8729584633461327
+   },
+   "kcs_constraint": {
+    "31": 6.74726408541076e-06,
+    "39": 5.163577693474427e-07,
+    "47": 1.2042655930243225e-07
+   },
+   "source": "I1025-mac/out/l1kc47r1025.jsonl",
+   "constraint": 1.2042655930243225e-07,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 11.0,
+   "lam": 2.836039707241837,
+   "kc": 47,
+   "lam_err": 7.249434248457476e-07,
+   "has_err": true,
+   "kcs": {
+    "31": 2.8360421994405627,
+    "39": 2.836040432185262,
+    "47": 2.836039707241837
+   },
+   "kcs_constraint": {
+    "31": 1.5635198141737557e-05,
+    "39": 4.069334990214071e-06,
+    "47": 1.6442524164287626e-06
+   },
+   "source": "I1025-mac/out/l1kc47r1025.jsonl",
+   "constraint": 1.6442524164287626e-06,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 11.5,
+   "lam": 2.802921906193501,
+   "kc": 47,
+   "lam_err": 1.648247049956808e-08,
+   "has_err": true,
+   "kcs": {
+    "31": 2.8029301990026263,
+    "39": 2.8029218897110306,
+    "47": 2.802921906193501
+   },
+   "kcs_constraint": {
+    "31": 1.9691718788909942e-05,
+    "39": 6.2947690242712375e-06,
+    "47": 2.3212093371205237e-06
+   },
+   "source": "I1025-mac/out/l1kc47r1025.jsonl",
+   "constraint": 2.3212093371205237e-06,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 12.0,
+   "lam": 2.7723123687174622,
+   "kc": 47,
+   "lam_err": 2.4950460147721287e-05,
+   "has_err": true,
+   "kcs": {
+    "31": 2.772262713378412,
+    "39": 2.7722874182573145,
+    "47": 2.7723123687174622
+   },
+   "kcs_constraint": {
+    "31": 2.4704286995826416e-05,
+    "39": 2.6217315207711987e-06,
+    "47": 5.83250885451198e-07
+   },
+   "source": "I1025-mac/out/l1kc47r1025.jsonl",
+   "constraint": 5.83250885451198e-07,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 12.5,
+   "lam": 2.7323751032674473,
+   "kc": 39,
+   "lam_err": 0.0,
+   "has_err": false,
+   "kcs": {
+    "39": 2.7323751032674473
+   },
+   "kcs_constraint": {
+    "39": 5.758642436212992e-06
+   },
+   "source": "I1025-mac/out/l1kc39L1025.jsonl",
+   "constraint": 5.758642436212992e-06,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 13.0,
+   "lam": 2.684182472933395,
+   "kc": 39,
+   "lam_err": 3.400882345072631e-05,
+   "has_err": true,
+   "kcs": {
+    "31": 2.6841484641099442,
+    "39": 2.684182472933395
+   },
+   "kcs_constraint": {
+    "31": 9.075245284395357e-05,
+    "39": 2.3643248200645983e-05
+   },
+   "source": "I1025-mac/out/l1kc39L1025.jsonl",
+   "constraint": 2.3643248200645983e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 13.5,
+   "lam": 2.6284135561345927,
+   "kc": 47,
+   "lam_err": 0.0003509859566963591,
+   "has_err": true,
+   "kcs": {
+    "39": 2.628764542091289,
+    "47": 2.6284135561345927
+   },
+   "kcs_constraint": {
+    "39": 8.291868326643827e-05,
+    "47": 1.2121762790011303e-05
+   },
+   "source": "I1025-mac/out/l1kc47L1025.jsonl",
+   "constraint": 1.2121762790011303e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 14.0,
+   "lam": 2.5656419546158022,
+   "kc": 47,
+   "lam_err": 0.00023255394272192476,
+   "has_err": true,
+   "kcs": {
+    "31": 2.5652515351739726,
+    "39": 2.5654094006730803,
+    "47": 2.5656419546158022
+   },
+   "kcs_constraint": {
+    "31": 0.0006312758264807905,
+    "39": 0.00022302148456411006,
+    "47": 3.5135531228912315e-05
+   },
+   "source": "I1025-mac/out/l1kc47L1025.jsonl",
+   "constraint": 3.5135531228912315e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null
+  },
+  {
+   "D": 14.5,
+   "lam": 2.496079301710277,
+   "kc": 55,
+   "lam_err": 0.00032408698217922804,
+   "has_err": true,
+   "kcs": {
+    "47": 2.4964033886924564,
+    "55": 2.496079301710277
+   },
+   "kcs_constraint": {
+    "47": 9.162639727831581e-05,
+    "55": 1.907873869426562e-05
+   },
+   "source": "I1025-mac/out/l1kc55Fb1025.jsonl",
+   "constraint": 1.907873869426562e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null,
+   "lam_hybrid": 2.4960783095120362,
+   "kc_hybrid": 55,
+   "lam_err_hybrid": 0.0003250791804201292,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "float64 k_c 47",
+   "kcs_hybrid": {
+    "55": 2.4960783095120362
+   },
+   "source_hybrid": "I1025-win/p4/ell_p4_hybrid_1025_w.jsonl",
+   "record_hybrid": "l1kc55Fb1025.jsonl",
+   "record_hybrid_path": "I1025-mac/out/l1kc55Fb1025.jsonl",
+   "minus_record_hybrid": -9.92198240901132e-07,
+   "constraint_hybrid": 1.907873869426562e-05,
+   "signtested_hybrid": true,
+   "note_hybrid": null
+  },
+  {
+   "D": 15.0,
+   "lam": 2.419646450162868,
+   "kc": 63,
+   "lam_err": 0.0013593200746835343,
+   "has_err": true,
+   "kcs": {
+    "47": 2.4197627919815465,
+    "55": 2.4210057702375516,
+    "63": 2.419646450162868
+   },
+   "kcs_constraint": {
+    "47": 0.00022051340553099944,
+    "55": 4.356362281817226e-05,
+    "63": 3.5977652518640637e-06
+   },
+   "source": "I1025-win2c/out/l1kc63Fy1025.jsonl",
+   "constraint": 3.5977652518640637e-06,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null,
+   "lam_hybrid": 2.419766460294663,
+   "kc_hybrid": 63,
+   "lam_err_hybrid": 0.0006375171747525776,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 55",
+   "kcs_hybrid": {
+    "55": 2.4204039774694155,
+    "63": 2.419766460294663
+   },
+   "source_hybrid": "I1025-mac/out/ell_p4_hybrid_1025.jsonl",
+   "record_hybrid": "l1kc63Fy1025.jsonl",
+   "record_hybrid_path": "I1025-win2c/out/l1kc63Fy1025.jsonl",
+   "minus_record_hybrid": 0.00012001013179485653,
+   "constraint_hybrid": 3.5977652518640637e-06,
+   "signtested_hybrid": true,
+   "note_hybrid": null
+  },
+  {
+   "D": 15.5,
+   "lam": 2.335682582612036,
+   "kc": 63,
+   "lam_err": 0.003105665393927648,
+   "has_err": true,
+   "kcs": {
+    "47": 2.337552489014135,
+    "55": 2.338788248005964,
+    "63": 2.335682582612036
+   },
+   "kcs_constraint": {
+    "47": 0.0004902655569889908,
+    "55": 9.157722036577101e-05,
+    "63": 1.1012167335220554e-05
+   },
+   "source": "I1025-win2c/out/l1kc63Fz1025.jsonl",
+   "constraint": 1.1012167335220554e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null,
+   "lam_hybrid": 2.3361355728260387,
+   "kc_hybrid": 63,
+   "lam_err_hybrid": 0.0004415715941643583,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 55",
+   "kcs_hybrid": {
+    "55": 2.336577144420203,
+    "63": 2.3361355728260387
+   },
+   "source_hybrid": "I1025-win/p4/ell_p4_hybrid_1025_w.jsonl",
+   "record_hybrid": "l1kc63Fz1025.jsonl",
+   "record_hybrid_path": "I1025-win2c/out/l1kc63Fz1025.jsonl",
+   "minus_record_hybrid": 0.00045299021400246886,
+   "constraint_hybrid": 1.1012167335220554e-05,
+   "signtested_hybrid": true,
+   "note_hybrid": null
+  },
+  {
+   "D": 16.0,
+   "lam": 2.2459627535552045,
+   "kc": 63,
+   "lam_err": 0.003334711944567026,
+   "has_err": true,
+   "kcs": {
+    "47": 2.247129257178688,
+    "55": 2.2426280416106374,
+    "63": 2.2459627535552045
+   },
+   "kcs_constraint": {
+    "47": 0.0010107474328209668,
+    "55": 0.000184599749194817,
+    "63": 2.87752284221681e-05
+   },
+   "source": "I1025-mac/out/l1kc63Fm1025.jsonl",
+   "constraint": 2.87752284221681e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null,
+   "lam_hybrid": 2.245181879868231,
+   "kc_hybrid": 63,
+   "lam_err_hybrid": 0.0011390702515479134,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 55",
+   "kcs_hybrid": {
+    "55": 2.244042809616683,
+    "63": 2.245181879868231
+   },
+   "source_hybrid": "I1025-mac/out/ell_p4_hybrid_1025.jsonl",
+   "record_hybrid": "l1kc63Fm1025.jsonl",
+   "record_hybrid_path": "I1025-mac/out/l1kc63Fm1025.jsonl",
+   "minus_record_hybrid": -0.0007808736869736599,
+   "constraint_hybrid": 2.87752284221681e-05,
+   "signtested_hybrid": true,
+   "note_hybrid": null
+  },
+  {
+   "D": 16.25,
+   "lam": 2.196430918171754,
+   "kc": 63,
+   "lam_err": 0.0009802848473992043,
+   "has_err": true,
+   "kcs": {
+    "47": 2.1948044358721135,
+    "55": 2.1974112030191533,
+    "63": 2.196430918171754
+   },
+   "kcs_constraint": {
+    "47": 0.0014079235426733552,
+    "55": 0.0002554880727452102,
+    "63": 4.544237199031933e-05
+   },
+   "source": "I1025-win2b/out/l1kc63Fu1025.jsonl",
+   "constraint": 4.544237199031933e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": null,
+   "p4_gap": null,
+   "lam_hybrid": 2.1964398450242686,
+   "kc_hybrid": 63,
+   "lam_err_hybrid": 0.0022137153343129157,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 55",
+   "kcs_hybrid": {
+    "55": 2.1942261296899557,
+    "63": 2.1964398450242686
+   },
+   "source_hybrid": "I1025-win/p4/ell_p4_hybrid_1025_w.jsonl",
+   "record_hybrid": "l1kc63Fu1025.jsonl",
+   "record_hybrid_path": "I1025-win2b/out/l1kc63Fu1025.jsonl",
+   "minus_record_hybrid": 8.926852514523631e-06,
+   "constraint_hybrid": 4.544237199031933e-05,
+   "signtested_hybrid": true,
+   "note_hybrid": null
+  },
+  {
+   "D": 16.5,
+   "lam": 2.1471294562703465,
+   "kc": 71,
+   "lam_err": 0.0016617520178847656,
+   "has_err": true,
+   "kcs": {
+    "47": 2.1548214799814693,
+    "55": 2.1408016490825013,
+    "63": 2.1454677042524617,
+    "71": 2.1471294562703465
+   },
+   "kcs_constraint": {
+    "47": 0.001942166993050071,
+    "55": 0.00038609706531759455,
+    "63": 6.950470105397352e-05,
+    "71": 3.0950201081847665e-05
+   },
+   "source": "I1025-win2b/out/l1kc71Fw1025c.jsonl",
+   "constraint": 3.0950201081847665e-05,
+   "signtested": true,
+   "method": "float64",
+   "note": "the re-search's same-k_c LM pass moved Delta by -3.63e-7 from winb's saved state (Delta_src 1.0117774685 to Delta 1.0117771055 in the record), so the root is on a slightly different state than winb's; win2b's observation, not tested (raw I1025-win2b README). float64 until P4's hybrid re-root (win2b, amendment 7) lands",
+   "p4_gap": null,
+   "lam_hybrid": 2.1459968362025212,
+   "kc_hybrid": 71,
+   "lam_err_hybrid": 0.0006631269246710758,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 63",
+   "kcs_hybrid": {
+    "63": 2.1466599631271923,
+    "71": 2.1459968362025212
+   },
+   "source_hybrid": "I1025-win2b/p4/ell_p4_hybrid_1025_w.jsonl",
+   "record_hybrid": "l1kc71Fw1025c.jsonl",
+   "record_hybrid_path": "I1025-win2b/out/l1kc71Fw1025c.jsonl",
+   "minus_record_hybrid": -0.0011326200678252185,
+   "constraint_hybrid": 3.0950201081847665e-05,
+   "signtested_hybrid": true,
+   "note_hybrid": "the re-search's same-k_c LM pass moved Delta by -3.63e-7 from winb's saved state (Delta_src 1.0117774685 to Delta 1.0117771055 in the record), so this root (float64 and hybrid) is on a slightly different state than winb's; win2b's observation, not tested (raw I1025-win2b README)"
+  },
+  {
+   "D": 16.75,
+   "lam": 2.1096347268613997,
+   "kc": 47,
+   "lam_err": 0.0,
+   "has_err": false,
+   "kcs": {
+    "47": 2.1096347268613997
+   },
+   "kcs_constraint": {
+    "47": 0.0028105329478793446
+   },
+   "source": "I1025-mac/out/l1kc47Fq1025.jsonl",
+   "constraint": 0.0028105329478793446,
+   "signtested": true,
+   "method": "float64",
+   "note": "P4's hybrid re-root on this record's state is 2.0967005853, -1.293e-02 from the float64 record (raw I1025-mac/out/ell_p4_hybrid_1025.jsonl); the float64 value stays quoted until P4's rows are in",
+   "p4_gap": -0.012934141553060385,
+   "lam_hybrid": 2.0939569958424604,
+   "kc_hybrid": 63,
+   "lam_err_hybrid": 0.0027435894658789373,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 47",
+   "kcs_hybrid": {
+    "47": 2.0967005853083394,
+    "63": 2.0939569958424604
+   },
+   "source_hybrid": "I1025-mac/out/ell_p4_hybrid_1025.jsonl",
+   "record_hybrid": "l1kc63Fv1025.jsonl",
+   "record_hybrid_path": "I1025-win/out/l1kc63Fv1025.jsonl",
+   "minus_record_hybrid": 0.010469992119299665,
+   "constraint_hybrid": 0.00010276654207616206,
+   "signtested_hybrid": true,
+   "note_hybrid": null
+  },
+  {
+   "D": 17.0,
+   "lam": 2.026546497375959,
+   "kc": 63,
+   "lam_err": 0.0008278083613397769,
+   "has_err": true,
+   "kcs": {
+    "47": 2.052583322883372,
+    "55": 2.025718689014619,
+    "63": 2.026546497375959
+   },
+   "kcs_constraint": {
+    "47": 0.003933965480711065,
+    "55": 0.0007891194258859742,
+    "63": 0.00014730973667168853
+   },
+   "source": "I1025-win/out/l1kc63Fw1025.jsonl",
+   "constraint": 0.00014730973667168853,
+   "signtested": true,
+   "method": "float64",
+   "note": "P4's hybrid re-root on this record's state is 2.0399399392, +1.339e-02 from the float64 record (raw I1025-mac/out/ell_p4_hybrid_1025.jsonl). Its system check was read under P4 amendment 5, written after the row started: |F| 2.2770621748e-10 against the record's 2.2759514360e-10, 4.9e-4 relative, equal steps (2744); the old rule (1e-6) would have failed it. The float64 value stays quoted until P4's rows are in",
+   "p4_gap": 0.013393441809182782,
+   "lam_hybrid": 2.0399399391851416,
+   "kc_hybrid": 63,
+   "lam_err_hybrid": 0.0003835071085211972,
+   "has_err_hybrid": true,
+   "err_hybrid_from": "hybrid k_c 55",
+   "kcs_hybrid": {
+    "55": 2.040323446293663,
+    "63": 2.0399399391851416
+   },
+   "source_hybrid": "I1025-mac/out/ell_p4_hybrid_1025.jsonl",
+   "record_hybrid": "l1kc63Fw1025.jsonl",
+   "record_hybrid_path": "I1025-win/out/l1kc63Fw1025.jsonl",
+   "minus_record_hybrid": 0.013393441809182782,
+   "constraint_hybrid": 0.00014730973667168853,
+   "signtested_hybrid": true,
+   "note_hybrid": "the P4 re-root's system check was read under P4 amendment 5, written after the row started: |F| 2.2770621748e-10 against the record's 2.2759514360e-10, 4.9e-4 relative, equal steps (2744); the old rule (1e-6) would have failed it"
+  }
+ ],
+ "note": "built by ell_delta.py collect"
+}
