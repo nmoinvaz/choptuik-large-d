@@ -1056,6 +1056,26 @@ def planted_grid_w67(extra_row=None):
 
 
 @check
+def rv2_window():
+    """hp/review/rv2_planted.py --window=67.767091 (#1189), notes/DINF_WINDOW.md "The second test at the window": the second planted test of the
+    Delta_inf bar, its truth the README's rational formula, at the fit window to D 67.77. Read from hp/review/rv2_planted_w67.log: the centre
+    of the 48 limits about the planted limit for N1, N2, N3, the control C1 outside its range, and the verdict SURVIVES (|centre - o - L| <= B
+    with o = 2.405e-9, B = 3.0e-9 of the planted_dinf_w67 test)"""
+    import re
+    log = open(os.path.join(ROOT, "hp/review/rv2_planted_w67.log"), encoding="utf-8").read()
+    t = [("notes/DINF_WINDOW.md", "SURVIVES")]
+    out = []
+    for name, want in (("N1 real residual pattern", 3.42e-9), ("N2 iid per-band noise", -1.57e-10), ("N3 N1 + 3e-15 above 60.1", 5.4e-11)):
+        m = re.search(re.escape(name) + r".*?centre off by ([+-][\d.e+-]+);.*?; (inside|OUTSIDE)", log)
+        out += [(f"{name}: centre about the planted limit", float(m.group(1)), want, 1e-11 if abs(want) > 1e-10 else 1e-12, t),
+                (f"{name}: planted limit inside the range (1 = yes)", int(m.group(2) == "inside"), 1, 1, t)]
+    m = re.search(r"C1 control.*?; (inside|OUTSIDE)", log)
+    out.append(("C1 control falls outside the range (1 = yes)", int(m.group(1) == "OUTSIDE"), 1, 1, t))
+    out.append(("the verdict is SURVIVES (1 = yes)", int("VERDICT: SURVIVES" in log), 1, 1, t))
+    return out
+
+
+@check
 def formula_refit(shift=None):
     """hp/formula_refit.py (#1189 part 2), notes/FORMULA_REFIT.md: the 11 constants of the README's rational form for Delta refitted on
     the dd rows of delta_all.csv from D 10 (hp/data/formula_refit_dlo10.json). Recomputed here from the stored constants: the largest
