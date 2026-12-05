@@ -33,6 +33,7 @@ delta_bound_first_order (= err_resid), state and state_blob.
 """
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -74,14 +75,23 @@ def main():
     z8, meta = load_o(state)
     mp.dps = 50
     recs = []
-    for lg in logs:
+    for i, lg in enumerate(logs):
         with open(lg) as fh:
-            recs += [json.loads(line) for line in fh if line.strip()]
+            recs += [dict(json.loads(line), _log=i) for line in fh if line.strip()]
     per = {}
     prev = mp.mpf(delta_digits(load_o(o["start"])[0], 40)) if o["start"] else None
     pending, released_by, F_last, F_rel, pend = None, {}, None, {}, {}
+    # A harmonic above the state's own is not in the state; its first record in each log gives its pending dDelta, and a
+    # later log's replaces an earlier one's (a re-run from the tail's final state).
+    m = re.match(r"release_ls_h(\d+)_", os.path.basename(state))
+    kst, seen = (int(m.group(1)) if m else 10**6), set()
     for r in recs:
         k = r["harm"]
+        if k > kst:
+            if (r["_log"], k) not in seen:
+                seen.add((r["_log"], k))
+                pend[k] = abs(r["dDelta_full"])
+            continue
         if r.get("accepted") and "Delta" in r:
             d = mp.mpf(r["Delta"])
             if prev is not None:
