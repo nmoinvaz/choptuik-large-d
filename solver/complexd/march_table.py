@@ -40,7 +40,7 @@ def main():
         re, path = s.split("=")
         d = np.load(path)
         Df = f.value(f.D(re))
-        off[float(re)] = (float(d["z"][-1]) - float(Df.real), float(d["z"][-1]))
+        off[float(re)] = (float(np.real(d["z"][-1])) - float(Df.real), float(np.real(d["z"][-1])))
     ref = {}
     if a.refine:
         for l in open(a.refine):
@@ -50,10 +50,16 @@ def main():
     hdr = ("| D | Δ(solve) | Δ_f | solve − Δ_f | real-axis offset | remainder | N′ change (N′ = 72) |\n"
            "|---|---|---|---|---|---|---|")
     out.append(hdr)
-    for key in TARGETS:
+    for target in TARGETS:
+        key, note = target, ""
         if key not in ok:
-            out.append(f"| {key[0]:g}{key[1]:+g}i | not reached | | | | | |")
-            continue
+            # a Re leg that stopped short: the converged point nearest to the target on that line, flagged
+            near = [k for k in ok if k[1] == target[1] and k[0] != 10.0 and abs(k[0] - target[0]) < abs(10.0 - target[0])]
+            if not near:
+                out.append(f"| {target[0]:g}{target[1]:+g}i | not reached | | | | | |")
+                continue
+            key = min(near, key=lambda k: abs(k[0] - target[0]))
+            note = f" (nearest reached to {target[0]:g}{target[1]:+g}i)"
         r = ok[key]
         Df = mp.mpc(r["Delta_f_re"], r["Delta_f_im"])
         dl = complex(r["Delta_re"], r["Delta_im"])
@@ -62,7 +68,7 @@ def main():
         rem = None if o is None else diff - o[0]
         rf = ref.get(key)
         ch = "" if rf is None else f"{fmt(rf['change_re'])}{fmt(rf['change_im'])}i ({rf['status']}, max abs(F) {rf['maxF']:.1e})"
-        out.append(f"| {key[0]:g}{key[1]:+g}i | {dl.real:.10f}{dl.imag:+.10f}i | {mp.nstr(Df.real, 10)}{mp.nstr(Df.imag, 10):>14}i | "
+        out.append(f"| {key[0]:g}{key[1]:+g}i{note} | {dl.real:.10f}{dl.imag:+.10f}i | {mp.nstr(Df.real, 10)}{'+' if Df.imag >= 0 else '-'}{mp.nstr(abs(Df.imag), 10)}i | "
                    f"{fmt(diff.real)}{fmt(diff.imag)}i | {'' if o is None else fmt(o[0])} | "
                    f"{'' if rem is None else fmt(rem.real) + fmt(rem.imag) + 'i'} | {ch} |")
         rows.append((key, diff, rem))

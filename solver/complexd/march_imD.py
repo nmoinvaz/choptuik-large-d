@@ -20,7 +20,11 @@ Each point is one line of the jsonl: D, Delta, the formula's Delta_f (mpmath, 25
 history, the status. The solved states are saved as npz beside it.
 
 usage: python3 march_imD.py STATE.npz OUTDIR [--shifted 0|1] [--which im,re5,re20] [--tol 1e-7] [--maxit 12] [--adaptive 1]
-                           [--grow_its 3] [--start_state march_*.npz] [--tag T]
+                           [--grow_its 3] [--start_state march_*.npz] [--tag T] [--real_to RE [--dref X]]
+
+--real_to RE marches the same way along the real axis from the state's D to Re D = RE (sub-steps from the tangent, the RK
+counts following Re Delta), then solves once more with the RK counts of --dref. The Delta there less the formula's is the
+real-axis error of the discretization that a complex solve at that Re D carries (march_table.py's offset).
 """
 import argparse, json, os, sys, time
 import numpy as np
@@ -167,6 +171,8 @@ def main():
     ap.add_argument("--adaptive", type=int, default=0)
     ap.add_argument("--grow_its", type=int, default=3, help="the sub-step grows after a solve of at most this many iterations")
     ap.add_argument("--start_state", default=None, help="a march_*.npz at (RE, 1) to start the Re marches from")
+    ap.add_argument("--real_to", type=float, default=None, help="march along the real axis to this Re D instead (the offset)")
+    ap.add_argument("--dref", type=float, default=None, help="with --real_to: Delta_ref of the last solve at the target")
     ap.add_argument("--h_im", type=float, default=0.25, help="first sub-step in Im D")
     ap.add_argument("--h_re", type=float, default=1.0, help="first sub-step in Re D")
     a = ap.parse_args()
@@ -179,6 +185,19 @@ def main():
     tag = a.tag or f"N{N}_{'shifted' if a.shifted else 'plain'}" + ("_adaptive" if a.adaptive else "")
     M = Marcher(z, N, D, Dl, a, a.outdir, tag)
     which = a.which.split(",")
+    if a.real_to is not None:
+        which = []
+        pts, _ = M.advance([(complex(D, 0), z)], complex(a.real_to, 0), "real", a.h_re, a.h_re / 32, track=True)
+        if pts is None:
+            raise SystemExit("the real march stopped")
+        Dt, zt = pts[-1]
+        if a.dref is not None:
+            # the discretization of the complex solve at this Re D
+            M.Dl = a.dref
+            zz, hh, st, ok = M.solve(zt, Dt)
+            M.record(Dt, zz, hh, st, ok, 0.0, "realfinal")
+            zt = zz
+        M.save(Dt, zt)
     base = [(complex(D, 0), z)]
     at_im1 = None
     if "im" in which:
