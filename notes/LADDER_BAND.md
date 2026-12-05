@@ -36,6 +36,29 @@ E bounds nothing: it is the fit's own spread and planted calibration, an estimat
 reported, not calibrated) would move all the rows together. The checks run from D 253.068 to 267. D 253.068, the low end of the band, was held out: its value and the bar |direct − fit| ≤ E were written before the run
 (`I1177-win2/step3/pilot253_criteria.md`), and the solve (`pilot253_result.md`) came 1.21×10⁻²² from the fit, 0.09% of E. Between D 250 (a record) and 253.068 there is no solve.
 
+## Scripts that read the chain_fit rows of `delta_all.csv`
+
+The table lost 138 chain_fit rows (D 253.07 to 259.9: 112 weak pivot, 26 fits extrapolated at D 258.996 to 259.715, err 0.03 to 0.14); the 205 that remain end at D 252.61.
+`delta_replaced.csv` holds the 138. 31 tracked scripts name chain_fit. Output compared by running each on the tree before the band's rows and on this one,
+the same raw tree (the figures' SVG byte for byte); "none" means the output does not change.
+
+| script | what it makes | quoted or shown | the 138 rows change its output | action |
+|---|---|---|---|---|
+| `hp/track_c.py csv` | `data/delta_series.csv`, the 153 "chain" rows the exporter checks the weak pivot's err against | the err of `delta_replaced.csv`'s rows (README, `check_numbers`) | yes: 15 of the 153 rows would be written | fixed: `chain_rows` reads `delta_replaced.csv` too; `track_c.py chain_rows` checks the 153, `--mutate=old` (the old selection) exits 1 |
+| `hp/update_delta.py` | the update's checks, every `--mutate` control of the exporter | none | its list lacked `ladder_fit`, `rank`, `replaced_file` | fixed: added |
+| `hp/plot_big_picture.py` | `hp/big_picture.svg` | not in the README; the stored figure | yes: the 26 fits-extrapolated rows lie past its axis (front 245.64) but set the error panel's range: "to 1.4×10⁻¹" before, "to 4.0×10⁻¹¹" now, as the stored figure reads | none: the figure's own D range ends at 245.64 |
+| `hp/plot_conditioning.py` | `hp/conditioning_vs_error.svg` | not quoted | yes: the point at D 259.705 (err 0.14) goes; "one decade per 37 in D" becomes 108 (stored: 90) | none, as above |
+| `hp/frontier_audit.py held` | a printed table of the held fit's degree response | `notes/LARGE_D_WALL.md` 713 quotes D 150 to 231 only | yes: it ended in a TypeError on the last row (d6 empty) and now runs to D 252.6 | none |
+| `hp/chain_front.py` | the front's D and state | the figures' rule `fits` is checked by `check_numbers` (`figure_front`) | rule `top`: 259.899 becomes 252.613; rule `fits` (the default) stays 245.64 | none (`top` is not used by a figure); reading `delta_replaced.csv` would restore it |
+| `hp/lam_gauge.py table` | `hp/data/lam_gauge.csv` | its D, lam_g and mu (the frontier D 259.74) | its `named` flag and err columns for the 80 band rows: 138 named states leave `delta_all.csv` (all in `delta_replaced.csv`, same err), 6 direct states join; `errs` leaves them as they are | none quoted; the fix is `delta_replaced.csv` as a second `csv` source in `inventory` |
+| `hp/i1087/chain_vs_ladder.py` | chain minus ladder prediction | none | sees 15 rows past D 245.64; give it `data/delta_replaced.csv` as a second file | none (no code change) |
+| `plot_echo_harmonics`, `plot_fit_steps`, `plot_harmonics`, `plot_wave_family` | four figures at the front | README 1018 (wave family) | none: the front is D 245.64; the SVGs are identical | none |
+| `plot_error_methods` | `error_methods.svg`, `error_sizes.svg` | `notes/BIAS.md` | none: its axis ends at D 220; identical | none |
+| `plot_solver_limits` | `solver_limits.svg` | README | read `delta_replaced.csv` (the band branch) | done |
+| `lam_frontier.py`, `chain_fit_shift.py`, `release_pairs.py`, `release_steps.py`, `track_c_direct.py`, `dd_parts.py`, `parts_diff.py`, `ladder_fit.py`, `chain_dM.py` | frontier at D 245.64; chain states D 79 to 200; raw logs and states; the D <= 245.64 grid; a docstring | various | none: D <= 245.64, raw files, or the name only | none |
+| `sing_data.py` (and `sing_core`, `sing_noise`, `sing_types`, `sing_sigma_check`), `solver/quadform/algfit.py` | the singularity fits' data; the algebraic fit's data | `notes/` | none: they keep the err_kinds fits d6 / fits d10 and their interp rows, or "fits d" | none |
+| `err_classes.py`, `export_delta_all.py`, `check_numbers.py` | the class check, the table, the numbers | the gates | `check_numbers` reads the chain rows through `chain_fit_rows()`; `export_delta_all --verify` rebuilds them | none |
+
 ## Regenerating
 
     cd hp
