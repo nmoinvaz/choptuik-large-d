@@ -9,7 +9,8 @@ with a floor of 10^-(dps - 6) |R_1|. A value is valid when |R_1| >= 10 sigma_mp,
 
     python3 value_mp.py point A WF F3RE F3IM [--r1=0.17] [--dps=34] [--dps2=42] [--order=40] [--order2=50] [--iters=8]
     python3 value_mp.py pointv A WF --M=5 --v=B3,C3,B5,C5 [same options]   M harmonics: v solved from the given start
-    python3 value_mp.py check1 CACHE.jsonl [--n=3] [...]   check 1 of #1076 on the n best-valued float64 points
+    python3 value_mp.py check1 CACHE.jsonl [--n=3] [...]   check 1 of #1076 on the n best-valued float64 points (fu = mp rows
+        are skipped: such a row would be compared with itself)
     python3 value_mp.py check2 CACHE.jsonl [--n=1]         check 2: R_1 at (34, 40, margin 12) against (42, 50, 14)
     python3 value_mp.py batch CACHE ROWS --points="A,w;A,w" [--procs=N]   value the points, write every row to ROWS,
         append the valued ones to CACHE (as argcount reads it: later records of a key win)
@@ -234,18 +235,21 @@ def main():
         print(json.dumps(value_v(args[1], args[2], opts["v"].split(","), M, damp=dmp, **kw)), flush=True)
         return 0
     if args and args[0] == "check1":
-        recs = [json.loads(l) for l in open(args[1]) if l.strip()]
-        good = [r for r in recs if r.get("sig") and r.get("re") is not None and abs(complex(r["re"], r["im"])) >= 1e3 * r["sig"]
-                and abs(r.get("r1", 0.17) - float(kw["r1"])) < 1e-12]
-        good.sort(key=lambda r: -abs(complex(r["re"], r["im"])) / r["sig"])
+        good = []
+        for lineno, l in enumerate(open(args[1]), 1):
+            r = json.loads(l) if l.strip() else {}
+            if (r.get("fu") != "mp" and r.get("sig") and r.get("re") is not None      # a stored mp row would meet itself
+                    and abs(complex(r["re"], r["im"])) >= 1e3 * r["sig"] and abs(r.get("r1", 0.17) - float(kw["r1"])) < 1e-12):
+                good.append((lineno, r))
+        good.sort(key=lambda t: -abs(complex(t[1]["re"], t[1]["im"])) / t[1]["sig"])
         ok_all = True
-        for r in good[: int(opts.get("n", 3))]:
+        for lineno, r in good[: int(opts.get("n", 3))]:
             row = value_point(str(r["A"]), str(r["wf"]), str(r["F3re"]), str(r["F3im"]), **kw)
             dR = abs(complex(row["re"], row["im"]) - complex(r["re"], r["im"]))
             dv = max(abs(row["F3re"] - r["F3re"]), abs(row["F3im"] - r["F3im"])) * 2
             ok = dR <= r["sig"] and dv <= 1e-9
             ok_all &= ok
-            print(f"({r['A']}, {r['wf']}): |R_mp - R_f64| {dR:.3e} vs f64 sigma {r['sig']:.3e}; |v_mp - v_f64| {dv:.2e} "
+            print(f"line {lineno} ({r['A']}, {r['wf']}): |R_mp - R_f64| {dR:.3e} vs f64 sigma {r['sig']:.3e}; |v_mp - v_f64| {dv:.2e} "
                   f"(<= 1e-9); sigma_mp {row['sig']:.2e}, |R|/sigma_mp {row['R_over_sig']:.2e}, {row['seconds']} s: "
                   f"{'PASS' if ok else 'FAIL'}", flush=True)
         print(f"check 1: {'PASS' if ok_all else 'FAIL'}", flush=True)
