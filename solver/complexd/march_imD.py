@@ -10,6 +10,12 @@ rule below --tol. A failed step is halved once (the midpoint, then the target); 
 recorded with its D. --shifted 1 solves F - F(real state) = 0 instead of F = 0 (dss_c.Shifted), so that Newton is not
 stopped by the real state's floor; it applies to the Im march only.
 
+--adaptive 1 replaces the strict halve-once rule by sub-steps along the march: the seed of each is the tangent of the last
+solution (z' = -J+ dF/dD, J at the last solution, dF/dD a central difference of the residual in D), the step grows by 1.5
+after a solve of three iterations or fewer and halves after a failure, and the march stops when the step falls below
+1/32 of its first value. The target points are visited exactly. The strict rule is the issue's; Newton from a seed
+at the last solution fails at Im D = 0.25 and 0.125 (march_N48_plain.jsonl), so the sub-steps are an addition.
+
 Each point is one line of the jsonl: D, Delta, the formula's Delta_f (mpmath, 25 digits), the difference, the Newton
 history, the status. The solved states are saved as npz beside it.
 
@@ -45,6 +51,7 @@ class Marcher:
         self.N, self.Dl, self.a, self.outdir, self.tag = N, Dl, a, outdir, tag
         self.f = Formula()
         self.shifted = bool(a.shifted)
+        self.hmax = 1.0
         if self.shifted:
             self.F0 = DSSMultiC(NODES, D0 - 2, N=N, Delta_ref=Dl, **KW).residual(z0[None, :].astype(complex))[0]
         self.log = open(os.path.join(outdir, f"march_{tag}.jsonl"), "a")
@@ -106,6 +113,38 @@ class Marcher:
             pts = pts + [(Dn, zz)]
         return pts
 
+    def tangent(self, z, D, dref):
+        """dz/dD at the solution z of D: -J+ dF/dD with the cut pseudo-inverse."""
+        S = DSSMultiC(NODES, D - 2, N=self.N, Delta_ref=dref, **KW)
+        _, J = S.jacobian(z)
+        dl = 1e-4
+        Fp = DSSMultiC(NODES, D - 2 + dl, N=self.N, Delta_ref=dref, **KW).residual(z[None, :])[0]
+        Fm = DSSMultiC(NODES, D - 2 - dl, N=self.N, Delta_ref=dref, **KW).residual(z[None, :])[0]
+        return np.linalg.lstsq(J, -(Fp - Fm) / (2 * dl), rcond=self.a.cut)[0]
+
+    def advance(self, pts, D_to, kind, h, hmin, track=False):
+        """Sub-steps of length at most h from the last point of pts to D_to along the straight line. Returns the new
+        points and h, or (None, h) when the step falls below hmin."""
+        while abs(pts[-1][0] - D_to) > 1e-12:
+            (D1, z1) = pts[-1]
+            dist = abs(D_to - D1)
+            Dn = D_to if h >= dist - 1e-12 else D1 + h * (D_to - D1) / dist
+            dref = round(z1[-1].real, 2) if track else self.Dl
+            pred = z1 + (Dn - D1) * self.tangent(z1, D1, dref)
+            t = time.time()
+            zz, hh, st, ok = self.solve(pred, Dn, track)
+            self.record(Dn, zz, hh, st, ok, time.time() - t, kind)
+            if ok:
+                pts = pts + [(Dn, zz)]
+                if len(hh) - 1 <= 3:
+                    h = min(h * 1.5, self.hmax)
+            else:
+                h /= 2
+                if h < hmin:
+                    print(f"       step below {hmin:g} at D = {Dn}: this march stops", flush=True)
+                    return None, h
+        return pts, h
+
     def save(self, D, z):
         f = os.path.join(self.outdir, f"march_{self.tag}_D{D.real:g}_{D.imag:+g}.npz")
         np.savez(f, z=z, D_re=D.real, D_im=D.imag, N=self.N, Delta_ref=self.Dl)
@@ -124,6 +163,9 @@ def main():
     ap.add_argument("--im", default="0.25,0.5,1,2")
     ap.add_argument("--N", type=int, default=None, help="resample the state to this N first")
     ap.add_argument("--tag", default=None)
+    ap.add_argument("--adaptive", type=int, default=0)
+    ap.add_argument("--h_im", type=float, default=0.25, help="first sub-step in Im D")
+    ap.add_argument("--h_re", type=float, default=1.0, help="first sub-step in Re D")
     a = ap.parse_args()
     d = np.load(a.state)
     z, N, D = d["z"].astype(complex), int(d["N"]), float(str(d["D"]))
@@ -131,15 +173,19 @@ def main():
     if a.N and a.N != N:
         z, N = resample_z(z, N, a.N), a.N
     os.makedirs(a.outdir, exist_ok=True)
-    tag = a.tag or f"N{N}_{'shifted' if a.shifted else 'plain'}"
+    tag = a.tag or f"N{N}_{'shifted' if a.shifted else 'plain'}" + ("_adaptive" if a.adaptive else "")
     M = Marcher(z, N, D, Dl, a, a.outdir, tag)
     which = a.which.split(",")
     base = [(complex(D, 0), z)]
     at_im1 = None
     if "im" in which:
-        pts = base
+        pts, h = base, a.h_im
+        M.hmax = a.h_im
         for y in [float(s) for s in a.im.split(",")]:
-            nxt = M.step(pts, complex(D, y), "im")
+            if a.adaptive:
+                nxt, h = M.advance(pts, complex(D, y), "im", h, a.h_im / 32)
+            else:
+                nxt = M.step(pts, complex(D, y), "im")
             if nxt is None:
                 break
             pts = nxt
@@ -152,6 +198,12 @@ def main():
         if name not in which or a.shifted:
             continue
         pts = [at_im1]
+        if a.adaptive:
+            M.hmax = a.h_re
+            nxt, _ = M.advance(pts, complex(target, 1.0), name, a.h_re, a.h_re / 32, track=True)
+            if nxt is not None:
+                M.save(*nxt[-1])
+            continue
         sgn = 1.0 if target > D else -1.0
         re = D
         while abs(re - target) > 1e-12:
