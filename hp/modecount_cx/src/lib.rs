@@ -138,6 +138,7 @@ macro_rules! make_ctx {
                 hmob: 0.0,
                 hrelax: 0,
                 cif: 0,
+                tilt: None,
             }) as Box<dyn CApi>, )*
             _ => return Err(PyValueError::new_err("M must be one of 16, 32, 40, 48, 64, 80")),
         }
