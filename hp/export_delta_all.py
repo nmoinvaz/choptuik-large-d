@@ -5,7 +5,7 @@ chain's frontier, with the kind of computation, an error estimate and what that 
     cd hp && python3 export_delta_all.py RAWDIR [--verify] [--mutate=dd|qd|pinned|pinned_qd|gap|neighbours|cross
                                                    |chain_fit|chain|held|frontier|projector|t85|fits|fits_table|half
                                                    |qd_neighbours|dm_neighbours|one_sided|direct|series|weak_pivot
-                                                   |M|tau_gamma|cut_qd|cut_pinned]
+                                                   |M|tau_gamma|cut_qd|cut_pinned|kf21|onestep]
     cd hp && python3 export_delta_all.py RAWDIR --interp_check [--mutate=interp]
     cd hp && python3 export_delta_all.py RAWDIR --lam_screen [--mutate=lam|lam_pred]
 
@@ -25,7 +25,8 @@ every "weak pivot" row (K halved, #806), which the coverage check must catch, fi
 --verify also rebuilds data/gamma_tau_lowD.csv from the raw records (export_lowD.verify_tau, #1094), and
 --mutate=tau_gamma shifts the gamma of its best row by 1e-9 (the control, which must fail);
 --mutate=cut_qd and cut_pinned give the first qd or pinned row with the freezing cut in its err the err and err_kind it had
-before the cut (#1176);
+before the cut (#1176); --mutate=kf21 gives the first qd row that takes the kfreeze 21 value its stored kfreeze 13 value and
+err, and --mutate=onestep gives the first "one-step + cut" row the label "kernel + cut" (data/delta_kf21.csv, kf21_rows.py);
 --mutate=M raises the M of the first row that has one; --mutate=held labels the last chain_fit row chain, and
 --mutate=frontier moves the first chain row below the chain_fit
 frontier (or, when chain_fit replaces every chain row, puts the chain's last row back), --mutate=projector drops the
@@ -183,6 +184,7 @@ import mpmath as mp
 import numpy as np
 
 import freezing_cut
+import kf21_rows
 
 mp.mp.dps = 80
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -344,13 +346,16 @@ def qd_rows():
     rows = []
     qd = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv"))))
     errs = qd_err(qd)
-    for r in qd:
-        st = qd_state(r["source"])
+    # the kfreeze 21 polish of a stored state replaces its row, with its own err (no cut added); D 70.114552 has no qd row,
+    # so its polish replaces the pinned row by rank (kf21_rows.py)
+    kf = kf21_rows.qd_rows()
+    src = [(r, errs[r["D"]], f"data/delta_qd.csv:{r['source']}", qd_state(r["source"])) for r in qd if r["D"] not in kf]
+    src += [(k, (k["err"], k["err_kind"]), f"data/delta_kf21.csv:{k['source']}", k["state"]) for k in kf.values()]
+    for r, (err, kind), source, st in src:
         if not os.path.exists(os.path.join(RAW, st)):
             sys.exit(f"qd row D {r['D']}: state {st} missing in {RAW}")
         rows.append(dict(D=r["D"], Delta_q0=r["Delta_q0"], Delta_q1=r["Delta_q1"], Delta_q2=r["Delta_q2"],
-                         Delta_q3=r["Delta_q3"], kind="qd", err=errs[r["D"]][0], err_kind=errs[r["D"]][1],
-                         source=f"data/delta_qd.csv:{r['source']}", state=st))
+                         Delta_q3=r["Delta_q3"], kind="qd", err=err, err_kind=kind, source=source, state=st))
     return rows
 
 
@@ -441,12 +446,16 @@ def pinned_rows(Dmin):
     # arithmetic's rounding by about this much, so it is a floor under the pins' spread
     kgap = max((float(r["err"]) for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv")))
                 if r.get("err_kind") == "kernel"), default=0.0)
+    onestep = kf21_rows.moves()
     for k, sols in qd.items():
         pin, v, f, r = sols[0]
         err = max((abs(v - w) for _, w, _, _ in sols[1:]), default=None)
         kind = "pins qd"
         if err is not None and kgap > err:
             err, kind = mp.mpf(kgap), "kernel"
+        if round(float(r["D"]), 6) in onestep:
+            # a one-step Newton value: its polish moves Delta by the larger of the kernel gap and the move (kf21_rows.py)
+            err, kind = mp.mpf(max(float(err or 0), kgap, onestep[round(float(r["D"]), 6)])), kf21_rows.ONESTEP
         st = f"{os.path.dirname(f)}/{r['state']}"
         rows.append(dict(D=fmt(r["D"]), **dict(zip(("Delta_q0", "Delta_q1", "Delta_q2", "Delta_q3"), parts4(v))),
                          kind="pinned", err="" if err is None else f"{float(err):.1e}",
@@ -1096,6 +1105,17 @@ def verify(rows, mutate=""):
         was = max(float(r["err"]) - freezing_cut.at(float(r["D"])), 0.0)
         r["err"], r["err_kind"] = f"{was:.1e}", base_kind(r["err_kind"])
         print(f"mutated: the {kind} row at D {r['D']} without the freezing cut")
+    elif mutate == "kf21":
+        # the first row that takes the kfreeze 21 value with the kfreeze 13 value and err that data/delta_qd.csv gives it
+        q = {x["D"]: x for x in csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv")))}
+        r = next(r for r in rows if r["source"].startswith("data/delta_kf21.csv:") and r["D"] in q)
+        r.update({f"Delta_q{i}": q[r["D"]][f"Delta_q{i}"] for i in range(4)}, err=cut(r["D"], q[r["D"]]["err"], "kernel")[0],
+                 err_kind="kernel + cut")
+        print(f"mutated: the kfreeze 21 row at D {r['D']} with its kfreeze 13 value")
+    elif mutate == "onestep":
+        r = next(r for r in rows if base_kind(r["err_kind"]) == kf21_rows.ONESTEP)
+        r["err_kind"] = "kernel" + freezing_cut.SUFFIX
+        print(f"mutated: the one-step row at D {r['D']} labelled kernel + cut")
     elif mutate == "cross":
         # the first shared waypoint of T75's pin 7 and T73's pin 5 as T73's pin 5 alone, as before #759
         p7, p5 = PINNED[0][0][1], PINNED[0][1][0]
@@ -1173,6 +1193,7 @@ def verify(rows, mutate=""):
     pub = published()
     dd = {r["D"]: r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_dd.csv")))}
     qd = {r["D"]: r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_qd.csv")))}
+    kf21 = kf21_rows.qd_rows()
     # the err of the qd rows and of the low-D dd rows rebuilt from delta_qd.csv and the per-M rows of delta_dd_lowD.csv:
     # the change from the next lower M, or the rule for a D solved at one M (#764)
     qerr = qd_err(list(qd.values()))
@@ -1192,10 +1213,10 @@ def verify(rows, mutate=""):
     for r in rows:
         parts = [r[f"Delta_q{i}"] for i in range(4)]
         if r["kind"] in ("dd", "qd"):
-            s = (dd if r["kind"] == "dd" else qd)[r["D"]]
+            s = dd[r["D"]] if r["kind"] == "dd" else kf21.get(r["D"]) or qd[r["D"]]
             want = [s["Delta_hi"], s["Delta_lo"], "", ""] if r["kind"] == "dd" else [s[f"Delta_q{i}"] for i in range(4)]
-            w = (qerr[r["D"]] if r["kind"] == "qd" else lerr.get(float(r["D"]), ("", ""))
-                 if s["run"].startswith("lowD-") else (s["Delta_err"], s["err_kind"]))
+            w = (((s["err"], s["err_kind"]) if r["D"] in kf21 else qerr[r["D"]]) if r["kind"] == "qd"
+                 else lerr.get(float(r["D"]), ("", "")) if s["run"].startswith("lowD-") else (s["Delta_err"], s["err_kind"]))
             if (r["err"], r["err_kind"]) != w:
                 bad += 1
                 print(f"DIFFERS: {r['kind']} D {r['D']}: err {r['err']} ({r['err_kind']}) against {w}")
