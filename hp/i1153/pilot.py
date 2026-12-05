@@ -219,8 +219,9 @@ def start_state(zh, zl, meta, D=None, Delta0=None, prev=None, prev2=None):
     if Delta0 is not None:
         d = Decimal(Delta0)
         zh[-1], zl[-1] = float(d), float(d - Decimal(float(d)))
-    tilted = "iv" in meta
-    return zh, zl, meta, [list(g) for g in meta["segs"]] if tilted else None, int(meta["iv"]) if tilted else None
+    tilted = "iv" in meta or "h" in meta
+    iv = meta.get("iv")
+    return zh, zl, meta, [list(g) for g in meta["segs"]] if tilted else None, None if iv is None else int(iv)
 
 
 class Chart:
@@ -236,15 +237,21 @@ class Chart:
         self.kfreeze = None if kfreeze is None else int(kfreeze)
         self.match_node = None if match_node is None else int(match_node)
         segs = [list(g) for g in meta["segs"]]
-        self.b = next((i for i in range(len(self.nodes) - 1) if (self.nodes[i], self.nodes[i + 1]) == VALLEY), None)
+        # a designed chart (renode.py) carries its segment and its h, h' in the meta; the valley's chart is A, kappa, iv
+        self.designed = "h" in meta
+        valley = tuple(meta["valley"]) if self.designed else VALLEY
+        self.b = next((i for i in range(len(self.nodes) - 1) if (self.nodes[i], self.nodes[i + 1]) == valley), None)
         if self.b is None:
-            raise SystemExit(f"nodes {self.nodes} have no segment {list(VALLEY)}")
+            raise SystemExit(f"nodes {self.nodes} have no segment {list(valley)}")
         self.xa, self.xb = self.nodes[self.b], self.nodes[self.b + 1]
-        if self.b != max(range(len(self.nodes) - 1), key=lambda i: len(segs[i])) and segs_t is None:
+        if self.b != max(range(len(self.nodes) - 1), key=lambda i: len(segs[i])) and segs_t is None and not self.designed:
             raise SystemExit(f"the densest segment of an x-chart state is not the valley's {list(VALLEY)}")
-        o = 2 * M + 4 * M * self.b
-        c_a = np.asarray(zh[o + 3 * M:o + 4 * M]) + np.asarray(zl[o + 3 * M:o + 4 * M])
-        self.h, self.hp, self.iv = tilt_chart(c_a, M, self.xa, A, kappa, iv)
+        if self.designed:
+            self.h, self.hp, self.iv = np.array(meta["h"], float), np.array(meta["hp"], float), None
+        else:
+            o = 2 * M + 4 * M * self.b
+            c_a = np.asarray(zh[o + 3 * M:o + 4 * M]) + np.asarray(zl[o + 3 * M:o + 4 * M])
+            self.h, self.hp, self.iv = tilt_chart(c_a, M, self.xa, A, kappa, iv)
         self.A, self.kappa, self.mutate = A, kappa, mutate
         self.s = make_solver(self.D, M, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks, threads=threads,
                              kfreeze=self.kfreeze, match_node=self.match_node)
@@ -313,7 +320,7 @@ def solve(a):
     if res is not None:
         zh, zl, mc = res
         zh, zl = np.asarray(zh), np.asarray(zl)
-        Fs, segs_t, iv = mc["Fs"], mc["segs"], mc["iv"]
+        Fs, segs_t, iv = mc["Fs"], mc["segs"], mc.get("iv")
         rows = [json.loads(ln) for ln in open(path(".jsonl")) if ln.strip()][:len(Fs)]
         log(f"resuming from the checkpoint after {len(Fs) - 1} steps")
     else:
@@ -339,6 +346,9 @@ def solve(a):
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
                   segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state),
                   prev=os.path.basename(a.prev) if a.prev else None, prev2=os.path.basename(a.prev2) if a.prev2 else None)
+    if ch.designed:
+        meta_c.update({k: meta[k] for k in ("valley", "h", "hp", "design") if k in meta})
+        meta_c.pop("iv")
 
     def row(it, step=None):
         t1 = time.time()
