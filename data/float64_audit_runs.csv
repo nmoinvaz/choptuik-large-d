@@ -18,6 +18,7 @@ formula_all_exact,solver/formula_all.py,--exact,0,6.0,True,1,20,0,9.702265622024
 formula_all_planted,solver/formula_all.py,--planted,0,2.0,True,1,8,0,9.702265622024529e-17,2.983229999999999,np.exp,final_fit.py:84,0,
 formula_cut_fit_verify,hp/formula_cut_fit.py,--verify,1,23.0,True,1,1,0,8.765384167772256e-18,1.0,np.sum,formula_cut_fit.py:125,0,
 formula_cut_table,hp/formula_cut.py,--table,0,10.0,True,0,0,0,,,,,0,
+formula_refit_dlo10,hp/formula_refit.py,--dlo=10 --out=/dev/null,1,58.0,True,0,0,0,,,,,0,
 gamma_compare,hp/gamma_compare.py,data/gamma_dd.jsonl data/local/gamma_dd.jsonl,0,1.0,True,12,140,0,3.0678373611739115e-16,1.0,ndarray.mean,gamma_compare.py:90,91,
 gamma_dd_one_state,hp/gamma_dd.py,@OUT@/gamma_dd_one.jsonl data/states/up_D10.0000.npz --threads=1,0,58.0,True,1,5,1,6.172628494761449e-17,22.856585755449032,math.exp,gamma_dd.py:144,0,
 homega_interp_planted,solver/proof/homega_interp.py,planted,0,6.0,True,0,0,0,,,,,0,

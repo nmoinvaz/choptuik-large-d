@@ -1076,7 +1076,7 @@ def rv2_window():
 
 
 @check
-def formula_refit(shift=None):
+def formula_refit_dd(shift=None):
     """hp/formula_refit.py (#1189 part 2), notes/FORMULA_REFIT.md: the 11 constants of the README's rational form for Delta refitted on
     the dd rows of delta_all.csv from D 10 (hp/data/formula_refit_dlo10.json). Recomputed here from the stored constants: the largest
     |formula - computed| over D 30.2-67.78 (1.72e-12) and over 10 <= D <= 30.2 (1.53e-11), and the stored constants' 5.84e-8 over
@@ -4135,7 +4135,7 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit")),
              ("delta_table_size", "delta_all.csv padded by 100000 bytes", lambda: delta_table_size(pad=100000)),
              ("planted_grid_w67", "one extra row (D = 40.123456) in the table", lambda: planted_grid_w67(extra_row=40.123456)),
-             ("formula_refit", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit(shift=1e-6))]
+             ("formula_refit_dd", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit_dd(shift=1e-6))]
 
 
 @check

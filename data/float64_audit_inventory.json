@@ -270,6 +270,24 @@
   "closure": 6
  },
  {
+  "check": "formula_refit_dd",
+  "confidence": "strong",
+  "line": 1079,
+  "items": 4,
+  "kind": "C",
+  "producers": "hp/formula_refit.py",
+  "imports": "",
+  "command": "cd hp && python3 formula_refit.py --dlo=10 --out=data/formula_refit_dlo10.json (about 3 minutes); the check evaluates the stored constants in mpmath (60 digits) against the dd rows of hp/data/delta_all.csv",
+  "inputs": "repo",
+  "cost": "3 minutes",
+  "found_by": "docstring",
+  "producer_found": "yes",
+  "reads": "hp/data/formula_refit_dlo10.json;hp/data/delta_all.csv;solver/data/formula_coefficients.json",
+  "census": "{}",
+  "note": "The refit of the rational form on the dd rows from D 10, apart from formula_refit's exact refit. Added by hand (#1191): census and closure not computed.",
+  "closure": 0
+ },
+ {
   "check": "ratio_law_drift",
   "confidence": "strong",
   "line": 556,
