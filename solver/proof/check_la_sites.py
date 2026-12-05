@@ -177,7 +177,7 @@ EXEMPT.update({
         "(D*, beta, omega): it chooses them and is not a fit; each form's quoted fit is la.lstsq at its optimum (lin, final=True)",
     ("../../hp/lam_fold_fit.py", "lin", "np.linalg.lstsq"): "the search's objective (final=False): it ranks values of the nonlinear parameters and no "
         "quoted number comes from it. The same search with la.lstsq in its place ends at quoted digits that agree with it on all 34 rows of the "
-        "check lam_fold (#1181)",
+        "checks lam_fold and lam_fold_planted (#1181)",
     ("../inner_amp/pade_twin_peak.py", "numpy_noise", "np.linalg.lstsq"): "the selftest's control: numpy's lstsq with its result moved by 4e-16, "
         "to show that the problem's data do not pass through it (the data fingerprints must not change); no result comes from it",
     ("../inner_amp/pade_twin_peak.py", "numpy_noise", "np.polyfit"): "the same control for numpy's polyfit (and log10, which is no fit): moved by 4e-16, "

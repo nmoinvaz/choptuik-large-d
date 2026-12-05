@@ -14,12 +14,13 @@
                          python3 float64_audit.py --json=PILOT.json check_numbers.py, from the repository's root
         NOT_RUN.json     data/float64_audit_not_run.json: script -> why it has no valid run
         OUT.csv          the table (data/float64_audit.csv); SCRIPTS.csv: one row per run
-    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|notrun|transcription|resolved|stages|inventory|anchors]
+    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|pool|notrun|transcription|resolved|stages|inventory|anchors]
         builds a table from planted inputs (a margin of 1e9, 2, 0.5, a call excluded from a path, a producer that was not run, a
-        transcription, a check with no float64 call, two tolerance rows, a producer whose stage `norm` saw no call) and requires each
-        row's verdict and coverage; exit 0 iff all hold. With --mutate the builder is broken in one place (margins x 1000, the exclusion
-        ignored, a missing producer ignored, the transcription list emptied, the resolutions emptied, the stage registry ignored, the check for
-        a check with no inventory entry removed, the sites cited by their lines) and the selftest must fail, exit 1.
+        transcription, a check with no float64 call, two tolerance rows, a producer whose stage `norm` saw no call, two checks that read
+        one script's two runs) and requires each row's verdict and coverage; exit 0 iff all hold. With --mutate the builder is broken in
+        one place (margins x 1000, every exclusion ignored, the two runs of lam_fold_fit.py pooled again, a missing producer ignored, the
+        transcription list emptied, the resolutions emptied, the stage registry ignored, the check for a check with no inventory entry
+        removed, the sites cited by their lines) and the selftest must fail, exit 1.
     A check of ITEMS.json that INVENTORY.json lacks stops the builder with exit 2 and the names of the checks: each new check of check_numbers.py
     needs its entry (kind, producers) by hand before the table is rebuilt (#1175 step 1, #1191).
     --stages=FILE (before the arguments of the builder): the registry of stages, default float64_audit_stages.json beside INVENTORY.json
@@ -36,7 +37,8 @@ tolerance (scipy.optimize and scipy.integrate calls: the tolerance given against
 routine of the list), transcription (a published number copied by hand), arithmetic, not run (a producer that was not run, with the reason).
 Coverage: complete (every producer has a valid run and every stage of it saw its calls), partial (a producer has no valid run, or a stage of it saw none
 of the calls that a full run of the stage sees: the column stages_no_calls names those stages, from data/float64_audit_stages.json, #1185), check only.
-EXCLUDE names, per check, a function whose calls are left out of the check's path with the reason (the row says so).
+EXCLUDE names, per check, a function whose calls are left out of the check's path with the reason (the row says so). It applies to the
+calls of the pilot and to those of a producer's runs alike: a run whose calls are all left out is not one of the check's runs.
 RESOLVED names, per check, the issue that examined its BAD or WATCH rows and what it found; the column `resolved` carries it and the
 verdict stays the bar's.
 """
@@ -78,22 +80,33 @@ sys.argv = [a for a in sys.argv if not a.startswith(("--mutate=", "--stages=", "
 if MUTATE == "margin":
     _margin = fa.margin
     fa.margin = lambda u, v, e: _margin(u, v, e) * 1000
-EXCLUDE = {"f64_dinf_exact": {"f64_route": "the float64 route is the control whose error the check measures: none of its quoted numbers reads it"}}
+EXCLUDE = {"f64_dinf_exact": {"f64_route": "the float64 route is the control whose error the check measures: none of its quoted numbers reads it"},
+           "lam_fold": {"cmd_planted": "the planted run is graded in lam_fold_planted: none of this check's numbers reads it"},
+           "lam_fold_planted": {"cmd_real": "the real run is graded in lam_fold: none of this check's numbers reads it"}}
 if MUTATE == "exclude":
     EXCLUDE = {}
+if MUTATE == "pool":
+    EXCLUDE = {c: v for c, v in EXCLUDE.items() if not c.startswith("lam_fold")}
 RESOLVED = {"lam_fold": "#1181 (main 870dd2e0): the quoted fits are la.lstsq in double-double at the optimum, and the float64 search moves no "
-                        "quoted digit in 10 variants (all 34 rows hold). The search scales its columns by powers of two (I1185b-dh370): the real "
-                        "run's worst call has err 1.1e-8 at cond 3.1e8, so the 5 rows of C's D*, which read that run alone, hold by a margin of 36 or "
-                        "more. The planted run's worst call, err 8.1e-5 at cond 2.2e13 at a Nelder-Mead trial point, is pooled with them and keeps "
-                        "them BAD"}
+                        "quoted digit in 10 variants (all 34 rows of this check and lam_fold_planted hold). The search scales its columns by powers of "
+                        "two (I1185b-dh370): the real run's worst call has err 1.9e-9 at cond 3.1e8, and the rows hold by a margin of 36 or more",
+            "lam_fold_planted": "#1181: the planted run's worst call, err 6.1e-5 at cond 2.2e13, is a Nelder-Mead trial point of the search "
+                                "(judge>form>nm>lin), which ranks values of the nonlinear parameters and moves no quoted digit; the run's final fits have err "
+                                "2.3e-9 at cond 3e8. The 2 rows read this run alone and hold by a margin of 589 or more; lam_fold leaves this run out of "
+                                "its path and this check leaves out the real run"}
 if MUTATE == "resolved":
     RESOLVED = {}
 
 
+def excluded(c, via):
+    """True when the calling chain runs through a function left out of check c's path"""
+    k = via.split(">")
+    return any(f in k for f in EXCLUDE.get(c, ()))
+
+
 def on_path(c, via):
     """True when a call with this calling chain belongs to check c's path: c is in the chain and no excluded function is"""
-    k = via.split(">")
-    return c in k and not any(f in k for f in EXCLUDE.get(c, ()))
+    return c in via.split(">") and not excluded(c, via)
 
 
 def selftest():
@@ -120,13 +133,12 @@ def selftest():
                         site("np.linalg.lstsq", "b.py:1", "main>f64_dinf_exact>fits>f64_route", 2e-3),
                         site("np.linalg.lstsq", "b.py:2", "main>f64_dinf_exact>fits>la_route", 1e-12),
                         tol_site("main>c_tol", 1e-8), tol_site("main>c_tolbad", 1e-2)])
-    pilot["sites"].append(site("np.linalg.lstsq", "c.py:1", "main>lam_fold>lin", 2e-3))
     inv = [dict(check=c, kind=k, producers=p) for c, k, p in (
-        ("lam_fold", "C", ""), ("c_ok", "C", ""), ("c_watch", "C", ""), ("c_bad", "C", ""), ("f64_dinf_exact", "C", ""), ("s_ok", "S", "hp/ran.py"),
+        ("lam_fold", "S", "hp/lam_fold_fit.py"), ("lam_fold_planted", "S", "hp/lam_fold_fit.py"), ("c_ok", "C", ""), ("c_watch", "C", ""), ("c_bad", "C", ""), ("f64_dinf_exact", "C", ""), ("s_ok", "S", "hp/ran.py"),
         ("s_notrun", "S", "hp/missing.py"), ("published_gamma", "S", "hp/none.py"), ("c_nofp", "C", ""), ("c_tol", "C", ""), ("c_tolbad", "C", ""),
         ("s_staged", "S", "hp/staged.py"), ("s_staged_ok", "S", "hp/staged_ok.py"))]
     items = [item(r["check"]) for r in inv]
-    want = {"lam_fold": ("audited", "BAD"), "c_ok": ("audited", "OK"), "c_watch": ("audited", "WATCH"), "c_bad": ("audited", "BAD"), "f64_dinf_exact": ("audited", "OK"),
+    want = {"lam_fold": ("audited", "OK"), "lam_fold_planted": ("audited", "BAD"), "c_ok": ("audited", "OK"), "c_watch": ("audited", "WATCH"), "c_bad": ("audited", "BAD"), "f64_dinf_exact": ("audited", "OK"),
             "s_ok": ("audited", "OK"), "s_notrun": ("not run", "NOT RUN"), "published_gamma": ("transcription", "TRANSCRIPTION"),
             "c_nofp": ("audited, no float64 call", "OK"), "c_tol": ("tolerance", ""), "c_tolbad": ("tolerance", ""),
             "s_staged": ("audited", "OK"), "s_staged_ok": ("audited", "OK")}
@@ -138,13 +150,18 @@ def selftest():
         # full run of it saw 3; in `staged_ok` every stage saw its calls and `table`, which has none in a full run, saw none
         stage_runs = [("staged_fit", "hp/staged.py", "fit --x", 4), ("staged_norm", "hp/staged.py", "norm --x", 0), ("staged_table", "hp/staged.py", "table", 0),
                       ("ok_fit", "hp/staged_ok.py", "fit --x", 4), ("ok_norm", "hp/staged_ok.py", "norm --x", 3), ("ok_table", "hp/staged_ok.py", "table", 0)]
-        open(os.path.join(runs, "specs.txt"), "w").write("ran|.|60|hp/ran.py|\n" + "".join(f"{n}|.|60|{sc}|{a}\n" for n, sc, a, _ in stage_runs))
+        # one script's two runs, read by two checks: the real run is clean and the planted run is not, and each check is graded on its own run
+        fold_runs = (("fold_real", "real", "cmd_real>judge>form>lin", 1e-14), ("fold_planted", "planted", "cmd_planted>judge>form>nm>lin", 2e-3))
+        open(os.path.join(runs, "specs.txt"), "w").write("ran|.|60|hp/ran.py|\n" + "".join(f"{n}|.|60|{sc}|{a}\n" for n, sc, a, _ in stage_runs) +
+                                                           "".join(f"{n}|.|60|hp/lam_fold_fit.py|{a}\n" for n, a, _, _ in fold_runs))
         json.dump(dict(sites=[site("np.exp", "r.py:1", "main", 1e-14, fn="")], skipped=[]), open(os.path.join(runs, "ran.json"), "w"))
+        for n, a, via, err in fold_runs:
+            json.dump(dict(sites=[site("np.linalg.lstsq", "l.py:1", via, err, fn="hp/l.py:lin")], skipped=[]), open(os.path.join(runs, n + ".json"), "w"))
         for n, sc, a, calls in stage_runs:
             st = site("np.polyfit", "s.py:1", "main", 1e-14, fn="")
             st.update(calls=calls, audited=calls)
             json.dump(dict(sites=[st] if calls else [], skipped=[]), open(os.path.join(runs, n + ".json"), "w"))
-        for n in ["ran"] + [x[0] for x in stage_runs]:
+        for n in ["ran"] + [x[0] for x in stage_runs] + [x[0] for x in fold_runs]:
             for ext, v in (("exit", "0"), ("time", "1"), ("err", "")):
                 open(os.path.join(runs, n + "." + ext), "w").write(v)
         stage_reg = {sc: dict(stages={"fit": dict(calls=4), "norm": dict(calls=3), "table": dict(calls=0)}) for sc in ("hp/staged.py", "hp/staged_ok.py")}
@@ -187,8 +204,9 @@ def selftest():
             ok &= "f64_route" in x["note"] or MUTATE is not None
         if c in want_cov:
             ok &= (x["coverage"], x["stages_no_calls"]) == want_cov[c]
-        if c == "lam_fold":
+        if c in ("lam_fold", "lam_fold_planted"):
             ok &= x["resolved"].startswith("#1181")
+            ok &= x["runs"] == ("fold_real" if c == "lam_fold" else "fold_planted") and float(x["err"]) == (1e-14 if c == "lam_fold" else 2e-3)
         else:
             ok &= x["resolved"] == ""
         bad += not ok
@@ -354,8 +372,12 @@ for c, r in inv.items():
                 seen[st] = seen.get(st, 0) + fa.run_calls(x['json']['sites'])
             gaps += [(os.path.basename(p) + ':' if len(needed) > 1 else '') + st for st in fa.stage_coverage(seen, STAGES[p])[1]]
         for x in good:
-            a = agg(x['json']['sites'], x['name'])
-            ev.append(dict(source=f"producer {p} ({x['name']})", err=a[0], err_result=a[1], cond=a[2], func=a[3], where=a[4], calls=a[5], extras=a[6], tol=tolrows(x['json']['sites'], x['name']), runs=[x['name']]))
+            vf = (lambda k, c=c: not excluded(c, k)) if EXCLUDE.get(c) else None      # a run's chains begin at its own entry function, not at the check
+            a = agg(x['json']['sites'], x['name'], via_filter=vf)
+            tr = tolrows(x['json']['sites'], x['name'], via_filter=vf)
+            if vf and a[0] is None and not tr:
+                continue
+            ev.append(dict(source=f"producer {p} ({x['name']})", err=a[0], err_result=a[1], cond=a[2], func=a[3], where=a[4], calls=a[5], extras=a[6], tol=tr, runs=[x['name']]))
             ran_names.append(x['name'])
     per_check[c] = dict(ev=ev, missing=[] if MUTATE == "notrun" else missing, needed=needed, ran=ran_names, gaps=gaps)
 

@@ -3502,11 +3502,10 @@ def lam_gauge_errs():
 @check
 def lam_fold():
     """notes/MODE_COUNT.md 10.4: lam_g past D 248, the fold's square root against the 1/p_min term (#815), from
-    hp/data/lam_fold.json (hp/lam_fold_fit.py real) and hp/data/lam_fold_planted.json (its planted)"""
+    hp/data/lam_fold.json (hp/lam_fold_fit.py real); its plants are lam_fold_planted's"""
     import json
     N = "notes/MODE_COUNT.md"
     js = json.load(open(os.path.join(ROOT, "hp/data/lam_fold.json")))
-    pl = json.load(open(os.path.join(ROOT, "hp/data/lam_fold_planted.json")))["plants"]
     n, g = js["N"], js["G"]
     k4, k5 = n["posthoc_K4"], n["posthoc_K5"]
     rC = lambda o: o["C"]["r"]                                                   # noqa: E731
@@ -3520,8 +3519,6 @@ def lam_fold():
             ("window G states", g["n"], 92, 1, [(N, "G = 248–259.74 (92 states)")]),
             ("smallest sigma on G", g["sigma_min"], 6e-13, 1e-13, [(N, "fits, 6×10⁻¹³ to 1.9×10⁻¹²")]),
             ("largest sigma on G", g["sigma_max"], 1.9e-12, 1e-13, [(N, "fits, 6×10⁻¹³ to 1.9×10⁻¹²")]),
-            ("plants not as expected", sum(v["expected"] is False for v in pl.values()), 0, 1,
-             [(N, "The plants give the expected verdict on both windows")]),
             ("N: r(S)", n["S"]["r"], 2.6e6, 1e5, t_n), ("N: r(W)", n["W"]["r"], 1.8e6, 1e5, t_n),
             ("N: r(C)", rC(n), 1.2e3, 100, t_n), ("N: r(C_even)", n["C_even"]["r"], 1.5e5, 1e4, t_n),
             ("N: C's D*", n["C"]["Dstar"], 259.882, 1e-3, t_n),
@@ -3545,7 +3542,18 @@ def lam_fold():
              [(N, "at 44 and 52 times the largest |δ|")]),
             ("N, K 4: C's omega", k4["C"]["omega"], 2.5, 0.1, [(N, "C's W has ω 2.5 and 2.4")]),
             ("N, K 5: C's omega", k5["C"]["omega"], 2.4, 0.1, [(N, "C's W has ω 2.5 and 2.4")]),
-            ("G: smallest r(C) over every degree", gmin, 6e4, 1e4, [(N, "On G every form misses by 6×10⁴σ or more")]),
+            ("G: smallest r(C) over every degree", gmin, 6e4, 1e4, [(N, "On G every form misses by 6×10⁴σ or more")])]
+
+
+@check
+def lam_fold_planted():
+    """notes/MODE_COUNT.md 10.4: the plants of lam_fold's fits (#815), from hp/data/lam_fold_planted.json (hp/lam_fold_fit.py
+    planted). Apart from lam_fold so that the float64 audit grades each run of the script against the items that read it"""
+    import json
+    N = "notes/MODE_COUNT.md"
+    pl = json.load(open(os.path.join(ROOT, "hp/data/lam_fold_planted.json")))["plants"]
+    return [("plants not as expected", sum(v["expected"] is False for v in pl.values()), 0, 1,
+             [(N, "The plants give the expected verdict on both windows")]),
             ("G: the chirped plant's r(C)", pl["G:Wchirp"]["C"]["r"], 2.1e4, 1e3,
              [(N, "whose period lengthens with D (2.1×10⁴σ)")])]
 
