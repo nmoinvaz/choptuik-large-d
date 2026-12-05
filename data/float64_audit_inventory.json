@@ -167,7 +167,7 @@
   "line": 314,
   "items": 255,
   "kind": "S",
-  "producers": "hp/compare_gamma_published.py",
+  "producers": "hp/compare_gamma_published.py;hp/export_delta_all.py",
   "imports": "",
   "command": "cd hp && python3 compare_gamma_published.py                # writes the CSV",
   "inputs": "repo",
@@ -176,7 +176,7 @@
   "producer_found": "yes",
   "reads": "hp/data/gamma_published_compare.csv;hp/data/delta_dd_lowD.csv;hp/data/gamma_dd.jsonl;hp/data/local/gamma_dd.jsonl;hp/data/delta_all.csv",
   "census": "{\"math\": 1}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 1
  },
  {
@@ -275,7 +275,7 @@
   "line": 1079,
   "items": 4,
   "kind": "C",
-  "producers": "hp/formula_refit.py",
+  "producers": "hp/formula_refit.py;hp/export_delta_all.py",
   "imports": "",
   "command": "cd hp && python3 formula_refit.py --dlo=10 --out=data/formula_refit_dlo10.json (about 3 minutes); the check evaluates the stored constants in mpmath (60 digits) against the dd rows of hp/data/delta_all.csv",
   "inputs": "repo",
@@ -284,7 +284,7 @@
   "producer_found": "yes",
   "reads": "hp/data/formula_refit_dlo10.json;hp/data/delta_all.csv;solver/data/formula_coefficients.json",
   "census": "{}",
-  "note": "The refit of the rational form on the dd rows from D 10, apart from formula_refit's exact refit. Added by hand (#1191): census and closure not computed.",
+  "note": "The refit of the rational form on the dd rows from D 10, apart from formula_refit's exact refit. Added by hand (#1191): census and closure not computed. hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 0
  },
  {
@@ -473,7 +473,7 @@
   "line": 808,
   "items": 5,
   "kind": "C",
-  "producers": "hp/dd_parts.py",
+  "producers": "hp/dd_parts.py;hp/export_delta_all.py",
   "imports": "hp/dd_parts.py",
   "command": "python3 dd_parts.py check [--mutate=text|source] [--root=DIR]    exit 1 on any failure",
   "inputs": "repo",
@@ -482,7 +482,7 @@
   "producer_found": "yes",
   "reads": "hp/data/delta_all.csv;hp/data/delta_qd.csv;hp/data/delta_series.csv",
   "census": "{\"flint_mp\": 1, \"math\": 1}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 1
  },
  {
@@ -1085,7 +1085,7 @@
   "line": 2407,
   "items": 8,
   "kind": "C",
-  "producers": "hp/plot_solver_limits.py",
+  "producers": "hp/plot_solver_limits.py;hp/export_delta_all.py",
   "imports": "hp/plot_solver_limits.py",
   "command": "cd hp && python3 plot_solver_limits.py [RAWDIR] [-o solver_limits.svg]",
   "inputs": "repo",
@@ -1094,7 +1094,7 @@
   "producer_found": "yes",
   "reads": "hp/data/delta_all.csv;hp/data/fold_259.csv",
   "census": "{\"math\": 8}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 2
  },
  {
@@ -1157,7 +1157,7 @@
   "line": 2695,
   "items": 50,
   "kind": "S",
-  "producers": "hp/chain_dM.py",
+  "producers": "hp/chain_dM.py;hp/export_delta_all.py",
   "imports": "",
   "command": "cd hp && python3 chain_dM.py run RAW OUTDIR STATE [STATE ...] [--Mhi=48] [--threads=4] [--it=16] [--tol=1e-30]",
   "inputs": "repo",
@@ -1166,7 +1166,7 @@
   "producer_found": "yes",
   "reads": "hp/data/chain_dM.csv;hp/data/gamma_dd.jsonl;hp/data/local/gamma_dd.jsonl;hp/data/delta_all.csv;hp/data/chain_dM_ramp.csv;hp/data/lam_gauge.csv",
   "census": "{\"blas\": 1, \"eig\": 1, \"flint_mp\": 10, \"optimize\": 4, \"poly_eval\": 2, \"reduce\": 3, \"solve_lu\": 3, \"svd\": 1}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 8
  },
  {
@@ -1283,7 +1283,7 @@
   "line": 3115,
   "items": 6,
   "kind": "C",
-  "producers": "hp/track_c.py",
+  "producers": "hp/track_c.py;hp/export_delta_all.py",
   "imports": "hp/dd_parts.py",
   "command": "cd hp && python3 track_c.py planted [--out=FILE]         P0-P4 on the real D grid with noise N(0, sigma)",
   "inputs": "repo",
@@ -1292,7 +1292,7 @@
   "producer_found": "yes",
   "reads": "hp/data/delta_series.csv;hp/data/delta_all.csv",
   "census": "{\"blas\": 2, \"eig\": 1, \"flint_mp\": 8, \"math\": 3, \"polyfit\": 2, \"reduce\": 5, \"solve_lu\": 1, \"ufunc_np\": 7}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 8
  },
  {
@@ -1355,7 +1355,7 @@
   "line": 3253,
   "items": 2,
   "kind": "S",
-  "producers": "hp/lam_gauge.py",
+  "producers": "hp/lam_gauge.py;hp/export_delta_all.py",
   "imports": "",
   "command": "python3 hp/lam_gauge.py show STATE.npz ...           lam_g, Delta and mu = lam_g Delta / (4 pi) of each state",
   "inputs": "repo",
@@ -1364,7 +1364,7 @@
   "producer_found": "yes",
   "reads": "hp/data/lam_gauge.csv;hp/data/delta_all.csv",
   "census": "{\"blas\": 1, \"eig\": 1, \"flint_mp\": 3, \"reduce\": 3}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 3
  },
  {
@@ -1535,7 +1535,7 @@
   "line": 3584,
   "items": 13,
   "kind": "S",
-  "producers": "hp/export_lowD.py",
+  "producers": "hp/export_lowD.py;hp/export_delta_all.py",
   "imports": "",
   "command": "cd hp && python3 export_lowD.py [--raw ROOT]",
   "inputs": "repo",
@@ -1544,7 +1544,7 @@
   "producer_found": "yes",
   "reads": "hp/data/delta_all.csv;hp/data/delta_dd.csv",
   "census": "{}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 1
  },
  {
@@ -1643,7 +1643,7 @@
   "line": 3827,
   "items": 11,
   "kind": "S",
-  "producers": "hp/compare_published.py",
+  "producers": "hp/compare_published.py;hp/export_delta_all.py",
   "imports": "",
   "command": "cd hp && python3 compare_published.py",
   "inputs": "repo",
@@ -1652,7 +1652,7 @@
   "producer_found": "yes",
   "reads": "hp/data/published_delta_enclosures.csv;hp/data/delta_all.csv;hp/data/delta_published_compare.csv;hp/data/published_delta.csv",
   "census": "{\"flint_mp\": 1}",
-  "note": "",
+  "note": "hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 1
  },
  {
@@ -2057,7 +2057,7 @@
   "line": 3840,
   "items": 7,
   "kind": "S",
-  "producers": "hp/kf21_rows.py",
+  "producers": "hp/kf21_rows.py;hp/export_delta_all.py",
   "imports": "hp/freezing_cut.py",
   "command": "cd hp && python3 kf21_rows.py RAWDIR [--verify]; --selftest is the run (RAWDIR needs the raw folder I1176-dh170)",
   "inputs": "raw (I1176-dh170)",
@@ -2066,7 +2066,7 @@
   "producer_found": "yes",
   "reads": "hp/data/delta_kf21.csv;hp/data/delta_all.csv;hp/data/freezing_cut.csv",
   "census": "{}",
-  "note": "The run of this check is the producer's --selftest: --verify needs the raw folder I1176-dh170. Added by hand (#1191): census and closure not computed.",
+  "note": "The run of this check is the producer's --selftest: --verify needs the raw folder I1176-dh170. Added by hand (#1191): census and closure not computed. hp/export_delta_all.py added to the producers (#1185): the check reads a table it writes; census and closure are those of the first producer.",
   "closure": 0
  },
  {
