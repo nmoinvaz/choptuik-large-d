@@ -313,9 +313,9 @@ def dd_terms(r):
     if not r["Delta_err"]:
         return None, "max", []
     if ek == "unconverged":
-        return {"check": err_rules.check_size(float(r["D"])), "unconverged": abs(float(r["dDelta_est"]))}, "sum", []
-    if ek == "check":
-        return {"check": err_rules.check_size(float(r["D"]))}, "max", [] if r["dDelta_est"] else ["unconverged"]
+        return dict([err_rules.check_term(float(r["D"])), ("unconverged", abs(float(r["dDelta_est"])))]), "sum", []
+    if ek.startswith("check"):
+        return dict([err_rules.check_term(float(r["D"]))]), "max", [] if r["dDelta_est"] else ["unconverged"]
     return {ek.removesuffix(" one-sided"): float(r["Delta_err"])}, "max", []
 
 
