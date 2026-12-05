@@ -30,12 +30,13 @@ DMAX = 22
 DSNAP = 61.03          # upper end of the data snapshot: no fit reads a row above it
 
 
-def load_snapshot(pts=None):
+def load_snapshot(pts=None, dsnap=None):
     """(points, D list) of the data set behind the 48 fits: the table's rows up to D = DSNAP, which is every row a fit
     reads. Rows above it enter no fit, and planted_dinf.py draws its noise along this list, so a table that grows above
-    DSNAP must not change it. main() here and planted_dinf.py both take their rows from this function."""
+    DSNAP must not change it. main() here and planted_dinf.py both take their rows from this function. dsnap moves the end
+    (planted_dinf_w67.py, the window to D 67.767091, #1189)."""
     pts = F.load_points()[0] if pts is None else pts
-    allD = sorted(d for d in pts if d <= DSNAP)
+    allD = sorted(d for d in pts if d <= (DSNAP if dsnap is None else dsnap))
     return {d: pts[d] for d in allD}, allD
 
 
