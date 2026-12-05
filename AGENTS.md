@@ -212,7 +212,8 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   hash, so a raw hash cited
   before then (in an issue, a comment or an older commit) is found in its HASH_MAP.csv. The long-running writers (`hp/scan_hp.py`, `hp/lowD_highM.py` with `--states`,
   `hp/gamma_batch.py`, `hp/modecount_test_zeros.py`, `hp/modecount_test_axis.py`, `hp/relayout.py`, `hp/scan_qd.py`,
-  `hp/qd_planted.py`, `hp/lowD_highM_leg.py`, `solver/inner_amp/amp_flint_par.py`, `scan_omega.py`) refuse an output
+  `hp/qd_planted.py`, `hp/lowD_highM_leg.py`, `solver/inner_amp/amp_flint_par.py`, `scan_omega.py`, and in `solver/inner_stokes/` `argcount.py` (`--out`, `--cache`),
+  `value_mp.py batch`, `zero_mp.py` and `start_path.py --out`) refuse an output
   path outside a task folder of that repository (`hp/raw_out.py`; `--allow_unraw` for tests and scratch only).
 - **Shared cores:** the cloud machine has 2 cores, usually shared by several agents. Run single-process under
   `nice -n 10`, put anything longer than a few minutes in the background with a log file, and keep single runs short.
