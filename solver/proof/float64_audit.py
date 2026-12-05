@@ -91,6 +91,8 @@ import json
 import math
 import random
 import runpy
+import subprocess
+import tempfile
 import types
 import warnings
 from fractions import Fraction
@@ -120,6 +122,7 @@ _busy = [0]
 _libcache = {}
 _STD = os.path.normcase(os.path.dirname(os.__file__))
 _ME = os.path.normcase(os.path.abspath(__file__))
+_ME_NAMES = {_ME, os.path.normcase((lambda: 0).__code__.co_filename)}      # co_filename keeps the spelling this file was started with, `..` and all
 _rng = random.Random(1175)
 
 
@@ -128,7 +131,7 @@ def is_lib(fn):
     r = _libcache.get(fn)
     if r is None:
         n = os.path.normcase(fn)
-        r = n.startswith("<") or "site-packages" in n or n.startswith(_STD) or n == _ME or "importlib" in n
+        r = n.startswith("<") or "site-packages" in n or n.startswith(_STD) or n in _ME_NAMES or "importlib" in n
         _libcache[fn] = r
     return r
 
@@ -139,7 +142,7 @@ def user_frame(depth=2):
         f = sys._getframe(1)
     except ValueError:
         return None
-    while f is not None and os.path.normcase(f.f_code.co_filename) == _ME:
+    while f is not None and os.path.normcase(f.f_code.co_filename) in _ME_NAMES:
         f = f.f_back
     if f is None or is_lib(f.f_code.co_filename):
         return None
@@ -1850,7 +1853,20 @@ def selftest(mutate=None):
     check("planted stages: every stage with calls in a full run saw them, so the coverage is complete and no stage is named", cov == "complete" and not gaps, f"{cov} {gaps}")
     cov, gaps = stage_coverage(dict(full, fit=0), full)
     check("planted stages: `fit` saw no call although a full run has some: the coverage is partial and names `fit` and not `table`", cov == "partial" and gaps == ["fit"], f"{cov} {gaps}")
-    print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate in FAMILIES else f" (control: --mutate={mutate} hides one stage's calls)" if mutate else ""))
+    # a file started by a path with `..` in it keeps that spelling in its code's co_filename: the audit's own frames must still be skipped, so that a call
+    # is attributed to the audited script. --mutate=relpath leaves the spelling out of _ME_NAMES
+    driver = ("import sys; sys.path.insert(0, sys.argv[1]); import float64_audit as fa\n"
+              "if sys.argv[2] == '1': fa._ME_NAMES.intersection_update({fa._ME})\n"
+              "sys.argv = ['float64_audit.py', '--json=' + sys.argv[3], sys.argv[4]]; sys.exit(fa.main())")
+    with tempfile.TemporaryDirectory(dir=HERE) as td:
+        tiny, out = os.path.join(td, "tiny.py"), os.path.join(td, "out.json")
+        with open(tiny, "w") as f:
+            f.write("import numpy as np\nx = np.arange(1.0, 9.0)\ny = np.exp(x / 4)\nc = np.polyfit(x, y, 3)\n")
+        spelled = os.path.join(HERE, os.pardir, os.path.basename(HERE))
+        pr = subprocess.run([sys.executable, "-c", driver, spelled, "1" if mutate == "relpath" else "0", out, tiny], cwd=td, capture_output=True, text=True)
+        where = sorted(r["where"] for r in json.load(open(out, encoding="utf-8"))["sites"]) if os.path.exists(out) else []
+    check("a path to this file with `..` in it: the calls of a script are attributed to the script and not to this file", where == ["tiny.py:3", "tiny.py:4"], f"{where} rc {pr.returncode}")
+    print("SELFTEST " + ("PASS" if ok else "FAIL") + (f" (control: --mutate={mutate} switches that family off)" if mutate in FAMILIES else f" (control: --mutate={mutate} leaves this file's spelling out of the frames it skips)" if mutate == "relpath" else f" (control: --mutate={mutate} hides one stage's calls)" if mutate else ""))
     return 0 if ok else 1
 
 
@@ -1859,8 +1875,8 @@ def main():
     args = sys.argv[1:]
     if args and args[0] == "--selftest" or (args and args[0].startswith("--mutate") and "--selftest" in args):
         mut = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), None)
-        if mut and mut not in FAMILIES + ("stage",):
-            print(f"--mutate={mut}: one of {', '.join(FAMILIES + ('stage',))}")
+        if mut and mut not in FAMILIES + ("stage", "relpath"):
+            print(f"--mutate={mut}: one of {', '.join(FAMILIES + ('stage', 'relpath'))}")
             return 2
         rc = selftest(mut)
         sys.stderr.write(LOG.getvalue()) if os.environ.get("F64_VERBOSE") else None
