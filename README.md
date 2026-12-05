@@ -15,7 +15,7 @@ Choptuik's critical solution is the universal threshold between dispersal and bl
 scalar field. It is computed here as a periodic boundary-value problem in self-similar variables, in double-double
 precision across spacetime dimensions D from 3.044 to 73, and past 73 by a chain in quad- and octo-double that holds
 harmonics 5–13 of the centre field on a fit, to D = 259.899, below a fold of its discrete system near D = 259.90
-(numerical evidence). Full solves of the whole system, one D at a time, reach from D = 250 to 2×10⁴.
+(numerical evidence). Full solves of the whole system, one D at a time, reach from D = 250 to 5×10⁴.
 
 - One rational formula in 1/(D − 2) fits its echo period Δ(D) and critical exponent γ(D) for every D ≥ 4.
 - If Δ is analytic in 1/D, its limit is Δ∞ = 1.6438937454 ± 3.0×10⁻⁹. That is finite, against the published
@@ -90,7 +90,7 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 25 full solves, D = 250–2×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 26 full solves, D = 250–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
@@ -519,8 +519,8 @@ The kinds of computation are:
 - full solves of the whole system at one D each (kind direct), from D = 250 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
-  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below.
-  Four held the high harmonics instead (err_kind "held bias"), and D = 5×10⁴ has no error estimate yet;
+  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below and 2.2×10⁻²⁵ at
+  D = 5×10⁴. Four held the high harmonics instead (err_kind "held bias");
 - the 1/n series fitted to these rows up to D = 245.64 (track C), every 10 from D = 260 to 390 where no full solve was
   made (kind series).
 
@@ -891,7 +891,7 @@ one planted junk point placed at its 10⁻¹⁵ threshold in the other two. That
 These limits are the Δ∞ quoted in [The formula](#the-formula) and [Values](#values).
 
 **The limit from the full solves.** Full solves of the whole system at one D each (kind direct in
-[`hp/data/delta_all.csv`](hp/data/delta_all.csv)) reach from D = 250 to 2×10⁴. [`hp/ladder_fit.py`](hp/ladder_fit.py)
+[`hp/data/delta_all.csv`](hp/data/delta_all.csv)) reach from D = 250 to 5×10⁴. [`hp/ladder_fit.py`](hp/ladder_fit.py)
 fits them by a rule fixed on planted truths before any real point was fitted: polynomials in 1/D, 1/(D − 1) and
 1/(D − 2), the degree and the lowest point chosen by nested tests, and the value the median of up to 12 candidate
 fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
@@ -911,6 +911,9 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
   rule run without it. The difference over its spread (the point's error, the prediction's and its truncation) is
   +0.51 at D = 10⁴ and −0.38 at 2×10⁴, against an alarm at 10.
 - **All 22 solves** give the same 25 digits, with a bar of 7.8×10⁻²⁵ (F = 2.84, calibrated on that ladder).
+- **The solve at D = 5×10⁴**, Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵), is in neither fit. The error
+  sums at D = 10⁴, 2×10⁴ and 5×10⁴ are first-order estimates, not bounds, and have no cross-check term (horizon,
+  M, machine, kernel): their records carry none.
 
 ## Large D: what the 1/D expansion can and cannot see
 

@@ -3367,7 +3367,7 @@ def series_rows():
 
 @check
 def full_solves():
-    """the full solves of D 250-2e4 (#1098): Delta_inf of the ladder fit of record (20 points, D 250-8000,
+    """the full solves of D 250-5e4 (#1098): Delta_inf of the ladder fit of record (20 points, D 250-8000,
     hp/data/ladder_fit_real.json) and of all 22 (hp/data/ladder_fit_real22.json), their bars E = F max(h, s), F and the
     far points' leave-one-out scores; the far points' Delta, Delta(1000) and the full solves' count and error sums from
     hp/data/delta_all.csv. A value of 25 digits is compared by its part past a common prefix, computed at 50 digits"""
@@ -3403,7 +3403,9 @@ def full_solves():
     t_20k = [(R, "Δ = 1.644412438391850587614423 (5.5×10⁻²⁶)"),
              (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
-    t_n = [(R, "25 full solves, D = 250–2×10⁴")]
+    t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴.")]
+    t_n = [(R, "26 full solves, D = 250–5×10⁴"), (P, "reach from $D = 250$ to $5\\times10^4$"),
+           (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
     return [("Delta_inf of the 20-point fit, past 1.6438937451", tail(j20["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
@@ -3429,9 +3431,12 @@ def full_solves():
              tail("1.644412438391850587614423", "1.6444124383"), 1e-24, t_20k),
             ("its error sum", float(rows[20000.0]["err"]), 5.5e-26, 0.1e-26, t_20k),
             ("Delta(1000), a full solve", float(rows[1000.0]["Delta"]), 1.654240854146, 1e-12, t_1k),
-            ("full solves with an error sum", len(full), 25, 1, t_n),
+            ("Delta(5e4), past 1.6441012394", tail(rows[50000.0]["Delta"], "1.6441012394"),
+             tail("1.644101239472611795919200", "1.6441012394"), 1e-24, t_50k),
+            ("its error sum", float(rows[50000.0]["err"]), 2.2e-25, 0.1e-25, t_50k),
+            ("full solves with an error sum", len(full), 26, 1, t_n),
             ("their lowest D", min(float(r["D"]) for r in full), 250, 1, t_n),
-            ("their highest D", max(float(r["D"]) for r in full), 20000, 1, t_n),
+            ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
             ("full solves with held harmonics", len(held), 4, 1, t_held)]
