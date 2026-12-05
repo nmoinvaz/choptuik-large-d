@@ -770,7 +770,7 @@ number types, and why their precision has to grow with D.
 | harmonics frozen above 13 / above 15, D = 40, 50, 60 | Δ differs by +1.5, −1.1, −1.2×10⁻¹⁵ |
 | second machine (Windows, i7-1185G7, own build), D = 59.84–60.09 | 7.2×10⁻¹⁸ rms from the cloud points' interpolant (`hp/review/rv2_noise.py`) |
 | the 94 points above D = 60.1 (32 of them at 60.95–61.026: 25 from the second machine, 7 from the cloud) against the 1/D fit on D ≤ 60.1 (degree 18) | agree to 2.6×10⁻¹⁵ |
-| Newton's remaining correction to Δ with the horizon rows' residual in quad-double, the 319 points of run T48-up70 (D = 61.66–67.77; `dDelta_exact` in the CSV; control: a residual planted to move Δ by 10⁻¹⁴ is recovered to 4×10⁻¹³ relative and rejected) | at most 1.2×10⁻¹⁶, median 1.2×10⁻¹⁷, under the stated 2×10⁻¹⁵ |
+| Newton's remaining correction to Δ with the horizon rows' residual in quad-double, the 319 points of run T48-up70 (D = 61.66–67.77; `dDelta_exact` in the CSV[^25]; control: a residual planted to move Δ by 10⁻¹⁴ is recovered to 4×10⁻¹³ relative and rejected) | at most 1.2×10⁻¹⁶, median 1.2×10⁻¹⁷, under the stated 2×10⁻¹⁵ |
 
 </details>
 
@@ -2278,3 +2278,15 @@ Files that were moved out of this repository are listed with their new paths in 
     J. R. King and K. L. Adams, Proc. R. Soc. Lond. A 454, 2733 (1998).
 [^23]: C. Ecker, F. Ecker and D. Grumiller, "Critical collapse remains discretely self-similar at large D", arXiv:2611.07007 (2026).
 [^24]: E. W. Hirschmann and D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078).
+[^25]: `dDelta_exact` comes from `hp/qdh_delta_check.py` (version 3), which is at the tag
+    `archive/claude-qd-mac-on-main` and not on main: it needs that tag's kernel (`Solver.residual_qdh`). Its record is
+    `hp/data/large_d/qdh_delta_check3_mac.jsonl` (run T60b, on the Mac). The command below was not rerun: it needs the
+    tag's own release build. Use a virtual environment of its own, since `build.sh` reinstalls `hpkernel` and
+    `multidouble`:
+
+    ```
+    git fetch origin tag archive/claude-qd-mac-on-main
+    git worktree add ../choptuik-qdh-archive archive/claude-qd-mac-on-main
+    cd ../choptuik-qdh-archive/hp && ./build.sh
+    python3 qdh_delta_check.py --out=<a folder of the raw-data repository>/qdh_delta_check.jsonl
+    ```
