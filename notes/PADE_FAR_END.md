@@ -2793,8 +2793,11 @@ The selftest (`python3 pade_farend_w.py selftest`) checks, each with a mutation 
 2. **S2 gauge.** The errors ε multiplied by 10³ in the weights change no zero of any member of E1 on D1 beyond 10⁻³⁰
    relative (a uniform error scale is not part of the weights). `--mutate=err_x1e3_tail` (× 10³ for k ≥ 12 only) must
    move the estimate by more than 10⁻⁹.
-3. **S3 equivariance.** On D1's series and the real series at ω∞, with c = 1.03 and 1.6, the estimate of σ_k c^k equals
-   c times the estimate within 10⁻²⁰. `--mutate=abs_window` (the window not scaled by ρ) must fail it at c = 1.6.
+3. **S3 equivariance.** On D1's series and the real series at ω∞, with c = 1.03 and 1.9, the estimate of σ_k c^k equals
+   c times the estimate within 10⁻²⁰. `--mutate=abs_window` (the window not scaled by ρ) must fail it at c = 1.9. The
+   run of record used these c (`I668-rpi5/selftest.log`: PASS; `selftest_mutate_abs_window.log`: the mutation fires,
+   deviation 2.5 on the real series at c = 1.9), and the script's defaults are the same, so
+   `python3 pade_farend_w.py selftest` reproduces it.
 4. **S4 planted exactness.** A density in #547's semi-classical class, whose function has an exact low-degree DA
    (selftest 1 of §3), through the E1 member (4,4,4) at lp = 0: the far end to 10⁻¹⁰. `--mutate=selftest_sigma18`
    (σ₁₈ × 1.01) must make it fail.
@@ -2846,8 +2849,8 @@ only). None changes a criterion of 19.3 for the plants or the real series.
   × 1.01) must exceed it. It moves q by 1.1×10⁻²⁴, 6.5×10⁻²³ and 1.5×10⁻⁴⁶: a series that a degree-4 member fits to the
   noise level is insensitive to the weights, which §19.6 reads against the plants.
 - **S3.** The estimate is a double, so the pass bound is 10⁻¹² and not 10⁻²⁰ (the deviations are 4.4×10⁻¹⁶). The
-  stress factor of `abs_window` is c = 1.9 and not 1.6, since a zero of modulus above 1.58 leaves the absolute window at
-  1.9 whatever the far end is.
+  stress factor of `abs_window` is c = 1.9, since a zero of modulus above 1.58 leaves the absolute window at 1.9
+  whatever the far end is.
 - **`e0_row`.** One right side × (1 + 10⁻⁶), not a dropped equation, which leaves a square system underdetermined.
 - **Timing.** 2.0 s for one estimate of 11 or 12 members, so a plant with its 21 estimates costs about 45 s and the
   35 plants about 25 min.
