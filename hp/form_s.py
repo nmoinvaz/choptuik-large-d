@@ -1270,7 +1270,11 @@ def cmd_release_ls(argv):
     one was formed since the last save; --nk_pc PATH starts from a saved one, by default the _pc.npz beside the start
     state when it exists. --nk_jvp diff (octo-double differences, the default) or exact (the kernel's jvp_s in
     quad-double, PR #1118), --nk_hexp (h = 2^-hexp), --nk_central, --nk_max (products per solve), --nk_mutate
-    none|delta|scale (the jvp's controls)."""
+    none|delta|scale (the jvp's controls). --nk_long 1: the target step's GCR runs on past its usual stop (--nk_step_tol,
+    default -1: the update test never holds) to --nk_max products, --nk_cap_s seconds (checked after each product) or
+    --nk_stall products without halving |r|/|b|, is not solved again with a new preconditioner when it stops
+    unconverged, and logs one `product` record per product to nk.jsonl; the release ends after that step, which is
+    logged (long, step_taken false) and not taken (#1222)."""
     from octo_corrector import delta_digits, load_o, save_o
     from pinning import band_coeffs, band_field
     from raw_out import pop_allow, require_raw
@@ -1280,7 +1284,7 @@ def cmd_release_ls(argv):
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
                              ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="210",
                              nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff", joint="0",
-                             step_est=""))
+                             step_est="", nk_long="0", nk_step_tol="-1", nk_cap_s="0", nk_stall="0"))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
@@ -1325,7 +1329,9 @@ def cmd_release_ls(argv):
         if pcp == "auto":
             pcp = path[:-4] + "_pc.npz" if os.path.exists(path[:-4] + "_pc.npz") else ""
         nk = NK(os.path.join(outdir, "nk.jsonl"), meta, hexp=int(o["nk_hexp"]), central=o["nk_central"] == "1",
-                max_products=int(o["nk_max"]), pc_path=pcp, mutate=o["nk_mutate"], jvp=o["nk_jvp"])
+                max_products=int(o["nk_max"]), pc_path=pcp, mutate=o["nk_mutate"], jvp=o["nk_jvp"],
+                long=dict(step_tol=float(o["nk_step_tol"]), max_products=int(o["nk_max"]), stall=int(o["nk_stall"]),
+                          max_seconds=float(o["nk_cap_s"]), refresh=False, trace=True) if o["nk_long"] == "1" else None)
 
     def resid(sx, z):
         return sx.residual_s([np.ascontiguousarray(z[q]) for q in range(npart)])
@@ -1374,6 +1380,12 @@ def cmd_release_ls(argv):
                 rec.update(group=grp, dh_by_k={str(h): float(max(abs(a), abs(b))) for h, (a, b) in zip(grp, dks)})
             print(f"    h{lab} outer {outer}: target |F| {nr:.2e}, harmonic-{lab} step {ndk:.2e} ({time.time() - t0:.0f} s)",
                   flush=True)
+            if o["nk_long"] == "1":
+                # a GCR run past its usual stop measures the target step: it is logged and not taken (#1222)
+                rec.update(long=True, step_taken=False)
+                with open(log, "a") as fh:
+                    fh.write(json.dumps(rec) + "\n")
+                break
             small = nr <= float(o["tol"])
             add = abs(rec["dDelta_full"])
             if ndk < float(o["tol_h"]) or (small and add <= float(o["ddelta"])):

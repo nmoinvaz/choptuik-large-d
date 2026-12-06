@@ -270,7 +270,8 @@ class Pc:
         return cls([np.asarray(d[f"J{q}"]) for q in range(4)], json.loads(str(d["meta"])))
 
 
-def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, verbose=False, stall=0):
+def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, verbose=False, stall=0, max_seconds=0.0,
+          trace=None):
     """x with A x = b, b four parts (quad-double), by GCR on A M^-1: each iteration u = M^-1 r, w = A u (apply returns
     any number of parts; four are kept), w orthogonalized twice against the earlier w's with the same coefficients on
     u, both scaled to |w|_2 = 1, then x += c u, r -= c w with c = w.r / w.w. The coefficients are double-double (from
@@ -283,7 +284,9 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
     max_products products, or at a stall (|r| above half its value `stall` products earlier; not converged; 0, the
     default: never, since GMRES's residual can sit on a plateau for as many products as the preconditioned operator
     has outlying eigenvalues before it falls: 11-13 products in form_s_nk_test.py's planted cases). Returns (x, info):
-    products, res (|r| / |b| after each), changes, converged, seconds; x in eight parts."""
+    products, res (|r| / |b| after each), changes, converged, seconds; x in eight parts. max_seconds: stop after the
+    first product that ends that many seconds after the first began (capped; 0, the default: never). trace(j, x, rr, ch,
+    seconds) is called after each product."""
     L = len(b4[0])
     zero = np.zeros(L)
     x = (zero,) * 8
@@ -291,6 +294,7 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
     nb = float(np.linalg.norm(r[0] + r[1]))
     U, W, WW = [], [], []
     info = dict(products=0, res=[], changes=[], converged=False, t_apply=0.0, t_pc=0.0)
+    t_start = time.time()
     if not nb > 0:
         info["converged"] = True
         return x, info
@@ -325,24 +329,36 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
         info["res"].append(rr)
         if verbose:
             print(f"      gcr {len(U)}: |r|/|b| {rr:.2e}, change {ch:.2e}", flush=True)
+        if trace is not None:
+            trace(len(U), x, rr, ch, time.time() - t_start)
         if rr <= res_tol and ch <= step_tol:
             info["converged"] = True
             break
         if stall and len(info["res"]) > stall and rr > 0.5 * info["res"][-1 - stall]:
             info["stalled"] = True
             break
+        if max_seconds and time.time() - t_start >= max_seconds:
+            info["capped"] = True
+            break
     return x, info
 
 
 def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=HEXP, central=False,
-             mutate="none", verbose=False, jvp="diff"):
+             mutate="none", verbose=False, jvp="diff", stall=0, max_seconds=0.0, trace=None):
     """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
     scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
-    residual count and seconds"""
+    residual count and seconds. trace(record) gets, after each product, the scaled iterate's pending Delta (dDelta, and
+    dDelta_lo, its second part), |r|/|b| and the relative update"""
     a = pow2_of(np.asarray(F8[0]))
     b4 = scale_parts(parts_n(F8, 4), -1.0 / a)
     jv = make_jvp(s, z8, F8, jvp=jvp, hexp=hexp, central=central, mutate=mutate)
-    x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose)
+    tr = None
+    if trace is not None:
+        def tr(j, x, rr, ch, t):
+            trace(dict(j=j, dDelta=float(np.asarray(x[0])[-1]) * a, dDelta_lo=float(np.asarray(x[1])[-1]) * a, res=rr,
+                       change=ch, t=round(t, 2)))
+    x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose,
+                    stall=stall, max_seconds=max_seconds, trace=tr)
     info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2), jvp=type(jv).__name__, n_lo=getattr(jv, "n_lo", 0))
     return parts_n(scale_parts(x, a), 8), info
 
@@ -360,11 +376,12 @@ class NK:
     exact product the octo-double one), which then stays on for the run. jvp: make_jvp's "diff", "exact" or "exact8".
     One record per solve
     and per preconditioner in log (jsonl). meta: the start state's (D_str and the layout, for the saved
-    preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs."""
+    preconditioner's hash); pc_path: a saved preconditioner to start from, refused if its layout hash differs.
+    long: a dict of solve's keywords for the target step only (step), for a GCR run past its usual stop (#1222)."""
 
     def __init__(self, log, meta, hexp=HEXP, central=False, max_products=25, pc_parts=4, pc_path="", mutate="none",
-                 verbose=True, jvp="diff"):
-        self.log, self.meta, self.jvp = log, meta, jvp
+                 verbose=True, jvp="diff", long=None):
+        self.log, self.meta, self.jvp, self.long = log, meta, jvp, dict(long or {})
         self.hexp, self.central, self.max_products = int(hexp), bool(central), int(max_products)
         self.pc_parts, self.mutate, self.verbose = int(pc_parts), mutate, verbose
         self.layout = layout_hash(meta)
@@ -410,15 +427,20 @@ class NK:
         self._rec(dict(event="pc_saved", path=os.path.basename(out), beside=os.path.basename(step_path)))
         return out
 
-    def solve(self, s, z8, F8, eta, kf, tag, step_tol=1e-12):
-        """the Newton step at z8 (F8 its octo-double residual) to relative residual eta; (d, info)"""
+    def solve(self, s, z8, F8, eta, kf, tag, step_tol=1e-12, max_products=None, stall=0, max_seconds=0.0, refresh=True,
+              trace=False):
+        """the Newton step at z8 (F8 its octo-double residual) to relative residual eta; (d, info). refresh False: a
+        solve that ends unconverged is kept, not solved again with a new preconditioner. trace: one `product` record
+        per product in the log"""
         if self.pc is None:
             self.refresh(s, z8, kf, "first use", tag)
         t0 = time.time()
-        d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=self.max_products,
-                           hexp=self.hexp, central=self.central, mutate=self.mutate, jvp=self.jvp)
+        mp = self.max_products if max_products is None else int(max_products)
+        d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=mp, hexp=self.hexp,
+                           central=self.central, mutate=self.mutate, jvp=self.jvp, stall=stall, max_seconds=max_seconds,
+                           trace=(lambda r: self._rec(dict(event="product", tag=tag, **r))) if trace else None)
         refreshed = False
-        if not info["converged"]:
+        if refresh and not info["converged"]:
             self.refresh(s, z8, kf, f"GCR at {info['products']} products, |r|/|b| "
                                     f"{info['res'][-1] if info['res'] else float('nan'):.1e}", tag)
             refreshed = True
@@ -437,14 +459,14 @@ class NK:
                        res=info["res"][-1] if info["res"] else None, change=info["changes"][-1] if info["changes"] else None,
                        converged=info["converged"], refreshed=refreshed, central=self.central, t_jvp=info["t_jvp"],
                        t_pc=round(info["t_pc"], 2), s=info["s"], dDelta=float(np.asarray(d[0])[-1]), jvp=info["jvp"],
-                       n_lo=info["n_lo"]))
+                       n_lo=info["n_lo"], **{k: True for k in ("stalled", "capped") if info.get(k)}))
         return d, info
 
     def step(self, s, z8, F, kf, tag, eta=ETA_MIN):
         """release_ls's target step: d with J d = -F to relative residual eta (F's octo-double parts)"""
         if len(F) != 8:
             raise ValueError("nk: the difference jvp needs the octo-double residual (--res od)")
-        d, info = self.solve(s, z8, _o8(F), eta, kf, tag)
+        d, info = self.solve(s, z8, _o8(F), eta, kf, tag, **self.long)
         if self.verbose:
             print(f"    nk {tag}: {info['products']} products, |r|/|b| "
                   f"{info['res'][-1] if info['res'] else float('nan'):.1e}, {info['s']} s"
