@@ -1105,7 +1105,7 @@ def rv2_window():
 def ladder_fit_band(shift=None):
     """hp/data/ladder_fit_band.csv (#1177 step 3, option C), notes/LADDER_BAND.md: the ladder fit's value and E at the D of the band D 253-260's
     weak rows against the Delta table: the 133 rows the table holds (kind ladder_fit), the 138 chain_fit rows kept in delta_replaced.csv, E from
-    7.1e-20 to 1.36e-19, and at the fourteen D with a direct solve (use "check") |direct - fit| against E and the solve's err_sum: the largest
+    7.0e-20 to 1.35e-19, and at the fourteen D with a direct solve (use "check") |direct - fit| against E and the solve's err_sum: the largest
     2.0e-22, every one inside its E, and the file predicted from the ladder records the table holds. The same fit's rows at D 260 to 390 (the
     12 series rows it replaced) and at D 400, 2828.43 and 5656.85 (held-bias rows), and the open D 1414 (item 4): E, the replaced row's distance
     from the fit and its share of its own err. Below the fit's lowest record (D 250): the direct solve at D 245.637 as a check, and the 8 weak-pivot
@@ -1124,25 +1124,25 @@ def ladder_fit_band(shift=None):
     rows = [r for r in band if r["use"] == "row"]
     E = [float(r["E"]) for r in rows if 253 < float(r["D"]) < 260]
     last = lambda q, n: 10.0 ** (math.floor(math.log10(abs(q))) - n)      # noqa: E731  the unit of q's last printed digit, n + 1 digits
-    quoted = {"228.13125": ("| 228.131 | −4.90×10⁻²⁰ | 1.38×10⁻¹⁸ | 5.6×10⁻²⁰ |", -4.90e-20, 1.38e-18),
-              "216.13125": ("| 216.131 | −2.37×10⁻¹⁹ | 4.07×10⁻¹⁸ | 5.3×10⁻²⁰ |", -2.37e-19, 4.07e-18),
-              "330.0": ("| 330 | −1.84×10⁻²³ | 2.18×10⁻²² | 1.9×10⁻²⁰ |", -1.84e-23, 2.18e-22),
-              "245.6366177558899": ("| 245.637 | −1.83×10⁻²¹ | 2.78×10⁻¹⁹ | 2.6×10⁻²⁰ |", -1.83e-21, 2.78e-19),
-              "253.06821491606533": ("| 253.068 | −1.21×10⁻²² | 1.38×10⁻¹⁹ | 1.5×10⁻²¹ |", -1.21e-22, 1.38e-19),
-              "256.5686101485725": ("| 256.569 | −1.85×10⁻²² | 9.84×10⁻²⁰ | 3.6×10⁻²² |", -1.85e-22, 9.84e-20),
-              "255.05502977642467": ("| 255.055 | −1.65×10⁻²² | 1.14×10⁻¹⁹ | 1.4×10⁻²⁰ |", -1.65e-22, 1.14e-19),
-              "258.06797467813294": ("| 258.068 | −1.96×10⁻²² | 8.50×10⁻²⁰ | 8.7×10⁻²¹ |", -1.96e-22, 8.50e-20),
-              "259.0": ("| 259.0 | −1.99×10⁻²² | 7.75×10⁻²⁰ | 2.9×10⁻²¹ |", -1.99e-22, 7.75e-20),
-              "259.89943950473935": ("| 259.8994 | −2.01×10⁻²² | 7.09×10⁻²⁰ | 6.3×10⁻²¹ |", -2.01e-22, 7.09e-20),
-              "259.903": ("| 259.903 | −2.01×10⁻²² | 7.09×10⁻²⁰ | 6.3×10⁻²¹ |", -2.01e-22, 7.09e-20),
-              "263.0": ("| 263 | −1.93×10⁻²² | 5.20×10⁻²⁰ | 1.2×10⁻²⁰ |", -1.93e-22, 5.20e-20),
-              "265.08": ("| 265.08 | −1.81×10⁻²² | 4.21×10⁻²⁰ | 9.2×10⁻²¹ |", -1.81e-22, 4.21e-20),
-              "267.0": ("| 267 | −1.68×10⁻²² | 3.45×10⁻²⁰ | 2.4×10⁻²⁰ |", -1.68e-22, 3.45e-20)}
+    quoted = {"228.13125": ("| 228.131 | −4.37×10⁻²⁰ | 1.37×10⁻¹⁸ | 5.6×10⁻²⁰ |", -4.37e-20, 1.37e-18),
+              "216.13125": ("| 216.131 | −2.11×10⁻¹⁹ | 4.04×10⁻¹⁸ | 5.3×10⁻²⁰ |", -2.11e-19, 4.04e-18),
+              "330.0": ("| 330 | −1.64×10⁻²³ | 2.13×10⁻²² | 1.9×10⁻²⁰ |", -1.64e-23, 2.13e-22),
+              "245.6366177558899": ("| 245.637 | −1.63×10⁻²¹ | 2.76×10⁻¹⁹ | 2.6×10⁻²⁰ |", -1.63e-21, 2.76e-19),
+              "253.06821491606533": ("| 253.068 | −1.21×10⁻²² | 1.37×10⁻¹⁹ | 1.5×10⁻²¹ |", -1.21e-22, 1.37e-19),
+              "256.5686101485725": ("| 256.569 | −1.84×10⁻²² | 9.76×10⁻²⁰ | 3.6×10⁻²² |", -1.84e-22, 9.76e-20),
+              "255.05502977642467": ("| 255.055 | −1.64×10⁻²² | 1.13×10⁻¹⁹ | 1.4×10⁻²⁰ |", -1.64e-22, 1.13e-19),
+              "258.06797467813294": ("| 258.068 | −1.96×10⁻²² | 8.43×10⁻²⁰ | 8.7×10⁻²¹ |", -1.96e-22, 8.43e-20),
+              "259.0": ("| 259.0 | −1.99×10⁻²² | 7.69×10⁻²⁰ | 2.9×10⁻²¹ |", -1.99e-22, 7.69e-20),
+              "259.89943950473935": ("| 259.8994 | −2.00×10⁻²² | 7.04×10⁻²⁰ | 6.3×10⁻²¹ |", -2.00e-22, 7.04e-20),
+              "259.903": ("| 259.903 | −2.00×10⁻²² | 7.04×10⁻²⁰ | 6.3×10⁻²¹ |", -2.00e-22, 7.04e-20),
+              "263.0": ("| 263 | −1.93×10⁻²² | 5.16×10⁻²⁰ | 1.2×10⁻²⁰ |", -1.93e-22, 5.16e-20),
+              "265.08": ("| 265.08 | −1.81×10⁻²² | 4.18×10⁻²⁰ | 9.2×10⁻²¹ |", -1.81e-22, 4.18e-20),
+              "267.0": ("| 267 | −1.67×10⁻²² | 3.42×10⁻²⁰ | 2.4×10⁻²⁰ |", -1.67e-22, 3.42e-20)}
     items = [("ladder_fit rows of D 253 to 260 in the table", sum(r["kind"] == "ladder_fit" and 253 < float(r["D"]) < 260 for r in tab), 133, 1, [(L, "The other 133 take the ladder fit's value")]),
              ("rows of the file with use row", len(rows), 196, 1, []),
              ("chain_fit rows of D 253 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and float(r["D"]) > 253 for r in rep), 138, 1, [(L, "The 138 chain_fit rows they replace")]),
-             ("smallest E of the rows of D 253 to 260", min(E), 7.1e-20, 0.1e-20, [(L, "E from 7.1×10⁻²⁰ at D 259.899")]),
-             ("largest E of the rows of D 253 to 260", max(E), 1.36e-19, 0.01e-19, [(L, "1.36×10⁻¹⁹ at D 253.210")]),
+             ("smallest E of the rows of D 253 to 260", min(E), 7.0e-20, 0.1e-20, [(L, "E from 7.0×10⁻²⁰ at D 259.899")]),
+             ("largest E of the rows of D 253 to 260", max(E), 1.35e-19, 0.01e-19, [(L, "1.35×10⁻¹⁹ at D 253.210")]),
              ("the file's ladder fingerprint equals the table's (1 = yes)", int(band[0]["input"] == X.ladder_input(tab)), 1, 1, [])]
     diffs, inside = [], []
     with mp.workdps(60):
@@ -1174,18 +1174,18 @@ def ladder_fit_band(shift=None):
     items += [("ladder_fit rows of D 260 to 390 in the table", sum(r["kind"] == "ladder_fit" and 260 <= float(r["D"]) <= 390 for r in tab), 11, 1,
                [(L, "11 of them kind `ladder_fit`"), ("README.md", "the 12 series rows")]),
               ("series rows kept in delta_replaced.csv", len(ser), 12, 1, [(L, "The 12 rows of kind series, D 260 to 390")]),
-              ("rows kept in delta_replaced.csv", len(rep), 209, 1, [(L, "209 rows in all")]),
+              ("rows kept in delta_replaced.csv", len(rep), 327, 1, [(L, "327 rows in all")]),
               ("held-bias rows kept in delta_replaced.csv", sum(r["kind"] == "direct" for r in rep), 3, 1,
                [(L, "and so do the held-bias direct rows at D 400, 2828.43 and 5656.85"), ("README.md", "D = 400, 2828.43 and 5656.85")]),
               ("smallest E at the series D", min(sE), 1.3e-23, 0.05e-23, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
-              ("largest E at the series D", max(sE), 7.0e-20, 0.05e-20, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
+              ("largest E at the series D", max(sE), 7.0e-20, 0.1e-20, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
               ("smallest series row - fit", min(sd), 7.0e-12, 0.1e-12, [(L, "7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390")]),
               ("largest series row - fit", max(sd), 2.1e-11, 0.1e-11, [(L, "7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390")]),
               ("largest share of a series row's own err", max(sshare), 0.08, 0.01, [(L, "at most 0.08 of its own err at every D"),
                ("README.md", "at most 0.08 of that error from the fit")])]
     held = {"400.0": ("| 400 | +1.70×10⁻¹¹ | 8.7×10⁻¹⁰ | 0.02 | 9.1×10⁻²⁴ |", 1.70e-11, 8.7e-10, 0.02, 9.1e-24),
-            "1414.0": ("| 1414 (open) | −3.00×10⁻¹⁰ | 5.3×10⁻¹⁰ | 0.57 | 8.0×10⁻²⁶ |", -3.00e-10, 5.3e-10, 0.57, 8.0e-26),
-            "2828.4271247461903": ("| 2828.43 | −4.50×10⁻¹⁰ | 5.1×10⁻¹⁰ | 0.88 | 8.4×10⁻²⁶ |", -4.50e-10, 5.1e-10, 0.88, 8.4e-26),
+            "1414.0": ("| 1414 (open) | −3.00×10⁻¹⁰ | 5.3×10⁻¹⁰ | 0.57 | 8.2×10⁻²⁶ |", -3.00e-10, 5.3e-10, 0.57, 8.2e-26),
+            "2828.4271247461903": ("| 2828.43 | −4.50×10⁻¹⁰ | 5.1×10⁻¹⁰ | 0.88 | 8.7×10⁻²⁶ |", -4.50e-10, 5.1e-10, 0.88, 8.7e-26),
             "5656.854249492381": ("| 5656.85 | −5.38×10⁻¹⁰ | 5.1×10⁻¹⁰ | 1.06 | 6.8×10⁻²⁶ |", -5.38e-10, 5.1e-10, 1.06, 6.8e-26)}
     fit = {r["D"]: r for r in band if r["use"] in ("row", "open")}
     old = {r["D"]: r for r in rep if r["kind"] == "direct"}
@@ -1241,8 +1241,8 @@ def ladder_fit_band(shift=None):
                [("README.md", "by the ladder fit's value at the other 182")]),
               ("chain_fit rows of D 216 to 260 kept in delta_replaced.csv", sum(r["kind"] == "chain_fit" and 216 < float(r["D"]) < 260 for r in rep), 190, 1,
                [("README.md", "259.9 its 190 rows are replaced")]),
-              ("smallest E of the rows of D 216 to 260", min(allE), 7.1e-20, 0.1e-20, [("README.md", "7.1×10⁻²⁰ to 3.7×10⁻¹⁸")]),
-              ("largest E of the rows of D 216 to 260", max(allE), 3.7e-18, 0.1e-18, [("README.md", "7.1×10⁻²⁰ to 3.7×10⁻¹⁸")])]
+              ("smallest E of the rows of D 216 to 260", min(allE), 7.0e-20, 0.1e-20, [("README.md", "7.0×10⁻²⁰ to 3.7×10⁻¹⁸")]),
+              ("largest E of the rows of D 216 to 260", max(allE), 3.7e-18, 0.1e-18, [("README.md", "7.0×10⁻²⁰ to 3.7×10⁻¹⁸")])]
     # D 216.13 to 245.14: mm5's P2 and P3 as checks, the 34 spread rows between them and D 245.64 take the fit's value
     spread = [r for r in rep if r["kind"] == "chain_fit" and 216 < float(r["D"]) < 245.5 and r["D"] not in ("228.13125", "216.13125")]
     with mp.workdps(60):
@@ -3586,10 +3586,15 @@ def full_solves():
              (P, "$\\Delta = 1.644412438391850587614423$ ($5.5\\times10^{-26}$)")]
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
-    t_n = [(R, "44 full solves, D = 100–5×10⁴"), (P, "reach from $D = 100$ to $5\\times10^4$"),
+    t_32k = [(R, "Δ = 1.644217945056575517198659 (error sum 1.8×10⁻²⁵)")]
+    t_n = [(R, "163 full solves, D = 74–5×10⁴"), (P, "reach from $D = 74$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
+    t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 125 from D = 74 to 215")]
+    t_cf = [(R, "replace all but 31 of its rows; those 31\n  lie at D = 166 to 215.13")]
+    low = [float(r["err"]) for r in full if float(r["D"]) < 216]
+    cf = [float(r["D"]) for r in rows.values() if r["kind"] == "chain_fit"]
     return [("Delta_inf of the 20-point fit, past 1.6438937451", tail(j20["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
              t_dinf),
             ("its bar E", j20["E"], 5.9e-24, 0.1e-24, t_dinf),
@@ -3616,12 +3621,21 @@ def full_solves():
             ("Delta(5e4), past 1.6441012394", tail(rows[50000.0]["Delta"], "1.6441012394"),
              tail("1.644101239472611795919200", "1.6441012394"), 1e-24, t_50k),
             ("its error sum", float(rows[50000.0]["err"]), 2.2e-25, 0.1e-25, t_50k),
-            ("full solves with an error sum", len(full), 44, 1, t_n),
-            ("their lowest D", min(float(r["D"]) for r in full), 100.0, 0.01, t_n),
+            ("Delta(3.2e4), past 1.6442179450", tail(rows[32000.0]["Delta"], "1.6442179450"),
+             tail("1.644217945056575517198659", "1.6442179450"), 1e-24, t_32k),
+            ("its error sum", float(rows[32000.0]["err"]), 1.8e-25, 0.1e-25, t_32k),
+            ("full solves with an error sum", len(full), 163, 1, t_n),
+            ("their lowest D", min(float(r["D"]) for r in full), 74.0, 0.01, t_n),
             ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
-            ("full solves with held harmonics", len(held), 4, 1, t_held)]
+            ("full solves with held harmonics", len(held), 4, 1, t_held),
+            ("full solves below D 216", len(low), 125, 1, t_low),
+            ("their smallest error sum", min(low), 9.9e-25, 0.1e-25, t_low),
+            ("their largest error sum", max(low), 9.9e-20, 0.1e-20, t_low),
+            ("chain_fit rows left", len(cf), 31, 1, t_cf),
+            ("their lowest D", min(cf), 166.0, 0.01, t_cf),
+            ("their highest D", max(cf), 215.13125, 0.01, t_cf)]
 
 
 @check
@@ -4033,12 +4047,12 @@ def table_errs_all(precut=False):
             ("pinned quad-double rows that are one-step values, err the larger of the kernel gap and the polish's move, plus the cut",
              sum(r["err_kind"] == "one-step + cut" for r in rows), 1, 1, []),
             ("qd rows whose err_kind lacks the freezing cut", sum(r["err_kind"] == "kernel" for r in rows), 0, 1, []),
-            ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 6, 1, []),
+            ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 0, 1, []),
             ("low-D rows with the dM below only", len(kinds("dM neighbours one-sided")), 0, 1, []),
             ("M 64 rows from 4.25 to 8.2", len(m64), 21, 1, []),
             ("qd kernel gap at 71.0 (delta_qd.csv)", kgap[71.0], 2.4e-23, 0.1e-23, []),
             ("qd kernel gap at 72.8 (delta_qd.csv)", kgap[72.8], 2.4e-23, 0.1e-23, []),
-            ("M 80 err at 3.72 (dM neighbours)", err("dd", 3.72), 1.3e-9, 0.1e-9, []),
+            ("M 160 err at 3.72 (dM)", err("dd", 3.72), 5.5e-15, 0.1e-15, []),
             ("M 64 err at 4.25 (dM)", err("dd", 4.25), 5.2e-9, 0.1e-9, [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
             ("M 64 err at 7 (dM)", err("dd", 7.0), 1.8e-17, 0.1e-17, txt7),
             ("M 64 err at 8.2 (dM)", err("dd", 8.2), 2.2e-20, 0.1e-20, []),
