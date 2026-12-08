@@ -5,7 +5,8 @@ points (hp/export_dd.py, run name lowD-M<M>, or lowD-M<M>-unresolved).
 
 Input: data/lowD_dd.jsonl, data/lowD_dd_local*.jsonl, data/lowD_highM/*points*.jsonl if present (records of
 hp/lowD_dd.py and the larger-M runs), the *points*.jsonl of the task folders RAW_TASKS in the raw-data repository
-(the continuation below D = 3.05, which writes its records there; AGENTS.md), the relayout.py states m64_D*.npz of the
+(the continuation below D = 3.05, which writes its records there; AGENTS.md), the lifts of the folders LIFT_TASKS (#1231:
+out/lift_D*_points.jsonl, pass 2 only, lift_records), the relayout.py states m64_D*.npz of the
 folders RELAYOUT_TASKS (an M 48 state re-solved at M 64: Delta from the last entries of zh and zl, D, M and |F| from its
 meta), and data/lowD_gamma*.jsonl for gamma.
 One row per (D, M); where several runs have the same (D, M), the one with the smaller |F| is kept, unless a series tail
@@ -19,7 +20,8 @@ of it is above TAIL_MAX: that record is a polluted row, whatever its |F| (#1178 
                              alone at D >= 3.7 (where M 80 -> 96 is 1.2e-9); otherwise 0 (converged, not yet resolved)
   gamma                      gamma at that (D, M) if computed (exact growth-mode matrix, hp/lowD_gamma.py)
   status                     "clean", or "polluted: ..." for converged solutions with content along the near-null
-                             directions (POLLUTED below); those are listed but never used as a value
+                             directions (POLLUTED below), or "provisional: ..." for a lift whose pass 2 did not
+                             converge (LIFT_TASKS below); those are listed but never used as a value
   source                     the file the record came from (a raw-data task folder's files as <folder>/<file>)
 
 A best row with no lower M at its D has no change_from_lower_M. Its error estimate for delta_dd.csv (neighbour_err,
@@ -86,6 +88,9 @@ RAW_FILES = (("I1149-macm3", "d6875.jsonl"),)
 # relayout.py's M 64 states from T79-win's M 48 states (#766 at D 7.0 and 8.2, raw 7b58975a; #775 at the other 16 D of
 # 4.25 to 8.1375, raw ceefdbe8)
 RELAYOUT_TASKS = ("I766-win", "I775-win")
+# the lifts of #1231 (highm_check.py lift: a stored state re-solved at a larger M in two passes), one folder per machine, their
+# out/lift_D<D>_points.jsonl read by lift_records, as in raw 50b871ae2 (2026-12-08)
+LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5")
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
 # clean neighbours have 1e-50; an M 96 solve from them does not converge); the local machine's report in comms.txt,
 # 2026-10-23 05:51 PDT. Keyed by (D, M, source file): another run's solve at the same D and M can be clean (the cloud
@@ -159,6 +164,40 @@ def relayout_records(raw_root=RAW_ROOT):
     return out
 
 
+def lift_records(raw_root=RAW_ROOT, rule=True):
+    """the records of the lifts of every LIFT_TASKS folder (out/lift_D*_points.jsonl, pass 1 then pass 2 for each M). The value of
+    a lift is its pass 2, whose Delta and |F| are the ones of the state the next M starts from. A (D, M) whose pass 2 did not
+    converge has only its pass 1, which comes with _provisional (a listed row, never a value): pass 1 solves to a looser tolerance
+    on the resampled start's own node plan. The seconds of a value are those of both passes. rule=False hands the records over as
+    they are (the control of verify_lifts). A missing folder stops the export"""
+    out = []
+    for task in LIFT_TASKS:
+        folder = os.path.join(raw_root, task, "out")
+        if not os.path.isdir(folder):
+            sys.exit(f"export_lowD: {folder} is missing; clone https://github.com/nmoinvaz/choptuik-large-d-raw "
+                     f"beside the checkout or pass --raw ROOT")
+        for f in sorted(glob.glob(os.path.join(folder, "lift_D*_points.jsonl"))):
+            by = defaultdict(list)
+            for line in open(f):
+                if line.strip():
+                    r = json.loads(line)
+                    r["_src"] = f"{task}/out/{os.path.basename(f)}"
+                    by[(round(r["D"], 6), int(r["M"]))].append(r)
+            for rs in by.values():
+                p2 = [r for r in rs if r["source"].startswith("pass 2")]
+                p1 = [r for r in rs if not r["source"].startswith("pass 2")]
+                if not rule:
+                    out += rs
+                elif any(r["converged"] for r in p2):
+                    for r in p2:
+                        r["seconds"] = sum(q["seconds"] for q in p1[-1:]) + r["seconds"]
+                    out += p2
+                else:
+                    out += p2        # not converged: build() leaves it out
+                    out += [dict(r, _provisional="pass 1 only, pass 2 did not converge") for r in p1]
+    return out
+
+
 FLOOR_F = 1e-20          # lowD_dd.py --accept, the floor rule's acceptance level (#945)
 FLOOR_DDELTA = 1e-15     # Delta's own Newton correction allowed for a record accepted at the floor
 
@@ -171,12 +210,13 @@ def floor_ok(r):
     return r.get("F") is not None and r["F"] <= FLOOR_F and e is not None and abs(e) <= FLOOR_DDELTA
 
 
-def build(raw_root=RAW_ROOT, tail_rule=True):
+def build(raw_root=RAW_ROOT, tail_rule=True, lift_rule=True):
     """the rows of delta_dd_lowD.csv (dicts), sorted by D and M; tail_rule=False keeps a record whose series tail is above TAIL_MAX
-    when its |F| is the smallest at its (D, M) (the control of verify_picks)"""
+    when its |F| is the smallest at its (D, M) (the control of verify_picks); lift_rule=False reads the lifts' records as they are
+    (the control of verify_lifts)"""
     best, polluted = {}, {}
     for r in list(records("lowD_dd*.jsonl")) + list(records("lowD_highM/*points*.jsonl")) + raw_records(raw_root) \
-            + relayout_records(raw_root):
+            + relayout_records(raw_root) + lift_records(raw_root, lift_rule):
         if r.get("converged") is False or r.get("Delta") is None or r.get("D", 99) >= 8.25:
             continue
         if r.get("F") is not None and r["F"] > 1e-25 and not floor_ok(r):
@@ -194,8 +234,9 @@ def build(raw_root=RAW_ROOT, tail_rule=True):
         tails = [t for t in (r.get("tail_c"), r.get("tail_h")) if t is not None]
         if not pol and tail_rule and tails and max(tails) > TAIL_MAX:
             pol = f"series tail {max(tails):.1e} above {TAIL_MAX:g}"
-        row["status"] = "polluted: " + pol if pol else "clean"
-        store = polluted if pol else best
+        prov = r.get("_provisional")
+        row["status"] = "provisional: " + prov if prov else "polluted: " + pol if pol else "clean"
+        store = polluted if pol or prov else best
         if key not in store or (row["F"] or 1) < (store[key]["F"] or 1):
             store[key] = row
     gam = {(round(r["D"], 6), int(r["M"])): r["gamma"] for r in records("lowD_gamma*.jsonl") if r.get("gamma") is not None}
@@ -229,6 +270,23 @@ def verify_picks(raw_root, mutate=""):
     for r in bad:
         print(f"  D {r['D']}, M {r['M']}: tails {r['tail_c']:.1e}, {r['tail_h']:.1e} above {TAIL_MAX:g}, source {r['source']}")
     return len(bad), sum(1 for r in rows if r["status"] == "clean")
+
+
+def verify_lifts(raw_root, mutate=""):
+    """(problems, values): every clean row of a LIFT_TASKS folder is the pass 2 record of its (D, M), converged, with the row's
+    Delta, |F| and file. mutate == "lift" builds the rows with the lifts' records as they are, where a point with a pass 1 only
+    (D 3.125, M 384 of I1231-dh170) is a value"""
+    rows = build(raw_root, lift_rule=mutate != "lift")
+    mine = [r for r in rows if r["status"] == "clean" and r["source"].split("/")[0] in LIFT_TASKS]
+    p2 = {}
+    for r in lift_records(raw_root, rule=False):
+        if r["source"].startswith("pass 2") and r["converged"]:
+            d = r["Delta"]
+            p2.setdefault((round(r["D"], 6), int(r["M"])), []).append((d, r.get("Delta_lo", 0.0), r["F"], r["_src"]))
+    bad = [r for r in mine if not any((r["Delta_hi"], r["Delta_lo"], r["F"], r["source"]) == q for q in p2.get((r["D"], r["M"]), []))]
+    for r in bad:
+        print(f"  D {r['D']}, M {r['M']}: no converged pass 2 record of {r['source']} has its Delta and |F|")
+    return len(bad), len(mine)
 
 
 def neighbour_err(rows):
@@ -383,6 +441,10 @@ def main():
     if "--verify_picks" in args or mutate == "pick":
         bad, n = verify_picks(raw_root, mutate)
         print(f"verify: {n - bad} of {n} clean rows have both series tails at most {TAIL_MAX:g}")
+        sys.exit(1 if bad else 0)
+    if "--verify_lifts" in args or mutate == "lift":
+        bad, n = verify_lifts(raw_root, mutate)
+        print(f"verify: {n - bad} of {n} clean lift rows are a converged pass 2 record")
         sys.exit(1 if bad else 0)
     if "--verify" in args or mutate:
         bad, n = verify_tau(raw_root, mutate)
