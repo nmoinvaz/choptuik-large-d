@@ -10,7 +10,7 @@ OUTDIR/refine_c.jsonl and writes OUTDIR/refine_c_N<N2>_D<re>_<im>.npz.
 --cut is relative to the largest singular value of the Jacobian (numpy's rcond). That value grows with N (134 at N 48,
 1.6e5 at N 72), so a larger N takes a smaller cut to keep the same absolute threshold, here about 1.3e-7.
 
-usage: python3 refine_c.py STATE.npz N2 OUTDIR [--cut 1e-9] [--maxit 12]
+usage: python3 refine_c.py STATE.npz N2 OUTDIR [--cut 1e-9] [--maxit 12] [--dref X]
 """
 import argparse, json, os, sys, time
 import numpy as np
@@ -32,6 +32,8 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--cut", type=float, default=1e-9)
     ap.add_argument("--maxit", type=int, default=12)
+    ap.add_argument("--dref", type=float, default=None,
+                    help="Delta_ref of the re-solve instead of the state's (a state saved after a tracked Re leg holds the frozen one)")
     a = ap.parse_args()
     d = np.load(a.state)
     z, N = d["z"].astype(complex), int(d["N"])
@@ -39,6 +41,8 @@ def main():
         re, im, dref = float(d["D_re"]), float(d["D_im"]), float(d["Delta_ref"])
     else:
         re, im, dref = float(str(d["D"])), 0.0, float(d["z"][-1])
+    if a.dref is not None:
+        dref = a.dref
     D = complex(re, im)
     z2 = resample_z(z, N, a.N2)
     S = DSSMultiC(NODES, D - 2, N=a.N2, Delta_ref=dref, **KW)
