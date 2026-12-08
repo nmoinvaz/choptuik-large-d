@@ -1276,7 +1276,13 @@ def cmd_release_ls(argv):
     unconverged, and logs one `product` record per product to nk.jsonl; the release ends after that step, which is
     logged (long, step_taken false) and not taken (#1222). --nk_save_at 5,20 (with --nk_long 1): the step's iterate
     after those products is saved as step_p<j>.npz in the output folder, and the step the solve ends with as
-    step_final.npz (form_s_nk.save_step, with the state, the preconditioner and the jvp it was made with)."""
+    step_final.npz (form_s_nk.save_step, with the state, the preconditioner and the jvp it was made with).
+    --nk_true_tol T (with --nk_long 1; 0, the default: off): the GCR stops on the true residual (gcr_q's judge): at the
+    stop test with res_tol T, one product at h = 2^-(--nk_judge_hexp, 140), central, gives b - A_J x; the solve stops
+    only if that is at most T, otherwise r is replaced by it and projected on the stored directions, and the GCR goes
+    on; it stops, not converged, when the judged residual is cut by less than 10x over --nk_true_stall (3) judges. One
+    `judge` record each in nk.jsonl, each judged iterate saved as step_j<k>.npz. --nk_true_mutate none|skip|noproj|
+    judgeG: the controls (the old stop; no projection; the judge by the solve's own product)."""
     from octo_corrector import delta_digits, load_o, save_o
     from pinning import band_coeffs, band_field
     from raw_out import pop_allow, require_raw
@@ -1286,7 +1292,8 @@ def cmd_release_ls(argv):
                              tries="6", jac="auto", tc="", commit="", res="od", jac_by="", held_delta="", kmax="13",
                              ddelta="1e-25", inner_chord="1", inner="newton", target="jac", nk_hexp="210",
                              nk_central="0", nk_max="25", nk_pc="auto", nk_mutate="none", nk_jvp="diff", joint="0",
-                             step_est="", nk_long="0", nk_step_tol="-1", nk_cap_s="0", nk_stall="0", nk_save_at=""))
+                             step_est="", nk_long="0", nk_step_tol="-1", nk_cap_s="0", nk_stall="0", nk_save_at="",
+                             nk_true_tol="0", nk_judge_hexp="140", nk_true_stall="3", nk_true_mutate="none"))
     path, outdir = pos[0], pos[1]
     os.makedirs(outdir, exist_ok=True)
     log = os.path.join(outdir, "release_ls.jsonl")
@@ -1335,7 +1342,9 @@ def cmd_release_ls(argv):
                 long=dict(step_tol=float(o["nk_step_tol"]), max_products=int(o["nk_max"]), stall=int(o["nk_stall"]),
                           max_seconds=float(o["nk_cap_s"]), refresh=False, trace=True,
                           save_at=[int(x) for x in o["nk_save_at"].split(",") if x],
-                          save_path=os.path.join(outdir, "step")) if o["nk_long"] == "1" else None)
+                          save_path=os.path.join(outdir, "step"), true_tol=float(o["nk_true_tol"]),
+                          judge_hexp=int(o["nk_judge_hexp"]), true_stall=int(o["nk_true_stall"]),
+                          true_mutate=o["nk_true_mutate"]) if o["nk_long"] == "1" else None)
 
     def resid(sx, z):
         return sx.residual_s([np.ascontiguousarray(z[q]) for q in range(npart)])

@@ -276,7 +276,7 @@ class Pc:
 
 
 def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, verbose=False, stall=0, max_seconds=0.0,
-          trace=None):
+          trace=None, judge=None, true_stall=3, true_cut=10.0, true_mutate="none", jtrace=None):
     """x with A x = b, b four parts (quad-double), by GCR on A M^-1: each iteration u = M^-1 r, w = A u (apply returns
     any number of parts; four are kept), w orthogonalized twice against the earlier w's with the same coefficients on
     u, both scaled to |w|_2 = 1, then x += c u, r -= c w with c = w.r / w.w. The coefficients are double-double (from
@@ -291,14 +291,29 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
     has outlying eigenvalues before it falls: 11-13 products in form_s_nk_test.py's planted cases). Returns (x, info):
     products, res (|r| / |b| after each), changes, converged, seconds; x in eight parts. max_seconds: stop after the
     first product that ends that many seconds after the first began (capped; 0, the default: never). trace(j, x, rr, ch,
-    seconds) is called after each product."""
+    seconds) is called after each product.
+
+    judge(x) -> four parts of b - A_J x, A_J an operator accurate far below res_tol (central difference at a small h).
+    The recurrence r -= c w treats each product w = A u as exact, so r drifts from b - A x by the product errors times
+    the early coefficients, which are of order one; the recurred |r| can sit 1e10 below the true one (Greenbaum 1997,
+    SIAM J. Matrix Anal. Appl. 18, 535). With judge, a pass of the stop test calls it once and stops only if the true
+    |r| / |b| <= res_tol too. Otherwise r is replaced by the true residual (Van der Vorst and Ye 2000, SIAM J. Sci.
+    Comput. 22, 835, at the stop rather than on their error-bound schedule) and projected on the stored w's, with the
+    same coefficients on u, so that r is orthogonal to them again; the next corrections are of the size of the true
+    residual and carry the product error only at that size. Stops, not converged (`true_stalled`), when the judged
+    residual is cut by less than true_cut over the last true_stall judges. Each judge is a product beyond
+    max_products. true_mutate (controls): "skip" never calls judge (the old stop), "noproj" replaces without the
+    projection. jtrace(record) gets each judge: j, rr, rho, rr_after, dx (the projection's change of x, relative),
+    xd and xd_after (x's last entry at the judge and after the projection), seconds. info["judges"] lists them."""
     L = len(b4[0])
     zero = np.zeros(L)
     x = (zero,) * 8
     r = parts_n(b4, 4)
     nb = float(np.linalg.norm(r[0] + r[1]))
     U, W, WW = [], [], []
-    info = dict(products=0, res=[], changes=[], converged=False, t_apply=0.0, t_pc=0.0)
+    info = dict(products=0, res=[], changes=[], converged=False, t_apply=0.0, t_pc=0.0, judges=[])
+    if true_mutate == "skip":
+        judge = None
     t_start = time.time()
     if not nb > 0:
         info["converged"] = True
@@ -337,8 +352,38 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
         if trace is not None:
             trace(len(U), x, rr, ch, time.time() - t_start)
         if rr <= res_tol and ch <= step_tol:
-            info["converged"] = True
-            break
+            if judge is None:
+                info["converged"] = True
+                break
+            t0 = time.time()
+            rt = parts_n(judge(x), 4)
+            rho = float(np.linalg.norm(rt[0] + rt[1])) / nb
+            jr = dict(j=len(U), rr=rr, rho=rho, xd=float(np.asarray(x[0])[-1]))
+            info["judges"].append(jr)
+            hist = [q["rho"] for q in info["judges"]]
+            if rho <= res_tol:
+                info["converged"] = info["true_converged"] = True
+            elif true_stall and len(hist) > true_stall and rho > hist[-1 - true_stall] / true_cut:
+                info["true_stalled"] = True
+            else:
+                x_old, r = x, rt
+                if true_mutate != "noproj":
+                    for Uj, Wj, wwj in zip(U, W, WW):
+                        cj = dd_div(dd_dot2(Wj, r), wwj)
+                        x = o_axpy(cj, Uj, x)
+                        r = q_axpy((-cj[0], -cj[1]), Wj, r)
+                dx = o_axpy((-1.0, 0.0), x_old, x)
+                jr.update(rr_after=float(np.linalg.norm(r[0] + r[1])) / nb,
+                          dx=float(np.linalg.norm(dx[0] + dx[1])) / max(float(np.linalg.norm(x[0] + x[1])), 1e-300),
+                          xd_after=float(np.asarray(x[0])[-1]))
+            jr["t"] = round(time.time() - t0, 2)
+            if verbose:
+                print(f"      judge {len(hist)}: true |r|/|b| {rho:.2e} (recurred {rr:.2e})", flush=True)
+            if jtrace is not None:
+                jtrace(jr)
+            if info.get("converged") or info.get("true_stalled"):
+                break
+            continue
         if stall and len(info["res"]) > stall and rr > 0.5 * info["res"][-1 - stall]:
             info["stalled"] = True
             break
@@ -360,12 +405,15 @@ def load_step(path):
 
 
 def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=HEXP, central=False,
-             mutate="none", verbose=False, jvp="diff", stall=0, max_seconds=0.0, trace=None, save_at=(), save_path=""):
+             mutate="none", verbose=False, jvp="diff", stall=0, max_seconds=0.0, trace=None, save_at=(), save_path="",
+             true_tol=0.0, judge_hexp=140, true_stall=3, true_mutate="none", jtrace=None):
     """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
     scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
     residual count and seconds. trace(record) gets, after each product, the scaled iterate's pending Delta (dDelta, and
     dDelta_lo, its second part), |r|/|b| and the relative update. save_at: products after which the iterate, scaled back,
-    is saved as save_path_p<j>.npz (save_step)"""
+    is saved as save_path_p<j>.npz (save_step). true_tol > 0: gcr_q's judge, with res_tol = true_tol, by the central
+    difference at h = 2^-judge_hexp (true_mutate "judgeG": by the solve's own product); each judged iterate, before its
+    replacement, is saved as save_path_j<k>.npz; jtrace(record) gets the judges, dDelta in physical units"""
     a = pow2_of(np.asarray(F8[0]))
     b4 = scale_parts(parts_n(F8, 4), -1.0 / a)
     jv = make_jvp(s, z8, F8, jvp=jvp, hexp=hexp, central=central, mutate=mutate)
@@ -378,9 +426,33 @@ def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, he
             if j in save_at:
                 save_step(f"{save_path}_p{j}.npz", scale_parts(parts_n(x, 8), a), j=j, res=rr, change=ch, a=a,
                           state=blob8(z8), central=central, hexp=hexp, dDelta=float(np.asarray(x[0])[-1]) * a)
+    judge, jj, jt = None, None, None
+    if true_tol:
+        from multidouble import od_axpy
+        res_tol = float(true_tol)
+        jj = jv if true_mutate == "judgeG" else Jvp(s, z8, F8, hexp=judge_hexp, central=True)
+        b8 = scale_parts(parts_n(F8, 8), -1.0 / a)
+        nj = [0]
+
+        def judge(x):
+            if save_path:
+                save_step(f"{save_path}_j{nj[0]}.npz", scale_parts(parts_n(x, 8), a), j=nj[0], a=a, state=blob8(z8),
+                          central=central, hexp=hexp, dDelta=float(np.asarray(x[0])[-1]) * a)
+            nj[0] += 1
+            return parts_n(od_axpy(-1.0, *parts_n(jj(x), 8), *b8), 4)
+        if jtrace is not None:
+            def jt(rec):
+                rec = dict(rec)
+                for k in ("xd", "xd_after"):
+                    if k in rec:
+                        rec["dDelta" + k[2:]] = rec.pop(k) * a
+                jtrace(rec)
     x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose,
-                    stall=stall, max_seconds=max_seconds, trace=tr)
+                    stall=stall, max_seconds=max_seconds, trace=tr, judge=judge, true_stall=true_stall,
+                    true_mutate=true_mutate, jtrace=jt)
     info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2), jvp=type(jv).__name__, n_lo=getattr(jv, "n_lo", 0))
+    if true_tol:
+        info.update(judge_resid=jj.n, t_judge=round(jj.t, 2))
     return parts_n(scale_parts(x, a), 8), info
 
 
@@ -449,12 +521,12 @@ class NK:
         return out
 
     def solve(self, s, z8, F8, eta, kf, tag, step_tol=1e-12, max_products=None, stall=0, max_seconds=0.0, refresh=True,
-              trace=False, save_at=(), save_path=""):
+              trace=False, save_at=(), save_path="", true_tol=0.0, judge_hexp=140, true_stall=3, true_mutate="none"):
         """the Newton step at z8 (F8 its octo-double residual) to relative residual eta; (d, info). refresh False: a
         solve that ends unconverged is kept, not solved again with a new preconditioner. trace: one `product` record
         per product in the log. save_path: the step saved as save_path_final.npz when the solve ends, and as
         save_path_p<j>.npz after each product j in save_at (the start state's blob8 and the preconditioner's in the
-        meta)"""
+        meta). true_tol > 0: nk_solve's judge, which stops the solve on the true residual; one `judge` record each"""
         if self.pc is None:
             self.refresh(s, z8, kf, "first use", tag)
         t0 = time.time()
@@ -462,7 +534,9 @@ class NK:
         d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=mp, hexp=self.hexp,
                            central=self.central, mutate=self.mutate, jvp=self.jvp, stall=stall, max_seconds=max_seconds,
                            trace=(lambda r: self._rec(dict(event="product", tag=tag, **r))) if trace else None,
-                           save_at=tuple(save_at), save_path=save_path)
+                           save_at=tuple(save_at), save_path=save_path, true_tol=true_tol, judge_hexp=judge_hexp,
+                           true_stall=true_stall, true_mutate=true_mutate,
+                           jtrace=(lambda r: self._rec(dict(event="judge", tag=tag, **r))) if true_tol else None)
         if save_path:
             save_step(f"{save_path}_final.npz", d, j=info["products"], res=info["res"][-1] if info["res"] else None,
                       change=info["changes"][-1] if info["changes"] else None, state=blob8(z8), kfreeze=kf, tag=tag,
@@ -488,7 +562,9 @@ class NK:
                        res=info["res"][-1] if info["res"] else None, change=info["changes"][-1] if info["changes"] else None,
                        converged=info["converged"], refreshed=refreshed, central=self.central, t_jvp=info["t_jvp"],
                        t_pc=round(info["t_pc"], 2), s=info["s"], dDelta=float(np.asarray(d[0])[-1]), jvp=info["jvp"],
-                       n_lo=info["n_lo"], **{k: True for k in ("stalled", "capped") if info.get(k)}))
+                       n_lo=info["n_lo"], **({k: info[k] for k in ("t_judge", "judge_resid")} if true_tol else {}),
+                       **({"true_tol": true_tol, "judges": len(info["judges"])} if true_tol else {}),
+                       **{k: True for k in ("stalled", "capped", "true_stalled", "true_converged") if info.get(k)}))
         return d, info
 
     def step(self, s, z8, F, kf, tag, eta=ETA_MIN):
