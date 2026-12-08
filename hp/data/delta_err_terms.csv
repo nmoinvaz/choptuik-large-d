@@ -5,41 +5,41 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 3.04375,,,8.8e-11,max,cross-check,dM:cross-check:8.8e-11
 3.044375,,,7.7e-11,max,cross-check,dM:cross-check:7.7e-11
 3.045,,,6.7e-11,max,cross-check,dM:cross-check:6.7e-11
-3.0475,,,3.8e-11,max,cross-check,dM:cross-check:3.8e-11
-3.05,,,2.1e-11,max,cross-check,dM:cross-check:2.1e-11
+3.0475,,,3.2e-13,max,cross-check,dM:cross-check:3.2e-13
+3.05,,,1.9e-13,max,cross-check,dM:cross-check:1.9e-13
 3.05625,,,4.1e-10,max,cross-check,dM:cross-check:4.1e-10
 3.0625,,,2.0e-10,max,cross-check,dM:cross-check:2.0e-10
-3.06875,,,1.0e-10,max,cross-check,dM:cross-check:1.0e-10
-3.075,,,5.0e-11,max,cross-check,dM:cross-check:5.0e-11
+3.06875,,,2.7e-13,max,cross-check,dM:cross-check:2.7e-13
+3.075,,,1.4e-13,max,cross-check,dM:cross-check:1.4e-13
 3.08125,,,2.1e-11,max,cross-check,dM:cross-check:2.1e-11
 3.0875,,,7.0e-12,max,cross-check,dM:cross-check:7.0e-12
-3.1,,,7.2e-13,max,cross-check,dM:cross-check:7.2e-13
-3.1125,,,3.8e-10,max,cross-check,dM:cross-check:3.8e-10
-3.11875,,,2.8e-10,max,cross-check,dM:cross-check:2.8e-10
-3.125,,,1.9e-10,max,cross-check,dM:cross-check:1.9e-10
-3.15,,,9.3e-12,max,cross-check,dM:cross-check:9.3e-12
-3.175,,,3.3e-10,max,cross-check,dM:cross-check:3.3e-10
-3.2,,,2.4e-11,max,cross-check,dM:cross-check:2.4e-11
-3.25,,,1.4e-11,max,cross-check,dM:cross-check:1.4e-11
-3.3,,,1.9e-10,max,cross-check,dM:cross-check:1.9e-10
-3.35,,,7.3e-11,max,cross-check,dM:cross-check:7.3e-11
-3.4,,,3.5e-12,max,cross-check,dM:cross-check:3.5e-12
-3.425,,,6.8e-12,max,cross-check,dM:cross-check:6.8e-12
-3.45,,,6.2e-12,max,cross-check,dM:cross-check:6.2e-12
-3.475,,,2.9e-12,max,cross-check,dM:cross-check:2.9e-12
-3.5,,,6.4e-13,max,cross-check,dM:cross-check:6.4e-13
-3.55,,,1.6e-13,max,cross-check,dM:cross-check:1.6e-13
-3.6,,,2.1e-11,max,cross-check,dM:cross-check:2.1e-11
-3.65,,,4.6e-11,max,cross-check,dM:cross-check:4.6e-11
-3.68,,,4.4e-11,max,cross-check,dM:cross-check:4.4e-11
-3.69,,,3.9e-11,max,cross-check,dM:cross-check:3.9e-11
+3.1,,,1.4e-15,max,cross-check,dM:cross-check:1.4e-15
+3.1125,,,5.5e-16,max,cross-check,dM:cross-check:5.5e-16
+3.11875,,,3.2e-13,max,cross-check,dM:cross-check:3.2e-13
+3.125,,,1.7e-13,max,cross-check,dM:cross-check:1.7e-13
+3.15,,,6.2e-18,max,cross-check,dM:cross-check:6.2e-18
+3.175,,,5.4e-12,max,cross-check,dM:cross-check:5.4e-12
+3.2,,,1.2e-12,max,cross-check,dM:cross-check:1.2e-12
+3.25,,,1.6e-18,max,cross-check,dM:cross-check:1.6e-18
+3.3,,,1.3e-20,max,cross-check,dM:cross-check:1.3e-20
+3.35,,,7.9e-16,max,cross-check,dM:cross-check:7.9e-16
+3.4,,,1.6e-16,max,cross-check,dM:cross-check:1.6e-16
+3.425,,,5.9e-17,max,cross-check,dM:cross-check:5.9e-17
+3.45,,,1.3e-18,max,cross-check,dM:cross-check:1.3e-18
+3.475,,,4.0e-18,max,cross-check,dM:cross-check:4.0e-18
+3.5,,,4.2e-18,max,cross-check,dM:cross-check:4.2e-18
+3.55,,,3.5e-20,max,cross-check,dM:cross-check:3.5e-20
+3.6,,,1.6e-13,max,cross-check,dM:cross-check:1.6e-13
+3.65,,,2.0e-21,max,cross-check,dM:cross-check:2.0e-21
+3.68,,,3.9e-21,max,cross-check,dM:cross-check:3.9e-21
+3.69,,,4.0e-21,max,cross-check,dM:cross-check:4.0e-21
 3.7,,,3.2e-21,max,cross-check,dM:cross-check:3.2e-21
-3.72,,1.3e-09,,max,estimator,dM neighbours:estimator:1.3e-09
-3.74,,1.3e-09,,max,estimator,dM neighbours:estimator:1.3e-09
-3.75,,1.3e-09,,max,estimator,dM neighbours:estimator:1.3e-09
-3.76,,1.3e-09,,max,estimator,dM neighbours:estimator:1.3e-09
-3.78,,1.3e-09,,max,estimator,dM neighbours:estimator:1.3e-09
-3.8,,1.3e-09,,max,estimator,dM neighbours:estimator:1.3e-09
+3.72,,,5.5e-15,max,cross-check,dM:cross-check:5.5e-15
+3.74,,,5.3e-15,max,cross-check,dM:cross-check:5.3e-15
+3.75,,,4.6e-15,max,cross-check,dM:cross-check:4.6e-15
+3.76,,,3.7e-15,max,cross-check,dM:cross-check:3.7e-15
+3.78,,,1.9e-15,max,cross-check,dM:cross-check:1.9e-15
+3.8,,,6.7e-16,max,cross-check,dM:cross-check:6.7e-16
 4.0,,,1.1e-22,max,cross-check,dM:cross-check:1.1e-22
 4.25,,,5.2e-09,max,cross-check,dM:cross-check:5.2e-09
 4.5,,,4.7e-09,max,cross-check,dM:cross-check:4.7e-09
