@@ -51,22 +51,33 @@ def main():
     ap.add_argument("--control", action="store_true")
     a = ap.parse_args()
     d = np.load(a.state)
-    z, N, D = d["z"], int(d["N"]), float(str(d["D"]))
-    Dl = float(z[-1])
-    om = np.array([2 * np.pi / Dl])
+    z, N = np.real(d["z"]), int(d["N"])
+    # a march state (real-axis solve of march_imD.py) carries D_re and the Delta_ref of its RK counts
+    D = float(d["D_re"]) if "D_re" in d.files else float(str(d["D"]))
+    Dl = float(d["Delta_ref"]) if "Delta_ref" in d.files else float(z[-1])
+    print(f"state {os.path.basename(a.state)}: N {N}  D {D!r}  Delta {z[-1]!r}  Delta_ref {Dl!r}  max|Im z| {np.max(np.abs(np.imag(d['z']))):.3e}")
     Sr = DSSMulti(nodes=NODES, n=D - 2, N=N, **KW)
     Sf = DSSMultiFrozen(NODES, Dl, n=D - 2, N=N, **KW)
     Sc = DSSMultiC(NODES, D - 2, N=N, Delta_ref=Dl, **KW)
     ok = True
 
     # (a) step counts and the frozen subclass's residual
+    om = np.array([2 * np.pi / float(z[-1])])
     cr = [Sr.nseg(NODES[i], NODES[i + 1], om) for i in range(len(NODES) - 1)]
     cf = [Sf.nseg(NODES[i], NODES[i + 1]) for i in range(len(NODES) - 1)]
     cc = [Sc.nseg(NODES[i], NODES[i + 1]) for i in range(len(NODES) - 1)]
     Fr = Sr.residual(z[None, :])[0]
     Ff = Sf.residual(z[None, :])[0]
-    print(f"(a) nseg dss.py {cr}  frozen {cf}  dss_c {cc}  max|F_dss - F_frozen| = {np.max(np.abs(Fr - Ff)):.3e}")
-    ok_a = cr == cf == cc and np.array_equal(Fr, Ff)
+    # the frozen subclass at Delta(state) has dss.py's own counts (nseg and the integrate_u steps), so it must reproduce
+    # dss.py's residual bit for bit; the reference below is then dss.py's code at the counts of Delta_ref, which the
+    # state's Delta can leave (the march fixes them by the seed)
+    Fo = DSSMultiFrozen(NODES, float(z[-1]), n=D - 2, N=N, **KW).residual(z[None, :])[0]
+    print(f"(a) nseg dss.py {cr}  frozen {cf}  dss_c {cc}  max|F_dss - F_frozen(Delta state)| = {np.max(np.abs(Fr - Fo)):.3e}  "
+          f"max|F_dss - F_frozen(Delta_ref)| = {np.max(np.abs(Fr - Ff)):.3e}")
+    ok_a = cf == cc and np.array_equal(Fr, Fo)
+    if not np.array_equal(Fr, Ff):
+        print("    dss.py's own counts at Delta(state) differ from those of Delta_ref; the reference below is dss.py at Delta_ref's counts")
+    Fr = Ff
     print("    " + ("pass" if ok_a else "FAIL"))
     ok &= ok_a
 
@@ -90,6 +101,14 @@ def main():
     ok_c = dJ < boundJ
     print("    " + ("pass" if ok_c else "FAIL"))
     ok &= ok_c
+    # the columns differ by (dF_j - dF) / h_j with dF_j the residual difference at the perturbed point, so a start whose
+    # residual is at rounding level (dF ~ 1e-15) can have dF_j well above the dF the bound uses; measured, not a verdict
+    hj = 1e-7 * np.maximum(1.0, np.abs(z))
+    Zb = np.repeat(z[None, :], len(z), axis=0) + np.diag(hj)
+    dFp = float(np.max(np.abs(Sc.residual(Zb.astype(complex)) - Sf.residual(Zb))))
+    bound_p = (dFp + dF) / float(np.min(hj)) / scale
+    print(f"    measured: max|F_c - F_r| over the Jacobian's perturbed points = {dFp:.3e}  (dF_j + dF) / h / max|J| = {bound_p:.3e}  "
+          f"the J difference {dJ:.3e} is " + ("within" if dJ <= bound_p else "ABOVE") + " it")
 
     # (d) one step, same J
     z0 = start_from(z, a.shift, a.seed)
