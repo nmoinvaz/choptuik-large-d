@@ -343,20 +343,36 @@ def gcr_q(apply, precond, b4, max_products=25, res_tol=ETA_MIN, step_tol=1e-12, 
     return x, info
 
 
+def save_step(path, d, **meta):
+    """a Newton step d (eight parts, physical units) as npz: parts d0..d7 and its meta as json"""
+    np.savez(path, **{f"d{q}": np.asarray(p) for q, p in enumerate(parts_n(d, 8))}, meta=json.dumps(meta))
+
+
+def load_step(path):
+    """(d eight parts, meta) of save_step's file"""
+    z = np.load(path)
+    return tuple(np.asarray(z[f"d{q}"]) for q in range(8)), json.loads(str(z["meta"]))
+
+
 def nk_solve(s, z8, F8, pc, res_tol=ETA_MIN, step_tol=1e-12, max_products=25, hexp=HEXP, central=False,
-             mutate="none", verbose=False, jvp="diff", stall=0, max_seconds=0.0, trace=None):
+             mutate="none", verbose=False, jvp="diff", stall=0, max_seconds=0.0, trace=None, save_at=(), save_path=""):
     """the Newton step d with J d = -F at z8 (F8 the octo-double residual there) by gcr_q, preconditioned by pc: b = -F
     scaled by a power of two to max |b| in [1/2, 1), the step scaled back; returns (d eight parts, info) with the jvp's
     residual count and seconds. trace(record) gets, after each product, the scaled iterate's pending Delta (dDelta, and
-    dDelta_lo, its second part), |r|/|b| and the relative update"""
+    dDelta_lo, its second part), |r|/|b| and the relative update. save_at: products after which the iterate, scaled back,
+    is saved as save_path_p<j>.npz (save_step)"""
     a = pow2_of(np.asarray(F8[0]))
     b4 = scale_parts(parts_n(F8, 4), -1.0 / a)
     jv = make_jvp(s, z8, F8, jvp=jvp, hexp=hexp, central=central, mutate=mutate)
     tr = None
-    if trace is not None:
+    if trace is not None or save_at:
         def tr(j, x, rr, ch, t):
-            trace(dict(j=j, dDelta=float(np.asarray(x[0])[-1]) * a, dDelta_lo=float(np.asarray(x[1])[-1]) * a, res=rr,
-                       change=ch, t=round(t, 2)))
+            if trace is not None:
+                trace(dict(j=j, dDelta=float(np.asarray(x[0])[-1]) * a, dDelta_lo=float(np.asarray(x[1])[-1]) * a, res=rr,
+                           change=ch, t=round(t, 2)))
+            if j in save_at:
+                save_step(f"{save_path}_p{j}.npz", scale_parts(parts_n(x, 8), a), j=j, res=rr, change=ch, a=a,
+                          state=blob8(z8), central=central, hexp=hexp, dDelta=float(np.asarray(x[0])[-1]) * a)
     x, info = gcr_q(jv, pc, b4, max_products=max_products, res_tol=res_tol, step_tol=step_tol, verbose=verbose,
                     stall=stall, max_seconds=max_seconds, trace=tr)
     info.update(jvp_resid=jv.n, t_jvp=round(jv.t, 2), jvp=type(jv).__name__, n_lo=getattr(jv, "n_lo", 0))
@@ -428,17 +444,25 @@ class NK:
         return out
 
     def solve(self, s, z8, F8, eta, kf, tag, step_tol=1e-12, max_products=None, stall=0, max_seconds=0.0, refresh=True,
-              trace=False):
+              trace=False, save_at=(), save_path=""):
         """the Newton step at z8 (F8 its octo-double residual) to relative residual eta; (d, info). refresh False: a
         solve that ends unconverged is kept, not solved again with a new preconditioner. trace: one `product` record
-        per product in the log"""
+        per product in the log. save_path: the step saved as save_path_final.npz when the solve ends, and as
+        save_path_p<j>.npz after each product j in save_at (the start state's blob8 and the preconditioner's in the
+        meta)"""
         if self.pc is None:
             self.refresh(s, z8, kf, "first use", tag)
         t0 = time.time()
         mp = self.max_products if max_products is None else int(max_products)
         d, info = nk_solve(s, z8, F8, self.pc, res_tol=eta, step_tol=step_tol, max_products=mp, hexp=self.hexp,
                            central=self.central, mutate=self.mutate, jvp=self.jvp, stall=stall, max_seconds=max_seconds,
-                           trace=(lambda r: self._rec(dict(event="product", tag=tag, **r))) if trace else None)
+                           trace=(lambda r: self._rec(dict(event="product", tag=tag, **r))) if trace else None,
+                           save_at=tuple(save_at), save_path=save_path)
+        if save_path:
+            save_step(f"{save_path}_final.npz", d, j=info["products"], res=info["res"][-1] if info["res"] else None,
+                      change=info["changes"][-1] if info["changes"] else None, state=blob8(z8), kfreeze=kf, tag=tag,
+                      pc_state=self.pc.meta.get("state"), pc_kfreeze=self.pc.meta.get("kfreeze"), central=self.central,
+                      hexp=self.hexp, dDelta=float(np.asarray(d[0])[-1]))
         refreshed = False
         if refresh and not info["converged"]:
             self.refresh(s, z8, kf, f"GCR at {info['products']} products, |r|/|b| "
