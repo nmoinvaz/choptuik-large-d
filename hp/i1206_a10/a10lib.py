@@ -222,3 +222,17 @@ class Model:
 
     def delta_inf(self):
         return self.at(tinf(self.form.K, self.bits))
+
+    def sd_at(self, Trow):
+        """the fit's own standard deviation at a point, sqrt(a^T N^-1 a), a = dmodel/dtheta (N is weighted by 1/sigma^2)"""
+        ctx.prec = self.bits
+        K, m = self.form.K, self.form.m
+        if m == 0:
+            a = list(Trow[:K + 1])
+        else:
+            nP = K - m + 1
+            Q = 1 + sum((self.theta[nP + j - 1] * Trow[j] for j in range(1, m + 1)), arb(0))
+            Rv = rat_eval(self.theta, K, m, Trow, self.bits)
+            a = [Trow[k] / Q for k in range(nP)] + [-Rv * Trow[j] / Q for j in range(1, m + 1)]
+        Ni = self.info["N"].inv()
+        return float(abs(sum((a[p] * Ni[p, q].mid() * a[q] for p in range(len(a)) for q in range(len(a))), arb(0))).sqrt())

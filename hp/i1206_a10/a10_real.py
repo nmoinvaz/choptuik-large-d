@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""#1206 Amendment 10, step 3: the real fits of the forms that passed the plants.
+
+For each form and K 48 / K 56: the fit on all 1411 rows (and the ladder's Delta_inf row for Pinf), the held-out fit (rows of role fit) with
+the z of H_t and H_d, the leave-one-out over the 118 full solves, and the scores of the low-D solves (D 3.020 to 3.030; 3.026 as an extra).
+    python3 a10_real.py --forms P,Pinf,R2 [--procs 6] [--out DIR] [--commit ba27c49e1] [--loo-bits 256]
+    python3 a10_real.py --repro36a      A8's leave-one-out of the seven (loo_a8.out) from this code, at 36a689988
+"""
+import csv
+import json
+import math
+import os
+import sys
+import time
+import multiprocessing as mp
+
+import numpy as np
+from flint import arb, ctx
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import a10lib as L  # noqa: E402
+from a10lib import R  # noqa: E402
+
+TILTED = os.path.join(HERE, "..", "step1", "tilted_points_a7.csv")
+RAWPUSH = os.path.expanduser("~/Source/choptuik-large-d-raw")
+OLD_SEVEN = (100.0, 150.0, 179.5, 180.0, 187.5, 196.0, 206.0)
+KS = (48, 56)
+# the low-D solves: D string, M, value, sigma, source (sigma = the tilted rows' model3x, extrapolated; see readings.md)
+LOW = [
+    ("3.020", 320, "2.2033045297805868301101566011986256436893855864769", 5.881883e-08, "I1153-dh610/march mqfr"),
+    ("3.022", 320, "2.2271229748996523928665081334458762061541536609460", 3.731153e-08, "I1153-dh610/march mq"),
+    ("3.024", 320, "2.2499424415683923887393203113219893082018870308107", 2.366844e-08, "I1153-dh610/march mqr"),
+    ("3.026", 320, "2.2718554641530189243506213171582748181044482198336", 1.501400e-08, "I1153-dh610/march mq (extra)"),
+    ("3.028", 384, "2.2929411616664630018837680361958409980162500460049", 9.524078e-09, "I1153-macm3/rn rn384, sigma of the M 320 row"),
+    ("3.030", 320, "2.3132677466802840158901721211689694477871114269052", None, "I1153-dh610/pilot p5y (not in tilted_points_a7.csv)"),
+]
+G = {}
+
+
+def model3x_sigma(Ds):
+    """3 exp(a + b D), (a, b) least squares on ln(sigma / 3) of the eight model3x rows of the tilted CSV (as dh610's note on #1206)"""
+    pts = [(float(r["D"]), float(r["sigma"])) for r in csv.DictReader(open(TILTED)) if r["sigma_kind"] == "model3x"][:8]
+    assert len(pts) == 8
+    x = np.array([p[0] for p in pts])
+    yv = np.log(np.array([p[1] for p in pts]) / 3)
+    b, a = np.polyfit(x, yv, 1)
+    return [3 * math.exp(a + b * float(s)) for s in Ds], float(np.abs(np.exp(a + b * x) * 3 / np.array([p[1] for p in pts]) - 1).max())
+
+
+def setup(commit):
+    ctx.prec = 256
+    rows = L.load(commit, TILTED)
+    G["rows"] = rows
+    G["T"] = L.tables(rows, 56, 256)
+    G["loo"] = [i for i, r in enumerate(rows) if r.group == "direct" and 74 <= r.D <= 215 and r.D not in OLD_SEVEN]
+    G["low_rows"] = L.extra_rows([s[0] for s in LOW])
+    G["low_T"] = L.tables(G["low_rows"], 56, 256)
+    sig, dev = model3x_sigma([s[0] for s in LOW])
+    G["low_sigma"] = [s[3] if s[3] is not None else sig[i] for i, s in enumerate(LOW)]
+    G["sigma_fit_dev"] = dev
+    ctx.prec = 256
+    G["dinf"] = arb(L.DINF)
+
+
+def init():
+    os.nice(10)
+
+
+def data(K, commit, form):
+    rows = G["rows"]
+    inf = (G["dinf"], L.SIGMA_INF) if form == "Pinf" else None
+    return L.Data(rows, [r.y for r in rows], K, 256, inf=inf, Tpre=G["T"])
+
+
+def qmin(model, K, m, bits=256):
+    """min |Q| over x in [-1, 1] (1001 points) for R; 1 for a polynomial"""
+    if m == 0:
+        return 1.0, 0
+    ctx.prec = bits
+    nP = K - m + 1
+    best, sc, prev = 1e300, 0, None
+    for k in range(1001):
+        x = arb(-1) + arb(k) / 500
+        T = [arb(1), x]
+        for _ in range(m - 1):
+            T.append(2 * x * T[-1] - T[-2])
+        Q = 1 + sum((model.theta[nP + j - 1] * T[j] for j in range(1, m + 1)), arb(0))
+        v = float(Q)
+        best = min(best, abs(v))
+        if prev is not None and (v > 0) != (prev > 0):
+            sc += 1
+        prev = v
+    return best, sc
+
+
+def do_form(job):
+    form, commit, out, loo_bits = job
+    setup(commit)
+    rows = G["rows"]
+    res = dict(form=form, commit=commit, python_flint="0.9.0", FLINT="3.6.0")
+    os.makedirs(out, exist_ok=True)
+    t0 = time.time()
+    dinf_ref = arb(L.DINF)
+    for K in KS:
+        d = data(K, commit, form)
+        allidx = list(range(d.n))
+        f = L.Form(form, K)
+        info = {}
+        m = f.fit(d, allidx)
+        r = np.array([float((m.at(d.T[i]) - d.y[i]) / arb(d.sig[i])) for i in allidx])
+        dinf = m.delta_inf()
+        qm, sc = qmin(m, K, f.m)
+        info.update(steps=m.info["steps"], rel=m.info["rel"], converged=bool(m.info["converged"]), rows=d.n, chi2_per_dof=float(np.sum(r ** 2) / (d.n - K - 1)),
+                    max_abs_r_over_sigma=float(np.abs(r).max()), Delta_inf=dinf.str(25, radius=False), Delta_inf_minus_ladder=float(dinf - dinf_ref),
+                    Qmin=qm, Q_sign_changes=sc, theta=[t.str(50, radius=False) for t in m.theta])
+        # held-out fit: the rows of role fit only
+        hidx = d.idx(("fit",))
+        mh = f.fit(d, hidx)
+        for role in ("Ht", "Hd"):
+            idx = d.idx((role,))
+            rr = np.array([float((mh.at(d.T[i]) - d.y[i]) / arb(d.sig[i])) for i in idx])
+            v = mh.pred_var(d, idx)
+            z = rr / np.sqrt(1 + v)
+            k = int(np.abs(z).argmax())
+            info[role] = dict(D=[rows[i].Ds for i in idx], r_over_sigma=rr.tolist(), v=v.tolist(), z=z.tolist(), max_abs_z=float(np.abs(z).max()),
+                              at_D=rows[idx[k]].Ds, converged=bool(mh.info["converged"]))
+        # the low-D solves, at the final fit
+        low = []
+        for j, (Ds, M, val, sg, src) in enumerate(LOW):
+            Trow = G["low_T"][j][:K + 1]
+            low.append(dict(D=Ds, M=M, source=src, value=val, sigma_solve=G["low_sigma"][j], fit=float(m.at(Trow) - arb(val)),
+                            fit_value=m.at(Trow).str(20, radius=False), sd_fit=m.sd_at(Trow)))
+        info["low"] = low
+        res[f"K{K}"] = info
+        res[f"_m{K}"] = m
+    # leave-one-out over the 118
+    ctx.prec = 256
+    loo = []
+    for i in G["loo"]:
+        row = dict(D=rows[i].Ds, sigma=rows[i].sigma)
+        for K in KS:
+            d = data(K, commit, form)
+            use = [j for j in range(d.n) if j != i]
+            try:
+                mi = L.Form(form, K).fit(d, use)
+                row[f"pred{K}"] = float(mi.at(d.T[i]) - d.y[i])           # prediction - direct
+                row[f"conv{K}"] = bool(mi.info["converged"])
+            except ValueError as e:
+                row[f"pred{K}"], row[f"conv{K}"] = float("nan"), False
+                row[f"err{K}"] = str(e)
+        row["spread"] = row.get("pred56", float("nan")) - row.get("pred48", float("nan"))
+        row["r"] = -row["pred48"] / abs(row["spread"]) if row["spread"] else float("inf")      # (direct - prediction) / |spread|
+        loo.append(row)
+    for K in KS:
+        del res[f"_m{K}"]
+    res["loo"] = loo
+    r = np.array([x["r"] for x in loo])
+    fin = np.isfinite(r)
+    res["loo_summary"] = dict(n=len(r), n_finite=int(fin.sum()), rms_r=float(np.sqrt(np.mean(r[fin] ** 2))) if fin.all() else float("inf"),
+                              rms_r_finite=float(np.sqrt(np.mean(r[fin] ** 2))) if fin.any() else float("inf"),
+                              frac_abs_r_le_3=float(np.mean(np.abs(r) <= 3)),
+                              max_abs_miss=float(np.nanmax(np.abs([x["pred48"] for x in loo]))))
+    res["seconds"] = time.time() - t0
+    json.dump(res, open(os.path.join(out, f"real_{form}.json"), "w"), indent=1)
+    with open(os.path.join(out, f"loo_{form}.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["D", "sigma", "pred48_minus_direct", "pred56_minus_direct", "spread", "r", "conv48", "conv56"])
+        for x in loo:
+            w.writerow([x["D"], x["sigma"], x["pred48"], x["pred56"], x["spread"], x["r"], x["conv48"], x["conv56"]])
+    return form, res["loo_summary"], res["seconds"]
+
+
+def repro_36a():
+    """A8's leave-one-out of the seven (I1206-mac/a8/loo_a8.out): K 48 miss = formula - direct (loo_a8 r)"""
+    setup("36a689988")
+    rows = G["rows"]
+    ref = {100.0: 3.681e-17, 150.0: -3.029e-19, 179.5: 2.268e-21, 180.0: 2.095e-21, 187.5: 2.194e-21, 196.0: 1.652e-21, 206.0: 9.605e-22}
+    ref56 = {100.0: 2.834e-17, 150.0: -1.997e-19, 179.5: 2.070e-20, 180.0: 1.723e-20, 187.5: 1.140e-20, 196.0: 6.685e-21, 206.0: 3.262e-21}
+    ok = True
+    for K, rf in ((48, ref), (56, ref56)):
+        d = data(K, "36a689988", "P")
+        for i, r in enumerate(rows):
+            if r.group == "direct" and r.D in OLD_SEVEN:
+                use = [j for j in range(d.n) if j != i]
+                m = L.Form("P", K).fit(d, use)
+                miss = float(m.at(d.T[i]) - d.y[i])
+                good = abs(miss - rf[r.D]) <= 2e-3 * abs(rf[r.D])
+                ok &= good
+                print(f"K {K} D {r.D:g}: miss {miss:.4e} A8 {rf[r.D]:.4e} {'ok' if good else 'DIFFERS'}")
+    print("repro of loo_a8:", "ok" if ok else "DIFFERS")
+    return 0 if ok else 1
+
+
+def main():
+    arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d  # noqa: E731
+    if "--repro36a" in sys.argv:
+        sys.exit(repro_36a())
+    forms = arg("--forms", "P").split(",")
+    out = arg("--out", os.path.join(HERE, "..", "a10", "real"))
+    commit = arg("--commit", "ba27c49e1")
+    jobs = [(f, commit, out, int(arg("--loo-bits", 256))) for f in forms]
+    ctxm = mp.get_context("spawn")
+    with ctxm.Pool(min(int(arg("--procs", 6)), len(jobs)), initializer=init) as pool:
+        for form, summ, sec in pool.imap_unordered(do_form, jobs):
+            print(f"{form}: {summ} ({sec:.0f} s)", flush=True)
+
+
+if __name__ == "__main__":
+    main()
