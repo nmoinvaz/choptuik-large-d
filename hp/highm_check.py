@@ -623,7 +623,7 @@ def lift(opts):
             F2 = dd_norm(*s.residual(zh, zl))
             if not (np.isfinite(F2) and F2 <= 1e-12):
                 print(f" re-planned residual {F2:.1e}: pass 2 on the pass-1 plan instead", flush=True)
-                segs2 = load(os.path.join(STATES, f"{tag}_p1_D{D:.4f}_M{M}.npz"))[2]["segs"]
+                segs2 = load(os.path.join(STATES, f"{tag}_p1_D{lowD_dd.dname(D)}_M{M}.npz"))[2]["segs"]
             ok, zh, zl = lowD_dd.solve_point(D, M, zh, zl, "pass 2 (re-planned)", ns(tag, tol), nodes, STATES, log, segs=segs2)
             if ok:
                 passes.append(last_rec(tol))
@@ -632,7 +632,7 @@ def lift(opts):
         return 1
     fin = passes[-1]
     # one Newton step at the solution, timed by part (the same Jacobian without the tau derivative for its share)
-    zh, zl, mm = load(os.path.join(STATES, f"{tag}_D{D:.4f}_M{M}.npz"))
+    zh, zl, mm = load(os.path.join(STATES, f"{tag}_D{lowD_dd.dname(D)}_M{M}.npz"))
     s.set_segs(mm["segs"])
     t = time.time(); s.residual(zh, zl); t_res = time.time() - t
     t = time.time(); s.newton_mixed(zh, zl); t_nm = time.time() - t
