@@ -12,7 +12,7 @@ OUTDIR/march_<tag>.jsonl (Delta_f in it is the K 40 formula of formula_cont.py; 
 at the decimal D), the state of every (X, Im) point to OUTDIR/march_<tag>_D<X>_<+Im>.npz, and one line per finished X
 to stdout and to the log: `REACHED X`. A march that stops leaves `STOPPED at D` and the exit status 2.
 
-usage: python3 march_cut.py STATE.npz OUTDIR --tag T --xs 2.9,2.5 [--im 0.5,0.25,0.125,0.0625] [--h_re 0.25] [--h_im 0.25]
+usage: python3 march_cut.py STATE.npz OUTDIR --tag T --xs 2.9,2.5 [--im_xs 2.9,2.5] [--im 0.5,0.25,0.125,0.0625] [--h_re 0.25] [--h_im 0.25]
 """
 import argparse, os, sys
 import numpy as np
@@ -28,7 +28,8 @@ def main():
     ap.add_argument("state")
     ap.add_argument("outdir")
     ap.add_argument("--tag", required=True)
-    ap.add_argument("--xs", default="2.9,2.5")
+    ap.add_argument("--xs", default="2.9,2.5", help="the Re D targets, in order, at Im D = 1")
+    ap.add_argument("--im_xs", default=None, help="the targets that get the Im legs (default: all of --xs)")
     ap.add_argument("--im", default="0.5,0.25,0.125,0.0625")
     ap.add_argument("--h_re", type=float, default=0.25)
     ap.add_argument("--h_im", type=float, default=0.25)
@@ -46,6 +47,7 @@ def main():
     os.makedirs(a.outdir, exist_ok=True)
     M = Marcher(z, N, D0.real, float(d["Delta_ref"]), a, a.outdir, a.tag)
     cur, h_re = [(D0, z)], a.h_re
+    im_xs = set((a.im_xs if a.im_xs is not None else a.xs).split(","))
     for xs in a.xs.split(","):
         x = float(xs)
         M.hmax = a.h_re
@@ -57,6 +59,8 @@ def main():
         M.save(*pts[-1])
         cur = [pts[-1]]
         print(f"REACHED {x:g}+1i  Delta = {pts[-1][1][-1]}", flush=True)
+        if xs not in im_xs:
+            continue
         im_pts, h = cur, a.h_im
         M.hmax = a.h_im
         for ys in a.im.split(","):
