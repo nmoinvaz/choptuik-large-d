@@ -5,7 +5,11 @@ and the change of Delta at N2 = 1.5 N where it was solved (refine_c.py). The rem
 judged by: the raw difference mostly repeats the real-axis error. All three are single solves of a floor-limited problem,
 so each carries the weak-mode noise of a solve (about 1e-7 at N 48, notes in the issue's posts); none is a bound.
 
-usage: python3 march_table.py MARCH.jsonl [MARCH2.jsonl ...] --real RE=STATE.npz ... [--refine refine_c.jsonl] [--md out.md]
+--vs MARCH.jsonl takes the last column from a march at another N instead (Delta of that march less Delta of this one, at
+the same D): the resolution change when that march is at 1.5 N.
+
+usage: python3 march_table.py MARCH.jsonl [MARCH2.jsonl ...] --real RE=STATE.npz ... [--refine refine_c.jsonl]
+                              [--vs MARCH_N2.jsonl --vslabel "N′ = 48"] [--md out.md]
 """
 import argparse, json, sys, os
 import numpy as np
@@ -27,6 +31,8 @@ def main():
     ap.add_argument("march", nargs="+", help="march jsonl files, the later ones win for a repeated D")
     ap.add_argument("--real", nargs="+", required=True, help="RE=STATE.npz of the real-axis states (same N, same RK counts)")
     ap.add_argument("--refine", default=None)
+    ap.add_argument("--vs", nargs="+", default=None)
+    ap.add_argument("--vslabel", default="N′ change")
     ap.add_argument("--md", default=None)
     a = ap.parse_args()
     f = Formula()
@@ -41,13 +47,20 @@ def main():
         d = np.load(path)
         Df = f.value(f.D(re))
         off[float(re)] = (float(np.real(d["z"][-1])) - float(Df.real), float(np.real(d["z"][-1])))
+    vs = {}
+    for m in a.vs or []:
+        for l in open(m):
+            r = json.loads(l)
+            if r["ok"]:
+                vs[(r["D_re"], r["D_im"])] = r
     ref = {}
     if a.refine:
         for l in open(a.refine):
             r = json.loads(l)
             ref[(r["D_re"], r["D_im"])] = r
     rows, out = [], []
-    hdr = ("| D | Δ(solve) | Δ_f | solve − Δ_f | real-axis offset | remainder | N′ change (N′ = 72) |\n"
+    col = a.vslabel if a.vs else "N′ change (N′ = 72)"
+    hdr = (f"| D | Δ(solve) | Δ_f | solve − Δ_f | real-axis offset | remainder | {col} |\n"
            "|---|---|---|---|---|---|---|")
     out.append(hdr)
     for target in TARGETS:
@@ -67,7 +80,13 @@ def main():
         o = off.get(key[0])
         rem = None if o is None else diff - o[0]
         rf = ref.get(key)
-        ch = "" if rf is None else f"{fmt(rf['change_re'])}{fmt(rf['change_im'])}i ({rf['status']}, max abs(F) {rf['maxF']:.1e})"
+        if a.vs:
+            v = vs.get(key)
+            c = None if v is None else complex(v["Delta_re"], v["Delta_im"]) - dl
+            ch = "" if c is None else f"{fmt(c.real)}{fmt(c.imag)}i"
+        else:
+            ch = "" if rf is None else (f"{fmt(rf['change_re'])}{fmt(rf['change_im'])}i ({rf['status']}, max abs(F) {rf['maxF']:.1e}"
+                                        + (", not converged)" if rf["maxF"] > 1e-7 else ")"))
         out.append(f"| {key[0]:g}{key[1]:+g}i{note} | {dl.real:.10f}{dl.imag:+.10f}i | {mp.nstr(Df.real, 10)}{'+' if Df.imag >= 0 else '-'}{mp.nstr(abs(Df.imag), 10)}i | "
                    f"{fmt(diff.real)}{fmt(diff.imag)}i | {'' if o is None else fmt(o[0])} | "
                    f"{'' if rem is None else fmt(rem.real) + fmt(rem.imag) + 'i'} | {ch} |")
