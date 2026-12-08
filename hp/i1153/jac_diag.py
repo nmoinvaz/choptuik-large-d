@@ -33,6 +33,7 @@ import pilot  # noqa: E402  (puts hp/ on the path)
 import lowD_dd  # noqa: E402
 from hpkernel.driver import (_normal_solve, dd_add, dd_axpy, dd_norm, gmres_refine, load, newton_step,  # noqa: E402
                              weak_subspace)
+from jac_components import components  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 
@@ -85,9 +86,11 @@ def singular(s, w, M, K):
     for j in range(len(sig)):
         mass = {k: float((X[v, j] ** 2).sum()) for k, v in sec.items()}
         top = sorted(mass.items(), key=lambda kv: -kv[1])[:3]
+        comp = components(X[:, j], M, K, top=3)
         rows.append(dict(sigma=float(sig[j]), sigma_8_iters=float(out[8][0][j]), delta_component=float(X[-1, j]),
-                         top_sections=[(k, round(v, 4)) for k, v in top]))
-    return rows
+                         top_sections=[(k, round(v, 4)) for k, v in top],
+                         top_components=[(n, int(k), round(w, 3)) for n, k, w in comp]))
+    return rows, X
 
 
 def lin(s, zh, zl, Fh, Fl, dh, dl, Jh, Jl, lam):
@@ -193,11 +196,12 @@ def main():
         return 0
     # (3) the weakest singular directions
     try:
-        sv = singular(s, a.w, M, K)
+        sv, Xv = singular(s, a.w, M, K)
         out["singular"] = sv
+        np.savez(base + "_V.npz", sigma=np.array([r["sigma"] for r in sv]), V=Xv)
         for j, r in enumerate(sv):
             log(f"sigma {j}: {r['sigma']:.4e} (8 iterations {r['sigma_8_iters']:.4e}), Delta component {r['delta_component']:.2e}, "
-                f"mass in {r['top_sections']}")
+                f"mass in {r['top_sections']}, largest (block, harmonic, weight) {r['top_components']}")
     except Exception as e:  # a failed stage leaves the others their results
         log(f"singular values raised {type(e).__name__}: {e}")
         out["singular_error"] = repr(e)
