@@ -20,6 +20,11 @@ probe: the costs (an octo-, quad- and double-double residual, the double- and qu
 one solve) and the GCR step of the target system (kfreeze harm) against its quad-double LU solve, with the
 preconditioner from the inner system at STATE and, with --pc_from, from the inner system at another state.
 One JSON record per check in OUTDIR/nk_probe.jsonl or nk_jvpcheck.jsonl.
+    python3 form_s_nk.py trueres STATE.npz OUTDIR --items NAME=STEP.npz[@x],NAME=STEP.npz~OTHER.npz,... [--kf 23]
+        [--kmax 23] [--hexp 140] [--central 1] [--also f210,c210] [--threads 8]
+trueres: the true residual |F + J s| / |F| of steps saved by release_ls --nk_save_at, on the joint release's target system,
+by the central difference product at 2^-hexp; `@x` scales the step (a control), `~` gives |J (sA - sB)| / |F|; --also
+adds the solves' own operators. Planted truth: form_s_trueres_test.py.
 """
 import hashlib
 import json
@@ -1002,10 +1007,107 @@ def cmd_probe(argv):
     return 0
 
 
+def rel_resid(F8, Js):
+    """|F + J s| / |F|, each vector as the sum of its first two parts in the 2-norm, as gcr_q's |r| / |b|: the residual of
+    a step s given its product Js (eight parts), F the octo-double residual the step answers (J s = -F)"""
+    from multidouble import od_axpy
+    r = _o8(od_axpy(1.0, *parts_n(Js, 8), *parts_n(F8, 8)))
+    n2 = lambda v: float(np.linalg.norm(np.asarray(v[0]) + np.asarray(v[1])))
+    return n2(r) / n2(F8)
+
+
+def scale_od(z, x):
+    """x z in octo-double: part by part for a power of two (exact), else z + (x - 1) z by od_axpy. A part-by-part product
+    by another x rounds each part, a relative 1e-16 change of the value that lies outside the weak subspace and moves
+    a step's residual by 1e22 |F|"""
+    from multidouble import od_axpy
+    if x != 0 and abs(np.frexp(x)[0]) == 0.5:
+        return scale_parts(parts_n(z, 8), x)
+    return _o8(od_axpy(x - 1.0, *parts_n(z, 8), *parts_n(z, 8)))
+
+
+def step_spec(spec):
+    """a trueres item's spec: (path, other path or "", factor): `path` is the step, `path~other` the difference of two
+    steps, `@x` a factor on it (the control: @1.001, @-1)"""
+    spec, _, fac = spec.partition("@")
+    a, _, b = spec.partition("~")
+    return a, b, float(fac) if fac else 1.0
+
+
+def cmd_trueres(argv):
+    """The true residual of stored steps on the target system of the joint release (kfreeze --kf, the group's top
+    harmonic; --kmax, the release's, holds those above it, none by default), by the
+    central difference product at h = 2^-hexp (O(h^2) truncation, rounding about 2^-424 |s| / h, both far below the
+    forward difference's 2^-210 products that the solves used): |F + J s| / |F| for `--items name=spec,...` (step_spec;
+    a `~` difference gets |J (sA - sB)| / |F| only). Each step's meta state must be the start state's blob8. One record
+    per item to OUTDIR/trueres.jsonl, written as it is done (#1222, Amendment 3)."""
+    from octo_corrector import load_o
+    from multidouble import od_axpy
+    from raw_out import pop_allow, require_raw
+    argv = list(argv)
+    allow = pop_allow(argv)
+    pos, o = opts(argv, dict(kf="23", kmax="", threads="8", hexp="140", central="1", items="", commit="", also=""))
+    path, outdir = pos[0], pos[1]
+    os.makedirs(outdir, exist_ok=True)
+    log = os.path.join(outdir, "trueres.jsonl")
+    require_raw(log, allow=allow)
+    kf = int(o["kf"])
+    z8, meta, _, s_tg = systems(path, kf, int(o["kmax"] or kf), int(o["threads"]))
+    t0 = time.time()
+    F8 = _o8(parts_n(s_tg.residual_s(list(z8)), 8))
+    nF = maxabs(F8)
+    state = blob8(z8)
+    jv = Jvp(s_tg, z8, F8, hexp=int(o["hexp"]), central=o["central"] == "1")
+    # --also f210,c210: the operators the solves used (forward or central at 2^-210), on each step's residual too: against
+    # the solve's own |r|/|b| it shows the recurrence's drift, against the main product the operator's error
+    also = {x: Jvp(s_tg, z8, F8, hexp=int(x[1:]), central=x[0] == "c") for x in o["also"].split(",") if x}
+    print(f"trueres at {os.path.basename(path)}: D {meta['D_str']}, kfreeze {kf}, max|F| {nF!r}, state {state[:12]}, central "
+          f"{o['central']}, h 2^-{o['hexp']}; first residual {time.time() - t0:.0f} s", flush=True)
+
+    def load(f):
+        d, m = load_step(f)
+        if m.get("state") != state:
+            raise SystemExit(f"{f}: the step was made at state {str(m['state'])[:12]}, not {state[:12]}")
+        return d, m
+
+    for item in [x for x in o["items"].split(",") if x]:
+        name, spec = item.split("=", 1)
+        fa, fb, fac = step_spec(spec)
+        t1, n0 = time.time(), sum(j_.n for j_ in [jv, *also.values()])
+        sa, ma = load(fa)
+        s_ = scale_od(sa, fac)
+        rec = dict(check="trueres", name=name, spec=spec, kf=kf, hexp=int(o["hexp"]), central=o["central"] == "1",
+                   state=state, maxF=nF, factor=fac,
+                   sha1=[hashlib.sha1(open(f, "rb").read()).hexdigest() for f in (fa, fb) if f],
+                   step_meta={k: ma.get(k) for k in ("j", "res", "change", "central", "hexp", "pc_state", "pc_kfreeze", "dDelta")})
+        if fb:
+            sb, _ = load(fb)
+            s_ = scale_od(_o8(od_axpy(-1.0, *parts_n(sb, 8), *parts_n(sa, 8))), fac)
+            den = float(np.abs(parts_n(sa, 1)[0]).max())
+            rec.update(kind="prod", dDelta=float(s_[0][-1]), smax_rel=float(np.abs(s_[0]).max()) / den)
+        else:
+            rec.update(kind="resid", dDelta=float(np.asarray(s_[0])[-1]))
+        Js = jv(s_)
+        n2 = lambda v: float(np.linalg.norm(np.asarray(v[0]) + np.asarray(v[1])))
+        rec["jf"] = n2(Js) / n2(F8)
+        if not fb:
+            r = _o8(od_axpy(1.0, *parts_n(Js, 8), *parts_n(F8, 8)))
+            rec.update(rho=rel_resid(F8, Js), rho_max=float(np.abs(np.asarray(r[0]) + np.asarray(r[1])).max()) / nF)
+            for k, jx in also.items():
+                rec[f"rho_{k}"] = rel_resid(F8, jx(s_))
+        rec.update(residuals=sum(j_.n for j_ in [jv, *also.values()]) - n0, seconds=round(time.time() - t1, 1), load=os.getloadavg()[0],
+                   utc=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), commit=o["commit"])
+        write(log, rec)
+        print(f"  {name}: {rec['kind']} " + (f"rho {rec['rho']:.3e} (max-norm {rec['rho_max']:.3e}), " if not fb else "")
+              + "".join(f"rho_{k} {rec['rho_' + k]:.3e}, " for k in also if not fb)
+              + f"|J s|/|F| {rec['jf']:.6e}, dDelta {rec['dDelta']:.16e}, {rec['seconds']} s", flush=True)
+    return 0
+
+
 def main():
     cmd = sys.argv[1]
     return dict(jvpcheck=cmd_jvpcheck, probe=cmd_probe, compare=cmd_compare, dump=cmd_dump, bitcmp=cmd_bitcmp,
-                jvpprec=cmd_jvpprec, cost=cmd_cost)[cmd](sys.argv[2:])
+                jvpprec=cmd_jvpprec, cost=cmd_cost, trueres=cmd_trueres)[cmd](sys.argv[2:])
 
 
 if __name__ == "__main__":
