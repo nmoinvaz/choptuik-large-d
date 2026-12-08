@@ -177,8 +177,10 @@ def main():
     ap.add_argument("--h_re", type=float, default=1.0, help="first sub-step in Re D")
     a = ap.parse_args()
     d = np.load(a.state)
-    z, N, D = d["z"].astype(complex), int(d["N"]), float(str(d["D"]))
-    Dl = float(d["z"][-1])
+    z, N = d["z"].astype(complex), int(d["N"])
+    # a refine_c.py state (a re-solved real state at another N) carries its RK counts' Delta_ref and its D as D_re
+    D = float(d["D_re"]) if "D_re" in d.files else float(str(d["D"]))
+    Dl = float(d["Delta_ref"]) if "Delta_ref" in d.files else float(d["z"][-1])
     if a.N and a.N != N:
         z, N = resample_z(z, N, a.N), a.N
     os.makedirs(a.outdir, exist_ok=True)
