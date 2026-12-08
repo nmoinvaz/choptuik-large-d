@@ -53,7 +53,7 @@ def main():
         M.hmax = a.h_re
         pts, h_re = M.advance(cur, complex(x, 1.0), f"re{xs}", h_re, a.h_re / 32, track=True)
         if pts is None:
-            print(f"STOPPED at D = {cur[-1][0]} on the way to {x:g}+1i, last converged state saved", flush=True)
+            print(f"STOPPED on the way to {x:g}+1i from D = {cur[-1][0]}; the converged sub-steps are in the jsonl, no state is saved", flush=True)
             sys.exit(2)
         M.Dl = M.dref                                      # the Im leg keeps the (x, 1) state's RK counts, saved with it
         M.save(*pts[-1])
