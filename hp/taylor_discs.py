@@ -481,6 +481,43 @@ def heldout(c, hold):
     return [float(sum(c[m] * mp.sqrt(mp.mpf(r[0]) - 3) ** m for m in range(len(c))) - r[1]) for r in hold]
 
 
+def mp_loo_series(rows, nmax=18, floor=1e-16, v3028="M384", dps=80):
+    """post hoc: the weighted fit sum c_m s^m by an mp QR (80 digits) on the base choice, with the exact leverage H_ii and LOO;
+    one record per n. No hi/lo, no covariance of the squared system, so H is exact to the digits of the data."""
+    with mp.workdps(dps):
+        rr = [r for r in rows if not (r[0] == 3.028 and r[3] != v3028)]
+        sig = sigma_of(np.array([r[2] for r in rr]), floor)
+        s = [mp.sqrt(mp.mpf(r[0]) - 3) for r in rr]
+        ref = sorted(r[1] for r in rr)[len(rr) // 2]
+        out = []
+        for n in range(3, min(nmax, len(rr) - 4) + 1):
+            A = mp.matrix(len(rr), n + 1)
+            b = mp.matrix(len(rr), 1)
+            for i, r in enumerate(rr):
+                w = 1 / mp.mpf(float(sig[i]))
+                for j in range(n + 1):
+                    A[i, j] = w * s[i] ** j
+                b[i] = w * (r[1] - ref)
+            Q, R = mp.qr(A, mode="skinny")
+            x = mp.lu_solve(R, Q.T * b)
+            res = b - A * x
+            H = [sum(Q[i, j] ** 2 for j in range(n + 1)) for i in range(len(rr))]
+            loo = [res[i] / (1 - H[i]) for i in range(len(rr))]
+            c = [x[j] for j in range(n + 1)]
+            c[0] += ref
+            out.append(dict(n=n, loo_sigma=float(mp.sqrt(sum(l * l for l in loo) / len(loo))), hmax=float(max(H)), c0=float(c[0]), c1=float(c[1]),
+                            peak=peak(c, True), absrms=float(mp.sqrt(sum((loo[i] * mp.mpf(float(sig[i]))) ** 2 for i in range(len(rr))) / len(rr)))))
+        return out
+
+
+def mp_rule(rec):
+    """the registered rule on an mp LOO sequence: the smallest n whose successor is not below 0.8 of it."""
+    for a_, b_ in zip(rec, rec[1:]):
+        if b_["loo_sigma"] > 0.8 * a_["loo_sigma"]:
+            return a_["n"]
+    return rec[-1]["n"]
+
+
 def dip_choices(rows, ycol=None, mutate="none", first=False, hold=None):
     out = []
     for nc in (-1, 0, 1):
@@ -774,8 +811,20 @@ def cmd_p0check(a):
     out["below_8"] = [dict(D=float(D), abs_r=float(abs(x)), err=float(e), r_over_err=float(abs(x) / e) if e > 0 else None) for D, x, e in zip(Dall, r, err) if D < 8]
     os.makedirs(a.out, exist_ok=True)
     json.dump(out, open(os.path.join(a.out, "p0_check.json"), "w"), indent=1)
+    b8 = out["below_8"]
+    L = ["# P0's formula (K 56) against the stored rows below D 8: the gap as a ratio to each row's own `err` (delta_all.csv)", "",
+         "| D band | rows | max abs gap | median gap / err | max gap / err | rows with gap > err |", "|---|---|---|---|---|---|"]
+    for lo, hi in ((3, 3.1), (3.1, 3.5), (3.5, 4), (4, 6), (6, 8)):
+        x = [q for q in b8 if lo <= q["D"] < hi]
+        if x:
+            ra = [q["r_over_err"] for q in x]
+            L.append(f"| {lo} to {hi} | {len(x)} | {max(q['abs_r'] for q in x):.3g} | {med(ra):.3g} | {max(ra):.3g} | {sum(v > 1 for v in ra)} |")
+    L += ["", "| D | abs gap | err | gap / err |", "|---|---|---|---|"] + [f"| {q['D']:.6g} | {q['abs_r']:.3g} | {q['err']:.3g} | {q['r_over_err']:.3g} |" for q in sorted(b8, key=lambda q: -q["r_over_err"])]
+    open(os.path.join(a.out, "p0_below8.md"), "w").write("\n".join(L) + "\n")
     for k, v in out.items():
-        print(k, {x: (round(y, 4) if isinstance(y, float) and y > 1e-3 else y) for x, y in v.items()})
+        if isinstance(v, dict):
+            print(k, {x: (round(y, 4) if isinstance(y, float) and y > 1e-3 else y) for x, y in v.items()})
+    print("\n".join(L[:9]))
 
 
 def cmd_dip2(a):
@@ -799,6 +848,21 @@ def cmd_dip2(a):
         pr = dip_plant_rows(rows, 11, "none", amp)
         res.setdefault("orders_plant11", {})[str(amp)] = dip_orders(cut(pr))
     res["orders_real"] = dip_orders(fit)
+
+    def rule_rows(rr):
+        q = dip_series(rr, 0, 1e-16, "M384", False)
+        return dict(n=q["n"], rows=[(float(d), float(l), float(l * sg), float(sg)) for d, l, sg in zip(q["D"], q["loo_rows"], q["sig"])])
+    if a.mp:
+        res["mp_loo"] = {lab: mp_loo_series(rr_) for lab, rr_ in (("plant11", cut(dip_plant_rows(rows, 11, "none", 1))), ("plant12", cut(dip_plant_rows(rows, 12, "none", 1))),
+                                                                 ("plant13", cut(dip_plant_rows(rows, 13, "none", 1))), ("real", fit))}
+    if a.mp:
+        # planted truth for the statistic itself: an exact degree-8 polynomial in s on the same rows and sigma
+        pc = [mp.mpf(x) for x in ("1.6", "0.12", "0.5", "-0.3", "0.2", "-0.1", "0.05", "-0.02", "0.01")]
+        zz = np.random.default_rng([11, 18, 0]).standard_normal(len(fit))
+        sg = sigma_of(np.array([r[2] for r in fit]), 1e-16)
+        poly = [(r[0], sum(pc[m] * mp.sqrt(mp.mpf(r[0]) - 3) ** m for m in range(9)) + mp.mpf(float(g * z)), r[2], r[3]) for r, g, z in zip(fit, sg, zz)]
+        res["mp_loo"]["poly8"] = mp_loo_series(poly)
+    res["rule_rows"] = dict(plant11=rule_rows(cut(dip_plant_rows(rows, 11, "none", 1))), real=rule_rows(fit))
     if a.real:
         res["real"] = dip_choices(fit, first=True, hold=ho)
         if a.ecc:
@@ -814,7 +878,7 @@ def cmd_dip2(a):
 
 def cmd_dip2report(a):
     r = json.load(open(os.path.join(a.out, "dip2.json")))
-    f = lambda xs: f"{min(xs):.6g} to {max(xs):.6g}"
+    f = lambda xs: (lambda v: f"{min(v):.6g} to {max(v):.6g}")(list(xs))
     L = [f"# Dip redesign (criteria section 15): window D {r['rows'][0][0]} to {r['dmax']} ({len(r['rows'])} rows), {len(r['held'])} rows held out", ""]
     L += ["## Plants. Pass items, per seed: c0 and c1 truths inside the min-max of the 24 choices, and the LOO rms (sigma units) at most 2; peak columns are reported, not pass items", "",
           "| run | seed | n | c0 truth | c0 range | in | c1 truth | c1 range | in | LOO rms range | at most 2 | peak D truth | peak D range | peak value truth | range | PASS |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
@@ -830,11 +894,10 @@ def cmd_dip2report(a):
             L.append(f"| {mut} | {p['seed']} | {sorted({c['n'] for c in ch})} | {tr['c0']:.6g} | {f([c['c0'] for c in ch])} | {i0} | {tr['c1']:.6g} | {f([c['c1'] for c in ch])} | {i1} | "
                      f"{f(lo)} | {il} | {tr['peak_D']:.6g} | {f([x[0] for x in pk]) if pk else 'no peak'} | {tr['peak_val']:.7g} | {f([x[1] for x in pk]) if pk else 'no peak'} | {i0 and i1 and il} |")
     L += ["", "## Held-out rows: fit minus Delta, over the choices of the unmutated plants (seed 11) and of the real rows", "",
-          "| D | plant 1x residual range | plant 10x residual range | real residual range |", "|---|---|---|---|"]  # 10x only if run
-    plan = {a_: [c for c in r["plants"][f"none|{a_}"][0]["choices"]] for a_ in ("1", "10") if f"none|{a_}" in r["plants"]}
+          "| D | plant residual range (24 choices, seed 11) | real residual range (24 choices) |", "|---|---|---|"]
+    plan = r["plants"]["none|1"][0]["choices"]
     for i, h in enumerate(r["held"]):
-        cells = [f(c_["ho"][i] for c_ in plan[a_]) if a_ in plan else "-" for a_ in ("1", "10")]
-        cells.append(f([c_["ho"][i] for c_ in r["real"]]) if "real" in r else "-")
+        cells = [f(c_["ho"][i] for c_ in plan), f([c_["ho"][i] for c_ in r["real"]]) if "real" in r else "-"]
         L.append(f"| {h[0]} | " + " | ".join(cells) + " |")
     if "real" in r:
         ch = r["real"]
@@ -843,9 +906,30 @@ def cmd_dip2report(a):
               f"peak value {f([x[1] for x in pk]) if pk else 'none'} ({len(pk)} of {len(ch)} choices have a peak)"]
         if "formula" in r:
             L.append(f"- Ecker's table, degree 8 in sqrt(D - 3), D <= 4: c0 {r['formula']['c0']:.6g}, c1 {r['formula']['c1']:.6g}, peak D {r['formula']['peak'][0]:.6g}, value {r['formula']['peak'][1]:.7g}")
-    L += ["", "## LOO against n (sigma units, absolute), unmutated plant seed 11 and real", "", "| n | cond | real LOO sigma | real LOO abs | hmax |", "|---|---|---|---|---|"]
+    L += ["", "## Post hoc, no verdict: LOO against n (sigma units, absolute), unmutated plant seed 11 and real", "", "| n | plant cond | plant LOO sigma | plant LOO abs | plant hmax | real LOO sigma | real LOO abs | real hmax |", "|---|---|---|---|---|---|---|---|"]
+    g = lambda v, fmt: "-" if v is None else format(v, fmt)
+    po = {o["n"]: o for o in r["orders_plant11"]["1"]}
     for o in r["orders_real"]:
-        L.append(f"| {o['n']} | {o['cond']:.1e} | {o['loo_sigma']:.3g} | {o['loo_abs'] if o['loo_abs'] is None else format(o['loo_abs'], '.3g')} | {o['hmax']:.6g} |")
+        q = po.get(o["n"])
+        L.append(f"| {o['n']} | {g(q and q['cond'], '.1e')} | {g(q and q['loo_sigma'], '.3g')} | {g(q and q['loo_abs'], '.3g')} | {g(q and q['hmax'], '.6g')} | "
+                 f"{o['loo_sigma']:.3g} | {g(o['loo_abs'], '.3g')} | {o['hmax']:.6g} |")
+    if "mp_loo" in r:
+        L += ["", "## Post hoc, no verdict: the same fit by an exact mp QR (80 digits), base choice (floor 1e-16, M 384, all rows), against n", "",
+              f"Truths of the plant: c0 {r['truth']['1']['c0']}, c1 {r['truth']['1']['c1']}, peak D {r['truth']['1']['peak_D']:.6g}, peak value {r['truth']['1']['peak_val']:.7g}. The registered rule applied to this LOO: " +
+              ", ".join(f"{lab} n = {mp_rule(v)}" for lab, v in r["mp_loo"].items()) + ".", ""]
+        L += ["`poly8` is a planted truth for the statistic: an exact degree-8 polynomial in s (coefficients 1.6, 0.12, 0.5, -0.3, 0.2, -0.1, 0.05, -0.02, 0.01), the window's rows and sigma, noise N(0, sigma), stream `[11, 18, 0]`. If the LOO rms in sigma units cannot reach 2 there at n = 8, the pass item cannot be met by any model on these rows.", ""]
+        for lab, v in r["mp_loo"].items():
+            L += [f"{lab}:", "", "| n | LOO rms sigma | LOO rms abs | hmax | c0 | c1 | peak D | peak value |", "|---|---|---|---|---|---|---|---|"]
+            for q in v:
+                pk = q["peak"]
+                L.append(f"| {q['n']} | {q['loo_sigma']:.3g} | {q['absrms']:.3g} | {q['hmax']:.9g} | {q['c0']:.8g} | {q['c1']:.6g} | {pk[0] if pk else '-'} | {pk[1] if pk else '-'} |")
+            L.append("")
+    L += ["", "## Post hoc, no verdict: the five rows of largest |LOO| in sigma units, at the rule's n with the base choice (floor 1e-16, M 384, all rows)", ""]
+    for lab in ("plant11", "real"):
+        rr = r["rule_rows"][lab]
+        top = sorted(rr["rows"], key=lambda x: -abs(x[1]))[:5]
+        L += [f"{lab} (n = {rr['n']}):", "", "| D | sigma | LOO in sigma | LOO abs |", "|---|---|---|---|"]
+        L += [f"| {x[0]} | {x[3]:.2e} | {x[1]:.3g} | {x[2]:.3g} |" for x in top] + [""]
     open(os.path.join(a.out, "dip2_summary.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
 
@@ -991,6 +1075,7 @@ def main():
     ap.add_argument("--mutates", nargs="+", default=["none", "noweights", "scramble"])
     ap.add_argument("--real", action="store_true")
     ap.add_argument("--dmax", type=float, default=3.3)
+    ap.add_argument("--mp", action="store_true")
     ap.add_argument("--amps", nargs="+", type=int, default=[1])
     ap.add_argument("--ecc")
     ap.add_argument("--selftest", action="store_true")
