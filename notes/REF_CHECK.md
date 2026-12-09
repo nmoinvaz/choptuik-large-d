@@ -348,3 +348,16 @@ Fixes applied: the equation numbers, in 21 places of eight files:
 
 The EEG paper's own "Eq. (10)" in `EEG_PROFILE.md` §1 is not Rozali–Way's and stays. The physics paper has no Rozali–Way
 equation number.
+
+## Addendum (2026-12-09, issue #1233): references of `hp/taylor_discs.py`
+
+Checked by search on 2026-12-08, as recorded in section 9 of `I1233-mm5/criteria.md` of the raw-data repository. No page was
+read beyond its record. What was not verified is marked *(unverified)*.
+
+| Entry | Source and locator | Verdict |
+|---|---|---|
+| Domb, Sykes, Proc. R. Soc. Lond. A 240, 214–228 (1957) | Scilit record; DOI 10.1098/rspa.1957.0078 | Record verified. Not read. That it gives the ratio method for a radius and an exponent is the repository's own description *(unverified)*. |
+| Hunter, Baker, Phys. Rev. B 19, 3808 (1979), "Methods of series analysis. III. Integral approximant methods" | DOI 10.1103/PhysRevB.19.3808 | Record verified. Not read. Whether any part of the series (Part I, PRB 7, 3346 (1973) *(unverified)*; Part II, Baker and Hunter, PRB 7, 3377 (1973), verified by a listing) gives a ratio method for complex singularities *(unverified)*. |
+| Mercer, Roberts, SIAM J. Appl. Math. 50, 1547–1565 (1990), "A centre manifold description of contaminant dispersion in channels with varying flow properties" | DOI 10.1137/0150091 | Record verified. Not read. Whether it holds a ratio method for complex singularities *(unverified)*. |
+| Allen, Technometrics 16, 125–127 (1974) | search record | Record verified. Not read. That it defines the leave-one-out residual e_i/(1 − H_ii) (PRESS) *(unverified)*. |
+| de Prony (1795), the recurrence for sums of exponentials | none | *(unverified)*. Named only for the idea of method B in `taylor_discs.py`. |

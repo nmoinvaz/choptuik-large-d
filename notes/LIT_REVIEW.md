@@ -2655,3 +2655,16 @@ addendum of this date); it is the numbering of arXiv v1.
 **Gap statement.** In these four works and in the record already in this note, no geometric, rational or Poisson-kernel
 profile of Eq. (16)'s form was found outside arXiv:2611.07007. That is a statement about the four texts read, not a
 search of the literature.
+
+## Addendum (2026-12-09, issue #1233): the ratio and series-analysis works behind `hp/taylor_discs.py`
+
+**No novelty claim is made.** None of the works below was read: only their records were checked (REF_CHECK.md, addendum of this
+date). The code and its report (`notes/TAYLOR_DISCS.md`) claim the ratio method as Domb and Sykes's and say nothing about
+whether method B (a recurrence least squares in s = √(D − 3), written in Prony's idea) is in the literature.
+
+| Work | Metadata checked | Read | Contains | Does not contain |
+|---|---|---|---|---|
+| **Domb, Sykes**, Proc. R. Soc. Lond. A 240, 214–228 (1957), doi:10.1098/rspa.1957.0078 | Scilit record, 2026-12-08 | no | not established; used as the source of the ratio method for a radius and an exponent | not established |
+| **Hunter, Baker**, Phys. Rev. B 19, 3808 (1979), "Methods of series analysis. III. Integral approximant methods" | record, 2026-12-08 | no | integral approximants (from the title) | whether a ratio method for complex singularities is in it, or in Parts I and II: *(unverified)* |
+| **Mercer, Roberts**, SIAM J. Appl. Math. 50, 1547–1565 (1990), doi:10.1137/0150091 | record, 2026-12-08 | no | not established | whether it holds a ratio method for complex singularities: *(unverified)* |
+| **Allen**, Technometrics 16, 125–127 (1974) | record, 2026-12-08 | no | not established | whether it defines e_i/(1 − H_ii): *(unverified)* |
