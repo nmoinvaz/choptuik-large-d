@@ -34,6 +34,9 @@ def load(window, errmodel, mutate="none"):
         y[i], y[j] = y[j], y[i]
     if mutate == "noerr":
         sig = np.full_like(sig, 1e-6)
+    if mutate.startswith("sigpow:"):   # sigpow:<a>:<s>, sigma_i = s (eps_i / window)^a
+        _, a_, s_ = mutate.split(":")
+        sig = float(s_) * (eps / window) ** float(a_)
     return eps, y, sig
 
 
