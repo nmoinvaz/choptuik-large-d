@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="1139" viewBox="0 0 980 1139" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="980" height="1139" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">1. Circles stacked along the real axis of the complex D-plane</text>
+<text x="16.0" y="40.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">A Taylor series at a center converges out to the nearest singularity. With only the branch point at D = 3, each radius is D_j − 3.</text>
+<line x1="70.0" y1="70.0" x2="70.0" y2="562.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="577.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-20</text>
+<line x1="266.9" y1="70.0" x2="266.9" y2="562.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="266.9" y="577.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="463.8" y1="70.0" x2="463.8" y2="562.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="463.8" y="577.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">20</text>
+<line x1="660.8" y1="70.0" x2="660.8" y2="562.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="660.8" y="577.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">40</text>
+<line x1="70.0" y1="513.1" x2="710.0" y2="513.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="517.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-20i</text>
+<line x1="70.0" y1="414.6" x2="710.0" y2="414.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="418.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-10i</text>
+<line x1="70.0" y1="316.2" x2="710.0" y2="316.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="320.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="217.7" x2="710.0" y2="217.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="221.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">10i</text>
+<line x1="70.0" y1="119.2" x2="710.0" y2="119.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="123.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">20i</text>
+<line x1="70.0" y1="562.3" x2="710.0" y2="562.3" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="70.0" x2="70.0" y2="562.3" stroke="#52514e" stroke-width="1"/>
+<text x="390.0" y="596.3" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">Re D (spacetime dimension)</text>
+<text x="26.5" y="316.2" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 26.5 316.2)">Im D</text>
+<clipPath id="dbox"><rect x="70" y="70.0" width="640" height="492.3"/></clipPath>
+<g clip-path="url(#dbox)">
+<circle cx="306.3" cy="316.2" r="9.8" fill="#2a78d6" fill-opacity="0.05" stroke="#2a78d6" stroke-width="1.5"/>
+<circle cx="326.0" cy="316.2" r="29.5" fill="#2a78d6" fill-opacity="0.05" stroke="#2a78d6" stroke-width="1.5"/>
+<circle cx="365.4" cy="316.2" r="68.9" fill="#2a78d6" fill-opacity="0.05" stroke="#2a78d6" stroke-width="1.5"/>
+<circle cx="463.8" cy="316.2" r="167.4" fill="#2a78d6" fill-opacity="0.05" stroke="#2a78d6" stroke-width="1.5"/>
+<circle cx="542.6" cy="316.2" r="246.2" fill="#2a78d6" fill-opacity="0.05" stroke="#2a78d6" stroke-width="1.5"/>
+<circle cx="660.8" cy="316.2" r="364.3" fill="#2a78d6" fill-opacity="0.05" stroke="#2a78d6" stroke-width="1.5"/>
+<circle cx="463.8" cy="316.2" r="210.4" fill="none" stroke="#eb6834" stroke-width="1.8" stroke-dasharray="6 4"/>
+<circle cx="542.6" cy="316.2" r="277.8" fill="none" stroke="#eb6834" stroke-width="1.8" stroke-dasharray="6 4"/>
+<circle cx="660.8" cy="316.2" r="394.1" fill="none" stroke="#eb6834" stroke-width="1.8" stroke-dasharray="6 4"/>
+</g>
+<line x1="107.4" y1="316.2" x2="296.5" y2="316.2" stroke="#e34948" stroke-width="5" stroke-linecap="round"/>
+<g><circle cx="306.3" cy="316.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>center D_j = 4, expected radius 1</title></g>
+<g><circle cx="326.0" cy="316.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>center D_j = 6, expected radius 3</title></g>
+<g><circle cx="365.4" cy="316.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>center D_j = 10, expected radius 7</title></g>
+<g><circle cx="463.8" cy="316.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>center D_j = 20, expected radius 17</title></g>
+<g><circle cx="542.6" cy="316.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>center D_j = 28, expected radius 25</title></g>
+<g><circle cx="660.8" cy="316.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>center D_j = 40, expected radius 37</title></g>
+<g><rect x="248.0" y="324.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>center 20: real-data radius 21.365 = 1.257 x (D_j - 3), reaching D = -1.36</title></g>
+<g><rect x="259.3" y="324.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>center 28: real-data radius 28.214 = 1.129 x (D_j - 3), reaching D = -0.21</title></g>
+<g><rect x="261.1" y="324.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>center 40: real-data radius 40.030 = 1.082 x (D_j - 3), reaching D = -0.03</title></g>
+<g><polygon points="296.5,309.7 303.0,316.2 296.5,322.7 290.0,316.2" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>branch point D = 3, where Delta ~ sqrt(D - 3)</title></g>
+<g><polygon points="107.4,309.7 113.9,316.2 107.4,322.7 100.9,316.2" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>the cut's lower end, D = -16.2 (#1205)</title></g>
+<g><polygon points="314.0,290.0 318.4,290.0 318.4,294.3 322.7,294.3 322.7,298.7 318.4,298.7 318.4,303.0 314.0,303.0 314.0,298.7 309.7,298.7 309.7,294.3 314.0,294.3" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>planted pair 5 + 2i</title></g>
+<g><polygon points="314.0,329.3 318.4,329.3 318.4,333.6 322.7,333.6 322.7,338.0 318.4,338.0 318.4,342.3 314.0,342.3 314.0,338.0 309.7,338.0 309.7,333.6 314.0,333.6" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>planted pair 5 - 2i</title></g>
+<g><polygon points="461.6,230.9 466.0,230.9 466.0,235.2 470.3,235.2 470.3,239.6 466.0,239.6 466.0,243.9 461.6,243.9 461.6,239.6 457.3,239.6 457.3,235.2 461.6,235.2" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>planted pair 20 + 8i</title></g>
+<g><polygon points="461.6,388.4 466.0,388.4 466.0,392.7 470.3,392.7 470.3,397.1 466.0,397.1 466.0,401.4 461.6,401.4 461.6,397.1 457.3,397.1 457.3,392.7 461.6,392.7" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>planted pair 20 - 8i</title></g>
+<text x="201.9" y="306.2" font-size="11" fill="#e34948" text-anchor="middle" font-weight="bold">cut</text>
+<circle cx="316.2" cy="296.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="311.8" y1="287.5" x2="286.2" y2="234.5" stroke="#0b0b0b" stroke-width="1"/>
+<text x="282.2" y="238.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">planted pair 5 ± 2i: not found</text>
+<circle cx="463.8" cy="237.4" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="466.4" y1="227.7" x2="477.8" y2="185.4" stroke="#0b0b0b" stroke-width="1"/>
+<text x="481.8" y="189.4" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">planted 20 ± 8i: seen above 10⁻⁴, not placed</text>
+<circle cx="266.6" cy="330.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="261.1" y1="338.5" x2="226.6" y2="390.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="222.6" y="394.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">real-data radii reach D ≈ 0</text>
+<text x="79.8" y="412.2" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the cut formula, whose only singularities</text>
+<text x="79.8" y="425.2" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">lie on the cut, gives the same radii</text>
+<g opacity="0.35"><line x1="722.0" y1="562.3" x2="780.0" y2="562.3" stroke="#52514e" stroke-width="2"/><polygon points="786.0,562.3 777.0,566.3 777.0,558.3" fill="#52514e"/><text x="754.0" y="555.3" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(0.0 754.0 562.3)">faster convergence</text></g>
+<text x="710.0" y="58.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">planted pair</text>
+<circle cx="623.4" cy="54" r="4.5" fill="#7a7668"/>
+<text x="607.4" y="58.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">cut [−16.2, 3]</text>
+<circle cx="508.1" cy="54" r="4.5" fill="#e34948"/>
+<text x="492.1" y="58.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">real-data radius</text>
+<circle cx="380.0" cy="54" r="4.5" fill="#eb6834"/>
+<text x="364.0" y="58.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">expected circle, radius D_j − 3</text>
+<circle cx="156.3" cy="54" r="4.5" fill="#2a78d6"/>
+<text x="16.0" y="634.3" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">2. Two circles joined: the s = √(D − 3) plane</text>
+<text x="16.0" y="650.3" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Above and below the cut, Δ takes the two signs of √(D − 3). In s, the two sheets are two half-discs glued along the old cut.</text>
+<line x1="87.3" y1="680.3" x2="87.3" y2="1060.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="87.3" y="1075.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-5</text>
+<line x1="260.0" y1="680.3" x2="260.0" y2="1060.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="260.0" y="1075.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="432.7" y1="680.3" x2="432.7" y2="1060.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="432.7" y="1075.3" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
+<line x1="70.0" y1="1043.0" x2="450.0" y2="1043.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="1047.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-5i</text>
+<line x1="70.0" y1="870.3" x2="450.0" y2="870.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="874.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
+<line x1="70.0" y1="697.6" x2="450.0" y2="697.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="64.0" y="701.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">5i</text>
+<line x1="70.0" y1="1060.3" x2="450.0" y2="1060.3" stroke="#52514e" stroke-width="1"/>
+<line x1="70.0" y1="680.3" x2="70.0" y2="1060.3" stroke="#52514e" stroke-width="1"/>
+<text x="260.0" y="1094.3" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">Re s</text>
+<text x="32.9" y="870.3" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 32.9 870.3)">Im s</text>
+<path d="M 260.0 718.9 A 151.4 151.4 0 0 1 260.0 1021.7 Z" fill="#2a78d6" fill-opacity="0.12" stroke="none"/>
+<path d="M 260.0 718.9 A 151.4 151.4 0 0 0 260.0 1021.7 Z" fill="#eb6834" fill-opacity="0.12" stroke="none"/>
+<circle cx="260.0" cy="870.3" r="151.4" fill="none" stroke="#52514e" stroke-width="1.2" stroke-dasharray="4 3"/>
+<line x1="260.0" y1="718.9" x2="260.0" y2="1021.7" stroke="#e34948" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 5"/>
+<line x1="264.9" y1="870.3" x2="302.3" y2="870.3" stroke="#1baf7a" stroke-width="6" stroke-linecap="round"/>
+<g><polygon points="260.0,712.4 266.5,718.9 260.0,725.4 253.5,718.9" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = -16.2 maps to s = +4.382i</title></g>
+<g><polygon points="260.0,1015.2 266.5,1021.7 260.0,1028.2 253.5,1021.7" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = -16.2 maps to s = -4.382i</title></g>
+<g><circle cx="260.0" cy="870.3" r="5.5" fill="#0b0b0b" stroke="#fcfcfb" stroke-width="2"/><title>D = 3 maps to s = 0, an ordinary point</title></g>
+<g><polygon points="290.0,863.8 296.5,875.8 283.5,875.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>the peak, D = 3.7557, s = 0.8693</title></g>
+<text x="336.0" y="790.9" font-size="11" fill="#2a78d6" text-anchor="middle" font-weight="bold">sheet 1</text>
+<text x="336.0" y="804.9" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">our real D &gt; 3</text>
+<text x="184.0" y="790.9" font-size="11" fill="#eb6834" text-anchor="middle" font-weight="bold">sheet 2</text>
+<text x="184.0" y="804.9" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">Δ continued around D = 3</text>
+<circle cx="260.0" cy="870.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="252.9" y1="877.4" x2="224.0" y2="906.3" stroke="#0b0b0b" stroke-width="1"/>
+<text x="220.0" y="910.3" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 3</text>
+<circle cx="290.0" cy="870.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="296.0" y1="862.3" x2="320.0" y2="830.3" stroke="#0b0b0b" stroke-width="1"/>
+<text x="324.0" y="834.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">peak, D 3.7557</text>
+<circle cx="260.0" cy="718.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="269.2" y1="715.1" x2="294.0" y2="704.9" stroke="#0b0b0b" stroke-width="1"/>
+<text x="298.0" y="708.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D = −16.2 at ±4.38i</text>
+<text x="490.0" y="688.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">What this picture says</text>
+<text x="490.0" y="705.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">The old cut, from −16.2 up to 3, becomes the seam</text>
+<text x="490.0" y="722.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">(red dashes). D = 3 is no longer singular, so a series</text>
+<text x="490.0" y="739.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">in s converges in the whole dashed disc, radius 4.38,</text>
+<text x="490.0" y="756.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">if Δ has no other singularity within 19.2 of D = 3.</text>
+<text x="490.0" y="773.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="490.0" y="790.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">The data (green), D 3.02 to 4.5, cover s = 0.14 to 1.22:</text>
+<text x="490.0" y="807.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">a quarter of that radius.</text>
+<text x="490.0" y="824.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="490.0" y="841.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">What #1233 found</text>
+<text x="490.0" y="858.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Panel 1: from the real axis alone, the circles</text>
+<text x="490.0" y="875.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">confirm the cut model but cannot place an off-axis pair.</text>
+<text x="490.0" y="892.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Panel 2: both registered fits in s failed their own</text>
+<text x="490.0" y="909.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">planted tests, so the disc is still a hypothesis.</text>
+<text x="490.0" y="926.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal"></text>
+<text x="490.0" y="943.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">What would settle it</text>
+<text x="490.0" y="960.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Solve Δ on actual circles in the complex plane (#1232)</text>
+<text x="490.0" y="977.3" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">and read the coefficients from the Cauchy integral.</text>
+<text x="16.0" y="1126.3" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">radii: hp/taylor_discs.py, method A, raw I1233-mm5, computed on mm5  ·  cut end −16.2: the cut formula (#1205, #1206)</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="964" y="1126.3076923076924" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

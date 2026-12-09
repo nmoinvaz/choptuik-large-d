@@ -5,6 +5,10 @@ records: the raw-data repository, folder `I1233-mm5/` (`criteria.md`, sections 0
 governs, and the sections made after seeing data are labeled post hoc). Every number below is in a file named beside it. Every
 result is *numerical evidence*; none is *certified*.
 
+![Panel 1: circles at D_j = 4 to 40 in the complex D-plane, each expected to reach D = 3, with the real-data radii at 20, 28 and 40 reaching D near 0 and the planted pairs. Panel 2: the two sheets of sqrt(D - 3) joined into one disc of radius 4.38 in s, with the data window and the peak](../hp/taylor_discs.svg)
+
+Drawn by `python3 hp/plot_taylor_discs.py <raw>/I1233-mm5`, from `real/real_none.jsonl`.
+
 ## 1. Answer in short
 
 - **Radii.** At D_j = 20, 28, 40 the real Method A radii are 1.257, 1.129, 1.082 times D_j − 3. The K 56 formula of #1206 A8, whose
