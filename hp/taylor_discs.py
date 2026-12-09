@@ -581,6 +581,32 @@ def cmd_detlimit(a):
     print("\n".join(lines))
 
 
+def cmd_realreport(a):
+    """real A and B results (a = --out of the real run, with plants/ beside it) next to P1's A at the same centers."""
+    real = load_records(os.path.join(a.out, "real_none.jsonl"))
+    p1r = {r["center"]: r["summary"] for r in load_records(os.path.join(os.path.dirname(a.out.rstrip("/")), "plants", "plants_none.jsonl"))
+           if r["label"] == "P1_s11" and r["method"] == "A"}
+    L = ["# Real data: A (radius) and B (location, no verdict: rule 2 failed as registered)", "",
+         "| D_j | A verdict | n | R | R/(D_j - 3) (choice range) | P1 ratio | alpha | side<0 | B: D_0 (re range; im range), n of 36 |", "|---|---|---|---|---|---|---|---|---|"]
+    for Dj in CENTERS:
+        A = next(r["summary"] for r in real if r["center"] == Dj and r["method"] == "A")
+        B = next(r["summary"] for r in real if r["center"] == Dj and r["method"] == "B")
+        pr = p1r.get(Dj, {}).get("ratio_med")
+        if "R_med" in A:
+            ac = (f"{A['verdict']} | {A['n_valid']} | {A['R_med']:.3f} | {A['ratio_med']:.3f} ({A['ratio_min']:.3f}-{A['ratio_max']:.3f}) | "
+                  f"{pr:.3f} | {A['alpha_med']:.2f} | {A['side_neg']:.2f}" if pr else "")
+        else:
+            ac = f"{A['verdict']} | {A['n_valid']} | - | - | " + (f"{pr:.3f}" if pr else "-") + " | - | -"
+        if "D0" in B:
+            bc = (f"{B['D0'][0]:.3f} + {B['D0'][1]:.3f}i ({B['D0_re_range'][0]:.2f} to {B['D0_re_range'][1]:.2f}; "
+                  f"{B['D0_im_range'][0]:.2f} to {B['D0_im_range'][1]:.2f}), {B['n_valid']}")
+        else:
+            bc = f"undetermined, {B['n_valid']}"
+        L.append(f"| {Dj} | {ac} | {bc} |")
+    open(os.path.join(a.out, "real_summary.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def near(claim, D0, tol=0.10):
     return claim is not None and abs(complex(claim[0], claim[1]) - complex(D0)) <= tol * abs(complex(D0))
 
@@ -686,7 +712,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit"])
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport"])
     ap.add_argument("--out")
     ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
     ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
@@ -702,7 +728,7 @@ def main():
         sys.exit(selftest())
     if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
         sys.exit("--out must be inside the raw-data clone " + RAW)
-    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit}[a.cmd](a)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport}[a.cmd](a)
 
 
 if __name__ == "__main__":
