@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The local exponent L(D) = (D - 3) Delta'/Delta below D = 3.3 (lowD_logslope.py's table): our double-double points,
-the sqrt(D - 3) formula's L (which falls to 0 as 0.71 sqrt(D - 3)), and Ecker et al.'s power-law exponents, which
-would hold L constant (0.15, read by them as a lower bound, and their scaling exponent 0.3). Prints the table.
+"""The local exponent L(D) = (D - 3) Delta'/Delta below D = 3.3 (lowD_logslope.py's table): our points (double-double and
+tilted-march), the sqrt(D - 3) formula's L (which falls to 0 as 0.71 sqrt(D - 3)), and Ecker et al.'s power-law
+exponents, which would hold L constant (0.15, read by them as a lower bound, and their scaling exponent 0.3). Prints the table.
     cd hp && python3 plot_lowD_logslope.py [-o lowD_logslope.svg]
 """
 import json
@@ -25,7 +25,7 @@ def main():
     W, X, Y, PW, PH = 780, 80, 70, 560, 300
     svg = Svg(W)
     y0 = caption(svg, 16, 22, "The local exponent toward D = 3: a power law holds it constant, ours turns down",
-                 "L = (D − 3) Δ′/Δ from neighbouring double-double points (dots), the √(D − 3) formula (curve), and Ecker et al.'s exponents")
+                 "L = (D − 3) Δ′/Δ from neighbouring points (dots), the √(D − 3) formula (curve), and Ecker et al.'s exponents")
     xm, ym = axes(svg, X, y0 + 10, PW, PH, (3.0, 3.3), (0.0, 0.34), "dimension D", "local exponent (D − 3) Δ′/Δ",
                   xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"{v:g}")
     dlo = min(r[0] for r in rows)
@@ -45,8 +45,8 @@ def main():
     legend(svg, X + PW, y0 + 2, [("our points", SERIES[0]), ("√(D − 3) formula", SERIES[1]), (f"power law {a110}", SERIES[2]),
                                   (f"scaling {asc}", SERIES[3])])
     better_hint(svg, X, y0 + 10, PW, PH, where="axis", label="toward D = 3", reverse=True)
-    srcs = ["points: hp/data/delta_dd_lowD.csv (largest M per D; hp/lowD_logslope.py)", "formula: hp/lowD_formula.py",
-            "Ecker et al.: hp/data/published_lowD_limits.json"]
+    srcs = ["points: hp/data/delta_dd_lowD.csv, delta_tilted_lowD.csv (hp/lowD_logslope.py)", "formula: hp/lowD_formula.py",
+            "Ecker et al.: data/published_lowD_limits.json"]
     height = footnote(svg, srcs, host_specs(), [], y0 + 10 + PH + 50, REPO)
     open(out, "w").write(svg.finish(height))
     print("wrote", out)

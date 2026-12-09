@@ -5,10 +5,11 @@ at D = 3 is a curve with a finite intercept at s = 0 (the fits put Delta(3) betw
 Ecker, Ecker, Grumiller & Jechtl's conjecture, Delta -> 0, bends toward the origin. The two readings separate below
 s = 0.2, where T100's planned points land (the shaded band; comms entry 2026-11-03 02:15 UTC).
 
-Data: data/delta_dd_lowD.csv (hp/export_lowD.py), the largest clean M at each D, filled where resolved (the two
+Data: data/delta_dd_lowD.csv (hp/export_lowD.py) and, below its lowest D, data/delta_tilted_lowD.csv
+(hp/export_tilted_lowD.py; hp/lowD_rows.py joins them), the largest clean M at each D, filled where resolved (the two
 largest M agree to 1e-8, plot_lowD_values.py's rule) and a diamond where not yet.
 
-    cd hp && python3 export_lowD.py && python3 plot_lowD_sqrt.py [-o lowD_sqrt.svg]
+    cd hp && python3 export_lowD.py && python3 export_tilted_lowD.py && python3 plot_lowD_sqrt.py [-o lowD_sqrt.svg]
 """
 import argparse
 import csv
@@ -27,7 +28,8 @@ T100_TARGETS = (3.005, 3.044375)      # the quarter-step leg's targets (comms 20
 
 
 def points():
-    rows = [r for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_dd_lowD.csv"))) if r["status"] == "clean"]
+    from lowD_rows import rows as table_rows
+    rows = [r for r in table_rows() if r["status"] == "clean"]
     by_d = {}
     for r in rows:
         by_d.setdefault(float(r["D"]), {})[int(r["M"])] = r
@@ -78,8 +80,8 @@ def main():
     callout(svg, xm(0.006), ym(0.01), "conjectured (Ecker et al.): Δ → 0", dx=90, dy=-40)
     better_hint(svg, X, y, W, H, where="axis", label="toward D = 3", reverse=True)
     legend(svg, X + W, y - 10, [("resolved", SERIES[0]), ("not yet resolved", SERIES[1]), ("√(D − 3) formula", SERIES[-1])])
-    srcs = ["hp/data/delta_dd_lowD.csv (hp/export_lowD.py; T82-win and lowD_highM records)",
-            "formula: hp/lowD_formula.py on Ecker, Ecker, Grumiller & Jechtl's values"]
+    srcs = ["hp/data/delta_dd_lowD.csv, delta_tilted_lowD.csv (hp/export_lowD.py, export_tilted_lowD.py)",
+            "formula: hp/lowD_formula.py on Ecker et al.'s values"]
     height = footnote(svg, srcs, host_specs(), [], y + H + 50, REPO)
     open(a.o, "w").write(svg.finish(height))
     print("wrote", a.o)

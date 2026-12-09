@@ -4,11 +4,12 @@ and largeD_errors.svg (the continuation points' error indicators: distance from 
 linearised correction, and the frozen-harmonic cut). Standard library only; the primitives are data_graphs.py,
 vendored unchanged from github.com/nmoinvaz/speedy-gonzales (skills/graph-data).
 
-Data: data/delta_dd.csv (export_dd.py: Delta_err of the dM rows, dDelta_est, run, F) and data/fit_residuals.csv
-(fit_residuals.py). The frozen-harmonic cut is the checks table's (README; notes/NUMERICS_REVIEW.md F5). Prints the
+Data: data/delta_dd.csv (export_dd.py: Delta_err of the dM rows, dDelta_est, run, F), data/delta_tilted_lowD.csv
+(export_tilted_lowD.py: the tilted-chart march's changes below D 3.04315, drawn in the low-D graph only) and
+data/fit_residuals.csv (fit_residuals.py). The frozen-harmonic cut is the checks table's (README; notes/NUMERICS_REVIEW.md F5). Prints the
 plotted numbers.
 
-    cd hp && python3 export_dd.py && python3 fit_residuals.py && python3 plot_errors.py
+    cd hp && python3 export_dd.py && python3 export_tilted_lowD.py && python3 fit_residuals.py && python3 plot_errors.py
 
 The y axes are linear in log10 of the value, labelled 1e<k>: a log axis would put 1-2-5 gridlines on every one of
 the 12 to 20 decades these errors span.
@@ -48,9 +49,22 @@ def data_commit():
         return ""
 
 
+RESOLVED = 1e-8        # export_lowD.RESOLVED: the change that counts as resolved
+
+
+def tilted_changes():
+    """the tilted-chart march's changes from the next lower M, at the D the dd table does not hold"""
+    out = []
+    for r in csv.DictReader(open(os.path.join(HERE, "data", "delta_tilted_lowD.csv"))):
+        if r["best"] == "1" and r["change_from_lower_M"] and float(r["D"]) < 3.04315:
+            out.append(dict(D=float(r["D"]), run=f"tilted-{r['chart']}-M{r['M']}" + ("" if r["resolved"] == "1" else "-unresolved"),
+                            err=abs(float(r["change_from_lower_M"])), tilted=r["chart"]))
+    return out
+
+
 def low_d(rows, commit):
     low = [dict(D=float(r["D"]), run=r["run"], err=float(r["Delta_err"])) for r in rows
-           if r["err_kind"] == "dM" and r["Delta_err"]]
+           if r["err_kind"] == "dM" and r["Delta_err"]] + tilted_changes()
     svg = Svg(WIDTH)
     svg.text(16, 28, "Low D: change in Δ from the next lower τ resolution", size=15, fill=INK, weight="bold")
     y = caption(svg, X, 58, "|change in Δ| when M goes up one step",
@@ -72,15 +86,19 @@ def low_d(rows, commit):
         # Resolution status is a second variable, so it takes a shape, not a color
         marker(svg, "triangle" if r["bad"] else "circle", *pts[r["D"]], SERIES[0],
                f"D = {r['D']:g}, M = {r['M']}: Δ changed by {sci(r['err'])}"
-               + ("; not resolved, row flagged" if r["bad"] else ""))
-        print(f"{r['D']:8g} {r['M']:>5} {r['err']:9.1e}  {'not resolved, flagged' if r['bad'] else 'resolved'}")
+               + (f"; not resolved, {'above ' + sci(RESOLVED, 0) if 'tilted' in r else 'row flagged'}" if r["bad"] else "")
+               + (f"; {r['tilted']} chart" if "tilted" in r else ""))
+        print(f"{r['D']:8g} {r['M']:>5} {r['err']:9.1e}  "
+              + ("not resolved, " + ("above 1e-8" if "tilted" in r else "flagged") if r["bad"] else "resolved")
+              + (f" ({r['tilted']} chart)" if "tilted" in r else ""))
         if r["bad"]:
             flagged.append(r)
             callout(svg, *pts[r["D"]], f"D = {r['D']:g}: not resolved at M = {r['M']}", dx=26, dy=-14)
     for r in sorted(low, key=lambda r: r["err"])[:2]:
         callout(svg, *pts[r["D"]], f"D = {r['D']:g}, M = {r['M']}: {sci(r['err'], 0)}", dx=-26, dy=-26)
-    warnings = [f"D = {r['D']:g}: not resolved at M = {r['M']}, its row is flagged as not usable" for r in flagged]
-    height = footnote(svg, [f"Δ: hp/data/delta_dd.csv (Delta_err of the dM rows) at choptuik-large-d {commit}"],
+    warnings = [f"D = {r['D']:g}: not resolved at M = {r['M']}, " + ("the change is above 1e-8" if "tilted" in r else "its row is flagged as not usable")
+                for r in flagged]
+    height = footnote(svg, [f"Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d {commit}"],
                       MACHINES, warnings, y + h + 46, repo_url=REPO)
     return svg.finish(height)
 
