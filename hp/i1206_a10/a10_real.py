@@ -41,25 +41,38 @@ A8_K56 = os.path.join(HERE, "..", "repro", "formula_cut_refit_ns-18.2_K56_a8_rep
 G = {}
 
 
-def range_stats(r, rows):
-    """max and median of |r| (r = residual / sigma, one entry per table row; a D = inf row past the end is skipped) by D range"""
+def pair_cover(e48, e56, nrows=None):
+    """per row: |K48 - data| <= 3 |K56 - K48| (both from the full fits; e = fit - data); a zero spread is a miss"""
+    sp = np.abs(e56 - e48)
+    return (np.abs(e48) <= 3 * sp) & (sp > 0)
+
+
+def range_stats(r, rows, cover=None):
+    """max and median of |r| (r = residual / sigma, one entry per table row; a D = inf row past the end is skipped) by D range, and the
+    fraction of the rows that the K 56 - K 48 spread covers within 3x"""
     a = np.abs(np.asarray(r[:len(rows)], dtype=float))
     D = np.array([x.D for x in rows])
     out = []
     for lo, hi in RANGES:
         k = (D >= lo) & (D < hi)
         out.append(dict(lo=lo, hi=hi, n=int(k.sum()), max=float(a[k].max()) if k.any() else float("nan"),
-                        median=float(np.median(a[k])) if k.any() else float("nan"), n_gt3=int((a[k] > 3).sum())))
+                        median=float(np.median(a[k])) if k.any() else float("nan"), n_gt3=int((a[k] > 3).sum()),
+                        cover_frac=float(np.asarray(cover)[:len(rows)][k].mean()) if cover is not None and k.any() else None))
     return out
 
 
 def a8_reference(commit):
-    """A8's published K 56 (repro coefficients) against the rows of `commit`: residual / sigma by D range, no refit"""
+    """A8's published K 48 and K 56 (repro coefficients) against the rows of `commit`: residual / sigma by D range, no refit"""
     setup(commit)
     rows = G["rows"]
-    c = [arb(x) for x in json.load(open(A8_K56))["c"]]
-    r = [float((L.poly_at(c, T[:57], 256) - x.y) / arb(x.sigma)) for x, T in zip(rows, G["T"])]
-    return range_stats(r, rows)
+    e, r = {}, {}
+    for K in KS:
+        c = [arb(x) for x in json.load(open(A8_K56.replace("K56", f"K{K}")))["c"]]
+        err = [L.poly_at(c, T[:K + 1], 256) - x.y for x, T in zip(rows, G["T"])]
+        e[K] = np.array([float(x) for x in err])
+        r[K] = np.array([float(x / arb(rw.sigma)) for x, rw in zip(err, rows)])
+    cover = pair_cover(e[48], e[56])
+    return dict(K48=range_stats(r[48], rows, cover), K56=range_stats(r[56], rows))
 
 
 def model3x_sigma(Ds):
@@ -85,10 +98,6 @@ def setup(commit):
     G["sigma_fit_dev"] = dev
     ctx.prec = 256
     G["dinf"] = arb(L.DINF)
-
-
-def init():
-    os.nice(10)
 
 
 def data(K, commit, form):
@@ -118,26 +127,41 @@ def qmin(model, K, m, bits=256):
     return best, sc
 
 
-def do_form(job):
-    form, commit, out, loo_bits = job
+def init(commit):
+    os.nice(10)
     setup(commit)
+    G["commit"], G["d"] = commit, {}
+
+
+def getd(K, form):
+    key = (K, form == "Pinf")
+    if key not in G["d"]:
+        G["d"][key] = data(K, G["commit"], form)
+    return G["d"][key]
+
+
+def do_full(form):
+    """the fits on all rows, the held-out fits and the low-D scores, at K 48 and K 56"""
     rows = G["rows"]
-    res = dict(form=form, commit=commit, python_flint="0.9.0", FLINT="3.6.0")
-    os.makedirs(out, exist_ok=True)
+    res = dict(form=form, commit=G["commit"], python_flint="0.9.0", FLINT="3.6.0")
     t0 = time.time()
     dinf_ref = arb(L.DINF)
+    e = {}
     for K in KS:
-        d = data(K, commit, form)
+        d = getd(K, form)
         allidx = list(range(d.n))
         f = L.Form(form, K)
         info = {}
         m = f.fit(d, allidx)
-        r = np.array([float((m.at(d.T[i]) - d.y[i]) / arb(d.sig[i])) for i in allidx])
+        err = [m.at(d.T[i]) - d.y[i] for i in allidx]                     # fit - data
+        e[K] = np.array([float(x) for x in err])
+        r = np.array([float(x / arb(d.sig[i])) for x, i in zip(err, allidx)])
         dinf = m.delta_inf()
         qm, sc = qmin(m, K, f.m)
         info.update(steps=m.info["steps"], rel=m.info["rel"], converged=bool(m.info["converged"]), rows=d.n, chi2_per_dof=float(np.sum(r ** 2) / (d.n - K - 1)),
-                    max_abs_r_over_sigma=float(np.abs(r).max()), by_range=range_stats(r, rows), Delta_inf=dinf.str(25, radius=False), Delta_inf_minus_ladder=float(dinf - dinf_ref),
+                    max_abs_r_over_sigma=float(np.abs(r).max()), Delta_inf=dinf.str(25, radius=False), Delta_inf_minus_ladder=float(dinf - dinf_ref),
                     Qmin=qm, Q_sign_changes=sc, theta=[t.str(50, radius=False) for t in m.theta])
+        info["_r"] = r
         # held-out fit: the rows of role fit only
         hidx = d.idx(("fit",))
         mh = f.fit(d, hidx)
@@ -148,51 +172,62 @@ def do_form(job):
             z = rr / np.sqrt(1 + v)
             k = int(np.abs(z).argmax())
             info[role] = dict(D=[rows[i].Ds for i in idx], r_over_sigma=rr.tolist(), v=v.tolist(), z=z.tolist(), max_abs_z=float(np.abs(z).max()),
-                              at_D=rows[idx[k]].Ds, converged=bool(mh.info["converged"]))
+                              at_D=rows[idx[k]].Ds, converged=bool(mh.info["converged"]), steps=mh.info["steps"], rel=mh.info["rel"], fit_rows=len(hidx))
         # the low-D solves, at the final fit
         low = []
         for j, (Ds, M, val, sg, src) in enumerate(LOW):
             Trow = G["low_T"][j][:K + 1]
-            low.append(dict(D=Ds, M=M, source=src, value=val, sigma_solve=G["low_sigma"][j], fit=float(m.at(Trow) - arb(val)),
-                            fit_value=m.at(Trow).str(20, radius=False), sd_fit=m.sd_at(Trow)))
+            fv = m.at(Trow)
+            low.append(dict(D=Ds, M=M, source=src, value=val, sigma_solve=G["low_sigma"][j], fit=float(fv - arb(val)), fit_value=fv.str(20, radius=False),
+                            sd_fit=m.sd_at(Trow)))
         info["low"] = low
         res[f"K{K}"] = info
-        res[f"_m{K}"] = m
-    # leave-one-out over the 118
-    ctx.prec = 256
-    loo = []
-    for i in G["loo"]:
-        row = dict(D=rows[i].Ds, sigma=rows[i].sigma)
-        for K in KS:
-            d = data(K, commit, form)
-            use = [j for j in range(d.n) if j != i]
-            try:
-                mi = L.Form(form, K).fit(d, use)
-                row[f"pred{K}"] = float(mi.at(d.T[i]) - d.y[i])           # prediction - direct
-                row[f"conv{K}"] = bool(mi.info["converged"])
-            except ValueError as e:
-                row[f"pred{K}"], row[f"conv{K}"] = float("nan"), False
-                row[f"err{K}"] = str(e)
-        row["spread"] = row.get("pred56", float("nan")) - row.get("pred48", float("nan"))
-        row["r"] = -row["pred48"] / abs(row["spread"]) if row["spread"] else float("inf")      # (direct - prediction) / |spread|
-        loo.append(row)
+    cover = pair_cover(e[48], e[56])
     for K in KS:
-        del res[f"_m{K}"]
+        res[f"K{K}"]["by_range"] = range_stats(res[f"K{K}"].pop("_r"), rows, cover if K == 48 else None)
+    res["seconds_full"] = time.time() - t0
+    return res
+
+
+def do_loo(job):
+    form, i = job
+    rows = G["rows"]
+    row = dict(D=rows[i].Ds, sigma=rows[i].sigma)
+    for K in KS:
+        d = getd(K, form)
+        use = [j for j in range(d.n) if j != i]
+        try:
+            mi = L.Form(form, K).fit(d, use)
+            row[f"pred{K}"] = float(mi.at(d.T[i]) - d.y[i])           # prediction - direct
+            row[f"conv{K}"] = bool(mi.info["converged"])
+        except ValueError as e:
+            row[f"pred{K}"], row[f"conv{K}"] = float("nan"), False
+            row[f"err{K}"] = str(e)
+    row["spread"] = row["pred56"] - row["pred48"]
+    row["r"] = -row["pred48"] / abs(row["spread"]) if row["spread"] else float("inf")      # (direct - prediction) / |spread|
+    return form, i, row
+
+
+def task(t):
+    return ("full", t[1], do_full(t[1])) if t[0] == "full" else ("loo",) + do_loo(t[1])
+
+
+def assemble(res, loo, out):
+    form = res["form"]
     res["loo"] = loo
     r = np.array([x["r"] for x in loo])
     fin = np.isfinite(r)
     res["loo_summary"] = dict(n=len(r), n_finite=int(fin.sum()), rms_r=float(np.sqrt(np.mean(r[fin] ** 2))) if fin.all() else float("inf"),
                               rms_r_finite=float(np.sqrt(np.mean(r[fin] ** 2))) if fin.any() else float("inf"),
-                              frac_abs_r_le_3=float(np.mean(np.abs(r) <= 3)),
+                              frac_abs_r_le_3=float(np.mean(np.abs(r) <= 3)), n_conv48=int(sum(x["conv48"] for x in loo)),
                               max_abs_miss=float(np.nanmax(np.abs([x["pred48"] for x in loo]))))
-    res["seconds"] = time.time() - t0
     json.dump(res, open(os.path.join(out, f"real_{form}.json"), "w"), indent=1)
     with open(os.path.join(out, f"loo_{form}.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["D", "sigma", "pred48_minus_direct", "pred56_minus_direct", "spread", "r", "conv48", "conv56"])
         for x in loo:
             w.writerow([x["D"], x["sigma"], x["pred48"], x["pred56"], x["spread"], x["r"], x["conv48"], x["conv56"]])
-    return form, res["loo_summary"], res["seconds"]
+    return res["loo_summary"]
 
 
 def repro_36a():
@@ -224,18 +259,33 @@ def main():
         out = arg("--out", os.path.join(HERE, "..", "a10", "real"))
         os.makedirs(out, exist_ok=True)
         st = a8_reference(arg("--commit", "ba27c49e1"))
-        json.dump(st, open(os.path.join(out, "range_A8_K56.json"), "w"), indent=1)
-        for x in st:
-            print(x)
+        json.dump(st, open(os.path.join(out, "range_A8.json"), "w"), indent=1)
+        for k in st:
+            for x in st[k]:
+                print(k, x)
         return
     forms = arg("--forms", "P").split(",")
     out = arg("--out", os.path.join(HERE, "..", "a10", "real"))
     commit = arg("--commit", "ba27c49e1")
-    jobs = [(f, commit, out, int(arg("--loo-bits", 256))) for f in forms]
-    ctxm = mp.get_context("spawn")
-    with ctxm.Pool(min(int(arg("--procs", 6)), len(jobs)), initializer=init) as pool:
-        for form, summ, sec in pool.imap_unordered(do_form, jobs):
-            print(f"{form}: {summ} ({sec:.0f} s)", flush=True)
+    os.makedirs(out, exist_ok=True)
+    ctx_ = mp.get_context("spawn")
+    setup(commit)
+    loo_idx = list(G["loo"])
+    tasks = [("full", f) for f in forms[::-1]] + [("loo", (f, i)) for f in forms[::-1] for i in loo_idx]    # the slow forms first
+    full, loo = {}, {f: {} for f in forms}
+    t0 = time.time()
+    with ctx_.Pool(int(arg("--procs", 18)), initializer=init, initargs=(commit,)) as pool:
+        for k, t in enumerate(pool.imap_unordered(task, tasks)):
+            if t[0] == "full":
+                full[t[1]] = t[2]
+                print(f"[{k + 1}/{len(tasks)}] full {t[1]} ({t[2]['seconds_full']:.0f} s), elapsed {time.time() - t0:.0f} s", flush=True)
+            else:
+                loo[t[1]][t[2]] = t[3]
+            if t[0] == "loo" and len(loo[t[1]]) == len(loo_idx):
+                print(f"[{k + 1}/{len(tasks)}] loo {t[1]} done, elapsed {time.time() - t0:.0f} s", flush=True)
+    for f in forms:
+        summ = assemble(full[f], [loo[f][i] for i in loo_idx], out)
+        print(f, summ, flush=True)
 
 
 if __name__ == "__main__":
