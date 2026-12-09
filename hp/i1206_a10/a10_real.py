@@ -35,7 +35,31 @@ LOW = [
     ("3.028", 384, "2.2929411616664630018837680361958409980162500460049", 9.524078e-09, "I1153-macm3/rn rn384, sigma of the M 320 row"),
     ("3.030", 320, "2.3132677466802840158901721211689694477871114269052", None, "I1153-dh610/pilot p5y (not in tilted_points_a7.csv)"),
 ]
+# D ranges of the residual table, half-open [lo, hi); the last extra range is the one mm5 (#1233) found A8 to miss
+RANGES = [(3.02, 3.5), (3.5, 8.0), (8.0, 74.0), (74.0, 216.0), (216.0, float("inf")), (3.1, 3.5)]
+A8_K56 = os.path.join(HERE, "..", "repro", "formula_cut_refit_ns-18.2_K56_a8_repro.json")
 G = {}
+
+
+def range_stats(r, rows):
+    """max and median of |r| (r = residual / sigma, one entry per table row; a D = inf row past the end is skipped) by D range"""
+    a = np.abs(np.asarray(r[:len(rows)], dtype=float))
+    D = np.array([x.D for x in rows])
+    out = []
+    for lo, hi in RANGES:
+        k = (D >= lo) & (D < hi)
+        out.append(dict(lo=lo, hi=hi, n=int(k.sum()), max=float(a[k].max()) if k.any() else float("nan"),
+                        median=float(np.median(a[k])) if k.any() else float("nan"), n_gt3=int((a[k] > 3).sum())))
+    return out
+
+
+def a8_reference(commit):
+    """A8's published K 56 (repro coefficients) against the rows of `commit`: residual / sigma by D range, no refit"""
+    setup(commit)
+    rows = G["rows"]
+    c = [arb(x) for x in json.load(open(A8_K56))["c"]]
+    r = [float((L.poly_at(c, T[:57], 256) - x.y) / arb(x.sigma)) for x, T in zip(rows, G["T"])]
+    return range_stats(r, rows)
 
 
 def model3x_sigma(Ds):
@@ -112,7 +136,7 @@ def do_form(job):
         dinf = m.delta_inf()
         qm, sc = qmin(m, K, f.m)
         info.update(steps=m.info["steps"], rel=m.info["rel"], converged=bool(m.info["converged"]), rows=d.n, chi2_per_dof=float(np.sum(r ** 2) / (d.n - K - 1)),
-                    max_abs_r_over_sigma=float(np.abs(r).max()), Delta_inf=dinf.str(25, radius=False), Delta_inf_minus_ladder=float(dinf - dinf_ref),
+                    max_abs_r_over_sigma=float(np.abs(r).max()), by_range=range_stats(r, rows), Delta_inf=dinf.str(25, radius=False), Delta_inf_minus_ladder=float(dinf - dinf_ref),
                     Qmin=qm, Q_sign_changes=sc, theta=[t.str(50, radius=False) for t in m.theta])
         # held-out fit: the rows of role fit only
         hidx = d.idx(("fit",))
@@ -196,6 +220,14 @@ def main():
     arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d  # noqa: E731
     if "--repro36a" in sys.argv:
         sys.exit(repro_36a())
+    if "--a8ref" in sys.argv:
+        out = arg("--out", os.path.join(HERE, "..", "a10", "real"))
+        os.makedirs(out, exist_ok=True)
+        st = a8_reference(arg("--commit", "ba27c49e1"))
+        json.dump(st, open(os.path.join(out, "range_A8_K56.json"), "w"), indent=1)
+        for x in st:
+            print(x)
+        return
     forms = arg("--forms", "P").split(",")
     out = arg("--out", os.path.join(HERE, "..", "a10", "real"))
     commit = arg("--commit", "ba27c49e1")
