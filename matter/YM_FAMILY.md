@@ -6,7 +6,7 @@ light-cone resonance condition (proved, [BGW26] in [LITERATURE.md](LITERATURE.md
 Two are explicit, u₊ and u₋, and the large-d limits of both solve the D = ∞ flat inner equation
 W_tt = W_s + W(1 − W²)/(2s) exactly (LITERATURE.md §4.2, `solver/matter/lit_remarks_check.py` part 4). The third, u*, is
 known only numerically. Does u* have a large-d limit, and is that limit picked out by a condition of the inner equation
-alone, as the scalar's Δ∞ is fixed by its inner problem (README, Proposition 5)? This tests the inner-selection idea on
+alone, as the scalar's Δ∞ is fixed by its inner problem (LARGE_D.md, Proposition 5)? This tests the inner-selection idea on
 a continuously self-similar family with exact data in every odd d. The idea is from notes/YANG_MILLS_AI.md §4, lead 2.
 
 **Procedure (criteria fixed before any run).**

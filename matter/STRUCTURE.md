@@ -1,7 +1,7 @@
 # Other matter models at large D: structure
 
 For the massless real scalar, the large-D analysis of this repository rests on three facts
-([README, "Large D"](../README.md#large-d-what-the-1d-expansion-can-and-cannot-see), [GAMMA.md](../GAMMA.md)):
+([README, "Large D"](../LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see), [GAMMA.md](../GAMMA.md)):
 
 - the outer 1/n expansion (x = O(1)) can be carried to all orders for any period and any profile (Proposition 1), so
   the period is selected beyond all orders;

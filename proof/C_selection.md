@@ -381,7 +381,7 @@ there, x = 1 is a **regular singular point** of the linearized system.
 \Lambda_\mu = \frac{\tfrac n2 - 1 - i\mu\omega + \langle G(1)\rangle}{1 - \langle G(1)\rangle} + O(\text{coupling}),
 ```
 
-This is the README's exact local analysis (Proposition 3, Consequence 1). The coupling term is O(1/n): the
+This is LARGE_D.md's exact local analysis (Proposition 3, Consequence 1). The coupling term is O(1/n): the
 harmonics of G(1) mix the μ-components, but its diagonal part ⟨G(1)⟩ dominates. *(Corrected in Section 12: the
 coupling is O(1), since n·G(1) = 2F² + O(1/n), but the gauge e^{Π} removes it exactly, so the exponents and the
 non-resonance below are unchanged.)* All other fundamental solutions are
@@ -390,7 +390,7 @@ analyticity at the light cone is $`C_{n,\mu} = 0`$ for all μ.
 
 **(ii) WKB.** On 0 < x < 1 the fast mode is $`e^{-n\Phi}\big(A + O(1/n)\big)`$, with A transported along characteristics
 (Proposition 3). Near x = 1, $`e^{-n\Phi} = x^{-n}(1-x^2)^{n/2}`$ and A ∝ (1 − x)⁻¹ (1 − x²)^{⟨F²⟩} e^{Π}. With
-⟨G(1)⟩ = 2⟨F²⟩/n + O(n⁻²) (README, Proposition 3, both → 3.70), the exponents agree:
+⟨G(1)⟩ = 2⟨F²⟩/n + O(n⁻²) (LARGE_D.md, Proposition 3, both → 3.70), the exponents agree:
 Λ_μ = n/2 − 1 − iμω + ⟨F²⟩ + O(1/n).
 
 ### 5.2 Lemma B6(M): matching at the light cone (reduced to standard asymptotic integration)

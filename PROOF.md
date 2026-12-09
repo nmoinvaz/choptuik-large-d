@@ -1,7 +1,7 @@
 # Toward a proof of the selection rule
 
 This page is a roadmap for turning Conjecture 1 of the
-[README](README.md#large-d-what-the-1d-expansion-can-and-cannot-see) into a theorem: at D = ∞ the echo frequency ω∞ =
+[README](LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see) into a theorem: at D = ∞ the echo frequency ω∞ =
 2π/Δ∞ is selected by the vanishing of the Stokes multipliers of the n-free inner problem. It says what is already proved
 here, which existing theorems and techniques supply the remaining steps, what is genuinely new, and in what order to
 attack it. It is written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been reviewed by a

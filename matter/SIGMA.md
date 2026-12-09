@@ -1,7 +1,7 @@
 # The self-gravitating σ-model (hedgehog wave map) in D dimensions
 
 For the massless scalar the radius exponent tends to γ∞ = 1/2, because the D = ∞ inner equations in s = r²/(2n) are
-invariant under s-translation, which gives an exact λ = 2 mode ([GAMMA.md](../GAMMA.md), README Proposition 5).
+invariant under s-translation, which gives an exact λ = 2 mode ([GAMMA.md](../GAMMA.md), LARGE_D.md, Proposition 5).
 [LITERATURE.md §1](LITERATURE.md) predicts that a centrifugal or potential term of order n/r², which is ∝ 1/s in the
 inner variables, breaks this. This page tests the prediction on the self-gravitating hedgehog σ-model (wave map into
 $`S^{D-1}`$, coupling η = 4πGf²). It covers: the D-dimensional equations (checked against Bizoń–Wasserman in D = 4); the

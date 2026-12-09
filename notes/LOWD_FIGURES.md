@@ -67,7 +67,7 @@ Old: "`hp/export_lowD.py` collects every converged double-double record below D 
 
 Proposed addition after that sentence:
 
-> The tilted-chart rows (#1153, D = 3.02–3.043) are in [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv),
+> The tilted-chart rows (#1153, D = 3.02–3.043) are in [`hp/data/delta_tilted_lowD.csv`](../hp/data/delta_tilted_lowD.csv),
 > built by `hp/export_tilted_lowD.py` from the raw-data repository. They are not in `delta_all.csv`.
 
 ### 3.3 Distance from the formula (line 417)
@@ -114,7 +114,7 @@ Proposed:
 > and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution below the sonic closing: at D = 3.02,
 > Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below our Δ(3.02), 5.0 of his error bars, and
 > above the closing his values agree with ours within 1.7 of his error bars
-> ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
+> ([notes/LOW_D_BELOW.md](LOW_D_BELOW.md)).
 
 ### 3.6 Local exponent (lines 463, 468–472)
 

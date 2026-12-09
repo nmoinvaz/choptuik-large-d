@@ -73,7 +73,7 @@ c_s = \frac{\kappa\,\Phi_t^2}{c},\qquad \Phi_s = \frac1c\Big(\frac{\Phi_t}{c}\Bi
 ```
 
 with μ_t = 4κ s Φ_s Φ_t (E^t_s) following from them. At κ = 1 this is Proposition 5's system in the form of
-`rw_map.py` (README, Proposition 5, "the same system as Rozali and Way's"). Reduced on shell, every background residual
+`rw_map.py` (LARGE_D.md, Proposition 5, "the same system as Rozali and Way's"). Reduced on shell, every background residual
 vanishes at its natural order (`--check`, first line). The script eliminates μ and every s-derivative of c and Φ, using
 s as the evolution variable.
 

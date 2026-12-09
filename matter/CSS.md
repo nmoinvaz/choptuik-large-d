@@ -387,7 +387,7 @@ D = ∞ inner problem, with no harmonic truncation. It passes for both κ.
 
 ## 8. How the solution scales with D
 
-The structure is the real scalar's ([README, "How the solution scales with D"](../README.md#how-the-solution-scales-with-d)):
+The structure is the real scalar's ([README, "How the solution scales with D"](../LARGE_D.md#how-the-solution-scales-with-d)):
 
 - **Weak gravity inside the light cone.** The horizon tends to x = 1 like $`x_h = 1 + A^2/n + \dots`$: n(x_h − 1) = 2.24,
   2.23, 2.28, 2.33 at D = 10, 20, 40, 80, against A∞² = ω∞²|f(0)|∞²h₀ = 2.401 (§7). Inside the light cone b − 1 = O(1/n),
@@ -414,7 +414,7 @@ ODE in ξ, exactly with one harmonic (STRUCTURE.md §7).
 
 - **Selection beyond all orders.** The horizon exponent grows like Re μ ≈ n/2 (Re μ/n = 0.62, 0.58, 0.55, 0.53 at
   D = 10, 20, 40, 80), and the sensitivity of the analyticity condition to ω decays like $`e^{-0.2n}`$ (§3). This is the
-  CSS form of the README's Proposition 1: the 1/n expansion inside the light cone cannot fix ω. ω is fixed at x ~ √n,
+  CSS form of LARGE_D.md's Proposition 1: the 1/n expansion inside the light cone cannot fix ω. ω is fixed at x ~ √n,
   by the Stokes jump of the inner problem.
 
 **The finite-D solutions against the inner solution** (κ = 1; b and |f| at x = √n ξ):

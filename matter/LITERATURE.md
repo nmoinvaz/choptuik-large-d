@@ -3,7 +3,7 @@
 This page surveys critical collapse for matter models other than the massless real scalar. It asks one question:
 do these models share the large-D structure found in this repository for the scalar? That structure is a finite
 Δ∞ selected beyond all orders by an inner Stokes condition, and γ∞ = 1/2 from the s-translation symmetry of the inner
-heat equation ([README, "Large D"](../README.md#large-d-what-the-1d-expansion-can-and-cannot-see), [GAMMA.md](../GAMMA.md),
+heat equation ([README, "Large D"](../LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see), [GAMMA.md](../GAMMA.md),
 [PROOF.md](../PROOF.md)). Compiled in October 2026.
 
 **How to read it.**

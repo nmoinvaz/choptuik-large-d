@@ -26,7 +26,7 @@ is how a fit gets around it. Each panel is explained in detail here:
 2. A solution as a wave of odd harmonics: [The unknowns](#the-unknowns).
 3. Why harmonics 5–13 are held: [3. The continuation in D](#3-the-continuation-in-d), and
    [notes/HELD_HARMONICS.md](notes/HELD_HARMONICS.md) 4.3.
-4. The smooth family: the README's [How the solution scales with D](README.md#how-the-solution-scales-with-d), and
+4. The smooth family: the README's [How the solution scales with D](LARGE_D.md#how-the-solution-scales-with-d), and
    the fit in [3. The continuation in D](#3-the-continuation-in-d).
 5. The chain's step: [3. The continuation in D](#3-the-continuation-in-d).
 6. The error bar: [notes/BIAS.md](notes/BIAS.md).
@@ -113,7 +113,7 @@ The harmonics are held because the full equations barely fix them. At D 79.77 th
 for harmonic 5 down to 1.4×10⁻²⁴ for harmonic 13. A full Newton step would move harmonic 13 by 0.44, where its size is
 3.7×10⁻⁷. A fit can stand in for them because the solutions form a smooth family in D: times √(D−2) the centre field
 hardly changes from D 38 to 245.64, the comparison frontier (the README's
-[How the solution scales with D](README.md#how-the-solution-scales-with-d)).
+[How the solution scales with D](LARGE_D.md#how-the-solution-scales-with-d)).
 
 ![The fit and the step, animated: full solutions below D 73, harmonic 5 read from each wave, the polynomial through the points, its extension to D 245.64, the comparison frontier, and the chain's Taylor step in D with the size of each term](hp/fit_steps.svg)
 

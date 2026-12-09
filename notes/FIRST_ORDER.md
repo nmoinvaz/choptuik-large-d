@@ -3,7 +3,7 @@
 This note derives the first-order large-D coefficients of the echo frequency and of the growth rate from the O(1/n)
 corrections to the D = ∞ inner problem, and compares them with the coefficients fitted to the double-double solutions.
 It was written by Claude (Anthropic) under Nathan Moinvaziri's direction and has not been checked by a mathematician.
-Notation as in the [README](../README.md#large-d-what-the-1d-expansion-can-and-cannot-see): n = D − 2, ξ = x/√n,
+Notation as in the [README](../LARGE_D.md#large-d-what-the-1d-expansion-can-and-cannot-see): n = D − 2, ξ = x/√n,
 y = p − m, σ = √n (p + m), b = 1 + η/n, ω = 2π/Δ, λ = 1/γ, F(θ) the profile and M the number of harmonics kept.
 Scripts are in [`solver/inner_pert/`](../solver/inner_pert/), all named `first_order_*`.
 

@@ -30,6 +30,13 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md")}
 
+# The README's methods, large-D theory and reproduction sections live in these files; a quote checked
+# against "README.md" may sit in any of them.
+README_PARTS = ("METHODS.md", "LARGE_D.md", "REPRODUCE.md")
+for _name in README_PARTS:
+    DOCS[_name] = open(os.path.join(ROOT, _name), encoding="utf-8").read()
+DOCS["README.md"] = "\n".join([DOCS["README.md"]] + [DOCS[n] for n in README_PARTS])
+
 
 def quoted_in(doc, text):
     return text in DOCS[doc]

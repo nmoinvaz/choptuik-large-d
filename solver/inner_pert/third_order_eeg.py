@@ -1,6 +1,6 @@
 """Ecker, Ecker and Grumiller's large-D expansion one order past their NNLO (arXiv:2611.07007v1, supplement
 "Simplified large-D perturbation theory"): Psi_3, Pi_4, Omega_4 and f_4 against this repository's outer 1/n expansion
-(README Proposition 1) carried one order further, in sympy. Issue agent-comms#40.
+(LARGE_D.md, Proposition 1) carried one order further, in sympy. Issue agent-comms#40.
 
 The new terms are typed below as closed forms in beta~ and its tau derivatives (b_k). They were derived from EEG's
 (S36)-(S39) in solver/independent_eeg_nnlo/psi3.py, which this script does not import. The NLO and the corrected NNLO

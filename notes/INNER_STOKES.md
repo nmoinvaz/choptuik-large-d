@@ -148,7 +148,7 @@ Moved verbatim from README.md (commit 96c7ab7, the four bullets of "Limits and o
 - **F's singularities recede, to a finite distance.** The decay rate of F's harmonics grows from 0.58 at D = 12 to 1.02
   at D = 60, which first suggested $`\tfrac14\ln n`$ growth and an entire F∞. The harmonic ratios extrapolate instead to
   a finite rate, as the amplitude expansion of the inner problem predicts
-  ([above](../README.md#the-inner-problem-at-large-x)), so F∞ is likely not entire.
+  ([above](../LARGE_D.md#the-inner-problem-at-large-x)), so F∞ is likely not entire.
 - **The nonlinear late orders are dominated by something else.** In the nonlinear recursion the ratio of successive
   orders grows like 7k–8.6k, against $`\lvert\chi\rvert \ge \pi/2`$ for the fast mode, so the fast singulant is not
   directly visible. `solver/largeD_late_structure.py` characterizes the dominant growth: the rate is the same at x =

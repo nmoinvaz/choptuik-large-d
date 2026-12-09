@@ -405,7 +405,7 @@ What carries over:
   α = 2 + 1/(2D) + 11/(16D²) + O(D⁻³), which gives 2.24 at D = 3 against 2.2097 computed [SC02]. The difference from
   this problem is the base. There the leading order is explicit (α = 2, profile 4/(D − 2 + x²)), and each order is a
   regularity condition on it. Here the D = ∞ problem has no explicit solution (§1, not integrable), and the 1/n
-  expansion never fixes Δ (README, Proposition 1).
+  expansion never fixes Δ (LARGE_D.md, Proposition 1).
 - **Vanishing Stokes constants.** An embedded soliton exists only where the Stokes constant of its radiating tail
   vanishes. That is codimension one, the structure of Conjecture 1 [CMYK01]. In a water-wave model, the leading-order
   Stokes constant is derived for a large parameter. There each Stokes line splits into a pair whose contributions cancel
