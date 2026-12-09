@@ -5,9 +5,11 @@ Tables and checks of #1232 Stage A (criteria.md A7) from the march_path.py / che
           floor is 1e-7 or above (the pilot's bar), with the conditioning columns where the record has them
   C5      transit points at Im D = 2 and Re D >= 4: |Delta - Delta_K48| <= 3 |Delta_K56 - Delta_K48| + 1e-5, with the control
           Delta_K48 at conj(D), which must fail
+  C2      conjugate: the descent from the mirrored state (tag LOW) against the conjugate of the descent from the state (tag UP), at
+          every |Im D| both reached: |Delta_low - conj(Delta_up)| <= 3 max(floor_up, floor_low)
   C3      N change at each D present at two or more N: |Delta_N - Delta_N'|, the classification of criteria.md A7
 
-usage: python3 stageA_report.py INPUTS RECORDS.jsonl [RECORDS.jsonl ...] [--table] [--c5] [--c3] [--selftest]
+usage: python3 stageA_report.py INPUTS RECORDS.jsonl [RECORDS.jsonl ...] [--table] [--c5] [--c2 UP,LOW] [--c3] [--selftest]
 Exit status 1 when C5 fails or its control does not fire.
 """
 import argparse, json, sys, os
@@ -55,6 +57,21 @@ def c5(cc, Js, recs, mut=None):
     return n, bad
 
 
+def c2(recs, up, low):
+    """{(re, |im|): (record_up, record_low)} compared; returns (rows, bad)"""
+    pick = lambda tag: {(re, round(abs(im), 9)): r for (t, N, re, im), r in recs.items() if t == tag}
+    U, L = pick(up), pick(low)
+    rows, bad = [], []
+    for k in sorted(set(U) & set(L), reverse=True):
+        du, dl = complex(U[k]["Delta_re"], U[k]["Delta_im"]), complex(L[k]["Delta_re"], L[k]["Delta_im"])
+        diff, band = abs(dl - du.conjugate()), 3 * max(U[k]["maxF"], L[k]["maxF"])
+        rows.append((k, diff, band))
+        print(f"D = {k[0]:g} +-{k[1]:g}i  |Delta_low - conj(Delta_up)| = {diff:.2e}  band {band:.2e}  floors {U[k]['maxF']:.1e} {L[k]['maxF']:.1e}")
+        if diff > band:
+            bad.append(k)
+    return rows, bad
+
+
 def c3(recs):
     by = {}
     for (tag, N, re, im), r in recs.items():
@@ -95,6 +112,7 @@ def main():
     ap.add_argument("--table", action="store_true")
     ap.add_argument("--c5", action="store_true")
     ap.add_argument("--c3", action="store_true")
+    ap.add_argument("--c2", default=None, help="UPTAG,LOWTAG")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
     cc, Js = load_inputs(a.inputs)
@@ -111,6 +129,10 @@ def main():
         for b in bad:
             print("   FAIL", b)
         rc = 1 if bad or (n and not bad_c) else 0
+    if a.c2:
+        rows, bad = c2(recs, *a.c2.split(","))
+        print(f"C2: {len(rows)} levels compared, {len(bad)} outside the band" + ("" if rows else "  (nothing to compare)"))
+        rc = rc or (1 if bad or not rows else 0)
     if a.c3:
         c3(recs)
     sys.exit(rc)
