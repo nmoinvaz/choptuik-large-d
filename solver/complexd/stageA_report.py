@@ -29,6 +29,9 @@ def read(paths):
     for p in paths:
         for ln in open(p):
             r = json.loads(ln)
+            if "N2" in r:                                     # a refine_c.py record: the state's point at N2
+                r = dict(r, tag="refine", N=r["N2"], Delta_re=r["Delta_N2_re"], Delta_im=r["Delta_N2_im"],
+                         ok=r["status"] == "floor" and r["maxF"] < 1e-6)
             if r["ok"]:
                 out[(r["tag"], r["N"], r["D_re"], r["D_im"])] = r
     return out
@@ -101,6 +104,10 @@ def selftest(cc, Js):
         bad.append("a planted 1e-3 offset passes C5")
     if not c5(cc, Js, rec(d48), mut="conj")[1]:
         bad.append("the control does not fire")
+    cr = lambda N, d: {("t", N, 2.5, 0.0): dict(Delta_re=1.0 + d, Delta_im=0.0, ok=True)}
+    grow = {**cr(32, 0), **cr(48, 1e-3), **cr(64, 1e-2)}
+    if c3(grow)[0][3] != "N-limited":
+        bad.append("changes growing with N are not called N-limited")
     print("SELFTEST", "FAIL: " + "; ".join(bad) if bad else "PASS")
     sys.exit(1 if bad else 0)
 
