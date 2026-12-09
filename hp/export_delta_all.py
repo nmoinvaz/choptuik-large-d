@@ -170,7 +170,7 @@ the sources, and --mutate=columns (a term ten times as large), --mutate=missing 
           from D / DIRECT_BORROW up, err_kind "held bias, first order at D <D'>", an estimate carried over; with none,
           err_kind "held bias not estimated" and no err. The angular truncation at M = 32 is not in err, as for the
           chain rows. state is the record's state file, found by its git blob. #1098's ladder records
-          (RAWDIR/I1098-*/ladder_records, I1098-*/ladder/D*/record and I1177-*/*/D*/record, method "ladder", fastmul6 kernel, harmonics
+          (RAWDIR/I1098-*/ladder_records, I1098-*/ladder/D*/record, I1177-*/*/D*/record and I1235-*/D*/record, method "ladder", fastmul6 kernel, harmonics
           released to kmax 23-31) come first at their D and carry their own err_sum: a first-order term to kfree k*, an
           estimator for the harmonics past it, and the empirical cross-checks (horizon, M, machine), err_kind "ladder
           err_sum". Ranks above series only.
@@ -247,8 +247,10 @@ WP_CHECK = (253.64, 259.72)
 SERIES = os.path.join(HERE, "data", "delta_series.csv")
 SERIES_DMAX = 245.64
 # #1088's form-S direct solves: the task folders holding direct_s.jsonl (I1087-mm5: full solves at D 263, 265.08, 267,
-# #1087; I1098-*/ladder/D*/record: a ladder record made in place; I1177-*/*/D*/record: the full solves of #1177: rerun, pilot_records, pilot253, below216_records)
-DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1098-*/ladder/D*/record", "I1087-mm5", "I1177-*/*/D*/record")
+# #1087; I1098-*/ladder/D*/record: a ladder record made in place; I1177-*/*/D*/record: the full solves of #1177: rerun, pilot_records, pilot253, below216_records;
+# I1235-*/D*/record: a ladder record whose err_tail #1235 recomputed on the true residual, naming the record it supersedes)
+DIRECT_DIRS = ("I1088-*", "I1098-*/ladder_records", "I1098-*/ladder/D*/record", "I1087-mm5", "I1177-*/*/D*/record",
+               "I1235-*/D*/record")
 DIRECT_BORROW = 4.0      # the farthest lower D (D / DIRECT_BORROW) whose first-order held bias a held solve takes
 INTERP_N = 6
 # the interpolation's control: leave-one-out at these D, where every chain has a state (173, 174, 190 and 191 beside
@@ -840,7 +842,8 @@ def series_rows():
 
 
 def direct_records():
-    """[(source, record)] of #1088's valid direct solves, source "<file>:<line>" relative to RAW"""
+    """[(source, record)] of #1088's valid direct solves, source "<file>:<line>" relative to RAW. A record that another
+    names in its supersedes field (#1235: the same solve with a recomputed err_tail) is left out"""
     out = []
     files = [f for d in DIRECT_DIRS for f in glob.glob(os.path.join(RAW, d, "**", "direct_s.jsonl"), recursive=True)]
     for f in sorted(set(files)):
@@ -852,7 +855,8 @@ def direct_records():
             if r.get("valid") is False or r.get("method") == "fine":
                 continue                                   # the fine mesh's wrong-Delta solves (#1088), never data
             out.append((f"{rel}:{n}", r))
-    return out
+    gone = {r["supersedes"] for _, r in out if r.get("supersedes")}
+    return [(src, r) for src, r in out if src not in gone]
 
 
 def direct_delta(r):
@@ -862,9 +866,10 @@ def direct_delta(r):
 
 
 def direct_state(src, r):
-    """the record's state file in RAW: the file of its basename under its task folder whose git blob is state_blob"""
+    """the record's state file in RAW: the file of its basename under its task folder whose git blob is state_blob (for a
+    record that supersedes another, under that record's task folder, which holds the state)"""
     import hashlib
-    top = src.split("/")[0]
+    top = (r.get("supersedes") or src).split("/")[0]
     for p in sorted(glob.glob(os.path.join(RAW, top, "**", r["state"]), recursive=True)):
         data = open(p, "rb").read()
         if hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest() == r.get("state_blob"):
@@ -1341,6 +1346,18 @@ def verify(rows, mutate=""):
             sys.exit(2)
         r["kind"] = "chain_fit"
         print(f"mutated: the ladder record's row at D {r['D']} given the kind chain_fit")
+    elif mutate == "supersede":
+        # a superseded record's row, as an export that ignores the supersedes field writes it (#1235)
+        new = {src: x for src, x in direct_records() if x.get("supersedes")}
+        r = next((r for r in rows if r["kind"] == "direct" and r["source"] in new), None)
+        if r is None:
+            print("no superseding records, so nothing to mutate")
+            sys.exit(2)
+        old = new[r["source"]]["supersedes"]
+        f, n = old.rsplit(":", 1)
+        x = json.loads(open(os.path.join(RAW, f)).readlines()[int(n) - 1])
+        r["source"], r["err"] = old, f"{x['err_sum']:.1e}"
+        print(f"mutated: the direct row at D {r['D']} given the superseded record {old} (err {r['err']})")
     elif mutate == "held":
         r = [r for r in rows if r["kind"] == "chain_fit"][-1]
         r["kind"] = "chain"
