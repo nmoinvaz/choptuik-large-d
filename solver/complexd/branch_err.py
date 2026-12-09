@@ -26,7 +26,7 @@ def files(raw, D):
     s6, g = f"{D:.6f}", f"{D:g}"
     m = os.path.join(raw, "march")
     n32 = first(f"{m}/pts_A_B_real/D{s6}_+0.000000.npz", f"{raw}/inputs/march_N32_real_to{g}_D{g}_+0.npz")
-    n48 = first(f"{m}/pts_A_B_real_N48/D{s6}_+0.000000.npz", f"{m}/br_diag_{s6}/refine_c_N48_D{g}_+0.npz",
+    n48 = first(f"{m}/pts_A_B_real_N48r/D{s6}_+0.000000.npz", f"{m}/pts_A_B_real_N48/D{s6}_+0.000000.npz", f"{m}/br_diag_{s6}/refine_c_N48_D{g}_+0.npz",
                 f"{m}/roots_real/refine_c_N48_D{g}_+0.npz")
     n64 = first(f"{m}/br64_{s6}/refine_c_N64_D{g}_+0.npz", f"{m}/ctl64_real/refine_c_N64_D{g}_+0.npz")
     return n32, n48, n64

@@ -30,6 +30,7 @@ def main():
     ap.add_argument("state")
     ap.add_argument("N2", type=int)
     ap.add_argument("out")
+    ap.add_argument("--real", type=int, default=0, help="project every Newton iterate onto the real states (real D only)")
     ap.add_argument("--cut", type=float, default=1e-9)
     ap.add_argument("--maxit", type=int, default=12)
     ap.add_argument("--dref", type=float, default=None,
@@ -47,7 +48,8 @@ def main():
     z2 = resample_z(z, N, a.N2)
     S = DSSMultiC(NODES, D - 2, N=a.N2, Delta_ref=dref, **KW)
     t0 = time.time()
-    z2, h, st = newton_floor(S, z2, maxit=a.maxit, verbose=True, floor_from=1e-8, cut=a.cut)
+    z2, h, st = newton_floor(S, z2, maxit=a.maxit, verbose=True, floor_from=1e-8, cut=a.cut,
+                              project=(lambda x: x.real.astype(complex)) if a.real else None)
     dt = time.time() - t0
     f = Formula()
     Df = f.value(f.D(repr(re), repr(im)))
