@@ -347,8 +347,9 @@ change at 15 of the 18 D and understated it at the three where only the lower ne
 #1231 lifted the six M 64 points from D 4.25 to 5.75 further, from the same states with a node added at 0.01 and the
 series orders kc 80, ks 200 (`hp/highm_check.py lift --nodes --kc --ks`, raw `I1231-macm3b/` f53f7e57a). Without the
 node the M 96 solve finds no descent from |F| 10⁻⁵. Δ(M 96) − Δ(M 64) is −8.2×10⁻¹¹ at D 4.25, −5.1×10⁻¹² at 4.5,
-−4.8×10⁻¹⁴ at 4.75 and 10⁻¹⁵ to 10⁻¹⁷ from 5.25 to 5.75. D 4.5 and 4.25 also converged at M 128, a further −3.5×10⁻¹⁷
-at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f). The tables carry these values, and 15 rows from 4.25 to 8.2 stay at M 64.
+−4.8×10⁻¹⁴ at 4.75 and 10⁻¹⁵ to 10⁻¹⁷ from 5.25 to 5.75. D 4.5 and 4.25 also converged at M 128, a further
+−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f). The tables carry these values, and
+15 rows from 4.25 to 8.2 stay at M 64.
 
 ## 11. The continuation below D = 3.4 (from the README)
 
