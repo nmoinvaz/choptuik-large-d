@@ -573,6 +573,11 @@ def lift(opts):
     outp = opts.get("out", os.path.join(HERE, "data", "lowD_highM", "lift_D3.7.jsonl"))
     points = outp.replace(".jsonl", "_points.jsonl")
     os.makedirs(os.path.dirname(outp), exist_ok=True)
+    # the kernel decides the step plan, and a checkpoint resumes only under the plan it was made with
+    import hpkernel
+    so = next((os.path.join(os.path.dirname(hpkernel.__file__), f) for f in os.listdir(os.path.dirname(hpkernel.__file__))
+               if f.endswith((".so", ".pyd"))), hpkernel.__file__)
+    print(f"hpkernel {so}, built {time.strftime('%Y-%m-%d %H:%M', time.gmtime(os.path.getmtime(so)))} UTC", flush=True)
     zh, zl, m = load(start)
     D, Mo, nodes = m["D"], m["M"], list(m["nodes"])
     renoded = None
