@@ -527,6 +527,60 @@ def cmd_report(a):
     print(json.dumps(rules, indent=1))
 
 
+DL_CENTERS = (6, 10, 14, 20, 28, 40)
+DL_SCALES = (1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-10, 1e-12)
+
+
+def cmd_detlimit(a):
+    """A's radius on the stored P2 runs beside the expected one, min(D_j - 3, |D_j - D_pair|): the detection limit of the pair."""
+    recs = load_records(os.path.join(a.out, "plants_none.jsonl"))
+
+    def radii(label):
+        out = {}
+        for r in recs:
+            if r["label"] == label and r["method"] == "A":
+                v = [c["R"] for c in r["choices"] if "R" in c]
+                if v:
+                    out[r["center"]] = dict(n=len(v), R=med(v), lo=min(v), hi=max(v))
+        return out
+
+    base = {s: radii(f"P1_s{s}") for s in (11, 12, 13)}
+    res = dict(centers=DL_CENTERS, P1={s: base[s] for s in base}, plants={})
+    lines = ["# A's radius on P2, beside the expected one (stored runs, seed 11 unless noted)", "",
+             "R = median of A's valid choices (n of 24); ratio = R / R(P1, seed 11) at the same center; expected = min(D_j - 3, |D_j - pair|) / (D_j - 3).",
+             "P1 range = spread of R(P1) over the choices, as a fraction of R(P1). A drop is called clear here when the ratio is below 1 by more than",
+             "that range, and lies in the expected direction. This is a reading of the numbers, not a rule.", ""]
+    for loc in ("P2a", "P2b"):
+        pair = PAIRS[loc]
+        res["plants"][loc] = {}
+        lines += [f"## {loc}: pair at {complex(pair).real:g} +- {abs(complex(pair).imag):g}i", "",
+                  "| scale | " + " | ".join(f"D_j {c}: R (ratio; expected)" for c in DL_CENTERS) + " |", "|---|" + "---|" * len(DL_CENTERS)]
+        for sc in DL_SCALES:
+            lab = f"{loc}_s11" if sc == 1e-10 else f"scan_{loc}_{sc:g}_s11"
+            rr = radii(lab)
+            res["plants"][loc][f"{sc:g}"] = rr
+            cells = []
+            for c in DL_CENTERS:
+                exp = min(c - 3, abs(complex(c) - complex(pair)))
+                b = base[11].get(c)
+                x = rr.get(c)
+                if x is None or b is None:
+                    cells.append("none")
+                    continue
+                cells.append(f"{x['R']:.3f} ({x['R'] / b['R']:.3f}; {exp / (c - 3):.3f}) n={x['n']}")
+            lines.append(f"| {sc:g} | " + " | ".join(cells) + " |")
+        lines.append("")
+    lines += ["## P1 at the same centers", "", "| center | R(P1) seed 11 | range over choices | R/(D_j - 3) seeds 11, 12, 13 | n |", "|---|---|---|---|---|"]
+    for c in DL_CENTERS:
+        b = base[11].get(c)
+        if b:
+            lines.append(f"| {c} | {b['R']:.3f} | {(b['hi'] - b['lo']) / b['R']:.3f} | " +
+                         ", ".join(f"{base[s][c]['R'] / (c - 3):.3f}" for s in (11, 12, 13)) + f" | {b['n']} |")
+    open(os.path.join(a.out, "detlimit.md"), "w").write("\n".join(lines) + "\n")
+    json.dump(res, open(os.path.join(a.out, "detlimit.json"), "w"), indent=1)
+    print("\n".join(lines))
+
+
 def near(claim, D0, tol=0.10):
     return claim is not None and abs(complex(claim[0], claim[1]) - complex(D0)) <= tol * abs(complex(D0))
 
@@ -632,7 +686,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report"])
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit"])
     ap.add_argument("--out")
     ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
     ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
@@ -648,7 +702,7 @@ def main():
         sys.exit(selftest())
     if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
         sys.exit("--out must be inside the raw-data clone " + RAW)
-    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report}[a.cmd](a)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit}[a.cmd](a)
 
 
 if __name__ == "__main__":
