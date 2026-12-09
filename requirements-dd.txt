@@ -1,4 +1,4 @@
 # The double-double path of solver/proof/la.py (dd_inv, dd_solve, lstsq, polyfit, eigh: fits and diagnostics, #1167): multidouble's Python
-# package at the commit of its 6.8.0 tag (the package is not on PyPI). It builds with maturin (requirements.txt), so it needs Rust and
+# package at the commit of its 6.10.0 tag (the package is not on PyPI). It builds with maturin (requirements.txt), so it needs Rust and
 # access to GitHub. Install after requirements.txt:  uv pip install -r requirements-dd.txt
-multidouble @ git+https://github.com/nmoinvaz/multidouble@6462310b5ac4b4ac6e27468b0411a3dba4378297#subdirectory=python
+multidouble @ git+https://github.com/nmoinvaz/multidouble@83b743f0d454e5247fc60cae84afa8216aaf1911#subdirectory=python
