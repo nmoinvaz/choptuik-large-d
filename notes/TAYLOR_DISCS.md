@@ -11,7 +11,7 @@ Drawn by `python3 hp/plot_taylor_discs.py <raw>/I1233-mm5`, from `real/real_none
 
 ## 1. Answer in short
 
-- **Radii.** At D_j = 20, 28, 40 the real Method A radii are 1.257, 1.129, 1.082 times D_j − 3. The K 56 formula of #1206 A8, whose
+- **Radii.** At D_j = 20, 28, 40 the real Method A radii are 1.257, 1.129, 1.082 times D_j − 3. The K 56 formula of #1206 Amendment 7 (then in main), whose
   singularities lie on [−16.2, 3] only, gives the same three ratios to every printed digit. The pattern is A's finite-order
   reading of a cut, not another singularity.
 - **Pairs.** No plant located a complex pair at any amplitude from 1e-2 to 1e-12.
@@ -150,7 +150,7 @@ to the outcome.
 
 ## 6. The D < 8 gap of the K 56 formula (`diag/p0_below8.md`, `diag/p0_check.json`)
 
-The formula (#1206 A8, K 56, `hp/data/formula_cut_refit_ns-18.2_K56_allrows.json`) against the 60 stored rows below D 8. Gap =
+The formula (#1206 Amendment 7, K 56, `hp/data/formula_cut_refit_ns-18.2_K56_allrows.json` at main 78a1b4367; Amendment 10 replaced it) against the 60 stored rows below D 8. Gap =
 |formula − Δ|; err is the row's `err` in `delta_all.csv`.
 
 | D band | rows | max gap | median gap/err | max gap/err | rows with gap > err |
@@ -201,7 +201,7 @@ row noise. I have not checked the `err`. To #1206 Amendment 10.
 
 > **Taylor discs along the real axis** (#1233). Local Taylor expansions of Δ at D_j = 20, 28 and 40 with a Domb–Sykes ratio fit
 > give radii 1.257, 1.129 and 1.082 times D_j − 3. A function with branch points at D = 3 and −16 only gives 0.99, 0.96 and 0.95.
-> The A8 formula with K = 56, whose singularities lie on [−16.2, 3], gives the same three ratios as the data to every printed
+> The Amendment 7 formula with K = 56, whose singularities lie on [−16.2, 3], gives the same three ratios as the data to every printed
 > digit, so the radii are the ratio fit's finite-order reading of the cut and place no singularity. On planted complex pairs
 > (5 ± 2i and 20 ± 8i, amplitudes 1e-2 to 1e-12) the method located none: real-axis circles do not place an off-axis
 > singularity. A series in √(D − 3) for the dip failed its registered test on its own plant in two windows (D 3.02–4.5 and

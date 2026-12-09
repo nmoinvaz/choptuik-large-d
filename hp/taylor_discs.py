@@ -99,7 +99,7 @@ _P0 = {}
 
 
 def p0_formula(D, ns=None):
-    """#1206's cut formula (A8, K 56, all rows): sum_k c_k T_k(2 zeta - 1), zeta = u - sqrt(u^2 - 1), u = (2 (D - 2) - (1 + n_s)) / (1 - n_s);
+    """#1206's cut formula in hp/data (K 56, all rows; Amendment 7 when #1233 ran, form P since Amendment 10): sum_k c_k T_k(2 zeta - 1), zeta = u - sqrt(u^2 - 1), u = (2 (D - 2) - (1 + n_s)) / (1 - n_s);
     n_s is the file's exact value (a decimal string of the double), or `ns` for the control. Its singularities lie on [-16.2, 3]."""
     if not _P0:
         j = json.load(open(P0_FILE))
