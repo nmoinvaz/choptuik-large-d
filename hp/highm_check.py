@@ -10,7 +10,7 @@ storage of the mixed-precision Newton system (notes/HIGH_M.md).
     cd hp && python3 highm_check.py block [--Ms=16,48,80,128] [--variants=f64x4,f64x1,dd4] [--mutate=pivot|link] [--expect_fail] [--json=F]
     cd hp && python3 highm_check.py controls
     cd hp && python3 highm_check.py converge [--M=80] [--json=F]
-    cd hp && python3 highm_check.py lift --M=160 [--start=STATE.npz] [--nodes=x0,x1,...] [--plan=start|source] [--tol1=1e-14] [--no_replan] [--tol=1e-28] [--out=F.jsonl] [--tag=highm]
+    cd hp && python3 highm_check.py lift --M=160 [--start=STATE.npz] [--nodes=x0,x1,...] [--plan=start|source] [--tol1=1e-14] [--no_replan] [--tol=1e-28] [--accept=1e-25] [--floor_ratio=0.1] [--out=F.jsonl] [--tag=highm]
     cd hp && python3 highm_check.py profile --M=256 [--start=STATE.npz] [--reps=2] [--out=F.jsonl] [--plan_tol=1e-30]
         [--hmax=0.05] [--no_dtau_split] [--steps_per_seg=n]
     cd hp && python3 highm_check.py scaled --save=F.json [--Ms=192,256]     (with a build before the scaled series)
@@ -54,6 +54,9 @@ lift: a converged state (--start, default hp/data/lowD_states/lowDv_D3.7000_M80.
   Pass 2 on the plan of the pass-1 state, which needs 2-4 times fewer steps (the resampled state's new top harmonics
   are aliasing products that the tau-derivative amplifies; near the solution they are small), to |F| <= --tol (1e-28);
   if the re-planned residual is not small, pass 1 continues instead. --no_replan: one pass on the start's plan to --tol.
+  The final pass also stops at its residual floor: once |F| is below --accept (1e-25, the export's bar) and a step cuts
+  it by less than 1/--floor_ratio (10x), the solve ends converged (lowD_dd.floor_stop). --floor_ratio=0 turns that off,
+  and a --tol below the floor then runs every one of --it_max Newton calls (14), the control.
   --nodes: re-node the start at its own M first (driver.renode with Taylor steps of 0.001; the default 0.004 blows up
   toward a node at 0.9 at M = 160). Both passes run through lowD_dd.solve_point (records in <out>_points.jsonl; states
   hp/data/lowD_states/<tag>_p1_D<D>_M<M>.npz and <tag>_D<D>_M<M>.npz with their plans; every accepted Newton step
@@ -563,6 +566,8 @@ def lift(opts):
     threads = int(opts.get("threads", 2))
     tol = float(opts.get("tol", 1e-28))
     tol1 = float(opts.get("tol1", 1e-14))
+    accept = max(tol, float(opts.get("accept", 1e-25)))   # the final pass converges below this at its floor
+    floor = float(opts.get("floor_ratio", 0.1))           # its floor: a step that cuts |F| by less than 10x
     tag = opts.get("tag", "highm")
     start = opts.get("start", STATE(80))
     outp = opts.get("out", os.path.join(HERE, "data", "lowD_highM", "lift_D3.7.jsonl"))
@@ -591,10 +596,10 @@ def lift(opts):
     kw = dict(nodes=nodes, kt=m["kt"], kc=m["kc"], ks=m["ks"], threads=threads)
     log = lambda t: print(t, flush=True)  # noqa: E731
 
-    def ns(tg, tl):
+    def ns(tg, tl, acc=None, fr=0.0):
         return argparse.Namespace(out=points, tag=tg, resume=True, kt=m["kt"], kcs=m["kc"], ks=m["ks"], tol_step=1e-30,
-                                  hmax=0.05, solver="newton", it_max=int(opts.get("it_max", 14)), tol=tl, accept=tl, lm=0,
-                                  jac="f64", threads=threads, svd=0, dn_its=2, w=24)
+                                  hmax=0.05, solver="newton", it_max=int(opts.get("it_max", 14)), tol=tl,
+                                  accept=acc or tl, floor_ratio=fr, lm=0, jac="f64", threads=threads, svd=0, dn_its=2, w=24)
 
     def last_rec(tg_tol):
         r = None
@@ -609,9 +614,9 @@ def lift(opts):
         zh, zl = resample_z(zh + zl, Mo, M, len(nodes))
     s = make_solver(D, M, **kw)
     if opts.get("no_replan"):
-        ok, zh, zl = lowD_dd.solve_point(D, M, zh, zl, f"lift from {os.path.basename(start)}, start plan", ns(tag, tol), nodes,
-                                         STATES, log, segs=s.plan(zh, zl, 1e-30, 0.05))
-        passes = [last_rec(tol)] if ok else []
+        ok, zh, zl = lowD_dd.solve_point(D, M, zh, zl, f"lift from {os.path.basename(start)}, start plan",
+                                         ns(tag, tol, accept, floor), nodes, STATES, log, segs=s.plan(zh, zl, 1e-30, 0.05))
+        passes = [last_rec(accept)] if ok else []
     else:
         # pass 1 on the resampled start's own plan, to tol1; pass 2 on the plan of the pass-1 state, to tol
         ok, zh, zl = lowD_dd.solve_point(D, M, zh, zl, f"lift from {os.path.basename(start)}, pass 1", ns(tag + "_p1", tol1),
@@ -624,9 +629,10 @@ def lift(opts):
             if not (np.isfinite(F2) and F2 <= 1e-12):
                 print(f" re-planned residual {F2:.1e}: pass 2 on the pass-1 plan instead", flush=True)
                 segs2 = load(os.path.join(STATES, f"{tag}_p1_D{lowD_dd.dname(D)}_M{M}.npz"))[2]["segs"]
-            ok, zh, zl = lowD_dd.solve_point(D, M, zh, zl, "pass 2 (re-planned)", ns(tag, tol), nodes, STATES, log, segs=segs2)
+            ok, zh, zl = lowD_dd.solve_point(D, M, zh, zl, "pass 2 (re-planned)", ns(tag, tol, accept, floor), nodes, STATES,
+                                             log, segs=segs2)
             if ok:
-                passes.append(last_rec(tol))
+                passes.append(last_rec(accept))
     if not ok:
         print(f"D {D} M {M}: NOT converged", flush=True)
         return 1
