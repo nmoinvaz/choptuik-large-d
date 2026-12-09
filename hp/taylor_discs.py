@@ -46,7 +46,7 @@ NB_MIN = 6         # B's choices that must survive: 36 choices, most of them out
 TAU = 0.08         # A's tolerance on R / (D_j - 3): P1's bias from the branch at -16 is at most 0.051 (dev seeds 1-3, centers 10-40)
 KAPPA_A = 0.0     # relative model error of the three-term ratio form, KAPPA_A r / k^3: 0 (a floor made the spread wild, plants dev seed 1)
 KAPPA_B = 1.0     # relative model error of the recurrence, KAPPA_B |e| / k^2
-PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5, "P3_2_1x": 6, "P3_2_10x": 7, "P3_0_1x": 8, "P3_0_10x": 9, "P4_32": 12, "P4_w": 13, "P0": 14, "P5_1x": 15, "P5_10x": 16}
+PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5, "P3_2_1x": 6, "P3_2_10x": 7, "P3_0_1x": 8, "P3_0_10x": 9, "P4_32": 12, "P4_w": 13, "P0": 14, "P5_1x": 15, "P5_10x": 16, "dip10": 17}
 PAIRS = {"P2a": mp.mpc(5, 2), "P2b": mp.mpc(20, 8)}
 SCALES = (1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-12)            # the scan; the plants P2a, P2b use 1e-10
 DIP_A, DIP_TAU = mp.mpf("0.673"), mp.mpf("0.3")
@@ -128,9 +128,9 @@ DIAG = {
 }
 
 
-def dip_f(D):
+def dip_f(D, amp=1):
     x = mp.mpf(D) - 3
-    return p1(D) + DIP_A * x * mp.exp(-x / DIP_TAU)
+    return p1(D) + amp * DIP_A * x * mp.exp(-x / DIP_TAU)
 
 
 def plant_truth(name, D, scale=None, D0=None):
@@ -458,8 +458,9 @@ def dip_series(rows, n_choice, floor, v3028, drop6, mutate="none", fixed_n=None)
     return dict(n=n, n_rule=fits and (n - n_choice if fixed_n is None else None), c=c, loo=fits[n]["loo"], loo_rows=(fits[n]["resid"] / (1 - fits[n]["H"])), sig=sig, D=D, N=len(rr), cond=fits[n]["cond"])
 
 
-def peak(c):
-    """(D, value) of the maximum of sum c_m s^m with s in (0.3, 1.3), by the roots of the derivative polynomial; None if there is none."""
+def peak(c, first=False):
+    """(D, value) of the maximum of sum c_m s^m with s in (0.3, 1.3), by the roots of the derivative polynomial; None if there is none.
+    first: the local maximum of smallest s instead of the highest one (the redesign, whose window ends at s = 0.55)."""
     n = len(c) - 1
     d = [m * c[m] for m in range(n, 0, -1)]
     roots = mp.polyroots(d, maxsteps=500, extraprec=200)
@@ -470,12 +471,17 @@ def peak(c):
             d2 = sum(m * (m - 1) * c[m] * s ** (m - 2) for m in range(2, n + 1))
             if d2 < 0:
                 v = sum(c[m] * s ** m for m in range(n + 1))
-                if best is None or v > best[1]:
-                    best = (3 + s ** 2, v)
+                if best is None or (s < best[2] if first else v > best[1]):
+                    best = (3 + s ** 2, v, s)
     return None if best is None else (float(best[0]), float(best[1]))
 
 
-def dip_choices(rows, ycol=None, mutate="none"):
+def heldout(c, hold):
+    """fit minus value at the held-out rows (D, y, ...): the extrapolation residuals."""
+    return [float(sum(c[m] * mp.sqrt(mp.mpf(r[0]) - 3) ** m for m in range(len(c))) - r[1]) for r in hold]
+
+
+def dip_choices(rows, ycol=None, mutate="none", first=False, hold=None):
     out = []
     for nc in (-1, 0, 1):
         for fl in FLOORS:
@@ -484,21 +490,37 @@ def dip_choices(rows, ycol=None, mutate="none"):
                     r = dip_series(rows, nc, fl, v, drop, mutate)
                     if r is None:
                         continue
-                    pk = peak(r["c"])
-                    out.append(dict(n=r["n"], dn=nc, floor=fl, v3028=v, drop6=drop, c0=float(r["c"][0]), peak=pk, loo=r["loo"]))
+                    pk = peak(r["c"], first)
+                    rec = dict(n=r["n"], dn=nc, floor=fl, v3028=v, drop6=drop, c0=float(r["c"][0]), c1=float(r["c"][1]), peak=pk, loo=r["loo"])
+                    if hold:
+                        rec["ho"] = heldout(r["c"], hold)
+                    out.append(rec)
     return out
 
 
-def dip_plant_rows(rows, seed, mutate):
+def dip_plant_rows(rows, seed, mutate, amp=1):
     sig = sigma_of(np.array([r[2] for r in rows]), 1e-16)
-    z = np.random.default_rng([seed, PLANT_ID["dip"], 0]).standard_normal(len(rows))
-    return [(r[0], dip_f(r[0]) + mp.mpf(float(s * zz)), r[2], r[3]) for r, s, zz in zip(rows, sig, z)]
+    z = np.random.default_rng([seed, PLANT_ID["dip"] if amp == 1 else PLANT_ID["dip10"], 0]).standard_normal(len(rows))
+    return [(r[0], dip_f(r[0], amp) + mp.mpf(float(s * zz)), r[2], r[3]) for r, s, zz in zip(rows, sig, z)]
 
 
-def dip_truth():
-    f = lambda x: mp.diff(lambda t: dip_f(3 + t ** 2), x)
-    s = mp.findroot(f, 0.9)
-    return float(dip_f(3)), float(3 + s ** 2), float(dip_f(3 + s ** 2))
+def dip_truth(amp=1, first=False):
+    """F(3), and the peak of F(3 + s^2) over s in (0.3, 1.3): the highest local maximum, or the first with `first`; by a scan and bisection in mp."""
+    g = lambda t: mp.diff(lambda u: dip_f(3 + u ** 2, amp), t)
+    grid = [mp.mpf(0.3) + mp.mpf(i) / 200 for i in range(201)]
+    gv = [g(t) for t in grid]
+    roots = []
+    for i in range(200):
+        if gv[i] > 0 >= gv[i + 1]:
+            a, b = grid[i], grid[i + 1]
+            for _ in range(80):
+                m = (a + b) / 2
+                a, b = (m, b) if g(m) > 0 else (a, m)
+            roots.append((a + b) / 2)
+    if not roots:
+        return float(dip_f(3, amp)), None, None
+    s = roots[0] if first else max(roots, key=lambda t: dip_f(3 + t ** 2, amp))
+    return float(dip_f(3, amp)), float(3 + s ** 2), float(dip_f(3 + s ** 2, amp))
 
 
 def dip_orders(rows):
@@ -748,10 +770,84 @@ def cmd_p0check(a):
         out[lab] = dict(rows=len(r), max_abs=float(np.abs(r).max()), max_over_sigma_floored=float(np.max(np.abs(r) / sig)),
                         max_over_err=float(np.max(np.abs(r) / np.maximum(err, 1e-30))), rms_over_sigma_floored=float(np.sqrt(np.mean((r / sig) ** 2))),
                         worst_D=float(Dall[int(np.argmax(np.abs(r) / sig))]))
+    r = np.array([float(p0_formula(D) - y) for D, y in zip(Dall, yreal)])
+    out["below_8"] = [dict(D=float(D), abs_r=float(abs(x)), err=float(e), r_over_err=float(abs(x) / e) if e > 0 else None) for D, x, e in zip(Dall, r, err) if D < 8]
     os.makedirs(a.out, exist_ok=True)
     json.dump(out, open(os.path.join(a.out, "p0_check.json"), "w"), indent=1)
     for k, v in out.items():
         print(k, {x: (round(y, 4) if isinstance(y, float) and y > 1e-3 else y) for x, y in v.items()})
+
+
+def cmd_dip2(a):
+    """the dip redesign (criteria section 15): the window D <= a.dmax, the first local maximum, the rows beyond the window held out."""
+    rows = dip_rows()
+    os.makedirs(a.out, exist_ok=True)
+    cut = lambda rr: [r for r in rr if r[0] <= a.dmax + 1e-9]
+    hold = lambda rr: [r for r in rr if r[0] > a.dmax + 1e-9]
+    fit, ho = cut(rows), hold(rows)
+    print(f"{len(fit)} rows in the window, D {fit[0][0]} to {fit[-1][0]}; {len(ho)} held out", flush=True)
+    res = dict(dmax=a.dmax, rows=[(r[0], float(r[1]), r[2], r[3]) for r in fit], held=[(r[0], float(r[1]), r[2], r[3]) for r in ho], plants={}, truth={})
+    for amp in a.amps:
+        res["truth"][str(amp)] = dict(zip(("c0", "peak_D", "peak_val"), dip_truth(amp, first=True)), c1=0.12)  # odd powers of s: only P1's 0.12 s
+        for mut in a.mutates:
+            lst = []
+            for seed in (11, 12, 13):
+                pr = dip_plant_rows(rows, seed, mut, amp)
+                lst.append(dict(seed=seed, choices=dip_choices(cut(pr), mutate=mut, first=True, hold=hold(pr))))
+            res["plants"][f"{mut}|{amp}"] = lst
+            print(f"dip2 plant amp {amp} mutate={mut} done", flush=True)
+        pr = dip_plant_rows(rows, 11, "none", amp)
+        res.setdefault("orders_plant11", {})[str(amp)] = dip_orders(cut(pr))
+    res["orders_real"] = dip_orders(fit)
+    if a.real:
+        res["real"] = dip_choices(fit, first=True, hold=ho)
+        if a.ecc:
+            sys.path.insert(0, HERE)
+            import lowD_formula as lf
+            X, Y = lf.table(os.path.join(a.ecc, "plots", "DeltaList.dat"))
+            m = X <= 4.0 + 1e-9
+            cD, _ = lf.fit("sqrt", X[m] - 3, Y[m], 8)
+            res["formula"] = dict(c0=float(cD[0]), c1=float(cD[1]), peak=peak([mp.mpf(float(x)) for x in cD]), coeffs=[float(x) for x in cD])
+    json.dump(res, open(os.path.join(a.out, "dip2.json"), "w"), indent=1, default=str)
+    print("wrote dip2.json")
+
+
+def cmd_dip2report(a):
+    r = json.load(open(os.path.join(a.out, "dip2.json")))
+    f = lambda xs: f"{min(xs):.6g} to {max(xs):.6g}"
+    L = [f"# Dip redesign (criteria section 15): window D {r['rows'][0][0]} to {r['dmax']} ({len(r['rows'])} rows), {len(r['held'])} rows held out", ""]
+    L += ["## Plants. Pass items, per seed: c0 and c1 truths inside the min-max of the 24 choices, and the LOO rms (sigma units) at most 2; peak columns are reported, not pass items", "",
+          "| run | seed | n | c0 truth | c0 range | in | c1 truth | c1 range | in | LOO rms range | at most 2 | peak D truth | peak D range | peak value truth | range | PASS |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+    ins = lambda v, xs: v is not None and bool(xs) and min(xs) <= v <= max(xs)
+    for key, pl in r["plants"].items():
+        mut, amp = key.split("|")
+        tr = r["truth"][amp]
+        for p in pl:
+            ch = p["choices"]
+            pk = [c["peak"] for c in ch if c["peak"]]
+            lo = [c["loo"] for c in ch]
+            i0, i1, il = ins(tr["c0"], [c["c0"] for c in ch]), ins(tr["c1"], [c["c1"] for c in ch]), med(lo) <= 2
+            L.append(f"| {mut} | {p['seed']} | {sorted({c['n'] for c in ch})} | {tr['c0']:.6g} | {f([c['c0'] for c in ch])} | {i0} | {tr['c1']:.6g} | {f([c['c1'] for c in ch])} | {i1} | "
+                     f"{f(lo)} | {il} | {tr['peak_D']:.6g} | {f([x[0] for x in pk]) if pk else 'no peak'} | {tr['peak_val']:.7g} | {f([x[1] for x in pk]) if pk else 'no peak'} | {i0 and i1 and il} |")
+    L += ["", "## Held-out rows: fit minus Delta, over the choices of the unmutated plants (seed 11) and of the real rows", "",
+          "| D | plant 1x residual range | plant 10x residual range | real residual range |", "|---|---|---|---|"]  # 10x only if run
+    plan = {a_: [c for c in r["plants"][f"none|{a_}"][0]["choices"]] for a_ in ("1", "10") if f"none|{a_}" in r["plants"]}
+    for i, h in enumerate(r["held"]):
+        cells = [f(c_["ho"][i] for c_ in plan[a_]) if a_ in plan else "-" for a_ in ("1", "10")]
+        cells.append(f([c_["ho"][i] for c_ in r["real"]]) if "real" in r else "-")
+        L.append(f"| {h[0]} | " + " | ".join(cells) + " |")
+    if "real" in r:
+        ch = r["real"]
+        pk = [c["peak"] for c in ch if c["peak"]]
+        L += ["", "## Real rows", "", f"- n chosen {sorted({c['n'] for c in ch})}; c0 {f([c['c0'] for c in ch])}; c1 {f([c['c1'] for c in ch])}; peak D {f([x[0] for x in pk]) if pk else 'none'}; "
+              f"peak value {f([x[1] for x in pk]) if pk else 'none'} ({len(pk)} of {len(ch)} choices have a peak)"]
+        if "formula" in r:
+            L.append(f"- Ecker's table, degree 8 in sqrt(D - 3), D <= 4: c0 {r['formula']['c0']:.6g}, c1 {r['formula']['c1']:.6g}, peak D {r['formula']['peak'][0]:.6g}, value {r['formula']['peak'][1]:.7g}")
+    L += ["", "## LOO against n (sigma units, absolute), unmutated plant seed 11 and real", "", "| n | cond | real LOO sigma | real LOO abs | hmax |", "|---|---|---|---|---|"]
+    for o in r["orders_real"]:
+        L.append(f"| {o['n']} | {o['cond']:.1e} | {o['loo_sigma']:.3g} | {o['loo_abs'] if o['loo_abs'] is None else format(o['loo_abs'], '.3g')} | {o['hmax']:.6g} |")
+    open(os.path.join(a.out, "dip2_summary.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
 
 
 def cmd_realreport(a):
@@ -885,7 +981,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport", "dipreport", "p0check"])
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport", "dipreport", "p0check", "dip2", "dip2report"])
     ap.add_argument("--out")
     ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
     ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
@@ -894,6 +990,8 @@ def main():
     ap.add_argument("--mutate", default="none", choices=["none", "noweights", "scramble", "noloo", "nohilo", "nofloor"])
     ap.add_argument("--mutates", nargs="+", default=["none", "noweights", "scramble"])
     ap.add_argument("--real", action="store_true")
+    ap.add_argument("--dmax", type=float, default=3.3)
+    ap.add_argument("--amps", nargs="+", type=int, default=[1])
     ap.add_argument("--ecc")
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args()
@@ -901,7 +999,7 @@ def main():
         sys.exit(selftest())
     if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
         sys.exit("--out must be inside the raw-data clone " + RAW)
-    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport, "dipreport": cmd_dipreport, "p0check": cmd_p0check}[a.cmd](a)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport, "dipreport": cmd_dipreport, "p0check": cmd_p0check, "dip2": cmd_dip2, "dip2report": cmd_dip2report}[a.cmd](a)
 
 
 if __name__ == "__main__":
