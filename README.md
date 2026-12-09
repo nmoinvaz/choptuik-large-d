@@ -401,7 +401,8 @@ The double-double maximum's spread over the fits is 10⁻⁶ in D and 6×10⁻�
 It agrees with Ecker, Ecker, Grumiller & Jechtl 2026 ([below](#relation-to-published-work)). The f64 value is 2×10⁻⁶
 high, the size of those points' bias there. The converged values below D = 4 are in [notes/LOW_D.md](notes/LOW_D.md).
 The continuation below D = 3.4 is in [notes/LOW_D.md](notes/LOW_D.md), section 11, with its runs, node changes and
-resolution steps and the figures hp/lowD.svg, hp/lowD_errors.svg and hp/lowD_sqrt.svg.
+resolution steps and the figures hp/lowD.svg, hp/lowD_errors.svg and hp/lowD_sqrt.svg. The figures' scripts and the
+numbers they print are listed in [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md).
 
 ![Below D = 4: every double-double value of Delta and gamma so far against the sqrt(D - 3) formula, and how much Delta moves when the tau resolution is raised](hp/lowD_values.svg)
 
@@ -411,14 +412,19 @@ resolution steps and the figures hp/lowD.svg, hp/lowD_errors.svg and hp/lowD_sqr
   ([Values](#values)), with source `lowD-M<M>` and, as its error, the change from the next lower τ resolution M.
   `hp/export_lowD.py` collects every converged double-double record below D = 8.25, one per D and M with γ where
   computed, and `hp/plot_lowD_values.py` draws them. Rerun `hp/export_lowD.py`, `hp/export_dd.py` and
-  `hp/export_delta_all.py` as runs land.
-- **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸ (or M = 80
-  alone at D ≥ 3.7, where M 80 → 96 is 1.2×10⁻⁹), hollow where they do not yet.
-- **Every point,** resolved or not, lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
-  D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶.
+  `hp/export_delta_all.py` as runs land. The tilted-chart rows (#1153, D = 3.02–3.043) are in
+  [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv), built by `hp/export_tilted_lowD.py` from the
+  raw-data repository. They are not in `delta_all.csv`.
+- **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
+  they do not yet. All 42 points of the double-double table are filled. Of the 17 points of the tilted march, at
+  D = 3.02–3.043, three are: D = 3.028, 3.0425 and 3.043.
+- **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
+  D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
+  2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.
 - **Middle panel:** γ, from the exact growth-mode matrix at the largest M.
 - **Right panel:** how much Δ moves when M is raised. The step from M = 80 to 96 grows a hundredfold from D = 3.7 to
-  3.4, while M = 96 → 128 stays at 1–2×10⁻⁹ down to D = 3.4.
+  3.4, while M = 96 → 128 stays at 1–2×10⁻⁹ down to D = 3.4. The tilted march's step from M = 320 to 384 is
+  1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024.
 
 **A formula for 3 < D ≤ 4** (`hp/lowD_formula.py`). It is fitted to Ecker, Ecker, Grumiller & Jechtl's published values
 for 3.046 ≤ D ≤ 4, which are not included here. They are read from a shallow clone of their repository beside the
@@ -455,21 +461,22 @@ finite Δ(3). Where they part:
 | 3.02 | 2.20 | 2.16 | 1.88 |
 | 3.005 | 1.96 | 1.75 | 1.24 |
 
-A converged point at 3.02 separates them at the 2% level. Bland's thesis (2007) has one evolution below the
-sonic closing: at D = 3.02, Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below the analytic
-continuation of our Δ(D), 2.2033, and above the closing his values agree with ours within 1.7 of his error bars
+We now have a point at 3.02: Δ = 2.2033 (M = 320, not yet resolved). It lies 0.046 (2.1%) above their power law
+and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution below the sonic closing: at D = 3.02,
+Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below our Δ(3.02), 5.0 of his error bars, and
+above the closing his values agree with ours within 1.7 of his error bars
 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
 
-![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.145 at 3.044, while a power law would hold it constant](hp/lowD_logslope.svg)
+![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021, while a power law would hold it constant](hp/lowD_logslope.svg)
 
 **The local exponent already separates them** (`hp/plot_lowD_logslope.py`, its table from `hp/lowD_logslope.py`). A
 power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α for every D. Ours is not constant:
 
-- it rises to 0.163 near D = 3.1 and falls to 0.145 at D = 3.044, already below the 0.15 that Ecker et al. read as a
-  lower bound;
-- the √(D − 3) formula follows it to 8×10⁻⁴ and sends it to 0, as about 0.71 √(D − 3);
-- a power-law limit of 0.15 or more needs it to turn back up below D = 3.044. The leg's next points test that: the
-  formula predicts 0.1441 at D = 3.0425 and 0.1418 at 3.04.
+- it rises to 0.163 near D = 3.1 and falls to 0.113 at D = 3.021. It lies below the 0.15 that Ecker et al. read as a
+  lower bound at every point from D = 3.049 down;
+- the √(D − 3) formula follows it to 1.5×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
+- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.02, and the
+  measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
 
 ### Values
 
@@ -2105,8 +2112,8 @@ near-null band in the Jacobian and an unexplained drift of the gauge mode's root
   (held-out predictions, a planted-truth test, a transseries term excluded over a range) but do not prove it
   ([Is the period analytic in 1/D?](#is-the-period-analytic-in-1d), [notes/DINF_FITS.md](notes/DINF_FITS.md)).
 - **The limit D → 3.** Our polynomial in √(D − 3) keeps Δ(3) finite, between 1.72 and 1.80 over the fit degrees. Ecker
-  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The computed family ends at its sonic closing,
-  D ≈ 3.0431, and its lowest converged point is 3.04315 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the limit graph).
+  et al. read a power law Δ → 0. The readings separate below D ≈ 3.04. The double-double family ends at its sonic closing,
+  D ≈ 3.0431, and the tilted-chart march (#1153) continues past it to D = 3.02 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md); [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3), the limit graph).
 - **The proof status.** The selection rule is a conjecture with hypotheses H1–H2 and gaps (a)–(c). The one-harmonic
   theorem B(1) is certified assuming Braaksma's theorem, with a threshold far beyond any computed D (below), so it does
   not yet identify the computed branch ([PROOF.md](PROOF.md), [notes/PROOF_QUEUE.md](notes/PROOF_QUEUE.md)).

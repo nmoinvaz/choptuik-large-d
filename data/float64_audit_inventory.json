@@ -396,22 +396,22 @@
   "closure": 3
  },
  {
-  "check": "lowD_logslope",
+  "check": "lowD_tilted",
   "confidence": "strong",
-  "line": 731,
-  "items": 7,
+  "line": 874,
+  "items": 39,
   "kind": "C",
-  "producers": "hp/lowD_logslope.py;hp/plot_lowD_values.py",
-  "imports": "hp/lowD_logslope.py;hp/plot_lowD_values.py",
-  "command": "the check calls lowD_logslope.table(3.3) on hp/data/delta_dd_lowD.csv",
+  "producers": "hp/lowD_tilted_report.py",
+  "imports": "hp/lowD_tilted_report.py;hp/lowD_logslope.py;hp/plot_lowD_values.py",
+  "command": "the check calls lowD_tilted_report.numbers() on hp/data/delta_dd_lowD.csv and hp/data/delta_tilted_lowD.csv",
   "inputs": "repo",
   "cost": "",
   "found_by": "docstring",
   "producer_found": "yes",
-  "reads": "",
-  "census": "{\"blas\": 2, \"flint_mp\": 5, \"interp\": 2, \"math\": 8, \"optimize\": 7, \"poly_eval\": 14, \"reduce\": 8, \"solve_lu\": 9, \"special\": 3, \"ufunc_np\": 21}",
-  "note": "",
-  "closure": 10
+  "reads": "hp/data/delta_dd_lowD.csv;hp/data/delta_tilted_lowD.csv",
+  "census": "",
+  "note": "added 2026-12-09 (#1234) in place of lowD_logslope, after the audit runs",
+  "closure": ""
  },
  {
   "check": "lowD_formula_bound",

@@ -871,43 +871,25 @@ def lowD_37_steps():
 
 
 @check
-def lowD_logslope():
-    """README "The local exponent already separates them": the local exponent (D - 3) Delta'/Delta of the low-D points
-    and of the sqrt(D - 3) formula (hp/lowD_logslope.py)"""
-    sys.path.insert(0, os.path.join(ROOT, "hp"))
-    import lowD_logslope as LS
-    import plot_lowD_values as P
-    rows = LS.table(3.3, tilted=False)               # the double-double table alone, as the README's text was written
-    peak = max(rows, key=lambda r: r[1])
-    low = min(rows, key=lambda r: r[0])
-    txt = [("README.md", "it rises to 0.163 near D = 3.1 and falls to 0.145 at D = 3.044"),
-           ("README.md", "the √(D − 3) formula follows it to 8×10⁻⁴ and sends it to 0, as about 0.71 √(D − 3)"),
-           ("README.md", "the\n  formula predicts 0.1441 at D = 3.0425 and 0.1418 at 3.04")]
-    return [("local exponent peak", peak[1], 0.163, 0.001, txt), ("D of the peak", peak[0], 3.1, 0.1, txt),
-            ("local exponent at the lowest point", low[1], 0.145, 0.001, txt),
-            ("largest |measured - formula|", max(abs(L - Lf) for _, L, Lf in rows), 8e-4, 1e-4, txt),
-            ("small-s slope c1 / (2 c0)", P.C_DELTA[1] / (2 * P.C_DELTA[0]), 0.71, 0.01, txt),
-            ("formula at 3.0425", LS.formula_L(3.0425), 0.1441, 1e-4, txt), ("formula at 3.04", LS.formula_L(3.04), 0.1418, 1e-4, txt)]
-
-
 def lowD_tilted(shift=0.0, tilted_L=True):
-    """not in CHECKS until its float64-audit rows exist (#1185; `python3 check_numbers.py --lowD-tilted [--selftest]` runs it alone).
-    The numbers of the low-D figures that the tilted march (#1153) and the M 384 changes moved, against the text
-    proposed in notes/LOWD_FIGURES.md for README lines 410-471 (hp/lowD_tilted_report.py; hp/data/delta_tilted_lowD.csv).
+    """README "All our values below D = 4" to "The local exponent already separates them": the numbers of the low-D figures
+    that the tilted march (#1153) and the M 384 changes moved (hp/lowD_tilted_report.py; hp/data/delta_tilted_lowD.csv), with
+    the series comparison of notes/LOWD_FIGURES.md. `python3 check_numbers.py --lowD-tilted [--selftest]` runs it alone.
     shift adds that to the stored Delta at D 3.02 and tilted_L=False draws the local exponent from the double-double table
     alone: --selftest reruns this check with each (MUTATIONS) and demands that it fail"""
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import lowD_tilted_report as R
     N = {k: v[0] for k, v in R.numbers(shift=shift, tilted_L=tilted_L).items()}
-    F = "notes/LOWD_FIGURES.md"
+    F = "README.md"
     t = lambda *s: [(F, x) for x in s]
     left = t("All 42 points of the double-double table are filled")
     gap = t("2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02")
     step = t("1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024")
     near = t("Δ = 2.2033 (M = 320, not yet resolved)", "0.046 (2.1%) above their power law", "0.32 (17%) above the exponent 0.3",
              "It lies 0.12 below our Δ(3.02), 5.0 of his error bars")
-    ser = t("gave 2.2033449 at D 3.02 and 2.3132683 at", "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")
-    ex = t("falls to 0.113 at D = 3.021", "it rises to 0.163 near D = 3.1", "bound from D = 3.049 down", "follows it to 1.5×10⁻³",
+    ser = [("notes/LOWD_FIGURES.md", x) for x in ("gave 2.2033449 at D 3.02 and 2.3132683 at",
+                                                  "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")]
+    ex = t("falls to 0.113 at D = 3.021", "it rises to 0.163 near D = 3.1", "lower bound at every point from D = 3.049 down", "follows it to 1.5×10⁻³",
            "measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412")
     res = t("three are: D = 3.028, 3.0425 and 3.043")
     return [("double-double points", N["double-double D values, D <= 4"], 42, 1, left),
@@ -4478,7 +4460,7 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("ladder_fit_band", "the first check's fit moved by 1e-18", lambda: ladder_fit_band(shift=1)),
              ("formula_refit_dd", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit_dd(shift=1e-6)),
              ("float64_audit_fresh", "the first row's anchor renamed to a function that is not there", lambda: float64_audit_fresh(rename="check_numbers.py:gone")),
-             ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1))]
+             ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1))] + MUTATIONS_TILTED
 
 
 @check
