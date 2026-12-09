@@ -27,6 +27,7 @@ pub mod lane;
 #[cfg(feature = "memprof")]
 pub mod memprof;
 pub mod model;
+pub mod model_c;
 pub mod plan_auto;
 pub mod series_split;
 pub mod team;
