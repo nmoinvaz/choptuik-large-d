@@ -105,6 +105,7 @@
 <g><polygon points="476.0,263.3 482.5,269.8 476.0,276.3 469.5,269.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425: M 320 → 384, tilted, 1.16e-10</title></g>
 <g><polygon points="481.1,264.9 487.6,271.4 481.1,277.9 474.6,271.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043: M 320 → 384, tilted, 1.04e-10</title></g>
 <g><polygon points="486.6,336.5 493.1,348.5 480.1,348.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04355: M 384 → 512, 8.14e-13</title></g>
+<g><polygon points="488.7,337.3 495.2,349.3 482.2,349.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04375: M 384 → 512, 7.73e-13</title></g>
 <g><polygon points="495.0,339.6 501.5,351.6 488.5,351.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04438: M 384 → 512, 6.6e-13</title></g>
 <g><polygon points="526.7,350.3 533.2,362.3 520.2,362.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0475: M 384 → 512, 3.21e-13</title></g>
 <g><polygon points="552.0,358.0 558.5,370.0 545.5,370.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05: M 384 → 512, 1.9e-13</title></g>

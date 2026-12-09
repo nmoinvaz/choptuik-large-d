@@ -33,9 +33,9 @@
 <g opacity="0.35"><line x1="1050.0" y1="134.0" x2="1050.0" y2="190.0" stroke="#52514e" stroke-width="2"/><polygon points="1050.0,196.0 1046.0,187.0 1054.0,187.0" fill="#52514e"/><text x="1050.0" y="158.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 1050.0 165.0)">better</text></g>
 <g><circle cx="121.1" cy="194.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315, M = 384: Δ changed by 1.0e-10</title></g>
 <g><circle cx="121.3" cy="194.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335, M = 384: Δ changed by 9.6e-11</title></g>
-<g><circle cx="121.5" cy="194.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355, M = 384: Δ changed by 9.2e-11</title></g>
-<g><circle cx="121.7" cy="195.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375, M = 384: Δ changed by 8.8e-11</title></g>
-<g><circle cx="122.2" cy="196.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04438, M = 384: Δ changed by 7.7e-11</title></g>
+<g><circle cx="121.5" cy="231.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355, M = 512: Δ changed by 8.1e-13</title></g>
+<g><circle cx="121.7" cy="232.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375, M = 512: Δ changed by 7.7e-13</title></g>
+<g><circle cx="122.2" cy="233.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04438, M = 512: Δ changed by 6.6e-13</title></g>
 <g><circle cx="122.8" cy="197.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045, M = 384: Δ changed by 6.7e-11</title></g>
 <g><circle cx="125.2" cy="238.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475, M = 512: Δ changed by 3.2e-13</title></g>
 <g><circle cx="127.6" cy="243.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05, M = 512: Δ changed by 1.9e-13</title></g>
@@ -114,7 +114,7 @@
 <line x1="3761.9" y1="391.7" x2="3743.0" y2="372.8" stroke="#0b0b0b" stroke-width="1"/>
 <text x="3739.0" y="376.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 6.875, M = 80: 4e-22</text>
 <text x="16.0" y="556.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">runs on the local i7-1185G7 and in the cloud</text>
-<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d 5996de2a1</text>
+<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d 97851f7b2</text>
 <text x="16.0" y="526.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="526.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D = 3.022: not resolved at M = 384, the change is above 1e-8 · D = 3.024: not resolved at M = 384, the change is above 1e-8</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1064" y="556" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>

@@ -7,7 +7,7 @@ choptuik-large-d-raw, default ../../choptuik-large-d-raw), one result JSON per s
 as a 50-digit string) and its jsonl for the size of Newton's last shift:
   chart pilot     I1153-dh610/pilot (M 320; M 320 and 384 at D 3.0425 and 3.043) and I1153-macm3/m384 (M 384 at D 3.032-3.038)
   chart re-noded  I1153-dh610/renode (D 3.031), I1153-dh610/march (D 3.028-3.020, M 320), I1153-dh610/m319 (D 3.019,
-                  M 320), I1153-macm3/rn and I1153-dh610/rn384 (M 384)
+                  M 320), I1153-dh610/m318b (D 3.018, M 320), I1153-macm3/rn and I1153-dh610/rn384 (M 384)
 A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
 1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
 (D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second
@@ -39,7 +39,7 @@ from export_lowD import RESOLVED  # noqa: E402
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 FOLDERS = (("I1153-dh610/pilot", "pilot"), ("I1153-macm3/m384", "pilot"), ("I1153-dh610/renode", "re-noded"),
            ("I1153-dh610/march", "re-noded"), ("I1153-macm3/rn", "re-noded"), ("I1153-dh610/rn384", "re-noded"),
-           ("I1153-dh610/m319", "re-noded"))
+           ("I1153-dh610/m319", "re-noded"), ("I1153-dh610/m318b", "re-noded"))
 D_TOP = 3.04315           # the dd table's lowest D
 FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate
 NEWTON_MAX = 1e-13        # a feeder's shift of Delta: 1e-3 of the smallest M change measured (1.0e-10 at D 3.04315)
