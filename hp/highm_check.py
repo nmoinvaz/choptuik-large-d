@@ -10,7 +10,7 @@ storage of the mixed-precision Newton system (notes/HIGH_M.md).
     cd hp && python3 highm_check.py block [--Ms=16,48,80,128] [--variants=f64x4,f64x1,dd4] [--mutate=pivot|link] [--expect_fail] [--json=F]
     cd hp && python3 highm_check.py controls
     cd hp && python3 highm_check.py converge [--M=80] [--json=F]
-    cd hp && python3 highm_check.py lift --M=160 [--start=STATE.npz] [--nodes=x0,x1,...] [--plan=start|source] [--tol1=1e-14] [--no_replan] [--tol=1e-28] [--accept=1e-25] [--floor_ratio=0.1] [--out=F.jsonl] [--tag=highm]
+    cd hp && python3 highm_check.py lift --M=160 [--start=STATE.npz] [--nodes=x0,x1,...] [--plan=start|source] [--tol1=1e-14] [--no_replan] [--tol=1e-28] [--accept=1e-25] [--floor_ratio=0.1] [--kc=N] [--ks=N] [--out=F.jsonl] [--tag=highm]
     cd hp && python3 highm_check.py profile --M=256 [--start=STATE.npz] [--reps=2] [--out=F.jsonl] [--plan_tol=1e-30]
         [--hmax=0.05] [--no_dtau_split] [--steps_per_seg=n]
     cd hp && python3 highm_check.py scaled --save=F.json [--Ms=192,256]     (with a build before the scaled series)
@@ -57,6 +57,7 @@ lift: a converged state (--start, default hp/data/lowD_states/lowDv_D3.7000_M80.
   The final pass also stops at its residual floor: once |F| is below --accept (1e-25, the export's bar) and a step cuts
   it by less than 1/--floor_ratio (10x), the solve ends converged (lowD_dd.floor_stop). --floor_ratio=0 turns that off,
   and a --tol below the floor then runs every one of --it_max Newton calls (14), the control.
+  --kc, --ks: the centre and horizon series orders of the lifted solves (default the start's; a re-node uses the start's).
   --nodes: re-node the start at its own M first (driver.renode with Taylor steps of 0.001; the default 0.004 blows up
   toward a node at 0.9 at M = 160). Both passes run through lowD_dd.solve_point (records in <out>_points.jsonl; states
   hp/data/lowD_states/<tag>_p1_D<D>_M<M>.npz and <tag>_D<D>_M<M>.npz with their plans; every accepted Newton step
@@ -594,6 +595,7 @@ def lift(opts):
             zh, zl = np.asarray(zh), np.asarray(zl)
             renoded = f"{nodes[0]}..{nodes[-1]} ({len(nodes)}) -> {new[0]}..{new[-1]} ({len(new)})"
             nodes = new
+    m = dict(m, **{k: int(opts[k]) for k in ("kc", "ks") if opts.get(k)})   # the lifted solves' series orders
     if os.path.exists(outp) and any(json.loads(ln).get("M") == M and json.loads(ln).get("tag", "highm") == tag
                                     for ln in open(outp) if ln.strip()):
         print(f"D {D} M {M}: already in {outp}")
