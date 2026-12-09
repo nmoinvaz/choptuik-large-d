@@ -1,0 +1,655 @@
+#!/usr/bin/env python3
+"""Taylor-disc radii of Delta(D) along the real axis, and a series in s = sqrt(D - 3) for the dip (#1233).
+
+Criteria, written and pushed before any fit: choptuik-large-d-raw, I1233-mm5/criteria.md (43a3f553b). Every fit is `la.lstsq` (double-double
+QR) on float64 matrices; the right-hand side is split into hi and lo parts (linear), so Delta's last bits survive.
+
+    python3 taylor_discs.py plants --out RAWDIR [--seeds 11 12 13] [--plants P1 P2a P2b P2_0 scan] [--centers ...] [--mutate M]
+    python3 taylor_discs.py real   --out RAWDIR
+    python3 taylor_discs.py dip    --out RAWDIR [--ecc DIR]
+    python3 taylor_discs.py report --out RAWDIR           pass rules on the plant records
+    python3 taylor_discs.py --selftest
+
+Domb and Sykes, Proc. R. Soc. A 240, 214 (1957): the ratio method (method A). Method B is a recurrence least squares for c_k ~ k^-g Re(C lambda^k)
+written here (Prony's idea); not claimed to be Hunter-Baker's or Mercer-Roberts's.
+"""
+import argparse
+import csv
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+
+import mpmath as mp
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "solver", "proof"))
+sys.path.insert(0, HERE)
+import dd_parts  # noqa: E402
+import la  # noqa: E402
+
+mp.mp.dps = 50
+CSV = os.path.join(HERE, "data", "delta_all.csv")
+RAW = os.path.expanduser("~/Source/choptuik-large-d-raw")
+DMAX = 67.767
+CENTERS = (4, 6, 8, 10, 14, 20, 28, 40)
+REQUIRED = (4, 6, 10, 20, 40)
+FRAC_A = (0.30, 0.45, 0.60)
+FRAC_B = (0.10, 0.20, 0.30)
+FLOORS = (1e-16, 1e-15)
+GS = (0.0, 0.5, 1.0, 1.5, 2.0, 2.5)
+K0S = {"A": (4, 6), "B": (4, 6, 8)}
+NB_MIN = 6         # B's choices that must survive: 36 choices, most of them out of range at a small window (dev seed 1)
+TAU = 0.08         # A's tolerance on R / (D_j - 3): P1's bias from the branch at -16 is at most 0.051 (dev seeds 1-3, centers 10-40)
+KAPPA_A = 0.0     # relative model error of the three-term ratio form, KAPPA_A r / k^3: 0 (a floor made the spread wild, plants dev seed 1)
+KAPPA_B = 1.0     # relative model error of the recurrence, KAPPA_B |e| / k^2
+PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5}
+PAIRS = {"P2a": mp.mpc(5, 2), "P2b": mp.mpc(20, 8)}
+SCALES = (1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-12)            # the scan; the plants P2a, P2b use 1e-10
+DIP_A, DIP_TAU = mp.mpf("0.673"), mp.mpf("0.3")
+
+
+# ---------------------------------------------------------------- data
+def load_real():
+    """(D float, Delta mpf, err float) of the dd rows of delta_all.csv that the criteria admit, sorted by D."""
+    rows = {}
+    for r in csv.DictReader(open(CSV)):
+        if r["kind"] != "dd" or r["err_kind"] not in ("check", "dM", "check envelope"):
+            continue
+        D = float(r["D"])
+        if 3.04315 <= D <= DMAX:
+            assert D not in rows, f"two admitted rows at D {D}"
+            rows[D] = (D, dd_parts.total(r), float(r["err"]))
+    out = [rows[k] for k in sorted(rows)]
+    return (np.array([o[0] for o in out]), [o[1] for o in out], np.array([o[2] for o in out]))
+
+
+def sigma_of(err, floor):
+    return np.maximum(err, floor)
+
+
+# ---------------------------------------------------------------- plants (mp truth)
+def p1(D):
+    D = mp.mpf(D)
+    return mp.mpf("1.6") + mp.mpf("0.12") * mp.sqrt(D - 3) + mp.mpf("0.12") * (mp.sqrt(D + 16) - mp.sqrt(19))
+
+
+def pair_amp(D0, scale):
+    """e such that |g(10)| = scale."""
+    g10 = abs(mp.re(mp.sqrt(10 - D0) + mp.sqrt(10 - mp.conj(D0))))
+    return mp.mpf(scale) / g10
+
+
+def pair_g(D, D0, e):
+    return e * mp.re(mp.sqrt(D - D0) + mp.sqrt(D - mp.conj(D0)))
+
+
+def dip_f(D):
+    x = mp.mpf(D) - 3
+    return p1(D) + DIP_A * x * mp.exp(-x / DIP_TAU)
+
+
+def plant_truth(name, D, scale=None, D0=None):
+    v = p1(D)
+    if name in PAIRS or name == "scan":
+        e = pair_amp(D0, scale)
+        v += pair_g(mp.mpf(D), D0, e)
+    return v
+
+
+def plant_rows(Dall, errall, name, seed, ci, scale=None, D0=None, pid=None):
+    """the real rows' D and floored sigma (1e-16), the truth + N(0, sigma) noise as mpf."""
+    rng = np.random.default_rng([seed, PLANT_ID.get(name, 10) if pid is None else pid, ci])
+    z = rng.standard_normal(len(Dall))
+    sig = sigma_of(errall, 1e-16)
+    return [plant_truth(name, D, scale, D0) + mp.mpf(float(s * zz)) for D, s, zz in zip(Dall, sig, z)]
+
+
+# ---------------------------------------------------------------- weighted local polynomial
+class Window:
+    """u (float64 abscissae), sig, y (mpf): the weighted system with hi/lo right-hand sides."""
+
+    def __init__(self, u, y, sig, mutate="none", nmax=26):
+        self.m = len(u)
+        w = np.ones(self.m) if mutate == "noweights" else 1.0 / sig
+        self.sig = sig
+        ref = float(sorted(y)[len(y) // 2])
+        self.ref = ref
+        b = [(yy - ref) * mp.mpf(float(ww)) for yy, ww in zip(y, w)]
+        self.hi = np.array([float(x) for x in b])
+        self.lo = np.zeros(self.m) if mutate == "nohilo" else np.array([float(x - mp.mpf(float(h))) for x, h in zip(b, self.hi)])
+        self.V = np.vander(u, nmax + 1, increasing=True) * w[:, None]
+        self.nmax = min(nmax, self.m - 4)
+
+    def fit(self, n):
+        A = self.V[:, : n + 1]
+        a = la.lstsq(A, self.hi, cov=True)
+        b = la.lstsq(A, self.lo, cov=False)
+        c = [mp.mpf(float(x)) + mp.mpf(float(y)) for x, y in zip(a.x, b.x)]
+        c[0] += mp.mpf(self.ref)
+        r = a.resid + b.resid
+        H = np.einsum("ij,jk,ik->i", A, a.cov, A)
+        with np.errstate(all="ignore"):
+            loo = r / (1.0 - H)
+        rms = float(np.sqrt(np.mean(loo ** 2))) if np.all(np.isfinite(loo)) and H.max() < 1 - 1e-9 else math.inf
+        s2 = max(1.0, float(np.sum(r ** 2)) / max(1, self.m - n - 1))
+        return dict(n=n, c=c, resid=r, H=H, loo=rms, var=np.diag(a.cov) * s2, cond=a.cond)
+
+    def order(self, mutate="none", nmin=3):
+        """the smallest n whose successor does not fall below 0.8 of its LOO rms (the criteria's rule); n_max under `noloo`."""
+        fits, prev = {}, None
+        for n in range(nmin, self.nmax + 1):
+            try:
+                f = self.fit(n)
+            except la.IllConditioned:
+                break
+            fits[n] = f
+            if mutate != "noloo" and prev is not None and f["loo"] > 0.8 * prev["loo"]:
+                return prev["n"], fits
+            prev = f
+        return (max(fits) if fits else None), fits
+
+
+# ---------------------------------------------------------------- ratio (A) and recurrence (B) fits
+def ratio_fit(c, var, k0, K, h, kappa=KAPPA_A):
+    ks = np.arange(k0, K + 1)
+    cf = np.array([float(x) for x in c])
+    r = cf[ks] / cf[ks - 1]
+    sr = np.abs(r) * np.sqrt(var[ks] / cf[ks] ** 2 + var[ks - 1] / cf[ks - 1] ** 2 + (kappa / ks ** 3.0) ** 2)
+    if len(ks) < 5 or not np.all(np.isfinite(sr)) or np.any(sr <= 0):
+        return None
+    X = np.stack([np.ones(len(ks)), 1.0 / ks, 1.0 / ks ** 2], 1) / sr[:, None]
+    try:
+        a = la.lstsq(X, r / sr, cov=False).x
+    except la.IllConditioned:
+        return None
+    if a[0] == 0:
+        return None
+    return dict(R=h / abs(a[0]), alpha=float(-a[1] / a[0] - 1), side=int(np.sign(a[0])))
+
+
+def prony_fit(c, var, k0, K, h, sj, kappa=KAPPA_B):
+    cf = np.array([float(x) for x in c])
+    ks = np.arange(k0 + 1, K)                 # equations k = k0+1 .. K-1
+    if len(ks) < 4:
+        return None
+    best = None
+    for g in GS:
+        e = cf * np.arange(len(cf)).clip(1) ** g
+        X = np.stack([e[ks], -e[ks - 1]], 1)
+        y = e[ks + 1]
+        try:
+            p, q = la.lstsq(X, y, cov=False).x
+            v = (ks + 1.0) ** (2 * g) * var[ks + 1] + p ** 2 * ks ** (2.0 * g) * var[ks] + q ** 2 * (ks - 1.0) ** (2 * g) * var[ks - 1]
+            sg = np.sqrt(v + (kappa * np.abs(e[ks + 1]) / ks ** 2.0) ** 2)
+            p, q = la.lstsq(X / sg[:, None], y / sg, cov=False).x
+            rr = float(np.sqrt(np.mean(((y - X @ [p, q]) / sg) ** 2)))
+        except la.IllConditioned:
+            continue
+        if best is None or rr < best[0]:
+            best = (rr, g, p, q)
+    if best is None:
+        return None
+    rr, g, p, q = best
+    roots = np.roots([1.0, -p, q])
+    lam = roots[np.argmax(np.abs(roots))]
+    if abs(lam) == 0:
+        return None
+    u0 = 1.0 / lam
+    s0 = sj + h * u0
+    D0 = 3 + s0 ** 2
+    if D0.imag < 0:
+        D0 = D0.conjugate()
+    return dict(R=h / abs(lam), alpha=g - 1.0, g=g, p=float(p), q=float(q), rr=rr, D0=[float(D0.real), float(D0.imag)], lam=[float(lam.real), float(lam.imag)])
+
+
+def analyze(method, Dj, Dall, yall, errall, mutate="none"):
+    """all fit choices (24) at one center for one method: list of dicts (valid or with 'why')."""
+    sj = math.sqrt(Dj - 3)
+    perm = None
+    out = []
+    for f in (FRAC_A if method == "A" else FRAC_B):
+        h = f * (Dj - 3) if method == "A" else f * sj
+        if method == "A":
+            m = np.abs(Dall - Dj) <= h * (1 + 1e-12)
+            u = np.array([float((mp.mpf(D) - Dj) / h) for D in Dall[m]])
+        else:
+            m = np.abs(np.sqrt(Dall - 3) - sj) <= h * (1 + 1e-12)
+            u = np.array([float((mp.sqrt(mp.mpf(D) - 3) - mp.sqrt(mp.mpf(Dj) - 3)) / h) for D in Dall[m]])
+        idx = np.where(m)[0]
+        if idx.size and Dall[idx].max() > DMAX:
+            continue
+        for fl in FLOORS:
+            base = dict(f=f, floor=fl, h=h, N=int(m.sum()))
+            if m.sum() < 12:
+                out.append(dict(base, why="rows"))
+                continue
+            win = Window(u, [yall[i] for i in idx], sigma_of(errall[idx], fl), mutate)
+            n, fits = win.order(mutate)
+            if n is None or n < 8:
+                out.append(dict(base, why=f"n={n}"))
+                continue
+            ft = fits[n]
+            c = list(ft["c"])
+            if mutate == "scramble":
+                if perm is None:
+                    perm = np.random.default_rng(0).permutation(n + 1)
+                c = [c[i] for i in np.random.default_rng(0).permutation(n + 1)]
+            base.update(n=n, loo=ft["loo"])
+            for k0 in K0S[method]:
+                for K in (n - 1, n - 3):
+                    kap = 0.0 if mutate == "nofloor" else 1.0
+                    if method == "A":
+                        r = ratio_fit(c, ft["var"], k0, K, h, KAPPA_A * kap)
+                    else:
+                        r = prony_fit(c, ft["var"], k0, K, h, sj, KAPPA_B * kap)
+                    out.append(dict(base, k0=k0, K=K, **(r if r else dict(why="fit"))))
+    return out
+
+
+# ---------------------------------------------------------------- verdicts, circles
+def med(xs):
+    return float(np.median(xs))
+
+
+def a_summary(choices, Dj):
+    v = [c for c in choices if "R" in c]
+    s = dict(n_valid=len(v))
+    if len(v) < 12:
+        s["verdict"] = "undetermined"
+        return s
+    x = np.array([c["R"] / (Dj - 3) for c in v])
+    al = np.array([c["alpha"] for c in v])
+    s.update(R_med=med(x) * (Dj - 3), ratio_med=med(x), ratio_min=float(x.min()), ratio_max=float(x.max()), alpha_med=med(al),
+             side_neg=float(np.mean([c["side"] < 0 for c in v])), n_med=med([c["n"] for c in v]))
+    if abs(med(x) - 1) <= TAU and np.all(np.abs(x - 1) <= 2 * TAU):
+        s["verdict"] = "consistent"
+    elif med(x) < 1 - TAU and np.mean(x < 1 - TAU) >= 2 / 3:
+        s["verdict"] = "smaller"
+    else:
+        s["verdict"] = "undetermined"
+    return s
+
+
+def b_summary(choices):
+    v = [c for c in choices if "D0" in c]
+    s = dict(n_valid=len(v))
+    if len(v) < NB_MIN:
+        s["verdict"] = "undetermined"
+        return s
+    d = np.array([complex(*c["D0"]) for c in v])
+    s.update(D0=[med(d.real), med(d.imag)], D0_re_range=[float(d.real.min()), float(d.real.max())], D0_im_range=[float(d.imag.min()), float(d.imag.max())],
+             alpha_med=med([c["alpha"] for c in v]), n_med=med([c["n"] for c in v]), verdict="located")
+    return s
+
+
+def circles(Dj, R):
+    """the pair x0 +- i y0 whose circles of radius R around the centers Dj are least-squares tangent (R^2 - D^2 = -2 x0 D + x0^2 + y0^2)."""
+    Dj, R = np.asarray(Dj, float), np.asarray(R, float)
+    X = np.stack([-2 * Dj, np.ones(len(Dj))], 1)
+    sol = la.lstsq(X, R ** 2 - Dj ** 2, cov=False)
+    x0, c = sol.x
+    y2 = c - x0 ** 2
+    return (float(x0), float(math.sqrt(y2)) if y2 > 0 else float("nan")), float(np.abs(sol.resid).max())
+
+
+def b_claim(d0s, near=-16.0, rad=3.8, tol=0.10, need=3):
+    """the largest cluster of at least `need` centers whose D0 agree within tol of their median and lie farther than rad from `near`."""
+    best = None
+    z = [complex(*d) for d in d0s if d is not None]
+    for p in z:
+        S = [q for q in z if abs(q - p) <= tol * abs(p)]
+        if len(S) >= need:
+            m = complex(med([q.real for q in S]), med([q.imag for q in S]))
+            if abs(m - near) > rad and (best is None or len(S) > best[0]):
+                best = (len(S), m)
+    return None if best is None else [best[1].real, best[1].imag, best[0]]
+
+
+# ---------------------------------------------------------------- plants, real run
+def run_centers(label, y_of_ci, Dall, errall, centers, methods, out_path, mutate, extra):
+    done = set()
+    if os.path.exists(out_path):
+        for line in open(out_path):
+            r = json.loads(line)
+            done.add((r["label"], r["center"], r["method"]))
+    with open(out_path, "a") as fo:
+        for ci, Dj in enumerate(centers):
+            for meth in methods:
+                if (label, Dj, meth) in done:
+                    continue
+                t0 = time.time()
+                ch = analyze(meth, Dj, Dall, y_of_ci(ci), errall, mutate)
+                s = a_summary(ch, Dj) if meth == "A" else b_summary(ch)
+                rec = dict(label=label, center=Dj, method=meth, mutate=mutate, summary=s, choices=ch, seconds=round(time.time() - t0, 1), **extra)
+                fo.write(json.dumps(rec) + "\n")
+                fo.flush()
+                print(f"{label} D_j {Dj} {meth}: {s.get('verdict')} {({k: (round(v, 4) if isinstance(v, float) else v) for k, v in s.items() if k not in ('verdict',)})} "
+                      f"{rec['seconds']}s", flush=True)
+
+
+def cmd_plants(a):
+    Dall, yreal, err = load_real()
+    centers = [int(c) for c in a.centers] if a.centers else list(CENTERS)
+    os.makedirs(a.out, exist_ok=True)
+    path = os.path.join(a.out, f"plants_{a.mutate}.jsonl")
+    for pl in a.plants:
+        for seed in a.seeds:
+            if pl == "scan":
+                if seed != a.seeds[0]:
+                    continue
+                for loc in ("P2a", "P2b"):
+                    for sc in SCALES:
+                        run_centers(f"scan_{loc}_{sc:g}_s{seed}", lambda ci, l=loc, s=seed, c=sc: plant_rows(Dall, err, "scan", s, ci, c, PAIRS[l], 20 + (loc == "P2b")),
+                                    Dall, err, centers, a.methods, path, a.mutate, dict(plant="scan", seed=seed, loc=loc, scale=sc))
+                continue
+            if pl in PAIRS:
+                f = lambda ci, p=pl, s=seed: plant_rows(Dall, err, "scan", s, ci, 1e-10, PAIRS[p], PLANT_ID[p])
+            elif pl == "P2_0":
+                f = lambda ci, s=seed: plant_rows(Dall, err, "scan", s, ci, 0.0, mp.mpc(5, 2), PLANT_ID["P2_0"])
+            else:
+                f = lambda ci, s=seed: plant_rows(Dall, err, "P1", s, ci)
+            run_centers(f"{pl}_s{seed}", f, Dall, err, centers, a.methods, path, a.mutate, dict(plant=pl, seed=seed))
+
+
+def cmd_real(a):
+    Dall, yreal, err = load_real()
+    centers = [int(c) for c in a.centers] if a.centers else list(CENTERS)
+    os.makedirs(a.out, exist_ok=True)
+    run_centers("real", lambda ci: yreal, Dall, err, centers, a.methods, os.path.join(a.out, f"real_{a.mutate}.jsonl"), a.mutate, dict(plant="real", seed=0))
+
+
+# ---------------------------------------------------------------- dip
+def raw_show(path):
+    return subprocess.run(["git", "-C", RAW, "show", f"origin/main:{path}"], capture_output=True, text=True, check=True).stdout
+
+
+def dip_rows():
+    """(D, y mpf, sigma, tag) for the dip: five rows below 3.031 and the csv's dd rows to 4.5. D 3.028 at M 384 and at M 320 (tag)."""
+    rows = []
+    t = list(csv.DictReader(raw_show("I1153-dh610/march/delta_tilted.csv").splitlines()))
+    for D in (3.02, 3.022, 3.024, 3.026, 3.028):
+        for r in t:
+            if abs(float(r["D"]) - D) < 1e-9 and r["converged"] == "True" and r["kind"] == "solve":
+                if D == 3.028:
+                    rows.append((D, mp.mpf(r["Delta"]), float(r["sigma"]), "M320"))
+                else:
+                    rows.append((D, mp.mpf(r["Delta"]), float(r["sigma"]), "tilt"))
+                break
+        else:
+            raise SystemExit(f"no converged solve row at D {D}")
+    last = [json.loads(x) for x in raw_show("I1153-macm3/rn/rn384_D3.0280_M384.jsonl").splitlines() if x.strip()][-1]
+    y384 = mp.mpf(last["Delta"]) + mp.mpf(last["Delta_lo"])
+    y320 = [r for r in rows if r[0] == 3.028][0][1]
+    rows.append((3.028, y384, float(abs(y384 - y320)), "M384"))
+    for r in csv.DictReader(open(CSV)):
+        if r["kind"] == "dd" and r["err_kind"] in ("check", "dM") and 3.04315 <= float(r["D"]) <= 4.5:
+            D = float(r["D"])
+            rows.append((D, dd_parts.total(r), float(r["err"]), "m384" if D <= 3.045 else "csv"))
+    return sorted(rows, key=lambda r: (r[0], r[3]))
+
+
+def dip_series(rows, n_choice, floor, v3028, drop6, mutate="none", fixed_n=None):
+    rr = [r for r in rows if not (r[0] == 3.028 and r[3] != v3028) and not (drop6 and r[3] == "m384")]
+    D = np.array([r[0] for r in rr])
+    s = np.array([float(mp.sqrt(mp.mpf(d) - 3)) for d in D])
+    sig = sigma_of(np.array([r[2] for r in rr]), floor)
+    win = Window(s, [r[1] for r in rr], sig, mutate, nmax=20)
+    n, fits = win.order(mutate)
+    n = fixed_n if fixed_n is not None else n + n_choice
+    if n not in fits:
+        return None
+    c = fits[n]["c"]
+    if mutate == "scramble":
+        c = [c[i] for i in np.random.default_rng(0).permutation(n + 1)]
+    return dict(n=n, n_rule=fits and (n - n_choice if fixed_n is None else None), c=c, loo=fits[n]["loo"], loo_rows=(fits[n]["resid"] / (1 - fits[n]["H"])), sig=sig, D=D, N=len(rr), cond=fits[n]["cond"])
+
+
+def peak(c):
+    """(D, value) of the maximum of sum c_m s^m with s in (0.3, 1.3), by the roots of the derivative polynomial; None if there is none."""
+    n = len(c) - 1
+    d = [m * c[m] for m in range(n, 0, -1)]
+    roots = mp.polyroots(d, maxsteps=500, extraprec=200)
+    best = None
+    for z in roots:
+        if abs(mp.im(z)) < 1e-12 and 0.3 < mp.re(z) < 1.3:
+            s = mp.re(z)
+            d2 = sum(m * (m - 1) * c[m] * s ** (m - 2) for m in range(2, n + 1))
+            if d2 < 0:
+                v = sum(c[m] * s ** m for m in range(n + 1))
+                if best is None or v > best[1]:
+                    best = (3 + s ** 2, v)
+    return None if best is None else (float(best[0]), float(best[1]))
+
+
+def dip_choices(rows, ycol=None, mutate="none"):
+    out = []
+    for nc in (-1, 0, 1):
+        for fl in FLOORS:
+            for v in ("M384", "M320"):
+                for drop in (False, True):
+                    r = dip_series(rows, nc, fl, v, drop, mutate)
+                    if r is None:
+                        continue
+                    pk = peak(r["c"])
+                    out.append(dict(n=r["n"], dn=nc, floor=fl, v3028=v, drop6=drop, c0=float(r["c"][0]), peak=pk, loo=r["loo"]))
+    return out
+
+
+def dip_plant_rows(rows, seed, mutate):
+    sig = sigma_of(np.array([r[2] for r in rows]), 1e-16)
+    z = np.random.default_rng([seed, PLANT_ID["dip"], 0]).standard_normal(len(rows))
+    return [(r[0], dip_f(r[0]) + mp.mpf(float(s * zz)), r[2], r[3]) for r, s, zz in zip(rows, sig, z)]
+
+
+def dip_truth():
+    f = lambda x: mp.diff(lambda t: dip_f(3 + t ** 2), x)
+    s = mp.findroot(f, 0.9)
+    return float(dip_f(3)), float(3 + s ** 2), float(dip_f(3 + s ** 2))
+
+
+def cmd_dip(a):
+    rows = dip_rows()
+    os.makedirs(a.out, exist_ok=True)
+    print(f"{len(rows)} rows, D {rows[0][0]} to {rows[-1][0]}")
+    res = dict(rows=[(r[0], float(r[1]), r[2], r[3]) for r in rows])
+    t0 = time.time()
+    c3, pD, pV = dip_truth()
+    res["plant_truth"] = dict(c0=c3, peak_D=pD, peak_val=pV)
+    for mut in a.mutates:
+        plants = []
+        for seed in (11, 12, 13):
+            ch = dip_choices(dip_plant_rows(rows, seed, mut), mutate=mut)
+            plants.append(dict(seed=seed, choices=ch))
+        res.setdefault("plants", {})[mut] = plants
+        print(f"dip plants mutate={mut}: {time.time() - t0:.0f}s", flush=True)
+    if a.real:
+        res["real"] = dip_choices(rows)
+        base = dip_series(rows, 0, 1e-16, "M384", False)
+        res["real_base"] = dict(n=base["n"], c0=float(base["c"][0]), peak=peak(base["c"]), loo_rms=base["loo"],
+                                loo_abs_rms=float(np.sqrt(np.mean((base["loo_rows"] * base["sig"]) ** 2))),
+                                loo_abs_max=float(np.max(np.abs(base["loo_rows"] * base["sig"]))), loo_max_sigma=float(np.max(np.abs(base["loo_rows"]))),
+                                coeffs=[mp.nstr(x, 20) for x in base["c"]], D=[float(x) for x in base["D"]])
+        if a.ecc:
+            sys.path.insert(0, HERE)
+            import lowD_formula as lf
+            X, Y = lf.table(os.path.join(a.ecc, "plots", "DeltaList.dat"))
+            m = X <= 4.0 + 1e-9
+            cD, _ = lf.fit("sqrt", X[m] - 3, Y[m], 8)
+            res["formula"] = dict(c0=float(cD[0]), peak=peak([mp.mpf(float(x)) for x in cD]), coeffs=[float(x) for x in cD])
+    json.dump(res, open(os.path.join(a.out, "dip.json"), "w"), indent=1, default=str)
+    print("wrote dip.json")
+
+
+# ---------------------------------------------------------------- report: pass rules on the plant records
+def load_records(path):
+    return [json.loads(x) for x in open(path)]
+
+
+def cmd_report(a):
+    recs = []
+    for f in sorted(os.listdir(a.out)):
+        if f.startswith("plants_") and f.endswith(".jsonl"):
+            recs += load_records(os.path.join(a.out, f))
+    rep = {}
+    by = {}
+    for r in recs:
+        by.setdefault((r["mutate"], r["plant"], r.get("seed"), r.get("loc"), r.get("scale")), []).append(r)
+    lines = []
+    for key, rs in sorted(by.items(), key=lambda kv: str(kv[0])):
+        mut, pl, seed, loc, sc = key
+        A = {r["center"]: r["summary"] for r in rs if r["method"] == "A"}
+        B = {r["center"]: r["summary"] for r in rs if r["method"] == "B"}
+        row = dict(mutate=mut, plant=pl, seed=seed, loc=loc, scale=sc)
+        if A:
+            row["A_verdicts"] = {str(k): v["verdict"] for k, v in sorted(A.items())}
+            row["A_ratio"] = {str(k): round(v["ratio_med"], 4) for k, v in sorted(A.items()) if "ratio_med" in v}
+            sm = [(k, v["R_med"]) for k, v in A.items() if v["verdict"] == "smaller"]
+            row["A_smaller"] = [k for k, _ in sm]
+            if len(sm) >= 3:
+                (x0, y0), rs_ = circles([k for k, _ in sm], [v for _, v in sm])
+                row["A_circles"] = dict(x0=x0, y0=y0, maxres=rs_)
+        if B:
+            row["B_D0"] = {str(k): v.get("D0") for k, v in sorted(B.items())}
+            row["B_alpha"] = {str(k): v.get("alpha_med") for k, v in sorted(B.items())}
+            row["B_claim"] = b_claim([v.get("D0") for v in B.values()])
+            d = [complex(*v["D0"]) for v in B.values() if v.get("D0")]
+            if d:
+                row["B_median"] = [med([x.real for x in d]), med([x.imag for x in d])]
+        lines.append(row)
+    rules = evaluate_rules(lines)
+    json.dump(dict(rows=lines, rules=rules), open(os.path.join(a.out, "plants_report.json"), "w"), indent=1)
+    for row in lines:
+        print(json.dumps(row))
+    print(json.dumps(rules, indent=1))
+
+
+def near(claim, D0, tol=0.10):
+    return claim is not None and abs(complex(claim[0], claim[1]) - complex(D0)) <= tol * abs(complex(D0))
+
+
+def evaluate_rules(rows):
+    """Pass rules 1-4 of criteria.md (as amended) on the report rows; the official seeds are 11, 12, 13."""
+    off = [r for r in rows if r["mutate"] == "none" and r["seed"] in (11, 12, 13)]
+    R = {}
+    p1 = [r for r in off if r["plant"] == "P1"]
+    cons = [c for c in ("4", "6", "8", "10", "14", "20", "28", "40") if p1 and all(r["A_verdicts"].get(c) == "consistent" for r in p1)]
+    R["rule1_P1_A_consistent_centers"] = cons
+    R["rule1_pass"] = len(p1) == 3 and len(cons) >= 5
+    ok2 = []
+    for r in p1:
+        d = {c: r["B_D0"].get(c) for c in ("10", "14", "20")}
+        ok2.append(r["B_claim"] is None and all(v is not None and abs(complex(*v) + 16) <= 3.8 for v in d.values()))
+    R["rule2_P1_B_pass"] = len(p1) == 3 and all(ok2)
+    for pl, D0 in (("P2a", 5 + 2j), ("P2b", 20 + 8j)):
+        rr = [r for r in off if r["plant"] == pl]
+        R[f"rule3_{pl}_1e-10_B_located"] = [near(r["B_claim"], D0) for r in rr]
+        R[f"rule3_{pl}_1e-10_A_located"] = [r.get("A_circles") is not None and abs(complex(r["A_circles"]["x0"], r["A_circles"]["y0"]) - D0) <= 0.1 * abs(D0) for r in rr]
+    z = [r for r in off if r["plant"] == "P2_0"]
+    R["rule4_P2_0_pass"] = len(z) == 3 and all(r["B_claim"] is None and r.get("A_circles") is None and not r.get("A_smaller") for r in z)
+    scan = {}
+    for r in rows:
+        if r["plant"] == "scan" and r["mutate"] == "none":
+            D0 = 5 + 2j if r["loc"] == "P2a" else 20 + 8j
+            scan.setdefault(r["loc"], {})[r["scale"]] = dict(A=r.get("A_circles") is not None and abs(complex(r["A_circles"]["x0"], r["A_circles"]["y0"]) - D0) <= 0.1 * abs(D0),
+                                                              B=near(r["B_claim"], D0), A_smaller=r.get("A_smaller"), B_claim=r["B_claim"])
+    R["scan"] = {k: {str(sc): v for sc, v in sorted(d.items(), reverse=True)} for k, d in scan.items()}
+    for mut in ("scramble", "noweights", "noloo", "nohilo", "nofloor"):
+        m = [r for r in rows if r["mutate"] == mut and r["plant"] == "P1"]
+        if m:
+            R[f"mutate_{mut}_P1_A_verdicts"] = m[0]["A_verdicts"]
+            R[f"mutate_{mut}_P1_A_ratio"] = m[0]["A_ratio"]
+            R[f"mutate_{mut}_breaks_P1"] = [c for c, v in m[0]["A_verdicts"].items() if v != "consistent" and c in cons]
+    return R
+
+
+# ---------------------------------------------------------------- selftest
+def selftest():
+    ok = True
+
+    def check(name, cond):
+        nonlocal ok
+        ok &= bool(cond)
+        print(("ok   " if cond else "FAIL ") + name, flush=True)
+
+    # circles: a known pair, then one radius moved by 20%
+    x0, y0 = 5.0, 2.0
+    Dj = np.array([4.0, 6.0, 8.0, 10.0])
+    R = np.sqrt((Dj - x0) ** 2 + y0 ** 2)
+    (a, b), res0 = circles(Dj, R)
+    check(f"circles recover x0 + i y0 of a planted pair (residual {res0:.1e})", abs(a - x0) < 1e-9 and abs(b - y0) < 1e-9 and res0 < 1e-9)
+    R2 = R.copy()
+    R2[1] *= 1.2
+    (a2, b2), res2 = circles(Dj, R2)
+    check(f"circles with one radius moved by 20% leave a residual of 0.1 or more (control; residual {res2:.2f})", res2 > 0.1)
+    # the LOO rule on an exact degree 9 polynomial with noise
+    rng = np.random.default_rng(3)
+    u = np.linspace(-1, 1, 60)
+    ytrue = [sum(mp.mpf(float(k + 1)) / (k + 2) * mp.mpf(float(x)) ** k for k in range(10)) for x in u]
+    sig = np.full(60, 1e-12)
+    y = [t + mp.mpf(float(1e-12 * z)) for t, z in zip(ytrue, rng.standard_normal(60))]
+    n, _ = Window(u, y, sig).order()
+    check(f"LOO rule picks n within 1 of 9 on a planted degree-9 polynomial (n = {n})", n is not None and abs(n - 9) <= 1)
+    n2, _ = Window(u, y, sig).order("noloo")
+    check(f"`noloo` takes n_max instead (n = {n2})", n2 > n)
+    # hi/lo: an exact cubic at sigma 1e-18. The float64 right-hand side is rounded to tens of sigma; the returned coefficients are
+    # float64 as well, so the split cuts the misfit by a factor of about 3 and not to zero.
+    uu = np.linspace(-1, 1, 40)
+    ct = [mp.mpf(2), mp.mpf("0.3"), mp.mpf("0.1"), mp.mpf("0.03")]
+    yy = [sum(c * mp.mpf(float(x)) ** k for k, c in enumerate(ct)) for x in uu]
+    s1 = np.full(40, 1e-18)
+
+    def misfit(mut):
+        c = Window(uu, yy, s1, mut).fit(3)["c"]
+        return float(max(abs(sum(cc * mp.mpf(float(x)) ** k for k, cc in enumerate(c)) - y) for x, y in zip(uu, yy)) / 1e-18)
+
+    e_hl, e_no = misfit("none"), misfit("nohilo")
+    check(f"hi/lo: misfit of an exact cubic {e_hl:.1f} sigma, {e_no:.1f} sigma with `nohilo` (control: at least 2 times larger)", e_no > 2 * e_hl)
+    # weights: rows of sigma 1e-16 and rows of sigma 1e-9 that carry noise of that size
+    rng2 = np.random.default_rng(7)
+    sg = np.where(np.arange(40) % 2 == 0, 1e-16, 1e-9)
+    yn = [t + mp.mpf(float(sd * z)) for t, sd, z in zip(yy, sg, rng2.standard_normal(40))]
+    e_w = max(abs(a - b) for a, b in zip(Window(uu, yn, sg).fit(3)["c"], ct))
+    e_u = max(abs(a - b) for a, b in zip(Window(uu, yn, sg, "noweights").fit(3)["c"], ct))
+    check(f"weights: a mixed-sigma window is recovered to {float(e_w):.1e} weighted, {float(e_u):.1e} with `noweights` (control)", e_w < 1e-14 and e_u > 100 * e_w)
+    # P1 under A and B at two centers, then the two mutations
+    Dall, yreal, err = load_real()
+    ys = plant_rows(Dall, err, "P1", 11, 0)
+    for mut, want in (("none", True), ("scramble", False)):
+        got = []
+        for Dj in (10, 20):
+            sm = a_summary(analyze("A", Dj, Dall, ys, err, mut), Dj)
+            got.append(sm["verdict"] == "consistent")
+        check(f"P1 under A, mutate={mut}: consistent at both centers is {want} {got}", all(got) == want)
+    got = [a_summary(analyze("A", Dj, Dall, ys, err, "noweights"), Dj)["verdict"] for Dj in (10, 20)]
+    print(f"note P1 under A, mutate=noweights: {got} (sigma is the 1e-16 floor on every row at D >= 8, so the weights are uniform there; not a pass condition)")
+    print("selftest", "passed" if ok else "FAILED")
+    return 0 if ok else 1
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report"])
+    ap.add_argument("--out")
+    ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
+    ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
+    ap.add_argument("--centers", nargs="+")
+    ap.add_argument("--methods", nargs="+", default=["A", "B"])
+    ap.add_argument("--mutate", default="none", choices=["none", "noweights", "scramble", "noloo", "nohilo", "nofloor"])
+    ap.add_argument("--mutates", nargs="+", default=["none", "noweights", "scramble"])
+    ap.add_argument("--real", action="store_true")
+    ap.add_argument("--ecc")
+    ap.add_argument("--selftest", action="store_true")
+    a = ap.parse_args()
+    if a.selftest:
+        sys.exit(selftest())
+    if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
+        sys.exit("--out must be inside the raw-data clone " + RAW)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()
