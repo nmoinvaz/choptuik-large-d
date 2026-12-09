@@ -40,7 +40,8 @@ class PathMarcher(Marcher):
 
     def solve(self, z, D, track=False):
         Dl = self.dref = round(z[-1].real, 2) if track else self.Dl
-        zz, h, st = newton_floor(self.S(D, Dl), z.astype(complex), maxit=self.a.maxit, verbose=False, floor_from=1e-8, cut=self.a.cut)
+        zz, h, st = newton_floor(self.S(D, Dl), z.astype(complex), maxit=self.a.maxit, verbose=False, floor_from=1e-8, cut=self.a.cut,
+                                project=(lambda x: x.real.astype(complex)) if self.a.real else None)
         ok = st == "floor" and h[-1][0] < self.a.tol
         if ok:
             np.savez(os.path.join(self.ptdir, f"D{D.real:.6f}_{D.imag:+.6f}.npz"), z=zz, D_re=D.real, D_im=D.imag, N=self.N,
@@ -85,6 +86,7 @@ def main():
     ap.add_argument("--h_im", type=float, default=0.25)
     ap.add_argument("--h0", type=float, default=0.25, help="the first sub-step of the march")
     ap.add_argument("--grow_its", type=int, default=8)
+    ap.add_argument("--real", type=int, default=0, help="project every Newton iterate onto the real states (real D only)")
     ap.add_argument("--halve_its", type=int, default=None, help="the next sub-step halves after a converged solve of more iterations than this")
     ap.add_argument("--cut", type=float, default=1e-9)
     ap.add_argument("--maxit", type=int, default=24)

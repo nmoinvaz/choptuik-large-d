@@ -357,12 +357,16 @@ class Shifted:
         return F - self.F0, J
 
 
-def newton_floor(S, z, maxit=12, drop=10.0, verbose=True, floor_from=np.inf, cut=None):
+def newton_floor(S, z, maxit=12, drop=10.0, verbose=True, floor_from=np.inf, cut=None, project=None):
     """Newton for any solver with residual(Zb) and jacobian(z) (dss.py's DSSMulti or DSSMultiC), on the dtype of z.
     The floor rule: a step that cuts max|F| by less than `drop` ends the solve; it applies only once max|F| is below
     `floor_from`, so that a continuation can take slow steps far from the solution. `cut` drops the singular values of J
     below cut * (the largest) from the step (the pseudo-inverse; None keeps all down to machine precision).
+    `project` maps every iterate (and the start) back onto a subspace, e.g. the real states at real D, where the weak
+    directions of J would otherwise carry the noise off the real axis.
     Returns z, history [(max|F|, Delta)], status in {"floor", "maxit", "nan"}."""
+    if project is not None:
+        z = project(z)
     F, J = S.jacobian(z)
     nF = float(np.max(np.abs(F)))
     hist = [(nF, z[-1])]
@@ -373,6 +377,8 @@ def newton_floor(S, z, maxit=12, drop=10.0, verbose=True, floor_from=np.inf, cut
         t = 1.0
         for _ in range(8):
             zt = z + t * dz
+            if project is not None:
+                zt = project(zt)
             nFt = float(np.max(np.abs(S.residual(zt[None, :])[0])))
             if nFt < nF:
                 break
