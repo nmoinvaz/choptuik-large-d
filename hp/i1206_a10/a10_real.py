@@ -251,10 +251,38 @@ def repro_36a():
     return 0 if ok else 1
 
 
+def repro_heldout():
+    """A8's final-fit table (comment 7447693388) from do_full at 36a689988: chi2/dof, max r/sigma, H_t and H_d max z at K 48 and K 56"""
+    setup("36a689988")
+    G["commit"], G["d"] = "36a689988", {}
+    mut = "--mutate-heldout" in sys.argv       # control: the nine H_d rows moved by +10 sigma must fail the 3.5 bar
+    if mut:
+        for r in G["rows"]:
+            if r.role == "Hd":
+                r.y = r.y + arb(10 * r.sigma)
+    res = do_full("P")
+    ref = {48: (0.082, 1.79, 1.11, "3.031", 2.75, "300"), 56: (0.027, 1.44, 0.29, "3.032", 1.68, "300")}
+    ok = True
+    for K in KS:
+        i = res[f"K{K}"]
+        got = (i["chi2_per_dof"], i["max_abs_r_over_sigma"], i["Ht"]["max_abs_z"], i["Ht"]["at_D"], i["Hd"]["max_abs_z"], i["Hd"]["at_D"])
+        good = all(abs(a - b) <= 0.006 * max(1, abs(b)) if not isinstance(b, str) else float(a) == float(b) for a, b in zip(got, ref[K]))
+        ok &= good
+        print(f"K {K}: chi2/dof {got[0]:.3f} max r/sigma {got[1]:.3f} Ht {got[2]:.3f} at {got[3]} Hd {got[4]:.3f} at {got[5]} | A8 {ref[K]} {'ok' if good else 'DIFFERS'}")
+    if mut:
+        zz = [res[f"K{K}"]["Hd"]["max_abs_z"] for K in KS]
+        print(f"mutation: H_d max z {zz[0]:.2f} (K 48), {zz[1]:.2f} (K 56):", "the bar fires" if min(zz) > 3.5 else "THE BAR DOES NOT FIRE")
+        return 0 if min(zz) > 3.5 else 1
+    print("repro of A8's held-out table:", "ok" if ok else "DIFFERS")
+    return 0 if ok else 1
+
+
 def main():
     arg = lambda k, d: sys.argv[sys.argv.index(k) + 1] if k in sys.argv else d  # noqa: E731
     if "--repro36a" in sys.argv:
         sys.exit(repro_36a())
+    if "--repro-heldout" in sys.argv:
+        sys.exit(repro_heldout())
     if "--a8ref" in sys.argv:
         out = arg("--out", os.path.join(HERE, "..", "a10", "real"))
         os.makedirs(out, exist_ok=True)
