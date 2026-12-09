@@ -427,7 +427,7 @@ def dip_rows():
         else:
             raise SystemExit(f"no converged solve row at D {D}")
     last = [json.loads(x) for x in raw_show("I1153-macm3/rn/rn384_D3.0280_M384.jsonl").splitlines() if x.strip()][-1]
-    y384 = mp.mpf(last["Delta"]) + mp.mpf(last["Delta_lo"])
+    y384 = mp.mpf(float(last["Delta"])) + mp.mpf(float(last["Delta_lo"]))      # json doubles, exact
     y320 = [r for r in rows if r[0] == 3.028][0][1]
     rows.append((3.028, y384, float(abs(y384 - y320)), "M384"))
     for r in csv.DictReader(open(CSV)):
