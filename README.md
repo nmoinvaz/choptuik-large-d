@@ -13,11 +13,11 @@ Papers (drafts, not yet reviewed):
 
 Choptuik's critical solution is the universal threshold between dispersal and black-hole formation for a massless
 scalar field. It is computed here as a periodic boundary-value problem in self-similar variables, in double-double
-precision across spacetime dimensions D from 3.044 to 73, and past 73 by a chain in quad- and octo-double that holds
-harmonics 5–13 of the centre field on a fit, to D = 259.899, below a fold of its discrete system near D = 259.90
-(numerical evidence). Full solves of the whole system, one D at a time, reach from D = 74 to 5×10⁴.
+precision for spacetime dimensions D from 3.02 to 73, and past that by full solves of the whole system, one D at a
+time, to D = 5×10⁴ (numerical evidence).
 
-- One rational formula in 1/(D − 2) fits its echo period Δ(D) and critical exponent γ(D) for every D ≥ 4.
+- One rational formula in 1/(D − 2) fits its echo period Δ(D) and critical exponent γ(D) for every D ≥ 4, and one
+  Chebyshev series on a cut plane fits Δ at every computed point.
 - If Δ is analytic in 1/D, its limit is Δ∞ = 1.6438937454 ± 3.0×10⁻⁹. That is finite, against the published
   conjecture Δ → 0. Under the same assumption the full solves from D = 250 to 8000 give
   Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, inside that bar.
@@ -60,7 +60,8 @@ This project asks three questions:
 
 What is new, in that the literature searched does not have it ([notes/LIT_REVIEW.md](notes/LIT_REVIEW.md)):
 
-- Δ(D) to D = 61 at about 15 digits, and a finite limit Δ∞, against the Δ → 0 conjecture.
+- Δ(D) from D = 3.02 to 5×10⁴, to about 15 digits up to D = 61 and far more past D = 74 ([Values](#values)), and a
+  finite limit Δ∞, against the Δ → 0 conjecture.
 - A single formula for Δ(D) and γ(D) for all D ≥ 4, an empirical rational fit. The only earlier fit, Bland et al.'s
   exponential for γ, has a different form and limit.
 - Propositions 1–4. The 1/D expansion never fixes the period, the light-cone obstruction has a closed form, and it reads
@@ -73,9 +74,9 @@ How it is done:
 
 - **Solvers.** Choptuik's solution is computed as a periodic boundary-value problem in self-similar variables. An f64
   solver in [`solver/`](solver/), with a Rust kernel for its residual (this crate), covers D = 3.6–40. A separate
-  double-double (about 32-digit) solver in [`hp/`](hp/) reaches D = 67.77. It reaches 73.27 with the pinned runs, and
-  78.12 in a layout where Δ is known to about 10⁻⁶. Past 73 the same residual is continued in D in quad- and
-  octo-double, with harmonics 5–13 of the centre field held on a fit of the full solutions, to D = 259.899.
+  double-double (about 32-digit) solver in [`hp/`](hp/) reaches D = 67.77, and 73.27 with the pinned runs. Below the
+  sonic closing near D = 3.043 a tilted chart carries the family down to D = 3.02. From D = 74 the whole system is
+  solved at each D ([How the points are computed](#how-the-points-are-computed)).
 - **Theory.** The large-D expansion, its Stokes multipliers and the inner problem at D = ∞ are in the Large-D section,
   with the scripts that check each step.
 - **Layout.** The physics is in this file, and the software is described at the end.
@@ -90,8 +91,9 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044; 163 full solves, D = 74–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044, and to 3.02 in a tilted chart; 163 full solves, D = 74–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
+| One series for Δ at every computed D | a Chebyshev series in a variable of the plane cut along [−16.2, 3], 57 coefficients, D = 3.02–5×10⁴ | numerical evidence (an empirical fit; it failed its registered error-bar test) | leave-one-out misses | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of Δ from the full solves | Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴, from 20 full solves, D = 250–8000 | conditional on Δ analytic in 1/D | the spread of up to 12 candidate fits times a factor of 2.7 calibrated on planted truths; an estimator, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
 | The limit of γ | γ∞ = 1/2 to about 5×10⁻⁷ | numerical evidence; explained given Conjecture 1 and one unstable mode | fit spread | [Proposition 5](#proposition-5-the-unstable-mode-at-infinite-d-is-exact), [GAMMA.md](GAMMA.md) |
@@ -102,7 +104,7 @@ Each ± says what kind of bar it is.
 | The five-harmonic point certificate | one simple zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] | certified, assuming Braaksma's theorem; each run proves the start-value lemma on its own start sets (proof/A_M2.md §6.6); reviewed (proof/A_M2_review.md); lemmas 6a(5) and 6b₁(5) are certified at it (#184, #39), so Theorem A(M = 5) holds under the same assumption; a second validated integrator (CAPD) reproduces its flows (#189, #208) | rigorous enclosures | [PROOF.md](PROOF.md) |
 | Proofs in Lean 4 | 33 of the 39 results that proof/FORMAL.md §3 lists, among them Propositions 1–4, Proposition 5's heat form and λ = 2 mode, and the last step of Theorems A(M = 1, 3, 5) | proved in Lean, each taking as given what its row there names | Lean's kernel, standard axioms only | [What is proved, and how](#what-is-proved-and-how) |
 | D = 4 and the maximum of Δ | agreement with the published values; the maximum at D = 3.755725 | numerical evidence | published uncertainty; fit spread | [Relation to published work](#relation-to-published-work) |
-| The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
+| The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open; the local exponent falls to 0.113 at D = 3.021, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up (99.2–99.4% of the power), a pulse near D = 3 | numerical evidence | — | [Results](#results) |
 
 ---
@@ -146,7 +148,6 @@ Contents
     gives λ = 2
   - [SOFTWARE.md](SOFTWARE.md): the Rust kernel, its backends, the build and the file layout
   - [SETUP.md](SETUP.md): system and software requirements, and the setup steps
-  - [notes/README_PLAN.md](notes/README_PLAN.md): the plan of this README's reorganization
 
 ### What is proved, and how
 
@@ -514,11 +515,11 @@ power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α f
 | ∞ | 1.6438937454 ± 0.0000000030 | 1/2 (free fits: to about 5×10⁻⁷) |
 | ∞, full solves | 1.643893745125357513722869 ± 5.9×10⁻²⁴ | |
 
-**Every value of Δ** we computed, from D = 3.04375 to 5×10⁴, is in
+**Every value of Δ** we computed, from D = 3.04315 to 5×10⁴, is in
 [`hp/data/delta_all.csv`](hp/data/delta_all.csv), one row per D. Each row has Δ in up to four parts (their sum is the
-value), the kind of computation, an error estimate and what that estimate is, a published value at
-that D where one
-exists (with our Δ minus it), and the source run and state in the [raw data](#raw-data). Every published value,
+value), the kind of computation, an error estimate and what that estimate is, a published value at that D where one
+exists (with our Δ minus it), and the source run and state in the [raw data](#raw-data). The tilted-chart rows below
+D = 3.04315 are in [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv). Every published value,
 including Ecker, Ecker and Grumiller's table to D = 200[^23], is compared with ours in
 [`hp/data/delta_published_compare.csv`](hp/data/delta_published_compare.csv). The published values for the other matter models
 ([below](#other-matter-at-large-d)) are in [`matter/published_values.csv`](matter/published_values.csv), each with a
@@ -787,10 +788,12 @@ number types, and why their precision has to grow with D.
 
 - **Double-double** reaches from D = 3.043 to 67.77, and the pinned runs to 73.27. At the low end the sonic gap
   min c − x closes near D = 3.0431, where the x integration meets x = c inside the domain
-  ([notes/LOW_D.md](notes/LOW_D.md) 17).
+  ([notes/LOW_D.md](notes/LOW_D.md) 17). A tilted chart passes the closing and reaches D = 3.02
+  ([Below D = 4](#below-d--4-and-the-limit-d--3)).
 - **The continuation in D** runs with a quad-double corrector from D 74 to 214.5. There the quad-double floor rises
   above 10⁻²⁸, and an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90.
-- **Full solves** of the whole system at one D each run from D = 250 to 5×10⁴ ([Values](#values)).
+- **Full solves** of the whole system at one D each run from D = 74 to 5×10⁴ ([Values](#values)), and replace the
+  continuation's rows except 31 at D = 166 to 215.13.
 - **The error panel** shows each row's err: a change of resolution, a fit spread, a gap between pins or starts, or
   the weak pivot near the fold. Each is an estimate, not a bound, and the weak pivot's rises to 1.5 at the fold. The full system has no fold there (a full
   solve at D = 259.903, 3×10⁻⁴ below D*, is smooth; [findings](findings.csv) F458), and from D = 253.07 the table holds

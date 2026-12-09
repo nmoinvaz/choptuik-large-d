@@ -2902,8 +2902,7 @@ def chain_reach():
     import csv
     rows = chain_fit_rows()
     D = max(float(r["D"]) for r in rows)
-    txt = [("README.md", "harmonics 5–13 of the centre field on a fit, to D = 259.899,"),
-           ("README.md", "held on a fit of the full solutions, to D = 259.899.")]
+    txt = [("README.md", "an octo-double corrector carries it to 259.899")]
     return [("the chain's reach in the README, its highest chain_fit row", D, 259.899, 0.001, txt)]
 
 
@@ -3543,8 +3542,8 @@ def proposed_readme():
     ra = [float(r["ratio_mu"]) for r in kept]
     off = [float(new[k][f"{e}_Dstar"]) - float(r[f"{e}_Dstar"]) for k in new for r in kept if r["D0"] == k
            for e in ("ratio", "dlog")]
-    t_reach = [(W, "harmonics 5–13 of the centre field on a fit, to D = 259.899, below a fold of its discrete system near D = 259.90"),
-               (W, "held on a fit of the full solutions, to D = 259.899."), (W, "the chain now\nreaches 259.899)."),
+    t_reach = [(W, "an octo-double corrector carries it to 259.899, below the fold of the discrete system at D* = 259.90"),
+               (W, "the chain now\nreaches 259.899)."),
                (W, "carries the chain past the wall, to D = 259.89")]
     t_fits = [(W, "comparison ends. To D = 245.64 its error column is the spread over the fit's degree"),
               (W, "Past 245.64 the chain leaves the 1/n series of the next bullet")]
