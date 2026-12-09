@@ -89,8 +89,9 @@ RAW_FILES = (("I1149-macm3", "d6875.jsonl"),)
 # 4.25 to 8.1375, raw ceefdbe8)
 RELAYOUT_TASKS = ("I766-win", "I775-win")
 # the lifts of #1231 (highm_check.py lift: a stored state re-solved at a larger M in two passes), one folder per machine, their
-# out/lift_D<D>_points.jsonl read by lift_records, as in raw 50b871ae2 (2026-12-08)
-LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5")
+# out/lift_D<D>_points.jsonl read by lift_records, as in raw 50b871ae2 (2026-12-08); I1231-macm3b: D 4.25-5.75 from M 64 with
+# a node at 0.01 and kc 80, ks 200 (raw f53f7e57a)
+LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5", "I1231-macm3b")
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
 # clean neighbours have 1e-50; an M 96 solve from them does not converge); the local machine's report in comms.txt,
 # 2026-10-23 05:51 PDT. Keyed by (D, M, source file): another run's solve at the same D and M can be clean (the cloud

@@ -4109,6 +4109,7 @@ def table_errs_all(precut=False):
     txt7 = [("README.md", "| 7 | 2.84275320647 | 0.439991242 |"),
             ("notes/LOW_D.md", "1.8×10⁻¹⁷ at\nD = 7")]
     m64 = [r for r in rows if r["source"] == "data/delta_dd.csv:lowD-M64" and 4.25 <= float(r["D"]) <= 8.2]
+    lowd = {(r["D"], r["M"]): r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_dd_lowD.csv")))}
     return [("rows of any kind without an err or a named reason", sum(not r["err"] and not r["err_kind"] for r in rows),
              0, 1, []),
             ("qd rows with the neighbouring starts' spread", len(kinds("starts neighbours")), 0, 1, []),
@@ -4121,11 +4122,13 @@ def table_errs_all(precut=False):
             ("qd rows whose err_kind lacks the freezing cut", sum(r["err_kind"] == "kernel" for r in rows), 0, 1, []),
             ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 0, 1, []),
             ("low-D rows with the dM below only", len(kinds("dM neighbours one-sided")), 0, 1, []),
-            ("M 64 rows from 4.25 to 8.2", len(m64), 21, 1, []),
+            ("M 64 rows from 4.25 to 8.2", len(m64), 15, 1, [("notes/LOW_D.md", "15 rows from 4.25 to 8.2 stay at M 64")]),
             ("qd kernel gap at 71.0 (delta_qd.csv)", kgap[71.0], 2.4e-23, 0.1e-23, []),
             ("qd kernel gap at 72.8 (delta_qd.csv)", kgap[72.8], 2.4e-23, 0.1e-23, []),
             ("M 160 err at 3.72 (dM)", err("dd", 3.72), 5.5e-15, 0.1e-15, []),
-            ("M 64 err at 4.25 (dM)", err("dd", 4.25), 5.2e-9, 0.1e-9, [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
+            ("M 96 err at 4.25 (dM)", err("dd", 4.25), 8.2e-11, 0.1e-11, [("notes/LOW_D.md", "−8.2×10⁻¹¹ at D 4.25")]),
+            ("M 64 - M 48 change at 4.25", float(lowd[("4.25", "64")]["change_from_lower_M"]), -5.2e-9, 0.1e-9,
+             [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
             ("M 64 err at 7 (dM)", err("dd", 7.0), 1.8e-17, 0.1e-17, txt7),
             ("M 64 err at 8.2 (dM)", err("dd", 8.2), 2.2e-20, 0.1e-20, []),
             ("Delta(7)'s err below half the README's last digit", int(err("dd", 7.0) < 0.5e-11), 1, 1, txt7)]

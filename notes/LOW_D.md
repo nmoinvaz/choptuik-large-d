@@ -344,6 +344,12 @@ dM). The err the rows carried before, the M 48 departure at the nearest D with a
 change at 15 of the 18 D and understated it at the three where only the lower neighbour existed, 8.059375, 8.1375 and
 8.2, by 1.7, 2.2 and 2.3 times (`I775-win/compare_775.txt`).
 
+#1231 lifted the six M 64 points from D 4.25 to 5.75 further, from the same states with a node added at 0.01 and the
+series orders kc 80, ks 200 (`hp/highm_check.py lift --nodes --kc --ks`, raw `I1231-macm3b/` f53f7e57a). Without the
+node the M 96 solve finds no descent from |F| 10⁻⁵. Δ(M 96) − Δ(M 64) is −8.2×10⁻¹¹ at D 4.25, −5.1×10⁻¹² at 4.5,
+−4.8×10⁻¹⁴ at 4.75 and 10⁻¹⁵ to 10⁻¹⁷ from 5.25 to 5.75. D 4.5 also converged at M 128, a further −3.5×10⁻¹⁷. The
+tables carry these values, and 15 rows from 4.25 to 8.2 stay at M 64.
+
 ## 11. The continuation below D = 3.4 (from the README)
 
 Moved verbatim from README.md (commit ea42b3e, lines 269–285, 298–323, 325–330, 349–354) on 2026-11-04
