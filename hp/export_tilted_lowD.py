@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""The tilted-chart points below D = 3.04315 as data/delta_tilted_lowD.csv (#1234): the rows the six low-D figures add
+to data/delta_dd_lowD.csv, whose lowest D is 3.04315. The two tables stay apart because the fits read delta_dd_lowD.csv.
+
+A row is the best converged solve of hp's tilted-chart march (#1153) at one (D, chart, M). Read under RAW (the clone of
+choptuik-large-d-raw, default ../../choptuik-large-d-raw), one result JSON per solve (`<tag>_D<D>_M<M>.json`, its Delta
+as a 50-digit string) and its jsonl for the size of Newton's last shift:
+  chart pilot     I1153-dh610/pilot (M 320; M 320 and 384 at D 3.0425 and 3.043) and I1153-macm3/m384 (M 384 at D 3.032-3.038)
+  chart re-noded  I1153-dh610/renode (D 3.031), I1153-dh610/march (D 3.028-3.020, M 320), I1153-macm3/rn (M 384)
+A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
+1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
+(D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second
+start) lie from it. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
+its D (the re-noded chart where two charts have one), `resolved` a best row whose change is at most 1e-8
+(export_lowD.RESOLVED); a single M has no change and is not resolved. D is the double each solve was made at.
+
+    cd hp && python3 export_tilted_lowD.py [--raw ROOT]            writes data/delta_tilted_lowD.csv
+    cd hp && python3 export_tilted_lowD.py --verify [--raw ROOT]   rebuilds it and compares cell by cell (exit 1 on a difference)
+    cd hp && python3 export_tilted_lowD.py --mutate=accept|dtop    the controls: both must differ, so --verify fails
+      accept  every converged-or-not solve is a row (the unconverged 3.02 floor_cut solve enters)
+      dtop    rows at D >= 3.04315 are kept, which the dd table already holds
+The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
+"""
+import csv
+import glob
+import json
+import os
+import re
+import sys
+from collections import defaultdict
+from decimal import Decimal
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "i1153"))
+from delta_csv import err_of  # noqa: E402
+from export_lowD import RESOLVED  # noqa: E402
+
+RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
+FOLDERS = (("I1153-dh610/pilot", "pilot"), ("I1153-macm3/m384", "pilot"), ("I1153-dh610/renode", "re-noded"),
+           ("I1153-dh610/march", "re-noded"), ("I1153-macm3/rn", "re-noded"))
+D_TOP = 3.04315           # the dd table's lowest D
+FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate
+NEWTON_MAX = 1e-13        # a feeder's shift of Delta: 1e-3 of the smallest M change measured (1.0e-10 at D 3.04315)
+CSV = os.path.join(HERE, "data", "delta_tilted_lowD.csv")
+COLS = ["D", "M", "chart", "Delta_hi", "Delta_lo", "F", "newton_shift", "change_from_lower_M", "best", "resolved", "status",
+        "spread", "source", "wall_s"]
+SKIP = re.compile(r"(probe|startonly)|_nochart_")
+
+
+def parts(text):
+    """Delta's string as (hi, lo): the nearest double and the double of the remainder, as the dd rows store a value"""
+    x = Decimal(text)
+    hi = float(x)
+    return hi, float(x - Decimal(hi))
+
+
+def solves(raw, mutate=""):
+    """every accepted solve of FOLDERS as a dict, unsorted"""
+    out = []
+    for folder, chart in FOLDERS:
+        path = os.path.join(raw, folder)
+        if not os.path.isdir(path):
+            sys.exit(f"export_tilted_lowD: {path} is missing; clone https://github.com/nmoinvaz/choptuik-large-d-raw "
+                     f"beside the checkout or pass --raw ROOT")
+        for p in sorted(glob.glob(os.path.join(path, "*_D*_M*.json"))):
+            stem = os.path.basename(p)[:-len(".json")]
+            r = json.load(open(p))
+            if SKIP.search(stem) or r.get("mutate", "none") != "none" or "Delta_str" not in r:
+                continue
+            if not r.get("converged") and mutate != "accept":
+                continue
+            if r["D"] >= D_TOP - 1e-9 and mutate != "dtop":
+                continue
+            jl = p[:-len(".json")] + ".jsonl"
+            shift = err_of(jl) if os.path.exists(jl) else None
+            if mutate != "accept" and not (r["F"] <= FLOOR_F or (shift is not None and shift <= NEWTON_MAX)):
+                continue
+            hi, lo = parts(r["Delta_str"])
+            out.append(dict(D=float(r["D"]), M=int(r["M"]), chart=chart, Delta_hi=hi, Delta_lo=lo, F=r["F"],
+                            newton_shift=None if shift is None else float(shift), status="clean",
+                            source=f"{folder}/{stem}.json", wall_s=r.get("wall_s"), _x=Decimal(r["Delta_str"])))
+    return out
+
+
+def build(raw, mutate=""):
+    """the rows of delta_tilted_lowD.csv (dicts), sorted by D, chart and M"""
+    by = defaultdict(list)
+    for s in solves(raw, mutate):
+        by[(s["D"], s["chart"], s["M"])].append(s)
+    rows = {}
+    for key, ss in by.items():
+        ss.sort(key=lambda s: s["F"])
+        rows[key] = dict(ss[0], spread=float(max(abs(s["_x"] - ss[0]["_x"]) for s in ss)) if len(ss) > 1 else None)
+    for (D, chart, M), r in rows.items():
+        lower = [m for (d, c, m) in rows if d == D and c == chart and m < M]
+        ch = None
+        if lower:
+            lo = rows[(D, chart, max(lower))]
+            ch = (r["Delta_hi"] - lo["Delta_hi"]) + (r["Delta_lo"] - lo["Delta_lo"])
+        r["change_from_lower_M"] = ch
+    for D in {k[0] for k in rows}:
+        keys = sorted((k for k in rows if k[0] == D), key=lambda k: (k[2], k[1] == "re-noded"))
+        for k in keys:
+            rows[k]["best"] = 0
+        top = rows[keys[-1]]
+        top["best"] = 1
+    for r in rows.values():
+        ch = r["change_from_lower_M"]
+        r["resolved"] = int(bool(r["best"] and ch is not None and abs(ch) <= RESOLVED))
+        del r["_x"]
+    return sorted(rows.values(), key=lambda r: (r["D"], r["chart"], r["M"]))
+
+
+def cell(v):
+    return "" if v is None else (repr(v) if isinstance(v, float) else str(v))
+
+
+def verify(raw, mutate=""):
+    """(cells that differ, cells) between the committed table and the one rebuilt from raw; prints each difference"""
+    want = [{c: cell(r[c]) for c in COLS} for r in build(raw, mutate)]
+    have = list(csv.DictReader(open(CSV)))
+    bad = abs(len(want) - len(have))
+    if bad:
+        print(f"DIFFERS: {len(have)} rows in {os.path.basename(CSV)}, {len(want)} rebuilt")
+    for w, h in zip(want, have):
+        for c in COLS:
+            if w[c] != h[c]:
+                bad += 1
+                print(f"DIFFERS: D {h['D']} M {h['M']} {h['chart']}: {c} {h[c]!r} in the table, {w[c]!r} from raw")
+    return bad, len(have) * len(COLS)
+
+
+def crosscheck(raw):
+    """the pilot chart's solves at D 3.04315 (not rows: the dd table holds that D) against the dd table's rows there: the
+    tilted solver and hp's own solver, two codes at one (D, M), and the M 320 -> 384 change each gives"""
+    dd = {int(r["M"]): (float(r["Delta_hi"]), float(r["Delta_lo"])) for r in
+          csv.DictReader(open(os.path.join(HERE, "data", "delta_dd_lowD.csv"))) if r["D"] == repr(D_TOP) and r["status"] == "clean"}
+    til = {}
+    for p in glob.glob(os.path.join(raw, "I1153-dh610", "pilot", "pilot_D3.043150_M*.json")):
+        r = json.load(open(p))
+        if r.get("converged") and r["F"] <= FLOOR_F:
+            til[int(r["M"])] = Decimal(r["Delta_str"])
+    out = []
+    for M in sorted(set(dd) & set(til)):
+        out.append((M, float(til[M] - Decimal(dd[M][0]) - Decimal(dd[M][1]))))
+    chg = None
+    if {320, 384} <= set(dd) and {320, 384} <= set(til):
+        chg = (float(til[384] - til[320]), (dd[384][0] - dd[320][0]) + (dd[384][1] - dd[320][1]))
+    return out, chg
+
+
+def main():
+    args = sys.argv[1:]
+    raw = args[args.index("--raw") + 1] if "--raw" in args else RAW_ROOT
+    mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
+    if "--verify" in args or mutate:
+        bad, n = verify(raw, mutate)
+        print(f"verify: {n - bad} of {n} cells of {os.path.basename(CSV)} equal their sources" + (f" (mutate={mutate})" if mutate else ""))
+        sys.exit(1 if bad else 0)
+    rows = build(raw)
+    with open(CSV, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(COLS)
+        for r in rows:
+            w.writerow([cell(r[c]) for c in COLS])
+    print(f"wrote {CSV}: {len(rows)} rows, {sum(r['best'] for r in rows)} values of D from {rows[0]['D']} to {rows[-1]['D']}, "
+          f"{sum(r['resolved'] for r in rows)} resolved")
+    out, chg = crosscheck(raw)
+    for M, d in out:
+        print(f"D {D_TOP}, M {M}: tilted solve minus the dd table's row {d:+.2e}")
+    if chg:
+        print(f"D {D_TOP}, change from M 320 to 384: tilted {chg[0]:+.4e}, dd table {chg[1]:+.4e}")
+
+
+if __name__ == "__main__":
+    main()
