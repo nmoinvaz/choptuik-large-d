@@ -66,6 +66,8 @@ def numbers(shift=0.0, tilted_L=True):
            for i, D in enumerate(sorted(D for D, v in tilted.items() if v[1]["resolved"] == "1"))},
         "Delta at the lowest D": (best[d0][2], "plot_lowD_limits.py"),
         "M of Delta at the lowest D": (best[d0][0], "plot_lowD_limits.py"),
+        "Delta at 3.02": (best[3.02][2], "plot_lowD_limits.py"),
+        "M of Delta at 3.02": (best[3.02][0], "plot_lowD_limits.py"),
         "formula - Delta at 3.02": (miss[3.02], "plot_lowD_values.py"),
         "formula - Delta at 3.03": (miss[3.03], "plot_lowD_values.py"),
         "formula - Delta at 3.04": (miss[3.04], "plot_lowD_values.py"),
