@@ -46,7 +46,7 @@ NB_MIN = 6         # B's choices that must survive: 36 choices, most of them out
 TAU = 0.08         # A's tolerance on R / (D_j - 3): P1's bias from the branch at -16 is at most 0.051 (dev seeds 1-3, centers 10-40)
 KAPPA_A = 0.0     # relative model error of the three-term ratio form, KAPPA_A r / k^3: 0 (a floor made the spread wild, plants dev seed 1)
 KAPPA_B = 1.0     # relative model error of the recurrence, KAPPA_B |e| / k^2
-PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5, "P3_2_1x": 6, "P3_2_10x": 7, "P3_0_1x": 8, "P3_0_10x": 9, "P4_32": 12, "P4_w": 13}
+PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5, "P3_2_1x": 6, "P3_2_10x": 7, "P3_0_1x": 8, "P3_0_10x": 9, "P4_32": 12, "P4_w": 13, "P0": 14, "P5_1x": 15, "P5_10x": 16}
 PAIRS = {"P2a": mp.mpc(5, 2), "P2b": mp.mpc(20, 8)}
 SCALES = (1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-12)            # the scan; the plants P2a, P2b use 1e-10
 DIP_A, DIP_TAU = mp.mpf("0.673"), mp.mpf("0.3")
@@ -94,8 +94,31 @@ def _p1_with(D, sq3=None, w3=1):
     return mp.mpf("1.6") + t3 + mp.mpf("0.12") * (mp.sqrt(D + 16) - mp.sqrt(19))
 
 
-# post-hoc diagnostic plants (criteria section 13): which model gives what the real data show
+P0_FILE = os.path.join(HERE, "data", "formula_cut_refit_ns-18.2_K56_allrows.json")
+_P0 = {}
+
+
+def p0_formula(D, ns=None):
+    """#1206's cut formula (A8, K 56, all rows): sum_k c_k T_k(2 zeta - 1), zeta = u - sqrt(u^2 - 1), u = (2 (D - 2) - (1 + n_s)) / (1 - n_s);
+    n_s is the file's exact value (a decimal string of the double), or `ns` for the control. Its singularities lie on [-16.2, 3]."""
+    if not _P0:
+        j = json.load(open(P0_FILE))
+        _P0.update(c=[mp.mpf(x) for x in j["c"]], ns=mp.mpf(j["n_s_exact"]), K=j["K"])
+    n = _P0["ns"] if ns is None else mp.mpf(ns)
+    u = (2 * (mp.mpf(D) - 2) - (1 + n)) / (1 - n)
+    x = 2 * (u - mp.sqrt(u * u - 1)) - 1
+    T0, T1, tot = mp.mpf(1), x, _P0["c"][0] + _P0["c"][1] * x
+    for k in range(2, _P0["K"] + 1):
+        T0, T1 = T1, 2 * x * T1 - T0
+        tot += _P0["c"][k] * T1
+    return tot
+
+
+# post-hoc diagnostic plants (criteria sections 13 and 14): which model gives what the real data show
 DIAG = {
+    "P0": lambda D: p0_formula(D),
+    "P5_1x": lambda D: p1(D) + mp.mpf("3.17") / mp.mpf(D),
+    "P5_10x": lambda D: p1(D) + mp.mpf("31.7") / mp.mpf(D),
     "P3_2_1x": lambda D: p1(D) + mp.mpf("0.12") * mp.sqrt(mp.mpf(D) - 2),
     "P3_2_10x": lambda D: p1(D) + mp.mpf("1.2") * mp.sqrt(mp.mpf(D) - 2),
     "P3_0_1x": lambda D: p1(D) + mp.mpf("0.12") * mp.sqrt(mp.mpf(D)),
@@ -646,7 +669,7 @@ def cmd_diagreport(a):
     recs = load_records(os.path.join(a.out, "plants_none.jsonl"))
     p1recs = [r for r in load_records(os.path.join(root, "plants", "plants_none.jsonl")) if r["plant"] == "P1"]
     real = load_records(os.path.join(root, "real", "real_none.jsonl"))
-    models = [("P1", p1recs)] + [(n, [r for r in recs if r["plant"] == n]) for n in DIAG] + [("real data", real)]
+    models = [("P1", p1recs)] + [(n, [r for r in recs if r["plant"] == n]) for n in DIAG if any(r["plant"] == n for r in recs)] + [("real data", real)]
 
     def acell(rs, Dj):
         ch = [c for r in rs if r["center"] == Dj and r["method"] == "A" for c in r["choices"] if "R" in c]
@@ -712,6 +735,23 @@ def cmd_dipreport(a):
     L += ["", "The leverage H_ii of the weighted fit exceeds 1 from n = 9 (cond 2e9): `la`'s covariance is not accurate enough there for the LOO formula, so the LOO rms is inf (max H_ii in dip.json, orders_*)."]
     open(os.path.join(a.out, "dip_summary.md"), "w").write("\n".join(L) + "\n")
     print("\n".join(L))
+
+
+def cmd_p0check(a):
+    """the evaluator of P0 against the real rows: max |formula - Delta| over sigma (the floored sigma of the fits, and the files' own err), and the same
+    with n_s = -17 in place of -18.2 (a control, which must be far worse). a.out = the diag/ folder."""
+    Dall, yreal, err = load_real()
+    sig = sigma_of(err, 1e-16)
+    out = {}
+    for lab, ns in (("n_s exact", None), ("n_s -17 (control)", -17)):
+        r = np.array([float(p0_formula(D, ns) - y) for D, y in zip(Dall, yreal)])
+        out[lab] = dict(rows=len(r), max_abs=float(np.abs(r).max()), max_over_sigma_floored=float(np.max(np.abs(r) / sig)),
+                        max_over_err=float(np.max(np.abs(r) / np.maximum(err, 1e-30))), rms_over_sigma_floored=float(np.sqrt(np.mean((r / sig) ** 2))),
+                        worst_D=float(Dall[int(np.argmax(np.abs(r) / sig))]))
+    os.makedirs(a.out, exist_ok=True)
+    json.dump(out, open(os.path.join(a.out, "p0_check.json"), "w"), indent=1)
+    for k, v in out.items():
+        print(k, {x: (round(y, 4) if isinstance(y, float) and y > 1e-3 else y) for x, y in v.items()})
 
 
 def cmd_realreport(a):
@@ -845,7 +885,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport", "dipreport"])
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport", "dipreport", "p0check"])
     ap.add_argument("--out")
     ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
     ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
@@ -861,7 +901,7 @@ def main():
         sys.exit(selftest())
     if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
         sys.exit("--out must be inside the raw-data clone " + RAW)
-    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport, "dipreport": cmd_dipreport}[a.cmd](a)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport, "dipreport": cmd_dipreport, "p0check": cmd_p0check}[a.cmd](a)
 
 
 if __name__ == "__main__":
