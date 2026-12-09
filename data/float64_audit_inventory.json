@@ -362,20 +362,20 @@
  {
   "check": "formula_cut",
   "confidence": "strong",
-  "line": 688,
-  "items": 4,
+  "line": 728,
+  "items": 14,
   "kind": "S",
-  "producers": "hp/formula_cut_fit.py;hp/formula_cut.py",
+  "producers": "hp/formula_cut_refit.py",
   "imports": "",
-  "command": "cd hp && python3 formula_cut_fit.py [--K 28] [--ns -9] [--data-commit SHA] [--verify] | cd hp && python3 formula_cut.py [--table] [--mutate] [--max_sigma 3.5]",
+  "command": "cd hp && python3 formula_cut_refit.py --tilted TILTED_POINTS.csv --ns -18.2 --K 48|56 --data-commit ba27c49e1 (raw I1206-dh610/a10p, scripts/a10p_finalize.py)",
   "inputs": "repo",
   "cost": "",
   "found_by": "docstring",
   "producer_found": "yes",
-  "reads": "hp/data/formula_cut.json",
-  "census": "{\"flint_mp\": 5, \"integrate\": 1, \"reduce\": 1}",
-  "note": "",
-  "closure": 3
+  "reads": "hp/data/formula_cut_refit_ns-18.2_K48_allrows.json;hp/data/formula_cut_refit_ns-18.2_K56_allrows.json",
+  "census": "",
+  "note": "refit as form P (#1206 Amendment 10) on 2026-12-09, after the audit runs",
+  "closure": ""
  },
  {
   "check": "f64_dinf_range",

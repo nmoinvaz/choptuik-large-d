@@ -18,5 +18,6 @@
  "solver/proof/start_cover_lemmas_M.py": "rigorous Lohner covers for M = 5 (arb): not attempted, cost not measured; it calls no routine of the list in the runs of its siblings (certify_M*)",
  "solver/rt/mu_check.py": "needs the D = 4 state STATE.npz of the raw-data repository; not attempted",
  "hp/fold_mirror.py": "run as raw_fold_mirror_planted",
- "hp/lowD_tilted_report.py": "added 2026-12-09 (#1234), after the audit runs; not yet run under float64_audit.py"
+ "hp/lowD_tilted_report.py": "added 2026-12-09 (#1234), after the audit runs; not yet run under float64_audit.py",
+ "hp/formula_cut_refit.py": "the #1206 Amendment 10 fit (raw I1206-dh610/a10p), made 2026-12-09 after the audit runs; not yet run under float64_audit.py"
 }

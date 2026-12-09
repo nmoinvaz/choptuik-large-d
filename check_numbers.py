@@ -726,16 +726,37 @@ def other_matter_sigma():
 
 @check
 def formula_cut():
-    """README "One formula for every D": the cut-plane series of hp/data/formula_cut.json (hp/formula_cut_fit.py, 256
-    bits; hp/formula_cut.py evaluates and checks it): its points, its largest residual in units of the points' errors,
-    its number of coefficients, Delta_inf = the series at zeta = 0"""
+    """README "One formula for every D": the cut-plane series of hp/data/formula_cut_refit_ns-18.2_K56_allrows.json and its
+    49-term comparison fit (_K48_; hp/formula_cut_refit.py, 256 bits, #1206 Amendment 10): rows, coefficients, the largest
+    residual in units of the rows' errors, Delta_inf = sum (-1)^k c_k recomputed from the coefficients, the cut's lower end,
+    the leave-one-out record of the 118 full solves, the six low-D solves' z, and the two fits' Delta(3)"""
     import json
-    J = json.load(open(os.path.join(ROOT, "hp/data/formula_cut.json")))
-    txt = [("README.md", "Its 29 coefficients"), ("README.md", "reproduce all 1214 points within 3.47 times their errors, and give Δ∞ = 1.643893745")]
-    return [("formula_cut points", J["points"], 1214, 0.5, txt),
-            ("formula_cut coefficients", len(J["c"]), 29, 0.5, txt),
-            ("formula_cut largest |r|/sigma", J["max_abs_residual_over_sigma"], 3.47, 0.01, txt),
-            ("formula_cut Delta_inf", float(J["Delta_inf"]), 1.643893745, 1e-9, txt)]
+    from mpmath import mp
+    J = {K: json.load(open(os.path.join(ROOT, f"hp/data/formula_cut_refit_ns-18.2_K{K}_allrows.json"))) for K in (48, 56)}
+    with mp.workdps(60):
+        dinf = sum((-1) ** k * mp.mpf(c) for k, c in enumerate(J[56]["c"]))
+        tail = float(dinf - mp.mpf("1.6438937451")), float(mp.mpf("1.6438937451253575137") - mp.mpf("1.6438937451"))
+    loo = J[56]["loo_by_range"]
+    z = max(abs(r["z"]) for K in (48, 56) for r in J[K]["lowD"]["rows"])
+    t = lambda *x: [("README.md", y) for y in x]
+    fit = t("It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137",
+            "lower end, D = −16.2, is where")
+    co = t("Its 57 coefficients are in", "The 49-term fit beside it")
+    acc = t("1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.62 of their errors.")
+    bar = t("by 3.7\n  in rms", "105 of 118 within three times that gap")
+    d3 = t("the two fits give 1.47 and 1.99 there")
+    return [("rows of the fit", J[56]["rows"], 1411, 0.5, fit),
+            ("largest |r|/sigma", J[56]["max_abs_residual_over_sigma"], 1.15, 0.01, fit),
+            ("Delta_inf past 1.6438937451, from the coefficients", tail[0], tail[1], 1e-19, fit),
+            ("the cut's lower end", J[56]["D_cut"][0], -16.2, 0.05, fit),
+            ("coefficients", len(J[56]["c"]), 57, 0.5, co), ("coefficients of the comparison fit", len(J[48]["c"]), 49, 0.5, co),
+            ("largest leave-one-out miss", loo["all"]["max_abs_miss"], 1.5e-23, 0.1e-23, acc),
+            ("largest |z| of the six low-D solves", z, 0.62, 0.01, acc), ("low-D solves scored", len(J[56]["lowD"]["rows"]), 6, 0.5, acc),
+            ("rms r at D 170-216", loo["170-216"]["rms_r"], 3.7, 0.1, bar),
+            ("leave-one-out rows within 3", loo["all"]["frac_abs_r_le_3"] * loo["all"]["n"], 105, 0.5, bar),
+            ("leave-one-out rows", loo["all"]["n"], 118, 0.5, bar),
+            ("Delta(3) of the 57-term fit", float(J[56]["Delta_3"]), 1.47, 0.01, d3),
+            ("Delta(3) of the 49-term fit", float(J[48]["Delta_3"]), 1.99, 0.01, d3)]
 
 
 @check

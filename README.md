@@ -285,25 +285,38 @@ the formula, and that spread is the extrapolation's own uncertainty.
 The shorter forms of the formula for each range of D, and the earlier power series with its table, are in
 [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md).
 
-**One formula for every D, and its integral form.** A single expression covers all the computed points from D = 3.04 to
-67.77. It is a Chebyshev series in a variable ζ that maps the plane cut along [−7, 3] onto a disc, and equivalently a
-Cauchy integral over that cut:
+**One formula for every D, and its integral form.** A single expression covers every computed point, from D = 3.02 to
+5×10⁴. It is a Chebyshev series in a variable ζ that maps the plane cut along [−16.2, 3] onto a disc, and equivalently
+a Cauchy integral over that cut:
 
 ```math
-\Delta(D) \;=\; \sum_{k=0}^{28} c_k\,T_k(2\zeta - 1) \;=\; \Delta_\infty + \frac{1}{\pi}\int_{-7}^{3}\frac{\rho(D')\,dD'}{D' - D}
+\Delta(D) \;=\; \sum_{k=0}^{56} c_k\,T_k(2\zeta - 1) \;=\; \Delta_\infty + \frac{1}{\pi}\int_{-16.2}^{3}\frac{\rho(D')\,dD'}{D' - D}
 ```
 
 ```math
-\zeta = u - \sqrt{u^2 - 1}, \qquad u = \frac{D + 2}{5}, \qquad \rho(D') = \mathrm{Im}\,\Delta(D' + i0)
+\zeta = u - \sqrt{u^2 - 1}, \qquad u = \frac{D + 6.6}{9.6}, \qquad \rho(D') = \mathrm{Im}\,\Delta(D' + i0)
 ```
 
-Its 29 coefficients ([`hp/data/formula_cut.json`](hp/data/formula_cut.json), fitted at 256 bits by
-`hp/formula_cut_fit.py`) reproduce all 1214 points within 3.47 times their errors, and give Δ∞ = 1.643893745. It is a
-fit, not a law. ρ is the series' continuation onto the cut, large and oscillating, and Δ(3) is not determined (1.87–2.13
-across forms). The integral states the analytic structure the series assumes, which is that Δ is analytic in D
-everywhere except on that cut, with a finite limit at D = ∞. An independent computation of the jump across the cut,
-which nobody has, would give Δ with no fit. `hp/formula_cut.py` evaluates both forms and checks them. The details and
-the planted tests are in [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md).
+- **Coefficients.** Its 57 coefficients are in
+  [`hp/data/formula_cut_refit_ns-18.2_K56_allrows.json`](hp/data/formula_cut_refit_ns-18.2_K56_allrows.json), fitted at
+  256 bits by `hp/formula_cut_refit.py` (#1206). Evaluate it with the file's `n_s_exact`, the double nearest −18.2, not
+  with the decimal. The 49-term fit beside it (`_K48_`) is the comparison fit.
+- **Fit.** It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137. The cut's
+  lower end, D = −16.2, is where the large-D series in 1/n puts Δ's nearest singularity (#1205).
+- **Accuracy.** With each of the 118 full solves from D = 74 to 215 left out in turn, the fit predicts it within
+  1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.62 of their errors.
+- **Its error bar.** The gap between the 49- and 57-term fits understates the leave-one-out error near D = 200, by 3.7
+  in rms, so the formula failed its registered test (105 of 118 within three times that gap, against a 95% bar). It is
+  used anyway, because the fit it replaced, made before most of those solves existed, misses them by far more than
+  their errors (#1206). Take the leave-one-out misses as its error there.
+- **What it is not.** It is a fit, not a law. ρ is the series' continuation onto the cut, which the series does not
+  determine, and neither is Δ(3): the two fits give 1.47 and 1.99 there. The integral states the analytic structure the
+  series assumes: Δ is analytic in D everywhere except on that cut, with a finite limit at D = ∞. Taylor discs along
+  the real axis agree with that structure ([notes/TAYLOR_DISCS.md](notes/TAYLOR_DISCS.md)). An independent computation
+  of the jump across the cut would give Δ with no fit, and #1232 is building one.
+
+The earlier 29-term fit on the cut [−7, 3] (`hp/data/formula_cut.json`), with its planted tests, is in
+[notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md).
 
 An independent double-double computation ([below](#how-the-points-are-computed)) agrees with the formula to
 2.7×10⁻⁹ or better on 8.25 ≤ D ≤ 21, 7.5×10⁻⁹ up to D = 30, and 5.8×10⁻⁸ from there to
