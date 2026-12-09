@@ -9,6 +9,7 @@ checks listed in MUTATIONS with one input changed (rt_delta_d4: Reiterer-Trubowi
 fail. `--full` adds the slow checks (the Delta_inf fit grid, about 5 minutes).
 
     python3 check_numbers.py [--selftest] [--full]       # exit status 0 only if every check passes
+    python3 check_numbers.py --lowD-tilted [--selftest]   # the low-D figures' new numbers alone (notes/LOWD_FIGURES.md)
 """
 import glob
 import json
@@ -22,7 +23,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
         for name in ("README.md", "paper/physics/main.tex", "paper/math/main.tex", "proof/A_certify.md", "GAMMA.md",
                      "notes/PLANTED_SELECTION.md", "notes/PROOF_QUEUE.md", "proof/P5_scope.md",
                      "notes/QUAD_DOUBLE.md",
-                     "notes/SOLVER_HP.md", "notes/LOW_D.md", "notes/INNER_STOKES.md", "notes/FORMULA_FORMS.md", "notes/LARGE_D_WALL.md",
+                     "notes/SOLVER_HP.md", "notes/LOW_D.md", "notes/LOWD_FIGURES.md", "notes/INNER_STOKES.md", "notes/FORMULA_FORMS.md", "notes/LARGE_D_WALL.md",
                      "notes/ECHO_ANALOGUES.md", "notes/REVIEW_GHMG25.md", "notes/MODE_COUNT.md", "matter/SIGMA_DSS.md",
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
@@ -876,7 +877,7 @@ def lowD_logslope():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import lowD_logslope as LS
     import plot_lowD_values as P
-    rows = LS.table(3.3)
+    rows = LS.table(3.3, tilted=False)               # the double-double table alone, as the README's text was written
     peak = max(rows, key=lambda r: r[1])
     low = min(rows, key=lambda r: r[0])
     txt = [("README.md", "it rises to 0.163 near D = 3.1 and falls to 0.145 at D = 3.044"),
@@ -887,6 +888,67 @@ def lowD_logslope():
             ("largest |measured - formula|", max(abs(L - Lf) for _, L, Lf in rows), 8e-4, 1e-4, txt),
             ("small-s slope c1 / (2 c0)", P.C_DELTA[1] / (2 * P.C_DELTA[0]), 0.71, 0.01, txt),
             ("formula at 3.0425", LS.formula_L(3.0425), 0.1441, 1e-4, txt), ("formula at 3.04", LS.formula_L(3.04), 0.1418, 1e-4, txt)]
+
+
+def lowD_tilted(shift=0.0, tilted_L=True):
+    """not in CHECKS until its float64-audit rows exist (#1185; `python3 check_numbers.py --lowD-tilted [--selftest]` runs it alone).
+    The numbers of the low-D figures that the tilted march (#1153) and the M 384 changes moved, against the text
+    proposed in notes/LOWD_FIGURES.md for README lines 410-471 (hp/lowD_tilted_report.py; hp/data/delta_tilted_lowD.csv).
+    shift adds that to the stored Delta at D 3.02 and tilted_L=False draws the local exponent from the double-double table
+    alone: --selftest reruns this check with each (MUTATIONS) and demands that it fail"""
+    sys.path.insert(0, os.path.join(ROOT, "hp"))
+    import lowD_tilted_report as R
+    N = {k: v[0] for k, v in R.numbers(shift=shift, tilted_L=tilted_L).items()}
+    F = "notes/LOWD_FIGURES.md"
+    t = lambda *s: [(F, x) for x in s]
+    left = t("All 42 points of the double-double table are filled")
+    gap = t("2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02")
+    step = t("1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024")
+    near = t("Δ = 2.2033 (M = 320, not yet resolved)", "0.046 (2.1%) above their power law", "0.32 (17%) above the exponent 0.3",
+             "It lies 0.12 below our Δ(3.02), 5.0 of his error bars")
+    ser = t("gave 2.2033449 at D 3.02 and 2.3132683 at", "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")
+    ex = t("falls to 0.113 at D = 3.021", "it rises to 0.163 near D = 3.1", "bound from D = 3.049 down", "follows it to 1.5×10⁻³",
+           "measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412")
+    res = t("three are: D = 3.028, 3.0425 and 3.043")
+    return [("double-double points", N["double-double D values, D <= 4"], 42, 1, left),
+            ("double-double points resolved", N["double-double D values resolved"], 42, 1, left),
+            ("tilted points", N["tilted D values"], 17, 1, t("Of the 17 points of the tilted march")),
+            ("tilted points resolved", N["tilted D values resolved"], 3, 1, res),
+            ("resolved tilted D, first", N["tilted resolved D #1"], 3.028, 1e-3, res),
+            ("resolved tilted D, second", N["tilted resolved D #2"], 3.0425, 1e-4, res),
+            ("resolved tilted D, third", N["tilted resolved D #3"], 3.043, 1e-3, res),
+            ("lowest D", N["lowest D"], 3.02, 1e-2, near),
+            ("formula - Delta at 3.043", -N["formula - Delta at 3.043"], 2.0e-5, 1e-6, gap),
+            ("formula - Delta at 3.04", -N["formula - Delta at 3.04"], 4.1e-5, 1e-6, gap),
+            ("Delta at 3.02", N["Delta at the lowest D"], 2.2033, 1e-4, near),
+            ("M of Delta at 3.02", N["M of Delta at the lowest D"], 320, 1, near),
+            ("Delta(3.02) over Eq. (110), absolute", N["Delta(3.02) - Eq. (110)"], 0.046, 1e-3, near),
+            ("Delta(3.02) over Eq. (110), relative", N["Delta(3.02) / Eq. (110) - 1"], 0.021, 1e-3, near),
+            ("Delta(3.02) over the exponent 0.3, relative", N["Delta(3.02) / exponent 0.3 - 1"], 0.17, 1e-2, near),
+            ("Delta(3.02) over Bland", N["Delta(3.02) - Bland"], 0.12, 1e-2, near),
+            ("that in his error bars", N["(Delta(3.02) - Bland) / his error"], 5.0, 0.1, near),
+            ("formula - Delta at 3.03", -N["formula - Delta at 3.03"], 2.5e-4, 1e-5, gap),
+            ("formula - Delta at 3.02", -N["formula - Delta at 3.02"], 1.2e-3, 1e-4, gap),
+            ("M 320 to 384 at 3.043", N["M 320 -> 384 at 3.043"], 1.0e-10, 1e-11, step),
+            ("M 320 to 384 at 3.028", N["M 320 -> 384 at 3.028"], 4.0e-9, 1e-10, step),
+            ("M 320 to 384 at 3.024", N["M 320 -> 384 at 3.024"], 1.4e-8, 1e-9, step),
+            ("series sum at 3.02", N["series sum at 3.02"], 2.2033449, 1e-7, ser),
+            ("series sum at 3.03", N["series sum at 3.03"], 2.3132683, 1e-7, ser),
+            ("series sum minus Delta at 3.02", N["series sum - Delta at 3.02"], 4.0e-5, 1e-6, ser),
+            ("series sum minus Delta at 3.03", N["series sum - Delta at 3.03"], 5.6e-7, 1e-8, ser),
+            ("the 3.02 difference is inside the tail estimate", float(N["series sum - Delta at 3.02"] <= N["series tail estimate at 3.02"]), 1, 0.1, ser),
+            ("the 3.03 difference is inside the tail estimate", float(N["series sum - Delta at 3.03"] <= N["series tail estimate at 3.03"] * 1.001), 1, 0.1, ser),
+            ("local exponent, lowest point", N["L at the lowest midpoint"], 0.113, 1e-3, ex),
+            ("D of the lowest point", N["D of the lowest midpoint"], 3.021, 1e-3, ex),
+            ("local exponent, peak", N["L peak"], 0.163, 1e-3, ex),
+            ("D of the peak", N["D of the L peak"], 3.1, 0.1, ex),
+            ("L stays below 0.15 up to", N["L falls below 0.15 at midpoints D <="], 3.049, 1e-3, ex),
+            ("largest |measured - formula|", N["largest |L - formula|"], 1.5e-3, 1e-4, ex),
+            ("L at 3.04275", N["L at 3.04275"], 0.1442, 1e-4, ex),
+            ("formula L at 3.04275", N["formula L at 3.04275"], 0.1443, 1e-4, ex),
+            ("L at 3.039375", N["L at 3.039375"], 0.1410, 1e-4, ex),
+            ("formula L at 3.039375", N["formula L at 3.039375"], 0.1412, 1e-4, ex),
+            ("both within 2e-4 of the formula", max(abs(N["L - formula at 3.04275"]), abs(N["L - formula at 3.039375"])), 2e-4, 1e-4, ex)]
 
 
 @check
@@ -4395,6 +4457,8 @@ def float64_audit_fresh(rename=None, drop=None):
 
 
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
+MUTATIONS_TILTED = [("lowD_tilted", "the stored Delta at D 3.02 moved by 0.01", lambda: lowD_tilted(shift=0.01)),
+                    ("lowD_tilted", "the local exponent drawn from the double-double table alone", lambda: lowD_tilted(tilted_L=False))]
 MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as before the freezing cut",
               lambda: table_errs_all(precut=True)),
              ("pinned_frontier", "the pinned rows' err and err_kind as before the freezing cut",
@@ -4920,8 +4984,31 @@ def evaluate(items, shift=False):
     return bad
 
 
+def main_tilted(selftest):
+    """the item lowD_tilted alone, with its --selftest: every value shifted by one unit and the two input mutations must fail"""
+    items = lowD_tilted()
+    bad = evaluate(items)
+    for label, v, q, unit, missing in bad:
+        print(f"   FAIL {label}: computed {v!r}, quoted {q!r} (unit {unit:g})" + (f"; text missing: {missing}" if missing else ""))
+    print(f"lowD_tilted      {len(items) - len(bad)} of {len(items)} pass")
+    n_bad = len(bad)
+    if selftest:
+        missed = [it[0] for it in items if not evaluate([it], shift=True)]
+        for label in missed:
+            print(f"   selftest: a one-unit shift is NOT caught for {label}")
+        print(f"selftest: {len(items) - len(missed)} of {len(items)} checks reject a value shifted by one unit")
+        rej = [what for _, what, run in MUTATIONS_TILTED if not evaluate(run())]
+        for what in rej:
+            print(f"   selftest: lowD_tilted does NOT fail with {what}")
+        print(f"selftest: {len(MUTATIONS_TILTED) - len(rej)} of {len(MUTATIONS_TILTED)} input mutations rejected")
+        n_bad += len(missed) + len(rej)
+    sys.exit(1 if n_bad else 0)
+
+
 def main():
     selftest, full = "--selftest" in sys.argv, "--full" in sys.argv
+    if "--lowD-tilted" in sys.argv:
+        main_tilted(selftest)
     groups = [(fn.__name__, fn()) for fn in CHECKS]
     GROUPS[:] = groups
     groups.append(("float64_audit_fresh", float64_audit_fresh()))

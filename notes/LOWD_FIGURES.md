@@ -1,0 +1,198 @@
+# The low-D figures after the tilted march (#1234)
+
+The six low-D figures of the README redrawn from the current table, the tilted-chart march (#1153) and the M 384
+changes, and the README sentences around them that no longer hold. The coordinator edits the README: the replacement
+text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the numbers in it to the scripts that print
+them. When the text lands in the README, point that item's texts at README.md.
+
+Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at d4114fee4, folders
+`I1153-dh610/` (`pilot/`, `renode/`, `march/`), `I1153-macm3/` (`m384/`, `rn/`) and `I1231-mm5/` (the M 512 lifts at
+D 3.0475 and 3.05). Machine mm5, 2026-12-09.
+
+## 1. Data that changed
+
+| data | where it enters |
+|---|---|
+| #1231 lifts: M 512 at D 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
+| tilted march, D 3.02–3.043: 22 rows, 17 D values, 3 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`) | the same file, column `change_from_lower_M` |
+
+The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
+D 3.031 and 3.0432 were in no main table at all. `hp/lowD_rows.py` joins the two tables for the plot scripts: it
+prefers the re-noded row at (D 3.031, M 320), and stops if the tables share a (D, M). The change of a tilted row is its
+Δ minus the next lower M's at the same D, formed by `export_tilted_lowD.py` only where both rows are stored. A tilted
+row is *resolved* where that change is at most 10⁻⁸, as for the double-double rows. D 3.020 at M 384 is still running,
+so Δ(3.02) is the M 320 value.
+
+`python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one;
+`--mutate=accept` (a loosened acceptance cut) and `--mutate=dtop` (a shifted D) must fail it.
+
+## 2. Figures and their scripts
+
+| figure | script | reads |
+|---|---|---|
+| `hp/lowD_values.svg` | `hp/plot_lowD_values.py` | `delta_dd_lowD.csv`, `delta_tilted_lowD.csv`, the formula |
+| `hp/lowD_sqrt.svg` | `hp/plot_lowD_sqrt.py` | same, `hp/lowD_formula.py` |
+| `hp/lowD_limits.svg` | `hp/plot_lowD_limits.py` | same, `hp/data/published_lowD_limits.json` |
+| `hp/lowD_logslope.svg` | `hp/plot_lowD_logslope.py` (table: `hp/lowD_logslope.py`) | same |
+| `hp/lowD_errors.svg` | `hp/plot_errors.py` | `delta_dd_lowD.csv`, `delta_tilted_lowD.csv` (`tilted_changes()`) |
+| `hp/lowD.svg` | unchanged | no new point enters it |
+
+`largeD_errors.svg`, drawn by `plot_errors.py` as well, is unchanged. Each script prints the numbers section 3 quotes.
+`python3 hp/lowD_tilted_report.py` prints them all in one table.
+
+## 3. README sentences that no longer hold
+
+Line numbers are those of README.md at b39f762d.
+
+### 3.1 Left panel (line 415)
+
+Old: "A point is filled where the two largest M agree to 10⁻⁸ (or M = 80 alone at D ≥ 3.7, where M 80 → 96 is 1.2×10⁻⁹),
+hollow where they do not yet."
+
+New value: no point stands on M = 80 alone any more. The largest M at D ≥ 3.7 is 160 to 256. Of 59 D values, 42 are
+double-double points and all 42 are resolved. Of the 17 tilted points 3 are (D 3.028, 3.0425 and 3.043); 14 are not,
+because their M 320 and M 384 differ by more than 10⁻⁸ or only one of them is stored. M 80 → 96 is still 1.2×10⁻⁹ at
+D 3.7. Printed by `plot_lowD_values.py`.
+
+Proposed:
+
+> - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
+>   they do not yet. All 42 points of the double-double table are filled. Of the 17 points of the tilted march, at
+>   D = 3.02–3.043, three are: D = 3.028, 3.0425 and 3.043.
+
+### 3.2 Where they live (line 410)
+
+Old: "`hp/export_lowD.py` collects every converged double-double record below D = 8.25 …" with no tilted rows.
+
+Proposed addition after that sentence:
+
+> The tilted-chart rows (#1153, D = 3.02–3.043) are in [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv),
+> built by `hp/export_tilted_lowD.py` from the raw-data repository. They are not in `delta_all.csv`.
+
+### 3.3 Distance from the formula (line 417)
+
+Old: "Every point, resolved or not, lies within 1.9×10⁻⁵ of the √(D − 3) formula below."
+
+New value: true for D ≥ 3.04315 only. The tilted points lie under the formula, which was fitted for D ≥ 3.046 and is
+extrapolated below it. Formula minus Δ: −2.0×10⁻⁵ at D 3.043, −4.1×10⁻⁵ at 3.04, −2.5×10⁻⁴ at 3.03 and −1.2×10⁻³ at
+3.02. The six points at D = 3.04315–3.045 are still off by 1.1–1.9×10⁻⁵, and the rest (D ≥ 3.0475) by at most 7.6×10⁻⁶.
+Printed by `plot_lowD_values.py`.
+
+Proposed:
+
+> - **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
+>   D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
+>   2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.
+
+### 3.4 Right panel (line 420)
+
+Old text still holds: M 80 → 96 grows from 1.2×10⁻⁹ at D 3.7 to 1.3×10⁻⁷ at 3.4 (108×), and M 96 → 128 is 1.0–2.1×10⁻⁹
+at D = 3.4–3.5. Printed by `plot_lowD_values.py`. The new points are the M 320 → 384 changes of the tilted chart.
+
+Proposed addition:
+
+> The tilted march's step from M = 320 to 384 is 1.0×10⁻¹⁰ at D = 3.043, 4.0×10⁻⁹ at 3.028 and 1.4×10⁻⁸ at 3.024.
+
+### 3.5 Limits (lines 458–461)
+
+Old: "A converged point at 3.02 separates them at the 2% level. … It lies 0.12 below the analytic continuation of our
+Δ(D), 2.2033, …"
+
+New value: the point exists. Δ(3.02) = 2.2033045 (M 320; the step to M 384 is not yet in), against Eq. (110)'s 2.1577
+(+0.0456, +2.1%) and the exponent 0.3's 1.8840 (+0.3194, +17%). It lies 1.2×10⁻³ above our polynomial. Bland's 2.083
+is 0.1203 below it, 5.0 of his error bars. The series continuation of
+[LOW_D_CONTINUE.md](LOW_D_CONTINUE.md) section 5 (M 512, orders 0–8) gave 2.2033449 at D 3.02 and 2.3132683 at
+3.03; the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them, inside the series' own tail estimates of 4.1×10⁻⁵ and
+5.6×10⁻⁷ (*numerical evidence*; the tail estimate is an estimate, not a bound). Printed by `plot_lowD_limits.py` (the
+Δ(3.02) comparisons) and `lowD_tilted_report.py` (the series differences). The table's rows stay as they are: they are
+the formula's, Eq. (110)'s and the scaling's values, none of which changed.
+
+Proposed:
+
+> We now have a point at 3.02: Δ = 2.2033 (M = 320, not yet resolved). It lies 0.046 (2.1%) above their power law
+> and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution below the sonic closing: at D = 3.02,
+> Δ = 2.083 ± 0.024 and γ = 0.1379 ± 0.0042 (Table 4.4). It lies 0.12 below our Δ(3.02), 5.0 of his error bars, and
+> above the closing his values agree with ours within 1.7 of his error bars
+> ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
+
+### 3.6 Local exponent (lines 463, 468–472)
+
+Old: "our points rise to 0.163 near D = 3.1 and fall to 0.145 at 3.044" (the figure's alt text and the first bullet),
+"the √(D − 3) formula follows it to 8×10⁻⁴", and "a power-law limit of 0.15 or more needs it to turn back up below
+D = 3.044. The leg's next points test that: the formula predicts 0.1441 at D = 3.0425 and 0.1418 at 3.04."
+
+New values (`hp/lowD_logslope.py`):
+
+| quantity | old | new |
+|---|---|---|
+| peak | 0.163 near D 3.1 | 0.1634 at D 3.10625 (holds) |
+| lowest point | 0.145 at D 3.044 | 0.1129 at D 3.021 |
+| largest \|measured − formula\| | 8×10⁻⁴ | 1.5×10⁻³, at D 3.021 |
+| L below 0.15 | from D 3.044 | at every midpoint up to D 3.04875, 0.1490 there |
+| prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
+| prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
+
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.113 at D = 3.021, so it does not turn
+back up. The formula's L at those D is 0.1144 (3.021).
+
+Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
+
+> - it rises to 0.163 near D = 3.1 and falls to 0.113 at D = 3.021, below the 0.15 that Ecker et al. read as a lower
+>   bound from D = 3.049 down;
+> - the √(D − 3) formula follows it to 1.5×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
+> - a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.02, and the
+>   measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
+
+### 3.7 Outside lines 396–470
+
+| line | text | status |
+|---|---|---|
+| 16, 93, 192, 202 | the double-double solver's range "from 3.044/3.045" | true of the double-double table; add that the tilted march continues to D = 3.02 |
+| 234 | "M = 384 at 3.044" | true; the tilted march has M 384 at D 3.024–3.043 |
+| 404 | lists the figures `lowD.svg`, `lowD_errors.svg`, `lowD_sqrt.svg` | `lowD_values.svg`, `lowD_limits.svg`, `lowD_logslope.svg` are redrawn as well |
+| 497 | "Every value of Δ we computed, from D = 3.04375" | `delta_all.csv` does not hold the tilted rows: the coordinator decides whether it should |
+| 768–769 | "sonic gap closes near D = 3.0431" | the march passes it; the sentence is about the gap, not the family's end |
+| 2109 | "The computed family ends at its sonic closing, D ≈ 3.0431, and its lowest converged point is 3.04315" | false: the lowest converged point is D 3.02 (M 320) |
+| 441 | "Δ from 1.72 to 1.80" at D = 3 | from fits to D ≥ 3.046; not refitted on the points below it (not done) |
+| `notes/LOW_D_BELOW.md` line 4 | "No solution below D* is computed here" | superseded by the tilted march |
+
+## 4. Checks
+
+| item of `check_numbers.py` | covers | status |
+|---|---|---|
+| `lowD_limits` | the limits table, Eq. (110), Bland's 2.083, the T105 leg's 2.436459 | unchanged, passes |
+| `lowD_logslope` | the README's present local-exponent text (0.163, 0.145, 8×10⁻⁴, 0.1441, 0.1418) | reads the double-double table alone (`LS.table(3.3, tilted=False)`), so it passes until the text changes |
+| `lowD_formula_bound` | 1.9×10⁻⁵ and 8×10⁻⁶ from the formula | reads `delta_dd_lowD.csv` only, so it holds for D ≥ 3.04315 |
+| `lowD_tilted` (new, 39 numbers) | every number of the proposed text of section 3 | `python3 check_numbers.py --lowD-tilted [--selftest]` |
+
+`lowD_tilted` is not in `CHECKS`: a check there needs its rows in `data/float64_audit.csv` (#1185), whose builder
+(`solver/proof/float64_audit_table.py`) reads the audit runs of the raw-data repository (`I1175-win2/runs2`,
+`I1191-dh370/runs3`), and `float64_audit_fresh` fails on a check without them. When the proposed text is in the README,
+point the item's texts at README.md, add its inventory entry and rows, and put `@check` back.
+
+Its `--selftest` shifts each of the 39 values by one unit and demands that the item reject it, and it reruns the item
+with the stored Δ at D 3.02 moved by 0.01 and with the local exponent drawn from the double-double table alone; both
+must fail. `python3 check_numbers.py --selftest` (the whole table) changes only through `lowD_logslope`'s
+`tilted=False`.
+
+## 5. Not done
+
+- Δ(3.02) and the other M 320 points below D 3.04 have no M 384 partner stored (D 3.020 at M 384 is running), so they
+  are hollow in the figures. The old-chart M 320 values near D 3.03–3.04 may be under-resolved.
+- macm3's old-chart changes cannot be formed from stored rows at the same D.
+- The γ panel of `lowD_values.svg` draws the four γ of `delta_dd_lowD.csv` (D 3.5, 3.6, 3.7, 4); `hp/lowD_gamma.py`'s
+  values from D 3.15 and #1203's γ(τ) values (D 3.05–3.3) are in no figure.
+- The polynomial and the Δ(3) range are not refitted on the tilted points.
+- The grey band "T100's planned points" of `lowD_limits.svg` and `lowD_sqrt.svg` is the older plan's range and is kept.
+
+## 6. Commands
+
+```
+cd hp
+python3 export_lowD.py                                   # delta_dd_lowD.csv
+python3 export_tilted_lowD.py --raw ../../choptuik-large-d-raw
+python3 plot_lowD_values.py && python3 plot_lowD_sqrt.py && python3 plot_lowD_limits.py
+python3 plot_lowD_logslope.py && python3 plot_errors.py
+python3 lowD_tilted_report.py                            # every quoted number of section 3
+```
