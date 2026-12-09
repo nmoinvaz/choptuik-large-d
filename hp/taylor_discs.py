@@ -400,6 +400,11 @@ def dip_series(rows, n_choice, floor, v3028, drop6, mutate="none", fixed_n=None)
     win = Window(s, [r[1] for r in rr], sig, mutate, nmax=20)
     n, fits = win.order(mutate)
     n = fixed_n if fixed_n is not None else n + n_choice
+    if fixed_n is not None and n not in fits:
+        try:
+            fits[n] = win.fit(n)
+        except la.IllConditioned:
+            return None
     if n not in fits:
         return None
     c = fits[n]["c"]
@@ -451,6 +456,25 @@ def dip_truth():
     return float(dip_f(3)), float(3 + s ** 2), float(dip_f(3 + s ** 2))
 
 
+def dip_orders(rows):
+    """LOO rms against n at floor 1e-16, M 384 at D 3.028, all rows: sigma units and absolute (the order rule's input)."""
+    rr = [r for r in rows if not (r[0] == 3.028 and r[3] != "M384")]
+    s = np.array([float(mp.sqrt(mp.mpf(r[0]) - 3)) for r in rr])
+    sig = sigma_of(np.array([r[2] for r in rr]), 1e-16)
+    win = Window(s, [r[1] for r in rr], sig, "none", nmax=20)
+    out = []
+    for n in range(3, win.nmax + 1):
+        try:
+            f = win.fit(n)
+        except la.IllConditioned:
+            break
+        lr = f["resid"] / (1.0 - f["H"])
+        ok = np.all(np.isfinite(lr)) and f["H"].max() < 1 - 1e-9
+        out.append(dict(n=n, cond=float(f["cond"]), loo_sigma=f["loo"], loo_abs=float(np.sqrt(np.mean((lr * sig) ** 2))) if ok else None,
+                        fit_abs_max=float(np.max(np.abs(f["resid"] * sig))), hmax=float(f["H"].max())))
+    return out
+
+
 def cmd_dip(a):
     rows = dip_rows()
     os.makedirs(a.out, exist_ok=True)
@@ -459,6 +483,16 @@ def cmd_dip(a):
     t0 = time.time()
     c3, pD, pV = dip_truth()
     res["plant_truth"] = dict(c0=c3, peak_D=pD, peak_val=pV)
+    res["orders_plant11"] = dip_orders(dip_plant_rows(rows, 11, "none"))
+    res["orders_real"] = dip_orders(rows)
+    res["row_D"] = [float(r[0]) for r in rows]
+    # post-hoc, no pass rule: the fits at fixed n, to see what the rule's stop at n = 3 hides
+    fx = {}
+    for lab, rr in (("plant11", dip_plant_rows(rows, 11, "none")), ("plant12", dip_plant_rows(rows, 12, "none")), ("plant13", dip_plant_rows(rows, 13, "none")), ("real", rows)):
+        for n in (3, 4, 5, 6, 7, 8):
+            r = dip_series(rr, 0, 1e-16, "M384", False, fixed_n=n)
+            fx.setdefault(lab, {})[n] = None if r is None else dict(c0=float(r["c"][0]), peak=peak(r["c"]), loo_abs=float(np.sqrt(np.mean((r["loo_rows"] * r["sig"]) ** 2))))
+    res["fixed_n"] = fx
     for mut in a.mutates:
         plants = []
         for seed in (11, 12, 13):
