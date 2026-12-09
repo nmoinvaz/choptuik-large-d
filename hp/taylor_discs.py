@@ -46,7 +46,7 @@ NB_MIN = 6         # B's choices that must survive: 36 choices, most of them out
 TAU = 0.08         # A's tolerance on R / (D_j - 3): P1's bias from the branch at -16 is at most 0.051 (dev seeds 1-3, centers 10-40)
 KAPPA_A = 0.0     # relative model error of the three-term ratio form, KAPPA_A r / k^3: 0 (a floor made the spread wild, plants dev seed 1)
 KAPPA_B = 1.0     # relative model error of the recurrence, KAPPA_B |e| / k^2
-PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5}
+PLANT_ID = {"P1": 1, "P2a": 2, "P2b": 3, "P2_0": 4, "dip": 5, "P3_2_1x": 6, "P3_2_10x": 7, "P3_0_1x": 8, "P3_0_10x": 9, "P4_32": 12, "P4_w": 13}
 PAIRS = {"P2a": mp.mpc(5, 2), "P2b": mp.mpc(20, 8)}
 SCALES = (1e-2, 1e-3, 1e-4, 1e-6, 1e-8, 1e-12)            # the scan; the plants P2a, P2b use 1e-10
 DIP_A, DIP_TAU = mp.mpf("0.673"), mp.mpf("0.3")
@@ -87,12 +87,32 @@ def pair_g(D, D0, e):
     return e * mp.re(mp.sqrt(D - D0) + mp.sqrt(D - mp.conj(D0)))
 
 
+def _p1_with(D, sq3=None, w3=1):
+    """P1 with its D = 3 term replaced: sq3 given, else w3 times the square root's amplitude."""
+    D = mp.mpf(D)
+    t3 = sq3(D) if sq3 else w3 * mp.mpf("0.12") * mp.sqrt(D - 3)
+    return mp.mpf("1.6") + t3 + mp.mpf("0.12") * (mp.sqrt(D + 16) - mp.sqrt(19))
+
+
+# post-hoc diagnostic plants (criteria section 13): which model gives what the real data show
+DIAG = {
+    "P3_2_1x": lambda D: p1(D) + mp.mpf("0.12") * mp.sqrt(mp.mpf(D) - 2),
+    "P3_2_10x": lambda D: p1(D) + mp.mpf("1.2") * mp.sqrt(mp.mpf(D) - 2),
+    "P3_0_1x": lambda D: p1(D) + mp.mpf("0.12") * mp.sqrt(mp.mpf(D)),
+    "P3_0_10x": lambda D: p1(D) + mp.mpf("1.2") * mp.sqrt(mp.mpf(D)),
+    "P4_32": lambda D: _p1_with(D, sq3=lambda x: mp.mpf("0.12") / 7 * (x - 3) ** mp.mpf("1.5")),
+    "P4_w": lambda D: _p1_with(D, w3=mp.mpf("1e-3")),
+}
+
+
 def dip_f(D):
     x = mp.mpf(D) - 3
     return p1(D) + DIP_A * x * mp.exp(-x / DIP_TAU)
 
 
 def plant_truth(name, D, scale=None, D0=None):
+    if name in DIAG:
+        return DIAG[name](D)
     v = p1(D)
     if name in PAIRS or name == "scan":
         e = pair_amp(D0, scale)
@@ -350,6 +370,8 @@ def cmd_plants(a):
                 f = lambda ci, p=pl, s=seed: plant_rows(Dall, err, "scan", s, ci, 1e-10, PAIRS[p], PLANT_ID[p])
             elif pl == "P2_0":
                 f = lambda ci, s=seed: plant_rows(Dall, err, "scan", s, ci, 0.0, mp.mpc(5, 2), PLANT_ID["P2_0"])
+            elif pl in DIAG:
+                f = lambda ci, p=pl, s=seed: plant_rows(Dall, err, p, s, ci)
             else:
                 f = lambda ci, s=seed: plant_rows(Dall, err, "P1", s, ci)
             run_centers(f"{pl}_s{seed}", f, Dall, err, centers, a.methods, path, a.mutate, dict(plant=pl, seed=seed))
@@ -615,6 +637,45 @@ def cmd_detlimit(a):
     print("\n".join(lines))
 
 
+DIAG_CENTERS = (10, 14, 20, 28, 40)
+
+
+def cmd_diagreport(a):
+    """a.out = the diag/ folder; P1 (plants/) and the real data (real/) beside the diagnostic plants. A pooled over seeds 11-13, no verdict."""
+    root = os.path.dirname(a.out.rstrip("/"))
+    recs = load_records(os.path.join(a.out, "plants_none.jsonl"))
+    p1recs = [r for r in load_records(os.path.join(root, "plants", "plants_none.jsonl")) if r["plant"] == "P1"]
+    real = load_records(os.path.join(root, "real", "real_none.jsonl"))
+    models = [("P1", p1recs)] + [(n, [r for r in recs if r["plant"] == n]) for n in DIAG] + [("real data", real)]
+
+    def acell(rs, Dj):
+        ch = [c for r in rs if r["center"] == Dj and r["method"] == "A" for c in r["choices"] if "R" in c]
+        if not ch:
+            return "-"
+        x = np.array([c["R"] / (Dj - 3) for c in ch])
+        return f"{med(x):.3f} ({x.min():.2f}-{x.max():.2f}), {np.mean([c['side'] < 0 for c in ch]):.1f}, {med([c['alpha'] for c in ch]):.2f}"
+
+    def bcell(rs, Dj):
+        ch = [c for r in rs if r["center"] == Dj and r["method"] == "B" for c in r["choices"] if "D0" in c]
+        nB = sum(1 for r in rs if r["center"] == Dj and r["method"] == "B")
+        if not ch:
+            return "none"
+        d = np.array([complex(*c["D0"]) for c in ch])
+        return f"{med(d.real):.2f} + {abs(med(d.imag)):.2f}i ({len(ch)}/{36 * nB})"
+
+    L = ["# Diagnostic plants P3 and P4: made after seeing the real output; no pass rule, no verdict", "",
+         "A: median R/(D_j - 3) over the valid choices of seeds 11-13 (min-max over choices), fraction of choices with the dominant side negative, median alpha.", "",
+         "| model | " + " | ".join(f"A D_j={c}" for c in DIAG_CENTERS[2:]) + " |", "|---|---|---|---|"]
+    for n, rs in models:
+        L.append(f"| {n} | " + " | ".join(acell(rs, c) for c in DIAG_CENTERS[2:]) + " |")
+    L += ["", "B: median D_0 over the valid choices (valid choices of 36 per seed and center, pooled over seeds).", "",
+          "| model | " + " | ".join(f"B D_j={c}" for c in DIAG_CENTERS) + " |", "|---|" + "---|" * len(DIAG_CENTERS)]
+    for n, rs in models:
+        L.append(f"| {n} | " + " | ".join(bcell(rs, c) for c in DIAG_CENTERS) + " |")
+    open(os.path.join(a.out, "diag_summary.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def cmd_realreport(a):
     """real A and B results (a = --out of the real run, with plants/ beside it) next to P1's A at the same centers."""
     real = load_records(os.path.join(a.out, "real_none.jsonl"))
@@ -746,7 +807,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport"])
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport"])
     ap.add_argument("--out")
     ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
     ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
@@ -762,7 +823,7 @@ def main():
         sys.exit(selftest())
     if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
         sys.exit("--out must be inside the raw-data clone " + RAW)
-    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport}[a.cmd](a)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport}[a.cmd](a)
 
 
 if __name__ == "__main__":
