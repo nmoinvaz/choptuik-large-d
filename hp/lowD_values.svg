@@ -1,19 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1010" height="516" viewBox="0 0 1010 516" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#efeeea"]{fill:#2a2927}[stroke="#efeeea"]{stroke:#2a2927}[fill="#f5f4f0"]{fill:#232221}[stroke="#f5f4f0"]{stroke:#232221}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="1010" height="516" fill="#fcfcfb"/>
-<text x="78.0" y="26.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">Below D = 4: every double-double value so far, and the resolution it took</text>
+<text x="78.0" y="26.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">Below D = 4: every value so far, and the resolution it took</text>
 <text x="78.0" y="46.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Filled: resolved (two τ resolutions agree to 10⁻⁸); hollow: converged but not yet resolved; line: the √(D − 3) formula. Hover for values.</text>
 <text x="78.0" y="80.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Echo period Δ</text>
-<line x1="78.0" y1="405.6" x2="328.0" y2="405.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="70.0" y="409.6" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">2.5</text>
-<line x1="78.0" y1="337.6" x2="328.0" y2="337.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="70.0" y="341.6" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">2.8</text>
-<line x1="78.0" y1="269.6" x2="328.0" y2="269.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="70.0" y="273.6" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">3.0</text>
-<line x1="78.0" y1="201.6" x2="328.0" y2="201.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="70.0" y="205.6" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">3.2</text>
-<line x1="78.0" y1="133.6" x2="328.0" y2="133.6" stroke="#e7e6e2" stroke-width="1"/>
-<text x="70.0" y="137.6" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">3.5</text>
+<line x1="78.0" y1="435.7" x2="328.0" y2="435.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="439.7" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">2.2</text>
+<line x1="78.0" y1="375.0" x2="328.0" y2="375.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="379.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">2.5</text>
+<line x1="78.0" y1="314.3" x2="328.0" y2="314.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="318.3" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">2.8</text>
+<line x1="78.0" y1="253.6" x2="328.0" y2="253.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="257.6" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">3.0</text>
+<line x1="78.0" y1="192.9" x2="328.0" y2="192.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="196.9" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">3.2</text>
+<line x1="78.0" y1="132.1" x2="328.0" y2="132.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="70.0" y="136.1" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">3.5</text>
 <line x1="78.0" y1="120.0" x2="78.0" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="78.0" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3</text>
 <line x1="127.0" y1="120.0" x2="127.0" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -29,49 +31,66 @@
 <line x1="78.0" y1="460.0" x2="328.0" y2="460.0" stroke="#52514e" stroke-width="1"/>
 <text x="203.0" y="496.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">D</text>
 <text x="34.0" y="290.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 34.0 290.0)">Δ</text>
-<path d="M87.8,431.4 L89.0,420.5 L90.2,410.4 L91.4,400.9 L92.5,391.9 L93.7,383.4 L94.9,375.3 L96.1,367.6 L97.3,360.2 L98.4,353.2 L99.6,346.5 L100.8,340.1 L102.0,333.9 L103.2,328.0 L104.4,322.3 L105.5,316.8 L106.7,311.5 L107.9,306.4 L109.1,301.5 L110.3,296.7 L111.5,292.2 L112.6,287.7 L113.8,283.5 L115.0,279.3 L116.2,275.3 L117.4,271.4 L118.5,267.7 L119.7,264.0 L120.9,260.5 L122.1,257.1 L123.3,253.7 L124.5,250.5 L125.6,247.4 L126.8,244.3 L128.0,241.4 L129.2,238.5 L130.4,235.7 L131.6,233.0 L132.7,230.4 L133.9,227.8 L135.1,225.3 L136.3,222.9 L137.5,220.5 L138.6,218.3 L139.8,216.0 L141.0,213.9 L142.2,211.7 L143.4,209.7 L144.6,207.7 L145.7,205.7 L146.9,203.8 L148.1,202.0 L149.3,200.2 L150.5,198.4 L151.7,196.7 L152.8,195.1 L154.0,193.5 L155.2,191.9 L156.4,190.4 L157.6,188.9 L158.7,187.4 L159.9,186.0 L161.1,184.6 L162.3,183.3 L163.5,182.0 L164.7,180.7 L165.8,179.4 L167.0,178.2 L168.2,177.0 L169.4,175.9 L170.6,174.8 L171.8,173.7 L172.9,172.6 L174.1,171.6 L175.3,170.6 L176.5,169.6 L177.7,168.7 L178.8,167.7 L180.0,166.8 L181.2,166.0 L182.4,165.1 L183.6,164.3 L184.8,163.5 L185.9,162.7 L187.1,161.9 L188.3,161.2 L189.5,160.4 L190.7,159.7 L191.9,159.1 L193.0,158.4 L194.2,157.7 L195.4,157.1 L196.6,156.5 L197.8,155.9 L198.9,155.3 L200.1,154.8 L201.3,154.3 L202.5,153.7 L203.7,153.2 L204.9,152.7 L206.0,152.3 L207.2,151.8 L208.4,151.3 L209.6,150.9 L210.8,150.5 L212.0,150.1 L213.1,149.7 L214.3,149.3 L215.5,149.0 L216.7,148.6 L217.9,148.3 L219.0,147.9 L220.2,147.6 L221.4,147.3 L222.6,147.0 L223.8,146.8 L225.0,146.5 L226.1,146.2 L227.3,146.0 L228.5,145.7 L229.7,145.5 L230.9,145.3 L232.1,145.1 L233.2,144.9 L234.4,144.7 L235.6,144.5 L236.8,144.4 L238.0,144.2 L239.1,144.0 L240.3,143.9 L241.5,143.8 L242.7,143.6 L243.9,143.5 L245.1,143.4 L246.2,143.3 L247.4,143.2 L248.6,143.1 L249.8,143.1 L251.0,143.0 L252.2,142.9 L253.3,142.9 L254.5,142.8 L255.7,142.8 L256.9,142.7 L258.1,142.7 L259.2,142.7 L260.4,142.7 L261.6,142.6 L262.8,142.6 L264.0,142.6 L265.2,142.6 L266.3,142.7 L267.5,142.7 L268.7,142.7 L269.9,142.7 L271.1,142.8 L272.3,142.8 L273.4,142.8 L274.6,142.9 L275.8,143.0 L277.0,143.0 L278.2,143.1 L279.3,143.1 L280.5,143.2 L281.7,143.3 L282.9,143.4 L284.1,143.5 L285.3,143.6 L286.4,143.7 L287.6,143.8 L288.8,143.9 L290.0,144.0 L291.2,144.1 L292.4,144.2 L293.5,144.3 L294.7,144.5 L295.9,144.6 L297.1,144.7 L298.3,144.9 L299.5,145.0 L300.6,145.1 L301.8,145.3 L303.0,145.4 L304.2,145.6 L305.4,145.7 L306.5,145.9 L307.7,146.1 L308.9,146.2 L310.1,146.4 L311.3,146.6 L312.5,146.7 L313.6,146.9 L314.8,147.1 L316.0,147.3 L317.2,147.5 L318.4,147.7 L319.6,147.8 L320.7,148.0 L321.9,148.2 L323.1,148.4" fill="none" stroke="#52514e" stroke-width="1.6" stroke-opacity="0.85" stroke-linejoin="round" stroke-dasharray="5 4"/>
-<g><circle cx="88.6" cy="424.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: Δ = 2.4315907417840 (M = 384, change from the next lower M 1.0e-10); formula 2.431572</title></g>
-<g><circle cx="88.6" cy="423.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335: Δ = 2.4332179889888 (M = 384, change from the next lower M 9.6e-11); formula 2.433200</title></g>
-<g><circle cx="88.7" cy="423.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355: Δ = 2.4348407709486 (M = 384, change from the next lower M 9.2e-11); formula 2.434824</title></g>
-<g><circle cx="88.7" cy="422.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375: Δ = 2.4364591132727 (M = 384, change from the next lower M 8.8e-11); formula 2.436443</title></g>
-<g><circle cx="88.9" cy="421.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.044375: Δ = 2.4414880959942 (M = 384, change from the next lower M 7.7e-11); formula 2.441475</title></g>
-<g><circle cx="89.0" cy="420.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045: Δ = 2.4464747274662 (M = 384, change from the next lower M 6.7e-11); formula 2.446464</title></g>
-<g><circle cx="89.6" cy="414.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: Δ = 2.4660121465217 (M = 384, change from the next lower M 3.8e-11); formula 2.466009</title></g>
-<g><circle cx="90.3" cy="409.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: Δ = 2.4849271637881 (M = 384, change from the next lower M 2.1e-11); formula 2.484928</title></g>
-<g><circle cx="91.8" cy="397.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625: Δ = 2.5297389715845 (M = 320, change from the next lower M 4.1e-10); formula 2.529743</title></g>
-<g><circle cx="93.3" cy="386.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625: Δ = 2.5714074727257 (M = 320, change from the next lower M 2.0e-10); formula 2.571410</title></g>
-<g><circle cx="94.9" cy="375.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: Δ = 2.6103341788424 (M = 320, change from the next lower M 1.0e-10); formula 2.610334</title></g>
-<g><circle cx="96.4" cy="365.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: Δ = 2.6468407881721 (M = 320, change from the next lower M 5.0e-11); formula 2.646839</title></g>
-<g><circle cx="97.9" cy="356.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125: Δ = 2.6811900826378 (M = 320, change from the next lower M 2.1e-11); formula 2.681188</title></g>
-<g><circle cx="99.4" cy="347.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875: Δ = 2.7136002420530 (M = 320, change from the next lower M 7.0e-12); formula 2.713598</title></g>
-<g><circle cx="102.5" cy="331.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: Δ = 2.7733107040822 (M = 320, change from the next lower M 7.2e-13); formula 2.773310</title></g>
-<g><circle cx="105.6" cy="316.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: Δ = 2.8271466675338 (M = 256, change from the next lower M 3.8e-10); formula 2.827147</title></g>
-<g><circle cx="107.1" cy="309.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: Δ = 2.8521465028726 (M = 256, change from the next lower M 2.8e-10); formula 2.852148</title></g>
-<g><circle cx="108.6" cy="303.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: Δ = 2.8759922379135 (M = 256, change from the next lower M 1.9e-10); formula 2.875994</title></g>
-<g><circle cx="114.8" cy="280.1" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: Δ = 2.9613196424560 (M = 256, change from the next lower M 9.3e-12); formula 2.961321</title></g>
-<g><circle cx="120.9" cy="260.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: Δ = 3.0333229496324 (M = 192, change from the next lower M 3.3e-10); formula 3.033322</title></g>
-<g><circle cx="127.0" cy="243.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: Δ = 3.0947374327019 (M = 192, change from the next lower M 2.4e-11); formula 3.094733</title></g>
-<g><circle cx="139.3" cy="217.1" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: Δ = 3.1931538137723 (M = 192, change from the next lower M 1.4e-11); formula 3.193146</title></g>
-<g><circle cx="151.5" cy="196.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: Δ = 3.2672125673882 (M = 160, change from the next lower M 1.9e-10); formula 3.267209</title></g>
-<g><circle cx="163.8" cy="181.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: Δ = 3.3234620707310 (M = 160, change from the next lower M 7.3e-11); formula 3.323465</title></g>
-<g><circle cx="176.0" cy="170.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: Δ = 3.3662517880538 (M = 160, change from the next lower M 3.5e-12); formula 3.366258</title></g>
-<g><circle cx="182.2" cy="165.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: Δ = 3.3835865503671 (M = 160, change from the next lower M 6.8e-12); formula 3.383593</title></g>
-<g><circle cx="188.3" cy="161.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: Δ = 3.3986246505350 (M = 160, change from the next lower M 6.2e-12); formula 3.398631</title></g>
-<g><circle cx="194.4" cy="157.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: Δ = 3.4116196409125 (M = 160, change from the next lower M 2.9e-12); formula 3.411624</title></g>
-<g><circle cx="200.5" cy="154.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: Δ = 3.4227909330885 (M = 160, change from the next lower M 6.4e-13); formula 3.422793</title></g>
-<g><circle cx="212.8" cy="149.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: Δ = 3.4404023462129 (M = 160, change from the next lower M 1.6e-13); formula 3.440400</title></g>
-<g><circle cx="225.1" cy="146.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: Δ = 3.4527209746080 (M = 128, change from the next lower M 2.1e-11); formula 3.452716</title></g>
-<g><circle cx="237.3" cy="144.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: Δ = 3.4607286362574 (M = 128, change from the next lower M 4.6e-11); formula 3.460724</title></g>
-<g><circle cx="244.7" cy="143.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: Δ = 3.4637933819339 (M = 128, change from the next lower M 4.4e-11); formula 3.463790</title></g>
-<g><circle cx="247.1" cy="143.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: Δ = 3.4645573255892 (M = 128, change from the next lower M 3.9e-11); formula 3.464555</title></g>
-<g><circle cx="249.6" cy="143.1" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: Δ = 3.4652004822716 (M = 256, change from the next lower M 3.2e-21); formula 3.465198</title></g>
-<g><circle cx="254.5" cy="142.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.72: Δ = 3.4661423099798 (M = 80, one resolution only); formula 3.466142</title></g>
-<g><circle cx="259.4" cy="142.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.74: Δ = 3.4666527873640 (M = 80, one resolution only); formula 3.466653</title></g>
-<g><circle cx="261.8" cy="142.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.75: Δ = 3.4667561198814 (M = 80, one resolution only); formula 3.466757</title></g>
-<g><circle cx="264.3" cy="142.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.76: Δ = 3.4667631178829 (M = 80, one resolution only); formula 3.466765</title></g>
-<g><circle cx="269.2" cy="142.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78: Δ = 3.4665020406849 (M = 80, one resolution only); formula 3.466505</title></g>
-<g><circle cx="274.1" cy="142.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8: Δ = 3.4658960615678 (M = 80, one resolution only); formula 3.465899</title></g>
-<g><circle cx="323.1" cy="148.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: Δ = 3.4454524022278 (M = 192, change from the next lower M 1.1e-22); formula 3.445458</title></g>
+<path d="M82.9,447.3 L84.1,433.4 L85.3,420.8 L86.5,409.3 L87.7,398.6 L88.9,388.7 L90.1,379.5 L91.4,370.8 L92.6,362.6 L93.8,354.8 L95.0,347.5 L96.2,340.5 L97.4,333.8 L98.6,327.5 L99.8,321.4 L101.0,315.5 L102.2,310.0 L103.4,304.6 L104.6,299.4 L105.8,294.5 L107.0,289.7 L108.2,285.1 L109.5,280.7 L110.7,276.4 L111.9,272.3 L113.1,268.3 L114.3,264.5 L115.5,260.7 L116.7,257.1 L117.9,253.6 L119.1,250.3 L120.3,247.0 L121.5,243.8 L122.7,240.8 L123.9,237.8 L125.1,234.9 L126.4,232.1 L127.6,229.4 L128.8,226.7 L130.0,224.1 L131.2,221.7 L132.4,219.2 L133.6,216.9 L134.8,214.6 L136.0,212.4 L137.2,210.2 L138.4,208.1 L139.6,206.1 L140.8,204.1 L142.0,202.1 L143.3,200.3 L144.5,198.4 L145.7,196.7 L146.9,194.9 L148.1,193.2 L149.3,191.6 L150.5,190.0 L151.7,188.5 L152.9,186.9 L154.1,185.5 L155.3,184.0 L156.5,182.6 L157.7,181.3 L158.9,180.0 L160.2,178.7 L161.4,177.4 L162.6,176.2 L163.8,175.0 L165.0,173.9 L166.2,172.7 L167.4,171.7 L168.6,170.6 L169.8,169.6 L171.0,168.5 L172.2,167.6 L173.4,166.6 L174.6,165.7 L175.8,164.8 L177.0,163.9 L178.3,163.0 L179.5,162.2 L180.7,161.4 L181.9,160.6 L183.1,159.8 L184.3,159.1 L185.5,158.4 L186.7,157.7 L187.9,157.0 L189.1,156.3 L190.3,155.7 L191.5,155.0 L192.7,154.4 L193.9,153.8 L195.2,153.3 L196.4,152.7 L197.6,152.2 L198.8,151.6 L200.0,151.1 L201.2,150.6 L202.4,150.2 L203.6,149.7 L204.8,149.2 L206.0,148.8 L207.2,148.4 L208.4,148.0 L209.6,147.6 L210.8,147.2 L212.1,146.8 L213.3,146.5 L214.5,146.1 L215.7,145.8 L216.9,145.5 L218.1,145.2 L219.3,144.9 L220.5,144.6 L221.7,144.3 L222.9,144.1 L224.1,143.8 L225.3,143.6 L226.5,143.3 L227.7,143.1 L229.0,142.9 L230.2,142.7 L231.4,142.5 L232.6,142.3 L233.8,142.1 L235.0,142.0 L236.2,141.8 L237.4,141.7 L238.6,141.5 L239.8,141.4 L241.0,141.3 L242.2,141.2 L243.4,141.0 L244.6,140.9 L245.8,140.8 L247.1,140.8 L248.3,140.7 L249.5,140.6 L250.7,140.5 L251.9,140.5 L253.1,140.4 L254.3,140.4 L255.5,140.3 L256.7,140.3 L257.9,140.3 L259.1,140.2 L260.3,140.2 L261.5,140.2 L262.7,140.2 L264.0,140.2 L265.2,140.2 L266.4,140.2 L267.6,140.2 L268.8,140.3 L270.0,140.3 L271.2,140.3 L272.4,140.4 L273.6,140.4 L274.8,140.5 L276.0,140.5 L277.2,140.6 L278.4,140.6 L279.6,140.7 L280.9,140.8 L282.1,140.8 L283.3,140.9 L284.5,141.0 L285.7,141.1 L286.9,141.2 L288.1,141.3 L289.3,141.4 L290.5,141.5 L291.7,141.6 L292.9,141.7 L294.1,141.8 L295.3,141.9 L296.5,142.0 L297.8,142.1 L299.0,142.3 L300.2,142.4 L301.4,142.5 L302.6,142.7 L303.8,142.8 L305.0,142.9 L306.2,143.1 L307.4,143.2 L308.6,143.4 L309.8,143.5 L311.0,143.7 L312.2,143.8 L313.4,144.0 L314.6,144.2 L315.9,144.3 L317.1,144.5 L318.3,144.7 L319.5,144.9 L320.7,145.0 L321.9,145.2 L323.1,145.4" fill="none" stroke="#52514e" stroke-width="1.6" stroke-opacity="0.85" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<g><circle cx="82.9" cy="447.1" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.02: Δ = 2.2033045297806 (M = 320, one resolution only); formula 2.202128</title></g>
+<g><circle cx="83.4" cy="441.3" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.022: Δ = 2.2271229748997 (M = 320, one resolution only); formula 2.226257</title></g>
+<g><circle cx="83.9" cy="435.7" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.024: Δ = 2.2499424277730 (M = 384, change from the next lower M 1.4e-08); formula 2.249305</title></g>
+<g><circle cx="84.4" cy="430.4" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.026: Δ = 2.2718554641530 (M = 320, one resolution only); formula 2.271386</title></g>
+<g><circle cx="84.9" cy="425.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.028: Δ = 2.2929411616665 (M = 384, change from the next lower M 4.0e-09); formula 2.292597</title></g>
+<g><circle cx="85.4" cy="420.3" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.03: Δ = 2.3132677466803 (M = 320, one resolution only); formula 2.313017</title></g>
+<g><circle cx="85.6" cy="417.9" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.031: Δ = 2.3231651839829 (M = 320, one resolution only); formula 2.322952</title></g>
+<g><circle cx="85.8" cy="415.6" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.032: Δ = 2.3328944425353 (M = 384, one resolution only); formula 2.332714</title></g>
+<g><circle cx="86.0" cy="414.4" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.0325: Δ = 2.3376979781382 (M = 320, one resolution only); formula 2.337532</title></g>
+<g><circle cx="86.1" cy="413.3" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.033: Δ = 2.3424617826775 (M = 384, one resolution only); formula 2.342309</title></g>
+<g><circle cx="86.6" cy="408.7" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.035: Δ = 2.3611338403965 (M = 320, one resolution only); formula 2.361026</title></g>
+<g><circle cx="86.8" cy="406.5" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.036: Δ = 2.3702492724118 (M = 384, one resolution only); formula 2.370159</title></g>
+<g><circle cx="87.3" cy="402.2" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.038: Δ = 2.3880634597420 (M = 384, one resolution only); formula 2.388002</title></g>
+<g><circle cx="87.5" cy="400.6" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.03875: Δ = 2.3946063639023 (M = 320, one resolution only); formula 2.394553</title></g>
+<g><circle cx="87.8" cy="398.0" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.04: Δ = 2.4053516530506 (M = 320, one resolution only); formula 2.405311</title></g>
+<g><circle cx="88.4" cy="392.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0425: Δ = 2.4262710359508 (M = 384, change from the next lower M 1.2e-10); formula 2.426248</title></g>
+<g><circle cx="88.5" cy="391.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.043: Δ = 2.4303673605152 (M = 384, change from the next lower M 1.0e-10); formula 2.430347</title></g>
+<g><circle cx="88.6" cy="391.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: Δ = 2.4315907417840 (M = 384, change from the next lower M 1.0e-10); formula 2.431572</title></g>
+<g><circle cx="88.6" cy="391.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335: Δ = 2.4332179889888 (M = 384, change from the next lower M 9.6e-11); formula 2.433200</title></g>
+<g><circle cx="88.7" cy="390.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355: Δ = 2.4348407709486 (M = 384, change from the next lower M 9.2e-11); formula 2.434824</title></g>
+<g><circle cx="88.7" cy="390.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375: Δ = 2.4364591132727 (M = 384, change from the next lower M 8.8e-11); formula 2.436443</title></g>
+<g><circle cx="88.9" cy="389.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.044375: Δ = 2.4414880959942 (M = 384, change from the next lower M 7.7e-11); formula 2.441475</title></g>
+<g><circle cx="89.0" cy="388.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045: Δ = 2.4464747274662 (M = 384, change from the next lower M 6.7e-11); formula 2.446464</title></g>
+<g><circle cx="89.6" cy="383.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: Δ = 2.4660121465214 (M = 512, change from the next lower M 3.2e-13); formula 2.466009</title></g>
+<g><circle cx="90.3" cy="378.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: Δ = 2.4849271637879 (M = 512, change from the next lower M 1.9e-13); formula 2.484928</title></g>
+<g><circle cx="91.8" cy="367.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625: Δ = 2.5297389715845 (M = 320, change from the next lower M 4.1e-10); formula 2.529743</title></g>
+<g><circle cx="93.3" cy="357.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625: Δ = 2.5714074727257 (M = 320, change from the next lower M 2.0e-10); formula 2.571410</title></g>
+<g><circle cx="94.9" cy="348.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: Δ = 2.6103341788421 (M = 384, change from the next lower M 2.7e-13); formula 2.610334</title></g>
+<g><circle cx="96.4" cy="339.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: Δ = 2.6468407881719 (M = 384, change from the next lower M 1.4e-13); formula 2.646839</title></g>
+<g><circle cx="97.9" cy="331.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125: Δ = 2.6811900826378 (M = 320, change from the next lower M 2.1e-11); formula 2.681188</title></g>
+<g><circle cx="99.4" cy="323.1" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875: Δ = 2.7136002420530 (M = 320, change from the next lower M 7.0e-12); formula 2.713598</title></g>
+<g><circle cx="102.5" cy="308.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: Δ = 2.7733107040822 (M = 384, change from the next lower M 1.4e-15); formula 2.773310</title></g>
+<g><circle cx="105.6" cy="295.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: Δ = 2.8271466675333 (M = 384, change from the next lower M 5.5e-16); formula 2.827147</title></g>
+<g><circle cx="107.1" cy="289.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: Δ = 2.8521465028722 (M = 320, change from the next lower M 3.2e-13); formula 2.852148</title></g>
+<g><circle cx="108.6" cy="283.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: Δ = 2.8759922379133 (M = 320, change from the next lower M 1.7e-13); formula 2.875994</title></g>
+<g><circle cx="114.8" cy="263.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: Δ = 2.9613196424560 (M = 384, change from the next lower M 6.2e-18); formula 2.961321</title></g>
+<g><circle cx="120.9" cy="245.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: Δ = 3.0333229496270 (M = 256, change from the next lower M 5.4e-12); formula 3.033322</title></g>
+<g><circle cx="127.0" cy="230.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: Δ = 3.0947374327007 (M = 256, change from the next lower M 1.2e-12); formula 3.094733</title></g>
+<g><circle cx="139.3" cy="206.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: Δ = 3.1931538137722 (M = 320, change from the next lower M 1.6e-18); formula 3.193146</title></g>
+<g><circle cx="151.5" cy="188.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: Δ = 3.2672125673875 (M = 320, change from the next lower M 1.3e-20); formula 3.267209</title></g>
+<g><circle cx="163.8" cy="175.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: Δ = 3.3234620707307 (M = 256, change from the next lower M 7.9e-16); formula 3.323465</title></g>
+<g><circle cx="176.0" cy="164.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: Δ = 3.3662517880538 (M = 256, change from the next lower M 1.6e-16); formula 3.366258</title></g>
+<g><circle cx="182.2" cy="160.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: Δ = 3.3835865503671 (M = 256, change from the next lower M 5.9e-17); formula 3.383593</title></g>
+<g><circle cx="188.3" cy="156.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: Δ = 3.3986246505350 (M = 256, change from the next lower M 1.3e-18); formula 3.398631</title></g>
+<g><circle cx="194.4" cy="153.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: Δ = 3.4116196409125 (M = 256, change from the next lower M 4.0e-18); formula 3.411624</title></g>
+<g><circle cx="200.5" cy="150.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: Δ = 3.4227909330885 (M = 256, change from the next lower M 4.2e-18); formula 3.422793</title></g>
+<g><circle cx="212.8" cy="146.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: Δ = 3.4404023462129 (M = 256, change from the next lower M 3.5e-20); formula 3.440400</title></g>
+<g><circle cx="225.1" cy="143.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: Δ = 3.4527209746078 (M = 160, change from the next lower M 1.6e-13); formula 3.452716</title></g>
+<g><circle cx="237.3" cy="141.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: Δ = 3.4607286362574 (M = 256, change from the next lower M 2.0e-21); formula 3.460724</title></g>
+<g><circle cx="244.7" cy="140.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: Δ = 3.4637933819339 (M = 256, change from the next lower M 3.9e-21); formula 3.463790</title></g>
+<g><circle cx="247.1" cy="140.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: Δ = 3.4645573255892 (M = 256, change from the next lower M 4.0e-21); formula 3.464555</title></g>
+<g><circle cx="249.6" cy="140.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: Δ = 3.4652004822716 (M = 256, change from the next lower M 3.2e-21); formula 3.465198</title></g>
+<g><circle cx="254.5" cy="140.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.72: Δ = 3.4661423092873 (M = 160, change from the next lower M 5.5e-15); formula 3.466142</title></g>
+<g><circle cx="259.4" cy="140.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.74: Δ = 3.4666527870419 (M = 160, change from the next lower M 5.3e-15); formula 3.466653</title></g>
+<g><circle cx="261.8" cy="140.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.75: Δ = 3.4667561196764 (M = 160, change from the next lower M 4.6e-15); formula 3.466757</title></g>
+<g><circle cx="264.3" cy="140.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.76: Δ = 3.4667631177581 (M = 160, change from the next lower M 3.7e-15); formula 3.466765</title></g>
+<g><circle cx="269.2" cy="140.3" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78: Δ = 3.4665020406382 (M = 160, change from the next lower M 1.9e-15); formula 3.466505</title></g>
+<g><circle cx="274.1" cy="140.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8: Δ = 3.4658960615314 (M = 160, change from the next lower M 6.7e-16); formula 3.465899</title></g>
+<g><circle cx="323.1" cy="145.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: Δ = 3.4454524022278 (M = 192, change from the next lower M 1.1e-22); formula 3.445458</title></g>
 <g><circle cx="83.0" cy="96.0" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>resolved</title></g>
 <text x="92.0" y="100.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">resolved</text>
 <g><circle cx="163.0" cy="96.0" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>not yet</title></g>
@@ -106,7 +125,7 @@
 <line x1="388.0" y1="460.0" x2="588.0" y2="460.0" stroke="#52514e" stroke-width="1"/>
 <text x="488.0" y="496.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">D</text>
 <text x="344.0" y="290.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 344.0 290.0)">γ</text>
-<path d="M395.8,429.5 L396.8,423.6 L397.7,418.0 L398.7,412.6 L399.6,407.5 L400.6,402.6 L401.5,397.9 L402.5,393.3 L403.4,388.9 L404.4,384.7 L405.3,380.6 L406.2,376.7 L407.2,372.8 L408.1,369.1 L409.1,365.5 L410.0,361.9 L411.0,358.5 L411.9,355.2 L412.9,351.9 L413.8,348.7 L414.8,345.6 L415.7,342.6 L416.7,339.7 L417.6,336.8 L418.5,334.0 L419.5,331.2 L420.4,328.5 L421.4,325.8 L422.3,323.2 L423.3,320.7 L424.2,318.2 L425.2,315.8 L426.1,313.4 L427.1,311.0 L428.0,308.7 L428.9,306.5 L429.9,304.2 L430.8,302.1 L431.8,299.9 L432.7,297.8 L433.7,295.7 L434.6,293.7 L435.6,291.7 L436.5,289.7 L437.5,287.8 L438.4,285.9 L439.4,284.0 L440.3,282.2 L441.2,280.4 L442.2,278.6 L443.1,276.8 L444.1,275.1 L445.0,273.4 L446.0,271.7 L446.9,270.0 L447.9,268.4 L448.8,266.8 L449.8,265.2 L450.7,263.7 L451.7,262.1 L452.6,260.6 L453.5,259.1 L454.5,257.6 L455.4,256.2 L456.4,254.7 L457.3,253.3 L458.3,251.9 L459.2,250.5 L460.2,249.2 L461.1,247.8 L462.1,246.5 L463.0,245.2 L463.9,243.9 L464.9,242.6 L465.8,241.4 L466.8,240.1 L467.7,238.9 L468.7,237.7 L469.6,236.5 L470.6,235.3 L471.5,234.1 L472.5,233.0 L473.4,231.8 L474.4,230.7 L475.3,229.6 L476.2,228.5 L477.2,227.4 L478.1,226.3 L479.1,225.2 L480.0,224.2 L481.0,223.1 L481.9,222.1 L482.9,221.1 L483.8,220.1 L484.8,219.1 L485.7,218.1 L486.7,217.1 L487.6,216.1 L488.5,215.2 L489.5,214.2 L490.4,213.3 L491.4,212.4 L492.3,211.5 L493.3,210.6 L494.2,209.7 L495.2,208.8 L496.1,207.9 L497.1,207.0 L498.0,206.2 L498.9,205.3 L499.9,204.5 L500.8,203.6 L501.8,202.8 L502.7,202.0 L503.7,201.2 L504.6,200.4 L505.6,199.6 L506.5,198.8 L507.5,198.0 L508.4,197.3 L509.4,196.5 L510.3,195.7 L511.2,195.0 L512.2,194.3 L513.1,193.5 L514.1,192.8 L515.0,192.1 L516.0,191.3 L516.9,190.6 L517.9,189.9 L518.8,189.2 L519.8,188.6 L520.7,187.9 L521.6,187.2 L522.6,186.5 L523.5,185.9 L524.5,185.2 L525.4,184.5 L526.4,183.9 L527.3,183.2 L528.3,182.6 L529.2,182.0 L530.2,181.4 L531.1,180.7 L532.1,180.1 L533.0,179.5 L533.9,178.9 L534.9,178.3 L535.8,177.7 L536.8,177.1 L537.7,176.5 L538.7,176.0 L539.6,175.4 L540.6,174.8 L541.5,174.2 L542.5,173.7 L543.4,173.1 L544.4,172.6 L545.3,172.0 L546.2,171.5 L547.2,170.9 L548.1,170.4 L549.1,169.9 L550.0,169.3 L551.0,168.8 L551.9,168.3 L552.9,167.8 L553.8,167.3 L554.8,166.8 L555.7,166.3 L556.6,165.8 L557.6,165.3 L558.5,164.8 L559.5,164.3 L560.4,163.8 L561.4,163.3 L562.3,162.9 L563.3,162.4 L564.2,161.9 L565.2,161.4 L566.1,161.0 L567.1,160.5 L568.0,160.1 L568.9,159.6 L569.9,159.2 L570.8,158.7 L571.8,158.3 L572.7,157.8 L573.7,157.4 L574.6,157.0 L575.6,156.5 L576.5,156.1 L577.5,155.7 L578.4,155.3 L579.3,154.8 L580.3,154.4 L581.2,154.0 L582.2,153.6 L583.1,153.2 L584.1,152.8" fill="none" stroke="#52514e" stroke-width="1.6" stroke-opacity="0.85" stroke-linejoin="round" stroke-dasharray="5 4"/>
+<path d="M391.9,458.9 L392.9,450.8 L393.9,443.3 L394.8,436.4 L395.8,429.9 L396.7,423.8 L397.7,418.1 L398.7,412.6 L399.6,407.4 L400.6,402.4 L401.6,397.6 L402.5,392.9 L403.5,388.5 L404.5,384.2 L405.4,380.0 L406.4,376.0 L407.4,372.1 L408.3,368.3 L409.3,364.6 L410.3,361.1 L411.2,357.6 L412.2,354.2 L413.2,350.9 L414.1,347.7 L415.1,344.6 L416.1,341.5 L417.0,338.5 L418.0,335.6 L419.0,332.7 L419.9,329.9 L420.9,327.2 L421.9,324.5 L422.8,321.9 L423.8,319.4 L424.8,316.8 L425.7,314.4 L426.7,312.0 L427.6,309.6 L428.6,307.3 L429.6,305.0 L430.5,302.7 L431.5,300.5 L432.5,298.4 L433.4,296.3 L434.4,294.2 L435.4,292.1 L436.3,290.1 L437.3,288.1 L438.3,286.2 L439.2,284.3 L440.2,282.4 L441.2,280.5 L442.1,278.7 L443.1,276.9 L444.1,275.1 L445.0,273.4 L446.0,271.7 L447.0,270.0 L447.9,268.3 L448.9,266.7 L449.9,265.1 L450.8,263.5 L451.8,261.9 L452.8,260.3 L453.7,258.8 L454.7,257.3 L455.7,255.8 L456.6,254.4 L457.6,252.9 L458.5,251.5 L459.5,250.1 L460.5,248.7 L461.4,247.4 L462.4,246.0 L463.4,244.7 L464.3,243.4 L465.3,242.1 L466.3,240.8 L467.2,239.5 L468.2,238.3 L469.2,237.0 L470.1,235.8 L471.1,234.6 L472.1,233.4 L473.0,232.3 L474.0,231.1 L475.0,230.0 L475.9,228.8 L476.9,227.7 L477.9,226.6 L478.8,225.5 L479.8,224.4 L480.8,223.4 L481.7,222.3 L482.7,221.3 L483.7,220.2 L484.6,219.2 L485.6,218.2 L486.6,217.2 L487.5,216.2 L488.5,215.2 L489.4,214.3 L490.4,213.3 L491.4,212.4 L492.3,211.5 L493.3,210.5 L494.3,209.6 L495.2,208.7 L496.2,207.8 L497.2,206.9 L498.1,206.1 L499.1,205.2 L500.1,204.3 L501.0,203.5 L502.0,202.6 L503.0,201.8 L503.9,201.0 L504.9,200.2 L505.9,199.4 L506.8,198.6 L507.8,197.8 L508.8,197.0 L509.7,196.2 L510.7,195.4 L511.7,194.7 L512.6,193.9 L513.6,193.2 L514.6,192.4 L515.5,191.7 L516.5,191.0 L517.5,190.2 L518.4,189.5 L519.4,188.8 L520.3,188.1 L521.3,187.4 L522.3,186.7 L523.2,186.1 L524.2,185.4 L525.2,184.7 L526.1,184.1 L527.1,183.4 L528.1,182.7 L529.0,182.1 L530.0,181.5 L531.0,180.8 L531.9,180.2 L532.9,179.6 L533.9,179.0 L534.8,178.3 L535.8,177.7 L536.8,177.1 L537.7,176.5 L538.7,175.9 L539.7,175.4 L540.6,174.8 L541.6,174.2 L542.6,173.6 L543.5,173.1 L544.5,172.5 L545.5,171.9 L546.4,171.4 L547.4,170.8 L548.4,170.3 L549.3,169.7 L550.3,169.2 L551.2,168.7 L552.2,168.1 L553.2,167.6 L554.1,167.1 L555.1,166.6 L556.1,166.1 L557.0,165.6 L558.0,165.1 L559.0,164.6 L559.9,164.1 L560.9,163.6 L561.9,163.1 L562.8,162.6 L563.8,162.1 L564.8,161.6 L565.7,161.2 L566.7,160.7 L567.7,160.2 L568.6,159.8 L569.6,159.3 L570.6,158.8 L571.5,158.4 L572.5,157.9 L573.5,157.5 L574.4,157.1 L575.4,156.6 L576.4,156.2 L577.3,155.7 L578.3,155.3 L579.3,154.9 L580.2,154.5 L581.2,154.0 L582.1,153.6 L583.1,153.2 L584.1,152.8" fill="none" stroke="#52514e" stroke-width="1.6" stroke-opacity="0.85" stroke-linejoin="round" stroke-dasharray="5 4"/>
 <g><circle cx="486.0" cy="217.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: γ = 0.3223855828 (M = 128); formula 0.322386</title></g>
 <g><circle cx="505.6" cy="199.5" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: γ = 0.3368409842 (M = 96); formula 0.336841</title></g>
 <g><circle cx="525.3" cy="184.7" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: γ = 0.3486501896 (M = 80); formula 0.348650</title></g>
@@ -122,114 +141,182 @@
 <text x="640.0" y="309.5" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">-15</text>
 <line x1="648.0" y1="202.4" x2="978.0" y2="202.4" stroke="#e7e6e2" stroke-width="1"/>
 <text x="640.0" y="206.4" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">-10</text>
-<line x1="682.7" y1="120.0" x2="682.7" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="682.7" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.2</text>
-<line x1="752.2" y1="120.0" x2="752.2" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="752.2" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.4</text>
-<line x1="821.7" y1="120.0" x2="821.7" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="821.7" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.6</text>
-<line x1="891.2" y1="120.0" x2="891.2" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="891.2" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.8</text>
-<line x1="960.6" y1="120.0" x2="960.6" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="960.6" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">4</text>
+<line x1="648.0" y1="120.0" x2="648.0" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="648.0" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3</text>
+<line x1="710.9" y1="120.0" x2="710.9" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="710.9" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.2</text>
+<line x1="773.7" y1="120.0" x2="773.7" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="773.7" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.4</text>
+<line x1="836.6" y1="120.0" x2="836.6" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="836.6" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.6</text>
+<line x1="899.4" y1="120.0" x2="899.4" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="899.4" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">3.8</text>
+<line x1="962.3" y1="120.0" x2="962.3" y2="460.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="962.3" y="476.0" font-size="10" fill="#52514e" text-anchor="middle" font-weight="normal">4</text>
 <line x1="648.0" y1="460.0" x2="978.0" y2="460.0" stroke="#52514e" stroke-width="1"/>
 <text x="813.0" y="496.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">D</text>
 <text x="604.0" y="290.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 604.0 290.0)">log₁₀ |change in Δ|</text>
 <line x1="648.0" y1="161.2" x2="978.0" y2="161.2" stroke="#52514e" stroke-width="1.2" stroke-dasharray="6 4"/>
 <text x="976.0" y="156.2" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">10⁻⁸: resolved</text>
-<path d="M856.4,143.9 L960.6,176.4" fill="none" stroke="#1baf7a" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
-<g><circle cx="856.4" cy="143.9" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 64 → 80 moves Δ by 6.89e-08</title></g>
-<g><circle cx="960.6" cy="176.4" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 64 → 80 moves Δ by 1.84e-09</title></g>
-<text x="967.6" y="180.4" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">64→80</text>
-<path d="M717.5,127.8 L734.8,142.0 L752.2,138.4 L769.6,144.3 L786.9,159.1 L804.3,173.6 L821.7,168.8 L839.1,171.0 L852.9,177.6 L856.4,179.9 L960.6,220.6" fill="none" stroke="#eda100" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
-<g><circle cx="717.5" cy="127.8" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 80 → 96 moves Δ by 4.19e-07</title></g>
-<g><circle cx="734.8" cy="142.0" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 80 → 96 moves Δ by 8.60e-08</title></g>
-<g><circle cx="752.2" cy="138.4" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 80 → 96 moves Δ by 1.28e-07</title></g>
-<g><circle cx="769.6" cy="144.3" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 80 → 96 moves Δ by 6.65e-08</title></g>
-<g><circle cx="786.9" cy="159.1" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 80 → 96 moves Δ by 1.27e-08</title></g>
-<g><circle cx="804.3" cy="173.6" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 80 → 96 moves Δ by 2.51e-09</title></g>
-<g><circle cx="821.7" cy="168.8" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: M 80 → 96 moves Δ by 4.30e-09</title></g>
-<g><circle cx="839.1" cy="171.0" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 80 → 96 moves Δ by 3.34e-09</title></g>
-<g><circle cx="852.9" cy="177.6" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 80 → 96 moves Δ by 1.60e-09</title></g>
-<g><circle cx="856.4" cy="179.9" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 80 → 96 moves Δ by 1.24e-09</title></g>
-<g><circle cx="960.6" cy="220.6" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 80 → 96 moves Δ by 1.31e-11</title></g>
-<text x="967.6" y="224.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">80→96</text>
-<path d="M700.1,144.9 L717.5,147.9 L734.8,154.6 L752.2,175.3 L760.9,181.6 L769.6,178.5 L778.3,177.6 L786.9,180.0 L804.3,193.4 L821.7,216.3 L839.1,209.3 L849.5,209.8 L852.9,210.8 L856.4,212.2 L960.6,265.2" fill="none" stroke="#e87ba4" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
-<g><circle cx="700.1" cy="144.9" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 96 → 128 moves Δ by 6.16e-08</title></g>
-<g><circle cx="717.5" cy="147.9" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 96 → 128 moves Δ by 4.40e-08</title></g>
-<g><circle cx="734.8" cy="154.6" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 96 → 128 moves Δ by 2.09e-08</title></g>
-<g><circle cx="752.2" cy="175.3" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 96 → 128 moves Δ by 2.07e-09</title></g>
-<g><circle cx="760.9" cy="181.6" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: M 96 → 128 moves Δ by 1.02e-09</title></g>
-<g><circle cx="769.6" cy="178.5" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 96 → 128 moves Δ by 1.45e-09</title></g>
-<g><circle cx="778.3" cy="177.6" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: M 96 → 128 moves Δ by 1.60e-09</title></g>
-<g><circle cx="786.9" cy="180.0" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 96 → 128 moves Δ by 1.23e-09</title></g>
-<g><circle cx="804.3" cy="193.4" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 96 → 128 moves Δ by 2.73e-10</title></g>
-<g><circle cx="821.7" cy="216.3" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: M 96 → 128 moves Δ by 2.12e-11</title></g>
-<g><circle cx="839.1" cy="209.3" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 96 → 128 moves Δ by 4.61e-11</title></g>
-<g><circle cx="849.5" cy="209.8" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: M 96 → 128 moves Δ by 4.38e-11</title></g>
-<g><circle cx="852.9" cy="210.8" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 96 → 128 moves Δ by 3.92e-11</title></g>
-<g><circle cx="856.4" cy="212.2" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 96 → 128 moves Δ by 3.36e-11</title></g>
-<g><circle cx="960.6" cy="265.2" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 96 → 128 moves Δ by 8.97e-14</title></g>
-<text x="967.6" y="269.2" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">96→128</text>
-<path d="M665.4,147.9 L674.1,165.2 L682.7,165.3 L700.1,182.0 L717.5,196.9 L734.8,205.2 L752.2,232.5 L760.9,226.5 L769.6,227.4 L778.3,234.2 L786.9,247.6 L804.3,260.0 L856.4,295.0 L960.6,357.9" fill="none" stroke="#008300" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
-<g><circle cx="665.4" cy="147.9" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 128 → 160 moves Δ by 4.41e-08</title></g>
-<g><circle cx="674.1" cy="165.2" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: M 128 → 160 moves Δ by 6.38e-09</title></g>
-<g><circle cx="682.7" cy="165.3" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: M 128 → 160 moves Δ by 6.31e-09</title></g>
-<g><circle cx="700.1" cy="182.0" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 128 → 160 moves Δ by 9.80e-10</title></g>
-<g><circle cx="717.5" cy="196.9" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 128 → 160 moves Δ by 1.86e-10</title></g>
-<g><circle cx="734.8" cy="205.2" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 128 → 160 moves Δ by 7.34e-11</title></g>
-<g><circle cx="752.2" cy="232.5" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 128 → 160 moves Δ by 3.48e-12</title></g>
-<g><circle cx="760.9" cy="226.5" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: M 128 → 160 moves Δ by 6.78e-12</title></g>
-<g><circle cx="769.6" cy="227.4" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 128 → 160 moves Δ by 6.16e-12</title></g>
-<g><circle cx="778.3" cy="234.2" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: M 128 → 160 moves Δ by 2.87e-12</title></g>
-<g><circle cx="786.9" cy="247.6" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 128 → 160 moves Δ by 6.39e-13</title></g>
-<g><circle cx="804.3" cy="260.0" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 128 → 160 moves Δ by 1.61e-13</title></g>
-<g><circle cx="856.4" cy="295.0" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 128 → 160 moves Δ by 3.23e-15</title></g>
-<g><circle cx="960.6" cy="357.9" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 128 → 160 moves Δ by 2.85e-18</title></g>
-<text x="967.6" y="361.9" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">128→160</text>
-<path d="M648.0,152.3 L652.3,164.6 L654.5,171.3 L656.7,176.7 L665.4,180.1 L674.1,191.7 L682.7,215.1 L700.1,220.2 L856.4,362.9 L960.6,449.1" fill="none" stroke="#4a3aa7" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
-<g><circle cx="648.0" cy="152.3" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 160 → 192 moves Δ by 2.70e-08</title></g>
-<g><circle cx="652.3" cy="164.6" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: M 160 → 192 moves Δ by 6.86e-09</title></g>
-<g><circle cx="654.5" cy="171.3" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: M 160 → 192 moves Δ by 3.24e-09</title></g>
-<g><circle cx="656.7" cy="176.7" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: M 160 → 192 moves Δ by 1.78e-09</title></g>
-<g><circle cx="665.4" cy="180.1" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 160 → 192 moves Δ by 1.22e-09</title></g>
-<g><circle cx="674.1" cy="191.7" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: M 160 → 192 moves Δ by 3.30e-10</title></g>
-<g><circle cx="682.7" cy="215.1" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: M 160 → 192 moves Δ by 2.42e-11</title></g>
-<g><circle cx="700.1" cy="220.2" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 160 → 192 moves Δ by 1.37e-11</title></g>
-<g><circle cx="856.4" cy="362.9" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 160 → 192 moves Δ by 1.62e-18</title></g>
-<g><circle cx="960.6" cy="449.1" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 160 → 192 moves Δ by 1.06e-22</title></g>
-<text x="967.6" y="453.1" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">160→192</text>
-<path d="M648.0,187.2 L652.3,190.5 L654.5,193.1 L656.7,196.8 L665.4,223.7 L856.4,418.6" fill="none" stroke="#e34948" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
-<g><circle cx="632.8" cy="141.2" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625: M 192 → 256 moves Δ by 9.34e-08</title></g>
-<g><circle cx="635.0" cy="147.2" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625: M 192 → 256 moves Δ by 4.76e-08</title></g>
-<g><circle cx="637.1" cy="153.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: M 192 → 256 moves Δ by 2.31e-08</title></g>
-<g><circle cx="639.3" cy="160.8" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: M 192 → 256 moves Δ by 1.04e-08</title></g>
-<g><circle cx="641.5" cy="168.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125: M 192 → 256 moves Δ by 4.34e-09</title></g>
-<g><circle cx="643.7" cy="176.8" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875: M 192 → 256 moves Δ by 1.76e-09</title></g>
-<g><circle cx="648.0" cy="187.2" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 192 → 256 moves Δ by 5.46e-10</title></g>
-<g><circle cx="652.3" cy="190.5" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: M 192 → 256 moves Δ by 3.77e-10</title></g>
-<g><circle cx="654.5" cy="193.1" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: M 192 → 256 moves Δ by 2.84e-10</title></g>
-<g><circle cx="656.7" cy="196.8" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: M 192 → 256 moves Δ by 1.88e-10</title></g>
-<g><circle cx="665.4" cy="223.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 192 → 256 moves Δ by 9.27e-12</title></g>
-<g><circle cx="856.4" cy="418.6" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 192 → 256 moves Δ by 3.23e-21</title></g>
-<text x="863.4" y="422.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">192→256</text>
-<g><circle cx="629.8" cy="175.9" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: M 256 → 320 moves Δ by 1.95e-09</title></g>
-<g><circle cx="630.6" cy="180.4" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: M 256 → 320 moves Δ by 1.17e-09</title></g>
-<g><circle cx="632.8" cy="189.8" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625: M 256 → 320 moves Δ by 4.09e-10</title></g>
-<g><circle cx="635.0" cy="196.4" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625: M 256 → 320 moves Δ by 1.95e-10</title></g>
-<g><circle cx="637.1" cy="202.2" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: M 256 → 320 moves Δ by 1.03e-10</title></g>
-<g><circle cx="639.3" cy="208.6" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: M 256 → 320 moves Δ by 5.02e-11</title></g>
-<g><circle cx="641.5" cy="216.5" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125: M 256 → 320 moves Δ by 2.08e-11</title></g>
-<g><circle cx="643.7" cy="226.2" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875: M 256 → 320 moves Δ by 7.04e-12</title></g>
-<g><circle cx="648.0" cy="246.6" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 256 → 320 moves Δ by 7.18e-13</title></g>
-<text x="655.0" y="250.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">256→320</text>
-<g><circle cx="628.3" cy="202.4" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: M 320 → 384 moves Δ by 1.01e-10</title></g>
-<g><circle cx="628.3" cy="202.8" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335: M 320 → 384 moves Δ by 9.64e-11</title></g>
-<g><circle cx="628.4" cy="203.2" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355: M 320 → 384 moves Δ by 9.22e-11</title></g>
-<g><circle cx="628.5" cy="203.6" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375: M 320 → 384 moves Δ by 8.81e-11</title></g>
-<g><circle cx="628.7" cy="204.8" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.044375: M 320 → 384 moves Δ by 7.67e-11</title></g>
-<g><circle cx="628.9" cy="206.1" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045: M 320 → 384 moves Δ by 6.66e-11</title></g>
-<g><circle cx="629.8" cy="211.2" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: M 320 → 384 moves Δ by 3.77e-11</title></g>
-<g><circle cx="630.6" cy="216.4" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: M 320 → 384 moves Δ by 2.10e-11</title></g>
-<text x="637.6" y="220.4" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">320→384</text>
+<path d="M868.0,151.9 L962.3,176.4" fill="none" stroke="#1baf7a" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="868.0" cy="151.9" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 64 → 80 moves Δ by 2.83e-08</title></g>
+<g><circle cx="962.3" cy="176.4" r="4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 64 → 80 moves Δ by 1.84e-09</title></g>
+<text x="969.3" y="180.4" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">64→80</text>
+<path d="M742.3,127.8 L758.0,142.0 L773.7,138.4 L789.4,144.3 L805.1,159.1 L820.9,173.6 L836.6,168.8 L852.3,171.0 L864.9,177.6 L868.0,179.9 L962.3,220.6" fill="none" stroke="#eda100" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="742.3" cy="127.8" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 80 → 96 moves Δ by 4.19e-07</title></g>
+<g><circle cx="758.0" cy="142.0" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 80 → 96 moves Δ by 8.60e-08</title></g>
+<g><circle cx="773.7" cy="138.4" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 80 → 96 moves Δ by 1.28e-07</title></g>
+<g><circle cx="789.4" cy="144.3" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 80 → 96 moves Δ by 6.65e-08</title></g>
+<g><circle cx="805.1" cy="159.1" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 80 → 96 moves Δ by 1.27e-08</title></g>
+<g><circle cx="820.9" cy="173.6" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 80 → 96 moves Δ by 2.51e-09</title></g>
+<g><circle cx="836.6" cy="168.8" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: M 80 → 96 moves Δ by 4.30e-09</title></g>
+<g><circle cx="852.3" cy="171.0" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 80 → 96 moves Δ by 3.34e-09</title></g>
+<g><circle cx="864.9" cy="177.6" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 80 → 96 moves Δ by 1.60e-09</title></g>
+<g><circle cx="868.0" cy="179.9" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 80 → 96 moves Δ by 1.24e-09</title></g>
+<g><circle cx="962.3" cy="220.6" r="4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 80 → 96 moves Δ by 1.31e-11</title></g>
+<text x="969.3" y="224.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">80→96</text>
+<path d="M874.3,185.1 L880.6,192.0 L883.7,196.0 L886.9,200.4 L893.1,209.2 L899.4,211.5" fill="none" stroke="#e87ba4" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="874.3" cy="185.1" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.72: M 80 → 128 moves Δ by 6.93e-10</title></g>
+<g><circle cx="880.6" cy="192.0" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.74: M 80 → 128 moves Δ by 3.22e-10</title></g>
+<g><circle cx="883.7" cy="196.0" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.75: M 80 → 128 moves Δ by 2.05e-10</title></g>
+<g><circle cx="886.9" cy="200.4" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.76: M 80 → 128 moves Δ by 1.25e-10</title></g>
+<g><circle cx="893.1" cy="209.2" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78: M 80 → 128 moves Δ by 4.67e-11</title></g>
+<g><circle cx="899.4" cy="211.5" r="4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8: M 80 → 128 moves Δ by 3.64e-11</title></g>
+<text x="906.4" y="215.5" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">80→128</text>
+<path d="M726.6,144.9 L742.3,147.9 L758.0,154.6 L773.7,175.3 L781.6,181.6 L789.4,178.5 L797.3,177.6 L805.1,180.0 L820.9,193.4 L836.6,216.3 L852.3,209.3 L861.7,209.8 L864.9,210.8 L868.0,212.2 L962.3,265.2" fill="none" stroke="#008300" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="726.6" cy="144.9" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 96 → 128 moves Δ by 6.16e-08</title></g>
+<g><circle cx="742.3" cy="147.9" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 96 → 128 moves Δ by 4.40e-08</title></g>
+<g><circle cx="758.0" cy="154.6" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 96 → 128 moves Δ by 2.09e-08</title></g>
+<g><circle cx="773.7" cy="175.3" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 96 → 128 moves Δ by 2.07e-09</title></g>
+<g><circle cx="781.6" cy="181.6" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: M 96 → 128 moves Δ by 1.02e-09</title></g>
+<g><circle cx="789.4" cy="178.5" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 96 → 128 moves Δ by 1.45e-09</title></g>
+<g><circle cx="797.3" cy="177.6" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: M 96 → 128 moves Δ by 1.60e-09</title></g>
+<g><circle cx="805.1" cy="180.0" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 96 → 128 moves Δ by 1.23e-09</title></g>
+<g><circle cx="820.9" cy="193.4" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 96 → 128 moves Δ by 2.73e-10</title></g>
+<g><circle cx="836.6" cy="216.3" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: M 96 → 128 moves Δ by 2.12e-11</title></g>
+<g><circle cx="852.3" cy="209.3" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 96 → 128 moves Δ by 4.61e-11</title></g>
+<g><circle cx="861.7" cy="209.8" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: M 96 → 128 moves Δ by 4.38e-11</title></g>
+<g><circle cx="864.9" cy="210.8" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 96 → 128 moves Δ by 3.92e-11</title></g>
+<g><circle cx="868.0" cy="212.2" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 96 → 128 moves Δ by 3.36e-11</title></g>
+<g><circle cx="962.3" cy="265.2" r="4" fill="#008300" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 96 → 128 moves Δ by 8.97e-14</title></g>
+<text x="969.3" y="269.2" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">96→128</text>
+<path d="M695.1,147.9 L703.0,165.2 L710.9,165.3 L726.6,182.0 L742.3,196.9 L758.0,205.2 L773.7,232.5 L781.6,226.5 L789.4,227.4 L797.3,234.2 L805.1,247.6 L820.9,260.0 L836.6,260.1 L852.3,283.6 L861.7,319.4 L864.9,301.7 L868.0,295.0 L874.3,290.2 L880.6,290.5 L883.7,291.8 L886.9,293.8 L893.1,299.8 L899.4,309.0 L962.3,357.9" fill="none" stroke="#4a3aa7" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="695.1" cy="147.9" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 128 → 160 moves Δ by 4.41e-08</title></g>
+<g><circle cx="703.0" cy="165.2" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: M 128 → 160 moves Δ by 6.38e-09</title></g>
+<g><circle cx="710.9" cy="165.3" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: M 128 → 160 moves Δ by 6.31e-09</title></g>
+<g><circle cx="726.6" cy="182.0" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 128 → 160 moves Δ by 9.80e-10</title></g>
+<g><circle cx="742.3" cy="196.9" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 128 → 160 moves Δ by 1.86e-10</title></g>
+<g><circle cx="758.0" cy="205.2" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 128 → 160 moves Δ by 7.34e-11</title></g>
+<g><circle cx="773.7" cy="232.5" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 128 → 160 moves Δ by 3.48e-12</title></g>
+<g><circle cx="781.6" cy="226.5" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: M 128 → 160 moves Δ by 6.78e-12</title></g>
+<g><circle cx="789.4" cy="227.4" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 128 → 160 moves Δ by 6.16e-12</title></g>
+<g><circle cx="797.3" cy="234.2" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: M 128 → 160 moves Δ by 2.87e-12</title></g>
+<g><circle cx="805.1" cy="247.6" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 128 → 160 moves Δ by 6.39e-13</title></g>
+<g><circle cx="820.9" cy="260.0" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 128 → 160 moves Δ by 1.61e-13</title></g>
+<g><circle cx="836.6" cy="260.1" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6: M 128 → 160 moves Δ by 1.58e-13</title></g>
+<g><circle cx="852.3" cy="283.6" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 128 → 160 moves Δ by 1.14e-14</title></g>
+<g><circle cx="861.7" cy="319.4" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: M 128 → 160 moves Δ by 2.10e-16</title></g>
+<g><circle cx="864.9" cy="301.7" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 128 → 160 moves Δ by 1.53e-15</title></g>
+<g><circle cx="868.0" cy="295.0" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 128 → 160 moves Δ by 3.23e-15</title></g>
+<g><circle cx="874.3" cy="290.2" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.72: M 128 → 160 moves Δ by 5.48e-15</title></g>
+<g><circle cx="880.6" cy="290.5" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.74: M 128 → 160 moves Δ by 5.30e-15</title></g>
+<g><circle cx="883.7" cy="291.8" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.75: M 128 → 160 moves Δ by 4.57e-15</title></g>
+<g><circle cx="886.9" cy="293.8" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.76: M 128 → 160 moves Δ by 3.67e-15</title></g>
+<g><circle cx="893.1" cy="299.8" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78: M 128 → 160 moves Δ by 1.89e-15</title></g>
+<g><circle cx="899.4" cy="309.0" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8: M 128 → 160 moves Δ by 6.71e-16</title></g>
+<g><circle cx="962.3" cy="357.9" r="4" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 128 → 160 moves Δ by 2.85e-18</title></g>
+<text x="969.3" y="361.9" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">128→160</text>
+<path d="M679.4,152.3 L683.4,164.6 L685.3,171.3 L687.3,176.7 L695.1,180.1 L703.0,191.7 L710.9,215.1 L726.6,220.2 L742.3,246.6 L758.0,256.1 L773.7,275.9 L781.6,275.4 L789.4,285.5 L797.3,310.8 L805.1,309.9 L820.9,310.9 L852.3,337.5 L861.7,347.5 L864.9,353.7 L868.0,362.9 L962.3,449.1" fill="none" stroke="#e34948" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="679.4" cy="152.3" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 160 → 192 moves Δ by 2.70e-08</title></g>
+<g><circle cx="683.4" cy="164.6" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: M 160 → 192 moves Δ by 6.86e-09</title></g>
+<g><circle cx="685.3" cy="171.3" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: M 160 → 192 moves Δ by 3.24e-09</title></g>
+<g><circle cx="687.3" cy="176.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: M 160 → 192 moves Δ by 1.78e-09</title></g>
+<g><circle cx="695.1" cy="180.1" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 160 → 192 moves Δ by 1.22e-09</title></g>
+<g><circle cx="703.0" cy="191.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: M 160 → 192 moves Δ by 3.30e-10</title></g>
+<g><circle cx="710.9" cy="215.1" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: M 160 → 192 moves Δ by 2.42e-11</title></g>
+<g><circle cx="726.6" cy="220.2" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 160 → 192 moves Δ by 1.37e-11</title></g>
+<g><circle cx="742.3" cy="246.6" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 160 → 192 moves Δ by 7.21e-13</title></g>
+<g><circle cx="758.0" cy="256.1" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 160 → 192 moves Δ by 2.49e-13</title></g>
+<g><circle cx="773.7" cy="275.9" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 160 → 192 moves Δ by 2.71e-14</title></g>
+<g><circle cx="781.6" cy="275.4" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: M 160 → 192 moves Δ by 2.87e-14</title></g>
+<g><circle cx="789.4" cy="285.5" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 160 → 192 moves Δ by 9.28e-15</title></g>
+<g><circle cx="797.3" cy="310.8" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: M 160 → 192 moves Δ by 5.53e-16</title></g>
+<g><circle cx="805.1" cy="309.9" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 160 → 192 moves Δ by 6.06e-16</title></g>
+<g><circle cx="820.9" cy="310.9" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 160 → 192 moves Δ by 5.42e-16</title></g>
+<g><circle cx="852.3" cy="337.5" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 160 → 192 moves Δ by 2.80e-17</title></g>
+<g><circle cx="861.7" cy="347.5" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: M 160 → 192 moves Δ by 9.14e-18</title></g>
+<g><circle cx="864.9" cy="353.7" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 160 → 192 moves Δ by 4.53e-18</title></g>
+<g><circle cx="868.0" cy="362.9" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 160 → 192 moves Δ by 1.62e-18</title></g>
+<g><circle cx="962.3" cy="449.1" r="4" fill="#e34948" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0: M 160 → 192 moves Δ by 1.06e-22</title></g>
+<text x="969.3" y="453.1" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">160→192</text>
+<path d="M665.7,141.2 L667.6,147.2 L669.6,153.7 L671.6,160.8 L673.5,168.7 L675.5,176.8 L679.4,187.2 L683.4,190.5 L685.3,193.1 L687.3,196.8 L695.1,223.7 L703.0,228.5 L710.9,241.8 L726.6,262.3 L742.3,297.5 L758.0,307.5 L773.7,321.9 L781.6,330.8 L789.4,364.9 L797.3,354.9 L805.1,354.4 L820.9,397.2 L852.3,422.9 L861.7,417.0 L864.9,416.7 L868.0,418.6" fill="none" stroke="#a6339a" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="665.7" cy="141.2" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625: M 192 → 256 moves Δ by 9.34e-08</title></g>
+<g><circle cx="667.6" cy="147.2" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625: M 192 → 256 moves Δ by 4.76e-08</title></g>
+<g><circle cx="669.6" cy="153.7" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: M 192 → 256 moves Δ by 2.31e-08</title></g>
+<g><circle cx="671.6" cy="160.8" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: M 192 → 256 moves Δ by 1.04e-08</title></g>
+<g><circle cx="673.5" cy="168.7" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125: M 192 → 256 moves Δ by 4.34e-09</title></g>
+<g><circle cx="675.5" cy="176.8" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875: M 192 → 256 moves Δ by 1.76e-09</title></g>
+<g><circle cx="679.4" cy="187.2" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 192 → 256 moves Δ by 5.46e-10</title></g>
+<g><circle cx="683.4" cy="190.5" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: M 192 → 256 moves Δ by 3.77e-10</title></g>
+<g><circle cx="685.3" cy="193.1" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: M 192 → 256 moves Δ by 2.84e-10</title></g>
+<g><circle cx="687.3" cy="196.8" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: M 192 → 256 moves Δ by 1.88e-10</title></g>
+<g><circle cx="695.1" cy="223.7" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 192 → 256 moves Δ by 9.27e-12</title></g>
+<g><circle cx="703.0" cy="228.5" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175: M 192 → 256 moves Δ by 5.43e-12</title></g>
+<g><circle cx="710.9" cy="241.8" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2: M 192 → 256 moves Δ by 1.22e-12</title></g>
+<g><circle cx="726.6" cy="262.3" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 192 → 256 moves Δ by 1.24e-13</title></g>
+<g><circle cx="742.3" cy="297.5" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 192 → 256 moves Δ by 2.43e-15</title></g>
+<g><circle cx="758.0" cy="307.5" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35: M 192 → 256 moves Δ by 7.94e-16</title></g>
+<g><circle cx="773.7" cy="321.9" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4: M 192 → 256 moves Δ by 1.59e-16</title></g>
+<g><circle cx="781.6" cy="330.8" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425: M 192 → 256 moves Δ by 5.89e-17</title></g>
+<g><circle cx="789.4" cy="364.9" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45: M 192 → 256 moves Δ by 1.30e-18</title></g>
+<g><circle cx="797.3" cy="354.9" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475: M 192 → 256 moves Δ by 4.00e-18</title></g>
+<g><circle cx="805.1" cy="354.4" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5: M 192 → 256 moves Δ by 4.23e-18</title></g>
+<g><circle cx="820.9" cy="397.2" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55: M 192 → 256 moves Δ by 3.54e-20</title></g>
+<g><circle cx="852.3" cy="422.9" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65: M 192 → 256 moves Δ by 2.00e-21</title></g>
+<g><circle cx="861.7" cy="417.0" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68: M 192 → 256 moves Δ by 3.87e-21</title></g>
+<g><circle cx="864.9" cy="416.7" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69: M 192 → 256 moves Δ by 3.98e-21</title></g>
+<g><circle cx="868.0" cy="418.6" r="4" fill="#a6339a" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7: M 192 → 256 moves Δ by 3.23e-21</title></g>
+<text x="875.0" y="422.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">192→256</text>
+<path d="M662.9,175.9 L663.7,180.4 L665.7,189.8 L667.6,196.4 L669.6,202.2 L671.6,208.6 L673.5,216.5 L675.5,226.2 L679.4,246.6 L683.4,250.8 L685.3,253.9 L687.3,259.3 L695.1,291.9 L726.6,363.2 L742.3,405.8" fill="none" stroke="#7a7668" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="662.9" cy="175.9" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: M 256 → 320 moves Δ by 1.95e-09</title></g>
+<g><circle cx="663.7" cy="180.4" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: M 256 → 320 moves Δ by 1.17e-09</title></g>
+<g><circle cx="665.7" cy="189.8" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625: M 256 → 320 moves Δ by 4.09e-10</title></g>
+<g><circle cx="667.6" cy="196.4" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625: M 256 → 320 moves Δ by 1.95e-10</title></g>
+<g><circle cx="669.6" cy="202.2" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: M 256 → 320 moves Δ by 1.03e-10</title></g>
+<g><circle cx="671.6" cy="208.6" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: M 256 → 320 moves Δ by 5.02e-11</title></g>
+<g><circle cx="673.5" cy="216.5" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125: M 256 → 320 moves Δ by 2.08e-11</title></g>
+<g><circle cx="675.5" cy="226.2" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875: M 256 → 320 moves Δ by 7.04e-12</title></g>
+<g><circle cx="679.4" cy="246.6" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 256 → 320 moves Δ by 7.18e-13</title></g>
+<g><circle cx="683.4" cy="250.8" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: M 256 → 320 moves Δ by 4.50e-13</title></g>
+<g><circle cx="685.3" cy="253.9" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875: M 256 → 320 moves Δ by 3.17e-13</title></g>
+<g><circle cx="687.3" cy="259.3" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125: M 256 → 320 moves Δ by 1.73e-13</title></g>
+<g><circle cx="695.1" cy="291.9" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 256 → 320 moves Δ by 4.55e-15</title></g>
+<g><circle cx="726.6" cy="363.2" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25: M 256 → 320 moves Δ by 1.57e-18</title></g>
+<g><circle cx="742.3" cy="405.8" r="4" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3: M 256 → 320 moves Δ by 1.35e-20</title></g>
+<text x="749.3" y="409.8" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">256→320</text>
+<path d="M661.6,202.4 L661.6,202.8 L661.7,203.2 L661.8,203.6 L661.9,204.8 L662.1,206.1 L662.9,211.2 L663.7,216.4 L669.6,255.4 L671.6,261.1 L679.4,302.5 L683.4,310.8 L695.1,351.0" fill="none" stroke="#2a78d6" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="661.6" cy="202.4" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: M 320 → 384 moves Δ by 1.01e-10</title></g>
+<g><circle cx="661.6" cy="202.8" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335: M 320 → 384 moves Δ by 9.64e-11</title></g>
+<g><circle cx="661.7" cy="203.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355: M 320 → 384 moves Δ by 9.22e-11</title></g>
+<g><circle cx="661.8" cy="203.6" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375: M 320 → 384 moves Δ by 8.81e-11</title></g>
+<g><circle cx="661.9" cy="204.8" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.044375: M 320 → 384 moves Δ by 7.67e-11</title></g>
+<g><circle cx="662.1" cy="206.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045: M 320 → 384 moves Δ by 6.66e-11</title></g>
+<g><circle cx="662.9" cy="211.2" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: M 320 → 384 moves Δ by 3.77e-11</title></g>
+<g><circle cx="663.7" cy="216.4" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: M 320 → 384 moves Δ by 2.10e-11</title></g>
+<g><circle cx="669.6" cy="255.4" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875: M 320 → 384 moves Δ by 2.70e-13</title></g>
+<g><circle cx="671.6" cy="261.1" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075: M 320 → 384 moves Δ by 1.43e-13</title></g>
+<g><circle cx="679.4" cy="302.5" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1: M 320 → 384 moves Δ by 1.39e-15</title></g>
+<g><circle cx="683.4" cy="310.8" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125: M 320 → 384 moves Δ by 5.50e-16</title></g>
+<g><circle cx="695.1" cy="351.0" r="4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15: M 320 → 384 moves Δ by 6.18e-18</title></g>
+<text x="702.1" y="355.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">320→384</text>
+<g><circle cx="661.4" cy="201.1" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.0425: M 320 → 384 moves Δ by 1.16e-10; pilot chart (tilted)</title></g>
+<g><circle cx="661.5" cy="202.1" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.043: M 320 → 384 moves Δ by 1.04e-10; pilot chart (tilted)</title></g>
+<g><circle cx="655.5" cy="158.3" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.024: M 320 → 384 moves Δ by 1.38e-08; re-noded chart (tilted)</title></g>
+<g><circle cx="656.8" cy="169.5" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.028: M 320 → 384 moves Δ by 3.97e-09; re-noded chart (tilted)</title></g>
+<path d="M662.9,253.8 L663.7,258.5" fill="none" stroke="#eb6834" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="662.9" cy="253.8" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475: M 384 → 512 moves Δ by 3.21e-13</title></g>
+<g><circle cx="663.7" cy="258.5" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05: M 384 → 512 moves Δ by 1.90e-13</title></g>
+<text x="670.7" y="262.5" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">384→512</text>
+<g><circle cx="653.0" cy="96.0" r="4.5" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>tilted chart</title></g>
+<text x="662.0" y="100.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">tilted chart</text>
 </svg>
