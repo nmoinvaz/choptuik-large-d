@@ -143,6 +143,8 @@ class Marcher:
                 pts = pts + [(Dn, zz)]
                 if len(hh) - 1 <= self.a.grow_its:
                     h = min(h * 1.5, self.hmax)
+                elif getattr(self.a, "halve_its", None) is not None and len(hh) - 1 > self.a.halve_its:
+                    h /= 2
             else:
                 h /= 2
                 if h < hmin:

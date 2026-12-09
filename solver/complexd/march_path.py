@@ -85,6 +85,7 @@ def main():
     ap.add_argument("--h_im", type=float, default=0.25)
     ap.add_argument("--h0", type=float, default=0.25, help="the first sub-step of the march")
     ap.add_argument("--grow_its", type=int, default=8)
+    ap.add_argument("--halve_its", type=int, default=None, help="the next sub-step halves after a converged solve of more iterations than this")
     ap.add_argument("--cut", type=float, default=1e-9)
     ap.add_argument("--maxit", type=int, default=24)
     ap.add_argument("--tol", type=float, default=1e-6)
