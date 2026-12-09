@@ -919,14 +919,15 @@ def lowD_tilted(shift=0.0, tilted_L=True):
                                                   "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")]
     ex = t("falls to 0.113 at D = 3.021", "it rises to 0.163 near D = 3.1", "lower bound at every point from D = 3.049 down", "follows it to 1.5×10⁻³",
            "measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412")
-    res = t("three are: D = 3.028, 3.0425 and 3.043")
+    res = t("four are: D = 3.026, 3.028, 3.0425 and 3.043")
     return [("double-double points", N["double-double D values, D <= 4"], 42, 1, left),
             ("double-double points resolved", N["double-double D values resolved"], 42, 1, left),
             ("tilted points", N["tilted D values"], 17, 1, t("Of the 17 points of the tilted march")),
-            ("tilted points resolved", N["tilted D values resolved"], 3, 1, res),
-            ("resolved tilted D, first", N["tilted resolved D #1"], 3.028, 1e-3, res),
-            ("resolved tilted D, second", N["tilted resolved D #2"], 3.0425, 1e-4, res),
-            ("resolved tilted D, third", N["tilted resolved D #3"], 3.043, 1e-3, res),
+            ("tilted points resolved", N["tilted D values resolved"], 4, 1, res),
+            ("resolved tilted D, first", N["tilted resolved D #1"], 3.026, 1e-3, res),
+            ("resolved tilted D, second", N["tilted resolved D #2"], 3.028, 1e-3, res),
+            ("resolved tilted D, third", N["tilted resolved D #3"], 3.0425, 1e-4, res),
+            ("resolved tilted D, fourth", N["tilted resolved D #4"], 3.043, 1e-3, res),
             ("lowest D", N["lowest D"], 3.02, 1e-2, near),
             ("formula - Delta at 3.043", -N["formula - Delta at 3.043"], 2.0e-5, 1e-6, gap),
             ("formula - Delta at 3.04", -N["formula - Delta at 3.04"], 4.1e-5, 1e-6, gap),

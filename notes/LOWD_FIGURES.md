@@ -5,8 +5,8 @@ changes, and the README sentences around them that no longer hold. The coordinat
 text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the numbers in it to the scripts that print
 them. When the text lands in the README, point that item's texts at README.md.
 
-Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at d4114fee4, folders
-`I1153-dh610/` (`pilot/`, `renode/`, `march/`), `I1153-macm3/` (`m384/`, `rn/`) and `I1231-mm5/` (the M 512 lifts at
+Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at ef203b336, folders
+`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`), `I1153-macm3/` (`m384/`, `rn/`) and `I1231-mm5/` (the M 512 lifts at
 D 3.0475 and 3.05). Machine mm5, 2026-12-09.
 
 ## 1. Data that changed
@@ -51,7 +51,7 @@ Old: "A point is filled where the two largest M agree to 10⁻⁸ (or M = 80 alo
 hollow where they do not yet."
 
 New value: no point stands on M = 80 alone any more. The largest M at D ≥ 3.7 is 160 to 256. Of 59 D values, 42 are
-double-double points and all 42 are resolved. Of the 17 tilted points 3 are (D 3.028, 3.0425 and 3.043); 14 are not,
+double-double points and all 42 are resolved. Of the 17 tilted points 4 are (D 3.026, 3.028, 3.0425 and 3.043); 13 are not,
 because their M 320 and M 384 differ by more than 10⁻⁸ or only one of them is stored. M 80 → 96 is still 1.2×10⁻⁹ at
 D 3.7. Printed by `plot_lowD_values.py`.
 
@@ -59,7 +59,7 @@ Proposed:
 
 > - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
 >   they do not yet. All 42 points of the double-double table are filled. Of the 17 points of the tilted march, at
->   D = 3.02–3.043, three are: D = 3.028, 3.0425 and 3.043.
+>   D = 3.02–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
 
 ### 3.2 Where they live (line 410)
 

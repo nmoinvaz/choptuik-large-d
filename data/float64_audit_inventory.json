@@ -398,8 +398,8 @@
  {
   "check": "lowD_tilted",
   "confidence": "strong",
-  "line": 874,
-  "items": 39,
+  "line": 902,
+  "items": 40,
   "kind": "C",
   "producers": "hp/lowD_tilted_report.py",
   "imports": "hp/lowD_tilted_report.py;hp/lowD_logslope.py;hp/plot_lowD_values.py",

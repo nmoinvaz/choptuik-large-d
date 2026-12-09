@@ -422,7 +422,7 @@ numbers they print are listed in [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md).
   raw-data repository. They are not in `delta_all.csv`.
 - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
   they do not yet. All 42 points of the double-double table are filled. Of the 17 points of the tilted march, at
-  D = 3.02–3.043, three are: D = 3.028, 3.0425 and 3.043.
+  D = 3.02–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
 - **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
   D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
   2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.

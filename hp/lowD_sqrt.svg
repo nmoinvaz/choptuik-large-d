@@ -27,9 +27,9 @@
 <line x1="74.1" y1="284.4" x2="74.1" y2="276.0" stroke="#7a7668" stroke-width="4"/>
 <line x1="74.1" y1="466.0" x2="74.1" y2="463.9" stroke="#7a7668" stroke-width="4"/>
 <g><polygon points="167.1,226.9 173.6,233.4 167.1,239.9 160.6,233.4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.02 (s = 0.1414): Δ = 2.203304529781 at M = 320, not yet resolved; formula 2.202128</title></g>
-<g><polygon points="171.8,224.4 178.3,230.9 171.8,237.4 165.3,230.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.022 (s = 0.1483): Δ = 2.227122974900 at M = 320, not yet resolved; formula 2.226257</title></g>
+<g><polygon points="171.8,224.4 178.3,230.9 171.8,237.4 165.3,230.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.022 (s = 0.1483): Δ = 2.227122947550 at M = 384, not yet resolved; formula 2.226257</title></g>
 <g><polygon points="176.3,222.0 182.8,228.5 176.3,235.0 169.8,228.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.024 (s = 0.1549): Δ = 2.249942427773 at M = 384, not yet resolved; formula 2.249305</title></g>
-<g><polygon points="180.7,219.7 187.2,226.2 180.7,232.7 174.2,226.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.026 (s = 0.1612): Δ = 2.271855464153 at M = 320, not yet resolved; formula 2.271386</title></g>
+<g><circle cx="180.7" cy="226.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.026 (s = 0.1612): Δ = 2.271855456897 at M = 384, resolved; formula 2.271386</title></g>
 <g><circle cx="184.8" cy="224.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.028 (s = 0.1673): Δ = 2.292941161666 at M = 384, resolved; formula 2.292597</title></g>
 <g><polygon points="188.9,215.3 195.4,221.8 188.9,228.3 182.4,221.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.03 (s = 0.1732): Δ = 2.313267746680 at M = 320, not yet resolved; formula 2.313017</title></g>
 <g><polygon points="190.8,214.3 197.3,220.8 190.8,227.3 184.3,220.8" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.031 (s = 0.1761): Δ = 2.323165183983 at M = 320, not yet resolved; formula 2.322952</title></g>
@@ -85,9 +85,9 @@
 <g><circle cx="676.1" cy="100.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78 (s = 0.8832): Δ = 3.466502040638 at M = 160, resolved; formula 3.466505</title></g>
 <g><circle cx="683.8" cy="100.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8 (s = 0.8944): Δ = 3.465896061531 at M = 160, resolved; formula 3.465899</title></g>
 <g><circle cx="756.3" cy="102.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.0 (s = 1.0000): Δ = 3.445452402228 at M = 192, resolved; formula 3.445458</title></g>
-<circle cx="184.8" cy="224.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="191.3" y1="231.6" x2="244.8" y2="294.0" stroke="#0b0b0b" stroke-width="1"/>
-<text x="248.8" y="298.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">lowest resolved: D = 3.028, Δ = 2.2929</text>
+<circle cx="180.7" cy="226.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="187.2" y1="233.8" x2="240.7" y2="296.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="244.7" y="300.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">lowest resolved: D = 3.026, Δ = 2.2719</text>
 <circle cx="74.1" cy="280.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="76.5" y1="270.5" x2="114.1" y2="115.2" stroke="#0b0b0b" stroke-width="1"/>
 <text x="118.1" y="119.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">fits: Δ(3) from 1.72 to 1.8</text>
@@ -101,7 +101,7 @@
 <circle cx="529.8" cy="72" r="4.5" fill="#eb6834"/>
 <text x="513.8" y="76.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">resolved</text>
 <circle cx="452.8" cy="72" r="4.5" fill="#2a78d6"/>
-<text x="16.0" y="546.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Apple M5 Pro, 48 GB, macOS 27.2.1</text>
+<text x="16.0" y="546.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Apple M5, 32 GB, macOS 27.0.1</text>
 <text x="16.0" y="532.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/delta_dd_lowD.csv, delta_tilted_lowD.csv (hp/export_lowD.py, export_tilted_lowD.py)  ·  formula: hp/lowD_formula.py on Ecker et al.'s values</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="546" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
