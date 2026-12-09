@@ -676,6 +676,44 @@ def cmd_diagreport(a):
     print("\n".join(L))
 
 
+def cmd_dipreport(a):
+    """a.out = the dip/ folder: the registered pass items of the dip plant, the real spread, and the fixed-n fits beside them."""
+    r = json.load(open(os.path.join(a.out, "dip.json")))
+    tr = r["plant_truth"]
+    f = lambda lo, hi: f"{lo:.6g} to {hi:.6g}"
+    L = ["# Dip: plant pass items (criteria section 8), as registered", "",
+         f"Truth: c0 {tr['c0']:.6g}, peak D {tr['peak_D']:.6g}, peak value {tr['peak_val']:.7g}. A truth is inside when it lies in the min-max over the 24 choices of every seed.", "",
+         "| run | choices | n | c0 range | c0 inside | peak D range | inside | peak value range | inside | LOO rms in sigma, median | at most 2 |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for mut, pl in r["plants"].items():
+        ch = [c for p in pl for c in p["choices"]]
+        c0 = [c["c0"] for c in ch]
+        pk = [c["peak"] for c in ch if c["peak"]]
+        lo = med([c["loo"] for c in ch])
+        pd_ = f(min(x[0] for x in pk), max(x[0] for x in pk)) if pk else "no peak"
+        pv = f(min(x[1] for x in pk), max(x[1] for x in pk)) if pk else "no peak"
+        ins = lambda v, xs: bool(xs) and min(xs) <= v <= max(xs)
+        L.append(f"| {mut} | {len(ch)} | {sorted({c['n'] for c in ch})} | {f(min(c0), max(c0))} | {ins(tr['c0'], c0)} | {pd_} | {ins(tr['peak_D'], [x[0] for x in pk])} | {pv} | "
+                 f"{ins(tr['peak_val'], [x[1] for x in pk])} | {lo:.3g} | {lo <= 2} |")
+    ch = r["real"]
+    pk = [c["peak"] for c in ch if c["peak"]]
+    b = r["real_base"]
+    L += ["", "# Dip: the real rows, as registered (spread over the choices: n-1, n, n+1 of the rule, floor, D 3.028 at M 320 or 384, with or without the six M 384 rows)", "",
+          f"- rows {len(r['row_D'])}, D {r['row_D'][0]} to {r['row_D'][-1]}; n chosen by the rule: {sorted({c['n'] for c in ch})}",
+          f"- LOO at the rule's n ({b['n']}), floor 1e-16, M 384: rms {b['loo_rms']:.3g} sigma, absolute rms {b['loo_abs_rms']:.3g}, max {b['loo_abs_max']:.3g} (max {b['loo_max_sigma']:.3g} sigma)",
+          f"- c0 {f(min(c['c0'] for c in ch), max(c['c0'] for c in ch))}; peak D {f(min(x[0] for x in pk), max(x[0] for x in pk))}; peak value {f(min(x[1] for x in pk), max(x[1] for x in pk))}",
+          f"- degree-8 polynomial in sqrt(D - 3) of lowD_formula.py on Ecker's table to D = 4: c0 {r['formula']['c0']:.6g}, peak D {r['formula']['peak'][0]:.6g}, peak value {r['formula']['peak'][1]:.7g}",
+          "", "# Post-hoc: fits at fixed n (no pass rule; floor 1e-16, M 384, all rows). The three plant seeds agree to every digit: model error, not noise, sets these.", "",
+          "| n | cond | plant c0 | plant peak D | plant peak value | plant LOO abs rms | real c0 | real peak D | real peak value | real LOO abs rms | real LOO rms in sigma |", "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for n in (3, 4, 5, 6, 7, 8):
+        pp, rr = r["fixed_n"]["plant11"][str(n)], r["fixed_n"]["real"][str(n)]
+        o = next(x for x in r["orders_real"] if x["n"] == n)
+        fm = lambda v: ("%.6g, %.7g" % tuple(v["peak"])).split(", ") if v["peak"] else ["-", "-"]
+        L.append(f"| {n} | {o['cond']:.1e} | {pp['c0']:.5f} | {fm(pp)[0]} | {fm(pp)[1]} | {pp['loo_abs']:.2e} | {rr['c0']:.5f} | {fm(rr)[0]} | {fm(rr)[1]} | {rr['loo_abs']:.2e} | {o['loo_sigma']:.2e} |")
+    L += ["", "The leverage H_ii of the weighted fit exceeds 1 from n = 9 (cond 2e9): `la`'s covariance is not accurate enough there for the LOO formula, so the LOO rms is inf (max H_ii in dip.json, orders_*)."]
+    open(os.path.join(a.out, "dip_summary.md"), "w").write("\n".join(L) + "\n")
+    print("\n".join(L))
+
+
 def cmd_realreport(a):
     """real A and B results (a = --out of the real run, with plants/ beside it) next to P1's A at the same centers."""
     real = load_records(os.path.join(a.out, "real_none.jsonl"))
@@ -807,7 +845,7 @@ def selftest():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport"])
+    ap.add_argument("cmd", nargs="?", choices=["plants", "real", "dip", "report", "detlimit", "realreport", "diagreport", "dipreport"])
     ap.add_argument("--out")
     ap.add_argument("--seeds", nargs="+", type=int, default=[11, 12, 13])
     ap.add_argument("--plants", nargs="+", default=["P1", "P2a", "P2b", "P2_0", "scan"])
@@ -823,7 +861,7 @@ def main():
         sys.exit(selftest())
     if a.out and not os.path.realpath(a.out).startswith(os.path.realpath(RAW)):
         sys.exit("--out must be inside the raw-data clone " + RAW)
-    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport}[a.cmd](a)
+    {"plants": cmd_plants, "real": cmd_real, "dip": cmd_dip, "report": cmd_report, "detlimit": cmd_detlimit, "realreport": cmd_realreport, "diagreport": cmd_diagreport, "dipreport": cmd_dipreport}[a.cmd](a)
 
 
 if __name__ == "__main__":
