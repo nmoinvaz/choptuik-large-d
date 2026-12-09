@@ -26,9 +26,10 @@ def load(d):
     o["extra"] = {w: json.load(open(f"{d}/extra_{w}_C.json")) for w in W if os.path.exists(f"{d}/extra_{w}_C.json")}
     o["withpoint"] = {w: json.load(open(f"{d}/withpoint_{w}_C.json")) for w in ("0.05", "0.1") if os.path.exists(f"{d}/withpoint_{w}_C.json")}
     for w, r in o["withpoint"].items():   # a second, finer grid below the data (withpoint2_<w>_C.json), merged
-        f2 = f"{d}/withpoint2_{w}_C.json"
-        if os.path.exists(f2):
-            r["rows"].update(json.load(open(f2))["rows"])
+        for tag in ("withpoint2", "withpoint3"):   # a later file overrides an earlier one at the same eps_x (more draws)
+            f2 = f"{d}/{tag}_{w}_C.json"
+            if os.path.exists(f2):
+                r["rows"].update(json.load(open(f2))["rows"])
     return o
 
 
@@ -67,15 +68,26 @@ def report(tag, o, emax):
     L.append("- primary cell (C, 0.05): n %d; best K F %d, P %d (p %.4f), Q %d, L %d; LOO finite %.3g, power %.3g; Delta(3.02, 3.01, 3) F %.5f %.5f %.5f"
              % (c05["n"], c05["best"]["F"]["K"], c05["best"]["P"]["K"], c05["best"]["P"]["theta"], c05["best"]["Q"]["K"], c05["best"]["L"]["K"],
                 c05["score_finite"], c05["score_power"], *[c05["pred"]["F"][d] for d in ("3.02", "3.01", "3.0")]))
-    L.append("- eps* (F vs P differ by >= 1e-5): " + "; ".join(f"{m} {w}: {o['real'][m][w]['decisive_eps']:.4f}" if o['real'][m][w]['decisive_eps'] is not None else f"{m} {w}: at the edge"
-                                                              for m in M for w in ("0.05",)))
+    L.append("- eps* (F vs P differ by >= 1e-5): " + "; ".join(f"{m} {w}: {o['real'][m][w]['decisive_eps']:.4f}" + (" (at the data's edge: the fits differ by >= 1e-5 at the smallest eps)" if o['real'][m][w]['decisive_eps'] >= 0.99 * emax else "") if o['real'][m][w]['decisive_eps'] is not None else f"{m} {w}: none"
+                                                              for m in M for w in ("0.05", "0.1")))
     if "0.05" in o["extra"]:
         e = o["extra"]["0.05"]
         L.append(f"- extra point at eps* = {e['eps_x']:.4f} (D {3 + e['eps_x']:.4f}), planted check: z >= 10 in F plants {e['truths']['F']['frac_z_ge_10']:.2f}, P plants {e['truths']['P']['frac_z_ge_10']:.2f}")
+    if "0.05" in o["extra"]:
+        t = o["extra"]["0.05"]["truths"]["F"]
+        L.append("- F refit at window 0.05, model C, from 100 planted F draws: planted selection bias (mean refit - plant) at D 3.02, 3.01, 3: "
+                 + ", ".join(f"{t['pred_mean'][D] - t['base_pred'][D]:+.2e}" for D in ("3.02", "3.01", "3.0"))
+                 + "; estimator sd " + ", ".join(f"{t['pred_sd'][D]:.1e}" for D in ("3.02", "3.01", "3.0")))
     for w, r in o["withpoint"].items():
         exs = sorted({float(k.split('|')[1]) for k in r["rows"] if float(k.split('|')[1]) < emax}, reverse=True)
-        first = next((ex for ex in exs if all(r["rows"][f"{t}|{ex:g}"]["rate"] >= 0.9 for t in ("F", "P", "Q"))), None)
-        L.append(f"- window {w}, one extra point of error 1e-6 identifies F, P, Q at >= 90 % at the largest eps_x = {first} (D {3 + first:.3f}); rates: " + "; ".join(
+        # the largest eps_x such that every grid point at or below it identifies all three families at >= 0.9
+        first = None
+        for ex in sorted(exs):
+            if all(r["rows"][f"{t}|{ex:g}"]["rate"] >= 0.9 for t in ("F", "P", "Q")):
+                first = ex
+            else:
+                break
+        L.append(f"- window {w}, one extra point of error 1e-6 identifies F, P, Q at >= 90 % where every grid point at or below eps_x = {first} passes (D {3 + first:.3f}); rates: " + "; ".join(
             f"{ex:g}: " + "/".join(f"{r['rows'][f'{t}|{ex:g}']['rate']:.2f}" for t in ("F", "P", "Q")) for ex in exs) if first else f"- window {w}: no eps_x in the grid gives all three >= 0.9")
     return "\n".join(L) + "\n"
 
