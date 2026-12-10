@@ -36,6 +36,7 @@ NL = [0.02, 0.05, 0.1, 0.16, 0.23, 0.3, 0.4, 0.5, 0.6]
 CX_MUT_DROP_IM = 1
 CX_MUT_CONJ_N = 2
 CX_MUT_SOLVE_COUPLING = 9
+LEGS = ((0.01, 0.03), (0.03, 0.0625))  # --legs=e0:e1,e0:e1
 TEST_CAP = 2400  # s per test (stop rule)
 D0 = 4.0
 ETA = 0.01  # Im D of the cr, pred and newton checks (--eta)
@@ -214,10 +215,11 @@ def t_newton(s, M, zh, zl):
     return check("newton", ok, "true Newton quadratic and converged; the PeriodicCoupling control is linear")
 
 
-def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
+def t_cont(s, M, zh, zl, N=6):
     """continuation in Im D: each leg takes the series along D + i h at the base state, predicts the state at the target
     and runs Newton from it; the first |dz|/|z| is predicted from the base's norms before the Newton starts. A leg that does
-    not reach its floor (|dz|/|z| < 1e-26) in 6 steps is halved once (the midpoint, then on to the target); a second failure stops."""
+    not reach its floor (a step cutting |dz| by less than 10x, with |F| at most 1e-29) in 6 steps is halved once (the midpoint, then on to the target); a second failure stops."""
+    legs = LEGS
     halvings = 0
 
     def leg(e0, e1):
@@ -236,9 +238,10 @@ def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
             rel = float(dd_norm(dh, dl) / dd_norm(zh1, zl1))
             hist.append((float(dd_norm(fh, fl)), rel))
             zh1, zl1 = dd_add(zh1, zl1, dh, dl)
-            if rel < 1e-26 and len(hist) > 1 and rel > hist[-2][1] / 10:
-                break  # the floor: a step that cuts |dz| by less than 10x, below 1e-26
-        ok = min(h[1] for h in hist) < 1e-26
+            if len(hist) > 1 and rel > hist[-2][1] / 10:
+                break  # the floor: a step that cuts |dz| by less than 10x
+        floor = len(hist) > 1 and hist[-1][1] > hist[-2][1] / 10
+        ok = floor and hist[-1][0] <= 1e-29
         print(f"  cont: {e0} -> {e1}: {len(hist)} steps, |dz|/|z| {['%.2e' % h[1] for h in hist]}, |F| {['%.1e' % h[0] for h in hist]}, first/predicted {hist[0][1] / pred:.2g}, {time.time() - t0:.0f} s", flush=True)
         return ok, (zh1, zl1, hist)
 
@@ -260,17 +263,19 @@ def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
         else:
             _CSTATE[e1] = (st[0], st[1], st[2])
             np.savez(os.path.join(OUT, f"complexd_cstate_M{M}_eta{e1}.npz"), zh=st[0], zl=st[1], hist=np.array(st[2]))
-    return check("cont", ok_all, "every leg reached its floor below 1e-26 in 6 steps")
+    return check("cont", ok_all, "every leg reached its floor with |F| <= 1e-29 in 6 steps")
 
 
 def main():
-    global ETA, OUT
+    global ETA, OUT, LEGS
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     M = int(opts.get("M", 32))
     tests = opts.get("tests", "rot,real,cr,pred,newton").split(",")
     out = opts.get("out", ".")
     ETA = float(opts.get("eta", ETA))
     OUT = out
+    if "legs" in opts:
+        LEGS = tuple(tuple(float(x) for x in l.split(":")) for l in opts["legs"].split(","))
     s, zh, zl = fixture(M, out)
     print(f"complex_len {s.complex_len()}", flush=True)
     res = {}
