@@ -1,0 +1,49 @@
+name: Findings
+# findings.csv's check (FINDINGS.md included) on pull requests, and on main the pinned findings issue rewritten from it.
+on:
+  pull_request:
+    paths: [findings.csv, FINDINGS.md, make_findings.py]
+  push:
+    branches: [main]
+    paths: [findings.csv, FINDINGS.md, make_findings.py]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  findings:
+    name: Findings
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # The CSV's rules and FINDINGS.md's freshness; the stale control must exit 1.
+      - name: Check findings.csv and FINDINGS.md
+        run: |
+          python make_findings.py check
+          set +e; python make_findings.py check --mutate=stale; rc=$?; set -e
+          test $rc -eq 1
+
+      - name: Rewrite the findings issue
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python make_findings.py issue > "$RUNNER_TEMP/body.md"
+          gh issue edit 1151 --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/body.md"
