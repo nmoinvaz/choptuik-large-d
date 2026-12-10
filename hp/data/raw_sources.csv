@@ -1,0 +1,50 @@
+path,reader,role,overlay,issue,note
+T82-win,export_lowD,raw_tasks,0,,"the continuation below D 3.05 at steps of 0.0025 (lowD_highM.py from T45's states, the Windows machine), raw 83e99d6 (2026-10-31, D 3.045 at M 320/384)"
+T100-win2,export_lowD,raw_tasks,0,,
+T105-win2,export_lowD,raw_tasks,0,,
+I343-win2,export_lowD,raw_tasks,0,#343,"the leg from D 3.04375 in steps of at most 0.00035, raw 4ffbf3c9 (2026-11-17, D 3.04355 and 3.04335 at M 320/384; it stopped above the sonic closing, notes/LOW_D.md 17)"
+I945-win2/leg,export_lowD,raw_tasks,0,#945,"the restart of I343-win2's stall at D 3.04315, raw e32ba4a4 (2026-11-19, D 3.04315 at M 320/384)"
+I1149-macm3/d6875.jsonl,export_lowD,raw_files,1,#1149,"the point D 6.875 at M 48/64/80 on main's hp, raw 4728eb09"
+I766-win,export_lowD,relayout,0,#766,"relayout.py's M 64 states from T79-win's M 48 states at D 7.0 and 8.2, raw 7b58975a"
+I775-win,export_lowD,relayout,0,#775,"relayout.py's M 64 states at the other 16 D of 4.25 to 8.1375, raw ceefdbe8"
+I1231-dh170,export_lowD,lifts,1,#1231,"highm_check.py lift: a stored state re-solved at a larger M in two passes; out/lift_D<D>_points.jsonl as in raw 50b871ae2 (2026-12-08)"
+I1231-dh370,export_lowD,lifts,1,#1231,as in raw 50b871ae2 (2026-12-08)
+I1231-macm3,export_lowD,lifts,1,#1231,as in raw 50b871ae2 (2026-12-08)
+I1231-mm5,export_lowD,lifts,1,#1231,as in raw 50b871ae2 (2026-12-08)
+I1231-macm3b,export_lowD,lifts,1,#1231,"D 4.25-5.75 from M 64 with a node at 0.01 and kc 80, ks 200 (raw f53f7e57a)"
+I1231-dh170b,export_lowD,lifts,1,#1231,D 5.0 and 6.0-7.559265 the same way as I1231-macm3b (raw a0c4dc83e)
+I1231-dh370b,export_lowD,lifts,1,#1231,"D 3.11875 to M 384 and D 3.06875 to M 512, whose pass 2 stalled (raw 4ebc2d4b1)"
+I1231-mm5b,export_lowD,lifts,1,#1231,D 3.045 to 3.0625
+I1231-dh170c/d4.75,export_lowD,lifts,1,#1231,"a stalled lift finished with ks up to 400 or a node at 0.9: D 4.75"
+I1231-dh170c/ks400,export_lowD,lifts,1,#1231,D 5.0 at M 128 with ks 400
+I1231-dh170c/d8.0,export_lowD,lifts,1,#1231,D 8.0 at M 96
+I1231-dh170c/d8.059375,export_lowD,lifts,1,#1231,D 8.059375 at M 96
+I1231-dh170c/d8.1375,export_lowD,lifts,1,#1231,D 8.1375 at M 96
+I1231-dh170c/d8.2,export_lowD,lifts,1,#1231,D 8.2 at M 96
+I1231-dh170c/d3.6,export_lowD,lifts,1,#1231,"D 3.6 at M 192, stopped"
+I1231-macm3d,export_lowD,lifts,1,#1231,"D 4.25-5.75 at M 128, D 3.72-3.8 at M 192"
+I1231-macm3e,export_lowD,lifts,1,#1231,"D 7.5-7.87793 at M 96, D 4.25 and 4.5 at M 160, D 3.6 at M 192"
+I1231-dh170c/d3.2,export_lowD,lifts,1,#1231,D 3.2
+I1231-macm3f,export_lowD,lifts,1,#1231,"D 3.175 at M 320, 95 nodes"
+I1231-mm5c,export_lowD,lifts,1,#1231,D 3.0875 and 3.08125
+I1153-dh610/pilot,export_tilted_lowD,pilot,0,#1153,"M 320; M 320 and 384 at D 3.0425 and 3.043"
+I1153-macm3/m384,export_tilted_lowD,pilot,0,#1153,M 384 at D 3.032-3.038
+I1153-dh610/renode,export_tilted_lowD,re-noded,0,#1153,D 3.031
+I1153-dh610/march,export_tilted_lowD,re-noded,0,#1153,"D 3.028-3.020, M 320"
+I1153-macm3/rn,export_tilted_lowD,re-noded,0,#1153,M 384
+I1153-dh610/rn384,export_tilted_lowD,re-noded,0,#1153,M 384
+I1153-dh610/m319,export_tilted_lowD,re-noded,0,#1153,"D 3.019, M 320"
+I1153-dh610/m318b,export_tilted_lowD,re-noded,0,#1153,"D 3.018, M 320"
+I1153-dh610/m317/D*,export_tilted_lowD,re-noded,0,#1153,"D 3.017 and below, M 320, one subfolder per D"
+I1153-dh610/nh,export_tilted_lowD,half-node,0,#1153,"D 3.0150-3.017: the re-noded chart with a node at x0/2"
+I1153-dh610/nh/D*,export_tilted_lowD,half-node,0,#1153,one subfolder per D
+I1153-macm3/nh,export_tilted_lowD,half-node,0,#1153,"D 3.018, 3.020"
+I1087-mm5,pinned_raw,export_delta_all,1,#1087,direct solves
+I1088-*,pinned_raw,export_delta_all,1,#1088,"form-S direct solves at M 32 (direct_s.jsonl), every I1088-* folder"
+I1098-mac-a/ladder_records,pinned_raw,export_delta_all,1,#1098,ladder records
+I1098-mm5/ladder/D50000/record,pinned_raw,export_delta_all,1,#1098,ladder record of D 50000
+I1177-win2,pinned_raw,export_delta_all,1,#1177,the two held-out full solves
+I1072-dh370,pinned_raw,export_lowD tau,1,#1072,Delta of the tau-mapped M' 96 and 128 states (RAW_TAU_DELTA)
+I1078-win2,pinned_raw,export_lowD tau,1,#1078,gamma root records at M' 96 and 128 (RAW_TAU)
+I1078-dh370,pinned_raw,export_lowD tau,1,#1078,gamma root record at M' 160 (RAW_TAU)
+I1176-dh170,pinned_raw,freezing_cut,1,#1176,"rec_*.jsonl, read by freezing_cut.py and kf21_rows.py"
