@@ -19,6 +19,7 @@ use multidouble::precision::Double;
 use multishoot::{Equations, ExtraRow, Shooting, Work};
 use rayon::prelude::*;
 use std::ops::{Add, Div, Mul, Neg, Sub};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 /// scratch series per part of the Taylor recursion: a2, q2, g, h, pth, mth, ww, vv
 const N_AUX: usize = 8;
@@ -32,6 +33,8 @@ pub const CX_MUT_CONJ_N: u8 = 2;
 pub const CX_MUT_ULP: u8 = 3;
 /// the sign of omega's imaginary part flipped (visible only at complex Delta)
 pub const CX_MUT_OMEGA_IM: u8 = 4;
+/// the log of the reciprocals' operands reads |im| where it should read |re|
+pub const CX_MUT_LOG_IM: u8 = 5;
 
 /// a complex scalar in a lane's parameter arithmetic
 #[derive(Clone, Copy, Debug)]
@@ -89,8 +92,9 @@ impl<P: Param> Mul for CP<P> {
     }
 }
 
-/// Smith's first branch always: no per-point branch, as the lanes have no comparison; the branch is accurate for
-/// |im| <= |re|, which the values of this problem keep
+/// Smith's first branch always: no per-point branch, as the lanes have no comparison. In den = re + im (im / re) both
+/// terms have the sign of re, so den does not cancel at any ratio; the division fails only where re is exactly 0 (or
+/// im / re overflows), and loses accuracy as |re| falls toward the rounding of the operands (`MinRe` logs it)
 impl<P: Param> Div for CP<P> {
     type Output = Self;
     fn div(self, y: Self) -> Self {
@@ -249,15 +253,61 @@ fn omega_c<T: Lane, const B: usize>(ctx: &Ctx<B>, g: &[T]) -> CT<T> {
     CT { re: crate::model::omega_of(ctx, den), im: -(tp * r) / den }
 }
 
+/// the smallest |re| over the points of each reciprocal's operand (slot 0: w at the first node, 1: v there, 2: z_c at
+/// the horizon's series) since `new`; NaN once any operand is
+pub struct MinRe([AtomicU64; 3]);
+
+impl MinRe {
+    pub fn new() -> Self {
+        MinRe(std::array::from_fn(|_| AtomicU64::new(f64::INFINITY.to_bits())))
+    }
+
+    fn min(&self, slot: usize, a: f64) {
+        let mut cur = self.0[slot].load(Ordering::Relaxed);
+        loop {
+            let c = f64::from_bits(cur);
+            if !(a.is_nan() || (!c.is_nan() && a < c)) {
+                return;
+            }
+            match self.0[slot].compare_exchange_weak(cur, a.to_bits(), Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => return,
+                Err(x) => cur = x,
+            }
+        }
+    }
+
+    /// |hi| of every point of x into the slot
+    pub fn note<T: Lane, const B: usize>(&self, slot: usize, x: &Fl<T, B>) {
+        let v = x.val();
+        (0..8 * B).for_each(|j| self.min(slot, v.get(j).hi.abs()));
+    }
+
+    pub fn get(&self) -> [f64; 3] {
+        std::array::from_fn(|i| f64::from_bits(self.0[i].load(Ordering::Relaxed)))
+    }
+}
+
+impl Default for MinRe {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// hp's equations on the doubled system: the context's constants and controls, n = n_re + i n_im with n_re the
 /// context's `n` (the lane's variable) and n_im constant
 pub struct DssC<'a, const B: usize> {
     pub ctx: &'a Ctx<B>,
     pub n_im: DD,
     pub mutate: u8,
+    pub min_re: MinRe,
 }
 
 impl<const B: usize> DssC<'_, B> {
+    /// the operand's real part into the log of the reciprocal in the slot
+    fn log_re<T: Lane>(&self, slot: usize, x: &CF<T, B>) {
+        self.min_re.note(slot, if self.mutate == CX_MUT_LOG_IM { &x.im } else { &x.re });
+    }
+
     fn omega<T: Lane>(&self, g: &[T]) -> CT<T> {
         let om = omega_c(self.ctx, g);
         if self.mutate == CX_MUT_OMEGA_IM {
@@ -376,8 +426,11 @@ pub fn taylor_coeffs_c<T: Lane, const B: usize>(d: &DssC<'_, B>, x0: f64, om: &C
             set!(vvr, vvi, k, xc);
         }
         if k == 0 {
-            iw0 = at!(wwr, wwi, 0).recip();
-            iv0 = at!(vvr, vvi, 0).recip();
+            let (w0, v0) = (at!(wwr, wwi, 0), at!(vvr, vvi, 0));
+            d.log_re(0, &w0);
+            d.log_re(1, &v0);
+            iw0 = w0.recip();
+            iv0 = v0.recip();
         }
         let ik1 = recip_int(k + 1);
         let (sp, sm) = if k >= 1 {
@@ -565,7 +618,9 @@ pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[DDLu], 
     };
     ww.set(0, wfun(&cc, 0));
     zc.set(0, zfun(&cc, 0));
-    let izc0 = zc.at(0).recip();
+    let zc0 = zc.at(0);
+    d.log_re(2, &zc0);
+    let izc0 = zc0.recip();
     let mut last = ks;
     for kk in 0..=ks {
         let kf = kk as f64;
@@ -657,7 +712,7 @@ impl<const B: usize> Ctx<B> {
     /// the doubled system's problem on this context at n = n + i n_im: the two phase rows (p1's real and imaginary
     /// parts) as its extra rows
     pub fn shooting_c(&self, n_im: DD, mutate: u8) -> Shooting<DssC<'_, B>, B> {
-        let mut s = Shooting::new(DssC { ctx: self, n_im, mutate }, self.nodes.clone(), self.kt);
+        let mut s = Shooting::new(DssC { ctx: self, n_im, mutate, min_re: MinRe::new() }, self.nodes.clone(), self.kt);
         s.segs = self.segs.clone();
         s.match_node = self.match_node;
         let m = Self::M;
@@ -674,6 +729,20 @@ pub fn residual_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64]
     let sh = ctx.shooting_c(n_im, mutate);
     let f = sh.residual::<Double>(&[zh, zl], par)?;
     Ok(f.iter().map(|v| (v.hi, v.lo)).unzip())
+}
+
+/// `residual_c` and the smallest |re| of the three reciprocals' operands in the evaluation (`MinRe`)
+pub fn residual_c_min_re<const B: usize>(
+    ctx: &Ctx<B>,
+    n_im: DD,
+    zh: &[f64],
+    zl: &[f64],
+    par: bool,
+    mutate: u8,
+) -> Result<((Vec<f64>, Vec<f64>), [f64; 3]), String> {
+    let sh = ctx.shooting_c(n_im, mutate);
+    let f = sh.residual::<Double>(&[zh, zl], par)?;
+    Ok((f.iter().map(|v| (v.hi, v.lo)).unzip(), sh.eq.min_re.get()))
 }
 
 /// the doubled state of a real one: every imaginary entry +0, Delta_im = +0
@@ -888,6 +957,42 @@ mod tests {
                 m => panic!("M {m}"),
             }
         }
+    }
+
+    /// `MinRe` keeps each slot's smallest |hi| over the points, and a NaN once one is seen. Planted: slot 0 sees the
+    /// field (3, -0.25, 7, ...), slot 1 two fields of smallest 0.5 and 0.125, slot 2 none (stays +inf), and a NaN point
+    /// in slot 0 makes it NaN for good.
+    #[test]
+    fn min_re_keeps_the_smallest_and_nan() {
+        let pts = |f: &dyn Fn(usize) -> f64| -> Fl<DV, 1> {
+            let hi: Vec<f64> = (0..8).map(f).collect();
+            Fl::<DV, 1>::load(&hi, &[0.0; 8])
+        };
+        let m = MinRe::new();
+        m.note(0, &pts(&|j| [3.0, -0.25, 7.0, 1.0, 2.0, 5.0, 9.0, 4.0][j]));
+        m.note(1, &pts(&|j| 0.5 + j as f64));
+        m.note(1, &pts(&|j| if j == 5 { -0.125 } else { 8.0 }));
+        assert_eq!(m.get(), [0.25, 0.125, f64::INFINITY]);
+        m.note(0, &pts(&|j| if j == 3 { f64::NAN } else { 1e-9 }));
+        m.note(0, &pts(&|_| 1e-12));
+        let g = m.get();
+        assert!(g[0].is_nan() && g[1] == 0.125 && g[2] == f64::INFINITY, "{g:?}");
+    }
+
+    /// The evaluation's log at the real P1 state (M 96, D 3.5): real parts positive and finite in every slot, equal
+    /// with `par` on and off, and the real residual bits unchanged by it (the P1 checks hold the bits). The control
+    /// `CX_MUT_LOG_IM` reads |im|, exactly 0 at a real state, so it must differ.
+    #[test]
+    fn min_re_log_at_the_real_state() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (ch, cl) = lift_state(&ctx, &zh, &zl);
+        let (_, a) = residual_c_min_re(&ctx, DD::ZERO, &ch, &cl, true, 0).unwrap();
+        let (_, b) = residual_c_min_re(&ctx, DD::ZERO, &ch, &cl, false, 0).unwrap();
+        println!("min |re| of iw0, iv0, izc0: {a:?}");
+        assert_eq!(a, b);
+        assert!(a.iter().all(|x| x.is_finite() && *x > 0.0), "{a:?}");
+        let (_, c) = residual_c_min_re(&ctx, DD::ZERO, &ch, &cl, true, CX_MUT_LOG_IM).unwrap();
+        assert!(c.iter().all(|x| *x == 0.0), "control: {c:?}");
     }
 
     /// the real residual's bytes of the fixtures, for the comparison with main's (P1_REF_OUT: output path)
