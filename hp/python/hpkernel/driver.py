@@ -496,12 +496,15 @@ def renode(s, zh, zl, nodes_old, nodes_new, M, h=0.004, beyond="horizon"):
         if x in nodes_old:
             a, b = st(nodes_old.index(x))
         elif x < nodes_old[0]:
+            # the centre series in its scaled variable x / sigma, as the horizon's below (D 3.0155, kc 100: the
+            # unscaled coefficients overflow to inf)
             if ch is None:
-                ch, cl = s.series(zh, zl, 0)
+                ch, cl = s.series(zh, zl, 0, True)
                 ch = (ch + cl).reshape(-1, 4, M)
+                csig = s.series_scale(0)
             v = np.zeros((4, M))
             for k in range(ch.shape[0] - 1, -1, -1):
-                v = v * x + ch[k]
+                v = v * (x / csig) + ch[k]
             a, b = v.ravel(), np.zeros(4 * M)
         elif x > nodes_old[-1] and beyond == "horizon":
             # the horizon series at u = 1 - x, in its scaled variable u / sigma (the unscaled coefficients of a high
