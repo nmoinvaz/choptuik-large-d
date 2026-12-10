@@ -6,6 +6,19 @@ the pinned findings issue.
     python3 make_findings.py write                    # FINDINGS.md from findings.csv; commit both together
     python3 make_findings.py issue > body.md          # the issue body (.github/workflows/findings_issue.yml edits
                                                       # issue 1151 with it on each push to main that changes the CSV)
+    python3 make_findings.py add --finding=TEXT --status=WORD --kind=KIND --topic=TOPIC [--issues="#N #M"]
+                                 [--refs="ENTRY; ENTRY"] [--raw=DIR]
+    python3 make_findings.py selftest [--mutate=length|refs]
+
+add appends one row to findings.csv and rewrites FINDINGS.md: the next free id, today's date in UTC (as date -u gives it),
+the row written by csv.writer with the file's CRLF ending. It writes nothing and exits 1 when the finding is over 400
+characters, when the row fails check, or when a refs entry is neither a URL nor a commit that resolves. refs entries are
+separated by "; ", and each is one or more https URLs separated by spaces, or a commit: "HASH" or "main HASH" (a commit
+of this repository), or "raw FOLDER HASH" (a commit of the raw-data clone, --raw, default ../choptuik-large-d-raw, whose
+tree holds FOLDER), each optionally followed by a note in parentheses. selftest runs add on a copy of the files in a
+temporary directory: a valid row must be appended as planted, and a 401-character finding and a refs entry that is no
+commit must each be refused with the files unchanged. --mutate=length and --mutate=refs turn off one of those two guards,
+and the selftest must then fail.
 
 check also fails when FINDINGS.md is not what write would make from findings.csv (stale: the file one line short).
 
@@ -15,7 +28,7 @@ hold the work and up to three comment URLs. Numbers live in the files the issues
 that a later one supersedes, corrects or retracts names that row in superseded_by and stays in the file. Findings that
 rest on private correspondence or on another group's unpublished work are not kept here.
 """
-import csv, os, re, sys
+import csv, datetime, os, re, shutil, subprocess, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, 'findings.csv')
@@ -28,8 +41,8 @@ MD = os.path.join(HERE, 'FINDINGS.md')
 ISSUE_ROWS = 20   # newest live rows in the issue; FINDINGS.md and the CSV hold all
 
 
-def load():
-    with open(CSV, newline='', encoding='utf-8') as fh:
+def load(path=CSV):
+    with open(path, newline='', encoding='utf-8') as fh:
         r = csv.DictReader(fh)
         if r.fieldnames != COLS:
             sys.exit(f'findings.csv: columns {r.fieldnames}, expected {COLS}')
@@ -134,9 +147,129 @@ def issue_body(rows):
     return body
 
 
+GUARD_OFF = None       # selftest --mutate: 'length' or 'refs' turns that guard of add off
+RAW = os.path.join(HERE, '..', 'choptuik-large-d-raw')
+ADD_KEYS = ('finding', 'status', 'kind', 'topic', 'issues', 'refs')
+
+
+def git_ok(repo, spec):
+    return subprocess.run(['git', '-C', repo, 'cat-file', '-e', spec], capture_output=True).returncode == 0
+
+
+def commit_in(repo, h):
+    return bool(re.fullmatch(r'[0-9a-f]{7,40}', h)) and git_ok(repo, f'{h}^{{commit}}')
+
+
+def refs_problems(refs, raw=RAW):
+    """the refs entries that are neither URLs nor commits that resolve: an entry is one or more https URLs, or "HASH",
+    "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone, its tree holding FOLDER), each with an optional
+    note in parentheses at its end"""
+    bad = []
+    for e in (x.strip() for x in refs.split(';')):
+        if not e:
+            continue
+        w = re.sub(r'\s*\([^()]*\)$', '', e).split()
+        if w and all(re.fullmatch(r'https://\S+', x) for x in w):
+            continue
+        if (len(w) == 1 and commit_in(HERE, w[0])) or (len(w) == 2 and w[0] == 'main' and commit_in(HERE, w[1])):
+            continue
+        if len(w) == 3 and w[0] == 'raw' and commit_in(raw, w[2]) and git_ok(raw, f'{w[2]}:{w[1]}'):
+            continue
+        bad.append(e)
+    return bad
+
+
+def write_md(rows, md=MD):
+    with open(md, 'w', encoding='utf-8', newline='\n') as fh:
+        fh.write(markdown(rows) + '\n')
+
+
+def add(opts, path=CSV, md=MD, raw=RAW):
+    """(id, problems): the row of opts appended to path with the next id and today's UTC date, and md rewritten from it.
+    Nothing is written when there are problems: the row's check, a finding over 400 characters, a refs entry that is
+    neither a URL nor a commit that resolves"""
+    rows = load(path)
+    nid = f"F{max(int(r['id'][1:]) for r in rows) + 1:03d}"
+    row = dict(id=nid, date=datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'),
+               finding=opts.get('finding', '').strip(), status=opts.get('status', ''), kind=opts.get('kind', ''),
+               topic=opts.get('topic', ''), issues=opts.get('issues', ''), refs=opts.get('refs', ''), superseded_by='')
+    bad = check(rows + [row])
+    if GUARD_OFF == 'length':
+        bad = [b for b in bad if 'over 400' not in b]
+    if not row['topic']:
+        bad.append(f'{nid}: no topic')
+    if GUARD_OFF != 'refs':
+        bad += [f'{nid}: refs entry {e!r} is neither a URL nor a commit that resolves' for e in refs_problems(row['refs'], raw)]
+    with open(path, 'rb') as fh:
+        if fh.read()[-2:] != b'\r\n':
+            bad.append(f'{path} does not end in CRLF')
+    if bad:
+        return nid, bad
+    with open(path, 'a', newline='', encoding='utf-8') as fh:
+        csv.writer(fh).writerow([row[c] for c in COLS])
+    write_md(load(path), md)
+    return nid, []
+
+
+def selftest():
+    """add on copies of findings.csv and FINDINGS.md in a temporary directory: a 401-character finding and a refs entry that
+    is no commit refused with the files unchanged, then a valid row appended as planted. 0 when every case holds"""
+    head = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short=9', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    today = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+    good = dict(finding='A planted finding of the selftest.', status='numerical evidence', kind='result', topic='selftest',
+                issues='#1151', refs=f'main {head} (make_findings.py); {REPO}/issues/1151')
+    ok = True
+    with tempfile.TemporaryDirectory() as d:
+        c, m = os.path.join(d, 'findings.csv'), os.path.join(d, 'FINDINGS.md')
+        for what, opts in (('a 401-character finding', dict(good, finding='x' * 401)),
+                           ('a refs entry that is no commit (43f19197)', dict(good, refs='43f19197'))):
+            shutil.copy(CSV, c)
+            shutil.copy(MD, m)
+            nid, bad = add(opts, c, m)
+            same = open(c, 'rb').read() == open(CSV, 'rb').read() and open(m, 'rb').read() == open(MD, 'rb').read()
+            ok &= bool(bad) and same
+            print(f"{'ok  ' if bad and same else 'FAIL'} {what} is refused and nothing written: "
+                  f"{bad[-1] if bad else 'ACCEPTED as ' + nid}")
+        shutil.copy(CSV, c)
+        shutil.copy(MD, m)
+        nid, bad = add(good, c, m)
+        before, after = open(CSV, 'rb').read(), open(c, 'rb').read()
+        rows, last = load(c), load(c)[-1]
+        planted = (not bad and nid == f"F{max(int(r['id'][1:]) for r in load(CSV)) + 1:03d}" and last['id'] == nid
+                   and last['date'] == today and last['finding'] == good['finding'] and after.startswith(before)
+                   and after[len(before):].endswith(b'\r\n') and after[len(before):].count(b'\r\n') == 1
+                   and open(m, encoding='utf-8').read() == markdown(rows) + '\n')
+        ok &= planted
+        print(f"{'ok  ' if planted else 'FAIL'} a valid row is appended as {nid}, dated {today}, CRLF, FINDINGS.md rewritten"
+              + (f': {bad}' if bad else ''))
+    print(f"selftest: {'PASS' if ok else 'FAIL'}" + (f' (mutation {GUARD_OFF})' if GUARD_OFF else ''))
+    return 0 if ok else 1
+
+
 def main():
+    global GUARD_OFF
     cmd = sys.argv[1] if len(sys.argv) > 1 else 'check'
     mut = next((a.split('=', 1)[1] for a in sys.argv[2:] if a.startswith('--mutate=')), None)
+    if cmd == 'selftest':
+        if mut not in (None, 'length', 'refs'):
+            sys.exit(f'unknown mutation {mut}')
+        GUARD_OFF = mut
+        sys.exit(selftest())
+    if cmd == 'add':
+        opts = dict(a[2:].split('=', 1) for a in sys.argv[2:] if a.startswith('--') and '=' in a)
+        raw = opts.pop('raw', RAW)
+        extra = [a for a in sys.argv[2:] if not (a.startswith('--') and '=' in a)] + [k for k in opts if k not in ADD_KEYS]
+        if extra:
+            print(f'FAIL unknown arguments {extra}; add takes --{", --".join(ADD_KEYS)} and --raw')
+            sys.exit(1)
+        nid, bad = add(opts, raw=raw)
+        for b in bad:
+            print('FAIL', b)
+        if bad:
+            print(f'{nid} not added: {len(bad)} problems, nothing written')
+            sys.exit(1)
+        print(f'added {nid}; wrote {MD}')
+        return
     rows = load()
     if cmd == 'check':
         if mut:
@@ -156,8 +289,7 @@ def main():
         bad = check(rows)
         if bad:
             sys.exit('findings.csv fails its check; run make_findings.py check')
-        with open(MD, 'w', encoding='utf-8', newline='\n') as fh:
-            fh.write(markdown(rows) + '\n')
+        write_md(rows)
         print(f'wrote {MD}: {len(rows)} rows')
         return
     if cmd == 'issue':
