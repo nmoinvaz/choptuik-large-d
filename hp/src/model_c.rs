@@ -959,6 +959,50 @@ mod tests {
         }
     }
 
+    /// FNV-1a of the bytes of a vector's hi and lo parts
+    fn fnv(h: &[f64], l: &[f64]) -> u64 {
+        h.iter().chain(l).flat_map(|x| x.to_le_bytes()).fold(0xcbf29ce484222325u64, |a, b| (a ^ b as u64).wrapping_mul(0x100000001b3))
+    }
+
+    /// the lift of a real state with every imaginary entry moved off 0 (a relative 1e-4 of its real part, signed by
+    /// sin of the index) and Delta_im = 1/20
+    fn complex_state<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64]) -> (Vec<f64>, Vec<f64>) {
+        let m = Ctx::<B>::M;
+        let lay = LayoutC::of(ctx);
+        let (mut ch, cl) = lift_state(ctx, zh, zl);
+        let mut blocks = vec![(0, 2 * m)];
+        blocks.extend((0..ctx.k()).map(|i| (lay.off_node(i), 4 * m)));
+        blocks.push((lay.off_right(), 2 * m));
+        for (start, n) in blocks {
+            for j in start..start + n {
+                ch[j + n] = 1e-4 * ch[j] * ((j + 1) as f64).sin();
+            }
+        }
+        let l = ch.len();
+        ch[l - 1] = 0.05;
+        (ch, cl)
+    }
+
+    /// the hash of `residual_c` at the complex state (P2A_EXPECT: the hash of the previous implementation, which the
+    /// rewrite onto multishoot's `PeriodicLuC` must keep); one bit of Delta_im moved must change it
+    #[test]
+    fn p2a_hash() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (mut ch, cl) = complex_state(&ctx, &zh, &zl);
+        let at = |ch: &[f64]| {
+            let (fh, fl) = residual_c(&ctx, DD::from_f64(0.25), ch, &cl, true, 0).unwrap();
+            fnv(&fh, &fl)
+        };
+        let a = at(&ch);
+        println!("p2a hash {a:016x}");
+        if let Ok(e) = std::env::var("P2A_EXPECT") {
+            assert_eq!(format!("{a:016x}"), e, "residual_c changed");
+        }
+        let l = ch.len();
+        ch[l - 1] = f64::from_bits(ch[l - 1].to_bits() + 1);
+        assert_ne!(at(&ch), a, "control: one ulp of Delta_im must change the hash");
+    }
+
     /// `MinRe` keeps each slot's smallest |hi| over the points, and a NaN once one is seen. Planted: slot 0 sees the
     /// field (3, -0.25, 7, ...), slot 1 two fields of smallest 0.5 and 0.125, slot 2 none (stays +inf), and a NaN point
     /// in slot 0 makes it NaN for good.
