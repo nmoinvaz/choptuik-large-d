@@ -1037,6 +1037,20 @@ mod tests {
         cblock_rel::<B>(&ji[1], &times_i::<B>(&jr[1]))
     }
 
+    /// a - b of two double-double vectors with the error term kept: subtracting hi and lo apart leaves the f64 floor
+    fn pair_minus(a: &(Vec<f64>, Vec<f64>), b: &(Vec<f64>, Vec<f64>)) -> (Vec<f64>, Vec<f64>) {
+        let (mut h, mut l) = (a.0.clone(), a.1.clone());
+        for i in 0..h.len() {
+            let (x, y) = (a.0[i], -b.0[i]);
+            let sm = x + y;
+            let bb = sm - x;
+            let e = (x - (sm - bb)) + (y - bb) + (a.1[i] - b.1[i]);
+            h[i] = sm + e;
+            l[i] = e - (h[i] - sm);
+        }
+        (h, l)
+    }
+
     /// the Delta part of order 1 of the doubled residual along the jet in D: z_1 = the unit vector of Delta_im against that of Delta_re,
     /// where omega carries its series; the Delta_im response must be i times the Delta_re one
     fn p2d<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], mutate: u8) -> f64 {
@@ -1051,20 +1065,82 @@ mod tests {
         let jr = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&er, &zero)], true, 2, mutate).unwrap();
         let ji = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&ei, &zero)], true, 2, mutate).unwrap();
         // the jet runs in D too, so order 1 is J z_1 + dF/dD; the zero-seed jet is the second term
-        // a double-double difference with the error term kept; subtracting hi and lo apart leaves the f64 floor
-        let minus = |a: &(Vec<f64>, Vec<f64>)| {
-            let (mut h, mut l) = (a.0.clone(), a.1.clone());
-            for i in 0..h.len() {
-                let (x, y) = (a.0[i], -j0[1].0[i]);
-                let sm = x + y;
-                let bb = sm - x;
-                let e = (x - (sm - bb)) + (y - bb) + (a.1[i] - j0[1].1[i]);
-                h[i] = sm + e;
-                l[i] = e - (h[i] - sm);
-            }
-            (h, l)
-        };
+        let minus = |a: &(Vec<f64>, Vec<f64>)| pair_minus(a, &j0[1]);
         cblock_rel::<B>(&minus(&ji[1]), &times_i::<B>(&minus(&jr[1])))
+    }
+
+    /// per 8M block, the largest |hi + lo| of a doubled vector
+    fn block_max<const B: usize>(v: &(Vec<f64>, Vec<f64>)) -> Vec<f64> {
+        let bs = 8 * Ctx::<B>::M;
+        (0..(v.0.len() - 2) / bs)
+            .map(|b| (b * bs..(b + 1) * bs).map(|i| (v.0[i] + v.1[i]).abs()).fold(0.0, f64::max))
+            .collect()
+    }
+
+    fn fmt_blocks(v: &[f64]) -> String {
+        v.iter().enumerate().map(|(b, x)| format!(" {b}:{x:.1e}")).collect()
+    }
+
+    /// what P2d combines, per mutation: the norms of the pieces and their change against the clean run, the defect
+    /// I - i R, and R against the central difference of the residual in Delta_re (diagnostic of D1, not a check)
+    #[test]
+    #[ignore]
+    fn p2d_pieces() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (ch, cl) = complex_state(&ctx, &zh, &zl);
+        let l = ch.len();
+        let (mut er, mut ei) = (vec![0.0; l], vec![0.0; l]);
+        er[l - 2] = 1.0;
+        ei[l - 1] = 1.0;
+        let zero = vec![0.0; l];
+        let n_im = DD::from_f64(0.25);
+        let pieces = |mu: u8| {
+            let j0 = residual_jet_c::<2, 12>(&ctx, n_im, 0, &[(&ch, &cl), (&zero, &zero)], true, 2, mu).unwrap();
+            let jr = residual_jet_c::<2, 12>(&ctx, n_im, 0, &[(&ch, &cl), (&er, &zero)], true, 2, mu).unwrap();
+            let ji = residual_jet_c::<2, 12>(&ctx, n_im, 0, &[(&ch, &cl), (&ei, &zero)], true, 2, mu).unwrap();
+            (j0[1].clone(), pair_minus(&jr[1], &j0[1]), pair_minus(&ji[1], &j0[1]))
+        };
+        let (c0, cr, ci) = pieces(0);
+        println!("D1 clean |P0|{}", fmt_blocks(&block_max::<12>(&c0)));
+        println!("D1 clean |R |{}", fmt_blocks(&block_max::<12>(&cr)));
+        println!("D1 clean |I |{}", fmt_blocks(&block_max::<12>(&ci)));
+        let rel = |a: &(Vec<f64>, Vec<f64>), c: &(Vec<f64>, Vec<f64>)| {
+            let (d, n) = (block_max::<12>(&pair_minus(a, c)), block_max::<12>(c));
+            d.iter().zip(&n).map(|(d, n)| if *n > 0.0 { d / n } else if *d == 0.0 { 0.0 } else { f64::INFINITY }).collect::<Vec<f64>>()
+        };
+        for (mu, name) in [
+            (0, "clean"),
+            (CX_MUT_SOLVE_CONJ, "ComplexConjugate"),
+            (CX_MUT_FACTOR_SIGN, "ComplexBlockSign"),
+            (CX_MUT_FACTOR_KAPPA, "ComplexKappaImag"),
+            (CX_MUT_SOLVE_COUPLING, "PeriodicCoupling"),
+        ] {
+            let (p0, r, i) = pieces(mu);
+            println!("D1 {name}: change of P0{}", fmt_blocks(&rel(&p0, &c0)));
+            println!("D1 {name}: change of R {}", fmt_blocks(&rel(&r, &cr)));
+            println!("D1 {name}: change of I {}", fmt_blocks(&rel(&i, &ci)));
+            let defect = pair_minus(&i, &times_i::<12>(&r));
+            let (d, n) = (block_max::<12>(&defect), block_max::<12>(&r));
+            let e: Vec<f64> = d.iter().zip(&n).map(|(d, n)| if *n > 0.0 { d / n } else { 0.0 }).collect();
+            println!("D1 {name}: defect I - iR rel to |R|{}", fmt_blocks(&e));
+            let fd = |h: f64| {
+                let at = |s: f64| {
+                    let mut w = ch.clone();
+                    w[l - 2] += s;
+                    residual_c(&ctx, n_im, &w, &cl, true, mu).unwrap()
+                };
+                let (fp, fm) = (at(h), at(-h));
+                let mut d = pair_minus(&fp, &fm);
+                for v in d.0.iter_mut().chain(d.1.iter_mut()) {
+                    *v /= 2.0 * h;
+                }
+                let e = block_max::<12>(&pair_minus(&r, &d));
+                let n = block_max::<12>(&r);
+                e.iter().zip(&n).map(|(e, n)| if *n > 0.0 { e / n } else { 0.0 }).collect::<Vec<f64>>()
+            };
+            println!("D1 {name}: R vs central difference in Re Delta, h 1e-4{}", fmt_blocks(&fd(1e-4)));
+            println!("D1 {name}: R vs central difference in Re Delta, h 5e-5{}", fmt_blocks(&fd(5e-5)));
+        }
     }
 
     /// the complex jet along Delta_re at the lifted real state, against the real code's jet (the real parts must agree
