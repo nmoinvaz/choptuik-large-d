@@ -40,7 +40,9 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   machine is checked against the stored reference files of the raw-data repository: `ref
   --compare=<I1169-dh370/ref_md690/ref_md690.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
   --compare=<T81/scaled_main.json>`, `lu --inputs=<I1169-dh170/jets_md680/jets_md680.json>
-  --compare=<I1169-dh170/lu/lu_md680.json>` (its control `--mutate=norefine --Ms=32` must fail) and `jets
+  --compare=<I1238-mac/lu/lu_md720.json>` (multidouble 7.2.0; its 5 octo-double outputs at M 32 differ from
+  `I1169-dh170/lu/lu_md680.json`'s by about one unit of 2^-424, and its README sizes them; its control
+  `--mutate=norefine --Ms=32` must fail) and `jets
   --compare=<I1169-dh170/jets_md680/jets_md680.json>` (made with multidouble 6.8.0; the qd jets of 6.8.0 differ from
   `anm-mac/jets_inputs/jets_inputs.json`, made with 6.4.0, in 8 of its 28 hashes, and its README sizes the change; its
   control `--mutate=kappa` must fail). hp's planner (`model::plan_path`) takes its step roots from multidouble's
