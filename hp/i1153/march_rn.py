@@ -11,8 +11,8 @@ in the layout of the node x = 0.01 (that node's block is then dropped, as renode
 chart). Each D of the ladder, in order:
 
 - the predicted state: the parabola through Z1, Z2, Z3 (pilot.start_state), Delta0 from the M 512 series (series_at.py, whose
-  control must pass); its start |F| is predicted as K3 |(D - D1)(D - D2)(D - D3)| and written to OUT/<tag>_predictions.csv
-  before the solve, with the measured one beside it afterwards;
+  control must pass), or with --delta0 quad the parabola's own; its start |F| is predicted as K3 |(D - D1)(D - D2)(D - D3)|
+  and written to OUT/<tag>_predictions.csv before the solve, with the measured one beside it afterwards;
 - the build (--build, its own process): the predicted state marched along the merged segment in Z1's chart gives c(x, theta);
   h is designed on it (renode.Profile.designed, eps0 --eps0), the segment is planned on the new chart at the predicted state,
   and the state is written as OUT/<tag>s_D<D>_M<M>.npz with the new h, h' and plan. Checks, bars written before the first run: the
@@ -35,6 +35,7 @@ import os
 import subprocess
 import sys
 import time
+from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HP = os.path.dirname(HERE)
@@ -98,9 +99,12 @@ def build(a):
     if series.returncode:
         raise SystemExit(f"series_at control failed at D {a.D[0]}:\n{series.stdout}{series.stderr}")
     Delta0 = next(ln.split()[5] for ln in series.stdout.splitlines() if ln.startswith("D "))
-    say(f"{base}: D {a.D[0]}, Delta0 {Delta0}, from {[os.path.basename(p) for p in a.states]}, eps0 {a.eps0:g}, kmax {a.kmax}, "
-        f"mutate {a.mutate or 'none'}, rev {pilot.git_rev()}")
-    zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0], D, Delta0, prev[0], prev[1])
+    zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0], D, Delta0 if a.delta0 == "series" else None, prev[0], prev[1])
+    if a.delta0 == "quad":  # the parabola's own Delta, the series' logged beside it
+        say(f"{base}: the parabola's Delta0 {zh[-1] + zl[-1]!r}, the series' {Delta0}")
+        Delta0 = str(Decimal(zh[-1]) + Decimal(zl[-1]))
+    say(f"{base}: D {a.D[0]}, Delta0 {Delta0} ({a.delta0}), from {[os.path.basename(p) for p in a.states]}, eps0 {a.eps0:g}, "
+        f"kmax {a.kmax}, mutate {a.mutate or 'none'}, rev {pilot.git_rev()}")
     quad = meta.pop("quad")
     meta.pop("secant", None)
     ch0 = pilot.Chart(zh, zl, meta, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, segs_t, None, say)
@@ -160,7 +164,8 @@ def build(a):
     meta2["segs"] = ch.segs
     meta2["design"] = dict(eps0=a.eps0, f=f, kmax=a.kmax, model=ev, source=[os.path.basename(p) for p in a.states], plan=plan,
                            quad=quad)
-    rec = dict(D=D, M=M, Delta0=Delta0, eps0=a.eps0, kmax=a.kmax, f=f, model=ev, z1_chart=old, plan=plan, plan_steps_z1=n_old,
+    rec = dict(D=D, M=M, Delta0=Delta0, delta0=a.delta0, eps0=a.eps0, kmax=a.kmax, f=f, model=ev, z1_chart=old, plan=plan,
+               plan_steps_z1=n_old,
                kernel=dict({k: v for k, v in pr.items() if k != "finite"}, F=F, steps=steps), unknowns=len(zh), quad=quad,
                mutate=a.mutate or "none", rev=pilot.git_rev(), wall_s=round(time.time() - t0, 1))
     json.dump(rec, open(os.path.join(a.out, base + ".json"), "w"), indent=1)
@@ -205,7 +210,8 @@ def march(a):
         done = os.path.join(a.out, f"{a.tag}_done_D{Dl}.txt")
         if not os.path.exists(done) and not os.path.exists(start):
             rc = chain_q.run([py, os.path.join(HERE, "march_rn.py"), "--build", a.out, *states, Dl, "--tag", a.tag, "--threads",
-                              str(a.threads), "--eps0", str(a.eps0), "--kmax", str(a.kmax), "--refs", a.refs]
+                              str(a.threads), "--eps0", str(a.eps0), "--kmax", str(a.kmax), "--refs", a.refs,
+                              "--delta0", a.delta0]
                              + ([FLAG] if a.allow_unraw else []), a.dry)
             if rc:
                 return stop(a.out, f"D {Dl}: the build ended rc {rc}", a.dry)
@@ -263,6 +269,8 @@ def main():
     ap.add_argument("--kmax", type=int, default=80)
     ap.add_argument("--feeder_tol", default="1e-12")
     ap.add_argument("--k3", type=float, default=1.2e6)
+    # the start's Delta: the M 512 series' (series_at.py) or the parabola's through Z1, Z2, Z3
+    ap.add_argument("--delta0", default="series", choices=["series", "quad"])
     ap.add_argument("--margin_min", type=float, default=3e-4)
     ap.add_argument("--tol_step", type=float, default=1e-30)
     ap.add_argument("--hmax", type=float, default=0.05)
