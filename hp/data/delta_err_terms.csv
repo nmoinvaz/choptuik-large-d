@@ -10,12 +10,12 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 3.05625,,,4.1e-10,max,cross-check,dM:cross-check:4.1e-10
 3.0625,,,2.0e-10,max,cross-check,dM:cross-check:2.0e-10
 3.06875,,,2.7e-13,max,cross-check,dM:cross-check:2.7e-13
-3.075,,,1.4e-13,max,cross-check,dM:cross-check:1.4e-13
+3.075,,,3.1e-16,max,cross-check,dM:cross-check:3.1e-16
 3.08125,,,2.1e-11,max,cross-check,dM:cross-check:2.1e-11
 3.0875,,,7.0e-12,max,cross-check,dM:cross-check:7.0e-12
 3.1,,,1.4e-15,max,cross-check,dM:cross-check:1.4e-15
 3.1125,,,5.5e-16,max,cross-check,dM:cross-check:5.5e-16
-3.11875,,,3.2e-13,max,cross-check,dM:cross-check:3.2e-13
+3.11875,,,3.6e-16,max,cross-check,dM:cross-check:3.6e-16
 3.125,,,1.7e-13,max,cross-check,dM:cross-check:1.7e-13
 3.15,,,6.2e-18,max,cross-check,dM:cross-check:6.2e-18
 3.175,,,5.4e-12,max,cross-check,dM:cross-check:5.4e-12
@@ -2295,20 +2295,20 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 207.0,,8.4e-23,5.2e-20,sum,estimator,err_resid:estimator:8.3e-23;err_tail:estimator:2.9e-25;err_xcheck_M:cross-check:5.2e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 208.0,,5.0e-23,4.5e-20,sum,estimator,err_resid:estimator:5.0e-23;err_tail:estimator:2.9e-25;err_xcheck_M:cross-check:4.5e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 209.0,,2.0e-19,3.1e-11,max,cross-check,runs:cross-check:1.6e-14;projector:estimator:2.0e-19;fits d6:cross-check:3.1e-11;fits d10 interp:cross-check:6.0e-12
-209.5,,2.1e-19,3.1e-11,max,cross-check,projector:estimator:2.1e-19;fits d6 interp:cross-check:3.1e-11;fits d10:cross-check:6.4e-12
-210.5,,2.4e-19,3.2e-11,max,cross-check,projector:estimator:2.4e-19;fits d6 interp:cross-check:3.2e-11;fits d10:cross-check:7.0e-12
-211.5,,2.8e-19,3.2e-11,max,cross-check,projector:estimator:2.8e-19;fits d6 interp:cross-check:3.2e-11;fits d10:cross-check:7.8e-12
-212.5,,3.2e-19,3.3e-11,max,cross-check,projector:estimator:3.2e-19;fits d6 interp:cross-check:3.3e-11;fits d10:cross-check:8.5e-12
-213.5,,3.7e-19,3.3e-11,max,cross-check,projector:estimator:3.7e-19;fits d6 interp:cross-check:3.3e-11;fits d10:cross-check:9.3e-12
-214.5,,4.2e-19,3.3e-11,max,cross-check,projector:estimator:4.2e-19;fits d6:cross-check:3.3e-11;fits d10:cross-check:1.0e-11
-214.6,,4.3e-19,3.3e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.3e-19;fits d6 interp:cross-check:3.3e-11;fits d10 interp:cross-check:1.0e-11
-214.7,,4.4e-19,3.3e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.4e-19;fits d6 interp:cross-check:3.3e-11;fits d10 interp:cross-check:1.0e-11
-214.8,,4.4e-19,3.3e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.4e-19;fits d6 interp:cross-check:3.3e-11;fits d10 interp:cross-check:1.0e-11
-214.9,,4.5e-19,3.4e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.5e-19;fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:1.0e-11
+209.5,,3.4e-23,6.2e-20,sum,estimator,err_resid:estimator:3.4e-23;err_tail:estimator:2.8e-25;err_xcheck_M:cross-check:6.2e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+210.5,,9.9e-23,6.6e-20,sum,estimator,err_resid:estimator:9.9e-23;err_tail:estimator:2.8e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+211.5,,9.3e-23,5.4e-20,sum,estimator,err_resid:estimator:9.3e-23;err_tail:estimator:2.8e-25;err_xcheck_M:cross-check:5.4e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+212.5,,5.1e-23,4.7e-20,sum,estimator,err_resid:estimator:5.0e-23;err_tail:estimator:2.8e-25;err_xcheck_M:cross-check:4.7e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+213.5,,3.4e-23,5.6e-20,sum,estimator,err_resid:estimator:3.4e-23;err_tail:estimator:2.8e-25;err_xcheck_M:cross-check:5.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+214.5,,6.5e-23,6.6e-20,sum,estimator,err_resid:estimator:6.5e-23;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+214.6,,7.7e-23,6.6e-20,sum,estimator,err_resid:estimator:7.7e-23;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+214.7,,9.4e-23,6.6e-20,sum,estimator,err_resid:estimator:9.4e-23;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+214.8,,1.1e-22,6.6e-20,sum,estimator,err_resid:estimator:1.1e-22;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+214.9,,1.2e-22,6.6e-20,sum,estimator,err_resid:estimator:1.2e-22;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 215.0,,1.2e-22,6.6e-20,sum,estimator,err_resid:estimator:1.2e-22;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.6e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
-215.025,,4.6e-19,3.4e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.6e-19;fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:1.1e-11
-215.03125,,4.7e-19,3.4e-11,max,cross-check,runs:cross-check:0.0e+00;projector:estimator:4.7e-19;fits d6 interp:cross-check:3.4e-11;fits d10 interp:cross-check:1.1e-11
-215.13125,,5.0e-19,3.4e-11,max,cross-check,runs:cross-check:8.5e-21;projector:estimator:5.0e-19;fits d6:cross-check:3.4e-11;fits d10:cross-check:1.1e-11
+215.025,,1.3e-22,6.5e-20,sum,estimator,err_resid:estimator:1.3e-22;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.5e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+215.03125,,1.3e-22,6.5e-20,sum,estimator,err_resid:estimator:1.3e-22;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.5e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
+215.13125,,1.4e-22,6.5e-20,sum,estimator,err_resid:estimator:1.4e-22;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:6.5e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 216.13125,,9.2e-23,5.3e-20,sum,estimator,err_resid:estimator:9.2e-23;err_tail:estimator:2.7e-25;err_xcheck_M:cross-check:5.3e-20;err_steps:estimator:0.0e+00;err_ks:estimator:0.0e+00;err_kc:estimator:0.0e+00;err_kt:estimator:0.0e+00;err_arith:estimator:1.0e-30;missing:err_xcheck_horizon|err_xcheck_machine|err_xcheck_kernel
 217.13125,,3.7e-18,,max,estimator,ladder fit:estimator:3.7e-18
 218.13125,,3.4e-18,,max,estimator,ladder fit:estimator:3.4e-18

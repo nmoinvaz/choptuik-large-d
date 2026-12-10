@@ -355,6 +355,11 @@ is −5.2×10⁻¹⁴ at D 5, −3.0×10⁻¹⁸ at 6, +2.4×10⁻²² at 7 and 
 |F| by only 1.03 to 1.4 times, and the runs were stopped above 10⁻²⁵, so
 6 rows, from 7.75 to 8.2, stay at M 64.
 
+#1231 lifted two points near D 3.1 one step further. Δ(M 512) − Δ(M 384) is −3.1×10⁻¹⁶ at D 3.075 (raw `I1231-dh370/`
+1a2158c55), and Δ(M 384) − Δ(M 320) is −3.6×10⁻¹⁶ at D 3.11875 (raw `I1231-dh370b/` 4ebc2d4b1). At D 3.06875 the
+M 512 solve's second pass stopped at |F| 2.1×10⁻²⁶ with no decrease along the Newton step, so its first pass is listed
+as provisional and the row stays at M 384.
+
 ## 11. The continuation below D = 3.4 (from the README)
 
 Moved verbatim from README.md (commit ea42b3e, lines 269–285, 298–323, 325–330, 349–354) on 2026-11-04

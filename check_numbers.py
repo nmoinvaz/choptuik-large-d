@@ -1251,7 +1251,7 @@ def ladder_fit_band(shift=None):
     items += [("ladder_fit rows of D 260 to 390 in the table", sum(r["kind"] == "ladder_fit" and 260 <= float(r["D"]) <= 390 for r in tab), 11, 1,
                [(L, "11 of them kind `ladder_fit`"), ("README.md", "the 12 series rows")]),
               ("series rows kept in delta_replaced.csv", len(ser), 12, 1, [(L, "The 12 rows of kind series, D 260 to 390")]),
-              ("rows kept in delta_replaced.csv", len(rep), 327, 1, [(L, "327 rows in all")]),
+              ("rows kept in delta_replaced.csv", len(rep), 340, 1, [(L, "340 rows in all")]),
               ("held-bias rows kept in delta_replaced.csv", sum(r["kind"] == "direct" for r in rep), 3, 1,
                [(L, "and so do the held-bias direct rows at D 400, 2828.43 and 5656.85"), ("README.md", "D = 400, 2828.43 and 5656.85")]),
               ("smallest E at the series D", min(sE), 1.3e-23, 0.05e-23, [(L, "7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
@@ -3663,12 +3663,12 @@ def full_solves():
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
     t_32k = [(R, "Δ = 1.644217945056575517198659 (error sum 1.8×10⁻²⁵)")]
-    t_n = [(R, "163 full solves, D = 74–5×10⁴"), (P, "reach from $D = 74$ to $5\\times10^4$"),
+    t_n = [(R, "176 full solves, D = 74–5×10⁴"), (P, "reach from $D = 74$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
-    t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 125 from D = 74 to 215")]
-    t_cf = [(R, "replace all but 31 of its rows; those 31\n  lie at D = 166 to 215.13")]
+    t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 138 from D = 74 to 215")]
+    t_cf = [(R, "replace all but 18 of its rows; those 18\n  lie at D = 166 to 209,")]
     low = [float(r["err"]) for r in full if float(r["D"]) < 216]
     cf = [float(r["D"]) for r in rows.values() if r["kind"] == "chain_fit"]
     return [("Delta_inf of the 20-point fit, past 1.6438937451", tail(j20["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
@@ -3700,18 +3700,18 @@ def full_solves():
             ("Delta(3.2e4), past 1.6442179450", tail(rows[32000.0]["Delta"], "1.6442179450"),
              tail("1.644217945056575517198659", "1.6442179450"), 1e-24, t_32k),
             ("its error sum", float(rows[32000.0]["err"]), 1.8e-25, 0.1e-25, t_32k),
-            ("full solves with an error sum", len(full), 163, 1, t_n),
+            ("full solves with an error sum", len(full), 176, 1, t_n),
             ("their lowest D", min(float(r["D"]) for r in full), 74.0, 0.01, t_n),
             ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
             ("full solves with held harmonics", len(held), 4, 1, t_held),
-            ("full solves below D 216", len(low), 125, 1, t_low),
+            ("full solves below D 216", len(low), 138, 1, t_low),
             ("their smallest error sum", min(low), 9.9e-25, 0.1e-25, t_low),
             ("their largest error sum", max(low), 9.9e-20, 0.1e-20, t_low),
-            ("chain_fit rows left", len(cf), 31, 1, t_cf),
+            ("chain_fit rows left", len(cf), 18, 1, t_cf),
             ("their lowest D", min(cf), 166.0, 0.01, t_cf),
-            ("their highest D", max(cf), 215.13125, 0.01, t_cf)]
+            ("their highest D", max(cf), 209.0, 0.01, t_cf)]
 
 
 @check
