@@ -184,3 +184,130 @@ jobs:
           cat "$RUNNER_TEMP/dd_parts_source.txt"
           test $rc -eq 1
           grep -q "^FAIL S1" "$RUNNER_TEMP/dd_parts_source.txt"
+
+  links:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The Unicode tables of the Python that runs check_links.py decide its heading anchors, so it takes the version
+      # requirements.txt names.
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # Every relative link and #anchor of every .md file git tracks must resolve. It needs only the standard library and git.
+      # Its selftest checks the anchors it computes against the ones GitHub renders, on planted files.
+      - name: Resolve every markdown link
+        run: |
+          python check_links.py
+          python check_links.py --selftest
+
+      # Each --mutate breaks one rule of the check, and the selftest must then fail and say which mutation it ran under. An
+      # unknown mutation name also exits 1, so the exit status alone would not tell the two apart.
+      - name: Mutated selftests fail
+        run: |
+          for m in keep_no no_proposal proposal_everywhere; do
+            set +e; python check_links.py --selftest --mutate=$m > "$RUNNER_TEMP/links_$m.out" 2>&1; rc=$?; set -e
+            cat "$RUNNER_TEMP/links_$m.out"
+            if [ $rc -ne 1 ] || ! grep -qE "FAIL, [0-9]+ mismatches.*\[mutate=$m\]" "$RUNNER_TEMP/links_$m.out"; then
+              echo "control $m did not fail"; exit 1
+            fi
+          done
+
+      # The scan must be able to fail on the tree itself: one link of notes/BOOTLOOPS.md gets a file that does not exist, and
+      # another gets an anchor that does not exist. Each run must exit 1 and name that line. The note is put back afterwards.
+      - name: A broken link is caught
+        run: |
+          trap 'git checkout -- notes/BOOTLOOPS.md' EXIT
+          cat > "$RUNNER_TEMP/break_link.py" <<'PY'
+          import re
+          import sys
+
+          kind, p = sys.argv[1], "notes/BOOTLOOPS.md"
+          s = open(p, encoding="utf-8").read()
+          pat = r"\]\((\.\./[A-Za-z0-9_./-]+\.md)\)" if kind == "file" else r"\]\((\.\./[A-Za-z0-9_./-]+\.md)#([^)\s]+)\)"
+          m = re.search(pat, s)
+          assert m, f"{p} has no link to break as a {kind}: update the control"
+          new = f"](../{kind}_gone.md)" if kind == "file" else f"]({m.group(1)}#{m.group(2)}-gone)"
+          open(p, "w", encoding="utf-8").write(s[:m.start()] + new + s[m.end():])
+          print(s.count("\n", 0, m.start()) + 1)
+          PY
+          for kind in file anchor; do
+            line=$(python "$RUNNER_TEMP/break_link.py" $kind)
+            set +e; python check_links.py > "$RUNNER_TEMP/broken_$kind.out" 2>&1; rc=$?; set -e
+            git checkout -- notes/BOOTLOOPS.md
+            cat "$RUNNER_TEMP/broken_$kind.out"
+            test $rc -eq 1
+            grep -q "^notes/BOOTLOOPS.md:$line: " "$RUNNER_TEMP/broken_$kind.out"
+          done
+          python check_links.py
+
+  numbers:
+    name: Quoted numbers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # numpy, scipy, mpmath, sympy and python-flint 0.9.0 (FLINT 3.6.0), pinned by requirements.txt
+      - name: Install the pinned packages
+        run: python -m pip install -r requirements.txt
+
+      # The fits check_numbers.py recomputes go through solver/proof/la.py, whose double-double path needs multidouble's Python
+      # package (requirements-dd.txt). maturin builds it with Rust. The checks need no hpkernel, the Rust kernel of hp/.
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install multidouble 7.2.0
+        run: python -m pip install -r requirements-dd.txt
+
+      # Every number quoted in the README, the papers and the notes against the file it comes from; it prints the count that
+      # pass and exits 1 on any other.
+      - name: Quoted numbers match their sources
+        run: python check_numbers.py
+
+      # The selftest shifts each recomputed value by one unit of its last quoted digit and reruns the checks with one input
+      # changed, and exits 1 if one of them still passes. Its two pass lines must each report all of them (a count of 0 of 0
+      # does not).
+      - name: Every shifted value and input mutation is rejected
+        run: |
+          python check_numbers.py --selftest | tee "$RUNNER_TEMP/selftest.out"
+          grep -Eq '^selftest: ([1-9][0-9]*) of \1 checks reject a value shifted by one unit$' "$RUNNER_TEMP/selftest.out"
+          grep -Eq '^selftest: ([1-9][0-9]*) of \1 input mutations rejected \(' "$RUNNER_TEMP/selftest.out"
+
+      # The check must be able to fail on the tree itself: one quoted number of README.md gets another last digit, and the run
+      # must then exit 1 and report that row's text as missing. README.md is put back afterwards.
+      - name: A changed README number is caught
+        run: |
+          trap 'git checkout -- README.md' EXIT
+          python - <<'PY'
+          p, old, new = "README.md", "| 5 | 3.2217019446 | 0.413126936 |", "| 5 | 3.2217019447 | 0.413126936 |"
+          s = open(p, encoding="utf-8").read()
+          assert s.count(old) == 1, "the control's quoted row is not in README.md once: update the control"
+          open(p, "w", encoding="utf-8").write(s.replace(old, new))
+          PY
+          set +e; python check_numbers.py > "$RUNNER_TEMP/planted_readme.out" 2>&1; rc=$?; set -e
+          git checkout -- README.md
+          grep -E "FAIL|checks pass" "$RUNNER_TEMP/planted_readme.out"
+          test $rc -eq 1
+          grep -q "text missing.*3.2217019446" "$RUNNER_TEMP/planted_readme.out"
