@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 210 result · 55 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 211 result · 55 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f519"></a>F519 | 2026-12-10 | The tilted march reaches D 3.0125 (four calls, \|F\| 3.3e-28 after the replan, which moved Delta by 5e-30). The local exponent falls to 0.0888 at D 3.01275, 4.1e-3 below the formula's 0.0928. The margin minimum keeps drifting slowly, by -1.1e-4 in xi per step, with its value flat at 5.9e-4. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f518"></a>F518 | 2026-12-10 | D 3.04315 converges at M 512 on the tilted chart (\|F\| 2.2e-28, series tails 1.1e-44 and 5.8e-58), where the plain chart's Jacobian is near-singular. Delta moves by -9.06e-13 from M 384, so the point's error falls from 1.0e-10 to 9.1e-13. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f517"></a>F517 | 2026-12-10 | The tilted march reaches D 3.0130 (four calls, \|F\| 9.3e-28). The local exponent falls to 0.0906 at D 3.01325, 3.8e-3 below the formula's 0.0944. At D 3.0125's start the margin, the valley segment's steps and the plain start's residual all broke their trends; the margin minimum stays in place and drifts slowly. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f516"></a>F516 | 2026-12-10 | The tilted march reaches D 3.0135 (four calls, \|F\| 5.4e-28 after the replan). The local exponent falls to 0.0924 at D 3.01375, 3.6e-3 below the formula's 0.0960; the gap has grown by about 2e-4 per step of 0.0005 in D since D 3.0145. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
