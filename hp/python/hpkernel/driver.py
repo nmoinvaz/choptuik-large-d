@@ -259,9 +259,14 @@ def stalled(F_before, F_after, window, factor):
 
 
 def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True, max_halvings=10, jac="dd", mixed=None,
-                 gmres=None, dd_finish=True, dd_last=False, stall=0, stall_factor=0.5, prior=None):
-    """Newton with exact Jacobians and backtracking on |F|_2 (Armijo, factor 1/2); optional chord steps with the
-    stored LU after full Newton steps. Returns zh, zl, history.
+                 gmres=None, dd_finish=True, dd_last=False, stall=0, stall_factor=0.5, prior=None, armijo=1e-4,
+                 engine="auto", _it0=0):
+    """Newton with exact Jacobians and backtracking on |F|_2 (Armijo, factor 1/2, a decrease of armijo lam relative);
+    optional chord steps with the stored LU after full Newton steps. Returns zh, zl, history.
+    engine: "auto" runs the exact-Jacobian loop (jac "dd", no chord steps, the line search on) on multisolver's Armijo
+    rule (Solver.newton_loop, _newton_loop below; the same steps, records and bits as the loop here, hp/loop_check.py)
+    where the build has it, and this loop otherwise; "py" this loop; "rust" newton_loop or an error. _it0: the number of
+    the first iteration (records and log lines), for _newton_loop's last step.
     stall (0, the default: off): the solve ends with a record failed="stall" after an accepted step when the last
     `stall` accepted steps together did not bring max |F| below stall_factor times its value before the first of them
     (stalled). The line search accepts any decrease of 1e-4 lam relative, so without it a solve that sits at one |F|
@@ -280,6 +285,19 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
     converging (as in deflated_newton). dd_last: see deflated_newton."""
     if jac not in JACS:
         raise ValueError(f"jac must be one of {JACS}, not {jac!r}")
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    loop_ok = jac == "dd" and not chord and ls
+    if engine == "rust" and not loop_ok:
+        raise ValueError("engine 'rust' runs jac 'dd' without chord steps and with the line search only")
+    if engine != "py" and loop_ok:
+        if hasattr(s, "newton_loop"):
+            return _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo)
+        if engine == "rust":
+            raise RuntimeError("this hpkernel has no Solver.newton_loop; rebuild hp with hp/build.sh")
+        if "newton_loop" not in _NOTICED:
+            _NOTICED.add("newton_loop")
+            print("  note: this hpkernel has no Solver.newton_loop; newton_solve runs its Python loop", flush=True)
     hist = []
     t0 = time.time()
 
@@ -293,7 +311,7 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
                 break
             Th, Tl = s.residual(th, tl)
             n1 = rnorm(Th, Tl)
-            if np.isfinite(n1) and n1 <= (1 - 1e-4 * lam) * n0:
+            if np.isfinite(n1) and n1 <= (1 - armijo * lam) * n0:
                 accepted = True
                 F1 = dd_norm(Th, Tl)  # max |F| at the accepted point (the stall rule)
                 break
@@ -301,7 +319,7 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
         return accepted, lam, th, tl, F1
 
     cur = jac
-    for it in range(it_max):
+    for it in range(_it0, _it0 + it_max):
         # (jac "dd": s.newton; "f64": s.newton_mixed(**mixed), as before; info: the step's seconds by part)
         dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, cur, mixed, gmres)
         if cur != jac:
@@ -381,6 +399,59 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
                     print(f"    chord {c}: |F| {dd_norm(Fh2, Fl2):.2e} |dz| {dd_norm(ch, cl):.2e}", flush=True)
         if rec["dz"] * lam < 1e-31:
             break
+    return zh, zl, hist
+
+
+_NOTICED = set()  # the fallbacks already reported
+
+
+def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo):
+    """newton_solve's exact-Jacobian loop on Solver.newton_loop (multisolver's Armijo rule): the observer keeps the
+    Python loop's records, log lines, stall rule and stop on a step below 1e-31, and the converged point's step is
+    newton's, as there"""
+    hist = []
+    t0 = time.time()
+
+    def observe(it, F, F1, lam, dz, dzh, dzl, Delta, pmin, pmax, tm):
+        tr, tj, tf, ts = tm
+        rec = dict(it=it, F=F, dz=dz, lam=lam, dDelta=float(dzh + dzl) * lam, Delta=Delta, piv=(pmin, pmax),
+                   t=round(time.time() - t0, 1))
+        # the loop's residual at a step's start is the last trial's, so t_res is the trials'
+        rec.update(t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=0.0, products=0)
+        hist.append(rec)
+        if verbose:
+            print(f"  newton {it}: |F| {F:.2e} |dz| {dz:.2e} lam {lam:.3g} dDelta {rec['dDelta']:+.2e} "
+                  f"Delta {Delta:.15f} piv {pmin:.1e}..{pmax:.1e}  t {rec['t']}s", flush=True)
+        Fb = [h["F"] for h in list(prior or []) + hist if "lam" in h]
+        if not F1 < tol and stalled(Fb, F1, stall, stall_factor):
+            hist.append(dict(it=it, F=F1, failed="stall", F_from=Fb[-stall], steps=stall, Delta=Delta,
+                             t=round(time.time() - t0, 1)))
+            if verbose:
+                print(f"  newton {it}: |F| {Fb[-stall]:.2e} -> {F1:.2e} over {stall} accepted steps, not below "
+                      f"{stall_factor:g} of it: a stall, giving up", flush=True)
+            return False
+        return not dz * lam < 1e-31
+
+    zh, zl, stop, steps, fend = s.newton_loop(zh, zl, tol, it_max, max_halvings, armijo, observe)
+    if stop == "tol":
+        dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, "dd")
+        nF = dd_norm(Fh, Fl)
+        rec = dict(it=steps, F=nF, dz=dd_norm(dh, dl), Delta=float(zh[-1]), piv=(pmin, pmax), t=round(time.time() - t0, 1))
+        rec.update(info)
+        hist.append(rec)
+        if verbose:
+            print(f"  newton {steps}: |F| {nF:.2e} converged (last |dz| {dd_norm(dh, dl):.1e}) Delta {zh[-1]:.15f}",
+                  flush=True)
+    elif stop == "no_decrease":
+        hist.append(dict(it=steps, F=fend, failed="line search", Delta=float(zh[-1]), t=round(time.time() - t0, 1)))
+        if verbose:
+            print(f"  newton {steps}: |F| {fend:.2e}: no decrease along the Newton step, giving up", flush=True)
+    elif stop == "not_finite":
+        # the Python loop forms the step at a residual that is not finite before its line search refuses it, or the
+        # factorization raises: that iteration is taken there, for the same LU, record or error
+        zh, zl, h = newton_solve(s, zh, zl, tol=tol, it_max=1, verbose=verbose, max_halvings=max_halvings,
+                                 armijo=armijo, engine="py", _it0=steps)
+        hist += h
     return zh, zl, hist
 
 

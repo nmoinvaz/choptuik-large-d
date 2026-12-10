@@ -9,7 +9,10 @@ use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
-use multisolver::newton::Step;
+use multisolver::newton::{newton_with_hooks, Damping, Factored, Hooks, NewtonOpts, Step, StepEvent, Stop};
+use multisolver::Problem;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use crate::model::{self, Ctx};
 use crate::v8::V8;
 use numpy::ndarray::Array2;
@@ -861,6 +864,81 @@ fn arr8<'py>(py: Python<'py>, v: O8) -> T8<'py> {
 fn arr4<'py>(py: Python<'py>, v: Q4) -> (A1<'py>, A1<'py>, A1<'py>, A1<'py>) {
     let [a, b, c, d] = v;
     (arr(py, a), arr(py, b), arr(py, c), arr(py, d))
+}
+
+/// hp's equations as multisolver's problem in double-double, through the API's residual and Jacobian, with the
+/// seconds its residuals took
+struct ApiDD<'a> {
+    api: &'a dyn Api,
+    t_res: Cell<f64>,
+}
+
+impl Problem<Double> for ApiDD<'_> {
+    fn len(&self) -> usize {
+        self.api.len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
+        let t0 = std::time::Instant::now();
+        let (fh, fl) = self.api.residual(z[0], z[1])?;
+        self.t_res.set(self.t_res.get() + t0.elapsed().as_secs_f64());
+        Ok(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect())
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (jh, jl, ld) = self.api.jacobian(z[0], z[1])?;
+        Ok((vec![jh, jl], ld))
+    }
+}
+
+/// The double-double LU of a Newton step in newton_loop, solving -J^-1 r as newton does (the same bits), with the
+/// seconds of its Jacobian, its factorization and its solves
+struct StepLu {
+    lu: DDLu,
+    t_jac: f64,
+    t_lu: f64,
+    t_solve: Cell<f64>,
+}
+
+impl Factored<Double> for StepLu {
+    fn solve_neg(&self, r: &[DD]) -> Vec<DD> {
+        let t0 = std::time::Instant::now();
+        let mut b: Vec<DD> = r.iter().map(|&v| -v).collect();
+        self.lu.solve(&mut b);
+        self.t_solve.set(self.t_solve.get() + t0.elapsed().as_secs_f64());
+        b
+    }
+}
+
+/// numpy's sum of a float64 array (pairwise, blocks of 8 accumulators up to 128 entries; np.sum on numpy 2.5, bit
+/// for bit, hp/loop_check.py), for newton_loop's merit
+fn numpy_sum(a: &[f64]) -> f64 {
+    let n = a.len();
+    if n < 8 {
+        return a.iter().fold(0.0, |s, &x| s + x);
+    }
+    if n <= 128 {
+        let mut r: [f64; 8] = std::array::from_fn(|j| a[j]);
+        let mut i = 8;
+        while i < n - n % 8 {
+            for j in 0..8 {
+                r[j] += a[i + j];
+            }
+            i += 8;
+        }
+        let mut s = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
+        for &x in &a[i..] {
+            s += x;
+        }
+        return s;
+    }
+    let n2 = n / 2;
+    let n2 = n2 - n2 % 8;
+    numpy_sum(&a[..n2]) + numpy_sum(&a[n2..])
+}
+
+/// driver.rnorm of F: sqrt(np.sum((Fh + Fl) ** 2)), bit for bit
+fn rnorm_dd(f: &[DD]) -> f64 {
+    let sq: Vec<f64> = f.iter().map(|v| v.hi + v.lo).map(|x| x * x).collect();
+    numpy_sum(&sq).sqrt()
 }
 
 #[pyclass]
@@ -2100,6 +2178,112 @@ impl Solver {
             })
             .map_err(PyValueError::new_err)?;
         Ok(r)
+    }
+
+    /// The damped Newton loop of driver.newton_solve with the exact Jacobian (jac "dd"), run by multisolver's Armijo
+    /// rule (newton_with_hooks): each step the residual, the Jacobian and its LU at z as newton forms them, trials z +
+    /// lam dz for lam = 1, 1/2, ..., 2^-max_halvings until driver.rnorm of F falls to (1 - armijo lam) of its value at
+    /// z (rnorm_dd, the same bits), and the run ends when max |F| < tol at a step's start, at it_max steps, when no
+    /// trial passes, or when observe stops it. observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, pmin, pmax,
+    /// (t_res, t_jac, t_lu, t_solve)) is called after each step taken (dz's last entry, Delta z's last entry after the
+    /// step) and returns True to go on. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol",
+    /// "max_iter", "no_decrease", "not_finite" and "observer". The last step's LU is kept for chord, lu_solve and
+    /// lu_solve_t; at "tol" none was formed at z, so newton(z) gives the converged point's step and LU as the Python
+    /// loop does.
+    #[pyo3(signature = (zh, zl, tol, it_max, max_halvings=10, armijo=1e-4, observe=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn newton_loop<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        tol: f64,
+        it_max: usize,
+        max_halvings: usize,
+        armijo: f64,
+        observe: Option<Py<PyAny>>,
+    ) -> PyResult<(A1<'py>, A1<'py>, &'static str, usize, f64)> {
+        self.dense_ok("newton_loop")?;
+        let mut z = vec![slice(&zh, "zh")?.to_vec(), slice(&zl, "zl")?.to_vec()];
+        let (api, pool) = (&self.api, &self.pool);
+        let n = api.len();
+        // max |F| < tol as the Python loop tests it: multisolver stops at max |F| <= its tol
+        let opts = NewtonOpts {
+            tol: if tol > 0.0 { tol.next_down() } else { tol },
+            max_iter: it_max,
+            max_halvings,
+            armijo,
+            damping: Damping::Armijo,
+            par: true,
+            ..Default::default()
+        };
+        let res = py.detach(|| {
+            pool.install(|| {
+                let pr = ApiDD { api: api.as_ref(), t_res: Cell::new(0.0) };
+                let last: RefCell<Option<Rc<StepLu>>> = RefCell::new(None);
+                let failed: RefCell<Option<PyErr>> = RefCell::new(None);
+                let factor = |z: &[&[f64]]| -> Result<Rc<StepLu>, String> {
+                    let t0 = std::time::Instant::now();
+                    let (jh, jl, ld) = api.jacobian(z[0], z[1])?;
+                    let t_jac = t0.elapsed().as_secs_f64();
+                    let t0 = std::time::Instant::now();
+                    let lu = DDLu::factor(n, ld, jh, jl, true)?;
+                    let f = Rc::new(StepLu { lu, t_jac, t_lu: t0.elapsed().as_secs_f64(), t_solve: Cell::new(0.0) });
+                    *last.borrow_mut() = Some(f.clone());
+                    Ok(f)
+                };
+                let merit = |f: &[DD]| rnorm_dd(f);
+                let mut obs = |ev: &StepEvent<Double>| -> bool {
+                    let Some(cb) = observe.as_ref() else {
+                        return true;
+                    };
+                    let (piv, tm) = match last.borrow().as_ref() {
+                        Some(f) => (f.lu.pivot_range(), [pr.t_res.get(), f.t_jac, f.t_lu, f.t_solve.get()]),
+                        None => ((f64::NAN, f64::NAN), [pr.t_res.get(), 0.0, 0.0, 0.0]),
+                    };
+                    pr.t_res.set(0.0);
+                    // driver.dd_norm(dh, dl): max |dh + dl| in f64, NaN when any is
+                    let dzmax = ev.dz.iter().map(|v| (v.hi + v.lo).abs()).fold(0.0, multisolver::prec::nan_max);
+                    let dl = ev.dz[n - 1];
+                    let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv.0, piv.1, (tm[0], tm[1], tm[2], tm[3]));
+                    Python::attach(|py| match cb.call1(py, args).and_then(|r| r.extract::<bool>(py)) {
+                        Ok(go) => go,
+                        Err(e) => {
+                            *failed.borrow_mut() = Some(e);
+                            false
+                        }
+                    })
+                };
+                let hooks = Hooks { merit: Some(&merit), observe: Some(&mut obs) };
+                let rep = newton_with_hooks::<Double, _, _>(&pr, &mut z, &opts, factor, hooks);
+                // the loop's own handles are gone with it
+                let last = last.take().map(|f| Rc::try_unwrap(f).map_err(|_| "newton_loop: the last LU is still shared"));
+                (rep, last, failed.take())
+            })
+        });
+        let (rep, last, failed) = res;
+        if let Some(e) = failed {
+            return Err(e);
+        }
+        let rep = rep.map_err(PyValueError::new_err)?;
+        if let Some(f) = last {
+            let f = f.map_err(PyValueError::new_err)?;
+            self.last_t = [0.0, f.t_jac, f.t_lu, f.t_solve.get()];
+            self.lu = Some(Lu::Dense(f.lu));
+        }
+        let steps = rep.scale.len();
+        let stop = match rep.stop {
+            // the Python loop tests max |F| only at a step's start: one reached after the last step is not seen
+            Stop::Tol if steps < it_max => "tol",
+            Stop::Tol | Stop::MaxIter => "max_iter",
+            Stop::NoDecrease => "no_decrease",
+            Stop::NotFinite => "not_finite",
+            Stop::Observer => "observer",
+            s => return Err(PyValueError::new_err(format!("newton_loop: unexpected stop {s:?}"))),
+        };
+        let fend = rep.fnorm.last().copied().unwrap_or(f64::NAN);
+        let [h, l] = <[Vec<f64>; 2]>::try_from(z).map_err(|_| PyValueError::new_err("newton_loop: two parts"))?;
+        Ok((arr(py, h), arr(py, l), stop, steps, fend))
     }
 
     /// Newton step: residual F, exact Jacobian J, its LU (kept for chord steps), dz = -J^-1 F.
