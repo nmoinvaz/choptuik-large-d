@@ -18,12 +18,12 @@ are data_graphs.py.
 import json
 import math
 import os
-import subprocess
 import sys
 
 import numpy as np
 
 from data_graphs import GRID, INK, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, footnote, host_specs, legend, marker
+from data_stamp import data_stamp
 from plot_newton_stall import polyline
 from plot_point_spacing import steps
 
@@ -48,7 +48,7 @@ def main():
                                                            "choptuik-large-d-raw", "T76")
     if not os.path.isfile(os.path.join(raw, "kappa_states.jsonl")):
         sys.exit(__doc__)
-    rev = subprocess.run(["git", "-C", raw, "log", "-1", "--format=%h", "--", ".", ":(exclude)README.md"], capture_output=True, text=True).stdout.strip()
+    rev = data_stamp(".", ":(exclude)README.md", repo=raw, abbrev=7)
     recs = [r for f in ("kappa_states.jsonl", "smoke_kappa.jsonl", "kappa_pinned.jsonl", "t75_watch.jsonl") for r in jl(os.path.join(raw, f))]
     pts = {}
     for r in recs:

@@ -19,11 +19,11 @@ import json
 import math
 import os
 import statistics
-import subprocess
 import sys
 
 import data_graphs as dg
 from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, footnote, host_specs, segment
+from data_stamp import data_stamp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
@@ -70,13 +70,6 @@ def sonic_closing(raw):
 def fold_dstar():
     fold = list(csv.DictReader(open(os.path.join(HERE, "data", "fold_259.csv"))))
     return statistics.median(float(r[f"{e}_Dstar"]) for r in fold if r["plan"] == "kept" for e in ("ratio", "dlog"))
-
-
-def commit():
-    try:
-        return subprocess.check_output(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], text=True).strip()
-    except (subprocess.SubprocessError, OSError):
-        return "?"
 
 
 def main():
@@ -163,7 +156,8 @@ def main():
     Dd, ed = max(err["dd"], key=lambda p: p[1])
     callout(svg, xm2(Dd), ym2(ed), f"resolution change at D {Dd:g}: {ed:.2g}", dx=60, dy=-24)
     better_hint(svg, x, top2, w, h2, "right", label="better", reverse=True)
-    fh = footnote(svg, [f"hp/data/delta_all.csv, fold_259.csv at {commit()}", "sonic closing: raw I933-win2",
+    stamp = data_stamp("data/delta_all.csv", "data/delta_replaced.csv", "data/fold_259.csv")
+    fh = footnote(svg, [f"hp/data/delta_all.csv, fold_259.csv at {stamp}", "sonic closing: raw I933-win2",
                         "chain correctors: T138-win2 logs"], "drawn on " + host_specs(), [], top2 + h2 + 46, REPO)
     open(a.o, "w").write(svg.finish(fh))
     print(f"\nwrote {a.o}")

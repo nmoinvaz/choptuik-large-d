@@ -16,10 +16,10 @@ Standard library only; the primitives are data_graphs.py, vendored unchanged fro
 """
 import json
 import os
-import subprocess
 import sys
 
 from data_graphs import INK, SERIES, Svg, axes, better_hint, callout, caption, esc, footnote, legend, marker
+from data_stamp import data_stamp
 from plot_point_spacing import MACHINE, nice_hi, nice_lo, steps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,8 +51,7 @@ def main():
     if len(sys.argv) < 2 or not os.path.isfile(os.path.join(sys.argv[1], "t73", "pin5.jsonl")):
         sys.exit(__doc__)
     raw = sys.argv[1]
-    raw_rev = subprocess.run(["git", "-C", raw, "log", "-1", "--format=%h", "--", ".", ":(exclude)README.md"], capture_output=True,
-                             text=True).stdout.strip() or "?"
+    raw_rev = data_stamp(".", ":(exclude)README.md", repo=raw, abbrev=7)
 
     svg = Svg(WIDTH)
     svg.text(16, 28, "Why the continuation stalls along the weak directions", size=15, fill=INK, weight="bold")

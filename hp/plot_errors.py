@@ -17,10 +17,10 @@ the 12 to 20 decades these errors span.
 import csv
 import math
 import os
-import subprocess
 
 from data_graphs import (INK, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, dodge_markers, esc,
                          footnote, legend, marker)
+from data_stamp import data_stamp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
@@ -39,14 +39,6 @@ def sci(v, digits=1):
 
 def dec(v):
     return f"1e{int(round(v))}"
-
-
-def data_commit():
-    try:
-        return subprocess.check_output(["git", "log", "-1", "--format=%h", "--", "data/delta_dd.csv"], cwd=HERE,
-                                       text=True, stderr=subprocess.DEVNULL).strip()
-    except (OSError, subprocess.SubprocessError):
-        return ""
 
 
 RESOLVED = 1e-8        # export_lowD.RESOLVED: the change that counts as resolved
@@ -191,8 +183,12 @@ def main():
     rows = list(csv.DictReader(open(os.path.join(HERE, "data", "delta_dd.csv"))))
     fits = [dict(D=float(f["D"]), v=float(f["Delta_minus_fit"]), fitted=f["fitted"] == "1")
             for f in csv.DictReader(open(os.path.join(HERE, "data", "fit_residuals.csv")))]
-    commit = data_commit()
-    for name, svg in (("lowD_errors.svg", low_d(rows, commit)), ("largeD_errors.svg", large_d(rows, fits, commit))):
+    # the footers' data files; the large-D graph also draws the fit's residuals
+    low_stamp = data_stamp("data/delta_dd.csv", "data/delta_tilted_lowD.csv")
+    large_stamp = data_stamp("data/delta_dd.csv", "data/fit_residuals.csv")
+    figures = (("lowD_errors.svg", low_d(rows, low_stamp)),
+               ("largeD_errors.svg", large_d(rows, fits, large_stamp)))
+    for name, svg in figures:
         with open(os.path.join(HERE, name), "w") as fh:
             fh.write(svg)
 

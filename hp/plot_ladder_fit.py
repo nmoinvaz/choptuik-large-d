@@ -7,11 +7,12 @@ ladder_fit.svg; prints the same numbers as a table. Standard library and data_gr
     cd hp && python3 plot_ladder_fit.py [data/ladder_fit_real.json] [ladder_fit.svg]
 """
 import json
-import subprocess
+import os
 import sys
 from decimal import Decimal, getcontext
 
 from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, marker
+from data_stamp import data_stamp
 
 getcontext().prec = 40
 SUP = str.maketrans("-0123456789", "⁻⁰¹²³⁴⁵⁶⁷⁸⁹")
@@ -81,11 +82,8 @@ def main():
     worst = max(rows, key=lambda r: abs(r["loo"] or 0))
     callout(svg, xm2(worst["D"]), ym2(worst["loo"]), "largest |z| %.2f" % abs(worst["loo"]), dx=34,
             dy=26 if worst["loo"] < 0 else -26)
-    try:
-        head = subprocess.check_output(["git", "rev-parse", "--short=8", "HEAD"], text=True).strip()
-    except (subprocess.SubprocessError, OSError):
-        head = "unknown"
-    height = footnote(svg, ["ladder_fit.py real (main %s)" % head,
+    stamp = data_stamp(os.path.abspath(src))
+    height = footnote(svg, ["ladder_fit.py real (main %s)" % stamp,
                             "records: raw I1098-mac-a/ladder_records at %s" % d["raw_commit"]],
                       "", [], y2 + h2 + 44, repo_url="https://github.com/nmoinvaz/choptuik-large-d")
     open(out, "w").write(svg.finish(height))
