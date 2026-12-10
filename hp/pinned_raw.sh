@@ -1,13 +1,12 @@
 #!/bin/bash
 # pinned_raw.sh RAW_CLONE DIR: make DIR the raw-data tree that hp/data/delta_all.csv is built from while #1097 is
-# open. It is a worktree of the raw-data repository at a4f16c63, the last commit before the #903 and #966 chains'
-# states moved the chain_fit backbone, with the later direct solves (I1087-mm5, I1088-*), the ladder records
-# (I1098-mac-a/ladder_records, I1098-mm5/ladder/D50000/record, I1177-win2 with the two held-out full solves of #1177),
-# the D 6.875 low-D record and the tau-mapped gamma's records (I1072-dh370, I1078-win2, I1078-dh370, which export_lowD.py --verify reads, and I1176-dh170, which
-# freezing_cut.py and kf21_rows.py read) and the lifts of #1231 (the I1231-* folders export_lowD.py's LIFT_TASKS reads)
-# overlaid from the clone's origin/main. The overlays are the rows of hp/data/raw_sources.csv with overlay 1
-# (python3 hp/raw_sources.py overlay); a new folder goes in with raw_sources.py add, and raw_sources.py check finds a
-# registered folder that is missing. PYTHON names the interpreter (default python3; raw_sources.py needs no packages).
+# open. It is a worktree of the raw-data repository at the commit pin (a4f16c63, the last before the #903 and #966
+# chains' states moved the chain_fit backbone), with the later folders the exports read overlaid from the clone's
+# origin/main: the direct solves, the ladder records, the D 6.875 low-D record, the tau-mapped gamma's records, the
+# freezing cut's runs and the lifts of #1231. The overlays are the rows of hp/data/raw_sources.csv with overlay 1
+# (python3 hp/raw_sources.py overlay), where each one's reader and issue are noted; a new folder goes in with
+# raw_sources.py add, and raw_sources.py check finds a registered folder that is missing. PYTHON names the interpreter
+# (default python3; raw_sources.py needs no packages).
 #
 #   bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned
 #   cd hp && python3 export_delta_all.py ../../raw-pinned --verify
