@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 205 result · 55 negative · 79 correction · 7 retraction · 27 superseded
+56 discovery · 206 result · 55 negative · 79 correction · 7 retraction · 27 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f513"></a>F513 | 2026-12-10 | Four more low-D points lift one M step: D 3.2 and 3.175 to M 320 (a node at 0.95 cured 3.175's stall), and D 3.0875 and 3.08125 at M 384, whose records round 1 logged as failed at \|F\| 1e-28. Their err falls to 8.4e-17, 1.9e-15, 2.7e-14 and 7.1e-14, from 1.2e-12 to 2.1e-11. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f512"></a>F512 | 2026-12-10 | The tilted march reaches D 3.0145 (Delta 2.13168646351916) once the predictor holds the horizon data's harmonics k >= 60 at the last state: they are noise-like in D, and the parabola amplified them to a start \|F\| of 15.5. The local exponent falls on to 0.096 at D 3.01475, 3.2e-3 below the sqrt(D - 3) formula's 0.0990. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f511"></a>F511 | 2026-12-10 | The #1231 lifts that stopped near \|F\| 1e-11 were held by the horizon series' truncation: the residual sat in the last node block at that series' tail. A higher horizon order or a node at 0.9 removed it, and 23 lifts converged at \|F\| 1e-31 to 1e-27. The last M step is 1.8e-26 at D 8.2, 1.3e-20 at 4.25 and 3.0e-19 at 3.72. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f505"></a>F505 | 2026-12-10 | Two points near D 3.1 lift one step further: Delta(M 512) - Delta(M 384) is -3.1e-16 at D 3.075 and Delta(M 384) - Delta(M 320) is -3.6e-16 at D 3.11875. D 3.06875's M 512 pass stopped at \|F\| 2.1e-26 and stays provisional. The 13 #1220 full solves at D 209.5-215.13, which passed every graded rule, replace their chain rows (err 3e-11 to 6e-20), leaving 18 chain rows at D 166-209. | numerical evidence | low D | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) [#1220](https://github.com/nmoinvaz/choptuik-large-d/issues/1220) |
