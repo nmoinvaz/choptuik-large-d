@@ -56,7 +56,7 @@ trait Api: Send + Sync {
     fn newton_c(&self, n_im: DD, zh: &[f64], zl: &[f64], mutate: u8) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), String>;
     /// model_c::jacobian_block_c: the doubled f64 Jacobian built and factored in block storage; mutate: model::MUT_* or
     /// model_c::BMUT_* (controls); jac_mutate: Ctx::mutate for this call
-    fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String>;
+    fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8, fault: f64) -> Result<BlockLu, String>;
     /// f64 Jacobian, column-major: (J, ld); `F64Jac` the lanes; mutate: Ctx::mutate for this call (0 = none)
     fn jacobian_f64(&mut self, zh: &[f64], zl: &[f64], mutate: u8, how: F64Jac) -> Result<(Vec<f64>, usize), String>;
     fn plan(&self, zh: &[f64], zl: &[f64], tol: f64, hmax: f64) -> Vec<Vec<f64>>;
@@ -521,15 +521,15 @@ impl<const B: usize> Api for Ctx<B> {
     fn mode_matrix(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
         model::mode_matrix(self, zh, zl, lam, true)
     }
-    fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
+    fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8, fault: f64) -> Result<BlockLu, String> {
         if how.hdd != 0 {
             return Err("block storage: horizon_dd is not supported".into());
         }
         self.mutate = jac_mutate;
         let r = match (how.dd_base, how.tangents) {
-            (false, 1) => model_c::jacobian_block_c::<crate::lane::Fu, B>(self, n_im, zh, zl, true, mutate),
-            (false, 4) => model_c::jacobian_block_c::<crate::lane::Fun<4>, B>(self, n_im, zh, zl, true, mutate),
-            (true, 4) => model_c::jacobian_block_c::<crate::lane::Dtn<4>, B>(self, n_im, zh, zl, true, mutate),
+            (false, 1) => model_c::jacobian_block_c::<crate::lane::Fu, B>(self, n_im, zh, zl, true, mutate, fault),
+            (false, 4) => model_c::jacobian_block_c::<crate::lane::Fun<4>, B>(self, n_im, zh, zl, true, mutate, fault),
+            (true, 4) => model_c::jacobian_block_c::<crate::lane::Dtn<4>, B>(self, n_im, zh, zl, true, mutate, fault),
             (d, t) => Err(format!("block storage: tangents {t}{} not built (f64x1, f64x4, dd4 are)", if d { " with dd_base" } else { "" })),
         };
         self.mutate = 0;
@@ -1546,8 +1546,9 @@ impl Solver {
     /// Factor the doubled f64 Jacobian at z in block storage (the staircase LU, `jacobian_block_c`) and store it as the LU
     /// lu_solve uses: (seconds of the fill, of the factorization, bytes held, min pivot, max pivot). tangents and
     /// dd_base choose the lanes as newton_mixed's (1 or 4 f64 tangents, or 4 on a double-double base); block_mutate:
-    /// model::MUT_PIVOT (1), MUT_LINK (2), model_c::BMUT_DROP_ROW (3), BMUT_PHASE_INDEX (4); jac_mutate: Ctx::mutate.
-    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, tangents=4, dd_base=true, block_mutate=0, jac_mutate=0))]
+    /// model::MUT_PIVOT (1), MUT_LINK (2), model_c::BMUT_DROP_ROW (3), BMUT_PHASE_INDEX (4), BMUT_ROW_SCALE (5: one row of the middle block times 1 + fault);
+    /// jac_mutate: Ctx::mutate.
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, tangents=4, dd_base=true, block_mutate=0, jac_mutate=0, fault=0.0))]
     #[allow(clippy::too_many_arguments)]
     fn factor_block_c<'py>(
         &mut self,
@@ -1560,13 +1561,14 @@ impl Solver {
         dd_base: bool,
         block_mutate: u8,
         jac_mutate: u8,
+        fault: f64,
     ) -> PyResult<(f64, f64, usize, f64, f64)> {
         let (h, l) = self.complex_z(&zh, &zl)?;
         let n_im = DD { hi: n_im_hi, lo: n_im_lo };
         let how = F64Jac { tangents, dd_base, hdd: 0 };
         let (api, pool) = (&mut self.api, &self.pool);
         let lu = py
-            .detach(|| pool.install(|| api.jacobian_block_c(n_im, h, l, how, block_mutate, jac_mutate)))
+            .detach(|| pool.install(|| api.jacobian_block_c(n_im, h, l, how, block_mutate, jac_mutate, fault)))
             .map_err(PyValueError::new_err)?;
         let (pmin, pmax) = lu.pivot_range();
         let out = (lu.t_fill, lu.t_factor, lu.bytes(), pmin, pmax);

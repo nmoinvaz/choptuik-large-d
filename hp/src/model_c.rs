@@ -873,12 +873,16 @@ pub fn jacobian_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64]
 pub const BMUT_DROP_ROW: u8 = 3;
 /// the second phase row's terms on the indices M + i of the centre block instead of 2M + i (the staircase side only)
 pub const BMUT_PHASE_INDEX: u8 = 4;
+/// one row of the middle block scaled by 1 + `fault` in the filled matrix before it is factored (an input fault through
+/// multishoot's `row_scale`; the residual and the right-hand sides stay as they are, so the factor is wrong by `fault`)
+pub const BMUT_ROW_SCALE: u8 = 5;
 
 /// The f64 Jacobian of the doubled system built and factored in staircase storage (multishoot's `jacobian_staircase`,
 /// multidouble's `StaircaseLu`): the two globals (Re Delta, Im Delta) are copied into every block with two link rows
 /// per step, and the two phase rows lie on the centre block. Its entries are those of `jacobian_f64`'s dense matrix.
-/// mutate: `MUT_PIVOT`, `MUT_LINK`, `BMUT_DROP_ROW`, `BMUT_PHASE_INDEX` (controls).
-pub fn jacobian_block_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8) -> Result<StaircaseLu, String> {
+/// mutate: `MUT_PIVOT`, `MUT_LINK`, `BMUT_DROP_ROW`, `BMUT_PHASE_INDEX`, `BMUT_ROW_SCALE` (controls; `fault` is the last one's s).
+#[allow(clippy::too_many_arguments)]
+pub fn jacobian_block_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8, fault: f64) -> Result<StaircaseLu, String> {
     if ctx.freeze.is_some() {
         return Err("block storage does not support the frozen-harmonics layout (kfreeze)".into());
     }
@@ -897,6 +901,11 @@ pub fn jacobian_block_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f
             sh.extra.pop();
         }
         BMUT_PHASE_INDEX => sh.extra[1].terms = (0..m).map(|i| (m + i, ctx.phase.get(i))).collect(),
+        BMUT_ROW_SCALE => {
+            let r = sh.row_block(sh.k() / 2) + <DssC<'_, B> as Equations<B>>::NF * m / 2;
+            sh.row_scale = vec![1.0; sh.len()];
+            sh.row_scale[r] = 1.0 + fault;
+        }
         _ => {}
     }
     sh.jacobian_staircase::<T>(&[zh, zl], par)
@@ -1552,7 +1561,7 @@ mod tests {
         let dense = crate::linalg::DDLu::factor(n, ld, jh, jl, true).unwrap();
         let mut xd = b.clone();
         dense.solve(&mut xd);
-        let st = jacobian_block_c::<Dtn<4>, B>(ctx, n_im, &ch, &cl, true, mutate)?;
+        let st = jacobian_block_c::<Dtn<4>, B>(ctx, n_im, &ch, &cl, true, mutate, 0.0)?;
         let mut xs = b;
         st.solve(&mut xs);
         let (mut num, mut den) = (0.0f64, 0.0f64);

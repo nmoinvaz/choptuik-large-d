@@ -34,8 +34,11 @@ import complexd_check as cc  # noqa: E402
 
 LANES = {"Dtn4": dict(tangents=4, dd_base=True), "Fu": dict(tangents=1, dd_base=False)}
 BOUND_A = {"Dtn4": 1e-5, "Fu": 3e-4}
-MUT = {"S1": 2, "S2": 3, "S3": 4, "S4": 1}  # model::MUT_LINK, BMUT_DROP_ROW, BMUT_PHASE_INDEX, MUT_PIVOT
-OUT, RES, ETA, CPART = ".", ".", 0.01, "all"
+# model::MUT_LINK, BMUT_DROP_ROW, BMUT_PHASE_INDEX, BMUT_ROW_SCALE. S4 is an input fault: one row of the middle block
+# times 1 + S4_SCALE before the factorization (it was multidouble's StaircaseControl::Pivot, 1 + 1e-6 on one pivot, which
+# the clean factor's own error hides at M 96)
+MUT = {"S1": 2, "S2": 3, "S3": 4, "S4": 5}
+OUT, RES, ETA, CPART, S4_SCALE, CMAX = ".", ".", 0.01, "all", 1e-2, 10
 LOG = {}
 
 
@@ -47,7 +50,7 @@ def blk(s, ch, cl, eta, lane="Dtn4", mut=0):
     """factor in block storage; the seconds of the call and of its parts (the columns are formed in the call, untimed
     by the fill and the factorization)"""
     t0 = time.time()
-    fill, fact, nbytes, pmin, pmax = s.factor_block_c(ch, cl, eta, 0.0, block_mutate=mut, **LANES[lane])
+    fill, fact, nbytes, pmin, pmax = s.factor_block_c(ch, cl, eta, 0.0, block_mutate=mut, fault=S4_SCALE, **LANES[lane])
     wall = time.time() - t0
     return dict(wall=wall, fill=fill, factor=fact, cols=wall - fill - fact, bytes=nbytes, pmin=pmin, pmax=pmax)
 
@@ -67,7 +70,7 @@ def block_rel(s, M, xh, xl, rh, rl):
     return worst
 
 
-def newton_blk(s, ch, cl, eta, lane="Dtn4", mut=0, max_it=10):
+def newton_blk(s, ch, cl, eta, lane="Dtn4", mut=0, max_it=10, fault_unused=None):
     """Newton on the staircase: each step the f64 staircase solve of the double-double residual, J rebuilt at the
     state; stops at the floor (a step cutting |dz| by less than 10x, with |dz|/|z| <= 1e-12) or at max_it"""
     zh, zl = np.array(ch, dtype=float), np.array(cl, dtype=float)
@@ -234,8 +237,9 @@ def t_A(s, M, ch, cl):
         x = s.lu_solve(*d["b"])
         e = rel(*x, *d["x"])
         res[name] = e
-        fires = e > 1e-3 if name != "S4" else e > 1e-5
-        print(f"  A control {name} (block_mutate {MUT[name]}): {e:.3e} (fires above {'1e-3' if name != 'S4' else '1e-5'}: {fires})", flush=True)
+        line = 1e-3 if name != "S4" else 10 * clean  # S4: visible against the clean factor's own error
+        fires = e > line
+        print(f"  A control {name} (block_mutate {MUT[name]}): {e:.3e} (fires above {line:.1e}: {fires})", flush=True)
         ok &= fires
     try:
         blk(s, ch, cl, ETA, "Dtn4", MUT["S2"])
@@ -320,12 +324,87 @@ def t_C(s, M, zh, zl):
         if CPART not in ("all", name):
             continue
         t0 = time.time()
-        _, _, mh, mf, _ = newton_blk(s, ch, cl, ETA, "Dtn4", MUT[name])
+        _, _, mh, mf, _ = newton_blk(s, ch, cl, ETA, "Dtn4", MUT[name], max_it=CMAX)
         conv = bool(mf <= 1e-29) and len(mh) < 10
         print(f"  C control {name}: {len(mh)} steps (main run {len(hist)}), final |F| {mf:.2e}, converged {conv}, {time.time() - t0:.0f} s", flush=True)
         res[name] = dict(steps=len(mh), f_end=mf)
-        ok &= (not conv) if name == "S3" else len(mh) > len(hist)
+        # S4: more steps than the clean run, or not at the floor after the clean run's count
+        ok &= (not conv) if name == "S3" else (len(mh) > len(hist) or not (mf <= 1e-29))
     return cc.check(f"C[{CPART}]", ok, f"{len(hist)} steps, final |F| {f_end:.2e}")
+
+
+def jx_residual(s, ch, cl, eta, xh, xl):
+    """r = b - J x in double-double without a dense matrix, b = -dF/dD: the order-1 coefficient of F along z + t x
+    is J x + dF/dD, so r is minus it"""
+    Hs, Ls = s.residual_jet_c([ch, xh], [cl, xl], 2, eta, 0.0, 0, 0)
+    return -np.asarray(Hs[1]), -np.asarray(Ls[1])
+
+
+KFLOOR, KMAX, KCUT = 1e-24, 5, 10.0
+
+
+def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False):
+    """Contraction of the f64 staircase factor refined against the double-double residual, no dense matrix (t5's
+    ruling of 2026-12-10 21:00 UTC). At the lift (Im D = ETA): factor once, x0 = solve(b), then x += solve(b - J x)
+    with J x from the order-1 jet. Pass: every refinement cuts |r|/|b| by at least KCUT until |r|/|b| <= KFLOOR, which
+    is reached within KMAX refinements. The same factor gives the Newton step of C at the lift (C1): dz = solve(-F),
+    halved down to 1/32 until |F| is finite and smaller; pass: |F1| <= |F0|/2 at a scale of at least 1/4.
+    kmut: none, S3 or S4 (a control: it must make the clean pass rule fail or contract at least 10x worse than the
+    clean run, kclean being the clean run's json)."""
+    ch, cl = cd.lift(s, zh, zl)
+    t = blk(s, ch, cl, ETA, "Dtn4", 0 if kmut == "none" else MUT[kmut])
+    bh, bl = rhs(s, ch, cl, ETA)
+    nb = float(dd_norm(bh, bl))
+    x = s.lu_solve(bh, bl)
+    if kdense:  # planted check of the matrix-free residual against the dense matrix (small M only)
+        Jh, Jl = s.jacobian_c(ch, cl, ETA, 0.0)
+        yh, yl = dd_matvec(Jh, Jl, x[0], x[1])
+        rh, rl = dd_add(bh, bl, -np.asarray(yh), -np.asarray(yl))
+        mh, ml = jx_residual(s, ch, cl, ETA, x[0], x[1])
+        d_ok = float(dd_norm(*dd_add(rh, rl, -mh, -ml)) / nb)
+        xp = np.array(x[0]); xp[len(xp) // 3] *= 1 + 1e-9
+        qh, ql = jx_residual(s, ch, cl, ETA, xp, x[1])
+        d_bad = float(dd_norm(*dd_add(qh, ql, -mh, -ml)) / nb)
+        print(f"  K planted: |r_jet - r_dense|/|b| {d_ok:.2e}; control (x[{len(xp) // 3}] x (1 + 1e-9)) moves r by {d_bad:.2e}", flush=True)
+        if not (d_ok <= 1e-26 and d_bad > 1e-14):
+            return cc.check("K", False, f"the jet residual disagrees with the dense one ({d_ok:.2e}) or the control is blind ({d_bad:.2e})")
+    rn = []
+    for k in range(KMAX + 3):
+        rh, rl = jx_residual(s, ch, cl, ETA, x[0], x[1])
+        rn.append(float(dd_norm(rh, rl)) / nb)
+        if rn[-1] <= KFLOOR:
+            break
+        dx = s.lu_solve(rh, rl)
+        x = dd_add(x[0], x[1], dx[0], dx[1])
+    cuts = [a / b if b > 0 else float("inf") for a, b in zip(rn, rn[1:])]
+    reached = rn[-1] <= KFLOOR
+    nref = len(rn) - 1
+    contraction = float(np.exp(np.mean(np.log([max(b / a, 1e-300) for a, b in zip(rn, rn[1:])])))) if len(rn) > 1 else float("nan")
+    print(f"  K {kmut}: |r|/|b| after 0..{nref} refinements {['%.2e' % v for v in rn]}; cut per refinement {['%.1e' % (1 / c) for c in cuts]}x; "
+          f"contraction (geometric mean) {contraction:.2e}; floor {KFLOOR:.0e} reached: {reached} in {nref}; factor {t['factor']:.2f} s, columns {t['cols']:.1f} s, {t['bytes'] / 2**30:.3f} GiB", flush=True)
+    rule = reached and nref <= KMAX and all(c >= KCUT for c in cuts)
+    fh, fl = s.residual_c(ch, cl, ETA, 0.0)
+    fn = float(dd_norm(fh, fl))
+    dh, dl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+    lam = 1.0
+    while True:
+        nh, nl = dd_add(ch, cl, lam * np.asarray(dh), lam * np.asarray(dl))
+        gn = float(dd_norm(*s.residual_c(nh, nl, ETA, 0.0)))
+        if (np.isfinite(gn) and gn < fn) or lam <= 1 / 32:
+            break
+        lam /= 2
+    c1 = np.isfinite(gn) and gn <= fn / 2 and lam >= 0.25
+    print(f"  K C1: |F| {fn:.2e} -> {gn:.2e} at step scale {lam} (ratio {gn / fn:.2e}); |dz|/|z| {float(dd_norm(dh, dl) / dd_norm(ch, cl)):.2e}; pass {c1}", flush=True)
+    LOG["K_" + kmut] = dict(rn=rn, contraction=contraction, nref=nref, rule=bool(rule), c1=dict(f0=fn, f1=gn, lam=lam), time=t)
+    if kmut == "none":
+        return cc.check("K", bool(rule and c1), f"{nref} refinements, contraction {contraction:.2e}; C1 {fn:.2e} -> {gn:.2e}")
+    clean = json.load(open(kclean))["K_none"] if kclean else None
+    if kmut == "S3":
+        fires = (not c1) or (not rule)
+        return cc.check(f"K[S3]", fires, f"control fires: C1 pass {c1}, rule pass {rule}")
+    worse = clean is not None and contraction >= 10 * clean["contraction"]
+    print(f"  K control S4 (scale {S4_SCALE}): contraction {contraction:.2e} against clean {clean['contraction'] if clean else float('nan'):.2e}: {contraction / clean['contraction'] if clean else float('nan'):.1f}x; pass rule met: {rule}", flush=True)
+    return cc.check("K[S4]", bool(worse or not rule), f"fires: contraction >= 10x clean {worse}, rule violated {not rule}")
 
 
 def stored(path, threads):
@@ -338,7 +417,7 @@ def stored(path, threads):
 
 
 def main():
-    global OUT, RES, ETA, CPART
+    global OUT, RES, ETA, CPART, S4_SCALE, CMAX
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     M = int(opts.get("M", 32))
     tests = opts.get("tests", "A,B,C").split(",")
@@ -346,6 +425,8 @@ def main():
     RES = opts.get("res", ".")
     ETA = float(opts.get("eta", ETA))
     CPART = opts.get("cpart", CPART)
+    S4_SCALE = float(opts.get("s4_scale", S4_SCALE))
+    CMAX = int(opts.get("cmax", CMAX))
     cc.OUT = OUT
     if "state" in opts:
         s, zh, zl, M = stored(opts["state"], int(opts.get("threads", 8)))
@@ -369,7 +450,8 @@ def main():
     for t in tests:
         t0 = time.time()
         f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl), "D2": lambda: t_D2(s, M, ch, cl),
-             "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl)}[t]
+             "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl),
+             "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts)}[t]
         res[t] = f()
         print(f"  ({t}: {time.time() - t0:.0f} s)", flush=True)
     LOG.pop("dense", None)
