@@ -17,6 +17,7 @@ not be the one that changed them. Standard library only.
     python3 data_stamp.py PATH...                                       print the stamp
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -56,6 +57,28 @@ def data_stamp(*paths, repo=HERE, abbrev=ABBREV):
             return "unknown"
     dirty = MUTATE != "nodirty" and _git(repo, "status", "--porcelain", "--", *paths)
     return short + ("+" if dirty else "")
+
+
+STAMP_TEXT = re.compile(r"[0-9a-f]{7,40}\+?|uncommitted|unknown")
+
+
+def keep_old_stamp(path, svg, stamp):
+    """svg, or the committed copy of the figure at path when the two differ only in the text of `stamp`
+
+    A table commit that changes no plotted point still moves a data file's last commit. Keeping the committed
+    figure's stamp then leaves the figure as committed; any other change to the figure takes the new stamp.
+    """
+    r = subprocess.run(["git", "--no-optional-locks", "-C", os.path.dirname(os.path.abspath(path)), "show",
+                        "HEAD:./" + os.path.basename(path)], capture_output=True)
+    if r.returncode:
+        return svg
+    old = r.stdout.decode("utf-8")
+    i = svg.find(stamp)
+    pre, post = svg[:i], svg[i + len(stamp):]
+    if i >= 0 and old.startswith(pre) and old.endswith(post) and len(old) >= len(pre) + len(post) \
+            and STAMP_TEXT.fullmatch(old[len(pre):len(old) - len(post)]):
+        return old
+    return svg
 
 
 def selftest():

@@ -20,7 +20,7 @@ import os
 
 from data_graphs import (INK, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, dodge_markers, esc,
                          footnote, legend, marker)
-from data_stamp import data_stamp
+from data_stamp import data_stamp, keep_old_stamp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
@@ -186,10 +186,12 @@ def main():
     # the footers' data files; the large-D graph also draws the fit's residuals
     low_stamp = data_stamp("data/delta_dd.csv", "data/delta_tilted_lowD.csv")
     large_stamp = data_stamp("data/delta_dd.csv", "data/fit_residuals.csv")
-    figures = (("lowD_errors.svg", low_d(rows, low_stamp)),
-               ("largeD_errors.svg", large_d(rows, fits, large_stamp)))
-    for name, svg in figures:
-        with open(os.path.join(HERE, name), "w") as fh:
+    figures = (("lowD_errors.svg", low_d(rows, low_stamp), low_stamp),
+               ("largeD_errors.svg", large_d(rows, fits, large_stamp), large_stamp))
+    for name, svg, stamp in figures:
+        path = os.path.join(HERE, name)
+        svg = keep_old_stamp(path, svg, stamp)
+        with open(path, "w") as fh:
             fh.write(svg)
 
 
