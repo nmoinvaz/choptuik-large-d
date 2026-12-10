@@ -460,6 +460,16 @@ def _retry_note(m, it, F):
             f"(M > {DENSE_M_MAX}: no exact dense Jacobian)")
 
 
+def _loop_g(g, merit):
+    """newton_loop's observer's last tuple, (products, converged, changes, t_prod), with the merit after them when the
+    call passed a basis; a kernel and a driver that disagree on its length stop here, not in an unpacking"""
+    if len(g) != 4 + merit:
+        raise RuntimeError(f"Solver.newton_loop's observer got {len(g)} values in its last tuple, where this driver "
+                           f"expects {4 + merit} ({'with' if merit else 'without'} a basis): the kernel and driver.py "
+                           f"disagree; rebuild hp with hp/build.sh")
+    return g
+
+
 def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo, jac="dd",
                  mixed=None, dd_finish=True, dd_last=False, gmres=None):
     """newton_solve's loop on Solver.newton_loop (multisolver's Armijo rule, and for jac "f64g" and "f64hg" its gcr on
@@ -476,7 +486,7 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
         nonlocal cur
         pmin, pmax = piv
         tr, tj, tf, ts = tm
-        products, converged, changes, t_prod = g
+        products, converged, changes, t_prod = _loop_g(g, False)
         rec = dict(it=it, F=F, dz=dz, lam=lam, dDelta=float(dzh + dzl) * lam, Delta=Delta, piv=(pmin, pmax),
                    t=round(time.time() - t0, 1))
         # the loop's residual at a step's start is the last trial's, so t_res is the trials'
@@ -1174,7 +1184,7 @@ def _deflated_loop(s, zh, zl, tol, it_max, w, verbose, max_halvings, junk_only, 
 
         def observe(k, F, F1, lam, dz, dzh, dzl, Delta, piv, tm, fresh, g, it=it, mode=mode):
             tr, tj, tf, ts = tm
-            products, converged, changes, t_prod, merit = g
+            products, converged, changes, t_prod, merit = _loop_g(g, True)
             rec = dict(it=it + k, F=F, mode=mode, lam=lam, Delta=Delta, piv=piv, t=round(time.time() - t0, 1),
                        t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=t_prod,
                        products=products)
