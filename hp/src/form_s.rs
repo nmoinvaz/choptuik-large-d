@@ -26,7 +26,7 @@ use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::ld_for;
 use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, series_scale, Ctx, DOp, HPrep, JAC_MUT_TANGENT_ORDER};
-use crate::team::{Slots, Team, TeamRef};
+use crate::team::{new_team, Slots, Team, TeamRef};
 use multidouble::od::OD;
 use multidouble::dual::Param;
 use multidouble::simd::Native;
@@ -173,12 +173,14 @@ fn team_sums<T: Lane, const B: usize>(team: &RefCell<Team>, jobs: &[SumJob<T, B>
             #[inline(always)]
             || {
                 let t = crate::trace::tick();
-                out.set(i, j.p.sum_lane(b, j.x, j.y, j.k, j.lo, j.hi));
+                // SAFETY: job i writes slot i alone
+                unsafe { out.set(i, j.p.sum_lane(b, j.x, j.y, j.k, j.lo, j.hi)) };
                 crate::trace::acc(crate::trace::HZ_SUM, t);
             },
         )
     });
-    (0..jobs.len()).map(|s| Fl(std::array::from_fn(|b| out.get(s * B + b)))).collect()
+    // SAFETY: the run that wrote the slots has returned
+    (0..jobs.len()).map(|s| Fl(std::array::from_fn(|b| unsafe { out.get(s * B + b) }))).collect()
 }
 
 /// Whether the horizon series' phases run on a team (`HP_TEAM=1`, read once; off otherwise): the quad- and octo-double
@@ -187,7 +189,7 @@ fn horizon_team<T: Lane>() -> Option<RefCell<Team>> {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let on = *ON.get_or_init(|| std::env::var("HP_TEAM").is_ok_and(|v| v == "1"));
     let n = rayon::current_num_threads();
-    (on && n > 1 && T::NJ == 0 && (T::VAL_QD || T::VAL_OD) && !T::TAN_F64).then(|| RefCell::new(Team::new(n - 1)))
+    (on && n > 1 && T::NJ == 0 && (T::VAL_QD || T::VAL_OD) && !T::TAN_F64).then(|| RefCell::new(new_team(n - 1)))
 }
 
 /// refinement steps of a slaving solve: as model's QD_REFINE (2) and OD_REFINE (4), one more on a tangent lane; the

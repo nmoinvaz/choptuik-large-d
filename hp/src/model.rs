@@ -454,10 +454,12 @@ pub(crate) fn dtau_t<T: Lane, const B: usize>(ctx: &Ctx<B>, x: &Fl<T, B>, omega:
             tm.borrow_mut().run(B, &|b| {
                 T::S::vectorize(
                     #[inline(always)]
-                    || out.set(b, dapply_c_lane(&ctx.d, ctx.dc.as_ref(), b, x) * omega),
+                    // SAFETY: job b writes slot b alone
+                    || unsafe { out.set(b, dapply_c_lane(&ctx.d, ctx.dc.as_ref(), b, x) * omega) },
                 )
             });
-            Fl(std::array::from_fn(|b| out.get(b)))
+            // SAFETY: the run that wrote the slots has returned
+            Fl(std::array::from_fn(|b| unsafe { out.get(b) }))
         }
         None => dtau(ctx, x, omega, rate),
     };
@@ -494,10 +496,12 @@ pub(crate) fn resid_d<T: Lane, const B: usize>(
             tm.borrow_mut().run(B, &|b| {
                 T::S::vectorize(
                     #[inline(always)]
-                    || out.set(b, rhs.0[b] - (dapply_c_lane(d, c, b, f) * omega + kappa.0[b] * f.0[b])),
+                    // SAFETY: job b writes slot b alone
+                    || unsafe { out.set(b, rhs.0[b] - (dapply_c_lane(d, c, b, f) * omega + kappa.0[b] * f.0[b])) },
                 )
             });
-            Fl(std::array::from_fn(|b| out.get(b)))
+            // SAFETY: the run that wrote the slots has returned
+            Fl(std::array::from_fn(|b| unsafe { out.get(b) }))
         }
         None => *rhs - (dapply_c(d, c, f).mul_t(omega) + *kappa * *f),
     };
