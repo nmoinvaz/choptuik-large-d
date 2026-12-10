@@ -55,6 +55,10 @@ ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts"),
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json"}
 # the folders a reader would take, found from the files in them: (reader, roles, the folder's prefix, the file pattern under it)
+# the readers that expand a path with * (export_lowD reads each path as written)
+PATTERN_READERS = ("export_tilted_lowD", "pinned_raw")
+GIT_LOCATION_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_COMMON_DIR",
+                     "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
 DISCOVER = (("export_lowD", ("lifts",), "", "out/lift_D*_points.jsonl"),
             ("export_lowD", ("relayout",), "", "m64_D*.npz"),
             ("export_tilted_lowD", ("pilot", "re-noded", "half-node"), "I1153-", "*_D*_M*.json"))
@@ -72,7 +76,11 @@ def load(path=CSV):
 
 def paths(reader, role=None, path=CSV):
     """the registered paths of a reader (and role), in the file's order"""
-    return [r["path"] for r in load(path) if r["reader"] == reader and (role is None or r["role"] == role)]
+    out = [r["path"] for r in load(path) if r["reader"] == reader and (role is None or r["role"] == role)]
+    bad = [p for p in out if "*" in p and reader not in PATTERN_READERS]
+    if bad:
+        sys.exit(f"raw_sources: {reader} takes no patterns, but the registry gives it {bad}")
+    return out
 
 
 def pairs(reader, path=CSV):
@@ -90,7 +98,9 @@ def pin(sh=PINNED_SH):
 
 def tree(raw, rev):
     """(files, folders) of the raw repository at rev, as sets of paths"""
-    out = subprocess.run(["git", "-C", raw, "ls-tree", "-r", "--name-only", rev], capture_output=True, text=True)
+    # a caller's GIT_DIR and the like would point git at another repository than raw
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION_VARS}
+    out = subprocess.run(["git", "-C", raw, "ls-tree", "-r", "--name-only", rev], capture_output=True, text=True, env=env)
     if out.returncode:
         sys.exit(f"raw_sources: git ls-tree {rev} in {raw} failed: {out.stderr.strip()}")
     files = set(out.stdout.splitlines())
@@ -196,6 +206,8 @@ def add_row(rows, p, opt, files, folders, pinned=None):
         bad.append(f"reader {reader!r} with role {role!r} is not one of {ROLES}")
     elif any(r["path"] == p and r["reader"] == reader and r["role"] == role for r in rows):
         bad.append(f"{p} is registered already for {reader} {role}")
+    elif "*" in p and reader not in PATTERN_READERS:
+        bad.append(f"{p} is a pattern, which {reader} does not expand")
     elif not present(p, files, folders):
         bad.append(f"{p} is not in the raw tree")
     elif not holds(p, role, files, folders):
@@ -234,15 +246,16 @@ def selftest():
     _, bad_dup = add_row(rows, "I9-a", dict(reader="export_lowD", role="lifts"), files, folders, pinned)
     _, bad_gone = add_row(rows, "I9-zz", dict(reader="export_lowD", role="lifts"), files, folders, pinned)
     _, bad_ov = add_row(rows, "I9-b", dict(reader="export_lowD", role="lifts", overlay="0"), files, folders, pinned)
+    _, bad_pat = add_row(rows, "I9-*", dict(reader="export_lowD", role="lifts"), files, folders, pinned)
     placed = [r["path"] for r in insert(rows, good)]
-    ok3 = (not bad_good and good["overlay"] == "1" and all((bad_c, bad_dup, bad_gone, bad_ov))
+    ok3 = (not bad_good and good["overlay"] == "1" and all((bad_c, bad_dup, bad_gone, bad_ov, bad_pat))
            and placed[:4] == ["I9-a", "I9-d/sub", "I9-gone", "I9-b"] and len(placed) == len(rows) + 1)
     ov = overlay(rows, files, folders)
     ok4 = ov == ["I9-a", "I9-d/sub", "I9-gone", "I7-f/rec.jsonl", "I9-b", "I9-c", "I9-d"]      # overlay 1 rows in order, I9-* expanded, repeats dropped
     for ok, what in ((ok1, f"a registered path not in the tree is missing: {missing}; an overlay-0 lift not pinned: {unpin}"),
                      (ok2, f"the unregistered lift folder and tilted folder are listed: {unlisted}"),
-                     (ok3, f"add takes I9-b, after the other lifts ({bad_good or 'ok'}) and refuses a folder with no lift records, a duplicate, an absent path "
-                           f"and an unpinned overlay 0 ({len([b for b in (bad_c, bad_dup, bad_gone, bad_ov) if b])} of 4)"),
+                     (ok3, f"add takes I9-b, after the other lifts ({bad_good or 'ok'}) and refuses a folder with no lift records, a duplicate, an absent path, "
+                           f"an unpinned overlay 0 and a pattern for export_lowD ({len([b for b in (bad_c, bad_dup, bad_gone, bad_ov, bad_pat) if b])} of 5)"),
                      (ok4, f"overlay expands the pattern: {ov}")):
         print(f"{'ok  ' if ok else 'FAIL'} {what}")
     good_all = ok1 and ok2 and ok3 and ok4

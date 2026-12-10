@@ -85,7 +85,7 @@ RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 # files of other folders (as folder, file name), relayout.py's M 64 states, and the lifts of #1231 (highm_check.py lift:
 # a stored state re-solved at a larger M in two passes, out/lift_D<D>_points.jsonl read by lift_records)
 RAW_TASKS = tuple(raw_paths("export_lowD", "raw_tasks"))
-RAW_FILES = tuple(tuple(p.rsplit("/", 1)) for p in raw_paths("export_lowD", "raw_files"))
+RAW_FILES = tuple((p.rpartition("/")[0], p.rpartition("/")[2]) for p in raw_paths("export_lowD", "raw_files"))
 RELAYOUT_TASKS = tuple(raw_paths("export_lowD", "relayout"))
 LIFT_TASKS = tuple(raw_paths("export_lowD", "lifts"))
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
