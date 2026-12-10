@@ -110,3 +110,65 @@ jobs:
             if python export_gamma.py --verify --mutate=$m; then echo "control $m did not fail"; exit 1; fi
           done
           python err_classes.py check --table=data/gamma_all.csv
+
+  derived:
+    name: Derived tables
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install mpmath
+        run: python -m pip install mpmath
+
+      # all_values.csv is an index built from the canonical tables by make_all_values.py (hp/update_delta.py step 10), so the
+      # committed file must be what the script builds from this commit's tables.
+      - name: all_values.csv is what make_all_values.py builds
+        run: |
+          python make_all_values.py --out="$RUNNER_TEMP/all_values.csv"
+          cmp all_values.csv "$RUNNER_TEMP/all_values.csv"
+
+      # The comparison must be able to fail: the first row of hp/data/delta_all.csv gets another err, and the rebuilt index
+      # must then differ from the committed one and carry that err. The table is put back afterwards.
+      - name: Planted err change is caught
+        run: |
+          cp hp/data/delta_all.csv "$RUNNER_TEMP/delta_all.csv"
+          python - <<'PY'
+          import csv
+          p = "hp/data/delta_all.csv"
+          with open(p, newline="", encoding="utf-8") as f:
+              r = csv.DictReader(f)
+              cols, rows = r.fieldnames, list(r)
+          rows[0]["err"] = "7.7e-07" if rows[0]["err"] != "7.7e-07" else "8.8e-07"
+          with open(p, "w", newline="", encoding="utf-8") as f:
+              w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
+              w.writeheader()
+              w.writerows(rows)
+          print(f"planted: err {rows[0]['err']} at D {rows[0]['D']}")
+          PY
+          python make_all_values.py --out="$RUNNER_TEMP/all_values_planted.csv"
+          cp "$RUNNER_TEMP/delta_all.csv" hp/data/delta_all.csv
+          if cmp -s all_values.csv "$RUNNER_TEMP/all_values_planted.csv"; then echo "the planted err did not reach the rebuilt index"; exit 1; fi
+          diff all_values.csv "$RUNNER_TEMP/all_values_planted.csv" > "$RUNNER_TEMP/planted.diff" || true
+          grep -qE '^>.*,(7\.7|8\.8)e-07,' "$RUNNER_TEMP/planted.diff"
+
+      # No reader takes a stored Delta part's text as a decimal (#1165, notes/DD_PARTS.md); its source control adds the old
+      # reading to a fixed file and must exit 1 on that check (S1).
+      - name: Stored Delta parts are read as doubles
+        run: |
+          cd hp
+          python dd_parts.py check
+          set +e; python dd_parts.py check --mutate=source > "$RUNNER_TEMP/dd_parts_source.txt" 2>&1; rc=$?; set -e
+          cat "$RUNNER_TEMP/dd_parts_source.txt"
+          test $rc -eq 1
+          grep -q "^FAIL S1" "$RUNNER_TEMP/dd_parts_source.txt"
