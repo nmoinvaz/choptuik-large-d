@@ -12,6 +12,8 @@ crate-type = ["cdylib", "rlib"]
 python = ["dep:pyo3", "dep:numpy"]
 # a counting global allocator and its report (src/memprof.rs, #1119); off in every build but the memory profile
 memprof = []
+# python.rs builds the Solver for four sizes only (M 16, 32, 48, 96), for a machine without the memory of the full build
+lowmem = []
 
 [dependencies]
 pyo3 = { version = "0.30", features = ["extension-module"], optional = true }

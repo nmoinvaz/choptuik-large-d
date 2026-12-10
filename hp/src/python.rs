@@ -1270,8 +1270,13 @@ impl Solver {
             }
             _ => None,
         };
+        // lowmem: the sizes of the complex-D checks only (M 16, 32, 48, 96); the module's full size set needs about 24 GB to compile
+        #[cfg(not(feature = "lowmem"))]
         let mut api: Box<dyn Api> =
             make_ctx!(m / 8, n, dh, dl, ph, pl, nodes.clone(), vec![], kt, kc, ks, plow, match_node.unwrap_or(nodes.len() - 1).min(nodes.len() - 1), [1, 2, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40, 48, 64]);
+        #[cfg(feature = "lowmem")]
+        let mut api: Box<dyn Api> =
+            make_ctx!(m / 8, n, dh, dl, ph, pl, nodes.clone(), vec![], kt, kc, ks, plow, match_node.unwrap_or(nodes.len() - 1).min(nodes.len() - 1), [2, 4, 6, 12]);
         let mn = match_node.unwrap_or(nodes.len() - 1).min(nodes.len() - 1);
         let segs = if segs.is_empty() {
             (1..nodes.len()).map(|b| if b > mn { vec![nodes[b], nodes[b - 1]] } else { vec![nodes[b - 1], nodes[b]] }).collect()
