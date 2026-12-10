@@ -167,6 +167,28 @@ def t_D(s, M, ch, cl):
     return cc.check("D", ok, f"|dz|/|z| {d['dz']:.3e} <= 1e-25; control |dz|/|e| {d['dz_off']:.4f} within 1% of 1")
 
 
+def t_D2(s, M, ch, cl):
+    """the dense LU at the state applied at the state offset by e (|e| = r |z| / sqrt(n), seeded random direction) must
+    return -e to O(|e|): D's offset at r = 1e-10 was not in the linear range at M 96 (the quadratic term of F times the
+    inverse of J is of order 1), so r = 1e-12, 1e-13, 1e-14: |dz + e| / |e| must fall with r and be below 1e-2 at the last"""
+    from multidouble import dd_add as add
+    s.factor_c(ch, cl, ETA, 0.0)
+    u = np.random.default_rng(1236).uniform(-1, 1, len(ch))
+    out, ok = [], True
+    for r in (1e-10, 1e-12, 1e-13, 1e-14):
+        e = u * r * float(dd_norm(ch, cl)) / np.sqrt(len(ch))
+        oh, ol = add(ch, cl, e, np.zeros_like(e))
+        fh, fl = s.residual_c(oh, ol, ETA, 0.0)
+        gh, gl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+        sh, sl = add(gh, gl, e, np.zeros_like(e))
+        out.append((r, float(dd_norm(gh, gl) / np.linalg.norm(e)), float(dd_norm(sh, sl) / np.linalg.norm(e))))
+        print(f"  D2 r {r:.0e}: |dz|/|e| {out[-1][1]:.6f}, |dz + e|/|e| {out[-1][2]:.3e}", flush=True)
+    errs = [o[2] for o in out]
+    ok = all(b < a for a, b in zip(errs, errs[1:])) and errs[-1] < 1e-2
+    LOG["D2"] = out
+    return cc.check("D2", ok, f"|dz + e|/|e| {['%.1e' % v for v in errs]} falls with r, last below 1e-2")
+
+
 def t_R(s, M, zh, zl):
     """at real D the doubled residual of the lifted state is the real residual: its [re | im] blocks are (F_real block, 0)
     with the two extra rows (F_real extra, 0); the norms agree, and the control (Im D = eta) differs"""
@@ -341,12 +363,12 @@ def main():
         ch, cl, hist, f_end, _ = newton_blk(s, lh, ll, ETA)
         print(f"  state by the staircase Newton: {len(hist)} steps, final |F| {f_end:.2e}", flush=True)
         np.savez(path, zh=ch, zl=cl, hist=np.array(hist))
-    elif any(t in "ABD" for t in tests):
+    elif any(t in ("A", "B", "D", "D2") for t in tests):
         sys.exit(f"{path} is missing: run C first (it makes the state)")
     res = {}
     for t in tests:
         t0 = time.time()
-        f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl),
+        f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl), "D2": lambda: t_D2(s, M, ch, cl),
              "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl)}[t]
         res[t] = f()
         print(f"  ({t}: {time.time() - t0:.0f} s)", flush=True)
