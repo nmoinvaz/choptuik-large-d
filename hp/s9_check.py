@@ -2,7 +2,7 @@
 """The doubled complex system on the staircase storage (#1236 S9): the f64 staircase LU of `Solver.factor_block_c`,
 refined by double-double residuals, against the dense double-double LU of `Solver.factor_c`.
 
-    python3 hp/s9_check.py [--M=32] [--tests=A,B,C] [--out=DIR] [--res=DIR] [--eta=0.01]
+    python3 hp/s9_check.py [--M=32] [--tests=R,A,B,C,D] [--out=DIR] [--res=DIR] [--eta=0.01] [--state=NPZ] [--threads=8]
 
   A  one solve: the staircase solve of b = -dF/dD (and of i b, rotated) against the dense double-double solve, whole
      vector and per 8M block, lanes Dtn<4> (dd base) and Fu; controls S1 (Delta copies untied), S2 (a phase row dropped,
@@ -11,6 +11,9 @@ refined by double-double residuals, against the dense double-double LU of `Solve
      solve; the number of refinements to 3x the dense solve's own forward error (solve(i b) against i solve(b))
   C  Newton on the staircase (f64 J rebuilt each step, double-double residual) from the lifted real state to Im D = eta,
      against the dense double-double Newton's stored state and history
+
+  R  (stored states) the doubled residual of the lifted real state at Im D = 0 is the real residual
+  D  the dense double-double Newton step at C's state is at the floor, and the same LU sees a planted offset of the state
 
 The thresholds are those of the stage's criteria.md (S9), written before the first run.
 """
@@ -32,7 +35,7 @@ import complexd_check as cc  # noqa: E402
 LANES = {"Dtn4": dict(tangents=4, dd_base=True), "Fu": dict(tangents=1, dd_base=False)}
 BOUND_A = {"Dtn4": 1e-5, "Fu": 3e-4}
 MUT = {"S1": 2, "S2": 3, "S3": 4, "S4": 1}  # model::MUT_LINK, BMUT_DROP_ROW, BMUT_PHASE_INDEX, MUT_PIVOT
-OUT, RES, ETA = ".", ".", 0.01
+OUT, RES, ETA, CPART = ".", ".", 0.01, "all"
 LOG = {}
 
 
@@ -70,6 +73,8 @@ def newton_blk(s, ch, cl, eta, lane="Dtn4", mut=0, max_it=10):
     zh, zl = np.array(ch, dtype=float), np.array(cl, dtype=float)
     hist, times = [], []
     for _ in range(max_it):
+        if os.environ.get("S9_DUMP"):  # the state entering each step, kept for a refused factorization
+            np.savez(os.path.join(os.environ["S9_DUMP"], f"newton_{lane}_{mut}_step{len(hist) + 1}.npz"), zh=zh, zl=zl)
         try:
             t = blk(s, zh, zl, eta, lane, mut)
         except ValueError as err:  # a control's wrong system can make the factorization itself fail: recorded, not hidden
@@ -80,39 +85,107 @@ def newton_blk(s, ch, cl, eta, lane="Dtn4", mut=0, max_it=10):
         dh, dl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
         t["solve"] = time.time() - t0
         r = float(dd_norm(dh, dl) / dd_norm(zh, zl))
-        hist.append((float(dd_norm(fh, fl)), r))
+        fn = float(dd_norm(fh, fl))
+        hist.append((fn, r))
         times.append(t)
-        zh, zl = dd_add(zh, zl, dh, dl)
+        # a full step can land where a segment's integration overflows (M 96: NaN residual): halve it until the residual
+        # is finite and smaller, except at the floor where the residual only fluctuates
+        lam = 1.0
+        while True:
+            nh, nl = dd_add(zh, zl, lam * np.asarray(dh), lam * np.asarray(dl))
+            gn = float(dd_norm(*s.residual_c(nh, nl, eta, 0.0)))
+            if (np.isfinite(gn) and (gn < fn or fn <= 1e-25)) or lam <= 1 / 32:
+                break
+            lam /= 2
+        t["lam"] = lam
+        if lam != 1.0:
+            print(f"    step {len(hist)}: full step rejected, scaled by {lam} (|F| there {gn:.2e}, before {fn:.2e})", flush=True)
+        zh, zl = nh, nl
         if len(hist) > 1 and r > hist[-2][1] / 10 and r <= 1e-12:
             break
     fh, fl = s.residual_c(zh, zl, eta, 0.0)
     return zh, zl, hist, float(dd_norm(fh, fl)), times
 
 
-def dense_ref(s, M, ch, cl, eta):
-    """the dense double-double solves of b and i b at the state, the dense matrix, and the dense solve's forward error"""
-    if "dense" in LOG:
-        return LOG["dense"]
-    t0 = time.time()
-    Jh, Jl = s.jacobian_c(ch, cl, eta, 0.0)
-    t_jac = time.time() - t0
-    t0 = time.time()
-    t_parts = s.factor_c(ch, cl, eta, 0.0)
-    t_fact = time.time() - t0
-    bh, bl = rhs(s, ch, cl, eta)
-    # i b is the order-1 right-hand side of the imaginary direction (rows are in the residual layout, not the unknowns')
-    Hs, Ls = s.residual_jet_c([ch], [cl], 2, eta, 0.0, 1, 0)
-    ih, il = -np.asarray(Hs[1]), -np.asarray(Ls[1])
-    t0 = time.time()
-    xh, xl = s.lu_solve(bh, bl)
-    t_solve = time.time() - t0
-    yh, yl = s.lu_solve(ih, il)
-    zh, zl = cd.rotate(xh, xl, s, M)
-    cr = rel(yh, yl, zh, zl)
-    print(f"  dense: jacobian {t_jac:.1f} s, factor_c (jacobian again + LU) {t_fact:.1f} s (returned {t_parts}), one solve {t_solve:.4f} s; forward error cr {cr:.3e}", flush=True)
-    LOG["dense"] = dict(Jh=Jh, Jl=Jl, b=(bh, bl), bi=(ih, il), x=(np.asarray(xh), np.asarray(xl)), xi=(np.asarray(yh), np.asarray(yl)), cr=cr)
-    LOG["time_dense"] = dict(jacobian=t_jac, factor_c=t_fact, solve=t_solve)
-    return LOG["dense"]
+def dense_ref(s, M, ch, cl, eta, need_J=False):
+    """the dense double-double solves of b and i b at the state, the dense forward error, and with need_J the dense
+    matrix. The solves are cached in OUT (`s9_dense_M<M>_eta<eta>.npz`) so that a later run needs no dense LU;
+    D is the dense Newton step at the state and, as its control, the same LU applied at the state offset by 1e-10"""
+    cache = os.path.join(OUT, f"s9_dense_M{M}_eta{eta}.npz")
+    if "dense" not in LOG:
+        if os.path.exists(cache):
+            c = np.load(cache)
+            LOG["dense"] = dict(b=(c["bh"], c["bl"]), bi=(c["ih"], c["il"]), x=(c["xh"], c["xl"]), xi=(c["yh"], c["yl"]),
+                                cr=float(c["cr"]), dz=float(c["dz"]), dz_off=float(c["dz_off"]), off=float(c["off"]))
+            LOG["time_dense"] = json.loads(str(c["times"]))
+            print(f"  dense solves from {cache}: cr {LOG['dense']['cr']:.3e}", flush=True)
+        else:
+            t0 = time.time()
+            t_parts = s.factor_c(ch, cl, eta, 0.0)
+            t_fact = time.time() - t0
+            bh, bl = rhs(s, ch, cl, eta)
+            # i b is the order-1 right-hand side of the imaginary direction (rows are in the residual layout, not the unknowns')
+            Hs, Ls = s.residual_jet_c([ch], [cl], 2, eta, 0.0, 1, 0)
+            ih, il = -np.asarray(Hs[1]), -np.asarray(Ls[1])
+            t0 = time.time()
+            xh, xl = s.lu_solve(bh, bl)
+            t_solve = time.time() - t0
+            yh, yl = s.lu_solve(ih, il)
+            zh, zl = cd.rotate(xh, xl, s, M)
+            cr = rel(yh, yl, zh, zl)
+            fh, fl = s.residual_c(ch, cl, eta, 0.0)
+            gh, gl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+            dz = float(dd_norm(gh, gl) / dd_norm(ch, cl))
+            e = np.random.default_rng(1236).uniform(-1, 1, len(ch)) * 1e-10 * float(dd_norm(ch, cl)) / np.sqrt(len(ch))
+            oh, ol = dd_add(ch, cl, e, np.zeros_like(e))
+            fh, fl = s.residual_c(oh, ol, eta, 0.0)
+            gh, gl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+            # the step at the offset state, against the offset: -e exactly when J is the Jacobian there
+            sh, sl = dd_add(gh, gl, e, np.zeros_like(e))
+            dz_off = float(dd_norm(gh, gl) / np.linalg.norm(e))
+            off = float(dd_norm(sh, sl) / np.linalg.norm(e))
+            print(f"  dense: factor_c (jacobian + LU) {t_fact:.1f} s (returned {t_parts}), one solve {t_solve:.4f} s; forward error cr {cr:.3e}", flush=True)
+            LOG["dense"] = dict(b=(bh, bl), bi=(ih, il), x=(np.asarray(xh), np.asarray(xl)), xi=(np.asarray(yh), np.asarray(yl)), cr=cr, dz=dz, dz_off=dz_off, off=off)
+            LOG["time_dense"] = dict(factor_c=t_fact, solve=t_solve)
+            np.savez(cache, bh=bh, bl=bl, ih=ih, il=il, xh=xh, xl=xl, yh=yh, yl=yl, cr=cr, dz=dz, dz_off=dz_off, off=off,
+                     times=json.dumps(LOG["time_dense"]))
+    d = LOG["dense"]
+    if need_J and "Jh" not in d:
+        t0 = time.time()
+        d["Jh"], d["Jl"] = s.jacobian_c(ch, cl, eta, 0.0)
+        LOG["time_dense"]["jacobian"] = time.time() - t0
+        print(f"  dense: jacobian {LOG['time_dense']['jacobian']:.1f} s", flush=True)
+    return d
+
+
+def t_D(s, M, ch, cl):
+    """the dense Newton step at the state of C is at the floor (|dz|/|z| <= 1e-25), and the same LU applied at the state
+    offset by e (|e| = 1e-10 |z| / sqrt(n)) returns -e to 1e-6: |dz|/|e| within 1% of 1 (the control: a step that cannot see e)"""
+    d = dense_ref(s, M, ch, cl, ETA)
+    ok = d["dz"] <= 1e-25 and abs(d["dz_off"] - 1) < 1e-2
+    print(f"  D: dense step at the state |dz|/|z| {d['dz']:.3e} (bound 1e-25); at the offset state |dz|/|e| {d['dz_off']:.6f}, |dz + e|/|e| {d['off']:.2e}", flush=True)
+    return cc.check("D", ok, f"|dz|/|z| {d['dz']:.3e} <= 1e-25; control |dz|/|e| {d['dz_off']:.4f} within 1% of 1")
+
+
+def t_R(s, M, zh, zl):
+    """at real D the doubled residual of the lifted state is the real residual: its [re | im] blocks are (F_real block, 0)
+    with the two extra rows (F_real extra, 0); the norms agree, and the control (Im D = eta) differs"""
+    Fh, Fl = (np.asarray(v) for v in s.residual(zh, zl))
+    ch, cl = cd.lift(s, zh, zl)
+    Gh, Gl = (np.asarray(v) for v in s.residual_c(ch, cl, 0.0, 0.0))
+    nb = (len(Fh) - 1) // (4 * M)
+    Eh, El = np.zeros(len(Gh)), np.zeros(len(Gl))
+    for i in range(nb):
+        Eh[8 * M * i:8 * M * i + 4 * M], El[8 * M * i:8 * M * i + 4 * M] = Fh[4 * M * i:4 * M * (i + 1)], Fl[4 * M * i:4 * M * (i + 1)]
+    Eh[8 * M * nb], El[8 * M * nb] = Fh[-1], Fl[-1]
+    dh, dl = dd_add(Gh, Gl, -Eh, -El)
+    nF, nG, diff = float(dd_norm(Fh, Fl)), float(dd_norm(Gh, Gl)), float(dd_norm(dh, dl))
+    Hh, Hl = (np.asarray(v) for v in s.residual_c(ch, cl, ETA, 0.0))
+    kh, kl = dd_add(Hh, Hl, -Eh, -El)
+    ctl = float(dd_norm(kh, kl))
+    print(f"  R: real |F| {nF:.3e}, doubled |F| {nG:.3e}, |F_c - lift(F)| {diff:.3e} (bound 1e-3 |F| = {1e-3 * nF:.1e}); control Im D = {ETA}: {ctl:.3e} (> 1e-6)", flush=True)
+    LOG["R"] = dict(F_real=nF, F_c=nG, diff=diff, control=ctl, real_len=len(Fh), complex_len=len(Gh))
+    return cc.check("R", diff <= 1e-3 * nF and ctl > 1e-6, f"|F_c - lift(F)| {diff:.3e} <= 1e-3 |F| {nF:.3e}; control {ctl:.3e}")
 
 
 def t_A(s, M, ch, cl):
@@ -156,7 +229,7 @@ def t_A(s, M, ch, cl):
 
 
 def t_B(s, M, ch, cl, kmax=8):
-    d = dense_ref(s, M, ch, cl, ETA)
+    d = dense_ref(s, M, ch, cl, ETA, need_J=True)
     bound = 3 * d["cr"]
     ok = True
     res = {}
@@ -194,62 +267,91 @@ def t_B(s, M, ch, cl, kmax=8):
 
 
 def t_C(s, M, zh, zl):
+    """cpart: all (the default), main (the Newton, which saves the state when no dense one is stored), S3 or S4 (that
+    control alone, against the step count of the saved main run): the parts only split a long run under a time cap"""
     path = os.path.join(OUT, f"complexd_cstate_M{M}_eta{ETA}.npz")
-    dense = np.load(path) if os.path.exists(path) else None
+    dense = np.load(path) if os.path.exists(path) and "by" not in np.load(path).files else None
     ch, cl = cd.lift(s, zh, zl)
-    t0 = time.time()
-    zh1, zl1, hist, f_end, times = newton_blk(s, ch, cl, ETA)
-    print(f"  C Dtn4: {len(hist)} steps, {time.time() - t0:.0f} s; |F| {['%.1e' % h[0] for h in hist]}; |dz|/|z| {['%.2e' % h[1] for h in hist]}; final |F| {f_end:.2e}", flush=True)
-    ok = len(hist) <= 10 and f_end <= 1e-29
-    res = dict(hist=hist, f_end=f_end, times=times)
-    if dense is not None:
-        dh = [tuple(h) for h in dense["hist"]]
-        e = rel(zh1, zl1, dense["zh"], dense["zl"])
-        print(f"  C dense sequence |dz|/|z| {['%.2e' % h[1] for h in dh]}; final state against the dense one {e:.3e} (bound 1e-26)", flush=True)
-        agree = [abs(a[1] / b[1] - 1) for a, b in zip(hist, dh) if b[1] > 1e-18]
-        print(f"  C early |dz| agreement with the dense one: {['%.1e' % v for v in agree]} (bound 1e-4)", flush=True)
-        ok &= e <= 1e-26 and all(v <= 1e-4 for v in agree)
-        res["final_vs_dense"] = e
-        res["early"] = agree
-    LOG["C"] = res
+    ok, res = True, {}
+    if CPART in ("all", "main"):
+        t0 = time.time()
+        zh1, zl1, hist, f_end, times = newton_blk(s, ch, cl, ETA)
+        print(f"  C Dtn4: {len(hist)} steps, {time.time() - t0:.0f} s; |F| {['%.1e' % h[0] for h in hist]}; |dz|/|z| {['%.2e' % h[1] for h in hist]}; final |F| {f_end:.2e}; step scales {[t.get('lam') for t in times]}", flush=True)
+        ok = len(hist) <= 10 and f_end <= 1e-29
+        res = dict(hist=hist, f_end=f_end, times=times)
+        if dense is not None:
+            dh = [tuple(h) for h in dense["hist"]]
+            e = rel(zh1, zl1, dense["zh"], dense["zl"])
+            print(f"  C dense sequence |dz|/|z| {['%.2e' % h[1] for h in dh]}; final state against the dense one {e:.3e} (bound 1e-26)", flush=True)
+            agree = [abs(a[1] / b[1] - 1) for a, b in zip(hist, dh) if b[1] > 1e-18]
+            print(f"  C early |dz| agreement with the dense one: {['%.1e' % v for v in agree]} (bound 1e-4)", flush=True)
+            ok &= e <= 1e-26 and all(v <= 1e-4 for v in agree)
+            res["final_vs_dense"] = e
+            res["early"] = agree
+        else:
+            np.savez(path, zh=zh1, zl=zl1, hist=np.array(hist), by="staircase")
+    else:
+        hist = [tuple(h) for h in np.load(path)["hist"]]
+        f_end = float("nan")
+    LOG["C" if CPART in ("all", "main") else "C_" + CPART] = res
     for name in ("S3", "S4"):
+        if CPART not in ("all", name):
+            continue
         t0 = time.time()
         _, _, mh, mf, _ = newton_blk(s, ch, cl, ETA, "Dtn4", MUT[name])
         conv = bool(mf <= 1e-29) and len(mh) < 10
-        print(f"  C control {name}: {len(mh)} steps, final |F| {mf:.2e}, converged {conv}, {time.time() - t0:.0f} s", flush=True)
+        print(f"  C control {name}: {len(mh)} steps (main run {len(hist)}), final |F| {mf:.2e}, converged {conv}, {time.time() - t0:.0f} s", flush=True)
         res[name] = dict(steps=len(mh), f_end=mf)
         ok &= (not conv) if name == "S3" else len(mh) > len(hist)
-    return cc.check("C", ok, f"{len(hist)} steps, final |F| {f_end:.2e}")
+    return cc.check(f"C[{CPART}]", ok, f"{len(hist)} steps, final |F| {f_end:.2e}")
+
+
+def stored(path, threads):
+    """solver, state and size of a stored real state (data/lowD_states): its own nodes, orders and plan"""
+    from hpkernel.driver import load, make_solver
+    zh, zl, m = load(path)
+    s = make_solver(m["D"], m["M"], nodes=m["nodes"], kt=m["kt"], kc=m["kc"], ks=m["ks"], threads=threads)
+    s.set_segs(m["segs"])
+    return s, np.asarray(zh), np.asarray(zl), m["M"]
 
 
 def main():
-    global OUT, RES, ETA
+    global OUT, RES, ETA, CPART
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     M = int(opts.get("M", 32))
     tests = opts.get("tests", "A,B,C").split(",")
     OUT = opts.get("out", ".")
     RES = opts.get("res", ".")
     ETA = float(opts.get("eta", ETA))
+    CPART = opts.get("cpart", CPART)
     cc.OUT = OUT
-    s, zh, zl = cc.fixture(M, OUT)
-    print(f"complex_len {s.complex_len()}, M {M}, eta {ETA}", flush=True)
+    if "state" in opts:
+        s, zh, zl, M = stored(opts["state"], int(opts.get("threads", 8)))
+    else:
+        s, zh, zl = cc.fixture(M, OUT)
+    print(f"complex_len {s.complex_len()}, M {M}, eta {ETA}, tests {tests}", flush=True)
     path = os.path.join(OUT, f"complexd_cstate_M{M}_eta{ETA}.npz")
+    ch = cl = None
     if os.path.exists(path):
         d = np.load(path)
         ch, cl = d["zh"], d["zl"]
-    else:
+    elif "state" not in opts:
         # no dense state at this size: the staircase Newton makes it (its own end state is then the reference of A and B)
         lh, ll = cd.lift(s, zh, zl)
         ch, cl, hist, f_end, _ = newton_blk(s, lh, ll, ETA)
         print(f"  state by the staircase Newton: {len(hist)} steps, final |F| {f_end:.2e}", flush=True)
         np.savez(path, zh=ch, zl=cl, hist=np.array(hist))
+    elif any(t in "ABD" for t in tests):
+        sys.exit(f"{path} is missing: run C first (it makes the state)")
     res = {}
     for t in tests:
         t0 = time.time()
-        res[t] = {"A": t_A, "B": t_B}[t](s, M, ch, cl) if t in "AB" else t_C(s, M, zh, zl)
+        f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl),
+             "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl)}[t]
+        res[t] = f()
         print(f"  ({t}: {time.time() - t0:.0f} s)", flush=True)
     LOG.pop("dense", None)
-    json.dump(LOG, open(os.path.join(RES, f"s9_M{M}.json"), "w"), indent=1, default=float)
+    json.dump(LOG, open(os.path.join(RES, f"s9_M{M}{opts.get('tag', '')}.json"), "w"), indent=1, default=float)
     sys.exit(0 if all(res.values()) else 1)
 
 
