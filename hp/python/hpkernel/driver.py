@@ -264,8 +264,8 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
     """Newton with exact Jacobians and backtracking on |F|_2 (Armijo, factor 1/2, a decrease of armijo lam relative);
     optional chord steps with the stored LU after full Newton steps. Returns zh, zl, history.
     engine: "auto" runs the loop (no chord steps, the line search on) on multisolver's Armijo rule (Solver.newton_loop,
-    _newton_loop below) where the build has it, and this loop otherwise; "py" this loop; "rust" newton_loop or an
-    error. For jac "dd", "f64" and "f64h" it takes the same steps, records and bits as the loop here; for "f64g" and
+    _newton_loop below) where the build has it and s is a bare Solver (not a wrapper such as PinnedSolver), and this
+    loop otherwise; "py" this loop; "rust" newton_loop or an error. For jac "dd", "f64" and "f64h" it takes the same steps, records and bits as the loop here; for "f64g" and
     "f64hg" its correction loop is multisolver's gcr, the same algorithm as gmres_refine's but with its dot products
     and norms summed in a fixed order where gmres_refine's are BLAS's, so the steps agree to the loop's tolerance, not
     bit for bit (hp/loop_check.py).
@@ -296,12 +296,17 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
         raise ValueError("engine 'rust' runs without chord steps, with the line search, and with no gmres option but "
                          f"{sorted(_GCR_KEYS)}")
     if engine != "py" and loop_ok:
-        if hasattr(s, "newton_loop") and (jac == "dd" or _loop_mixed(s)) and (not gcr or _loop_gcr(s)):
+        # a wrapper (PinnedSolver, ...) forwards newton_loop to the solver it wraps, whose loop solves the wrapped
+        # equations, not the wrapper's: only a bare Solver runs it
+        bare = isinstance(s, Solver)
+        if bare and hasattr(s, "newton_loop") and (jac == "dd" or _loop_mixed(s)) and (not gcr or _loop_gcr(s)):
             return _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo, jac,
                                 mixed, dd_finish, dd_last, gmres)
+        if engine == "rust" and not bare:
+            raise ValueError(f"engine 'rust' runs on a bare Solver only, not a {type(s).__name__}")
         if engine == "rust":
             raise RuntimeError("this hpkernel has no Solver.newton_loop; rebuild hp with hp/build.sh")
-        if "newton_loop" not in _NOTICED:
+        if bare and "newton_loop" not in _NOTICED:
             _NOTICED.add("newton_loop")
             print("  note: this hpkernel has no Solver.newton_loop; newton_solve runs its Python loop", flush=True)
     hist = []
