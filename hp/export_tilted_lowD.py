@@ -4,7 +4,8 @@ to data/delta_dd_lowD.csv, whose lowest D is 3.04315. The two tables stay apart 
 
 A row is the best converged solve of hp's tilted-chart march (#1153) at one (D, chart, M). Read under RAW (the clone of
 choptuik-large-d-raw, default ../../choptuik-large-d-raw), one result JSON per solve (`<tag>_D<D>_M<M>.json`, its Delta
-as a 50-digit string) and its jsonl for the size of Newton's last shift:
+as a 50-digit string) and its jsonl for the size of Newton's last shift. The folders, FOLDERS, are the rows of
+data/raw_sources.csv for this script in the file's order, with the chart as role (raw_sources.py add puts in a new one):
   chart pilot     I1153-dh610/pilot (M 320; M 320 and 384 at D 3.0425 and 3.043) and I1153-macm3/m384 (M 384 at D 3.032-3.038)
   chart re-noded  I1153-dh610/renode (D 3.031), I1153-dh610/march (D 3.028-3.020, M 320), I1153-dh610/m319 (D 3.019,
                   M 320), I1153-dh610/m318b (D 3.018, M 320),
@@ -40,12 +41,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "i1153"))
 from delta_csv import err_of  # noqa: E402
 from export_lowD import RESOLVED  # noqa: E402
+from raw_sources import pairs  # noqa: E402
 
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
-FOLDERS = (("I1153-dh610/pilot", "pilot"), ("I1153-macm3/m384", "pilot"), ("I1153-dh610/renode", "re-noded"),
-           ("I1153-dh610/march", "re-noded"), ("I1153-macm3/rn", "re-noded"), ("I1153-dh610/rn384", "re-noded"),
-           ("I1153-dh610/m319", "re-noded"), ("I1153-dh610/m318b", "re-noded"), ("I1153-dh610/m317/D*", "re-noded"),
-           ("I1153-dh610/nh", "half-node"), ("I1153-dh610/nh/D*", "half-node"), ("I1153-macm3/nh", "half-node"))
+FOLDERS = tuple(pairs("export_tilted_lowD"))      # (folder, chart); a folder with * stands for its matching subfolders
 CHART_RANK = {"pilot": 0, "re-noded": 1, "half-node": 2}   # which chart's row is best where charts share an M
 D_TOP = 3.04315           # the dd table's lowest D
 FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate

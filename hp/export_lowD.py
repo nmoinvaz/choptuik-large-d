@@ -5,7 +5,8 @@ points (hp/export_dd.py, run name lowD-M<M>, or lowD-M<M>-unresolved).
 
 Input: data/lowD_dd.jsonl, data/lowD_dd_local*.jsonl, data/lowD_highM/*points*.jsonl if present (records of
 hp/lowD_dd.py and the larger-M runs), the *points*.jsonl of the task folders RAW_TASKS in the raw-data repository
-(the continuation below D = 3.05, which writes its records there; AGENTS.md), the lifts of the folders LIFT_TASKS (#1231:
+(the continuation below D = 3.05, which writes its records there; AGENTS.md) and the record files RAW_FILES, the lifts of
+the folders LIFT_TASKS (#1231:
 out/lift_D*_points.jsonl, pass 2 only, lift_records), the relayout.py states m64_D*.npz of the
 folders RELAYOUT_TASKS (an M 48 state re-solved at M 64: Delta from the last entries of zh and zl, D, M and |F| from its
 meta), and data/lowD_gamma*.jsonl for gamma.
@@ -60,7 +61,9 @@ gives the first root record a second sign change before tau_reject reads it: eac
 
 ROOT is a clone of https://github.com/nmoinvaz/choptuik-large-d-raw, by default beside this checkout
 (git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../../choptuik-large-d-raw); the script stops when a
-folder of RAW_TASKS is missing there, so that no row is dropped silently.
+folder of RAW_TASKS is missing there, so that no row is dropped silently. RAW_TASKS, RAW_FILES, RELAYOUT_TASKS and
+LIFT_TASKS are the rows of data/raw_sources.csv for this script (roles raw_tasks, raw_files, relayout and lifts, in the
+file's order), where each folder's issue and raw commit are noted; a new folder goes in with raw_sources.py add.
 """
 import csv
 import glob
@@ -69,36 +72,22 @@ import os
 import sys
 from collections import defaultdict
 
+from raw_sources import paths as raw_paths
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RESOLVED = 1e-8
 # a series tail above this (tail_c or tail_h): the node set is too short for M, the solve's |F| does not see the series' truncation, and
 # the Delta is off by about the tail (notes/LOW_D.md 3: "the node set has to follow M"; D 3.7, M 64 on the 0.01..0.7 nodes: tails 5e-7 and
 # 4e-6, 4.1e-8 off). Clean tails are 1e-17 or less. Such a record is kept as a row with status "polluted", never used as a value
 TAIL_MAX = 1e-12
-# task folders of the raw-data repository whose *points*.jsonl are read, with the commit the CSV was last built from:
-# T82-win, the continuation below D = 3.05 at steps of 0.0025 (lowD_highM.py from T45's states, the Windows machine),
-# 83e99d6 (2026-10-31, D 3.045 at M 320/384); I343-win2, the leg from D 3.04375 in steps of at most 0.00035 (#343),
-# 4ffbf3c9 (2026-11-17, D 3.04355 and 3.04335 at M 320/384; it stopped above the sonic closing, notes/LOW_D.md 17);
-# I945-win2/leg, the restart of that leg's stall at D 3.04315 (#945), e32ba4a4 (2026-11-19, D 3.04315 at M 320/384)
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
-RAW_TASKS = ("T82-win", "T100-win2", "T105-win2", "I343-win2", "I945-win2/leg")
-# single record files of other task folders: I1149-macm3, the point D 6.875 at M 48/64/80 on main's hp (#1149, raw
-# 4728eb09)
-RAW_FILES = (("I1149-macm3", "d6875.jsonl"),)
-# relayout.py's M 64 states from T79-win's M 48 states (#766 at D 7.0 and 8.2, raw 7b58975a; #775 at the other 16 D of
-# 4.25 to 8.1375, raw ceefdbe8)
-RELAYOUT_TASKS = ("I766-win", "I775-win")
-# the lifts of #1231 (highm_check.py lift: a stored state re-solved at a larger M in two passes), one folder per machine, their
-# out/lift_D<D>_points.jsonl read by lift_records, as in raw 50b871ae2 (2026-12-08); I1231-macm3b: D 4.25-5.75 from M 64 with
-# a node at 0.01 and kc 80, ks 200 (raw f53f7e57a); I1231-dh170b: D 5.0 and 6.0-7.559265 the same way (raw a0c4dc83e);
-# I1231-dh370b: D 3.11875 to M 384 and D 3.06875 to M 512, whose pass 2 stalled (raw 4ebc2d4b1); I1231-mm5b: D 3.045 to
-# 3.0625; the stalled lifts finished with ks up to 400 or a node at 0.9: I1231-dh170c (a subfolder per lift: D 4.75 and,
-# in ks400, D 5.0 at M 128; D 8.0-8.2 at M 96; D 3.6 at M 192, stopped), I1231-macm3d (D 4.25-5.75 at M 128, D 3.72-3.8 at
-# M 192), I1231-macm3e (D 7.5-7.87793 at M 96, D 4.25 and 4.5 at M 160, D 3.6 at M 192)
-LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5", "I1231-macm3b", "I1231-dh170b", "I1231-dh370b",
-              "I1231-mm5b", "I1231-dh170c/d4.75", "I1231-dh170c/ks400", "I1231-dh170c/d8.0", "I1231-dh170c/d8.059375",
-              "I1231-dh170c/d8.1375", "I1231-dh170c/d8.2", "I1231-dh170c/d3.6", "I1231-macm3d", "I1231-macm3e",
-              "I1231-dh170c/d3.2", "I1231-macm3f", "I1231-mm5c", "I1231-dh170c/d3.125")
+# the raw-data folders read, from data/raw_sources.csv: the task folders whose *points*.jsonl are read, single record
+# files of other folders (as folder, file name), relayout.py's M 64 states, and the lifts of #1231 (highm_check.py lift:
+# a stored state re-solved at a larger M in two passes, out/lift_D<D>_points.jsonl read by lift_records)
+RAW_TASKS = tuple(raw_paths("export_lowD", "raw_tasks"))
+RAW_FILES = tuple(tuple(p.rsplit("/", 1)) for p in raw_paths("export_lowD", "raw_files"))
+RELAYOUT_TASKS = tuple(raw_paths("export_lowD", "relayout"))
+LIFT_TASKS = tuple(raw_paths("export_lowD", "lifts"))
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
 # clean neighbours have 1e-50; an M 96 solve from them does not converge); the local machine's report in comms.txt,
 # 2026-10-23 05:51 PDT. Keyed by (D, M, source file): another run's solve at the same D and M can be clean (the cloud
