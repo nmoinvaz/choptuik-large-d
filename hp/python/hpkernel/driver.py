@@ -263,10 +263,10 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
                  engine="auto", _it0=0):
     """Newton with exact Jacobians and backtracking on |F|_2 (Armijo, factor 1/2, a decrease of armijo lam relative);
     optional chord steps with the stored LU after full Newton steps. Returns zh, zl, history.
-    engine: "auto" runs the exact-Jacobian loop (jac "dd", no chord steps, the line search on) on multisolver's Armijo
-    rule (Solver.newton_loop, _newton_loop below; the same steps, records and bits as the loop here, hp/loop_check.py)
-    where the build has it, and this loop otherwise; "py" this loop; "rust" newton_loop or an error. _it0: the number of
-    the first iteration (records and log lines), for _newton_loop's last step.
+    engine: "auto" runs the loop of jac "dd", "f64" and "f64h" (no chord steps, the line search on) on multisolver's
+    Armijo rule (Solver.newton_loop, _newton_loop below; the same steps, records and bits as the loop here,
+    hp/loop_check.py) where the build has it, and this loop otherwise; "py" this loop; "rust" newton_loop or an error.
+    _it0: the number of the first iteration (records and log lines), for _newton_loop's last step.
     stall (0, the default: off): the solve ends with a record failed="stall" after an accepted step when the last
     `stall` accepted steps together did not bring max |F| below stall_factor times its value before the first of them
     (stalled). The line search accepts any decrease of 1e-4 lam relative, so without it a solve that sits at one |F|
@@ -287,12 +287,13 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
         raise ValueError(f"jac must be one of {JACS}, not {jac!r}")
     if engine not in ("auto", "py", "rust"):
         raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
-    loop_ok = jac == "dd" and not chord and ls
+    loop_ok = jac in ("dd", "f64", "f64h") and not chord and ls
     if engine == "rust" and not loop_ok:
-        raise ValueError("engine 'rust' runs jac 'dd' without chord steps and with the line search only")
+        raise ValueError("engine 'rust' runs jac 'dd', 'f64' and 'f64h', without chord steps and with the line search")
     if engine != "py" and loop_ok:
-        if hasattr(s, "newton_loop"):
-            return _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo)
+        if hasattr(s, "newton_loop") and (jac == "dd" or _loop_mixed(s)):
+            return _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo, jac,
+                                mixed, dd_finish, dd_last)
         if engine == "rust":
             raise RuntimeError("this hpkernel has no Solver.newton_loop; rebuild hp with hp/build.sh")
         if "newton_loop" not in _NOTICED:
@@ -327,27 +328,8 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
         n0 = rnorm(Fh, Fl)
         nF = dd_norm(Fh, Fl)
         if nF < tol:
-            rec = dict(it=it, F=nF, dz=dd_norm(dh, dl), Delta=float(zh[-1]), piv=(pmin, pmax), t=round(time.time() - t0, 1))
-            rec.update(info)
-            polish = ""
-            if dd_last and cur not in ("dd", "f64") and s.m <= DENSE_M_MAX:
-                zh, zl, extra = exact_last_step(s, zh, zl, tol)
-                rec.update(extra)
-                polish = f"; one exact step, |F| {extra['F_last']:.2e}"
-            elif cur != "dd":
-                # Linear convergence leaves an error of about this step's size in the weakly determined (near-null)
-                # directions, which |F| does not see. The step is already computed: take it if |F| stays below tol.
-                th, tl = dd_add(zh, zl, dh, dl)
-                Th, Tl = s.residual(th, tl)
-                n1 = dd_norm(Th, Tl)
-                if n1 < tol:
-                    zh, zl = th, tl
-                    rec.update(polished=True, F_polished=n1)
-                    polish = f"; last step taken, |F| {n1:.2e}"
+            zh, zl, rec = _converged(s, zh, zl, it, nF, dh, dl, pmin, pmax, info, cur, tol, dd_last, t0, verbose)
             hist.append(rec)
-            if verbose:
-                print(f"  newton {it}: |F| {nF:.2e} converged (last |dz| {dd_norm(dh, dl):.1e}) Delta {zh[-1]:.15f}{polish}",
-                      flush=True)
             break
         accepted, lam, th, tl, F1 = search(zh, zl, dh, dl, n0)
         if not accepted and cur != "dd":
@@ -363,7 +345,9 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
                 if verbose:
                     print(f"  newton {it}: |F| {nF:.2e}: no decrease along the f64-Jacobian step; retrying with the dd4 "
                           f"Jacobian (M > {DENSE_M_MAX}: no exact dense Jacobian)", flush=True)
-                dh, dl, Fh, Fl, pmin, pmax = s.newton_mixed(zh, zl, **dict(mixed or {}, tangents=4, dd_base=True))
+                # jac_mutate is the f64 step's: the retry's Jacobian is formed without it, as the exact one is
+                dh, dl, Fh, Fl, pmin, pmax = s.newton_mixed(zh, zl, **dict(mixed or {}, tangents=4, dd_base=True,
+                                                                         jac_mutate=0))
             accepted, lam, th, tl, F1 = search(zh, zl, dh, dl, n0)
         if not accepted:
             hist.append(dict(it=it, F=nF, failed="line search", Delta=float(zh[-1]), t=round(time.time() - t0, 1)))
@@ -405,21 +389,85 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
 _NOTICED = set()  # the fallbacks already reported
 
 
-def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo):
-    """newton_solve's exact-Jacobian loop on Solver.newton_loop (multisolver's Armijo rule): the observer keeps the
-    Python loop's records, log lines, stall rule and stop on a step below 1e-31, and the converged point's step is
-    newton's, as there"""
+def _converged(s, zh, zl, it, nF, dh, dl, pmin, pmax, info, cur, tol, dd_last, t0, verbose):
+    """newton_solve's record of an iteration that starts below tol (nF, max |F| there), whose step dh, dl was formed
+    there with cur's Jacobian; after mixed steps, dd_last's exact step, or else that step where |F| stays below tol.
+    Returns (zh, zl, record)."""
+    rec = dict(it=it, F=nF, dz=dd_norm(dh, dl), Delta=float(zh[-1]), piv=(pmin, pmax), t=round(time.time() - t0, 1))
+    rec.update(info)
+    polish = ""
+    if dd_last and cur not in ("dd", "f64") and s.m <= DENSE_M_MAX:
+        zh, zl, extra = exact_last_step(s, zh, zl, tol)
+        rec.update(extra)
+        polish = f"; one exact step, |F| {extra['F_last']:.2e}"
+    elif cur != "dd":
+        # Linear convergence leaves an error of about this step's size in the weakly determined (near-null)
+        # directions, which |F| does not see. The step is already computed: take it if |F| stays below tol.
+        th, tl = dd_add(zh, zl, dh, dl)
+        Th, Tl = s.residual(th, tl)
+        n1 = dd_norm(Th, Tl)
+        if n1 < tol:
+            zh, zl = th, tl
+            rec.update(polished=True, F_polished=n1)
+            polish = f"; last step taken, |F| {n1:.2e}"
+    if verbose:
+        print(f"  newton {it}: |F| {nF:.2e} converged (last |dz| {dd_norm(dh, dl):.1e}) Delta {zh[-1]:.15f}{polish}",
+              flush=True)
+    return zh, zl, rec
+
+
+def _loop_mixed(s):
+    """whether the build's newton_loop runs mixed steps (its mixed option); a notice once where it does not"""
+    ok = "mixed=" in (getattr(s.newton_loop, "__text_signature__", None) or "")
+    if not ok and "newton_loop mixed" not in _NOTICED:
+        _NOTICED.add("newton_loop mixed")
+        print("  note: this hpkernel's Solver.newton_loop has no mixed steps; newton_solve runs its Python loop for "
+              "jac f64 and f64h", flush=True)
+    return ok
+
+
+def _retry_note(m, it, F):
+    """the log line of a mixed step that no trial passed, before its retry, at M = m"""
+    if m <= DENSE_M_MAX:
+        return f"  newton {it}: |F| {F:.2e}: no decrease along the f64-Jacobian step; retrying with the exact Jacobian"
+    return (f"  newton {it}: |F| {F:.2e}: no decrease along the f64-Jacobian step; retrying with the dd4 Jacobian "
+            f"(M > {DENSE_M_MAX}: no exact dense Jacobian)")
+
+
+def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo, jac="dd",
+                 mixed=None, dd_finish=True, dd_last=False):
+    """newton_solve's loop of jac "dd", "f64" and "f64h" on Solver.newton_loop (multisolver's Armijo rule): the
+    observer keeps the Python loop's records, log lines, stall rule, switch to exact steps (dd_finish) and stop on a
+    step below 1e-31, and the converged point's step is newton_step's with the Jacobian in use, as there"""
     hist = []
     t0 = time.time()
+    cur = jac
+    # read before the loop: newton_loop holds the solver while the observer runs
+    m = s.m
 
-    def observe(it, F, F1, lam, dz, dzh, dzl, Delta, pmin, pmax, tm):
+    def observe(it, F, F1, lam, dz, dzh, dzl, Delta, pmin, pmax, tm, fresh):
+        nonlocal cur
         tr, tj, tf, ts = tm
         rec = dict(it=it, F=F, dz=dz, lam=lam, dDelta=float(dzh + dzl) * lam, Delta=Delta, piv=(pmin, pmax),
                    t=round(time.time() - t0, 1))
         # the loop's residual at a step's start is the last trial's, so t_res is the trials'
         rec.update(t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=0.0, products=0)
+        if cur != jac:
+            rec["jac"] = cur
+        # a mixed step on fresh factors took the retry's LU
+        retried = cur != "dd" and fresh
+        if retried and m <= DENSE_M_MAX:
+            rec["retry_dd"] = True
         hist.append(rec)
+        word = True
+        if (dd_finish and cur in ("f64h", "f64g", "f64hg") and m <= DENSE_M_MAX
+                and (lam < 0.25 or rec.get("retry_dd"))):
+            cur = "dd"
+            rec["switch_dd"] = True
+            word = "dd"
         if verbose:
+            if retried:
+                print(_retry_note(m, it, F), flush=True)
             print(f"  newton {it}: |F| {F:.2e} |dz| {dz:.2e} lam {lam:.3g} dDelta {rec['dDelta']:+.2e} "
                   f"Delta {Delta:.15f} piv {pmin:.1e}..{pmax:.1e}  t {rec['t']}s", flush=True)
         Fb = [h["F"] for h in list(prior or []) + hist if "lam" in h]
@@ -430,27 +478,37 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
                 print(f"  newton {it}: |F| {Fb[-stall]:.2e} -> {F1:.2e} over {stall} accepted steps, not below "
                       f"{stall_factor:g} of it: a stall, giving up", flush=True)
             return False
-        return not dz * lam < 1e-31
+        if dz * lam < 1e-31:
+            return False
+        return word
 
-    zh, zl, stop, steps, fend = s.newton_loop(zh, zl, tol, it_max, max_halvings, armijo, observe)
+    kw = {}
+    if jac != "dd":
+        kw = dict(mixed or {}, mixed=True, retry_dd4=m > DENSE_M_MAX)
+        if jac == "f64h":
+            kw["horizon_dd"] = HORIZON_DD
+    zh, zl, stop, steps, fend = s.newton_loop(zh, zl, tol, it_max, max_halvings, armijo, observe, **kw)
     if stop == "tol":
-        dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, "dd")
-        nF = dd_norm(Fh, Fl)
-        rec = dict(it=steps, F=nF, dz=dd_norm(dh, dl), Delta=float(zh[-1]), piv=(pmin, pmax), t=round(time.time() - t0, 1))
-        rec.update(info)
+        dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, cur, mixed)
+        if cur != jac:
+            info = dict(info, jac=cur)
+        zh, zl, rec = _converged(s, zh, zl, steps, dd_norm(Fh, Fl), dh, dl, pmin, pmax, info, cur, tol, dd_last, t0,
+                                 verbose)
         hist.append(rec)
-        if verbose:
-            print(f"  newton {steps}: |F| {nF:.2e} converged (last |dz| {dd_norm(dh, dl):.1e}) Delta {zh[-1]:.15f}",
-                  flush=True)
     elif stop == "no_decrease":
         hist.append(dict(it=steps, F=fend, failed="line search", Delta=float(zh[-1]), t=round(time.time() - t0, 1)))
         if verbose:
+            # a mixed step fails only after its retry
+            if cur != "dd":
+                print(_retry_note(m, steps, fend), flush=True)
             print(f"  newton {steps}: |F| {fend:.2e}: no decrease along the Newton step, giving up", flush=True)
     elif stop == "not_finite":
         # the Python loop forms the step at a residual that is not finite before its line search refuses it, or the
-        # factorization raises: that iteration is taken there, for the same LU, record or error
+        # factorization raises: that iteration is taken there, for the same LU, record or error. Accepted trials are
+        # finite, so this is the first step's start, where cur is jac.
         zh, zl, h = newton_solve(s, zh, zl, tol=tol, it_max=1, verbose=verbose, max_halvings=max_halvings,
-                                 armijo=armijo, engine="py", _it0=steps)
+                                 armijo=armijo, engine="py", _it0=steps, jac=jac, mixed=mixed, dd_finish=dd_finish,
+                                 dd_last=dd_last)
         hist += h
     return zh, zl, hist
 

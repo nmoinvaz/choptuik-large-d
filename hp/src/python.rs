@@ -9,7 +9,7 @@ use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
-use multisolver::newton::{newton_with_hooks, Damping, Factored, Hooks, NewtonOpts, Step, StepEvent, Stop};
+use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
 use multisolver::Problem;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -781,6 +781,13 @@ enum Lu {
 }
 
 impl Lu {
+    /// min and max |u_kk|
+    fn pivot_range(&self) -> (f64, f64) {
+        match self {
+            Lu::Dense(l) => l.pivot_range(),
+            Lu::Block(l) => l.pivot_range(),
+        }
+    }
     fn solve(&self, b: &mut [DD]) {
         match self {
             Lu::Dense(l) => l.solve(b),
@@ -867,32 +874,33 @@ fn arr4<'py>(py: Python<'py>, v: Q4) -> (A1<'py>, A1<'py>, A1<'py>, A1<'py>) {
 }
 
 /// hp's equations as multisolver's problem in double-double, through the API's residual and Jacobian, with the
-/// seconds its residuals took
-struct ApiDD<'a> {
-    api: &'a dyn Api,
+/// seconds its residuals took. The API sits in a cell that newton_loop's source borrows mutably for the f64
+/// Jacobians, which set the context's flags for their call; the loop never evaluates the two at once.
+struct ApiDD<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
     t_res: Cell<f64>,
 }
 
-impl Problem<Double> for ApiDD<'_> {
+impl Problem<Double> for ApiDD<'_, '_> {
     fn len(&self) -> usize {
-        self.api.len()
+        self.api.borrow().len()
     }
     fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
         let t0 = std::time::Instant::now();
-        let (fh, fl) = self.api.residual(z[0], z[1])?;
+        let (fh, fl) = self.api.borrow().residual(z[0], z[1])?;
         self.t_res.set(self.t_res.get() + t0.elapsed().as_secs_f64());
         Ok(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect())
     }
     fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
-        let (jh, jl, ld) = self.api.jacobian(z[0], z[1])?;
+        let (jh, jl, ld) = self.api.borrow().jacobian(z[0], z[1])?;
         Ok((vec![jh, jl], ld))
     }
 }
 
-/// The double-double LU of a Newton step in newton_loop, solving -J^-1 r as newton does (the same bits), with the
-/// seconds of its Jacobian, its factorization and its solves
+/// The LU of a Newton step in newton_loop, solving -J^-1 r as newton and newton_mixed do (the same bits), with the
+/// seconds of its Jacobian (block storage: the copy into the staircase blocks), its factorization and its solves
 struct StepLu {
-    lu: DDLu,
+    lu: Lu,
     t_jac: f64,
     t_lu: f64,
     t_solve: Cell<f64>,
@@ -905,6 +913,100 @@ impl Factored<Double> for StepLu {
         self.lu.solve(&mut b);
         self.t_solve.set(self.t_solve.get() + t0.elapsed().as_secs_f64());
         b
+    }
+}
+
+/// newton_loop's mixed steps: newton_mixed's options, and whether a refused step is retried with the dd4 Jacobian
+/// (f64 tangents on a double-double base) instead of the exact one
+#[derive(Clone, Copy)]
+struct MixedHow {
+    how: F64Jac,
+    lu_f64: bool,
+    block: bool,
+    block_mutate: u8,
+    jac_mutate: u8,
+    retry_dd4: bool,
+}
+
+/// newton_loop's factors: the exact LU (newton's), or with `mixed` the f64 Jacobian's (newton_mixed's), which are not
+/// fresh, so that a step they leave without a decrease is taken again with the exact LU or the dd4 one. `exact`
+/// (set by the observer) switches the remaining steps to the exact LU. The last factors formed are kept in `last`.
+struct LoopSrc<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    mixed: Option<MixedHow>,
+    exact: &'a Cell<bool>,
+    retry: bool,
+    last: &'a RefCell<Option<Rc<StepLu>>>,
+}
+
+impl LoopSrc<'_, '_> {
+    /// newton's LU at z
+    fn exact_lu(&self, z: &[&[f64]]) -> Result<StepLu, String> {
+        let api = self.api.borrow();
+        // block storage runs above the dense limit, but an exact retry or exact steps would form the dense Jacobian
+        if api.m() > dense_m_max() {
+            return Err(format!(
+                "newton_loop: newton's dense LU is limited to M <= {} (memory; HP_DENSE_M_MAX raises it); at M = {} \
+                 retry with retry_dd4=True",
+                dense_m_max(),
+                api.m()
+            ));
+        }
+        let t0 = std::time::Instant::now();
+        let (jh, jl, ld) = api.jacobian(z[0], z[1])?;
+        let t_jac = t0.elapsed().as_secs_f64();
+        let t0 = std::time::Instant::now();
+        let lu = DDLu::factor(api.len(), ld, jh, jl, true)?;
+        Ok(StepLu { lu: Lu::Dense(lu), t_jac, t_lu: t0.elapsed().as_secs_f64(), t_solve: Cell::new(0.0) })
+    }
+
+    /// newton_mixed's LU at z, the Jacobian evaluated as `how`
+    fn mixed_lu(&self, z: &[&[f64]], how: F64Jac, m: &MixedHow) -> Result<StepLu, String> {
+        let mut api = self.api.borrow_mut();
+        let n = api.len();
+        if m.block {
+            let lu = api.jacobian_block(z[0], z[1], how, m.block_mutate, m.jac_mutate)?;
+            let (t_jac, t_lu) = (lu.t_fill, lu.t_factor);
+            return Ok(StepLu { lu: Lu::Block(lu), t_jac, t_lu, t_solve: Cell::new(0.0) });
+        }
+        let t0 = std::time::Instant::now();
+        let (jh, ld) = api.jacobian_f64(z[0], z[1], 0, how)?;
+        let t_jac = t0.elapsed().as_secs_f64();
+        let t0 = std::time::Instant::now();
+        let lu = if m.lu_f64 {
+            DDLu::factor_f64(n, ld, jh, true)?
+        } else {
+            let jl = vec![0.0; jh.len()];
+            DDLu::factor(n, ld, jh, jl, true)?
+        };
+        Ok(StepLu { lu: Lu::Dense(lu), t_jac, t_lu: t0.elapsed().as_secs_f64(), t_solve: Cell::new(0.0) })
+    }
+}
+
+impl Source<Double, Rc<StepLu>> for LoopSrc<'_, '_> {
+    fn get(&mut self, z: &[&[f64]]) -> Result<(Rc<StepLu>, bool), String> {
+        let retry = std::mem::take(&mut self.retry);
+        let (f, fresh) = match &self.mixed {
+            Some(m) if !self.exact.get() => {
+                if !retry {
+                    (self.mixed_lu(z, m.how, m)?, false)
+                } else if m.retry_dd4 {
+                    // driver.newton_solve's retry above DENSE_M_MAX: newton_mixed(**dict(mixed, tangents=4, dd_base=True,
+                    // jac_mutate=0)); jac_mutate is the f64 step's, as the exact retry has none
+                    let r = MixedHow { jac_mutate: 0, ..*m };
+                    (self.mixed_lu(z, F64Jac { tangents: 4, dd_base: true, hdd: 0 }, &r)?, true)
+                } else {
+                    (self.exact_lu(z)?, true)
+                }
+            }
+            _ => (self.exact_lu(z)?, true),
+        };
+        let f = Rc::new(f);
+        *self.last.borrow_mut() = Some(f.clone());
+        Ok((f, fresh))
+    }
+    fn stale(&mut self) {
+        self.retry = true;
     }
 }
 
@@ -1392,10 +1494,7 @@ impl Solver {
             .map_err(PyValueError::new_err)?;
         let (b, fh, fl, lu, tm) = res;
         self.last_t = tm;
-        let (pmin, pmax) = match &lu {
-            Lu::Dense(l) => l.pivot_range(),
-            Lu::Block(l) => l.pivot_range(),
-        };
+        let (pmin, pmax) = lu.pivot_range();
         self.lu = Some(lu);
         Ok((arr(py, b.iter().map(|v| v.hi).collect()), arr(py, b.iter().map(|v| v.lo).collect()), arr(py, fh), arr(py, fl), pmin, pmax))
     }
@@ -2180,17 +2279,23 @@ impl Solver {
         Ok(r)
     }
 
-    /// The damped Newton loop of driver.newton_solve with the exact Jacobian (jac "dd"), run by multisolver's Armijo
-    /// rule (newton_with_hooks): each step the residual, the Jacobian and its LU at z as newton forms them, trials z +
+    /// The damped Newton loop of driver.newton_solve with the exact Jacobian (jac "dd") or the f64 one (jac "f64",
+    /// "f64h"), run by multisolver's Armijo rule (newton_with_source): each step the residual at z, the Jacobian and
+    /// its LU as newton forms them (mixed: as newton_mixed does with these options, horizon_dd included), trials z +
     /// lam dz for lam = 1, 1/2, ..., 2^-max_halvings until driver.rnorm of F falls to (1 - armijo lam) of its value at
     /// z (rnorm_dd, the same bits), and the run ends when max |F| < tol at a step's start, at it_max steps, when no
-    /// trial passes, or when observe stops it. observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, pmin, pmax,
-    /// (t_res, t_jac, t_lu, t_solve)) is called after each step taken (dz's last entry, Delta z's last entry after the
-    /// step) and returns True to go on. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol",
-    /// "max_iter", "no_decrease", "not_finite" and "observer". The last step's LU is kept for chord, lu_solve and
-    /// lu_solve_t; at "tol" none was formed at z, so newton(z) gives the converged point's step and LU as the Python
-    /// loop does.
-    #[pyo3(signature = (zh, zl, tol, it_max, max_halvings=10, armijo=1e-4, observe=None))]
+    /// trial passes, or when observe stops it. A mixed step that no trial passes is taken again from z with newton's
+    /// LU, or with retry_dd4 with newton_mixed's at tangents=4 and dd_base=True, and fails only if that one does too.
+    /// jac_mutate applies to the f64 steps only: neither retry's Jacobian carries it.
+    /// observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, pmin, pmax, (t_res, t_jac, t_lu, t_solve), fresh) is
+    /// called after each step taken (dz's last entry, Delta z's last entry after the step; fresh: the step took the
+    /// retry's LU, or newton's) and returns True to go on, False to stop, or "dd" to go on with newton's LU for the
+    /// remaining steps. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol", "max_iter",
+    /// "no_decrease", "not_finite" and "observer". The last LU formed is kept for chord, lu_solve and lu_solve_t; at
+    /// "tol" none was formed at z, so newton(z) or newton_mixed(z) gives the converged point's step and LU as the
+    /// Python loop does.
+    #[pyo3(signature = (zh, zl, tol, it_max, max_halvings=10, armijo=1e-4, observe=None, mixed=false, tangents=4,
+                        dd_base=false, lu="f64", block=None, block_mutate=0, jac_mutate=0, horizon_dd=0, retry_dd4=false))]
     #[allow(clippy::too_many_arguments)]
     fn newton_loop<'py>(
         &mut self,
@@ -2202,36 +2307,60 @@ impl Solver {
         max_halvings: usize,
         armijo: f64,
         observe: Option<Py<PyAny>>,
+        mixed: bool,
+        tangents: usize,
+        dd_base: bool,
+        lu: &str,
+        block: Option<bool>,
+        block_mutate: u8,
+        jac_mutate: u8,
+        horizon_dd: u8,
+        retry_dd4: bool,
     ) -> PyResult<(A1<'py>, A1<'py>, &'static str, usize, f64)> {
-        self.dense_ok("newton_loop")?;
+        let lu_f64 = match lu {
+            "f64" => true,
+            "dd" => false,
+            _ => return Err(PyValueError::new_err("lu must be \"f64\" or \"dd\"")),
+        };
+        let block = block.unwrap_or(self.api.m() > dense_m_max());
+        if mixed && block && !lu_f64 {
+            return Err(PyValueError::new_err("block storage factors in f64 only (lu=\"f64\")"));
+        }
+        // newton's LU and newton_mixed's dense one: block storage alone runs above the dense limit
+        if !(mixed && block) {
+            self.dense_ok("newton_loop")?;
+        }
+        let how = mixed.then_some(MixedHow {
+            how: F64Jac { tangents, dd_base, hdd: horizon_dd },
+            lu_f64,
+            block,
+            block_mutate,
+            jac_mutate,
+            retry_dd4,
+        });
         let mut z = vec![slice(&zh, "zh")?.to_vec(), slice(&zl, "zl")?.to_vec()];
-        let (api, pool) = (&self.api, &self.pool);
+        let (api, pool) = (&mut self.api, &self.pool);
         let n = api.len();
-        // max |F| < tol as the Python loop tests it: multisolver stops at max |F| <= its tol
+        // max |F| < tol as the Python loop tests it: multisolver stops at max |F| <= its tol. No floor rule: it would
+        // try the f64 LU's full step alone, where the Python loop halves it.
         let opts = NewtonOpts {
             tol: if tol > 0.0 { tol.next_down() } else { tol },
             max_iter: it_max,
             max_halvings,
             armijo,
             damping: Damping::Armijo,
+            floor_cut: 0.0,
             par: true,
             ..Default::default()
         };
         let res = py.detach(|| {
             pool.install(|| {
-                let pr = ApiDD { api: api.as_ref(), t_res: Cell::new(0.0) };
+                let cell = RefCell::new(api.as_mut());
+                let pr = ApiDD { api: &cell, t_res: Cell::new(0.0) };
                 let last: RefCell<Option<Rc<StepLu>>> = RefCell::new(None);
+                let exact = Cell::new(false);
                 let failed: RefCell<Option<PyErr>> = RefCell::new(None);
-                let factor = |z: &[&[f64]]| -> Result<Rc<StepLu>, String> {
-                    let t0 = std::time::Instant::now();
-                    let (jh, jl, ld) = api.jacobian(z[0], z[1])?;
-                    let t_jac = t0.elapsed().as_secs_f64();
-                    let t0 = std::time::Instant::now();
-                    let lu = DDLu::factor(n, ld, jh, jl, true)?;
-                    let f = Rc::new(StepLu { lu, t_jac, t_lu: t0.elapsed().as_secs_f64(), t_solve: Cell::new(0.0) });
-                    *last.borrow_mut() = Some(f.clone());
-                    Ok(f)
-                };
+                let mut src = LoopSrc { api: &cell, mixed: how, exact: &exact, retry: false, last: &last };
                 let merit = |f: &[DD]| rnorm_dd(f);
                 let mut obs = |ev: &StepEvent<Double>| -> bool {
                     let Some(cb) = observe.as_ref() else {
@@ -2245,18 +2374,31 @@ impl Solver {
                     // driver.dd_norm(dh, dl): max |dh + dl| in f64, NaN when any is
                     let dzmax = ev.dz.iter().map(|v| (v.hi + v.lo).abs()).fold(0.0, multisolver::prec::nan_max);
                     let dl = ev.dz[n - 1];
-                    let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv.0, piv.1, (tm[0], tm[1], tm[2], tm[3]));
-                    Python::attach(|py| match cb.call1(py, args).and_then(|r| r.extract::<bool>(py)) {
-                        Ok(go) => go,
-                        Err(e) => {
+                    let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv.0, piv.1, (tm[0], tm[1], tm[2], tm[3]), ev.fresh);
+                    Python::attach(|py| {
+                        let word = cb.call1(py, args).and_then(|r| {
+                            let r = r.bind(py);
+                            if let Ok(go) = r.extract::<bool>() {
+                                return Ok(go);
+                            }
+                            match r.extract::<String>() {
+                                Ok(w) if w == "dd" => {
+                                    exact.set(true);
+                                    Ok(true)
+                                }
+                                _ => Err(PyValueError::new_err("newton_loop: observe must return True, False or \"dd\"")),
+                            }
+                        });
+                        word.unwrap_or_else(|e| {
                             *failed.borrow_mut() = Some(e);
                             false
-                        }
+                        })
                     })
                 };
                 let hooks = Hooks { merit: Some(&merit), observe: Some(&mut obs) };
-                let rep = newton_with_hooks::<Double, _, _>(&pr, &mut z, &opts, factor, hooks);
+                let rep = newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut src, hooks);
                 // the loop's own handles are gone with it
+                drop(src);
                 let last = last.take().map(|f| Rc::try_unwrap(f).map_err(|_| "newton_loop: the last LU is still shared"));
                 (rep, last, failed.take())
             })
@@ -2269,7 +2411,7 @@ impl Solver {
         if let Some(f) = last {
             let f = f.map_err(PyValueError::new_err)?;
             self.last_t = [0.0, f.t_jac, f.t_lu, f.t_solve.get()];
-            self.lu = Some(Lu::Dense(f.lu));
+            self.lu = Some(f.lu);
         }
         let steps = rep.scale.len();
         let stop = match rep.stop {
