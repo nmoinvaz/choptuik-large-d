@@ -5,8 +5,8 @@ changes, and the README sentences around them that no longer hold. The coordinat
 text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the numbers in it to the scripts that print
 them. When the text lands in the README, point that item's texts at README.md.
 
-Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at c8b5fece2, folders
-`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`, `m317/`), `I1153-macm3/` (`m384/`, `rn/`) and `I1231-mm5/`
+Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at ca9b4d702, folders
+`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`, `m317/`, `nh/`), `I1153-macm3/` (`m384/`, `rn/`, `nh/`) and `I1231-mm5/`
 (the M 512 lifts at D 3.04355, 3.04375, 3.044375, 3.0475 and 3.05). Machine mm5, 2026-12-09.
 
 ## 1. Data that changed
@@ -14,7 +14,7 @@ Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-ra
 | data | where it enters |
 |---|---|
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
-| tilted march, D 3.0155–3.043: 29 rows, 22 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| tilted march, D 3.015–3.043: 30 rows, 23 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
 | M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`) | the same file, column `change_from_lower_M` |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
@@ -25,7 +25,7 @@ row is *resolved* where that change is at most 10⁻⁸, as for the double-doubl
 only, so Δ(3.02) is the M 320 value.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one;
-`--mutate=accept` (a loosened acceptance cut) and `--mutate=dtop` (a shifted D) must fail it.
+`--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D) and `--mutate=nohalf` (the replaced re-noded rows kept) must fail it.
 
 ## 2. Figures and their scripts
 
@@ -133,8 +133,8 @@ New values (`hp/lowD_logslope.py`):
 | prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
 | prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
 
-The test the old text announces is done: L keeps falling below D = 3.044, to 0.099 at D = 3.01575, so it does not turn
-back up. The formula's L there is 0.1018.
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.097 at D = 3.01525, so it does not turn
+back up. The formula's L there is 0.1004.
 
 Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
 

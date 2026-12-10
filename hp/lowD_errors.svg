@@ -116,7 +116,7 @@
 <line x1="4356.9" y1="358.5" x2="4338.0" y2="339.6" stroke="#0b0b0b" stroke-width="1"/>
 <text x="4334.0" y="343.6" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 7.5, M = 96: 7e-24</text>
 <text x="16.0" y="556.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">runs on the local i7-1185G7 and in the cloud</text>
-<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d 9ef478f4c</text>
+<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d e0d868128</text>
 <text x="16.0" y="526.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="526.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D = 3.022: not resolved at M = 384, the change is above 1e-8 · D = 3.024: not resolved at M = 384, the change is above 1e-8</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1064" y="556" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
