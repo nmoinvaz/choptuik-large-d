@@ -44,7 +44,8 @@ sys.path.insert(0, HERE)
 import numpy as np  # noqa: E402
 
 import lowD_dd  # noqa: E402
-from hpkernel.driver import load, save  # noqa: E402
+from hpkernel.driver import dd_axpy, load, save  # noqa: E402
+from near_null import layout  # noqa: E402
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 import chain_q  # noqa: E402
@@ -64,6 +65,27 @@ def in_layout(z, nodes):
     if sorted(meta["nodes"]) == sorted(nodes + [renode.OLD[0]]):
         return renode.delete_node(zh, zl, meta, renode.OLD[0])[:3]
     raise SystemExit(f"nodes {meta['nodes']} are not those of Z1 {nodes} nor those with {renode.OLD[0]} added")
+
+
+def p_hi(x, parity, kc):
+    """the harmonics |k| >= kc of a block on the half grid theta_j = pi j / M (even blocks: FFT index n is k = 2n; odd blocks:
+    FFT of x e^(-i theta) has k = 2n + 1)"""
+    n = np.fft.fftfreq(len(x)) * len(x)
+    ph = np.exp(-1j * np.pi * np.arange(len(x)) / len(x)) if parity else 1.0
+    keep = np.abs(2 * n + parity) >= kc
+    return np.real(np.fft.ifft(np.fft.fft(x * ph) * keep) * (np.conj(ph) if parity else 1.0))
+
+
+def hold_high(zh, zl, z1h, z1l, M, K, kc, names=("m_h", "a_h")):
+    """z with the harmonics |k| >= kc of the blocks `names` taken from Z1: they are noise-like in D, so the parabola's weights
+    amplify them by sqrt(19). The difference is formed in double-double; every other unknown is untouched"""
+    dh, dl = (np.asarray(v) for v in dd_axpy(-1.0, zh, zl, z1h, z1l))
+    d = dh + dl
+    corr = np.zeros_like(d)
+    for name, start, parity in layout(M, K):
+        if name in names:
+            corr[start:start + M] = p_hi(d[start:start + M], parity, kc)
+    return tuple(np.asarray(v) for v in dd_axpy(1.0, corr, np.zeros_like(corr), zh, zl)), corr
 
 
 def build(a):
@@ -105,6 +127,18 @@ def build(a):
         Delta0 = str(Decimal(zh[-1]) + Decimal(zl[-1]))
     say(f"{base}: D {a.D[0]}, Delta0 {Delta0} ({a.delta0}), from {[os.path.basename(p) for p in a.states]}, eps0 {a.eps0:g}, "
         f"kmax {a.kmax}, mutate {a.mutate or 'none'}, rev {pilot.git_rev()}")
+    hold = None
+    if a.hold_k:  # --hold_k 0 is the plain parabola
+        K = len(nodes)
+        plain = (zh.copy(), zl.copy())
+        (zh, zl), corr = hold_high(zh, zl, zs[0][0], zs[0][1], M, K, a.hold_k)
+        zh, zl = np.asarray(zh), np.asarray(zl)
+        changed = np.flatnonzero((zh != plain[0]) | (zl != plain[1]))
+        allowed = {i for n, s0, _ in layout(M, K) if n in ("m_h", "a_h") for i in range(s0, s0 + M)}
+        check("HOLD", (zh[-1], zl[-1]) == (plain[0][-1], plain[1][-1]) and set(changed) <= allowed,
+              f"Delta0 bit for bit the plain parabola's {Decimal(plain[0][-1]) + Decimal(plain[1][-1])}; {len(changed)} unknowns "
+              f"changed, all in m_h and a_h; max change {np.abs(corr).max():.3e}")
+        hold = dict(k=a.hold_k, blocks=["m_h", "a_h"], max_change=float(np.abs(corr).max()))
     quad = meta.pop("quad")
     meta.pop("secant", None)
     ch0 = pilot.Chart(zh, zl, meta, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, segs_t, None, say)
@@ -163,10 +197,11 @@ def build(a):
               f"{abs(pr['margin_min'] - ev['margin']):.2e} (bar {0.1 * a.eps0:.1e})")
     meta2["segs"] = ch.segs
     meta2["design"] = dict(eps0=a.eps0, f=f, kmax=a.kmax, model=ev, source=[os.path.basename(p) for p in a.states], plan=plan,
-                           quad=quad)
+                           quad=quad, hold=hold)
     rec = dict(D=D, M=M, Delta0=Delta0, delta0=a.delta0, eps0=a.eps0, kmax=a.kmax, f=f, model=ev, z1_chart=old, plan=plan,
                plan_steps_z1=n_old,
                kernel=dict({k: v for k, v in pr.items() if k != "finite"}, F=F, steps=steps), unknowns=len(zh), quad=quad,
+               hold=hold,
                mutate=a.mutate or "none", rev=pilot.git_rev(), wall_s=round(time.time() - t0, 1))
     json.dump(rec, open(os.path.join(a.out, base + ".json"), "w"), indent=1)
     if fails:
@@ -271,6 +306,8 @@ def main():
     ap.add_argument("--k3", type=float, default=1.2e6)
     # the start's Delta: the M 512 series' (series_at.py) or the parabola's through Z1, Z2, Z3
     ap.add_argument("--delta0", default="series", choices=["series", "quad"])
+    # the harmonics |k| >= hold_k of m_h and a_h are Z1's instead of the parabola's (0: the plain parabola)
+    ap.add_argument("--hold_k", type=int, default=0)
     ap.add_argument("--margin_min", type=float, default=3e-4)
     ap.add_argument("--tol_step", type=float, default=1e-30)
     ap.add_argument("--hmax", type=float, default=0.05)
