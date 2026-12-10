@@ -901,9 +901,46 @@ def _lm_loop(s, zh, zl, tol, it_max, verbose, newton_after, mutate=0):
     return zh, zl, hist
 
 
-def weak_subspace(s, w, iters=8, seed=0):
+def _weak_rust(s, w, iters, seed, engine, lu):
+    """(basis, sigma) of Solver.weak_subspace (multisolver's subspace::weak_subspace on the stored LU, lu "dd" or "qd")
+    for the engine of weak_subspace and its kin, or None for their Python iteration: "auto" takes it for a Solver whose
+    build has it and that has such an LU stored (a double-double LU in block storage goes to the Python iteration,
+    which solves with it); "rust" takes it or raises"""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine == "py":
+        return None
+    # a wrapper of the Solver (a pinned offset, say) keeps the Python iteration, which calls its own solves
+    if isinstance(s, Solver) and hasattr(s, "weak_subspace"):
+        try:
+            # multisolver's start needs a seed above 0
+            B, sig = s.weak_subspace(w, iters, seed=seed + 1, lu=lu)
+        except ValueError:
+            if engine == "rust":
+                raise
+            return None
+        return np.asarray(B), np.asarray(sig)
+    if engine == "rust":
+        raise RuntimeError("engine 'rust' needs a Solver whose build has Solver.weak_subspace (hp/build.sh)")
+    if isinstance(s, Solver) and "weak_subspace" not in _NOTICED:
+        _NOTICED.add("weak_subspace")
+        print("  note: this hpkernel has no Solver.weak_subspace; the weak directions come from the Python iteration",
+              flush=True)
+    return None
+
+
+def weak_subspace(s, w, iters=8, seed=0, engine="auto"):
     """Orthonormal basis (L, w) of the w weakest right singular directions of the Jacobian whose LU is stored in s
-    (inverse subspace iteration on (J^T J)^-1, f64 directions)."""
+    (inverse subspace iteration on (J^T J)^-1, f64 directions).
+    engine (_weak_rust): "auto" takes them from multisolver's subspace::weak_subspace (Solver.weak_subspace) where it
+    can, else from the iteration here; "py" the iteration here; "rust" Solver.weak_subspace or an error. The two start
+    from different vectors (numpy's generator here, multisolver's xorshift), orthonormalize differently (QR here,
+    Gram-Schmidt twice there) and multisolver keeps each product's transpose solve in double-double where the
+    iteration here rounds it to f64, so they agree to the iteration's convergence, not bit for bit
+    (hp/subspace_check.py). multisolver's basis is its Rayleigh-Ritz vectors, weakest first."""
+    r = _weak_rust(s, w, iters, seed, engine, "dd")
+    if r is not None:
+        return r[0]
     L = s.size
     V = np.linalg.qr(np.random.default_rng(seed).standard_normal((L, w)))[0]
     for _ in range(iters):
@@ -927,12 +964,18 @@ def _normal_solve(s, V):
     return W
 
 
-def junk_subspace(s, w, delta_max=1e-9, iters=8):
+def junk_subspace(s, w, delta_max=1e-9, iters=8, engine="auto"):
     """Rayleigh-Ritz on the w weakest right singular directions; keep those whose Delta component is below delta_max
     (the near-null centre directions, which the equations fix only to tol / sigma and Delta does not feel).
-    Returns (orthonormal basis, sigmas kept, sigmas dropped)."""
+    Returns (orthonormal basis, sigmas kept, sigmas dropped). engine: as weak_subspace's; multisolver's directions
+    are already its Rayleigh-Ritz vectors, with their singular values."""
     L = s.size
-    V = weak_subspace(s, w, iters=iters)
+    r = _weak_rust(s, w, iters, 0, engine, "dd")
+    if r is not None:
+        X, sig = r
+        keep = np.abs(X[-1, :]) < delta_max
+        return np.linalg.qr(X[:, keep])[0] if keep.any() else np.zeros((L, 0)), sig[keep], sig[~keep]
+    V = weak_subspace(s, w, iters=iters, engine="py")
     W = _normal_solve(s, V)
     H = V.T @ W
     ev, U = np.linalg.eigh((H + H.T) / 2)
@@ -1282,10 +1325,14 @@ def qmax(F):
     return float(np.abs(np.asarray(F[0]) + np.asarray(F[1])).max())
 
 
-def weak_subspace_q(s, w, iters=8, seed=0):
+def weak_subspace_q(s, w, iters=8, seed=0, engine="auto"):
     """Orthonormal basis (L, w) of the w weakest right singular directions of the quad-double Jacobian whose LU the
     last Solver.newton_q stored: inverse subspace iteration on (J^T J)^-1, the solves in quad-double (qlu_solve, the
-    transpose first), the directions in f64 (as weak_subspace for the double-double LU)."""
+    transpose first), the directions in f64 (as weak_subspace for the double-double LU). engine: as weak_subspace's,
+    multisolver's subspace::weak_subspace on the quad-double LU."""
+    r = _weak_rust(s, w, iters, seed, engine, "qd")
+    if r is not None:
+        return r[0]
     L = s.size
     V = np.linalg.qr(np.random.default_rng(seed).standard_normal((L, w)))[0]
     zero = np.zeros(L)
@@ -1299,13 +1346,20 @@ def weak_subspace_q(s, w, iters=8, seed=0):
     return V
 
 
-def junk_subspace_q(s, w, delta_max=1e-2, iters=8):
+def junk_subspace_q(s, w, delta_max=1e-2, iters=8, engine="auto"):
     """Rayleigh-Ritz on the w weakest right singular directions of the quad-double Jacobian (weak_subspace_q): the
     directions whose Delta component is below delta_max ("junk": p1's high harmonics, which the equations fix only to
     tol / sigma), orthonormal, with their singular values and those of the weak directions kept out (as junk_subspace
-    for the double-double LU)."""
+    for the double-double LU). engine: as weak_subspace_q's; multisolver's directions are already its Rayleigh-Ritz
+    vectors, and a direction whose Rayleigh-Ritz eigenvalue is not positive has a singular value that is not finite."""
     L = s.size
-    V = weak_subspace_q(s, w, iters=iters)
+    r = _weak_rust(s, w, iters, 0, engine, "qd")
+    if r is not None:
+        X, sig = r
+        weak = np.isfinite(sig)
+        keep = weak & (np.abs(X[-1, :]) < delta_max)
+        return (np.linalg.qr(X[:, keep])[0] if keep.any() else np.zeros((L, 0))), sig[keep], sig[weak & ~keep]
+    V = weak_subspace_q(s, w, iters=iters, engine="py")
     zero = np.zeros(L)
     W = np.empty_like(V)
     for j in range(V.shape[1]):
