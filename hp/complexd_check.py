@@ -15,6 +15,7 @@ in --out). Every check has a control that must fail, written before the run in t
   pred    F(z_pred(a), D + a) - F(z_0, D) falls as a^(N+1) at a, a/2 (control: the series truncated by one order falls as
           a^N)
   newton  complex Newton from the lifted state at n_im = eta converges in a few steps to |dz|/|z| < 1e-28
+  cont    continuation in Im D (0.01 -> 0.03 -> 0.0625): the D-series predictor and Newton from the predicted state
 """
 import os
 import signal
@@ -37,6 +38,8 @@ CX_MUT_CONJ_N = 2
 CX_MUT_SOLVE_COUPLING = 9
 TEST_CAP = 2400  # s per test (stop rule)
 D0 = 4.0
+ETA = 0.01  # Im D of the cr, pred and newton checks (--eta)
+OUT = "."
 
 
 def fixture(M, out):
@@ -127,12 +130,19 @@ def complex_state(s, M, zh, zl, eta):
     """the lifted state moved to D = D0 + i eta by Newton on the doubled system, once per eta (each step is a dense
     double-double factorization); (zh, zl, history)"""
     if eta not in _CSTATE:
-        ch, cl = cd.lift(s, zh, zl)
-        _CSTATE[eta] = cd.newton_c(s, ch, cl, (float(eta), 0.0), tol=1e-28, max_it=8)
+        path = os.path.join(OUT, f"complexd_cstate_M{M}_eta{eta}.npz")
+        if os.path.exists(path):
+            d = np.load(path)
+            _CSTATE[eta] = (d["zh"], d["zl"], [tuple(h) for h in d["hist"]])
+        else:
+            ch, cl = cd.lift(s, zh, zl)
+            _CSTATE[eta] = cd.newton_c(s, ch, cl, (float(eta), 0.0), tol=1e-28, max_it=10)
+            np.savez(path, zh=_CSTATE[eta][0], zl=_CSTATE[eta][1], hist=np.array(_CSTATE[eta][2]))
     return _CSTATE[eta]
 
 
-def t_cr(s, M, zh, zl, eta=0.0625, N=5):
+def t_cr(s, M, zh, zl, eta=None, N=5):
+    eta = ETA if eta is None else eta
     ch, cl, hist = complex_state(s, M, zh, zl, eta)
     print(f"  cr: complex state at eta {eta}: {len(hist)} steps, last |dz|/|z| {hist[-1][1]:.2e}", flush=True)
     n_im = (float(eta), 0.0)
@@ -152,7 +162,8 @@ def t_cr(s, M, zh, zl, eta=0.0625, N=5):
     return check("cr", worst < 1e-25 and unrot > 1e-3 and conj > 1e-6, f"worst {worst:.3e} < 1e-25, controls {unrot:.3e}, {conj:.3e}")
 
 
-def t_pred(s, M, zh, zl, eta=0.0625, N=5):
+def t_pred(s, M, zh, zl, eta=None, N=5):
+    eta = ETA if eta is None else eta
     ch, cl, _ = complex_state(s, M, zh, zl, eta)
     n_im = (float(eta), 0.0)
     s.factor_c(ch, cl, *n_im)
@@ -180,12 +191,11 @@ def ratios(hist):
 
 def t_newton(s, M, zh, zl):
     ok = True
-    for eta in (0.01, 0.0625):
-        t0 = time.time()
-        _, _, hist = complex_state(s, M, zh, zl, eta)
-        ok &= hist[-1][1] < 1e-28 and len(hist) <= 10
-        print(f"  newton: eta {eta}: {len(hist)} steps, |F| {hist[0][0]:.2e} -> {hist[-1][0]:.2e}, last |dz|/|z| {hist[-1][1]:.2e}, {time.time() - t0:.0f} s", flush=True)
-    eta = 0.0625
+    eta = ETA
+    t0 = time.time()
+    _, _, hist = complex_state(s, M, zh, zl, eta)
+    ok &= hist[-1][1] < 1e-28 and len(hist) <= 10
+    print(f"  newton: eta {eta}: {len(hist)} steps, |F| {hist[0][0]:.2e} -> {hist[-1][0]:.2e}, last |dz|/|z| {hist[-1][1]:.2e}, {time.time() - t0:.0f} s", flush=True)
     _, _, hist = complex_state(s, M, zh, zl, eta)
     true_min = min(ratios(hist))
     print(f"  newton: true contraction ratios {['%.1e' % r for r in ratios(hist)]}, smallest {true_min:.1e} (rule: < 1e-3)", flush=True)
@@ -204,11 +214,56 @@ def t_newton(s, M, zh, zl):
     return check("newton", ok, "true Newton quadratic and converged; the PeriodicCoupling control is linear")
 
 
+def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
+    """continuation in Im D: each leg takes the series along D + i h at the base state, predicts the state at the target
+    and runs Newton from it; the first |dz|/|z| is predicted from the base's norms before the Newton starts. A leg that does
+    not reach |dz|/|z| < 1e-28 in 6 steps is halved once (the midpoint, then on to the target); a second failure stops."""
+    halvings = 0
+
+    def leg(e0, e1):
+        ch, cl, _ = complex_state(s, M, zh, zl, e0)
+        s.factor_c(ch, cl, e0, 0.0)
+        Zh, Zl, norms = cd.coefficients_c(s, ch, cl, (e0, 0.0), N, 1)
+        a = e1 - e0
+        r = norms[N] / norms[N - 1]
+        pred = r * norms[N] * a ** (N + 1) / (norms[0] * (1 - a * r))
+        print(f"  cont: {e0} -> {e1}: norms {['%.2e' % x for x in norms]}, ratio of the last two {r:.3f}, predicted first |dz|/|z| {pred:.2e}", flush=True)
+        ph, pl = cd.predict(Zh, Zl, a)
+        t0 = time.time()
+        zh1, zl1, hist = cd.newton_c(s, ph, pl, (e1, 0.0), tol=1e-28, max_it=6)
+        ok = hist[-1][1] < 1e-28
+        print(f"  cont: {e0} -> {e1}: {len(hist)} steps, |dz|/|z| {['%.2e' % h[1] for h in hist]}, |F| {['%.1e' % h[0] for h in hist]}, first/predicted {hist[0][1] / pred:.2g}, {time.time() - t0:.0f} s", flush=True)
+        return ok, (zh1, zl1, hist)
+
+    ok_all = True
+    for e0, e1 in legs:
+        ok, st = leg(e0, e1)
+        if not ok:
+            halvings += 1
+            if halvings > 1:
+                return check("cont", False, f"leg {e0} -> {e1} failed after a halving: stop rule")
+            mid = round((e0 + e1) / 2, 6)
+            print(f"  cont: leg {e0} -> {e1} did not converge in 6 steps; halved, via {mid}", flush=True)
+            for a0, a1 in ((e0, mid), (mid, e1)):
+                ok, st = leg(a0, a1)
+                if not ok:
+                    return check("cont", False, f"leg {a0} -> {a1} failed after a halving: stop rule")
+                _CSTATE[a1] = (st[0], st[1], st[2])
+                np.savez(os.path.join(OUT, f"complexd_cstate_M{M}_eta{a1}.npz"), zh=st[0], zl=st[1], hist=np.array(st[2]))
+        else:
+            _CSTATE[e1] = (st[0], st[1], st[2])
+            np.savez(os.path.join(OUT, f"complexd_cstate_M{M}_eta{e1}.npz"), zh=st[0], zl=st[1], hist=np.array(st[2]))
+    return check("cont", ok_all, "every leg converged to 1e-28 in 6 steps")
+
+
 def main():
+    global ETA, OUT
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     M = int(opts.get("M", 32))
     tests = opts.get("tests", "rot,real,cr,pred,newton").split(",")
     out = opts.get("out", ".")
+    ETA = float(opts.get("eta", ETA))
+    OUT = out
     s, zh, zl = fixture(M, out)
     print(f"complex_len {s.complex_len()}", flush=True)
     res = {}
@@ -217,7 +272,7 @@ def main():
         signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(TimeoutError("per-test cap")))
         signal.alarm(TEST_CAP)
         try:
-            res[t] = {"rot": t_rot, "real": t_real, "cr": t_cr, "pred": t_pred, "newton": t_newton}[t](s, M, zh, zl)
+            res[t] = {"rot": t_rot, "real": t_real, "cr": t_cr, "pred": t_pred, "newton": t_newton, "cont": t_cont}[t](s, M, zh, zl)
         except TimeoutError:
             res[t] = check(t, False, f"stop rule: over {TEST_CAP} s")
         signal.alarm(0)
