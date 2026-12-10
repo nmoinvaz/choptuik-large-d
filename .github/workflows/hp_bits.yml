@@ -1,0 +1,382 @@
+name: hp bits
+# hp's bit-identity checks (AGENTS.md, notes/HIGH_M.md 9.5): highm_check.py's ref, scaled, jets and lu against the stored
+# reference files of the raw-data repository, each with its control, on a native release build of hp on Ubuntu (x86-64),
+# Windows and macOS (arm64). Each platform and check is its own job with its own build, since a wheel built for one
+# runner's CPU may not run on another runner of the same label. A last job compares the platforms' hashes.
+on:
+  pull_request:
+    paths: ["hp/Cargo.toml", "hp/Cargo.lock", ".github/workflows/hp_bits.yml"]
+  workflow_dispatch:
+    inputs:
+      checks:
+        description: Checks to run
+        default: ref,scaled,jets,lu
+      ms:
+        description: M list for ref
+        default: 8,16,32,48,64,80,96,128
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  CHECKS: ${{ inputs.checks || 'ref,scaled,jets,lu' }}
+  MS: ${{ inputs.ms || '8,16,32,48,64,80,96,128' }}
+jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # The inputs as the matrix's JSON list; an unknown check or a malformed M list stops the run here
+      - name: Checks to run
+        id: plan
+        run: |
+          json=$(python3 - <<'PY'
+          import json, os, re
+          known = ["ref", "scaled", "jets", "lu"]
+          checks = [c.strip() for c in os.environ["CHECKS"].split(",") if c.strip()]
+          if not checks or set(checks) - set(known):
+              raise SystemExit(f"checks must be some of {known}, not {os.environ['CHECKS']!r}")
+          if not re.fullmatch(r"\d+(,\d+)*", os.environ["MS"]):
+              raise SystemExit(f"the M list must be numbers separated by commas, not {os.environ['MS']!r}")
+          print(json.dumps([c for c in known if c in checks]))
+          PY
+          )
+          echo "checks: $json, ref's M: $MS"
+          echo "checks=$json" >> "$GITHUB_OUTPUT"
+
+  run:
+    name: ${{ matrix.check }}, ${{ matrix.os }}
+    needs: plan
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-latest is arm64, so it runs the NEON backend
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        check: ${{ fromJSON(needs.plan.outputs.checks) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git for Windows would check text files out with CRLF, which changes the reference files' bytes
+      - name: Keep LF line endings
+        if: runner.os == 'Windows'
+        run: git config --global core.autocrlf false
+
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Only the five reference files: the raw-data repository is several GB
+      - name: Checkout the reference files
+        uses: actions/checkout@v7
+        with:
+          repository: nmoinvaz/choptuik-large-d-raw
+          path: raw
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            I1169-dh370/ref_md690/ref_md690.json
+            T81/scaled_main.json
+            I1169-dh170/jets_md680/jets_md680.json
+            I1169-dh170/jets_md680/jets_md680_inputs.npz
+            I1238-mac/lu/lu_md720.json
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      # The files' sha256, so that a reference changed in the raw-data repository stops the run here rather than
+      # showing as a check that differs. The control: one pin changed must fail.
+      - name: The reference files are the pinned ones
+        run: |
+          cat > "$RUNNER_TEMP/pins.py" <<'PY'
+          import hashlib, sys
+          PINS = {
+              "I1169-dh370/ref_md690/ref_md690.json": "a0a20a04853b63d9a13bb3339ac6ad190d59e408eb40c7500a8ad4208bb84831",
+              "T81/scaled_main.json": "6cc193b3dd20f997b0e747b014e981d7e8d93f6ab9683267c0232d5734df96a1",
+              "I1169-dh170/jets_md680/jets_md680.json": "28a2ffc21765be52f15ceace0d2e38738c465e143b1b17f2ae9d66ba101093b5",
+              "I1169-dh170/jets_md680/jets_md680_inputs.npz": "a68ea5746c8de64fa598926ad29ce2f20cf4a8ed07da2fee260897ea1e381a6d",
+              "I1238-mac/lu/lu_md720.json": "36c48466af11b8e088f230d42b81aed37b1c1102c57e4531cabd6b96cf52b070",
+          }
+          if "--plant" in sys.argv:
+              PINS["T81/scaled_main.json"] = "0" * 64
+          bad = 0
+          for path, want in PINS.items():
+              got = hashlib.sha256(open("raw/" + path, "rb").read()).hexdigest()
+              print(f"{path}: {got[:16]} {'pinned' if got == want else 'DIFFERS from the pin ' + want[:16]}")
+              bad += got != want
+          sys.exit(1 if bad else 0)
+          PY
+          python "$RUNNER_TEMP/pins.py"
+          if python "$RUNNER_TEMP/pins.py" --plant > /dev/null; then echo "the planted pin did not fail"; exit 1; fi
+
+      # A uv venv with requirements.txt, as on our machines (SETUP.md). PY is its interpreter, OUT the folder uploaded at
+      # the end. psutil, outside the venv, is for the build's memory sampler.
+      - name: Make the venv
+        run: |
+          python -m pip install uv psutil
+          T=$RUNNER_TEMP
+          if [ "$RUNNER_OS" = Windows ]; then T=$(cygpath -u "$T"); PY=$T/venv/Scripts/python.exe; else PY=$T/venv/bin/python; fi
+          uv venv --python "$(python -c 'import sys; print(sys.executable)')" "$T/venv"
+          uv pip install --python "$PY" -r requirements.txt
+          mkdir -p "$T/hp_bits"
+          { echo "VIRTUAL_ENV=$T/venv"; echo "PY=$PY"; echo "OUT=$T/hp_bits"; } >> "$GITHUB_ENV"
+
+      # hp/build.sh with the low-memory recipe (AGENTS.md): a native release build of hp (build.sh sets
+      # RUSTFLAGS="-C target-cpu=native"), then multidouble's Python package at the commit hp/pyproject.toml names. The
+      # sampler records the memory in use on the runner, the swap in use and the largest process, every 2 s.
+      - name: Build hp natively
+        run: |
+          cat > "$RUNNER_TEMP/memwatch.py" <<'PY'
+          import os, sys, time
+          import psutil
+          out, stop = sys.argv[1], sys.argv[2]
+          G = 2 ** 30
+          t0 = time.time()
+          vm, sw = psutil.virtual_memory(), psutil.swap_memory()
+          start = (vm.total - vm.available, sw.used)
+          used, swap, big, name = 0, 0, 0, ""
+          while True:
+              vm, sw = psutil.virtual_memory(), psutil.swap_memory()
+              used, swap = max(used, vm.total - vm.available), max(swap, sw.used)
+              for p in psutil.process_iter(["name", "memory_info"]):
+                  mi = p.info["memory_info"]
+                  if mi is not None and mi.rss > big:
+                      big, name = mi.rss, p.info["name"]
+              with open(out, "w") as f:
+                  f.write(f"build memory: total {vm.total / G:.2f} GiB, in use {start[0] / G:.2f} at the start and {used / G:.2f} "
+                          f"at the peak, swap in use {start[1] / G:.2f} at the start and {swap / G:.2f} at the peak, largest "
+                          f"process {big / G:.2f} GiB ({name}), over {time.time() - t0:.0f} s\n")
+              if os.path.exists(stop):
+                  break
+              time.sleep(2)
+          PY
+          python "$RUNNER_TEMP/memwatch.py" "$OUT/build_memory.txt" "$RUNNER_TEMP/memwatch.stop" &
+          export PATH="$(dirname "$PY"):$PATH"
+          rc=0; t0=$SECONDS
+          bash hp/build.sh || rc=$?
+          echo "build: exit $rc, $((SECONDS - t0)) s" >> "$OUT/summary.txt"
+          touch "$RUNNER_TEMP/memwatch.stop"
+          wait
+          cat "$OUT/build_memory.txt"
+          test $rc -eq 0
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+
+      - name: Versions
+        run: |
+          {
+            "$PY" -c "import platform, sys, numpy, hpkernel, multidouble; print(sys.version.split()[0], platform.platform(), platform.processor(), 'numpy', numpy.__version__, 'hpkernel', hpkernel.isa(), 'multidouble', multidouble.isa())"
+            if [ -r /proc/cpuinfo ]; then grep -m1 'model name' /proc/cpuinfo; fi
+            if [ "$RUNNER_OS" = macOS ]; then sysctl -n machdep.cpu.brand_string; fi
+            rustc -V
+            grep -A1 -E '^name = "(multidouble|multishoot|multisolver)"' hp/Cargo.lock | grep -v -- '--' | paste - -
+            uv pip freeze --python "$PY" | grep -i multidouble
+            echo "native target features: $(rustc --print cfg -C target-cpu=native | sed -n 's/^target_feature="\(.*\)"/\1/p' | tr '\n' ' ')"
+          } > "$OUT/versions.txt"
+          cat "$OUT/versions.txt"
+
+      # ref (notes/HIGH_M.md 9.5): everything the kernel computes at M <= 128 at the D = 3.7 state, against
+      # ref_md690.json (multidouble 6.9.0's libm-free planner), 24 hashes per M
+      - name: ref against ref_md690.json
+        if: matrix.check == 'ref'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py ref --compare=../raw/I1169-dh370/ref_md690/ref_md690.json --Ms="$MS" > "$OUT/ref.log" 2>&1 || rc=$?
+          cat "$OUT/ref.log"
+          echo "ref --Ms=$MS: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/ref.log" | tr -d '\r')" >> "$OUT/summary.txt"
+          test $rc -eq 0
+
+      # ref's control: the states resampled by numpy's rfft instead of resample_z's exact path must change the hashes
+      - name: "control: ref --resample=numpy must fail"
+        if: matrix.check == 'ref'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py ref --compare=../raw/I1169-dh370/ref_md690/ref_md690.json --Ms=8,16 --resample=numpy > "$OUT/ref_numpy.log" 2>&1 || rc=$?
+          cat "$OUT/ref_numpy.log"
+          last=$(tail -n 1 "$OUT/ref_numpy.log" | tr -d '\r')
+          echo "ref --Ms=8,16 --resample=numpy (must fail): exit $rc, $((SECONDS - t0)) s, $last" >> "$OUT/summary.txt"
+          test $rc -eq 1
+          case "$last" in "FAIL: "*" outputs differ") ;; *) echo "exit $rc without a FAIL line"; exit 1 ;; esac
+
+      # scaled (notes/HIGH_M.md 9.5): the power-of-two scaled series at the D = 3.15 states, M 192 and 256, against
+      # scaled_main.json. Its control runs in the same command: Ctx::mutate 6 must change the Newton step.
+      - name: scaled against scaled_main.json, with its control
+        if: matrix.check == 'scaled'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py scaled --compare=../raw/T81/scaled_main.json > "$OUT/scaled.log" 2>&1 || rc=$?
+          cat "$OUT/scaled.log"
+          ctl=$(grep '^control' "$OUT/scaled.log" | tr -d '\r' || true)
+          echo "scaled: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/scaled.log" | tr -d '\r'); $ctl" >> "$OUT/summary.txt"
+          test $rc -eq 0
+          case "$ctl" in *"differs: fires") ;; *) echo "the control did not fire"; exit 1 ;; esac
+
+      # jets: the dd and qd jet residuals at M 32, 48 and 64 on the stored plans and inputs, against jets_md680.json
+      - name: jets against jets_md680.json
+        if: matrix.check == 'jets'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py jets --compare=../raw/I1169-dh170/jets_md680/jets_md680.json > "$OUT/jets.log" 2>&1 || rc=$?
+          cat "$OUT/jets.log"
+          echo "jets: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/jets.log" | tr -d '\r')" >> "$OUT/summary.txt"
+          test $rc -eq 0
+
+      # jets' control: model.rs JET_MUT_KAPPA must make the comparison fail
+      - name: "control: jets --mutate=kappa must fail"
+        if: matrix.check == 'jets'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py jets --compare=../raw/I1169-dh170/jets_md680/jets_md680.json --mutate=kappa > "$OUT/jets_kappa.log" 2>&1 || rc=$?
+          cat "$OUT/jets_kappa.log"
+          last=$(tail -n 1 "$OUT/jets_kappa.log" | tr -d '\r')
+          echo "jets --mutate=kappa (must fail): exit $rc, $((SECONDS - t0)) s, $last" >> "$OUT/summary.txt"
+          test $rc -eq 1
+          case "$last" in "FAIL: "*" outputs differ") ;; *) echo "exit $rc without a FAIL line"; exit 1 ;; esac
+
+      # lu: the quad-double Newton paths at M 32 and 48 and the octo-double ones at M 32, on the jets reference's plans
+      # and inputs, against lu_md720.json (multidouble 7.2.0's octo-double LU)
+      - name: lu against lu_md720.json
+        if: matrix.check == 'lu'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py lu --inputs=../raw/I1169-dh170/jets_md680/jets_md680.json --compare=../raw/I1238-mac/lu/lu_md720.json > "$OUT/lu.log" 2>&1 || rc=$?
+          cat "$OUT/lu.log"
+          echo "lu: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/lu.log" | tr -d '\r')" >> "$OUT/summary.txt"
+          test $rc -eq 0
+
+      # lu's control: model.rs QD_MUT_NOREFINE, the horizon solves without their refinement, must make it fail at M 32
+      - name: "control: lu --mutate=norefine must fail"
+        if: matrix.check == 'lu'
+        working-directory: hp
+        run: |
+          rc=0; t0=$SECONDS
+          "$PY" highm_check.py lu --inputs=../raw/I1169-dh170/jets_md680/jets_md680.json --compare=../raw/I1238-mac/lu/lu_md720.json --mutate=norefine --Ms=32 > "$OUT/lu_norefine.log" 2>&1 || rc=$?
+          cat "$OUT/lu_norefine.log"
+          last=$(tail -n 1 "$OUT/lu_norefine.log" | tr -d '\r')
+          echo "lu --mutate=norefine --Ms=32 (must fail): exit $rc, $((SECONDS - t0)) s, $last" >> "$OUT/summary.txt"
+          test $rc -eq 1
+          case "$last" in "FAIL: "*" outputs differ") ;; *) echo "exit $rc without a FAIL line"; exit 1 ;; esac
+
+      - name: Upload the outputs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: hp-bits-${{ matrix.os }}-${{ matrix.check }}
+          path: ${{ runner.temp }}/hp_bits
+          if-no-files-found: error
+
+  compare:
+    name: compare the three platforms
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Download the outputs
+        uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+          pattern: hp-bits-*
+
+      # Each job's times, exit codes and build memory
+      - name: Summary
+        run: |
+          {
+            echo "### hp bits: each job's build and checks"
+            for d in artifacts/hp-bits-*; do
+              echo; echo "**${d#artifacts/hp-bits-}**"; echo; echo '```'
+              for f in summary.txt build_memory.txt versions.txt; do
+                if [ -f "$d/$f" ]; then tr -d '\r' < "$d/$f"; fi
+              done
+              echo '```'
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # The hashes that ref, jets and lu print (the first 16 hex digits of each output's sha256), platform against
+      # platform. A check's own hashes must be the same on the three platforms; its controls' are listed for the record
+      # (ref's numpy resample differs between platforms by design). scaled prints no hashes.
+      - name: The three platforms print the same hashes
+        run: |
+          cat > "$RUNNER_TEMP/compare.py" <<'PY'
+          import json, os, re, sys
+          root = sys.argv[1]
+          plant = sys.argv[2] if len(sys.argv) > 2 else ""
+          OSES = ("ubuntu-latest", "windows-latest", "macos-latest")
+          LOGS = {"ref": ("ref.log", "ref_numpy.log"), "jets": ("jets.log", "jets_kappa.log"), "lu": ("lu.log", "lu_norefine.log")}
+          STRICT = ("ref.log", "jets.log", "lu.log")
+          LINE = re.compile(r"^\s*M =\s*(\d+) (\S+)\s+([0-9a-f]{16})\b")
+          bad = 0
+          print("| check | log | outputs | " + " | ".join(OSES) + " | verdict |")
+          print("|---|---|---|" + "---|" * len(OSES) + "---|")
+          for check in json.loads(os.environ["PLANNED"]):
+              for log in LOGS.get(check, ()):
+                  got = {}
+                  for o in OSES:
+                      p = os.path.join(root, f"hp-bits-{o}-{check}", log)
+                      if os.path.exists(p):
+                          with open(p, encoding="utf-8", errors="replace") as f:
+                              got[o] = {(int(m[1]), m[2]): m[3] for m in map(LINE.match, f) if m}
+                  if log == plant and got:
+                      h = got[next(iter(got))]
+                      k = min(h)
+                      h[k] = ("1" if h[k][0] == "0" else "0") + h[k][1:]
+                      print(f"PLANTED: {log} M = {k[0]} {k[1]}")
+                  keys = sorted(set().union(*got.values()))
+                  differ = [k for k in keys if len({got[o].get(k) for o in got}) > 1]
+                  missing = [o for o in OSES if o not in got]
+                  strict = log in STRICT
+                  verdict = f"{len(differ)} differ" if differ else f"the same on {len(got)} of {len(OSES)} platforms"
+                  verdict += f", missing on {', '.join(missing)}" if missing else ""
+                  verdict += "" if strict else " (a control: for the record)"
+                  bad += strict and bool(differ or missing)
+                  print(f"| {check} | {log} | {len(keys)} | " + " | ".join(str(len(got[o])) if o in got else "missing" for o in OSES)
+                        + f" | {verdict} |")
+                  for k in differ if strict else []:
+                      print(f"DIFFERS: {log} M = {k[0]} {k[1]}: " + ", ".join(f"{o} {got.get(o, {}).get(k)}" for o in OSES))
+          sys.exit(1 if bad else 0)
+          PY
+          rc=0
+          python3 "$RUNNER_TEMP/compare.py" artifacts > "$RUNNER_TEMP/compare.md" || rc=$?
+          cat "$RUNNER_TEMP/compare.md"
+          { echo "### hp bits: the platforms' hashes"; echo; cat "$RUNNER_TEMP/compare.md"; } >> "$GITHUB_STEP_SUMMARY"
+          test $rc -eq 0
+        env:
+          PLANNED: ${{ needs.plan.outputs.checks }}
+
+      # The comparison must be able to fail: one hash of the first platform's log changed must exit 1 and be named
+      - name: A planted difference is reported
+        run: |
+          log=$(python3 -c 'import json, os; c = json.loads(os.environ["PLANNED"]); print(next((f"{k}.log" for k in ("ref", "jets", "lu") if k in c), ""))')
+          if [ -z "$log" ]; then echo "no check with hashes ran"; exit 0; fi
+          rc=0
+          python3 "$RUNNER_TEMP/compare.py" artifacts "$log" > "$RUNNER_TEMP/planted.md" || rc=$?
+          cat "$RUNNER_TEMP/planted.md"
+          key=$(sed -n 's/^PLANTED: //p' "$RUNNER_TEMP/planted.md")
+          test $rc -eq 1 -a -n "$key"
+          grep -qF "DIFFERS: $key:" "$RUNNER_TEMP/planted.md"
+        env:
+          PLANNED: ${{ needs.plan.outputs.checks }}
