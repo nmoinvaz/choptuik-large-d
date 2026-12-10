@@ -2,7 +2,8 @@
 """#1153 pilot step P1 (notes/LOW_D_CONTINUE.md section 4): Newton in the tilted chart on the valley's segment.
 
     python3 pilot.py STATE.npz OUT_DIR [--threads 10] [--mutate=nochart] [--it_max 8] [--tol 1e-28] [--accept 1e-20]
-                     [--floor_ratio 0.1] [--floor_cut 10] [--stall 3] [--stall_factor 0.5] [--stop_lam 0.125] [--A 1.45e-3]
+                     [--floor_ratio 0.1] [--floor_cut 10] [--floor_dz 1e-12] [--stall 3] [--stall_factor 0.5]
+                     [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
                      [--D D --Delta0 X [--prev STATE2.npz [--prev2 STATE3.npz]]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
@@ -23,7 +24,8 @@ A fresh run whose start has |F| not below --start_max ends before any Newton cal
 
 Stops, in this order after each accepted step: |F| below --accept and the step cut it by less than 1/--floor_ratio
 (the residual floor); a call that cut |F| by less than --floor_cut (default 10, 0 turns it off) while |F| is not below --accept
-(reason floor_cut: not converged; the log gives the bound reached, and a resumed run applies it to the last recorded call;
+and its step's max|dz| is at most --floor_dz (default 1e-12, 0 turns the guard off; a larger step is still in
+Newton's quadratic regime) (reason floor_cut: not converged; the log gives the bound reached, and a resumed run applies it to the last recorded call;
 floor_cut_check.py); the jump's rule when --min_cut or --gate_calls is set (reason cut: a call cut |F| by less than --min_cut;
 reason gate: |F| not below --gate_F after --gate_calls calls; gate_check.py); --stall accepted steps that did not bring |F| below
 --stall_factor of its value before them;
@@ -153,10 +155,13 @@ def floor_cut(F_prev, F_now, cut):
     return bool(cut and not F_prev >= cut * F_now)
 
 
-def floor_stop(Fs, accept, cut):
-    """the stop after a step: |F| is not below accept (the floor rule above covers that) and the last call cut it by less than
-    `cut`"""
-    return len(Fs) >= 2 and not Fs[-1] < accept and floor_cut(Fs[-2], Fs[-1], cut)
+def floor_stop(Fs, accept, cut, dz=None, floor_dz=None):
+    """the stop after a step: |F| is not below accept (the floor rule above covers that), the last call cut it by less than
+    `cut`, and that step's max|dz| is at most floor_dz. A larger step is still in Newton's quadratic regime, where |F| falls
+    to about c|F|^2, a cut under 10 while c|F| > 0.1. dz or floor_dz None: no guard; a non-finite |F| fires"""
+    if not (len(Fs) >= 2 and not Fs[-1] < accept and floor_cut(Fs[-2], Fs[-1], cut)):
+        return False
+    return floor_dz is None or dz is None or not np.isfinite(Fs[-1]) or not dz > floor_dz
 
 
 def gated(Fs, calls, F_gate, min_cut):
@@ -402,7 +407,7 @@ def solve(a):
     elif res is None and a.start_max and not Fs[0] < a.start_max:
         reason = "start"
         log(f"the start's |F| {Fs[0]:.2e} is not below {a.start_max:g}: no Newton call")
-    elif res is not None and floor_stop(Fs, a.accept, a.floor_cut):
+    elif res is not None and floor_stop(Fs, a.accept, a.floor_cut, rows[-1].get("dz"), a.floor_dz or None):
         reason = "floor_cut"
         log_floor_cut()
     lams = []
@@ -441,11 +446,15 @@ def solve(a):
         if reason:
             break
         lams.append(rec["lam"])
+        if not Fs[-1] < a.accept and floor_cut(Fs[-2], Fs[-1], a.floor_cut) and not floor_stop(
+                Fs, a.accept, a.floor_cut, rows[-1].get("dz"), a.floor_dz or None):
+            log(f"|F| {Fs[-2]:.2e} -> {Fs[-1]:.2e}: a cut of {cut_factor(Fs[-2], Fs[-1]):.3g} with max|dz| "
+                f"{rows[-1]['dz']:.2e} above {a.floor_dz:g} is not a floor (Newton's quadratic regime); the run goes on")
         if at_floor(Fs[-2], Fs[-1], a.accept, a.floor_ratio):
             reason = "floor"
             log(f"|F| {Fs[-2]:.1e} -> {Fs[-1]:.1e}: below {a.accept:g} and cut by less than {1 / a.floor_ratio:g}: the "
                 "residual floor")
-        elif floor_stop(Fs, a.accept, a.floor_cut):
+        elif floor_stop(Fs, a.accept, a.floor_cut, rows[-1].get("dz"), a.floor_dz or None):
             reason = "floor_cut"
             log_floor_cut()
         elif not Fs[-1] < a.tol and (why := gated(Fs, a.gate_calls, a.gate_F, a.min_cut)):
@@ -595,6 +604,8 @@ def main():
     ap.add_argument("--tol", type=float, default=1e-28)
     ap.add_argument("--accept", type=float, default=1e-20)
     ap.add_argument("--floor_ratio", type=float, default=0.1)
+    ap.add_argument("--floor_dz", type=float, default=1e-12, help="the floor rule fires only on a step with max|dz| at "
+                    "most this (0: no guard)")
     ap.add_argument("--floor_cut", type=float, default=10, help="stop when a call cuts |F| by less than this factor, not "
                     "converged (reason floor_cut; 0: off)")
     ap.add_argument("--stall", type=int, default=3)
