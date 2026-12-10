@@ -7,7 +7,8 @@ Input: data/lowD_dd.jsonl, data/lowD_dd_local*.jsonl, data/lowD_highM/*points*.j
 hp/lowD_dd.py and the larger-M runs), the *points*.jsonl of the task folders RAW_TASKS in the raw-data repository
 (the continuation below D = 3.05, which writes its records there; AGENTS.md) and the record files RAW_FILES, the lifts of
 the folders LIFT_TASKS (#1231:
-out/lift_D*_points.jsonl, pass 2 only, lift_records), the relayout.py states m64_D*.npz of the
+out/lift_D*_points.jsonl, pass 2 only, lift_records), the tilted-chart solves of the folders TILT_TASKS (out/pilot_D*_M*.json
+with their series tails, tilted_records), the relayout.py states m64_D*.npz of the
 folders RELAYOUT_TASKS (an M 48 state re-solved at M 64: Delta from the last entries of zh and zl, D, M and |F| from its
 meta), and data/lowD_gamma*.jsonl for gamma.
 One row per (D, M); where several runs have the same (D, M), the one with the smaller |F| is kept, unless a series tail
@@ -54,6 +55,7 @@ read only when tau_reject accepts it; otherwise the export stops.
 
     cd hp && python3 export_lowD.py [--raw ROOT]
     cd hp && python3 export_lowD.py [--raw ROOT] --verify [--mutate=tau_gamma|signchanges]
+    cd hp && python3 export_lowD.py --verify_tilted [--mutate=tilt]
 
 --verify rebuilds the tau table from the raw records and compares it cell by cell with the file (exit 1 on a
 difference); --mutate=tau_gamma shifts the best row's gamma by 1e-9 before the comparison and --mutate=signchanges
@@ -71,6 +73,8 @@ import json
 import os
 import sys
 from collections import defaultdict
+from decimal import Decimal
+from fractions import Fraction
 
 from raw_sources import paths as raw_paths
 
@@ -88,6 +92,7 @@ RAW_TASKS = tuple(raw_paths("export_lowD", "raw_tasks"))
 RAW_FILES = tuple((p.rpartition("/")[0], p.rpartition("/")[2]) for p in raw_paths("export_lowD", "raw_files"))
 RELAYOUT_TASKS = tuple(raw_paths("export_lowD", "relayout"))
 LIFT_TASKS = tuple(raw_paths("export_lowD", "lifts"))
+TILT_TASKS = tuple(raw_paths("export_lowD", "tilted"))
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
 # clean neighbours have 1e-50; an M 96 solve from them does not converge); the local machine's report in comms.txt,
 # 2026-10-23 05:51 PDT. Keyed by (D, M, source file): another run's solve at the same D and M can be clean (the cloud
@@ -201,6 +206,34 @@ def lift_records(raw_root=RAW_ROOT, rule=True):
     return out
 
 
+def tilted_records(raw_root=RAW_ROOT):
+    """the converged solves of hp/i1153/pilot.py on the tilted chart in every TILT_TASKS folder (out/pilot_D*_M*.json), each
+    with its series tails from out/tails_D<D>_M<M>.json (lowD_dd.tails on the state's own chart): values at an M that the
+    plain chart's Newton does not reach (D 3.04315 and 3.04335 at M 512, where its Jacobian is near-singular). build() takes
+    their change from the lower M against the plain chart's value there, so it includes the difference of the two charts.
+    A missing folder, a result without its tails, or tails of another (D, M) stops the export"""
+    out = []
+    for task in TILT_TASKS:
+        folder = os.path.join(raw_root, task, "out")
+        if not os.path.isdir(folder):
+            sys.exit(f"export_lowD: {folder} is missing")
+        for f in sorted(glob.glob(os.path.join(folder, "pilot_D*_M*.json"))):
+            r = json.load(open(f))
+            if not r.get("converged"):
+                continue
+            name = f"tails_D{r['D']:.6f}_M{r['M']}.json"
+            if not os.path.isfile(os.path.join(folder, name)):
+                sys.exit(f"export_lowD: {task}/out/{name} is missing: a tilted value needs its series tails")
+            t = json.load(open(os.path.join(folder, name)))
+            if (round(t["D"], 6), int(t["M"])) != (round(r["D"], 6), int(r["M"])):
+                sys.exit(f"export_lowD: {task}/out/{name} holds D {t['D']} M {t['M']}, not its solve's")
+            hi = r["Delta"]
+            lo = float(Fraction(Decimal(r["Delta_str"])) - Fraction(hi))
+            out.append(dict(D=r["D"], M=r["M"], Delta=hi, Delta_lo=lo, F=r["F"], tail_c=t["tail_c"], tail_h=t["tail_h"],
+                            converged=True, seconds=r.get("wall_s"), _src=f"{task}/out/{os.path.basename(f)}"))
+    return out
+
+
 FLOOR_F = 1e-20          # lowD_dd.py --accept, the floor rule's acceptance level (#945)
 FLOOR_DDELTA = 1e-15     # Delta's own Newton correction allowed for a record accepted at the floor
 
@@ -219,7 +252,7 @@ def build(raw_root=RAW_ROOT, tail_rule=True, lift_rule=True):
     (the control of verify_lifts)"""
     best, polluted = {}, {}
     for r in list(records("lowD_dd*.jsonl")) + list(records("lowD_highM/*points*.jsonl")) + raw_records(raw_root) \
-            + relayout_records(raw_root) + lift_records(raw_root, lift_rule):
+            + relayout_records(raw_root) + lift_records(raw_root, lift_rule) + tilted_records(raw_root):
         if r.get("converged") is False or r.get("Delta") is None or r.get("D", 99) >= 8.25:
             continue
         if r.get("F") is not None and r["F"] > 1e-25 and not floor_ok(r):
@@ -417,6 +450,38 @@ def tau_rows(raw_root=RAW_ROOT, mutate=""):
     return rows
 
 
+def verify_tilted(mutate=""):
+    """(problems, cases): tilted_records on a planted folder in a temporary directory. A converged solve with its tails
+    loads as one record whose Delta_lo is the decimal's remainder; one without its tails stops the export. mutate == "tilt"
+    plants the tails file for the second solve too, so that the refusal does not happen"""
+    import tempfile
+    global TILT_TASKS
+    keep, bad = TILT_TASKS, 0
+    with tempfile.TemporaryDirectory() as tmp:
+        out = os.path.join(tmp, "I0-t", "out")
+        os.makedirs(out)
+        for D, tails in ((3.0, True), (3.5, mutate == "tilt")):
+            json.dump(dict(D=D, M=8, converged=True, Delta=2.0, Delta_str="2.0000000000000000001", F=1e-28, wall_s=1.0),
+                      open(os.path.join(out, f"pilot_D{D:.6f}_M8.json"), "w"))
+            if tails:
+                json.dump(dict(D=D, M=8, tail_c=1e-40, tail_h=1e-41), open(os.path.join(out, f"tails_D{D:.6f}_M8.json"), "w"))
+        TILT_TASKS = ("I0-t",)
+        try:
+            tilted_records(tmp)
+            print("FAIL a tilted solve without its tails was taken")
+            bad += 1
+        except SystemExit as e:
+            print(f"ok   a tilted solve without its tails stops the export ({e})")
+        os.remove(os.path.join(out, "pilot_D3.500000_M8.json"))
+        rs = tilted_records(tmp)
+        good = len(rs) == 1 and rs[0]["tail_h"] == 1e-41 and abs(rs[0]["Delta_lo"] - 1e-19) < 1e-34
+        print(f"{'ok  ' if good else 'FAIL'} a solve with its tails loads: {len(rs)} record, Delta_lo "
+              f"{rs[0]['Delta_lo'] if rs else None}")
+        bad += not good
+        TILT_TASKS = keep
+    return bad, 2
+
+
 def verify_tau(raw_root=RAW_ROOT, mutate=""):
     """gamma_tau_lowD.csv against the rows rebuilt from the raw records, cell by cell as the writer formats them.
     Returns (cells that differ, cells) and prints a DIFFERS line for each. mutate="tau_gamma" shifts the best row's
@@ -448,6 +513,10 @@ def main():
     if "--verify_lifts" in args or mutate == "lift":
         bad, n = verify_lifts(raw_root, mutate)
         print(f"verify: {n - bad} of {n} clean lift rows are a converged pass 2 record")
+        sys.exit(1 if bad else 0)
+    if "--verify_tilted" in args or mutate == "tilt":
+        bad, n = verify_tilted(mutate)
+        print(f"verify: {n - bad} of {n} planted tilted cases as required")
         sys.exit(1 if bad else 0)
     if "--verify" in args or mutate:
         bad, n = verify_tau(raw_root, mutate)

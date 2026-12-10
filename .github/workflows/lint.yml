@@ -104,6 +104,8 @@ jobs:
           for m in exists discover holds; do
             if python raw_sources.py selftest --mutate=$m; then echo "control $m did not fail"; exit 1; fi
           done
+          python export_lowD.py --verify_tilted
+          if python export_lowD.py --mutate=tilt; then echo "control tilt did not fail"; exit 1; fi
 
       # Every err_kind of delta_all.csv has a class that rests on a cited file:line of its exporter (#1178), so an edit
       # that moves a cited line fails here, not at the next update_delta.py. It needs only the standard library.

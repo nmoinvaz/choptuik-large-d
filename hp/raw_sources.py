@@ -48,12 +48,13 @@ RAW = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 PINNED_SH = os.path.join(HERE, "pinned_raw.sh")
 PINNED_READERS = ("export_lowD", "pinned_raw")     # the readers update_delta.py runs on the pinned tree
 COLS = ["path", "reader", "role", "overlay", "issue", "note"]
-ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts"),
+ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"),
          "export_tilted_lowD": ("pilot", "re-noded", "half-node"),
          "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau")}
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
-         "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json"}
+         "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",
+         "tilted": "out/pilot_D*_M*.json"}
 # the folders a reader would take, found from the files in them: (reader, roles, the folder's prefix, the file pattern under it)
 # the readers that expand a path with * (export_lowD reads each path as written)
 PATTERN_READERS = ("export_tilted_lowD", "pinned_raw")
