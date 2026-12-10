@@ -1389,7 +1389,7 @@ def junk_subspace_q(s, w, delta_max=1e-2, iters=8, engine="auto"):
 
 
 def newton_qd(s, z, tol=1e-50, it_max=12, max_halvings=8, verbose=True, mutate=0, w=0, junk=False, delta_max=1e-2,
-              tol_dz=1e-45, ls="dz", V=None):
+              tol_dz=1e-45, ls="dz", V=None, engine="auto"):
     """Newton in quad-double (Solver.newton_q: the exact Jacobian in quad-double, its quad-double LU) from the
     four-part state z. A trial z + lam dz (lam = 1, 1/2, ..., 2^-max_halvings) is accepted when the Newton correction
     there, with its own Jacobian, is smaller than dz (max norms), or when its max |F| <= tol. At large D a full step
@@ -1414,7 +1414,28 @@ def newton_qd(s, z, tol=1e-50, it_max=12, max_halvings=8, verbose=True, mutate=0
     "F": backtracking on the residual's 2-norm as the double-double solver's newton_solve does, |F(z + lam dz)|_2 <=
     (1 - 1e-4 lam) |F(z)|_2, which creeps where the quadratic model fails (the pinned system near D 73, 12.3) but
     costs only a residual per trial; the Jacobian at the accepted point is then computed once.
+    engine: "auto" runs the steps on multisolver's ladder (Solver.newton_ladder, _newton_qd_ladder below) where the
+    build has it and s is a bare Solver (not a wrapper such as PinnedQ or ElimQ), and this loop otherwise; "py" this
+    loop; "rust" newton_ladder or an error. With ls "dz" and no directions removed it takes the same steps to the same
+    bits as this loop (hp/newton_qd_check.py); the phases with directions removed and ls "F" agree to the solve's
+    tolerance (multisolver removes them in quad-double, this loop in f64, and multisolver's Armijo rule measures the
+    2-norm its own way).
     Returns (z, hist, converged); hist has one record per step (F, |dz|, lam, pivots, times, mode)."""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine != "py":
+        # a wrapper forwards newton_ladder to the solver it wraps, whose ladder solves the wrapped equations
+        bare = isinstance(s, Solver)
+        if bare and _ladder_own(s):
+            return _newton_qd_ladder(s, z, tol, it_max, max_halvings, verbose, mutate, w, junk, delta_max, tol_dz, ls, V)
+        if engine == "rust" and not bare:
+            raise ValueError(f"engine 'rust' runs on a bare Solver only, not a {type(s).__name__}")
+        if engine == "rust":
+            raise RuntimeError("this hpkernel has no Solver.newton_ladder with the own rule; rebuild hp with hp/build.sh")
+        if bare and "newton_ladder" not in _NOTICED:
+            _NOTICED.add("newton_ladder")
+            print("  note: this hpkernel has no Solver.newton_ladder with the own rule; newton_qd runs its Python loop",
+                  flush=True)
     st = s.newton_q(*z, mutate=mutate)
     hist = []
     L = len(z[0])
@@ -1502,6 +1523,72 @@ def newton_qd(s, z, tol=1e-50, it_max=12, max_halvings=8, verbose=True, mutate=0
             print(f"  qn {it} [{mode}]: |F| {nf:.2e} -> {rec['F_new']:.2e}, |dz| {nd:.1e} -> {rec['dz_new']:.1e}, "
                   f"lam {lam:g}, dDelta {rec['dDelta']:+.2e}, piv {st[6]:.1e}..{st[7]:.1e}, {rec['seconds']} s", flush=True)
     return z, hist, False
+
+
+def _ladder_own(s):
+    """whether s's build has Solver.newton_ladder with the trial's own correction rule and a basis to remove"""
+    return "basis_stages" in (getattr(getattr(type(s), "newton_ladder", None), "__text_signature__", None) or "")
+
+
+def _newton_qd_ladder(s, z, tol, it_max, max_halvings, verbose, mutate, w, junk, delta_max, tol_dz, ls, V):
+    """newton_qd's steps on multisolver's ladder (Solver.newton_ladder), one quad-double stage per phase: damping
+    "own" (ls "dz": the trial's own correction rule) or "armijo" (ls "F", its rule 1e-4 lam on the residual's 2-norm).
+    'sel' (V given, or junk with w > 0): one stage with V or junk_subspace_q's directions removed, ending converged
+    at a correction below tol_dz. 'all' (w > 0): a stage with weak_subspace_q's directions removed, ended by a step
+    that leaves max |F| above 0.3 times its value before it or by a refused step, then 'full'. Each phase has it_max
+    steps, where the Python loop counts one it_max over both. The records are the Python loop's, without pivots and
+    times; dDelta is the step's change of Delta over lam, and the last record of a stage that refuses every trial has
+    lam 0."""
+    z = [np.ascontiguousarray(np.asarray(p, dtype=float)) for p in z]
+    qd = (4, 4, "qd", it_max, False)
+    kw = dict(tol_dz=0.0, max_halvings=max_halvings, damping="own" if ls == "dz" else "armijo", mutate=mutate)
+    if V is not None or (w and junk):
+        if V is None:
+            s.newton_q(*z, mutate=mutate)
+            V, sk, sd = junk_subspace_q(s, w, delta_max)
+            if verbose:
+                print(f"  qn: {V.shape[1]} junk directions frozen, {len(sd)} weak ones with Delta content solved",
+                      flush=True)
+        modes, stages = ["sel"], [qd]
+        kw.update(basis=np.ascontiguousarray(V), basis_stages=[0], tol_dz=tol_dz)
+    elif w:
+        s.newton_q(*z, mutate=mutate)
+        modes, stages = ["all", "full"], [qd, qd]
+        kw.update(basis=np.ascontiguousarray(weak_subspace_q(s, w)), basis_stages=[0], stall=[(0, 0.3)])
+    else:
+        modes, stages = ["full"], [qd]
+    t0 = time.time()
+    zs, conv, _, recs, steps = s.newton_ladder(z, stages, tol, **kw)
+    hist, ph, pl = [], float(z[0][-1]), float(z[1][-1])   # Delta's two leading parts before the step
+    for k, r in enumerate(recs):
+        for (_, j, F, Fn, lam, dz, fresh, dh, dl) in (x for x in steps if x[0] == k):
+            dbar = r[5]
+            rec = dict(it=len(hist), F=F, dz=dz, dDelta=((dh - ph) + (dl - pl)) / lam, mode=modes[k], lam=lam,
+                       F_new=Fn, dz_new=dbar[j] if j < len(dbar) else float("nan"), engine="rust")
+            ph, pl = dh, dl
+            hist.append(rec)
+            if verbose:
+                print(f"  qn {rec['it']} [{rec['mode']}]: |F| {F:.2e} -> {Fn:.2e}, |dz| {dz:.1e} -> "
+                      f"{rec['dz_new']:.1e}, lam {lam:g}, dDelta {rec['dDelta']:+.2e} (multisolver)", flush=True)
+        stop, F_end, last = r[1][0], r[2][-1], k == len(recs) - 1
+        if stop == "observer" and not last and verbose:
+            print(f"  qn: phase '{modes[k]}' stalled at |F| {F_end:.1e}; phase '{modes[k + 1]}'", flush=True)
+        if stop in ("refused", "not_finite", "no_decrease"):
+            hist.append(dict(it=len(hist), F=F_end, dz=float("nan"), mode=modes[k], lam=0.0, stop=stop, engine="rust"))
+            if verbose:
+                print(f"  qn: |F| {F_end:.2e}: no trial step accepted in phase '{modes[k]}' ({stop})"
+                      f"{'; phase ' + repr(modes[k + 1]) if not last else ', stopping'}", flush=True)
+    if conv:
+        stop, F_end = recs[-1][1][0], recs[-1][2][-1]
+        dz = hist[-1]["dz_new"] if hist else float("nan")
+        rec = dict(it=len(hist), F=F_end, dz=dz, mode=modes[len(recs) - 1], engine="rust")
+        if stop == "tol_dz":
+            rec["junk_floor"] = True
+        hist.append(rec)
+        if verbose:
+            print(f"  qn {rec['it']}: |F| {F_end:.2e} converged ({stop}), Delta {zs[0][-1]:.17f} {zs[1][-1]:+.4e}, "
+                  f"{round(time.time() - t0, 1)} s", flush=True)
+    return tuple(zs), hist, conv
 
 
 def tangent_q(s, s_of_D, D, z, h=1e-10, engine="auto"):

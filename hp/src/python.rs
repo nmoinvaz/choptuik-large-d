@@ -13,7 +13,7 @@ use multisolver::anm::{series_given, series_with};
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::circle::{circle as wind_circle, CircleOpts};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
-use multisolver::ladder::{newton_ladder, Prec, Solve as LSolve, Stage};
+use multisolver::ladder::{newton_ladder_with, LadderHooks, LadderStep, Prec, Solve as LSolve, Stage};
 use multisolver::newton::{newton_with_source, Damping, Factored, FactorsIn, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
 use multisolver::predict::{self, tangent_with};
 use multisolver::subspace::{weak_subspace as sub_weak, Deflated, Factors};
@@ -1346,6 +1346,9 @@ type StageT = (usize, usize, &'static str, usize, bool);
 /// a stage's record: the stage, (stop, cut, dz, the row of a residual that is not finite), and max |F| before each step
 /// and at the end, lam, theta and dz_bar per step
 type StageRec = (StageT, (&'static str, f64, f64, Option<usize>), Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>);
+/// a step a ladder took, as its observer saw it: (stage, step, max |F| before, max |F| after, lam, max |dz|, fresh,
+/// Delta's leading two parts after)
+type LadderRec = (usize, usize, f64, f64, f64, f64, bool, f64, f64);
 
 #[pyclass]
 struct Solver {
@@ -2814,9 +2817,18 @@ impl Solver {
     /// max_iter, chord), (stop, cut, dz, row), fnorm, lam, theta, dz_bar): stop one of "tol", "tol_dz", "floor" (with
     /// the cut and max |dz| of its step), "refused", "not_finite" (with the row), "no_decrease" and "max_iter"; fnorm
     /// max |F| before each step and at the end; lam each step's; theta and dz_bar the correction rule's contraction
-    /// and simplified correction per step (empty with the other rules).
+    /// and simplified correction per step (empty with the other rules; with "own", dz_bar holds each accepted trial's
+    /// own correction). damping "own" is the trial's own correction rule: a trial is accepted when the Newton correction
+    /// there, with factors formed there, is smaller than dz in the max norm, or when its max |F| <= tol; tol_dz then
+    /// ends a stage converged at an iterate whose correction is at most tol_dz. basis, an (L, w) array, removes its
+    /// directions from every correction of the stages listed in basis_stages, which must solve in quad-double from
+    /// quad-double Jacobians (subspace::Deflated over the factors of jacobian_q). stall, (stage, ratio) pairs, ends that
+    /// stage after a step that leaves max |F| above ratio times its value before the step; the next stage goes on from
+    /// there. Also returns one record per step taken, (stage, step, max |F| before, after, lam, max |dz|, fresh, Delta's
+    /// leading two parts after).
     #[pyo3(signature = (z, stages, tol, tol_dz=0.0, floor_cut=0.0, floor_dz=1e-12, max_halvings=10, damping="correction",
-                        armijo=1e-4, lambda0=1.0, mutate=0, tangents=None))]
+                        armijo=1e-4, lambda0=1.0, mutate=0, tangents=None, basis=None, basis_stages=vec![],
+                        stall=vec![]))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn newton_ladder<'py>(
         &mut self,
@@ -2833,7 +2845,10 @@ impl Solver {
         lambda0: f64,
         mutate: u8,
         tangents: Option<usize>,
-    ) -> PyResult<(Vec<A1<'py>>, bool, usize, Vec<StageRec>)> {
+        basis: Option<PyReadonlyArray2<'py, f64>>,
+        basis_stages: Vec<usize>,
+        stall: Vec<(usize, f64)>,
+    ) -> PyResult<(Vec<A1<'py>>, bool, usize, Vec<StageRec>, Vec<LadderRec>)> {
         self.dense_ok("newton_ladder")?;
         let n = self.api.len();
         if !matches!(z.len(), 2 | 4 | 8) {
@@ -2864,18 +2879,47 @@ impl Solver {
             "correction" => Damping::Correction,
             "armijo" => Damping::Armijo,
             "residual" => Damping::Residual,
-            _ => return Err(PyValueError::new_err(format!("newton_ladder: damping is correction, armijo or residual, not {damping:?}"))),
+            "own" => Damping::Own,
+            _ => return Err(PyValueError::new_err(format!("newton_ladder: damping is correction, armijo, residual or own, not {damping:?}"))),
         };
+        // the basis's columns, each of length L
+        let cols: Option<Vec<Vec<f64>>> = match &basis {
+            Some(b) => {
+                let a = b.as_array();
+                if a.nrows() != n {
+                    return Err(PyValueError::new_err(format!("newton_ladder: basis must have {n} rows, not {}", a.nrows())));
+                }
+                Some((0..a.ncols()).map(|j| a.column(j).to_vec()).collect())
+            }
+            None => None,
+        };
+        for &k in &basis_stages {
+            if cols.is_none() || st.get(k).is_none_or(|s| s.res != Prec::Quad || s.jac != Prec::Quad || s.solve != LSolve::Quad) {
+                return Err(PyValueError::new_err(format!("newton_ladder: basis stage {k} needs a basis and a stage of 4, 4, qd")));
+            }
+        }
         // max_iter is each stage's own
         let opts = NewtonOpts { tol, tol_dz, floor_cut, floor_dz, max_iter: 0, max_halvings, lambda0, armijo, damping, par: true, ..Default::default() };
         let tangents = tangents.unwrap_or(self.octo_tangents);
         let (api, pool) = (&mut self.api, &self.pool);
+        let mut steps: Vec<LadderRec> = Vec::new();
         let rep = py
             .detach(|| {
                 pool.install(|| {
                     let cell = RefCell::new(api.as_mut());
                     let pr = ApiLadder { api: &cell, mutate, tangents };
-                    newton_ladder(&pr, &mut zs, &st, &opts)
+                    // the basis stages' factors: the quad-double LU of jacobian_q with the basis removed from its solves
+                    let mut fac = |s: usize, z: &[&[f64]]| -> Result<Option<(Deflated<FactorsIn<Quad>>, bool)>, String> {
+                        let Some(b) = cols.as_ref().filter(|_| basis_stages.contains(&s)) else { return Ok(None) };
+                        let (c, ld) = Problem::<Quad>::jacobian(&pr, z, true)?;
+                        Ok(Some((Deflated { inner: FactorsIn::<Quad>::factor(n, ld, c, true)?, basis: b.clone() }, true)))
+                    };
+                    let mut obs = |e: &LadderStep| {
+                        steps.push((e.stage, e.it, e.fnorm, e.fnorm_new, e.lam, e.dz, e.fresh, e.z[0][n - 1], e.z.get(1).map_or(0.0, |l| l[n - 1])));
+                        !stall.iter().any(|&(k, r)| k == e.stage && e.fnorm_new > r * e.fnorm)
+                    };
+                    let hooks = LadderHooks { factors: Some(&mut fac), observe: Some(&mut obs) };
+                    newton_ladder_with(&pr, &mut zs, &st, &opts, hooks)
                 })
             })
             .map_err(PyValueError::new_err)?;
@@ -2888,7 +2932,7 @@ impl Solver {
                 (b, (stop, cut, dz, r.non_finite_row), r.fnorm, r.scale, r.theta, r.dz_bar)
             })
             .collect();
-        Ok((zs.into_iter().map(|p| arr(py, p)).collect(), rep.converged, rep.jacobians, recs))
+        Ok((zs.into_iter().map(|p| arr(py, p)).collect(), rep.converged, rep.jacobians, recs, steps))
     }
 
     /// Newton step: residual F, exact Jacobian J, its LU (kept for chord steps), dz = -J^-1 F.
