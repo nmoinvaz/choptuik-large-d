@@ -343,7 +343,7 @@ def jx_residual(s, ch, cl, eta, xh, xl):
 KFLOOR, KMAX, KCUT = 1e-24, 5, 10.0
 
 
-def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False):
+def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False, kpost=0.0):
     """Contraction of the f64 staircase factor refined against the double-double residual, no dense matrix (t5's
     ruling of 2026-12-10 21:00 UTC). At the lift (Im D = ETA): factor once, x0 = solve(b), then x += solve(b - J x)
     with J x from the order-1 jet. Pass: every refinement cuts |r|/|b| by at least KCUT until |r|/|b| <= KFLOOR, which
@@ -368,33 +368,53 @@ def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False):
         print(f"  K planted: |r_jet - r_dense|/|b| {d_ok:.2e}; control (x[{len(xp) // 3}] x (1 + 1e-9)) moves r by {d_bad:.2e}", flush=True)
         if not (d_ok <= 1e-26 and d_bad > 1e-14):
             return cc.check("K", False, f"the jet residual disagrees with the dense one ({d_ok:.2e}) or the control is blind ({d_bad:.2e})")
-    rn = []
-    for k in range(KMAX + 3):
-        rh, rl = jx_residual(s, ch, cl, ETA, x[0], x[1])
-        rn.append(float(dd_norm(rh, rl)) / nb)
-        if rn[-1] <= KFLOOR:
-            break
-        dx = s.lu_solve(rh, rl)
-        x = dd_add(x[0], x[1], dx[0], dx[1])
-    cuts = [a / b if b > 0 else float("inf") for a, b in zip(rn, rn[1:])]
-    reached = rn[-1] <= KFLOOR
-    nref = len(rn) - 1
-    contraction = float(np.exp(np.mean(np.log([max(b / a, 1e-300) for a, b in zip(rn, rn[1:])])))) if len(rn) > 1 else float("nan")
-    print(f"  K {kmut}: |r|/|b| after 0..{nref} refinements {['%.2e' % v for v in rn]}; cut per refinement {['%.1e' % (1 / c) for c in cuts]}x; "
-          f"contraction (geometric mean) {contraction:.2e}; floor {KFLOOR:.0e} reached: {reached} in {nref}; factor {t['factor']:.2f} s, columns {t['cols']:.1f} s, {t['bytes'] / 2**30:.3f} GiB", flush=True)
-    rule = reached and nref <= KMAX and all(c >= KCUT for c in cuts)
+    x0 = x
+
+    def refine(gain):
+        x, rn = x0, []
+        for k in range(KMAX + 3):
+            rh, rl = jx_residual(s, ch, cl, ETA, x[0], x[1])
+            rn.append(float(dd_norm(rh, rl)) / nb)
+            if rn[-1] <= KFLOOR:
+                break
+            dx = s.lu_solve(rh, rl)
+            x = dd_add(x[0], x[1], gain * np.asarray(dx[0]), gain * np.asarray(dx[1]))
+        cuts = [a / b if b > 0 else float("inf") for a, b in zip(rn, rn[1:])]
+        nref = len(rn) - 1
+        con = float(np.exp(np.mean(np.log([max(b / a, 1e-300) for a, b in zip(rn, rn[1:])])))) if len(rn) > 1 else float("nan")
+        return rn, cuts, nref, con, bool(rn[-1] <= KFLOOR and nref <= KMAX and all(c >= KCUT for c in cuts))
+
     fh, fl = s.residual_c(ch, cl, ETA, 0.0)
     fn = float(dd_norm(fh, fl))
-    dh, dl = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
-    lam = 1.0
-    while True:
-        nh, nl = dd_add(ch, cl, lam * np.asarray(dh), lam * np.asarray(dl))
-        gn = float(dd_norm(*s.residual_c(nh, nl, ETA, 0.0)))
-        if (np.isfinite(gn) and gn < fn) or lam <= 1 / 32:
-            break
-        lam /= 2
-    c1 = np.isfinite(gn) and gn <= fn / 2 and lam >= 0.25
-    print(f"  K C1: |F| {fn:.2e} -> {gn:.2e} at step scale {lam} (ratio {gn / fn:.2e}); |dz|/|z| {float(dd_norm(dh, dl) / dd_norm(ch, cl)):.2e}; pass {c1}", flush=True)
+    dh0, dl0 = s.lu_solve(-np.asarray(fh), -np.asarray(fl))
+
+    def c1step(sign):
+        dh, dl = sign * np.asarray(dh0), sign * np.asarray(dl0)
+        lam = 1.0
+        while True:
+            nh, nl = dd_add(ch, cl, lam * dh, lam * dl)
+            gn = float(dd_norm(*s.residual_c(nh, nl, ETA, 0.0)))
+            if (np.isfinite(gn) and gn < fn) or lam <= 1 / 32:
+                break
+            lam /= 2
+        return gn, lam, bool(np.isfinite(gn) and gn <= fn / 2 and lam >= 0.25), float(dd_norm(dh, dl) / dd_norm(ch, cl))
+
+    rn, cuts, nref, contraction, rule = refine(1.0)
+    reached = rn[-1] <= KFLOOR
+    print(f"  K {kmut}: |r|/|b| after 0..{nref} refinements {['%.2e' % v for v in rn]}; cut per refinement {['%.1e' % (1 / c) for c in cuts]}x; "
+          f"contraction (geometric mean) {contraction:.2e}; floor {KFLOOR:.0e} reached: {reached} in {nref}; factor {t['factor']:.2f} s, columns {t['cols']:.1f} s, {t['bytes'] / 2**30:.3f} GiB", flush=True)
+    gn, lam, c1, dz = c1step(1.0)
+    print(f"  K C1: |F| {fn:.2e} -> {gn:.2e} at step scale {lam} (ratio {gn / fn:.2e}); |dz|/|z| {dz:.2e}; pass {c1}", flush=True)
+    if kmut == "none" and kpost > 0:
+        prn, pcuts, pnref, pcon, prule = refine(1.0 - kpost)
+        print(f"  K post-factor control (corrections x {1.0 - kpost}): |r|/|b| {['%.2e' % v for v in prn]}; contraction {pcon:.2e} against clean {contraction:.2e} ({pcon / contraction:.1f}x); pass rule met: {prule}", flush=True)
+        qn, qlam, qc1, _ = c1step(-1.0)
+        print(f"  K post-factor control (C1 step x -1): |F| {fn:.2e} -> {qn:.2e} at step scale {qlam}; pass {qc1}", flush=True)
+        LOG["K_post"] = dict(rn=prn, contraction=pcon, rule=prule, c1=dict(f1=qn, lam=qlam, pass_=qc1))
+        post_ok = bool((pcon >= 10 * contraction or not prule) and not qc1)
+        print(f"  K post-factor controls fire: {post_ok}", flush=True)
+        if not post_ok:
+            return cc.check("K[post]", False, "a post-factor control did not fire")
     LOG["K_" + kmut] = dict(rn=rn, contraction=contraction, nref=nref, rule=bool(rule), c1=dict(f0=fn, f1=gn, lam=lam), time=t)
     if kmut == "none":
         return cc.check("K", bool(rule and c1), f"{nref} refinements, contraction {contraction:.2e}; C1 {fn:.2e} -> {gn:.2e}")
@@ -451,7 +471,7 @@ def main():
         t0 = time.time()
         f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl), "D2": lambda: t_D2(s, M, ch, cl),
              "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl),
-             "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts)}[t]
+             "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts, float(opts.get("kpost", 0.0)))}[t]
         res[t] = f()
         print(f"  ({t}: {time.time() - t0:.0f} s)", flush=True)
     LOG.pop("dense", None)
