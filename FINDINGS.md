@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 206 result · 55 negative · 79 correction · 7 retraction · 27 superseded
+56 discovery · 206 result · 55 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,8 +69,8 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f514"></a>F514 | 2026-12-10 | The tilted march reaches D 3.0140 (Delta 2.12465725032427) by the same held-harmonics start as D 3.0145, converging in four calls with cuts growing from 398 to 6.4e10. The local exponent falls on to 0.094 at D 3.01425, 3.4e-3 below the sqrt(D - 3) formula's 0.0975. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f513"></a>F513 | 2026-12-10 | Four more low-D points lift one M step: D 3.2 and 3.175 to M 320 (a node at 0.95 cured 3.175's stall), and D 3.0875 and 3.08125 at M 384, whose records round 1 logged as failed at \|F\| 1e-28. Their err falls to 8.4e-17, 1.9e-15, 2.7e-14 and 7.1e-14, from 1.2e-12 to 2.1e-11. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
-| <a id="f512"></a>F512 | 2026-12-10 | The tilted march reaches D 3.0145 (Delta 2.13168646351916) once the predictor holds the horizon data's harmonics k >= 60 at the last state: they are noise-like in D, and the parabola amplified them to a start \|F\| of 15.5. The local exponent falls on to 0.096 at D 3.01475, 3.2e-3 below the sqrt(D - 3) formula's 0.0990. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f511"></a>F511 | 2026-12-10 | The #1231 lifts that stopped near \|F\| 1e-11 were held by the horizon series' truncation: the residual sat in the last node block at that series' tail. A higher horizon order or a node at 0.9 removed it, and 23 lifts converged at \|F\| 1e-31 to 1e-27. The last M step is 1.8e-26 at D 8.2, 1.3e-20 at 4.25 and 3.0e-19 at 3.72. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f505"></a>F505 | 2026-12-10 | Two points near D 3.1 lift one step further: Delta(M 512) - Delta(M 384) is -3.1e-16 at D 3.075 and Delta(M 384) - Delta(M 320) is -3.6e-16 at D 3.11875. D 3.06875's M 512 pass stopped at \|F\| 2.1e-26 and stays provisional. The 13 #1220 full solves at D 209.5-215.13, which passed every graded rule, replace their chain rows (err 3e-11 to 6e-20), leaving 18 chain rows at D 166-209. | numerical evidence | low D | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) [#1220](https://github.com/nmoinvaz/choptuik-large-d/issues/1220) |
 | <a id="f504"></a>F504 | 2026-12-10 | Nine more M 64 points, D 5 and 6-7.559265, lift to M 96 the same way. Delta(M 96) - Delta(M 64) is -5.2e-14 at D 5, -3.0e-18 at 6 and +2.4e-22 at 7, so those rows' err falls to at most 5.2e-14. From D 7.75 to 8.2 each Newton call cut \|F\| by only 1.03-1.4 times, and those six rows stay at M 64. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
@@ -438,6 +438,7 @@ Rows a later finding supersedes, corrects or retracts, kept as they were.
 
 | id | date | finding | superseded by | issues |
 |---|---|---|---|---|
+| <a id="f512"></a>F512 | 2026-12-10 | The tilted march reaches D 3.0145 (Delta 2.13168646351916) once the predictor holds the horizon data's harmonics k >= 60 at the last state: they are noise-like in D, and the parabola amplified them to a start \|F\| of 15.5. The local exponent falls on to 0.096 at D 3.01475, 3.2e-3 below the sqrt(D - 3) formula's 0.0990. | [F514](#f514) | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f510"></a>F510 | 2026-12-10 | The tilted march reaches D 3.015 on the half-node chart (Delta 2.13862035762939), where the old chart's full Newton step raised \|F\| 5.9e4 times and no solve converged. The local exponent falls on to 0.097 at D 3.01525, 3.0e-3 below the sqrt(D - 3) formula's 0.1004. | [F512](#f512) | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f506"></a>F506 | 2026-12-10 | The tilted march reaches D 3.0155 at M 320 (Delta 2.145461869778504). The local exponent's lowest point moves to 0.099 at D 3.01575, 2.8e-3 below the sqrt(D - 3) formula's. | [F510](#f510) | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f497"></a>F497 | 2026-12-09 | With the tilted rows to D 3.020, #1201's registered rule reads Delta's law at D -> 3 as 'finite' (15 of 15 cells; planted identification 93-100%), Delta(3) = 1.887 (1.862-1.919 over fit choices); a power law with exponent 0.15 is excluded (chi2 2e6). Its blind Delta(3.02) was within 0.87 of its spread. The noerr control still does not fire. | [F498](#f498) | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
