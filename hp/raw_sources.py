@@ -20,14 +20,16 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
 The readers take the rows of their roles in the file's order. CLONE is a clone of the raw-data repository (default
 ../../choptuik-large-d-raw); only git objects are read (git ls-tree REV), so the clone needs a fetch, never a checkout.
 
-check: every registered path is in REV (a pattern must match a folder there), and every path of export_lowD and pinned_raw
-with overlay 0 is in the pinned commit, or the pinned tree would lack it; exit 1 otherwise. It lists, without failing, each
-folder in REV that a reader would take but the registry does not name (DISCOVER: a folder holding out/lift_D*_points.jsonl
-or m64_D*.npz, or one under I1153-* holding *_D*_M*.json), other than a subfolder of a registered path. --mutate=missing registers a path that is not there (exit 1);
---mutate=unregister drops the last lifts row: the check must then list it and exit 1 (exit 0 if it is not listed).
-add: appends a row after checking that PATH is in REV and holds what its role reads (HOLDS); the default overlay is 1 when
-the pinned commit does not hold the path. It refuses a path the registry has for that reader and role, and an overlay 0
-that check would refuse. Exit 1 and nothing written on a refusal.
+check: every registered path is in REV (a pattern must match a folder there), and every path of export_lowD and
+pinned_raw with overlay 0 is in the pinned commit, or the pinned tree would lack it; exit 1 otherwise. It lists, without
+failing, each folder in REV that a reader would take but the registry does not name (DISCOVER: a folder holding
+out/lift_D*_points.jsonl or m64_D*.npz, or one under I1153-* holding *_D*_M*.json), other than a subfolder of a
+registered path. --mutate=missing registers a path that is not there (exit 1); --mutate=unregister drops the last lifts
+row: the check must then list it and exit 1 (exit 0 if it is not listed).
+add: puts in a row after the last of its reader and role, after checking that PATH is in REV and holds what its role
+reads (HOLDS), and rewrites the file with csv's minimal quoting; the default overlay is 1 when the pinned commit does
+not hold the path. It refuses a path the registry has for that reader and role, and an overlay 0 that check would
+refuse. Exit 1 and nothing written on a refusal.
 overlay: the paths hp/pinned_raw.sh checks out, one per line, each pattern expanded against REV's folders.
 selftest: check, add and overlay on a planted path list, with the outcomes fixed here; each --mutate breaks one of them
 (exists: every path counts as present; discover: no folder is listed; holds: add takes a folder that holds nothing of its
@@ -172,6 +174,20 @@ def overlay(rows, files, folders):
     return list(dict.fromkeys(out))
 
 
+def insert(rows, row):
+    """rows with row after the last row of its reader and role (so it is the last path that reader takes for that role),
+    or at the end"""
+    i = max((i for i, r in enumerate(rows) if (r["reader"], r["role"]) == (row["reader"], row["role"])), default=len(rows) - 1)
+    return rows[:i + 1] + [row] + rows[i + 1:]
+
+
+def save(rows, path=CSV):
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=COLS, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+
+
 def add_row(rows, p, opt, files, folders, pinned=None):
     """(row, problems) for a new registry row; pinned is the pinned commit's tree (files, folders)"""
     reader, role = opt.get("reader", ""), opt.get("role", "")
@@ -218,12 +234,14 @@ def selftest():
     _, bad_dup = add_row(rows, "I9-a", dict(reader="export_lowD", role="lifts"), files, folders, pinned)
     _, bad_gone = add_row(rows, "I9-zz", dict(reader="export_lowD", role="lifts"), files, folders, pinned)
     _, bad_ov = add_row(rows, "I9-b", dict(reader="export_lowD", role="lifts", overlay="0"), files, folders, pinned)
-    ok3 = not bad_good and good["overlay"] == "1" and all((bad_c, bad_dup, bad_gone, bad_ov))
+    placed = [r["path"] for r in insert(rows, good)]
+    ok3 = (not bad_good and good["overlay"] == "1" and all((bad_c, bad_dup, bad_gone, bad_ov))
+           and placed[:4] == ["I9-a", "I9-d/sub", "I9-gone", "I9-b"] and len(placed) == len(rows) + 1)
     ov = overlay(rows, files, folders)
     ok4 = ov == ["I9-a", "I9-d/sub", "I9-gone", "I7-f/rec.jsonl", "I9-b", "I9-c", "I9-d"]      # overlay 1 rows in order, I9-* expanded, repeats dropped
     for ok, what in ((ok1, f"a registered path not in the tree is missing: {missing}; an overlay-0 lift not pinned: {unpin}"),
                      (ok2, f"the unregistered lift folder and tilted folder are listed: {unlisted}"),
-                     (ok3, f"add takes I9-b ({bad_good or 'ok'}) and refuses a folder with no lift records, a duplicate, an absent path "
+                     (ok3, f"add takes I9-b, after the other lifts ({bad_good or 'ok'}) and refuses a folder with no lift records, a duplicate, an absent path "
                            f"and an unpinned overlay 0 ({len([b for b in (bad_c, bad_dup, bad_gone, bad_ov) if b])} of 4)"),
                      (ok4, f"overlay expands the pattern: {ov}")):
         print(f"{'ok  ' if ok else 'FAIL'} {what}")
@@ -280,8 +298,7 @@ def main():
     if bad:
         print("verify: nothing written")
         return 1
-    with open(CSV, "a", newline="", encoding="utf-8") as f:
-        csv.DictWriter(f, fieldnames=COLS, lineterminator="\n").writerow(row)
+    save(insert(rows, row))
     print(f"added: {','.join(row[c] for c in COLS)}")
     return 0
 
