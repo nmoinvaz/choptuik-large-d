@@ -916,8 +916,10 @@ fn _unused(_: &DMat<1>) {}
 mod tests {
     use super::*;
     use crate::model::{ctxfile, residual, residual_jet};
+    use crate::lane::Fu;
     use crate::qd_residual::synth_b;
     use multidouble::jet::{OSeries, Series};
+    use multidouble::native::Dtn;
     use multidouble::od::OD;
 
     /// rows of the doubled residual that differ from the real one: (real parts, imaginary parts nonzero)
@@ -1425,6 +1427,45 @@ mod tests {
             println!("F1 J2 {name}: worst block rel {e:.3e}");
             assert!(e > 1e-25, "{name} must fail J2");
         }
+    }
+
+    /// S8: the f64 Jacobian of the doubled system (`Fu` and `Dtn<4>` tangent lanes) against the double-double one, per
+    /// column: the worst block relative defect over every column, and over the columns of the horizon block (a_h and
+    /// Delta, both parts), where the tangent solves of `csolve` act
+    fn s8<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], n_im: DD) -> [(f64, f64); 2] {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let l = ch.len();
+        let dd = jacobian_c(ctx, n_im, &ch, &cl, true, 0).unwrap();
+        let lay = LayoutC::of(ctx);
+        let hor = [lay.off_ah_re(), lay.off_ah_im(), l - 2, l - 1];
+        let sh = ctx.shooting_c(n_im, 0);
+        let lanes = [sh.jacobian_f64::<Fu>(&[&ch, &cl], true).unwrap(), sh.jacobian_f64::<Dtn<4>>(&[&ch, &cl], true).unwrap()];
+        lanes.map(|(f, ld)| {
+            let (mut all, mut hz) = (0.0f64, 0.0f64);
+            for c in 0..l {
+                let a = (f[c * ld..c * ld + l].to_vec(), vec![0.0; l]);
+                let e = cblock_rel::<B>(&a, &jcol(&dd, c, l));
+                all = all.max(e);
+                if hor.contains(&c) {
+                    hz = hz.max(e);
+                }
+            }
+            (all, hz)
+        })
+    }
+
+    #[test]
+    fn s8_synth() {
+        let (mut ctx, zh, zl) = synth_b::<12>();
+        for (n_im, name) in [(DD::from_f64(0.25), "n_im 0.25"), (DD::ZERO, "n_im 0")] {
+            let e = s8(&ctx, &zh, &zl, n_im);
+            println!("S8 {name}: Fu all {:.3e} horizon {:.3e}; Dtn4 all {:.3e} horizon {:.3e}", e[0].0, e[0].1, e[1].0, e[1].1);
+            assert!(e.iter().all(|x| x.0 < 1e-12), "S8 {name}");
+        }
+        ctx.mutate = F64_MUT_COUPLING;
+        let f = s8(&ctx, &zh, &zl, DD::from_f64(0.25));
+        println!("S8 control F64_MUT_COUPLING: Fu all {:.3e} horizon {:.3e}; Dtn4 all {:.3e} horizon {:.3e}", f[0].0, f[0].1, f[1].0, f[1].1);
+        assert!(f.iter().all(|x| x.1 > 1e-9), "F64_MUT_COUPLING must fail S8 in the horizon columns");
     }
 
     /// J3: at the lifted real state and n_im 0 the doubled Jacobian's real-real block is the real Jacobian and its
