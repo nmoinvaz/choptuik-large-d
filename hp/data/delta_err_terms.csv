@@ -1,5 +1,5 @@
 D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
-3.04315,,,1.0e-10,max,cross-check,dM:cross-check:1.0e-10
+3.04315,,,9.1e-13,max,cross-check,dM:cross-check:9.1e-13
 3.04335,,,9.6e-11,max,cross-check,dM:cross-check:9.6e-11
 3.04355,,,8.1e-13,max,cross-check,dM:cross-check:8.1e-13
 3.04375,,,7.7e-13,max,cross-check,dM:cross-check:7.7e-13

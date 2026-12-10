@@ -59,7 +59,7 @@
 <g><circle cx="87.8" cy="398.0" r="4.5" fill="#fcfcfb" stroke="#eda100" stroke-width="1.6"/><title>D = 3.04: Δ = 2.4053516530506 (M = 320, one resolution only); formula 2.405311</title></g>
 <g><circle cx="88.4" cy="392.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0425: Δ = 2.4262710359508 (M = 384, change from the next lower M 1.2e-10); formula 2.426248</title></g>
 <g><circle cx="88.5" cy="391.9" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.043: Δ = 2.4303673605152 (M = 384, change from the next lower M 1.0e-10); formula 2.430347</title></g>
-<g><circle cx="88.6" cy="391.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: Δ = 2.4315907417840 (M = 384, change from the next lower M 1.0e-10); formula 2.431572</title></g>
+<g><circle cx="88.6" cy="391.6" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: Δ = 2.4315907417831 (M = 512, change from the next lower M 9.1e-13); formula 2.431572</title></g>
 <g><circle cx="88.6" cy="391.2" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335: Δ = 2.4332179889888 (M = 384, change from the next lower M 9.6e-11); formula 2.433200</title></g>
 <g><circle cx="88.7" cy="390.8" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355: Δ = 2.4348407709478 (M = 512, change from the next lower M 8.1e-13); formula 2.434824</title></g>
 <g><circle cx="88.7" cy="390.4" r="4.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375: Δ = 2.4364591132719 (M = 512, change from the next lower M 7.7e-13); formula 2.436443</title></g>
@@ -340,7 +340,8 @@
 <g><circle cx="655.5" cy="158.3" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.024: M 320 → 384 moves Δ by 1.38e-08; re-noded chart (tilted)</title></g>
 <g><circle cx="656.2" cy="164.1" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.026: M 320 → 384 moves Δ by 7.26e-09; re-noded chart (tilted)</title></g>
 <g><circle cx="656.8" cy="169.5" r="4" fill="#fcfcfb" stroke="#2a78d6" stroke-width="1.6"/><title>D = 3.028: M 320 → 384 moves Δ by 3.97e-09; re-noded chart (tilted)</title></g>
-<path d="M661.7,245.5 L661.8,245.9 L661.9,247.4 L662.1,248.7 L662.9,253.8 L663.7,258.5 L665.7,270.2 L667.6,284.0 L671.6,315.8 L673.5,321.9 L675.5,328.5" fill="none" stroke="#eb6834" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<path d="M661.6,244.5 L661.7,245.5 L661.8,245.9 L661.9,247.4 L662.1,248.7 L662.9,253.8 L663.7,258.5 L665.7,270.2 L667.6,284.0 L671.6,315.8 L673.5,321.9 L675.5,328.5" fill="none" stroke="#eb6834" stroke-width="1.4" stroke-opacity="0.6" stroke-linejoin="round"/>
+<g><circle cx="661.6" cy="244.5" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315: M 384 → 512 moves Δ by 9.06e-13</title></g>
 <g><circle cx="661.7" cy="245.5" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355: M 384 → 512 moves Δ by 8.14e-13</title></g>
 <g><circle cx="661.8" cy="245.9" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375: M 384 → 512 moves Δ by 7.73e-13</title></g>
 <g><circle cx="661.9" cy="247.4" r="4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.044375: M 384 → 512 moves Δ by 6.60e-13</title></g>

@@ -1,5 +1,5 @@
 quantity,model,D,params,value,lo,hi,err,err_kind,status,method,source
-Delta,l0 scalar field,3.04315,,2.431590741783993,,,1.0e-10,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M384)
+Delta,l0 scalar field,3.04315,,2.4315907417830866,,,9.1e-13,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M512)
 Delta,l0 scalar field,3.04335,,2.4332179889888023,,,9.6e-11,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M384)
 Delta,l0 scalar field,3.04355,,2.4348407709477586,,,8.1e-13,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M512)
 Delta,l0 scalar field,3.04375,,2.4364591132719133,,,7.7e-13,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M512)
