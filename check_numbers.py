@@ -4446,15 +4446,18 @@ def rt_delta_d4(shift_2K="0"):
 GROUPS = []     # the groups of CHECKS in this run, for the check that reads them
 
 
-def float64_audit_fresh(rename=None, drop=None):
+def float64_audit_fresh(rename=None, drop=None, requote=None):
     """the committed float64 audit tables against this tree (#1185), each count an item that must be 0: the rows of
-    data/float64_audit.csv less the items of CHECKS, the checks whose rows differ in number from their items, and the
+    data/float64_audit.csv less the items of CHECKS, the checks whose rows differ in number from their items, the
     anchors (path:function) of that table, of data/float64_audit_runs.csv and of data/float64_audit_anchors.json that no
-    def of the tree answers to. It is not in CHECKS because the table's rows are the items of CHECKS: main() adds it
-    after them. --selftest reruns it with one anchor renamed and with one row dropped (MUTATIONS) and demands that each fail"""
+    def of the tree answers to, and the audited rows whose margin is not float64_audit.margin(unit, quoted, err) (a quoted
+    value edited without its margin: float64_audit_table.py --refresh rewrites both). It is not in CHECKS because the
+    table's rows are the items of CHECKS: main() adds it after them. --selftest reruns it with one anchor renamed, with one
+    row dropped and with one audited row's quoted value doubled (MUTATIONS) and demands that each fail"""
     import csv
     sys.path.insert(0, os.path.join(ROOT, "solver", "proof"))
     import float64_audit_anchors as anchors
+    import float64_audit as fa64
 
     def table(name):
         with open(os.path.join(ROOT, "data", name), encoding="utf-8", newline="") as f:
@@ -4466,16 +4469,23 @@ def float64_audit_fresh(rename=None, drop=None):
         audit = [dict(r, where=rename) if i == 0 else r for i, r in enumerate(audit)]
     if drop:
         audit = audit[drop:]
+    if requote:
+        i = next(i for i, r in enumerate(audit) if r["status"] == "audited" and float(r["quoted"]) != 0 and math.isfinite(float(r["margin"])))
+        audit = [dict(r, quoted=repr(float(r["quoted"]) * requote)) if j == i else r for j, r in enumerate(audit)]
+    margins = [(r["check"], r["label"]) for r in audit if r["status"] == "audited"
+               and float(r["margin"]) != fa64.margin(float(r["unit"]), float(r["quoted"]), float(r["err"]))]
     seen = [name for name, items in GROUPS for _ in items]
     counts, unresolved, registry_bad = anchors.stale(seen, audit, runs, registry, ROOT)
     for what, bad in (("checks (name, rows, items) whose rows differ in number from their items", counts), ("anchors that resolve to no def", unresolved),
-                      ("registry entries that resolve to no def", registry_bad)):
+                      ("registry entries that resolve to no def", registry_bad),
+                      ("audited rows (check, label) whose margin is not margin(unit, quoted, err)", margins)):
         if bad:
             print(f"   float64_audit_fresh: {len(bad)} {what}: {bad[:10]}")
     return [("rows of data/float64_audit.csv less the items of CHECKS", len(audit) - len(seen), 0, 1, []),
             ("checks whose rows in data/float64_audit.csv differ in number from their items", len(counts), 0, 1, []),
             ("anchors of the audit tables that resolve to no def", len(unresolved), 0, 1, []),
-            ("anchors of data/float64_audit_anchors.json that resolve to no def", len(registry_bad), 0, 1, [])]
+            ("anchors of data/float64_audit_anchors.json that resolve to no def", len(registry_bad), 0, 1, []),
+            ("audited rows of data/float64_audit.csv whose margin is not margin(unit, quoted, err)", len(margins), 0, 1, [])]
 
 
 # Input mutations for --selftest: each reruns a check with one input changed and demands that the check then fail.
@@ -4500,7 +4510,8 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("ladder_fit_band", "the first check's fit moved by 1e-18", lambda: ladder_fit_band(shift=1)),
              ("formula_refit_dd", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit_dd(shift=1e-6)),
              ("float64_audit_fresh", "the first row's anchor renamed to a function that is not there", lambda: float64_audit_fresh(rename="check_numbers.py:gone")),
-             ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1))] + MUTATIONS_TILTED
+             ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1)),
+             ("float64_audit_fresh", "the first audited row's quoted value doubled in float64_audit.csv", lambda: float64_audit_fresh(requote=2.0))] + MUTATIONS_TILTED
 
 
 @check
