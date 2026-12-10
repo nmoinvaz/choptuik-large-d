@@ -2,7 +2,7 @@
 """weak_subspace and weak_subspace_q on multisolver (engine "rust", Solver.weak_subspace) against their Python
 iterations (engine "py"): the same weakest directions and singular values of a stored state's Jacobian.
 
-    cd hp && python3 subspace_check.py [--cases=dd,qd] [--threads=4] [--mutate=lu]
+    cd hp && python3 subspace_check.py [--cases=dd,qd] [--threads=4] [--mutate=lu|sign|seed]
 
 The check is sized, not bit for bit: the two iterations start from different vectors (numpy's generator, multisolver's
 xorshift), orthonormalize differently (QR, Gram-Schmidt twice) and round each product's transpose solve differently, so
@@ -19,7 +19,8 @@ with sigma_(k+1) the next cluster's first value, the cluster's gap to the rest o
 of the subspace at k is good to the subspace's error over the relative gap there). Each cluster end k <= w with
 b_k <= 1e-6 is checked, of which there must be one: the sine of the largest principal angle between the spans of the
 k weakest Ritz vectors of the two engines, ||(I - Qa Qa^T) Qb||_2, and each of their k weakest singular values
-(relative, one by one: a singular value needs no gap), are at most b_k.
+(relative to the rust value's size, one by one: a singular value needs no gap), are at most b_k; every rust singular
+value must be positive.
 The Python engine's Ritz pairs are formed here from its basis with Python's own products (driver._normal_solve, or the
 quad-double solves of weak_subspace_q), the Gram matrix Q^T (J^T J)^-1 Q in f64 and its eigenvalues in 40 digits
 (mpmath); the rust engine's are its own. numpy's f64 eigh of that Gram matrix (the Rayleigh-Ritz of driver.junk_subspace
@@ -28,8 +29,13 @@ it squares the condition, and on the qd state it loses sigma_7 and sigma_8 (raw 
 Its values are printed beside the others, not judged.
 Cases: dd  hp/data/lowD_states/lowD_D4.0000_M48.npz, the LU of Solver.newton at the state (planned from itself);
        qd  T81/conv_pin7_D72.8000_D72.800000.npz of the raw-data repository (--qd_state), the LU of Solver.newton_q.
-Both engines solve with the same stored LU. Control (--mutate=lu, must make the check fail): the rust engine runs on the
-LU of the state with Delta moved by 1e-3 (newton, or newton_q, there), a stale LU.
+Both engines solve with the same stored LU. Each case then calls the routine with engine "auto" and seed None and with
+a numpy Generator (seeds the binding cannot take, which go to the Python iteration), w 2 and 1 iteration, and each must
+return an (L, 2) basis; with engine "rust" and seed None it must raise ValueError.
+Controls (each must make the check fail): --mutate=lu, the rust engine runs on the LU of the state with Delta moved by
+1e-3 (newton, or newton_q, there), a stale LU; --mutate=sign, the rust singular values negated (their ratios, and so
+the clusters and bounds, unchanged); --mutate=seed, the driver passes every seed to the binding plus 1, as before seeds
+were sorted, so seed None fails in the auto engine.
 """
 import argparse
 import sys
@@ -82,6 +88,29 @@ def qd_apply(s, V):
     return W
 
 
+def seeds(s, weak, L, mutate):
+    """the differences of the seed forms: None and a Generator in the auto engine (the Python iteration), None refused
+    by the rust engine"""
+    out = []
+    if mutate == "seed":
+        drv._rust_seed = lambda seed: seed + 1
+    for name, seed in (("None", None), ("a Generator", np.random.default_rng(3))):
+        try:
+            V = np.asarray(weak(s, 2, iters=1, seed=seed))
+            if V.shape != (L, 2):
+                out.append(f"seed {name}, engine auto: basis of shape {V.shape}, not {(L, 2)}")
+        except Exception as e:  # noqa: BLE001
+            out.append(f"seed {name}, engine auto: {type(e).__name__}: {e}")
+    try:
+        weak(s, 2, iters=1, seed=None, engine="rust")
+        out.append("seed None, engine rust: not refused")
+    except ValueError:
+        pass
+    except Exception as e:  # noqa: BLE001
+        out.append(f"seed None, engine rust: {type(e).__name__}: {e}, not ValueError")
+    return out
+
+
 def case(name, path, w, iters, threads, mutate):
     """the differences of one case (none: within the bounds) and a line"""
     if name == "dd":
@@ -113,7 +142,11 @@ def case(name, path, w, iters, threads, mutate):
     _, ref = s.weak_subspace(w + 4, 3 * iters, seed=7, lu=name)
     t1 = time.time()
     sr, ref = np.asarray(sr), np.asarray(ref)
+    if mutate == "sign":
+        sr, ref = -sr, -ref
     out, checked = [], []
+    if not np.all(sr > 0):
+        out.append(f"rust singular values not all positive: {sr}")
     if np.asarray(X2).tobytes() != np.asarray(Xr).tobytes():
         out.append("Solver.weak_subspace gave other bits on a second call")
     ends = [k for k in cluster_ends(ref) if k <= w]
@@ -123,7 +156,7 @@ def case(name, path, w, iters, threads, mutate):
         if not b <= 1e-6:
             continue
         sine = max_sine(Xp[:, :k], Xr[:, :k])
-        rel = float(np.max(np.abs(sp[:k] - sr[:k]) / sr[:k]))
+        rel = float(np.max(np.abs(sp[:k] - sr[:k]) / np.abs(sr[:k])))
         checked.append((k, b, sine, rel))
         if not (sine <= b and rel <= b):
             out.append(f"k {k}: sine {sine:.1e}, sigma rel {rel:.1e}, above the bound {b:.1e}")
@@ -134,11 +167,12 @@ def case(name, path, w, iters, threads, mutate):
             f"(sigma_(w+1) {ref[w]:.2e}), k checked {[c[0] for c in checked]}"
             + (f", worst k {worst[0]}: sine {worst[2]:.1e} rel {worst[3]:.1e} bound {worst[1]:.1e}" if worst else "")
             + f" ({t1 - t0:.0f} s)")
+    out += seeds(s, weak, len(Xp), mutate)
     clusters = [(a + 1, b) for a, b in zip([0] + ends[:-1], ends)]
     line += "; clusters " + " ".join(f"{a}-{b}" if b > a else f"{a}" for a, b in clusters)
     for c in checked:
         line += f"\n    k {c[0]}: sine {c[2]:.2e}, sigma rel {c[3]:.2e}, bound {c[1]:.2e}"
-    e64 = np.abs(sp64[:w] - sr[:w]) / sr[:w]
+    e64 = np.abs(sp64[:w] - sr[:w]) / np.abs(sr[:w])
     line += ("\n    not judged: numpy's f64 eigh of the Python Gram matrix (junk_subspace's Rayleigh-Ritz) against "
              "rust, sigma rel " + " ".join(f"{x:.1e}" for x in e64))
     return out, line
@@ -152,7 +186,7 @@ def main():
     ap.add_argument("--iters", type=int, default=8)
     ap.add_argument("--dd_state", default=DD_STATE)
     ap.add_argument("--qd_state", default=QD_STATE)
-    ap.add_argument("--mutate", default="", choices=["", "lu"])
+    ap.add_argument("--mutate", default="", choices=["", "lu", "sign", "seed"])
     a = ap.parse_args()
     s0 = drv.make_solver(4.0, 8, threads=1)
     if not hasattr(s0, "weak_subspace"):
