@@ -8,8 +8,9 @@ At the state (the plan and valley angle are the state's own; A comes from the co
 - F by residual block, field and harmonic (blocks: 0 the centre series, b the Taylor step node b-1 -> b, K the horizon series,
   then the phase row), with the tilted segment's block and the theta indices of min(c - x) and of the margin beside them;
 - the weakest right singular directions of the Jacobian whose f64 LU the step uses (inverse subspace iteration on
-  (J^T J)^-1, hpkernel.driver.weak_subspace): sigma, the share of each direction in the unknowns' sections, the iteration's
-  stability (8 and 16 iterations);
+  (J^T J)^-1, hpkernel.driver.weak_subspace): sigma, the share of each direction in the unknowns' sections, the three
+  largest harmonics of its centre data (odd for p1, even for c0, on the half grid, near_null.harmonics), the iteration's
+  stability (8 and 16 iterations); the directions are saved in OUT_DIR/<tag>_weak.npz (sigma, X);
 - the linear model of the f64 step dz = -J_f64^-1 F: |F + lam J dz| (J dz exact, double-double, Solver.jvp) against the
   measured |F(z + lam dz)|, lam 0.5, 1, 1.5;
 - the step of the exact Jacobian by GMRES preconditioned with that LU (gmres_refine, --gmres products, 0 skips): its |F + J x|
@@ -31,6 +32,7 @@ import numpy as np  # noqa: E402
 
 import pilot  # noqa: E402  (puts hp/ on the path)
 import lowD_dd  # noqa: E402
+from near_null import harmonics  # noqa: E402
 from hpkernel.driver import (_normal_solve, dd_add, dd_axpy, dd_norm, gmres_refine, load, newton_step,  # noqa: E402
                              weak_subspace)
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
@@ -65,9 +67,16 @@ def sections(M, K):
     return s
 
 
-def singular(s, w, M, K):
+def centre_harmonics(x, M, n=3):
+    """the n largest harmonics of a direction's centre data: (field, k, |coefficient|), p1's odd and c0's even"""
+    hs = [(f, k, c) for f, lo, par in (("p1", 0, 1), ("c0", M, 0)) for k, c in harmonics(x[lo:lo + M], par).items()]
+    return [(f, int(k), float(c)) for f, k, c in sorted(hs, key=lambda t: -t[2])[:n]]
+
+
+def singular(s, w, M, K, save=None):
     """the w smallest singular values of the Jacobian of the stored LU (Rayleigh-Ritz on the weak subspace), each with the
-    share of its direction's squared norm per section of the unknowns and its Delta component"""
+    share of its direction's squared norm per section of the unknowns, its centre data's largest harmonics and its Delta
+    component; save, a path, keeps sigma and the directions"""
     out = {}
     for iters in (8, 16):
         V = weak_subspace(s, w, iters=iters)
@@ -81,12 +90,14 @@ def singular(s, w, M, K):
         out[iters] = (sig[order], X[:, order])
     sec = sections(M, K)
     sig, X = out[16]
+    if save:
+        np.savez(save, sigma=sig, X=X)
     rows = []
     for j in range(len(sig)):
         mass = {k: float((X[v, j] ** 2).sum()) for k, v in sec.items()}
         top = sorted(mass.items(), key=lambda kv: -kv[1])[:3]
         rows.append(dict(sigma=float(sig[j]), sigma_8_iters=float(out[8][0][j]), delta_component=float(X[-1, j]),
-                         top_sections=[(k, round(v, 4)) for k, v in top]))
+                         top_sections=[(k, round(v, 4)) for k, v in top], centre_harmonics=centre_harmonics(X[:, j], M)))
     return rows
 
 
@@ -193,11 +204,11 @@ def main():
         return 0
     # (3) the weakest singular directions
     try:
-        sv = singular(s, a.w, M, K)
+        sv = singular(s, a.w, M, K, base + "_weak.npz")
         out["singular"] = sv
         for j, r in enumerate(sv):
             log(f"sigma {j}: {r['sigma']:.4e} (8 iterations {r['sigma_8_iters']:.4e}), Delta component {r['delta_component']:.2e}, "
-                f"mass in {r['top_sections']}")
+                f"mass in {r['top_sections']}, centre harmonics {[(f, k, f'{c:.2e}') for f, k, c in r['centre_harmonics']]}")
     except Exception as e:  # a failed stage leaves the others their results
         log(f"singular values raised {type(e).__name__}: {e}")
         out["singular_error"] = repr(e)
