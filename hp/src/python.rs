@@ -12,6 +12,7 @@ use multidouble::simd::Native;
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
 use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
+use multisolver::subspace::Deflated;
 use multisolver::{Jvp, Problem};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -1097,6 +1098,23 @@ impl Problem<Double> for LmPr<'_, '_, '_> {
             }
         }
         Ok((c, ld))
+    }
+}
+
+/// newton_loop's source with a basis: the factors of `inner` with every correction's components along the basis
+/// removed (multisolver's subspace::Deflated)
+struct DeflSrc<'s, S> {
+    inner: &'s mut S,
+    basis: &'s [Vec<f64>],
+}
+
+impl<S: Source<Double, F>, F: Factored<Double>> Source<Double, Deflated<F>> for DeflSrc<'_, S> {
+    fn get(&mut self, z: &[&[f64]]) -> Result<(Deflated<F>, bool), String> {
+        let (f, fresh) = self.inner.get(z)?;
+        Ok((Deflated { inner: f, basis: self.basis.to_vec() }, fresh))
+    }
+    fn stale(&mut self) {
+        self.inner.stale();
     }
 }
 
@@ -2380,17 +2398,20 @@ impl Solver {
     /// gcr=(max_products, step_tol, confirm) (mixed only; jac "f64g", "f64hg"): each mixed step's LU is refined by
     /// multisolver's gcr (coefficients in f64, nu 0.9) on the exact products J v of Solver.jvp(cut=cut), driver.
     /// gmres_refine's loop; the retries are not. jvp_mutate: model::JVP_MUT_* for those products (a control).
+    /// basis: an (L, w) array whose columns are orthonormal f64 directions; every correction then has its components
+    /// along them removed in double-double (multisolver's subspace::Deflated), so the steps never move z along them.
     /// observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, (pmin, pmax), (t_res, t_jac, t_lu, t_solve), fresh,
-    /// (products, converged, changes, t_prod)) is called after each step taken (dz's last entry, Delta z's last entry
-    /// after the step; fresh: the step took the retry's LU, or newton's; the last tuple: the products J v the step
-    /// formed, whether its last correction loop converged, that loop's relative changes, and the products' seconds)
-    /// and returns True to go on, False to stop, or "dd" to go on with newton's LU for the remaining steps. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol", "max_iter",
+    /// (products, converged, changes, t_prod[, rnorm_new])) is called after each step taken (dz's last entry, Delta z's
+    /// last entry after the step; fresh: the step took the retry's LU, or newton's; the last tuple: the products J v
+    /// the step formed, whether its last correction loop converged, that loop's relative changes, the products'
+    /// seconds, and with a basis only driver.rnorm of F at the new iterate) and returns True to go on, False to stop, or "dd" to go on
+    /// with newton's LU for the remaining steps. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol", "max_iter",
     /// "no_decrease", "not_finite" and "observer". The last LU formed is kept for chord, lu_solve and lu_solve_t; at
     /// "tol" none was formed at z, so newton(z) or newton_mixed(z) gives the converged point's step and LU as the
     /// Python loop does.
     #[pyo3(signature = (zh, zl, tol, it_max, max_halvings=10, armijo=1e-4, observe=None, mixed=false, tangents=4,
                         dd_base=false, lu="f64", block=None, block_mutate=0, jac_mutate=0, horizon_dd=0, retry_dd4=false,
-                        gcr=None, cut=true, jvp_mutate=0))]
+                        gcr=None, cut=true, jvp_mutate=0, basis=None))]
     #[allow(clippy::too_many_arguments)]
     fn newton_loop<'py>(
         &mut self,
@@ -2414,7 +2435,18 @@ impl Solver {
         gcr: Option<(usize, f64, usize)>,
         cut: bool,
         jvp_mutate: u8,
+        basis: Option<PyReadonlyArray2<'py, f64>>,
     ) -> PyResult<(A1<'py>, A1<'py>, &'static str, usize, f64)> {
+        let basis: Option<Vec<Vec<f64>>> = match basis {
+            Some(b) => {
+                let b = b.as_array();
+                if b.nrows() != self.api.len() {
+                    return Err(PyValueError::new_err(format!("basis must have {} rows", self.api.len())));
+                }
+                Some((0..b.ncols()).map(|j| b.column(j).to_vec()).collect())
+            }
+            None => None,
+        };
         let lu_f64 = match lu {
             "f64" => true,
             "dd" => false,
@@ -2473,6 +2505,9 @@ impl Solver {
                     refused: &refused,
                 };
                 let merit = |f: &[DD]| rnorm_dd(f);
+                // with a basis the observer's last tuple also carries the new iterate's rnorm (the deflated phases'
+                // stall rule); without one it keeps its four entries
+                let with_basis = basis.is_some();
                 let mut obs = |ev: &StepEvent<Double>| -> bool {
                     let Some(cb) = observe.as_ref() else {
                         return true;
@@ -2491,14 +2526,22 @@ impl Solver {
                     };
                     refused.borrow_mut().take();
                     let (conv, changes) = info.map_or((true, vec![]), |i| (i.converged, i.changes));
-                    let g = (pr.products.replace(0), conv, changes, pr.t_prod.replace(0.0));
+                    let g4 = (pr.products.replace(0), conv, changes, pr.t_prod.replace(0.0));
+                    let rn = with_basis.then(|| rnorm_dd(ev.f));
                     pr.t_res.set(0.0);
                     // driver.dd_norm(dh, dl): max |dh + dl| in f64, NaN when any is
                     let dzmax = ev.dz.iter().map(|v| (v.hi + v.lo).abs()).fold(0.0, multisolver::prec::nan_max);
                     let dl = ev.dz[n - 1];
-                    let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv, (tm[0], tm[1], tm[2], tm[3]), ev.fresh, g);
                     Python::attach(|py| {
-                        let word = cb.call1(py, args).and_then(|r| {
+                        let g = match rn {
+                            Some(r) => (g4.0, g4.1, g4.2, g4.3, r).into_pyobject(py).map(|t| t.into_any()),
+                            None => g4.into_pyobject(py).map(|t| t.into_any()),
+                        };
+                        let word = g.and_then(|g| {
+                            let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv, (tm[0], tm[1], tm[2], tm[3]), ev.fresh, g);
+                            cb.call1(py, args)
+                        });
+                        let word = word.and_then(|r| {
                             let r = r.bind(py);
                             if let Ok(go) = r.extract::<bool>() {
                                 return Ok(go);
@@ -2518,7 +2561,10 @@ impl Solver {
                     })
                 };
                 let hooks = Hooks { merit: Some(&merit), observe: Some(&mut obs) };
-                let rep = newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut src, hooks);
+                let rep = match &basis {
+                    Some(b) => newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut DeflSrc { inner: &mut src, basis: b }, hooks),
+                    None => newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut src, hooks),
+                };
                 // the loop's own handles are gone with it
                 drop(src);
                 let last = last.take().map(|f| {

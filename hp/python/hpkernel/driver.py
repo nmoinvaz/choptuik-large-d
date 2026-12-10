@@ -904,7 +904,8 @@ def delta_correction(s, Fh, Fl):
 
 
 def deflated_newton(s, zh, zl, tol=1e-27, it_max=20, w=24, verbose=True, max_halvings=12, junk_only=False,
-                    delta_max=1e-9, delta_tol=1e-14, jac="dd", mixed=None, gmres=None, dd_finish=True, dd_last=False):
+                    delta_max=1e-9, delta_tol=1e-14, jac="dd", mixed=None, gmres=None, dd_finish=True, dd_last=False,
+                    engine="auto", _mutate=None):
     """Newton in phases, all with backtracking on |F|_2:
     1. 'all': the step J^-1(-F) with its component in the w weakest right singular directions removed, so the
        well-determined part converges without its second-order error leaking into them;
@@ -929,9 +930,29 @@ def deflated_newton(s, zh, zl, tol=1e-27, it_max=20, w=24, verbose=True, max_hal
     dd_last (f64h, f64g, f64hg; default off): once |F| < tol, one exact step instead of taking the mixed step
     (exact_last_step): at D ~ 60 the mixed iterations stop just below tol with a residual along the weakest directions,
     which leaves Delta off by 1e-16..1e-15 where the exact Newton's is 1e-18 (notes/LARGE_D_MIXED.md section 4); the
-    exact step costs one double-double Jacobian per solve and also leaves the exact LU for the sensitivities."""
+    exact step costs one double-double Jacobian per solve and also leaves the exact LU for the sensitivities.
+    engine: "auto" runs each phase's steps (jac "dd") on multisolver's Armijo rule with the phase's directions removed
+    from every correction (Solver.newton_loop with its basis, _deflated_loop below) where the build has it, and this
+    loop otherwise; "py" this loop; "rust" newton_loop or an error. multisolver removes the directions from the
+    double-double correction, where the loop here removes them from the correction rounded to f64, so the two agree to
+    the solve's tolerance, not bit for bit (hp/deflated_check.py). The mixed variants (jac other than "dd") run here.
+    _mutate: the control of deflated_check.py ("delta": the rust engine's bases also hold Delta's direction)."""
     if jac not in JACS:
         raise ValueError(f"jac must be one of {JACS}, not {jac!r}")
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    loop_ok = (isinstance(s, Solver) and jac == "dd"
+               and "basis=" in (getattr(getattr(s, "newton_loop", None), "__text_signature__", None) or ""))
+    if engine == "rust" and not loop_ok:
+        raise ValueError("engine 'rust' runs jac 'dd' on a Solver whose newton_loop takes a basis (hp/build.sh)")
+    if _mutate and engine != "rust":
+        raise ValueError("_mutate is the rust engine's control")
+    if engine != "py" and loop_ok:
+        return _deflated_loop(s, zh, zl, tol, it_max, w, verbose, max_halvings, junk_only, delta_max, delta_tol,
+                              _mutate)
+    if engine == "auto" and jac == "dd" and isinstance(s, Solver) and "deflated_loop" not in _NOTICED:
+        _NOTICED.add("deflated_loop")
+        print("  note: this hpkernel's newton_loop takes no basis; deflated_newton runs its Python loop", flush=True)
     hist = []
     t0 = time.time()
     # with junk_only there is no plain-Newton fallback: it would let the junk directions move to whatever tol / sigma
@@ -1042,6 +1063,110 @@ def deflated_newton(s, zh, zl, tol=1e-27, it_max=20, w=24, verbose=True, max_hal
         zh, zl = th, tl
         n_prev = n0
     return zh, zl, hist
+
+def _deflated_loop(s, zh, zl, tol, it_max, w, verbose, max_halvings, junk_only, delta_max, delta_tol, mutate=None):
+    """deflated_newton's loop (jac "dd") on Solver.newton_loop: each phase's steps on multisolver's Armijo rule with
+    the phase's directions as newton_loop's basis. Each run starts from a newton_step at its point, as an iteration of
+    deflated_newton does (its convergence test, the junk stall's Delta correction, the phase's directions from that
+    LU, which newton_loop then forms again for its first step); the observer keeps the records and log lines and ends
+    the run where the phase stalls (|F|_2 above 0.3 of its value one step before), and the phases and the ends stay
+    here. A run that finds no decrease counts its failed step as an iteration, as deflated_newton's does."""
+    hist = []
+    t0 = time.time()
+    phases = ["all", "sel"] if junk_only else ["all", "full"]
+    ph = 0
+    V = {}
+    it = 0
+    n_prev = None
+    while it < it_max:
+        mode = phases[ph]
+        dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, "dd")
+        nF = dd_norm(Fh, Fl)
+        n0 = rnorm(Fh, Fl)
+        if nF < tol:
+            rec = dict(it=it, F=nF, Delta=float(zh[-1]), piv=(pmin, pmax), mode=mode, accepted=True,
+                       dDelta_est=delta_correction(s, Fh, Fl), t=round(time.time() - t0, 1))
+            rec.update(info)
+            hist.append(rec)
+            if verbose:
+                print(f"  dn {it}: |F| {nF:.2e} converged, Delta {zh[-1]:.15f}", flush=True)
+            break
+        if junk_only and mode == "sel" and n_prev is not None and n0 > 0.3 * n_prev:
+            dd = delta_correction(s, Fh, Fl)
+            hist.append(dict(it=it, F=nF, Delta=float(zh[-1]), piv=(pmin, pmax), mode=mode, dDelta_est=dd,
+                             accepted=abs(dd) < delta_tol, t=round(time.time() - t0, 1)))
+            if verbose:
+                print(f"  dn {it}: stalled at |F| {nF:.1e} with junk frozen; Delta correction {dd:+.1e} -> "
+                      f"{'accepted' if abs(dd) < delta_tol else 'failed'}", flush=True)
+            break
+        if n_prev is not None and n0 > 0.3 * n_prev and ph < len(phases) - 1:
+            ph += 1
+            mode = phases[ph]
+            if verbose:
+                print(f"  dn: phase '{phases[ph - 1]}' stalled at |F| {nF:.1e}; phase '{mode}'", flush=True)
+        basis = None
+        if mode in ("all", "sel"):
+            if mode not in V:
+                if mode == "all":
+                    V[mode] = weak_subspace(s, w)
+                else:
+                    V[mode], sk, sd = junk_subspace(s, w, delta_max)
+                    if verbose:
+                        print(f"  dn: {V[mode].shape[1]} junk directions frozen (sigma {sk.min() if len(sk) else 0:.0e}.."
+                              f"{sk.max() if len(sk) else 0:.0e}), {len(sd)} weak ones with Delta content solved", flush=True)
+            basis = V[mode]
+            if mutate == "delta":
+                e = np.zeros((basis.shape[0], 1))
+                e[-1, 0] = 1.0
+                basis = np.linalg.qr(np.hstack([basis, e]))[0]
+            basis = np.ascontiguousarray(basis) if basis.shape[1] else None
+        # the merit at the start of the step being observed, and whether the observer ended the run
+        st = dict(start=n0, prev=n_prev)
+        stop_at = ph < len(phases) - 1 or (junk_only and mode == "sel")
+
+        def observe(k, F, F1, lam, dz, dzh, dzl, Delta, piv, tm, fresh, g, it=it, mode=mode):
+            tr, tj, tf, ts = tm
+            products, converged, changes, t_prod, merit = g
+            rec = dict(it=it + k, F=F, mode=mode, lam=lam, Delta=Delta, piv=piv, t=round(time.time() - t0, 1),
+                       t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=t_prod,
+                       products=products)
+            hist.append(rec)
+            if verbose:
+                print(f"  dn {it + k} [{mode}]: |F| {F:.2e} -> {F1:.2e} lam {lam:.3g} Delta {Delta:.15f} "
+                      f"t {time.time() - t0:.0f}s", flush=True)
+            st["prev"], st["start"] = st["start"], merit
+            # deflated_newton tests convergence first, then the phase's stall, at the next iteration's start
+            return F1 < tol or not (stop_at and merit > 0.3 * st["prev"])
+
+        zh, zl, stop, steps, fend = s.newton_loop(zh, zl, tol, it_max - it, max_halvings, 1e-4, observe, basis=basis)
+        zh, zl = np.asarray(zh), np.asarray(zl)
+        it += steps
+        n_prev = st["prev"] if steps else n_prev
+        if stop in ("tol", "observer"):
+            continue
+        if stop == "max_iter":
+            break
+        # no decrease (or a residual that is not finite): deflated_newton's failed iteration
+        hist.append(dict(it=it, F=fend, mode=mode, lam=0.5 ** max_halvings, Delta=float(zh[-1]), failed=stop,
+                         t=round(time.time() - t0, 1)))
+        it += 1
+        if verbose:
+            print(f"  dn {it - 1} [{mode}]: |F| {fend:.2e}: no decrease", flush=True)
+        if junk_only and mode == "sel":
+            Fh, Fl = s.residual(zh, zl)
+            dd = delta_correction(s, Fh, Fl)
+            hist.append(dict(it=it - 1, F=dd_norm(Fh, Fl), Delta=float(zh[-1]), mode=mode, dDelta_est=dd,
+                             accepted=abs(dd) < delta_tol, t=round(time.time() - t0, 1)))
+            if verbose:
+                print(f"  dn {it - 1}: no decrease with junk frozen at |F| {fend:.1e}; Delta correction {dd:+.1e}",
+                      flush=True)
+            break
+        if ph == len(phases) - 1:
+            break
+        ph += 1
+        n_prev = None
+    return zh, zl, hist
+
 
 # ------------------------------------------------------------------ the quad-double solver (notes/QUAD_DOUBLE.md 12)
 # A quad-double state is a 4-tuple of float64 arrays (z0, z1, z2, z3), its value z0 + z1 + z2 + z3 (multidouble's QD);
