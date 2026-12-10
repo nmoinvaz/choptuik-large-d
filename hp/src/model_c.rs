@@ -102,8 +102,9 @@ impl<P: Param> Mul for CP<P> {
 }
 
 /// Smith's first branch always: no per-point branch, as the lanes have no comparison. In den = re + im (im / re) both
-/// terms have the sign of re, so den does not cancel at any ratio; the division fails only where re is exactly 0 (or
-/// im / re overflows), and loses accuracy as |re| falls toward the rounding of the operands (`MinRe` logs it)
+/// terms have the sign of re, so den does not cancel, and a value stays accurate at any |re / im|. Order k of a lane
+/// (tangent, jet) loses about rho^k ulps, rho = |im| / |re|, as r and den are large and cancel in its derivatives
+/// (`Rho` logs rho, `rho_gate` bounds it). The division fails only where re is exactly 0 (or im / re overflows)
 impl<P: Param> Div for CP<P> {
     type Output = Self;
     fn div(self, y: Self) -> Self {
@@ -302,6 +303,59 @@ impl Default for MinRe {
     }
 }
 
+/// the largest |im| / |re| over the points of each reciprocal's operand (the slots of `MinRe`) since `new`; NaN once any
+/// operand is 0 / 0. Values stay accurate at any rho, order k of a lane loses about rho^k ulps (`rho_gate`)
+pub struct Rho([AtomicU64; 3]);
+
+impl Rho {
+    pub fn new() -> Self {
+        Rho(std::array::from_fn(|_| AtomicU64::new(0.0f64.to_bits())))
+    }
+
+    pub(crate) fn max(&self, slot: usize, a: f64) {
+        let mut cur = self.0[slot].load(Ordering::Relaxed);
+        loop {
+            let c = f64::from_bits(cur);
+            if !(a.is_nan() || (!c.is_nan() && a > c)) {
+                return;
+            }
+            match self.0[slot].compare_exchange_weak(cur, a.to_bits(), Ordering::Relaxed, Ordering::Relaxed) {
+                Ok(_) => return,
+                Err(x) => cur = x,
+            }
+        }
+    }
+
+    /// |im| / |re| of every point (hi parts) of x into the slot
+    pub fn note<T: Lane, const B: usize>(&self, slot: usize, re: &Fl<T, B>, im: &Fl<T, B>) {
+        let (r, i) = (re.val(), im.val());
+        (0..8 * B).for_each(|j| self.max(slot, i.get(j).hi.abs() / r.get(j).hi.abs()));
+    }
+
+    pub fn get(&self) -> [f64; 3] {
+        std::array::from_fn(|i| f64::from_bits(self.0[i].load(Ordering::Relaxed)))
+    }
+}
+
+impl Default for Rho {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// The bound on the error of a lane's order-k coefficient through the reciprocals, (max rho)^k * 1e-32, against the
+/// tolerance: Ok(bound) when it is below `tol`, an error naming the largest slot otherwise (and on NaN). Order 0 is a
+/// value, 1 a Jacobian, N a jet of order N.
+pub fn rho_gate(rho: &[f64; 3], order: usize, tol: f64) -> Result<f64, String> {
+    let worst = rho.iter().fold(0.0f64, |a, &b| if b.is_nan() || a.is_nan() { f64::NAN } else { a.max(b) });
+    let bound = worst.powi(order as i32) * 1e-32;
+    if bound < tol {
+        Ok(bound)
+    } else {
+        Err(format!("rho gate: rho {rho:?}, order {order}: bound {bound:e} is not below the tolerance {tol:e}"))
+    }
+}
+
 /// hp's equations on the doubled system: the context's constants and controls, n = n_re + i n_im with n_re the
 /// context's `n` (the lane's variable) and n_im constant
 pub struct DssC<'a, const B: usize> {
@@ -311,12 +365,18 @@ pub struct DssC<'a, const B: usize> {
     /// the direction of a jet's D series: 0 real, 1 imaginary (D + i s)
     pub n_dir: u8,
     pub min_re: MinRe,
+    pub rho: Rho,
 }
 
 impl<const B: usize> DssC<'_, B> {
     /// the operand's real part into the log of the reciprocal in the slot
     fn log_re<T: Lane>(&self, slot: usize, x: &CF<T, B>) {
         self.min_re.note(slot, if self.mutate == CX_MUT_LOG_IM { &x.im } else { &x.re });
+        if self.mutate == CX_MUT_LOG_IM {
+            self.rho.note(slot, &x.im, &x.re);
+        } else {
+            self.rho.note(slot, &x.re, &x.im);
+        }
     }
 
     fn omega<T: Lane>(&self, g: &[T]) -> CT<T> {
@@ -734,7 +794,7 @@ impl<const B: usize> Ctx<B> {
 
     /// `shooting_c` whose jets run in D along the real (n_dir 0) or the imaginary (1) direction
     pub fn shooting_cd(&self, n_im: DD, mutate: u8, n_dir: u8) -> Shooting<DssC<'_, B>, B> {
-        let mut s = Shooting::new(DssC { ctx: self, n_im, mutate, n_dir, min_re: MinRe::new() }, self.nodes.clone(), self.kt);
+        let mut s = Shooting::new(DssC { ctx: self, n_im, mutate, n_dir, min_re: MinRe::new(), rho: Rho::new() }, self.nodes.clone(), self.kt);
         s.segs = self.segs.clone();
         s.match_node = self.match_node;
         let m = Self::M;
@@ -783,6 +843,21 @@ pub fn residual_c_min_re<const B: usize>(
     Ok((f.iter().map(|v| (v.hi, v.lo)).unzip(), sh.eq.min_re.get()))
 }
 
+/// `residual_c`, the smallest |re| and the largest |im| / |re| of the three reciprocals' operands in the evaluation
+#[allow(clippy::type_complexity)]
+pub fn residual_c_rho<const B: usize>(
+    ctx: &Ctx<B>,
+    n_im: DD,
+    zh: &[f64],
+    zl: &[f64],
+    par: bool,
+    mutate: u8,
+) -> Result<((Vec<f64>, Vec<f64>), [f64; 3], [f64; 3]), String> {
+    let sh = ctx.shooting_c(n_im, mutate);
+    let f = sh.residual::<Double>(&[zh, zl], par)?;
+    Ok((f.iter().map(|v| (v.hi, v.lo)).unzip(), sh.eq.min_re.get(), sh.eq.rho.get()))
+}
+
 /// the doubled state of a real one: every imaginary entry +0, Delta_im = +0
 pub fn lift_state<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let m = Ctx::<B>::M;
@@ -823,6 +898,8 @@ mod tests {
     use super::*;
     use crate::model::{ctxfile, residual, residual_jet};
     use crate::qd_residual::synth_b;
+    use multidouble::jet::{OSeries, Series};
+    use multidouble::od::OD;
 
     /// rows of the doubled residual that differ from the real one: (real parts, imaginary parts nonzero)
     fn p1<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], mutate: u8, tweak: Option<usize>) -> (usize, usize, usize) {
@@ -1069,6 +1146,33 @@ mod tests {
         cblock_rel::<B>(&minus(&ji[1]), &times_i::<B>(&minus(&jr[1])))
     }
 
+    /// the Delta_re part of order 1 of the doubled residual along the jet, against the central difference of `residual_c`
+    /// in Delta_re (the value route re-forms the horizon factors at Delta +- h, the jet differentiates through omega):
+    /// the worst block relative defect
+    fn p2e<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], h: f64, mutate: u8) -> f64 {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let l = ch.len();
+        let (mut er, zero) = (vec![0.0; l], vec![0.0; l]);
+        er[l - 2] = 1.0;
+        let n_im = DD::from_f64(0.25);
+        let j0 = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&zero, &zero)], true, 2, mutate).unwrap();
+        let jr = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&er, &zero)], true, 2, mutate).unwrap();
+        let jet = pair_minus(&jr[1], &j0[1]);
+        // the step is exactly h in double-double: two-sum of the hi part, the error into lo
+        let at = |s: f64| {
+            let (mut zh2, mut zl2) = (ch.clone(), cl.clone());
+            let (x, sm) = (zh2[l - 2], zh2[l - 2] + s);
+            let bb = sm - x;
+            let e = (x - (sm - bb)) + (s - bb) + zl2[l - 2];
+            zh2[l - 2] = sm + e;
+            zl2[l - 2] = e - (zh2[l - 2] - sm);
+            residual_c(ctx, n_im, &zh2, &zl2, true, mutate).unwrap()
+        };
+        let d = pair_minus(&at(h), &at(-h));
+        let fd = (d.0.iter().map(|x| x / (2.0 * h)).collect(), d.1.iter().map(|x| x / (2.0 * h)).collect());
+        cblock_rel::<B>(&jet, &fd)
+    }
+
     /// per 8M block, the largest |hi + lo| of a doubled vector
     fn block_max<const B: usize>(v: &(Vec<f64>, Vec<f64>)) -> Vec<f64> {
         let bs = 8 * Ctx::<B>::M;
@@ -1182,6 +1286,30 @@ mod tests {
         let e5 = p2d(&ctx, &zh, &zl, CX_MUT_OMEGA_IM);
         println!("F1 P2d C5 (omega's imaginary sign): worst block rel {e5:.3e}");
         assert!(e5 > 1e-25, "C5 must fail P2d");
+    }
+
+    /// P2e: clean, the defect falls as h^2 and sits below 1e-5 at h / 2; the three controls the other checks do not
+    /// see in Delta (coupling, block sign, conjugate) must fail it with a defect flat in h; KappaImag is its blind spot
+    #[test]
+    fn p2e_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (h1, h2) = hpair();
+        let (e1, e2) = (p2e(&ctx, &zh, &zl, h1, 0), p2e(&ctx, &zh, &zl, h2, 0));
+        println!("F1 P2e Delta jet vs central difference: h={h1:e} {e1:.3e}, h={h2:e} {e2:.3e}, ratio {:.3}", e1 / e2);
+        assert!(e1 / e2 > 3.5 && e1 / e2 < 4.5 && e2 < 1e-5, "P2e");
+        for (c, name, fires) in [
+            (CX_MUT_SOLVE_COUPLING, "PeriodicCoupling", true),
+            (CX_MUT_FACTOR_SIGN, "ComplexBlockSign", true),
+            (CX_MUT_SOLVE_CONJ, "ComplexConjugate", true),
+            (CX_MUT_FACTOR_KAPPA, "ComplexKappaImag", false),
+        ] {
+            let (f1, f2) = (p2e(&ctx, &zh, &zl, h1, c), p2e(&ctx, &zh, &zl, h2, c));
+            let pass = f1 / f2 > 3.5 && f1 / f2 < 4.5 && f2 < 1e-5;
+            println!("F1 P2e {name}: h={h1:e} {f1:.3e}, h={h2:e} {f2:.3e}, ratio {:.3}, pass rule {pass}", f1 / f2);
+            if fires {
+                assert!(!pass && f1 / f2 < 2.0, "{name} must fail P2e with a defect flat in h");
+            }
+        }
     }
 
     /// the imaginary-direction jet against the central difference of `residual_c` in n_im (the jet's route and the
@@ -1333,6 +1461,110 @@ mod tests {
         assert!(a.iter().all(|x| x.is_finite() && *x > 0.0), "{a:?}");
         let (_, c) = residual_c_min_re(&ctx, DD::ZERO, &ch, &cl, true, CX_MUT_LOG_IM).unwrap();
         assert!(c.iter().all(|x| *x == 0.0), "control: {c:?}");
+    }
+
+    /// `Rho` keeps each slot's largest value over the points, and a NaN once one is seen
+    #[test]
+    fn rho_keeps_the_largest_and_nan() {
+        let r = Rho::new();
+        r.max(0, 3.0);
+        r.max(0, 1.0);
+        r.max(1, 0.5);
+        r.max(1, 8.0);
+        assert_eq!(r.get(), [3.0, 8.0, 0.0]);
+        r.max(0, f64::NAN);
+        r.max(0, 1e9);
+        let g = r.get();
+        assert!(g[0].is_nan() && g[1] == 8.0 && g[2] == 0.0, "{g:?}");
+    }
+
+    /// rho at the lifted real state is exactly 0 in every slot, with `par` on and off (control: `CX_MUT_LOG_IM` reads the
+    /// operand's imaginary part as its real one, so rho is |re| / 0), and it grows with Im D
+    #[test]
+    fn rho_log_at_real_and_complex_d() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (ch, cl) = lift_state(&ctx, &zh, &zl);
+        for par in [true, false] {
+            let (_, _, r) = residual_c_rho(&ctx, DD::ZERO, &ch, &cl, par, 0).unwrap();
+            assert_eq!(r, [0.0; 3], "par {par}");
+        }
+        let (_, _, c) = residual_c_rho(&ctx, DD::ZERO, &ch, &cl, true, CX_MUT_LOG_IM).unwrap();
+        assert!(c.iter().all(|x| *x > 0.0), "control: {c:?}");
+        let mx = |n: f64| {
+            let (_, _, r) = residual_c_rho(&ctx, DD::from_f64(n), &ch, &cl, true, 0).unwrap();
+            println!("rho at n_im {n}: {r:?}");
+            assert!(r.iter().all(|x| x.is_finite()), "{r:?}");
+            r.into_iter().fold(0.0, f64::max)
+        };
+        let (a, b, c) = (mx(0.125), mx(0.25), mx(0.5));
+        assert!(0.0 < a && a < b && b < c, "{a} {b} {c}");
+    }
+
+    #[test]
+    fn rho_gate_passes_fails_and_rejects_nan() {
+        let r = [1e4, 1.0, 1e-3];
+        assert!(rho_gate(&r, 3, 1e-12).is_ok());
+        assert!(rho_gate(&r, 3, 1e-22).is_err());
+        assert!(rho_gate(&r, 0, 1e-12).is_ok());
+        assert!(rho_gate(&[f64::NAN, 0.0, 0.0], 1, 1.0).is_err());
+        assert!(rho_gate(&[0.0, 0.0, f64::INFINITY], 1, 1.0).is_err());
+    }
+
+    /// Smith's division on double-double series lanes against the conjugate form on octo-double ones: coefficient k's
+    /// relative error is at most 1e3 rho^k 1e-32 for rho = |im / re| of the divisor's constant term (the gate's rule)
+    fn div_lane_worst(rho: f64, damage: bool) -> [f64; 4] {
+        let mut st = 0x9E37_79B9_7F4A_7C15u64;
+        let mut u = move || {
+            st ^= st << 13;
+            st ^= st >> 7;
+            st ^= st << 17;
+            (st >> 11) as f64 / (1u64 << 52) as f64 - 1.0
+        };
+        let mut dd = |lo: f64, hi: f64| {
+            let t = (u() + 1.0) * 0.5;
+            DD::from_f64(lo + (hi - lo) * t) + DD::from_f64(u() * 2f64.powi(-60))
+        };
+        let mut worst = [0.0f64; 4];
+        for _ in 0..40 {
+            let ser = |dd: &mut dyn FnMut(f64, f64) -> DD| Series::<4> { c: std::array::from_fn(|_| dd(-1.0, 1.0)) };
+            let (xr, xi) = (ser(&mut dd), ser(&mut dd));
+            let (mut yr, mut yi) = (ser(&mut dd), ser(&mut dd));
+            yr.c[0] = dd(0.5, 2.0) / DD::from_f64(rho);
+            yi.c[0] = dd(0.5, 2.0);
+            let (x, y) = (CP { re: xr, im: xi }, CP { re: yr, im: yi });
+            let o = |s: Series<4>| OSeries::<4> { c: s.c.map(OD::from_dd) };
+            let (xo, yo) = (CP { re: o(x.re), im: o(x.im) }, CP { re: o(y.re), im: o(y.im) });
+            let num = xo * yo.conj();
+            let d = yo.re * yo.re + yo.im * yo.im;
+            let (qr, qi) = (num.re / d, num.im / d);
+            let mut y = y;
+            if damage {
+                y.re.c[0] = y.re.c[0] + y.re.c[0].mul_f(1e-24);
+            }
+            let q = x / y;
+            for k in 0..4 {
+                let e = |a: DD, b: OD| (OD::from_dd(a) - b).to_f64().abs();
+                let err = e(q.re.c[k], qr.c[k]).max(e(q.im.c[k], qi.c[k]));
+                let mag = qr.c[k].to_f64().abs().max(qi.c[k].to_f64().abs());
+                worst[k] = worst[k].max(err / mag);
+            }
+        }
+        worst
+    }
+
+    #[test]
+    fn div_lane_error_follows_the_gate() {
+        for rho in [1.0, 1e2, 1e4] {
+            let w = div_lane_worst(rho, false);
+            println!("Div lane rho {rho:e}: worst relative error k=0..3 {:?}", w.map(|x| format!("{x:.2e}")));
+            for (k, e) in w.iter().enumerate() {
+                let bound = 1e3 * rho.powi(k as i32) * 1e-32;
+                assert!(*e <= bound, "rho {rho} k {k}: {e:e} > {bound:e}");
+            }
+        }
+        let w = div_lane_worst(1.0, true);
+        println!("Div lane control (1e-24 operand error): {:?}", w.map(|x| format!("{x:.2e}")));
+        assert!(w[0] > 1e3 * 1e-32, "control: {w:?}");
     }
 
     /// the real residual's bytes of the fixtures, for the comparison with main's (P1_REF_OUT: output path)
