@@ -54,7 +54,7 @@ systematic patterns covered, and the K* the rule picks there.
 Controls (each must fire): shift (D 1000 moved by +30 sigma: no quote, or D 1000 dropped), tight (E / 10: coverage
 fails), lowdeg (KMAX 3: no quote or outside E), var (x = (D-2)^-1.5, in which the truths are not analytic: the same).
 `real`: the full-system records in direct_s.jsonl under the raw folders given (I1088-*), one per D (the lowest check
-residual), sigma = export_delta_all.direct_err's err (for a ladder record its err_sum; main's export_delta_all.py reads
+residual; --dmax=D keeps those at D <= D), sigma = export_delta_all.direct_err's err (for a ladder record its err_sum; main's export_delta_all.py reads
 it, an older one took the residual bound). Its checks: the central fit's residuals |fit - data| / sigma <= 3.5, and the
 leave-one-out check, which must run for every point from D0 up (exit 1 if either fails or any point goes unchecked, as
 at 15 points); --mutate=shift
@@ -830,6 +830,8 @@ def three_point(L, ys, sig, out):
 def cmd_real():
     folders = [x for x in sys.argv[2:] if not x.startswith("--")]
     pts = full_points(folders)
+    if args.get("dmax"):                        # --dmax=D: the records at D <= D only (the 22-point fit leaves out D 32000)
+        pts = {d: v for d, v in pts.items() if d <= float(args["dmax"])}
     print("full points: " + "; ".join("D %s %s sigma %.1e (%s) %s" % (v[4], mp.nstr(v[0], 18), v[1], v[3], v[2])
                                       for d, v in pts.items()))
     L = sorted(pts)
