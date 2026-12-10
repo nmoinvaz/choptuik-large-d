@@ -627,8 +627,10 @@ amendments made on planted functions before any fit to the real data.
 | 400 | 1.669658064102 | 2.86×10⁻¹⁰ |
 | ∞ | 1.6438937452 | 2.66×10⁻⁹ |
 
-- **In the table.** These are the series rows of `hp/data/delta_all.csv`, kind series, every 10 from D 250 to 400
-  (#804). `hp/track_c.py csv` refits them whenever the table is rebuilt (`hp/update_delta.py`).
+- **In the table.** These are the `row` rows of `hp/data/delta_series.csv`, every 10 from D 250 to 400 (#804).
+  `hp/track_c.py csv` refits them whenever the table is rebuilt (`hp/update_delta.py`). `hp/data/delta_all.csv` held 12
+  of them, D 260 to 390 where no full solve was made, as kind series. No row of that kind is left: the ladder fit's
+  rows replace them (notes/LADDER_BAND.md), and `hp/data/delta_replaced.csv` keeps the 12.
   - **Why they moved.** #608's newer comparison chains changed the err of the chain_fit rows below 245.64, which weight
     the fit. That moved the values from #801's by at most 2×10⁻¹², well inside E, and the central fit's residuals with
     them.

@@ -2219,22 +2219,27 @@ on the faster build.
 
 `hp/export_delta_all.py` writes `hp/data/delta_all.csv`, one row per D with Δ in up to four parts, the kind of
 computation, an error estimate and its kind, the source record and the state (columns and precedence in its docstring;
-the README's Values section describes the file). It read the raw-data repository at cb5bcab. Its 2295 rows:
+the README's Values section describes the file). It first read the raw-data repository at cb5bcab and wrote 2295 rows.
+The table now has 2545:
 
 | kind | rows | D | err, its kind and range |
 |---|---|---|---|
-| dd, the full system in double-double (`data/delta_dd.csv`) | 1259 | 3.044–67.767 | dM 1.1e-22 to 4.1e-10, check 1e-16 to 2e-15 |
-| qd, the full system in quad-double (`data/delta_qd.csv`) | 7 | 68.5–73.0 | starts 5.0e-29 to 8.4e-28 (5 rows) |
-| pinned, Delta_full1 of T73 and T75 | 883 | 67.768–73.266 | pins 7.4e-19 to 8.6e-15 (150) |
-| chain_fit, the chain with the harmonics held on the 1/n fit (T138) | 146 | 74.0–215.0 | fits 1.4e-15 to 1.6e-11 (92, at 74–165); T139's runs (2e-22 to 2e-20) are all smaller |
+| dd, the full system in double-double (`data/delta_dd.csv`) | 1263 | 3.04315–67.7671 | dM 1.8e-26 to 1.0e-10 (64), check 1.0e-16 to 2.0e-15 (1116), check envelope or unconverged 2e-16 to 9.2e-15 (83) |
+| qd, the full system in quad-double (`data/delta_qd.csv`, `data/delta_kf21.csv`) | 56 | 67.7422–73.0 | kernel + c21 + route 2.8e-23 (25), kf21 vs cut 2.8e-19 to 3.1e-19 (31) |
+| pinned, Delta_full1 of T73 and T75 | 835 | 67.7676–73.2657 | pins, neighbours or dd-qd gap, plus the freezing cut, 9.3e-16 to 1.2e-14 |
+| direct, a full solve at one D each | 177 | 74.0–50000.0 | ladder err_sum 4.4e-26 to 9.9e-20 (176), held bias 5.3e-10 (1) |
+| ladder_fit, the ladder fit's value | 196 | 217.13–5656.85 | ladder fit 7.0e-26 to 3.6e-18 |
+| chain_fit, the chain with the harmonics held on the 1/n fit (T138) | 18 | 166.0–209.0 | fits d6 1.6e-11 to 3.1e-11 (9 interpolated) |
 
-`--verify` re-reads every row from the record or state it names and finds all 2295 equal. `--mutate=dd`, `qd`, `pinned`
-and `chain_fit` move one row's second part by one ulp, and each fails it (exit 1). `--mutate=chain` finds no chain row
-and exits 2, which `hp/update_delta.py` reports as skipped. Two more checks hold the chains apart. Each chain row's run
-must hold the harmonics as its kind says, and no row that chain_fit replaces may remain (a chain row at or below its
-last D, or a T85-mac row inside its span). `--mutate=held` labels the last chain_fit row chain and fails the first.
-`--mutate=frontier` puts the chain's last row (214.88, below the frontier) back, and `--mutate=t85` gives the first
-chain_fit row a T85-mac source, and each fails the second.
+The kinds direct and ladder_fit are in the README's Values section and notes/LADDER_BAND.md.
+
+`--verify` re-reads every row from the record or state it names and found all 2295 equal at cb5bcab. `--mutate=dd`,
+`qd`, `pinned` and `chain_fit` move one row's second part by one ulp, and each fails it (exit 1). `--mutate=chain` finds
+no chain row and exits 2, which `hp/update_delta.py` reports as skipped. Two more checks hold the chains apart. Each
+chain row's run must hold the harmonics as its kind says, and no row that chain_fit replaces may remain (a chain row at
+or below its last D, or a T85-mac row inside its span). `--mutate=held` labels the last chain_fit row chain and fails
+the first. `--mutate=frontier` puts the chain's last row (214.88, below the frontier) back, and `--mutate=t85` gives the
+first chain_fit row a T85-mac source, and each fails the second.
 
 **chain_fit replaces the chain.** T138 (`T138-win2/`) reruns the chain with the harmonics held on the 1/n fit of the
 full-system states (13.29, notes/HELD_HARMONICS.md). Its backbone runs from T81's quad-double state at 73.0 through

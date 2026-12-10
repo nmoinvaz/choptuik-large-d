@@ -33,15 +33,16 @@ bias, the step's |dΔ|. They lie below the series' spread (gray), so only the st
 
 | kind | what it is | where it is used |
 |---|---|---|
-| dM | change from the next lower resolution M, a spread | double-double full system, D ≤ 67.77 |
-| starts | two starts with their own Taylor plans, a spread | quad-double full system, 68.5–73 |
+| dM | change from the next lower resolution M, a spread | double-double full system, D ≤ 8.2 |
+| starts | two starts with their own Taylor plans, a spread | quad-double full system, 67.74–73 |
 | pins | pin 7 against pin 5, two systems, a spread | pinned runs, 67.77–73.27 |
 | runs | two step paths (T139), a spread | chain_fit, where no fit spread exists |
-| fits | held fits of degree 6 and 10 against 8 (T140, #608), a spread, direct or interpolated in 1/(D − 2) | chain_fit, 74–231.13 |
-| fits extrapolated | the fits term extrapolated log-linearly in D from the last six rows that have one, an estimate | chain_fit, 232.13–245.64 |
+| fits | held fits of degree 6 and 10 against 8 (T140, #608), a spread, direct or interpolated in 1/(D − 2) | chain_fit, 74–245.64 |
+| fits extrapolated | the fits term extrapolated log-linearly in D from the last six rows that have one, an estimate | chain_fit, 258.996–259.715 |
 | step | the junk-frozen full-system step's dΔ, a linear estimate of the bias | chain_fit, every 5 in D (not in err) |
 
-None is a bound. The largest available is the row's err (`hp/export_delta_all.py`).
+None is a bound. The largest available is the row's err (`hp/export_delta_all.py`). The chain_fit rows are 18 in
+`hp/data/delta_all.csv` and 325 in `hp/data/delta_replaced.csv`, where full solves and the ladder fit replaced them.
 
 ## Progression
 

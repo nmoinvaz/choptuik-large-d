@@ -28,7 +28,8 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "notes/HELD_HARMONICS.md", "notes/CONSISTENCY_AUDIT.md", "PROOF.md", "notes/FIRST_ORDER.md",
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
-                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md")}
+                     "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
+                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md")}
 
 # The README's methods, large-D theory and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -147,7 +148,16 @@ def data_points():
             ("lowest D", min(D), 8.25, 0.01, txt),
             ("highest D", max(D), 67.77, 0.01, txt),
             ("points up to the fits' end", len(fit), 857, 1, txt),
-            ("the fits' end", max(fit), 61.03, 0.01, txt)]
+            ("the fits' end", max(fit), 61.03, 0.01, txt)] + solve_times_counts()
+
+
+def solve_times_counts():
+    """notes/SOLVER_HP.md, "How long each D took": the continuation points of hp/data/solve_times.csv, their solve times and the total"""
+    import csv
+    s = [float(r["seconds"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/solve_times.csv"))) if r["kind"] == "largeD_point"]
+    t = [("notes/SOLVER_HP.md", "Newton solve takes 6–130 s, 10.5 h for all 1218 points")]
+    return [("continuation points in solve_times.csv", len(s), 1218, 1, t), ("their shortest solve (s)", min(s), 6, 1, t),
+            ("their longest solve (s)", max(s), 130, 10, t), ("their total (h)", sum(s) / 3600, 10.5, 0.1, t)]
 
 
 @check
@@ -263,7 +273,35 @@ def lowD_305():
             ("ratio of the steps 256/320 and 320/384", abs(float(prev[7]) / step), 56, 1, txt),
             ("D 3.045 Delta (T82)", float(r2[2]) + float(r2[3]), 2.4464747274662, 1e-13, t2),
             ("D 3.045 step 320 -> 384", abs(float(r2[7])), 6.7e-11, 1e-12, t2),
-            ("ratio of the 3.045 and 3.05 steps 320 -> 384", abs(float(r2[7]) / step), 3.2, 0.1, t2)]
+            ("ratio of the 3.045 and 3.05 steps 320 -> 384", abs(float(r2[7]) / step), 3.2, 0.1, t2)] + lowD_summary(rows)
+
+
+def lowD_summary(rows):
+    """notes/LOW_D.md Summary, "Since this status": the lowest D of hp/data/delta_dd_lowD.csv, the M it reaches there and the step from the
+    next lower M, and D = 4 at M 192. rows are the data rows of that file split at the commas (column 7 is change_from_lower_M)"""
+    L = "notes/LOW_D.md"
+    low = min(float(c[0]) for c in rows)
+    at = [c for c in rows if float(c[0]) == low]
+    top = max(at, key=lambda c: int(c[1]))
+    d4 = max((c for c in rows if float(c[0]) == 4.0), key=lambda c: int(c[1]))
+    t1 = [(L, "the double-double points reach D = 3.04315 (M = 512, 9.1e-13 from M = 384;\n  `hp/data/delta_all.csv`, sections 11–17)")]
+    t2 = [(L, "D = 4 is converged at M = 192 (1.1e-22 from M = 160)")]
+    prev = max((c for c in at if int(c[1]) < int(top[1])), key=lambda c: int(c[1]))
+    return [("lowest D of delta_dd_lowD.csv", low, 3.04315, 1e-5, t1), ("M of the lowest D's best row", int(top[1]), 512, 1, t1),
+            ("step from the M below to the best M at the lowest D", abs(float(top[7])), 9.1e-13, 0.1e-13, t1),
+            ("the M below the best at the lowest D", int(prev[1]), 384, 1, t1),
+            ("highest M at D = 4", int(d4[1]), 192, 1, t2), ("step from M 160 at D = 4", abs(float(d4[7])), 1.1e-22, 0.1e-22, t2)] + tilted_counts()
+
+
+def tilted_counts():
+    """notes/LOWD_FIGURES.md 1: the rows, D values and resolved best rows of hp/data/delta_tilted_lowD.csv and their D range"""
+    import csv
+    tl = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_tilted_lowD.csv"))))
+    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.0125–3.043: 35 rows, 28 D values, 4 of them resolved")]
+    D = [float(r["D"]) for r in tl]
+    return [("tilted rows", len(tl), 35, 1, t), ("tilted D values", len(set(D)), 28, 1, t),
+            ("tilted best rows that are resolved", sum(r["best"] == "1" and r["resolved"] == "1" for r in tl), 4, 1, t),
+            ("tilted lowest D", min(D), 3.0125, 1e-4, t), ("tilted highest D", max(D), 3.043, 1e-3, t)]
 
 
 @check
@@ -828,11 +866,12 @@ def f64_dinf_exact():
 
 
 @check
-def series_input_kinds(drop=None):
+def series_input_kinds(drop=None, series_row=False):
     """notes/LARGE_D_WALL.md "Track C" (#1178 E1): track C is fitted on delta_all.csv's dd, qd and chain_fit rows, and each of the three
     kinds is in the input track_c.load_real returns. The qd rows fell out of it for two weeks when their err_kind changed, because the
     selection tested a string; dd_parts.in_series tests the row's kind. drop=<kind> removes that kind from the table first: --selftest
-    reruns this check with the qd rows removed (MUTATIONS) and demands that it fail"""
+    reruns this check with the qd rows removed (MUTATIONS) and demands that it fail. series_row=True puts a row of kind series back into
+    the table that the notes' claim about that kind is read from: --selftest demands that this fail as well"""
     import csv
     from collections import Counter
     sys.path.insert(0, os.path.join(ROOT, "hp"))
@@ -843,7 +882,28 @@ def series_input_kinds(drop=None):
     except ValueError:                                   # dd_fits_mp.clean has nothing to clean without dd rows: no input at all
         n = Counter()
     t = [("notes/LARGE_D_WALL.md", "delta_all.csv's dd, qd and chain_fit rows up to D 245.64")]
-    return [(f"the series input has {k} rows", float(n[k] > 0), 1, 0.1, t) for k in ("dd", "qd", "chain_fit")]
+    out = [(f"the series input has {k} rows", float(n[k] > 0), 1, 0.1, t) for k in ("dd", "qd", "chain_fit")]
+    return out + series_table_rows(rows + [dict(rows[0], kind="series")] if series_row else rows)
+
+
+def series_table_rows(rows):
+    """notes/LARGE_D_WALL.md "Track C", "In the table": track C's series is the `row` rows of hp/data/delta_series.csv (every 10 from D 250 to
+    400); hp/data/delta_all.csv has no row of kind series, and hp/data/delta_replaced.csv keeps the 12 it held (D 260 to 390)"""
+    import csv
+    W = "notes/LARGE_D_WALL.md"
+    rep = [float(r["D"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_replaced.csv"))) if r["kind"] == "series"]
+    ser = sorted(float(r["D"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_series.csv"))) if r["use"] == "row")
+    step = [b - a for a, b in zip(ser, ser[1:])]
+    tr = [(W, "every 10 from D 250 to 400 (#804)")]
+    t12 = [(W, "`hp/data/delta_all.csv` held 12\n  of them"), (W, "`hp/data/delta_replaced.csv` keeps the 12")]
+    tl = [(W, "D 260 to 390 where no full solve was made")]
+    return [("rows of kind series in delta_all.csv", sum(r["kind"] == "series" for r in rows), 0, 1,
+             [(W, "No row of that kind is left"), (W, "`hp/data/delta_all.csv` held 12\n  of them")]),
+            ("rows of kind series in delta_replaced.csv", len(rep), 12, 1, t12),
+            ("lowest D of those", min(rep), 260, 1, tl), ("highest D of those", max(rep), 390, 1, tl),
+            ("lowest D of delta_series.csv's row rows", ser[0], 250, 1, tr), ("highest D of delta_series.csv's row rows", ser[-1], 400, 1, tr),
+            ("smallest step between delta_series.csv's row rows", min(step), 10, 1, tr),
+            ("largest step between delta_series.csv's row rows", max(step), 10, 1, tr)]
 
 
 @check
@@ -1044,7 +1104,19 @@ def gamma_points():
     txt = [("README.md", "67 points, D = 8.25–61")]
     return [("gamma points", len(pts), 67, 1, txt),
             ("gamma lowest D", min(pts), 8.25, 0.01, txt),
-            ("gamma highest D", max(pts), 61, 1, txt)]
+            ("gamma highest D", max(pts), 61, 1, txt)] + gamma_all_counts()
+
+
+def gamma_all_counts():
+    """notes/ERR_SCATTER.md "The gamma table": the rows of hp/data/gamma_all.csv by kind, and those without an err"""
+    import csv
+    g = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_all.csv"))))
+    N = "notes/ERR_SCATTER.md"
+    t = [(N, "102 rows (32 low-D, 3\ntau-mapped, 67 continuation D")]
+    n = lambda k: sum(r["kind"] == k for r in g)                                          # noqa: E731
+    return [("gamma_all.csv rows", len(g), 102, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
+            ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv continuation rows", n("dd"), 67, 1, t),
+            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 90, 1, [(N, "not an error bar for gamma: 90 of the 102 rows")])]
 
 
 @check
@@ -3768,7 +3840,21 @@ def lam_gauge_errs():
     return [("lam_gauge.csv rows named by delta_all.csv without its err", sum(not r["Delta_err"] and d["err"] != ""
                                                                              for r, d in named), 0, 1, []),
             ("lam_gauge.csv rows whose err pair differs from delta_all.csv's",
-             sum((r["Delta_err"], r["Delta_err_kind"]) != (d["err"], d["err_kind"]) for r, d in named), 0, 1, [])]
+             sum((r["Delta_err"], r["Delta_err_kind"]) != (d["err"], d["err_kind"]) for r, d in named), 0, 1, [])] + lam_gauge_counts(lg)
+
+
+def lam_gauge_counts(lg):
+    """notes/MODE_COUNT.md 10.3: the size of hp/data/lam_gauge.csv, its backbone, and the chain states past the top of 10.4's fit
+    (lam_gauge_fit.DMAX, read from the source)"""
+    N = "notes/MODE_COUNT.md"
+    dmax = float(re.search(r'^DMAX = mp\.mpf\("([0-9.]+)"\)', open(os.path.join(ROOT, "hp/lam_gauge_fit.py"), encoding="utf-8").read(), re.M).group(1))
+    D = [float(r["D"]) for r in lg]
+    t = [(N, "holds 1621 stored states from D = 4 to 259.74, with one backbone state at each of 1371 D")]
+    return [("lam_gauge.csv rows", len(lg), 1621, 1, t), ("lam_gauge.csv lowest D", min(D), 4, 1, t),
+            ("lam_gauge.csv highest D", max(D), 259.74, 0.01, t),
+            ("D of the backbone states", len({float(r["D"]) for r in lg if r["role"] == "backbone"}), 1371, 1, t),
+            ("chain states past lam_gauge_fit.DMAX", sum(r["kind"] == "chain" and float(r["D"]) > dmax for r in lg), 97, 1,
+             [(N, "so the 97 chain states past it")])]
 
 
 @check
@@ -4096,16 +4182,20 @@ def ks_vs_res():
 
 
 @check
-def table_errs_all(precut=False):
+def table_errs_all(precut=False, extra_row=False):
     """every row of hp/data/delta_all.csv has an err or a reason named in its err_kind (#764). The full-system
     quad-double rows with one start (71.0, 72.8) take the larger two-start spread of the nearest qd rows below and
     above. The low-D rows solved at one M (3.72-3.8 at M 80) take that M's departure from the best value at the nearest
     D below and above with a larger M (hp/export_lowD.py). From 4.25 to 8.2 the rows are #1231's lifts of #766's and
     #775's M 64 relayouts, with the measured change from the next lower M as err (dM). Delta(7)'s err stays below half
-    the last digit the README quotes. precut reads the qd and pinned rows without the freezing cut in their err: --selftest reruns this check with it
-    (MUTATIONS) and demands that it fail"""
+    the last digit the README quotes. table_composition and bias_error_bars add the table of notes/QUAD_DOUBLE.md 13.25 (rows, D range
+    and err range of each kind) and the D ranges of notes/BIAS.md's error-bar kinds. precut reads the qd and pinned rows without the freezing cut in their err: --selftest reruns this check with it
+    (MUTATIONS) and demands that it fail. extra_row adds one dd row to the table, as a table that grew without its note would
+    have: --selftest reruns this check with it and demands that it fail"""
     import csv
     rows = delta_all_rows(precut)
+    if extra_row:
+        rows = rows + [dict(next(r for r in rows if r["kind"] == "dd"), D="9999")]
     at = {(r["kind"], float(r["D"])): r for r in rows}
     err = lambda kind, D: float(at[(kind, D)]["err"] or "nan")  # noqa: E731
     kinds = lambda ek: [r for r in rows if base_kind(r) == ek]  # noqa: E731
@@ -4114,7 +4204,7 @@ def table_errs_all(precut=False):
             ("notes/LOW_D.md", "1.8×10⁻¹⁷ at\nD = 7")]
     m64 = [r for r in rows if r["source"] == "data/delta_dd.csv:lowD-M64" and 4.25 <= float(r["D"]) <= 8.2]
     lowd = {(r["D"], r["M"]): r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_dd_lowD.csv")))}
-    return [("rows of any kind without an err or a named reason", sum(not r["err"] and not r["err_kind"] for r in rows),
+    out = [("rows of any kind without an err or a named reason", sum(not r["err"] and not r["err_kind"] for r in rows),
              0, 1, []),
             ("qd rows with the neighbouring starts' spread", len(kinds("starts neighbours")), 0, 1, []),
             ("qd rows whose err is the kernel gap plus the freezing cut (#940, #1176)",
@@ -4141,6 +4231,93 @@ def table_errs_all(precut=False):
             ("M 64 - M 48 change at 7", float(lowd[("7.0", "64")]["change_from_lower_M"]), 1.8e-17, 0.1e-17, txt7),
             ("M 96 err at 8.2 (dM)", err("dd", 8.2), 1.8e-26, 0.1e-26, [("notes/LOW_D.md", "−1.8×10⁻²⁶ at D 8.2 (M 96)")]),
             ("Delta(7)'s err below half the README's last digit", int(err("dd", 7.0) < 0.5e-11), 1, 1, txt7)]
+    return out + table_composition(rows)
+
+
+def table_composition(rows):
+    """notes/QUAD_DOUBLE.md 13.25: the rows of hp/data/delta_all.csv by kind, their D range and the range of their err by err_kind
+    (the table of the section). A row's kind and err_kind are those of the file, so a new kind or a rebuilt err shows here first"""
+    Q = "notes/QUAD_DOUBLE.md"
+    kind = lambda k: [r for r in rows if r["kind"] == k]                                  # noqa: E731
+    ek = lambda k, *e: [r for r in kind(k) if r["err_kind"] in e]                          # noqa: E731
+    D = lambda rs: [float(r["D"]) for r in rs]                                             # noqa: E731
+    E = lambda rs: [float(r["err"]) for r in rs]                                           # noqa: E731
+    out = [("delta_all.csv rows", len(rows), 2545, 1, [(Q, "wrote 2295 rows.\nThe table now has 2545:")])]
+
+    def span(name, k, rows_q, d_lo, d_hi, du_lo, du_hi, t):
+        rs = kind(k)
+        return [(f"{name} rows", len(rs), rows_q, 1, t), (f"{name} lowest D", min(D(rs)), d_lo, du_lo, t),
+                (f"{name} highest D", max(D(rs)), d_hi, du_hi, t)]
+
+    def err(name, rs, n, lo, hi, u_lo, u_hi, t):
+        o = [(f"{name} rows", len(rs), n, 1, t), (f"{name} smallest err", min(E(rs)), lo, u_lo, t)]
+        return o + ([(f"{name} largest err", max(E(rs)), hi, u_hi, t)] if hi is not None else [])
+    t = "| 1263 | 3.04315–67.7671 |"
+    out += span("dd", "dd", 1263, 3.04315, 67.7671, 1e-5, 1e-4, [(Q, t)])
+    out += err("dd dM", ek("dd", "dM"), 64, 1.8e-26, 1.0e-10, 0.1e-26, 0.1e-10, [(Q, "dM 1.8e-26 to 1.0e-10 (64)")])
+    out += err("dd check", ek("dd", "check"), 1116, 1.0e-16, 2.0e-15, 0.1e-16, 0.1e-15, [(Q, "check 1.0e-16 to 2.0e-15 (1116)")])
+    out += err("dd check envelope or unconverged", ek("dd", "check envelope", "check envelope extrapolated", "unconverged"), 83, 2e-16, 9.2e-15,
+               1e-16, 0.1e-15, [(Q, "check envelope or unconverged 2e-16 to 9.2e-15 (83)")])
+    out += span("qd", "qd", 56, 67.7422, 73.0, 1e-4, 0.1, [(Q, "| 56 | 67.7422–73.0 |")])
+    out += err("qd kernel + c21 + route", ek("qd", "kernel + c21 + route"), 25, 2.8e-23, 2.8e-23, 0.1e-23, 0.1e-23,
+               [(Q, "kernel + c21 + route 2.8e-23 (25)")])[:2]
+    out += err("qd kf21 vs cut", ek("qd", "kf21 vs cut"), 31, 2.8e-19, 3.1e-19, 0.1e-19, 0.1e-19, [(Q, "kf21 vs cut 2.8e-19 to 3.1e-19 (31)")])
+    out += span("pinned", "pinned", 835, 67.7676, 73.2657, 1e-4, 1e-4, [(Q, "| 835 | 67.7676–73.2657 |")])
+    out += err("pinned", kind("pinned"), 835, 9.3e-16, 1.2e-14, 0.1e-16, 0.1e-14, [(Q, "plus the freezing cut, 9.3e-16 to 1.2e-14 |")])[1:]
+    out += span("direct", "direct", 177, 74.0, 50000.0, 0.1, 0.1, [(Q, "| 177 | 74.0–50000.0 |")])
+    tl = [(Q, "ladder err_sum 4.4e-26 to 9.9e-20 (176), held bias 5.3e-10 (1)")]
+    out += err("direct ladder err_sum", [r for r in kind("direct") if r["err_kind"].startswith("ladder err_sum")], 176, 4.4e-26, 9.9e-20,
+               0.1e-26, 0.1e-20, tl)
+    out += err("direct held bias", [r for r in kind("direct") if r["err_kind"].startswith("held bias")], 1, 5.3e-10, None, 0.1e-10, None, tl)
+    out += span("ladder_fit", "ladder_fit", 196, 217.13, 5656.85, 0.01, 0.01, [(Q, "| 196 | 217.13–5656.85 |")])
+    out += err("ladder_fit", kind("ladder_fit"), 196, 7.0e-26, 3.6e-18, 0.1e-26, 0.1e-18, [(Q, "ladder fit 7.0e-26 to 3.6e-18")])[1:]
+    out += span("chain_fit", "chain_fit", 18, 166.0, 209.0, 0.1, 0.1, [(Q, "| 18 | 166.0–209.0 |")])
+    out += err("chain_fit fits d6", kind("chain_fit"), 18, 1.6e-11, 3.1e-11, 0.1e-11, 0.1e-11, [(Q, "fits d6 1.6e-11 to 3.1e-11 (9 interpolated)")])[1:]
+    out.append(("chain_fit rows interpolated in D", len(ek("chain_fit", "fits d6 interp")), 9, 1, [(Q, "fits d6 1.6e-11 to 3.1e-11 (9 interpolated)")]))
+    return out + bias_error_bars(rows) + table_counts_in_notes(rows)
+
+
+def table_counts_in_notes(rows):
+    """counts the notes take from hp/data/delta_all.csv and hp/data/delta_published_compare.csv: the rows below D 8 and in each band of
+    notes/TAYLOR_DISCS.md 6 (lo <= D < hi), the line of D 50.007491 in the file (notes/RT_FORMULATION.md 15.4), and the EEG rows at D 60-200"""
+    import csv
+    T, R, E = "notes/TAYLOR_DISCS.md", "notes/RT_FORMULATION.md", "notes/LIT_GAPS_EEG.md"
+    low = [float(r["D"]) for r in rows if float(r["D"]) < 8]
+    out = [("rows of delta_all.csv below D 8", len(low), 60, 1, [(T, "against the 60 stored rows below D 8")])]
+    for lo, hi, n in ((3, 3.1, 14), (3.1, 3.5, 14), (3.5, 4, 13), (4, 6, 8), (6, 8, 11)):
+        out.append((f"rows of delta_all.csv with {lo} <= D < {hi}", sum(lo <= d < hi for d in low), n, 1, [(T, f"| {lo} to {hi} | {n} |")]))
+    lines = open(os.path.join(ROOT, "hp/data/delta_all.csv"), encoding="utf-8").read().split("\n")
+    out.append(("line of D 50.007491 in delta_all.csv", next(i + 1 for i, l in enumerate(lines) if l.startswith("50.007491,")), 520, 1,
+                [(R, "hp is line 520 of `hp/data/delta_all.csv`")]))
+    pc = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_published_compare.csv")))
+          if r["published_ref"] == "EEG2026" and 60 <= float(r["D"]) <= 200]
+    return out + [("EEG2026 rows of delta_published_compare.csv at D 60-200", len(pc), 141, 1, [(E, "(`eeg_gap_shape.py`; 141 rows;")])]
+
+
+def bias_error_bars(rows):
+    """notes/BIAS.md "What each error bar is": the D range of each kind where the table determines it. dM is the err_kind of the dd rows
+    below D 8.25; starts is the spread of the rows of hp/data/delta_qd.csv; pins is the pinned rows; fits and fits extrapolated are the
+    chain_fit rows of both hp/data/delta_all.csv and hp/data/delta_replaced.csv (chain_fit_rows), 18 and 325 of them"""
+    import csv
+    B = "notes/BIAS.md"
+    dm = [float(r["D"]) for r in rows if r["kind"] == "dd" and r["err_kind"] == "dM"]
+    qd = [float(r["D"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_qd.csv")))]
+    pin = [float(r["D"]) for r in rows if r["kind"] == "pinned"]
+    ch = chain_fit_rows()
+    fits = [float(r["D"]) for r in ch if r["err_kind"].startswith("fits") and r["err_kind"] != "fits extrapolated"]
+    ext = [float(r["D"]) for r in ch if r["err_kind"] == "fits extrapolated"]
+    n_all = sum(r["kind"] == "chain_fit" for r in rows)
+    tf = [(B, "| chain_fit, 74–245.64 |")]
+    te = [(B, "| chain_fit, 258.996–259.715 |")]
+    tn = [(B, "18 in\n`hp/data/delta_all.csv` and 325 in `hp/data/delta_replaced.csv`")]
+    return [("dM rows' highest D", max(dm), 8.2, 0.1, [(B, "double-double full system, D ≤ 8.2 |")]),
+            ("starts: lowest D of delta_qd.csv", min(qd), 67.74, 0.01, [(B, "quad-double full system, 67.74–73 |")]),
+            ("starts: highest D of delta_qd.csv", max(qd), 73, 0.01, [(B, "quad-double full system, 67.74–73 |")]),
+            ("pins: lowest D of the pinned rows", min(pin), 67.77, 0.01, [(B, "pinned runs, 67.77–73.27 |")]),
+            ("pins: highest D of the pinned rows", max(pin), 73.27, 0.01, [(B, "pinned runs, 67.77–73.27 |")]),
+            ("fits: lowest D of the chain_fit rows", min(fits), 74, 1, tf), ("fits: highest D of the chain_fit rows", max(fits), 245.64, 0.01, tf),
+            ("fits extrapolated: lowest D", min(ext), 258.996, 0.001, te), ("fits extrapolated: highest D", max(ext), 259.715, 0.001, te),
+            ("chain_fit rows in delta_all.csv", n_all, 18, 1, tn), ("chain_fit rows in delta_replaced.csv", len(ch) - n_all, 325, 1, tn)]
 
 
 @check
@@ -4502,6 +4679,8 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("planted_grid", "one extra row (D = 40.123456) in the table", lambda: planted_grid(extra_row=40.123456)),
              ("m5_plan_schur", "the log's old float64 S line (5.454, 0.248)", lambda: m5_plan_schur(log_edit=("[0.383 0.204]", "[5.454 0.248]"))),
              ("m5_plan_schur", "the old quote 5.45, 0.248 expected in proof/A_M.md", lambda: m5_plan_schur(quote=(5.45, 0.248))),
+             ("table_errs_all", "one more dd row in delta_all.csv", lambda: table_errs_all(extra_row=True)),
+             ("series_input_kinds", "a row of kind series back in delta_all.csv", lambda: series_input_kinds(series_row=True)),
              ("series_input_kinds", "the qd rows removed from the table", lambda: series_input_kinds(drop="qd")),
              ("series_input_kinds", "the dd rows removed from the table", lambda: series_input_kinds(drop="dd")),
              ("series_input_kinds", "the chain_fit rows removed from the table", lambda: series_input_kinds(drop="chain_fit")),

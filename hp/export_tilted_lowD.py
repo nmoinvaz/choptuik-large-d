@@ -5,14 +5,12 @@ to data/delta_dd_lowD.csv, whose lowest D is 3.04315. The two tables stay apart 
 A row is the best converged solve of hp's tilted-chart march (#1153) at one (D, chart, M). Read under RAW (the clone of
 choptuik-large-d-raw, default ../../choptuik-large-d-raw), one result JSON per solve (`<tag>_D<D>_M<M>.json`, its Delta
 as a 50-digit string) and its jsonl for the size of Newton's last shift. The folders, FOLDERS, are the rows of
-data/raw_sources.csv for this script in the file's order, with the chart as role (raw_sources.py add puts in a new one):
-  chart pilot     I1153-dh610/pilot (M 320; M 320 and 384 at D 3.0425 and 3.043) and I1153-macm3/m384 (M 384 at D 3.032-3.038)
-  chart re-noded  I1153-dh610/renode (D 3.031), I1153-dh610/march (D 3.028-3.020, M 320), I1153-dh610/m319 (D 3.019,
-                  M 320), I1153-dh610/m318b (D 3.018, M 320),
-                  I1153-dh610/m317/D* (D 3.017 and below, M 320, one subfolder per D), I1153-macm3/rn and I1153-dh610/rn384 (M 384)
-  chart half-node I1153-dh610/nh and nh/D* (D 3.0150-3.017), I1153-macm3/nh (D 3.018, 3.020): the re-noded chart with a node
-                  at x0/2, whose solves carry no error from the centre series at x0 (findings F509, about 0.02-0.03 of
-                  the residual that series leaves at x0). A half-node row replaces the re-noded row at its (D, M).
+data/raw_sources.csv whose reader is export_tilted_lowD, in the file's order. The row's role is the chart (pilot,
+re-noded or half-node) and its note says which D and M the folder holds. `raw_sources.py add` puts in a new folder, and
+`raw_sources.py check` lists a folder that a reader would take but the file does not name.
+The half-node chart is the re-noded chart with a node at x0/2. Its solves carry no error from the centre series at x0
+(findings F509, about 0.02-0.03 of the residual that series leaves at x0), and a half-node row replaces the re-noded
+row at its (D, M).
 A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
 1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
 (D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second

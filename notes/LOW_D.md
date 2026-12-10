@@ -6,8 +6,8 @@ for the local machine to go further. Status words as in AGENTS.md; every number 
 
 ## Summary
 
-- **Since this status:** the double-double points reach D = 3.04375 (M = 384, 8.8e-11 from M = 320;
-  `hp/data/delta_all.csv`, sections 11–15), and D = 4 is converged at M = 192 (1.1e-22 from M = 160). The items below are
+- **Since this status:** the double-double points reach D = 3.04315 (M = 512, 9.1e-13 from M = 384;
+  `hp/data/delta_all.csv`, sections 11–17), and D = 4 is converged at M = 192 (1.1e-22 from M = 160). The items below are
   the status of 2026-10-22.
 - **Lowest D with a demonstrated-converged Delta: D = 3.7** (double-double solver): Delta(3.7) = 3.46520048 +- 3e-8
   (M = 80: 3.4652004835; the bar is the last M difference, the M = 48 / 64 / 80 steps contracting 33-fold), unchanged to
