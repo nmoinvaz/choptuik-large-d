@@ -31,7 +31,9 @@ The steps, in order:
    tables' own checks).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
-6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
+6b. err_classes.py repoint --write moves each line that data/err_kinds.csv cites to the line of its file that holds the
+   anchor, and stops the run when an anchor is gone or two lines that hold it are equally near. Then err_classes.py check:
+   every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
    add up to its err and carry each term's class (C10-C13: C13 pairs delta_all.csv with its companion), and its controls (err_classes.py controls: each --mutate must
    fail, on the check it targets).
 6b'. export_gamma.py --verify: data/gamma_all.csv (gamma with the terms its error is formed from, #1178 section 6b) is what its
@@ -132,6 +134,7 @@ def main():
         f.write(built_companion)
     ok &= run(["export_delta_all.py", raw, "--verify"])
     # every err_kind has a class (bound, estimator or cross-check) that rests on a cited line; each control must fail
+    ok &= run(["err_classes.py", "repoint", "--write"])     # the cited lines follow code that moved
     ok &= run(["err_classes.py", "check"])
     ok &= run(["err_classes.py", "controls"])     # every --mutate must fail, each on the check it targets
     ok &= run(["export_gamma.py", "--verify"])
