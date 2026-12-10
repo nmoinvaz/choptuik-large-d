@@ -5,8 +5,8 @@ changes, and the README sentences around them that no longer hold. The coordinat
 text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the numbers in it to the scripts that print
 them. When the text lands in the README, point that item's texts at README.md.
 
-Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at 88ddad7ae, folders
-`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`), `I1153-macm3/` (`m384/`, `rn/`) and `I1231-mm5/`
+Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at 4fb5b1a7a, folders
+`I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`, `m317/`), `I1153-macm3/` (`m384/`, `rn/`) and `I1231-mm5/`
 (the M 512 lifts at D 3.04355, 3.04375, 3.044375, 3.0475 and 3.05). Machine mm5, 2026-12-09.
 
 ## 1. Data that changed
@@ -14,15 +14,15 @@ Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-ra
 | data | where it enters |
 |---|---|
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
-| tilted march, D 3.018–3.043: 26 rows, 19 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| tilted march, D 3.017–3.043: 27 rows, 20 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
 | M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`) | the same file, column `change_from_lower_M` |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
 D 3.031 and 3.0432 were in no main table at all. `hp/lowD_rows.py` joins the two tables for the plot scripts: it
 prefers the re-noded row at (D 3.031, M 320), and stops if the tables share a (D, M). The change of a tilted row is its
 Δ minus the next lower M's at the same D, formed by `export_tilted_lowD.py` only where both rows are stored. A tilted
-row is *resolved* where that change is at most 10⁻⁸, as for the double-double rows. D 3.018, 3.019 and 3.020 have
-M 320 only, so Δ(3.02) is the M 320 value.
+row is *resolved* where that change is at most 10⁻⁸, as for the double-double rows. D 3.017 to 3.020 have M 320
+only, so Δ(3.02) is the M 320 value.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one;
 `--mutate=accept` (a loosened acceptance cut) and `--mutate=dtop` (a shifted D) must fail it.
@@ -51,7 +51,7 @@ Old: "A point is filled where the two largest M agree to 10⁻⁸ (or M = 80 alo
 hollow where they do not yet."
 
 New value: no point stands on M = 80 alone any more. The largest M at D ≥ 3.7 is 160 to 256. Of 59 D values, 42 are
-double-double points and all 42 are resolved. Of the 19 tilted points 4 are (D 3.026, 3.028, 3.0425 and 3.043); 15 are not,
+double-double points and all 42 are resolved. Of the 20 tilted points 4 are (D 3.026, 3.028, 3.0425 and 3.043); 16 are not,
 because their M 320 and M 384 differ by more than 10⁻⁸ or only one of them is stored. M 80 → 96 is still 1.2×10⁻⁹ at
 D 3.7. Printed by `plot_lowD_values.py`.
 
@@ -127,14 +127,14 @@ New values (`hp/lowD_logslope.py`):
 | quantity | old | new |
 |---|---|---|
 | peak | 0.163 near D 3.1 | 0.1634 at D 3.10625 (holds) |
-| lowest point | 0.145 at D 3.044 | 0.1068 at D 3.0185 |
-| largest \|measured − formula\| | 8×10⁻⁴ | 2.0×10⁻³, at D 3.0185 |
+| lowest point | 0.145 at D 3.044 | 0.1041 at D 3.0175 |
+| largest \|measured − formula\| | 8×10⁻⁴ | 2.3×10⁻³, at D 3.0175 |
 | L below 0.15 | from D 3.044 | at every midpoint up to D 3.04875, 0.1490 there |
 | prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
 | prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
 
-The test the old text announces is done: L keeps falling below D = 3.044, to 0.107 at D = 3.0185, so it does not turn
-back up. The formula's L there is 0.1088.
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.104 at D = 3.0175, so it does not turn
+back up. The formula's L there is 0.1064.
 
 Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
 

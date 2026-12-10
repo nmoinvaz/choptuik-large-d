@@ -7,7 +7,8 @@ choptuik-large-d-raw, default ../../choptuik-large-d-raw), one result JSON per s
 as a 50-digit string) and its jsonl for the size of Newton's last shift:
   chart pilot     I1153-dh610/pilot (M 320; M 320 and 384 at D 3.0425 and 3.043) and I1153-macm3/m384 (M 384 at D 3.032-3.038)
   chart re-noded  I1153-dh610/renode (D 3.031), I1153-dh610/march (D 3.028-3.020, M 320), I1153-dh610/m319 (D 3.019,
-                  M 320), I1153-dh610/m318b (D 3.018, M 320), I1153-macm3/rn and I1153-dh610/rn384 (M 384)
+                  M 320), I1153-dh610/m318b (D 3.018, M 320),
+                  I1153-dh610/m317/D* (D 3.017 and below, M 320, one subfolder per D), I1153-macm3/rn and I1153-dh610/rn384 (M 384)
 A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
 1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
 (D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second
@@ -39,7 +40,7 @@ from export_lowD import RESOLVED  # noqa: E402
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 FOLDERS = (("I1153-dh610/pilot", "pilot"), ("I1153-macm3/m384", "pilot"), ("I1153-dh610/renode", "re-noded"),
            ("I1153-dh610/march", "re-noded"), ("I1153-macm3/rn", "re-noded"), ("I1153-dh610/rn384", "re-noded"),
-           ("I1153-dh610/m319", "re-noded"), ("I1153-dh610/m318b", "re-noded"))
+           ("I1153-dh610/m319", "re-noded"), ("I1153-dh610/m318b", "re-noded"), ("I1153-dh610/m317/D*", "re-noded"))
 D_TOP = 3.04315           # the dd table's lowest D
 FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate
 NEWTON_MAX = 1e-13        # a feeder's shift of Delta: 1e-3 of the smallest M change measured (1.0e-10 at D 3.04315)
@@ -60,11 +61,12 @@ def solves(raw, mutate=""):
     """every accepted solve of FOLDERS as a dict, unsorted"""
     out = []
     for folder, chart in FOLDERS:
-        path = os.path.join(raw, folder)
-        if not os.path.isdir(path):
-            sys.exit(f"export_tilted_lowD: {path} is missing; clone https://github.com/nmoinvaz/choptuik-large-d-raw "
-                     f"beside the checkout or pass --raw ROOT")
-        for p in sorted(glob.glob(os.path.join(path, "*_D*_M*.json"))):
+        # a folder with a * stands for its matching subfolders (the march below D 3.018 keeps one per D)
+        paths = sorted(glob.glob(os.path.join(raw, folder))) if "*" in folder else [os.path.join(raw, folder)]
+        if not paths or not all(os.path.isdir(q) for q in paths):
+            sys.exit(f"export_tilted_lowD: {os.path.join(raw, folder)} is missing; clone "
+                     f"https://github.com/nmoinvaz/choptuik-large-d-raw beside the checkout or pass --raw ROOT")
+        for p in sorted(q for path in paths for q in glob.glob(os.path.join(path, "*_D*_M*.json"))):
             stem = os.path.basename(p)[:-len(".json")]
             r = json.load(open(p))
             if SKIP.search(stem) or r.get("mutate", "none") != "none" or "Delta_str" not in r:
@@ -80,7 +82,7 @@ def solves(raw, mutate=""):
             hi, lo = parts(r["Delta_str"])
             out.append(dict(D=float(r["D"]), M=int(r["M"]), chart=chart, Delta_hi=hi, Delta_lo=lo, F=r["F"],
                             newton_shift=None if shift is None else float(shift), status="clean",
-                            source=f"{folder}/{stem}.json", wall_s=r.get("wall_s"), _x=Decimal(r["Delta_str"])))
+                            source=f"{os.path.relpath(os.path.dirname(p), raw)}/{stem}.json", wall_s=r.get("wall_s"), _x=Decimal(r["Delta_str"])))
     return out
 
 
