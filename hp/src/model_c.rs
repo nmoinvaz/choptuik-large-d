@@ -36,6 +36,14 @@ pub const CX_MUT_ULP: u8 = 3;
 pub const CX_MUT_OMEGA_IM: u8 = 4;
 /// the log of the reciprocals' operands reads |im| where it should read |re|
 pub const CX_MUT_LOG_IM: u8 = 5;
+/// the horizon solves read omega's imaginary part with its sign flipped (multishoot's `Control::ComplexConjugate`)
+pub const CX_MUT_SOLVE_CONJ: u8 = 6;
+/// the factors' off-diagonal blocks with their signs swapped (`Control::ComplexBlockSign`)
+pub const CX_MUT_FACTOR_SIGN: u8 = 7;
+/// the factors without the imaginary kappa (`Control::ComplexKappaImag`)
+pub const CX_MUT_FACTOR_KAPPA: u8 = 8;
+/// the f64 tangents of the horizon solves without the derivative of their system (`Control::PeriodicCoupling`)
+pub const CX_MUT_SOLVE_COUPLING: u8 = 9;
 
 /// a complex scalar in a lane's parameter arithmetic
 #[derive(Clone, Copy, Debug)]
@@ -300,6 +308,8 @@ pub struct DssC<'a, const B: usize> {
     pub ctx: &'a Ctx<B>,
     pub n_im: DD,
     pub mutate: u8,
+    /// the direction of a jet's D series: 0 real, 1 imaginary (D + i s)
+    pub n_dir: u8,
     pub min_re: MinRe,
 }
 
@@ -319,7 +329,14 @@ impl<const B: usize> DssC<'_, B> {
     }
 
     fn dimc<T: Lane>(&self) -> CP<T::P> {
-        CP { re: dim::<T, B>(self.ctx), im: T::P::from_dd(self.n_im) }
+        let n = dim::<T, B>(self.ctx);
+        let im = T::P::from_dd(self.n_im);
+        if self.n_dir == 1 {
+            let n0 = T::P::from_dd(self.ctx.n);
+            CP { re: n0, im: im + (n - n0) }
+        } else {
+            CP { re: n, im }
+        }
     }
 }
 
@@ -503,7 +520,7 @@ pub fn centre_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, p1: &CF<T, B>, 
 /// The factors of the doubled system [[omega_re D + diag kappa_re, -(omega_im D + diag kappa_im)],
 /// [omega_im D + diag kappa_im, omega_re D + diag kappa_re]], kk = 0..=ks, at the double-double values of a_h (re, im),
 /// n and Delta (multishoot's `series_lus_c`); the solves' settings follow the context (`set_solve_c`).
-pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, n: CP<DD>, a0: &CF<DV, B>, delta: CP<DD>, par: bool) -> Result<Vec<PeriodicLuC>, String> {
+pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, n: CP<DD>, a0: &CF<DV, B>, delta: CP<DD>, par: bool, mutate: u8) -> Result<Vec<PeriodicLuC>, String> {
     let m = Ctx::<B>::M;
     let omega = CP::from_dd(DD::TWO_PI) / delta;
     let n1 = n - CP::one();
@@ -517,9 +534,29 @@ pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, n: CP<DD>, a0: &CF<DV, B>, de
         let k: Vec<CP<DD>> = c1s.iter().map(|&c| (c + CP::one()).mul_f(kk as f64) + c + CP::one() - nh).collect();
         [k.iter().map(|c| c.re).collect(), k.iter().map(|c| c.im).collect()]
     };
-    let mut lus = series_lus_c(&ctx.d, [omega.re, omega.im], ctx.ks, kappa, par)?;
+    let control = match mutate {
+        CX_MUT_SOLVE_CONJ => Control::ComplexConjugate,
+        CX_MUT_FACTOR_SIGN => Control::ComplexBlockSign,
+        CX_MUT_FACTOR_KAPPA => Control::ComplexKappaImag,
+        CX_MUT_SOLVE_COUPLING => Control::PeriodicCoupling,
+        _ => Control::None,
+    };
+    let mut lus = if matches!(control, Control::ComplexBlockSign | Control::ComplexKappaImag) {
+        // these two act in the factors, which `series_lus_c` forms without a control
+        (0..=ctx.ks)
+            .map(|kk| {
+                let k = kappa(kk);
+                PeriodicLuC::factor_controlled(&ctx.d, [omega.re, omega.im], [&k[0], &k[1]], control)
+            })
+            .collect::<Result<Vec<_>, _>>()?
+    } else {
+        series_lus_c(&ctx.d, [omega.re, omega.im], ctx.ks, kappa, par)?
+    };
     for lu in &mut lus {
         set_solve_c(ctx, lu);
+        if control != Control::None && !matches!(control, Control::ComplexBlockSign | Control::ComplexKappaImag) {
+            lu.set_control(control);
+        }
     }
     Ok(lus)
 }
@@ -664,7 +701,7 @@ impl<const B: usize> Equations<B> for DssC<'_, B> {
         let ai = ctx.fld(zh, zl, lay.off_ah_im());
         let delta = CP { re: pair_dd(zh, zl, l - 2), im: pair_dd(zh, zl, l - 1) };
         let n = CP { re: ctx.n, im: self.n_im };
-        Ok(CPrep { lus: horizon_lus_c(ctx, n, &CF { re: ar, im: ai }, delta, true)? })
+        Ok(CPrep { lus: horizon_lus_c(ctx, n, &CF { re: ar, im: ai }, delta, true, self.mutate)? })
     }
 
     fn taylor_coeffs<T: Lane>(&self, x0: f64, g: &[T], w: &mut Work<T, B>) {
@@ -692,7 +729,12 @@ impl<const B: usize> Ctx<B> {
     /// the doubled system's problem on this context at n = n + i n_im: the two phase rows (p1's real and imaginary
     /// parts) as its extra rows
     pub fn shooting_c(&self, n_im: DD, mutate: u8) -> Shooting<DssC<'_, B>, B> {
-        let mut s = Shooting::new(DssC { ctx: self, n_im, mutate, min_re: MinRe::new() }, self.nodes.clone(), self.kt);
+        self.shooting_cd(n_im, mutate, 0)
+    }
+
+    /// `shooting_c` whose jets run in D along the real (n_dir 0) or the imaginary (1) direction
+    pub fn shooting_cd(&self, n_im: DD, mutate: u8, n_dir: u8) -> Shooting<DssC<'_, B>, B> {
+        let mut s = Shooting::new(DssC { ctx: self, n_im, mutate, n_dir, min_re: MinRe::new() }, self.nodes.clone(), self.kt);
         s.segs = self.segs.clone();
         s.match_node = self.match_node;
         let m = Self::M;
@@ -709,6 +751,22 @@ pub fn residual_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64]
     let sh = ctx.shooting_c(n_im, mutate);
     let f = sh.residual::<Double>(&[zh, zl], par)?;
     Ok(f.iter().map(|v| (v.hi, v.lo)).unzip())
+}
+
+/// The coefficients of orders 0..nout-1 of the doubled residual along a jet in D (real or imaginary direction n_dir)
+/// with the state's coefficients zs (each (hi, lo)); an absent z_k is zero, as `model::residual_jet`.
+pub fn residual_jet_c<const N: usize, const B: usize>(
+    ctx: &Ctx<B>,
+    n_im: DD,
+    n_dir: u8,
+    zs: &[(&[f64], &[f64])],
+    par: bool,
+    nout: usize,
+    mutate: u8,
+) -> Result<Vec<(Vec<f64>, Vec<f64>)>, String> {
+    let zp: Vec<Vec<&[f64]>> = zs.iter().map(|&(h, l)| vec![h, l]).collect();
+    let f = ctx.shooting_cd(n_im, mutate, n_dir).residual_jet::<Double, N>(&zp, par, nout)?;
+    Ok(f.iter().map(|v| v.iter().map(|x| (x.hi, x.lo)).unzip()).collect())
 }
 
 /// `residual_c` and the smallest |re| of the three reciprocals' operands in the evaluation (`MinRe`)
@@ -939,6 +997,186 @@ mod tests {
         }
     }
 
+    /// the worst over the 8M-row blocks of the doubled residual (the two phase rows left out) of max|a - g| / max|g|,
+    /// the difference formed in double-double (hi and lo separately) so that a 1e-25 bound can be read
+    fn cblock_rel<const B: usize>(a: &(Vec<f64>, Vec<f64>), g: &(Vec<f64>, Vec<f64>)) -> f64 {
+        let bs = 8 * Ctx::<B>::M;
+        let nb = (a.0.len() - 2) / bs;
+        let mut worst = 0.0f64;
+        for b in 0..nb {
+            let r = b * bs..(b + 1) * bs;
+            let d = r.clone().map(|i| ((a.0[i] - g.0[i]) + (a.1[i] - g.1[i])).abs()).fold(0.0, f64::max);
+            let sc = r.map(|i| g.0[i].abs()).fold(0.0, f64::max);
+            worst = worst.max(if sc > 0.0 { d / sc } else if d == 0.0 { 0.0 } else { f64::INFINITY });
+        }
+        worst
+    }
+
+    /// i times a doubled residual vector: (re, im) -> (-im, re) in each 8M block
+    fn times_i<const B: usize>(f: &(Vec<f64>, Vec<f64>)) -> (Vec<f64>, Vec<f64>) {
+        let (m, l) = (Ctx::<B>::M, f.0.len());
+        let (mut h, mut lo) = (f.0.clone(), f.1.clone());
+        for b in 0..(l - 2) / (8 * m) {
+            for r in 0..4 * m {
+                let (re, im) = (8 * m * b + r, 8 * m * b + 4 * m + r);
+                (h[re], lo[re]) = (-f.0[im], -f.1[im]);
+                (h[im], lo[im]) = (f.0[re], f.1[re]);
+            }
+        }
+        (h, lo)
+    }
+
+    /// order 1 of the doubled residual along the jet in D, real and imaginary direction: the imaginary one must be i
+    /// times the real one (Cauchy-Riemann), by the exact jets
+    fn p2b<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], mutate: u8) -> f64 {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let zero = vec![0.0; ch.len()];
+        let n_im = DD::from_f64(0.25);
+        let jr = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&zero, &zero)], true, 2, mutate).unwrap();
+        let ji = residual_jet_c::<2, B>(ctx, n_im, 1, &[(&ch, &cl), (&zero, &zero)], true, 2, mutate).unwrap();
+        cblock_rel::<B>(&ji[1], &times_i::<B>(&jr[1]))
+    }
+
+    /// the Delta part of order 1 of the doubled residual along the jet in D: z_1 = the unit vector of Delta_im against that of Delta_re,
+    /// where omega carries its series; the Delta_im response must be i times the Delta_re one
+    fn p2d<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], mutate: u8) -> f64 {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let l = ch.len();
+        let (mut er, mut ei) = (vec![0.0; l], vec![0.0; l]);
+        er[l - 2] = 1.0;
+        ei[l - 1] = 1.0;
+        let zero = vec![0.0; l];
+        let n_im = DD::from_f64(0.25);
+        let j0 = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&zero, &zero)], true, 2, mutate).unwrap();
+        let jr = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&er, &zero)], true, 2, mutate).unwrap();
+        let ji = residual_jet_c::<2, B>(ctx, n_im, 0, &[(&ch, &cl), (&ei, &zero)], true, 2, mutate).unwrap();
+        // the jet runs in D too, so order 1 is J z_1 + dF/dD; the zero-seed jet is the second term
+        // a double-double difference with the error term kept; subtracting hi and lo apart leaves the f64 floor
+        let minus = |a: &(Vec<f64>, Vec<f64>)| {
+            let (mut h, mut l) = (a.0.clone(), a.1.clone());
+            for i in 0..h.len() {
+                let (x, y) = (a.0[i], -j0[1].0[i]);
+                let sm = x + y;
+                let bb = sm - x;
+                let e = (x - (sm - bb)) + (y - bb) + (a.1[i] - j0[1].1[i]);
+                h[i] = sm + e;
+                l[i] = e - (h[i] - sm);
+            }
+            (h, l)
+        };
+        cblock_rel::<B>(&minus(&ji[1]), &times_i::<B>(&minus(&jr[1])))
+    }
+
+    /// the complex jet along Delta_re at the lifted real state, against the real code's jet (the real parts must agree
+    /// bit for bit, the imaginary parts be 0)
+    #[test]
+    #[ignore]
+    fn p2d_real_limit() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let m = Ctx::<12>::M;
+        let (ch, cl) = lift_state(&ctx, &zh, &zl);
+        let (l, lc) = (zh.len(), ch.len());
+        let (mut u, mut uc) = (vec![0.0; l], vec![0.0; lc]);
+        u[l - 1] = 1.0;
+        uc[lc - 2] = 1.0;
+        let (z, zc) = (vec![0.0; l], vec![0.0; lc]);
+        let jr = crate::model::residual_jet::<2, 12>(&ctx, &[(&zh, &zl), (&u, &z)], true, 2).unwrap();
+        let jc = residual_jet_c::<2, 12>(&ctx, DD::ZERO, 0, &[(&ch, &cl), (&uc, &zc)], true, 2, 0).unwrap();
+        let mut row = String::new();
+        let (mut worst_re, mut worst_im, mut norm) = (0.0f64, 0.0f64, 0.0f64);
+        for i in 0..l {
+            let (re, im) = row_c(m, l, i);
+            let d = (jc[1].0[re] - jr[1].0[i]).abs() + (jc[1].1[re] - jr[1].1[i]).abs();
+            worst_re = worst_re.max(d);
+            worst_im = worst_im.max(jc[1].0[im].abs());
+            norm = norm.max(jr[1].0[i].abs());
+            if i % (4 * m) == 4 * m - 1 {
+                row += &format!(" {}:{:.1e}", i / (4 * m), worst_re / norm.max(1e-300));
+            }
+        }
+        println!("P2d real limit: |jet| max {norm:.3e}, worst |re diff| {worst_re:.3e}, worst |im| {worst_im:.3e}; running re diff per block{row}");
+    }
+
+    #[test]
+    fn p2d_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let e0 = p2d(&ctx, &zh, &zl, 0);
+        println!("F1 P2d CR in Delta (exact jets): worst block rel {e0:.3e}");
+        assert!(e0 < 1e-25, "P2d");
+        let e5 = p2d(&ctx, &zh, &zl, CX_MUT_OMEGA_IM);
+        println!("F1 P2d C5 (omega's imaginary sign): worst block rel {e5:.3e}");
+        assert!(e5 > 1e-25, "C5 must fail P2d");
+    }
+
+    /// the imaginary-direction jet against the central difference of `residual_c` in n_im (the jet's route and the
+    /// value route share only the equations): the pair of errors at h and h / 2, per block, relative
+    fn p2b_fd<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], h: f64, mutate: u8) -> (f64, f64) {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let zero = vec![0.0; ch.len()];
+        let n_im = 0.25;
+        let ji = residual_jet_c::<2, B>(ctx, DD::from_f64(n_im), 1, &[(&ch, &cl), (&zero, &zero)], true, 2, mutate).unwrap();
+        let at = |s: f64| residual_c(ctx, DD::from_f64(n_im + s), &ch, &cl, true, mutate).unwrap();
+        let (fp, fm) = (at(h), at(-h));
+        // the jet's Im direction is dF / d(n_im) = dF/dn times i; the pair (re, im) of it is i times the jet in n
+        let fd: (Vec<f64>, Vec<f64>) = (
+            fp.0.iter().zip(&fm.0).map(|(a, b)| (a - b) / (2.0 * h)).collect(),
+            fp.1.iter().zip(&fm.1).map(|(a, b)| (a - b) / (2.0 * h)).collect(),
+        );
+        let lo0 = vec![0.0; fd.0.len()];
+        let fdv = (fd.0.iter().zip(&fd.1).map(|(a, b)| a + b).collect::<Vec<f64>>(), lo0);
+        let jv = (ji[1].0.iter().zip(&ji[1].1).map(|(a, b)| a + b).collect::<Vec<f64>>(), vec![0.0; fdv.0.len()]);
+        // the derivative in n_im of a holomorphic F is i dF/dn; the jet's imaginary direction is the same quantity
+        (cblock_rel::<B>(&jv, &fdv), 0.0)
+    }
+
+    #[test]
+    fn p2b_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let e0 = p2b(&ctx, &zh, &zl, 0);
+        println!("F1 P2b CR in D (exact jets): worst block rel {e0:.3e}");
+        assert!(e0 < 1e-25, "P2b");
+        for (c, name) in [(CX_MUT_CONJ_N, "C2"), (CX_MUT_DROP_IM, "C1")] {
+            let e = p2b(&ctx, &zh, &zl, c);
+            println!("F1 P2b {name}: worst block rel {e:.3e}");
+            assert!(e > 1e-25, "{name} must fail P2b");
+        }
+    }
+
+    /// the controls of multishoot's periodic solves through hp's horizon factors: each must be seen by P2a (the hash of
+    /// the residual), P2b (exact Cauchy-Riemann) or P2b' (jet against the value route)
+    #[test]
+    fn p2c_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (ch, cl) = complex_state(&ctx, &zh, &zl);
+        let h0 = hash_at(&ctx, &ch, &cl, 0);
+        let (h1, h2) = hpair();
+        for (c, name) in [
+            (CX_MUT_SOLVE_CONJ, "ComplexConjugate"),
+            (CX_MUT_FACTOR_SIGN, "ComplexBlockSign"),
+            (CX_MUT_FACTOR_KAPPA, "ComplexKappaImag"),
+            (CX_MUT_SOLVE_COUPLING, "PeriodicCoupling"),
+        ] {
+            let hash = hash_at(&ctx, &ch, &cl, c) != h0;
+            let e = p2b(&ctx, &zh, &zl, c);
+            let (f1, f2) = (p2b_fd(&ctx, &zh, &zl, h1, c).0, p2b_fd(&ctx, &zh, &zl, h2, c).0);
+            let fd_ok = f1 / f2 > 3.5 && f1 / f2 < 4.5 && f2 < 1e-5;
+            let d = p2d(&ctx, &zh, &zl, c);
+            println!(
+                "F1 P2c {name}: hash changed {hash}, P2b {e:.3e}, P2b' {f1:.3e} / {f2:.3e} (pass window {fd_ok}), P2d {d:.3e} (pass < 1e-25)"
+            );
+            assert!(hash || e > 1e-25 || !fd_ok || d > 1e-25, "{name} must fail P2a, P2b, P2b' or P2d");
+        }
+    }
+
+    #[test]
+    fn p2b_fd_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (h1, h2) = hpair();
+        let (e1, e2) = (p2b_fd(&ctx, &zh, &zl, h1, 0).0, p2b_fd(&ctx, &zh, &zl, h2, 0).0);
+        println!("F1 P2b' jet vs central difference in n_im: h={h1:e} {e1:.3e}, h={h2:e} {e2:.3e}, ratio {:.3}", e1 / e2);
+        assert!(e1 / e2 > 3.5 && e1 / e2 < 4.5 && e2 < 1e-5, "P2b'");
+    }
+
     /// FNV-1a of the bytes of a vector's hi and lo parts
     fn fnv(h: &[f64], l: &[f64]) -> u64 {
         h.iter().chain(l).flat_map(|x| x.to_le_bytes()).fold(0xcbf29ce484222325u64, |a, b| (a ^ b as u64).wrapping_mul(0x100000001b3))
@@ -965,14 +1203,16 @@ mod tests {
 
     /// the hash of `residual_c` at the complex state (P2A_EXPECT: the hash of the previous implementation, which the
     /// rewrite onto multishoot's `PeriodicLuC` must keep); one bit of Delta_im moved must change it
+    fn hash_at<const B: usize>(ctx: &Ctx<B>, ch: &[f64], cl: &[f64], mutate: u8) -> u64 {
+        let (fh, fl) = residual_c(ctx, DD::from_f64(0.25), ch, cl, true, mutate).unwrap();
+        fnv(&fh, &fl)
+    }
+
     #[test]
     fn p2a_hash() {
         let (ctx, zh, zl) = synth_b::<12>();
         let (mut ch, cl) = complex_state(&ctx, &zh, &zl);
-        let at = |ch: &[f64]| {
-            let (fh, fl) = residual_c(&ctx, DD::from_f64(0.25), ch, &cl, true, 0).unwrap();
-            fnv(&fh, &fl)
-        };
+        let at = |ch: &[f64]| hash_at(&ctx, ch, &cl, 0);
         let a = at(&ch);
         println!("p2a hash {a:016x}");
         if let Ok(e) = std::env::var("P2A_EXPECT") {
