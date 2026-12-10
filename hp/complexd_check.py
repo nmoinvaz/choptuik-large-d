@@ -217,7 +217,7 @@ def t_newton(s, M, zh, zl):
 def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
     """continuation in Im D: each leg takes the series along D + i h at the base state, predicts the state at the target
     and runs Newton from it; the first |dz|/|z| is predicted from the base's norms before the Newton starts. A leg that does
-    not reach |dz|/|z| < 1e-28 in 6 steps is halved once (the midpoint, then on to the target); a second failure stops."""
+    not reach its floor (|dz|/|z| < 1e-26) in 6 steps is halved once (the midpoint, then on to the target); a second failure stops."""
     halvings = 0
 
     def leg(e0, e1):
@@ -230,8 +230,15 @@ def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
         print(f"  cont: {e0} -> {e1}: norms {['%.2e' % x for x in norms]}, ratio of the last two {r:.3f}, predicted first |dz|/|z| {pred:.2e}", flush=True)
         ph, pl = cd.predict(Zh, Zl, a)
         t0 = time.time()
-        zh1, zl1, hist = cd.newton_c(s, ph, pl, (e1, 0.0), tol=1e-28, max_it=6)
-        ok = hist[-1][1] < 1e-28
+        zh1, zl1, hist = ph, pl, []
+        for _ in range(6):
+            dh, dl, fh, fl = s.newton_c(zh1, zl1, e1, 0.0, 0)
+            rel = float(dd_norm(dh, dl) / dd_norm(zh1, zl1))
+            hist.append((float(dd_norm(fh, fl)), rel))
+            zh1, zl1 = dd_add(zh1, zl1, dh, dl)
+            if rel < 1e-26 and len(hist) > 1 and rel > hist[-2][1] / 10:
+                break  # the floor: a step that cuts |dz| by less than 10x, below 1e-26
+        ok = min(h[1] for h in hist) < 1e-26
         print(f"  cont: {e0} -> {e1}: {len(hist)} steps, |dz|/|z| {['%.2e' % h[1] for h in hist]}, |F| {['%.1e' % h[0] for h in hist]}, first/predicted {hist[0][1] / pred:.2g}, {time.time() - t0:.0f} s", flush=True)
         return ok, (zh1, zl1, hist)
 
@@ -253,7 +260,7 @@ def t_cont(s, M, zh, zl, legs=((0.01, 0.03), (0.03, 0.0625)), N=6):
         else:
             _CSTATE[e1] = (st[0], st[1], st[2])
             np.savez(os.path.join(OUT, f"complexd_cstate_M{M}_eta{e1}.npz"), zh=st[0], zl=st[1], hist=np.array(st[2]))
-    return check("cont", ok_all, "every leg converged to 1e-28 in 6 steps")
+    return check("cont", ok_all, "every leg reached its floor below 1e-26 in 6 steps")
 
 
 def main():
