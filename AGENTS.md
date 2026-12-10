@@ -34,9 +34,10 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multisolver): cargo fetches all three on the first
   build (needs access to crates.io). A change to the arithmetic, the engine or the solvers goes into that repository
   and a release first, then the version here is bumped. A bump is not bit-checked on our machines (Nathan, 2026-12-10):
-  multidouble's own CI checks its arithmetic's bits, and hp's bit-identity checks are moving to a CI workflow on
-  GitHub's runners, run by hand and on a pull request that changes hp's crate versions. Those checks are
-  `highm_check.py` against the stored reference files of the raw-data repository: `ref
+  multidouble's own CI checks its arithmetic's bits, and hp's bit-identity checks run in the workflow
+  `.github/workflows/hp_bits.yml` on GitHub's runners (Ubuntu, Windows, arm64 macOS), on a pull request that changes
+  hp's crate versions and by hand with `gh workflow run hp_bits.yml` (`-f checks=ref -f ms=8,16` for a part). Those
+  checks are `highm_check.py` against the stored reference files of the raw-data repository: `ref
   --compare=<I1169-dh370/ref_md690/ref_md690.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
   --compare=<T81/scaled_main.json>`, `lu --inputs=<I1169-dh170/jets_md680/jets_md680.json>
   --compare=<I1238-mac/lu/lu_md720.json>` (multidouble 7.2.0; its 5 octo-double outputs at M 32 differ from
