@@ -97,7 +97,8 @@ RELAYOUT_TASKS = ("I766-win", "I775-win")
 # M 192), I1231-macm3e (D 7.5-7.87793 at M 96, D 4.25 and 4.5 at M 160, D 3.6 at M 192)
 LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5", "I1231-macm3b", "I1231-dh170b", "I1231-dh370b",
               "I1231-mm5b", "I1231-dh170c/d4.75", "I1231-dh170c/ks400", "I1231-dh170c/d8.0", "I1231-dh170c/d8.059375",
-              "I1231-dh170c/d8.1375", "I1231-dh170c/d8.2", "I1231-dh170c/d3.6", "I1231-macm3d", "I1231-macm3e")
+              "I1231-dh170c/d8.1375", "I1231-dh170c/d8.2", "I1231-dh170c/d3.6", "I1231-macm3d", "I1231-macm3e",
+              "I1231-dh170c/d3.2", "I1231-macm3f", "I1231-mm5c")
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
 # clean neighbours have 1e-50; an M 96 solve from them does not converge); the local machine's report in comms.txt,
 # 2026-10-23 05:51 PDT. Keyed by (D, M, source file): another run's solve at the same D and M can be clean (the cloud
