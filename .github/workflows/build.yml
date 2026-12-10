@@ -69,6 +69,10 @@ jobs:
       - name: Check hp
         run: cargo check --locked --all-targets --manifest-path hp/Cargo.toml
 
+      # maturin builds hp with its python feature (hp/pyproject.toml), so the bindings the driver runs compile only there
+      - name: Check hp with its Python bindings
+        run: cargo check --locked --all-targets --features python --manifest-path hp/Cargo.toml
+
       - name: Check modecount_cx
         working-directory: hp/modecount_cx
         run: cargo check --locked
