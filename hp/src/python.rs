@@ -13,6 +13,7 @@ use multisolver::anm::series_with;
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::circle::{circle as wind_circle, CircleOpts};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
+use multisolver::ladder::{newton_ladder, Prec, Solve as LSolve, Stage};
 use multisolver::newton::{newton_with_source, Damping, Factored, FactorsIn, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
 use multisolver::predict::{self, tangent_with};
 use multisolver::subspace::{weak_subspace as sub_weak, Deflated, Factors};
@@ -1241,6 +1242,110 @@ fn rnorm_dd(f: &[DD]) -> f64 {
     let sq: Vec<f64> = f.iter().map(|v| v.hi + v.lo).map(|x| x * x).collect();
     numpy_sum(&sq).sqrt()
 }
+
+/// part arrays as scalars of P, the parts taken as they are (part q of scalar i at f[q][i])
+fn scalars_of<P: Precision<Native>>(f: &[Vec<f64>]) -> Vec<P::Scalar> {
+    let mut b = vec![0.0; P::PARTS];
+    (0..f[0].len())
+        .map(|i| {
+            for (q, v) in b.iter_mut().enumerate() {
+                *v = f[q][i];
+            }
+            P::from_raw(&b)
+        })
+        .collect()
+}
+
+/// the K part slices of a state
+fn fixed<'z, const K: usize>(z: &[&'z [f64]]) -> Result<[&'z [f64]; K], String> {
+    <[&[f64]; K]>::try_from(z).map_err(|_| format!("newton_ladder: a state of {K} parts, not {}", z.len()))
+}
+
+/// hp's equations as multisolver's problem in double-, quad- and octo-double, for newton_ladder: the residual and the
+/// exact Jacobian of residual and jacobian, residual_q and jacobian_q, residual_o and jacobian_o, which newton,
+/// newton_q and newton_o factor (quad-double for M = 32 and 48 only, octo-double for M = 32 only). mutate is Ctx::mutate
+/// for the quad- and octo-double calls, as newton_q and newton_o take it; tangents the octo-double Jacobian's columns
+/// per evaluation. The API sits in a cell because those calls set the context's flags; the ladder makes one at a time.
+struct ApiLadder<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    mutate: u8,
+    tangents: usize,
+}
+
+impl Problem<Double> for ApiLadder<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
+        let [h, l] = fixed::<2>(z)?;
+        let (fh, fl) = self.api.borrow().residual(h, l)?;
+        Ok(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect())
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let [h, l] = fixed::<2>(z)?;
+        let (jh, jl, ld) = self.api.borrow().jacobian(h, l)?;
+        Ok((vec![jh, jl], ld))
+    }
+}
+
+impl Problem<Quad> for ApiLadder<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
+        let f = self.api.borrow_mut().residual_q(fixed::<4>(z)?, self.mutate)?;
+        Ok(scalars_of::<Quad>(&f))
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (c, ld) = self.api.borrow_mut().jacobian_q(fixed::<4>(z)?, self.mutate)?;
+        Ok((c.into(), ld))
+    }
+}
+
+impl Problem<Octo> for ApiLadder<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<OD>, String> {
+        let f = self.api.borrow_mut().residual_o(fixed::<8>(z)?, self.mutate)?;
+        Ok(scalars_of::<Octo>(&f))
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (c, ld) = self.api.borrow_mut().jacobian_o(fixed::<8>(z)?, self.mutate, self.tangents)?;
+        Ok((c.into(), ld))
+    }
+}
+
+/// a stage's precision from its parts (2, 4 or 8)
+fn ladder_prec(parts: usize) -> PyResult<Prec> {
+    match parts {
+        2 => Ok(Prec::Double),
+        4 => Ok(Prec::Quad),
+        8 => Ok(Prec::Octo),
+        _ => Err(PyValueError::new_err(format!("newton_ladder: a precision is 2, 4 or 8 parts, not {parts}"))),
+    }
+}
+
+/// why a ladder's stage ended, with the cut and max |dz| of the floor rule's step (NaN for the other stops)
+fn stop_name(s: Stop) -> (&'static str, f64, f64) {
+    let nan = f64::NAN;
+    match s {
+        Stop::Tol => ("tol", nan, nan),
+        Stop::TolDz => ("tol_dz", nan, nan),
+        Stop::Floor { cut, dz } => ("floor", cut, dz),
+        Stop::Refused => ("refused", nan, nan),
+        Stop::NotFinite => ("not_finite", nan, nan),
+        Stop::NoDecrease => ("no_decrease", nan, nan),
+        Stop::Observer => ("observer", nan, nan),
+        Stop::MaxIter => ("max_iter", nan, nan),
+    }
+}
+
+/// a stage of newton_ladder as Python gets it back: (res, jac, solve, max_iter, chord)
+type StageT = (usize, usize, &'static str, usize, bool);
+/// a stage's record: the stage, (stop, cut, dz, the row of a residual that is not finite), and max |F| before each step
+/// and at the end, lam, theta and dz_bar per step
+type StageRec = (StageT, (&'static str, f64, f64, Option<usize>), Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>);
 
 #[pyclass]
 struct Solver {
@@ -2691,6 +2796,99 @@ impl Solver {
         let fend = rep.fnorm.last().copied().unwrap_or(f64::NAN);
         let [h, l] = <[Vec<f64>; 2]>::try_from(z).map_err(|_| PyValueError::new_err("newton_loop: two parts"))?;
         Ok((arr(py, h), arr(py, l), stop, steps, fend))
+    }
+
+    /// Newton's method through a ladder of precisions (multisolver's ladder::newton_ladder) from the state z, a list
+    /// of 2, 4 or 8 part arrays. Each stage (res, jac, solve, max_iter, chord) runs the damped loop with the state and
+    /// its residual in res parts (2, 4 or 8: residual, residual_q, residual_o), the exact Jacobian formed in jac parts
+    /// at the state's leading parts (jacobian, jacobian_q, jacobian_o) and factored in solve ("f64", "dd", "qd" or
+    /// "od"), at most max_iter steps, and with chord the factors in hand kept until a step gains too little. Each
+    /// stage that does not converge hands its state to the next. damping: "correction" (Deuflhard's error-oriented
+    /// rule), "armijo" (the first lam = 1, 1/2, ..., 2^-max_halvings at which the residual's 2-norm falls to (1 -
+    /// armijo lam) of its value) or "residual" (halving while max |F| does not fall). floor_cut > 0 turns the floor
+    /// rule on: a full step of max |dz| <= floor_dz that cuts max |F| by less ends a stage at its precision's floor.
+    /// mutate is Ctx::mutate for the quad- and octo-double calls, as newton_q and newton_o take it; tangents the
+    /// octo-double Jacobian's columns per evaluation (set_octo_tangents's when not given). Quad-double stages run for
+    /// M = 32 and 48 only, octo-double ones for M = 32 only. No LU is kept. Returns (z, converged, jacobians, stages):
+    /// z the last stage's parts, jacobians the Jacobians formed, and one record per stage run, ((res, jac, solve,
+    /// max_iter, chord), (stop, cut, dz, row), fnorm, lam, theta, dz_bar): stop one of "tol", "tol_dz", "floor" (with
+    /// the cut and max |dz| of its step), "refused", "not_finite" (with the row), "no_decrease" and "max_iter"; fnorm
+    /// max |F| before each step and at the end; lam each step's; theta and dz_bar the correction rule's contraction
+    /// and simplified correction per step (empty with the other rules).
+    #[pyo3(signature = (z, stages, tol, tol_dz=0.0, floor_cut=0.0, floor_dz=1e-12, max_halvings=10, damping="correction",
+                        armijo=1e-4, lambda0=1.0, mutate=0, tangents=None))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn newton_ladder<'py>(
+        &mut self,
+        py: Python<'py>,
+        z: Vec<PyReadonlyArray1<'py, f64>>,
+        stages: Vec<(usize, usize, String, usize, bool)>,
+        tol: f64,
+        tol_dz: f64,
+        floor_cut: f64,
+        floor_dz: f64,
+        max_halvings: usize,
+        damping: &str,
+        armijo: f64,
+        lambda0: f64,
+        mutate: u8,
+        tangents: Option<usize>,
+    ) -> PyResult<(Vec<A1<'py>>, bool, usize, Vec<StageRec>)> {
+        self.dense_ok("newton_ladder")?;
+        let n = self.api.len();
+        if !matches!(z.len(), 2 | 4 | 8) {
+            return Err(PyValueError::new_err(format!("newton_ladder: z is 2, 4 or 8 part arrays, not {}", z.len())));
+        }
+        let mut zs = Vec::with_capacity(z.len());
+        for p in &z {
+            let s = slice(p, "z")?;
+            if s.len() != n {
+                return Err(PyValueError::new_err(format!("each part must have length {n}")));
+            }
+            zs.push(s.to_vec());
+        }
+        let mut st = Vec::with_capacity(stages.len());
+        let mut back = Vec::with_capacity(stages.len());
+        for (res, jac, solve, max_iter, chord) in &stages {
+            let (s, name) = match solve.as_str() {
+                "f64" => (LSolve::F64, "f64"),
+                "dd" => (LSolve::Double, "dd"),
+                "qd" => (LSolve::Quad, "qd"),
+                "od" => (LSolve::Octo, "od"),
+                _ => return Err(PyValueError::new_err(format!("newton_ladder: solve is f64, dd, qd or od, not {solve:?}"))),
+            };
+            st.push(Stage { res: ladder_prec(*res)?, jac: ladder_prec(*jac)?, solve: s, max_iter: *max_iter, chord: *chord });
+            back.push((*res, *jac, name, *max_iter, *chord));
+        }
+        let damping = match damping {
+            "correction" => Damping::Correction,
+            "armijo" => Damping::Armijo,
+            "residual" => Damping::Residual,
+            _ => return Err(PyValueError::new_err(format!("newton_ladder: damping is correction, armijo or residual, not {damping:?}"))),
+        };
+        // max_iter is each stage's own
+        let opts = NewtonOpts { tol, tol_dz, floor_cut, floor_dz, max_iter: 0, max_halvings, lambda0, armijo, damping, par: true, ..Default::default() };
+        let tangents = tangents.unwrap_or(self.octo_tangents);
+        let (api, pool) = (&mut self.api, &self.pool);
+        let rep = py
+            .detach(|| {
+                pool.install(|| {
+                    let cell = RefCell::new(api.as_mut());
+                    let pr = ApiLadder { api: &cell, mutate, tangents };
+                    newton_ladder(&pr, &mut zs, &st, &opts)
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let recs = rep
+            .stages
+            .into_iter()
+            .zip(back)
+            .map(|((_, r), b)| {
+                let (stop, cut, dz) = stop_name(r.stop);
+                (b, (stop, cut, dz, r.non_finite_row), r.fnorm, r.scale, r.theta, r.dz_bar)
+            })
+            .collect();
+        Ok((zs.into_iter().map(|p| arr(py, p)).collect(), rep.converged, rep.jacobians, recs))
     }
 
     /// Newton step: residual F, exact Jacobian J, its LU (kept for chord steps), dz = -J^-1 F.
