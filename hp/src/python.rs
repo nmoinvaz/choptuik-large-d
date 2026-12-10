@@ -10,6 +10,7 @@ use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
+use multisolver::circle::{circle as wind_circle, CircleOpts};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
 use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
 use multisolver::subspace::Deflated;
@@ -2963,6 +2964,60 @@ impl Solver {
 
 /// the SIMD backend this kernel was compiled for (multidouble's compile-time backend; the generic functions dd_op,
 /// dd_solve and qd_axpy are multidouble's Python package's)
+/// circle's result for Python: (turns, resolved, mismatches, evals, beta, t, values, zeros, zeros' error estimates)
+type CircleOut = (f64, bool, usize, usize, (f64, f64), Vec<f64>, Vec<(f64, f64)>, Vec<(f64, f64)>, Vec<f64>);
+
+/// The winding of det on the circle |lambda - c| = r and the zeros inside, by multisolver's circle::circle: det(lambda)
+/// (a Python complex) returns (ln|det|, arg det), and its error ends the scan and is raised. The settings are
+/// CircleOpts' (n0 the starting arcs and the points of the power sums, tol the largest arg step, alias the largest arc
+/// times the local scale of ln h, neighbours, min_arc the shortest arc bisected, max_evals, max_zeros the largest
+/// winding whose zeros are located). Returns (turns, resolved, mismatches, evals, beta, t, values, zeros, zeros_err):
+/// t the samples' fractions of the turn and values their detrended (ln|h|, arg h), with t = 1 the first again.
+/// mutate 1 (a control): arg det taken with the opposite sign, which turns the winding over.
+#[pyfunction]
+#[pyo3(signature = (det, c, r, n0=16, tol=std::f64::consts::FRAC_PI_4, alias=std::f64::consts::FRAC_PI_2, neighbours=3,
+                    min_arc=1e-6, max_evals=20000, max_zeros=6, mutate=0))]
+#[allow(clippy::too_many_arguments)]
+fn winding_circle(
+    py: Python<'_>,
+    det: Py<PyAny>,
+    c: (f64, f64),
+    r: f64,
+    n0: usize,
+    tol: f64,
+    alias: f64,
+    neighbours: usize,
+    min_arc: f64,
+    max_evals: usize,
+    max_zeros: usize,
+    mutate: u8,
+) -> PyResult<CircleOut> {
+    if mutate > 1 {
+        return Err(PyValueError::new_err(format!("winding_circle: mutate is 0 or 1, not {mutate}")));
+    }
+    let opts = CircleOpts { n0, tol, alias, neighbours, min_arc, max_evals, max_zeros };
+    let failed: RefCell<Option<PyErr>> = RefCell::new(None);
+    let g = |lam: (f64, f64)| -> Result<(f64, f64), String> {
+        let r = det
+            .call1(py, (pyo3::types::PyComplex::from_doubles(py, lam.0, lam.1),))
+            .and_then(|v| v.extract::<(f64, f64)>(py));
+        match r {
+            Ok((la, arg)) => Ok((la, if mutate == 1 { -arg } else { arg })),
+            Err(e) => {
+                let msg = e.to_string();
+                *failed.borrow_mut() = Some(e);
+                Err(msg)
+            }
+        }
+    };
+    let res = wind_circle(g, c, r, &opts);
+    if let Some(e) = failed.take() {
+        return Err(e);
+    }
+    let o = res.map_err(PyValueError::new_err)?;
+    Ok((o.turns, o.resolved, o.mismatches, o.evals, o.beta, o.t, o.val, o.zeros, o.zeros_err))
+}
+
 #[pyfunction]
 fn isa() -> &'static str {
     V8::ISA
@@ -2988,6 +3043,7 @@ fn memprof_report() -> (usize, usize, usize, usize, Vec<usize>, Vec<u32>) {
 fn _hpkernel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Solver>()?;
     m.add_function(wrap_pyfunction!(isa, m)?)?;
+    m.add_function(wrap_pyfunction!(winding_circle, m)?)?;
     #[cfg(feature = "memprof")]
     {
         m.add_function(wrap_pyfunction!(memprof_reset, m)?)?;
