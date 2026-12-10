@@ -535,7 +535,7 @@ The kinds of computation are:
 - full solves of the whole system at one D each (kind direct), from D = 74 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
-  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below, 1.8×10⁻²⁵ at D = 3.2×10⁴ and 2.2×10⁻²⁵ at
+  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below, 2.5×10⁻²⁵ at D = 3.2×10⁴ and 2.2×10⁻²⁵ at
   D = 5×10⁴, 9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 138 from D = 74 to 215, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267 (2.6×10⁻²⁰ at D = 245.64, 5.6×10⁻²⁰ at D = 228.13 and 5.3×10⁻²⁰ at D = 216.13). Four held the high harmonics instead
   (err_kind "held bias"); the ladder fit's value replaces three of them, at
   D = 400, 2828.43 and 5656.85, and the one at D = 1414 stays, the fit's coverage check failing there
@@ -544,9 +544,9 @@ The kinds of computation are:
   at the 7 of D = 250.17 to 252.61, at the other 133, D = 253.21 to 259.899, at the 12 series rows, D = 260 to 390,
   and at the three held-bias rows (kind ladder_fit): the central of 12
   analytic fits in 1/D to the 23 full solves of D = 250 to 3.2×10⁴ (`hp/i1087/predict.py`). Its error column is the fit's
-  E, 7.0×10⁻²⁰ to 3.7×10⁻¹⁸ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
+  E, 7.0×10⁻²⁰ to 3.6×10⁻¹⁸ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
   planted truths, an estimator conditional on Δ analytic in 1/D. The ten full solves from D = 253.07 to 267 differ
-  from it by at most 2.0×10⁻²². The two at D = 253.068 and 256.569 were held out, with the bar |direct − fit| ≤ E written
+  from it by at most 1.9×10⁻²². The two at D = 253.068 and 256.569 were held out, with the bar |direct − fit| ≤ E written
   before each run. The full solve at D = 245.64, below the fit's lowest record (D = 250), lies 1.6×10⁻²¹ from it (0.6% of
   E = 2.8×10⁻¹⁹), and the 15 rows from D = 246.26 to 252.61 lay 0.04 to 0.50 of their own error from it. The full solves at D = 228.13 and
   216.13 lie 4.4×10⁻²⁰ and 2.1×10⁻¹⁹ from it (0.032 and 0.052 of E = 1.4×10⁻¹⁸ and 4.0×10⁻¹⁸), and the 34 rows between lay 0.008 to
@@ -873,13 +873,13 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
   small terms (run planted_X_s20 of [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)). It is an estimator, not a bound. The
   value lies inside the bar of the D ≤ 67.77 fits.
 - **The far points.** The solves at D = 10⁴, Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶), and at
-  D = 2×10⁴, Δ = 1.644412438391850587614423 (5.5×10⁻²⁶), came after that fit. In the fit of all 22 solves
+  D = 2×10⁴, Δ = 1.644412438391850587614423 (1.8×10⁻²⁵), came after that fit. In the fit of all 22 solves
   ([`hp/data/ladder_fit_real22.json`](hp/data/ladder_fit_real22.json)) each is compared with the prediction of the
   rule run without it. The difference over its spread (the point's error, the prediction's and its truncation) is
-  +0.51 at D = 10⁴ and −0.38 at 2×10⁴, against an alarm at 10.
-- **All 22 solves** give the same 25 digits, with a bar of 7.8×10⁻²⁵ (F = 2.84, calibrated on that ladder).
+  +0.44 at D = 10⁴ and −0.35 at 2×10⁴, against an alarm at 10.
+- **All 22 solves** give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21, calibrated on that ladder).
 - **The solve at D = 5×10⁴**, Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵), is in neither fit.
-- **The solve at D = 3.2×10⁴**, Δ = 1.644217945056575517198659 (error sum 1.8×10⁻²⁵), came after
+- **The solve at D = 3.2×10⁴**, Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵), came after
   both fits and is in neither; the ladder band ([Values](#values)) takes it as its 23rd record. The error sums at
   D = 10⁴, 2×10⁴, 3.2×10⁴ and 5×10⁴ are first-order estimates, not bounds, and have no cross-check term (horizon,
   M, machine, kernel): their records carry none.

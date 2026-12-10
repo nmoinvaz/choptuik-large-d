@@ -9,7 +9,7 @@ does not have: [findings F458](../findings.csv), `I1177-win2`). Five of those D 
 
 `hp/i1087/predict.py` runs the rule of `hp/ladder_fit.py` on the 23 ladder records of `I1098-mac-a/ladder_records` (the full solves D 250 to 32000), evaluates its 12 candidates (a variable 1/D, 1/(D−1) or 1/(D−2), a D_min level and a degree K, each analytic in 1/n) at the target D,
 takes the central one as the value, h the half range of the candidates, s the central fit's propagated data error, and E = F_t max(h, s) with F_t the largest |error| / max(h, s) of its planted truths (T1 to T3 analytic in 1/n, seeds 1 to 40), floored at 1.
-`hp/i1087/ladder_band.py` writes `hp/data/ladder_fit_band.csv` from its output (143 targets in one run: the 133 rows and 10 checks, F_t 1.00 at every one, the rows' E from 7.0×10⁻²⁰ at D 259.899 to 1.35×10⁻¹⁹ at D 253.210, and 1.37×10⁻¹⁹ at D 253.068, a check; the series and held-bias rows below come from four more runs, `--shift_record` naming the record the shift control moves); the exporter
+`hp/i1087/ladder_band.py` writes `hp/data/ladder_fit_band.csv` from its output (143 targets in one run: the 133 rows and 10 checks, F_t 1.00 at every one, the rows' E from 7.0×10⁻²⁰ at D 259.899 to 1.33×10⁻¹⁹ at D 253.210, and 1.35×10⁻¹⁹ at D 253.068, a check; the series and held-bias rows below come from four more runs, `--shift_record` naming the record the shift control moves); the exporter
 reads that file. The run's coverage check (T1 to T3 at least 90%) passes, its control "E/10" fires and its control "D 300 moved by 10 E" is seen by the prediction. The file records a fingerprint of the ladder records; `--verify` fails if they change.
 
 ## Checked against the direct solves
@@ -18,22 +18,22 @@ The fourteen direct solves in and around the band, none of them among the fit's 
 
 | D | direct − fit | E | err_sum of the solve |
 |---|---|---|---|
-| 216.131 | −2.11×10⁻¹⁹ | 4.04×10⁻¹⁸ | 5.3×10⁻²⁰ |
-| 228.131 | −4.37×10⁻²⁰ | 1.37×10⁻¹⁸ | 5.6×10⁻²⁰ |
-| 245.637 | −1.63×10⁻²¹ | 2.76×10⁻¹⁹ | 2.6×10⁻²⁰ |
-| 253.068 | −1.21×10⁻²² | 1.37×10⁻¹⁹ | 1.5×10⁻²¹ |
-| 255.055 | −1.64×10⁻²² | 1.13×10⁻¹⁹ | 1.4×10⁻²⁰ |
-| 256.569 | −1.84×10⁻²² | 9.76×10⁻²⁰ | 3.6×10⁻²² |
-| 258.068 | −1.96×10⁻²² | 8.43×10⁻²⁰ | 8.7×10⁻²¹ |
-| 259.0 | −1.99×10⁻²² | 7.69×10⁻²⁰ | 2.9×10⁻²¹ |
-| 259.8994 | −2.00×10⁻²² | 7.04×10⁻²⁰ | 6.3×10⁻²¹ |
-| 259.903 | −2.00×10⁻²² | 7.04×10⁻²⁰ | 6.3×10⁻²¹ |
-| 263 | −1.93×10⁻²² | 5.16×10⁻²⁰ | 1.2×10⁻²⁰ |
-| 265.08 | −1.81×10⁻²² | 4.18×10⁻²⁰ | 9.2×10⁻²¹ |
-| 267 | −1.67×10⁻²² | 3.42×10⁻²⁰ | 2.4×10⁻²⁰ |
-| 330 | −1.64×10⁻²³ | 2.13×10⁻²² | 1.9×10⁻²⁰ |
+| 216.131 | −2.10×10⁻¹⁹ | 3.99×10⁻¹⁸ | 5.3×10⁻²⁰ |
+| 228.131 | −4.35×10⁻²⁰ | 1.35×10⁻¹⁸ | 5.6×10⁻²⁰ |
+| 245.637 | −1.62×10⁻²¹ | 2.72×10⁻¹⁹ | 2.6×10⁻²⁰ |
+| 253.068 | −1.12×10⁻²² | 1.35×10⁻¹⁹ | 1.5×10⁻²¹ |
+| 255.055 | −1.53×10⁻²² | 1.12×10⁻¹⁹ | 1.4×10⁻²⁰ |
+| 256.569 | −1.71×10⁻²² | 9.64×10⁻²⁰ | 3.6×10⁻²² |
+| 258.068 | −1.82×10⁻²² | 8.33×10⁻²⁰ | 8.7×10⁻²¹ |
+| 259.0 | −1.85×10⁻²² | 7.60×10⁻²⁰ | 2.9×10⁻²¹ |
+| 259.8994 | −1.86×10⁻²² | 6.96×10⁻²⁰ | 6.3×10⁻²¹ |
+| 259.903 | −1.86×10⁻²² | 6.95×10⁻²⁰ | 6.3×10⁻²¹ |
+| 263 | −1.79×10⁻²² | 5.10×10⁻²⁰ | 1.2×10⁻²⁰ |
+| 265.08 | −1.68×10⁻²² | 4.13×10⁻²⁰ | 9.2×10⁻²¹ |
+| 267 | −1.55×10⁻²² | 3.38×10⁻²⁰ | 2.4×10⁻²⁰ |
+| 330 | −1.63×10⁻²³ | 2.12×10⁻²² | 1.9×10⁻²⁰ |
 
-The largest |direct − fit| is 2.0×10⁻²² from D 253 up, 0.3% of E at its D and 0.5% at most; the three below the fit's lowest record are 1.6×10⁻²¹ (D 245.637, 0.6% of E), 4.4×10⁻²⁰ (D 228.131, 3.2%) and 2.1×10⁻¹⁹ (D 216.131, 5.2%; the section below). The difference has one sign and varies smoothly with D: the fit is a smooth 1 to 2×10⁻²² above the solves, which E, set by the spread of the candidates, does not describe.
+The largest |direct − fit| is 1.9×10⁻²² from D 253 up, 0.3% of E at its D and 0.5% at most; the three below the fit's lowest record are 1.6×10⁻²¹ (D 245.637, 0.6% of E), 4.3×10⁻²⁰ (D 228.131, 3.2%) and 2.1×10⁻¹⁹ (D 216.131, 5.3%; the section below). The difference has one sign and varies smoothly with D: the fit is a smooth 1 to 2×10⁻²² above the solves, which E, set by the spread of the candidates, does not describe.
 
 ## What it does not show
 
@@ -55,10 +55,10 @@ err_sum 5.3×10⁻²⁰: −2.11×10⁻¹⁹, 0.052 of E (the rows in the table 
 0.105 and 0.090 of their own err (3.9×10⁻¹¹ and 3.4×10⁻¹¹).
 
 Then the 34 spread rows of D 217.13 to 245.14, whose err was the spread over the fit's degree (2.9×10⁻¹¹ to 4.0×10⁻¹¹, kind `chain_fit`), take the fit's value the same way: the 36 chain_fit rows of D 216.13 to 245.14 are kept in `delta_replaced.csv`, two of them under the direct rows
-of P3 and P2 and 34 under `ladder_fit` rows. The E of the fit is 2.9×10⁻¹⁹ to 3.7×10⁻¹⁸ there, and the rows lay from 2.9×10⁻¹³ to 4.4×10⁻¹² from it, 0.008 to 0.115 of their own err, every one inside it. The fit is not used below D 216.13: there E rests on the trend of
+of P3 and P2 and 34 under `ladder_fit` rows. The E of the fit is 2.9×10⁻¹⁹ to 3.6×10⁻¹⁸ there, and the rows lay from 2.9×10⁻¹³ to 4.4×10⁻¹² from it, 0.008 to 0.115 of their own err, every one inside it. The fit is not used below D 216.13: there E rests on the trend of
 three solves, and the table's rows below it stay the chain's.
 
-So the 8 weak-pivot rows of D 246.26 to 249.87 (their err 2.1×10⁻¹⁰ to 2.3×10⁻⁸, a weak pivot's envelope) take the fit's value as the band's rows do (kind `ladder_fit`, err_kind `ladder fit`). The E of the fit is 1.9×10⁻¹⁹ to 2.6×10⁻¹⁹ there,
+So the 8 weak-pivot rows of D 246.26 to 249.87 (their err 2.1×10⁻¹⁰ to 2.3×10⁻⁸, a weak pivot's envelope) take the fit's value as the band's rows do (kind `ladder_fit`, err_kind `ladder fit`). The E of the fit is 1.8×10⁻¹⁹ to 2.6×10⁻¹⁹ there,
 and the rows lay from 6.0×10⁻¹¹ to 4.9×10⁻⁹ from it, 0.06 to 0.48 of their own err, every one inside it. One solve checks the fit below D 250, at the low end of that range; the 8 rows lie between it and D 250, nearer the records.
 The 7 weak-pivot rows of D 250.17 to 252.61 (err 4.1×10⁻⁸ to 6.0×10⁻⁷) lie above the lowest record, inside the fit's data, and take its value the same way. The E of the fit is 1.4×10⁻¹⁹ to 1.8×10⁻¹⁹ there,
 and the rows lay from 1.8×10⁻⁹ to 3.0×10⁻⁷ from it, 0.04 to 0.50 of their own err (the largest share, 0.502, at D 252.61), every one inside it. With them the table holds no weak-pivot chain row: the 153 rows of D 246.26 to 259.9
@@ -70,15 +70,15 @@ Past the band the same fit takes rows with a far larger err. The 12 rows of kind
 keeps the 12 and the 3 with the 138 chain rows of the band and the 52 of the section above (D 216.13 to 252.61) the 4 below it (D 100, 150, 180 and 206) and the 131 of D 74 to 215 that the #1220 full solves replaced, 340 rows in all. `data/delta_series.csv` itself stays (track C's estimate, the README's Δ(250) to Δ(400)). None of the four held-bias D is one of the fit's 23 records
 (D 2828.43 is not D 2828). The series' data and the fit's are disjoint: the rows below D 245.64, and the 23 full solves from D 250.
 
-The fit's E at the 12 series D is 7.0×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err is 9.75×10⁻¹¹ to 2.71×10⁻¹⁰. The series row lies above the fit by 7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390,
+The fit's E at the 12 series D is 6.9×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390, where the rows' err is 9.75×10⁻¹¹ to 2.71×10⁻¹⁰. The series row lies above the fit by 7.0×10⁻¹² at D 260 to 2.1×10⁻¹¹ at D 390,
 at most 0.08 of its own err at every D (one sign, smooth). The coverage check passes at every D and both controls fire (`predict.py`, 13 targets, D 260 to 400, exit 0).
 
 | D | held-bias row − fit | row's err | share of its err | E of the fit |
 |---|---|---|---|---|
-| 400 | +1.70×10⁻¹¹ | 8.7×10⁻¹⁰ | 0.02 | 9.1×10⁻²⁴ |
+| 400 | +1.70×10⁻¹¹ | 8.7×10⁻¹⁰ | 0.02 | 8.9×10⁻²⁴ |
 | 1414 (open) | −3.00×10⁻¹⁰ | 5.3×10⁻¹⁰ | 0.57 | 8.2×10⁻²⁶ |
-| 2828.43 | −4.50×10⁻¹⁰ | 5.1×10⁻¹⁰ | 0.88 | 8.7×10⁻²⁶ |
-| 5656.85 | −5.38×10⁻¹⁰ | 5.1×10⁻¹⁰ | 1.06 | 6.8×10⁻²⁶ |
+| 2828.43 | −4.50×10⁻¹⁰ | 5.1×10⁻¹⁰ | 0.88 | 9.0×10⁻²⁶ |
+| 5656.85 | −5.38×10⁻¹⁰ | 5.1×10⁻¹⁰ | 1.06 | 7.0×10⁻²⁶ |
 
 **A discrepancy.** At D 5656.85 the held-bias row lies 1.06 of its own err from the fit, so its err (a first-order estimate with the harmonics held at D 2000's values, not a bound) is 6% short there, and at D 2828.43
 the row lies 0.88 of its err from it. The err of the three replaced rows is 10¹⁴ to 10¹⁶ times the fit's E, so they cannot check the fit.
