@@ -14,7 +14,7 @@ Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-ra
 | data | where it enters |
 |---|---|
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
-| tilted march, D 3.0140–3.043: 32 rows, 25 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| tilted march, D 3.0135–3.043: 33 rows, 26 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
 | M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`) | the same file, column `change_from_lower_M` |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
@@ -127,14 +127,14 @@ New values (`hp/lowD_logslope.py`):
 | quantity | old | new |
 |---|---|---|
 | peak | 0.163 near D 3.1 | 0.1634 at D 3.10625 (holds) |
-| lowest point | 0.145 at D 3.044 | 0.0941 at D 3.01425 |
-| largest \|measured − formula\| | 8×10⁻⁴ | 3.4×10⁻³, at D 3.01425 |
+| lowest point | 0.145 at D 3.044 | 0.0924 at D 3.01375 |
+| largest \|measured − formula\| | 8×10⁻⁴ | 3.6×10⁻³, at D 3.01375 |
 | L below 0.15 | from D 3.044 | at every midpoint up to D 3.04875, 0.1490 there |
 | prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
 | prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
 
-The test the old text announces is done: L keeps falling below D = 3.044, to 0.094 at D = 3.01425, so it does not turn
-back up. The formula's L there is 0.0975.
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.092 at D = 3.01375, so it does not turn
+back up. The formula's L there is 0.0960.
 
 Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
 
