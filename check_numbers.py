@@ -183,6 +183,8 @@ def t79_values():
     gamma at M = 48), and the M 48 -> 64 changes the text quotes"""
     rows = [r.rstrip("\n").split(",") for r in open(os.path.join(ROOT, "hp/data/delta_dd_lowD.csv")) if r[:1].isdigit()]
     best = {float(c[0]): c for c in rows if c[8] == "1"}
+    m64 = {float(c[0]): c for c in rows if c[1] == "64"}
+    m96 = {float(c[0]): c for c in rows if c[1] == "96"}
     gam = {float(c[0]): float(c[10]) for c in rows if c[1] == "48" and c[10]}
     delta = lambda D: float(best[D][2]) + float(best[D][3])  # noqa: E731
     txt = [("README.md", "| 5 | 3.2217019446 | 0.413126936 |"), ("README.md", "| 6 | 3.009483220493 | 0.430079481 |"),
@@ -192,9 +194,11 @@ def t79_values():
             ("Delta(7)", delta(7.0), 2.84275320647, 1e-11, txt), ("Delta(8)", delta(8.0), 2.71179005444440, 1e-14, txt),
             ("gamma(5)", gam[5.0], 0.413126936, 1e-9, txt), ("gamma(6)", gam[6.0], 0.430079481, 1e-9, txt),
             ("gamma(7)", gam[7.0], 0.439991242, 1e-9, txt), ("gamma(8)", gam[8.0], 0.446716389, 1e-9, txt),
-            ("M 48 -> 64 at D 5", abs(float(best[5.0][7])), 8.7e-12, 1e-13, txt),
-            ("M 48 -> 64 at D 6", abs(float(best[6.0][7])), 3e-14, 1e-14, txt),
-            ("M 48 -> 64 at D 8", math.log10(abs(float(best[8.0][7]))), -20, 1, txt)]
+            ("M 48 -> 64 at D 5", abs(float(m64[5.0][7])), 8.7e-12, 1e-13, txt),
+            ("M 48 -> 64 at D 6", abs(float(m64[6.0][7])), 3e-14, 1e-14, txt),
+            ("M 48 -> 64 at D 8", math.log10(abs(float(m64[8.0][7]))), -20, 1, txt),
+            ("M 64 -> 96 at D 5-7, largest", max(abs(float(m96[D][7])) for D in (5.0, 6.0, 7.0)), 5.2e-14, 1e-15,
+             [("README.md", "M = 96 values, 5.2×10⁻¹⁴ or less from M = 64's")])]
 
 
 @check
@@ -4122,7 +4126,7 @@ def table_errs_all(precut=False):
             ("qd rows whose err_kind lacks the freezing cut", sum(r["err_kind"] == "kernel" for r in rows), 0, 1, []),
             ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 0, 1, []),
             ("low-D rows with the dM below only", len(kinds("dM neighbours one-sided")), 0, 1, []),
-            ("M 64 rows from 4.25 to 8.2", len(m64), 15, 1, [("notes/LOW_D.md", "15 rows from 4.25 to 8.2 stay at M 64")]),
+            ("M 64 rows from 4.25 to 8.2", len(m64), 6, 1, [("notes/LOW_D.md", "6 rows, from 7.75 to 8.2, stay at M 64")]),
             ("qd kernel gap at 71.0 (delta_qd.csv)", kgap[71.0], 2.4e-23, 0.1e-23, []),
             ("qd kernel gap at 72.8 (delta_qd.csv)", kgap[72.8], 2.4e-23, 0.1e-23, []),
             ("M 160 err at 3.72 (dM)", err("dd", 3.72), 5.5e-15, 0.1e-15, []),
@@ -4131,7 +4135,8 @@ def table_errs_all(precut=False):
              [("notes/LOW_D.md", "−8.2×10⁻¹¹ at D 4.25")]),
             ("M 64 - M 48 change at 4.25", float(lowd[("4.25", "64")]["change_from_lower_M"]), -5.2e-9, 0.1e-9,
              [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
-            ("M 64 err at 7 (dM)", err("dd", 7.0), 1.8e-17, 0.1e-17, txt7),
+            ("M 96 err at 7 (dM)", err("dd", 7.0), 2.4e-22, 0.1e-22, [("notes/LOW_D.md", "+2.4×10⁻²² at 7")]),
+            ("M 64 - M 48 change at 7", float(lowd[("7.0", "64")]["change_from_lower_M"]), 1.8e-17, 0.1e-17, txt7),
             ("M 64 err at 8.2 (dM)", err("dd", 8.2), 2.2e-20, 0.1e-20, []),
             ("Delta(7)'s err below half the README's last digit", int(err("dd", 7.0) < 0.5e-11), 1, 1, txt7)]
 

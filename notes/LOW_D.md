@@ -348,8 +348,12 @@ change at 15 of the 18 D and understated it at the three where only the lower ne
 series orders kc 80, ks 200 (`hp/highm_check.py lift --nodes --kc --ks`, raw `I1231-macm3b/` f53f7e57a). Without the
 node the M 96 solve finds no descent from |F| 10⁻⁵. Δ(M 96) − Δ(M 64) is −8.2×10⁻¹¹ at D 4.25, −5.1×10⁻¹² at 4.5,
 −4.8×10⁻¹⁴ at 4.75 and 10⁻¹⁵ to 10⁻¹⁷ from 5.25 to 5.75. D 4.5 and 4.25 also converged at M 128, a further
-−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f). The tables carry these values, and
-15 rows from 4.25 to 8.2 stay at M 64.
+−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f). The tables carry these values.
+
+#1231 lifted nine more points the same way, D 5 and 6 to 7.559265 (raw `I1231-dh170b/` a0c4dc83e). Δ(M 96) − Δ(M 64)
+is −5.2×10⁻¹⁴ at D 5, −3.0×10⁻¹⁸ at 6, +2.4×10⁻²² at 7 and +6.8×10⁻²⁴ at 7.5. From D 7.75 up, each Newton call cut
+|F| by only 1.03 to 1.4 times, and the runs were stopped above 10⁻²⁵, so
+6 rows, from 7.75 to 8.2, stay at M 64.
 
 ## 11. The continuation below D = 3.4 (from the README)
 

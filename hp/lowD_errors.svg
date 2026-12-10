@@ -17,13 +17,15 @@
 <line x1="1032.0" y1="104.0" x2="1032.0" y2="464.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="1032.0" y="479.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">4.0</text>
 <line x1="80.0" y1="464.0" x2="1032.0" y2="464.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="74.0" y="468.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-25</text>
-<line x1="80.0" y1="374.0" x2="1032.0" y2="374.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="74.0" y="378.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
-<line x1="80.0" y1="284.0" x2="1032.0" y2="284.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="74.0" y="288.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
-<line x1="80.0" y1="194.0" x2="1032.0" y2="194.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="74.0" y="198.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<text x="74.0" y="468.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-30</text>
+<line x1="80.0" y1="392.0" x2="1032.0" y2="392.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="396.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-25</text>
+<line x1="80.0" y1="320.0" x2="1032.0" y2="320.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="324.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<line x1="80.0" y1="248.0" x2="1032.0" y2="248.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="252.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-15</text>
+<line x1="80.0" y1="176.0" x2="1032.0" y2="176.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="74.0" y="180.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
 <line x1="80.0" y1="104.0" x2="1032.0" y2="104.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="74.0" y="108.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-5</text>
 <line x1="80.0" y1="464.0" x2="1032.0" y2="464.0" stroke="#52514e" stroke-width="1"/>
@@ -31,88 +33,88 @@
 <text x="556.0" y="498.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="30.1" y="284.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 30.1 284.0)">|change in Δ| (log scale)</text>
 <g opacity="0.35"><line x1="1050.0" y1="134.0" x2="1050.0" y2="190.0" stroke="#52514e" stroke-width="2"/><polygon points="1050.0,196.0 1046.0,187.0 1054.0,187.0" fill="#52514e"/><text x="1050.0" y="158.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 1050.0 165.0)">better</text></g>
-<g><circle cx="121.1" cy="194.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315, M = 384: Δ changed by 1.0e-10</title></g>
-<g><circle cx="121.3" cy="194.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335, M = 384: Δ changed by 9.6e-11</title></g>
-<g><circle cx="121.5" cy="231.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355, M = 512: Δ changed by 8.1e-13</title></g>
-<g><circle cx="121.7" cy="232.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375, M = 512: Δ changed by 7.7e-13</title></g>
-<g><circle cx="122.2" cy="233.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04438, M = 512: Δ changed by 6.6e-13</title></g>
-<g><circle cx="122.8" cy="197.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045, M = 384: Δ changed by 6.7e-11</title></g>
-<g><circle cx="125.2" cy="238.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475, M = 512: Δ changed by 3.2e-13</title></g>
-<g><circle cx="127.6" cy="243.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05, M = 512: Δ changed by 1.9e-13</title></g>
-<g><circle cx="133.5" cy="183.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625, M = 320: Δ changed by 4.1e-10</title></g>
-<g><circle cx="139.5" cy="188.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625, M = 320: Δ changed by 2.0e-10</title></g>
-<g><circle cx="145.5" cy="240.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875, M = 384: Δ changed by 2.7e-13</title></g>
-<g><circle cx="151.4" cy="245.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075, M = 384: Δ changed by 1.4e-13</title></g>
-<g><circle cx="157.3" cy="206.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125, M = 320: Δ changed by 2.1e-11</title></g>
-<g><circle cx="163.3" cy="214.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875, M = 320: Δ changed by 7.0e-12</title></g>
-<g><circle cx="175.2" cy="281.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1, M = 384: Δ changed by 1.4e-15</title></g>
-<g><circle cx="187.1" cy="288.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125, M = 384: Δ changed by 5.5e-16</title></g>
-<g><circle cx="193.0" cy="238.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875, M = 320: Δ changed by 3.2e-13</title></g>
-<g><circle cx="199.0" cy="243.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125, M = 320: Δ changed by 1.7e-13</title></g>
-<g><circle cx="222.8" cy="323.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15, M = 384: Δ changed by 6.2e-18</title></g>
-<g><circle cx="246.6" cy="216.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175, M = 256: Δ changed by 5.4e-12</title></g>
-<g><circle cx="270.4" cy="228.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2, M = 256: Δ changed by 1.2e-12</title></g>
-<g><circle cx="318.0" cy="334.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25, M = 320: Δ changed by 1.6e-18</title></g>
-<g><circle cx="365.6" cy="371.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3, M = 320: Δ changed by 1.3e-20</title></g>
-<g><circle cx="413.2" cy="285.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35, M = 256: Δ changed by 7.9e-16</title></g>
-<g><circle cx="460.8" cy="298.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4, M = 256: Δ changed by 1.6e-16</title></g>
-<g><circle cx="484.6" cy="306.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425, M = 256: Δ changed by 5.9e-17</title></g>
-<g><circle cx="508.4" cy="335.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45, M = 256: Δ changed by 1.3e-18</title></g>
-<g><circle cx="532.2" cy="327.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475, M = 256: Δ changed by 4.0e-18</title></g>
-<g><circle cx="556.0" cy="326.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5, M = 256: Δ changed by 4.2e-18</title></g>
-<g><circle cx="603.6" cy="364.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55, M = 256: Δ changed by 3.5e-20</title></g>
-<g><circle cx="651.2" cy="244.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6, M = 160: Δ changed by 1.6e-13</title></g>
-<g><circle cx="698.8" cy="386.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65, M = 256: Δ changed by 2.0e-21</title></g>
-<g><circle cx="727.4" cy="381.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68, M = 256: Δ changed by 3.9e-21</title></g>
-<g><circle cx="736.9" cy="381.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69, M = 256: Δ changed by 4.0e-21</title></g>
-<g><circle cx="746.4" cy="382.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7, M = 256: Δ changed by 3.2e-21</title></g>
-<g><circle cx="765.4" cy="270.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.72, M = 160: Δ changed by 5.5e-15</title></g>
-<g><circle cx="784.5" cy="271.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.74, M = 160: Δ changed by 5.3e-15</title></g>
-<g><circle cx="794.0" cy="272.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.75, M = 160: Δ changed by 4.6e-15</title></g>
-<g><circle cx="803.5" cy="273.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.76, M = 160: Δ changed by 3.7e-15</title></g>
-<g><circle cx="822.6" cy="279.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78, M = 160: Δ changed by 1.9e-15</title></g>
-<g><circle cx="841.6" cy="287.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8, M = 160: Δ changed by 6.7e-16</title></g>
-<g><circle cx="1032.0" cy="409.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4, M = 192: Δ changed by 1.1e-22</title></g>
-<g><circle cx="1270.0" cy="276.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.25, M = 128: Δ changed by 2.6e-15</title></g>
-<g><circle cx="1508.0" cy="310.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.5, M = 128: Δ changed by 3.5e-17</title></g>
-<g><circle cx="1746.0" cy="253.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.75, M = 96: Δ changed by 4.8e-14</title></g>
-<g><circle cx="1984.0" cy="213.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5, M = 64: Δ changed by 8.7e-12</title></g>
-<g><circle cx="2222.0" cy="281.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5.25, M = 96: Δ changed by 1.4e-15</title></g>
-<g><circle cx="2460.0" cy="302.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5.5, M = 96: Δ changed by 1.0e-16</title></g>
-<g><circle cx="2698.0" cy="322.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5.75, M = 96: Δ changed by 7.2e-18</title></g>
-<g><circle cx="2936.0" cy="257.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, M = 64: Δ changed by 3.0e-14</title></g>
-<g><circle cx="3174.0" cy="286.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.25, M = 64: Δ changed by 6.9e-16</title></g>
-<g><circle cx="3412.0" cy="290.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.5, M = 64: Δ changed by 4.5e-16</title></g>
-<g><circle cx="3650.0" cy="300.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.75, M = 64: Δ changed by 1.2e-16</title></g>
-<g><circle cx="3769.0" cy="398.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.875, M = 80: Δ changed by 4.2e-22</title></g>
-<g><circle cx="3888.0" cy="315.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7, M = 64: Δ changed by 1.8e-17</title></g>
-<g><circle cx="4126.0" cy="336.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.25, M = 64: Δ changed by 1.2e-18</title></g>
-<g><circle cx="4364.0" cy="349.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.5, M = 64: Δ changed by 2.3e-19</title></g>
-<g><circle cx="4420.4" cy="350.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.55926, M = 64: Δ changed by 2.1e-19</title></g>
-<g><circle cx="4602.0" cy="357.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.75, M = 64: Δ changed by 8.0e-20</title></g>
-<g><circle cx="4723.8" cy="369.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.87793, M = 64: Δ changed by 1.9e-20</title></g>
-<g><circle cx="4840.0" cy="374.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8, M = 64: Δ changed by 9.5e-21</title></g>
-<g><circle cx="4896.5" cy="370.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8.05937, M = 64: Δ changed by 1.6e-20</title></g>
-<g><circle cx="4970.9" cy="368.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8.1375, M = 64: Δ changed by 2.1e-20</title></g>
-<g><circle cx="5030.4" cy="367.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8.2, M = 64: Δ changed by 2.2e-20</title></g>
-<g><polygon points="100.9,143.6 107.4,155.6 94.4,155.6" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.022, M = 384: Δ changed by 2.7e-8; not resolved, above 1e-8; re-noded chart</title></g>
-<circle cx="100.9" cy="150.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="109.7" y1="145.4" x2="126.9" y2="136.1" stroke="#0b0b0b" stroke-width="1"/>
-<text x="130.9" y="140.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D = 3.022: not resolved at M = 384</text>
-<g><polygon points="102.8,149.0 109.3,161.0 96.3,161.0" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.024, M = 384: Δ changed by 1.4e-8; not resolved, above 1e-8; re-noded chart</title></g>
-<circle cx="102.8" cy="155.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="111.7" y1="150.7" x2="128.8" y2="141.5" stroke="#0b0b0b" stroke-width="1"/>
-<text x="132.8" y="145.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D = 3.024: not resolved at M = 384</text>
-<g><circle cx="104.8" cy="160.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.026, M = 384: Δ changed by 7.3e-9; re-noded chart</title></g>
-<g><circle cx="106.7" cy="165.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.028, M = 384: Δ changed by 4.0e-9; re-noded chart</title></g>
-<g><circle cx="120.5" cy="192.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0425, M = 384: Δ changed by 1.2e-10; pilot chart</title></g>
-<g><circle cx="120.9" cy="193.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.043, M = 384: Δ changed by 1.0e-10; pilot chart</title></g>
-<circle cx="1032.0" cy="409.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="1024.9" y1="402.2" x2="1006.0" y2="383.3" stroke="#0b0b0b" stroke-width="1"/>
-<text x="1002.0" y="387.3" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 4, M = 192: 1e-22</text>
-<circle cx="3769.0" cy="398.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="3761.9" y1="391.7" x2="3743.0" y2="372.8" stroke="#0b0b0b" stroke-width="1"/>
-<text x="3739.0" y="376.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 6.875, M = 80: 4e-22</text>
+<g><circle cx="121.1" cy="176.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315, M = 384: Δ changed by 1.0e-10</title></g>
+<g><circle cx="121.3" cy="176.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335, M = 384: Δ changed by 9.6e-11</title></g>
+<g><circle cx="121.5" cy="206.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355, M = 512: Δ changed by 8.1e-13</title></g>
+<g><circle cx="121.7" cy="206.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375, M = 512: Δ changed by 7.7e-13</title></g>
+<g><circle cx="122.2" cy="207.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04438, M = 512: Δ changed by 6.6e-13</title></g>
+<g><circle cx="122.8" cy="178.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.045, M = 384: Δ changed by 6.7e-11</title></g>
+<g><circle cx="125.2" cy="211.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0475, M = 512: Δ changed by 3.2e-13</title></g>
+<g><circle cx="127.6" cy="215.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05, M = 512: Δ changed by 1.9e-13</title></g>
+<g><circle cx="133.5" cy="167.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625, M = 320: Δ changed by 4.1e-10</title></g>
+<g><circle cx="139.5" cy="171.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625, M = 320: Δ changed by 2.0e-10</title></g>
+<g><circle cx="145.5" cy="213.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875, M = 384: Δ changed by 2.7e-13</title></g>
+<g><circle cx="151.4" cy="217.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075, M = 384: Δ changed by 1.4e-13</title></g>
+<g><circle cx="157.3" cy="185.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125, M = 320: Δ changed by 2.1e-11</title></g>
+<g><circle cx="163.3" cy="192.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875, M = 320: Δ changed by 7.0e-12</title></g>
+<g><circle cx="175.2" cy="245.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1, M = 384: Δ changed by 1.4e-15</title></g>
+<g><circle cx="187.1" cy="251.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125, M = 384: Δ changed by 5.5e-16</title></g>
+<g><circle cx="193.0" cy="211.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875, M = 320: Δ changed by 3.2e-13</title></g>
+<g><circle cx="199.0" cy="215.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125, M = 320: Δ changed by 1.7e-13</title></g>
+<g><circle cx="222.8" cy="279.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15, M = 384: Δ changed by 6.2e-18</title></g>
+<g><circle cx="246.6" cy="194.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175, M = 256: Δ changed by 5.4e-12</title></g>
+<g><circle cx="270.4" cy="203.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2, M = 256: Δ changed by 1.2e-12</title></g>
+<g><circle cx="318.0" cy="288.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25, M = 320: Δ changed by 1.6e-18</title></g>
+<g><circle cx="365.6" cy="318.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3, M = 320: Δ changed by 1.3e-20</title></g>
+<g><circle cx="413.2" cy="249.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35, M = 256: Δ changed by 7.9e-16</title></g>
+<g><circle cx="460.8" cy="259.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4, M = 256: Δ changed by 1.6e-16</title></g>
+<g><circle cx="484.6" cy="265.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425, M = 256: Δ changed by 5.9e-17</title></g>
+<g><circle cx="508.4" cy="289.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45, M = 256: Δ changed by 1.3e-18</title></g>
+<g><circle cx="532.2" cy="282.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475, M = 256: Δ changed by 4.0e-18</title></g>
+<g><circle cx="556.0" cy="282.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5, M = 256: Δ changed by 4.2e-18</title></g>
+<g><circle cx="603.6" cy="312.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55, M = 256: Δ changed by 3.5e-20</title></g>
+<g><circle cx="651.2" cy="216.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6, M = 160: Δ changed by 1.6e-13</title></g>
+<g><circle cx="698.8" cy="330.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65, M = 256: Δ changed by 2.0e-21</title></g>
+<g><circle cx="727.4" cy="325.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68, M = 256: Δ changed by 3.9e-21</title></g>
+<g><circle cx="736.9" cy="325.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69, M = 256: Δ changed by 4.0e-21</title></g>
+<g><circle cx="746.4" cy="327.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.7, M = 256: Δ changed by 3.2e-21</title></g>
+<g><circle cx="765.4" cy="237.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.72, M = 160: Δ changed by 5.5e-15</title></g>
+<g><circle cx="784.5" cy="237.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.74, M = 160: Δ changed by 5.3e-15</title></g>
+<g><circle cx="794.0" cy="238.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.75, M = 160: Δ changed by 4.6e-15</title></g>
+<g><circle cx="803.5" cy="239.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.76, M = 160: Δ changed by 3.7e-15</title></g>
+<g><circle cx="822.6" cy="244.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.78, M = 160: Δ changed by 1.9e-15</title></g>
+<g><circle cx="841.6" cy="250.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.8, M = 160: Δ changed by 6.7e-16</title></g>
+<g><circle cx="1032.0" cy="348.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4, M = 192: Δ changed by 1.1e-22</title></g>
+<g><circle cx="1270.0" cy="242.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.25, M = 128: Δ changed by 2.6e-15</title></g>
+<g><circle cx="1508.0" cy="269.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.5, M = 128: Δ changed by 3.5e-17</title></g>
+<g><circle cx="1746.0" cy="223.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 4.75, M = 96: Δ changed by 4.8e-14</title></g>
+<g><circle cx="1984.0" cy="223.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5, M = 96: Δ changed by 5.2e-14</title></g>
+<g><circle cx="2222.0" cy="245.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5.25, M = 96: Δ changed by 1.4e-15</title></g>
+<g><circle cx="2460.0" cy="262.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5.5, M = 96: Δ changed by 1.0e-16</title></g>
+<g><circle cx="2698.0" cy="278.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 5.75, M = 96: Δ changed by 7.2e-18</title></g>
+<g><circle cx="2936.0" cy="284.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6, M = 96: Δ changed by 3.0e-18</title></g>
+<g><circle cx="3174.0" cy="297.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.25, M = 96: Δ changed by 3.5e-19</title></g>
+<g><circle cx="3412.0" cy="315.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.5, M = 96: Δ changed by 2.2e-20</title></g>
+<g><circle cx="3650.0" cy="346.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.75, M = 96: Δ changed by 1.4e-22</title></g>
+<g><circle cx="3769.0" cy="339.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 6.875, M = 80: Δ changed by 4.2e-22</title></g>
+<g><circle cx="3888.0" cy="343.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7, M = 96: Δ changed by 2.4e-22</title></g>
+<g><circle cx="4126.0" cy="355.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.25, M = 96: Δ changed by 3.7e-23</title></g>
+<g><circle cx="4364.0" cy="365.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.5, M = 96: Δ changed by 6.8e-24</title></g>
+<g><circle cx="4420.4" cy="396.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.55926, M = 96: Δ changed by 5.1e-26</title></g>
+<g><circle cx="4602.0" cy="307.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.75, M = 64: Δ changed by 8.0e-20</title></g>
+<g><circle cx="4723.8" cy="316.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 7.87793, M = 64: Δ changed by 1.9e-20</title></g>
+<g><circle cx="4840.0" cy="320.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8, M = 64: Δ changed by 9.5e-21</title></g>
+<g><circle cx="4896.5" cy="317.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8.05937, M = 64: Δ changed by 1.6e-20</title></g>
+<g><circle cx="4970.9" cy="315.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8.1375, M = 64: Δ changed by 2.1e-20</title></g>
+<g><circle cx="5030.4" cy="315.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 8.2, M = 64: Δ changed by 2.2e-20</title></g>
+<g><polygon points="100.9,134.4 107.4,146.4 94.4,146.4" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.022, M = 384: Δ changed by 2.7e-8; not resolved, above 1e-8; re-noded chart</title></g>
+<circle cx="100.9" cy="140.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="109.7" y1="136.2" x2="126.9" y2="126.9" stroke="#0b0b0b" stroke-width="1"/>
+<text x="130.9" y="130.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D = 3.022: not resolved at M = 384</text>
+<g><polygon points="102.8,138.7 109.3,150.7 96.3,150.7" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.024, M = 384: Δ changed by 1.4e-8; not resolved, above 1e-8; re-noded chart</title></g>
+<circle cx="102.8" cy="145.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="111.7" y1="140.4" x2="128.8" y2="131.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="132.8" y="135.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D = 3.024: not resolved at M = 384</text>
+<g><circle cx="104.8" cy="149.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.026, M = 384: Δ changed by 7.3e-9; re-noded chart</title></g>
+<g><circle cx="106.7" cy="153.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.028, M = 384: Δ changed by 4.0e-9; re-noded chart</title></g>
+<g><circle cx="120.5" cy="175.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0425, M = 384: Δ changed by 1.2e-10; pilot chart</title></g>
+<g><circle cx="120.9" cy="175.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.043, M = 384: Δ changed by 1.0e-10; pilot chart</title></g>
+<circle cx="4420.4" cy="396.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="4413.3" y1="389.1" x2="4394.4" y2="370.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="4390.4" y="374.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 7.55926, M = 96: 5e-26</text>
+<circle cx="4364.0" cy="365.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="4356.9" y1="358.5" x2="4338.0" y2="339.6" stroke="#0b0b0b" stroke-width="1"/>
+<text x="4334.0" y="343.6" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 7.5, M = 96: 7e-24</text>
 <text x="16.0" y="556.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">runs on the local i7-1185G7 and in the cloud</text>
 <text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d c0e8490f1</text>
 <text x="16.0" y="526.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>

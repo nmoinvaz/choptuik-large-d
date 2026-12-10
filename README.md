@@ -572,8 +572,8 @@ Where the values in the table come from:
   a computed point.
 - **Δ and γ for D = 5–8** are double-double, from the run T79 (M = 48, 22 points from D = 8.25 down to 4 in steps of
   0.25, records `hp/data/lowD_dd_t79.jsonl` and `hp/data/lowD_gamma_t79.jsonl`). The
-  change from M = 48 to 64 is 8.7×10⁻¹² at D = 5, 3×10⁻¹⁴ at 6 and 10⁻²⁰ at 8. Δ(7), checked at M = 48 only, is quoted
-  to 10⁻¹¹. γ is quoted to 10⁻⁹, its M = 48 value.
+  change from M = 48 to 64 is 8.7×10⁻¹² at D = 5, 3×10⁻¹⁴ at 6 and 10⁻²⁰ at 8. The values at D = 5–7 are now
+  M = 96 values, 5.2×10⁻¹⁴ or less from M = 64's. γ is quoted to 10⁻⁹, its M = 48 value.
 - **D = 4** is from the low-D double-double runs (M = 192, [notes/LOW_D.md](notes/LOW_D.md)).
 - **γ for D = 10–60** is double-double, a computed point at D = 10, 12 and 15 and interpolated elsewhere, given to the
   digits the interpolation supports.
