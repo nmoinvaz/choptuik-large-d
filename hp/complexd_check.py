@@ -17,6 +17,7 @@ in --out). Every check has a control that must fail, written before the run in t
   newton  complex Newton from the lifted state at n_im = eta converges in a few steps to |dz|/|z| < 1e-28
 """
 import os
+import signal
 import sys
 import time
 
@@ -31,7 +32,10 @@ from multidouble import dd_add, dd_norm  # noqa: E402
 import complexd as cd  # noqa: E402
 
 NL = [0.02, 0.05, 0.1, 0.16, 0.23, 0.3, 0.4, 0.5, 0.6]
+CX_MUT_DROP_IM = 1
 CX_MUT_CONJ_N = 2
+CX_MUT_SOLVE_COUPLING = 9
+TEST_CAP = 2400  # s per test (stop rule)
 D0 = 4.0
 
 
@@ -168,6 +172,12 @@ def t_pred(s, M, zh, zl, eta=0.0625, N=5):
     return check("pred", abs(np.log2(r) - (N + 1)) < 0.5 and abs(np.log2(rc) - N) < 0.5, f"log2 ratios {np.log2(r):.2f}, {np.log2(rc):.2f}")
 
 
+def ratios(hist):
+    """successive |dz|/|z| ratios of a Newton history"""
+    r = [h[1] for h in hist]
+    return [r[i + 1] / r[i] for i in range(len(r) - 1)]
+
+
 def t_newton(s, M, zh, zl):
     ok = True
     for eta in (0.01, 0.0625):
@@ -175,7 +185,23 @@ def t_newton(s, M, zh, zl):
         _, _, hist = complex_state(s, M, zh, zl, eta)
         ok &= hist[-1][1] < 1e-28 and len(hist) <= 10
         print(f"  newton: eta {eta}: {len(hist)} steps, |F| {hist[0][0]:.2e} -> {hist[-1][0]:.2e}, last |dz|/|z| {hist[-1][1]:.2e}, {time.time() - t0:.0f} s", flush=True)
-    return check("newton", ok, "converged to |dz|/|z| < 1e-28 at both eta")
+    eta = 0.0625
+    _, _, hist = complex_state(s, M, zh, zl, eta)
+    true_min = min(ratios(hist))
+    print(f"  newton: true contraction ratios {['%.1e' % r for r in ratios(hist)]}, smallest {true_min:.1e} (rule: < 1e-3)", flush=True)
+    ok &= true_min < 1e-3
+    ch, cl = cd.lift(s, zh, zl)
+    for name, mut, gate in (("PeriodicCoupling", CX_MUT_SOLVE_COUPLING, True), ("DROP_IM", CX_MUT_DROP_IM, False)):
+        t0 = time.time()
+        mh, ml, mhist = cd.newton_c(s, ch, cl, (eta, 0.0), tol=0.0, max_it=4, mutate=mut)
+        rs = ratios(mhist)
+        fires = all(r > 1e-3 for r in rs)
+        fh, fl = s.residual_c(mh, ml, eta, 0.0)
+        ftrue = float(dd_norm(fh, fl))
+        print(f"  newton control {name}: ratios {['%.1e' % r for r in rs]}, fires by t5's rule {fires}; |F| of the unmutated system at its end {ftrue:.2e}, {time.time() - t0:.0f} s", flush=True)
+        if gate:
+            ok &= fires
+    return check("newton", ok, "true Newton quadratic and converged; the PeriodicCoupling control is linear")
 
 
 def main():
@@ -188,7 +214,13 @@ def main():
     res = {}
     for t in tests:
         t0 = time.time()
-        res[t] = {"rot": t_rot, "real": t_real, "cr": t_cr, "pred": t_pred, "newton": t_newton}[t](s, M, zh, zl)
+        signal.signal(signal.SIGALRM, lambda *a: (_ for _ in ()).throw(TimeoutError("per-test cap")))
+        signal.alarm(TEST_CAP)
+        try:
+            res[t] = {"rot": t_rot, "real": t_real, "cr": t_cr, "pred": t_pred, "newton": t_newton}[t](s, M, zh, zl)
+        except TimeoutError:
+            res[t] = check(t, False, f"stop rule: over {TEST_CAP} s")
+        signal.alarm(0)
         print(f"  ({t}: {time.time() - t0:.0f} s)", flush=True)
     sys.exit(0 if all(res.values()) else 1)
 
