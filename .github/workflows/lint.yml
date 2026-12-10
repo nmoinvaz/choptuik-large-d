@@ -95,6 +95,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      # hp/data/raw_sources.csv, the raw-data folders the low-D exporters read, needs the raw clone for its check; its
+      # selftest runs on a planted tree, and each mutation must make it fail.
+      - name: Raw-data registry selftest
+        run: |
+          cd hp
+          python raw_sources.py selftest
+          for m in exists discover holds; do
+            if python raw_sources.py selftest --mutate=$m; then echo "control $m did not fail"; exit 1; fi
+          done
+
       # Every err_kind of delta_all.csv has a class that rests on a cited file:line of its exporter (#1178), so an edit
       # that moves a cited line fails here, not at the next update_delta.py. It needs only the standard library.
       # controls runs each --mutate and requires it to trip the check it targets.
