@@ -263,9 +263,12 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
                  engine="auto", _it0=0):
     """Newton with exact Jacobians and backtracking on |F|_2 (Armijo, factor 1/2, a decrease of armijo lam relative);
     optional chord steps with the stored LU after full Newton steps. Returns zh, zl, history.
-    engine: "auto" runs the loop of jac "dd", "f64" and "f64h" (no chord steps, the line search on) on multisolver's
-    Armijo rule (Solver.newton_loop, _newton_loop below; the same steps, records and bits as the loop here,
-    hp/loop_check.py) where the build has it, and this loop otherwise; "py" this loop; "rust" newton_loop or an error.
+    engine: "auto" runs the loop (no chord steps, the line search on) on multisolver's Armijo rule (Solver.newton_loop,
+    _newton_loop below) where the build has it, and this loop otherwise; "py" this loop; "rust" newton_loop or an
+    error. For jac "dd", "f64" and "f64h" it takes the same steps, records and bits as the loop here; for "f64g" and
+    "f64hg" its correction loop is multisolver's gcr, the same algorithm as gmres_refine's but with its dot products
+    and norms summed in a fixed order where gmres_refine's are BLAS's, so the steps agree to the loop's tolerance, not
+    bit for bit (hp/loop_check.py).
     _it0: the number of the first iteration (records and log lines), for _newton_loop's last step.
     stall (0, the default: off): the solve ends with a record failed="stall" after an accepted step when the last
     `stall` accepted steps together did not bring max |F| below stall_factor times its value before the first of them
@@ -287,13 +290,15 @@ def newton_solve(s, zh, zl, tol=1e-28, it_max=12, chord=0, verbose=True, ls=True
         raise ValueError(f"jac must be one of {JACS}, not {jac!r}")
     if engine not in ("auto", "py", "rust"):
         raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
-    loop_ok = jac in ("dd", "f64", "f64h") and not chord and ls
+    gcr = jac in ("f64g", "f64hg")
+    loop_ok = not chord and ls and not (gcr and set(gmres or {}) - _GCR_KEYS)
     if engine == "rust" and not loop_ok:
-        raise ValueError("engine 'rust' runs jac 'dd', 'f64' and 'f64h', without chord steps and with the line search")
+        raise ValueError("engine 'rust' runs without chord steps, with the line search, and with no gmres option but "
+                         f"{sorted(_GCR_KEYS)}")
     if engine != "py" and loop_ok:
-        if hasattr(s, "newton_loop") and (jac == "dd" or _loop_mixed(s)):
+        if hasattr(s, "newton_loop") and (jac == "dd" or _loop_mixed(s)) and (not gcr or _loop_gcr(s)):
             return _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo, jac,
-                                mixed, dd_finish, dd_last)
+                                mixed, dd_finish, dd_last, gmres)
         if engine == "rust":
             raise RuntimeError("this hpkernel has no Solver.newton_loop; rebuild hp with hp/build.sh")
         if "newton_loop" not in _NOTICED:
@@ -426,6 +431,21 @@ def _loop_mixed(s):
     return ok
 
 
+# the options of gmres_refine that Solver.newton_loop's gcr takes, and jvp_mutate, which only it takes (model.rs
+# JVP_MUT_* for its products: the control of hp/loop_check.py)
+_GCR_KEYS = {"max_products", "step_tol", "confirm", "cut", "jvp_mutate"}
+
+
+def _loop_gcr(s):
+    """whether the build's newton_loop refines the mixed steps (its gcr option); a notice once where it does not"""
+    ok = "gcr=" in (getattr(s.newton_loop, "__text_signature__", None) or "")
+    if not ok and "newton_loop gcr" not in _NOTICED:
+        _NOTICED.add("newton_loop gcr")
+        print("  note: this hpkernel's Solver.newton_loop has no correction loop; newton_solve runs its Python loop for "
+              "jac f64g and f64hg", flush=True)
+    return ok
+
+
 def _retry_note(m, it, F):
     """the log line of a mixed step that no trial passed, before its retry, at M = m"""
     if m <= DENSE_M_MAX:
@@ -435,23 +455,29 @@ def _retry_note(m, it, F):
 
 
 def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_factor, prior, armijo, jac="dd",
-                 mixed=None, dd_finish=True, dd_last=False):
-    """newton_solve's loop of jac "dd", "f64" and "f64h" on Solver.newton_loop (multisolver's Armijo rule): the
-    observer keeps the Python loop's records, log lines, stall rule, switch to exact steps (dd_finish) and stop on a
-    step below 1e-31, and the converged point's step is newton_step's with the Jacobian in use, as there"""
+                 mixed=None, dd_finish=True, dd_last=False, gmres=None):
+    """newton_solve's loop on Solver.newton_loop (multisolver's Armijo rule, and for jac "f64g" and "f64hg" its gcr on
+    the mixed steps): the observer keeps the Python loop's records, log lines, stall rule, switch to exact steps
+    (dd_finish) and stop on a step below 1e-31, and the converged point's step is newton_step's with the Jacobian in
+    use, as there"""
     hist = []
     t0 = time.time()
     cur = jac
     # read before the loop: newton_loop holds the solver while the observer runs
     m = s.m
 
-    def observe(it, F, F1, lam, dz, dzh, dzl, Delta, pmin, pmax, tm, fresh):
+    def observe(it, F, F1, lam, dz, dzh, dzl, Delta, piv, tm, fresh, g):
         nonlocal cur
+        pmin, pmax = piv
         tr, tj, tf, ts = tm
+        products, converged, changes, t_prod = g
         rec = dict(it=it, F=F, dz=dz, lam=lam, dDelta=float(dzh + dzl) * lam, Delta=Delta, piv=(pmin, pmax),
                    t=round(time.time() - t0, 1))
         # the loop's residual at a step's start is the last trial's, so t_res is the trials'
-        rec.update(t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=0.0, products=0)
+        rec.update(t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=t_prod,
+                   products=products)
+        if products:
+            rec.update(gmres_converged=converged, changes=[float(f"{c:.2e}") for c in changes])
         if cur != jac:
             rec["jac"] = cur
         # a mixed step on fresh factors took the retry's LU
@@ -461,7 +487,7 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
         hist.append(rec)
         word = True
         if (dd_finish and cur in ("f64h", "f64g", "f64hg") and m <= DENSE_M_MAX
-                and (lam < 0.25 or rec.get("retry_dd"))):
+                and (lam < 0.25 or rec.get("retry_dd") or (products and not converged))):
             cur = "dd"
             rec["switch_dd"] = True
             word = "dd"
@@ -485,11 +511,15 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
     kw = {}
     if jac != "dd":
         kw = dict(mixed or {}, mixed=True, retry_dd4=m > DENSE_M_MAX)
-        if jac == "f64h":
+        if jac in ("f64h", "f64hg"):
             kw["horizon_dd"] = HORIZON_DD
+        if jac in ("f64g", "f64hg"):
+            g = dict(GMRES, **(gmres or {}))
+            kw.update(gcr=(g["max_products"], g["step_tol"], g["confirm"]), cut=g.get("cut", True),
+                      jvp_mutate=g.get("jvp_mutate", 0))
     zh, zl, stop, steps, fend = s.newton_loop(zh, zl, tol, it_max, max_halvings, armijo, observe, **kw)
     if stop == "tol":
-        dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, cur, mixed)
+        dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, cur, mixed, gmres)
         if cur != jac:
             info = dict(info, jac=cur)
         zh, zl, rec = _converged(s, zh, zl, steps, dd_norm(Fh, Fl), dh, dl, pmin, pmax, info, cur, tol, dd_last, t0,
@@ -507,8 +537,8 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
         # factorization raises: that iteration is taken there, for the same LU, record or error. Accepted trials are
         # finite, so this is the first step's start, where cur is jac.
         zh, zl, h = newton_solve(s, zh, zl, tol=tol, it_max=1, verbose=verbose, max_halvings=max_halvings,
-                                 armijo=armijo, engine="py", _it0=steps, jac=jac, mixed=mixed, dd_finish=dd_finish,
-                                 dd_last=dd_last)
+                                 armijo=armijo, engine="py", _it0=steps, jac=jac, mixed=mixed, gmres=gmres,
+                                 dd_finish=dd_finish, dd_last=dd_last)
         hist += h
     return zh, zl, hist
 

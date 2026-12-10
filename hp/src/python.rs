@@ -9,8 +9,9 @@ use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
+use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
-use multisolver::Problem;
+use multisolver::{Jvp, Problem};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use crate::model::{self, Ctx};
@@ -873,12 +874,18 @@ fn arr4<'py>(py: Python<'py>, v: Q4) -> (A1<'py>, A1<'py>, A1<'py>, A1<'py>) {
     (arr(py, a), arr(py, b), arr(py, c), arr(py, d))
 }
 
-/// hp's equations as multisolver's problem in double-double, through the API's residual and Jacobian, with the
-/// seconds its residuals took. The API sits in a cell that newton_loop's source borrows mutably for the f64
-/// Jacobians, which set the context's flags for their call; the loop never evaluates the two at once.
+/// hp's equations as multisolver's problem in double-double, through the API's residual, Jacobian and products J v
+/// (Solver.jvp, its series cut at double-double resolution with `cut`), with the seconds its residuals and products
+/// took and the products formed. The API sits in a cell that newton_loop's source borrows mutably for the f64
+/// Jacobians, which set the context's flags for their call; the loop never evaluates two of them at once.
 struct ApiDD<'a, 'b> {
     api: &'a RefCell<&'b mut (dyn Api + 'static)>,
     t_res: Cell<f64>,
+    cut: bool,
+    t_prod: Cell<f64>,
+    products: Cell<usize>,
+    /// model::JVP_MUT_* for the products (a control; 0 none)
+    jvp_mutate: u8,
 }
 
 impl Problem<Double> for ApiDD<'_, '_> {
@@ -894,6 +901,16 @@ impl Problem<Double> for ApiDD<'_, '_> {
     fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
         let (jh, jl, ld) = self.api.borrow().jacobian(z[0], z[1])?;
         Ok((vec![jh, jl], ld))
+    }
+}
+
+impl Jvp<Double> for ApiDD<'_, '_> {
+    fn jvp(&self, z: &[&[f64]], v: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
+        let t0 = std::time::Instant::now();
+        let (jh, jl, _, _) = self.api.borrow_mut().jvp(z[0], z[1], v[0], v[1], self.jvp_mutate, self.cut)?;
+        self.t_prod.set(self.t_prod.get() + t0.elapsed().as_secs_f64());
+        self.products.set(self.products.get() + 1);
+        Ok(jh.iter().zip(&jl).map(|(&hi, &lo)| DD { hi, lo }).collect())
     }
 }
 
@@ -916,6 +933,37 @@ impl Factored<Double> for StepLu {
     }
 }
 
+/// The factors of a step in newton_loop: its LU, or with the correction loop (jac "f64g", "f64hg") that LU refined by
+/// multisolver's gcr on the exact products J v at the step's z, as driver.gmres_refine refines newton_mixed's step
+enum StepF<'r, 'a, 'b> {
+    Lu(Rc<StepLu>),
+    Gcr(Refined<'r, Double, ApiDD<'a, 'b>, Rc<StepLu>>),
+}
+
+impl StepF<'_, '_, '_> {
+    fn lu(&self) -> &Rc<StepLu> {
+        match self {
+            StepF::Lu(f) => f,
+            StepF::Gcr(g) => &g.inner,
+        }
+    }
+}
+
+impl Factored<Double> for StepF<'_, '_, '_> {
+    fn solve_neg(&self, r: &[DD]) -> Vec<DD> {
+        match self {
+            StepF::Lu(f) => f.solve_neg(r),
+            StepF::Gcr(g) => g.solve_neg(r),
+        }
+    }
+    fn try_solve_neg(&self, r: &[DD]) -> Result<Vec<DD>, String> {
+        match self {
+            StepF::Lu(f) => f.try_solve_neg(r),
+            StepF::Gcr(g) => g.try_solve_neg(r),
+        }
+    }
+}
+
 /// newton_loop's mixed steps: newton_mixed's options, and whether a refused step is retried with the dd4 Jacobian
 /// (f64 tangents on a double-double base) instead of the exact one
 #[derive(Clone, Copy)]
@@ -929,17 +977,21 @@ struct MixedHow {
 }
 
 /// newton_loop's factors: the exact LU (newton's), or with `mixed` the f64 Jacobian's (newton_mixed's), which are not
-/// fresh, so that a step they leave without a decrease is taken again with the exact LU or the dd4 one. `exact`
-/// (set by the observer) switches the remaining steps to the exact LU. The last factors formed are kept in `last`.
-struct LoopSrc<'a, 'b> {
+/// fresh, so that a step they leave without a decrease is taken again with the exact LU or the dd4 one. With `gcr`
+/// the f64 Jacobian's LU is refined by the correction loop (StepF::Gcr); the retries are not. `exact` (set by the
+/// observer) switches the remaining steps to the exact LU. The last factors formed are kept in `last`, and the report
+/// of the correction loop of a step that was then retried in `refused`.
+struct LoopSrc<'r, 'a, 'b> {
     api: &'a RefCell<&'b mut (dyn Api + 'static)>,
     mixed: Option<MixedHow>,
-    exact: &'a Cell<bool>,
+    gcr: Option<(&'r ApiDD<'a, 'b>, GcrOpts)>,
+    exact: &'r Cell<bool>,
     retry: bool,
-    last: &'a RefCell<Option<Rc<StepLu>>>,
+    last: &'r RefCell<Option<Rc<StepF<'r, 'a, 'b>>>>,
+    refused: &'r RefCell<Option<GcrInfo>>,
 }
 
-impl LoopSrc<'_, '_> {
+impl LoopSrc<'_, '_, '_> {
     /// newton's LU at z
     fn exact_lu(&self, z: &[&[f64]]) -> Result<StepLu, String> {
         let api = self.api.borrow();
@@ -983,23 +1035,32 @@ impl LoopSrc<'_, '_> {
     }
 }
 
-impl Source<Double, Rc<StepLu>> for LoopSrc<'_, '_> {
-    fn get(&mut self, z: &[&[f64]]) -> Result<(Rc<StepLu>, bool), String> {
+impl<'r, 'a, 'b> Source<Double, Rc<StepF<'r, 'a, 'b>>> for LoopSrc<'r, 'a, 'b> {
+    fn get(&mut self, z: &[&[f64]]) -> Result<(Rc<StepF<'r, 'a, 'b>>, bool), String> {
         let retry = std::mem::take(&mut self.retry);
+        if retry {
+            if let Some(StepF::Gcr(g)) = self.last.borrow().as_deref() {
+                *self.refused.borrow_mut() = Some(g.last.borrow().clone());
+            }
+        }
         let (f, fresh) = match &self.mixed {
             Some(m) if !self.exact.get() => {
                 if !retry {
-                    (self.mixed_lu(z, m.how, m)?, false)
+                    let lu = Rc::new(self.mixed_lu(z, m.how, m)?);
+                    match self.gcr {
+                        Some((pr, opts)) => (StepF::Gcr(Refined::new(pr, z, lu, opts, true)), false),
+                        None => (StepF::Lu(lu), false),
+                    }
                 } else if m.retry_dd4 {
                     // driver.newton_solve's retry above DENSE_M_MAX: newton_mixed(**dict(mixed, tangents=4, dd_base=True,
                     // jac_mutate=0)); jac_mutate is the f64 step's, as the exact retry has none
                     let r = MixedHow { jac_mutate: 0, ..*m };
-                    (self.mixed_lu(z, F64Jac { tangents: 4, dd_base: true, hdd: 0 }, &r)?, true)
+                    (StepF::Lu(Rc::new(self.mixed_lu(z, F64Jac { tangents: 4, dd_base: true, hdd: 0 }, &r)?)), true)
                 } else {
-                    (self.exact_lu(z)?, true)
+                    (StepF::Lu(Rc::new(self.exact_lu(z)?)), true)
                 }
             }
-            _ => (self.exact_lu(z)?, true),
+            _ => (StepF::Lu(Rc::new(self.exact_lu(z)?)), true),
         };
         let f = Rc::new(f);
         *self.last.borrow_mut() = Some(f.clone());
@@ -2287,15 +2348,20 @@ impl Solver {
     /// trial passes, or when observe stops it. A mixed step that no trial passes is taken again from z with newton's
     /// LU, or with retry_dd4 with newton_mixed's at tangents=4 and dd_base=True, and fails only if that one does too.
     /// jac_mutate applies to the f64 steps only: neither retry's Jacobian carries it.
-    /// observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, pmin, pmax, (t_res, t_jac, t_lu, t_solve), fresh) is
-    /// called after each step taken (dz's last entry, Delta z's last entry after the step; fresh: the step took the
-    /// retry's LU, or newton's) and returns True to go on, False to stop, or "dd" to go on with newton's LU for the
-    /// remaining steps. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol", "max_iter",
+    /// gcr=(max_products, step_tol, confirm) (mixed only; jac "f64g", "f64hg"): each mixed step's LU is refined by
+    /// multisolver's gcr (coefficients in f64, nu 0.9) on the exact products J v of Solver.jvp(cut=cut), driver.
+    /// gmres_refine's loop; the retries are not. jvp_mutate: model::JVP_MUT_* for those products (a control).
+    /// observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, (pmin, pmax), (t_res, t_jac, t_lu, t_solve), fresh,
+    /// (products, converged, changes, t_prod)) is called after each step taken (dz's last entry, Delta z's last entry
+    /// after the step; fresh: the step took the retry's LU, or newton's; the last tuple: the products J v the step
+    /// formed, whether its last correction loop converged, that loop's relative changes, and the products' seconds)
+    /// and returns True to go on, False to stop, or "dd" to go on with newton's LU for the remaining steps. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol", "max_iter",
     /// "no_decrease", "not_finite" and "observer". The last LU formed is kept for chord, lu_solve and lu_solve_t; at
     /// "tol" none was formed at z, so newton(z) or newton_mixed(z) gives the converged point's step and LU as the
     /// Python loop does.
     #[pyo3(signature = (zh, zl, tol, it_max, max_halvings=10, armijo=1e-4, observe=None, mixed=false, tangents=4,
-                        dd_base=false, lu="f64", block=None, block_mutate=0, jac_mutate=0, horizon_dd=0, retry_dd4=false))]
+                        dd_base=false, lu="f64", block=None, block_mutate=0, jac_mutate=0, horizon_dd=0, retry_dd4=false,
+                        gcr=None, cut=true, jvp_mutate=0))]
     #[allow(clippy::too_many_arguments)]
     fn newton_loop<'py>(
         &mut self,
@@ -2316,6 +2382,9 @@ impl Solver {
         jac_mutate: u8,
         horizon_dd: u8,
         retry_dd4: bool,
+        gcr: Option<(usize, f64, usize)>,
+        cut: bool,
+        jvp_mutate: u8,
     ) -> PyResult<(A1<'py>, A1<'py>, &'static str, usize, f64)> {
         let lu_f64 = match lu {
             "f64" => true,
@@ -2326,6 +2395,10 @@ impl Solver {
         if mixed && block && !lu_f64 {
             return Err(PyValueError::new_err("block storage factors in f64 only (lu=\"f64\")"));
         }
+        if gcr.is_some() && !mixed {
+            return Err(PyValueError::new_err("gcr refines the mixed steps only (mixed=True)"));
+        }
+        let gopts = gcr.map(|(max_products, step_tol, confirm)| GcrOpts { max_products, step_tol, confirm, coef: Coef::F64, nu: 0.9 });
         // newton's LU and newton_mixed's dense one: block storage alone runs above the dense limit
         if !(mixed && block) {
             self.dense_ok("newton_loop")?;
@@ -2356,25 +2429,45 @@ impl Solver {
         let res = py.detach(|| {
             pool.install(|| {
                 let cell = RefCell::new(api.as_mut());
-                let pr = ApiDD { api: &cell, t_res: Cell::new(0.0) };
-                let last: RefCell<Option<Rc<StepLu>>> = RefCell::new(None);
+                let pr = ApiDD { api: &cell, t_res: Cell::new(0.0), cut, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate };
+                let last: RefCell<Option<Rc<StepF>>> = RefCell::new(None);
+                let refused: RefCell<Option<GcrInfo>> = RefCell::new(None);
                 let exact = Cell::new(false);
                 let failed: RefCell<Option<PyErr>> = RefCell::new(None);
-                let mut src = LoopSrc { api: &cell, mixed: how, exact: &exact, retry: false, last: &last };
+                let mut src = LoopSrc {
+                    api: &cell,
+                    mixed: how,
+                    gcr: gopts.map(|o| (&pr, o)),
+                    exact: &exact,
+                    retry: false,
+                    last: &last,
+                    refused: &refused,
+                };
                 let merit = |f: &[DD]| rnorm_dd(f);
                 let mut obs = |ev: &StepEvent<Double>| -> bool {
                     let Some(cb) = observe.as_ref() else {
                         return true;
                     };
-                    let (piv, tm) = match last.borrow().as_ref() {
-                        Some(f) => (f.lu.pivot_range(), [pr.t_res.get(), f.t_jac, f.t_lu, f.t_solve.get()]),
-                        None => ((f64::NAN, f64::NAN), [pr.t_res.get(), 0.0, 0.0, 0.0]),
+                    let (piv, tm, info) = match last.borrow().as_deref() {
+                        Some(sf) => {
+                            let f = sf.lu();
+                            // the step's own loop, else that of the step refused before its retry
+                            let info = match sf {
+                                StepF::Gcr(g) => Some(g.last.borrow().clone()),
+                                StepF::Lu(_) => refused.borrow().clone(),
+                            };
+                            (f.lu.pivot_range(), [pr.t_res.get(), f.t_jac, f.t_lu, f.t_solve.get()], info)
+                        }
+                        None => ((f64::NAN, f64::NAN), [pr.t_res.get(), 0.0, 0.0, 0.0], None),
                     };
+                    refused.borrow_mut().take();
+                    let (conv, changes) = info.map_or((true, vec![]), |i| (i.converged, i.changes));
+                    let g = (pr.products.replace(0), conv, changes, pr.t_prod.replace(0.0));
                     pr.t_res.set(0.0);
                     // driver.dd_norm(dh, dl): max |dh + dl| in f64, NaN when any is
                     let dzmax = ev.dz.iter().map(|v| (v.hi + v.lo).abs()).fold(0.0, multisolver::prec::nan_max);
                     let dl = ev.dz[n - 1];
-                    let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv.0, piv.1, (tm[0], tm[1], tm[2], tm[3]), ev.fresh);
+                    let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv, (tm[0], tm[1], tm[2], tm[3]), ev.fresh, g);
                     Python::attach(|py| {
                         let word = cb.call1(py, args).and_then(|r| {
                             let r = r.bind(py);
@@ -2399,7 +2492,13 @@ impl Solver {
                 let rep = newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut src, hooks);
                 // the loop's own handles are gone with it
                 drop(src);
-                let last = last.take().map(|f| Rc::try_unwrap(f).map_err(|_| "newton_loop: the last LU is still shared"));
+                let last = last.take().map(|f| {
+                    let lu = match Rc::try_unwrap(f).map_err(|_| "newton_loop: the last factors are still shared")? {
+                        StepF::Lu(lu) => lu,
+                        StepF::Gcr(g) => g.inner,
+                    };
+                    Rc::try_unwrap(lu).map_err(|_| "newton_loop: the last LU is still shared")
+                });
                 (rep, last, failed.take())
             })
         });
