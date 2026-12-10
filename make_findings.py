@@ -28,7 +28,7 @@ hold the work and up to three comment URLs. Numbers live in the files the issues
 that a later one supersedes, corrects or retracts names that row in superseded_by and stays in the file. Findings that
 rest on private correspondence or on another group's unpublished work are not kept here.
 """
-import csv, datetime, os, re, shutil, subprocess, sys, tempfile
+import csv, datetime, os, re, shutil, subprocess, sys, tempfile, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, 'findings.csv')
@@ -160,16 +160,32 @@ def commit_in(repo, h):
     return bool(re.fullmatch(r'[0-9a-f]{7,40}', h)) and git_ok(repo, f'{h}^{{commit}}')
 
 
+def split_refs(refs):
+    """the entries of refs: split at each ; outside parentheses, so a note may hold one"""
+    out, cur, depth = [], '', 0
+    for ch in refs:
+        depth += (ch == '(') - (ch == ')' and depth > 0)
+        if ch == ';' and depth == 0:
+            out.append(cur)
+            cur = ''
+        else:
+            cur += ch
+    return [e.strip() for e in out + [cur] if e.strip()]
+
+
+def https_url(x):
+    u = urllib.parse.urlsplit(x)
+    return u.scheme == 'https' and bool(u.hostname) and not re.search(r'\s', x)
+
+
 def refs_problems(refs, raw=RAW):
-    """the refs entries that are neither URLs nor commits that resolve: an entry is one or more https URLs, or "HASH",
-    "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone, its tree holding FOLDER), each with an optional
-    note in parentheses at its end"""
+    """the refs entries that are neither URLs nor commits that resolve: an entry is one or more https URLs with a host, or
+    "HASH", "main HASH" (this repository) or "raw FOLDER HASH" (the raw-data clone, its tree holding FOLDER), each with an
+    optional note in parentheses at its end"""
     bad = []
-    for e in (x.strip() for x in refs.split(';')):
-        if not e:
-            continue
+    for e in split_refs(refs):
         w = re.sub(r'\s*\([^()]*\)$', '', e).split()
-        if w and all(re.fullmatch(r'https://\S+', x) for x in w):
+        if w and all(https_url(x) for x in w):
             continue
         if (len(w) == 1 and commit_in(HERE, w[0])) or (len(w) == 2 and w[0] == 'main' and commit_in(HERE, w[1])):
             continue
@@ -212,17 +228,19 @@ def add(opts, path=CSV, md=MD, raw=RAW):
 
 
 def selftest():
-    """add on copies of findings.csv and FINDINGS.md in a temporary directory: a 401-character finding and a refs entry that
-    is no commit refused with the files unchanged, then a valid row appended as planted. 0 when every case holds"""
+    """add on copies of findings.csv and FINDINGS.md in a temporary directory: a 401-character finding, a refs entry that
+    is no commit and a URL with no host refused with the files unchanged, then a valid row, whose note holds a ;, appended
+    as planted. 0 when every case holds"""
     head = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short=9', 'HEAD'], capture_output=True, text=True).stdout.strip()
     today = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
     good = dict(finding='A planted finding of the selftest.', status='numerical evidence', kind='result', topic='selftest',
-                issues='#1151', refs=f'main {head} (make_findings.py); {REPO}/issues/1151')
+                issues='#1151', refs=f'main {head} (make_findings.py; FINDINGS.md); {REPO}/issues/1151')
     ok = True
     with tempfile.TemporaryDirectory() as d:
         c, m = os.path.join(d, 'findings.csv'), os.path.join(d, 'FINDINGS.md')
         for what, opts in (('a 401-character finding', dict(good, finding='x' * 401)),
-                           ('a refs entry that is no commit (43f19197)', dict(good, refs='43f19197'))):
+                           ('a refs entry that is no commit (43f19197)', dict(good, refs='43f19197')),
+                           ('a URL with no host (https:///)', dict(good, refs='https:///'))):
             shutil.copy(CSV, c)
             shutil.copy(MD, m)
             nid, bad = add(opts, c, m)
