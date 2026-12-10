@@ -10,6 +10,7 @@ use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
+use multisolver::lm::{levenberg_marquardt, LmOpts};
 use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
 use multisolver::{Jvp, Problem};
 use std::cell::{Cell, RefCell};
@@ -1068,6 +1069,34 @@ impl<'r, 'a, 'b> Source<Double, Rc<StepF<'r, 'a, 'b>>> for LoopSrc<'r, 'a, 'b> {
     }
     fn stale(&mut self) {
         self.retry = true;
+    }
+}
+
+/// lm_loop's control (its mutate): the Jacobian's last column, Delta's, zeroed, so that no step moves Delta
+const LM_MUT_DELTA_COL: u8 = 1;
+
+/// ApiDD for lm_loop, with its control on the Jacobian
+struct LmPr<'r, 'a, 'b> {
+    pr: &'r ApiDD<'a, 'b>,
+    mutate: u8,
+}
+
+impl Problem<Double> for LmPr<'_, '_, '_> {
+    fn len(&self) -> usize {
+        self.pr.len()
+    }
+    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<DD>, String> {
+        self.pr.residual(z, par)
+    }
+    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (mut c, ld) = self.pr.jacobian(z, par)?;
+        if self.mutate == LM_MUT_DELTA_COL {
+            let n = self.len();
+            for p in c.iter_mut() {
+                p[(n - 1) * ld..(n - 1) * ld + n].fill(0.0);
+            }
+        }
+        Ok((c, ld))
     }
 }
 
@@ -2687,6 +2716,50 @@ impl Solver {
             .map(|b| (arr(py, b.iter().map(|v| v.hi).collect()), arr(py, b.iter().map(|v| v.lo).collect())))
             .collect();
         Ok((out, arr(py, fh), arr(py, fl)))
+    }
+
+    /// multisolver's Levenberg-Marquardt iteration (lm::levenberg_marquardt) in double-double from (zh, zl), without
+    /// its handover to Newton, which driver.lm_solve makes itself: each step solves (G + mu D) dz = -J^T F, with
+    /// G = J^T J and D = diag(G) formed in double-double from the exact Jacobian (jacobian), mu first tau and then
+    /// adapted by the gain ratio, and a step that does not lower |F|_2 refused for a larger mu. It ends when max |F| <=
+    /// tol, after it_max steps, or when refusals take mu past f64's range. mutate 1 (a control) zeroes the Jacobian's
+    /// Delta column, so that no step moves Delta. No LU is kept. Returns (zh, zl, converged, fnorm, mu,
+    /// factorizations): max |F| before each step and at the end, each step's mu, and the factorizations of G + mu D.
+    #[pyo3(signature = (zh, zl, tol, it_max, tau=1e-3, mutate=0))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn lm_loop<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        tol: f64,
+        it_max: usize,
+        tau: f64,
+        mutate: u8,
+    ) -> PyResult<(A1<'py>, A1<'py>, bool, Vec<f64>, Vec<f64>, usize)> {
+        self.dense_ok("lm_loop")?;
+        if mutate > LM_MUT_DELTA_COL {
+            return Err(PyValueError::new_err(format!("lm_loop: mutate is 0 or 1, not {mutate}")));
+        }
+        let n = self.api.len();
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("z must have length {n}")));
+        }
+        let mut z = vec![h.to_vec(), l.to_vec()];
+        let opts = LmOpts { tol, max_iter: it_max, tau, newton_after: 0.0, newton: NewtonOpts::default(), par: true };
+        let (api, pool) = (&mut self.api, &self.pool);
+        let rep = py
+            .detach(|| {
+                pool.install(|| {
+                    let cell = RefCell::new(api.as_mut());
+                    let dd = ApiDD { api: &cell, t_res: Cell::new(0.0), cut: true, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate: 0 };
+                    levenberg_marquardt::<Double, _>(&LmPr { pr: &dd, mutate }, &mut z, &opts)
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let [h, l] = <[Vec<f64>; 2]>::try_from(z).map_err(|_| PyValueError::new_err("lm_loop: two parts"))?;
+        Ok((arr(py, h), arr(py, l), rep.converged, rep.fnorm, rep.mu, rep.factorizations))
     }
 
     /// Solve with the transpose of the stored LU: y = J0^-T r. With r = e_Delta, y is dDelta/dF: the change of the

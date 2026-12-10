@@ -735,13 +735,42 @@ def hermite(D0, z0, t0, D1, z1, t1, D):
     return h00 * z0 + h10 * h * t0 + h01 * z1 + h11 * h * t1
 
 
-def lm_solve(s, zh, zl, tol=1e-27, it_max=20, mus=(0.0, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2, 1e-1, 1.0), verbose=True,
-             newton_after=1e-12):
+LM_MUS = (0.0, 1e-8, 1e-6, 1e-4, 1e-3, 1e-2, 1e-1, 1.0)
+# Solver.lm_loop's first damping, the smallest nonzero one of the loop here (G + mu^2 diag(G) at mu 1e-8): its first
+# step is then the Gauss-Newton step the loop here takes at mu 0 where that decreases |F|. multisolver's own 1e-3 falls
+# by at most 1/3 per step and left max |F| at 1e-17 after 20 steps from Delta + 1e-6 at D 4, M 48 (hp/lm_check.py)
+LM_TAU = LM_MUS[1] ** 2
+
+
+def lm_solve(s, zh, zl, tol=1e-27, it_max=20, mus=LM_MUS, verbose=True, newton_after=1e-12, engine="auto",
+             mutate=0):
     """Levenberg-Marquardt (Marquardt scaling) in double-double: each iteration tries every mu and keeps the
     step with the smallest |F|_2; once |F| < newton_after it hands over to newton_solve. If Newton raises there (a
     Jacobian it cannot factor, such as a singular one at the root, or a failed evaluation), LM goes on from its last
     accepted state and does not hand over again; the iteration's history record gets handover_failed. Returns zh, zl,
-    history."""
+    history.
+    engine: "auto" runs the LM steps on multisolver's Levenberg-Marquardt (Solver.lm_loop, _lm_loop below) for a Solver
+    with the default mus where the build has it, and this loop otherwise; "py" this loop; "rust" lm_loop or an error.
+    multisolver's method adapts a single mu by the gain ratio (Nielsen's rule), from LM_TAU, where this loop tries every
+    mu each step and keeps the best, so the LM steps differ and the two meet at the handover's Newton: the end is the
+    same to Newton's tolerance, not bit for bit (hp/lm_check.py). The handover and the records stay here.
+    mutate: Solver.lm_loop's control (1: the Jacobian's Delta column zeroed), for the rust engine only."""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    # a wrapper of the Solver (a pinned offset, say) changes the residual that lm_loop would not see
+    loop_ok = isinstance(s, Solver) and tuple(mus) == LM_MUS
+    if engine == "rust" and not loop_ok:
+        raise ValueError("engine 'rust' runs on a Solver itself, with the default mus")
+    if mutate and engine != "rust":
+        raise ValueError("mutate is lm_loop's control: engine 'rust' only")
+    if engine != "py" and loop_ok:
+        if hasattr(s, "lm_loop"):
+            return _lm_loop(s, zh, zl, tol, it_max, verbose, newton_after, mutate)
+        if engine == "rust":
+            raise RuntimeError("this hpkernel has no Solver.lm_loop; rebuild hp with hp/build.sh")
+        if "lm_loop" not in _NOTICED:
+            _NOTICED.add("lm_loop")
+            print("  note: this hpkernel has no Solver.lm_loop; lm_solve runs its Python loop", flush=True)
     hist = []
     t0 = time.time()
     handover = True
@@ -774,6 +803,45 @@ def lm_solve(s, zh, zl, tol=1e-27, it_max=20, mus=(0.0, 1e-8, 1e-6, 1e-4, 1e-3, 
                     print(f"  lm {it}: Newton failed ({e}); LM goes on without it", flush=True)
                 continue
             return zh2, zl2, hist + h2
+    return zh, zl, hist
+
+
+def _lm_loop(s, zh, zl, tol, it_max, verbose, newton_after, mutate=0):
+    """lm_solve's iteration on Solver.lm_loop: LM steps until max |F| <= newton_after, then newton_solve from there
+    as lm_solve hands over; if Newton raises, LM goes on from its last state to tol, without handing over again. One
+    record per LM step (max |F| before it, lm, mu), and one more for an LM run that stops short of its tolerance with
+    steps left (no mu lowers |F|), as lm_solve's; the log lines follow each LM run."""
+    hist = []
+    t0 = time.time()
+    handover = newton_after > 0
+    left = it_max
+    while left > 0:
+        zh, zl, conv, fn, mus, _ = s.lm_loop(zh, zl, newton_after if handover else tol, left, tau=LM_TAU,
+                                              mutate=mutate)
+        zh, zl = np.asarray(zh), np.asarray(zl)
+        for k, mu in enumerate(mus):
+            hist.append(dict(it=len(hist), F=fn[k], lm=True, mu=mu, t=round(time.time() - t0, 1)))
+            if verbose:
+                print(f"  lm {len(hist) - 1}: |F| {fn[k]:.2e} -> {fn[k + 1]:.2e} (mu {mu:.1e}) t {time.time() - t0:.0f}s",
+                      flush=True)
+        stuck = not conv and len(mus) < left
+        left -= len(mus)
+        if stuck:
+            hist.append(dict(it=len(hist), F=fn[-1], lm=True, t=round(time.time() - t0, 1)))
+            if verbose:
+                print(f"  lm {len(hist) - 1}: |F| {fn[-1]:.2e}: no mu decreases it", flush=True)
+        if not conv or not handover:
+            break
+        try:
+            zh2, zl2, h2 = newton_solve(s, zh, zl, tol=tol, it_max=8, verbose=verbose)
+        except ValueError as e:
+            handover = False
+            if hist:
+                hist[-1]["handover_failed"] = str(e)
+            if verbose:
+                print(f"  lm: Newton failed ({e}); LM goes on without it", flush=True)
+            continue
+        return zh2, zl2, hist + h2
     return zh, zl, hist
 
 
