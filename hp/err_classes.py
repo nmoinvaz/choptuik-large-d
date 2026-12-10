@@ -4,9 +4,16 @@ fails when an estimator is labelled as a bound.
 
     cd hp && python3 err_classes.py check [--table data/delta_all.csv] [--companion data/delta_err_terms.csv]
                                           [--registry data/err_kinds.csv] [--mutate=NAME]
-    cd hp && python3 err_classes.py selftest             columns() on a planted row and a planted bound label
+    cd hp && python3 err_classes.py selftest [--mutate=repoint]   columns() on a planted row, a planted bound label, and
+                                                                   repoint on three planted files
     cd hp && python3 err_classes.py table --out=FILE     one line per err_kind: rows, D range, class, formation, misses
     cd hp && python3 err_classes.py controls             every --mutate in one process; exit 1 if one trips nothing
+    cd hp && python3 err_classes.py repoint [--write] [--registry=data/err_kinds.csv]
+        moves each formed_at line number to the line of its file that holds the anchor: the nearest such line to the
+        cited one. It exits 1 and writes nothing when an anchor is in no line of its file (the cited code was edited)
+        or when two lines that hold it are equally near. Without --write it only lists the moves. check (C3) is
+        unchanged, so a move nobody re-pointed still fails it. selftest --mutate=repoint takes the first line that
+        holds the anchor, ignores ties and keeps a citation whose anchor is gone: the selftest must then fail
 
 data/err_kinds.csv is the registry. One line per err_kind (or family, as a regular expression):
   class      bound | estimator | cross-check | none (a kind that records no err: scope none)
@@ -648,8 +655,93 @@ def rounding_rows(registry, n=3000, seed=1):
     return rows
 
 
+REPOINT_MUTATE = False      # selftest --mutate=repoint: the first line that holds the anchor, ties ignored, a lost anchor kept
+
+
+def repoint_rows(registry, lines):
+    """(registry, moves, errors): each formed_at line moved to the line of its file that holds the anchor, the nearest to the
+    cited one. lines(path) gives the file's lines. moves are (err_kind, old, new); errors are (err_kind, why): an anchor in
+    no line of its file, two lines equally near, or a formed_at that names no line"""
+    out, moves, errors = [], [], []
+    for e in registry:
+        e = dict(e)
+        out.append(e)
+        f, _, n = e["formed_at"].rpartition(":")
+        try:
+            n, src = int(n), lines(f)
+        except (OSError, ValueError, KeyError):
+            errors.append((e["err_kind"], f"{e['formed_at']} does not name a line of a file"))
+            continue
+        hits = [i for i, l in enumerate(src, 1) if e["anchor"] in l]
+        if REPOINT_MUTATE:
+            new = hits[0] if hits else n
+        elif not hits:
+            errors.append((e["err_kind"], f"no line of {f} holds {e['anchor']!r}"))
+            continue
+        else:
+            gap = min(abs(i - n) for i in hits)
+            near = [i for i in hits if abs(i - n) == gap]
+            if len(near) > 1:
+                errors.append((e["err_kind"], f"lines {near[0]} and {near[1]} of {f} hold {e['anchor']!r}, equally near {n}"))
+                continue
+            new = near[0]
+        if new != n:
+            moves.append((e["err_kind"], e["formed_at"], f"{f}:{new}"))
+            e["formed_at"] = f"{f}:{new}"
+    return out, moves, errors
+
+
+def repoint(path, write):
+    """repoint_rows on the registry file; with write, the moved lines written back. Nothing is written when an error is
+    found, or when the file does not come back byte for byte from csv unchanged"""
+    import io
+    with open(path, newline="", encoding="utf-8") as fh:
+        raw = fh.read()
+    rdr = csv.DictReader(io.StringIO(raw, newline=""))
+    rows, cols = list(rdr), rdr.fieldnames
+
+    def dump(rs):
+        buf = io.StringIO(newline="")
+        w = csv.DictWriter(buf, fieldnames=cols, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rs)
+        return buf.getvalue()
+    new, moves, errors = repoint_rows(rows, lines_of)
+    for k, old, nw in moves:
+        print(f"moved: {k}: {old} -> {nw}")
+    for k, why in errors:
+        print(f"DIFFERS: {k}: {why}")
+    if errors:
+        print(f"verify: {len(rows)} registry lines, {len(errors)} problems, nothing written")
+        return 1
+    if write and moves:
+        if dump(rows) != raw:
+            print("verify: the registry does not come back byte for byte from csv, nothing written")
+            return 1
+        with open(path, "w", newline="", encoding="utf-8") as fh:
+            fh.write(dump(new))
+    state = "written" if write else "not written (no --write)"
+    print(f"verify: {len(rows)} registry lines, {len(moves)} moved" + (f", {state}" if moves else "") + ", 0 problems")
+    return 0
+
+
+def repoint_planted():
+    """repoint on three planted files: a citation whose line moved three lines down must follow it, and one whose anchor was
+    edited away and one whose anchor is in two lines equally near the cited one must each be refused. True when all three
+    come out as planted"""
+    files = {"a.py": ["x = 1", "", "", "", "d = hi - lo", ""],
+             "b.py": ["x = 1", "d = hi_new - lo_new", ""],
+             "c.py": ["d = hi - lo", "x = 1", "d = hi - lo", ""]}
+    reg = [dict(err_kind="moved", formed_at="a.py:2", anchor="hi - lo"),
+           dict(err_kind="edited", formed_at="b.py:2", anchor="hi - lo"),
+           dict(err_kind="tie", formed_at="c.py:2", anchor="hi - lo")]
+    _, moves, errors = repoint_rows(reg, lambda f: files[f])
+    return moves == [("moved", "a.py:2", "a.py:5")] and sorted(k for k, _ in errors) == ["edited", "tie"]
+
+
 def selftest():
-    """columns() on a planted row, and the check on a registry in which that row's largest term is a bound"""
+    """columns() on a planted row, the check on a registry in which that row's largest term is a bound, and repoint on
+    three planted files"""
     reg = read(REGISTRY)
     c = columns({"fits d6": 3e-11, "weak pivot": 2e-10}, "max", reg)
     ok = (c["err_estimator"] == 2e-10 and c["err_xcheck"] == 3e-11 and c["err_bound"] is None
@@ -669,11 +761,13 @@ def selftest():
     pt = planted_table(reg)
     rr = check_columns(rounding_rows(reg), reg)
     planted = not check_columns(pt, reg) and not rr
+    rp = repoint_planted()
     print(f"verify: columns {'ok' if ok else 'DIFFERS'}; planted bound label {'caught' if caught else 'MISSED'}; "
           f"one-sided spellings {'registered' if spelled else 'MISSING'}, a pattern without the suffix {'misses one' if gap else 'ACCEPTS IT'}; "
           f"planted err_terms rows {'pass C10-C12' if planted else 'FAIL ' + str((check_columns(pt, reg) + rr)[:2])}, 3000 random "
-          f"rows {'within the printed bound' if not rr else 'FAIL ' + str(len(rr))}")
-    return 0 if ok and caught and spelled and gap and planted else 1
+          f"rows {'within the printed bound' if not rr else 'FAIL ' + str(len(rr))}; repoint on the planted files "
+          f"{'follows the move and refuses the edit and the tie' if rp else 'DIFFERS'}")
+    return 0 if ok and caught and spelled and gap and planted and rp else 1
 
 
 def tally(rows, registry):
@@ -688,10 +782,14 @@ def tally(rows, registry):
 
 
 def main():
+    global REPOINT_MUTATE
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
     if args and args[0] == "selftest":
+        REPOINT_MUTATE = opt.get("mutate") == "repoint"
         return selftest()
+    if args and args[0] == "repoint":
+        return repoint(opt.get("registry", REGISTRY), "--write" in sys.argv[1:])
     if not args or args[0] not in ("check", "table", "controls"):
         print(__doc__)
         return 2
