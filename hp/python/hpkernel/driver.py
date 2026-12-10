@@ -1150,7 +1150,9 @@ def _deflated_loop(s, zh, zl, tol, it_max, w, verbose, max_halvings, junk_only, 
             mode = phases[ph]
             if verbose:
                 print(f"  dn: phase '{phases[ph - 1]}' stalled at |F| {nF:.1e}; phase '{mode}'", flush=True)
-        basis = None
+        # an empty basis in 'full' too: newton_loop passes the merit to the observer only with a basis, and
+        # removing no directions changes no step
+        basis = np.zeros((len(zh), 0))
         if mode in ("all", "sel"):
             if mode not in V:
                 if mode == "all":
@@ -1165,7 +1167,7 @@ def _deflated_loop(s, zh, zl, tol, it_max, w, verbose, max_halvings, junk_only, 
                 e = np.zeros((basis.shape[0], 1))
                 e[-1, 0] = 1.0
                 basis = np.linalg.qr(np.hstack([basis, e]))[0]
-            basis = np.ascontiguousarray(basis) if basis.shape[1] else None
+            basis = np.ascontiguousarray(basis)
         # the merit at the start of the step being observed, and whether the observer ended the run
         st = dict(start=n0, prev=n_prev)
         stop_at = ph < len(phases) - 1 or (junk_only and mode == "sel")
