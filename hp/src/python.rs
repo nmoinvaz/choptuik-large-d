@@ -1266,10 +1266,27 @@ fn fixed<'z, const K: usize>(z: &[&'z [f64]]) -> Result<[&'z [f64]; K], String> 
 /// newton_q and newton_o factor (quad-double for M = 32 and 48 only, octo-double for M = 32 only). mutate is Ctx::mutate
 /// for the quad- and octo-double calls, as newton_q and newton_o take it; tangents the octo-double Jacobian's columns
 /// per evaluation. The API sits in a cell because those calls set the context's flags; the ladder makes one at a time.
+/// offset: part arrays c subtracted from every residual (F - c, c's leading parts in the residual's precision), the
+/// offset of a pinned system (octo_corrector.PinnedO's).
 struct ApiLadder<'a, 'b> {
     api: &'a RefCell<&'b mut (dyn Api + 'static)>,
     mutate: u8,
     tangents: usize,
+    offset: Option<&'a [Vec<f64>]>,
+}
+
+/// f - c, c's leading parts (zero parts added) as scalars of P
+fn minus_offset<P: Precision<Native>>(mut f: Vec<P::Scalar>, c: Option<&[Vec<f64>]>) -> Vec<P::Scalar> {
+    if let Some(c) = c {
+        let mut b = [0.0f64; 8];
+        for (i, v) in f.iter_mut().enumerate() {
+            for (q, x) in b.iter_mut().enumerate().take(P::PARTS) {
+                *x = c.get(q).map_or(0.0, |p| p[i]);
+            }
+            *v = *v - P::from_raw(&b[..P::PARTS]);
+        }
+    }
+    f
 }
 
 impl Problem<Double> for ApiLadder<'_, '_> {
@@ -1279,7 +1296,7 @@ impl Problem<Double> for ApiLadder<'_, '_> {
     fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
         let [h, l] = fixed::<2>(z)?;
         let (fh, fl) = self.api.borrow().residual(h, l)?;
-        Ok(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect())
+        Ok(minus_offset::<Double>(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect(), self.offset))
     }
     fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
         let [h, l] = fixed::<2>(z)?;
@@ -1294,7 +1311,7 @@ impl Problem<Quad> for ApiLadder<'_, '_> {
     }
     fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
         let f = self.api.borrow_mut().residual_q(fixed::<4>(z)?, self.mutate)?;
-        Ok(scalars_of::<Quad>(&f))
+        Ok(minus_offset::<Quad>(scalars_of::<Quad>(&f), self.offset))
     }
     fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
         let (c, ld) = self.api.borrow_mut().jacobian_q(fixed::<4>(z)?, self.mutate)?;
@@ -1308,7 +1325,7 @@ impl Problem<Octo> for ApiLadder<'_, '_> {
     }
     fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<OD>, String> {
         let f = self.api.borrow_mut().residual_o(fixed::<8>(z)?, self.mutate)?;
-        Ok(scalars_of::<Octo>(&f))
+        Ok(minus_offset::<Octo>(scalars_of::<Octo>(&f), self.offset))
     }
     fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
         let (c, ld) = self.api.borrow_mut().jacobian_o(fixed::<8>(z)?, self.mutate, self.tangents)?;
@@ -2824,11 +2841,12 @@ impl Solver {
     /// directions from every correction of the stages listed in basis_stages, which must solve in quad-double from
     /// quad-double Jacobians (subspace::Deflated over the factors of jacobian_q). stall, (stage, ratio) pairs, ends that
     /// stage after a step that leaves max |F| above ratio times its value before the step; the next stage goes on from
-    /// there. Also returns one record per step taken, (stage, step, max |F| before, after, lam, max |dz|, fresh, Delta's
-    /// leading two parts after).
+    /// there. offset, 2 to 8 part arrays c: every residual is F - c (a pinned system's, octo_corrector.PinnedO's), the
+    /// Jacobian unchanged. Also returns one record per step taken, (stage, step, max |F| before, after, lam, max |dz|,
+    /// fresh, Delta's leading two parts after).
     #[pyo3(signature = (z, stages, tol, tol_dz=0.0, floor_cut=0.0, floor_dz=1e-12, max_halvings=10, damping="correction",
                         armijo=1e-4, lambda0=1.0, mutate=0, tangents=None, basis=None, basis_stages=vec![],
-                        stall=vec![]))]
+                        stall=vec![], offset=None))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn newton_ladder<'py>(
         &mut self,
@@ -2848,6 +2866,7 @@ impl Solver {
         basis: Option<PyReadonlyArray2<'py, f64>>,
         basis_stages: Vec<usize>,
         stall: Vec<(usize, f64)>,
+        offset: Option<Vec<PyReadonlyArray1<'py, f64>>>,
     ) -> PyResult<(Vec<A1<'py>>, bool, usize, Vec<StageRec>, Vec<LadderRec>)> {
         self.dense_ok("newton_ladder")?;
         let n = self.api.len();
@@ -2893,6 +2912,23 @@ impl Solver {
             }
             None => None,
         };
+        let offset: Option<Vec<Vec<f64>>> = match &offset {
+            Some(c) => {
+                if !(2..=8).contains(&c.len()) {
+                    return Err(PyValueError::new_err(format!("newton_ladder: offset is 2 to 8 part arrays, not {}", c.len())));
+                }
+                let mut o = Vec::with_capacity(c.len());
+                for p in c {
+                    let s = slice(p, "offset")?;
+                    if s.len() != n {
+                        return Err(PyValueError::new_err(format!("each offset part must have length {n}")));
+                    }
+                    o.push(s.to_vec());
+                }
+                Some(o)
+            }
+            None => None,
+        };
         for &k in &basis_stages {
             if cols.is_none() || st.get(k).is_none_or(|s| s.res != Prec::Quad || s.jac != Prec::Quad || s.solve != LSolve::Quad) {
                 return Err(PyValueError::new_err(format!("newton_ladder: basis stage {k} needs a basis and a stage of 4, 4, qd")));
@@ -2907,7 +2943,7 @@ impl Solver {
             .detach(|| {
                 pool.install(|| {
                     let cell = RefCell::new(api.as_mut());
-                    let pr = ApiLadder { api: &cell, mutate, tangents };
+                    let pr = ApiLadder { api: &cell, mutate, tangents, offset: offset.as_deref() };
                     // the basis stages' factors: the quad-double LU of jacobian_q with the basis removed from its solves
                     let mut fac = |s: usize, z: &[&[f64]]| -> Result<Option<(Deflated<FactorsIn<Quad>>, bool)>, String> {
                         let Some(b) = cols.as_ref().filter(|_| basis_stages.contains(&s)) else { return Ok(None) };

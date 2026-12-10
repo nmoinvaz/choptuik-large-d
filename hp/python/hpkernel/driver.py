@@ -1525,12 +1525,15 @@ def newton_qd(s, z, tol=1e-50, it_max=12, max_halvings=8, verbose=True, mutate=0
     return z, hist, False
 
 
-def _ladder_own(s):
-    """whether s's build has Solver.newton_ladder with the trial's own correction rule and a basis to remove"""
-    return "basis_stages" in (getattr(getattr(type(s), "newton_ladder", None), "__text_signature__", None) or "")
+def _ladder_own(s, offset=False):
+    """whether s's build has Solver.newton_ladder with the trial's own correction rule and a basis to remove (and, with
+    offset, a pinned offset)"""
+    sig = getattr(getattr(type(s), "newton_ladder", None), "__text_signature__", None) or ""
+    return "basis_stages" in sig and (not offset or "offset" in sig)
 
 
-def _newton_qd_ladder(s, z, tol, it_max, max_halvings, verbose, mutate, w, junk, delta_max, tol_dz, ls, V):
+def _newton_qd_ladder(s, z, tol, it_max, max_halvings, verbose, mutate, w, junk, delta_max, tol_dz, ls, V, parts=4,
+                      offset=None):
     """newton_qd's steps on multisolver's ladder (Solver.newton_ladder), one quad-double stage per phase: damping
     "own" (ls "dz": the trial's own correction rule) or "armijo" (ls "F", its rule 1e-4 lam on the residual's 2-norm).
     'sel' (V given, or junk with w > 0): one stage with V or junk_subspace_q's directions removed, ending converged
@@ -1538,10 +1541,15 @@ def _newton_qd_ladder(s, z, tol, it_max, max_halvings, verbose, mutate, w, junk,
     that leaves max |F| above 0.3 times its value before it or by a refused step, then 'full'. Each phase has it_max
     steps, where the Python loop counts one it_max over both. The records are the Python loop's, without pivots and
     times; dDelta is the step's change of Delta over lam, and the last record of a stage that refuses every trial has
-    lam 0."""
+    lam 0. parts 8 (octo_corrector.newton_od's plain path): one octo-double stage, the residual F - offset (PinnedO's
+    offset, 2 or 8 part arrays), no directions removed."""
     z = [np.ascontiguousarray(np.asarray(p, dtype=float)) for p in z]
-    qd = (4, 4, "qd", it_max, False)
+    qd = (parts, parts, {4: "qd", 8: "od"}[parts], it_max, False)
     kw = dict(tol_dz=0.0, max_halvings=max_halvings, damping="own" if ls == "dz" else "armijo", mutate=mutate)
+    if offset is not None:
+        kw["offset"] = [np.ascontiguousarray(np.asarray(p, dtype=float)) for p in offset]
+    if parts != 4 and (V is not None or w):
+        raise ValueError("_newton_qd_ladder: directions are removed in quad-double stages only")
     if V is not None or (w and junk):
         if V is None:
             s.newton_q(*z, mutate=mutate)
