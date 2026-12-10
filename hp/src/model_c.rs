@@ -1392,6 +1392,43 @@ mod tests {
             .collect()
     }
 
+    /// K1: the Re a_h and Im a_h columns of the Jacobian against the central difference of `residual_c`, per h, under `mutate`
+    fn k1<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], hs: &[f64], mutate: u8) -> Vec<f64> {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let n_im = DD::from_f64(0.25);
+        let l = ch.len();
+        let jac = jacobian_c(ctx, n_im, &ch, &cl, true, mutate).unwrap();
+        let lay = LayoutC::of(ctx);
+        hs.iter()
+            .map(|&h| {
+                [lay.off_ah_re(), lay.off_ah_im()]
+                    .iter()
+                    .map(|&c| {
+                        let at = |s: f64| {
+                            let (a, b) = bumped(&ch, &cl, c, s);
+                            residual_c(ctx, n_im, &a, &b, true, mutate).unwrap()
+                        };
+                        let d = pair_minus(&at(h), &at(-h));
+                        let fd = (d.0.iter().map(|x| x / (2.0 * h)).collect(), d.1.iter().map(|x| x / (2.0 * h)).collect());
+                        cblock_rel::<B>(&jcol(&jac, c, l), &fd)
+                    })
+                    .fold(0.0, f64::max)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn k1_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let hs = [2f64.powi(-27), 2f64.powi(-28)];
+        let e = k1(&ctx, &zh, &zl, &hs, 0);
+        println!("K1 a_h columns vs central difference: h={:e} {:.3e}, h={:e} {:.3e}, ratio {:.3}", hs[0], e[0], hs[1], e[1], e[0] / e[1]);
+        assert!(e[0] < 1e-12 && e[1] < 1e-12 && e[0] / e[1] > 3.5 && e[0] / e[1] < 4.5, "K1 clean");
+        let f = k1(&ctx, &zh, &zl, &hs, CX_MUT_FACTOR_KAPPA);
+        println!("K1 control ComplexKappaImag: {:.3e}, {:.3e}, ratio {:.3}", f[0], f[1], f[0] / f[1]);
+        assert!(f[0] > 1e-12 && f[1] > 1e-12, "ComplexKappaImag must fail K1 by size");
+    }
+
     /// J2: column (im part of u) against i x column (re part of u) in every row but the two phase rows, over every complex
     /// unknown u: the worst block relative defect
     fn j2<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], mutate: u8) -> f64 {
