@@ -58,7 +58,7 @@ def check(rows):
     for r in rows:
         if not re.fullmatch(r'F\d{3,4}', r['id']):
             bad.append(f"{r['id']}: id not F###")
-        if not re.fullmatch(r'2026-\d\d-\d\d', r['date']):
+        if not valid_date(r['date']):
             bad.append(f"{r['id']}: date {r['date']}")
         if r['status'] not in STATUS:
             bad.append(f"{r['id']}: status {r['status']!r}")
@@ -152,8 +152,20 @@ RAW = os.path.join(HERE, '..', 'choptuik-large-d-raw')
 ADD_KEYS = ('finding', 'status', 'kind', 'topic', 'issues', 'refs')
 
 
+def valid_date(s):
+    """a calendar date YYYY-MM-DD from 2026 on"""
+    try:
+        return bool(re.fullmatch(r'\d{4}-\d\d-\d\d', s)) and datetime.date.fromisoformat(s).year >= 2026
+    except ValueError:
+        return False
+
+
 def git_ok(repo, spec):
     return subprocess.run(['git', '-C', repo, 'cat-file', '-e', spec], capture_output=True).returncode == 0
+
+
+def git_type(repo, spec):
+    return subprocess.run(['git', '-C', repo, 'cat-file', '-t', spec], capture_output=True, text=True).stdout.strip()
 
 
 def commit_in(repo, h):
@@ -189,7 +201,7 @@ def refs_problems(refs, raw=RAW):
             continue
         if (len(w) == 1 and commit_in(HERE, w[0])) or (len(w) == 2 and w[0] == 'main' and commit_in(HERE, w[1])):
             continue
-        if len(w) == 3 and w[0] == 'raw' and commit_in(raw, w[2]) and git_ok(raw, f'{w[2]}:{w[1]}'):
+        if len(w) == 3 and w[0] == 'raw' and commit_in(raw, w[2]) and git_type(raw, f'{w[2]}:{w[1]}') == 'tree':
             continue
         bad.append(e)
     return bad
@@ -230,9 +242,10 @@ def add(opts, path=CSV, md=MD, raw=RAW):
 def selftest():
     """add on copies of findings.csv and FINDINGS.md in a temporary directory: a 401-character finding, a refs entry that
     is no commit and a URL with no host refused with the files unchanged, then a valid row, whose note holds a ;, appended
-    as planted. 0 when every case holds"""
+    as planted, dated the UTC day before or after the call. Then a raw entry naming a file refused and one naming a folder
+    taken, and dates past 2026 valid. 0 when every case holds"""
     head = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short=9', 'HEAD'], capture_output=True, text=True).stdout.strip()
-    today = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
+    utc = lambda: datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d')
     good = dict(finding='A planted finding of the selftest.', status='numerical evidence', kind='result', topic='selftest',
                 issues='#1151', refs=f'main {head} (make_findings.py; FINDINGS.md); {REPO}/issues/1151')
     ok = True
@@ -250,16 +263,25 @@ def selftest():
                   f"{bad[-1] if bad else 'ACCEPTED as ' + nid}")
         shutil.copy(CSV, c)
         shutil.copy(MD, m)
+        day0 = utc()
         nid, bad = add(good, c, m)
+        today = utc()
         before, after = open(CSV, 'rb').read(), open(c, 'rb').read()
         rows, last = load(c), load(c)[-1]
         planted = (not bad and nid == f"F{max(int(r['id'][1:]) for r in load(CSV)) + 1:03d}" and last['id'] == nid
-                   and last['date'] == today and last['finding'] == good['finding'] and after.startswith(before)
+                   and last['date'] in (day0, today) and last['finding'] == good['finding'] and after.startswith(before)
                    and after[len(before):].endswith(b'\r\n') and after[len(before):].count(b'\r\n') == 1
                    and open(m, encoding='utf-8').read() == markdown(rows) + '\n')
         ok &= planted
-        print(f"{'ok  ' if planted else 'FAIL'} a valid row is appended as {nid}, dated {today}, CRLF, FINDINGS.md rewritten"
+        print(f"{'ok  ' if planted else 'FAIL'} a valid row is appended as {nid}, dated {last['date']}, CRLF, FINDINGS.md rewritten"
               + (f': {bad}' if bad else ''))
+    # a raw entry names a folder: this repository stands in for the raw clone, where hp is a tree and README.md a file
+    folder, blob = refs_problems(f'raw hp {head}', raw=HERE), refs_problems(f'raw README.md {head}', raw=HERE)
+    dates = [valid_date(x) for x in ('2026-12-31', '2027-01-01', '2025-12-31', '2026-02-30', '2026-1-01')]
+    ok &= not folder and bool(blob) and dates == [True, True, False, False, False]
+    print(f"{'ok  ' if not folder and blob else 'FAIL'} a raw entry must name a folder: hp {'taken' if not folder else 'REFUSED'}, "
+          f"README.md {'refused' if blob else 'TAKEN'}")
+    print(f"{'ok  ' if dates == [True, True, False, False, False] else 'FAIL'} dates from 2026 on are valid, past 2026 too: {dates}")
     print(f"selftest: {'PASS' if ok else 'FAIL'}" + (f' (mutation {GUARD_OFF})' if GUARD_OFF else ''))
     return 0 if ok else 1
 
