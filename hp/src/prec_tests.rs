@@ -738,7 +738,7 @@ mod od {
     /// Pass (fixed before the first run): on the synthetic state moved off its solution, the octo-double Jacobian with
     /// 2, 4 and 8 tangents per evaluation (model::jacobian_o_tangents, multidouble's Oun) is the one-tangent Jacobian
     /// (jacobian_in at Octo) in every part of every entry, and the Newton step with 4 (newton_o_tangents) its step, dz
-    /// and pivots alike. Control, which must differ: JAC_MUT_TANGENT_ORDER, each evaluation's tangents read in reverse.
+    /// and factors alike. Control, which must differ: JAC_MUT_TANGENT_ORDER, each evaluation's tangents read in reverse.
     #[test]
     fn ojacobian_tangents_bitwise() {
         let (mut ctx, zh, zl) = synth();
@@ -755,8 +755,14 @@ mod od {
             .collect();
         let s1 = crate::model::newton_o_tangents(&ctx, &view(&z), true, 1).unwrap();
         let s4 = crate::model::newton_o_tangents(&ctx, &view(&z), true, 4).unwrap();
+        // the factors compared by one solve of a fixed right-hand side by the quad-double LU alone (no refinement steps)
+        let probe = |lu: &multidouble::linalg::ODMixedLu| -> Vec<u64> {
+            let mut b: Vec<OD> = (0..lu.n).map(|i| OD::from_f64(1.0 + (i % 5) as f64)).collect();
+            lu.solve(&mut b, 0).unwrap();
+            b.iter().flat_map(|v| v.x.map(f64::to_bits)).collect()
+        };
         let dz = s1.dz.iter().zip(&s4.dz).map(|(p, q)| p.iter().zip(q).filter(|(x, y)| x.to_bits() != y.to_bits()).count()).sum::<usize>()
-            + (s1.lu.pivot_range() != s4.lu.pivot_range()) as usize;
+            + (probe(&s1.lu) != probe(&s4.lu)) as usize;
         ctx.mutate = crate::model::JAC_MUT_TANGENT_ORDER;
         let control = differ(&one, &crate::model::jacobian_o_tangents(&ctx, &view(&z), true, 4).unwrap());
         ctx.mutate = 0;

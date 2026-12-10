@@ -3,11 +3,12 @@
 use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{DMat, Fl, State};
-use crate::linalg::{DDLu, ODLu, QDLu, StaircaseLu as BlockLu};
+use crate::linalg::{DDLu, ODMixedLu, QDLu, StaircaseLu as BlockLu};
 use crate::qd::QD;
 use multidouble::native::Oun;
 use multidouble::od::OD;
-use multidouble::precision::{Double, Octo, Precision, Quad};
+use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
+use multidouble::simd::Native;
 use multisolver::newton::Step;
 use crate::model::{self, Ctx};
 use crate::v8::V8;
@@ -152,7 +153,7 @@ trait Api: Send + Sync {
     /// form S's Newton step in z's precision: dz's parts, F's parts, the LU's pivot range, and the LU when z has eight
     /// parts (for olu_solve)
     #[allow(clippy::type_complexity)]
-    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODLu>), String>;
+    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODMixedLu>), String>;
 }
 
 /// f on the context as Ctx<4>, Ctx<6> or Ctx<8> (M = 32, 48 or 64), with Ctx::mutate set for the call: form S is
@@ -745,15 +746,12 @@ impl<const B: usize> Api for Ctx<B> {
             n => Err(format!("jacobian_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
     }
-    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODLu>), String> {
+    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODMixedLu>), String> {
         use crate::form_s::{newton_s_n, newton_s_o};
         fs_sizes!(self, mutate, |c| match z.len() {
             2 => newton_s_n::<Double, _>(c, z, true, tangents).map(|st| (st.dz, dd_part_vecs(&st.f), st.lu.pivot_range(), None)),
             4 => newton_s_n::<Quad, _>(c, z, true, tangents).map(|st| (st.dz, qd_part_vecs(&st.f), st.lu.pivot_range(), None)),
-            8 => newton_s_o::<_>(c, z, true, tangents).map(|st| {
-                let pr = st.lu.pivot_range();
-                (st.dz, od_part_vecs(&st.f), pr, Some(st.lu))
-            }),
+            8 => newton_s_o::<_>(c, z, true, tangents).map(|st| (st.dz, od_part_vecs(&st.f), st.lu.pivot_range(), Some(st.lu))),
             n => Err(format!("newton_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
     }
@@ -887,7 +885,7 @@ struct Solver {
 /// keep it, its Jacobian (eight parts, ld; jacobian_o_kept). It is dropped wherever the context changes (set_segs,
 /// set_horizon_alpha, set_exact_recip), and a failed newton_o leaves the previous one with its own call.
 struct OctoLast {
-    lu: ODLu,
+    lu: ODMixedLu,
     z: Vec<u64>,
     mutate: u8,
     tangents: usize,
@@ -1559,8 +1557,9 @@ impl Solver {
         Ok(c.iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect())
     }
 
-    /// One Newton step in octo-double (model::newton_in at `Octo`) at the eight-part state z: returns (dz, F hi, F lo, min
-    /// |u_kk|, max |u_kk|), dz = -J^-1 F a tuple of its eight parts. The octo-double LU is kept for olu_solve; the
+    /// One Newton step in octo-double (model::newton_in at `Octo`) at the eight-part state z: returns (dz, F hi, F lo, pmin,
+    /// pmax), dz = -J^-1 F a tuple of its eight parts, pmin and pmax the pivot range of the LU that solves (ODMixedLu's
+    /// quad-double LU, the pivots of J rounded to quad-double). The octo-double LU is kept for olu_solve; the
     /// times are step_timing's. M = 32 only. tangents: the Jacobian's columns per evaluation (1, 2, 4 or 8;
     /// model::newton_o_tangents; the solver's set_octo_tangents when not given), the same bits at any. keep_jacobian:
     /// a copy of the Jacobian is kept too, for jacobian_o_kept (the same step, bit for bit).
@@ -1626,7 +1625,7 @@ impl Solver {
         Ok(self.olu.as_ref().filter(|o| o.at(&z, mutate, None)).map(|o| arr8(py, o.f.clone())))
     }
 
-    /// The pivots (min |u_kk|, max |u_kk|) of the octo-double LU the last newton_o kept, when that call was at the
+    /// The pivot range of the octo-double LU the last newton_o kept (ODMixedLu::pivot_range), when that call was at the
     /// eight-part state z (every part's bits equal) with this mutate and tangents (the solver's set_octo_tangents when
     /// not given); None otherwise, or with no LU kept. The LU is dropped wherever the context changes (set_segs,
     /// set_horizon_alpha, set_exact_recip) and a failed newton_o keeps the previous call's, so a match means that newton_o at z would
@@ -1685,7 +1684,7 @@ impl Solver {
                 .map_err(|e| e.to_string())?,
             };
             let mut x: Vec<OD> = (0..l).map(|i| OD::new(std::array::from_fn(|q| b[q][i]))).collect();
-            lu.solve(&mut x);
+            <Octo as Precision<Native>>::lu_solve(lu, &mut x);
             Ok(od_parts(&x))
         };
         let (api, pool) = (&mut self.api, &self.pool);
@@ -1934,14 +1933,21 @@ impl Solver {
         Ok((dz.into_iter().map(|v| arr(py, v)).collect(), f.into_iter().map(|v| arr(py, v)).collect(), pmin, pmax))
     }
 
-    /// x with J x = b (J^T x = b with transpose) by the octo-double LU of the last newton_o; b a sequence of eight part
-    /// arrays (each entry renormalized), x their tuple
+    /// x with J x = b (J^T x = b with transpose) by the octo-double LU of the last newton_o, refined as its step was
+    /// (multidouble's Octo solves: NaN where the solve failed); b a sequence of eight part arrays (each entry
+    /// renormalized), x their tuple
     #[pyo3(signature = (b, transpose=false))]
     fn olu_solve<'py>(&self, py: Python<'py>, b: Vec<PyReadonlyArray1<'py, f64>>, transpose: bool) -> PyResult<T8<'py>> {
         let lu = self.olu.as_ref().map(|o| &o.lu).ok_or_else(|| PyValueError::new_err("no octo-double LU (call newton_o first)"))?;
         let b = parts8(&b, lu.n)?;
         let mut x: Vec<OD> = (0..lu.n).map(|i| OD::new(std::array::from_fn(|q| b[q][i]))).collect();
-        py.detach(|| if transpose { lu.solve_t(&mut x) } else { lu.solve(&mut x) });
+        py.detach(|| {
+            if transpose {
+                <Octo as TransposeSolve<Native>>::lu_solve_t(lu, &mut x)
+            } else {
+                <Octo as Precision<Native>>::lu_solve(lu, &mut x)
+            }
+        });
         Ok(arr8(py, od_parts(&x)))
     }
 
