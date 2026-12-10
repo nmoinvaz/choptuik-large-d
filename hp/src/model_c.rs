@@ -858,6 +858,25 @@ pub fn residual_c_rho<const B: usize>(
     Ok((f.iter().map(|v| (v.hi, v.lo)).unzip(), sh.eq.min_re.get(), sh.eq.rho.get()))
 }
 
+/// The exact Jacobian of the doubled residual by forward-mode duals, column-major with leading dimension ld_for(L):
+/// (hi, lo, ld), as `model::jacobian`
+pub fn jacobian_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
+    let (mut c, ld) = ctx.shooting_c(n_im, mutate).jacobian::<Double>(&[zh, zl], par)?;
+    let jl = c.pop().expect("two parts");
+    let jh = c.pop().expect("two parts");
+    Ok((jh, jl, ld))
+}
+
+/// The Newton step of the doubled system, dz = -J^-1 F: (dz hi, dz lo, F hi, F lo), as `model::newton_in` at `Double`
+#[allow(clippy::type_complexity)]
+pub fn newton_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), String> {
+    let st = ctx.shooting_c(n_im, mutate).newton_step::<Double>(&[zh, zl], par)?;
+    let (mut dz, f) = (st.dz, st.f);
+    let dl = dz.pop().expect("two parts");
+    let dh = dz.pop().expect("two parts");
+    Ok((dh, dl, f.iter().map(|v| v.hi).collect(), f.iter().map(|v| v.lo).collect()))
+}
+
 /// the doubled state of a real one: every imaginary entry +0, Delta_im = +0
 pub fn lift_state<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64]) -> (Vec<f64>, Vec<f64>) {
     let m = Ctx::<B>::M;
@@ -1288,15 +1307,16 @@ mod tests {
         assert!(e5 > 1e-25, "C5 must fail P2d");
     }
 
-    /// P2e: clean, the defect falls as h^2 and sits below 1e-5 at h / 2; the three controls the other checks do not
-    /// see in Delta (coupling, block sign, conjugate) must fail it with a defect flat in h; KappaImag is its blind spot
+    /// P2e: clean, the defect falls as h^2 and sits below 1e-12 at h = 2^-27 and 2^-28 (powers of two, so that dividing
+    /// by 2h is exact); the three controls the other checks do not see in Delta (coupling, block sign, conjugate) must
+    /// fail it by size, with a defect flat in h; KappaImag is its blind spot
     #[test]
     fn p2e_synth() {
         let (ctx, zh, zl) = synth_b::<12>();
-        let (h1, h2) = hpair();
+        let (h1, h2) = (2f64.powi(-27), 2f64.powi(-28));
         let (e1, e2) = (p2e(&ctx, &zh, &zl, h1, 0), p2e(&ctx, &zh, &zl, h2, 0));
         println!("F1 P2e Delta jet vs central difference: h={h1:e} {e1:.3e}, h={h2:e} {e2:.3e}, ratio {:.3}", e1 / e2);
-        assert!(e1 / e2 > 3.5 && e1 / e2 < 4.5 && e2 < 1e-5, "P2e");
+        assert!(e1 < 1e-12 && e2 < 1e-12 && e1 / e2 > 3.5 && e1 / e2 < 4.5, "P2e");
         for (c, name, fires) in [
             (CX_MUT_SOLVE_COUPLING, "PeriodicCoupling", true),
             (CX_MUT_FACTOR_SIGN, "ComplexBlockSign", true),
@@ -1304,12 +1324,204 @@ mod tests {
             (CX_MUT_FACTOR_KAPPA, "ComplexKappaImag", false),
         ] {
             let (f1, f2) = (p2e(&ctx, &zh, &zl, h1, c), p2e(&ctx, &zh, &zl, h2, c));
-            let pass = f1 / f2 > 3.5 && f1 / f2 < 4.5 && f2 < 1e-5;
+            let pass = f1 < 1e-12 && f2 < 1e-12 && f1 / f2 > 3.5 && f1 / f2 < 4.5;
             println!("F1 P2e {name}: h={h1:e} {f1:.3e}, h={h2:e} {f2:.3e}, ratio {:.3}, pass rule {pass}", f1 / f2);
             if fires {
-                assert!(!pass && f1 / f2 < 2.0, "{name} must fail P2e with a defect flat in h");
+                assert!(!pass && f1 > 1e-12 && f2 > 1e-12 && f1 / f2 < 2.0, "{name} must fail P2e by size, flat in h");
             }
         }
+    }
+
+    /// the state with unknown j moved by s (exactly, in double-double: a two-sum of the hi part, the error into lo)
+    fn bumped(ch: &[f64], cl: &[f64], j: usize, s: f64) -> (Vec<f64>, Vec<f64>) {
+        let (mut zh, mut zl) = (ch.to_vec(), cl.to_vec());
+        let (x, sm) = (zh[j], zh[j] + s);
+        let bb = sm - x;
+        let e = (x - (sm - bb)) + (s - bb) + zl[j];
+        zh[j] = sm + e;
+        zl[j] = e - (zh[j] - sm);
+        (zh, zl)
+    }
+
+    /// the (re, im) index pairs of the complex unknowns of the doubled state, Delta last
+    fn unknown_pairs<const B: usize>(ctx: &Ctx<B>) -> Vec<(usize, usize)> {
+        let m = Ctx::<B>::M;
+        let lay = LayoutC::of(ctx);
+        let mut blocks = vec![(0, 2 * m)];
+        blocks.extend((0..ctx.k()).map(|i| (lay.off_node(i), 4 * m)));
+        blocks.push((lay.off_right(), 2 * m));
+        let mut v: Vec<(usize, usize)> = blocks.into_iter().flat_map(|(s, n)| (s..s + n).map(move |j| (j, j + n))).collect();
+        v.push((lay.len() - 2, lay.len() - 1));
+        v
+    }
+
+    /// column j of a column-major Jacobian as a (hi, lo) pair
+    fn jcol(j: &(Vec<f64>, Vec<f64>, usize), c: usize, len: usize) -> (Vec<f64>, Vec<f64>) {
+        (j.0[c * j.2..c * j.2 + len].to_vec(), j.1[c * j.2..c * j.2 + len].to_vec())
+    }
+
+    /// J1: a sample of the Jacobian's columns against the central difference of `residual_c` in that unknown, for each h:
+    /// the worst block relative defect over the sample
+    fn j1<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], hs: &[f64], mutate: u8) -> Vec<f64> {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let n_im = DD::from_f64(0.25);
+        let l = ch.len();
+        let jac = jacobian_c(ctx, n_im, &ch, &cl, true, mutate).unwrap();
+        let pairs = unknown_pairs(ctx);
+        let (np, lay) = (pairs.len(), LayoutC::of(ctx));
+        let mut cols: Vec<usize> = [0, np / 5, np / 2, np - 12, np - 1].iter().flat_map(|&p| [pairs[p].0, pairs[p].1]).collect();
+        for c in [lay.off_ah_re(), lay.off_ah_im(), l - 2, l - 1] {
+            cols.push(c);
+        }
+        hs.iter()
+            .map(|&h| {
+                cols.iter()
+                    .map(|&c| {
+                        let at = |s: f64| {
+                            let (a, b) = bumped(&ch, &cl, c, s);
+                            residual_c(ctx, n_im, &a, &b, true, mutate).unwrap()
+                        };
+                        let d = pair_minus(&at(h), &at(-h));
+                        let fd = (d.0.iter().map(|x| x / (2.0 * h)).collect(), d.1.iter().map(|x| x / (2.0 * h)).collect());
+                        cblock_rel::<B>(&jcol(&jac, c, l), &fd)
+                    })
+                    .fold(0.0, f64::max)
+            })
+            .collect()
+    }
+
+    /// J2: column (im part of u) against i x column (re part of u) in every row but the two phase rows, over every complex
+    /// unknown u: the worst block relative defect
+    fn j2<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], mutate: u8) -> f64 {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let l = ch.len();
+        let jac = jacobian_c(ctx, DD::from_f64(0.25), &ch, &cl, true, mutate).unwrap();
+        unknown_pairs(ctx)
+            .iter()
+            .map(|&(r, i)| cblock_rel::<B>(&jcol(&jac, i, l), &times_i::<B>(&jcol(&jac, r, l))))
+            .fold(0.0, f64::max)
+    }
+
+    #[test]
+    fn j1_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let hs = [2f64.powi(-27), 2f64.powi(-28)];
+        let e = j1(&ctx, &zh, &zl, &hs, 0);
+        println!("F1 J1 columns vs central difference: h={:e} {:.3e}, h={:e} {:.3e}, ratio {:.3}", hs[0], e[0], hs[1], e[1], e[0] / e[1]);
+        assert!(e[0] < 1e-12 && e[1] < 1e-12 && e[0] / e[1] > 3.5 && e[0] / e[1] < 4.5, "J1");
+        let f = j1(&ctx, &zh, &zl, &hs, CX_MUT_SOLVE_COUPLING);
+        println!("F1 J1 control PeriodicCoupling: {:.3e}, {:.3e}", f[0], f[1]);
+        assert!(f[0] > 1e-12 && f[1] > 1e-12, "PeriodicCoupling must fail J1 by size");
+    }
+
+    #[test]
+    fn j2_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let e0 = j2(&ctx, &zh, &zl, 0);
+        println!("F1 J2 Cauchy-Riemann of the Jacobian: worst block rel {e0:.3e}");
+        assert!(e0 < 1e-25, "J2");
+        for (c, name) in [(CX_MUT_SOLVE_CONJ, "ComplexConjugate"), (CX_MUT_DROP_IM, "C1")] {
+            let e = j2(&ctx, &zh, &zl, c);
+            println!("F1 J2 {name}: worst block rel {e:.3e}");
+            assert!(e > 1e-25, "{name} must fail J2");
+        }
+    }
+
+    /// J3: at the lifted real state and n_im 0 the doubled Jacobian's real-real block is the real Jacobian and its
+    /// imaginary-real block is exactly 0
+    #[test]
+    fn j3_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let (m, k) = (Ctx::<12>::M, ctx.k());
+        let (ch, cl) = lift_state(&ctx, &zh, &zl);
+        let (l, rl) = (ch.len(), zh.len());
+        let real = crate::model::jacobian(&ctx, &zh, &zl, true).unwrap();
+        let col_map = |j: usize| -> usize {
+            let mut e = vec![0.0; rl];
+            e[j] = 1.0;
+            let (h, _) = lift_state(&ctx, &e, &vec![0.0; rl]);
+            h.iter().position(|&x| x == 1.0).unwrap()
+        };
+        let row_map = |r: usize| if r < 4 * m * (k + 1) { 8 * m * (r / (4 * m)) + r % (4 * m) } else { l - 2 };
+        for mutate in [0u8, CX_MUT_ULP] {
+            let jac = jacobian_c(&ctx, DD::ZERO, &ch, &cl, true, mutate).unwrap();
+            let (mut worst, mut im_max) = (0.0f64, 0.0f64);
+            for j in 0..rl {
+                let cj = col_map(j);
+                let sc = (0..rl).map(|r| real.0[j * real.2 + r].abs()).fold(0.0, f64::max);
+                for r in 0..rl {
+                    let (rr, ri) = (row_map(r), row_map(r) + if r < 4 * m * (k + 1) { 4 * m } else { 0 });
+                    let d = (jac.0[cj * jac.2 + rr] - real.0[j * real.2 + r]) + (jac.1[cj * jac.2 + rr] - real.1[j * real.2 + r]);
+                    worst = worst.max(d.abs() / sc);
+                    if ri != rr {
+                        im_max = im_max.max((jac.0[cj * jac.2 + ri].abs()).max(jac.1[cj * jac.2 + ri].abs()));
+                    }
+                }
+            }
+            println!("F1 J3 mutate {mutate}: worst real-real defect {worst:.3e}, imaginary-real block max {im_max:.3e}");
+            if mutate == 0 {
+                assert!(worst < 1e-25 && im_max == 0.0, "J3");
+            } else {
+                assert!(worst >= 1e-25 || im_max != 0.0, "CX_MUT_ULP must fail J3");
+            }
+        }
+    }
+
+    /// the backward error of a step, max|F + J dz| / (max|F| + max_i sum_j |J_ij||dz_j|), the products in double-double
+    fn backward_error(n: usize, f: &(Vec<f64>, Vec<f64>), jac: &(Vec<f64>, Vec<f64>, usize), dz: &(Vec<f64>, Vec<f64>)) -> f64 {
+        let dd = |h: &[f64], l: &[f64], i: usize| DD { hi: h[i], lo: l[i] };
+        let mut res: Vec<DD> = (0..n).map(|i| dd(&f.0, &f.1, i)).collect();
+        let mut sum = vec![0.0f64; n];
+        for j in 0..n {
+            let d = dd(&dz.0, &dz.1, j);
+            for i in 0..n {
+                let a = DD { hi: jac.0[j * jac.2 + i], lo: jac.1[j * jac.2 + i] };
+                res[i] = res[i] + a * d;
+                sum[i] += (a.hi * d.hi).abs();
+            }
+        }
+        let fm = f.0.iter().map(|v| v.abs()).fold(0.0, f64::max);
+        res.iter().map(|v| v.hi.abs()).fold(0.0, f64::max) / (fm + sum.iter().copied().fold(0.0, f64::max))
+    }
+
+    /// N1: the Newton step's backward error: below 1e-27 at the complex state; at the lifted real state at most 10 times
+    /// the real system's (the real code as the calibration); a dz moved by 1e-14 in its largest entry must exceed 1e-27
+    #[test]
+    fn n1_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let n_im = DD::from_f64(0.25);
+        let (ch, cl) = complex_state(&ctx, &zh, &zl);
+        let l = ch.len();
+        let (dh, dl, fh, fl) = newton_c(&ctx, n_im, &ch, &cl, true, 0).unwrap();
+        let jac = jacobian_c(&ctx, n_im, &ch, &cl, true, 0).unwrap();
+        let (fm, dz) = ((fh.clone(), fl.clone()), (dh.clone(), dl.clone()));
+        let be = backward_error(l, &fm, &jac, &dz);
+        let fnorm = fh.iter().map(|v| v.abs()).fold(0.0, f64::max);
+        println!("F1 N1a complex state: backward error {be:.3e} (|F| {fnorm:.3e})");
+        assert!(be < 1e-27, "N1a");
+        let jmax = (0..l).max_by(|&a, &b| dh[a].abs().total_cmp(&dh[b].abs())).unwrap();
+        let mut bad = dz.clone();
+        // the move is below an f64 ulp at 1e-20 and is too small for the bound there: 1e-14, in the low part
+        bad.1[jmax] += bad.0[jmax] * 1e-14;
+        let be_bad = backward_error(l, &fm, &jac, &bad);
+        println!("F1 N1 control (dz[{jmax}] x (1 + 1e-14)): backward error {be_bad:.3e}");
+        let (lh, ll) = lift_state(&ctx, &zh, &zl);
+        let (dh0, dl0, fh0, fl0) = newton_c(&ctx, DD::ZERO, &lh, &ll, true, 0).unwrap();
+        let jac0 = jacobian_c(&ctx, DD::ZERO, &lh, &ll, true, 0).unwrap();
+        let bec = backward_error(lh.len(), &(fh0, fl0), &jac0, &(dh0, dl0));
+        let rl = zh.len();
+        let st = crate::model::newton_in::<Double, 12>(&ctx, &[&zh, &zl], true).unwrap();
+        let rdz = (st.dz[0].clone(), st.dz[1].clone());
+        let rf = (st.f.iter().map(|v| v.hi).collect::<Vec<f64>>(), st.f.iter().map(|v| v.lo).collect::<Vec<f64>>());
+        let rj = crate::model::jacobian(&ctx, &zh, &zl, true).unwrap();
+        let ber = backward_error(rl, &rf, &rj, &rdz);
+        println!("F1 N1b lifted real state: doubled backward error {bec:.3e}, real {ber:.3e}, ratio {:.3}", bec / ber);
+        assert!(bec <= 10.0 * ber, "N1b");
+        assert!(be_bad > 1e-27, "the control must exceed the N1a bound");
+        // the residual after the step, recorded
+        let (zh2, zl2): (Vec<f64>, Vec<f64>) = (0..l).map(|i| { let s = DD { hi: ch[i], lo: cl[i] } + DD { hi: dh[i], lo: dl[i] }; (s.hi, s.lo) }).unzip();
+        let f2 = residual_c(&ctx, n_im, &zh2, &zl2, true, 0).map(|(a, b)| a.iter().zip(&b).map(|(x, y)| (x + y).abs()).fold(0.0, f64::max)).unwrap();
+        println!("F1 N1 |F| after the step {f2:.3e}, before {fnorm:.3e}, factor {:.3e}", f2 / fnorm);
     }
 
     /// the imaginary-direction jet against the central difference of `residual_c` in n_im (the jet's route and the
