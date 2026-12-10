@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 206 result · 55 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 207 result · 55 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f515"></a>F515 | 2026-12-10 | D 3.125 lifts to M 384 and D 3.0875 and 3.08125 to M 512, each a step below 2e-16 from the lower M, so their err falls from up to 1.7e-13 to 1.6e-16 and below. D 3.04315 and 3.04335 do not lift on the plain chart at M 512: its Jacobian is near-singular there (smallest pivot 1e-9), not truncated. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f514"></a>F514 | 2026-12-10 | The tilted march reaches D 3.0140 (Delta 2.12465725032427) by the same held-harmonics start as D 3.0145, converging in four calls with cuts growing from 398 to 6.4e10. The local exponent falls on to 0.094 at D 3.01425, 3.4e-3 below the sqrt(D - 3) formula's 0.0975. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f513"></a>F513 | 2026-12-10 | Four more low-D points lift one M step: D 3.2 and 3.175 to M 320 (a node at 0.95 cured 3.175's stall), and D 3.0875 and 3.08125 at M 384, whose records round 1 logged as failed at \|F\| 1e-28. Their err falls to 8.4e-17, 1.9e-15, 2.7e-14 and 7.1e-14, from 1.2e-12 to 2.1e-11. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f511"></a>F511 | 2026-12-10 | The #1231 lifts that stopped near \|F\| 1e-11 were held by the horizon series' truncation: the residual sat in the last node block at that series' tail. A higher horizon order or a node at 0.9 removed it, and 23 lifts converged at \|F\| 1e-31 to 1e-27. The last M step is 1.8e-26 at D 8.2, 1.3e-20 at 4.25 and 3.0e-19 at 3.72. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
