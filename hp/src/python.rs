@@ -13,7 +13,8 @@ use multisolver::anm::series_with;
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::circle::{circle as wind_circle, CircleOpts};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
-use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
+use multisolver::newton::{newton_with_source, Damping, Factored, FactorsIn, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
+use multisolver::predict::{self, tangent_with};
 use multisolver::subspace::Deflated;
 use multisolver::{Jvp, Problem, ResidualJet};
 use std::cell::{Cell, RefCell};
@@ -1120,9 +1121,9 @@ impl<S: Source<Double, F>, F: Factored<Double>> Source<Double, Deflated<F>> for 
     }
 }
 
-/// The jet problem of Solver.branch_series: ApiDD with the residual's jet in D (Api::residual_jet), its mutate a
-/// control; held = (rows, fields): field k - 1 is taken from the order-k coefficient on those rows, so that the
-/// series' right-hand side -F_k gains it there
+/// The jet problem of Solver.tangent and Solver.branch_series: ApiDD with the residual's jet in D (Api::residual_jet), its
+/// mutate a control; held = (rows, fields): field k - 1 is taken from the order-k coefficient on those rows, so that
+/// the series' right-hand side -F_k gains it there
 struct JetPr<'r, 'a, 'b> {
     pr: &'r ApiDD<'a, 'b>,
     mutate: u8,
@@ -1161,6 +1162,50 @@ impl ResidualJet<Double> for JetPr<'_, '_, '_> {
             }
         }
         Ok(out)
+    }
+}
+
+/// The quad-double jet problem of Solver.tangent_q: Api::residual_q, jacobian_q and residual_jet_q (M 32 and 48), its
+/// mutate a control; it has no exact products J v, so its tangent takes no refinement
+struct JetPrQ<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    mutate: u8,
+}
+
+/// four part slices of z
+fn q4<'z>(z: &[&'z [f64]]) -> [&'z [f64]; 4] {
+    [z[0], z[1], z[2], z[3]]
+}
+
+/// the quad-doubles of four part arrays
+fn qd_of(p: &Q4) -> Vec<QD> {
+    (0..p[0].len()).map(|i| <Quad as Precision<Native>>::from_raw(&[p[0][i], p[1][i], p[2][i], p[3][i]])).collect()
+}
+
+impl Problem<Quad> for JetPrQ<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
+        Ok(qd_of(&self.api.borrow_mut().residual_q(q4(z), 0)?))
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (c, ld) = self.api.borrow_mut().jacobian_q(q4(z), 0)?;
+        Ok((c.to_vec(), ld))
+    }
+}
+
+impl Jvp<Quad> for JetPrQ<'_, '_> {
+    fn jvp(&self, _z: &[&[f64]], _v: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
+        Err("tangent_q: no quad-double products J v; refine must be 0".into())
+    }
+}
+
+impl ResidualJet<Quad> for JetPrQ<'_, '_> {
+    fn residual_jet(&self, zs: &[Vec<&[f64]>], nout: usize, _par: bool) -> Result<Vec<Vec<QD>>, String> {
+        let z: Vec<[&[f64]; 4]> = zs.iter().map(|p| q4(p)).collect();
+        let f = self.api.borrow_mut().residual_jet_q(&z, nout, self.mutate)?;
+        Ok(f.iter().map(qd_of).collect())
     }
 }
 
@@ -2932,6 +2977,77 @@ impl Solver {
         Ok((zs, br.residual))
     }
 
+    /// dz/dD at the solution (zh, zl) by multisolver's predict::tangent_with: -J^-1 dF/dD, with dF/dD the order-1
+    /// coefficient of the residual's jet in D (residual_jet), not a difference quotient, and J^-1 the stored LU (that
+    /// of the last newton or newton_mixed, at z for a converged point's tangent), its solve refined `refine` times by
+    /// the exact products J v (jvp). mutate: Ctx::mutate for the jet (a control). Returns (th, tl).
+    #[pyo3(signature = (zh, zl, refine=0, mutate=0))]
+    fn tangent<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        refine: usize,
+        mutate: u8,
+    ) -> PyResult<(A1<'py>, A1<'py>)> {
+        let n = self.api.len();
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("z must have length {n}")));
+        }
+        let z = [h.to_vec(), l.to_vec()];
+        let lu = self.lu.take().ok_or_else(|| PyValueError::new_err("tangent: no stored LU (newton first)"))?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (lu, t) = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let dd = ApiDD { api: &cell, t_res: Cell::new(0.0), cut: true, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate: 0 };
+                let f = Rc::new(StepLu { lu, t_jac: 0.0, t_lu: 0.0, t_solve: Cell::new(0.0) });
+                let zp = [z[0].as_slice(), z[1].as_slice()];
+                let t = tangent_with::<Double, _, _>(&JetPr { pr: &dd, mutate, held: None }, &zp, refine, true, |_| Ok(f.clone()));
+                (Rc::try_unwrap(f).ok().map(|f| f.lu), t)
+            })
+        });
+        self.lu = lu;
+        let [th, tl] = <[Vec<f64>; 2]>::try_from(t.map_err(PyValueError::new_err)?).map_err(|_| PyValueError::new_err("tangent: two parts"))?;
+        Ok((arr(py, th), arr(py, tl)))
+    }
+
+    /// tangent in quad-double at the four-part solution z (M 32 and 48): -J^-1 dF/dD with dF/dD from residual_jet_q
+    /// and J^-1 the quad-double LU of the last newton_q (at z for a converged point's tangent). No refinement (there
+    /// are no quad-double products J v). mutate: Ctx::mutate for the jet (a control). Returns the four parts.
+    #[pyo3(signature = (z0, z1, z2, z3, mutate=0))]
+    #[allow(clippy::too_many_arguments)]
+    fn tangent_q<'py>(
+        &mut self,
+        py: Python<'py>,
+        z0: PyReadonlyArray1<'py, f64>,
+        z1: PyReadonlyArray1<'py, f64>,
+        z2: PyReadonlyArray1<'py, f64>,
+        z3: PyReadonlyArray1<'py, f64>,
+        mutate: u8,
+    ) -> PyResult<(A1<'py>, A1<'py>, A1<'py>, A1<'py>)> {
+        let n = self.api.len();
+        let z: Vec<Vec<f64>> = [&z0, &z1, &z2, &z3].iter().map(|a| slice(a, "z").map(|s| s.to_vec())).collect::<PyResult<_>>()?;
+        if z.iter().any(|p| p.len() != n) {
+            return Err(PyValueError::new_err(format!("z must have length {n}")));
+        }
+        let lu = self.qlu.take().ok_or_else(|| PyValueError::new_err("tangent_q: no quad-double LU (newton_q first)"))?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (lu, t) = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let f = Rc::new(FactorsIn::<Quad>(lu));
+                let zp: Vec<&[f64]> = z.iter().map(|p| p.as_slice()).collect();
+                let t = tangent_with::<Quad, _, _>(&JetPrQ { api: &cell, mutate }, &zp, 0, true, |_| Ok(f.clone()));
+                (Rc::try_unwrap(f).ok().map(|f| f.0), t)
+            })
+        });
+        self.qlu = lu;
+        let [a, b, c, d] = <[Vec<f64>; 4]>::try_from(t.map_err(PyValueError::new_err)?).map_err(|_| PyValueError::new_err("tangent_q: four parts"))?;
+        Ok((arr(py, a), arr(py, b), arr(py, c), arr(py, d)))
+    }
+
     /// Solve with the stored LU for several right-hand sides at once: the rows of R (k, L) as (hi, lo) -> the rows of
     /// X with J0 X^T = R^T (transpose: J0^T X^T = R^T). Eight right-hand sides per lane vector, groups of eight in
     /// parallel; every row is bitwise what lu_solve / lu_solve_t gives for it.
@@ -3126,6 +3242,88 @@ fn winding_circle(
     Ok((o.turns, o.resolved, o.mismatches, o.evals, o.beta, o.t, o.val, o.zeros, o.zeros_err))
 }
 
+/// owned part arrays of a state (one part taken as two, the second zero) and their count
+fn owned_parts(z: &[PyReadonlyArray1<'_, f64>], n: usize) -> PyResult<Vec<Vec<f64>>> {
+    let mut v: Vec<Vec<f64>> = z.iter().map(|a| slice(a, "z").map(|s| s.to_vec())).collect::<PyResult<_>>()?;
+    if v.iter().any(|p| p.len() != n) {
+        return Err(PyValueError::new_err("every part array of the states must have the same length"));
+    }
+    if v.len() == 1 {
+        v.push(vec![0.0; n]);
+    }
+    Ok(v)
+}
+
+/// multisolver's predictors in the precision of the states' part count (1 or 2 parts: double-double, 4: quad-double,
+/// 8: octo-double): kind "lagrange" (zs the states, ts empty) or "hermite" (ps two values, zs and ts the two states and
+/// their tangents); every state with the same part count and length
+fn predict_parts(kind: &str, ps: &[f64], zs: &[Vec<Vec<f64>>], ts: &[Vec<Vec<f64>>], p: f64) -> PyResult<Vec<Vec<f64>>> {
+    fn go<P: Precision<Native>>(kind: &str, ps: &[f64], zs: &[Vec<Vec<f64>>], ts: &[Vec<Vec<f64>>], p: f64) -> Vec<Vec<f64>> {
+        fn sl(z: &[Vec<f64>]) -> Vec<&[f64]> {
+            z.iter().map(|v| v.as_slice()).collect()
+        }
+        let zv: Vec<Vec<&[f64]>> = zs.iter().map(|z| sl(z)).collect();
+        let tv: Vec<Vec<&[f64]>> = ts.iter().map(|z| sl(z)).collect();
+        if kind == "lagrange" {
+            let pts: Vec<(f64, &[&[f64]])> = ps.iter().zip(&zv).map(|(&pi, z)| (pi, z.as_slice())).collect();
+            predict::lagrange::<P>(&pts, p)
+        } else {
+            predict::hermite::<P>((ps[0], &zv[0], &tv[0]), (ps[1], &zv[1], &tv[1]), p)
+        }
+    }
+    match zs[0].len() {
+        2 => Ok(go::<Double>(kind, ps, zs, ts, p)),
+        4 => Ok(go::<Quad>(kind, ps, zs, ts, p)),
+        8 => Ok(go::<Octo>(kind, ps, zs, ts, p)),
+        k => Err(PyValueError::new_err(format!("states of 1, 2, 4 or 8 parts, not {k}"))),
+    }
+}
+
+/// The Lagrange polynomial through the points (ps[i], zs[i]) at p, by multisolver's predict::lagrange: each state a
+/// list of 1, 2, 4 or 8 part arrays (one part is taken as double-double), the weights formed in that precision from
+/// the parameters' exact differences, the sum in it. Returns the parts of the precision (two for one or two).
+#[pyfunction]
+fn lagrange<'py>(py: Python<'py>, ps: Vec<f64>, zs: Vec<Vec<PyReadonlyArray1<'py, f64>>>, p: f64) -> PyResult<Vec<A1<'py>>> {
+    if ps.is_empty() || ps.len() != zs.len() || zs[0].is_empty() || zs.iter().any(|z| z.len() != zs[0].len()) {
+        return Err(PyValueError::new_err("lagrange: one state per value, each with the same number of parts"));
+    }
+    if (0..ps.len()).any(|i| (0..i).any(|j| ps[i] == ps[j]) || !ps[i].is_finite()) {
+        return Err(PyValueError::new_err("lagrange: the values must be finite and differ"));
+    }
+    let n = slice(&zs[0][0], "z")?.len();
+    let own: Vec<Vec<Vec<f64>>> = zs.iter().map(|z| owned_parts(z, n)).collect::<PyResult<_>>()?;
+    let out = py.detach(|| predict_parts("lagrange", &ps, &own, &[], p))?;
+    Ok(out.into_iter().map(|v| arr(py, v)).collect())
+}
+
+/// The cubic Hermite polynomial through (p0, z0) and (p1, z1) with the tangents t0 and t1 there, at p, by
+/// multisolver's predict::hermite: states and tangents as lagrange's, all with the same number of parts.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn hermite<'py>(
+    py: Python<'py>,
+    p0: f64,
+    z0: Vec<PyReadonlyArray1<'py, f64>>,
+    t0: Vec<PyReadonlyArray1<'py, f64>>,
+    p1: f64,
+    z1: Vec<PyReadonlyArray1<'py, f64>>,
+    t1: Vec<PyReadonlyArray1<'py, f64>>,
+    p: f64,
+) -> PyResult<Vec<A1<'py>>> {
+    let k = z0.len();
+    if k == 0 || [t0.len(), z1.len(), t1.len()].iter().any(|&m| m != k) {
+        return Err(PyValueError::new_err("hermite: the states and tangents must have the same number of parts"));
+    }
+    if p0 == p1 || !p0.is_finite() || !p1.is_finite() {
+        return Err(PyValueError::new_err("hermite: p0 and p1 must be finite and differ"));
+    }
+    let n = slice(&z0[0], "z0")?.len();
+    let own = |z: &[PyReadonlyArray1<'py, f64>]| owned_parts(z, n);
+    let (zs, ts) = (vec![own(&z0)?, own(&z1)?], vec![own(&t0)?, own(&t1)?]);
+    let out = py.detach(|| predict_parts("hermite", &[p0, p1], &zs, &ts, p))?;
+    Ok(out.into_iter().map(|v| arr(py, v)).collect())
+}
+
 #[pyfunction]
 fn isa() -> &'static str {
     V8::ISA
@@ -3152,6 +3350,8 @@ fn _hpkernel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Solver>()?;
     m.add_function(wrap_pyfunction!(isa, m)?)?;
     m.add_function(wrap_pyfunction!(winding_circle, m)?)?;
+    m.add_function(wrap_pyfunction!(lagrange, m)?)?;
+    m.add_function(wrap_pyfunction!(hermite, m)?)?;
     #[cfg(feature = "memprof")]
     {
         m.add_function(wrap_pyfunction!(memprof_reset, m)?)?;

@@ -18,6 +18,7 @@ import numpy as np
 from multidouble import dd_add, dd_axpy, dd_dot, dd_from_mp, dd_norm, dd_scale, gcr, qd_axpy, two_sum  # noqa: F401
 from multidouble import two_prod as _two_prod  # noqa: F401
 
+from . import _hpkernel
 from ._hpkernel import Solver
 
 # The double-double helpers above (numpy, elementwise) are multidouble's Python package (github.com/nmoinvaz/multidouble,
@@ -697,9 +698,38 @@ def renode(s, zh, zl, nodes_old, nodes_new, M, h=0.004, beyond="horizon"):
     return zn_h, zn_l
 
 
-def predict(hist, D):
-    """Lagrange extrapolation of z (f64) from the last up to 4 (D, z) pairs."""
+def _predictor(name, engine):
+    """hpkernel's lagrange or hermite (multisolver's predict) for a predictor's engine, or None for the Python form:
+    "auto" takes it where the build has it, "py" never, "rust" or an error"""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine == "py":
+        return None
+    f = getattr(_hpkernel, name, None)
+    if f is None:
+        if engine == "rust":
+            raise RuntimeError(f"engine 'rust' needs hpkernel.{name} (hp/build.sh)")
+        if name not in _NOTICED:
+            _NOTICED.add(name)
+            print(f"  note: this hpkernel has no {name}; the predictor runs in Python", flush=True)
+    return f
+
+
+def _f64(z):
+    """an f64 state as one contiguous part"""
+    return [np.ascontiguousarray(np.asarray(z, dtype=float))]
+
+
+def predict(hist, D, engine="auto"):
+    """Lagrange extrapolation of z (f64) from the last up to 4 (D, z) pairs.
+    engine: "auto" multisolver's predict::lagrange (hpkernel.lagrange) where the build has it, "py" the sum here, "rust"
+    lagrange or an error. lagrange forms the weights from the exact differences of the D values and sums in
+    double-double, rounded once to f64 at the end; the sum here rounds each weight and term to f64, so the two differ by
+    a few ulps of sum_i |w_i z_i| (hp/predict_check.py)."""
     pts = hist[-4:]
+    f = _predictor("lagrange", engine)
+    if f is not None:
+        return np.asarray(f([float(p[0]) for p in pts], [_f64(p[1]) for p in pts], float(D))[0])
     Ds = [p[0] for p in pts]
     out = np.zeros_like(pts[-1][1])
     for i, (Di, zi) in enumerate(pts):
@@ -711,9 +741,20 @@ def predict(hist, D):
     return out
 
 
-def tangent(s_of_D, s, D, zh, zl, h=1e-7):
+def tangent(s_of_D, s, D, zh, zl, h=1e-7, engine="auto", refine=0):
     """dz/dD at a converged point: -J^-1 dF/dD with the LU stored in s (from the last Newton call at z) and dF/dD by
-    central differences in D (the step points of s are reused)."""
+    central differences in D (the step points of s are reused).
+    engine: "auto" multisolver's predict::tangent_with (Solver.tangent) for a Solver whose build has it, "py" the
+    difference here, "rust" Solver.tangent or an error. Solver.tangent takes dF/dD at s's own D from the residual's
+    jet in D, exact where the difference here is off by h^2 times the third derivative, and solves with the same LU,
+    refine times refined by exact products J v (hp/predict_check.py)."""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine != "py" and isinstance(s, Solver) and hasattr(s, "tangent"):
+        th, tl = s.tangent(np.ascontiguousarray(zh), np.ascontiguousarray(zl), refine=refine)
+        return np.asarray(th) + np.asarray(tl)
+    if engine == "rust":
+        raise RuntimeError("engine 'rust' needs a Solver whose build has Solver.tangent (hp/build.sh)")
     segs = s.get_segs()
     sp, sm = s_of_D(D + h), s_of_D(D - h)
     sp.set_segs(segs)
@@ -724,8 +765,13 @@ def tangent(s_of_D, s, D, zh, zl, h=1e-7):
     return th + tl
 
 
-def hermite(D0, z0, t0, D1, z1, t1, D):
-    """cubic Hermite through (D0, z0, z0') and (D1, z1, z1'), evaluated at D (extrapolation)"""
+def hermite(D0, z0, t0, D1, z1, t1, D, engine="auto"):
+    """cubic Hermite through (D0, z0, z0') and (D1, z1, z1'), evaluated at D (extrapolation).
+    engine: as predict's, with multisolver's predict::hermite (hpkernel.hermite), its weights from the exact
+    differences of the D values and its sum in double-double, rounded once to f64."""
+    f = _predictor("hermite", engine)
+    if f is not None:
+        return np.asarray(f(float(D0), _f64(z0), _f64(t0), float(D1), _f64(z1), _f64(t1), float(D))[0])
     h = D1 - D0
     u = (D - D0) / h
     h00 = 2 * u ** 3 - 3 * u ** 2 + 1
@@ -1198,9 +1244,16 @@ def qd_combine(ws, zs):
     return acc
 
 
-def predict_q(hist, D, n=4):
-    """Lagrange extrapolation to D through the last n (D_i, z_i) pairs of four-part states, in quad-double"""
+def predict_q(hist, D, n=4, engine="auto"):
+    """Lagrange extrapolation to D through the last n (D_i, z_i) pairs of four-part states, in quad-double.
+    engine: as predict's, with multisolver's predict::lagrange in quad-double (hpkernel.lagrange), its weights formed
+    in quad-double from the exact differences of the D values where the weights here are f64's, so the two differ by
+    about 1e-16 of sum_i |w_i z_i| (hp/predict_check.py)."""
     pts = hist[-n:]
+    f = _predictor("lagrange", engine)
+    if f is not None:
+        zs = [[np.ascontiguousarray(np.asarray(v, dtype=float)) for v in p[1]] for p in pts]
+        return tuple(np.asarray(v) for v in f([float(p[0]) for p in pts], zs, float(D)))
     Ds = [p[0] for p in pts]
     ws = []
     for i, Di in enumerate(Ds):
@@ -1373,12 +1426,22 @@ def newton_qd(s, z, tol=1e-50, it_max=12, max_halvings=8, verbose=True, mutate=0
     return z, hist, False
 
 
-def tangent_q(s, s_of_D, D, z, h=1e-10):
+def tangent_q(s, s_of_D, D, z, h=1e-10, engine="auto"):
     """dz/dD = -J^-1 dF/dD at a converged four-part state z: dF/dD by the central difference of Solver.residual_q at
     the f64 values D +- h with s's Taylor steps (s_of_D(D) a solver at D), divided by their exact difference, and J^-1
     by Solver.qlu_solve with the LU of a Solver.newton_q at z (made here). For a predictor: the difference's truncation
     (h^2 times the third D-derivative) and the f64 rounding of the division (1e-16 relative) are both far below the
-    predictor's own error."""
+    predictor's own error.
+    engine: "auto" Solver.tangent_q (multisolver's predict::tangent_with in quad-double, dF/dD at s's own D from the
+    residual's quad-double jet in D, exact) for a Solver whose build has it, "py" the difference here, "rust"
+    tangent_q or an error; both solve with the LU of the newton_q made here."""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine != "py" and isinstance(s, Solver) and hasattr(s, "tangent_q"):
+        s.newton_q(*z)
+        return tuple(np.ascontiguousarray(np.asarray(v)) for v in s.tangent_q(*(np.ascontiguousarray(v) for v in z)))
+    if engine == "rust":
+        raise RuntimeError("engine 'rust' needs a Solver whose build has Solver.tangent_q (hp/build.sh)")
     Dp, Dm = D + h, D - h
     fs = []
     for Dx in (Dp, Dm):
