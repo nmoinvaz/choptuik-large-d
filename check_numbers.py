@@ -4311,7 +4311,7 @@ def bias_error_bars(rows):
     te = [(B, "| chain_fit, 258.996–259.715 |")]
     tn = [(B, "18 in\n`hp/data/delta_all.csv` and 325 in `hp/data/delta_replaced.csv`")]
     return [("dM rows' highest D", max(dm), 8.2, 0.1, [(B, "double-double full system, D ≤ 8.2 |")]),
-            ("starts: lowest D of delta_qd.csv", min(qd), 67.74, 0.01, [(B, "quad-double full system, 67.74–73 |")]),
+            ("starts: lowest D of delta_qd.csv", min(qd), 67.74, 0.01, [(B, "quad-double full system, 67.74–73 |"), ("README.md", "or quad-double (67.74–73);")]),
             ("starts: highest D of delta_qd.csv", max(qd), 73, 0.01, [(B, "quad-double full system, 67.74–73 |")]),
             ("pins: lowest D of the pinned rows", min(pin), 67.77, 0.01, [(B, "pinned runs, 67.77–73.27 |")]),
             ("pins: highest D of the pinned rows", max(pin), 73.27, 0.01, [(B, "pinned runs, 67.77–73.27 |")]),

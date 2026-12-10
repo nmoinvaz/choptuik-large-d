@@ -518,7 +518,7 @@ link to its paper, and are compared with ours in [`matter/published_compare.csv`
 
 The kinds of computation are:
 
-- the full system in double-double (D ≤ 67.77) or quad-double (68.5–73);
+- the full system in double-double (D ≤ 67.77) or quad-double (67.74–73);
 - the pinned double-double runs after one full-system step (67.77–73.27);
 - the large-D chain from 74. The chain holds harmonics 5–13 of p1 on a fit of the full-system states (kind chain_fit).
   It agrees with the 1/D series of the double-double points to within the series' own spread, to D = 215, where that
