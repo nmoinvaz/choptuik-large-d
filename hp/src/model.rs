@@ -228,15 +228,15 @@ pub const QD_MUT_NOREFINE: u8 = 7;
 pub const QD_MUT_REFINE4: u8 = 8;
 /// `Ctx::mutate` for the f64 lanes (hp/mixed_check.py --mutate 3): the horizon solves' f64 tangents without the
 /// derivative of their system
-const F64_MUT_COUPLING: u8 = 3;
+pub(crate) const F64_MUT_COUPLING: u8 = 3;
 /// refinement steps of a horizon solve in the quad-double lanes (VAL_QD): the double-double LU solves to about eps_dd times the
 /// condition number (pivots 1e-3..1e2), so two steps reach quad-double; a tangent lane takes one more, as its first
 /// solve ignores the derivative of the system
-const QD_REFINE: usize = 2;
+pub(crate) const QD_REFINE: usize = 2;
 /// refinement steps of a horizon solve in the octo-double lanes (VAL_OD): twice QD_REFINE, as each step gains about
 /// cond 2^-104 and octo-double needs twice quad-double's bits (multidouble's `Lane::VAL_OD`); a tangent lane (`Ou`)
 /// takes one more, as for QD_REFINE
-const OD_REFINE: usize = 4;
+pub(crate) const OD_REFINE: usize = 4;
 /// `Ctx::f64_dd`: no early end of the horizon series for f64 tangents (`TangentTail`); the series runs to ks
 pub const HDD_NOTAIL: u8 = 2;
 /// `Ctx::f64_dd`: the horizon block's column tasks (m_h, a_h, Delta) with `Du` lanes, i.e. the double-double

@@ -12,12 +12,13 @@ use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
-use crate::model::{dim, mul_recip, recip_int, series_scale, Ctx};
+use crate::model::{dim, mul_recip, recip_int, series_scale, Ctx, DOp, F64_MUT_COUPLING, OD_REFINE, QD_REFINE, QD_MUT_NOREFINE, QD_MUT_REFINE4};
 use multidouble::dual::Param;
-use multidouble::linalg::{ld_for, DDLu};
 use multidouble::precision::Double;
+use multishoot::series::Refine;
+use multishoot::control::Control;
+use multishoot::series_c::{series_lus_c, PeriodicLuC};
 use multishoot::{Equations, ExtraRow, Shooting, Work};
-use rayon::prelude::*;
 use std::ops::{Add, Div, Mul, Neg, Sub};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -501,11 +502,9 @@ pub fn centre_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, p1: &CF<T, B>, 
 
 /// The factors of the doubled system [[omega_re D + diag kappa_re, -(omega_im D + diag kappa_im)],
 /// [omega_im D + diag kappa_im, omega_re D + diag kappa_re]], kk = 0..=ks, at the double-double values of a_h (re, im),
-/// n and Delta. The 2M x 2M dense form is what multishoot's periodic LU will hold at complex omega and kappa.
-pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, n: CP<DD>, a0: &CF<DV, B>, delta: CP<DD>, par: bool) -> Result<Vec<DDLu>, String> {
+/// n and Delta (multishoot's `series_lus_c`); the solves' settings follow the context (`set_solve_c`).
+pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, n: CP<DD>, a0: &CF<DV, B>, delta: CP<DD>, par: bool) -> Result<Vec<PeriodicLuC>, String> {
     let m = Ctx::<B>::M;
-    let m2 = 2 * m;
-    let (ld, ld2) = (ld_for(m), ld_for(m2));
     let omega = CP::from_dd(DD::TWO_PI) / delta;
     let n1 = n - CP::one();
     // c1 = (n - 1)(1 - a_h^2), per point
@@ -514,65 +513,44 @@ pub fn horizon_lus_c<const B: usize>(ctx: &Ctx<B>, n: CP<DD>, a0: &CF<DV, B>, de
     let c1 = t.mulc(n1);
     let c1s: Vec<CP<DD>> = (0..m).map(|i| CP { re: c1.re.get(i), im: c1.im.get(i) }).collect();
     let nh = n.mul_f(0.5);
-    let kappa = |kk: usize| -> Vec<CP<DD>> { c1s.iter().map(|&c| (c + CP::one()).mul_f(kk as f64) + c + CP::one() - nh).collect() };
-    // omega D (re and im parts), column-major with leading dimension ld, hi and lo
-    let part = |s: DD| -> (Vec<f64>, Vec<f64>) {
-        let (mut hi, mut lo) = (vec![0.0; ld * m], vec![0.0; ld * m]);
-        for (j, c) in ctx.d.cols.iter().enumerate() {
-            c.muls(s).store(&mut hi[j * ld..j * ld + m], &mut lo[j * ld..j * ld + m]);
-        }
-        (hi, lo)
+    let kappa = |kk: usize| -> [Vec<DD>; 2] {
+        let k: Vec<CP<DD>> = c1s.iter().map(|&c| (c + CP::one()).mul_f(kk as f64) + c + CP::one() - nh).collect();
+        [k.iter().map(|c| c.re).collect(), k.iter().map(|c| c.im).collect()]
     };
-    let (ar, ai) = (part(omega.re), part(omega.im));
-    let one_order = |kk: usize| -> Result<DDLu, String> {
-        let kap = kappa(kk);
-        let (mut h, mut l) = (vec![0.0; ld2 * m2], vec![0.0; ld2 * m2]);
-        for j in 0..m {
-            for i in 0..m {
-                let (xr, xi) = (DD { hi: ar.0[j * ld + i], lo: ar.1[j * ld + i] }, DD { hi: ai.0[j * ld + i], lo: ai.1[j * ld + i] });
-                let (yr, yi) = if i == j { (xr + kap[i].re, xi + kap[i].im) } else { (xr, xi) };
-                let set = |h: &mut Vec<f64>, l: &mut Vec<f64>, r: usize, c: usize, v: DD| {
-                    h[c * ld2 + r] = v.hi;
-                    l[c * ld2 + r] = v.lo;
-                };
-                set(&mut h, &mut l, i, j, yr);
-                set(&mut h, &mut l, i + m, j + m, yr);
-                set(&mut h, &mut l, i, j + m, -yi);
-                set(&mut h, &mut l, i + m, j, yi);
-            }
-        }
-        DDLu::factor(m2, ld2, h, l, false).map_err(|e| format!("horizon_lus_c: order {kk}: {e}"))
-    };
-    if par {
-        let all: Vec<Result<DDLu, String>> = (0..=ctx.ks).into_par_iter().map(one_order).collect();
-        all.into_iter().collect()
-    } else {
-        (0..=ctx.ks).map(one_order).collect()
+    let mut lus = series_lus_c(&ctx.d, [omega.re, omega.im], ctx.ks, kappa, par)?;
+    for lu in &mut lus {
+        set_solve_c(ctx, lu);
     }
+    Ok(lus)
 }
 
-/// the solution (f_re, f_im) of the doubled system by its factors, the right-hand side (re, im) on value lanes
-fn solve2<T: Lane, const B: usize>(lu: &DDLu, re: &Fl<T, B>, im: &Fl<T, B>) -> CF<T, B> {
-    assert!(!T::TANGENT && T::NJ == 0 && !T::VAL_QD && !T::VAL_OD && !T::VAL_F64 && !T::TAN_F64, "horizon solve of the doubled system: value lanes only");
-    let m = 8 * B;
-    let (mut hh, mut ll) = (vec![0.0; m], vec![0.0; m]);
-    let mut b = vec![DD::ZERO; 2 * m];
-    for (part, f) in [re, im].into_iter().enumerate() {
-        f.val().store(&mut hh, &mut ll);
-        for i in 0..m {
-            b[part * m + i] = DD { hi: hh[i], lo: ll[i] };
-        }
-    }
-    lu.solve(&mut b);
-    let one = |o: usize| {
-        let (h, l): (Vec<f64>, Vec<f64>) = b[o..o + m].iter().map(|v| (v.hi, v.lo)).unzip();
-        Fl::<T, B>::from_vt(&Fl::<DV, B>::load(&h, &l), &Fl::zero())
+/// The settings of the horizon factors from the context, as `model::set_solve` at rate zero
+fn set_solve_c<const B: usize>(ctx: &Ctx<B>, lu: &mut PeriodicLuC) {
+    lu.refine = match ctx.mutate {
+        QD_MUT_NOREFINE => Refine { qd: 0, od: 0 },
+        QD_MUT_REFINE4 => Refine { qd: 4, od: 8 },
+        _ => Refine { qd: QD_REFINE, od: OD_REFINE },
     };
-    CF { re: one(0), im: one(m) }
+    lu.f64_dd = ctx.f64_dd & crate::model::HDD_SOLVE != 0;
+}
+
+/// (omega D + diag kappa) f = r by the horizon factors of order kk (`PeriodicLuC::solve`): refined on the quad- and
+/// octo-double lanes, a tangent's system differentiated, a jet's orders in turn. Under Ctx::mutate 3 the f64 tangents
+/// leave out the derivative of the system (`Control::PeriodicCoupling`).
+fn csolve<T: Lane, const B: usize>(ctx: &Ctx<B>, lu: &PeriodicLuC, kappa: &CF<T, B>, rhs: &CF<T, B>, om: &CT<T>) -> CF<T, B> {
+    let d = DOp { d: &ctx.d, c: ctx.dc.as_ref(), team: None };
+    let f = if T::TAN_F64 && ctx.mutate == F64_MUT_COUPLING {
+        let mut lu = lu.clone();
+        lu.set_control(Control::PeriodicCoupling);
+        lu.solve(&d, [om.re, om.im], &[kappa.re, kappa.im], &[rhs.re, rhs.im])
+    } else {
+        lu.solve(&d, [om.re, om.im], &[kappa.re, kappa.im], &[rhs.re, rhs.im])
+    };
+    CF { re: f[0], im: f[1] }
 }
 
 /// `horizon_series` on the doubled fields (rate zero, no tail, a in a not alpha): entry kk is c_kk sigma^kk
-pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[DDLu], m0: &CF<T, B>, a0: &CF<T, B>, om: &CT<T>) -> [CS<T, B>; 4] {
+pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[PeriodicLuC], m0: &CF<T, B>, a0: &CF<T, B>, om: &CT<T>) -> [CS<T, B>; 4] {
     let ctx = d.ctx;
     assert!(ctx.horizon_alpha == 0, "horizon_series_c: horizon_alpha 0 only");
     let sig = series_scale(ctx.u0().hi);
@@ -633,8 +611,10 @@ pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[DDLu], 
         let wpu = ccs_w(pp.v(), ww.v(), kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
         let tau = if kk >= 1 { -dp.at(kk - 1).mul_pwr2(sig) } else { CF::zero() };
         let r = (((tau - wpu) + ccs(vv.v(), pp.v(), kk)) + ccs(cc.v(), pp.v(), kk)) - ccs(cc.v(), pm.v(), kk).mulp(nh);
-        // on value lanes the solve is the factors alone, which carry kappa
-        let f = solve2::<T, B>(&lus[kk], &(-r).re, &(-r).im);
+        // kappa takes the unscaled first-order coefficient, as the factors do
+        let c1 = cc.at(1).mul_pwr2(isig);
+        let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh);
+        let f = csolve(ctx, &lus[kk], &kappa, &(-r), om);
         pp.set(kk, f);
         dp.set(kk, dtau_c(ctx, &pp.at(kk), om));
         q2.set(kk, ccs(pp.v(), pp.v(), kk) + ccs(mm.v(), mm.v(), kk));
@@ -661,7 +641,7 @@ pub fn horizon_series_c<T: Lane, const B: usize>(d: &DssC<'_, B>, lus: &[DDLu], 
 /// the horizon factors of one evaluation
 #[derive(Default)]
 pub struct CPrep {
-    pub lus: Vec<DDLu>,
+    pub lus: Vec<PeriodicLuC>,
 }
 
 fn pair_dd(zh: &[f64], zl: &[f64], i: usize) -> DD {
