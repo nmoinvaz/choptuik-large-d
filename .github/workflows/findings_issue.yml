@@ -40,6 +40,15 @@ jobs:
           set +e; python make_findings.py check --mutate=stale; rc=$?; set -e
           test $rc -eq 1
 
+      # add on copies of the files: a 401-character finding and a refs entry that is no commit must be refused, a valid row
+      # appended. Each control turns one of those guards off and the selftest must then fail.
+      - name: make_findings.py add, on copies of the files
+        run: |
+          python make_findings.py selftest
+          for m in length refs; do
+            if python make_findings.py selftest --mutate=$m; then echo "selftest --mutate=$m did not fail"; exit 1; fi
+          done
+
       - name: Rewrite the findings issue
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
