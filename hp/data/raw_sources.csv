@@ -28,6 +28,7 @@ I1231-dh170c/d3.2,export_lowD,lifts,1,#1231,D 3.2
 I1231-macm3f,export_lowD,lifts,1,#1231,"D 3.175 at M 320, 95 nodes"
 I1231-mm5c,export_lowD,lifts,1,#1231,D 3.0875 and 3.08125
 I1231-dh170c/d3.125,export_lowD,lifts,1,#1231,"D 3.125 at M 384, resumed from the M 384 checkpoint (raw bdc3e7d5f)"
+I1231-macm3g,export_lowD,lifts,1,#1231,"D 3.06875 at M 512, a start-plan (pass 1) solve from dh370b's stalled checkpoint (raw 348abdccc)"
 I1153-dh610/pilot,export_tilted_lowD,pilot,0,#1153,M 320; M 320 and 384 at D 3.0425 and 3.043
 I1153-macm3/m384,export_tilted_lowD,pilot,0,#1153,M 384 at D 3.032-3.038
 I1153-dh610/renode,export_tilted_lowD,re-noded,0,#1153,D 3.031
