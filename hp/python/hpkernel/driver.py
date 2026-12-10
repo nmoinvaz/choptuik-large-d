@@ -901,20 +901,32 @@ def _lm_loop(s, zh, zl, tol, it_max, verbose, newton_after, mutate=0):
     return zh, zl, hist
 
 
+def _rust_seed(seed):
+    """seed + 1 for Solver.weak_subspace (multisolver's start needs a seed above 0, as a u64), or None for a seed it
+    cannot take (None, a Generator, a negative or too large integer), which numpy's default_rng takes"""
+    if isinstance(seed, (int, np.integer)) and 0 <= seed < 2**64 - 1:
+        return int(seed) + 1
+    return None
+
+
 def _weak_rust(s, w, iters, seed, engine, lu):
     """(basis, sigma) of Solver.weak_subspace (multisolver's subspace::weak_subspace on the stored LU, lu "dd" or "qd")
     for the engine of weak_subspace and its kin, or None for their Python iteration: "auto" takes it for a Solver whose
     build has it and that has such an LU stored (a double-double LU in block storage goes to the Python iteration,
-    which solves with it); "rust" takes it or raises"""
+    which solves with it; so does a seed the binding cannot take, _rust_seed); "rust" takes it or raises"""
     if engine not in ("auto", "py", "rust"):
         raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
     if engine == "py":
         return None
     # a wrapper of the Solver (a pinned offset, say) keeps the Python iteration, which calls its own solves
     if isinstance(s, Solver) and hasattr(s, "weak_subspace"):
+        rs = _rust_seed(seed)
+        if rs is None:
+            if engine == "rust":
+                raise ValueError(f"engine 'rust' takes an integer seed from 0 to 2^64 - 2, not {seed!r}")
+            return None
         try:
-            # multisolver's start needs a seed above 0
-            B, sig = s.weak_subspace(w, iters, seed=seed + 1, lu=lu)
+            B, sig = s.weak_subspace(w, iters, seed=rs, lu=lu)
         except ValueError:
             if engine == "rust":
                 raise
