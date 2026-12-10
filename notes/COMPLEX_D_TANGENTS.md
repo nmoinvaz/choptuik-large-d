@@ -67,7 +67,7 @@ the control that conjugates n in one coupling term breaks it.
 * A tangent costs one extra refinement (`Refine` plus one), not a refactor. A column in a_h or Delta never re-factors.
 * The factors are valid only at the values they were formed at. A Newton step moves a_h and Delta, so the factors are
   rebuilt per evaluation (`HPrep`), as in the real code, and a tangent is taken at that evaluation's values.
-* An imaginary-part seed with a wrong sign in omega_d or kappa_d is invisible at real D (the imaginary parts are zero
-  there). It shows at complex Delta only, so P2 carries the check at Im Delta != 0 (control `ComplexKappaImag` in
-  multishoot, `CX_MUT_OMEGA_IM` in hp).
+* A wrong sign on w'_i or k'_i, the imaginary parts of the derivatives, is invisible at real D, where they are zero. It
+  shows at complex Delta only, so P2 carries the check at Im Delta != 0 (control `ComplexKappaImag` in multishoot,
+  `CX_MUT_OMEGA_IM` in hp).
 * The solve is at rate zero. A mode-matrix evaluation at complex rate is a separate port, not part of this stage.
