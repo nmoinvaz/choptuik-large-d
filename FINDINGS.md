@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 208 result · 55 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 209 result · 55 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f517"></a>F517 | 2026-12-10 | The tilted march reaches D 3.0130 (four calls, \|F\| 9.3e-28). The local exponent falls to 0.0906 at D 3.01325, 3.8e-3 below the formula's 0.0944. At D 3.0125's start the margin, the valley segment's steps and the plain start's residual all broke their trends; the margin minimum stays in place and drifts slowly. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f516"></a>F516 | 2026-12-10 | The tilted march reaches D 3.0135 (four calls, \|F\| 5.4e-28 after the replan). The local exponent falls to 0.0924 at D 3.01375, 3.6e-3 below the formula's 0.0960; the gap has grown by about 2e-4 per step of 0.0005 in D since D 3.0145. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f515"></a>F515 | 2026-12-10 | D 3.125 lifts to M 384 and D 3.0875 and 3.08125 to M 512, each a step below 2e-16 from the lower M, so their err falls from up to 1.7e-13 to 1.6e-16 and below. D 3.04315 and 3.04335 do not lift on the plain chart at M 512: its Jacobian is near-singular there (smallest pivot 1e-9), not truncated. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f514"></a>F514 | 2026-12-10 | The tilted march reaches D 3.0140 (Delta 2.12465725032427) by the same held-harmonics start as D 3.0145, converging in four calls with cuts growing from 398 to 6.4e10. The local exponent falls on to 0.094 at D 3.01425, 3.4e-3 below the sqrt(D - 3) formula's 0.0975. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
