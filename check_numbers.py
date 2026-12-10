@@ -4100,9 +4100,9 @@ def table_errs_all(precut=False):
     """every row of hp/data/delta_all.csv has an err or a reason named in its err_kind (#764). The full-system
     quad-double rows with one start (71.0, 72.8) take the larger two-start spread of the nearest qd rows below and
     above. The low-D rows solved at one M (3.72-3.8 at M 80) take that M's departure from the best value at the nearest
-    D below and above with a larger M (hp/export_lowD.py). From 4.25 to 8.2 the rows are the M 64 relayouts of #766 and
-    #775, with the measured change from M 48 as err (dM). Delta(7)'s err stays below half the last digit the README
-    quotes. precut reads the qd and pinned rows without the freezing cut in their err: --selftest reruns this check with it
+    D below and above with a larger M (hp/export_lowD.py). From 4.25 to 8.2 the rows are #1231's lifts of #766's and
+    #775's M 64 relayouts, with the measured change from the next lower M as err (dM). Delta(7)'s err stays below half
+    the last digit the README quotes. precut reads the qd and pinned rows without the freezing cut in their err: --selftest reruns this check with it
     (MUTATIONS) and demands that it fail"""
     import csv
     rows = delta_all_rows(precut)
@@ -4126,18 +4126,20 @@ def table_errs_all(precut=False):
             ("qd rows whose err_kind lacks the freezing cut", sum(r["err_kind"] == "kernel" for r in rows), 0, 1, []),
             ("low-D rows with the neighbouring dM", len(kinds("dM neighbours")), 0, 1, []),
             ("low-D rows with the dM below only", len(kinds("dM neighbours one-sided")), 0, 1, []),
-            ("M 64 rows from 4.25 to 8.2", len(m64), 6, 1, [("notes/LOW_D.md", "6 rows, from 7.75 to 8.2, stay at M 64")]),
+            ("M 64 rows from 4.25 to 8.2", len(m64), 0, 1, [("notes/LOW_D.md", "No row from D 4.25 to 8.2 stays at\nM 64")]),
             ("qd kernel gap at 71.0 (delta_qd.csv)", kgap[71.0], 2.4e-23, 0.1e-23, []),
             ("qd kernel gap at 72.8 (delta_qd.csv)", kgap[72.8], 2.4e-23, 0.1e-23, []),
-            ("M 160 err at 3.72 (dM)", err("dd", 3.72), 5.5e-15, 0.1e-15, []),
-            ("M 128 err at 4.25 (dM)", err("dd", 4.25), 2.6e-15, 0.1e-15, [("notes/LOW_D.md", "−2.6×10⁻¹⁵ at D 4.25")]),
+            ("M 192 err at 3.72 (dM)", err("dd", 3.72), 3.0e-19, 0.1e-19, [("notes/LOW_D.md", "+3.0×10⁻¹⁹ at D 3.72 (M 192)")]),
+            ("M 160 err at 4.25 (dM)", err("dd", 4.25), 1.3e-20, 0.1e-20, [("notes/LOW_D.md", "+1.3×10⁻²⁰ at D 4.25 (M 160)")]),
+            ("M 128 - M 96 change at 4.25", float(lowd[("4.25", "128")]["change_from_lower_M"]), -2.6e-15, 0.1e-15,
+             [("notes/LOW_D.md", "−2.6×10⁻¹⁵ at D 4.25")]),
             ("M 96 - M 64 change at 4.25", float(lowd[("4.25", "96")]["change_from_lower_M"]), -8.2e-11, 0.1e-11,
              [("notes/LOW_D.md", "−8.2×10⁻¹¹ at D 4.25")]),
             ("M 64 - M 48 change at 4.25", float(lowd[("4.25", "64")]["change_from_lower_M"]), -5.2e-9, 0.1e-9,
              [("notes/LOW_D.md", "−5.2×10⁻⁹ at D 4.25")]),
             ("M 96 err at 7 (dM)", err("dd", 7.0), 2.4e-22, 0.1e-22, [("notes/LOW_D.md", "+2.4×10⁻²² at 7")]),
             ("M 64 - M 48 change at 7", float(lowd[("7.0", "64")]["change_from_lower_M"]), 1.8e-17, 0.1e-17, txt7),
-            ("M 64 err at 8.2 (dM)", err("dd", 8.2), 2.2e-20, 0.1e-20, []),
+            ("M 96 err at 8.2 (dM)", err("dd", 8.2), 1.8e-26, 0.1e-26, [("notes/LOW_D.md", "−1.8×10⁻²⁶ at D 8.2 (M 96)")]),
             ("Delta(7)'s err below half the README's last digit", int(err("dd", 7.0) < 0.5e-11), 1, 1, txt7)]
 
 

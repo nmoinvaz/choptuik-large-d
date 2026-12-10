@@ -91,8 +91,13 @@ RELAYOUT_TASKS = ("I766-win", "I775-win")
 # the lifts of #1231 (highm_check.py lift: a stored state re-solved at a larger M in two passes), one folder per machine, their
 # out/lift_D<D>_points.jsonl read by lift_records, as in raw 50b871ae2 (2026-12-08); I1231-macm3b: D 4.25-5.75 from M 64 with
 # a node at 0.01 and kc 80, ks 200 (raw f53f7e57a); I1231-dh170b: D 5.0 and 6.0-7.559265 the same way (raw a0c4dc83e);
-# I1231-dh370b: D 3.11875 to M 384 and D 3.06875 to M 512, whose pass 2 stalled (raw 4ebc2d4b1)
-LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5", "I1231-macm3b", "I1231-dh170b", "I1231-dh370b")
+# I1231-dh370b: D 3.11875 to M 384 and D 3.06875 to M 512, whose pass 2 stalled (raw 4ebc2d4b1); I1231-mm5b: D 3.045 to
+# 3.0625; the stalled lifts finished with ks up to 400 or a node at 0.9: I1231-dh170c (a subfolder per lift: D 4.75 and,
+# in ks400, D 5.0 at M 128; D 8.0-8.2 at M 96; D 3.6 at M 192, stopped), I1231-macm3d (D 4.25-5.75 at M 128, D 3.72-3.8 at
+# M 192), I1231-macm3e (D 7.5-7.87793 at M 96, D 4.25 and 4.5 at M 160, D 3.6 at M 192)
+LIFT_TASKS = ("I1231-dh170", "I1231-dh370", "I1231-macm3", "I1231-mm5", "I1231-macm3b", "I1231-dh170b", "I1231-dh370b",
+              "I1231-mm5b", "I1231-dh170c/d4.75", "I1231-dh170c/ks400", "I1231-dh170c/d8.0", "I1231-dh170c/d8.059375",
+              "I1231-dh170c/d8.1375", "I1231-dh170c/d8.2", "I1231-dh170c/d3.6", "I1231-macm3d", "I1231-macm3e")
 # converged solutions that picked up content along the near-null directions (centre-series tail 1e-9 to 1e-10 where
 # clean neighbours have 1e-50; an M 96 solve from them does not converge); the local machine's report in comms.txt,
 # 2026-10-23 05:51 PDT. Keyed by (D, M, source file): another run's solve at the same D and M can be clean (the cloud
@@ -166,6 +171,15 @@ def relayout_records(raw_root=RAW_ROOT):
     return out
 
 
+def lift_folders(raw_root=RAW_ROOT):
+    """the LIFT_TASKS folders (a task folder or one of its subfolders); a folder without out/ stops the export"""
+    for task in LIFT_TASKS:
+        if not os.path.isdir(os.path.join(raw_root, task, "out")):
+            sys.exit(f"export_lowD: {os.path.join(raw_root, task, 'out')} is missing; clone "
+                     f"https://github.com/nmoinvaz/choptuik-large-d-raw beside the checkout or pass --raw ROOT")
+    return LIFT_TASKS
+
+
 def lift_records(raw_root=RAW_ROOT, rule=True):
     """the records of the lifts of every LIFT_TASKS folder (out/lift_D*_points.jsonl, pass 1 then pass 2 for each M). The value of
     a lift is its pass 2, whose Delta and |F| are the ones of the state the next M starts from. A (D, M) whose pass 2 did not
@@ -173,11 +187,8 @@ def lift_records(raw_root=RAW_ROOT, rule=True):
     on the resampled start's own node plan. The seconds of a value are those of both passes. rule=False hands the records over as
     they are (the control of verify_lifts). A missing folder stops the export"""
     out = []
-    for task in LIFT_TASKS:
+    for task in lift_folders(raw_root):
         folder = os.path.join(raw_root, task, "out")
-        if not os.path.isdir(folder):
-            sys.exit(f"export_lowD: {folder} is missing; clone https://github.com/nmoinvaz/choptuik-large-d-raw "
-                     f"beside the checkout or pass --raw ROOT")
         for f in sorted(glob.glob(os.path.join(folder, "lift_D*_points.jsonl"))):
             by = defaultdict(list)
             for line in open(f):
@@ -279,7 +290,7 @@ def verify_lifts(raw_root, mutate=""):
     Delta, |F| and file. mutate == "lift" builds the rows with the lifts' records as they are, where a point with a pass 1 only
     (D 3.125, M 384 of I1231-dh170) is a value"""
     rows = build(raw_root, lift_rule=mutate != "lift")
-    mine = [r for r in rows if r["status"] == "clean" and r["source"].split("/")[0] in LIFT_TASKS]
+    mine = [r for r in rows if r["status"] == "clean" and r["source"].split("/")[0] in {t.split("/")[0] for t in LIFT_TASKS}]
     p2 = {}
     for r in lift_records(raw_root, rule=False):
         if r["source"].startswith("pass 2") and r["converged"]:

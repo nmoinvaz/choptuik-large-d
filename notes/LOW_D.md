@@ -348,12 +348,17 @@ change at 15 of the 18 D and understated it at the three where only the lower ne
 series orders kc 80, ks 200 (`hp/highm_check.py lift --nodes --kc --ks`, raw `I1231-macm3b/` f53f7e57a). Without the
 node the M 96 solve finds no descent from |F| 10⁻⁵. Δ(M 96) − Δ(M 64) is −8.2×10⁻¹¹ at D 4.25, −5.1×10⁻¹² at 4.5,
 −4.8×10⁻¹⁴ at 4.75 and 10⁻¹⁵ to 10⁻¹⁷ from 5.25 to 5.75. D 4.5 and 4.25 also converged at M 128, a further
-−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f). The tables carry these values.
+−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f), and both went on to M 160 (below).
 
 #1231 lifted nine more points the same way, D 5 and 6 to 7.559265 (raw `I1231-dh170b/` a0c4dc83e). Δ(M 96) − Δ(M 64)
 is −5.2×10⁻¹⁴ at D 5, −3.0×10⁻¹⁸ at 6, +2.4×10⁻²² at 7 and +6.8×10⁻²⁴ at 7.5. From D 7.75 up, each Newton call cut
-|F| by only 1.03 to 1.4 times, and the runs were stopped above 10⁻²⁵, so
-6 rows, from 7.75 to 8.2, stay at M 64.
+|F| by only 1.03 to 1.4 times, and the runs were stopped above 10⁻²⁵.
+
+These stalls, and the other #1231 lifts that stopped near |F| 10⁻¹¹, were a floor set by the horizon series: the residual
+sat in the last node block, at the size of that series' tail (`hp/i1231/fail_tails.py`, raw `I1231-macm3c/`). A higher
+horizon order (ks 380 to 400, with exact steps up to M 128) or a node added at 0.9 (ks 600) removed it, and 23 lifts
+converged at |F| 10⁻³¹ to 10⁻²⁷ (raw `I1231-dh170c/`, `I1231-macm3d/`, `I1231-macm3e/`). No row from D 4.25 to 8.2 stays at
+M 64. The last step is −1.8×10⁻²⁶ at D 8.2 (M 96), +1.3×10⁻²⁰ at D 4.25 (M 160) and +3.0×10⁻¹⁹ at D 3.72 (M 192).
 
 #1231 lifted two points near D 3.1 one step further. Δ(M 512) − Δ(M 384) is −3.1×10⁻¹⁶ at D 3.075 (raw `I1231-dh370/`
 1a2158c55), and Δ(M 384) − Δ(M 320) is −3.6×10⁻¹⁶ at D 3.11875 (raw `I1231-dh370b/` 4ebc2d4b1). At D 3.06875 the
