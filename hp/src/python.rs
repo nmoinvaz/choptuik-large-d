@@ -9,7 +9,7 @@ use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
-use multisolver::anm::series_with;
+use multisolver::anm::{series_given, series_with};
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::circle::{circle as wind_circle, CircleOpts};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
@@ -2918,9 +2918,11 @@ impl Solver {
     /// k solves J z_k = -F_k, F_k the order-k coefficient of the residual's jet (residual_jet) with z_k left out, with
     /// the stored LU (newton's at z), refined `refine` times by the exact products J v (jvp, cut=False), as
     /// anm_run.coefficients forms it. held = (rows, fields): fields[k - 1] (hi, lo) is added to the order-k right-hand
-    /// side on those rows. mutate: Ctx::mutate for the jet (a control). Returns ([(hi, lo) of z_1..z_n], the last
-    /// refinement's max |residual| over max |right-hand side| for each order, NaN without refinement).
-    #[pyo3(signature = (zh, zl, n, refine=1, held=None, mutate=0))]
+    /// side on those rows. z1 = (hi, lo): z_1 given in place of its solve (anm::series_given), its entry the max
+    /// |J z_1 + F_1| over max |F_1| whatever refine is. mutate: Ctx::mutate for the jet (a control). Returns ([(hi, lo)
+    /// of z_1..z_n], the last refinement's max |residual| over max |right-hand side| for each order, NaN without
+    /// refinement).
+    #[pyo3(signature = (zh, zl, n, refine=1, held=None, mutate=0, z1=None))]
     #[allow(clippy::type_complexity, clippy::too_many_arguments)]
     fn branch_series<'py>(
         &mut self,
@@ -2931,6 +2933,7 @@ impl Solver {
         refine: usize,
         held: Option<(Vec<usize>, Vec<(PyReadonlyArray1<'py, f64>, PyReadonlyArray1<'py, f64>)>)>,
         mutate: u8,
+        z1: Option<(PyReadonlyArray1<'py, f64>, PyReadonlyArray1<'py, f64>)>,
     ) -> PyResult<(Vec<(A1<'py>, A1<'py>)>, Vec<f64>)> {
         let len = self.api.len();
         let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
@@ -2938,6 +2941,16 @@ impl Solver {
             return Err(PyValueError::new_err(format!("z must have length {len}")));
         }
         let z = [h.to_vec(), l.to_vec()];
+        let z1: Option<[Vec<f64>; 2]> = match &z1 {
+            Some((a, b)) => {
+                let (a, b) = (slice(a, "z1")?, slice(b, "z1")?);
+                if a.len() != len || b.len() != len {
+                    return Err(PyValueError::new_err(format!("z1 must have length {len}")));
+                }
+                Some([a.to_vec(), b.to_vec()])
+            }
+            None => None,
+        };
         let held: Option<(Vec<usize>, Vec<Vec<DD>>)> = match held {
             Some((rows, fields)) => {
                 if rows.iter().any(|&r| r >= len) {
@@ -2964,7 +2977,10 @@ impl Solver {
                 let f = Rc::new(StepLu { lu, t_jac: 0.0, t_lu: 0.0, t_solve: Cell::new(0.0) });
                 let zp = [z[0].as_slice(), z[1].as_slice()];
                 let jet = JetPr { pr: &dd, mutate, held: held.as_ref().map(|(r, f)| (r.as_slice(), f.as_slice())) };
-                let br = series_with::<Double, _, _>(&jet, &zp, n, refine, true, |_| Ok(f.clone()));
+                let br = match &z1 {
+                    Some(g) => series_given::<Double, _, _>(&jet, &zp, &[g[0].as_slice(), g[1].as_slice()], n, refine, true, |_| Ok(f.clone())),
+                    None => series_with::<Double, _, _>(&jet, &zp, n, refine, true, |_| Ok(f.clone())),
+                };
                 (Rc::try_unwrap(f).ok().map(|f| f.lu), br)
             })
         });

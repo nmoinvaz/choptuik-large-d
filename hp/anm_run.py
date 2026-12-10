@@ -275,21 +275,26 @@ _NOTICED = set()
 
 
 def _series_ok(s, z1, engine):
-    """whether coefficients runs on multisolver's anm::series_with (Solver.branch_series): engine "auto" for a Solver
-    whose build has it and no given z_1, "py" never, "rust" or an error"""
+    """whether coefficients runs on multisolver's anm (Solver.branch_series): engine "auto" for a bare Solver whose
+    build has it, and with a given z_1 one whose branch_series takes it (anm::series_given); "py" never; "rust" or an
+    error"""
     if engine not in ("auto", "py", "rust"):
         raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
     if engine == "py":
         return False
     from hpkernel import Solver
-    ok = isinstance(s, Solver) and hasattr(s, "branch_series")
-    if engine == "rust" and not (ok and z1 is None):
-        raise ValueError("engine 'rust' needs a Solver whose build has Solver.branch_series, and no given z1")
-    if not ok and isinstance(s, Solver) and "branch_series" not in _NOTICED:
-        _NOTICED.add("branch_series")
-        print("  note: this hpkernel has no Solver.branch_series; the coefficients come from the Python loop",
-              flush=True)
-    return ok and z1 is None
+    bare = isinstance(s, Solver)
+    ok = bare and hasattr(s, "branch_series")
+    given = "z1" in (getattr(getattr(type(s), "branch_series", None), "__text_signature__", None) or "")
+    if engine == "rust" and not (ok and (z1 is None or given)):
+        raise ValueError("engine 'rust' needs a bare Solver whose build has Solver.branch_series, taking z1 when one "
+                         "is given")
+    for name, miss in (("branch_series", bare and not ok), ("branch_series z1", ok and z1 is not None and not given)):
+        if miss and name not in _NOTICED:
+            _NOTICED.add(name)
+            print(f"  note: this hpkernel has no Solver.{name.replace(' ', ' with ')}; the coefficients come from the "
+                  "Python loop", flush=True)
+    return ok and (z1 is None or given)
 
 
 def coefficients(s, zh, zl, N, held=None, refine_it=1, z1=None, engine="auto", mutate=0):
@@ -301,8 +306,8 @@ def coefficients(s, zh, zl, N, held=None, refine_it=1, z1=None, engine="auto", m
     engine (_series_ok): "auto" forms the series by multisolver's anm::series_with (Solver.branch_series) where it
     can, the same jets, LU solves and refinement, bit for bit (hp/series_check.py), with one refine entry per order:
     the last residual's max over the right-hand side's (NaN without refinement), as anm::Branch keeps it; "py" the loop
-    here; "rust" Solver.branch_series or an error. A given z1 runs here. mutate: Solver.branch_series' jet control
-    (rust only)."""
+    here; "rust" Solver.branch_series or an error. A given z1 goes to multisolver's anm::series_given, its refine entry
+    the max |J z_1 + F_1| over max |F_1|. mutate: Solver.branch_series' jet control (rust only)."""
     if _series_ok(s, z1, engine):
         hf = None
         if held is not None:
@@ -310,8 +315,9 @@ def coefficients(s, zh, zl, N, held=None, refine_it=1, z1=None, engine="auto", m
             idx = np.arange(len(zh))[rows]
             fields = [tuple(np.ascontiguousarray(np.asarray(v)) for v in fn(k)) for k in range(1, N + 1)]
             hf = ([int(i) for i in idx], fields)
+        kw = {} if z1 is None else dict(z1=tuple(np.ascontiguousarray(np.asarray(v)) for v in z1))
         zs, res = s.branch_series(np.ascontiguousarray(zh), np.ascontiguousarray(zl), N, refine_it, held=hf,
-                                  mutate=mutate)
+                                  mutate=mutate, **kw)
         Zh, Zl = [zh] + [np.asarray(z[0]) for z in zs], [zl] + [np.asarray(z[1]) for z in zs]
         return Zh, Zl, [float(dd_norm(h, lo)) for h, lo in zip(Zh, Zl)], [(r,) for r in res]
     if mutate:
