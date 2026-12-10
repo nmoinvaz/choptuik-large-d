@@ -271,12 +271,51 @@ def series_at(zh, zl, Zh, Zl, a):
     return dd_horner([zh] + list(Zh[1:]), [zl] + list(Zl[1:]), a)
 
 
-def coefficients(s, zh, zl, N, held=None, refine_it=1, z1=None):
+_NOTICED = set()
+
+
+def _series_ok(s, z1, engine):
+    """whether coefficients runs on multisolver's anm::series_with (Solver.branch_series): engine "auto" for a Solver
+    whose build has it and no given z_1, "py" never, "rust" or an error"""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine == "py":
+        return False
+    from hpkernel import Solver
+    ok = isinstance(s, Solver) and hasattr(s, "branch_series")
+    if engine == "rust" and not (ok and z1 is None):
+        raise ValueError("engine 'rust' needs a Solver whose build has Solver.branch_series, and no given z1")
+    if not ok and isinstance(s, Solver) and "branch_series" not in _NOTICED:
+        _NOTICED.add("branch_series")
+        print("  note: this hpkernel has no Solver.branch_series; the coefficients come from the Python loop",
+              flush=True)
+    return ok and z1 is None
+
+
+def coefficients(s, zh, zl, N, held=None, refine_it=1, z1=None, engine="auto", mutate=0):
     """z_1..z_N from the stored LU at (zh, zl): [(zh_k, zl_k)], norms, the refinement residuals. held = (fn, rows):
     fn(k) gives the held harmonics' order-k Taylor coefficients as a field (hi, lo) on the horizon block's p rows (the
     slice rows), added to the right-hand side there as PinnedSolver's offset is, so that z_k carries their motion.
     refine_it: refinement steps per order; refine gets the residual norms before and after each. z1 = (hi, lo): z_1
-    given instead of solved (its residual is still recorded)"""
+    given instead of solved (its residual is still recorded).
+    engine (_series_ok): "auto" forms the series by multisolver's anm::series_with (Solver.branch_series) where it
+    can, the same jets, LU solves and refinement, bit for bit (hp/series_check.py), with one refine entry per order:
+    the last residual's max over the right-hand side's (NaN without refinement), as anm::Branch keeps it; "py" the loop
+    here; "rust" Solver.branch_series or an error. A given z1 runs here. mutate: Solver.branch_series' jet control
+    (rust only)."""
+    if _series_ok(s, z1, engine):
+        hf = None
+        if held is not None:
+            fn, rows = held
+            idx = np.arange(len(zh))[rows]
+            fields = [tuple(np.ascontiguousarray(np.asarray(v)) for v in fn(k)) for k in range(1, N + 1)]
+            hf = ([int(i) for i in idx], fields)
+        zs, res = s.branch_series(np.ascontiguousarray(zh), np.ascontiguousarray(zl), N, refine_it, held=hf,
+                                  mutate=mutate)
+        Zh, Zl = [zh] + [np.asarray(z[0]) for z in zs], [zl] + [np.asarray(z[1]) for z in zs]
+        return Zh, Zl, [float(dd_norm(h, lo)) for h, lo in zip(Zh, Zl)], [(r,) for r in res]
+    if mutate:
+        raise ValueError("mutate is Solver.branch_series' control: engine 'rust' only")
     Zh, Zl, norms, refine = [zh], [zl], [float(dd_norm(zh, zl))], []
     for k in range(1, N + 1):
         Hs, Ls = s.residual_jet(Zh, Zl, k + 1, 0)

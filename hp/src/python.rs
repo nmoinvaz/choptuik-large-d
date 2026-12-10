@@ -9,9 +9,10 @@ use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
+use multisolver::anm::series_with;
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::newton::{newton_with_source, Damping, Factored, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
-use multisolver::{Jvp, Problem};
+use multisolver::{Jvp, Problem, ResidualJet};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use crate::model::{self, Ctx};
@@ -1068,6 +1069,50 @@ impl<'r, 'a, 'b> Source<Double, Rc<StepF<'r, 'a, 'b>>> for LoopSrc<'r, 'a, 'b> {
     }
     fn stale(&mut self) {
         self.retry = true;
+    }
+}
+
+/// The jet problem of Solver.branch_series: ApiDD with the residual's jet in D (Api::residual_jet), its mutate a
+/// control; held = (rows, fields): field k - 1 is taken from the order-k coefficient on those rows, so that the
+/// series' right-hand side -F_k gains it there
+struct JetPr<'r, 'a, 'b> {
+    pr: &'r ApiDD<'a, 'b>,
+    mutate: u8,
+    held: Option<(&'r [usize], &'r [Vec<DD>])>,
+}
+
+impl Problem<Double> for JetPr<'_, '_, '_> {
+    fn len(&self) -> usize {
+        self.pr.len()
+    }
+    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<DD>, String> {
+        self.pr.residual(z, par)
+    }
+    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        self.pr.jacobian(z, par)
+    }
+}
+
+impl Jvp<Double> for JetPr<'_, '_, '_> {
+    fn jvp(&self, z: &[&[f64]], v: &[&[f64]], par: bool) -> Result<Vec<DD>, String> {
+        self.pr.jvp(z, v, par)
+    }
+}
+
+impl ResidualJet<Double> for JetPr<'_, '_, '_> {
+    fn residual_jet(&self, zs: &[Vec<&[f64]>], nout: usize, _par: bool) -> Result<Vec<Vec<DD>>, String> {
+        let z: Vec<(&[f64], &[f64])> = zs.iter().map(|p| (p[0], p[1])).collect();
+        let f = self.pr.api.borrow_mut().residual_jet(&z, nout, self.mutate)?;
+        let mut out: Vec<Vec<DD>> = f.iter().map(|(h, l)| h.iter().zip(l).map(|(&hi, &lo)| DD { hi, lo }).collect()).collect();
+        if let Some((rows, fields)) = self.held {
+            for (k, fk) in out.iter_mut().enumerate().skip(1) {
+                let Some(field) = fields.get(k - 1) else { break };
+                for (&r, &v) in rows.iter().zip(field) {
+                    fk[r] = fk[r] - v;
+                }
+            }
+        }
+        Ok(out)
     }
 }
 
@@ -2702,6 +2747,69 @@ impl Solver {
         let mut b: Vec<DD> = h.iter().zip(l).map(|(&a, &c)| DD { hi: a, lo: c }).collect();
         py.detach(|| lu.solve_t(&mut b));
         Ok((arr(py, b.iter().map(|v| v.hi).collect()), arr(py, b.iter().map(|v| v.lo).collect())))
+    }
+
+    /// The series z_1..z_n of the branch through the solution (zh, zl) in D, by multisolver's anm::series_with: order
+    /// k solves J z_k = -F_k, F_k the order-k coefficient of the residual's jet (residual_jet) with z_k left out, with
+    /// the stored LU (newton's at z), refined `refine` times by the exact products J v (jvp, cut=False), as
+    /// anm_run.coefficients forms it. held = (rows, fields): fields[k - 1] (hi, lo) is added to the order-k right-hand
+    /// side on those rows. mutate: Ctx::mutate for the jet (a control). Returns ([(hi, lo) of z_1..z_n], the last
+    /// refinement's max |residual| over max |right-hand side| for each order, NaN without refinement).
+    #[pyo3(signature = (zh, zl, n, refine=1, held=None, mutate=0))]
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+    fn branch_series<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n: usize,
+        refine: usize,
+        held: Option<(Vec<usize>, Vec<(PyReadonlyArray1<'py, f64>, PyReadonlyArray1<'py, f64>)>)>,
+        mutate: u8,
+    ) -> PyResult<(Vec<(A1<'py>, A1<'py>)>, Vec<f64>)> {
+        let len = self.api.len();
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != len || l.len() != len {
+            return Err(PyValueError::new_err(format!("z must have length {len}")));
+        }
+        let z = [h.to_vec(), l.to_vec()];
+        let held: Option<(Vec<usize>, Vec<Vec<DD>>)> = match held {
+            Some((rows, fields)) => {
+                if rows.iter().any(|&r| r >= len) {
+                    return Err(PyValueError::new_err("branch_series: a held row past the state"));
+                }
+                let mut fs = Vec::with_capacity(fields.len());
+                for (fh, fl) in &fields {
+                    let (a, b) = (slice(fh, "held")?, slice(fl, "held")?);
+                    if a.len() != rows.len() || b.len() != rows.len() {
+                        return Err(PyValueError::new_err("branch_series: each held field has one value per row"));
+                    }
+                    fs.push(a.iter().zip(b).map(|(&hi, &lo)| DD { hi, lo }).collect());
+                }
+                Some((rows, fs))
+            }
+            None => None,
+        };
+        let lu = self.lu.take().ok_or_else(|| PyValueError::new_err("branch_series: no stored LU (newton first)"))?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (lu, br) = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let dd = ApiDD { api: &cell, t_res: Cell::new(0.0), cut: false, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate: 0 };
+                let f = Rc::new(StepLu { lu, t_jac: 0.0, t_lu: 0.0, t_solve: Cell::new(0.0) });
+                let zp = [z[0].as_slice(), z[1].as_slice()];
+                let jet = JetPr { pr: &dd, mutate, held: held.as_ref().map(|(r, f)| (r.as_slice(), f.as_slice())) };
+                let br = series_with::<Double, _, _>(&jet, &zp, n, refine, true, |_| Ok(f.clone()));
+                (Rc::try_unwrap(f).ok().map(|f| f.lu), br)
+            })
+        });
+        self.lu = lu;
+        let br = br.map_err(PyValueError::new_err)?;
+        let zs = br.z[1..]
+            .iter()
+            .map(|v| (arr(py, v.iter().map(|x| x.hi).collect()), arr(py, v.iter().map(|x| x.lo).collect())))
+            .collect();
+        Ok((zs, br.residual))
     }
 
     /// Solve with the stored LU for several right-hand sides at once: the rows of R (k, L) as (hi, lo) -> the rows of
