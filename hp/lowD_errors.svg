@@ -52,7 +52,7 @@
 <g><circle cx="193.0" cy="254.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875, M = 384: Δ changed by 3.6e-16</title></g>
 <g><circle cx="199.0" cy="259.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125, M = 384: Δ changed by 1.6e-16</title></g>
 <g><circle cx="222.8" cy="279.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15, M = 384: Δ changed by 6.2e-18</title></g>
-<g><circle cx="246.6" cy="244.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175, M = 320: Δ changed by 1.9e-15</title></g>
+<g><circle cx="246.6" cy="305.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175, M = 384: Δ changed by 1.1e-19</title></g>
 <g><circle cx="270.4" cy="263.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2, M = 320: Δ changed by 8.4e-17</title></g>
 <g><circle cx="318.0" cy="288.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25, M = 320: Δ changed by 1.6e-18</title></g>
 <g><circle cx="365.6" cy="318.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3, M = 320: Δ changed by 1.3e-20</title></g>
@@ -116,7 +116,7 @@
 <line x1="4963.8" y1="393.1" x2="4944.9" y2="374.2" stroke="#0b0b0b" stroke-width="1"/>
 <text x="4940.9" y="378.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">D = 8.1375, M = 96: 3e-26</text>
 <text x="16.0" y="556.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">runs on the local i7-1185G7 and in the cloud</text>
-<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d c197a8503</text>
+<text x="16.0" y="542.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Δ: hp/data/delta_dd.csv (Delta_err of the dM rows), delta_tilted_lowD.csv below D 3.04315, at choptuik-large-d 20982a0b0+</text>
 <text x="16.0" y="526.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="526.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D = 3.022: not resolved at M = 384, the change is above 1e-8 · D = 3.024: not resolved at M = 384, the change is above 1e-8</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="1064" y="556" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>

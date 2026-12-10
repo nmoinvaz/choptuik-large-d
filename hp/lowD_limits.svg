@@ -73,7 +73,7 @@
 <g><circle cx="212.0" cy="184.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.11875 (s = 0.3446): Δ = 2.852146502872 at M = 384, resolved</title></g>
 <g><circle cx="216.0" cy="182.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.125 (s = 0.3536): Δ = 2.875992237913 at M = 384, resolved</title></g>
 <g><circle cx="230.9" cy="173.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.15 (s = 0.3873): Δ = 2.961319642456 at M = 384, resolved</title></g>
-<g><circle cx="244.6" cy="166.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.175 (s = 0.4183): Δ = 3.033322949627 at M = 320, resolved</title></g>
+<g><circle cx="244.6" cy="166.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.175 (s = 0.4183): Δ = 3.033322949627 at M = 384, resolved</title></g>
 <g><circle cx="257.3" cy="160.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.2 (s = 0.4472): Δ = 3.094737432701 at M = 320, resolved</title></g>
 <g><circle cx="280.6" cy="150.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.25 (s = 0.5000): Δ = 3.193153813772 at M = 320, resolved</title></g>
 <g><circle cx="301.6" cy="143.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.3 (s = 0.5477): Δ = 3.267212567387 at M = 320, resolved</title></g>

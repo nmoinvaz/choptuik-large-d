@@ -18,7 +18,7 @@ D,err_bound,err_estimator,err_xcheck,err_rule,err_class,err_terms
 3.11875,,,3.6e-16,max,cross-check,dM:cross-check:3.6e-16
 3.125,,,1.6e-16,max,cross-check,dM:cross-check:1.6e-16
 3.15,,,6.2e-18,max,cross-check,dM:cross-check:6.2e-18
-3.175,,,1.9e-15,max,cross-check,dM:cross-check:1.9e-15
+3.175,,,1.1e-19,max,cross-check,dM:cross-check:1.1e-19
 3.2,,,8.4e-17,max,cross-check,dM:cross-check:8.4e-17
 3.25,,,1.6e-18,max,cross-check,dM:cross-check:1.6e-18
 3.3,,,1.3e-20,max,cross-check,dM:cross-check:1.3e-20
