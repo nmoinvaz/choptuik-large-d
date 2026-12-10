@@ -186,8 +186,11 @@ def split_refs(refs):
 
 
 def https_url(x):
-    u = urllib.parse.urlsplit(x)
-    return u.scheme == 'https' and bool(u.hostname) and not re.search(r'\s', x)
+    try:
+        u = urllib.parse.urlsplit(x)
+        return u.scheme == 'https' and bool(u.hostname) and not re.search(r'\s', x)
+    except ValueError:      # a malformed host, such as https://[
+        return False
 
 
 def refs_problems(refs, raw=RAW):
@@ -241,7 +244,7 @@ def add(opts, path=CSV, md=MD, raw=RAW):
 
 def selftest():
     """add on copies of findings.csv and FINDINGS.md in a temporary directory: a 401-character finding, a refs entry that
-    is no commit and a URL with no host refused with the files unchanged, then a valid row, whose note holds a ;, appended
+    is no commit, a URL with no host and one with a malformed host refused with the files unchanged, then a valid row, whose note holds a ;, appended
     as planted, dated the UTC day before or after the call. Then a raw entry naming a file refused and one naming a folder
     taken, and dates past 2026 valid. 0 when every case holds"""
     head = subprocess.run(['git', '-C', HERE, 'rev-parse', '--short=9', 'HEAD'], capture_output=True, text=True).stdout.strip()
@@ -253,7 +256,8 @@ def selftest():
         c, m = os.path.join(d, 'findings.csv'), os.path.join(d, 'FINDINGS.md')
         for what, opts in (('a 401-character finding', dict(good, finding='x' * 401)),
                            ('a refs entry that is no commit (43f19197)', dict(good, refs='43f19197')),
-                           ('a URL with no host (https:///)', dict(good, refs='https:///'))):
+                           ('a URL with no host (https:///)', dict(good, refs='https:///')),
+                           ('a URL with a malformed host (https://[)', dict(good, refs='https://['))):
             shutil.copy(CSV, c)
             shutil.copy(MD, m)
             nid, bad = add(opts, c, m)
