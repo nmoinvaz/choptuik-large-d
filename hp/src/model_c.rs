@@ -12,7 +12,8 @@ use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
-use crate::model::{dim, mul_recip, recip_int, series_scale, Ctx, DOp, F64_MUT_COUPLING, OD_REFINE, QD_REFINE, QD_MUT_NOREFINE, QD_MUT_REFINE4};
+use crate::linalg::StaircaseLu;
+use crate::model::{dim, mul_recip, recip_int, series_scale, Ctx, DOp, F64_MUT_COUPLING, MUT_LINK, MUT_PIVOT, OD_REFINE, QD_REFINE, QD_MUT_NOREFINE, QD_MUT_REFINE4};
 use multidouble::dual::Param;
 use multidouble::precision::Double;
 use multishoot::series::Refine;
@@ -867,6 +868,40 @@ pub fn jacobian_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64]
     Ok((jh, jl, ld))
 }
 
+/// `jacobian_block_c`'s deliberate breakage beyond model's `MUT_PIVOT` and `MUT_LINK`: the second phase row dropped
+/// (the system has 2 globals and 1 extra row, which multishoot refuses)
+pub const BMUT_DROP_ROW: u8 = 3;
+/// the second phase row's terms on the indices M + i of the centre block instead of 2M + i (the staircase side only)
+pub const BMUT_PHASE_INDEX: u8 = 4;
+
+/// The f64 Jacobian of the doubled system built and factored in staircase storage (multishoot's `jacobian_staircase`,
+/// multidouble's `StaircaseLu`): the two globals (Re Delta, Im Delta) are copied into every block with two link rows
+/// per step, and the two phase rows lie on the centre block. Its entries are those of `jacobian_f64`'s dense matrix.
+/// mutate: `MUT_PIVOT`, `MUT_LINK`, `BMUT_DROP_ROW`, `BMUT_PHASE_INDEX` (controls).
+pub fn jacobian_block_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8) -> Result<StaircaseLu, String> {
+    if ctx.freeze.is_some() {
+        return Err("block storage does not support the frozen-harmonics layout (kfreeze)".into());
+    }
+    if !T::TAN_F64 {
+        return Err("block storage is for the f64 Jacobian only".into());
+    }
+    let mut sh = ctx.shooting_c(n_im, 0);
+    sh.set_control(match mutate {
+        MUT_PIVOT => Control::StaircasePivot,
+        MUT_LINK => Control::StaircaseLink,
+        _ => Control::None,
+    });
+    let m = Ctx::<B>::M;
+    match mutate {
+        BMUT_DROP_ROW => {
+            sh.extra.pop();
+        }
+        BMUT_PHASE_INDEX => sh.extra[1].terms = (0..m).map(|i| (m + i, ctx.phase.get(i))).collect(),
+        _ => {}
+    }
+    sh.jacobian_staircase::<T>(&[zh, zl], par)
+}
+
 /// The Newton step of the doubled system, dz = -J^-1 F: (dz hi, dz lo, F hi, F lo), as `model::newton_in` at `Double`
 #[allow(clippy::type_complexity)]
 pub fn newton_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), String> {
@@ -1503,6 +1538,49 @@ mod tests {
         let f = s8(&ctx, &zh, &zl, DD::from_f64(0.25));
         println!("S8 control F64_MUT_COUPLING: Fu all {:.3e} horizon {:.3e}; Dtn4 all {:.3e} horizon {:.3e}", f[0].0, f[0].1, f[1].0, f[1].1);
         assert!(f.iter().all(|x| x.1 > 1e-9), "F64_MUT_COUPLING must fail S8 in the horizon columns");
+    }
+
+    /// S9: the f64 staircase solve of the doubled system (`Dtn<4>` lanes, two globals, two phase rows) against the dense
+    /// double-double solve of the same right-hand side b = -F: the whole-vector relative difference. mutate: a
+    /// `jacobian_block_c` control; Err is multishoot's refusal.
+    fn s9<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], n_im: DD, mutate: u8) -> Result<f64, String> {
+        let (ch, cl) = complex_state(ctx, zh, zl);
+        let n = ch.len();
+        let (fh, fl) = residual_c(ctx, n_im, &ch, &cl, true, 0).unwrap();
+        let b: Vec<DD> = fh.iter().zip(&fl).map(|(&h, &l)| -DD { hi: h, lo: l }).collect();
+        let (jh, jl, ld) = jacobian_c(ctx, n_im, &ch, &cl, true, 0).unwrap();
+        let dense = crate::linalg::DDLu::factor(n, ld, jh, jl, true).unwrap();
+        let mut xd = b.clone();
+        dense.solve(&mut xd);
+        let st = jacobian_block_c::<Dtn<4>, B>(ctx, n_im, &ch, &cl, true, mutate)?;
+        let mut xs = b;
+        st.solve(&mut xs);
+        let (mut num, mut den) = (0.0f64, 0.0f64);
+        for (a, d) in xs.iter().zip(&xd) {
+            let e = (*a - *d).hi;
+            num += e * e;
+            den += d.hi * d.hi;
+        }
+        Ok((num / den).sqrt())
+    }
+
+    #[test]
+    fn s9_synth() {
+        let (ctx, zh, zl) = synth_b::<12>();
+        let n_im = DD::from_f64(0.25);
+        let clean = s9(&ctx, &zh, &zl, n_im, 0).unwrap();
+        println!("S9 staircase vs dense dd solve, Dtn<4>, M 12 synthetic: clean {clean:.3e}");
+        assert!(clean < 1e-3, "S9 clean");
+        for (c, name) in [(MUT_LINK, "S1 StaircaseLink"), (BMUT_PHASE_INDEX, "S3 phase row on M + i"), (MUT_PIVOT, "S4 StaircasePivot")] {
+            let e = s9(&ctx, &zh, &zl, n_im, c).unwrap();
+            println!("S9 control {name}: {e:.3e}");
+            if c != MUT_PIVOT {
+                assert!(e > 1e-3 && e > 100.0 * clean, "{name} must fail S9");
+            }
+        }
+        let err = s9(&ctx, &zh, &zl, n_im, BMUT_DROP_ROW).unwrap_err();
+        println!("S9 control S2 dropped row: refused: {err}");
+        assert!(err.contains("2 globals and 1 rows"), "S2 must be refused by name");
     }
 
     /// J3: at the lifted real state and n_im 0 the doubled Jacobian's real-real block is the real Jacobian and its
