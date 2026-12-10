@@ -32,7 +32,6 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402
-from gamma_dd import best_solver  # noqa: E402
 from raw_out import require_raw  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -118,6 +117,7 @@ def main():
     if law_only:
         f.close()
         return
+    from gamma_dd import best_solver  # the kernel's driver: only the mode scan needs it
     log = lambda m: print(m, flush=True)  # noqa: E731
     for path in STATES:
         d = np.load(os.path.join(raw, path)); meta = json.loads(str(d["meta"]))
