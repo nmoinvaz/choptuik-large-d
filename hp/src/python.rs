@@ -15,7 +15,7 @@ use multisolver::circle::{circle as wind_circle, CircleOpts};
 use multisolver::lm::{levenberg_marquardt, LmOpts};
 use multisolver::newton::{newton_with_source, Damping, Factored, FactorsIn, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
 use multisolver::predict::{self, tangent_with};
-use multisolver::subspace::Deflated;
+use multisolver::subspace::{weak_subspace as sub_weak, Deflated, Factors};
 use multisolver::{Jvp, Problem, ResidualJet};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -3046,6 +3046,54 @@ impl Solver {
         self.qlu = lu;
         let [a, b, c, d] = <[Vec<f64>; 4]>::try_from(t.map_err(PyValueError::new_err)?).map_err(|_| PyValueError::new_err("tangent_q: four parts"))?;
         Ok((arr(py, a), arr(py, b), arr(py, c), arr(py, d)))
+    }
+
+    /// The w weakest right singular directions of the Jacobian whose LU is stored, by multisolver's
+    /// subspace::weak_subspace: inverse subspace iteration on (J^T J)^-1 from a deterministic start (seed), iters
+    /// products, each solved with the LU and its transpose and rounded to f64, then Rayleigh-Ritz on the subspace. lu
+    /// "dd": the dense double-double LU of the last newton, newton_mixed in dense storage, lm_steps or newton_loop; "qd":
+    /// the quad-double LU of the last newton_q. Returns (basis, sigma): the orthonormal f64 directions, weakest first,
+    /// as the columns of an (L, w) array, and their singular values (NaN where Rayleigh-Ritz gave no positive
+    /// eigenvalue). The products of an iteration run in parallel; the result does not depend on it.
+    #[pyo3(signature = (w, iters=8, seed=1, lu="dd"))]
+    fn weak_subspace<'py>(
+        &mut self,
+        py: Python<'py>,
+        w: usize,
+        iters: usize,
+        seed: u64,
+        lu: &str,
+    ) -> PyResult<(Bound<'py, PyArray2<f64>>, Vec<f64>)> {
+        let n = self.api.len();
+        if w == 0 || w > n {
+            return Err(PyValueError::new_err(format!("weak_subspace: w must lie in 1..={n}, not {w}")));
+        }
+        let pool = self.pool.clone();
+        let (basis, sigma) = match lu {
+            "dd" => {
+                let d = match self.lu.take() {
+                    Some(Lu::Dense(d)) => d,
+                    other => {
+                        self.lu = other;
+                        return Err(PyValueError::new_err("weak_subspace: no dense double-double LU stored (newton first)"));
+                    }
+                };
+                let f = Factors::<Double> { n, lu: d, norm1: f64::NAN };
+                let r = py.detach(|| pool.install(|| sub_weak(&f, w, iters, seed)));
+                self.lu = Some(Lu::Dense(f.lu));
+                r
+            }
+            "qd" => {
+                let q = self.qlu.take().ok_or_else(|| PyValueError::new_err("weak_subspace: no quad-double LU (newton_q first)"))?;
+                let f = Factors::<Quad> { n, lu: q, norm1: f64::NAN };
+                let r = py.detach(|| pool.install(|| sub_weak(&f, w, iters, seed)));
+                self.qlu = Some(f.lu);
+                r
+            }
+            _ => return Err(PyValueError::new_err(format!("weak_subspace: lu is \"dd\" or \"qd\", not {lu:?}"))),
+        };
+        let v = Array2::from_shape_fn((n, w), |(i, j)| basis[j][i]);
+        Ok((v.into_pyarray(py), sigma))
     }
 
     /// Solve with the stored LU for several right-hand sides at once: the rows of R (k, L) as (hi, lo) -> the rows of
