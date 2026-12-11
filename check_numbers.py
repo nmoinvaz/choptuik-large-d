@@ -38,7 +38,7 @@ DOCS = {name: open(os.path.join(ROOT, name), encoding="utf-8").read()
                      "matter/CSS.md", "matter/SIGMA.md", "ALGORITHM.md", "notes/FACTORED_HORIZON.md", "proof/B_chain.md",
                      "proof/A_M2.md", "proof/D_entire.md", "notes/HARMONY.md", "matter/ELL.md", "proof/A_lemmas_M.md", "notes/LIT_REVIEW.md",
                      "notes/DINF_ANALYTIC.md", "notes/EEG_PROFILE.md", "notes/RT_FORMULATION.md", "proof/A_M.md", "notes/ERR_SCATTER.md", "notes/DINF_WINDOW.md", "notes/FORMULA_REFIT.md", "notes/LADDER_BAND.md",
-                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md")}
+                     "notes/BIAS.md", "notes/TAYLOR_DISCS.md", "notes/LIT_GAPS_EEG.md", "notes/QUADRATIC_FORMULA.md")}
 
 # The README's methods, large-D theory and reproduction sections live in these files; a quote checked
 # against "README.md" may sit in any of them.
@@ -1510,6 +1510,407 @@ def formula_refit_dd(shift=None):
             ("refit: largest error over D 10-30.2", err["lo"], 1.53e-11, 1e-13, t),
             ("stored constants: largest error over D 30.2-67.78", err0, 5.84e-8, 1e-10, [("notes/FORMULA_REFIT.md", "5.84×10⁻⁸")]),
             ("held-out D 49.022384: formula - computed", d["held_out"]["49.0"][1], 1.11e-12, 1e-14, [("notes/FORMULA_REFIT.md", "+1.11×10⁻¹²")])]
+
+
+QFN = "notes/QUADRATIC_FORMULA.md"
+
+
+@contextlib.contextmanager
+def quadform_imports():
+    """solver/quadform's formula, algfit, cut_compare and summarize imported afresh and on their own (solver/formula.py is called formula too);
+    sys.modules, sys.path, sys.argv (algfit reads its flags from argv[2:]) and flint's precision are put back after"""
+    from flint import ctx
+    qf = os.path.join(ROOT, "solver", "quadform")
+    names = ("formula", "algfit", "cut_compare", "summarize")
+    saved = {n: sys.modules.pop(n) for n in names if n in sys.modules}
+    argv, prec = sys.argv, ctx.prec
+    sys.path.insert(0, qf)
+    sys.argv = ["cut_compare"]
+    try:
+        yield
+    finally:
+        for n in names:
+            sys.modules.pop(n, None)
+        sys.modules.update(saved)
+        sys.path.remove(qf)
+        sys.argv = argv
+        ctx.prec = prec
+
+
+def quadform_recompute(mutate=None):
+    """solver/quadform/cut_compare.compute() on the points of hp/data/delta_all.csv (the three refits of the cut series left out), and the
+    rows that the loader's amendment drops. mutate first changes a copy of the table: renamed (the err_kind of the continuation rows of D 26.9
+    to 39.9 as the loader of 18 November would have read it), lifts (the err of the dd rows at D <= 6 1000 times larger, as before the
+    lifts), extra_row (one more dd row)"""
+    import csv
+    import io
+    import shutil
+    import tempfile
+    from flint import ctx
+    with quadform_imports():
+        import cut_compare as C
+        A = C.A
+        ctx.prec = A.PREC                       # load_points adds the parts of a double-double exactly
+        Q = json.load(open(os.path.join(ROOT, "solver", "quadform", "data", "formula_q24.json")))
+        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+            if mutate:
+                with open(os.path.join(ROOT, "hp", "data", "delta_all.csv"), newline="") as f:
+                    rd = csv.DictReader(f)
+                    rows, cols = list(rd), rd.fieldnames
+                for r in rows:
+                    if mutate == "renamed" and r["kind"] == "dd" and (r["err_kind"] == "unconverged" or r["err_kind"].startswith("check ")):
+                        r["err_kind"] = "renamed"
+                    if mutate == "lifts" and r["kind"] == "dd" and float(r["D"]) <= 6 + 1e-9:
+                        r["err"] = repr(float(r["err"]) * 1e3)
+                if mutate == "extra_row":
+                    rows.append(dict(next(r for r in rows if r["kind"] == "dd"), D="40.123456"))
+                with open(os.path.join(tmp, "delta_all.csv"), "w", newline="") as f:
+                    w = csv.DictWriter(f, fieldnames=cols)
+                    w.writeheader()
+                    w.writerows(rows)
+                shutil.copy(os.path.join(ROOT, "hp", "data", "delta_replaced.csv"), tmp)      # the chain rows a direct solve outranks
+                A.ARGS["table"] = tmp
+            allp = A.load_points()
+            res = C.compute(allp, Q, refits=False)
+            A.ARGS["no_amend"] = "1"
+            raw = A.load_points()
+        kept = {p[0] for p in allp}
+        res["amend_drops"] = [p[0] for p in raw if p[0] not in kept]
+        res["points_all"], res["points_no_amend"] = len(allp), len(raw)
+        return res
+
+
+def quadform_leaves(a, b, tol=1e-9, path=""):
+    """the leaves of two JSON values that differ (numbers: by more than tol relative), as paths"""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return [p for k in sorted(set(a) | set(b)) for p in (quadform_leaves(a[k], b[k], tol, f"{path}/{k}") if k in a and k in b else [f"{path}/{k}"])]
+    if isinstance(a, list) and isinstance(b, list):
+        return [f"{path}: length"] if len(a) != len(b) else [p for i, (x, y) in enumerate(zip(a, b)) for p in quadform_leaves(x, y, tol, f"{path}[{i}]")]
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool):
+        return [] if abs(a - b) <= tol * max(abs(a), abs(b)) else [path]
+    return [] if a == b else [path]
+
+
+@check
+def quadform_cut_compare(shift=None, mutate=None, dated=None):
+    """notes/QUADRATIC_FORMULA.md (#1271): the 24-constant quadratic and the cut-plane series on the points to D 67.77, from
+    solver/quadform/data/cut_compare.json (the table of 11 December, main at ce4d525e) and solver/quadform/data/table_459180e6/cut_compare.json
+    (the table of 18 November, commit 459180e6; both made by solver/quadform/cut_compare.py, the second with --table). Every number the note
+    quotes from them is an item with the phrase that holds it. The numbers that need no refit are made again from hp/data/delta_all.csv
+    through cut_compare.compute (the loader and the quadratic's float64 evaluation are shared with the script that wrote the file, so this
+    finds a stale file, not a wrong script; --full reruns the script), together with the counts the note gives of the table's rows.
+    shift multiplies the quadratic's chi2/dof in the file by 1 + shift, dated names the file of the dated numbers, and mutate changes the
+    table the numbers are made again from (quadform_recompute): --selftest reruns this check with each (MUTATIONS) and demands that it fail"""
+    qf = os.path.join(ROOT, "solver", "quadform", "data")
+    T = json.load(open(os.path.join(qf, "cut_compare.json")))
+    O = json.load(open(os.path.join(qf, dated or os.path.join("table_459180e6", "cut_compare.json"))))
+    rowof = lambda J, name: next(r for r in J["rows"] if r["name"].startswith(name))  # noqa: E731
+    if shift:
+        rowof(T, "quadratic")["chi2dof"] *= 1 + shift
+    lowT, highT, lowO = T["quadratic_fit_by_range"]["D <= 6"], T["quadratic_fit_by_range"]["D > 6"], O["quadratic_fit_by_range"]["D <= 6"]
+    uT, uO = T["quadratic_unseen_by_kind"], O["quadratic_unseen_by_kind"]
+    quoted = [
+            ('cut_compare.json: points to D 67.77', T["points"], 1237, 1, 'it has 1237 points to D 67.77 where it had 1235'),
+            ('cut_compare.json: points to D 67.77 (18 Nov)', O["points"], 1235, 1, 'it has 1237 points to D 67.77 where it had 1235'),
+            ('cut_compare.json: points at D <= 6 (18 Nov)', lowO["n"], 49, 1, '(49 then, 50 now)'),
+            ('cut_compare.json: points at D <= 6', lowT["n"], 50, 1, '(49 then, 50 now)'),
+            ('cut_compare.json: smallest err at D <= 6 (18 Nov)', lowO["err_range"][0], 1e-15, 1e-16, 'was 1.0×10⁻¹⁵ to 5.2×10⁻⁹ on the 18 November table'),
+            ('cut_compare.json: largest err at D <= 6 (18 Nov)', lowO["err_range"][1], 5.2e-09, 1e-10, 'was 1.0×10⁻¹⁵ to 5.2×10⁻⁹ on the 18 November table'),
+            ('cut_compare.json: smallest err at D <= 6', lowT["err_range"][0], 1e-15, 1e-16, 'is 1.0×10⁻¹⁵ to 9.6×10⁻¹¹ on the 11 December one'),
+            ('cut_compare.json: largest err at D <= 6', lowT["err_range"][1], 9.6e-11, 1e-12, 'is 1.0×10⁻¹⁵ to 9.6×10⁻¹¹ on the 11 December one'),
+            ('cut_compare.json: points (18 Nov)', O["points"], 1235, 1, 'every one of 1235 points within 3.04σ (χ²/dof 0.18)'),
+            ('cut_compare.json: quadratic max miss/sigma (18 Nov)', rowof(O, "quadratic")["max_over_sigma"], 3.04, 0.01, 'every one of 1235 points within 3.04σ (χ²/dof 0.18)'),
+            ('cut_compare.json: quadratic chi2/dof (18 Nov)', rowof(O, "quadratic")["chi2dof"], 0.18, 0.01, 'every one of 1235 points within 3.04σ (χ²/dof 0.18)'),
+            ('cut_compare.json: points beyond 5 sigma at D <= 6', lowT["over_5_sigma"], 47, 1, '47 of the 50 points at D 3.04 to 6.0 are 11σ to 1.3×10⁴σ off'),
+            ('cut_compare.json: points at D <= 6', lowT["n"], 50, 1, '47 of the 50 points at D 3.04 to 6.0 are 11σ to 1.3×10⁴σ off'),
+            ('cut_compare.json: smallest miss/sigma beyond 5', lowT["over_5_sigma_range"][0], 11, 1, '47 of the 50 points at D 3.04 to 6.0 are 11σ to 1.3×10⁴σ off'),
+            ('cut_compare.json: largest miss/sigma beyond 5', lowT["over_5_sigma_range"][1], 13000, 1000, '47 of the 50 points at D 3.04 to 6.0 are 11σ to 1.3×10⁴σ off'),
+            ('cut_compare.json: quadratic chi2/dof', rowof(T, "quadratic")["chi2dof"], 600000, 10000, '(χ²/dof 6.0×10⁵ over 1237 points)'),
+            ('cut_compare.json: points', T["points"], 1237, 1, '(χ²/dof 6.0×10⁵ over 1237 points)'),
+            ('cut_compare.json: points above D 6', highT["n"], 1187, 1, 'the 1187 points above D 6 are within 1.33σ'),
+            ('cut_compare.json: largest miss/sigma above D 6', highT["max_over_sigma"], 1.33, 0.01, 'the 1187 points above D 6 are within 1.33σ'),
+            ('cut_compare.json: qd rows above 67.77 (18 Nov)', uO["qd"]["n"], 46, 1, 'the 46 quad-double values at D 67.8–73 within 1.1×10⁻¹⁵, the chain to D 245.64 within 2.4×10⁻¹¹ (0.6 of its err)'),
+            ('cut_compare.json: qd largest miss (18 Nov)', uO["qd"]["max_miss"], 1.1e-15, 1e-16, 'the 46 quad-double values at D 67.8–73 within 1.1×10⁻¹⁵, the chain to D 245.64 within 2.4×10⁻¹¹ (0.6 of its err)'),
+            ('cut_compare.json: chain largest miss (18 Nov)', uO["chain_fit"]["max_miss"], 2.4e-11, 1e-12, 'the 46 quad-double values at D 67.8–73 within 1.1×10⁻¹⁵, the chain to D 245.64 within 2.4×10⁻¹¹ (0.6 of its err)'),
+            ('cut_compare.json: chain largest miss/err (18 Nov)', uO["chain_fit"]["worst_over_sigma"], 0.6, 0.1, 'the 46 quad-double values at D 67.8–73 within 1.1×10⁻¹⁵, the chain to D 245.64 within 2.4×10⁻¹¹ (0.6 of its err)'),
+            ('cut_compare.json: qd rows above 67.77', uT["qd"]["n"], 55, 1, 'the 55 quad-double values within 1.8×10⁻¹⁵, the chain the same'),
+            ('cut_compare.json: qd largest miss', uT["qd"]["max_miss"], 1.8e-15, 1e-16, 'the 55 quad-double values within 1.8×10⁻¹⁵, the chain the same'),
+            ('cut_compare.json: points at D <= 6', lowT["n"], 50, 1, 'Of its 50 points at D 3.04 to 6.0, 47 are beyond 5σ.'),
+            ('cut_compare.json: points beyond 5 sigma at D <= 6', lowT["over_5_sigma"], 47, 1, 'Of its 50 points at D 3.04 to 6.0, 47 are beyond 5σ.'),
+            ('cut_compare.json: smallest miss/sigma beyond 5', lowT["over_5_sigma_range"][0], 11, 1, 'They are 11σ to 1.3×10⁴σ from the formula'),
+            ('cut_compare.json: largest miss/sigma beyond 5', lowT["over_5_sigma_range"][1], 13000, 1000, 'They are 11σ to 1.3×10⁴σ from the formula'),
+            ('cut_compare.json: smallest miss beyond 5 sigma', lowT["over_5_sigma_miss_range"][0], 1.1e-14, 1e-15, 'which misses them by 1.1×10⁻¹⁴ to 1.1×10⁻¹⁰'),
+            ('cut_compare.json: largest miss beyond 5 sigma', lowT["over_5_sigma_miss_range"][1], 1.1e-10, 1e-11, 'which misses them by 1.1×10⁻¹⁴ to 1.1×10⁻¹⁰'),
+            ('cut_compare.json: smallest err beyond 5 sigma', lowT["over_5_sigma_err_range"][0], 1e-15, 1e-16, 'against err of 1.0×10⁻¹⁵ to 9.1×10⁻¹³'),
+            ('cut_compare.json: largest err beyond 5 sigma', lowT["over_5_sigma_err_range"][1], 9.1e-13, 1e-14, 'against err of 1.0×10⁻¹⁵ to 9.1×10⁻¹³'),
+            ('cut_compare.json: largest miss at D <= 6', lowT["max_miss"], 1.1e-10, 1e-11, 'The largest miss over the 50 is 1.1×10⁻¹⁰ (at D 3.05625) and the largest in units of err is 1.3×10⁴σ (at D 3.075).'),
+            ('cut_compare.json: its D', lowT["max_miss_at"], 3.05625, 1e-05, 'The largest miss over the 50 is 1.1×10⁻¹⁰ (at D 3.05625) and the largest in units of err is 1.3×10⁴σ (at D 3.075).'),
+            ('cut_compare.json: largest miss/sigma at D <= 6', lowT["max_over_sigma"], 13000, 1000, 'The largest miss over the 50 is 1.1×10⁻¹⁰ (at D 3.05625) and the largest in units of err is 1.3×10⁴σ (at D 3.075).'),
+            ('cut_compare.json: its D', lowT["max_over_sigma_at"], 3.075, 0.001, 'The largest miss over the 50 is 1.1×10⁻¹⁰ (at D 3.05625) and the largest in units of err is 1.3×10⁴σ (at D 3.075).'),
+            ('cut_compare.json: points above D 6', highT["n"], 1187, 1, 'The 1187 points above D 6 are within 1.33σ.'),
+            ('cut_compare.json: largest miss/sigma above D 6', highT["max_over_sigma"], 1.33, 0.01, 'The 1187 points above D 6 are within 1.33σ.'),
+            ('cut_compare.json: sum of (miss/sigma)^2 at D <= 6', lowT["sum_over_sigma_sq"], 730000000, 10000000, 'Σ(miss/σ)² is 7.3×10⁸ at D ≤ 6 and 115 above it'),
+            ('cut_compare.json: sum of (miss/sigma)^2 above D 6', highT["sum_over_sigma_sq"], 115, 1, 'Σ(miss/σ)² is 7.3×10⁸ at D ≤ 6 and 115 above it'),
+            ('cut_compare.json: quadratic chi2/dof', rowof(T, "quadratic")["chi2dof"], 600000, 10000, 'so the χ²/dof of 6.0×10⁵ is the points at D ≤ 6'),
+            ('cut_compare.json: points beyond 5 sigma at D <= 6 (18 Nov)', lowO["over_5_sigma"], 0, 1, 'The 18 November table had 0 points beyond 5σ at D ≤ 6 (the worst was 1.23σ)'),
+            ('cut_compare.json: largest miss/sigma at D <= 6 (18 Nov)', lowO["max_over_sigma"], 1.23, 0.01, 'The 18 November table had 0 points beyond 5σ at D ≤ 6 (the worst was 1.23σ)'),
+            ('cut_compare.json: largest miss at D <= 6 (18 Nov)', lowO["max_miss"], 6.9e-10, 1e-11, 'its largest miss at D ≤ 6 was 6.9×10⁻¹⁰ (at D 3.72) on the 18 November table'),
+            ('cut_compare.json: its D (18 Nov)', lowO["max_miss_at"], 3.72, 0.01, 'its largest miss at D ≤ 6 was 6.9×10⁻¹⁰ (at D 3.72) on the 18 November table'),
+            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 56000, 1000, 'neither is the cut-plane series refitted with 29 constants (χ²/dof 5.6×10⁴, 2.5×10³σ, section 5)'),
+            ('cut_compare.json: K = 28 largest miss/sigma', rowof(T, "cut series, refitted, K = 28")["max_over_sigma"], 2500, 100, 'neither is the cut-plane series refitted with 29 constants (χ²/dof 5.6×10⁴, 2.5×10³σ, section 5)'),
+            ('cut_compare.json: pinned rows beyond 5 sigma (18 Nov)', uO["pinned"]["over_5_sigma"], 11, 1, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
+            ('cut_compare.json: their largest miss/sigma (18 Nov)', uO["pinned"]["worst_over_sigma"], 48, 1, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
+            ('cut_compare.json: first D beyond 5 sigma (18 Nov)', uO["pinned"]["over_5_sigma_D"][0], 73.07, 0.01, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
+            ('cut_compare.json: last D beyond 5 sigma (18 Nov)', uO["pinned"]["over_5_sigma_D"][1], 73.26, 0.01, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
+            ('cut_compare.json: their largest miss (18 Nov)', uO["pinned"]["max_miss"], 5.3e-13, 1e-14, 'from the 24-constant formula, up to 5.3×10⁻¹³'),
+            ('cut_compare.json: qd largest miss (18 Nov)', uO["qd"]["max_miss"], 1.1e-15, 1e-16, 'agreed with it to 1.1×10⁻¹⁵'),
+            ('cut_compare.json: pinned rows beyond 5 sigma', uT["pinned"]["over_5_sigma"], 9, 1, '9 pinned rows at D 73.07 to 73.26 lie beyond 5 and up to 44 of their err from it'),
+            ('cut_compare.json: their largest miss/sigma', uT["pinned"]["worst_over_sigma"], 44, 1, '9 pinned rows at D 73.07 to 73.26 lie beyond 5 and up to 44 of their err from it'),
+            ('cut_compare.json: first D beyond 5 sigma', uT["pinned"]["over_5_sigma_D"][0], 73.07, 0.01, '9 pinned rows at D 73.07 to 73.26 lie beyond 5 and up to 44 of their err from it'),
+            ('cut_compare.json: last D beyond 5 sigma', uT["pinned"]["over_5_sigma_D"][1], 73.26, 0.01, '9 pinned rows at D 73.07 to 73.26 lie beyond 5 and up to 44 of their err from it'),
+            ('cut_compare.json: their largest miss', uT["pinned"]["max_miss"], 5.3e-13, 1e-14, 'of their err from it, up to 5.3×10⁻¹³'),
+            ('cut_compare.json: qd rows above 67.77', uT["qd"]["n"], 55, 1, 'and its 55 quad-double rows up to D 73.0 agree with it to 1.8×10⁻¹⁵'),
+            ('cut_compare.json: qd largest miss', uT["qd"]["max_miss"], 1.8e-15, 1e-16, 'and its 55 quad-double rows up to D 73.0 agree with it to 1.8×10⁻¹⁵'),
+            ('cut_compare.json: chain rows', uT["chain_fit"]["n"], 190, 1, 'Its 190 chain rows at D 75 to 245.64 are within their err on both tables (largest 0.6 of it)'),
+            ('cut_compare.json: chain largest miss/err', uT["chain_fit"]["worst_over_sigma"], 0.6, 0.1, 'Its 190 chain rows at D 75 to 245.64 are within their err on both tables (largest 0.6 of it)'),
+            ('cut_compare.json: chain largest miss/err (18 Nov)', uO["chain_fit"]["worst_over_sigma"], 0.6, 0.1, 'Its 190 chain rows at D 75 to 245.64 are within their err on both tables (largest 0.6 of it)'),
+            ('cut_compare.json: stored cut series chi2/dof (18 Nov)', rowof(O, "cut series, stored")["chi2dof"], 543, 1, 'had χ²/dof 543 on the 18 November table and has 4.6×10⁷ on the 11 December one'),
+            ('cut_compare.json: stored cut series chi2/dof', rowof(T, "cut series, stored")["chi2dof"], 46000000, 1000000, 'had χ²/dof 543 on the 18 November table and has 4.6×10⁷ on the 11 December one'),
+            ('cut_compare.json: K = 28 chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 28")["chi2dof"], 0.18, 0.01, 'it had χ²/dof 0.18 on the 18 November table and has 5.6×10⁴ on the 11 December one'),
+            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 56000, 1000, 'it had χ²/dof 0.18 on the 18 November table and has 5.6×10⁴ on the 11 December one'),
+            ('cut_compare.json: K = 23: chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 23")["chi2dof"], 101, 1, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
+            ('cut_compare.json: K = 23: largest miss/sigma (18 Nov)', rowof(O, "cut series, refitted, K = 23")["max_over_sigma"], 117, 1, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
+            ('cut_compare.json: K = 23: unseen D 67.77-130 (18 Nov)', list(rowof(O, "cut series, refitted, K = 23")["held"].values())[0]["max_miss"], 4.8e-12, 1e-13, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
+            ('cut_compare.json: K = 23: unseen D 130-245.64 (18 Nov)', list(rowof(O, "cut series, refitted, K = 23")["held"].values())[1]["max_miss"], 6.4e-11, 1e-12, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
+            ('cut_compare.json: K = 25: chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 25")["chi2dof"], 7.35, 0.01, '| cut-plane series, K = 25 | 26 | 7.35 | 40.3 | 5.8×10⁻¹³ | 1.8×10⁻¹¹ |'),
+            ('cut_compare.json: K = 25: largest miss/sigma (18 Nov)', rowof(O, "cut series, refitted, K = 25")["max_over_sigma"], 40.3, 0.1, '| cut-plane series, K = 25 | 26 | 7.35 | 40.3 | 5.8×10⁻¹³ | 1.8×10⁻¹¹ |'),
+            ('cut_compare.json: K = 25: unseen D 67.77-130 (18 Nov)', list(rowof(O, "cut series, refitted, K = 25")["held"].values())[0]["max_miss"], 5.8e-13, 1e-14, '| cut-plane series, K = 25 | 26 | 7.35 | 40.3 | 5.8×10⁻¹³ | 1.8×10⁻¹¹ |'),
+            ('cut_compare.json: K = 25: unseen D 130-245.64 (18 Nov)', list(rowof(O, "cut series, refitted, K = 25")["held"].values())[1]["max_miss"], 1.8e-11, 1e-12, '| cut-plane series, K = 25 | 26 | 7.35 | 40.3 | 5.8×10⁻¹³ | 1.8×10⁻¹¹ |'),
+            ('cut_compare.json: K = 28: chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 28")["chi2dof"], 0.18, 0.01, '| cut-plane series, K = 28 | 29 | 0.18 | 3.78 | 2.6×10⁻¹² | 4.0×10⁻¹¹ |'),
+            ('cut_compare.json: K = 28: largest miss/sigma (18 Nov)', rowof(O, "cut series, refitted, K = 28")["max_over_sigma"], 3.78, 0.01, '| cut-plane series, K = 28 | 29 | 0.18 | 3.78 | 2.6×10⁻¹² | 4.0×10⁻¹¹ |'),
+            ('cut_compare.json: K = 28: unseen D 67.77-130 (18 Nov)', list(rowof(O, "cut series, refitted, K = 28")["held"].values())[0]["max_miss"], 2.6e-12, 1e-13, '| cut-plane series, K = 28 | 29 | 0.18 | 3.78 | 2.6×10⁻¹² | 4.0×10⁻¹¹ |'),
+            ('cut_compare.json: K = 28: unseen D 130-245.64 (18 Nov)', list(rowof(O, "cut series, refitted, K = 28")["held"].values())[1]["max_miss"], 4e-11, 1e-12, '| cut-plane series, K = 28 | 29 | 0.18 | 3.78 | 2.6×10⁻¹² | 4.0×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: chi2/dof (18 Nov)', rowof(O, "quadratic")["chi2dof"], 0.181, 0.001, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: largest miss/sigma (18 Nov)', rowof(O, "quadratic")["max_over_sigma"], 3.04, 0.01, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: unseen D 67.77-130 (18 Nov)', list(rowof(O, "quadratic")["held"].values())[0]["max_miss"], 6.8e-13, 1e-14, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: unseen D 130-245.64 (18 Nov)', list(rowof(O, "quadratic")["held"].values())[1]["max_miss"], 2.4e-11, 1e-12, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: K = 23: chi2/dof', rowof(T, "cut series, refitted, K = 23")["chi2dof"], 180000000, 10000000, '| cut-plane series, K = 23 | 24 | 1.8×10⁸ | 1.8×10⁵ | 5.3×10⁻⁹ | 2.7×10⁻⁸ |'),
+            ('cut_compare.json: K = 23: largest miss/sigma', rowof(T, "cut series, refitted, K = 23")["max_over_sigma"], 180000, 10000, '| cut-plane series, K = 23 | 24 | 1.8×10⁸ | 1.8×10⁵ | 5.3×10⁻⁹ | 2.7×10⁻⁸ |'),
+            ('cut_compare.json: K = 23: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 23")["held"].values())[0]["max_miss"], 5.3e-09, 1e-10, '| cut-plane series, K = 23 | 24 | 1.8×10⁸ | 1.8×10⁵ | 5.3×10⁻⁹ | 2.7×10⁻⁸ |'),
+            ('cut_compare.json: K = 23: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 23")["held"].values())[1]["max_miss"], 2.7e-08, 1e-09, '| cut-plane series, K = 23 | 24 | 1.8×10⁸ | 1.8×10⁵ | 5.3×10⁻⁹ | 2.7×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: chi2/dof', rowof(T, "cut series, refitted, K = 25")["chi2dof"], 7500000, 100000, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: largest miss/sigma', rowof(T, "cut series, refitted, K = 25")["max_over_sigma"], 26000, 1000, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 25")["held"].values())[0]["max_miss"], 2e-09, 1e-10, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 25")["held"].values())[1]["max_miss"], 1.2e-08, 1e-09, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 28: chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 56000, 1000, '| cut-plane series, K = 28 | 29 | 5.6×10⁴ | 2.5×10³ | 4.5×10⁻¹⁰ | 3.2×10⁻⁹ |'),
+            ('cut_compare.json: K = 28: largest miss/sigma', rowof(T, "cut series, refitted, K = 28")["max_over_sigma"], 2500, 100, '| cut-plane series, K = 28 | 29 | 5.6×10⁴ | 2.5×10³ | 4.5×10⁻¹⁰ | 3.2×10⁻⁹ |'),
+            ('cut_compare.json: K = 28: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 28")["held"].values())[0]["max_miss"], 4.5e-10, 1e-11, '| cut-plane series, K = 28 | 29 | 5.6×10⁴ | 2.5×10³ | 4.5×10⁻¹⁰ | 3.2×10⁻⁹ |'),
+            ('cut_compare.json: K = 28: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 28")["held"].values())[1]["max_miss"], 3.2e-09, 1e-10, '| cut-plane series, K = 28 | 29 | 5.6×10⁴ | 2.5×10³ | 4.5×10⁻¹⁰ | 3.2×10⁻⁹ |'),
+            ('cut_compare.json: quadratic: chi2/dof', rowof(T, "quadratic")["chi2dof"], 600000, 10000, '| quadratic (7, 7, 8), in float64 | 24 | 6.0×10⁵ | 1.3×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: largest miss/sigma', rowof(T, "quadratic")["max_over_sigma"], 13000, 1000, '| quadratic (7, 7, 8), in float64 | 24 | 6.0×10⁵ | 1.3×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: unseen D 67.77-130', list(rowof(T, "quadratic")["held"].values())[0]["max_miss"], 6.8e-13, 1e-14, '| quadratic (7, 7, 8), in float64 | 24 | 6.0×10⁵ | 1.3×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: quadratic: unseen D 130-245.64', list(rowof(T, "quadratic")["held"].values())[1]["max_miss"], 2.4e-11, 1e-12, '| quadratic (7, 7, 8), in float64 | 24 | 6.0×10⁵ | 1.3×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
+            ('cut_compare.json: qd rows above 67.77 (18 Nov)', uO["qd"]["n"], 46, 1, 'it is within 1.1×10⁻¹⁵ of all 46 quad-double rows (D 67.8 to 73)'),
+            ('cut_compare.json: qd largest miss (18 Nov)', uO["qd"]["max_miss"], 1.1e-15, 1e-16, 'it is within 1.1×10⁻¹⁵ of all 46 quad-double rows (D 67.8 to 73)'),
+            ('cut_compare.json: chain rows (18 Nov)', uO["chain_fit"]["n"], 190, 1, 'and within 0.6 of the err of all 190 chain rows up to D 245.64'),
+            ('cut_compare.json: chain largest miss/err (18 Nov)', uO["chain_fit"]["worst_over_sigma"], 0.6, 0.1, 'and within 0.6 of the err of all 190 chain rows up to D 245.64'),
+            ('cut_compare.json: chain largest miss (18 Nov)', uO["chain_fit"]["max_miss"], 2.4e-11, 1e-12, 'up to D 245.64 (largest miss 2.4×10⁻¹¹, at D 245.64)'),
+            ('cut_compare.json: float64 miss in D 3.04-4 (18 Nov)', O["quadratic_max_miss_f64_by_range"]["3.04-4"], 6.9e-10, 1e-11, "float64's are 6.9×10⁻¹⁰, 7.8×10⁻¹¹, 1.3×10⁻¹⁵ and 6.0×10⁻¹⁵"),
+            ('cut_compare.json: float64 miss in D 4-8.25 (18 Nov)', O["quadratic_max_miss_f64_by_range"]["4-8.25"], 7.8e-11, 1e-12, "float64's are 6.9×10⁻¹⁰, 7.8×10⁻¹¹, 1.3×10⁻¹⁵ and 6.0×10⁻¹⁵"),
+            ('cut_compare.json: float64 miss in D 8.25-30.2 (18 Nov)', O["quadratic_max_miss_f64_by_range"]["8.25-30.2"], 1.3e-15, 1e-16, "float64's are 6.9×10⁻¹⁰, 7.8×10⁻¹¹, 1.3×10⁻¹⁵ and 6.0×10⁻¹⁵"),
+            ('cut_compare.json: float64 miss in D 30.2-67.77 (18 Nov)', O["quadratic_max_miss_f64_by_range"]["30.2-67.77"], 6e-15, 1e-16, "float64's are 6.9×10⁻¹⁰, 7.8×10⁻¹¹, 1.3×10⁻¹⁵ and 6.0×10⁻¹⁵"),
+            ('cut_compare.json: qd largest miss', uT["qd"]["max_miss"], 1.8e-15, 1e-16, 'it is within 1.8×10⁻¹⁵ of all 55 quad-double rows (D 67.8 to 73)'),
+            ('cut_compare.json: qd rows above 67.77', uT["qd"]["n"], 55, 1, 'it is within 1.8×10⁻¹⁵ of all 55 quad-double rows (D 67.8 to 73)'),
+            ('cut_compare.json: chain rows', uT["chain_fit"]["n"], 190, 1, 'within 0.6 of the err of all 190 chain rows (largest miss 2.4×10⁻¹¹, at D 245.64)'),
+            ('cut_compare.json: chain largest miss/err', uT["chain_fit"]["worst_over_sigma"], 0.6, 0.1, 'within 0.6 of the err of all 190 chain rows (largest miss 2.4×10⁻¹¹, at D 245.64)'),
+            ('cut_compare.json: chain largest miss', uT["chain_fit"]["max_miss"], 2.4e-11, 1e-12, 'within 0.6 of the err of all 190 chain rows (largest miss 2.4×10⁻¹¹, at D 245.64)'),
+            ('cut_compare.json: float64 miss in D 3.04-4', T["quadratic_max_miss_f64_by_range"]["3.04-4"], 1.1e-10, 1e-11, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
+            ('cut_compare.json: float64 miss in D 4-8.25', T["quadratic_max_miss_f64_by_range"]["4-8.25"], 5.7e-12, 1e-13, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
+            ('cut_compare.json: float64 miss in D 8.25-30.2', T["quadratic_max_miss_f64_by_range"]["8.25-30.2"], 1.3e-15, 1e-16, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
+            ('cut_compare.json: float64 miss in D 30.2-67.77', T["quadratic_max_miss_f64_by_range"]["30.2-67.77"], 6e-15, 1e-16, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
+            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 56000, 1000, '(K = 28: χ²/dof 5.6×10⁴ against 6.0×10⁵)'),
+            ('cut_compare.json: quadratic chi2/dof', rowof(T, "quadratic")["chi2dof"], 600000, 10000, '(K = 28: χ²/dof 5.6×10⁴ against 6.0×10⁵)'),
+            ('cut_compare.json: largest miss/sigma above D 6', highT["max_over_sigma"], 1.33, 0.01, 'it is within 1.33σ of the 1187 above D 6'),
+            ('cut_compare.json: points above D 6', highT["n"], 1187, 1, 'it is within 1.33σ of the 1187 above D 6'),
+    ]
+    items = [(label, val, q, unit, [(QFN, text)]) for label, val, q, unit, text in quoted]
+    # the file against the table of today
+    rec = quadform_recompute(mutate)
+    same = lambda J, *names: {k: J[k] for k in names}  # noqa: E731
+    keys = ("points", "quadratic_unseen_by_kind", "quadratic_fit_by_range", "quadratic_max_miss_f64_by_range")
+    mine = {**same(rec, *keys), "rows": [r for r in rec["rows"]]}
+    theirs = {**same(T, *keys), "rows": [rowof(T, r["name"]) for r in rec["rows"]]}
+    items += [("cut_compare.json: leaves of data/cut_compare.json (the cut series' refits left out) that differ from the numbers made again from the table",
+               len(quadform_leaves(theirs, mine)), 0, 1, []),
+              ("cut_compare.json: points to D 67.77 made again from the table", rec["points"], T["points"], 1, []),
+              ("cut_compare.json: points of the table in all", rec["points_all"], 2316, 1, [(QFN, "2316 points are left")]),
+              ("cut_compare.json: points the loader's amendment drops", len(rec["amend_drops"]), 1, 1, [(QFN, "the loader's rule still drops one row")]),
+              ("cut_compare.json: the D of the row it drops", rec["amend_drops"][0] if rec["amend_drops"] else float("nan"), 67.742203, 1e-6,
+               [(QFN, "the quad-double row at D 67.742203")]),
+              ("cut_compare.json: points to D 67.77 without the amendment", rec["points"] + len([d for d in rec["amend_drops"] if d <= 67.77 + 1e-9]), 1238,
+               1, [(QFN, "would have 1238 without the rule")])]
+    # the continuation rows of D 26.9 to 39.9 that carry their new err_kinds (a copy of the table when mutated is not read here)
+    drop = set(json.load(open(os.path.join(qf, "cleaned_drop.json")))["dropped"])
+    cont = [r for r in delta_all_rows() if r["kind"] == "dd" and round(float(r["D"]), 6) not in drop and float(r["D"]) <= 245.64 + 1e-9
+            and (r["err_kind"] == "unconverged" or r["err_kind"].startswith("check "))]
+    ds = [float(r["D"]) for r in cont]
+    ph = "62 continuation rows at D 26.9 to 39.9 (15 `unconverged`, 42 `check envelope` and 5 `check envelope extrapolated`)"
+    items += [(label, val, q, unit, [(QFN, ph)]) for label, val, q, unit in
+              [("delta_all.csv: continuation rows under the renamed err_kinds", len(cont), 62, 1),
+               ("delta_all.csv: of them unconverged", sum(r["err_kind"] == "unconverged" for r in cont), 15, 1),
+               ("delta_all.csv: of them check envelope", sum(r["err_kind"].startswith("check ") and not r["err_kind"].endswith("extrapolated") for r in cont), 42, 1),
+               ("delta_all.csv: of them check envelope extrapolated", sum(r["err_kind"].endswith("extrapolated") for r in cont), 5, 1),
+               ("delta_all.csv: their lowest D", min(ds), 26.9, 0.1), ("delta_all.csv: their highest D", max(ds), 39.9, 0.1)]]
+    return items
+
+
+@check
+def quadform_tables(shift=None, folder=None):
+    """notes/QUADRATIC_FORMULA.md (#1271), sections 3 to 5: the tables of A, B and C and the 11-constant tables that
+    solver/quadform/summarize.py --note prints for data/table_459180e6/ (the table of 18 November, commit 459180e6) and for data/ (the
+    table of 11 December), each printed line in the note, and the numbers the note quotes from the formula files, the three experiments'
+    files and their controls (solver/quadform/algfit.py, formula.py). The quoted cells of the tables are compared as lines, so a moved
+    number is a missing line. shift multiplies the 24-constant refit's chi2/dof by 1 + shift, and folder names the folder the 11
+    December tables are printed from: --selftest reruns this check with each (MUTATIONS) and demands that it fail"""
+    qf = os.path.join(ROOT, "solver", "quadform")
+    D = lambda *p: json.load(open(os.path.join(qf, *p)))  # noqa: E731
+    dold = os.path.join("data", "table_459180e6")
+    fO, fT, sT = D("data", "formula_q11_uniform.json"), D("data", "formula_q11_uniform_refit_1211.json"), D("data", "formula_q11_refit_1211.json")
+    qO, qT = D("data", "formula_q24.json"), D("data", "formula_q24_refit_1211.json")
+    if shift:
+        qT["chi2dof"] *= 1 + shift
+    BO, BT, BP, BP7 = D(dold, "B_real.json"), D("data", "B_real.json"), D("data", "B_T_pole.json"), D("data", "B_T_pole7.json")
+    CO, CT, CP = D(dold, "C_real.json"), D("data", "C_real.json"), D("data", "C_T_pole7.json")
+    AO, AT, AC = D(dold, "A_real.json"), D("data", "A_real.json"), D("data", "A_T_cut.json")
+    AR, AS = D("data", "A_real_mutate_root.json"), D("data", "A_real_mutate_shift.json")
+    ranges = lambda F, k: [v for r, v in F["max_miss_by_range"][k].items() if r != "3.04-4"]  # noqa: E731
+    mx, mn = (lambda F, k: max(ranges(F, k))), (lambda F, k: min(ranges(F, k)))  # noqa: E731
+    near3 = lambda B: [r for r in B["rows"] if r["bp_upper"] is not None and 2.9 < r["bp_upper"] < 3.04]  # noqa: E731
+    bp = lambda B: [r["bp_upper"] for r in near3(B)]  # noqa: E731
+    dl = lambda B: [r["delta_at_upper"] for r in near3(B) if r.get("delta_at_upper") is not None]  # noqa: E731
+    qs = lambda A: [v["quadratic_score"] for v in A["verdicts"].values() if isinstance(v, dict)]  # noqa: E731
+    truth = {"T_cut": float(D("..", "..", "hp", "data", "formula_cut.json")["Delta_inf"]), "T_pow": 1.6438937, "T_pole7": 1.6438937,
+             "T_pole": float(D("..", "data", "formula_coefficients.json")["a"][0])}
+
+    def plants(where):                          # the forms with chi2/dof <= 4: their number and their largest miss of the planted limit
+        out = {}
+        for n, t in truth.items():
+            v = [float(r["dinf"]) for r in D(where, f"B_{n}.json")["rows"] if r["chi2dof"] <= 4]
+            out[n] = (len(v), max((abs(x - t) for x in v), default=0.0))
+        return out
+    PO, PT = plants(dold), plants(folder or "data")
+    uT = D("data", "cut_compare.json")["quadratic_unseen_by_kind"]
+    quoted = [
+            ("quadform data: 11 constants: the quadratic's largest miss from D 4 (18 Nov)", mx(fO, "quadratic (2,2,5)"), 1.8e-09, 1e-10, '18 November table: every point within 1.8×10⁻⁹, against 5.1×10⁻⁸ for the best rational function'),
+            ("quadform data: 11 constants: the rational's (18 Nov)", mx(fO, "rational [6/4]"), 5.1e-08, 1e-09, '18 November table: every point within 1.8×10⁻⁹, against 5.1×10⁻⁸ for the best rational function'),
+            ('quadform data: 11 constants refit: points', fT["points"], 2275, 1, '11 December table, refitted (2275 points): within 1.9×10⁻⁹, against 5.1×10⁻⁸'),
+            ("quadform data: 11 constants refit: the quadratic's largest miss from D 4", mx(fT, "quadratic (2,2,5)"), 1.9e-09, 1e-10, '11 December table, refitted (2275 points): within 1.9×10⁻⁹, against 5.1×10⁻⁸'),
+            ("quadform data: 11 constants refit: the rational's", mx(fT, "rational [6/4]"), 5.1e-08, 1e-09, '11 December table, refitted (2275 points): within 1.9×10⁻⁹, against 5.1×10⁻⁸'),
+            ('quadform data: branch point range, smallest (18 Nov)', min(bp(BO)), 2.99, 0.001, 'found from the points alone at D = 2.990 to 3.003 by all 18 forms (18 November table)'),
+            ('quadform data: branch point range, largest (18 Nov)', max(bp(BO)), 3.003, 0.001, 'found from the points alone at D = 2.990 to 3.003 by all 18 forms (18 November table)'),
+            ('quadform data: branch point forms (18 Nov)', len(bp(BO)), 18, 1, 'found from the points alone at D = 2.990 to 3.003 by all 18 forms (18 November table)'),
+            ('quadform data: branch point range, smallest', min(bp(BT)), 2.993, 0.001, 'and at D = 2.993 to 3.010 by all 18 forms (11 December table)'),
+            ('quadform data: branch point range, largest', max(bp(BT)), 3.01, 0.001, 'and at D = 2.993 to 3.010 by all 18 forms (11 December table)'),
+            ('quadform data: branch point forms', len(bp(BT)), 18, 1, 'and at D = 2.993 to 3.010 by all 18 forms (11 December table)'),
+            ('quadform data: Delta at the branch point, smallest (18 Nov)', min(dl(BO)), 1.4, 0.01, '1.40 to 2.03 (18 November table), 1.50 to 2.12 (11 December table)'),
+            ('quadform data: Delta at the branch point, largest (18 Nov)', max(dl(BO)), 2.03, 0.01, '1.40 to 2.03 (18 November table), 1.50 to 2.12 (11 December table)'),
+            ('quadform data: Delta at the branch point, smallest', min(dl(BT)), 1.5, 0.01, '1.40 to 2.03 (18 November table), 1.50 to 2.12 (11 December table)'),
+            ('quadform data: Delta at the branch point, largest', max(dl(BT)), 2.12, 0.01, '1.40 to 2.03 (18 November table), 1.50 to 2.12 (11 December table)'),
+            ("quadform data: A's window (18 Nov)", AO["n_window"], 210, 1, '(210 points on the 18 November table, 211 on the 11 December one)'),
+            ("quadform data: A's window", AT["n_window"], 211, 1, '(210 points on the 18 November table, 211 on the 11 December one)'),
+            ("quadform data: A's held-out points", AT["n_held"], 2064, 1, '(2064 points on both)'),
+            ("quadform data: A's held-out points (18 Nov)", AO["n_held"], 2064, 1, '(2064 points on both)'),
+            ("quadform data: A's window", AT["n_window"], 211, 1, "All 211 points of A's window have σ at the floor of 10⁻¹⁵"),
+            ('quadform data: A on T_cut: ratio at N = 9', AC["verdicts"]["uniform:N9"]["ratio"], 1.2, 0.1, '(ratios 1.2, 11 and 20 at N = 9, 11 and 13'),
+            ('quadform data: A on T_cut: ratio at N = 11', AC["verdicts"]["uniform:N11"]["ratio"], 11, 1, '(ratios 1.2, 11 and 20 at N = 9, 11 and 13'),
+            ('quadform data: A on T_cut: ratio at N = 13', AC["verdicts"]["uniform:N13"]["ratio"], 20, 1, '(ratios 1.2, 11 and 20 at N = 9, 11 and 13'),
+            ("quadform data: A's control, other root: smallest quadratic score", min(qs(AR)), 2.3, 0.1, 'with the other root the quadratic scores are 2.3 to 2.8'),
+            ("quadform data: A's control, other root: largest quadratic score", max(qs(AR)), 2.8, 0.1, 'with the other root the quadratic scores are 2.3 to 2.8'),
+            ("quadform data: A's control, shifted D: largest quadratic score", max(qs(AS)), 9.9e-05, 1e-06, 'every score is 9.9×10⁻⁵'),
+            ('quadform data: B accepts on T_pole', BP["accepted"], 1, 1, '1 on T_pole, 4 on T_pole7'),
+            ('quadform data: B accepts on T_pole7', BP7["accepted"], 4, 1, '1 on T_pole, 4 on T_pole7'),
+            ('quadform data: B: points (18 Nov)', BO["n"], 2314, 1, 'all 2314 points 3.04 ≤ D ≤ 245.64 (2316 on the 11 December table)'),
+            ('quadform data: B: points', BT["n"], 2316, 1, 'all 2314 points 3.04 ≤ D ≤ 245.64 (2316 on the 11 December table)'),
+            ('quadform data: C: points (18 Nov)', CO["n"], 1235, 1, '(1235 points on the 18 November table, 1237 on the 11 December one)'),
+            ('quadform data: C: points', CT["n"], 1237, 1, '(1235 points on the 18 November table, 1237 on the 11 December one)'),
+            ('quadform data: C on T_pole7: N of the rational form within 3.47 sigma', CP["first"]["rational"]["N"], 14, 1, "T_pole7's rational form passes (N = 14, [7/6], 3.38σ)"),
+            ('quadform data: C on T_pole7: its largest miss/sigma', CP["first"]["rational"]["max_over_sigma"], 3.38, 0.01, "T_pole7's rational form passes (N = 14, [7/6], 3.38σ)"),
+            ('quadform data: B real: best chi2/dof', min(r["chi2dof"] for r in BT["rows"]), 10.5, 0.1, '(8,8,7) at N = 25, has χ²/dof 10.5'),
+            ('quadform data: B real: smallest branch point', min(bp(BT)), 2.993, 0.001, 'the real points have one at 2.993 to 3.010, with Δ there at 1.50 to 2.12, over all 18 forms'),
+            ('quadform data: B real: largest branch point', max(bp(BT)), 3.01, 0.001, 'the real points have one at 2.993 to 3.010, with Δ there at 1.50 to 2.12, over all 18 forms'),
+            ('quadform data: B real: smallest Delta there', min(dl(BT)), 1.5, 0.01, 'the real points have one at 2.993 to 3.010, with Δ there at 1.50 to 2.12, over all 18 forms'),
+            ('quadform data: B real: largest Delta there', max(dl(BT)), 2.12, 0.01, 'the real points have one at 2.993 to 3.010, with Δ there at 1.50 to 2.12, over all 18 forms'),
+            ('quadform data: B on T_pole: its branch point', bp(BP)[0], 2.9086, 0.0001, 'reports a branch point at 2.9086 too'),
+            ('quadform data: B real: smallest chi2/dof', min(r["chi2dof"] for r in BT["rows"]), 10.5, 0.1, "The real forms' χ²/dof is 10.5 to 8.1×10¹⁴"),
+            ('quadform data: B real: largest chi2/dof', max(r["chi2dof"] for r in BT["rows"]), 810000000000000, 10000000000000, "The real forms' χ²/dof is 10.5 to 8.1×10¹⁴"),
+            ('quadform data: C real (18 Nov): smallest N = 24 quadratic max miss/sigma', min(r["max_over_sigma"] for r in CO["rows"] if r["N"] == 24 and r["cls"] == "quadratic"), 2.76, 0.01, 'All three forms at N = 24 do it (2.76σ to 2.80σ)'),
+            ('quadform data: C real (18 Nov): largest', max(r["max_over_sigma"] for r in CO["rows"] if r["N"] == 24 and r["cls"] == "quadratic"), 2.8, 0.01, 'All three forms at N = 24 do it (2.76σ to 2.80σ)'),
+            ('quadform data: C real: the (7,7,8) form at N = 24, max miss/sigma', next(r for r in CT["rows"] if r["N"] == 24 and r["form"] == "(7,7,8)")["max_over_sigma"], 428, 1, 'The (7,7,8) form at N = 24 is 428σ off (χ²/dof 2.4×10³)'),
+            ('quadform data: C real: its chi2/dof', next(r for r in CT["rows"] if r["N"] == 24 and r["form"] == "(7,7,8)")["chi2dof"], 2400, 100, 'The (7,7,8) form at N = 24 is 428σ off (χ²/dof 2.4×10³)'),
+            ('quadform data: C real: N = 28 quadratic forms, smallest chi2/dof', min(r["chi2dof"] for r in [r for r in CT["rows"] if r["N"] == 28 and r["cls"] == "quadratic"]), 0.1, 0.1, 'have χ²/dof 0.1 to 0.4 and are 4.6σ to 6.1σ off'),
+            ('quadform data: C real: N = 28 quadratic forms, largest chi2/dof', max(r["chi2dof"] for r in [r for r in CT["rows"] if r["N"] == 28 and r["cls"] == "quadratic"]), 0.4, 0.1, 'have χ²/dof 0.1 to 0.4 and are 4.6σ to 6.1σ off'),
+            ('quadform data: C real: N = 28 quadratic forms, smallest max miss/sigma', min(r["max_over_sigma"] for r in [r for r in CT["rows"] if r["N"] == 28 and r["cls"] == "quadratic"]), 4.6, 0.1, 'have χ²/dof 0.1 to 0.4 and are 4.6σ to 6.1σ off'),
+            ('quadform data: C real: N = 28 quadratic forms, largest max miss/sigma', max(r["max_over_sigma"] for r in [r for r in CT["rows"] if r["N"] == 28 and r["cls"] == "quadratic"]), 6.1, 0.1, 'have χ²/dof 0.1 to 0.4 and are 4.6σ to 6.1σ off'),
+            ('quadform data: 11 constants refit: rational / quadratic at 4-8.25', mx(fT, "rational [6/4]") / mx(fT, "quadratic (2,2,5)"), 27, 1, 'the quadratic is 27 times tighter than the rational'),
+            ('quadform data: 11 constants: rational / quadratic at 4-8.25 (18 Nov)', mx(fO, "rational [6/4]") / mx(fO, "quadratic (2,2,5)"), 28, 1, '(the 18 November refit: 28 times)'),
+            ('quadform data: 11 constants: rational / quadratic at 4-8.25 (18 Nov)', mx(fO, "rational [6/4]") / mx(fO, "quadratic (2,2,5)"), 28, 1, '28 times tighter at the worst range'),
+            ('quadform data: 11 constants: rational / quadratic at 4-8.25 (18 Nov)', mx(fO, "rational [6/4]") / mx(fO, "quadratic (2,2,5)"), 28, 1, 'At 11 constants it is 28 times tighter than a rational'),
+            ('quadform data: 11 constants refit: rational / quadratic at 4-8.25', mx(fT, "rational [6/4]") / mx(fT, "quadratic (2,2,5)"), 27, 1, '(27 times on the 11 December table)'),
+            ("quadform data: 11 constants, 1/sigma refit: quadratic's smallest miss from D 4", mn(sT, "quadratic (3,2,4)"), 2.5e-10, 1e-11, 'the quadratic misses by 2.5×10⁻¹⁰ to 2.0×10⁻⁸ from D 4 up and 1.2×10⁻² below it'),
+            ("quadform data: 11 constants, 1/sigma refit: quadratic's largest miss from D 4", mx(sT, "quadratic (3,2,4)"), 2e-08, 1e-09, 'the quadratic misses by 2.5×10⁻¹⁰ to 2.0×10⁻⁸ from D 4 up and 1.2×10⁻² below it'),
+            ("quadform data: 11 constants, 1/sigma refit: quadratic's miss below D 4", sT["max_miss_by_range"]["quadratic (3,2,4)"]["3.04-4"], 0.012, 0.001, 'the quadratic misses by 2.5×10⁻¹⁰ to 2.0×10⁻⁸ from D 4 up and 1.2×10⁻² below it'),
+            ("quadform data: 11 constants, 1/sigma refit: rational's smallest miss from D 4", mn(sT, "rational [6/4]"), 3.6e-09, 1e-10, 'the rational by 3.6×10⁻⁹ to 2.7×10⁻⁷ from D 4 up and 7.6×10⁻² below it'),
+            ("quadform data: 11 constants, 1/sigma refit: rational's largest miss from D 4", mx(sT, "rational [6/4]"), 2.7e-07, 1e-08, 'the rational by 3.6×10⁻⁹ to 2.7×10⁻⁷ from D 4 up and 7.6×10⁻² below it'),
+            ("quadform data: 11 constants, 1/sigma refit: rational's miss below D 4", sT["max_miss_by_range"]["rational [6/4]"]["3.04-4"], 0.076, 0.001, 'the rational by 3.6×10⁻⁹ to 2.7×10⁻⁷ from D 4 up and 7.6×10⁻² below it'),
+            ('quadform data: 24 constants, ball arithmetic: chi2/dof (18 Nov)', qO["chi2dof"], 0.116, 0.001, 'had χ²/dof 0.116 and 2.76σ on the 18 November table'),
+            ('quadform data: 24 constants, ball arithmetic: max miss/sigma (18 Nov)', qO["max_over_sigma"], 2.76, 0.01, 'had χ²/dof 0.116 and 2.76σ on the 18 November table'),
+            ('quadform data: 24 constants, ball arithmetic: miss in D 3.04-4 (18 Nov)', qO["max_miss_by_range"]["quadratic (7,7,8)"]["3.04-4"], 6.9e-10, 1e-11, 'were 6.9×10⁻¹⁰ below D 4, 7.8×10⁻¹¹ on 4–8.25, 5.4×10⁻¹⁶ on 8.25–30.2 and 5.5×10⁻¹⁵ on 30.2–67.77'),
+            ('quadform data: 24 constants, ball arithmetic: miss in D 4-8.25 (18 Nov)', qO["max_miss_by_range"]["quadratic (7,7,8)"]["4-8.25"], 7.8e-11, 1e-12, 'were 6.9×10⁻¹⁰ below D 4, 7.8×10⁻¹¹ on 4–8.25, 5.4×10⁻¹⁶ on 8.25–30.2 and 5.5×10⁻¹⁵ on 30.2–67.77'),
+            ('quadform data: 24 constants, ball arithmetic: miss in D 8.25-30.2 (18 Nov)', qO["max_miss_by_range"]["quadratic (7,7,8)"]["8.25-30.2"], 5.4e-16, 1e-17, 'were 6.9×10⁻¹⁰ below D 4, 7.8×10⁻¹¹ on 4–8.25, 5.4×10⁻¹⁶ on 8.25–30.2 and 5.5×10⁻¹⁵ on 30.2–67.77'),
+            ('quadform data: 24 constants, ball arithmetic: miss in D 30.2-67.77 (18 Nov)', qO["max_miss_by_range"]["quadratic (7,7,8)"]["30.2-67.77"], 5.5e-15, 1e-16, 'were 6.9×10⁻¹⁰ below D 4, 7.8×10⁻¹¹ on 4–8.25, 5.4×10⁻¹⁶ on 8.25–30.2 and 5.5×10⁻¹⁵ on 30.2–67.77'),
+            ('quadform data: 24 constants refit: chi2/dof', qT["chi2dof"], 2400, 100, 'has χ²/dof 2.4×10³ and 428σ'),
+            ('quadform data: 24 constants refit: max miss/sigma', qT["max_over_sigma"], 428, 1, 'has χ²/dof 2.4×10³ and 428σ'),
+            ('quadform data: Delta_inf of the (7,7,7) form (18 Nov)', float(next(r for r in BO["rows"] if r["form"] == "(7,7,7)")["dinf"]), 1.643893745128, 1e-12, '1.643893745128 (18 November table), 1.643893745328 (11 December table)'),
+            ('quadform data: Delta_inf of the (7,7,7) form', float(next(r for r in BT["rows"] if r["form"] == "(7,7,7)")["dinf"]), 1.643893745328, 1e-12, '1.643893745128 (18 November table), 1.643893745328 (11 December table)'),
+            ('quadform data: Delta_inf of the 24-constant fit (18 Nov)', float(qO["Delta_inf"]), 1.643893745129, 1e-12, '1.643893745129 (18 November fit, `data/formula_q24.json`), 1.643893744804 (refit on the 11 December table)'),
+            ('quadform data: Delta_inf of the 24-constant refit', float(qT["Delta_inf"]), 1.643893744804, 1e-12, '1.643893745129 (18 November fit, `data/formula_q24.json`), 1.643893744804 (refit on the 11 December table)'),
+            ('quadform data: Delta_inf of the forms with N >= 21, smallest (18 Nov)', min(float(r["dinf"]) for r in BO["rows"] if r["N"] >= 21), 1.643893745012, 1e-12, '1.643893745012 to 1.643893745128 (18 November table), 1.643893745038 to 1.643893746790 (11 December table)'),
+            ('quadform data: Delta_inf of the forms with N >= 21, largest (18 Nov)', max(float(r["dinf"]) for r in BO["rows"] if r["N"] >= 21), 1.643893745128, 1e-12, '1.643893745012 to 1.643893745128 (18 November table), 1.643893745038 to 1.643893746790 (11 December table)'),
+            ('quadform data: Delta_inf of the forms with N >= 21, smallest', min(float(r["dinf"]) for r in BT["rows"] if r["N"] >= 21), 1.643893745038, 1e-12, '1.643893745012 to 1.643893745128 (18 November table), 1.643893745038 to 1.643893746790 (11 December table)'),
+            ('quadform data: Delta_inf of the forms with N >= 21, largest', max(float(r["dinf"]) for r in BT["rows"] if r["N"] >= 21), 1.64389374679, 1e-12, '1.643893745012 to 1.643893745128 (18 November table), 1.643893745038 to 1.643893746790 (11 December table)'),
+            ('quadform data: Delta_inf spread of the forms with N >= 21', max(float(r["dinf"]) for r in BT["rows"] if r["N"] >= 21) - min(float(r["dinf"]) for r in BT["rows"] if r["N"] >= 21), 1.8e-09, 1e-10, 'the real forms with N ≥ 21 agree to 1.8×10⁻⁹'),
+            ('quadform data: Delta_inf spread of the forms with N >= 21 (18 Nov)', max(float(r["dinf"]) for r in BO["rows"] if r["N"] >= 21) - min(float(r["dinf"]) for r in BO["rows"] if r["N"] >= 21), 1.2e-10, 1e-11, 'the forms agreed to 1.2×10⁻¹⁰'),
+            ('quadform data: planted Delta_inf T_pole7: largest miss (18 Nov)', PO["T_pole7"][1], 4.6e-11, 1e-12, 'T_pole7 4.6×10⁻¹¹ from 13'),
+            ('quadform data: planted Delta_inf T_pole7: forms (18 Nov)', PO["T_pole7"][0], 13, 1, 'T_pole7 4.6×10⁻¹¹ from 13'),
+            ('quadform data: planted Delta_inf T_pole: largest miss (18 Nov)', PO["T_pole"][1], 2.8e-12, 1e-13, 'T_pole 2.8×10⁻¹² from 3'),
+            ('quadform data: planted Delta_inf T_pole: forms (18 Nov)', PO["T_pole"][0], 3, 1, 'T_pole 2.8×10⁻¹² from 3'),
+            ('quadform data: planted Delta_inf T_pow: largest miss (18 Nov)', PO["T_pow"][1], 5e-13, 1e-13, 'T_pow 5×10⁻¹³ from 7'),
+            ('quadform data: planted Delta_inf T_pow: forms (18 Nov)', PO["T_pow"][0], 7, 1, 'T_pow 5×10⁻¹³ from 7'),
+            ('quadform data: planted Delta_inf T_cut: largest miss (18 Nov)', PO["T_cut"][1], 7e-11, 1e-12, 'T_cut 7.0×10⁻¹¹ from one form'),
+            ('quadform data: planted Delta_inf T_pole7: largest miss', PT["T_pole7"][1], 3.3e-11, 1e-12, 'T_pole7 3.3×10⁻¹¹ from 14'),
+            ('quadform data: planted Delta_inf T_pole7: forms', PT["T_pole7"][0], 14, 1, 'T_pole7 3.3×10⁻¹¹ from 14'),
+            ('quadform data: planted Delta_inf T_pole: largest miss', PT["T_pole"][1], 1e-13, 1e-14, 'T_pole 1.0×10⁻¹³ from 2'),
+            ('quadform data: planted Delta_inf T_pole: forms', PT["T_pole"][0], 2, 1, 'T_pole 1.0×10⁻¹³ from 2'),
+            ('quadform data: planted Delta_inf T_pow: largest miss', PT["T_pow"][1], 5.3e-12, 1e-13, 'T_pow 5.3×10⁻¹² from 4'),
+            ('quadform data: planted Delta_inf T_pow: forms', PT["T_pow"][0], 4, 1, 'T_pow 5.3×10⁻¹² from 4'),
+            ('quadform data: planted Delta_inf: forms with chi2/dof <= 4, in all (18 Nov)', sum(v[0] for v in PO.values()), 24, 1, 'the 24 forms with χ²/dof ≤ 4 return the planted limit within 7.0×10⁻¹¹'),
+            ('quadform data: planted Delta_inf: largest miss (18 Nov)', max(v[1] for v in PO.values()), 7e-11, 1e-12, 'the 24 forms with χ²/dof ≤ 4 return the planted limit within 7.0×10⁻¹¹'),
+            ('quadform data: planted Delta_inf: forms with chi2/dof <= 4, in all', sum(v[0] for v in PT.values()), 20, 1, 'the 20 such forms return it within 3.3×10⁻¹¹'),
+            ('quadform data: planted Delta_inf: largest miss', max(v[1] for v in PT.values()), 3.3e-11, 1e-12, 'the 20 such forms return it within 3.3×10⁻¹¹'),
+            ('quadform data: quad-double largest miss in float64 steps', uT["qd"]["max_miss"] / 2 ** -52, 8, 1, 'so the largest quad-double miss, 1.8×10⁻¹⁵, is 8 steps and is good to about one'),
+            ('quadform data: float64 step at 1.6', 2 ** -52, 2.2e-16, 1e-17, 'which come in steps of 2.2×10⁻¹⁶'),
+    ]
+    items = [(label, val, q, unit, [(QFN, text)]) for label, val, q, unit, text in quoted]
+    note = DOCS[QFN]
+    with quadform_imports():
+        import summarize
+        for tag, where in (("18 November", dold), ("11 December", folder or "data")):
+            for k, t in summarize.note_tables(where).items():
+                items += [(f"summarize.py --note, {tag}, table {k}, line {i}", int(ln in note), 1, 1, [(QFN, ln)]) for i, ln in enumerate(t.split("\n"))]
+        for tag, name in (("18 November", "formula_q11_uniform.json"), ("11 December", "formula_q11_uniform_refit_1211.json")):
+            items += [(f"summarize.py --note, {tag}, table of {name}, line {i}", int(ln in note), 1, 1, [(QFN, ln)])
+                      for i, ln in enumerate(summarize.note_F11(name).split("\n"))]
+    return items
 
 
 @check
@@ -4744,6 +5145,15 @@ MUTATIONS = [("table_errs_all", "the qd and pinned rows' err and err_kind as bef
              ("planted_grid_w67", "one extra row (D = 40.123456) in the table", lambda: planted_grid_w67(extra_row=40.123456)),
              ("ladder_fit_band", "the first check's fit moved by 1e-18", lambda: ladder_fit_band(shift=1)),
              ("formula_refit_dd", "the constant a4 of the refit moved by one part in 10^6", lambda: formula_refit_dd(shift=1e-6)),
+             ("quadform_cut_compare", "the err_kind of the 62 continuation rows renamed in a copy of the table, as the loader of 18 November read it",
+              lambda: quadform_cut_compare(mutate="renamed")),
+             ("quadform_cut_compare", "the err of the dd rows at D <= 6 1000 times larger in a copy of the table, as before the lifts",
+              lambda: quadform_cut_compare(mutate="lifts")),
+             ("quadform_cut_compare", "one more dd row (D = 40.123456) in a copy of the table", lambda: quadform_cut_compare(mutate="extra_row")),
+             ("quadform_cut_compare", "the quadratic's chi2/dof in data/cut_compare.json moved by 1%", lambda: quadform_cut_compare(shift=0.01)),
+             ("quadform_cut_compare", "the dated numbers read from the file of the 11 December table", lambda: quadform_cut_compare(dated="cut_compare.json")),
+             ("quadform_tables", "the 24-constant refit's chi2/dof in data/formula_q24_refit_1211.json moved by 10%", lambda: quadform_tables(shift=0.1)),
+             ("quadform_tables", "the 11 December tables printed from the folder of the 18 November files", lambda: quadform_tables(folder=os.path.join("data", "table_459180e6"))),
              ("float64_audit_fresh", "the first row's anchor renamed to a function that is not there", lambda: float64_audit_fresh(rename="check_numbers.py:gone")),
              ("float64_audit_fresh", "the first row of float64_audit.csv dropped", lambda: float64_audit_fresh(drop=1)),
              ("float64_audit_fresh", "the first audited row's quoted value doubled in float64_audit.csv", lambda: float64_audit_fresh(requote=2.0))] + MUTATIONS_TILTED
@@ -5242,6 +5652,33 @@ def full_dinf():
             ("the next degree moves the highest fit by", float(top[5] - nxt[5]), 4.6e-9, 0.1e-9, [("README.md", "next degree moves by 4.6×10⁻⁹")])]
 
 
+def full_cut_compare(shift=None):
+    """notes/QUADRATIC_FORMULA.md (#1271): solver/quadform/cut_compare.py run again, the cut series' three refits included, on the table of
+    hp/data (data/cut_compare.json) and on the table of 18 November (459180e6, from git, read with --table: data/table_459180e6/cut_compare.json).
+    Each file is compared leaf by leaf with the stored one (numbers to a relative 1e-9): the count of leaves that differ is 0. shift
+    multiplies the quadratic's chi2/dof in each stored file by 1 + shift: `python3 -c "import check_numbers as c; print(c.evaluate(c.full_cut_compare(shift=1e-6)))"`
+    must list both items"""
+    import subprocess
+    import tempfile
+    qf = os.path.join(ROOT, "solver", "quadform")
+    out = []
+    with tempfile.TemporaryDirectory() as tmp:
+        old = os.path.join(tmp, "t459180e6")
+        os.mkdir(old)
+        with open(os.path.join(old, "delta_all.csv"), "wb") as f:
+            f.write(subprocess.run(["git", "show", "459180e6:hp/data/delta_all.csv"], cwd=ROOT, check=True, capture_output=True).stdout)
+        for what, args, stored in (("the table of hp/data", [], "cut_compare.json"),
+                                   ("the table of 18 November", [f"--table={old}"], os.path.join("table_459180e6", "cut_compare.json"))):
+            path = os.path.join(tmp, "out.json")
+            subprocess.run([sys.executable, "cut_compare.py", f"--out={path}", *args], cwd=qf, check=True, capture_output=True)
+            kept = json.load(open(os.path.join(qf, "data", stored)))
+            if shift:
+                kept["rows"][-1]["chi2dof"] *= 1 + shift
+            out.append((f"leaves of cut_compare.py's file on {what} that differ from {stored}",
+                        len(quadform_leaves(kept, json.load(open(path)))), 0, 1, []))
+    return out
+
+
 def evaluate(items, shift=False):
     bad = []
     for label, val, q, unit, txt in items:
@@ -5340,6 +5777,7 @@ def main():
     groups.append(("float64_audit_fresh", float64_audit_fresh()))
     if full:
         groups.append(("full_dinf", full_dinf()))
+        groups.append(("full_cut_compare", full_cut_compare()))
         groups.append(("full_lam_gauge", full_lam_gauge()))
     n_items = sum(len(items) for _, items in groups)
     n_bad = 0

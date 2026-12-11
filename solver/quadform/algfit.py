@@ -11,6 +11,9 @@ then Gauss-Newton on the misfit in Delta itself, in ball arithmetic (python-flin
     cd solver/quadform && python3 algfit.py B --data=... [--out=F]
     cd solver/quadform && python3 algfit.py C --data=... [--out=F]
 
+Every command takes --table=DIR, a folder with a delta_all.csv (and a delta_replaced.csv, if the table had one) to read
+instead of hp/data's, so that a result made on an earlier table can be made again.
+
 A, B and C are the three experiments of notes/QUADRATIC_FORMULA.md 2, whose criteria were fixed before the real points
 were fitted. The plants go through the same path on the real D grid with noise N(0, sigma). Exit 1 when a selftest or a
 mutation's expected verdict is not met.
@@ -67,8 +70,12 @@ def load_points():
     """[(D, Delta arb, sigma, kind)] sorted by D: the rows of hp/data/delta_all.csv named in the note's section 2"""
     drop = dropped()
     best = {}
-    for r in [*csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_all.csv"))),
-              *csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_replaced.csv")))]:       # the chain row a direct solve outranks (D 245.64)
+    tdir = ARGS.get("table", os.path.join(ROOT, "hp", "data"))
+    rows = list(csv.DictReader(open(os.path.join(tdir, "delta_all.csv"))))
+    rep = os.path.join(tdir, "delta_replaced.csv")                   # the chain row a direct solve outranks (D 245.64)
+    if os.path.exists(rep):
+        rows += list(csv.DictReader(open(rep)))
+    for r in rows:
         D = float(r["D"])
         k, ek = r["kind"], r["err_kind"]
         if D > DMAX + 1e-9:

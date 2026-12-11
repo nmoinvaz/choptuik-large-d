@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The cut-plane series of notes/FORMULA_FORMS.md beside the quadratic formula, on the same points (post hoc).
 
-    cd solver/quadform && python3 cut_compare.py [--file=data/formula_q24.json] [--out=data/cut_compare.json]
+    cd solver/quadform && python3 cut_compare.py [--file=data/formula_q24.json] [--out=data/cut_compare.json] [--table=DIR]
 
 On the points of algfit.load_points with D <= 67.77: the stored series (hp/data/formula_cut.json, 29 constants, fitted
 to an earlier table), the same series refitted with K + 1 = 24, 26 and 29 constants (weighted least squares at 1024
 bits, as hp/formula_cut_fit.py), and the quadratic formula of --file. For each: chi2/dof and the largest |miss|/sigma
 on the fitted points, then the largest |miss| and |miss|/sigma on the points above 67.77, which no fit saw, and for
-the quadratic the same by kind of point.
+the quadratic the same by kind of point, and its misses on the fitted points by range of D (BANDS) and, as
+formula.py check prints them, by the ranges of formula.RANGES.
 """
 import json
 import os
@@ -23,6 +24,11 @@ import formula as F
 
 ARGS = A.ARGS
 HELD = [(67.77, 130), (130, 245.64)]
+BANDS = [("D <= 6", 0, 6 + 1e-9), ("D > 6", 6 + 1e-9, 67.77 + 1e-9)]      # the fitted points by range of D, lo <= D < hi
+
+
+def lohi(xs):
+    return [min(xs, default=None), max(xs, default=None)]
 
 
 def zeta_row(D, K, ns=-9.0):
@@ -56,18 +62,29 @@ def report(name, n_const, fn, fit_pts, all_pts):
     return row
 
 
-def main():
-    mp.mp.prec = A.PREC
-    allp = A.load_points()
+def compute(allp, Q, refits=True):
+    """the file's content for the points allp (algfit.load_points) and the quadratic Q (formula_q24.json's dict); refits=False
+    leaves out the three refits of the cut series, which take most of the time (check_numbers.py reads the rest)"""
     fit_pts = [p for p in allp if p[0] <= 67.77 + 1e-9]
     print(f"{len(fit_pts)} points to D 67.77, {len(allp) - len(fit_pts)} above")
     rows = [report("cut series, stored (earlier table)", 29, A.plant_fn("T_cut"), fit_pts, allp)]
-    for K in (23, 25, 28):
+    for K in (23, 25, 28) if refits else ():
         rows.append(report(f"cut series, refitted, K = {K}", K + 1, refit(fit_pts, K), fit_pts, allp))
-    path = ARGS.get("file", os.path.join(A.HERE, "data", "formula_q24.json"))
-    Q = json.load(open(path))
     rows.append(report(f"quadratic {tuple(Q['degrees_pqr'])}, float64", Q["n_const"],
                        lambda D: arb(F.f64_value(Q, D)), fit_pts, allp))
+    bands = {}                                              # the quadratic against the fitted points, by range of D
+    for name, lo, hi in BANDS:
+        v = [(abs(F.f64_value(Q, D) - float(y)), s, D) for D, y, s, _ in fit_pts if lo <= D < hi]
+        beyond = [(m / s, D, m, s) for m, s, D in v if m / s > 5]
+        worst, big = max((m / s, D) for m, s, D in v), max((m, D) for m, _, D in v)
+        bands[name] = dict(n=len(v), max_miss=big[0], max_miss_at=big[1], max_over_sigma=worst[0], max_over_sigma_at=worst[1],
+                           over_5_sigma=len(beyond), over_5_sigma_range=lohi([x[0] for x in beyond]),
+                           over_5_sigma_D=lohi([x[1] for x in beyond]), over_5_sigma_miss_range=lohi([x[2] for x in beyond]),
+                           over_5_sigma_err_range=lohi([x[3] for x in beyond]), err_range=lohi([s for _, s, _ in v]),
+                           sum_over_sigma_sq=sum((m / s) ** 2 for m, s, _ in v))
+        b = bands[name]
+        print(f"  fit D {name}: n {b['n']}; {b['over_5_sigma']} beyond 5 sigma {b['over_5_sigma_range']}; worst {b['max_over_sigma']:.3g} "
+              f"sigma at D {b['max_over_sigma_at']}; largest miss {b['max_miss']:.2e} at D {b['max_miss_at']}", flush=True)
     kinds = {}
     for D, y, s, k in allp:                                 # the quadratic against the unseen points, by kind
         if D > 67.77 + 1e-9:
@@ -78,13 +95,19 @@ def main():
         w = max(v)
         by_kind[k] = dict(n=len(v), max_miss=max(m for _, m, _ in v), worst_over_sigma=w[0], worst_at=w[2],
                           over_5_sigma=sum(a > 5 for a, _, _ in v),
-                          over_5_sigma_D=[min((d for a, _, d in v if a > 5), default=None),
-                                          max((d for a, _, d in v if a > 5), default=None)])
+                          over_5_sigma_D=lohi([d for a, _, d in v if a > 5]))
         print(f"  unseen {k:9s} n {len(v):4d} max miss {by_kind[k]['max_miss']:.1e} worst {w[0]:.3g} sigma at D {w[2]:.4f}; "
               f"{by_kind[k]['over_5_sigma']} beyond 5 sigma, D {by_kind[k]['over_5_sigma_D']}")
-    json.dump(dict(points=len(fit_pts), rows=rows, quadratic_unseen_by_kind=by_kind,
-                   produced_by="solver/quadform/cut_compare.py"),
-              open(ARGS.get("out", os.path.join(A.HERE, "data", "cut_compare.json")), "w"), indent=1)
+    by_range = F.by_range(allp, lambda D, y: F.f64_value(Q, D) - float(y))
+    return dict(points=len(fit_pts), rows=rows, quadratic_unseen_by_kind=by_kind, quadratic_fit_by_range=bands,
+                quadratic_max_miss_f64_by_range=by_range, produced_by="solver/quadform/cut_compare.py")
+
+
+def main():
+    mp.mp.prec = A.PREC
+    Q = json.load(open(ARGS.get("file", os.path.join(A.HERE, "data", "formula_q24.json"))))
+    out = compute(A.load_points(), Q)
+    json.dump(out, open(ARGS.get("out", os.path.join(A.HERE, "data", "cut_compare.json")), "w"), indent=1)
 
 
 if __name__ == "__main__":

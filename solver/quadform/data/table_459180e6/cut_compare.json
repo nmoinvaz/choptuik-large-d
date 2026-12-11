@@ -1,0 +1,199 @@
+{
+ "points": 1235,
+ "rows": [
+  {
+   "name": "cut series, stored (earlier table)",
+   "n_const": 29,
+   "chi2dof": 543.3439207466485,
+   "max_over_sigma": 521.2998372238294,
+   "held": {
+    "67.77-130": {
+     "max_miss": 1.822294943101685e-12,
+     "max_over_sigma": 48.19955075397776,
+     "n": 946
+    },
+    "130-245.64": {
+     "max_miss": 3.3891657504376996e-11,
+     "max_over_sigma": 0.8472914376094249,
+     "n": 133
+    }
+   }
+  },
+  {
+   "name": "cut series, refitted, K = 23",
+   "n_const": 24,
+   "chi2dof": 100.69561816769198,
+   "max_over_sigma": 117.34372975032657,
+   "held": {
+    "67.77-130": {
+     "max_miss": 4.766218169014177e-12,
+     "max_over_sigma": 47.77877110109045,
+     "n": 946
+    },
+    "130-245.64": {
+     "max_miss": 6.371140481826157e-11,
+     "max_over_sigma": 1.5927851204565393,
+     "n": 133
+    }
+   }
+  },
+  {
+   "name": "cut series, refitted, K = 25",
+   "n_const": 26,
+   "chi2dof": 7.351663172304007,
+   "max_over_sigma": 40.33630658705487,
+   "held": {
+    "67.77-130": {
+     "max_miss": 5.803002103766838e-13,
+     "max_over_sigma": 46.67504157158161,
+     "n": 946
+    },
+    "130-245.64": {
+     "max_miss": 1.848004816194629e-11,
+     "max_over_sigma": 0.46200120404865724,
+     "n": 133
+    }
+   }
+  },
+  {
+   "name": "cut series, refitted, K = 28",
+   "n_const": 29,
+   "chi2dof": 0.1803437101594575,
+   "max_over_sigma": 3.780962154580712,
+   "held": {
+    "67.77-130": {
+     "max_miss": 2.584935559627446e-12,
+     "max_over_sigma": 48.433159448023716,
+     "n": 946
+    },
+    "130-245.64": {
+     "max_miss": 4.0431320552652675e-11,
+     "max_over_sigma": 1.010783013816317,
+     "n": 133
+    }
+   }
+  },
+  {
+   "name": "quadratic (7, 7, 8), float64",
+   "n_const": 24,
+   "chi2dof": 0.18090572357287651,
+   "max_over_sigma": 3.0351626633038467,
+   "held": {
+    "67.77-130": {
+     "max_miss": 6.813636606356534e-13,
+     "max_over_sigma": 47.744603570011876,
+     "n": 946
+    },
+    "130-245.64": {
+     "max_miss": 2.420616776098814e-11,
+     "max_over_sigma": 0.6051541940247035,
+     "n": 133
+    }
+   }
+  }
+ ],
+ "quadratic_unseen_by_kind": {
+  "pinned": {
+   "n": 843,
+   "max_miss": 5.25135490647699e-13,
+   "worst_over_sigma": 47.73959005888173,
+   "worst_at": 73.121091,
+   "over_5_sigma": 11,
+   "over_5_sigma_D": [
+    73.074665,
+    73.26397
+   ]
+  },
+  "qd": {
+   "n": 46,
+   "max_miss": 1.1102230246251565e-15,
+   "worst_over_sigma": 1.1102230246251565,
+   "worst_at": 70.15,
+   "over_5_sigma": 0,
+   "over_5_sigma_D": [
+    null,
+    null
+   ]
+  },
+  "chain_fit": {
+   "n": 190,
+   "max_miss": 2.4206192605902288e-11,
+   "worst_over_sigma": 0.6051548151475572,
+   "worst_at": 245.6366177558899,
+   "over_5_sigma": 0,
+   "over_5_sigma_D": [
+    null,
+    null
+   ]
+  }
+ },
+ "quadratic_fit_by_range": {
+  "D <= 6": {
+   "n": 49,
+   "max_miss": 6.92704116289633e-10,
+   "max_miss_at": 3.72,
+   "max_over_sigma": 1.2268782481178757,
+   "max_over_sigma_at": 3.0475,
+   "over_5_sigma": 0,
+   "over_5_sigma_range": [
+    null,
+    null
+   ],
+   "over_5_sigma_D": [
+    null,
+    null
+   ],
+   "over_5_sigma_miss_range": [
+    null,
+    null
+   ],
+   "over_5_sigma_err_range": [
+    null,
+    null
+   ],
+   "err_range": [
+    1e-15,
+    5.2e-09
+   ],
+   "sum_over_sigma_sq": 7.711014354301811
+  },
+  "D > 6": {
+   "n": 1186,
+   "max_miss": 5.995204332975845e-15,
+   "max_miss_at": 35.593229,
+   "max_over_sigma": 2.997602166487922,
+   "max_over_sigma_at": 35.593229,
+   "over_5_sigma": 0,
+   "over_5_sigma_range": [
+    null,
+    null
+   ],
+   "over_5_sigma_D": [
+    null,
+    null
+   ],
+   "over_5_sigma_miss_range": [
+    null,
+    null
+   ],
+   "over_5_sigma_err_range": [
+    null,
+    null
+   ],
+   "err_range": [
+    1e-15,
+    2e-15
+   ],
+   "sum_over_sigma_sq": 213.1403558294021
+  }
+ },
+ "quadratic_max_miss_f64_by_range": {
+  "3.04-4": 6.92704116289633e-10,
+  "4-8.25": 7.787104294720848e-11,
+  "8.25-30.2": 1.3322676295501878e-15,
+  "30.2-67.77": 5.995204332975845e-15,
+  "67.77-130": 6.814548925149211e-13,
+  "130-245.64": 2.4206192605902288e-11
+ },
+ "produced_by": "solver/quadform/cut_compare.py"
+}
