@@ -307,7 +307,7 @@ def coefficients(s, zh, zl, N, held=None, refine_it=1, z1=None, engine="auto", m
     can, the same jets, LU solves and refinement, bit for bit (hp/series_check.py), with one refine entry per order:
     the last residual's max over the right-hand side's (NaN without refinement), as anm::Branch keeps it; "py" the loop
     here; "rust" Solver.branch_series or an error. A given z1 goes to multisolver's anm::series_given, its refine entry
-    the max |J z_1 + F_1| over max |F_1|. mutate: Solver.branch_series' jet control (rust only)."""
+    the max |J z_1 + F_1| over max |F_1| (NaN without refinement, as every order's). mutate: Solver.branch_series' jet control (rust only)."""
     if _series_ok(s, z1, engine):
         hf = None
         if held is not None:

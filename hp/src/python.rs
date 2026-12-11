@@ -2918,10 +2918,10 @@ impl Solver {
     /// k solves J z_k = -F_k, F_k the order-k coefficient of the residual's jet (residual_jet) with z_k left out, with
     /// the stored LU (newton's at z), refined `refine` times by the exact products J v (jvp, cut=False), as
     /// anm_run.coefficients forms it. held = (rows, fields): fields[k - 1] (hi, lo) is added to the order-k right-hand
-    /// side on those rows. z1 = (hi, lo): z_1 given in place of its solve (anm::series_given), its entry the max
-    /// |J z_1 + F_1| over max |F_1| whatever refine is. mutate: Ctx::mutate for the jet (a control). Returns ([(hi, lo)
-    /// of z_1..z_n], the last refinement's max |residual| over max |right-hand side| for each order, NaN without
-    /// refinement).
+    /// side on those rows. z1 = (hi, lo): z_1 given in place of its solve (anm::series_given), not refined, its entry
+    /// the max |J z_1 + F_1| over max |F_1| (NaN without refinement, as every order's). mutate: Ctx::mutate for the jet
+    /// (a control). Returns ([(hi, lo) of z_1..z_n], the last refinement's max |residual| over max |right-hand side|
+    /// for each order, NaN without refinement).
     #[pyo3(signature = (zh, zl, n, refine=1, held=None, mutate=0, z1=None))]
     #[allow(clippy::type_complexity, clippy::too_many_arguments)]
     fn branch_series<'py>(
