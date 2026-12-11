@@ -2668,3 +2668,22 @@ whether method B (a recurrence least squares in s = √(D − 3), written in Pro
 | **Hunter, Baker**, Phys. Rev. B 19, 3808 (1979), "Methods of series analysis. III. Integral approximant methods" | record, 2026-12-08 | no | integral approximants (from the title) | whether a ratio method for complex singularities is in it, or in Parts I and II: *(unverified)* |
 | **Mercer, Roberts**, SIAM J. Appl. Math. 50, 1547–1565 (1990), doi:10.1137/0150091 | record, 2026-12-08 | no | not established | whether it holds a ratio method for complex singularities: *(unverified)* |
 | **Allen**, Technometrics 16, 125–127 (1974) | record, 2026-12-08 | no | not established | whether it defines e_i/(1 − H_ii): *(unverified)* |
+
+## Addendum (2026-12-11): implosion mode counts, the Brownian 1/D series, the cubic NLS profile
+
+Reads behind the checks of notes/HARMONY.md's implosion, Brownian and NLS sections. "Read" says how: pages seen
+directly, or the arXiv HTML read through a fetch tool that extracts passages and numbers (marked "fetched").
+
+| Work | How read | What it contains | What it does not |
+|---|---|---|---|
+| **Biasi**, CNSNS 103 (2021) 106014, arXiv:2104.05728v2 | fetched: Sec. 2 (ansatz, Z and τ), Sec. 3.1, 3.2.2, Table 1 | radial perturbations of smooth self-similar Euler implosions in d ≥ 2; (T − t) = T e^(−rτ); Table 1 at d = 3, ℓ = 2/(γ − 1) = 5: r₂ = 1.079404 (±3×10⁻⁶), Ω₁ = 0.78491 (±10⁻⁵); "the number of unstable SLMs of SSs associated with r_n(ℓ) is equal or greater than n−1 for d≥3" | non-radial perturbations; numbers for Ω_j beyond Ω₁ (Fig. 10(d) plots Ω₀–Ω₃ of r₄ without values) |
+| **Cicortas, Rodnianski, Sandine**, arXiv:2611.07762 (2026) | fetched: abstract, Sec. 1–2 (first 100k characters) | all known regular isentropic implosions are unstable to shock formation; Corollary 1.3: at least ⌊A⌋ − k unstable directions in C^(k,1), A the regularity threshold | counts of smooth eigenmodes; non-radial perturbations; values of A for γ = 7/5 |
+| **Sire, Chavanis**, PRE 66, 046133 (2002), cond-mat/0204303 | fetched (ar5iv): Sec. 3.4 | α_max = 2 + (1/2)D⁻¹ + (11/16)D⁻² + O(D⁻³) (Eq. 119); z = 4 + (41/2 − 6 ln 2)D⁻¹ (Eq. 118); method: iteration of the integral relation (Eq. 105), "can be systematically pursued" | any statement on whether the coefficients are rational; a third order |
+| **Donninger, Schörkhuber**, arXiv:2406.16597v3 | pages 1–4 seen directly | Theorem 1.1: Q ∈ L⁴ ∩ Ḣ¹ ∩ C^∞; Theorem 1.4: α = a* + a, a* = 772201763088846/841768781900003, a ∈ [−10⁻¹⁰, 10⁻¹⁰], 2 sup r\|g′\| + sup \|g\| ≤ 1.2×10⁻⁶; p. 4: finite energy only if the e^(−iα\|ξ\|²/2) part vanishes | an enclosure of α narrower than 2×10⁻¹⁰; uniqueness of the profile |
+
+### Gap statement
+
+- **Not searched:** numerical counts of non-radial implosion modes after 2611.07762, beyond the BCG review's
+  references (2208.09445 and the Merle–Raphaël–Rodnianski–Szeftel papers are not reread here).
+- **Not read:** the full texts behind the fetched passages; the later sections of 2611.07762 (past 100k characters).
+- So no sentence in the README, the papers or the notes says the non-radial counts or the dyadic coefficients are new.
