@@ -842,7 +842,7 @@ mutations of the equations each fail. `fluid_css_solve.py` finds a solution that
 through the sonic point, from series at both ends (128-bit arb), and `fluid_css_modes.py` finds its linear modes by
 Chebyshev collocation. `fluid_css_det.py` counts the modes a second way, by a determinant, and
 `fluid_css_comoving.py` derives the mode equations again in another gauge. Raw output is in the raw-data folders
-`AC78-sprite2/`, `AC78b-sprite2/` and `AC78c-sprite2/`; numerical evidence.
+`AC78-sprite2/`, `AC78b-sprite2/`, `AC78c-sprite2/` and `AC78d-sprite2/`; numerical evidence.
 
 - **Evans–Coleman first.** At k = 1/3 the code gives the Evans–Coleman critical solution (Evans and Coleman, PRL 72,
   1782, 1994) and one growing mode, κ = 2.81055254883 (collocation N = 60 and 100 agree to 5×10⁻¹⁴). Koike, Hara and
@@ -890,12 +890,12 @@ Chebyshev collocation. `fluid_css_det.py` counts the modes a second way, by a de
   derivation moves a growing mode by 2×10⁻³ to 46% (`fluid_css_comoving_controls.sh`, 39 runs, each with its expected
   exit).
 - **Hunter B folds at k = 0.10718.** Followed up from k = 0.1 by `fluid_css_ec_cont.py`, the B branch turns back at
-  k_max = 0.107176 (z_s/√k = 1.12013, R₀ = 585), turns again at k_min = 0.056038 and rises again. It was followed to
-  k = 0.0783, where the continuation stalled (`solver/matter/data/fluid_css_b_branch.csv`). Its sonic point stays a
-  node. The two slopes meet at k* ≈ 0.1061 on the way back (estimates 0.10609 to 0.10615), and there, as for
-  Evans–Coleman, the first sonic-resonance pole of W reaches κ = 0. So this branch has no solution above k = 0.1072,
-  which accounts for the failed search at k = 0.12 and 0.15. At k = 0.104 two B solutions coexist, with R₀ = 753 and
-  534. The folds and k* are estimates from the records, not brackets.
+  k_max = 0.107176 (z_s/√k = 1.12013, R₀ = 585), turns again at k_min = 0.056038 and rises again
+  (`solver/matter/data/fluid_css_b_branch.csv`). Its sonic point stays a node. The two slopes meet at k* ≈ 0.1061 on the
+  way back (estimates 0.10609 to 0.10615), and there, as for Evans–Coleman, the first sonic-resonance pole of W reaches
+  κ = 0. So this branch has no solution above k = 0.1072, which accounts for the failed search at k = 0.12 and 0.15. At
+  k = 0.104 two B solutions coexist, with R₀ = 753 and 534. The folds and k* are estimates from the records, not
+  brackets.
 - **A mode crosses zero at each fold.** B's decaying mode, −0.1133 at k = 0.1, rises to −0.0184 at k = 0.1070 and is
   +0.0186 at the same k on the way back. Its κ² is linear in k, with its zero at k = 0.10718, the fold. A second real
   mode crosses zero at the second fold. The growing modes, the time translation included, number 3 up to the first
@@ -903,11 +903,35 @@ Chebyshev collocation. `fluid_css_det.py` counts the modes a second way, by a de
   (`solver/matter/data/fluid_css_b_modes.csv`, `fluid_css_b_modes_csv.py`; one box −0.3 < Re κ < 14, |Im κ| < 7, two
   resolutions). At a fold in k the branch's tangent solves the linear problem at κ = 0, so a real mode through zero is
   expected there: the counts and the continuation agree.
+- **The third leg ends on the original B branch, at the 2:1 resonance of the sonic slopes.** From k* on the way back,
+  the branch leaves the sonic point along the slope λ₁, while the original B branch leaves along λ₀. Along the third
+  leg the ratio λ₀/λ₁ rises to 2.
+  - The first continuation stalled at k = 0.0783 because of the integrator's fixed minimum step (2×10⁻⁴), not because
+    of the branch. The radius of the sonic series is about 19|ε|, with ε = 2λ₁ − λ₀, and it fell below that step. With
+    a smaller minimum step the leg goes on to k = 0.0847297 (`fluid_css_b_stall.py`).
+  - At ratio 2 a solution analytic along λ₁ would need a d² ln|d| term, d the distance from the sonic point. Its
+    coefficient N does not vanish: it is positive along the whole leg and 0.028 at its end (derived, and checked by
+    substitution into the equations, `fluid_css_b_resonance.py`). So the leg cannot pass ratio 2 as an analytic family.
+  - The ratio touches 2 without crossing it: ε = −c(k₀ − k)². The leg runs into the original B branch there. Its
+    z_s/√k and ln R₀ differ from that branch's by amounts linear in k₀ − k, and its state away from the sonic point
+    tends to the original branch's. The two meet at k₀ = 0.0847683, z_s/√k = 1.115283, R₀ = 1695. Four estimates agree
+    within 5×10⁻⁸: the touch along the leg, the zero of ε on the original branch, and the zeros of the two differences.
+    These are estimates from the records, not brackets; the last record is 3.9×10⁻⁵ short of k₀.
+  - So the branch from the original B through both folds closes into a loop at k₀, on the λ₁ slope from k* to k₀
+    (`solver/matter/data/fluid_css_b_resonance_track.csv`, `fluid_css_b_leg3_tables.py`).
+  - Along the leg the count of growing modes stays 5 at k = 0.060 to 0.078, in a box −0.3 < Re κ < 20. The largest
+    mode passes κ = 14 near k = 0.063 (13.62 at k = 0.060, 14.64 at 0.078), so the earlier box misses it there. The
+    determinant's accuracy check against the other resolution fails from k = 0.064 on, for a reason not found, so
+    these counts are flagged. The two resolutions' zeros agree to 10⁻⁹, and the comoving collocation gives the same
+    modes to 8 digits (`solver/matter/data/fluid_css_b_leg3_counts.csv`).
+  - The smallest growing mode falls toward 0 at the junction: κ = 0.0428 at k = 0.064, 0.0269 at 0.078 and 0.0040 at
+    0.084 (real zeros of W; the winding count fails at 0.083 and 0.084).
 - **Limits.** The counts are numerical evidence: float64 determinants, sampled by the rules of notes/MODE_COUNT.md and
   checked by two resolutions. The determinant, the collocation and the comoving derivation share only the background.
-  Where the B branch goes past k = 0.0783 is open, and its 128-bit records with R₀ above 1000 are good to about 10⁻⁸ in
-  z_s/√k. The solutions were looked for only in windows of z_s/√k, and the series in k is assumed to have no k ln k
-  term below about 0.02.
+  Open on the B branch: whether solutions on the λ₁ slope exist past k₀, why the determinant's accuracy check fails on
+  the third leg, and whether the small mode is the zero mode of the junction. Its 128-bit records with R₀ above 1000 are
+  good to about 10⁻⁸ in z_s/√k. The solutions were looked for only in windows of z_s/√k, and the series in k is assumed
+  to have no k ln k term below about 0.02.
 
 ## Embedded solitons: the vanishing parameters ε_n
 

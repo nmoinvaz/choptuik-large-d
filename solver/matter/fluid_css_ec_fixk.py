@@ -40,7 +40,7 @@ for kstr in sys.argv[2:]:
     zs = (un[1] * sk).mid()
     R0 = un[2].exp()
     d = dict(k=kstr if '.' in kstr else str(kstr), zs=zs.str(30, radius=False), ys_z=un[1].str(25, radius=False), R0=R0.str(25, radius=False),
-             lnR0=un[2].str(25, radius=False), which=(1 if ((os.environ.get('ECSWITCH') and float(kstr) > float(os.environ['ECSWITCH'])) or (os.environ.get('ECSWITCHY') and float(un[1].mid()) > float(os.environ['ECSWITCHY']))) else 0), za=0.05, cn=26, F=f0, lam=info['lam'])
+             lnR0=un[2].str(25, radius=False), which=(int(os.environ['ECROOT']) if os.environ.get('ECROOT') else 1 if ((os.environ.get('ECSWITCH') and float(kstr) > float(os.environ['ECSWITCH'])) or (os.environ.get('ECSWITCHY') and float(un[1].mid()) > float(os.environ['ECSWITCHY']))) else 0), za=float(os.environ.get('ECZA', '0.05')), cn=26, F=f0, lam=info['lam'])
     # k as a string with full digits for fm.build
     d['k'] = arb(kstr).str(20, radius=False)
     json.dump(d, open(os.path.join(outdir, 'ec_k%s.json' % kstr), 'w'), indent=1)

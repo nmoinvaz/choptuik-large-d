@@ -14,6 +14,7 @@ ctx.prec = int(os.environ.get('ECPREC', ctx.prec))      # bits of the arb arithm
 fc.TOL[0] = 24.0
 NS, NSTEP = 28, 28
 ZA = float(os.environ.get('ECZA', '0.03'))     # centre-side start z_a
+HMIN = float(os.environ.get('ECHMIN', '2e-4'))  # smallest Taylor step (in l) before the sonic side or the centre side reports a fold
 
 
 def make_p(k):
@@ -30,9 +31,11 @@ def sonic_side(k, y, zmfrac, p=None):
     swy = os.environ.get('ECSWITCHY')      # a branch whose k is not monotone: the other slope root past a value of y
     if swy and float(y) > float(swy):
         which = 1
+    if os.environ.get('ECROOT'):      # a branch that returns below the y of the slope crossing: the root is fixed by hand
+        which = int(os.environ['ECROOT'])
     cs, us, lam = fc.sonic_series(zs.mid(), NS, p, which)
     zm = float(zs.mid()) * zmfrac
-    u, dl, steps, status = fc.integrate_to_z(cs, us, zm, p, n=NSTEP)
+    u, dl, steps, status = fc.integrate_to_z(cs, us, zm, p, n=NSTEP, hmin=HMIN)
     if status != 'reach':
         raise ValueError('sonic side: ' + status)
     return u, dl, lam, us
@@ -71,7 +74,7 @@ def centre_side(k, R0, zmfrac, zs, p=None):
         cur = fc.step_series(u, NSTEP, p)
         rad = fc.radius_est(cur, NSTEP)
         h = rad * 10 ** (-fc.TOL[0] / NSTEP) * 0.8
-        if h < 2e-4:
+        if h < HMIN:
             raise ValueError('centre side: fold')
 
 
@@ -103,11 +106,60 @@ def jac(u, zmfrac, f0, hs=None):
     return J
 
 
+_POOL = [None]
+
+
+def _enc(x):
+    m, e = x.mid().man_exp()
+    return int(m), int(e)
+
+
+def _dec(t):
+    return arb(t[0]) * arb(2) ** t[1]
+
+
+def _work(args):
+    u, zmfrac = args
+    try:
+        f, info = Fvec([_dec(t) for t in u], zmfrac)
+        return f, info
+    except Exception as e:
+        return 'error', str(e)
+
+
+def fvec_jac(u, zmfrac):
+    """F at u and the finite-difference Jacobian.  With ECPAR = n > 0 (3 for four busy processes) the perturbed points run in n
+    forked worker processes and u in the calling process (the same numbers as the sequential path: each evaluation is the same function of its argument)."""
+    npar = int(os.environ.get('ECPAR', '0'))
+    if npar <= 0:
+        f0, info = Fvec(u, zmfrac)
+        return f0, info, None       # the caller forms J with jac() when it needs it
+    import multiprocessing as mp_
+    if _POOL[0] is None:
+        _POOL[0] = mp_.get_context('fork').Pool(npar)
+    hh_ = float(os.environ.get("ECH", "1e-7"))
+    pts = [list(u)]
+    for j in range(3):
+        up = list(u)
+        up[j] = up[j] + arb(repr(hh_))
+        pts.append(up)
+    # ECPAR workers take the perturbed points, the calling process evaluates F at u itself (ECPAR + 1 busy processes in all)
+    job = _POOL[0].map_async(_work, [([_enc(t) for t in p_], zmfrac) for p_ in pts[1:]], chunksize=1)
+    base = _work(([_enc(t) for t in pts[0]], zmfrac))
+    res = [base] + job.get()
+    for r in res:
+        if r[0] == 'error':
+            raise ValueError(r[1])
+    f0, info = res[0]
+    J = [[(res[j + 1][0][i] - f0[i]) / hh_ for j in range(3)] for i in range(2)]
+    return f0, info, J
+
+
 def solve_newton(u, zmfrac, ucon=None, log=print, tol=1e-16, maxit=24):
     """Newton on F = 0 plus optionally the arclength constraint t.(u - up) = 0."""
     u = list(u)
     for it in range(maxit):
-        f0, info = Fvec(u, zmfrac)
+        f0, info, J = fvec_jac(u, zmfrac)
         nf = max(abs(t) for t in f0)
         if ucon is None:
             R = list(f0)
@@ -117,7 +169,8 @@ def solve_newton(u, zmfrac, ucon=None, log=print, tol=1e-16, maxit=24):
         log('   newton it %d |F| = %.3e  k=%s y=%.12f R0=%.8f' % (it, nf, u[0].str(12, radius=False), float(u[1].mid()), math.exp(float(u[2].mid()))))
         if nf < tol and (ucon is None or abs(R[2]) < 1e-12):
             return u, f0, info, True
-        J = jac(u, zmfrac, f0)
+        if J is None:
+            J = jac(u, zmfrac, f0)
         if ucon is not None:
             J.append(list(ucon[0]))
             M = J
@@ -159,8 +212,9 @@ if __name__ == '__main__':
     tprev = None
     s = ds
     while True:
-        f0, info = Fvec(uk, zmfrac)
-        J = jac(uk, zmfrac, f0)
+        f0, info, J = fvec_jac(uk, zmfrac)
+        if J is None:
+            J = jac(uk, zmfrac, f0)
         t = tangent(J, tprev)
         if tprev is None and (t[0] < 0) == (os.environ.get('ECDIR', '1') == '1'):
             t = -t

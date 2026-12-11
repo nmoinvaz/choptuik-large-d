@@ -309,11 +309,16 @@ def tol_digits():
     return TOL[0]
 
 
-def integrate_to_z(coeffs_s, us, za, p, n=28, maxsteps=400, tol=None, hmin=2e-4, zmax=20.0):
+HMIN = [float(__import__('os').environ.get('FCS_HMIN', '2e-4'))]      # smallest Taylor step (in l) before 'fold'; the sonic series radius shrinks with the slope ratio near 2
+
+
+def integrate_to_z(coeffs_s, us, za, p, n=28, maxsteps=400, tol=None, hmin=None, zmax=20.0):
     """From the sonic point (series coefficients in l - l_s) inward until z = za.  Returns (u, dl, steps) with u the
     state (w, V, z, q) at z = za and dl = l - l_s there (negative), or raises ValueError."""
     if tol is None:
         tol = tol_digits()
+    if hmin is None:
+        hmin = HMIN[0]
     ns = len(coeffs_s[0])
     rad = radius_est(coeffs_s, ns)
     h = rad * 10 ** (-tol / ns) * 0.8
