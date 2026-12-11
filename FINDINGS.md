@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 252 result · 58 negative · 82 correction · 7 retraction · 32 superseded
+58 discovery · 253 result · 58 negative · 82 correction · 7 retraction · 32 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f573"></a>F573 | 2026-12-11 | Low D toward D = 3, 62 stored states to D 3.01075: beta/sqrt(D-3) = 0.1678 - 0.0247 sqrt(D-3) (rms 4e-4, no change at D*). \|F1\| grows more slowly than any power: local exponent 0.94 at D 3.6, 0.24 at D 3.011, still falling; logarithmic or bounded, not decided. The (D-3)^-1.09 law does not hold there. | numerical evidence | low D | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f572"></a>F572 | 2026-12-11 | Implosion, gamma = 7/5: implosion_r_enclose.py (python-flint balls) certifies, given the model as coded (A4-A6), a connection from the sonic point's slow branch to the saddle at infinity for some r in an interval of width 5.5e-59 at 1.0794043933145569198. It is r(3) only under A1 and A3. Reviewed independently; the fixes make enclose check its own bounds. | certified | other matter models |  |
 | <a id="f571"></a>F571 | 2026-12-11 | Wave maps, explicit f0 at large d: with r^2 = (d-2)y the mode equation is exactly linear in 1/(d-2); limits 1 (gauge), -0.5935916, -2.3335545, -4.1008122, -5 (exact; lambda = -5 - 16/(5d) + ...). The 1/d series match Frobenius roots at d = 4-100 to 1e-15..1e-73; radius 1/2 (d = 2) for the first two stable modes, closer singularities for the next two. | numerical evidence | other matter models |  |
 | <a id="f570"></a>F570 | 2026-12-11 | Relativistic Hunter B (p = k rho): the third leg's stall at k = 0.0783 was the integrator's minimum step. Past it the sonic slope ratio touches 2 at k0 = 0.0847683 (four estimates within 5e-8), where the leg joins the original B branch; the d^2 ln\|d\| coefficient stays nonzero. 5 growing modes on the leg (box to Re 20; accuracy check flagged from k = 0.064). | numerical evidence | other matter models |  |
