@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-57 discovery · 230 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+57 discovery · 231 result · 56 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -70,6 +70,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f546"></a>F546 | 2026-12-11 | A sonic-point scan of isothermal (gamma = 1) Euler-Poisson collapse finds, besides Larson-Penston and the homogeneous solution, five regular solutions analytic through the sonic point, Hunter A (y_s 0.73907) and four more whose y_s - 1 alternates and shrinks by about 0.3 per member toward 1; three sit on saddles, two on nodes. At gamma = 1.25 one other regular solution appears (y_s 8.836). | numerical evidence | other matter models |  |
 | <a id="f545"></a>F545 | 2026-12-11 | Keller-Segel self-similar profiles have 1, 2 and 3 eigenvalues with Re lambda > 0 at D = 3 (explicit, profile 2, profile 3), the time-shift mode lambda = 1 included, by the winding of a determinant entire in lambda; all are real. Profile 2 keeps 2 from D 3 to 9.75, while its next eigenvalue rises from -0.483 (D 3.5) to -0.047 (D 9.75). | numerical evidence | other matter models |  |
 | <a id="f543"></a>F543 | 2026-12-11 | Keller-Segel self-similar profiles (alpha = 2) continued from D = 3 at 110 and 150 bits: z is not monotone in D. Profile 2 falls from 1814.36 to 173.82 near D 6.0, then rises to 11095.33 at D 9.75; profile 3 falls from 167280.68 to 4038.12 near D 5.9. No fold in D on these ranges. The explicit profile 4/(D-2+x^2) has z = 2D/(D-2). | numerical evidence | other matter models |  |
 | <a id="f542"></a>F542 | 2026-12-11 | Twelve more #1220 full solves from stored chain states (D 173.5, 190.5-197.5, 201, 204, 209) pass every graded rule with error sums 2e-20 to 6e-20 and replace their chain_fit rows; across all 39 such replacements from D 173 to 209 the direct values sit 3e-13 to 2.3e-12 below the chain fit, at most 0.075 of its err. Six chain_fit rows remain (D 166-176, rule B3). | numerical evidence | low D | [#1220](https://github.com/nmoinvaz/choptuik-large-d/issues/1220) |
