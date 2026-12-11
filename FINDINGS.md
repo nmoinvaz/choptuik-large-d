@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 220 result · 56 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 221 result · 56 negative · 80 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f530"></a>F530 | 2026-12-11 | The threshold wave map's unstable eigenvalue lambda_1(d) falls monotonically from 6.3336 at d = 3 through exactly 3 at d = 5 toward 2 at d = 7, where the f_1 branch meets the cone series' pole (d-3)/2 and f_1'(0) grows without bound, so the branch ends there. One unstable mode at every d counted. 60 and 80 digits agree to 55 digits at 24 d up to 6.99. | numerical evidence | other matter models |  |
 | <a id="f529"></a>F529 | 2026-12-11 | The tilted chart's near-singular direction below D 3.031 follows D, not the chart: the smallest singular value at M 384 falls monotonically through the change of chart, 5.1e-7 (D 3.04315), 1.3e-8 (3.0320, fixed tilt), 2.2e-9 (3.0280, designed), 8.3e-13 (3.0220, designed). The 3.0320 state is not at its floor (\|F\| 2.7e-7). | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f528"></a>F528 | 2026-12-11 | arXiv:2611.07007 prints (q, delta) = (0.0551, 0.0985) from D <= 200. Its procedure on the full solves at D 250-50000 gives q = 0.0550695, which rounds to its q, and delta = 0.098679, which rounds to 0.0987: 1.8e-4 above the printed delta, 3.6 times its rounding half-width. | numerical evidence | formula |  |
 | <a id="f527"></a>F527 | 2026-12-11 | The echo of the critical solution is not time-symmetric at D = infinity: the paper's fit on the full solves at D 250-50000 gives delta = 0.098679 (arg r_1 = 0.098804), with a spread of 2.9e-4 over fit degrees 1-4. delta = 0 would mean each echo is its own time reverse. The D <= 60 data could not fix delta to 0.01. | numerical evidence | formula |  |
@@ -355,6 +356,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f531"></a>F531 | 2026-12-11 | The wave-map pilot's 60- against 80-digit agreement of 3e-51 at d = 3 does not reproduce: the same script at the same settings gives 1.9e-50 in lambda_1 and 5.4e-50 in f_1'(0), limited by the 170-term series at the matching point. The pilot's 47 printed decimals of lambda_1 stand, and the Mac reproduces its files exactly. | numerical evidence | other matter models |  |
 | <a id="f509"></a>F509 | 2026-12-10 | Below D 3.02 the stored tilted solves carry an error from the centre series at x0. A node at x0/2 moves Delta by -3.7e-10 at D 3.0155, -2.7e-10 at 3.016 and -1.6e-13 at 3.017 and -4.2e-15 at 3.018, about 0.02-0.03 of the residual the series left at x0 (2.1e-8 to 2.2e-13), and by -1.0e-19 at the control D 3.020. F506's Delta(3.0155) is 2.1454618694075453, not 2.145461869778504. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f508"></a>F508 | 2026-12-10 | With D 20000's and D 32000's corrected error sums the ladder band is predicted again: Delta moves by at most 0.021 of its E, and E by -1.6% to +3.5%. The 22-solve fit keeps Delta_inf's 25 digits, but its bar grows from 7.8e-25 to 1.9e-24, with F recalibrated on planted truths at D 20000's new error (3.21 in place of 2.84). The 20-solve headline is unchanged. | numerical evidence | largeD | [#1235](https://github.com/nmoinvaz/choptuik-large-d/issues/1235) |
 | <a id="f507"></a>F507 | 2026-12-10 | At D 32000 the pending step solved on the true residual gives dDelta +2.31e-25 against the recorded -3.68e-26, a sign flip as at D 20000. The stored record also predates its own k* stage (err_resid 1.36e-25, not 1.0e-26). Written again with both, the row's err is 2.5e-25, not 1.8e-25; the table takes it with D 20000's 1.8e-25 once the ladder band is predicted again. | numerical evidence | largeD | [#1235](https://github.com/nmoinvaz/choptuik-large-d/issues/1235) |
