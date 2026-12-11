@@ -922,7 +922,8 @@ def f64_dinf_exact():
 
 @check
 def series_input_kinds(drop=None, series_row=False):
-    """notes/LARGE_D_WALL.md "Track C" (#1178 E1): track C is fitted on delta_all.csv's dd, qd and chain_fit rows, and each of the three
+    """notes/LARGE_D_WALL.md "Track C" (#1178 E1): track C is fitted on delta_all.csv's dd and qd rows and the chain_fit rows (kept in
+    delta_replaced.csv), and each of the three
     kinds is in the input track_c.load_real returns. The qd rows fell out of it for two weeks when their err_kind changed, because the
     selection tested a string; dd_parts.in_series tests the row's kind. drop=<kind> removes that kind from the table first: --selftest
     reruns this check with the qd rows removed (MUTATIONS) and demands that it fail. series_row=True puts a row of kind series back into
@@ -933,10 +934,11 @@ def series_input_kinds(drop=None, series_row=False):
     import track_c
     rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_all.csv"))) if r["kind"] != drop]
     try:
-        n = Counter(v[2] for v in track_c.load_real(rows).values())
+        # the table track C reads: delta_all.csv and the replaced chain_fit rows of delta_replaced.csv
+        n = Counter(v[2] for v in track_c.load_real(rows + [r for r in track_c.replaced_chain_rows() if r["kind"] != drop]).values())
     except ValueError:                                   # dd_fits_mp.clean has nothing to clean without dd rows: no input at all
         n = Counter()
-    t = [("notes/LARGE_D_WALL.md", "delta_all.csv's dd, qd and chain_fit rows up to D 245.64")]
+    t = [("notes/LARGE_D_WALL.md", "delta_all.csv's dd and qd rows and the chain_fit rows up to D 245.64")]
     out = [(f"the series input has {k} rows", float(n[k] > 0), 1, 0.1, t) for k in ("dd", "qd", "chain_fit")]
     return out + series_table_rows(rows + [dict(rows[0], kind="series")] if series_row else rows)
 
@@ -1378,7 +1380,7 @@ def ladder_fit_band(shift=None):
     items += [("ladder_fit rows of D 260 to 390 in the table", sum(r["kind"] == "ladder_fit" and 260 <= float(r["D"]) <= 390 for r in tab), 11, 1,
                [(L, "11 of them kind `ladder_fit`"), ("README.md", "the 12 series rows")]),
               ("series rows kept in delta_replaced.csv", len(ser), 12, 1, [(L, "The 12 rows of kind series, D 260 to 390")]),
-              ("rows kept in delta_replaced.csv", len(rep), 352, 1, [(L, "352 rows in all")]),
+              ("rows kept in delta_replaced.csv", len(rep), 358, 1, [(L, "358 rows in all")]),
               ("held-bias rows kept in delta_replaced.csv", sum(r["kind"] == "direct" for r in rep), 3, 1,
                [(L, "and so do the held-bias direct rows at D 400, 2828.43 and 5656.85"), ("README.md", "D = 400, 2828.43 and 5656.85")]),
               ("smallest E at the series D", min(sE), 1.3e-23, 0.05e-23, [(L, "6.9×10⁻²⁰ at D 260 and 1.3×10⁻²³ at D 390")]),
@@ -4194,12 +4196,12 @@ def full_solves():
     t_1k = [(R, "| 1000 | 1.654240854146 | 0.499250 |"), (P, "1000 & 1.654240854146 & 0.499250")]
     t_50k = [(R, "Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵)"), (R, "and 2.2×10⁻²⁵ at\n  D = 5×10⁴,")]
     t_32k = [(R, "Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵)")]
-    t_n = [(R, "188 full solves, D = 74–5×10⁴"), (P, "reach from $D = 74$ to $5\\times10^4$"),
+    t_n = [(R, "194 full solves, D = 74–5×10⁴"), (P, "reach from $D = 74$ to $5\\times10^4$"),
            (M, "and by full solves to $D = 5\\times10^4$")]
     t_err = [(R, "4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves"), (P, "$4.7\\times10^{-26}$ to $2.1\\times10^{-25}$")]
     t_held = [(R, "Four held the high harmonics instead")]
-    t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 150 from D = 74 to 215")]
-    t_cf = [(R, "replace all but 6 of its rows, at D = 166 to 176,")]
+    t_low = [(R, "9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 156 from D = 74 to 215")]
+    t_cf = [(R, "replace all of its rows; at D = 166, 167, 170–172 and 176 the full")]
     low = [float(r["err"]) for r in full if float(r["D"]) < 216]
     cf = [float(r["D"]) for r in rows.values() if r["kind"] == "chain_fit"]
     return [("Delta_inf of the 20-point fit, past 1.6438937451", tail(j20["Delta_inf"], BASE), tail(DI, BASE), 1e-24,
@@ -4231,18 +4233,17 @@ def full_solves():
             ("Delta(3.2e4), past 1.6442179450", tail(rows[32000.0]["Delta"], "1.6442179450"),
              tail("1.644217945056575517198659", "1.6442179450"), 1e-24, t_32k),
             ("its error sum", float(rows[32000.0]["err"]), 2.5e-25, 0.1e-25, t_32k),
-            ("full solves with an error sum", len(full), 188, 1, t_n),
+            ("full solves with an error sum", len(full), 194, 1, t_n),
             ("their lowest D", min(float(r["D"]) for r in full), 74.0, 0.01, t_n),
             ("their highest D", max(float(r["D"]) for r in full), 50000, 1, t_n),
             ("error sum of the fit's 20, smallest", min(e20), 4.7e-26, 0.1e-26, t_err),
             ("error sum of the fit's 20, largest", max(e20), 2.1e-25, 0.1e-25, t_err),
             ("full solves with held harmonics", len(held), 4, 1, t_held),
-            ("full solves below D 216", len(low), 150, 1, t_low),
+            ("full solves below D 216", len(low), 156, 1, t_low),
             ("their smallest error sum", min(low), 9.9e-25, 0.1e-25, t_low),
             ("their largest error sum", max(low), 9.9e-20, 0.1e-20, t_low),
-            ("chain_fit rows left", len(cf), 6, 1, t_cf),
-            ("their lowest D", min(cf), 166.0, 0.01, t_cf),
-            ("their highest D", max(cf), 176.0, 0.01, t_cf)]
+            ("chain_fit rows left", len(cf), 0, 1, t_cf),
+            ("full solves at M 64 below D 216", sum(1 for r in full if float(r["D"]) < 216 and r["M"] == "64"), 6, 1, t_cf)]
 
 
 @check
@@ -4723,16 +4724,14 @@ def table_composition(rows):
     out += err("qd kf21 vs cut", ek("qd", "kf21 vs cut"), 31, 2.8e-19, 3.1e-19, 0.1e-19, 0.1e-19, [(Q, "kf21 vs cut 2.8e-19 to 3.1e-19 (31)")])
     out += span("pinned", "pinned", 835, 67.7676, 73.2657, 1e-4, 1e-4, [(Q, "| 835 | 67.7676–73.2657 |")])
     out += err("pinned", kind("pinned"), 835, 9.3e-16, 1.2e-14, 0.1e-16, 0.1e-14, [(Q, "plus the freezing cut, 9.3e-16 to 1.2e-14 |")])[1:]
-    out += span("direct", "direct", 189, 74.0, 50000.0, 0.1, 0.1, [(Q, "| 189 | 74.0–50000.0 |")])
-    tl = [(Q, "ladder err_sum 4.4e-26 to 9.9e-20 (188), held bias 5.3e-10 (1)")]
-    out += err("direct ladder err_sum", [r for r in kind("direct") if r["err_kind"].startswith("ladder err_sum")], 188, 4.4e-26, 9.9e-20,
+    out += span("direct", "direct", 195, 74.0, 50000.0, 0.1, 0.1, [(Q, "| 195 | 74.0–50000.0 |")])
+    tl = [(Q, "ladder err_sum 4.4e-26 to 9.9e-20 (194), held bias 5.3e-10 (1)")]
+    out += err("direct ladder err_sum", [r for r in kind("direct") if r["err_kind"].startswith("ladder err_sum")], 194, 4.4e-26, 9.9e-20,
                0.1e-26, 0.1e-20, tl)
     out += err("direct held bias", [r for r in kind("direct") if r["err_kind"].startswith("held bias")], 1, 5.3e-10, None, 0.1e-10, None, tl)
     out += span("ladder_fit", "ladder_fit", 196, 217.13, 5656.85, 0.01, 0.01, [(Q, "| 196 | 217.13–5656.85 |")])
     out += err("ladder_fit", kind("ladder_fit"), 196, 7.0e-26, 3.6e-18, 0.1e-26, 0.1e-18, [(Q, "ladder fit 7.0e-26 to 3.6e-18")])[1:]
-    out += span("chain_fit", "chain_fit", 6, 166.0, 176.0, 0.1, 0.1, [(Q, "| 6 | 166.0–176.0 |")])
-    out += err("chain_fit fits d6", kind("chain_fit"), 6, 1.6e-11, 1.9e-11, 0.1e-11, 0.1e-11, [(Q, "fits d6 1.6e-11 to 1.9e-11 (0 interpolated)")])[1:]
-    out.append(("chain_fit rows interpolated in D", len(ek("chain_fit", "fits d6 interp")), 0, 1, [(Q, "fits d6 1.6e-11 to 1.9e-11 (0 interpolated)")]))
+    out.append(("chain_fit rows", len(kind("chain_fit")), 0, 1, [(Q, "No chain_fit row is left")]))
     return out + bias_error_bars(rows) + table_counts_in_notes(rows)
 
 
@@ -4768,7 +4767,7 @@ def bias_error_bars(rows):
     n_all = sum(r["kind"] == "chain_fit" for r in rows)
     tf = [(B, "| chain_fit, 74–245.64 |")]
     te = [(B, "| chain_fit, 258.996–259.715 |")]
-    tn = [(B, "6 in\n`hp/data/delta_all.csv` and 337 in `hp/data/delta_replaced.csv`")]
+    tn = [(B, "0 in\n`hp/data/delta_all.csv` and 343 in `hp/data/delta_replaced.csv`")]
     return [("dM rows' highest D", max(dm), 8.2, 0.1, [(B, "double-double full system, D ≤ 8.2 |")]),
             ("starts: lowest D of delta_qd.csv", min(qd), 67.74, 0.01, [(B, "quad-double full system, 67.74–73 |"), ("README.md", "or quad-double (67.74–73);")]),
             ("starts: highest D of delta_qd.csv", max(qd), 73, 0.01, [(B, "quad-double full system, 67.74–73 |")]),
@@ -4776,7 +4775,7 @@ def bias_error_bars(rows):
             ("pins: highest D of the pinned rows", max(pin), 73.27, 0.01, [(B, "pinned runs, 67.77–73.27 |")]),
             ("fits: lowest D of the chain_fit rows", min(fits), 74, 1, tf), ("fits: highest D of the chain_fit rows", max(fits), 245.64, 0.01, tf),
             ("fits extrapolated: lowest D", min(ext), 258.996, 0.001, te), ("fits extrapolated: highest D", max(ext), 259.715, 0.001, te),
-            ("chain_fit rows in delta_all.csv", n_all, 6, 1, tn), ("chain_fit rows in delta_replaced.csv", len(ch) - n_all, 337, 1, tn)]
+            ("chain_fit rows in delta_all.csv", n_all, 0, 1, tn), ("chain_fit rows in delta_replaced.csv", len(ch) - n_all, 343, 1, tn)]
 
 
 @check

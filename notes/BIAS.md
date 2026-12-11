@@ -41,8 +41,8 @@ bias, the step's |dΔ|. They lie below the series' spread (gray), so only the st
 | fits extrapolated | the fits term extrapolated log-linearly in D from the last six rows that have one, an estimate | chain_fit, 258.996–259.715 |
 | step | the junk-frozen full-system step's dΔ, a linear estimate of the bias | chain_fit, every 5 in D (not in err) |
 
-None is a bound. The largest available is the row's err (`hp/export_delta_all.py`). The chain_fit rows are 6 in
-`hp/data/delta_all.csv` and 337 in `hp/data/delta_replaced.csv`, where full solves and the ladder fit replaced them.
+None is a bound. The largest available is the row's err (`hp/export_delta_all.py`). The chain_fit rows are 0 in
+`hp/data/delta_all.csv` and 343 in `hp/data/delta_replaced.csv`, where full solves and the ladder fit replaced them.
 
 ## Progression
 

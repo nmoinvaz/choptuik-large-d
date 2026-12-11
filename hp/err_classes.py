@@ -365,7 +365,8 @@ def mutate(name, rows, registry, comp=None):
     elif name == "row":
         for r in rows:
             r["err_class"] = next(e["class"] for e in match(registry, r["err_kind"]))
-        next(r for r in rows if r["err_kind"] == "fits d6")["err_class"] = "bound"
+        # the first row whose registered class is not a bound, relabelled as one
+        next(r for r in rows if r["err_class"] != "bound")["err_class"] = "bound"
     elif name == "companion":
         # the companion without its first row: a table row with no terms
         comp = comp[1:]

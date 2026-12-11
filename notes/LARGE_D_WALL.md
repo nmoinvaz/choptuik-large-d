@@ -611,7 +611,8 @@ amendments made on planted functions before any fit to the real data.
 
 **The fit.**
 - Δ = Σ_{j≤K} a_j ε^j, with ε ∈ {1/(D−2), 1/(D−1), 1/D} and K = 12–20. It is weighted least squares in arb at 256
-  bits on delta_all.csv's dd, qd and chain_fit rows up to D 245.64, accepted at χ²/dof ≤ 4.
+  bits on delta_all.csv's dd and qd rows and the chain_fit rows up to D 245.64, accepted at χ²/dof ≤ 4. The
+  chain_fit rows are kept in delta_replaced.csv, since full solves and the ladder fit replace them in delta_all.csv.
 - The fit starts at D₀, the smallest D_min with at least 5 accepted fits, and also uses the next D_min.
 - The error is E = max(h, s): h is half the range of those fits, and s the central fit's propagated data error.
 - On the real data D₀ = 10, with 19 fits used (χ²/dof 0.06–3.3). The central fit's residuals on D 150–245 are at most
