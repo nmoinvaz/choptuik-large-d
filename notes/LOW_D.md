@@ -861,4 +861,33 @@ k 21–63, highest M at each D; raw `I368-dh610/` at 0ae372f7, `beta_scan.csv`, 
 indicative), and q = 1.09 for |F₁| ∼ (D − 3)^(−q) between 3.7 and 3.046. Our states have |F₁| = 158.8 at D 3.05 and
 169.4 at D 3.04315. With them q is 0.81 between 3.7 and 3.1, and it falls from 0.59 to 0.43 between D 3.09 and D*.
 Section 6's "|F₁| grows like (D − 3)^(−1.09)" is therefore not what our own states show near D*. Their D = 3.046 row may
-be the slope at their smallest x and not at x = 0; that is not checked.
+be the slope at their smallest x and not at x = 0; that is not checked. Section 21 follows q down to D 3.011.
+
+## 21. |F₁| and β toward D = 3, from the tilted states (#1273)
+
+The tilted-chart states of #1152 reach D 3.01075, four times closer to D = 3 in D − 3 than D*. `solver/lowD_endgame.py`
+reads |F₁| and β (window k 21–63) from the highest-M stored state at each D: 62 states from D 3.01075 to 4, in
+`hp/data/f1_beta_lowD.csv`, whose last column names each state's file. The four forms and the reading rule were fixed
+before the fits. Planted data of each form at the same D points, through the same code, return that form, and
+`lowD_endgame.py fit --mutate=plant_P` makes the first control fail.
+
+![|F₁| and β/√(D − 3) against D − 3](../hp/data/f1_beta_lowD.svg)
+
+- **β closes like √(D − 3) down to D 3.011.** On D ≤ 3.1, β/√(D − 3) = 0.1678 − 0.0247 √(D − 3) (41 states, rms
+  4×10⁻⁴), with no change at D*. Section 20's regularity now holds to a value of D − 3 four times smaller. Numerical
+  evidence.
+- **|F₁| grows more slowly than any power.** The local exponent −d ln|F₁| / d ln(D − 3) falls from 0.94 at D 3.6 to
+  0.43 at D* and 0.24 at D 3.011, and it is still falling. The rule picks the logarithm from the four forms (power law,
+  finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 69.2 ln(1/(D − 3)) − 48.1 on D ≤ 3.1, with its
+  coefficient at 68.4–69.2 over the windows D ≤ 3.05, 3.1 and 3.2. The finite limit's best p sits at the scan's edge,
+  0.2.
+- **The logarithm's coefficient is not determined.** Its rms residual is 0.86 against values near 200, far above the
+  states' error. Terms in (D − 3) and (D − 3) ln(D − 3) move the coefficient to 65.4 and 49.4. So the states show
+  growth slower than any power, logarithmic or bounded, and do not decide between the two.
+- So section 6's (D − 3)^−1.09 does not hold near D = 3. That law, put through our D 3.7 value, gives 440 at D 3.046,
+  close to section 2's 437 for Ecker et al.'s field. Their row may come from the law and not the field; that is not
+  checked.
+- **Reading.** Toward D = 3 the harmonics' decay rate goes to zero while |F₁| grows at most like a logarithm. The
+  harmonic content spreads to ever higher k, and the nearest singularity in τ approaches the real axis. This suggests
+  that a D → 3 limit problem (DIRECTION_REVIEW.md §2.6 (c)) rescales τ near that singularity by √(D − 3) and keeps the
+  amplitude, rather than rescaling the amplitude.
