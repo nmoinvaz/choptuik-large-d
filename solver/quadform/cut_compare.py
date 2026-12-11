@@ -16,6 +16,8 @@ import sys
 import mpmath as mp
 from flint import arb, arb_mat
 
+if len(sys.argv) < 2 or sys.argv[1].startswith("--"):      # algfit reads its flags from argv[2:] as it is imported
+    sys.argv.insert(1, "cut_compare")
 import algfit as A
 import formula as F
 
@@ -86,5 +88,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.argv.insert(1, "cut_compare") if len(sys.argv) < 2 or sys.argv[1].startswith("--") else None
     main()
