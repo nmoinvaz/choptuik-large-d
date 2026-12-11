@@ -1597,7 +1597,7 @@ def quadform_leaves(a, b, tol=1e-9, path=""):
 @check
 def quadform_cut_compare(shift=None, mutate=None, dated=None):
     """notes/QUADRATIC_FORMULA.md (#1271): the 24-constant quadratic and the cut-plane series on the points to D 67.77, from
-    solver/quadform/data/cut_compare.json (the table of 11 December, with D 3.1 at M 512 and D 3.35, 3.4 and 3.425 at M 320) and solver/quadform/data/table_459180e6/cut_compare.json
+    solver/quadform/data/cut_compare.json (the table of 11 December, with D 3.1 at M 512, D 3.2 at M 384, and D 3.35, 3.4 and 3.425 at M 320) and solver/quadform/data/table_459180e6/cut_compare.json
     (the table of 18 November, commit 459180e6; both made by solver/quadform/cut_compare.py, the second with --table). Every number the note
     quotes from them is an item with the phrase that holds it. The numbers that need no refit are made again from hp/data/delta_all.csv
     through cut_compare.compute (the loader and the quadratic's float64 evaluation are shared with the script that wrote the file, so this
