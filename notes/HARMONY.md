@@ -98,6 +98,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles to D → 10 with mode counts: a day |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79) | the vanishing parameters ε_n to 30 digits: a day of code |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
+| cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
 
 Each pilot's controls are in its scripts and logs. They include planted solutions recovered (the explicit wave map,
 the singular isothermal sphere, the canonical Brownian profile, the resonances of BCG's review, Grimshaw's constant)
@@ -354,6 +355,52 @@ above), but there the left branch does not reach P_∞.
   implosion_table.py report --out $R/AC20-sprite4/table.jsonl --out $R/AC20-sprite4/table_extra.jsonl --out
   $R/AC20-sprite4/table_strong.jsonl --out $R/AC20-mac/strong_2_5.jsonl --out $R/AC20-sprite4/map.jsonl --csv
   data/implosion_rn.csv` rebuilds both tables and the CSV and prints `table entries 40, OK 40`.
+
+## Cubic NLW: unstable modes of the self-similar blowup at d = 5–12 and as d → ∞
+
+The cubic wave equation (∂ₜ² − Δ)u = u³ in d ≥ 5 space dimensions has an explicit self-similar blowup,
+u* = U(|x|/(T − t))/(T − t) with U(ρ) = 2√(2(d − 1)(d − 4))/(d − 4 + 3ρ²). Glogić and Schörkhuber prove its spectrum at
+d = 7 only (Adv. Math. 390 (2021) 107930, arXiv:1810.07681, Props. 4.1, 4.2 and 5.3). In Re λ ≥ 0 its eigenvalues are:
+
+- 0, the Lorentz boosts;
+- 1, the time and space translations;
+- λ* = 3, the one genuine instability.
+
+So the blowup is stable with co-dimension one modulo symmetries. For other d, Glogić, Maliborski and Schörkhuber
+computed λ*(d) to 5 digits and saw it approach 2 (Nonlinearity 33 (2020), arXiv:1905.13739); nothing is proved there.
+
+`solver/harmony/nlw/` counts the modes of each angular momentum ℓ by the winding of a connection function E(λ). E is the
+Wronskian of the Frobenius solutions at ρ = 0 and ρ = 1 of the radial (Heun) equation. It is divided by Γ(1 − s), with s
+= (d − 3)/2 − λ, so that it is entire and also vanishes at the resonant eigenvalues, where a plain Wronskian misses the
+ℓ = 1 modes. Its zeros in Re λ ≥ 0 are the eigenvalues. The results are numerical evidence: floating point at 40 to 110
+digits, not certified (raw `AC76-sprite3`, bfe2a93cb).
+
+- **d = 7 reproduces the proved sets.** The counts are ℓ = 0: {1, 3}, ℓ = 1: {0, 1}, and none for ℓ = 2 to 6. The four
+  proved eigenfunctions match to 4×10⁻⁴¹ (`nlw_checks.py check`; `--mutate=coef` and `--mutate=sign` make it fail).
+- **The same count at every other d tested.** At d = 5, 6 and 8 to 12 (ℓ ≤ 5), d = 20 (ℓ ≤ 2) and d = 50 (ℓ ≤ 1), the
+  counts in Re λ > 0.02 are ℓ = 0: 2, ℓ = 1: 1, and none above, at two contours and two resolutions. With the d space
+  translations that is d + 2 modes: one genuine instability besides the symmetry modes. The boxes reach |λ| ≈ 42.
+- **λ*(d) is real.** At d = 5 to 12 it is 4.3721349686, 3.3952423458, 3, 2.7819974065, 2.6429561127, 2.5462774203,
+  2.4750549950 and 2.4203579806. These match the published 5 digits at d = 5–9 (read through a summary of the paper,
+  *unverified* against its PDF) and an independent float64 Chebyshev collocation (`nlw_cheb.py`) to 1e-7 at d ≤ 9.
+- **The collocation spectrum misleads from d = 10 up.** It shows complex "unstable" eigenvalues whose number grows with
+  its resolution (4, 7 and 12 at d = 12 for 60, 90 and 130 points), while E has no zeros there. They are artifacts, so a
+  collocation spectrum is not a mode count for this problem.
+- **λ*(d) → 2.** From 14 values at d = 20 to 400, λ*(d) = 2 + 3.6771153076/d + 11.74131595/d² + …; the limit is 2 to
+  within 1.1×10⁻¹⁴ over fits with 10 to 12 terms (a spread over fit choices). The same fit recovers a planted limit to
+  5×10⁻¹¹ (`nlw_largeD.py planted`).
+
+Why the limit is 2 is inferred, not proved. In y = |x|²/d the radial Laplacian is 2∂_y + (4y/d)∂_y², so at d = ∞ the
+equation becomes u_tt − 2u_y = u³, whose profile is the limit of U. That equation is invariant under translation in y.
+Since y scales as (T − t)², the translation has weight 2, and ∂_y u* grows as e^{2τ}. Its profile, (1 + 3ρ²/d)⁻² ≈ 1 −
+6ρ²/d, is what the computed eigenfunction approaches (d·(f*/f*(0) − 1) = −5.99 at ρ = 1, d = 400). `nlw_dinf_check.py`
+checks the limit equation, its profile and the weight symbolically (`--mutate=weight` fails). The weight 2 belongs to no
+symmetry of the finite-d equation, whose symmetries have weights 0 and 1. It is not shown that the eigenvalue of the ρ ≤
+1 problem tends to the weight of the limit equation's symmetry, since the two live in different regions (ρ ≤ 1 against
+ρ² ~ d).
+
+From `solver/harmony/nlw`, `python3 -I nlw_checks.py check --fast`, `nlw_largeD.py planted` and `nlw_dinf_check.py` run
+in about 4 minutes and print `ALL CHECKS PASS`, `PLANTED FIT PASS` and `ALL D=INFINITY CHECKS PASS`.
 
 ## Corrections to our own work that this found
 
