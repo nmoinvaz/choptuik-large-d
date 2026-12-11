@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 216 result · 55 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 216 result · 56 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -290,6 +290,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f525"></a>F525 | 2026-12-11 | The tilted march's slow Newton calls at D 3.01125 do not come from the Jacobian: its 8 weakest singular values (7.6e-7 to 1.7e-6) and their directions (lowest four cosines 0.985 or more) are the same at the start and at the solution. The start is too far for one linear step: the residual falls to 0.263 of its start, while the linear model is exact to 9e-12. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f500"></a>F500 | 2026-12-09 | dss_c (complex-n Chebyshev, N points) is off the dd values by 3.8e-5 at D 4.0 and 1.2e-4 at 3.75 at N 64; 1e-4 at D 3.0 needs N 99-114 by a two-point extrapolation. Its real march at N 64 stops converging below D 3.66 (5 of 11 solves fail), cause not separated. It cannot reach the dd solver's low-D precision. | numerical evidence | lowD | [#1232](https://github.com/nmoinvaz/choptuik-large-d/issues/1232) |
 | <a id="f498"></a>F498 | 2026-12-09 | #1201's 'finite' verdict is not validated: with the pipeline's best power-law fit as planted truth, the rule reads power in 1 of 3 seeds (bar 3 of 3), as P and Q tie at window 0.2. No power truth reads finite (at most 3 of 15 cells, against 15 of 15 on the real rows), and the real rows' leave-one-out matches the finite controls. The noerr control cannot flip by construction. | numerical evidence | lowD | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
 | <a id="f494"></a>F494 | 2026-12-09 | Taylor discs along the real axis (#1233): radii give an isolated branch point's distance to a few percent at centers D 10 to 40. The real radii (1.26, 1.13, 1.08 times D - 3 at 20, 28, 40) are reproduced to every digit by the cut formula, so no singularity beyond its cut shows. The discs cannot locate an off-axis pair, and no series in sqrt(D - 3) represents the dip. | numerical evidence | formula | [#1233](https://github.com/nmoinvaz/choptuik-large-d/issues/1233) |
