@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 227 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+56 discovery · 228 result · 56 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f542"></a>F542 | 2026-12-11 | Twelve more #1220 full solves from stored chain states (D 173.5, 190.5-197.5, 201, 204, 209) pass every graded rule with error sums 2e-20 to 6e-20 and replace their chain_fit rows; across all 39 such replacements from D 173 to 209 the direct values sit 3e-13 to 2.3e-12 below the chain fit, at most 0.075 of its err. Six chain_fit rows remain (D 166-176, rule B3). | numerical evidence | low D | [#1220](https://github.com/nmoinvaz/choptuik-large-d/issues/1220) |
 | <a id="f541"></a>F541 | 2026-12-11 | The Larson-Penston solution continues in gamma to the Yahil family up to 4/3 - gamma = 3.2e-7 with no failure; two precisions agree to 53.6 digits at 73 points, and gamma = 1 reproduces the 55-digit pilot. The sonic point turns from a node to a saddle at gamma 1.13341; y_s and the central density approach 4/3 slowly (y_s 3.66 at 2.2e-6). | numerical evidence | other matter models |  |
 | <a id="f540"></a>F540 | 2026-12-11 | Cubic NLW's explicit self-similar blowup has one genuine unstable mode at every d tested (5-12, 20, 50), by winding counts of a Gamma-normalized connection function that reproduce the proved d = 7 spectrum; lambda*(d) = 2 + 3.6771153076/d + ... to d 400. A Chebyshev collocation spectrum shows spurious unstable modes from d = 10 up. | numerical evidence | other matter models |  |
 | <a id="f538"></a>F538 | 2026-12-11 | With the rows to D 3.01125, #1201's rule still reads 'finite' (15 of 15 cells) and is still not validated (power-law truth read power in 0 of 3 seeds). The F fit stored at D 3.020 predicted the 14 new points within its spread but low at all 14. F's Delta(3) rose 1.848, 1.887, 1.927 as the rows reached lower D; over families Delta(3) is 1.82-2.13: not measured. | numerical evidence | lowD | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
