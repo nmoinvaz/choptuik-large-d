@@ -95,7 +95,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | wave maps, d = 3 (Bizoń–Chmaj–Tabor 2000) | threshold profile f₁ and its unstable mode known to 6–7 digits, mode count not proved | λ₁ = 6.33362532561945580975120280364780688460159137952 and f₁′(0) = 21.75741418187837883369727765489414698471872536097 (60 vs 80 digits, 3e-51) | certify f₁ and "one unstable mode" in a box: 3–5 days |
 | Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: done, see "Larson–Penston to Yahil" below |
 | implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; radial mode counts of r⁽³⁾ and r⁽⁵⁾: done; a certified 10⁻²⁰ enclosure: days |
-| self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ to a₁₃ by Cauchy sums, a₃ to a₆ apparently dyadic rationals; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500: done; the series' radius: not established, see below; profiles toward D = 10: profile 2 to 9.993, where its branch ends at D = 10, and profile 3 to 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
+| self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ to a₁₃ by Cauchy sums; a₁ to a₁₄ rational by a perturbation hierarchy (a₁ to a₃ exact, the rest identified), dyadic up to a₆ only; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500: done; the series' radius: not established, see below; profiles toward D = 10: profile 2 to 9.993, where its branch ends at D = 10, and profile 3 to 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79); the vanishing parameters ε_n of BGP's equation, n = 1–39 at γ = −1/18, to 69 digits (two runs) | done, see "Embedded solitons: the vanishing parameters ε_n" below; the link between μ and BGP's splitting constant Θ is not checked |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
 | cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
@@ -165,11 +165,12 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
 ### Brownian α_max(D) to D = 500, and its 1/D series
 
 Scripts in `solver/harmony/brownian/`: `sweep_D.py` (real D), `sweep_circle.py` (complex D), `radius.py`,
-`check_alpha3.py`, `cmp_sweeps.py`; for the Cauchy coefficients `sweep_cnode.py`, `series_center.py`,
-`make_outputs.py` and `dyadic_check.py`; for the singularity `sing.py`, `analyze_center.py` and `darboux_fit.py`; for
-negative D `sweep_path.py`, `pole_detour.py` and `check_path.py`. All values are numerical evidence. Raw output is in
-the raw-data folders `AC22-sprite1/` and `AC22b-sprite1/`; their `final/` folders hold every analysis log and the
-controls with their exit codes.
+`check_alpha3.py`, `cmp_sweeps.py`; for the Cauchy coefficients `sweep_cnode.py`, `series_center.py`, `make_outputs.py`,
+`dyadic_check.py` and `series_reexpand.py`; for the exact coefficients `large_d_symbolic.py`, `large_d_hierarchy.py`,
+`large_d_pslq.py`, `identify_rational.py` and `check_series_realD.py`; for the singularity `sing.py`,
+`analyze_center.py` and `darboux_fit.py`; for negative D `sweep_path.py`, `pole_detour.py` and `check_path.py`. All
+values are numerical evidence. Raw output is in the raw-data folders `AC22-sprite1/`, `AC22b-sprite1/` and
+`AC22c-sprite1/`; their `final/` folders hold every analysis log and the controls with their exit codes.
 
 **α_max(D).** 44 values for D = 4–500 at 130 bits (11–20 s each; D = 500 takes 17 s), 32 at 210 bits (D = 5–300) and
 20 at 300 bits (D = 5–28). At 130 bits α_max(100) = 2.00506846255318559736748799497, α_max(200) =
@@ -243,14 +244,31 @@ estimate, not an enclosure.
 
 They lie inside the ranges of the fits above. a₁ and a₂ agree with SC02's 1/2 and 11/16.
 
-**Dyadic coefficients (an observation).** For k = 1 to 6, aₖ·2^(2k+3) lies within 1.3 stated errors of an integer:
-a₃ = −1/4, a₄ = −3889/1024, a₅ = 18575/4096 and a₆ = 2639131/32768 (`dyadic_check.py`; its `--mutate=a4` fails).
-For a number drawn at random, the chance of landing that close is 8×10⁻¹³, 9×10⁻¹⁰, 8×10⁻⁷ and 6×10⁻⁴ for k = 3 to 6.
-The offsets alternate in sign and grow smoothly with k (−1.16, +1.19, −1.21, +1.23, −1.25, +1.26 stated errors), as a
-single systematic error of the re-expansion would make them. The second route's values (one circle, larger errors)
-show the same alternation at 3.4–4.8 of its errors. The rule 2^(2k+3) was found by looking at the data, so these
-fractions are a conjecture; a₇ is not resolved well enough to test it. A rational series is what a perturbation
-expansion with only algebraic steps would give, but no such derivation has been done here.
+**Exact coefficients, and the dyadic rule fails at k = 7.** A perturbation hierarchy gives the aₖ without the Cauchy
+sums. With x = √D ξ, S = σ(w)/D, w = ξ² and ε = 1/D, order 0 is σ₀ = 2z/(1 + (z − 1)w). Every later order is a
+first-order equation with a turning point at w = 1. Regularity there, with no (y − y₁) ln(y − y₁) term, fixes αₖ(z) and
+takes the place of the decay at infinity. The maximum over z is then a series in ε (`large_d_symbolic.py`,
+`large_d_hierarchy.py`).
+
+- **a₁ to a₃ exactly.** In sympy a₁ = 1/2, a₂ = 11/16 and a₃ = −1/4. The ln 2 and ln² 2 terms of α₃(4) cancel only at
+  the maximum over z, and z* = 4 + (41/2 − 6 ln 2)/D + … .
+- **a₄ = −3889/1024, conditionally.** It follows from two constants that PSLQ identifies in ℚ[ln 2]
+  (`large_d_pslq.py`).
+- **a₁ to a₁₄ as rationals.** The hierarchy in ball arithmetic (900 terms, 900 bits) gives a₁ to a₁₄. Two runs on
+  different contours in z differ by 5×10⁻⁵⁷ (k = 1) to 2.9×10⁻³⁴ (k = 14), an estimator range. Continued fractions
+  identify each as a rational with a smooth denominator (`solver/harmony/brownian/data/alpha_max_rational.csv`). This is
+  an identification, not a proof.
+- **The rule 2^(2k+3) holds for k ≤ 6 only.** a₇ = −52266163/2¹⁸ is an odd multiple of 2⁻¹⁸. From
+  a₈ = −73421111141/(2²²·5) on, the denominators carry 5, 7 and 11.
+- **Three routes agree on a₇.** The hierarchy is the first. The second is a circle of 65 complex-D solves at 256 bits
+  (centre 0.05, radius 0.04), which gives a₇ = −199.3795890808105305 ± 9.9×10⁻¹⁵ (`series_reexpand.py`). That is
+  3.9×10⁸ stated errors from the nearest 2⁻¹⁷ point. The third uses only the stored real-D values from D = 100 to 500,
+  with a₁ to a₆ held fixed and an exact solve at 11 values of D. It gives a₇ to 3×10⁻¹⁴ of the rational, while each
+  2⁻¹⁷ point is 3.8×10⁻⁶ away (review check, raw `AC22c-sprite1/mac_rerun/indep_a7.log`). The sum of a₁ to a₁₄ meets
+  α_max(D) at D = 100 to 500 to within the next term (`check_series_realD.py`).
+- **Not explained.** Why the aₖ are rational is not known. α₃(z) at z = 3 is not in ℚ[ln 3], so the rationality does not
+  follow from a log-polynomial form of αₖ(z). That the formal hierarchy is the asymptotic series of the true α_max is
+  supported by the three routes, not proved.
 
 **Radius, from the Cauchy coefficients.** The estimator (`sing.py`, differential approximants with a cluster rule)
 recovers planted single poles, square roots, 3/2 powers and logarithms at the data's noise in 19 of 19 cases on full

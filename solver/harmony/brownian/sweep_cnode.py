@@ -3,7 +3,7 @@ r < c, so Re u > 0 (Re D > 0) at every node and the outward integration is the r
 lift h = 0.5 as in sweep_path.py; nodes have |arg D| <= asin(r/c)). For the Taylor coefficients of alpha_max about u = c
 (sing.cauchy with a center). f(conj u) = conj f(u), so j = 0..M/2.
 
-Usage: sweep_cnode.py prec c r M out j_lo:j_hi [N [h [xmfac [seed]]]]
+Usage: sweep_cnode.py prec c r M out j_lo:j_hi [N [h [xmfac [seed [step]]]]]
 Each node: planted alpha = 2 at z = 2D/(D-2) (exact), then the stationary point of alpha over ln z, started from the
 previous node's (z, A, alpha) (the first from the leading 1/D terms, or the record of `seed` with the same j).
 Appends one JSON line per node: j, M, c, r, u and D (50 digits), alpha, z, A, d2, planted_rel, secs.
@@ -24,9 +24,10 @@ if __name__ == '__main__':
     N = int(sys.argv[7]) if len(sys.argv) > 7 else 40
     h = float(sys.argv[8]) if len(sys.argv) > 8 else 0.5
     xmfac = float(sys.argv[9]) if len(sys.argv) > 9 else 1.0
-    seed = sys.argv[10] if len(sys.argv) > 10 else None
+    seed = sys.argv[10] if len(sys.argv) > 10 and sys.argv[10] != '-' else None
+    step = int(sys.argv[11]) if len(sys.argv) > 11 else 1   # 2 with M doubled: only the new (odd) nodes of a finer circle
     digits = prec*0.30103
-    js = range(j_lo, j_hi + 1) if j_lo <= j_hi else range(j_lo, j_hi - 1, -1)
+    js = range(j_lo, j_hi + 1, step) if j_lo <= j_hi else range(j_lo, j_hi - 1, -step)
     prev = None
     seed_rec = None
     if seed:

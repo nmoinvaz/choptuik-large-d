@@ -7,7 +7,7 @@ a_k_routeB, stated_error_B). For each k it prints a_k 2^(2k+3), the nearest inte
 both routes, and the chance that a number drawn uniformly lands that close to a multiple of 2^-(2k+3)
 (2 |offset| 2^(2k+3)), and the product of those chances for k >= 3 (a_1 = 1/2 and a_2 = 11/16 are Sire and
 Chavanis's, known in closed form). The rule 2^(2k+3) was found by looking at the data, so the chances are not a test
-of it. Exits 1 when a route-A offset exceeds NSIG stated errors. --mutate=a4 moves a_4 by three stated errors and must
+of it. Exits 1 when a route-A offset exceeds NSIG stated errors. --mutate=a4 moves a_4 by three stated errors away from its lattice point and must
 fail. The stated errors are estimates, not enclosures, so a pass is numerical evidence.
 """
 import csv
@@ -32,10 +32,10 @@ def main(argv):
         r = rows[k]
         a, e = Fraction(Decimal(r['a_k'])), Fraction(Decimal(r['stated_error']))
         b, eb = Fraction(Decimal(r['a_k_routeB'])), Fraction(Decimal(r['stated_error_B']))
-        if mutate == 'a4' and k == 4:
-            a += 3 * e
         scale = 2 ** (2 * k + 3)
         q = Fraction(round(a * scale), scale)
+        if mutate == 'a4' and k == 4:
+            a += 3 * e * (1 if a >= q else -1)   # three stated errors further from the lattice point, whatever the sign of the offset
         za, zb = (a - q) / e, (b - q) / eb
         p = min(Fraction(1), 2 * abs(a - q) * scale)
         if k >= 3:
