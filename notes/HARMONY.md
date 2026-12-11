@@ -94,7 +94,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 |---|---|---|---|
 | wave maps, d = 3 (Bizoń–Chmaj–Tabor 2000) | threshold profile f₁ and its unstable mode known to 6–7 digits, mode count not proved | λ₁ = 6.33362532561945580975120280364780688460159137952 and f₁′(0) = 21.75741418187837883369727765489414698471872536097 (60 vs 80 digits, 3e-51) | certify f₁ and "one unstable mode" in a box: 3–5 days |
 | Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: a day |
-| implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) tables and the odd-n conjecture map: hours; a certified 10⁻²⁰ enclosure: days |
+| implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; a certified 10⁻²⁰ enclosure: days |
 | self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles to D → 10 with mode counts: a day |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79) | the vanishing parameters ε_n to 30 digits: a day of code |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
@@ -160,6 +160,142 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
   `wavemap_scan.py scan 80 280 out.jsonl <d list> --seed=seeds.jsonl`; `wavemap_scan.py compare A.jsonl B.jsonl` and
   `published A.jsonl` print the two-precision and published-value checks, and `--wind` on `wavemap_ss.py` the mode
   count.
+
+## Implosion: the selected r⁽ⁿ⁾(γ) and the odd-n conjecture
+
+BCG's review (arXiv:2301.10101, Sec. 3) gives three claims for r in (r_n, r_{n+1}), where k(r_j) = j is the ratio of
+the two eigenvalues at the sonic point P_s: (1) the solution left of P_s tends to P_∞; (2) at r = r_n + ε the solution
+right of P_s meets D_W = 0; (3) at r = r_{n+1} − ε it meets D_Z = 0. Their list is for γ > 1 and n = 3, which their
+Sec. 4 treats with computer assistance. Their footnote 1 reads "We believe this is true for all γ>1 and every odd n."
+(Read in an HTML extraction of the review, not in its PDF.) A switch of the right solution from D_W to D_Z inside
+(r_n, r_{n+1}) is then the selected r⁽ⁿ⁾(γ), the value at which it reaches P_0.
+
+`solver/harmony/implosion/implosion_table.py` (shooting by `shoot_mp.py`) computes both: the resonances r_j from the
+closed-form Jacobian at P_s (`check`: planted), r⁽ⁿ⁾(γ) at two precisions (`table`), and the three claims on a grid in
+each interval (`map`). Table: A is dps 32, Taylor order 26, series length 20 + 10n, bisection to 10⁻²⁶; B is dps 40,
+order 32, series length 30 + 10n, bisection to 10⁻³², started from A's bracket padded by four widths and required to
+reproduce A's two end classes. Map: 13 points of each interval for the left branch (0.01 … 0.99 of its length) and ε =
+0.01, 0.02, 0.05 of its length for claims 2 and 3.
+
+**Controls (all can fail).**
+
+- `kres_planted.py` (the review's r₂, r₃, r₄ at γ = 5/3 as closed forms, and r_j(7/5), j = 2…12) passes and reproduces
+  the pilot's log line by line; its `--mutate=alpha` fails (13 checks).
+- `implosion_table.py check` recomputes k(r) and r_j from the analytic Jacobian, a second implementation: it matches
+  the closed form k = (r − 2 − √(2r − 2))/(r − 2 + √(2r − 2)) of γ = 5/3 to 3×10⁻³⁹, r₂, r₃, r₄ to 10⁻⁴⁰, and the
+  pilot's r_j(7/5) to its 24 digits; `--mutate=alpha` fails 7 checks, and the mutated model gives no D_W/D_Z switch.
+- r⁽³⁾(7/5): the first-step command of the pilot reproduces its dps 30 bracket bit for bit, and both brackets of the
+  table contain the pilot's dps 45 bracket.
+- `float64_check.py`: shoot_pilot's float64 DOP853 integrator, a separate transcription, classifies D_W at r − 10⁻⁶
+  and D_Z at r + 10⁻⁶ at 30 of 40 entries (n = 3: 9/9, n = 5: 9/9, n = 7: 8/9, n = 9: 4/9, n = 11: 0/4). Where it
+  finds a switch of its own, that switch differs from the table's value by at most 6.2e-08 at n = 3, 3.2e-07 at n = 5,
+  3.6e-07 at n = 7, 1.2e-06 at n = 9, 6.7e-07 at n = 11. At the other entries it finds none within ±2×10⁻³ or
+  classifies erratically, so it is a check to about 10⁻⁶ at small n only. Shifting r by 10⁻⁵ makes it fail except
+  where its classification is erratic.
+
+**r⁽ⁿ⁾(γ).** Each entry has B inside A. The digits quoted are those on which A widened by its step tolerance 10⁻²⁸ and
+B (four ends) round to the same decimal. The table is `solver/harmony/implosion/data/implosion_rn.csv`. That is
+the agreement of two precisions of one code, a numerical bracket, not an enclosure. A and B share the equations,
+the series start and the classification rule.
+
+| γ | n | (r_n, r_{n+1}) | r⁽ⁿ⁾(γ) | digits |
+|---|---|---|---|---|
+| 11/10 | 3 | (1.02169440, 1.03007618) | 1.024996844324111984458987 | 24 |
+| 11/10 | 5 | (1.03610304, 1.04057168) | 1.0381879996523044691356388 | 25 |
+| 11/10 | 7 | (1.04399306, 1.04668656) | 1.0453323922920090620642747 | 25 |
+| 11/10 | 9 | (1.04885700, 1.05064030) | 1.0497745758076838154644905 | 25 |
+| 6/5 | 3 | (1.04019870, 1.05507573) | 1.0459106534910080327121355 | 25 |
+| 6/5 | 5 | (1.06554193, 1.07317325) | 1.0689571543500385004306024 | 25 |
+| 6/5 | 7 | (1.07893925, 1.08342994) | 1.0810622732315602020219822 | 25 |
+| 6/5 | 9 | (1.08701631, 1.08994071) | 1.0884388056752848540106587 | 25 |
+| 6/5 | 11 | (1.09236723, 1.09441050) | 1.0933786579230734119246529 ‡ | 25 |
+| 4/3 | 3 | (1.06115771, 1.08288039) | 1.0692442120857793580582313 | 25 |
+| 4/3 | 5 | (1.09790820, 1.10874406) | 1.1025401899580052359228659 | 25 |
+| 4/3 | 7 | (1.11686834, 1.12316086) | 1.1196891523847513023184651 | 25 |
+| 4/3 | 9 | (1.12816594, 1.13223502) | 1.1300346023538097917979182 | 25 |
+| 7/5 | 3 | (1.07037437, 1.09497496) | 1.0794043933145569197958924 | 25 |
+| 7/5 | 5 | (1.11190008, 1.12406443) | 1.1169976688685912479609151 | 25 |
+| 7/5 | 7 | (1.13316681, 1.14020844) | 1.1362531835109244534257136 | 25 |
+| 7/5 | 9 | (1.14580544, 1.15035405) | 1.1478447710191719302645015 | 25 |
+| 7/5 | 11 | (1.15411935, 1.15728485) | 1.155558092986298914368201 | 24 |
+| 3/2 | 3 | (1.08291572, 1.11132741) | 1.0931427622213403909247511 | 25 |
+| 3/2 | 5 | (1.13075500, 1.14467201) | 1.1364324308793314399876475 | 25 |
+| 3/2 | 7 | (1.15506752, 1.16310251) | 1.158484976917198729510614 | 24 |
+| 3/2 | 9 | (1.16948703, 1.17467587) | 1.17174049919356471228534061 | 26 |
+| 5/3 | 3 | (1.10102051, 1.13475637) | 1.1128161486280118546600385 | 25 |
+| 5/3 | 5 | (1.15767078, 1.17403517) | 1.1640933290415680794411181 | 25 |
+| 5/3 | 7 | (1.18624360, 1.19567768) | 1.1900883879303196600348452 | 25 |
+| 5/3 | 9 | (1.20317673, 1.20927602) | 1.2057093594892715478905615 | 25 |
+| 5/3 | 11 | (1.21433156, 1.21858880) | 1.2161192272923918587085216 | 25 |
+| 2 | 3 | (1.12958482, 1.17138821) | 1.1435173461805835495906794 | 25 |
+| 2 | 5 | (1.19958618, 1.21967738) | 1.2070010729187119353341133 ‡ | 25 |
+| 2 | 7 | (1.23466378, 1.24625554) | 1.2390819427903212340405035 | 25 |
+| 2 | 9 | (1.25548407, 1.26300436) | 1.2583960465897039411589557 ‡ | 25 |
+| 2 | 11 | (1.26925093, 1.27452293) | 1.2713117055438134018383300 ‡ | 25 |
+| 3 | 3 | (1.18195816, 1.23779607) | 1.1988767862668778666567262 | 25 |
+| 3 | 5 | (1.27521135, 1.30184475) | 1.2839461804682259953242442 | 25 |
+| 3 | 7 | (1.32173728, 1.33715891) | 1.3269132161604204848660518 | 25 |
+| 3 | 9 | (1.34946933, 1.35952915) | 1.35288269400111652071430831 ‡ | 26 |
+| 5 | 3 | (1.22948716, 1.29739410) | 1.2481585826274308156717772 | 25 |
+| 5 | 5 | (1.34270828, 1.37492643) | 1.3520880860465706776257499 | 25 |
+| 5 | 7 | (1.39898342, 1.41763240) | 1.404486843017764474750591 | 24 |
+| 5 | 9 | (1.43251794, 1.44467998) | 1.43612657905423192880394694 | 26 |
+
+‡ With A at dps 32 (step tolerance 10⁻²⁸), B fell outside A's bracket widened by that tolerance at γ = 3, n = 9 (by
+5.78e-28), γ = 2, n = 9 (by 4.34e-28), γ = 2, n = 11 (by 2.6e-27), γ = 6/5, n = 11 (by 1.97e-27). These entries are
+from the pair A′ at dps 36 and B′ at dps 44 (`--strong`), where B′ lies inside A′. The dps 40 bracket B of the first
+pair overlaps B′ in all four (midpoints differ by 0.8×10⁻³³ to 3.3×10⁻³³) and also lies inside A′. At γ = 2, n = 5
+the first pair's B lay 1.66×10⁻³⁰ above A, inside the widened bracket but not inside A, so that entry is from the
+stronger pair as well.
+
+The same at γ = 7/5 for even n, where claim 1 fails (below), so these are right-branch switches only:
+
+| γ | n | (r_n, r_{n+1}) | right-branch switch | digits |
+|---|---|---|---|---|
+| 7/5 | 2 | (1.03421079, 1.07037437) | 1.0445449284417083749762676 | 25 |
+| 7/5 | 4 | (1.09497496, 1.11190008) | 1.1017587384608973893968107 | 25 |
+| 7/5 | 6 | (1.12406443, 1.13316681) | 1.1279828160305540101553287 | 25 |
+| 7/5 | 8 | (1.14020844, 1.14580544) | 1.142693529857956765300168 | 24 |
+
+**The reach of the table.** Each entry is the first D_W to D_Z switch on a grid of 12 points of the interval,
+bisected; a second pair of switches between grid points would be missed, and no enclosure is given (a certified
+enclosure is the next step). The map's claims are checked on a grid of points, not for every r. Odd n = 3 to 9 are
+tabulated at 9 values of γ (11/10 to 5), and n = 11 at γ = 6/5, 7/5, 5/3 and 2.
+
+**The map** (numerical evidence). One cell is one (γ, n). P: the left branch tends to P_∞ at all 13 grid points (claim
+1); Z (W): it meets D_Z (D_W) first at all of them; x: mixed. A `!` would mark a failure of claim 2 or 3, and none
+occurs.
+
+| γ | n = 2 | n = 3 | n = 4 | n = 5 | n = 6 | n = 7 | n = 8 | n = 9 | n = 10 | n = 11 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 11/10 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 6/5 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 4/3 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 7/5 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 3/2 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 5/3 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 2 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 3 | x | P | Z | P | Z | P | Z | P | Z | P |
+| 5 | x | P | Z | P | Z | P | Z | P | Z | P |
+
+In all 90 cells claims 2 and 3 hold at every ε tried, for both parities. Claim 1 holds at all 13 grid points in 45 of
+45 odd-n cells (n = 3, 5, …, 11) and in 0 of 45 even-n cells. For even n ≥ 4 the left branch meets D_Z first at every
+grid point. For n = 2 it meets D_W at the first one or two points and D_Z after. So in these runs the parity enters
+through claim 1 alone. The right branch also switches from D_W to D_Z in the even intervals tried (second table
+above), but there the left branch does not reach P_∞.
+
+**Reproduce** (from `solver/harmony/implosion`; raw output in the raw-data repository, folders `AC20-sprite4/` and
+`AC20-mac/`, the stronger pair at γ = 2, n = 5):
+
+- `nice -n 10 python3 -I implosion_table.py check` prints PLANTED PASS in a second; with `--mutate=alpha` it exits 1.
+- `nice -n 10 python3 -I implosion_table.py table --gammas 7/5 --ns 3 --out /tmp/t.jsonl` takes 5 minutes and prints
+  quoted 1.0794043933145569197958924.
+- `nice -n 10 python3 -I implosion_table.py map --gammas 7/5 --ns 3,4 --out /tmp/m.jsonl` takes 20 seconds; `report
+  --out /tmp/t.jsonl --out /tmp/m.jsonl` prints the tables.
+- With the raw-data repository cloned beside the checkout, `R=../../../../choptuik-large-d-raw; python3 -I
+  implosion_table.py report --out $R/AC20-sprite4/table.jsonl --out $R/AC20-sprite4/table_extra.jsonl --out
+  $R/AC20-sprite4/table_strong.jsonl --out $R/AC20-mac/strong_2_5.jsonl --out $R/AC20-sprite4/map.jsonl --csv
+  data/implosion_rn.csv` rebuilds both tables and the CSV and prints `table entries 40, OK 40`.
 
 ## Corrections to our own work that this found
 

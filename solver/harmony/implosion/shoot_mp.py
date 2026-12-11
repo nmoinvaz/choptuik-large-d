@@ -6,17 +6,29 @@ import sys, time
 import mpmath as mp
 from fractions import Fraction
 
-g_s, rlo_s, rhi_s, dps, p, NT, tol_s = sys.argv[1:8]
-DPS = int(dps)   # set in the main guard, so that an import leaves the caller's precision alone
-p = int(p); NT = int(NT)
-with mp.workdps(DPS):
-    gam = mp.mpf(Fraction(g_s).numerator)/Fraction(g_s).denominator
-    al = (gam - 1)/2
-    aW, bW = (1 + 2*al)/2, (1 - al)/2       # N_W = -(r + aW W + bW Z) W + al/2 Z^2
-    aZ, bZ = (1 - al)/2, (1 + 2*al)/2       # N_Z = -(r + aZ W + bZ Z) Z + al/2 W^2
-    cWw, cWz = (1 + al)/2, (1 - al)/2       # D_W = 1 + cWw W + cWz Z
-    cZw, cZz = (1 - al)/2, (1 + al)/2       # D_Z = 1 + cZw W + cZz Z
-    SMAX = mp.mpf(10)**30
+
+def configure(g_s, dps, p_, NT_, mutate_alpha=False, set_precision=True):
+    """Set gamma (a fraction string), the precision DPS, the Taylor order p and the series length NT, and make the
+    model's constants at DPS digits. set_precision also sets mp.mp.dps = DPS, which the shooting runs at.
+    mutate_alpha uses alpha = (gamma - 1)/3 instead of (gamma - 1)/2, a control that must break every check."""
+    global gam, al, aW, bW, aZ, bZ, cWw, cWz, cZw, cZz, p, NT, DPS, SMAX
+    DPS = int(dps); p = int(p_); NT = int(NT_)
+    with mp.workdps(DPS):
+        fr = Fraction(g_s)
+        gam = mp.mpf(fr.numerator)/fr.denominator
+        al = (gam - 1)/(3 if mutate_alpha else 2)
+        aW, bW = (1 + 2*al)/2, (1 - al)/2       # N_W = -(r + aW W + bW Z) W + al/2 Z^2
+        aZ, bZ = (1 - al)/2, (1 + 2*al)/2       # N_Z = -(r + aZ W + bZ Z) Z + al/2 W^2
+        cWw, cWz = (1 + al)/2, (1 - al)/2       # D_W = 1 + cWw W + cWz Z
+        cZw, cZz = (1 - al)/2, (1 + al)/2       # D_Z = 1 + cZw W + cZz Z
+        SMAX = mp.mpf(10)**30
+    if set_precision:
+        mp.mp.dps = DPS
+
+
+if len(sys.argv) >= 8:      # command line, and importers that set sys.argv first (intervals_grid.py, left_grid.py)
+    g_s, rlo_s, rhi_s, dps, p, NT, tol_s = sys.argv[1:8]
+    configure(g_s, dps, p, NT, set_precision=False)   # an import leaves the caller's precision alone
 
 
 def F(r, W, Z):
@@ -83,7 +95,8 @@ def manifold(r):
     return a, la, lb
 
 
-def run(r, side=1, smax=SMAX, maxsteps=20000):
+def run(r, side=1, smax=None, maxsteps=20000):
+    smax = SMAX if smax is None else smax
     a, la, lb = manifold(r)
     tol = mp.mpf(10)**(-mp.mp.dps + 4)
     nrm = [abs(c[0]) + abs(c[1]) for c in a]
