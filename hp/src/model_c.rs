@@ -1103,6 +1103,32 @@ pub fn factor_blocks_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, blocks: &[Vec<f64
     StaircaseLu::factor_params(sh.len(), lay.groups.clone(), &rblocks, &irows0, &iparams, fill, par, StaircaseControl::None)
 }
 
+/// y = K z in double-double, K the matrix of `staircase_blocks_c`'s blocks (f64 entries, as filled into the factor) and z
+/// the unknowns: the product that the f64 factor and its refinement see, to compare with the jet's J z
+pub fn matvec_blocks_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, blocks: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
+    let sh = ctx.shooting_c(n_im, 0);
+    let lay = StairLayout::of(&sh)?;
+    if blocks.len() != sh.k() + 1 || zh.len() != sh.len() || zl.len() != sh.len() {
+        return Err("matvec_blocks_c: the blocks or the vector do not fit the layout".into());
+    }
+    let mut y = vec![DD { hi: 0.0, lo: 0.0 }; sh.len()];
+    for (b, blk) in blocks.iter().enumerate() {
+        let zs = lay.colz(b);
+        if blk.len() != lay.ld * zs.len() {
+            return Err(format!("matvec_blocks_c: block {b} has {} entries for {} columns", blk.len(), zs.len()));
+        }
+        for (c, &z) in zs.iter().enumerate() {
+            let zc = DD { hi: zh[z], lo: zl[z] };
+            for i in 0..lay.ld {
+                if let Some(r) = lay.row(&sh, b, i) {
+                    y[r] = y[r] + DD { hi: blk[c * lay.ld + i], lo: 0.0 } * zc;
+                }
+            }
+        }
+    }
+    Ok(y.iter().map(|v| (v.hi, v.lo)).unzip())
+}
+
 /// The Newton step of the doubled system, dz = -J^-1 F: (dz hi, dz lo, F hi, F lo), as `model::newton_in` at `Double`
 #[allow(clippy::type_complexity)]
 pub fn newton_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool, mutate: u8) -> Result<(Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>), String> {

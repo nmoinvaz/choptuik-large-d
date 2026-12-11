@@ -61,6 +61,8 @@ trait Api: Send + Sync {
     fn staircase_blocks_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac) -> Result<Vec<Vec<f64>>, String>;
     /// model_c::equilibrate_blocks_c: power-of-two (row scales, column scales) of the blocks
     fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::matvec_blocks_c: K z in double-double from the blocks
+    fn matvec_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// model_c::factor_blocks_c: the staircase LU of the blocks times the scales
     fn factor_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64]) -> Result<BlockLu, String>;
     /// f64 Jacobian, column-major: (J, ld); `F64Jac` the lanes; mutate: Ctx::mutate for this call (0 = none)
@@ -557,6 +559,9 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn factor_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64]) -> Result<BlockLu, String> {
         model_c::factor_blocks_c(self, n_im, blocks, rs, cs, true)
+    }
+    fn matvec_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::matvec_blocks_c(self, n_im, blocks, zh, zl)
     }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
@@ -1670,6 +1675,25 @@ impl Solver {
         let out = (lu.t_fill, lu.t_factor, lu.bytes(), pmin, pmax, e.0, e.1, e.2, e.3);
         self.lu = Some(if equil > 0 { Lu::Scaled(lu, rs, cs) } else { Lu::Block(lu) });
         Ok(out)
+    }
+
+    /// K z in double-double, K the matrix of the blocks of `columns_c` (f64 entries) and z a doubled vector (hi, lo).
+    #[pyo3(signature = (blocks, zh, zl, n_im_hi=0.0, n_im_lo=0.0))]
+    fn matvec_cols_c<'py>(
+        &self,
+        py: Python<'py>,
+        blocks: Vec<PyReadonlyArray1<'py, f64>>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let bl: Vec<Vec<f64>> = blocks.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let (yh, yl) = py.detach(|| pool.install(|| api.matvec_blocks_c(n_im, &bl, h, l))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, yh), arr(py, yl)))
     }
 
     /// The doubled Newton step dz = -J^-1 F (dense double-double LU): (dz hi, dz lo, F hi, F lo).
