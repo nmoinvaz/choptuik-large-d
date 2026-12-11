@@ -14,9 +14,13 @@ refined by double-double residuals, against the dense double-double LU of `Solve
 
   R  (stored states) the doubled residual of the lifted real state at Im D = 0 is the real residual
   D  the dense double-double Newton step at C's state is at the floor, and the same LU sees a planted offset of the state
+  KS (stored states, S13) K and C1 on one saved set of columns (--kfile, keyed by the plan's and the state's hashes), for each
+     factor in --kvars (f64; eqN: N passes of power-of-two row and column scaling first); --kref checks the f64 variant
+     against an earlier run's json
 
 The thresholds are those of the stage's criteria.md (S9), written before the first run.
 """
+import hashlib
 import json
 import os
 import sys
@@ -38,6 +42,7 @@ BOUND_A = {"Dtn4": 1e-5, "Fu": 3e-4}
 # times 1 + S4_SCALE before the factorization (it was multidouble's StaircaseControl::Pivot, 1 + 1e-6 on one pivot, which
 # the clean factor's own error hides at M 96)
 MUT = {"S1": 2, "S2": 3, "S3": 4, "S4": 5}
+PLAN_HASH = "none"  # the plan of the state `stored` read, hashed (the key of a saved K)
 OUT, RES, ETA, CPART, S4_SCALE, CMAX = ".", ".", 0.01, "all", 1e-2, 10
 LOG = {}
 
@@ -356,6 +361,12 @@ def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False, kpost=0.0):
     ch, cl = cd.lift(s, zh, zl)
     t = blk(s, ch, cl, ETA, "Dtn4", 0 if kmut == "none" else MUT[kmut])
     print(f"  K factor: wall {t['wall']:.1f} s (fill {t['fill']:.2f}, columns {t['cols']:.1f}, factor {t['factor']:.2f}), {t['bytes'] / 2**30:.3f} GiB", flush=True)
+    return k_after(s, ch, cl, t, kmut, kclean, kdense, kpost)
+
+
+def k_after(s, ch, cl, t, kmut, kclean, kdense, kpost, lab=""):
+    """what t_K does with the stored factor: the refinements (K) and the Newton step (C1). lab names the variant of a
+    saved-columns run (t_KS) in the log, the json and the check"""
     bh, bl = rhs(s, ch, cl, ETA)
     nb = float(dd_norm(bh, bl))
     x = s.lu_solve(bh, bl)
@@ -413,14 +424,14 @@ def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False, kpost=0.0):
         print(f"  K post-factor control (corrections x {1.0 - kpost}): |r|/|b| {['%.2e' % v for v in prn]}; contraction {pcon:.2e} against clean {contraction:.2e} ({pcon / contraction:.1f}x); pass rule met: {prule}", flush=True)
         qn, qlam, qc1, _ = c1step(-1.0)
         print(f"  K post-factor control (C1 step x -1): |F| {fn:.2e} -> {qn:.2e} at step scale {qlam}; pass {qc1}", flush=True)
-        LOG["K_post"] = dict(rn=prn, contraction=pcon, rule=prule, c1=dict(f1=qn, lam=qlam, pass_=qc1))
+        LOG[f"K_post{lab}"] = dict(rn=prn, contraction=pcon, rule=prule, c1=dict(f1=qn, lam=qlam, pass_=qc1))
         post_ok = bool((pcon >= 10 * contraction or not prule) and not qc1)
         print(f"  K post-factor controls fire: {post_ok}", flush=True)
         if not post_ok:
             return cc.check("K[post]", False, "a post-factor control did not fire")
-    LOG["K_" + kmut] = dict(rn=rn, contraction=contraction, nref=nref, rule=bool(rule), c1=dict(f0=fn, f1=gn, lam=lam), time=t)
+    LOG["K_" + (lab or kmut)] = dict(rn=rn, contraction=contraction, nref=nref, rule=bool(rule), c1=dict(f0=fn, f1=gn, lam=lam), time=t)
     if kmut == "none":
-        return cc.check("K", bool(rule and c1), f"{nref} refinements, contraction {contraction:.2e}; C1 {fn:.2e} -> {gn:.2e}")
+        return cc.check("K" + lab, bool(rule and c1), f"{nref} refinements, contraction {contraction:.2e}; C1 {fn:.2e} -> {gn:.2e}")
     clean = json.load(open(kclean))["K_none"] if kclean else None
     if kmut == "S3":
         fires = (not c1) or (not rule)
@@ -430,12 +441,99 @@ def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False, kpost=0.0):
     return cc.check("K[S4]", bool(worse or not rule), f"fires: contraction >= 10x clean {worse}, rule violated {not rule}")
 
 
+def k_state_hash(ch, cl):
+    return hashlib.sha256(np.ascontiguousarray(ch).tobytes() + np.ascontiguousarray(cl).tobytes()).hexdigest()
+
+
+def k_refuse(have, want):
+    """the reason a saved K is not the wanted one, or None: its plan, state, eta, lane and size must all be equal"""
+    for key in ("M", "eta", "lane", "plan", "state"):
+        if have.get(key) != want.get(key):
+            return f"{key}: saved {have.get(key)}, wanted {want.get(key)}"
+    return None
+
+
+def k_save(path, blocks, meta):
+    """K (the columns: one array per block, from `Solver.columns_c`) with the hashes that key it, uncompressed"""
+    tmp = path + ".part.npz"
+    np.savez(tmp, meta=np.array(json.dumps(dict(meta, nblocks=len(blocks)))), **{f"b{i}": b for i, b in enumerate(blocks)})
+    os.replace(tmp, path)
+
+
+def k_load(path, want):
+    """the blocks of a saved K, or SystemExit when its hashes are not the wanted ones"""
+    d = np.load(path)
+    have = json.loads(str(d["meta"]))
+    why = k_refuse(have, want)
+    if why:
+        sys.exit(f"{path} is not this run's K: {why}")
+    return [d[f"b{i}"] for i in range(have["nblocks"])], have
+
+
+def t_KS(s, M, zh, zl, kfile, kvars, kref=None):
+    """K and C1 on one saved set of columns (S13): the columns are formed once and saved, or loaded when the file is
+    this state's on this plan (a refusal control runs on every file), then each variant of the factor in turn:
+    f64 (the factor of t_K), eqN (N passes of power-of-two row and column scaling before it, `Solver.factor_cols_c`).
+    kref: the json of a run of t_K on the same state and plan; the f64 variant must reproduce its pivots and contraction
+    to 1% (a check on the save and the load)."""
+    ch, cl = cd.lift(s, zh, zl)
+    want = dict(M=M, eta=ETA, lane="Dtn4", plan=PLAN_HASH, state=k_state_hash(ch, cl))
+    cols_t = 0.0
+    if kfile and os.path.exists(kfile):
+        t0 = time.time()
+        blocks, have = k_load(kfile, want)
+        print(f"  KS: loaded {len(blocks)} blocks, {sum(b.nbytes for b in blocks) / 2**30:.3f} GiB, from {kfile} in {time.time() - t0:.0f} s", flush=True)
+    else:
+        t0 = time.time()
+        blocks = s.columns_c(ch, cl, ETA, 0.0, **LANES["Dtn4"])
+        cols_t = time.time() - t0
+        print(f"  KS: columns {cols_t:.1f} s, {len(blocks)} blocks, {sum(b.nbytes for b in blocks) / 2**30:.3f} GiB", flush=True)
+        if kfile:
+            t0 = time.time()
+            k_save(kfile, blocks, want)
+            print(f"  KS: saved to {kfile} in {time.time() - t0:.0f} s", flush=True)
+        have = dict(want, nblocks=len(blocks))
+    # a K of another plan or another state must be refused
+    for key in ("plan", "state"):
+        why = k_refuse(have, dict(want, **{key: "0" * 64}))
+        print(f"  KS control: a {key} that differs is refused: {why}", flush=True)
+        if why is None:
+            return cc.check("KS", False, f"a K with another {key} was not refused")
+    ref = json.load(open(kref))["K_none"] if kref else None
+    ok = True
+    for v in kvars:
+        eq = 0 if v == "f64" else int(v[2:])
+        t0 = time.time()
+        fill, fact, nbytes, pmin, pmax, r0, r1, c0, c1 = s.factor_cols_c(blocks, ETA, 0.0, equil=eq)
+        t = dict(wall=time.time() - t0, fill=fill, factor=fact, cols=cols_t, bytes=nbytes, pmin=pmin, pmax=pmax, equil=eq,
+                 ratio=pmax / pmin, row_exp=[r0, r1], col_exp=[c0, c1])
+        print(f"  KS {v}: factor wall {t['wall']:.1f} s (fill {fill:.2f}, factor {fact:.2f}); pivots pmin {pmin:.3e}, pmax {pmax:.3e}, "
+              f"ratio {pmax / pmin:.3e}; scale exponents rows {r0}..{r1}, columns {c0}..{c1}", flush=True)
+        ok = bool(k_after(s, ch, cl, t, "none", None, False, 0.0, lab=v)) and ok
+        if v == "f64" and ref:
+            k = LOG["K_f64"]
+            dp = [abs(t[x] / ref["time"][x] - 1) for x in ("pmin", "pmax")]
+            dc = abs(k["contraction"] / ref["contraction"] - 1)
+            same = bool(max(dp + [dc]) <= 0.01)
+            print(f"  KS reload check: pivots differ by {dp[0]:.1e}, {dp[1]:.1e}, contraction by {dc:.1e} from {kref}: {'within 1%' if same else 'NOT within 1%'}", flush=True)
+            LOG["KS_reload"] = dict(dpmin=dp[0], dpmax=dp[1], dcontraction=dc, ok=same)
+            if not same:
+                return cc.check("KS", False, "the f64 variant on the saved K does not reproduce the earlier run's pivots and contraction")
+    return cc.check("KS", ok, f"variants {kvars}")
+
+
 def stored(path, threads):
     """solver, state and size of a stored real state (data/lowD_states): its own nodes, orders and plan"""
     from hpkernel.driver import load, make_solver
     zh, zl, m = load(path)
     s = make_solver(m["D"], m["M"], nodes=m["nodes"], kt=m["kt"], kc=m["kc"], ks=m["ks"], threads=threads)
     s.set_segs(m["segs"])
+    global PLAN_HASH
+    h = hashlib.sha256()
+    for seg in m["segs"]:
+        a = np.asarray(seg, dtype=np.float64)
+        h.update(np.int64(a.size).tobytes() + a.tobytes())
+    PLAN_HASH = h.hexdigest()
     return s, np.asarray(zh), np.asarray(zl), m["M"]
 
 
@@ -474,6 +572,7 @@ def main():
         t0 = time.time()
         f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl), "D2": lambda: t_D2(s, M, ch, cl),
              "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl),
+             "KS": lambda: t_KS(s, M, zh, zl, opts.get("kfile"), opts.get("kvars", "f64,eq8").split(","), opts.get("kref")),
              "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts, float(opts.get("kpost", 0.0)))}[t]
         res[t] = f()
         print(f"  ({t}: {time.time() - t0:.0f} s)", flush=True)
