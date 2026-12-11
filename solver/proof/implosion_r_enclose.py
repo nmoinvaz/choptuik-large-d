@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Ball-arithmetic enclosure of r^(3)(7/5), the selected implosion parameter of compressible Euler. NOT independently
-reviewed: do not call its output certified before that review.
+"""Ball-arithmetic enclosure of a P_s -> P_0 connection of the implosion ODE (compressible Euler, gamma = 7/5), r near 1.0794.
+
+STATUS: reviewed independently; the review's fixes are applied and were read in a second review. The connection is not
+ yet shown to be the selected parameter r^(3): A1 and A3 below are open.
 
 Model (solver/harmony/implosion/shoot_mp.py): psi-flow (W, Z)' = (N_W D_Z, N_Z D_W), alpha = (gamma - 1)/2 = 1/5. The smooth
 branch leaves the sonic point P_s(r) along its analytic slow manifold; r^(3) is the r in (r_3, r_4) where the shooting
@@ -15,36 +17,55 @@ P_s = (q_s, T_s) from the closed form of shoot_mp.P_s; P_0 = (p = 0, T = -(r - 1
 
 WHAT THE CODE PROVES (ball arithmetic; `enclose` exits 0 only if every check below holds):
  1. Each end has an analytic invariant curve y(u) = x - x_eq, y(0) = 0, F(x_eq + y(u)) = mu u y'(u) (mu = the smaller eigenvalue
-    of P_s, in its (q, T) chart, u > 0 = q growing; mu = -2 a^2 at P_0, a stable curve), as P + h: P the degree-NT polynomial
-    of the recursion (j mu - J) a_j = [N(y)]_j (the 2x2 solves are checked non-singular for 2 <= j <= NT, so no resonance),
+    of P_s, in its (q, T) chart, u > 0 = q growing, shown over the box to satisfy 0 < mu < nu; mu = -2 a^2 at P_0, a stable
+    curve, shown to satisfy mu < 0 < nu), as P + h: P the degree-NT polynomial of the
+    recursion (j mu - J) a_j = [N(y)]_j (the 2x2 solves are checked non-singular for 2 <= j <= NT, so no resonance),
     h in the tail {h_j = 0, j <= NT} of the weighted Banach algebra l1_R (norm ||h_1||_R + theta ||h_2||_R, theta a free weight).
     h is the fixed point of T(h) = Lt^{-1}[E + N(P + h) - N(P)], E = N(P) (j > NT), Lt = mu u d/du - J. Bounds, all over the
     whole r-ball: ||Lt^{-1}|| <= M = 1/((NT+1)|mu| - ||J||_theta); ||E|| = E_norm (arb sum of |E_j| R^j); the Lipschitz constant L
-    of N on the ball of radius delta (monomial majorants); with kappa = M L <= 1/2 and delta = 2 M E_norm, T is a contraction of
-    the ball of radius delta, so h exists, ||h|| <= delta, and y = P + h is analytic on |u| < R and satisfies the invariance
-    equation. The radius R is certified by this, not assumed (R_u = u_m = 5.6, R_s = 0.036 for NT 600 / 500 at 1024 bits).
+    of N on the ball of radius delta (monomial majorants); with kappa = M L <= 1/2 and delta = 2 M E_norm (checked:
+    M E_norm + kappa delta <= delta), T is a contraction of the ball of radius delta, so h exists, ||h|| <= delta, and y = P + h
+    is analytic on |u| < R and satisfies the invariance equation. The radius R is certified by this, not assumed (R_u = u_m = 5.6,
+    R_s = 0.036 for NT 600 / 500 at 1024 bits). The equilibria satisfy F(x_eq(r)) = 0 for the formulas used (selftest S1b, S1c);
+    `enclose` checks that the residual over the r-box contains 0 (a necessary check: a ball containing 0 does not prove it).
  2. With G(r, s) = (p_0(s; r) - 1/q_1(u_m; r), T_0(s; r) - T_1(u_m; r)), G = G0 + eps, G0 built from P, |eps_i| <= B_i
     (from delta and |1/(q + h) - 1/q| <= |h|/(q (q - |h|))): K(Z) = z_c - A (G0(z_c)) + (I - A DG0(Z))(Z - z_c) + A [-B, B]^2,
     A = DG0(z_c)^{-1}, DG0(Z) by dual numbers (d/dr) over the r-ball and the polynomial derivative in s, lies in the INTERIOR of
     Z = X x S. Hence (Brouwer, G continuous) G has a zero in Z, and every zero of G in Z lies in K(Z). The box is then
     re-centred at the middle of K(Z) and shrunk (same B, valid on the smaller box) until the width stops falling.
- So: for the r in the printed interval, the orbit leaving P_s on its smooth analytic slow branch passes through the point
- x_0(s; r) of the stable curve of P_0, i.e. it is a connection P_s -> P_0.
+    The matching point u_m = R is on the circle of the norm: h is in l1_R, so its series converges absolutely there and y is
+    continuous on |u| <= R; the orbit x(t) = x_eq + y(e^(mu t)) solves x' = F(x) for u < R and has a limit as u -> R, so it
+    extends through that limit (a solution with a limit at a finite time continues), and x_eq + y(u_m) is a point of the orbit.
+ 3. Checks of the bounds at the centre z_c (necessary, not part of the proof; each can fail, see the mutations): the series built
+    at 2 NT has a weighted tail (NT < j <= 2 NT) of each curve below eps0/(1 - kappa) (the contraction's bound on ||h||, and it
+    is <= delta), and |G_2NT - G_NT|(z_c) <= B; M_tail is not below the norm of (j0 mu - J)^-1 at j0 = NT + 1 (at the centre); DG0(z_c) agrees with
+    central differences; Krawczyk's step, run on a planted G with a known zero displaced by 0.99 |A| B, contains it. The
+    evaluation points satisfy |u_m| <= R and |s| <= R_s (asserted in `Manifold.at`).
+ So: there is an r in the printed r-interval and an s in the printed s-interval such that the orbit leaving P_s on its smooth
+ analytic slow branch passes through the point x_0(s; r) of the stable curve of P_0, i.e. there is a connection P_s -> P_0; and
+ every zero of G in the first box lies in these intervals. (Not proved: that every r in the interval is a connection.)
 WHAT IS NOT PROVED: that this connecting r is THE selected r^(3) (A1, A3); that the zero in Z is unique (needs a bound on
  d eps/dr: complex Cauchy estimates, not done); that the (W, Z) model is the physical one (A4).
 ASSUMED FACTS: (A1) r^(3) is the connection P_s -> P_0 on that branch (the class switch D_W -> D_Z has it as limit; supported by
- shoot_mp at r* -+ 1e-32, not proved). (A2) G is continuous in (r, s): the fixed points depend analytically on r (the contractions
- are uniform in the r-ball). (A3) (r_3, r_4) has one such switch (the table's scan), X lies in it. (A4) the model as coded in
- shoot_mp.py (BCG arXiv:2301.10101 Sec. 2). (A5) python-flint 0.9.0 / FLINT 3.6.0 ball arithmetic and sympy 1.14 are correct.
- (A6) the closed form of P_s and the (q, T), (p, T) equations are right: checked in the selftest (sympy reduction; 40 random
- points against shoot_mp.F; P_s residuals), not inside `enclose`, which only checks F(P_s) = F(P_0) = 0 in balls at the centre.
+ shoot_mp at r* -+ 1e-32, not proved). (A2) G is continuous in (r, s). Argument: x_eq, mu, J and a_1 are analytic in r on X (the
+ discriminant is positive), and each a_j, 2 <= j <= NT, is a rational function of them whose denominator det(j mu - J) the code
+ proves nonzero on X, so P and E have coefficients continuous in r. M, L, E_norm, kappa and delta bound over all of X, so T_r is a
+ kappa-contraction of one ball for every r, continuous in (r, h) in l1_R; hence ||h(r) - h(r')|| <= ||T_r(h(r')) - T_r'(h(r'))|/(1
+ - kappa) -> 0, and y_r(v) is jointly continuous (absolute convergence on the closed disc); q_1 >= q_min > 0 keeps 1/q_1
+ continuous. y = P + h is the analytic invariant curve through P_s: its coefficients obey the recursion for j <= NT and, since h
+ solves Lt h = E + ..., for j > NT, and that formal series is unique by non-resonance. Only continuity of G is used (A DG0 and eps
+ enter through sup norms), not differentiability of eps. (A3) (r_3, r_4) has one such switch (the table's scan), X lies in it.
+ (A4) the model as coded in shoot_mp.py (BCG arXiv:2301.10101 Sec. 2). (A5) python-flint 0.9.0 / FLINT 3.6.0 ball arithmetic and
+ sympy 1.14 are correct. (A6) the closed form of P_s and the (q, T), (p, T) equations are right: checked in the selftest (sympy
+ reduction; 40 random points against shoot_mp.F; P_s residuals), not inside `enclose`, which only checks F(P_s) = F(P_0) = 0 in
+ balls (at the centre and over the box).
 Not part of the proof: the Newton centre (`center`), any run with --mutate (mutated equilibria are Newton-polished, non-rigorous),
  shoot_mp, mpmath and sympy (selftest cross-checks only).
 Limits of the method: ball arithmetic over an r-box is lossy (dependency): the first box must be <= ~1e-10 wide (1e-14 default);
  the series radius in u is ~6.9, so u_m = 5.6 gives tails ~0.81^NT; the s-series radius is ~0.0487, s_c = 0.0357 gives ~0.73^NT.
 
-Commands (from the repository root; defaults NT 600 / 500, 1024 bits, u_m 28/5; ~50 s each):
-    python3 solver/proof/implosion_r_enclose.py selftest                       # 16 items, ~1 min; --quick skips the stepper orbit
+Commands (from the repository root; defaults NT 600 / 500, 1024 bits, u_m 28/5; enclose ~80 s):
+    python3 solver/proof/implosion_r_enclose.py selftest                       # 24 items, ~1 min; --quick skips the stepper orbit
     python3 solver/proof/implosion_r_enclose.py center  --out centre.json      # Newton centre of G0 (not rigorous)
     python3 solver/proof/implosion_r_enclose.py enclose --center centre.json   # the enclosure (width ~5e-59 at the defaults)
     ... enclose --center centre.json --plant 1.0790 --displace 3e-11 --box 1e-10   # planted target z_0, centre displaced
@@ -97,6 +118,10 @@ MUTATIONS = {
     "k_sign": "Krawczyk: z_c + A G0(z_c) instead of z_c - A G0(z_c)",
     "dat_j": "s-derivative of the series: factor j dropped",
 }
+
+
+class CertError(ArithmeticError):
+    """a check of the certificate failed: `enclose` reports it as a failure (exit 1, or 0 under --expect-fail)"""
 
 
 def mut(name, x, f):
@@ -337,7 +362,9 @@ class Manifold:
     """y(u) = sum_{j>=1} Y_j u^j, F(x_eq + y(u)) = mu u y'(u), F(x_eq + y) = F0 + J y + N(y). Coefficients are D (value,
     d/dr). Bounds (if bounds=True) hold for every r in the ball carried by the D values."""
 
-    def __init__(self, x_eq, F1, F2, NT, R, theta, evec_mode, slow=True, bounds=True, label=""):
+    def __init__(self, x_eq, F1, F2, NT, R, theta, evec_mode, kind, slow=True, bounds=True, label=""):
+        """kind "pos": the curve is the slow manifold of an unstable node, 0 < mu < nu (P_s); kind "stab": the stable curve of a
+        saddle, mu < 0 < nu (P_0). The signs are proved over the ball of the inputs."""
         self.label, self.NT, self.R, self.theta = label, NT, ar(R), ar(theta)
         self.x_eq = x_eq
         Fs = (F1, F2)
@@ -355,6 +382,15 @@ class Manifold:
         sq = disc.sqrt()
         lo, hi = (tr - sq) / 2, (tr + sq) / 2
         mu, nu = (hi, lo) if (not slow) else (lo, hi)
+        if kind == "pos":
+            signs = bool(mu.v > 0) and bool(nu.v > mu.v)
+        elif kind == "stab":
+            signs = bool(mu.v < 0) and bool(nu.v > 0)
+        else:
+            raise ValueError(kind)
+        if not signs:
+            raise CertError(f"{label}: eigenvalues (mu, nu) = ({mu.v.str(5)}, {nu.v.str(5)}) are not in the required order "
+                            f"({'0 < mu < nu' if kind == 'pos' else 'mu < 0 < nu'}); the curve is not the slow / stable one")
         self.mu, self.nu = mu, nu
         self.v = self.evec(mu, evec_mode)
         Y1, Y2 = [D(0), self.v[0]], [D(0), self.v[1]]
@@ -473,13 +509,32 @@ class Manifold:
         Lth = max_up(Lam[0][0] + th * Lam[1][0], (Lam[0][1] + th * Lam[1][1]) / th)
         Lth = mut("lip_x01", Lth, Fraction(1, 10))
         kc = Mtail * Lth
-        closes = bool(ok_den) and bool(kc <= arb(1) / 2) and delta.is_finite()
+        # Phi maps the ball of radius delta into itself: |Phi(0)| + kappa delta <= delta, with |Phi(0)| <= eps0; then every
+        # fixed point has |h| <= eps0 / (1 - kappa) <= delta
+        radius_ok = bool(eps0 + kc * delta <= delta)
+        closes = bool(ok_den) and bool(kc <= arb(1) / 2) and delta.is_finite() and radius_ok
+        tail_bound = (eps0 / (1 - kc)).upper() if bool(kc < 1) else arb("inf")
         self.bounds = dict(n1=n1, n2=n2, Enorm=Enorm, Mtail=Mtail, eps0=eps0, delta=delta, Lth=Lth,
-                           kappa_c=kc, closes=closes, delta1=delta, delta2=delta / th, ok_den=ok_den)
+                           kappa_c=kc, closes=closes, delta1=delta, delta2=delta / th, ok_den=ok_den, radius_ok=radius_ok,
+                           tail_bound=tail_bound)
+
+    def tail_norm_j0(self):
+        """the theta-norm (column sums) of (j0 mu - J)^-1 at j0 = NT + 1 from the exact 2 x 2 inverse, for a build at a point of
+        r (a box ball would make it as loose as M_tail): M_tail bounds it, as it bounds every j >= j0"""
+        th, j0, mu, J = self.theta, self.NT + 1, self.mu.v, self.J
+        a_, b_, c_, d_ = j0 * mu - J[0][0].v, -J[0][1].v, -J[1][0].v, j0 * mu - J[1][1].v
+        dtl = (a_ * d_ - b_ * c_).abs_lower()
+        return max_up((up(d_) + th * up(c_)) / dtl, (up(b_) / th + up(a_)) / dtl) if bool(dtl > 0) else arb("inf")
 
     # evaluation
+    def in_disc(self, u):
+        """the evaluation point lies in the closed disc |u| <= R of the norm (h is in l1_R: its series converges absolutely there)"""
+        if not bool(up(u) <= self.R.upper()):
+            raise CertError(f"{self.label}: evaluation point {u.str(8)} is outside the disc of the norm, R = {self.R.str(8)}")
+
     def at(self, u):
         """(y1(u), y2(u)) as D for a ball or point u (arb)"""
+        self.in_disc(u)
         Y1, Y2 = self.Y
         r1, r2 = D(0), D(0)
         for j in range(self.NT, 0, -1):
@@ -489,6 +544,7 @@ class Manifold:
 
     def dat(self, u):
         """(y1'(u), y2'(u)) as arb (values only)"""
+        self.in_disc(u)
         Y1, Y2 = self.Y
         r1, r2 = arb(0), arb(0)
         for k in range(self.NT - 1, -1, -1):
@@ -510,13 +566,13 @@ def max_up(a, b):
 def side_s(model, r, NT, R, theta, bounds=True):
     x = equilibrium(model, "s", r)
     F1, F2 = model.F_q(P2.var(0, x[0]), P2.var(1, x[1]), r)
-    return Manifold(x, F1, F2, NT, R, theta, "row0", slow=("slowfast" not in MUT), bounds=bounds, label="P_s")
+    return Manifold(x, F1, F2, NT, R, theta, "row0", "pos", slow=("slowfast" not in MUT), bounds=bounds, label="P_s")
 
 
 def side_0(model, r, NT, R, theta, bounds=True):
     x = equilibrium(model, "0", r)
     F1, F2 = model.F_p(P2.var(0, x[0]), P2.var(1, x[1]), r)
-    return Manifold(x, F1, F2, NT, R, theta, "row1", slow=True, bounds=bounds, label="P_0")
+    return Manifold(x, F1, F2, NT, R, theta, "row1", "stab", slow=True, bounds=bounds, label="P_0")
 
 
 def G0(m1, m0, u_m, s):
@@ -620,6 +676,9 @@ def run_center(a):
 
 def build_pair(model, r, P, Rs, bounds):
     u_m = ar(P.u_m)
+    # The P_s curve is evaluated at u_m = R, on the circle of its norm. That is valid: h is in l1_R, so y converges absolutely on
+    # |u| <= R and is continuous there, and the orbit x(e^(mu t)) (a solution for u < R) has a limit as u -> R, so it reaches that
+    # limit (a solution with a limit at a finite time continues). `Manifold.at` refuses a point outside |u| <= R.
     m1 = side_s(model, r, P.NT_s, abs(u_m), P.th_s, bounds=bounds)
     m0 = side_0(model, r, P.NT_0, Rs, P.th_0, bounds=bounds)
     return m1, m0, u_m
@@ -652,6 +711,38 @@ def krawczyk_step(zc, Zr, Zs, Gc, Jc, JZ, B, tau):
         Bv = arb_mat(2, 1, [arb(0), arb(0)])
     K = arb_mat(2, 1, [zc[0], zc[1]]) + (A * Gv if "k_sign" in MUT else -(A * Gv)) + (I2 - A * JZ) * dz + A * Bv
     return K[0, 0], K[1, 0], A
+
+
+def chk_krawczyk_planted(Jc, B, zc, w):
+    """krawczyk_step on a planted G = G0 + eps, G0(z) = Jc (z - z_a) with z_a displaced from the centre and eps_i = +-0.99 B_i
+    chosen to push the zero z_a - A eps to 0.99 of the half width of A [-B, B], in each component in turn: it must lie in K(Z)"""
+    A = Jc.inv()
+    Zr, Zs = arb(zc[0], w), arb(zc[1], w)
+    za = arb_mat(2, 1, [zc[0] + w * 3 / 10, zc[1] - w * 2 / 10])
+    Gc = Jc * (arb_mat(2, 1, [zc[0], zc[1]]) - za)
+    ok, info = True, []
+    for k in range(2):
+        eps = arb_mat(2, 1, [B[j] * arb(99) / 100 * (1 if bool(A[k, j] > 0) else -1) for j in range(2)])
+        zp = za - A * eps
+        Kr, Ks, _ = krawczyk_step(zc, Zr, Zs, [Gc[0, 0], Gc[1, 0]], Jc, Jc, B, [arb(0), arb(0)])
+        inn = bool(Kr.contains(zp[0, 0])) and bool(Ks.contains(zp[1, 0]))
+        ok = ok and inn
+        info.append(f"zero at {(abs(zp[k, 0] - za[k, 0]) / (up(A[k, 0]) * B[0] + up(A[k, 1]) * B[1])).str(3, radius=False)} of |A| B in component {k}: "
+                    f"in K {inn}")
+    return ok, "; ".join(info)
+
+
+def tail_vs_bound(ml, mX):
+    """the measured weighted tail sum_{NT < j <= 2 NT} (|Y_1j| + theta |Y_2j|) R^j of the 2 NT series ml, against the contraction's
+    bound eps0 / (1 - kappa) on ||h|| (<= delta) of the box build mX"""
+    NT, R, th, bb = mX.NT, mX.R, mX.theta, mX.bounds
+    t, Rp = arb(0), arb(1)
+    for j in range(1, 2 * NT + 1):
+        Rp = Rp * R
+        if j > NT:
+            t = t + (up(ml.Y[0][j].v) + th * up(ml.Y[1][j].v)) * Rp
+    t = t.upper()
+    return bool(t <= bb["tail_bound"]) and bool(t <= bb["delta"]), t
 
 
 def inside(k, Z):
@@ -720,21 +811,67 @@ def run_enclose(a):
     if bad:
         say("FAIL: an equilibrium formula does not give F = 0 at the centre (the model is inconsistent with the closed form)")
         return finish(a, False)
+    ok_j, info_j = jac_vs_fd(model, P, Rs, rc, sc)
+    say(f"DG0(z_c) against central differences at the production size: {info_j}")
+    if not ok_j:
+        say("FAIL: DG0 (dual numbers) disagrees with finite differences of G0")
+        return finish(a, False)
     # box build with bounds
     Zr, Zs = arb(rc, w), arb(sc, w)
-    Rs_box = (sc + w).upper()
+    Rs_box = Zs.abs_upper()
     Rs_box = Rs_box if Rs_box > Rs else Rs
     X = D(Zr, 1)
     m1X, m0X, _ = build_pair(model, X, P, Rs_box, True)
     b1, b0 = m1X.bounds, m0X.bounds
+    zero = arb(0)
+    for nm, mm in (("P_s", m1X), ("P_0", m0X)):
+        okr = all(bool(f.v.contains(zero)) and bool(f.d.contains(zero)) for f in mm.res0)
+        say(f"{nm}: eigenvalues mu = {mm.mu.v.str(8)}, nu = {mm.nu.v.str(8)} over the box; equilibrium residual over the box "
+            f"({mm.res0[0].v.str(3)}, {mm.res0[1].v.str(3)}), d/dr ({mm.res0[0].d.str(3)}, {mm.res0[1].d.str(3)}) contains 0: {okr}")
+        if not okr:
+            say("FAIL: the equilibrium formula does not give F = 0 over the r-box")
+            return finish(a, False)
     for nm, bb in (("P_s", b1), ("P_0", b0)):
         say(f"{nm}: n = ({bb['n1'].str(3)}, {bb['n2'].str(3)}), E_norm {bb['Enorm'].str(3)}, M_tail {bb['Mtail'].str(3)}, "
             f"Lipschitz {bb['Lth'].str(3)}, kappa {bb['kappa_c'].str(3)} closes {bb['closes']}, delta {bb['delta'].str(3)}")
+        if not bb["closes"]:
+            say(f"  closes needs: kappa <= 1/2 and eps0 + kappa delta <= delta ({bb['radius_ok']})")
     if not (b1["closes"] and b0["closes"]):
         say("FAIL: a contraction does not close")
         return finish(a, False)
+    # M_tail against the exact norm of the tail operator at j0 = NT + 1, at the centre (it fails only if M_tail is certainly too small)
+    for nm, mp_, bb in (("P_s", m1, b1), ("P_0", m0, b0)):
+        nj = mp_.tail_norm_j0()
+        okm = not bool(bb["Mtail"] < nj)
+        say(f"{nm}: M_tail {bb['Mtail'].str(6, radius=False)} >= |(j0 mu - J)^-1|_theta at the centre, j0 = NT + 1: "
+            f"{nj.str(6, radius=False)}: {okm}")
+        if not okm:
+            say("FAIL: M_tail is below the norm of the tail operator at j0 = NT + 1")
+            return finish(a, False)
     B = remainder_B(m1X, m0X, u_m_ar, Zr)
     say(f"remainder bounds B = ({B[0].str(3)}, {B[1].str(3)})")
+    ok_k, info_k = chk_krawczyk_planted(Jc, B, (rc, sc), w)
+    say(f"Krawczyk step on a planted G with a zero displaced by 0.99 |A| B: {info_k}")
+    if not ok_k:
+        say("FAIL: the Krawczyk step does not contain a planted zero")
+        return finish(a, False)
+    # the bounds against the truth at production size, at z_c: a series of twice the length gives the tail and G_2NT
+    PL2 = Par(a)
+    PL2.NT_s, PL2.NT_0 = 2 * P.NT_s, 2 * P.NT_0
+    m1L, m0L, _ = build_pair(model, D(rc, 1), PL2, Rs_box, False)
+    gL = G0(m1L, m0L, u_m_ar, sc)
+    ok_t = True
+    for nm, ml, mm in (("P_s", m1L, m1X), ("P_0", m0L, m0X)):
+        okt, t = tail_vs_bound(ml, mm)
+        ok_t = ok_t and okt
+        say(f"honesty {nm}: measured tail {t.str(3, radius=False)} <= eps0/(1 - kappa) {mm.bounds['tail_bound'].str(3, radius=False)} "
+            f"(<= delta {mm.bounds['delta'].str(3, radius=False)}): {okt}")
+    eps_c = [gL[0].v - Gc[0], gL[1].v - Gc[1]]
+    okB = [bool(B[i] >= up(eps_c[i])) for i in range(2)]
+    say(f"honesty G: |G_2NT - G_NT|(z_c) = ({up(eps_c[0]).str(3)}, {up(eps_c[1]).str(3)}) <= B: {okB}")
+    if not (ok_t and all(okB)):
+        say("FAIL: a bound is below the measured truncation error")
+        return finish(a, False)
     if z0 is not None:
         hon = [bool(B[i] >= up(eps_meas[i])) for i in range(2)]
         say(f"planted point: measured eps(z_0) = G_2NT - G_NT = ({up(eps_meas[0]).str(3)}, {up(eps_meas[1]).str(3)}); B >= |eps|: {hon}; "
@@ -996,15 +1133,18 @@ def chk_orbit(model, sh, m1, u_m):
 
 def chk_jacobian(model, P, Rs):
     """DG0 (dual numbers + polynomial derivative in s) against central differences"""
+    return jac_vs_fd(model, P, Rs, arb(RC).mid(), arb("0.0357335741541061882806988615768").mid())
+
+
+def jac_vs_fd(model, P, Rs, r0, s0):
+    """DG0 at (r0, s0) against central differences of G0 (step 1e-40): the same code path as the Jacobian over the box"""
     u_m = ar(P.u_m)
-    r0 = arb(RC).mid()
-    s0 = arb("0.0357335741541061882806988615768").mid()
     h = arb("1e-40")
-    m1, m0, _ = build_pair(Model(), D(r0, 1), P, Rs, False)
+    m1, m0, _ = build_pair(model, D(r0, 1), P, Rs, False)
     g1, g2, d1, d2 = G0(m1, m0, u_m, s0)
     J = [[g1.d, d1], [g2.d, d2]]
-    rp = build_pair(Model(), D(r0 + h), P, Rs, False)
-    rm_ = build_pair(Model(), D(r0 - h), P, Rs, False)
+    rp = build_pair(model, D(r0 + h), P, Rs, False)
+    rm_ = build_pair(model, D(r0 - h), P, Rs, False)
     gp = G0(rp[0], rp[1], u_m, s0)
     gm = G0(rm_[0], rm_[1], u_m, s0)
     gsp = G0(m1, m0, u_m, s0 + h)
@@ -1043,7 +1183,7 @@ def chk_planted_manifold():
     F2 = n * (x2 - c2 * x1 * x1 - c3 * x1 * x1 * x1) + (2 * c2 * x1 + 3 * c3 * x1 * x1) * x1 * l
     if "planted_c2" in MUT:
         F2 = n * (x2 - (c2 * ar(Fraction(101, 100))) * x1 * x1 - c3 * x1 * x1 * x1) + (2 * c2 * x1 + 3 * c3 * x1 * x1) * x1 * l
-    M = Manifold((D(0), D(0)), F1, F2, 12, ar(Fraction(1, 2)), ar(1), "row1", bounds=True, label="planted")
+    M = Manifold((D(0), D(0)), F1, F2, 12, ar(Fraction(1, 2)), ar(1), "row1", "pos", bounds=True, label="planted")
     exact1 = [0, 1] + [0] * 11
     exact2 = [0, 0, c2, c3] + [0] * 9
     err = arb(0)
@@ -1080,6 +1220,32 @@ def chk_tail_honesty(model, P, Rs):
     return ok, "; ".join(out)
 
 
+def chk_eig_order(model, P, Rs):
+    """the eigenvalue order at both ends over a ball of r (the build refuses otherwise): P_s 0 < mu < nu, P_0 mu < 0 < nu"""
+    rD = D(arb(RC).mid() + arb(0, arb("1e-14")), 1)
+    m1 = side_s(model, rD, 4, abs(ar(P.u_m)), P.th_s, bounds=False)
+    m0 = side_0(model, rD, 4, Rs, P.th_0, bounds=False)
+    return True, f"P_s mu = {m1.mu.v.str(8)}, nu = {m1.nu.v.str(8)}; P_0 mu = {m0.mu.v.str(8)}, nu = {m0.nu.v.str(8)}"
+
+
+def chk_disc_refusal(model, P, Rs):
+    """a point on the circle |u| = R is accepted, one outside it is refused"""
+    R = abs(ar(P.u_m))
+    m = side_s(model, D(arb(RC).mid(), 1), 4, R, P.th_s, bounds=False)
+    m.at(R)
+    try:
+        m.at(R * ar(Fraction(1001, 1000)))
+    except CertError as ex:
+        return True, f"|u| = R accepted; 1.001 R refused ({ex})"
+    return False, "a point outside the disc was accepted"
+
+
+def chk_krawczyk(model, P, Rs):
+    """the Krawczyk step on a planted G (synthetic DG0 and B of the size of the production run)"""
+    Jc = arb_mat(2, 2, [arb("-0.971734"), arb("0.358095"), arb("-17.0782"), arb("-0.283198")])
+    return chk_krawczyk_planted(Jc, [arb("2.1e-59"), arb("4.7e-58")], (arb("1.0794").mid(), arb("0.0357").mid()), arb("1e-14"))
+
+
 def run_selftest(a):
     ctx.prec = a.prec
     model = Model()
@@ -1114,11 +1280,16 @@ def run_selftest(a):
     item("S4 planted manifold (exact slow manifold of a conjugated linear field)", chk_planted_manifold)
     item("S5 the contraction refuses at NT = 20", chk_refuse, model, P, Rs)
     item("S7 measured tail below the certified delta", chk_tail_honesty, model, P, Rs)
+    item("S8 Krawczyk step contains a planted zero displaced by 0.99 |A| B", chk_krawczyk, model, P, Rs)
+    item("S9 eigenvalue order: P_s 0 < mu < nu, P_0 mu < 0 < nu", chk_eig_order, model, P, Rs)
+    item("S10 evaluation outside |u| <= R is refused", chk_disc_refusal, model, P, Rs)
     print("selftest: controls (each mutation must make its check FAIL)")
     for name, fn, args in (("dual_r", chk_jacobian, (model, P, Rs)), ("dual_div", chk_jacobian, (model, P, Rs)),
                            ("ode_c2", chk_pushforward, (model, sh)), ("ode_FTa", chk_pushforward, (model, sh)),
                            ("chart_dp", chk_pushforward, (model, sh)), ("ode_c1", chk_pushforward, (model, sh)),
                            ("planted_c2", chk_planted_manifold, ()),
+                           ("k_noB", chk_krawczyk, (model, P, Rs)), ("k_sign", chk_krawczyk, (model, P, Rs)),
+                           ("slowfast", chk_eig_order, (model, P, Rs)),
                            ("match_p", chk_match, (model, P, Rs))):
         was = name in MUT
         MUT.add(name)
@@ -1170,11 +1341,15 @@ def main():
         if m not in MUTATIONS:
             sys.exit(f"unknown mutation {m}; known: {sorted(MUTATIONS)}")
         MUT.add(m)
-    if a.cmd == "center":
-        return run_center(a)
-    if a.cmd == "enclose":
-        return run_enclose(a)
-    return run_selftest(a)
+    try:
+        if a.cmd == "center":
+            return run_center(a)
+        if a.cmd == "enclose":
+            return run_enclose(a)
+        return run_selftest(a)
+    except CertError as ex:
+        print(f"FAIL: {ex}", flush=True)
+        return finish(a, False) if a.cmd == "enclose" else 1
 
 
 if __name__ == "__main__":

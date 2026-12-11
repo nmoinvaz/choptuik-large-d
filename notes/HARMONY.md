@@ -562,13 +562,21 @@ numerical evidence.
   point gives r⁽³⁾ = 1.07940439331455691979589243735 at both resolutions, inside the 25-digit bracket of
   `data/implosion_rn.csv`. The NLW winding code (`solver/harmony/nlw/nlw_checks.py check`) reproduces the proved count
   of cubic NLW at d = 7 first.
-- **An enclosure of r⁽³⁾, not yet reviewed.** `solver/proof/implosion_r_enclose.py` (python-flint balls, 1024 bits)
-  encloses a value of r with a connection from the sonic point's analytic slow branch to the saddle at infinity, in an
-  interval of width 5.5×10⁻⁵⁹ that rounds to the table's 25 digits. It uses two analytic invariant curves, each a
-  polynomial plus a tail fixed by a contraction, and a Krawczyk test with a bounded perturbation. A Mac rerun gives the
-  same interval to the last digit. Two of its assumptions are unproved: that this connection is the selected r⁽³⁾
-  (shoot_mp's classification switches across it at ±10⁻³²) and that it is the only one in the box. The code has had no
-  independent review, so the interval is not called certified.
+- **A certified connection at r ≈ 1.0794, conditional.** `solver/proof/implosion_r_enclose.py` (python-flint 0.9.0 /
+  FLINT 3.6.0 balls, 1024 bits) proves that some r in an interval of width 5.5×10⁻⁵⁹ has a connection from the sonic
+  point's analytic slow branch to the saddle at infinity. The interval rounds to the table's 25 digits. It uses two
+  analytic invariant curves, each a polynomial plus a tail fixed by a contraction, and a Krawczyk test with a bounded
+  perturbation.
+  - The code was reviewed independently. The review found no error in the result, but bounds whose mistakes would have
+    gone unseen. The fixes make `enclose` itself check each bound: the eigenvalue order at both ends, the contraction's
+    radius, a series of twice the length against the tail bound and the remainder bound, a planted Krawczyk zero, and
+    the Jacobian against differences. Every mutation the review found silent or passing with a wrong interval now
+    fails `enclose`, or leaves a still-valid interval. A second review read the fixes and found no error.
+  - The interval is unchanged by the fixes, bit for bit, and the Mac and the sprite give the same output file.
+  - Certified given the model as coded, the equations' closed forms and the ball arithmetic (assumptions A4–A6 in the
+    file); the continuity of the matching function (A2) is argued there. That the connection is the selected r⁽³⁾ is
+    conditional on two open assumptions: that r⁽³⁾ is this connection (shoot_mp's classification switches across it at
+    ±10⁻³²) and that the scan's interval holds one switch.
 - **Against Biasi.** Biasi (CNSNS 103 (2021) 106014, arXiv:2104.05728v2, Table 1) lists for d = 3, ℓ = 2/(γ − 1) = 5
   the smooth solution r₂ = 1.079404 (±3×10⁻⁶) and its first unstable smooth mode Ω₁ = 0.78491 (±10⁻⁵). His time is
   (T − t) = T e^(−rτ), so Ω = rλ: r⁽³⁾ · 0.7271690448 = 0.784909, inside his error. His r₂ is r⁽³⁾ here (the same
