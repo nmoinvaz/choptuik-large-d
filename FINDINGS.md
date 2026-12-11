@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 217 result · 56 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 220 result · 56 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,9 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f529"></a>F529 | 2026-12-11 | The tilted chart's near-singular direction below D 3.031 follows D, not the chart: the smallest singular value at M 384 falls monotonically through the change of chart, 5.1e-7 (D 3.04315), 1.3e-8 (3.0320, fixed tilt), 2.2e-9 (3.0280, designed), 8.3e-13 (3.0220, designed). The 3.0320 state is not at its floor (\|F\| 2.7e-7). | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
+| <a id="f528"></a>F528 | 2026-12-11 | arXiv:2611.07007 prints (q, delta) = (0.0551, 0.0985) from D <= 200. Its procedure on the full solves at D 250-50000 gives q = 0.0550695, which rounds to its q, and delta = 0.098679, which rounds to 0.0987: 1.8e-4 above the printed delta, 3.6 times its rounding half-width. | numerical evidence | formula |  |
+| <a id="f527"></a>F527 | 2026-12-11 | The echo of the critical solution is not time-symmetric at D = infinity: the paper's fit on the full solves at D 250-50000 gives delta = 0.098679 (arg r_1 = 0.098804), with a spread of 2.9e-4 over fit degrees 1-4. delta = 0 would mean each echo is its own time reverse. The D <= 60 data could not fix delta to 0.01. | numerical evidence | formula |  |
 | <a id="f526"></a>F526 | 2026-12-11 | The full solves at D 250-50000 fix the echo profile's first harmonic ratio at D = infinity with no selection rule: \|r_1\| = 0.0550567 and arg r_1 = +0.098804, spreads 2.3e-6 and 2.8e-4 over fit degrees 1-4. At the states' own amplitude they agree with the tuned D = infinity profile to its printed digits. The D <= 60 extrapolation had not converged. | numerical evidence | formula |  |
 | <a id="f524"></a>F524 | 2026-12-11 | The tilted march reaches D 3.01125 by a half step (five calls, \|F\| 2.1e-29 after the replan, which moved Delta by 1.7e-25). The local exponent falls to 0.0833 at D 3.011375, 4.8e-3 below the formula's 0.0882. Calls 1 and 2 converged slower than predicted, so the march stops here for a Jacobian check. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f523"></a>F523 | 2026-12-11 | The 24-constant quadratic formula, fitted on the table of 18 November (every point within 3.04 err), misses 47 of the 50 points at D <= 6 by 11 to 1.3e4 of their err on today's table (chi2/dof 6.0e5); above D 6 all 1187 are within 1.33 err. The formula did not move: the higher-M solves cut those err below its misses of 1e-14 to 1e-10. | numerical evidence | formula | [#1267](https://github.com/nmoinvaz/choptuik-large-d/issues/1267) [#1271](https://github.com/nmoinvaz/choptuik-large-d/issues/1271) |
