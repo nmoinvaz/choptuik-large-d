@@ -356,6 +356,15 @@ def _pow(reason, files):
         _funcs(f, reason, {fn: [POWK] for fn in fns})
 
 
+# implosion_r_enclose.py, the enclosure of r(3)(7/5): not independently reviewed, outside the closure of ENTRIES
+_pow("a ball to an int power: NT is the series order (an int option) and a, b are the int exponents of a monomial of the "
+     "field (keys of the series data), so FLINT multiplies (arb_pow_ui); 10 ** d is an int to an int digit count, for "
+     "printing the interval outward", {"implosion_r_enclose.py": ["compute_bounds", "chk_tail_honesty", "outward"]})
+_funcs("implosion_r_enclose.py", "a selftest cross-check, not part of the proof: loads shoot_mp.py by path and steps its "
+       "orbit in mpmath", {"<module>": ["import importlib.util"],
+                           "load_shoot": ["importlib.util.spec_from_file_location", "importlib.util.module_from_spec"],
+                           "chk_orbit": [POWK]})
+
 _pow("a ball to an int power: the exponent is a series degree, an order or a count (a loop index, a key of the series data, an "
      "int option), so FLINT multiplies (arb_pow_ui) and calls no transcendental. pow_audit.py (choptuik-large-d-raw: I1164-dh170/fixes/f1/pow_audit.py), a hook on every ** run over "
      "chains A to G of la_chain_hashes.py, saw only ints at the sites those chains reach; the sites they do not reach were "

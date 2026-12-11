@@ -518,6 +518,13 @@ numerical evidence.
   point gives r⁽³⁾ = 1.07940439331455691979589243735 at both resolutions, inside the 25-digit bracket of
   `data/implosion_rn.csv`. The NLW winding code (`solver/harmony/nlw/nlw_checks.py check`) reproduces the proved count
   of cubic NLW at d = 7 first.
+- **An enclosure of r⁽³⁾, not yet reviewed.** `solver/proof/implosion_r_enclose.py` (python-flint balls, 1024 bits)
+  encloses a value of r with a connection from the sonic point's analytic slow branch to the saddle at infinity, in an
+  interval of width 5.5×10⁻⁵⁹ that rounds to the table's 25 digits. It uses two analytic invariant curves, each a
+  polynomial plus a tail fixed by a contraction, and a Krawczyk test with a bounded perturbation. A Mac rerun gives the
+  same interval to the last digit. Two of its assumptions are unproved: that this connection is the selected r⁽³⁾
+  (shoot_mp's classification switches across it at ±10⁻³²) and that it is the only one in the box. The code has had no
+  independent review, so the interval is not called certified.
 - **Against Biasi.** Biasi (CNSNS 103 (2021) 106014, arXiv:2104.05728v2, Table 1) lists for d = 3, ℓ = 2/(γ − 1) = 5
   the smooth solution r₂ = 1.079404 (±3×10⁻⁶) and its first unstable smooth mode Ω₁ = 0.78491 (±10⁻⁵). His time is
   (T − t) = T e^(−rτ), so Ω = rλ: r⁽³⁾ · 0.7271690448 = 0.784909, inside his error. His r₂ is r⁽³⁾ here (the same
