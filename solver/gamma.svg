@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="490" viewBox="0 0 900 490" font-family="system-ui, sans-serif">
-<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#efeeea"]{fill:#2a2927}[stroke="#efeeea"]{stroke:#2a2927}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#efeeea"]{fill:#2a2927}[stroke="#efeeea"]{stroke:#2a2927}[fill="#f5f4f0"]{fill:#232221}[stroke="#f5f4f0"]{stroke:#232221}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="900" height="490" fill="#fcfcfb"/>
 <text x="78.0" y="26.0" font-size="15" fill="#0b0b0b" text-anchor="start" font-weight="bold">Why the critical exponent tends to 1/2</text>
 <text x="78.0" y="46.0" font-size="11" fill="#52514e" text-anchor="start" font-weight="normal">Growth rate λ = 1/γ of the unstable mode; hover a mark for its value</text>
@@ -147,7 +147,7 @@
 <g><circle cx="709.0" cy="231.2" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D &gt;= 30, 5 powers: lambda_inf - 2 = 6.73e-05 +- 1.8e-06</title></g>
 <g><circle cx="755.0" cy="275.6" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D &gt;= 30, 6 powers: lambda_inf - 2 = 1.91e-05 +- 5.2e-07</title></g>
 <g><circle cx="801.0" cy="319.6" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D &gt;= 30, 7 powers: lambda_inf - 2 = 5.47e-06 +- 5.5e-07</title></g>
-<g><circle cx="847.0" cy="363.6" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D &gt;= 30, 8 powers: lambda_inf - 2 = 1.57e-06 +- 2.2e-06</title></g>
+<g><circle cx="847.0" cy="363.6" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D &gt;= 30, 8 powers: lambda_inf - 2 = 1.57e-06 +- 3.1e-06</title></g>
 <text x="855.0" y="367.6" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">D ≥ 30</text>
 <text x="640.0" y="472.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">each added power divides it by about 3.5</text>
 </svg>
