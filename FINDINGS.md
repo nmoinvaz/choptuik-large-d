@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 233 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+58 discovery · 234 result · 56 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f550"></a>F550 | 2026-12-11 | At D 3.0220, M 512, the smallest singular value depends on the start: 9.72e-9 on the M 320 state resampled against 2.88e-9 on the M 384 state resampled (neither converged at M 512). Both are 14-48x below the M 384 value 1.38e-7, and the two weakest vectors overlap by only 0.108. Which of operator and state causes the drop is not decided. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f548"></a>F548 | 2026-12-11 | The vanishing parameters eps_n of BGP's saddle-center equation (gamma = -1/18, n = 1-39) agree between two runs to 69.5 digits and follow n eps_n -> alpha/pi to 2e-7. The chi(2) normal form's eps_k (k = 2-145, 55 digits) give the n^(-6/5) prefactor C = 2.742 +- 0.003 (spread over fits), against the published 3.27 and 2.8247, which belong to that system, not BGP's. | numerical evidence | other matter models |  |
 | <a id="f547"></a>F547 | 2026-12-11 | The gamma = 7/5 Euler implosion profile r^(3) has one radial unstable mode besides time translation, lambda = 0.72716904476657147, and r^(5) has three (0.86941, 0.67202, 0.45603), by the winding of an entire E(lambda) at two resolutions and two contours; the exact modes lambda = 1 and 0 vanish to the 25-digit floor of r. Non-radial sectors are not counted. | numerical evidence | other matter models |  |
 | <a id="f546"></a>F546 | 2026-12-11 | A sonic-point scan of isothermal (gamma = 1) Euler-Poisson collapse finds, besides Larson-Penston and the homogeneous solution, five regular solutions analytic through the sonic point, Hunter A (y_s 0.73907) and four more whose y_s - 1 alternates and shrinks by about 0.3 per member toward 1; three sit on saddles, two on nodes. At gamma = 1.25 one other regular solution appears (y_s 8.836). | numerical evidence | other matter models |  |
