@@ -401,6 +401,9 @@ symmetry of the finite-d equation, whose symmetries have weights 0 and 1. It is 
 
 From `solver/harmony/nlw`, `python3 -I nlw_checks.py check --fast`, `nlw_largeD.py planted` and `nlw_dinf_check.py` run
 in about 4 minutes and print `ALL CHECKS PASS`, `PLANTED FIT PASS` and `ALL D=INFINITY CHECKS PASS`.
+`python3 -I nlw_table.py ../../../../choptuik-large-d-raw/AC76-sprite3` writes the counts and λ*(d) to
+`data/nlw_counts.csv` and `data/nlw_lambda_star.csv`, after checking that every count is the nearest integer to its
+winding and the same at both contours (`--mutate=count` makes it fail).
 
 ## Corrections to our own work that this found
 
