@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 213 result · 55 negative · 79 correction · 7 retraction · 28 superseded
+56 discovery · 214 result · 55 negative · 79 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f522"></a>F522 | 2026-12-11 | The tilted march reaches D 3.0115 (five calls, \|F\| 6.4e-28 after the replan, which moved Delta by 3.4e-31). The local exponent falls to 0.0849 at D 3.01175, 4.6e-3 below the formula's 0.0895. Calls 1 and 2 converged slower than predicted (second-call constant 1790), so the march goes on in half steps. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f521"></a>F521 | 2026-12-11 | The tilted march reaches D 3.0120 (four calls, \|F\| 9.4e-29 after the replan, which moved Delta by 1.7e-28). The local exponent falls to 0.0869 at D 3.01225, 4.3e-3 below the formula's 0.0912. The margin stays at 5.9e-4, and the start's K3 grows by about 27% per step, so the march may need half steps soon. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f520"></a>F520 | 2026-12-10 | The tilted march's M 320 states are not resolved in M, and their stated err (1e-27 to 1e-31) does not measure that. From each state's band-edge content T, with Delta(384)-Delta(320) = -121.6 T^2 fitted on four rn pairs (3.3% spread): about -3.4e-7 at D 3.0150 to -1.05e-6 at D 3.0125, and +1.2e-6 to +2.8e-6 in L at 3.01275-3.01475, far below L's fall. An estimate, not a bound. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f519"></a>F519 | 2026-12-10 | The tilted march reaches D 3.0125 (four calls, \|F\| 3.3e-28 after the replan, which moved Delta by 5e-30). The local exponent falls to 0.0888 at D 3.01275, 4.1e-3 below the formula's 0.0928. The margin minimum keeps drifting slowly, by -1.1e-4 in xi per step, with its value flat at 5.9e-4. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
