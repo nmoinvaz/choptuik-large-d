@@ -17,6 +17,9 @@ refined by double-double residuals, against the dense double-double LU of `Solve
   KS (stored states, S13) K and C1 on one saved set of columns (--kfile, keyed by the plan's and the state's hashes), for each
      factor in --kvars (f64; eqN: N passes of power-of-two row and column scaling first); --kref checks the f64 variant
      against an earlier run's json
+  KD (stored states, after S13) the f64 factor of the saved K refined with b - K x, K x formed from the same f64 columns in
+     double-double (--kfile, --kref the S13 json for the jet path's numbers); then |K dx - J_jet dx| / |J_jet dx| for the
+     first correction dx (and for x0 with --jetvecs=2); --kdense=1 (small M) plants the dd matvec against the dense matrix
 
 The thresholds are those of the stage's criteria.md (S9), written before the first run.
 """
@@ -522,6 +525,71 @@ def t_KS(s, M, zh, zl, kfile, kvars, kref=None):
     return cc.check("KS", ok, f"variants {kvars}")
 
 
+def t_KD(s, M, zh, zl, kfile, kref=None, kdense=False, jet_vecs=1, budget=1500.0):
+    """Where the plateau of the jet refinement comes from (t5's order of 2026-12-11, after S13). The f64 factor of the
+    saved K, refined with the residual b - K x formed from the same f64 columns in double-double
+    (`Solver.matvec_cols_c`) instead of the jet's J x, for up to KMAX + 3 residuals: if it goes to the floor while the
+    jet path (the json kref of t_KS) stalls, the f64 columns are the cause; if it stalls at the same level, the factor.
+    Then |K dx - J dx| / |J dx| for dx the first correction of the K path (J dx from the jet, b minus its residual), and
+    for x0 too while the elapsed time is under `budget`. kdense (small M): the dd matvec is planted against the dense
+    matrix, and a control (one entry of K times 1 + 1e-6) must move it."""
+    ch, cl = cd.lift(s, zh, zl)
+    want = dict(M=M, eta=ETA, lane="Dtn4", plan=PLAN_HASH, state=k_state_hash(ch, cl))
+    t_start = time.time()
+    blocks, _ = k_load(kfile, want)
+    fill, fact, nbytes, pmin, pmax, *_ = s.factor_cols_c(blocks, ETA, 0.0, equil=0)
+    print(f"  KD: loaded {len(blocks)} blocks, factor {fill + fact:.1f} s, pivots pmin {pmin:.3e}, pmax {pmax:.3e}, ratio {pmax / pmin:.3e}", flush=True)
+    bh, bl = rhs(s, ch, cl, ETA)
+    nb = float(dd_norm(bh, bl))
+    x0 = s.lu_solve(bh, bl)
+    if kdense:
+        Jh, Jl = s.jacobian_c(ch, cl, ETA, 0.0)
+        yh, yl = dd_matvec(Jh, Jl, x0[0], x0[1])
+        kh, kl = s.matvec_cols_c(blocks, x0[0], x0[1], ETA, 0.0)
+        d_ok = float(dd_norm(*dd_add(kh, kl, -np.asarray(yh), -np.asarray(yl))) / dd_norm(yh, yl))
+        bad = [np.array(b) for b in blocks]
+        mid = bad[len(bad) // 2]
+        mid[int(np.argmax(np.abs(mid)))] *= 1 + 1e-6
+        qh, ql = s.matvec_cols_c(bad, x0[0], x0[1], ETA, 0.0)
+        d_bad = float(dd_norm(*dd_add(qh, ql, -np.asarray(kh), -np.asarray(kl))) / dd_norm(kh, kl))
+        print(f"  KD planted: |K x - J_dense x|/|J x| {d_ok:.2e} (f64 entries: expect about 1e-16 times a condition factor); "
+              f"control (largest entry of a block x (1 + 1e-6)) moves K x by {d_bad:.2e}", flush=True)
+        if not (d_ok <= 1e-11 and d_bad > 1e-12):
+            return cc.check("KD", False, f"the dd matvec disagrees with the dense matrix ({d_ok:.2e}) or its control is blind ({d_bad:.2e})")
+    x, rn, dx1, tt = x0, [], None, []
+    for k in range(KMAX + 3):
+        t0 = time.time()
+        kh, kl = s.matvec_cols_c(blocks, x[0], x[1], ETA, 0.0)
+        rh, rl = dd_add(bh, bl, -np.asarray(kh), -np.asarray(kl))
+        rn.append(float(dd_norm(rh, rl)) / nb)
+        print(f"  KD refinement {k}: |r|/|b| {rn[-1]:.3e} ({time.time() - t0:.0f} s)", flush=True)
+        if rn[-1] <= KFLOOR:
+            break
+        dx = s.lu_solve(rh, rl)
+        if dx1 is None:
+            dx1 = (np.asarray(dx[0]), np.asarray(dx[1]))
+        x = dd_add(x[0], x[1], np.asarray(dx[0]), np.asarray(dx[1]))
+    con = float(np.exp(np.mean(np.log([max(b / a, 1e-300) for a, b in zip(rn, rn[1:])])))) if len(rn) > 1 else float("nan")
+    ref = json.load(open(kref))["K_f64"] if kref else None
+    print(f"  KD K path: |r|/|b| after 0..{len(rn) - 1} refinements {['%.2e' % v for v in rn]}; contraction (geometric mean) {con:.2e}; floor {KFLOOR:.0e} reached: {rn[-1] <= KFLOOR}", flush=True)
+    if ref:
+        print(f"  KD jet path (S13 f64, {kref}): {['%.2e' % v for v in ref['rn']]}; contraction {ref['contraction']:.2e}", flush=True)
+    LOG["KD"] = dict(rn_K=rn, contraction_K=con, rn_jet=ref and ref["rn"], contraction_jet=ref and ref["contraction"],
+                     pmin=pmin, pmax=pmax)
+    # how far the f64 columns are from the dd jet, on the first correction of the K path and on x0
+    for name, v in [("first correction", dx1), ("x0", (np.asarray(x0[0]), np.asarray(x0[1])))][:1 + (jet_vecs > 1)]:
+        if v is None or (name == "x0" and time.time() - t_start > budget):
+            continue
+        t0 = time.time()
+        kh, kl = s.matvec_cols_c(blocks, v[0], v[1], ETA, 0.0)
+        rh, rl = jx_residual(s, ch, cl, ETA, v[0], v[1])
+        jh, jl = dd_add(bh, bl, -rh, -rl)
+        d = float(dd_norm(*dd_add(kh, kl, -np.asarray(jh), -np.asarray(jl))) / dd_norm(jh, jl))
+        print(f"  KD |K x - J_jet x|/|J_jet x| for x = {name}: {d:.3e} (|x| {float(dd_norm(*v)):.3e}, |Jx| {float(dd_norm(jh, jl)):.3e}; jet {time.time() - t0:.0f} s)", flush=True)
+        LOG["KD"]["kj_" + name.replace(" ", "_")] = d
+    return cc.check("KD", True, f"K path {rn[0]:.2e} to {rn[-1]:.2e} in {len(rn) - 1} refinements, contraction {con:.2e}")
+
+
 def stored(path, threads):
     """solver, state and size of a stored real state (data/lowD_states): its own nodes, orders and plan"""
     from hpkernel.driver import load, make_solver
@@ -572,6 +640,7 @@ def main():
         t0 = time.time()
         f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl), "D2": lambda: t_D2(s, M, ch, cl),
              "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl),
+             "KD": lambda: t_KD(s, M, zh, zl, opts.get("kfile"), opts.get("kref"), opts.get("kdense", "0") == "1", int(opts.get("jetvecs", 1))),
              "KS": lambda: t_KS(s, M, zh, zl, opts.get("kfile"), opts.get("kvars", "f64,eq8").split(","), opts.get("kref")),
              "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts, float(opts.get("kpost", 0.0)))}[t]
         res[t] = f()
