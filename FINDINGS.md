@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 237 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+58 discovery · 238 result · 56 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f554"></a>F554 | 2026-12-11 | The gamma = 7/5 implosion profile r^(3) has non-radial unstable modes: at l = 1 one besides the translation (lambda = 0.71882), and at each l = 2-6 one complex pair (0.6808 +- 0.1192i at l = 2 down to 0.0171 +- 0.4891i at l = 6), by winding of an entire 3 x 3 determinant; none at l = 7, 8, 10, 12, 16 or in the axial sector. | numerical evidence | other matter models |  |
 | <a id="f553"></a>F553 | 2026-12-11 | Keller-Segel profile 2 (alpha = 2) does not reach D 10: continued in ln z to D 9.993 (z 5.8e13), it tends to the singular solution 2/x^2, with 1/sqrt(10 - D) linear in ln z (slope 0.4497 vs sqrt(2)/pi). Its eigenvalue below 1 rises to 0 only at D = 10 (slope 1/4); no fold, no branch point, and 2 modes with Re > 0 at all 14 D. | numerical evidence | other matter models |  |
 | <a id="f552"></a>F552 | 2026-12-11 | The six #1220 points below D 216 that failed B3 at M 48 (D 166, 167, 170-172, 176) pass at M 64 with error sums 2.3e-23 to 5.2e-21 and replace the last chain_fit rows; each sits within 4e-13 of the chain fit (0.02 of its err). At D 170-172 M 48 and M 64 agree to 1e-30; at 166, 167 and 176 they differ by 5e-21, the h19-h25 step the M 64 tail refused. | numerical evidence | Delta(D) large D | [#1220](https://github.com/nmoinvaz/choptuik-large-d/issues/1220) |
 | <a id="f551"></a>F551 | 2026-12-11 | hp's quad-double Newton (newton_qd) now runs its steps on multisolver's ladder: bit for bit with the Python loop without removed directions, and within sized bounds with them. The Python loop removes junk directions in f64 and so keeps 2e-15 to 3e-15 of their correction as a floor (1.4e-25 from a moved start), while multisolver's quad-double removal converges to 3.8e-50. | numerical evidence | numerics method | [#1239](https://github.com/nmoinvaz/choptuik-large-d/issues/1239) |
