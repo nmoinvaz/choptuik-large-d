@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 226 result · 56 negative · 81 correction · 7 retraction · 28 superseded
+56 discovery · 227 result · 56 negative · 81 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f538"></a>F538 | 2026-12-11 | With the rows to D 3.01125, #1201's rule still reads 'finite' (15 of 15 cells) and is still not validated (power-law truth read power in 0 of 3 seeds). The F fit stored at D 3.020 predicted the 14 new points within its spread but low at all 14. F's Delta(3) rose 1.848, 1.887, 1.927 as the rows reached lower D; over families Delta(3) is 1.82-2.13: not measured. | numerical evidence | lowD | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
 | <a id="f537"></a>F537 | 2026-12-11 | Delta(3.06875) at M 512, converged on its own replanned path (\|F\| 1.4e-29), differs from M 384 by -1.7e-15, against -9.1e-13 at D 3.04315: M 384 is resolved at D 3.06875 to 1.7e-15. The 24-constant quadratic formula misses this point by 2.8e4 of its err, now the worst of the 50 at D <= 6. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) [#1271](https://github.com/nmoinvaz/choptuik-large-d/issues/1271) |
 | <a id="f536"></a>F536 | 2026-12-11 | Delta(3.0110) = 2.08030059353572337 on the tilted chart at M 320 (\|F\| 8.8e-28 after a replan on its own plan, which moved Delta by 2.0e-30). The local exponent (D-3) Delta'/Delta falls to 0.082 at D 3.011125, still falling, 5.0e-3 below the sqrt(D-3) formula's 0.0873; a power law with exponent 0.15 would need it to turn up. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f535"></a>F535 | 2026-12-11 | Brownian alpha_max(D) reaches D 500 (alpha_max(500) = 2.0010027479393846203297, 130 and 210 bits within 8e-36) once a fold of the inward start data above D 150 is removed. The 1/D coefficients grow 2-50x per order (a1, a2 = 1/2, 11/16 to 1e-11, 7e-9). The radius estimator fails its planted test for a single branch point, so the series' radius (about 0.1) is not established. | numerical evidence | other matter models |  |
