@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 240 result · 57 negative · 81 correction · 7 retraction · 31 superseded
+58 discovery · 241 result · 57 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f558"></a>F558 | 2026-12-11 | On converged states at D 3.04315 (tilted chart), the Jacobian's smallest singular value falls smoothly with M, 5.11e-7 at M 384 to 1.75e-7 at M 512 (2.9x; LU checked by J dz + F to 2e-10). The 48x drop seen at D 3.0220 on resampled, unconverged states (F544) is therefore most likely the states', not the operator's; chart and D differ. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f557"></a>F557 | 2026-12-11 | D 3.1 lifted to M 512 converges at the floor (\|F\| 1.4e-26) with Delta = 2.7733107040822076 - 1.1730491099401159e-16, 3.8e-18 below its M 384 value, inside that row's err 1.4e-15. The table takes it with err 3.8e-18, 370x smaller; its two passes at M 512 agree to 6.2e-28. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f555"></a>F555 | 2026-12-11 | Relativistic Hunter A and B (p = k rho) exist for k = 1e-4 to 0.1 and tend to the Newtonian solutions linearly in k (A's z_s/sqrt k to 5e-20 of y_s). Hunter A is the Evans-Coleman solution continued down from k = 1/3 (kappa 2.8105525488 there, KHA's digits). A has one growing mode (1/kappa = 0.114303 at k = 0.01, Maison 0.1143), B two. | numerical evidence | other matter models |  |
 | <a id="f554"></a>F554 | 2026-12-11 | The gamma = 7/5 implosion profile r^(3) has non-radial unstable modes: at l = 1 one besides the translation (lambda = 0.71882), and at each l = 2-6 one complex pair (0.6808 +- 0.1192i at l = 2 down to 0.0171 +- 0.4891i at l = 6), by winding of an entire 3 x 3 determinant; none at l = 7, 8, 10, 12, 16 or in the axial sector. | numerical evidence | other matter models |  |
