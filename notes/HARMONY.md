@@ -518,6 +518,12 @@ numerical evidence.
   point gives r⁽³⁾ = 1.07940439331455691979589243735 at both resolutions, inside the 25-digit bracket of
   `data/implosion_rn.csv`. The NLW winding code (`solver/harmony/nlw/nlw_checks.py check`) reproduces the proved count
   of cubic NLW at d = 7 first.
+- **Against Biasi.** Biasi (CNSNS 103 (2021) 106014, arXiv:2104.05728v2, Table 1) lists for d = 3, ℓ = 2/(γ − 1) = 5
+  the smooth solution r₂ = 1.079404 (±3×10⁻⁶) and its first unstable smooth mode Ω₁ = 0.78491 (±10⁻⁵). His time is
+  (T − t) = T e^(−rτ), so Ω = rλ: r⁽³⁾ · 0.7271690448 = 0.784909, inside his error. His r₂ is r⁽³⁾ here (the same
+  value); his index runs one below. He states that r_n has at least n − 1 unstable smooth modes for d ≥ 3, so at least
+  1 for r⁽³⁾ and 3 for r⁽⁵⁾, which the counts meet. He gives no Ω_j beyond Ω₁ as numbers and treats radial
+  perturbations only.
 - **Not done.** A far-field condition beyond the leading exponent, which both solutions share. The non-radial sectors
   are in the next section.
 
