@@ -34,7 +34,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ.setdefault("DSS_SOLVER_DIR", os.path.normpath(os.path.join(HERE, "..", "solver")))
-from multidouble import dd_add, dd_matvec, dd_norm  # noqa: E402
+from multidouble import dd_add, dd_axpy, dd_dot, dd_matvec, dd_norm, dd_scale, dd_solve  # noqa: E402
 
 import complexd as cd  # noqa: E402
 import complexd_check as cc  # noqa: E402
@@ -590,6 +590,161 @@ def t_KD(s, M, zh, zl, kfile, kref=None, kdense=False, jet_vecs=1, budget=1500.0
     return cc.check("KD", True, f"K path {rn[0]:.2e} to {rn[-1]:.2e} in {len(rn) - 1} refinements, contraction {con:.2e}")
 
 
+def t_KG(s, M, zh, zl, kfile, kdense=False, gdefect=False, gmut=0, resume=False, gdir=".", gmax=10):
+    """GMRES on the jet operator J, right-preconditioned by the saved f64 factor of K (t5's order of 2026-12-11, after
+    S14, where K's f64 columns were found to cap the jet refinement): A = J K^-1, J z = b - jx_residual(z), K^-1 =
+    `Solver.lu_solve`. Start: x of the K path (b - K x, K's columns in dd, until |r|/|b| <= 1e-19). Arnoldi in dd (vectors
+    of 2-norm |r0|, modified Gram-Schmidt twice, h in f64 from dd_dot), the least squares in f64, and after each iteration
+    the residual V (e1 - H y) formed in dd without a jet. Stop: max-norm |r|/|b| <= 1e-12, gmax matvecs of J, or two
+    iterations in a row that cut it by less than 2x. One more jet checks the final x against the estimate (a check, not
+    a matvec). The state is saved after each iteration in gdir/gm_state.npz; resume continues from it.
+    gdefect (a control, small M): the factor is of K with the largest entry of a middle block doubled, a rank-one defect
+    that the refinement must not repair within 6 steps; the start is then x0 = K^-1 b. gmut=1 (a control): the matvec of
+    the Arnoldi has its first eighth sign-flipped, so the final jet check must disagree with the estimate."""
+    ch, cl = cd.lift(s, zh, zl)
+    want = dict(M=M, eta=ETA, lane="Dtn4", plan=PLAN_HASH, state=k_state_hash(ch, cl))
+    t_start = time.time()
+    blocks, _ = k_load(kfile, want)
+    fblocks = [np.array(b) for b in blocks] if gdefect else blocks
+    if gdefect:
+        mid = fblocks[len(fblocks) // 2]
+        mid[int(np.argmax(np.abs(mid)))] *= 2.0
+    fill, fact, nbytes, pmin, pmax, *_ = s.factor_cols_c(fblocks, ETA, 0.0, equil=0)
+    print(f"  KG: loaded {len(blocks)} blocks, factor {fill + fact:.1f} s, pivots pmin {pmin:.3e}, pmax {pmax:.3e}, ratio {pmax / pmin:.3e}"
+          f"{' (defect: a block entry x 2)' if gdefect else ''}", flush=True)
+    meta = dict(M=M, eta=ETA, plan=PLAN_HASH, state=want["state"], gdefect=bool(gdefect), gmut=int(gmut))
+    path = os.path.join(gdir, "gm_state.npz")
+    st = None
+    if resume and os.path.exists(path):
+        d = np.load(path)
+        if json.loads(str(d["meta"])) != meta:
+            sys.exit(f"{path} is not this run's state")
+        st = d
+
+    def solve(vh, vl):
+        r = s.lu_solve(vh, vl)
+        return np.asarray(r[0]), np.asarray(r[1])
+
+    def jv(vh, vl):
+        rh, rl = jx_residual(s, ch, cl, ETA, vh, vl)
+        yh, yl = dd_add(bh, bl, -rh, -rl)
+        if gmut:
+            yh, yl = yh.copy(), yl.copy()
+            yh[:len(yh) // 8] *= -1
+            yl[:len(yl) // 8] *= -1
+        return yh, yl
+
+    def nrm2(vh, vl):
+        return float(np.sqrt(dd_dot(vh, vl, vh, vl)[0]))
+
+    if st is None:
+        bh, bl = rhs(s, ch, cl, ETA)
+        bh, bl = np.asarray(bh), np.asarray(bl)
+        x = x0 = solve(bh, bl)
+        rnk = []
+        for k in range(7 if gdefect else 6):
+            kh, kl = s.matvec_cols_c(blocks, x[0], x[1], ETA, 0.0)
+            rh, rl = dd_add(bh, bl, -np.asarray(kh), -np.asarray(kl))
+            rnk.append(float(dd_norm(rh, rl)) / float(dd_norm(bh, bl)))
+            if rnk[-1] <= 1e-19 or k == (6 if gdefect else 5):
+                break
+            dx = solve(rh, rl)
+            x = dd_add(x[0], x[1], dx[0], dx[1])
+        if gdefect:
+            x = x0
+        print(f"  KG K path against the factor (x0 = K^-1 b is the start in a control): |r|/|b| {['%.2e' % v for v in rnk]}", flush=True)
+        xs = (np.asarray(x[0]), np.asarray(x[1]))
+        rh, rl = jx_residual(s, ch, cl, ETA, xs[0], xs[1])
+        V, Z, H, y_log, it_log = [(np.asarray(rh), np.asarray(rl))], [], np.zeros((gmax + 1, gmax)), None, []
+    else:
+        bh, bl, xs = d["bh"], d["bl"], (d["xsh"], d["xsl"])
+        nv, nz = int(d["nv"]), int(d["nz"])
+        V = [(d["Vh"][i], d["Vl"][i]) for i in range(nv)]
+        Z = [(d["Zh"][i], d["Zl"][i]) for i in range(nz)]
+        H, rnk, it_log = d["H"], list(d["rnk"]), json.loads(str(d["it_log"]))
+        print(f"  KG resumed with {nz} iterations done", flush=True)
+    nb, nb2 = float(dd_norm(bh, bl)), nrm2(bh, bl)
+    rho = nrm2(*V[0])
+    rn0 = float(dd_norm(*V[0])) / nb
+    print(f"  KG start: |r0|/|b| {rn0:.3e} (max norm), {rho / nb2:.3e} (2-norm); b {nb:.3e}", flush=True)
+    stop, rn_prev, slow = "gmax matvecs", rn0, 0
+    y = np.zeros(0)
+    for j in range(len(Z), gmax):
+        t0 = time.time()
+        z = solve(*V[j])
+        t_solve = time.time() - t0
+        t0 = time.time()
+        w = jv(*z)
+        t_jet = time.time() - t0
+        Z.append(z)
+        for _ in range(2):
+            for i in range(j + 1):
+                hh = sum(dd_dot(w[0], w[1], V[i][0], V[i][1])) / rho ** 2
+                H[i, j] += hh
+                w = dd_axpy(-hh, V[i][0], V[i][1], w[0], w[1])
+        hn = nrm2(*w) / rho
+        H[j + 1, j] = hn
+        V.append(dd_scale(w[0], w[1], 1.0 / hn) if hn > 1e-30 else (w[0], w[1]))
+        Hb = H[:j + 2, :j + 1]
+        e1 = np.zeros(j + 2)
+        e1[0] = 1.0
+        y = np.linalg.lstsq(Hb, e1, rcond=None)[0]
+        c = e1 - Hb @ y
+        r = (np.zeros_like(V[0][0]), np.zeros_like(V[0][0]))
+        for i in range(j + 2):
+            r = dd_axpy(float(c[i]), V[i][0], V[i][1], r[0], r[1])
+        rn = float(dd_norm(*r)) / nb
+        sv = np.linalg.svd(Hb, compute_uv=False)
+        bad, bad9 = int(np.sum(sv < 0.5)), int(np.sum(sv < 0.9))
+        it_log.append(dict(it=j + 1, rn_max=rn, rn_2=float(np.linalg.norm(c)) * rho / nb2, sv_min=float(sv[-1]), bad=bad, bad_below_0p9=bad9,
+                           jet_s=t_jet, solve_s=t_solve, h_next=float(hn)))
+        print(f"  KG iteration {j + 1}: |r|/|b| {rn:.3e} (max), {it_log[-1]['rn_2']:.3e} (2-norm); H singular values below 0.5: {bad} (below 0.9: {bad9}), "
+              f"smallest {['%.2e' % v for v in sv[::-1][:4]]}; jet {t_jet:.0f} s, solve {t_solve:.1f} s, h {hn:.2e}", flush=True)
+        os.makedirs(gdir, exist_ok=True)
+        np.savez(path + ".part.npz", meta=np.array(json.dumps(meta)), bh=bh, bl=bl, xsh=xs[0], xsl=xs[1], nv=len(V), nz=len(Z),
+                 Vh=np.array([v[0] for v in V]), Vl=np.array([v[1] for v in V]), Zh=np.array([v[0] for v in Z]),
+                 Zl=np.array([v[1] for v in Z]), H=H, rnk=np.array(rnk), it_log=np.array(json.dumps(it_log)))
+        os.replace(path + ".part.npz", path)
+        if rn <= 1e-12:
+            stop = "under 1e-12"
+            break
+        slow = slow + 1 if rn > 0.5 * rn_prev else 0
+        rn_prev = rn
+        if slow >= 2:
+            stop = "two iterations cut |r| by less than 2x"
+            break
+        if hn <= 1e-30:
+            stop = "breakdown"
+            break
+    k = len(Z)
+    x = xs
+    for i in range(len(y)):
+        x = dd_axpy(float(y[i]), Z[i][0], Z[i][1], x[0], x[1])
+    t0 = time.time()
+    rh, rl = jx_residual(s, ch, cl, ETA, x[0], x[1])
+    rn_true = float(dd_norm(rh, rl)) / nb
+    est = it_log[-1]["rn_max"] if it_log else rn0
+    agree = abs(rn_true - est) <= max(0.1 * est, 1e-15)
+    print(f"  KG stop: {stop} after {k} matvecs; estimate {est:.3e}, true jet residual of x {rn_true:.3e} ({time.time() - t0:.0f} s): "
+          f"{'agree' if agree else 'DISAGREE'}", flush=True)
+    LOG["KG"] = dict(rn_K=list(rnk), rn0=rn0, iters=it_log, stop=stop, rn_true=rn_true, estimate=est, agree=bool(agree), pmin=pmin,
+                     pmax=pmax, gdefect=bool(gdefect), gmut=int(gmut), elapsed=time.time() - t_start)
+    ok = agree
+    if gmut:
+        return cc.check("KG[gmut]", not agree, f"control fires: the check disagrees with the estimate ({est:.2e} against {rn_true:.2e})")
+    if gdefect and kdense:
+        Jh, Jl = s.jacobian_c(ch, cl, ETA, 0.0)
+        xh, xl = dd_solve(Jh, Jl, bh, bl)
+        dd_ = float(dd_norm(*dd_add(x[0], x[1], -np.asarray(xh), -np.asarray(xl))) / dd_norm(np.asarray(xh), np.asarray(xl)))
+        print(f"  KG planted: |x_GMRES - x_dense|/|x| {dd_:.2e} (rule 1e-20)", flush=True)
+        LOG["KG"]["dense_diff"] = dd_
+        ok = ok and dd_ <= 1e-20
+    if gdefect:
+        ok = ok and rnk[-1] > 1e-12 and est <= 1e-12 and k <= 6
+        print(f"  KG control: refinement against the defect reached {rnk[-1]:.2e} (must stay above 1e-12), GMRES {est:.2e} in {k} (must be at most 6)", flush=True)
+    return cc.check("KG", ok, f"{stop}, {k} matvecs, estimate {est:.2e}, true {rn_true:.2e}")
+
+
 def stored(path, threads):
     """solver, state and size of a stored real state (data/lowD_states): its own nodes, orders and plan"""
     from hpkernel.driver import load, make_solver
@@ -641,6 +796,8 @@ def main():
         f = {"A": lambda: t_A(s, M, ch, cl), "B": lambda: t_B(s, M, ch, cl), "D": lambda: t_D(s, M, ch, cl), "D2": lambda: t_D2(s, M, ch, cl),
              "C": lambda: t_C(s, M, zh, zl), "R": lambda: t_R(s, M, zh, zl),
              "KD": lambda: t_KD(s, M, zh, zl, opts.get("kfile"), opts.get("kref"), opts.get("kdense", "0") == "1", int(opts.get("jetvecs", 1))),
+             "KG": lambda: t_KG(s, M, zh, zl, opts.get("kfile"), opts.get("kdense", "0") == "1", opts.get("gdefect", "0") == "1",
+                                int(opts.get("gmut", 0)), "gresume" in opts, opts.get("gdir", RES), int(opts.get("gmax", 10))),
              "KS": lambda: t_KS(s, M, zh, zl, opts.get("kfile"), opts.get("kvars", "f64,eq8").split(","), opts.get("kref")),
              "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts, float(opts.get("kpost", 0.0)))}[t]
         res[t] = f()
