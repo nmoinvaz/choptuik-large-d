@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 250 result · 58 negative · 82 correction · 7 retraction · 32 superseded
+58 discovery · 251 result · 58 negative · 82 correction · 7 retraction · 32 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f571"></a>F571 | 2026-12-11 | Wave maps, explicit f0 at large d: with r^2 = (d-2)y the mode equation is exactly linear in 1/(d-2); limits 1 (gauge), -0.5935916, -2.3335545, -4.1008122, -5 (exact; lambda = -5 - 16/(5d) + ...). The 1/d series match Frobenius roots at d = 4-100 to 1e-15..1e-73; radius 1/2 (d = 2) for the first two stable modes, closer singularities for the next two. | numerical evidence | other matter models |  |
 | <a id="f570"></a>F570 | 2026-12-11 | Relativistic Hunter B (p = k rho): the third leg's stall at k = 0.0783 was the integrator's minimum step. Past it the sonic slope ratio touches 2 at k0 = 0.0847683 (four estimates within 5e-8), where the leg joins the original B branch; the d^2 ln\|d\| coefficient stays nonzero. 5 growing modes on the leg (box to Re 20; accuracy check flagged from k = 0.064). | numerical evidence | other matter models |  |
 | <a id="f569"></a>F569 | 2026-12-11 | Yang-Mills in odd d: a shooting solve confirms the Bizon-Glogic-Wasserman closed-form profiles (z = u(1)^2) at d = 11-21 to 1e-71; d(1 - z) has an exact 1/d series in Q(sqrt3) with limits 12 -+ 4 sqrt3 and radius 1/4 (d = 4); hp's fits recover the limit and c1-c3 blind from odd d alone. Their printed P5 cubic has 285837 for 265837. | numerical evidence | other matter models |  |
 | <a id="f568"></a>F568 | 2026-12-11 | Cubic NLW blowup: the 1/d series of the unstable eigenvalue is derived, not fitted. With y = rho^2/d, lambda_0 = 2 and each lambda_k is fixed by analyticity at the irregular point y = 0; lambda_1 = 11 - 3 sqrt6 e^(3/2)/(sqrt(pi) erfi(sqrt(3/2))). lambda_0-lambda_40 have ratio -> 4, so the series converges for d > 4 and meets the winding values at d = 5-400. | numerical evidence | other matter models |  |
