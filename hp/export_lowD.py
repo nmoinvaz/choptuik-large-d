@@ -7,7 +7,7 @@ Input: data/lowD_dd.jsonl, data/lowD_dd_local*.jsonl, data/lowD_highM/*points*.j
 hp/lowD_dd.py and the larger-M runs), the *points*.jsonl of the task folders RAW_TASKS in the raw-data repository
 (the continuation below D = 3.05, which writes its records there; AGENTS.md) and the record files RAW_FILES, the lifts of
 the folders LIFT_TASKS (#1231:
-out/lift_D*_points.jsonl, pass 2 only, lift_records), the tilted-chart solves of the folders TILT_TASKS (out/pilot_D*_M*.json
+out/lift_D*_points.jsonl, pass 2 only, lift_records), the tilted-chart solves of the folders TILT_TASKS (pilot_D*_M*.json
 with their series tails, tilted_records), the relayout.py states m64_D*.npz of the
 folders RELAYOUT_TASKS (an M 48 state re-solved at M 64: Delta from the last entries of zh and zl, D, M and |F| from its
 meta), and data/lowD_gamma*.jsonl for gamma.
@@ -207,14 +207,14 @@ def lift_records(raw_root=RAW_ROOT, rule=True):
 
 
 def tilted_records(raw_root=RAW_ROOT):
-    """the converged solves of hp/i1153/pilot.py on the tilted chart in every TILT_TASKS folder (out/pilot_D*_M*.json), each
-    with its series tails from out/tails_D<D>_M<M>.json (lowD_dd.tails on the state's own chart): values at an M that the
+    """the converged solves of hp/i1153/pilot.py on the tilted chart in every TILT_TASKS folder (pilot_D*_M*.json), each
+    with its series tails from tails_D<D>_M<M>.json beside it (lowD_dd.tails on the state's own chart): values at an M that the
     plain chart's Newton does not reach (D 3.04315 and 3.04335 at M 512, where its Jacobian is near-singular). build() takes
     their change from the lower M against the plain chart's value there, so it includes the difference of the two charts.
     A missing folder, a result without its tails, or tails of another (D, M) stops the export"""
     out = []
     for task in TILT_TASKS:
-        folder = os.path.join(raw_root, task, "out")
+        folder = os.path.join(raw_root, task)
         if not os.path.isdir(folder):
             sys.exit(f"export_lowD: {folder} is missing")
         for f in sorted(glob.glob(os.path.join(folder, "pilot_D*_M*.json"))):
@@ -223,14 +223,14 @@ def tilted_records(raw_root=RAW_ROOT):
                 continue
             name = f"tails_D{r['D']:.6f}_M{r['M']}.json"
             if not os.path.isfile(os.path.join(folder, name)):
-                sys.exit(f"export_lowD: {task}/out/{name} is missing: a tilted value needs its series tails")
+                sys.exit(f"export_lowD: {task}/{name} is missing: a tilted value needs its series tails")
             t = json.load(open(os.path.join(folder, name)))
             if (round(t["D"], 6), int(t["M"])) != (round(r["D"], 6), int(r["M"])):
-                sys.exit(f"export_lowD: {task}/out/{name} holds D {t['D']} M {t['M']}, not its solve's")
+                sys.exit(f"export_lowD: {task}/{name} holds D {t['D']} M {t['M']}, not its solve's")
             hi = r["Delta"]
             lo = float(Fraction(Decimal(r["Delta_str"])) - Fraction(hi))
             out.append(dict(D=r["D"], M=r["M"], Delta=hi, Delta_lo=lo, F=r["F"], tail_c=t["tail_c"], tail_h=t["tail_h"],
-                            converged=True, seconds=r.get("wall_s"), _src=f"{task}/out/{os.path.basename(f)}"))
+                            converged=True, seconds=r.get("wall_s"), _src=f"{task}/{os.path.basename(f)}"))
     return out
 
 
@@ -465,7 +465,7 @@ def verify_tilted(mutate=""):
                       open(os.path.join(out, f"pilot_D{D:.6f}_M8.json"), "w"))
             if tails:
                 json.dump(dict(D=D, M=8, tail_c=1e-40, tail_h=1e-41), open(os.path.join(out, f"tails_D{D:.6f}_M8.json"), "w"))
-        TILT_TASKS = ("I0-t",)
+        TILT_TASKS = ("I0-t/out",)
         try:
             tilted_records(tmp)
             print("FAIL a tilted solve without its tails was taken")

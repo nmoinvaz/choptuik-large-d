@@ -54,7 +54,7 @@ ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",
-         "tilted": "out/pilot_D*_M*.json"}
+         "tilted": "pilot_D*_M*.json"}
 # the folders a reader would take, found from the files in them: (reader, roles, the folder's prefix, the file pattern under it)
 # the readers that expand a path with * (export_lowD reads each path as written)
 PATTERN_READERS = ("export_tilted_lowD", "pinned_raw")
