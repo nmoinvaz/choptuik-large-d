@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 248 result · 58 negative · 82 correction · 7 retraction · 32 superseded
+58 discovery · 249 result · 58 negative · 82 correction · 7 retraction · 32 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f569"></a>F569 | 2026-12-11 | Yang-Mills in odd d: a shooting solve confirms the Bizon-Glogic-Wasserman closed-form profiles (z = u(1)^2) at d = 11-21 to 1e-71; d(1 - z) has an exact 1/d series in Q(sqrt3) with limits 12 -+ 4 sqrt3 and radius 1/4 (d = 4); hp's fits recover the limit and c1-c3 blind from odd d alone. Their printed P5 cubic has 285837 for 265837. | numerical evidence | other matter models |  |
 | <a id="f568"></a>F568 | 2026-12-11 | Cubic NLW blowup: the 1/d series of the unstable eigenvalue is derived, not fitted. With y = rho^2/d, lambda_0 = 2 and each lambda_k is fixed by analyticity at the irregular point y = 0; lambda_1 = 11 - 3 sqrt6 e^(3/2)/(sqrt(pi) erfi(sqrt(3/2))). lambda_0-lambda_40 have ratio -> 4, so the series converges for d > 4 and meets the winding values at d = 5-400. | numerical evidence | other matter models |  |
 | <a id="f567"></a>F567 | 2026-12-11 | Implosion, gamma = 7/5: continued in L = l(l+1) to L = 0, the l = 1 unstable zero 0.7188 of r(3) ends at 2q - 1 = 0.852874 (q = 1/r, to 4e-37), the first eigenvalue of the tangential block that decouples at L = 0, not at the radial 0.7272, which continues to the boost q - 1. Two codes agree along both paths to 1e-12. | numerical evidence | other matter models |  |
 | <a id="f565"></a>F565 | 2026-12-11 | A second implementation of the gamma = 7/5 implosion's non-radial modes, sharing only the profile values, the sonic-point series and the variables, reproduces every count and value of r(3) and r(5) for l = 1-10 (12 and 22 with Re lambda > 0) to 12-17 digits. Biasi's (2021) Omega_1 = 0.78491 for r(3) equals r lambda = 0.784909. | numerical evidence | other matter models |  |
