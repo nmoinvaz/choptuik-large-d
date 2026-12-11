@@ -92,7 +92,7 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044, and to 3.02 in a tilted chart; 176 full solves, D = 74–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044, and to 3.02 in a tilted chart; 188 full solves, D = 74–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | One series for Δ at every computed D | a Chebyshev series in a variable of the plane cut along [−16.2, 3], 57 coefficients, D = 3.02–5×10⁴ | numerical evidence (an empirical fit; it failed its registered error-bar test) | leave-one-out misses | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
@@ -530,13 +530,13 @@ The kinds of computation are:
   ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier"). From D = 216.13 to
   259.9 its 190 rows are replaced, by full solves at D = 216.13, 228.13, 245.64, 253.068, 255.055, 256.569, 258.068 and
   259.8994 and by the ladder fit's value at the other 182 (two bullets down); the chain's rows stay in
-  `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet) replace all but 18 of its rows; those 18
-  lie at D = 166 to 209, six of them at D whose full solve missed its error target (166, 167, 170–172, 176).
+  `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet) replace all but 6 of its rows, at D = 166 to 176, where the full solve
+  missed its error target (166, 167, 170–172, 176).
 - full solves of the whole system at one D each (kind direct), from D = 74 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
   (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below, 2.5×10⁻²⁵ at D = 3.2×10⁴ and 2.2×10⁻²⁵ at
-  D = 5×10⁴, 9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 138 from D = 74 to 215, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267 (2.6×10⁻²⁰ at D = 245.64, 5.6×10⁻²⁰ at D = 228.13 and 5.3×10⁻²⁰ at D = 216.13). Four held the high harmonics instead
+  D = 5×10⁴, 9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 150 from D = 74 to 215, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267 (2.6×10⁻²⁰ at D = 245.64, 5.6×10⁻²⁰ at D = 228.13 and 5.3×10⁻²⁰ at D = 216.13). Four held the high harmonics instead
   (err_kind "held bias"); the ladder fit's value replaces three of them, at
   D = 400, 2828.43 and 5656.85, and the one at D = 1414 stays, the fit's coverage check failing there
   ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));

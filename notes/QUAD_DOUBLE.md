@@ -2227,9 +2227,9 @@ The table now has 2545:
 | dd, the full system in double-double (`data/delta_dd.csv`) | 1263 | 3.04315–67.7671 | dM 1.8e-26 to 1.0e-10 (64), check 1.0e-16 to 2.0e-15 (1116), check envelope or unconverged 2e-16 to 9.2e-15 (83) |
 | qd, the full system in quad-double (`data/delta_qd.csv`, `data/delta_kf21.csv`) | 56 | 67.7422–73.0 | kernel + c21 + route 2.8e-23 (25), kf21 vs cut 2.8e-19 to 3.1e-19 (31) |
 | pinned, Delta_full1 of T73 and T75 | 835 | 67.7676–73.2657 | pins, neighbours or dd-qd gap, plus the freezing cut, 9.3e-16 to 1.2e-14 |
-| direct, a full solve at one D each | 177 | 74.0–50000.0 | ladder err_sum 4.4e-26 to 9.9e-20 (176), held bias 5.3e-10 (1) |
+| direct, a full solve at one D each | 189 | 74.0–50000.0 | ladder err_sum 4.4e-26 to 9.9e-20 (188), held bias 5.3e-10 (1) |
 | ladder_fit, the ladder fit's value | 196 | 217.13–5656.85 | ladder fit 7.0e-26 to 3.6e-18 |
-| chain_fit, the chain with the harmonics held on the 1/n fit (T138) | 18 | 166.0–209.0 | fits d6 1.6e-11 to 3.1e-11 (9 interpolated) |
+| chain_fit, the chain with the harmonics held on the 1/n fit (T138) | 6 | 166.0–176.0 | fits d6 1.6e-11 to 1.9e-11 (0 interpolated) |
 
 The kinds direct and ladder_fit are in the README's Values section and notes/LADDER_BAND.md.
 
