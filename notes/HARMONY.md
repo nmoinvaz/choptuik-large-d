@@ -93,7 +93,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | field | their open item | our pilot (agreement between runs) | next step, cost |
 |---|---|---|---|
 | wave maps, d = 3 (Bizoń–Chmaj–Tabor 2000) | threshold profile f₁ and its unstable mode known to 6–7 digits, mode count not proved | λ₁ = 6.33362532561945580975120280364780688460159137952 and f₁′(0) = 21.75741418187837883369727765489414698471872536097 (60 vs 80 digits, 3e-51) | certify f₁ and "one unstable mode" in a box: 3–5 days |
-| Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: a day |
+| Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: done, see "Larson–Penston to Yahil" below |
 | implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; a certified 10⁻²⁰ enclosure: days |
 | self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles to D → 10 with mode counts: a day |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79) | the vanishing parameters ε_n to 30 digits: a day of code |
@@ -404,6 +404,42 @@ in about 4 minutes and print `ALL CHECKS PASS`, `PLANTED FIT PASS` and `ALL D=IN
 `python3 -I nlw_table.py ../../../../choptuik-large-d-raw/AC76-sprite3` writes the counts and λ*(d) to
 `data/nlw_counts.csv` and `data/nlw_lambda_star.csv`, after checking that every count is the nearest integer to its
 winding and the same at both contours (`--mutate=count` makes it fail).
+
+## Larson–Penston to Yahil: the self-similar collapse family in γ
+
+The Larson–Penston solution of isothermal collapse (γ = 1) continues in the polytropic index to the Yahil family, P =
+Kρ^γ, for 1 ≤ γ < 4/3. Guo, Hadžić, Jang and Schrecker prove the family exists there (ARMA 246 (2022),
+arXiv:2107.12056). `solver/harmony/larson_penston/yahil_*.py` traces it with the method of `lp_core.py` (arb Taylor
+series, two-sided shooting at the sonic point) generalized to γ. The equations are derived in sympy from the
+Euler–Poisson system and reduce to `lp_core`'s at γ = 1 (`yahil_derive.py`, whose controls show each of five mutated
+coefficients). The results are numerical evidence (two precisions agreeing), not enclosures (raw `AC29-sprite4`,
+c6560f3e3).
+
+- **The isothermal end reproduces the pilot.** At γ = 1 the γ-code gives the Larson–Penston y* and ρ₀ to all 55 and 53
+  digits of the pilot (`yahil_planted.py`, at 384 bits; its controls show a pressure or gravity coefficient off by
+  10⁻⁶).
+- **Two precisions agree along the family.** 73 points on the grid γ = 1 + m/2²⁰ up to 4/3 − γ = 2.2×10⁻⁶ were solved at
+  256 bits with series order 64 and again at 384 bits with order 96. They agree to at least 53.6 digits at every point
+  (`yahil_compare.py`; a shift of 10⁻²⁵ in one point makes it fail). A float64 shooting code that shares only the
+  derivation (scipy, `yahil_float_check.py`) agrees to 3×10⁻⁹ at seven γ from 1.156 to 1.328.
+- **The family reaches 4/3.** The continuation does not fail before 4/3; it ends at 4/3 − γ = 3.2×10⁻⁷ because the grid
+  has no finer point. For γ > 4/3 the sonic relations give a negative density, so there is no sonic point.
+- **The approach to 4/3 is slow.** From γ = 1 to 4/3 − γ = 2.2×10⁻⁶ the sonic point y_s rises from 2.3411 to 3.6623, the
+  central density 2πGτ²ρ_c from 0.8329 to 47.12, and w_s falls from 0.4271 to 0.0502. Power-law fits through three of
+  the last 16 points give y_s → 3.763 (3.762 to 3.765) and the central density → 51.3 (51.0 to 52.1), spreads over fit
+  choices. They do not exclude a slower, logarithmic approach.
+- **The sonic point changes type at γ ≈ 1.13341.** Below it the sonic point is a node, where many C¹ solutions pass and
+  the code selects the analytic one; above it the sonic point is a saddle. The Larson–Penston slope keeps the larger
+  eigenvalue throughout, so its Taylor series meets no resonance. So for γ < 1.1334 this is the analytic continuation of
+  Larson–Penston, not the only C¹ solution, and the float64 check, which bisects on the sonic crossing, holds only above
+  it.
+
+`yahil_table.py` writes `solver/harmony/larson_penston/data/yahil_family.csv` (y_s, w_s, the sonic and central densities
+and the sonic slope at each γ). From that folder, with the raw-data repository cloned beside the checkout,
+`R=../../../../choptuik-large-d-raw/AC29-sprite4; python3 -I yahil_table.py $R/raw/A256_all.jsonl --digits 25 --csv
+data/yahil_family.csv` rebuilds it, and `python3 -I yahil_compare.py $R/raw/A256_all.jsonl $R/raw/B384_all.jsonl --tol
+1e-20` prints `worst difference 2.71e-54 (tolerance 1e-20) over 73 points: PASS`. y_s and the central density are not
+compared with Yahil's own tables, whose normalization was not matched.
 
 ## Corrections to our own work that this found
 
