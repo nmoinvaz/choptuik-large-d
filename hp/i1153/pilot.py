@@ -209,12 +209,34 @@ def extrapolate_quad(zh, zl, D1, ph, pl, D2, qh, ql, D3, D):
     return np.array(h), np.array(l), (float(a), float(b))
 
 
-def start_state(zh, zl, meta, D=None, Delta0=None, prev=None, prev2=None):
+def extrapolate_poly(zs, Ds, D):
+    """the polynomial through the converged states zs[i] = (zh, zl) at Ds[i] (the nearest D first), at D: z1 + sum_i L_i (z_i - z1)
+    with the Lagrange weights L_i formed from the decimal D's and applied as two doubles each (they sum to 1 with L_1 = 1 - sum);
+    returns z(D) and the weights"""
+    d = [Decimal(repr(float(x))) for x in Ds]
+    x = Decimal(repr(float(D)))
+    w = []
+    for i in range(1, len(d)):
+        L = Decimal(1)
+        for j in range(len(d)):
+            if j != i:
+                L *= (x - d[j]) / (d[i] - d[j])
+        w.append(L)
+    h, l = np.array(zs[0][0]), np.array(zs[0][1])
+    for L, (zh, zl) in zip(w, zs[1:]):
+        dh, dl = dd_add(zh, zl, -np.asarray(zs[0][0]), -np.asarray(zs[0][1]))
+        w0 = float(L)
+        h, l = dd_axpy(w0, dh, dl, h, l)
+        h, l = dd_axpy(float(L - Decimal(w0)), dh, dl, h, l)
+    return np.array(h), np.array(l), [float(v) for v in w]
+
+
+def start_state(zh, zl, meta, D=None, Delta0=None, prev=None, prev2=None, prev3=None):
     """the state to start from: D and Delta replaced when given (Delta0 a decimal string, split into its hi and lo words),
     and for a state saved by this script (its meta holds the valley angle iv) its plan and iv, to be reused. prev, the
     converged state at the D above this one's (zh, zl, meta of --prev), makes the start the secant predictor's z(D) from the
     two states instead of a copy of the first (the plan, iv and unknowns' layout are the first's; Delta0 still replaces Delta);
-    prev2, the one at the D above that, makes it the parabola through the three"""
+    prev2, the one at the D above that, makes it the parabola through the three; prev3, the one above that, the cubic through the four"""
     zh, zl, meta = np.array(zh), np.array(zl), dict(meta)
     if prev is not None:
         if D is None:
@@ -233,10 +255,20 @@ def start_state(zh, zl, meta, D=None, Delta0=None, prev=None, prev2=None):
                 raise SystemExit("--prev2 is not a state of the same M and nodes")
             if len({float(meta["D"]), float(pm["D"]), float(qm["D"])}) != 3:
                 raise SystemExit("--prev2 is at the same D as another state")
-            zh, zl, (a, b) = extrapolate_quad(zh, zl, float(meta["D"]), ph, pl, float(pm["D"]), qh, ql, float(qm["D"]), float(D))
-            meta["quad"] = dict(a=a, b=b, D1=float(meta["D"]), D2=float(pm["D"]), D3=float(qm["D"]))
-    elif prev2 is not None:
-        raise SystemExit("--prev2 needs --prev")
+            if prev3 is None:
+                zh, zl, (a, b) = extrapolate_quad(zh, zl, float(meta["D"]), ph, pl, float(pm["D"]), qh, ql, float(qm["D"]), float(D))
+                meta["quad"] = dict(a=a, b=b, D1=float(meta["D"]), D2=float(pm["D"]), D3=float(qm["D"]))
+            else:
+                rh, rl, rm = prev3
+                if len(rh) != len(zh) or int(rm["M"]) != int(meta["M"]) or list(rm["nodes"]) != list(meta["nodes"]):
+                    raise SystemExit("--prev3 is not a state of the same M and nodes")
+                Ds = [float(meta["D"]), float(pm["D"]), float(qm["D"]), float(rm["D"])]
+                if len(set(Ds)) != 4:
+                    raise SystemExit("--prev3 is at the same D as another state")
+                zh, zl, w = extrapolate_poly([(zh, zl), (ph, pl), (qh, ql), (rh, rl)], Ds, float(D))
+                meta["quad"] = dict(w=w, Ds=Ds)
+    elif prev2 is not None or prev3 is not None:
+        raise SystemExit("--prev2 and --prev3 need --prev")
     if D is not None:
         meta["D"] = float(D)
     if Delta0 is not None:
