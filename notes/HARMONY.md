@@ -162,6 +162,32 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
   `published A.jsonl` print the two-precision and published-value checks, and `--wind` on `wavemap_ss.py` the mode
   count.
 
+**Wave maps at large d: the spectrum of f₀ and its 1/d series.** Scripts in `solver/harmony/magnetism/`:
+`wavemap_spectrum.py` (the ℓ = 0 eigenvalues of f₀ at finite d, its own Frobenius series in r²), `wavemap_hierarchy.py`
+(the series in 1/d), `wavemap_symbolic.py`, `wavemap_closed.py`, `wavemap_compare.py` and `wavemap_tail.py`; tables
+`data/wavemap_spectrum.csv` and `data/wavemap_hierarchy_lambda_k.csv`; raw `AC65b-sprite1/`. Numerical evidence.
+
+- **The scaling.** With r² = (d − 2)y, δ = 1/(d − 2) and v = √y h(y), the mode equation of f₀ is exactly linear in δ
+  (sympy): 4y(δ − y)h″ + (2 + 8δ − (4λ + 10)y)h′ − [(λ + 1)(λ + 2) − 8(1 + δ)/(1 + y)²]h = 0. At δ = 0 it has the
+  irregular singular point y = 0 of the cubic wave equation's hierarchy, with the potential 8/(1 + y)² in place of
+  24/(1 + 3y)². Each order is fixed by the same condition: h_k analytic at y = 0.
+- **The limits.** At d = ∞ the eigenvalues are λ = 1 (the time translation, exact at every d), −0.5935915879794926,
+  −2.3335545120114527, −4.1008121606555887, −5 and −5.9075804681. The value −5 is exact, with eigenfunction (1 + y)²,
+  and its first correction is exact too: λ = −5 − 16/(5d) + … (sympy).
+- **The series agree with the finite-d spectrum.** The λ_k to k = 40 sum to the Frobenius eigenvalues at 61 pairs of
+  branch and d = 4 to 100, to 10⁻¹⁵ at d = 4 and 10⁻⁷³ at d = 100, and at d = −100.5 to −7.5. The Frobenius values agree
+  with Biernat and Bizoń's table (arXiv:1409.8214, read through a text extraction) at d = 3 to 8 to its six printed
+  decimals. A separate solver derived from the PDE in r (`indep_wavemap.py` in the raw folder) gives the same
+  eigenvalues to 10⁻⁵¹ at d = 4, 20 and 100.
+- **Radius.** For the two stable modes nearest 0 the series in 1/d has radius 1/2: the singularity is d = 2, where f₀
+  degenerates. The third and fourth modes have nearer singularities: they merge at d = −5.465 ± 0.005 (a square-root
+  point, found directly by the finite-d solver, the ± its scan step), and the fourth's series also has a complex pair
+  at |1/d| = 0.125. So at d = 3, 4 and 5 their series diverge. The radii are spreads over estimators with planted
+  controls, not bounds.
+- **Open.** The order-0 eigenvalues below −5 were listed but their series not computed, and complex zeros were scanned
+  only in −8 ≤ Re λ ≤ 4, |Im λ| ≤ 4. Costin, Donninger and Glogić prove mode stability of f₀ for d ≥ 4
+  (arXiv:1604.00303, "Mode stability of self-similar wave maps in higher dimensions"; only its abstract was read).
+
 ### Brownian α_max(D) to D = 500, and its 1/D series
 
 Scripts in `solver/harmony/brownian/`: `sweep_D.py` (real D), `sweep_circle.py` (complex D), `radius.py`,
