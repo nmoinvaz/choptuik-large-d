@@ -7,12 +7,13 @@ usage: ec_cont.py OUT.jsonl K0 Y0 R00 KEND DS [ZMFRAC]
 import os, sys, json, time, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fluid_css_core as fc
-from flint import arb
+from flint import arb, ctx
 
 fc.CN[0] = 26
+ctx.prec = int(os.environ.get('ECPREC', ctx.prec))      # bits of the arb arithmetic (128 unless set)
 fc.TOL[0] = 24.0
 NS, NSTEP = 28, 28
-ZA = 0.03
+ZA = float(os.environ.get('ECZA', '0.03'))     # centre-side start z_a
 
 
 def make_p(k):
@@ -26,6 +27,9 @@ def sonic_side(k, y, zmfrac, p=None):
     import os
     sw = os.environ.get('ECSWITCH')
     which = 1 if (sw and float(p.k.mid()) > float(sw)) else 0
+    swy = os.environ.get('ECSWITCHY')      # a branch whose k is not monotone: the other slope root past a value of y
+    if swy and float(y) > float(swy):
+        which = 1
     cs, us, lam = fc.sonic_series(zs.mid(), NS, p, which)
     zm = float(zs.mid()) * zmfrac
     u, dl, steps, status = fc.integrate_to_z(cs, us, zm, p, n=NSTEP)
@@ -158,14 +162,14 @@ if __name__ == '__main__':
         f0, info = Fvec(uk, zmfrac)
         J = jac(uk, zmfrac, f0)
         t = tangent(J, tprev)
-        if tprev is None and t[0] < 0:
+        if tprev is None and (t[0] < 0) == (os.environ.get('ECDIR', '1') == '1'):
             t = -t
         rec = dict(k=uk[0].str(20, radius=False), y=uk[1].str(20, radius=False), R0=math.exp(float(uk[2].mid())), lnR0=uk[2].str(20, radius=False),
                    F=f0, t=list(map(float, t)), zmfrac=zmfrac, lam=info['lam'], s=s, qdiff=info['qdiff'])
         with open(out, 'a') as f:
             f.write(json.dumps(rec) + '\n')
         log('POINT k=%s y=%s R0=%.8f lam=%.5f t=%s' % (rec['k'], rec['y'][:14], rec['R0'], rec['lam'], np.round(t, 4)))
-        if float(uk[0].mid()) >= kend:
+        if (float(uk[0].mid()) >= kend) if os.environ.get('ECDIR', '1') == '1' else (float(uk[0].mid()) <= kend):
             break
         # predictor / corrector with step control
         while True:

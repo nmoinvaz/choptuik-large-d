@@ -10,7 +10,7 @@ import fluid_css_core as fc
 recs = []
 RAW = os.environ.get('FCS_RAW', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'choptuik-large-d-raw'))
 EC_DIR = os.environ.get('FCS_EC_DIR', os.path.join(RAW, 'AC78b-sprite2', 'ec'))
-for f in ['pilot075', 'branch_B', 'branch_C', 'branch_D', 'branch_E', 'branch_F', 'branch_G', 'branch_H']:
+for f in os.environ.get('FCS_EC_FILES', 'pilot075,branch_B,branch_C,branch_D,branch_E,branch_F,branch_G,branch_H').split(','):   # record files (no .jsonl)
     p = os.path.join(EC_DIR, '%s.jsonl' % f)
     if os.path.exists(p):
         for l in open(p):
@@ -40,7 +40,7 @@ for kstr in sys.argv[2:]:
     zs = (un[1] * sk).mid()
     R0 = un[2].exp()
     d = dict(k=kstr if '.' in kstr else str(kstr), zs=zs.str(30, radius=False), ys_z=un[1].str(25, radius=False), R0=R0.str(25, radius=False),
-             lnR0=un[2].str(25, radius=False), which=(1 if (os.environ.get('ECSWITCH') and float(kstr) > float(os.environ['ECSWITCH'])) else 0), za=0.05, cn=26, F=f0, lam=info['lam'])
+             lnR0=un[2].str(25, radius=False), which=(1 if ((os.environ.get('ECSWITCH') and float(kstr) > float(os.environ['ECSWITCH'])) or (os.environ.get('ECSWITCHY') and float(un[1].mid()) > float(os.environ['ECSWITCHY']))) else 0), za=0.05, cn=26, F=f0, lam=info['lam'])
     # k as a string with full digits for fm.build
     d['k'] = arb(kstr).str(20, radius=False)
     json.dump(d, open(os.path.join(outdir, 'ec_k%s.json' % kstr), 'w'), indent=1)

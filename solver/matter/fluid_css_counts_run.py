@@ -12,10 +12,15 @@ import json
 import time
 import numpy as np
 
+import os
+from flint import ctx
 import fluid_css_det as fd
 import fluid_css_count as cnt
 
-CONTOURS = {'Z': (-0.3, 0.02, 7.0), 'S': (0.02, 14.0, 7.0), 'L': (0.02, 64.0, 24.0)}
+ctx.prec = int(os.environ.get('FCS_PREC', ctx.prec))     # bits of the arb background (128 unless set)
+
+CONTOURS = {'Z': (-0.3, 0.02, 7.0), 'S': (0.02, 14.0, 7.0), 'L': (0.02, 64.0, 24.0),
+             'Y': (-0.3, 14.0, 7.0)}      # Z and S in one box: no gap between them when a pole pushes the edge at 0.02
 
 
 def partner_res(res):
