@@ -26,6 +26,7 @@ The thresholds are those of the stage's criteria.md (S9), written before the fir
 import hashlib
 import json
 import os
+import resource
 import sys
 import time
 
@@ -348,7 +349,7 @@ def jx_residual(s, ch, cl, eta, xh, xl):
     return -np.asarray(Hs[1]), -np.asarray(Ls[1])
 
 
-KFLOOR, KMAX, KCUT = 1e-24, 5, 10.0
+KFLOOR, KMAX, KCUT = 1e-22, 5, 10.0
 
 
 def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False, kpost=0.0):
@@ -745,6 +746,98 @@ def t_KG(s, M, zh, zl, kfile, kdense=False, gdefect=False, gmut=0, resume=False,
     return cc.check("KG", ok, f"{stop}, {k} matvecs, estimate {est:.2e}, true {rn_true:.2e}")
 
 
+def dd_dense_diff(bh, bl, maps, Jh, Jl):
+    """Every entry of the double-double staircase blocks against the dense double-double Jacobian: the largest
+    |block - dense| over the entries that the layout places (maps: `Solver.stair_map_c`), the largest entry that must be
+    zero in a block (a copy of the globals in the first group, a row slot of b > 0 without a system row), the largest
+    dense entry that no block holds, and the count of entries placed."""
+    cover = np.zeros(Jh.shape, bool)
+    d_max = z_max = 0.0
+    placed = 0
+    for b, (rows, cols) in enumerate(maps):
+        rows, cols = np.asarray(rows), np.asarray(cols)
+        H = np.asarray(bh[b]).reshape(len(cols), len(rows))
+        L = np.asarray(bl[b]).reshape(len(cols), len(rows))
+        ri = rows >= 0
+        r = rows[ri]
+        for c, z in enumerate(cols):
+            z_max = max(z_max, float(np.abs(H[c, ~ri]).max(initial=0.0)), float(np.abs(L[c, ~ri]).max(initial=0.0)))
+            if z < 0:
+                z_max = max(z_max, float(np.abs(H[c]).max(initial=0.0)), float(np.abs(L[c]).max(initial=0.0)))
+                continue
+            d = np.abs(H[c, ri] - Jh[r, z]) + np.abs(L[c, ri] - Jl[r, z])
+            d_max = max(d_max, float(d.max(initial=0.0)))
+            cover[r, z] = True
+            placed += len(r)
+    miss = float(np.abs(Jh)[~cover].max(initial=0.0)) + float(np.abs(Jl)[~cover].max(initial=0.0))
+    return d_max, z_max, miss, placed
+
+
+def t_DB(s, M, zh, zl, ddir, kdense=False, dbmut=False):
+    """The double-double staircase blocks (t5's order of 2026-12-11, S16): block b of the matrix of `columns_c` with the
+    columns of `jac_column::<Double>` (one dd tangent per column, the evaluation of the dense `jacobian_c`), formed one
+    block at a time and saved at once as ddir/dd_block_BB.npz (hi, lo, the hashes that key them); a block already saved
+    is not formed again, so that a killed run resumes. kdense (small M): every entry against the dense dd Jacobian,
+    bit for bit (rule: max |block - dense| <= 1e-30 max|J|, nothing outside the layout, no dense entry left out), and
+    the controls that must fail: one lo entry of the middle block x (1 + 1e-22), one hi entry's sign flipped."""
+    ch, cl = cd.lift(s, zh, zl)
+    want = dict(M=M, eta=ETA, lane="dd1", plan=PLAN_HASH, state=k_state_hash(ch, cl))
+    os.makedirs(ddir, exist_ok=True)
+    maps = s.stair_map_c(ETA, 0.0)
+    bh, bl, t_blk = [], [], []
+    t0 = time.time()
+    for b in range(len(maps)):
+        path = os.path.join(ddir, f"dd_block_{b:02d}.npz")
+        if os.path.exists(path):
+            d = np.load(path)
+            have = json.loads(str(d["meta"]))
+            why = k_refuse(have, want)
+            if why or have.get("b") != b:
+                sys.exit(f"{path} is not this run's block: {why or 'block number'}")
+            if kdense:
+                bh.append(d["hi"]), bl.append(d["lo"])
+            print(f"  DB: block {b} loaded", flush=True)
+            continue
+        t = time.time()
+        h, l = s.block_dd_c(ch, cl, b, ETA, 0.0)
+        h, l = np.asarray(h), np.asarray(l)
+        tmp = path + ".part.npz"
+        np.savez(tmp, meta=np.array(json.dumps(dict(want, b=b, nblocks=len(maps)))), hi=h, lo=l)
+        os.replace(tmp, path)
+        if kdense:
+            bh.append(h), bl.append(l)
+        t_blk.append(time.time() - t)
+        rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6
+        print(f"  DB: block {b}/{len(maps) - 1} {t_blk[-1]:.1f} s (elapsed {time.time() - t0:.0f} s), peak RSS {rss:.2f} GB, "
+              f"{h.nbytes * 2 / 1e6:.0f} MB", flush=True)
+    LOG["DB"] = dict(blocks=len(maps), t_blocks=t_blk, t_total=time.time() - t0)
+    if not kdense:
+        return cc.check("DB", True, f"{len(maps)} blocks saved in {ddir}, {sum(t_blk):.0f} s of columns")
+    Jh, Jl = s.jacobian_c(ch, cl, ETA, 0.0)
+    Jh, Jl = np.asarray(Jh), np.asarray(Jl)
+    jmax = float(np.abs(Jh).max())
+    d_ok, z_ok, miss, placed = dd_dense_diff(bh, bl, maps, Jh, Jl)
+    tol = 1e-30 * jmax
+    ok = d_ok <= tol and z_ok == 0.0 and miss == 0.0
+    print(f"  DB dense: {placed} entries placed, max |block - dense| {d_ok:.2e} (bound {tol:.2e}), zero slots {z_ok:.2e}, "
+          f"dense entries in no block {miss:.2e}", flush=True)
+    mid = len(bh) // 2
+    ctl = []
+    for name in ("lo x (1 + 1e-22)", "hi sign flipped"):
+        H2, L2 = [np.array(x) for x in bh], [np.array(x) for x in bl]
+        i = np.unravel_index(np.argmax(np.abs(H2[mid])), H2[mid].shape)
+        if name.startswith("lo"):
+            L2[mid][i] += 1e-22 * H2[mid][i]
+        else:
+            H2[mid][i] = -H2[mid][i]
+        d_bad = dd_dense_diff(H2, L2, maps, Jh, Jl)[0]
+        ctl.append((name, d_bad))
+        print(f"  DB control ({name}, middle block's largest entry): max difference {d_bad:.2e}, must exceed {100 * tol:.2e}", flush=True)
+        ok = ok and d_bad > 100 * tol
+    LOG["DB"].update(d_ok=d_ok, z_ok=z_ok, miss=miss, placed=placed, tol=tol, controls=ctl)
+    return cc.check("DB", ok, f"{placed} entries, max difference {d_ok:.2e} (bound {tol:.2e}), controls {[f'{d:.1e}' for _, d in ctl]}")
+
+
 def stored(path, threads):
     """solver, state and size of a stored real state (data/lowD_states): its own nodes, orders and plan"""
     from hpkernel.driver import load, make_solver
@@ -798,6 +891,7 @@ def main():
              "KD": lambda: t_KD(s, M, zh, zl, opts.get("kfile"), opts.get("kref"), opts.get("kdense", "0") == "1", int(opts.get("jetvecs", 1))),
              "KG": lambda: t_KG(s, M, zh, zl, opts.get("kfile"), opts.get("kdense", "0") == "1", opts.get("gdefect", "0") == "1",
                                 int(opts.get("gmut", 0)), "gresume" in opts, opts.get("gdir", RES), int(opts.get("gmax", 10))),
+             "DB": lambda: t_DB(s, M, zh, zl, opts.get("ddir", RES), opts.get("kdense", "0") == "1"),
              "KS": lambda: t_KS(s, M, zh, zl, opts.get("kfile"), opts.get("kvars", "f64,eq8").split(","), opts.get("kref")),
              "K": lambda: t_K(s, M, zh, zl, opts.get("kmut", "none"), opts.get("kclean"), "kdense" in opts, float(opts.get("kpost", 0.0)))}[t]
         res[t] = f()

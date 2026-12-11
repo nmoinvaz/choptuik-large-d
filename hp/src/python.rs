@@ -59,6 +59,13 @@ trait Api: Send + Sync {
     fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8, fault: f64) -> Result<BlockLu, String>;
     /// model_c::staircase_blocks_c: the blocks `jacobian_block_c` factors, formed once
     fn staircase_blocks_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac) -> Result<Vec<Vec<f64>>, String>;
+    /// model_c::stair_map_c: per block, the system row of each buffer row and the unknown of each column (-1: none)
+    #[allow(clippy::type_complexity)]
+    fn stair_map_c(&self, n_im: DD) -> Result<Vec<(Vec<i64>, Vec<i64>)>, String>;
+    /// model_c::staircase_block_dd: block b of the same matrix in double-double, (hi, lo)
+    fn staircase_block_dd(&self, n_im: DD, zh: &[f64], zl: &[f64], b: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::matvec_blocks_dd: K z in double-double from the hi and lo planes of the blocks
+    fn matvec_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// model_c::equilibrate_blocks_c: power-of-two (row scales, column scales) of the blocks
     fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// model_c::matvec_blocks_c: K z in double-double from the blocks
@@ -553,6 +560,15 @@ impl<const B: usize> Api for Ctx<B> {
             (true, 4) => model_c::staircase_blocks_c::<crate::lane::Dtn<4>, B>(self, n_im, zh, zl, true),
             (d, t) => Err(format!("block storage: tangents {t}{} not built (f64x1, f64x4, dd4 are)", if d { " with dd_base" } else { "" })),
         }
+    }
+    fn stair_map_c(&self, n_im: DD) -> Result<Vec<(Vec<i64>, Vec<i64>)>, String> {
+        model_c::stair_map_c(self, n_im)
+    }
+    fn staircase_block_dd(&self, n_im: DD, zh: &[f64], zl: &[f64], b: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::staircase_block_dd(self, n_im, zh, zl, b, true)
+    }
+    fn matvec_blocks_dd(&self, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::matvec_blocks_dd(self, n_im, bh, bl, zh, zl)
     }
     fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
         model_c::equilibrate_blocks_c(self, n_im, blocks, iters)
@@ -1639,6 +1655,56 @@ impl Solver {
             .detach(|| pool.install(|| api.staircase_blocks_c(n_im, h, l, how)))
             .map_err(PyValueError::new_err)?;
         Ok(blocks.into_iter().map(|b| arr(py, b)).collect())
+    }
+
+    /// Block b of the doubled Jacobian's staircase in double-double (model_c::staircase_block_dd): (hi, lo), each
+    /// NG + NF M rows by the block's columns, column-major; the entries are `jacobian_c`'s.
+    #[pyo3(signature = (zh, zl, b, n_im_hi=0.0, n_im_lo=0.0))]
+    fn block_dd_c<'py>(
+        &self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        b: usize,
+        n_im_hi: f64,
+        n_im_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let (api, pool) = (&self.api, &self.pool);
+        let (bh, bl) = py.detach(|| pool.install(|| api.staircase_block_dd(n_im, h, l, b))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, bh), arr(py, bl)))
+    }
+
+    /// The position of every entry of the staircase blocks in the dense matrix: per block, (the system row of each of its
+    /// rows, the unknown of each of its columns), -1 for none.
+    #[pyo3(signature = (n_im_hi=0.0, n_im_lo=0.0))]
+    #[allow(clippy::type_complexity)]
+    fn stair_map_c<'py>(&self, py: Python<'py>, n_im_hi: f64, n_im_lo: f64) -> PyResult<Vec<(Bound<'py, PyArray1<i64>>, Bound<'py, PyArray1<i64>>)>> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let map = self.api.stair_map_c(n_im).map_err(PyValueError::new_err)?;
+        Ok(map.into_iter().map(|(r, c)| (PyArray1::from_vec(py, r), PyArray1::from_vec(py, c))).collect())
+    }
+
+    /// K z in double-double, K the double-double blocks of `block_dd_c` (lists of the hi and the lo arrays).
+    #[pyo3(signature = (bh, bl, zh, zl, n_im_hi=0.0, n_im_lo=0.0))]
+    fn matvec_dd_c<'py>(
+        &self,
+        py: Python<'py>,
+        bh: Vec<PyReadonlyArray1<'py, f64>>,
+        bl: Vec<PyReadonlyArray1<'py, f64>>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let cv = |v: &[PyReadonlyArray1<'py, f64>]| -> PyResult<Vec<Vec<f64>>> { v.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string())) };
+        let (bh, bl) = (cv(&bh)?, cv(&bl)?);
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let (api, pool) = (&self.api, &self.pool);
+        let (yh, yl) = py.detach(|| pool.install(|| api.matvec_blocks_dd(n_im, &bh, &bl, h, l))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, yh), arr(py, yl)))
     }
 
     /// Factor the blocks of `columns_c` (a list of arrays) in the staircase LU and store it as the LU lu_solve uses. equil

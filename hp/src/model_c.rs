@@ -1032,6 +1032,112 @@ pub fn staircase_blocks_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &
     Ok(out)
 }
 
+/// Block b of `staircase_blocks_c`'s matrix in double-double, (hi, lo) planes of the same layout, from one dd tangent
+/// per column (`Shooting::jac_column::<Double>`, the evaluation of the dense `jacobian_c`): its entries are the dense
+/// matrix's bit for bit. One block at a time, so that a long run can keep each block as it ends.
+pub fn staircase_block_dd<const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], b: usize, par: bool) -> Result<(Vec<f64>, Vec<f64>), String> {
+    if ctx.freeze.is_some() {
+        return Err("block storage does not support the frozen-harmonics layout (kfreeze)".into());
+    }
+    let sh = ctx.shooting_c(n_im, 0);
+    if !sh.projected.is_empty() {
+        return Err("staircase_block_dd: projected rows are not formed in double-double here".into());
+    }
+    if b > sh.k() {
+        return Err(format!("staircase_block_dd: no block {b}"));
+    }
+    let z: [&[f64]; 2] = [zh, zl];
+    sh.check_z::<Double>(&z)?;
+    let lay = StairLayout::of(&sh)?;
+    let (m, nf) = (Ctx::<B>::M, <DssC<'_, B> as Equations<B>>::NF);
+    let (ng, og, ld) = (lay.ng, lay.og, lay.ld);
+    let globals = og..og + ng;
+    let g = sh.globals::<Double>(&z);
+    let prep = sh.eq.try_prepare(zh, zl)?;
+    let tasks: Vec<(usize, Seed)> = sh.jac_tasks().into_iter().filter(|t| t.0 == b).collect();
+    let cols: Vec<Vec<DD>> = map_items(&tasks, par, |t| sh.jac_column::<Double>(&z, &g, &prep, *t));
+    let (p, q) = (lay.groups[b], lay.groups[b + 1]);
+    let (np, nq) = (p.len_for(ng), q.len_for(ng));
+    let pos = |zi: usize| -> Result<usize, String> {
+        if globals.contains(&zi) {
+            Ok(np + zi - og)
+        } else if zi >= p.zoff && zi < p.zoff + p.zlen {
+            Ok(np - p.zlen + zi - p.zoff)
+        } else if zi >= q.zoff && zi < q.zoff + q.zlen {
+            Ok(np + nq - q.zlen + zi - q.zoff)
+        } else {
+            Err(format!("staircase block: block {b}'s unknown {zi} outside its two groups"))
+        }
+    };
+    let mut w = vec![DD { hi: 0.0, lo: 0.0 }; ld * (np + nq)];
+    for (&(_, seed), col) in tasks.iter().zip(&cols) {
+        for (jj, cj) in sh.seed_columns(b, seed).into_iter().enumerate() {
+            let c = pos(cj)?;
+            let rows: Vec<usize> = if let Seed::Points(_) = seed { (0..nf).map(|q| q * m + jj).collect() } else { (0..nf * m).collect() };
+            for r in rows {
+                w[c * ld + ng + r] = col[r];
+            }
+        }
+    }
+    let t = sh.block_target(b);
+    for r in 0..nf * m {
+        let e = &mut w[pos(t + r)? * ld + ng + r];
+        *e = *e + DD { hi: -1.0, lo: 0.0 };
+    }
+    if b == 0 {
+        for (j, row) in sh.extra.iter().enumerate() {
+            for &(i, wt) in &row.terms {
+                let e = &mut w[pos(i)? * ld + j];
+                *e = *e + wt;
+            }
+        }
+    }
+    Ok(w.iter().map(|v| (v.hi, v.lo)).unzip())
+}
+
+/// Where each entry of the staircase blocks sits in the dense matrix: per block, the system row of each of its ld rows
+/// (-1: none, the extra rows' slots of b > 0) and the unknown of each of its columns (-1: a copy of the globals in the
+/// block's first group, whose entries are zero; the entries of the globals are in the second group's copies)
+pub fn stair_map_c<const B: usize>(ctx: &Ctx<B>, n_im: DD) -> Result<Vec<(Vec<i64>, Vec<i64>)>, String> {
+    let sh = ctx.shooting_c(n_im, 0);
+    let lay = StairLayout::of(&sh)?;
+    Ok((0..=sh.k())
+        .map(|b| {
+            let rows = (0..lay.ld).map(|i| lay.row(&sh, b, i).map_or(-1, |r| r as i64)).collect();
+            let mut cols: Vec<i64> = lay.colz(b).into_iter().map(|z| z as i64).collect();
+            if lay.groups[b].param {
+                cols[..lay.ng].fill(-1);
+            }
+            (rows, cols)
+        })
+        .collect())
+}
+
+/// y = K z in double-double, K the matrix of `staircase_block_dd`'s blocks (hi and lo planes)
+pub fn matvec_blocks_dd<const B: usize>(ctx: &Ctx<B>, n_im: DD, bh: &[Vec<f64>], bl: &[Vec<f64>], zh: &[f64], zl: &[f64]) -> Result<(Vec<f64>, Vec<f64>), String> {
+    let sh = ctx.shooting_c(n_im, 0);
+    let lay = StairLayout::of(&sh)?;
+    if bh.len() != sh.k() + 1 || bl.len() != bh.len() || zh.len() != sh.len() || zl.len() != sh.len() {
+        return Err("matvec_blocks_dd: the blocks or the vector do not fit the layout".into());
+    }
+    let mut y = vec![DD { hi: 0.0, lo: 0.0 }; sh.len()];
+    for b in 0..bh.len() {
+        let zs = lay.colz(b);
+        if bh[b].len() != lay.ld * zs.len() || bl[b].len() != bh[b].len() {
+            return Err(format!("matvec_blocks_dd: block {b} has {} entries for {} columns", bh[b].len(), zs.len()));
+        }
+        for (c, &z) in zs.iter().enumerate() {
+            let zc = DD { hi: zh[z], lo: zl[z] };
+            for i in 0..lay.ld {
+                if let Some(r) = lay.row(&sh, b, i) {
+                    y[r] = y[r] + DD { hi: bh[b][c * lay.ld + i], lo: bl[b][c * lay.ld + i] } * zc;
+                }
+            }
+        }
+    }
+    Ok(y.iter().map(|v| (v.hi, v.lo)).unzip())
+}
+
 /// Power-of-two row and column scales (Ruiz: each pass divides by the square root of the largest entry, rounded to a
 /// power of two, rows then columns) of the staircase blocks: (row scales by system row, column scales by unknown). The
 /// scaled entries are the blocks' times these, exactly.
