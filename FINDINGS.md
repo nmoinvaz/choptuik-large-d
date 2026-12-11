@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-59 discovery · 243 result · 57 negative · 82 correction · 7 retraction · 31 superseded
+59 discovery · 244 result · 57 negative · 82 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -72,6 +72,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f563"></a>F563 | 2026-12-11 | D 3.35 at M 320 converges (\|F\| 6.6e-29) once the centre node moves in from x 0.0025 to 0.000313; Delta moves -5.2e-21 from M 256, which is its new err (was 7.9e-16). At x 0.0025 the stall was the centre series: Newton's centre-data correction needed far more than 400 terms there, while the exact Jacobian matched finite differences to 2.6e-14. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f562"></a>F562 | 2026-12-11 | Implosion at gamma 7/5: r(3) has no growing non-radial mode for l = 7-16, 20, 24, 32, 40, and its pair falls linearly in l to l 64 (Re lambda = -0.1765 l + 1.09). r(5) has no growing axial mode and polar counts 4, 4, 4, 4, 4, 2 for l = 1-6 and 0 for 7-16: 170 unstable directions over the sampled l, 4 of them translations. | numerical evidence | other matter models |  |
 | <a id="f559"></a>F559 | 2026-12-11 | Relativistic Hunter A and B, p = k rho: a shooting determinant counts the growing modes by the argument principle (A one, B two, at k 0.01-0.1; EC one) and shows step 1's extra collocation eigenvalue is spurious. The EC branch, lost at k 0.8, is continued to 0.9: 1/kappa(0.888) = 0.815670 against Maison's 0.8157; the sonic slopes cross at k 0.889624. | numerical evidence | other matter models |  |
 | <a id="f558"></a>F558 | 2026-12-11 | On converged states at D 3.04315 (tilted chart), the Jacobian's smallest singular value falls smoothly with M, 5.11e-7 at M 384 to 1.75e-7 at M 512 (2.9x; LU checked by J dz + F to 2e-10). The 48x drop seen at D 3.0220 on resampled, unconverged states (F544) is therefore most likely the states', not the operator's; chart and D differ. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
