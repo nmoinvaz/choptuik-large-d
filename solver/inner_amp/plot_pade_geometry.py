@@ -14,15 +14,16 @@ git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-r
 import argparse
 import json
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)), "hp"))
 sys.path.insert(0, HERE)
 from data_graphs import GRID, INK_SOFT, SERIES, Svg, axes, better_hint, callout, caption, footnote, host_specs, legend, marker  # noqa: E402,E501
+from data_stamp import data_stamp  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
+RECORDS = ("real_noise_measured.json", "plants_noise_measured.json")
 KS = range(6, 12)
 WF = "1.0"
 NAMES = (("real S₁", SERIES[0], "circle"), ("chord2, two branch points", SERIES[1], "square"),
@@ -34,15 +35,15 @@ def main():
     ap.add_argument("raw")
     ap.add_argument("-o", default=HERE)
     a = ap.parse_args()
-    real = json.load(open(os.path.join(a.raw, "real_noise_measured.json")))["real"]["J1250"][WF]["orders"]
-    plants = json.load(open(os.path.join(a.raw, "plants_noise_measured.json")))["plants"]
+    real = json.load(open(os.path.join(a.raw, RECORDS[0])))["real"]["J1250"][WF]["orders"]
+    plants = json.load(open(os.path.join(a.raw, RECORDS[1])))["plants"]
     rows = [real, plants["chord2"][WF]["orders"], plants["arcjump"][WF]["orders"]]
 
     print("k   " + "  ".join(f"{n[0][:12]:>20s}" for n in NAMES))
     for k in KS:
         print(f"{k:2d}  " + "  ".join(f"{r[str(k)]['R']:+8.3f} ± {r[str(k)]['noise_dR']:8.1e}" for r in rows))
     # poles past kappa_* (s > 0.98, |d| < 0.2, any class) of the real series at every node and J, and of the plants
-    allreal = json.load(open(os.path.join(a.raw, "real_noise_measured.json")))["real"]
+    allreal = json.load(open(os.path.join(a.raw, RECORDS[0])))["real"]
     print("real poles past kappa_*: J  wf  k  t  |t|  s  d  pole-zero gap")
     for lab, nodes in allreal.items():
         for wf, rec in nodes.items():
@@ -114,9 +115,11 @@ def main():
             "s along P0 → κ⋆, d the offset; the dashed curve is the arc")
     better_hint(svg, x2, y, w2, h, where="right", label="arc")
 
-    rev = subprocess.run(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout
-    H = footnote(svg, [f"pade_geometry.py {rev.strip()}", "σ₀…σ₂₂ scan45J1250 (K 45, J 1250, 1280 bits)",
-                       "raw I541-mac"], host_specs(),
+    # the arc's profile comes from pade_geometry.Frame over planted_plants.Arc; the poles from the two raw records
+    code = data_stamp("pade_geometry.py", "planted_plants.py", repo=HERE)
+    raw = data_stamp(*(os.path.abspath(os.path.join(a.raw, n)) for n in RECORDS), repo=a.raw, abbrev=7)
+    H = footnote(svg, [f"pade_geometry.py {code}", "σ₀…σ₂₂ scan45J1250 (K 45, J 1250, 1280 bits)",
+                       f"raw I541-mac {raw}"], host_specs(),
                  ["the real k = 11 geometry is not determined by the data (noise spread 0.47, J 1250 against J 1500: 0.31)"],
                  y + h + 50, REPO)
     out = os.path.join(a.o, "pade_geometry.svg")
