@@ -35,7 +35,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 ARGS = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:])
 PREC = int(ARGS.get("prec", 1024))
 ctx.prec = PREC
-mp.mp.prec = PREC
+# the scripts' main() set mp.mp.prec = PREC, so that an import leaves the caller's precision alone
 DMAX = 245.64                      # the comparison frontier (README, "The family to D 245.64")
 SIG_FLOOR = 1e-15
 SEED = 20261119
@@ -50,12 +50,13 @@ def dropped():
     if os.path.exists(cache):
         return set(json.load(open(cache))["dropped"])
     sys.path.insert(0, os.path.join(ROOT, "hp"))
+    prec = mp.mp.prec
     import dd_fits_mp as F
     mp.mp.dps = 60
     pts, _ = F.load_points()
     Ds = sorted(d for d in pts if d >= 10)
     drop = sorted(set(round(d, 6) for d in Ds) - set(round(d, 6) for d in F.clean(pts, Ds, verbose=False)))
-    mp.mp.prec = PREC
+    mp.mp.prec = prec
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     json.dump(dict(dropped=drop, produced_by="solver/quadform/algfit.py dropped(): hp/dd_fits_mp.clean on D >= 10"),
               open(cache, "w"), indent=1)
@@ -558,6 +559,7 @@ def selftest():
 
 
 def main():
+    mp.mp.prec = PREC
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     name, mutate = ARGS.get("data", "T_cut"), ARGS.get("mutate")
     if cmd == "selftest":

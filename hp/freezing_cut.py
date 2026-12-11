@@ -31,7 +31,7 @@ import sys
 
 import mpmath as mp
 
-mp.mp.dps = 80
+DPS = 80   # set under the main guard, so that an import leaves the caller's precision alone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CSV = os.path.join(HERE, "data", "freezing_cut.csv")
@@ -170,6 +170,7 @@ def selftest():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     a = sys.argv[1:]
     if "--selftest" in a:
         sys.exit(selftest())

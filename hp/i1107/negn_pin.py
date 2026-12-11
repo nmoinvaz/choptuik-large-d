@@ -67,10 +67,8 @@ import numpy as np  # noqa: E402
 
 import ddarr as Q  # noqa: E402
 from negn_cont import poly_predict  # noqa: E402
-from negn_dd import Jac, ProblemDD  # noqa: E402
+from negn_dd import DPS, Jac, ProblemDD  # noqa: E402
 from negn_march import all_states, dd_scalar, load_state, logger, make, save_state  # noqa: E402
-
-mp.mp.dps = 40
 
 
 def load_series(path, kmax):
@@ -225,6 +223,7 @@ def row(a, step, accepted, e_t, kr, d_pin, nF, info, code):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
     ap.add_argument("--series")

@@ -107,6 +107,7 @@ def fnum(x, d=6):
 
 
 def main():
+    mp.mp.dps = cm.DPS
     raw = opt("raw")
     out = opt("out", "work")
     mutate = opt("mutate")

@@ -42,7 +42,7 @@ import sys
 
 import mpmath as mp
 
-mp.mp.dps = 50
+DPS = 50   # set in main(), so that an import leaves the caller's precision alone
 HERE = os.path.dirname(os.path.abspath(__file__))
 AMP = os.path.join(HERE, "..", "inner_amp")
 FILES = {-1.0: os.path.join(AMP, "scan41J1250", "sigF_w0.9900_K41_J1250_p1280.json"),
@@ -202,6 +202,7 @@ def real(mutate=False):
 
 
 def main():
+    mp.mp.dps = DPS
     stage = sys.argv[1] if len(sys.argv) > 1 else "planted"
     if stage == "planted":
         planted()

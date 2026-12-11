@@ -330,6 +330,7 @@ def cmd_perturb(S):
 
 
 def main():
+    mp.mp.dps = cm.DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd not in ("build", "selftest", "compare", "perturb") or opt("raw") is None:
         raise SystemExit(__doc__)

@@ -21,7 +21,7 @@ import argparse, importlib.util, json, os, sys
 import numpy as np
 import mpmath as mp
 
-mp.mp.dps = 60
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
 XS = ["2.9", "2.5", "2", "1", "0", "-5", "-10", "-15"]
 I = mp.mpc(0, 1)
 CONTROLS = {"conj": "S1a", "halfplane": "S1b", "other": "S1c", "off": "S1d"}
@@ -200,6 +200,7 @@ def table(cc, Js):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs")
     ap.add_argument("out")

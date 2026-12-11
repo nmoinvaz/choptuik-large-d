@@ -39,7 +39,8 @@ import sing_core as S
 
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:] if
             a.startswith("--"))
-REF = mp.mpf("1.6438937451253575137")
+with mp.workdps(S.DPS):
+    REF = mp.mpf("1.6438937451253575137")
 THIN = {"dd": int(args.get("thin_dd", "80")), "qd": int(args.get("thin_qd", "12")),
         "chain_fit": int(args.get("thin_cf", "20"))}
 TYPES = {"pole": -1.0, "isqrt": -0.5, "icbrt": -1 / 3, "cbrt": 1 / 3, "sqrt": 0.5, "c23": 2 / 3, "s32": 1.5,
@@ -688,6 +689,7 @@ def front_summary(rows, rmin=1e-8):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = S.DPS
     {"profile": cmd_profile, "ratscan": cmd_ratscan, "families": cmd_families, "reach": cmd_reach, "quadscan": cmd_quadscan,
      "calib": cmd_calib, "alphaprof": cmd_alphaprof,
      "calsum": cmd_calsum, "taylor": cmd_taylor,

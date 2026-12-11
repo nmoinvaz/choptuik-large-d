@@ -1,4 +1,4 @@
-# Copy of hp/i1162/common.py (blob fc48eaa0), unchanged below this line.
+# Copy of hp/i1162/common.py (blob 792a91db), unchanged below this line.
 """Shared by #1162's scripts: the released form-S states, their blocks, and their scaled values at 160 digits.
 
 States come from a raw-data checkout (--raw ROOT, a worktree of choptuik-large-d-raw, never pulled): the ladder records
@@ -18,9 +18,9 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 HP = os.path.dirname(HERE)
 sys.path.insert(0, HP)
-import harmonics_vs_D as hv  # noqa: E402  (sets mp.mp.dps = 160)
+import harmonics_vs_D as hv  # noqa: E402
 
-mp.mp.dps = 160
+DPS = hv.DPS   # the scripts set it at the start of main()
 
 ODD = ("p1", "mh")  # plus every node's p and m: odd fields (odd harmonics); c0 and c: even fields
 

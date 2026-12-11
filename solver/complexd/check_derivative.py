@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 from dss_c import DSSMultiC, Shifted, newton_floor     # noqa: E402
 from real_baseline import NODES, KW           # noqa: E402
-from formula_cont import Formula              # noqa: E402
+from formula_cont import DPS, Formula         # noqa: E402
 
 
 def solve_at(z, N, D, eps_str, a, shifted):
@@ -53,6 +53,7 @@ def real_fd(z, N, D, delta, a):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("--eps", default="1e-6", help="the check's eps (the issue's: 1e-6)")

@@ -13,6 +13,7 @@ import json
 import os
 import sys
 
+import mpmath as mp
 from flint import arb, arb_mat
 
 import algfit as A
@@ -54,6 +55,7 @@ def report(name, n_const, fn, fit_pts, all_pts):
 
 
 def main():
+    mp.mp.prec = A.PREC
     allp = A.load_points()
     fit_pts = [p for p in allp if p[0] <= 67.77 + 1e-9]
     print(f"{len(fit_pts)} points to D 67.77, {len(allp) - len(fit_pts)} above")

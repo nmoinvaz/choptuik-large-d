@@ -40,6 +40,7 @@ def fit_in_u(us, xs, deg):
 
 
 def main():
+    mp.mp.dps = cm.DPS
     raw = opt("raw")
     out = opt("out", "layout")
     mutate = opt("mutate", "none")

@@ -3,8 +3,9 @@
 usage: python3 delta_vs_N.py STATE.npz [STATE.npz ...]"""
 import sys, numpy as np
 import mpmath as mp
-from formula_cont import Formula
+from formula_cont import DPS, Formula
 
+mp.mp.dps = DPS
 f = Formula()
 print(f"{'state':>22} {'N':>4} {'D':>5} {'Delta (state)':>22} {'Delta_f':>22} {'Delta - Delta_f':>16}")
 for p in sys.argv[1:]:

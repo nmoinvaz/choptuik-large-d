@@ -133,4 +133,5 @@ def check():
 
 
 if __name__ == "__main__":
+    mp.mp.prec = A.PREC
     sys.exit(dict(fit=fit, check=check)[sys.argv[1]]())

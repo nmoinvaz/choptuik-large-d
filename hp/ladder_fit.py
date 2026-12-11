@@ -80,14 +80,15 @@ import track_c as T  # noqa: E402
 sys.argv = _argv
 
 ctx.prec = 256
-mp.mp.dps = 60
+DPS = 60   # set under the main guard, so that an import leaves the caller's precision alone
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:] if
             a.startswith("--"))
 MUT = args.get("mutate")
 
 RULE = dict(NLEV=4, NMIN=5, KMAX=16, PCHI=0.99, RMAX=4.0, ZNEST=3.0, SDFLOOR=0.3, CAND=args.get("cand", "pair"))
 EVARS = {"1/(D-2)": lambda D: 1 / (D - 2), "1/(D-1)": lambda D: 1 / (D - 1), "1/D": lambda D: 1 / D}
-RW = mp.mpf(args.get("r", "0.055"))                    # #1108: the front of Delta's cut in e = 1/(D - 2), at e = -RW
+with mp.workdps(DPS):
+    RW = mp.mpf(args.get("r", "0.055"))                # #1108: the front of Delta's cut in e = 1/(D - 2), at e = -RW
 
 
 def wmap(s, r):
@@ -927,6 +928,7 @@ def cmd_mkreal():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "planted":
         cmd_planted()

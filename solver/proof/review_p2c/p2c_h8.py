@@ -28,8 +28,8 @@ import time
 
 from mpmath import iv, mp
 
-iv.prec = 256
-mp.prec = 256
+PREC = 256   # mp.prec, set under the main guard so that an import leaves the caller's precision alone
+iv.prec = PREC   # the interval constants below are made at it
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
 ODD, EVEN = (-1, 1), (-2, 0, 2)
@@ -788,6 +788,7 @@ def fl(v):
 
 
 if __name__ == "__main__":
+    mp.prec = PREC
     if "centre" in OPTS:
         ok, lead, Z, M = centre_run()
         print("(P1) series checks:", "PASS" if ok else "FAIL")

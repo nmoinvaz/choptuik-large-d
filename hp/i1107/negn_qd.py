@@ -49,10 +49,8 @@ import numpy as np  # noqa: E402
 import ddarr as Q  # noqa: E402
 import qdarr as Q4  # noqa: E402
 import negn_march  # noqa: E402,F401
-from negn_dd import TWO_PI, Jac, ProblemDD  # noqa: E402
+from negn_dd import DPS, TWO_PI, Jac, ProblemDD  # noqa: E402
 from negn_march import load_state, logger  # noqa: E402
-
-mp.mp.dps = 40
 
 
 def _qd_module():
@@ -64,9 +62,7 @@ def _qd_module():
     src = src.replace("import ddarr as Q  # noqa: E402", "import qdarr as Q  # noqa: E402")
     mod = types.ModuleType("negn_dd_qd")
     mod.__file__ = path
-    dps = mp.mp.dps
     exec(compile(src, path, "exec"), mod.__dict__)
-    mp.mp.dps = dps  # the module sets 40
     mod.col = lambda a: tuple(p[:, None] for p in a)
     mod.inv_dd = Q4.inv
     mod.horner = lambda S, x, kmax: Q4.horner(tuple(p[:kmax + 1] for p in S), x)
@@ -809,6 +805,7 @@ def cmd_setup(a):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["arith", "steps", "solve", "lift", "setup", "march", "cols", "chordtest",
                                     "homotopy"])

@@ -52,6 +52,7 @@ def omega(us, ut):
 
 
 def main():
+    mp.mp.dps = cm.DPS
     raw = opt("raw")
     out = opt("out", "hindcast")
     mut = opt("mutate")

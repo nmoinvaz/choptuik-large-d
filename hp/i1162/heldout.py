@@ -20,7 +20,8 @@ import fit  # noqa: E402
 
 TARGETS = [dict(D_str="50000.0", h=17), dict(D_str="32000.0", h=13)]
 SETS = [("issue", 1), ("issue", 2), ("ladder", 1), ("ladder", 2), ("ladder", 0)]
-AIM = mp.mpf(10) ** -8
+with mp.workdps(cm.DPS):
+    AIM = mp.mpf(10) ** -8
 
 
 def opt(name, default=None):
@@ -51,6 +52,7 @@ def maxabs(v):
 
 
 def main():
+    mp.mp.dps = cm.DPS
     raw = opt("raw")
     out = opt("out", "heldout")
     if raw is None:
