@@ -19,6 +19,7 @@ reruns every check with each start precision forced (digits by default, bits wit
 must fail; --selftest runs it for every declaration, and the forced run at 100 digits for every check.
 """
 import contextlib
+import csv
 import functools
 import glob
 import json
@@ -5610,6 +5611,33 @@ def eeg2026_delta_inf():
     return [("4 pi mu_0 for mu_0 = 0.130818", 4 * math.pi * mu0, 1.643907, 1e-6, t),
             ("4 pi mu_0 at the paper's four decimals", 4 * math.pi * mu0, 1.6439, 1e-4,
              [(L, "Δ∞ ≳ 1.6439 (Eq. (8))")])]
+
+
+@check
+def wavemap_lambda1_table():
+    """notes/HARMONY.md, "Wave maps in 3 <= d < 7": every cell of its table of f_1'(0), f_1'(1), f_1(1), lambda_1 and
+    lambda_1 - (d-3)/2 against solver/harmony/magnetism/data/wavemap_lambda1.csv (wavemap_scan.py table of the 80-digit
+    run), in units of the cell's last printed digit"""
+    E = "notes/HARMONY.md"
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "solver/harmony/magnetism/data/wavemap_lambda1.csv"), encoding="utf-8")))
+    stored = {float(r["d"]): r for r in rows}
+    cols = ("f1p0", "f1p1", "f1_1", "lambda1", "lambda1_minus_pole")
+    out = []
+    head = "**Wave maps in 3 ≤ d < 7: λ₁(d).**"
+    after = DOCS[E].split(head, 1)[1].split("\n")
+    start = next(i for i, l in enumerate(after) if l.startswith("| d |"))
+    block = after[start:next(i for i in range(start, len(after)) if not after[i].startswith("|"))]   # the first table after it
+    for line in block:
+        m = re.match(r"^\| ([\d.]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$", line)
+        if not m or float(m.group(1)) not in stored:
+            continue
+        d, r = float(m.group(1)), stored[float(m.group(1))]
+        for col, cell in zip(cols, m.groups()[1:]):
+            q = cell.strip().replace("−", "-")
+            frac = q.split(".")[1] if "." in q else ""
+            out.append((f"d {m.group(1)}: {col}", float(r[col]), float(q), 10.0 ** -len(frac), [(E, line)]))
+    out.append(("table rows found", len(out) // len(cols), 14, 1, [(E, head)]))
+    return out
 
 
 @check

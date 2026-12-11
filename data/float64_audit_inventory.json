@@ -1980,6 +1980,24 @@
   "closure": 0
  },
  {
+  "check": "wavemap_lambda1_table",
+  "confidence": "strong",
+  "line": 5617,
+  "items": 71,
+  "kind": "S",
+  "producers": "solver/harmony/magnetism/wavemap_scan.py",
+  "imports": "",
+  "command": "python3 solver/harmony/magnetism/wavemap_scan.py table <raw>/AC25-sprite2/run80/all80.jsonl > solver/harmony/magnetism/data/wavemap_lambda1.csv (the records come from wavemap_ss.py, mpmath at 80 digits)",
+  "inputs": "raw AC25-sprite2",
+  "cost": "",
+  "found_by": "the check's docstring + producer docstring",
+  "producer_found": "yes",
+  "reads": "solver/harmony/magnetism/data/wavemap_lambda1.csv",
+  "census": "",
+  "note": "",
+  "closure": 1
+ },
+ {
   "check": "eeg_full_ratios",
   "confidence": "strong",
   "line": 5616,

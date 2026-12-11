@@ -103,6 +103,64 @@ Each pilot's controls are in its scripts and logs. They include planted solution
 the singular isothermal sphere, the canonical Brownian profile, the resonances of BCG's review, Grimshaw's constant)
 and mutations that make each check fail.
 
+**Wave maps in 3 ≤ d < 7: λ₁(d).** `wavemap_ss.py` now takes d (`--d=`) and `wavemap_scan.py` runs a list of d. At r = 1
+the profile equation gives (d − 3) f′(1) = (d − 1) sin 2f(1)/2, so f′(1) fixes f(1) on the branch that holds f₀ and f₁
+(at d = 3, f(1) = π/2 and f′(1) is free). At d = 5 the series in 1 − r is resonant: f(1) is a root of its solvability
+condition and the coefficient g₂ of (1 − r)² is free, so that d is solved with (f′(0), f(1), g₂) as the unknowns. The
+two precisions (60 digits with 210 series terms, 80 digits with 280) agree at all 24 values of d on λ₁, f₁′(0), f₁′(1)
+and f₁(1) to the 55 printed digits of the shorter run (largest difference in λ₁ 4.7×10⁻⁵⁵, in f₁′(0) 4×10⁻⁵⁴, in f₁(1)
+5×10⁻⁵⁵; raw `AC25-sprite2/`). This is two precisions agreeing, not an enclosure. The table below is
+`data/wavemap_lambda1.csv`, which `wavemap_scan.py table` writes from the raw folder's `run80/all80.jsonl`.
+
+| d | f₁′(0) | f₁′(1) | f₁(1) | λ₁ | λ₁ − (d − 3)/2 |
+|---|---|---|---|---|---|
+| 3 | 21.75741418 | -0.30566441 | 1.57079633 | 6.33362532562 | 6.3336 |
+| 3.5 | 14.47032326 | -0.18771055 | 1.6083738 | 4.86908976633 | 4.6191 |
+| 4 | 10.99529915 | -0.10653521 | 1.60633799 | 3.99883171727 | 3.4988 |
+| 4.5 | 9.027989097 | -0.046214157 | 1.59060758 | 3.41804268795 | 2.668 |
+| 5 | 7.821192701 | 0 | 1.57079633 | 3 | 2 |
+| 5.5 | 7.080709513 | 0.034969359 | 1.55136401 | 2.68140837883 | 1.4314 |
+| 6 | 6.715075334 | 0.059052163 | 1.53533531 | 2.4262392952 | 0.92624 |
+| 6.5 | 6.884573646 | 0.0685232 | 1.52713519 | 2.21025885192 | 0.46026 |
+| 6.75 | 7.570880208 | 0.062156528 | 1.53021492 | 2.109319257 | 0.23432 |
+| 6.875 | 8.619176277 | 0.05124042 | 1.53697367 | 2.05792265114 | 0.12042 |
+| 6.9375 | 10.00142393 | 0.040154855 | 1.54415471 | 2.03081869768 | 0.062069 |
+| 6.96875 | 11.73447126 | 0.030512826 | 1.55050212 | 2.01635492445 | 0.03198 |
+| 6.984375 | 13.85884436 | 0.022724227 | 1.55566431 | 2.00863112589 | 0.016444 |
+| 6.9921875 | 16.43253308 | 0.016693616 | 1.55967359 | 2.00452519583 | 0.0084314 |
+
+- **Controls, every d and both precisions.** The explicit f₀ = 2 arctan(r/√(d − 2)) is recovered from a perturbed start
+  (f₀′(0) = 2/√(d − 2), f₀′(1) = 2√(d − 2)/(d − 1); at d = 5 also f₀(1) = π/3 and g₂ with f(1) an unknown), and the left
+  solution at λ = 1 equals r f′(r)/f′(0) (the time-translation mode). `--mutate=coef` breaks the f₀ control at every d
+  tried (3, 3.5, 4, 5, 6, 6.5), and moves λ₁(5) from 3 to 2.96.
+- **d = 3 against the pilot.** At the pilot's settings the script reproduces the pilot's 47 printed decimals of λ₁, and
+  the unmodified script prints the same digits. The 60-against-80-digit difference at the pilot's series lengths (170
+  and 240) is 1.9×10⁻⁵⁰ in λ₁ and 5.4×10⁻⁵⁰ in f₁′(0), not the 3×10⁻⁵¹ in the table above; the matching point's series
+  length limits it (0.5¹⁷⁰ ≈ 7×10⁻⁵²).
+- **d = 5.** λ₁ = 3 to 75 digits and f₁′(1) = 0 to 2×10⁻⁸¹, as the reflected gauge mode of [BBM17] requires. The d = 5
+  row of matter/SIGMA.md (7.821194 and 3.0000002) is the mean of its solves at D = 6 ± 10⁻³, off the resonance; this
+  solver's mean at d = 4.999 and 5.001 is 7.8211936 and 3.00000019, while the exact solve gives f₁′(0) = 7.8211927.
+- **Published values.** Every f₁ row of [BCT00] and [BBM17] (d = 3, 4, 5, 6) and the flat-space rows of matter/SIGMA.md
+  §5 (d = 6.125 to 6.875, an independent shooting code) agree to the digits quoted, apart from [BCT00]'s f₁′(0) =
+  21.757413 (listed below) and the d = 5 row above. A double-precision shooting code that shares only the equations
+  (`wavemap_ode_check.py`) agrees on λ₁ to 7×10⁻¹³–3×10⁻¹¹ at d = 3.25, 3.5, 4 and 4.5, where nothing is published, and
+  to 10⁻⁷–10⁻⁶ at d = 5.5 and 6, where its start series limits it.
+- **One unstable mode.** The winding of W times the cone series' pole factor, over Re λ ∈ [0.25, 14] and |Im λ| ≤ 7 at
+  30 digits, is 2 for f₁ (the gauge mode and λ₁) at d = 3, 4, 4.5, 5, 6, 6.5, 6.875 and 6.9375, and 1 for f₀ at d = 3,
+  4, 4.5, 5, 6.
+- **The end of the branch.** λ₁ falls monotonically from 6.3336 at d = 3 and meets the pole λ = (d − 3)/2 of the cone
+  series at d = 7: λ₁ − (d − 3)/2 stays within 8% of 7 − d over the last six d, and f₁′(0) grows from 7.57 at d = 6.75
+  to 16.4 at 6.9921875. That fits [BBM17]'s conjecture that f₀ is the only solution for d ≥ 7 and matter/SIGMA.md §5
+  (flat f₁ ends at d = 7 with λ → 2), but only up to d = 6.99. `wavemap_ss.py` stops short of d = 7, which needs the
+  next resonance.
+
+- **Commands** (from the repository root; the raw folder holds the logs).
+  `python3 solver/harmony/magnetism/wavemap_ss.py 80 280 --d=4.5` prints the f₀ control and the d = 4.5 row. A sweep is
+  a 30-digit pass for starts, `wavemap_scan.py scan 30 80 seeds.jsonl <d list> --only=f1`, then
+  `wavemap_scan.py scan 80 280 out.jsonl <d list> --seed=seeds.jsonl`; `wavemap_scan.py compare A.jsonl B.jsonl` and
+  `published A.jsonl` print the two-precision and published-value checks, and `--wind` on `wavemap_ss.py` the mode
+  count.
+
 ## Corrections to our own work that this found
 
 - **paper/math, Borel density:** the endpoint exponent is β − 2, not β − 1 (fixed, 7550f49).
