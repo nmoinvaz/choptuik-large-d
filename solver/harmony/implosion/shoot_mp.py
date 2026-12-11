@@ -7,13 +7,16 @@ import mpmath as mp
 from fractions import Fraction
 
 g_s, rlo_s, rhi_s, dps, p, NT, tol_s = sys.argv[1:8]
-mp.mp.dps = int(dps); p = int(p); NT = int(NT)
-gam = mp.mpf(Fraction(g_s).numerator)/Fraction(g_s).denominator
-al = (gam - 1)/2
-aW, bW = (1 + 2*al)/2, (1 - al)/2       # N_W = -(r + aW W + bW Z) W + al/2 Z^2
-aZ, bZ = (1 - al)/2, (1 + 2*al)/2       # N_Z = -(r + aZ W + bZ Z) Z + al/2 W^2
-cWw, cWz = (1 + al)/2, (1 - al)/2       # D_W = 1 + cWw W + cWz Z
-cZw, cZz = (1 - al)/2, (1 + al)/2       # D_Z = 1 + cZw W + cZz Z
+DPS = int(dps)   # set in the main guard, so that an import leaves the caller's precision alone
+p = int(p); NT = int(NT)
+with mp.workdps(DPS):
+    gam = mp.mpf(Fraction(g_s).numerator)/Fraction(g_s).denominator
+    al = (gam - 1)/2
+    aW, bW = (1 + 2*al)/2, (1 - al)/2       # N_W = -(r + aW W + bW Z) W + al/2 Z^2
+    aZ, bZ = (1 - al)/2, (1 + 2*al)/2       # N_Z = -(r + aZ W + bZ Z) Z + al/2 W^2
+    cWw, cWz = (1 + al)/2, (1 - al)/2       # D_W = 1 + cWw W + cWz Z
+    cZw, cZz = (1 - al)/2, (1 + al)/2       # D_Z = 1 + cZw W + cZz Z
+    SMAX = mp.mpf(10)**30
 
 
 def F(r, W, Z):
@@ -80,7 +83,7 @@ def manifold(r):
     return a, la, lb
 
 
-def run(r, side=1, smax=mp.mpf(10)**30, maxsteps=20000):
+def run(r, side=1, smax=SMAX, maxsteps=20000):
     a, la, lb = manifold(r)
     tol = mp.mpf(10)**(-mp.mp.dps + 4)
     nrm = [abs(c[0]) + abs(c[1]) for c in a]
@@ -113,6 +116,7 @@ def run(r, side=1, smax=mp.mpf(10)**30, maxsteps=20000):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     lo, hi = mp.mpf(rlo_s), mp.mpf(rhi_s)
     tol_r = mp.mpf(tol_s)
     t0 = time.time()

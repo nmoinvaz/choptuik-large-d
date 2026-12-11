@@ -2020,7 +2020,7 @@ def selection_range():
             ("Delta_inf range, half-width", (dhi - dlo) / 2, 0.00006, 1e-5, txt)]
 
 
-@check(dps=40)
+@check
 def pilot_agreement():
     """The two sigma_19 pilots at wf 1.00, (a) J 1000 / 960 bits and (b) J 1250 / 1280 bits (notes/PLANTED_SELECTION.md
     section 11.0, solver/inner_amp/pilot_agreement.py): |sigma_19(a) - sigma_19(b)| over (a)'s err19, the pilot gate
@@ -2038,8 +2038,10 @@ def pilot_agreement():
            ("sigma_19 pilot difference, relative", diff / abs(sa), 1.3e-11, 1e-12, t2)]
     # T91's attribution pilot (d), J 1250 / 960 bits, and the amended err19 (section 11.0's amendment of 2026-10-29)
     sys.path.insert(0, d)
+    import mpmath as mp
     import pilot_agreement
-    r = pilot_agreement.attribution(39)
+    with mp.workdps(pilot_agreement.DPS):
+        r = pilot_agreement.attribution(39)
     sys.path.pop(0)
     P = "notes/PLANTED_SELECTION.md"
     out += [("sigma_19 J effect |a - d|", r["ad19"], 1.85e-27, 0.01e-27,

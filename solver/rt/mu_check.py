@@ -12,14 +12,15 @@ import json
 import numpy as np
 import mpmath as mp
 
-mp.mp.dps = 40                     # before the constants below are parsed
+DPS = 40                           # set in main(), so that an import leaves the caller's precision alone
 
-MU_RT = mp.mpf("0.16830707896344996951013497904285742072100199080892966476395293134873313662587505")
-K_RT = mp.mpf("1.72272620111391067498575597278819186222103458805781088634788403570540271455648855")
+with mp.workdps(DPS):
+    MU_RT = mp.mpf("0.16830707896344996951013497904285742072100199080892966476395293134873313662587505")
+    K_RT = mp.mpf("1.72272620111391067498575597278819186222103458805781088634788403570540271455648855")
 
 
 def main():
-    mp.mp.dps = 40
+    mp.mp.dps = DPS
     path = sys.argv[1]
     mut = "--mutate=n" in sys.argv
     tol = 1e-20

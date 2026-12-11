@@ -15,8 +15,9 @@ import mpmath as mp
 from flint import acb
 from inner_series import series
 
-mp.mp.dps = 120
-W0 = 2 * mp.pi / mp.mpf("1.64389375")
+DPS = 120   # set in the main guard, so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    W0 = 2 * mp.pi / mp.mpf("1.64389375")
 
 
 def to_mp(a):
@@ -116,6 +117,7 @@ def grav(A, Mmax, J, wf=1, B3=0):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     if sys.argv[1] == "linear":
         linear()
     else:

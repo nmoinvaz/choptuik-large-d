@@ -22,6 +22,8 @@ import mpmath as mp  # noqa: E402
 import planted_estimators as PE  # noqa: E402
 import planted_plants as PP  # noqa: E402
 
+DPS = PE.entire_cert.DPS   # the scripts' main() set it, so that an import leaves the caller's precision alone
+
 OUT = os.path.join(HERE, "planted_results.jsonl")
 CHECKS = os.path.join(HERE, "planted_checks.json")
 KS = (11, 12, 13)
@@ -327,6 +329,7 @@ DONE = set()
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("stage")
     ap.add_argument("--scratch", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "planted_scratch"))

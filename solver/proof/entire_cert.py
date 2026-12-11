@@ -33,7 +33,7 @@ from scipy.optimize import minimize
 
 import la
 
-mp.mp.dps = 60
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCAN = os.path.join(HERE, "..", "inner_amp", "scan25phys")
 WFS = (0.99, 1.0, 1.01)
@@ -226,6 +226,7 @@ def zeros_and_margins(S, K, kb):
 
 
 def main():
+    mp.mp.dps = DPS
     global SCAN
     args = sys.argv[1:]
     if "--scan" in args:

@@ -16,7 +16,7 @@ produced exactly by the recursion.
 """
 from mpmath import iv, mp, mpf, pi
 
-from p2_common import C, hi, lo
+from p2_common import C, PREC, hi, lo
 
 ODD, EVEN = (-1, 1), (-2, 0, 2)
 ZERO = C(0, 0)
@@ -411,6 +411,7 @@ def jsum(d):
 
 if __name__ == "__main__":
     import sys
+    mp.prec = PREC
     rA = sys.argv[1] if len(sys.argv) > 1 else "2e-6"
     D, cs, rems = atoms(4, rA, rA)
     print(f"atoms over the box (rA = rW = {rA}); |omega| <= {mp.nstr(cs['absw'], 8)}, max|F| <= {mp.nstr(cs['absf'], 8)}")

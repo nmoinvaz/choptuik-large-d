@@ -393,6 +393,7 @@ def secant(F, lam0, tol=1e-11, maxit=40):
 
 
 def main():
+    mp.mp.dps = ci.DPS
     pos, o = opts_of(sys.argv[1:])
     out = o.get("out")
     mutate = o.get("mutate") or None

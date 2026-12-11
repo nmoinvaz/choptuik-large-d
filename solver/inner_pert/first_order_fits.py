@@ -22,7 +22,7 @@ HP = os.path.join(HERE, "..", "..", "hp")
 sys.path.insert(0, HP)
 from dd_fits_mp import load_points, clean  # noqa: E402
 
-mp.mp.dps = 60
+DPS = 60   # set in the main guard, so that an import leaves the caller's precision alone
 
 # Degrees of the Delta fits. Degree 20 was dropped after the planted-truth test (--planted): on synthetic data with a
 # known Delta_1 every fit of degree 12-18 recovers it within 1.5e-5, while the degree-20 fits miss by 4e-5 to 5e-4
@@ -158,6 +158,7 @@ def planted():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     if "--planted" in sys.argv[1:]:
         sys.exit(0 if planted() else 1)
     if "lam" not in sys.argv[1:]:

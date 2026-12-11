@@ -11,8 +11,9 @@ Usage: python3 lin_angle.py
 """
 import mpmath as mp
 
-mp.mp.dps = 40
-W = 2 * mp.pi / mp.mpf('1.6438937')
+DPS = 40   # set in main(), so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    W = 2 * mp.pi / mp.mpf('1.6438937')
 
 
 def pm_from(y, yp, x, s, n):
@@ -42,6 +43,7 @@ def angle(n, k, xm, omega=W):
 
 
 if __name__ == '__main__':
+    mp.mp.dps = DPS
     ns = [19, 29, 39, 49, 59, 99, 199]
     for xm in ['0.5', '0.7071067811865475', '0.8', '0.9']:
         print('x_m =', xm, ' columns n =', ns)

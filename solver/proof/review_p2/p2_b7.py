@@ -30,7 +30,7 @@ import sys
 
 from mpmath import iv, mp
 
-from p2_common import C, absup, hi, lo, load, sym
+from p2_common import C, PREC, absup, hi, lo, load, sym
 
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
@@ -106,6 +106,7 @@ def min_boundary(JD, JX, h, nsub):
 
 
 def main():
+    mp.prec = PREC
     xhat, JD, JX, h = theorem_a()
     lab = load("b5_label.json")
     jump = load("b5_jump_d0_1e7.json")

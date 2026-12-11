@@ -23,7 +23,7 @@ import random
 import sys
 import mpmath as mp
 
-mp.mp.dps = 50
+DPS = 50   # set in the main guard, so that an import leaves the caller's precision alone
 MUT = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), "")
 
 
@@ -156,6 +156,7 @@ def check_M(M, npts=3, mutate=""):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     ok = True
     for M in (1, 3, 5):
         wst = check_M(M, mutate=MUT)

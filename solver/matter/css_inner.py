@@ -23,7 +23,7 @@ import mpmath as mp
 from scipy.integrate import solve_ivp
 from scipy.optimize import root
 
-mp.mp.dps = 40
+DPS = 40   # set in the main guard, so that an import leaves the caller's precision alone
 
 
 # --- truncated power series in z = xi^2 (lists of mpc) -----------------------------------------------------------
@@ -140,6 +140,7 @@ def solve(kap, f0, om, r0=0.1, r1=0.3, rtol=1e-12):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check":
         # 1. the inner ODE is the n -> infinity limit of the finite-n CSS ODE (css_bg.ode_rhs)

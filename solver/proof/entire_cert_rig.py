@@ -149,6 +149,7 @@ def load_balls(fn):
 def real(d, K, C, r, b, margin=2.0, rho=1e-3, arcs=720):
     import mpmath as mp
     import entire_cert as EC
+    mp.mp.dps = EC.DPS
     files = sorted(glob.glob(os.path.join(d, "*.json")))
     scans = dict(load_balls(fn) for fn in files)
     EC.SCAN = os.path.abspath(d)

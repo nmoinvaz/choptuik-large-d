@@ -37,7 +37,7 @@ sys.path.append(os.path.join(HERE, "proof"))
 from plot_delta import BAND, GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, esc, marker  # noqa: E402
 from arg_crossing import taus  # noqa: E402
 
-mp.mp.dps = 50
+DPS = 50   # set in main(), so that an import leaves the caller's precision alone
 
 # from below: ratio tau_{k-1}/tau_k real (exponent free); k = 5..8 from the wide scans, 9..12 recomputed below
 RATIO_WIDE = {5: 0.9821, 6: 0.9803, 7: 0.9913, 8: 0.9946}
@@ -140,6 +140,7 @@ STEP_TEXT = [(0.0, 17.5, "1 of 3: order by order, the estimate from above comes 
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("-o")
     ap.add_argument("--print", action="store_true", help="the paper layout, 480 px wide (default -o selection_print.svg)")

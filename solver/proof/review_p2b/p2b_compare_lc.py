@@ -42,6 +42,7 @@ def cert():
 
 
 def main():
+    mp.prec = Al.PREC
     mode = OPTS.get("mode", "box")
     rec, lip = cert()
     st = Al.Setting("73.89")

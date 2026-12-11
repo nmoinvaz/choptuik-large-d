@@ -28,7 +28,7 @@ import sys
 
 from mpmath import mp, mpc, mpf, pi, fabs
 
-mp.dps = 60
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate")
 ODD, EVEN = (-1, 1), (-2, 0, 2)
@@ -424,6 +424,7 @@ def compare_with_atoms(js):
 
 
 def main():
+    mp.dps = DPS
     K = int(OPTS.get("K", "4"))
     order = int(OPTS.get("order", "8"))
     A = mpf("2.5421480475")

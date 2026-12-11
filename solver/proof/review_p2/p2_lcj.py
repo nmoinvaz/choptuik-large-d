@@ -31,7 +31,7 @@ from mpmath.libmp import fone, fzero
 
 import p2_alg as G
 from p2_alg import R, Lo, Bd, Q, Reg, bsup, inv_lo, lo_mono, up_iv, lo_iv, add_u, mul_u, div_u, fl, gt
-from p2_common import lo as LO, hi as HI
+from p2_common import PREC, lo as LO, hi as HI
 import p2_lc as LC
 
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
@@ -178,6 +178,7 @@ def perron(Gm):
 
 
 def main():
+    mp.prec = PREC
     geo, D, k, kc, rems = LC.setup(OPTS.get("L0", "73.89"))
     cert = None
     for line in open(os.path.join(HERE, "..", "b8m_lc_K4.log")):

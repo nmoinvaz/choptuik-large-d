@@ -7,7 +7,7 @@
 import sys
 import mpmath as mp
 from inner_series import series
-from inner_stokes import transport_modes, fit, to_mp, W0
+from inner_stokes import transport_modes, fit, to_mp, W0, DPS
 
 
 def stokes(A, w, Mmax=1, J=200, nc=8, mus=(1, -1)):
@@ -25,6 +25,7 @@ def stokes(A, w, Mmax=1, J=200, nc=8, mus=(1, -1)):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     what = sys.argv[1]; fixed = mp.mpf(sys.argv[2]); lo, hi, nn = mp.mpf(sys.argv[3]), mp.mpf(sys.argv[4]), int(sys.argv[5])
     Mmax = int(sys.argv[6]) if len(sys.argv) > 6 else 1
     J = int(sys.argv[7]) if len(sys.argv) > 7 else 200

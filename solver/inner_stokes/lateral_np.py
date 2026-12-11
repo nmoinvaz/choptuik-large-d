@@ -22,9 +22,10 @@ import sys
 import numpy as np
 import mpmath as mp
 from scipy.integrate import solve_ivp
-from lateral import Model
+from lateral import DPS, Model
 
-W0 = float(2 * mp.pi / mp.mpf("1.64389375"))
+with mp.workdps(DPS):
+    W0 = float(2 * mp.pi / mp.mpf("1.64389375"))
 
 
 class NP:
@@ -157,6 +158,7 @@ def jump(M, w, Fh, r0=None, r1=0.3, gravity=True):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     if sys.argv[1] == "check":
         for r1 in (0.3, 0.25):
             R, JD, JS, err = jump(1, W0, Fharm(1.0), r1=r1, gravity=False)

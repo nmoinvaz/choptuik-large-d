@@ -24,7 +24,7 @@ Method (route b):
 import sys
 import mpmath as mp
 
-mp.mp.dps = 30
+DPS = 30   # set in the main guard, so that an import leaves the caller's precision alone
 
 
 class Model:
@@ -179,7 +179,11 @@ def fast_lin_series(s, xi, K=80):
     return xi ** (-2 * s) * mp.exp(-1 / (2 * xi * xi)) * sum(terms[:kt]), abs(terms[kt])
 
 
-def fast_lin(s, xi1, xia=mp.mpf("0.09")):
+with mp.workdps(DPS):
+    XIA = mp.mpf("0.09")
+
+
+def fast_lin(s, xi1, xia=XIA):
     """linear fast solution at real xi1: series data at xia (truncation error ~e^{-1/(2 xia^2)}), integrated outward
     (the fast mode grows outward on the real axis, so this is stable). Returns Dd component."""
     w = mp.re(s / 1j)
@@ -192,6 +196,7 @@ def fast_lin(s, xi1, xia=mp.mpf("0.09")):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     w0 = 2 * mp.pi / mp.mpf("1.64389375")
     if sys.argv[1] == "linear":
         s = 1j * w0

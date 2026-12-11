@@ -27,6 +27,7 @@ K18 = 37                         # the K of the T87 scans
 
 
 def main():
+    mp.mp.dps = K14.R.DPS
     out = sys.argv[1]
     if os.path.abspath(out).startswith(os.path.abspath(os.path.join(HERE, "..", ".."))):
         raise SystemExit("the dry run's files go outside the repository")

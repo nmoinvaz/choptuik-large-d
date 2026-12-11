@@ -35,17 +35,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "independent_second_zero"))
 import arc_family  # noqa: E402
 
-mp.mp.dps = 60
+DPS = 60   # set in the main guard, so that an import leaves the caller's precision alone
 NSER, SDPS = 200, 160
-X0_DATA = mp.mpf("7.394077628079895")
 DATA = os.path.join(HERE, "..", "..", "inner_amp", "scan45J1500", "sigF_w1.0000_K45_J1500_p1280.json")
-TOL_E, D_CTRL, NOISE, R, H = 0.15, mp.mpf(1), 1e-14, 30.0, 0.2
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:])
 MODE = sys.argv[1] if len(sys.argv) > 1 else "planted"
-if args.get("mutate") == "d0":
-    D_CTRL = mp.mpf(0)
-if "d" in args:                                   # a larger displacement, to show that the control can fire
-    D_CTRL = mp.mpf(args["d"])
+with mp.workdps(DPS):
+    X0_DATA = mp.mpf("7.394077628079895")
+    TOL_E, D_CTRL, NOISE, R, H = 0.15, mp.mpf(1), 1e-14, 30.0, 0.2
+    if args.get("mutate") == "d0":
+        D_CTRL = mp.mpf(0)
+    if "d" in args:                                   # a larger displacement, to show that the control can fire
+        D_CTRL = mp.mpf(args["d"])
 
 
 # ---- functions given by Taylor coefficients c_n (S = sum c_n x^n / n!) -----------------------------------------
@@ -78,8 +79,9 @@ def p1():
     return Series("P1 arc (w 1.10)", c)
 
 
-P2_PAR = dict(zeta=mp.mpc("0.749", "0.155"), kappa=mp.mpc("1.703", "1.127"), alpha=mp.mpc("1.5", "0.5"),
-              beta=mp.mpc("9.74", "-5.81"), g=mp.mpc("0.3", "-0.2"))
+with mp.workdps(DPS):
+    P2_PAR = dict(zeta=mp.mpc("0.749", "0.155"), kappa=mp.mpc("1.703", "1.127"), alpha=mp.mpc("1.5", "0.5"),
+                  beta=mp.mpc("9.74", "-5.81"), g=mp.mpc("0.3", "-0.2"))
 
 
 def p2():
@@ -309,6 +311,7 @@ def run_data():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     if MODE == "planted":
         Ks = [int(k) for k in args.get("K", "22,30,40").split(",")]
         out, dec = run_planted(Ks)
