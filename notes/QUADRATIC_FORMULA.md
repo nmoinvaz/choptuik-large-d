@@ -11,13 +11,13 @@ experiments were made again on that day's table, and each result is quoted for b
 within the points' errors on the table of 11 December.**
 
 **Two tables.** Every result below was made on `hp/data/delta_all.csv` at commit 459180e6 (18 November, "the 18 November
-table") and made again, with the same code, on main of 11 December after D 3.1 entered at M 512 and D 3.35 and 3.4 at M
-320 ("the 11 December table"). Where a result is quoted for both, the 18 November one is dated and comes first. The 18
-November files are in `solver/quadform/data/table_459180e6/` (`python3 summarize.py --dir=data/table_459180e6` prints
-them) and the 11 December files in `solver/quadform/data/` (`python3 summarize.py`); section 10 has the commands. The
-three stored formulas `data/formula_q11.json`, `data/formula_q11_uniform.json` and `data/formula_q24.json` are the 18
-November fits and are not refitted: the `_refit_1211` files beside them are their refits on the 11 December table. Three
-things changed between the tables (#1267, #1271):
+table") and made again, with the same code, on main of 11 December after D 3.1 entered at M 512 and D 3.35, 3.4 and
+3.425 at M 320 ("the 11 December table"). Where a result is quoted for both, the 18 November one is dated and comes
+first. The 18 November files are in `solver/quadform/data/table_459180e6/` (`python3 summarize.py
+--dir=data/table_459180e6` prints them) and the 11 December files in `solver/quadform/data/` (`python3 summarize.py`);
+section 10 has the commands. The three stored formulas `data/formula_q11.json`, `data/formula_q11_uniform.json` and
+`data/formula_q24.json` are the 18 November fits and are not refitted: the `_refit_1211` files beside them are their
+refits on the 11 December table. Three things changed between the tables (#1267, #1271):
 
 - Two rows joined the fit, at D 3.04315 and D 6.875: it has 1237 points to D 67.77 where it had 1235.
 - 62 continuation rows at D 26.9 to 39.9 (15 `unconverged`, 42 `check envelope` and 5 `check envelope extrapolated`)
