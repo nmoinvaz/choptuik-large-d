@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 221 result · 56 negative · 80 correction · 7 retraction · 28 superseded
+56 discovery · 221 result · 56 negative · 81 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -356,6 +356,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f532"></a>F532 | 2026-12-11 | The tilted chart's weakest direction is the band-edge centre odd-field harmonics (k 0.95-0.97 M), and its singular value moves with M: at D 3.0220 it is 1.5e-7 at M 320 and 8.3e-13 at M 384, and the M 320 state resampled to M 384 without Newton gives 8.3e-13. At M 320 it rises as D falls (8.2e-7 at 3.0120); at M 384 it falls. F529's D law holds within M 384 only. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f531"></a>F531 | 2026-12-11 | The wave-map pilot's 60- against 80-digit agreement of 3e-51 at d = 3 does not reproduce: the same script at the same settings gives 1.9e-50 in lambda_1 and 5.4e-50 in f_1'(0), limited by the 170-term series at the matching point. The pilot's 47 printed decimals of lambda_1 stand, and the Mac reproduces its files exactly. | numerical evidence | other matter models |  |
 | <a id="f509"></a>F509 | 2026-12-10 | Below D 3.02 the stored tilted solves carry an error from the centre series at x0. A node at x0/2 moves Delta by -3.7e-10 at D 3.0155, -2.7e-10 at 3.016 and -1.6e-13 at 3.017 and -4.2e-15 at 3.018, about 0.02-0.03 of the residual the series left at x0 (2.1e-8 to 2.2e-13), and by -1.0e-19 at the control D 3.020. F506's Delta(3.0155) is 2.1454618694075453, not 2.145461869778504. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f508"></a>F508 | 2026-12-10 | With D 20000's and D 32000's corrected error sums the ladder band is predicted again: Delta moves by at most 0.021 of its E, and E by -1.6% to +3.5%. The 22-solve fit keeps Delta_inf's 25 digits, but its bar grows from 7.8e-25 to 1.9e-24, with F recalibrated on planted truths at D 20000's new error (3.21 in place of 2.84). The 20-solve headline is unchanged. | numerical evidence | largeD | [#1235](https://github.com/nmoinvaz/choptuik-large-d/issues/1235) |
