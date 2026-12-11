@@ -297,13 +297,16 @@ jobs:
         run: python check_numbers.py
 
       # The selftest shifts each recomputed value by one unit of its last quoted digit and reruns the checks with one input
-      # changed, and exits 1 if one of them still passes. Its two pass lines must each report all of them (a count of 0 of 0
-      # does not).
+      # changed, and exits 1 if one of them still passes. It also drops each check's declared starting precision, which must
+      # change that check's values, and starts every check at 100 digits, which must change none. Its four pass lines must
+      # each report all of them (a count of 0 of 0 does not).
       - name: Every shifted value and input mutation is rejected
         run: |
           python check_numbers.py --selftest | tee "$RUNNER_TEMP/selftest.out"
           grep -Eq '^selftest: ([1-9][0-9]*) of \1 checks reject a value shifted by one unit$' "$RUNNER_TEMP/selftest.out"
           grep -Eq '^selftest: ([1-9][0-9]*) of \1 input mutations rejected \(' "$RUNNER_TEMP/selftest.out"
+          grep -Eq '^selftest: ([1-9][0-9]*) of \1 own starting precisions are needed' "$RUNNER_TEMP/selftest.out"
+          grep -q '^selftest: 0 items differ from the natural run when every check starts at 100 digits$' "$RUNNER_TEMP/selftest.out"
 
       # The check must be able to fail on the tree itself: one quoted number of README.md gets another last digit, and the run
       # must then exit 1 and report that row's text as missing. README.md is put back afterwards.

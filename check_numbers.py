@@ -10,7 +10,16 @@ fail. `--full` adds the slow checks (the Delta_inf fit grid, about 5 minutes).
 
     python3 check_numbers.py [--selftest] [--full]       # exit status 0 only if every check passes
     python3 check_numbers.py --lowD-tilted [--selftest]   # the low-D figures' new numbers alone (notes/LOWD_FIGURES.md)
+    python3 check_numbers.py --order[=15,30,60,100] [--fprec=128,512] [--only=a,b] [--mutate=no_own:a,b]   # see below
+
+Each check starts at 15 digits of mpmath and 53 bits of python-flint (BASE_DPS, BASE_FLINT_PREC), or at the precision its
+`@check(dps=, fprec=)` declares, and leaves both as it found them, so no check depends on what the checks before it set. `--order`
+reruns every check with each start precision forced (digits by default, bits with --fprec) and exits 1 if any item's value
+(repr) differs from the natural run's. `--mutate=no_own:NAME` drops NAME's declaration from the forced runs, the control that
+must fail; --selftest runs it for every declaration, and the forced run at 100 digits for every check.
 """
+import contextlib
+import functools
 import glob
 import json
 import math
@@ -60,10 +69,55 @@ def rnd(x, places):
 
 CHECKS = []
 
+# Every check starts at the same precision, whatever the checks before it left. A check that needs more declares it with
+# check(dps=, fprec=), and nothing a check or a module it imports sets outlives it. --order forces other starts.
+BASE_DPS = 15           # mpmath digits
+BASE_FLINT_PREC = 53    # python-flint bits
+NO_OWN = set()          # checks that start at the base although they declare their own: --order's control for each declaration
 
-def check(fn):
-    CHECKS.append(fn)
-    return fn
+
+@contextlib.contextmanager
+def starting_precision(dps=None, fprec=None):
+    """mpmath's and python-flint's precision for a block: dps digits and fprec bits, else BASE_DPS and BASE_FLINT_PREC. Both
+    are put back as they were when the block ends, however it ends"""
+    import mpmath
+    try:
+        from flint import ctx as fctx
+    except ImportError:
+        fctx = None
+    saved = mpmath.mp.prec, fctx.prec if fctx else None
+    mpmath.mp.dps = BASE_DPS if dps is None else dps
+    if fctx:
+        fctx.prec = BASE_FLINT_PREC if fprec is None else fprec
+    try:
+        yield
+    finally:
+        mpmath.mp.prec = saved[0]
+        if fctx:
+            fctx.prec = saved[1]
+
+
+def scoped(fn=None, *, dps=None, fprec=None):
+    """fn runs under starting_precision, with its declared dps and fprec unless its name is in NO_OWN"""
+    def wrap(fn):
+        @functools.wraps(fn)
+        def run(*args, **kw):
+            own = fn.__name__ not in NO_OWN
+            with starting_precision(dps if own else None, fprec if own else None):
+                return fn(*args, **kw)
+        run.own_precision = {k: v for k, v in (("dps", dps), ("fprec", fprec)) if v is not None}
+        return run
+    return wrap(fn) if fn else wrap
+
+
+def check(fn=None, **own):
+    """register a check; it starts at the base precision, or at its own: check(dps=60) for 60 digits, check(fprec=320) for
+    320 bits of python-flint"""
+    def register(fn):
+        run = scoped(fn, **own)
+        CHECKS.append(run)
+        return run
+    return register(fn) if fn else register
 
 
 def cut_in(r):
@@ -1058,7 +1112,7 @@ def gamma_formula_dd():
     return [("gamma formula against the double-double gamma, D <= 30", e30, 1.2e-9, 1e-10, txt), ("the same at D = 61", e61, 1.0e-7, 1e-8, txt)]
 
 
-@check
+@check(dps=60)
 def loader_exact():
     """hp/dd_fits_mp.load_points must return hi + lo of every CSV row exactly. The CSV stores repr() of each double;
     reading those strings as decimals at 60 digits moves a point by up to 2e-16 (notes/NUMERICS_REVIEW.md F7,
@@ -1565,7 +1619,7 @@ def selection_range():
             ("Delta_inf range, half-width", (dhi - dlo) / 2, 0.00006, 1e-5, txt)]
 
 
-@check
+@check(dps=40)
 def pilot_agreement():
     """The two sigma_19 pilots at wf 1.00, (a) J 1000 / 960 bits and (b) J 1250 / 1280 bits (notes/PLANTED_SELECTION.md
     section 11.0, solver/inner_amp/pilot_agreement.py): |sigma_19(a) - sigma_19(b)| over (a)'s err19, the pilot gate
@@ -1729,7 +1783,7 @@ def k21_gate():
             ("sigma_21 over the K = 20 bound at wf 1.00", r20, 0.899, 0.001,
              [(P, "0.899 of P5's"), (Q, "0.899 of the K = 20 bound")])]
 
-@check
+@check(dps=60)
 def k21_hedge_nodes():
     """win2's J 1500 node files at wf 0.99 and 1.01 (K 43, 1280 bits; solver/inner_amp/scan43J1500 from the raw-data
     repository's T94-win2 at 2e49f99), the context of notes/PLANTED_SELECTION.md section 13.2: err21 from sigma_err_fit.py
@@ -2930,7 +2984,7 @@ def sub_box_K(d, h, MC, KR, arb):
     return K
 
 
-@check
+@check(dps=60)
 def short_forms():
     """README "The formula", the shorter-forms table: the 40-61 three-term series and its margin, recomputed (a fast
     row: one range, one fit; the whole table takes about 15 minutes with short_forms.py)."""
@@ -3131,7 +3185,7 @@ def jet_634():
     return items
 
 
-@check
+@check(dps=60)
 def lam_gauge_table():
     """notes/MODE_COUNT.md section 10: lam_g(D) from hp/data/lam_gauge.csv (hp/lam_gauge.py table), the D = 4 check
     against Reiterer and Trubowitz's constants (as solver/rt/mu_check.py holds them), the identity's three D (the CSV's
@@ -3247,7 +3301,7 @@ def lam_gauge_table():
             ("superseded, largest offset", max(late), 2.5e-10, 1e-11, t_sup)]
 
 
-@check
+@check(dps=60)
 def chain_dM_table():
     """notes/QUAD_DOUBLE.md 13.31: Delta and lam_g of the chain's pinned system at M = 48 against M = 32
     (hp/data/chain_dM.csv, hp/chain_dM.py table; #636), and its plants (hp/chain_dM.py PLANTED)"""
@@ -3345,6 +3399,7 @@ def chain_dM_table():
     return items
 
 
+@scoped
 def full_lam_gauge():
     """notes/MODE_COUNT.md section 10.4: the fit selection on the real backbone and the planted test's T1, T6 and its
     control (hp/lam_gauge_fit.py; about a minute)."""
@@ -4623,6 +4678,7 @@ def rt_delta_d4(shift_2K="0"):
 GROUPS = []     # the groups of CHECKS in this run, for the check that reads them
 
 
+@scoped
 def float64_audit_fresh(rename=None, drop=None, requote=None):
     """the committed float64 audit tables against this tree (#1185), each count an item that must be 0: the rows of
     data/float64_audit.csv less the items of CHECKS, the checks whose rows differ in number from their items, the
@@ -5167,6 +5223,7 @@ def eeg_profile_sec7():
              [(E, "> 1.449.")])]
 
 
+@scoped
 def full_dinf():
     sys.path.insert(0, os.path.join(ROOT, "hp"))
     import dd_fits_mp as F
@@ -5196,6 +5253,61 @@ def evaluate(items, shift=False):
     return bad
 
 
+def run_items(names=None, dps=None, fprec=None, no_own=()):
+    """[(check, label, repr(value))] of the checks of CHECKS (only those in names, if given), each started at dps digits and fprec
+    bits instead of BASE_DPS and BASE_FLINT_PREC, those in no_own without their own declaration"""
+    global BASE_DPS, BASE_FLINT_PREC
+    saved = BASE_DPS, BASE_FLINT_PREC, set(NO_OWN)
+    BASE_DPS, BASE_FLINT_PREC = dps or BASE_DPS, fprec or BASE_FLINT_PREC
+    NO_OWN.update(no_own)
+    try:
+        return [(fn.__name__, label, repr(val)) for fn in CHECKS if names is None or fn.__name__ in names for label, val, *_ in fn()]
+    finally:
+        BASE_DPS, BASE_FLINT_PREC = saved[:2]
+        NO_OWN.clear()
+        NO_OWN.update(saved[2])
+
+
+def order_diffs(names=None, dps=(), fprec=(), no_own=(), ref=None):
+    """the items whose value (its repr) differs from the natural run's when every check starts at each of dps digits and each
+    of fprec bits, the checks in no_own without their own declaration: [(check, label, natural, forced, how)]. The natural run
+    comes first in the process: a precision that a module sets when it is first imported is in it and not in the others. ref is
+    that run's run_items, when the caller has it"""
+    ref = run_items(names) if ref is None else ref
+    out = []
+    for how, kw in [(f"dps={d}", dict(dps=d)) for d in dps] + [(f"fprec={f}", dict(fprec=f)) for f in fprec]:
+        how += f" without own {','.join(sorted(no_own))}" if no_own else ""
+        got = run_items(names, no_own=no_own, **kw)
+        if [g[:2] for g in got] != [r[:2] for r in ref]:
+            out.append(("(the items)", "the labels of the run differ from the natural run's", "", "", how))
+            continue
+        out += [(r[0], r[1], r[2], g[2], how) for r, g in zip(ref, got) if r != g]
+    return out
+
+
+def main_order():
+    """--order[=15,30,60,100] [--fprec=53,128,512] [--only=a,b] [--mutate=no_own:a,b]: every check started at each given
+    precision gives the values (repr) of its natural run; exit 1 when an item differs. --mutate=no_own:NAME drops NAME's own
+    starting precision, the control: the run must then differ (exit 1), as for loader_exact"""
+    opt = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
+    ints = lambda key, default: tuple(int(v) for v in opt.get(key, default).split(",") if v)      # noqa: E731
+    names = opt["only"].split(",") if "only" in opt else None
+    mutate = opt.get("mutate", "")
+    if mutate and not mutate.startswith("no_own:"):
+        sys.exit(f"--mutate={mutate}: --order knows no_own:NAME[,NAME] only")
+    drop = tuple(mutate.split(":", 1)[1].split(",")) if mutate else ()
+    unknown = [n for n in drop + tuple(names or ()) if n not in {fn.__name__ for fn in CHECKS}]
+    if unknown:
+        sys.exit(f"no such check: {', '.join(unknown)}")
+    diffs = order_diffs(names, ints("order", "15,30,60,100"), ints("fprec", ""), drop)
+    for c, label, nat, got, how in diffs:
+        print(f"   DIFF {c}: {label}: natural {nat}, {how} {got}")
+    print(f"order: {len(diffs)} items differ from the natural run" + (f" (control {mutate})" if drop else ""))
+    if drop and not diffs:
+        print("   the control did not fire")
+    sys.exit(1 if diffs else 0)
+
+
 def main_tilted(selftest):
     """the item lowD_tilted alone, with its --selftest: every value shifted by one unit and the two input mutations must fail"""
     items = lowD_tilted()
@@ -5221,6 +5333,8 @@ def main():
     selftest, full = "--selftest" in sys.argv, "--full" in sys.argv
     if "--lowD-tilted" in sys.argv:
         main_tilted(selftest)
+    if any(a == "--order" or a.startswith("--order=") for a in sys.argv):
+        main_order()
     groups = [(fn.__name__, fn()) for fn in CHECKS]
     GROUPS[:] = groups
     groups.append(("float64_audit_fresh", float64_audit_fresh()))
@@ -5256,6 +5370,19 @@ def main():
         print(f"selftest: {rejected} of {len(MUTATIONS)} input mutations rejected "
               f"({'; '.join(f'{name}: {what}' for name, what, _ in MUTATIONS)})")
         n_bad += len(MUTATIONS) - rejected
+        own = [fn.__name__ for fn in CHECKS if fn.own_precision]
+        ref = [(name, it[0], repr(it[1])) for name, items in groups[:len(CHECKS)] for it in items]
+        needed = [n for n in own if order_diffs([n], dps=(BASE_DPS,), no_own=[n], ref=[r for r in ref if r[0] == n])]
+        for n in own:
+            if n not in needed:
+                print(f"   selftest: {n} gives the same values at {BASE_DPS} digits without its own starting precision")
+        print(f"selftest: {len(needed)} of {len(own)} own starting precisions are needed: the check's values change without it ({', '.join(own)})")
+        n_bad += len(own) - len(needed)
+        order = order_diffs(dps=(100,), ref=ref)
+        for c, label, nat, got, how in order[:10]:
+            print(f"   selftest: {c}: {label}: natural {nat}, {how} {got}")
+        print(f"selftest: {len(order)} items differ from the natural run when every check starts at 100 digits")
+        n_bad += len(order)
     sys.exit(1 if n_bad else 0)
 
 
