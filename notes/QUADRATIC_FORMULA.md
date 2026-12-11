@@ -11,8 +11,8 @@ experiments were made again on that day's table, and each result is quoted for b
 within the points' errors on the table of 11 December.**
 
 **Two tables.** Every result below was made on `hp/data/delta_all.csv` at commit 459180e6 (18 November, "the 18 November
-table") and made again, with the same code, on main at ce4d525e (11 December, "the 11 December table"). Where a result
-is quoted for both, the 18 November one is dated and comes first. The 18 November files are in
+table") and made again, with the same code, on main of 11 December after D 3.1 entered at M 512 ("the 11 December
+table"). Where a result is quoted for both, the 18 November one is dated and comes first. The 18 November files are in
 `solver/quadform/data/table_459180e6/` (`python3 summarize.py --dir=data/table_459180e6` prints them) and the 11
 December files in `solver/quadform/data/` (`python3 summarize.py`); section 10 has the commands. The three stored
 formulas `data/formula_q11.json`, `data/formula_q11_uniform.json` and `data/formula_q24.json` are the 18 November fits
@@ -54,7 +54,7 @@ so the χ²/dof of 1.3×10⁶ is the points at D ≤ 6. The formula did not chan
 its largest miss at D ≤ 6 was 6.9×10⁻¹⁰ (at D 3.72) on the 18 November table.
 The 18 November table had 0 points beyond 5σ at D ≤ 6 (the worst was 1.23σ). The same (7, 7, 8) form refitted on the 11
 December table (`data/formula_q24_refit_1211.json`) has χ²/dof 2.4×10³ and 428σ: it is not within the err either, and
-neither is the cut-plane series refitted with 29 constants (χ²/dof 6.8×10⁴, 3.0×10³σ, section 5).
+neither is the cut-plane series refitted with 29 constants (χ²/dof 7.1×10⁴, 3.0×10³σ, section 5).
 
 ## 1. Which reading
 
@@ -196,7 +196,7 @@ On the 11 December table all three differ:
   Its 190 chain rows at D 75 to 245.64 are within their err on both tables (largest 0.6 of it).
 - The stored `hp/data/formula_cut.json` had χ²/dof 543 on the 18 November table and has 4.9×10⁷ on the 11 December one.
   That is known: it was fitted to the tables of commit 437b82a5 (FORMULA_FORMS.md, #765). Refitted on the points with 29
-  constants it had χ²/dof 0.18 on the 18 November table and has 6.8×10⁴ on the 11 December one.
+  constants it had χ²/dof 0.18 on the 18 November table and has 7.1×10⁴ on the 11 December one.
 
 ## 4. Results of the frozen experiments
 
@@ -388,13 +388,13 @@ the new points are:
 
 | formula | constants | χ²/dof | largest miss/σ | unseen, D 67.77–130 | unseen, D 130–245.64 |
 |---|---|---|---|---|---|
-| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.6×10⁻⁹ | 2.8×10⁻⁸ |
-| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |
-| cut-plane series, K = 28 | 29 | 6.8×10⁴ | 3.0×10³ | 4.8×10⁻¹⁰ | 3.4×10⁻⁹ |
+| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.7×10⁻⁹ | 2.9×10⁻⁸ |
+| cut-plane series, K = 25 | 26 | 7.6×10⁶ | 2.7×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |
+| cut-plane series, K = 28 | 29 | 7.1×10⁴ | 3.0×10³ | 4.9×10⁻¹⁰ | 3.5×10⁻⁹ |
 | quadratic (7, 7, 8), in float64 | 24 | 1.3×10⁶ | 2.8×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |
 
 The cut-plane series refitted to the new points fits them better than the frozen quadratic does
-(K = 28: χ²/dof 6.8×10⁴ against 1.3×10⁶) and is not within their err either. Above D 67.77, where neither saw a point,
+(K = 28: χ²/dof 7.1×10⁴ against 1.3×10⁶) and is not within their err either. Above D 67.77, where neither saw a point,
 it is worse, since the quadratic did not move. The quadratic is not within the err of the 47 points of D 3.04 to 6.0
 that are beyond 5σ; it is within 1.33σ of the 1187 above D 6. On the points above D 67.77
 it is within 1.8×10⁻¹⁵ of all 55 quad-double rows (D 67.8 to 73) and

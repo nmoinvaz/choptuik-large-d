@@ -1597,7 +1597,7 @@ def quadform_leaves(a, b, tol=1e-9, path=""):
 @check
 def quadform_cut_compare(shift=None, mutate=None, dated=None):
     """notes/QUADRATIC_FORMULA.md (#1271): the 24-constant quadratic and the cut-plane series on the points to D 67.77, from
-    solver/quadform/data/cut_compare.json (the table of 11 December, main at ce4d525e) and solver/quadform/data/table_459180e6/cut_compare.json
+    solver/quadform/data/cut_compare.json (the table of 11 December, with D 3.1 at M 512) and solver/quadform/data/table_459180e6/cut_compare.json
     (the table of 18 November, commit 459180e6; both made by solver/quadform/cut_compare.py, the second with --table). Every number the note
     quotes from them is an item with the phrase that holds it. The numbers that need no refit are made again from hp/data/delta_all.csv
     through cut_compare.compute (the loader and the quadratic's float64 evaluation are shared with the script that wrote the file, so this
@@ -1659,8 +1659,8 @@ def quadform_cut_compare(shift=None, mutate=None, dated=None):
             ('cut_compare.json: largest miss/sigma at D <= 6 (18 Nov)', lowO["max_over_sigma"], 1.23, 0.01, 'The 18 November table had 0 points beyond 5σ at D ≤ 6 (the worst was 1.23σ)'),
             ('cut_compare.json: largest miss at D <= 6 (18 Nov)', lowO["max_miss"], 6.9e-10, 1e-11, 'its largest miss at D ≤ 6 was 6.9×10⁻¹⁰ (at D 3.72) on the 18 November table'),
             ('cut_compare.json: its D (18 Nov)', lowO["max_miss_at"], 3.72, 0.01, 'its largest miss at D ≤ 6 was 6.9×10⁻¹⁰ (at D 3.72) on the 18 November table'),
-            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 68000, 1000, 'neither is the cut-plane series refitted with 29 constants (χ²/dof 6.8×10⁴, 3.0×10³σ, section 5)'),
-            ('cut_compare.json: K = 28 largest miss/sigma', rowof(T, "cut series, refitted, K = 28")["max_over_sigma"], 3000, 100, 'neither is the cut-plane series refitted with 29 constants (χ²/dof 6.8×10⁴, 3.0×10³σ, section 5)'),
+            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 71000, 1000, 'neither is the cut-plane series refitted with 29 constants (χ²/dof 7.1×10⁴, 3.0×10³σ, section 5)'),
+            ('cut_compare.json: K = 28 largest miss/sigma', rowof(T, "cut series, refitted, K = 28")["max_over_sigma"], 3000, 100, 'neither is the cut-plane series refitted with 29 constants (χ²/dof 7.1×10⁴, 3.0×10³σ, section 5)'),
             ('cut_compare.json: pinned rows beyond 5 sigma (18 Nov)', uO["pinned"]["over_5_sigma"], 11, 1, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
             ('cut_compare.json: their largest miss/sigma (18 Nov)', uO["pinned"]["worst_over_sigma"], 48, 1, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
             ('cut_compare.json: first D beyond 5 sigma (18 Nov)', uO["pinned"]["over_5_sigma_D"][0], 73.07, 0.01, '11 pinned rows at D 73.07 to 73.26 lay beyond 5 and up to 48 of their quoted err'),
@@ -1679,8 +1679,8 @@ def quadform_cut_compare(shift=None, mutate=None, dated=None):
             ('cut_compare.json: chain largest miss/err (18 Nov)', uO["chain_fit"]["worst_over_sigma"], 0.6, 0.1, 'Its 190 chain rows at D 75 to 245.64 are within their err on both tables (largest 0.6 of it)'),
             ('cut_compare.json: stored cut series chi2/dof (18 Nov)', rowof(O, "cut series, stored")["chi2dof"], 543, 1, 'had χ²/dof 543 on the 18 November table and has 4.9×10⁷ on the 11 December one'),
             ('cut_compare.json: stored cut series chi2/dof', rowof(T, "cut series, stored")["chi2dof"], 49000000, 1000000, 'had χ²/dof 543 on the 18 November table and has 4.9×10⁷ on the 11 December one'),
-            ('cut_compare.json: K = 28 chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 28")["chi2dof"], 0.18, 0.01, 'it had χ²/dof 0.18 on the 18 November table and has 6.8×10⁴ on the 11 December one'),
-            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 68000, 1000, 'it had χ²/dof 0.18 on the 18 November table and has 6.8×10⁴ on the 11 December one'),
+            ('cut_compare.json: K = 28 chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 28")["chi2dof"], 0.18, 0.01, 'it had χ²/dof 0.18 on the 18 November table and has 7.1×10⁴ on the 11 December one'),
+            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 71000, 1000, 'it had χ²/dof 0.18 on the 18 November table and has 7.1×10⁴ on the 11 December one'),
             ('cut_compare.json: K = 23: chi2/dof (18 Nov)', rowof(O, "cut series, refitted, K = 23")["chi2dof"], 101, 1, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
             ('cut_compare.json: K = 23: largest miss/sigma (18 Nov)', rowof(O, "cut series, refitted, K = 23")["max_over_sigma"], 117, 1, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
             ('cut_compare.json: K = 23: unseen D 67.77-130 (18 Nov)', list(rowof(O, "cut series, refitted, K = 23")["held"].values())[0]["max_miss"], 4.8e-12, 1e-13, '| cut-plane series, K = 23 | 24 | 101 | 117 | 4.8×10⁻¹² | 6.4×10⁻¹¹ |'),
@@ -1697,18 +1697,18 @@ def quadform_cut_compare(shift=None, mutate=None, dated=None):
             ('cut_compare.json: quadratic: largest miss/sigma (18 Nov)', rowof(O, "quadratic")["max_over_sigma"], 3.04, 0.01, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
             ('cut_compare.json: quadratic: unseen D 67.77-130 (18 Nov)', list(rowof(O, "quadratic")["held"].values())[0]["max_miss"], 6.8e-13, 1e-14, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
             ('cut_compare.json: quadratic: unseen D 130-245.64 (18 Nov)', list(rowof(O, "quadratic")["held"].values())[1]["max_miss"], 2.4e-11, 1e-12, '| quadratic (7, 7, 8), in float64 | 24 | 0.181 | 3.04 | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
-            ('cut_compare.json: K = 23: chi2/dof', rowof(T, "cut series, refitted, K = 23")["chi2dof"], 190000000, 10000000, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.6×10⁻⁹ | 2.8×10⁻⁸ |'),
-            ('cut_compare.json: K = 23: largest miss/sigma', rowof(T, "cut series, refitted, K = 23")["max_over_sigma"], 120000, 10000, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.6×10⁻⁹ | 2.8×10⁻⁸ |'),
-            ('cut_compare.json: K = 23: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 23")["held"].values())[0]["max_miss"], 5.6e-09, 1e-10, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.6×10⁻⁹ | 2.8×10⁻⁸ |'),
-            ('cut_compare.json: K = 23: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 23")["held"].values())[1]["max_miss"], 2.8e-08, 1e-09, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.6×10⁻⁹ | 2.8×10⁻⁸ |'),
-            ('cut_compare.json: K = 25: chi2/dof', rowof(T, "cut series, refitted, K = 25")["chi2dof"], 7500000, 100000, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
-            ('cut_compare.json: K = 25: largest miss/sigma', rowof(T, "cut series, refitted, K = 25")["max_over_sigma"], 26000, 1000, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
-            ('cut_compare.json: K = 25: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 25")["held"].values())[0]["max_miss"], 2e-09, 1e-10, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
-            ('cut_compare.json: K = 25: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 25")["held"].values())[1]["max_miss"], 1.2e-08, 1e-09, '| cut-plane series, K = 25 | 26 | 7.5×10⁶ | 2.6×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
-            ('cut_compare.json: K = 28: chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 68000, 1000, '| cut-plane series, K = 28 | 29 | 6.8×10⁴ | 3.0×10³ | 4.8×10⁻¹⁰ | 3.4×10⁻⁹ |'),
-            ('cut_compare.json: K = 28: largest miss/sigma', rowof(T, "cut series, refitted, K = 28")["max_over_sigma"], 3000, 100, '| cut-plane series, K = 28 | 29 | 6.8×10⁴ | 3.0×10³ | 4.8×10⁻¹⁰ | 3.4×10⁻⁹ |'),
-            ('cut_compare.json: K = 28: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 28")["held"].values())[0]["max_miss"], 4.8e-10, 1e-11, '| cut-plane series, K = 28 | 29 | 6.8×10⁴ | 3.0×10³ | 4.8×10⁻¹⁰ | 3.4×10⁻⁹ |'),
-            ('cut_compare.json: K = 28: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 28")["held"].values())[1]["max_miss"], 3.4e-09, 1e-10, '| cut-plane series, K = 28 | 29 | 6.8×10⁴ | 3.0×10³ | 4.8×10⁻¹⁰ | 3.4×10⁻⁹ |'),
+            ('cut_compare.json: K = 23: chi2/dof', rowof(T, "cut series, refitted, K = 23")["chi2dof"], 190000000, 10000000, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.7×10⁻⁹ | 2.9×10⁻⁸ |'),
+            ('cut_compare.json: K = 23: largest miss/sigma', rowof(T, "cut series, refitted, K = 23")["max_over_sigma"], 120000, 10000, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.7×10⁻⁹ | 2.9×10⁻⁸ |'),
+            ('cut_compare.json: K = 23: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 23")["held"].values())[0]["max_miss"], 5.7e-09, 1e-10, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.7×10⁻⁹ | 2.9×10⁻⁸ |'),
+            ('cut_compare.json: K = 23: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 23")["held"].values())[1]["max_miss"], 2.9e-08, 1e-09, '| cut-plane series, K = 23 | 24 | 1.9×10⁸ | 1.2×10⁵ | 5.7×10⁻⁹ | 2.9×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: chi2/dof', rowof(T, "cut series, refitted, K = 25")["chi2dof"], 7600000, 100000, '| cut-plane series, K = 25 | 26 | 7.6×10⁶ | 2.7×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: largest miss/sigma', rowof(T, "cut series, refitted, K = 25")["max_over_sigma"], 27000, 1000, '| cut-plane series, K = 25 | 26 | 7.6×10⁶ | 2.7×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 25")["held"].values())[0]["max_miss"], 2e-09, 1e-10, '| cut-plane series, K = 25 | 26 | 7.6×10⁶ | 2.7×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 25: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 25")["held"].values())[1]["max_miss"], 1.2e-08, 1e-09, '| cut-plane series, K = 25 | 26 | 7.6×10⁶ | 2.7×10⁴ | 2.0×10⁻⁹ | 1.2×10⁻⁸ |'),
+            ('cut_compare.json: K = 28: chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 71000, 1000, '| cut-plane series, K = 28 | 29 | 7.1×10⁴ | 3.0×10³ | 4.9×10⁻¹⁰ | 3.5×10⁻⁹ |'),
+            ('cut_compare.json: K = 28: largest miss/sigma', rowof(T, "cut series, refitted, K = 28")["max_over_sigma"], 3000, 100, '| cut-plane series, K = 28 | 29 | 7.1×10⁴ | 3.0×10³ | 4.9×10⁻¹⁰ | 3.5×10⁻⁹ |'),
+            ('cut_compare.json: K = 28: unseen D 67.77-130', list(rowof(T, "cut series, refitted, K = 28")["held"].values())[0]["max_miss"], 4.9e-10, 1e-11, '| cut-plane series, K = 28 | 29 | 7.1×10⁴ | 3.0×10³ | 4.9×10⁻¹⁰ | 3.5×10⁻⁹ |'),
+            ('cut_compare.json: K = 28: unseen D 130-245.64', list(rowof(T, "cut series, refitted, K = 28")["held"].values())[1]["max_miss"], 3.5e-09, 1e-10, '| cut-plane series, K = 28 | 29 | 7.1×10⁴ | 3.0×10³ | 4.9×10⁻¹⁰ | 3.5×10⁻⁹ |'),
             ('cut_compare.json: quadratic: chi2/dof', rowof(T, "quadratic")["chi2dof"], 1300000, 100000, '| quadratic (7, 7, 8), in float64 | 24 | 1.3×10⁶ | 2.8×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
             ('cut_compare.json: quadratic: largest miss/sigma', rowof(T, "quadratic")["max_over_sigma"], 28000, 1000, '| quadratic (7, 7, 8), in float64 | 24 | 1.3×10⁶ | 2.8×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
             ('cut_compare.json: quadratic: unseen D 67.77-130', list(rowof(T, "quadratic")["held"].values())[0]["max_miss"], 6.8e-13, 1e-14, '| quadratic (7, 7, 8), in float64 | 24 | 1.3×10⁶ | 2.8×10⁴ | 6.8×10⁻¹³ | 2.4×10⁻¹¹ |'),
@@ -1731,8 +1731,8 @@ def quadform_cut_compare(shift=None, mutate=None, dated=None):
             ('cut_compare.json: float64 miss in D 4-8.25', T["quadratic_max_miss_f64_by_range"]["4-8.25"], 5.7e-12, 1e-13, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
             ('cut_compare.json: float64 miss in D 8.25-30.2', T["quadratic_max_miss_f64_by_range"]["8.25-30.2"], 1.3e-15, 1e-16, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
             ('cut_compare.json: float64 miss in D 30.2-67.77', T["quadratic_max_miss_f64_by_range"]["30.2-67.77"], 6e-15, 1e-16, '1.1×10⁻¹⁰ below D 4, 5.7×10⁻¹² on 4–8.25, 1.3×10⁻¹⁵ on 8.25–30.2 and 6.0×10⁻¹⁵ on 30.2–67.77'),
-            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 68000, 1000, '(K = 28: χ²/dof 6.8×10⁴ against 1.3×10⁶)'),
-            ('cut_compare.json: quadratic chi2/dof', rowof(T, "quadratic")["chi2dof"], 1300000, 100000, '(K = 28: χ²/dof 6.8×10⁴ against 1.3×10⁶)'),
+            ('cut_compare.json: K = 28 chi2/dof', rowof(T, "cut series, refitted, K = 28")["chi2dof"], 71000, 1000, '(K = 28: χ²/dof 7.1×10⁴ against 1.3×10⁶)'),
+            ('cut_compare.json: quadratic chi2/dof', rowof(T, "quadratic")["chi2dof"], 1300000, 100000, '(K = 28: χ²/dof 7.1×10⁴ against 1.3×10⁶)'),
             ('cut_compare.json: largest miss/sigma above D 6', highT["max_over_sigma"], 1.33, 0.01, 'it is within 1.33σ of the 1187 above D 6'),
             ('cut_compare.json: points above D 6', highT["n"], 1187, 1, 'it is within 1.33σ of the 1187 above D 6'),
     ]
