@@ -41,6 +41,10 @@ def edge_phase(f, p0, p1, h0=0.4, tol=TOL, alias=ALIAS, use_alias=True, maxit=60
         return cache[t]
 
     for _ in range(maxit):
+        if hasattr(f, 'batch'):      # f.batch(points) -> values: evaluates the missing points of a pass in one call
+            miss = [t for t in ts if t not in cache]
+            for t, x in zip(miss, f.batch([p0 + (p1 - p0)*t for t in miss]) if miss else []):
+                cache[t] = x
         v = [val(t) for t in ts]
         lg = [cmath.log(x) if x != 0 else complex(-745, 0) for x in v]
         m = len(ts) - 1
@@ -57,6 +61,7 @@ def edge_phase(f, p0, p1, h0=0.4, tol=TOL, alias=ALIAS, use_alias=True, maxit=60
                 if hs[i]*scale > alias:
                     bad.append(i)
         if not bad:
+            edge_phase.hmin = min(hs)
             return sum(steps), len(cache)
         new = sorted(set(ts + [(ts[i] + ts[i + 1])/2 for i in bad]))
         ts = new
@@ -67,10 +72,12 @@ def winding(f, a, b, c, d, **kw):
     """Winding number of f around the rectangle Re in [a, b], Im in [c, d] (counterclockwise)."""
     pts = [complex(a, c), complex(b, c), complex(b, d), complex(a, d), complex(a, c)]
     tot, nev = 0.0, 0
+    winding.hmin = float('inf')      # finest edge step of the last call
     for p, q in zip(pts[:-1], pts[1:]):
         ph, ne = edge_phase(f, p, q, **kw)
         tot += ph
         nev += ne
+        winding.hmin = min(winding.hmin, edge_phase.hmin)
     return tot/(2*math.pi), nev
 
 
