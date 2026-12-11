@@ -97,6 +97,7 @@ def build(a):
         raise SystemExit("Z1 is not a state of a designed chart (its meta has no h)")
     nodes = list(zs[0][2]["nodes"])
     prev = [in_layout(z, nodes) for z in zs[1:]]
+    prev3 = in_layout(load(a.z4), nodes) if a.z4 else None  # the cubic through four states
     D = float(a.D[0])
     M = int(zs[0][2]["M"])
     base = f"{a.tag}s{'_' + a.mutate if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
@@ -121,7 +122,7 @@ def build(a):
     if series.returncode:
         raise SystemExit(f"series_at control failed at D {a.D[0]}:\n{series.stdout}{series.stderr}")
     Delta0 = next(ln.split()[5] for ln in series.stdout.splitlines() if ln.startswith("D "))
-    zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0], D, Delta0 if a.delta0 == "series" else None, prev[0], prev[1])
+    zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0], D, Delta0 if a.delta0 == "series" else None, prev[0], prev[1], prev3)
     if a.delta0 == "quad":  # the parabola's own Delta, the series' logged beside it
         say(f"{base}: the parabola's Delta0 {zh[-1] + zl[-1]!r}, the series' {Delta0}")
         Delta0 = str(Decimal(zh[-1]) + Decimal(zl[-1]))
@@ -308,6 +309,8 @@ def main():
     ap.add_argument("--delta0", default="series", choices=["series", "quad"])
     # the harmonics |k| >= hold_k of m_h and a_h are Z1's instead of the parabola's (0: the plain parabola)
     ap.add_argument("--hold_k", type=int, default=0)
+    # a fourth converged state (the next D above Z3): the start is the cubic through Z1..Z4 (--build only)
+    ap.add_argument("--z4", default="")
     ap.add_argument("--margin_min", type=float, default=3e-4)
     ap.add_argument("--tol_step", type=float, default=1e-30)
     ap.add_argument("--hmax", type=float, default=0.05)
@@ -317,6 +320,9 @@ def main():
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.states = [os.path.abspath(p) for p in (a.z1, a.z2, a.z3)]
+    a.z4 = os.path.abspath(a.z4) if a.z4 else ""
+    if a.z4 and not a.build:
+        raise SystemExit("--z4 is for --build")
     a.refs = os.path.abspath(a.refs)
     if a.build:
         if len(a.D) != 1:
