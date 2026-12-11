@@ -96,7 +96,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: done, see "Larson–Penston to Yahil" below |
 | implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; radial mode counts of r⁽³⁾ and r⁽⁵⁾: done; a certified 10⁻²⁰ enclosure: days |
 | self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles toward D = 10: continued to 9.75 and 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
-| embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79) | the vanishing parameters ε_n to 30 digits: a day of code |
+| embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79); the vanishing parameters ε_n of BGP's equation, n = 1–39 at γ = −1/18, to 69 digits (two runs) | done, see "Embedded solitons: the vanishing parameters ε_n" below; the link between μ and BGP's splitting constant Θ is not checked |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
 | cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
 
@@ -573,6 +573,100 @@ found (`sonic_scan.py solutions`). Numerical evidence, no enclosure.
   lose. A float64 integration outward from the centre (scipy, sharing only the equations) meets the sonic series of
   each solution to 2×10⁻¹³. The y_s at γ = 1 are bisection brackets of about 10⁻²⁸, numerical, not enclosures.
 
+## Embedded solitons: the vanishing parameters ε_n
+
+**What ε_n is.** BGP (Baldomá–Guardia–Pelinovsky, arXiv:2412.01563) study ε² u'''' + (1 − ε²) u'' − u + u² + 2γ u³ = 0
+for γ in (−1/9, 0). The origin is a saddle-center (eigenvalues ±1 and ±i/ε). A homoclinic orbit to the origin exists
+exactly where the oscillation in the tail vanishes. Those values of ε are the ε_n. Their Theorem 1.1 gives ε_n =
+α/(nπ) [1 + O(1/(n log n))] with α = arccosh(1/√(1 + 9γ)), so the ε_n accumulate at 0 like 1/n. Their splitting is
+−4Θ/(√|γ| ε³) e^(−π/ε) (sin(α/ε) + O(1/|log ε|)). They give no value of Θ and no ε_n.
+
+Malomed, Wagenknecht, Champneys and Pearce (arXiv:nlin/0505012) study a different system, the χ(2) normal form v'' = 2v
++ 2vw, w'' = −εw − v² (origin: eigenvalues ±√2 and ±i√ε). Their law ε_n = 3.27 n^(−6/5) (Bohr–Sommerfeld, their Eq. 37)
+and their regression 6·10⁻⁵ + 2.8247 n^(−6/5) on 50 ≤ n ≤ 140 (Eq. 38) are for that system. Neither number belongs to
+BGP's equation. Recomputed from their Eqs. 28–37, the Bohr–Sommerfeld constant is 3.278 (3.274 with their rounded
+0.373).
+
+**Method** (`solver/harmony/stokes/embedded_eps_n.py`; python-flint arb used as high-precision floats, so no
+enclosure). The decaying solution without oscillation is the one-dimensional stable manifold of the origin, a
+convergent series in s ∝ e^(−x). Start inside its radius, march back with a Taylor integrator to the k-th critical
+point of u (BGP) or v (normal form), and read the second symmetry condition there (u''' = 0, or w' = 0). The roots in
+ε of that value are the ε_n. The two runs per root differ in bits (BGP: π/ε/ln 2 + 220 against + 380), series length,
+step size and start point. BGP's steps are capped at a few ε: a step h sums terms of size e^(h/ε), and the run without
+the cap (h ≤ 0.9) agreed to 33 digits at n = 39 against 69 at n = 1. A scan for sign changes runs first, the roots are
+numbered in order, and α/ε_n − nπ varies smoothly with n (no root is skipped). The inner constants of `kdv5_inner.py`
+are not used: they would enter the amplitude of the splitting, not its zeros. The link between μ and Θ was not
+checked.
+
+**BGP, γ = −1/18** (α = ln(1 + √2) = 0.88137358701954302523…). Two-run agreement ≥ 69.5 digits for all 39 roots.
+
+| n | ε_n (first 40 digits) | α/ε_n − nπ |
+|---|---|---|
+| 1 | 0.2169460235347149686232436369614340047214 | 0.921047 |
+| 2 | 0.1287730351496009398085947169460672369903 | 0.561210 |
+| 3 | 0.0897828902010004684914598985173233741363 | 0.391943 |
+| 10 | 0.0279485414239251463424354679115467927430 | 0.119658 |
+| 20 | 0.0140141918009234824521763764938827299550 | 0.059650 |
+| 39 | 0.0071917948941028513281075592133583356070 | 0.030545 |
+
+The prefactor of the 1/n law is n ε_n → 0.2805499(2), against α/π = 0.28054992617. The ± is the spread of the fits for
+n ≥ 15 over correction families (n⁻², n⁻⁴, n⁻⁶ or n⁻¹, n⁻², n⁻³), 2·10⁻⁷. The two even-power families agree to 4·10⁻⁸,
+and α/π lies inside the spread. It is not a rigorous bound. Plain power corrections fit the data only to 10⁻⁹–10⁻⁷
+although the data are exact to 10⁻⁶⁹, so the correction series is not a power series in 1/n². The phase is α/ε_n = nπ
++ 4.24 ε_n + …, with no constant: for n ≥ 15 the fitted constant is between −3.5·10⁻⁵ and +1.8·10⁻⁵. At γ = −1/12 (24
+roots, two-run agreement ≥ 68.9 digits) n ε_n → 0.419201(1) against α/π = 0.41920071828. BGP's O(1/(n log n)) is not
+seen: the relative correction is about 0.38/n².
+
+**χ(2) normal form** (k = 2…145, two-run agreement ≥ 55.3 digits). Here k is the index, counted from the tail, of the
+critical point of v at which the even solution is centred (v has k − 1 zeros for x > 0). The main branch is the root
+of smallest ε for each k, and k = 1 has none. Their text does not say whether their n is k, k − 1 or another offset.
+The limit does not depend on it.
+
+| k | ε_k (first 40 digits) | ε_k k^(6/5) | ε_k (k − 1)^(6/5) |
+|---|---|---|---|
+| 2 | 2.0596289035827287204032565415461180422659 | 4.7318 | 2.0596 |
+| 3 | 1.0034330614873932001362722335829359320445 | 3.7500 | 2.3053 |
+| 10 | 0.1861148376178069159271434358457541436409 | 2.9497 | 2.5994 |
+| 50 | 0.0253587520024156919110288275631385038070 | 2.7726 | 2.7062 |
+| 100 | 0.0109686943730833145847768434813932656856 | 2.7552 | 2.7222 |
+| 145 | 0.0070103935558144468608846112101802147402 | 2.7503 | 2.7276 |
+
+| quantity | value |
+|---|---|
+| Bohr–Sommerfeld prefactor, their Eq. 37 | 3.27 |
+| their regression, Eq. 38 (n from 50 to 140) | 2.8247 (with 6·10⁻⁵) |
+| our limit C of ε_n n^(6/5), corrections n^(−0.8, −1, −1.2, −1.4), k ≥ 60 | 2.7424 |
+| spread over 6 correction families, 3 windows, labels k and k − 1 | 2.739 – 2.7428 |
+| best exponent on a grid, same family of fits | 1.199 |
+| their regression form on our values, n = k, 50 ≤ n ≤ 140 | c₀ = −8.9·10⁻⁵, C = 2.779 |
+| same, n = k − 1 | c₀ = +8.3·10⁻⁵, C = 2.701 |
+
+The exponent 6/5 is confirmed: the best p is 1.199, and p = 1.1 or 1.3 leaves residuals 100× larger. The prefactor is
+2.742 ± 0.003, where the ± is the spread over correction families and windows, calibrated on a planted law (other
+families miss the planted truth by up to 3·10⁻³). It is neither 3.27 (19% high) nor 2.8247 (3% high). No integer
+offset of n reproduces their pair (c₀, C) on our values, and the regression constant changes sign between n = k and n
+= k − 1. The sequences ε_k k^(6/5) (falling) and ε_k (k − 1)^(6/5) (rising) approach the same limit, with a leading
+correction of order 1/k.
+
+**Controls (all can fail).** `embedded_eps_n.py selftest` has residual, forced-Taylor, explicit-homoclinic and
+series-against-march checks. The explicit homoclinic is the ε → 0 orbit u₀ = 3/(√(1 + 9γ) cosh x + 1). Each of four
+planted bugs in the series or the integrator (two per system) makes at least one of them fail. A scipy DOP853
+integrator started on the same stable-manifold series agrees with the arb marcher on the symmetry value (BGP n ≤ 3,
+normal form k ≤ 6) and disagrees when γ or ε is changed by 10⁻³. The two-run agreement fails (4 digits) when the
+second run has BGP's nonlinear terms scaled by 1.0001 or the normal form's ε scaled by 1.0001, and fails (0 to 11
+digits) when its series is cut to 12 terms. `fit_eps_laws.py selftest` recovers planted laws (prefactor, exponent) and
+refuses a wrong exponent or a wrong family.
+
+**Reproduce** (from `solver/harmony/stokes`, 4 processes): `python3 embedded_eps_n.py selftest`;
+`python3 embedded_eps_n.py bgp --gamma=-1/18 --nmax=39 --procs=4 --out=bgp.json` (6–8 min);
+`python3 fit_eps_laws.py bgp bgp.json`; `python3 fit_eps_laws.py selftest`. The normal form:
+`python3 embedded_eps_n.py normalscan --nmax=145 --procs=4 --dl=0.02 --emax=0.6 --emin=0.0058 --out=scan_a.json` (about
+2 min), the same with `--nmax=6 --emax=3.0 --emin=0.45 --out=scan_b.json` for k = 2–4, then
+`python3 embedded_eps_n.py normal --scan=scan_a.json,scan_b.json --ns=$(seq -s, 2 90) --procs=4 --out=normal_a.json` and
+the same with `--ns=$(seq -s, 91 145) --out=normal_b.json` (11 and 13 min), then
+`python3 fit_eps_laws.py normal normal_a.json normal_b.json`. `embedded_eps_n.py csv` on those result files writes
+`data/embedded_eps_n.csv`, every ε_n with both runs; raw output is in the raw-data folder `AC24-sprite4/`.
+
 ## Corrections to our own work that this found
 
 - **paper/math, Borel density:** the endpoint exponent is β − 2, not β − 1 (fixed, 7550f49).
@@ -597,7 +691,8 @@ found (`sonic_scan.py solutions`). Numerical evidence, no enclosure.
 - Hirschmann–Eardley's κ_c ≈ 0.0754; ours is 0.075733 at D = 4.
 - The 2007 review's statement that Hirschmann and Eardley's DSS cycle "smoothly shrinks" with κ conflicts with
   Choptuik's solution existing at every κ.
-- Malomed et al.'s accumulation prefactor 3.27 against their fitted 2.8247.
+- Malomed et al.'s accumulation prefactor 3.27 against their fitted 2.8247. Both are for the χ(2) normal form, not
+  BGP's equation. Our ε_n of the normal form give 2.742 ± 0.003 (section on embedded solitons).
 
 ## Decisions for Nathan
 
