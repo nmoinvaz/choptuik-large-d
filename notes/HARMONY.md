@@ -498,6 +498,44 @@ data/yahil_family.csv` rebuilds it, and `python3 -I yahil_compare.py $R/raw/A256
 1e-20` prints `worst difference 2.71e-54 (tolerance 1e-20) over 73 points: PASS`. y_s and the central density are not
 compared with Yahil's own tables, whose normalization was not matched.
 
+### Other regular solutions through the sonic point
+
+`sonic_scan.py` scans the sonic point for solutions that are analytic through it and regular at the centre. For each
+w_s on a grid and each real root of the sonic slope quadratic, it takes the analytic series at the sonic point, steps
+inward, and measures the regularity defect d against the centre's one-parameter regular family; a regular solution has
+d = 0. Sign changes of d are bisected, valleys of |d| with no sign change are followed by golden section, and resonant
+sonic points (where the two slope eigenvalues are in an integer ratio) are tested for compatibility and scanned in their
+free coefficient. Raw output is in the raw-data folder `AC30-sprite2/`; `data/sonic_solutions.csv` lists every solution
+found (`sonic_scan.py solutions`). Numerical evidence, no enclosure.
+
+- **γ = 1, y_s from 0.10 to 24.** Besides Larson–Penston (y_s = 2.3411172805800461983) and the homogeneous solution
+  ρ = w = 1/3 (y_s = 3, at a resonant sonic point), there are five regular solutions on the other slope root:
+
+  | member | y_s | central density 2πGτ²ρ_c | sonic point |
+  |---|---|---|---|
+  | A | 0.73907275734887182806 | 865.24 | saddle |
+  | B | 1.10244220100349576873 | 3.79×10⁴ | node |
+  | C | 0.97133395234496671031 | 6.13×10⁶ | saddle |
+  | D | 1.00896690563465362491 | 6.43×10⁸ | node |
+  | E | 0.99728622180014650504 | 7.65×10¹⁰ | saddle |
+
+  A is the Hunter A of "What we can give them" (its stored y_s agrees to 5×10⁻²⁹). y_s − 1 alternates in sign and
+  shrinks by a factor of about 0.3 per member, toward the sonic point y_s = 1 of the singular isothermal sphere, and the
+  central density grows by 44 to 160 per member. They are presumably the Hunter family that the review names
+  (REVIEW_GHMG25.md, VII A); B to E were not matched with the literature's labels. Members past E lie in a zone near y_s
+  = 1 that the scan cannot classify. Regular solutions sit on saddles (A, C, E) and on nodes (B, D, Larson–Penston), so
+  at γ = 1 the type of the sonic point does not decide whether one exists.
+- **γ = 1.25, y_s from 1.0 to 12.1.** Larson–Penston's continuation (y_s = 2.95197370650735925718, the stored value to
+  2×10⁻²⁰), a regular solution of low central density (0.00919) at y_s = 8.836280761708889719 (two-sided shooting; the
+  scan's golden section is 2.3×10⁻¹⁵ away), and the homogeneous solution at y_s = 11.694888773190049392, where d has a
+  double zero and no sign change. No second family appeared in this window.
+- **Checks.** Larson–Penston and Hunter A are found to 7×10⁻²⁸ and 5×10⁻²⁹ of their stored values; the homogeneous
+  solution is found at y_s = 3 with its free coefficient 0. A changed pressure coefficient p_S moves the homogeneous
+  solution to 3√p_S, and a blind scan found it at 2.25 and 4.2 (p_S = 0.5625 and 1.96). The mutations (a slope off by
+  10⁻³, p_S off by 10⁻⁶, one root only, a coarser grid, the breakdown sign set to +1) each lose a solution they must
+  lose. A float64 integration outward from the centre (scipy, sharing only the equations) meets the sonic series of
+  each solution to 2×10⁻¹³. The y_s at γ = 1 are bisection brackets of about 10⁻²⁸, numerical, not enclosures.
+
 ## Corrections to our own work that this found
 
 - **paper/math, Borel density:** the endpoint exponent is β − 2, not β − 1 (fixed, 7550f49).
