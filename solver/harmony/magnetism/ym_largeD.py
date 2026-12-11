@@ -406,7 +406,7 @@ def cmd_blind(sg, noise, mutate, dmaxes):
 
 def cmd_radius(sg, noise, mutate, tol_rel='1e-6', kmax=18, wide=False):
     """Blind radius: Taylor coefficients of the fit(s) to odd-d data -> da_singularity. K_r (the number of orders handed over) is
-    the largest K at which the two top-degree fits agree to tol_rel for every order up to K (CRITERIA.md, addendum 2)."""
+    the largest K at which the two top-degree fits agree to tol_rel for every order up to K, a rule fixed before the radius runs."""
     t0 = time.time()
     mp.mp.dps = DPS
     delta = mp.mpf('1e-6') if mutate == 'coef' else 0
