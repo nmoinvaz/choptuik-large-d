@@ -593,11 +593,24 @@ the 2ℓ + 1 copies make 170 unstable directions of r⁽⁵⁾, of which four ar
 arithmetic sum over the sampled ℓ. The counts of both profiles are in `data/implosion_nonradial_counts_r3r5.csv`
 (`euler_nonradial_counts_csv.py`).
 
+**A second implementation.** `nr2/` solves the same problem with nothing of `euler_nonradial_*.py`. It has its own
+sympy derivation from the Euler equations in spherical coordinates, checked symbolically on the exact translation
+λ = q and boost λ = q − 1 at ℓ = 1, and its own profile integration from the sonic point. It discretizes by Chebyshev
+collocation with the sonic point on an interior node, keeps the eigenvalues that agree over six resolutions and
+domains, and polishes each by Newton's method in 192-bit arb. It shares with the first code the values of r⁽ⁿ⁾, the
+sonic-point series (`shoot_mp.manifold`) and the choice of variables. For ℓ = 1 to 10 it finds 12 eigenvalues with
+Re λ > 0 for r⁽³⁾ and 22 for r⁽⁵⁾ (conjugates and the translation counted), the same counts per ℓ as the windings, and
+the values agree to 12 to 17 digits (`nr2/nr2_csv.py` writes `data/implosion_nonradial_nr2.csv` and exits 1 at a
+difference of 10⁻⁸). Its converged spectra hold no eigenvalue with Re λ > 0 and |Im λ| between 0.63 and 50. On the
+radial code's domain, which ends at the sonic point, collocation gives spurious unstable eigenvalues at ℓ ≥ 1 that move
+with the resolution (for r⁽⁵⁾ none at N = 201, dozens at N = 351 and 401); with the sonic point inside the domain
+none appear up to N = 401.
+
 Not established: the ℓ between 17 and 40 not listed, and ℓ > 40, which rest on the pair's smooth trajectory; zeros
-beyond the boxes, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at |Im λ| = 40
-(cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of finite
-regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ (0.049 for r⁽³⁾, 0.070 for r⁽⁵⁾). The windings, the
-locator and the pair following share E_ℓ: no second implementation of the 3 × 3 problem exists. The ℓ = 1 zero 0.7188,
+beyond the boxes for ℓ > 10, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at
+|Im λ| = 40 (cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of finite
+regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ (0.049 for r⁽³⁾, 0.070 for r⁽⁵⁾). Past ℓ = 10 the
+windings, the locator and the pair following share E_ℓ, with no second implementation. The ℓ = 1 zero 0.7188,
 continued in L = ℓ(ℓ + 1) toward L = 0, ends at 0.8528, not at the radial 0.7272 (cause not tested). The counts are
 in `data/implosion_nonradial_counts.csv` (`euler_nonradial_tables.py`), and the roots, axial eigenvalues and
 resonances in `data/implosion_nonradial_numbers.csv`.
