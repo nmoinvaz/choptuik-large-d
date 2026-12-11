@@ -53,7 +53,8 @@ QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../h
                "../inner_amp/planted_plants.py", "../inner_amp/planted_post.py", "../inner_amp/planted_k14.py", "../inner_amp/planted_k15.py",
                "../inner_amp/planted_k16.py", "../inner_amp/planted_k17.py", "../inner_amp/planted_k18.py", "../inner_amp/planted_k19.py",
                "../inner_amp/planted_k20.py", "../inner_amp/planted_k21.py", "../inner_amp/planted_k22.py", "../inner_amp/planted_estimators.py",
-               "../plot_selection.py", "entire_cert.py", "../harmony/dss_explosions/shape_limit.py"]
+               "../plot_selection.py", "entire_cert.py", "../harmony/dss_explosions/shape_limit.py",
+               "../eeg_profile/finiteD_ratios_full.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
@@ -171,6 +172,8 @@ AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to 
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
 EXEMPT.update({
+    ("../eeg_profile/finiteD_ratios_full.py", "<module>", "import scipy.optimize"): "the import of the crosscheck's least_squares, in paper_fit_scipy (below)",
+    ("../eeg_profile/finiteD_ratios_full.py", "paper_fit_scipy", "scipy.optimize.least_squares"): "the crosscheck (--crosscheck only): each D's paper fit again by scipy, compared with the Gauss-Newton fit on la.lstsq that gives every quoted number; no quoted number comes from it",
     ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
         "residual of fits that go through la.lstsq (cmd_posthoc): it chooses D* and is not a fit",
     ("../../hp/lam_fold_fit.py", "<module>", "from scipy.optimize import minimize"): "the Nelder-Mead over the nonlinear parameters of each form "

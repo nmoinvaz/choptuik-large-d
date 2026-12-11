@@ -3,6 +3,8 @@
 
     python3 mutation_controls.py [--skip-finite] [--unmutate=NAME]
                                                      --skip-finite: without hpkernel, leave out finiteD_ratios.py
+                                                     --skip-full: without multidouble (solver/proof/la.py's double-double path),
+                                                     leave out finiteD_ratios_full.py
 
 Exit status 1 if any unmutated check fails or any mutation passes. A mutated run must exit 1; the scripts exit 2 on an
 unknown mutation name, which counts as a misbehaving control. finiteD_ratios.py's unmutated run is not part of it:
@@ -17,6 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = sys.executable
 skip_finite = "--skip-finite" in sys.argv
+skip_full = "--skip-full" in sys.argv
 
 
 def run(script, *a):
@@ -48,5 +51,15 @@ if not skip_finite:
         bad += not ok
         print(f"{'ok  ' if ok else 'BAD '} finiteD_ratios.py {' '.join(a) or '(unmutated)'}: orientation check "
               f"{line.split(': ')[-1] or 'missing'}, expected {want}", flush=True)
+if not skip_full:
+    # finiteD_ratios_full.py reads hp/data/harmonics_vs_D.csv: its checks pass unmutated, and each mutation must fail it
+    for a, want in (((), 0), (("--mutate=reverse",), 1), (("--mutate=nogauge",), 1), (("--plant",), 0),
+                    (("--plant", "--mutate=reverse"), 1), (("--plant", "--mutate=nogauge"), 1),
+                    (("--plant", "--mutate=bump_k3"), 1), (("--crosscheck",), 0), (("--crosscheck", "--mutate=xcheck_bump"), 1)):
+        code, _ = run("finiteD_ratios_full.py", *a)
+        ok = code == want
+        bad += not ok
+        print(f"{'ok  ' if ok else 'BAD '} finiteD_ratios_full.py {' '.join(a) or '(unmutated)'}: exit {code}, expected {want}",
+              flush=True)
 print(f"\n{'all controls behave' if not bad else f'{bad} control(s) misbehave'}")
 sys.exit(1 if bad else 0)
