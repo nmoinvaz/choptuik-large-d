@@ -6,6 +6,7 @@
 DIR is I1153-mm5/out/weak of the raw-data repository. Each row is one result file of FILES: its M, D, state, unknowns n,
 the state's |F|_2 and sigma_1..4, the exact values (|J x_j| by the jvp on the asked plan). The state is (a) at every M:
 converged at M 384, and exact resamples of it at 256, 320 and 512 (none re-converged); M 192 is the k7 pilot's.
+The last row is state (c) at M 512, the M 320 state resampled (|F|_2 1.9e-3, not converged).
 Exits 1 when a file is missing, its M is not the M of FILES, sigma is not ascending, or the exact values differ from the
 LU's by more than 0.2%; --mutate=swap gives each M its neighbour's file, so the M check fails.
 """
@@ -15,7 +16,7 @@ import os
 import sys
 
 FILES = [(192, "k7_pilot_M192.json"), (256, "k9_k5_a_D3.0220_M256.json"), (320, "k9_k5_a_D3.0220_M320.json"),
-         (384, "k7_rn384_D3.0220_M384.json"), (512, "k9_k5_a_D3.0220_M512.json")]
+         (384, "k7_rn384_D3.0220_M384.json"), (512, "k9_k5_a_D3.0220_M512.json"), (512, "k10_c_D3.0220_M512.json")]
 COLS = ["M", "D", "state", "n", "F_2", "sigma_1", "sigma_2", "sigma_3", "sigma_4", "file"]
 
 
