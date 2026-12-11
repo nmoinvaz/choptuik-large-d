@@ -157,6 +157,11 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   to its 30-bit mag. So it is not the enclosure of one number, and its balls from two runs may be disjoint while both
   are valid (lemma 6a(5): #104, #110, where both machines ran FLINT 3.6.0). Record the python-flint and FLINT versions
   with every certificate run.
+- **Checks start at one precision.** `check_numbers.py` starts every check at 15 digits of mpmath and 53 bits of
+  python-flint and restores both when it ends. A check that needs more declares it, `@check(dps=60)`: a module that sets the
+  precision when imported does not count, since only the first check to import it gets that. `python3 check_numbers.py
+  --order` reruns every check at 15, 30, 60 and 100 digits and must give the same values; `--mutate=no_own:NAME` drops
+  NAME's declaration and must fail.
 - **Quoted numbers:** after changing a number in the README, the paper or the proof notes, run
   `python3 check_numbers.py --selftest`; when a new headline number has a machine-readable source, add a check for it.
   Never quote a number that is not in a file in the repository with a script that produces it.
