@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-57 discovery · 231 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+57 discovery · 232 result · 56 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -70,6 +70,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f547"></a>F547 | 2026-12-11 | The gamma = 7/5 Euler implosion profile r^(3) has one radial unstable mode besides time translation, lambda = 0.72716904476657147, and r^(5) has three (0.86941, 0.67202, 0.45603), by the winding of an entire E(lambda) at two resolutions and two contours; the exact modes lambda = 1 and 0 vanish to the 25-digit floor of r. Non-radial sectors are not counted. | numerical evidence | other matter models |  |
 | <a id="f546"></a>F546 | 2026-12-11 | A sonic-point scan of isothermal (gamma = 1) Euler-Poisson collapse finds, besides Larson-Penston and the homogeneous solution, five regular solutions analytic through the sonic point, Hunter A (y_s 0.73907) and four more whose y_s - 1 alternates and shrinks by about 0.3 per member toward 1; three sit on saddles, two on nodes. At gamma = 1.25 one other regular solution appears (y_s 8.836). | numerical evidence | other matter models |  |
 | <a id="f545"></a>F545 | 2026-12-11 | Keller-Segel self-similar profiles have 1, 2 and 3 eigenvalues with Re lambda > 0 at D = 3 (explicit, profile 2, profile 3), the time-shift mode lambda = 1 included, by the winding of a determinant entire in lambda; all are real. Profile 2 keeps 2 from D 3 to 9.75, while its next eigenvalue rises from -0.483 (D 3.5) to -0.047 (D 9.75). | numerical evidence | other matter models |  |
 | <a id="f543"></a>F543 | 2026-12-11 | Keller-Segel self-similar profiles (alpha = 2) continued from D = 3 at 110 and 150 bits: z is not monotone in D. Profile 2 falls from 1814.36 to 173.82 near D 6.0, then rises to 11095.33 at D 9.75; profile 3 falls from 167280.68 to 4038.12 near D 5.9. No fold in D on these ranges. The explicit profile 4/(D-2+x^2) has z = 2D/(D-2). | numerical evidence | other matter models |  |
