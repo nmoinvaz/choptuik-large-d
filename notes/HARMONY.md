@@ -113,10 +113,9 @@ and mutations that make each check fail.
   arXiv:1707.03792, the γ of r₃ = 6 − 2√6 (it is 5/3), the 10,000 Taylor pairs, and that 1.079404 is r⁽³⁾(7/5).
 - **Open: SIGMA.md §5.** It says λ = 3 at d = 5 has no explanation. Biernat–Bizoń–Maliborski (arXiv:1608.07707) explain
   it as the reflected gauge mode. The identity is checked symbolically in `solver/harmony/magnetism/explicit_checks.py`.
-- **Open: ECHO_ANALOGUES.md.**
-  - Its test C.2 cannot pass on the flat D = ∞ background (Proposition 2).
-  - Its failed shape law also fits a finite limit: 1 − P1 = 0.00227 + 0.254/D on the three states with D ≥ 40, and
-    planted c/D data return 0. Three points cannot decide.
+- **ECHO_ANALOGUES.md, C.2 and the shape law:** recorded there ("C.2 on flat space, and a finite limit for the
+  shape"). Test C.2 cannot pass on the flat D = ∞ background (Proposition 2, LARGE_D.md), and the failed shape law also
+  fits a finite limit, 1 − P1 = 0.00227 + 0.254/D on the three states with D ≥ 40; three points cannot decide.
 - **Open: the ratio law.** It drifts past k ≈ 12: |κ_est| is 1.70, 1.81 and 1.93 at k = 12, 16 and 21. So 1.675 is an
   effective type at intermediate k.
 
