@@ -350,9 +350,12 @@ def t_K(s, M, zh, zl, kmut="none", kclean=None, kdense=False, kpost=0.0):
     is reached within KMAX refinements. The same factor gives the Newton step of C at the lift (C1): dz = solve(-F),
     halved down to 1/32 until |F| is finite and smaller; pass: |F1| <= |F0|/2 at a scale of at least 1/4.
     kmut: none, S3 or S4 (a control: it must make the clean pass rule fail or contract at least 10x worse than the
-    clean run, kclean being the clean run's json)."""
+    clean run, kclean being the clean run's json). kpost > 0 (with kmut none) adds two controls that act after the
+    factor, on its solves, so that they share it: refinement corrections times 1 - kpost (the contraction becomes
+    kpost), and the Newton step of C1 times -1 (the residual rises). They test K's and C1's rules, not the factor."""
     ch, cl = cd.lift(s, zh, zl)
     t = blk(s, ch, cl, ETA, "Dtn4", 0 if kmut == "none" else MUT[kmut])
+    print(f"  K factor: wall {t['wall']:.1f} s (fill {t['fill']:.2f}, columns {t['cols']:.1f}, factor {t['factor']:.2f}), {t['bytes'] / 2**30:.3f} GiB", flush=True)
     bh, bl = rhs(s, ch, cl, ETA)
     nb = float(dd_norm(bh, bl))
     x = s.lu_solve(bh, bl)
