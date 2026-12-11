@@ -57,6 +57,12 @@ trait Api: Send + Sync {
     /// model_c::jacobian_block_c: the doubled f64 Jacobian built and factored in block storage; mutate: model::MUT_* or
     /// model_c::BMUT_* (controls); jac_mutate: Ctx::mutate for this call
     fn jacobian_block_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8, fault: f64) -> Result<BlockLu, String>;
+    /// model_c::staircase_blocks_c: the blocks `jacobian_block_c` factors, formed once
+    fn staircase_blocks_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac) -> Result<Vec<Vec<f64>>, String>;
+    /// model_c::equilibrate_blocks_c: power-of-two (row scales, column scales) of the blocks
+    fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String>;
+    /// model_c::factor_blocks_c: the staircase LU of the blocks times the scales
+    fn factor_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64]) -> Result<BlockLu, String>;
     /// f64 Jacobian, column-major: (J, ld); `F64Jac` the lanes; mutate: Ctx::mutate for this call (0 = none)
     fn jacobian_f64(&mut self, zh: &[f64], zl: &[f64], mutate: u8, how: F64Jac) -> Result<(Vec<f64>, usize), String>;
     fn plan(&self, zh: &[f64], zl: &[f64], tol: f64, hmax: f64) -> Vec<Vec<f64>>;
@@ -535,6 +541,23 @@ impl<const B: usize> Api for Ctx<B> {
         self.mutate = 0;
         r
     }
+    fn staircase_blocks_c(&mut self, n_im: DD, zh: &[f64], zl: &[f64], how: F64Jac) -> Result<Vec<Vec<f64>>, String> {
+        if how.hdd != 0 {
+            return Err("block storage: horizon_dd is not supported".into());
+        }
+        match (how.dd_base, how.tangents) {
+            (false, 1) => model_c::staircase_blocks_c::<crate::lane::Fu, B>(self, n_im, zh, zl, true),
+            (false, 4) => model_c::staircase_blocks_c::<crate::lane::Fun<4>, B>(self, n_im, zh, zl, true),
+            (true, 4) => model_c::staircase_blocks_c::<crate::lane::Dtn<4>, B>(self, n_im, zh, zl, true),
+            (d, t) => Err(format!("block storage: tangents {t}{} not built (f64x1, f64x4, dd4 are)", if d { " with dd_base" } else { "" })),
+        }
+    }
+    fn equilibrate_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model_c::equilibrate_blocks_c(self, n_im, blocks, iters)
+    }
+    fn factor_blocks_c(&self, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64]) -> Result<BlockLu, String> {
+        model_c::factor_blocks_c(self, n_im, blocks, rs, cs, true)
+    }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
             return Err("block storage: horizon_dd is not supported (the large-D runs use kfreeze, which block storage refuses)".into());
@@ -835,6 +858,9 @@ impl<const B: usize> Ctx<B> {
 enum Lu {
     Dense(DDLu),
     Block(BlockLu),
+    /// a block LU of R J C (power-of-two row and column scales by system row and unknown): J x = b is solved as
+    /// x = C (R J C)^-1 R b, and only the plain solve is defined
+    Scaled(BlockLu, Vec<f64>, Vec<f64>),
 }
 
 impl Lu {
@@ -842,31 +868,42 @@ impl Lu {
     fn pivot_range(&self) -> (f64, f64) {
         match self {
             Lu::Dense(l) => l.pivot_range(),
-            Lu::Block(l) => l.pivot_range(),
+            Lu::Block(l) | Lu::Scaled(l, ..) => l.pivot_range(),
         }
     }
     fn solve(&self, b: &mut [DD]) {
         match self {
             Lu::Dense(l) => l.solve(b),
             Lu::Block(l) => l.solve(b),
+            Lu::Scaled(l, rs, cs) => {
+                for (v, &r) in b.iter_mut().zip(rs) {
+                    *v = DD { hi: v.hi * r, lo: v.lo * r };
+                }
+                l.solve(b);
+                for (v, &c) in b.iter_mut().zip(cs) {
+                    *v = DD { hi: v.hi * c, lo: v.lo * c };
+                }
+            }
         }
     }
     fn solve_t(&self, b: &mut [DD]) {
         match self {
             Lu::Dense(l) => l.solve_t(b),
             Lu::Block(l) => l.solve_t(b),
+            Lu::Scaled(..) => panic!("a scaled block LU has no transpose solve"),
         }
     }
     fn solve_many(&self, bh: &mut [f64], bl: &mut [f64], k: usize, transpose: bool, par: bool) {
         match self {
             Lu::Dense(l) => l.solve_many(bh, bl, k, transpose, par),
             Lu::Block(l) => l.solve_many(bh, bl, k, transpose, par),
+            Lu::Scaled(..) => panic!("a scaled block LU has no multiple solve"),
         }
     }
     fn n(&self) -> usize {
         match self {
             Lu::Dense(l) => l.n,
-            Lu::Block(l) => l.n,
+            Lu::Block(l) | Lu::Scaled(l, ..) => l.n,
         }
     }
 }
@@ -1576,6 +1613,65 @@ impl Solver {
         Ok(out)
     }
 
+    /// The blocks of the doubled f64 Jacobian's staircase at z, as `factor_block_c` forms them before the factorization
+    /// (model_c::staircase_blocks_c): one array per block, NG + NF M rows by its columns, column-major.
+    #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, tangents=4, dd_base=true))]
+    fn columns_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        tangents: usize,
+        dd_base: bool,
+    ) -> PyResult<Vec<Bound<'py, PyArray1<f64>>>> {
+        let (h, l) = self.complex_z(&zh, &zl)?;
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let how = F64Jac { tangents, dd_base, hdd: 0 };
+        let (api, pool) = (&mut self.api, &self.pool);
+        let blocks = py
+            .detach(|| pool.install(|| api.staircase_blocks_c(n_im, h, l, how)))
+            .map_err(PyValueError::new_err)?;
+        Ok(blocks.into_iter().map(|b| arr(py, b)).collect())
+    }
+
+    /// Factor the blocks of `columns_c` (a list of arrays) in the staircase LU and store it as the LU lu_solve uses. equil
+    /// = 0: the factors of `factor_block_c`; equil = k > 0: after k passes of power-of-two row and column scaling
+    /// (model_c::equilibrate_blocks_c), solving through the scales. Returns (seconds of the fill, of the factorization,
+    /// bytes held, min pivot, max pivot, then the base-2 exponents of the smallest and largest row scale and of the
+    /// smallest and largest column scale).
+    #[pyo3(signature = (blocks, n_im_hi=0.0, n_im_lo=0.0, equil=0))]
+    #[allow(clippy::type_complexity)]
+    fn factor_cols_c<'py>(
+        &mut self,
+        py: Python<'py>,
+        blocks: Vec<PyReadonlyArray1<'py, f64>>,
+        n_im_hi: f64,
+        n_im_lo: f64,
+        equil: usize,
+    ) -> PyResult<(f64, f64, usize, f64, f64, i32, i32, i32, i32)> {
+        let n_im = DD { hi: n_im_hi, lo: n_im_lo };
+        let bl: Vec<Vec<f64>> = blocks.iter().map(|b| b.as_slice().map(|s| s.to_vec())).collect::<Result<_, _>>().map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let (api, pool) = (&self.api, &self.pool);
+        let (lu, rs, cs) = py
+            .detach(|| {
+                pool.install(|| -> Result<_, String> {
+                    let n = api.complex_len();
+                    let (rs, cs) = if equil > 0 { api.equilibrate_blocks_c(n_im, &bl, equil)? } else { (vec![1.0; n], vec![1.0; n]) };
+                    let lu = api.factor_blocks_c(n_im, &bl, &rs, &cs)?;
+                    Ok((lu, rs, cs))
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let ex = |v: &[f64], f: fn(f64, f64) -> f64, init: f64| v.iter().fold(init, |a, &x| f(a, x)).log2().round() as i32;
+        let e = (ex(&rs, f64::min, f64::INFINITY), ex(&rs, f64::max, 0.0), ex(&cs, f64::min, f64::INFINITY), ex(&cs, f64::max, 0.0));
+        let (pmin, pmax) = lu.pivot_range();
+        let out = (lu.t_fill, lu.t_factor, lu.bytes(), pmin, pmax, e.0, e.1, e.2, e.3);
+        self.lu = Some(if equil > 0 { Lu::Scaled(lu, rs, cs) } else { Lu::Block(lu) });
+        Ok(out)
+    }
+
     /// The doubled Newton step dz = -J^-1 F (dense double-double LU): (dz hi, dz lo, F hi, F lo).
     #[pyo3(signature = (zh, zl, n_im_hi=0.0, n_im_lo=0.0, mutate=0))]
     #[allow(clippy::type_complexity)]
@@ -1775,7 +1871,7 @@ impl Solver {
         match &self.lu {
             None => Err(PyValueError::new_err("no stored LU")),
             Some(Lu::Dense(l)) => Ok((16 * l.hi.len(), false, None, None)),
-            Some(Lu::Block(l)) => Ok((l.bytes(), true, Some(l.t_fill), Some(l.t_factor))),
+            Some(Lu::Block(l)) | Some(Lu::Scaled(l, ..)) => Ok((l.bytes(), true, Some(l.t_fill), Some(l.t_factor))),
         }
     }
 

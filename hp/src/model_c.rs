@@ -13,6 +13,8 @@ use crate::dv::DV;
 use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::StaircaseLu;
+use multidouble::linalg::{ColumnGroup, StaircaseControl};
+use multishoot::jacobian::{map_items, Seed};
 use crate::model::{dim, mul_recip, recip_int, series_scale, Ctx, DOp, F64_MUT_COUPLING, MUT_LINK, MUT_PIVOT, OD_REFINE, QD_REFINE, QD_MUT_NOREFINE, QD_MUT_REFINE4};
 use multidouble::dual::Param;
 use multidouble::precision::Double;
@@ -909,6 +911,196 @@ pub fn jacobian_block_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f
         _ => {}
     }
     sh.jacobian_staircase::<T>(&[zh, zl], par)
+}
+
+/// The doubled staircase layout: the column groups, the number of globals NG, the rows of a block's buffer (NG extra
+/// rows, then the block's NF M) and the unknown each column of block b stands for (the parameter copies stand for the
+/// global)
+struct StairLayout {
+    groups: Vec<ColumnGroup>,
+    ng: usize,
+    og: usize,
+    ld: usize,
+    nfm: usize,
+}
+
+impl StairLayout {
+    fn of<const B: usize>(sh: &Shooting<DssC<'_, B>, B>) -> Result<StairLayout, String> {
+        let (m, ng) = (Ctx::<B>::M, <DssC<'_, B> as Equations<B>>::NG);
+        if !sh.is_square() || ng == 0 || sh.extra.len() != ng {
+            return Err("staircase blocks: a square system with as many extra rows as globals".into());
+        }
+        let nf = <DssC<'_, B> as Equations<B>>::NF;
+        let mut groups = vec![ColumnGroup { param: false, zoff: 0, zlen: <DssC<'_, B> as Equations<B>>::NL * m }];
+        for t in 0..sh.k() {
+            groups.push(ColumnGroup { param: true, zoff: sh.off_node(t), zlen: nf * m });
+        }
+        groups.push(ColumnGroup { param: true, zoff: sh.off_right(), zlen: <DssC<'_, B> as Equations<B>>::NR * m });
+        Ok(StairLayout { groups, ng, og: sh.off_global(), ld: ng + nf * m, nfm: nf * m })
+    }
+
+    /// the unknown of each column of block b: group b's columns, then group b + 1's
+    fn colz(&self, b: usize) -> Vec<usize> {
+        let mut z = Vec::new();
+        for g in &self.groups[b..b + 2] {
+            if g.param {
+                z.extend(self.og..self.og + self.ng);
+            }
+            z.extend(g.zoff..g.zoff + g.zlen);
+        }
+        z
+    }
+
+    /// the row of the system that row i of block b's buffer is, None for the extra rows' slots of b > 0
+    fn row<const B: usize>(&self, sh: &Shooting<DssC<'_, B>, B>, b: usize, i: usize) -> Option<usize> {
+        if i >= self.ng {
+            Some(sh.row_block(b) + i - self.ng)
+        } else if b == 0 {
+            Some(sh.row_extra() + i)
+        } else {
+            None
+        }
+    }
+}
+
+/// The blocks that `jacobian_block_c` hands the staircase LU, before any factorization (the same entries as its fill,
+/// without `row_scale`): block b is column-major with NG + NF M rows (the extra rows first, nonzero in block 0 only) by
+/// the columns of its two groups, so that one set of columns serves several factorizations (`factor_blocks_c`).
+pub fn staircase_blocks_c<T: Lane, const B: usize>(ctx: &Ctx<B>, n_im: DD, zh: &[f64], zl: &[f64], par: bool) -> Result<Vec<Vec<f64>>, String> {
+    if ctx.freeze.is_some() {
+        return Err("block storage does not support the frozen-harmonics layout (kfreeze)".into());
+    }
+    if !T::TAN_F64 {
+        return Err("block storage is for the f64 Jacobian only".into());
+    }
+    let sh = ctx.shooting_c(n_im, 0);
+    let z: [&[f64]; 2] = [zh, zl];
+    sh.check_z::<Double>(&z)?;
+    let lay = StairLayout::of(&sh)?;
+    let (m, nf) = (Ctx::<B>::M, <DssC<'_, B> as Equations<B>>::NF);
+    let (ng, og, ld) = (lay.ng, lay.og, lay.ld);
+    let globals = og..og + ng;
+    let groups = sh.f64_groups::<T>();
+    let g = sh.globals::<Double>(&z);
+    let prep = sh.eq.try_prepare(zh, zl)?;
+    let cols: Vec<Vec<f64>> = map_items(&groups, par, |gr| sh.jac_columns_f64::<T>(&z, &g, &prep, gr)).into_iter().flatten().collect();
+    let tasks: Vec<(usize, Seed)> = groups.into_iter().flatten().collect();
+    let mut by_block: Vec<Vec<usize>> = vec![Vec::new(); sh.k() + 1];
+    for (i, t) in tasks.iter().enumerate() {
+        by_block[t.0].push(i);
+    }
+    let mut out = Vec::with_capacity(sh.k() + 1);
+    for b in 0..sh.k() + 1 {
+        let (p, q) = (lay.groups[b], lay.groups[b + 1]);
+        let (np, nq) = (p.len_for(ng), q.len_for(ng));
+        let pos = |zi: usize| -> Result<usize, String> {
+            if globals.contains(&zi) {
+                Ok(np + zi - og)
+            } else if zi >= p.zoff && zi < p.zoff + p.zlen {
+                Ok(np - p.zlen + zi - p.zoff)
+            } else if zi >= q.zoff && zi < q.zoff + q.zlen {
+                Ok(np + nq - q.zlen + zi - q.zoff)
+            } else {
+                Err(format!("staircase blocks: block {b}'s unknown {zi} outside its two groups"))
+            }
+        };
+        let mut w = vec![0.0f64; ld * (np + nq)];
+        for &i in &by_block[b] {
+            let (seed, col) = (tasks[i].1, &cols[i]);
+            for (jj, cj) in sh.seed_columns(b, seed).into_iter().enumerate() {
+                let c = pos(cj)?;
+                let rows: Vec<usize> = if let Seed::Points(_) = seed { (0..nf).map(|q| q * m + jj).collect() } else { (0..nf * m).collect() };
+                for r in rows {
+                    w[c * ld + ng + r] = col[r];
+                }
+            }
+        }
+        let t = sh.block_target(b);
+        for r in 0..nf * m {
+            w[pos(t + r)? * ld + ng + r] -= 1.0;
+        }
+        sh.project_f64_block(b, &mut w, ld, ng, np + nq, |zi| pos(zi).ok(), |_| None)?;
+        if b == 0 {
+            for (j, row) in sh.extra.iter().enumerate() {
+                for &(i, wt) in &row.terms {
+                    w[pos(i)? * ld + j] += wt.hi;
+                }
+            }
+        }
+        out.push(w);
+    }
+    Ok(out)
+}
+
+/// Power-of-two row and column scales (Ruiz: each pass divides by the square root of the largest entry, rounded to a
+/// power of two, rows then columns) of the staircase blocks: (row scales by system row, column scales by unknown). The
+/// scaled entries are the blocks' times these, exactly.
+pub fn equilibrate_blocks_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, blocks: &[Vec<f64>], iters: usize) -> Result<(Vec<f64>, Vec<f64>), String> {
+    let sh = ctx.shooting_c(n_im, 0);
+    let lay = StairLayout::of(&sh)?;
+    let n = sh.len();
+    let (mut rs, mut cs) = (vec![1.0f64; n], vec![1.0f64; n]);
+    let zs: Vec<Vec<usize>> = (0..blocks.len()).map(|b| lay.colz(b)).collect();
+    let step = |mx: f64| if mx > 0.0 { 2f64.powi(-((mx.log2() / 2.0).round() as i32)) } else { 1.0 };
+    for _ in 0..iters {
+        let mut rmax = vec![0.0f64; n];
+        for (b, w) in blocks.iter().enumerate() {
+            for (c, &z) in zs[b].iter().enumerate() {
+                for i in 0..lay.ld {
+                    if let Some(r) = lay.row(&sh, b, i) {
+                        rmax[r] = rmax[r].max((w[c * lay.ld + i] * rs[r] * cs[z]).abs());
+                    }
+                }
+            }
+        }
+        for (r, &mx) in rmax.iter().enumerate() {
+            rs[r] *= step(mx);
+        }
+        let mut cmax = vec![0.0f64; n];
+        for (b, w) in blocks.iter().enumerate() {
+            for (c, &z) in zs[b].iter().enumerate() {
+                for i in 0..lay.ld {
+                    if let Some(r) = lay.row(&sh, b, i) {
+                        cmax[z] = cmax[z].max((w[c * lay.ld + i] * rs[r] * cs[z]).abs());
+                    }
+                }
+            }
+        }
+        for (z, &mx) in cmax.iter().enumerate() {
+            cs[z] *= step(mx);
+        }
+    }
+    Ok((rs, cs))
+}
+
+/// The staircase LU of `staircase_blocks_c`'s blocks times the row scales rs and the column scales cs (all ones: the
+/// factors of `jacobian_block_c`)
+pub fn factor_blocks_c<const B: usize>(ctx: &Ctx<B>, n_im: DD, blocks: &[Vec<f64>], rs: &[f64], cs: &[f64], par: bool) -> Result<StaircaseLu, String> {
+    let sh = ctx.shooting_c(n_im, 0);
+    let lay = StairLayout::of(&sh)?;
+    if blocks.len() != sh.k() + 1 || rs.len() != sh.len() || cs.len() != sh.len() {
+        return Err("factor_blocks_c: the blocks or the scales do not fit the layout".into());
+    }
+    let rblocks: Vec<(usize, usize)> = (0..=sh.k()).map(|b| (sh.row_block(b), lay.nfm)).collect();
+    let (ng, og) = (lay.ng, lay.og);
+    let zs: Vec<Vec<usize>> = (0..blocks.len()).map(|b| lay.colz(b)).collect();
+    let fill = |b: usize, w: &mut [f64], ld: usize, r0: usize| -> Result<(), String> {
+        let blk = &blocks[b];
+        if blk.len() != lay.ld * zs[b].len() {
+            return Err(format!("factor_blocks_c: block {b} has {} entries for {} columns", blk.len(), zs[b].len()));
+        }
+        for (c, &z) in zs[b].iter().enumerate() {
+            for i in (if b == 0 { 0 } else { ng })..lay.ld {
+                if let Some(r) = lay.row(&sh, b, i) {
+                    w[c * ld + r0 + i - ng] = blk[c * lay.ld + i] * rs[r] * cs[z];
+                }
+            }
+        }
+        Ok(())
+    };
+    let irows0: Vec<usize> = (sh.row_extra()..sh.row_extra() + ng).collect();
+    let iparams: Vec<usize> = (og..og + ng).collect();
+    StaircaseLu::factor_params(sh.len(), lay.groups.clone(), &rblocks, &irows0, &iparams, fill, par, StaircaseControl::None)
 }
 
 /// The Newton step of the doubled system, dz = -J^-1 F: (dz hi, dz lo, F hi, F lo), as `model::newton_in` at `Double`
