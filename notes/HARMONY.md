@@ -524,7 +524,7 @@ numerical evidence.
 `euler_radial_tables.py counts` and `roots` write `data/implosion_radial_counts.csv` and
 `data/implosion_radial_roots_n3.csv`, `_n5.csv`.
 
-### Non-radial unstable modes of r⁽³⁾ at γ = 7/5
+### Non-radial unstable modes of r⁽³⁾ and r⁽⁵⁾ at γ = 7/5
 
 Perturbations e^{λs} Y_ℓ of angular number ℓ ≥ 1 split into the sound-speed part, the velocity's radial part, its
 gradient part and its curl (axial) part. The axial part decouples and obeys one first-order equation along the flow
@@ -537,11 +537,12 @@ checks the equations in sympy for symbolic ℓ, and against the Cartesian vector
 mutations fail. `euler_nonradial_checks.py check` finds the two exact ℓ = 1 modes, the spatial translation λ = q and
 the Galilean boost λ = q − 1, as zeros of E₁ to 4×10⁻²⁵ and 7×10⁻²⁵, the floor of the 25-digit r⁽³⁾. Three mutations
 move both zeros and drop the planted counts from 1 to 0. Two float64 integrations of the original variables reproduce
-the solutions to 2×10⁻¹² from the series starts. Raw output is in the raw-data folder `AC75b-sprite3/`; numerical
-evidence.
+the solutions to 2×10⁻¹² from the series starts. Raw output is in the raw-data folders `AC75b-sprite3/` and
+`AC75c-sprite3/`; numerical evidence.
 
-The winding of E_ℓ counts its zeros with Re λ > 0. The boxes reach |Im λ| = 6 for every ℓ, and also 10 and 14 for
-ℓ ≤ 3. They were run at both resolutions of the radial counts for ℓ ≤ 6, and at the first only for ℓ ≥ 7:
+The winding of E_ℓ counts its zeros with 0.003 < Re λ < 6. The boxes reach |Im λ| = 6 for every ℓ; for ℓ = 1, 3 and 6
+they were widened to |Im λ| = 40, and the counts did not change. They were run at both resolutions of the radial
+counts for ℓ ≤ 6 and for ℓ = 7, 12, 16, 24 and 40, and at the first only for the other ℓ:
 
 | ℓ | count | zeros with Re λ > 0 |
 |---|---|---|
@@ -551,7 +552,7 @@ The winding of E_ℓ counts its zeros with Re λ > 0. The boxes reach |Im λ| = 
 | 4 | 2 | 0.3588567674427 ± 0.3176724277613i |
 | 5 | 2 | 0.1892637576097 ± 0.4040532267821i |
 | 6 | 2 | 0.0170877703225 ± 0.4890842728330i |
-| 7, 8, 10, 12, 16 | 0 | |
+| 7–16, 20, 24, 32, 40 | 0 | |
 
 The ± here joins a complex-conjugate pair; it is not an error. The pair moves left as ℓ grows, to −0.1565 and −0.3310
 in real part at ℓ = 7 and 8. ℓ = 1 has one unstable mode besides the translation, and ℓ = 2–6 one complex pair each.
@@ -559,8 +560,38 @@ The real-axis scan missed the pairs, which have no sign change there: only the c
 2ℓ + 1 copies of each ℓ, that makes 94 unstable directions besides the time translation and the three spatial
 translations, an arithmetic sum over the sampled ℓ.
 
-Not established: ℓ = 9, 11, 13–15 and ℓ ≥ 17; zeros beyond the boxes; the far-field condition, as in the radial case;
-and solutions of finite regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ = 0.049. The ℓ = 1 zero 0.7188,
+`euler_nonradial_pair.py` follows the pair of ℓ = 2–8 by secant to ℓ = 64 (`data/implosion_nonradial_pair_l.csv`, two
+resolutions agreeing to 22 digits up to ℓ = 28 and to 10⁻¹² up to ℓ = 57). Its real part falls at every step and
+becomes linear in ℓ: Re λ_ℓ = −0.1765 ℓ + 1.09 + O(1/ℓ) and Im λ_ℓ = 0.0842 ℓ − 0.014 + O(1/ℓ), crossing zero between
+ℓ = 6 and 7. The slopes are Richardson extrapolations of the steps, with a spread over fit choices of 3×10⁻⁵. Boxes
+reaching further left hold more pairs at large ℓ, all stable: one more at ℓ = 24 and three more at ℓ = 40, none with
+Re λ > −0.5.
+
+**r⁽⁵⁾.** The same code with the profile r⁽⁵⁾ (`--n 5`) finds no growing axial mode: the largest smooth axial rate is
+−0.651. The counts of the 3 × 3 system in the same boxes, with |Im λ| up to 14 for ℓ = 1, 3 and 6, are:
+
+| ℓ | count | zeros with Re λ > 0 |
+|---|---|---|
+| 1 | 4 | the translation q = 0.8952570161; 0.4534314921, 0.6640299909, 0.8482466923 |
+| 2 | 4 | 0.4665299172, 0.7138945117; 0.6166508811 ± 0.1474382805i |
+| 3 | 4 | 0.4478731984, 0.5459489687; 0.4513852672 ± 0.3293465145i |
+| 4 | 4 | 0.2967134642 ± 0.4812954028i; 0.3708248681 ± 0.0829365914i |
+| 5 | 4 | 0.1383981293 ± 0.6225192781i; 0.2338239479 ± 0.1318691572i |
+| 6 | 2 | 0.0904561513 ± 0.1722345812i |
+| 7–16 | 0 | |
+
+The two pairs of ℓ = 4 and 5 cross Re λ = 0 between ℓ = 5 and 6 and between 6 and 7, and then fall linearly to ℓ = 24.
+The zeros were located on a grid of windings and match the counts. The translation λ = q and the boost λ = q − 1
+are zeros of E₁ at the floor of the 25-digit r⁽⁵⁾ (zero tests 1.8×10⁻²⁵ and 1.3×10⁻²⁶). With the four radial zeros,
+the 2ℓ + 1 copies make 170 unstable directions of r⁽⁵⁾, of which four are the time and space translations, again an
+arithmetic sum over the sampled ℓ. The counts of both profiles are in `data/implosion_nonradial_counts_r3r5.csv`
+(`euler_nonradial_counts_csv.py`).
+
+Not established: the ℓ between 17 and 40 not listed, and ℓ > 40, which rest on the pair's smooth trajectory; zeros
+beyond the boxes, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at |Im λ| = 40
+(cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of finite
+regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ (0.049 for r⁽³⁾, 0.070 for r⁽⁵⁾). The windings, the
+locator and the pair following share E_ℓ: no second implementation of the 3 × 3 problem exists. The ℓ = 1 zero 0.7188,
 continued in L = ℓ(ℓ + 1) toward L = 0, ends at 0.8528, not at the radial 0.7272 (cause not tested). The counts are
 in `data/implosion_nonradial_counts.csv` (`euler_nonradial_tables.py`), and the roots, axial eigenvalues and
 resonances in `data/implosion_nonradial_numbers.csv`.

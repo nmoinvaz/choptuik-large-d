@@ -22,7 +22,7 @@ import nlw_checks as NC
 
 
 def make(args, mutate=''):
-    M = E0.Model(n=3, K=args.K, prec=args.prec, mutate=NE.model_mutate(mutate))
+    M = E0.Model(n=getattr(args, 'n', 3), K=args.K, prec=args.prec, mutate=NE.model_mutate(mutate))
     S = E0.Setup(M, xi_m=args.xi_m, xi_c=args.xi_c, delta=args.delta, frac=args.frac)
     S.tune(M.sP[0] if args.S0_guess == 'auto' else args.S0_guess)
     return M, S
@@ -79,8 +79,33 @@ def Ewrap(R):
     return RC.Ewrap(R)
 
 
-def count_both(R, re0, re1, im, h='0.2'):
-    return RC.count_both(R, re0, re1, im, h)
+class Planted:
+    """E_l(lam) times the factors (lam - lam_p) of planted zeros: the same code path with a known extra zero (control)"""
+    def __init__(self, R, zeros):
+        self.R = R; self.zeros = [acb(arb(str(z[0])), arb(str(z[1]))) for z in zeros]
+
+    def E(self, lam):
+        e = self.R.E(lam)
+        for zp in self.zeros:
+            e = e * (lam - zp)
+        return e
+
+
+def winding_count(R, re0, re1, im0, im1, h):
+    mp.mp.dps = 30
+    f = Ewrap(R)
+    w, mx, calls = NS.winding(f, mp.mpf(h), mp.mpf(re0), mp.mpf(re1), mp.mpf(im0), mp.mpf(im1))
+    return float(w), float(mx), calls
+
+
+def count_both(R, re0, re1, im, h='0.2', im0=None):
+    """winding of E on [re0, re1] x [im0, im] (im0 defaults to -im: the symmetric box, lower half mirrored) at h and 0.7 h"""
+    im0 = str(-float(im)) if im0 is None else im0
+    w1, m1, c1 = winding_count(R, re0, re1, im0, im, h)
+    w2, m2, c2 = winding_count(R, re0, re1, im0, im, str(float(h) * 0.7))
+    n1, n2 = round(w1), round(w2)
+    ok = abs(w1 - n1) < 1e-6 and abs(w2 - n2) < 1e-6 and n1 == n2 and max(m1, m2) < 1
+    return {'winding': w1, 'winding_fine': w2, 'count': n1, 'max_phase_step': max(m1, m2), 'evals': c1 + c2, 'ok': bool(ok)}
 
 
 def check(args, mutate=''):
@@ -116,9 +141,9 @@ def check(args, mutate=''):
             rec({'check': 'P2_planted_exact_mode_l1', 'mode': which, 'lam': lam.str(20, radius=False), 'E_zero_test': z.str(3, radius=False),
                  'centre_solution_vs_mode': mc.str(3, radius=False), 'mode_in_sonic_smooth_space': ms.str(3, radius=False)},
                 z < arb('1e-12') and mc < arb('1e-12') and ms < arb('1e-12'))
-            r = real_root(R, lam - arb('0.05') if which == 'translation' else lam - arb('0.05'))
+            r = real_root(R, lam - arb(args.root_offset))
             d = abs(r - lam)
-            rec({'check': 'P2_root_from_0.05_away', 'mode': which, 'root': r.str(22, radius=False), 'abs_diff': d.str(3, radius=False)},
+            rec({'check': 'P2_root_from_%s_away' % args.root_offset, 'mode': which, 'root': r.str(22, radius=False), 'abs_diff': d.str(3, radius=False)},
                 d < arb('1e-10'))
         for lam in (1, 0, '2.5'):
             z = zero_test(R, lam)
@@ -198,6 +223,10 @@ def main():
     ap.add_argument('--ells', default='1,2,3'); ap.add_argument('--ell', type=int, default=1)
     ap.add_argument('--re0', default='0.02'); ap.add_argument('--re1', default='6'); ap.add_argument('--im', default='6')
     ap.add_argument('--h', default='0.2')
+    ap.add_argument('--root_offset', default='0.05', help='check: start of the secant for the l = 1 exact modes, below them (n = 5 has zeros within 0.05)')
+    ap.add_argument('--n', type=int, default=3, help='profile index: r^(n)(7/5) of data/implosion_rn.csv')
+    ap.add_argument('--im0', default=None, help='lower edge in Im lam of the count box (default -im: the symmetric box); with im0 >= 0 a tile')
+    ap.add_argument('--plant', default='', help='planted zeros re,im[;re,im...]: E is multiplied by (lam - lam_p) (control)')
     ap.add_argument('--lo', default='-0.5'); ap.add_argument('--hi', default='6'); ap.add_argument('--step', default='0.05')
     a = ap.parse_args()
     mut = a.mutate.replace('--mutate=', '')
@@ -220,9 +249,11 @@ def main():
     if a.cmd == 'count':
         M, S, P = polars(a, mut, [a.ell])
         R = P[a.ell]
+        if a.plant:
+            R = Planted(R, [tuple(float(x) for x in z.split(',')) for z in a.plant.split(';')])
         t0 = time.time()
-        r = count_both(R, a.re0, a.re1, a.im, a.h)
-        r.update(ell=a.ell, re0=a.re0, re1=a.re1, im=a.im, h=a.h, K=a.K, prec=a.prec, xi_m=a.xi_m, xi_c=a.xi_c, delta=a.delta,
+        r = count_both(R, a.re0, a.re1, a.im, a.h, a.im0)
+        r.update(n=a.n, im0=a.im0, plant=a.plant, ell=a.ell, re0=a.re0, re1=a.re1, im=a.im, h=a.h, K=a.K, prec=a.prec, xi_m=a.xi_m, xi_c=a.xi_c, delta=a.delta,
                  frac=a.frac, mutate=mut, S0=S.S0.str(25, radius=False), seconds=round(time.time() - t0, 1))
         print(json.dumps(r))
         sys.exit(0 if r['ok'] else 1)
