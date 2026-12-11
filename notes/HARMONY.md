@@ -98,7 +98,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ to a₁₃ by Cauchy sums; a₁ to a₁₄ rational by a perturbation hierarchy (a₁ to a₃ exact, the rest identified), dyadic up to a₆ only; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500: done; the series' radius: not established, see below; profiles toward D = 10: profile 2 to 9.993, where its branch ends at D = 10, and profile 3 to 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79); the vanishing parameters ε_n of BGP's equation, n = 1–39 at γ = −1/18, to 69 digits (two runs) | done, see "Embedded solitons: the vanishing parameters ε_n" below; the link between μ and BGP's splitting constant Θ is not checked |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
-| cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
+| cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically; its 1/d series derived here, radius 1/4 | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
 
 Each pilot's controls are in its scripts and logs. They include planted solutions recovered (the explicit wave map,
 the singular isothermal sphere, the canonical Brownian profile, the resonances of BCG's review, Grimshaw's constant)
@@ -696,10 +696,36 @@ Why the limit is 2 is inferred, not proved. In y = |x|²/d the radial Laplacian 
 equation becomes u_tt − 2u_y = u³, whose profile is the limit of U. That equation is invariant under translation in y.
 Since y scales as (T − t)², the translation has weight 2, and ∂_y u* grows as e^{2τ}. Its profile, (1 + 3ρ²/d)⁻² ≈ 1 −
 6ρ²/d, is what the computed eigenfunction approaches (d·(f*/f*(0) − 1) = −5.99 at ρ = 1, d = 400). `nlw_dinf_check.py`
-checks the limit equation, its profile and the weight symbolically (`--mutate=weight` fails). The weight 2 belongs to no
-symmetry of the finite-d equation, whose symmetries have weights 0 and 1. It is not shown that the eigenvalue of the ρ ≤
-1 problem tends to the weight of the limit equation's symmetry, since the two live in different regions (ρ ≤ 1 against
-ρ² ~ d).
+checks the limit equation, its profile and the weight symbolically (`--mutate=weight` fails). The weight 2 belongs to
+no symmetry of the finite-d equation, whose symmetries have weights 0 and 1. The two problems live in different
+regions (ρ ≤ 1 against ρ² ~ d). The series below links them by an argument, not a proof: at order 0 the eigenvalue of
+the ρ ≤ 1 problem is selected by analyticity at y = 0, and that condition also selects the translation mode of the
+limit equation.
+
+**The 1/d series, derived.** With y = ρ²/d and ε = 1/d, the ℓ = 0 eigenvalue problem is, exactly (sympy residual 0),
+4y(ε − y)g″ + (2 − (4λ + 10)y)g′ − [(λ + 1)(λ + 2) − V]g = 0, with V = 24(1 − ε)(1 − 4ε)/(1 + 3y − 4ε)².
+
+- **Order 0.** g₀ = (1 + 3y)⁻² solves it at λ₀ = 2, and g₀ is U² up to a constant, the y-translation mode. y = 0 is an
+  irregular singular point of the order-0 operator. Its power-series solution diverges like Γ(n + λ + 1/2)·2ⁿ unless a
+  Stokes constant S₀(λ) vanishes, so the eigenvalues at d = ∞ are the zeros of S₀. On [−5, 6] they are 2, 1 (the time
+  translation), −0.55593, −2.13344 and −3.76974. The negative ones agree with the d = ∞ row of Glogić, Maliborski and
+  Schörkhuber, who also give λ = 2 there (read through a text extraction, *unverified* against the PDF).
+- **Order k.** Each λₖ is fixed by the same condition: gₖ must be analytic at y = 0, which is a sum over a Hankel
+  loop, J[g₀Rₖ] = 0. With λ₁ changed by 10⁻⁶, the coefficients of g₁ grow like Γ(n + 5/2)·2ⁿ instead of 3ⁿ. That this
+  condition gives the eigenvalue at every order is an argument, not a theorem.
+- **λ₁ in closed form.** λ₁ = 11 − 3√6·e^{3/2}/(√π·erfi(√(3/2))) = 3.6771153075887936…, equal to the hierarchy's value
+  to 190 digits and inside the fit's spread. No closed form of λ₂ = 11.7413159456… was found (PSLQ over stated bases).
+- **Radius 1/4.** λ₀ to λ₄₀ (`data/nlw_hierarchy_lambda_k.csv`, from `nlw_hierarchy.py`) are all positive, λₖ₊₁/λₖ → 4
+  and λₖ ~ C·4ᵏ/√k (numerical, k ≤ 40). So the series converges for d > 4, and near d = 4, where U degenerates, λ*(d)
+  grows like (1 − 4/d)^(−1/2).
+- **Against the windings.** Summed to k = 40 with a geometric tail, the series meets the stored λ*(d) to 5×10⁻⁷ at
+  d = 5, 7×10⁻¹¹ at d = 6, 7×10⁻¹⁴ at d = 7 (the proved 3), 2×10⁻³³ at d = 20, and to 60 digits from d = 100 on (review
+  check, raw `AC65-sprite1/mac_rerun/indep_sum.log`). The hierarchy shares only the radial equation and the profile with
+  the winding code.
+- **Checks.** `nlw_symbolic.py` checks the scaling, order 0, orders 1 to 3 and λ₁, and four mutations make it fail.
+  `nlw_hierarchy.py planted` reproduces a planted exact series to 124 digits, and four mutations make it fail.
+  `nlw_series_compare.py` fails with λ₁ × 1.01, and `nlw_tail_check.py` gives 3 at d = 7 to 4×10⁻²¹ with a fitted tail.
+  A Mac rerun reproduces the λₖ table byte for byte (raw `AC65-sprite1/`).
 
 From `solver/harmony/nlw`, `python3 -I nlw_checks.py check --fast`, `nlw_largeD.py planted` and `nlw_dinf_check.py` run
 in about 4 minutes and print `ALL CHECKS PASS`, `PLANTED FIT PASS` and `ALL D=INFINITY CHECKS PASS`.
