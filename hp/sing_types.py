@@ -113,6 +113,10 @@ def cmd_profile():
         "%+.4f%+.4fi" % (p.real, p.imag) for p in pr)), flush=True)
     for k in kinds:
         c2, r, f = profile_r(pts, Lp, Lr, M, k)
+        if not f.ok:                       # pole (Lr >= 1) and pole2 (Lr >= 2): P u^k + R r^k is one polynomial
+            out["types"][k] = dict(chi2=None, r=None)
+            print("  %-6s no fit: no r gave a converged fit [%.0fs]" % (k, time.time() - t0), flush=True)
+            continue
         A = f.amp(-mp.mpf(r))
         pk = sorted((p for p in (f.poles() or []) if abs(p) < 0.3), key=abs)
         out["types"][k] = dict(chi2=c2, r=r, dof=f.dof - 1, amp=float(A), poles=[[p.real, p.imag] for p in pk])
