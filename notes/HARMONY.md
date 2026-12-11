@@ -631,14 +631,32 @@ radial code's domain, which ends at the sonic point, collocation gives spurious 
 with the resolution (for r⁽⁵⁾ none at N = 201, dozens at N = 351 and 401); with the sonic point inside the domain
 none appear up to N = 401.
 
+**The ℓ = 1 branch at L = 0.** With L = ℓ(ℓ + 1) as a real parameter, the ℓ = 1 zero 0.7188 of r⁽³⁾ continues to
+2q − 1 = 0.852874 at L = 0 (q = 1/r; to 4×10⁻³⁷ at N′ = 201), not to the radial 0.7272. At L = 0 the polar system is
+block triangular. Its spectrum is the radial spectrum plus the tangential eigenvalues 2q − 1 − 2j(q + v₀) (0.85287,
+−0.75479, −2.36245, …), whose centre exponent is −1 + 2j.
+
+- **Two branches.** The ℓ = 1 zero lies on the branch that leaves the tangential j = 0 eigenvalue. The radial 0.7272
+  lies on another branch, which reaches the boost q − 1 at ℓ = 1.
+- **Both are simple real branches.** The nearest other converged eigenvalue stays 0.124 and 0.070 away. First-order
+  perturbation theory at L = 0 gives their slopes to 2×10⁻⁶ and 2×10⁻⁷.
+- **Two codes agree.** nr2's collocation (`nr2/lpath.py`, polished in arb at N′ = 151 and 201, which agree to 9×10⁻¹³
+  on A and 1.2×10⁻¹¹ on B) and the first code's E at real L agree along both paths to 5×10⁻¹⁴ and 9×10⁻¹³. A Mac rerun
+  of the N′ = 151 paths agrees with the first run to 6×10⁻²² (tables `data/implosion_lpath_A.csv` and
+  `implosion_lpath_B.csv`, from `lpath_tables.py`; raw `AC75e-sprite3`).
+- **A trap.** A tracker that follows the collocation spectrum by eigenvector overlap changes at L = 0.31 to a spurious
+  eigenvalue that moves with the resolution, and it ends at 0.9516.
+- **Limits.** The earlier reading 0.8528 was the value at L ≈ 10⁻⁴. The same 2q − 1 holds at L = 0 for r⁽⁵⁾, whose
+  path was not followed. A non-integer ℓ is a device for the continuation, with no physical meaning between integers.
+  Numerical evidence.
+
 Not established: the ℓ between 17 and 40 not listed, and ℓ > 40, which rest on the pair's smooth trajectory; zeros
-beyond the boxes for ℓ > 10, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at
-|Im λ| = 40 (cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of finite
-regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ (0.049 for r⁽³⁾, 0.070 for r⁽⁵⁾). Past ℓ = 10 the
-windings, the locator and the pair following share E_ℓ, with no second implementation. The ℓ = 1 zero 0.7188,
-continued in L = ℓ(ℓ + 1) toward L = 0, ends at 0.8528, not at the radial 0.7272 (cause not tested). The counts are
-in `data/implosion_nonradial_counts.csv` (`euler_nonradial_tables.py`), and the roots, axial eigenvalues and
-resonances in `data/implosion_nonradial_numbers.csv`.
+beyond the boxes for ℓ > 10, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at |Im
+λ| = 40 (cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of
+finite regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ (0.049 for r⁽³⁾, 0.070 for r⁽⁵⁾). Past ℓ = 10 the
+windings, the locator and the pair following share E_ℓ, with no second implementation. The counts are in
+`data/implosion_nonradial_counts.csv` (`euler_nonradial_tables.py`), and the roots, axial eigenvalues and resonances in
+`data/implosion_nonradial_numbers.csv`.
 
 ## Cubic NLW: unstable modes of the self-similar blowup at d = 5–12 and as d → ∞
 
