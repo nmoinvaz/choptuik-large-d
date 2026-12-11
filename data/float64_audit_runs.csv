@@ -135,4 +135,5 @@ sigma_ms_fit_min_selftest,matter/sigma_ms/fit_min.py,--selftest,0,1.0,True,0,0,0
 singularity_type_planted,hp/singularity_type.py,planted,1,5.0,True,0,0,0,,,,,0,
 track_c_fold_run,hp/track_c_fold.py,run,0,958.0,True,2,52,0,1.0635221528391066e-16,0.5,math.sqrt,hp/track_c.py:fit.sd,0,
 track_c_real,hp/track_c.py,real --F=1,0,137.0,True,2,10,0,7.111489321790949e-17,0.5,math.sqrt,hp/track_c.py:fit.sd,0,
+finiteD_ratios_full,solver/eeg_profile/finiteD_ratios_full.py,--crosscheck,0,1.0,True,9,195,1,1.0903522581977714e-16,1.0,np.sum,solver/eeg_profile/finiteD_ratios_full.py:paper_fit,0,
 tuned_profile,solver/eeg_profile/tuned_profile.py,--A 2.72,0,0.0,True,19,152,2,2.106450712305273e-13,16174.305196610065,np.polyfit,solver/eeg_profile/tuned_profile.py:late_limit,0,

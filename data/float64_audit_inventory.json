@@ -1980,6 +1980,24 @@
   "closure": 0
  },
  {
+  "check": "eeg_full_ratios",
+  "confidence": "strong",
+  "line": 5616,
+  "items": 24,
+  "kind": "S",
+  "producers": "solver/eeg_profile/finiteD_ratios_full.py",
+  "imports": "",
+  "command": "python3 finiteD_ratios_full.py --crosscheck > data/finiteD_ratios_full.txt (from solver/eeg_profile; reads hp/data/harmonics_vs_D.csv)",
+  "inputs": "repo",
+  "cost": "",
+  "found_by": "the check's docstring + producer docstring",
+  "producer_found": "yes",
+  "reads": "solver/eeg_profile/data/finiteD_ratios_full.txt",
+  "census": "",
+  "note": "",
+  "closure": 1
+ },
+ {
   "check": "eeg_profile_sec7",
   "confidence": "strong",
   "line": 4320,

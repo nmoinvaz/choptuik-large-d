@@ -5613,6 +5613,58 @@ def eeg2026_delta_inf():
 
 
 @check
+def eeg_full_ratios():
+    """notes/EEG_PROFILE.md 3.4.1: the D = infinity limits of r_1 and the paper's fit from the full solves at D 250-50000, their
+    spreads over fit degree, and the two comparisons, from solver/eeg_profile/data/finiteD_ratios_full.txt (the output of
+    finiteD_ratios_full.py --crosscheck)"""
+    E = "notes/EEG_PROFILE.md"
+    txt = open(os.path.join(ROOT, "solver/eeg_profile/data/finiteD_ratios_full.txt"), encoding="utf-8").read()
+
+    def row(name, window="D>=250"):
+        """deg 1-4, max|resid| deg 4, spread d1-4, d2-4, d3-4 of one extrapolation row"""
+        m = re.search(r"^  " + re.escape(name) + r"\s+" + re.escape(window) + r"\s+((?:\S+\s+){7}\S+)$", txt, re.M)
+        return [float(x) for x in m.group(1).split()]
+
+    def diff(prefix, what):
+        line = [l for l in txt.splitlines() if l.startswith(prefix)][0]
+        return float(re.search(re.escape(what) + r" .*? \(diff ([+-]\S+?)[,)]", line).group(1))
+
+    r1, a1, q, d = row("|r_1|"), row("arg r_1"), row("paper-fit q"), row("paper-fit delta")
+    r1h, a1h = row("|r_1|", "D>=250, released_to>=23"), row("arg r_1", "D>=250, released_to>=23")
+    head = re.search(r"^table hp/data/harmonics_vs_D\.csv: (\d+) states, D (\S+) to (\S+),", txt, re.M)
+    ainf = float(re.search(r"own A = \|F_1\|\(infinity\) = (\S+) ", txt).group(1))
+    t = [(E, "reads the 24 states of `hp/data/harmonics_vs_D.csv` (D 250–50000")]
+    tab = lambda name, v, s14, s34: [(E, f"| {name} | {v} | {s14} | {s34} |")]
+    t1 = tab(r"$`\lvert r_1\rvert`$", "0.0550567", "2.3×10⁻⁶", "4.2×10⁻⁹")
+    t2 = tab("arg $`r_1`$", "+0.098804", "2.8×10⁻⁴", "3.6×10⁻⁷")
+    t3 = tab("paper's fit, $`q`$", "0.0550695", "1.75×10⁻⁶", "4.2×10⁻⁹")
+    t4 = tab(r"paper's fit, $`\delta`$", "+0.098679", "2.9×10⁻⁴", "3.6×10⁻⁷")
+    th = [(E, "degree-4 limits of $`|r_1|`$ and arg $`r_1`$ by less than 10⁻⁸.")]
+    tp = [(E, "$`|r_1|`$ differs by −4.3×10⁻⁵ and arg $`r_1`$ by +3.0×10⁻⁴")]
+    tt = [(E, "The tuned profile at A = 2.72: −2.8×10⁻⁵ and +1.4×10⁻⁵.")]
+    ta = [(E, "At the states' own A∞ = 2.7192053 (3.5.1)"), (E, "the differences are −1.5×10⁻⁷ and +4.5×10⁻⁶.")]
+    C3, C4, P1 = "check (C3 paper's row)", "check (C4 tuned profile's row)", "  nu 1: "
+    return [("states", int(head.group(1)), 24, 1, t), ("lowest D", float(head.group(2)), 250, 1, t),
+            ("highest D", float(head.group(3)), 50000, 1, t),
+            ("|r_1| at D = inf, degree 4, D >= 250", r1[3], 0.0550567, 1e-7, t1), ("its spread over degrees 1-4", r1[5], 2.3e-6, 1e-7, t1),
+            ("over degrees 3-4", r1[7], 4.2e-9, 1e-10, t1),
+            ("arg r_1", a1[3], 0.098804, 1e-6, t2), ("its spread over degrees 1-4", a1[5], 2.8e-4, 1e-5, t2),
+            ("over degrees 3-4", a1[7], 3.6e-7, 1e-8, t2),
+            ("paper's fit q", q[3], 0.0550695, 1e-7, t3), ("its spread over degrees 1-4", q[5], 1.75e-6, 1e-8, t3),
+            ("over degrees 3-4", q[7], 4.2e-9, 1e-10, t3),
+            ("paper's fit delta", d[3], 0.098679, 1e-6, t4), ("its spread over degrees 1-4", d[5], 2.9e-4, 1e-5, t4),
+            ("over degrees 3-4", d[7], 3.6e-7, 1e-8, t4),
+            ("held states left out: |r_1| moves by less than 1e-8 (quoted as 0)", abs(r1h[3] - r1[3]), 0, 2e-8, th),
+            ("held states left out: arg r_1 moves by less than 1e-8 (quoted as 0)", abs(a1h[3] - a1[3]), 0, 2e-8, th),
+            ("|r_1| - EEG's 0.0551", diff(C3, "|r_1|"), -4.3e-5, 1e-6, tp), ("arg r_1 - EEG's 0.0985", diff(C3, "arg r_1"), 3.0e-4, 1e-5, tp),
+            ("|r_1| - the tuned profile's at A = 2.72", diff(C4, "|r_1|"), -2.8e-5, 1e-6, tt),
+            ("arg r_1 - the tuned profile's", diff(C4, "arg r_1"), 1.4e-5, 1e-6, tt),
+            ("the states' A at D = inf", ainf, 2.7192053, 1e-7, ta),
+            ("|r_1| - the tuned profile's at that A", diff(P1, "|r|"), -1.5e-7, 1e-8, ta),
+            ("arg r_1 - the tuned profile's at that A", diff(P1, "arg"), 4.5e-6, 1e-7, ta)]
+
+
+@check
 def eeg_profile_sec7():
     """notes/EEG_PROFILE.md section 7 (#344), the proposed physics-paper sentence: the first tuned ratio F3/F1 and the
     late-ratio fit on nu = 13..21 from solver/eeg_profile/data/tuned_profile_A2.72.txt, and the model's singularity
