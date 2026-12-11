@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 239 result · 57 negative · 81 correction · 7 retraction · 31 superseded
+58 discovery · 240 result · 57 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f557"></a>F557 | 2026-12-11 | D 3.1 lifted to M 512 converges at the floor (\|F\| 1.4e-26) with Delta = 2.7733107040822076 - 1.1730491099401159e-16, 3.8e-18 below its M 384 value, inside that row's err 1.4e-15. The table takes it with err 3.8e-18, 370x smaller; its two passes at M 512 agree to 6.2e-28. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f555"></a>F555 | 2026-12-11 | Relativistic Hunter A and B (p = k rho) exist for k = 1e-4 to 0.1 and tend to the Newtonian solutions linearly in k (A's z_s/sqrt k to 5e-20 of y_s). Hunter A is the Evans-Coleman solution continued down from k = 1/3 (kappa 2.8105525488 there, KHA's digits). A has one growing mode (1/kappa = 0.114303 at k = 0.01, Maison 0.1143), B two. | numerical evidence | other matter models |  |
 | <a id="f554"></a>F554 | 2026-12-11 | The gamma = 7/5 implosion profile r^(3) has non-radial unstable modes: at l = 1 one besides the translation (lambda = 0.71882), and at each l = 2-6 one complex pair (0.6808 +- 0.1192i at l = 2 down to 0.0171 +- 0.4891i at l = 6), by winding of an entire 3 x 3 determinant; none at l = 7, 8, 10, 12, 16 or in the axial sector. | numerical evidence | other matter models |  |
 | <a id="f553"></a>F553 | 2026-12-11 | Keller-Segel profile 2 (alpha = 2) does not reach D 10: continued in ln z to D 9.993 (z 5.8e13), it tends to the singular solution 2/x^2, with 1/sqrt(10 - D) linear in ln z (slope 0.4497 vs sqrt(2)/pi). Its eigenvalue below 1 rises to 0 only at D = 10 (slope 1/4); no fold, no branch point, and 2 modes with Re > 0 at all 14 D. | numerical evidence | other matter models |  |
