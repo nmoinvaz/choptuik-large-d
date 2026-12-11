@@ -95,7 +95,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | wave maps, d = 3 (Bizoń–Chmaj–Tabor 2000) | threshold profile f₁ and its unstable mode known to 6–7 digits, mode count not proved | λ₁ = 6.33362532561945580975120280364780688460159137952 and f₁′(0) = 21.75741418187837883369727765489414698471872536097 (60 vs 80 digits, 3e-51) | certify f₁ and "one unstable mode" in a box: 3–5 days |
 | Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: done, see "Larson–Penston to Yahil" below |
 | implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; a certified 10⁻²⁰ enclosure: days |
-| self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles to D → 10 with mode counts: a day |
+| self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles toward D = 10: continued to 9.75 and 6.0, see "Keller–Segel profiles" below; their mode counts: a day |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79) | the vanishing parameters ε_n to 30 digits: a day of code |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
 | cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
@@ -219,6 +219,40 @@ times larger) fails as it must. So the estimator is checked for a conjugate pair
 and the radius is not established. Its readings at K = 26 are 0.100–0.101, and if the singularity is a single branch
 point they read about 13% high. Locating the branch point directly (a root of d²α/dz² in complex D near θ = π) or
 real-axis data at higher precision would settle it.
+
+### Keller–Segel profiles from D = 3 toward D = 10
+
+Scripts in `solver/harmony/brownian/`: `ks_continue.py` (continuation in D), `ks_winding.py` (zero count),
+`ks_gauge_nodes.py` (sign changes of the time-shift mode). Raw output is in the raw-data folder `AC23-sprite1/`. All
+values are numerical evidence, and no profile has a mode count yet.
+
+**D = 3.** `ks_profile2.py` gives the three crossings of α = 2 at 110 and 150 bits with the same 25 digits: z = 6,
+1814.357885871210126270700 and 167280.6751533805806219463. The first is the explicit profile S₀ = 4/(D − 2 + x²), with
+z = 2D/(D − 2) at every D (checked symbolically, `AC23-sprite1/explicit_profile.py`).
+
+**Continuation.** `ks_continue.py` steps D by 0.1 or 0.25 from D = 3 and solves each step at 110 and 150 bits, with a
+linear predictor in (ln z, A). `data/ks_continuation.csv` holds 35 steps of profile 2, to D = 9.75, and 30 of profile
+3, to D = 6.0. The two precisions agree to 4.1×10⁻²⁶ relative up to D = 9, and to 1.6×10⁻²⁵, 9.3×10⁻²⁵ and 1.9×10⁻²³
+at D = 9.25, 9.5 and 9.75, where the fixed outer radii (X = 13 and 14) no longer suffice. z is not monotone in D.
+Profile 2 falls from 1814.36 to a minimum near D = 6.0 (173.82) and then rises, to 11095.33 at D = 9.75. Profile 3
+falls from 167280.68 to a minimum near D = 5.9 (4038.12). No fold in D appeared on these ranges. The step to D = 10
+failed in the integrator's radius estimate (cause not found), and profile 3's first step needs a step of 0.1 or less.
+X and the match point are fixed, and α(z) was not scanned past D = 3, so these are the branches reached by
+continuation, not shown to be the second and third crossings at every D.
+
+**Modes.** The linearization about a profile S₀, with a perturbation e^{λτ}ψ, is
+
+```math
+\psi'' + \frac{D+1}{x}\psi' + (S_0 - 1)\,x\,\psi' + (2DS_0 + xS_0' - 2 - 2\lambda)\,\psi = 0 ,
+```
+
+and the time-shift mode ψ_g = 2S₀ + xS₀′ solves it at λ = 1 (checked symbolically for the explicit profile,
+`AC23-sprite1/linearization_check.py`; its control at λ = 1.3 leaves a residual). `ks_winding.py` counts the zeros of
+an analytic function by the argument principle with the alias rule of notes/MODE_COUNT.md. It passes its planted-zero
+test (12 cases), and both of its mutations miscount (`--controls`). The determinant of this problem in λ is not built
+yet, so the winding count has not been run on a profile. If the operator is self-adjoint in the weighted L² that its
+form suggests (argued, not checked), the sign changes of ψ_g count the eigenvalues above 1. `ks_gauge_nodes.py` finds
+0, 1 and 2 for the three profiles at D = 3.
 
 ## Implosion: the selected r⁽ⁿ⁾(γ) and the odd-n conjecture
 
