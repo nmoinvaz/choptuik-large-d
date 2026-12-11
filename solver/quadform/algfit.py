@@ -73,9 +73,10 @@ def load_points():
         k, ek = r["kind"], r["err_kind"]
         if D > DMAX + 1e-9:
             continue
-        ok = (k == "dd" and ek in ("check", "dM", "dM neighbours")) or k in ("qd", "pinned") or \
+        chk = ek.startswith("check") or ek == "unconverged"     # the continuation rows' err_kinds (hp/err_rules.py)
+        ok = (k == "dd" and (chk or ek in ("dM", "dM neighbours"))) or k in ("qd", "pinned") or \
              (k == "chain_fit" and ek.startswith("fits d"))
-        if not ok or (k == "dd" and ek == "check" and round(D, 6) in drop):
+        if not ok or (k == "dd" and chk and round(D, 6) in drop):
             continue
         # each part is the repr of a double: parse it to that double, then add exactly
         v = sum((arb(float(r["Delta_q%d" % i])) for i in range(4) if r["Delta_q%d" % i]), arb(0))
