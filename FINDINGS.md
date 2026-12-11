@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 224 result · 56 negative · 81 correction · 7 retraction · 28 superseded
+56 discovery · 225 result · 56 negative · 81 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f536"></a>F536 | 2026-12-11 | Delta(3.0110) = 2.08030059353572337 on the tilted chart at M 320 (\|F\| 8.8e-28 after a replan on its own plan, which moved Delta by 2.0e-30). The local exponent (D-3) Delta'/Delta falls to 0.082 at D 3.011125, still falling, 5.0e-3 below the sqrt(D-3) formula's 0.0873; a power law with exponent 0.15 would need it to turn up. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f535"></a>F535 | 2026-12-11 | Brownian alpha_max(D) reaches D 500 (alpha_max(500) = 2.0010027479393846203297, 130 and 210 bits within 8e-36) once a fold of the inward start data above D 150 is removed. The 1/D coefficients grow 2-50x per order (a1, a2 = 1/2, 11/16 to 1e-11, 7e-9). The radius estimator fails its planted test for a single branch point, so the series' radius (about 0.1) is not established. | numerical evidence | other matter models |  |
 | <a id="f534"></a>F534 | 2026-12-11 | At D 3.0220 the tilted chart's weakest singular value falls slowly with M, as M^-0.9 to M^-0.6 from M 192 to 320 (2.2e-7, 1.8e-7, 1.5e-7), then by 1.8e5 between M 320 and 384 (8.3e-13): a threshold, not a power law. None of the 8 weakest directions carries Delta at any M (amplitude at most 4e-8). M 512 not measured. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f533"></a>F533 | 2026-12-11 | On a grid, the three claims of the Buckmaster-Cao-Labora-Gomez-Serrano review for imploding profiles hold in 45 of 45 odd-n cells (n 3-11, nine gamma from 11/10 to 5). For even n claims 2 and 3 still hold, but the left branch never reaches P_inf (0 of 45), so parity enters through claim 1 alone. r^(n)(gamma) is tabulated to 24-26 digits at 40 (gamma, n), two precisions agreeing. | numerical evidence | other matter models |  |
