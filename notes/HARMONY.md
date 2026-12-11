@@ -19,7 +19,7 @@ other fields know to 4–7 digits, to 25–55 digits, in minutes of CPU each.
 | 2 | self-gravitating Brownian particles (Sire–Chavanis 2002) | why their 1/D expansion selects an exponent and ours (Proposition 1) does not | both meet a Weber (Hermite) layer at x ~ √D. Theirs has a real index, and 1/Γ(−ν) vanishes at ν = 1 (α = 2). Ours has a complex index, and 1/Γ(1 + iμω) never vanishes. Proposed text below |
 | 3 | implosion (Buckmaster–Cao-Labora–Gómez-Serrano) | their explicit resonance brackets | do not transfer: our characteristic exponents are complex, with min over j of \|Λ(ω∞) − j\| = 3.82 (μ = 1); DINF_ANALYTIC §5a corrected |
 | 4 | implosion; Larson–Penston (Guo–Hadžić–Jang–Schrecker) | existence of the M = 5 zero by a sign or degree argument (Poincaré–Miranda on the box faces, or a winding number of S₁ over (A, ω)), with C⁰ enclosures only; or large validated Taylor discs in place of about 2000 Lohner steps | passed to the M = 5 builder (wip/m5-second-order), with a test that separates wrapping from curvature in T33's logs |
-| 5 | Yang–Mills in odd d ≥ 11 (Bizoń–Glogić–Wasserman 2026) | self-similar profiles are roots of explicit polynomials in every odd d: an exact testbed for large-D selection and for a selected parameter's analyticity in 1/D | planted part run: d(1 − z±) → 5.0717968 and 18.928203, like 1/d; the rest is 1–2 days of code |
+| 5 | Yang–Mills in odd d ≥ 11 (Bizoń–Glogić–Wasserman 2026) | self-similar profiles are roots of explicit polynomials in every odd d: an exact testbed for large-D selection and for a selected parameter's analyticity in 1/D | the transcription checked by shooting; the exact 1/d series of d(1 − z±), limits 12 ∓ 4√3, radius 1/4; our fits recover the limit and c₁ to c₃ blind (section "Yang–Mills in odd d") |
 | 6 | DSS in explosions; Hirschmann–Eardley κ-model | a Hopf bifurcation in log-time from a continuously self-similar parent | at the κ-model's Hopf point the new cycle's period is within 0.7–1.1% of Choptuik's Δ/2 at D = 4–6 (table below). It is not Choptuik's cycle, which exists at every κ. The real scalar has no such parent (flat space has only real modes, Proposition 2) |
 
 The Hopf points of the κ-model (`solver/harmony/dss_explosions/`; the D = 4, κ = 0 mode reproduced to 1e-11, and the
@@ -733,6 +733,33 @@ in about 4 minutes and print `ALL CHECKS PASS`, `PLANTED FIT PASS` and `ALL D=IN
 `data/nlw_counts.csv` and `data/nlw_lambda_star.csv`, after checking that every count is the nearest integer to its
 winding and the same at both contours (`--mutate=count` makes it fail).
 
+## Yang–Mills in odd d: explicit profiles as a test of the 1/D tools
+
+Equivariant Yang–Mills in d dimensions, φ_tt = φ_rr + (d − 3)/r φ_r + (d − 2)/r² φ(1 − φ²), has self-similar profiles
+u(y), y = r/(T − t). Bizoń, Glogić and Wasserman (arXiv:2602.00345) give them in odd d as roots of explicit polynomials.
+Two are in closed form: with s = ±√((d − 4)/(3(d − 2))), u±(1) = (3s − 1)(2s + 1)/(1 + s), and z± = u±(1)². Scripts:
+`solver/harmony/magnetism/ym_ss.py` and `ym_largeD.py`; raw `AC19-sprite3`. Shooting values and fits are numerical
+evidence; the algebra is exact (sympy).
+
+- **The transcription in `ym_explicit_roots.py` is right.** A shooting solve gives three smooth profiles at each odd d
+  = 11 to 21, at 50 and 70 digits. It uses Taylor series at y = 0 and 1 and solves for the light-cone value, without
+  taking it from a polynomial. Two of the profiles match the closed form z± to about 10⁻⁷¹, and the script's formula to
+  its 40 digits.
+- **z± are the roots of an explicit quadratic,** q_d(z) = (d − 1)²(d − 2)²z² − 2(d − 2)(d³ − 16d² + 89d − 146)z +
+  (d − 5)²(d − 10)². It reduces to the paper's printed quadratic factors at d = 9 to 15. It divides the polynomial P_m
+  from our own recursion at y = 1 for every odd d = 9 to 45.
+- **The exact 1/d series.** d(1 − z±) = (12 ∓ 4√3) + (−36 ± 24√3)/d + (−60 ± 34√3)/d² − 36/d³ + …, in ℚ(√3) to order 60.
+  The limits 12 ∓ 4√3 are 5.0717967697… and 18.9282032303…. The nearest singularity in 1/d is a square-root branch point
+  at 1/4, that is d = 4, the energy-critical dimension. The cubic wave equation's λ*(d) has the same radius of
+  convergence (section "Cubic NLW").
+- **Our fit machinery, blind.** `hp/dinf_budget.grid` and `hp/dd_fits_mp.fit` ran on the 496 values at odd d = 11 to
+  1001 alone, with planted_dinf's noise. Without noise the degree-22 fits give c₀ to c₃ within 4×10⁻²⁷, 1.2×10⁻²³,
+  1.7×10⁻²⁰ and 1.3×10⁻¹⁷ of the exact values. With noise 10⁻¹⁶ they give the limit within 1.2×10⁻¹⁵. Without noise,
+  every fit used lies on one side of the exact limit, so the fits' range is no error bar there.
+- **The radius estimator fails on this window.** `sing.py` needs about 30 accurate Taylor coefficients. Fits on d ≤ 1001
+  give only 9 (no noise) or 5 (noise 10⁻¹⁶), and on the first 9 exact coefficients the estimator also misses 1/4. So the
+  failure comes from the window, not from the fits.
+
 ## Larson–Penston to Yahil: the self-similar collapse family in γ
 
 The Larson–Penston solution of isothermal collapse (γ = 1) continues in the polytropic index to the Yahil family, P =
@@ -998,6 +1025,9 @@ the same with `--ns=$(seq -s, 91 145) --out=normal_b.json` (11 and 13 min), then
 - Lou–Shen give the Larson–Penston sonic point as about 2.33; ours, and Maeda–Harada's, give 2.3411.
 - Maeda–Harada's LP Q₀ = 0.5101; ours is 0.510315.
 - Hirschmann–Eardley's κ_c ≈ 0.0754; ours is 0.075733 at D = 4.
+- Bizoń–Glogić–Wasserman print the cubic factor of P₅ (their (13e), arXiv v3) with 285837 z³. Our recursion gives
+  265837 z³, and the d = 15 shooting puts the third profile 1.5×10⁻⁴¹ from a root of that cubic and 4.9×10⁻³ from a
+  root of the printed one.
 - The 2007 review's statement that Hirschmann and Eardley's DSS cycle "smoothly shrinks" with κ conflicts with
   Choptuik's solution existing at every κ.
 - Malomed et al.'s accumulation prefactor 3.27 against their fitted 2.8247. Both are for the χ(2) normal form, not
