@@ -161,6 +161,64 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
   `published A.jsonl` print the two-precision and published-value checks, and `--wind` on `wavemap_ss.py` the mode
   count.
 
+### Brownian α_max(D) to D = 500, and its 1/D series
+
+Scripts in `solver/harmony/brownian/`: `sweep_D.py` (real D), `sweep_circle.py` (complex D), `radius.py`,
+`check_alpha3.py`, `cmp_sweeps.py`. All values are numerical evidence. Raw output is in the raw-data folder
+`AC22-sprite1/`; its `final/` holds every analysis log and the controls with their exit codes.
+
+**α_max(D).** 44 values for D = 4–500 at 130 bits (11–20 s each; D = 500 takes 17 s), 32 at 210 bits (D = 5–300) and
+20 at 300 bits (D = 5–28). At 130 bits α_max(100) = 2.00506846255318559736748799497, α_max(200) =
+2.00251715389175589078524201687, α_max(300) = 2.00167429582940146757742201648 and α_max(500) =
+2.00100274793938462032971708292. The ± is the largest difference between runs, an estimator range: 130 against 210
+bits 8.0×10⁻³⁶ (30 values), 210 against 300 bits 4.8×10⁻⁵⁰ (16 values, the 210-bit file keeps 50 digits), matching at
+x = √D against 0.9√D 9.2×10⁻³⁶ (44 values), the pilot's 17 values against these 1.3×10⁻³⁵. α_max(3) =
+2.20973303559222629520713658705 at 130 and 210 bits (3.1×10⁻³⁶ apart), the pilot's 30 digits.
+
+One change made the pilot's code reach D = 500. Its inward start data S(X) = A X^{-α}(1 + c₁/X² + d₁ X^{-α}) has d₁ ∝
+A, so A ↦ S(x_m) folds once D A X^{-α}/α is O(1), at D ≳ 150, and the Newton step leaves the branch (D = 200: crash, D
+= 500: no end). Dropping the d₁ term (`nl = 0`, now the default) leaves a map that is monotone in A; the transverse
+error still decays, as the agreement of the two matches shows. The Taylor order N and the match point (`xmfac`) are
+now arguments, N = 40 at 300 bits.
+
+**Series.** Fits of α_max − 2 = Σ aₖ u^k, u = 1/D, by weighted least squares on the real-D values and on complex D =
+e^{iθ}/r (r = 0.05, θ ≤ 67.5°; beyond that the Newton step wanders onto other roots, and at D = −10 the α = 2 outward
+integration blows up, where the leading-order profile has a real pole at x = 3.9), give
+
+| k | range over three designs | spread |
+|---|---|---|
+| 1 | 0.49999999999 to 0.50000000001 | 9×10⁻¹² |
+| 2 | 0.68749999500 to 0.68750000703 | 1.2×10⁻⁸ |
+| 3 | −0.2500015 to −0.2499989 | 1.5×10⁻⁶ |
+| 4 | −3.79799 to −3.79766 | 3×10⁻⁴ |
+| 5 | 4.520 to 4.547 | 0.03 |
+| 6 | 79.8 to 81.3 | 1.5 |
+| 7 | −231 to −165 | 65 |
+| 8 | −4800 to −2600 | 2200 |
+
+The three designs are K = 22 on real D with weights 1/σ, with equal weights, and with equal weights plus the r = 0.05
+arc. (The r = 0.1 circle lies on the singularity found below, and its fits, a₆ ≈ 103, a₇ ≈ −700, were not used.) The
+spread is not an error bar of the coefficient. a₁ and a₂ agree with SC02's 1/2 and 11/16 to 1.3×10⁻¹¹ and 7×10⁻⁹ in
+all three. The fit of `fit_dinf.py` on the longer file gives a₁ and a₂ to 7×10⁻¹¹ and 5×10⁻⁸ at K = 12, but its pilot
+criterion (|a₁ − 1/2| < 10⁻⁹) fails at K ≤ 10, where truncation at D = 8 dominates. a₃ ≈ −1/4 and a₄ ≈ −3.798 as in
+the pilot, and a₅ ≈ 4.5; a₆ and beyond are not resolved.
+
+**Radius.** The coefficients grow by a factor of 2–50 per order and alternate in sign, so the radius of the series in u
+is near 0.1, not the 0.29 and 0.67 that the pilot's planted series assumed. `radius.py` reads the nearest pole of the
+Padé approximant of f′/f (a branch point becomes a pole; poles at zeros of f are dropped by their residue). At K = 26
+all three designs give the same nearest pole, u = −0.0998 to −0.1012 (real, residue 0.07–0.10, Padé orders 23–25), a
+radius of 0.100–0.101. At K = 20–24 the nearest poles are at −0.104 to −0.115, and at K = 30 near −0.097 ± 0.016i (|u|
+0.093–0.099). The readings put the nearest singularity of α_max(D) near D = −10 on the negative real axis, where the α =
+2 outward integration also fails. These spreads are estimator ranges, not enclosures. The estimator's planted test (same
+points, same weights, noise of the data's size) is mixed. For a conjugate pair of square-root branch points at ρ = 0.10
+it returns ρ to 0.4–4.3% (K = 26, 28); for a single branch point at u = −ρ it reads 12–14% high, which fails the 10%
+criterion. That criterion was itself chosen while exploring (5%, then 15%, then 10%), on planted runs of earlier data.
+With 130-bit data and the arc to 67.5° alone (ρ planted 0.31) it returns ρ to 0.1–0.8%, and its mutation (ρ planted 1.5
+times larger) fails as it must. So the estimator is checked for a conjugate pair but fails for a single branch point,
+and the radius is not established. Its readings at K = 26 are 0.100–0.101, and if the singularity is a single branch
+point they read about 13% high. Locating the branch point directly (a root of d²α/dz² in complex D near θ = π) or
+real-axis data at higher precision would settle it.
+
 ## Implosion: the selected r⁽ⁿ⁾(γ) and the odd-n conjecture
 
 BCG's review (arXiv:2301.10101, Sec. 3) gives three claims for r in (r_n, r_{n+1}), where k(r_j) = j is the ratio of
