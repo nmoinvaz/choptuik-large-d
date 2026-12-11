@@ -59,7 +59,7 @@
 <line x1="78.0" y1="96.0" x2="78.0" y2="476.0" stroke="#52514e" stroke-width="1"/>
 <text x="428.0" y="510.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 3</text>
 <text x="28.1" y="286.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 28.1 286.0)">wall time (hours)</text>
-<g><circle cx="92.2" cy="230.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0115: 1.70 h, 1 solves, M up to 320</title></g>
+<g><circle cx="92.2" cy="224.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0115: 2.03 h, 2 solves, M up to 320</title></g>
 <g><circle cx="96.5" cy="225.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.012: 2.00 h, 2 solves, M up to 320</title></g>
 <g><circle cx="100.6" cy="231.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0125: 1.63 h, 2 solves, M up to 320</title></g>
 <g><circle cx="104.6" cy="231.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.013: 1.64 h, 2 solves, M up to 320</title></g>
@@ -163,13 +163,13 @@
 <circle cx="282.2" cy="127.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="290.8" y1="121.9" x2="312.2" y2="109.0" stroke="#0b0b0b" stroke-width="1"/>
 <text x="316.2" y="113.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">slowest: D 3.075, 39.1 h</text>
-<circle cx="92.2" cy="230.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="95.4" y1="239.9" x2="116.2" y2="300.5" stroke="#0b0b0b" stroke-width="1"/>
-<text x="120.2" y="304.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">lowest D so far: 3.0115</text>
+<circle cx="92.2" cy="224.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="95.4" y1="234.1" x2="116.2" y2="294.6" stroke="#0b0b0b" stroke-width="1"/>
+<text x="120.2" y="298.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">lowest D so far: 3.0115</text>
 <circle cx="215.3" cy="418.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="222.3" y1="411.2" x2="241.3" y2="392.3" stroke="#0b0b0b" stroke-width="1"/>
 <text x="245.3" y="396.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D 3.03875: a 21 s pilot</text>
-<text x="16.0" y="552.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">delta_dd_lowD.csv b83028c08  ·  raw origin/main 173e695a7  ·  total 529 h over 96 D</text>
+<text x="16.0" y="552.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">delta_dd_lowD.csv b83028c08  ·  raw origin/main d4c903e93  ·  total 529 h over 96 D</text>
 <text x="16.0" y="536.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
 <text x="30.0" y="536.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">machines and thread counts differ between rows (dh610, mm5, macm3, dh170, win2, ...): compare within a series, not across</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="884" y="552" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>

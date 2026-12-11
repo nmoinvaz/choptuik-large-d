@@ -105,7 +105,7 @@ Each ± says what kind of bar it is.
 | The five-harmonic point certificate | one simple zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] | certified, assuming Braaksma's theorem; each run proves the start-value lemma on its own start sets (proof/A_M2.md §6.6); reviewed (proof/A_M2_review.md); lemmas 6a(5) and 6b₁(5) are certified at it (#184, #39), so Theorem A(M = 5) holds under the same assumption; a second validated integrator (CAPD) reproduces its flows (#189, #208) | rigorous enclosures | [PROOF.md](PROOF.md) |
 | Proofs in Lean 4 | 33 of the 39 results that proof/FORMAL.md §3 lists, among them Propositions 1–4, Proposition 5's heat form and λ = 2 mode, and the last step of Theorems A(M = 1, 3, 5) | proved in Lean, each taking as given what its row there names | Lean's kernel, standard axioms only | [What is proved, and how](#what-is-proved-and-how) |
 | D = 4 and the maximum of Δ | agreement with the published values; the maximum at D = 3.755725 | numerical evidence | published uncertainty; fit spread | [Relation to published work](#relation-to-published-work) |
-| The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open; the local exponent falls to 0.087 at D = 3.01225, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
+| The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open; the local exponent falls to 0.085 at D = 3.01175, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up (99.2–99.4% of the power), a pulse near D = 3 | numerical evidence | — | [Results](#results) |
 
 ---
@@ -417,12 +417,12 @@ numbers they print are listed in [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md).
   ([Values](#values)), with source `lowD-M<M>` and, as its error, the change from the next lower τ resolution M.
   `hp/export_lowD.py` collects every converged double-double record below D = 8.25, one per D and M with γ where
   computed, and `hp/plot_lowD_values.py` draws them. Rerun `hp/export_lowD.py`, `hp/export_dd.py` and
-  `hp/export_delta_all.py` as runs land. The tilted-chart rows (#1153, D = 3.0120–3.043) are in
+  `hp/export_delta_all.py` as runs land. The tilted-chart rows (#1153, D = 3.0115–3.043) are in
   [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv), built by `hp/export_tilted_lowD.py` from the
   raw-data repository. They are not in `delta_all.csv`.
 - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
-  they do not yet. All 42 points of the double-double table are filled. Of the 29 points of the tilted march, at
-  D = 3.0120–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
+  they do not yet. All 42 points of the double-double table are filled. Of the 30 points of the tilted march, at
+  D = 3.0115–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
 - **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
   D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
   2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.
@@ -472,15 +472,15 @@ and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution b
 above the closing his values agree with ours within 1.7 of his error bars
 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
 
-![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.087 at 3.01225, while a power law would hold it constant](hp/lowD_logslope.svg)
+![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.085 at 3.01175, while a power law would hold it constant](hp/lowD_logslope.svg)
 
 **The local exponent already separates them** (`hp/plot_lowD_logslope.py`, its table from `hp/lowD_logslope.py`). A
 power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α for every D. Ours is not constant:
 
-- it rises to 0.163 near D = 3.1 and falls to 0.087 at D = 3.01225. It lies below the 0.15 that Ecker et al. read as a
+- it rises to 0.163 near D = 3.1 and falls to 0.085 at D = 3.01175. It lies below the 0.15 that Ecker et al. read as a
   lower bound at every point from D = 3.049 down;
-- the √(D − 3) formula follows it to 4.3×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
-- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.01225, and the
+- the √(D − 3) formula follows it to 4.6×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
+- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.01175, and the
   measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
 
 ### Values
