@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 239 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+58 discovery · 239 result · 57 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
@@ -315,6 +315,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f556"></a>F556 | 2026-12-11 | At D 3.010875, M 384, the Newton step's top-order edge mode (energy at k >= 0.9 M) is not driven by the horizon block: the residual of block 21 (0.439 of \|F\|^2) gives 0.0005 of that energy, and the residual outside it 0.966 (blocks 6 and 7 hold 0.418 and 0.071 of \|F\|^2). A block's share of \|F\|^2 does not predict its share of the edge energy. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f525"></a>F525 | 2026-12-11 | The tilted march's slow Newton calls at D 3.01125 do not come from the Jacobian: its 8 weakest singular values (7.6e-7 to 1.7e-6) and their directions (lowest four cosines 0.985 or more) are the same at the start and at the solution. The start is too far for one linear step: the residual falls to 0.263 of its start, while the linear model is exact to 9e-12. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f500"></a>F500 | 2026-12-09 | dss_c (complex-n Chebyshev, N points) is off the dd values by 3.8e-5 at D 4.0 and 1.2e-4 at 3.75 at N 64; 1e-4 at D 3.0 needs N 99-114 by a two-point extrapolation. Its real march at N 64 stops converging below D 3.66 (5 of 11 solves fail), cause not separated. It cannot reach the dd solver's low-D precision. | numerical evidence | lowD | [#1232](https://github.com/nmoinvaz/choptuik-large-d/issues/1232) |
 | <a id="f498"></a>F498 | 2026-12-09 | #1201's 'finite' verdict is not validated: with the pipeline's best power-law fit as planted truth, the rule reads power in 1 of 3 seeds (bar 3 of 3), as P and Q tie at window 0.2. No power truth reads finite (at most 3 of 15 cells, against 15 of 15 on the real rows), and the real rows' leave-one-out matches the finite controls. The noerr control cannot flip by construction. | numerical evidence | lowD | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
