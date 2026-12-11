@@ -468,11 +468,52 @@ numerical evidence.
   point gives r⁽³⁾ = 1.07940439331455691979589243735 at both resolutions, inside the 25-digit bracket of
   `data/implosion_rn.csv`. The NLW winding code (`solver/harmony/nlw/nlw_checks.py check`) reproduces the proved count
   of cubic NLW at d = 7 first.
-- **Not done.** The non-radial sectors (ℓ ≥ 1, and the vorticity modes), which add to the count; a far-field condition
-  beyond the leading exponent, which both solutions share.
+- **Not done.** A far-field condition beyond the leading exponent, which both solutions share. The non-radial sectors
+  are in the next section.
 
 `euler_radial_tables.py counts` and `roots` write `data/implosion_radial_counts.csv` and
 `data/implosion_radial_roots_n3.csv`, `_n5.csv`.
+
+### Non-radial unstable modes of r⁽³⁾ at γ = 7/5
+
+Perturbations e^{λs} Y_ℓ of angular number ℓ ≥ 1 split into the sound-speed part, the velocity's radial part, its
+gradient part and its curl (axial) part. The axial part decouples and obeys one first-order equation along the flow
+lines, which has no singular point besides the centre. It is smooth at the centre only for
+λ = q − 1 − v₀ − (ℓ + 2k)(q + v₀), with v₀ = (q − 1)/(3α) the centre value of U/ξ; the largest of these is −0.7548, so
+there is no growing axial mode. The other three parts form a closed 3 × 3 system, not the 2 × 2 system of the radial
+sector. Its determinant E_ℓ(λ) = det[V_c, V₁, V₂]/Γ(−κ(λ)) pairs the centre-regular solution with the two smooth
+solutions at the sonic point, and the 1/Γ factor makes it entire as in the radial case. `euler_nonradial_derive.py`
+checks the equations in sympy for symbolic ℓ, and against the Cartesian vector Euler equations for ℓ = 1–4; three
+mutations fail. `euler_nonradial_checks.py check` finds the two exact ℓ = 1 modes, the spatial translation λ = q and
+the Galilean boost λ = q − 1, as zeros of E₁ to 4×10⁻²⁵ and 7×10⁻²⁵, the floor of the 25-digit r⁽³⁾. Three mutations
+move both zeros and drop the planted counts from 1 to 0. Two float64 integrations of the original variables reproduce
+the solutions to 2×10⁻¹² from the series starts. Raw output is in the raw-data folder `AC75b-sprite3/`; numerical
+evidence.
+
+The winding of E_ℓ counts its zeros with Re λ > 0. The boxes reach |Im λ| = 6 for every ℓ, and also 10 and 14 for
+ℓ ≤ 3. They were run at both resolutions of the radial counts for ℓ ≤ 6, and at the first only for ℓ ≥ 7:
+
+| ℓ | count | zeros with Re λ > 0 |
+|---|---|---|
+| 1 | 2 | the translation q = 0.9264368444, and 0.7188230980035892 |
+| 2 | 2 | 0.6807988612912 ± 0.1191924154258i |
+| 3 | 2 | 0.5238566331571 ± 0.2269374326244i |
+| 4 | 2 | 0.3588567674427 ± 0.3176724277613i |
+| 5 | 2 | 0.1892637576097 ± 0.4040532267821i |
+| 6 | 2 | 0.0170877703225 ± 0.4890842728330i |
+| 7, 8, 10, 12, 16 | 0 | |
+
+The ± here joins a complex-conjugate pair; it is not an error. The pair moves left as ℓ grows, to −0.1565 and −0.3310
+in real part at ℓ = 7 and 8. ℓ = 1 has one unstable mode besides the translation, and ℓ = 2–6 one complex pair each.
+The real-axis scan missed the pairs, which have no sign change there: only the count found them. Counted with the
+2ℓ + 1 copies of each ℓ, that makes 94 unstable directions besides the time translation and the three spatial
+translations, an arithmetic sum over the sampled ℓ.
+
+Not established: ℓ = 9, 11, 13–15 and ℓ ≥ 17; zeros beyond the boxes; the far-field condition, as in the radial case;
+and solutions of finite regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ = 0.049. The ℓ = 1 zero 0.7188,
+continued in L = ℓ(ℓ + 1) toward L = 0, ends at 0.8528, not at the radial 0.7272 (cause not tested). The counts are
+in `data/implosion_nonradial_counts.csv` (`euler_nonradial_tables.py`), and the roots, axial eigenvalues and
+resonances in `data/implosion_nonradial_numbers.csv`.
 
 ## Cubic NLW: unstable modes of the self-similar blowup at d = 5–12 and as d → ∞
 
