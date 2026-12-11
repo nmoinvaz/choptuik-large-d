@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 246 result · 58 negative · 82 correction · 7 retraction · 32 superseded
+58 discovery · 247 result · 58 negative · 82 correction · 7 retraction · 32 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f567"></a>F567 | 2026-12-11 | Implosion, gamma = 7/5: continued in L = l(l+1) to L = 0, the l = 1 unstable zero 0.7188 of r(3) ends at 2q - 1 = 0.852874 (q = 1/r, to 4e-37), the first eigenvalue of the tangential block that decouples at L = 0, not at the radial 0.7272, which continues to the boost q - 1. Two codes agree along both paths to 1e-12. | numerical evidence | other matter models |  |
 | <a id="f565"></a>F565 | 2026-12-11 | A second implementation of the gamma = 7/5 implosion's non-radial modes, sharing only the profile values, the sonic-point series and the variables, reproduces every count and value of r(3) and r(5) for l = 1-10 (12 and 22 with Re lambda > 0) to 12-17 digits. Biasi's (2021) Omega_1 = 0.78491 for r(3) equals r lambda = 0.784909. | numerical evidence | other matter models |  |
 | <a id="f564"></a>F564 | 2026-12-11 | Relativistic Hunter B (p = k rho) folds at k = 0.10718 and again at 0.05604, so no solution of its branch exists above 0.1072; a real mode crosses zero at each fold, and its growing modes (time translation included) number 3, 4 and 5 along the branch. A comoving-gauge derivation of the mode equations that shares only the background reproduces the determinant's growing modes to 1e-11. | numerical evidence | other matter models |  |
 | <a id="f563"></a>F563 | 2026-12-11 | D 3.35 at M 320 converges (\|F\| 6.6e-29) once the centre node moves in from x 0.0025 to 0.000313; Delta moves -5.2e-21 from M 256, which is its new err (was 7.9e-16). At x 0.0025 the stall was the centre series: Newton's centre-data correction needed far more than 400 terms there, while the exact Jacobian matched finite differences to 2.6e-14. | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
