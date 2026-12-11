@@ -183,10 +183,13 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
   degenerates. The third and fourth modes have nearer singularities: they merge at d = −5.465 ± 0.005 (a square-root
   point, found directly by the finite-d solver, the ± its scan step), and the fourth's series also has a complex pair
   at |1/d| = 0.125. So at d = 3, 4 and 5 their series diverge. The radii are spreads over estimators with planted
-  controls, not bounds.
+  controls, not bounds. The graph below draws each series where it converges, with the finite-d eigenvalues
+  (`plot_wavemap_spectrum.py`).
 - **Open.** The order-0 eigenvalues below −5 were listed but their series not computed, and complex zeros were scanned
   only in −8 ≤ Re λ ≤ 4, |Im λ| ≤ 4. Costin, Donninger and Glogić prove mode stability of f₀ for d ≥ 4
   (arXiv:1604.00303, "Mode stability of self-similar wave maps in higher dimensions"; only its abstract was read).
+
+![The ℓ = 0 spectrum of f₀ against 1/d, with the 1/d series of four branches](../solver/harmony/magnetism/data/wavemap_spectrum.svg)
 
 ### Brownian α_max(D) to D = 500, and its 1/D series
 
@@ -952,7 +955,8 @@ Chebyshev collocation. `fluid_css_det.py` counts the modes a second way, by a de
     within 5×10⁻⁸: the touch along the leg, the zero of ε on the original branch, and the zeros of the two differences.
     These are estimates from the records, not brackets; the last record is 3.9×10⁻⁵ short of k₀.
   - So the branch from the original B through both folds closes into a loop at k₀, on the λ₁ slope from k* to k₀
-    (`solver/matter/data/fluid_css_b_resonance_track.csv`, `fluid_css_b_leg3_tables.py`).
+    (`solver/matter/data/fluid_css_b_resonance_track.csv`, `fluid_css_b_leg3_tables.py`). The graph below shows the
+    three legs and the slope ratio (`solver/matter/plot_fluid_css_b_loop.py`).
   - Along the leg the count of growing modes stays 5 at k = 0.060 to 0.078, in a box −0.3 < Re κ < 20. The largest
     mode passes κ = 14 near k = 0.063 (13.62 at k = 0.060, 14.64 at 0.078), so the earlier box misses it there. The
     determinant's accuracy check against the other resolution fails from k = 0.064 on, for a reason not found, so
@@ -966,6 +970,8 @@ Chebyshev collocation. `fluid_css_det.py` counts the modes a second way, by a de
   the third leg, and whether the small mode is the zero mode of the junction. Its 128-bit records with R₀ above 1000 are
   good to about 10⁻⁸ in z_s/√k. The solutions were looked for only in windows of z_s/√k, and the series in k is assumed
   to have no k ln k term below about 0.02.
+
+![Hunter's B branch: three legs that close into a loop at k₀, and the ratio of the sonic slopes along the third leg](../solver/matter/data/fluid_css_b_loop.svg)
 
 ## Embedded solitons: the vanishing parameters ε_n
 
