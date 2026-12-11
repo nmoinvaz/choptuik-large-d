@@ -32,7 +32,8 @@ checked symbolically (sympy, exact rational identities in z = e^{i theta}, e = e
     python3 forms_check.py --mutate=X      # X in sign_q, fourier_phase, pole_dist, norm, recip, ellipse,
                                            atanh, sec_phase, ml_alt, qc_delta: must FAIL
 
-Exit status 0 only if every check holds (and, with --mutate, 1 when the mutated check fails, as it must).
+Exit status 0 only if every check holds (and, with --mutate, 1 when the mutated check fails, as it must; 2 for an unknown
+mutation name).
 """
 import sys
 
@@ -42,7 +43,8 @@ import sympy as sp
 mut = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--mutate=")), None)
 MUTS = ("sign_q", "fourier_phase", "pole_dist", "norm", "recip", "ellipse", "atanh", "sec_phase", "ml_alt", "qc_delta")
 if mut is not None and mut not in MUTS:
-    sys.exit(f"unknown mutation {mut}; one of {MUTS}")
+    print(f"unknown mutation {mut}; one of {MUTS}", file=sys.stderr)
+    sys.exit(2)
 
 results = []
 

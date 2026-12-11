@@ -4,7 +4,8 @@
     python3 mutation_controls.py [--skip-finite] [--unmutate=NAME]
                                                      --skip-finite: without hpkernel, leave out finiteD_ratios.py
 
-Exit status 1 if any unmutated check fails or any mutation passes. finiteD_ratios.py's unmutated run is not part of it:
+Exit status 1 if any unmutated check fails or any mutation passes. A mutated run must exit 1; the scripts exit 2 on an
+unknown mutation name, which counts as a misbehaving control. finiteD_ratios.py's unmutated run is not part of it:
 its agreement check fails on the real data (notes/EEG_PROFILE.md 3.3); only its orientation check is used here.
 rational_fit.py's rows come from rational_controls.py, which gets --unmutate=NAME (gauge, drop or A): with it one
 rational mutation is not applied, so this script must exit 1.
@@ -31,10 +32,9 @@ cases += [("tuned_profile.py", ("--plant",), 0), ("tuned_profile.py", ("--plant"
 bad = 0
 for script, a, want in cases:
     code, _ = run(script, *a)
-    ok = (code == 0) == (want == 0)
+    ok = code == want
     bad += not ok
-    print(f"{'ok  ' if ok else 'BAD '} {script} {' '.join(a) or '(unmutated)'}: exit {code}, expected "
-          f"{'0' if want == 0 else 'non-zero'}", flush=True)
+    print(f"{'ok  ' if ok else 'BAD '} {script} {' '.join(a) or '(unmutated)'}: exit {code}, expected {want}", flush=True)
 code, out = run("rational_controls.py", *(a for a in sys.argv[1:] if a.startswith("--unmutate=")))
 rows = [ln for ln in out.splitlines() if ln.startswith(("ok  ", "BAD "))]
 print("\n".join(rows) if rows else f"BAD  rational_controls.py: exit {code}, no rows", flush=True)

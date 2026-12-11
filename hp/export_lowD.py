@@ -506,6 +506,10 @@ def main():
     args = sys.argv[1:]
     raw_root = args[args.index("--raw") + 1] if "--raw" in args else RAW_ROOT
     mutate = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
+    known = ("pick", "lift", "tilt", "tau_gamma", "signchanges")
+    if mutate and mutate not in known:
+        print(f"unknown --mutate={mutate}; one of {', '.join(known)}", file=sys.stderr)
+        sys.exit(2)
     if "--verify_picks" in args or mutate == "pick":
         bad, n = verify_picks(raw_root, mutate)
         print(f"verify: {n - bad} of {n} clean rows have both series tails at most {TAIL_MAX:g}")
