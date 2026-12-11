@@ -95,7 +95,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 | wave maps, d = 3 (Bizoń–Chmaj–Tabor 2000) | threshold profile f₁ and its unstable mode known to 6–7 digits, mode count not proved | λ₁ = 6.33362532561945580975120280364780688460159137952 and f₁′(0) = 21.75741418187837883369727765489414698471872536097 (60 vs 80 digits, 3e-51) | certify f₁ and "one unstable mode" in a box: 3–5 days |
 | Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: done, see "Larson–Penston to Yahil" below |
 | implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; radial mode counts of r⁽³⁾ and r⁽⁵⁾: done; a certified 10⁻²⁰ enclosure: days |
-| self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles toward D = 10: profile 2 to 9.993, where its branch ends at D = 10, and profile 3 to 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
+| self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ to a₁₃ by Cauchy sums, a₃ to a₆ apparently dyadic rationals; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500: done; the series' radius: not established, see below; profiles toward D = 10: profile 2 to 9.993, where its branch ends at D = 10, and profile 3 to 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79); the vanishing parameters ε_n of BGP's equation, n = 1–39 at γ = −1/18, to 69 digits (two runs) | done, see "Embedded solitons: the vanishing parameters ε_n" below; the link between μ and BGP's splitting constant Θ is not checked |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
 | cubic wave equation blowup (Glogić–Schörkhuber 2021) | unstable modes proved at d = 7 only; λ*(d) → 2 seen numerically | winding counts at d = 5–12, 20, 50: one genuine instability at each; λ*(d) − 2 = 3.6771153076/d + … (section "Cubic NLW") | certified counts: 2–3 days per d |
@@ -165,8 +165,11 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
 ### Brownian α_max(D) to D = 500, and its 1/D series
 
 Scripts in `solver/harmony/brownian/`: `sweep_D.py` (real D), `sweep_circle.py` (complex D), `radius.py`,
-`check_alpha3.py`, `cmp_sweeps.py`. All values are numerical evidence. Raw output is in the raw-data folder
-`AC22-sprite1/`; its `final/` holds every analysis log and the controls with their exit codes.
+`check_alpha3.py`, `cmp_sweeps.py`; for the Cauchy coefficients `sweep_cnode.py`, `series_center.py`,
+`make_outputs.py` and `dyadic_check.py`; for the singularity `sing.py`, `analyze_center.py` and `darboux_fit.py`; for
+negative D `sweep_path.py`, `pole_detour.py` and `check_path.py`. All values are numerical evidence. Raw output is in
+the raw-data folders `AC22-sprite1/` and `AC22b-sprite1/`; their `final/` folders hold every analysis log and the
+controls with their exit codes.
 
 **α_max(D).** 44 values for D = 4–500 at 130 bits (11–20 s each; D = 500 takes 17 s), 32 at 210 bits (D = 5–300) and
 20 at 300 bits (D = 5–28). At 130 bits α_max(100) = 2.00506846255318559736748799497, α_max(200) =
@@ -219,6 +222,53 @@ times larger) fails as it must. So the estimator is checked for a conjugate pair
 and the radius is not established. Its readings at K = 26 are 0.100–0.101, and if the singularity is a single branch
 point they read about 13% high. Locating the branch point directly (a root of d²α/dz² in complex D near θ = π) or
 real-axis data at higher precision would settle it.
+
+**Coefficients by Cauchy sums.** `sweep_cnode.py` solves α_max at 33 complex D on each of three circles in u = 1/D (64
+points with their conjugates) that stay in Re D > 0: centre c = 0.05, 0.07 and 0.10, radius 0.04, 0.06 and 0.08, at 160
+bits. `series_center.py` gives the Taylor coefficients about each centre, and the three agree in value to 7×10⁻²⁴.
+Re-expanded to u = 0 they give a₁ to a₁₃ (`solver/harmony/brownian/data/alpha_max_series.csv`); a₁₄ and beyond are not
+resolved. The stated error adds the propagated noise, an aliasing estimate and the re-expansion's truncation; it is an
+estimate, not an enclosure.
+
+| k | aₖ | stated error |
+|---|---|---|
+| 1 | 0.49999999999999999999673 | 2.8×10⁻²¹ |
+| 2 | 0.687500000000000001961 | 1.7×10⁻¹⁸ |
+| 3 | −0.25000000000000077 | 6.4×10⁻¹⁶ |
+| 4 | −3.7978515624997764 | 1.8×10⁻¹³ |
+| 5 | 4.534912109324117 | 4.1×10⁻¹¹ |
+| 6 | 80.53988648408 | 7.5×10⁻⁹ |
+| 7 | −199.3795905627 | 1.2×10⁻⁶ |
+| 8 | −3500.991199979 | 1.5×10⁻⁴ |
+
+They lie inside the ranges of the fits above. a₁ and a₂ agree with SC02's 1/2 and 11/16.
+
+**Dyadic coefficients (an observation).** For k = 1 to 6, aₖ·2^(2k+3) lies within 1.3 stated errors of an integer:
+a₃ = −1/4, a₄ = −3889/1024, a₅ = 18575/4096 and a₆ = 2639131/32768 (`dyadic_check.py`; its `--mutate=a4` fails).
+For a number drawn at random, the chance of landing that close is 8×10⁻¹³, 9×10⁻¹⁰, 8×10⁻⁷ and 6×10⁻⁴ for k = 3 to 6.
+The offsets alternate in sign and grow smoothly with k (−1.16, +1.19, −1.21, +1.23, −1.25, +1.26 stated errors), as a
+single systematic error of the re-expansion would make them. The second route's values (one circle, larger errors)
+show the same alternation at 3.4–4.8 of its errors. The rule 2^(2k+3) was found by looking at the data, so these
+fractions are a conjecture; a₇ is not resolved well enough to test it. A rational series is what a perturbation
+expansion with only algebraic steps would give, but no such derivation has been done here.
+
+**Radius, from the Cauchy coefficients.** The estimator (`sing.py`, differential approximants with a cluster rule)
+recovers planted single poles, square roots, 3/2 powers and logarithms at the data's noise in 19 of 19 cases on full
+circles and 53 of 56 on the circles about c > 0. The three failures are a 3/2-power pair near the negative axis. At the
+settings it passes, it finds no cluster in the real coefficients at any order K, at all three centres. The strongest
+feature at looser settings is a cluster of zeros on the negative real u axis that moves toward u = 0 as K grows: from
+−0.100 to −0.131 at K = 28 (the reading above) to −0.025 to −0.034 at K = 60, at every centre, while a planted square
+root at −0.10 stays at −0.1000. The two-step ratios aₖ/aₖ₋₂ for k = 6 to 14 (−21, −44, −64, −86, −114) grow about
+linearly in k. Both fit a series with a zero radius, one that diverges factorially. They do not prove it, and a planted
+set of poles accumulating at u = 0 shows the same creep but not the same exponents. So the pole at u = −0.100 read above
+is not supported, and the radius is not established. A complex pair near |u| = 0.095, arg ±2.0–2.1 rad, appears at the
+looser settings only.
+
+**Negative D is out of reach of this shooting.** Its centre series divides by 2j + D, so D = −2j is a resonance
+(the step at D = −10 is j = 5). The second mode x^|D| amplifies round-off by (x_m/x₁)^|D|. The outward solution has a
+real pole (x = 4.80 for the explicit profile at D = −21) and strings of poles in the complex x plane. `check_path.py`
+reproduces the explicit profile at D = −21 to 5×10⁻⁴⁸ at 256 bits on a path around its pole, and its `--mutate=geom`
+fails; generic solutions are not meromorphic there, so the detour does not carry over.
 
 ### Keller–Segel profiles from D = 3 toward D = 10
 
