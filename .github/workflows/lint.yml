@@ -96,7 +96,8 @@ jobs:
           python-version: "3.12"
 
       # hp/data/raw_sources.csv, the raw-data folders the low-D exporters read, needs the raw clone for its check; its
-      # selftest runs on a planted tree, and each mutation must make it fail.
+      # selftest runs on a planted tree, and each mutation must make it fail. The tilt control must exit 1 and print the line
+      # that only it prints (export_lowD.py exits 2 on an unknown name).
       - name: Raw-data registry selftest
         run: |
           cd hp
@@ -105,7 +106,11 @@ jobs:
             if python raw_sources.py selftest --mutate=$m; then echo "control $m did not fail"; exit 1; fi
           done
           python export_lowD.py --verify_tilted
-          if python export_lowD.py --mutate=tilt; then echo "control tilt did not fail"; exit 1; fi
+          set +e; python export_lowD.py --mutate=tilt > "$RUNNER_TEMP/lowD_tilt.out" 2>&1; rc=$?; set -e
+          cat "$RUNNER_TEMP/lowD_tilt.out"
+          if [ $rc -ne 1 ] || ! grep -q "^verify: 1 of 2 planted tilted cases" "$RUNNER_TEMP/lowD_tilt.out"; then
+            echo "control tilt did not fail"; exit 1
+          fi
 
       # Every err_kind of delta_all.csv has a class that rests on a cited file:line of its exporter (#1178), so an edit
       # that moves a cited line fails here, not at the next update_delta.py. It needs only the standard library.
@@ -116,10 +121,15 @@ jobs:
           python err_classes.py check
           python err_classes.py controls
           python err_classes.py selftest
-          # gamma's table (#1178 section 6b): rebuilt from its sources, each control must fail, and its terms pass C1 to C12
+          # gamma's table (#1178 section 6b): rebuilt from its sources, each control must fail and say which mutation it ran
+          # under (an unknown name also exits 1), and its terms pass C1 to C12
           python export_gamma.py --verify
           for m in terms missing gamma drop; do
-            if python export_gamma.py --verify --mutate=$m; then echo "control $m did not fail"; exit 1; fi
+            set +e; python export_gamma.py --verify --mutate=$m > "$RUNNER_TEMP/gamma_$m.out" 2>&1; rc=$?; set -e
+            cat "$RUNNER_TEMP/gamma_$m.out"
+            if [ $rc -ne 1 ] || ! grep -qE "^verify: .* [1-9][0-9]* differences \(mutate=$m\)" "$RUNNER_TEMP/gamma_$m.out"; then
+              echo "control $m did not fail"; exit 1
+            fi
           done
           python err_classes.py check --table=data/gamma_all.csv
 

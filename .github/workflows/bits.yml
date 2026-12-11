@@ -75,12 +75,15 @@ jobs:
 
       # The float64 audit (#1175): float64_audit.py's wrappers and references, and the table builder's verdicts, on planted inputs. Each
       # mutation breaks one wrapper or one rule of the builder (or hides one stage's calls) and must fail its selftest. About 20 s in all.
+      # float64_audit.py exits 2 on an unknown mutation name, so its loop needs exit 1 and the line of the mutation it ran. The other two
+      # scripts run an unknown name as the clean selftest, which exits 0.
       - name: float64 audit selftests and their mutations
         run: |
           cd solver/proof
           python float64_audit.py --selftest
           for m in ufunc math poly fft linalg scipy_linalg fit blas reduce tol rewrite stage anchor; do
-            if python float64_audit.py --selftest --mutate=$m > "$RUNNER_TEMP/fa_$m.txt" 2>&1; then echo "float64_audit --mutate=$m did not fail"; exit 1; fi
+            set +e; python float64_audit.py --selftest --mutate=$m > "$RUNNER_TEMP/fa_$m.txt" 2>&1; rc=$?; set -e
+            if [ $rc -ne 1 ] || ! grep -q "^SELFTEST FAIL (control: --mutate=$m " "$RUNNER_TEMP/fa_$m.txt"; then echo "float64_audit --mutate=$m did not fail"; exit 1; fi
           done
           python float64_audit_table.py --selftest
           python float64_audit_stages.py --selftest
@@ -96,7 +99,8 @@ jobs:
 
       # hp/stall_margin.py's planted selftest, its two controls and the rule of its bar (#1167). The selftest needs the driver's Python and
       # la.py's double-double solve, not the compiled kernel (stubbed here); the planted problem is exactly rounded, so every runner
-      # prints the same errors. The last command is the rule's own control: a rounding ten times larger must break the bar.
+      # prints the same errors. The last command is the rule's own control: a rounding ten times larger must break the bar. It must exit 1
+      # and print BELOW THE RULE, since a misspelled option makes argparse exit 2.
       - name: stall_margin selftest, controls and the bar's rule
         run: |
           cat > "$RUNNER_TEMP/stall_run.py" <<'PY'
@@ -110,7 +114,9 @@ jobs:
           PY
           python "$RUNNER_TEMP/stall_run.py" --selftest --controls
           python "$RUNNER_TEMP/stall_run.py" --noise 60
-          if python "$RUNNER_TEMP/stall_run.py" --noise 60 --eta 1e-19; then echo "the rule did not fire at eta 1e-19"; exit 1; fi
+          set +e; python "$RUNNER_TEMP/stall_run.py" --noise 60 --eta 1e-19 > "$RUNNER_TEMP/stall_eta.txt" 2>&1; rc=$?; set -e
+          tail -n 1 "$RUNNER_TEMP/stall_eta.txt"
+          if [ $rc -ne 1 ] || ! grep -q "BELOW THE RULE" "$RUNNER_TEMP/stall_eta.txt"; then echo "the rule did not fire at eta 1e-19"; exit 1; fi
         env:
           LA_REQUIRE_DD: "1"
 
