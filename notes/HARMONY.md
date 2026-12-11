@@ -94,7 +94,7 @@ sevenfold, so the real σ do not carry random error at that level. #213's J diff
 |---|---|---|---|
 | wave maps, d = 3 (Bizoń–Chmaj–Tabor 2000) | threshold profile f₁ and its unstable mode known to 6–7 digits, mode count not proved | λ₁ = 6.33362532561945580975120280364780688460159137952 and f₁′(0) = 21.75741418187837883369727765489414698471872536097 (60 vs 80 digits, 3e-51) | certify f₁ and "one unstable mode" in a box: 3–5 days |
 | Newtonian collapse (Larson–Penston, Hunter) | sonic points and the Newtonian critical exponent known to 4–5 digits; Hunter A not constructed rigorously | LP y* = 2.341117280580046198337387733076470394181338481704335123 (55 digits); Hunter A mode σ = 9.463694623877225257764499895497857251 and γ = 1/σ = 0.1056669767721546924500599639405601958 (35 digits) | certify Hunter A and its mode: 1–2 weeks; Yahil family in γ: done, see "Larson–Penston to Yahil" below |
-| implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; a certified 10⁻²⁰ enclosure: days |
+| implosion (BCG 2025) | selected r⁽ⁿ⁾(γ) known only as brackets | r⁽³⁾(7/5) = 1.0794043933145569197958924 (25 digits; their figure's 1.079404), r⁽⁵⁾(7/5) = 1.1169976688685912479609 (22) | r⁽ⁿ⁾(γ) table and the odd-n map: done, see "Implosion" below; radial mode counts of r⁽³⁾ and r⁽⁵⁾: done; a certified 10⁻²⁰ enclosure: days |
 | self-gravitating Brownian particles (Chavanis–Sire 2004) | microcanonical α_max(D) known to 7 digits at D = 3 and to second order in 1/D | α_max(3) = 2.20973303559222629520713658705 (130 to 210 bits, 3e-36); the 1/D coefficients 1/2 and 11/16 confirmed, a₃ ≈ −0.2500, a₄ ≈ −3.80; Keller–Segel profiles at D = 3, z = 1814.357885871210126270700 and 167280.6751533805806219463 | α_max to D ≈ 500 and the series' radius: hours; profiles toward D = 10: continued to 9.75 and 6.0, see "Keller–Segel profiles" below; their mode counts: done, see below |
 | embedded solitons (BGP 2025; Grimshaw) | inner Stokes constants known to about 4 digits | Λ = −19.968947358760960518270975287461846342544 (fifth-order KdV inner equation; Grimshaw's −19.97) and μ = 4.4985272071994845385699268397469577940511 (N = 500 vs 1000, 1e-79) | the vanishing parameters ε_n to 30 digits: a day of code |
 | DSS in explosions (Oren–Sari, Yalinewich–Sari) | analyses linear in the amplitude; stability not done | none run | a nonlinear forced DSS solver: 2–4 days; complete spectra by winding counts: a day |
@@ -412,6 +412,43 @@ above), but there the left branch does not reach P_∞.
   implosion_table.py report --out $R/AC20-sprite4/table.jsonl --out $R/AC20-sprite4/table_extra.jsonl --out
   $R/AC20-sprite4/table_strong.jsonl --out $R/AC20-mac/strong_2_5.jsonl --out $R/AC20-sprite4/map.jsonl --csv
   data/implosion_rn.csv` rebuilds both tables and the CSV and prints `table entries 40, OK 40`.
+
+### Radial unstable modes of r⁽³⁾ and r⁽⁵⁾ at γ = 7/5
+
+Perturb the profile by e^{λs} f(ξ), s = −log(−t), in the similarity variable ξ = x/(−t)^q with q = 1/r (so λ = 1 is
+the time translation). An eigenvalue is a λ for which the solution regular at the centre is smooth through the sonic
+point ξ_s = 1. In the Riemann variables U ± Σ the linear system has one sonic point, where q ξ + U − αΣ vanishes; there
+the other solution behaves like (ξ_s − ξ)^κ(λ), κ(λ) = κ(0) − λ/b′, and κ(0) equals the saddle ratio k(r) of
+`shoot_mp.py` to 4.5×10⁻⁴⁰. `euler_radial_E.py` builds E(λ), the Wronskian of the centre-regular solution and the
+smooth sonic solution normalized by 1/Γ(−κ(λ)), which makes E entire. `euler_radial_derive.py` checks the equations in
+sympy against the Euler equations, with three mutations that fail; `euler_radial_checks.py` checks the profile, the
+exact modes and the counts. Raw output is in the raw-data folder `AC75-sprite3/`. Radial sector (ℓ = 0) only;
+numerical evidence.
+
+- **Exact modes.** The time translation λ = 1 and the rescaling λ = 0 are zeros of E to 2.5×10⁻²⁴ of its size, the
+  floor set by the 25-digit r⁽³⁾ (the zeros move by −3.8 and −3.5 per unit of r). Three mutations of the operator (a
+  coupling scaled by 1.05, q − 1 shifted by 0.01, a sign flipped) move both zeros, and the planted counts about them
+  drop from 1 to 0.
+- **Counts.** The winding of E on the boxes 0.02 < Re λ < 6, |Im λ| < 6 and 0.1 < Re λ < 10, |Im λ| < 10, at two
+  resolutions (K = 60 and 80 orders, match points 0.5 and 0.6, 240 and 300 bits), each at two sample spacings:
+
+  | profile | count | zeros with Re λ > 0 | other real zeros |
+  |---|---|---|---|
+  | r⁽³⁾ | 2 | 1, 0.7271690447665714680 | 0, −0.2768154630788 |
+  | r⁽⁵⁾ | 4 | 1, 0.8694101370163740, 0.6720240342738997, 0.4560279661217915 | 0, −0.19946, −0.38832, −0.58115 |
+
+  So r⁽³⁾ has one radial unstable mode besides the time translation and r⁽⁵⁾ has three. All zeros found are real, and
+  a box to |Im λ| = 14 also counts 2 for r⁽³⁾. Zeros beyond these boxes are not excluded.
+- **Cross-checks.** A Chebyshev collocation eigenvalue solve that shares only the profile (`euler_radial_colloc.py`)
+  gives 1 and 0.72717 for r⁽³⁾ to 7 digits. Solving for r so that the centre-regular profile reaches the smooth sonic
+  point gives r⁽³⁾ = 1.07940439331455691979589243735 at both resolutions, inside the 25-digit bracket of
+  `data/implosion_rn.csv`. The NLW winding code (`solver/harmony/nlw/nlw_checks.py check`) reproduces the proved count
+  of cubic NLW at d = 7 first.
+- **Not done.** The non-radial sectors (ℓ ≥ 1, and the vorticity modes), which add to the count; a far-field condition
+  beyond the leading exponent, which both solutions share.
+
+`euler_radial_tables.py counts` and `roots` write `data/implosion_radial_counts.csv` and
+`data/implosion_radial_roots_n3.csv`, `_n5.csv`.
 
 ## Cubic NLW: unstable modes of the self-similar blowup at d = 5–12 and as d → ∞
 
