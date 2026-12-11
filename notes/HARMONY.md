@@ -638,6 +638,37 @@ found (`sonic_scan.py solutions`). Numerical evidence, no enclosure.
   lose. A float64 integration outward from the centre (scipy, sharing only the equations) meets the sonic series of
   each solution to 2×10⁻¹³. The y_s at γ = 1 are bisection brackets of about 10⁻²⁸, numerical, not enclosures.
 
+### Relativistic Hunter A and B, p = kρ
+
+Self-similar collapse of a perfect fluid with p = kρ in general relativity. `solver/matter/fluid_css.py` writes the
+spherically symmetric self-similar equations and checks them in sympy against G_μν = 8πT_μν and ∇_μT^μν = 0. Five
+mutations of the equations each fail. `fluid_css_solve.py` finds a solution that is regular at the centre and analytic
+through the sonic point, from series at both ends (128-bit arb), and `fluid_css_modes.py` finds its linear modes by
+Chebyshev collocation. Raw output is in the raw-data folder `AC78-sprite2/`; numerical evidence.
+
+- **Evans–Coleman first.** At k = 1/3 the code gives the Evans–Coleman critical solution (Evans and Coleman, PRL 72,
+  1782, 1994) and one growing mode, κ = 2.81055254883 (collocation N = 60 and 100 agree to 5×10⁻¹⁴). Koike, Hara and
+  Adachi's 2.81055255 (PRL 74, 5170, 1995) agrees in all nine digits printed, and 1/κ = 0.355801922 against their β =
+  0.35580192. The time translation κ = 1 comes out to 10⁻⁹.
+- **Hunter A and B** exist at every k tried, 10⁻⁴ to 0.1 (18 values for A, 14 for B), in
+  `solver/matter/data/fluid_css_hunterA.csv` and `fluid_css_hunterB.csv` (`fluid_css_tables.py`), to 22 digits. A sits
+  on a saddle of the sonic point and B on a node. Hunter A is the Evans–Coleman solution continued down in k: from
+  k = 1/3 in six steps it lands at k = 0.1 and 0.05 on the independently found Hunter A, with z_s equal to 30 digits.
+- **The Newtonian limit.** Fits in k (mpmath, with a planted control) recover the Newtonian numbers as k → 0. Hunter A's
+  z_s/√k tends to 0.7390727573488718281162 ± 2.0×10⁻¹⁹, against the Newtonian y_s 0.73907275734887182806 (5×10⁻²⁰
+  apart), and its central density R₀ to twice the Newtonian one, to 5×10⁻¹⁵. The ± is the spread over fit choices. The
+  approach is linear in k, with slope −0.388 for z_s/√k. R₀ converges much more slowly: it is 27% below its limit at
+  k = 0.01. Hunter B's z_s/√k tends to its Newtonian value to 6×10⁻¹⁸.
+- **Modes.** Hunter A has one growing mode besides the time translation at every k: κ = 8.74868715 at k = 0.01, so 1/κ =
+  0.114303, against Maison's 0.1143 (PLB 366, 82, 1996). Hunter B has two, 47.1369 and 5.0197 at k = 0.01. As k → 0, A's
+  κ tends to the Newtonian σ = 9.4636946 (to 4×10⁻⁹) and B's two to 5.48799 and 57.3887 from `larson_penston/pert.py`
+  (to 1×10⁻⁵ and 2×10⁻⁵). Along the Evans–Coleman branch κ falls from 5.334 at k = 0.1 to 1.4633 at k = 0.75. The branch
+  was lost at k = 0.8, so Maison's 0.8157 at k = 0.888 was not reached.
+- **Limits.** These are spectra at two resolutions, not winding counts. Every spectrum holds one more eigenvalue with
+  Re κ > 0 that moves with N and fails the momentum constraint (residual 4×10⁻² to 9×10⁻² against below 4×10⁻⁸ for
+  the counted modes), so it is not counted. The solutions were looked for only in windows of z_s/√k, and the series in
+  k is assumed to have no k ln k term below about 0.02.
+
 ## Embedded solitons: the vanishing parameters ε_n
 
 **What ε_n is.** BGP (Baldomá–Guardia–Pelinovsky, arXiv:2412.01563) study ε² u'''' + (1 − ε²) u'' − u + u² + 2γ u³ = 0
