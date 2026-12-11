@@ -187,7 +187,7 @@ What the project can borrow.
    of purely imaginary eigenvalues ±2πi/Δ_∞ = ±3.822i. The leading-order large-D equations of [41] admit any period,
    which is more degenerate than a Hopf point; their next-order constraint on Δ is the natural place to look for
    3.822 as the selected frequency. If the CSS background at D = ∞ exists and its spectrum has no such pair, the Hopf
-   reading is wrong.
+   reading is wrong (flat space has none: end of "The Hopf reading").
 3. The numerical method of [1, 2]: continue the CSS profile in the parameter with a continuation package, locate the
    imaginary-axis crossing from the eigenvalue problem, then obtain the cycle by time-stepping in similarity variables
    with time-dependent origin shifts (x₀, t₀) and read the period off the orbit; [2] adds Floquet-type stability of the
@@ -202,7 +202,7 @@ What the project can borrow.
 2. The Brans–Dicke / 2d sigma-model transition within gravity [19, 36, 37]: the same Hopf conjecture for the same
    kind of object, never verified; the project's large-D limit would be its first confirmed instance if the tests in
    C.1 and C.2 pass (C.1 was run on 2026-11-04, below: the amplitude law passes, the shape law and the amplitude
-   mode do not).
+   mode do not; C.2 cannot pass on flat space, end of the next section).
 3. Bubble neck vibrations [9, 10]: a neutral log-periodic oscillation about a CSS collapse, the picture of the
    D = ∞ end point itself, with the amplitude left free because the problem is linear.
 
@@ -215,7 +215,8 @@ conjecture Δ → 0⁺ as D → ∞ from data at D ≤ 14 and the structure of t
 with a vanishing-amplitude cycle but not with a finite period. The Efimov-type literature [13, 14, 20, 22] is not a
 counter-example, since it concerns the other route, and it supplies the test that rules that route out here (Δ would
 have to grow). What would settle it is C.2: a CSS solution of the D = ∞ equations with a purely imaginary eigenvalue
-pair at ±3.822i, or the next-order constraint of [41] selecting that frequency.
+pair at ±3.822i, which cannot be flat space (end of this section), or the next-order constraint of [41] selecting that
+frequency.
 
 **The tests of C.1 on the project's states** (2026-11-04, `hp/hopf_amp_mode.py`; the records are `anm-mac/hopf/` of
 the raw-data repository). The states are those of `hp/plot_echo.py` (`hp/data/echo_shapes.csv`); the fits use the
@@ -255,7 +256,32 @@ three at D ≥ 40, which is a factor 1.6 in D, so an exponent from them carries 
 
 Where this leaves the reading: the amplitude is the normal form's, the shape and the spectrum are not. A cycle whose
 amplitude² falls like 1/D with its period tending to 1.6439 remains the description of the data; calling it a Hopf
-bifurcation at D = ∞ needs C.2, or a normal form whose coefficients carry the D-dependence that test 2 demands.
+bifurcation at D = ∞ needs C.2 on a background that is not flat, the next-order constraint of [41], or a normal form
+whose coefficients carry the D-dependence that test 2 demands.
+
+**C.2 on flat space, and a finite limit for the shape** (2026-12-11, `solver/harmony/dss_explosions/shape_limit.py`;
+notes/HARMONY.md, Corrections).
+
+1. **C.2 cannot pass on the flat D = ∞ background.** The linear problem about flat space at leading order is the free
+   wave of Proposition 2 (LARGE_D.md). Its solution regular at the centre has the light-cone coefficient C(n, s), which
+   is finite and nonzero at every real ω ≠ 0 and odd harmonic: LARGE_D.md gives |C| = 0.0121 at n = 18 and 0.0405 at
+   n = 1000 for the fundamental at ω∞. So no mode e^{iωτ} of flat space is analytic at the light cone, and the pair
+   ±3.822i is not in its spectrum. A pass needs a CSS background that is not flat, with a regular centre and an
+   analytic light cone; Clark and Pimentel's large-D CSS solution has neither (LARGE_D.md). If the D = ∞ background is
+   flat, the criterion of "What the project can borrow", item 2 (no such pair: the Hopf reading is wrong), is met. The
+   other route is the next-order constraint of [41] selecting 3.822.
+2. **The failed shape law also fits a finite limit.** On the three states with D ≥ 40, the line
+   1 − P1 = 0.00227 + 0.254/D reproduces 0.0079, 0.0064, 0.0058, and so does the power law c D^−p with p = 0.659. The
+   largest relative misfit is 0.4% for the line and 0.8% for the power law. Each is two parameters on three points,
+   one degree of freedom, and the misfit is each fit's distance from its own points: it is not an error bar on
+   0.00227 or on p. Three points cannot decide between a zero limit with a slow exponent and a finite limit.
+3. **The planted check.** Data that are exactly c/D, which decays to 0, return f_inf = 0: from the repository root,
+   `python3 solver/harmony/dss_explosions/shape_limit.py --plant` prints `f_inf = -0.00000` and exits 0, the test
+   being |f_inf| < 1e-6. Its control, `--plant --mutate=offset`, adds 0.002 to the planted law (a finite limit) and
+   exits 1. On the data the same command without options exits 0 when f_inf > 0.0015, which is a statement about the
+   fit and not a verdict. LARGE_D.md's D = ∞ value |F₃/F₁| = 0.055 gives (F₃/F₁)² = 0.0030, which the script prints
+   beside the fit: the same size as the fitted 0.00227. The fits use `solver/proof/la.py`, so they need multidouble
+   (requirements-dd.txt).
 
 ## References
 
