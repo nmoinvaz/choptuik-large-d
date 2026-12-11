@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 221 result · 56 negative · 81 correction · 7 retraction · 28 superseded
+56 discovery · 222 result · 56 negative · 81 correction · 7 retraction · 28 superseded
 
 ## Discovery
 
@@ -69,6 +69,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f533"></a>F533 | 2026-12-11 | On a grid, the three claims of the Buckmaster-Cao-Labora-Gomez-Serrano review for imploding profiles hold in 45 of 45 odd-n cells (n 3-11, nine gamma from 11/10 to 5). For even n claims 2 and 3 still hold, but the left branch never reaches P_inf (0 of 45), so parity enters through claim 1 alone. r^(n)(gamma) is tabulated to 24-26 digits at 40 (gamma, n), two precisions agreeing. | numerical evidence | other matter models |  |
 | <a id="f530"></a>F530 | 2026-12-11 | The threshold wave map's unstable eigenvalue lambda_1(d) falls monotonically from 6.3336 at d = 3 through exactly 3 at d = 5 toward 2 at d = 7, where the f_1 branch meets the cone series' pole (d-3)/2 and f_1'(0) grows without bound, so the branch ends there. One unstable mode at every d counted. 60 and 80 digits agree to 55 digits at 24 d up to 6.99. | numerical evidence | other matter models |  |
 | <a id="f529"></a>F529 | 2026-12-11 | The tilted chart's near-singular direction below D 3.031 follows D, not the chart: the smallest singular value at M 384 falls monotonically through the change of chart, 5.1e-7 (D 3.04315), 1.3e-8 (3.0320, fixed tilt), 2.2e-9 (3.0280, designed), 8.3e-13 (3.0220, designed). The 3.0320 state is not at its floor (\|F\| 2.7e-7). | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f528"></a>F528 | 2026-12-11 | arXiv:2611.07007 prints (q, delta) = (0.0551, 0.0985) from D <= 200. Its procedure on the full solves at D 250-50000 gives q = 0.0550695, which rounds to its q, and delta = 0.098679, which rounds to 0.0987: 1.8e-4 above the printed delta, 3.6 times its rounding half-width. | numerical evidence | formula |  |
