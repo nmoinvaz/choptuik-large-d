@@ -644,7 +644,8 @@ Self-similar collapse of a perfect fluid with p = kρ in general relativity. `so
 spherically symmetric self-similar equations and checks them in sympy against G_μν = 8πT_μν and ∇_μT^μν = 0. Five
 mutations of the equations each fail. `fluid_css_solve.py` finds a solution that is regular at the centre and analytic
 through the sonic point, from series at both ends (128-bit arb), and `fluid_css_modes.py` finds its linear modes by
-Chebyshev collocation. Raw output is in the raw-data folder `AC78-sprite2/`; numerical evidence.
+Chebyshev collocation. `fluid_css_det.py` counts the modes a second way, by a determinant. Raw output is in the
+raw-data folders `AC78-sprite2/` and `AC78b-sprite2/`; numerical evidence.
 
 - **Evans–Coleman first.** At k = 1/3 the code gives the Evans–Coleman critical solution (Evans and Coleman, PRL 72,
   1782, 1994) and one growing mode, κ = 2.81055254883 (collocation N = 60 and 100 agree to 5×10⁻¹⁴). Koike, Hara and
@@ -662,12 +663,29 @@ Chebyshev collocation. Raw output is in the raw-data folder `AC78-sprite2/`; num
 - **Modes.** Hunter A has one growing mode besides the time translation at every k: κ = 8.74868715 at k = 0.01, so 1/κ =
   0.114303, against Maison's 0.1143 (PLB 366, 82, 1996). Hunter B has two, 47.1369 and 5.0197 at k = 0.01. As k → 0, A's
   κ tends to the Newtonian σ = 9.4636946 (to 4×10⁻⁹) and B's two to 5.48799 and 57.3887 from `larson_penston/pert.py`
-  (to 1×10⁻⁵ and 2×10⁻⁵). Along the Evans–Coleman branch κ falls from 5.334 at k = 0.1 to 1.4633 at k = 0.75. The branch
-  was lost at k = 0.8, so Maison's 0.8157 at k = 0.888 was not reached.
-- **Limits.** These are spectra at two resolutions, not winding counts. Every spectrum holds one more eigenvalue with
-  Re κ > 0 that moves with N and fails the momentum constraint (residual 4×10⁻² to 9×10⁻² against below 4×10⁻⁸ for
-  the counted modes), so it is not counted. The solutions were looked for only in windows of z_s/√k, and the series in
-  k is assumed to have no k ln k term below about 0.02.
+  (to 1×10⁻⁵ and 2×10⁻⁵). Along the Evans–Coleman branch κ falls from 5.334 at k = 0.1 to 1.4633 at k = 0.75 and
+  1.2259859493 at k = 0.888, so 1/κ = 0.815670 against Maison's 0.8157 (`solver/matter/data/fluid_css_ec_branch.csv`).
+- **Counts by a determinant.** At the sonic point the solutions analytic there form a three-dimensional family, so the
+  mode condition is a bordered 5×5 determinant W(κ), built by shooting: a Frobenius series at the centre and a Taylor
+  series from the sonic point. `fluid_css_count.py` counts its zeros by the argument principle on rectangles covering
+  −0.3 < Re κ < 64, |Im κ| < 24, at two resolutions (`solver/matter/data/fluid_css_mode_counts.csv`). Hunter A has the
+  time translation and one growing mode at k = 0.01, 0.05 and 0.1, Hunter B two growing modes, and Evans–Coleman at
+  k = 1/3 one. No complex pair has Re κ > 0.02. The zeros agree between the two resolutions to 2×10⁻¹⁰ and with the
+  collocation to 6×10⁻⁸ (relative). Hunter B at k = 0.1 also has a decaying real mode, κ = −0.1133138555.
+- **The extra collocation eigenvalue is spurious.** None of 23 such eigenvalues (N = 80 to 200) lies within 0.1 of a
+  zero of W (`fluid_css_spurious.py`, `solver/matter/data/fluid_css_spurious.csv`). A 24th, 4.969 for B at k = 0.01 and
+  N = 80, is the mode 5.0197 on a coarse grid.
+- **The Evans–Coleman branch past k = 0.8.** `fluid_css_ec_cont.py` follows it by pseudo-arclength in k, z_s/√k and
+  ln R₀. It was lost at 0.8 because the scan aimed at z_s/√k = 1.028. The branch is at 1.02459 there, after a maximum
+  of 1.024631 near k = 0.7925, and the starting values whose trajectory reaches the centre span only 5×10⁻⁴ at
+  k = 0.75. At k* = 0.889624 the two real slopes at the sonic point cross, and the first pole of W from a sonic
+  resonance reaches κ = 0. k* is a fit to the last points, not a bracket. The branch goes on through k* on the other
+  slope and was solved to k = 0.9, with one growing mode at every k.
+- **Limits.** The counts are numerical evidence: float64 determinants, sampled by the rules of notes/MODE_COUNT.md and
+  checked by two resolutions. The determinant and the collocation share the mode equations, so an error in their
+  derivation would be in both. Hunter B was not found at k = 0.12 and 0.15, by a scan in a region where the sonic
+  point is a focus; that does not show it ends. The solutions were looked for only in windows of z_s/√k, and the
+  series in k is assumed to have no k ln k term below about 0.02.
 
 ## Embedded solitons: the vanishing parameters ε_n
 
