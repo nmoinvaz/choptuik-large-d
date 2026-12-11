@@ -2,12 +2,13 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-56 discovery · 229 result · 56 negative · 81 correction · 7 retraction · 31 superseded
+57 discovery · 229 result · 56 negative · 81 correction · 7 retraction · 31 superseded
 
 ## Discovery
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f544"></a>F544 | 2026-12-11 | At D 3.0220 the smallest singular value of the Jacobian falls smoothly with M, 2.24e-7 at M 192 to 1.38e-7 at M 384, then drops 48x to 2.88e-9 at M 512. The M 512 weak vectors are odd centre-block modes in mid-spectrum, not at the band edge as below. The M 512 state is a resample with \|F\|_2 4.4e-4, so operator against state is open. | numerical evidence | lowD | [#1217](https://github.com/nmoinvaz/choptuik-large-d/issues/1217) |
 | <a id="f458"></a>F458 | 2026-12-05 | The full form S system has no fold at the order-130 wall W = 259.9033: direct solves at D 259.903 (3e-4 below W) and 259.0 match the ladder's prediction to 2.0e-22 (bars 8e-20), and the weakest Delta-carrying singular value stays at 1.39 and 0.99 times D 255.055's, where a fold would give 0.006-0.016; not covered: the last 3e-4 below W and fold structures outside the 6 weakest modes | numerical evidence | Delta(D) large D | [#1177](https://github.com/nmoinvaz/choptuik-large-d/issues/1177) |
 | <a id="f457"></a>F457 | 2026-12-05 | newton_qd's line search, which accepts a trial only if the next Newton correction is smaller in max norm, stalls along a near-null Delta-free direction of the kfreeze 13 Jacobian (singular value about 1.6e-14): a planted 1e-18 shift is half recovered after 2 steps while 1e-21, 1e-17, 1e-15 and 5e-15 are recovered to 1e-27; converged real polishes take full steps | measured | numerics method | [#1192](https://github.com/nmoinvaz/choptuik-large-d/issues/1192) |
 | <a id="f436"></a>F436 | 2026-12-04 | The DSS family continues through its sonic closing (D about 3.04312): in the tilted chart Newton converges at D 3.0430 and 3.0425 at M 320 and 384, with min(c - x) negative (-6.9e-6, -3.5e-5) and the tilt's margin positive, and Delta matches the series continuation to 4e-12 at M 384 | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
