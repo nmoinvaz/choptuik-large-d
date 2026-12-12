@@ -544,12 +544,14 @@ pub fn horizon_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, pre
         pm[kk] = pp[kk] + mm[kk];
         let wpu = cs_w(&pp, &ww, kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
         let tau = if kk >= 1 { -dp[kk - 1].mul_pwr2(sig) } else { z };
+        // r and rest by separate sums, and q by two: merged as in model::horizon_series, they lose about a digit
+        // at u / sigma = 1.2
         let r = (((tau - wpu) + cs(&vv, &pp, kk)) + cs(&cc, &pp, kk)) - cs(&cc, &pm, kk).mulp(nh);
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh);
         pp[kk] = psolve(ctx, &prep.h, kk, &kappa, &(-r), omega);
         dp[kk] = crate::model::dtau(ctx, &pp[kk], omega, &rate);
-        p2[kk] = cs(&pp, &pp, kk);
+        p2[kk] = cs_sq(&pp, kk);
         if kk == ks {
             last = kk;
             break;
@@ -560,7 +562,7 @@ pub fn horizon_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, pre
         let rest = (((tau - zmu) - cs(&vv, &mm, kk)) - cs(&cc, &mm, kk)) + cs(&cc, &pm, kk).mulp(nh);
         mm[kk + 1] = mul_recip(ctx, rest * izc0, kk + 1).mul_pwr2(sig);
         dm[kk + 1] = crate::model::dtau(ctx, &mm[kk + 1], omega, &rate);
-        m2[kk + 1] = cs(&mm, &mm, kk + 1);
+        m2[kk + 1] = cs_sq(&mm, kk + 1);
     }
     pp.truncate(last + 1);
     mm.truncate(last + 1);
