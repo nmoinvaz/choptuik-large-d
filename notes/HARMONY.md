@@ -195,15 +195,22 @@ and f₁(1) to the 55 printed digits of the shorter run (largest difference in �
   to 16.4 at 6.9921875. That fits [BBM17]'s conjecture that f₀ is the only solution for d ≥ 7 and matter/SIGMA.md §5
   (flat f₁ ends at d = 7 with λ → 2), but only up to d = 6.99. `wavemap_ss.py` stops short of d = 7, which needs the
   next resonance.
-- **An enclosure of f₁′(0) at d = 3, not yet reviewed.** `solver/proof/wavemap_f1_enclose.py` (python-flint balls,
-  512 bits, 400 and 1300 series terms at r = 0 and r = 1) applies a Krawczyk test to the matching conditions at
-  r = 0.5, with bounded series tails. It shows that a solution analytic at both ends with f(1) = π/2 exists with
-  f′(0) in [21.7574141818783788336972776548941469786138, 21.7574141818783788336972776548941469903648] (width
-  1.2×10⁻³⁵). It does not show that this zero is unique or that it is f₁; its docstring lists what is assumed. The same
-  code encloses f₀'s f′(0) = 2. Each of its checks has a mutation that makes it fail. A separate mpmath shooting code,
-  which shares only the equation (60 digits, series at both ends, matched at r = 0.5), puts f′(0) inside the interval,
-  at 10⁻⁶⁰ from the 80-digit value above. The certificate code has had no independent review, so the enclosure is not
-  called certified.
+- **A certified enclosure of f′(0) at d = 3.** `solver/proof/wavemap_f1_enclose.py` (python-flint balls, 512 bits,
+  400 and 1300 series terms at r = 0 and r = 1) applies a Krawczyk test to the matching conditions at r = 0.062, with
+  bounded series tails. It certifies, trusting python-flint 0.9.0 and FLINT 3.6.0, that a solution analytic at both ends
+  with f(1) = π/2 exists with f′(0) in [21.7574141818783788336972776548941469786138,
+  21.7574141818783788336972776548941469903648] (width 1.2×10⁻³⁵), and so is not f₀. It does not show that this zero is
+  unique, even in the box, or that it is f₁; its docstring lists what is assumed. The same code encloses f₀'s
+  f′(0) = 2, in its own layout (match at r = 0.5) and in f₁'s. Each of its checks has a mutation that makes it fail.
+  A separate mpmath shooting code, which shares only the equation (60 digits, series at both ends, matched at
+  r = 0.5), puts f′(0) inside the interval, at 10⁻⁶⁰ from the 80-digit value above.
+  - **Independent review.** An agent that had not seen the code derived the equation, both recursions and every bound
+    term again, and found no defect fatal to the claim. Its own non-rigorous series code (Newton at r = 0.05, 400
+    bits) lands inside the interval, 2×10⁻⁴⁷ from the stored value. Its fixes are in the code:
+    - the FLINT version and an overall pass flag are in the output;
+    - range guards on the radii;
+    - an absolute floor in the fixed-point identity check, which had failed f₀ in f₁'s layout falsely;
+    - a width check that could not fail was dropped.
 
 - **Commands** (from the repository root; the raw folder holds the logs).
   `python3 solver/harmony/magnetism/wavemap_ss.py 80 280 --d=4.5` prints the f₀ control and the d = 4.5 row. A sweep is
