@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 254 result · 58 negative · 82 correction · 7 retraction · 32 superseded
+58 discovery · 255 result · 58 negative · 82 correction · 7 retraction · 32 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f575"></a>F575 | 2026-12-12 | kappa-model Hopf points from D 4 to infinity: the period 2pi/Im lambda of the cycle born at kappa_c(D) is 0.7-1.3% below Choptuik's Delta/2 at every D, peaks at 0.99294 at D 6 and falls to 0.98680 at D = infinity. Close periods, not equal in any limit. | numerical evidence | other matter models | [#1275](https://github.com/nmoinvaz/choptuik-large-d/issues/1275) |
 | <a id="f574"></a>F574 | 2026-12-12 | Wave maps, d = 3: wavemap_f1_enclose.py (python-flint balls, Krawczyk test at r = 0.5) encloses a solution analytic at both ends with f(1) = pi/2 and f'(0) in an interval of width 1.2e-35 at 21.757414181878378833697277654894147. Not shown unique or to be f1. The code has had no independent review; a separate mpmath shooting code puts f'(0) inside. | numerical evidence | other matter models |  |
 | <a id="f573"></a>F573 | 2026-12-11 | Low D toward D = 3, 62 stored states to D 3.01075: beta/sqrt(D-3) = 0.1678 - 0.0247 sqrt(D-3) (rms 4e-4, no change at D*). \|F1\| grows more slowly than any power: local exponent 0.94 at D 3.6, 0.24 at D 3.011, still falling; logarithmic or bounded, not decided. The (D-3)^-1.09 law does not hold there. | numerical evidence | low D | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f572"></a>F572 | 2026-12-11 | Implosion, gamma = 7/5: implosion_r_enclose.py (python-flint balls) certifies, given the model as coded (A4-A6), a connection from the sonic point's slow branch to the saddle at infinity for some r in an interval of width 5.5e-59 at 1.0794043933145569198. It is r(3) only under A1 and A3. Reviewed independently; the fixes make enclose check its own bounds. | certified | other matter models |  |
