@@ -59,3 +59,11 @@ I1231-dh170d/out/s384,export_lowD,tilted,1,#1231,"D 3.04335 at M 384 on the tilt
 I1231-dh170d/out/s512,export_lowD,tilted,1,#1231,"D 3.04335 at M 512 on the tilted chart, with its tails (raw 0b4a85d91)"
 I1231-dh610,export_lowD,lifts,1,#1231,"D 3.425 at M 320, 16 nodes with node 0 at 0.000313 (raw a35b4b306), and D 3.2 at M 384 (raw 048c0368b)"
 I1231-mm5g,export_lowD,lifts,1,#1231,"D 3.6 at M 256, kc 200 (raw 9ac5fc028)"
+I1274-mm5/D3.043_M320/rii_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-mm5/D3.043_M384/rii_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-mm5/D3.0425_M320/rii_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-mm5/D3.0425_M384/rii_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-mm5/D3.04/rii_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-macm3/main/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-mm5/D3.026_M384/rii_block,export_gamma_tilted,rii_row,0,#1274,
+I1274-dh170/main/rii_m320,export_gamma_tilted,rii_check,0,#1274,"D 3.04 M 320, dense, against the block reading"

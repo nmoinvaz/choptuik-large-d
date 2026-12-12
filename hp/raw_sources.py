@@ -14,6 +14,8 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
            export_tilted_lowD: role pilot, re-noded or half-node (FOLDERS: the chart of its *_D*_M*.json solves)
            pinned_raw: a path another script reads (export_delta_all, freezing_cut, kf21_rows, export_lowD's tau records,
            which keep their own names), listed here only for the overlay; its role names that script
+           export_gamma_tilted: role rii_row (one rii.py output file, the reading at its D and M) or rii_check (one
+           file, a second run at a reading's D and M)
   overlay  1 when hp/pinned_raw.sh checks the path out from origin/main over its pinned commit (pin= in that script),
            0 when the pinned commit holds it as read (export_lowD and pinned_raw) or update_delta.py does not read it
   issue, note  where the folder comes from (the issue, the raw commit the table was built from, what it holds)
@@ -50,7 +52,10 @@ PINNED_READERS = ("export_lowD", "pinned_raw")     # the readers update_delta.py
 COLS = ["path", "reader", "role", "overlay", "issue", "note"]
 ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"),
          "export_tilted_lowD": ("pilot", "re-noded", "half-node"),
-         "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau")}
+         "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau"),
+         "export_gamma_tilted": ("rii_row", "rii_check")}
+# the roles whose path is one file, which must be in the tree as named
+FILE_ROLES = ("raw_files", "rii_row", "rii_check")
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",
@@ -123,8 +128,8 @@ def holds(p, role, files, folders):
     """whether the path holds what its role reads"""
     if MUTATE == "holds":
         return present(p, files, folders)
-    if role == "raw_files" or role not in HOLDS:
-        return p in files if role == "raw_files" else present(p, files, folders)
+    if role in FILE_ROLES or role not in HOLDS:
+        return p in files if role in FILE_ROLES else present(p, files, folders)
     base = [x for x in folders if fnmatch.fnmatch(x, p)] if "*" in p else [p]
     return any(fnmatch.fnmatch(f, b + "/" + HOLDS[role]) and f.count("/") == b.count("/") + HOLDS[role].count("/") + 1
                for b in base for f in files if f.startswith(b + "/"))
