@@ -54,5 +54,6 @@ I1176-dh170,pinned_raw,freezing_cut,1,#1176,"rec_*.jsonl, read by freezing_cut.p
 I1231-mm5e/out,export_lowD,tilted,1,#1231,"D 3.04315 at M 512 on the tilted chart, with its tails (raw a2cd8635c, 1618c42f0)"
 I1231-mm5f,export_lowD,lifts,1,#1231,"D 3.1125 and 3.11875 at M 512 (raw e8b41a041, 0b1802074)"
 I1231-dh170d/out/s384,export_lowD,tilted,1,#1231,"D 3.04335 at M 384 on the tilted chart, with its tails (raw 8947bc32c)"
+I1231-dh170d/out/s512,export_lowD,tilted,1,#1231,"D 3.04335 at M 512 on the tilted chart, with its tails (raw 0b4a85d91)"
 I1231-dh610,export_lowD,lifts,1,#1231,"D 3.425 at M 320, 16 nodes with node 0 at 0.000313 (raw a35b4b306), and D 3.2 at M 384 (raw 048c0368b)"
 I1231-mm5g,export_lowD,lifts,1,#1231,"D 3.6 at M 256, kc 200 (raw 9ac5fc028)"
