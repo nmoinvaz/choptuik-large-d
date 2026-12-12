@@ -96,6 +96,8 @@
 <g><rect x="495.8" y="272.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.045: M 320 → 384, untilted, 6.66e-11</title></g>
 <g><rect x="521.2" y="280.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0475: M 320 → 384, untilted, 3.77e-11</title></g>
 <g><rect x="546.5" y="289.6" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05: M 320 → 384, untilted, 2.1e-11</title></g>
+<g><rect x="609.8" y="312.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05625: M 320 → 384, untilted, 4.39e-12</title></g>
+<g><rect x="673.2" y="336.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0625: M 320 → 384, untilted, 8.73e-13</title></g>
 <g><rect x="736.5" y="353.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.06875: M 320 → 384, untilted, 2.7e-13</title></g>
 <g><rect x="799.8" y="363.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.075: M 320 → 384, untilted, 1.43e-13</title></g>
 <g><polygon points="268.3,182.6 274.8,189.1 268.3,195.6 261.8,189.1" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022: M 320 → 384, tilted, 2.73e-08</title></g>
@@ -104,11 +106,18 @@
 <g><polygon points="329.1,211.1 335.6,217.6 329.1,224.1 322.6,217.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028: M 320 → 384, tilted, 3.97e-09</title></g>
 <g><polygon points="476.0,263.3 482.5,269.8 476.0,276.3 469.5,269.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425: M 320 → 384, tilted, 1.16e-10</title></g>
 <g><polygon points="481.1,264.9 487.6,271.4 481.1,277.9 474.6,271.4" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043: M 320 → 384, tilted, 1.04e-10</title></g>
+<g><polygon points="482.6,335.0 489.1,347.0 476.1,347.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04315: M 384 → 512, 9.06e-13</title></g>
+<g><polygon points="484.6,335.8 491.1,347.8 478.1,347.8" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04335: M 384 → 512, 8.58e-13</title></g>
 <g><polygon points="486.6,336.5 493.1,348.5 480.1,348.5" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04355: M 384 → 512, 8.14e-13</title></g>
 <g><polygon points="488.7,337.3 495.2,349.3 482.2,349.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04375: M 384 → 512, 7.73e-13</title></g>
 <g><polygon points="495.0,339.6 501.5,351.6 488.5,351.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04438: M 384 → 512, 6.6e-13</title></g>
+<g><polygon points="501.3,341.9 507.8,353.9 494.8,353.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.045: M 384 → 512, 5.66e-13</title></g>
 <g><polygon points="526.7,350.3 533.2,362.3 520.2,362.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0475: M 384 → 512, 3.21e-13</title></g>
 <g><polygon points="552.0,358.0 558.5,370.0 545.5,370.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05: M 384 → 512, 1.9e-13</title></g>
+<g><polygon points="615.3,377.4 621.8,389.4 608.8,389.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05625: M 384 → 512, 5.12e-14</title></g>
+<g><polygon points="678.7,400.2 685.2,412.2 672.2,412.2" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0625: M 384 → 512, 1.09e-14</title></g>
+<g><polygon points="742.0,427.7 748.5,439.7 735.5,439.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.06875: M 384 → 512, 1.7e-15</title></g>
+<g><polygon points="805.3,452.6 811.8,464.6 798.8,464.6" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>D 3.075: M 384 → 512, 3.15e-16</title></g>
 <line x1="248.0" y1="68" x2="248.0" y2="408" stroke="#eb6834" stroke-width="1" stroke-dasharray="3 3"/>
 <line x1="227.7" y1="68" x2="227.7" y2="408" stroke="#eb6834" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="254.0" y="82.0" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">Newton stalls: 3.018 at M 320,</text>

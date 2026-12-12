@@ -42,6 +42,7 @@
 <g><polygon points="162.1,229.6 168.6,236.1 162.1,242.6 155.6,236.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.018 (s = 0.1342): Δ = 2.178378006015 at M = 320, not yet resolved; formula 2.176773</title></g>
 <g><polygon points="164.6,228.2 171.1,234.7 164.6,241.2 158.1,234.7" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.019 (s = 0.1378): Δ = 2.190987345510 at M = 320, not yet resolved; formula 2.189614</title></g>
 <g><polygon points="167.1,226.9 173.6,233.4 167.1,239.9 160.6,233.4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.02 (s = 0.1414): Δ = 2.203304529781 at M = 320, not yet resolved; formula 2.202128</title></g>
+<g><polygon points="169.7,225.5 176.2,232.0 169.7,238.5 163.2,232.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0211 (s = 0.1453): Δ = 2.216534361331 at M = 384, not yet resolved; formula 2.215540</title></g>
 <g><polygon points="171.8,224.4 178.3,230.9 171.8,237.4 165.3,230.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.022 (s = 0.1483): Δ = 2.227122947550 at M = 384, not yet resolved; formula 2.226257</title></g>
 <g><polygon points="176.3,222.0 182.8,228.5 176.3,235.0 169.8,228.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.024 (s = 0.1549): Δ = 2.249942427773 at M = 384, not yet resolved; formula 2.249305</title></g>
 <g><circle cx="180.7" cy="226.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.026 (s = 0.1612): Δ = 2.271855456897 at M = 384, resolved; formula 2.271386</title></g>
@@ -59,7 +60,7 @@
 <g><circle cx="211.5" cy="209.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0425 (s = 0.2062): Δ = 2.426271035951 at M = 384, resolved; formula 2.426248</title></g>
 <g><circle cx="212.3" cy="209.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.043 (s = 0.2074): Δ = 2.430367360515 at M = 384, resolved; formula 2.430347</title></g>
 <g><circle cx="212.6" cy="209.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04315 (s = 0.2077): Δ = 2.431590741783 at M = 512, resolved; formula 2.431572</title></g>
-<g><circle cx="212.9" cy="209.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335 (s = 0.2082): Δ = 2.433217988989 at M = 384, resolved; formula 2.433200</title></g>
+<g><circle cx="212.9" cy="209.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04335 (s = 0.2082): Δ = 2.433217988988 at M = 512, resolved; formula 2.433200</title></g>
 <g><circle cx="213.2" cy="209.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04355 (s = 0.2087): Δ = 2.434840770948 at M = 512, resolved; formula 2.434824</title></g>
 <g><circle cx="213.5" cy="208.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.04375 (s = 0.2092): Δ = 2.436459113272 at M = 512, resolved; formula 2.436443</title></g>
 <g><circle cx="214.6" cy="208.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.044375 (s = 0.2107): Δ = 2.441488095994 at M = 512, resolved; formula 2.441475</title></g>
@@ -68,27 +69,27 @@
 <g><circle cx="223.5" cy="203.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05 (s = 0.2236): Δ = 2.484927163788 at M = 512, resolved; formula 2.484928</title></g>
 <g><circle cx="232.8" cy="199.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.05625 (s = 0.2372): Δ = 2.529738971580 at M = 512, resolved; formula 2.529743</title></g>
 <g><circle cx="241.6" cy="194.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0625 (s = 0.2500): Δ = 2.571407472725 at M = 512, resolved; formula 2.571410</title></g>
-<g><circle cx="249.9" cy="190.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875 (s = 0.2622): Δ = 2.610334178842 at M = 384, resolved; formula 2.610334</title></g>
+<g><circle cx="249.9" cy="190.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.06875 (s = 0.2622): Δ = 2.610334178842 at M = 512, resolved; formula 2.610334</title></g>
 <g><circle cx="257.9" cy="186.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.075 (s = 0.2739): Δ = 2.646840788172 at M = 512, resolved; formula 2.646839</title></g>
 <g><circle cx="265.6" cy="183.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.08125 (s = 0.2850): Δ = 2.681190082638 at M = 512, resolved; formula 2.681188</title></g>
 <g><circle cx="273.0" cy="179.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.0875 (s = 0.2958): Δ = 2.713600242053 at M = 512, resolved; formula 2.713598</title></g>
-<g><circle cx="287.0" cy="173.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1 (s = 0.3162): Δ = 2.773310704082 at M = 384, resolved; formula 2.773310</title></g>
-<g><circle cx="300.2" cy="167.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125 (s = 0.3354): Δ = 2.827146667533 at M = 384, resolved; formula 2.827147</title></g>
-<g><circle cx="306.5" cy="164.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875 (s = 0.3446): Δ = 2.852146502872 at M = 384, resolved; formula 2.852148</title></g>
-<g><circle cx="312.6" cy="162.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125 (s = 0.3536): Δ = 2.875992237913 at M = 384, resolved; formula 2.875994</title></g>
-<g><circle cx="335.8" cy="153.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15 (s = 0.3873): Δ = 2.961319642456 at M = 384, resolved; formula 2.961321</title></g>
+<g><circle cx="287.0" cy="173.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1 (s = 0.3162): Δ = 2.773310704082 at M = 512, resolved; formula 2.773310</title></g>
+<g><circle cx="300.2" cy="167.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.1125 (s = 0.3354): Δ = 2.827146667533 at M = 512, resolved; formula 2.827147</title></g>
+<g><circle cx="306.5" cy="164.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.11875 (s = 0.3446): Δ = 2.852146502872 at M = 512, resolved; formula 2.852148</title></g>
+<g><circle cx="312.6" cy="162.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.125 (s = 0.3536): Δ = 2.875992237913 at M = 512, resolved; formula 2.875994</title></g>
+<g><circle cx="335.8" cy="153.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.15 (s = 0.3873): Δ = 2.961319642456 at M = 512, resolved; formula 2.961321</title></g>
 <g><circle cx="357.1" cy="145.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.175 (s = 0.4183): Δ = 3.033322949627 at M = 384, resolved; formula 3.033322</title></g>
-<g><circle cx="376.9" cy="139.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2 (s = 0.4472): Δ = 3.094737432701 at M = 320, resolved; formula 3.094733</title></g>
+<g><circle cx="376.9" cy="139.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.2 (s = 0.4472): Δ = 3.094737432701 at M = 384, resolved; formula 3.094733</title></g>
 <g><circle cx="413.1" cy="128.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.25 (s = 0.5000): Δ = 3.193153813772 at M = 320, resolved; formula 3.193146</title></g>
 <g><circle cx="445.9" cy="121.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.3 (s = 0.5477): Δ = 3.267212567387 at M = 320, resolved; formula 3.267209</title></g>
-<g><circle cx="476.0" cy="115.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35 (s = 0.5916): Δ = 3.323462070731 at M = 256, resolved; formula 3.323465</title></g>
-<g><circle cx="504.0" cy="110.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4 (s = 0.6325): Δ = 3.366251788054 at M = 256, resolved; formula 3.366258</title></g>
-<g><circle cx="517.4" cy="108.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425 (s = 0.6519): Δ = 3.383586550367 at M = 256, resolved; formula 3.383593</title></g>
+<g><circle cx="476.0" cy="115.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.35 (s = 0.5916): Δ = 3.323462070731 at M = 320, resolved; formula 3.323465</title></g>
+<g><circle cx="504.0" cy="110.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.4 (s = 0.6325): Δ = 3.366251788054 at M = 320, resolved; formula 3.366258</title></g>
+<g><circle cx="517.4" cy="108.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.425 (s = 0.6519): Δ = 3.383586550367 at M = 320, resolved; formula 3.383593</title></g>
 <g><circle cx="530.4" cy="107.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.45 (s = 0.6708): Δ = 3.398624650535 at M = 256, resolved; formula 3.398631</title></g>
-<g><circle cx="543.0" cy="105.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475 (s = 0.6892): Δ = 3.411619640912 at M = 256, resolved; formula 3.411624</title></g>
-<g><circle cx="555.3" cy="104.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5 (s = 0.7071): Δ = 3.422790933088 at M = 256, resolved; formula 3.422793</title></g>
+<g><circle cx="543.0" cy="105.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.475 (s = 0.6892): Δ = 3.411619640912 at M = 320, resolved; formula 3.411624</title></g>
+<g><circle cx="555.3" cy="104.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.5 (s = 0.7071): Δ = 3.422790933088 at M = 320, resolved; formula 3.422793</title></g>
 <g><circle cx="579.0" cy="102.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.55 (s = 0.7416): Δ = 3.440402346213 at M = 256, resolved; formula 3.440400</title></g>
-<g><circle cx="601.6" cy="101.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6 (s = 0.7746): Δ = 3.452720974608 at M = 192, resolved; formula 3.452716</title></g>
+<g><circle cx="601.6" cy="101.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.6 (s = 0.7746): Δ = 3.452720974608 at M = 256, resolved; formula 3.452716</title></g>
 <g><circle cx="623.3" cy="100.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.65 (s = 0.8062): Δ = 3.460728636257 at M = 256, resolved; formula 3.460724</title></g>
 <g><circle cx="635.9" cy="100.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.68 (s = 0.8246): Δ = 3.463793381934 at M = 256, resolved; formula 3.463790</title></g>
 <g><circle cx="640.1" cy="100.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D = 3.69 (s = 0.8307): Δ = 3.464557325589 at M = 256, resolved; formula 3.464555</title></g>

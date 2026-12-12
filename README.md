@@ -421,7 +421,7 @@ numbers they print are listed in [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md).
   [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv), built by `hp/export_tilted_lowD.py` from the
   raw-data repository. They are not in `delta_all.csv`.
 - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
-  they do not yet. All 42 points of the double-double table are filled. Of the 32 points of the tilted march, at
+  they do not yet. All 42 points of the double-double table are filled. Of the 33 points of the tilted march, at
   D = 3.011–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
 - **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
   D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
