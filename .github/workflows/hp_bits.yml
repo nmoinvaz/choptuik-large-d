@@ -86,11 +86,11 @@ jobs:
           filter: blob:none
           sparse-checkout-cone-mode: false
           sparse-checkout: |
-            I1169-dh370/ref_md690/ref_md690.json
-            T81/scaled_main.json
-            I1169-dh170/jets_md680/jets_md680.json
-            I1169-dh170/jets_md680/jets_md680_inputs.npz
-            I1238-mac/lu/lu_md720.json
+            I1276-mac/ref/ref_md800.json
+            I1276-mac/scaled/scaled_md800.json
+            I1276-mac/jets/jets_md800.json
+            I1276-mac/jets/jets_md800_inputs.npz
+            I1276-mac/lu/lu_md800.json
 
       - name: Install Python
         uses: actions/setup-python@v7
@@ -107,14 +107,14 @@ jobs:
           cat > "$RUNNER_TEMP/pins.py" <<'PY'
           import hashlib, sys
           PINS = {
-              "I1169-dh370/ref_md690/ref_md690.json": "a0a20a04853b63d9a13bb3339ac6ad190d59e408eb40c7500a8ad4208bb84831",
-              "T81/scaled_main.json": "6cc193b3dd20f997b0e747b014e981d7e8d93f6ab9683267c0232d5734df96a1",
-              "I1169-dh170/jets_md680/jets_md680.json": "28a2ffc21765be52f15ceace0d2e38738c465e143b1b17f2ae9d66ba101093b5",
-              "I1169-dh170/jets_md680/jets_md680_inputs.npz": "a68ea5746c8de64fa598926ad29ce2f20cf4a8ed07da2fee260897ea1e381a6d",
-              "I1238-mac/lu/lu_md720.json": "36c48466af11b8e088f230d42b81aed37b1c1102c57e4531cabd6b96cf52b070",
+              "I1276-mac/ref/ref_md800.json": "345215ac0305db76a0d02af239de81974fe429473154a03fdb186fa53ae81ab5",
+              "I1276-mac/scaled/scaled_md800.json": "ada559f8ebaa0d88930aa4882d34a593dd92eae3387041f74cfc88bb262649ef",
+              "I1276-mac/jets/jets_md800.json": "5b36644993bd60f5a007b648cc120cceb809c895bb033c432a283c433b221ba3",
+              "I1276-mac/jets/jets_md800_inputs.npz": "a68ea5746c8de64fa598926ad29ce2f20cf4a8ed07da2fee260897ea1e381a6d",
+              "I1276-mac/lu/lu_md800.json": "d0b92fb566f0bab4ae29bc2b7411fbc1a88ee8a1dff922a3f2c4c1024a84fe14",
           }
           if "--plant" in sys.argv:
-              PINS["T81/scaled_main.json"] = "0" * 64
+              PINS["I1276-mac/scaled/scaled_md800.json"] = "0" * 64
           bad = 0
           for path, want in PINS.items():
               got = hashlib.sha256(open("raw/" + path, "rb").read()).hexdigest()
@@ -193,13 +193,13 @@ jobs:
           cat "$OUT/versions.txt"
 
       # ref (notes/HIGH_M.md 9.5): everything the kernel computes at M <= 128 at the D = 3.7 state, against
-      # ref_md690.json (multidouble 6.9.0's libm-free planner), 24 hashes per M
-      - name: ref against ref_md690.json
+      # ref_md800.json (#1276's series on multidouble 8.0.0), 24 hashes per M
+      - name: ref against ref_md800.json
         if: matrix.check == 'ref'
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py ref --compare=../raw/I1169-dh370/ref_md690/ref_md690.json --Ms="$MS" > "$OUT/ref.log" 2>&1 || rc=$?
+          "$PY" highm_check.py ref --compare=../raw/I1276-mac/ref/ref_md800.json --Ms="$MS" > "$OUT/ref.log" 2>&1 || rc=$?
           cat "$OUT/ref.log"
           echo "ref --Ms=$MS: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/ref.log" | tr -d '\r')" >> "$OUT/summary.txt"
           test $rc -eq 0
@@ -210,7 +210,7 @@ jobs:
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py ref --compare=../raw/I1169-dh370/ref_md690/ref_md690.json --Ms=8,16 --resample=numpy > "$OUT/ref_numpy.log" 2>&1 || rc=$?
+          "$PY" highm_check.py ref --compare=../raw/I1276-mac/ref/ref_md800.json --Ms=8,16 --resample=numpy > "$OUT/ref_numpy.log" 2>&1 || rc=$?
           cat "$OUT/ref_numpy.log"
           last=$(tail -n 1 "$OUT/ref_numpy.log" | tr -d '\r')
           echo "ref --Ms=8,16 --resample=numpy (must fail): exit $rc, $((SECONDS - t0)) s, $last" >> "$OUT/summary.txt"
@@ -218,26 +218,26 @@ jobs:
           case "$last" in "FAIL: "*" outputs differ") ;; *) echo "exit $rc without a FAIL line"; exit 1 ;; esac
 
       # scaled (notes/HIGH_M.md 9.5): the power-of-two scaled series at the D = 3.15 states, M 192 and 256, against
-      # scaled_main.json. Its control runs in the same command: Ctx::mutate 6 must change the Newton step.
-      - name: scaled against scaled_main.json, with its control
+      # scaled_md800.json. Its control runs in the same command: Ctx::mutate 6 must change the Newton step.
+      - name: scaled against scaled_md800.json, with its control
         if: matrix.check == 'scaled'
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py scaled --compare=../raw/T81/scaled_main.json > "$OUT/scaled.log" 2>&1 || rc=$?
+          "$PY" highm_check.py scaled --compare=../raw/I1276-mac/scaled/scaled_md800.json > "$OUT/scaled.log" 2>&1 || rc=$?
           cat "$OUT/scaled.log"
           ctl=$(grep '^control' "$OUT/scaled.log" | tr -d '\r' || true)
           echo "scaled: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/scaled.log" | tr -d '\r'); $ctl" >> "$OUT/summary.txt"
           test $rc -eq 0
           case "$ctl" in *"differs: fires") ;; *) echo "the control did not fire"; exit 1 ;; esac
 
-      # jets: the dd and qd jet residuals at M 32, 48 and 64 on the stored plans and inputs, against jets_md680.json
-      - name: jets against jets_md680.json
+      # jets: the dd and qd jet residuals at M 32, 48 and 64 on the stored plans and inputs, against jets_md800.json
+      - name: jets against jets_md800.json
         if: matrix.check == 'jets'
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py jets --compare=../raw/I1169-dh170/jets_md680/jets_md680.json > "$OUT/jets.log" 2>&1 || rc=$?
+          "$PY" highm_check.py jets --compare=../raw/I1276-mac/jets/jets_md800.json > "$OUT/jets.log" 2>&1 || rc=$?
           cat "$OUT/jets.log"
           echo "jets: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/jets.log" | tr -d '\r')" >> "$OUT/summary.txt"
           test $rc -eq 0
@@ -248,7 +248,7 @@ jobs:
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py jets --compare=../raw/I1169-dh170/jets_md680/jets_md680.json --mutate=kappa > "$OUT/jets_kappa.log" 2>&1 || rc=$?
+          "$PY" highm_check.py jets --compare=../raw/I1276-mac/jets/jets_md800.json --mutate=kappa > "$OUT/jets_kappa.log" 2>&1 || rc=$?
           cat "$OUT/jets_kappa.log"
           last=$(tail -n 1 "$OUT/jets_kappa.log" | tr -d '\r')
           echo "jets --mutate=kappa (must fail): exit $rc, $((SECONDS - t0)) s, $last" >> "$OUT/summary.txt"
@@ -256,13 +256,13 @@ jobs:
           case "$last" in "FAIL: "*" outputs differ") ;; *) echo "exit $rc without a FAIL line"; exit 1 ;; esac
 
       # lu: the quad-double Newton paths at M 32 and 48 and the octo-double ones at M 32, on the jets reference's plans
-      # and inputs, against lu_md720.json (multidouble 7.2.0's octo-double LU)
-      - name: lu against lu_md720.json
+      # and inputs, against lu_md800.json (#1276's series on multidouble 8.0.0)
+      - name: lu against lu_md800.json
         if: matrix.check == 'lu'
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py lu --inputs=../raw/I1169-dh170/jets_md680/jets_md680.json --compare=../raw/I1238-mac/lu/lu_md720.json > "$OUT/lu.log" 2>&1 || rc=$?
+          "$PY" highm_check.py lu --inputs=../raw/I1276-mac/jets/jets_md800.json --compare=../raw/I1276-mac/lu/lu_md800.json > "$OUT/lu.log" 2>&1 || rc=$?
           cat "$OUT/lu.log"
           echo "lu: exit $rc, $((SECONDS - t0)) s, $(tail -n 1 "$OUT/lu.log" | tr -d '\r')" >> "$OUT/summary.txt"
           test $rc -eq 0
@@ -273,7 +273,7 @@ jobs:
         working-directory: hp
         run: |
           rc=0; t0=$SECONDS
-          "$PY" highm_check.py lu --inputs=../raw/I1169-dh170/jets_md680/jets_md680.json --compare=../raw/I1238-mac/lu/lu_md720.json --mutate=norefine --Ms=32 > "$OUT/lu_norefine.log" 2>&1 || rc=$?
+          "$PY" highm_check.py lu --inputs=../raw/I1276-mac/jets/jets_md800.json --compare=../raw/I1276-mac/lu/lu_md800.json --mutate=norefine --Ms=32 > "$OUT/lu_norefine.log" 2>&1 || rc=$?
           cat "$OUT/lu_norefine.log"
           last=$(tail -n 1 "$OUT/lu_norefine.log" | tr -d '\r')
           echo "lu --mutate=norefine --Ms=32 (must fail): exit $rc, $((SECONDS - t0)) s, $last" >> "$OUT/summary.txt"
