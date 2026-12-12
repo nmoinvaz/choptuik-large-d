@@ -1,8 +1,8 @@
 """kappa fixed: follow the CSS background and its oscillatory mode in D with small steps (secant predictors).
     python hopf_D.py KAPPA D0 OMEGA0 F00 LAMRE LAMIM D1 STEP
 Prints JSON lines; stops when the two circle radii disagree by more than 1e-6 (lost mode)."""
-import sys, json, time
-REPO = '/Users/nathan/Source/choptuik-large-d/solver/matter'
+import os, sys, json, time
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'matter')
 sys.path.insert(0, REPO)
 import numpy as np
 import css_pert as cp
