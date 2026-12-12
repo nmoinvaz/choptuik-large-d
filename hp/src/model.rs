@@ -21,13 +21,13 @@
 //! endpoint maps, and the horizon LUs as the preparation of an evaluation.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::{cs, cs_range, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
+use crate::field::{cs, cs_range, cs_sq, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
 use crate::lane::{Fu, Fun, Lane};
 use crate::linalg::StaircaseLu;
 use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
-use multidouble::field::{cs_at, cs_lane_into, cs_w_at, cs_w_lane_into};
+use multidouble::field::{cs_at, cs_lane_into, cs_range_at, cs_sq_at, cs_sq_lane_into};
 use multidouble::native::{Dtn, OV};
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
@@ -265,8 +265,11 @@ pub const HALPHA_ON: u8 = 1;
 /// formed from a = 1 + alpha as without it (the cancellation put back); the results are those of 0 bit for bit.
 pub const HALPHA_MUT: u8 = 2;
 
-/// the scratch series of the Taylor recursion (`Work::aux`): a2, q2, g, h, pth, mth, ww, vv
-const N_AUX: usize = 8;
+/// the scratch series of the Taylor recursion (`Work::aux`): a2, q2, g, h, pth, mth, ww, vv;
+/// uq = q2 - (n - 1) a2, which h sums against a; ps = p + m, pd = p - m, gs = g + (n - 1) c and
+/// gd = g - c, whose two sums give the right sides of p and m; and jp_i = i p_i, jm_i = i m_i, so
+/// W p' and V m' are plain sums
+const N_AUX: usize = 15;
 
 impl<const B: usize> Ctx<B> {
     pub const M: usize = 8 * B;
@@ -861,9 +864,10 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
     let kt = w.kt;
     let rate = w.rate;
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv] = &mut w.aux[..N_AUX] else { unreachable!("eight scratch series") };
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+        unreachable!("fifteen scratch series")
+    };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE];
@@ -871,10 +875,12 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
     let mut iv0 = Fl::<T, B>::zero();
     for k in 0..kt {
         let kf = k as f64;
-        a2[k] = cs(a, a, k);
-        q2[k] = cs(p, p, k) + cs(m, m, k);
+        a2[k] = cs_sq(a, k);
+        q2[k] = cs_sq(p, k) + cs_sq(m, k);
         g[k] = (cs(c, a2, k) - c[k]).mulp(n1);
-        h[k] = cs(a, q2, k) + (a[k] - cs(a, a2, k)).mulp(n1);
+        // a q2 - (n - 1) a a2 as one sum
+        uq[k] = q2[k] - a2[k].mulp(n1);
+        h[k] = cs(a, uq, k) + a[k].mulp(n1);
         pth[k] = dtau(ctx, &p[k], omega, &rate);
         mth[k] = dtau(ctx, &m[k], omega, &rate);
         let mut xp = pth[k].muls(x0d);
@@ -883,11 +889,15 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
             xp = xp + pth[k - 1];
             xm = xm + mth[k - 1];
         }
-        let cp = cs(c, p, k);
-        let cm = cs(c, m, k);
-        let cpm = cp + cm;
-        let rp = ((cs(g, p, k) - xp) - cp) + cpm.mulp(nh);
-        let rm = ((cm - xm) - cs(g, m, k)) - cpm.mulp(nh);
+        // the right sides rp and rm from their difference s and sum d
+        ps[k] = p[k] + m[k];
+        pd[k] = p[k] - m[k];
+        gs[k] = g[k] + c[k].mulp(n1);
+        gd[k] = g[k] - c[k];
+        let s = cs(gs, ps, k) - (xp - xm);
+        let d = cs(gd, pd, k) - (xp + xm);
+        let rp = (d + s).mul_pwr2(0.5);
+        let rm = (d - s).mul_pwr2(0.5);
         let ik = inv_x0 * recip_int(k + 1);
         c[k + 1] = (g[k] - c[k].mulf(kf)).muls(ik);
         a[k + 1] = (h[k].mulf(0.5) - a[k].mulf(kf)).muls(ik);
@@ -909,12 +919,14 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
         }
         let ik1 = recip_int(k + 1);
         let (sp, sm) = if k >= 1 {
-            (cs_w(ww, p, k + 1, 1, k, |j| (k + 1 - j) as f64), cs_w(vv, m, k + 1, 1, k, |j| (k + 1 - j) as f64))
+            (cs_range(ww, jp, k + 1, 1, k), cs_range(vv, jm, k + 1, 1, k))
         } else {
             (Fl::zero(), Fl::zero())
         };
-        p[k + 1] = ((rp - sp) * iw0).muls(ik1);
-        m[k + 1] = ((rm - sm) * iv0).muls(ik1);
+        jp[k + 1] = (rp - sp) * iw0;
+        jm[k + 1] = (rm - sm) * iv0;
+        p[k + 1] = jp[k + 1].muls(ik1);
+        m[k + 1] = jm[k + 1].muls(ik1);
     }
 }
 
@@ -954,11 +966,12 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
         w.aux.resize(N_AUX_TILT, vec![Fl::<T, B>::zero(); kt + 2]);
     }
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv, xs, xi, xt, rps, rms, yw, yv] = &mut w.aux[..N_AUX_TILT] else {
-        unreachable!("fifteen scratch series")
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm, xs, xi, xt, rps, rms, yw, yv] =
+        &mut w.aux[..N_AUX_TILT]
+    else {
+        unreachable!("twenty-two scratch series")
     };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let be = beta_series(x0, t.xa, t.xb);
     let hh = Fl::<T, B>::cst(&t.h);
     let hq = Fl::<T, B>::cst(&t.hp);
@@ -987,19 +1000,24 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
     let mut iw0 = Fl::<T, B>::zero();
     let mut iv0 = Fl::<T, B>::zero();
     for k in 0..kt {
-        a2[k] = cs(a, a, k);
-        q2[k] = cs(p, p, k) + cs(m, m, k);
+        a2[k] = cs_sq(a, k);
+        q2[k] = cs_sq(p, k) + cs_sq(m, k);
         g[k] = (cs(c, a2, k) - c[k]).mulp(n1);
-        h[k] = cs(a, q2, k) + (a[k] - cs(a, a2, k)).mulp(n1);
+        uq[k] = q2[k] - a2[k].mulp(n1);
+        h[k] = cs(a, uq, k) + a[k].mulp(n1);
         pth[k] = dtau(ctx, &p[k], omega, &rate);
         mth[k] = dtau(ctx, &m[k], omega, &rate);
         let xp = cs_range(xs, pth, k, 0, k.min(4));
         let xm = cs_range(xs, mth, k, 0, k.min(4));
-        let cp = cs(c, p, k);
-        let cm = cs(c, m, k);
-        let cpm = cp + cm;
-        rps[k] = ((cs(g, p, k) - xp) - cp) + cpm.mulp(nh);
-        rms[k] = ((cm - xm) - cs(g, m, k)) - cpm.mulp(nh);
+        // the right sides from their difference s and sum d, as in `taylor_coeffs_fields`
+        ps[k] = p[k] + m[k];
+        pd[k] = p[k] - m[k];
+        gs[k] = g[k] + c[k].mulp(n1);
+        gd[k] = g[k] - c[k];
+        let s = cs(gs, ps, k) - (xp - xm);
+        let d = cs(gd, pd, k) - (xp + xm);
+        rps[k] = (d + s).mul_pwr2(0.5);
+        rms[k] = (d - s).mul_pwr2(0.5);
         let ik1 = recip_int(k + 1);
         // x c_xi = x_xi G and x a_xi = x_xi H / 2: (k + 1) x_0 c_(k+1) = (x_xi G)_k - sum_{j=1..k} (k + 1 - j) x_j c_(k+1-j)
         let gx = cs_range(xi, g, k, 0, k.min(3));
@@ -1025,14 +1043,16 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
             iv0 = Fl::<T, B>::splat(DD::ONE) / vv[0];
         }
         let (sp, sm) = if k >= 1 {
-            (cs_w(ww, p, k + 1, 1, k, |j| (k + 1 - j) as f64), cs_w(vv, m, k + 1, 1, k, |j| (k + 1 - j) as f64))
+            (cs_range(ww, jp, k + 1, 1, k), cs_range(vv, jm, k + 1, 1, k))
         } else {
             (Fl::zero(), Fl::zero())
         };
         let rpx = cs_range(xi, rps, k, 0, k.min(3));
         let rmx = cs_range(xi, rms, k, 0, k.min(3));
-        p[k + 1] = ((rpx - sp) * iw0).muls(ik1);
-        m[k + 1] = ((rmx - sm) * iv0).muls(ik1);
+        jp[k + 1] = (rpx - sp) * iw0;
+        jm[k + 1] = (rmx - sm) * iv0;
+        p[k + 1] = jp[k + 1].muls(ik1);
+        m[k + 1] = jm[k + 1].muls(ik1);
     }
 }
 
@@ -1044,11 +1064,11 @@ fn lane_cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo
     s
 }
 
-/// lane vector b of `cs_w(x, y, k, lo, hi, w)` (multidouble's `cs_w_lane_into`, bitwise)
+/// lane vector b of `cs_sq(x, k)` (multidouble's `cs_sq_lane_into`, bitwise)
 #[inline(always)]
-fn lane_cs_w<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo: usize, hi: usize, b: usize, w: impl Fn(usize) -> f64) -> T {
+fn lane_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize, b: usize) -> T {
     let mut s = T::zero();
-    cs_w_lane_into(&mut s, b, x, y, k, lo, hi, w);
+    cs_sq_lane_into(&mut s, b, x, k);
     s
 }
 
@@ -1057,15 +1077,16 @@ fn lane_cs_w<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, 
 /// vector by lane vector: every Cauchy sum of the order and the four new coefficients for vector b, then b + 1. Each
 /// sum is its lane vector's alone in the order j = lo..=hi (`lane_cs`), as the interleaved field-wide sums take it,
 /// and every other operation is the field operation's on that vector, so the coefficients are the field-wide form's
-/// bit for bit. A vector's terms of one order (9 series of k + 1 entries) stay in cache across its 12 sums, where the
-/// field-wide form streams each series through the cache once per sum (notes/MIXED_PRECISION.md, memory traffic).
+/// bit for bit. A vector's terms of one order stay in cache across its sums, where the field-wide form streams each
+/// series through the cache once per sum (notes/MIXED_PRECISION.md, memory traffic).
 fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
     let kt = w.kt;
     let rate = w.rate;
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv] = &mut w.aux[..N_AUX] else { unreachable!("eight scratch series") };
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+        unreachable!("fifteen scratch series")
+    };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     // the double-double constants as `Fl::muls` and `Fl::adds` splat them
@@ -1081,12 +1102,14 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
         let ik = DV::splat(inv_x0 * recip_int(k + 1));
         let ik1 = DV::splat(recip_int(k + 1));
         for b in 0..B {
-            let a2k = lane_cs(a, a, k, 0, k, b);
+            let a2k = lane_sq(a, k, b);
             a2[k].0[b] = a2k;
-            q2[k].0[b] = lane_cs(p, p, k, 0, k, b) + lane_cs(m, m, k, 0, k, b);
+            let q2k = lane_sq(p, k, b) + lane_sq(m, k, b);
+            q2[k].0[b] = q2k;
             let gk = (lane_cs(c, a2, k, 0, k, b) - c[k].0[b]).mulp(n1);
             g[k].0[b] = gk;
-            let hk = lane_cs(a, q2, k, 0, k, b) + (a[k].0[b] - lane_cs(a, a2, k, 0, k, b)).mulp(n1);
+            uq[k].0[b] = q2k - a2k.mulp(n1);
+            let hk = lane_cs(a, uq, k, 0, k, b) + a[k].0[b].mulp(n1);
             h[k].0[b] = hk;
             let mut xp = pth[k].0[b].mulc(sx0);
             let mut xm = mth[k].0[b].mulc(sx0);
@@ -1094,11 +1117,14 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
                 xp = xp + pth[k - 1].0[b];
                 xm = xm + mth[k - 1].0[b];
             }
-            let cp = lane_cs(c, p, k, 0, k, b);
-            let cm = lane_cs(c, m, k, 0, k, b);
-            let cpm = cp + cm;
-            let rp = ((lane_cs(g, p, k, 0, k, b) - xp) - cp) + cpm.mulp(nh);
-            let rm = ((cm - xm) - lane_cs(g, m, k, 0, k, b)) - cpm.mulp(nh);
+            ps[k].0[b] = p[k].0[b] + m[k].0[b];
+            pd[k].0[b] = p[k].0[b] - m[k].0[b];
+            gs[k].0[b] = gk + c[k].0[b].mulp(n1);
+            gd[k].0[b] = gk - c[k].0[b];
+            let s = lane_cs(gs, ps, k, 0, k, b) - (xp - xm);
+            let d = lane_cs(gd, pd, k, 0, k, b) - (xp + xm);
+            let rp = (d + s).mul_pwr2(0.5);
+            let rm = (d - s).mul_pwr2(0.5);
             c[k + 1].0[b] = (gk - c[k].0[b].mulf(kf)).mulc(ik);
             a[k + 1].0[b] = (hk.mulf(0.5) - a[k].0[b].mulf(kf)).mulc(ik);
             // W = x (x - c), V = x (x + c)
@@ -1114,12 +1140,16 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
                 iv0[b] = one / vk;
             }
             let (sp, sm) = if k >= 1 {
-                (lane_cs_w(ww, p, k + 1, 1, k, b, |j| (k + 1 - j) as f64), lane_cs_w(vv, m, k + 1, 1, k, b, |j| (k + 1 - j) as f64))
+                (lane_cs(ww, jp, k + 1, 1, k, b), lane_cs(vv, jm, k + 1, 1, k, b))
             } else {
                 (T::zero(), T::zero())
             };
-            p[k + 1].0[b] = ((rp - sp) * iw0[b]).mulc(ik1);
-            m[k + 1].0[b] = ((rm - sm) * iv0[b]).mulc(ik1);
+            let jpk = (rp - sp) * iw0[b];
+            let jmk = (rm - sm) * iv0[b];
+            jp[k + 1].0[b] = jpk;
+            jm[k + 1].0[b] = jmk;
+            p[k + 1].0[b] = jpk.mulc(ik1);
+            m[k + 1].0[b] = jmk.mulc(ik1);
         }
         if k == 0 && ctx.mutate == COLS_MUT_ULP {
             ulp_up(&mut p[1].0[0]);
@@ -1145,10 +1175,10 @@ fn ulp_up<T: Lane>(x: &mut T) {
     }
 }
 
-/// the scratch series `taylor_coeffs_at` adds past N_AUX: gu = (c a^2)_k - c_k and hu = a_k - (a a^2)_k (the factors of
-/// n - 1), dp = D p_k and dm = D m_k (the factors of omega), cpm = (c p)_k + (c m)_k (the factor of n / 2), rps =
-/// r_p - s_p and rms = r_m - s_m (the factors of 1/W_0 and 1/V_0), and kept[0..3] = omega (lane 0), 1/W_0, 1/V_0
-const N_AUX_AT: usize = N_AUX + 8;
+/// the scratch series `taylor_coeffs_at` adds past N_AUX: gu = (c a^2)_k - c_k (the factor of n - 1), dp = D p_k and
+/// dm = D m_k (the factors of omega), rps = r_p - s_p and rms = r_m - s_m (the factors of 1/W_0 and 1/V_0), and
+/// kept[0..3] = omega (lane 0), 1/W_0, 1/V_0
+const N_AUX_AT: usize = N_AUX + 6;
 
 /// coefficient j of D x (the folded d/dtheta) into coefficient j of out, on a jet lane: D applied to the coefficient's
 /// values in the jet's own coefficient arithmetic (octo-, quad- or double-double), as `MatLane::dmat_apply` forms each
@@ -1189,33 +1219,34 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
         w.aux.resize(N_AUX_AT, vec![Fl::<T, B>::zero(); kt + 2]);
     }
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv, gu, hu, dp, dm, cpm, rps, rms, kept] = &mut w.aux[..N_AUX_AT] else {
-        unreachable!("sixteen scratch series")
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm, gu, dp, dm, rps, rms, kept] =
+        &mut w.aux[..N_AUX_AT]
+    else {
+        unreachable!("twenty-one scratch series")
     };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE];
     let one = Fl::<T, B>::splat(DD::ONE);
     T::div_at(&T::splat(DD::TWO_PI), delta, j, &mut kept[0].0[0]);
     let omega = kept[0].0[0];
-    let (mut t, mut u, mut s) = (Fl::<T, B>::zero(), Fl::<T, B>::zero(), Fl::<T, B>::zero());
+    let (mut t, mut u) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
     for k in 0..kt {
         let kf = k as f64;
-        cs_at(&mut a2[k], a, a, k, j);
-        cs_at(&mut t, p, p, k, j);
-        cs_at(&mut u, m, m, k, j);
+        cs_sq_at(&mut a2[k], a, k, j);
+        cs_sq_at(&mut t, p, k, j);
+        cs_sq_at(&mut u, m, k, j);
         q2[k].copy_at(&(t + u), j);
         cs_at(&mut t, c, a2, k, j);
         if !(k == 1 && ctx.mutate == JET_MUT_AT_KEEP) {
             gu[k].copy_at(&(t - c[k]), j);
         }
         gu[k].mulp_at(&n1, j, &mut g[k]);
-        cs_at(&mut t, a, a2, k, j);
-        hu[k].copy_at(&(a[k] - t), j);
-        hu[k].mulp_at(&n1, j, &mut u);
-        cs_at(&mut t, a, q2, k, j);
+        a2[k].mulp_at(&n1, j, &mut t);
+        uq[k].copy_at(&(q2[k] - t), j);
+        cs_at(&mut t, a, uq, k, j);
+        a[k].mulp_at(&n1, j, &mut u);
         h[k].copy_at(&(t + u), j);
         dapply_at(ctx, &p[k], j, &mut dp[k]);
         dapply_at(ctx, &m[k], j, &mut dm[k]);
@@ -1227,15 +1258,17 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
             xp = xp + pth[k - 1];
             xm = xm + mth[k - 1];
         }
-        let (mut cp, mut cm) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
-        cs_at(&mut cp, c, p, k, j);
-        cs_at(&mut cm, c, m, k, j);
-        cpm[k].copy_at(&(cp + cm), j);
-        cpm[k].mulp_at(&nh, j, &mut s);
-        cs_at(&mut t, g, p, k, j);
-        let rp = ((t - xp) - cp) + s;
-        cs_at(&mut u, g, m, k, j);
-        let rm = ((cm - xm) - u) - s;
+        ps[k].copy_at(&(p[k] + m[k]), j);
+        pd[k].copy_at(&(p[k] - m[k]), j);
+        c[k].mulp_at(&n1, j, &mut t);
+        gs[k].copy_at(&(g[k] + t), j);
+        gd[k].copy_at(&(g[k] - c[k]), j);
+        cs_at(&mut t, gs, ps, k, j);
+        let s = t - (xp - xm);
+        cs_at(&mut u, gd, pd, k, j);
+        let d = u - (xp + xm);
+        let rp = (d + s).mul_pwr2(0.5);
+        let rm = (d - s).mul_pwr2(0.5);
         let ik = inv_x0 * recip_int(k + 1);
         let nc = (g[k] - c[k].mulf(kf)).muls(ik);
         c[k + 1].copy_at(&nc, j);
@@ -1259,14 +1292,16 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
         let ik1 = recip_int(k + 1);
         let (mut sp, mut sm) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
         if k >= 1 {
-            cs_w_at(&mut sp, ww, p, k + 1, 1, k, |i| (k + 1 - i) as f64, j);
-            cs_w_at(&mut sm, vv, m, k + 1, 1, k, |i| (k + 1 - i) as f64, j);
+            cs_range_at(&mut sp, ww, jp, k + 1, 1, k, j);
+            cs_range_at(&mut sm, vv, jm, k + 1, 1, k, j);
         }
         rps[k].copy_at(&(rp - sp), j);
         rms[k].copy_at(&(rm - sm), j);
         rps[k].mul_at(&kept[1], j, &mut t);
+        jp[k + 1].copy_at(&t, j);
         p[k + 1].copy_at(&t.muls(ik1), j);
         rms[k].mul_at(&kept[2], j, &mut u);
+        jm[k + 1].copy_at(&u, j);
         m[k + 1].copy_at(&u.muls(ik1), j);
     }
 }
