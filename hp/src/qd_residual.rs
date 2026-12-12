@@ -196,7 +196,7 @@ fn op_costs() -> ([f64; NC], [f64; NC]) {
     const NV: usize = 16;
     let reps = 20000;
     let per = (reps * NV) as f64;
-    let mk = |k: usize| QV::splat(QD::new(1.0 + 0.01 * k as f64, 3e-18 * k as f64, -1e-34, 2e-51));
+    let mk = |k: usize| QV::splat(QD::new([1.0 + 0.01 * k as f64, 3e-18 * k as f64, -1e-34, 2e-51]));
     let qa: Vec<QV> = (0..NV).map(mk).collect();
     let qb: Vec<QV> = (0..NV).map(|k| mk(k + 3)).collect();
     let da: Vec<DV> = qa.iter().map(|q| q.to_dv()).collect();

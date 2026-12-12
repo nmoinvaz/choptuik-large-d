@@ -21,13 +21,13 @@
 //! endpoint maps, and the horizon LUs as the preparation of an evaluation.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::{cs, cs_range, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
+use crate::field::{cs, cs_range, cs_sq, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
 use crate::lane::{Fu, Fun, Lane};
 use crate::linalg::StaircaseLu;
 use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
-use multidouble::field::{cs_at, cs_lane_into, cs_w_at, cs_w_lane_into};
+use multidouble::field::{cs_at, cs_lane_into, cs_range_at, cs_sq_at, cs_sq_lane_into};
 use multidouble::native::{Dtn, OV};
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
@@ -265,8 +265,11 @@ pub const HALPHA_ON: u8 = 1;
 /// formed from a = 1 + alpha as without it (the cancellation put back); the results are those of 0 bit for bit.
 pub const HALPHA_MUT: u8 = 2;
 
-/// the scratch series of the Taylor recursion (`Work::aux`): a2, q2, g, h, pth, mth, ww, vv
-const N_AUX: usize = 8;
+/// the scratch series of the Taylor recursion (`Work::aux`): a2, q2, g, h, pth, mth, ww, vv;
+/// uq = q2 - (n - 1) a2, which h sums against a; ps = p + m, pd = p - m, gs = g + (n - 1) c and
+/// gd = g - c, whose two sums give the right sides of p and m; and jp_i = i p_i, jm_i = i m_i, so
+/// W p' and V m' are plain sums
+const N_AUX: usize = 15;
 
 impl<const B: usize> Ctx<B> {
     pub const M: usize = 8 * B;
@@ -597,6 +600,7 @@ pub fn centre_series<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &
     let mut cc = vec![z; kmax + 1];
     let mut q2 = vec![z; kmax + 1];
     let mut a2 = vec![z; kmax + 1];
+    let mut uq = vec![z; kmax + 1]; // q2 - (n - 1) a2
     aa[0] = Fl::splat(DD::ONE);
     cc[0] = *c0;
     pp[1] = p1.mul_pwr2(sig);
@@ -611,29 +615,27 @@ pub fn centre_series<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &
     }
     for k in 2..=kmax {
         let kf = k as f64;
-        q2[k] = cs(&pp, &pp, k) + cs(&mm, &mm, k);
-        a2[k] = cs(&aa, &aa, k); // aa[k] still 0
-        let s = cs(&aa, &q2, k);
-        let t3 = cs(&aa, &a2, k);
-        aa[k] = (s.mulf(0.5) - t3.mulp(n1.mul_f(0.5))).mulp(T::P::one() / (T::P::from_f64(kf) + n1));
-        a2[k] = cs(&aa, &aa, k);
+        q2[k] = cs_sq(&pp, k) + cs_sq(&mm, k); // pp[k], mm[k] still 0
+        a2[k] = cs_sq(&aa, k); // aa[k] still 0
+        uq[k] = q2[k] - a2[k].mulp(n1); // a2[k] still without a_k
+        let s = cs_range(&aa, &uq, k, 0, k - 1); // a q2 - (n - 1) a a2 as one sum
+        aa[k] = s.mul_pwr2(0.5).mulp(T::P::one() / (T::P::from_f64(kf) + n1));
+        a2[k] = a2[k] + aa[k].mul_pwr2(2.0); // adds 2 a_0 a_k, a_0 = 1
+        uq[k] = q2[k] - a2[k].mulp(n1);
         cc[k] = cs_range(&cc, &a2, k, 0, k - 1).mulp(n1 * T::P::from_dd(recip_int(k)));
         // in the scaled variable every term of the x^(k-1) equation carries sigma^k: those built from order k - 1
         // alone (the d/dtau and x p' terms) gain one factor sigma, the Cauchy sums of index sum k none
         let sk = if T::TAN_F64 && ctx.mutate == 6 && k == 7 { 2.0 * sig } else { sig };
         let dp = dtau(ctx, &pp[k - 1], omega, rate).mul_pwr2(sk);
         let dm = dtau(ctx, &mm[k - 1], omega, rate).mul_pwr2(sk);
-        let s1p = cs_w(&cc, &pp, k, 1, k - 1, |i| (k - i) as f64);
-        let s1m = cs_w(&cc, &mm, k, 1, k - 1, |i| (k - i) as f64);
-        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sk) - s1p;
-        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sk) + s1m;
-        let xcxp = cs_w(&cc, &pp, k, 1, k, |j| j as f64);
-        let xcxm = cs_w(&cc, &mm, k, 1, k, |j| j as f64);
-        let cp = cs(&cc, &pp, k);
-        let cm = cs(&cc, &mm, k);
+        // p_0 and p_k are zero, so the x p' and x c' p terms are k - 1 times these sums
+        let cp = cs_range(&cc, &pp, k, 1, k - 1);
+        let cm = cs_range(&cc, &mm, k, 1, k - 1);
+        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sk);
+        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sk);
         let cpm = cp + cm;
-        let r3 = (((dp + xpx) - xcxp) + cp) - cpm.mulp(nh);
-        let r4 = (((dm + xmx) + xcxm) - cm) + cpm.mulp(nh);
+        let r3 = ((dp + xpx) - cp.mulf(kf - 1.0)) - cpm.mulp(nh);
+        let r4 = ((dm + xmx) + cm.mulf(kf - 1.0)) + cpm.mulp(nh);
         // [m11 m12; m21 m22] = c [mu11 mu12; mu21 mu22]; det = c^2 delta, delta = -(k-1)(k-1+n)
         let mu11 = T::P::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
@@ -683,14 +685,14 @@ fn horner_at<T: Lane, const B: usize>(s: &[Fl<T, B>], x: DD, j: usize) -> Fl<T, 
 /// product: (a a^2)_k, the factor of 1/(k + n - 1), (c a^2)_k over i < k, D p_(k-1), D m_(k-1), (c p)_k + (c m)_k,
 /// r_3, r_4, the factors of 1/c_0 and of the inverse determinant for p_k and for m_k (two each); then omega (lane 0)
 /// and 1/c_0
-const C_SERIES: usize = 20;
+const C_SERIES: usize = 21;
 
 /// `centre_series` for the coefficient of order j in the jet variable alone, into the series of `keep` (C_*), which
 /// hold their coefficients below j from the calls for the lower orders: each coefficient j formed in the order
 /// `centre_series` forms it, so that it is that coefficient bit for bit. The entries that `centre_series` reads while
-/// they are still zero (a_k in a^2_k and (a q^2)_k; p_k and m_k in q^2_k, (c p)_k and (c m)_k) are zero while those
-/// sums are formed, and the a^2_k it reads before a_k is kept apart (A2P). Jet lanes only, at rate zero, without the
-/// tangents' early end. delta is the global's lane (omega = 2 pi / delta, kept).
+/// they are still zero (a_k in a^2_k; p_k and m_k in q^2_k) are zero while those sums are formed, and a2_k and uq_k
+/// as it reads them before a_k are kept apart (a2p, uqp). Jet lanes only, at rate zero, without the tangents' early
+/// end. delta is the global's lane (omega = 2 pi / delta, kept).
 pub fn centre_series_at<T: Lane, const B: usize>(
     ctx: &Ctx<B>,
     p1: &Fl<T, B>,
@@ -705,9 +707,10 @@ pub fn centre_series_at<T: Lane, const B: usize>(
     if keep.len() < C_SERIES {
         *keep = vec![vec![z; kmax + 1]; C_SERIES];
     }
-    let [pp, mm, aa, cc, q2, a2, a2p, t3s, au, ccu, dpp, dmm, cpm, r3s, r4s, pu, pv, mu, mv, kept] = &mut keep[..C_SERIES]
+    let [pp, mm, aa, cc, q2, a2, a2p, uq, uqp, au, ccu, dpp, dmm, cpm, r3s, r4s, pu, pv, mu, mv, kept] =
+        &mut keep[..C_SERIES]
     else {
-        unreachable!("twenty series")
+        unreachable!("twenty-one series")
     };
     let sig = series_scale(ctx.nodes[0]);
     let n = dim::<T, B>(ctx);
@@ -723,45 +726,40 @@ pub fn centre_series_at<T: Lane, const B: usize>(
     mm[1].copy_at(&m1, j);
     aa[0].mul_at(&aa[0], j, &mut a2[0]);
     one.div_at(&cc[0], j, &mut kept[1]);
-    // The sums of order k in five rounds, each round's sums independent and formed together (sums_at): those whose
-    // factors are all formed when k begins; (a q^2) and (a a^2); a^2_k; (c a^2) over i < k; those that read c_k. Each
-    // sum reads what it reads in centre_series, so the reordering changes no bit.
-    let (mut s, mut t, mut u, mut s1p, mut s1m, mut xcxp, mut xcxm, mut cp, mut cm) = (z, z, z, z, z, z, z, z, z);
-    let wi = |i: usize| i as f64;
+    // The sums of order k in three rounds, each formed together (sums_at): those on series formed
+    // when k begins; a uq; c a2. Each reads what centre_series reads, so the order changes no bit.
+    let (mut s, mut t, mut u, mut cp, mut cm) = (z, z, z, z, z);
     for k in 2..=kmax {
         let kf = k as f64;
-        let wk = |i: usize| (k - i) as f64;
         // p_k, m_k and a_k are zero where centre_series reads them before forming them
         let (pk, mk, ak) = (std::mem::replace(&mut pp[k], z), std::mem::replace(&mut mm[k], z), std::mem::replace(&mut aa[k], z));
-        sums_at(
-            vec![
-                SumAt::new(&mut t, pp, pp, k),
-                SumAt::new(&mut u, mm, mm, k),
-                SumAt::new(&mut a2p[k], aa, aa, k),
-                SumAt::new(&mut s1p, cc, pp, k).range(1, k - 1).weighted(&wk),
-                SumAt::new(&mut s1m, cc, mm, k).range(1, k - 1).weighted(&wk),
-            ],
-            j,
-        );
-        // control JET_MUT_AT_ROUND_C: (a q^2)_k formed in the first round, before q^2_k
+        // JET_MUT_AT_ROUND_C's control forms a uq in the first round, before uq_k
         let early = ctx.mutate == JET_MUT_AT_ROUND_C;
+        let mut round = vec![
+            SumAt::sq(&mut t, pp, k),
+            SumAt::sq(&mut u, mm, k),
+            SumAt::sq(&mut a2p[k], aa, k),
+            SumAt::new(&mut cp, cc, pp, k).range(1, k - 1),
+            SumAt::new(&mut cm, cc, mm, k).range(1, k - 1),
+        ];
         if early {
-            sums_at(vec![SumAt::new(&mut s, aa, q2, k)], j);
+            round.push(SumAt::new(&mut s, aa, uq, k).range(0, k - 1));
         }
-        q2[k].copy_at(&(t + u), j);
-        std::mem::swap(&mut a2[k], &mut a2p[k]);
-        let round = if early {
-            vec![SumAt::new(&mut t3s[k], aa, a2, k)]
-        } else {
-            vec![SumAt::new(&mut s, aa, q2, k), SumAt::new(&mut t3s[k], aa, a2, k)]
-        };
         sums_at(round, j);
-        std::mem::swap(&mut a2[k], &mut a2p[k]);
+        q2[k].copy_at(&(t + u), j);
+        a2p[k].mulp_at(&n1, j, &mut t);
+        uqp[k].copy_at(&(q2[k] - t), j);
+        if !early {
+            std::mem::swap(&mut uq[k], &mut uqp[k]);
+            sums_at(vec![SumAt::new(&mut s, aa, uq, k).range(0, k - 1)], j);
+            std::mem::swap(&mut uq[k], &mut uqp[k]);
+        }
         aa[k] = ak;
-        t3s[k].mulp_at(&n1.mul_f(0.5), j, &mut t);
-        au[k].copy_at(&(s.mulf(0.5) - t), j);
+        au[k].copy_at(&s.mul_pwr2(0.5), j);
         au[k].mulp_at(&(T::P::one() / (T::P::from_f64(kf) + n1)), j, &mut aa[k]);
-        sums_at(vec![SumAt::new(&mut a2[k], aa, aa, k)], j);
+        a2[k].copy_at(&(a2p[k] + aa[k].mul_pwr2(2.0)), j);
+        a2[k].mulp_at(&n1, j, &mut t);
+        uq[k].copy_at(&(q2[k] - t), j);
         sums_at(vec![SumAt::new(&mut ccu[k], cc, a2, k).range(0, k - 1)], j);
         ccu[k].mulp_at(&(n1 * T::P::from_dd(recip_int(k))), j, &mut cc[k]);
         dapply_at(ctx, &pp[k - 1], j, &mut dpp[k - 1]);
@@ -769,23 +767,14 @@ pub fn centre_series_at<T: Lane, const B: usize>(
         dpp[k - 1].mul_t_at(&omega, j, &mut t);
         dmm[k - 1].mul_t_at(&omega, j, &mut u);
         let (dp, dm) = (t.mul_pwr2(sig), u.mul_pwr2(sig));
-        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig) - s1p;
-        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig) + s1m;
-        sums_at(
-            vec![
-                SumAt::new(&mut xcxp, cc, pp, k).range(1, k).weighted(&wi),
-                SumAt::new(&mut xcxm, cc, mm, k).range(1, k).weighted(&wi),
-                SumAt::new(&mut cp, cc, pp, k),
-                SumAt::new(&mut cm, cc, mm, k),
-            ],
-            j,
-        );
+        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
+        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
         pp[k] = pk;
         mm[k] = mk;
         cpm[k].copy_at(&(cp + cm), j);
         cpm[k].mulp_at(&nh, j, &mut t);
-        r3s[k].copy_at(&((((dp + xpx) - xcxp) + cp) - t), j);
-        r4s[k].copy_at(&((((dm + xmx) + xcxm) - cm) + t), j);
+        r3s[k].copy_at(&(((dp + xpx) - cp.mulf(kf - 1.0)) - t), j);
+        r4s[k].copy_at(&(((dm + xmx) + cm.mulf(kf - 1.0)) + t), j);
         let mu11 = T::P::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
         let mu21 = nh;
@@ -861,9 +850,10 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
     let kt = w.kt;
     let rate = w.rate;
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv] = &mut w.aux[..N_AUX] else { unreachable!("eight scratch series") };
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+        unreachable!("fifteen scratch series")
+    };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE];
@@ -871,10 +861,12 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
     let mut iv0 = Fl::<T, B>::zero();
     for k in 0..kt {
         let kf = k as f64;
-        a2[k] = cs(a, a, k);
-        q2[k] = cs(p, p, k) + cs(m, m, k);
+        a2[k] = cs_sq(a, k);
+        q2[k] = cs_sq(p, k) + cs_sq(m, k);
         g[k] = (cs(c, a2, k) - c[k]).mulp(n1);
-        h[k] = cs(a, q2, k) + (a[k] - cs(a, a2, k)).mulp(n1);
+        // a q2 - (n - 1) a a2 as one sum
+        uq[k] = q2[k] - a2[k].mulp(n1);
+        h[k] = cs(a, uq, k) + a[k].mulp(n1);
         pth[k] = dtau(ctx, &p[k], omega, &rate);
         mth[k] = dtau(ctx, &m[k], omega, &rate);
         let mut xp = pth[k].muls(x0d);
@@ -883,11 +875,15 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
             xp = xp + pth[k - 1];
             xm = xm + mth[k - 1];
         }
-        let cp = cs(c, p, k);
-        let cm = cs(c, m, k);
-        let cpm = cp + cm;
-        let rp = ((cs(g, p, k) - xp) - cp) + cpm.mulp(nh);
-        let rm = ((cm - xm) - cs(g, m, k)) - cpm.mulp(nh);
+        // the right sides rp and rm from their difference s and sum d
+        ps[k] = p[k] + m[k];
+        pd[k] = p[k] - m[k];
+        gs[k] = g[k] + c[k].mulp(n1);
+        gd[k] = g[k] - c[k];
+        let s = cs(gs, ps, k) - (xp - xm);
+        let d = cs(gd, pd, k) - (xp + xm);
+        let rp = (d + s).mul_pwr2(0.5);
+        let rm = (d - s).mul_pwr2(0.5);
         let ik = inv_x0 * recip_int(k + 1);
         c[k + 1] = (g[k] - c[k].mulf(kf)).muls(ik);
         a[k + 1] = (h[k].mulf(0.5) - a[k].mulf(kf)).muls(ik);
@@ -909,12 +905,14 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
         }
         let ik1 = recip_int(k + 1);
         let (sp, sm) = if k >= 1 {
-            (cs_w(ww, p, k + 1, 1, k, |j| (k + 1 - j) as f64), cs_w(vv, m, k + 1, 1, k, |j| (k + 1 - j) as f64))
+            (cs_range(ww, jp, k + 1, 1, k), cs_range(vv, jm, k + 1, 1, k))
         } else {
             (Fl::zero(), Fl::zero())
         };
-        p[k + 1] = ((rp - sp) * iw0).muls(ik1);
-        m[k + 1] = ((rm - sm) * iv0).muls(ik1);
+        jp[k + 1] = (rp - sp) * iw0;
+        jm[k + 1] = (rm - sm) * iv0;
+        p[k + 1] = jp[k + 1].muls(ik1);
+        m[k + 1] = jm[k + 1].muls(ik1);
     }
 }
 
@@ -954,11 +952,12 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
         w.aux.resize(N_AUX_TILT, vec![Fl::<T, B>::zero(); kt + 2]);
     }
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv, xs, xi, xt, rps, rms, yw, yv] = &mut w.aux[..N_AUX_TILT] else {
-        unreachable!("fifteen scratch series")
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm, xs, xi, xt, rps, rms, yw, yv] =
+        &mut w.aux[..N_AUX_TILT]
+    else {
+        unreachable!("twenty-two scratch series")
     };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let be = beta_series(x0, t.xa, t.xb);
     let hh = Fl::<T, B>::cst(&t.h);
     let hq = Fl::<T, B>::cst(&t.hp);
@@ -987,19 +986,24 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
     let mut iw0 = Fl::<T, B>::zero();
     let mut iv0 = Fl::<T, B>::zero();
     for k in 0..kt {
-        a2[k] = cs(a, a, k);
-        q2[k] = cs(p, p, k) + cs(m, m, k);
+        a2[k] = cs_sq(a, k);
+        q2[k] = cs_sq(p, k) + cs_sq(m, k);
         g[k] = (cs(c, a2, k) - c[k]).mulp(n1);
-        h[k] = cs(a, q2, k) + (a[k] - cs(a, a2, k)).mulp(n1);
+        uq[k] = q2[k] - a2[k].mulp(n1);
+        h[k] = cs(a, uq, k) + a[k].mulp(n1);
         pth[k] = dtau(ctx, &p[k], omega, &rate);
         mth[k] = dtau(ctx, &m[k], omega, &rate);
         let xp = cs_range(xs, pth, k, 0, k.min(4));
         let xm = cs_range(xs, mth, k, 0, k.min(4));
-        let cp = cs(c, p, k);
-        let cm = cs(c, m, k);
-        let cpm = cp + cm;
-        rps[k] = ((cs(g, p, k) - xp) - cp) + cpm.mulp(nh);
-        rms[k] = ((cm - xm) - cs(g, m, k)) - cpm.mulp(nh);
+        // the right sides from their difference s and sum d, as in `taylor_coeffs_fields`
+        ps[k] = p[k] + m[k];
+        pd[k] = p[k] - m[k];
+        gs[k] = g[k] + c[k].mulp(n1);
+        gd[k] = g[k] - c[k];
+        let s = cs(gs, ps, k) - (xp - xm);
+        let d = cs(gd, pd, k) - (xp + xm);
+        rps[k] = (d + s).mul_pwr2(0.5);
+        rms[k] = (d - s).mul_pwr2(0.5);
         let ik1 = recip_int(k + 1);
         // x c_xi = x_xi G and x a_xi = x_xi H / 2: (k + 1) x_0 c_(k+1) = (x_xi G)_k - sum_{j=1..k} (k + 1 - j) x_j c_(k+1-j)
         let gx = cs_range(xi, g, k, 0, k.min(3));
@@ -1025,14 +1029,16 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
             iv0 = Fl::<T, B>::splat(DD::ONE) / vv[0];
         }
         let (sp, sm) = if k >= 1 {
-            (cs_w(ww, p, k + 1, 1, k, |j| (k + 1 - j) as f64), cs_w(vv, m, k + 1, 1, k, |j| (k + 1 - j) as f64))
+            (cs_range(ww, jp, k + 1, 1, k), cs_range(vv, jm, k + 1, 1, k))
         } else {
             (Fl::zero(), Fl::zero())
         };
         let rpx = cs_range(xi, rps, k, 0, k.min(3));
         let rmx = cs_range(xi, rms, k, 0, k.min(3));
-        p[k + 1] = ((rpx - sp) * iw0).muls(ik1);
-        m[k + 1] = ((rmx - sm) * iv0).muls(ik1);
+        jp[k + 1] = (rpx - sp) * iw0;
+        jm[k + 1] = (rmx - sm) * iv0;
+        p[k + 1] = jp[k + 1].muls(ik1);
+        m[k + 1] = jm[k + 1].muls(ik1);
     }
 }
 
@@ -1044,11 +1050,11 @@ fn lane_cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo
     s
 }
 
-/// lane vector b of `cs_w(x, y, k, lo, hi, w)` (multidouble's `cs_w_lane_into`, bitwise)
+/// lane vector b of `cs_sq(x, k)` (multidouble's `cs_sq_lane_into`, bitwise)
 #[inline(always)]
-fn lane_cs_w<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo: usize, hi: usize, b: usize, w: impl Fn(usize) -> f64) -> T {
+fn lane_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize, b: usize) -> T {
     let mut s = T::zero();
-    cs_w_lane_into(&mut s, b, x, y, k, lo, hi, w);
+    cs_sq_lane_into(&mut s, b, x, k);
     s
 }
 
@@ -1057,15 +1063,16 @@ fn lane_cs_w<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, 
 /// vector by lane vector: every Cauchy sum of the order and the four new coefficients for vector b, then b + 1. Each
 /// sum is its lane vector's alone in the order j = lo..=hi (`lane_cs`), as the interleaved field-wide sums take it,
 /// and every other operation is the field operation's on that vector, so the coefficients are the field-wide form's
-/// bit for bit. A vector's terms of one order (9 series of k + 1 entries) stay in cache across its 12 sums, where the
-/// field-wide form streams each series through the cache once per sum (notes/MIXED_PRECISION.md, memory traffic).
+/// bit for bit. A vector's terms of one order stay in cache across its sums, where the field-wide form streams each
+/// series through the cache once per sum (notes/MIXED_PRECISION.md, memory traffic).
 fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
     let kt = w.kt;
     let rate = w.rate;
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv] = &mut w.aux[..N_AUX] else { unreachable!("eight scratch series") };
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+        unreachable!("fifteen scratch series")
+    };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     // the double-double constants as `Fl::muls` and `Fl::adds` splat them
@@ -1081,12 +1088,14 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
         let ik = DV::splat(inv_x0 * recip_int(k + 1));
         let ik1 = DV::splat(recip_int(k + 1));
         for b in 0..B {
-            let a2k = lane_cs(a, a, k, 0, k, b);
+            let a2k = lane_sq(a, k, b);
             a2[k].0[b] = a2k;
-            q2[k].0[b] = lane_cs(p, p, k, 0, k, b) + lane_cs(m, m, k, 0, k, b);
+            let q2k = lane_sq(p, k, b) + lane_sq(m, k, b);
+            q2[k].0[b] = q2k;
             let gk = (lane_cs(c, a2, k, 0, k, b) - c[k].0[b]).mulp(n1);
             g[k].0[b] = gk;
-            let hk = lane_cs(a, q2, k, 0, k, b) + (a[k].0[b] - lane_cs(a, a2, k, 0, k, b)).mulp(n1);
+            uq[k].0[b] = q2k - a2k.mulp(n1);
+            let hk = lane_cs(a, uq, k, 0, k, b) + a[k].0[b].mulp(n1);
             h[k].0[b] = hk;
             let mut xp = pth[k].0[b].mulc(sx0);
             let mut xm = mth[k].0[b].mulc(sx0);
@@ -1094,11 +1103,14 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
                 xp = xp + pth[k - 1].0[b];
                 xm = xm + mth[k - 1].0[b];
             }
-            let cp = lane_cs(c, p, k, 0, k, b);
-            let cm = lane_cs(c, m, k, 0, k, b);
-            let cpm = cp + cm;
-            let rp = ((lane_cs(g, p, k, 0, k, b) - xp) - cp) + cpm.mulp(nh);
-            let rm = ((cm - xm) - lane_cs(g, m, k, 0, k, b)) - cpm.mulp(nh);
+            ps[k].0[b] = p[k].0[b] + m[k].0[b];
+            pd[k].0[b] = p[k].0[b] - m[k].0[b];
+            gs[k].0[b] = gk + c[k].0[b].mulp(n1);
+            gd[k].0[b] = gk - c[k].0[b];
+            let s = lane_cs(gs, ps, k, 0, k, b) - (xp - xm);
+            let d = lane_cs(gd, pd, k, 0, k, b) - (xp + xm);
+            let rp = (d + s).mul_pwr2(0.5);
+            let rm = (d - s).mul_pwr2(0.5);
             c[k + 1].0[b] = (gk - c[k].0[b].mulf(kf)).mulc(ik);
             a[k + 1].0[b] = (hk.mulf(0.5) - a[k].0[b].mulf(kf)).mulc(ik);
             // W = x (x - c), V = x (x + c)
@@ -1114,12 +1126,16 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
                 iv0[b] = one / vk;
             }
             let (sp, sm) = if k >= 1 {
-                (lane_cs_w(ww, p, k + 1, 1, k, b, |j| (k + 1 - j) as f64), lane_cs_w(vv, m, k + 1, 1, k, b, |j| (k + 1 - j) as f64))
+                (lane_cs(ww, jp, k + 1, 1, k, b), lane_cs(vv, jm, k + 1, 1, k, b))
             } else {
                 (T::zero(), T::zero())
             };
-            p[k + 1].0[b] = ((rp - sp) * iw0[b]).mulc(ik1);
-            m[k + 1].0[b] = ((rm - sm) * iv0[b]).mulc(ik1);
+            let jpk = (rp - sp) * iw0[b];
+            let jmk = (rm - sm) * iv0[b];
+            jp[k + 1].0[b] = jpk;
+            jm[k + 1].0[b] = jmk;
+            p[k + 1].0[b] = jpk.mulc(ik1);
+            m[k + 1].0[b] = jmk.mulc(ik1);
         }
         if k == 0 && ctx.mutate == COLS_MUT_ULP {
             ulp_up(&mut p[1].0[0]);
@@ -1145,10 +1161,10 @@ fn ulp_up<T: Lane>(x: &mut T) {
     }
 }
 
-/// the scratch series `taylor_coeffs_at` adds past N_AUX: gu = (c a^2)_k - c_k and hu = a_k - (a a^2)_k (the factors of
-/// n - 1), dp = D p_k and dm = D m_k (the factors of omega), cpm = (c p)_k + (c m)_k (the factor of n / 2), rps =
-/// r_p - s_p and rms = r_m - s_m (the factors of 1/W_0 and 1/V_0), and kept[0..3] = omega (lane 0), 1/W_0, 1/V_0
-const N_AUX_AT: usize = N_AUX + 8;
+/// the scratch series `taylor_coeffs_at` adds past N_AUX: gu = (c a^2)_k - c_k (the factor of n - 1), dp = D p_k and
+/// dm = D m_k (the factors of omega), rps = r_p - s_p and rms = r_m - s_m (the factors of 1/W_0 and 1/V_0), and
+/// kept[0..3] = omega (lane 0), 1/W_0, 1/V_0
+const N_AUX_AT: usize = N_AUX + 6;
 
 /// coefficient j of D x (the folded d/dtheta) into coefficient j of out, on a jet lane: D applied to the coefficient's
 /// values in the jet's own coefficient arithmetic (octo-, quad- or double-double), as `MatLane::dmat_apply` forms each
@@ -1189,33 +1205,34 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
         w.aux.resize(N_AUX_AT, vec![Fl::<T, B>::zero(); kt + 2]);
     }
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv, gu, hu, dp, dm, cpm, rps, rms, kept] = &mut w.aux[..N_AUX_AT] else {
-        unreachable!("sixteen scratch series")
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm, gu, dp, dm, rps, rms, kept] =
+        &mut w.aux[..N_AUX_AT]
+    else {
+        unreachable!("twenty-one scratch series")
     };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let nh = dim::<T, B>(ctx).mul_f(0.5);
     let x0d = DD::from_f64(x0);
     let inv_x0 = DD::ONE / x0d;
     let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE];
     let one = Fl::<T, B>::splat(DD::ONE);
     T::div_at(&T::splat(DD::TWO_PI), delta, j, &mut kept[0].0[0]);
     let omega = kept[0].0[0];
-    let (mut t, mut u, mut s) = (Fl::<T, B>::zero(), Fl::<T, B>::zero(), Fl::<T, B>::zero());
+    let (mut t, mut u) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
     for k in 0..kt {
         let kf = k as f64;
-        cs_at(&mut a2[k], a, a, k, j);
-        cs_at(&mut t, p, p, k, j);
-        cs_at(&mut u, m, m, k, j);
+        cs_sq_at(&mut a2[k], a, k, j);
+        cs_sq_at(&mut t, p, k, j);
+        cs_sq_at(&mut u, m, k, j);
         q2[k].copy_at(&(t + u), j);
         cs_at(&mut t, c, a2, k, j);
         if !(k == 1 && ctx.mutate == JET_MUT_AT_KEEP) {
             gu[k].copy_at(&(t - c[k]), j);
         }
         gu[k].mulp_at(&n1, j, &mut g[k]);
-        cs_at(&mut t, a, a2, k, j);
-        hu[k].copy_at(&(a[k] - t), j);
-        hu[k].mulp_at(&n1, j, &mut u);
-        cs_at(&mut t, a, q2, k, j);
+        a2[k].mulp_at(&n1, j, &mut t);
+        uq[k].copy_at(&(q2[k] - t), j);
+        cs_at(&mut t, a, uq, k, j);
+        a[k].mulp_at(&n1, j, &mut u);
         h[k].copy_at(&(t + u), j);
         dapply_at(ctx, &p[k], j, &mut dp[k]);
         dapply_at(ctx, &m[k], j, &mut dm[k]);
@@ -1227,15 +1244,17 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
             xp = xp + pth[k - 1];
             xm = xm + mth[k - 1];
         }
-        let (mut cp, mut cm) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
-        cs_at(&mut cp, c, p, k, j);
-        cs_at(&mut cm, c, m, k, j);
-        cpm[k].copy_at(&(cp + cm), j);
-        cpm[k].mulp_at(&nh, j, &mut s);
-        cs_at(&mut t, g, p, k, j);
-        let rp = ((t - xp) - cp) + s;
-        cs_at(&mut u, g, m, k, j);
-        let rm = ((cm - xm) - u) - s;
+        ps[k].copy_at(&(p[k] + m[k]), j);
+        pd[k].copy_at(&(p[k] - m[k]), j);
+        c[k].mulp_at(&n1, j, &mut t);
+        gs[k].copy_at(&(g[k] + t), j);
+        gd[k].copy_at(&(g[k] - c[k]), j);
+        cs_at(&mut t, gs, ps, k, j);
+        let s = t - (xp - xm);
+        cs_at(&mut u, gd, pd, k, j);
+        let d = u - (xp + xm);
+        let rp = (d + s).mul_pwr2(0.5);
+        let rm = (d - s).mul_pwr2(0.5);
         let ik = inv_x0 * recip_int(k + 1);
         let nc = (g[k] - c[k].mulf(kf)).muls(ik);
         c[k + 1].copy_at(&nc, j);
@@ -1259,14 +1278,16 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
         let ik1 = recip_int(k + 1);
         let (mut sp, mut sm) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
         if k >= 1 {
-            cs_w_at(&mut sp, ww, p, k + 1, 1, k, |i| (k + 1 - i) as f64, j);
-            cs_w_at(&mut sm, vv, m, k + 1, 1, k, |i| (k + 1 - i) as f64, j);
+            cs_range_at(&mut sp, ww, jp, k + 1, 1, k, j);
+            cs_range_at(&mut sm, vv, jm, k + 1, 1, k, j);
         }
         rps[k].copy_at(&(rp - sp), j);
         rms[k].copy_at(&(rm - sm), j);
         rps[k].mul_at(&kept[1], j, &mut t);
+        jp[k + 1].copy_at(&t, j);
         p[k + 1].copy_at(&t.muls(ik1), j);
         rms[k].mul_at(&kept[2], j, &mut u);
+        jm[k + 1].copy_at(&u, j);
         m[k + 1].copy_at(&u.muls(ik1), j);
     }
 }
@@ -1487,6 +1508,10 @@ pub fn horizon_series<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: 
     let mut vv = vec![z; len];
     let mut ww = vec![z; len];
     let mut zc = vec![z; len];
+    let mut vs = vec![z; len]; // v + c
+    let mut vd = vec![z; len]; // v - (n - 1) c
+    let mut pd = vec![z; len]; // p - m
+    let mut uq = vec![z; len]; // q2 - (n - 1) a2
     // Ctx::horizon_alpha: aa holds alpha = a - 1 (its order 0 only differs) and a2 alpha^2; am1 is a^2 - 1. The
     // control (HALPHA_MUT) rebuilds a = 1 + alpha (af, af2 = a^2) and forms everything from it as without alpha.
     let alpha = ctx.horizon_alpha != 0;
@@ -1494,6 +1519,7 @@ pub fn horizon_series<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: 
     let mut am1 = if alpha { vec![z; len] } else { Vec::new() };
     let mut af = if ctl { vec![z; len] } else { Vec::new() };
     let mut af2 = if ctl { vec![z; len] } else { Vec::new() };
+    let mut uqf = if ctl { vec![z; len] } else { Vec::new() };
     aa[0] = if alpha { *a0 - one } else { *a0 };
     cc[0] = one;
     mm[0] = *m0;
@@ -1542,39 +1568,49 @@ pub fn horizon_series<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: 
         ww[kk + 1] = wfun(&cc, kk + 1) - wfun(&cc, kk).mul_pwr2(sig);
         vv[kk] = cc[kk + 1].mulf((kk + 1) as f64).mul_pwr2(isig) - cc[kk].mulf(kf);
         zc[kk + 1] = zfun(&cc, kk + 1) - zfun(&cc, kk).mul_pwr2(sig);
+        // the sums of r and of rest, both before p_kk's solve, from their sum s and difference d
         pm[kk] = pp[kk] + mm[kk];
+        pd[kk] = pp[kk] - mm[kk];
+        vs[kk] = vv[kk] + cc[kk];
+        vd[kk] = vv[kk] - cc[kk].mulp(n1);
+        let (s, d) = (cs(&vs, &pd, kk), cs(&vd, &pm, kk));
+        let (rs, ms) = ((s + d).mul_pwr2(0.5), (s - d).mul_pwr2(0.5));
         let wpu = cs_w(&pp, &ww, kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
         let tau = if kk >= 1 { -dp[kk - 1].mul_pwr2(sig) } else { z };
-        let r = (((tau - wpu) + cs(&vv, &pp, kk)) + cs(&cc, &pp, kk)) - cs(&cc, &pm, kk).mulp(nh);
+        let r = (tau - wpu) + rs;
         // kappa (and the LUs of horizon_lus) take the unscaled first-order coefficient
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh_kappa);
         pp[kk] = psolve(ctx, prep, kk, &kappa, &(-r), omega);
         dp[kk] = dtau(ctx, &pp[kk], omega, rate);
-        q2[kk] = cs(&pp, &pp, kk) + cs(&mm, &mm, kk);
+        pm[kk] = pp[kk] + mm[kk];
+        pd[kk] = pp[kk] - mm[kk];
+        q2[kk] = cs_sq(&pp, kk) + cs_sq(&mm, kk);
         if kk == ks || (cut && tail.done(kk, &[&pp[kk], &mm[kk], &aa[kk], &cc[kk]])) {
             last = kk;
             break;
         }
-        // (a q2)_kk + (n - 1) (a - a^3)_kk
+        // a q2 + (n - 1) (a - a^3), with a q2 - (n - 1) a a2 as one sum; aa is a - 1 with alpha
         let ag = if ctl {
-            cs(&af, &q2, kk) + (af[kk] - cs(&af, &af2, kk)).mulp(n1)
+            uqf[kk] = q2[kk] - af2[kk].mulp(n1);
+            cs(&af, &uqf, kk) + af[kk].mulp(n1)
         } else if alpha {
-            let a_a3 = -((aa[kk].mulf(2.0) + a2[kk].mulf(3.0)) + cs(&aa, &a2, kk));
-            (q2[kk] + cs(&aa, &q2, kk)) + a_a3.mulp(n1)
+            uq[kk] = q2[kk] - a2[kk].mulp(n1);
+            (q2[kk] + cs(&aa, &uq, kk)) - (aa[kk].mulf(2.0) + a2[kk].mulf(3.0)).mulp(n1)
         } else {
-            cs(&aa, &q2, kk) + (aa[kk] - cs(&aa, &a2, kk)).mulp(n1)
+            uq[kk] = q2[kk] - a2[kk].mulp(n1);
+            cs(&aa, &uq, kk) + aa[kk].mulp(n1)
         };
         aa[kk + 1] = mul_recip(ctx, aa[kk].mulf(kf) - ag.mulf(0.5), kk + 1).mul_pwr2(sig);
-        a2[kk + 1] = cs(&aa, &aa, kk + 1);
+        a2[kk + 1] = cs_sq(&aa, kk + 1);
         if ctl {
             af[kk + 1] = aa[kk + 1];
-            af2[kk + 1] = cs(&af, &af, kk + 1);
+            af2[kk + 1] = cs_sq(&af, kk + 1);
         }
         let tau = if kk >= 1 { dm[kk] - dm[kk - 1].mul_pwr2(sig) } else { dm[kk] };
-        pm[kk] = pp[kk] + mm[kk];
         let zmu = cs_w(&mm, &zc, kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
-        let rest = (((tau - zmu) - cs(&vv, &mm, kk)) - cs(&cc, &mm, kk)) + cs(&cc, &pm, kk).mulp(nh);
+        // c (p + m) gains c_0 p_kk, with c_0 = 1, now that p_kk is solved
+        let rest = ((tau - zmu) + ms) + pp[kk].mulp(nh);
         mm[kk + 1] = mul_recip(ctx, rest * izc0, kk + 1).mul_pwr2(sig);
         dm[kk + 1] = dtau(ctx, &mm[kk + 1], omega, rate);
     }
@@ -1613,17 +1649,17 @@ pub(crate) fn psolve_at<T: Lane, const B: usize>(
 
 /// the series `horizon_series_at` keeps (`keep`, each of ks + 2 entries), in this order: p, m, a (alpha with
 /// HALPHA_ON), c, a^2, q^2, the tau derivatives of p and m, p + m, v, w, z, a^2 - 1 (HALPHA_ON); p + m before p_k (the
-/// value `horizon_series` reads in r); and the intermediates that enter a product: the factor of n - 1 in c's
-/// recursion, D p_k, D m_k, (c (p + m))_k before p_k, the factor of n - 1 in a's recursion, (c (p + m))_k, and the
-/// factor of 1/z_0 in m's; then omega (lane 0) and 1/z_0
-pub(crate) const H_SERIES: usize = 22;
+/// value `horizon_series` reads before p_k's solve); v + c, v - (n - 1) c, p - m, p - m before p_k, q^2 - (n - 1) a^2;
+/// and the intermediates that enter a product: the factor of n - 1 in c's recursion, D p_k, D m_k, the factor of n - 1
+/// in a's recursion (HALPHA_ON), and the factor of 1/z_0 in m's; then omega (lane 0) and 1/z_0
+pub(crate) const H_SERIES: usize = 25;
 
 /// `horizon_series` for the coefficient of order j in the jet variable alone, into the series of `keep`
 /// (H_SERIES), which hold their coefficients below j from the calls for the lower orders: each coefficient j formed in
 /// the order `horizon_series` forms it, so that it is that coefficient bit for bit, the periodic solves by
-/// `psolve_at`. p_k is zero while the sums that `horizon_series` forms before solving for it read it, and the p + m it
-/// reads then is kept apart. Jet lanes at rate zero, without HALPHA_MUT; the series runs to ks (no early end on jets).
-/// delta is the global's lane (omega = 2 pi / delta, kept).
+/// `psolve_at`. p_k is zero while the sums that `horizon_series` forms before solving for it read it, and the p + m and
+/// p - m it reads then are kept apart. Jet lanes at rate zero, without HALPHA_MUT; the series runs to ks (no early end
+/// on jets). delta is the global's lane (omega = 2 pi / delta, kept).
 pub fn horizon_series_at<T: Lane, const B: usize>(
     ctx: &Ctx<B>,
     m0: &Fl<T, B>,
@@ -1639,10 +1675,10 @@ pub fn horizon_series_at<T: Lane, const B: usize>(
     if keep.len() < H_SERIES {
         *keep = vec![vec![z; ks + 2]; H_SERIES];
     }
-    let [pp, mm, aa, cc, a2, q2, dp, dm, pm, vv, ww, zc, am1, pmp, ca1, dpp, dmm, cpmr, agu, cpmf, rest, kept] =
+    let [pp, mm, aa, cc, a2, q2, dp, dm, pm, vv, ww, zc, am1, pmp, vs, vd, pd, pdp, uq, ca1, dpp, dmm, agu, rest, kept] =
         &mut keep[..H_SERIES]
     else {
-        unreachable!("twenty-two series")
+        unreachable!("twenty-five series")
     };
     let sig = series_scale(ctx.u0().hi);
     let isig = 1.0 / sig;
@@ -1678,41 +1714,24 @@ pub fn horizon_series_at<T: Lane, const B: usize>(
     ww[0].copy_at(&wfun(cc, 0), j);
     zc[0].copy_at(&zfun(cc, 0), j);
     one.div_at(&zc[0], j, &mut kept[1]);
-    // The sums of order kk in five rounds, each round's sums independent and formed together (sums_at): those whose
-    // factors are all formed when kk begins; those that read c_(kk+1); those that read p_kk; (a q^2); a^2_(kk+1). Each
-    // sum reads what it reads in horizon_series, so the reordering changes no bit. With Ctx::series_split, orders
-    // j >= 2 of octo-double jets take series_split::series_od instead, whose sums are not in rounds.
-    let (mut t, mut u, mut s1, mut s2, mut s1m, mut s2m, mut umm, mut taa2, mut wpu, mut zmu) = (z, z, z, z, z, z, z, z, z, z);
+    // The sums of order kk in five rounds, each formed together (sums_at): those on series formed when
+    // kk begins; those that read c_(kk+1), before p_kk's solve; p squared; a uq; a2_(kk+1). Each reads
+    // what horizon_series reads, so the order changes no bit. With Ctx::series_split, octo-double jets
+    // take series_split::series_od from order j = 2, without rounds.
+    let (mut t, mut u, mut sd, mut dd, mut umm, mut wpu, mut zmu) = (z, z, z, z, z, z, z);
     let wi = |i: usize| i as f64;
     for kk in 0..=ks {
         let kf = kk as f64;
         // past ks horizon_series forms neither a's nor m's next coefficient
         let more = kk < ks;
-        // p_k is zero where horizon_series reads it before its solve
-        let pk = std::mem::replace(&mut pp[kk], z);
-        pmp[kk].copy_at(&(pp[kk] + mm[kk]), j);
         if alpha {
             am1[kk].copy_at(&(aa[kk].mulf(2.0) + a2[kk]), j);
         }
-        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
-        if ctx.mutate == JET_MUT_AT_ROUND {
-            pp[kk] = pk;
-        }
-        let mut round = vec![
+        let round = vec![
             if alpha { SumAt::new(&mut ca1[kk], cc, am1, kk) } else { SumAt::new(&mut t, cc, a2, kk) },
-            SumAt::new(&mut s2, cc, pp, kk),
-            SumAt::new(&mut cpmr[kk], cc, pm, kk),
-            SumAt::new(&mut umm, mm, mm, kk),
+            SumAt::sq(&mut umm, mm, kk),
         ];
-        if more {
-            round.push(SumAt::new(&mut taa2, aa, a2, kk));
-            round.push(SumAt::new(&mut s2m, cc, mm, kk));
-        }
         sums_at(round, j);
-        if ctx.mutate == JET_MUT_AT_ROUND {
-            pp[kk] = z;
-        }
-        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
         if !alpha {
             ca1[kk].copy_at(&(t - cc[kk]), j);
         }
@@ -1725,52 +1744,67 @@ pub fn horizon_series_at<T: Lane, const B: usize>(
         vv[kk].copy_at(&v_k, j);
         let z_next = zfun(cc, kk + 1) - zfun(cc, kk).mul_pwr2(sig);
         zc[kk + 1].copy_at(&z_next, j);
-        let mut round = vec![SumAt::new(&mut wpu, pp, ww, kk + 1).range(0, kk).weighted(&wi), SumAt::new(&mut s1, vv, pp, kk)];
+        vs[kk].copy_at(&(vv[kk] + cc[kk]), j);
+        cc[kk].mulp_at(&n1, j, &mut t);
+        vd[kk].copy_at(&(vv[kk] - t), j);
+        // p_k is zero where horizon_series reads it before its solve
+        let pk = std::mem::replace(&mut pp[kk], z);
+        pmp[kk].copy_at(&(pp[kk] + mm[kk]), j);
+        pdp[kk].copy_at(&(pp[kk] - mm[kk]), j);
+        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
+        std::mem::swap(&mut pd[kk], &mut pdp[kk]);
+        if ctx.mutate == JET_MUT_AT_ROUND {
+            pp[kk] = pk;
+        }
+        let mut round = vec![
+            SumAt::new(&mut wpu, pp, ww, kk + 1).range(0, kk).weighted(&wi),
+            SumAt::new(&mut sd, vs, pd, kk),
+            SumAt::new(&mut dd, vd, pm, kk),
+        ];
         if more {
             round.push(SumAt::new(&mut zmu, mm, zc, kk + 1).range(0, kk).weighted(&wi));
-            round.push(SumAt::new(&mut s1m, vv, mm, kk));
         }
         sums_at(round, j);
+        if ctx.mutate == JET_MUT_AT_ROUND {
+            pp[kk] = z;
+        }
+        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
+        std::mem::swap(&mut pd[kk], &mut pdp[kk]);
+        let (rs, ms) = ((sd + dd).mul_pwr2(0.5), (sd - dd).mul_pwr2(0.5));
         let wpus = wpu.mul_pwr2(isig);
         let tau = if kk >= 1 { -dp[kk - 1].mul_pwr2(sig) } else { z };
-        cpmr[kk].mulp_at(&nh, j, &mut t);
-        let r = (((tau - wpus) + s1) + s2) - t;
+        let r = (tau - wpus) + rs;
         pp[kk] = pk;
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh_kappa);
         psolve_at(ctx, prep, kk, &kappa, &(-r), &omega, &mut pp[kk], j);
         dapply_at(ctx, &pp[kk], j, &mut dpp[kk]);
         dpp[kk].mul_t_at(&omega, j, &mut dp[kk]);
-        if more {
-            pm[kk].copy_at(&(pp[kk] + mm[kk]), j);
-        }
-        let mut round = vec![SumAt::new(&mut t, pp, pp, kk)];
-        if more {
-            round.push(SumAt::new(&mut cpmf[kk], cc, pm, kk));
-        }
-        sums_at(round, j);
+        pm[kk].copy_at(&(pp[kk] + mm[kk]), j);
+        pd[kk].copy_at(&(pp[kk] - mm[kk]), j);
+        sums_at(vec![SumAt::sq(&mut t, pp, kk)], j);
         q2[kk].copy_at(&(t + umm), j);
         if kk == ks {
             break;
         }
+        a2[kk].mulp_at(&n1, j, &mut t);
+        uq[kk].copy_at(&(q2[kk] - t), j);
+        sums_at(vec![SumAt::new(&mut u, aa, uq, kk)], j);
         let ag = if alpha {
-            agu[kk].copy_at(&(-((aa[kk].mulf(2.0) + a2[kk].mulf(3.0)) + taa2)), j);
-            sums_at(vec![SumAt::new(&mut u, aa, q2, kk)], j);
+            agu[kk].copy_at(&(aa[kk].mulf(2.0) + a2[kk].mulf(3.0)), j);
             agu[kk].mulp_at(&n1, j, &mut t);
-            (q2[kk] + u) + t
+            (q2[kk] + u) - t
         } else {
-            sums_at(vec![SumAt::new(&mut u, aa, q2, kk)], j);
-            agu[kk].copy_at(&(aa[kk] - taa2), j);
-            agu[kk].mulp_at(&n1, j, &mut t);
+            aa[kk].mulp_at(&n1, j, &mut t);
             u + t
         };
         let a_next = mul_recip(ctx, aa[kk].mulf(kf) - ag.mulf(0.5), kk + 1).mul_pwr2(sig);
         aa[kk + 1].copy_at(&a_next, j);
-        sums_at(vec![SumAt::new(&mut a2[kk + 1], aa, aa, kk + 1)], j);
+        sums_at(vec![SumAt::sq(&mut a2[kk + 1], aa, kk + 1)], j);
         let tau = if kk >= 1 { dm[kk] - dm[kk - 1].mul_pwr2(sig) } else { dm[kk] };
         let zmus = zmu.mul_pwr2(isig);
-        cpmf[kk].mulp_at(&nh, j, &mut t);
-        rest[kk].copy_at(&((((tau - zmus) - s1m) - s2m) + t), j);
+        pp[kk].mulp_at(&nh, j, &mut t);
+        rest[kk].copy_at(&(((tau - zmus) + ms) + t), j);
         rest[kk].mul_at(&kept[1], j, &mut u);
         mm[kk + 1].copy_at(&mul_recip(ctx, u, kk + 1).mul_pwr2(sig), j);
         dapply_at(ctx, &mm[kk + 1], j, &mut dmm[kk + 1]);
@@ -2080,12 +2114,12 @@ pub const JET_MUT_AT_KEEP: u8 = 24;
 /// the control of the octo-double Jacobian with several tangents per evaluation (Ctx::mutate): each evaluation's
 /// tangents read in reverse order (multishoot's `Control::TangentOrder`), so its columns land in one another's places
 pub const JAC_MUT_TANGENT_ORDER: u8 = 25;
-/// the control of the order-k sums formed together (Ctx::mutate): `horizon_series_at` forms its first round of sums with
-/// p_k in place, as a sum moved past p_k's solve would read it, so (c p)_k reads p_k's lower coefficients where
-/// `horizon_series` reads zero
+/// the control of the order-k sums formed together (Ctx::mutate): `horizon_series_at` forms its sums before p_k's solve
+/// with p_k in place, as a sum moved past that solve would read it, so the weighted sum of p and w reads p_k's lower
+/// coefficients where `horizon_series` reads zero
 pub const JET_MUT_AT_ROUND: u8 = 26;
-/// the control of the centre's order-k rounds (Ctx::mutate): `centre_series_at` forms (a q^2)_k in its first round,
-/// before q^2_k, so the term a_0 (q^2)_k reads q^2_k's coefficient j unformed
+/// the control of the centre's order-k rounds (Ctx::mutate): `centre_series_at` forms the sum of a and uq in its first
+/// round, before uq_k, so the term a_0 uq_k reads uq_k's coefficient j unformed
 pub const JET_MUT_AT_ROUND_C: u8 = 27;
 
 /// the dimension in the lane's parameter arithmetic (multidouble's Param): the double-double scalar on every lane
