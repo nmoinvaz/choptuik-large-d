@@ -1,0 +1,10 @@
+zero,M,A,w_over_winf,cell_A,cell_w,radius,method,source
+known,3,2.726475886,1.015603095,,,0.2,hier.py full solve,raw I1272-mac/m3_control.log
+known,5,2.718579189,0.999228403,,,0.2,hier.py full solve (stored),solver/inner_stokes/logs/hier_M5_full_schur.log
+known,5,2.718579586,0.999228986,,,0.15,outer Newton over fixed-(A w) hier_nb solves,raw I1272-mac/m5/outer_ctl.log
+known,5,2.718429,0.999154,2.71-2.72,0.995-1.000,0.15,grid winding + bilinear zero (7x7),raw I1272-mac/m5/gctl_grid.jsonl
+second,3,3.770594553,1.128592497,,,0.2,hier.py full solve,raw I1272-mac/m3_zero2.log
+second,3,3.770595534,1.128593739,,,0.15,hier.py full solve,raw I1272-mac/m3_zero2_xi015.log
+second,5,3.661584,1.102870,3.66-3.67,1.100-1.105,0.15,grid winding + bilinear zero (14x12),raw I1272-mac/m5/gz2_grid.jsonl
+second,5,3.661721,1.102855,3.660-3.665,1.1025-1.1050,0.15,grid winding + bilinear zero (11x11),raw I1272-mac/m5/gz2f_grid.jsonl
+second,inf,3.6696,1.09884,,1.09873-1.09894,,S1 of the summed amplitude series (x1 = 13.46562 at 1.10; A = sqrt(Re x1)),notes/HARMONY.md #82 #203
