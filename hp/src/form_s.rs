@@ -22,7 +22,7 @@
 //! double-double, refined in the lane's precision, and a tangent's system differentiated.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
+use crate::field::{cs, cs_range, cs_sq, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::ld_for;
 use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, series_scale, Ctx, DOp, HPrep, JAC_MUT_TANGENT_ORDER};
@@ -399,11 +399,18 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
     let mut ia = vec![z; kmax + 2];
     let mut q = vec![z; kmax + 2];
     let mut dmx = vec![z; kmax + 2];
+    let mut p2 = vec![z; kmax + 2];
+    let mut m2 = vec![z; kmax + 2];
     bb[0] = one;
     ia[0] = one;
     cc[0] = *c0;
     pp[1] = p1.mul_pwr2(sig);
     mm[1] = -pp[1];
+    // order 2's squares, read only by the recursion's first order
+    if kmax >= 2 {
+        p2[2] = cs_sq(&pp, 2);
+        m2[2] = cs_sq(&mm, 2);
+    }
     let invc = one / cc[0];
     let kap = -(one.mulp(n1));
     // Ctx::exact_recip: the recursion's 1/((k-1)(k-1+n)) and 1/k in the lane's precision (Cst, mul_recip), as in the
@@ -415,17 +422,14 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
         // p_k, m_k: model::centre_series's (they read c to order k - 1 only, as p_0 = m_0 = 0)
         let dp = crate::model::dtau(ctx, &pp[k - 1], omega, &rate).mul_pwr2(sig);
         let dm = crate::model::dtau(ctx, &mm[k - 1], omega, &rate).mul_pwr2(sig);
-        let s1p = cs_w(&cc, &pp, k, 1, k - 1, |i| (k - i) as f64);
-        let s1m = cs_w(&cc, &mm, k, 1, k - 1, |i| (k - i) as f64);
-        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig) - s1p;
-        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig) + s1m;
-        let xcxp = cs_w(&cc, &pp, k, 1, k, |j| j as f64);
-        let xcxm = cs_w(&cc, &mm, k, 1, k, |j| j as f64);
-        let cp = cs(&cc, &pp, k);
-        let cm = cs(&cc, &mm, k);
+        // p_0 and p_k are zero, so the x p' and x c' p terms are k - 1 times these sums
+        let cp = cs_range(&cc, &pp, k, 1, k - 1);
+        let cm = cs_range(&cc, &mm, k, 1, k - 1);
+        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
+        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
         let cpm = cp + cm;
-        let r3 = (((dp + xpx) - xcxp) + cp) - cpm.mulp(nh);
-        let r4 = (((dm + xmx) + xcxm) - cm) + cpm.mulp(nh);
+        let r3 = ((dp + xpx) - cp.mulf(kf - 1.0)) - cpm.mulp(nh);
+        let r4 = ((dm + xmx) + cm.mulf(kf - 1.0)) + cpm.mulp(nh);
         let mu11 = T::P::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
         let mu21 = nh;
@@ -441,9 +445,12 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
             mm[k] = ((r3.mulp(mu21) - r4.mulp(mu11)) * invc).mulp(idel);
         }
         // q = p^2 + m^2 - c (p^2 - m^2) / x; (p^2 - m^2) / x's scaled coefficient k is that of p^2 - m^2 at k + 1 over sigma
-        dmx[k] = (cs(&pp, &pp, k + 1) - cs(&mm, &mm, k + 1)).mul_pwr2(isig);
+        // the squares' order k + 1 is final now: p_(k+1) and m_(k+1) enter it only times p_0 = m_0 = 0
+        p2[k + 1] = cs_sq(&pp, k + 1);
+        m2[k + 1] = cs_sq(&mm, k + 1);
+        dmx[k] = (p2[k + 1] - m2[k + 1]).mul_pwr2(isig);
         let cdx = cs(&cc, &dmx, k);
-        let q2k = cs(&pp, &pp, k) + cs(&mm, &mm, k);
+        let q2k = p2[k] + m2[k];
         q[k] = if ctx.mutate == FS_MUT_FLUX { q2k + cdx } else { q2k - cdx };
         bb[k] = ssolve(de, ctx.dec.as_ref(), lu_c, &kap, &cs_range(&q, &bb, k, 1, k), omega);
         ia[k] = inv_at(&bb, &ia, k);
