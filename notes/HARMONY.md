@@ -20,7 +20,7 @@ other fields know to 4–7 digits, to 25–55 digits, in minutes of CPU each.
 | 3 | implosion (Buckmaster–Cao-Labora–Gómez-Serrano) | their explicit resonance brackets | do not transfer: our characteristic exponents are complex, with min over j of \|Λ(ω∞) − j\| = 3.82 (μ = 1); DINF_ANALYTIC §5a corrected |
 | 4 | implosion; Larson–Penston (Guo–Hadžić–Jang–Schrecker) | existence of the M = 5 zero by a sign or degree argument (Poincaré–Miranda on the box faces, or a winding number of S₁ over (A, ω)), with C⁰ enclosures only; or large validated Taylor discs in place of about 2000 Lohner steps | passed to the M = 5 builder (wip/m5-second-order), with a test that separates wrapping from curvature in T33's logs |
 | 5 | Yang–Mills in odd d ≥ 11 (Bizoń–Glogić–Wasserman 2026) | self-similar profiles are roots of explicit polynomials in every odd d: an exact testbed for large-D selection and for a selected parameter's analyticity in 1/D | the transcription checked by shooting; the exact 1/d series of d(1 − z±), limits 12 ∓ 4√3, radius 1/4; our fits recover the limit and c₁ to c₃ blind (section "Yang–Mills in odd d") |
-| 6 | DSS in explosions; Hirschmann–Eardley κ-model | a Hopf bifurcation in log-time from a continuously self-similar parent | at the κ-model's Hopf point the new cycle's period is within 0.7–1.1% of Choptuik's Δ/2 at D = 4–6 (table below). It is not Choptuik's cycle, which exists at every κ. The real scalar has no such parent (flat space has only real modes, Proposition 2) |
+| 6 | DSS in explosions; Hirschmann–Eardley κ-model | a Hopf bifurcation in log-time from a continuously self-similar parent | at the κ-model's Hopf point the new cycle's period is 0.7–1.3% below Choptuik's Δ/2 from D = 4 to ∞ (table below), and the ratio does not tend to 1. It is not Choptuik's cycle, which exists at every κ. The real scalar has no such parent (flat space has only real modes, Proposition 2) |
 
 The Hopf points of the κ-model (`solver/harmony/dss_explosions/`; the D = 4, κ = 0 mode reproduced to 1e-11, and the
 gauge mode to 3e-12):
@@ -30,6 +30,21 @@ gauge mode to 3e-12):
 | 4 | 0.075733 | 3.6888136 | 1.703308 | 1.722726 | 0.98873 |
 | 5 | 0.084306 | 3.9299236 | 1.598806 | 1.610851 | 0.99252 |
 | 6 | 0.089507 | 4.2052783 | 1.494119 | 1.504742 | 0.99294 |
+| 8 | 0.095692 | 4.6699547 | 1.345449 | 1.355895 | 0.99230 |
+| 10 | 0.099308 | 5.0272090 | 1.249836 | 1.260539 | 0.99151 |
+| 12 | 0.101707 | 5.3081727 | 1.183681 | 1.194594 | 0.99086 |
+| 15 | 0.104115 | 5.6328819 | 1.115448 | 1.126549 | 0.99015 |
+| 20 | 0.106552 | 6.0137108 | 1.044810 | 1.056040 | 0.98937 |
+| 30 | 0.109042 | 6.4693782 | 0.971219 | 0.982479 | 0.98854 |
+| 40 | 0.110318 | 6.7339595 | 0.933060 | 0.944284 | 0.98811 |
+| ∞ | 0.114341 | 7.7465455 | 0.811095 | 0.821947 | 0.98680 |
+
+The ratio peaks at D = 6 and falls steadily to 0.98680 at D = ∞ (#1275): the two periods are close at every D, and not
+equal in any limit. D 10 and ∞ are #377's points (raw `I377-mac`), D 8–40 the rest of #1275's (raw `I1275-mac`); D 20
+and 40 were solved by both and agree in κ_c to 1e-11 and 1e-9. `hopf_vs_delta.py` builds the table from the raw folders and
+`plot_hopf_vs_delta.py` draws it:
+
+![The kappa-model Hopf period against Delta/2](../solver/harmony/dss_explosions/data/hopf_vs_delta.svg)
 
 Also checked and of no use here: entropies and breather theorems of Ricci–harmonic flow (they do not apply on a
 noncompact line, and cannot select ω); Sornette's log-periodic estimators (built for short noisy records).
