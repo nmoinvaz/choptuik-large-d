@@ -17,7 +17,7 @@ Delta,l0 scalar field,3.1,,2.77331070408220747219,,,3.8e-18,dM,numerical evidenc
 Delta,l0 scalar field,3.1125,,2.827146667533325360868,,,6.8e-19,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M512)
 Delta,l0 scalar field,3.11875,,2.852146502872247018888,,,4.3e-19,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M512)
 Delta,l0 scalar field,3.125,,2.875992237913347305,,,1.6e-16,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M384)
-Delta,l0 scalar field,3.15,,2.96131964245599855263,,,6.2e-18,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M384)
+Delta,l0 scalar field,3.15,,2.96131964245599855262279,,,5.2e-21,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M512)
 Delta,l0 scalar field,3.175,,3.033322949626968092217,,,1.1e-19,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M384)
 Delta,l0 scalar field,3.2,,3.0947374327007192123841,,,6.1e-20,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M384)
 Delta,l0 scalar field,3.25,,3.19315381377218768257,,,1.6e-18,dM,numerical evidence,dd,hp/data/delta_all.csv (data/delta_dd.csv:lowD-M320)
