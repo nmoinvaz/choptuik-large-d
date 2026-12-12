@@ -2208,6 +2208,18 @@ pub fn mode_matrix<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD
     Ok((h, l, ld))
 }
 
+/// M(lam) v without the matrix (multishoot's `mode_jvp` in double-double): the mode matrix's L - 1 rows times v, v of
+/// length L with its Delta entry not read; (hi, lo). It equals `mode_matrix`'s real part times v to double-double's
+/// rounding.
+pub fn mode_jvp<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD, par: bool) -> Result<(Vec<f64>, Vec<f64>), String> {
+    let l = ctx.len();
+    if zh.len() != l || zl.len() != l || vh.len() != l || vl.len() != l {
+        return Err(format!("mode_jvp: z and v must have length {l}"));
+    }
+    let y = ctx.shooting().mode_jvp::<Double>(&[zh, zl], &[vh, vl], lam, par)?;
+    Ok((y.iter().map(|d| d.hi).collect(), y.iter().map(|d| d.lo).collect()))
+}
+
 /// The mode matrix M(lam) at the complex growth rate lam = re + i im in P (`Quad` on `Qun<2>` lanes, `Octo` on
 /// `Oun<2>`), the complex tangent's real and imaginary parts carried as the lanes' two tangents (multishoot's
 /// `mode_matrix_c`), the rate exact as given: (re, im, ld), each P::PARTS column-major part arrays with leading

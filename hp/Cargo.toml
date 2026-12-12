@@ -54,3 +54,7 @@ debug = false
 incremental = true
 # unstripped: macOS 27's dyld refuses the stripped extension ("mis-aligned LINKEDIT string pool"), as for release
 strip = false
+
+# multishoot main at cbe898f (mode_jvp, multishoot #111) until its 7.3.0 release
+[patch.crates-io]
+multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "cbe898fefdc5dd8b1a73b90b9e5ead461ac95d1a" }

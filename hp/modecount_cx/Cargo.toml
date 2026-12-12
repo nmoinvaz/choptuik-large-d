@@ -27,3 +27,7 @@ lto = "fat"
 debug = false
 # not stripped: the stripped Mach-O fails to load on macOS 27 (as hp/Cargo.toml)
 strip = false
+
+# multishoot main at cbe898f (mode_jvp, multishoot #111) until its 7.3.0 release, as hp/Cargo.toml
+[patch.crates-io]
+multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "cbe898fefdc5dd8b1a73b90b9e5ead461ac95d1a" }
