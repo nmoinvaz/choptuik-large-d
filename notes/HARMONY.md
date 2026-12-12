@@ -408,7 +408,7 @@ test (12 cases), and both of its mutations miscount (`--controls`). If the opera
 that its form suggests (argued, not checked), the sign changes of ψ_g count the eigenvalues above 1. `ks_gauge_nodes.py`
 finds 0, 1 and 2 for the three profiles at D = 3.
 
-**Mode counts.** `ks_det.py` builds the determinant Δ(λ) = w(x_m) W[ψ_out, ψ_in](x_m), entire in λ. ψ_out is regular at
+**Mode counts.** `ks_det.py` builds the determinant Δ(λ) = w(x_m) W[ψ_out, ψ_in\](x_m), entire in λ. ψ_out is regular at
 0, ψ_in is recessive at infinity (started at X = 13 from X^(−2−2λ)), and the weight w = x^(D+1) exp(∫₀ˣ (S₀ − 1)t dt)
 makes Δ independent of the match point x_m. Its zeros are the eigenvalues, and they are real: multiplying the equation
 by wψ̄ and integrating gives 2λ∫w|ψ|² = −∫w|ψ′|² + ∫wV|ψ|², with V = 2DS₀ + xS₀′ − 2. The winding of Δ in the
