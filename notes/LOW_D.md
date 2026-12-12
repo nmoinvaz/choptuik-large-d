@@ -865,24 +865,31 @@ be the slope at their smallest x and not at x = 0; that is not checked. Section 
 
 ## 21. |F₁| and β toward D = 3, from the tilted states (#1273)
 
-The tilted-chart states of #1152 reach D 3.01075, four times closer to D = 3 in D − 3 than D*. `solver/lowD_endgame.py`
-reads |F₁| and β (window k 21–63) from the highest-M stored state at each D: 62 states from D 3.01075 to 4, in
-`hp/data/f1_beta_lowD.csv`, whose last column names each state's file. The four forms and the reading rule were fixed
-before the fits. Planted data of each form at the same D points, through the same code, return that form, and
-`lowD_endgame.py fit --mutate=plant_P` makes the first control fail.
+The converged tilted-chart states of #1152 reach D 3.011, four times closer to D = 3 in D − 3 than D*.
+`solver/lowD_endgame.py` reads |F₁| and β (window k 21–63) from the highest-M converged state at each D: 59 states from
+D 3.011 to 4, in `hp/data/f1_beta_lowD.csv`, whose last column names each state's file. The four forms and the reading
+rule were fixed before the fits. Planted data of each form at the same D points, through the same code, return that
+form, and `lowD_endgame.py fit --mutate=plant_P` makes the first control fail.
 
 ![|F₁| and β/√(D − 3) against D − 3](../hp/data/f1_beta_lowD.svg)
 
-- **β closes like √(D − 3) down to D 3.011.** On D ≤ 3.1, β/√(D − 3) = 0.1678 − 0.0247 √(D − 3) (41 states, rms
-  4×10⁻⁴), with no change at D*. Section 20's regularity now holds to a value of D − 3 four times smaller. Numerical
+**Correction (#1273).** The table first took five rows from start states, not solutions: D 3.0145, 3.015, 3.0155, 3.018
+and 3.02, whose Δ differed from the converged solves' by 3×10⁻⁶ to 8×10⁻⁵. Three more came from D 3.01075, 3.010875 and
+3.021, where no converged state is stored (the solve records at D 3.01075 and 3.021 end at |F| 5×10⁻³ and 2×10⁻²). The
+five now come from the converged states that `hp/data/delta_tilted_lowD.csv` cites, and the three are dropped. On the
+five rows |F₁| moved by 1×10⁻⁵ to 4×10⁻⁴ relative and β by up to 5×10⁻⁵ (D 3.018); the numbers below are the refit's,
+and no conclusion changed.
+
+- **β closes like √(D − 3) down to D 3.011.** On D ≤ 3.1, β/√(D − 3) = 0.1680 − 0.0256 √(D − 3) (38 states, rms
+  3.5×10⁻⁴), with no change at D*. Section 20's regularity now holds to a value of D − 3 four times smaller. Numerical
   evidence.
 - **|F₁| grows more slowly than any power.** The local exponent −d ln|F₁| / d ln(D − 3) falls from 0.94 at D 3.6 to
   0.43 at D* and 0.24 at D 3.011, and it is still falling. The rule picks the logarithm from the four forms (power law,
-  finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 69.2 ln(1/(D − 3)) − 48.1 on D ≤ 3.1, with its
-  coefficient at 68.4–69.2 over the windows D ≤ 3.05, 3.1 and 3.2. The finite limit's best p sits at the scan's edge,
+  finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 69.4 ln(1/(D − 3)) − 48.7 on D ≤ 3.1, with its
+  coefficient at 68.6–69.4 over the windows D ≤ 3.05, 3.1 and 3.2. The finite limit's best p sits at the scan's edge,
   0.2.
-- **The logarithm's coefficient is not determined.** Its rms residual is 0.86 against values near 200, far above the
-  states' error. Terms in (D − 3) and (D − 3) ln(D − 3) move the coefficient to 65.4 and 49.4. So the states show
+- **The logarithm's coefficient is not determined.** Its rms residual is 0.79 against values near 200, far above the
+  states' error. Terms in (D − 3) and (D − 3) ln(D − 3) move the coefficient to 65.9 and 49.7. So the states show
   growth slower than any power, logarithmic or bounded, and do not decide between the two.
 - So section 6's (D − 3)^−1.09 does not hold near D = 3. That law, put through our D 3.7 value, gives 440 at D 3.046,
   close to section 2's 437 for Ecker et al.'s field. Their row may come from the law and not the field; that is not
