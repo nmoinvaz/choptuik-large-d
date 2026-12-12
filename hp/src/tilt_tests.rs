@@ -10,10 +10,14 @@
 //! - tilt_chart: with h = 1e-4 cos 2 theta both charts reach the same node state (beta vanishes there), up to the
 //!   tau truncation of the two charts; its control, the chart's term omega x_theta dropped, misses by far more.
 //! - tilt_untouched: the other segments' steps keep their bits with the tilt set.
+//! - tilt_inward: out through the tilted segment and back in, the inward march on the inward chart, returns the node
+//!   state as the march in x does; its control, the inward segment's first step in x (TILT_MUT_MIXED), misses by far
+//!   more.
+//! - tilt_hp_check, tilt_hp_mapped: set_tilt's check that hp is dh/dtheta, on the uniform grid and on a mapped one.
 use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{Fl, State};
-use crate::model::{centre_state, taylor_path, tilt_hp_mismatch, work, Ctx, Tilt, TILT_MUT_NOCHART};
+use crate::model::{centre_state, taylor_path, tilt_hp_mismatch, work, Ctx, Tilt, TILT_MUT_MIXED, TILT_MUT_NOCHART};
 use crate::qd_residual::synth_b;
 use multishoot::Rate;
 use std::f64::consts::PI;
@@ -46,14 +50,18 @@ fn at_node1(ctx: &Ctx<B>, zh: &[f64], zl: &[f64]) -> (State<DV, B>, DV) {
     (taylor_path(ctx, &s0, &ctx.segs[0], omega, &mut w), omega)
 }
 
-/// h = amp cos 2 theta and hp = -2 amp sin 2 theta on the half grid
+/// h = amp cos 2 theta and hp = -2 amp sin 2 theta on the half grid, the segment [0.01, 0.02] run outward
 fn tilt(amp: f64, mutate: u8) -> Tilt<B> {
+    tilt_dir(amp, mutate, false)
+}
+
+fn tilt_dir(amp: f64, mutate: u8, inward: bool) -> Tilt<B> {
     let m = Ctx::<B>::M;
     let th: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
     let h: Vec<f64> = th.iter().map(|t| amp * (2.0 * t).cos()).collect();
     let hp: Vec<f64> = th.iter().map(|t| -2.0 * amp * (2.0 * t).sin()).collect();
     let z = vec![0.0; m];
-    Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, B>::load(&h, &z), hp: Fl::<DV, B>::load(&hp, &z), mutate }
+    Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, B>::load(&h, &z), hp: Fl::<DV, B>::load(&hp, &z), mutate, inward }
 }
 
 /// the largest relative difference over the four fields and the grid
@@ -134,7 +142,7 @@ fn scan_one<const BB: usize>(amp: f64) -> f64 {
     let h: Vec<f64> = th.iter().map(|t| amp * (2.0 * t).cos()).collect();
     let hp: Vec<f64> = th.iter().map(|t| -2.0 * amp * (2.0 * t).sin()).collect();
     let z = vec![0.0; m];
-    ctx.tilt = Some(Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, BB>::load(&h, &z), hp: Fl::<DV, BB>::load(&hp, &z), mutate: 0 });
+    ctx.tilt = Some(Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, BB>::load(&h, &z), hp: Fl::<DV, BB>::load(&hp, &z), mutate: 0, inward: false });
     let mut w = work::<DV, BB>(ctx.kt);
     let t = taylor_path(&ctx, &s1, &ctx.segs[1], omega, &mut w);
     let mut out = 0.0f64;
@@ -165,11 +173,58 @@ fn tilt_hp_check() {
     let th: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
     let h: Vec<f64> = th.iter().map(|t| 1e-4 * (2.0 * t).cos() + 3e-5 * (6.0 * t).sin()).collect();
     let hp: Vec<f64> = th.iter().map(|t| -2e-4 * (2.0 * t).sin() + 1.8e-4 * (6.0 * t).cos()).collect();
-    let (e, s) = tilt_hp_mismatch(&h, &hp);
+    let (e, s) = tilt_hp_mismatch(&h, &hp, None);
     println!("tilt_hp_check: consistent pair {:.3e} of max|hp| {s:.3e}", e);
     assert!(e <= 1e-12 * s, "a consistent pair fails the check: {e:e} against {s:e}");
     let bad: Vec<f64> = hp.iter().map(|v| v * 1.001).collect();
-    let (eb, sb) = tilt_hp_mismatch(&h, &bad);
+    let (eb, sb) = tilt_hp_mismatch(&h, &bad, None);
     println!("tilt_hp_check: control, hp x 1.001: {eb:.3e} of {sb:.3e}");
     assert!(eb > 1e-10 * sb, "the control must fail the check: {eb:e} against {sb:e}");
+}
+
+#[test]
+fn tilt_inward() {
+    // out from node 0.01 to 0.02 on the outward chart, then back on the inward chart (the same steps reversed); the
+    // march in x the same way gives the round trip's own error
+    let (mut ctx, zh, zl) = synth_parity::<B>();
+    let (s1, omega) = at_node1(&ctx, &zh, &zl);
+    let back: Vec<f64> = ctx.segs[1].iter().rev().copied().collect();
+    let mut round = |out: Option<Tilt<B>>, inw: Option<Tilt<B>>| {
+        ctx.tilt = out;
+        let s2 = end_of(&ctx, &s1, omega);
+        ctx.tilt = inw;
+        let mut w = work::<DV, B>(ctx.kt);
+        taylor_path(&ctx, &s2, &back, omega, &mut w)
+    };
+    let plain = round(None, None);
+    let tilted = round(Some(tilt(1e-4, 0)), Some(tilt_dir(1e-4, 0, true)));
+    let mixed = round(Some(tilt(1e-4, 0)), Some(tilt_dir(1e-4, TILT_MUT_MIXED, true)));
+    // the outward chart's covering run inward: the first step in x, every later one on the chart
+    let outward_cover = round(Some(tilt(1e-4, 0)), Some(tilt(1e-4, 0)));
+    let (dp, dt, dm, dc) = (rel(&s1, &plain), rel(&s1, &tilted), rel(&s1, &mixed), rel(&s1, &outward_cover));
+    println!("tilt_inward: round trip in x {dp:.3e}, on the charts {dt:.3e}; controls: first step in x {dm:.3e}, outward cover {dc:.3e}");
+    assert!(dp.is_finite() && dt.is_finite() && dm.is_finite() && dc.is_finite());
+    // in x the steps undo each other to rounding; on the charts the quartic x(xi) leaves the Taylor truncation
+    // (7.2e-24 when written)
+    assert!(dt < 1e-20, "the inward chart's round trip misses by {dt:e} (in x: {dp:e})");
+    assert!(dm > 1e3 * dt && dc > 1e3 * dt, "the controls must miss by far more: {dm:e}, {dc:e} against {dt:e}");
+}
+
+#[test]
+fn tilt_hp_mapped() {
+    // a mapped grid theta_j = g(s_j), g(s) = s + e sin 2s (g(s + pi) = g(s) + pi), s_j = pi j / M,: h and hp at the
+    // mapped angles pass with gp = g'(s_j), and fail without it (the control)
+    let m = Ctx::<B>::M;
+    let e = 0.05;
+    let s: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
+    let th: Vec<f64> = s.iter().map(|v| v + e * (2.0 * v).sin()).collect();
+    let gp: Vec<f64> = s.iter().map(|v| 1.0 + 2.0 * e * (2.0 * v).cos()).collect();
+    let h: Vec<f64> = th.iter().map(|t| 1e-4 * (2.0 * t).cos()).collect();
+    let hp: Vec<f64> = th.iter().map(|t| -2e-4 * (2.0 * t).sin()).collect();
+    let (em, sm) = tilt_hp_mismatch(&h, &hp, Some(&gp));
+    let (eu, su) = tilt_hp_mismatch(&h, &hp, None);
+    println!("tilt_hp_mapped: with g' {em:.3e} of {sm:.3e}; control, without g' {eu:.3e} of {su:.3e}");
+    // h(g(s)) is not a trigonometric polynomial in s, but at e 0.05 its tail at M 16 is below 1e-13 (numpy: 1.6e-14)
+    assert!(em <= 1e-12 * sm, "a consistent mapped pair fails the check: {em:e} against {sm:e}");
+    assert!(eu > 1e-2 * su, "the control must fail: {eu:e} against {su:e}");
 }
