@@ -8,6 +8,7 @@
                      [--D D --Delta0 X [--prev STATE2.npz [--prev2 STATE3.npz]]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
+    python3 pilot.py --selftest_chart STATE.npz - [--mutate=noh]
 
 STATE.npz is a converged state of the x-chart leg (I945-win2/leg/states). The valley's segment [0.01, 0.02] is tilted
 as in tilt_k2.py (the same h, set_tilt, plan and set_segs sequence, planned once from the start state; the other
@@ -59,6 +60,11 @@ valley profile (REF_DIR/p1_D3.043150), the scipy DOP853 integration of the tilte
 tilt_D3.043150.json) and tilt_k2's block (REF_DIR/k2/k2b_M320.json), with bars written in `selftest`. --mutate=idx
 reads x one plan point early, chart drops the chart term from the logged margin, rule makes the floor rule fire on any
 step; each makes the selftest exit 1.
+
+An x-chart state saves the h and h' it was solved with (meta h_x, hp_x), and Chart reads them back when they are its
+chart's: numpy's exp, cos and FFT round differently between machines, and one ulp of h moves the tilted block's residual
+from about 1e-30 to 1e-16 (D 3.043, M 320: 5e-17 on another machine). States saved before carry no h_x and are read
+with the machine's own rounding. --selftest_chart checks the reading (--mutate=noh ignores the stored values).
 """
 import argparse
 import json
@@ -79,6 +85,7 @@ from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 getcontext().prec = 50
 VALLEY = (0.01, 0.02)
+IGNORE_STORED_H = False  # the control of --selftest_chart: the stored h_x, hp_x are not read
 
 
 def tilt_chart(c_a, M, xa, A, kappa, iv=None):
@@ -275,6 +282,16 @@ class Chart:
             o = 2 * M + 4 * M * self.b
             c_a = np.asarray(zh[o + 3 * M:o + 4 * M]) + np.asarray(zl[o + 3 * M:o + 4 * M])
             self.h, self.hp, self.iv = tilt_chart(c_a, M, self.xa, A, kappa, iv)
+            # numpy's exp, cos and FFT round differently between machines, and one ulp of h moves the tilted block's
+            # residual from 1e-30 to 1e-16: a state that stores the h, h' it was solved with is read with those bits
+            hx = None if IGNORE_STORED_H else meta.get("h_x")
+            if (hx is not None and len(hx) == M and meta.get("iv") == self.iv and meta.get("A") == A
+                    and meta.get("kappa") == kappa):
+                hx, hpx = np.array(hx, float), np.array(meta["hp_x"], float)
+                dev = max(np.abs(hx - self.h).max(), np.abs(hpx - self.hp).max())
+                if not dev <= 1e-12 * A:
+                    raise SystemExit(f"the stored h_x, hp_x differ from this chart's by {dev:.3e} (A {A:g})")
+                self.h, self.hp = hx, hpx
         self.A, self.kappa, self.mutate = A, kappa, mutate
         self.s = make_solver(self.D, M, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks, threads=threads,
                              kfreeze=self.kfreeze, match_node=self.match_node)
@@ -372,6 +389,8 @@ def solve(a):
     if ch.designed:
         meta_c.update({k: meta[k] for k in ("valley", "h", "hp", "design") if k in meta})
         meta_c.pop("iv")
+    else:
+        meta_c.update(h_x=[float(x) for x in ch.h], hp_x=[float(x) for x in ch.hp])
 
     def row(it, step=None):
         t1 = time.time()
@@ -585,19 +604,52 @@ def selftest_reuse(a):
     return 0 if ok else 1
 
 
+def selftest_chart(a):
+    """the stored chart (--selftest_chart STATE.npz -, an x-chart state): Chart reads h_x, hp_x from the meta when they
+    are its chart's (same M, iv, A and kappa) and within 1e-12 A of the rebuilt h, h', and refuses them beyond that.
+    Bars: rebuilt values moved by one ulp come back bit for bit; moved by 1e-9 A they are refused; with no h_x the chart
+    is the rebuilt one. --mutate=noh ignores the stored values, and the first check then fails."""
+    global IGNORE_STORED_H
+    IGNORE_STORED_H = a.mutate == "noh"
+    zh, zl, meta = load(a.state)
+    zh, zl, meta, segs_t, iv = start_state(zh, zl, meta)
+    if "h" in meta or iv is None:
+        raise SystemExit("--selftest_chart needs an x-chart state saved by pilot.py (its meta holds iv)")
+    meta = {k: v for k, v in meta.items() if k not in ("h_x", "hp_x")}
+    A, kappa = float(meta.get("A", 1.45e-3)), float(meta.get("kappa", 5.5))
+    meta.update(A=A, kappa=kappa)
+    ch0 = Chart(zh, zl, meta, 1, A, kappa, 0, 1e-30, 0.05, segs_t, iv)
+    up = lambda v: np.nextafter(v, np.inf)  # noqa: E731
+    ch1 = Chart(zh, zl, dict(meta, h_x=list(up(ch0.h)), hp_x=list(up(ch0.hp))), 1, A, kappa, 0, 1e-30, 0.05, segs_t, iv)
+    try:
+        Chart(zh, zl, dict(meta, h_x=list(ch0.h + 1e-9 * A), hp_x=list(ch0.hp)), 1, A, kappa, 0, 1e-30, 0.05, segs_t, iv)
+        refused = False
+    except SystemExit:
+        refused = True
+    checks = [("one ulp up is read bit for bit", bool(np.array_equal(ch1.h, up(ch0.h)) and np.array_equal(ch1.hp, up(ch0.hp)))),
+              ("1e-9 A off is refused", refused),
+              ("no h_x: the rebuilt chart", bool(np.array_equal(ch0.h, tilt_chart(None, ch0.M, ch0.xa, A, kappa, ch0.iv)[0])))]
+    for name, good in checks:
+        print(f"{'ok  ' if good else 'FAIL'} {name}")
+    ok = all(c[1] for c in checks)
+    print("selftest_chart", "passed" if ok else "FAILED", f"(mutate {a.mutate or 'none'})")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("out_dir", help="the output folder, or with --selftest the reference folder (I1153-mac)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--selftest_reuse", action="store_true")
+    ap.add_argument("--selftest_chart", action="store_true")
     ap.add_argument("--D", type=float, help="the D to solve at, from the converged tilted state of the D above")
     ap.add_argument("--Delta0", help="Delta at the start, a decimal string")
     ap.add_argument("--prev", help="with --D: the converged state at the D above STATE's; the start is the secant predictor "
                     "z(D) = z1 + r (z1 - z2) from the two (Delta0 replaces its Delta)")
     ap.add_argument("--prev2", help="with --prev: the converged state at the D above that one's; the start is the parabola "
                     "through the three states")
-    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta")
+    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta; selftest_chart: noh")
     ap.add_argument("--threads", type=int, default=10)
     ap.add_argument("--tag", default="pilot")
     ap.add_argument("--it_max", type=int, default=8)
@@ -626,6 +678,10 @@ def main():
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
+    if a.selftest_chart:
+        if a.mutate not in ("", "noh"):
+            ap.error("--selftest_chart takes --mutate noh")
+        sys.exit(selftest_chart(a))
     if a.selftest_reuse:
         if a.mutate not in ("", "noD", "noDelta"):
             ap.error("--selftest_reuse takes --mutate noD or noDelta")
