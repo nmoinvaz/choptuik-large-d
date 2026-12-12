@@ -5,7 +5,7 @@ Each vector is mapped onto its blocks of M samples (the centre's two fields, fou
 lowD_dd.fill_tail orders them, and Delta) and, per block, onto bands of k/M of the field's harmonics (odd fields odd
 k, even fields even k; the bands of p1_bands.py).
 
-    python3 i1153/nullvec.py STATE.npz OUT.json [--p 4] [--its 6] [--threads 8] [--mutate=none|plant]
+    python3 i1153/nullvec.py STATE.npz OUT.json [--p 4] [--its 6] [--threads 8] [--mutate=none|plant|plant_left]
 
 The chart and plan are pilot.py's for a tilted state (its stored segs, h, h'), so J is the Jacobian of the walk's
 Newton calls (jac f64). Dense: 8 n^2 bytes for J and as much for its LU (2.3 GB each at M 384 with 11 nodes); the
@@ -13,6 +13,11 @@ script raises HP_DENSE_M_MAX to the state's M. Control --mutate=plant: J is repl
 along a planted unit vector v0 (node 2's third field, harmonics k/M 0.85-0.95), and the first right vector must be v0
 (|cos| > 1 - 1e-8) with sigma_1 at the rounding floor (below 1e3 eps max|pivot|); the script exits 1 when the
 control's vector is not found. A state with |F| above 1e-6 is refused (J away from a solution), unless --allow_far.
+
+The step: the Newton step dz = -J^-1 F at the state, by the same LU, split into its part in the span of the p right
+vectors and the rest, with each vector's coefficient -(u_i . F) / sigma_i beside the step's own (x_i . dz). The plant
+control also needs more than 0.999 of |dz|^2 in that span; --mutate=plant_left splits the step on the left vectors
+instead and must fail.
 """
 import argparse
 import json
@@ -86,7 +91,7 @@ def main():
     ap.add_argument("--its", type=int, default=6)
     ap.add_argument("--threads", type=int, default=8)
     ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--mutate", default="none", choices=["none", "plant"])
+    ap.add_argument("--mutate", default="none", choices=["none", "plant", "plant_left"])
     ap.add_argument("--allow_far", action="store_true", help="a state far from a solution (tests only)")
     a = ap.parse_args()
     from hpkernel.driver import load
@@ -109,7 +114,7 @@ def main():
     t_jac = time.time() - t0
     print(f"{os.path.basename(a.state)}: D {meta['D']} M {M} K {K} n {n}; |F| {F:.3e}; J in {t_jac:.0f} s", flush=True)
     v0 = None
-    if a.mutate == "plant":
+    if a.mutate.startswith("plant"):
         v0 = planted(n, M, names)
         J -= np.outer(J @ v0, v0)
     t1 = time.time()
@@ -137,15 +142,31 @@ def main():
         x, u = rights[:, i], lefts[:, i]
         res.append(dict(sigma=float(sig[i]), resid=float(np.linalg.norm(J @ x - sig[i] * u)),
                         right=describe(x, M, names), left=describe(u, M, names)))
+    fh, fl = ch.s.residual(zh, zl)
+    f = np.asarray(fh) + np.asarray(fl)
+    dz = -sl.lu_solve(lu, f)
+    X = lefts if a.mutate == "plant_left" else rights
+    along = X.T @ dz
+    part = X @ along
+    coef = -(lefts.T @ f) / sig                 # dz's coefficient on x_i, from J = sum sigma_i u_i x_i^T
+    nz = float(np.linalg.norm(dz))
+    step = dict(max_dz=float(np.abs(dz).max()), norm_dz=nz, share=float(np.linalg.norm(part) ** 2 / nz ** 2),
+                max_rest=float(np.abs(dz - part).max()), along=[float(x) for x in along], coef=[float(x) for x in coef],
+                rest=describe((dz - part) / max(np.linalg.norm(dz - part), 1e-300), M, names))
+    print(f"step: max|dz| {step['max_dz']:.3e}, |dz| {nz:.3e}, {step['share']:.6f} of |dz|^2 along the {a.p} vectors, "
+          f"max|rest| {step['max_rest']:.3e}", flush=True)
+    for i in range(a.p):
+        print(f"  x_{i + 1} . dz {along[i]:+.3e}, -(u_{i + 1} . F) / sigma_{i + 1} {coef[i]:+.3e}")
     rec = dict(state=os.path.basename(a.state), D=meta["D"], M=M, K=K, n=n, F=F, mutate=a.mutate, p=a.p, its=a.its,
                piv_min=float(piv.min()), piv_max=float(piv.max()), t_jac=t_jac, t_lu=t_lu, sigma_history=hist,
-               vectors=res, bands=[f"{x:g}-{min(y, 1):g}" for x, y in EDGES])
+               vectors=res, bands=[f"{x:g}-{min(y, 1):g}" for x, y in EDGES], step=step)
     ok = True
     if v0 is not None:
         cos = abs(float(rights[:, 0] @ v0))
         rec["plant_cos"] = cos
-        ok = cos > 1 - 1e-8 and sig[0] < 1e3 * np.finfo(float).eps * piv.max()
-        print(f"plant: |cos(v1, v0)| {cos:.12f}, sigma_1 / sigma_2 {sig[0] / sig[1]:.2e}: {'found' if ok else 'NOT FOUND'}")
+        ok = cos > 1 - 1e-8 and sig[0] < 1e3 * np.finfo(float).eps * piv.max() and step["share"] > 0.999
+        print(f"plant: |cos(v1, v0)| {cos:.12f}, sigma_1 / sigma_2 {sig[0] / sig[1]:.2e}, step share {step['share']:.6f}: "
+              f"{'found' if ok else 'NOT FOUND'}")
     with open(a.out, "w") as fh:
         json.dump(rec, fh, indent=1)
     for i, r in enumerate(res):
