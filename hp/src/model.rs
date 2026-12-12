@@ -1508,6 +1508,10 @@ pub fn horizon_series<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: 
     let mut vv = vec![z; len];
     let mut ww = vec![z; len];
     let mut zc = vec![z; len];
+    let mut vs = vec![z; len]; // v + c
+    let mut vd = vec![z; len]; // v - (n - 1) c
+    let mut pd = vec![z; len]; // p - m
+    let mut uq = vec![z; len]; // q2 - (n - 1) a2
     // Ctx::horizon_alpha: aa holds alpha = a - 1 (its order 0 only differs) and a2 alpha^2; am1 is a^2 - 1. The
     // control (HALPHA_MUT) rebuilds a = 1 + alpha (af, af2 = a^2) and forms everything from it as without alpha.
     let alpha = ctx.horizon_alpha != 0;
@@ -1515,6 +1519,7 @@ pub fn horizon_series<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: 
     let mut am1 = if alpha { vec![z; len] } else { Vec::new() };
     let mut af = if ctl { vec![z; len] } else { Vec::new() };
     let mut af2 = if ctl { vec![z; len] } else { Vec::new() };
+    let mut uqf = if ctl { vec![z; len] } else { Vec::new() };
     aa[0] = if alpha { *a0 - one } else { *a0 };
     cc[0] = one;
     mm[0] = *m0;
@@ -1563,39 +1568,49 @@ pub fn horizon_series<T: Lane, const B: usize>(ctx: &Ctx<B>, m0: &Fl<T, B>, a0: 
         ww[kk + 1] = wfun(&cc, kk + 1) - wfun(&cc, kk).mul_pwr2(sig);
         vv[kk] = cc[kk + 1].mulf((kk + 1) as f64).mul_pwr2(isig) - cc[kk].mulf(kf);
         zc[kk + 1] = zfun(&cc, kk + 1) - zfun(&cc, kk).mul_pwr2(sig);
+        // the sums of r and of rest, both before p_kk's solve, from their sum s and difference d
         pm[kk] = pp[kk] + mm[kk];
+        pd[kk] = pp[kk] - mm[kk];
+        vs[kk] = vv[kk] + cc[kk];
+        vd[kk] = vv[kk] - cc[kk].mulp(n1);
+        let (s, d) = (cs(&vs, &pd, kk), cs(&vd, &pm, kk));
+        let (rs, ms) = ((s + d).mul_pwr2(0.5), (s - d).mul_pwr2(0.5));
         let wpu = cs_w(&pp, &ww, kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
         let tau = if kk >= 1 { -dp[kk - 1].mul_pwr2(sig) } else { z };
-        let r = (((tau - wpu) + cs(&vv, &pp, kk)) + cs(&cc, &pp, kk)) - cs(&cc, &pm, kk).mulp(nh);
+        let r = (tau - wpu) + rs;
         // kappa (and the LUs of horizon_lus) take the unscaled first-order coefficient
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh_kappa);
         pp[kk] = psolve(ctx, prep, kk, &kappa, &(-r), omega);
         dp[kk] = dtau(ctx, &pp[kk], omega, rate);
-        q2[kk] = cs(&pp, &pp, kk) + cs(&mm, &mm, kk);
+        pm[kk] = pp[kk] + mm[kk];
+        pd[kk] = pp[kk] - mm[kk];
+        q2[kk] = cs_sq(&pp, kk) + cs_sq(&mm, kk);
         if kk == ks || (cut && tail.done(kk, &[&pp[kk], &mm[kk], &aa[kk], &cc[kk]])) {
             last = kk;
             break;
         }
-        // (a q2)_kk + (n - 1) (a - a^3)_kk
+        // a q2 + (n - 1) (a - a^3), with a q2 - (n - 1) a a2 as one sum; aa is a - 1 with alpha
         let ag = if ctl {
-            cs(&af, &q2, kk) + (af[kk] - cs(&af, &af2, kk)).mulp(n1)
+            uqf[kk] = q2[kk] - af2[kk].mulp(n1);
+            cs(&af, &uqf, kk) + af[kk].mulp(n1)
         } else if alpha {
-            let a_a3 = -((aa[kk].mulf(2.0) + a2[kk].mulf(3.0)) + cs(&aa, &a2, kk));
-            (q2[kk] + cs(&aa, &q2, kk)) + a_a3.mulp(n1)
+            uq[kk] = q2[kk] - a2[kk].mulp(n1);
+            (q2[kk] + cs(&aa, &uq, kk)) - (aa[kk].mulf(2.0) + a2[kk].mulf(3.0)).mulp(n1)
         } else {
-            cs(&aa, &q2, kk) + (aa[kk] - cs(&aa, &a2, kk)).mulp(n1)
+            uq[kk] = q2[kk] - a2[kk].mulp(n1);
+            cs(&aa, &uq, kk) + aa[kk].mulp(n1)
         };
         aa[kk + 1] = mul_recip(ctx, aa[kk].mulf(kf) - ag.mulf(0.5), kk + 1).mul_pwr2(sig);
-        a2[kk + 1] = cs(&aa, &aa, kk + 1);
+        a2[kk + 1] = cs_sq(&aa, kk + 1);
         if ctl {
             af[kk + 1] = aa[kk + 1];
-            af2[kk + 1] = cs(&af, &af, kk + 1);
+            af2[kk + 1] = cs_sq(&af, kk + 1);
         }
         let tau = if kk >= 1 { dm[kk] - dm[kk - 1].mul_pwr2(sig) } else { dm[kk] };
-        pm[kk] = pp[kk] + mm[kk];
         let zmu = cs_w(&mm, &zc, kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
-        let rest = (((tau - zmu) - cs(&vv, &mm, kk)) - cs(&cc, &mm, kk)) + cs(&cc, &pm, kk).mulp(nh);
+        // c (p + m) gains c_0 p_kk, with c_0 = 1, now that p_kk is solved
+        let rest = ((tau - zmu) + ms) + pp[kk].mulp(nh);
         mm[kk + 1] = mul_recip(ctx, rest * izc0, kk + 1).mul_pwr2(sig);
         dm[kk + 1] = dtau(ctx, &mm[kk + 1], omega, rate);
     }
@@ -1634,17 +1649,17 @@ pub(crate) fn psolve_at<T: Lane, const B: usize>(
 
 /// the series `horizon_series_at` keeps (`keep`, each of ks + 2 entries), in this order: p, m, a (alpha with
 /// HALPHA_ON), c, a^2, q^2, the tau derivatives of p and m, p + m, v, w, z, a^2 - 1 (HALPHA_ON); p + m before p_k (the
-/// value `horizon_series` reads in r); and the intermediates that enter a product: the factor of n - 1 in c's
-/// recursion, D p_k, D m_k, (c (p + m))_k before p_k, the factor of n - 1 in a's recursion, (c (p + m))_k, and the
-/// factor of 1/z_0 in m's; then omega (lane 0) and 1/z_0
-pub(crate) const H_SERIES: usize = 22;
+/// value `horizon_series` reads before p_k's solve); v + c, v - (n - 1) c, p - m, p - m before p_k, q^2 - (n - 1) a^2;
+/// and the intermediates that enter a product: the factor of n - 1 in c's recursion, D p_k, D m_k, the factor of n - 1
+/// in a's recursion (HALPHA_ON), and the factor of 1/z_0 in m's; then omega (lane 0) and 1/z_0
+pub(crate) const H_SERIES: usize = 25;
 
 /// `horizon_series` for the coefficient of order j in the jet variable alone, into the series of `keep`
 /// (H_SERIES), which hold their coefficients below j from the calls for the lower orders: each coefficient j formed in
 /// the order `horizon_series` forms it, so that it is that coefficient bit for bit, the periodic solves by
-/// `psolve_at`. p_k is zero while the sums that `horizon_series` forms before solving for it read it, and the p + m it
-/// reads then is kept apart. Jet lanes at rate zero, without HALPHA_MUT; the series runs to ks (no early end on jets).
-/// delta is the global's lane (omega = 2 pi / delta, kept).
+/// `psolve_at`. p_k is zero while the sums that `horizon_series` forms before solving for it read it, and the p + m and
+/// p - m it reads then are kept apart. Jet lanes at rate zero, without HALPHA_MUT; the series runs to ks (no early end
+/// on jets). delta is the global's lane (omega = 2 pi / delta, kept).
 pub fn horizon_series_at<T: Lane, const B: usize>(
     ctx: &Ctx<B>,
     m0: &Fl<T, B>,
@@ -1660,10 +1675,10 @@ pub fn horizon_series_at<T: Lane, const B: usize>(
     if keep.len() < H_SERIES {
         *keep = vec![vec![z; ks + 2]; H_SERIES];
     }
-    let [pp, mm, aa, cc, a2, q2, dp, dm, pm, vv, ww, zc, am1, pmp, ca1, dpp, dmm, cpmr, agu, cpmf, rest, kept] =
+    let [pp, mm, aa, cc, a2, q2, dp, dm, pm, vv, ww, zc, am1, pmp, vs, vd, pd, pdp, uq, ca1, dpp, dmm, agu, rest, kept] =
         &mut keep[..H_SERIES]
     else {
-        unreachable!("twenty-two series")
+        unreachable!("twenty-five series")
     };
     let sig = series_scale(ctx.u0().hi);
     let isig = 1.0 / sig;
@@ -1699,41 +1714,24 @@ pub fn horizon_series_at<T: Lane, const B: usize>(
     ww[0].copy_at(&wfun(cc, 0), j);
     zc[0].copy_at(&zfun(cc, 0), j);
     one.div_at(&zc[0], j, &mut kept[1]);
-    // The sums of order kk in five rounds, each round's sums independent and formed together (sums_at): those whose
-    // factors are all formed when kk begins; those that read c_(kk+1); those that read p_kk; (a q^2); a^2_(kk+1). Each
-    // sum reads what it reads in horizon_series, so the reordering changes no bit. With Ctx::series_split, orders
-    // j >= 2 of octo-double jets take series_split::series_od instead, whose sums are not in rounds.
-    let (mut t, mut u, mut s1, mut s2, mut s1m, mut s2m, mut umm, mut taa2, mut wpu, mut zmu) = (z, z, z, z, z, z, z, z, z, z);
+    // The sums of order kk in five rounds, each formed together (sums_at): those on series formed when
+    // kk begins; those that read c_(kk+1), before p_kk's solve; p squared; a uq; a2_(kk+1). Each reads
+    // what horizon_series reads, so the order changes no bit. With Ctx::series_split, octo-double jets
+    // take series_split::series_od from order j = 2, without rounds.
+    let (mut t, mut u, mut sd, mut dd, mut umm, mut wpu, mut zmu) = (z, z, z, z, z, z, z);
     let wi = |i: usize| i as f64;
     for kk in 0..=ks {
         let kf = kk as f64;
         // past ks horizon_series forms neither a's nor m's next coefficient
         let more = kk < ks;
-        // p_k is zero where horizon_series reads it before its solve
-        let pk = std::mem::replace(&mut pp[kk], z);
-        pmp[kk].copy_at(&(pp[kk] + mm[kk]), j);
         if alpha {
             am1[kk].copy_at(&(aa[kk].mulf(2.0) + a2[kk]), j);
         }
-        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
-        if ctx.mutate == JET_MUT_AT_ROUND {
-            pp[kk] = pk;
-        }
-        let mut round = vec![
+        let round = vec![
             if alpha { SumAt::new(&mut ca1[kk], cc, am1, kk) } else { SumAt::new(&mut t, cc, a2, kk) },
-            SumAt::new(&mut s2, cc, pp, kk),
-            SumAt::new(&mut cpmr[kk], cc, pm, kk),
-            SumAt::new(&mut umm, mm, mm, kk),
+            SumAt::sq(&mut umm, mm, kk),
         ];
-        if more {
-            round.push(SumAt::new(&mut taa2, aa, a2, kk));
-            round.push(SumAt::new(&mut s2m, cc, mm, kk));
-        }
         sums_at(round, j);
-        if ctx.mutate == JET_MUT_AT_ROUND {
-            pp[kk] = z;
-        }
-        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
         if !alpha {
             ca1[kk].copy_at(&(t - cc[kk]), j);
         }
@@ -1746,52 +1744,67 @@ pub fn horizon_series_at<T: Lane, const B: usize>(
         vv[kk].copy_at(&v_k, j);
         let z_next = zfun(cc, kk + 1) - zfun(cc, kk).mul_pwr2(sig);
         zc[kk + 1].copy_at(&z_next, j);
-        let mut round = vec![SumAt::new(&mut wpu, pp, ww, kk + 1).range(0, kk).weighted(&wi), SumAt::new(&mut s1, vv, pp, kk)];
+        vs[kk].copy_at(&(vv[kk] + cc[kk]), j);
+        cc[kk].mulp_at(&n1, j, &mut t);
+        vd[kk].copy_at(&(vv[kk] - t), j);
+        // p_k is zero where horizon_series reads it before its solve
+        let pk = std::mem::replace(&mut pp[kk], z);
+        pmp[kk].copy_at(&(pp[kk] + mm[kk]), j);
+        pdp[kk].copy_at(&(pp[kk] - mm[kk]), j);
+        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
+        std::mem::swap(&mut pd[kk], &mut pdp[kk]);
+        if ctx.mutate == JET_MUT_AT_ROUND {
+            pp[kk] = pk;
+        }
+        let mut round = vec![
+            SumAt::new(&mut wpu, pp, ww, kk + 1).range(0, kk).weighted(&wi),
+            SumAt::new(&mut sd, vs, pd, kk),
+            SumAt::new(&mut dd, vd, pm, kk),
+        ];
         if more {
             round.push(SumAt::new(&mut zmu, mm, zc, kk + 1).range(0, kk).weighted(&wi));
-            round.push(SumAt::new(&mut s1m, vv, mm, kk));
         }
         sums_at(round, j);
+        if ctx.mutate == JET_MUT_AT_ROUND {
+            pp[kk] = z;
+        }
+        std::mem::swap(&mut pm[kk], &mut pmp[kk]);
+        std::mem::swap(&mut pd[kk], &mut pdp[kk]);
+        let (rs, ms) = ((sd + dd).mul_pwr2(0.5), (sd - dd).mul_pwr2(0.5));
         let wpus = wpu.mul_pwr2(isig);
         let tau = if kk >= 1 { -dp[kk - 1].mul_pwr2(sig) } else { z };
-        cpmr[kk].mulp_at(&nh, j, &mut t);
-        let r = (((tau - wpus) + s1) + s2) - t;
+        let r = (tau - wpus) + rs;
         pp[kk] = pk;
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh_kappa);
         psolve_at(ctx, prep, kk, &kappa, &(-r), &omega, &mut pp[kk], j);
         dapply_at(ctx, &pp[kk], j, &mut dpp[kk]);
         dpp[kk].mul_t_at(&omega, j, &mut dp[kk]);
-        if more {
-            pm[kk].copy_at(&(pp[kk] + mm[kk]), j);
-        }
-        let mut round = vec![SumAt::new(&mut t, pp, pp, kk)];
-        if more {
-            round.push(SumAt::new(&mut cpmf[kk], cc, pm, kk));
-        }
-        sums_at(round, j);
+        pm[kk].copy_at(&(pp[kk] + mm[kk]), j);
+        pd[kk].copy_at(&(pp[kk] - mm[kk]), j);
+        sums_at(vec![SumAt::sq(&mut t, pp, kk)], j);
         q2[kk].copy_at(&(t + umm), j);
         if kk == ks {
             break;
         }
+        a2[kk].mulp_at(&n1, j, &mut t);
+        uq[kk].copy_at(&(q2[kk] - t), j);
+        sums_at(vec![SumAt::new(&mut u, aa, uq, kk)], j);
         let ag = if alpha {
-            agu[kk].copy_at(&(-((aa[kk].mulf(2.0) + a2[kk].mulf(3.0)) + taa2)), j);
-            sums_at(vec![SumAt::new(&mut u, aa, q2, kk)], j);
+            agu[kk].copy_at(&(aa[kk].mulf(2.0) + a2[kk].mulf(3.0)), j);
             agu[kk].mulp_at(&n1, j, &mut t);
-            (q2[kk] + u) + t
+            (q2[kk] + u) - t
         } else {
-            sums_at(vec![SumAt::new(&mut u, aa, q2, kk)], j);
-            agu[kk].copy_at(&(aa[kk] - taa2), j);
-            agu[kk].mulp_at(&n1, j, &mut t);
+            aa[kk].mulp_at(&n1, j, &mut t);
             u + t
         };
         let a_next = mul_recip(ctx, aa[kk].mulf(kf) - ag.mulf(0.5), kk + 1).mul_pwr2(sig);
         aa[kk + 1].copy_at(&a_next, j);
-        sums_at(vec![SumAt::new(&mut a2[kk + 1], aa, aa, kk + 1)], j);
+        sums_at(vec![SumAt::sq(&mut a2[kk + 1], aa, kk + 1)], j);
         let tau = if kk >= 1 { dm[kk] - dm[kk - 1].mul_pwr2(sig) } else { dm[kk] };
         let zmus = zmu.mul_pwr2(isig);
-        cpmf[kk].mulp_at(&nh, j, &mut t);
-        rest[kk].copy_at(&((((tau - zmus) - s1m) - s2m) + t), j);
+        pp[kk].mulp_at(&nh, j, &mut t);
+        rest[kk].copy_at(&(((tau - zmus) + ms) + t), j);
         rest[kk].mul_at(&kept[1], j, &mut u);
         mm[kk + 1].copy_at(&mul_recip(ctx, u, kk + 1).mul_pwr2(sig), j);
         dapply_at(ctx, &mm[kk + 1], j, &mut dmm[kk + 1]);
@@ -2101,9 +2114,9 @@ pub const JET_MUT_AT_KEEP: u8 = 24;
 /// the control of the octo-double Jacobian with several tangents per evaluation (Ctx::mutate): each evaluation's
 /// tangents read in reverse order (multishoot's `Control::TangentOrder`), so its columns land in one another's places
 pub const JAC_MUT_TANGENT_ORDER: u8 = 25;
-/// the control of the order-k sums formed together (Ctx::mutate): `horizon_series_at` forms its first round of sums with
-/// p_k in place, as a sum moved past p_k's solve would read it, so (c p)_k reads p_k's lower coefficients where
-/// `horizon_series` reads zero
+/// the control of the order-k sums formed together (Ctx::mutate): `horizon_series_at` forms its sums before p_k's solve
+/// with p_k in place, as a sum moved past that solve would read it, so the weighted sum of p and w reads p_k's lower
+/// coefficients where `horizon_series` reads zero
 pub const JET_MUT_AT_ROUND: u8 = 26;
 /// the control of the centre's order-k rounds (Ctx::mutate): `centre_series_at` forms the sum of a and uq in its first
 /// round, before uq_k, so the term a_0 uq_k reads uq_k's coefficient j unformed
