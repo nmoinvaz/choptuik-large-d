@@ -6,7 +6,7 @@ search forms and factors M(lam) at every one of its 7 to 15 evaluations.
 
     python3 i1274/rii.py OUT.jsonl STATE.npz --sigma=S [--tol=1e-13] [--max_it=8] [--match=valley|out|N] [--tilt]
                          [--A=1.45e-3] [--kappa=5.5] [--threads=6] [--hmax=0.05] [--seed=1] [--mutate=shift|chart]
-                         [--storage=dense|block] [--newton=K [--compare]] [--check_only] [--allow_unraw]
+                         [--storage=dense|block] [--plan=own|stored] [--newton=K [--compare]] [--check_only] [--allow_unraw]
     python3 i1274/rii.py planted [--mutate=shift]
 
 Each step k: lam_(k+1) is the root of f(lam) = w^T M(sigma)^-1 M(lam) x_k (secant method in lam, f is near linear
@@ -29,8 +29,10 @@ h'), those as stored; for a state of i1153/pilot.py, that script's f64 chart fro
 stored h_x and hp_x when present, else rebuilt by its code); else built from --A, --kappa and the state's valley angle.
 --check_only stops after the state's |F| on that chart (and the --newton steps); its control --mutate=chart builds a pilot state's chart with A
 1% larger (a designed chart: h and h' times 1.01), and the state's |F| must rise far above its rounding. The plan is
-the state's own (tol 1e-32, --hmax), with the segments from the match node on run inward; a state solved outward on
-its stored plan solves it only to their difference of discretization (3.5e-14 at D 3.0202, M 384). --newton=K takes K
+the state's own (tol 1e-32, --hmax), or with --plan=stored the steps the state was solved on (meta segs), and the
+segments from the match node on run inward. A state solved outward on its stored plan solves the inward layout only to
+their difference of discretization (3.5e-14 at D 3.0202, M 384), and a fresh plan can differ from the stored one by far
+more (6.4e-7 at D 3.011, M 320, against 8.8e-28 on its stored plan). --newton=K takes K
 mixed Newton steps there (Solver.newton_mixed) before the factorization, each logged with its |F|; with --compare
 the iteration is rerun with the products at the state before them (the same factors) and lam's change is reported. Rows: the factorization (sign and
 ln|det M(sigma)|, pivots, seconds), then one per step (lam, its change, the correction's size, the secant's evaluations,
@@ -174,6 +176,7 @@ def main():
     ap.add_argument("--check_only", action="store_true")
     ap.add_argument("--storage", default="dense", choices=["dense", "block"])
     ap.add_argument("--newton", type=int, default=0)
+    ap.add_argument("--plan", default="own", choices=["own", "stored"])
     ap.add_argument("--compare", action="store_true")
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
@@ -242,10 +245,16 @@ def main():
             how = "built"
         s.set_tilt(valley[0], valley[1], hh, hl, qh, ql, 0, None if grid is None else [float(g) for g in gp])
         info.update(A=A, kappa=kappa, iv=iv, chart=how, valley=list(valley))
-    MMD.planned(s, zh, zl, a.hmax)
-    info.update(F=MMD.residual_max(s, zh, zl))
-    log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt} chart {info.get('chart')}; "
-        f"|F| {info['F']:.3e}")
+    if a.plan == "stored":
+        # the steps the state was solved on; the segments from the match node on run inward, so their steps reversed
+        if not meta.get("segs"):
+            sys.exit("the state stores no plan (meta segs)")
+        s.set_segs([list(g) if m is None or i < m else list(g)[::-1] for i, g in enumerate(meta["segs"])])
+    else:
+        MMD.planned(s, zh, zl, a.hmax)
+    info.update(plan=a.plan, F=MMD.residual_max(s, zh, zl))
+    log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt} chart {info.get('chart')} plan "
+        f"{a.plan}; |F| {info['F']:.3e}")
     # a state solved on its stored outward plan solves this layout and plan only to their difference of discretization
     # (inward steps over the valley): --newton steps of the mixed Newton (f64 Jacobian, double-double residual and
     # update) make it a solution of the discretization the mode matrix linearizes
