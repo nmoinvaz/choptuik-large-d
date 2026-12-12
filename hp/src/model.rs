@@ -117,9 +117,9 @@ pub struct Ctx<const B: usize> {
     /// (multishoot's `jacobian` on every thread); c > 0 at most c, the rest of the pool's threads shared among their
     /// series (`form_s::jacobian_sub_s_in`), the same bits
     pub cif: usize,
-    /// The tilted chart of one outward segment (#1153, notes/LOW_D_CONTINUE.md section 3): None, the default, every
-    /// segment marches in x; Some, the segment [xa, xb) marches in xi with x = xi + h(theta) beta(xi) at each grid
-    /// angle (`Tilt`, `taylor_coeffs_tilted`). beta and its slope vanish at both nodes, so the node states, the unknowns
+    /// The tilted chart of one segment (#1153, notes/LOW_D_CONTINUE.md section 3): None, the default, every
+    /// segment marches in x; Some, the segment between nodes xa and xb marches in xi with x = xi + h(theta) beta(xi)
+    /// at each grid angle (`Tilt`, `taylor_coeffs_tilted`), outward or inward as the segment runs. beta and its slope vanish at both nodes, so the node states, the unknowns
     /// and every other segment are unchanged; only that segment's Taylor recursion differs.
     pub tilt: Option<Tilt<B>>,
     /// omega's 2 pi (`omega_of`): 0, the default, DD::TWO_PI in every lane, 2 pi (1 + 9.53e-34); TWO_PI_LANE, 2 pi
@@ -131,12 +131,12 @@ pub struct Ctx<const B: usize> {
     pub freeze_m: u8,
 }
 
-/// The tilted chart of one outward segment (`Ctx::tilt`): on [xa, xb) the march runs in xi, with
+/// The tilted chart of one segment (`Ctx::tilt`): between nodes xa and xb the march runs in xi, with
 /// x = xi + h beta(xi), beta = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa), at each grid angle. h and hp = dh/dtheta
 /// are given on the half grid (period pi, as c). The march in x stops where x - c turns zero on an angle (the low-D
 /// family's sonic closing); in xi the p and m equations divide by x -+ c - omega x_theta instead, which h keeps away
 /// from zero. mutate = TILT_MUT_NOCHART drops the chart's term omega x_theta there, the control of the tilted
-/// segment's checks.
+/// segment's checks. inward: the segment runs inward (`Ctx::seg_inward`), its steps from xb down to xa.
 #[derive(Clone)]
 pub struct Tilt<const B: usize> {
     pub xa: f64,
@@ -144,15 +144,20 @@ pub struct Tilt<const B: usize> {
     pub h: Fl<DV, B>,
     pub hp: Fl<DV, B>,
     pub mutate: u8,
+    pub inward: bool,
 }
 
 /// `Tilt::mutate`: the chart's term omega x_theta dropped from the p and m denominators (the control)
 pub const TILT_MUT_NOCHART: u8 = 1;
+/// `Tilt::mutate`: an inward segment covered as an outward one, so its first step, from xb, runs in x and the rest in
+/// xi (the control of the inward chart)
+pub const TILT_MUT_MIXED: u8 = 2;
 
 /// The largest difference between hp and h's spectral derivative on the half grid theta_j = pi j / M (period pi, the
 /// Nyquist term dropped), and the largest |hp|: a pair whose difference is not small against |hp| is no change of
-/// variables, and only the mismatch at node x_b would show it.
-pub fn tilt_hp_mismatch(h: &[f64], hp: &[f64]) -> (f64, f64) {
+/// variables, and only the mismatch at node x_b would show it. On a mapped grid, theta_j = g(s_j) with s_j uniform,
+/// gp holds g'(s_j), and the derivative in s is compared with hp g'.
+pub fn tilt_hp_mismatch(h: &[f64], hp: &[f64], gp: Option<&[f64]>) -> (f64, f64) {
     let m = h.len();
     let tau = std::f64::consts::TAU / m as f64;
     let modes: Vec<(f64, f64)> = (1..m.div_ceil(2))
@@ -174,17 +179,22 @@ pub fn tilt_hp_mismatch(h: &[f64], hp: &[f64]) -> (f64, f64) {
                 -4.0 * k as f64 * (re * a.sin() + im * a.cos()) / m as f64
             })
             .sum();
-        err = err.max((d - hpj).abs());
-        size = size.max(hpj.abs());
+        let ds = gp.map_or(*hpj, |g| hpj * g[j]);
+        err = err.max((d - ds).abs());
+        size = size.max(ds.abs());
     }
     (err, size)
 }
 
 impl<const B: usize> Tilt<B> {
-    /// a Taylor step from x0 lies in the tilted segment (steps run outward, from xa up to xb)
+    /// a Taylor step from x0 lies in the tilted segment: outward steps start in [xa, xb), inward ones in (xa, xb]
     #[inline(always)]
     pub fn covers(&self, x0: f64) -> bool {
-        x0 >= self.xa && x0 < self.xb
+        if self.inward && self.mutate != TILT_MUT_MIXED {
+            x0 > self.xa && x0 <= self.xb
+        } else {
+            x0 >= self.xa && x0 < self.xb
+        }
     }
 }
 
