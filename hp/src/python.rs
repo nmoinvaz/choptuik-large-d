@@ -1968,7 +1968,7 @@ impl Solver {
     ) -> PyResult<(A1<'py>, A1<'py>, A1<'py>, A1<'py>)> {
         let lu = self.qlu.as_ref().ok_or_else(|| PyValueError::new_err("no quad-double LU (call newton_q first)"))?;
         let b = parts4([&b0, &b1, &b2, &b3], lu.n)?;
-        let mut x: Vec<QD> = (0..lu.n).map(|i| QD::new(b[0][i], b[1][i], b[2][i], b[3][i])).collect();
+        let mut x: Vec<QD> = (0..lu.n).map(|i| QD::new([b[0][i], b[1][i], b[2][i], b[3][i]])).collect();
         py.detach(|| if transpose { lu.solve_t(&mut x) } else { lu.solve(&mut x) });
         Ok(arr4(py, std::array::from_fn(|q| x.iter().map(|v| v.x[q]).collect())))
     }
