@@ -2208,6 +2208,15 @@ pub fn mode_matrix<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD
     Ok((h, l, ld))
 }
 
+/// The mode matrix at a real rate from real tangents (multishoot's `mode_matrix_real` at `Double`): `mode_matrix`'s
+/// real part bit for bit, without its imaginary part's memory; (hi, lo, ld)
+pub fn mode_matrix_real_dd<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD, par: bool) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
+    let (mut c, ld) = ctx.shooting().mode_matrix_real::<Double>(&[zh, zl], lam, par)?;
+    let l = c.pop().expect("two parts");
+    let h = c.pop().expect("two parts");
+    Ok((h, l, ld))
+}
+
 /// M(lam) v without the matrix (multishoot's `mode_jvp` in double-double): the mode matrix's L - 1 rows times v, v of
 /// length L with its Delta entry not read; (hi, lo). It equals `mode_matrix`'s real part times v to double-double's
 /// rounding.

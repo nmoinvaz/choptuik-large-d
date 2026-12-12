@@ -335,3 +335,24 @@ fn mode_jvp_is_the_matrix_times_v() {
     println!("control, the product at 0.3 + 1e-9: relative gap {g:.2e}");
     assert!(g > 1e-28, "control did not fire");
 }
+
+/// mode_matrix_real_dd (real tangents) is mode_matrix's real part bit for bit at rates 0, 0.3 and 1.7. Control: the
+/// real-tangent matrix at 0.3 plus one ulp must differ.
+#[test]
+fn mode_matrix_real_dd_is_the_real_part() {
+    let (ctx, zh, zl) = synth();
+    let differ = |r: f64, r_real: f64| {
+        let (ah, al, ld) = crate::model::mode_matrix(&ctx, &zh, &zl, DD::from_f64(r), false).unwrap();
+        let (bh, bl, ldb) = crate::model::mode_matrix_real_dd(&ctx, &zh, &zl, DD::from_f64(r_real), false).unwrap();
+        assert_eq!(ld, ldb);
+        ah.iter().zip(&bh).chain(al.iter().zip(&bl)).filter(|(a, b)| a.to_bits() != b.to_bits()).count()
+    };
+    for r in [0.0, 0.3, 1.7] {
+        let d = differ(r, r);
+        println!("rate {r}: {d} entries differ");
+        assert_eq!(d, 0, "rate {r}");
+    }
+    let d = differ(0.3, f64::from_bits(0.3f64.to_bits() + 1));
+    println!("control, one ulp up: {d} entries differ");
+    assert!(d > 0, "control did not fire");
+}

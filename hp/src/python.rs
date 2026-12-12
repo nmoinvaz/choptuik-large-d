@@ -65,6 +65,9 @@ trait Api: Send + Sync {
     /// perturbation gains + lam), Delta held fixed: the leading (L-1) x (L-1) block (no Delta column, no phase row).
     /// Column-major with leading dimension ld_for(L-1): (hi, lo, ld).
     fn mode_matrix(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// The mode matrix at a real rate from real tangents (model::mode_matrix_real_dd): mode_matrix's real part bit for
+    /// bit, in half its memory, (hi, lo, ld)
+    fn mode_matrix_real(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
     /// M(lam) v without the matrix (model::mode_jvp): the L - 1 rows, (hi, lo)
     fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// The f64 Jacobian built and factored in block storage (model::jacobian_block); mutate: model::MUT_* (controls);
@@ -489,6 +492,9 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String> {
         model::mode_jvp(self, zh, zl, vh, vl, lam, true)
+    }
+    fn mode_matrix_real(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
+        model::mode_matrix_real_dd(self, zh, zl, lam, true)
     }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
@@ -2626,7 +2632,8 @@ impl Solver {
     }
 
     /// The mode matrix at lam factored in double-double (DDLu) and kept for mode_lu_solve: (sign, ln|det|, min and max
-    /// |u_kk|), mode_det's values. A later mode_lu replaces it; a change of the problem drops it.
+    /// |u_kk|), mode_det's values. The matrix is formed from real tangents (mode_matrix's real part bit for bit, in half
+    /// the memory). A later mode_lu replaces it; a change of the problem drops it.
     fn mode_lu(&mut self, py: Python<'_>, zh: PyReadonlyArray1<'_, f64>, zl: PyReadonlyArray1<'_, f64>, lam_hi: f64, lam_lo: f64) -> PyResult<(f64, f64, f64, f64)> {
         self.dense_ok("mode_lu")?;
         let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
@@ -2636,7 +2643,7 @@ impl Solver {
         let lu = py
             .detach(|| {
                 pool.install(|| -> Result<DDLu, String> {
-                    let (mh, ml, ld) = api.mode_matrix(h, l, lam)?;
+                    let (mh, ml, ld) = api.mode_matrix_real(h, l, lam)?;
                     DDLu::factor(n, ld, mh, ml, true)
                 })
             })
