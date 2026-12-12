@@ -103,6 +103,32 @@ data's spread only with about 3×10⁻¹² relative noise, while added noise of 
 sevenfold, so the real σ do not carry random error at that level. #213's J differences, about 10⁻¹⁴, are far below
 3×10⁻¹², so the excess spread comes from the data's structure, not from J truncation errors in the σ (#233).
 
+**In the truncated inner problem (#1272).** The M-harmonic selection problem (`solver/inner_stokes/`) has a zero near
+this one, found by winding counts, not walks.
+- **M = 3.** An argument-principle count over A 3.45–3.90 × ω/ω∞ 1.04–1.20 finds one zero, and a full `hier.py` solve
+  places it at (A, ω/ω∞) = (3.770595, 1.128593). Moving the matching radius ξ₁ from 0.2 to 0.15 moves it by 10⁻⁶. The
+  same session's control gives the known zero at (2.726476, 1.015603).
+- **M = 5.** Full solves from the M = 3 zero do not converge: hier's level 1 stops early, or rejects every trial.
+  Instead, r₁ is mapped on grids of fixed-(A, ω) `hier_nb.py` solves at ξ₁ 0.15, and its phase is wound per cell and
+  around each box.
+  - An 11×11 grid over A 3.635–3.685 × ω/ω∞ 1.090–1.115 has box winding +1. Exactly one cell winds, A 3.660–3.665 ×
+    ω/ω∞ 1.1025–1.1050, and the zero of r₁'s bilinear interpolant there is (3.6617, 1.1029).
+  - The same method on the known zero passes. A 7×7 grid winds once, in the cell holding the stored zero, and its
+    bilinear zero is 1.5×10⁻⁴ from it; a sub-box without the zero counts 0.
+- **Toward S₁'s zero.** From M = 3 to M = 5 the offset from this section's zero (A ≈ 3.670, ω/ω∞ = 1.09884) falls from
+  (+0.10, +0.030) to (−0.008, +0.004). The known zero moved by (−0.008, −0.016) over the same step. The harmonics at the
+  M = 5 zero decay like the amplitude series': |F₅/F₃| = 0.081.
+- **Limits.**
+  - The M = 5 solves stop at |r₃| 10⁻⁴–10⁻², far above #1021's bar of 10⁻⁶.
+  - r₁ differs by up to 30% next to the zero between two continuation paths, so the zero is placed to one grid cell. The
+    box count does not depend on that: the boundary's phase steps are at most 22°.
+  - At ξ₁ 0.2 and 0.13 the second zero's M = 5 solves fail (|r₃| 230 and 14), and at 0.13 the known zero's grid fails
+    its control (spurious cell windings). So the zero's place has not been tested against the radius.
+  - M = 7 at ξ₁ 0.15 stops at the double-precision floor (|r₇| 9×10³, |r₅| 9×10⁸, |r₃| 6×10¹³). By #1027's rule the
+    zero is therefore **undecided**: found at M = 3 and 5, not reached at M = 7. Numerical evidence; raw `I1272-mac/`.
+
+![The second zero at M = 3 and 5 against S1's](../solver/inner_stokes/data/second_zero_by_M.svg)
+
 ## What we can give them
 
 | field | their open item | our pilot (agreement between runs) | next step, cost |
