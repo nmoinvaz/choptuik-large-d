@@ -22,7 +22,8 @@ conditioned, whose eigenvalues lam_i are known exactly; from sigma = lam_3 + 1e-
 and in planted), and planted must then fail.
 
 On a state: the solver is mode_matched.py's (uniform or tau-mapped), on the matched layout of --match (the valley's
-inner node by default) and, with --tilt, the valley segment on tilt_det.py's chart. Rows: the factorization (sign and
+inner node by default) and, with --tilt, the valley segment on tilt_det.py's chart: the one stored in the state's meta
+by tilt_newton.py when it has one, else built from --A, --kappa and the state's valley angle. Rows: the factorization (sign and
 ln|det M(sigma)|, pivots, seconds), then one per step (lam, its change, the correction's size, the secant's evaluations,
 seconds).
 """
@@ -187,14 +188,20 @@ def main():
     info = dict(state=os.path.basename(a.state), D=meta["D"], M=M, K=len(nodes), map=grid, match=m, tilt=a.tilt,
                 sigma=a.sigma, tol=a.tol, mutate=a.mutate, kernel=hpkernel.__file__)
     if a.tilt:
-        o = 2 * M + 4 * M * b
-        c_a = zh[o + 3 * M:o + 4 * M] + zl[o + 3 * M:o + 4 * M]
         th, gp = TD.angles(M, grid)
-        iv = int(np.argmin(c_a - TD.VALLEY[0]))
-        h, hp, _ = TD.chart(th, th[iv], a.A, a.kappa)
-        (hh, hl), (qh, ql) = TD.split(h), TD.split(hp)
+        st = meta.get("tilt")
+        if st:
+            # the chart the state was solved on (tilt_newton.py), bit for bit
+            iv, A, kappa = int(st["iv"]), float(st["A"]), float(st["kappa"])
+            hh, hl, qh, ql = st["h_hi"], st["h_lo"], st["hp_hi"], st["hp_lo"]
+        else:
+            o = 2 * M + 4 * M * b
+            c_a = zh[o + 3 * M:o + 4 * M] + zl[o + 3 * M:o + 4 * M]
+            iv, A, kappa = int(np.argmin(c_a - TD.VALLEY[0])), a.A, a.kappa
+            h, hp, _ = TD.chart(th, th[iv], A, kappa)
+            (hh, hl), (qh, ql) = TD.split(h), TD.split(hp)
         s.set_tilt(TD.VALLEY[0], TD.VALLEY[1], hh, hl, qh, ql, 0, None if grid is None else [float(g) for g in gp])
-        info.update(A=a.A, kappa=a.kappa, iv=iv)
+        info.update(A=A, kappa=kappa, iv=iv, chart="stored" if st else "built")
     MMD.planned(s, zh, zl, a.hmax)
     info.update(F=MMD.residual_max(s, zh, zl))
     log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt}; |F| {info['F']:.3e}")
