@@ -600,6 +600,7 @@ pub fn centre_series<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &
     let mut cc = vec![z; kmax + 1];
     let mut q2 = vec![z; kmax + 1];
     let mut a2 = vec![z; kmax + 1];
+    let mut uq = vec![z; kmax + 1]; // q2 - (n - 1) a2
     aa[0] = Fl::splat(DD::ONE);
     cc[0] = *c0;
     pp[1] = p1.mul_pwr2(sig);
@@ -614,29 +615,27 @@ pub fn centre_series<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &
     }
     for k in 2..=kmax {
         let kf = k as f64;
-        q2[k] = cs(&pp, &pp, k) + cs(&mm, &mm, k);
-        a2[k] = cs(&aa, &aa, k); // aa[k] still 0
-        let s = cs(&aa, &q2, k);
-        let t3 = cs(&aa, &a2, k);
-        aa[k] = (s.mulf(0.5) - t3.mulp(n1.mul_f(0.5))).mulp(T::P::one() / (T::P::from_f64(kf) + n1));
-        a2[k] = cs(&aa, &aa, k);
+        q2[k] = cs_sq(&pp, k) + cs_sq(&mm, k); // pp[k], mm[k] still 0
+        a2[k] = cs_sq(&aa, k); // aa[k] still 0
+        uq[k] = q2[k] - a2[k].mulp(n1); // a2[k] still without a_k
+        let s = cs_range(&aa, &uq, k, 0, k - 1); // a q2 - (n - 1) a a2 as one sum
+        aa[k] = s.mul_pwr2(0.5).mulp(T::P::one() / (T::P::from_f64(kf) + n1));
+        a2[k] = a2[k] + aa[k].mul_pwr2(2.0); // adds 2 a_0 a_k, a_0 = 1
+        uq[k] = q2[k] - a2[k].mulp(n1);
         cc[k] = cs_range(&cc, &a2, k, 0, k - 1).mulp(n1 * T::P::from_dd(recip_int(k)));
         // in the scaled variable every term of the x^(k-1) equation carries sigma^k: those built from order k - 1
         // alone (the d/dtau and x p' terms) gain one factor sigma, the Cauchy sums of index sum k none
         let sk = if T::TAN_F64 && ctx.mutate == 6 && k == 7 { 2.0 * sig } else { sig };
         let dp = dtau(ctx, &pp[k - 1], omega, rate).mul_pwr2(sk);
         let dm = dtau(ctx, &mm[k - 1], omega, rate).mul_pwr2(sk);
-        let s1p = cs_w(&cc, &pp, k, 1, k - 1, |i| (k - i) as f64);
-        let s1m = cs_w(&cc, &mm, k, 1, k - 1, |i| (k - i) as f64);
-        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sk) - s1p;
-        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sk) + s1m;
-        let xcxp = cs_w(&cc, &pp, k, 1, k, |j| j as f64);
-        let xcxm = cs_w(&cc, &mm, k, 1, k, |j| j as f64);
-        let cp = cs(&cc, &pp, k);
-        let cm = cs(&cc, &mm, k);
+        // p_0 and p_k are zero, so the x p' and x c' p terms are k - 1 times these sums
+        let cp = cs_range(&cc, &pp, k, 1, k - 1);
+        let cm = cs_range(&cc, &mm, k, 1, k - 1);
+        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sk);
+        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sk);
         let cpm = cp + cm;
-        let r3 = (((dp + xpx) - xcxp) + cp) - cpm.mulp(nh);
-        let r4 = (((dm + xmx) + xcxm) - cm) + cpm.mulp(nh);
+        let r3 = ((dp + xpx) - cp.mulf(kf - 1.0)) - cpm.mulp(nh);
+        let r4 = ((dm + xmx) + cm.mulf(kf - 1.0)) + cpm.mulp(nh);
         // [m11 m12; m21 m22] = c [mu11 mu12; mu21 mu22]; det = c^2 delta, delta = -(k-1)(k-1+n)
         let mu11 = T::P::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
@@ -686,14 +685,14 @@ fn horner_at<T: Lane, const B: usize>(s: &[Fl<T, B>], x: DD, j: usize) -> Fl<T, 
 /// product: (a a^2)_k, the factor of 1/(k + n - 1), (c a^2)_k over i < k, D p_(k-1), D m_(k-1), (c p)_k + (c m)_k,
 /// r_3, r_4, the factors of 1/c_0 and of the inverse determinant for p_k and for m_k (two each); then omega (lane 0)
 /// and 1/c_0
-const C_SERIES: usize = 20;
+const C_SERIES: usize = 21;
 
 /// `centre_series` for the coefficient of order j in the jet variable alone, into the series of `keep` (C_*), which
 /// hold their coefficients below j from the calls for the lower orders: each coefficient j formed in the order
 /// `centre_series` forms it, so that it is that coefficient bit for bit. The entries that `centre_series` reads while
-/// they are still zero (a_k in a^2_k and (a q^2)_k; p_k and m_k in q^2_k, (c p)_k and (c m)_k) are zero while those
-/// sums are formed, and the a^2_k it reads before a_k is kept apart (A2P). Jet lanes only, at rate zero, without the
-/// tangents' early end. delta is the global's lane (omega = 2 pi / delta, kept).
+/// they are still zero (a_k in a^2_k; p_k and m_k in q^2_k) are zero while those sums are formed, and a2_k and uq_k
+/// as it reads them before a_k are kept apart (a2p, uqp). Jet lanes only, at rate zero, without the tangents' early
+/// end. delta is the global's lane (omega = 2 pi / delta, kept).
 pub fn centre_series_at<T: Lane, const B: usize>(
     ctx: &Ctx<B>,
     p1: &Fl<T, B>,
@@ -708,9 +707,10 @@ pub fn centre_series_at<T: Lane, const B: usize>(
     if keep.len() < C_SERIES {
         *keep = vec![vec![z; kmax + 1]; C_SERIES];
     }
-    let [pp, mm, aa, cc, q2, a2, a2p, t3s, au, ccu, dpp, dmm, cpm, r3s, r4s, pu, pv, mu, mv, kept] = &mut keep[..C_SERIES]
+    let [pp, mm, aa, cc, q2, a2, a2p, uq, uqp, au, ccu, dpp, dmm, cpm, r3s, r4s, pu, pv, mu, mv, kept] =
+        &mut keep[..C_SERIES]
     else {
-        unreachable!("twenty series")
+        unreachable!("twenty-one series")
     };
     let sig = series_scale(ctx.nodes[0]);
     let n = dim::<T, B>(ctx);
@@ -726,45 +726,40 @@ pub fn centre_series_at<T: Lane, const B: usize>(
     mm[1].copy_at(&m1, j);
     aa[0].mul_at(&aa[0], j, &mut a2[0]);
     one.div_at(&cc[0], j, &mut kept[1]);
-    // The sums of order k in five rounds, each round's sums independent and formed together (sums_at): those whose
-    // factors are all formed when k begins; (a q^2) and (a a^2); a^2_k; (c a^2) over i < k; those that read c_k. Each
-    // sum reads what it reads in centre_series, so the reordering changes no bit.
-    let (mut s, mut t, mut u, mut s1p, mut s1m, mut xcxp, mut xcxm, mut cp, mut cm) = (z, z, z, z, z, z, z, z, z);
-    let wi = |i: usize| i as f64;
+    // The sums of order k in three rounds, each formed together (sums_at): those on series formed
+    // when k begins; a uq; c a2. Each reads what centre_series reads, so the order changes no bit.
+    let (mut s, mut t, mut u, mut cp, mut cm) = (z, z, z, z, z);
     for k in 2..=kmax {
         let kf = k as f64;
-        let wk = |i: usize| (k - i) as f64;
         // p_k, m_k and a_k are zero where centre_series reads them before forming them
         let (pk, mk, ak) = (std::mem::replace(&mut pp[k], z), std::mem::replace(&mut mm[k], z), std::mem::replace(&mut aa[k], z));
-        sums_at(
-            vec![
-                SumAt::new(&mut t, pp, pp, k),
-                SumAt::new(&mut u, mm, mm, k),
-                SumAt::new(&mut a2p[k], aa, aa, k),
-                SumAt::new(&mut s1p, cc, pp, k).range(1, k - 1).weighted(&wk),
-                SumAt::new(&mut s1m, cc, mm, k).range(1, k - 1).weighted(&wk),
-            ],
-            j,
-        );
-        // control JET_MUT_AT_ROUND_C: (a q^2)_k formed in the first round, before q^2_k
+        // JET_MUT_AT_ROUND_C's control forms a uq in the first round, before uq_k
         let early = ctx.mutate == JET_MUT_AT_ROUND_C;
+        let mut round = vec![
+            SumAt::sq(&mut t, pp, k),
+            SumAt::sq(&mut u, mm, k),
+            SumAt::sq(&mut a2p[k], aa, k),
+            SumAt::new(&mut cp, cc, pp, k).range(1, k - 1),
+            SumAt::new(&mut cm, cc, mm, k).range(1, k - 1),
+        ];
         if early {
-            sums_at(vec![SumAt::new(&mut s, aa, q2, k)], j);
+            round.push(SumAt::new(&mut s, aa, uq, k).range(0, k - 1));
         }
-        q2[k].copy_at(&(t + u), j);
-        std::mem::swap(&mut a2[k], &mut a2p[k]);
-        let round = if early {
-            vec![SumAt::new(&mut t3s[k], aa, a2, k)]
-        } else {
-            vec![SumAt::new(&mut s, aa, q2, k), SumAt::new(&mut t3s[k], aa, a2, k)]
-        };
         sums_at(round, j);
-        std::mem::swap(&mut a2[k], &mut a2p[k]);
+        q2[k].copy_at(&(t + u), j);
+        a2p[k].mulp_at(&n1, j, &mut t);
+        uqp[k].copy_at(&(q2[k] - t), j);
+        if !early {
+            std::mem::swap(&mut uq[k], &mut uqp[k]);
+            sums_at(vec![SumAt::new(&mut s, aa, uq, k).range(0, k - 1)], j);
+            std::mem::swap(&mut uq[k], &mut uqp[k]);
+        }
         aa[k] = ak;
-        t3s[k].mulp_at(&n1.mul_f(0.5), j, &mut t);
-        au[k].copy_at(&(s.mulf(0.5) - t), j);
+        au[k].copy_at(&s.mul_pwr2(0.5), j);
         au[k].mulp_at(&(T::P::one() / (T::P::from_f64(kf) + n1)), j, &mut aa[k]);
-        sums_at(vec![SumAt::new(&mut a2[k], aa, aa, k)], j);
+        a2[k].copy_at(&(a2p[k] + aa[k].mul_pwr2(2.0)), j);
+        a2[k].mulp_at(&n1, j, &mut t);
+        uq[k].copy_at(&(q2[k] - t), j);
         sums_at(vec![SumAt::new(&mut ccu[k], cc, a2, k).range(0, k - 1)], j);
         ccu[k].mulp_at(&(n1 * T::P::from_dd(recip_int(k))), j, &mut cc[k]);
         dapply_at(ctx, &pp[k - 1], j, &mut dpp[k - 1]);
@@ -772,23 +767,14 @@ pub fn centre_series_at<T: Lane, const B: usize>(
         dpp[k - 1].mul_t_at(&omega, j, &mut t);
         dmm[k - 1].mul_t_at(&omega, j, &mut u);
         let (dp, dm) = (t.mul_pwr2(sig), u.mul_pwr2(sig));
-        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig) - s1p;
-        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig) + s1m;
-        sums_at(
-            vec![
-                SumAt::new(&mut xcxp, cc, pp, k).range(1, k).weighted(&wi),
-                SumAt::new(&mut xcxm, cc, mm, k).range(1, k).weighted(&wi),
-                SumAt::new(&mut cp, cc, pp, k),
-                SumAt::new(&mut cm, cc, mm, k),
-            ],
-            j,
-        );
+        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
+        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
         pp[k] = pk;
         mm[k] = mk;
         cpm[k].copy_at(&(cp + cm), j);
         cpm[k].mulp_at(&nh, j, &mut t);
-        r3s[k].copy_at(&((((dp + xpx) - xcxp) + cp) - t), j);
-        r4s[k].copy_at(&((((dm + xmx) + xcxm) - cm) + t), j);
+        r3s[k].copy_at(&(((dp + xpx) - cp.mulf(kf - 1.0)) - t), j);
+        r4s[k].copy_at(&(((dm + xmx) + cm.mulf(kf - 1.0)) + t), j);
         let mu11 = T::P::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
         let mu21 = nh;
@@ -2119,8 +2105,8 @@ pub const JAC_MUT_TANGENT_ORDER: u8 = 25;
 /// p_k in place, as a sum moved past p_k's solve would read it, so (c p)_k reads p_k's lower coefficients where
 /// `horizon_series` reads zero
 pub const JET_MUT_AT_ROUND: u8 = 26;
-/// the control of the centre's order-k rounds (Ctx::mutate): `centre_series_at` forms (a q^2)_k in its first round,
-/// before q^2_k, so the term a_0 (q^2)_k reads q^2_k's coefficient j unformed
+/// the control of the centre's order-k rounds (Ctx::mutate): `centre_series_at` forms the sum of a and uq in its first
+/// round, before uq_k, so the term a_0 uq_k reads uq_k's coefficient j unformed
 pub const JET_MUT_AT_ROUND_C: u8 = 27;
 
 /// the dimension in the lane's parameter arithmetic (multidouble's Param): the double-double scalar on every lane
