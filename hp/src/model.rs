@@ -2208,6 +2208,17 @@ pub fn mode_matrix<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD
     Ok((h, l, ld))
 }
 
+/// The mode matrix at a real rate in block storage (multishoot's `mode_staircase`): its blocks are
+/// `mode_matrix_real_dd`'s entries rounded to f64, the globals held by unit rows, factored by the staircase LU without
+/// the dense matrix. Its solves of (b, 0) give the mode system's solution with the globals zero, to f64 accuracy: the
+/// factors of an inverse iteration. Not for the frozen-harmonics layout.
+pub fn mode_staircase<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD, par: bool) -> Result<StaircaseLu, String> {
+    if ctx.freeze.is_some() {
+        return Err("block storage does not support the frozen-harmonics layout (kfreeze)".into());
+    }
+    ctx.shooting().mode_staircase(&[zh, zl], lam, par)
+}
+
 /// The mode matrix at a real rate from real tangents (multishoot's `mode_matrix_real` at `Double`): `mode_matrix`'s
 /// real part bit for bit, without its imaginary part's memory; (hi, lo, ld)
 pub fn mode_matrix_real_dd<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], lam: DD, par: bool) -> Result<(Vec<f64>, Vec<f64>, usize), String> {

@@ -68,6 +68,8 @@ trait Api: Send + Sync {
     /// The mode matrix at a real rate from real tangents (model::mode_matrix_real_dd): mode_matrix's real part bit for
     /// bit, in half its memory, (hi, lo, ld)
     fn mode_matrix_real(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// The mode matrix at a real rate in block storage (model::mode_staircase), L unknowns with the globals held
+    fn mode_staircase(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<BlockLu, String>;
     /// M(lam) v without the matrix (model::mode_jvp): the L - 1 rows, (hi, lo)
     fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// The f64 Jacobian built and factored in block storage (model::jacobian_block); mutate: model::MUT_* (controls);
@@ -495,6 +497,9 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn mode_matrix_real(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
         model::mode_matrix_real_dd(self, zh, zl, lam, true)
+    }
+    fn mode_staircase(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<BlockLu, String> {
+        model::mode_staircase(self, zh, zl, lam, true)
     }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
@@ -1372,7 +1377,7 @@ struct Solver {
     /// the octo-double LU of the last newton_o (olu_solve), with that call
     olu: Option<OctoLast>,
     /// the double-double LU of the mode matrix of the last mode_lu (mode_lu_solve), with its rate
-    mlu: Option<(DDLu, DD)>,
+    mlu: Option<(Lu, DD, usize)>,
     /// seconds of the last newton / newton_mixed call: residual, Jacobian (in block storage only the staircase fill),
     /// factorization, solve (step_timing)
     last_t: [f64; 4],
@@ -2631,31 +2636,55 @@ impl Solver {
         Ok((arr(py, yh), arr(py, yl)))
     }
 
-    /// The mode matrix at lam factored in double-double (DDLu) and kept for mode_lu_solve: (sign, ln|det|, min and max
-    /// |u_kk|), mode_det's values. The matrix is formed from real tangents (mode_matrix's real part bit for bit, in half
-    /// the memory). A later mode_lu replaces it; a change of the problem drops it.
-    fn mode_lu(&mut self, py: Python<'_>, zh: PyReadonlyArray1<'_, f64>, zl: PyReadonlyArray1<'_, f64>, lam_hi: f64, lam_lo: f64) -> PyResult<(f64, f64, f64, f64)> {
-        self.dense_ok("mode_lu")?;
+    /// The mode matrix at lam factored and kept for mode_lu_solve: (sign, ln|det|, min and max |u_kk|). storage
+    /// "dense": in double-double (DDLu), formed from real tangents (mode_matrix's real part bit for bit, in half the
+    /// memory), with mode_det's values. "block": in block storage (model::mode_staircase), its entries rounded to f64,
+    /// without the dense matrix and its M limit; sign 0 and ln|det| NaN (not formed). A later mode_lu replaces it; a
+    /// change of the problem drops it.
+    #[pyo3(signature = (zh, zl, lam_hi, lam_lo, storage="dense"))]
+    fn mode_lu(
+        &mut self,
+        py: Python<'_>,
+        zh: PyReadonlyArray1<'_, f64>,
+        zl: PyReadonlyArray1<'_, f64>,
+        lam_hi: f64,
+        lam_lo: f64,
+        storage: &str,
+    ) -> PyResult<(f64, f64, f64, f64)> {
+        let block = match storage {
+            "dense" => false,
+            "block" => true,
+            s => return Err(PyValueError::new_err(format!("mode_lu: storage {s:?} (dense or block)"))),
+        };
+        if !block {
+            self.dense_ok("mode_lu")?;
+        }
         let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
         let (api, pool) = (&mut self.api, &self.pool);
         let n = api.len() - 1;
         let lam = DD::new(lam_hi, lam_lo);
         let lu = py
             .detach(|| {
-                pool.install(|| -> Result<DDLu, String> {
+                pool.install(|| -> Result<Lu, String> {
+                    if block {
+                        return Ok(Lu::Block(api.mode_staircase(h, l, lam)?));
+                    }
                     let (mh, ml, ld) = api.mode_matrix_real(h, l, lam)?;
-                    DDLu::factor(n, ld, mh, ml, true)
+                    Ok(Lu::Dense(DDLu::factor(n, ld, mh, ml, true)?))
                 })
             })
             .map_err(PyValueError::new_err)?;
-        let (sg, la) = lu.logdet();
+        let (sg, la) = match &lu {
+            Lu::Dense(d) => d.logdet(),
+            Lu::Block(_) => (0.0, f64::NAN),
+        };
         let (pmin, pmax) = lu.pivot_range();
-        self.mlu = Some((lu, lam));
+        self.mlu = Some((lu, lam, n));
         Ok((sg, la, pmin, pmax))
     }
 
     /// x = M(lam)^-1 b, or M(lam)^-T b with transpose, by the LU of the last mode_lu at its rate lam: b of length L - 1,
-    /// x as (hi, lo), in double-double
+    /// x as (hi, lo), in double-double arithmetic on the stored factors (f64 entries in block storage)
     #[pyo3(signature = (bh, bl, transpose=false))]
     fn mode_lu_solve<'py>(
         &self,
@@ -2664,14 +2693,18 @@ impl Solver {
         bl: PyReadonlyArray1<'py, f64>,
         transpose: bool,
     ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
-        let (lu, _) = self.mlu.as_ref().ok_or_else(|| PyValueError::new_err("mode_lu_solve: no mode_lu stored"))?;
+        let (lu, _, n) = self.mlu.as_ref().ok_or_else(|| PyValueError::new_err("mode_lu_solve: no mode_lu stored"))?;
+        let n = *n;
         let (h, l) = (slice(&bh, "bh")?, slice(&bl, "bl")?);
-        if h.len() != lu.n || l.len() != lu.n {
-            return Err(PyValueError::new_err(format!("mode_lu_solve: b must have length {}", lu.n)));
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("mode_lu_solve: b must have length {n}")));
         }
+        // block storage holds the globals by unit rows: (b, 0) in, the first n entries out
         let mut b: Vec<DD> = h.iter().zip(l).map(|(&a, &c)| DD::new(a, c)).collect();
+        b.resize(lu.n(), DD::ZERO);
         let pool = &self.pool;
         py.detach(|| pool.install(|| if transpose { lu.solve_t(&mut b) } else { lu.solve(&mut b) }));
+        b.truncate(n);
         Ok((arr(py, b.iter().map(|d| d.hi).collect()), arr(py, b.iter().map(|d| d.lo).collect())))
     }
 
