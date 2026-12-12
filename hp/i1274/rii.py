@@ -14,7 +14,8 @@ there), and x_(k+1) = x_k - M(sigma)^-1 M(lam_(k+1)) x_k, normalized to w^T x = 
 x_0 is two inverse-iteration steps at sigma from a fixed random vector. A fixed point has M(lam) x = 0 whatever the
 factors are, so the factors set only the rate of convergence, about |sigma - lam*| / (the distance to the next
 eigenvalue) per step. The run ends when lam moves by at most tol |lam| and the correction max|M(sigma)^-1 M(lam) x| by
-at most tol max|x|, or at max_it.
+at most tol max|x|, or at max_it. --storage=block factors M(sigma) in block storage (Solver.mode_lu's "block": f64
+entries, no dense matrix and no M limit); the products stay exact, so only the rate of convergence changes.
 
 planted: a 60 x 60 matrix function M(lam) = U diag(lam_i - lam + 0.05 (lam - lam_i)^2) V with U, V fixed and well
 conditioned, whose eigenvalues lam_i are known exactly; from sigma = lam_3 + 1e-3 the run must return lam_3 within
@@ -166,6 +167,7 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--mutate", default="")
     ap.add_argument("--check_only", action="store_true")
+    ap.add_argument("--storage", default="dense", choices=["dense", "block"])
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
@@ -229,9 +231,10 @@ def main():
         return
     sigma = mp.mpf(a.sigma)
     t1 = time.time()
-    sg, la, pmin, pmax = s.mode_lu(zh, zl, *split1(sigma))
-    write(dict(info, kind="factor", sign=sg, ln=la, pmin=pmin, pmax=pmax, sec=round(time.time() - t1, 1)))
-    log(f"M(sigma) at {a.sigma}: sign {sg:+.0f} ln|det| {la:.9f} pivots {pmin:.2e}..{pmax:.2e} "
+    sg, la, pmin, pmax = s.mode_lu(zh, zl, *split1(sigma), storage=a.storage)
+    write(dict(info, kind="factor", storage=a.storage, sign=sg, ln=la, pmin=pmin, pmax=pmax,
+               sec=round(time.time() - t1, 1)))
+    log(f"M(sigma) at {a.sigma} ({a.storage}): sign {sg:+.0f} ln|det| {la:.9f} pivots {pmin:.2e}..{pmax:.2e} "
         f"({time.time() - t1:.0f} s)")
     n = len(zh) - 1
     pad = np.zeros(1)
