@@ -2669,10 +2669,11 @@ whether method B (a recurrence least squares in s = √(D − 3), written in Pro
 | **Mercer, Roberts**, SIAM J. Appl. Math. 50, 1547–1565 (1990), doi:10.1137/0150091 | record, 2026-12-08 | no | not established | whether it holds a ratio method for complex singularities: *(unverified)* |
 | **Allen**, Technometrics 16, 125–127 (1974) | record, 2026-12-08 | no | not established | whether it defines e_i/(1 − H_ii): *(unverified)* |
 
-## Addendum (2026-12-11): implosion mode counts, the Brownian 1/D series, the cubic NLS profile
+## Addendum (2026-12-11): implosion mode counts, the Brownian 1/D series, the cubic NLS profile, the Hunter B fluid
 
-Reads behind the checks of notes/HARMONY.md's implosion, Brownian and NLS sections. "Read" says how: pages seen
-directly, or the arXiv HTML read through a fetch tool that extracts passages and numbers (marked "fetched").
+Reads behind the checks of notes/HARMONY.md's implosion, Brownian, NLS and relativistic Hunter sections. "Read" says
+how: pages seen directly, or the arXiv HTML read through a fetch tool that extracts passages and numbers (marked
+"fetched").
 
 | Work | How read | What it contains | What it does not |
 |---|---|---|---|
@@ -2680,10 +2681,15 @@ directly, or the arXiv HTML read through a fetch tool that extracts passages and
 | **Cicortas, Rodnianski, Sandine**, arXiv:2611.07762 (2026) | fetched: abstract, Sec. 1–2 (first 100k characters) | all known regular isentropic implosions are unstable to shock formation; Corollary 1.3: at least ⌊A⌋ − k unstable directions in C^(k,1), A the regularity threshold | counts of smooth eigenmodes; non-radial perturbations; values of A for γ = 7/5 |
 | **Sire, Chavanis**, PRE 66, 046133 (2002), cond-mat/0204303 | fetched (ar5iv): Sec. 3.4 | α_max = 2 + (1/2)D⁻¹ + (11/16)D⁻² + O(D⁻³) (Eq. 119); z = 4 + (41/2 − 6 ln 2)D⁻¹ (Eq. 118); method: iteration of the integral relation (Eq. 105), "can be systematically pursued" | any statement on whether the coefficients are rational; a third order |
 | **Donninger, Schörkhuber**, arXiv:2406.16597v3 | pages 1–4 seen directly | Theorem 1.1: Q ∈ L⁴ ∩ Ḣ¹ ∩ C^∞; Theorem 1.4: α = a* + a, a* = 772201763088846/841768781900003, a ∈ [−10⁻¹⁰, 10⁻¹⁰], 2 sup r\|g′\| + sup \|g\| ≤ 1.2×10⁻⁶; p. 4: finite energy only if the e^(−iα\|ξ\|²/2) part vanishes | an enclosure of α narrower than 2×10⁻¹⁰; uniqueness of the profile |
+| **Carr, Coley, Goliath, Nilsson, Uggla**, "The state space and physical interpretation of self-similar spherically symmetric perfect-fluid models", gr-qc/9902070 | fetched (ar5iv): searched for Hunter solutions, branch folds or loops, sonic-point eigenvalue ratios, and α in 0.08–0.11 | the sonic line as an eigenvalue problem, with nodes, foci and saddles (Sec. 2.1); a list of transitions with α (Sec. 4), among them "the upper boundary (as defined by OP) of the first overdense subsonic band changes" at α ≈ 0.11 | the Hunter A or B solutions by name; folds, joins or loops of a branch in α; an integer ratio of the sonic eigenvalues |
 
 ### Gap statement
 
 - **Not searched:** numerical counts of non-radial implosion modes after 2611.07762, beyond the BCG review's
   references (2208.09445 and the Merle–Raphaël–Rodnianski–Szeftel papers are not reread here).
 - **Not read:** the full texts behind the fetched passages; the later sections of 2611.07762 (past 100k characters).
-- So no sentence in the README, the papers or the notes says the non-radial counts or the dyadic coefficients are new.
+- **Not read:** Ori and Piran (1990), whose overdense bands Carr et al. cite; Harada and Maeda (2001) on the Hunter
+  family in general relativity. Whether Ori–Piran's band boundary at α ≈ 0.11 is the fold of the B branch at
+  k = 0.10718 (notes/HARMONY.md, "Relativistic Hunter A and B") is not checked.
+- So no sentence in the README, the papers or the notes says the non-radial counts, the dyadic coefficients or the
+  Hunter B loop are new.
