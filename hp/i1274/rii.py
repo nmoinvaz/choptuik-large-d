@@ -6,7 +6,7 @@ search forms and factors M(lam) at every one of its 7 to 15 evaluations.
 
     python3 i1274/rii.py OUT.jsonl STATE.npz --sigma=S [--tol=1e-13] [--max_it=8] [--match=valley|out|N] [--tilt]
                          [--A=1.45e-3] [--kappa=5.5] [--threads=6] [--hmax=0.05] [--seed=1] [--mutate=shift|chart]
-                         [--storage=dense|block] [--plan=own|stored] [--newton=K [--compare]] [--check_only] [--allow_unraw]
+                         [--storage=dense|block] [--plan=own|stored] [--newton=K [--compare] [--save=STATE.npz]] [--check_only] [--allow_unraw]
     python3 i1274/rii.py planted [--mutate=shift]
 
 Each step k: lam_(k+1) is the root of f(lam) = w^T M(sigma)^-1 M(lam) x_k (secant method in lam, f is near linear
@@ -34,7 +34,8 @@ segments from the match node on run inward. A state solved outward on its stored
 their difference of discretization (3.5e-14 at D 3.0202, M 384), and a fresh plan can differ from the stored one by far
 more (6.4e-7 at D 3.011, M 320, against 8.8e-28 on its stored plan). --newton=K takes K
 mixed Newton steps there (Solver.newton_mixed) before the factorization, each logged with its |F|; with --compare
-the iteration is rerun with the products at the state before them (the same factors) and lam's change is reported. Rows: the factorization (sign and
+the iteration is rerun with the products at the state before them (the same factors) and lam's change is reported;
+with --save the state is saved after each step, with the plan, match node and steps' |F| and dDelta in its meta. Rows: the factorization (sign and
 ln|det M(sigma)|, pivots, seconds), then one per step (lam, its change, the correction's size, the secant's evaluations,
 seconds).
 """
@@ -178,10 +179,13 @@ def main():
     ap.add_argument("--newton", type=int, default=0)
     ap.add_argument("--plan", default="own", choices=["own", "stored"])
     ap.add_argument("--compare", action="store_true")
+    ap.add_argument("--save", default="")
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     require_raw(a.out, allow=a.allow_unraw)
+    if a.save:
+        require_raw(a.save, allow=a.allow_unraw)
     t0 = time.time()
 
     def log(msg):
@@ -249,9 +253,10 @@ def main():
         # the steps the state was solved on; the segments from the match node on run inward, so their steps reversed
         if not meta.get("segs"):
             sys.exit("the state stores no plan (meta segs)")
-        s.set_segs([list(g) if m is None or i < m else list(g)[::-1] for i, g in enumerate(meta["segs"])])
+        used = [list(g) if m is None or i < m else list(g)[::-1] for i, g in enumerate(meta["segs"])]
+        s.set_segs(used)
     else:
-        MMD.planned(s, zh, zl, a.hmax)
+        used = MMD.planned(s, zh, zl, a.hmax)
     info.update(plan=a.plan, F=MMD.residual_max(s, zh, zl))
     log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt} chart {info.get('chart')} plan "
         f"{a.plan}; |F| {info['F']:.3e}")
@@ -261,14 +266,22 @@ def main():
     z0 = (zh.copy(), zl.copy())
     if a.newton:
         import multidouble as md
-        Fs = [info["F"]]
+        from hpkernel.driver import save
+        Fs, dD = [info["F"]], []
         for k in range(a.newton):
             t1 = time.time()
             dh, dl, _, _, _, _ = s.newton_mixed(zh, zl)
             zh, zl = (np.asarray(v) for v in md.dd_add(zh, zl, np.asarray(dh), np.asarray(dl)))
             Fs.append(MMD.residual_max(s, zh, zl))
-            log(f"newton {k + 1}: |F| {Fs[-2]:.3e} -> {Fs[-1]:.3e}, dDelta {float(dh[-1]) + float(dl[-1]):+.3e} "
-                f"({time.time() - t1:.0f} s)")
+            dD.append(float(dh[-1]) + float(dl[-1]))
+            log(f"newton {k + 1}: |F| {Fs[-2]:.3e} -> {Fs[-1]:.3e}, dDelta {dD[-1]:+.3e} ({time.time() - t1:.0f} s)")
+            if a.save:
+                # the state after each step, on the layout and plan it now solves (segments in outward order)
+                out = dict(meta, Delta=float(zh[-1]), match_node=m,
+                           segs=[list(g) if g[0] <= g[-1] else list(g)[::-1] for g in (list(v) for v in used)],
+                           rii=dict(source=os.path.basename(a.state), plan=a.plan, hmax=a.hmax, match_node=m,
+                                    F_newton=Fs, dDelta=dD, chart=info.get("chart")))
+                save(a.save, zh, zl, out)
         info.update(F_newton=Fs, F=Fs[-1])
     if a.check_only:
         return
