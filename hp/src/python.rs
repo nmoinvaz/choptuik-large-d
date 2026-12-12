@@ -65,6 +65,8 @@ trait Api: Send + Sync {
     /// perturbation gains + lam), Delta held fixed: the leading (L-1) x (L-1) block (no Delta column, no phase row).
     /// Column-major with leading dimension ld_for(L-1): (hi, lo, ld).
     fn mode_matrix(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// M(lam) v without the matrix (model::mode_jvp): the L - 1 rows, (hi, lo)
+    fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// The f64 Jacobian built and factored in block storage (model::jacobian_block); mutate: model::MUT_* (controls);
     /// jac_mutate: Ctx::mutate for this call (0 = none; 1, no tau derivative, is used to time the tau derivative)
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String>;
@@ -484,6 +486,9 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn mode_matrix(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
         model::mode_matrix(self, zh, zl, lam, true)
+    }
+    fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model::mode_jvp(self, zh, zl, vh, vl, lam, true)
     }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
@@ -1360,6 +1365,8 @@ struct Solver {
     qlu: Option<QDLu>,
     /// the octo-double LU of the last newton_o (olu_solve), with that call
     olu: Option<OctoLast>,
+    /// the double-double LU of the mode matrix of the last mode_lu (mode_lu_solve), with its rate
+    mlu: Option<(DDLu, DD)>,
     /// seconds of the last newton / newton_mixed call: residual, Jacobian (in block storage only the staircase fill),
     /// factorization, solve (step_timing)
     last_t: [f64; 4],
@@ -1531,7 +1538,7 @@ impl Solver {
         // a large stack for the workers: the field arrays live on the stack and grow with M (a state of Dtn<8> lanes
         // at M = 384 is 120 kB); the pages are only touched as needed
         let pool = Arc::new(rayon::ThreadPoolBuilder::new().num_threads(t).stack_size(256 << 20).build().unwrap());
-        Ok(Solver { api, pool, lu: None, qlu: None, olu: None, last_t: [0.0; 4], octo_tangents: 2 })
+        Ok(Solver { api, pool, lu: None, qlu: None, olu: None, mlu: None, last_t: [0.0; 4], octo_tangents: 2 })
     }
 
     #[getter]
@@ -1557,6 +1564,7 @@ impl Solver {
             return Err(PyValueError::new_err(format!("horizon_alpha must be 0, 1 or 2, not {mode}")));
         }
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_horizon_alpha(mode);
@@ -1574,6 +1582,7 @@ impl Solver {
             return Err(PyValueError::new_err(format!("exact_recip must be 0 or 1, not {mode}")));
         }
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_exact_recip(mode, planted);
@@ -1592,6 +1601,7 @@ impl Solver {
 
     fn set_segs(&mut self, segs: Vec<Vec<f64>>) -> PyResult<()> {
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_segs(segs).map_err(PyValueError::new_err)
@@ -2311,6 +2321,7 @@ impl Solver {
         };
         self.api.set_tilt(t).map_err(PyValueError::new_err)?;
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         Ok(())
@@ -2325,6 +2336,7 @@ impl Solver {
         }
         self.api.set_two_pi(mode);
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         Ok(())
@@ -2338,6 +2350,7 @@ impl Solver {
         }
         self.api.set_freeze_m(mode);
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         Ok(())
@@ -2588,6 +2601,71 @@ impl Solver {
             })
             .map_err(PyValueError::new_err)?;
         Ok(r)
+    }
+
+    /// M(lam) v without the matrix (model::mode_jvp, multishoot's mode_jvp: one dual pass per block at the rate): v of
+    /// length L (its Delta entry is not read), the L - 1 rows as (hi, lo). It equals mode_matrix(lam) @ v to
+    /// double-double's rounding.
+    #[allow(clippy::too_many_arguments)]
+    fn mode_jvp<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        vh: PyReadonlyArray1<'py, f64>,
+        vl: PyReadonlyArray1<'py, f64>,
+        lam_hi: f64,
+        lam_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        let (a, b) = (slice(&vh, "vh")?, slice(&vl, "vl")?);
+        let (api, pool) = (&mut self.api, &self.pool);
+        let lam = DD::new(lam_hi, lam_lo);
+        let (yh, yl) = py.detach(|| pool.install(|| api.mode_jvp(h, l, a, b, lam))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, yh), arr(py, yl)))
+    }
+
+    /// The mode matrix at lam factored in double-double (DDLu) and kept for mode_lu_solve: (sign, ln|det|, min and max
+    /// |u_kk|), mode_det's values. A later mode_lu replaces it; a change of the problem drops it.
+    fn mode_lu(&mut self, py: Python<'_>, zh: PyReadonlyArray1<'_, f64>, zl: PyReadonlyArray1<'_, f64>, lam_hi: f64, lam_lo: f64) -> PyResult<(f64, f64, f64, f64)> {
+        self.dense_ok("mode_lu")?;
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        let (api, pool) = (&mut self.api, &self.pool);
+        let n = api.len() - 1;
+        let lam = DD::new(lam_hi, lam_lo);
+        let lu = py
+            .detach(|| {
+                pool.install(|| -> Result<DDLu, String> {
+                    let (mh, ml, ld) = api.mode_matrix(h, l, lam)?;
+                    DDLu::factor(n, ld, mh, ml, true)
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let (sg, la) = lu.logdet();
+        let (pmin, pmax) = lu.pivot_range();
+        self.mlu = Some((lu, lam));
+        Ok((sg, la, pmin, pmax))
+    }
+
+    /// x = M(lam)^-1 b, or M(lam)^-T b with transpose, by the LU of the last mode_lu at its rate lam: b of length L - 1,
+    /// x as (hi, lo), in double-double
+    #[pyo3(signature = (bh, bl, transpose=false))]
+    fn mode_lu_solve<'py>(
+        &self,
+        py: Python<'py>,
+        bh: PyReadonlyArray1<'py, f64>,
+        bl: PyReadonlyArray1<'py, f64>,
+        transpose: bool,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (lu, _) = self.mlu.as_ref().ok_or_else(|| PyValueError::new_err("mode_lu_solve: no mode_lu stored"))?;
+        let (h, l) = (slice(&bh, "bh")?, slice(&bl, "bl")?);
+        if h.len() != lu.n || l.len() != lu.n {
+            return Err(PyValueError::new_err(format!("mode_lu_solve: b must have length {}", lu.n)));
+        }
+        let mut b: Vec<DD> = h.iter().zip(l).map(|(&a, &c)| DD::new(a, c)).collect();
+        let pool = &self.pool;
+        py.detach(|| pool.install(|| if transpose { lu.solve_t(&mut b) } else { lu.solve(&mut b) }));
+        Ok((arr(py, b.iter().map(|d| d.hi).collect()), arr(py, b.iter().map(|d| d.lo).collect())))
     }
 
     /// The damped Newton loop of driver.newton_solve with the exact Jacobian (jac "dd") or the f64 one (jac "f64",
@@ -3444,6 +3522,7 @@ impl Solver {
             return Err(PyValueError::new_err(format!("kt must be at least 2, not {kt}")));
         }
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_kt(kt);
