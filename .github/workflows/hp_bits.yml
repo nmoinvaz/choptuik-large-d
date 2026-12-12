@@ -13,7 +13,8 @@ on:
         default: ref,scaled,jets,lu
       ms:
         description: M list for ref
-        default: 8,16,32,48,64,80,96,128
+        # quoted: GitHub reads the bare list as one number, 8163248648096128
+        default: "8,16,32,48,64,80,96,128"
 permissions:
   contents: read
 concurrency:
