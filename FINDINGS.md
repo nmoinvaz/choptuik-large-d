@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 254 result · 58 negative · 84 correction · 7 retraction · 34 superseded
+58 discovery · 255 result · 58 negative · 84 correction · 7 retraction · 34 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f579"></a>F579 | 2026-12-12 | D 3.04335 at M 512 reproduced on a second machine: mm5 (arm64 macOS) and dh170 (x86-64 Linux) give Delta(512) values 4.6e-18 apart, 5.4e-6 of the change from M 384 to 512 (-8.58e-13); both at \|F\| below 1e-28, with the same tails (tail_c 8.3e-43, tail_h 3.1e-58). | numerical evidence | lowD | [#1231](https://github.com/nmoinvaz/choptuik-large-d/issues/1231) |
 | <a id="f576"></a>F576 | 2026-12-12 | Second S1 zero in the truncated inner problem: one zero at M = 3, (A, w/w_inf) = (3.7706, 1.1286), and by winding counts over fixed-(A, w) solves one at M = 5 near (3.6617, 1.1029), 0.008 and 0.004 from S1's (3.670, 1.0988). Undecided by #1027's rule: M = 7 stops at the double-precision floor. | numerical evidence | inner problem | [#1272](https://github.com/nmoinvaz/choptuik-large-d/issues/1272) |
 | <a id="f575"></a>F575 | 2026-12-12 | kappa-model Hopf points from D 4 to infinity: the period 2pi/Im lambda of the cycle born at kappa_c(D) is 0.7-1.3% below Choptuik's Delta/2 at every D, peaks at 0.99294 at D 6 and falls to 0.98680 at D = infinity. Close periods, not equal in any limit. | numerical evidence | other matter models | [#1275](https://github.com/nmoinvaz/choptuik-large-d/issues/1275) |
 | <a id="f572"></a>F572 | 2026-12-11 | Implosion, gamma = 7/5: implosion_r_enclose.py (python-flint balls) certifies, given the model as coded (A4-A6), a connection from the sonic point's slow branch to the saddle at infinity for some r in an interval of width 5.5e-59 at 1.0794043933145569198. It is r(3) only under A1 and A3. Reviewed independently; the fixes make enclose check its own bounds. | certified | other matter models |  |
