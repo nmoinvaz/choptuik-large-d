@@ -543,8 +543,8 @@ mod od {
     /// and horizon blocks has four lane vectors to form on separate tasks), the octo-double series formed one order at a
     /// time equals residual_jet's at every order formed after each of five planted vectors, bit for bit, in a rayon pool
     /// of one thread and in one of four (0 rows differ), and the two pools' series are the same bits. Controls, each of
-    /// which must differ from residual_jet: JET_MUT_AT_ROUND, the horizon block's first round of sums formed with p_k
-    /// in place, and JET_MUT_AT_ROUND_C, the centre block's a uq formed in its first round, before uq_k.
+    /// which must differ from residual_jet: JET_MUT_AT_ROUND, the horizon block's sums before p_k's solve formed with
+    /// p_k in place, and JET_MUT_AT_ROUND_C, the centre block's a uq formed in its first round, before uq_k.
     #[test]
     fn oseries_by_order_threads_bitwise() {
         let (mut ctx, zh, zl) = synth_b::<4>();
