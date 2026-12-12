@@ -24,6 +24,7 @@ its D (the half-node chart first, then the re-noded one, where charts share an M
       accept  every converged-or-not solve is a row (the unconverged 3.02 floor_cut solve enters)
       dtop    rows at D >= 3.04315 are kept, which the dd table already holds
       nohalf  the re-noded rows that a half-node row replaces are kept
+      noreplace  the solves that a re-solved record replaces (its "replaces") are kept
 The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
 """
 import csv
@@ -85,8 +86,12 @@ def solves(raw, mutate=""):
             hi, lo = parts(r["Delta_str"])
             out.append(dict(D=float(r["D"]), M=int(r["M"]), chart=chart, Delta_hi=hi, Delta_lo=lo, F=r["F"],
                             newton_shift=None if shift is None else float(shift), status="clean",
-                            source=f"{os.path.relpath(os.path.dirname(p), raw)}/{stem}.json", wall_s=r.get("wall_s"), _x=Decimal(r["Delta_str"])))
-    return out
+                            source=f"{os.path.relpath(os.path.dirname(p), raw)}/{stem}.json", wall_s=r.get("wall_s"),
+                            _x=Decimal(r["Delta_str"]), _replaces=r.get("replaces")))
+    # a state re-solved on a fresh plan (hp/tilted_record.py) replaces the solve it started from
+    gone = {g for s in out if s["_replaces"] for g in ([s["_replaces"]] if isinstance(s["_replaces"], str) else s["_replaces"])}
+    gone = gone if mutate != "noreplace" else set()
+    return [s for s in out if s["source"] not in gone]
 
 
 def build(raw, mutate=""):
@@ -118,7 +123,7 @@ def build(raw, mutate=""):
     for r in rows.values():
         ch = r["change_from_lower_M"]
         r["resolved"] = int(bool(r["best"] and ch is not None and abs(ch) <= RESOLVED))
-        del r["_x"]
+        del r["_x"], r["_replaces"]
     return sorted(rows.values(), key=lambda r: (r["D"], r["chart"], r["M"]))
 
 
