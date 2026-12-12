@@ -5,9 +5,10 @@ changes, and the README sentences around them that no longer hold. The coordinat
 text below is proposed, and `check_numbers.py`'s item `lowD_tilted` binds the numbers in it to the scripts that print
 them. When the text lands in the README, point that item's texts at README.md.
 
-Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at ca9b4d702, folders
+Raw data: [choptuik-large-d-raw](https://github.com/nmoinvaz/choptuik-large-d-raw) at 1b591d645, folders
 `I1153-dh610/` (`pilot/`, `renode/`, `march/`, `rn384/`, `m319/`, `m318b/`, `m317/`, `nh/`), `I1153-macm3/` (`m384/`, `rn/`, `nh/`) and `I1231-mm5/`
-(the M 512 lifts at D 3.04355, 3.04375, 3.044375, 3.0475 and 3.05). Machine mm5, 2026-12-09.
+(the M 512 lifts at D 3.04355, 3.04375, 3.044375, 3.0475 and 3.05). Machine mm5, 2026-12-09. The D 3.011 row is the
+state re-solved on a fresh plan, `I1274-mac/resolved/` (2026-12-12, below).
 
 ## 1. Data that changed
 
@@ -26,6 +27,24 @@ only, so Δ(3.02) is the M 320 value.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one;
 `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D) and `--mutate=nohalf` (the replaced re-noded rows kept) must fail it.
+
+### The half-node rows' integration steps
+
+Each tilted state solves the integration steps it was solved on (its stored plan) by construction. On steps planned
+afresh at the state (tol 1e-32, hmax 0.05), the half-node rows' max|F| grows as D falls: 6×10⁻²⁰ at D 3.018,
+2×10⁻¹⁶ at 3.015, 3×10⁻¹⁴ at 3.014 and 6.4×10⁻⁷ at 3.011 (`hp/data/tilted_plan_check.csv`). Their segment
+[0.0025, 0.005] keeps 91 steps inherited from an older state, where a fresh plan takes 165 at tol 1e-20 and 364 at
+1e-32. At D 3.011 that segment alone gives the 6.4×10⁻⁷, and every fresh plan from tol 1e-20 to 1e-32 gives the same
+value, so the fresh plans agree and the stored one is off.
+
+Re-solved on the fresh plan in three Newton steps (#1274), Δ(3.011, M 320) moves by +1.227×10⁻¹⁰, and that state is
+now the table's row. The shift is under 0.5% of the M 320 → 384 step at D 3.022 (−2.7×10⁻⁸), which grows as D falls,
+so no reading of these rows changes. Of the rows not yet re-solved, D 3.01125 (8.4×10⁻⁷ on a fresh plan) has no
+digits past the tenth; from D 3.0115 up the fresh-plan |F| is at most 2.2×10⁻⁹ and the shift is not measured. The M
+384 walk inherits the same segment: 3.1×10⁻¹⁴ at D 3.0193. The pilot state at D 3.03 reads 1.1×10⁻⁸ on a fresh plan,
+and one Newton step there moves Δ by 2.6×10⁻¹⁵. The re-noded and other pilot rows read the same on both plans.
+
+![max|F| of the tilted states on their stored and on fresh plans](../hp/tilted_plan_check.svg)
 
 ## 2. Figures and their scripts
 
