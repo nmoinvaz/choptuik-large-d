@@ -356,3 +356,36 @@ fn mode_matrix_real_dd_is_the_real_part() {
     println!("control, one ulp up: {d} entries differ");
     assert!(d > 0, "control did not fire");
 }
+
+/// The block-storage mode LU (model::mode_staircase) solves the mode system as the dense double-double LU does, at
+/// rates 0, 0.3 and 1.7: x of (b, 0) against the dense solve of b. Pass: relative gap at most 1e-9 (the f64 entries of
+/// the blocks against double-double ones, times the conditioning) and the globals zero. Control: the block factors at
+/// 0.3 + 1e-3 against the dense solve at 0.3 must exceed 1e-6.
+#[test]
+fn mode_staircase_solves_like_dense() {
+    let (ctx, zh, zl) = synth();
+    let gap = |r: f64, r_block: f64| -> (f64, f64) {
+        let (mh, ml, ld) = crate::model::mode_matrix_real_dd(&ctx, &zh, &zl, DD::from_f64(r), false).unwrap();
+        let n = zh.len() - 1;
+        let dense = crate::linalg::DDLu::factor(n, ld, mh, ml, false).unwrap();
+        let block = crate::model::mode_staircase(&ctx, &zh, &zl, DD::from_f64(r_block), false).unwrap();
+        let b: Vec<DD> = (0..n).map(|i| DD::from_f64((1.3 * i as f64 + 0.7).sin())).collect();
+        let mut xd = b.clone();
+        dense.solve(&mut xd);
+        let mut xb = b.clone();
+        xb.resize(block.n, DD::ZERO);
+        block.solve(&mut xb);
+        let glob = xb[n..].iter().map(|g| g.hi.abs()).fold(0.0, f64::max);
+        let num = (0..n).map(|i| (xb[i] - xd[i]).hi.abs()).fold(0.0, f64::max);
+        let den = xd.iter().map(|x| x.hi.abs()).fold(0.0, f64::max);
+        (num / den, glob)
+    };
+    for r in [0.0, 0.3, 1.7] {
+        let (g, glob) = gap(r, r);
+        println!("rate {r}: block against dense solve, relative gap {g:.2e}, globals {glob:e}");
+        assert!(g <= 1e-9 && glob == 0.0, "rate {r}: {g:e} {glob:e}");
+    }
+    let (g, _) = gap(0.3, 0.3 + 1e-3);
+    println!("control, block factors at 0.3 + 1e-3: relative gap {g:.2e}");
+    assert!(g > 1e-6, "control did not fire");
+}
