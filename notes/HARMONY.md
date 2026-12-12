@@ -677,7 +677,7 @@ counts for ℓ ≤ 6 and for ℓ = 7, 12, 16, 24 and 40, and at the first only f
 | 4 | 2 | 0.3588567674427 ± 0.3176724277613i |
 | 5 | 2 | 0.1892637576097 ± 0.4040532267821i |
 | 6 | 2 | 0.0170877703225 ± 0.4890842728330i |
-| 7–16, 20, 24, 32, 40 | 0 | |
+| 7–64 | 0 | |
 
 The ± here joins a complex-conjugate pair; it is not an error. The pair moves left as ℓ grows, to −0.1565 and −0.3310
 in real part at ℓ = 7 and 8. ℓ = 1 has one unstable mode besides the translation, and ℓ = 2–6 one complex pair each.
@@ -703,7 +703,7 @@ Re λ > −0.5.
 | 4 | 4 | 0.2967134642 ± 0.4812954028i; 0.3708248681 ± 0.0829365914i |
 | 5 | 4 | 0.1383981293 ± 0.6225192781i; 0.2338239479 ± 0.1318691572i |
 | 6 | 2 | 0.0904561513 ± 0.1722345812i |
-| 7–16 | 0 | |
+| 7–40 | 0 | |
 
 The two pairs of ℓ = 4 and 5 cross Re λ = 0 between ℓ = 5 and 6 and between 6 and 7, and then fall linearly to ℓ = 24.
 The zeros were located on a grid of windings and match the counts. The translation λ = q and the boost λ = q − 1
@@ -744,9 +744,15 @@ block triangular. Its spectrum is the radial spectrum plus the tangential eigenv
   path was not followed. A non-integer ℓ is a device for the continuation, with no physical meaning between integers.
   Numerical evidence.
 
-Not established: the ℓ between 17 and 40 not listed, and ℓ > 40, which rest on the pair's smooth trajectory; zeros
-beyond the boxes for ℓ > 10, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at |Im
-λ| = 40 (cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of
+The counts for ℓ = 17–64 of r⁽³⁾ (with 20, 24, 32 and 40 from the runs above) and ℓ = 17–40 of r⁽⁵⁾ come from 204
+boxes: [0.003, 6] × [−6, 6] at both resolutions (K 60 and 80, ξₘ 0.5 and 0.6) and [0.003, 6] × [−14, 14] at the first.
+Every count is 0, every winding is 0 to the 9 decimals stored, the largest phase step is 0.60, and the 68 pairs of
+resolutions agree (`data/implosion_nonradial_counts_l17_64.csv`, from `euler_nonradial_tables.py` on raw
+`AC75d-dh370/counts`). Numerical evidence.
+
+Not established: ℓ > 64 for r⁽³⁾ and ℓ > 40 for r⁽⁵⁾, which rest on the pair's smooth trajectory; zeros beyond the
+boxes for ℓ > 10, in particular for r⁽⁵⁾ past |Im λ| = 14, where two settings of E disagree completely at |Im λ| = 40
+(cause not found); zeros with 0 < Re λ < 0.003; the far-field condition, as in the radial case; and solutions of
 finite regularity, which exist in the strip 0 < Re λ < q − 1 − v₀ (0.049 for r⁽³⁾, 0.070 for r⁽⁵⁾). Past ℓ = 10 the
 windings, the locator and the pair following share E_ℓ, with no second implementation. The counts are in
 `data/implosion_nonradial_counts.csv` (`euler_nonradial_tables.py`), and the roots, axial eigenvalues and resonances in
