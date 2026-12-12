@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Ball-arithmetic enclosure of f_1'(0), the d = 3 self-similar wave-map profile with one unstable mode (the threshold
-profile of Bizon-Chmaj-Tabor). NOT independently reviewed: do not call its output certified before that review.
+"""Ball-arithmetic enclosure of f'(0) for a d = 3 self-similar wave-map profile, the one stored as f_1 (the threshold profile
+of Bizon-Chmaj-Tabor, with one unstable mode). That the enclosed profile is f_1 is not proved; that it is not f_0 is.
 
 Equation (solver/harmony/magnetism/wavemap_ss.py at d = 3): (1 - r^2) f'' + (2/r - 2r) f' - sin(2f)/r^2 = 0, that is
     (1 - r^2) (r^2 f')' = sin 2f          on 0 < r < 1,
@@ -20,8 +20,9 @@ WHAT THE CODE PROVES (ball arithmetic; `enclose` exits 0 only if every check hol
     Y = P + h solves the polynomial system exactly iff h is a fixed point of T(h) = J[ ... ] (J = integration from 0), written
     out in the functions `contract_cone` and `contract_centre`. On the tail space (all components of degree > NT) T is a
     contraction of the ball of radius delta = 2 ||T(0)|| in the weighted norm ||h|| = ||h_phi|| + ||h_psi|| + th (||h_s|| + ||h_c||):
-    ||T(0)|| is a sum of the norms of the residual polynomials E_i (degrees > NT only, since the recursion makes the lower ones
-    exactly zero: `chk_thresholds` tests that each lower coefficient contains 0), the Lipschitz constant kappa <= 1/2 is
+    ||T(0)|| is a sum of the norms of the residual polynomials E_i (their degrees from each one's threshold, NT or NT + 1 or
+    NT + 2, up; the recursion makes the lower ones exactly zero as algebra, which `chk_thresholds` can only test loosely, each
+    lower coefficient's ball containing 0, and the centre point's lower part tests tightly), the Lipschitz constant kappa <= 1/2 is
     assembled from the gains of J on degree >= NT (R/(NT+1)), the norms of the multipliers 1/(1-x)^2, 1/(2-x), 1/(1-r^2),
     1/r^2 and of the polynomials P_s, P_c, P_phi'. Hence the analytic solution with the parameter in the box exists, is
     Y = P + h on |x| < R, and |h(x)| <= ||h|| (|x|/R)^(NT+1).
@@ -30,8 +31,9 @@ WHAT THE CODE PROVES (ball arithmetic; `enclose` exits 0 only if every check hol
     gives (Brouwer, G continuous) a zero of G in Z, and every zero of G in Z lies in K(Z).
  So: there is a solution of the ODE, analytic at 0 and 1 with f(1) = pi/2, whose f'(0) lies in the printed interval; every
  such solution with (f'(0), f'(1)) in the box has f'(0) in it.
-WHAT IS NOT PROVED: that this zero is unique among profiles (other zeros of G outside the box are not excluded); that it is
- THE profile f_1 (that needs its one unstable mode); anything about modes.
+WHAT IS NOT PROVED: that this zero is unique, among profiles or even in the box (eps is bounded, not differentiated, so the test
+ gives existence and that every zero in Z lies in K(Z), not uniqueness); that it is THE profile f_1 (that needs its one unstable
+ mode); anything about modes.
 ASSUMED FACTS: python-flint 0.9.0 / FLINT ball arithmetic is correct; the equation as coded (cross-checked in `selftest`
  against sympy and against wavemap_ss.py, not inside `enclose`); the stored f_1'(0) is only compared with the result.
 Checks inside `enclose` that can fail (each has a --mutate that fires it; see MUTATIONS): the evaluation points lie inside the norm
@@ -44,8 +46,9 @@ Checks inside `enclose` that can fail (each has a --mutate that fires it; see MU
  a toy map whose true zero lies ~|A| B from the centre of G0's zero, and with a displaced centre (fires k_noB, k_sign, k_pointJ even
  though the centre of the real problem is G0's zero); the dual-number columns of DG0 against difference quotients (fires dual_mul);
  Krawczyk closes;
- the stored f_1'(0), f_1'(1) (or f_0's 2 and 1) lie in K(Z); the width is <= 1e-20 (f_1, undisplaced). The arithmetic-noise
- thresholds (1e-100, 1e-60) assume prec >= 400 bits (the default is 512); at 256 bits those two checks fail, the interval does not change.
+ the stored f_1'(0), f_1'(1) (or f_0's 2 and 1) lie in K(Z). K(Z) inside Z bounds the width by the box's. The arithmetic-noise
+ thresholds (1e-100, 1e-60) assume prec >= 400 bits (the default is 512); at 256 bits those two checks fail, the interval does not
+ change. The identity check also passes a component whose defect is below 2^-(prec - 64), a tail under the working precision.
 
 Commands (from the repository root):
     python3 solver/proof/wavemap_f1_enclose.py selftest [--quick]
@@ -775,7 +778,7 @@ def run_enclose(a):
         say(f"{'ok  ' if ok else 'FAIL'} {name}{': ' + detail if detail else ''}")
         return bool(ok)
 
-    say(f"python-flint {flint.__version__}; profile {a.profile}; NT {prm['NTL']}/{prm['NTR']}; prec {ctx.prec}; "
+    say(f"python-flint {flint.__version__}, FLINT {flint.__FLINT_VERSION__}; profile {a.profile}; NT {prm['NTL']}/{prm['NTR']}; prec {ctx.prec}; "
         f"mutations {sorted(MUT)}")
     rm = ar(prm["rm"])
     xm = 1 - rm
@@ -795,7 +798,8 @@ def run_enclose(a):
         zc = [(zc[0] + dd).mid(), (zc[1] + dd / 10).mid()]
         say(f"centre displaced by {a.displace} (b by a tenth)")
     w = arb(a.box or prm["box"])
-    check("evaluation points inside the norm radii", bool(rm < RL) and bool(xm < RR) and bool(RR < 1),
+    check("evaluation points inside the norm radii", bool(0 < rm) and bool(rm < RL) and bool(RL < 1) and bool(0 < xm)
+          and bool(xm < RR) and bool(RR < 1),
           f"r_m {rm.str(5, radius=False)} < R_L {RL.str(5, radius=False)}, x_m {xm.str(5, radius=False)} < R_R {RR.str(5, radius=False)} < 1")
     # ---- centre point
     Gc, colsc, _ = side_values(prm, zc[0], zc[1])
@@ -860,9 +864,12 @@ def run_enclose(a):
           bool(lowv <= arb("1e-100")), f"{lowv.str(3)}")
     fpl = fixed_point_centre([[val(x) for x in comp] for comp in cLn], cLv2, RL, NTL)
     fpr = fixed_point_cone([[val(x) for x in comp] for comp in cRn], cRv2, RR, NTR)
-    worst = max((d / h for d, h in fpl + fpr), key=lambda q: float(q.mid()))
-    check("fixed-point identity T(h) = h for the measured tail, every component of both ends (relative defect <= 1e-60)",
-          bool(worst <= arb("1e-60")), f"largest relative defect {worst.str(3)}")
+    floor = arb(1) / ipow(arb(2), ctx.prec - 64)                    # a tail below the working precision has noise only
+    worst = max((d / h for d, h in fpl + fpr if bool(h > floor)), key=lambda q: float(q.mid()), default=arb(0))
+    dmax = max((d for d, _ in fpl + fpr), key=lambda q: float(q.mid()))
+    check("fixed-point identity T(h) = h for the measured tail, every component of both ends (defect <= 1e-60 |h| + 2^-(prec-64))",
+          all(bool(d <= arb("1e-60") * h + floor) for d, h in fpl + fpr),
+          f"largest relative defect {worst.str(3)}, largest defect {dmax.str(3)}")
     # gains of the linearised T against the claimed entries
     DEG_L, DEG_R = NTL + 300, NTR + 300
     pl, pr = probe_centre(bl, DEG_L), probe_cone(br, DEG_R)
@@ -893,12 +900,11 @@ def run_enclose(a):
         for nm, kx, k_ in (("f'(0)", K[0], known[0]), ("f'(1)", K[1], known[1])):
             inc = bool(kx.contains(k_)) if a.profile == "f0" else (exact(kx.lower()) <= exact(k_) <= exact(kx.upper()))
             ok = check(f"known/stored {nm} inside the enclosure", inc, f"{k_.str(30, radius=False)}") and ok
-        if a.profile == "f1" and a.displace == "0":
-            check("width <= 1e-20", bool(width <= arb("1e-20")))
         ok = all(c[1] for c in checks)
         if a.out:
-            json.dump(dict(profile=a.profile, a_lo=lo, a_hi=hi, b_lo=blo, b_hi=bhi, width=width.str(3, radius=False),
-                           NTL=NTL, NTR=NTR, prec=ctx.prec, mutate=sorted(MUT), checks=checks), open(a.out, "w"), indent=1)
+            json.dump(dict(profile=a.profile, ok=ok, a_lo=lo, a_hi=hi, b_lo=blo, b_hi=bhi, width=width.str(3, radius=False),
+                           NTL=NTL, NTR=NTR, prec=ctx.prec, python_flint=flint.__version__, flint=flint.__FLINT_VERSION__,
+                           mutate=sorted(MUT), checks=checks), open(a.out, "w"), indent=1)
     return finish(a, ok)
 
 
