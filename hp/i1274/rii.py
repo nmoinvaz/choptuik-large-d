@@ -23,7 +23,10 @@ and in planted), and planted must then fail.
 
 On a state: the solver is mode_matched.py's (uniform or tau-mapped), on the matched layout of --match (the valley's
 inner node by default) and, with --tilt, the valley segment on tilt_det.py's chart: the one stored in the state's meta
-by tilt_newton.py when it has one, else built from --A, --kappa and the state's valley angle. Rows: the factorization (sign and
+by tilt_newton.py when it has one; for a state of i1153/pilot.py, that script's f64 chart from the state's iv, A and
+kappa (its stored h_x and hp_x when present, else rebuilt by its code); else built from --A, --kappa and the state's
+valley angle. --check_only stops after the state's |F| on that chart; its control --mutate=chart builds a pilot state's
+chart with A 1% larger, and the state's |F| must rise far above its rounding. Rows: the factorization (sign and
 ln|det M(sigma)|, pivots, seconds), then one per step (lam, its change, the correction's size, the secant's evaluations,
 seconds).
 """
@@ -162,6 +165,7 @@ def main():
     ap.add_argument("--hmax", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--mutate", default="")
+    ap.add_argument("--check_only", action="store_true")
     from raw_out import FLAG, HELP, require_raw
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
@@ -194,17 +198,35 @@ def main():
             # the chart the state was solved on (tilt_newton.py), bit for bit
             iv, A, kappa = int(st["iv"]), float(st["A"]), float(st["kappa"])
             hh, hl, qh, ql = st["h_hi"], st["h_lo"], st["hp_hi"], st["hp_lo"]
+            how = "stored"
+        elif grid is None and "iv" in meta and "A" in meta:
+            # a state of i1153/pilot.py: its f64 chart, stored (h_x, hp_x) or rebuilt by its own numpy code
+            iv, A, kappa = int(meta["iv"]), float(meta["A"]), float(meta["kappa"])
+            if a.mutate == "chart":
+                A *= 1.01
+            if meta.get("h_x") is not None and a.mutate != "chart":
+                h, hp, how = np.array(meta["h_x"], float), np.array(meta["hp_x"], float), "pilot stored"
+            else:
+                sys.path.insert(0, os.path.join(HP, "i1153"))
+                from pilot import tilt_chart
+                h, hp, _ = tilt_chart(None, M, TD.VALLEY[0], A, kappa, iv)
+                how = "pilot rebuilt"
+            hh, hl, qh, ql = list(h), [0.0] * M, list(hp), [0.0] * M
         else:
             o = 2 * M + 4 * M * b
             c_a = zh[o + 3 * M:o + 4 * M] + zl[o + 3 * M:o + 4 * M]
             iv, A, kappa = int(np.argmin(c_a - TD.VALLEY[0])), a.A, a.kappa
             h, hp, _ = TD.chart(th, th[iv], A, kappa)
             (hh, hl), (qh, ql) = TD.split(h), TD.split(hp)
+            how = "built"
         s.set_tilt(TD.VALLEY[0], TD.VALLEY[1], hh, hl, qh, ql, 0, None if grid is None else [float(g) for g in gp])
-        info.update(A=A, kappa=kappa, iv=iv, chart="stored" if st else "built")
+        info.update(A=A, kappa=kappa, iv=iv, chart=how)
     MMD.planned(s, zh, zl, a.hmax)
     info.update(F=MMD.residual_max(s, zh, zl))
-    log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt}; |F| {info['F']:.3e}")
+    log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt} chart {info.get('chart')}; "
+        f"|F| {info['F']:.3e}")
+    if a.check_only:
+        return
     sigma = mp.mpf(a.sigma)
     t1 = time.time()
     sg, la, pmin, pmax = s.mode_lu(zh, zl, *split1(sigma))
