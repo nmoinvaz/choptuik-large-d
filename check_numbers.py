@@ -352,9 +352,9 @@ def tilted_counts():
     """notes/LOWD_FIGURES.md 1: the rows, D values and resolved best rows of hp/data/delta_tilted_lowD.csv and their D range"""
     import csv
     tl = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_tilted_lowD.csv"))))
-    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.011–3.043: 40 rows, 33 D values, 4 of them resolved")]
+    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.011–3.043: 41 rows, 34 D values, 4 of them resolved")]
     D = [float(r["D"]) for r in tl]
-    return [("tilted rows", len(tl), 40, 1, t), ("tilted D values", len(set(D)), 33, 1, t),
+    return [("tilted rows", len(tl), 41, 1, t), ("tilted D values", len(set(D)), 34, 1, t),
             ("tilted best rows that are resolved", sum(r["best"] == "1" and r["resolved"] == "1" for r in tl), 4, 1, t),
             ("tilted lowest D", min(D), 3.011, 1e-5, t), ("tilted highest D", max(D), 3.043, 1e-3, t)]
 
@@ -1043,7 +1043,7 @@ def lowD_tilted(shift=0.0, tilted_L=True):
     res = t("four are: D = 3.026, 3.028, 3.0425 and 3.043")
     return [("double-double points", N["double-double D values, D <= 4"], 42, 1, left),
             ("double-double points resolved", N["double-double D values resolved"], 42, 1, left),
-            ("tilted points", N["tilted D values"], 33, 1, t("Of the 33 points of the tilted march")),
+            ("tilted points", N["tilted D values"], 34, 1, t("Of the 34 points of the tilted march")),
             ("tilted points resolved", N["tilted D values resolved"], 4, 1, res),
             ("resolved tilted D, first", N["tilted resolved D #1"], 3.026, 1e-3, res),
             ("resolved tilted D, second", N["tilted resolved D #2"], 3.028, 1e-3, res),

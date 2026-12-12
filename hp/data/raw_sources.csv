@@ -42,7 +42,7 @@ I1153-dh610/m317/D*,export_tilted_lowD,re-noded,0,#1153,"D 3.017 and below, M 32
 I1153-dh610/nh,export_tilted_lowD,half-node,0,#1153,D 3.0150-3.017: the re-noded chart with a node at x0/2
 I1153-dh610/nh/D*,export_tilted_lowD,half-node,0,#1153,one subfolder per D
 I1153-macm3/nh,export_tilted_lowD,half-node,0,#1153,"D 3.018, 3.020"
-I1153-dh610/nh/cont384,export_tilted_lowD,half-node,1,#1153,"M 384 walk below D 3.022 from the half-node chart, one converged record per D at the top (raw f0d2aa62d)"
+I1153-dh610/nh/cont384,export_tilted_lowD,half-node,1,#1153,"M 384 walk below D 3.022 from the half-node chart, one converged record per D at the top (raw 91648ac51)"
 I1087-mm5,pinned_raw,export_delta_all,1,#1087,direct solves
 I1088-*,pinned_raw,export_delta_all,1,#1088,"form-S direct solves at M 32 (direct_s.jsonl), every I1088-* folder"
 I1098-mac-a/ladder_records,pinned_raw,export_delta_all,1,#1098,ladder records
