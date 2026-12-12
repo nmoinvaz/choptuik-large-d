@@ -2224,7 +2224,7 @@ The table now has 2545:
 
 | kind | rows | D | err, its kind and range |
 |---|---|---|---|
-| dd, the full system in double-double (`data/delta_dd.csv`) | 1263 | 3.04315–67.7671 | dM 1.8e-26 to 1.0e-10 (64), check 1.0e-16 to 2.0e-15 (1116), check envelope or unconverged 2e-16 to 9.2e-15 (83) |
+| dd, the full system in double-double (`data/delta_dd.csv`) | 1263 | 3.04315–67.7671 | dM 1.8e-26 to 9.1e-13 (64), check 1.0e-16 to 2.0e-15 (1116), check envelope or unconverged 2e-16 to 9.2e-15 (83) |
 | qd, the full system in quad-double (`data/delta_qd.csv`, `data/delta_kf21.csv`) | 56 | 67.7422–73.0 | kernel + c21 + route 2.8e-23 (25), kf21 vs cut 2.8e-19 to 3.1e-19 (31) |
 | pinned, Delta_full1 of T73 and T75 | 835 | 67.7676–73.2657 | pins, neighbours or dd-qd gap, plus the freezing cut, 9.3e-16 to 1.2e-14 |
 | direct, a full solve at one D each | 195 | 74.0–50000.0 | ladder err_sum 4.4e-26 to 9.9e-20 (194), held bias 5.3e-10 (1) |
