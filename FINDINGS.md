@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 262 result · 58 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 262 result · 59 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -338,6 +338,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f590"></a>F590 | 2026-12-13 | At the low-D frontier (M 320, D 3.0109375 and 3.01075), the six weakest directions of the start's Jacobian hold 9% and 5% of the failed Newton step's \|dz\|^2. Their sigmas, from 7.1e-7 up, are those of the converged seeds. So the stall is neither a near-null direction nor a fold: the steps' max\|dz\| of 0.61 and 2.1 lie mostly outside them. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f566"></a>F566 | 2026-12-11 | Brownian alpha_max(D): a perturbation hierarchy at fixed x^2/D gives the 1/D coefficients exactly, a1 = 1/2, a2 = 11/16, a3 = -1/4 (sympy), and a1-a14 as identified rationals. The dyadic rule of F561 fails at k = 7: a7 = -52266163/2^18, confirmed by a 256-bit Cauchy circle and by the real-D values alone; from a8 the denominators carry 5, 7, 11. | numerical evidence | other matter models |  |
 | <a id="f556"></a>F556 | 2026-12-11 | At D 3.010875, M 384, the Newton step's top-order edge mode (energy at k >= 0.9 M) is not driven by the horizon block: the residual of block 21 (0.439 of \|F\|^2) gives 0.0005 of that energy, and the residual outside it 0.966 (blocks 6 and 7 hold 0.418 and 0.071 of \|F\|^2). A block's share of \|F\|^2 does not predict its share of the edge energy. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f525"></a>F525 | 2026-12-11 | The tilted march's slow Newton calls at D 3.01125 do not come from the Jacobian: its 8 weakest singular values (7.6e-7 to 1.7e-6) and their directions (lowest four cosines 0.985 or more) are the same at the start and at the solution. The start is too far for one linear step: the residual falls to 0.263 of its start, while the linear model is exact to 9e-12. | numerical evidence | lowD | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
