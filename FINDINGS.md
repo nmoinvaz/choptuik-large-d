@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 267 result · 59 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 268 result · 59 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f596"></a>F596 | 2026-12-13 | D 3.0109375, M 320, converged (Delta 2.07933402000471926, \|F\| 1.3e-28 on a fresh plan), the walk's first point below D 3.011 since 11 Dec. Newton started from the seed at D 3.011 itself (a copy start) and took full steps; the walk's parabola start had stalled. The copy start at twice the step, D 3.010875, stalled at call 4 with its residual along the weakest direction. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f595"></a>F595 | 2026-12-13 | At M 384, pilot.py --junk 8 (Newton with the 8 weakest directions removed, sigma 1e-10 to 4e-18) converges D 3.0184, where the walk's call 1 had max\|dz\| 830 at line-search factor 1/64, in 3 full steps to \|F\| 9.6e-17. On the stored D 3.0193 state as planted truth it reproduces Delta to 1.6e-16. The M 384 walk below D 3.02 can go on with it. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f594"></a>F594 | 2026-12-13 | The tilted Delta table's M 320 rows at D 3.011 to 3.012 are now the seeds re-solved on fresh plans. Against the walk's solves on inherited plans, Delta moves by +1.2e-10, +3.6e-10, -8.8e-13 and +1.1e-13 at D 3.011, 3.01125, 3.0115 and 3.012, so an inherited plan's error reached 1e-10 near the frontier. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f593"></a>F593 | 2026-12-13 | At D 3.015, M 320, gamma read on the state re-solved on a fresh 3218-step plan (where the plan change alone left \|F\| 2.1e-16) agrees with F585's inherited-plan reading to 4.6e-18 relative, so F585 stands. F589's 2.8e-8 gap at D 3.011 is not explained by this: there the fresh plan alone left \|F\| 6.4e-7, and the state's residual and its plan are not separated. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
