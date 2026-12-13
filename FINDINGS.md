@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 257 result · 58 negative · 85 correction · 7 retraction · 35 superseded
+58 discovery · 258 result · 58 negative · 85 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f584"></a>F584 | 2026-12-13 | gamma at D 3.011, M 320, on the tilted state re-solved on a fresh plan (F581): 0.11415099620803331 (lambda 8.7603265255570814), mode residual 2.5e-23, last relative step 6.5e-16. The re-solve moved lambda by -2.48e-10 (-2.8e-11 relative). Ninth reading of hp/data/gamma_tilted_lowD.csv, the lowest D so far. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f583"></a>F583 | 2026-12-13 | gamma at D 3.02, M 320, on the tilted state: 0.12927529661768194 (lambda 7.7354299403187180), mode residual 4.9e-20, last relative step 4.2e-16, so its iteration meets the 1e-15 tolerance. It is the eighth reading of hp/data/gamma_tilted_lowD.csv; D 3.02 has no M 384 reading yet. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f582"></a>F582 | 2026-12-12 | gamma = 1/lambda of the growing mode on the tilted states, D 3.043 to 3.026: 7 readings in hp/data/gamma_tilted_lowD.csv. From M 320 to 384 gamma moves by 5.8e-10 (relative) at D 3.043 and 7.0e-10 at 3.0425; a dense and a block run at D 3.04 agree to 1.9e-18. At D 3.026, M 384, gamma is 0.1374954467208, after one Newton step on a fresh plan (lambda moved -2.3e-15). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f580"></a>F580 | 2026-12-12 | Implosion at gamma 7/5: no growing non-radial mode of r(3) for every l from 7 to 64, nor of r(5) for l 7-40. 204 winding boxes for l 17-64 (\|Im lambda\| up to 6 at two resolutions, up to 14 at one) all count 0, and the 68 resolution pairs agree. Open: l above 64 and 40. | numerical evidence | other matter models |  |
