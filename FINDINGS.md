@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 270 result · 60 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 271 result · 60 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f600"></a>F600 | 2026-12-13 | D 3.01090625 converges from a copy start at half the last step (h 3.125e-5 from D 3.0109375): 6 calls at lam 1 after the gate, \|F\| 6.3e-29, Delta 2.0788502472576937, 1.6e-7 from its parabola. Its replan held \|F\| with no Newton call. A copy at h 6.25e-5 to D 3.010875 stalled at \|F\| 4e-3, though that step converged at D 3.0109375 (F596). Lowest row of delta_tilted_lowD.csv. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f598"></a>F598 | 2026-12-13 | gamma at D 3.022, M 320: 0.13213718324638520 (lambda 7.5678925146707816), mode residual 2.7e-30, on the tilted state Newton-polished to \|F\| 9.0e-28. Against the M 384 row at that D, gamma moves by 6.8e-8 relative from M 320 to 384, four times the 1.7e-8 at D 3.024 and about 100 times the 7e-10 at D 3.0425: the M error of gamma grows about fourfold per 0.002 lower in D. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f597"></a>F597 | 2026-12-13 | gamma at D 3.028, M 384, on the tilted state Newton-polished to \|F\| 3.1e-23: 0.14001923990251065 (lambda 7.1418756500624972), mode residual 3.1e-20; the Newton step moved lambda by -1.2e-15. Its M 320 partner, which gives this D's error bar, follows dh170's x86 timing test. Fifteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f596"></a>F596 | 2026-12-13 | D 3.0109375, M 320, converged (Delta 2.07933402000471926, \|F\| 1.3e-28 on a fresh plan), the walk's first point below D 3.011 since 11 Dec. Newton started from the seed at D 3.011 itself (a copy start) and took full steps; the walk's parabola start had stalled. The copy start at twice the step, D 3.010875, stalled at call 4 with its residual along the weakest direction. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
