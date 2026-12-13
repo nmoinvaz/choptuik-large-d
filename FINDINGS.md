@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 263 result · 59 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 264 result · 59 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f592"></a>F592 | 2026-12-13 | gamma at D 3.024, M 320, on the tilted state Newton-polished to \|F\| 6.3e-29: 0.13487218497865536 (lambda 7.4144272235098604), mode residual 1.1e-32. Against the M 384 reading (F586) gamma moves by 1.7e-8 relative, 30 times its change at D 3.043; each state is on its own plan. Fourteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f591"></a>F591 | 2026-12-13 | At D 3.011, M 320, the high-k weak doublet's sigmas are 9.185e-7 and 9.202e-7 on dh610's stored-plan state and 9.829e-7 and 9.847e-7 on the same D re-solved on a fresh plan, while sigma_1 is 7.361e-7 on both. The doublet belongs to the plan's discretization, sigma_1 to the solution. mm5's nullvec reproduces dh610's four lowest sigmas on the same file to 4 digits. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f588"></a>F588 | 2026-12-13 | gamma at D 3.022, M 384, on the tilted state Newton-polished to \|F\| 1.7e-19: 0.13213717426511861 (lambda 7.5678930290548724), mode residual 1.3e-20, last relative step 6.0e-17, pivots 4.3e-5 to 3.9e2. The Newton step moved lambda by -1.0e-13. Its M 320 partner, which gives this D's error bar, is running. Thirteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f587"></a>F587 | 2026-12-13 | gamma at D 3.03, M 320, on the tilted state Newton-polished to \|F\| 6.4e-21: 0.14245367271905292 (lambda 7.0198260312473628), mode residual 5.5e-19, last relative step 5.9e-18. Its factor's pivots reach 1.4e8 (2.6e3 at most in the other rows) yet the steps contract 1.7e3x per step; the cause is not known (only this state has tilt A 0.0025). Twelfth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
