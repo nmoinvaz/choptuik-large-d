@@ -5,6 +5,7 @@
                      [--floor_ratio 0.1] [--floor_cut 10] [--floor_dz 1e-12] [--stall 3] [--stall_factor 0.5]
                      [--stop_lam 0.125] [--A 1.45e-3]
                      [--kappa 5.5] [--tol_step 1e-30] [--hmax 0.05] [--tag pilot] [--no_resume] [--allow_unraw]
+                     [--replan_all]
                      [--D D --Delta0 X [--prev STATE2.npz [--prev2 STATE3.npz]]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
@@ -43,7 +44,10 @@ parabola through the three: z(D) = z1 + a (z1 - z2) + b (z2 - z3), in double-dou
 (quad_check.py); the start's |F| then goes as (D - D1)(D - D2)(D - D3).
 
 --replan replans the tilted segment at the start state itself (no --D; the state is a solution, so its plan is regular),
-with --tol_step and --hmax, and keeps the other segments' plans. The discretization then differs from the stored one,
+with --tol_step and --hmax, and keeps the other segments' plans; with --replan_all every segment is replanned there.
+A walk's states carry plans inherited from older states, which can be far too coarse where the solution has changed:
+the half-node rows' segment [0.0025, 0.005] kept 91 steps where a fresh plan takes 165 to 364, worth |F| 6.4e-7 at
+D 3.011 (notes/LOWD_FIGURES.md). The discretization then differs from the stored one,
 so the start |F| is not below --tol and Newton re-converges; the check is not bit identity but the new Delta against
 the stored plan's at the same D and M (replan_check.py). A fresh run only: a resumed run takes the plan of its checkpoint.
 
@@ -311,11 +315,13 @@ class Chart:
         if mutate:
             self.set(1)
 
-    def replan(self, zh, zl, tol_step, hmax):
-        """the valley segment replanned at the state itself, on the true chart (the other segments keep their plan)"""
+    def replan(self, zh, zl, tol_step, hmax, every=False):
+        """the valley segment replanned at the state itself, on the true chart; every: all segments, else the others
+        keep their plan"""
         self.set(0)
-        segs = [list(g) for g in self.segs]
-        segs[self.b] = list(self.s.plan(zh, zl, tol_step, hmax)[self.b])
+        plan = self.s.plan(zh, zl, tol_step, hmax)
+        segs = [list(g) for g in (plan if every else self.segs)]
+        segs[self.b] = list(plan[self.b])
         self.segs = segs
         self.s.set_segs(self.segs)
         if self.mutate:
@@ -390,6 +396,7 @@ def solve(a):
     t0 = time.time()
     fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0]
                                    + (["replan", a.tol_step, a.hmax] if a.replan else [])
+                                   + (["replan_all"] if a.replan_all else [])
                                    + (["prev", os.path.basename(a.prev)] if a.prev else [])
                                    + (["prev2", os.path.basename(a.prev2)] if a.prev2 else [])
                                    + (["junk", a.junk, a.junk_delta_max, a.junk_keep] if a.junk else []))
@@ -416,11 +423,16 @@ def solve(a):
             f"{qd['D3']} ({os.path.basename(a.prev2)}): a {qd['a']:.12g}, b {qd['b']:.12g}")
     ch = Chart(zh, zl, meta, a.threads, a.A, a.kappa, 1 if a.mutate else 0, a.tol_step, a.hmax, segs_t, iv, log)
     old_steps, t_replan = len(ch.segs[ch.b]) - 1, None
+    old_counts = [len(g) - 1 for g in ch.segs]
     if a.replan and res is None:
         t1 = time.time()
-        ch.replan(zh, zl, a.tol_step, a.hmax)
+        ch.replan(zh, zl, a.tol_step, a.hmax, every=a.replan_all)
         t_replan = time.time() - t1
         log(f"replan at the state: {old_steps} tilted steps -> {len(ch.segs[ch.b]) - 1} ({t_replan:.0f} s), A {a.A:g}")
+        if a.replan_all:
+            new_counts = [len(g) - 1 for g in ch.segs]
+            log(f"every segment replanned: steps per segment {old_counts} -> {new_counts} ({sum(old_counts)} -> "
+                f"{sum(new_counts)})")
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
                   segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state),
                   prev=os.path.basename(a.prev) if a.prev else None, prev2=os.path.basename(a.prev2) if a.prev2 else None)
@@ -556,6 +568,7 @@ def solve(a):
                prev2=os.path.basename(a.prev2) if a.prev2 else None, quad=meta.get("quad"),
                secant_r=meta.get("secant", {}).get("r"), own_plan_steps=own, newton_calls=calls, replan=a.replan,
                plan_steps_before=old_steps, replan_s=None if t_replan is None else round(t_replan, 1),
+               replan_all=a.replan_all, seg_steps_before=old_counts, seg_steps=[len(g) - 1 for g in ch.segs],
                final={k: last[k] for k in ("margin_min", "margin_xi", "margin_theta_index", "gap_min", "gap_xi", "gap_theta_index",
                                            "mean_min", "end_rel") if k in last})
     json.dump(res, open(path(".json"), "w"), indent=1)
@@ -723,6 +736,8 @@ def main():
     ap.add_argument("--no_resume", action="store_true")
     ap.add_argument("--no_tol_check", action="store_true", help="control: call Newton before testing |F| < tol")
     ap.add_argument("--replan", action="store_true", help="replan the tilted segment at the start state itself")
+    ap.add_argument("--replan_all", action="store_true", help="with --replan, every segment replanned at the state, not "
+                    "only the tilted one")
     ap.add_argument("--junk", type=int, default=0, help="each Newton call leaves the near-null centre directions alone: "
                     "of the JUNK weakest right singular directions, those without Delta content are removed from the step "
                     "(junk_call; 0: newton_solve's step)")
@@ -750,6 +765,8 @@ def main():
         ap.error("--mutate takes nochart")
     if a.replan and (a.D is not None or a.Delta0 is not None or a.mutate):
         ap.error("--replan replans at a solved state: no --D, --Delta0 or --mutate")
+    if a.replan_all and not a.replan:
+        ap.error("--replan_all goes with --replan")
     if a.prev and (a.D is None or a.replan):
         ap.error("--prev needs --D and does not go with --replan")
     if a.prev2 and not a.prev:
