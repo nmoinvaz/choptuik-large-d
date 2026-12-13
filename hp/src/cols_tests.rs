@@ -85,7 +85,12 @@ fn same(a: V8, b: V8) -> bool {
 /// entries (lane vectors' values, hi and lo, and f64 tangents) of two works that differ, and the number compared
 fn work_diff<T: Lane, const B: usize>(a: &Work<T, B>, b: &Work<T, B>) -> (usize, usize) {
     let (mut nd, mut nt) = (0, 0);
-    for (sa, sb) in a.c.iter().chain(&a.aux).zip(b.c.iter().chain(&b.aux)) {
+    // the four fields, then the scratch series except ps, pd, gs and gd (aux 9 to 12), which the lane-vector form
+    // forms term by term in its sums and does not store
+    let unstored = |i: &usize| (4 + 9..=4 + 12).contains(i);
+    let sa_all = a.c.iter().chain(&a.aux).enumerate().filter(|(i, _)| !unstored(i)).map(|(_, s)| s);
+    let sb_all = b.c.iter().chain(&b.aux).enumerate().filter(|(i, _)| !unstored(i)).map(|(_, s)| s);
+    for (sa, sb) in sa_all.zip(sb_all) {
         for (fa, fb) in sa.iter().zip(sb) {
             for (xa, xb) in fa.0.iter().zip(&fb.0) {
                 let (va, vb) = (xa.val(), xb.val());
@@ -152,7 +157,7 @@ fn coeffs_all<T: Lane, const B: usize>(mutate: u8) -> (usize, usize, usize) {
 }
 
 /// Pass: on every lane type with f64 parts (values alone, 1, 4 and 8 f64 tangents, the double-double base with 4) and
-/// B = 1, 2, 3, every Taylor coefficient and scratch series of the lane-vector form equals the field-wide form's bit
+/// B = 1, 2, 3, every Taylor coefficient and stored scratch series of the lane-vector form equals the field-wide form's bit
 /// for bit, on random states, signed zeros, zero tangents, extreme magnitudes and NaN or infinite entries. Control:
 /// with p_1 one ulp off (COLS_MUT_ULP) the coefficients of the random inputs must differ.
 #[test]

@@ -1060,6 +1060,33 @@ fn lane_cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo
     s
 }
 
+/// lane vector b of cs(gs, ps, k) and cs(gd, pd, k), with gs = g + (n - 1) c, gd = g - c, ps = p + m and pd = p - m
+/// formed term by term instead of read from stored series. Each sum's products and their order j = 0..=k are those
+/// of `lane_cs` on the stored series (multidouble's `cs_lane_into`), so the two are bitwise the same; the order reads
+/// g, c, p and m, three of which its other sums read anyway, instead of four more series, so less of the history
+/// passes through the cache
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn lane_cs_sd<T: Lane, const B: usize>(
+    g: &[Fl<T, B>],
+    c: &[Fl<T, B>],
+    p: &[Fl<T, B>],
+    m: &[Fl<T, B>],
+    n1: T::P,
+    k: usize,
+    b: usize,
+) -> (T, T) {
+    let mut s = T::acc0();
+    let mut d = T::acc0();
+    for j in 0..=k {
+        let (gj, cj) = (g[j].0[b], c[j].0[b]);
+        let (pi, mi) = (p[k - j].0[b], m[k - j].0[b]);
+        T::acc_mut(&mut s, &(gj + cj.mulp(n1)), &(pi + mi));
+        T::acc_mut(&mut d, &(gj - cj), &(pi - mi));
+    }
+    (T::fin(s), T::fin(d))
+}
+
 /// lane vector b of `cs_sq(x, k)` (multidouble's `cs_sq_lane_into`, bitwise)
 #[inline(always)]
 fn lane_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize, b: usize) -> T {
@@ -1079,7 +1106,8 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
     let kt = w.kt;
     let rate = w.rate;
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
-    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+    // ps, pd, gs and gd stay unwritten here: lane_cs_sd forms them term by term
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, _, _, _, _, jp, jm] = &mut w.aux[..N_AUX] else {
         unreachable!("fifteen scratch series")
     };
     let n1 = dim::<T, B>(ctx) - T::P::one();
@@ -1113,12 +1141,9 @@ fn taylor_coeffs_cols<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, 
                 xp = xp + pth[k - 1].0[b];
                 xm = xm + mth[k - 1].0[b];
             }
-            ps[k].0[b] = p[k].0[b] + m[k].0[b];
-            pd[k].0[b] = p[k].0[b] - m[k].0[b];
-            gs[k].0[b] = gk + c[k].0[b].mulp(n1);
-            gd[k].0[b] = gk - c[k].0[b];
-            let s = lane_cs(gs, ps, k, 0, k, b) - (xp - xm);
-            let d = lane_cs(gd, pd, k, 0, k, b) - (xp + xm);
+            let (ss, sd) = lane_cs_sd(g, c, p, m, n1, k, b);
+            let s = ss - (xp - xm);
+            let d = sd - (xp + xm);
             let rp = (d + s).mul_pwr2(0.5);
             let rm = (d - s).mul_pwr2(0.5);
             c[k + 1].0[b] = (gk - c[k].0[b].mulf(kf)).mulc(ik);
