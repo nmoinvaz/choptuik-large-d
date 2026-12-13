@@ -14,7 +14,9 @@ row at its (D, M).
 A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
 1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
 (D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second
-start) lie from it. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
+start) lie from it. A state re-solved on a fresh plan replaces the solve it started from: a record of hp/tilted_record.py
+names those in "replaces", and a pilot.py --replan --replan_all record names its start state in "state", whose own record
+(the same stem, D, chart and M) is then dropped, and so on back along the chain of start states. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
 its D (the half-node chart first, then the re-noded one, where charts share an M), `resolved` a best row whose change is at most 1e-8
 (export_lowD.RESOLVED); a single M has no change and is not resolved. D is the double each solve was made at.
 
@@ -24,7 +26,7 @@ its D (the half-node chart first, then the re-noded one, where charts share an M
       accept  every converged-or-not solve is a row (the unconverged 3.02 floor_cut solve enters)
       dtop    rows at D >= 3.04315 are kept, which the dd table already holds
       nohalf  the re-noded rows that a half-node row replaces are kept
-      noreplace  the solves that a re-solved record replaces (its "replaces") are kept
+      noreplace  the solves that a re-solved record replaces (its "replaces", or a replanned pilot's start) are kept
 The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
 """
 import csv
@@ -61,8 +63,9 @@ def parts(text):
     return hi, float(x - Decimal(hi))
 
 
-def solves(raw, mutate=""):
-    """every accepted solve of FOLDERS as a dict, unsorted"""
+def solves(raw, mutate="", replaced=None):
+    """every accepted solve of FOLDERS as a dict, unsorted; replaced, a list, gets (D, M, chart, new source, old source,
+    new Delta minus old) for each solve a re-solve drops"""
     out = []
     for folder, chart in FOLDERS:
         # a folder with a * stands for its matching subfolders (the march below D 3.018 keeps one per D)
@@ -87,9 +90,28 @@ def solves(raw, mutate=""):
             out.append(dict(D=float(r["D"]), M=int(r["M"]), chart=chart, Delta_hi=hi, Delta_lo=lo, F=r["F"],
                             newton_shift=None if shift is None else float(shift), status="clean",
                             source=f"{os.path.relpath(os.path.dirname(p), raw)}/{stem}.json", wall_s=r.get("wall_s"),
-                            _x=Decimal(r["Delta_str"]), _replaces=r.get("replaces")))
+                            _x=Decimal(r["Delta_str"]), _replaces=r.get("replaces"), _start=r.get("state"),
+                            _fresh=bool(r.get("replan") and r.get("replan_all"))))
     # a state re-solved on a fresh plan (hp/tilted_record.py) replaces the solve it started from
     gone = {g for s in out if s["_replaces"] for g in ([s["_replaces"]] if isinstance(s["_replaces"], str) else s["_replaces"])}
+    if replaced is not None:
+        src = {s["source"]: s for s in out}
+        for s in out:
+            for g in ([s["_replaces"]] if isinstance(s["_replaces"], str) else s["_replaces"] or []):
+                if g in src:
+                    replaced.append((s["D"], s["M"], s["chart"], s["source"], g, float(s["_x"] - src[g]["_x"])))
+    # so does a pilot.py --replan --replan_all solve, and that solve's own start, back along the chain of start states
+    by_stem = {(s["D"], s["M"], s["chart"], os.path.basename(s["source"])[:-len(".json")]): s for s in out}
+    for s in out:
+        cur, seen = s if s["_fresh"] else None, {s["source"]}
+        while cur and cur["_start"]:
+            cur = by_stem.get((s["D"], s["M"], s["chart"], os.path.splitext(cur["_start"])[0]))
+            if cur is None or cur["source"] in seen:
+                break
+            seen.add(cur["source"])
+            gone.add(cur["source"])
+            if replaced is not None:
+                replaced.append((s["D"], s["M"], s["chart"], s["source"], cur["source"], float(s["_x"] - cur["_x"])))
     gone = gone if mutate != "noreplace" else set()
     return [s for s in out if s["source"] not in gone]
 
@@ -123,7 +145,7 @@ def build(raw, mutate=""):
     for r in rows.values():
         ch = r["change_from_lower_M"]
         r["resolved"] = int(bool(r["best"] and ch is not None and abs(ch) <= RESOLVED))
-        del r["_x"], r["_replaces"]
+        del r["_x"], r["_replaces"], r["_start"], r["_fresh"]
     return sorted(rows.values(), key=lambda r: (r["D"], r["chart"], r["M"]))
 
 
@@ -181,6 +203,10 @@ def main():
             w.writerow([cell(r[c]) for c in COLS])
     print(f"wrote {CSV}: {len(rows)} rows, {sum(r['best'] for r in rows)} values of D from {rows[0]['D']} to {rows[-1]['D']}, "
           f"{sum(r['resolved'] for r in rows)} resolved")
+    replaced = []
+    solves(raw, replaced=replaced)
+    for D, M, chart, new, old, d in sorted(replaced):
+        print(f"D {D}, M {M}, {chart}: {new} replaces {old}, Delta {d:+.3e}")
     out, chg = crosscheck(raw)
     for M, d in out:
         print(f"D {D_TOP}, M {M}: tilted solve minus the dd table's row {d:+.2e}")
