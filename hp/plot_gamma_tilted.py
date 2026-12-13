@@ -33,7 +33,8 @@ def main():
     gray = SERIES[-1]
     W, X, PW, PH = 860, 96, 600, 230
     svg = Svg(W)
-    y0 = caption(svg, 16, 22, "γ on the tilted states, D 3.043 down to 3.026 so far",
+    top, bottom = max(rows, key=lambda r: r["d"])["D"], min(rows, key=lambda r: r["d"])["D"]
+    y0 = caption(svg, 16, 22, f"γ on the tilted states, D {top} down to {bottom} so far",
                  "γ = 1/λ of the growing mode (residual inverse iteration); below, how far each reading is resolved")
     xr = (3.010, 3.046)
     xm, ym = axes(svg, X, y0 + 10, PW, PH, xr, (0.125, 0.165), "dimension D", "γ", xfmt=lambda v: f"{v:.3f}",
