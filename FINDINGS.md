@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 259 result · 58 negative · 85 correction · 7 retraction · 35 superseded
+58 discovery · 260 result · 58 negative · 85 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f586"></a>F586 | 2026-12-13 | gamma at D 3.024, M 384, on the tilted state (Newton-polished to \|F\| 1.7e-21): 0.13487218267342304 (lambda 7.4144273502370846), mode residual 3.2e-20, last relative step 2.3e-16, pivots 4.2e-5 to 5.8e2. The Newton step moved lambda by -2.1e-14. Its M 320 partner, which gives this D's error bar, is running. Eleventh reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f585"></a>F585 | 2026-12-13 | gamma at D 3.015, M 320, on the stored tilted state, valley layout: 0.12142619026529310 (lambda 8.2354556114722078), mode residual 1.5e-24, last relative step 1.1e-18, pivots 2.8e-5 to 9.5e2. The state was solved on its inherited plan, not a fresh one (a fresh plan moved Delta by 3.6e-10 at D 3.01125). Tenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f584"></a>F584 | 2026-12-13 | gamma at D 3.011, M 320, on the tilted state re-solved on a fresh plan (F581): 0.11415099620803331 (lambda 8.7603265255570814), mode residual 2.5e-23, last relative step 6.5e-16. The re-solve moved lambda by -2.48e-10 (-2.8e-11 relative). Ninth reading of hp/data/gamma_tilted_lowD.csv, the lowest D so far. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f583"></a>F583 | 2026-12-13 | gamma at D 3.02, M 320, on the tilted state: 0.12927529661768194 (lambda 7.7354299403187180), mode residual 4.9e-20, last relative step 4.2e-16, so its iteration meets the 1e-15 tolerance. It is the eighth reading of hp/data/gamma_tilted_lowD.csv; D 3.02 has no M 384 reading yet. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
