@@ -40,6 +40,7 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 3.0425,384,0.1560807646265408435380487,tilted,I1274-mm5/D3.0425_M384/rii_block,1.1e-10,gamma dM,,,1.1e-10,sum,cross-check,gamma dM:cross-check:1.1e-10
 3.04,320,0.153540875047381332850115,tilted,I1274-mm5/D3.04/rii_block,,,,,,sum,,missing:gamma dM
 3.035,320,0.1482011397518613201015918,tilted,I1274-macm3/main/rii_m320_block,,,,,,sum,,missing:gamma dM
+3.03,320,0.1424536727190529229426546,tilted,I1274-mm5/D3.03_M320_vsn/rii_block,,,,,,sum,,missing:gamma dM
 3.026,384,0.1374954467208482553796653,tilted,I1274-mm5/D3.026_M384/rii_block,,,,,,sum,,missing:gamma dM
 3.024,384,0.1348721826734230363590213,tilted,I1274-dh370/D3.024_M384/run.jsonl,,,,,,sum,,missing:gamma dM
 3.02,320,0.129275296617681942279828,tilted,I1274-mm5/D3.02_M320/rii_block,,,,,,sum,,missing:gamma dM
