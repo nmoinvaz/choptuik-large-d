@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 265 result · 59 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 266 result · 59 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f594"></a>F594 | 2026-12-13 | The tilted Delta table's M 320 rows at D 3.011 to 3.012 are now the seeds re-solved on fresh plans. Against the walk's solves on inherited plans, Delta moves by +1.2e-10, +3.6e-10, -8.8e-13 and +1.1e-13 at D 3.011, 3.01125, 3.0115 and 3.012, so an inherited plan's error reached 1e-10 near the frontier. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f593"></a>F593 | 2026-12-13 | At D 3.015, M 320, gamma read on the state re-solved on a fresh 3218-step plan (where the plan change alone left \|F\| 2.1e-16) agrees with F585's inherited-plan reading to 4.6e-18 relative, so F585 stands. F589's 2.8e-8 gap at D 3.011 is not explained by this: there the fresh plan alone left \|F\| 6.4e-7, and the state's residual and its plan are not separated. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f592"></a>F592 | 2026-12-13 | gamma at D 3.024, M 320, on the tilted state Newton-polished to \|F\| 6.3e-29: 0.13487218497865536 (lambda 7.4144272235098604), mode residual 1.1e-32. Against the M 384 reading (F586) gamma moves by 1.7e-8 relative, 30 times its change at D 3.043; each state is on its own plan. Fourteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f591"></a>F591 | 2026-12-13 | At D 3.011, M 320, the high-k weak doublet's sigmas are 9.185e-7 and 9.202e-7 on dh610's stored-plan state and 9.829e-7 and 9.847e-7 on the same D re-solved on a fresh plan, while sigma_1 is 7.361e-7 on both. The doublet belongs to the plan's discretization, sigma_1 to the solution. mm5's nullvec reproduces dh610's four lowest sigmas on the same file to 4 digits. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
