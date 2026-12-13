@@ -99,6 +99,7 @@ def q4(rads):
 
 
 def main():
+    mp.mp.dps = EO.DPS
     print(f"entire_cert_omega_probe; python-flint {__import__('flint').__version__}, FLINT "
           f"{__import__('flint').__FLINT_VERSION__}, mpmath {mp.__version__}")
     with contextlib.redirect_stdout(io.StringIO()):

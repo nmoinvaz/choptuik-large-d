@@ -62,13 +62,14 @@ import sys
 
 import mpmath as mp
 
-mp.mp.dps = 60
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
 HERE = os.path.dirname(os.path.abspath(__file__))
 AMP = os.path.join(HERE, "..", "inner_amp")
 DEFAULT = [os.path.join(AMP, "scan45J1250", "sigF_w1.0000_K45_J1250_p1280.json"),
            os.path.join(AMP, "scan45J1500", "sigF_w1.0000_K45_J1500_p1280.json")]
 DATAFILE = os.path.join(HERE, "data", "tuned_profile_A2.72.txt")
-TARGET = mp.mpf("1e-6")
+with mp.workdps(DPS):
+    TARGET = mp.mpf("1e-6")
 NFIT = 10                       # k = 0..9, nu <= 19
 NMAX = 8                        # L + N <= 8 leaves nu = 19 out of sample for pade
 KMAX = 12                       # nu <= 25 printed out of sample
@@ -423,6 +424,7 @@ class Tee:
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("json", nargs="*")
     ap.add_argument("--A", default="2.72")

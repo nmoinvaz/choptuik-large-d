@@ -10,7 +10,7 @@ storage of the mixed-precision Newton system (notes/HIGH_M.md).
     cd hp && python3 highm_check.py block [--Ms=16,48,80,128] [--variants=f64x4,f64x1,dd4] [--mutate=pivot|link] [--expect_fail] [--json=F]
     cd hp && python3 highm_check.py controls
     cd hp && python3 highm_check.py converge [--M=80] [--json=F]
-    cd hp && python3 highm_check.py lift --M=160 [--start=STATE.npz] [--nodes=x0,x1,...] [--plan=start|source] [--tol1=1e-14] [--no_replan] [--tol=1e-28] [--accept=1e-25] [--floor_ratio=0.1] [--kc=N] [--ks=N] [--out=F.jsonl] [--tag=highm]
+    cd hp && python3 highm_check.py lift --M=160 [--start=STATE.npz] [--nodes=x0,x1,...] [--plan=start|source] [--tol1=1e-14] [--no_replan] [--tol=1e-28] [--accept=1e-25] [--floor_ratio=0.1] [--kc=N] [--ks=N] [--jac=f64] [--out=F.jsonl] [--tag=highm]
     cd hp && python3 highm_check.py profile --M=256 [--start=STATE.npz] [--reps=2] [--out=F.jsonl] [--plan_tol=1e-30]
         [--hmax=0.05] [--no_dtau_split] [--steps_per_seg=n]
     cd hp && python3 highm_check.py scaled --save=F.json [--Ms=192,256]     (with a build before the scaled series)
@@ -58,6 +58,8 @@ lift: a converged state (--start, default hp/data/lowD_states/lowDv_D3.7000_M80.
   it by less than 1/--floor_ratio (10x), the solve ends converged (lowD_dd.floor_stop). --floor_ratio=0 turns that off,
   and a --tol below the floor then runs every one of --it_max Newton calls (14), the control.
   --kc, --ks: the centre and horizon series orders of the lifted solves (default the start's; a re-node uses the start's).
+  --jac: newton_solve's Jacobian in both passes (driver.JACS; default f64). dd takes exact steps where the f64 Jacobian's
+  linear convergence stalls (D 5.0 at M 128 stalled near 1e-11), dense, so only up to the dense limit (M 128).
   --nodes: re-node the start at its own M first (driver.renode with Taylor steps of 0.001; the default 0.004 blows up
   toward a node at 0.9 at M = 160). Both passes run through lowD_dd.solve_point (records in <out>_points.jsonl; states
   hp/data/lowD_states/<tag>_p1_D<D>_M<M>.npz and <tag>_D<D>_M<M>.npz with their plans; every accepted Newton step
@@ -570,6 +572,10 @@ def lift(opts):
     accept = max(tol, float(opts.get("accept", 1e-25)))   # the final pass converges below this at its floor
     floor = float(opts.get("floor_ratio", 0.1))           # its floor: a step that cuts |F| by less than 10x
     tag = opts.get("tag", "highm")
+    jac = opts.get("jac", "f64")
+    from hpkernel.driver import JACS
+    if jac not in JACS:
+        raise SystemExit(f"lift: --jac must be one of {JACS}, not {jac!r}")
     start = opts.get("start", STATE(80))
     outp = opts.get("out", os.path.join(HERE, "data", "lowD_highM", "lift_D3.7.jsonl"))
     points = outp.replace(".jsonl", "_points.jsonl")
@@ -606,7 +612,7 @@ def lift(opts):
     def ns(tg, tl, acc=None, fr=0.0):
         return argparse.Namespace(out=points, tag=tg, resume=True, kt=m["kt"], kcs=m["kc"], ks=m["ks"], tol_step=1e-30,
                                   hmax=0.05, solver="newton", it_max=int(opts.get("it_max", 14)), tol=tl,
-                                  accept=acc or tl, floor_ratio=fr, lm=0, jac="f64", threads=threads, svd=0, dn_its=2, w=24)
+                                  accept=acc or tl, floor_ratio=fr, lm=0, jac=jac, threads=threads, svd=0, dn_its=2, w=24)
 
     def last_rec(tg_tol):
         r = None
@@ -663,7 +669,7 @@ def lift(opts):
                s_fill=None if t_fill is None else round(t_fill, 2),
                s_jacobian_no_dtau=None if t_nodtau is None else round(t_nodtau, 2), lu_mb=round(nbytes / 2 ** 20, 1),
                lu_block=isblock, load=lowD_dd.load_avg(), peak_rss_mb=peak_rss_mb(), threads=threads,
-               wall=round(time.time() - t0, 1), jac="f64")
+               wall=round(time.time() - t0, 1), jac=jac)
     with open(outp, "a") as f:
         f.write(json.dumps(rec) + "\n")
     print(f"D {D} M {M}: Delta {rec['Delta']:.16f} ({rec['Delta_lo']:+.2e}) |F| {rec['F']:.1e}; steps {rec['steps_pass1']} -> "

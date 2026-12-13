@@ -15,10 +15,11 @@ import sys
 
 import mpmath as mp
 
-mp.mp.dps = 40
+DPS = 40   # set in main(), so that an import leaves the caller's precision alone
 args = dict(a.lstrip("-").split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
-R = mp.mpf(args.get("r", "0.055"))
-DMIN, DMAX = mp.mpf(args.get("Dmin", "250")), mp.mpf(args.get("Dmax", "8000"))
+with mp.workdps(DPS):
+    R = mp.mpf(args.get("r", "0.055"))
+    DMIN, DMAX = mp.mpf(args.get("Dmin", "250")), mp.mpf(args.get("Dmax", "8000"))
 SIGN = -1 if args.get("mutate") == "sign" else 1
 
 
@@ -52,6 +53,7 @@ def check_map():
 
 
 def main():
+    mp.mp.dps = DPS
     ok = check_map()
     print("map check (|w| = 1 on the cut, |w| < 1 off it, e(w(e)) = e): %s" % ("PASS" if ok else "FAIL"))
     lo_e, hi_e = 1 / (DMAX - 2), 1 / (DMIN - 2)

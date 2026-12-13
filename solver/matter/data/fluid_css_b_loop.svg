@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="818" viewBox="0 0 1000 818" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="1000" height="818" fill="#fcfcfb"/>
+<text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">Perfect fluid, Hunter's B branch: the third leg closes the branch into a loop</text>
+<text x="16.0" y="52.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a. The branch in (k, z_s/√k)</text>
+<text x="16.0" y="68.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Leg 1 starts on the original B branch at k = 0.1 and folds at k = 0.10718; leg 2 folds back at k = 0.0560; leg 3 meets the original branch at k₀.</text>
+<line x1="223.3" y1="98.0" x2="223.3" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="223.3" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.06</text>
+<line x1="490.0" y1="98.0" x2="490.0" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="490.0" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.08</text>
+<line x1="756.7" y1="98.0" x2="756.7" y2="358.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="756.7" y="373.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="90.0" y1="329.1" x2="890.0" y2="329.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="333.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.12</text>
+<line x1="90.0" y1="271.3" x2="890.0" y2="271.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="275.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.14</text>
+<line x1="90.0" y1="213.6" x2="890.0" y2="213.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="217.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.16</text>
+<line x1="90.0" y1="155.8" x2="890.0" y2="155.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="159.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.18</text>
+<line x1="90.0" y1="98.0" x2="890.0" y2="98.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="102.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.20</text>
+<line x1="90.0" y1="358.0" x2="890.0" y2="358.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="98.0" x2="90.0" y2="358.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="392.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">k (equation of state, p = kρ)</text>
+<text x="46.5" y="228.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 228.0)">z_s / √k</text>
+<polyline points="756.7,340.1 759.7,340.0 762.6,339.9 765.6,339.8 768.5,339.7 771.5,339.6 774.4,339.5 777.2,339.4 780.1,339.3 782.9,339.2 785.7,339.1 788.5,339.0 791.3,338.9 794.0,338.7 796.7,338.6 799.4,338.5 802.1,338.3 804.7,338.2 807.3,338.0 809.8,337.8 812.3,337.7 814.8,337.5 817.2,337.3 819.6,337.1 821.9,336.9 824.2,336.7 826.5,336.4 828.7,336.2 830.8,336.0 832.9,335.7 834.9,335.4 836.8,335.1 838.7,334.8 840.5,334.5 842.2,334.1 843.8,333.8 845.3,333.4 846.7,332.9 848.0,332.5 849.2,332.0 850.2,331.5 851.0,330.9 851.7,330.3 852.1,329.7 852.3,329.0" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<polyline points="852.3,328.2 851.9,327.3 851.1,326.3 849.8,325.2 848.0,323.9 845.2,322.4 843.4,321.5 841.8,320.8 840.5,320.2 839.9,320.0 839.5,319.8 839.2,319.7 838.9,319.6 838.8,319.5 838.8,319.5 836.7,318.7 827.4,315.2 809.5,309.5 804.6,308.0 795.4,305.3 788.5,303.3 781.0,301.1 772.2,298.6 761.4,295.6 747.9,291.9 730.6,287.1 708.1,281.0 685.9,274.9 665.6,269.3 646.5,264.0 628.4,258.9 611.1,254.0 594.5,249.2 578.4,244.6 562.8,240.0 547.7,235.5 532.9,231.1 518.5,226.8 504.5,222.5 490.7,218.2 477.2,214.0 464.0,209.9 451.1,205.8 438.5,201.7 426.0,197.7 413.8,193.7 401.9,189.8 390.1,185.9 378.6,182.0 367.3,178.2 356.3,174.4 345.4,170.7 334.8,167.0 324.4,163.4 314.3,159.9 304.3,156.4 294.6,152.9 285.2,149.6 276.0,146.3 267.0,143.1 258.3,140.0 249.9,137.0 241.8,134.0 234.0,131.3 226.6,128.6 219.5,126.1 212.7,123.8 206.3,121.6 200.4,119.6 194.8,117.8 189.8,116.3 185.2,115.0 181.2,114.0 177.7,113.3 174.9,113.0 172.7,113.0 171.2,113.5 170.6,114.5" fill="none" stroke="#eb6834" stroke-width="2"/>
+<polyline points="170.7,115.9 171.9,118.0 174.1,120.8 177.6,124.4 182.5,129.0 189.4,134.8 198.7,142.3 211.6,152.0 230.5,165.6 244.1,175.0 250.4,179.3 253.1,181.1 254.1,181.8 254.5,182.0 281.7,199.8 293.3,207.1 306.7,215.4 320.0,223.4 331.9,230.5 342.4,236.6 351.9,242.1 360.6,247.0 368.7,251.5 376.3,255.8 383.5,259.7 390.4,263.5 397.0,267.0 403.4,270.4 409.5,273.6 415.5,276.8 421.2,279.8 432.4,285.5 443.1,290.9 453.4,296.1 458.4,298.5 462.1,300.4 465.3,302.0 466.6,302.6 467.0,302.8 467.2,302.9 473.6,306.0 479.9,309.0 486.0,311.9 492.1,314.8 498.1,317.7 504.0,320.4 509.9,323.1 515.7,325.8 521.4,328.4 527.0,330.9 532.6,333.5 535.4,334.7 537.4,335.6 540.5,337.0 541.7,337.5 542.6,337.9 543.9,338.5 544.3,338.7 545.7,339.3 546.7,339.7 547.5,340.1 548.6,340.6 549.1,340.8 549.7,341.1 550.2,341.3 551.0,341.6 551.6,341.9 552.0,342.0 552.3,342.2 552.5,342.3 552.9,342.4 553.0,342.5 553.0,342.5 553.1,342.5" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<polyline points="90.0,349.8 541.1,342.8 542.5,342.8 543.8,342.8 545.2,342.8 546.6,342.8 547.9,342.8 549.3,342.8 550.7,342.8 552.0,342.8 553.4,342.7 554.7,342.7 556.1,342.7 557.5,342.7 558.8,342.7 560.2,342.7 561.5,342.7 562.9,342.7 564.3,342.6 565.6,342.6 567.0,342.6 568.3,342.6 569.7,342.6 571.1,342.6 756.7,340.1" fill="none" stroke="#7a7668" stroke-width="1.5" stroke-dasharray="5 4"/>
+<g><circle cx="90.0" cy="349.8" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>original B at k 0.05: z_s/√k 1.112823</title></g>
+<g><circle cx="756.7" cy="340.1" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>original B at k 0.1: z_s/√k 1.116201</title></g>
+<circle cx="553.6" cy="342.7" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="562.7" y1="338.7" x2="603.6" y2="320.7" stroke="#0b0b0b" stroke-width="1"/>
+<text x="607.6" y="324.7" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">k₀ = 0.0847683, R₀ = 1695</text>
+<text x="880.0" y="116.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">original B (dashed: joined between its points)</text>
+<circle cx="576.5" cy="112" r="4.5" fill="#7a7668"/>
+<text x="560.5" y="116.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">leg 3</text>
+<circle cx="518.6" cy="112" r="4.5" fill="#1baf7a"/>
+<text x="502.6" y="116.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">leg 2</text>
+<circle cx="460.7" cy="112" r="4.5" fill="#eb6834"/>
+<text x="444.7" y="116.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">leg 1</text>
+<circle cx="402.8" cy="112" r="4.5" fill="#2a78d6"/>
+<g opacity="0.35"><line x1="902.0" y1="358.0" x2="960.0" y2="358.0" stroke="#52514e" stroke-width="2"/><polygon points="966.0,358.0 957.0,362.0 957.0,354.0" fill="#52514e"/><text x="934.0" y="351.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(0.0 934.0 358.0)">larger k</text></g>
+<text x="16.0" y="420.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The ratio λ₀/λ₁ of the two sonic slopes</text>
+<text x="16.0" y="436.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Leg 3 leaves the sonic point along λ₁ and touches ratio 2 at k₀ without crossing (ε = 2λ₁ − λ₀ ≈ −c(k₀ − k)²); the original branch crosses 2 there.</text>
+<line x1="215.0" y1="466.0" x2="215.0" y2="726.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="215.0" y="741.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.06</text>
+<line x1="465.0" y1="466.0" x2="465.0" y2="726.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="465.0" y="741.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.07</text>
+<line x1="715.0" y1="466.0" x2="715.0" y2="726.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="715.0" y="741.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.08</text>
+<line x1="90.0" y1="661.0" x2="890.0" y2="661.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="665.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1.95</text>
+<line x1="90.0" y1="552.7" x2="890.0" y2="552.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="556.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">2.00</text>
+<line x1="90.0" y1="726.0" x2="890.0" y2="726.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="466.0" x2="90.0" y2="726.0" stroke="#52514e" stroke-width="1"/>
+<text x="490.0" y="760.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">k (equation of state, p = kρ)</text>
+<text x="46.5" y="596.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 596.0)">λ₀ / λ₁</text>
+<line x1="90.0" y1="552.7" x2="890.0" y2="552.7" stroke="#52514e" stroke-width="1"/>
+<text x="96.0" y="546.7" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">2:1 resonance</text>
+<polyline points="116.4,698.8 118.5,687.9 122.7,677.5 129.2,667.3 138.5,657.2 151.4,647.2 168.9,637.0 193.0,626.1 228.5,613.8 254.0,606.6 265.8,603.6 270.8,602.4 272.7,601.9 273.4,601.7 324.4,590.9 346.3,586.9 371.4,582.8 396.2,579.0 418.5,576.0 438.3,573.4 456.1,571.3 472.4,569.5 487.6,568.0 501.9,566.6 515.4,565.4 528.3,564.2 540.6,563.2 552.5,562.3 564.1,561.5 575.2,560.7 586.1,560.0 607.0,558.7 627.0,557.6 646.3,556.7 655.7,556.3 662.7,556.0 668.8,555.7 671.1,555.6 671.9,555.6 672.2,555.6 684.2,555.2 696.0,554.8 707.6,554.4 719.0,554.1 730.2,553.8 741.3,553.6 752.3,553.4 763.1,553.2 773.8,553.0 784.4,552.9 794.9,552.8 800.1,552.8 804.0,552.8 809.8,552.7 811.9,552.7 813.5,552.7 816.0,552.7 816.9,552.7 819.4,552.7 821.3,552.7 822.8,552.7 824.9,552.7 825.7,552.7 827.0,552.7 827.9,552.7 829.4,552.7 830.4,552.7 831.2,552.7 831.8,552.7 832.3,552.7 833.0,552.7 833.1,552.7 833.2,552.7 833.2,552.7" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<polyline points="810.8,487.4 813.4,494.6 816.0,501.7 818.5,508.9 821.1,516.0 823.6,523.2 826.2,530.3 828.7,537.4 831.3,544.5 833.8,551.6 836.4,558.7 838.9,565.8 841.5,572.9 844.0,580.0 846.6,587.1 849.1,594.2 851.7,601.2 854.2,608.3 856.8,615.4 859.3,622.4 861.9,629.5 864.4,636.5 867.0,643.6" fill="none" stroke="#7a7668" stroke-width="2"/>
+<circle cx="834.2" cy="552.7" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="826.2" y1="558.7" x2="794.2" y2="582.7" stroke="#0b0b0b" stroke-width="1"/>
+<text x="790.2" y="586.7" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">touch at k₀</text>
+<text x="715.0" y="484.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">original B</text>
+<circle cx="641.2" cy="480" r="4.5" fill="#7a7668"/>
+<text x="625.2" y="484.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">leg 3</text>
+<circle cx="583.3" cy="480" r="4.5" fill="#1baf7a"/>
+<g opacity="0.35"><line x1="902.0" y1="726.0" x2="960.0" y2="726.0" stroke="#52514e" stroke-width="2"/><polygon points="966.0,726.0 957.0,730.0 957.0,722.0" fill="#52514e"/><text x="934.0" y="719.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(0.0 934.0 726.0)">toward k₀</text></g>
+<text x="16.0" y="806.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">computed on Fly sprites (raw AC78b-sprite2 to AC78d-sprite2)</text>
+<text x="16.0" y="792.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">solver/matter/data/fluid_css_b_branch.csv, fluid_css_b_resonance_track.csv, fluid_css_hunterB.csv at choptuik-large-d ac1d4c673</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="806" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

@@ -1,7 +1,8 @@
 """Large-d limit of the explicit Yang-Mills light-cone roots z_pm(d) = (1 - alpha/(beta+1))^2 of [BGW26, eq. 25]
-(transcribed through a summarizing fetch of arXiv:2602.00345). Prints d (1 - z_pm) and the predicted limits
-4 alpha_inf / (2/3 +- 1/sqrt3), with alpha_inf = 2 (1 +- 1/sqrt3). Control: the d = 11, 13 values of z_pm must be
-roots of the printed quadratic factors 225 z^2 - 114 z + 1 and 121 z^2 - 77 z + 4.
+(arXiv:2602.00345; z_pm = u_pm(1)^2, checked against the v3 PDF and a shooting solve, ym_ss.py compare). Prints
+d (1 - z_pm) and the predicted limits 2 alpha_inf / (2/3 +- 1/sqrt3) = 12 -+ 4 sqrt3, with alpha_inf = 2 (1 +- 1/sqrt3).
+Control: the d = 11, 13 values of z_pm must be roots of the printed quadratic factors 225 z^2 - 114 z + 1 and
+121 z^2 - 77 z + 4.
 """
 import sys
 import mpmath as mp

@@ -35,7 +35,6 @@ import dd_fits_mp as F  # noqa: E402
 import dinf_budget as B  # noqa: E402
 import planted_dinf as P  # noqa: E402
 
-mp.mp.dps = 60
 DSNAP = 67.767091
 UPPERS = (65.0, DSNAP)
 GRID_N, GRID_SHA = 1199, "7edbd6897b64b019"
@@ -189,6 +188,7 @@ def selftest(quiet=False):
 
 
 def main():
+    mp.mp.dps = P.DPS
     cmd = pos[0] if pos else ""
     if cmd == "selftest":
         ok, _, mut = selftest()

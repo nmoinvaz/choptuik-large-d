@@ -11,7 +11,7 @@ sums. Bars, fixed before the first run, relative to max |h|: |h_relaxed - h_naiv
 1e-58 (quad-double), 1e-110 (octo-double). Amendment (after the D 2000 run, where the quad-double term-by-term
 sums themselves erred by 3.7e-57 against the octo-double ones): in double- and quad-double the bar is also met when the
 relaxed sums are as accurate as the term-by-term ones, |h_relaxed - h_od| <= 2 |h_naive - h_od| (the precision's
-floor). The control, relaxed with one square of the product c U left out (mutate 56, form_s.rs's FS_MUT_RELAX_DROP),
+floor). The control, relaxed with one square of the product w U left out (mutate 56, form_s.rs's FS_MUT_RELAX_DROP),
 must miss both. One json line per state and precision into OUT/check.jsonl; exit 1 if a bar is missed or a control
 passes.
 

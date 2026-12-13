@@ -2,8 +2,8 @@
 kappa_c of Hirschmann-Eardley), then refine kappa_c by secant on Re lambda(kappa).
     python hopf_kappa.py D OMEGA0 F00 LAMRE LAMIM DKAPPA KMAX
 Prints JSON lines; the last line is the Hopf point."""
-import sys, json, time
-REPO = '/Users/nathan/Source/choptuik-large-d/solver/matter'
+import os, sys, json, time
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'matter')
 sys.path.insert(0, REPO)
 import numpy as np
 import css_pert as cp

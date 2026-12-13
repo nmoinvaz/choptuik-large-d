@@ -17,8 +17,8 @@ A Jet is (B0, B1, B2): bounds of a node and of its first two log-derivatives x d
 """
 from mpmath import iv, mp
 
-iv.prec = 106
-mp.prec = 106
+PREC = 106   # mp.prec, set in each script's main(), so that an import leaves the caller's precision alone
+iv.prec = PREC   # the interval constants below are made at it
 
 
 def up(x):
@@ -55,12 +55,12 @@ ALPHA = iv.pi / 4 + KAPPA / 2
 def _asin_enclosure(y):
     """[lo, hi] with sin(lo) <= y <= sin(hi) checked in interval arithmetic (sin increasing on [0, pi/2]);
     mpmath's iv has no asin"""
-    mp.prec = 200
-    c = mp.asin(mp.mpf(mpup(y)))
-    a, b = c - mp.mpf(2) ** -90, c + mp.mpf(2) ** -90
-    mp.prec = 106
-    if not (mpup(iv.sin(iv.mpf(a))) <= mplo(y) and mpup(y) <= mplo(iv.sin(iv.mpf(b)))):
-        raise ValueError("asin enclosure")
+    with mp.workprec(200):
+        c = mp.asin(mp.mpf(mpup(y)))
+        a, b = c - mp.mpf(2) ** -90, c + mp.mpf(2) ** -90
+    with mp.workprec(PREC):
+        if not (mpup(iv.sin(iv.mpf(a))) <= mplo(y) and mpup(y) <= mplo(iv.sin(iv.mpf(b)))):
+            raise ValueError("asin enclosure")
     return iv.mpf([a, b])
 
 

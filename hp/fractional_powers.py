@@ -43,7 +43,6 @@ import argparse
 import json
 import os
 import random
-import subprocess
 import sys
 import time
 
@@ -58,7 +57,8 @@ import gamma_compare as GC  # noqa: E402
 import planted_dinf as PD  # noqa: E402
 from data_graphs import (INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, host_specs,  # noqa: E402
                          legend, marker)
-from raw_out import FLAG, require_raw  # noqa: E402
+from data_stamp import data_stamp  # noqa: E402
+from raw_out import FLAG, data_folder, require_raw  # noqa: E402
 
 mp.mp.dps = 60
 DMIN, DMAX, DFIT = 10, 60.1, 45
@@ -845,12 +845,13 @@ def graph_real(a):
     ys = ymap(3)
     callout(svg, xmap(u(e_no)), ys, "README: no term, ±1.5e-8", dx=-40, dy=-30)
     legend(svg, x0 + w, y0 - 8, [(r[0], c) for r, c in zip(rows, SERIES)])
-    commit = subprocess.run(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], capture_output=True, text=True,
-                            check=False).stdout.strip()
-    h_end = footnote(svg, [f"dinf_budget.grid, hp {commit}"],
-                     host_specs(), [], y0 + h + 52, "https://github.com/nmoinvaz/choptuik-large-d")
     path = os.path.join(a.out, "real_grid.svg")
     require_raw(path, allow=a.allow_unraw)
+    records = [os.path.join(a.s3, "grid_planted.jsonl"), os.path.join(a.out, "null_with.jsonl"),
+               os.path.join(a.out, "real_grid.jsonl")]
+    stamp = data_stamp(*map(os.path.abspath, records), repo=a.out, abbrev=7)
+    h_end = footnote(svg, [f"dinf_budget.grid, raw {data_folder(path) or '?'} {stamp}"],
+                     host_specs(), [], y0 + h + 52, "https://github.com/nmoinvaz/choptuik-large-d")
     open(path, "w").write(svg.finish(h_end))
     print("\n".join(table))
     print(f"wrote {path}", flush=True)

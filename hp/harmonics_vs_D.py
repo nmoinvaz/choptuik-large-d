@@ -31,7 +31,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from data_graphs import INK_SOFT, SERIES, Svg, axes, footnote, legend, marker  # noqa: E402
 
-mp.mp.dps = 160
+DPS = 160   # set in main(), so that an import leaves the caller's precision alone
 # Harmonics a state's name counts as released but whose tail stage ended with no accepted step, so they still hold the
 # patch value (patch_held.py) and are not data (#1161, comment 7370999301: two tests that share only the state file).
 HELD = {"10000.0": {15, 17, 19, 21}, "20000.0": {17, 19, 21}}
@@ -66,6 +66,7 @@ def p10(v):
 
 
 def main():
+    mp.mp.dps = DPS
     sdir, out_csv, out_svg = sys.argv[1:4]
     kmax = int(next((a.split("=", 1)[1] for a in sys.argv[4:] if a.startswith("--kmax=")), 17))
     ks = list(range(1, kmax + 1, 2))

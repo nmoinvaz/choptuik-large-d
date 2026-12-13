@@ -12,8 +12,8 @@ import re
 
 from mpmath import iv, mp
 
-iv.prec = 256
-mp.prec = 256
+PREC = 256   # mp.prec, set in each script's main(), so that an import leaves the caller's precision alone
+iv.prec = PREC   # the interval constants below are made at it
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROOF = os.path.dirname(HERE)          # solver/proof (data files only)

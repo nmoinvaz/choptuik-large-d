@@ -5,11 +5,13 @@ r = -3.5 per order, the measured size here, plus noise 1e-32) must be recovered 
 |a1 - 1/2| < 1e-12, |a2 - 11/16| < 1e-9, |a3 - a3_planted| < 1e-6 for every (Dmin, K) in the grid.
 On real data, a1 and a2 must then match SC02's 1/2 and 11/16 to the same tolerances.
 --mutate=a2 plants a2 = 0.7 and keeps comparing with 11/16 (the comparison must fail).
+--data=PATH reads another sweep file (default sweep_D.jsonl in the current directory).
 """
 import sys, json
 import mpmath as mp
 mp.mp.dps = 60
-recs = [json.loads(l) for l in open('sweep_D.jsonl')]
+DATA = next((a.split('=', 1)[1] for a in sys.argv[1:] if a.startswith('--data=')), 'sweep_D.jsonl')
+recs = [json.loads(l) for l in open(DATA)]
 data = sorted((mp.mpf(r['D']), mp.mpf(r['alpha_max'])) for r in recs)
 MUT = '--mutate=a2' in sys.argv
 

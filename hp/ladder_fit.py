@@ -54,7 +54,7 @@ systematic patterns covered, and the K* the rule picks there.
 Controls (each must fire): shift (D 1000 moved by +30 sigma: no quote, or D 1000 dropped), tight (E / 10: coverage
 fails), lowdeg (KMAX 3: no quote or outside E), var (x = (D-2)^-1.5, in which the truths are not analytic: the same).
 `real`: the full-system records in direct_s.jsonl under the raw folders given (I1088-*), one per D (the lowest check
-residual), sigma = export_delta_all.direct_err's err (for a ladder record its err_sum; main's export_delta_all.py reads
+residual; --dmax=D keeps those at D <= D), sigma = export_delta_all.direct_err's err (for a ladder record its err_sum; main's export_delta_all.py reads
 it, an older one took the residual bound). Its checks: the central fit's residuals |fit - data| / sigma <= 3.5, and the
 leave-one-out check, which must run for every point from D0 up (exit 1 if either fails or any point goes unchecked, as
 at 15 points); --mutate=shift
@@ -80,14 +80,15 @@ import track_c as T  # noqa: E402
 sys.argv = _argv
 
 ctx.prec = 256
-mp.mp.dps = 60
+DPS = 60   # set under the main guard, so that an import leaves the caller's precision alone
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:] if
             a.startswith("--"))
 MUT = args.get("mutate")
 
 RULE = dict(NLEV=4, NMIN=5, KMAX=16, PCHI=0.99, RMAX=4.0, ZNEST=3.0, SDFLOOR=0.3, CAND=args.get("cand", "pair"))
 EVARS = {"1/(D-2)": lambda D: 1 / (D - 2), "1/(D-1)": lambda D: 1 / (D - 1), "1/D": lambda D: 1 / D}
-RW = mp.mpf(args.get("r", "0.055"))                    # #1108: the front of Delta's cut in e = 1/(D - 2), at e = -RW
+with mp.workdps(DPS):
+    RW = mp.mpf(args.get("r", "0.055"))                # #1108: the front of Delta's cut in e = 1/(D - 2), at e = -RW
 
 
 def wmap(s, r):
@@ -830,6 +831,8 @@ def three_point(L, ys, sig, out):
 def cmd_real():
     folders = [x for x in sys.argv[2:] if not x.startswith("--")]
     pts = full_points(folders)
+    if args.get("dmax"):                        # --dmax=D: the records at D <= D only (the 22-point fit leaves out D 32000)
+        pts = {d: v for d, v in pts.items() if d <= float(args["dmax"])}
     print("full points: " + "; ".join("D %s %s sigma %.1e (%s) %s" % (v[4], mp.nstr(v[0], 18), v[1], v[3], v[2])
                                       for d, v in pts.items()))
     L = sorted(pts)
@@ -925,6 +928,7 @@ def cmd_mkreal():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "planted":
         cmd_planted()

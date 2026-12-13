@@ -10,6 +10,7 @@ solution is the lateral solution of css_inner.py on the real xi axis (its jump v
 integrated along real xi.  Printed: b and |f| (and arg f) at xi = 0.1 ... 0.8 for each D and for D = infinity.
 """
 import sys, os, json
+import mpmath as mp
 import numpy as np
 import warnings
 warnings.filterwarnings("ignore", category=RuntimeWarning)
@@ -74,6 +75,7 @@ def inner(kap, f0, om, xis, r0=0.1, r1=0.25):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = ci.DPS
     bg = {r["D"]: r for r in (json.loads(l) for l in open(sys.argv[1]))}
     kap, f0i, omi = map(float, sys.argv[2:5])
     Dl = [float(s) for s in sys.argv[5].split(",")] if len(sys.argv) > 5 else [D for D in (6, 10, 16, 24, 40, 60, 80) if D in bg]

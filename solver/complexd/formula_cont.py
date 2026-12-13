@@ -17,7 +17,7 @@ import mpmath as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FORMULA = os.path.join(HERE, "..", "..", "hp", "data", "formula_cut_refit_ns-18.2_K40_exactD.json")
-mp.mp.dps = 60
+DPS = 60   # set under the main guard, so that an import leaves the caller's precision alone
 
 
 class Formula:
@@ -71,6 +71,7 @@ def selftest():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     if "--selftest" in sys.argv:
         selftest()
     else:

@@ -5,6 +5,9 @@ updated after every new result.
     cd hp && python3 update_delta.py RAWDIR
 
 The steps, in order:
+0. raw_sources.py check --raw=RAWDIR: every raw-data folder of data/raw_sources.csv is in the raw-data repository's
+   origin/main and, where it is not overlaid, in the commit hp/pinned_raw.sh pins; it lists the lift, relayout and tilted
+   folders there that no row names. Its controls --mutate=missing and --mutate=unregister run with those of step 6.
 1. export_qd.py RAWDIR writes data/delta_qd.csv.
 2. export_lowD.py --raw RAWDIR writes data/delta_dd_lowD.csv and data/gamma_tau_lowD.csv (gamma on the tau-mapped
    grid, #1094).
@@ -28,7 +31,9 @@ The steps, in order:
    tables' own checks).
    A kind with no rows has nothing to mutate, and its control is reported as skipped.
    The master table is then restored and verified again.
-6b. err_classes.py check: every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
+6b. err_classes.py repoint --write moves each line that data/err_kinds.csv cites to the line of its file that holds the
+   anchor, and stops the run when an anchor is gone or two lines that hold it are equally near. Then err_classes.py check:
+   every err_kind of the table has a class (data/err_kinds.csv, #1178), every row's err_terms columns
    add up to its err and carry each term's class (C10-C13: C13 pairs delta_all.csv with its companion), and its controls (err_classes.py controls: each --mutate must
    fail, on the check it targets).
 6b'. export_gamma.py --verify: data/gamma_all.csv (gamma with the terms its error is formed from, #1178 section 6b) is what its
@@ -44,10 +49,12 @@ The steps, in order:
 8. compare_published.py writes data/delta_published_compare.csv, every published value against ours.
 9. compare_gamma_published.py writes data/gamma_published_compare.csv, the published gamma and Delta below D = 14
    against ours (#620), whose check in check_numbers.py fails once our values move by more than 1e-10.
+10. ../make_all_values.py writes all_values.csv, every value of the tables above in one file.
 
 It prints each table's row count before and after, and the master table's new and changed rows. It exits 1 if a step
-fails, a control passes or a row is gone (other than rows that chain_fit replaces). A low-D task with new points must first be added to export_lowD.py's RAW_TASKS, and the
-counts quoted in notes/QUAD_DOUBLE.md 13.25 are updated by hand.
+fails, a control passes or a row is gone (other than rows that chain_fit replaces). A low-D task with new points must
+first be added to data/raw_sources.csv (raw_sources.py add), and the counts quoted in notes/QUAD_DOUBLE.md 13.25 are
+updated by hand.
 """
 import csv
 import os
@@ -91,6 +98,7 @@ def main():
     before = {t: rows(t) for t in TABLES}
     ok = True
     print("exports:", flush=True)
+    ok &= run(["raw_sources.py", "check", f"--raw={raw}"])
     ok &= run(["export_qd.py", raw])
     ok &= run(["export_lowD.py", "--raw", raw])
     ok &= run(["export_dd.py", "--raw", raw])
@@ -108,6 +116,8 @@ def main():
     with open(companion, "rb") as f:
         built_companion = f.read()
     print("checks of the master table:", flush=True)
+    for m in ("missing", "unregister"):
+        ok &= run(["raw_sources.py", "check", f"--raw={raw}", f"--mutate={m}"], expect=1)
     ok &= run(["freezing_cut.py", raw, "--verify"])
     ok &= run(["freezing_cut.py", raw, "--mutate=point"], expect=1)
     ok &= run(["kf21_rows.py", raw, "--verify"])
@@ -124,6 +134,7 @@ def main():
         f.write(built_companion)
     ok &= run(["export_delta_all.py", raw, "--verify"])
     # every err_kind has a class (bound, estimator or cross-check) that rests on a cited line; each control must fail
+    ok &= run(["err_classes.py", "repoint", "--write"])     # the cited lines follow code that moved
     ok &= run(["err_classes.py", "check"])
     ok &= run(["err_classes.py", "controls"])     # every --mutate must fail, each on the check it targets
     ok &= run(["export_gamma.py", "--verify"])
@@ -139,6 +150,7 @@ def main():
     ok &= run(["export_delta_all.py", raw, "--lam_screen", "--mutate=lam_pred"], expect=1)
     ok &= run(["compare_published.py"])
     ok &= run(["compare_gamma_published.py"])
+    ok &= run([os.path.join("..", "make_all_values.py")])
     print("tables:", flush=True)
     for t in TABLES:
         b, a = before[t], rows(t)

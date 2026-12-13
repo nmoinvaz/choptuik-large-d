@@ -22,11 +22,11 @@
 //! double-double, refined in the lane's precision, and a tangent's system differentiated.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::{cs, cs_range, cs_w, horner, DMat, Fl};
+use crate::field::{cs, cs_range, cs_sq, cs_w, horner, DMat, Fl};
 use crate::lane::Lane;
 use crate::linalg::ld_for;
 use crate::model::{dapply_c, delta_of, dim, dtau_t, horizon_lus, kfreeze_of, mul_recip, omega_of, psolve, psolve_t, recip_int, series_scale, Ctx, DOp, HPrep, JAC_MUT_TANGENT_ORDER};
-use crate::team::{Slots, Team, TeamRef};
+use crate::team::{new_team, Slots, Team, TeamRef};
 use multidouble::od::OD;
 use multidouble::dual::Param;
 use multidouble::simd::Native;
@@ -85,7 +85,7 @@ fn mag_stats<T: Lane, const B: usize>(v: &[Fl<T, B>]) -> (f64, f64, usize, usize
 }
 
 /// `Ctx::mutate`, the control of the relaxed products of the Moebius series (`horizon_mob` with `Ctx::hrelax`): the
-/// first square of the product c U left out (multidouble's `series::RELAXED_MUT_DROP`)
+/// first square of the product w U left out (multidouble's `series::RELAXED_MUT_DROP`)
 pub const FS_MUT_RELAX_DROP: u8 = 56;
 
 /// `Ctx::mutate`, the control of `horizon_mob`'s split B_0 = 1 + X: the right side q_0 without the - omega D_e 1 term
@@ -173,12 +173,14 @@ fn team_sums<T: Lane, const B: usize>(team: &RefCell<Team>, jobs: &[SumJob<T, B>
             #[inline(always)]
             || {
                 let t = crate::trace::tick();
-                out.set(i, j.p.sum_lane(b, j.x, j.y, j.k, j.lo, j.hi));
+                // SAFETY: job i writes slot i alone
+                unsafe { out.set(i, j.p.sum_lane(b, j.x, j.y, j.k, j.lo, j.hi)) };
                 crate::trace::acc(crate::trace::HZ_SUM, t);
             },
         )
     });
-    (0..jobs.len()).map(|s| Fl(std::array::from_fn(|b| out.get(s * B + b)))).collect()
+    // SAFETY: the run that wrote the slots has returned
+    (0..jobs.len()).map(|s| Fl(std::array::from_fn(|b| unsafe { out.get(s * B + b) }))).collect()
 }
 
 /// Whether the horizon series' phases run on a team (`HP_TEAM=1`, read once; off otherwise): the quad- and octo-double
@@ -187,7 +189,7 @@ fn horizon_team<T: Lane>() -> Option<RefCell<Team>> {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     let on = *ON.get_or_init(|| std::env::var("HP_TEAM").is_ok_and(|v| v == "1"));
     let n = rayon::current_num_threads();
-    (on && n > 1 && T::NJ == 0 && (T::VAL_QD || T::VAL_OD) && !T::TAN_F64).then(|| RefCell::new(Team::new(n - 1)))
+    (on && n > 1 && T::NJ == 0 && (T::VAL_QD || T::VAL_OD) && !T::TAN_F64).then(|| RefCell::new(new_team(n - 1)))
 }
 
 /// refinement steps of a slaving solve: as model's QD_REFINE (2) and OD_REFINE (4), one more on a tangent lane; the
@@ -397,11 +399,18 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
     let mut ia = vec![z; kmax + 2];
     let mut q = vec![z; kmax + 2];
     let mut dmx = vec![z; kmax + 2];
+    let mut p2 = vec![z; kmax + 2];
+    let mut m2 = vec![z; kmax + 2];
     bb[0] = one;
     ia[0] = one;
     cc[0] = *c0;
     pp[1] = p1.mul_pwr2(sig);
     mm[1] = -pp[1];
+    // order 2's squares, read only by the recursion's first order
+    if kmax >= 2 {
+        p2[2] = cs_sq(&pp, 2);
+        m2[2] = cs_sq(&mm, 2);
+    }
     let invc = one / cc[0];
     let kap = -(one.mulp(n1));
     // Ctx::exact_recip: the recursion's 1/((k-1)(k-1+n)) and 1/k in the lane's precision (Cst, mul_recip), as in the
@@ -413,17 +422,14 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
         // p_k, m_k: model::centre_series's (they read c to order k - 1 only, as p_0 = m_0 = 0)
         let dp = crate::model::dtau(ctx, &pp[k - 1], omega, &rate).mul_pwr2(sig);
         let dm = crate::model::dtau(ctx, &mm[k - 1], omega, &rate).mul_pwr2(sig);
-        let s1p = cs_w(&cc, &pp, k, 1, k - 1, |i| (k - i) as f64);
-        let s1m = cs_w(&cc, &mm, k, 1, k - 1, |i| (k - i) as f64);
-        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig) - s1p;
-        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig) + s1m;
-        let xcxp = cs_w(&cc, &pp, k, 1, k, |j| j as f64);
-        let xcxm = cs_w(&cc, &mm, k, 1, k, |j| j as f64);
-        let cp = cs(&cc, &pp, k);
-        let cm = cs(&cc, &mm, k);
+        // p_0 and p_k are zero, so the x p' and x c' p terms are k - 1 times these sums
+        let cp = cs_range(&cc, &pp, k, 1, k - 1);
+        let cm = cs_range(&cc, &mm, k, 1, k - 1);
+        let xpx = pp[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
+        let xmx = mm[k - 1].mulf(kf - 1.0).mul_pwr2(sig);
         let cpm = cp + cm;
-        let r3 = (((dp + xpx) - xcxp) + cp) - cpm.mulp(nh);
-        let r4 = (((dm + xmx) + xcxm) - cm) + cpm.mulp(nh);
+        let r3 = ((dp + xpx) - cp.mulf(kf - 1.0)) - cpm.mulp(nh);
+        let r4 = ((dm + xmx) + cm.mulf(kf - 1.0)) + cpm.mulp(nh);
         let mu11 = T::P::from_f64(1.0 - kf) - nh;
         let mu12 = -nh;
         let mu21 = nh;
@@ -439,9 +445,12 @@ pub fn centre_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, lu_c
             mm[k] = ((r3.mulp(mu21) - r4.mulp(mu11)) * invc).mulp(idel);
         }
         // q = p^2 + m^2 - c (p^2 - m^2) / x; (p^2 - m^2) / x's scaled coefficient k is that of p^2 - m^2 at k + 1 over sigma
-        dmx[k] = (cs(&pp, &pp, k + 1) - cs(&mm, &mm, k + 1)).mul_pwr2(isig);
+        // the squares' order k + 1 is final now: p_(k+1) and m_(k+1) enter it only times p_0 = m_0 = 0
+        p2[k + 1] = cs_sq(&pp, k + 1);
+        m2[k + 1] = cs_sq(&mm, k + 1);
+        dmx[k] = (p2[k + 1] - m2[k + 1]).mul_pwr2(isig);
         let cdx = cs(&cc, &dmx, k);
-        let q2k = cs(&pp, &pp, k) + cs(&mm, &mm, k);
+        let q2k = p2[k] + m2[k];
         q[k] = if ctx.mutate == FS_MUT_FLUX { q2k + cdx } else { q2k - cdx };
         bb[k] = ssolve(de, ctx.dec.as_ref(), lu_c, &kap, &cs_range(&q, &bb, k, 1, k), omega);
         ia[k] = inv_at(&bb, &ia, k);
@@ -535,12 +544,14 @@ pub fn horizon_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, pre
         pm[kk] = pp[kk] + mm[kk];
         let wpu = cs_w(&pp, &ww, kk + 1, 0, kk, |i| i as f64).mul_pwr2(isig);
         let tau = if kk >= 1 { -dp[kk - 1].mul_pwr2(sig) } else { z };
+        // r and rest by separate sums, and q by two: merged as in model::horizon_series, they lose about a digit
+        // at u / sigma = 1.2
         let r = (((tau - wpu) + cs(&vv, &pp, kk)) + cs(&cc, &pp, kk)) - cs(&cc, &pm, kk).mulp(nh);
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh);
         pp[kk] = psolve(ctx, &prep.h, kk, &kappa, &(-r), omega);
         dp[kk] = crate::model::dtau(ctx, &pp[kk], omega, &rate);
-        p2[kk] = cs(&pp, &pp, kk);
+        p2[kk] = cs_sq(&pp, kk);
         if kk == ks {
             last = kk;
             break;
@@ -551,7 +562,7 @@ pub fn horizon_series_s<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, pre
         let rest = (((tau - zmu) - cs(&vv, &mm, kk)) - cs(&cc, &mm, kk)) + cs(&cc, &pm, kk).mulp(nh);
         mm[kk + 1] = mul_recip(ctx, rest * izc0, kk + 1).mul_pwr2(sig);
         dm[kk + 1] = crate::model::dtau(ctx, &mm[kk + 1], omega, &rate);
-        m2[kk + 1] = cs(&mm, &mm, kk + 1);
+        m2[kk + 1] = cs_sq(&mm, kk + 1);
     }
     pp.truncate(last + 1);
     mm.truncate(last + 1);
@@ -698,25 +709,27 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
     let mut qn = Hist::<T, B>::new(len, full);
     let mut vvc = Hist::<T, B>::new(len, full);
     let mut uvc = vec![z; len];
-    let mut hcm = vec![z; len];
-    let mut hce = vec![z; len];
+    // h c's coefficients (hcm and hce add h's and e's constants to them at orders 0 to 2), U' + V', and
+    // w = (n - 1) c + G, the factor of X in G's recursion and of U in p's residual
+    let mut hc = vec![z; len];
+    let mut ds = vec![z; len];
+    let mut ww = vec![z; len];
     // z VV and z V, each order's final value (after P_k)
     let mut zvvc = Hist::<T, B>::new(len, full);
     let mut zv = Hist::<T, B>::new(len, full);
-    // the Cauchy products (`Prod`): V V, U V, U U, c (U V), q X, c X, G X, hcm U', hce V', G U, G V, c U, c V'
+    // the Cauchy products (`Prod`): V V, U V, U U, c (U V), q X, w X, hc (U' + V'), w U, G V, c V'
     let mut pvv = Prod::<T, B>::new(ctx, len, false);
     let mut puv = Prod::<T, B>::new(ctx, len, false);
     let mut puu = Prod::<T, B>::new(ctx, len, false);
     let mut pcuv = Prod::<T, B>::new(ctx, len, false);
     let mut pqx = Prod::<T, B>::new(ctx, len, false);
-    let mut pcx = Prod::<T, B>::new(ctx, len, false);
-    let mut pgx = Prod::<T, B>::new(ctx, len, false);
-    let mut phu = Prod::<T, B>::new(ctx, len, false);
-    let mut phv = Prod::<T, B>::new(ctx, len, false);
-    let mut pgu = Prod::<T, B>::new(ctx, len, false);
+    let mut pwx = Prod::<T, B>::new(ctx, len, false);
+    let mut phs = Prod::<T, B>::new(ctx, len, false);
+    let mut pwu = Prod::<T, B>::new(ctx, len, true);
     let mut pgv = Prod::<T, B>::new(ctx, len, false);
-    let mut pcu = Prod::<T, B>::new(ctx, len, true);
     let mut pcv = Prod::<T, B>::new(ctx, len, false);
+    // c V' at orders k - 1 and k - 2, from order k - 1's step
+    let mut cv_prev = [z; 2];
     cc[0] = one;
     qn[0] = m0.mulf(2.0);
     let mut kap = z;
@@ -784,79 +797,65 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
             xx[k] = ssolve_t(de, ctx.dec.as_ref(), lu_h, &kap, &rhs, omega, team);
             crate::trace::acc(crate::trace::HZ_SSOLVE, t);
         }
-        let (mut s_cx, mut s_gx) = (z, z);
+        // (n - 1) c X + G X as one sum w X, w_k without G_k, which the sum gives
+        ww[k] = cc[k].mulp(n1);
         let tp = crate::trace::tick();
-        if let Some(tm) = team {
-            let mut jobs = vec![SumJob { p: &pcx, x: &cc, y: &xx, k, lo: 0, hi: k }];
-            if k >= 1 {
-                jobs.push(SumJob { p: &pgx, x: &gg, y: &xx, k, lo: 0, hi: k - 1 });
-            }
-            let r = team_sums(tm, &jobs);
-            s_cx = r[0];
-            if k >= 1 {
-                s_gx = r[1];
-            }
-        } else {
-            rayon::scope(|sc| {
-                sc.spawn(|_| s_cx = pcx.sum(&cc, &xx, k, 0, k));
-                if k >= 1 {
-                    sc.spawn(|_| s_gx = pgx.sum(&gg, &xx, k, 0, k - 1));
-                }
-            });
-        }
+        let s_wx = match team {
+            Some(tm) => team_sums(tm, &[SumJob { p: &pwx, x: &ww, y: &xx, k, lo: 0, hi: k }])[0],
+            None => pwx.sum(&ww, &xx, k, 0, k),
+        };
         crate::trace::acc(crate::trace::HZ_PHASE, tp);
-        let gs = if k >= 1 { s_cx.mulp(-n1) - s_gx } else { s_cx.mulp(-n1) };
-        gg[k] = gs * ib0;
+        gg[k] = -s_wx * ib0;
+        ww[k] = ww[k] + gg[k];
         let mut s = mts2.mul(gg[k]);
         for i in 1..=k.min(2) {
             s = s - hh[i].mul(cc[k - i + 1]).mulf((k - i + 1) as f64);
         }
         cc[k + 1] = mul_recip(ctx, s.mulp(one_p + ap), k + 1);
-        let mut hc = hh[0].mul(cc[k]);
+        let mut h = hh[0].mul(cc[k]);
         if k >= 1 {
-            hc = hc + hh[1].mul(cc[k - 1]);
+            h = h + hh[1].mul(cc[k - 1]);
         }
         if k >= 2 {
-            hc = hc + hh[2].mul(cc[k - 2]);
+            h = h + hh[2].mul(cc[k - 2]);
         }
-        hcm[k] = if k <= 2 { hneg[k].add(hc) } else { hc };
-        hce[k] = if k <= 2 { eneg[k].add(hc) } else { hc };
+        hc[k] = h;
         if k >= 1 {
             du[k - 1] = uu[k].mulf(kf);
             dv[k - 1] = vv[k].mulf(kf);
+            ds[k - 1] = du[k - 1] + dv[k - 1];
         }
-        let (mut s_hu, mut s_hv, mut s_gu, mut s_gv, mut s_cu) = (z, z, z, z, z);
+        // hcm U' + hce V' as hc (U' + V') and the constants' terms; G U + G V + (n - 1) c U as w U + G V
+        let (mut s_hs, mut s_wu, mut s_gv) = (z, z, z);
         let tp = crate::trace::tick();
         if let Some(tm) = team {
-            let mut jobs = Vec::with_capacity(5);
+            let mut jobs = Vec::with_capacity(3);
             if k >= 1 {
-                jobs.push(SumJob { p: &phu, x: &hcm, y: &du, k, lo: 1, hi: k });
-                jobs.push(SumJob { p: &phv, x: &hce, y: &dv, k, lo: 1, hi: k });
+                jobs.push(SumJob { p: &phs, x: &hc, y: &ds, k, lo: 1, hi: k });
             }
-            jobs.push(SumJob { p: &pgu, x: &gg, y: &uu, k, lo: 0, hi: k });
+            jobs.push(SumJob { p: &pwu, x: &ww, y: &uu, k, lo: 0, hi: k });
             jobs.push(SumJob { p: &pgv, x: &gg, y: &vv, k, lo: 0, hi: k });
-            jobs.push(SumJob { p: &pcu, x: &cc, y: &uu, k, lo: 0, hi: k });
             let mut r = team_sums(tm, &jobs).into_iter();
             if k >= 1 {
-                (s_hu, s_hv) = (r.next().expect("hu"), r.next().expect("hv"));
+                s_hs = r.next().expect("hs");
             }
-            (s_gu, s_gv, s_cu) = (r.next().expect("gu"), r.next().expect("gv"), r.next().expect("cu"));
+            (s_wu, s_gv) = (r.next().expect("wu"), r.next().expect("gv"));
         } else {
             rayon::scope(|sc| {
                 if k >= 1 {
-                    sc.spawn(|_| s_hu = phu.sum(&hcm, &du, k, 1, k));
-                    sc.spawn(|_| s_hv = phv.sum(&hce, &dv, k, 1, k));
+                    sc.spawn(|_| s_hs = phs.sum(&hc, &ds, k, 1, k));
                 }
-                sc.spawn(|_| s_gu = pgu.sum(&gg, &uu, k, 0, k));
+                sc.spawn(|_| s_wu = pwu.sum(&ww, &uu, k, 0, k));
                 sc.spawn(|_| s_gv = pgv.sum(&gg, &vv, k, 0, k));
-                sc.spawn(|_| s_cu = pcu.sum(&cc, &uu, k, 0, k));
             });
         }
         crate::trace::acc(crate::trace::HZ_PHASE, tp);
-        let deriv = if k >= 1 { two_io.mul(s_hu + s_hv) } else { z };
+        for i in 1..=k.min(2) {
+            s_hs = (s_hs + hneg[i].mul(du[k - i])) + eneg[i].mul(dv[k - i]);
+        }
+        let deriv = if k >= 1 { two_io.mul(s_hs) } else { z };
         let zvk = if zcauchy { cvs(&zs, &vv, k) } else { zrec(&vv, &zv, k) };
-        let r = ((((deriv + dtau_t(ctx, &(uu[k] + zvk), omega, &rate, team)) - s_gu) - s_gv) + zvk)
-            - s_cu.mulp(n1);
+        let r = (((deriv + dtau_t(ctx, &(uu[k] + zvk), omega, &rate, team)) - s_wu) - s_gv) + zvk;
         // (k + 1)(1 - G_0) - n/2 as io k (2 h_0 c_1 + h_1 - e_1) - G_0 - (n/2 - 1), h_1 - e_1 = t_l
         let kappa = (io.mul(ts.add(two_h0.mul(cc[1]))).mulf(kf) - gg[0]).addp(-nh1);
         let t = crate::trace::tick();
@@ -867,37 +866,29 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         if k >= 1 {
             du[k - 1] = uu[k].mulf(kf);
             dv[k - 1] = vv[k].mulf(kf);
+            ds[k - 1] = du[k - 1] + dv[k - 1];
         }
         du[k] = z;
         dv[k] = z;
-        let (mut s_vv, mut s_uv, mut s_gv, mut s_cv) = (z, z, z, [z; 3]);
-        let tp = crate::trace::tick();
-        if let Some(tm) = team {
-            let mut jobs = vec![
-                SumJob { p: &pvv, x: &vv, y: &vv, k, lo: 0, hi: k },
-                SumJob { p: &puv, x: &uu, y: &vv, k, lo: 0, hi: k },
-                SumJob { p: &pgv, x: &gg, y: &vv, k, lo: 0, hi: k },
-            ];
-            for i in 0..=k.min(2) {
-                jobs.push(SumJob { p: &pcv, x: &cc, y: &dv, k: k - i, lo: 0, hi: k - i });
-            }
-            let r = team_sums(tm, &jobs);
-            (s_vv, s_uv, s_gv) = (r[0], r[1], r[2]);
-            s_cv[..=k.min(2)].copy_from_slice(&r[3..]);
+        ds[k] = z;
+        // V V, U V and G V of order k change by p_k only in their terms with u_k or v_k
+        if k == 0 {
+            vvc[0] = vv[0] * vv[0];
+            uvc[0] = uu[0] * vv[0];
         } else {
-            rayon::scope(|sc| {
-                sc.spawn(|_| s_vv = pvv.sum(&vv, &vv, k, 0, k));
-                sc.spawn(|_| s_uv = puv.sum(&uu, &vv, k, 0, k));
-                sc.spawn(|_| s_gv = pgv.sum(&gg, &vv, k, 0, k));
-                for (i, s) in s_cv.iter_mut().enumerate().take(k.min(2) + 1) {
-                    let (pcv, cc, dv) = (&pcv, &cc, &dv);
-                    sc.spawn(move |_| *s = pcv.sum(cc, dv, k - i, 0, k - i));
-                }
-            });
+            vvc[k] = vvc[k] + (vv[0] * pk).mul_pwr2(2.0);
+            uvc[k] = uvc[k] + (uu[0] + vv[0]) * pk;
         }
+        let s_gv = s_gv + gg[0] * pk;
+        let tp = crate::trace::tick();
+        let s_cvk = match team {
+            Some(tm) => team_sums(tm, &[SumJob { p: &pcv, x: &cc, y: &dv, k, lo: 0, hi: k }])[0],
+            None => pcv.sum(&cc, &dv, k, 0, k),
+        };
         crate::trace::acc(crate::trace::HZ_PHASE, tp);
-        vvc[k] = s_vv;
-        uvc[k] = s_uv;
+        // c V' at order k - 1 gains its term c_0 v'_(k-1), final now (c_0 = 1); at order k - 2 it is order k - 1's
+        let s_cv = [s_cvk, if k >= 1 { cv_prev[0] + dv[k - 1] } else { z }, cv_prev[1]];
+        cv_prev = [s_cv[0], s_cv[1]];
         if !zcauchy {
             zvvc[k] = zrec(&vvc, &zvvc, k);
             zv[k] = zrec(&vv, &zv, k);
@@ -917,13 +908,10 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
                 sc.spawn(|_| puu.step(&uu, &uu, k));
                 sc.spawn(|_| pcuv.step(&cc, &uvc, k));
                 sc.spawn(|_| pqx.step(&q, &xx, k));
-                sc.spawn(|_| pcx.step(&cc, &xx, k));
-                sc.spawn(|_| pgx.step(&gg, &xx, k));
-                sc.spawn(|_| phu.step(&hcm, &du, k));
-                sc.spawn(|_| phv.step(&hce, &dv, k));
-                sc.spawn(|_| pgu.step(&gg, &uu, k));
+                sc.spawn(|_| pwx.step(&ww, &xx, k));
+                sc.spawn(|_| phs.step(&hc, &ds, k));
+                sc.spawn(|_| pwu.step(&ww, &uu, k));
                 sc.spawn(|_| pgv.step(&gg, &vv, k));
-                sc.spawn(|_| pcu.step(&cc, &uu, k));
                 sc.spawn(|_| pcv.step(&cc, &dv, k));
             });
             crate::trace::acc(crate::trace::HZ_STEP_SCOPE, t);
@@ -935,31 +923,26 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
                 (&mut puu, &uu, &uu),
                 (&mut pcuv, &cc, &uvc),
                 (&mut pqx, &q, &xx),
-                (&mut pcx, &cc, &xx),
-                (&mut pgx, &gg, &xx),
-                (&mut phu, &hcm, &du),
-                (&mut phv, &hce, &dv),
-                (&mut pgu, &gg, &uu),
+                (&mut pwx, &ww, &xx),
+                (&mut phs, &hc, &ds),
+                (&mut pwu, &ww, &uu),
                 (&mut pgv, &gg, &vv),
-                (&mut pcu, &cc, &uu),
                 (&mut pcv, &cc, &dv),
             ] {
                 p.step(x, y, k);
             }
             crate::trace::acc(crate::trace::HZ_STEP_SERIAL, t);
         }
-        // order k is read for the last time, but by pcv, which reads orders k - 2 to k of the next iteration's
-        for p in [&mut pvv, &mut puv, &mut puu, &mut pcuv, &mut pqx, &mut pcx, &mut pgx, &mut phu, &mut phv, &mut pgu,
-                  &mut pgv, &mut pcu] {
+        // order k is read for the last time
+        for p in [&mut pvv, &mut puv, &mut puu, &mut pcuv, &mut pqx, &mut pwx, &mut phs, &mut pwu, &mut pgv, &mut pcv] {
             p.release_below(k + 1);
         }
-        pcv.release_below(k.saturating_sub(1));
     }
     crate::trace::acc(crate::trace::HZ_LOOP, t_loop);
     crate::trace::acc(crate::trace::HZ_TOTAL, t_total);
     if ctx.mutate == FS_MAGSTATS {
         for (name, v) in [("u", &uu), ("v", &vv), ("c", &cc), ("G", &gg), ("x", &xx), ("q", &q), ("qn", &qn.v),
-                          ("du", &du), ("dv", &dv), ("vv", &vvc.v), ("uv", &uvc), ("hcm", &hcm), ("hce", &hce),
+                          ("du", &du), ("dv", &dv), ("vv", &vvc.v), ("uv", &uvc), ("hc", &hc), ("ds", &ds), ("w", &ww),
                           ("zvv", &zvvc.v), ("zv", &zv.v)] {
             let (lo, hi, zeros, bad) = mag_stats(&v[..=ks]);
             eprintln!("magstats ks {ks} {name}: min |x| {lo:.3e} max |x| {hi:.3e} zeros {zeros} not finite {bad}");

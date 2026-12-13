@@ -1,10 +1,11 @@
 """Tables: the kappa = 0 CSS oscillatory mode in D, and the Hopf points kappa_c(D), against Choptuik's Delta(D)
 (hp/data/delta_all.csv). T_H = 2 pi / Im lambda and phase = omega / Im lambda define the cycle born at a Hopf point,
 F(tau + T_H) = e^{2 pi i phase} F(tau); Choptuik's real DSS has T = Delta/2, phase = 1/2."""
-import json, csv, glob, sys
+import json, csv, glob, os, sys
 import numpy as np
 O = sys.argv[1]
-rows = list(csv.DictReader(open('/Users/nathan/Source/choptuik-large-d/hp/data/delta_all.csv')))
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..')
+rows = list(csv.DictReader(open(os.path.join(ROOT, 'hp', 'data', 'delta_all.csv'))))
 pts = sorted((float(r['D']), float(r['Delta_q0'])) for r in rows)
 Dd = np.array([p[0] for p in pts]); Dl = np.array([p[1] for p in pts])
 def chop(D):

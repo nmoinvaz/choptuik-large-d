@@ -17,7 +17,7 @@ from flint import arb, arb_mat, ctx
 
 PREC = 384
 ctx.prec = PREC
-mp.mp.dps = 80
+DPS = 80   # set by the scripts' main(), so that an import leaves the caller's precision alone
 
 
 def a(v):
@@ -100,7 +100,8 @@ def load(path, kinds=("ladder", "qd", "dd", "chain_fit"), Dmin=0.0, Dmax=1e9, th
 RA = ["1.6438975180", "4.0378045077e1", "2.5233285989e2", "2.0673502321e2", "-3.5709850575e2", "3.1347320996e2",
       "-4.1891374574e2", "3.2695252782e2", "-1.6050467699e2"]           # track_c.RA, the README's rational formula
 RB = ["1.8251453626e1", "6.8182050167e1"]
-E0 = mp.mpf("-0.061")                                                     # the planted singularity, n = -16.39
+with mp.workdps(DPS):
+    E0 = mp.mpf("-0.061")                                                 # the planted singularity, n = -16.39
 
 
 def t1(e):

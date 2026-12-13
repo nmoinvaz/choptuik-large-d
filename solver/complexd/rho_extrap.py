@@ -24,9 +24,8 @@ import mpmath as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from cut_jump import load_inputs, closed, XS   # noqa: E402
+from cut_jump import DPS, load_inputs, closed, XS   # noqa: E402
 
-mp.mp.dps = 60
 EPS = ["1", "0.5", "0.25", "0.125", "0.0625"]
 
 
@@ -199,6 +198,7 @@ def selftest():
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("inputs", nargs="?")
     ap.add_argument("march", nargs="?")

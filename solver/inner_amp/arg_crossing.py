@@ -17,7 +17,7 @@ import sys
 
 import mpmath as mp
 
-mp.mp.dps = 40
+DPS = 40   # set in main(), so that an import leaves the caller's precision alone
 
 
 def taus(sig):
@@ -30,6 +30,7 @@ def taus(sig):
 
 
 def main():
+    mp.mp.dps = DPS
     d = sys.argv[1]
     kmax = int(sys.argv[2]) if len(sys.argv) > 2 else None
     rows = []

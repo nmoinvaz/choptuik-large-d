@@ -53,7 +53,8 @@ QUOTED_FITS = ["../../hp/gamma_compare.py", "../../hp/values_table.py", "../../h
                "../inner_amp/planted_plants.py", "../inner_amp/planted_post.py", "../inner_amp/planted_k14.py", "../inner_amp/planted_k15.py",
                "../inner_amp/planted_k16.py", "../inner_amp/planted_k17.py", "../inner_amp/planted_k18.py", "../inner_amp/planted_k19.py",
                "../inner_amp/planted_k20.py", "../inner_amp/planted_k21.py", "../inner_amp/planted_k22.py", "../inner_amp/planted_estimators.py",
-               "../plot_selection.py", "entire_cert.py"]
+               "../plot_selection.py", "entire_cert.py", "../harmony/dss_explosions/shape_limit.py",
+               "../eeg_profile/finiteD_ratios_full.py"]
 FIT_CALLS = {"lstsq", "inv", "solve", "svd", "eig", "eigh", "eigvals", "eigvalsh", "pinv", "qr", "cholesky", "polyfit", "least_squares", "curve_fit",
              "fit"}         # fit: numpy.polynomial's Polynomial.fit, Chebyshev.fit and the other classes
 FIT_MODULES = {"linalg", "optimize", "polynomial"}
@@ -171,6 +172,8 @@ AUDIT = ("the float64 audit (#1175): it calls and wraps raw float64 routines to 
          "so that every quoted number's float64 error is measured; it certifies nothing and its output is a table of errors")
 EXEMPT.update({(f, None): AUDIT for f in ("float64_audit.py", "float64_audit_table.py", "float64_audit_stages.py")})
 EXEMPT.update({
+    ("../eeg_profile/finiteD_ratios_full.py", "<module>", "import scipy.optimize"): "the import of the crosscheck's least_squares, in paper_fit_scipy (below)",
+    ("../eeg_profile/finiteD_ratios_full.py", "paper_fit_scipy", "scipy.optimize.least_squares"): "the crosscheck (--crosscheck only): each D's paper fit again by scipy, compared with the Gauss-Newton fit on la.lstsq that gives every quoted number; no quoted number comes from it",
     ("../../hp/near_amp.py", "<module>", "from scipy.optimize import minimize_scalar"): "the one-dimensional search over the fold's D* of the "
         "residual of fits that go through la.lstsq (cmd_posthoc): it chooses D* and is not a fit",
     ("../../hp/lam_fold_fit.py", "<module>", "from scipy.optimize import minimize"): "the Nelder-Mead over the nonlinear parameters of each form "
@@ -352,6 +355,15 @@ def _pow(reason, files):
     for f, fns in files.items():
         _funcs(f, reason, {fn: [POWK] for fn in fns})
 
+
+# implosion_r_enclose.py, the enclosure of r(3)(7/5): not independently reviewed, outside the closure of ENTRIES
+_pow("a ball to an int power: NT is the series order (an int option) and a, b are the int exponents of a monomial of the "
+     "field (keys of the series data), so FLINT multiplies (arb_pow_ui); 10 ** d is an int to an int digit count, for "
+     "printing the interval outward", {"implosion_r_enclose.py": ["compute_bounds", "chk_tail_honesty", "outward"]})
+_funcs("implosion_r_enclose.py", "a selftest cross-check, not part of the proof: loads shoot_mp.py by path and steps its "
+       "orbit in mpmath", {"<module>": ["import importlib.util"],
+                           "load_shoot": ["importlib.util.spec_from_file_location", "importlib.util.module_from_spec"],
+                           "chk_orbit": [POWK]})
 
 _pow("a ball to an int power: the exponent is a series degree, an order or a count (a loop index, a key of the series data, an "
      "int option), so FLINT multiplies (arb_pow_ui) and calls no transcendental. pow_audit.py (choptuik-large-d-raw: I1164-dh170/fixes/f1/pow_audit.py), a hook on every ** run over "

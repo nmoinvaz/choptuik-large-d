@@ -6,7 +6,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import mpmath as mp
 from flint import acb
 from pert import series_pert
-from inner_stokes import W0, to_mp
+from inner_stokes import DPS, W0, to_mp
+mp.mp.dps = DPS
 A = mp.mpf("2.542148"); w = mp.mpf("0.776994") * W0
 J, M = 20, 2
 F = {1: -0.5j * float(A), -1: 0.5j * float(A)}

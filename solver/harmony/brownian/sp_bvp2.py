@@ -81,6 +81,7 @@ class Prob:
     def __init__(self, D, X, xm, N, x1='0.5'):
         self.D, self.X, self.xm, self.N = arb(D), arb(X), arb(xm), N
         self.x1 = arb(x1)
+        self.nl = 1   # 0 drops the quadratic term of the inward start data (see inn)
         self.tol = arb(2)**(-flint.ctx.prec + 8)
     def out(self, z, alpha):
         S0 = 2*z/self.D
@@ -96,8 +97,10 @@ class Prob:
         X = self.X
         # S ~ A x^-a [1 + a(D-a)/(2x^2) + A (a-D)/a x^-a]  (linear and first nonlinear correction)
         D = self.D
+        # With nl = 0 the quadratic term is dropped: it folds A -> S(xm) once D A X^-alpha / alpha is O(1)
+        # (D >~ 150), and only the neutral direction of the start data survives the inward integration.
         c1 = alpha*(D - alpha)/2
-        d1 = A*(alpha - D)/alpha
+        d1 = A*(alpha - D)/alpha if self.nl else arb(0)
         xa = X**(-alpha)
         S = A*xa*(1 + c1/X**2 + d1*xa)
         dS = A*xa*(-alpha/X + c1*(-alpha - 2)/X**3 + d1*(-2*alpha)*xa/X)
@@ -111,7 +114,7 @@ class Prob:
         xa = X**(-alpha)
         A = SX/xa
         for _ in range(3):
-            A = SX/(xa*(1 + alpha*(D - alpha)/2/X**2 + A*(alpha - D)/alpha*xa))
+            A = SX/(xa*(1 + alpha*(D - alpha)/2/X**2 + (A*(alpha - D)/alpha*xa if self.nl else 0)))
         return mid(A)
     def F(self, z, A, alpha):
         So, dSo = self.out(z, alpha)

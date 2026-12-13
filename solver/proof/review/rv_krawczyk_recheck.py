@@ -113,9 +113,12 @@ def main():
     try:
         sys.path.insert(0, os.path.join(HERE, "..", "..", "inner_stokes"))
         import numpy as np
-        from lateral_np import fast_lin, Kp
+        import mpmath as mp
+        from lateral_np import DPS, fast_lin, Kp
         W0f = 2 * np.pi / 1.64389375
-        Nf = 2 * np.pi * 1j * Kp(1j * W0f * 0.7769940136) * fast_lin(1j * W0f * 0.7769940136, 0.3) * 2 * (-1j * 2.5421480475 / 2)
+        with mp.workdps(DPS):
+            Kp1 = Kp(1j * W0f * 0.7769940136)
+        Nf = 2 * np.pi * 1j * Kp1 * fast_lin(1j * W0f * 0.7769940136, 0.3) * 2 * (-1j * 2.5421480475 / 2)
         print(f"   double-precision lateral_np normalization (Borel-summed f, integrated numerically): {Nf:.12g}; "
               f"relative difference {abs(Nf - complex(N.mid())) / abs(Nf):.1e}")
     except Exception as e:                         # noqa: BLE001

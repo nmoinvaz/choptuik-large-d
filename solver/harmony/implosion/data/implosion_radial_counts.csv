@@ -1,0 +1,11 @@
+file,n,box (Re lam) x (Im lam),h,resolution,count,winding at h,winding at 0.7h,max phase step (rad),evaluations,status
+radial_count_big_r1.json,3,"[0.02,14]x[-14,14]",0.2,K=60 xi_m=0.5 xi_c=0.2 delta=0.04 frac=0.2 prec=240,2,2.0,2.0,0.5995358688015034,1140,ok
+radial_count_c1_r1.json,3,"[0.02,6]x[-6,6]",0.2,K=60 xi_m=0.5 xi_c=0.2 delta=0.04 frac=0.2 prec=240,2,2.0,2.0,0.598159223342076,391,ok
+radial_count_c1_r2.json,3,"[0.02,6]x[-6,6]",0.2,K=80 xi_m=0.6 xi_c=0.25 delta=0.03 frac=0.15 prec=300,2,2.0,2.0,0.5997418852343923,375,ok
+radial_count_c2_r1.json,3,"[0.1,10]x[-10,10]",0.2,K=60 xi_m=0.5 xi_c=0.2 delta=0.04 frac=0.2 prec=240,2,2.0,2.0,0.5979326152529215,751,ok
+radial_count_c2_r2.json,3,"[0.1,10]x[-10,10]",0.2,K=80 xi_m=0.6 xi_c=0.25 delta=0.03 frac=0.15 prec=300,2,2.0,2.0,0.5977354675520952,741,ok
+radial_count_n5_c1_r1.json,5,"[0.02,6]x[-6,6]",0.2,K=60 xi_m=0.5 xi_c=0.2 delta=0.04 frac=0.2 prec=240,4,4.0,4.0,0.5996755029489496,779,ok
+radial_count_n5_c1_r2.json,5,"[0.02,6]x[-6,6]",0.2,K=80 xi_m=0.6 xi_c=0.25 delta=0.03 frac=0.15 prec=300,4,4.0,4.0,0.5994023203486386,744,ok
+radial_count_n5_c2_r1.json,5,"[0.1,10]x[-10,10]",0.2,K=60 xi_m=0.5 xi_c=0.2 delta=0.04 frac=0.2 prec=240,4,4.0,4.0,0.5997025737440742,1469,ok
+radial_count_n5_c2_r2.json,5,"[0.1,10]x[-10,10]",0.2,K=80 xi_m=0.6 xi_c=0.25 delta=0.03 frac=0.15 prec=300,4,4.0,4.0,0.5999183779790532,1450,ok
+radial_count_neg_r1.json,3,"[-0.5,6]x[-6,6]",0.2,K=60 xi_m=0.5 xi_c=0.2 delta=0.04 frac=0.2 prec=240,4,4.0,4.0,0.5997487414853135,400,ok

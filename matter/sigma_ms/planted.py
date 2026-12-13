@@ -46,7 +46,7 @@ import smdriver as sd  # noqa: E402
 from multidouble import dd_from_mp  # noqa: E402
 
 MUT = dict(gamma=1, sigma_h=2, qd_state=9)
-mp.mp.dps = 50
+DPS = 50   # set in main(), so that an import leaves the caller's precision alone
 
 
 # ------------------------------------------------------------------ polynomials (lists of mpf, lowest order first)
@@ -162,6 +162,7 @@ def planted_z(pp, nodes):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("--M", type=int, default=8)
     ap.add_argument("--mutate", default="")

@@ -22,7 +22,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import mpmath as mp
 from flint import acb, acb_poly, ctx
 from pert import series_pert
-from inner_stokes import W0, to_mp
+from inner_stokes import DPS, W0, to_mp
+mp.mp.dps = DPS
 
 M = int(sys.argv[1]) if len(sys.argv) > 1 else 25
 J = int(sys.argv[2]) if len(sys.argv) > 2 else 10

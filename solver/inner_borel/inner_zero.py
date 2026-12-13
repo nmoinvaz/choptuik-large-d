@@ -4,7 +4,8 @@ import sys
 import numpy as np
 import mpmath as mp
 from inner_scan import stokes
-from inner_stokes import W0
+from inner_stokes import W0, DPS
+mp.mp.dps = DPS
 A, wf = float(sys.argv[1]), float(sys.argv[2]); J = int(sys.argv[3]) if len(sys.argv) > 3 else 150
 def X(A, wf, J=J):
     gam, S = stokes(mp.mpf(A), mp.mpf(wf) * W0, 1, J, mus=(1,))

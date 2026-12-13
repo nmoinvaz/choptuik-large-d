@@ -8,8 +8,9 @@ Sources:
 - hp/data/delta_all.csv: Delta of the l = 0 scalar field, one best row per D (value = the sum of its parts);
 - hp/data/delta_dd_lowD.csv: gamma at low D, per M (rows with a gamma);
 - hp/data/gamma_tau_lowD.csv: gamma on the tau-mapped grid, per M';
+- hp/data/gamma_tilted_lowD.csv: gamma on the tilted states below D 3.044, per M;
 - hp/data/gamma_dd.jsonl, hp/data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D;
-  the err and err_kind of these three are hp/data/gamma_all.csv's (hp/export_gamma.py, #1178 section 6b), empty where no term of the error is
+  the err and err_kind of these four are hp/data/gamma_all.csv's (hp/export_gamma.py, #1178 section 6b), empty where no term of the error is
   formed;
 - hp/data/gamma_published_compare.csv: our gamma (and other quantities) beside published ones (the 'ours' column);
 - matter/published_compare.csv: other matter models beside published values (the 'ours' column);
@@ -80,6 +81,16 @@ def gamma_tau():
                    source=f"hp/data/gamma_tau_lowD.csv ({r['source']})")
 
 
+def gamma_tilted():
+    errs = gamma_errs()
+    for r in rd("hp/data/gamma_tilted_lowD.csv"):
+        err, err_kind = errs[("tilted", r["D"], r["M"], r["source"])]
+        yield dict(quantity="gamma", model="l0 scalar field", D=r["D"], params=f"M={r['M']}, tilted chart", value=r["gamma"],
+                   err=err, err_kind=err_kind, status="numerical evidence",
+                   method="tilted states, residual inverse iteration on the mode matrix",
+                   source=f"hp/data/gamma_tilted_lowD.csv ({r['source']})")
+
+
 def gamma_dd():
     for r in rd("hp/data/gamma_all.csv"):
         if r["kind"] == "dd":
@@ -133,7 +144,7 @@ def main():
     rows = []
     n = {}
     for name, gen in (("Delta l0", delta_l0), ("gamma lowD", gamma_lowd), ("gamma tau", gamma_tau),
-                      ("gamma dd", gamma_dd), ("gamma published", gamma_published),
+                      ("gamma tilted", gamma_tilted), ("gamma dd", gamma_dd), ("gamma published", gamma_published),
                       ("matter", matter_published), ("l = 1", ell1), ("zeros", named)):
         k = 0
         for r in gen():

@@ -680,6 +680,7 @@ def mpf_to_frac_up(x):
 
 
 def main():
+    mp.prec = Al.PREC
     t0 = time.time()
     mode = OPTS.get("mode", "cells")
     ln_n0 = OPTS.get("ln_n0", "73.89")

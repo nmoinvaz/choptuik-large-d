@@ -292,9 +292,11 @@ their own gauge. Whether those are converged solutions below 3.043 is not record
   power law. A nearest singularity at 3.043 would mean the family does end at D*.
 - (b) The repository's RT code (`solver/rt/`) at D = 3.04, seeded from hp's state at 3.045. **Pass:** it converges below
   3.0431 and matches hp at 3.045 to 10⁻⁸.
-- (c) Longer: the D → 3 limit as a singular perturbation, as the inner problem is for D → ∞. |F₁| grows like
-  (D − 3)^{−1.09} and gravity couples only through n − 1 ([LOW_D.md](LOW_D.md) §6), so a rescaled limit problem
-  should exist. Its selection condition would give Δ(3), or the law by which Δ → 0.
+- (c) Longer: the D → 3 limit as a singular perturbation, as the inner problem is for D → ∞. Gravity couples only
+  through n − 1 ([LOW_D.md](LOW_D.md) §6). Toward D = 3, |F₁| grows more slowly than any power (not like
+  (D − 3)^{−1.09}), while the nearest singularity in τ approaches the real axis like 0.168 √(D − 3)
+  ([LOW_D.md](LOW_D.md) §21). So a limit problem would rescale τ near that singularity rather than the amplitude. Its
+  selection condition would give Δ(3), or the law by which Δ → 0.
 
 **Cost.** (a) 1–3 days on one runner. (b) 1 agent-day. (c) open-ended, days to start.
 

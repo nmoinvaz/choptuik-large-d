@@ -604,6 +604,7 @@ def stage_table():
 
 
 def main():
+    mp.mp.dps = R.DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("stage")
     ap.add_argument("--scratch", default=os.path.join(os.environ.get("TMPDIR", "/tmp"), "planted_scratch15"))

@@ -36,7 +36,7 @@ sys.path.insert(0, os.path.join(HERE, ".."))
 from dss_c import DSSMultiC, Shifted, newton_floor     # noqa: E402
 from real_baseline import NODES, KW, resample          # noqa: E402
 from refine_N import parities, odd_even                # noqa: E402
-from formula_cont import Formula                       # noqa: E402
+from formula_cont import DPS, Formula                  # noqa: E402
 
 
 def resample_c(full, N):
@@ -158,6 +158,7 @@ class Marcher:
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("outdir")

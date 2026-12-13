@@ -8,7 +8,7 @@ represented by a few terms even where (nu w)^2 > j.
 import sys
 import mpmath as mp
 from inner_series import series
-from inner_stokes import transport_modes, to_mp, W0
+from inner_stokes import transport_modes, to_mp, W0, DPS
 
 
 def lsq(dm, gam, delta, j0, j1, nc, dps=160):
@@ -36,6 +36,7 @@ def lsq(dm, gam, delta, j0, j1, nc, dps=160):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     Fh = {int(k): complex(v) for k, v in eval(sys.argv[1]).items()}
     wf = mp.mpf(sys.argv[2]); Ms = [int(v) for v in sys.argv[3].split()]
     J = int(sys.argv[4]) if len(sys.argv) > 4 else 300

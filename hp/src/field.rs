@@ -3,11 +3,11 @@
 //! keep the right parity. d/dtheta of an odd field is the folded spectral matrix (`DMat`).
 //!
 //! The field type and its arithmetic are multidouble's `field` module (this module's code, moved there): `Fl` and its
-//! operations, the Cauchy product coefficients (`cs`, `cs_range`, `cs_w`, here by `cs_par` and its kin, with the B
-//! lane vectors of long jet sums on separate threads, but not on the f64 lanes), `horner`, the constant matrix `DMat`
-//! (on the compile-time backend, multidouble's `native::DMat`), `FieldSolve`, and the order-k sums of a series formed
-//! one jet order at a time, several independent sums at once with every lane vector on its own task (`sums_at`, by
-//! `sums_at_par` and `SumAt`). This crate adds the four-field state.
+//! operations, the Cauchy product coefficients (`cs`, `cs_sq`, `cs_range`, `cs_w`, here by `cs_par` and its kin, with
+//! the B lane vectors of long jet sums on separate threads, but not on the f64 lanes), `horner`, the constant matrix
+//! `DMat` (on the compile-time backend, multidouble's `native::DMat`), `FieldSolve`, and the order-k sums of a series
+//! formed one jet order at a time, several independent sums at once with every lane vector on its own task (`sums_at`,
+//! by `sums_at_par` and `SumAt`). This crate adds the four-field state.
 use multidouble::dual::Lane;
 pub use multidouble::field::{horner, FieldSolve, Fl, SumAt, TangentTail};
 pub use multidouble::native::DMat;
@@ -32,6 +32,18 @@ pub fn cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize) -> 
         out
     } else {
         multidouble::field::cs_par(x, y, k)
+    }
+}
+
+/// coefficient k of x squared from half its terms (multidouble's `cs_sq`), threaded as `cs` is
+#[inline(always)]
+pub fn cs_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize) -> Fl<T, B> {
+    if f64_lane::<T>() {
+        let mut out = Fl::<T, B>::zero();
+        multidouble::field::cs_sq_into(&mut out, x, k);
+        out
+    } else {
+        multidouble::field::cs_sq_par(x, k)
     }
 }
 

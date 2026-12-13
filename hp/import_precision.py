@@ -26,20 +26,12 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIRS = ("hp", "solver", "matter", ".")
-# the library modules that set the precision at import when this check was written (2026-11-15, main 75f94140), reseed
-# excepted; fixing them is outside #831
+# the hp/ library modules that set the precision at import when this check was written (2026-11-15, main 75f94140),
+# reseed excepted; fixing them is outside #831. The solver/ ones now set it in main() (#1266).
 KNOWN = {
     "hp/anm_run.py", "hp/dd_fits_mp.py", "hp/dinf_budget.py", "hp/dz0_weak.py", "hp/export_delta_all.py",
     "hp/frontier_audit.py", "hp/full_release.py", "hp/held_fit.py", "hp/lam_frontier.py", "hp/lam_gauge_fit.py",
     "hp/near_null_eq.py", "hp/short_forms.py", "hp/weak_curv.py",
-    "solver/beyond_lc/lin_angle.py", "solver/eeg_profile/rational_fit.py", "solver/harmony/implosion/shoot_mp.py",
-    "solver/harmony/stokes/stokes_lines.py",
-    "solver/harmony/stokes/stokes_series.py", "solver/inner_amp/arg_crossing.py", "solver/inner_amp/pilot_agreement.py",
-    "solver/inner_amp/zero_selection.py", "solver/inner_borel/inner_stokes.py", "solver/inner_pert/first_order_fits.py",
-    "solver/inner_stokes/lateral.py", "solver/matter/css_inner.py", "solver/plot_selection.py",
-    "solver/proof/b8m_model.py", "solver/proof/b8m_numcheck.py", "solver/proof/entire_cert.py",
-    "solver/proof/review_p2/p2_common.py", "solver/proof/review_p2/p2_formal.py",
-    "solver/proof/review_p2b/p2b_alg.py", "solver/rt/mu_check.py",
 }
 MP_BASES = {"mp", "mpmath"}
 

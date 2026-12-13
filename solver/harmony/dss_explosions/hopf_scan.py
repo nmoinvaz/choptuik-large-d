@@ -5,8 +5,8 @@ Uses the repository's css_pert.py / css_lateral.py (read-only import). Prints JS
     python hopf_scan.py kappa K_LIST    D = 4, background continued in kappa from kappa = 0
     python hopf_scan.py control         lambda = 1 at the true background, and at omega + 1e-3 (must move)
 """
-import sys, json, time
-REPO = '/Users/nathan/Source/choptuik-large-d/solver/matter'
+import os, sys, json, time
+REPO = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'matter')
 sys.path.insert(0, REPO)
 import numpy as np
 import css_pert as cp

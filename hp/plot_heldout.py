@@ -6,8 +6,10 @@ Two panels: the models fitted on 10 <= D <= 37.5 and on 10 <= D <= 45 (cleaned p
 16) and in 1/(D-2) (degree 18), which are analytic in 1/D at D = infinity, and power series in (D-2)^(-1/2) and
 D^(-1/2) (degree 20), which are not. All four fit their range to the level of the points (shaded).
 
-    python3 plot_heldout.py [-o heldout.svg]
+    python3 plot_heldout.py --dmax=60.1 [-o heldout.svg]
     python3 plot_heldout.py --dmax=60.1 --print     # the paper's layout, heldout_print.svg
+
+The committed figures use the points up to D = 60.1; without --dmax every point in the data is drawn.
 """
 import argparse
 import math
@@ -112,7 +114,8 @@ def main():
         H = y + 3 * 18 + 12
     else:
         y += 40
-        svg.text(px, y, "Regenerate: python3 hp/plot_heldout.py", size=10)
+        cmd = "python3 hp/plot_heldout.py" + ("" if args.dmax is None else f" --dmax={args.dmax:g}")
+        svg.text(px, y, f"Regenerate: {cmd}", size=10)
         H = int(y + 16)
     open(args.output, "w").write(svg.finish(H))
     print("wrote", args.output)

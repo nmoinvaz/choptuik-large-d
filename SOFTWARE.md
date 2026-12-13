@@ -240,6 +240,7 @@ hp/                 double-double solver (crate hpkernel)
 ├── fit_residuals.py  each point's distance from the degree-18 fit in 1/(D-1), into data/fit_residuals.csv
 ├── plot_errors.py  lowD_errors.svg and largeD_errors.svg, the error graphs (run fit_residuals.py first)
 ├── data_graphs.py  SVG graph primitives, vendored unchanged from github.com/nmoinvaz/speedy-gonzales (skills/graph-data)
+├── data_stamp.py   the commit stamp in a graph's footer: the last commit that changed the data it draws, `+` if dirty (selftest)
 ├── data/delta_dd.csv   every double-double point: D, Delta (hi + lo; Delta_lo is the low word, not an error), |F|,
 │                       max dDelta/dF, run, an error estimate and its kind (Delta_err, err_kind: the change from the next
 │                       lower tau resolution at low D, or at a D solved at one M that M's departure from the best value

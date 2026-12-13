@@ -8,6 +8,7 @@ at D below 62, in the record format of delta_all.csv (hp/err_classes.py).
 Rows, from the files that hold them (no raw-data clone is needed):
   lowD   data/delta_dd_lowD.csv, the rows with a gamma: gamma at (D, M), M 48 to 128, D 3.5 to 8.2
   tau    data/gamma_tau_lowD.csv: the tau-mapped gamma at D 3.044375, M' 96, 128, 160
+  tilted data/gamma_tilted_lowD.csv: gamma on the tilted states, D 3.011 to 3.043, M 320 and 384 (export_gamma_tilted.py)
   dd     data/gamma_dd.jsonl and data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D
          (the local file's where both have it, as check_numbers.py reads them), without the rows that have no gamma
 
@@ -19,7 +20,8 @@ term's class.
 
 The terms:
   gamma dM    |gamma(M) - gamma(next lower M)| at the same D (a cross-check: two resolutions of one problem): lowD rows with a lower M
-              at their D, tau rows with a lower M' (equal to the file's gamma_change_from_lower_Mp), and dd rows whose record carries an
+              at their D, tau rows with a lower M' (equal to the file's gamma_change_from_lower_Mp), tilted rows with a lower M
+              (equal to the file's gamma_change_from_lower_M), and dd rows whose record carries an
               M 48 re-solve (|1/lam48 - 1/lam|, gamma_dd.py --M48)
   gamma root  (xtol + rtol lam) / lam^2, brentq's tolerance on lam carried over to gamma = 1/lam (dd rows; the records do not store
               the tolerance, which is find_lam's default, xtol 1e-14 and rtol 1e-15): an estimator, since it bounds the root of the
@@ -105,6 +107,23 @@ def tau_rows():
     return out
 
 
+def tilted_rows():
+    rows = err_classes.read(os.path.join(HERE, "data", "gamma_tilted_lowD.csv"))
+    out = []
+    for r in rows:
+        lower = [int(x["M"]) for x in rows if x["D"] == r["D"] and int(x["M"]) < int(r["M"])]
+        terms, missing = {}, ["gamma dM"]
+        if lower:
+            g0 = num(next(x["gamma"] for x in rows if x["D"] == r["D"] and int(x["M"]) == max(lower)))
+            terms, missing = {"gamma dM": change(num(r["gamma"]), g0)}, []
+            stored = num(r["gamma_change_from_lower_M"])
+            # the file's change is the decimal difference; this one is of doubles, off by up to 1e-17 of 1e-10
+            if stored is None or abs(abs(stored) - terms["gamma dM"]) > 1e-6 * terms["gamma dM"]:
+                sys.exit(f"gamma_tilted_lowD.csv D {r['D']} M {r['M']}: change {terms['gamma dM']:.6e}, the file's {stored}")
+        out.append(make(r["D"], r["M"], r["gamma"], "tilted", r["source"], terms, missing))
+    return out
+
+
 def dd_rows():
     by = {}
     for fn in ("data/gamma_dd.jsonl", "data/local/gamma_dd.jsonl"):
@@ -124,7 +143,7 @@ def dd_rows():
 
 
 def build():
-    return lowd_rows() + tau_rows() + dd_rows()
+    return lowd_rows() + tau_rows() + tilted_rows() + dd_rows()
 
 
 def verify(mutate=""):
@@ -151,7 +170,7 @@ def verify(mutate=""):
         if any(h[c] != w[c] for c in COLS):
             bad += 1
             print(f"DIFFERS: {w['kind']} D {w['D']} M {w['M']}: " + "; ".join(f"{c} {h[c]!r} against {w[c]!r}" for c in COLS if h[c] != w[c])[:300])
-    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "tau", "dd")}
+    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "tau", "tilted", "dd")}
     print(f"verify: {len(want)} rows ({', '.join(f'{k} {v}' for k, v in n.items())}), {sum(bool(r['err']) for r in want)} with an err, "
           f"{bad} differences" + (f" (mutate={mutate})" if mutate else ""))
     return bad == 0

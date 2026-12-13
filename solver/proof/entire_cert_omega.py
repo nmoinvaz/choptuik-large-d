@@ -96,7 +96,7 @@ from krawczyk import krawczyk                # noqa: E402
 import la  # noqa: E402
 
 ctx.prec = 300
-mp.mp.dps = 60
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
 U = acb(arb(0, 1), arb(0, 1))               # e U contains the disc of radius e
 
 K_MAIN, K_HOLD = 22, 19
@@ -840,6 +840,7 @@ def sensitivity(nodes, five, kb, HT, M, xc, Ac, wc):
 
 
 def main():
+    mp.mp.dps = DPS
     a = sys.argv[1:]
     opts = {k[2:].split("=")[0]: (k.split("=")[1] if "=" in k else True) for k in a if k.startswith("--")}
     a = [k for k in a if not k.startswith("--")]

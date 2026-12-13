@@ -18,7 +18,7 @@ import mpmath as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from formula_cont import Formula   # noqa: E402
+from formula_cont import DPS, Formula   # noqa: E402
 
 TARGETS = [(10.0, 0.25), (10.0, 0.5), (10.0, 1.0), (10.0, 2.0), (5.0, 1.0), (20.0, 1.0)]
 
@@ -28,6 +28,7 @@ def fmt(x):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("march", nargs="+", help="march jsonl files, the later ones win for a repeated D")
     ap.add_argument("--real", nargs="+", required=True, help="RE=STATE.npz of the real-axis states (same N, same RK counts)")

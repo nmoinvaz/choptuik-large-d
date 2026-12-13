@@ -298,3 +298,94 @@ fn mode_c_conjugate_rate_is_the_conjugate_matrix() {
     assert_eq!((r, i), (0, 0), "the conjugate rate's matrix is not the conjugate");
     assert!(rc + ic > 0, "control: one ulp of the rate is not seen");
 }
+
+/// max |mode_jvp - M v| / max |M v| at the real rate r, M the double-double mode matrix and M v its product in
+/// double-double; v = sin(1.3 i + 0.7) on the L - 1 unknowns and 1e3 on Delta (which the product does not read).
+/// shift: the product taken at r + shift (the control)
+fn mode_jvp_gap(r: f64, shift: f64) -> f64 {
+    let (ctx, zh, zl) = synth();
+    let l = ctx.len();
+    let n = l - 1;
+    let (mh, ml, ld) = crate::model::mode_matrix(&ctx, &zh, &zl, DD::from_f64(r), false).unwrap();
+    let vh: Vec<f64> = (0..l).map(|i| if i < n { (1.3 * i as f64 + 0.7).sin() } else { 1e3 }).collect();
+    let vl = vec![0.0; l];
+    let want: Vec<DD> = (0..n)
+        .map(|i| (0..n).fold(DD::ZERO, |acc, j| acc + DD::new(mh[j * ld + i], ml[j * ld + i]) * DD::from_f64(vh[j])))
+        .collect();
+    let (gh, gl) = crate::model::mode_jvp(&ctx, &zh, &zl, &vh, &vl, DD::from_f64(r + shift), false).unwrap();
+    assert_eq!(gh.len(), n);
+    let (mut d, mut s) = (0.0f64, 0.0f64);
+    for i in 0..n {
+        d = d.max((DD::new(gh[i], gl[i]) - want[i]).abs().hi);
+        s = s.max(want[i].abs().hi);
+    }
+    d / s
+}
+
+/// mode_jvp (multishoot's product without the matrix) against the mode matrix times v at rates 0, 0.3 and 1.7.
+/// Pass: relative gap at most 1e-28. Control: the product at 0.3 + 1e-9 must exceed it.
+#[test]
+fn mode_jvp_is_the_matrix_times_v() {
+    for r in [0.0, 0.3, 1.7] {
+        let g = mode_jvp_gap(r, 0.0);
+        println!("rate {r}: mode_jvp against M v, relative gap {g:.2e}");
+        assert!(g <= 1e-28, "rate {r}: {g:e}");
+    }
+    let g = mode_jvp_gap(0.3, 1e-9);
+    println!("control, the product at 0.3 + 1e-9: relative gap {g:.2e}");
+    assert!(g > 1e-28, "control did not fire");
+}
+
+/// mode_matrix_real_dd (real tangents) is mode_matrix's real part bit for bit at rates 0, 0.3 and 1.7. Control: the
+/// real-tangent matrix at 0.3 plus one ulp must differ.
+#[test]
+fn mode_matrix_real_dd_is_the_real_part() {
+    let (ctx, zh, zl) = synth();
+    let differ = |r: f64, r_real: f64| {
+        let (ah, al, ld) = crate::model::mode_matrix(&ctx, &zh, &zl, DD::from_f64(r), false).unwrap();
+        let (bh, bl, ldb) = crate::model::mode_matrix_real_dd(&ctx, &zh, &zl, DD::from_f64(r_real), false).unwrap();
+        assert_eq!(ld, ldb);
+        ah.iter().zip(&bh).chain(al.iter().zip(&bl)).filter(|(a, b)| a.to_bits() != b.to_bits()).count()
+    };
+    for r in [0.0, 0.3, 1.7] {
+        let d = differ(r, r);
+        println!("rate {r}: {d} entries differ");
+        assert_eq!(d, 0, "rate {r}");
+    }
+    let d = differ(0.3, f64::from_bits(0.3f64.to_bits() + 1));
+    println!("control, one ulp up: {d} entries differ");
+    assert!(d > 0, "control did not fire");
+}
+
+/// The block-storage mode LU (model::mode_staircase) solves the mode system as the dense double-double LU does, at
+/// rates 0, 0.3 and 1.7: x of (b, 0) against the dense solve of b. Pass: relative gap at most 1e-9 (the f64 entries of
+/// the blocks against double-double ones, times the conditioning) and the globals zero. Control: the block factors at
+/// 0.3 + 1e-3 against the dense solve at 0.3 must exceed 1e-6.
+#[test]
+fn mode_staircase_solves_like_dense() {
+    let (ctx, zh, zl) = synth();
+    let gap = |r: f64, r_block: f64| -> (f64, f64) {
+        let (mh, ml, ld) = crate::model::mode_matrix_real_dd(&ctx, &zh, &zl, DD::from_f64(r), false).unwrap();
+        let n = zh.len() - 1;
+        let dense = crate::linalg::DDLu::factor(n, ld, mh, ml, false).unwrap();
+        let block = crate::model::mode_staircase(&ctx, &zh, &zl, DD::from_f64(r_block), false).unwrap();
+        let b: Vec<DD> = (0..n).map(|i| DD::from_f64((1.3 * i as f64 + 0.7).sin())).collect();
+        let mut xd = b.clone();
+        dense.solve(&mut xd);
+        let mut xb = b.clone();
+        xb.resize(block.n, DD::ZERO);
+        block.solve(&mut xb);
+        let glob = xb[n..].iter().map(|g| g.hi.abs()).fold(0.0, f64::max);
+        let num = (0..n).map(|i| (xb[i] - xd[i]).hi.abs()).fold(0.0, f64::max);
+        let den = xd.iter().map(|x| x.hi.abs()).fold(0.0, f64::max);
+        (num / den, glob)
+    };
+    for r in [0.0, 0.3, 1.7] {
+        let (g, glob) = gap(r, r);
+        println!("rate {r}: block against dense solve, relative gap {g:.2e}, globals {glob:e}");
+        assert!(g <= 1e-9 && glob == 0.0, "rate {r}: {g:e} {glob:e}");
+    }
+    let (g, _) = gap(0.3, 0.3 + 1e-3);
+    println!("control, block factors at 0.3 + 1e-3: relative gap {g:.2e}");
+    assert!(g > 1e-6, "control did not fire");
+}

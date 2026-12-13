@@ -306,8 +306,38 @@ near D = 41. The moduli of $`r_1`$ and the paper's fit extrapolate to 0.0549–0
 extrapolations of arg $`r_1`$ lie within 0.01 of the tuned 0.0988. They give 0.066 and 0.081, so the script exits 1. The
 orientation half of the check passes: both are positive, and its control, $`\theta \to -\theta`$ (`--mutate=reverse`),
 makes them negative. The phase changes by 0.13 over D = 12–60 and is still moving at D = 60, so D ≤ 60 does not fix it
-to 0.01. EEG's value from D ≤ 200, 0.0985, lies on the tuned value. The likely cause is that the extrapolation has not
-converged. That is not shown, and the threshold has not been loosened.
+to 0.01. EEG's value from D ≤ 200, 0.0985, lies on the tuned value. The full solves of 3.4.1 give 0.098804, so the
+D ≤ 60 extrapolation had not converged. The threshold has not been loosened.
+
+#### 3.4.1 The full solves at D 250–50000 (agent-comms#41)
+
+`finiteD_ratios_full.py` reads the 24 states of `hp/data/harmonics_vs_D.csv` (D 250–50000, made by
+`hp/harmonics_vs_D.py`), gauge-fixes them to $`F_1 = -i|F_1|`$ and extrapolates $`r_\nu`$ and the paper's fit to
+D = ∞ by polynomials of degree 1–4 in 1/n (`data/finiteD_ratios_full.txt`). Its criteria were set before the first fit.
+A planted table with known cubic limits passes through the same code (`--plant`, and its controls in
+`mutation_controls.py`).
+
+| D = ∞, degree 4, D ≥ 250 | value | spread over degrees 1–4 | over degrees 3–4 |
+|---|---|---|---|
+| $`\lvert r_1\rvert`$ | 0.0550567 | 2.3×10⁻⁶ | 4.2×10⁻⁹ |
+| arg $`r_1`$ | +0.098804 | 2.8×10⁻⁴ | 3.6×10⁻⁷ |
+| paper's fit, $`q`$ | 0.0550695 | 1.75×10⁻⁶ | 4.2×10⁻⁹ |
+| paper's fit, $`\delta`$ | +0.098679 | 2.9×10⁻⁴ | 3.6×10⁻⁷ |
+
+The spreads are over fit choices, not error bars. So arg $`r_1`$ is fixed to 0.01 and $`|r_1|`$ to 10⁻⁴, the test that
+D ≤ 60 failed. Two states, D 32000 and 50000, hold their harmonics above k = 13 and 17. Leaving them out moves the
+degree-4 limits of $`|r_1|`$ and arg $`r_1`$ by less than 10⁻⁸.
+
+Two comparisons, kept apart:
+
+- EEG's (0.0551, 0.0985): $`|r_1|`$ differs by −4.3×10⁻⁵ and arg $`r_1`$ by +3.0×10⁻⁴. Their procedure on our states
+  gives $`\delta = 0.09868`$, which rounds to 0.0987, not their 0.0985.
+- The tuned profile at A = 2.72: −2.8×10⁻⁵ and +1.4×10⁻⁵. At the states' own A∞ = 2.7192053 (3.5.1), linear between
+  the tuned files at A = 2.71918 and 2.72, the differences are −1.5×10⁻⁷ and +4.5×10⁻⁶. Those are below the files'
+  printed digits.
+
+*Status:* the D = ∞ values are **numerical evidence** and use no selection rule. The tuned profile is **conditional** on
+Conjecture 1, so the second comparison tests that profile without assuming it.
 
 ### 3.5 The amplitude
 

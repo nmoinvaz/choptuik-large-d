@@ -18,12 +18,12 @@ import csv
 import json
 import math
 import os
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "hp"))
 from data_graphs import INK, INK_SOFT, SERIES, SHAPES, Svg, axes, better_hint, callout, caption, footnote, host_specs, legend, marker  # noqa: E402
+from data_stamp import data_stamp  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 WIDTH, X, W, H = 1080, 90, 900, 420
@@ -170,11 +170,11 @@ def tables(rows, arb, folder):
             print(f"control: D20_24x21_v1 arb against D20_24x21_v4 f64: {base['kappa_w'] / other - 1:.3f} (must exceed 1e-3 in size)")
 
 
-def git_rev():
-    try:
-        return subprocess.check_output(["git", "-C", HERE, "rev-parse", "--short", "HEAD"], text=True).strip()
-    except (subprocess.SubprocessError, OSError):
-        return "?"
+def data_commit(folder):
+    """the last commit of the raw-data repository that changed the records the graph draws"""
+    records = [os.path.join(folder, n) for n in FILES + ("ensemble.jsonl",)]
+    records += [os.path.join(folder, "..", "I91-mac", n) for n in ("rt_kappa.jsonl", "kappa_mp.jsonl")]
+    return data_stamp(*(os.path.abspath(p) for p in records if os.path.exists(p)), repo=folder, abbrev=7)
 
 
 def sci(v):
@@ -231,7 +231,8 @@ def draw(rows, folder):
     warn = ["D 10 κ₁, κ₂: unresolved f64 inverse", "μ and phase weights are conventions"]
     if any(c["n_realizations"] for c in rows):
         warn.append("bars: range over 5 BLAS settings, not a bound")
-    height = footnote(svg, [f"solver/rt/rt_cond_w1.py {git_rev()}, f64 full inverse", "states: raw I91-mac, hp profiles; I373-dh170"],
+    height = footnote(svg, [f"solver/rt/rt_cond_w1.py records at raw {data_commit(folder)}, f64 full inverse",
+                            "states: raw I91-mac, hp profiles; I373-dh170"],
                       "dh170-fedora, " + host_specs(), warn, y0 + H + 56, REPO)
     with open(os.path.join(folder, "kappa_w.svg"), "w") as fh:
         fh.write(svg.finish(height))

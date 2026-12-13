@@ -17,12 +17,13 @@ usage: python3 march_path.py STATE.npz OUTDIR --tag T --path 5+2i,2.5+2i [--tol 
 Exit status 2 when a leg stops, with the converged points of the leg in the jsonl and the npz.
 """
 import argparse, json, os, sys, time
+import mpmath as mp
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
-from march_imD import Marcher                      # noqa: E402
+from march_imD import DPS, Marcher                 # noqa: E402
 from dss_c import DSSMultiC, newton_floor          # noqa: E402
 from real_baseline import NODES, KW                # noqa: E402
 
@@ -77,6 +78,7 @@ def point(s):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("outdir")

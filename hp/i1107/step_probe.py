@@ -11,6 +11,7 @@ import argparse
 import json
 import time
 
+import mpmath as mp
 import numpy as np
 
 import negn_qd as NQ
@@ -35,6 +36,7 @@ def step(J, f, tau, equil):
 
 
 def main():
+    mp.mp.dps = NQ.DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("jac")

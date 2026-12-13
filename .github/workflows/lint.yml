@@ -95,6 +95,23 @@ jobs:
         with:
           python-version: "3.12"
 
+      # hp/data/raw_sources.csv, the raw-data folders the low-D exporters read, needs the raw clone for its check; its
+      # selftest runs on a planted tree, and each mutation must make it fail. The tilt control must exit 1 and print the line
+      # that only it prints (export_lowD.py exits 2 on an unknown name).
+      - name: Raw-data registry selftest
+        run: |
+          cd hp
+          python raw_sources.py selftest
+          for m in exists discover holds; do
+            if python raw_sources.py selftest --mutate=$m; then echo "control $m did not fail"; exit 1; fi
+          done
+          python export_lowD.py --verify_tilted
+          set +e; python export_lowD.py --mutate=tilt > "$RUNNER_TEMP/lowD_tilt.out" 2>&1; rc=$?; set -e
+          cat "$RUNNER_TEMP/lowD_tilt.out"
+          if [ $rc -ne 1 ] || ! grep -q "^verify: 1 of 2 planted tilted cases" "$RUNNER_TEMP/lowD_tilt.out"; then
+            echo "control tilt did not fail"; exit 1
+          fi
+
       # Every err_kind of delta_all.csv has a class that rests on a cited file:line of its exporter (#1178), so an edit
       # that moves a cited line fails here, not at the next update_delta.py. It needs only the standard library.
       # controls runs each --mutate and requires it to trip the check it targets.
@@ -104,9 +121,206 @@ jobs:
           python err_classes.py check
           python err_classes.py controls
           python err_classes.py selftest
-          # gamma's table (#1178 section 6b): rebuilt from its sources, each control must fail, and its terms pass C1 to C12
+          # gamma's table (#1178 section 6b): rebuilt from its sources, each control must fail and say which mutation it ran
+          # under (an unknown name also exits 1), and its terms pass C1 to C12
           python export_gamma.py --verify
           for m in terms missing gamma drop; do
-            if python export_gamma.py --verify --mutate=$m; then echo "control $m did not fail"; exit 1; fi
+            set +e; python export_gamma.py --verify --mutate=$m > "$RUNNER_TEMP/gamma_$m.out" 2>&1; rc=$?; set -e
+            cat "$RUNNER_TEMP/gamma_$m.out"
+            if [ $rc -ne 1 ] || ! grep -qE "^verify: .* [1-9][0-9]* differences \(mutate=$m\)" "$RUNNER_TEMP/gamma_$m.out"; then
+              echo "control $m did not fail"; exit 1
+            fi
           done
           python err_classes.py check --table=data/gamma_all.csv
+
+  derived:
+    name: Derived tables
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install mpmath
+        run: python -m pip install mpmath
+
+      # all_values.csv is an index built from the canonical tables by make_all_values.py (hp/update_delta.py step 10), so the
+      # committed file must be what the script builds from this commit's tables.
+      - name: all_values.csv is what make_all_values.py builds
+        run: |
+          python make_all_values.py --out="$RUNNER_TEMP/all_values.csv"
+          cmp all_values.csv "$RUNNER_TEMP/all_values.csv"
+
+      # The comparison must be able to fail: the first row of hp/data/delta_all.csv gets another err, and the rebuilt index
+      # must then differ from the committed one and carry that err. The table is put back afterwards.
+      - name: Planted err change is caught
+        run: |
+          cp hp/data/delta_all.csv "$RUNNER_TEMP/delta_all.csv"
+          python - <<'PY'
+          import csv
+          p = "hp/data/delta_all.csv"
+          with open(p, newline="", encoding="utf-8") as f:
+              r = csv.DictReader(f)
+              cols, rows = r.fieldnames, list(r)
+          rows[0]["err"] = "7.7e-07" if rows[0]["err"] != "7.7e-07" else "8.8e-07"
+          with open(p, "w", newline="", encoding="utf-8") as f:
+              w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
+              w.writeheader()
+              w.writerows(rows)
+          print(f"planted: err {rows[0]['err']} at D {rows[0]['D']}")
+          PY
+          python make_all_values.py --out="$RUNNER_TEMP/all_values_planted.csv"
+          cp "$RUNNER_TEMP/delta_all.csv" hp/data/delta_all.csv
+          if cmp -s all_values.csv "$RUNNER_TEMP/all_values_planted.csv"; then echo "the planted err did not reach the rebuilt index"; exit 1; fi
+          diff all_values.csv "$RUNNER_TEMP/all_values_planted.csv" > "$RUNNER_TEMP/planted.diff" || true
+          grep -qE '^>.*,(7\.7|8\.8)e-07,' "$RUNNER_TEMP/planted.diff"
+
+      # No reader takes a stored Delta part's text as a decimal (#1165, notes/DD_PARTS.md); its source control adds the old
+      # reading to a fixed file and must exit 1 on that check (S1).
+      - name: Stored Delta parts are read as doubles
+        run: |
+          cd hp
+          python dd_parts.py check
+          set +e; python dd_parts.py check --mutate=source > "$RUNNER_TEMP/dd_parts_source.txt" 2>&1; rc=$?; set -e
+          cat "$RUNNER_TEMP/dd_parts_source.txt"
+          test $rc -eq 1
+          grep -q "^FAIL S1" "$RUNNER_TEMP/dd_parts_source.txt"
+
+  links:
+    name: Markdown links
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # The Unicode tables of the Python that runs check_links.py decide its heading anchors, so it takes the version
+      # requirements.txt names.
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # Every relative link and #anchor of every .md file git tracks must resolve. It needs only the standard library and git.
+      # Its selftest checks the anchors it computes against the ones GitHub renders, on planted files.
+      - name: Resolve every markdown link
+        run: |
+          python check_links.py
+          python check_links.py --selftest
+
+      # Each --mutate breaks one rule of the check, and the selftest must then fail and say which mutation it ran under. An
+      # unknown mutation name also exits 1, so the exit status alone would not tell the two apart.
+      - name: Mutated selftests fail
+        run: |
+          for m in keep_no no_proposal proposal_everywhere; do
+            set +e; python check_links.py --selftest --mutate=$m > "$RUNNER_TEMP/links_$m.out" 2>&1; rc=$?; set -e
+            cat "$RUNNER_TEMP/links_$m.out"
+            if [ $rc -ne 1 ] || ! grep -qE "FAIL, [0-9]+ mismatches.*\[mutate=$m\]" "$RUNNER_TEMP/links_$m.out"; then
+              echo "control $m did not fail"; exit 1
+            fi
+          done
+
+      # The scan must be able to fail on the tree itself: one link of notes/BOOTLOOPS.md gets a file that does not exist, and
+      # another gets an anchor that does not exist. Each run must exit 1 and name that line. The note is put back afterwards.
+      - name: A broken link is caught
+        run: |
+          trap 'git checkout -- notes/BOOTLOOPS.md' EXIT
+          cat > "$RUNNER_TEMP/break_link.py" <<'PY'
+          import re
+          import sys
+
+          kind, p = sys.argv[1], "notes/BOOTLOOPS.md"
+          s = open(p, encoding="utf-8").read()
+          pat = r"\]\((\.\./[A-Za-z0-9_./-]+\.md)\)" if kind == "file" else r"\]\((\.\./[A-Za-z0-9_./-]+\.md)#([^)\s]+)\)"
+          m = re.search(pat, s)
+          assert m, f"{p} has no link to break as a {kind}: update the control"
+          new = f"](../{kind}_gone.md)" if kind == "file" else f"]({m.group(1)}#{m.group(2)}-gone)"
+          open(p, "w", encoding="utf-8").write(s[:m.start()] + new + s[m.end():])
+          print(s.count("\n", 0, m.start()) + 1)
+          PY
+          for kind in file anchor; do
+            line=$(python "$RUNNER_TEMP/break_link.py" $kind)
+            set +e; python check_links.py > "$RUNNER_TEMP/broken_$kind.out" 2>&1; rc=$?; set -e
+            git checkout -- notes/BOOTLOOPS.md
+            cat "$RUNNER_TEMP/broken_$kind.out"
+            test $rc -eq 1
+            grep -q "^notes/BOOTLOOPS.md:$line: " "$RUNNER_TEMP/broken_$kind.out"
+          done
+          python check_links.py
+
+  numbers:
+    name: Quoted numbers
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # numpy, scipy, mpmath, sympy and python-flint 0.9.0 (FLINT 3.6.0), pinned by requirements.txt
+      - name: Install the pinned packages
+        run: python -m pip install -r requirements.txt
+
+      # The fits check_numbers.py recomputes go through solver/proof/la.py, whose double-double path needs multidouble's Python
+      # package (requirements-dd.txt). maturin builds it with Rust. The checks need no hpkernel, the Rust kernel of hp/.
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install multidouble 7.2.0
+        run: python -m pip install -r requirements-dd.txt
+
+      # Every number quoted in the README, the papers and the notes against the file it comes from; it prints the count that
+      # pass and exits 1 on any other.
+      - name: Quoted numbers match their sources
+        run: python check_numbers.py
+
+      # The selftest shifts each recomputed value by one unit of its last quoted digit and reruns the checks with one input
+      # changed, and exits 1 if one of them still passes. It also drops each check's declared starting precision, which must
+      # change that check's values, and starts every check at 100 digits, which must change none. Its four pass lines must
+      # each report all of them (a count of 0 of 0 does not).
+      - name: Every shifted value and input mutation is rejected
+        run: |
+          python check_numbers.py --selftest | tee "$RUNNER_TEMP/selftest.out"
+          grep -Eq '^selftest: ([1-9][0-9]*) of \1 checks reject a value shifted by one unit$' "$RUNNER_TEMP/selftest.out"
+          grep -Eq '^selftest: ([1-9][0-9]*) of \1 input mutations rejected \(' "$RUNNER_TEMP/selftest.out"
+          grep -Eq '^selftest: ([1-9][0-9]*) of \1 own starting precisions are needed' "$RUNNER_TEMP/selftest.out"
+          grep -q '^selftest: 0 items differ from the natural run when every check starts at 100 digits$' "$RUNNER_TEMP/selftest.out"
+
+      # The check must be able to fail on the tree itself: one quoted number of README.md gets another last digit, and the run
+      # must then exit 1 and report that row's text as missing. README.md is put back afterwards.
+      - name: A changed README number is caught
+        run: |
+          trap 'git checkout -- README.md' EXIT
+          python - <<'PY'
+          p, old, new = "README.md", "| 5 | 3.2217019446 | 0.413126936 |", "| 5 | 3.2217019447 | 0.413126936 |"
+          s = open(p, encoding="utf-8").read()
+          assert s.count(old) == 1, "the control's quoted row is not in README.md once: update the control"
+          open(p, "w", encoding="utf-8").write(s.replace(old, new))
+          PY
+          set +e; python check_numbers.py > "$RUNNER_TEMP/planted_readme.out" 2>&1; rc=$?; set -e
+          git checkout -- README.md
+          grep -E "FAIL|checks pass" "$RUNNER_TEMP/planted_readme.out"
+          test $rc -eq 1
+          grep -q "text missing.*3.2217019446" "$RUNNER_TEMP/planted_readme.out"

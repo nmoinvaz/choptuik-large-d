@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes the stored ladder records again with hp/ladder_record.py and compares them field by field (#1178, D6).
 
-    python3 hp/ladder_records_check.py RAWDIR [--only=250,300] [--script=PATH] [--mutate=gain]     exit 0 iff every record is equal
+    python3 hp/ladder_records_check.py RAWDIR [--only=250,300] [--script=PATH] [--mutate=gain|pending]     exit 0 iff every record is equal
 
 RAWDIR is a clone of the raw-data repository. Its I1098-mac-a/ladder_records/make_records.sh holds, for each of the 22 points, the
 exact ladder_record.py command that wrote D<D>/direct_s.jsonl; this script takes those commands from it (the `rec D ...` statements,
@@ -9,7 +9,9 @@ with $L and $F filled in), runs each with the output in a temporary file, and co
 the same order and every value equal. The records were written by ladder_record.py of wip/large-d-form-s df2d5f3e or later; main has
 it from the commit that brought err_xcheck_kernel and --kstar_json in (#1178).
 --script=PATH runs another ladder_record.py (main's older one is the control: its records lack err_xcheck_kernel and differ). --mutate=gain
-adds one unit of the fifth digit to every --gain (every record must then differ). Each control exits 1."""
+adds one unit of the fifth digit to every --gain (a record whose bound comes from --kstar_json does not use it).
+--mutate=pending does the same to every --pending value and runs only the records that have one (each must then differ).
+Each control exits 1."""
 import json
 import os
 import re
@@ -57,6 +59,12 @@ def main():
             i = argv.index("--gain")
             g = float(argv[i + 1])
             argv[i + 1] = repr(g * (1 + 2e-5))              # the gain moves by 2e-5 relative, err_resid with it
+        if opt.get("mutate") == "pending":
+            if "--pending" not in argv:
+                continue
+            i = argv.index("--pending")
+            k, v, b = argv[i + 1].split("|", 2)
+            argv[i + 1] = f"{k}|{float(v) * (1 + 2e-5)!r}|{b}"   # the recomputed term moves by 2e-5 relative, err_tail with it
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "rec.jsonl")
             argv = [out if a == f"{L}/D{D}/direct_s.jsonl" else a for a in argv]

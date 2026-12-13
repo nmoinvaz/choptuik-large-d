@@ -16,7 +16,7 @@ import glob
 import json
 import mpmath as mp
 
-mp.mp.dps = 40
+DPS = 40   # set in the main guard, so that an import leaves the caller's precision alone
 
 
 def load(paths):
@@ -70,6 +70,7 @@ def zeros(sig, verbose=True):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     data = load(sys.argv[1:])
     W0 = 2 * mp.pi / mp.mpf("1.64389375")
     for wf, sig, f in data:

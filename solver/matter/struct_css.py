@@ -33,7 +33,7 @@ from scipy.integrate import solve_ivp
 from scipy.optimize import root
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "inner_stokes"))
-from lateral_np import fast_lin, Kp          # noqa: E402  (linear fast solution and K'(s) of the repository)
+from lateral_np import DPS, fast_lin, Kp     # noqa: E402  (linear fast solution and K'(s) of the repository)
 
 
 def series(A, w, J, dps=30, gravity=True):
@@ -113,6 +113,7 @@ def R(A, w, r1=0.3):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else "check"
     if cmd == "check":
         W0 = float(2 * mp.pi / mp.mpf("1.64389375"))

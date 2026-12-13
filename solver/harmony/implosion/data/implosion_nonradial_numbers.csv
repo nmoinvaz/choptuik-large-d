@@ -1,0 +1,22 @@
+quantity,value,note
+q=1/r,0.9264368444242406189952244,"xi = x/(-t)^q, r = r^(3)(7/5) of data/implosion_rn.csv; 25-digit table value, not an enclosure"
+v0=U/xi at 0,-0.12260525929293230167,"(q-1)/(3 alpha), alpha = 1/5 (nonradial_vorticity.log)"
+m1=q+v0,0.80383158513130831732,m = q xi + U ~ m1 xi at the centre
+q-1-v0,0.049042103717172920670,edge of the strip of Hoelder (non-smooth) axial solutions; also the l=1 vorticity-family resonance of the polar system
+l1_translation_lam,0.926436844424240618995224,exact mode lam = q; root of E_1 at both resolutions (roots_two_res.log); |root - q| = 4e-25 = the profile floor
+l1_boost_lam,-0.0735631555757593810047751,exact mode lam = q-1; root of E_1 at both resolutions
+l1_nonsymmetry_lam,0.718823098003589208899738,"real simple zero of E_1, both resolutions agree to all digits shown; digits good to ~6e-25 after the r-sensitivity (slope -6.2875)"
+l1_stable_real_lam,-0.204220301866960966392621,real zero of E_1 (stable)
+l2_pair_lam,0.6807988612912122344147 +- 0.1191924154258369396957 i,"complex-conjugate zeros of E_2, both resolutions agree; sensitivity d lam/dr = -5.9797 - 6.8891 i"
+l2_stable_real_lam,-0.233172907682458436204523,real zero of E_2 (stable)
+l3_pair_lam,0.5238566331570571421845 +- 0.2269374326244287214600 i,"zeros of E_3, both resolutions"
+l3_stable_real_lam,-0.443381410343231170809870,real zero of E_3 (stable)
+l4_pair_lam,0.3588567674426937540040 +- 0.3176724277613013991778 i,"zeros of E_4, both resolutions"
+l5_pair_lam,0.1892637576096506998041 +- 0.4040532267821466397358 i,"zeros of E_5, both resolutions"
+l6_pair_lam,0.01708777032248401935558 +- 0.4890842728330098536981 i,"zeros of E_6, both resolutions; Re lam > 0 by 0.017"
+l7_pair_lam,-0.1565292228424681286186 +- 0.5736888403208260925994 i,"zeros of E_7, both resolutions; stable"
+l8_pair_lam,-0.3309719007247447413217 +- 0.6581478152216564971594 i,"zeros of E_8, both resolutions; stable"
+axial_lam_l1_k0,-0.754789481414135,"q-1-v0-(l+2k)(q+v0); l=1,k=0"
+axial_lam_l2_k0,-1.55862106654544,"l=2,k=0"
+axial_lam_l3_k0,-2.36245265167675,"l=3,k=0 (equals l=1,k=1)"
+sonic_resonances_lam,"1.254631361, 0.8770784991, 0.4995256376, 0.1219727762","kappa(lam) = 0, 1, 2, 3 (l-independent): E_l finite and non-zero there"

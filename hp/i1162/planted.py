@@ -19,7 +19,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as cm  # noqa: E402
 import fit  # noqa: E402
 
-TOL = mp.mpf(10) ** -100
+with mp.workdps(cm.DPS):
+    TOL = mp.mpf(10) ** -100
 FACTOR = mp.mpf("1.5")
 TARGETS = [dict(D_str="50000.0", h=17), dict(D_str="32000.0", h=13)]
 VARIANTS = ["issue", "ladder"]
@@ -38,6 +39,7 @@ def poly(C, x):
 
 
 def main():
+    mp.mp.dps = cm.DPS
     raw = opt("raw")
     out = opt("out", "planted")
     if raw is None:

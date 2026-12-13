@@ -39,7 +39,7 @@ import dd_fits_mp as F_
 import dd_parts
 
 ctx.prec = 256
-mp.mp.dps = 60
+DPS = 60   # set under the main guard, so that an import leaves the caller's precision alone
 HERE = os.path.dirname(os.path.abspath(__file__))
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:])
 DMAX = 245.64
@@ -463,6 +463,7 @@ def cmd_fold():
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "fold":
         cmd_fold()

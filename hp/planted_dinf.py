@@ -46,9 +46,10 @@ sys.path.insert(0, HERE)
 import dd_fits_mp as F  # noqa: E402
 import dinf_budget as B  # noqa: E402
 
-mp.mp.dps = 60
-BAR = mp.mpf("1.5e-8")
-TS = mp.mpf("0.06") * mp.expj(2 * mp.pi / 3)
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    BAR = mp.mpf("1.5e-8")
+    TS = mp.mpf("0.06") * mp.expj(2 * mp.pi / 3)
 PLANTS = {
     "T1": (None, None),
     "T2": (lambda t: t ** 3 / (1 + t / mp.mpf("0.12")), "1e-3"),
@@ -113,6 +114,7 @@ def make(allD, P, h, size, seed=1):
 
 
 def main():
+    mp.mp.dps = DPS
     if "--selftest" in sys.argv:
         sys.exit(selftest())
     T0 = time.time()

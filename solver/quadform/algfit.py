@@ -11,6 +11,9 @@ then Gauss-Newton on the misfit in Delta itself, in ball arithmetic (python-flin
     cd solver/quadform && python3 algfit.py B --data=... [--out=F]
     cd solver/quadform && python3 algfit.py C --data=... [--out=F]
 
+Every command takes --table=DIR, a folder with a delta_all.csv (and a delta_replaced.csv, if the table had one) to read
+instead of hp/data's, so that a result made on an earlier table can be made again.
+
 A, B and C are the three experiments of notes/QUADRATIC_FORMULA.md 2, whose criteria were fixed before the real points
 were fitted. The plants go through the same path on the real D grid with noise N(0, sigma). Exit 1 when a selftest or a
 mutation's expected verdict is not met.
@@ -35,7 +38,7 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 ARGS = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:])
 PREC = int(ARGS.get("prec", 1024))
 ctx.prec = PREC
-mp.mp.prec = PREC
+# the scripts' main() set mp.mp.prec = PREC, so that an import leaves the caller's precision alone
 DMAX = 245.64                      # the comparison frontier (README, "The family to D 245.64")
 SIG_FLOOR = 1e-15
 SEED = 20261119
@@ -50,12 +53,13 @@ def dropped():
     if os.path.exists(cache):
         return set(json.load(open(cache))["dropped"])
     sys.path.insert(0, os.path.join(ROOT, "hp"))
+    prec = mp.mp.prec
     import dd_fits_mp as F
     mp.mp.dps = 60
     pts, _ = F.load_points()
     Ds = sorted(d for d in pts if d >= 10)
     drop = sorted(set(round(d, 6) for d in Ds) - set(round(d, 6) for d in F.clean(pts, Ds, verbose=False)))
-    mp.mp.prec = PREC
+    mp.mp.prec = prec
     os.makedirs(os.path.dirname(cache), exist_ok=True)
     json.dump(dict(dropped=drop, produced_by="solver/quadform/algfit.py dropped(): hp/dd_fits_mp.clean on D >= 10"),
               open(cache, "w"), indent=1)
@@ -66,15 +70,20 @@ def load_points():
     """[(D, Delta arb, sigma, kind)] sorted by D: the rows of hp/data/delta_all.csv named in the note's section 2"""
     drop = dropped()
     best = {}
-    for r in [*csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_all.csv"))),
-              *csv.DictReader(open(os.path.join(ROOT, "hp", "data", "delta_replaced.csv")))]:       # the chain row a direct solve outranks (D 245.64)
+    tdir = ARGS.get("table", os.path.join(ROOT, "hp", "data"))
+    rows = list(csv.DictReader(open(os.path.join(tdir, "delta_all.csv"))))
+    rep = os.path.join(tdir, "delta_replaced.csv")                   # the chain row a direct solve outranks (D 245.64)
+    if os.path.exists(rep):
+        rows += list(csv.DictReader(open(rep)))
+    for r in rows:
         D = float(r["D"])
         k, ek = r["kind"], r["err_kind"]
         if D > DMAX + 1e-9:
             continue
-        ok = (k == "dd" and ek in ("check", "dM", "dM neighbours")) or k in ("qd", "pinned") or \
+        chk = ek.startswith("check") or ek == "unconverged"     # the continuation rows' err_kinds (hp/err_rules.py)
+        ok = (k == "dd" and (chk or ek in ("dM", "dM neighbours"))) or k in ("qd", "pinned") or \
              (k == "chain_fit" and ek.startswith("fits d"))
-        if not ok or (k == "dd" and ek == "check" and round(D, 6) in drop):
+        if not ok or (k == "dd" and chk and round(D, 6) in drop):
             continue
         # each part is the repr of a double: parse it to that double, then add exactly
         v = sum((arb(float(r["Delta_q%d" % i])) for i in range(4) if r["Delta_q%d" % i]), arb(0))
@@ -558,6 +567,7 @@ def selftest():
 
 
 def main():
+    mp.mp.prec = PREC
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     name, mutate = ARGS.get("data", "T_cut"), ARGS.get("mutate")
     if cmd == "selftest":

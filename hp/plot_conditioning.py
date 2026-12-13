@@ -9,8 +9,8 @@ conditioning_vs_error.svg draws, against D and as factors of their values at D 1
   the Jacobian's condition the largest over the smallest pivot of the LU at each base of the chain, as its logs print
                            them ("step k: D ..., pivots a..b").
 With RAWDIR, a checkout of the raw-data repository, the pivots are read again from the chain's logs (LOGS) and
-data/chain_pivots.csv is rewritten with the checkout's commit. Without it the stored table is drawn. The slopes are
-least-squares fits of log10 against D over the stated ranges. Standard library only; the primitives are
+data/chain_pivots.csv is rewritten with the last commit that changed those logs. Without it the stored table is drawn.
+The slopes are least-squares fits of log10 against D over the stated ranges. Standard library only; the primitives are
 data_graphs.py. Prints the plotted numbers.
 """
 import argparse
@@ -18,13 +18,13 @@ import csv
 import math
 import os
 import re
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import data_graphs as dg  # noqa: E402
 from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, better_arrow, callout, footnote, marker  # noqa: E402
+from data_stamp import data_stamp  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 PIVOTS = os.path.join(HERE, "data", "chain_pivots.csv")
@@ -38,8 +38,7 @@ BIN = 8.0
 
 def export(raw):
     """data/chain_pivots.csv from the logs of raw"""
-    commit = subprocess.run(["git", "-C", raw, "rev-parse", "--short", "HEAD"], capture_output=True,
-                            text=True).stdout.strip()
+    commit = data_stamp(*LOGS, repo=raw, abbrev=7)
     seen = {}
     for log in LOGS:
         for line in open(os.path.join(raw, log), errors="replace"):

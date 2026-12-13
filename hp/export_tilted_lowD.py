@@ -4,23 +4,27 @@ to data/delta_dd_lowD.csv, whose lowest D is 3.04315. The two tables stay apart 
 
 A row is the best converged solve of hp's tilted-chart march (#1153) at one (D, chart, M). Read under RAW (the clone of
 choptuik-large-d-raw, default ../../choptuik-large-d-raw), one result JSON per solve (`<tag>_D<D>_M<M>.json`, its Delta
-as a 50-digit string) and its jsonl for the size of Newton's last shift:
-  chart pilot     I1153-dh610/pilot (M 320; M 320 and 384 at D 3.0425 and 3.043) and I1153-macm3/m384 (M 384 at D 3.032-3.038)
-  chart re-noded  I1153-dh610/renode (D 3.031), I1153-dh610/march (D 3.028-3.020, M 320), I1153-dh610/m319 (D 3.019,
-                  M 320), I1153-dh610/m318b (D 3.018, M 320),
-                  I1153-dh610/m317/D* (D 3.017 and below, M 320, one subfolder per D), I1153-macm3/rn and I1153-dh610/rn384 (M 384)
+as a 50-digit string) and its jsonl for the size of Newton's last shift. The folders, FOLDERS, are the rows of
+data/raw_sources.csv whose reader is export_tilted_lowD, in the file's order. The row's role is the chart (pilot,
+re-noded or half-node) and its note says which D and M the folder holds. `raw_sources.py add` puts in a new folder, and
+`raw_sources.py check` lists a folder that a reader would take but the file does not name.
+The half-node chart is the re-noded chart with a node at x0/2. Its solves carry no error from the centre series at x0
+(findings F509, about 0.02-0.03 of the residual that series leaves at x0), and a half-node row replaces the re-noded
+row at its (D, M).
 A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
 1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
 (D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second
 start) lie from it. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
-its D (the re-noded chart where two charts have one), `resolved` a best row whose change is at most 1e-8
+its D (the half-node chart first, then the re-noded one, where charts share an M), `resolved` a best row whose change is at most 1e-8
 (export_lowD.RESOLVED); a single M has no change and is not resolved. D is the double each solve was made at.
 
     cd hp && python3 export_tilted_lowD.py [--raw ROOT]            writes data/delta_tilted_lowD.csv
     cd hp && python3 export_tilted_lowD.py --verify [--raw ROOT]   rebuilds it and compares cell by cell (exit 1 on a difference)
-    cd hp && python3 export_tilted_lowD.py --mutate=accept|dtop    the controls: both must differ, so --verify fails
+    cd hp && python3 export_tilted_lowD.py --mutate=accept|dtop|nohalf   the controls: each must differ, so --verify fails
       accept  every converged-or-not solve is a row (the unconverged 3.02 floor_cut solve enters)
       dtop    rows at D >= 3.04315 are kept, which the dd table already holds
+      nohalf  the re-noded rows that a half-node row replaces are kept
+      noreplace  the solves that a re-solved record replaces (its "replaces") are kept
 The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
 """
 import csv
@@ -36,11 +40,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "i1153"))
 from delta_csv import err_of  # noqa: E402
 from export_lowD import RESOLVED  # noqa: E402
+from raw_sources import pairs  # noqa: E402
 
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
-FOLDERS = (("I1153-dh610/pilot", "pilot"), ("I1153-macm3/m384", "pilot"), ("I1153-dh610/renode", "re-noded"),
-           ("I1153-dh610/march", "re-noded"), ("I1153-macm3/rn", "re-noded"), ("I1153-dh610/rn384", "re-noded"),
-           ("I1153-dh610/m319", "re-noded"), ("I1153-dh610/m318b", "re-noded"), ("I1153-dh610/m317/D*", "re-noded"))
+FOLDERS = tuple(pairs("export_tilted_lowD"))      # (folder, chart); a folder with * stands for its matching subfolders
+CHART_RANK = {"pilot": 0, "re-noded": 1, "half-node": 2}   # which chart's row is best where charts share an M
 D_TOP = 3.04315           # the dd table's lowest D
 FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate
 NEWTON_MAX = 1e-13        # a feeder's shift of Delta: 1e-3 of the smallest M change measured (1.0e-10 at D 3.04315)
@@ -82,8 +86,12 @@ def solves(raw, mutate=""):
             hi, lo = parts(r["Delta_str"])
             out.append(dict(D=float(r["D"]), M=int(r["M"]), chart=chart, Delta_hi=hi, Delta_lo=lo, F=r["F"],
                             newton_shift=None if shift is None else float(shift), status="clean",
-                            source=f"{os.path.relpath(os.path.dirname(p), raw)}/{stem}.json", wall_s=r.get("wall_s"), _x=Decimal(r["Delta_str"])))
-    return out
+                            source=f"{os.path.relpath(os.path.dirname(p), raw)}/{stem}.json", wall_s=r.get("wall_s"),
+                            _x=Decimal(r["Delta_str"]), _replaces=r.get("replaces")))
+    # a state re-solved on a fresh plan (hp/tilted_record.py) replaces the solve it started from
+    gone = {g for s in out if s["_replaces"] for g in ([s["_replaces"]] if isinstance(s["_replaces"], str) else s["_replaces"])}
+    gone = gone if mutate != "noreplace" else set()
+    return [s for s in out if s["source"] not in gone]
 
 
 def build(raw, mutate=""):
@@ -95,6 +103,10 @@ def build(raw, mutate=""):
     for key, ss in by.items():
         ss.sort(key=lambda s: s["F"])
         rows[key] = dict(ss[0], spread=float(max(abs(s["_x"] - ss[0]["_x"]) for s in ss)) if len(ss) > 1 else None)
+    if mutate != "nohalf":
+        # a half-node row replaces the re-noded row at its (D, M): that solve carries the centre series' error at x0
+        for D, chart, M in [k for k in rows if k[1] == "half-node"]:
+            rows.pop((D, "re-noded", M), None)
     for (D, chart, M), r in rows.items():
         lower = [m for (d, c, m) in rows if d == D and c == chart and m < M]
         ch = None
@@ -103,7 +115,7 @@ def build(raw, mutate=""):
             ch = (r["Delta_hi"] - lo["Delta_hi"]) + (r["Delta_lo"] - lo["Delta_lo"])
         r["change_from_lower_M"] = ch
     for D in {k[0] for k in rows}:
-        keys = sorted((k for k in rows if k[0] == D), key=lambda k: (k[2], k[1] == "re-noded"))
+        keys = sorted((k for k in rows if k[0] == D), key=lambda k: (k[2], CHART_RANK[k[1]]))
         for k in keys:
             rows[k]["best"] = 0
         top = rows[keys[-1]]
@@ -111,7 +123,7 @@ def build(raw, mutate=""):
     for r in rows.values():
         ch = r["change_from_lower_M"]
         r["resolved"] = int(bool(r["best"] and ch is not None and abs(ch) <= RESOLVED))
-        del r["_x"]
+        del r["_x"], r["_replaces"]
     return sorted(rows.values(), key=lambda r: (r["D"], r["chart"], r["M"]))
 
 

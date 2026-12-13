@@ -6,8 +6,8 @@ for the local machine to go further. Status words as in AGENTS.md; every number 
 
 ## Summary
 
-- **Since this status:** the double-double points reach D = 3.04375 (M = 384, 8.8e-11 from M = 320;
-  `hp/data/delta_all.csv`, sections 11–15), and D = 4 is converged at M = 192 (1.1e-22 from M = 160). The items below are
+- **Since this status:** the double-double points reach D = 3.04315 (M = 512, 9.1e-13 from M = 384;
+  `hp/data/delta_all.csv`, sections 11–17), and D = 4 is converged at M = 192 (1.1e-22 from M = 160). The items below are
   the status of 2026-10-22.
 - **Lowest D with a demonstrated-converged Delta: D = 3.7** (double-double solver): Delta(3.7) = 3.46520048 +- 3e-8
   (M = 80: 3.4652004835; the bar is the last M difference, the M = 48 / 64 / 80 steps contracting 33-fold), unchanged to
@@ -348,12 +348,17 @@ change at 15 of the 18 D and understated it at the three where only the lower ne
 series orders kc 80, ks 200 (`hp/highm_check.py lift --nodes --kc --ks`, raw `I1231-macm3b/` f53f7e57a). Without the
 node the M 96 solve finds no descent from |F| 10⁻⁵. Δ(M 96) − Δ(M 64) is −8.2×10⁻¹¹ at D 4.25, −5.1×10⁻¹² at 4.5,
 −4.8×10⁻¹⁴ at 4.75 and 10⁻¹⁵ to 10⁻¹⁷ from 5.25 to 5.75. D 4.5 and 4.25 also converged at M 128, a further
-−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f). The tables carry these values.
+−3.5×10⁻¹⁷ at D 4.5 and −2.6×10⁻¹⁵ at D 4.25 (raw b112d471f), and both went on to M 160 (below).
 
 #1231 lifted nine more points the same way, D 5 and 6 to 7.559265 (raw `I1231-dh170b/` a0c4dc83e). Δ(M 96) − Δ(M 64)
 is −5.2×10⁻¹⁴ at D 5, −3.0×10⁻¹⁸ at 6, +2.4×10⁻²² at 7 and +6.8×10⁻²⁴ at 7.5. From D 7.75 up, each Newton call cut
-|F| by only 1.03 to 1.4 times, and the runs were stopped above 10⁻²⁵, so
-6 rows, from 7.75 to 8.2, stay at M 64.
+|F| by only 1.03 to 1.4 times, and the runs were stopped above 10⁻²⁵.
+
+These stalls, and the other #1231 lifts that stopped near |F| 10⁻¹¹, were a floor set by the horizon series: the residual
+sat in the last node block, at the size of that series' tail (`hp/i1231/fail_tails.py`, raw `I1231-macm3c/`). A higher
+horizon order (ks 380 to 400, with exact steps up to M 128) or a node added at 0.9 (ks 600) removed it, and 23 lifts
+converged at |F| 10⁻³¹ to 10⁻²⁷ (raw `I1231-dh170c/`, `I1231-macm3d/`, `I1231-macm3e/`). No row from D 4.25 to 8.2 stays at
+M 64. The last step is −1.8×10⁻²⁶ at D 8.2 (M 96), +1.3×10⁻²⁰ at D 4.25 (M 160) and +3.0×10⁻¹⁹ at D 3.72 (M 192).
 
 #1231 lifted two points near D 3.1 one step further. Δ(M 512) − Δ(M 384) is −3.1×10⁻¹⁶ at D 3.075 (raw `I1231-dh370/`
 1a2158c55), and Δ(M 384) − Δ(M 320) is −3.6×10⁻¹⁶ at D 3.11875 (raw `I1231-dh370b/` 4ebc2d4b1). At D 3.06875 the
@@ -856,4 +861,40 @@ k 21–63, highest M at each D; raw `I368-dh610/` at 0ae372f7, `beta_scan.csv`, 
 indicative), and q = 1.09 for |F₁| ∼ (D − 3)^(−q) between 3.7 and 3.046. Our states have |F₁| = 158.8 at D 3.05 and
 169.4 at D 3.04315. With them q is 0.81 between 3.7 and 3.1, and it falls from 0.59 to 0.43 between D 3.09 and D*.
 Section 6's "|F₁| grows like (D − 3)^(−1.09)" is therefore not what our own states show near D*. Their D = 3.046 row may
-be the slope at their smallest x and not at x = 0; that is not checked.
+be the slope at their smallest x and not at x = 0; that is not checked. Section 21 follows q down to D 3.011.
+
+## 21. |F₁| and β toward D = 3, from the tilted states (#1273)
+
+The converged tilted-chart states of #1152 reach D 3.011, four times closer to D = 3 in D − 3 than D*.
+`solver/lowD_endgame.py` reads |F₁| and β (window k 21–63) from the highest-M converged state at each D: 59 states from
+D 3.011 to 4, in `hp/data/f1_beta_lowD.csv`, whose last column names each state's file. The four forms and the reading
+rule were fixed before the fits. Planted data of each form at the same D points, through the same code, return that
+form, and `lowD_endgame.py fit --mutate=plant_P` makes the first control fail.
+
+![|F₁| and β/√(D − 3) against D − 3](../hp/data/f1_beta_lowD.svg)
+
+**Correction (#1273).** The table first took five rows from start states, not solutions: D 3.0145, 3.015, 3.0155, 3.018
+and 3.02, whose Δ differed from the converged solves' by 3×10⁻⁶ to 8×10⁻⁵. Three more came from D 3.01075, 3.010875 and
+3.021, where no converged state is stored (the solve records at D 3.01075 and 3.021 end at |F| 5×10⁻³ and 2×10⁻²). The
+five now come from the converged states that `hp/data/delta_tilted_lowD.csv` cites, and the three are dropped. On the
+five rows |F₁| moved by 1×10⁻⁵ to 4×10⁻⁴ relative and β by up to 5×10⁻⁵ (D 3.018); the numbers below are the refit's,
+and no conclusion changed.
+
+- **β closes like √(D − 3) down to D 3.011.** On D ≤ 3.1, β/√(D − 3) = 0.1680 − 0.0256 √(D − 3) (38 states, rms
+  3.5×10⁻⁴), with no change at D*. Section 20's regularity now holds to a value of D − 3 four times smaller. Numerical
+  evidence.
+- **|F₁| grows more slowly than any power.** The local exponent −d ln|F₁| / d ln(D − 3) falls from 0.94 at D 3.6 to
+  0.43 at D* and 0.24 at D 3.011, and it is still falling. The rule picks the logarithm from the four forms (power law,
+  finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 69.4 ln(1/(D − 3)) − 48.7 on D ≤ 3.1, with its
+  coefficient at 68.6–69.4 over the windows D ≤ 3.05, 3.1 and 3.2. The finite limit's best p sits at the scan's edge,
+  0.2.
+- **The logarithm's coefficient is not determined.** Its rms residual is 0.79 against values near 200, far above the
+  states' error. Terms in (D − 3) and (D − 3) ln(D − 3) move the coefficient to 65.9 and 49.7. So the states show
+  growth slower than any power, logarithmic or bounded, and do not decide between the two.
+- So section 6's (D − 3)^−1.09 does not hold near D = 3. That law, put through our D 3.7 value, gives 440 at D 3.046,
+  close to section 2's 437 for Ecker et al.'s field. Their row may come from the law and not the field; that is not
+  checked.
+- **Reading.** Toward D = 3 the harmonics' decay rate goes to zero while |F₁| grows at most like a logarithm. The
+  harmonic content spreads to ever higher k, and the nearest singularity in τ approaches the real axis. This suggests
+  that a D → 3 limit problem (DIRECTION_REVIEW.md §2.6 (c)) rescales τ near that singularity by √(D − 3) and keeps the
+  amplitude, rather than rescaling the amplitude.

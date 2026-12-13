@@ -8,6 +8,7 @@
                      [--D D --Delta0 X [--prev STATE2.npz [--prev2 STATE3.npz]]] [--no_tol_check] [--replan]
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
+    python3 pilot.py --selftest_chart STATE.npz - [--mutate=noh]
 
 STATE.npz is a converged state of the x-chart leg (I945-win2/leg/states). The valley's segment [0.01, 0.02] is tilted
 as in tilt_k2.py (the same h, set_tilt, plan and set_segs sequence, planned once from the start state; the other
@@ -59,6 +60,11 @@ valley profile (REF_DIR/p1_D3.043150), the scipy DOP853 integration of the tilte
 tilt_D3.043150.json) and tilt_k2's block (REF_DIR/k2/k2b_M320.json), with bars written in `selftest`. --mutate=idx
 reads x one plan point early, chart drops the chart term from the logged margin, rule makes the floor rule fire on any
 step; each makes the selftest exit 1.
+
+An x-chart state saves the h and h' it was solved with (meta h_x, hp_x), and Chart reads them back when they are its
+chart's: numpy's exp, cos and FFT round differently between machines, and one ulp of h moves the tilted block's residual
+from about 1e-30 to 1e-16 (D 3.043, M 320: 5e-17 on another machine). States saved before carry no h_x and are read
+with the machine's own rounding. --selftest_chart checks the reading (--mutate=noh ignores the stored values).
 """
 import argparse
 import json
@@ -74,11 +80,13 @@ sys.path.insert(0, HP)
 import numpy as np  # noqa: E402
 
 import lowD_dd  # noqa: E402
-from hpkernel.driver import dd_add, dd_axpy, dd_norm, load, make_solver, newton_solve, save, stalled  # noqa: E402
+from hpkernel.driver import (dd_add, dd_axpy, dd_norm, junk_subspace, load, make_solver, newton_solve,  # noqa: E402
+                             newton_step, rnorm, save, stalled)
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 getcontext().prec = 50
 VALLEY = (0.01, 0.02)
+IGNORE_STORED_H = False  # the control of --selftest_chart: the stored h_x, hp_x are not read
 
 
 def tilt_chart(c_a, M, xa, A, kappa, iv=None):
@@ -307,6 +315,16 @@ class Chart:
             o = 2 * M + 4 * M * self.b
             c_a = np.asarray(zh[o + 3 * M:o + 4 * M]) + np.asarray(zl[o + 3 * M:o + 4 * M])
             self.h, self.hp, self.iv = tilt_chart(c_a, M, self.xa, A, kappa, iv)
+            # numpy's exp, cos and FFT round differently between machines, and one ulp of h moves the tilted block's
+            # residual from 1e-30 to 1e-16: a state that stores the h, h' it was solved with is read with those bits
+            hx = None if IGNORE_STORED_H else meta.get("h_x")
+            if (hx is not None and len(hx) == M and meta.get("iv") == self.iv and meta.get("A") == A
+                    and meta.get("kappa") == kappa):
+                hx, hpx = np.array(hx, float), np.array(meta["hp_x"], float)
+                dev = max(np.abs(hx - self.h).max(), np.abs(hpx - self.hp).max())
+                if not dev <= 1e-12 * A:
+                    raise SystemExit(f"the stored h_x, hp_x differ from this chart's by {dev:.3e} (A {A:g})")
+                self.h, self.hp = hx, hpx
         self.A, self.kappa, self.mutate = A, kappa, mutate
         self.s = make_solver(self.D, M, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks, threads=threads,
                              kfreeze=self.kfreeze, match_node=self.match_node)
@@ -348,6 +366,42 @@ class Chart:
         return F if np.isfinite(F) else float("inf")
 
 
+def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10):
+    """One Newton call with the f64 Jacobian whose step leaves the near-null centre directions alone: the part of the
+    step in driver.junk_subspace (of the w weakest right singular directions, those whose Delta component is below
+    delta_max) is removed, then newton_solve's Armijo search. The equations fix those directions only to about
+    |F| / sigma, and Delta does not feel them; at M 384 below D 3.02 a pair of them sits at the f64 rounding floor, and
+    the plain step along it is (u . F) / sigma, hundreds at a far start. keep: the control, the basis computed but the
+    step kept whole (newton_solve's step). Returns (zh, zl, [record]) in newton_solve's record format, with the
+    directions removed (junk), their singular values and the step's max|dz| before the removal (dz_full)."""
+    t0 = time.time()
+    dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, "f64")
+    nF = dd_norm(Fh, Fl)
+    base = dict(it=0, F=nF, piv=(pmin, pmax), **info)
+    if nF < tol:
+        return zh, zl, [dict(base, dz=dd_norm(dh, dl), Delta=float(zh[-1]), t=round(time.time() - t0, 1))]
+    V, sk, sd = junk_subspace(s, w, delta_max)
+    full = dd_norm(dh, dl)
+    if keep:
+        sh, sl = np.asarray(dh), np.asarray(dl)                   # newton_solve's step, low parts kept
+    else:
+        d = np.asarray(dh) + np.asarray(dl)
+        sh, sl = d - V @ (V.T @ d), np.zeros_like(d)
+    n0 = rnorm(Fh, Fl)
+    lam = 1.0
+    junk = dict(junk=int(V.shape[1]), junk_sigma=[float(x) for x in sk], weak_kept_sigma=[float(x) for x in sd],
+                dz_full=full, junk_keep=keep)
+    for _ in range(max_halvings + 1):
+        th, tl = dd_add(zh, zl, sh * lam, sl * lam)
+        Th, Tl = s.residual(th, tl)
+        n1 = rnorm(Th, Tl)
+        if np.isfinite(n1) and n1 <= (1 - 1e-4 * lam) * n0:      # newton_solve's Armijo rule (armijo 1e-4)
+            return th, tl, [dict(base, **junk, dz=dd_norm(sh, sl), lam=lam, dDelta=float(sh[-1] + sl[-1]) * lam,
+                                 Delta=float(th[-1]), t=round(time.time() - t0, 1))]
+        lam *= 0.5
+    return zh, zl, [dict(base, **junk, failed="line search", Delta=float(zh[-1]), t=round(time.time() - t0, 1))]
+
+
 def solve(a):
     state, outdir = a.state, a.out_dir
     require_raw(os.path.join(outdir, "x"), allow=a.allow_unraw)
@@ -369,7 +423,8 @@ def solve(a):
     fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0]
                                    + (["replan", a.tol_step, a.hmax] if a.replan else [])
                                    + (["prev", os.path.basename(a.prev)] if a.prev else [])
-                                   + (["prev2", os.path.basename(a.prev2)] if a.prev2 else []))
+                                   + (["prev2", os.path.basename(a.prev2)] if a.prev2 else [])
+                                   + (["junk", a.junk, a.junk_delta_max, a.junk_keep] if a.junk else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
     Fs, rows = [], []
     if res is not None:
@@ -404,6 +459,8 @@ def solve(a):
     if ch.designed:
         meta_c.update({k: meta[k] for k in ("valley", "h", "hp", "design") if k in meta})
         meta_c.pop("iv")
+    else:
+        meta_c.update(h_x=[float(x) for x in ch.h], hp_x=[float(x) for x in ch.hp])
 
     def row(it, step=None):
         t1 = time.time()
@@ -454,7 +511,15 @@ def solve(a):
         log(f"Newton call {k} of at most {a.it_max}")
         calls += 1
         try:
-            zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac="f64")
+            if a.junk:
+                zh2, zl2, h1 = junk_call(ch.s, zh, zl, a.tol, a.junk, a.junk_delta_max, keep=a.junk_keep)
+                j = h1[-1]
+                log(f"junk-frozen step: {j.get('junk', 0)} directions removed (sigma "
+                    + ", ".join(f"{x:.1e}" for x in j.get("junk_sigma", [])) + "), weak ones with Delta content solved ("
+                    + ", ".join(f"{x:.1e}" for x in j.get("weak_kept_sigma", [])) + f"); max|dz| {j.get('dz_full', 0):.3e} "
+                    + (f"-> {j['dz']:.3e}" if "dz" in j else "") + (" (control: kept)" if a.junk_keep else ""))
+            else:
+                zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac="f64")
         except Exception as e:  # the control's non-finite residual can end the kernel call
             log(f"newton_solve raised {type(e).__name__}: {e}")
             reason = f"raised {type(e).__name__}"
@@ -467,7 +532,8 @@ def solve(a):
             break
         changed = not (np.array_equal(zh2, zh) and np.array_equal(zl2, zl))
         zh, zl = np.asarray(zh2), np.asarray(zl2)
-        step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve") if x in rec}
+        step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve", "junk",
+                                    "junk_sigma", "weak_kept_sigma", "dz_full") if x in rec}
         if "lam" not in rec:
             reason = "tol"
         if changed:
@@ -508,7 +574,8 @@ def solve(a):
         # the plan is a start-state property; a converged state must not need more steps than the plan it was solved on
         own = len(ch.s.plan(zh, zl, a.tol_step, a.hmax)[ch.b]) - 1
         log(f"the converged state's own plan: {own} tilted steps, {last['steps']} used")
-    res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, converged=converged,
+    res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, junk=a.junk,
+               junk_delta_max=a.junk_delta_max if a.junk else None, junk_keep=a.junk_keep, converged=converged,
                reason=reason, Delta=last["Delta"], Delta_str=last["Delta_str"], F=last["F"], steps_taken=len(Fs) - 1,
                steps_tilted=last["steps"], margin_min=min((r["margin_min"] for r in rows if r["margin_min"] is not None),
                                                           default=None),
@@ -617,19 +684,52 @@ def selftest_reuse(a):
     return 0 if ok else 1
 
 
+def selftest_chart(a):
+    """the stored chart (--selftest_chart STATE.npz -, an x-chart state): Chart reads h_x, hp_x from the meta when they
+    are its chart's (same M, iv, A and kappa) and within 1e-12 A of the rebuilt h, h', and refuses them beyond that.
+    Bars: rebuilt values moved by one ulp come back bit for bit; moved by 1e-9 A they are refused; with no h_x the chart
+    is the rebuilt one. --mutate=noh ignores the stored values, and the first check then fails."""
+    global IGNORE_STORED_H
+    IGNORE_STORED_H = a.mutate == "noh"
+    zh, zl, meta = load(a.state)
+    zh, zl, meta, segs_t, iv = start_state(zh, zl, meta)
+    if "h" in meta or iv is None:
+        raise SystemExit("--selftest_chart needs an x-chart state saved by pilot.py (its meta holds iv)")
+    meta = {k: v for k, v in meta.items() if k not in ("h_x", "hp_x")}
+    A, kappa = float(meta.get("A", 1.45e-3)), float(meta.get("kappa", 5.5))
+    meta.update(A=A, kappa=kappa)
+    ch0 = Chart(zh, zl, meta, 1, A, kappa, 0, 1e-30, 0.05, segs_t, iv)
+    up = lambda v: np.nextafter(v, np.inf)  # noqa: E731
+    ch1 = Chart(zh, zl, dict(meta, h_x=list(up(ch0.h)), hp_x=list(up(ch0.hp))), 1, A, kappa, 0, 1e-30, 0.05, segs_t, iv)
+    try:
+        Chart(zh, zl, dict(meta, h_x=list(ch0.h + 1e-9 * A), hp_x=list(ch0.hp)), 1, A, kappa, 0, 1e-30, 0.05, segs_t, iv)
+        refused = False
+    except SystemExit:
+        refused = True
+    checks = [("one ulp up is read bit for bit", bool(np.array_equal(ch1.h, up(ch0.h)) and np.array_equal(ch1.hp, up(ch0.hp)))),
+              ("1e-9 A off is refused", refused),
+              ("no h_x: the rebuilt chart", bool(np.array_equal(ch0.h, tilt_chart(None, ch0.M, ch0.xa, A, kappa, ch0.iv)[0])))]
+    for name, good in checks:
+        print(f"{'ok  ' if good else 'FAIL'} {name}")
+    ok = all(c[1] for c in checks)
+    print("selftest_chart", "passed" if ok else "FAILED", f"(mutate {a.mutate or 'none'})")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
     ap.add_argument("out_dir", help="the output folder, or with --selftest the reference folder (I1153-mac)")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--selftest_reuse", action="store_true")
+    ap.add_argument("--selftest_chart", action="store_true")
     ap.add_argument("--D", type=float, help="the D to solve at, from the converged tilted state of the D above")
     ap.add_argument("--Delta0", help="Delta at the start, a decimal string")
     ap.add_argument("--prev", help="with --D: the converged state at the D above STATE's; the start is the secant predictor "
                     "z(D) = z1 + r (z1 - z2) from the two (Delta0 replaces its Delta)")
     ap.add_argument("--prev2", help="with --prev: the converged state at the D above that one's; the start is the parabola "
                     "through the three states")
-    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta")
+    ap.add_argument("--mutate", default="", help="solve: nochart; selftest: idx, chart or rule; selftest_reuse: noD or noDelta; selftest_chart: noh")
     ap.add_argument("--threads", type=int, default=10)
     ap.add_argument("--tag", default="pilot")
     ap.add_argument("--it_max", type=int, default=8)
@@ -655,9 +755,20 @@ def main():
     ap.add_argument("--no_resume", action="store_true")
     ap.add_argument("--no_tol_check", action="store_true", help="control: call Newton before testing |F| < tol")
     ap.add_argument("--replan", action="store_true", help="replan the tilted segment at the start state itself")
+    ap.add_argument("--junk", type=int, default=0, help="each Newton call leaves the near-null centre directions alone: "
+                    "of the JUNK weakest right singular directions, those without Delta content are removed from the step "
+                    "(junk_call; 0: newton_solve's step)")
+    ap.add_argument("--junk_delta_max", type=float, default=1e-9, help="with --junk: a direction whose Delta component is "
+                    "below this is removed")
+    ap.add_argument("--junk_keep", action="store_true", help="with --junk, the control: the directions are computed but the "
+                    "step is kept whole")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
+    if a.selftest_chart:
+        if a.mutate not in ("", "noh"):
+            ap.error("--selftest_chart takes --mutate noh")
+        sys.exit(selftest_chart(a))
     if a.selftest_reuse:
         if a.mutate not in ("", "noD", "noDelta"):
             ap.error("--selftest_reuse takes --mutate noD or noDelta")

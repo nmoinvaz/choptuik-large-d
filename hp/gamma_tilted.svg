@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="716" viewBox="0 0 860 716" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="860" height="716" fill="#fcfcfb"/>
+<text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">γ on the tilted states, D 3.043 down to 3.026 so far</text>
+<text x="16.0" y="38.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">γ = 1/λ of the growing mode (residual inverse iteration); below, how far each reading is resolved</text>
+<line x1="96.0" y1="78.0" x2="96.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="96.0" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.010</text>
+<line x1="262.7" y1="78.0" x2="262.7" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="262.7" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.020</text>
+<line x1="429.3" y1="78.0" x2="429.3" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="429.3" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.030</text>
+<line x1="596.0" y1="78.0" x2="596.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="596.0" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.040</text>
+<line x1="96.0" y1="279.2" x2="696.0" y2="279.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="283.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.130</text>
+<line x1="96.0" y1="221.7" x2="696.0" y2="221.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="225.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.140</text>
+<line x1="96.0" y1="164.3" x2="696.0" y2="164.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="168.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.150</text>
+<line x1="96.0" y1="106.8" x2="696.0" y2="106.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="110.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">0.160</text>
+<line x1="96.0" y1="308.0" x2="696.0" y2="308.0" stroke="#52514e" stroke-width="1"/>
+<line x1="96.0" y1="78.0" x2="96.0" y2="308.0" stroke="#52514e" stroke-width="1"/>
+<text x="396.0" y="342.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="46.1" y="193.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.1 193.0)">γ</text>
+<g><circle cx="646.0" cy="126.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 320: γ 0.15657928713598035879, residual 1.5e-22</title></g>
+<g><circle cx="637.7" cy="129.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 320: γ 0.15608076451780611408, residual 2.7e-22</title></g>
+<g><circle cx="596.0" cy="143.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: γ 0.15354087504738133285, residual 1.9e-16</title></g>
+<g><circle cx="512.7" cy="174.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035 M 320: γ 0.14820113975186132010, residual 4.4e-15</title></g>
+<g><rect x="640.5" y="120.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: γ 0.15657928722681258471, residual 5.8e-23</title></g>
+<g><rect x="632.2" y="123.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: γ 0.15608076462654084353, residual 4.9e-23</title></g>
+<g><rect x="357.2" y="230.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026 M 384: γ 0.13749544672084825537, residual 2.0e-18</title></g>
+<g><polygon points="668.9,112.1 675.4,118.6 668.9,125.1 662.4,118.6" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 3.044375 τ-mapped grid M′ 160: γ 0.1579347401232502</title></g>
+<text x="696.0" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">τ-mapped grid</text>
+<circle cx="603.1" cy="66" r="4.5" fill="#7a7668"/>
+<text x="587.1" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M 384</text>
+<circle cx="545.2" cy="66" r="4.5" fill="#eb6834"/>
+<text x="529.2" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M 320</text>
+<circle cx="487.3" cy="66" r="4.5" fill="#2a78d6"/>
+<circle cx="362.7" cy="236.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="371.6" y1="231.7" x2="422.7" y2="206.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="426.7" y="210.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D 3.026, M 384: γ 0.1374954467</text>
+<line x1="96.0" y1="378.0" x2="96.0" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="96.0" y="623.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.010</text>
+<line x1="262.7" y1="378.0" x2="262.7" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="262.7" y="623.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.020</text>
+<line x1="429.3" y1="378.0" x2="429.3" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="429.3" y="623.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.030</text>
+<line x1="596.0" y1="378.0" x2="596.0" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="596.0" y="623.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.040</text>
+<line x1="96.0" y1="608.0" x2="696.0" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="612.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-20</text>
+<line x1="96.0" y1="602.2" x2="696.0" y2="602.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="606.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="594.6" x2="696.0" y2="594.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="598.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="588.8" x2="696.0" y2="588.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="592.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="583.1" x2="696.0" y2="583.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="587.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="575.4" x2="696.0" y2="575.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="579.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="569.7" x2="696.0" y2="569.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="573.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-18</text>
+<line x1="96.0" y1="563.9" x2="696.0" y2="563.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="567.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="556.3" x2="696.0" y2="556.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="560.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="550.5" x2="696.0" y2="550.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="554.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="544.7" x2="696.0" y2="544.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="548.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="537.1" x2="696.0" y2="537.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="541.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="531.3" x2="696.0" y2="531.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="535.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-16</text>
+<line x1="96.0" y1="525.6" x2="696.0" y2="525.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="529.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="517.9" x2="696.0" y2="517.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="521.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="512.2" x2="696.0" y2="512.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="516.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="506.4" x2="696.0" y2="506.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="510.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="498.8" x2="696.0" y2="498.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="502.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="493.0" x2="696.0" y2="493.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="497.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-14</text>
+<line x1="96.0" y1="487.2" x2="696.0" y2="487.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="491.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="479.6" x2="696.0" y2="479.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="483.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="473.8" x2="696.0" y2="473.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="477.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="468.1" x2="696.0" y2="468.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="472.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="460.4" x2="696.0" y2="460.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="464.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="454.7" x2="696.0" y2="454.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="458.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<line x1="96.0" y1="448.9" x2="696.0" y2="448.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="452.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="441.3" x2="696.0" y2="441.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="445.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="435.5" x2="696.0" y2="435.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="439.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="429.7" x2="696.0" y2="429.7" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="433.7" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="422.1" x2="696.0" y2="422.1" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="426.1" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="416.3" x2="696.0" y2="416.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="420.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="96.0" y1="410.6" x2="696.0" y2="410.6" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="414.6" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="402.9" x2="696.0" y2="402.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="406.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="397.2" x2="696.0" y2="397.2" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="401.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="391.4" x2="696.0" y2="391.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="395.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="383.8" x2="696.0" y2="383.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="387.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums"></text>
+<line x1="96.0" y1="378.0" x2="696.0" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="382.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<line x1="96.0" y1="608.0" x2="696.0" y2="608.0" stroke="#52514e" stroke-width="1"/>
+<line x1="96.0" y1="378.0" x2="96.0" y2="608.0" stroke="#52514e" stroke-width="1"/>
+<text x="396.0" y="642.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
+<text x="46.1" y="493.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.1 493.0)">relative size (smaller is better)</text>
+<g><circle cx="646.0" cy="401.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: change from the next lower M 5.80e-10</title></g>
+<g><circle cx="637.7" cy="400.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: change from the next lower M 6.97e-10</title></g>
+<g><rect x="590.5" y="558.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: second run, dense vs block 1.89e-18</title></g>
+<g><polygon points="646.0,601.5 652.5,608.0 646.0,614.5 639.5,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 320: iteration tail, estimated 1.41e-27</title></g>
+<g><polygon points="646.0,601.5 652.5,608.0 646.0,614.5 639.5,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: iteration tail, estimated 1.18e-21</title></g>
+<g><polygon points="637.7,601.5 644.2,608.0 637.7,614.5 631.2,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 320: iteration tail, estimated 5.96e-21</title></g>
+<g><polygon points="637.7,601.5 644.2,608.0 637.7,614.5 631.2,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: iteration tail, estimated 1.06e-21</title></g>
+<g><polygon points="596.0,504.3 602.5,510.8 596.0,517.3 589.5,510.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: iteration tail, estimated 1.18e-15</title></g>
+<g><polygon points="512.7,520.7 519.2,527.2 512.7,533.7 506.2,527.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035 M 320: iteration tail, estimated 1.64e-16</title></g>
+<g><polygon points="362.7,515.2 369.2,521.7 362.7,528.2 356.2,521.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026 M 384: iteration tail, estimated 3.20e-16</title></g>
+<text x="696.0" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">iteration tail, estimated</text>
+<circle cx="526.5" cy="366" r="4.5" fill="#1baf7a"/>
+<text x="510.5" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">second run, dense vs block</text>
+<circle cx="334.6" cy="366" r="4.5" fill="#eb6834"/>
+<text x="318.6" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">change from the next lower M</text>
+<circle cx="130.0" cy="366" r="4.5" fill="#2a78d6"/>
+<circle cx="637.7" cy="400.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="627.7" y1="401.3" x2="377.7" y2="430.2" stroke="#0b0b0b" stroke-width="1"/>
+<text x="373.7" y="434.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">M 320 → 384 at D 3.0425: 7.0e-10</text>
+<g opacity="0.35"><line x1="714.0" y1="408.0" x2="714.0" y2="464.0" stroke="#52514e" stroke-width="2"/><polygon points="714.0,470.0 710.0,461.0 718.0,461.0" fill="#52514e"/><text x="714.0" y="432.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 714.0 439.0)">smaller</text></g>
+<text x="16.0" y="704.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">readings by hp/i1274/rii.py on an M5 Pro Mac mini (mm5), an M3 MacBook Air (macm3) and an i7-7700 (dh170)</text>
+<text x="16.0" y="690.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/gamma_tilted_lowD.csv (hp/export_gamma_tilted.py)  ·  hp/data/gamma_tau_lowD.csv (gray)  ·  tails below 1e-20 are drawn at 1e-20</text>
+<text x="16.0" y="674.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="674.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D 3.035 M 320: mode residual 4.4e-15, above the 1e-15 bar</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="844" y="704" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>

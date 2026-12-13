@@ -20,11 +20,12 @@ import mpmath as mp
 sys.path.insert(0, __import__("os").path.dirname(__import__("os").path.abspath(__file__)))
 import harmonics_vs_D as H  # noqa: E402
 
-mp.mp.dps = 60
+DPS = 60   # set in main(), so that an import leaves the caller's precision alone
 SRC = (4628, 5555, 6666, 8000)
 KS = (13, 15, 17, 19, 21)
 FAR = (10000, 20000, 32000, 50000)
-BAR = mp.mpf("1e-25")
+with mp.workdps(DPS):
+    BAR = mp.mpf("1e-25")
 
 
 def cubic(rows, k, Dt):
@@ -58,6 +59,7 @@ def stepped(path):
 
 
 def main():
+    mp.mp.dps = DPS
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     csv_k23, csv_main, st32, out = a[:4]
     logs = {int(x.split("=", 1)[1].split(":", 1)[0]): x.split(":", 1)[1] for x in sys.argv[1:] if x.startswith("--jsonl=")}

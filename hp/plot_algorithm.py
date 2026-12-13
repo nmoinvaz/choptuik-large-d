@@ -21,12 +21,12 @@ import json
 import math
 import os
 import re
-import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from data_graphs import GRID, INK, INK_SOFT, SERIES, SURFACE, Svg, axes, better_hint, callout, caption, esc, footnote, host_specs, legend, marker  # noqa: E402,E501
+from data_stamp import data_stamp  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 PILOT = "anm-mac/elimq_pilot"
@@ -137,8 +137,7 @@ def load(raw):
         m = re.search(r"double-double \|F\| of its first two parts ([0-9.e+-]+)", line)
         if m and k is not None and k not in hist.setdefault("dd", {}):
             hist["dd"][k] = float(m.group(1))
-    commit = subprocess.run(["git", "-C", raw, "log", "-1", "--format=%h", "--", PILOT, PILOT + ".log"],
-                            capture_output=True, text=True).stdout.strip() or "uncommitted"
+    commit = data_stamp(PILOT, PILOT + ".log", repo=raw, abbrev=7)
     return recs, hist, commit
 
 

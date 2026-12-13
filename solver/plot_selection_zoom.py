@@ -18,10 +18,12 @@ import math
 import os
 import sys
 
+import mpmath as mp
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from plot_delta import INK, INK_SOFT, SERIES, Svg, marker  # noqa: E402
-from plot_selection import ENTIRE, RATIO_WIDE, SCAN, SCAN_FILES, Axes, crossings, square  # noqa: E402
+from plot_selection import DPS, ENTIRE, RATIO_WIDE, SCAN, SCAN_FILES, Axes, crossings, square  # noqa: E402
 
 BAND = (0.99995, 0.99998)           # the lower part of the earlier range, notes/PLANTED_SELECTION.md section 7.0 item 8
 HYPOTHESES = [1.0, 0.99998, 0.99995]
@@ -35,6 +37,7 @@ def project(above, wstar, kn):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("-o", default=os.path.join(HERE, "selection_zoom.svg"))
     args = ap.parse_args()

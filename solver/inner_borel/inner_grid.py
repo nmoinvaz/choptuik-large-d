@@ -5,7 +5,8 @@ eigenvector's harmonic-1 component), to locate zeros by the winding of S_+ aroun
 import sys
 import mpmath as mp
 from inner_scan import stokes
-from inner_stokes import W0
+from inner_stokes import W0, DPS
+mp.mp.dps = DPS
 a0, a1, na, w0, w1, nw, out = sys.argv[1:8]
 Mmax = int(sys.argv[8]) if len(sys.argv) > 8 else 1
 J = int(sys.argv[9]) if len(sys.argv) > 9 else 200

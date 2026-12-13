@@ -24,7 +24,7 @@ import sys
 import mpmath as mp
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-mp.mp.dps = 40
+DPS = 40   # set in the main guard, so that an import leaves the caller's precision alone
 
 
 def load(pattern):
@@ -118,5 +118,6 @@ def report(K):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     for K in [int(x) for x in sys.argv[1:]] or (35, 37, 39):
         report(K)

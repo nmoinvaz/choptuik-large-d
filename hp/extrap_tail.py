@@ -28,7 +28,7 @@ import mpmath as mp
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from moved_flags import cubic, rel  # noqa: E402  (the patch cubic and the relative vector distance)
 
-mp.mp.dps = 60  # moved_flags imports harmonics_vs_D, which raises it to 160
+mp.mp.dps = 60
 KS = (13, 15, 17, 19)
 EST = ((1, 2), (1, 3), (2, 3), (2, 4), (3, 4), (3, 5))
 FLOOR = mp.mpf("1e-28")

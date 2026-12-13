@@ -3,12 +3,23 @@
 use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::{DMat, Fl, State};
-use crate::linalg::{DDLu, ODLu, QDLu, StaircaseLu as BlockLu};
+use crate::linalg::{DDLu, ODMixedLu, QDLu, StaircaseLu as BlockLu};
 use crate::qd::QD;
 use multidouble::native::Oun;
 use multidouble::od::OD;
-use multidouble::precision::{Double, Octo, Precision, Quad};
-use multisolver::newton::Step;
+use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
+use multidouble::simd::Native;
+use multisolver::anm::{series_given, series_with};
+use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
+use multisolver::circle::{circle as wind_circle, CircleOpts};
+use multisolver::lm::{levenberg_marquardt, LmOpts};
+use multisolver::ladder::{newton_ladder_with, LadderHooks, LadderStep, Prec, Solve as LSolve, Stage};
+use multisolver::newton::{newton_with_source, Damping, Factored, FactorsIn, Hooks, NewtonOpts, Source, Step, StepEvent, Stop};
+use multisolver::predict::{self, tangent_with};
+use multisolver::subspace::{weak_subspace as sub_weak, Deflated, Factors};
+use multisolver::{Jvp, Problem, ResidualJet};
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
 use crate::model::{self, Ctx};
 use crate::v8::V8;
 use numpy::ndarray::Array2;
@@ -54,6 +65,13 @@ trait Api: Send + Sync {
     /// perturbation gains + lam), Delta held fixed: the leading (L-1) x (L-1) block (no Delta column, no phase row).
     /// Column-major with leading dimension ld_for(L-1): (hi, lo, ld).
     fn mode_matrix(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// The mode matrix at a real rate from real tangents (model::mode_matrix_real_dd): mode_matrix's real part bit for
+    /// bit, in half its memory, (hi, lo, ld)
+    fn mode_matrix_real(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String>;
+    /// The mode matrix at a real rate in block storage (model::mode_staircase), L unknowns with the globals held
+    fn mode_staircase(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<BlockLu, String>;
+    /// M(lam) v without the matrix (model::mode_jvp): the L - 1 rows, (hi, lo)
+    fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String>;
     /// The f64 Jacobian built and factored in block storage (model::jacobian_block); mutate: model::MUT_* (controls);
     /// jac_mutate: Ctx::mutate for this call (0 = none; 1, no tau derivative, is used to time the tau derivative)
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String>;
@@ -127,11 +145,11 @@ trait Api: Send + Sync {
     fn set_horizon_relaxed(&mut self, mode: u8);
     /// form S's Jacobian columns of the horizon evaluated at once (Ctx::cif): 0 all, c at most c
     fn set_cols_in_flight(&mut self, c: usize);
-    /// the tilted chart of one outward segment (Ctx::tilt, model::Tilt): None clears it; Some((xa, xb, h hi, h lo,
-    /// hp hi, hp lo, mutate)) with h and hp of length M on the half grid and [xa, xb] two consecutive nodes of an
-    /// outward segment
+    /// the tilted chart of one segment (Ctx::tilt, model::Tilt): None clears it; Some((xa, xb, h hi, h lo, hp hi,
+    /// hp lo, mutate, gp)) with h and hp of length M on the half grid, [xa, xb] two consecutive nodes, and gp the
+    /// grid's g'(s_j) on a mapped tau grid (None on the uniform one)
     #[allow(clippy::type_complexity)]
-    fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8)>) -> Result<(), String>;
+    fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8, Option<Vec<f64>>)>) -> Result<(), String>;
     /// omega's 2 pi (Ctx::two_pi): 0 DD::TWO_PI, 1 the lane's rounding of 2 pi
     fn set_two_pi(&mut self, mode: u8);
     /// form S's frozen horizon block (Ctx::freeze_m): 0 p's rows projected, 1 p's and m's
@@ -152,7 +170,7 @@ trait Api: Send + Sync {
     /// form S's Newton step in z's precision: dz's parts, F's parts, the LU's pivot range, and the LU when z has eight
     /// parts (for olu_solve)
     #[allow(clippy::type_complexity)]
-    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODLu>), String>;
+    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODMixedLu>), String>;
 }
 
 /// f on the context as Ctx<4>, Ctx<6> or Ctx<8> (M = 32, 48 or 64), with Ctx::mutate set for the call: form S is
@@ -474,6 +492,15 @@ impl<const B: usize> Api for Ctx<B> {
     fn mode_matrix(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
         model::mode_matrix(self, zh, zl, lam, true)
     }
+    fn mode_jvp(&mut self, zh: &[f64], zl: &[f64], vh: &[f64], vl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>), String> {
+        model::mode_jvp(self, zh, zl, vh, vl, lam, true)
+    }
+    fn mode_matrix_real(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<(Vec<f64>, Vec<f64>, usize), String> {
+        model::mode_matrix_real_dd(self, zh, zl, lam, true)
+    }
+    fn mode_staircase(&mut self, zh: &[f64], zl: &[f64], lam: DD) -> Result<BlockLu, String> {
+        model::mode_staircase(self, zh, zl, lam, true)
+    }
     fn jacobian_block(&mut self, zh: &[f64], zl: &[f64], how: F64Jac, mutate: u8, jac_mutate: u8) -> Result<BlockLu, String> {
         if how.hdd != 0 {
             return Err("block storage: horizon_dd is not supported (the large-D runs use kfreeze, which block storage refuses)".into());
@@ -663,8 +690,8 @@ impl<const B: usize> Api for Ctx<B> {
     fn set_cols_in_flight(&mut self, c: usize) {
         self.cif = c;
     }
-    fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8)>) -> Result<(), String> {
-        let Some((xa, xb, hh, hl, qh, ql, mutate)) = t else {
+    fn set_tilt(&mut self, t: Option<(f64, f64, Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>, u8, Option<Vec<f64>>)>) -> Result<(), String> {
+        let Some((xa, xb, hh, hl, qh, ql, mutate, gp)) = t else {
             self.tilt = None;
             return Ok(());
         };
@@ -672,23 +699,24 @@ impl<const B: usize> Api for Ctx<B> {
         if hh.len() != m || hl.len() != m || qh.len() != m || ql.len() != m {
             return Err(format!("set_tilt: h and hp need {m} values (the half grid), hi and lo"));
         }
-        let b = (1..self.nodes.len()).find(|&b| self.nodes[b - 1] == xa && self.nodes[b] == xb);
-        match b {
-            None => return Err(format!("set_tilt: [{xa}, {xb}] is not a segment between two consecutive nodes")),
-            Some(b) if self.seg_inward(b) => return Err(format!("set_tilt: segment {b} runs inward; the tilt is outward only")),
-            _ => {}
+        let Some(b) = (1..self.nodes.len()).find(|&b| self.nodes[b - 1] == xa && self.nodes[b] == xb) else {
+            return Err(format!("set_tilt: [{xa}, {xb}] is not a segment between two consecutive nodes"));
+        };
+        let inward = self.seg_inward(b);
+        if mutate > model::TILT_MUT_MIXED || (mutate == model::TILT_MUT_MIXED && !inward) {
+            return Err(format!("set_tilt: mutate must be 0, 1, or 2 on an inward segment, not {mutate}"));
         }
-        if mutate > model::TILT_MUT_NOCHART {
-            return Err(format!("set_tilt: mutate must be 0 or 1, not {mutate}"));
+        if gp.as_ref().is_some_and(|g| g.len() != m) {
+            return Err(format!("set_tilt: gp needs {m} values"));
         }
         // hp must be dh/dtheta, or the chart is no change of variables and only node x_b's mismatch would show it
         let h: Vec<f64> = hh.iter().zip(&hl).map(|(a, b)| a + b).collect();
         let hp: Vec<f64> = qh.iter().zip(&ql).map(|(a, b)| a + b).collect();
-        let (err, size) = model::tilt_hp_mismatch(&h, &hp);
+        let (err, size) = model::tilt_hp_mismatch(&h, &hp, gp.as_deref());
         if err > 1e-10 * size {
             return Err(format!("set_tilt: hp is not dh/dtheta on the grid (max difference {err:e}, max|hp| {size:e})"));
         }
-        self.tilt = Some(model::Tilt { xa, xb, h: Fl::<DV, B>::load(&hh, &hl), hp: Fl::<DV, B>::load(&qh, &ql), mutate });
+        self.tilt = Some(model::Tilt { xa, xb, h: Fl::<DV, B>::load(&hh, &hl), hp: Fl::<DV, B>::load(&qh, &ql), mutate, inward });
         Ok(())
     }
     fn set_two_pi(&mut self, mode: u8) {
@@ -745,15 +773,12 @@ impl<const B: usize> Api for Ctx<B> {
             n => Err(format!("jacobian_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
     }
-    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODLu>), String> {
+    fn newton_s(&mut self, z: &[&[f64]], mutate: u8, tangents: usize) -> Result<(Vec<Vec<f64>>, Vec<Vec<f64>>, (f64, f64), Option<ODMixedLu>), String> {
         use crate::form_s::{newton_s_n, newton_s_o};
         fs_sizes!(self, mutate, |c| match z.len() {
             2 => newton_s_n::<Double, _>(c, z, true, tangents).map(|st| (st.dz, dd_part_vecs(&st.f), st.lu.pivot_range(), None)),
             4 => newton_s_n::<Quad, _>(c, z, true, tangents).map(|st| (st.dz, qd_part_vecs(&st.f), st.lu.pivot_range(), None)),
-            8 => newton_s_o::<_>(c, z, true, tangents).map(|st| {
-                let pr = st.lu.pivot_range();
-                (st.dz, od_part_vecs(&st.f), pr, Some(st.lu))
-            }),
+            8 => newton_s_o::<_>(c, z, true, tangents).map(|st| (st.dz, od_part_vecs(&st.f), st.lu.pivot_range(), Some(st.lu))),
             n => Err(format!("newton_s: z must be 2, 4 or 8 part arrays, not {n}")),
         })
     }
@@ -780,6 +805,13 @@ enum Lu {
 }
 
 impl Lu {
+    /// min and max |u_kk|
+    fn pivot_range(&self) -> (f64, f64) {
+        match self {
+            Lu::Dense(l) => l.pivot_range(),
+            Lu::Block(l) => l.pivot_range(),
+        }
+    }
     fn solve(&self, b: &mut [DD]) {
         match self {
             Lu::Dense(l) => l.solve(b),
@@ -865,6 +897,476 @@ fn arr4<'py>(py: Python<'py>, v: Q4) -> (A1<'py>, A1<'py>, A1<'py>, A1<'py>) {
     (arr(py, a), arr(py, b), arr(py, c), arr(py, d))
 }
 
+/// hp's equations as multisolver's problem in double-double, through the API's residual, Jacobian and products J v
+/// (Solver.jvp, its series cut at double-double resolution with `cut`), with the seconds its residuals and products
+/// took and the products formed. The API sits in a cell that newton_loop's source borrows mutably for the f64
+/// Jacobians, which set the context's flags for their call; the loop never evaluates two of them at once.
+struct ApiDD<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    t_res: Cell<f64>,
+    cut: bool,
+    t_prod: Cell<f64>,
+    products: Cell<usize>,
+    /// model::JVP_MUT_* for the products (a control; 0 none)
+    jvp_mutate: u8,
+}
+
+impl Problem<Double> for ApiDD<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
+        let t0 = std::time::Instant::now();
+        let (fh, fl) = self.api.borrow().residual(z[0], z[1])?;
+        self.t_res.set(self.t_res.get() + t0.elapsed().as_secs_f64());
+        Ok(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect())
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (jh, jl, ld) = self.api.borrow().jacobian(z[0], z[1])?;
+        Ok((vec![jh, jl], ld))
+    }
+}
+
+impl Jvp<Double> for ApiDD<'_, '_> {
+    fn jvp(&self, z: &[&[f64]], v: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
+        let t0 = std::time::Instant::now();
+        let (jh, jl, _, _) = self.api.borrow_mut().jvp(z[0], z[1], v[0], v[1], self.jvp_mutate, self.cut)?;
+        self.t_prod.set(self.t_prod.get() + t0.elapsed().as_secs_f64());
+        self.products.set(self.products.get() + 1);
+        Ok(jh.iter().zip(&jl).map(|(&hi, &lo)| DD { hi, lo }).collect())
+    }
+}
+
+/// The LU of a Newton step in newton_loop, solving -J^-1 r as newton and newton_mixed do (the same bits), with the
+/// seconds of its Jacobian (block storage: the copy into the staircase blocks), its factorization and its solves
+struct StepLu {
+    lu: Lu,
+    t_jac: f64,
+    t_lu: f64,
+    t_solve: Cell<f64>,
+}
+
+impl Factored<Double> for StepLu {
+    fn solve_neg(&self, r: &[DD]) -> Vec<DD> {
+        let t0 = std::time::Instant::now();
+        let mut b: Vec<DD> = r.iter().map(|&v| -v).collect();
+        self.lu.solve(&mut b);
+        self.t_solve.set(self.t_solve.get() + t0.elapsed().as_secs_f64());
+        b
+    }
+}
+
+/// The factors of a step in newton_loop: its LU, or with the correction loop (jac "f64g", "f64hg") that LU refined by
+/// multisolver's gcr on the exact products J v at the step's z, as driver.gmres_refine refines newton_mixed's step
+enum StepF<'r, 'a, 'b> {
+    Lu(Rc<StepLu>),
+    Gcr(Refined<'r, Double, ApiDD<'a, 'b>, Rc<StepLu>>),
+}
+
+impl StepF<'_, '_, '_> {
+    fn lu(&self) -> &Rc<StepLu> {
+        match self {
+            StepF::Lu(f) => f,
+            StepF::Gcr(g) => &g.inner,
+        }
+    }
+}
+
+impl Factored<Double> for StepF<'_, '_, '_> {
+    fn solve_neg(&self, r: &[DD]) -> Vec<DD> {
+        match self {
+            StepF::Lu(f) => f.solve_neg(r),
+            StepF::Gcr(g) => g.solve_neg(r),
+        }
+    }
+    fn try_solve_neg(&self, r: &[DD]) -> Result<Vec<DD>, String> {
+        match self {
+            StepF::Lu(f) => f.try_solve_neg(r),
+            StepF::Gcr(g) => g.try_solve_neg(r),
+        }
+    }
+}
+
+/// newton_loop's mixed steps: newton_mixed's options, and whether a refused step is retried with the dd4 Jacobian
+/// (f64 tangents on a double-double base) instead of the exact one
+#[derive(Clone, Copy)]
+struct MixedHow {
+    how: F64Jac,
+    lu_f64: bool,
+    block: bool,
+    block_mutate: u8,
+    jac_mutate: u8,
+    retry_dd4: bool,
+}
+
+/// newton_loop's factors: the exact LU (newton's), or with `mixed` the f64 Jacobian's (newton_mixed's), which are not
+/// fresh, so that a step they leave without a decrease is taken again with the exact LU or the dd4 one. With `gcr`
+/// the f64 Jacobian's LU is refined by the correction loop (StepF::Gcr); the retries are not. `exact` (set by the
+/// observer) switches the remaining steps to the exact LU. The last factors formed are kept in `last`, and the report
+/// of the correction loop of a step that was then retried in `refused`.
+struct LoopSrc<'r, 'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    mixed: Option<MixedHow>,
+    gcr: Option<(&'r ApiDD<'a, 'b>, GcrOpts)>,
+    exact: &'r Cell<bool>,
+    retry: bool,
+    last: &'r RefCell<Option<Rc<StepF<'r, 'a, 'b>>>>,
+    refused: &'r RefCell<Option<GcrInfo>>,
+}
+
+impl LoopSrc<'_, '_, '_> {
+    /// newton's LU at z
+    fn exact_lu(&self, z: &[&[f64]]) -> Result<StepLu, String> {
+        let api = self.api.borrow();
+        // block storage runs above the dense limit, but an exact retry or exact steps would form the dense Jacobian
+        if api.m() > dense_m_max() {
+            return Err(format!(
+                "newton_loop: newton's dense LU is limited to M <= {} (memory; HP_DENSE_M_MAX raises it); at M = {} \
+                 retry with retry_dd4=True",
+                dense_m_max(),
+                api.m()
+            ));
+        }
+        let t0 = std::time::Instant::now();
+        let (jh, jl, ld) = api.jacobian(z[0], z[1])?;
+        let t_jac = t0.elapsed().as_secs_f64();
+        let t0 = std::time::Instant::now();
+        let lu = DDLu::factor(api.len(), ld, jh, jl, true)?;
+        Ok(StepLu { lu: Lu::Dense(lu), t_jac, t_lu: t0.elapsed().as_secs_f64(), t_solve: Cell::new(0.0) })
+    }
+
+    /// newton_mixed's LU at z, the Jacobian evaluated as `how`
+    fn mixed_lu(&self, z: &[&[f64]], how: F64Jac, m: &MixedHow) -> Result<StepLu, String> {
+        let mut api = self.api.borrow_mut();
+        let n = api.len();
+        if m.block {
+            let lu = api.jacobian_block(z[0], z[1], how, m.block_mutate, m.jac_mutate)?;
+            let (t_jac, t_lu) = (lu.t_fill, lu.t_factor);
+            return Ok(StepLu { lu: Lu::Block(lu), t_jac, t_lu, t_solve: Cell::new(0.0) });
+        }
+        let t0 = std::time::Instant::now();
+        let (jh, ld) = api.jacobian_f64(z[0], z[1], 0, how)?;
+        let t_jac = t0.elapsed().as_secs_f64();
+        let t0 = std::time::Instant::now();
+        let lu = if m.lu_f64 {
+            DDLu::factor_f64(n, ld, jh, true)?
+        } else {
+            let jl = vec![0.0; jh.len()];
+            DDLu::factor(n, ld, jh, jl, true)?
+        };
+        Ok(StepLu { lu: Lu::Dense(lu), t_jac, t_lu: t0.elapsed().as_secs_f64(), t_solve: Cell::new(0.0) })
+    }
+}
+
+impl<'r, 'a, 'b> Source<Double, Rc<StepF<'r, 'a, 'b>>> for LoopSrc<'r, 'a, 'b> {
+    fn get(&mut self, z: &[&[f64]]) -> Result<(Rc<StepF<'r, 'a, 'b>>, bool), String> {
+        let retry = std::mem::take(&mut self.retry);
+        if retry {
+            if let Some(StepF::Gcr(g)) = self.last.borrow().as_deref() {
+                *self.refused.borrow_mut() = Some(g.last.borrow().clone());
+            }
+        }
+        let (f, fresh) = match &self.mixed {
+            Some(m) if !self.exact.get() => {
+                if !retry {
+                    let lu = Rc::new(self.mixed_lu(z, m.how, m)?);
+                    match self.gcr {
+                        Some((pr, opts)) => (StepF::Gcr(Refined::new(pr, z, lu, opts, true)), false),
+                        None => (StepF::Lu(lu), false),
+                    }
+                } else if m.retry_dd4 {
+                    // driver.newton_solve's retry above DENSE_M_MAX: newton_mixed(**dict(mixed, tangents=4, dd_base=True,
+                    // jac_mutate=0)); jac_mutate is the f64 step's, as the exact retry has none
+                    let r = MixedHow { jac_mutate: 0, ..*m };
+                    (StepF::Lu(Rc::new(self.mixed_lu(z, F64Jac { tangents: 4, dd_base: true, hdd: 0 }, &r)?)), true)
+                } else {
+                    (StepF::Lu(Rc::new(self.exact_lu(z)?)), true)
+                }
+            }
+            _ => (StepF::Lu(Rc::new(self.exact_lu(z)?)), true),
+        };
+        let f = Rc::new(f);
+        *self.last.borrow_mut() = Some(f.clone());
+        Ok((f, fresh))
+    }
+    fn stale(&mut self) {
+        self.retry = true;
+    }
+}
+
+/// lm_loop's control (its mutate): the Jacobian's last column, Delta's, zeroed, so that no step moves Delta
+const LM_MUT_DELTA_COL: u8 = 1;
+
+/// ApiDD for lm_loop, with its control on the Jacobian
+struct LmPr<'r, 'a, 'b> {
+    pr: &'r ApiDD<'a, 'b>,
+    mutate: u8,
+}
+
+impl Problem<Double> for LmPr<'_, '_, '_> {
+    fn len(&self) -> usize {
+        self.pr.len()
+    }
+    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<DD>, String> {
+        self.pr.residual(z, par)
+    }
+    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (mut c, ld) = self.pr.jacobian(z, par)?;
+        if self.mutate == LM_MUT_DELTA_COL {
+            let n = self.len();
+            for p in c.iter_mut() {
+                p[(n - 1) * ld..(n - 1) * ld + n].fill(0.0);
+            }
+        }
+        Ok((c, ld))
+    }
+}
+
+/// newton_loop's source with a basis: the factors of `inner` with every correction's components along the basis
+/// removed (multisolver's subspace::Deflated)
+struct DeflSrc<'s, S> {
+    inner: &'s mut S,
+    basis: &'s [Vec<f64>],
+}
+
+impl<S: Source<Double, F>, F: Factored<Double>> Source<Double, Deflated<F>> for DeflSrc<'_, S> {
+    fn get(&mut self, z: &[&[f64]]) -> Result<(Deflated<F>, bool), String> {
+        let (f, fresh) = self.inner.get(z)?;
+        Ok((Deflated { inner: f, basis: self.basis.to_vec() }, fresh))
+    }
+    fn stale(&mut self) {
+        self.inner.stale();
+    }
+}
+
+/// The jet problem of Solver.tangent and Solver.branch_series: ApiDD with the residual's jet in D (Api::residual_jet), its
+/// mutate a control; held = (rows, fields): field k - 1 is taken from the order-k coefficient on those rows, so that
+/// the series' right-hand side -F_k gains it there
+struct JetPr<'r, 'a, 'b> {
+    pr: &'r ApiDD<'a, 'b>,
+    mutate: u8,
+    held: Option<(&'r [usize], &'r [Vec<DD>])>,
+}
+
+impl Problem<Double> for JetPr<'_, '_, '_> {
+    fn len(&self) -> usize {
+        self.pr.len()
+    }
+    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<DD>, String> {
+        self.pr.residual(z, par)
+    }
+    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        self.pr.jacobian(z, par)
+    }
+}
+
+impl Jvp<Double> for JetPr<'_, '_, '_> {
+    fn jvp(&self, z: &[&[f64]], v: &[&[f64]], par: bool) -> Result<Vec<DD>, String> {
+        self.pr.jvp(z, v, par)
+    }
+}
+
+impl ResidualJet<Double> for JetPr<'_, '_, '_> {
+    fn residual_jet(&self, zs: &[Vec<&[f64]>], nout: usize, _par: bool) -> Result<Vec<Vec<DD>>, String> {
+        let z: Vec<(&[f64], &[f64])> = zs.iter().map(|p| (p[0], p[1])).collect();
+        let f = self.pr.api.borrow_mut().residual_jet(&z, nout, self.mutate)?;
+        let mut out: Vec<Vec<DD>> = f.iter().map(|(h, l)| h.iter().zip(l).map(|(&hi, &lo)| DD { hi, lo }).collect()).collect();
+        if let Some((rows, fields)) = self.held {
+            for (k, fk) in out.iter_mut().enumerate().skip(1) {
+                let Some(field) = fields.get(k - 1) else { break };
+                for (&r, &v) in rows.iter().zip(field) {
+                    fk[r] = fk[r] - v;
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+/// The quad-double jet problem of Solver.tangent_q: Api::residual_q, jacobian_q and residual_jet_q (M 32 and 48), its
+/// mutate a control; it has no exact products J v, so its tangent takes no refinement
+struct JetPrQ<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    mutate: u8,
+}
+
+/// four part slices of z
+fn q4<'z>(z: &[&'z [f64]]) -> [&'z [f64]; 4] {
+    [z[0], z[1], z[2], z[3]]
+}
+
+/// the quad-doubles of four part arrays
+fn qd_of(p: &Q4) -> Vec<QD> {
+    (0..p[0].len()).map(|i| <Quad as Precision<Native>>::from_raw(&[p[0][i], p[1][i], p[2][i], p[3][i]])).collect()
+}
+
+impl Problem<Quad> for JetPrQ<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
+        Ok(qd_of(&self.api.borrow_mut().residual_q(q4(z), 0)?))
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (c, ld) = self.api.borrow_mut().jacobian_q(q4(z), 0)?;
+        Ok((c.to_vec(), ld))
+    }
+}
+
+impl Jvp<Quad> for JetPrQ<'_, '_> {
+    fn jvp(&self, _z: &[&[f64]], _v: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
+        Err("tangent_q: no quad-double products J v; refine must be 0".into())
+    }
+}
+
+impl ResidualJet<Quad> for JetPrQ<'_, '_> {
+    fn residual_jet(&self, zs: &[Vec<&[f64]>], nout: usize, _par: bool) -> Result<Vec<Vec<QD>>, String> {
+        let z: Vec<[&[f64]; 4]> = zs.iter().map(|p| q4(p)).collect();
+        let f = self.api.borrow_mut().residual_jet_q(&z, nout, self.mutate)?;
+        Ok(f.iter().map(qd_of).collect())
+    }
+}
+
+/// numpy's sum of a float64 array (pairwise, blocks of 8 accumulators up to 128 entries; np.sum on numpy 2.5, bit
+/// for bit, hp/loop_check.py), for newton_loop's merit
+fn numpy_sum(a: &[f64]) -> f64 {
+    let n = a.len();
+    if n < 8 {
+        return a.iter().fold(0.0, |s, &x| s + x);
+    }
+    if n <= 128 {
+        let mut r: [f64; 8] = std::array::from_fn(|j| a[j]);
+        let mut i = 8;
+        while i < n - n % 8 {
+            for j in 0..8 {
+                r[j] += a[i + j];
+            }
+            i += 8;
+        }
+        let mut s = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
+        for &x in &a[i..] {
+            s += x;
+        }
+        return s;
+    }
+    let n2 = n / 2;
+    let n2 = n2 - n2 % 8;
+    numpy_sum(&a[..n2]) + numpy_sum(&a[n2..])
+}
+
+/// driver.rnorm of F: sqrt(np.sum((Fh + Fl) ** 2)), bit for bit
+fn rnorm_dd(f: &[DD]) -> f64 {
+    let sq: Vec<f64> = f.iter().map(|v| v.hi + v.lo).map(|x| x * x).collect();
+    numpy_sum(&sq).sqrt()
+}
+
+/// part arrays as scalars of P, the parts taken as they are (part q of scalar i at f[q][i])
+fn scalars_of<P: Precision<Native>>(f: &[Vec<f64>]) -> Vec<P::Scalar> {
+    let mut b = vec![0.0; P::PARTS];
+    (0..f[0].len())
+        .map(|i| {
+            for (q, v) in b.iter_mut().enumerate() {
+                *v = f[q][i];
+            }
+            P::from_raw(&b)
+        })
+        .collect()
+}
+
+/// the K part slices of a state
+fn fixed<'z, const K: usize>(z: &[&'z [f64]]) -> Result<[&'z [f64]; K], String> {
+    <[&[f64]; K]>::try_from(z).map_err(|_| format!("newton_ladder: a state of {K} parts, not {}", z.len()))
+}
+
+/// hp's equations as multisolver's problem in double-, quad- and octo-double, for newton_ladder: the residual and the
+/// exact Jacobian of residual and jacobian, residual_q and jacobian_q, residual_o and jacobian_o, which newton,
+/// newton_q and newton_o factor (quad-double for M = 32 and 48 only, octo-double for M = 32 only). mutate is Ctx::mutate
+/// for the quad- and octo-double calls, as newton_q and newton_o take it; tangents the octo-double Jacobian's columns
+/// per evaluation. The API sits in a cell because those calls set the context's flags; the ladder makes one at a time.
+struct ApiLadder<'a, 'b> {
+    api: &'a RefCell<&'b mut (dyn Api + 'static)>,
+    mutate: u8,
+    tangents: usize,
+}
+
+impl Problem<Double> for ApiLadder<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<DD>, String> {
+        let [h, l] = fixed::<2>(z)?;
+        let (fh, fl) = self.api.borrow().residual(h, l)?;
+        Ok(fh.iter().zip(&fl).map(|(&hi, &lo)| DD { hi, lo }).collect())
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let [h, l] = fixed::<2>(z)?;
+        let (jh, jl, ld) = self.api.borrow().jacobian(h, l)?;
+        Ok((vec![jh, jl], ld))
+    }
+}
+
+impl Problem<Quad> for ApiLadder<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<QD>, String> {
+        let f = self.api.borrow_mut().residual_q(fixed::<4>(z)?, self.mutate)?;
+        Ok(scalars_of::<Quad>(&f))
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (c, ld) = self.api.borrow_mut().jacobian_q(fixed::<4>(z)?, self.mutate)?;
+        Ok((c.into(), ld))
+    }
+}
+
+impl Problem<Octo> for ApiLadder<'_, '_> {
+    fn len(&self) -> usize {
+        self.api.borrow().len()
+    }
+    fn residual(&self, z: &[&[f64]], _par: bool) -> Result<Vec<OD>, String> {
+        let f = self.api.borrow_mut().residual_o(fixed::<8>(z)?, self.mutate)?;
+        Ok(scalars_of::<Octo>(&f))
+    }
+    fn jacobian(&self, z: &[&[f64]], _par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
+        let (c, ld) = self.api.borrow_mut().jacobian_o(fixed::<8>(z)?, self.mutate, self.tangents)?;
+        Ok((c.into(), ld))
+    }
+}
+
+/// a stage's precision from its parts (2, 4 or 8)
+fn ladder_prec(parts: usize) -> PyResult<Prec> {
+    match parts {
+        2 => Ok(Prec::Double),
+        4 => Ok(Prec::Quad),
+        8 => Ok(Prec::Octo),
+        _ => Err(PyValueError::new_err(format!("newton_ladder: a precision is 2, 4 or 8 parts, not {parts}"))),
+    }
+}
+
+/// why a ladder's stage ended, with the cut and max |dz| of the floor rule's step (NaN for the other stops)
+fn stop_name(s: Stop) -> (&'static str, f64, f64) {
+    let nan = f64::NAN;
+    match s {
+        Stop::Tol => ("tol", nan, nan),
+        Stop::TolDz => ("tol_dz", nan, nan),
+        Stop::Floor { cut, dz } => ("floor", cut, dz),
+        Stop::Refused => ("refused", nan, nan),
+        Stop::NotFinite => ("not_finite", nan, nan),
+        Stop::NoDecrease => ("no_decrease", nan, nan),
+        Stop::Observer => ("observer", nan, nan),
+        Stop::MaxIter => ("max_iter", nan, nan),
+    }
+}
+
+/// a stage of newton_ladder as Python gets it back: (res, jac, solve, max_iter, chord)
+type StageT = (usize, usize, &'static str, usize, bool);
+/// a stage's record: the stage, (stop, cut, dz, the row of a residual that is not finite), and max |F| before each step
+/// and at the end, lam, theta and dz_bar per step
+type StageRec = (StageT, (&'static str, f64, f64, Option<usize>), Vec<f64>, Vec<f64>, Vec<f64>, Vec<f64>);
+/// a step a ladder took, as its observer saw it: (stage, step, max |F| before, max |F| after, lam, max |dz|, fresh,
+/// Delta's leading two parts after)
+type LadderRec = (usize, usize, f64, f64, f64, f64, bool, f64, f64);
+
 #[pyclass]
 struct Solver {
     api: Box<dyn Api>,
@@ -874,6 +1376,8 @@ struct Solver {
     qlu: Option<QDLu>,
     /// the octo-double LU of the last newton_o (olu_solve), with that call
     olu: Option<OctoLast>,
+    /// the double-double LU of the mode matrix of the last mode_lu (mode_lu_solve), with its rate
+    mlu: Option<(Lu, DD, usize)>,
     /// seconds of the last newton / newton_mixed call: residual, Jacobian (in block storage only the staircase fill),
     /// factorization, solve (step_timing)
     last_t: [f64; 4],
@@ -887,7 +1391,7 @@ struct Solver {
 /// keep it, its Jacobian (eight parts, ld; jacobian_o_kept). It is dropped wherever the context changes (set_segs,
 /// set_horizon_alpha, set_exact_recip), and a failed newton_o leaves the previous one with its own call.
 struct OctoLast {
-    lu: ODLu,
+    lu: ODMixedLu,
     z: Vec<u64>,
     mutate: u8,
     tangents: usize,
@@ -1045,7 +1549,7 @@ impl Solver {
         // a large stack for the workers: the field arrays live on the stack and grow with M (a state of Dtn<8> lanes
         // at M = 384 is 120 kB); the pages are only touched as needed
         let pool = Arc::new(rayon::ThreadPoolBuilder::new().num_threads(t).stack_size(256 << 20).build().unwrap());
-        Ok(Solver { api, pool, lu: None, qlu: None, olu: None, last_t: [0.0; 4], octo_tangents: 2 })
+        Ok(Solver { api, pool, lu: None, qlu: None, olu: None, mlu: None, last_t: [0.0; 4], octo_tangents: 2 })
     }
 
     #[getter]
@@ -1071,6 +1575,7 @@ impl Solver {
             return Err(PyValueError::new_err(format!("horizon_alpha must be 0, 1 or 2, not {mode}")));
         }
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_horizon_alpha(mode);
@@ -1088,6 +1593,7 @@ impl Solver {
             return Err(PyValueError::new_err(format!("exact_recip must be 0 or 1, not {mode}")));
         }
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_exact_recip(mode, planted);
@@ -1106,6 +1612,7 @@ impl Solver {
 
     fn set_segs(&mut self, segs: Vec<Vec<f64>>) -> PyResult<()> {
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_segs(segs).map_err(PyValueError::new_err)
@@ -1316,10 +1823,7 @@ impl Solver {
             .map_err(PyValueError::new_err)?;
         let (b, fh, fl, lu, tm) = res;
         self.last_t = tm;
-        let (pmin, pmax) = match &lu {
-            Lu::Dense(l) => l.pivot_range(),
-            Lu::Block(l) => l.pivot_range(),
-        };
+        let (pmin, pmax) = lu.pivot_range();
         self.lu = Some(lu);
         Ok((arr(py, b.iter().map(|v| v.hi).collect()), arr(py, b.iter().map(|v| v.lo).collect()), arr(py, fh), arr(py, fl), pmin, pmax))
     }
@@ -1486,7 +1990,7 @@ impl Solver {
     ) -> PyResult<(A1<'py>, A1<'py>, A1<'py>, A1<'py>)> {
         let lu = self.qlu.as_ref().ok_or_else(|| PyValueError::new_err("no quad-double LU (call newton_q first)"))?;
         let b = parts4([&b0, &b1, &b2, &b3], lu.n)?;
-        let mut x: Vec<QD> = (0..lu.n).map(|i| QD::new(b[0][i], b[1][i], b[2][i], b[3][i])).collect();
+        let mut x: Vec<QD> = (0..lu.n).map(|i| QD::new([b[0][i], b[1][i], b[2][i], b[3][i]])).collect();
         py.detach(|| if transpose { lu.solve_t(&mut x) } else { lu.solve(&mut x) });
         Ok(arr4(py, std::array::from_fn(|q| x.iter().map(|v| v.x[q]).collect())))
     }
@@ -1559,8 +2063,9 @@ impl Solver {
         Ok(c.iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect())
     }
 
-    /// One Newton step in octo-double (model::newton_in at `Octo`) at the eight-part state z: returns (dz, F hi, F lo, min
-    /// |u_kk|, max |u_kk|), dz = -J^-1 F a tuple of its eight parts. The octo-double LU is kept for olu_solve; the
+    /// One Newton step in octo-double (model::newton_in at `Octo`) at the eight-part state z: returns (dz, F hi, F lo, pmin,
+    /// pmax), dz = -J^-1 F a tuple of its eight parts, pmin and pmax the pivot range of the LU that solves (ODMixedLu's
+    /// quad-double LU, the pivots of J rounded to quad-double). The octo-double LU is kept for olu_solve; the
     /// times are step_timing's. M = 32 only. tangents: the Jacobian's columns per evaluation (1, 2, 4 or 8;
     /// model::newton_o_tangents; the solver's set_octo_tangents when not given), the same bits at any. keep_jacobian:
     /// a copy of the Jacobian is kept too, for jacobian_o_kept (the same step, bit for bit).
@@ -1626,7 +2131,7 @@ impl Solver {
         Ok(self.olu.as_ref().filter(|o| o.at(&z, mutate, None)).map(|o| arr8(py, o.f.clone())))
     }
 
-    /// The pivots (min |u_kk|, max |u_kk|) of the octo-double LU the last newton_o kept, when that call was at the
+    /// The pivot range of the octo-double LU the last newton_o kept (ODMixedLu::pivot_range), when that call was at the
     /// eight-part state z (every part's bits equal) with this mutate and tangents (the solver's set_octo_tangents when
     /// not given); None otherwise, or with no LU kept. The LU is dropped wherever the context changes (set_segs,
     /// set_horizon_alpha, set_exact_recip) and a failed newton_o keeps the previous call's, so a match means that newton_o at z would
@@ -1685,7 +2190,7 @@ impl Solver {
                 .map_err(|e| e.to_string())?,
             };
             let mut x: Vec<OD> = (0..l).map(|i| OD::new(std::array::from_fn(|q| b[q][i]))).collect();
-            lu.solve(&mut x);
+            <Octo as Precision<Native>>::lu_solve(lu, &mut x);
             Ok(od_parts(&x))
         };
         let (api, pool) = (&mut self.api, &self.pool);
@@ -1800,12 +2305,14 @@ impl Solver {
         Ok(())
     }
 
-    /// The tilted chart of one outward segment (#1153, notes/LOW_D_CONTINUE.md section 3): on [xa, xb], two
-    /// consecutive nodes, the march runs in xi with x = xi + h(theta) beta(xi), beta = 16 s^2 (1 - s)^2,
-    /// s = (xi - xa)/(xb - xa). h and hp = dh/dtheta are given on the half grid as double-double (hi, lo), length M.
-    /// mutate = 1 drops the chart's term omega x_theta (the control). With no arguments the tilt is cleared and every
-    /// segment marches in x, bit for bit as before. Drops the stored LUs.
-    #[pyo3(signature = (xa=None, xb=None, h_hi=None, h_lo=None, hp_hi=None, hp_lo=None, mutate=0))]
+    /// The tilted chart of one segment (#1153, notes/LOW_D_CONTINUE.md section 3): on [xa, xb], two consecutive
+    /// nodes, the march runs in xi with x = xi + h(theta) beta(xi), beta = 16 s^2 (1 - s)^2, s = (xi - xa)/(xb - xa),
+    /// outward or inward as the segment runs (an inward one when xa is at or past match_node). h and hp = dh/dtheta are
+    /// given on the half grid as double-double (hi, lo), length M; on a mapped tau grid gp gives g'(s_j), length M, for
+    /// the check that hp is h's derivative. mutate = 1 drops the chart's term omega x_theta, mutate = 2 (inward only)
+    /// runs the segment's first step in x (the controls). With no arguments the tilt is cleared and every segment
+    /// marches in x, bit for bit as before. Drops the stored LUs.
+    #[pyo3(signature = (xa=None, xb=None, h_hi=None, h_lo=None, hp_hi=None, hp_lo=None, mutate=0, gp=None))]
     #[allow(clippy::too_many_arguments)]
     fn set_tilt(
         &mut self,
@@ -1816,14 +2323,16 @@ impl Solver {
         hp_hi: Option<Vec<f64>>,
         hp_lo: Option<Vec<f64>>,
         mutate: u8,
+        gp: Option<Vec<f64>>,
     ) -> PyResult<()> {
         let t = match (xa, xb, h_hi, h_lo, hp_hi, hp_lo) {
             (None, None, None, None, None, None) => None,
-            (Some(xa), Some(xb), Some(hh), Some(hl), Some(qh), Some(ql)) => Some((xa, xb, hh, hl, qh, ql, mutate)),
+            (Some(xa), Some(xb), Some(hh), Some(hl), Some(qh), Some(ql)) => Some((xa, xb, hh, hl, qh, ql, mutate, gp)),
             _ => return Err(PyValueError::new_err("set_tilt: give all of xa, xb, h_hi, h_lo, hp_hi, hp_lo, or none")),
         };
         self.api.set_tilt(t).map_err(PyValueError::new_err)?;
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         Ok(())
@@ -1838,6 +2347,7 @@ impl Solver {
         }
         self.api.set_two_pi(mode);
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         Ok(())
@@ -1851,6 +2361,7 @@ impl Solver {
         }
         self.api.set_freeze_m(mode);
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         Ok(())
@@ -1934,14 +2445,21 @@ impl Solver {
         Ok((dz.into_iter().map(|v| arr(py, v)).collect(), f.into_iter().map(|v| arr(py, v)).collect(), pmin, pmax))
     }
 
-    /// x with J x = b (J^T x = b with transpose) by the octo-double LU of the last newton_o; b a sequence of eight part
-    /// arrays (each entry renormalized), x their tuple
+    /// x with J x = b (J^T x = b with transpose) by the octo-double LU of the last newton_o, refined as its step was
+    /// (multidouble's Octo solves: NaN where the solve failed); b a sequence of eight part arrays (each entry
+    /// renormalized), x their tuple
     #[pyo3(signature = (b, transpose=false))]
     fn olu_solve<'py>(&self, py: Python<'py>, b: Vec<PyReadonlyArray1<'py, f64>>, transpose: bool) -> PyResult<T8<'py>> {
         let lu = self.olu.as_ref().map(|o| &o.lu).ok_or_else(|| PyValueError::new_err("no octo-double LU (call newton_o first)"))?;
         let b = parts8(&b, lu.n)?;
         let mut x: Vec<OD> = (0..lu.n).map(|i| OD::new(std::array::from_fn(|q| b[q][i]))).collect();
-        py.detach(|| if transpose { lu.solve_t(&mut x) } else { lu.solve(&mut x) });
+        py.detach(|| {
+            if transpose {
+                <Octo as TransposeSolve<Native>>::lu_solve_t(lu, &mut x)
+            } else {
+                <Octo as Precision<Native>>::lu_solve(lu, &mut x)
+            }
+        });
         Ok(arr8(py, od_parts(&x)))
     }
 
@@ -2094,6 +2612,449 @@ impl Solver {
             })
             .map_err(PyValueError::new_err)?;
         Ok(r)
+    }
+
+    /// M(lam) v without the matrix (model::mode_jvp, multishoot's mode_jvp: one dual pass per block at the rate): v of
+    /// length L (its Delta entry is not read), the L - 1 rows as (hi, lo). It equals mode_matrix(lam) @ v to
+    /// double-double's rounding.
+    #[allow(clippy::too_many_arguments)]
+    fn mode_jvp<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        vh: PyReadonlyArray1<'py, f64>,
+        vl: PyReadonlyArray1<'py, f64>,
+        lam_hi: f64,
+        lam_lo: f64,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        let (a, b) = (slice(&vh, "vh")?, slice(&vl, "vl")?);
+        let (api, pool) = (&mut self.api, &self.pool);
+        let lam = DD::new(lam_hi, lam_lo);
+        let (yh, yl) = py.detach(|| pool.install(|| api.mode_jvp(h, l, a, b, lam))).map_err(PyValueError::new_err)?;
+        Ok((arr(py, yh), arr(py, yl)))
+    }
+
+    /// The mode matrix at lam factored and kept for mode_lu_solve: (sign, ln|det|, min and max |u_kk|). storage
+    /// "dense": in double-double (DDLu), formed from real tangents (mode_matrix's real part bit for bit, in half the
+    /// memory), with mode_det's values. "block": in block storage (model::mode_staircase), its entries rounded to f64,
+    /// without the dense matrix and its M limit; sign 0 and ln|det| NaN (not formed). A later mode_lu replaces it; a
+    /// change of the problem drops it.
+    #[pyo3(signature = (zh, zl, lam_hi, lam_lo, storage="dense"))]
+    fn mode_lu(
+        &mut self,
+        py: Python<'_>,
+        zh: PyReadonlyArray1<'_, f64>,
+        zl: PyReadonlyArray1<'_, f64>,
+        lam_hi: f64,
+        lam_lo: f64,
+        storage: &str,
+    ) -> PyResult<(f64, f64, f64, f64)> {
+        let block = match storage {
+            "dense" => false,
+            "block" => true,
+            s => return Err(PyValueError::new_err(format!("mode_lu: storage {s:?} (dense or block)"))),
+        };
+        if !block {
+            self.dense_ok("mode_lu")?;
+        }
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        let (api, pool) = (&mut self.api, &self.pool);
+        let n = api.len() - 1;
+        let lam = DD::new(lam_hi, lam_lo);
+        let lu = py
+            .detach(|| {
+                pool.install(|| -> Result<Lu, String> {
+                    if block {
+                        return Ok(Lu::Block(api.mode_staircase(h, l, lam)?));
+                    }
+                    let (mh, ml, ld) = api.mode_matrix_real(h, l, lam)?;
+                    Ok(Lu::Dense(DDLu::factor(n, ld, mh, ml, true)?))
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let (sg, la) = match &lu {
+            Lu::Dense(d) => d.logdet(),
+            Lu::Block(_) => (0.0, f64::NAN),
+        };
+        let (pmin, pmax) = lu.pivot_range();
+        self.mlu = Some((lu, lam, n));
+        Ok((sg, la, pmin, pmax))
+    }
+
+    /// x = M(lam)^-1 b, or M(lam)^-T b with transpose, by the LU of the last mode_lu at its rate lam: b of length L - 1,
+    /// x as (hi, lo), in double-double arithmetic on the stored factors (f64 entries in block storage)
+    #[pyo3(signature = (bh, bl, transpose=false))]
+    fn mode_lu_solve<'py>(
+        &self,
+        py: Python<'py>,
+        bh: PyReadonlyArray1<'py, f64>,
+        bl: PyReadonlyArray1<'py, f64>,
+        transpose: bool,
+    ) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
+        let (lu, _, n) = self.mlu.as_ref().ok_or_else(|| PyValueError::new_err("mode_lu_solve: no mode_lu stored"))?;
+        let n = *n;
+        let (h, l) = (slice(&bh, "bh")?, slice(&bl, "bl")?);
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("mode_lu_solve: b must have length {n}")));
+        }
+        // block storage holds the globals by unit rows: (b, 0) in, the first n entries out
+        let mut b: Vec<DD> = h.iter().zip(l).map(|(&a, &c)| DD::new(a, c)).collect();
+        b.resize(lu.n(), DD::ZERO);
+        let pool = &self.pool;
+        py.detach(|| pool.install(|| if transpose { lu.solve_t(&mut b) } else { lu.solve(&mut b) }));
+        b.truncate(n);
+        Ok((arr(py, b.iter().map(|d| d.hi).collect()), arr(py, b.iter().map(|d| d.lo).collect())))
+    }
+
+    /// The damped Newton loop of driver.newton_solve with the exact Jacobian (jac "dd") or the f64 one (jac "f64",
+    /// "f64h"), run by multisolver's Armijo rule (newton_with_source): each step the residual at z, the Jacobian and
+    /// its LU as newton forms them (mixed: as newton_mixed does with these options, horizon_dd included), trials z +
+    /// lam dz for lam = 1, 1/2, ..., 2^-max_halvings until driver.rnorm of F falls to (1 - armijo lam) of its value at
+    /// z (rnorm_dd, the same bits), and the run ends when max |F| < tol at a step's start, at it_max steps, when no
+    /// trial passes, or when observe stops it. A mixed step that no trial passes is taken again from z with newton's
+    /// LU, or with retry_dd4 with newton_mixed's at tangents=4 and dd_base=True, and fails only if that one does too.
+    /// jac_mutate applies to the f64 steps only: neither retry's Jacobian carries it.
+    /// gcr=(max_products, step_tol, confirm) (mixed only; jac "f64g", "f64hg"): each mixed step's LU is refined by
+    /// multisolver's gcr (coefficients in f64, nu 0.9) on the exact products J v of Solver.jvp(cut=cut), driver.
+    /// gmres_refine's loop; the retries are not. jvp_mutate: model::JVP_MUT_* for those products (a control).
+    /// basis: an (L, w) array whose columns are orthonormal f64 directions; every correction then has its components
+    /// along them removed in double-double (multisolver's subspace::Deflated), so the steps never move z along them.
+    /// observe(it, F, F_new, lam, max |dz|, dz hi, dz lo, Delta, (pmin, pmax), (t_res, t_jac, t_lu, t_solve), fresh,
+    /// (products, converged, changes, t_prod[, rnorm_new])) is called after each step taken (dz's last entry, Delta z's
+    /// last entry after the step; fresh: the step took the retry's LU, or newton's; the last tuple: the products J v
+    /// the step formed, whether its last correction loop converged, that loop's relative changes, the products'
+    /// seconds, and with a basis only driver.rnorm of F at the new iterate) and returns True to go on, False to stop, or "dd" to go on
+    /// with newton's LU for the remaining steps. Returns (zh, zl, stop, steps, max |F| at the end), stop one of "tol", "max_iter",
+    /// "no_decrease", "not_finite" and "observer". The last LU formed is kept for chord, lu_solve and lu_solve_t; at
+    /// "tol" none was formed at z, so newton(z) or newton_mixed(z) gives the converged point's step and LU as the
+    /// Python loop does.
+    #[pyo3(signature = (zh, zl, tol, it_max, max_halvings=10, armijo=1e-4, observe=None, mixed=false, tangents=4,
+                        dd_base=false, lu="f64", block=None, block_mutate=0, jac_mutate=0, horizon_dd=0, retry_dd4=false,
+                        gcr=None, cut=true, jvp_mutate=0, basis=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn newton_loop<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        tol: f64,
+        it_max: usize,
+        max_halvings: usize,
+        armijo: f64,
+        observe: Option<Py<PyAny>>,
+        mixed: bool,
+        tangents: usize,
+        dd_base: bool,
+        lu: &str,
+        block: Option<bool>,
+        block_mutate: u8,
+        jac_mutate: u8,
+        horizon_dd: u8,
+        retry_dd4: bool,
+        gcr: Option<(usize, f64, usize)>,
+        cut: bool,
+        jvp_mutate: u8,
+        basis: Option<PyReadonlyArray2<'py, f64>>,
+    ) -> PyResult<(A1<'py>, A1<'py>, &'static str, usize, f64)> {
+        let basis: Option<Vec<Vec<f64>>> = match basis {
+            Some(b) => {
+                let b = b.as_array();
+                if b.nrows() != self.api.len() {
+                    return Err(PyValueError::new_err(format!("basis must have {} rows", self.api.len())));
+                }
+                Some((0..b.ncols()).map(|j| b.column(j).to_vec()).collect())
+            }
+            None => None,
+        };
+        let lu_f64 = match lu {
+            "f64" => true,
+            "dd" => false,
+            _ => return Err(PyValueError::new_err("lu must be \"f64\" or \"dd\"")),
+        };
+        let block = block.unwrap_or(self.api.m() > dense_m_max());
+        if mixed && block && !lu_f64 {
+            return Err(PyValueError::new_err("block storage factors in f64 only (lu=\"f64\")"));
+        }
+        if gcr.is_some() && !mixed {
+            return Err(PyValueError::new_err("gcr refines the mixed steps only (mixed=True)"));
+        }
+        let gopts = gcr.map(|(max_products, step_tol, confirm)| GcrOpts { max_products, step_tol, confirm, coef: Coef::F64, nu: 0.9 });
+        // newton's LU and newton_mixed's dense one: block storage alone runs above the dense limit
+        if !(mixed && block) {
+            self.dense_ok("newton_loop")?;
+        }
+        let how = mixed.then_some(MixedHow {
+            how: F64Jac { tangents, dd_base, hdd: horizon_dd },
+            lu_f64,
+            block,
+            block_mutate,
+            jac_mutate,
+            retry_dd4,
+        });
+        let mut z = vec![slice(&zh, "zh")?.to_vec(), slice(&zl, "zl")?.to_vec()];
+        let (api, pool) = (&mut self.api, &self.pool);
+        let n = api.len();
+        // max |F| < tol as the Python loop tests it: multisolver stops at max |F| <= its tol. No floor rule: it would
+        // try the f64 LU's full step alone, where the Python loop halves it.
+        let opts = NewtonOpts {
+            tol: if tol > 0.0 { tol.next_down() } else { tol },
+            max_iter: it_max,
+            max_halvings,
+            armijo,
+            damping: Damping::Armijo,
+            floor_cut: 0.0,
+            par: true,
+            ..Default::default()
+        };
+        let res = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let pr = ApiDD { api: &cell, t_res: Cell::new(0.0), cut, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate };
+                let last: RefCell<Option<Rc<StepF>>> = RefCell::new(None);
+                let refused: RefCell<Option<GcrInfo>> = RefCell::new(None);
+                let exact = Cell::new(false);
+                let failed: RefCell<Option<PyErr>> = RefCell::new(None);
+                let mut src = LoopSrc {
+                    api: &cell,
+                    mixed: how,
+                    gcr: gopts.map(|o| (&pr, o)),
+                    exact: &exact,
+                    retry: false,
+                    last: &last,
+                    refused: &refused,
+                };
+                let merit = |f: &[DD]| rnorm_dd(f);
+                // with a basis the observer's last tuple also carries the new iterate's rnorm (the deflated phases'
+                // stall rule); without one it keeps its four entries
+                let with_basis = basis.is_some();
+                let mut obs = |ev: &StepEvent<Double>| -> bool {
+                    let Some(cb) = observe.as_ref() else {
+                        return true;
+                    };
+                    let (piv, tm, info) = match last.borrow().as_deref() {
+                        Some(sf) => {
+                            let f = sf.lu();
+                            // the step's own loop, else that of the step refused before its retry
+                            let info = match sf {
+                                StepF::Gcr(g) => Some(g.last.borrow().clone()),
+                                StepF::Lu(_) => refused.borrow().clone(),
+                            };
+                            (f.lu.pivot_range(), [pr.t_res.get(), f.t_jac, f.t_lu, f.t_solve.get()], info)
+                        }
+                        None => ((f64::NAN, f64::NAN), [pr.t_res.get(), 0.0, 0.0, 0.0], None),
+                    };
+                    refused.borrow_mut().take();
+                    let (conv, changes) = info.map_or((true, vec![]), |i| (i.converged, i.changes));
+                    let g4 = (pr.products.replace(0), conv, changes, pr.t_prod.replace(0.0));
+                    let rn = with_basis.then(|| rnorm_dd(ev.f));
+                    pr.t_res.set(0.0);
+                    // driver.dd_norm(dh, dl): max |dh + dl| in f64, NaN when any is
+                    let dzmax = ev.dz.iter().map(|v| (v.hi + v.lo).abs()).fold(0.0, multisolver::prec::nan_max);
+                    let dl = ev.dz[n - 1];
+                    Python::attach(|py| {
+                        let g = match rn {
+                            Some(r) => (g4.0, g4.1, g4.2, g4.3, r).into_pyobject(py).map(|t| t.into_any()),
+                            None => g4.into_pyobject(py).map(|t| t.into_any()),
+                        };
+                        let word = g.and_then(|g| {
+                            let args = (ev.it, ev.fnorm, ev.fnorm_new, ev.lam, dzmax, dl.hi, dl.lo, ev.z[0][n - 1], piv, (tm[0], tm[1], tm[2], tm[3]), ev.fresh, g);
+                            cb.call1(py, args)
+                        });
+                        let word = word.and_then(|r| {
+                            let r = r.bind(py);
+                            if let Ok(go) = r.extract::<bool>() {
+                                return Ok(go);
+                            }
+                            match r.extract::<String>() {
+                                Ok(w) if w == "dd" => {
+                                    exact.set(true);
+                                    Ok(true)
+                                }
+                                _ => Err(PyValueError::new_err("newton_loop: observe must return True, False or \"dd\"")),
+                            }
+                        });
+                        word.unwrap_or_else(|e| {
+                            *failed.borrow_mut() = Some(e);
+                            false
+                        })
+                    })
+                };
+                let hooks = Hooks { merit: Some(&merit), observe: Some(&mut obs) };
+                let rep = match &basis {
+                    Some(b) => newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut DeflSrc { inner: &mut src, basis: b }, hooks),
+                    None => newton_with_source::<Double, _, _>(&pr, &mut z, &opts, &mut src, hooks),
+                };
+                // the loop's own handles are gone with it
+                drop(src);
+                let last = last.take().map(|f| {
+                    let lu = match Rc::try_unwrap(f).map_err(|_| "newton_loop: the last factors are still shared")? {
+                        StepF::Lu(lu) => lu,
+                        StepF::Gcr(g) => g.inner,
+                    };
+                    Rc::try_unwrap(lu).map_err(|_| "newton_loop: the last LU is still shared")
+                });
+                (rep, last, failed.take())
+            })
+        });
+        let (rep, last, failed) = res;
+        if let Some(e) = failed {
+            return Err(e);
+        }
+        let rep = rep.map_err(PyValueError::new_err)?;
+        if let Some(f) = last {
+            let f = f.map_err(PyValueError::new_err)?;
+            self.last_t = [0.0, f.t_jac, f.t_lu, f.t_solve.get()];
+            self.lu = Some(f.lu);
+        }
+        let steps = rep.scale.len();
+        let stop = match rep.stop {
+            // the Python loop tests max |F| only at a step's start: one reached after the last step is not seen
+            Stop::Tol if steps < it_max => "tol",
+            Stop::Tol | Stop::MaxIter => "max_iter",
+            Stop::NoDecrease => "no_decrease",
+            Stop::NotFinite => "not_finite",
+            Stop::Observer => "observer",
+            s => return Err(PyValueError::new_err(format!("newton_loop: unexpected stop {s:?}"))),
+        };
+        let fend = rep.fnorm.last().copied().unwrap_or(f64::NAN);
+        let [h, l] = <[Vec<f64>; 2]>::try_from(z).map_err(|_| PyValueError::new_err("newton_loop: two parts"))?;
+        Ok((arr(py, h), arr(py, l), stop, steps, fend))
+    }
+
+    /// Newton's method through a ladder of precisions (multisolver's ladder::newton_ladder) from the state z, a list
+    /// of 2, 4 or 8 part arrays. Each stage (res, jac, solve, max_iter, chord) runs the damped loop with the state and
+    /// its residual in res parts (2, 4 or 8: residual, residual_q, residual_o), the exact Jacobian formed in jac parts
+    /// at the state's leading parts (jacobian, jacobian_q, jacobian_o) and factored in solve ("f64", "dd", "qd" or
+    /// "od"), at most max_iter steps, and with chord the factors in hand kept until a step gains too little. Each
+    /// stage that does not converge hands its state to the next. damping: "correction" (Deuflhard's error-oriented
+    /// rule), "armijo" (the first lam = 1, 1/2, ..., 2^-max_halvings at which the residual's 2-norm falls to (1 -
+    /// armijo lam) of its value) or "residual" (halving while max |F| does not fall). floor_cut > 0 turns the floor
+    /// rule on: a full step of max |dz| <= floor_dz that cuts max |F| by less ends a stage at its precision's floor.
+    /// mutate is Ctx::mutate for the quad- and octo-double calls, as newton_q and newton_o take it; tangents the
+    /// octo-double Jacobian's columns per evaluation (set_octo_tangents's when not given). Quad-double stages run for
+    /// M = 32 and 48 only, octo-double ones for M = 32 only. No LU is kept. Returns (z, converged, jacobians, stages):
+    /// z the last stage's parts, jacobians the Jacobians formed, and one record per stage run, ((res, jac, solve,
+    /// max_iter, chord), (stop, cut, dz, row), fnorm, lam, theta, dz_bar): stop one of "tol", "tol_dz", "floor" (with
+    /// the cut and max |dz| of its step), "refused", "not_finite" (with the row), "no_decrease" and "max_iter"; fnorm
+    /// max |F| before each step and at the end; lam each step's; theta and dz_bar the correction rule's contraction
+    /// and simplified correction per step (empty with the other rules; with "own", dz_bar holds each accepted trial's
+    /// own correction). damping "own" is the trial's own correction rule: a trial is accepted when the Newton correction
+    /// there, with factors formed there, is smaller than dz in the max norm, or when its max |F| <= tol; tol_dz then
+    /// ends a stage converged at an iterate whose correction is at most tol_dz. basis, an (L, w) array, removes its
+    /// directions from every correction of the stages listed in basis_stages, which must solve in quad-double from
+    /// quad-double Jacobians (subspace::Deflated over the factors of jacobian_q). stall, (stage, ratio) pairs, ends that
+    /// stage after a step that leaves max |F| above ratio times its value before the step; the next stage goes on from
+    /// there. Also returns one record per step taken, (stage, step, max |F| before, after, lam, max |dz|, fresh, Delta's
+    /// leading two parts after).
+    #[pyo3(signature = (z, stages, tol, tol_dz=0.0, floor_cut=0.0, floor_dz=1e-12, max_halvings=10, damping="correction",
+                        armijo=1e-4, lambda0=1.0, mutate=0, tangents=None, basis=None, basis_stages=vec![],
+                        stall=vec![]))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn newton_ladder<'py>(
+        &mut self,
+        py: Python<'py>,
+        z: Vec<PyReadonlyArray1<'py, f64>>,
+        stages: Vec<(usize, usize, String, usize, bool)>,
+        tol: f64,
+        tol_dz: f64,
+        floor_cut: f64,
+        floor_dz: f64,
+        max_halvings: usize,
+        damping: &str,
+        armijo: f64,
+        lambda0: f64,
+        mutate: u8,
+        tangents: Option<usize>,
+        basis: Option<PyReadonlyArray2<'py, f64>>,
+        basis_stages: Vec<usize>,
+        stall: Vec<(usize, f64)>,
+    ) -> PyResult<(Vec<A1<'py>>, bool, usize, Vec<StageRec>, Vec<LadderRec>)> {
+        self.dense_ok("newton_ladder")?;
+        let n = self.api.len();
+        if !matches!(z.len(), 2 | 4 | 8) {
+            return Err(PyValueError::new_err(format!("newton_ladder: z is 2, 4 or 8 part arrays, not {}", z.len())));
+        }
+        let mut zs = Vec::with_capacity(z.len());
+        for p in &z {
+            let s = slice(p, "z")?;
+            if s.len() != n {
+                return Err(PyValueError::new_err(format!("each part must have length {n}")));
+            }
+            zs.push(s.to_vec());
+        }
+        let mut st = Vec::with_capacity(stages.len());
+        let mut back = Vec::with_capacity(stages.len());
+        for (res, jac, solve, max_iter, chord) in &stages {
+            let (s, name) = match solve.as_str() {
+                "f64" => (LSolve::F64, "f64"),
+                "dd" => (LSolve::Double, "dd"),
+                "qd" => (LSolve::Quad, "qd"),
+                "od" => (LSolve::Octo, "od"),
+                _ => return Err(PyValueError::new_err(format!("newton_ladder: solve is f64, dd, qd or od, not {solve:?}"))),
+            };
+            st.push(Stage { res: ladder_prec(*res)?, jac: ladder_prec(*jac)?, solve: s, max_iter: *max_iter, chord: *chord });
+            back.push((*res, *jac, name, *max_iter, *chord));
+        }
+        let damping = match damping {
+            "correction" => Damping::Correction,
+            "armijo" => Damping::Armijo,
+            "residual" => Damping::Residual,
+            "own" => Damping::Own,
+            _ => return Err(PyValueError::new_err(format!("newton_ladder: damping is correction, armijo, residual or own, not {damping:?}"))),
+        };
+        // the basis's columns, each of length L
+        let cols: Option<Vec<Vec<f64>>> = match &basis {
+            Some(b) => {
+                let a = b.as_array();
+                if a.nrows() != n {
+                    return Err(PyValueError::new_err(format!("newton_ladder: basis must have {n} rows, not {}", a.nrows())));
+                }
+                Some((0..a.ncols()).map(|j| a.column(j).to_vec()).collect())
+            }
+            None => None,
+        };
+        for &k in &basis_stages {
+            if cols.is_none() || st.get(k).is_none_or(|s| s.res != Prec::Quad || s.jac != Prec::Quad || s.solve != LSolve::Quad) {
+                return Err(PyValueError::new_err(format!("newton_ladder: basis stage {k} needs a basis and a stage of 4, 4, qd")));
+            }
+        }
+        // max_iter is each stage's own
+        let opts = NewtonOpts { tol, tol_dz, floor_cut, floor_dz, max_iter: 0, max_halvings, lambda0, armijo, damping, par: true, ..Default::default() };
+        let tangents = tangents.unwrap_or(self.octo_tangents);
+        let (api, pool) = (&mut self.api, &self.pool);
+        let mut steps: Vec<LadderRec> = Vec::new();
+        let rep = py
+            .detach(|| {
+                pool.install(|| {
+                    let cell = RefCell::new(api.as_mut());
+                    let pr = ApiLadder { api: &cell, mutate, tangents };
+                    // the basis stages' factors: the quad-double LU of jacobian_q with the basis removed from its solves
+                    let mut fac = |s: usize, z: &[&[f64]]| -> Result<Option<(Deflated<FactorsIn<Quad>>, bool)>, String> {
+                        let Some(b) = cols.as_ref().filter(|_| basis_stages.contains(&s)) else { return Ok(None) };
+                        let (c, ld) = Problem::<Quad>::jacobian(&pr, z, true)?;
+                        Ok(Some((Deflated { inner: FactorsIn::<Quad>::factor(n, ld, c, true)?, basis: b.clone() }, true)))
+                    };
+                    let mut obs = |e: &LadderStep| {
+                        steps.push((e.stage, e.it, e.fnorm, e.fnorm_new, e.lam, e.dz, e.fresh, e.z[0][n - 1], e.z.get(1).map_or(0.0, |l| l[n - 1])));
+                        !stall.iter().any(|&(k, r)| k == e.stage && e.fnorm_new > r * e.fnorm)
+                    };
+                    let hooks = LadderHooks { factors: Some(&mut fac), observe: Some(&mut obs) };
+                    newton_ladder_with(&pr, &mut zs, &st, &opts, hooks)
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let recs = rep
+            .stages
+            .into_iter()
+            .zip(back)
+            .map(|((_, r), b)| {
+                let (stop, cut, dz) = stop_name(r.stop);
+                (b, (stop, cut, dz, r.non_finite_row), r.fnorm, r.scale, r.theta, r.dz_bar)
+            })
+            .collect();
+        Ok((zs.into_iter().map(|p| arr(py, p)).collect(), rep.converged, rep.jacobians, recs, steps))
     }
 
     /// Newton step: residual F, exact Jacobian J, its LU (kept for chord steps), dz = -J^-1 F.
@@ -2258,6 +3219,50 @@ impl Solver {
         Ok((out, arr(py, fh), arr(py, fl)))
     }
 
+    /// multisolver's Levenberg-Marquardt iteration (lm::levenberg_marquardt) in double-double from (zh, zl), without
+    /// its handover to Newton, which driver.lm_solve makes itself: each step solves (G + mu D) dz = -J^T F, with
+    /// G = J^T J and D = diag(G) formed in double-double from the exact Jacobian (jacobian), mu first tau and then
+    /// adapted by the gain ratio, and a step that does not lower |F|_2 refused for a larger mu. It ends when max |F| <=
+    /// tol, after it_max steps, or when refusals take mu past f64's range. mutate 1 (a control) zeroes the Jacobian's
+    /// Delta column, so that no step moves Delta. No LU is kept. Returns (zh, zl, converged, fnorm, mu,
+    /// factorizations): max |F| before each step and at the end, each step's mu, and the factorizations of G + mu D.
+    #[pyo3(signature = (zh, zl, tol, it_max, tau=1e-3, mutate=0))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn lm_loop<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        tol: f64,
+        it_max: usize,
+        tau: f64,
+        mutate: u8,
+    ) -> PyResult<(A1<'py>, A1<'py>, bool, Vec<f64>, Vec<f64>, usize)> {
+        self.dense_ok("lm_loop")?;
+        if mutate > LM_MUT_DELTA_COL {
+            return Err(PyValueError::new_err(format!("lm_loop: mutate is 0 or 1, not {mutate}")));
+        }
+        let n = self.api.len();
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("z must have length {n}")));
+        }
+        let mut z = vec![h.to_vec(), l.to_vec()];
+        let opts = LmOpts { tol, max_iter: it_max, tau, newton_after: 0.0, newton: NewtonOpts::default(), par: true };
+        let (api, pool) = (&mut self.api, &self.pool);
+        let rep = py
+            .detach(|| {
+                pool.install(|| {
+                    let cell = RefCell::new(api.as_mut());
+                    let dd = ApiDD { api: &cell, t_res: Cell::new(0.0), cut: true, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate: 0 };
+                    levenberg_marquardt::<Double, _>(&LmPr { pr: &dd, mutate }, &mut z, &opts)
+                })
+            })
+            .map_err(PyValueError::new_err)?;
+        let [h, l] = <[Vec<f64>; 2]>::try_from(z).map_err(|_| PyValueError::new_err("lm_loop: two parts"))?;
+        Ok((arr(py, h), arr(py, l), rep.converged, rep.fnorm, rep.mu, rep.factorizations))
+    }
+
     /// Solve with the transpose of the stored LU: y = J0^-T r. With r = e_Delta, y is dDelta/dF: the change of the
     /// converged Delta caused by a residual perturbation dF is -y . dF.
     fn lu_solve_t<'py>(
@@ -2271,6 +3276,204 @@ impl Solver {
         let mut b: Vec<DD> = h.iter().zip(l).map(|(&a, &c)| DD { hi: a, lo: c }).collect();
         py.detach(|| lu.solve_t(&mut b));
         Ok((arr(py, b.iter().map(|v| v.hi).collect()), arr(py, b.iter().map(|v| v.lo).collect())))
+    }
+
+    /// The series z_1..z_n of the branch through the solution (zh, zl) in D, by multisolver's anm::series_with: order
+    /// k solves J z_k = -F_k, F_k the order-k coefficient of the residual's jet (residual_jet) with z_k left out, with
+    /// the stored LU (newton's at z), refined `refine` times by the exact products J v (jvp, cut=False), as
+    /// anm_run.coefficients forms it. held = (rows, fields): fields[k - 1] (hi, lo) is added to the order-k right-hand
+    /// side on those rows. z1 = (hi, lo): z_1 given in place of its solve (anm::series_given), not refined, its entry
+    /// the max |J z_1 + F_1| over max |F_1| (NaN without refinement, as every order's). mutate: Ctx::mutate for the jet
+    /// (a control). Returns ([(hi, lo) of z_1..z_n], the last refinement's max |residual| over max |right-hand side|
+    /// for each order, NaN without refinement).
+    #[pyo3(signature = (zh, zl, n, refine=1, held=None, mutate=0, z1=None))]
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+    fn branch_series<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        n: usize,
+        refine: usize,
+        held: Option<(Vec<usize>, Vec<(PyReadonlyArray1<'py, f64>, PyReadonlyArray1<'py, f64>)>)>,
+        mutate: u8,
+        z1: Option<(PyReadonlyArray1<'py, f64>, PyReadonlyArray1<'py, f64>)>,
+    ) -> PyResult<(Vec<(A1<'py>, A1<'py>)>, Vec<f64>)> {
+        let len = self.api.len();
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != len || l.len() != len {
+            return Err(PyValueError::new_err(format!("z must have length {len}")));
+        }
+        let z = [h.to_vec(), l.to_vec()];
+        let z1: Option<[Vec<f64>; 2]> = match &z1 {
+            Some((a, b)) => {
+                let (a, b) = (slice(a, "z1")?, slice(b, "z1")?);
+                if a.len() != len || b.len() != len {
+                    return Err(PyValueError::new_err(format!("z1 must have length {len}")));
+                }
+                Some([a.to_vec(), b.to_vec()])
+            }
+            None => None,
+        };
+        let held: Option<(Vec<usize>, Vec<Vec<DD>>)> = match held {
+            Some((rows, fields)) => {
+                if rows.iter().any(|&r| r >= len) {
+                    return Err(PyValueError::new_err("branch_series: a held row past the state"));
+                }
+                let mut fs = Vec::with_capacity(fields.len());
+                for (fh, fl) in &fields {
+                    let (a, b) = (slice(fh, "held")?, slice(fl, "held")?);
+                    if a.len() != rows.len() || b.len() != rows.len() {
+                        return Err(PyValueError::new_err("branch_series: each held field has one value per row"));
+                    }
+                    fs.push(a.iter().zip(b).map(|(&hi, &lo)| DD { hi, lo }).collect());
+                }
+                Some((rows, fs))
+            }
+            None => None,
+        };
+        let lu = self.lu.take().ok_or_else(|| PyValueError::new_err("branch_series: no stored LU (newton first)"))?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (lu, br) = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let dd = ApiDD { api: &cell, t_res: Cell::new(0.0), cut: false, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate: 0 };
+                let f = Rc::new(StepLu { lu, t_jac: 0.0, t_lu: 0.0, t_solve: Cell::new(0.0) });
+                let zp = [z[0].as_slice(), z[1].as_slice()];
+                let jet = JetPr { pr: &dd, mutate, held: held.as_ref().map(|(r, f)| (r.as_slice(), f.as_slice())) };
+                let br = match &z1 {
+                    Some(g) => series_given::<Double, _, _>(&jet, &zp, &[g[0].as_slice(), g[1].as_slice()], n, refine, true, |_| Ok(f.clone())),
+                    None => series_with::<Double, _, _>(&jet, &zp, n, refine, true, |_| Ok(f.clone())),
+                };
+                (Rc::try_unwrap(f).ok().map(|f| f.lu), br)
+            })
+        });
+        self.lu = lu;
+        let br = br.map_err(PyValueError::new_err)?;
+        let zs = br.z[1..]
+            .iter()
+            .map(|v| (arr(py, v.iter().map(|x| x.hi).collect()), arr(py, v.iter().map(|x| x.lo).collect())))
+            .collect();
+        Ok((zs, br.residual))
+    }
+
+    /// dz/dD at the solution (zh, zl) by multisolver's predict::tangent_with: -J^-1 dF/dD, with dF/dD the order-1
+    /// coefficient of the residual's jet in D (residual_jet), not a difference quotient, and J^-1 the stored LU (that
+    /// of the last newton or newton_mixed, at z for a converged point's tangent), its solve refined `refine` times by
+    /// the exact products J v (jvp). mutate: Ctx::mutate for the jet (a control). Returns (th, tl).
+    #[pyo3(signature = (zh, zl, refine=0, mutate=0))]
+    fn tangent<'py>(
+        &mut self,
+        py: Python<'py>,
+        zh: PyReadonlyArray1<'py, f64>,
+        zl: PyReadonlyArray1<'py, f64>,
+        refine: usize,
+        mutate: u8,
+    ) -> PyResult<(A1<'py>, A1<'py>)> {
+        let n = self.api.len();
+        let (h, l) = (slice(&zh, "zh")?, slice(&zl, "zl")?);
+        if h.len() != n || l.len() != n {
+            return Err(PyValueError::new_err(format!("z must have length {n}")));
+        }
+        let z = [h.to_vec(), l.to_vec()];
+        let lu = self.lu.take().ok_or_else(|| PyValueError::new_err("tangent: no stored LU (newton first)"))?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (lu, t) = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let dd = ApiDD { api: &cell, t_res: Cell::new(0.0), cut: true, t_prod: Cell::new(0.0), products: Cell::new(0), jvp_mutate: 0 };
+                let f = Rc::new(StepLu { lu, t_jac: 0.0, t_lu: 0.0, t_solve: Cell::new(0.0) });
+                let zp = [z[0].as_slice(), z[1].as_slice()];
+                let t = tangent_with::<Double, _, _>(&JetPr { pr: &dd, mutate, held: None }, &zp, refine, true, |_| Ok(f.clone()));
+                (Rc::try_unwrap(f).ok().map(|f| f.lu), t)
+            })
+        });
+        self.lu = lu;
+        let [th, tl] = <[Vec<f64>; 2]>::try_from(t.map_err(PyValueError::new_err)?).map_err(|_| PyValueError::new_err("tangent: two parts"))?;
+        Ok((arr(py, th), arr(py, tl)))
+    }
+
+    /// tangent in quad-double at the four-part solution z (M 32 and 48): -J^-1 dF/dD with dF/dD from residual_jet_q
+    /// and J^-1 the quad-double LU of the last newton_q (at z for a converged point's tangent). No refinement (there
+    /// are no quad-double products J v). mutate: Ctx::mutate for the jet (a control). Returns the four parts.
+    #[pyo3(signature = (z0, z1, z2, z3, mutate=0))]
+    #[allow(clippy::too_many_arguments)]
+    fn tangent_q<'py>(
+        &mut self,
+        py: Python<'py>,
+        z0: PyReadonlyArray1<'py, f64>,
+        z1: PyReadonlyArray1<'py, f64>,
+        z2: PyReadonlyArray1<'py, f64>,
+        z3: PyReadonlyArray1<'py, f64>,
+        mutate: u8,
+    ) -> PyResult<(A1<'py>, A1<'py>, A1<'py>, A1<'py>)> {
+        let n = self.api.len();
+        let z: Vec<Vec<f64>> = [&z0, &z1, &z2, &z3].iter().map(|a| slice(a, "z").map(|s| s.to_vec())).collect::<PyResult<_>>()?;
+        if z.iter().any(|p| p.len() != n) {
+            return Err(PyValueError::new_err(format!("z must have length {n}")));
+        }
+        let lu = self.qlu.take().ok_or_else(|| PyValueError::new_err("tangent_q: no quad-double LU (newton_q first)"))?;
+        let (api, pool) = (&mut self.api, &self.pool);
+        let (lu, t) = py.detach(|| {
+            pool.install(|| {
+                let cell = RefCell::new(api.as_mut());
+                let f = Rc::new(FactorsIn::<Quad>(lu));
+                let zp: Vec<&[f64]> = z.iter().map(|p| p.as_slice()).collect();
+                let t = tangent_with::<Quad, _, _>(&JetPrQ { api: &cell, mutate }, &zp, 0, true, |_| Ok(f.clone()));
+                (Rc::try_unwrap(f).ok().map(|f| f.0), t)
+            })
+        });
+        self.qlu = lu;
+        let [a, b, c, d] = <[Vec<f64>; 4]>::try_from(t.map_err(PyValueError::new_err)?).map_err(|_| PyValueError::new_err("tangent_q: four parts"))?;
+        Ok((arr(py, a), arr(py, b), arr(py, c), arr(py, d)))
+    }
+
+    /// The w weakest right singular directions of the Jacobian whose LU is stored, by multisolver's
+    /// subspace::weak_subspace: inverse subspace iteration on (J^T J)^-1 from a deterministic start (seed), iters
+    /// products, each solved with the LU and its transpose and rounded to f64, then Rayleigh-Ritz on the subspace. lu
+    /// "dd": the dense double-double LU of the last newton, newton_mixed in dense storage, lm_steps or newton_loop; "qd":
+    /// the quad-double LU of the last newton_q. Returns (basis, sigma): the orthonormal f64 directions, weakest first,
+    /// as the columns of an (L, w) array, and their singular values (NaN where Rayleigh-Ritz gave no positive
+    /// eigenvalue). The products of an iteration run in parallel; the result does not depend on it.
+    #[pyo3(signature = (w, iters=8, seed=1, lu="dd"))]
+    fn weak_subspace<'py>(
+        &mut self,
+        py: Python<'py>,
+        w: usize,
+        iters: usize,
+        seed: u64,
+        lu: &str,
+    ) -> PyResult<(Bound<'py, PyArray2<f64>>, Vec<f64>)> {
+        let n = self.api.len();
+        if w == 0 || w > n {
+            return Err(PyValueError::new_err(format!("weak_subspace: w must lie in 1..={n}, not {w}")));
+        }
+        let pool = self.pool.clone();
+        let (basis, sigma) = match lu {
+            "dd" => {
+                let d = match self.lu.take() {
+                    Some(Lu::Dense(d)) => d,
+                    other => {
+                        self.lu = other;
+                        return Err(PyValueError::new_err("weak_subspace: no dense double-double LU stored (newton first)"));
+                    }
+                };
+                let f = Factors::<Double> { n, lu: d, norm1: f64::NAN };
+                let r = py.detach(|| pool.install(|| sub_weak(&f, w, iters, seed)));
+                self.lu = Some(Lu::Dense(f.lu));
+                r
+            }
+            "qd" => {
+                let q = self.qlu.take().ok_or_else(|| PyValueError::new_err("weak_subspace: no quad-double LU (newton_q first)"))?;
+                let f = Factors::<Quad> { n, lu: q, norm1: f64::NAN };
+                let r = py.detach(|| pool.install(|| sub_weak(&f, w, iters, seed)));
+                self.qlu = Some(f.lu);
+                r
+            }
+            _ => return Err(PyValueError::new_err(format!("weak_subspace: lu is \"dd\" or \"qd\", not {lu:?}"))),
+        };
+        let v = Array2::from_shape_fn((n, w), |(i, j)| basis[j][i]);
+        Ok((v.into_pyarray(py), sigma))
     }
 
     /// Solve with the stored LU for several right-hand sides at once: the rows of R (k, L) as (hi, lo) -> the rows of
@@ -2359,6 +3562,7 @@ impl Solver {
             return Err(PyValueError::new_err(format!("kt must be at least 2, not {kt}")));
         }
         self.lu = None;
+        self.mlu = None;
         self.qlu = None;
         self.olu = None;
         self.api.set_kt(kt);
@@ -2413,6 +3617,142 @@ impl Solver {
 
 /// the SIMD backend this kernel was compiled for (multidouble's compile-time backend; the generic functions dd_op,
 /// dd_solve and qd_axpy are multidouble's Python package's)
+/// circle's result for Python: (turns, resolved, mismatches, evals, beta, t, values, zeros, zeros' error estimates)
+type CircleOut = (f64, bool, usize, usize, (f64, f64), Vec<f64>, Vec<(f64, f64)>, Vec<(f64, f64)>, Vec<f64>);
+
+/// The winding of det on the circle |lambda - c| = r and the zeros inside, by multisolver's circle::circle: det(lambda)
+/// (a Python complex) returns (ln|det|, arg det), and its error ends the scan and is raised. The settings are
+/// CircleOpts' (n0 the starting arcs and the points of the power sums, tol the largest arg step, alias the largest arc
+/// times the local scale of ln h, neighbours, min_arc the shortest arc bisected, max_evals, max_zeros the largest
+/// winding whose zeros are located). Returns (turns, resolved, mismatches, evals, beta, t, values, zeros, zeros_err):
+/// t the samples' fractions of the turn and values their detrended (ln|h|, arg h), with t = 1 the first again.
+/// mutate 1 (a control): arg det taken with the opposite sign, which turns the winding over.
+#[pyfunction]
+#[pyo3(signature = (det, c, r, n0=16, tol=std::f64::consts::FRAC_PI_4, alias=std::f64::consts::FRAC_PI_2, neighbours=3,
+                    min_arc=1e-6, max_evals=20000, max_zeros=6, mutate=0))]
+#[allow(clippy::too_many_arguments)]
+fn winding_circle(
+    py: Python<'_>,
+    det: Py<PyAny>,
+    c: (f64, f64),
+    r: f64,
+    n0: usize,
+    tol: f64,
+    alias: f64,
+    neighbours: usize,
+    min_arc: f64,
+    max_evals: usize,
+    max_zeros: usize,
+    mutate: u8,
+) -> PyResult<CircleOut> {
+    if mutate > 1 {
+        return Err(PyValueError::new_err(format!("winding_circle: mutate is 0 or 1, not {mutate}")));
+    }
+    let opts = CircleOpts { n0, tol, alias, neighbours, min_arc, max_evals, max_zeros };
+    let failed: RefCell<Option<PyErr>> = RefCell::new(None);
+    let g = |lam: (f64, f64)| -> Result<(f64, f64), String> {
+        let r = det
+            .call1(py, (pyo3::types::PyComplex::from_doubles(py, lam.0, lam.1),))
+            .and_then(|v| v.extract::<(f64, f64)>(py));
+        match r {
+            Ok((la, arg)) => Ok((la, if mutate == 1 { -arg } else { arg })),
+            Err(e) => {
+                let msg = e.to_string();
+                *failed.borrow_mut() = Some(e);
+                Err(msg)
+            }
+        }
+    };
+    let res = wind_circle(g, c, r, &opts);
+    if let Some(e) = failed.take() {
+        return Err(e);
+    }
+    let o = res.map_err(PyValueError::new_err)?;
+    Ok((o.turns, o.resolved, o.mismatches, o.evals, o.beta, o.t, o.val, o.zeros, o.zeros_err))
+}
+
+/// owned part arrays of a state (one part taken as two, the second zero) and their count
+fn owned_parts(z: &[PyReadonlyArray1<'_, f64>], n: usize) -> PyResult<Vec<Vec<f64>>> {
+    let mut v: Vec<Vec<f64>> = z.iter().map(|a| slice(a, "z").map(|s| s.to_vec())).collect::<PyResult<_>>()?;
+    if v.iter().any(|p| p.len() != n) {
+        return Err(PyValueError::new_err("every part array of the states must have the same length"));
+    }
+    if v.len() == 1 {
+        v.push(vec![0.0; n]);
+    }
+    Ok(v)
+}
+
+/// multisolver's predictors in the precision of the states' part count (1 or 2 parts: double-double, 4: quad-double,
+/// 8: octo-double): kind "lagrange" (zs the states, ts empty) or "hermite" (ps two values, zs and ts the two states and
+/// their tangents); every state with the same part count and length
+fn predict_parts(kind: &str, ps: &[f64], zs: &[Vec<Vec<f64>>], ts: &[Vec<Vec<f64>>], p: f64) -> PyResult<Vec<Vec<f64>>> {
+    fn go<P: Precision<Native>>(kind: &str, ps: &[f64], zs: &[Vec<Vec<f64>>], ts: &[Vec<Vec<f64>>], p: f64) -> Vec<Vec<f64>> {
+        fn sl(z: &[Vec<f64>]) -> Vec<&[f64]> {
+            z.iter().map(|v| v.as_slice()).collect()
+        }
+        let zv: Vec<Vec<&[f64]>> = zs.iter().map(|z| sl(z)).collect();
+        let tv: Vec<Vec<&[f64]>> = ts.iter().map(|z| sl(z)).collect();
+        if kind == "lagrange" {
+            let pts: Vec<(f64, &[&[f64]])> = ps.iter().zip(&zv).map(|(&pi, z)| (pi, z.as_slice())).collect();
+            predict::lagrange::<P>(&pts, p)
+        } else {
+            predict::hermite::<P>((ps[0], &zv[0], &tv[0]), (ps[1], &zv[1], &tv[1]), p)
+        }
+    }
+    match zs[0].len() {
+        2 => Ok(go::<Double>(kind, ps, zs, ts, p)),
+        4 => Ok(go::<Quad>(kind, ps, zs, ts, p)),
+        8 => Ok(go::<Octo>(kind, ps, zs, ts, p)),
+        k => Err(PyValueError::new_err(format!("states of 1, 2, 4 or 8 parts, not {k}"))),
+    }
+}
+
+/// The Lagrange polynomial through the points (ps[i], zs[i]) at p, by multisolver's predict::lagrange: each state a
+/// list of 1, 2, 4 or 8 part arrays (one part is taken as double-double), the weights formed in that precision from
+/// the parameters' exact differences, the sum in it. Returns the parts of the precision (two for one or two).
+#[pyfunction]
+fn lagrange<'py>(py: Python<'py>, ps: Vec<f64>, zs: Vec<Vec<PyReadonlyArray1<'py, f64>>>, p: f64) -> PyResult<Vec<A1<'py>>> {
+    if ps.is_empty() || ps.len() != zs.len() || zs[0].is_empty() || zs.iter().any(|z| z.len() != zs[0].len()) {
+        return Err(PyValueError::new_err("lagrange: one state per value, each with the same number of parts"));
+    }
+    if (0..ps.len()).any(|i| (0..i).any(|j| ps[i] == ps[j]) || !ps[i].is_finite()) {
+        return Err(PyValueError::new_err("lagrange: the values must be finite and differ"));
+    }
+    let n = slice(&zs[0][0], "z")?.len();
+    let own: Vec<Vec<Vec<f64>>> = zs.iter().map(|z| owned_parts(z, n)).collect::<PyResult<_>>()?;
+    let out = py.detach(|| predict_parts("lagrange", &ps, &own, &[], p))?;
+    Ok(out.into_iter().map(|v| arr(py, v)).collect())
+}
+
+/// The cubic Hermite polynomial through (p0, z0) and (p1, z1) with the tangents t0 and t1 there, at p, by
+/// multisolver's predict::hermite: states and tangents as lagrange's, all with the same number of parts.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn hermite<'py>(
+    py: Python<'py>,
+    p0: f64,
+    z0: Vec<PyReadonlyArray1<'py, f64>>,
+    t0: Vec<PyReadonlyArray1<'py, f64>>,
+    p1: f64,
+    z1: Vec<PyReadonlyArray1<'py, f64>>,
+    t1: Vec<PyReadonlyArray1<'py, f64>>,
+    p: f64,
+) -> PyResult<Vec<A1<'py>>> {
+    let k = z0.len();
+    if k == 0 || [t0.len(), z1.len(), t1.len()].iter().any(|&m| m != k) {
+        return Err(PyValueError::new_err("hermite: the states and tangents must have the same number of parts"));
+    }
+    if p0 == p1 || !p0.is_finite() || !p1.is_finite() {
+        return Err(PyValueError::new_err("hermite: p0 and p1 must be finite and differ"));
+    }
+    let n = slice(&z0[0], "z0")?.len();
+    let own = |z: &[PyReadonlyArray1<'py, f64>]| owned_parts(z, n);
+    let (zs, ts) = (vec![own(&z0)?, own(&z1)?], vec![own(&t0)?, own(&t1)?]);
+    let out = py.detach(|| predict_parts("hermite", &[p0, p1], &zs, &ts, p))?;
+    Ok(out.into_iter().map(|v| arr(py, v)).collect())
+}
+
 #[pyfunction]
 fn isa() -> &'static str {
     V8::ISA
@@ -2438,6 +3778,9 @@ fn memprof_report() -> (usize, usize, usize, usize, Vec<usize>, Vec<u32>) {
 fn _hpkernel(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Solver>()?;
     m.add_function(wrap_pyfunction!(isa, m)?)?;
+    m.add_function(wrap_pyfunction!(winding_circle, m)?)?;
+    m.add_function(wrap_pyfunction!(lagrange, m)?)?;
+    m.add_function(wrap_pyfunction!(hermite, m)?)?;
     #[cfg(feature = "memprof")]
     {
         m.add_function(wrap_pyfunction!(memprof_reset, m)?)?;

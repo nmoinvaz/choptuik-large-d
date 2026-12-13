@@ -25,9 +25,7 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   Our builds are native on every machine (`hp/build.sh` sets `RUSTFLAGS="-C target-cpu=native"`; the Windows recipe in
   notes/LARGE_D_MIXED.md sets the same in PowerShell), and CI only checks hp, generic, with no release build.
   multidouble relaxes its forced inlining only where the build has the lane features (aarch64, or AVX2 on x86; #1122),
-  so a generic build is not the code we run. Run the bit checks on a native build, one per kind of machine (x86 Linux,
-  Windows, ARM Mac), before a far point's kernel is switched to a new multidouble. A running far point keeps its kernel
-  until its next rebuild. Its
+  so a generic build is not the code we run. A running far point keeps its kernel until its next rebuild. Its
   arithmetic is the crate multidouble (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multidouble,
   release tags X.Y.Z), and its multiple-shooting engine (residual, exact Jacobians, jets, jvp, mode matrix, the exact
   freeze projector) is the crate multishoot (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multishoot;
@@ -35,20 +33,25 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   Newton, Levenberg-Marquardt, ANM series, predictors, weak subspaces, the winding count) are the crate multisolver
   (crates.io, version in `hp/Cargo.toml`; source github.com/nmoinvaz/multisolver): cargo fetches all three on the first
   build (needs access to crates.io). A change to the arithmetic, the engine or the solvers goes into that repository
-  and a release first, then the version here is bumped, and the bit-identity checks are rerun
-  (`highm_check.py ref` and `scaled`, against a build of the previous version on the same machine; a build on a new
-  machine is checked against the stored reference files of the raw-data repository: `ref
-  --compare=<I1169-dh370/ref_md690/ref_md690.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
-  --compare=<T81/scaled_main.json>`, `lu --inputs=<I1169-dh170/jets_md680/jets_md680.json>
-  --compare=<I1169-dh170/lu/lu_md680.json>` (its control `--mutate=norefine --Ms=32` must fail) and `jets
-  --compare=<I1169-dh170/jets_md680/jets_md680.json>` (made with multidouble 6.8.0; the qd jets of 6.8.0 differ from
-  `anm-mac/jets_inputs/jets_inputs.json`, made with 6.4.0, in 8 of its 28 hashes, and its README sizes the change; its
-  control `--mutate=kappa` must fail). hp's planner (`model::plan_path`) takes its step roots from multidouble's
+  and a release first, then the version here is bumped. A bump is not bit-checked on our machines (Nathan, 2026-12-10):
+  multidouble's own CI checks its arithmetic's bits, and hp's bit-identity checks run in the workflow
+  `.github/workflows/hp_bits.yml` on GitHub's runners (Ubuntu, Windows, arm64 macOS), on a pull request that changes
+  hp's crate versions and by hand with `gh workflow run hp_bits.yml` (`-f checks=ref -f ms=8,16` for a part). Those
+  checks are `highm_check.py` against the stored reference files of the raw-data repository: `ref
+  --compare=<I1276-mac/ref/ref_md800.json> --Ms=8,16,32,48,64,80,96,128`, `scaled
+  --compare=<I1276-mac/scaled/scaled_md800.json>`, `lu --inputs=<I1276-mac/jets/jets_md800.json>
+  --compare=<I1276-mac/lu/lu_md800.json>` (its control `--mutate=norefine --Ms=32` must fail) and `jets
+  --compare=<I1276-mac/jets/jets_md800.json>` (its control `--mutate=kappa` must fail). All four were saved with
+  #1276's series on multidouble 8.0.0, on the plans and inputs of `I1169-dh170/jets_md680`. The folder's README
+  gives how many outputs differ from the earlier references (`I1169-dh370/ref_md690`, `T81/scaled_main.json`,
+  `I1169-dh170/jets_md680`, `I1238-mac/lu/lu_md720.json`), and why `scaled` no longer compares against an unscaled
+  build. hp's planner (`model::plan_path`) takes its step roots from multidouble's
   `DD::powr` (6.9.0), with no libm call, and `resample_z` resamples in exact integer arithmetic (#1179), so every M
   starts from the same bits and has the same plan on every platform; `--resample=numpy` restores numpy's FFT path, whose
-  rounding differs between platforms, and is the control (notes/HIGH_M.md 9.5). `ref_md690.json` is the reference of
-  that plan. `ref_resample_exact.json`, `T81/ref_main.json` and `T45-win/scratch/t45/diag/ref_new.json` hold the plans
-  of libm's `pow` and differ from it in the `segs` hash at every M (122 of 192 outputs; 48 of 72 at M 48, 64 and 80).
+  rounding differs between platforms, and is the control (notes/HIGH_M.md 9.5). `ref_md800.json` is the reference of
+  that plan, as `ref_md690.json` was. `ref_resample_exact.json`, `T81/ref_main.json` and
+  `T45-win/scratch/t45/diag/ref_new.json` hold the plans of libm's `pow` and differ from it in the `segs` hash at
+  every M (122 of 192 outputs; 48 of 72 at M 48, 64 and 80).
   The jets and LU files run on the plans and inputs stored with them. hp's Python driver takes its double-double
   helpers (`dd_add`, `dd_scale`, `dd_axpy`, ...) from multidouble's Python package, which `hp/build.sh` installs from
   the repository at the commit `hp/pyproject.toml` names (it builds with maturin, so it needs Rust and access to
@@ -155,6 +158,11 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   to its 30-bit mag. So it is not the enclosure of one number, and its balls from two runs may be disjoint while both
   are valid (lemma 6a(5): #104, #110, where both machines ran FLINT 3.6.0). Record the python-flint and FLINT versions
   with every certificate run.
+- **Checks start at one precision.** `check_numbers.py` starts every check at 15 digits of mpmath and 53 bits of
+  python-flint and restores both when it ends. A check that needs more declares it, `@check(dps=60)`: a module that sets the
+  precision when imported does not count, since only the first check to import it gets that. `python3 check_numbers.py
+  --order` reruns every check at 15, 30, 60 and 100 digits and must give the same values; `--mutate=no_own:NAME` drops
+  NAME's declaration and must fail.
 - **Quoted numbers:** after changing a number in the README, the paper or the proof notes, run
   `python3 check_numbers.py --selftest`; when a new headline number has a machine-readable source, add a check for it.
   Never quote a number that is not in a file in the repository with a script that produces it.
@@ -253,8 +261,11 @@ Conventions for the Claude sessions (cloud and local) that run computations here
 - **Times** come from a clock (`date -u '+%Y-%m-%d %H:%M'`), not guessed.
 - **Long jobs start with a pilot:** a short run of the hardest case, with a stop condition, before an overnight run
   (the T30 pilot stopped a sweep that would have failed after hours).
-- **Every Newton-type run stops at its floor:** a step that cuts max|F| by less than 10× ends the run, which logs the
-  floor and the bound it reached and hands over to the next precision, or to the checks if the bound is met. A target
+- **Every Newton-type run stops at its floor:** a step that cuts max|F| by less than 10× while its max|dz| is at most
+  1e-12 ends the run, which logs the floor and the bound it reached and hands over to the next precision, or to the
+  checks if the bound is met. A larger step that cuts by less than 10× is not at a floor: in Newton's quadratic regime
+  |F| falls to about c|F|², a cut under 10 while c|F| > 0.1 (D 3.0155, #1153). That run goes on to its step or time
+  cap. A target
   the arithmetic cannot reach (a Δ bound below the residual floor times Δ's gain) is not a stop rule. When a note or
   an analysis says a precision is needed past some D, that precision is part of the run's configuration, not an option
   (the D 10⁴ solve of #1088 spent two 67-min steps at the double-double floor, 2026-11-25).

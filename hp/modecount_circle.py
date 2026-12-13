@@ -58,8 +58,60 @@ NB = 3
 WMAX = 6
 
 
-def circle(det, c, R, tol=math.pi / 4, n0=16, mutate=None, alias=ALIAS):
-    """winding of det M on |lam - c| = R, det(lam) -> (ln|det M|, arg det M); with winding 1 also the zero inside"""
+_NOTICED = set()
+
+
+def _rust_circle():
+    """hpkernel.winding_circle (multisolver's circle::circle) where the build has it, else None with a notice once"""
+    try:
+        from hpkernel import _hpkernel
+    except ImportError:
+        _hpkernel = None
+    f = getattr(_hpkernel, "winding_circle", None)
+    if f is None and "circle" not in _NOTICED:
+        _NOTICED.add("circle")
+        print("  note: this hpkernel has no winding_circle; the circle runs in Python", flush=True)
+    return f
+
+
+def circle_rust(det, c, R, tol=math.pi / 4, n0=16, alias=ALIAS, rmutate=0):
+    """circle's record from multisolver's circle::circle (hpkernel.winding_circle): the same rules and sums, its
+    samples placed by its own sine and cosine and its zeros found by Durand and Kerner's iteration, and only for a
+    resolved circle. Fields it does not count (verified, passes, alias_bisections, zeros_half) are None; the others
+    come from its samples as circle forms them. rmutate: winding_circle's control (1: arg det with the opposite sign)."""
+    f = _rust_circle()
+    if f is None:
+        raise RuntimeError("this hpkernel has no winding_circle (hp/build.sh)")
+    turns, resolved, bad, evals, beta, ts, vs, zs, zerr = f(det, (c.real, c.imag), R, n0, tol, alias, NB, 1e-6,
+                                                          20000, WMAX, rmutate)
+    L = 2 * math.pi * R
+    steps = [wrap(b[1] - a[1]) for a, b in zip(vs[:-1], vs[1:])]
+    sc = [abs(complex(b[0] - a[0], d)) / ((tb - ta) * L) for a, b, d, ta, tb in zip(vs[:-1], vs[1:], steps, ts[:-1],
+                                                                                    ts[1:])]
+    hs = [(tb - ta) * L * max(sc[(i + j) % len(sc)] for j in range(-NB, NB + 1))
+          for i, (ta, tb) in enumerate(zip(ts[:-1], ts[1:]))]
+    rec = dict(center=[c.real, c.imag], R=R, winding=turns, points=len(ts) - 1, beta=list(beta),
+               max_step=max(abs(s) for s in steps), verify_mismatch=bad, min_lndet=min(v[0] for v in vs[:-1]),
+               verified=None, passes=None, alias=alias, alias_bisections=None,
+               alias_left=sum((tb - ta) * L > 1e-6 and h > alias for h, ta, tb in zip(hs, ts[:-1], ts[1:])),
+               max_scale_h=max(hs), resolved=resolved, evals=evals, engine="rust")
+    if zs:
+        rec.update(zeros=[list(z) for z in zs], zeros_est=list(zerr), zeros_half=None, zeros_n=n0)
+    return rec
+
+
+def circle(det, c, R, tol=math.pi / 4, n0=16, mutate=None, alias=ALIAS, engine="auto"):
+    """winding of det M on |lam - c| = R, det(lam) -> (ln|det M|, arg det M); with winding 1 also the zero inside.
+    engine: "auto" multisolver's circle::circle (circle_rust) where the build has it and no mutate is given (flat and
+    nodiv are this form's controls), "py" the scan here, "rust" circle_rust or an error. The two place the samples by
+    different sines and cosines and find the zeros by different root finders, so they agree to the zeros' error
+    estimates, not bit for bit, and circle_rust locates zeros on resolved circles only (hp/circle_check.py)."""
+    if engine not in ("auto", "py", "rust"):
+        raise ValueError(f"engine must be 'auto', 'py' or 'rust', not {engine!r}")
+    if engine == "rust" and mutate:
+        raise ValueError(f"mutate {mutate!r} is the Python form's control")
+    if engine == "rust" or (engine == "auto" and not mutate and _rust_circle() is not None):
+        return circle_rust(det, c, R, tol, n0, alias)
     pt = lambda s: c + R * complex(math.cos(2 * math.pi * s), math.sin(2 * math.pi * s))
     # local detrending: beta = (ln det(c + 2R) - ln det(c - 2R)) / 4R, from two points outside the circle;
     # exp(-beta (lam - c)) is entire and zero-free, so the winding is unchanged

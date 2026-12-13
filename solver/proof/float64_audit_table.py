@@ -14,13 +14,22 @@
                          python3 float64_audit.py --json=PILOT.json check_numbers.py, from the repository's root
         NOT_RUN.json     data/float64_audit_not_run.json: script -> why it has no valid run
         OUT.csv          the table (data/float64_audit.csv); SCRIPTS.csv: one row per run
-    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|pool|notrun|transcription|resolved|stages|inventory|anchors]
+    python3 float64_audit_table.py --refresh ITEMS.json [TABLE.csv [OUT.csv]]
+        TABLE.csv (default data/float64_audit.csv, rewritten in place unless OUT.csv is given) with its rows taken from ITEMS.json (--items):
+        label, quoted and unit from the items, and margin, verdict, margin_result, verdict_result, tol_margin and tol_verdict computed from them
+        and the row's stored err, err_result, tol_rel and tol_abs, as the builder computes them. Every other column is the check's own, the same in
+        each of its rows, so a check whose items changed in number takes them from its first row. It needs no runs. A check of the items that has
+        no row stops it with exit 2 (its runs are not in the table: the builder makes its rows), and a check with no item is dropped. Where a check
+        has several tolerance rows the stored worst one is kept, which the builder could rank otherwise at another quoted value.
+    python3 float64_audit_table.py --selftest [--mutate=margin|exclude|pool|notrun|transcription|resolved|stages|inventory|anchors|refresh]
         builds a table from planted inputs (a margin of 1e9, 2, 0.5, a call excluded from a path, a producer that was not run, a
         transcription, a check with no float64 call, two tolerance rows, a producer whose stage `norm` saw no call, two checks that read
         one script's two runs) and requires each row's verdict and coverage; exit 0 iff all hold. With --mutate the builder is broken in
         one place (margins x 1000, every exclusion ignored, the two runs of lam_fold_fit.py pooled again, a missing producer ignored, the
         transcription list emptied, the resolutions emptied, the stage registry ignored, the check for a check with no inventory entry
-        removed, the sites cited by their lines) and the selftest must fail, exit 1.
+        removed, the sites cited by their lines, refresh keeping the stored margins) and the selftest must fail, exit 1. The selftest also
+        refreshes the planted table from changed items (a quoted value and a label changed, an item added at quoted 0, a check dropped) and
+        requires the result to be byte for byte the table the builder makes from those items.
     A check of ITEMS.json that INVENTORY.json lacks stops the builder with exit 2 and the names of the checks: each new check of check_numbers.py
     needs its entry (kind, producers) by hand before the table is rebuilt (#1175 step 1, #1191).
     --stages=FILE (before the arguments of the builder): the registry of stages, default float64_audit_stages.json beside INVENTORY.json
@@ -47,6 +56,7 @@ import importlib.util
 import json
 import math
 import os
+import shutil
 import sys
 from collections import Counter
 
@@ -114,6 +124,53 @@ def excluded(c, via):
 def on_path(c, via):
     """True when a call with this calling chain belongs to check c's path: c is in the chain and no excluded function is"""
     return c in via.split(">") and not excluded(c, via)
+
+
+Q0 = 'quoted value 0: u / (e |v|) is not defined'      # the note of an audited row whose quoted value is 0
+
+
+def refresh(items_p, table_p, out_p=None):
+    """TABLE's rows rewritten from ITEMS (see --refresh above); 0, or 2 when a check of the items has no row"""
+    items = json.load(open(items_p, encoding='utf-8'))
+    with open(table_p, newline='', encoding='utf-8') as f:
+        rd = csv.DictReader(f)
+        cols, old = rd.fieldnames, list(rd)
+    first = {}
+    for r in old:
+        first.setdefault(r['check'], r)
+    new = sorted({it['check'] for it in items} - first.keys())
+    if new:
+        print(f"float64_audit_table --refresh: {len(new)} checks of {os.path.basename(items_p)} have no row in {table_p}: {', '.join(new)}\n"
+              "their runs are not in the table: build it with the builder", file=sys.stderr)
+        return 2
+    gone = sorted(first.keys() - {it['check'] for it in items})
+    out = []
+    for it in items:
+        t = first[it['check']]
+        q, unit = float(it['quoted']), float(it['unit'])
+        row = dict(t, label=str(it['label']), quoted=q, unit=unit)
+        if t['status'] == 'audited':
+            m = float(t['margin']) if MUTATE == 'refresh' else fa.margin(unit, q, float(t['err']))
+            mr = fa.margin(unit, q, float(t['err_result']))
+            rest = t['note'][len(Q0):].removeprefix('; ') if t['note'].startswith(Q0) else t['note']
+            row.update(margin=m, verdict=fa.verdict(m), margin_result=mr, verdict_result=fa.verdict(mr),
+                       note=(Q0 + ('; ' + rest if rest else '')) if q == 0 else rest)
+        if t['tol_margin'] != '':
+            tr = float(t['tol_rel']) if t['tol_rel'] != '' else None
+            ta = float(t['tol_abs']) if t['tol_abs'] != '' else None
+            cand = ([fa.margin(unit, q, tr)] if tr else []) + ([abs(unit) / ta] if ta else [])
+            tm = min(cand) if cand else float('inf')
+            row.update(tol_margin=tm, tol_verdict=fa.verdict(tm))
+        out.append(row)
+    key = lambda r: tuple(str(r[c]) for c in cols)      # noqa: E731
+    changed = sum(1 for a, b in zip(old, out) if key(a) != key(b)) + abs(len(old) - len(out))
+    with open(out_p or table_p, 'w', newline='', encoding='utf-8') as f:
+        w = csv.DictWriter(f, fieldnames=cols)
+        w.writeheader()
+        w.writerows(out)
+    print(f"refreshed {out_p or table_p}: {len(out)} rows from {len(items)} items ({len(old)} before), about {changed} rows differ in place"
+          + (f"; checks with no item dropped: {', '.join(gone)}" if gone else ''))
+    return 0
 
 
 def selftest():
@@ -188,6 +245,30 @@ def selftest():
             return 1
         rows = {x["check"]: x for x in csv.DictReader(open(out, encoding="utf-8"))}
         scripts = {x["run"]: x for x in csv.DictReader(open(sc, encoding="utf-8"))}
+        # refresh: the planted table refreshed from changed items must be the table the builder makes from them, byte for byte
+        t0, t2, r2 = (os.path.join(d, n) for n in ("t0.csv", "t2.csv", "r2.csv"))
+        shutil.copy(out, t0)
+        items2 = []
+        for x in items:
+            if x["check"] == "c_nofp":
+                continue                                    # a check dropped
+            x = dict(x)
+            if x["check"] in ("c_ok", "c_tol", "s_staged"):
+                x.update(label="w", quoted=2.5)             # a label and a quoted value changed
+            items2.append(x)
+            if x["check"] == "c_watch":
+                items2.append(dict(x, label="v0", quoted=0.0))   # an item added, at quoted 0
+        json.dump(items2, open(os.path.join(d, "items2.json"), "w"))
+        rb = build(os.path.join(d, "items2.json"))
+        shutil.copy(out, t2)
+        mut = [f"--mutate={MUTATE}"] if MUTATE else []
+        rr = subprocess.run([sys.executable, os.path.abspath(__file__)] + mut + ["--refresh", os.path.join(d, "items2.json"), t0, r2],
+                            capture_output=True, text=True, encoding="utf-8")
+        refresh_ok = rb.returncode == 0 and rr.returncode == 0 and open(r2, "rb").read() == open(t2, "rb").read()
+        json.dump(items + [item("c_new")], open(os.path.join(d, "items3.json"), "w"))
+        rr3 = subprocess.run([sys.executable, os.path.abspath(__file__)] + mut + ["--refresh", os.path.join(d, "items3.json"), t0, r2],
+                             capture_output=True, text=True, encoding="utf-8")
+        refresh_new_ok = rr3.returncode == 2 and "c_new" in rr3.stderr
         # a check with no inventory entry: the builder must stop with exit 2 and name it, and write nothing
         json.dump(items + [item("c_unlisted")], open(os.path.join(d, "items_unlisted.json"), "w"))
         os.remove(out)
@@ -219,6 +300,10 @@ def selftest():
         bad += not ok
         print(f"  {c:16s} status {x['status']!r}, verdict {x['verdict']!r}, tol {x['tol_verdict']!r}, coverage {x['coverage']!r} {x['stages_no_calls']!r}: "
               f"{'ok' if ok else 'WRONG, expected ' + repr((st, vd) + (want_cov.get(c, ()),))}")
+    print(f"  {'refresh':16s} exit {rr.returncode}: {'ok, the same bytes as the builder' if refresh_ok else 'WRONG, expected the bytes the builder writes'}")
+    bad += not refresh_ok
+    print(f"  {'refresh c_new':16s} exit {rr3.returncode}: {'ok' if refresh_new_ok else 'WRONG, expected exit 2 and the check named'}")
+    bad += not refresh_new_ok
     print(f"  {'c_unlisted':16s} builder exit {r.returncode}: {'ok' if unlisted_ok else 'WRONG, expected exit 2, the check named and no table'}")
     bad += not unlisted_ok
     print(f"  {'no anchor':16s} builder exit {r2.returncode}: {'ok' if unresolved_ok else 'WRONG, expected exit 2, the run and the line named and no table'}")
@@ -239,6 +324,9 @@ if "--selftest" in sys.argv:
 if len(sys.argv) == 3 and sys.argv[1] == "--items":
     export_items(sys.argv[2])
     sys.exit(0)
+if 3 <= len(sys.argv) <= 5 and sys.argv[1] == "--refresh":
+    sys.exit(refresh(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else os.path.join(ROOT, "data", "float64_audit.csv"),
+                     sys.argv[4] if len(sys.argv) > 4 else None))
 if len(sys.argv) != 8:
     print(__doc__)
     sys.exit(2)

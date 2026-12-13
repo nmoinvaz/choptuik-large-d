@@ -58,6 +58,7 @@ def band(x):
 
 
 def main():
+    mp.mp.dps = NC.DPS
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     n = float(pos[0])
     K = 4

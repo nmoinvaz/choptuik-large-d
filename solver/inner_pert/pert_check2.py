@@ -7,7 +7,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 import mpmath as mp
 from flint import acb, ctx
 from pert import series_pert
-from inner_stokes import W0, to_mp
+from inner_stokes import DPS, W0, to_mp
+mp.mp.dps = DPS
 ctx.prec = 600
 w = acb(str(W0))
 A, B = acb("2.72"), acb("0.2")

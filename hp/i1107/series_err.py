@@ -9,7 +9,7 @@ import json
 
 import mpmath as mp
 
-mp.mp.dps = 40
+DPS = 40   # set in main(), so that an import leaves the caller's precision alone
 
 
 def series_err(path, e, kmax=13):
@@ -26,6 +26,7 @@ def series_err(path, e, kmax=13):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("series")
     ap.add_argument("n", nargs="+", type=float)

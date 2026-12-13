@@ -28,6 +28,7 @@ M, N = 6, 15                     # the completion whose sigma_22 is planted (sec
 
 
 def main():
+    mp.mp.dps = K14.R.DPS
     out = sys.argv[1]
     if os.path.abspath(out).startswith(os.path.abspath(os.path.join(HERE, "..", ".."))):
         raise SystemExit("the dry run's files go outside the repository")

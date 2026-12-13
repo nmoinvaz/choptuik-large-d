@@ -43,8 +43,9 @@ import numpy as np  # noqa: E402
 
 import ddarr as Q  # noqa: E402
 
-mp.mp.dps = 40
-TWO_PI = Q.from_mp(2 * mp.pi)
+DPS = 40   # set in main(), so that an import leaves the caller's precision alone
+with mp.workdps(DPS):
+    TWO_PI = Q.from_mp(2 * mp.pi)
 
 
 def diff_matrix_dd(N):
@@ -692,6 +693,7 @@ def load_hp_state(path, M_out):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["state"])
     ap.add_argument("state")

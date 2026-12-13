@@ -611,7 +611,8 @@ amendments made on planted functions before any fit to the real data.
 
 **The fit.**
 - Δ = Σ_{j≤K} a_j ε^j, with ε ∈ {1/(D−2), 1/(D−1), 1/D} and K = 12–20. It is weighted least squares in arb at 256
-  bits on delta_all.csv's dd, qd and chain_fit rows up to D 245.64, accepted at χ²/dof ≤ 4.
+  bits on delta_all.csv's dd and qd rows and the chain_fit rows up to D 245.64, accepted at χ²/dof ≤ 4. The
+  chain_fit rows are kept in delta_replaced.csv, since full solves and the ladder fit replace them in delta_all.csv.
 - The fit starts at D₀, the smallest D_min with at least 5 accepted fits, and also uses the next D_min.
 - The error is E = max(h, s): h is half the range of those fits, and s the central fit's propagated data error.
 - On the real data D₀ = 10, with 19 fits used (χ²/dof 0.06–3.3). The central fit's residuals on D 150–245 are at most
@@ -627,8 +628,10 @@ amendments made on planted functions before any fit to the real data.
 | 400 | 1.669658064102 | 2.86×10⁻¹⁰ |
 | ∞ | 1.6438937452 | 2.66×10⁻⁹ |
 
-- **In the table.** These are the series rows of `hp/data/delta_all.csv`, kind series, every 10 from D 250 to 400
-  (#804). `hp/track_c.py csv` refits them whenever the table is rebuilt (`hp/update_delta.py`).
+- **In the table.** These are the `row` rows of `hp/data/delta_series.csv`, every 10 from D 250 to 400 (#804).
+  `hp/track_c.py csv` refits them whenever the table is rebuilt (`hp/update_delta.py`). `hp/data/delta_all.csv` held 12
+  of them, D 260 to 390 where no full solve was made, as kind series. No row of that kind is left: the ladder fit's
+  rows replace them (notes/LADDER_BAND.md), and `hp/data/delta_replaced.csv` keeps the 12.
   - **Why they moved.** #608's newer comparison chains changed the err of the chain_fit rows below 245.64, which weight
     the fit. That moved the values from #801's by at most 2×10⁻¹², well inside E, and the central fit's residuals with
     them.

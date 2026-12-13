@@ -165,7 +165,7 @@ def cmd_show(argv):
 
 def rt_constants():
     sys.path.insert(0, os.path.join(REPO, "solver", "rt"))
-    import mu_check   # sets mp.mp.dps = 40 and parses MU_RT, K_RT at 40 digits
+    import mu_check   # parses MU_RT, K_RT at 40 digits, leaving mp.mp.dps alone
     return mu_check.MU_RT, mu_check.K_RT
 
 

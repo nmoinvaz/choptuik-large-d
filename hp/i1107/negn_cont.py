@@ -37,9 +37,7 @@ import mpmath as mp  # noqa: E402
 import numpy as np  # noqa: E402
 
 import ddarr as Q  # noqa: E402
-from negn_dd import Jac  # noqa: E402
-
-mp.mp.dps = 40
+from negn_dd import DPS, Jac  # noqa: E402
 
 
 def mpval(a, i=None):
@@ -605,6 +603,7 @@ def criteria(which, cl):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["planted"])
     ap.add_argument("which", choices=["bratu", "pole"])

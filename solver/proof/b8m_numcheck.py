@@ -37,7 +37,7 @@ import b8m_model as BM
 
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
 MUT = OPTS.get("mutate", "")
-mp.mp.dps = 40
+DPS = 40   # set in main(), so that an import leaves the caller's precision alone
 O, E = [-1, 1], [-2, 0, 2]
 KAPPA, KAPPA1, DELTA = 0.3, 0.6, 0.05
 ALPHA = np.pi / 4 + KAPPA / 2
@@ -257,6 +257,7 @@ def l1(v):
 
 
 def main():
+    mp.mp.dps = DPS
     pos = [a for a in sys.argv[1:] if not a.startswith("--")]
     n = float(pos[0])
     K = int(pos[1]) if len(pos) > 1 else 4

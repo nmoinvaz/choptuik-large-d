@@ -92,7 +92,7 @@ Each ± says what kind of bar it is.
 
 | Result | Value | Status | The bar | Where |
 |---|---|---|---|---|
-| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044, and to 3.02 in a tilted chart; 176 full solves, D = 74–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
+| Δ(D), γ(D) computed | 1199 double-double points, D = 8.25–67.77; 67 values of γ; points below D = 4 to 3.044, and to 3.02 in a tilted chart; 194 full solves, D = 74–5×10⁴ | numerical evidence | below D = 8.25 the change from the next resolution, per point; above, the size of the resolution and freezing checks near each D; for the full solves an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them | [Values](#values), [Below D = 4](#below-d--4-and-the-limit-d--3) |
 | One formula for all D ≥ 4 | a rational function of 1/(D − 2), 11 constants for Δ and 9 for γ | numerical evidence (an empirical fit) | its misfit on points it never saw | [The formula](#the-formula) |
 | One series for Δ at every computed D | a Chebyshev series in a variable of the plane cut along [−16.2, 3], 57 coefficients, D = 3.02–5×10⁴ | numerical evidence (an empirical fit; it failed its registered error-bar test) | leave-one-out misses | [The formula](#the-formula) |
 | The limit of Δ | Δ∞ = 1.6438937454 ± 3.0×10⁻⁹ | conditional on Δ analytic in 1/D | the spread of 48 fit choices, corrected by a planted-truth test; an estimator range, not a bound | [Is the period analytic in 1/D?](#is-the-period-analytic-in-1d) |
@@ -105,7 +105,7 @@ Each ± says what kind of bar it is.
 | The five-harmonic point certificate | one simple zero, ω/ω∞ ∈ [0.99922840320656, 0.99922840320657] | certified, assuming Braaksma's theorem; each run proves the start-value lemma on its own start sets (proof/A_M2.md §6.6); reviewed (proof/A_M2_review.md); lemmas 6a(5) and 6b₁(5) are certified at it (#184, #39), so Theorem A(M = 5) holds under the same assumption; a second validated integrator (CAPD) reproduces its flows (#189, #208) | rigorous enclosures | [PROOF.md](PROOF.md) |
 | Proofs in Lean 4 | 33 of the 39 results that proof/FORMAL.md §3 lists, among them Propositions 1–4, Proposition 5's heat form and λ = 2 mode, and the last step of Theorems A(M = 1, 3, 5) | proved in Lean, each taking as given what its row there names | Lean's kernel, standard axioms only | [What is proved, and how](#what-is-proved-and-how) |
 | D = 4 and the maximum of Δ | agreement with the published values; the maximum at D = 3.755725 | numerical evidence | published uncertainty; fit spread | [Relation to published work](#relation-to-published-work) |
-| The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open; the local exponent falls to 0.099 at D = 3.01575, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
+| The limit D → 3 | a finite Δ(3) (1.72–1.80) or Δ → 0: open; the local exponent falls to 0.082 at D = 3.011125, where a power law Δ → 0 with exponent 0.15 needs it to turn back up | open (two readings) | fit-degree spread | [Below D = 4 and the limit D → 3](#below-d--4-and-the-limit-d--3) |
 | The echo's shape | a single harmonic from D ≈ 45 up (99.2–99.4% of the power), a pulse near D = 3 | numerical evidence | — | [Results](#results) |
 
 ---
@@ -417,12 +417,12 @@ numbers they print are listed in [notes/LOWD_FIGURES.md](notes/LOWD_FIGURES.md).
   ([Values](#values)), with source `lowD-M<M>` and, as its error, the change from the next lower τ resolution M.
   `hp/export_lowD.py` collects every converged double-double record below D = 8.25, one per D and M with γ where
   computed, and `hp/plot_lowD_values.py` draws them. Rerun `hp/export_lowD.py`, `hp/export_dd.py` and
-  `hp/export_delta_all.py` as runs land. The tilted-chart rows (#1153, D = 3.0155–3.043) are in
+  `hp/export_delta_all.py` as runs land. The tilted-chart rows (#1153, D = 3.011–3.043) are in
   [`hp/data/delta_tilted_lowD.csv`](hp/data/delta_tilted_lowD.csv), built by `hp/export_tilted_lowD.py` from the
   raw-data repository. They are not in `delta_all.csv`.
 - **Left panel:** Δ at the largest M at each D. A point is filled where the two largest M agree to 10⁻⁸, hollow where
-  they do not yet. All 42 points of the double-double table are filled. Of the 22 points of the tilted march, at
-  D = 3.0155–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
+  they do not yet. All 42 points of the double-double table are filled. Of the 35 points of the tilted march, at
+  D = 3.011–3.043, four are: D = 3.026, 3.028, 3.0425 and 3.043.
 - **Every point at D ≥ 3.04315** lies within 1.9×10⁻⁵ of the √(D − 3) formula below. The six lowest, at
   D = 3.04315–3.045, are off by 1.1–1.9×10⁻⁵, and the rest within 8×10⁻⁶. The tilted points below lie under it, by
   2.0×10⁻⁵ at D = 3.043, 4.1×10⁻⁵ at 3.04, 2.5×10⁻⁴ at 3.03 and 1.2×10⁻³ at 3.02, outside the range it was fitted on.
@@ -472,15 +472,15 @@ and 0.32 (17%) above the exponent 0.3. Bland's thesis (2007) has one evolution b
 above the closing his values agree with ours within 1.7 of his error bars
 ([notes/LOW_D_BELOW.md](notes/LOW_D_BELOW.md)).
 
-![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.099 at 3.01575, while a power law would hold it constant](hp/lowD_logslope.svg)
+![The local exponent (D - 3) Delta'/Delta below D = 3.3: our points rise to 0.163 near D = 3.1 and fall to 0.082 at 3.011125, while a power law would hold it constant](hp/lowD_logslope.svg)
 
 **The local exponent already separates them** (`hp/plot_lowD_logslope.py`, its table from `hp/lowD_logslope.py`). A
 power law Δ = c (D − 3)^α holds the local exponent (D − 3)Δ′/Δ at α for every D. Ours is not constant:
 
-- it rises to 0.163 near D = 3.1 and falls to 0.099 at D = 3.01575. It lies below the 0.15 that Ecker et al. read as a
+- it rises to 0.163 near D = 3.1 and falls to 0.082 at D = 3.011125. It lies below the 0.15 that Ecker et al. read as a
   lower bound at every point from D = 3.049 down;
-- the √(D − 3) formula follows it to 2.8×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
-- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.01575, and the
+- the √(D − 3) formula follows it to 5.0×10⁻³ and sends it to 0, as about 0.71 √(D − 3);
+- a power-law limit of 0.15 or more needs it to turn back up. It does not: it keeps falling to D = 3.011125, and the
   measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412.
 
 ### Values
@@ -518,7 +518,7 @@ link to its paper, and are compared with ours in [`matter/published_compare.csv`
 
 The kinds of computation are:
 
-- the full system in double-double (D ≤ 67.77) or quad-double (68.5–73);
+- the full system in double-double (D ≤ 67.77) or quad-double (67.74–73);
 - the pinned double-double runs after one full-system step (67.77–73.27);
 - the large-D chain from 74. The chain holds harmonics 5–13 of p1 on a fit of the full-system states (kind chain_fit).
   It agrees with the 1/D series of the double-double points to within the series' own spread, to D = 215, where that
@@ -530,13 +530,13 @@ The kinds of computation are:
   ([notes/LARGE_D_WALL.md](notes/LARGE_D_WALL.md), "The chain past the comparison frontier"). From D = 216.13 to
   259.9 its 190 rows are replaced, by full solves at D = 216.13, 228.13, 245.64, 253.068, 255.055, 256.569, 258.068 and
   259.8994 and by the ladder fit's value at the other 182 (two bullets down); the chain's rows stay in
-  `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet) replace all but 18 of its rows; those 18
-  lie at D = 166 to 209, six of them at D whose full solve missed its error target (166, 167, 170–172, 176).
+  `hp/data/delta_replaced.csv`. From D = 74 to 215 full solves (next bullet) replace all of its rows; at D = 166, 167, 170–172 and 176 the full
+  solve is at M 64, since the one at M 48 missed its error target.
 - full solves of the whole system at one D each (kind direct), from D = 74 to 5×10⁴, in quad- and octo-double, with
   the metric function set by the momentum constraint as in Gundlach's construction[^3] (form S). Their error column
   is an error sum, a first-order estimate up to the released harmonics and an extrapolated tail past them, no bound
-  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below, 1.8×10⁻²⁵ at D = 3.2×10⁴ and 2.2×10⁻²⁵ at
-  D = 5×10⁴, 9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 138 from D = 74 to 215, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267 (2.6×10⁻²⁰ at D = 245.64, 5.6×10⁻²⁰ at D = 228.13 and 5.3×10⁻²⁰ at D = 216.13). Four held the high harmonics instead
+  (err_kind "ladder err_sum"), 4.7×10⁻²⁶ to 2.1×10⁻²⁵ on the 20 solves of the fit below, 2.5×10⁻²⁵ at D = 3.2×10⁴ and 2.2×10⁻²⁵ at
+  D = 5×10⁴, 9.9×10⁻²⁵ to 9.9×10⁻²⁰ on the 156 from D = 74 to 215, and 3.6×10⁻²² to 2.4×10⁻²⁰ on the ten from D = 253.07 to 267 (2.6×10⁻²⁰ at D = 245.64, 5.6×10⁻²⁰ at D = 228.13 and 5.3×10⁻²⁰ at D = 216.13). Four held the high harmonics instead
   (err_kind "held bias"); the ladder fit's value replaces three of them, at
   D = 400, 2828.43 and 5656.85, and the one at D = 1414 stays, the fit's coverage check failing there
   ([notes/LADDER_BAND.md](notes/LADDER_BAND.md));
@@ -544,9 +544,9 @@ The kinds of computation are:
   at the 7 of D = 250.17 to 252.61, at the other 133, D = 253.21 to 259.899, at the 12 series rows, D = 260 to 390,
   and at the three held-bias rows (kind ladder_fit): the central of 12
   analytic fits in 1/D to the 23 full solves of D = 250 to 3.2×10⁴ (`hp/i1087/predict.py`). Its error column is the fit's
-  E, 7.0×10⁻²⁰ to 3.7×10⁻¹⁸ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
+  E, 7.0×10⁻²⁰ to 3.6×10⁻¹⁸ (err_kind "ladder fit"): the half range of the candidates times a factor calibrated on
   planted truths, an estimator conditional on Δ analytic in 1/D. The ten full solves from D = 253.07 to 267 differ
-  from it by at most 2.0×10⁻²². The two at D = 253.068 and 256.569 were held out, with the bar |direct − fit| ≤ E written
+  from it by at most 1.9×10⁻²². The two at D = 253.068 and 256.569 were held out, with the bar |direct − fit| ≤ E written
   before each run. The full solve at D = 245.64, below the fit's lowest record (D = 250), lies 1.6×10⁻²¹ from it (0.6% of
   E = 2.8×10⁻¹⁹), and the 15 rows from D = 246.26 to 252.61 lay 0.04 to 0.50 of their own error from it. The full solves at D = 228.13 and
   216.13 lie 4.4×10⁻²⁰ and 2.1×10⁻¹⁹ from it (0.032 and 0.052 of E = 1.4×10⁻¹⁸ and 4.0×10⁻¹⁸), and the 34 rows between lay 0.008 to
@@ -873,13 +873,13 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
   small terms (run planted_X_s20 of [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)). It is an estimator, not a bound. The
   value lies inside the bar of the D ≤ 67.77 fits.
 - **The far points.** The solves at D = 10⁴, Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶), and at
-  D = 2×10⁴, Δ = 1.644412438391850587614423 (5.5×10⁻²⁶), came after that fit. In the fit of all 22 solves
+  D = 2×10⁴, Δ = 1.644412438391850587614423 (1.8×10⁻²⁵), came after that fit. In the fit of all 22 solves
   ([`hp/data/ladder_fit_real22.json`](hp/data/ladder_fit_real22.json)) each is compared with the prediction of the
   rule run without it. The difference over its spread (the point's error, the prediction's and its truncation) is
-  +0.51 at D = 10⁴ and −0.38 at 2×10⁴, against an alarm at 10.
-- **All 22 solves** give the same 25 digits, with a bar of 7.8×10⁻²⁵ (F = 2.84, calibrated on that ladder).
+  +0.44 at D = 10⁴ and −0.35 at 2×10⁴, against an alarm at 10.
+- **All 22 solves** give the same 25 digits, with a bar of 1.9×10⁻²⁴ (F = 3.21, calibrated on that ladder).
 - **The solve at D = 5×10⁴**, Δ = 1.644101239472611795919200 (error sum 2.2×10⁻²⁵), is in neither fit.
-- **The solve at D = 3.2×10⁴**, Δ = 1.644217945056575517198659 (error sum 1.8×10⁻²⁵), came after
+- **The solve at D = 3.2×10⁴**, Δ = 1.644217945056575517198659 (error sum 2.5×10⁻²⁵), came after
   both fits and is in neither; the ladder band ([Values](#values)) takes it as its 23rd record. The error sums at
   D = 10⁴, 2×10⁴, 3.2×10⁴ and 5×10⁴ are first-order estimates, not bounds, and have no cross-check term (horizon,
   M, machine, kernel): their records carry none.

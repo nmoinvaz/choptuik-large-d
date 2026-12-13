@@ -65,6 +65,7 @@ def coef(node, j, cell, extra=(0, 0, 0)):
 
 
 def main():
+    mp.prec = Al.PREC
     st = Al.Setting(OPTS.get("ln_n0", "73.89"))
     hfile = OPTS.get("h", "p2b_lc_cells.json")
     if hfile == "cert":

@@ -22,7 +22,7 @@ from mpmath.libmp import fone, fzero
 
 import p2_alg as G
 from p2_alg import R, Lo, Bd, Q, Reg, bsup, inv_lo, lo_mono, qinv, up_iv, lo_iv, add_u, mul_u, fl, gt
-from p2_common import lo as LO, hi as HI
+from p2_common import PREC, lo as LO, hi as HI
 import p2_atoms as AT
 import p2_lc as LC
 
@@ -201,6 +201,7 @@ def improve(geo, k, kc, h, d0):
 
 
 def main():
+    mp.prec = PREC
     geo = GeoB8(OPTS.get("L0", "73.89"))
     D, consts, rems = AT.atoms(K, "2e-6", "2e-6")
     LC.CONSTS.clear()

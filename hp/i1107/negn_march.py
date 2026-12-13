@@ -36,9 +36,8 @@ import numpy as np  # noqa: E402
 
 import ddarr as Q  # noqa: E402
 from negn_cont import Branch, classify, classify_fixed, fixed_march, poly_predict, turn  # noqa: E402
-from negn_dd import TWO_PI, Jac, ProblemDD, load_hp_state, newton  # noqa: E402
+from negn_dd import DPS, TWO_PI, Jac, ProblemDD, load_hp_state, newton  # noqa: E402
 
-mp.mp.dps = 40
 ES = 0.01
 
 
@@ -391,6 +390,7 @@ def cmd_radius(a):
 
 
 def main():
+    mp.mp.dps = DPS
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["pos", "jump", "neg", "fix", "at", "remesh", "radius", "jumptest",
                                          "hp", "seed"])

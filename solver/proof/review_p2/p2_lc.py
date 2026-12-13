@@ -40,7 +40,7 @@ from mpmath.libmp import fone, fzero
 import p2_alg as G
 from p2_alg import R, Lo, Bd, Q, Reg, bsup, inv_lo, lo_mono, lo_times, qinv, const, one_plus, from_desc, rmaxR
 from p2_alg import up_iv, lo_iv, add_u, mul_u, div_u, sub_d, mul_d, pow_u, gt, fl
-from p2_common import lo as LO, hi as HI
+from p2_common import PREC, lo as LO, hi as HI
 import p2_atoms as AT
 
 OPTS = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
@@ -620,6 +620,7 @@ def perron(M):
 
 
 def main():
+    mp.prec = PREC
     t0 = time.time()
     geo, D, k, kc, rems = setup(OPTS.get("L0", "73.89"))
     print(f"atoms over the box: removed structural entries (Lemma F) {', '.join(f'{a} {mp.nstr(b, 3)}' for a, b in rems.items())}")

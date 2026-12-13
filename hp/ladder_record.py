@@ -13,7 +13,9 @@ error terms, each a separate field with a basis that names its kind (bound, esti
                its own steps once, each run of harmonics released at once with no step between them once), summed
                in |.|, and the geometric remainder past the last
                released harmonic (from the last two changes c_(k-2), c_k: |c_k| r/(1 - r), r = |c_k/c_(k-2)|; none when
-               r >= 1)
+               r >= 1). --pending "K|value|basis" replaces the term of the release that holds harmonic K (its own, or its
+               run's) with a recomputed pending dDelta, such as a joint step solved on the true residual; the recorded
+               term is kept in err_tail_replaced
   err_xcheck_horizon, err_xcheck_M, err_xcheck_machine, err_xcheck_kernel
                empirical: the disagreement of independent computations (u against Moebius, M 32 against 48 or 48
                against 64, one machine against another, fastmul6 against fastmul7), not a bound; null when that check
@@ -25,7 +27,7 @@ error terms, each a separate field with a basis that names its kind (bound, esti
 
     python3 hp/ladder_record.py STATE OUT.jsonl LOG.jsonl [LOG.jsonl ...] --start START.npz --kstar K --gain G
         [--F_kstar F | --kstar_json KSTAR.json] [--M_ref DELTA] [--xcheck "kind|value|basis;..."]
-        [--info "name|value|basis;..."] [--note TEXT]
+        [--info "name|value|basis;..."] [--pending "K|value|basis"] [--note TEXT]
 
 START is the first log's input state (its Delta is the base of the first harmonic's change). The record also carries the
 fields export_delta_all.py's direct rows read: system "full", Delta_parts, F_check and its precision,
@@ -56,7 +58,8 @@ XCHECKS = ("horizon", "M", "machine", "kernel")
 
 
 def opts(argv):
-    o = dict(gain="", M_ref="", note="", start="", kstar="", F_kstar="", xcheck="", info="", kstar_json="")
+    o = dict(gain="", M_ref="", note="", start="", kstar="", F_kstar="", xcheck="", info="", kstar_json="",
+             pending="")
     pos = []
     i = 0
     while i < len(argv):
@@ -123,17 +126,26 @@ def main():
     # the steps not taken: each harmonic released after steps of its own has its own pending dDelta; a run of
     # harmonics released at once, with no step between them, shares one state, and their pending dDeltas are nearly
     # one term (D 1000's h25-h31 at M 64: +1.12e-27 each), the base residual's first order, so that run counts once
-    terms, run = [], []
+    groups, run = [], []
     for k in sorted(pend):
         if k in per:
             if run:
-                terms.append(max(run))
+                groups.append(run)
                 run = []
-            terms.append(pend[k])
+            groups.append([k])
         else:
-            run.append(pend[k])
+            run.append(k)
     if run:
-        terms.append(max(run))
+        groups.append(run)
+    terms = [max(pend[k] for k in g) for g in groups]
+    replaced = None
+    if o["pending"]:
+        hk, val, basis = o["pending"].split("|", 2)
+        i = next((i for i, g in enumerate(groups) if int(hk) in g), None)
+        if i is None:
+            raise SystemExit(f"--pending: harmonic {hk} has no pending term in the logs")
+        replaced = dict(harmonics=[f"h{k}" for k in groups[i]], recorded=terms[i], value=float(val), basis=basis.strip())
+        terms[i] = abs(float(val))
     pend_sum = float(sum(terms))
     err_tail = pend_sum + (rem or 0.0)
     basis_tail = (f"estimator: the pending first-order dDelta at release, the steps not taken ({pend_sum:.2e}: each "
@@ -142,6 +154,9 @@ def main():
                   f"beyond the bound's kfree {kstar} ({', '.join('h' + str(k) for k in beyond) or 'none'}, "
                   f"{mp.nstr(s_beyond, 6)} in all, changes_beyond_kstar) are measured values with no first-order bound "
                   f"of their own; the err_xcheck fields test them")
+    if replaced:
+        basis_tail += (f". The pending term of {', '.join(replaced['harmonics'])} ({replaced['recorded']:.3e} at release) is "
+                       f"replaced by |{replaced['value']:.4e}|: {replaced['basis']} (err_tail_replaced)")
     rec = dict(D_str=meta["D_str"], form="S", system="full", method="ladder", M=int(meta["M"]), kfreeze=meta.get("kfreeze"),
                horizon=f"mob a={meta.get('hmob')}" if meta.get("hmob") else "u", ks=int(meta["ks"]), kc=int(meta["kc"]),
                kt=int(meta.get("kt", 36)), taylor_steps=sum(len(g) - 1 for g in meta["segs"]), Delta=delta_digits(z8, 40),
@@ -150,6 +165,8 @@ def main():
                per_harmonic={f"h{k}": dict(change=float(per.get(k, 0)), released_by=released_by.get(k, "")) for k in ks},
                kstar=kstar, changes_beyond_kstar=float(s_beyond), err_tail=err_tail, err_tail_basis=basis_tail,
                note=o["note"])
+    if replaced:
+        rec["err_tail_replaced"] = replaced
     kj = None
     if o["kstar_json"]:
         with open(o["kstar_json"]) as fh:

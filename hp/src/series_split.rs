@@ -70,16 +70,19 @@ const MM: usize = 1;
 const AA: usize = 2;
 const CC: usize = 3;
 const A2: usize = 4;
-const Q2: usize = 5;
 const PM: usize = 8;
-const VV: usize = 9;
 const WW: usize = 10;
 const ZC: usize = 11;
 const AM1: usize = 12;
 const PMP: usize = 13;
+const VS: usize = 14;
+const VD: usize = 15;
+const PD: usize = 16;
+const PDP: usize = 17;
+const UQ: usize = 18;
 
 /// A Cauchy sum of the horizon recursion at u-order kk: sum_(i=lo..=k-hoff) (w_i x_i) y_(k-i), k = kk + dk, with
-/// w_i = i when `w`, else 1, and y_kk read from series `yk` when given (p + m before p_kk is solved).
+/// w_i = i when `w`, else 1, and y_kk read from series `yk` when given (p + m or p - m before p_kk is solved).
 #[derive(Clone, Copy)]
 struct HSum {
     x: usize,
@@ -99,41 +102,33 @@ const fn hs(x: usize, y: usize, dk: usize, lo: usize, hoff: usize, w: bool, inne
 
 // the sums in the order the u-order loop forms them
 const S_CA: usize = 0;
-const S_WPU: usize = 1;
-const S_S1P: usize = 2;
-const S_S2P: usize = 3;
-const S_CPMR: usize = 4;
+const S_MM: usize = 1;
+const S_WPU: usize = 2;
+const S_S: usize = 3;
+const S_D: usize = 4;
 const S_PP: usize = 5;
-const S_MM: usize = 6;
-const S_AA2: usize = 7;
-const S_AQ2: usize = 8;
-const S_A2N: usize = 9;
-const S_ZMU: usize = 10;
-const S_S1M: usize = 11;
-const S_S2M: usize = 12;
-const S_CPMF: usize = 13;
-const NSUMS: usize = 14;
+const S_AQ: usize = 6;
+const S_A2N: usize = 7;
+const S_ZMU: usize = 8;
+const NSUMS: usize = 9;
 
-/// the sums of `horizon_series_at`, as it forms them. p_kk is zero in those before its solve, so their ranges leave
-/// it out: (i p_i) w_(kk+1-i) for i < kk, v_i p_(kk-i) and c_i p_(kk-i) for i >= 1, and c (p + m) with p_kk's m_kk.
+/// the sums of `horizon_series_at`, as it forms them. p_kk is zero in those before its solve: the weighted sum of p
+/// and w stops below kk, and the sums of vs with p - m and of vd with p + m read m_kk alone at kk. The squares sum
+/// all their terms rather than half (`cs_sq`), the same sum in another order.
 fn sums(alpha: bool) -> [HSum; NSUMS] {
     let mut s = [
         hs(CC, if alpha { AM1 } else { A2 }, 0, 0, 0, false, false),
-        hs(PP, WW, 1, 0, 2, true, false),
-        hs(VV, PP, 0, 1, 0, false, false),
-        hs(CC, PP, 0, 1, 0, false, false),
-        hs(CC, PM, 0, 0, 0, false, false),
-        hs(PP, PP, 0, 0, 0, false, false),
         hs(MM, MM, 0, 0, 0, false, false),
-        hs(AA, A2, 0, 0, 0, false, true),
-        hs(AA, Q2, 0, 0, 0, false, true),
+        hs(PP, WW, 1, 0, 2, true, false),
+        hs(VS, PD, 0, 0, 0, false, false),
+        hs(VD, PM, 0, 0, 0, false, false),
+        hs(PP, PP, 0, 0, 0, false, false),
+        hs(AA, UQ, 0, 0, 0, false, true),
         hs(AA, AA, 1, 0, 0, false, true),
         hs(MM, ZC, 1, 0, 1, true, true),
-        hs(VV, MM, 0, 0, 0, false, true),
-        hs(CC, MM, 0, 0, 0, false, true),
-        hs(CC, PM, 0, 0, 0, false, true),
     ];
-    s[S_CPMR].yk = Some(PMP);
+    s[S_S].yk = Some(PDP);
+    s[S_D].yk = Some(PMP);
     s
 }
 
@@ -199,8 +194,8 @@ pub(crate) static FAST_STATS: std::sync::Mutex<(usize, usize, usize, usize, f64)
 /// `middles` by block-scaled exact products (Ctx::series_split = SPLIT_FAST): for each sum and lane vector, the
 /// middle terms at every u-order as sum_(l) of the truncated u-products of (w_i x_(i,l), zero for i < lo) and
 /// (y_(m,j-l), zero for m < hoff) by `series::mullow_pow2`, each into the sum's per-index accumulators in the order l.
-/// S_CPMR's terms at i = 0, which read p + m before p_kk's solve (`yk`), are added directly, and a square's products
-/// at l and j - l (S_PP, S_MM, S_A2N) are formed once and added twice. Each product errs by
+/// The terms at i = 0 of S_S and S_D, which read p - m and p + m before p_kk's solve (`yk`), are added directly, and a
+/// square's products at l and j - l (S_PP, S_MM, S_A2N) are formed once and added twice. Each product errs by
 /// 2^-424 of its terms' absolute sum or less, about the octo-double rounding of its terms. The bits depend on no
 /// thread count (each sum and lane vector is one task) and on no libm (the convolutions are exact).
 fn middles_fast<const N: usize, const B: usize>(
@@ -251,7 +246,7 @@ fn middles_fast<const N: usize, const B: usize>(
                 st.merge(&series::mullow_pow2(&xs, &ys, n, &cfg, e2, &mut acc));
             }
             if let Some(o) = d.yk {
-                debug_assert!(d.dk == 0 && d.lo == 0 && d.hoff == 0 && !d.w, "series_split: yk on S_CPMR's form only");
+                debug_assert!(d.dk == 0 && d.lo == 0 && d.hoff == 0 && !d.w, "series_split: yk on an unweighted whole sum only");
                 for kk in 0..per {
                     for l in l0..j {
                         acc[kk].add_prod_mut(&x[0].0[b].c[l], &keep[o][kk].0[b].c[j - l]);
@@ -420,10 +415,10 @@ fn series_od<const N: usize, const B: usize>(
         j,
     };
     let z = F::<N, B>::zero();
-    let [pp, mm, aa, cc, a2, q2, dp, dm, pm, vv, ww, zc, am1, pmp, ca1, dpp, dmm, cpmr, agu, cpmf, rest, kept] =
+    let [pp, mm, aa, cc, a2, q2, dp, dm, pm, vv, ww, zc, am1, pmp, vs, vd, pd, pdp, uq, ca1, dpp, dmm, agu, rest, kept] =
         &mut keep[..H_SERIES]
     else {
-        unreachable!("twenty-two series")
+        unreachable!("twenty-five series")
     };
     let sig = series_scale(ctx.u0().hi);
     let isig = 1.0 / sig;
@@ -486,22 +481,26 @@ fn series_od<const N: usize, const B: usize>(
             let s = ed.sum(S_CA, kk, cc, a2, None);
             setj(&mut ca1[kk], j, &(s - c(&cc[kk])));
         }
+        let umm = ed.sum(S_MM, kk, mm, mm, None);
         ca1[kk].mulp_at(&n1, j, &mut t);
         let c_next = mul_recip(ctx, c(&cc[kk]).mulf(kf) - c(&t), kk + 1).mul_pwr2(sig);
         setj(&mut cc[kk + 1], j, &c_next);
         setj(&mut ww[kk + 1], j, &(wj(cc, kk + 1) - wj(cc, kk).mul_pwr2(sig)));
         setj(&mut vv[kk], j, &(c(&cc[kk + 1]).mulf((kk + 1) as f64).mul_pwr2(isig) - c(&cc[kk]).mulf(kf)));
         setj(&mut zc[kk + 1], j, &(zj(cc, kk + 1) - zj(cc, kk).mul_pwr2(sig)));
+        setj(&mut vs[kk], j, &(c(&vv[kk]) + c(&cc[kk])));
+        cc[kk].mulp_at(&n1, j, &mut t);
+        setj(&mut vd[kk], j, &(c(&vv[kk]) - c(&t)));
         // p_k is zero where horizon_series reads it before its solve (the sums' ranges leave it out)
         let pk = std::mem::replace(&mut pp[kk], z);
         setj(&mut pmp[kk], j, &(c(&pp[kk]) + c(&mm[kk])));
+        setj(&mut pdp[kk], j, &(c(&pp[kk]) - c(&mm[kk])));
         let wpu = ed.sum(S_WPU, kk, pp, ww, None).mul_pwr2(isig);
         let tau = if kk >= 1 { -c(&dp[kk - 1]).mul_pwr2(sig) } else { c(&z) };
-        let s1 = ed.sum(S_S1P, kk, vv, pp, None);
-        let s2 = ed.sum(S_S2P, kk, cc, pp, None);
-        setj(&mut cpmr[kk], j, &ed.sum(S_CPMR, kk, cc, pm, Some(&pmp[kk])));
-        cpmr[kk].mulp_at(&nh, j, &mut t);
-        let r = (((tau - wpu) + s1) + s2) - c(&t);
+        let sd = ed.sum(S_S, kk, vs, pd, Some(&pdp[kk]));
+        let dd = ed.sum(S_D, kk, vd, pm, Some(&pmp[kk]));
+        let (rs, ms) = ((sd + dd).mul_pwr2(0.5), (sd - dd).mul_pwr2(0.5));
+        let r = (tau - wpu) + rs;
         pp[kk] = pk;
         let c1 = cc[1].mul_pwr2(isig);
         let kappa = ((c1 + one).mulf(kf) + c1 + one).addp(-nh_kappa);
@@ -510,35 +509,31 @@ fn series_od<const N: usize, const B: usize>(
         psolve_at(ctx, prep, kk, &kappa, &rhs, &omega, &mut pp[kk], j);
         dapply_at(ctx, &pp[kk], j, &mut dpp[kk]);
         dpp[kk].mul_t_at(&omega, j, &mut dp[kk]);
-        let (tq, uq) = (ed.sum(S_PP, kk, pp, pp, None), ed.sum(S_MM, kk, mm, mm, None));
-        setj(&mut q2[kk], j, &(tq + uq));
+        setj(&mut pm[kk], j, &(c(&pp[kk]) + c(&mm[kk])));
+        setj(&mut pd[kk], j, &(c(&pp[kk]) - c(&mm[kk])));
+        let tq = ed.sum(S_PP, kk, pp, pp, None);
+        setj(&mut q2[kk], j, &(tq + umm));
         if kk == ks {
             break;
         }
+        a2[kk].mulp_at(&n1, j, &mut t);
+        setj(&mut uq[kk], j, &(c(&q2[kk]) - c(&t)));
+        let ua = ed.sum(S_AQ, kk, aa, uq, None);
         let ag = if alpha {
-            let ta = ed.sum(S_AA2, kk, aa, a2, None);
-            setj(&mut agu[kk], j, &(-((c(&aa[kk]).mulf(2.0) + c(&a2[kk]).mulf(3.0)) + ta)));
-            let ua = ed.sum(S_AQ2, kk, aa, q2, None);
+            setj(&mut agu[kk], j, &(c(&aa[kk]).mulf(2.0) + c(&a2[kk]).mulf(3.0)));
             agu[kk].mulp_at(&n1, j, &mut t);
-            (c(&q2[kk]) + ua) + c(&t)
+            (c(&q2[kk]) + ua) - c(&t)
         } else {
-            let ua = ed.sum(S_AQ2, kk, aa, q2, None);
-            let ta = ed.sum(S_AA2, kk, aa, a2, None);
-            setj(&mut agu[kk], j, &(c(&aa[kk]) - ta));
-            agu[kk].mulp_at(&n1, j, &mut t);
+            aa[kk].mulp_at(&n1, j, &mut t);
             ua + c(&t)
         };
         let a_next = mul_recip(ctx, c(&aa[kk]).mulf(kf) - ag.mulf(0.5), kk + 1).mul_pwr2(sig);
         setj(&mut aa[kk + 1], j, &a_next);
         setj(&mut a2[kk + 1], j, &ed.sum(S_A2N, kk, aa, aa, None));
         let tau = if kk >= 1 { c(&dm[kk]) - c(&dm[kk - 1]).mul_pwr2(sig) } else { c(&dm[kk]) };
-        setj(&mut pm[kk], j, &(c(&pp[kk]) + c(&mm[kk])));
         let zmu = ed.sum(S_ZMU, kk, mm, zc, None).mul_pwr2(isig);
-        let s1 = ed.sum(S_S1M, kk, vv, mm, None);
-        let s2 = ed.sum(S_S2M, kk, cc, mm, None);
-        setj(&mut cpmf[kk], j, &ed.sum(S_CPMF, kk, cc, pm, None));
-        cpmf[kk].mulp_at(&nh, j, &mut t);
-        setj(&mut rest[kk], j, &((((tau - zmu) - s1) - s2) + c(&t)));
+        pp[kk].mulp_at(&nh, j, &mut t);
+        setj(&mut rest[kk], j, &(((tau - zmu) + ms) + c(&t)));
         rest[kk].mul_at(&kept[1], j, &mut u);
         setj(&mut mm[kk + 1], j, &mul_recip(ctx, c(&u), kk + 1).mul_pwr2(sig));
         dapply_at(ctx, &mm[kk + 1], j, &mut dmm[kk + 1]);

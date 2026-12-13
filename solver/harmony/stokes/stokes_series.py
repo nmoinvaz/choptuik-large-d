@@ -33,11 +33,12 @@ from flint import acb, acb_poly, arb, ctx
 
 import stokes_lines as SL
 
-mp.mp.dps = 60
+DPS = 60   # set in the main guard, so that an import leaves the caller's precision alone
 ctx.prec = 640
 R_OMEGA, RE_MIN, H = 46.0, 2.0, 0.2
 XS = (30, 35, 40)
-TOL_E, D_CTRL = 0.15, mp.mpf(1)
+with mp.workdps(DPS):
+    TOL_E, D_CTRL = 0.15, mp.mpf(1)
 args = dict(a.lstrip("-").split("=", 1) if "=" in a else (a.lstrip("-"), "1") for a in sys.argv[2:])
 MUTATE = args.get("mutate")
 
@@ -479,6 +480,7 @@ def kummer(x):
 
 
 if __name__ == "__main__":
+    mp.mp.dps = DPS
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "selftest":
         sys.exit(0 if selftest() else 1)

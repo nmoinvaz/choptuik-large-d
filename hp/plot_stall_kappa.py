@@ -15,12 +15,12 @@ data_graphs.py, vendored unchanged from github.com/nmoinvaz/speedy-gonzales (ski
 import json
 import math
 import os
-import subprocess
 import sys
 
 import numpy as np
 
 from data_graphs import GRID, INK, SERIES, Axis, Svg, axes, better_hint, callout, caption, footnote, legend, marker
+from data_stamp import data_stamp
 from plot_newton_stall import polyline
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -56,7 +56,7 @@ def main():
     if len(sys.argv) < 2 or not os.path.isfile(os.path.join(sys.argv[1], "kappa_states.jsonl")):
         sys.exit(__doc__)
     raw = sys.argv[1]
-    rev = subprocess.run(["git", "-C", raw, "log", "-1", "--format=%h", "--", ".", ":(exclude)README.md"], capture_output=True, text=True).stdout.strip()
+    rev = data_stamp(".", ":(exclude)README.md", repo=raw, abbrev=7)
     recs = [r for f in ("kappa_states.jsonl", "smoke_kappa.jsonl", "kappa_pinned.jsonl", "t75_watch.jsonl")
             for r in jl(os.path.join(raw, f))]
     pts = {}

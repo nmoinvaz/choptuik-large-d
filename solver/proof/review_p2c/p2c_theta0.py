@@ -111,6 +111,7 @@ def main():
     if "planted" in OPTS:
         return 0 if planted(MUT) else 1
     import p2b_alg as Al
+    mp.prec = Al.PREC
     import p2b_lc as L
     import p2b_series as Ser
     from p2b_alg import Cell, up, mpup, ONEI

@@ -1342,10 +1342,16 @@ def verify(rows, mutate=""):
         r["kind"] = "chain_fit"
         print(f"mutated: the ladder record's row at D {r['D']} given the kind chain_fit")
     elif mutate == "held":
+        if not any(r["kind"] == "chain_fit" for r in rows):
+            print("no chain_fit rows, so nothing to mutate")
+            sys.exit(2)
         r = [r for r in rows if r["kind"] == "chain_fit"][-1]
         r["kind"] = "chain"
         print(f"mutated: the chain_fit row at D {r['D']} labelled chain")
     elif mutate == "t85":
+        if not any(r["kind"] == "chain_fit" for r in rows):
+            print("no chain_fit rows, so nothing to mutate")
+            sys.exit(2)
         r = next(r for r in rows if r["kind"] == "chain_fit")
         r["source"] = f"{FIT_REPLACES[0]}x80.jsonl:D{r['D']}"
         print(f"mutated: the chain_fit row at D {r['D']} given the source {r['source']}")
