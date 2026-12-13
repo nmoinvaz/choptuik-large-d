@@ -80,7 +80,8 @@ sys.path.insert(0, HP)
 import numpy as np  # noqa: E402
 
 import lowD_dd  # noqa: E402
-from hpkernel.driver import dd_add, dd_axpy, dd_norm, load, make_solver, newton_solve, save, stalled  # noqa: E402
+from hpkernel.driver import (dd_add, dd_axpy, dd_norm, junk_subspace, load, make_solver, newton_solve,  # noqa: E402
+                             newton_step, rnorm, save, stalled)
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
 
 getcontext().prec = 50
@@ -333,6 +334,42 @@ class Chart:
         return F if np.isfinite(F) else float("inf")
 
 
+def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10):
+    """One Newton call with the f64 Jacobian whose step leaves the near-null centre directions alone: the part of the
+    step in driver.junk_subspace (of the w weakest right singular directions, those whose Delta component is below
+    delta_max) is removed, then newton_solve's Armijo search. The equations fix those directions only to about
+    |F| / sigma, and Delta does not feel them; at M 384 below D 3.02 a pair of them sits at the f64 rounding floor, and
+    the plain step along it is (u . F) / sigma, hundreds at a far start. keep: the control, the basis computed but the
+    step kept whole (newton_solve's step). Returns (zh, zl, [record]) in newton_solve's record format, with the
+    directions removed (junk), their singular values and the step's max|dz| before the removal (dz_full)."""
+    t0 = time.time()
+    dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, "f64")
+    nF = dd_norm(Fh, Fl)
+    base = dict(it=0, F=nF, piv=(pmin, pmax), **info)
+    if nF < tol:
+        return zh, zl, [dict(base, dz=dd_norm(dh, dl), Delta=float(zh[-1]), t=round(time.time() - t0, 1))]
+    V, sk, sd = junk_subspace(s, w, delta_max)
+    full = dd_norm(dh, dl)
+    if keep:
+        sh, sl = np.asarray(dh), np.asarray(dl)                   # newton_solve's step, low parts kept
+    else:
+        d = np.asarray(dh) + np.asarray(dl)
+        sh, sl = d - V @ (V.T @ d), np.zeros_like(d)
+    n0 = rnorm(Fh, Fl)
+    lam = 1.0
+    junk = dict(junk=int(V.shape[1]), junk_sigma=[float(x) for x in sk], weak_kept_sigma=[float(x) for x in sd],
+                dz_full=full, junk_keep=keep)
+    for _ in range(max_halvings + 1):
+        th, tl = dd_add(zh, zl, sh * lam, sl * lam)
+        Th, Tl = s.residual(th, tl)
+        n1 = rnorm(Th, Tl)
+        if np.isfinite(n1) and n1 <= (1 - 1e-4 * lam) * n0:      # newton_solve's Armijo rule (armijo 1e-4)
+            return th, tl, [dict(base, **junk, dz=dd_norm(sh, sl), lam=lam, dDelta=float(sh[-1] + sl[-1]) * lam,
+                                 Delta=float(th[-1]), t=round(time.time() - t0, 1))]
+        lam *= 0.5
+    return zh, zl, [dict(base, **junk, failed="line search", Delta=float(zh[-1]), t=round(time.time() - t0, 1))]
+
+
 def solve(a):
     state, outdir = a.state, a.out_dir
     require_raw(os.path.join(outdir, "x"), allow=a.allow_unraw)
@@ -354,7 +391,8 @@ def solve(a):
     fp = lowD_dd.start_fingerprint(zh, zl, [meta["segs"], a.A, a.kappa, a.mutate, a.D, a.Delta0]
                                    + (["replan", a.tol_step, a.hmax] if a.replan else [])
                                    + (["prev", os.path.basename(a.prev)] if a.prev else [])
-                                   + (["prev2", os.path.basename(a.prev2)] if a.prev2 else []))
+                                   + (["prev2", os.path.basename(a.prev2)] if a.prev2 else [])
+                                   + (["junk", a.junk, a.junk_delta_max, a.junk_keep] if a.junk else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
     Fs, rows = [], []
     if res is not None:
@@ -441,7 +479,15 @@ def solve(a):
         log(f"Newton call {k} of at most {a.it_max}")
         calls += 1
         try:
-            zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac="f64")
+            if a.junk:
+                zh2, zl2, h1 = junk_call(ch.s, zh, zl, a.tol, a.junk, a.junk_delta_max, keep=a.junk_keep)
+                j = h1[-1]
+                log(f"junk-frozen step: {j.get('junk', 0)} directions removed (sigma "
+                    + ", ".join(f"{x:.1e}" for x in j.get("junk_sigma", [])) + "), weak ones with Delta content solved ("
+                    + ", ".join(f"{x:.1e}" for x in j.get("weak_kept_sigma", [])) + f"); max|dz| {j.get('dz_full', 0):.3e} "
+                    + (f"-> {j['dz']:.3e}" if "dz" in j else "") + (" (control: kept)" if a.junk_keep else ""))
+            else:
+                zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac="f64")
         except Exception as e:  # the control's non-finite residual can end the kernel call
             log(f"newton_solve raised {type(e).__name__}: {e}")
             reason = f"raised {type(e).__name__}"
@@ -454,7 +500,8 @@ def solve(a):
             break
         changed = not (np.array_equal(zh2, zh) and np.array_equal(zl2, zl))
         zh, zl = np.asarray(zh2), np.asarray(zl2)
-        step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve") if x in rec}
+        step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve", "junk",
+                                    "junk_sigma", "weak_kept_sigma", "dz_full") if x in rec}
         if "lam" not in rec:
             reason = "tol"
         if changed:
@@ -495,7 +542,8 @@ def solve(a):
         # the plan is a start-state property; a converged state must not need more steps than the plan it was solved on
         own = len(ch.s.plan(zh, zl, a.tol_step, a.hmax)[ch.b]) - 1
         log(f"the converged state's own plan: {own} tilted steps, {last['steps']} used")
-    res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, converged=converged,
+    res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, junk=a.junk,
+               junk_delta_max=a.junk_delta_max if a.junk else None, junk_keep=a.junk_keep, converged=converged,
                reason=reason, Delta=last["Delta"], Delta_str=last["Delta_str"], F=last["F"], steps_taken=len(Fs) - 1,
                steps_tilted=last["steps"], margin_min=min((r["margin_min"] for r in rows if r["margin_min"] is not None),
                                                           default=None),
@@ -675,6 +723,13 @@ def main():
     ap.add_argument("--no_resume", action="store_true")
     ap.add_argument("--no_tol_check", action="store_true", help="control: call Newton before testing |F| < tol")
     ap.add_argument("--replan", action="store_true", help="replan the tilted segment at the start state itself")
+    ap.add_argument("--junk", type=int, default=0, help="each Newton call leaves the near-null centre directions alone: "
+                    "of the JUNK weakest right singular directions, those without Delta content are removed from the step "
+                    "(junk_call; 0: newton_solve's step)")
+    ap.add_argument("--junk_delta_max", type=float, default=1e-9, help="with --junk: a direction whose Delta component is "
+                    "below this is removed")
+    ap.add_argument("--junk_keep", action="store_true", help="with --junk, the control: the directions are computed but the "
+                    "step is kept whole")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
