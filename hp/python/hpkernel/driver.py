@@ -478,6 +478,7 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
     use, as there"""
     hist = []
     t0 = time.time()
+    last = [t0]  # when the previous step was observed
     cur = jac
     # read before the loop: newton_loop holds the solver while the observer runs
     m = s.m
@@ -487,11 +488,14 @@ def _newton_loop(s, zh, zl, tol, it_max, verbose, max_halvings, stall, stall_fac
         pmin, pmax = piv
         tr, tj, tf, ts = tm
         products, converged, changes, t_prod = _loop_g(g, False)
+        now = time.time()
+        wall, last[0] = now - last[0], now
         rec = dict(it=it, F=F, dz=dz, lam=lam, dDelta=float(dzh + dzl) * lam, Delta=Delta, piv=(pmin, pmax),
-                   t=round(time.time() - t0, 1))
-        # the loop's residual at a step's start is the last trial's, so t_res is the trials'
-        rec.update(t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=t_prod,
-                   products=products)
+                   t=round(now - t0, 1))
+        # the loop's residual at a step's start is the last trial's, so t_res is the trials'; in block storage
+        # step_timing's second entry is only the fill, so the Jacobian is the step's wall time less the other parts
+        rec.update(t_call=wall, t_res=tr, t_jac=wall - tr - tf - ts - t_prod, t_fill=tj, t_lu=tf, t_solve=ts,
+                   t_prod=t_prod, products=products)
         if products:
             rec.update(gmres_converged=converged, changes=[float(f"{c:.2e}") for c in changes])
         if cur != jac:
@@ -1234,15 +1238,18 @@ def _deflated_loop(s, zh, zl, tol, it_max, w, verbose, max_halvings, junk_only, 
                 basis = np.linalg.qr(np.hstack([basis, e]))[0]
             basis = np.ascontiguousarray(basis)
         # the merit at the start of the step being observed, and whether the observer ended the run
-        st = dict(start=n0, prev=n_prev)
+        st = dict(start=n0, prev=n_prev, seen=time.time())
         stop_at = ph < len(phases) - 1 or (junk_only and mode == "sel")
 
         def observe(k, F, F1, lam, dz, dzh, dzl, Delta, piv, tm, fresh, g, it=it, mode=mode):
             tr, tj, tf, ts = tm
             products, converged, changes, t_prod, merit = _loop_g(g, True)
-            rec = dict(it=it + k, F=F, mode=mode, lam=lam, Delta=Delta, piv=piv, t=round(time.time() - t0, 1),
-                       t_call=tr + tj + tf + ts, t_res=tr, t_jac=tj, t_fill=tj, t_lu=tf, t_solve=ts, t_prod=t_prod,
-                       products=products)
+            now = time.time()
+            wall, st["seen"] = now - st["seen"], now
+            # the Jacobian is the step's wall time less the other parts (the fill alone in block storage)
+            rec = dict(it=it + k, F=F, mode=mode, lam=lam, Delta=Delta, piv=piv, t=round(now - t0, 1),
+                       t_call=wall, t_res=tr, t_jac=wall - tr - tf - ts - t_prod, t_fill=tj, t_lu=tf, t_solve=ts,
+                       t_prod=t_prod, products=products)
             hist.append(rec)
             if verbose:
                 print(f"  dn {it + k} [{mode}]: |F| {F:.2e} -> {F1:.2e} lam {lam:.3g} Delta {Delta:.15f} "

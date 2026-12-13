@@ -20,9 +20,13 @@ their CPU seconds agree to a few percent). Checks, each of which fails the run (
   4. the fixed reading: newton_step's t_jac (the call's wall time less the residual, factorization and solve) is within
      --tol of C_b (the median over calls), and its t_fill is step_timing's second entry;
   5. the control can fire: the dense call's factorization entry is over twice check 1's bar.
+  6. the loop's reading: one step of newton_solve's loop (jac "f64", block storage), from the state moved
+     off its solution by 1e-9, records a t_jac within --tol of C at that call's ratio of wall to CPU seconds.
 Control: --mutate=drop drops the factorization entry from the sums of checks 1 and 2; check 1 must then fail (exit 1).
 On a build before #523 the block call's second entry held the Jacobian, so checks 2 and 3 fail there and check 4
 passes: the wall-clock reading holds on both builds.
+A driver whose loop records step_timing's second entry as t_jac fails check 6 (--driver=installed with
+a build of 13 Dec 2026 or older is that control).
 --driver=checkout (the default) loads hpkernel/driver.py from this checkout into the installed hpkernel package, so a
 build made before #1040 runs the fixed reading; --driver=installed uses the installed driver. The state must have
 M <= 128 (the dense path).
@@ -156,6 +160,20 @@ def main():
     f2 = min(q["e"][2] / q["wall"] for q in den)
     verdict(5, f2 > 2 * DENSE_BAR, f"the control can fire: the dense factorization is at least {f2:.2%} of the call "
             f"(over twice {DENSE_BAR:.1%})")
+    # one step of newton_solve's loop from the state moved off its solution, so that the step is taken
+    yh = zh * (1 + 1e-9)
+    (_, _, hist), w, c = timed(lambda: drv.newton_solve(s, yh, zl, tol=0.0, it_max=1, verbose=False, jac="f64",
+                                                         mixed=dict(block=True), dd_finish=False))
+    rec = next((h for h in hist if "lam" in h), None)
+    if rec is None or "t_fill" not in rec:
+        verdict(6, False, "the loop's reading: newton_solve took no step" if rec is None else
+                f"the loop's reading: {drv.__file__}'s records have no t_fill")
+    else:
+        cl = c_cpu * w / c
+        rl = (rec["t_jac"] - cl) / rec["t_call"]
+        verdict(6, abs(rl) <= a.tol, f"the loop's reading: (the loop record's t_jac - C) / t_call is {rl:+.2%} (bar "
+                f"{a.tol:.0%}; t_jac {rec['t_jac']:.3f} s, C {cl:.3f} s, t_fill {rec['t_fill']:.4f} s, t_call "
+                f"{rec['t_call']:.3f} s of a {w:.3f} s call)")
     cb, cd = np.median([q["cpu"] for q in blk]), np.median([q["cpu"] for q in den])
     print(f"information: median process CPU seconds, block {cb:.2f}, dense {cd:.2f} ({cb / cd - 1:+.1%}); the fastest "
           f"block call's wall less its entries {min(q['wall'] - sum(q['e']) for q in blk):.3f} s, the smallest dense "
