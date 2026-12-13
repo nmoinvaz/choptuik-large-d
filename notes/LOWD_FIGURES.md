@@ -25,8 +25,14 @@ prefers the re-noded row at (D 3.031, M 320), and stops if the tables share a (D
 row is *resolved* where that change is at most 10⁻⁸, as for the double-double rows. D 3.016 to 3.020 have M 320
 only, so Δ(3.02) is the M 320 value.
 
-`python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one;
-`--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D) and `--mutate=nohalf` (the replaced re-noded rows kept) must fail it.
+A state re-solved on a fresh plan (`pilot.py --replan --replan_all`, or `hp/tilted_record.py`) replaces the solves it
+started from, so D 3.011, 3.01125, 3.0115 and 3.012 are the seeds re-solved that way (mm5, dh610). Against the solves on
+the inherited plans, Δ moves by +1.2×10⁻¹⁰ at D 3.011, +3.6×10⁻¹⁰ at D 3.01125, −8.8×10⁻¹³ at D 3.0115 and
++1.1×10⁻¹³ at D 3.012; `export_tilted_lowD.py` prints each replaced solve and its shift.
+
+`python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
+commit a08d96bcd); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
+replaced re-noded rows kept) and `--mutate=noreplace` (the solves a re-solve replaces kept) must fail it.
 
 ### The half-node rows' integration steps
 

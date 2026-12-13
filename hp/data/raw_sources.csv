@@ -44,6 +44,7 @@ I1153-dh610/nh/D*,export_tilted_lowD,half-node,0,#1153,one subfolder per D
 I1153-macm3/nh,export_tilted_lowD,half-node,0,#1153,"D 3.018, 3.020"
 I1153-dh610/nh/cont384,export_tilted_lowD,half-node,1,#1153,"M 384 walk below D 3.022 from the half-node chart, one converged record per D at the top (raw 224b03530)"
 I1274-mac/resolved,export_tilted_lowD,half-node,0,#1274,"tilted states re-solved on a fresh plan (rii.py --newton --save), each record replacing the solves it names (raw 1b591d645)"
+I1153-mm5/seeds/nh*,export_tilted_lowD,half-node,0,#1153,"seeds re-solved by pilot.py --replan --replan_all, each replacing the solve of its start state (raw a08d96bcd)"
 I1087-mm5,pinned_raw,export_delta_all,1,#1087,direct solves
 I1088-*,pinned_raw,export_delta_all,1,#1088,"form-S direct solves at M 32 (direct_s.jsonl), every I1088-* folder"
 I1098-mac-a/ladder_records,pinned_raw,export_delta_all,1,#1098,ladder records
