@@ -35,6 +35,7 @@
 <g><rect x="632.2" y="123.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: γ 0.15608076462654084353, residual 4.9e-23</title></g>
 <g><rect x="357.2" y="230.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026 M 384: γ 0.13749544672084825537, residual 2.0e-18</title></g>
 <g><rect x="323.8" y="245.7" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 384: γ 0.13487218267342303635, residual 3.2e-20</title></g>
+<g><rect x="290.5" y="261.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022 M 384: γ 0.13213717426511860936, residual 1.3e-20</title></g>
 <g><polygon points="668.9,112.1 675.4,118.6 668.9,125.1 662.4,118.6" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>D 3.044375 τ-mapped grid M′ 160: γ 0.1579347401232502</title></g>
 <text x="696.0" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">τ-mapped grid</text>
 <circle cx="603.1" cy="66" r="4.5" fill="#7a7668"/>
@@ -143,6 +144,7 @@
 <g><polygon points="429.3,601.5 435.8,608.0 429.3,614.5 422.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03 M 320: iteration tail, estimated 2.30e-22</title></g>
 <g><polygon points="362.7,515.2 369.2,521.7 362.7,528.2 356.2,521.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026 M 384: iteration tail, estimated 3.20e-16</title></g>
 <g><polygon points="329.3,548.4 335.8,554.9 329.3,561.4 322.8,554.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 384: iteration tail, estimated 5.92e-18</title></g>
+<g><polygon points="296.0,554.8 302.5,561.3 296.0,567.8 289.5,561.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022 M 384: iteration tail, estimated 2.72e-18</title></g>
 <g><polygon points="262.7,543.1 269.2,549.6 262.7,556.1 256.2,549.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02 M 320: iteration tail, estimated 1.12e-17</title></g>
 <g><polygon points="179.3,601.5 185.8,608.0 179.3,614.5 172.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015 M 320: iteration tail, estimated 4.40e-22</title></g>
 <g><polygon points="112.7,601.5 119.2,608.0 112.7,614.5 106.2,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011 M 320: iteration tail, estimated 2.83e-21</title></g>
