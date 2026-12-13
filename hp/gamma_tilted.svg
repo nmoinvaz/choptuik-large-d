@@ -28,6 +28,7 @@
 <g><circle cx="596.0" cy="143.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: γ 0.15354087504738133285, residual 1.9e-16</title></g>
 <g><circle cx="512.7" cy="174.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035 M 320: γ 0.14820113975186132010, residual 4.4e-15</title></g>
 <g><circle cx="429.3" cy="207.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03 M 320: γ 0.14245367271905292294, residual 5.5e-19</title></g>
+<g><circle cx="329.3" cy="251.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 320: γ 0.13487218497865536431, residual 1.1e-32</title></g>
 <g><circle cx="262.7" cy="283.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02 M 320: γ 0.12927529661768194227, residual 4.9e-20</title></g>
 <g><circle cx="179.3" cy="328.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015 M 320: γ 0.12142619026529309642, residual 1.5e-24</title></g>
 <g><circle cx="112.7" cy="370.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011 M 320: γ 0.11415099620803330774, residual 2.5e-23</title></g>
@@ -134,6 +135,7 @@
 <text x="46.1" y="493.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.1 493.0)">relative size (smaller is better)</text>
 <g><circle cx="646.0" cy="401.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: change from the next lower M 5.80e-10</title></g>
 <g><circle cx="637.7" cy="400.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: change from the next lower M 6.97e-10</title></g>
+<g><circle cx="329.3" cy="378.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 384: change from the next lower M 1.71e-08</title></g>
 <g><rect x="590.5" y="558.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: second run, dense vs block 1.89e-18</title></g>
 <g><polygon points="646.0,601.5 652.5,608.0 646.0,614.5 639.5,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 320: iteration tail, estimated 1.41e-27</title></g>
 <g><polygon points="646.0,601.5 652.5,608.0 646.0,614.5 639.5,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: iteration tail, estimated 1.18e-21</title></g>
@@ -143,6 +145,7 @@
 <g><polygon points="512.7,520.7 519.2,527.2 512.7,533.7 506.2,527.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035 M 320: iteration tail, estimated 1.64e-16</title></g>
 <g><polygon points="429.3,601.5 435.8,608.0 429.3,614.5 422.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03 M 320: iteration tail, estimated 2.30e-22</title></g>
 <g><polygon points="362.7,515.2 369.2,521.7 362.7,528.2 356.2,521.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026 M 384: iteration tail, estimated 3.20e-16</title></g>
+<g><polygon points="329.3,601.5 335.8,608.0 329.3,614.5 322.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 320: iteration tail, estimated 3.37e-31</title></g>
 <g><polygon points="329.3,548.4 335.8,554.9 329.3,561.4 322.8,554.9" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 384: iteration tail, estimated 5.92e-18</title></g>
 <g><polygon points="296.0,554.8 302.5,561.3 296.0,567.8 289.5,561.3" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022 M 384: iteration tail, estimated 2.72e-18</title></g>
 <g><polygon points="262.7,543.1 269.2,549.6 262.7,556.1 256.2,549.6" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02 M 320: iteration tail, estimated 1.12e-17</title></g>
@@ -154,9 +157,9 @@
 <circle cx="334.6" cy="366" r="4.5" fill="#eb6834"/>
 <text x="318.6" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">change from the next lower M</text>
 <circle cx="130.0" cy="366" r="4.5" fill="#2a78d6"/>
-<circle cx="637.7" cy="400.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="627.7" y1="401.3" x2="377.7" y2="430.2" stroke="#0b0b0b" stroke-width="1"/>
-<text x="373.7" y="434.2" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">M 320 → 384 at D 3.0425: 7.0e-10</text>
+<circle cx="329.3" cy="373.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="319.4" y1="374.7" x2="69.3" y2="403.5" stroke="#0b0b0b" stroke-width="1"/>
+<text x="65.3" y="407.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">M 320 → 384 at D 3.024: 1.7e-08</text>
 <g opacity="0.35"><line x1="714.0" y1="408.0" x2="714.0" y2="464.0" stroke="#52514e" stroke-width="2"/><polygon points="714.0,470.0 710.0,461.0 718.0,461.0" fill="#52514e"/><text x="714.0" y="432.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 714.0 439.0)">smaller</text></g>
 <text x="16.0" y="704.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">readings by hp/i1274/rii.py on an M5 Pro Mac mini (mm5), an M3 MacBook Air (macm3) and an i7-7700 (dh170)</text>
 <text x="16.0" y="690.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/gamma_tilted_lowD.csv (hp/export_gamma_tilted.py)  ·  hp/data/gamma_tau_lowD.csv (gray)  ·  tails below 1e-20 are drawn at 1e-20</text>
