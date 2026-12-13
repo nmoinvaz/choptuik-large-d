@@ -151,7 +151,10 @@ def main():
     coef = -(lefts.T @ f) / sig                 # dz's coefficient on x_i, from J = sum sigma_i u_i x_i^T
     nz = float(np.linalg.norm(dz))
     step = dict(max_dz=float(np.abs(dz).max()), norm_dz=nz, share=float(np.linalg.norm(part) ** 2 / nz ** 2),
-                max_rest=float(np.abs(dz - part).max()), along=[float(x) for x in along], coef=[float(x) for x in coef],
+                max_rest=float(np.abs(dz - part).max()), max_part=float(np.abs(part).max()),
+                max_each=[float(abs(along[i]) * np.abs(X[:, i]).max()) for i in range(a.p)],
+                dz_delta=float(dz[-1]), part_delta=float(part[-1]),
+                along=[float(x) for x in along], coef=[float(x) for x in coef],
                 rest=describe((dz - part) / max(np.linalg.norm(dz - part), 1e-300), M, names))
     print(f"step: max|dz| {step['max_dz']:.3e}, |dz| {nz:.3e}, {step['share']:.6f} of |dz|^2 along the {a.p} vectors, "
           f"max|rest| {step['max_rest']:.3e}", flush=True)
