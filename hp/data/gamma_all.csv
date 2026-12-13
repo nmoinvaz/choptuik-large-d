@@ -45,7 +45,8 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 3.026,384,0.1374954467208482553796653,tilted,I1274-mm5/D3.026_M384/rii_block,,,,,,sum,,missing:gamma dM
 3.024,320,0.1348721849786553643121076,tilted,I1274-dh370/D3.024_M320/run.jsonl,,,,,,sum,,missing:gamma dM
 3.024,384,0.1348721826734230363590213,tilted,I1274-dh370/D3.024_M384/run.jsonl,2.3e-09,gamma dM,,,2.3e-09,sum,cross-check,gamma dM:cross-check:2.3e-09
-3.022,384,0.1321371742651186093631368,tilted,I1274-macm3/d3022_m384/rii_m384_block,,,,,,sum,,missing:gamma dM
+3.022,320,0.1321371832463852040847592,tilted,I1274-macm3/d3022_m320/rii_m320_block,,,,,,sum,,missing:gamma dM
+3.022,384,0.1321371742651186093631368,tilted,I1274-macm3/d3022_m384/rii_m384_block,9.0e-09,gamma dM,,,9.0e-09,sum,cross-check,gamma dM:cross-check:9.0e-09
 3.02,320,0.129275296617681942279828,tilted,I1274-mm5/D3.02_M320/rii_block,,,,,,sum,,missing:gamma dM
 3.015,320,0.1214261902652930958696308,tilted,I1274-mm5/D3.015_M320_f/rii_block,,,,,,sum,,missing:gamma dM
 3.011,320,0.1141509962080333077439886,tilted,I1274-mm5/D3.011_M320b/rii_block,,,,,,sum,,missing:gamma dM
