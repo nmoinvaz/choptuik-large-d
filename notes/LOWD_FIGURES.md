@@ -51,16 +51,18 @@ and one Newton step there moves Δ by 2.6×10⁻¹⁵. The re-noded and other pi
 `hp/data/gamma_tilted_lowD.csv` (`hp/export_gamma_tilted.py`, new) holds γ = 1/λ of the growing mode on the tilted
 table's states, one reading per (D, M), from the residual inverse iteration of `hp/i1274/rii.py` on the mode matrix
 (dense, or in block storage). It reads the rii.py outputs that `hp/data/raw_sources.csv` registers for it (roles
-`rii_row` and `rii_check`), at raw commit f5eceb2e9. The table holds 14 readings, from D 3.043 down to 3.011;
+`rii_row` and `rii_check`), at raw commit a08d96bcd. The table holds 14 readings, from D 3.043 down to 3.011;
 `hp/plot_gamma_tilted.py` draws them and prints the table.
 
 - From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043, 7.0×10⁻¹⁰ at D 3.0425 and 1.7×10⁻⁸ at D 3.024
   (dh370; each state on its own plan).
 - At D 3.04 a dense run (dh170) and a block run (mm5) agree to 1.9×10⁻¹⁸ relative.
-- The state's plan matters more than M here. At D 3.011, γ read on the state as the walk left it (|F| 1.4×10⁻⁹ on
-  its inherited 2531-step plan) is 2.8×10⁻⁸ above the reading on the same state re-solved on a fresh 4583-step
-  plan (mm5, raw e3d0f0d0c; F589). The D 3.015 and D 3.03 rows were read on inherited or coarse plans and can be
-  off by that much until they are re-read on fresh-plan states.
+- The state's plan or its residual can matter more than M. At D 3.011, γ read on the state as the walk left it (|F|
+  1.4×10⁻⁹ on its inherited 2531-step plan) is 2.8×10⁻⁸ above the reading on the same state re-solved on a fresh
+  4583-step plan (mm5, raw e3d0f0d0c; F589). There the fresh plan alone leaves |F| 6.4×10⁻⁷, so the two causes are
+  not separated. At D 3.015, where the fresh plan alone leaves |F| 2.1×10⁻¹⁶, the readings on the fresh 3218-step plan
+  and on the inherited 2366-step plan agree to 4.6×10⁻¹⁸ (mm5, raw a08d96bcd; F593). The D 3.03 row was read on a plan
+  on which the fresh one leaves |F| 1.1×10⁻⁸, and can be off until it is re-read.
 - The iteration tails are at most 1.2×10⁻¹⁵ relative. A tail is a geometric estimate from the last two steps, not a
   bound.
 - D 3.035's mode residual, 4.4×10⁻¹⁵, is above the 10⁻¹⁵ bar, so its row has `residual_ok` 0.
@@ -68,7 +70,7 @@ table's states, one reading per (D, M), from the residual inverse iteration of `
   3.7×10⁻¹³ to 1.0×10⁻²² and moved λ by −2.3×10⁻¹⁵ (`dlam_newton`).
 
 Below D 3.02 the M 384 states are open (#1153): the walk's Jacobian has a near-null pair there.
-`python3 hp/export_gamma_tilted.py --raw <raw clone> --rev f5eceb2e9 --verify` rebuilds the file and compares it cell
+`python3 hp/export_gamma_tilted.py --raw <raw clone> --rev a08d96bcd --verify` rebuilds the file and compares it cell
 by cell with the stored one. `--mutate=pair` (the change taken against the next higher M) and `--mutate=tail` (the
 tail without its geometric sum) must fail it.
 
@@ -242,6 +244,6 @@ python3 export_tilted_lowD.py --raw ../../choptuik-large-d-raw
 python3 plot_lowD_values.py && python3 plot_lowD_sqrt.py && python3 plot_lowD_limits.py
 python3 plot_lowD_logslope.py && python3 plot_errors.py
 python3 lowD_tilted_report.py                            # every quoted number of section 3
-python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev f5eceb2e9 --verify
+python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev a08d96bcd --verify
 python3 plot_gamma_tilted.py                             # gamma_tilted.svg and its table
 ```
