@@ -56,6 +56,10 @@ table's states, one reading per (D, M), from the residual inverse iteration of `
 
 - From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043 and 7.0×10⁻¹⁰ at D 3.0425.
 - At D 3.04 a dense run (dh170) and a block run (mm5) agree to 1.9×10⁻¹⁸ relative.
+- The state's plan matters more than M here. At D 3.011, γ read on the state as the walk left it (|F| 1.4×10⁻⁹ on
+  its inherited 2531-step plan) is 2.8×10⁻⁸ above the reading on the same state re-solved on a fresh 4583-step
+  plan (mm5, raw e3d0f0d0c; F589). The D 3.015 and D 3.03 rows were read on inherited or coarse plans and can be
+  off by that much until they are re-read on fresh-plan states.
 - The iteration tails are at most 1.2×10⁻¹⁵ relative. A tail is a geometric estimate from the last two steps, not a
   bound.
 - D 3.035's mode residual, 4.4×10⁻¹⁵, is above the 10⁻¹⁵ bar, so its row has `residual_ok` 0.

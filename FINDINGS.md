@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 262 result · 58 negative · 85 correction · 7 retraction · 35 superseded
+58 discovery · 262 result · 58 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -401,6 +401,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f589"></a>F589 | 2026-12-13 | At D 3.011, M 320, gamma read on the state as the walk left it (\|F\| 1.4e-9 on its inherited 2531-step plan) is 0.11415102398684057, 2.78e-8 above F584's reading on the same state re-solved on a fresh 4583-step plan (lambda -2.4e-7 relative). F585 (D 3.015) and F587 (D 3.03) were read on inherited or coarse plans and can be off by this much until re-read. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f581"></a>F581 | 2026-12-12 | Correction to F536: its replan kept the stored plan's segment [0.0025, 0.005] (91 steps; a fresh plan takes 364), where on every fresh plan (tol 1e-20 to 1e-32) its max\|F\| is 6.4e-7. Re-solved on a fresh plan (\|F\| 1.1e-27), Delta(3.0110, M 320) = 2.0803005936584, +1.227e-10. The half-node rows' fresh-plan \|F\| grows from 6e-20 at D 3.018 as D falls. The exponent 0.082 at D 3.011125 is unchanged. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f578"></a>F578 | 2026-12-12 | Correction to F573: its table took five rows from start states and three from D values with no converged state. Rebuilt from 59 converged states to D 3.011: beta/sqrt(D-3) = 0.1680 - 0.0256 sqrt(D-3) (rms 3.5e-4); \|F1\| local exponent 0.24 at D 3.011, still falling; logarithmic or bounded, not decided. No conclusion changed. | numerical evidence | low D | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f577"></a>F577 | 2026-12-12 | Wave maps, d = 3: wavemap_f1_enclose.py (python-flint balls, Krawczyk test at r = 0.062) certifies a solution analytic at both ends with f(1) = pi/2 and f'(0) in an interval of width 1.2e-35 at 21.757414181878378833697277654894147, so not f0. Not shown unique or to be f1. An independent review found no fatal defect; its fixes are in the code. | certified | other matter models |  |
