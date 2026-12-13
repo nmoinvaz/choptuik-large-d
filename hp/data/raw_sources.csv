@@ -75,5 +75,6 @@ I1274-dh370/D3.024_M384/run.jsonl,export_gamma_tilted,rii_row,0,#1274,
 I1274-mm5/D3.03_M320_vsn/rii_block,export_gamma_tilted,rii_row,0,#1274,
 I1274-macm3/d3022_m384/rii_m384_block,export_gamma_tilted,rii_row,0,#1274,
 I1274-dh370/D3.024_M320/run.jsonl,export_gamma_tilted,rii_row,0,#1274,
+I1274-dh170/v2/d3028_m384/rii,export_gamma_tilted,rii_row,0,#1274,
 I1274-dh170/main/rii_m320,export_gamma_tilted,rii_check,0,#1274,"D 3.04 M 320, dense, against the block reading"
 I1274-mm5/D3.015_M320_vs/rii_block,export_gamma_tilted,rii_check,0,#1274,"D 3.015 M 320, the inherited plan, against the fresh-plan reading"
