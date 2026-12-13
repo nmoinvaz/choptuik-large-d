@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 269 result · 59 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 270 result · 59 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f598"></a>F598 | 2026-12-13 | gamma at D 3.022, M 320: 0.13213718324638520 (lambda 7.5678925146707816), mode residual 2.7e-30, on the tilted state Newton-polished to \|F\| 9.0e-28. Against the M 384 row at that D, gamma moves by 6.8e-8 relative from M 320 to 384, four times the 1.7e-8 at D 3.024 and about 100 times the 7e-10 at D 3.0425: the M error of gamma grows about fourfold per 0.002 lower in D. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f597"></a>F597 | 2026-12-13 | gamma at D 3.028, M 384, on the tilted state Newton-polished to \|F\| 3.1e-23: 0.14001923990251065 (lambda 7.1418756500624972), mode residual 3.1e-20; the Newton step moved lambda by -1.2e-15. Its M 320 partner, which gives this D's error bar, follows dh170's x86 timing test. Fifteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f596"></a>F596 | 2026-12-13 | D 3.0109375, M 320, converged (Delta 2.07933402000471926, \|F\| 1.3e-28 on a fresh plan), the walk's first point below D 3.011 since 11 Dec. Newton started from the seed at D 3.011 itself (a copy start) and took full steps; the walk's parabola start had stalled. The copy start at twice the step, D 3.010875, stalled at call 4 with its residual along the weakest direction. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f595"></a>F595 | 2026-12-13 | At M 384, pilot.py --junk 8 (Newton with the 8 weakest directions removed, sigma 1e-10 to 4e-18) converges D 3.0184, where the walk's call 1 had max\|dz\| 830 at line-search factor 1/64, in 3 full steps to \|F\| 9.6e-17. On the stored D 3.0193 state as planted truth it reproduces Delta to 1.6e-16. The M 384 walk below D 3.02 can go on with it. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
