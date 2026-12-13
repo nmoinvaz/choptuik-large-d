@@ -21,13 +21,13 @@
 //! endpoint maps, and the horizon LUs as the preparation of an evaluation.
 use crate::dd::DD;
 use crate::dv::DV;
-use crate::field::{cs, cs_range, cs_sq, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
+use crate::field::{cs, cs_range, cs_sq, cs_w, horner, sq_wt, sums_at, DMat, Fl, State, SumAt, TangentTail};
 use crate::lane::{Fu, Fun, Lane};
 use crate::linalg::StaircaseLu;
 use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
-use multidouble::field::{cs_at, cs_lane_into, cs_range_at, cs_sq_at, cs_sq_lane_into};
+use multidouble::field::{cs_at, cs_lane_into, cs_range_at, cs_w_at, cs_w_lane_into};
 use multidouble::native::{Dtn, OV};
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
@@ -1068,7 +1068,7 @@ fn lane_cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo
 #[inline(always)]
 fn lane_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize, b: usize) -> T {
     let mut s = T::zero();
-    cs_sq_lane_into(&mut s, b, x, k);
+    cs_w_lane_into(&mut s, b, x, x, k, 0, k / 2, sq_wt(k));
     s
 }
 
@@ -1234,9 +1234,9 @@ pub fn taylor_coeffs_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, delta: &
     let (mut t, mut u) = (Fl::<T, B>::zero(), Fl::<T, B>::zero());
     for k in 0..kt {
         let kf = k as f64;
-        cs_sq_at(&mut a2[k], a, k, j);
-        cs_sq_at(&mut t, p, k, j);
-        cs_sq_at(&mut u, m, k, j);
+        cs_w_at(&mut a2[k], a, a, k, 0, k / 2, sq_wt(k), j);
+        cs_w_at(&mut t, p, p, k, 0, k / 2, sq_wt(k), j);
+        cs_w_at(&mut u, m, m, k, 0, k / 2, sq_wt(k), j);
         q2[k].copy_at(&(t + u), j);
         cs_at(&mut t, c, a2, k, j);
         if !(k == 1 && ctx.mutate == JET_MUT_AT_KEEP) {

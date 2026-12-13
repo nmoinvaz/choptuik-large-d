@@ -40,11 +40,16 @@ pub fn cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize) -> 
 pub fn cs_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize) -> Fl<T, B> {
     if f64_lane::<T>() {
         let mut out = Fl::<T, B>::zero();
-        multidouble::field::cs_sq_into(&mut out, x, k);
+        multidouble::field::cs_w_into(&mut out, x, x, k, 0, k / 2, sq_wt(k));
         out
     } else {
-        multidouble::field::cs_sq_par(x, k)
+        multidouble::field::cs_w_par(x, x, k, 0, k / 2, sq_wt(k))
     }
+}
+
+/// the weights of a square from half its terms: 2 on each pair, 1 on the middle term (multidouble's sq_w)
+pub fn sq_wt(k: usize) -> impl Fn(usize) -> f64 + Sync + Copy {
+    move |i| if 2 * i == k { 1.0 } else { 2.0 }
 }
 
 /// `sum_{j=lo..=hi} x[j] y[k-j]` (multidouble's `cs_range`, bitwise), split as `cs`
