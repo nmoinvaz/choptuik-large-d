@@ -11,7 +11,7 @@ use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::Fl;
 use crate::lane::{Dtn, Fu, Fun, Lane, F8};
-use crate::model::{taylor_coeffs, work, Ctx, BY_FIELDS, COLS_MUT_ULP};
+use crate::model::{fuse_sd, taylor_coeffs, work, Ctx, BY_FIELDS, COLS_MUT_ULP, FUSE_SD};
 use crate::qd_residual::synth_b;
 use crate::v8::V8;
 use multishoot::Work;
@@ -85,7 +85,13 @@ fn same(a: V8, b: V8) -> bool {
 /// entries (lane vectors' values, hi and lo, and f64 tangents) of two works that differ, and the number compared
 fn work_diff<T: Lane, const B: usize>(a: &Work<T, B>, b: &Work<T, B>) -> (usize, usize) {
     let (mut nd, mut nt) = (0, 0);
-    for (sa, sb) in a.c.iter().chain(&a.aux).zip(b.c.iter().chain(&b.aux)) {
+    // the four fields, then the scratch series; ps, pd, gs and gd (aux 9 to 12) only where the lane-vector form stores
+    // them, since its fused form builds them term by term in its sums
+    let fused = FUSE_SD.with(|f| f.get()).unwrap_or_else(fuse_sd);
+    let unstored = |i: &usize| fused && (4 + 9..=4 + 12).contains(i);
+    let sa_all = a.c.iter().chain(&a.aux).enumerate().filter(|(i, _)| !unstored(i)).map(|(_, s)| s);
+    let sb_all = b.c.iter().chain(&b.aux).enumerate().filter(|(i, _)| !unstored(i)).map(|(_, s)| s);
+    for (sa, sb) in sa_all.zip(sb_all) {
         for (fa, fb) in sa.iter().zip(sb) {
             for (xa, xb) in fa.0.iter().zip(&fb.0) {
                 let (va, vb) = (xa.val(), xb.val());
@@ -122,7 +128,28 @@ fn coeffs_diff<T: Lane, const B: usize>(ctx: &Ctx<B>, seed: u64, kt: usize, edge
     taylor_coeffs(ctx, x0, omega, &mut wf);
     BY_FIELDS.with(|c| c.set(false));
     taylor_coeffs(ctx, x0, omega, &mut wc);
+    if edge == 0 {
+        let asked = FUSE_SD.with(|f| f.get()).unwrap_or_else(fuse_sd);
+        assert_eq!(sd_untouched(ctx, x0, omega, &s, kt), asked, "the lane-vector form ran the other form of its sums");
+    }
     work_diff(&wf, &wc)
+}
+
+/// whether the lane-vector form leaves ps, pd, gs and gd (aux 9 to 12) as it found them, NaN in every entry: true
+/// exactly when it builds them in its sums, so each pass can check that the form it asked for ran. Control:
+/// COLS_MUT_FUSE=1 in the environment makes `fuse_sd` ignore the request, and the check must fail
+fn sd_untouched<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, s: &[Fl<T, B>], kt: usize) -> bool {
+    let m = 8 * B;
+    let nan = Fl::<T, B>::from_vt(&Fl::<DV, B>::load(&vec![f64::NAN; m], &vec![0.0; m]), &Fl::zero());
+    let mut w = work::<T, B>(kt);
+    for f in 0..4 {
+        w.c[f][0] = s[f];
+    }
+    for series in &mut w.aux[9..=12] {
+        series.iter_mut().for_each(|x| *x = nan);
+    }
+    taylor_coeffs(ctx, x0, omega, &mut w);
+    w.aux[9..=12].iter().all(|series| series.iter().all(|f| f.0.iter().all(|x| x.val().hi.to_array().iter().all(|v| v.is_nan()))))
 }
 
 /// every edge kind, orders kt 1, 2, 5, 20, 36 and three seeds each: (differing, compared), and the differing count of
@@ -152,18 +179,25 @@ fn coeffs_all<T: Lane, const B: usize>(mutate: u8) -> (usize, usize, usize) {
 }
 
 /// Pass: on every lane type with f64 parts (values alone, 1, 4 and 8 f64 tangents, the double-double base with 4) and
-/// B = 1, 2, 3, every Taylor coefficient and scratch series of the lane-vector form equals the field-wide form's bit
-/// for bit, on random states, signed zeros, zero tangents, extreme magnitudes and NaN or infinite entries. Control:
-/// with p_1 one ulp off (COLS_MUT_ULP) the coefficients of the random inputs must differ.
+/// B = 1, 2, 3, every Taylor coefficient and stored scratch series of the lane-vector form, in both forms of its two
+/// sums (`fuse_sd`), equals the field-wide form's bit for bit, on random states, signed zeros, zero tangents, extreme
+/// magnitudes and NaN or infinite entries. Control: with p_1 one ulp off (COLS_MUT_ULP) the coefficients of the random
+/// inputs must differ.
 #[test]
 fn cols_coeffs_bitwise() {
     fn one<T: Lane, const B: usize>() -> (usize, usize) {
-        let (d, t, _) = coeffs_all::<T, B>(0);
-        let (_, _, dm) = coeffs_all::<T, B>(COLS_MUT_ULP);
-        println!("  B {B} {}: {d} of {t} entries differ; control: {dm} differ", std::any::type_name::<T>());
-        assert_eq!(d, 0, "the lane-vector form differs from the field-wide one");
-        assert!(dm > 0, "control: one ulp of p_1 not seen");
-        (d, t)
+        let mut tot = 0;
+        for fuse in [false, true] {
+            FUSE_SD.with(|f| f.set(Some(fuse)));
+            let (d, t, _) = coeffs_all::<T, B>(0);
+            let (_, _, dm) = coeffs_all::<T, B>(COLS_MUT_ULP);
+            FUSE_SD.with(|f| f.set(None));
+            println!("  B {B} {} fused {fuse}: {d} of {t} entries differ; control: {dm} differ", std::any::type_name::<T>());
+            assert_eq!(d, 0, "the lane-vector form differs from the field-wide one");
+            assert!(dm > 0, "control: one ulp of p_1 not seen");
+            tot += t;
+        }
+        (0, tot)
     }
     let mut tot = 0;
     tot += one::<F8, 1>().1 + one::<F8, 3>().1;
@@ -200,16 +234,25 @@ fn jac_diff<T: Lane, const B: usize>(mutate: u8) -> (usize, usize, usize) {
 }
 
 /// Pass: the f64 Jacobians of the synthetic context (M = 8, 16, 24) with 1, 4 and 8 f64 tangents and with the
-/// double-double base agree bit for bit between the field-wide and the lane-vector forms, serial and parallel. Control:
-/// with p_1 one ulp off (COLS_MUT_ULP) the lane-vector Jacobian must differ from the field-wide one.
+/// double-double base agree bit for bit between the field-wide and the lane-vector forms, the latter in both forms of
+/// its two sums serially (`fuse_sd`) and in the target's own form in parallel (worker threads do not see `FUSE_SD`).
+/// Control: with p_1 one ulp off (COLS_MUT_ULP) the lane-vector Jacobian must differ from the field-wide one.
 #[test]
 fn cols_jacobian_bitwise() {
     fn one<T: Lane, const B: usize>() {
-        let (d1, d2, n) = jac_diff::<T, B>(0);
-        let (m1, _, _) = jac_diff::<T, B>(COLS_MUT_ULP);
-        println!("  M {} {}: {d1} of {n} entries differ (parallel: {d2}); control: {m1} differ", 8 * B, std::any::type_name::<T>());
-        assert_eq!((d1, d2), (0, 0), "the lane-vector Jacobian differs from the field-wide one");
-        assert!(m1 > 0, "control: one ulp of p_1 not seen in the Jacobian");
+        for fuse in [false, true] {
+            FUSE_SD.with(|f| f.set(Some(fuse)));
+            let (d1, d2, n) = jac_diff::<T, B>(0);
+            let (m1, _, _) = jac_diff::<T, B>(COLS_MUT_ULP);
+            FUSE_SD.with(|f| f.set(None));
+            println!(
+                "  M {} {} fused {fuse}: {d1} of {n} entries differ (parallel: {d2}); control: {m1} differ",
+                8 * B,
+                std::any::type_name::<T>()
+            );
+            assert_eq!((d1, d2), (0, 0), "the lane-vector Jacobian differs from the field-wide one");
+            assert!(m1 > 0, "control: one ulp of p_1 not seen in the Jacobian");
+        }
     }
     one::<Fu, 1>();
     one::<Fun<4>, 1>();
