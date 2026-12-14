@@ -54,3 +54,7 @@ debug = false
 incremental = true
 # unstripped: macOS 27's dyld refuses the stripped extension ("mis-aligned LINKEDIT string pool"), as for release
 strip = false
+
+# bench only: multishoot from its branch perf/reuse-work
+[patch.crates-io]
+multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "1b0eec7efe922d7aac2b3cb56b49cbc3e6c60ead" }
