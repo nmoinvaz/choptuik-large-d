@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 271 result · 60 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 271 result · 61 negative · 86 correction · 7 retraction · 35 superseded
 
 ## Discovery
 
@@ -347,6 +347,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f601"></a>F601 | 2026-12-14 | Low D has no exact analogue of form S. What grows as D -> 3 is a simple pole pair in the centre slope p1 that nears the real tau axis, beta = 0.1588 sqrt(D - 3) on D 3.011-3.043, with O(1) light-cone exponents. The optical-time map raises beta 2.2-2.4x. Beyond x 0.02 the M 320 top band is M-error, 4-8x M 384's at fixed k, and the horizon series' finite-M radius follows R K_top = 8.2-8.5. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f599"></a>F599 | 2026-12-13 | At D 3.0109375, M 320, the first-order tangent start is worse than the copy for \|h\| above 5.8e-6 (\|F\| 1.1e8 h^2 against 636 \|h\|), though its dF/dD matches central differences to 3.4e-6. Against the D 3.011 state its error in centre f0 is 1% of the true change at k/M up to 0.1 and 8 to 14 times it above 0.8, where the tangent's spectrum stays flat. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f590"></a>F590 | 2026-12-13 | At the low-D frontier (M 320, D 3.0109375 and 3.01075), the six weakest directions of the start's Jacobian hold 9% and 5% of the failed Newton step's \|dz\|^2. Their sigmas, from 7.1e-7 up, are those of the converged seeds. So the stall is neither a near-null direction nor a fold: the steps' max\|dz\| of 0.61 and 2.1 lie mostly outside them. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f566"></a>F566 | 2026-12-11 | Brownian alpha_max(D): a perturbation hierarchy at fixed x^2/D gives the 1/D coefficients exactly, a1 = 1/2, a2 = 11/16, a3 = -1/4 (sympy), and a1-a14 as identified rationals. The dyadic rule of F561 fails at k = 7: a7 = -52266163/2^18, confirmed by a 256-bit Cauchy circle and by the real-D values alone; from a8 the denominators carry 5, 7, 11. | numerical evidence | other matter models |  |
