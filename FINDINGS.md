@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 271 result · 61 negative · 86 correction · 7 retraction · 35 superseded
+58 discovery · 271 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,7 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
-| <a id="f600"></a>F600 | 2026-12-13 | D 3.01090625 converges from a copy start at half the last step (h 3.125e-5 from D 3.0109375): 6 calls at lam 1 after the gate, \|F\| 6.3e-29, Delta 2.0788502472576937, 1.6e-7 from its parabola. Its replan held \|F\| with no Newton call. A copy at h 6.25e-5 to D 3.010875 stalled at \|F\| 4e-3, though that step converged at D 3.0109375 (F596). Lowest row of delta_tilted_lowD.csv. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
+| <a id="f602"></a>F602 | 2026-12-14 | D 3.01090625 re-solved on 22 nodes, one more halfway from the last node to the horizon: 4 calls at lam 1 to \|F\| 1.2e-27, Delta 2.0788489955216161, -1.2517e-6 from the 21-node solve, whose horizon series is summed at its radius. At D 3.016 the node moved Delta by +7.5e-23 (null test). Lowest row of delta_tilted_lowD.csv; the 21-node rows just above carry the same kind of error, falling as D rises. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f598"></a>F598 | 2026-12-13 | gamma at D 3.022, M 320: 0.13213718324638520 (lambda 7.5678925146707816), mode residual 2.7e-30, on the tilted state Newton-polished to \|F\| 9.0e-28. Against the M 384 row at that D, gamma moves by 6.8e-8 relative from M 320 to 384, four times the 1.7e-8 at D 3.024 and about 100 times the 7e-10 at D 3.0425: the M error of gamma grows about fourfold per 0.002 lower in D. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f597"></a>F597 | 2026-12-13 | gamma at D 3.028, M 384, on the tilted state Newton-polished to \|F\| 3.1e-23: 0.14001923990251065 (lambda 7.1418756500624972), mode residual 3.1e-20; the Newton step moved lambda by -1.2e-15. Its M 320 partner, which gives this D's error bar, follows dh170's x86 timing test. Fifteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f596"></a>F596 | 2026-12-13 | D 3.0109375, M 320, converged (Delta 2.07933402000471926, \|F\| 1.3e-28 on a fresh plan), the walk's first point below D 3.011 since 11 Dec. Newton started from the seed at D 3.011 itself (a copy start) and took full steps; the walk's parabola start had stalled. The copy start at twice the step, D 3.010875, stalled at call 4 with its residual along the weakest direction. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
@@ -518,6 +518,7 @@ Rows a later finding supersedes, corrects or retracts, kept as they were.
 
 | id | date | finding | superseded by | issues |
 |---|---|---|---|---|
+| <a id="f600"></a>F600 | 2026-12-13 | D 3.01090625 converges from a copy start at half the last step (h 3.125e-5 from D 3.0109375): 6 calls at lam 1 after the gate, \|F\| 6.3e-29, Delta 2.0788502472576937, 1.6e-7 from its parabola. Its replan held \|F\| with no Newton call. A copy at h 6.25e-5 to D 3.010875 stalled at \|F\| 4e-3, though that step converged at D 3.0109375 (F596). Lowest row of delta_tilted_lowD.csv. | [F602](#f602) | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f574"></a>F574 | 2026-12-12 | Wave maps, d = 3: wavemap_f1_enclose.py (python-flint balls, Krawczyk test at r = 0.5) encloses a solution analytic at both ends with f(1) = pi/2 and f'(0) in an interval of width 1.2e-35 at 21.757414181878378833697277654894147. Not shown unique or to be f1. The code has had no independent review; a separate mpmath shooting code puts f'(0) inside. | [F577](#f577) |  |
 | <a id="f573"></a>F573 | 2026-12-11 | Low D toward D = 3, 62 stored states to D 3.01075: beta/sqrt(D-3) = 0.1678 - 0.0247 sqrt(D-3) (rms 4e-4, no change at D*). \|F1\| grows more slowly than any power: local exponent 0.94 at D 3.6, 0.24 at D 3.011, still falling; logarithmic or bounded, not decided. The (D-3)^-1.09 law does not hold there. | [F578](#f578) | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) |
 | <a id="f561"></a>F561 | 2026-12-11 | Brownian alpha_max(D): the 1/D coefficients look dyadic, a_k 2^(2k+3) an integer for k = 1 to 6 within 1.3 stated errors: a3 = -1/4, a4 = -3889/1024, a5 = 18575/4096, a6 = 2639131/32768. The chance for random numbers is 8e-13, 9e-10, 8e-7, 6e-4 for k = 3 to 6, but the rule was found by looking at the data. | [F566](#f566) |  |
