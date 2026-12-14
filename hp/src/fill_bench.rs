@@ -1,7 +1,8 @@
 //! Profile of the f64 Jacobian's fill on a saved context (hp/dump_ctx.py): the seconds per evaluation of each block
 //! and their extrapolation to all columns, a Taylor step split into its tau derivatives, Cauchy sums and Horner sums,
-//! and the lane-vector form of the Taylor recursion (`taylor_coeffs_cols`) against the field-wide form, timed
-//! alternately and compared bit for bit.
+//! and the f64 lanes' form of the Taylor recursion (`taylor_coeffs_into` on aarch64, the lane-vector
+//! `taylor_coeffs_cols` elsewhere; printed as the lane vectors) against the field-wide form, timed alternately and
+//! compared bit for bit.
 //!
 //!   cd hp && FILE=ctx.bin RUSTFLAGS="-C target-cpu=native" cargo test --release --lib bench_fill -- --ignored --nocapture
 //!

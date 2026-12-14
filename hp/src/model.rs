@@ -831,8 +831,9 @@ pub fn centre_state<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &F
 
 /// Taylor coefficients 1..=w.kt of the state about x0, order 0 in w.c[0..4] (p, m, a, c): the recursion of
 /// `Dss::taylor_coeffs` at the given omega, its tau derivatives shifted by `w.rate`. The f64 lanes (`VAL_F64`,
-/// `TAN_F64`) form it one lane vector at a time (`taylor_coeffs_cols`), and on the tilted segment with its sums in
-/// place (`taylor_coeffs_tilted_into`), bitwise the same.
+/// `TAN_F64`) form it with its sums in place on aarch64 (`taylor_coeffs_into`) and one lane vector at a time elsewhere
+/// (`taylor_coeffs_cols`, `into_form`), and on the tilted segment with its sums in place (`taylor_coeffs_tilted_into`),
+/// bitwise the same.
 #[inline(always)]
 pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
     if let Some(t) = ctx.tilt.as_ref().filter(|t| t.covers(x0)) {
@@ -842,7 +843,9 @@ pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w
         return taylor_coeffs_tilted(ctx, t, x0, omega, w);
     }
     if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
-        if fuse_sd() {
+        if into_form() {
+            taylor_coeffs_into(ctx, x0, omega, w)
+        } else if fuse_sd() {
             taylor_coeffs_cols::<T, B, true>(ctx, x0, omega, w)
         } else {
             taylor_coeffs_cols::<T, B, false>(ctx, x0, omega, w)
@@ -863,6 +866,42 @@ fn by_fields() -> bool {
     return BY_FIELDS.with(|f| f.get());
     #[cfg(not(test))]
     false
+}
+
+// Tests only: the f64 lanes take the in-place form (`taylor_coeffs_into`) or the lane-vector form on this thread; None
+// is the target's own
+#[cfg(test)]
+thread_local!(pub(crate) static INTO_FORM: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) });
+
+// Tests only: the calls of `taylor_coeffs_into` on this thread, so that a check can tell which form ran
+#[cfg(test)]
+thread_local!(pub(crate) static INTO_RUNS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) });
+
+/// whether the f64 lanes' recursion off the tilt takes the in-place field form (`taylor_coeffs_into`) or the
+/// lane-vector form (`taylor_coeffs_cols`); both give the same bits. In place runs on aarch64, where several threads
+/// share a cluster's cache and the field form's streams serve them better than the lane-vector form's strided reads;
+/// x86-64 keeps the lane-vector form with its sums fused (`fuse_sd`). A test that asks for one form of those sums
+/// (`FUSE_SD`) gets the lane-vector form.
+#[inline(always)]
+pub(crate) fn into_form() -> bool {
+    #[cfg(test)]
+    {
+        if FUSE_SD.with(|f| f.get()).is_some() {
+            return false;
+        }
+        if let Some(i) = INTO_FORM.with(|f| f.get()) {
+            // the control of cols_tests' check of which form ran: COLS_MUT_INTO takes the other form
+            return i != std::env::var_os("COLS_MUT_INTO").is_some();
+        }
+    }
+    cfg!(target_arch = "aarch64")
+}
+
+/// whether the f64 lanes' recursion off the tilt leaves ps, pd, gs and gd unwritten: the lane-vector form with its two
+/// sums fused
+#[cfg(test)]
+pub(crate) fn sd_fused() -> bool {
+    !into_form() && fuse_sd()
 }
 
 // Tests only: `taylor_coeffs_cols` takes the given form of its two sums on this thread; None is the target's own
@@ -952,6 +991,106 @@ fn taylor_coeffs_fields<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T
         jm[k + 1] = (rm - sm) * iv0;
         p[k + 1] = jp[k + 1].muls(ik1);
         m[k + 1] = jm[k + 1].muls(ik1);
+    }
+}
+
+/// `taylor_coeffs_fields` for the f64 lanes with every sum written in place (`cs_into`, `cs_sq_into`, `cs_range_into`)
+/// and every elementwise step taken lane vector by lane vector into its series: the field-wide form's operations in
+/// its order, so its bits, without the whole fields its operators return and copy.
+fn taylor_coeffs_into<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
+    #[cfg(test)]
+    INTO_RUNS.with(|n| n.set(n.get() + 1));
+    let kt = w.kt;
+    let rate = w.rate;
+    let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+        unreachable!("fifteen scratch series")
+    };
+    let n1 = dim::<T, B>(ctx) - T::P::one();
+    let x0d = DD::from_f64(x0);
+    let inv_x0 = DD::ONE / x0d;
+    // the double-double constants as `Fl::muls` and `Fl::adds` splat them
+    let sx0 = DV::splat(x0d);
+    let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE].map(DV::splat);
+    let one = T::splat(DD::ONE);
+    let mut iw0 = [T::zero(); B];
+    let mut iv0 = [T::zero(); B];
+    let mut tmp = vec![Fl::<T, B>::zero(); 5];
+    // rp and rm overwrite the sums s and d once formed
+    let [q, s, d, sp, sm] = &mut tmp[..] else { unreachable!("five fields") };
+    for k in 0..kt {
+        let kf = k as f64;
+        cs_sq_into(&mut a2[k], a, k);
+        cs_sq_into(&mut q2[k], p, k);
+        cs_sq_into(q, m, k);
+        for b in 0..B {
+            q2[k].0[b] = q2[k].0[b] + q.0[b];
+        }
+        cs_into(&mut g[k], c, a2, k);
+        for b in 0..B {
+            g[k].0[b] = (g[k].0[b] - c[k].0[b]).mulp(n1);
+            uq[k].0[b] = q2[k].0[b] - a2[k].0[b].mulp(n1);
+        }
+        cs_into(&mut h[k], a, uq, k);
+        for b in 0..B {
+            h[k].0[b] = h[k].0[b] + a[k].0[b].mulp(n1);
+        }
+        pth[k] = dtau(ctx, &p[k], omega, &rate);
+        mth[k] = dtau(ctx, &m[k], omega, &rate);
+        for b in 0..B {
+            ps[k].0[b] = p[k].0[b] + m[k].0[b];
+            pd[k].0[b] = p[k].0[b] - m[k].0[b];
+            gs[k].0[b] = g[k].0[b] + c[k].0[b].mulp(n1);
+            gd[k].0[b] = g[k].0[b] - c[k].0[b];
+        }
+        cs_into(s, gs, ps, k);
+        cs_into(d, gd, pd, k);
+        let ik = DV::splat(inv_x0 * recip_int(k + 1));
+        let ik1 = DV::splat(recip_int(k + 1));
+        for b in 0..B {
+            let mut xp = pth[k].0[b].mulc(sx0);
+            let mut xm = mth[k].0[b].mulc(sx0);
+            if k > 0 {
+                xp = xp + pth[k - 1].0[b];
+                xm = xm + mth[k - 1].0[b];
+            }
+            let sb = s.0[b] - (xp - xm);
+            let db = d.0[b] - (xp + xm);
+            s.0[b] = (db + sb).mul_pwr2(0.5);
+            d.0[b] = (db - sb).mul_pwr2(0.5);
+            c[k + 1].0[b] = (g[k].0[b] - c[k].0[b].mulf(kf)).mulc(ik);
+            a[k + 1].0[b] = (h[k].0[b].mulf(0.5) - a[k].0[b].mulf(kf)).mulc(ik);
+            // W = x (x - c), V = x (x + c)
+            let mut xc = c[k].0[b].mulc(sx0);
+            if k > 0 {
+                xc = xc + c[k - 1].0[b];
+            }
+            let (wk, vk) = if k <= 2 { ((-xc).addc(x2[k]), xc.addc(x2[k])) } else { (-xc, xc) };
+            ww[k].0[b] = wk;
+            vv[k].0[b] = vk;
+            if k == 0 {
+                iw0[b] = one / wk;
+                iv0[b] = one / vk;
+            }
+        }
+        if k >= 1 {
+            cs_range_into(sp, ww, jp, k + 1, 1, k);
+            cs_range_into(sm, vv, jm, k + 1, 1, k);
+        } else {
+            *sp = Fl::zero();
+            *sm = Fl::zero();
+        }
+        for b in 0..B {
+            let jpk = (s.0[b] - sp.0[b]) * iw0[b];
+            let jmk = (d.0[b] - sm.0[b]) * iv0[b];
+            jp[k + 1].0[b] = jpk;
+            jm[k + 1].0[b] = jmk;
+            p[k + 1].0[b] = jpk.mulc(ik1);
+            m[k + 1].0[b] = jmk.mulc(ik1);
+        }
+        if k == 0 && ctx.mutate == COLS_MUT_ULP {
+            ulp_up(&mut p[1].0[0]);
+        }
     }
 }
 

@@ -1,10 +1,10 @@
-//! The lane-vector form of the Taylor recursion (`taylor_coeffs_cols`, the f64 lanes' default) against the field-wide
-//! form (`taylor_coeffs_fields`) bit for bit: the Taylor coefficients on random and edge states, and the f64 Jacobian
-//! of the synthetic context (qd_residual::synth_b), with 1, 4 and 8 f64 tangents, the double-double base and values
-//! alone. Each runs again on a tilted segment (`Ctx::tilt`), where the f64 lanes' in-place form
-//! (`taylor_coeffs_tilted_into`, which stores ps, pd, gs and gd, so it runs unfused) stands against the field-wide
-//! `taylor_coeffs_tilted`. Each check's control (Ctx::mutate = COLS_MUT_ULP, one ulp of p_1 in one lane of the
-//! f64 lanes' form) must fail it.
+//! The f64 lanes' forms of the Taylor recursion against the field-wide form (`taylor_coeffs_fields`) bit for bit: the
+//! lane-vector form (`taylor_coeffs_cols`, x86-64's default) and the in-place form (`taylor_coeffs_into`, aarch64's).
+//! The checks are the Taylor coefficients on random and edge states, and the f64 Jacobian of the synthetic context
+//! (qd_residual::synth_b), with 1, 4 and 8 f64 tangents, the double-double base and values alone. Each runs again on
+//! a tilted segment (`Ctx::tilt`), where the f64 lanes' in-place form (`taylor_coeffs_tilted_into`, which stores ps,
+//! pd, gs and gd, so it runs unfused) stands against the field-wide `taylor_coeffs_tilted`. Each check's control
+//! (Ctx::mutate = COLS_MUT_ULP, one ulp of p_1 in one lane of the f64 lanes' form) must fail it.
 //!
 //! ```text
 //! cargo test --profile release-dev --lib cols_
@@ -13,7 +13,9 @@ use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::Fl;
 use crate::lane::{Dtn, Fu, Fun, Lane, F8};
-use crate::model::{fuse_sd, taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, COLS_MUT_ULP, FUSE_SD};
+use crate::model::{
+    fuse_sd, sd_fused, taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, COLS_MUT_ULP, FUSE_SD, INTO_FORM, INTO_RUNS,
+};
 use crate::qd_residual::synth_b;
 use crate::v8::V8;
 use multishoot::Work;
@@ -84,12 +86,22 @@ fn same(a: V8, b: V8) -> bool {
     a.to_array().iter().zip(b.to_array()).all(|(x, y)| x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()))
 }
 
+/// whether the form asked for on this thread (`FUSE_SD`, `INTO_FORM`, else the target's own) leaves ps, pd, gs and gd
+/// unwritten: the request, not what the selectors did with it, so that their controls show
+fn asked_fused() -> bool {
+    match (FUSE_SD.with(|f| f.get()), INTO_FORM.with(|f| f.get())) {
+        (Some(f), _) => f,
+        (None, Some(i)) => !i && fuse_sd(),
+        (None, None) => sd_fused(),
+    }
+}
+
 /// entries (lane vectors' values, hi and lo, and f64 tangents) of two works that differ, and the number compared
 fn work_diff<T: Lane, const B: usize>(a: &Work<T, B>, b: &Work<T, B>) -> (usize, usize) {
     let (mut nd, mut nt) = (0, 0);
     // the four fields, then the scratch series; ps, pd, gs and gd (aux 9 to 12) only where the lane-vector form stores
     // them, since its fused form builds them term by term in its sums
-    let fused = FUSE_SD.with(|f| f.get()).unwrap_or_else(fuse_sd);
+    let fused = asked_fused();
     let unstored = |i: &usize| fused && (4 + 9..=4 + 12).contains(i);
     let sa_all = a.c.iter().chain(&a.aux).enumerate().filter(|(i, _)| !unstored(i)).map(|(_, s)| s);
     let sb_all = b.c.iter().chain(&b.aux).enumerate().filter(|(i, _)| !unstored(i)).map(|(_, s)| s);
@@ -129,9 +141,13 @@ fn coeffs_diff<T: Lane, const B: usize>(ctx: &Ctx<B>, seed: u64, kt: usize, edge
     BY_FIELDS.with(|c| c.set(true));
     taylor_coeffs(ctx, x0, omega, &mut wf);
     BY_FIELDS.with(|c| c.set(false));
+    let runs = INTO_RUNS.with(|n| n.get());
     taylor_coeffs(ctx, x0, omega, &mut wc);
+    // control: COLS_MUT_INTO=1 in the environment makes `into_form` take the other form, and this must fail
+    let asked = ctx.tilt.is_none() && INTO_FORM.with(|f| f.get()) == Some(true);
+    assert_eq!(INTO_RUNS.with(|n| n.get()) > runs, asked, "the f64 lanes ran the other form of the recursion");
     if edge == 0 {
-        let asked = FUSE_SD.with(|f| f.get()).unwrap_or_else(fuse_sd);
+        let asked = asked_fused();
         assert_eq!(sd_untouched(ctx, x0, omega, &s, kt), asked, "the lane-vector form ran the other form of its sums");
     }
     work_diff(&wf, &wc)
@@ -185,6 +201,11 @@ fn coeffs_all<T: Lane, const B: usize>(mutate: u8, tilt: bool) -> (usize, usize,
     (nd, nt, nr)
 }
 
+/// The f64 lanes' forms each check runs, as (`FUSE_SD`, `INTO_FORM`, tilted): the lane-vector form with its two sums
+/// stored and fused, the in-place form, and the tilted segment, whose in-place form stores its sums
+const FORMS: [(Option<bool>, Option<bool>, bool); 4] =
+    [(Some(false), None, false), (Some(true), None, false), (None, Some(true), false), (Some(false), None, true)];
+
 /// Pass: on every lane type with f64 parts (values alone, 1, 4 and 8 f64 tangents, the double-double base with 4) and
 /// B = 1, 2, 3, every Taylor coefficient and stored scratch series of the lane-vector form, in both forms of its two
 /// sums (`fuse_sd`), equals the field-wide form's bit for bit, on random states, signed zeros, zero tangents, extreme
@@ -194,13 +215,16 @@ fn coeffs_all<T: Lane, const B: usize>(mutate: u8, tilt: bool) -> (usize, usize,
 fn cols_coeffs_bitwise() {
     fn one<T: Lane, const B: usize>() -> (usize, usize) {
         let mut tot = 0;
-        for (fuse, tilt) in [(false, false), (true, false), (false, true)] {
-            FUSE_SD.with(|f| f.set(Some(fuse)));
+        for (fuse, into, tilt) in FORMS {
+            FUSE_SD.with(|f| f.set(fuse));
+            INTO_FORM.with(|f| f.set(into));
             let (d, t, _) = coeffs_all::<T, B>(0, tilt);
             let (_, _, dm) = coeffs_all::<T, B>(COLS_MUT_ULP, tilt);
             FUSE_SD.with(|f| f.set(None));
+            INTO_FORM.with(|f| f.set(None));
             println!(
-                "  B {B} {} fused {fuse} tilt {tilt}: {d} of {t} entries differ; control: {dm} differ",
+                "  B {B} {} fused {fuse:?} in place {into:?} tilt {tilt}: {d} of {t} entries differ; control: {dm} \
+                 differ",
                 std::any::type_name::<T>()
             );
             assert_eq!(d, 0, "the lane-vector form differs from the field-wide one");
@@ -265,13 +289,16 @@ fn jac_diff<T: Lane, const B: usize>(mutate: u8, tilt: bool) -> (usize, usize, u
 #[test]
 fn cols_jacobian_bitwise() {
     fn one<T: Lane, const B: usize>() {
-        for (fuse, tilt) in [(false, false), (true, false), (false, true)] {
-            FUSE_SD.with(|f| f.set(Some(fuse)));
+        for (fuse, into, tilt) in FORMS {
+            FUSE_SD.with(|f| f.set(fuse));
+            INTO_FORM.with(|f| f.set(into));
             let (d1, d2, n) = jac_diff::<T, B>(0, tilt);
             let (m1, _, _) = jac_diff::<T, B>(COLS_MUT_ULP, tilt);
             FUSE_SD.with(|f| f.set(None));
+            INTO_FORM.with(|f| f.set(None));
             println!(
-                "  M {} {} fused {fuse} tilt {tilt}: {d1} of {n} entries differ (parallel: {d2}); control: {m1} differ",
+                "  M {} {} fused {fuse:?} in place {into:?} tilt {tilt}: {d1} of {n} entries differ (parallel: {d2}); \
+                 control: {m1} differ",
                 8 * B,
                 std::any::type_name::<T>()
             );
