@@ -17,6 +17,8 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
            which keep their own names), listed here only for the overlay; its role names that script
            export_gamma_tilted: role rii_row (one rii.py output file, the reading at its D and M) or rii_check (one
            file, a second run at a reading's D and M)
+           export_mchange_floor: role floor (a folder holding one pilot.py solve that ends at a residual floor, its
+           *_D*_M*.json and .jsonl)
   overlay  1 when hp/pinned_raw.sh checks the path out from origin/main over its pinned commit (pin= in that script),
            0 when the pinned commit holds it as read (export_lowD and pinned_raw) or update_delta.py does not read it
   issue, note  where the folder comes from (the issue, the raw commit the table was built from, what it holds)
@@ -54,13 +56,14 @@ COLS = ["path", "reader", "role", "overlay", "issue", "note"]
 ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"),
          "export_tilted_lowD": ("pilot", "re-noded", "half-node", "horizon-node"),
          "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau"),
-         "export_gamma_tilted": ("rii_row", "rii_check")}
+         "export_gamma_tilted": ("rii_row", "rii_check"),
+         "export_mchange_floor": ("floor",)}
 # the roles whose path is one file, which must be in the tree as named
 FILE_ROLES = ("raw_files", "rii_row", "rii_check")
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",
-         "horizon-node": "*_D*_M*.json",
+         "horizon-node": "*_D*_M*.json", "floor": "*_D*_M*.json",
          "tilted": "pilot_D*_M*.json"}
 # the folders a reader would take, found from the files in them: (reader, roles, the folder's prefix, the file pattern under it)
 # the readers that expand a path with * (export_lowD reads each path as written)

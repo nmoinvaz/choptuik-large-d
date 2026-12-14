@@ -18,6 +18,7 @@ state re-solved on a fresh plan by dh610 (`I1153-dh610/nh/D3.0110f/`), within 1.
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
 | tilted march, D 3.0106875–3.043: 54 rows, 44 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
 | M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`), and at D 3.0155 and 3.017 (dh610 `nh/cont384j/`) | the same file, column `change_from_lower_M` |
+| M 320 → 384 changes at D 3.015 and 3.01475 from solves that end at a residual floor (dh610 `nh/h22/`) | `hp/data/delta_mchange_floor_lowD.csv` (`hp/export_mchange_floor.py`, new) |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
 D 3.031 and 3.0432 were in no main table at all. `hp/lowD_rows.py` joins the two tables for the plot scripts: it
@@ -43,6 +44,19 @@ walked on 22 nodes from there (mm5, raw cac06d7808, f90177389, 806de6d01, 22d4b9
 raw 5e5bde5bb), at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27) and at D 3.0115 by +5.81×10⁻⁹ (macm3, raw
 6c37a089d), so the 21-node rows' error changes sign between D 3.011 and 3.01125. The rows from D 3.012 up are still
 21-node solves until their re-solves land; below D 3.012 every row is a 22-node one.
+
+The M 384 solves at D 3.015 and 3.01475 (22 nodes, `pilot.py --junk`, the second with `--junk_sigma_floor 1e-12`) stop
+at |F| 2.8×10⁻¹¹ and 2.7×10⁻¹¹. The floor is set by the weak directions the step leaves out: each stays where the
+start put it and leaves a residual of its singular value times that error, 2.7×10⁻¹¹ / 1.1×10⁻⁹ = 0.025 for the
+largest. They are not rows of the tilted table, whose admission they do not meet, but they give the M 320 → 384
+change, which needs Δ to about 10⁻¹⁰: −4.277×10⁻⁷ at D 3.015 (from its M 320 row) and −4.597×10⁻⁷ at D 3.01475 (from
+the degree-5 interpolation of the six nearest M 320 rows, whose largest leave-one-out error at the two bracketing rows
+is 2.4×10⁻¹⁰). Δ moves at most 8.0×10⁻¹² over the states within 10× of the lowest |F|, a spread over the floor's
+states, not a bound. The M 320 rows there are 21-node solves; the extra node moves Δ by 7.5×10⁻²³ at D 3.016 and by
+5.8×10⁻⁹ at D 3.0115, a factor of about 6 per 2.5×10⁻⁴ in D between them (about 5 between D 3.01125 and 3.0115), which
+puts it near 10⁻¹⁹ at D 3.015. `python3 hp/export_mchange_floor.py --raw <raw clone> --verify` rebuilds the file;
+`--mutate=gate` (a gate that refuses D 3.01475), `--mutate=interp` (four rows, degree 3) and `--mutate=lower` (the M
+320 row of the next D above) must fail it, and `selftest --mutate=nogate` must fail its planted gate cases.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
 commit 767088994); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the

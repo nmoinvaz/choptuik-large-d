@@ -345,7 +345,7 @@ def lowD_summary(rows):
     return [("lowest D of delta_dd_lowD.csv", low, 3.04315, 1e-5, t1), ("M of the lowest D's best row", int(top[1]), 512, 1, t1),
             ("step from the M below to the best M at the lowest D", abs(float(top[7])), 9.1e-13, 0.1e-13, t1),
             ("the M below the best at the lowest D", int(prev[1]), 384, 1, t1),
-            ("highest M at D = 4", int(d4[1]), 192, 1, t2), ("step from M 160 at D = 4", abs(float(d4[7])), 1.1e-22, 0.1e-22, t2)] + tilted_counts()
+            ("highest M at D = 4", int(d4[1]), 192, 1, t2), ("step from M 160 at D = 4", abs(float(d4[7])), 1.1e-22, 0.1e-22, t2)] + tilted_counts() + mchange_floor()
 
 
 def tilted_counts():
@@ -357,6 +357,21 @@ def tilted_counts():
     return [("tilted rows", len(tl), 54, 1, t), ("tilted D values", len(set(D)), 44, 1, t),
             ("tilted best rows that are resolved", sum(r["best"] == "1" and r["resolved"] == "1" for r in tl), 4, 1, t),
             ("tilted lowest D", min(D), 3.0106875, 1e-8, t), ("tilted highest D", max(D), 3.043, 1e-3, t)]
+
+
+def mchange_floor():
+    """notes/LOWD_FIGURES.md 1: the M 320 -> 384 changes from the floor-limited solves, hp/data/delta_mchange_floor_lowD.csv
+    (hp/export_mchange_floor.py), their interpolation error and the floor's spread"""
+    import csv
+    rows = {r["D"]: r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_mchange_floor_lowD.csv")))}
+    f = "notes/LOWD_FIGURES.md"
+    a, b = rows["3.015"], rows["3.01475"]
+    t = [(f, "−4.277×10⁻⁷ at D 3.015 (from its M 320 row) and −4.597×10⁻⁷ at D 3.01475")]
+    return [("floor M change at D 3.015", float(a["change_from_lower_M"]), -4.277e-7, 1e-10, t),
+            ("floor M change at D 3.01475", float(b["change_from_lower_M"]), -4.597e-7, 1e-10, t),
+            ("its interpolation error", float(b["interp_err"]), 2.4e-10, 1e-11, [(f, "bracketing rows\nis 2.4×10⁻¹⁰")]),
+            ("the floor's spread", max(float(r["floor_spread"]) for r in rows.values()), 8.0e-12, 1e-13,
+             [(f, "Δ moves at most 8.0×10⁻¹² over the states")])]
 
 
 @check

@@ -111,6 +111,9 @@ jobs:
           if [ $rc -ne 1 ] || ! grep -q "^verify: 1 of 2 planted tilted cases" "$RUNNER_TEMP/lowD_tilt.out"; then
             echo "control tilt did not fail"; exit 1
           fi
+          # the floor gate of delta_mchange_floor_lowD.csv on planted state histories; its control admits every one
+          python export_mchange_floor.py selftest
+          if python export_mchange_floor.py selftest --mutate=nogate; then echo "control nogate did not fail"; exit 1; fi
 
       # Every err_kind of delta_all.csv has a class that rests on a cited file:line of its exporter (#1178), so an edit
       # that moves a cited line fails here, not at the next update_delta.py. It needs only the standard library.
