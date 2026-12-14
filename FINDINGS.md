@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 290 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 291 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f622"></a>F622 | 2026-12-14 | Delta at M 320 on 22 nodes: 2.0749584325788789 at D 3.01065625 (\|F\| 1.6e-27) and 2.0744699834355470 at D 3.010625 (\|F\| 5.7e-28, 3 Newton calls and 6 chord steps, 37% less wall time than 5 calls). The local exponent's lowest point is now 0.0802 at D 3.010640625, 5.3e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f621"></a>F621 | 2026-12-14 | Delta at D 3.012, M 320, on 22 nodes = 2.0955240728818409 (\|F\| 2.1e-27). The extra node moves Delta by -1.10e-10 against the 21-node row, so the 21-node error changes sign again between D 3.0115 (+5.81e-9) and 3.012; its size falls by about 6x per 2.5e-4 in D up to D 3.016 (7.5e-23). | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f620"></a>F620 | 2026-12-14 | The M 320 -> 384 change of Delta near the frontier, from M 384 solves on 22 nodes that end at a residual floor (\|F\| 2.7e-11): -4.277e-7 at D 3.015 and -4.597e-7 at D 3.01475 (interpolated M 320, leave-one-out error 2.4e-10). It grows as D falls, from -1.83e-7 at D 3.017 and -3.45e-7 at 3.0155. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f619"></a>F619 | 2026-12-14 | Delta at D 3.0106875, M 320, on 22 nodes = 2.0754464066031960 (\|F\| 1.1e-28), walked from D 3.01075. The local exponent's lowest point is now 0.0804 at D 3.010703125, 5.3e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
