@@ -96,5 +96,6 @@ I1153-mm5/frontier/h22/W4,export_tilted_lowD,horizon-node,0,#1153,D 3.01078125 w
 I1153-mm5/frontier/h22/W5,export_tilted_lowD,horizon-node,0,#1153,D 3.01075 walked on 22 nodes from W3 (raw e946c08d5)
 I1153-mm5/frontier/h22/W6,export_tilted_lowD,horizon-node,0,#1153,D 3.01071875 walked on 22 nodes from W4 (raw a86a4df7a)
 I1153-mm5/frontier/h22/W7,export_tilted_lowD,horizon-node,0,#1153,D 3.0106875 walked on 22 nodes from W5 (raw 6bb838f14)
+I1153-dh170/h22fin/c,export_tilted_lowD,horizon-node,0,#1153,D 3.012 re-solved on 22 nodes from its 21-node row (raw 59fb03486)
 I1153-dh610/nh/h22/D3.0150,export_mchange_floor,floor,0,#1153,D 3.015 at M 384 on 22 nodes to its floor (raw 93f4d8032)
 I1153-dh610/nh/h22/D3.01475f,export_mchange_floor,floor,0,#1153,D 3.01475 at M 384 on 22 nodes with --junk_sigma_floor 1e-12 to its floor (raw 068e212fb)

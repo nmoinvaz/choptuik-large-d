@@ -41,9 +41,10 @@ row replaces the half-node row at its (D, M). At D 3.016 the extra node moves Δ
 3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). D 3.010875 to 3.0106875, in steps of 3.125×10⁻⁵, were
 walked on 22 nodes from there (mm5, raw cac06d7808, f90177389, 806de6d01, 22d4b97fc, e946c08d5, a86a4df7a and
 6bb838f14). At D 3.0109375 the extra node moves Δ by −8.20×10⁻⁷ (mm5, raw 2e778735d), at D 3.011 by −3.84×10⁻⁷ (dh170,
-raw 5e5bde5bb), at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27) and at D 3.0115 by +5.81×10⁻⁹ (macm3, raw
-6c37a089d), so the 21-node rows' error changes sign between D 3.011 and 3.01125. The rows from D 3.012 up are still
-21-node solves until their re-solves land; below D 3.012 every row is a 22-node one.
+raw 5e5bde5bb), at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27), at D 3.0115 by +5.81×10⁻⁹ (macm3, raw 6c37a089d) and
+at D 3.012 by −1.10×10⁻¹⁰ (dh170, raw 59fb03486), so the 21-node rows' error changes sign between D 3.011 and 3.01125
+and again between D 3.0115 and 3.012. The rows above D 3.012 are still 21-node solves; from D 3.012 down every row is
+a 22-node one.
 
 The M 384 solves at D 3.015 and 3.01475 (22 nodes, `pilot.py --junk`, the second with `--junk_sigma_floor 1e-12`) stop
 at |F| 2.8×10⁻¹¹ and 2.7×10⁻¹¹. The floor is set by the weak directions the step leaves out: each stays where the
@@ -52,14 +53,15 @@ largest. They are not rows of the tilted table, whose admission they do not meet
 change, which needs Δ to about 10⁻¹⁰: −4.277×10⁻⁷ at D 3.015 (from its M 320 row) and −4.597×10⁻⁷ at D 3.01475 (from
 the degree-5 interpolation of the six nearest M 320 rows, whose largest leave-one-out error at the two bracketing rows
 is 2.4×10⁻¹⁰). Δ moves at most 8.0×10⁻¹² over the states within 10× of the lowest |F|, a spread over the floor's
-states, not a bound. The M 320 rows there are 21-node solves; the extra node moves Δ by 7.5×10⁻²³ at D 3.016 and by
-5.8×10⁻⁹ at D 3.0115, a factor of about 6 per 2.5×10⁻⁴ in D between them (about 5 between D 3.01125 and 3.0115), which
-puts it near 10⁻¹⁹ at D 3.015. `python3 hp/export_mchange_floor.py --raw <raw clone> --verify` rebuilds the file;
-`--mutate=gate` (a gate that refuses D 3.01475), `--mutate=interp` (four rows, degree 3) and `--mutate=lower` (the M
-320 row of the next D above) must fail it, and `selftest --mutate=nogate` must fail its planted gate cases.
+states, not a bound. The M 320 rows there are 21-node solves; the extra node moves Δ by 1.1×10⁻¹⁰ at D 3.012 and
+7.5×10⁻²³ at D 3.016, falling in size by a factor of about 6 per 2.5×10⁻⁴ in D between them (about 7 between D 3.0115
+and 3.012), which puts it near 10⁻¹⁹ at D 3.015 and 5×10⁻¹⁹ at D 3.01475. `python3 hp/export_mchange_floor.py --raw
+<raw clone> --verify` rebuilds the file; `--mutate=gate` (a gate that refuses D 3.01475), `--mutate=interp` (four
+rows, degree 3) and `--mutate=lower` (the M 320 row of the next D above) must fail it, and `selftest --mutate=nogate`
+must fail its planted gate cases.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
-commit 767088994); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
+commit 59fb03486); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
 half-node rows a horizon-node row replaces kept) must fail it.
 
