@@ -16,7 +16,7 @@ state re-solved on a fresh plan by dh610 (`I1153-dh610/nh/D3.0110f/`), within 1.
 | data | where it enters |
 |---|---|
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
-| tilted march, D 3.01071875–3.043: 53 rows, 43 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| tilted march, D 3.0106875–3.043: 54 rows, 44 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
 | M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`), and at D 3.0155 and 3.017 (dh610 `nh/cont384j/`) | the same file, column `change_from_lower_M` |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
@@ -37,15 +37,15 @@ The horizon-node rows are solved on 22 nodes: the half-node chart's 21 and one h
 horizon (`hp/i1153/node_half.py --side horizon`). The horizon series is then summed at half the distance it was. Near
 D 3.011 that distance is its radius of convergence, so the 21-node rows there carry the series' error. A horizon-node
 row replaces the half-node row at its (D, M). At D 3.016 the extra node moves Δ by +7.5×10⁻²³, the null test. At D
-3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). D 3.010875 to 3.01071875, in steps of 3.125×10⁻⁵, were
-walked on 22 nodes from there (mm5, raw cac06d7808, f90177389, 806de6d01, 22d4b97fc, e946c08d5 and a86a4df7a). At D
-3.0109375 the extra node moves Δ by −8.20×10⁻⁷ (mm5, raw 2e778735d), at D 3.011 by −3.84×10⁻⁷ (dh170, raw 5e5bde5bb),
-at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27) and at D 3.0115 by +5.81×10⁻⁹ (macm3, raw 6c37a089d), so the 21-node
-rows' error changes sign between D 3.011 and 3.01125. The rows from D 3.012 up are still 21-node solves until their
-re-solves land; below D 3.012 every row is a 22-node one.
+3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). D 3.010875 to 3.0106875, in steps of 3.125×10⁻⁵, were
+walked on 22 nodes from there (mm5, raw cac06d7808, f90177389, 806de6d01, 22d4b97fc, e946c08d5, a86a4df7a and
+6bb838f14). At D 3.0109375 the extra node moves Δ by −8.20×10⁻⁷ (mm5, raw 2e778735d), at D 3.011 by −3.84×10⁻⁷ (dh170,
+raw 5e5bde5bb), at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27) and at D 3.0115 by +5.81×10⁻⁹ (macm3, raw
+6c37a089d), so the 21-node rows' error changes sign between D 3.011 and 3.01125. The rows from D 3.012 up are still
+21-node solves until their re-solves land; below D 3.012 every row is a 22-node one.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
-commit a86a4df7a); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
+commit 767088994); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
 half-node rows a horizon-node row replaces kept) must fail it.
 
@@ -206,13 +206,13 @@ New values (`hp/lowD_logslope.py`):
 | quantity | old | new |
 |---|---|---|
 | peak | 0.163 near D 3.1 | 0.1634 at D 3.10625 (holds) |
-| lowest point | 0.145 at D 3.044 | 0.0806 at D 3.010734375 |
-| largest \|measured − formula\| | 8×10⁻⁴ | 5.3×10⁻³, at D 3.010734375 |
+| lowest point | 0.145 at D 3.044 | 0.0804 at D 3.010703125 |
+| largest \|measured − formula\| | 8×10⁻⁴ | 5.3×10⁻³, at D 3.010703125 |
 | L below 0.15 | from D 3.044 | at every midpoint up to D 3.04875, 0.1490 there |
 | prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
 | prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
 
-The test the old text announces is done: L keeps falling below D = 3.044, to 0.081 at D = 3.010734375, so it does not turn
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.080 at D = 3.010703125, so it does not turn
 back up.
 
 Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
