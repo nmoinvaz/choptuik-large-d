@@ -73,6 +73,8 @@ mod tilt_tests;
 #[cfg(test)]
 mod cols_tests;
 #[cfg(test)]
+mod reuse_tests;
+#[cfg(test)]
 mod fill_bench;
 
 #[cfg(feature = "python")]
