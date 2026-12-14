@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 278 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 279 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f610"></a>F610 | 2026-12-14 | The M 320 to 384 change of the tilted rows grows as D falls: -2.7e-8 at D 3.022, -1.83e-7 at 3.017, -3.45e-7 at 3.0155 (M 384 walk with weak directions removed), and -4.28e-7 at 3.015 from a 22-node M 384 solve stopped at its floor (\|F\| 2.75e-11, Delta settled to 1e-12; not a table row). About x2 per 0.002 in D, a little faster below 3.017; near D 3.011 it points to an M 320 error of order 1e-6. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f609"></a>F609 | 2026-12-14 | gamma at D 3.03, M 320, re-read on a fresh-plan state after one Newton step (\|F\| 8.6e-10 to 4.3e-13): 4.2e-11 (relative) below the stored row, with the reading above its bar (mode residual 8.0e-15). Before the step the same state's gamma was 4.2e-8 lower. The stored row, whose plan a fresh one leaves at \|F\| 1.1e-8, holds to 4e-11; gamma's error follows the state's residual on its own plan. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f608"></a>F608 | 2026-12-14 | Delta at D 3.01125, M 320, on 22 nodes = 2.0841497015732286 (\|F\| 3.9e-29), +2.80e-8 above the 21-node row it replaces. The shift at D 3.01090625 is -1.25e-6, so the 21-node chart's error changes sign between the two D; it is not a one-signed tail. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f607"></a>F607 | 2026-12-14 | gamma at D 3.01090625, M 320, on the 22-node state = 0.11396596748251062839 (mode residual 9.1e-25, \|F\| 5.5e-28). It is 8.9e-8 below the reading on the 21-node state (7.8e-7 relative), which it replaces. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
