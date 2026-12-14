@@ -87,3 +87,4 @@ I1153-mm5/frontier/h22/C,export_tilted_lowD,horizon-node,0,#1153,the 22-node nul
 I1153-mm5/frontier/h22/F,export_tilted_lowD,horizon-node,0,#1153,D 3.01090625 re-solved on 22 nodes from its 21-node state (raw bba16b8fd)
 I1153-mm5/frontier/h22/W,export_tilted_lowD,horizon-node,0,#1153,D 3.010875 walked on 22 nodes from the 22-node D 3.01090625 (raw cac06d7808)
 I1153-macm3/h22re/a,export_tilted_lowD,horizon-node,0,#1153,D 3.01125 re-solved on 22 nodes from its 21-node state (raw 021a63f27)
+I1153-mm5/frontier/h22/R1fin,export_tilted_lowD,horizon-node,0,#1153,D 3.0109375 re-solved on 22 nodes to the floor from R1's state (raw 2e778735d)

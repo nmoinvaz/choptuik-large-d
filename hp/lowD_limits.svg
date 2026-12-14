@@ -28,7 +28,7 @@
 <line x1="61.8" y1="298.0" x2="61.8" y2="290.0" stroke="#7a7668" stroke-width="4"/>
 <g><polygon points="106.0,255.7 112.5,262.2 106.0,268.7 99.5,262.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.010875 (s = 0.1043): Δ = 2.078364322625 at M = 320, not yet resolved</title></g>
 <g><polygon points="106.1,255.6 112.6,262.1 106.1,268.6 99.6,262.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.01090625 (s = 0.1044): Δ = 2.078848995522 at M = 320, not yet resolved</title></g>
-<g><polygon points="106.1,255.6 112.6,262.1 106.1,268.6 99.6,262.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.0109375 (s = 0.1046): Δ = 2.079334020005 at M = 320, not yet resolved</title></g>
+<g><polygon points="106.1,255.6 112.6,262.1 106.1,268.6 99.6,262.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.0109375 (s = 0.1046): Δ = 2.079333200371 at M = 320, not yet resolved</title></g>
 <g><polygon points="106.3,255.5 112.8,262.0 106.3,268.5 99.8,262.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.011 (s = 0.1049): Δ = 2.080300593658 at M = 320, not yet resolved</title></g>
 <g><polygon points="106.8,255.1 113.3,261.6 106.8,268.1 100.3,261.6" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.01125 (s = 0.1061): Δ = 2.084149701573 at M = 320, not yet resolved</title></g>
 <g><polygon points="107.3,254.7 113.8,261.2 107.3,267.7 100.8,261.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.0115 (s = 0.1072): Δ = 2.087969864990 at M = 320, not yet resolved</title></g>
@@ -139,7 +139,7 @@
 <line x1="595.3" y1="353.0" x2="595.3" y2="335.0" stroke="#7a7668" stroke-width="4"/>
 <g><polygon points="727.7,265.9 734.2,272.4 727.7,278.9 721.2,272.4" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.010875 (s = 0.1043): Δ = 2.078364322625 at M = 320, not yet resolved</title></g>
 <g><polygon points="727.9,265.8 734.4,272.3 727.9,278.8 721.4,272.3" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.01090625 (s = 0.1044): Δ = 2.078848995522 at M = 320, not yet resolved</title></g>
-<g><polygon points="728.0,265.6 734.5,272.1 728.0,278.6 721.5,272.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.0109375 (s = 0.1046): Δ = 2.079334020005 at M = 320, not yet resolved</title></g>
+<g><polygon points="728.0,265.7 734.5,272.2 728.0,278.7 721.5,272.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.0109375 (s = 0.1046): Δ = 2.079333200371 at M = 320, not yet resolved</title></g>
 <g><polygon points="728.4,265.4 734.9,271.9 728.4,278.4 721.9,271.9" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.011 (s = 0.1049): Δ = 2.080300593658 at M = 320, not yet resolved</title></g>
 <g><polygon points="730.0,264.6 736.5,271.1 730.0,277.6 723.5,271.1" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.01125 (s = 0.1061): Δ = 2.084149701573 at M = 320, not yet resolved</title></g>
 <g><polygon points="731.6,263.7 738.1,270.2 731.6,276.7 725.1,270.2" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>ours: D = 3.0115 (s = 0.1072): Δ = 2.087969864990 at M = 320, not yet resolved</title></g>
