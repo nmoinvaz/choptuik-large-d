@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 280 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 281 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f612"></a>F612 | 2026-12-14 | Delta at D 3.01084375, M 320, 22 nodes = 2.0778791807918627 (\|F\| 7.3e-28), walked from D 3.010875, 8.9e-10 below the parabola through the three 22-node points above. The lowest local exponent is now 0.0811 at D 3.010859375; L keeps falling. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f611"></a>F611 | 2026-12-14 | Delta at D 3.0109375, M 320, on 22 nodes = 2.0793332003708000 (\|F\| 2.5e-27), -8.20e-7 from the 21-node row it replaces. The 22-node shifts are -1.25e-6 at D 3.01090625, -8.20e-7 at 3.0109375 and +2.80e-8 at 3.01125. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f610"></a>F610 | 2026-12-14 | The M 320 to 384 change of the tilted rows grows as D falls: -2.7e-8 at D 3.022, -1.83e-7 at 3.017, -3.45e-7 at 3.0155 (M 384 walk with weak directions removed), and -4.28e-7 at 3.015 from a 22-node M 384 solve stopped at its floor (\|F\| 2.75e-11, Delta settled to 1e-12; not a table row). About x2 per 0.002 in D, a little faster below 3.017; near D 3.011 it points to an M 320 error of order 1e-6. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f609"></a>F609 | 2026-12-14 | gamma at D 3.03, M 320, re-read on a fresh-plan state after one Newton step (\|F\| 8.6e-10 to 4.3e-13): 4.2e-11 (relative) below the stored row, with the reading above its bar (mode residual 8.0e-15). Before the step the same state's gamma was 4.2e-8 lower. The stored row, whose plan a fresh one leaves at \|F\| 1.1e-8, holds to 4e-11; gamma's error follows the state's residual on its own plan. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
