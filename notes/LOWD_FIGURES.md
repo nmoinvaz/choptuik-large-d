@@ -16,7 +16,7 @@ state re-solved on a fresh plan by dh610 (`I1153-dh610/nh/D3.0110f/`), within 1.
 | data | where it enters |
 |---|---|
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
-| tilted march, D 3.01090625–3.043: 44 rows, 37 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| tilted march, D 3.010875–3.043: 45 rows, 38 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
 | M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`) | the same file, column `change_from_lower_M` |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
@@ -35,12 +35,12 @@ The horizon-node rows are solved on 22 nodes: the half-node chart's 21 and one h
 horizon (`hp/i1153/node_half.py --side horizon`). The horizon series is then summed at half the distance it was. Near
 D 3.011 that distance is its radius of convergence, so the 21-node rows there carry the series' error. A horizon-node
 row replaces the half-node row at its (D, M). At D 3.016 the extra node moves Δ by +7.5×10⁻²³, the null test. At
-D 3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). The rows above it, from D 3.0109375 up, are still 21-node
-solves until their re-solves land, so the lowest point of the local exponent below compares a 22-node row with a 21-node
-one.
+D 3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). D 3.010875 was walked on 22 nodes from there (mm5, raw
+cac06d7808). The rows from D 3.0109375 up are still 21-node solves until their re-solves land: the lowest point of the
+local exponent below compares two 22-node rows, and the next one up a 22-node row with a 21-node one.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
-commit bba16b8fd); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
+commit 414346c84); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
 half-node rows a horizon-node row replaces kept) must fail it.
 
@@ -196,14 +196,14 @@ New values (`hp/lowD_logslope.py`):
 | quantity | old | new |
 |---|---|---|
 | peak | 0.163 near D 3.1 | 0.1634 at D 3.10625 (holds) |
-| lowest point | 0.145 at D 3.044 | 0.0815 at D 3.010921875 |
-| largest \|measured − formula\| | 8×10⁻⁴ | 5.1×10⁻³, at D 3.01096875 |
+| lowest point | 0.145 at D 3.044 | 0.0813 at D 3.010890625 |
+| largest \|measured − formula\| | 8×10⁻⁴ | 5.2×10⁻³, at D 3.010890625 |
 | L below 0.15 | from D 3.044 | at every midpoint up to D 3.04875, 0.1490 there |
 | prediction, D 3.0425 | formula 0.1441 | measured 0.1442 at D 3.04275, where the formula gives 0.1443 |
 | prediction, D 3.04 | formula 0.1418 | measured 0.1410 at D 3.039375, where the formula gives 0.1412 |
 
-The test the old text announces is done: L keeps falling below D = 3.044, to 0.082 at D = 3.010921875, so it does not turn
-back up. The formula's L there is 0.0865.
+The test the old text announces is done: L keeps falling below D = 3.044, to 0.081 at D = 3.010890625, so it does not turn
+back up.
 
 Proposed (the figure's alt text becomes "our points rise to 0.163 near D = 3.1 and fall to 0.113 at 3.021"):
 
