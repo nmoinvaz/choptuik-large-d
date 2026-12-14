@@ -17,10 +17,10 @@ use crate::v8::V8;
 use multishoot::Work;
 
 /// xorshift64*: a fixed stream of uniform [0, 1) doubles
-struct Rng(u64);
+pub(crate) struct Rng(pub(crate) u64);
 
 impl Rng {
-    fn next(&mut self) -> f64 {
+    pub(crate) fn next(&mut self) -> f64 {
         self.0 ^= self.0 >> 12;
         self.0 ^= self.0 << 25;
         self.0 ^= self.0 >> 27;
@@ -64,7 +64,7 @@ fn dv_field<const B: usize>(r: &mut Rng, edge: usize) -> Fl<DV, B> {
 }
 
 /// a lane field: values and every f64 tangent drawn by `edge` (tangents zero for edge 2)
-fn lane_field<T: Lane, const B: usize>(r: &mut Rng, edge: usize) -> Fl<T, B> {
+pub(crate) fn lane_field<T: Lane, const B: usize>(r: &mut Rng, edge: usize) -> Fl<T, B> {
     let v = dv_field::<B>(r, edge);
     let mut x = Fl::<T, B>::from_vt(&v, &Fl::zero());
     if T::TAN_F64 && edge != 2 {

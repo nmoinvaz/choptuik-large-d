@@ -1857,6 +1857,8 @@ impl<const B: usize> Equations<B> for Dss<'_, B> {
     const NR: usize = 2;
     const NG: usize = 1;
     const NAUX: usize = N_AUX;
+    // every form of the recursion writes each entry of its work before reading it (reuse_tests)
+    const REUSE_WORK: bool = true;
     type Prep = HPrep;
 
     fn try_prepare(&self, zh: &[f64], zl: &[f64]) -> Result<HPrep, String> {
