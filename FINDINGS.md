@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 286 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 287 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f618"></a>F618 | 2026-12-14 | Delta at D 3.01071875, M 320, on 22 nodes = 2.0759339063893699 (\|F\| 6.9e-28), walked from D 3.01078125. The local exponent's lowest point is now 0.0806 at D 3.010734375, 5.3e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f617"></a>F617 | 2026-12-14 | Delta at D 3.01075, M 320, on 22 nodes = 2.0764209328187837 (\|F\| 1.0e-27), walked from D 3.0108125. The local exponent's lowest point is now 0.0807 at D 3.010765625, 5.2e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f616"></a>F616 | 2026-12-14 | Delta at D 3.01078125, M 320, on 22 nodes = 2.0769074867735222 (\|F\| 2.5e-28), walked from D 3.01084375. The local exponent's lowest point is now 0.0809 at D 3.010796875, 5.2e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f615"></a>F615 | 2026-12-14 | Delta at D 3.0108125, M 320, on 22 nodes = 2.0773935691365198 (\|F\| 5.5e-28), walked from D 3.01084375. The local exponent's lowest point is now 0.0810 at D 3.010828125, 5.2e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
