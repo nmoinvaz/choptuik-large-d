@@ -816,11 +816,11 @@ None of these bypasses the checks: each is scored against a converged pair that 
 
 ## Appendix C: methods search at the frontier wall (#1153, 2026-12-14)
 
-Asked because the M 320 walk stopped near D 3.0109: the steps held at 0.0005 down to 3.0115, then fell to 3.125e-5 within
-0.0006 in D, and the copy steps of 3.125e-5 and 1.5625e-5 both diverge (max |F| 1e-2 to 9e-2, Newton's quadratic constant
-92, 209, 995). Searched with WebSearch (standard mode) and `gh search repos`, `gh search code`; only what Appendix B does
-not hold is listed. "Abstract" means only the abstract or excerpts were read: the full texts failed to load (HTTP 503,
-connection refused).
+Asked because the M 320 walk stopped near D 3.0109: the steps held at 0.0005 down to 3.0115, then fell to 3.125e-5
+within 0.0006 in D, and the copy steps of 3.125e-5 and 1.5625e-5 both diverge (max |F| 1e-2 to 9e-2, Newton's quadratic
+constant 92, 209, 995). Searched with WebSearch (standard mode) and `gh search repos`, `gh search code`; only what
+Appendix B does not hold is listed. "Abstract" means only the abstract or excerpts were read: the full texts failed to
+load (HTTP 503, connection refused).
 
 | Method | Source (read) | What it targets | Fit here |
 |---|---|---|---|
