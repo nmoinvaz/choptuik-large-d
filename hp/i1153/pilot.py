@@ -84,6 +84,7 @@ sys.path.insert(0, HP)
 import numpy as np  # noqa: E402
 
 import lowD_dd  # noqa: E402
+import nleq  # noqa: E402
 from hpkernel.driver import (JACS, dd_add, dd_axpy, dd_norm, junk_subspace, load, make_solver, newton_solve,  # noqa: E402
                              newton_step, rnorm, save, stalled)
 from raw_out import FLAG, HELP, require_raw  # noqa: E402
@@ -433,7 +434,8 @@ def solve(a):
                                    + (["prev", os.path.basename(a.prev)] if a.prev else [])
                                    + (["prev2", os.path.basename(a.prev2)] if a.prev2 else [])
                                    + (["junk", a.junk, a.junk_delta_max, a.junk_keep] if a.junk else [])
-                                   + (["jac", a.jac] if a.jac != "f64" else []))
+                                   + (["jac", a.jac] if a.jac != "f64" else [])
+                                   + (["damping", a.damping, a.nleq_mutate] if a.damping != "armijo" else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
     Fs, rows = [], []
     if res is not None:
@@ -516,6 +518,7 @@ def solve(a):
     lams = []
     hist = []
     calls = 0
+    carry = None  # nleq: what the next call's lam prediction needs (not kept in the checkpoint)
     while len(Fs) - 1 < a.it_max and reason is None:
         if Fs[-1] < a.tol and not a.no_tol_check:
             reason = "tol"
@@ -525,7 +528,13 @@ def solve(a):
         log(f"Newton call {k} of at most {a.it_max}")
         calls += 1
         try:
-            if a.junk:
+            if a.damping == "nleq":
+                zh2, zl2, rec1, carry = nleq.call(ch.s, zh, zl, prev=carry, jac=a.jac, mutate=a.nleq_mutate, log=log)
+                h1 = [rec1]
+                log(f"nleq call: max|F| {rec1['F']:.3e}, max|dz| {rec1['dz']:.3e}, "
+                    + (f"lam {rec1['lam']:.4g}, theta {rec1['theta']:.4g}" if "lam" in rec1 else rec1.get("failed", ""))
+                    + f", {len(rec1['trials'])} trials")
+            elif a.junk:
                 zh2, zl2, h1 = junk_call(ch.s, zh, zl, a.tol, a.junk, a.junk_delta_max, keep=a.junk_keep, jac=a.jac)
                 j = h1[-1]
                 log(f"junk-frozen step: {j.get('junk', 0)} directions removed (sigma "
@@ -550,7 +559,7 @@ def solve(a):
         zh, zl = np.asarray(zh2), np.asarray(zl2)
         step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve", "junk",
                                     "junk_sigma", "weak_kept_sigma", "dz_full", "t_prod", "products", "gmres_converged",
-                                    "changes") if x in rec}
+                                    "changes", "damping", "trials", "theta") if x in rec}
         if "lam" not in rec:
             reason = "tol"
         if changed:
@@ -782,6 +791,11 @@ def main():
                     "(junk_call; 0: newton_solve's step)")
     ap.add_argument("--junk_delta_max", type=float, default=1e-9, help="with --junk: a direction whose Delta component is "
                     "below this is removed")
+    ap.add_argument("--damping", choices=("armijo", "nleq"), default="armijo", help="armijo: newton_solve's search on "
+                    "|F|_2; nleq: the error-oriented damping of NLEQ-ERR (nleq.py), each trial one residual and one solve "
+                    "with the step's LU")
+    ap.add_argument("--nleq_mutate", choices=("", "sign"), default="", help="with --damping nleq, the control: the Newton "
+                    "step's sign flipped, so no trial may pass")
     ap.add_argument("--junk_keep", action="store_true", help="with --junk, the control: the directions are computed but the "
                     "step is kept whole")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
@@ -810,6 +824,10 @@ def main():
         ap.error("--prev needs --D and does not go with --replan")
     if a.prev2 and not a.prev:
         ap.error("--prev2 needs --prev")
+    if a.damping == "nleq" and a.junk:
+        ap.error("--damping nleq does not go with --junk")
+    if a.nleq_mutate and a.damping != "nleq":
+        ap.error("--nleq_mutate goes with --damping nleq")
     a.sabotage = ""
     sys.exit(solve(a))
 
