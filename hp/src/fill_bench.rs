@@ -6,11 +6,16 @@
 //!   cd hp && FILE=ctx.bin RUSTFLAGS="-C target-cpu=native" cargo test --release --lib bench_fill -- --ignored --nocapture
 //!
 //! FORM=fields profiles the field-wide form; ROUNDS (default 6) sets the alternating rounds; THREADS (default 1) the
-//! concurrent evaluations of the timed group.
+//! concurrent evaluations of the timed group. TILT=1 tilts every segment with h = 0, the march in x on the tilted
+//! chart, so the forms compared and timed are the f64 lanes' tilted form (printed as the lane vectors) and the field
+//! form `taylor_coeffs_tilted`. NGROUPS=n times n groups of the middle block through the THREADS pool, each thread
+//! taking the next group as the Jacobian's fill does: the throughput of a call, where THREADS copies of one group
+//! show the slowest core.
 use crate::field::{cs, cs_w, horner, Fl, State};
 use crate::lane::{Dtn, Fu, Fun, Lane};
 use crate::field::DMat;
-use crate::model::{ctxfile, delta_of, horizon_lus, taylor_coeffs, work, Ctx, HPrep, BY_FIELDS};
+use crate::dv::DV;
+use crate::model::{ctxfile, delta_of, horizon_lus, taylor_coeffs, work, Ctx, HPrep, Tilt, BY_FIELDS};
 use crate::v8::V8;
 use multidouble::dd::DD;
 use multidouble::precision::Double;
@@ -246,7 +251,13 @@ fn diff_bits<T: Lane, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], prep
 }
 
 fn profile<const B: usize>(v: &[f64]) {
-    let (ctx, zh, zl) = ctxfile::load::<B>(v);
+    let (mut ctx, zh, zl) = ctxfile::load::<B>(v);
+    let tilt = std::env::var("TILT").is_ok();
+    if tilt {
+        let xb = ctx.segs.iter().flatten().fold(0.0, |a: f64, &x| a.max(x)) + 1.0;
+        let (h, hp) = (Fl::<DV, B>::zero(), Fl::<DV, B>::zero());
+        ctx.tilt = Some(Tilt { xa: 0.0, xb, h, hp, mutate: 0, inward: false });
+    }
     let m = 8 * B;
     let fields = std::env::var("FORM").map(|s| s == "fields").unwrap_or(false);
     let delta = delta_of(&zh, &zl);
@@ -257,7 +268,7 @@ fn profile<const B: usize>(v: &[f64]) {
     let steps: usize = ctx.segs.iter().map(|s| s.len() - 1).sum();
     let ws = 12 * (ctx.kt + 2) * m * 5 * 8;
     println!(
-        "M = {m}, L = {}, K = {}, {steps} Taylor steps, kt {} kc {} ks {}; Fun<4> work arrays {:.2} MB, D {:.2} MB (hi); form {}",
+        "M = {m}, L = {}, K = {}, {steps} Taylor steps, kt {} kc {} ks {}; Fun<4> work arrays {:.2} MB, D {:.2} MB (hi); form {}; tilt {tilt}",
         ctx.len(),
         ctx.k(),
         ctx.kt,
@@ -340,6 +351,36 @@ fn profile<const B: usize>(v: &[f64]) {
         f1 / c1,
         f0 / c0
     );
+    let ngr = env_usize("NGROUPS", 0);
+    if ngr > 0 {
+        let tasks: Vec<(usize, Seed)> = all.iter().filter(|t| t.0 == b).cloned().collect();
+        let groups: Vec<Vec<(usize, Seed)>> = tasks.chunks(4).take(ngr).map(|c| c.to_vec()).collect();
+        let z = [&zh[..], &zl[..]];
+        let g = sh.globals::<Double>(&z);
+        let (mut tf, mut tc) = (Vec::new(), Vec::new());
+        for _ in 0..rounds {
+            for (fl, out) in [(true, &mut tf), (false, &mut tc)] {
+                let t0 = Instant::now();
+                pool.install(|| {
+                    groups.par_iter().for_each(|gr| {
+                        let c = with_form(fl, || sh.jac_columns_f64::<Fun<4>>(&z, &g, &prep, gr));
+                        assert!(c[0][0].is_finite());
+                    })
+                });
+                out.push(t0.elapsed().as_secs_f64());
+            }
+        }
+        let (f0, f1, _) = stat(&mut tf);
+        let (c0, c1, _) = stat(&mut tc);
+        println!(
+            "  Fun<4> {} groups of block {b} through {threads} threads, {rounds} alternating runs: fields min {f0:.3} \
+             median {f1:.3} s; lane vectors min {c0:.3} median {c1:.3} s; ratio of medians {:.2}x (of minima \
+             {:.2}x)",
+            groups.len(),
+            f1 / c1,
+            f0 / c0
+        );
+    }
     let (ta, nd) = apply_variants::<B>(&ctx, &zh, &zl, b, 5);
     println!(
         "  Fun<4> tau derivatives of a step (2 kt applies): DMat::apply {:.3} ms, chunks of 8 columns {:.3} ms ({:.2}x), rows {:.3} ms ({:.2}x); {nd} entries differ from DMat::apply",
