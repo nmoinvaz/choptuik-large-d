@@ -813,3 +813,24 @@ the pulse width. I would not build a solver on such an ansatz before that is und
 
 None of these bypasses the checks: each is scored against a converged pair that already exists (D = 3.05, 3.15,
 3.044375), with a control that must fire and the two-M agreement rule unchanged.
+
+## Appendix C: methods search at the frontier wall (#1153, 2026-12-14)
+
+Asked because the M 320 walk stopped near D 3.0109: the steps held at 0.0005 down to 3.0115, then fell to 3.125e-5 within
+0.0006 in D, and the copy steps of 3.125e-5 and 1.5625e-5 both diverge (max |F| 1e-2 to 9e-2, Newton's quadratic constant
+92, 209, 995). Searched with WebSearch (standard mode) and `gh search repos`, `gh search code`; only what Appendix B does
+not hold is listed. "Abstract" means only the abstract or excerpts were read: the full texts failed to load (HTTP 503,
+connection refused).
+
+| Method | Source (read) | What it targets | Fit here |
+|---|---|---|---|
+| Affine-covariant damping: accept a step by the natural monotonicity test on the simplified Newton correction (same LU) | Deuflhard, *Newton Methods for Nonlinear Problems* (Springer 2011), pseudocode p. 148 as cited by PETSc's SNESLINESEARCHNLEQERR page; ZIB's nleq_err.c and report ZR 17-70 (abstract) | the residual test "of little help" with an ill-conditioned Jacobian; for ODE and PDE boundary-value problems "much more efficient" (ZR 17-70) | hp damps by Armijo on \|F\|₂ (`driver.newton_solve`) while the gate reads max \|F\|; a trial costs one residual and one back-substitution, no Jacobian |
+| Nonlinear elimination (NE, NEPIN): solve the unknowns with strong local nonlinearity by an inner Newton inside each global step | Cai & Li (SIAM J. Sci. Comput., abstract); Liu, Hwang, Luo, Cai & Keyes, SIAM J. Sci. Comput. 2022 (abstract); Luo et al. 2020, 2021 (abstracts) | the residual plateau and short line-search steps of global Newton under "localized strong nonlinearities" | depends on the block the residual rises in (`hp/i1153/fblocks.py`) |
+| The DSS solution as a fixed point of the half-period evolution map, Newton–Krylov on S_{Δ/2}[H] + H in slow time, outflow at both boundaries, no horizon condition | X. Sun, public repository feixukeji/choptuik-fixed-point-floquet (README and `dss_newton.py` docstring read; no paper found on arXiv) | a Jacobian DS + I whose eigenvalues cluster at 1, so GMRES converges in few iterations; Δ = 3.445452403(4) at D = 4 | an independent formulation in which time-stepping resolves the pulse in τ; Appendix B rated shooting in τ poor on the view that x is the evolution direction, which this code does not bear out. A new D-dimensional solver |
+| Dealiased products in τ | Gundlach 1997 (doubling), Martín-García & Gundlach 2003, Ecker et al. 2026 (zero-padded FFTs), per Appendix B; Lasagna & Burton, arXiv:2611.16512 (abstract): products in time left aliased, since dealiasing them "leaves the residual practically unchanged" | aliasing in the top band | Appendix B records hp's products as pointwise with no truncation; F599's start error sits at k/M above 0.8. Test first whether the failing step lives in the top band (`fblocks.py --step`) |
+
+Also found, no new method: Jechtl's C++ solver (tobjec/parallel-critical-collapse; the TU Wien thesis "High-Performance
+Computing for Critical Collapse in General Relativity") and F. Ecker's Fortran solver (flecker96/critcoll_anyD), both
+the Martín-García–Gundlach architecture with a finite-difference Jacobian and fixed damping (`slowerr`); Cicortas &
+Rodnianski, arXiv:2612.15843 (9 Dec 2026; abstract), a rigorous critical-collapse result in 2+1 with Λ < 0, for
+notes/LOW_D_BELOW.md §1.4. hp's `driver.lm_solve` (Levenberg–Marquardt) forms JᵀJ, too large at M 320.
