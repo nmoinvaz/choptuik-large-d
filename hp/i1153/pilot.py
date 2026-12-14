@@ -373,6 +373,12 @@ class Chart:
         return F if np.isfinite(F) else float("inf")
 
 
+# the fields of a Newton call's record that each logged step keeps (junk_call_check.py checks that junk_call's are here)
+STEP_KEYS = ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve", "junk", "junk_sigma",
+             "weak_kept_sigma", "junk_edge_sigma", "dz_full", "t_prod", "products", "gmres_converged", "changes", "damping",
+             "trials", "theta")
+
+
 def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f64", edge=0):
     """One Newton call with the f64 Jacobian whose step leaves the near-null centre directions alone: the part of the
     step in driver.junk_subspace (of the w weakest right singular directions, those whose Delta component is below
@@ -547,7 +553,9 @@ def solve(a):
                 log(f"junk-frozen step: {j.get('junk', 0)} directions removed (sigma "
                     + ", ".join(f"{x:.1e}" for x in j.get("junk_sigma", [])) + "), weak ones with Delta content solved ("
                     + ", ".join(f"{x:.1e}" for x in j.get("weak_kept_sigma", [])) + f"); max|dz| {j.get('dz_full', 0):.3e} "
-                    + (f"-> {j['dz']:.3e}" if "dz" in j else "") + (" (control: kept)" if a.junk_keep else ""))
+                    + (f"-> {j['dz']:.3e}" if "dz" in j else "") + (" (control: kept)" if a.junk_keep else "")
+                    + ("; edge window (" + ", ".join(f"{x:.2e}" for x in j["junk_edge_sigma"]) + ")"
+                       if "junk_edge_sigma" in j else ""))
             else:
                 # f64g: no dd finish, whose exact retry is the dense path that M 320 refuses
                 zh2, zl2, h1 = newton_solve(ch.s, zh, zl, tol=a.tol, it_max=1, verbose=True, jac=a.jac,
@@ -564,9 +572,7 @@ def solve(a):
             break
         changed = not (np.array_equal(zh2, zh) and np.array_equal(zl2, zl))
         zh, zl = np.asarray(zh2), np.asarray(zl2)
-        step = {x: rec[x] for x in ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve", "junk",
-                                    "junk_sigma", "weak_kept_sigma", "dz_full", "t_prod", "products", "gmres_converged",
-                                    "changes", "damping", "trials", "theta") if x in rec}
+        step = {x: rec[x] for x in STEP_KEYS if x in rec}
         if "lam" not in rec:
             reason = "tol"
         if changed:

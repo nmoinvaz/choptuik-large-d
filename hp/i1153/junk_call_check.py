@@ -13,7 +13,15 @@ Pass, written before the first run:
      kept and solved, the step's part along the pair is below 1e-14 of the full step's max|dz| (the removal cannot
      beat the rounding of the part it removes), and three calls bring |F| below 1e-11 (the floor r leaves) with
      Delta at z*'s to 1e-12. The start has no part along the pair, so freezing the pair keeps z* the solution.
---mutate=keep runs check 3 on the control's step, which keeps the pair: it must fail (exit 1).
+  4. edge: with edge 4 the record holds junk_edge_sigma, w + 4 values from the same LU, and each value of the step's
+     own window (junk_sigma and weak_kept_sigma) below 1e-2 times the wider window's w-th agrees with the wider
+     window's value of the same rank to 1e-2 relative (Rayleigh-Ritz values near a window's top are not converged, and
+     the wider window's are the better ones), and there is at least one such value;
+  5. every field junk_call's record adds (junk, junk_sigma, weak_kept_sigma, junk_edge_sigma, dz_full, junk_keep but
+     the last) is one of pilot.STEP_KEYS, so the pilot's logged step keeps it.
+--mutate=keep runs check 3 on the control's step, which keeps the pair: it must fail (exit 1). --mutate=nocopy drops
+junk_edge_sigma from the keys check 5 reads, and --mutate=edge scales the wider window's values by 1.1 before check
+4: each must fail (exit 1).
 
     cd hp && python3 i1153/junk_call_check.py [--mutate=keep]
 """
@@ -76,10 +84,10 @@ class Plant:
 
 def main():
     mutate = next((x.split("=", 1)[1] for x in sys.argv[1:] if x.startswith("--mutate=")), "none")
-    if mutate not in ("none", "keep"):
-        sys.exit("--mutate takes keep")
+    if mutate not in ("none", "keep", "nocopy", "edge"):
+        sys.exit("--mutate takes keep, nocopy or edge")
     from hpkernel.driver import newton_solve
-    from pilot import junk_call
+    from pilot import STEP_KEYS, junk_call
     s = Plant()
     e0 = 1e-3 * np.random.default_rng(7).standard_normal(N)
     z0 = s.zs + e0 - s.X[:, :2] @ (s.X[:, :2].T @ e0)    # no part along the pair: freezing it keeps z* the solution
@@ -121,6 +129,23 @@ def main():
     c3c = Fs[-1] < 1e-11 and dD < 1e-12
     print(f"3c. after 3 calls |F| {Fs[-1]:.2e} (bar 1e-11), |Delta - Delta*| {dD:.1e} (bar 1e-12): {'pass' if c3c else 'FAIL'}")
     ok &= c3c
+
+    ze = s.zs + e0 - s.X[:, :2] @ (s.X[:, :2].T @ e0)
+    _, _, he = junk_call(s, ze.copy(), np.zeros(N), 1e-28, 6, 1e-9, edge=4)
+    re = he[-1]
+    own = sorted(re.get("junk_sigma", []) + re.get("weak_kept_sigma", []))
+    eg = [x * (1.1 if mutate == "edge" else 1.0) for x in re.get("junk_edge_sigma", [])]
+    sep = [j for j, y in enumerate(own) if len(eg) >= len(own) and y < 1e-2 * eg[len(own) - 1]]
+    agree = len(eg) == len(own) + 4 and len(sep) > 0 and all(abs(eg[j] - own[j]) <= 1e-2 * own[j] for j in sep)
+    print(f"4. edge window: {len(eg)} values (want {len(own) + 4}); the {len(sep)} of the step's window below 1e-2 of "
+          f"the wider window's {len(own)}th ({eg[len(own) - 1] if len(eg) >= len(own) else float('nan'):.2e}) against "
+          f"it: {'agree' if agree else 'DIFFER'} to 1e-2")
+    ok &= agree
+    keys = tuple(k for k in STEP_KEYS if not (mutate == "nocopy" and k == "junk_edge_sigma"))
+    added = [k for k in re if k in ("junk", "junk_sigma", "weak_kept_sigma", "junk_edge_sigma", "dz_full")]
+    lost = [k for k in added if k not in keys]
+    print(f"5. junk_call's fields in the pilot's step keys: {'all' if not lost else 'MISSING ' + ', '.join(lost)}")
+    ok &= len(added) == 5 and not lost
     print("junk_call_check: " + ("PASS" if ok else "FAIL") + (f" (mutate={mutate})" if mutate != "none" else ""))
     return 0 if ok else 1
 
