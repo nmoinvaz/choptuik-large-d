@@ -67,11 +67,12 @@ and one Newton step there moves Δ by 2.6×10⁻¹⁵. The re-noded and other pi
 `hp/data/gamma_tilted_lowD.csv` (`hp/export_gamma_tilted.py`, new) holds γ = 1/λ of the growing mode on the tilted
 table's states, one reading per (D, M), from the residual inverse iteration of `hp/i1274/rii.py` on the mode matrix
 (dense, or in block storage). It reads the rii.py outputs that `hp/data/raw_sources.csv` registers for it (roles
-`rii_row` and `rii_check`), at raw commit 118586084. The table holds 18 readings, from D 3.043 down to 3.01090625;
+`rii_row` and `rii_check`), at raw commit 46d7c71a6. The table holds 19 readings, from D 3.043 down to 3.01090625;
 `hp/plot_gamma_tilted.py` draws them and prints the table.
 
-- From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043, 7.0×10⁻¹⁰ at D 3.0425, 1.7×10⁻⁸ at D 3.024
-  (dh370) and 6.8×10⁻⁸ at D 3.022 (macm3), each state on its own plan: four times larger for 0.002 lower in D.
+- From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043, 7.0×10⁻¹⁰ at D 3.0425, 8.9×10⁻⁹ at D 3.028
+  (dh170), 1.7×10⁻⁸ at D 3.024 (dh370) and 6.8×10⁻⁸ at D 3.022 (macm3), each state on its own plan. The change grows
+  faster than a fixed factor per step in D: about twice from 3.028 to 3.024, four times from 3.024 to 3.022.
 - At D 3.04 a dense run (dh170) and a block run (mm5) agree to 1.9×10⁻¹⁸ relative.
 - The state's plan or its residual can matter more than M. At D 3.011, γ read on the state as the walk left it (|F|
   1.4×10⁻⁹ on its inherited 2531-step plan) is 2.8×10⁻⁸ above the reading on the same state re-solved on a fresh
@@ -89,7 +90,7 @@ table's states, one reading per (D, M), from the residual inverse iteration of `
   3.7×10⁻¹³ to 1.0×10⁻²² and moved λ by −2.3×10⁻¹⁵ (`dlam_newton`).
 
 Below D 3.02 the M 384 states are open (#1153): the walk's Jacobian has a near-null pair there.
-`python3 hp/export_gamma_tilted.py --raw <raw clone> --rev 118586084 --verify` rebuilds the file and compares it cell
+`python3 hp/export_gamma_tilted.py --raw <raw clone> --rev 46d7c71a6 --verify` rebuilds the file and compares it cell
 by cell with the stored one. `--mutate=pair` (the change taken against the next higher M) and `--mutate=tail` (the
 tail without its geometric sum) must fail it.
 
@@ -263,6 +264,6 @@ python3 export_tilted_lowD.py --raw ../../choptuik-large-d-raw
 python3 plot_lowD_values.py && python3 plot_lowD_sqrt.py && python3 plot_lowD_limits.py
 python3 plot_lowD_logslope.py && python3 plot_errors.py
 python3 lowD_tilted_report.py                            # every quoted number of section 3
-python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev 118586084 --verify
+python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev 46d7c71a6 --verify
 python3 plot_gamma_tilted.py                             # gamma_tilted.svg and its table
 ```

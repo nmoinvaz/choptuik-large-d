@@ -41,7 +41,8 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 3.04,320,0.153540875047381332850115,tilted,I1274-mm5/D3.04/rii_block,,,,,,sum,,missing:gamma dM
 3.035,320,0.1482011397518613201015918,tilted,I1274-macm3/main/rii_m320_block,,,,,,sum,,missing:gamma dM
 3.03,320,0.1424536727190529229426546,tilted,I1274-mm5/D3.03_M320_vsn/rii_block,,,,,,sum,,missing:gamma dM
-3.028,384,0.140019239902510650841357,tilted,I1274-dh170/v2/d3028_m384/rii,,,,,,sum,,missing:gamma dM
+3.028,320,0.1400192386498534761735687,tilted,I1274-dh170/v2/d3028_m320/rii,,,,,,sum,,missing:gamma dM
+3.028,384,0.140019239902510650841357,tilted,I1274-dh170/v2/d3028_m384/rii,1.3e-09,gamma dM,,,1.3e-09,sum,cross-check,gamma dM:cross-check:1.3e-09
 3.026,384,0.1374954467208482553796653,tilted,I1274-mm5/D3.026_M384/rii_block,,,,,,sum,,missing:gamma dM
 3.024,320,0.1348721849786553643121076,tilted,I1274-dh370/D3.024_M320/run.jsonl,,,,,,sum,,missing:gamma dM
 3.024,384,0.1348721826734230363590213,tilted,I1274-dh370/D3.024_M384/run.jsonl,2.3e-09,gamma dM,,,2.3e-09,sum,cross-check,gamma dM:cross-check:2.3e-09

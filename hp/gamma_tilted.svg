@@ -28,6 +28,7 @@
 <g><circle cx="596.0" cy="143.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: γ 0.15354087504738133285, residual 1.9e-16</title></g>
 <g><circle cx="512.7" cy="174.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035 M 320: γ 0.14820113975186132010, residual 4.4e-15</title></g>
 <g><circle cx="429.3" cy="207.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03 M 320: γ 0.14245367271905292294, residual 5.5e-19</title></g>
+<g><circle cx="396.0" cy="221.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028 M 320: γ 0.14001923864985347617, residual 2.8e-33</title></g>
 <g><circle cx="329.3" cy="251.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 320: γ 0.13487218497865536431, residual 1.1e-32</title></g>
 <g><circle cx="296.0" cy="267.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022 M 320: γ 0.13213718324638520408, residual 2.7e-30</title></g>
 <g><circle cx="262.7" cy="283.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02 M 320: γ 0.12927529661768194227, residual 4.9e-20</title></g>
@@ -139,6 +140,7 @@
 <text x="46.1" y="493.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.1 493.0)">relative size (smaller is better)</text>
 <g><circle cx="646.0" cy="401.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: change from the next lower M 5.80e-10</title></g>
 <g><circle cx="637.7" cy="400.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: change from the next lower M 6.97e-10</title></g>
+<g><circle cx="396.0" cy="378.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028 M 384: change from the next lower M 8.95e-09</title></g>
 <g><circle cx="329.3" cy="378.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 384: change from the next lower M 1.71e-08</title></g>
 <g><circle cx="296.0" cy="378.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.022 M 384: change from the next lower M 6.80e-08</title></g>
 <g><rect x="590.5" y="558.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: second run, dense vs block 1.89e-18</title></g>
@@ -150,6 +152,7 @@
 <g><polygon points="596.0,504.3 602.5,510.8 596.0,517.3 589.5,510.8" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04 M 320: iteration tail, estimated 1.18e-15</title></g>
 <g><polygon points="512.7,520.7 519.2,527.2 512.7,533.7 506.2,527.2" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035 M 320: iteration tail, estimated 1.64e-16</title></g>
 <g><polygon points="429.3,601.5 435.8,608.0 429.3,614.5 422.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03 M 320: iteration tail, estimated 2.30e-22</title></g>
+<g><polygon points="396.0,601.5 402.5,608.0 396.0,614.5 389.5,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028 M 320: iteration tail, estimated 1.40e-31</title></g>
 <g><polygon points="396.0,551.0 402.5,557.5 396.0,564.0 389.5,557.5" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028 M 384: iteration tail, estimated 4.33e-18</title></g>
 <g><polygon points="362.7,515.2 369.2,521.7 362.7,528.2 356.2,521.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026 M 384: iteration tail, estimated 3.20e-16</title></g>
 <g><polygon points="329.3,601.5 335.8,608.0 329.3,614.5 322.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024 M 320: iteration tail, estimated 3.37e-31</title></g>
