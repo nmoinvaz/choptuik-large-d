@@ -81,7 +81,10 @@ table's states, one reading per (D, M), from the residual inverse iteration of `
   4583-step plan (mm5, raw e3d0f0d0c; F589). There the fresh plan alone leaves |F| 6.4×10⁻⁷, so the two causes are
   not separated. At D 3.015, where the fresh plan alone leaves |F| 2.1×10⁻¹⁶, the readings on the fresh 3218-step plan
   and on the inherited 2366-step plan agree to 4.6×10⁻¹⁸ (mm5, raw a08d96bcd; F593). The D 3.03 row was read on a plan
-  on which the fresh one leaves |F| 1.1×10⁻⁸, and can be off until it is re-read.
+  on which the fresh one leaves |F| 1.1×10⁻⁸. Re-read on a fresh-plan state after one Newton step (|F| 4.3×10⁻¹³;
+  dh370, raw abd3ae8ec), γ is 4.2×10⁻¹¹ (relative) below the row. That reading stops above its bar: its mode residual is
+  8.0×10⁻¹⁵, and λ still moved 1.2×10⁻¹³ a step. Before the step, at |F| 8.6×10⁻¹⁰, the same state's γ was 4.2×10⁻⁸
+  lower (F609). In these two cases γ's error follows a state's residual on its own plan, not the |F| a fresh plan shows.
 - The iteration tails are at most 1.2×10⁻¹⁵ relative. A tail is a geometric estimate from the last two steps, not a
   bound.
 - The D 3.01090625 reading is on the 22-node state (mm5, raw 32b584f0b). It replaces the reading on the 21-node state
