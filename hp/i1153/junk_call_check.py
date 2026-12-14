@@ -17,8 +17,9 @@ Pass, written before the first run:
      own window (junk_sigma and weak_kept_sigma) below 1e-2 times the wider window's w-th agrees with the wider
      window's value of the same rank to 1e-2 relative (Rayleigh-Ritz values near a window's top are not converged, and
      the wider window's are the better ones), and there is at least one such value;
-  5. every field junk_call's record adds (junk, junk_sigma, weak_kept_sigma, junk_edge_sigma, dz_full, junk_keep but
-     the last) is one of pilot.STEP_KEYS, so the pilot's logged step keeps it.
+  5. every field junk_call's record adds (junk, junk_sigma, weak_kept_sigma, junk_edge_sigma, dz_full, trials,
+     junk_keep but the last) is one of pilot.STEP_KEYS, so the pilot's logged step keeps it, and trials holds one entry
+     per line-search trial, its last at the accepted lam.
   6. sigma_floor: a second stand-in whose 1e-16 direction has Delta content (as a direction at the rounding floor
      can, its vector being rounding), with the part r of 1e-12 along both left vectors of the pair. With sigma_floor
      1e-12 both directions of the pair are removed and no direction below 1e-14 is kept, and after three calls |F| is
@@ -27,10 +28,10 @@ Pass, written before the first run:
      6e-10 even with the exact pair removed. The window's Ritz values above about 1e-9 are rounding (the 1e-6 one reads
      1e-8 or less), so they are not checked.
 --mutate=keep runs check 3 on the control's step, which keeps the pair: it must fail (exit 1). --mutate=nocopy drops
-junk_edge_sigma from the keys check 5 reads, --mutate=edge scales the wider window's values by 1.1 before check 4,
+junk_edge_sigma from the keys check 5 reads, --mutate=notrials drops trials from them, --mutate=edge scales the wider window's values by 1.1 before check 4,
 and --mutate=nofloor runs check 6 with sigma_floor 0, which solves along the 1e-16 direction: each must fail (exit 1).
 
-    cd hp && python3 i1153/junk_call_check.py [--mutate=keep|nocopy|edge|nofloor]
+    cd hp && python3 i1153/junk_call_check.py [--mutate=keep|nocopy|notrials|edge|nofloor]
 """
 import os
 import sys
@@ -91,8 +92,8 @@ class Plant:
 
 def main():
     mutate = next((x.split("=", 1)[1] for x in sys.argv[1:] if x.startswith("--mutate=")), "none")
-    if mutate not in ("none", "keep", "nocopy", "edge", "nofloor"):
-        sys.exit("--mutate takes keep, nocopy, edge or nofloor")
+    if mutate not in ("none", "keep", "nocopy", "edge", "nofloor", "notrials"):
+        sys.exit("--mutate takes keep, nocopy, edge, nofloor or notrials")
     from hpkernel.driver import newton_solve
     from pilot import STEP_KEYS, junk_call
     s = Plant()
@@ -148,11 +149,15 @@ def main():
           f"the wider window's {len(own)}th ({eg[len(own) - 1] if len(eg) >= len(own) else float('nan'):.2e}) against "
           f"it: {'agree' if agree else 'DIFFER'} to 1e-2")
     ok &= agree
-    keys = tuple(k for k in STEP_KEYS if not (mutate == "nocopy" and k == "junk_edge_sigma"))
-    added = [k for k in re if k in ("junk", "junk_sigma", "weak_kept_sigma", "junk_edge_sigma", "dz_full")]
+    keys = tuple(k for k in STEP_KEYS if not (mutate == "nocopy" and k == "junk_edge_sigma")
+                 and not (mutate == "notrials" and k == "trials"))
+    added = [k for k in re if k in ("junk", "junk_sigma", "weak_kept_sigma", "junk_edge_sigma", "dz_full", "trials")]
     lost = [k for k in added if k not in keys]
-    print(f"5. junk_call's fields in the pilot's step keys: {'all' if not lost else 'MISSING ' + ', '.join(lost)}")
-    ok &= len(added) == 5 and not lost
+    tr = re.get("trials", [])
+    tr_ok = len(tr) >= 1 and tr[-1]["lam"] == re.get("lam") and all(t["F2"] > 0 for t in tr)
+    print(f"5. junk_call's fields in the pilot's step keys: {'all' if not lost else 'MISSING ' + ', '.join(lost)}; "
+          f"trials {len(tr)}, the last at lam {tr[-1]['lam'] if tr else None} (accepted {re.get('lam')}): {'ok' if tr_ok else 'BAD'}")
+    ok &= len(added) == 6 and not lost and tr_ok
 
     s6 = Plant(noise_delta=True)
     print(f"6. stand-in with Delta content at sigma 1e-16: |Delta component| {abs(s6.X[-1, 1]):.2e}")

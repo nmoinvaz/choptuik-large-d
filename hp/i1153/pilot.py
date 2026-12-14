@@ -412,10 +412,13 @@ def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f6
     if edge > 0:
         _, ek, ed = junk_subspace(s, w + edge, delta_max, sigma_floor=sigma_floor)
         junk["junk_edge_sigma"] = sorted(float(x) for x in list(ek) + list(ed))
+    trials = []                                                  # each trial's lam and |F|_2 against the start's
+    junk["trials"] = trials
     for _ in range(max_halvings + 1):
         th, tl = dd_add(zh, zl, sh * lam, sl * lam)
         Th, Tl = s.residual(th, tl)
         n1 = rnorm(Th, Tl)
+        trials.append(dict(lam=lam, F2=n1, F2_0=n0))
         if np.isfinite(n1) and n1 <= (1 - 1e-4 * lam) * n0:      # newton_solve's Armijo rule (armijo 1e-4)
             return th, tl, [dict(base, **junk, dz=dd_norm(sh, sl), lam=lam, dDelta=float(sh[-1] + sl[-1]) * lam,
                                  Delta=float(th[-1]), t=round(time.time() - t0, 1))]
