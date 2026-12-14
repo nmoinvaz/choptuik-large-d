@@ -377,6 +377,28 @@ class Chart:
 STEP_KEYS = ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_lu", "t_solve", "junk", "junk_sigma",
              "weak_kept_sigma", "junk_edge_sigma", "dz_full", "t_prod", "products", "gmres_converged", "changes", "damping",
              "trials", "theta")
+CHORD_KEYS = ("chords", "chord_rejected", "chord_F", "chord_converged")
+
+
+def chord_after(s, zh, zl, rec, tol, chord_from, chord_max, log, mutate=0):
+    """After a Newton call whose step was taken whole (lam 1) and left max |F| below chord_from: chord steps with that
+    call's LU, while each halves max |F| (lowD_dd.chord_phase, as lowD_highM.py --chord_from). Returns (zh, zl, step):
+    step is None when no chord step was taken (the state is then returned unchanged), else the fields of the row it
+    makes (chords taken, chord_rejected, the |F| after each, chord_converged). mutate: chord_phase's controls. A chord
+    evaluation that raises (a non-finite residual on a trial) ends the phase with the state it was given."""
+    if not (chord_from and rec.get("lam") == 1.0):
+        return zh, zl, None
+    try:
+        zc, zcl, recs, conv = lowD_dd.chord_phase(s, zh, zl, tol, chord_from, chord_max, log, mutate)
+    except Exception as e:
+        log(f"chord phase raised {type(e).__name__}: {e}; the state before it is kept")
+        return zh, zl, None
+    taken = [r for r in recs if r["accepted"]]
+    if not taken:
+        return zh, zl, None
+    return np.asarray(zc), np.asarray(zcl), dict(chords=len(taken), chord_rejected=len(recs) - len(taken),
+                                                 chord_F=[r["F_trial"] for r in taken], chord_converged=bool(conv),
+                                                 dz=taken[-1]["dz"])
 
 
 def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f64", edge=0, sigma_floor=0.0):
@@ -451,6 +473,7 @@ def solve(a):
                                    + (["prev2", os.path.basename(a.prev2)] if a.prev2 else [])
                                    + (["junk", a.junk, a.junk_delta_max, a.junk_keep] if a.junk else [])
                                    + (["junk_sigma_floor", a.junk_sigma_floor] if a.junk and a.junk_sigma_floor else [])
+                                   + (["chord", a.chord_from, a.chord_max, a.chord_mutate] if a.chord_from else [])
                                    + (["jac", a.jac] if a.jac != "f64" else [])
                                    + (["damping", a.damping, a.nleq_mutate] if a.damping != "armijo" else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
@@ -609,6 +632,15 @@ def solve(a):
         elif len(lams) >= 2 and max(lams[-2:]) <= a.stop_lam:
             reason = "stop_lam"
             log(f"two steps with line-search factors {lams[-2]:g}, {lams[-1]:g} <= {a.stop_lam:g}")
+        if reason is None and a.chord_from and Fs[-1] < a.chord_from and not Fs[-1] < a.tol and len(Fs) - 1 < a.it_max:
+            zh, zl, cs = chord_after(ch.s, zh, zl, rec, a.tol, a.chord_from, a.chord_max, log, a.chord_mutate)
+            if cs is not None:
+                k = len(Fs)
+                log(f"chord steps after call {k - 1}: {cs['chords']} taken, {cs['chord_rejected']} rejected")
+                r = row(k, cs)
+                rows.append(r)
+                Fs.append(r["F"])
+                save(path("_ckpt.npz"), zh, zl, dict(meta_c, Fs=Fs, it=k))
     if reason is None:
         reason = "it_max"
     converged = reason in ("floor", "tol")
@@ -620,7 +652,9 @@ def solve(a):
         log(f"the converged state's own plan: {own} tilted steps, {last['steps']} used")
     res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, jac=a.jac, junk=a.junk,
                junk_delta_max=a.junk_delta_max if a.junk else None, junk_keep=a.junk_keep,
-               junk_sigma_floor=a.junk_sigma_floor if a.junk else None, converged=converged,
+               junk_sigma_floor=a.junk_sigma_floor if a.junk else None, chord_from=a.chord_from or None,
+               chord_max=a.chord_max if a.chord_from else None, chord_mutate=a.chord_mutate if a.chord_from else None,
+               chord_rows=sum(1 for r in rows if "chords" in r), converged=converged,
                reason=reason, Delta=last["Delta"], Delta_str=last["Delta_str"], F=last["F"], steps_taken=len(Fs) - 1,
                steps_tilted=last["steps"], margin_min=min((r["margin_min"] for r in rows if r["margin_min"] is not None),
                                                           default=None),
@@ -822,8 +856,16 @@ def main():
                     "step is kept whole")
     ap.add_argument("--junk_edge", type=int, default=0, help="with --junk, log the singular values of a window of JUNK + "
                     "JUNK_EDGE directions beside each step's (junk_edge_sigma; the step is unchanged)")
+    ap.add_argument("--chord_from", type=float, default=0.0, help="after a Newton call taken whole (lam 1) that leaves max "
+                    "|F| below this, chord steps with its LU while each halves |F| (chord_after; logged as one row; 0, the "
+                    "default: off). Not with --junk, whose step leaves near-null directions out, or --damping nleq")
+    ap.add_argument("--chord_max", type=int, default=20, help="with --chord_from: chord steps per phase at most")
+    ap.add_argument("--chord_mutate", type=int, choices=(0, 1, 2), default=0, help="with --chord_from, the controls: 1 "
+                    "flips the chord step's sign (every trial must be rejected), 2 also takes it without the test")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
+    if a.chord_from and (a.junk or a.damping != "armijo"):
+        ap.error("--chord_from is not for --junk or --damping nleq")
     a.ref_dir = a.out_dir
     if a.selftest_chart:
         if a.mutate not in ("", "noh"):
