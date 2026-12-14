@@ -31,7 +31,9 @@ its D (the horizon-node chart first, then the half-node and the re-noded one, wh
       dtop    rows at D >= 3.04315 are kept, which the dd table already holds
       nohalf  the re-noded rows that a half-node row replaces are kept
       nohorizon  the half-node and re-noded rows that a horizon-node row replaces are kept
-      noreplace  the solves that a re-solved record replaces (its "replaces", or a replanned pilot's start) are kept
+      noreplace  the solves that a re-solved record replaces (its "replaces", or a replanned pilot's start) are kept; it
+                 also compares the rows beneath the horizon-node rows with and without the replacement, since a
+                 horizon-node row can hide every solve it acts on
 The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
 """
 import csv
@@ -117,7 +119,7 @@ def solves(raw, mutate="", replaced=None):
             gone.add(cur["source"])
             if replaced is not None:
                 replaced.append((s["D"], s["M"], s["chart"], s["source"], cur["source"], float(s["_x"] - cur["_x"])))
-    gone = gone if mutate != "noreplace" else set()
+    gone = gone if "noreplace" not in mutate.split("+") else set()
     return [s for s in out if s["source"] not in gone]
 
 
@@ -134,7 +136,7 @@ def build(raw, mutate=""):
         # a half-node row replaces the re-noded row at its (D, M): that solve carries the centre series' error at x0
         for D, chart, M in [k for k in rows if k[1] == "half-node"]:
             rows.pop((D, "re-noded", M), None)
-    if mutate != "nohorizon":
+    if "nohorizon" not in mutate.split("+"):
         # a horizon-node row replaces both: their solves carry the horizon series' error at the last node
         for D, chart, M in [k for k in rows if k[1] == "horizon-node"]:
             rows.pop((D, "half-node", M), None)
@@ -175,6 +177,14 @@ def verify(raw, mutate=""):
             if w[c] != h[c]:
                 bad += 1
                 print(f"DIFFERS: D {h['D']} M {h['M']} {h['chart']}: {c} {h[c]!r} in the table, {w[c]!r} from raw")
+    if mutate == "noreplace":
+        # every solve a re-solve replaces may lie at a D whose horizon-node row hides it, so the control also compares
+        # the rows beneath the horizon-node ones, built with the replacement and without it
+        a = [{c: cell(r[c]) for c in COLS} for r in build(raw, "nohorizon")]
+        b = [{c: cell(r[c]) for c in COLS} for r in build(raw, "nohorizon+noreplace")]
+        under = abs(len(a) - len(b)) * len(COLS) + sum(x[c] != y[c] for x, y in zip(a, b) for c in COLS)
+        print(f"beneath the horizon-node rows: {under} cells differ without the replacement")
+        bad += under
     return bad, len(have) * len(COLS)
 
 
