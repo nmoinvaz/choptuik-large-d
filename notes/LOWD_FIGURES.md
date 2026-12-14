@@ -36,11 +36,13 @@ horizon (`hp/i1153/node_half.py --side horizon`). The horizon series is then sum
 D 3.011 that distance is its radius of convergence, so the 21-node rows there carry the series' error. A horizon-node
 row replaces the half-node row at its (D, M). At D 3.016 the extra node moves Δ by +7.5×10⁻²³, the null test. At
 D 3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). D 3.010875 was walked on 22 nodes from there (mm5, raw
-cac06d7808). The rows from D 3.0109375 up are still 21-node solves until their re-solves land: the lowest point of the
-local exponent below compares two 22-node rows, and the next one up a 22-node row with a 21-node one.
+cac06d7808). At D 3.01125 the extra node moves Δ by +2.80×10⁻⁸ (macm3, raw 021a63f27), so the 21-node rows' error
+changes sign between D 3.01090625 and 3.01125. The rows at D 3.0109375 and 3.011 and from D 3.0115 up are still 21-node
+solves until their re-solves land: the lowest point of the local exponent below compares two 22-node rows, and the next
+one up a 22-node row with a 21-node one.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
-commit 414346c84); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
+commit 021a63f27); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
 half-node rows a horizon-node row replaces kept) must fail it.
 
