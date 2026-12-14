@@ -2,7 +2,9 @@ name: hp bits
 # hp's bit-identity checks (AGENTS.md, notes/HIGH_M.md 9.5): highm_check.py's ref, scaled, jets and lu against the stored
 # reference files of the raw-data repository, each with its control, on a native release build of hp on Ubuntu (x86-64),
 # Windows and macOS (arm64). Each platform and check is its own job with its own build, since a wheel built for one
-# runner's CPU may not run on another runner of the same label. A last job compares the platforms' hashes.
+# runner's CPU may not run on another runner of the same label. A last job compares the platforms' hashes. lib runs
+# hp's own bit-identity unit tests of the Taylor recursion's forms (cols_, reuse_, tilt_) on each platform, without
+# the Python module.
 on:
   pull_request:
     paths: ["hp/Cargo.toml", "hp/Cargo.lock", ".github/workflows/hp_bits.yml"]
@@ -10,7 +12,7 @@ on:
     inputs:
       checks:
         description: Checks to run
-        default: ref,scaled,jets,lu
+        default: ref,scaled,jets,lu,lib
       ms:
         description: M list for ref
         # quoted: GitHub reads the bare list as one number, 8163248648096128
@@ -21,7 +23,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 env:
-  CHECKS: ${{ inputs.checks || 'ref,scaled,jets,lu' }}
+  CHECKS: ${{ inputs.checks || 'ref,scaled,jets,lu,lib' }}
   MS: ${{ inputs.ms || '8,16,32,48,64,80,96,128' }}
 jobs:
   plan:
@@ -29,6 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       checks: ${{ steps.plan.outputs.checks }}
+      lib: ${{ steps.plan.outputs.lib }}
     defaults:
       run:
         shell: bash
@@ -39,21 +42,23 @@ jobs:
         run: |
           json=$(python3 - <<'PY'
           import json, os, re
-          known = ["ref", "scaled", "jets", "lu"]
+          known = ["ref", "scaled", "jets", "lu", "lib"]
           checks = [c.strip() for c in os.environ["CHECKS"].split(",") if c.strip()]
           if not checks or set(checks) - set(known):
               raise SystemExit(f"checks must be some of {known}, not {os.environ['CHECKS']!r}")
           if not re.fullmatch(r"\d+(,\d+)*", os.environ["MS"]):
               raise SystemExit(f"the M list must be numbers separated by commas, not {os.environ['MS']!r}")
-          print(json.dumps([c for c in known if c in checks]))
+          print(json.dumps([c for c in known if c in checks and c != "lib"]))
           PY
           )
-          echo "checks: $json, ref's M: $MS"
-          echo "checks=$json" >> "$GITHUB_OUTPUT"
+          lib=$(python3 -c 'import os; print(str("lib" in [c.strip() for c in os.environ["CHECKS"].split(",")]).lower())')
+          echo "checks: $json, lib: $lib, ref's M: $MS"
+          { echo "checks=$json"; echo "lib=$lib"; } >> "$GITHUB_OUTPUT"
 
   run:
     name: ${{ matrix.check }}, ${{ matrix.os }}
     needs: plan
+    if: needs.plan.outputs.checks != '[]'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 330
     strategy:
@@ -288,10 +293,67 @@ jobs:
           path: ${{ runner.temp }}/hp_bits
           if-no-files-found: error
 
+  # lib: the unit tests that compare each f64 form of the Taylor recursion with the field-wide form bit for bit and run
+  # every form on a work left by the last evaluation (hp/src/cols_tests.rs, reuse_tests.rs, tilt_tests.rs), each with
+  # its controls asserted inside. The x86-64 runners build for x86-64-v3 (AVX2 and FMA), the lane path of our x86
+  # builds, where multidouble relaxes its forced inlining (#1122); target-cpu=native there may pick AVX-512.
+  # macos-latest is arm64, the NEON backend.
+  lib:
+    name: lib, ${{ matrix.os }}
+    needs: plan
+    if: needs.plan.outputs.lib == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rustflags: "-C target-cpu=x86-64-v3"
+          - os: windows-latest
+            rustflags: "-C target-cpu=x86-64-v3"
+          - os: macos-latest
+            rustflags: ""
+    env:
+      RUSTFLAGS: ${{ matrix.rustflags }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: hp
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build the lib tests
+        run: |
+          echo "RUSTFLAGS=$RUSTFLAGS"; rustc -V
+          cargo test --locked --profile release-dev --lib --no-run
+
+      - name: cols_, reuse_ and tilt_
+        run: cargo test --locked --profile release-dev --lib -- cols_ reuse_ tilt_
+
+      # The checks of which form ran must be able to fail: COLS_MUT_INTO=1 makes the f64 lanes take the other form of
+      # the recursion, COLS_MUT_FUSE=1 the other form of the lane-vector sums
+      - name: "control: COLS_MUT_INTO=1 and COLS_MUT_FUSE=1 must each fail cols_coeffs_bitwise"
+        run: |
+          for c in COLS_MUT_INTO COLS_MUT_FUSE; do
+            rc=0
+            env "$c=1" cargo test --locked --profile release-dev --lib cols_coeffs_bitwise > "$RUNNER_TEMP/ctl.log" 2>&1 || rc=$?
+            if [ $rc -eq 0 ] || ! grep -q 'ran the other form' "$RUNNER_TEMP/ctl.log"; then
+              cat "$RUNNER_TEMP/ctl.log"; echo "$c: exit $rc, the check did not fire"; exit 1
+            fi
+            echo "$c: exit $rc, fires"
+          done
+
   compare:
     name: compare the three platforms
     needs: [plan, run]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.checks != '[]' }}
     runs-on: ubuntu-latest
     defaults:
       run:
