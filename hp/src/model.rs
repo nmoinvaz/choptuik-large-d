@@ -1913,6 +1913,9 @@ impl<const B: usize> Equations<B> for Dss<'_, B> {
     const NR: usize = 2;
     const NG: usize = 1;
     const NAUX: usize = N_AUX;
+    // every form taylor_coeffs runs writes each entry of its work before reading it (reuse_tests); taylor_coeffs_at
+    // never gets a kept work, as the jet sessions that call it make their own
+    const REUSE_WORK: bool = true;
     type Prep = HPrep;
 
     fn try_prepare(&self, zh: &[f64], zl: &[f64]) -> Result<HPrep, String> {
