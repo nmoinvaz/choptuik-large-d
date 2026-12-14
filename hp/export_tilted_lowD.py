@@ -11,13 +11,17 @@ re-noded or half-node) and its note says which D and M the folder holds. `raw_so
 The half-node chart is the re-noded chart with a node at x0/2. Its solves carry no error from the centre series at x0
 (findings F509, about 0.02-0.03 of the residual that series leaves at x0), and a half-node row replaces the re-noded
 row at its (D, M).
+The horizon-node chart is the half-node chart with one more node, halfway from the last node to the horizon
+(hp/i1153/node_half.py --side horizon). Its solves carry no error from the horizon series at the last node, which near
+D 3.011 is summed at its radius of convergence, and a horizon-node row replaces the half-node and re-noded rows at its
+(D, M).
 A solve is a row when it converged, is no probe, start-only or mutated control, lies below D 3.04315, and has |F| at most
 1e-25 (the floor) or a shift of Delta from one more Newton call (delta_csv.err_of) at most NEWTON_MAX. The row at a
 (D, chart, M) is the one with the smallest |F|; `spread` is how far the other accepted solves there (a replan, a second
 start) lie from it. A state re-solved on a fresh plan replaces the solve it started from: a record of hp/tilted_record.py
 names those in "replaces", and a pilot.py --replan --replan_all record names its start state in "state", whose own record
 (the same stem, D, chart and M) is then dropped, and so on back along the chain of start states. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
-its D (the half-node chart first, then the re-noded one, where charts share an M), `resolved` a best row whose change is at most 1e-8
+its D (the horizon-node chart first, then the half-node and the re-noded one, where charts share an M), `resolved` a best row whose change is at most 1e-8
 (export_lowD.RESOLVED); a single M has no change and is not resolved. D is the double each solve was made at.
 
     cd hp && python3 export_tilted_lowD.py [--raw ROOT]            writes data/delta_tilted_lowD.csv
@@ -26,6 +30,7 @@ its D (the half-node chart first, then the re-noded one, where charts share an M
       accept  every converged-or-not solve is a row (the unconverged 3.02 floor_cut solve enters)
       dtop    rows at D >= 3.04315 are kept, which the dd table already holds
       nohalf  the re-noded rows that a half-node row replaces are kept
+      nohorizon  the half-node and re-noded rows that a horizon-node row replaces are kept
       noreplace  the solves that a re-solved record replaces (its "replaces", or a replanned pilot's start) are kept
 The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
 """
@@ -46,7 +51,7 @@ from raw_sources import pairs  # noqa: E402
 
 RAW_ROOT = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 FOLDERS = tuple(pairs("export_tilted_lowD"))      # (folder, chart); a folder with * stands for its matching subfolders
-CHART_RANK = {"pilot": 0, "re-noded": 1, "half-node": 2}   # which chart's row is best where charts share an M
+CHART_RANK = {"pilot": 0, "re-noded": 1, "half-node": 2, "horizon-node": 3}   # which chart's row is best where charts share an M
 D_TOP = 3.04315           # the dd table's lowest D
 FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate
 NEWTON_MAX = 1e-13        # a feeder's shift of Delta: 1e-3 of the smallest M change measured (1.0e-10 at D 3.04315)
@@ -128,6 +133,11 @@ def build(raw, mutate=""):
     if mutate != "nohalf":
         # a half-node row replaces the re-noded row at its (D, M): that solve carries the centre series' error at x0
         for D, chart, M in [k for k in rows if k[1] == "half-node"]:
+            rows.pop((D, "re-noded", M), None)
+    if mutate != "nohorizon":
+        # a horizon-node row replaces both: their solves carry the horizon series' error at the last node
+        for D, chart, M in [k for k in rows if k[1] == "horizon-node"]:
+            rows.pop((D, "half-node", M), None)
             rows.pop((D, "re-noded", M), None)
     for (D, chart, M), r in rows.items():
         lower = [m for (d, c, m) in rows if d == D and c == chart and m < M]

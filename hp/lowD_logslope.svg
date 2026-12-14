@@ -28,7 +28,7 @@
 <text x="87.5" y="342.7" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">dashed: no data</text>
 <line x1="80.0" y1="245.6" x2="640.0" y2="245.6" stroke="#1baf7a" stroke-width="2" stroke-dasharray="6 4"/>
 <line x1="80.0" y1="113.3" x2="640.0" y2="113.3" stroke="#eda100" stroke-width="2" stroke-dasharray="6 4"/>
-<g><circle cx="100.4" cy="306.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.010922: L 0.08132 (formula 0.08654)</title></g>
+<g><circle cx="100.4" cy="306.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.010922: L 0.08153 (formula 0.08654)</title></g>
 <g><circle cx="100.5" cy="306.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.010969: L 0.08156 (formula 0.08671)</title></g>
 <g><circle cx="100.8" cy="305.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011125: L 0.08226 (formula 0.08728)</title></g>
 <g><circle cx="101.2" cy="304.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011375: L 0.08332 (formula 0.08817)</title></g>
@@ -90,9 +90,9 @@
 <circle cx="278.3" cy="233.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="286.3" y1="227.7" x2="312.3" y2="207.8" stroke="#0b0b0b" stroke-width="1"/>
 <text x="316.3" y="211.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">peak 0.163 at D 3.106</text>
-<circle cx="100.4" cy="306.2" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="108.0" y1="312.7" x2="140.4" y2="340.2" stroke="#0b0b0b" stroke-width="1"/>
-<text x="144.4" y="344.2" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">0.081 at D 3.0109, below 0.15</text>
+<circle cx="100.4" cy="306.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="108.0" y1="312.5" x2="140.4" y2="340.1" stroke="#0b0b0b" stroke-width="1"/>
+<text x="144.4" y="344.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">0.082 at D 3.0109, below 0.15</text>
 <text x="640.0" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">scaling 0.3</text>
 <circle cx="559.8" cy="66" r="4.5" fill="#eda100"/>
 <text x="543.8" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">power law 0.15</text>

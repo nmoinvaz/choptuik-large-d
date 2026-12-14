@@ -11,7 +11,8 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
   path     the path, relative to the repository's root
   reader   export_lowD: role raw_tasks (RAW_TASKS: *points*.jsonl), raw_files (RAW_FILES: one record file), relayout
            (RELAYOUT_TASKS: m64_D*.npz) or lifts (LIFT_TASKS: out/lift_D*_points.jsonl)
-           export_tilted_lowD: role pilot, re-noded or half-node (FOLDERS: the chart of its *_D*_M*.json solves)
+           export_tilted_lowD: role pilot, re-noded, half-node or horizon-node (FOLDERS: the chart of its *_D*_M*.json
+           solves)
            pinned_raw: a path another script reads (export_delta_all, freezing_cut, kf21_rows, export_lowD's tau records,
            which keep their own names), listed here only for the overlay; its role names that script
            export_gamma_tilted: role rii_row (one rii.py output file, the reading at its D and M) or rii_check (one
@@ -51,7 +52,7 @@ PINNED_SH = os.path.join(HERE, "pinned_raw.sh")
 PINNED_READERS = ("export_lowD", "pinned_raw")     # the readers update_delta.py runs on the pinned tree
 COLS = ["path", "reader", "role", "overlay", "issue", "note"]
 ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"),
-         "export_tilted_lowD": ("pilot", "re-noded", "half-node"),
+         "export_tilted_lowD": ("pilot", "re-noded", "half-node", "horizon-node"),
          "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau"),
          "export_gamma_tilted": ("rii_row", "rii_check")}
 # the roles whose path is one file, which must be in the tree as named
@@ -59,6 +60,7 @@ FILE_ROLES = ("raw_files", "rii_row", "rii_check")
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",
+         "horizon-node": "*_D*_M*.json",
          "tilted": "pilot_D*_M*.json"}
 # the folders a reader would take, found from the files in them: (reader, roles, the folder's prefix, the file pattern under it)
 # the readers that expand a path with * (export_lowD reads each path as written)
@@ -67,7 +69,7 @@ GIT_LOCATION_VARS = ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_D
                      "GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_NAMESPACE")
 DISCOVER = (("export_lowD", ("lifts",), "", "out/lift_D*_points.jsonl"),
             ("export_lowD", ("relayout",), "", "m64_D*.npz"),
-            ("export_tilted_lowD", ("pilot", "re-noded", "half-node"), "I1153-", "*_D*_M*.json"))
+            ("export_tilted_lowD", ("pilot", "re-noded", "half-node", "horizon-node"), "I1153-", "*_D*_M*.json"))
 MUTATE = None
 
 
@@ -244,7 +246,7 @@ def selftest():
     _, unpin, _ = check(rows, files, folders, pinned)
     rows.pop()
     missing, _, unlisted = check(rows, files, folders, pinned)
-    want_un = [("I1153-x/m2", "export_tilted_lowD", "pilot/re-noded/half-node"), ("I9-b", "export_lowD", "lifts")]
+    want_un = [("I1153-x/m2", "export_tilted_lowD", "pilot/re-noded/half-node/horizon-node"), ("I9-b", "export_lowD", "lifts")]
     ok1 = missing == ["I9-gone"] and unpin == ["I9-b"]
     ok2 = unlisted == want_un
     good, bad_good = add_row(rows, "I9-b", dict(reader="export_lowD", role="lifts", issue="#1"), files, folders, pinned)
