@@ -19,11 +19,18 @@ Pass, written before the first run:
      the wider window's are the better ones), and there is at least one such value;
   5. every field junk_call's record adds (junk, junk_sigma, weak_kept_sigma, junk_edge_sigma, dz_full, junk_keep but
      the last) is one of pilot.STEP_KEYS, so the pilot's logged step keeps it.
+  6. sigma_floor: a second stand-in whose 1e-16 direction has Delta content (as a direction at the rounding floor
+     can, its vector being rounding), with the part r of 1e-12 along both left vectors of the pair. With sigma_floor
+     1e-12 both directions of the pair are removed and no direction below 1e-14 is kept, and after three calls |F| is
+     at most 10 times the |F| that three calls reach with the exact planted pair removed in place of the computed one.
+     That reference, not a fixed bar, is the limit here: the f64 LU's step at condition 1e17 stalls this stand-in near
+     6e-10 even with the exact pair removed. The window's Ritz values above about 1e-9 are rounding (the 1e-6 one reads
+     1e-8 or less), so they are not checked.
 --mutate=keep runs check 3 on the control's step, which keeps the pair: it must fail (exit 1). --mutate=nocopy drops
-junk_edge_sigma from the keys check 5 reads, and --mutate=edge scales the wider window's values by 1.1 before check
-4: each must fail (exit 1).
+junk_edge_sigma from the keys check 5 reads, --mutate=edge scales the wider window's values by 1.1 before check 4,
+and --mutate=nofloor runs check 6 with sigma_floor 0, which solves along the 1e-16 direction: each must fail (exit 1).
 
-    cd hp && python3 i1153/junk_call_check.py [--mutate=keep]
+    cd hp && python3 i1153/junk_call_check.py [--mutate=keep|nocopy|edge|nofloor]
 """
 import os
 import sys
@@ -41,18 +48,18 @@ N = 40
 class Plant:
     """F(z) = J (z - z*) + r + q(z), its f64 LU at the last newton_mixed call"""
 
-    def __init__(self, seed=3):
+    def __init__(self, seed=3, noise_delta=False):
         rng = np.random.default_rng(seed)
         U = np.linalg.qr(rng.standard_normal((N, N)))[0]
         X = np.linalg.qr(rng.standard_normal((N, N)))[0]
-        X[-1, :2] = 0.0                                   # the pair: no Delta component
+        X[-1, :1 if noise_delta else 2] = 0.0             # the pair: no Delta component (noise_delta: the first only)
         X = np.linalg.qr(X)[0]
         X[:, :2] /= np.linalg.norm(X[:, :2], axis=0)
         sig = np.r_[1e-17, 1e-16, 1e-6, np.linspace(0.5, 3, N - 3)]
         self.J = U @ np.diag(sig) @ X.T
         self.X, self.U, self.sig = X, U, sig
         self.zs = rng.standard_normal(N)
-        self.r = 1e-12 * U[:, 0]
+        self.r = 1e-12 * (U[:, 0] + U[:, 1] if noise_delta else U[:, 0])
         self.size = N
         self.m = 10 ** 6                                  # above DENSE_M_MAX: newton_solve's retry is the f64 one
         self.lu = None
@@ -84,8 +91,8 @@ class Plant:
 
 def main():
     mutate = next((x.split("=", 1)[1] for x in sys.argv[1:] if x.startswith("--mutate=")), "none")
-    if mutate not in ("none", "keep", "nocopy", "edge"):
-        sys.exit("--mutate takes keep, nocopy or edge")
+    if mutate not in ("none", "keep", "nocopy", "edge", "nofloor"):
+        sys.exit("--mutate takes keep, nocopy, edge or nofloor")
     from hpkernel.driver import newton_solve
     from pilot import STEP_KEYS, junk_call
     s = Plant()
@@ -146,6 +153,37 @@ def main():
     lost = [k for k in added if k not in keys]
     print(f"5. junk_call's fields in the pilot's step keys: {'all' if not lost else 'MISSING ' + ', '.join(lost)}")
     ok &= len(added) == 5 and not lost
+
+    s6 = Plant(noise_delta=True)
+    print(f"6. stand-in with Delta content at sigma 1e-16: |Delta component| {abs(s6.X[-1, 1]):.2e}")
+    z6 = s6.zs + e0 - s6.X[:, :2] @ (s6.X[:, :2].T @ e0)
+    zh6, zl6 = z6.copy(), np.zeros(N)
+    floor = 0.0 if mutate == "nofloor" else 1e-12
+    for c in range(3):
+        zh6, zl6, h6 = junk_call(s6, zh6, zl6, 1e-28, 6, 1e-9, sigma_floor=floor)
+        r6 = h6[-1]
+        if c == 0:
+            jsig, kept = sorted(r6.get("junk_sigma", [])), r6.get("weak_kept_sigma", [])
+        print(f"   call {c + 1}: removed {r6.get('junk')} (sigma {', '.join(f'{x:.1e}' for x in r6.get('junk_sigma', []))}), "
+              f"kept ({', '.join(f'{x:.1e}' for x in r6.get('weak_kept_sigma', []))}), lam {r6.get('lam')}, "
+              f"|F| {float(np.abs(s6.F(zh6 + zl6)).max()):.2e}")
+    c6a = len(jsig) >= 2 and max(jsig[:2]) < 1e-14 and not any(x < 1e-14 for x in kept)
+    F6 = float(np.abs(s6.F(zh6 + zl6)).max())
+    import pilot
+    T = np.linalg.qr(s6.X[:, :2])[0]
+    computed = pilot.junk_subspace
+    pilot.junk_subspace = lambda s_, w, dm, sigma_floor=0.0: (T, np.array([1e-17, 1e-16]), np.zeros(0))
+    try:
+        zhx, zlx = z6.copy(), np.zeros(N)
+        for c in range(3):
+            zhx, zlx, _ = junk_call(s6, zhx, zlx, 1e-28, 6, 1e-9)
+    finally:
+        pilot.junk_subspace = computed
+    Fx = float(np.abs(s6.F(zhx + zlx)).max())
+    c6b = F6 <= 10 * Fx
+    print(f"6a. sigma_floor {floor:g}: the pair removed, nothing below 1e-14 kept: {'yes' if c6a else 'NO'}; 6b. after 3 calls "
+          f"|F| {F6:.2e}, with the exact pair removed {Fx:.2e} (bar: at most 10 times it): {'pass' if c6b else 'FAIL'}")
+    ok &= c6a and c6b
     print("junk_call_check: " + ("PASS" if ok else "FAIL") + (f" (mutate={mutate})" if mutate != "none" else ""))
     return 0 if ok else 1
 

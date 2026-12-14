@@ -980,16 +980,18 @@ def _normal_solve(s, V):
     return W
 
 
-def junk_subspace(s, w, delta_max=1e-9, iters=8, engine="auto"):
+def junk_subspace(s, w, delta_max=1e-9, iters=8, engine="auto", sigma_floor=0.0):
     """Rayleigh-Ritz on the w weakest right singular directions; keep those whose Delta component is below delta_max
-    (the near-null centre directions, which the equations fix only to tol / sigma and Delta does not feel).
+    (the near-null centre directions, which the equations fix only to tol / sigma and Delta does not feel), and those
+    whose singular value is below sigma_floor whatever their Delta component: below the LU's rounding a direction's
+    vector is rounding too, and its Delta component says nothing.
     Returns (orthonormal basis, sigmas kept, sigmas dropped). engine: as weak_subspace's; multisolver's directions
     are already its Rayleigh-Ritz vectors, with their singular values."""
     L = s.size
     r = _weak_rust(s, w, iters, 0, engine, "dd")
     if r is not None:
         X, sig = r
-        keep = np.abs(X[-1, :]) < delta_max
+        keep = (np.abs(X[-1, :]) < delta_max) | (sig < sigma_floor)
         return np.linalg.qr(X[:, keep])[0] if keep.any() else np.zeros((L, 0)), sig[keep], sig[~keep]
     V = weak_subspace(s, w, iters=iters, engine="py")
     W = _normal_solve(s, V)
@@ -998,7 +1000,7 @@ def junk_subspace(s, w, delta_max=1e-9, iters=8, engine="auto"):
     X = V @ U
     X /= np.linalg.norm(X, axis=0)
     sig = 1 / np.sqrt(np.maximum(ev, 1e-300))
-    keep = np.abs(X[-1, :]) < delta_max
+    keep = (np.abs(X[-1, :]) < delta_max) | (sig < sigma_floor)
     return np.linalg.qr(X[:, keep])[0] if keep.any() else np.zeros((L, 0)), sig[keep], sig[~keep]
 
 

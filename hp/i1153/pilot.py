@@ -379,7 +379,7 @@ STEP_KEYS = ("dz", "lam", "dDelta", "piv", "t", "t_call", "t_res", "t_jac", "t_l
              "trials", "theta")
 
 
-def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f64", edge=0):
+def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f64", edge=0, sigma_floor=0.0):
     """One Newton call with the f64 Jacobian whose step leaves the near-null centre directions alone: the part of the
     step in driver.junk_subspace (of the w weakest right singular directions, those whose Delta component is below
     delta_max) is removed, then newton_solve's Armijo search. The equations fix those directions only to about
@@ -390,14 +390,15 @@ def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f6
     Jacobian (f64g refines the f64 LU's step by GMRES with exact products). edge > 0: the record also holds the
     singular values of a second window of w + edge directions from the same LU, ascending (junk_edge_sigma), for the
     log only: the step is the w window's. Its first w agree with the w window's to the subspace iteration's accuracy,
-    and the ones past w say whether the window ends in a gap."""
+    and the ones past w say whether the window ends in a gap. sigma_floor: a weak direction whose singular value is
+    below it is removed whatever its Delta component (driver.junk_subspace); 0 removes by Delta content alone."""
     t0 = time.time()
     dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, jac)
     nF = dd_norm(Fh, Fl)
     base = dict(it=0, F=nF, piv=(pmin, pmax), **info)
     if nF < tol:
         return zh, zl, [dict(base, dz=dd_norm(dh, dl), Delta=float(zh[-1]), t=round(time.time() - t0, 1))]
-    V, sk, sd = junk_subspace(s, w, delta_max)
+    V, sk, sd = junk_subspace(s, w, delta_max, sigma_floor=sigma_floor)
     full = dd_norm(dh, dl)
     if keep:
         sh, sl = np.asarray(dh), np.asarray(dl)                   # newton_solve's step, low parts kept
@@ -409,7 +410,7 @@ def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f6
     junk = dict(junk=int(V.shape[1]), junk_sigma=[float(x) for x in sk], weak_kept_sigma=[float(x) for x in sd],
                 dz_full=full, junk_keep=keep)
     if edge > 0:
-        _, ek, ed = junk_subspace(s, w + edge, delta_max)
+        _, ek, ed = junk_subspace(s, w + edge, delta_max, sigma_floor=sigma_floor)
         junk["junk_edge_sigma"] = sorted(float(x) for x in list(ek) + list(ed))
     for _ in range(max_halvings + 1):
         th, tl = dd_add(zh, zl, sh * lam, sl * lam)
@@ -446,6 +447,7 @@ def solve(a):
                                    + (["prev", os.path.basename(a.prev)] if a.prev else [])
                                    + (["prev2", os.path.basename(a.prev2)] if a.prev2 else [])
                                    + (["junk", a.junk, a.junk_delta_max, a.junk_keep] if a.junk else [])
+                                   + (["junk_sigma_floor", a.junk_sigma_floor] if a.junk and a.junk_sigma_floor else [])
                                    + (["jac", a.jac] if a.jac != "f64" else [])
                                    + (["damping", a.damping, a.nleq_mutate] if a.damping != "armijo" else []))
     res = None if a.no_resume else lowD_dd.resume_checkpoint(path("_ckpt.npz"), fp, log)
@@ -548,7 +550,7 @@ def solve(a):
                     + f", {len(rec1['trials'])} trials")
             elif a.junk:
                 zh2, zl2, h1 = junk_call(ch.s, zh, zl, a.tol, a.junk, a.junk_delta_max, keep=a.junk_keep, jac=a.jac,
-                                         edge=a.junk_edge)
+                                         edge=a.junk_edge, sigma_floor=a.junk_sigma_floor)
                 j = h1[-1]
                 log(f"junk-frozen step: {j.get('junk', 0)} directions removed (sigma "
                     + ", ".join(f"{x:.1e}" for x in j.get("junk_sigma", [])) + "), weak ones with Delta content solved ("
@@ -614,7 +616,8 @@ def solve(a):
         own = len(ch.s.plan(zh, zl, a.tol_step, a.hmax)[ch.b]) - 1
         log(f"the converged state's own plan: {own} tilted steps, {last['steps']} used")
     res = dict(state=os.path.basename(state), D=D, M=M, mutate=a.mutate or "none", A=a.A, kappa=a.kappa, jac=a.jac, junk=a.junk,
-               junk_delta_max=a.junk_delta_max if a.junk else None, junk_keep=a.junk_keep, converged=converged,
+               junk_delta_max=a.junk_delta_max if a.junk else None, junk_keep=a.junk_keep,
+               junk_sigma_floor=a.junk_sigma_floor if a.junk else None, converged=converged,
                reason=reason, Delta=last["Delta"], Delta_str=last["Delta_str"], F=last["F"], steps_taken=len(Fs) - 1,
                steps_tilted=last["steps"], margin_min=min((r["margin_min"] for r in rows if r["margin_min"] is not None),
                                                           default=None),
@@ -804,6 +807,9 @@ def main():
                     "(junk_call; 0: newton_solve's step)")
     ap.add_argument("--junk_delta_max", type=float, default=1e-9, help="with --junk: a direction whose Delta component is "
                     "below this is removed")
+    ap.add_argument("--junk_sigma_floor", type=float, default=0.0, help="with --junk: a direction whose singular value is "
+                    "below this is removed whatever its Delta component, as below the LU's rounding its vector is rounding "
+                    "too (0: by Delta content alone)")
     ap.add_argument("--damping", choices=("armijo", "nleq"), default="armijo", help="armijo: newton_solve's search on "
                     "|F|_2; nleq: the error-oriented damping of NLEQ-ERR (nleq.py), each trial one residual and one solve "
                     "with the step's LU")
