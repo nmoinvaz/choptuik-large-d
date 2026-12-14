@@ -1064,7 +1064,8 @@ fn lane_cs<T: Lane, const B: usize>(x: &[Fl<T, B>], y: &[Fl<T, B>], k: usize, lo
 /// formed term by term instead of read from stored series. Each sum's products and their order j = 0..=k are those
 /// of `lane_cs` on the stored series (multidouble's `cs_lane_into`), so the two are bitwise the same; the order reads
 /// g, c, p and m, three of which its other sums read anyway, instead of four more series, so less of the history
-/// passes through the cache
+/// passes through the cache. The two sums run as two loops, one accumulator each: both in one loop need more than
+/// AVX2's 16 vector registers and spill to the stack
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
 fn lane_cs_sd<T: Lane, const B: usize>(
@@ -1077,11 +1078,15 @@ fn lane_cs_sd<T: Lane, const B: usize>(
     b: usize,
 ) -> (T, T) {
     let mut s = T::acc0();
-    let mut d = T::acc0();
     for j in 0..=k {
         let (gj, cj) = (g[j].0[b], c[j].0[b]);
         let (pi, mi) = (p[k - j].0[b], m[k - j].0[b]);
         T::acc_mut(&mut s, &(gj + cj.mulp(n1)), &(pi + mi));
+    }
+    let mut d = T::acc0();
+    for j in 0..=k {
+        let (gj, cj) = (g[j].0[b], c[j].0[b]);
+        let (pi, mi) = (p[k - j].0[b], m[k - j].0[b]);
         T::acc_mut(&mut d, &(gj - cj), &(pi - mi));
     }
     (T::fin(s), T::fin(d))
