@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 275 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 276 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f607"></a>F607 | 2026-12-14 | gamma at D 3.01090625, M 320, on the 22-node state = 0.11396596748251062839 (mode residual 9.1e-25, \|F\| 5.5e-28). It is 8.9e-8 below the reading on the 21-node state (7.8e-7 relative), which it replaces. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f606"></a>F606 | 2026-12-14 | Delta at D 3.010875, M 320, 22 nodes = 2.0783643226246705 (\|F\| 7.0e-29), walked from D 3.01090625 and 1.2e-9 from the parabola through the three 22-node points above. The lowest local exponent, from two 22-node rows, is 0.0813 at D 3.010890625; L keeps falling. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f605"></a>F605 | 2026-12-14 | gamma at D 3.028, M 320 = 0.14001923864985347617 (mode residual 2.8e-33), 1.25e-9 below M 384 (8.9e-9 relative). From M 320 to 384 the change is 8.9e-9 at D 3.028, 1.7e-8 at 3.024 and 6.8e-8 at 3.022: about twice, then four times, so it grows faster than a fixed factor per step in D. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f604"></a>F604 | 2026-12-14 | gamma at D 3.0109375, M 320 = 0.11402777827746137 (lambda 8.7697928970142806, mode residual 2.4e-21, 4 iterations to 1e-15), read on the 21-node state; its 22-node re-solve is not yet at the floor. d ln gamma / d ln(D-3) from D 3.022 is 0.211. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
