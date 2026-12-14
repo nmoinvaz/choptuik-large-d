@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 271 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 272 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f603"></a>F603 | 2026-12-14 | gamma at D 3.01090625, M 320 = 0.11396605630529961 (lambda 8.7745424595647638, mode residual 1.2e-23, 5 iterations to 1e-15), read on the 21-node state, whose Delta is 1.25e-6 above the 22-node row (F602). Lowest D of gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f602"></a>F602 | 2026-12-14 | D 3.01090625 re-solved on 22 nodes, one more halfway from the last node to the horizon: 4 calls at lam 1 to \|F\| 1.2e-27, Delta 2.0788489955216161, -1.2517e-6 from the 21-node solve, whose horizon series is summed at its radius. At D 3.016 the node moved Delta by +7.5e-23 (null test). Lowest row of delta_tilted_lowD.csv; the 21-node rows just above carry the same kind of error, falling as D rises. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f598"></a>F598 | 2026-12-13 | gamma at D 3.022, M 320: 0.13213718324638520 (lambda 7.5678925146707816), mode residual 2.7e-30, on the tilted state Newton-polished to \|F\| 9.0e-28. Against the M 384 row at that D, gamma moves by 6.8e-8 relative from M 320 to 384, four times the 1.7e-8 at D 3.024 and about 100 times the 7e-10 at D 3.0425: the M error of gamma grows about fourfold per 0.002 lower in D. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f597"></a>F597 | 2026-12-13 | gamma at D 3.028, M 384, on the tilted state Newton-polished to \|F\| 3.1e-23: 0.14001923990251065 (lambda 7.1418756500624972), mode residual 3.1e-20; the Newton step moved lambda by -1.2e-15. Its M 320 partner, which gives this D's error bar, follows dh170's x86 timing test. Fifteenth reading of hp/data/gamma_tilted_lowD.csv. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
