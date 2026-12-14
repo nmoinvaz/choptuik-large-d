@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 283 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 284 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f615"></a>F615 | 2026-12-14 | Delta at D 3.0108125, M 320, on 22 nodes = 2.0773935691365198 (\|F\| 5.5e-28), walked from D 3.01084375. The local exponent's lowest point is now 0.0810 at D 3.010828125, 5.2e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f614"></a>F614 | 2026-12-14 | Delta at D 3.0115, M 320, on 22 nodes = 2.0879698707968721 (\|F\| 7.5e-28), +5.81e-9 from the 21-node row it replaces. On the positive side the 22-node shift falls 4.8x from D 3.01125 to 3.0115. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f613"></a>F613 | 2026-12-14 | Delta at D 3.011, M 320, on 22 nodes = 2.0803002094870903 (\|F\| 1.2e-27), -3.84e-7 from the 21-node row it replaces. The 22-node shifts run -1.25e-6, -8.20e-7, -3.84e-7 at D 3.01090625, 3.0109375, 3.011, then +2.80e-8 and +5.8e-9 at 3.01125 and 3.0115: the 21-node error changes sign between 3.011 and 3.01125. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f612"></a>F612 | 2026-12-14 | Delta at D 3.01084375, M 320, 22 nodes = 2.0778791807918627 (\|F\| 7.3e-28), walked from D 3.010875, 8.9e-10 below the parabola through the three 22-node points above. The lowest local exponent is now 0.0811 at D 3.010859375; L keeps falling. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
