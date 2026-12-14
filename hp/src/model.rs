@@ -27,7 +27,9 @@ use crate::linalg::StaircaseLu;
 use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
-use multidouble::field::{cs_at, cs_lane_into, cs_range_at, cs_sq_at, cs_sq_lane_into};
+use multidouble::field::{
+    cs_at, cs_into, cs_lane_into, cs_range_at, cs_range_into, cs_sq_at, cs_sq_into, cs_sq_lane_into, cs_w_into,
+};
 use multidouble::native::{Dtn, OV};
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
@@ -829,10 +831,14 @@ pub fn centre_state<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &F
 
 /// Taylor coefficients 1..=w.kt of the state about x0, order 0 in w.c[0..4] (p, m, a, c): the recursion of
 /// `Dss::taylor_coeffs` at the given omega, its tau derivatives shifted by `w.rate`. The f64 lanes (`VAL_F64`,
-/// `TAN_F64`) form it one lane vector at a time (`taylor_coeffs_cols`), bitwise the same.
+/// `TAN_F64`) form it one lane vector at a time (`taylor_coeffs_cols`), and on the tilted segment with its sums in
+/// place (`taylor_coeffs_tilted_into`), bitwise the same.
 #[inline(always)]
 pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
     if let Some(t) = ctx.tilt.as_ref().filter(|t| t.covers(x0)) {
+        if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
+            return taylor_coeffs_tilted_into(ctx, t, x0, omega, w);
+        }
         return taylor_coeffs_tilted(ctx, t, x0, omega, w);
     }
     if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
@@ -991,31 +997,7 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
         unreachable!("twenty-two scratch series")
     };
     let n1 = dim::<T, B>(ctx) - T::P::one();
-    let be = beta_series(x0, t.xa, t.xb);
-    let hh = Fl::<T, B>::cst(&t.h);
-    let hq = Fl::<T, B>::cst(&t.hp);
-    let chart = t.mutate != TILT_MUT_NOCHART;
-    for j in 0..=kt {
-        xs[j] = Fl::zero();
-        xi[j] = Fl::zero();
-        xt[j] = Fl::zero();
-    }
-    // x = xi0 + t + h beta, x_xi = 1 + h beta'(xi), x_theta = hp beta (zero in the control)
-    for j in 0..5.min(kt + 1) {
-        xs[j] = hh.muls(be[j]);
-        if chart {
-            xt[j] = hq.muls(be[j]);
-        }
-    }
-    xs[0] = xs[0].adds(DD::from_f64(x0));
-    if kt >= 1 {
-        xs[1] = xs[1].adds(DD::ONE);
-    }
-    for j in 0..4.min(kt + 1) {
-        xi[j] = hh.muls(be[j + 1].mul_f((j + 1) as f64));
-    }
-    xi[0] = xi[0].adds(DD::ONE);
-    let ix0 = Fl::<T, B>::splat(DD::ONE) / xs[0];
+    let ix0 = tilt_x_series(t, x0, kt, xs, xi, xt);
     let mut iw0 = Fl::<T, B>::zero();
     let mut iv0 = Fl::<T, B>::zero();
     for k in 0..kt {
@@ -1072,6 +1054,155 @@ fn taylor_coeffs_tilted<T: Lane, const B: usize>(ctx: &Ctx<B>, t: &Tilt<B>, x0: 
         jm[k + 1] = (rmx - sm) * iv0;
         p[k + 1] = jp[k + 1].muls(ik1);
         m[k + 1] = jm[k + 1].muls(ik1);
+    }
+}
+
+/// The tilted segment's x series about x0 into xs, xi and xt, orders 0..=kt, and 1 / x_0: both forms of the tilted
+/// recursion start from them.
+fn tilt_x_series<T: Lane, const B: usize>(
+    t: &Tilt<B>,
+    x0: f64,
+    kt: usize,
+    xs: &mut [Fl<T, B>],
+    xi: &mut [Fl<T, B>],
+    xt: &mut [Fl<T, B>],
+) -> Fl<T, B> {
+    let be = beta_series(x0, t.xa, t.xb);
+    let hh = Fl::<T, B>::cst(&t.h);
+    let hq = Fl::<T, B>::cst(&t.hp);
+    let chart = t.mutate != TILT_MUT_NOCHART;
+    for j in 0..=kt {
+        xs[j] = Fl::zero();
+        xi[j] = Fl::zero();
+        xt[j] = Fl::zero();
+    }
+    // x = xi0 + t + h beta, x_xi = 1 + h beta'(xi), x_theta = hp beta (zero in the control)
+    for j in 0..5.min(kt + 1) {
+        xs[j] = hh.muls(be[j]);
+        if chart {
+            xt[j] = hq.muls(be[j]);
+        }
+    }
+    xs[0] = xs[0].adds(DD::from_f64(x0));
+    if kt >= 1 {
+        xs[1] = xs[1].adds(DD::ONE);
+    }
+    for j in 0..4.min(kt + 1) {
+        xi[j] = hh.muls(be[j + 1].mul_f((j + 1) as f64));
+    }
+    xi[0] = xi[0].adds(DD::ONE);
+    Fl::<T, B>::splat(DD::ONE) / xs[0]
+}
+
+/// `taylor_coeffs_tilted` for the f64 lanes with every sum written in place (`cs_into`, `cs_range_into`, `cs_sq_into`,
+/// `cs_w_into`) and every elementwise step taken lane vector by lane vector into its series: the field-wide form's
+/// operations in its order, so its bits, without the whole fields its operators return and copy.
+fn taylor_coeffs_tilted_into<T: Lane, const B: usize>(
+    ctx: &Ctx<B>,
+    t: &Tilt<B>,
+    x0: f64,
+    omega: T,
+    w: &mut Work<T, B>,
+) {
+    let kt = w.kt;
+    let rate = w.rate;
+    if w.aux.len() < N_AUX_TILT {
+        w.aux.resize(N_AUX_TILT, vec![Fl::<T, B>::zero(); kt + 2]);
+    }
+    let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, ps, pd, gs, gd, jp, jm, xs, xi, xt, rps, rms, yw, yv] =
+        &mut w.aux[..N_AUX_TILT]
+    else {
+        unreachable!("twenty-two scratch series")
+    };
+    let n1 = dim::<T, B>(ctx) - T::P::one();
+    let ix0 = tilt_x_series(t, x0, kt, xs, xi, xt);
+    let one = T::splat(DD::ONE);
+    let mut iw0 = [T::zero(); B];
+    let mut iv0 = [T::zero(); B];
+    let mut tmp = vec![Fl::<T, B>::zero(); 13];
+    let [q, xp, xm, s, d, gx, hx, sc, sa, sp, sm, rpx, rmx] = &mut tmp[..] else { unreachable!("thirteen fields") };
+    for k in 0..kt {
+        cs_sq_into(&mut a2[k], a, k);
+        cs_sq_into(&mut q2[k], p, k);
+        cs_sq_into(q, m, k);
+        for b in 0..B {
+            q2[k].0[b] = q2[k].0[b] + q.0[b];
+        }
+        cs_into(&mut g[k], c, a2, k);
+        for b in 0..B {
+            g[k].0[b] = (g[k].0[b] - c[k].0[b]).mulp(n1);
+            uq[k].0[b] = q2[k].0[b] - a2[k].0[b].mulp(n1);
+        }
+        cs_into(&mut h[k], a, uq, k);
+        for b in 0..B {
+            h[k].0[b] = h[k].0[b] + a[k].0[b].mulp(n1);
+        }
+        pth[k] = dtau(ctx, &p[k], omega, &rate);
+        mth[k] = dtau(ctx, &m[k], omega, &rate);
+        cs_range_into(xp, xs, pth, k, 0, k.min(4));
+        cs_range_into(xm, xs, mth, k, 0, k.min(4));
+        for b in 0..B {
+            ps[k].0[b] = p[k].0[b] + m[k].0[b];
+            pd[k].0[b] = p[k].0[b] - m[k].0[b];
+            gs[k].0[b] = g[k].0[b] + c[k].0[b].mulp(n1);
+            gd[k].0[b] = g[k].0[b] - c[k].0[b];
+        }
+        cs_into(s, gs, ps, k);
+        cs_into(d, gd, pd, k);
+        for b in 0..B {
+            let sb = s.0[b] - (xp.0[b] - xm.0[b]);
+            let db = d.0[b] - (xp.0[b] + xm.0[b]);
+            rps[k].0[b] = (db + sb).mul_pwr2(0.5);
+            rms[k].0[b] = (db - sb).mul_pwr2(0.5);
+        }
+        // `Fl::muls`'s splat of 1 / (k + 1)
+        let ik1 = DV::splat(recip_int(k + 1));
+        cs_range_into(gx, xi, g, k, 0, k.min(3));
+        cs_range_into(hx, xi, h, k, 0, k.min(3));
+        if k >= 1 {
+            cs_w_into(sc, xs, c, k + 1, 1, k.min(4), |j| (k + 1 - j) as f64);
+            cs_w_into(sa, xs, a, k + 1, 1, k.min(4), |j| (k + 1 - j) as f64);
+        } else {
+            *sc = Fl::zero();
+            *sa = Fl::zero();
+        }
+        for b in 0..B {
+            c[k + 1].0[b] = ((gx.0[b] - sc.0[b]) * ix0.0[b]).mulc(ik1);
+            a[k + 1].0[b] = ((hx.0[b].mulf(0.5) - sa.0[b]) * ix0.0[b]).mulc(ik1);
+            // W = x (x - c - omega x_theta), V = x (x + c - omega x_theta), both with c_k known
+            let ot = xt[k].0[b] * omega;
+            yw[k].0[b] = (xs[k].0[b] - c[k].0[b]) - ot;
+            yv[k].0[b] = (xs[k].0[b] + c[k].0[b]) - ot;
+        }
+        cs_range_into(&mut ww[k], xs, yw, k, 0, k.min(4));
+        cs_range_into(&mut vv[k], xs, yv, k, 0, k.min(4));
+        if k == 0 {
+            for b in 0..B {
+                iw0[b] = one / ww[0].0[b];
+                iv0[b] = one / vv[0].0[b];
+            }
+        }
+        if k >= 1 {
+            cs_range_into(sp, ww, jp, k + 1, 1, k);
+            cs_range_into(sm, vv, jm, k + 1, 1, k);
+        } else {
+            *sp = Fl::zero();
+            *sm = Fl::zero();
+        }
+        cs_range_into(rpx, xi, rps, k, 0, k.min(3));
+        cs_range_into(rmx, xi, rms, k, 0, k.min(3));
+        for b in 0..B {
+            let jpk = (rpx.0[b] - sp.0[b]) * iw0[b];
+            let jmk = (rmx.0[b] - sm.0[b]) * iv0[b];
+            jp[k + 1].0[b] = jpk;
+            jm[k + 1].0[b] = jmk;
+            p[k + 1].0[b] = jpk.mulc(ik1);
+            m[k + 1].0[b] = jmk.mulc(ik1);
+        }
+        if k == 0 && ctx.mutate == COLS_MUT_ULP {
+            ulp_up(&mut p[1].0[0]);
+        }
     }
 }
 

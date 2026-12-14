@@ -3,9 +3,9 @@
 //! before it reads it. The order-at-a-time form (`taylor_coeffs_at`) is not checked: multishoot's jet sessions, its
 //! only callers, make their own works. Each check runs the recursion on a new work and on one with NaN in every entry past order 0 (and with the
 //! tilted form's extra scratch series already added), and compares the coefficients 0..=kt bit for bit: the field
-//! form, the lane-vector form with its two sums fused and stored (`fuse_sd`), and the tilted chart, on double-double
-//! and f64-tangent lanes, and the field form on jet lanes. Its control leaves
-//! order 0 poisoned too, and the check must see it.
+//! form, the lane-vector form with its two sums fused and stored (`fuse_sd`), and the tilted chart (on f64 lanes its
+//! in-place form, `taylor_coeffs_tilted_into`), on double-double and f64-tangent lanes, and the field form on jet
+//! lanes. Its control leaves order 0 poisoned too, and the check must see it.
 //!
 //! ```text
 //! cargo test --profile release-dev --lib reuse_
