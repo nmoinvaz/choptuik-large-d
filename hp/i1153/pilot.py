@@ -373,7 +373,7 @@ class Chart:
         return F if np.isfinite(F) else float("inf")
 
 
-def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f64"):
+def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f64", edge=0):
     """One Newton call with the f64 Jacobian whose step leaves the near-null centre directions alone: the part of the
     step in driver.junk_subspace (of the w weakest right singular directions, those whose Delta component is below
     delta_max) is removed, then newton_solve's Armijo search. The equations fix those directions only to about
@@ -381,7 +381,10 @@ def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f6
     the plain step along it is (u . F) / sigma, hundreds at a far start. keep: the control, the basis computed but the
     step kept whole (newton_solve's step). Returns (zh, zl, [record]) in newton_solve's record format, with the
     directions removed (junk), their singular values and the step's max|dz| before the removal (dz_full). jac: newton_step's
-    Jacobian (f64g refines the f64 LU's step by GMRES with exact products)."""
+    Jacobian (f64g refines the f64 LU's step by GMRES with exact products). edge > 0: the record also holds the
+    singular values of a second window of w + edge directions from the same LU, ascending (junk_edge_sigma), for the
+    log only: the step is the w window's. Its first w agree with the w window's to the subspace iteration's accuracy,
+    and the ones past w say whether the window ends in a gap."""
     t0 = time.time()
     dh, dl, Fh, Fl, pmin, pmax, info = newton_step(s, zh, zl, jac)
     nF = dd_norm(Fh, Fl)
@@ -399,6 +402,9 @@ def junk_call(s, zh, zl, tol, w, delta_max, keep=False, max_halvings=10, jac="f6
     lam = 1.0
     junk = dict(junk=int(V.shape[1]), junk_sigma=[float(x) for x in sk], weak_kept_sigma=[float(x) for x in sd],
                 dz_full=full, junk_keep=keep)
+    if edge > 0:
+        _, ek, ed = junk_subspace(s, w + edge, delta_max)
+        junk["junk_edge_sigma"] = sorted(float(x) for x in list(ek) + list(ed))
     for _ in range(max_halvings + 1):
         th, tl = dd_add(zh, zl, sh * lam, sl * lam)
         Th, Tl = s.residual(th, tl)
@@ -535,7 +541,8 @@ def solve(a):
                     + (f"lam {rec1['lam']:.4g}, theta {rec1['theta']:.4g}" if "lam" in rec1 else rec1.get("failed", ""))
                     + f", {len(rec1['trials'])} trials")
             elif a.junk:
-                zh2, zl2, h1 = junk_call(ch.s, zh, zl, a.tol, a.junk, a.junk_delta_max, keep=a.junk_keep, jac=a.jac)
+                zh2, zl2, h1 = junk_call(ch.s, zh, zl, a.tol, a.junk, a.junk_delta_max, keep=a.junk_keep, jac=a.jac,
+                                         edge=a.junk_edge)
                 j = h1[-1]
                 log(f"junk-frozen step: {j.get('junk', 0)} directions removed (sigma "
                     + ", ".join(f"{x:.1e}" for x in j.get("junk_sigma", [])) + "), weak ones with Delta content solved ("
@@ -798,6 +805,8 @@ def main():
                     "step's sign flipped, so no trial may pass")
     ap.add_argument("--junk_keep", action="store_true", help="with --junk, the control: the directions are computed but the "
                     "step is kept whole")
+    ap.add_argument("--junk_edge", type=int, default=0, help="with --junk, log the singular values of a window of JUNK + "
+                    "JUNK_EDGE directions beside each step's (junk_edge_sigma; the step is unchanged)")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
     a.ref_dir = a.out_dir
