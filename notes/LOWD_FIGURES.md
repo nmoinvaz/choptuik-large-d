@@ -16,15 +16,17 @@ state re-solved on a fresh plan by dh610 (`I1153-dh610/nh/D3.0110f/`), within 1.
 | data | where it enters |
 |---|---|
 | #1231 lifts: M 512 at D 3.04355, 3.044375, 3.0475 and 3.05, M 384 and 320 lifts at D 3.06875–3.125 | `hp/data/delta_dd_lowD.csv` (`hp/export_lowD.py`) |
-| tilted march, D 3.010875–3.043: 45 rows, 38 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
-| M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`) | the same file, column `change_from_lower_M` |
+| tilted march, D 3.010875–3.043: 48 rows, 38 D values, 4 of them resolved | `hp/data/delta_tilted_lowD.csv` (`hp/export_tilted_lowD.py`, new) |
+| M 320 → 384 changes at D 3.024 and 3.028 (macm3 `rn/`), and at D 3.0155 and 3.017 (dh610 `nh/cont384j/`) | the same file, column `change_from_lower_M` |
 
 The tilted rows are in no other table: `delta_all.csv` holds the double-double table only, and the pilot rows between
 D 3.031 and 3.0432 were in no main table at all. `hp/lowD_rows.py` joins the two tables for the plot scripts: it
 prefers the re-noded row at (D 3.031, M 320), and stops if the tables share a (D, M). The change of a tilted row is its
 Δ minus the next lower M's at the same D, formed by `export_tilted_lowD.py` only where both rows are stored. A tilted
-row is *resolved* where that change is at most 10⁻⁸, as for the double-double rows. D 3.016 to 3.020 have M 320
-only, so Δ(3.02) is the M 320 value.
+row is *resolved* where that change is at most 10⁻⁸, as for the double-double rows. D 3.018 to 3.020 have M 320
+only, so Δ(3.02) is the M 320 value. At D 3.016 the M 384 row is on the half-node chart and the M 320 row on the
+horizon-node one, so no change is formed there. The change grows as D falls: −2.7×10⁻⁸ at D 3.022, −1.83×10⁻⁷ at 3.017
+and −3.45×10⁻⁷ at 3.0155 (dh610's M 384 walk, which removes the Jacobian's weak directions).
 
 A state re-solved on a fresh plan (`pilot.py --replan --replan_all`, or `hp/tilted_record.py`) replaces the solves it
 started from, so D 3.011, 3.01125, 3.0115 and 3.012 are the seeds re-solved that way (mm5, dh610). Against the solves on
@@ -95,7 +97,8 @@ table's states, one reading per (D, M), from the residual inverse iteration of `
 - D 3.026 at M 384 is the first reading taken after a Newton step on a fresh plan. The step took max|F| from
   3.7×10⁻¹³ to 1.0×10⁻²² and moved λ by −2.3×10⁻¹⁵ (`dlam_newton`).
 
-Below D 3.02 the M 384 states are open (#1153): the walk's Jacobian has a near-null pair there.
+Below D 3.02 the M 384 walk's Jacobian has a near-null pair (#1153). The walk that removes those directions has
+converged at D 3.0155, 3.016 and 3.017; γ has not been read on its states.
 `python3 hp/export_gamma_tilted.py --raw <raw clone> --rev 32b584f0b --verify` rebuilds the file and compares it cell
 by cell with the stored one. `--mutate=pair` (the change taken against the next higher M) and `--mutate=tail` (the
 tail without its geometric sum) must fail it.

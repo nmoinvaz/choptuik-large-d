@@ -46,6 +46,7 @@ I1153-dh610/nh/cont384,export_tilted_lowD,half-node,1,#1153,"M 384 walk below D 
 I1274-mac/resolved,export_tilted_lowD,half-node,0,#1274,"tilted states re-solved on a fresh plan (rii.py --newton --save), each record replacing the solves it names (raw 1b591d645)"
 I1153-mm5/seeds/nh*,export_tilted_lowD,half-node,0,#1153,"seeds re-solved by pilot.py --replan --replan_all, each replacing the solve of its start state (raw a08d96bcd)"
 I1153-mm5/frontier/D*,export_tilted_lowD,half-node,0,#1153,"frontier points from copy starts (pilot.py --D from the nearest converged state), each replaced by its --replan --replan_all re-solve"
+I1153-dh610/nh/cont384j/D*,export_tilted_lowD,half-node,0,#1153,"M 384 walk below D 3.019 with weak directions removed (pilot --junk), one subfolder per D"
 I1087-mm5,pinned_raw,export_delta_all,1,#1087,direct solves
 I1088-*,pinned_raw,export_delta_all,1,#1088,"form-S direct solves at M 32 (direct_s.jsonl), every I1088-* folder"
 I1098-mac-a/ladder_records,pinned_raw,export_delta_all,1,#1098,ladder records
@@ -79,7 +80,7 @@ I1274-dh170/v2/d3028_m384/rii,export_gamma_tilted,rii_row,0,#1274,
 I1274-dh170/v2/d3028_m320/rii,export_gamma_tilted,rii_row,0,#1274,
 I1274-macm3/d3022_m320/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,
 I1274-mm5/d31090625_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,"D 3.01090625 M 320 on the 22-node state; it replaces the 21-node reading (raw 24b8031d84), 8.88e-8 above it (raw 32b584f0b)"
-I1274-macm3/d3109375_m320/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,"D 3.0109375 M 320 on the 21-node state; its 22-node re-solve is not yet at the floor (raw 118586084)"
+I1274-macm3/d3109375_m320/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.0109375 M 320 on the 21-node state; its 22-node re-solve is not yet at the floor (raw 118586084)
 I1274-dh170/main/rii_m320,export_gamma_tilted,rii_check,0,#1274,"D 3.04 M 320, dense, against the block reading"
 I1274-mm5/D3.015_M320_vs/rii_block,export_gamma_tilted,rii_check,0,#1274,"D 3.015 M 320, the inherited plan, against the fresh-plan reading"
 I1153-mm5/frontier/h22/C,export_tilted_lowD,horizon-node,0,#1153,the 22-node null test at D 3.016 (node_half.py --side horizon on the half-node state; raw 7f8716dc5)

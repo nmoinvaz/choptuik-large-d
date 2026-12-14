@@ -352,9 +352,9 @@ def tilted_counts():
     """notes/LOWD_FIGURES.md 1: the rows, D values and resolved best rows of hp/data/delta_tilted_lowD.csv and their D range"""
     import csv
     tl = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_tilted_lowD.csv"))))
-    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.010875–3.043: 45 rows, 38 D values, 4 of them resolved")]
+    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.010875–3.043: 48 rows, 38 D values, 4 of them resolved")]
     D = [float(r["D"]) for r in tl]
-    return [("tilted rows", len(tl), 45, 1, t), ("tilted D values", len(set(D)), 38, 1, t),
+    return [("tilted rows", len(tl), 48, 1, t), ("tilted D values", len(set(D)), 38, 1, t),
             ("tilted best rows that are resolved", sum(r["best"] == "1" and r["resolved"] == "1" for r in tl), 4, 1, t),
             ("tilted lowest D", min(D), 3.010875, 1e-8, t), ("tilted highest D", max(D), 3.043, 1e-3, t)]
 
