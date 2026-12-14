@@ -39,12 +39,12 @@ D 3.011 that distance is its radius of convergence, so the 21-node rows there ca
 row replaces the half-node row at its (D, M). At D 3.016 the extra node moves Δ by +7.5×10⁻²³, the null test. At D
 3.01090625 it moves Δ by −1.2517×10⁻⁶ (mm5, raw bba16b8fd). D 3.010875 and 3.01084375 were walked on 22 nodes from
 there (mm5, raw cac06d7808 and f90177389). At D 3.0109375 the extra node moves Δ by −8.20×10⁻⁷ (mm5, raw 2e778735d),
-at D 3.011 by −3.84×10⁻⁷ (dh170, raw 5e5bde5bb) and at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27), so the 21-node
-rows' error changes sign between D 3.011 and 3.01125. The rows from D 3.0115 up are still 21-node solves until their
-re-solves land; below D 3.0115 every row is a 22-node one.
+at D 3.011 by −3.84×10⁻⁷ (dh170, raw 5e5bde5bb) at D 3.01125 by +2.80×10⁻⁸ (macm3, raw 021a63f27) and at D 3.0115 by
++5.81×10⁻⁹ (macm3, raw 6c37a089d), so the 21-node rows' error changes sign between D 3.011 and 3.01125. The rows from
+D 3.012 up are still 21-node solves until their re-solves land; below D 3.012 every row is a 22-node one.
 
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
-commit 5e5bde5bb); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
+commit 6c37a089d); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
 half-node rows a horizon-node row replaces kept) must fail it.
 

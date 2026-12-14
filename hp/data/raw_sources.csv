@@ -90,3 +90,4 @@ I1153-macm3/h22re/a,export_tilted_lowD,horizon-node,0,#1153,D 3.01125 re-solved 
 I1153-mm5/frontier/h22/R1fin,export_tilted_lowD,horizon-node,0,#1153,D 3.0109375 re-solved on 22 nodes to the floor from R1's state (raw 2e778735d)
 I1153-mm5/frontier/h22/W2,export_tilted_lowD,horizon-node,0,#1153,D 3.01084375 walked on 22 nodes from W1 (raw f90177389)
 I1153-dh170/h22fin/R2,export_tilted_lowD,horizon-node,0,#1153,D 3.011 re-solved on 22 nodes to the floor from mm5's R2 state (raw 5e5bde5bb)
+I1153-macm3/h22re/b,export_tilted_lowD,horizon-node,0,#1153,D 3.0115 re-solved on 22 nodes from its 21-node state (raw 6c37a089d)
