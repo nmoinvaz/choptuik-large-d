@@ -5,6 +5,7 @@ the top band of harmonics (k/M above 0.8). With --step, the same per unknowns' b
 horizon) for the f64 Newton step dz = -J^-1 F, from one Jacobian; nothing is saved.
 
     python3 hp/i1153/fblocks.py STATE.npz [--D D --Delta0 S] [--step] [--threads 10] [--mutate=plant:B]
+    python3 hp/i1153/fblocks.py STATE.npz [--D D --Delta0 S] --diff LATER.npz [--mutate=plant:B]
 
 STATE is a tilted state written by pilot.py (converged or _fail). --D and --Delta0 make the copy start as pilot.py does
 (start_state). The top-band share of a field is max |c_k| over k/M > 0.8 divided by max |c_k| over all k, from the
@@ -14,6 +15,11 @@ transform of the field on the doubled grid [f, -f] (odd and even harmonics alike
 residual block that touches node B (its own condition or the one before it) holds the largest |F|, at least 100 times
 the unplanted state's largest. Run it on a converged state; it exits 1 otherwise. Its control, --mutate=noplant:B,
 changes nothing and must exit 1.
+
+--diff LATER.npz reports, per unknowns' block, how far a later state of the same M and nodes (a pilot checkpoint or its
+result) lies from STATE's start: the steps a run took, without a Jacobian or a solver. With --mutate=plant:B and LATER the
+same file as STATE (no --D), node B's unknowns of LATER get a relative change of 1e-9. Pass: node B's block holds the
+largest difference, above 0 and at least 100 times every other block's. Its control, --mutate=noplant:B, must exit 1.
 """
 import argparse
 import os
@@ -58,12 +64,57 @@ def report_blocks(title, v, M, labels):
     return rows
 
 
+def report_unknowns(title, dz, M, nodes):
+    """per unknowns' block of dz (the centre, each node, the horizon): the largest |dz|, its field, top-band shares"""
+    K = len(nodes)
+    print(f"{title}: max|dz| {np.abs(dz).max():.3e}, dDelta {dz[-1]:+.3e}")
+    print("  unknowns  max|dz|     field  top share per field")
+    parts = [("centre", dz[:2 * M].reshape(2, M))]
+    parts += [(f"node {i} x {nodes[i]:.4g}", dz[2 * M + 4 * M * i:2 * M + 4 * M * (i + 1)].reshape(4, M))
+              for i in range(K)]
+    parts += [("horizon", dz[2 * M + 4 * M * K:-1].reshape(-1, M))]
+    rows = []
+    for name, blk in parts:
+        mx = np.abs(blk).max(axis=1)
+        rows.append((name, float(mx.max())))
+        print(f"  {name:22s} {mx.max():10.3e}  {NAMES[int(mx.argmax())]:5s}  "
+              + " ".join(f"{top_share(r):6.3f}" for r in blk))
+    return rows
+
+
+def diff(a, zh, zl, meta):
+    """--diff: the later state's distance from the start, per unknowns' block; with --mutate the planted check"""
+    lh, ll, lm = load(a.diff)
+    M, nodes = int(meta["M"]), list(meta["nodes"])
+    if len(lh) != len(zh) or int(lm["M"]) != M or list(lm["nodes"]) != nodes:
+        raise SystemExit("--diff is not a state of the same M and nodes")
+    lh = np.array(lh, dtype=float)
+    if a.mutate:
+        B = int(a.mutate.split(":")[1])
+        o = 2 * M + 4 * M * B
+        lh[o:o + 4 * M] *= 1 + (0.0 if a.mutate.startswith("noplant:") else 1e-9)
+    dz = (lh - np.asarray(zh, dtype=float)) + (np.asarray(ll, dtype=float) - np.asarray(zl, dtype=float))
+    print(f"{os.path.basename(a.diff)} (D {lm['D']}) against {os.path.basename(a.state)}'s start (D {meta['D']}, "
+          f"Delta {float(zh[-1]) + float(zl[-1]):.16g}); M {M}, {len(nodes)} nodes")
+    rows = report_unknowns("later state minus start", dz, M, nodes)
+    if not a.mutate:
+        return 0
+    name = f"node {B} x {nodes[B]:.4g}"
+    top = max(rows, key=lambda r: r[1])
+    rest = max((v for n, v in rows if n != name), default=0.0)
+    ok = top[0] == name and top[1] > 0 and top[1] >= 100 * rest
+    print(f"check: largest block {top[0]} ({top[1]:.3e}) against {name} and 100x the rest ({rest:.3e}): "
+          f"{'pass' if ok else 'FAILED'}")
+    return 0 if ok else 1
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("state")
     ap.add_argument("--D", type=float)
     ap.add_argument("--Delta0")
     ap.add_argument("--step", action="store_true")
+    ap.add_argument("--diff", help="a later state of the same M and nodes, reported against STATE's start")
     ap.add_argument("--threads", type=int, default=10)
     ap.add_argument("--A", type=float, default=1.45e-3)
     ap.add_argument("--kappa", type=float, default=5.5)
@@ -72,6 +123,8 @@ def main():
     if a.mutate and not a.mutate.startswith(("plant:", "noplant:")):
         ap.error("--mutate takes plant:B or noplant:B")
     zh, zl, meta, segs_t, iv = start_state(*load(a.state), a.D, a.Delta0)
+    if a.diff:
+        return diff(a, zh, zl, meta)
     M = int(meta["M"])
     ch = Chart(zh, zl, meta, a.threads, a.A, a.kappa, 0, 1e-30, 0.05, segs_t, iv, lambda m: None)
     nodes = ch.nodes
@@ -108,16 +161,7 @@ def main():
     if a.step:
         dh, dl, *_ = newton_step(ch.s, zh, zl, jac="f64")
         dz = np.asarray(dh) + np.asarray(dl)
-        print(f"Newton step (f64 Jacobian): max|dz| {np.abs(dz).max():.3e}, dDelta {dz[-1]:+.3e}")
-        print("  unknowns  max|dz|     field  top share per field")
-        parts = [("centre", dz[:2 * M].reshape(2, M))]
-        parts += [(f"node {i} x {nodes[i]:.4g}", dz[2 * M + 4 * M * i:2 * M + 4 * M * (i + 1)].reshape(4, M))
-                  for i in range(K)]
-        parts += [("horizon", dz[2 * M + 4 * M * K:-1].reshape(-1, M))]
-        for name, blk in parts:
-            mx = np.abs(blk).max(axis=1)
-            print(f"  {name:22s} {mx.max():10.3e}  {NAMES[int(mx.argmax())]:5s}  "
-                  + " ".join(f"{top_share(r):6.3f}" for r in blk))
+        report_unknowns("Newton step (f64 Jacobian)", dz, M, nodes)
     return 0
 
 
