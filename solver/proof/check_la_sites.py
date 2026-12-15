@@ -711,12 +711,23 @@ def sites(tree):
     return out
 
 
+_SITES = {}
+
+
+def sites_once(tree):
+    """sites(tree), found once per tree object: the selftest's controls share every tree but the ones they replace"""
+    hit = _SITES.get(id(tree))
+    if hit is None or hit[0] is not tree:
+        hit = _SITES[id(tree)] = (tree, sites(tree))     # the tree is kept, so its id is not reused
+    return hit[1]
+
+
 def scan(files, root=HERE):
     hits = []
     quoted = {os.path.normpath(os.path.join(root, q)) for q in QUOTED_FITS}
     for f, tree in sorted(files.items()):
         name = rel(f, root)
-        for line, func, kind, snip in sites(tree):
+        for line, func, kind, snip in sites_once(tree):
             if os.path.normpath(f) in quoted and not is_fit(kind):
                 continue                                    # a quoted fit script is held to its fits, not to every numpy call
             hits.append((name, line, func, kind, snip))
