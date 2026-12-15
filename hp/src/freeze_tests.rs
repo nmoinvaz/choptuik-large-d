@@ -107,3 +107,10 @@ fn freeze_hdd_block_rows_are_dd() {
     assert!(a && b, "HDD_BLOCK rows with frozen rows");
     assert!(!c, "control: HDD_LASTSEG must not give the horizon rows in double-double");
 }
+
+#[test]
+fn freeze_rejects_off_diagonal_nan() {
+    let (lo, _) = pair(3, f64::NAN);
+    assert_eq!(kfreeze_of(&lo), 3);
+    assert!(check_freeze(&lo).is_err());
+}
