@@ -2253,14 +2253,16 @@ pub fn jvp<const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], vh: &[f64], vl:
         return Err("jvp: no mode-matrix shift (lam) supported".into());
     }
     // JVP_MUT_DELTA: the Delta tangent dv + dv 1e-20
-    let mut vd = (vh.to_vec(), vl.to_vec());
-    if mutate == JVP_MUT_DELTA {
+    let sh = ctx.shooting();
+    let (mut jv, f) = if mutate == JVP_MUT_DELTA {
         let dv = delta_of(vh, vl);
         let dv = dv + dv * DD::from_f64(1e-20);
-        (vd.0[l - 1], vd.1[l - 1]) = (dv.hi, dv.lo);
-    }
-    let sh = ctx.shooting();
-    let (mut jv, f) = sh.jvp::<Double>(&[zh, zl], &[vd.0.as_slice(), vd.1.as_slice()], par)?;
+        let (mut h, mut lpart) = (vh.to_vec(), vl.to_vec());
+        (h[l - 1], lpart[l - 1]) = (dv.hi, dv.lo);
+        sh.jvp::<Double>(&[zh, zl], &[&h, &lpart], par)?
+    } else {
+        sh.jvp::<Double>(&[zh, zl], &[vh, vl], par)?
+    };
     let kb = ctx.k();
     if mutate == JVP_MUT_HORIZON {
         let (t, r0) = (ctx.block_target(kb), kb * 4 * m);
