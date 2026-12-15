@@ -196,10 +196,12 @@ def resume_checkpoint(ckpt, fp, log, mutate=False):
     return None
 
 
-def chord_phase(s, zh, zl, tol, start_below, max_steps, log, mutate=0):
+def chord_phase(s, zh, zl, tol, start_below, max_steps, log, mutate=0, *, newton_F=None):
     """Chord steps with the LU stored in s (the last Newton call's): one residual and one block solve each (s.chord), no
     Jacobian. Starts only when max |F| at z is below start_below; a trial z + dz is taken when its max |F| is at most half
     the current one, and the phase ends converged (max |F| < tol), at the first rejected trial, or after max_steps.
+    With newton_F, replace the absolute entry threshold by a tenfold reduction from the Newton step's starting
+    residual. Return to fresh factors when a tiny correction no longer gives a tenfold reduction.
     mutate (the controls of test_chord.py): 1, the step's sign flipped (every trial must be rejected); 2, flipped and
     taken without the test (the guard removed). Returns zh, zl, records, converged.
     After a Newton call this is Shamanskii's method with m set by the halving test (V. E. Shamanskii, Ukrain. Mat. Zh. 19
@@ -208,7 +210,10 @@ def chord_phase(s, zh, zl, tol, start_below, max_steps, log, mutate=0):
     ch, cl, Fh, Fl = s.chord(zh, zl)
     F = float(np.abs(np.asarray(Fh) + np.asarray(Fl)).max())
     recs = []
-    if not F < start_below:
+    if newton_F is not None:
+        if not np.isfinite(F) or not F <= 0.1 * newton_F:
+            return zh, zl, recs, False
+    elif not F < start_below:
         return zh, zl, recs, False
     for c in range(max_steps):
         if F < tol:
@@ -223,7 +228,11 @@ def chord_phase(s, zh, zl, tol, start_below, max_steps, log, mutate=0):
         log(f"    chord {c}: max|F| {F:.2e} -> {F2:.2e} {'taken' if ok else 'rejected'}")
         if not ok:
             break
+        at_floor = newton_F is not None and recs[-1]["dz"] <= 1e-12 and F2 > 0.1 * F
         zh, zl, ch, cl, F = th, tl, ch2, cl2, F2
+        if at_floor and F >= tol:
+            log(f"    reuse stopped at max|F| {F:.2e}, max|dz| {recs[-1]['dz']:.2e}, refreshing Jacobian")
+            break
     return zh, zl, recs, F < tol
 
 
@@ -323,6 +332,8 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
         log("  newton_solve: this hpkernel has no stall option (built before #925); solve_point applies the stall rule "
             "itself, one residual per step")
     # plain Newton with backtracking, one iteration per call so that every accepted step is checkpointed
+    adaptive = getattr(a, "adaptive_chord", False)
+    reuse_seconds = 0.0
     for it in range(a.it_max):
         if hist and (hist[-1].get("accepted") or ("lam" not in hist[-1] and "piv" in hist[-1] and hist[-1]["F"] < a.tol)
                      or "failed" in hist[-1] or hist[-1].get("chord_converged")):
@@ -347,9 +358,12 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
             break
         # optional (a.chord_from, default off): after a full step, chord steps with that step's LU while |F| halves
         # each step (notes/LOW_D_SPEEDUP.md, step 3); the final LU refresh below then serves the sensitivities
-        if getattr(a, "chord_from", 0) and h1 and h1[-1].get("lam") == 1.0:
-            zh, zl, recs, conv = chord_phase(s, zh, zl, a.tol, a.chord_from, getattr(a, "chord_max", 20), log,
-                                             getattr(a, "chord_mutate", 0))
+        if (adaptive or getattr(a, "chord_from", 0)) and h1 and h1[-1].get("lam") == 1.0:
+            started = time.perf_counter()
+            zh, zl, recs, conv = chord_phase(
+                s, zh, zl, a.tol, getattr(a, "chord_from", 0), getattr(a, "chord_max", 20), log,
+                getattr(a, "chord_mutate", 0), newton_F=h1[-1]["F"] if adaptive else None)
+            reuse_seconds += time.perf_counter() - started
             if recs:
                 hist.append(dict(chords=recs, chord_converged=conv, F=recs[-1]["F_trial"] if recs[-1]["accepted"] else recs[-1]["F"]))
                 save(ckpt, np.asarray(zh), np.asarray(zl), dict(meta_c, it=len(hist)))
@@ -374,12 +388,17 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
     zh, zl = np.asarray(zh), np.asarray(zl)
     Fh, Fl = s.residual(zh, zl)
     F = float(np.abs(np.asarray(Fh) + np.asarray(Fl)).max())
+    reuse_stats = {}
+    if adaptive or getattr(a, "chord_from", 0):
+        trials = [r for step in hist for r in step.get("chords", [])]
+        reuse_stats.update(adaptive_chord=adaptive, chord_trials=len(trials), chord_taken=sum(r["accepted"] for r in trials),
+                           chord_seconds=round(reuse_seconds, 3))
     if not F < a.accept:
         # not converged: record it, keep the state under a _fail name (a start for a retry), no sensitivities
         dt = time.time() - t0
         rec = dict(D=D, M=M, Delta=float(zh[-1]), Delta_lo=float(zl[-1]), F=F, its=len(hist), seconds=round(dt, 1),
                    nodes=nodes, kt=a.kt, kcs=a.kcs, ks=a.ks, tol_step=a.tol_step, hmax=a.hmax, solver=a.solver,
-                   source=src, threads=a.threads, converged=False)
+                   source=src, threads=a.threads, converged=False, **reuse_stats)
         if hist and "failed" in hist[-1]:
             rec["failed"] = hist[-1]["failed"]      # why Newton stopped: "line search" or "stall"
         with open(a.out, "a") as f:
@@ -405,7 +424,7 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
                steps=sum(len(g) - 1 for g in s.get_segs()), piv=(pmin, pmax), sens_max=max(sens),
                sens=[float(f"{v:.2e}") for v in sens], tail_c=tc, tail_h=th,
                dDelta_est=delta_correction(s, Fh, Fl), F_harm=[float(f"{v:.4e}") for v in hk],
-               solver=a.solver, source=src, threads=a.threads, converged=True)
+               solver=a.solver, source=src, threads=a.threads, converged=True, **reuse_stats)
     if a.jac != "dd":
         rec.update(jac=a.jac)
     if peak_rss_mb() is not None:
