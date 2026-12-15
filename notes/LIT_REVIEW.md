@@ -2725,13 +2725,18 @@ Hermite-type predictors from solutions and tangents.
 | **M. L. Parks, E. de Sturler, G. Mackey, D. D. Johnson, S. Maiti**, SIAM J. Sci. Comput. 28 (2006) 1651–1674, doi:10.1137/040607277 | record | Krylov subspace recycling for sequences of slowly changing systems; fewer products over the sequence | the walk is such a sequence; only useful once a Krylov step works on our weak directions |
 | **P. Deuflhard**, Numer. Math. 22 (1974) 289–315, doi:10.1007/BF01406969 | record | damped Newton for nearly singular Jacobians, motivated by multiple shooting | the same problem as the removal of weak directions (`--junk`); his rank reduction is cited in the #527 addendum |
 
-**Recommended tasks (for the coordinator).**
-1. A tangent predictor for the walk (Allgower–Georg), on the new D's step plan, with every state put on that plan
-   before it is combined (the BifurcationKit pattern). If a start came in near 10⁻⁶, a point would need one Newton call
-   instead of three. Wait for dh610's plan test (the segment of max|F| in its copy and secant builds) before
-   building it.
-2. Broyden's good update in the f64 chord phase (Broyden 1965; Deuflhard's QNERR), as `newton_od` has in octo-double:
-   it may carry on where the chord stalls after call 2.
+**Recommended tasks (for the coordinator), and what came of them (2026-12-15).**
+1. Better starts. The plan reading is out: D 3.01475's converged state on D 3.0145's plan, with a third of the valley's
+   steps dropped, moves max|F| by 4×10⁻¹⁷ (dh610, raw 9e0b68ab2), so putting states on the new plan (the BifurcationKit
+   pattern) is not needed here. Extrapolating the states is: W9's start built by `march_rn.py --build --delta0 quad
+   --hold_k 0` from the four walk states above it has max|F| 2.67×10⁻⁴, against 4.05×10⁻² for its copy start (raw
+   2f0a50758). With `--hold_k 60` it is 1.28×10⁻³, all of it in the held harmonics. On trial on mm5's lane B. A tangent
+   predictor (Allgower–Georg) is not built.
+2. Broyden's good update in the f64 chord phase (Broyden 1965; Deuflhard's QNERR), in the recursive inverse form.
+   It failed the bar written before its first run, on chord_after_check.py's case (M 48, D 4, one phase after the
+   first Newton call): 13 steps to max|F| below 10⁻²⁸ against 23 for the chord, where the bar was at most half; its
+   step ratios stay between 0.01 and 0.1 instead of falling. The controls (the update skipped, its sign flipped) fired.
+   Not merged.
 3. Newton–Krylov without the Jacobian, and Krylov recycling: not now, until a Krylov step is found that the weak
    directions do not throw off.
 
