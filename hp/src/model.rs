@@ -160,11 +160,18 @@ pub const TILT_MUT_MIXED: u8 = 2;
 pub fn tilt_hp_mismatch(h: &[f64], hp: &[f64], gp: Option<&[f64]>) -> (f64, f64) {
     let m = h.len();
     let tau = std::f64::consts::TAU / m as f64;
+    // Both Fourier sums use the same m angles.
+    let angles: Vec<_> = (0..m)
+        .map(|i| {
+            let a = tau * i as f64;
+            (a.cos(), a.sin())
+        })
+        .collect();
     let modes: Vec<(f64, f64)> = (1..m.div_ceil(2))
         .map(|k| {
             h.iter().enumerate().fold((0.0, 0.0), |(re, im), (l, v)| {
-                let a = tau * (k * l % m) as f64;
-                (re + v * a.cos(), im - v * a.sin())
+                let (cos, sin) = angles[k * l % m];
+                (re + v * cos, im - v * sin)
             })
         })
         .collect();
@@ -175,8 +182,8 @@ pub fn tilt_hp_mismatch(h: &[f64], hp: &[f64], gp: Option<&[f64]>) -> (f64, f64)
             .enumerate()
             .map(|(i, (re, im))| {
                 let k = i + 1;
-                let a = tau * (k * j % m) as f64;
-                -4.0 * k as f64 * (re * a.sin() + im * a.cos()) / m as f64
+                let (cos, sin) = angles[k * j % m];
+                -4.0 * k as f64 * (re * sin + im * cos) / m as f64
             })
             .sum();
         let ds = gp.map_or(*hpj, |g| hpj * g[j]);
