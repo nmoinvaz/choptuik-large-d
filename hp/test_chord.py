@@ -10,7 +10,7 @@ Pass: all four converge to the same Delta within 1e-26; (2) and (4) build fewer 
     python3 test_chord.py [--threads 1]          exit 0 when every case passes
     python3 test_chord.py --mutate               the guard removed (chord_mutate 2): exit 1 is the expected result
 
-    python3 test_chord.py --mutate-adaptive      reversed adaptive corrections must fail the build saving check
+    python3 test_chord.py --mutate_adaptive      (4) with the chord step's sign flipped: exit 1 is the expected result
 
 The counting wrapper selects the Python Newton loop. Times include the final sensitivity calculation."""
 import argparse
@@ -89,7 +89,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--mutate", action="store_true")
-    ap.add_argument("--mutate-adaptive", action="store_true", help="reverse adaptive corrections, expect failure")
+    ap.add_argument("--mutate_adaptive", action="store_true", help="(4) with the chord step's sign flipped (must fail)")
     a = ap.parse_args()
     planted()
     zh, zl, meta = load(os.path.join(HERE, "data", "lowD_states", "lowD_D4.0000_M48.npz"))
