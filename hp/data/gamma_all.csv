@@ -54,6 +54,7 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 3.0109375,320,0.1140277782774613698364665,tilted,I1274-macm3/d3109375_m320/rii_m320_block,,,,,,sum,,missing:gamma dM
 3.01090625,320,0.1139659674825106283944983,tilted,I1274-mm5/d31090625_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
 3.010875,320,0.1139041234756860835593046,tilted,I1274-dh370/d3108750_m320_h22/run,,,,,,sum,,missing:gamma dM
+3.01084375,320,0.1138421916675704704791231,tilted,I1274-macm3/d31084375_m320_h22/rii_m320_block,,,,,,sum,,missing:gamma dM
 8.25,48,0.4480905621766111,dd,hp/data/local/gamma_dd.jsonl:up_D8.2500.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
 9.0,48,0.45169317931902225,dd,hp/data/local/gamma_dd.jsonl:up_D9.0000.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
 10.0,48,0.4555879375038044,dd,hp/data/local/gamma_dd.jsonl:up_D10.0000.npz,,,,2.5e-15,,sum,estimator,gamma root:estimator:2.5e-15;missing:gamma dM
