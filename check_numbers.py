@@ -1186,11 +1186,11 @@ def gamma_all_counts():
     import csv
     g = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/gamma_all.csv"))))
     N = "notes/ERR_SCATTER.md"
-    t = [(N, "124 rows (32 low-D, 3\ntau-mapped, 22 on the tilted states, 67 continuation D")]
+    t = [(N, "125 rows (32 low-D, 3\ntau-mapped, 23 on the tilted states, 67 continuation D")]
     n = lambda k: sum(r["kind"] == k for r in g)                                          # noqa: E731
-    return [("gamma_all.csv rows", len(g), 124, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
+    return [("gamma_all.csv rows", len(g), 125, 1, t), ("gamma_all.csv low-D rows", n("lowD"), 32, 1, t),
             ("gamma_all.csv tau rows", n("tau"), 3, 1, t), ("gamma_all.csv continuation rows", n("dd"), 67, 1, t),
-            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 107, 1, [(N, "not an error bar for gamma: 107 of the 124 rows")])]
+            ("gamma_all.csv rows without an err", sum(not r["err"] for r in g), 108, 1, [(N, "not an error bar for gamma: 108 of the 125 rows")])]
 
 
 @check
