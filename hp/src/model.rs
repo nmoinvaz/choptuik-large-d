@@ -523,12 +523,19 @@ pub(crate) fn resid_d<T: Lane, const B: usize>(
 }
 
 /// D from its row-major hi and lo parts. With HP_COMPACT_DMAT=1 the f64 dual lanes' products go by D's diagonals when
-/// its hi parts are Toeplitz (`DMat::use_diagonals`), with the dense products' bits.
+/// its hi parts are Toeplitz (`DMat::use_diagonals`), with the dense products' bits. With HP_FFT_DMAT=1 they go by FFTs
+/// where D is circulant or skew-circulant (`DMat::use_fft`), with their own roundings; a D it refuses keeps the dense
+/// products, with a notice.
 #[cfg(any(test, feature = "python"))]
 pub(crate) fn dmat_rows<const B: usize>(hi: &[f64], lo: &[f64]) -> DMat<B> {
     let mut d = DMat::<B>::from_rows(hi, lo);
     if std::env::var("HP_COMPACT_DMAT").as_deref() == Ok("1") {
         d.use_diagonals();
+    }
+    if std::env::var("HP_FFT_DMAT").as_deref() == Ok("1") {
+        if let Err(defect) = d.use_fft() {
+            eprintln!("HP_FFT_DMAT: D at M {} is not circulant (defect {defect:.3e}); dense products", 8 * B);
+        }
     }
     d
 }
