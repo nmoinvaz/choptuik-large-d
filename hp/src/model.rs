@@ -416,7 +416,14 @@ fn recip_planted_parts(r: &[f64; 8]) -> [f64; 8] {
 /// takes the first ones, which with RECIP_EXACT are 1/k's own rounding to that many.
 pub fn recip_value<const B: usize>(ctx: &Ctx<B>, k: usize) -> [f64; 8] {
     let r = if ctx.exact_recip == RECIP_EXACT {
-        recip_parts(k as u64)
+        // Reuse the exact parts across fields and steps. Apply the controls to a copy below.
+        use std::sync::OnceLock;
+        static PARTS: [OnceLock<[f64; 8]>; 128] = [const { OnceLock::new() }; 128];
+        if (1..=PARTS.len()).contains(&k) {
+            *PARTS[k - 1].get_or_init(|| recip_parts(k as u64))
+        } else {
+            recip_parts(k as u64)
+        }
     } else {
         let d = recip_int(k);
         [d.hi, d.lo, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
