@@ -19,7 +19,9 @@ chart). Each D of the ladder, in order:
   model's margin is at least 0.8 eps0 and its min x_xi at least 0.2; the kernel's margin on the new chart is at least 0.7 eps0 and
   within 0.1 eps0 of the model's. --mutate sign designs with -h and --mutate zero with h = 0: each must fail the first check (exit 1)
   before any kernel call on the new chart. A plan that is not finite or has under half or over twice the steps of Z1's is
-  replaced by Z1's plan (logged);
+  replaced by Z1's plan (logged). --keep_chart writes the state with Z1's own h, h' and plan, not designed again (the check
+  KEEP: bit for bit Z1's), and B1 and B2 then test Z1's chart at the predicted state; --mutate sign and zero flip or zero Z1's
+  h there and must still fail B1, and --mutate keep moves Z1's h by one ulp and must fail KEEP;
 - the solve: pilot.py on that file under the M 320 track's stop rules (--start_max 0.4, at most 3 calls to |F| < 1e-3, each
   cutting |F| by 2x, the floor_cut rule), --tol --feeder_tol (1e-12) on every D but the last, the last to 1e-28 and replanned once
   (tag <tag>r);
@@ -88,6 +90,10 @@ def hold_high(zh, zl, z1h, z1l, M, K, kc, names=("m_h", "a_h")):
     return tuple(np.asarray(v) for v in dd_axpy(1.0, corr, np.zeros_like(corr), zh, zl)), corr
 
 
+def fm0(f):
+    return "-" if f is None else format(f, ".3e")
+
+
 def build(a):
     """the start state of one D: predicted, planned on a chart designed on its own march (see the module docstring)"""
     require_raw(os.path.join(a.out, "x"), allow=a.allow_unraw)
@@ -150,7 +156,10 @@ def build(a):
     omega = 2 * np.pi / float(zh[-1] + zl[-1])
     prof = renode.Profile(xi, X, C, xa, xb, omega)
     old = prof.evaluate(ch0.h, ch0.hp)
-    h, hp, f, ev = prof.designed(a.eps0, a.kmax)
+    if a.keep_chart:  # Z1's h, h' and plan, so the start stays on the chart of the states it came from
+        h, hp, f, ev = np.asarray(ch0.h, dtype=float), np.asarray(ch0.hp, dtype=float), None, old
+    else:
+        h, hp, f, ev = prof.designed(a.eps0, a.kmax)
     say(f"Z1's chart on the predicted state: model margin {old['margin']:.4e}, min(c - x) {old['gap']:.4e}, min x_xi "
         f"{old['min_xxi']:.3f}")
     if a.mutate == "sign":
@@ -159,7 +168,7 @@ def build(a):
         h, hp = 0 * h, 0 * hp
     if a.mutate:
         ev = prof.evaluate(h, hp)
-    say(f"design eps0 {a.eps0:g}: raise f {f:.3e}, model margin {ev['margin']:.4e} ({ev['margin'] / a.eps0:.2f} eps0) at xi "
+    say(f"{'Z1' if a.keep_chart else 'design'} eps0 {a.eps0:g}: raise f {fm0(f)}, model margin {ev['margin']:.4e} ({ev['margin'] / a.eps0:.2f} eps0) at xi "
         f"{ev['margin_xi']:.5f} theta index {ev['margin_theta_index']}, min(c - x) {ev['gap']:.4e}, min x_xi {ev['min_xxi']:.3f}, "
         f"max|h| {ev['h_max']:.3e}, omega max|h'| {ev['omega_hp_peak']:.3e}")
     check("B1", ev["margin"] >= 0.8 * a.eps0 and ev["min_xxi"] >= 0.2,
@@ -172,10 +181,24 @@ def build(a):
     n_old = len(ch0.segs[b]) - 1
     plan = "predicted state"
     t1 = time.time()
+    if a.keep_chart and a.mutate == "keep":  # the control of KEEP: one ulp off in Z1's h
+        meta2["h"][0] = float(np.nextafter(meta2["h"][0], np.inf))
+    if a.keep_chart:
+        ch = pilot.Chart(zh, zl, meta2, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, [list(g) for g in ch0.segs], None, say)
+        plan = "Z1 (kept)"
+        z1m = zs[0][2]  # Z1's own meta, as stored
+        check("KEEP", [float(v) for v in meta2["h"]] == [float(v) for v in z1m["h"]]
+              and [float(v) for v in meta2["hp"]] == [float(v) for v in z1m["hp"]]
+              and [[float(v) for v in g] for g in ch.segs] == [[float(v) for v in g] for g in z1m["segs"]],
+              "h, h' and the plan bit for bit Z1's stored ones")
     try:
+        if a.keep_chart:
+            raise StopIteration
         ch = pilot.Chart(zh, zl, meta2, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, None, None, say)
         steps = len(ch.segs[b]) - 1
         ok = 0.5 * n_old <= steps <= 2 * n_old and np.isfinite(ch.F(zh, zl))
+    except StopIteration:
+        ok = True
     except Exception as e:  # a plan from a state off the solution can fail to return
         say(f"the plan at the predicted state raised {type(e).__name__}: {e}")
         ok = False
@@ -314,7 +337,9 @@ def main():
     ap.add_argument("--margin_min", type=float, default=3e-4)
     ap.add_argument("--tol_step", type=float, default=1e-30)
     ap.add_argument("--hmax", type=float, default=0.05)
-    ap.add_argument("--mutate", default="", choices=["", "sign", "zero"])
+    ap.add_argument("--mutate", default="", choices=["", "sign", "zero", "keep"])
+    # with --build: keep Z1's h, h' and plan instead of designing them again (B1 and B2 then test Z1's chart)
+    ap.add_argument("--keep_chart", action="store_true")
     ap.add_argument("--refs", default=os.path.expanduser("~/Source/choptuik-large-d-raw-push"))
     ap.add_argument("--dry", action="store_true")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
