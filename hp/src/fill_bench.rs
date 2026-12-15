@@ -247,6 +247,7 @@ fn diff_bits<T: Lane, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], prep
 
 fn profile<const B: usize>(v: &[f64]) {
     let (ctx, zh, zl) = ctxfile::load::<B>(v);
+    println!("  compact odd derivative in Fun<4> Taylor steps: {}", ctx.odd_d.is_some());
     let m = 8 * B;
     let fields = std::env::var("FORM").map(|s| s == "fields").unwrap_or(false);
     let delta = delta_of(&zh, &zl);

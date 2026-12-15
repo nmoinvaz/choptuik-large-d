@@ -42,16 +42,20 @@ def dmat_odd(M, dps=40):
     with mp.workdps(dps):
         N = 2 * M
         out = []
-        for i in range(M):
-            for j in range(M):
-                v = mp.mpf(0)
-                for jj, sgn in ((j, 1), (j + M, -1)):
-                    if jj != i:
-                        d = (i - jj) * mp.pi / N
-                        v += sgn * mp.mpf(0.5) * (-1) ** (i - jj) * mp.cot(d)
-                out.append(v)
+        # Each diagonal has one i-j. Keep the original two cotangents in order, even at offset
+        # zero, and compute both signs independently to retain the rounded low parts.
+        for offset in range(1 - M, M):
+            v = mp.mpf(0)
+            for k, sgn in ((offset, 1), (offset - M, -1)):
+                if k:
+                    v += sgn * mp.mpf(0.5) * (-1) ** k * mp.cot(k * mp.pi / N)
+            out.append(v)
         hi, lo = dd_from_mp(out)
-    return hi.reshape(M, M), lo.reshape(M, M)
+
+    def expand(lag):
+        return np.lib.stride_tricks.sliding_window_view(lag, M)[:, ::-1].copy()
+
+    return expand(hi), expand(lo)
 
 
 def phase_weights(M, dps=40):

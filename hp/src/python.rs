@@ -1455,6 +1455,7 @@ macro_rules! make_ctx {
             $( $bb => Box::new(Ctx::<$bb> {
                 n: $n,
                 d: DMat::<$bb>::from_rows($dh, $dl),
+                odd_d: crate::odd_dmat::OddD::configured($dh),
                 phase: Fl::<DV, $bb>::load($ph, $pl),
                 nodes: $nodes,
                 segs: $segs,
