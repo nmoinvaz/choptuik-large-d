@@ -34,7 +34,7 @@ use multisolver::Problem;
 use multidouble::simd::Native;
 use multishoot::BlockLanes;
 use multishoot::control::Control;
-use multishoot::periodic::Parity;
+use multishoot::periodic::{DMatRef, Parity};
 use multishoot::series::{series_lus, Derivative, PeriodicLu, Refine};
 use multishoot::{Equations, ExtraRow, LaneConst, ProjectedRows, Rate, Shooting, Work};
 use crate::team::{Slots, TeamRef};
@@ -497,10 +497,7 @@ pub(crate) fn dtau_t<T: Lane, const B: usize>(ctx: &Ctx<B>, x: &Fl<T, B>, omega:
 /// lane vector b of `dapply_c`
 #[inline(always)]
 pub(crate) fn dapply_c_lane<T: Lane, const B: usize>(d: &DMat<B>, c: Option<&DMat<B>>, b: usize, f: &Fl<T, B>) -> T {
-    match c {
-        Some(c) if T::VAL_QD || T::VAL_OD => d.apply_lane(b, f) + c.apply_lane(b, f),
-        _ => d.apply_lane(b, f),
-    }
+    DMatRef { d, c }.apply_lane(b, f)
 }
 
 /// The residual rhs - (omega D f + kappa f) of a slaving or horizon solve, D with its remainder (`dapply_c`), each lane
@@ -558,10 +555,7 @@ pub(crate) fn dmat_rows<const B: usize>(hi: &[f64], lo: &[f64]) -> DMat<B> {
 /// f64 and double-double lanes apply D alone
 #[inline(always)]
 pub(crate) fn dapply_c<T: Lane, const B: usize>(d: &DMat<B>, c: Option<&DMat<B>>, f: &Fl<T, B>) -> Fl<T, B> {
-    match c {
-        Some(c) if T::VAL_QD || T::VAL_OD => d.apply(f) + c.apply(f),
-        _ => d.apply(f),
-    }
+    DMatRef { d, c }.apply(f)
 }
 
 impl<const B: usize> Ctx<B> {
@@ -1268,22 +1262,7 @@ const N_AUX_AT: usize = N_AUX + 6;
 /// values in the jet's own coefficient arithmetic (octo-, quad- or double-double), as `MatLane::dmat_apply` forms each
 /// coefficient of a jet
 pub(crate) fn dapply_at<T: Lane, const B: usize>(ctx: &Ctx<B>, x: &Fl<T, B>, j: usize, out: &mut Fl<T, B>) {
-    if T::VAL_OD {
-        let r = ctx.dapp(&Fl::<OV, B>(std::array::from_fn(|b| x.0[b].coef_od(j))));
-        for b in 0..B {
-            out.0[b].set_coef_od(j, r.0[b]);
-        }
-    } else if T::VAL_QD {
-        let r = ctx.dapp(&Fl::<QV, B>(std::array::from_fn(|b| x.0[b].coef_qd(j))));
-        for b in 0..B {
-            out.0[b].set_coef_qd(j, r.0[b]);
-        }
-    } else {
-        let r = ctx.d.apply(&Fl::<DV, B>(std::array::from_fn(|b| x.0[b].coef(j))));
-        for b in 0..B {
-            out.0[b].set_coef(j, r.0[b]);
-        }
-    }
+    DMatRef { d: &ctx.d, c: ctx.dc.as_ref() }.apply_at(x, j, out);
 }
 
 /// `taylor_coeffs` for the coefficient of order j in the jet variable alone (multishoot's
