@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 303 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 304 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f635"></a>F635 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0665894618275412 at D 3.010125 (\|F\| 1.9e-27) and 2.0660928004664534 at D 3.01009375 (\|F\| 1.7e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0778 at D 3.010109375, 5.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f634"></a>F634 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0675813147787513 at D 3.0101875 (\|F\| 2.3e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0780 at D 3.010171875, 5.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f633"></a>F633 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0680765081791175 at D 3.01021875 (\|F\| 2.0e-27) and 2.0670856329631066 at D 3.01015625 (\|F\| 3.2e-28), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0781 at D 3.0101875, 5.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f632"></a>F632 | 2026-12-15 | M 320 to 384 change of Delta at D 3.0145 on 22 nodes: -4.643e-7 against its M 320 row, from a solve stopped at its floor (\|F\| 2.4e-11, Delta moving 3.2e-12 in its last call). The change is 0.093 of the 5e-6 bar, after -4.277e-7 at D 3.015 and -4.597e-7 at D 3.01475. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
