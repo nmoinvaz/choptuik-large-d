@@ -153,48 +153,9 @@ def planted(mutate):
     return 0 if ok else 1
 
 
-def main():
-    if len(sys.argv) > 1 and sys.argv[1] == "planted":
-        ap = argparse.ArgumentParser()
-        ap.add_argument("which")
-        ap.add_argument("--mutate", default="")
-        a = ap.parse_args()
-        sys.exit(planted(a.mutate))
-    ap = argparse.ArgumentParser()
-    ap.add_argument("out")
-    ap.add_argument("state")
-    ap.add_argument("--sigma", required=True)
-    ap.add_argument("--tol", type=float, default=1e-13)
-    ap.add_argument("--max_it", type=int, default=8)
-    ap.add_argument("--match", default="valley")
-    ap.add_argument("--tilt", action="store_true")
-    ap.add_argument("--A", type=float, default=1.45e-3)
-    ap.add_argument("--kappa", type=float, default=5.5)
-    ap.add_argument("--threads", type=int, default=6)
-    ap.add_argument("--hmax", type=float, default=0.05)
-    ap.add_argument("--seed", type=int, default=1)
-    ap.add_argument("--mutate", default="")
-    ap.add_argument("--check_only", action="store_true")
-    ap.add_argument("--storage", default="dense", choices=["dense", "block"])
-    ap.add_argument("--newton", type=int, default=0)
-    ap.add_argument("--plan", default="own", choices=["own", "stored"])
-    ap.add_argument("--compare", action="store_true")
-    ap.add_argument("--save", default="")
-    from raw_out import FLAG, HELP, require_raw
-    ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
-    a = ap.parse_args()
-    require_raw(a.out, allow=a.allow_unraw)
-    if a.save:
-        require_raw(a.save, allow=a.allow_unraw)
-    t0 = time.time()
-
-    def log(msg):
-        print(f"[{time.time() - t0:6.0f} s] {msg}", flush=True)
-
-    def write(row):
-        with open(a.out, "a") as fh:
-            fh.write(json.dumps(row) + "\n")
-
+def build(a, log):
+    """the solver of a.state as main sets it up (match node, tilt chart, plan), and the state: (s, zh, zl, meta,
+    info, used, m), used the plan and m the match node"""
     import hpkernel
     import mode_matched as MMD
     import tilt_det as TD
@@ -260,6 +221,53 @@ def main():
     info.update(plan=a.plan, F=MMD.residual_max(s, zh, zl))
     log(f"{info['state']}: D {meta['D']} M {M} map {grid} match {m} tilt {a.tilt} chart {info.get('chart')} plan "
         f"{a.plan}; |F| {info['F']:.3e}")
+    return s, zh, zl, meta, info, used, m
+
+
+def main():
+    if len(sys.argv) > 1 and sys.argv[1] == "planted":
+        ap = argparse.ArgumentParser()
+        ap.add_argument("which")
+        ap.add_argument("--mutate", default="")
+        a = ap.parse_args()
+        sys.exit(planted(a.mutate))
+    ap = argparse.ArgumentParser()
+    ap.add_argument("out")
+    ap.add_argument("state")
+    ap.add_argument("--sigma", required=True)
+    ap.add_argument("--tol", type=float, default=1e-13)
+    ap.add_argument("--max_it", type=int, default=8)
+    ap.add_argument("--match", default="valley")
+    ap.add_argument("--tilt", action="store_true")
+    ap.add_argument("--A", type=float, default=1.45e-3)
+    ap.add_argument("--kappa", type=float, default=5.5)
+    ap.add_argument("--threads", type=int, default=6)
+    ap.add_argument("--hmax", type=float, default=0.05)
+    ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--mutate", default="")
+    ap.add_argument("--check_only", action="store_true")
+    ap.add_argument("--storage", default="dense", choices=["dense", "block"])
+    ap.add_argument("--newton", type=int, default=0)
+    ap.add_argument("--plan", default="own", choices=["own", "stored"])
+    ap.add_argument("--compare", action="store_true")
+    ap.add_argument("--save", default="")
+    from raw_out import FLAG, HELP, require_raw
+    ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
+    a = ap.parse_args()
+    require_raw(a.out, allow=a.allow_unraw)
+    if a.save:
+        require_raw(a.save, allow=a.allow_unraw)
+    t0 = time.time()
+
+    def log(msg):
+        print(f"[{time.time() - t0:6.0f} s] {msg}", flush=True)
+
+    def write(row):
+        with open(a.out, "a") as fh:
+            fh.write(json.dumps(row) + "\n")
+
+    import mode_matched as MMD
+    s, zh, zl, meta, info, used, m = build(a, log)
     # a state solved on its stored outward plan solves this layout and plan only to their difference of discretization
     # (inward steps over the valley): --newton steps of the mixed Newton (f64 Jacobian, double-double residual and
     # update) make it a solution of the discretization the mode matrix linearizes
