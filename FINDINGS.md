@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 296 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 297 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f628"></a>F628 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0700524156396330 at D 3.01034375 (\|F\| 9.9e-27) and 2.0695591669015242 at D 3.0103125 (\|F\| 5.9e-28), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0788 at D 3.010328125, 5.6e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f627"></a>F627 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0710374622101452 at D 3.01040625 (\|F\| 7.0e-27) and 2.0705451804466194 at D 3.010375 (\|F\| 1.3e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0790 at D 3.010390625, 5.5e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f626"></a>F626 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0720205801432098 at D 3.01046875 (\|F\| 1.2e-28) and 2.0715292618148063 at D 3.0104375 (\|F\| 9.5e-27), each 1 Newton call from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0793 at D 3.010453125, 5.5e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f625"></a>F625 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0730017764921935 at D 3.01053125 (\|F\| 3.2e-27, 4 Newton calls with chord steps) and 2.0725114180757750 at D 3.0105 (\|F\| 7.7e-29, 1 call from a build that keeps its nearest input's chart; on a fresh chart Delta is 4.375e-9 higher). The local exponent's lowest point is now 0.0796 at D 3.010515625. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
