@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 293 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 294 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f625"></a>F625 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0730017764921935 at D 3.01053125 (\|F\| 3.2e-27, 4 Newton calls with chord steps) and 2.0725114180757750 at D 3.0105 (\|F\| 7.7e-29, 1 call from a build that keeps its nearest input's chart; on a fresh chart Delta is 4.375e-9 higher). The local exponent's lowest point is now 0.0796 at D 3.010515625. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f624"></a>F624 | 2026-12-15 | gamma at D 3.010875, M 320, on the 22-node walk state: lambda 8.7793134215501820, gamma 0.11390412347568608 (4 steps, last dlam 1.6e-15, residual 1.0e-22; the Newton steps before it moved lambda by -3.2e-19). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f623"></a>F623 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0739810582930445 at D 3.01059375 (\|F\| 8.0e-28) and 2.0734916562716400 at D 3.0105625 (\|F\| 9.5e-27), each 3 Newton calls with chord steps. The local exponent's lowest point is now 0.0799 at D 3.010578125, 5.4e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f622"></a>F622 | 2026-12-14 | Delta at M 320 on 22 nodes: 2.0749584325788789 at D 3.01065625 (\|F\| 1.6e-27) and 2.0744699834355470 at D 3.010625 (\|F\| 5.7e-28, 3 Newton calls and 6 chord steps, 37% less wall time than 5 calls). The local exponent's lowest point is now 0.0802 at D 3.010640625, 5.3e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
