@@ -1,7 +1,10 @@
-"""Compare the local driver's diagonal construction against the entry-by-entry formula, including signed zeros.
+"""hpkernel.driver.dmat_odd, formed once per diagonal, against the entry-by-entry sum of the same formula, bit for bit
+in both parts (signed zeros included) at M 8, 48, 160, 320 and 384, with this checkout's driver over the installed
+extension.
 
-From hp with hpkernel installed, run python3 odd_dmat_check.py or append --mutate to flip a low bit (must fail).
-"""
+    cd hp && python3 odd_dmat_check.py [--mutate]
+
+--mutate flips one low bit of the result and must fail. Exit 1 on failure."""
 import argparse
 from pathlib import Path
 import time

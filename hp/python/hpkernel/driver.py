@@ -38,24 +38,21 @@ DENSE_M_MAX = int(os.environ.get("HP_DENSE_M_MAX", "128"))
 
 # ------------------------------------------------------------------ grid
 def dmat_odd(M, dps=40):
-    """Folded d/dtheta for odd fields on the half grid of N = 2M points, in double-double (hi, lo), row-major."""
+    """Folded d/dtheta for odd fields on the half grid of N = 2M points, in double-double (hi, lo), row-major. Entry
+    (i, j) depends on i - j only, so each diagonal is formed once, its two cotangent terms added in the order of the
+    entry-by-entry sum (hp/odd_dmat_check.py compares the two bit for bit)."""
     with mp.workdps(dps):
         N = 2 * M
         out = []
-        # Each diagonal has one i-j. Keep the original two cotangents in order, even at offset
-        # zero, and compute both signs independently to retain the rounded low parts.
-        for offset in range(1 - M, M):
+        for offset in range(1 - M, M):  # i - j
             v = mp.mpf(0)
             for k, sgn in ((offset, 1), (offset - M, -1)):
                 if k:
                     v += sgn * mp.mpf(0.5) * (-1) ** k * mp.cot(k * mp.pi / N)
             out.append(v)
         hi, lo = dd_from_mp(out)
-
-    def expand(lag):
-        return np.lib.stride_tricks.sliding_window_view(lag, M)[:, ::-1].copy()
-
-    return expand(hi), expand(lo)
+    # row i holds out[i + M - 1 - j] for j = 0 .. M - 1
+    return tuple(np.lib.stride_tricks.sliding_window_view(p, M)[:, ::-1].copy() for p in (hi, lo))
 
 
 def phase_weights(M, dps=40):
