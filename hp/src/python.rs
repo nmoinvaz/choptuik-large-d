@@ -9,6 +9,7 @@ use multidouble::native::Oun;
 use multidouble::od::OD;
 use multidouble::precision::{Double, Octo, Precision, Quad, TransposeSolve};
 use multidouble::simd::Native;
+use multishoot::MixedLu as Lu;
 use multisolver::anm::{series_given, series_with};
 use multisolver::gcr::{Coef, GcrInfo, GcrOpts, Refined};
 use multisolver::circle::{circle as wind_circle, CircleOpts};
@@ -760,46 +761,6 @@ impl<const B: usize> Ctx<B> {
     }
 }
 
-/// The stored LU of the last Newton step (or lu_factor): dense (DDLu, n x n) or in block storage (BlockLu).
-enum Lu {
-    Dense(DDLu),
-    Block(BlockLu),
-}
-
-impl Lu {
-    /// min and max |u_kk|
-    fn pivot_range(&self) -> (f64, f64) {
-        match self {
-            Lu::Dense(l) => l.pivot_range(),
-            Lu::Block(l) => l.pivot_range(),
-        }
-    }
-    fn solve(&self, b: &mut [DD]) {
-        match self {
-            Lu::Dense(l) => l.solve(b),
-            Lu::Block(l) => l.solve(b),
-        }
-    }
-    fn solve_t(&self, b: &mut [DD]) {
-        match self {
-            Lu::Dense(l) => l.solve_t(b),
-            Lu::Block(l) => l.solve_t(b),
-        }
-    }
-    fn solve_many(&self, bh: &mut [f64], bl: &mut [f64], k: usize, transpose: bool, par: bool) {
-        match self {
-            Lu::Dense(l) => l.solve_many(bh, bl, k, transpose, par),
-            Lu::Block(l) => l.solve_many(bh, bl, k, transpose, par),
-        }
-    }
-    fn n(&self) -> usize {
-        match self {
-            Lu::Dense(l) => l.n,
-            Lu::Block(l) => l.n,
-        }
-    }
-}
-
 /// The largest M for which the dense n x n paths (jacobian, jacobian_f64, newton, newton_mixed with block=False,
 /// lm_steps, mode_matrix, mode_det, lu_factor) run: 128 unless the environment sets HP_DENSE_M_MAX (read once).
 /// Above it the dense double-double Jacobian takes 1.3 GB or more (M = 160, 13 nodes: n = 8961), and by default only
@@ -1004,7 +965,7 @@ impl LoopSrc<'_, '_, '_> {
         if m.block {
             let lu = api.jacobian_block(z[0], z[1], how, m.block_mutate, m.jac_mutate)?;
             let (t_jac, t_lu) = (lu.t_fill, lu.t_factor);
-            return Ok(StepLu { lu: Lu::Block(lu), t_jac, t_lu, t_solve: Cell::new(0.0) });
+            return Ok(StepLu { lu: Lu::Staircase(lu), t_jac, t_lu, t_solve: Cell::new(0.0) });
         }
         let t0 = std::time::Instant::now();
         let (jh, ld) = api.jacobian_f64(z[0], z[1], 0, how)?;
@@ -1761,7 +1722,7 @@ impl Solver {
                         let t0 = std::time::Instant::now();
                         lu.solve(&mut b);
                         tm[3] = t0.elapsed().as_secs_f64();
-                        Lu::Block(lu)
+                        Lu::Staircase(lu)
                     } else {
                         let t0 = std::time::Instant::now();
                         let (jh, ld) = api.jacobian_f64(h, l, 0, how)?;
@@ -1797,7 +1758,7 @@ impl Solver {
         match &self.lu {
             None => Err(PyValueError::new_err("no stored LU")),
             Some(Lu::Dense(l)) => Ok((16 * l.hi.len(), false, None, None)),
-            Some(Lu::Block(l)) => Ok((l.bytes(), true, Some(l.t_fill), Some(l.t_factor))),
+            Some(Lu::Staircase(l)) => Ok((l.bytes(), true, Some(l.t_fill), Some(l.t_factor))),
         }
     }
 
@@ -2621,7 +2582,7 @@ impl Solver {
             .detach(|| {
                 pool.install(|| -> Result<Lu, String> {
                     if block {
-                        return Ok(Lu::Block(api.mode_staircase(h, l, lam)?));
+                        return Ok(Lu::Staircase(api.mode_staircase(h, l, lam)?));
                     }
                     let (mh, ml, ld) = api.mode_matrix_real(h, l, lam)?;
                     Ok(Lu::Dense(DDLu::factor(n, ld, mh, ml, true)?))
@@ -2630,7 +2591,7 @@ impl Solver {
             .map_err(PyValueError::new_err)?;
         let (sg, la) = match &lu {
             Lu::Dense(d) => d.logdet(),
-            Lu::Block(_) => (0.0, f64::NAN),
+            Lu::Staircase(_) => (0.0, f64::NAN),
         };
         let (pmin, pmax) = lu.pivot_range();
         self.mlu = Some((lu, lam, n));
