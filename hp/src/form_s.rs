@@ -676,7 +676,7 @@ pub fn horizon_mob<T: Lane, const B: usize>(ctx: &Ctx<B>, de: &DMat<B>, prep: &S
         if k == 0 {
             w[0]
         } else {
-            (w[k] - ts.mul(w[k - 1])) - rz.mul(zw[k - 1])
+            multishoot::mobius::mul_w_step(ts, rz, w[k], w[k - 1], zw[k - 1])
         }
     };
     let zs: Vec<Cst> = if zcauchy {
