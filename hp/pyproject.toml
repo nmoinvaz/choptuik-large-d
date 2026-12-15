@@ -7,8 +7,9 @@ name = "hpkernel"
 version = "0.1.0"
 requires-python = ">=3.9"
 # multidouble: its Python package (the double-double helpers, dd_matvec and qd_axpy the driver and the checks use), from
-# the repository at release 7.2.0's commit (tag 7.2.0; the package is not on PyPI); hp/Cargo.toml takes the same release
-# from crates.io
+# the repository at release 7.2.0's commit (tag 7.2.0; the package is not on PyPI), the one requirements-dd.txt names. It
+# stays there while hp/Cargo.toml's crate takes later releases, so that solver/proof/la.py and its certificates keep their
+# bits (#1281)
 dependencies = ["numpy", "multidouble @ git+https://github.com/nmoinvaz/multidouble@40c4a553280afedf3249f054368c90ba1490926a#subdirectory=python"]
 
 [tool.maturin]
