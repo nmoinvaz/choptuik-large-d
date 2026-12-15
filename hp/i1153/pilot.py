@@ -382,10 +382,11 @@ CHORD_KEYS = ("chords", "chord_rejected", "chord_F", "chord_converged")
 
 def chord_after(s, zh, zl, rec, tol, chord_from, chord_max, log, mutate=0):
     """After a Newton call whose step was taken whole (lam 1) and left max |F| below chord_from: chord steps with that
-    call's LU, while each halves max |F| (lowD_dd.chord_phase, as lowD_highM.py --chord_from). Returns (zh, zl, step):
-    step is None when no chord step was taken (the state is then returned unchanged), else the fields of the row it
-    makes (chords taken, chord_rejected, the |F| after each, chord_converged). mutate: chord_phase's controls. A chord
-    evaluation that raises (a non-finite residual on a trial) ends the phase with the state it was given."""
+    call's LU, while each halves max |F| (Shamanskii's method: lowD_dd.chord_phase, as lowD_highM.py --chord_from).
+    Returns (zh, zl, step): step is None when no chord step was taken (the state is then returned unchanged), else the
+    fields of the row it makes (chords taken, chord_rejected, the |F| after each, chord_converged). mutate:
+    chord_phase's controls. A chord evaluation that raises (a non-finite residual on a trial) ends the phase with the
+    state it was given."""
     if not (chord_from and rec.get("lam") == 1.0):
         return zh, zl, None
     try:

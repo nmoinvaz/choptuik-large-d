@@ -201,7 +201,10 @@ def chord_phase(s, zh, zl, tol, start_below, max_steps, log, mutate=0):
     Jacobian. Starts only when max |F| at z is below start_below; a trial z + dz is taken when its max |F| is at most half
     the current one, and the phase ends converged (max |F| < tol), at the first rejected trial, or after max_steps.
     mutate (the controls of test_chord.py): 1, the step's sign flipped (every trial must be rejected); 2, flipped and
-    taken without the test (the guard removed). Returns zh, zl, records, converged."""
+    taken without the test (the guard removed). Returns zh, zl, records, converged.
+    After a Newton call this is Shamanskii's method with m set by the halving test (V. E. Shamanskii, Ukrain. Mat. Zh. 19
+    (1967) 118-122, as cited in arXiv:1609.03328; C. T. Kelley, Solving Nonlinear Equations with Newton's Method, SIAM
+    2003, Sec. 2.4)."""
     ch, cl, Fh, Fl = s.chord(zh, zl)
     F = float(np.abs(np.asarray(Fh) + np.asarray(Fl)).max())
     recs = []
