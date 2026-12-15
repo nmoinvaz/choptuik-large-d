@@ -118,3 +118,4 @@ I1274-macm3/d31084375_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#127
 I1153-dh610/nh/h22/D3.0145f,export_mchange_floor,floor,0,#1153,D 3.0145 at M 384 on 22 nodes with --junk_sigma_floor 1e-12 to its floor; ended by SIGTERM after state 5 (raw 08936c652)
 I1153-mm5/frontier/h22/W22,export_tilted_lowD,horizon-node,0,#1153,D 3.01021875 walked on 22 nodes from a build that keeps W20's chart and plan (raw 21bf54ad5)
 I1153-mm5/frontier/h22/W24,export_tilted_lowD,horizon-node,0,#1153,D 3.01015625 walked on 22 nodes from a build that keeps W22's chart and plan (raw 21bf54ad5)
+I1153-mm5/frontier/h22/W23,export_tilted_lowD,horizon-node,0,#1153,D 3.0101875 walked on 22 nodes from a build that keeps W21's chart and plan (raw 5d7a1939f)
