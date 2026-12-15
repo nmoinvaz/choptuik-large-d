@@ -86,7 +86,7 @@ dependencies = [
 [[package]]
 name = "multidouble"
 version = "10.2.0"
-source = "git+https://github.com/nmoinvaz/multidouble?rev=c44023d426c2e80b591538ed8c8ff6faa809de7e#c44023d426c2e80b591538ed8c8ff6faa809de7e"
+source = "git+https://github.com/nmoinvaz/multidouble?rev=be2b3725ce4b2bf0ae1ee368f83f92802c1414cb#be2b3725ce4b2bf0ae1ee368f83f92802c1414cb"
 dependencies = [
  "rayon",
 ]
@@ -94,7 +94,7 @@ dependencies = [
 [[package]]
 name = "multishoot"
 version = "10.1.1"
-source = "git+https://github.com/nmoinvaz/multishoot?rev=7be84587fec5f5661247b75df42cf0fa7a4a8eac#7be84587fec5f5661247b75df42cf0fa7a4a8eac"
+source = "git+https://github.com/nmoinvaz/multishoot?rev=fe30297a3287cc685d2af039b83d99ef3e47c388#fe30297a3287cc685d2af039b83d99ef3e47c388"
 dependencies = [
  "multidouble",
  "multisolver",
