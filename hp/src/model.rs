@@ -44,8 +44,6 @@ pub struct Ctx<const B: usize> {
     pub n: DD,
     /// folded odd-sector d/dtheta (M x M)
     pub d: DMat<B>,
-    /// HP_COMPACT_DMAT=1 opts the f64 four-tangent derivative into sliding windows if D is Toeplitz.
-    pub odd_d: Option<crate::odd_dmat::OddD<B>>,
     /// phase-row weights on p1
     pub phase: Fl<DV, B>,
     pub nodes: Vec<f64>,
@@ -524,6 +522,17 @@ pub(crate) fn resid_d<T: Lane, const B: usize>(
     r
 }
 
+/// D from its row-major hi and lo parts. With HP_COMPACT_DMAT=1 the f64 dual lanes' products go by D's diagonals when
+/// its hi parts are Toeplitz (`DMat::use_diagonals`), with the dense products' bits.
+#[cfg(any(test, feature = "python"))]
+pub(crate) fn dmat_rows<const B: usize>(hi: &[f64], lo: &[f64]) -> DMat<B> {
+    let mut d = DMat::<B>::from_rows(hi, lo);
+    if std::env::var("HP_COMPACT_DMAT").as_deref() == Ok("1") {
+        d.use_diagonals();
+    }
+    d
+}
+
 /// D f in the lane, plus c f on the quad- and octo-double lanes when the remainder c is set (Ctx::dc, Ctx::dec); the
 /// f64 and double-double lanes apply D alone
 #[inline(always)]
@@ -538,11 +547,6 @@ impl<const B: usize> Ctx<B> {
     /// the odd d/dtheta applied in the lane, with its remainder (`dapply_c`)
     #[inline(always)]
     pub(crate) fn dapp<T: Lane>(&self, f: &Fl<T, B>) -> Fl<T, B> {
-        if T::VAL_F64 && T::TAN_F64 && T::NT == 4 {
-            if let Some(d) = &self.odd_d {
-                return d.apply(f);
-            }
-        }
         dapply_c(&self.d, self.dc.as_ref(), f)
     }
 }
@@ -2405,15 +2409,14 @@ pub(crate) mod ctxfile {
             segs.push(v[i + 1..i + 1 + len].to_vec());
             i += 1 + len;
         }
-        let odd_d = crate::odd_dmat::OddD::configured(&v[i..i + m * m]);
-        let d = DMat::<B>::from_rows(&v[i..i + m * m], &v[i + m * m..i + 2 * m * m]);
+        let d = super::dmat_rows::<B>(&v[i..i + m * m], &v[i + m * m..i + 2 * m * m]);
         i += 2 * m * m;
         let phase = Fl::<DV, B>::load(&v[i..i + m], &v[i + m..i + 2 * m]);
         i += 2 * m;
         let l = v[i] as usize;
         let zh = v[i + 1..i + 1 + l].to_vec();
         let zl = v[i + 1 + l..i + 1 + 2 * l].to_vec();
-        let ctx = Ctx::<B> { n, d, odd_d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0, tilt: None, two_pi: 0, freeze_m: 0 };
+        let ctx = Ctx::<B> { n, d, phase, nodes, segs, kt, kc, ks, freeze: None, match_node: k - 1, lam: DD::ZERO, mutate: 0, f64_dd: 0, horizon_alpha: 0, series_split: 0, exact_recip: 0, recip_planted: 0, de: None, dc: None, dec: None, hmob: 0.0, hrelax: 0, cif: 0, tilt: None, two_pi: 0, freeze_m: 0 };
         assert_eq!(ctx.len(), l);
         (ctx, zh, zl)
     }

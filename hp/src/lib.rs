@@ -27,7 +27,6 @@ pub mod lane;
 #[cfg(feature = "memprof")]
 pub mod memprof;
 pub mod model;
-pub mod odd_dmat;
 pub mod plan_auto;
 pub mod series_split;
 pub mod team;
@@ -73,6 +72,8 @@ mod recip_tests;
 mod tilt_tests;
 #[cfg(test)]
 mod cols_tests;
+#[cfg(test)]
+mod dmat_tests;
 #[cfg(test)]
 mod reuse_tests;
 #[cfg(test)]
