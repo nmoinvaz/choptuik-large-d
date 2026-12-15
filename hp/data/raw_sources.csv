@@ -101,3 +101,5 @@ I1153-dh610/nh/h22/D3.0150,export_mchange_floor,floor,0,#1153,D 3.015 at M 384 o
 I1153-dh610/nh/h22/D3.01475f,export_mchange_floor,floor,0,#1153,D 3.01475 at M 384 on 22 nodes with --junk_sigma_floor 1e-12 to its floor (raw 068e212fb)
 I1153-mm5/frontier/h22/W8,export_tilted_lowD,horizon-node,0,#1153,D 3.01065625 walked on 22 nodes from W6 (raw 37cab59a9)
 I1153-mm5/frontier/h22/W9,export_tilted_lowD,horizon-node,0,#1153,D 3.010625 walked on 22 nodes from W7 with chord steps (raw 82787aa50)
+I1153-mm5/frontier/h22/W10,export_tilted_lowD,horizon-node,0,#1153,D 3.01059375 walked on 22 nodes from W8 with chord steps (raw c4743f1e1)
+I1153-mm5/frontier/h22/W11,export_tilted_lowD,horizon-node,0,#1153,D 3.0105625 walked on 22 nodes from W9 with chord steps (raw c4743f1e1)
