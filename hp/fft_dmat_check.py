@@ -13,17 +13,22 @@ absolute accuracy.
               on each form's f64 LU, rho, the spectral radius of I - J J64^-1, by --its steps of the power iteration
               r <- r - J J64^-1 r from a random r (J v exact, Solver.jvp; rho the mean rate after two steps), and the
               seconds of each form's Jacobian in newton_mixed.
+  speed STATE (any M; set up as rate) the seconds of newton_mixed (block storage, as the walks) on each form in --reps
+              pairs, the order alternating from pair to pair so that a change in the machine's load falls on both.
 
 Pass criteria (written before the first run):
   - the FFT form is in use: its Jacobian (jac) or its first solve (rate) differs from the dense form's in bits;
   - rate: the exact products J v are the same bits on both solvers;
   - jac: e of the FFT form at most 4 times the dense form's, over all columns and in each class;
-  - rate: rho of the FFT form at most 1.5 times the dense form's.
+  - rate: rho of the FFT form at most 1.5 times the dense form's;
+  - --strict (less error): jac's e over all columns and rate's rho of the FFT form at most the dense form's;
+  - speed (faster): the FFT form's median call below the dense form's, and faster in all pairs but at most one.
 The control (on unless --no_control) is the FFT form with Ctx::mutate 2 on its f64 Jacobian (omega scaled by 1 + 1e-9),
 which must fail the same bound. Exit 1 if a bound fails or the control passes.
 
     cd hp && python3 fft_dmat_check.py jac data/lowD_states/lowDhm_D3.2500_M96.npz
     cd hp && python3 fft_dmat_check.py rate STATE --tilt --match out --plan stored --threads 4
+    cd hp && python3 fft_dmat_check.py speed STATE --tilt --match out --plan stored --threads 4 --reps 5
 """
 import argparse
 import os
@@ -92,23 +97,36 @@ def jac(a):
         return e[name].max() <= 4 * e["dense"].max() and all(
             e[name][cls == c].max() <= 4 * e["dense"][cls == c].max() for c in range(4))
 
+    def strict(name):
+        return e[name].max() <= e["dense"].max()
+
     ok = verdict("the FFT form is in use (its Jacobian differs from the dense one's bits)",
                  not np.array_equal(J64["FFT"], J64["dense"]))
     ok &= verdict("FFT within 4 times the dense form's e, over all columns and per class", within("FFT"))
+    if a.strict:
+        ok &= verdict("strict: FFT e over all columns at most the dense form's", strict("FFT"))
     if not a.no_control:
         ok &= verdict("control (mutate 2) fails that bound", not within("control"))
+        if a.strict:
+            ok &= verdict("control (mutate 2) fails the strict bound", not strict("control"))
     return ok
 
 
-def rate(a):
+def log(msg):
+    print(msg, flush=True)
+
+
+def solvers(a):
+    """the dense and the FFT solver of a.state, set up as i1274/rii.py's main does, and the state"""
     import rii
-
-    def log(msg):
-        print(msg, flush=True)
-
     ra = argparse.Namespace(state=a.state, tilt=a.tilt, match=a.match, threads=a.threads, mutate="", A=1.45e-3,
                             kappa=5.5, plan=a.plan, hmax=0.05, sigma="", tol=0.0)
     (s0, zh, zl, *_), (s1, *_) = both(lambda: rii.build(ra, log))
+    return s0, s1, zh, zl
+
+
+def rate(a):
+    s0, s1, zh, zl = solvers(a)
     n = len(zh)
     rows = [("dense", s0, 0), ("FFT", s1, 0)] + ([] if a.no_control else [("control", s1, 2)])
     r0 = np.random.default_rng(a.seed).standard_normal(n)
@@ -145,24 +163,58 @@ def rate(a):
     jx1 = np.asarray(s1.jvp(zh, zl, first["dense"], np.zeros(n))[0])
     ok &= verdict("the exact products J v are the same bits on both solvers", np.array_equal(jx0, jx1))
     ok &= verdict("FFT rho at most 1.5 times the dense form's", out["FFT"]["rho"] <= 1.5 * out["dense"]["rho"])
+    if a.strict:
+        ok &= verdict("strict: FFT rho at most the dense form's", out["FFT"]["rho"] <= out["dense"]["rho"])
     if not a.no_control:
         ok &= verdict("control (mutate 2) fails that bound", not out["control"]["rho"] <= 1.5 * out["dense"]["rho"])
+        if a.strict:
+            ok &= verdict("control (mutate 2) fails the strict bound", not out["control"]["rho"] <= out["dense"]["rho"])
+    return ok
+
+
+def speed(a):
+    s0, s1, zh, zl = solvers(a)
+    forms = (("dense", s0), ("FFT", s1))
+    t, tj = {"dense": [], "FFT": []}, {"dense": [], "FFT": []}
+    for r in range(a.reps):
+        for name, s in forms if r % 2 == 0 else forms[::-1]:
+            t0 = time.time()
+            s.newton_mixed(zh, zl, block=True)
+            tc = time.time() - t0
+            tr, _, tf, ts = s.step_timing()
+            t[name].append(tc)
+            tj[name].append(tc - tr - tf - ts)
+        log(f"  pair {r + 1}: dense {t['dense'][-1]:.1f} s (Jacobian {tj['dense'][-1]:.1f} s), FFT {t['FFT'][-1]:.1f} s"
+            f" (Jacobian {tj['FFT'][-1]:.1f} s)")
+    med = {k: float(np.median(v)) for k, v in t.items()}
+    medj = {k: float(np.median(v)) for k, v in tj.items()}
+    wins = sum(f < d for d, f in zip(t["dense"], t["FFT"]))
+    def pct(m):
+        return f"{100 * (m['FFT'] / m['dense'] - 1):+.1f}%"
+
+    print(f"\nmedian call: dense {med['dense']:.1f} s, FFT {med['FFT']:.1f} s ({pct(med)}); Jacobian: dense"
+          f" {medj['dense']:.1f} s, FFT {medj['FFT']:.1f} s ({pct(medj)}); FFT faster in {wins} of {a.reps} pairs\n")
+    ok = verdict("the FFT form's median call below the dense form's", med["FFT"] < med["dense"])
+    ok &= verdict(f"FFT faster in at least {a.reps - 1} of {a.reps} pairs", wins >= a.reps - 1)
     return ok
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("which", choices=["jac", "rate"])
+    ap.add_argument("which", choices=["jac", "rate", "speed"])
     ap.add_argument("state")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--no_control", action="store_true")
     ap.add_argument("--its", type=int, default=8, help="rate: power iteration steps (at least 3)")
     ap.add_argument("--seed", type=int, default=1)
+    ap.add_argument("--strict", action="store_true",
+                    help="jac, rate: also require the FFT form's error at most the dense one's")
+    ap.add_argument("--reps", type=int, default=5, help="speed: pairs of calls")
     ap.add_argument("--tilt", action="store_true", help="rate: as rii.py's")
     ap.add_argument("--match", default="valley", help="rate: as rii.py's (out: the walk solver's)")
     ap.add_argument("--plan", default="own", choices=["own", "stored"], help="rate: as rii.py's")
     a = ap.parse_args()
-    ok = jac(a) if a.which == "jac" else rate(a)
+    ok = {"jac": jac, "rate": rate, "speed": speed}[a.which](a)
     sys.exit(0 if ok else 1)
 
 
