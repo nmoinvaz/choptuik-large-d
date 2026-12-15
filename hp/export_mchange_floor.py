@@ -12,7 +12,9 @@ Newton shift <= 1e-13) a floor does not meet. What they give is the change from 
 about 1e-10. This file holds that change with its own gate and error.
 
 Sources: the rows of data/raw_sources.csv with reader export_mchange_floor and role floor, each a folder of the
-raw-data clone holding one pilot.py solve (the *_D*_M*.json with a "reason", and its .jsonl of states).
+raw-data clone holding one pilot.py solve (the *_D*_M*.json with a "reason", and its .jsonl of states). A solve ended by
+a signal after its last state has no such record; its folder's stopped.json gives D, M, the reason, junk_sigma_floor and
+the .jsonl, and the source column names the .jsonl.
 
 Gate (the floor gate v4 the runs were held to, written before the first row): G1 the last call cut |F| by less than 10;
 G2 the last |F| below 1e-9; G3 the last |F| at most 1.1 times the run's lowest; G4 Delta moved less than 1e-10 between
@@ -106,6 +108,13 @@ def lower_value(rows, D, mutate):
 
 def solve_record(folder):
     js = [p for p in sorted(glob.glob(os.path.join(folder, "*_D*_M*.json"))) if "reason" in json.load(open(p))]
+    stop = os.path.join(folder, "stopped.json")
+    if not js and os.path.exists(stop):
+        # a solve ended by a signal after its last state writes no record; its runner's stopped.json gives D (as its
+        # decimal string), M, the reason, junk_sigma_floor and the states' file
+        rec = json.load(open(stop))
+        path = os.path.join(folder, rec["states"])
+        return path, rec, [json.loads(ln) for ln in open(path) if ln.strip()]
     if len(js) != 1:
         raise SystemExit(f"{folder}: {len(js)} solve records, want 1")
     rec = json.load(open(js[0]))
