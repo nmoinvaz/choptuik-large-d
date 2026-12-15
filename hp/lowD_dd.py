@@ -360,10 +360,15 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
         # sensitivities
         if reuse and h1 and h1[-1].get("lam") == 1.0:
             started = time.perf_counter()
+            # the chords aim at a.chord_tol, the run's final tol, while a.tol still ends this solve: in a first pass to
+            # 1e-14 they go on to the floor, as Newton's last step does, so the second pass is planned on that state
             zh, zl, recs, conv = chord_phase(
-                s, zh, zl, a.tol, getattr(a, "chord_from", 0), getattr(a, "chord_max", 20), log,
-                getattr(a, "chord_mutate", 0), newton_F=h1[-1]["F"] if adaptive else None)
+                s, zh, zl, min(a.tol, getattr(a, "chord_tol", a.tol)), getattr(a, "chord_from", 0),
+                getattr(a, "chord_max", 20), log, getattr(a, "chord_mutate", 0),
+                newton_F=h1[-1]["F"] if adaptive else None)
             reuse_seconds += time.perf_counter() - started
+            if recs and not conv:
+                conv = (recs[-1]["F_trial"] if recs[-1]["accepted"] else recs[-1]["F"]) < a.tol
             if recs:
                 hist.append(dict(chords=recs, chord_converged=conv, F=recs[-1]["F_trial"] if recs[-1]["accepted"] else recs[-1]["F"]))
                 save(ckpt, np.asarray(zh), np.asarray(zl), dict(meta_c, it=len(hist)))

@@ -260,7 +260,7 @@ def main():
                                   hmax=a.hmax, solver="newton", it_max=it_max or a.it_max, tol=tol or a.tol, accept=tol or a.accept,
                                   lm=0, jac="f64", threads=a.threads, svd=0, dn_its=2, w=24, stop_lam=a.stop_lam,
                                   floor_ratio=a.floor_ratio, chord_from=a.chord_from, adaptive_chord=a.adaptive_chord,
-                                  stall=a.stall, stall_factor=a.stall_factor)
+                                  chord_tol=a.tol, stall=a.stall, stall_factor=a.stall_factor)
 
     def save_prog():
         st["t_used"] = time.time() - t_start
