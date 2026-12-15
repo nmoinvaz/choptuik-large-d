@@ -24,11 +24,10 @@ use crate::dv::DV;
 use crate::field::{cs, cs_range, cs_sq, cs_w, horner, sums_at, DMat, Fl, State, SumAt, TangentTail};
 use crate::lane::{Fu, Fun, Lane};
 use crate::linalg::StaircaseLu;
-use crate::qv::QV;
 use multidouble::dual::Param;
 use multidouble::exact::Dy;
 use multidouble::field::{cs_at, cs_lane_into, cs_range_at, cs_sq_at, cs_sq_lane_into};
-use multidouble::native::{Dtn, OV};
+use multidouble::native::Dtn;
 use multidouble::precision::{Double, Octo, Precision};
 use multisolver::Problem;
 use multidouble::simd::Native;
@@ -694,25 +693,7 @@ pub fn centre_series<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &
 /// jet coefficient by coefficient), the other coefficients zero
 fn horner_at<T: Lane, const B: usize>(s: &[Fl<T, B>], x: DD, j: usize) -> Fl<T, B> {
     let mut out = Fl::<T, B>::zero();
-    if T::VAL_OD {
-        let v: Vec<Fl<OV, B>> = s.iter().map(|f| Fl(std::array::from_fn(|b| f.0[b].coef_od(j)))).collect();
-        let r = horner(&v, x);
-        for b in 0..B {
-            out.0[b].set_coef_od(j, r.0[b]);
-        }
-    } else if T::VAL_QD {
-        let v: Vec<Fl<QV, B>> = s.iter().map(|f| Fl(std::array::from_fn(|b| f.0[b].coef_qd(j)))).collect();
-        let r = horner(&v, x);
-        for b in 0..B {
-            out.0[b].set_coef_qd(j, r.0[b]);
-        }
-    } else {
-        let v: Vec<Fl<DV, B>> = s.iter().map(|f| Fl(std::array::from_fn(|b| f.0[b].coef(j)))).collect();
-        let r = horner(&v, x);
-        for b in 0..B {
-            out.0[b].set_coef(j, r.0[b]);
-        }
-    }
+    multidouble::field::horner_at(&mut out, s, x, j);
     out
 }
 
