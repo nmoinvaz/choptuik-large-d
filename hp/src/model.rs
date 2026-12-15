@@ -374,7 +374,7 @@ pub fn check_freeze<const B: usize>(lo: &DMat<B>) -> Result<usize, String> {
     let worst = (0..m)
         .flat_map(|i| (0..m).map(move |j| (i, j)))
         .map(|(i, j)| (lo.cols[j].get(i) - p.entry::<Double>(true, i, j, false)).hi.abs())
-        .fold(0.0, f64::max);
+        .fold(0.0, multisolver::prec::nan_max);
     if worst > 1e-30 || worst.is_nan() {
         return Err(format!("plow is not the projector onto the odd harmonics k <= {kf} (largest difference {worst:.1e})"));
     }
