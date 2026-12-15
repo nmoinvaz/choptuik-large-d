@@ -95,7 +95,7 @@ and one Newton step there moves Δ by 2.6×10⁻¹⁵. The re-noded and other pi
 `hp/data/gamma_tilted_lowD.csv` (`hp/export_gamma_tilted.py`, new) holds γ = 1/λ of the growing mode on the tilted
 table's states, one reading per (D, M), from the residual inverse iteration of `hp/i1274/rii.py` on the mode matrix
 (dense, or in block storage). It reads the rii.py outputs that `hp/data/raw_sources.csv` registers for it (roles
-`rii_row` and `rii_check`), at raw commit c3fd29767. The table holds 21 readings, from D 3.043 down to 3.01084375;
+`rii_row` and `rii_check`), at raw commit f6d687f06. The table holds 21 readings, from D 3.043 down to 3.01084375;
 `hp/plot_gamma_tilted.py` draws them and prints the table.
 
 - From M 320 to 384, γ moves by 5.8×10⁻¹⁰ (relative) at D 3.043, 7.0×10⁻¹⁰ at D 3.0425, 8.9×10⁻⁹ at D 3.028
@@ -115,16 +115,16 @@ table's states, one reading per (D, M), from the residual inverse iteration of `
   bound.
 - The D 3.01090625 reading is on the 22-node state (mm5, raw 32b584f0b). It replaces the reading on the 21-node state
   (raw 24b8031d84), whose Δ is 1.2517×10⁻⁶ above the 22-node row (F602): γ moves by −8.9×10⁻⁸ (7.8×10⁻⁷
-  relative; F607). The D 3.0109375 reading (macm3, raw 118586084) is still on the 21-node state, as its
-  22-node re-solve is not yet at the floor. The D 3.010875 and 3.01084375 readings are on the walk's 22-node
-  states (dh370, raw 9bceed51d; macm3, raw c3fd29767).
+  relative; F607). The D 3.0109375 reading is on the 22-node state too (dh170, raw f6d687f06). It replaces the
+  reading on the 21-node state (macm3, raw 118586084): γ moves by −5.42×10⁻⁸ (4.75×10⁻⁷ relative; F638). The D
+  3.010875 and 3.01084375 readings are on the walk's 22-node states (dh370, raw 9bceed51d; macm3, raw c3fd29767).
 - D 3.035's mode residual, 4.4×10⁻¹⁵, is above the 10⁻¹⁵ bar, so its row has `residual_ok` 0.
 - D 3.026 at M 384 is the first reading taken after a Newton step on a fresh plan. The step took max|F| from
   3.7×10⁻¹³ to 1.0×10⁻²² and moved λ by −2.3×10⁻¹⁵ (`dlam_newton`).
 
 Below D 3.02 the M 384 walk's Jacobian has a near-null pair (#1153). The walk that removes those directions has
 converged at D 3.0155, 3.016 and 3.017; γ has not been read on its states.
-`python3 hp/export_gamma_tilted.py --raw <raw clone> --rev c3fd29767 --verify` rebuilds the file and compares it cell
+`python3 hp/export_gamma_tilted.py --raw <raw clone> --rev f6d687f06 --verify` rebuilds the file and compares it cell
 by cell with the stored one. `--mutate=pair` (the change taken against the next higher M) and `--mutate=tail` (the
 tail without its geometric sum) must fail it.
 
@@ -298,6 +298,6 @@ python3 export_tilted_lowD.py --raw ../../choptuik-large-d-raw
 python3 plot_lowD_values.py && python3 plot_lowD_sqrt.py && python3 plot_lowD_limits.py
 python3 plot_lowD_logslope.py && python3 plot_errors.py
 python3 lowD_tilted_report.py                            # every quoted number of section 3
-python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev c3fd29767 --verify
+python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev f6d687f06 --verify
 python3 plot_gamma_tilted.py                             # gamma_tilted.svg and its table
 ```

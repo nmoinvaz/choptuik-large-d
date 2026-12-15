@@ -80,7 +80,7 @@ I1274-dh170/v2/d3028_m384/rii,export_gamma_tilted,rii_row,0,#1274,
 I1274-dh170/v2/d3028_m320/rii,export_gamma_tilted,rii_row,0,#1274,
 I1274-macm3/d3022_m320/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,
 I1274-mm5/d31090625_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,"D 3.01090625 M 320 on the 22-node state; it replaces the 21-node reading (raw 24b8031d84), 8.88e-8 above it (raw 32b584f0b)"
-I1274-macm3/d3109375_m320/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.0109375 M 320 on the 21-node state; its 22-node re-solve is not yet at the floor (raw 118586084)
+I1274-dh170/d3109375_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,"D 3.0109375 M 320 on the 22-node state; it replaces the 21-node reading (raw 118586084), 5.42e-8 above it (raw f6d687f06)"
 I1274-dh170/main/rii_m320,export_gamma_tilted,rii_check,0,#1274,"D 3.04 M 320, dense, against the block reading"
 I1274-mm5/D3.015_M320_vs/rii_block,export_gamma_tilted,rii_check,0,#1274,"D 3.015 M 320, the inherited plan, against the fresh-plan reading"
 I1153-mm5/frontier/h22/C,export_tilted_lowD,horizon-node,0,#1153,the 22-node null test at D 3.016 (node_half.py --side horizon on the half-node state; raw 7f8716dc5)
