@@ -2693,3 +2693,55 @@ how: pages seen directly, or the arXiv HTML read through a fetch tool that extra
   k = 0.10718 (notes/HARMONY.md, "Relativistic Hunter A and B") is not checked.
 - So no sentence in the README, the papers or the notes says the non-radial counts, the dyadic coefficients or the
   Hunter B loop are new.
+
+## Addendum (2026-12-15, issue #1153): faster Newton calls and better starts for the low-D walk
+
+**Question.** Which standard methods would make the walk below D 3.011 faster? Two costs set its pace there. Each
+Newton call is almost all Jacobian formation: at D 3.0145, M 384, call 1 took 3610.9 s of its 3628.6 s forming the f64
+Jacobian (t_jac and t_call in raw I1153-dh610/nh/h22/D3.0145f, the jsonl). And a walk point starts from a copy of an
+earlier state, |F| 4.05×10⁻² at D 3.010625 (raw I1153-mm5/frontier/h22/W9, the jsonl's state 0), so two of its three
+Newton calls only bring |F| to about 10⁻⁶. The chord steps of `pilot.py --chord_from` (main 6e2e7554) cut a point
+from 10124.8 s (D 3.0106875, five calls) to 6378.6 s (D 3.010625, three calls; the wall_s column of
+hp/data/delta_tilted_lowD.csv).
+
+**How read.** "Full text": the paper's text read (a PDF converted to text locally, or a lecture page). "Record": a
+publisher, repository or catalogue record with its abstract or table of contents, no text. Searches (WebSearch,
+2026-12-15): Shamanskii's 1967 paper (in English and in Russian); Kelley's book and the chord method; Allgower and
+Georg's Euler–Newton methods; Jacobian-free Newton–Krylov; Krylov subspace recycling; remeshing during continuation in
+AUTO-type collocation; Deuflhard's ill-conditioned multiple shooting and his book; Keller's pseudo-arclength chapter;
+Hermite-type predictors from solutions and tangents.
+
+| Work | How read | What it contains | Against the walk |
+|---|---|---|---|
+| **V. E. Shamanskii**, "A modification of Newton's method", Ukrain. Mat. Zh. 19 (1) (1967) 118–122 | not read; the entry as cited by Calabrò–Polsinelli (below); no publisher record found *(unverified)* | the method below, by its later citations | the chord steps after a Newton call are this method, with m set by the halving test (lowD_dd.chord_phase) |
+| **F. Calabrò, A. Polsinelli**, "How to get high order without loosing efficiency for the resolution of systems of nonlinear equations: a short review of Shamanskii's m method", arXiv:1609.03328v1 (2016) | full text | one Newton step and m − 1 chord steps with the frozen Jacobian; order m + 1 per outer step (Theorem 2.1) when J(x*) is positive definite and J is Lipschitz; credits Kelley (2003), Sec. 2.4, for the theorem | the theorem's regular root is not ours: J has weak directions down to σ 10⁻¹⁶ at M 384, so the 37% gain is measured, not predicted |
+| **D. Bindel**, CS 4220 lecture of 2026-04-13 (Cornell) | full text | chord: e(k+1) = O(e(0) e(k)), cheaper steps that reuse one factorization; Shamanskii: freeze the Jacobian for m steps, e = O(e^(m+1)) per outer step | the chord's contraction is set by the distance from the factorization's point: after a call whose step was 2.2 it stalled at a ratio of 0.58 (W9, raw 82787aa50) |
+| **C. T. Kelley**, *Solving Nonlinear Equations with Newton's Method*, SIAM Fundamentals of Algorithms 1 (2003), ISBN 978-0-89871-546-0 | record | chord, Shamanskii, inexact Newton and Newton–Krylov methods with codes | the textbook source for the chord method |
+| **C. G. Broyden**, Math. Comp. 19 (1965) 577 (already cited in notes/LARGE_D_WALL.md); **P. Deuflhard**, *Newton Methods for Nonlinear Problems*, Springer SSCM 35 (2004; 2011 reprint) | record (Deuflhard's contents and his NewtonLib page) | QNERR: Broyden's good rank-one update with an error-oriented test (Sec. 2.1.4); a simplified Newton method in each chapter | rank-one updates along the taken steps would correct the frozen Jacobian where the chord stalls; `hp/octo_corrector.py`'s `newton_od` has them at large D (`--od_broyden`), the f64 low-D path does not |
+| **E. L. Allgower, K. Georg**, *Introduction to Numerical Continuation Methods*, SIAM Classics 45 (2003; first published 1990) | record (contents) | Euler–Newton predictor-corrector methods, step-length adaptation, predictor-corrector methods using updating, App. 3 "A simple Euler Newton update method" | the walk's predictor is a copy of the state with Δ extrapolated; a tangent predictor costs one solve with the last factorization and the D derivative of F |
+| **H. B. Keller**, "Numerical solution of bifurcation and nonlinear eigenvalue problems", in *Applications of Bifurcation Theory*, ed. P. H. Rabinowitz, Academic Press (1977) 359–384 | record | pseudo-arclength continuation (Riks and Wempner had it earlier for finite elements, per its later citations) | no fold is near the walk, so arclength buys nothing here; its tangent predictor is the part that applies |
+| **BifurcationKit**, "Periodic orbits based on orthogonal collocation" (documentation) | full text (the passage) | after a mesh adaptation "the solution and the tangent are re-interpolated onto the new mesh and the predictor is updated" | the walk's states each have their own step plan (the valley and last segments' step counts move with D); building a start from several states without putting them on the new plan may be why its max\|F\| is first order in the distance to the nearest state (dh610, raw 86621d21e, a hypothesis under test) |
+| **D. A. Knoll, D. E. Keyes**, J. Comput. Phys. 193 (2004) 357–397, doi:10.1016/j.jcp.2003.08.010 | record | Newton–Krylov without the Jacobian: products J·v by differences or directional derivatives, with a preconditioner | would skip the Jacobian that takes 99.5% of a call, with the last factorization as preconditioner; the deflated GMRES step failed its planted check here (2026-12-14, the step went 2.4× its size along the weak pair), so the weak directions are the risk |
+| **M. L. Parks, E. de Sturler, G. Mackey, D. D. Johnson, S. Maiti**, SIAM J. Sci. Comput. 28 (2006) 1651–1674, doi:10.1137/040607277 | record | Krylov subspace recycling for sequences of slowly changing systems; fewer products over the sequence | the walk is such a sequence; only useful once a Krylov step works on our weak directions |
+| **P. Deuflhard**, Numer. Math. 22 (1974) 289–315, doi:10.1007/BF01406969 | record | damped Newton for nearly singular Jacobians, motivated by multiple shooting | the same problem as the removal of weak directions (`--junk`); his rank reduction is cited in the #527 addendum |
+
+**Recommended tasks (for the coordinator).**
+1. A tangent predictor for the walk (Allgower–Georg), on the new D's step plan, with every state put on that plan
+   before it is combined (the BifurcationKit pattern). If a start came in near 10⁻⁶, a point would need one Newton call
+   instead of three. Wait for dh610's plan test (the segment of max|F| in its copy and secant builds) before
+   building it.
+2. Broyden's good update in the f64 chord phase (Broyden 1965; Deuflhard's QNERR), as `newton_od` has in octo-double:
+   it may carry on where the chord stalls after call 2.
+3. Newton–Krylov without the Jacobian, and Krylov recycling: not now, until a Krylov step is found that the weak
+   directions do not throw off.
+
+**References checked.** Calabrò–Polsinelli: arXiv listing and text. Knoll–Keyes, Parks et al. and Deuflhard (1974):
+DOI records (bibliographic aggregators and the publisher; Deuflhard's last page is 315 at Springer and 316 at EuDML).
+Kelley: catalogue records; its DOI was not found. Allgower–Georg: catalogue records (SIAM Classics 45, 2003). Keller:
+BibSonomy record *(page range unverified against the volume)*. Shamanskii 1967: *(unverified)*. Its publisher's site
+has his 1966 note (Ukrain. Mat. Zh. 18 (6), 135–140) but no page for the 1967 paper.
+
+**Gap statement.** Not read: the books of Kelley, Deuflhard and Allgower–Georg (contents only), Shamanskii's paper,
+AUTO's remeshing code, and the texts of Knoll–Keyes, Parks et al. and Deuflhard (1974). Not searched: methods that cut
+the cost of forming the Jacobian itself (column compression by structure, reuse across D). So this addendum gives
+candidates and their sources, not evidence that any of them works here.
