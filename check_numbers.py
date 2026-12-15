@@ -365,10 +365,12 @@ def mchange_floor():
     import csv
     rows = {r["D"]: r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_mchange_floor_lowD.csv")))}
     f = "notes/LOWD_FIGURES.md"
-    a, b = rows["3.015"], rows["3.01475"]
-    t = [(f, "−4.277×10⁻⁷ at D 3.015 (from its M 320 row) and −4.597×10⁻⁷ at D 3.01475")]
+    a, b, c = rows["3.015"], rows["3.01475"], rows["3.0145"]
+    t = [(f, "−4.277×10⁻⁷ at D 3.015 (from its M 320 row), −4.597×10⁻⁷ at D 3.01475")]
     return [("floor M change at D 3.015", float(a["change_from_lower_M"]), -4.277e-7, 1e-10, t),
             ("floor M change at D 3.01475", float(b["change_from_lower_M"]), -4.597e-7, 1e-10, t),
+            ("floor M change at D 3.0145", float(c["change_from_lower_M"]), -4.643e-7, 1e-10,
+             [(f, "−4.643×10⁻⁷ at D 3.0145 (from its M 320 row)")]),
             ("its interpolation error", float(b["interp_err"]), 2.4e-10, 1e-11, [(f, "bracketing rows\nis 2.4×10⁻¹⁰")]),
             ("the floor's spread", max(float(r["floor_spread"]) for r in rows.values()), 8.0e-12, 1e-13,
              [(f, "Δ moves at most 8.0×10⁻¹² over the states")])]

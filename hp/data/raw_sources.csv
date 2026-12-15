@@ -115,3 +115,4 @@ I1153-mm5/frontier/h22/W19,export_tilted_lowD,horizon-node,0,#1153,D 3.0103125 w
 I1153-mm5/frontier/h22/W20,export_tilted_lowD,horizon-node,0,#1153,D 3.01028125 walked on 22 nodes from a build that keeps W18's chart and plan (raw 9908b1568)
 I1153-mm5/frontier/h22/W21,export_tilted_lowD,horizon-node,0,#1153,D 3.01025 walked on 22 nodes from a build that keeps W19's chart and plan (raw 9908b1568)
 I1274-macm3/d31084375_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.01084375 M 320 on the 22-node walk state W2 (raw c3fd29767)
+I1153-dh610/nh/h22/D3.0145f,export_mchange_floor,floor,0,#1153,D 3.0145 at M 384 on 22 nodes with --junk_sigma_floor 1e-12 to its floor; ended by SIGTERM after state 5 (raw 08936c652)
