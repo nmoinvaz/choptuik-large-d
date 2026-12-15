@@ -103,9 +103,6 @@ trait Api: Send + Sync {
     fn jacobian_o(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<(O8, usize), String>;
     /// model::newton_in at `Octo`
     fn newton_o(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<Step<Octo>, String>;
-    /// newton_o with its Jacobian kept: the step and (eight parts, ld) of the Jacobian it factored (newton_o_kept)
-    #[allow(clippy::type_complexity)]
-    fn newton_o_keep(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<(Step<Octo>, (Vec<Vec<f64>>, usize)), String>;
     /// model::mode_matrix_c_in at `Octo` (`Oun<2>` lanes) at the rate re + i im: (Re's eight parts, Im's, ld)
     fn mode_matrix_o(&mut self, z: [&[f64]; 8], re: DD, im: DD, mutate: u8) -> Result<(O8, O8, usize), String>;
     /// model::mode_lu_o at the rate re + i im and its solves of the right-hand sides bs, each of 2(L-1) values (the
@@ -247,38 +244,6 @@ fn series_o_in<const N: usize, const B: usize>(
         out.push(z.clone());
     }
     Ok(out)
-}
-
-/// model::newton_o_tangents's problem with a copy of its Jacobian kept: the residual (model::residual_in at `Octo`) and
-/// the Jacobian (model::jacobian_o_tangents) that newton_o_tangents's problem forms, so that multisolver's newton_step
-/// on it is that step bit for bit
-struct KeepJac<'a, const B: usize> {
-    ctx: &'a Ctx<B>,
-    tangents: usize,
-    kept: std::cell::RefCell<Option<(Vec<Vec<f64>>, usize)>>,
-}
-
-impl<const B: usize> multisolver::Problem<Octo> for KeepJac<'_, B> {
-    fn len(&self) -> usize {
-        self.ctx.len()
-    }
-    fn residual(&self, z: &[&[f64]], par: bool) -> Result<Vec<OD>, String> {
-        model::residual_in::<Octo, B>(self.ctx, z, par)
-    }
-    fn jacobian(&self, z: &[&[f64]], par: bool) -> Result<(Vec<Vec<f64>>, usize), String> {
-        let j = model::jacobian_o_tangents(self.ctx, z, par, self.tangents)?;
-        *self.kept.borrow_mut() = Some(j.clone());
-        Ok(j)
-    }
-}
-
-/// `Api::newton_o_keep`: the step of model::newton_o_tangents and the Jacobian it factored
-#[allow(clippy::type_complexity)]
-fn newton_o_kept<const B: usize>(c: &Ctx<B>, z: &[&[f64]; 8], tangents: usize) -> Result<(Step<Octo>, (Vec<Vec<f64>>, usize)), String> {
-    let pr = KeepJac { ctx: c, tangents, kept: std::cell::RefCell::new(None) };
-    let st = multisolver::newton::newton_step::<Octo, _>(&pr, z, true)?;
-    let j = pr.kept.into_inner().ok_or_else(|| "newton_o: no Jacobian was kept".to_string())?;
-    Ok((st, j))
 }
 
 /// a quad-double vector as its four parts' arrays
@@ -565,9 +530,6 @@ impl<const B: usize> Api for Ctx<B> {
     }
     fn newton_o(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<Step<Octo>, String> {
         od_sizes!(self, mutate, |c| model::newton_o_tangents(c, &z, true, tangents))
-    }
-    fn newton_o_keep(&mut self, z: [&[f64]; 8], mutate: u8, tangents: usize) -> Result<(Step<Octo>, (Vec<Vec<f64>>, usize)), String> {
-        od_sizes!(self, mutate, |c| newton_o_kept(c, &z, tangents))
     }
     fn mode_matrix_o(&mut self, z: [&[f64]; 8], re: DD, im: DD, mutate: u8) -> Result<(O8, O8, usize), String> {
         let eight = |v: Vec<Vec<f64>>| -> O8 { v.try_into().expect("eight parts") };
@@ -1396,7 +1358,7 @@ struct OctoLast {
     mutate: u8,
     tangents: usize,
     f: O8,
-    jac: Option<(O8, usize)>,
+    keep_jacobian: bool,
 }
 
 /// the bits of an octo-double vector's eight parts, part after part
@@ -2068,7 +2030,7 @@ impl Solver {
     /// quad-double LU, the pivots of J rounded to quad-double). The octo-double LU is kept for olu_solve; the
     /// times are step_timing's. M = 32 only. tangents: the Jacobian's columns per evaluation (1, 2, 4 or 8;
     /// model::newton_o_tangents; the solver's set_octo_tangents when not given), the same bits at any. keep_jacobian:
-    /// a copy of the Jacobian is kept too, for jacobian_o_kept (the same step, bit for bit).
+    /// allow jacobian_o_kept to read the original matrix from the LU.
     #[pyo3(signature = (z, mutate=0, tangents=None, keep_jacobian=false))]
     #[allow(clippy::type_complexity)]
     fn newton_o<'py>(
@@ -2082,22 +2044,11 @@ impl Solver {
         let tangents = tangents.unwrap_or(self.octo_tangents);
         let z = parts8(&z, self.api.len())?;
         let (api, pool) = (&mut self.api, &self.pool);
-        let (st, jac) = py
-            .detach(|| {
-                pool.install(|| -> Result<_, String> {
-                    if keep_jacobian {
-                        let (st, (c, ld)) = api.newton_o_keep(z, mutate, tangents)?;
-                        Ok((st, Some((c.try_into().expect("eight parts"), ld))))
-                    } else {
-                        Ok((api.newton_o(z, mutate, tangents)?, None))
-                    }
-                })
-            })
-            .map_err(PyValueError::new_err)?;
+        let st = py.detach(|| pool.install(|| api.newton_o(z, mutate, tangents))).map_err(PyValueError::new_err)?;
         self.last_t = st.t;
         let (pmin, pmax) = st.lu.pivot_range();
         let (fh, fl) = f_dd::<Octo>(&st.f);
-        self.olu = Some(OctoLast { lu: st.lu, z: bits8(&z), mutate, tangents, f: od_parts(&st.f), jac });
+        self.olu = Some(OctoLast { lu: st.lu, z: bits8(&z), mutate, tangents, f: od_parts(&st.f), keep_jacobian });
         Ok((arr8(py, st.dz.try_into().expect("eight parts")), arr(py, fh), arr(py, fl), pmin, pmax))
     }
 
@@ -2116,8 +2067,11 @@ impl Solver {
         let tangents = tangents.unwrap_or(self.octo_tangents);
         let n = self.api.len();
         let z = parts8(&z, n)?;
-        let kept = self.olu.as_ref().filter(|o| o.at(&z, mutate, Some(tangents))).and_then(|o| o.jac.as_ref());
-        Ok(kept.map(|(c, ld)| c.iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect()))
+        let kept = self.olu.as_ref().filter(|o| o.keep_jacobian && o.at(&z, mutate, Some(tangents)));
+        Ok(kept.map(|o| {
+            let ld = o.lu.ld;
+            o.lu.original_parts().iter().map(|p| Array2::from_shape_fn((n, n), |(i, j)| p[j * ld + i]).into_pyarray(py)).collect()
+        }))
     }
 
     /// The residual F in eight parts that the last newton_o formed (its F hi and F lo are its first two parts rounded),
@@ -2440,7 +2394,7 @@ impl Solver {
         if let Some(lu) = lu {
             let bits: Vec<u64> = zs.iter().flat_map(|p| p.iter().map(|x| x.to_bits())).collect();
             let fo: O8 = std::array::from_fn(|q| f[q].clone());
-            self.olu = Some(OctoLast { lu, z: bits, mutate, tangents, f: fo, jac: None });
+            self.olu = Some(OctoLast { lu, z: bits, mutate, tangents, f: fo, keep_jacobian: false });
         }
         Ok((dz.into_iter().map(|v| arr(py, v)).collect(), f.into_iter().map(|v| arr(py, v)).collect(), pmin, pmax))
     }
