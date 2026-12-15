@@ -54,3 +54,8 @@ debug = false
 incremental = true
 # unstripped: macOS 27's dyld refuses the stripped extension ("mis-aligned LINKEDIT string pool"), as for release
 strip = false
+
+# Draft only. Remove these overrides when the APIs ship on crates.io.
+[patch.crates-io]
+multidouble = { git = "https://github.com/nmoinvaz/multidouble", rev = "c44023d426c2e80b591538ed8c8ff6faa809de7e" }
+multishoot = { git = "https://github.com/nmoinvaz/multishoot", rev = "7be84587fec5f5661247b75df42cf0fa7a4a8eac" }
