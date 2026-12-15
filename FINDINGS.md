@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 311 result · 61 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 312 result · 61 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f643"></a>F643 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0616006396691921 at D 3.0098125 (\|F\| 6.6e-28) and 2.0610990268545752 at D 3.00978125 (\|F\| 1.1e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0763 at D 3.009796875, 6.0e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f642"></a>F642 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0626023688972483 at D 3.009875 (\|F\| 3.5e-27) and 2.0621017533986167 at D 3.00984375 (\|F\| 2.9e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0766 at D 3.009859375, 5.9e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f641"></a>F641 | 2026-12-15 | gamma at D 3.0108125, M 320, on the 22-node walk state W3 = 0.11378017166528089405 (mode residual 9.2e-25, \|F\| 2.7e-28 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f640"></a>F640 | 2026-12-15 | gamma at D 3.01078125, M 320, on the 22-node walk state W4 = 0.11371806307286831843 (mode residual 9.5e-26, \|F\| 2.1e-27 after two Newton steps). The gamma table now runs down to D 3.01078125. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
