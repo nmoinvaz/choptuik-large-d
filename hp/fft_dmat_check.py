@@ -29,6 +29,8 @@ which must fail the same bound. Exit 1 if a bound fails or the control passes.
     cd hp && python3 fft_dmat_check.py jac data/lowD_states/lowDhm_D3.2500_M96.npz
     cd hp && python3 fft_dmat_check.py rate STATE --tilt --match out --plan stored --threads 4
     cd hp && python3 fft_dmat_check.py speed STATE --tilt --match out --plan stored --threads 4 --reps 5
+
+The runs made so far are in data/fft_dmat_checks.csv (export_fft_checks.py, from the logs in the raw-data repository).
 """
 import argparse
 import os

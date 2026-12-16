@@ -1,0 +1,26 @@
+source,machine,check,state,D,M,tilt,form,quantity,value,jacobian_s,detail,change_from_dense,status
+I1294-mac/fft/speed_m128.log,mac,speed,lift1231_D3.7200_M128.npz,3.72,128,False,dense,median call s,42.6,41.2,209.6/199.0 26.0/25.1 31.6/30.6 42.6/41.2 45.4/43.9,,pass
+I1294-mac/fft/speed_m128.log,mac,speed,lift1231_D3.7200_M128.npz,3.72,128,False,FFT,median call s,31.5,30.3,92.0/88.4 22.9/22.2 28.1/26.9 31.5/30.3 42.3/40.8,-0.2605633802816901,pass
+I1294-mac/fft/rate_m128_strict.log,mac,rate,lift1231_D3.7200_M128.npz,3.72,128,False,dense,rho,3.345e-07,50.8,,,pass
+I1294-mac/fft/rate_m128_strict.log,mac,rate,lift1231_D3.7200_M128.npz,3.72,128,False,FFT,rho,2.450e-07,47.9,,-0.2675635276532138,pass
+I1294-mac/fft/rate_m128_strict.log,mac,rate,lift1231_D3.7200_M128.npz,3.72,128,False,control,rho,1.092e-06,51.7,,2.2645739910313907,pass
+I1294-mac/fft/jac_m96_strict.log,mac,jac,lowDhm_D3.2500_M96.npz,3.25,96,,dense,max e,3.708e-12,,classes 3.708e-12 5.236e-13 4.767e-13 4.863e-13; median 6.326e-16,,pass
+I1294-mac/fft/jac_m96_strict.log,mac,jac,lowDhm_D3.2500_M96.npz,3.25,96,,FFT,max e,1.825e-12,,classes 1.825e-12 1.035e-12 1.052e-12 1.028e-12; median 1.009e-15,-0.5078209277238404,pass
+I1294-mac/fft/jac_m96_strict.log,mac,jac,lowDhm_D3.2500_M96.npz,3.25,96,,control,max e,8.903e-08,,classes 8.795e-08 8.903e-08 8.882e-08 8.649e-08; median 6.201e-10,24009.24811218986,pass
+I1294-mac/fft/jac_m128_strict.log,mac,jac,lift1231_D3.7200_M128.npz,3.72,128,,dense,max e,1.448e-07,,classes 1.448e-07 8.553e-08 9.208e-08 9.746e-08; median 1.757e-15,,fail
+I1294-mac/fft/jac_m128_strict.log,mac,jac,lift1231_D3.7200_M128.npz,3.72,128,,FFT,max e,6.234e-08,,classes 5.324e-08 5.353e-08 6.234e-08 5.700e-08; median 1.885e-15,-0.5694751381215469,fail
+I1294-mac/fft/jac_m128_strict.log,mac,jac,lift1231_D3.7200_M128.npz,3.72,128,,control,max e,5.275e-08,,classes 5.275e-08 5.154e-08 5.249e-08 5.134e-08; median 5.231e-10,-0.6357044198895028,fail
+I1294-mac/fft/speed_m192.log,mac,speed,I1153-mm5_states_small_D3.0140_M192.npz,3.014,192,True,dense,median call s,,,1849.9/1821.1 2489.1/2459.2,,incomplete
+I1294-mac/fft/speed_m192.log,mac,speed,I1153-mm5_states_small_D3.0140_M192.npz,3.014,192,True,FFT,median call s,,,1990.3/1971.1 2272.9/2244.1,,incomplete
+I1294-mac/fft/rate_m320.log,mac,rate,nh3099375h22w_D3.009937_M320.npz,3.0099375,320,True,dense,rho,3.145e-11,12420.6,,,incomplete
+I1294-mac/fft/rate_m320.log,mac,rate,nh3099375h22w_D3.009937_M320.npz,3.0099375,320,True,FFT,rho,2.293e-11,7426.0,,-0.2709062003179651,incomplete
+I1294-macm3/fft/speed_A.log,macm3,speed,lift1231_D3.7200_M128.npz,3.72,128,False,dense,median call s,14.4,14.2,19.0/18.8 14.4/14.2 14.4/14.2 14.4/14.1 14.3/14.0,,pass
+I1294-macm3/fft/speed_A.log,macm3,speed,lift1231_D3.7200_M128.npz,3.72,128,False,FFT,median call s,13.5,13.3,14.4/14.1 13.4/13.2 13.6/13.4 13.5/13.3 13.5/13.2,-0.0625,pass
+I1294-macm3/fft/rate_A.log,macm3,rate,lift1231_D3.7200_M128.npz,3.72,128,False,dense,rho,3.345e-07,14.2,,,pass
+I1294-macm3/fft/rate_A.log,macm3,rate,lift1231_D3.7200_M128.npz,3.72,128,False,FFT,rho,2.450e-07,13.8,,-0.2675635276532138,pass
+I1294-macm3/fft/rate_A.log,macm3,rate,lift1231_D3.7200_M128.npz,3.72,128,False,control,rho,1.092e-06,13.0,,2.2645739910313907,pass
+I1294-macm3/fft/speed_B.log,macm3,speed,small_D3.0140_M192.npz,3.014,192,True,dense,median call s,671.8,665.3,523.3/518.3 834.3/827.9 671.8/665.3,,pass
+I1294-macm3/fft/speed_B.log,macm3,speed,small_D3.0140_M192.npz,3.014,192,True,FFT,median call s,513.8,508.4,513.8/508.4 609.0/603.6 509.0/503.7,-0.23518904435844,pass
+I1294-macm3/fft/rate_B.log,macm3,rate,small_D3.0140_M192.npz,3.014,192,True,dense,rho,1.091e-11,568.8,,,pass
+I1294-macm3/fft/rate_B.log,macm3,rate,small_D3.0140_M192.npz,3.014,192,True,FFT,rho,8.351e-12,635.7,,-0.23455545371219066,pass
+I1294-macm3/fft/rate_B.log,macm3,rate,small_D3.0140_M192.npz,3.014,192,True,control,rho,2.610e-06,674.8,,239229.0641613199,pass
