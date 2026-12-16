@@ -152,3 +152,4 @@ I1295-mac/profile/sample_jacobian_M192_dense.txt,export_walk_cost,profile,0,#129
 I1295-mac/profile/sample_jacobian_M320_fft.txt,export_walk_cost,profile,0,#1295,"M 320, W31, the FFT form's call, 8 threads; the valley segment only (raw cd0f9aef7)"
 I1153-mm5/frontier/h22/W41,export_tilted_lowD,horizon-node,0,#1153,D 3.009625 walked on 22 nodes from a build that keeps W39's chart and plan (raw ea172d8cb)
 I1153-mm5/frontier/h22/W42,export_tilted_lowD,horizon-node,0,#1153,D 3.00959375 walked on 22 nodes from a build that keeps W40's chart and plan (raw ea172d8cb)
+I1274-dh370/d30990625_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00990625 M 320 on the 22-node walk state W32 (raw 0acfeafe4)
