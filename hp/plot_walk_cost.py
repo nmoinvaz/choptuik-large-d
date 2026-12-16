@@ -7,6 +7,7 @@ spent their time. Prints the tables.
     cd hp && python3 plot_walk_cost.py [-o walk_cost.svg]
 """
 import csv
+import math
 import os
 import sys
 
@@ -19,10 +20,20 @@ REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 MACHINES = "walk on an M5 Pro Mac mini (mm5, 18 cores, two lanes at once); profiles on an M5 MacBook Air (10 cores)"
 WHITE = "#ffffff"
 # points run on main 55e8acb2's kernel (raw h22/run_W41.out.venv, run_W42.out.venv), and points around them on venv-1274
-# (h22/lane_a4.sh, lane_b4.sh; W43 and W44 after the lanes went back to it), same lanes and threads
+# (h22/lane_a4.sh, lane_b4.sh; W43 to W46 after the lanes went back to it), same lanes and threads
 MAIN_BUILD = ["W41", "W42"]
-BEFORE = [f"W{n}" for n in range(33, 41)] + ["W43", "W44"]
+BEFORE = [f"W{n}" for n in range(33, 41)] + [f"W{n}" for n in range(43, 47)]
 
+
+def spans(points):
+    """points named W<n> as runs of consecutive numbers: W33-W40, W43-W46"""
+    nums, runs = sorted(int(p[1:]) for p in points), []
+    for n in nums:
+        if runs and n == runs[-1][1] + 1:
+            runs[-1][1] = n
+        else:
+            runs.append([n, n])
+    return ", ".join(f"W{a}" if a == b else f"W{a}-W{b}" for a, b in runs)
 
 def load(name):
     return list(csv.DictReader(open(os.path.join(HERE, "data", name))))
@@ -38,7 +49,8 @@ def main():
     W, X, PW, PH = 900, 100, 640, 200
     svg = Svg(W)
     hi, lo = max(pts, key=lambda r: r["d"]), min(pts, key=lambda r: r["d"])
-    xr = (3.0096, 3.0109)
+    # D's range in whole steps of 1e-4, out to the points at both ends
+    xr = (math.floor(lo["d"] * 1e4) / 1e4, math.ceil(hi["d"] * 1e4) / 1e4)
     xf = lambda v: f"{v:.4f}"  # noqa: E731
 
     # 1. seconds per Newton call
@@ -59,15 +71,17 @@ def main():
     jump = 100 * (mean(new) / mean(old) - 1)
     top = max(new, key=lambda r: r["calls"][0])
     callout(svg, xm(top["d"]), ym(top["calls"][0]), f"{', '.join(MAIN_BUILD)} on main's build (venv-1294): "
-            f"{jump:+.1f}% against {BEFORE[0]}-{BEFORE[-3]}, {BEFORE[-2]}, {BEFORE[-1]}", dx=40, dy=10)
+            f"{jump:+.1f}% against {spans(BEFORE)}", dx=40, dy=10)
     better_hint(svg, X, y0, PW, PH, where="right", label="faster", reverse=True)
 
     # 2. the valley segment's steps against the state's own plan
     y1 = y0 + PH + 64
     y1 = caption(svg, 16, y1, "The tilted valley segment: steps used against the converged state's own plan there",
                  "the walk keeps one plan; pilot.py's bar 5 fails once the own plan needs more steps than are used")
-    vmin = min(int(r["own_valley_steps"]) for r in pts)
-    xm2, ym2 = axes(svg, X, y1, PW, PH, xr, (1600, 2500), "dimension D", "Taylor steps in the valley segment",
+    steps = [int(r[k]) for r in pts for k in ("own_valley_steps", "valley_steps")]
+    # the range in whole hundreds, with a hundred spare above the highest so its marker stays inside
+    vlo, vhi = 100 * (min(steps) // 100), 100 * (max(steps) // 100 + 2)
+    xm2, ym2 = axes(svg, X, y1, PW, PH, xr, (vlo, vhi), "dimension D", "Taylor steps in the valley segment",
                     xfmt=xf, yfmt=lambda v: f"{v:,.0f}")
     gray = SERIES[-1]
     for r in pts:
