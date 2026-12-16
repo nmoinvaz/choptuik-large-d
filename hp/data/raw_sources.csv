@@ -170,3 +170,5 @@ I1274-macm3/d30965625_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#127
 I1153-mm5/frontier/h22/W53,export_tilted_lowD,horizon-node,0,#1153,D 3.00925 walked on 22 nodes from a build that keeps W51's chart and plan (raw 0aa553cc4)
 I1153-mm5/frontier/h22/W54,export_tilted_lowD,horizon-node,0,#1153,D 3.00921875 walked on 22 nodes from a build that keeps W52's chart and plan (raw 0aa553cc4)
 I1274-dh370/d30959375_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00959375 M 320 on the 22-node walk state W42 (raw 419795618)
+I1153-mm5/frontier/h22/W55,export_tilted_lowD,horizon-node,0,#1153,D 3.0091875 walked on 22 nodes from a build that keeps W53's chart and plan (raw 498ee1c62)
+I1153-mm5/frontier/h22/W56,export_tilted_lowD,horizon-node,0,#1153,D 3.00915625 walked on 22 nodes from a build that keeps W54's chart and plan (raw 498ee1c62)
