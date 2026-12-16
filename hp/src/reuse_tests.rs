@@ -10,29 +10,19 @@
 //! ```text
 //! cargo test --profile release-dev --lib reuse_
 //! ```
-use crate::cols_tests::{lane_field, Rng};
+use crate::cols_tests::{lane_field, tilted, Rng};
 use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::Fl;
 use crate::lane::{Dtn, Fu, Fun, Jet, Lane, OJet, QJet};
-use crate::model::{taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, FUSE_SD};
+use crate::model::{taylor_coeffs, work, Ctx, BY_FIELDS, FUSE_SD};
 use crate::qd_residual::synth_b;
 use multishoot::Work;
-use std::f64::consts::PI;
 
 const B: usize = 2;
 /// the work of a tilted step: N_AUX plus the tilted form's 7 series
 const NAUX_TILTED: usize = 15 + 7;
 
-/// the segment [0.01, 0.02] of synth_b's nodes tilted by h = 1e-4 cos 2 theta
-fn tilted() -> Tilt<B> {
-    let m = Ctx::<B>::M;
-    let th: Vec<f64> = (0..m).map(|j| PI * j as f64 / m as f64).collect();
-    let h: Vec<f64> = th.iter().map(|t| 1e-4 * (2.0 * t).cos()).collect();
-    let hp: Vec<f64> = th.iter().map(|t| -2e-4 * (2.0 * t).sin()).collect();
-    let z = vec![0.0; m];
-    Tilt { xa: 0.01, xb: 0.02, h: Fl::<DV, B>::load(&h, &z), hp: Fl::<DV, B>::load(&hp, &z), mutate: 0, inward: false }
-}
 
 /// a work of order kt with NaN in every entry, its scratch series as many as a tilted step leaves
 fn poisoned<T: Lane>(kt: usize) -> Work<T, B> {
@@ -100,7 +90,7 @@ fn poison_diff<T: Lane>(ctx: &Ctx<B>, seed: u64, x0: f64, kt: usize, fields: boo
 /// tilted chart) at orders kt 1, 2, 5, 20 and 36, two seeds each: the differing bits, summed
 fn all_forms<T: Lane>(skip0: bool) -> usize {
     let (mut ctx, _, _) = synth_b::<B>();
-    ctx.tilt = Some(tilted());
+    ctx.tilt = Some(tilted::<B>());
     // (field form, fused sums); the fused form leaves ps, pd, gs and gd unwritten, and must not read them either
     let forms: &[(bool, Option<bool>)] = if T::VAL_F64 || T::TAN_F64 {
         &[(true, None), (false, Some(true)), (false, Some(false))]
