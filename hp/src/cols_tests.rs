@@ -214,7 +214,9 @@ fn sd_untouched<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, s: &[F
         series.iter_mut().for_each(|x| *x = nan);
     }
     taylor_coeffs(ctx, x0, omega, &mut w);
-    let nan_all = |series: &Vec<Fl<T, B>>| series.iter().all(|f| f.0.iter().all(|x| x.val().hi.to_array().iter().all(|v| v.is_nan())));
+    let nan_all = |series: &Vec<Fl<T, B>>| {
+        series.iter().all(|f| f.0.iter().all(|x| x.val().hi.to_array().iter().all(|v| v.is_nan())))
+    };
     std::array::from_fn(|i| nan_all(&w.aux[9 + i]))
 }
 
@@ -261,7 +263,8 @@ fn cols_coeffs_bitwise() {
             let (d, t, _) = coeffs_all::<T, B>(0, false);
             let (_, _, dm) = coeffs_all::<T, B>(COLS_MUT_ULP, false);
             ask(None);
-            println!("  B {B} {} {form:?}: {d} of {t} entries differ; control: {dm} differ", std::any::type_name::<T>());
+            let name = std::any::type_name::<T>();
+            println!("  B {B} {name} {form:?}: {d} of {t} entries differ; control: {dm} differ");
             assert_eq!(d, 0, "the lane-vector form differs from the field-wide one");
             assert!(dm > 0, "control: one ulp of p_1 not seen");
             tot += t;
@@ -340,10 +343,9 @@ fn cols_jacobian_bitwise() {
 
 /// Pass: on the tilted chart's segment, on every lane type with f64 parts (values alone, 1, 4 and 8 f64 tangents, the
 /// double-double base with 4) and B = 1, 2, 3, every Taylor coefficient and scratch series of the lane-vector forms
-/// (`taylor_coeffs_tilted_cols`, `taylor_coeffs_tilted_lean`) equals the field-wide form's (`taylor_coeffs_tilted`) bit
-/// for bit, on the inputs of
-/// `cols_coeffs_bitwise`. Control: with p_1 one ulp off (COLS_MUT_ULP) the coefficients of the random inputs must
-/// differ.
+/// (`taylor_coeffs_tilted_cols`, `taylor_coeffs_tilted_lean`) equals the field-wide form's (`taylor_coeffs_tilted`)
+/// bit for bit, on the inputs of `cols_coeffs_bitwise`. Control: with p_1 one ulp off (COLS_MUT_ULP) the
+/// coefficients of the random inputs must differ.
 #[test]
 fn cols_tilted_coeffs_bitwise() {
     fn one<T: Lane, const B: usize>() -> usize {
@@ -373,7 +375,8 @@ fn cols_tilted_coeffs_bitwise() {
 
 /// Pass: the f64 Jacobians of the synthetic context (M = 8, 16, 24) with its segment [0.01, 0.02] tilted, with 1, 4
 /// and 8 f64 tangents and with the double-double base, agree bit for bit between the field-wide and the lane-vector
-/// forms, stored and lean, serially and in parallel. Control: with p_1 one ulp off (COLS_MUT_ULP) the lane-vector Jacobian must differ.
+/// forms, stored and lean, serially and in parallel. Control: with p_1 one ulp off (COLS_MUT_ULP) the lane-vector
+/// Jacobian must differ.
 #[test]
 fn cols_tilted_jacobian_bitwise() {
     fn one<T: Lane, const B: usize>() {
