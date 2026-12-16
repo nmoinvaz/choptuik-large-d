@@ -142,7 +142,7 @@ steps per segment, and the tilted valley segment's steps against the converged s
 one plan, 5,691 steps, of which the valley segment holds 2,431. The state's own plan in the valley rises as D falls;
 `valley_headroom` is the steps left before `pilot.py`'s bar 5 (own plan at most the steps used) fails and the valley
 needs more steps. The profiles (raw `I1295-mac/profile/`) are windows of seconds of one Jacobian each, so they show the
-segment the threads were in, not the whole Jacobian. `python3 hp/export_walk_cost.py --raw <raw clone> --rev 938ed9d624
+segment the threads were in, not the whole Jacobian. `python3 hp/export_walk_cost.py --raw <raw clone> --rev ed0f6eb818
 --verify` rebuilds both files and compares them cell by cell; `--mutate=idle` (the idle wait counted as busy) and
 `--mutate=calls` (each point's last Newton call dropped) must fail it.
 
@@ -319,6 +319,6 @@ python3 plot_lowD_logslope.py && python3 plot_errors.py
 python3 lowD_tilted_report.py                            # every quoted number of section 3
 python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev a1c6f7ab2 --verify
 python3 plot_gamma_tilted.py                             # gamma_tilted.svg and its table
-python3 export_walk_cost.py --raw ../../choptuik-large-d-raw --rev 938ed9d624 --verify
+python3 export_walk_cost.py --raw ../../choptuik-large-d-raw --rev ed0f6eb818 --verify
 python3 plot_walk_cost.py                                # walk_cost.svg and its tables
 ```

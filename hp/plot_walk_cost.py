@@ -20,9 +20,9 @@ REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 MACHINES = "walk on an M5 Pro Mac mini (mm5, 18 cores, two lanes at once); profiles on an M5 MacBook Air (10 cores)"
 WHITE = "#ffffff"
 # points run on main 55e8acb2's kernel (raw h22/run_W41.out.venv, run_W42.out.venv), and points around them on venv-1274
-# (h22/lane_a4.sh, lane_b4.sh; W43 to W48 after the lanes went back to it), same lanes and threads
+# (h22/lane_a4.sh, lane_b4.sh; W43 to W52 after the lanes went back to it), same lanes and threads
 MAIN_BUILD = ["W41", "W42"]
-BEFORE = [f"W{n}" for n in range(33, 41)] + [f"W{n}" for n in range(43, 49)]
+BEFORE = [f"W{n}" for n in range(33, 41)] + [f"W{n}" for n in range(43, 53)]
 
 
 def spans(points):
@@ -96,7 +96,7 @@ def main():
             else f"{lo['point']}: {lo['valley_headroom']} steps left", dx=24, dy=150)
     hi_own = max(pts, key=lambda r: r["d"])
     callout(svg, xm2(hi_own["d"]), ym2(int(hi_own["own_valley_steps"])),
-            f"{hi_own['point']}: {hi_own['own_valley_steps']} of {hi_own['valley_steps']}", dx=-60, dy=-110)
+            f"{hi_own['point']}: {hi_own['own_valley_steps']} of {hi_own['valley_steps']}", dx=-60, dy=-72)
     better_hint(svg, X, y1, PW, PH, where="right", label="more room", reverse=True)
 
     # 3. wall time per walk point, by its number of Newton calls
