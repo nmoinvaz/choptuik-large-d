@@ -836,19 +836,25 @@ pub fn centre_state<T: Lane, const B: usize>(ctx: &Ctx<B>, p1: &Fl<T, B>, c0: &F
 
 /// Taylor coefficients 1..=w.kt of the state about x0, order 0 in w.c[0..4] (p, m, a, c): the recursion of
 /// `Dss::taylor_coeffs` at the given omega, its tau derivatives shifted by `w.rate`. The f64 lanes (`VAL_F64`,
-/// `TAN_F64`) form it one lane vector at a time (`taylor_coeffs_cols`, `taylor_coeffs_tilted_cols`), bitwise the
-/// same.
+/// `TAN_F64`) form it one lane vector at a time, by default reading 9 or 10 series per order (`taylor_coeffs_lean`,
+/// `taylor_coeffs_tilted_lean`), otherwise as `cols_form` says (`taylor_coeffs_cols`, `taylor_coeffs_tilted_cols`,
+/// `taylor_coeffs_tilted`), bitwise the same.
 #[inline(always)]
 pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
+    let lanes = (T::VAL_F64 || T::TAN_F64) && !by_fields();
+    let form = if lanes { cols_form() } else { COLS_LEAN };
     if let Some(t) = ctx.tilt.as_ref().filter(|t| t.covers(x0)) {
-        return if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
-            taylor_coeffs_tilted_cols(ctx, t, x0, omega, w)
-        } else {
-            taylor_coeffs_tilted(ctx, t, x0, omega, w)
+        return match form {
+            _ if !lanes => taylor_coeffs_tilted(ctx, t, x0, omega, w),
+            COLS_LEAN => taylor_coeffs_tilted_lean(ctx, t, x0, omega, w),
+            COLS_STORED => taylor_coeffs_tilted_cols(ctx, t, x0, omega, w),
+            _ => taylor_coeffs_tilted(ctx, t, x0, omega, w),
         };
     }
-    if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
-        if fuse_sd() {
+    if lanes {
+        if form == COLS_LEAN {
+            taylor_coeffs_lean(ctx, x0, omega, w)
+        } else if fuse_sd() {
             taylor_coeffs_cols::<T, B, true>(ctx, x0, omega, w)
         } else {
             taylor_coeffs_cols::<T, B, false>(ctx, x0, omega, w)
@@ -888,6 +894,45 @@ pub(crate) fn fuse_sd() -> bool {
         }
     }
     cfg!(target_arch = "x86_64")
+}
+
+/// `cols_form`: the f64 lanes' recursion reads 9 series per order across their whole history (10 on the tilted
+/// segment), the 12-sum recursion's count: `taylor_coeffs_lean`, `taylor_coeffs_tilted_lean`. The default.
+pub const COLS_LEAN: u8 = 0;
+/// `cols_form`: the sums read their operands stored, 14 series per order (11 with `fuse_sd`):
+/// `taylor_coeffs_cols`, `taylor_coeffs_tilted_cols`. HP_COLS_FORM=stored
+pub const COLS_STORED: u8 = 1;
+/// `cols_form`: as COLS_STORED, the tilted segment field-wide (`taylor_coeffs_tilted`). HP_COLS_FORM=fieldtilt
+pub const COLS_FIELD_TILT: u8 = 2;
+
+// Tests only: `taylor_coeffs` takes the given COLS_* form on the f64 lanes on this thread; None is the default, or
+// COLS_STORED where FUSE_SD asks for one of that form's sums
+#[cfg(test)]
+thread_local!(pub(crate) static COLS_FORM: std::cell::Cell<Option<u8>> = const { std::cell::Cell::new(None) });
+
+/// The form of the f64 lanes' recursion (COLS_*), all of the same bits, from HP_COLS_FORM once per process: "stored"
+/// and "fieldtilt" choose those forms, anything else COLS_LEAN. Order k of every form reads coefficients 0..=k of
+/// each series it sums, so the series it sums, times k + 1 coefficients of B lane vectors, must stay in a thread's
+/// share of the cache from one order to the next; at M 320 on `Fun<4>` lanes the 14 series of COLS_STORED do not.
+#[inline(always)]
+pub(crate) fn cols_form() -> u8 {
+    #[cfg(test)]
+    {
+        // the control of cols_tests' check of which form ran: COLS_MUT_FUSE ignores the request
+        let control = std::env::var_os("COLS_MUT_FUSE").is_some();
+        if let Some(f) = COLS_FORM.with(|f| f.get()).filter(|_| !control) {
+            return f;
+        }
+        if FUSE_SD.with(|f| f.get()).is_some() && !control {
+            return COLS_STORED;
+        }
+    }
+    static FORM: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
+    *FORM.get_or_init(|| match std::env::var("HP_COLS_FORM").as_deref() {
+        Ok("stored") => COLS_STORED,
+        Ok("fieldtilt") => COLS_FIELD_TILT,
+        _ => COLS_LEAN,
+    })
 }
 
 /// `taylor_coeffs` with each operation on whole fields: every Cauchy sum runs over all B lane vectors before the next
@@ -1194,6 +1239,295 @@ fn taylor_coeffs_tilted_cols<T: Lane, const B: usize>(
             ulp_up(&mut p[1].0[0]);
         }
     }
+}
+
+/// `taylor_coeffs_tilted_cols` reading 10 series per order across their history, where it reads 14, as
+/// `taylor_coeffs_lean` does for the plain step: the same operations on the same values, so the same bits. W and V
+/// are each their own sum here, so both stay stored. For each lane vector, W p' and V m' come right after the column
+/// of p and m, while jp and jm are in cache.
+fn taylor_coeffs_tilted_lean<T: Lane, const B: usize>(
+    ctx: &Ctx<B>,
+    t: &Tilt<B>,
+    x0: f64,
+    omega: T,
+    w: &mut Work<T, B>,
+) {
+    let kt = w.kt;
+    let rate = w.rate;
+    if w.aux.len() < N_AUX_TILT {
+        w.aux.resize(N_AUX_TILT, vec![Fl::<T, B>::zero(); kt + 2]);
+    }
+    let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
+    // ps and pd stay unwritten: the sums form them from the column of p and m
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, _, _, gs, gd, jp, jm, xs, xi, xt, rps, rms, yw, yv] =
+        &mut w.aux[..N_AUX_TILT]
+    else {
+        unreachable!("twenty-two scratch series")
+    };
+    let n1 = dim::<T, B>(ctx) - T::P::one();
+    let ix0 = tilt_x_series(t, x0, kt, xs, xi, xt);
+    let one = T::splat(DD::ONE);
+    let ri = recips(kt);
+    let mut col = PmCol::<T>::new(kt);
+    let mut iw0 = [T::zero(); B];
+    let mut iv0 = [T::zero(); B];
+    for k in 0..kt {
+        pth[k] = dtau(ctx, &p[k], omega, &rate);
+        mth[k] = dtau(ctx, &m[k], omega, &rate);
+        let ik1 = ri[k + 1];
+        for i in 0..B {
+            let b = snake::<B>(k, i);
+            // W = x (x - c - omega x_theta), V = x (x + c - omega x_theta), both with c_k known
+            let ot = xt[k].0[b] * omega;
+            yw[k].0[b] = (xs[k].0[b] - c[k].0[b]) - ot;
+            yv[k].0[b] = (xs[k].0[b] + c[k].0[b]) - ot;
+            let wk = lane_cs(xs, yw, k, 0, k.min(4), b);
+            let vk = lane_cs(xs, yv, k, 0, k.min(4), b);
+            ww[k].0[b] = wk;
+            vv[k].0[b] = vk;
+            if k == 0 {
+                iw0[b] = one / wk;
+                iv0[b] = one / vk;
+            }
+            col.fill(p, m, jp, jm, &ri, k, b);
+            let (sp, sm) = if k >= 1 {
+                (lane_cs(ww, jp, k + 1, 1, k, b), lane_cs(vv, jm, k + 1, 1, k, b))
+            } else {
+                (T::zero(), T::zero())
+            };
+            let a2k = lane_sq(a, k, b);
+            a2[k].0[b] = a2k;
+            let q2k = col.q2(k);
+            q2[k].0[b] = q2k;
+            let gk = (lane_cs(c, a2, k, 0, k, b) - c[k].0[b]).mulp(n1);
+            g[k].0[b] = gk;
+            uq[k].0[b] = q2k - a2k.mulp(n1);
+            let hk = lane_cs(a, uq, k, 0, k, b) + a[k].0[b].mulp(n1);
+            h[k].0[b] = hk;
+            let xp = lane_cs(xs, pth, k, 0, k.min(4), b);
+            let xm = lane_cs(xs, mth, k, 0, k.min(4), b);
+            gs[k].0[b] = gk + c[k].0[b].mulp(n1);
+            gd[k].0[b] = gk - c[k].0[b];
+            let (ss, sd) = col.sums(gs, gd, k, b);
+            let s = ss - (xp - xm);
+            let d = sd - (xp + xm);
+            rps[k].0[b] = (d + s).mul_pwr2(0.5);
+            rms[k].0[b] = (d - s).mul_pwr2(0.5);
+            let gx = lane_cs(xi, g, k, 0, k.min(3), b);
+            let hx = lane_cs(xi, h, k, 0, k.min(3), b).mulf(0.5);
+            let (sc, sa) = if k >= 1 {
+                (
+                    lane_cs_w(xs, c, k + 1, 1, k.min(4), b, |j| (k + 1 - j) as f64),
+                    lane_cs_w(xs, a, k + 1, 1, k.min(4), b, |j| (k + 1 - j) as f64),
+                )
+            } else {
+                (T::zero(), T::zero())
+            };
+            c[k + 1].0[b] = ((gx - sc) * ix0.0[b]).mulc(ik1);
+            a[k + 1].0[b] = ((hx - sa) * ix0.0[b]).mulc(ik1);
+            let rpx = lane_cs(xi, rps, k, 0, k.min(3), b);
+            let rmx = lane_cs(xi, rms, k, 0, k.min(3), b);
+            let jpk = (rpx - sp) * iw0[b];
+            let jmk = (rmx - sm) * iv0[b];
+            jp[k + 1].0[b] = jpk;
+            jm[k + 1].0[b] = jmk;
+            p[k + 1].0[b] = jpk.mulc(ik1);
+            m[k + 1].0[b] = jmk.mulc(ik1);
+        }
+        if k == 0 && ctx.mutate == COLS_MUT_ULP {
+            ulp_up(&mut p[1].0[0]);
+        }
+    }
+}
+
+/// `taylor_coeffs_cols` reading 9 series per order across their history, where its stored form reads 14 and its
+/// fused form 11: a, c, a2, uq, gs, gd, jp, jm and vv, as many as the recursion of 12 sums read. The sums and their
+/// operands are the stored form's, so are its bits. For each lane vector, p_1..p_(k-1) are formed again from jp, as
+/// the recursion forms p_i = jp_i / i, into a column that serves the squares and the sums of p + m and p - m
+/// (`PmCol`); likewise m from jm. W_i is -V_i for i >= 3, as the recursion forms both, so W p' reads V. The lane
+/// vectors run forward on even orders and backward on odd ones (`snake`), so that an order starts on the vectors
+/// whose series the previous order touched last.
+fn taylor_coeffs_lean<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
+    let kt = w.kt;
+    let rate = w.rate;
+    let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
+    // ps and pd stay unwritten: the sums form them from the column of p and m
+    let [a2, q2, g, h, pth, mth, ww, vv, uq, _, _, gs, gd, jp, jm] = &mut w.aux[..N_AUX] else {
+        unreachable!("fifteen scratch series")
+    };
+    let n1 = dim::<T, B>(ctx) - T::P::one();
+    let x0d = DD::from_f64(x0);
+    let inv_x0 = DD::ONE / x0d;
+    // the double-double constants as `Fl::muls` and `Fl::adds` splat them
+    let sx0 = DV::splat(x0d);
+    let x2 = [x0d * x0d, x0d.mul_f(2.0), DD::ONE].map(DV::splat);
+    let one = T::splat(DD::ONE);
+    let ri = recips(kt);
+    let mut col = PmCol::<T>::new(kt);
+    let mut iw0 = [T::zero(); B];
+    let mut iv0 = [T::zero(); B];
+    for k in 0..kt {
+        let kf = k as f64;
+        pth[k] = dtau(ctx, &p[k], omega, &rate);
+        mth[k] = dtau(ctx, &m[k], omega, &rate);
+        let ik = DV::splat(inv_x0 * recip_int(k + 1));
+        let ik1 = ri[k + 1];
+        for i in 0..B {
+            let b = snake::<B>(k, i);
+            // W = x (x - c), V = x (x + c)
+            let mut xc = c[k].0[b].mulc(sx0);
+            if k > 0 {
+                xc = xc + c[k - 1].0[b];
+            }
+            let (wk, vk) = if k <= 2 { ((-xc).addc(x2[k]), xc.addc(x2[k])) } else { (-xc, xc) };
+            ww[k].0[b] = wk;
+            vv[k].0[b] = vk;
+            if k == 0 {
+                iw0[b] = one / wk;
+                iv0[b] = one / vk;
+            }
+            col.fill(p, m, jp, jm, &ri, k, b);
+            let (sp, sm) = if k >= 1 { lane_wv(ww, vv, jp, jm, k, b) } else { (T::zero(), T::zero()) };
+            let a2k = lane_sq(a, k, b);
+            a2[k].0[b] = a2k;
+            let q2k = col.q2(k);
+            q2[k].0[b] = q2k;
+            let gk = (lane_cs(c, a2, k, 0, k, b) - c[k].0[b]).mulp(n1);
+            g[k].0[b] = gk;
+            uq[k].0[b] = q2k - a2k.mulp(n1);
+            let hk = lane_cs(a, uq, k, 0, k, b) + a[k].0[b].mulp(n1);
+            h[k].0[b] = hk;
+            let mut xp = pth[k].0[b].mulc(sx0);
+            let mut xm = mth[k].0[b].mulc(sx0);
+            if k > 0 {
+                xp = xp + pth[k - 1].0[b];
+                xm = xm + mth[k - 1].0[b];
+            }
+            gs[k].0[b] = gk + c[k].0[b].mulp(n1);
+            gd[k].0[b] = gk - c[k].0[b];
+            let (ss, sd) = col.sums(gs, gd, k, b);
+            let s = ss - (xp - xm);
+            let d = sd - (xp + xm);
+            let rp = (d + s).mul_pwr2(0.5);
+            let rm = (d - s).mul_pwr2(0.5);
+            c[k + 1].0[b] = (gk - c[k].0[b].mulf(kf)).mulc(ik);
+            a[k + 1].0[b] = (hk.mulf(0.5) - a[k].0[b].mulf(kf)).mulc(ik);
+            let jpk = (rp - sp) * iw0[b];
+            let jmk = (rm - sm) * iv0[b];
+            jp[k + 1].0[b] = jpk;
+            jm[k + 1].0[b] = jmk;
+            p[k + 1].0[b] = jpk.mulc(ik1);
+            m[k + 1].0[b] = jmk.mulc(ik1);
+        }
+        if k == 0 && ctx.mutate == COLS_MUT_ULP {
+            ulp_up(&mut p[1].0[0]);
+        }
+    }
+}
+
+/// lane vector i of order k in the lean forms' order: forward on even orders, backward on odd ones. Each vector's
+/// work of an order is its own, so the order of the vectors changes no bit.
+#[inline(always)]
+fn snake<const B: usize>(k: usize, i: usize) -> usize {
+    if k.is_multiple_of(2) {
+        i
+    } else {
+        B - 1 - i
+    }
+}
+
+/// 1/i for i = 0..=kt + 1 (1 at i = 0) as the recursion's p_i = jp_i / i splats it (`Fl::muls`)
+fn recips(kt: usize) -> Vec<DV> {
+    (0..kt + 2).map(|i| DV::splat(recip_int(i.max(1)))).collect()
+}
+
+/// One lane vector's coefficients p_0..=p_k and m_0..=m_k for the lean forms, in a column of their own (`Fl<T, 1>`,
+/// so that multidouble's lane sums read it as a field of one vector)
+struct PmCol<T: Lane> {
+    p: Vec<Fl<T, 1>>,
+    m: Vec<Fl<T, 1>>,
+}
+
+impl<T: Lane> PmCol<T> {
+    fn new(kt: usize) -> Self {
+        PmCol { p: vec![Fl::zero(); kt + 1], m: vec![Fl::zero(); kt + 1] }
+    }
+
+    /// p_0..=p_k and m_0..=m_k of lane vector b: p_0 and p_k as stored, and p_i = jp_i / i between, as the recursion
+    /// formed them (so bitwise the stored p_i); the same for m
+    #[inline(always)]
+    #[allow(clippy::too_many_arguments)]
+    fn fill<const B: usize>(
+        &mut self,
+        p: &[Fl<T, B>],
+        m: &[Fl<T, B>],
+        jp: &[Fl<T, B>],
+        jm: &[Fl<T, B>],
+        ri: &[DV],
+        k: usize,
+        b: usize,
+    ) {
+        self.p[0].0[0] = p[0].0[b];
+        self.m[0].0[0] = m[0].0[b];
+        for i in 1..k {
+            self.p[i].0[0] = jp[i].0[b].mulc(ri[i]);
+            self.m[i].0[0] = jm[i].0[b].mulc(ri[i]);
+        }
+        if k > 0 {
+            self.p[k].0[0] = p[k].0[b];
+            self.m[k].0[0] = m[k].0[b];
+        }
+    }
+
+    /// cs_sq(p, k) + cs_sq(m, k) of the column (multidouble's `cs_sq_lane_into`, bitwise `lane_sq` on p and m)
+    #[inline(always)]
+    fn q2(&self, k: usize) -> T {
+        let (mut sp, mut sm) = (T::zero(), T::zero());
+        cs_sq_lane_into(&mut sp, 0, &self.p, k);
+        cs_sq_lane_into(&mut sm, 0, &self.m, k);
+        sp + sm
+    }
+
+    /// lane vector b of cs(gs, ps, k) and cs(gd, pd, k), ps = p + m and pd = p - m formed term by term from the
+    /// column: each sum's products and their order j = 0..=k are `lane_cs`'s on the stored ps and pd, so the bits are
+    /// the same
+    #[inline(always)]
+    fn sums<const B: usize>(&self, gs: &[Fl<T, B>], gd: &[Fl<T, B>], k: usize, b: usize) -> (T, T) {
+        let mut s = T::acc0();
+        let mut d = T::acc0();
+        for j in 0..=k {
+            let (pi, mi) = (self.p[k - j].0[0], self.m[k - j].0[0]);
+            T::acc_mut(&mut s, &gs[j].0[b], &(pi + mi));
+            T::acc_mut(&mut d, &gd[j].0[b], &(pi - mi));
+        }
+        (T::fin(s), T::fin(d))
+    }
+}
+
+/// lane vector b of cs_range(ww, jp, k + 1, 1, k) and cs_range(vv, jm, k + 1, 1, k) on the plain step, W_j read as
+/// -V_j for j >= 3, where the recursion stores W_j = -x c and V_j = x c, so bitwise W_j: each sum's products and their
+/// order are `lane_cs`'s, so the bits are the same
+#[inline(always)]
+fn lane_wv<T: Lane, const B: usize>(
+    ww: &[Fl<T, B>],
+    vv: &[Fl<T, B>],
+    jp: &[Fl<T, B>],
+    jm: &[Fl<T, B>],
+    k: usize,
+    b: usize,
+) -> (T, T) {
+    let mut sp = T::acc0();
+    let mut sm = T::acc0();
+    for j in 1..=k.min(2) {
+        T::acc_mut(&mut sp, &ww[j].0[b], &jp[k + 1 - j].0[b]);
+        T::acc_mut(&mut sm, &vv[j].0[b], &jm[k + 1 - j].0[b]);
+    }
+    for j in 3..=k {
+        let v = vv[j].0[b];
+        T::acc_mut(&mut sp, &(-v), &jp[k + 1 - j].0[b]);
+        T::acc_mut(&mut sm, &v, &jm[k + 1 - j].0[b]);
+    }
+    (T::fin(sp), T::fin(sm))
 }
 
 /// lane vector b of `cs_range(x, y, k, lo, hi)` (multidouble's `cs_lane_into`, bitwise that sum's lane vector b)

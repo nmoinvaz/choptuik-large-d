@@ -8,9 +8,9 @@ parts saved, so that two builds can be timed and their steps compared bit for bi
 
 step builds the solver of STATE as rii.py does with --tilt (its chart, match node and plan; rii.build), takes one step
 from the state and writes OUT.npz (dh, dl: the step as newton_mixed returns it) and OUT.json (seconds of the call, of
-its Jacobian and of its LU, the state's |F| before and after, the kernel's path, the worktree's commit and
-HP_FFT_DMAT). It imports rii, mode_matched and hpkernel from the working directory and its venv, so the same script
-serves every build.
+its Jacobian and of its LU, the state's |F| before and after, the kernel's path, the worktree's commit, HP_FFT_DMAT
+and HP_COLS_FORM). It imports rii, mode_matched and hpkernel from the working directory and its venv, so the same
+script serves every build.
 
 compare passes when every OUT's dh and dl are the first OUT's bit for bit. The step is J^-1 F, so a change of any bit
 of the f64 Jacobian J moves its last bits; the stepped state (rii.py --save) does not show that, as z + dz rounds the
@@ -55,12 +55,13 @@ def step(a):
     commit = subprocess.run(["git", "rev-parse", "--short=9", "HEAD"], capture_output=True, text=True).stdout.strip()
     row = dict(info, threads=a.threads, plan=a.plan, F_after=F1, t_call=round(tc, 1),
                t_jac=round(tc - tr - tf - ts, 1), t_lu=round(tf, 1), commit=commit,
-               fft=os.environ.get("HP_FFT_DMAT", ""), start=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t1)))
+               fft=os.environ.get("HP_FFT_DMAT", ""), cols=os.environ.get("HP_COLS_FORM", ""),
+               start=time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(t1)))
     np.savez(a.out + ".npz", dh=dh, dl=dl)
     with open(a.out + ".json", "w") as fh:
         json.dump(row, fh, indent=1)
     log(f"newton 1: |F| {info['F']:.3e} -> {F1:.3e}; call {tc:.1f} s, Jacobian {row['t_jac']:.1f} s, LU {tf:.1f} s;"
-        f" commit {commit}, HP_FFT_DMAT '{row['fft']}'")
+        f" commit {commit}, HP_FFT_DMAT '{row['fft']}', HP_COLS_FORM '{row['cols']}'")
     return True
 
 
