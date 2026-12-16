@@ -20,6 +20,8 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
            export_mchange_floor: role floor (a folder holding one pilot.py solve that ends at a residual floor, its
            *_D*_M*.json and .jsonl)
            export_fft_checks: role fft_log (one log of hp/fft_dmat_check.py, D's FFT form against the dense products)
+           export_walk_cost: role profile (one macOS sample of the f64 Jacobian); it reads the walk points from
+           export_tilted_lowD's rows
   overlay  1 when hp/pinned_raw.sh checks the path out from origin/main over its pinned commit (pin= in that script),
            0 when the pinned commit holds it as read (export_lowD and pinned_raw) or update_delta.py does not read it
   issue, note  where the folder comes from (the issue, the raw commit the table was built from, what it holds)
@@ -59,9 +61,10 @@ ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"
          "pinned_raw": ("export_delta_all", "freezing_cut", "kf21_rows", "export_lowD tau"),
          "export_gamma_tilted": ("rii_row", "rii_check"),
          "export_mchange_floor": ("floor",),
-         "export_fft_checks": ("fft_log",)}
+         "export_fft_checks": ("fft_log",),
+         "export_walk_cost": ("profile",)}
 # the roles whose path is one file, which must be in the tree as named
-FILE_ROLES = ("raw_files", "rii_row", "rii_check", "fft_log")
+FILE_ROLES = ("raw_files", "rii_row", "rii_check", "fft_log", "profile")
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",

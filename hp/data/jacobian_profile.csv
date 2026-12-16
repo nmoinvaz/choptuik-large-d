@@ -1,0 +1,19 @@
+profile,M,form,group,self_samples,share
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,series products (cs_range),8177,0.22737889994994717
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,series squares (cs_sq),1675,0.046576942328012905
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,plain step (sums inlined),14310,0.39792002669484455
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,tilted step (own work),1080,0.030031700127912796
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,field copies (memmove),5519,0.15346754907958401
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,zero fills (memset),1059,0.029447750403203382
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,D products (dense),3884,0.1080028919414938
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,D products (FFT),0,0.0
+I1295-mac/profile/sample_jacobian_M192_dense.txt,192,dense,other,258,0.0071742394750013904
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,series products (cs_range),17841,0.4695494262553953
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,series squares (cs_sq),3741,0.09845773239288347
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,plain step (sums inlined),0,0.0
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,tilted step (own work),2468,0.06495420570586377
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,field copies (memmove),10155,0.26726497526055376
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,zero fills (memset),1397,0.03676702810822192
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,D products (dense),519,0.013659332561322244
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,D products (FFT),1711,0.04503105590062112
+I1295-mac/profile/sample_jacobian_M320_fft.txt,320,FFT,other,164,0.004316243815138436
