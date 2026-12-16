@@ -49,8 +49,8 @@ def main():
     W, X, PW, PH = 900, 100, 640, 200
     svg = Svg(W)
     hi, lo = max(pts, key=lambda r: r["d"]), min(pts, key=lambda r: r["d"])
-    # D's range in whole steps of 1e-4, out to the points at both ends
-    xr = (math.floor(lo["d"] * 1e4) / 1e4, math.ceil(hi["d"] * 1e4) / 1e4)
+    # D's range in whole steps of 1e-4, with at least a quarter step beyond the points at both ends
+    xr = (math.floor(lo["d"] * 1e4 - 0.25) / 1e4, math.ceil(hi["d"] * 1e4 + 0.25) / 1e4)
     xf = lambda v: f"{v:.4f}"  # noqa: E731
 
     # 1. seconds per Newton call
