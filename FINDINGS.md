@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 328 result · 62 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 329 result · 62 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f661"></a>F661 | 2026-12-16 | Delta at M 320 on 22 nodes: 2.0514724998284632 at D 3.0091875 (\|F\| 1.2e-27) and 2.0509607420347058 at D 3.00915625 (\|F\| 8.9e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0732 at D 3.009171875, 6.5e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f660"></a>F660 | 2026-12-16 | gamma at D 3.00959375, M 320, on the 22-node walk state W42 = 0.1112882131470409448978088 (mode residual 2.9e-25, \|F\| 1.9e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f659"></a>F659 | 2026-12-16 | Delta at M 320 on 22 nodes: 2.0524944737029770 at D 3.00925 (\|F\| 5.1e-27) and 2.0519837434785687 at D 3.00921875 (\|F\| 4.8e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0735 at D 3.009234375, 6.5e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f658"></a>F658 | 2026-12-16 | gamma at D 3.00965625, M 320, on the 22-node walk state W40 = 0.1114196800815188696301813 (mode residual 2.7e-24, \|F\| 8.2e-28 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
