@@ -18,6 +18,10 @@ from data_graphs import (INK, SERIES, SHAPES, Svg, axes, better_hint, callout, c
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 MACHINES = "walk on an M5 Pro Mac mini (mm5, 18 cores, two lanes at once); profiles on an M5 MacBook Air (10 cores)"
 WHITE = "#ffffff"
+# points run on main 55e8acb2's kernel (raw h22/run_W41.out.venv, run_W42.out.venv), and points before them on venv-1274
+# (h22/lane_a4.sh, lane_b4.sh), same lanes and threads
+MAIN_BUILD = ["W41", "W42"]
+BEFORE = [f"W{n}" for n in range(33, 41)]
 
 
 def load(name):
@@ -40,7 +44,7 @@ def main():
     # 1. seconds per Newton call
     y0 = caption(svg, 16, 22, f"Seconds per Newton call, walk points {hi['point']} to {lo['point']} (D {hi['D']} down to "
                  f"{lo['D']}), M 320, 22 nodes", "each call forms one f64 Jacobian; color is the lane's thread count (W2-W8 alternate 8- and 10-thread lanes)")
-    xm, ym = axes(svg, X, y0, PW, PH, xr, (1000, 2600), "dimension D", "seconds per call (lower is better)",
+    xm, ym = axes(svg, X, y0, PW, PH, xr, (1000, 3000), "dimension D", "seconds per call (lower is better)",
                   xfmt=xf, yfmt=lambda v: f"{v:,.0f}")
     thr = sorted({r["threads"] for r in pts}, key=int, reverse=True)
     for r in pts:
@@ -49,7 +53,13 @@ def main():
             marker(svg, SHAPES[0], xm(r["d"]), ym(t), c, f"{r['point']} D {r['D']} call {k + 1}: {t:,.0f} s, "
                    f"{r['threads']} threads")
     legend(svg, X + PW, y0 - 8, [(f"{t} threads", SERIES[i]) for i, t in enumerate(thr)])
-    callout(svg, xm(lo["d"]), ym(lo["calls"][0]), f"{lo['point']}: {lo['calls'][0]:,.0f} s", dx=40, dy=-34)
+    new = [r for r in pts if r["point"] in MAIN_BUILD]
+    old = [r for r in pts if r["point"] in BEFORE]
+    mean = lambda rs: sum(t for r in rs for t in r["calls"]) / sum(len(r["calls"]) for r in rs)  # noqa: E731
+    jump = 100 * (mean(new) / mean(old) - 1)
+    top = max(new, key=lambda r: r["calls"][0])
+    callout(svg, xm(top["d"]), ym(top["calls"][0]), f"{', '.join(MAIN_BUILD)} on main's build (venv-1294): "
+            f"{jump:+.1f}% against {BEFORE[0]}-{BEFORE[-1]}", dx=40, dy=10)
     better_hint(svg, X, y0, PW, PH, where="right", label="faster", reverse=True)
 
     # 2. the valley segment's steps against the state's own plan
@@ -66,8 +76,10 @@ def main():
         marker(svg, SHAPES[0], xm2(r["d"]), ym2(int(r["own_valley_steps"])), SERIES[0],
                f"{r['point']} D {r['D']}: own plan {r['own_valley_steps']}, headroom {r['valley_headroom']}")
     legend(svg, X + PW, y1 - 8, [("the state's own plan", SERIES[0]), ("steps used", gray)])
-    callout(svg, xm2(lo["d"]), ym2(int(lo["own_valley_steps"])), f"{lo['point']}: {lo['valley_headroom']} steps left",
-            dx=24, dy=150)
+    over = int(lo["valley_headroom"]) < 0
+    callout(svg, xm2(lo["d"]), ym2(int(lo["own_valley_steps"])),
+            f"{lo['point']}: own plan {lo['own_valley_steps']}, {-int(lo['valley_headroom'])} over the steps used" if over
+            else f"{lo['point']}: {lo['valley_headroom']} steps left", dx=24, dy=150)
     hi_own = max(pts, key=lambda r: r["d"])
     callout(svg, xm2(hi_own["d"]), ym2(int(hi_own["own_valley_steps"])),
             f"{hi_own['point']}: {hi_own['own_valley_steps']} of {hi_own['valley_steps']}", dx=-60, dy=-110)
