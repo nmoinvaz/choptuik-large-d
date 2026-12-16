@@ -18,10 +18,10 @@ from data_graphs import (INK, SERIES, SHAPES, Svg, axes, better_hint, callout, c
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 MACHINES = "walk on an M5 Pro Mac mini (mm5, 18 cores, two lanes at once); profiles on an M5 MacBook Air (10 cores)"
 WHITE = "#ffffff"
-# points run on main 55e8acb2's kernel (raw h22/run_W41.out.venv, run_W42.out.venv), and points before them on venv-1274
-# (h22/lane_a4.sh, lane_b4.sh), same lanes and threads
+# points run on main 55e8acb2's kernel (raw h22/run_W41.out.venv, run_W42.out.venv), and points around them on venv-1274
+# (h22/lane_a4.sh, lane_b4.sh; W43 and W44 after the lanes went back to it), same lanes and threads
 MAIN_BUILD = ["W41", "W42"]
-BEFORE = [f"W{n}" for n in range(33, 41)]
+BEFORE = [f"W{n}" for n in range(33, 41)] + ["W43", "W44"]
 
 
 def load(name):
@@ -59,7 +59,7 @@ def main():
     jump = 100 * (mean(new) / mean(old) - 1)
     top = max(new, key=lambda r: r["calls"][0])
     callout(svg, xm(top["d"]), ym(top["calls"][0]), f"{', '.join(MAIN_BUILD)} on main's build (venv-1294): "
-            f"{jump:+.1f}% against {BEFORE[0]}-{BEFORE[-1]}", dx=40, dy=10)
+            f"{jump:+.1f}% against {BEFORE[0]}-{BEFORE[-3]}, {BEFORE[-2]}, {BEFORE[-1]}", dx=40, dy=10)
     better_hint(svg, X, y0, PW, PH, where="right", label="faster", reverse=True)
 
     # 2. the valley segment's steps against the state's own plan
