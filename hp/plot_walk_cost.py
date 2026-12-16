@@ -20,9 +20,9 @@ REPO = "https://github.com/nmoinvaz/choptuik-large-d"
 MACHINES = "walk on an M5 Pro Mac mini (mm5, 18 cores, two lanes at once); profiles on an M5 MacBook Air (10 cores)"
 WHITE = "#ffffff"
 # points run on main 55e8acb2's kernel (raw h22/run_W41.out.venv, run_W42.out.venv), and points around them on venv-1274
-# (h22/lane_a4.sh, lane_b4.sh; W43 to W46 after the lanes went back to it), same lanes and threads
+# (h22/lane_a4.sh, lane_b4.sh; W43 to W48 after the lanes went back to it), same lanes and threads
 MAIN_BUILD = ["W41", "W42"]
-BEFORE = [f"W{n}" for n in range(33, 41)] + [f"W{n}" for n in range(43, 47)]
+BEFORE = [f"W{n}" for n in range(33, 41)] + [f"W{n}" for n in range(43, 49)]
 
 
 def spans(points):
