@@ -150,3 +150,5 @@ I1294-macm3/fft/speed_B.log,export_fft_checks,fft_log,0,#1294,"macm3, 4 threads 
 I1294-macm3/fft/rate_B.log,export_fft_checks,fft_log,0,#1294,"macm3, 4 threads (raw fefb7d7f6)"
 I1295-mac/profile/sample_jacobian_M192_dense.txt,export_walk_cost,profile,0,#1295,"M 192, small_D3.0140, pair 2's dense call, 4 threads (raw cd0f9aef7)"
 I1295-mac/profile/sample_jacobian_M320_fft.txt,export_walk_cost,profile,0,#1295,"M 320, W31, the FFT form's call, 8 threads; the valley segment only (raw cd0f9aef7)"
+I1153-mm5/frontier/h22/W41,export_tilted_lowD,horizon-node,0,#1153,D 3.009625 walked on 22 nodes from a build that keeps W39's chart and plan (raw ea172d8cb)
+I1153-mm5/frontier/h22/W42,export_tilted_lowD,horizon-node,0,#1153,D 3.00959375 walked on 22 nodes from a build that keeps W40's chart and plan (raw ea172d8cb)
