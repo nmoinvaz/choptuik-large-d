@@ -132,6 +132,20 @@ tail without its geometric sum) must fail it.
 
 ![γ on the tilted states and how far each reading is resolved](../hp/gamma_tilted.svg)
 
+### What a walk point costs (#1153, #1295)
+
+`hp/data/walk_cost.csv` and `hp/data/jacobian_profile.csv` (`hp/export_walk_cost.py`) hold what each point of the
+22-node walk cost, from its solve record in raw: its Newton calls and their seconds, its wall time, the plan's Taylor
+steps per segment, and the tilted valley segment's steps against the converged state's own plan there. The walk keeps
+one plan, 5,691 steps, of which the valley segment holds 2,431. The state's own plan in the valley rises as D falls;
+`valley_headroom` is the steps left before `pilot.py`'s bar 5 (own plan at most the steps used) fails and the valley
+needs more steps. The profiles (raw `I1295-mac/profile/`) are windows of seconds of one Jacobian each, so they show the
+segment the threads were in, not the whole Jacobian. `python3 hp/export_walk_cost.py --raw <raw clone> --rev cd0f9aef7
+--verify` rebuilds both files and compares them cell by cell; `--mutate=idle` (the idle wait counted as busy) and
+`--mutate=calls` (each point's last Newton call dropped) must fail it.
+
+![what a walk point costs: Newton calls, the valley's plan, wall time, steps per segment, profiles](../hp/walk_cost.svg)
+
 ## 2. Figures and their scripts
 
 | figure | script | reads |
@@ -142,6 +156,7 @@ tail without its geometric sum) must fail it.
 | `hp/lowD_logslope.svg` | `hp/plot_lowD_logslope.py` (table: `hp/lowD_logslope.py`) | same |
 | `hp/lowD_errors.svg` | `hp/plot_errors.py` | `delta_dd_lowD.csv`, `delta_tilted_lowD.csv` (`tilted_changes()`) |
 | `hp/lowD.svg` | unchanged | no new point enters it |
+| `hp/walk_cost.svg` | `hp/plot_walk_cost.py` | `walk_cost.csv`, `jacobian_profile.csv` |
 
 `largeD_errors.svg`, drawn by `plot_errors.py` as well, is unchanged. Each script prints the numbers section 3 quotes.
 `python3 hp/lowD_tilted_report.py` prints them all in one table.
@@ -302,4 +317,6 @@ python3 plot_lowD_logslope.py && python3 plot_errors.py
 python3 lowD_tilted_report.py                            # every quoted number of section 3
 python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev b3b6dcb68 --verify
 python3 plot_gamma_tilted.py                             # gamma_tilted.svg and its table
+python3 export_walk_cost.py --raw ../../choptuik-large-d-raw --rev cd0f9aef7 --verify
+python3 plot_walk_cost.py                                # walk_cost.svg and its tables
 ```
