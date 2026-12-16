@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 315 result · 62 negative · 86 correction · 7 retraction · 36 superseded
+58 discovery · 316 result · 62 negative · 86 correction · 7 retraction · 36 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f648"></a>F648 | 2026-12-16 | Delta at M 320 on 22 nodes: 2.0585834473318360 at D 3.009625 (\|F\| 4.9e-27) and 2.0580788226566817 at D 3.00959375 (\|F\| 7.8e-28), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0754 at D 3.009609375, 6.1e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f646"></a>F646 | 2026-12-16 | Delta at M 320 on 22 nodes: 2.0595911855108694 at D 3.0096875 (\|F\| 1.1e-27) and 2.0590875680207171 at D 3.00965625 (\|F\| 8.9e-28), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0757 at D 3.009671875, 6.1e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f645"></a>F645 | 2026-12-16 | gamma at D 3.01075, M 320, on the 22-node walk state W5 = 0.1136558654917086145965881 (mode residual 2.0e-25, \|F\| 4.6e-29 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f644"></a>F644 | 2026-12-15 | Delta at M 320 on 22 nodes: 2.0605969141108632 at D 3.00975 (\|F\| 9.2e-28) and 2.0600943006039668 at D 3.00971875 (\|F\| 2.4e-27), each from a build that keeps its nearest input's chart. The local exponent's lowest point is now 0.0760 at D 3.009734375, 6.0e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
