@@ -133,7 +133,9 @@ No soundness defect found in `inv_precond` or its use.
 +                                                for j in range(n)] for i in range(n)])
 ```
    and in inv_selftest a third case `("point A, R of 24 bits", ball_mat(A, None), [("A^-1", Ainv)])` run with
-   `inv_precond(G, mutate, rbits=24)`, plus `jump_inv_noeps` in mutations_M.py.
+   `inv_precond(G, mutate, rbits=24)`, plus `jump_inv_noeps` in mutations_M.py. Tried on a patched copy in memory
+   (the file was not changed), on inv_selftest's own planted A: R of 24 bits gives delta 3.3e-4; A^-1 lies inside the
+   clean enclosure and outside the noeps one. With FLINT's R, inside both.
 
 2. Hardening (no reachable failure found): the row-sum maximum is Python's `max` over arbs, which skips a NaN that is
    not first (`max([arb(0.5), arb('nan')])` is 0.5). Probed: a NaN entry of G makes FLINT's approximate solve raise
