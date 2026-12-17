@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
 """The D -> 3 behavior of the centre-slope spectrum (notes/LOW_D.md section 21): |F_1| and the decay rate beta of the
-highest-M stored state at each D, and which of four forms describes |F_1| as e = D - 3 -> 0.
+state the Delta tables cite at each D, and which of four forms describes |F_1| as e = D - 3 -> 0.
 
-    python3 solver/lowD_endgame.py table OUT.csv SOURCES.csv SPECTRUM.jsonl [...] [--mutate=round6|unconverged]
+    python3 solver/lowD_endgame.py table OUT.csv SOURCES.csv SPECTRUM.jsonl [...] --raw=RAW
+        [--mutate=round6|unconverged|norecord|uncited]
     python3 solver/lowD_endgame.py fit [CSV] [--mutate=plant_P]
 
-table: one row per D (the highest M wins) from lowD_spectrum.py's --json output, with each state's source from
-SOURCES.csv (columns file, source, and optionally converged, from the record of each state's solve: a state whose
-entry is not True is refused). D is written with six decimals, or in full where the state's D has more digits
-(the 22-node walk, 3.125e-5 apart), and the table refuses to write a D that does not read back as its state's.
---mutate=round6 writes every D with six decimals and --mutate=unconverged marks one state unconverged: both must fail.
+table: one row per D (the highest M wins) from lowD_spectrum.py's --json output, with each state's source and record
+from SOURCES.csv (columns file, source, record). Every state's record must say converged (the solve's own json, or its
+lines in a points jsonl, in the raw-data repository RAW or this checkout); a state without one is refused unless
+EXCEPTIONS names it with the record that shows its convergence. Each row must read the state the Delta table cites at
+its D (hp/data/delta_tilted_lowD.csv, else delta_dd_lowD.csv), unless that table cites none or NOT_STORED names the
+D. D is written with six decimals, or in full where the state's D has more digits (the 22-node walk, 3.125e-5 apart),
+and the table refuses to write a D that does not read back as its state's. Controls, each must fail: --mutate=round6
+writes every D with six decimals, --mutate=unconverged and --mutate=norecord read the first state's record as
+unconverged or as missing, --mutate=uncited empties NOT_STORED.
 fit: the planted controls, then the forms on the real rows (default CSV
 hp/data/f1_beta_lowD.csv). Exits 1 if a control fails. --mutate=plant_P plants a power law where the first control
 expects the finite limit, and must fail.
@@ -46,15 +51,81 @@ def d_text(key):
     return f"{key:.6f}".rstrip("0") if round(key, 6) == key else repr(key)
 
 
-def table(out, sources, spectra, mutate=None):
+TILTED_CSV = os.path.join(ROOT, "hp", "data", "delta_tilted_lowD.csv")
+DD_CSV = os.path.join(ROOT, "hp", "data", "delta_dd_lowD.csv")
+# States admitted without a record that says converged, each with why and the record that shows its convergence (a
+# line that must appear in that file of the raw-data repository). A seed or start resampled from a converged state is
+# not itself converged and gets no entry. None are needed now.
+EXCEPTIONS = {}
+# D at which the state the Delta table cites was not kept: the row reads another state at that D, on its own record.
+NOT_STORED = {
+    4.0: "hp/data/lowD_highM/lift_D4_points.jsonl's M 192 lift kept no state; the row reads d4hm M 96 (pass 2)",
+}
+
+
+def record_says(r, record, raw, mutate=None):
+    """None if the state's record shows it converged at the state's D and M, else why not. record is "raw PATH" or
+    "main PATH" (in the raw-data repository RAW or this checkout): a .json is the solve's own record; in a .jsonl every
+    line at the state's D, M and Delta (Delta + Delta_lo) must say converged, and one must exist. Empty: only for an
+    entry of EXCEPTIONS. --mutate=norecord drops the record and --mutate=unconverged reads it as unconverged."""
+    name = os.path.basename(r["file"])
+    if mutate == "norecord":
+        record = ""
+    if not record:
+        ex = EXCEPTIONS.get(name)
+        if ex is None:
+            return "no record"
+        if ex["line"] not in open(os.path.join(raw, ex["record"])).read():
+            return f"{ex['record']} lacks the line {ex['line']!r}"
+        return None
+    where, path = record.split(" ", 1)
+    full = os.path.join({"raw": raw, "main": ROOT}[where], path)
+    if path.endswith(".jsonl"):
+        lines = [json.loads(x) for x in open(full) if x.strip()]
+        recs = [x for x in lines if x.get("D") == r["D"] and x.get("M") == r["res"]
+                and x.get("Delta") is not None and x["Delta"] + (x.get("Delta_lo") or 0.0) == r["Delta"]]
+        if not recs:
+            return f"{path} has no line at D {r['D']!r}, M {r['res']}, Delta {r['Delta']!r}"
+    else:
+        recs = [json.load(open(full))]
+        if recs[0].get("D") != r["D"] or recs[0].get("M") != r["res"]:
+            return f"{path} is at D {recs[0].get('D')!r}, M {recs[0].get('M')}"
+    for x in recs:
+        if x.get("converged") is not True or mutate == "unconverged":
+            return f"{path}: converged {False if mutate == 'unconverged' else x.get('converged')}"
+    return None
+
+
+def cited_says(r, tilted, dd, mutate=None):
+    """None if the row reads the state the Delta table (hp/data/delta_tilted_lowD.csv, else delta_dd_lowD.csv) marks
+    best at its D, or that table marks none there, or NOT_STORED names the D; else why not. --mutate=uncited empties
+    NOT_STORED."""
+    t = [x for x in tilted if float(x["D"]) == r["D"] and x["best"] == "1"]
+    if t:
+        stem = os.path.basename(t[0]["source"]).rsplit(".", 1)[0]
+        ok = os.path.basename(r["file"]).rsplit(".", 1)[0] == stem
+        cite = t[0]["source"]
+    else:
+        b = [x for x in dd if float(x["D"]) == r["D"] and x["best"] == "1"]
+        if not b:
+            return None
+        ok = int(b[0]["M"]) == r["res"] and float(b[0]["Delta_hi"]) + float(b[0]["Delta_lo"]) == r["Delta"]
+        cite = f"M {b[0]['M']} of {b[0]['source']}"
+    if ok or (r["D"] in NOT_STORED and mutate != "uncited"):
+        return None
+    return f"the Delta table cites {cite}"
+
+
+def table(out, sources, spectra, mutate=None, raw=None):
     with open(sources, newline="") as f:
         rows = list(csv.DictReader(f))
     src = {r["file"]: r["source"] for r in rows}
-    # a converged entry (from the record each state's solve wrote) must be True; rows without one are #1273's
-    conv = {r["file"]: r["converged"] for r in rows if r.get("converged")}
-    if mutate == "unconverged" and conv:
-        conv[next(iter(conv))] = "False"
-    best = {}
+    rec = {r["file"]: r.get("record", "") for r in rows}
+    with open(TILTED_CSV, newline="") as f:
+        tilted = list(csv.DictReader(f))
+    with open(DD_CSV, newline="") as f:
+        dd = list(csv.DictReader(f))
+    best, bad = {}, []
     for p in spectra:
         for line in open(p):
             r = json.loads(line)
@@ -62,10 +133,15 @@ def table(out, sources, spectra, mutate=None):
             key = d_key(r["D"], mutate)
             if name not in src:
                 sys.exit(f"no source for {name}")
-            if conv.get(name, "True") != "True":
-                sys.exit(f"{name}: its record does not say converged ({conv[name]})")
+            # every state's record must say converged; the norecord and unconverged controls break the first one's
+            why = record_says(r, rec[name], raw, mutate if not best and not bad else None)
+            if why:
+                bad.append(f"{name}: {why}")
             if key not in best or r["res"] > best[key]["res"]:
                 best[key] = dict(r, file=name)
+    bad += [f"{r['file']}: {why}" for r in best.values() if (why := cited_says(r, tilted, dd, mutate))]
+    if bad:
+        sys.exit(f"{len(bad)} states refused:\n  " + "\n  ".join(bad))
     # each written D must read back as the D its state was solved at
     lost = [(r["file"], d_text(k), r["D"]) for k, r in best.items() if float(d_text(k)) != r["D"]]
     if lost:
@@ -186,7 +262,7 @@ def main():
     a = [s for s in sys.argv[1:] if not s.startswith("--")]
     opts = dict(s[2:].split("=", 1) for s in sys.argv[1:] if s.startswith("--") and "=" in s)
     if a and a[0] == "table" and len(a) >= 4:
-        table(a[1], a[2], a[3:], opts.get("mutate"))
+        table(a[1], a[2], a[3:], opts.get("mutate"), opts.get("raw"))
     elif a and a[0] == "fit":
         sys.exit(fit(a[1] if len(a) > 1 else CSV, opts.get("mutate")))
     else:
