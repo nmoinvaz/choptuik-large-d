@@ -1053,3 +1053,54 @@ and β̃_k = β_{k+1}/k!, μ̃_k = μ_{k+1}/k!. The factorial facts used are i!(
 writes (1 + g)(1 + tβ) (equal at the fixed point, and V_κ ≥ Φ′_κ(V) in the check), and the β row has 2tβ where §2.7
 has 3tβ: on B_k's powers x² … x^{2k−2}, |1 − j| ≤ 2k − 3 and (2k − 3)/k < 2. At one order the dependence is acyclic,
 β̃ → μ̃ → g → κ → s → m → q, as in §2.7.
+
+### 8.2 Results (own numbers, committed before the comparison)
+
+Logs and JSON records are in the raw-data repository, `I354-mac/` (ba9d255a, `run_i354.sh`), run 2026-12-17
+07:53–07:56 UTC with the code at c62393ee. One configuration takes about 12 s, the search for my own t₁ included.
+
+**The claim is confirmed with this review's majorant: Φ′(t₁, V) ≤ V holds in exact rationals at the certificate's t₁
+and V in all three configurations, and every term of Φ′ passes the audit.** So ‖D_k‖ ≤ V_m k! t₁⁻ᵏ and
+‖S_k‖ ≤ V_s k! t₁⁻ᵏ hold with the certificate's constants by a majorant derived and coded here.
+
+| configuration | certificate's t₁ | largest Φ′/V there (row) | my V*_m at that t₁ | my t₀ (float) | my largest certified t₁ | my V_m, V_s there |
+|---|---|---|---|---|---|---|
+| centre, ρ = 0.75 | 0.015363 | 0.99917 (g) | 3.0696 | 0.0159892 | 0.015989216 | 3.490, 0.2946 |
+| centre, ρ = 1.05 | 0.008119 | 0.99956 (g) | 4.3447 | 0.0084122 | 0.0084121776 | 4.901, 0.2954 |
+| light cone, ρ = 1.05 | 0.006066 | 0.99969 (g) | 4.1384 | 0.0062800 | 0.0062800453 | 4.613, 0.2163 |
+
+- V*_m is the minimal fixed point of Φ′ at the certificate's t₁. It is 4 % below the certificate's V_m (3.196, 4.496,
+  4.269), as expected of a smaller system.
+- My t₀ is above the certificate's printed t₀ (0.015838, 0.008370, 0.006253) by 0.95 %, 0.50 % and 0.43 %. My
+  largest certified t₁ is within 10⁻⁶ of my t₀, and 4.1 %, 3.6 % and 3.5 % above the certificate's t₁, which sits at
+  0.97 of its t₀. The spectral radius of ∂Φ′/∂V there is 0.9997.
+
+**Checks** (§8.1's criteria):
+
+| check | bar | result |
+|---|---|---|
+| (C1) Φ′(t₁, V) ≤ V at the certificate's numbers | exact | holds in all three; largest ratio 0.99917, 0.99956, 0.99969, all in the g row: PASS |
+| (C3) term audit, k ≤ 40 | ratio ≤ 1 | largest 1, attained where the bound is an equality: ‖xS_k‖ = ρ‖S_k‖, B_{k+1} in μ and G_k in κ at every k, and sums with one term at k ≤ 1 (D₀, [UΔ]₂, iωxS₁, U₂ in G₁, Q₀, CB₀). Every other term stays at or below 0.78: PASS in all three |
+| (C4) agreement with `b3_outer_m1.py` | 10⁻³⁰ relative | 760 numbers per configuration; largest relative difference 4.4×10⁻⁶⁰, the 60 digits its JSON prints. The 40 values zero by the gauge (G_k(0) in the centre gauge, G_k(1) in the light cone) differ by at most 2.4×10⁻⁹⁷ of the size of their terms: PASS |
+| (C5) with the certificate's (t₁, V) | ≤ 1 | ‖S_k‖/bound at most 0.3679, 0.3766, 0.3839, all at k = 1. ‖D_k‖/bound at most 0.064, 0.066, 0.052 for k ≥ 1, and 0.638, 0.635, 0.669 at k = 0 (‖D₀‖ = Aρ against V_m): PASS |
+| (C5) with my (t₁, V) | ≤ 1 | S at most 0.328, 0.337, 0.344 (k = 1); D₀ 0.585, 0.583, 0.619: PASS |
+| structure | parity and degree of D_k, S_k, G_k, B_k | no violation |
+
+The parity of each series and the degrees 2k + 1, 2k, 2k, 2k − 2 used in the derivation hold exactly through k = 40.
+
+**Controls:**
+
+| control | required | result |
+|---|---|---|
+| K1: ‖D₀‖/10 in Φ′ | (C3) and (C5) with my t₁ fail | (C3) ratio 10 at k = 0. My t₁ becomes 0.0582, 0.0329, 0.0309, and (C5) gives S₁ at 1.19, 1.26, 1.44 of its bound and D₀ at 2.24, 2.16, 2.50: exit 1 |
+| K2: ½(1 + t)μm dropped | (C3) fails | [UΔ]₂ has no term: ratio ∞ at k = 1: exit 1 |
+| K3: sign of [UΔ]_k flipped | (C4) fails | relative difference 1.98 (G₁₁(0.75), both centre configurations) and 1.96 (B₁₂(1.05), light cone): exit 1 |
+
+Under K2 the bound check (C5) still passes: my t₁ grows to 0.0206, 0.0110 and 0.0076, and S₁ reaches only 0.29–0.32
+of its bound. So the comparison with the actual ‖D_k‖, ‖S_k‖ alone does not catch a dropped term. The term audit does.
+
+**The comparison metric was changed once, after the first run** (c62393ee; the first run's logs are in
+`I354-mac/first_run/`, code at 66c23bf7). The first run failed (C4) on the light cone only, at G₂(1): b3_outer_m1
+prints 0 and mine was 10⁻⁹⁴, a relative difference of 1. G_k(1) = 0 is the light-cone gauge condition. Values zero by
+construction (at most 10⁻⁵⁰ of the size of their terms) are now measured against the size of their terms,
+Σ|p_j||x|ʲ. All other numbers keep the relative bar, and the first run's other results are unchanged.
