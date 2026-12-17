@@ -23,7 +23,8 @@ names those in "replaces", and a pilot.py --replan --replan_all record names its
 (the same stem, D, chart and M) is then dropped, and so on back along the chain of start states. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
 its D (the horizon-node chart first, then the half-node and the re-noded one, where charts share an M), `resolved` a best row whose change is at most 1e-8
 (export_lowD.RESOLVED); a single M has no change and is not resolved. D is the double each solve was made at.
-`walk_chart` numbers the charts of the 22-node walk (its points R1fin, F, W, W2, ... under I1153-mm5/frontier/h22; WALK):
+`walk_chart` numbers the charts of the 22-node walk (its points R1fin, F, W, W2, ... under I1153-mm5/frontier/h22, and a
+point's re-solve on a replanned valley, W65_r5; WALK):
 1 for the chart of the walk's highest D, then 2, 3, ... for each new chart met going down in D, empty off the walk. A row's chart is read from its
 state's npz beside the json, the fields of chart_same.py --no_segs (M, the nodes, the valley, kt, kc, ks, h and h', bit for
 bit; the plans may differ by lane). A chart renewal (raw I1153-mac/renew_h22) re-solves points on a new chart, and the
@@ -74,7 +75,7 @@ COLS = ["D", "M", "chart", "walk_chart", "Delta_hi", "Delta_lo", "F", "newton_sh
         "spread", "source", "wall_s"]
 SKIP = re.compile(r"(probe|startonly)|_nochart_")
 # the walk's points (hp/i1153 lane_tools numbering: 0 R1fin, 1 F, 2 W, K >= 3 W<K-1>); C, the null test at D 3.016, is not one
-WALK = re.compile(r"^I1153-mm5/frontier/h22/(R1fin|F|W\d*)/")
+WALK = re.compile(r"^I1153-mm5/frontier/h22/(R1fin|F|W\d*(?:_r\d+)?)/")   # W65_r5: W65 re-solved on a replanned valley
 CHART_FIELDS = ("M", "nodes", "valley", "kt", "kc", "ks", "h", "hp")   # chart_same.py --no_segs
 
 
