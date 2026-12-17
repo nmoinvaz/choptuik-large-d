@@ -144,7 +144,7 @@ within their error of the first. The revised checks of section 2 pass at D = 4
 the test field, so in the two-field model extra unstable modes of the critical solution. That disagrees with Gundlach
 (1997, Phys. Rev. D 55, 695, arXiv:gr-qc/9604019), whose review (arXiv:gr-qc/9712084) states that of the Choptuik
 solution's perturbations as a free complex scalar field "only one of them, purely real, has Re λ > 0" (the 1997
-paper's body has not been read here, only its abstract and the review). The U0 zeros' real parts rise with Im λ
+paper's Sec. IV C states it too: notes/LIT_REVIEW.md, addendum of issue #378). The U0 zeros' real parts rise with Im λ
 (−0.087, −0.034, +0.039 at Im λ = 0.96, 1.83, 2.69), as spurious modes of a truncated discretization often do.
 
 **The second layout.** The 9-node state does not converge at M = 64 (|F| stalls at 6.8×10⁻⁴,
