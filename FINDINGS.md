@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 333 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 334 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f666"></a>F666 | 2026-12-17 | Form P (K56, fitted on D 3.031 to 5e4) misses all 75 new tilted rows at D <= 3.020 against s, the rows' unquoted M error (the M 320-384 change, doubling per 0.002 in D): the 58 walk rows by 19-29 s, P - Delta -3.2e-5 to -8.9e-5, P low throughout and within its formal sd. In range it holds all 52 higher-M dd rows within 0.73 sd and 30 of 31 new direct rows within err. | numerical evidence | formula | [#1206](https://github.com/nmoinvaz/choptuik-large-d/issues/1206) |
 | <a id="f665"></a>F665 | 2026-12-17 | The 22-node walk's kept chart loses model margin min(c - x + omega x_theta) at 7.6e-6 a point, steepening; a quadratic through its 44 build margins reaches zero at W74.2 (D 3.00859; fit windows W74.15-W74.35). From W23 (3.976e-4, under B1's 4e-4) every start was a copy, 3-4 Newton calls instead of 1: built starts would have taken -66.9% of W23-W56's 68.4 lane hours. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f664"></a>F664 | 2026-12-17 | gamma at D 3.009625, M 320, on the 22-node walk state W41 = 0.1113539992734541561537754 (mode residual 8.1e-29, \|F\| 1.0e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f663"></a>F663 | 2026-12-17 | gamma at D 3.00975, M 320, on the 22-node walk state W37 = 0.1116160959602622627765391 (mode residual 6.6e-24, \|F\| 1.2e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
