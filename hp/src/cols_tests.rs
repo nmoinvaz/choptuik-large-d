@@ -15,7 +15,8 @@ use crate::dv::DV;
 use crate::field::Fl;
 use crate::lane::{Dtn, Fu, Fun, Lane, F8};
 use crate::model::{
-    fuse_sd, taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, COLS_FORM, COLS_LEAN, COLS_MUT_ULP, COLS_STORED, FUSE_SD,
+    fuse_sd, taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, COLS_FIELD_TILT, COLS_FORM, COLS_LEAN, COLS_MUT_ULP,
+    COLS_MUT_ULP_TILT, COLS_STORED, FUSE_SD,
 };
 use crate::qd_residual::synth_b;
 use crate::v8::V8;
@@ -375,15 +376,19 @@ fn cols_tilted_coeffs_bitwise() {
 
 /// Pass: the f64 Jacobians of the synthetic context (M = 8, 16, 24) with its segment [0.01, 0.02] tilted, with 1, 4
 /// and 8 f64 tangents and with the double-double base, agree bit for bit between the field-wide and the lane-vector
-/// forms, stored and lean, serially and in parallel. Control: with p_1 one ulp off (COLS_MUT_ULP) the lane-vector
-/// Jacobian must differ.
+/// forms, stored and lean serially, and in the default form in parallel (worker threads do not see the request).
+/// Control: with p_1 one ulp off on the tilted segment only (COLS_MUT_ULP_TILT) the lane-vector Jacobian must differ,
+/// so the tilted steps ran a lane-vector form; COLS_MUT_FIELD_TILT=1, which sends them field-wide, must fail it.
 #[test]
 fn cols_tilted_jacobian_bitwise() {
     fn one<T: Lane, const B: usize>() {
         for form in [Form::Stored, Form::Lean] {
             ask(Some(form));
+            if std::env::var_os("COLS_MUT_FIELD_TILT").is_some() {
+                COLS_FORM.with(|c| c.set(Some(COLS_FIELD_TILT)));
+            }
             let (d1, d2, n) = jac_diff::<T, B>(0, true);
-            let (m1, _, _) = jac_diff::<T, B>(COLS_MUT_ULP, true);
+            let (m1, _, _) = jac_diff::<T, B>(COLS_MUT_ULP_TILT, true);
             ask(None);
             let name = std::any::type_name::<T>();
             println!(
@@ -391,7 +396,7 @@ fn cols_tilted_jacobian_bitwise() {
                 8 * B
             );
             assert_eq!((d1, d2), (0, 0), "the tilted lane-vector Jacobian differs from the field-wide one");
-            assert!(m1 > 0, "control: one ulp of p_1 not seen in the tilted Jacobian");
+            assert!(m1 > 0, "control: one ulp of p_1 on the tilted segment not seen in the Jacobian");
         }
     }
     one::<Fu, 1>();

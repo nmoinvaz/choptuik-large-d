@@ -1235,7 +1235,7 @@ fn taylor_coeffs_tilted_cols<T: Lane, const B: usize>(
             p[k + 1].0[b] = jpk.mulc(ik1);
             m[k + 1].0[b] = jmk.mulc(ik1);
         }
-        if k == 0 && ctx.mutate == COLS_MUT_ULP {
+        if k == 0 && (ctx.mutate == COLS_MUT_ULP || ctx.mutate == COLS_MUT_ULP_TILT) {
             ulp_up(&mut p[1].0[0]);
         }
     }
@@ -1334,7 +1334,7 @@ fn taylor_coeffs_tilted_lean<T: Lane, const B: usize>(
             p[k + 1].0[b] = jpk.mulc(ik1);
             m[k + 1].0[b] = jmk.mulc(ik1);
         }
-        if k == 0 && ctx.mutate == COLS_MUT_ULP {
+        if k == 0 && (ctx.mutate == COLS_MUT_ULP || ctx.mutate == COLS_MUT_ULP_TILT) {
             ulp_up(&mut p[1].0[0]);
         }
     }
@@ -1684,6 +1684,9 @@ fn taylor_coeffs_cols<T: Lane, const B: usize, const FUSE: bool>(ctx: &Ctx<B>, x
 /// `Ctx::mutate` for the f64 lanes: the lane-vector form's p_1 one ulp off in one lane (its first tangent, or its value
 /// on lanes without tangents), the control of its bit-identity checks (cols_tests)
 pub const COLS_MUT_ULP: u8 = 40;
+
+/// `Ctx::mutate`: as COLS_MUT_ULP on the tilted segment's lane-vector forms only, so a control sees whether they ran
+pub const COLS_MUT_ULP_TILT: u8 = 42;
 
 /// lane 0 of x moved to the next f64 up: its first f64 tangent, or its value on lanes without
 fn ulp_up<T: Lane>(x: &mut T) {
