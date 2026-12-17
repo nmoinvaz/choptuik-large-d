@@ -1522,3 +1522,81 @@ python3 compare.py                       # (T1)-(T7) against the certificate, ex
 
 `run_sector_m3.sh` in `I354-mac/sector_m3/` runs the review and its controls; that folder's README gives the
 certificate's commands as they were run. Times are on a Mac (Mac17,3) at nice 10.
+
+## 10. Lemma 6b₁(3)'s disc certificates and covering, checked independently
+
+Issue #354, part 2b; item 6 of §1, second half. **Claim under review** ([proof/A_lemmas_M.md](../proof/A_lemmas_M.md)
+§5): for every x in X = p̂ ± 1.1×10⁻⁹ (p̂ the point certificate's centre, `ray.json`'s `x`), y⁺ extends analytically to
+an open set containing A₁ = {25 ≤ |u| ≤ 260, −3π/4 ≤ arg u ≤ 0}, by 183 discs of lemma D (A_certify.md §12.2) in 12
+rows, glued by lemma G with C1–C8 (§12.3) and C8's outer radius u₁ = max(260, g₀) = 260. This is §3 and §4 done again
+at M = 3. Written 2026-12-17 by Claude (Anthropic) under Nathan Moinvaziri's direction, by the agent of §8 and §9,
+which had not worked on lemma 6b₁ or read its code. Not reviewed.
+
+### 10.1 Protocol, fixed before the run
+
+- **Independence.**
+  - **Read:** A_lemmas_M.md §1 and §5 (lines 745–1079), A_certify.md §11.4 and §12, A_M_review.md's 6b₁ lines, this
+    note's §3, §4 and §9, issue #354. From `lemma6_usys_M.py`, only its module docstring, `SysUM`'s docstring and the
+    signatures of `SysUM`, `rhs` and `lin` (the state order and κ = 100), to call `SysUM.rhs` in (D0).
+  - **Seen of the stored outputs before this protocol:** `ray.json`'s layout (`x`, `h`, `rho`, `starts`, `sets` with
+    c, Q, q, cV, QV, qV, dx, `legs`), the start boxes' radii and the w and A balls; from the row files ρ_j, r_j, n_j,
+    the disc counts, every row's disc-0 box radius, and row 11's records of discs 0–2 (Λ 0.1788, 0.1783, 0.1724; sup
+    7.54, 6.69, 5.59; box radius 5.0×10⁻⁷ to 5.7×10⁻⁷); A_lemmas_M.md §5.3's row maxima.
+  - **Not opened** until this review's numbers are committed: `lemma6b1_disc_M.py`, `lemma6b1_cover_M.py`,
+    `lemma6b1_estimate_M.py`, `lemma6b1_disc.py`, `lemma6b1_estimate.py`, the body of `lemma6_usys_M.py`, the stored
+    check output `lemma6b1_check_M3_cert.json` and the `cover_M3_cert_*` logs.
+- **Code, own** (`solver/proof/review_354/discs_m3/`). `disc_m3.py` extends the M = 1 review's `p2c_disc.py` (§4) to M
+  odd harmonics, and `cover_m3.py` is §3's `p2c_cover.py` generalized. Both M = 1 scripts were written without the
+  certificate's code, and this review shares their design with them.
+  - The system is A_lemmas_M.md §1 in u = 1/z, state (P_μ, V_μ for μ = −3, −1, 1, 3; κ(C_ν − δ_ν0) for
+    ν = −4, …, 4), κ = 100, with [CÊP] as [[CÊ]P] (§9.1).
+  - Lemma D, in python-flint 0.9 balls at 192 bits, as §4.1: Taylor coefficients by Picard rounds on series (here of
+    growing length, one coefficient fixed per round), the defect in cleared form as an exact polynomial, Lipschitz
+    bounds by forward derivatives over B × the z-ball × the w ball, Perron weights, and b raised until it closes.
+- **Inputs.**
+  - **The 12 start-ray discs (k = 0)** take the stored row-start boxes (`ray.json` `starts`, 13 states and the w
+    ball), exactly. A certificate there holds for every x ∈ X, given only that the certificate's ray run is right.
+  - **The 171 arc discs** have no stored box (the M = 3 covering keeps no inputs, A_lemmas_M.md §5.3). Their box
+    here is m_jk ± (2 β_jk + 10⁻¹⁵) on each axis, with β_jk the stored box radius (`row_JJ.json` `box_rad`) and
+    w from the row's start box.
+  - **m_jk is this review's y⁺(c_jk; p̂)**, not rigorous: Taylor steps of order 48 at 192 bits, from the stored
+    centre trajectory's set at s₀ (`sets['0']['c']`, the sector lemma's start value at p̂) inward along the ray to
+    s_j (chords ≤ 2), then along the arc |u| = ρ_j through the disc centres (chords ≤ min(r_j/4, 3)).
+  - **What a certificate on such a box covers.** Lemma D on every initial value in m_jk ± (2β_jk + 10⁻¹⁵). That
+    box contains the certificate's box at c_jk, and so the claim for every x ∈ X at that disc, if (i) each axis
+    radius of the certificate's box is at most β_jk, (ii) that box contains y⁺(c_jk; p̂), its own claim, and (iii)
+    |m_jk − y⁺(c_jk; p̂)| ≤ 10⁻¹⁵ on each axis. (i) is read from the field's name; at k = 0 each β_j0 exceeds the
+    stored start box's largest axis radius on all 12 rows. (iii) is checked by (D1), not proven. The factor 2 is §4.4's
+    smallest containing box, fixed here beforehand.
+- **Pilot, then all.** First the 12 ray discs and the reconstruction check (D1), timed. If the forecast for all 183
+  discs exceeds 3 hours of one process, the run stops there and moves to a runner machine. Otherwise all 183 at nice 10.
+- **Pass criteria** (exit 1 if any fails).
+  - **(D0) System.** My right-hand side against `lemma6_usys_M.SysUM.rhs` at 10 random points, relative ≤ 10⁻⁴⁰. At
+    M = 1, my code on discs (0, 0) and (11, 0) of `lemma6b1_runs/` (stored inputs) certifies both, with Λ equal to
+    `p2c_disc.py`'s, run beside it, to 10⁻⁶ relative.
+  - **(D1) Inputs and reconstruction.** 12 rows, 183 discs, h = 1.1e-9 and ρ_j equal in every file; the centre
+    trajectory's w equals ω∞ p̂₂ (ω∞ = 2π/1.64389375) to 10⁻⁴⁰, and every row's w ball contains ω∞(p̂₂ ± 1.1×10⁻⁹).
+    On the ray, my value at each s_j lies within the stored centre set's bound ‖Q q‖_∞ of its c and inside the stored
+    start box. On the arcs, a second integration at half the chord and order 40 agrees at every disc centre to 10⁻³⁰.
+  - **(D2) Discs.** All 183 certify on these inputs: Λ < 1, the defect's low coefficients contain 0, b closes. Λ and
+    the bound M = max_j M_j are recorded per disc.
+  - **(D3) Covering**, as §3.1's G1–G6 with g₀ computed in intervals as the integer above 1/(R₊ sin 0.4), R₊ = 0.01,
+    G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0}, and C8 (in G3) with u₁ = max(260, g₀); G4's cells cover [25, u₁]. Run
+    twice: with the stored flags, and with this review's verdicts in their place (`--verdicts`).
+  - **(D4)**, after my numbers are committed: Λ and M disc by disc against the stored rows, and the counts against
+    the certificate's check output. Every disc whose verdict differs, or whose Λ differs by more than 1 %, is
+    explained.
+- **If a disc fails (D2)**, it is reported as §4.4 reported disc (11, 1) at M = 1, and rerun outside the protocol at
+  β_jk + 10⁻¹⁵ and at 10⁻¹⁵ to locate the cause.
+- **Controls**, each must exit 1:
+  - **(K1)** A too-large disc: disc (11, 0) on its stored box with radius 16. The root-test singularity distance at
+    25e^{−3iπ/4} is 12.7 (A_lemmas_M.md §5.3, numerical evidence), so that singularity lies within 12.7 + 1.98 = 14.68
+    of c₁₁,₀ = 26.98e^{−3iπ/4}, inside the disc.
+  - **(K2)** The sign mutation: the defect with the fast term's sign flipped (V_u = +V/2 + …) on the 12 ray discs,
+    the Taylor coefficients with the true equation. No disc may certify.
+  - **(K3)** `cover_m3.py --plant=drop`: tile (5, 6) left out.
+  - **(K4)** `cover_m3.py --plant=gap`: row 3's α = 0.49 Δφ.
+  - **(K5)** `cover_m3.py --plant=droprow0`: row 0 left out, so C8 fails (b₁ = 249.76 < u₁ = 260).
+  - **(K6)** `disc_m3.py --checkeq --mutate=coef`: (2 + s) in −(2 + s)Q times 1.1; (D0) must fail.
+- **Output.** Logs and JSON records to the raw-data repository, `I354-mac/discs_m3/`. Code and this section stay in the
+  branch.
