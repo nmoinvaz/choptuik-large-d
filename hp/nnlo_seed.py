@@ -17,8 +17,10 @@ p1_j = 0) of a given sign. Delta is Track C's (hp/track_c.py). B = 1/a^2 is not 
 it (form_s.rs), so the seed violates neither constraint. c is an unknown of form S with its own x equation, so it is
 the NNLO's f, not slaved.
 
-    python3 nnlo_seed.py extract OUTDIR STATE.npz ...     fields of form-S states (as form A, a slaved at 40 digits) and
-                                                          form-A states -> OUTDIR/fields_D*.npz (nnlo_vs_solution)
+    python3 nnlo_seed.py extract OUTDIR STATE.npz ... [--steps=plan|0.02]    fields of form-S states (as form A, a
+                                                          slaved at 40 digits) and form-A states -> OUTDIR/fields_D*.npz
+                                                          (nnlo_vs_solution), Taylor steps of the solver's plan;
+                                                          exit 1 on a field that is not finite or above 1e3
     python3 nnlo_seed.py predict FIELDS... --test=FIELDS,... [--dmax=200 --kmax=6 --dlo=20 --free=0 --kout=K.json
         --json=F]
                                                           B1 and C1: refit on D <= dmax, R(Omega) at the test states
@@ -260,6 +262,9 @@ def cmd_extract(argv):
     import form_s as FS
     out_dir = argv[0]
     os.makedirs(out_dir, exist_ok=True)
+    if arg(argv, "steps", "plan") == "plan":
+        NV._make = lambda meta, nodes, kc=None, _m=NV._make: _PlanSteps(_m(meta, nodes, kc))
+    bad = 0
     for p in [a for a in argv[1:] if not a.startswith("--")]:
         z8, meta = load_o(p)
         src = p
@@ -293,7 +298,33 @@ def cmd_extract(argv):
               f"centre {max(r['cont']['centre'].values()):.1e} horizon {max(r['cont']['horizon'].values()):.1e} "
               f"(horizon block {r['cont']['horizon_block']:.1e})  low {r['low_coeffs']:.1e} -> {name} "
               f"[{time.time() - t0:.1f} s]", flush=True)
-    return 0
+        big = {k: float(np.nanmax(np.abs(v))) for k, v in r["fields"].items()}
+        nonfin = sum(int((~np.isfinite(v)).sum()) for v in r["fields"].values())
+        if nonfin or max(big.values()) > 1e3:
+            bad += 1
+            print(f"  FIELDS BAD: {nonfin} non-finite values, largest |field| {max(big.values()):.2e}", flush=True)
+    return 1 if bad else 0
+
+
+class _PlanSteps:
+    """a form-A solver whose integrate takes, between the points asked for, the Taylor steps of the solver's own plan
+    (set_segs): nnlo_vs_solution.state_fields steps by 0.02, which diverges past D 263 (fields of 1e12 to 1e95 and NaN
+    at D 300, 1000, 2000)"""
+
+    def __init__(self, s):
+        self._s, self._pts = s, []
+
+    def __getattr__(self, k):
+        return getattr(self._s, k)
+
+    def set_segs(self, segs):
+        self._pts = sorted({float(q) for g in segs for q in g})
+        return self._s.set_segs(segs)
+
+    def integrate(self, zh, zl, sh, sl, pts):
+        a, b = float(pts[0]), float(pts[-1])
+        ref = sorted(set(map(float, pts)) | {q for q in self._pts if a < q < b})
+        return self._s.integrate(zh, zl, sh, sl, ref)
 
 
 # ------------------------------------------------------------------ the seed
