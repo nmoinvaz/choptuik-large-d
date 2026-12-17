@@ -19,9 +19,9 @@ sigma_w the walk's rms about its own line in D. Readings: hi, the rows with D >=
 Scores per form and reading: Q the weighted rms residual on e <= 0.1 in sigma; Z the runs test z of its residuals binned
 by 0.1 in ln e (Wald and Wolfowitz, Ann. Math. Stat. 11, 147 (1940)); H the held-out prediction toward D = 3 (fit on
 cut < e <= 0.1, predict e <= cut; cuts 0.02, 0.03, and 0.0135 in all); S the range of y(3.005) over the windows
-e <= 0.05, 0.1, 0.2 over its noise std. Rule: admissible if Q <= 2, Z >= -2, p off the scan's edge; no pick if none is or
-the best H > 3; the forms within 1.5x the best H, less any that nests another of them, are the pick (if one, with
-S <= 3) or a tie.
+e <= 0.05, 0.1, 0.2 over its noise std. Rule: admissible if Q <= 2, Z >= -2, p off the scan's edge; no pick if none
+is or the best H > 3; the forms within 1.5x the best H, less any that nests another of them, are the pick (if one,
+with S <= 3) or a tie.
 
 planted: each form planted through published values of y at D 3.0135, 3.05 and 3.10, with the real sigma's iid noise on
 every row (het: each region's own) and the walk's correlated noise below D 3.0135; B1 and B2 add a bias doubling every
@@ -131,7 +131,7 @@ def solve(d, form, idx, w, p=None, mutate=None):
 
 
 def fit(d, form, idx, w, mutate=None):
-    """the form's weighted fit on rows idx: coefficients, p, residuals, weighted rms, and the matrices for its noise std"""
+    """the form's weighted fit on rows idx: coefficients, p, residuals, weighted rms, and the matrix of its noise std"""
     p, edge = None, False
     if form in ("PW", "PW1"):
         grid = [round(P_LO + k * P_STEP, 10) for k in range(int(round((P_HI - P_LO) / P_STEP)) + 1)]
@@ -368,7 +368,7 @@ def planted(seeds=20, plants=FORMS, cases=("clean", "het", "B1", "B2"), mutate=N
         c, a, b, _ = coeffs(dict(x=x, form=form, p=p))
         print(f"\nplant {form}: c {c:.6f} a {a:.5f}" + (f" b {b:.5f}" if not math.isnan(b) else "") +
               (f" p {p:.6f}" if p is not None else "") +
-              f"; y(3.005) {float((pred_basis(form, [0.005], p) @ x)[0]):.6f}, y(3.001) {float((pred_basis(form, [0.001], p) @ x)[0]):.6f}")
+              "; " + ", ".join(f"y({3 + v:g}) {float((pred_basis(form, [v], p) @ x)[0]):.6f}" for v in E_PRED))
         for case in cases:
             tally = {}
             for seed in range(1, seeds + 1):
@@ -397,7 +397,8 @@ def planted(seeds=20, plants=FORMS, cases=("clean", "het", "B1", "B2"), mutate=N
                 if graded:
                     ok &= good
                 tag = ("ok" if good else "FAIL") if graded else "reported"
-                print(f"  {case:5s} {reading:3s}: " + ", ".join(f"{k} {v}" for k, v in sorted(got.items(), key=lambda t: -t[1]))
+                counts = sorted(got.items(), key=lambda kv: -kv[1])
+                print(f"  {case:5s} {reading:3s}: " + ", ".join(f"{k} {v}" for k, v in counts)
                       + f"  [{tag}]")
                 table.append((form, case, reading, got))
     print("\nplanted: " + ("PASS" if ok else "FAIL"))
@@ -424,7 +425,8 @@ def real_fit(path=CSV, out=OUT):
         print(f"\nreading {reading} ({n} rows): {describe(r)}" +
               ("  [outside the registered rule: M >= 384 rows only]" if reading == "m384" else "") +
               f"; with S1B (post hoc): {describe(rp)}")
-        print("  form  Q      Z      H      h per cut            S      c(0.05, 0.1, 0.2)            y(3.005)        y(3.001)")
+        print("  form  Q      Z      H      h per cut            S      c(0.05, 0.1, 0.2)            "
+              "y(3.005)        y(3.001)")
         for form in ACTIVE:
             v = sc[form]
             cs = [coeffs(v["fits"][m])[0] for m in WINDOWS]
