@@ -945,6 +945,25 @@ the table's D reads back as that double.
   D 3.014, toward ½, then scatters between 0.491 and 0.529 in the walk's range, where the M 320 truncation error is
   largest; the M 384 solve at W56 (raw `I1153-dh610/m384/`) tests whether the fall is β's or the truncation's. β has
   no change at D*. Numerical evidence.
+- **No law for β is picked toward D = 3 (`solver/lowD_beta_forms.py`; raw `I1273-mac-beta/`).** Six forms and their
+  scoring rule were registered before any form was fitted to a row (`criteria.md` at 844d3afc, amended at 3dfd662f
+  after planted runs only): c√e(1 + a√e), the same with a term be, c√e(1 + a/ln(1/e)), c·e^p, c·e^p(1 + a√e) and
+  c√e(1 + a√e ln(1/e)), with e = D − 3. Each row weighs its width in ln e, and every score is in units of the rows'
+  scatter σ = 1.7×10⁻⁵, a pseudo-residual estimate that uses no form. Planted data of each form at the real D, with
+  that noise and the walk's correlated scatter, return the planted form in at least 18 of 20 data sets, and three
+  mutation controls make the check fail. On the real rows the rule picks no form, on D ≥ 3.0135 or on all rows
+  (`hp/data/beta_forms_lowD.csv`). The best, c·e^p(1 + a√e) with p = 0.513, holds D 3.024–3.1 within 1.4σ. It then
+  misses the M 384 rows of D 3.0155–3.017 by −2.8 to −6.1σ and the M 320 rows of D 3.018–3.02 by +4.5 to +5.5σ:
+  below D 3.02 the misses follow the states' M. A planted bias of the size of the M 320 → 384 move of β/√e at
+  D 3.0155 gives the same outcome and never a wrong pick. So the stored states do not settle β's law below D 3.02,
+  the peak and fall above may be M 320's truncation, and the forms' values at D 3.001 range from 0.164 to 0.174 (a
+  spread over models, not an error bar). Numerical evidence.
+- **The rule's windows drop their end rows.** `solver/lowD_endgame.py` fits on float(D) − 3 ≤ 0.05, 0.1 and 0.2, and
+  float(3.1) − 3 is 0.1 + 9×10⁻¹⁷, so the D ≤ 3.1 window ends at D 3.0875 and the D ≤ 3.2 window leaves out D 3.2.
+  The lines and coefficients above are of those windows; `lowD_beta_forms.py` keeps both rows.
+
+![β/√(D − 3) and six forms toward D = 3](../hp/data/beta_forms_lowD.svg)
+
 - **|F₁| grows more slowly than any power.** The local exponent −d ln|F₁| / d ln(D − 3) falls from 0.94 at D 3.6 to
   0.43 at D* and 0.22 at D 3.0096, and it is still falling. The rule picks the logarithm from the four forms (power
   law, finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 67.8 ln(1/(D − 3)) − 43.6 on D ≤ 3.1, with
