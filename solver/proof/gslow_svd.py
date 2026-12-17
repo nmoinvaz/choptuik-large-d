@@ -382,7 +382,7 @@ def planted(M, mutate, keep=None, seed=370, plant_rad="0"):
         for b, j in enumerate(ucols):
             z = acb(arb(mp.nstr(P[a, b].real, 70)), arb(mp.nstr(P[a, b].imag, 70))) / d[a]
             Bm[i][j] = acb(ball(z.real), ball(z.imag))
-    sb = {"M": M, "xi1": "planted", "xia": xia, "steps": 0, "sec": 0.0,
+    sb = {"M": M, "xi1": "planted", "xia": xia, "steps": 0, "sec": 0.0, "balls": L6J.EXACT,
           "X": [L6J.enc(acb(0)) for _ in range(nd)], "B": [[L6J.enc(Bm[i][j]) for j in range(nd)] for i in range(nd)]}
     fd, path = tempfile.mkstemp(suffix=".json", prefix="gslow_planted_")
     with os.fdopen(fd, "w") as fh:
