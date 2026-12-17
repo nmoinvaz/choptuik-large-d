@@ -794,7 +794,9 @@ I184's radius), and has its midpoint within 2.9×10⁻¹⁰ of the summed radii.
 of the double run's (median; 0.23 in the worst block), more than on the pilot leg, so the forecast of 1368–1388 inside
 missed on the low side. Every entry of this B lies inside the double run's.
 
-MUTATION_PLACEHOLDER
+**Mutation.** #189's coefficient mutation (`--eps=1e-5`) with the same settings took 1440 steps in 8936 s. Its
+enclosures miss I184's in 421 of 1482 components (37 of X's 38, 384 of B's 1444; up to 3.9×10⁵ stored radii past X),
+and `compare.py a --expect=miss` exits 0, so the check can fail.
 
 **What is shared with the certificate.** The start box (the hull at ξ₁ = 0.3 from I103's box file, from which I184's
 run also starts, with I184's range of w), the system as stated in §1, which #189 transcribed into `capd_m5.cpp`, and
@@ -807,8 +809,10 @@ chosen after I184's B and #189's comparison were known, from the pilot alone, an
 consistent (every component overlaps), and its enclosures now lie inside X and inside all of B but three entries of
 column C₀, which they pass by under 5% of the stored radius. The summary's "contains the stored enclosures' flows"
 holds for 6b₁(5)'s boxes, which #189 found to contain CAPD's; for B it is overlap, with 1470 of 1482 inside.
-Smaller steps than order 16 at 10⁻³⁰ still narrow B (the pilot's order 12 gained 8% at 4 times the cost); a finer run
-is longer than 3 hours.
+Smaller steps still narrow B. On the pilot leg, after the runs, order 16 at 10⁻³⁴ takes 1.7 times the steps of
+10⁻³⁰ and narrows those 12 enclosures by 3–4% (`pilot_p128_o16_t1e-34`). Scaled from leg to path as the step from
+#189's settings to 10⁻³⁰ scaled (exponents 1.5–2.1), that forecasts all 1482 inside, with D₅'s entry at 0.98 of I184's
+radius, in about 4.2 hours: a thin margin on a rough forecast.
 
 **Reproduce** from `solver/proof/review_189/`, with CAPD built with MPFR by `../capd_check/build.sh` and RAW a clone of
 the raw-data repository (`I426-mac/scripts/a_c1mp.sh` runs both and writes the logs into its folder):
@@ -819,6 +823,8 @@ nice -n 10 build/capd_m5 c1mp $RAW/I426-mac/inputs/start6a_I184_phat.txt $RAW/I4
   --prec=128 --order=16 --tol=1e-30 > a.log                                         # 2.5 h on an Apple M5
 python3 compare.py a a.log $RAW/I184-macm3/B_M5_sub1e-18_phat.json --expect=inside  # 1470/1482 inside, exit 3
 ```
+
+The mutation adds `--eps=1e-5` to the run (2.5 h) and compares with `--expect=miss` (1061/1482 overlap, exit 0).
 
 ## 5. Lemma 6b₁
 
