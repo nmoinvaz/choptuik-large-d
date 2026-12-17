@@ -37,7 +37,7 @@ Contents
 | M = 1 reproduces `fixed_point.py` | start values and start data bit for bit; constants to 10⁻¹⁶ | | §2.4 |
 | lemma S, lemma 6b₀ | **certified** over x̂ ± 10⁻⁶, R₊ = 0.01 (the M = 1 domain) | **certified** over x̂ ± 10⁻⁶, R₊ = 0.0064 | §3 |
 | lemma 6a | **certified** with the certificate's state box at ξ₁ = 0.3: ρ₆ₐ = 0.041 (`lemmas_M_runs/lemma6a_M3_cert.*`); the flat estimate Λ ≤ 0.29 | **certified** on the point certificate's Krawczyk sub-box p̂ ± (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷) at ξ₁ = 0.3, R₊ = 0.08, k = 20: ρ₆ₐ = 0.212, with the centre passed as `--x` = p̂; its controls partial, swap and coords fire, and #39's float flow at p̂ lies within 5×10⁻⁸ of B's radius (raw `I184-macm3/`, 5866dd4; #184). Reproduced at p̂ on win2: ρ₆ₐ = 0.2081 from its own B (raw `I196-win2/`, 1bcd9da; #196). Cross-loaded under #111's rule, macm3's B gives 0.2121 on win2 (#196) and win2's B gives [0.2081327461 ± 2.7×10⁻¹¹] on macm3 (raw `I220-macm3/`, 21520ab; #220), so each enclosure gives ρ₆ₐ < 1 on the other machine. The last ball and win2's own, [0.2081327454 ± 8.8×10⁻¹²], are disjoint by 6.4×10⁻¹⁰, as #111 explains for bounds built from upper bounds. The first runs, below, were centred on the stored double-precision zero x̂, 7.9×10⁻¹⁰ from p̂, because `lemma6_jump_M.py` falls back to x̂ when the box file has no `x` key (#39); they are not proofs at p̂. On x̂ ± (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷): ρ₆ₐ = 0.231 (0.088 on the sub-box 10⁻²⁰, 10⁻²⁷, 10⁻²⁸; at p̂ on that sub-box, 0.0873 on win2, #195); its controls partial, swap and coords fire (raw `I103-macm3/`, 684657c; #103). The whole 10⁻¹⁰ box does not pass: its start box makes B too wide (ρ₆ₐ = 39 at 10⁻¹⁶, #97). Reproduced on win2 (Windows, python-flint 0.9.0; raw `I104-win2/`, f71b04c; #104): ρ₆ₐ = 0.218 from its own B. Cross-loaded (#110), the two B have identical midpoints and radii that differ in the ninth digit, and win2 with macm3's B gives [0.2309898806 ± 4.0e-11] against macm3's [0.2309898799 ± 4.4e-13]: ρ₆ₐ is λ/(1 − λ) times a maximum of upper bounds, which move with every radius. Both machines run FLINT 3.6.0: most of the gap is the reload, which rounds each stored radius up to arb's 30-bit mag (macm3's own B reloaded gives [0.2309898805 ± 3.1e-11]), and the rest is the radii's ninth digit. So both are valid bounds (the criterion of #111) | §4 |
-| lemma 6b₁ | **certified** on the point certificate's box p̂ ± 1.1×10⁻⁹ (C¹ mode, 183 discs, check C1–C8 passes) | **certified** on p̂ ± 10⁻¹⁸ (C¹ mode, all 366 discs of rows 0–17, the covering check C1–C8 passes; its controls fire: a dropped tile (9, 5) fails the check and the wrong-sign mutation certifies 0 of 38 discs; the C¹ sets' planted-truth check passes at h = 10⁻⁹; raw `I37-macm3/`, `I113-macm3/`, `I38-macm3/` 6694698; #37, #112, #113, #38). Reproduced on win2 (Windows, python-flint 0.9.0 with FLINT 3.6.0; raw `I121-win2/`, 0547f83; #121): all 366 discs certify and the check passes, with the same disc counts and Lohner steps per row, max Λ equal to three digits and box radii 0.93–1.10 times macm3's. Reproduced on aarch64 Linux as well (#853, §10) | §5 |
+| lemma 6b₁ | **certified** on the point certificate's box p̂ ± 1.1×10⁻⁹ (C¹ mode, 183 discs, check C1–C8 passes) | **certified** on p̂ ± 10⁻¹⁸ (C¹ mode, all 366 discs of rows 0–17, the covering check C1–C8 passes; its controls fire: a dropped tile (9, 5) fails the check and the wrong-sign mutation certifies 0 of 38 discs; the C¹ sets' planted-truth check passes at h = 10⁻⁹; raw `I37-macm3/`, `I113-macm3/`, `I38-macm3/` 6694698; #37, #112, #113, #38). Reproduced on win2 (Windows, python-flint 0.9.0 with FLINT 3.6.0; raw `I121-win2/`, 0547f83; #121): all 366 discs certify and the check passes, with the same disc counts and Lohner steps per row, max Λ equal to three digits and box radii 0.93–1.10 times macm3's. Reproduced on aarch64 Linux as well (#853, §10). Every disc's verdict rechecks from stored inputs alone, and C1–C8 pass over those verdicts (#415, §5.3) | §5 |
 | Theorem A(M) | **certified** (H0–H3 of §6 hold, §7) | (H0)–(H3) of §6 hold with X_c the decimal box p(X), X = ±(9×10⁻¹⁹, 10⁻²⁶, 10⁻²⁷) in the chart around p̂, on which the certificate proves one simple zero (its Krawczyk test holds on the arb ball of radii (10⁻¹⁸, 10⁻²⁶, 10⁻²⁷), which contains X, and K(X) lies in X, §7): (H0) the stored start-data rows contain the run's start sets at its truncation (#484), (H1) p̂ lies within 10⁻⁹ of x̂ in every parameter (the certificate's `p` against `fixed_point_M.ZEROS[5]`), (H2) X_c ⊂ X_b, the covering's ball of radius 10⁻¹⁸ + 2.19×10⁻²⁷ around p̂ cut at 39 decimals, with slack 10⁻¹⁹, which does not rest on the rounding of that radius (§7, #871, #881), (H3) #184 (lemma 6a(5) at p̂, with its state box over the ball that contains X_c; #103's run was at x̂, #39). So Theorem A(5) follows as in §6, assuming Braaksma's theorem; the independent review (#39) confirmed lemma 6b₁(5) disc by disc and found the centre gap, closed by #184; a second validated integrator (CAPD 6.1.0, #189) contains the stored enclosures' flows (lemma 6b₁(5)'s ray and all 18 rows, rows 0, 9 and 17 in #189 and the other 15 in #208, raw `I189-mac/` 41823aa and `I208-mac/` 6dba590, and lemma 6a(5)'s B at x̂ and p̂) and found no error in `lipschitz_M` or the kmin check; its role is stated in §6.1 (#40) | §6–7 |
 
 - **What carries over verbatim:** the inverse operators, domains and kernel bounds (the fast eigenvalue repeats across
@@ -971,6 +971,60 @@ point outside (smallest excesses 3.2×10⁻¹⁴, 6.7×10⁻¹⁴ and 1.8×10⁻
 8.9×10⁻¹³. An open choice, not applied: `nov` could also require the centre inside at every row, which would make
 `cover_M3_h13_c1check_nov` exit 3 and raise `C1_HMIN` to about 2×10⁻¹², where 0.1 h absorbs the centre's error.
 
+**Lemma 6b₁(5)'s disc verdicts, rechecked from stored inputs** (#415; raw `I415-mac/` f9caf6db). A disc certificate is
+`lemma6b1_disc_M.certify(M, c, Y0, w, r, n)` at 128 bits, with J = n + 8. Its inputs are the centre ball c, the state
+box Y0 (the Lohner box at c over X, 19 balls at M = 5), the w ball, the disc radius r and the Taylor order n. The
+stored M = 5 rows (`I38-macm3/lemma6b1_runs_M5_cert/row_JJ.json`) keep each disc's verdict and Λ, not these inputs, so
+`check` reads the rows' ok flags. #39 recorded the inputs by rerunning `row_run` unchanged on the stored ray
+(`review_39/dump_inputs.py`, raw `I39-mac/disc_inputs/`), and that directory is the record of the inputs:
+
+- on rows 3–17 the largest radius of every box equals the stored row's bit for bit;
+- on rows 0–2 it first differs at discs 4, 3 and 3, and differs on 92 discs in all. Those are other valid boxes from
+  the same code and the same stored ray state, with largest radii 0.937 to 1.052 times the stored ones (numpy's QR on
+  another machine). So the verdicts of those 92 discs are those of #39's arc runs, not of macm3's.
+
+`lemma6b1_cover_M.py recheck` runs lemma D again at every disc from these files alone, with no Lohner step and no QR,
+then runs `check` with its verdicts in place of the stored ok flags. Each ball is stored as the exact mantissa and
+exponent of its midpoint and radius. On reload the midpoint is exact, and FLINT rounds the radius up by one unit in its
+30th bit (at most 2⁻²⁹ of the radius), so each reloaded ball contains the stored one and the claim proved is at least
+the stored one. Besides its certificate, a disc must pass these checks of its inputs:
+
+- r and n are the design's;
+- the centre ball contains the design's centre ρⱼe^{iφ(tₖ)}, enclosed at 512 bits;
+- the w ball contains W₀(p̂₁ ± h), the w range of X;
+- for disc 0 of each row, the box contains the box of the ray's stored Lohner set at ρⱼ, the set the row starts from;
+- Λ agrees with the stored row's to 10⁻⁹, relative.
+
+The boxes of the discs past the first of each row come from the arcs' Lohner runs, which `recheck` does not repeat
+(CAPD's check of those flows: #189, #208).
+
+With python-flint 0.9.0 and FLINT 3.6.0, all 366 discs pass, with Λ within 4.5×10⁻¹² (relative) of the stored values,
+and the check passes over these verdicts with 366 tiles, 1188 polar rectangles and 957 links (`recheck_M5.log`, 984 s
+of CPU on two processes). Each mutation below has its verdict written down before the run:
+
+| mutation | what is broken | expected | outcome |
+|---|---|---|---|
+| `sign` | the fast term with the wrong sign (V_u = +V/2) in every disc's defect | no disc certified | 0 of 366 certified, the low coefficients of the defect are not 0 in any disc, and the check fails with 366 C1 failures (exit 0: caught) |
+| `drop:9,5` | disc (9, 5)'s inputs left out | fails | no inputs (exit 3) |
+| `centre:0,10` | disc (0, 10)'s centre ball replaced by disc 11's | fails | the centre is not in the ball (exit 3) |
+| `w:17,3` | disc (17, 3)'s w ball shrunk to its midpoint, as in a run at one parameter point | fails | W₀(p̂₁ ± h) is not in the ball (exit 3) |
+| `box0:0` | disc (0, 0)'s box shrunk to its midpoints | fails | the ray's set is not in the box (exit 3); Λ still matches, since the box radius there is 2.4×10⁻¹⁸ |
+| `lam:17,3` | the stored Λ of disc (17, 3) times 1.01 | fails | Λ is not the stored one (exit 3) |
+
+From #415 on, `row_run` writes these inputs to `row_JJ_inputs.json` before `row_JJ.json`, so a new run's verdicts
+recheck from its own files. A pilot ran row 17 again this way (`I415-mac/pilot_row17/`, 1118 s of CPU):
+
+- its 10 discs certify, with the stored row's 1838 Lohner steps;
+- `recheck` from its own files passes, with Λ equal to the run's bit for bit on 8 discs and within 3.6×10⁻¹² on 2. The
+  difference is the radius widening on reload: rebuilt with the exact stored radii, those discs give the run's Λ bit
+  for bit (`exact_rad.py`);
+- its boxes come from `la`'s QR in flint mode (#1159), not numpy's, so they differ from macm3's: the largest radius is
+  equal on 3 of 10 discs, and Λ is within 8.9×10⁻¹⁰ of the stored row's, inside the 10⁻⁹ bound with little margin.
+
+The M = 3 covering (`lemma6b1_runs_M3_cert/`) keeps no inputs, and `recheck` refuses it (`no stored inputs`, exit 3;
+`I415-mac/m3_no_inputs.log`) until its rows are run again. Neither does M = 1's, made by `lemma6b1_cover.py`, which is
+unchanged.
+
 ## 6. Theorem A(M), conditional on the point certificate
 
 Let x̂ be a centre: the double-precision zero (§2.4), or the centre p̂ of another certificate (the excited zeros of
@@ -1401,6 +1455,16 @@ python3 lemma6b1_cover_M.py rows --M=3 --h=1.1e-9 --tag=_cert --x=$P [--only=J1,
 python3 lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --tag=_cert --x=$P --json=lemmas_M_runs/lemma6b1_check_M3_cert.json
                                                            # C1-C8: must print PASS, 1 s
 python3 lemma6b1_cover_M.py c1check --M=3 --h=1.1e-9 --tag=_cert --x=$P    # planted truth for the C^1 sets, ~5 min
+P5=2.71857918921174241298383648012843280883,0.99922840320656778341382852244561290493,0.14920357491144750568385993252030607895,0.01471905249025135288037099322184756733,0.00840534690576166107173716067740959800,0.00147034518159157802673581431742815600
+RAW=../../../choptuik-large-d-raw
+python3 lemma6b1_cover_M.py recheck --M=5 --h=1e-18 --x=$P5 --runsdir=$RAW/I38-macm3/lemma6b1_runs_M5_cert --inputs=$RAW/I39-mac/disc_inputs --procs=2
+                                                           # 6b1(5): 366 discs from stored inputs, then C1-C8: PASS, ~16 min CPU
+python3 lemma6b1_cover_M.py recheck --M=5 --h=1e-18 --x=$P5 --runsdir=$RAW/I38-macm3/lemma6b1_runs_M5_cert --inputs=$RAW/I39-mac/disc_inputs --procs=2 --mutate=sign
+                                                           # 0 of 366 certified, exit 0 (caught), ~16 min CPU
+python3 lemma6b1_cover_M.py recheck --M=5 --h=1e-18 --x=$P5 --runsdir=$RAW/I38-macm3/lemma6b1_runs_M5_cert --inputs=$RAW/I39-mac/disc_inputs --mutate=drop:9,5 --only=9 --discs=5
+                                                           # fails, exit 3; so do centre:0,10 (--only=0 --discs=10),
+                                                           # w:17,3 and lam:17,3 (--only=17 --discs=3), box0:0 (--only=0
+                                                           # --discs=0); §5.3
 python3 mutations_M.py [--all]                             # section 8; exit 0 only if every verdict matches
 python3 prec_chain_check.py --raw=../../../choptuik-large-d-raw --selftest    # no decimal read before the precision, 5 min
 python3 refine_zero_M.py --M=3 --A=2.726475886 --wf=1.015603095 --x=0.144419478,0.011087426   # the zero (double precision)
