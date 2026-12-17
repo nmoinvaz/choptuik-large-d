@@ -158,18 +158,29 @@ def f1_at(fit, D):
     return -fit["s0"] * 2 ** ((D0 - D) / fit["h"])
 
 
+MUTATE = None                                    # the planted check's controls: drop, beta, kappa
+
+
 def f2_model(lnA, kap, b, M1, M2):
     """ln|e(M1) - e(M2)| and its derivatives in (lnA, kappa)"""
     u1, u2 = kap * b * M1, kap * b * M2
     g = 1 - math.exp(-(u2 - u1))
+    if MUTATE == "drop":                         # control: the factor 1 - exp(-kappa beta dM) is lost
+        return lnA - u1, 1.0, -b * M1
     y = lnA - u1 + math.log(g)
     dk = -b * M1 + math.exp(-(u2 - u1)) * b * (M2 - M1) / g
     return y, 1.0, dk
 
 
+def beta_up(D):
+    """control: the beta of the file's next row above D"""
+    beta(3.5)
+    return BETA[min(d for d in BETA if d > D)]
+
+
 def f2_fit(pts, bfun=None, kap0=2.0, it=60):
     """Gauss-Newton on ln|c| over (lnA, kappa): dict(A, kappa, rms, res)"""
-    bfun = bfun or beta
+    bfun = bfun or (beta_up if MUTATE == "beta" else beta)
     bs = [bfun(p["D"]) for p in pts]
     y = np.array([math.log(abs(p["c"])) for p in pts])
     lnA = float(np.mean(y + kap0 * np.array([b * p["M1"] for b, p in zip(bs, pts)])))
@@ -187,7 +198,11 @@ def f2_fit(pts, bfun=None, kap0=2.0, it=60):
         if abs(d[1]) < 1e-13 * max(1, abs(kap)) and abs(d[0]) < 1e-13:
             break
     res = np.array([y[i] - f2_model(lnA, kap, bs[i], p["M1"], p["M2"])[0] for i, p in enumerate(pts)])
-    return dict(A=math.exp(lnA), kappa=kap, rms=float(np.sqrt(np.mean(res ** 2))), res=res)
+    J = np.array([f2_model(lnA, kap, b, p["M1"], p["M2"])[1:] for b, p in zip(bs, pts)])
+    cov = la.lstsq(J, np.zeros(len(pts)), cov=True).cov
+    s2 = float(np.sum(res ** 2)) / max(1, len(pts) - 2)
+    return dict(A=math.exp(lnA), kappa=kap, rms=float(np.sqrt(np.mean(res ** 2))), res=res,
+                sd_kappa=math.sqrt(s2 * cov[1, 1]), sd_lnA=math.sqrt(s2 * cov[0, 0]))
 
 
 def f2_at(fit, D, M1=M_LO, M2=M_HI, bfun=None):
@@ -242,24 +257,30 @@ def f3_pow3(Ms, Ds):
     return p, B, y1 - B * m1 ** -p
 
 
-def ladder_triples(lad, Mmin=256, cmin=1e-14):
-    """per ladder D: the triples (M1, M2, M3) of consecutive M >= Mmin whose two changes exceed cmin in size"""
+def ladder_triples(lad, Mmin=256, cmin=1e-14, dd=True):
+    """per ladder D: the triples (M1, M2, M3) of consecutive M >= Mmin whose two changes exceed cmin in size, with
+    the three Delta as offsets from Delta(M1). dd: the offsets in double-double, (hi - hi1) + (lo - lo1), the hi
+    difference exact (Sterbenz); dd=False: hi + lo rounded to a double first, as the registered forecast did"""
     out = []
     for D, mv in sorted(lad.items()):
         ms = [m for m, _ in mv if m >= Mmin]
-        dv = {m: v[0] + v[1] for m, v in mv}
+        hv = dict(mv)
         for i in range(len(ms) - 2):
             t = ms[i:i + 3]
-            c1, c2 = dv[t[1]] - dv[t[0]], dv[t[2]] - dv[t[1]]
+            if dd:
+                off = [(hv[m][0] - hv[t[0]][0]) + (hv[m][1] - hv[t[0]][1]) for m in t]
+            else:
+                off = [(hv[m][0] + hv[m][1]) - (hv[t[0]][0] + hv[t[0]][1]) for m in t]
+            c1, c2 = off[1] - off[0], off[2] - off[1]
             if abs(c1) > cmin and abs(c2) > cmin:
-                out.append((D, tuple(t), tuple(dv[m] for m in t)))
+                out.append((D, tuple(t), tuple(off)))
     return out
 
 
-def f3_table(lad=None, Mmin=256, cmin=1e-14):
+def f3_table(lad=None, Mmin=256, cmin=1e-14, dd=True):
     lad = lad or ladders()
     out = []
-    for D, t, y in ladder_triples(lad, Mmin, cmin):
+    for D, t, y in ladder_triples(lad, Mmin, cmin, dd):
         e = f3_exp3(t, y)
         p = f3_pow3(t, y)
         out.append(dict(D=D, Ms=t, a=e[0] if e else None, B=e[1] if e else None, kappa=e[0] / beta(D) if e else None,
@@ -308,7 +329,7 @@ def f3_carry(kap, anchor, D, M1=M_LO, M2=M_HI):
     return anchor["c"] * u(D, M1, M2) / u(anchor["D"], anchor["M1"], anchor["M2"])
 
 
-def forecast(D=W56):
+def forecast(D=W56, dd=True):
     ch = changes()
     S = sets(ch)
     out = dict(D=D, beta=beta_ext(D), forms={})
@@ -332,7 +353,7 @@ def forecast(D=W56):
                               kind="spread over fit choices: nine, nine + pilot, + dd 320 -> 384, all M >= 256")
     anchor = min(S["nine"], key=lambda p: p["D"])
     f3 = {}
-    for t in f3_table():
+    for t in f3_table(dd=dd):
         if t["a"] is None:
             continue
         f3[f"{t['D']}:{'-'.join(map(str, t['Ms']))}"] = dict(a=t["a"], kappa=t["kappa"], p=t["p"],
@@ -354,14 +375,257 @@ def show_forecast(o):
             print("   ", k, " ".join(f"{kk}={vv:.5g}" if isinstance(vv, float) else f"{kk}={vv}" for kk, vv in v.items()))
 
 
+# ---- the tests of the forms ----
+
+def oor(form, fit, pts, factor=2.0):
+    """the out-of-range test: (pass, [(D, M1, M2, predicted / measured)])"""
+    out = []
+    for p in pts:
+        pr = f1_at(fit, p["D"]) if form == "F1" else f2_at(fit, p["D"], p["M1"], p["M2"], bfun=beta)
+        out.append((p["D"], p["M1"], p["M2"], pr / p["c"]))
+    return all(1 / factor <= r <= factor for *_, r in out), out
+
+
+def outer(S):
+    return [p for p in S["nine_pilot_dd384"] if p not in S["nine"]]
+
+
+def f2_true(A, kap, b, M1, M2):
+    """the planted change, written apart from f2_model so that a broken fit model cannot plant its own data"""
+    return A * (math.exp(-kap * b * M2) - math.exp(-kap * b * M1))
+
+
+def planted():
+    """P1-P4 of criteria.md; returns the number of failed checks"""
+    S = sets(changes())
+    bad = 0
+    rng = np.random.default_rng(1153)
+
+    def report(name, ok, msg):
+        nonlocal bad
+        bad += 0 if ok else 1
+        print(f"{name} {'yes' if ok else 'no'}  {msg}")
+
+    def kap_out(k):
+        return k * 1.01 if MUTATE == "kappa" else k
+
+    # P1
+    s0, h = 3.3e-7, 0.0019
+    pts = [dict(p, c=-s0 * 2 ** ((D0 - p["D"]) / h)) for p in S["nine"]]
+    f = f1_fit(pts)
+    e = max(abs(f["s0"] / s0 - 1), abs(f["h"] / h - 1))
+    report("P1", e < 1e-9, f"F1 planted s0 {s0} h {h}: back {f['s0']:.12g} {f['h']:.12g}, max rel err {e:.1e}")
+    # P2
+    A, kap = 0.2, 2.0
+    base = S["all256"]
+    pts = [dict(p, c=f2_true(A, kap, beta(p["D"]), p["M1"], p["M2"])) for p in base]
+    f = f2_fit(pts)
+    k = kap_out(f["kappa"])
+    e = max(abs(f["A"] / A - 1), abs(k / kap - 1))
+    report("P2", e < 1e-9, f"F2 planted A {A} kappa {kap} on {len(pts)} changes: back {f['A']:.12g} {k:.12g}, "
+           f"max rel err {e:.1e}")
+    hits, n = 0, 200
+    for _ in range(n):
+        noisy = [dict(p, c=p["c"] * math.exp(rng.normal(0, 0.05))) for p in pts]
+        g = f2_fit(noisy)
+        hits += abs(kap_out(g["kappa"]) - kap) <= 3 * g["sd_kappa"]
+    report("P2n", hits >= 0.95 * n, f"noise 0.05 in ln|c|: kappa within 3 formal sigma in {hits}/{n} seeds "
+           f"(sd_kappa about {g['sd_kappa']:.2g})")
+    # P3
+    worst = 0.0
+    trip = ladder_triples(ladders())
+    for D, t, _ in trip:
+        a = kap * beta(D)
+        off = tuple(0.2 * (math.exp(-a * m) - math.exp(-a * t[0])) for m in t)
+        r = f3_exp3(t, off)
+        k3 = kap_out(r[0] / beta(D)) if r else float("nan")
+        worst = max(worst, abs(r[0] / a - 1) if r else 1.0, abs(k3 - kap))
+    report("P3", worst < 1e-8, f"F3 planted kappa {kap}, B 0.2 at {len(trip)} ladder triples: worst error {worst:.1e}")
+    # P4
+    oo = outer(S)
+    for name, planter in (("F1", lambda p: -s0 * 2 ** ((D0 - p["D"]) / h)),
+                          ("F2", lambda p: f2_true(A, kap, beta(p["D"]), p["M1"], p["M2"]))):
+        nine = [dict(p, c=planter(p)) for p in S["nine"]]
+        far = [dict(p, c=planter(p)) for p in oo]
+        p1, r1 = oor("F1", f1_fit(nine), far)
+        p2, r2 = oor("F2", f2_fit(nine), far)
+        want = (p1, not p2) if name == "F1" else (p2, not p1)
+        report(f"P4.{name}", all(want), f"{name} planted, noise free: out-of-range F1 {'pass' if p1 else 'fail'} "
+               f"(worst ratio {max(r1, key=lambda x: abs(math.log(x[3])))[3]:.3g}), F2 {'pass' if p2 else 'fail'} "
+               f"(worst {max(r2, key=lambda x: abs(math.log(x[3])))[3]:.3g})")
+        c1 = c2 = 0
+        for _ in range(n):
+            nz = [dict(p, c=p["c"] * math.exp(rng.normal(0, 0.05))) for p in nine]
+            fz = [dict(p, c=p["c"] * math.exp(rng.normal(0, 0.05))) for p in far]
+            c1 += oor("F1", f1_fit(nz), fz)[0]
+            c2 += oor("F2", f2_fit(nz), fz)[0]
+        print(f"P4.{name}n info  noise 0.05: out-of-range passes F1 {c1}/{n}, F2 {c2}/{n}")
+    return bad
+
+
+def real_fit():
+    """step 3 of criteria.md on the real changes; returns a dict for the CSV and the report"""
+    ch = changes()
+    S = sets(ch)
+    o = {}
+    f1, f2 = f1_fit(S["nine"]), f2_fit(S["nine"])
+    o["rms"] = (f1["rms"], f2["rms"])
+    print(f"same-set rms of ln|c| on the nine: F1 {f1['rms']:.4f}, F2 {f2['rms']:.4f} (F1/F2 {f1['rms'] / f2['rms']:.2f})")
+    print(f"  F1 s0 {f1['s0']:.5g} h {f1['h']:.6g};  F2 A {f2['A']:.5g} kappa {f2['kappa']:.5g} "
+          f"+- {f2['sd_kappa']:.2g} (formal 1 sigma)")
+    for p, r1, r2 in zip(S["nine"], f1["res"], f2["res"]):
+        print(f"    D {p['D']:<8} {p['src']:<6} c {p['c']:.4e}  res F1 {r1:+.3f}  F2 {r2:+.3f}")
+    oo = outer(S)
+    p1, q1 = oor("F1", f1, oo)
+    p2, q2 = oor("F2", f2, oo)
+    o["oor"] = (p1, p2, q1, q2)
+    w1 = max(q1, key=lambda x: abs(math.log(x[3])))
+    w2 = max(q2, key=lambda x: abs(math.log(x[3])))
+    print(f"out-of-range ({len(oo)} changes, D {min(p['D'] for p in oo)}-{max(p['D'] for p in oo)}): "
+          f"F1 {'pass' if p1 else 'fail'} (worst predicted/measured {w1[3]:.3g} at D {w1[0]}), "
+          f"F2 {'pass' if p2 else 'fail'} (worst {w2[3]:.3g} at D {w2[0]})")
+    for a, b in zip(q1, q2):
+        print(f"    D {a[0]:<9} F1 {a[3]:9.3g}  F2 {b[3]:6.3f}")
+    six = [p for p in S["nine"] if p["D"] >= 3.0155]
+    low = [p for p in S["nine"] if p["D"] < 3.0155]
+    g1, g2 = f1_fit(six), f2_fit(six)
+    lr1 = [f1_at(g1, p["D"]) / p["c"] for p in low]
+    lr2 = [f2_at(g2, p["D"], bfun=beta) / p["c"] for p in low]
+    o["llo"] = (lr1, lr2)
+    print("leave-low-out (fit on the six at D >= 3.0155, predict the three 22-node rows):")
+    for p, a, b in zip(low, lr1, lr2):
+        print(f"    D {p['D']:<8} F1 {a:.3f}  F2 {b:.3f}")
+    print(f"    F1 {'pass' if all(0.8 <= r <= 1.25 for r in lr1) else 'fail'}, "
+          f"F2 {'pass' if all(0.8 <= r <= 1.25 for r in lr2) else 'fail'} (factor 1.25)")
+    t3 = [t for t in f3_table() if t["a"]]
+    ks = [t["kappa"] for t in t3]
+    o["kap3"] = (min(ks), float(np.median(ks)), max(ks))
+    print(f"F3 kappa over {len(ks)} ladder triples: {min(ks):.4f} .. {max(ks):.4f}, median {np.median(ks):.4f}; "
+          f"F2's kappa {f2['kappa']:.4f} {'inside' if min(ks) <= f2['kappa'] <= max(ks) else 'outside'}")
+    ps = [t["p"] for t in t3 if t["p"]]
+    print(f"F3 power-law exponents p through the same triples: {min(ps):.1f} .. {max(ps):.1f}")
+    for k in ("nine_pilot", "nine_pilot_dd384", "all256"):
+        g = f2_fit(S[k])
+        print(f"F2 on {k} ({len(S[k])}): A {g['A']:.5g} kappa {g['kappa']:.5g} +- {g['sd_kappa']:.2g}, rms {g['rms']:.3f}")
+    strong = [p2 and not p1, f2["rms"] <= 0.5 * f1["rms"]]
+    weak1 = [p1 and not p2, f1["rms"] <= 0.5 * f2["rms"]]
+    if all(strong):
+        v = "F2 strongly"
+    elif any(strong) and not any(weak1):
+        v = "F2 weakly"
+    elif all(weak1):
+        v = "F1 strongly"
+    elif any(weak1) and not any(strong):
+        v = "F1 weakly"
+    else:
+        v = "neither"
+    o["verdict"] = v
+    print(f"preference (criteria.md): {v}")
+    return o
+
+
+# ---- step 4: the M the walk needs, and its cost ----
+
+WALL_D = (3.00915625, 3.008, 3.005, 3.003, 3.001)
+TOLS = (1e-9, 5e-11)
+STEP_D = 3.125e-5                                  # the walk's step in D (W55 -> W56)
+
+
+def cost_exponent():
+    """q of c(M) ~ M^q from raw I1033-win2/cost2.jsonl (tau_map_gain.py cost: win2, 8 threads, multishoot 1.2.1, the
+    untilted D 3.0475 states at M 256, 320, 384 on their own plans): the la.lstsq slope of ln c on ln M, and the
+    local slope 320 -> 384"""
+    c = {256: 0.17020937700706487, 320: 0.33152933909820875, 384: 0.5389617991373998}
+    x = np.array([math.log(m) for m in c])
+    y = np.array([math.log(v) for v in c.values()])
+    q = la.lstsq(np.column_stack([np.ones_like(x), x]), y, cov=False).x[1]
+    return float(q), math.log(c[384] / c[320]) / math.log(384 / 320), math.log(c[320] / c[256]) / math.log(320 / 256)
+
+
+def walk_calls():
+    """W56's call seconds (median of its calls) and the median calls per point of the h22 walk's W points"""
+    rr = [r for r in rows("walk_cost.csv") if r["call_s"]]
+    w56 = next(r for r in rr if r["point"] == "W56")
+    calls = sorted(int(r["newton_calls"]) for r in rr if r["point"].startswith("W"))
+    cs = sorted(float(v) for v in w56["call_s"].split())
+    return float(np.median(cs)), float(np.median(calls)), int(w56["plan_steps"]), w56["threads"], len(calls)
+
+
+def m_needed(fit, D, tol, bmode):
+    return math.log(fit["A"] / tol) / (fit["kappa"] * beta_ext(D, bmode))
+
+
+def wall():
+    S = sets(changes())
+    fits = {k: f2_fit(S[k]) for k in ("nine", "nine_pilot", "nine_pilot_dd384", "all256")}
+    q, q_loc, q_lo = cost_exponent()
+    qs = (q, min(q_loc, q_lo), max(q_loc, q_lo, 3.0))
+    call320, calls, steps, threads, npts = walk_calls()
+    print(f"cost: c(M) ~ M^q, q {q:.3f} (I1033-win2 fit over M 256-384; local {q_lo:.3f} for 256 -> 320, "
+          f"{q_loc:.3f} for 320 -> 384); W56's call {call320:.0f} s at M 320 ({threads} threads, {steps} plan steps); "
+          f"{calls:g} calls per point (median of {npts} W points); {1e-3 / STEP_D:.0f} points per 0.001 in D")
+    out = []
+    for D in WALL_D:
+        e320 = [abs(f2_at(f, D, M_LO, 10 ** 9, bfun=lambda d, m=m: beta_ext(d, m))) for f in fits.values()
+                for m in ("flat", "trend")]
+        for tol in TOLS:
+            Ms = [m_needed(f, D, tol, m) for f in fits.values() for m in ("flat", "trend")]
+            Mc = m_needed(fits["nine"], D, tol, "flat")
+            call = [call320 * (M / 320) ** qq / 3600 for M, qq in ((Mc, qs[0]), (min(Ms), qs[1]), (max(Ms), qs[2]))]
+            row = dict(D=D, tol=tol, beta_flat=beta_ext(D, "flat"), beta_trend=beta_ext(D, "trend"),
+                       e320=abs(f2_at(fits["nine"], D, M_LO, 10 ** 9, bfun=lambda d: beta_ext(d, "flat"))),
+                       e320_lo=min(e320), e320_hi=max(e320), M=Mc, M_lo=min(Ms), M_hi=max(Ms),
+                       call_h=call[0], call_h_lo=call[1], call_h_hi=call[2], q=qs[0], q_lo=qs[1], q_hi=qs[2],
+                       calls_per_point=calls, point_h=calls * call[0], point_h_lo=calls * call[1],
+                       point_h_hi=calls * call[2], per_0p001_h=calls * call[0] * 1e-3 / STEP_D,
+                       per_0p001_h_lo=calls * call[1] * 1e-3 / STEP_D, per_0p001_h_hi=calls * call[2] * 1e-3 / STEP_D)
+            out.append(row)
+            print(f"D {D:<10} tol {tol:.0e}  e(320) {row['e320']:.2e}  M {Mc:6.0f} ({min(Ms):.0f}-{max(Ms):.0f})  "
+                  f"call {call[0]:7.1f} h ({call[1]:.1f}-{call[2]:.1f})  point {row['point_h']:8.0f} h  "
+                  f"per 0.001 {row['per_0p001_h']:9.0f} h")
+    return out
+
+
+WALL_COLS = ["D", "tol", "beta_flat", "beta_trend", "e320", "e320_lo", "e320_hi", "M", "M_lo", "M_hi", "q", "q_lo",
+             "q_hi", "call_h", "call_h_lo", "call_h_hi", "calls_per_point", "point_h", "point_h_lo", "point_h_hi",
+             "per_0p001_h", "per_0p001_h_lo", "per_0p001_h_hi"]
+
+
+def write_csv(rws, path):
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(WALL_COLS)
+        for r in rws:
+            w.writerow([f"{r[k]:.6g}" if isinstance(r[k], float) else r[k] for k in WALL_COLS])
+
+
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "forecast"
     if cmd == "forecast":
-        o = forecast()
+        o = forecast(dd="--registered" not in sys.argv)
         show_forecast(o)
         p = arg("--json")
         if p:
             json.dump(o, open(p, "w"), indent=1)
+        return 0
+    if cmd == "planted":
+        global MUTATE
+        MUTATE = arg("--mutate")
+        bad = planted()
+        print(f"planted {'yes' if bad == 0 else 'no'}: {bad} failed" + (f" (control {MUTATE})" if MUTATE else ""))
+        return 1 if bad else 0
+    if cmd == "fit":
+        real_fit()
+        return 0
+    if cmd == "wall":
+        r = wall()
+        p = arg("--csv")
+        if p:
+            write_csv(r, p)
+        return 0
+    if cmd == "plot":
+        import m_wall_plot
+        m_wall_plot.main(arg("--svg", os.path.join(DATA, "m_wall.svg")))
         return 0
     print("unknown command", cmd)
     return 2
