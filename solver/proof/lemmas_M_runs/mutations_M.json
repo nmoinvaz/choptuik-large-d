@@ -11,7 +11,7 @@
    "  => fixed point exists and is unique in the ball: False; |eta| <= 5.26e-08 at |z| = R (p, v, c variables)",
    "MUTATION series: the lemma holds: False (must be False)"
   ],
-  "sec": 1.0
+  "sec": 0.4
  },
  {
   "name": "fp_series_M5",
@@ -25,7 +25,7 @@
    "  => fixed point exists and is unique in the ball: False; |eta| <= 2.54e-10 at |z| = R (p, v, c variables)",
    "MUTATION series: the lemma holds: False (must be False)"
   ],
-  "sec": 5.2
+  "sec": 2.0
  },
  {
   "name": "fp_cdrop_M3",
@@ -38,7 +38,7 @@
    "lemma not established: integrand t^-1 not admissible for weight 0 (slow)",
    "MUTATION cdrop: the lemma holds: False (must be False)"
   ],
-  "sec": 0.6
+  "sec": 0.3
  },
  {
   "name": "fp_diagpath_M3",
@@ -64,7 +64,7 @@
    "  ball rho = 1.000e+00: ||T(0)|| + Lip rho = 8.477e+04 < rho: False",
    "  => fixed point exists and is unique in the ball: False; |eta| <= 4.37e-03 at |z| = R (p, v, c variables)"
   ],
-  "sec": 0.4
+  "sec": 0.2
  },
  {
   "name": "fp_m1",
@@ -75,10 +75,10 @@
   "what": "control: M = 1 reproduces fixed_point.py (constants, start values, start data)",
   "tail": [
    "run over the complex box +-1e-3(1+i): fixed_point.py N 53, k 40, lip 0.292255, F 8.569284e+69, rho 4.843148e+70; fixed_point_M: N 53, k 40, lip 0.292255, F 8.569284e+69, rho 4.843148e+70; same N, k, vanishing orders and weights, constants equal to relative 1e-21: True",
-   "start_data over X = x^ +- 1e-9 (Cauchy 1e-3), 7 values and 14 derivatives: max midpoint difference 0.0e+00, max relative radius difference 0.0e+00, all overlap: True (2 s)",
+   "start_data over X = x^ +- 1e-9 (Cauchy 1e-3), 7 values and 14 derivatives: max midpoint difference 0.0e+00, max relative radius difference 0.0e+00, all overlap: True (1 s)",
    "M = 1 REPRODUCES fixed_point.py: True"
   ],
-  "sec": 3.6
+  "sec": 1.2
  },
  {
   "name": "usys_label",
@@ -88,11 +88,11 @@
   "matches": true,
   "what": "system: s_mu = i abs(mu) w in the u-form (the label sign lost); the comparisons with the xi-form and with fixed_point's encoding must fire",
   "tail": [
-   "M = 3 [MUTATION label]: (a) 1.4e-55 ok; (b) 3.5e-16 ok; (c) 2.6e+00 FAIL; (d) 3.5e-01 FAIL; (e) 5.3e-56 ok; (f) 3.7e+00 FAIL",
-   "M = 5 [MUTATION label]: (a) 1.4e-55 ok; (b) 7.5e-16 ok; (c) 1.8e+00 FAIL; (d) 3.3e-01 FAIL; (e) 5.7e-55 ok; (f) 3.7e+01 FAIL",
+   "M = 3 [MUTATION label]: (a) 1.4e-55 ok; (b) 3.3e-16 ok; (c) 2.6e+00 FAIL; (d) 3.5e-01 FAIL; (e) 5.3e-56 ok; (f) 3.7e+00 FAIL",
+   "M = 5 [MUTATION label]: (a) 1.4e-55 ok; (b) 1.2e-15 ok; (c) 1.8e+00 FAIL; (d) 3.3e-01 FAIL; (e) 5.7e-55 ok; (f) 3.7e+01 FAIL",
    "MUTATION label: caught: True"
   ],
-  "sec": 0.7
+  "sec": 0.5
  },
  {
   "name": "usys_clean",
@@ -102,11 +102,11 @@
   "matches": true,
   "what": "control: the system self-tests at M = 3, 5",
   "tail": [
-   "M = 3: (a) 1.4e-55 ok; (b) 3.5e-16 ok; (c) 4.0e-58 ok; (d) 9.2e-59 ok; (e) 5.3e-56 ok; (f) 1.6e-58 ok",
-   "M = 5: (a) 1.4e-55 ok; (b) 7.5e-16 ok; (c) 6.4e-58 ok; (d) 8.0e-59 ok; (e) 5.7e-55 ok; (f) 2.5e-57 ok",
+   "M = 3: (a) 1.4e-55 ok; (b) 3.3e-16 ok; (c) 4.0e-58 ok; (d) 9.2e-59 ok; (e) 5.3e-56 ok; (f) 1.6e-58 ok",
+   "M = 5: (a) 1.4e-55 ok; (b) 1.2e-15 ok; (c) 6.4e-58 ok; (d) 8.0e-59 ok; (e) 5.7e-55 ok; (f) 2.5e-57 ok",
    "ALL SELF-TESTS PASS: True"
   ],
-  "sec": 0.8
+  "sec": 0.4
  },
  {
   "name": "S_series_M3",
@@ -118,7 +118,7 @@
   "tail": [
    "MUTATION series (top harmonic's coefficient off by 1e-6): lemma S holds: False (must be False)"
   ],
-  "sec": 2.3
+  "sec": 0.8
  },
  {
   "name": "S_series_M3_box",
@@ -130,7 +130,7 @@
   "tail": [
    "MUTATION series (top harmonic's coefficient off by 1e-6): lemma S holds: False (must be False)"
   ],
-  "sec": 2.3
+  "sec": 0.8
  },
  {
   "name": "S_series_M5_box",
@@ -142,7 +142,7 @@
   "tail": [
    "MUTATION series (top harmonic's coefficient off by 1e-6): lemma S holds: False (must be False)"
   ],
-  "sec": 6.1
+  "sec": 2.7
  },
  {
   "name": "S_control_rp",
@@ -156,7 +156,7 @@
    "flat estimate (M = 3) on 0 < z <= Z = 0.011711 (xi <= 0.10822), diag, a_r = 0.3653: ||T0|| <= Lambda = 0.6110 < 1: True; largest entries v+3<-p+3 3.68, v-3<-p-3 3.68, v+1<-p+1 1.11, v-1<-p-1 1.11",
    "ALL CHECKS PASS (M = 3): False"
   ],
-  "sec": 1.5
+  "sec": 1.0
  },
  {
   "name": "disc_m1",
@@ -170,7 +170,7 @@
    "M = 1 disc at |u| = 24.94 on the start ray, r = 10, n = 40: lemma6b1_disc Lam 0.438972 ok True; lemma6b1_disc_M Lam 0.438972 ok True; relative difference of Lam, F0 0.0e+00",
    "M = 1 REPRODUCES lemma6b1_disc: True"
   ],
-  "sec": 1.7
+  "sec": 1.1
  },
  {
   "name": "cover_check_M3",
@@ -296,7 +296,7 @@
    "   arb strings (before 7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 8.415e+00, radii smaller 0",
    "RELOAD ROUND TRIP EXACT; OLDER FORMATS LOAD"
   ],
-  "sec": 0.9
+  "sec": 0.3
  },
  {
   "name": "jump_reload_radbit",
@@ -309,7 +309,7 @@
    "exact format (760 real balls, 760 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 759, smaller 1; largest relative inflation 0.000e+00; all contained (arb's test): False",
    "RELOAD ROUND TRIP FAILS   [MUTATION radbit: failure expected]"
   ],
-  "sec": 0.6
+  "sec": 0.2
  },
  {
   "name": "jump_reload_midulp",
@@ -322,7 +322,7 @@
    "exact format (760 real balls, 760 radii unchanged by the loader): midpoints identical 759 of 760; radii identical 760, smaller 0; largest relative inflation 0.000e+00; all contained (arb's test): False",
    "RELOAD ROUND TRIP FAILS   [MUTATION midulp: failure expected]"
   ],
-  "sec": 1.4
+  "sec": 0.2
  },
  {
   "name": "jump_reload_plain",
@@ -335,7 +335,7 @@
    "exact format (760 real balls, 384 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 384, smaller 0; largest relative inflation 1.863e-09; all contained (arb's test): True",
    "RELOAD ROUND TRIP FAILS   [MUTATION plain: failure expected]"
   ],
-  "sec": 0.7
+  "sec": 0.2
  },
  {
   "name": "jump_reload_decimal",
@@ -348,7 +348,7 @@
    "load_B refuses the file (an exact B holds a decimal that is not a dyadic: 9.440233556177825548496242e-59)",
    "RELOAD ROUND TRIP FAILS   [MUTATION decimal: failure expected]"
   ],
-  "sec": 0.7
+  "sec": 0.2
  },
  {
   "name": "jump_reload_pilot",
@@ -362,7 +362,7 @@
    "   its exact copy: midpoints identical 364 of 364, radii identical 364 (smaller 0, largest relative inflation 0.000e+00), all contained: True",
    "EXACT COPY REPRODUCES THE LOADED B"
   ],
-  "sec": 0.7
+  "sec": 0.2
  },
  {
   "name": "jump_reload_pilot_plain",
@@ -376,6 +376,62 @@
    "   its exact copy: midpoints identical 364 of 364, radii identical 193 (smaller 0, largest relative inflation 1.855e-09), all contained: True",
    "EXACT COPY DOES NOT REPRODUCE THE LOADED B   [MUTATION plain: failure expected]"
   ],
-  "sec": 0.4
+  "sec": 0.2
+ },
+ {
+  "name": "jump_inv_planted",
+  "cmd": "lemma6_jump_M.py --inv-selftest",
+  "expected": "passes",
+  "exit": 0,
+  "matches": true,
+  "what": "control: the preconditioned enclosure of G_slow^-1 contains the exact inverse of a planted 13 x 13 matrix (a point, and a ball with four of its vertices) and overlaps acb_mat.inv's in every entry",
+  "tail": [
+   "   A +- 2^-40: ||I - R G||_inf <= 3.093e-08; largest radius: preconditioned 1.057e-05, acb_mat.inv 7.215e+02; the true inverses inside the preconditioned one: A^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: True",
+   "   point A, R of 24 bits: ||I - R G||_inf <= 3.284e-04; largest radius: preconditioned 3.136e-11, acb_mat.inv 2.972e-81; the true inverses inside the preconditioned one: A^-1 True; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: True",
+   "PLANTED INVERSE CONTAINED"
+  ],
+  "sec": 0.3
+ },
+ {
+  "name": "jump_inv_dropE",
+  "cmd": "lemma6_jump_M.py --inv-selftest --mutate=dropE",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a G_slow^-1: the Neumann term dropped (the inverse taken as R): the planted inverses fall outside",
+  "tail": [
+   "   A +- 2^-40: ||I - R G||_inf <= 3.093e-08; largest radius: preconditioned 0.000e+00, acb_mat.inv 7.215e+02; the true inverses inside the preconditioned one: A^-1 False, vertex 1 False, vertex 2 False, vertex 3 False, vertex 4 False; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: True",
+   "   point A, R of 24 bits: ||I - R G||_inf <= 3.284e-04; largest radius: preconditioned 0.000e+00, acb_mat.inv 2.972e-81; the true inverses inside the preconditioned one: A^-1 False; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: False",
+   "PLANTED INVERSE NOT CONTAINED   [MUTATION dropE: failure expected]"
+  ],
+  "sec": 0.3
+ },
+ {
+  "name": "jump_inv_perturbR",
+  "cmd": "lemma6_jump_M.py --inv-selftest --mutate=perturbR",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a G_slow^-1: one entry of R moved by 2^-20 of R's largest after ||I - R G|| is formed: the planted inverses fall outside",
+  "tail": [
+   "   A +- 2^-40: ||I - R G||_inf <= 3.093e-08; largest radius: preconditioned 1.057e-05, acb_mat.inv 7.215e+02; the true inverses inside the preconditioned one: A^-1 False, vertex 1 False, vertex 2 False, vertex 3 False, vertex 4 False; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: True",
+   "   point A, R of 24 bits: ||I - R G||_inf <= 3.284e-04; largest radius: preconditioned 3.136e-11, acb_mat.inv 2.972e-81; the true inverses inside the preconditioned one: A^-1 False; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: False",
+   "PLANTED INVERSE NOT CONTAINED   [MUTATION perturbR: failure expected]"
+  ],
+  "sec": 0.3
+ },
+ {
+  "name": "jump_inv_noeps",
+  "cmd": "lemma6_jump_M.py --inv-selftest --mutate=noeps",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a G_slow^-1: the tail's eps dropped (X_0 = I): with R cut to 24 bits the planted inverse falls outside",
+  "tail": [
+   "   A +- 2^-40: ||I - R G||_inf <= 3.093e-08; largest radius: preconditioned 1.057e-05, acb_mat.inv 7.215e+02; the true inverses inside the preconditioned one: A^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: True",
+   "   point A, R of 24 bits: ||I - R G||_inf <= 3.284e-04; largest radius: preconditioned 0.000e+00, acb_mat.inv 2.972e-81; the true inverses inside the preconditioned one: A^-1 False; A^-1 inside acb_mat.inv's: True; the two overlap in every entry: False",
+   "PLANTED INVERSE NOT CONTAINED   [MUTATION noeps: failure expected]"
+  ],
+  "sec": 0.3
  }
 ]

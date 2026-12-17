@@ -71,6 +71,8 @@ CHEAP = [
     ("jump_inv_perturbR", ["lemma6_jump_M.py", "--inv-selftest", "--mutate=perturbR"], "caught",
      "6a G_slow^-1: one entry of R moved by 2^-20 of R's largest after ||I - R G|| is formed: the planted inverses fall "
      "outside"),
+    ("jump_inv_noeps", ["lemma6_jump_M.py", "--inv-selftest", "--mutate=noeps"], "caught",
+     "6a G_slow^-1: the tail's eps dropped (X_0 = I): with R cut to 24 bits the planted inverse falls outside"),
 ]
 CERT = ["--M=3", "--h=1.1e-9", "--tag=_cert",
         "--x=2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,"

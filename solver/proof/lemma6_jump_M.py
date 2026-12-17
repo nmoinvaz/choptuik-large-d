@@ -50,7 +50,7 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
         copy: the inflation of the format, and exit 0 if the copy gives back every loaded ball (or the mutation caught)
     python3 lemma6_jump_M.py --compare-rho6a=a.json,b.json   exit 0 if b's rho_6a ball contains a's (a: the in-memory
         run, b: the --load-B run), 1 if not, 2 if a 10-digit string leaves it undecided
-    python3 lemma6_jump_M.py --inv-selftest [--mutate=dropE|perturbR]   planted truth for the enclosure of G_slow^-1
+    python3 lemma6_jump_M.py --inv-selftest [--mutate=dropE|perturbR|noeps]   planted truth for the enclosure of G_slow^-1
         (inv_selftest; exit 0: the exact inverses are inside, or the mutation caught)
     mutations: --mutate=swap    y- = conj(y+) without the reflection mu -> -mu: must fail
                --mutate=partial only J_{D,1} = 0 assumed (psi_{D,+-3} free): G_slow is not square, must fail
@@ -511,7 +511,7 @@ def slow_fast(M, V, xia, w, mutate=None):
 PRECOND_STEPS = 3       # the steps X <- I + E X of inv_precond
 
 
-def inv_precond(G, mutate=None):
+def inv_precond(G, mutate=None, rbits=None):
     """an enclosure of G'^-1 for every matrix G' in the square ball matrix G, preconditioned by an approximate inverse
     and bounded by a Neumann series (Krawczyk, Computing 4 (1969) 187-201; Rump, Acta Numerica 19 (2010) 287-449, section
     10, whose 10.1 shows why interval Gaussian elimination, the route of acb_mat.inv, overestimates):
@@ -521,16 +521,27 @@ def inv_precond(G, mutate=None):
     lies in X_0 = I +- eps (each entry's real and imaginary parts) and in every X_(k+1) = I + E X_k. Then G'^-1 = X' R
     lies in X_k R. At the current ctx.prec. Returns (the enclosure, delta), or (None, delta) if delta < 1 is not proved
     (delta = +inf if FLINT finds mid(G) singular).
+    rbits: R's mantissas cut to that many bits (inv_selftest's crude R, whose larger E makes the eps term matter).
     mutate, the controls of inv_selftest, which must fail on its planted inverse: dropE, the Neumann term dropped (G^-1
-    taken as R); perturbR, one entry of R moved by 2^-20 of R's largest entry after delta is formed"""
+    taken as R); perturbR, one entry of R moved by 2^-20 of R's largest entry after delta is formed; noeps, X_0 = I (the
+    tail's eps dropped)"""
     n = G.nrows()
     eye = acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])
     try:
         R = G.mid().solve(eye, algorithm="approx").mid()
     except ZeroDivisionError:
         return None, arb(float("inf"))
+    if rbits is not None:
+        def cut(x):
+            m, e = (int(v) for v in x.mid().man_exp())
+            sh = max(0, abs(m).bit_length() - rbits)
+            return arb(((abs(m) >> sh) * (1 if m >= 0 else -1), e + sh))
+        R = acb_mat([[acb(cut(R[i, j].real), cut(R[i, j].imag)) for j in range(n)] for i in range(n)])
     E = eye - R * G
-    delta = max(sum((abs(E[i, j]).upper() for j in range(n)), arb(0)).upper() for i in range(n))
+    sums = [sum((abs(E[i, j]).upper() for j in range(n)), arb(0)).upper() for i in range(n)]
+    if not all(t.is_finite() for t in sums):            # max() over arbs would skip a NaN row
+        return None, arb(float("inf"))
+    delta = max(sums)
     if not bool(delta < 1):
         return None, delta
     if mutate == "dropE":
@@ -539,7 +550,8 @@ def inv_precond(G, mutate=None):
         big = max(max(abs(R[i, j].real).upper(), abs(R[i, j].imag).upper()) for i in range(n) for j in range(n))
         R[n // 2, n // 3] += acb(big * arb((1, -20)))
     eps = (delta / (1 - delta)).upper()
-    X = acb_mat([[(1 if i == j else 0) + acb(arb(0, eps), arb(0, eps)) for j in range(n)] for i in range(n)])
+    X = eye if mutate == "noeps" else acb_mat([[(1 if i == j else 0) + acb(arb(0, eps), arb(0, eps))
+                                                for j in range(n)] for i in range(n)])
     for _ in range(PRECOND_STEPS):
         X = eye + E * X
     return X * R, delta
@@ -565,8 +577,9 @@ def inv_selftest(mutate=None):
     row close to the one before (||A|| ||A^-1|| about 4e5). Its inverse is exact in rationals: fmpq_mat on the real form
     [[Re A, -Im A], [Im A, Re A]], whose inverse is [[Re, -Im], [Im, Re]] of A^-1. Case 1: G = A; the enclosure must
     contain A^-1. Case 2: G = A +- 2^-40 in every real and imaginary part; the enclosure must contain A^-1 and the exact
-    inverses of four seeded vertices A + 2^-40 S (S of entries +-1 +- i). In both, it must overlap acb_mat.inv's enclosure
-    in every entry (both are valid); both radii are printed. --mutate=dropE or perturbR (inv_precond's controls): some
+    inverses of four seeded vertices A + 2^-40 S (S of entries +-1 +- i). Case 3: G = A with R cut to 24 bits, so that the
+    tail's eps matters; the enclosure must contain A^-1. In each, it must overlap acb_mat.inv's enclosure in every entry
+    (both are valid); both radii are printed. --mutate=dropE, perturbR or noeps (inv_precond's controls): some
     true inverse must fall outside. Exit 0: as expected (a mutation caught); 1: the clean test fails; 3: a mutation is
     not caught"""
     import random
@@ -605,12 +618,13 @@ def inv_selftest(mutate=None):
     signs = [[[(rng.choice((-1, 1)), rng.choice((-1, 1))) for _ in range(n)] for _ in range(n)] for _ in range(4)]
     vertices = [[[(a + sa * r, b + sb * r) for (a, b), (sa, sb) in zip(row, srow)] for row, srow in zip(A, s)]
                 for s in signs]
-    cases = [("point A", ball_mat(A, None), [("A^-1", Ainv)]),
+    cases = [("point A", ball_mat(A, None), [("A^-1", Ainv)], None),
              ("A +- 2^-40", ball_mat(A, arb((1, -40))),
-              [("A^-1", Ainv)] + [(f"vertex {k + 1}", exact_inv(V)) for k, V in enumerate(vertices)])]
+              [("A^-1", Ainv)] + [(f"vertex {k + 1}", exact_inv(V)) for k, V in enumerate(vertices)], None),
+             ("point A, R of 24 bits", ball_mat(A, None), [("A^-1", Ainv)], 24)]
     ok = max_rad(cases[0][1]) == 0      # the point case is exact
-    for name, G, truths in cases:
-        X, delta = inv_precond(G, mutate)
+    for name, G, truths, rbits in cases:
+        X, delta = inv_precond(G, mutate, rbits)
         if X is None:
             print(f"   {name}: ||I - R G||_inf <= {float(delta):.3e} not below 1")
             ok = False
