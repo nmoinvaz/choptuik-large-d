@@ -1,0 +1,28 @@
+# the two venvs of runs.csv: uv pip freeze, then each run's mpmath backend line from cn_dump.py's meta file
+## venv-gmpy2: 3.14.7
+gmpy2==2.3.2
+maturin==1.16.0
+mpmath==1.3.0
+multidouble @ git+https://github.com/nmoinvaz/multidouble@40c4a553280afedf3249f054368c90ba1490926a#subdirectory=python
+numpy==2.5.4
+pip==26.3.1
+python-flint==0.9.0
+scipy==1.18.1
+sympy==1.14.0
+## venv-314: 3.14.7
+hpkernel @ hp/dist/hpkernel-0.1.0-cp314-cp314-macosx_11_0_arm64.whl (local build)
+maturin==1.16.0
+mpmath==1.3.0
+multidouble @ git+https://github.com/nmoinvaz/multidouble@6462310b5ac4b4ac6e27468b0411a3dba4378297#subdirectory=python
+numpy==2.5.4
+pip==26.3
+python-flint==0.9.0
+scipy==1.18.1
+sympy==1.14.0
+## backends
+ref314_selftest: MPMATH_NOGMPY None;mpmath 1.3.0 backend python;gmpy2 not importable;
+g2on_selftest: MPMATH_NOGMPY None;mpmath 1.3.0 backend gmpy;gmpy2 2.3.2 (GMP 6.3.0);
+g2off_selftest: MPMATH_NOGMPY '1';mpmath 1.3.0 backend python;gmpy2 2.3.2 (GMP 6.3.0);
+g2on_order: MPMATH_NOGMPY None;mpmath 1.3.0 backend gmpy;gmpy2 2.3.2 (GMP 6.3.0);
+g2off_order: MPMATH_NOGMPY '1';mpmath 1.3.0 backend python;gmpy2 2.3.2 (GMP 6.3.0);
+ref314_order: MPMATH_NOGMPY None;mpmath 1.3.0 backend python;gmpy2 not importable;

@@ -1,0 +1,16 @@
+run,venv,backend,command,cwd,exit,wall_s,user_s,sys_s,instructions,max_rss_bytes,start_utc,load_1min_at_start,stdout_sha256,values_sha256,compared_with,identical
+ref314_selftest,venv-314,python,check_numbers.py --selftest,.,0,340.52,290.01,2.95,2155315849738,205504512,2026-12-17 03:32:08,18.62,754d3ce25f463570,19038689e74d2d80,,
+g2on_selftest,venv-gmpy2,gmpy,check_numbers.py --selftest,.,0,440.42,245.59,2.85,1876335194905,220332032,2026-12-17 03:38:52,127.67,754d3ce25f463570,19038689e74d2d80,ref314_selftest,yes
+g2off_selftest,venv-gmpy2,python,check_numbers.py --selftest,.,0,536.69,290.99,3.16,2152589262709,217628672,2026-12-17 03:46:27,162.83,754d3ce25f463570,19038689e74d2d80,g2on_selftest,yes
+planted_selftest,venv-gmpy2,python,check_numbers.py --selftest,.,0,,,,,,,,754d3ce25f463570,a3cffe9cf86c4c4b,g2on_selftest,no
+g2on_order,venv-gmpy2,gmpy,check_numbers.py --order,.,0,479.57,316.85,3.87,2400938929389,169705472,2026-12-17 03:58:11,80.48,fb0870cf29113786,1506e7f617639fcc,,
+g2off_order,venv-gmpy2,python,check_numbers.py --order,.,0,762.06,398.78,8.49,2830401444695,161513472,2026-12-17 04:06:19,93.72,fb0870cf29113786,1506e7f617639fcc,g2on_order,yes
+ref314_order,venv-314,python,check_numbers.py --order,.,0,733.64,396.43,5.95,2825519924877,175161344,2026-12-17 04:26:50,100.60,fb0870cf29113786,1506e7f617639fcc,g2on_order,yes
+ecoc_planted_on,venv-gmpy2,gmpy,entire_cert_omega_check.py planted,solver/proof,1,32.37,15.26,0.17,117360947042,35979264,,,cfe07acd9337228b,,ecoc_planted_off,no
+ecoc_planted_off,venv-gmpy2,python,entire_cert_omega_check.py planted,solver/proof,0,42.89,22.53,0.19,158111742141,29016064,,,02187f02aa578fc4,,ecoc_planted_on,no
+ecoc_real_on,venv-gmpy2,gmpy,entire_cert_omega_check.py real,solver/proof,1,2.16,1.02,0.03,7913207885,37715968,,,fe0367a10cdcc9af,,ecoc_real_off,no
+ecoc_real_off,venv-gmpy2,python,entire_cert_omega_check.py real,solver/proof,0,2.99,1.49,0.02,11597414538,30097408,,,1a0f90caf86be74c,,ecoc_real_on,no
+formula_exact_on,venv-gmpy2,gmpy,../formula_all.py --exact,solver/data,0,7.98,3.81,0.29,26760660715,91701248,2026-12-17 04:19:12,161.66,20dfc41a7d37e3d3,,formula_exact_off,yes
+formula_exact_off,venv-gmpy2,python,../formula_all.py --exact,solver/data,0,12.65,5.60,0.27,39260684856,89686016,2026-12-17 04:19:20,158.60,20dfc41a7d37e3d3,,formula_exact_on,yes
+dd_fits_10_45_on,venv-gmpy2,gmpy,hp/dd_fits_mp.py 10 45 --clean --dmax=60.1,.,0,249.99,90.26,1.71,614624953521,47808512,2026-12-17 04:19:38,144.83,66d1e7a12a05a4c1,,dd_fits_10_45_off,yes
+dd_fits_10_45_off,venv-gmpy2,python,hp/dd_fits_mp.py 10 45 --clean --dmax=60.1,.,0,173.15,101.25,1.02,722259473710,38764544,2026-12-17 04:23:48,99.75,66d1e7a12a05a4c1,,dd_fits_10_45_on,yes
