@@ -1236,3 +1236,59 @@ on a MacBook Air (M5) at nice 10.
 **Not done.** This review's code has not itself been reviewed. Only M = 1 with A = 2.72, ω = ω∞ and the three
 configurations was checked. The general-M norms of §2.7's step 3 (m₀ = 2ρ‖F‖₁, q = (s² + m²)/2, ω_M = Mω) were not.
 The audit covers k ≤ 40 numerically; the derivation in §8.1 covers every k.
+
+## 9. Lemma S(3) and lemma 6b₀(3), checked independently
+
+Issue #354, part 2a; item 6 of §1, first half (the 183 discs of lemma 6b₁(3) are not part of it). **Claim under
+review** ([proof/A_lemmas_M.md](../proof/A_lemmas_M.md) §3, with [proof/A_certify.md](../proof/A_certify.md) §4.4,
+§11.3 and §11.4): for every x in the box X₆ = x̂ ± 10⁻⁶ around the M = 3 zero x̂, (S) the truncated M = 3 system has a
+solution Y_N + η on D = {z : 1/z ∈ U₀ + K}, R₊ = 0.1² = 0.01, U₀ = √2/R₊, K = {−3π/4 ≤ arg w ≤ 0}, by a contraction
+with plain splitting, kernel rate a_eff = √2/4 − kR₊/2 on the fast rows, k = 20 and N = 53 (stored: contraction
+≤ 0.8252); (O) the old sector lemma holds on the rays |arg ξ − 3π/8| ≤ 0.2, |ξ| ≤ 0.1, with the diag splitting
+(stored: 0.5408); and so (6b₀) y⁺ is analytic for 0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8 (|u| ≥ 1/(R₊ sin 0.4) = 256.8,
+g₀ = 257), and on the real segment 0 < ξ ≤ (R₊/√2)^{1/2}. Written 2026-12-17 by Claude (Anthropic) under Nathan
+Moinvaziri's direction, by the agent of §8, which had not worked on lemma S or read its code. Not reviewed.
+
+### 9.1 Protocol, fixed before the run
+
+- **Independence.**
+  - **Read:** A_lemmas_M.md §1, §2.1–2.2, §3 and §8; A_certify.md §2–3, §4.4, §11.1, §11.3 and §11.4;
+    `solver/inner_stokes/inner_np.py` (the truncated system the solvers integrate, sha256 970c7652…); the stored
+    outputs `lemmas_M_runs/lemma6_sector_M3_rp0.1_1e-6.{json,log}` (7a84641d…, 41a1dbbf…), `lemmaS_scan_M3.log`,
+    `mutations_cheap.log`; `step5_inventory.py`'s sector steps; issue #354.
+  - **Not opened** until this review's numbers are committed: `lemma6_sector_M.py`, `lemma6_sector.py`,
+    `fixed_point.py`, `fixed_point_M.py`, `fixed_point_M_b.py`, `lemma6_usys*.py`, `series_arb.py`, `residual_poly.py`.
+  - **Inputs:** x̂ from `lemmas_M_runs/zero_M3.json` (d9936273…), the four decimals (2.726475886, 1.015603095,
+    0.144419478488, 0.011087425887); X₆ = x̂ ± 10⁻⁶ in each, real. ω∞ = 2π/1.64389375. N = 53 and k = 20 as the log
+    prints them.
+- **Method, own** (`solver/proof/review_354/sector_m3/`; mpmath 1.3.0 `iv` at 256 bits, no python-flint).
+  - The system in (P, V, C) is derived again from `inner_np.Inner.rhs`, with its two-step projection [[CÊ]P].
+  - The series recursion for P_j, V_j, C_j (j < N) is derived from that system and run in interval arithmetic over
+    X₆ and at x̂. The residual numerators are full interval polynomial products of the truncated series.
+  - Majorants are polynomials in r = |t| with nonnegative upper coefficients, kept per named group of each Lipschitz
+    entry, with the ball's terms (ρ/w_j) r^{k_j}. The inverse bounds are applied monomial by monomial: slow rows
+    r^{m+1}/(m + 1); lemma S's fast rows R₊^{m+2−k}/a_eff (m ≥ k − 2), no slow alternative; the old sector lemma's
+    fast rows min(R^{m+2−k}/a, R^{m+1−k}/(m + 1)) with a = −cos(3π/4 − 0.4)/2.
+  - Norm max_i w_i‖η_i‖, Perron weights from my own matrix, made symmetric under μ ↦ −μ.
+- **Pass criteria** (`review.py`, exit 1 if any fails).
+  - **(P0) System.** My right-hand side, mapped to (D, S, C) in ξ, equals `inner_np.Inner.rhs` at 20 random points to
+    10⁻¹² relative.
+  - **(P1) Identity.** At x̂ (thin intervals) every residual numerator coefficient below its structural order (53 for
+    p and v, 52 for c) contains 0 and is below 10⁻⁴⁵ of its scale; over X₆ each contains 0.
+  - **(P2) Lemma S(3)** over X₆ at R₊ = 0.01, k = 20, N = 53: Λ_S < 1 and F + Λ_Sρ < ρ, every exponent admissible.
+  - **(P3) Old sector lemma (3)** over X₆, diag, at k = 20, 30, 40: Λ < 1 and F + Λρ < ρ at one k at least; all
+    reported.
+  - **(P4) 6b₀ geometry** in intervals: D in polar form from 1/z ∈ U₀ + K; the covered radius in ξ, the real reach
+    and 1/(R₊ sin 0.4) against the quoted 0.0624, 0.0841 and g₀ = 257. A quoted value outside the certified one is
+    reported, not counted as a failure of the lemma.
+  - **(P5) Term audit.** For each named group of each Lipschitz entry, its operator at η = 0 and x̂ on the test
+    function t^{k_j}, by quadrature at sample points of D, is at most the group's majorant (ratio ≤ 1 + 10⁻⁹).
+  - **(P6)**, after the comparison: each bound of the certificate equals or dominates mine, or the difference is
+    explained. Every mismatch over 1% is reported, not fixed.
+- **Controls**, each must exit 1 and stays runnable:
+  - **(K1)** `--mutate=coef`: (2 + s) in −(2 + s)Q of the V equation times 1.1, everywhere in my code. (P0) must fail.
+  - **(K2)** `--mutate=drop`: the group [[CÊ]P] dropped from the v rows' majorant. (P5) must fail.
+  - **(K3)** `--mutate=rp`: R₊ = 0.13². (P2) must fail.
+  - **(K4)** `--mutate=sector`: the old sector lemma's half-angle 0.2 widened to 0.45. (P3) must fail.
+  - **(K5)** `--mutate=series`: P₊₃'s coefficient of order 5 times 1 + 10⁻⁶ after the recursion. (P1) must fail.
+- **Output.** Logs to the raw-data repository, `I354-mac/sector_m3/`. The code and this section stay in the branch.
