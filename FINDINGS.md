@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 353 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 354 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f686"></a>F686 | 2026-12-17 | Delta at M 320 on 22 nodes: 2.0468480817198146 at D 3.00890625 (\|F\| 1.5e-27, from a build that keeps W62's chart and plan). The local exponent's lowest point is now 0.0720 at D 3.008921875, 6.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f685"></a>F685 | 2026-12-17 | Lemma 6b1(3)'s 183 disc certificates and its covering are confirmed by a second implementation sharing no code: every disc certifies with the certificate's verdict (largest Lambda 0.254 against 0.245), and the covering check passes with the same 579 pieces and 461 links. The 171 arc discs rest on the review's own non-rigorous arc values. | certified | P2 certificate | [#354](https://github.com/nmoinvaz/choptuik-large-d/issues/354) |
 | <a id="f684"></a>F684 | 2026-12-17 | gamma at D 3.0095625, M 320, on the 22-node walk state W43 = 0.1112223211547194506961181 (mode residual 1.7e-28, \|F\| 1.5e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f683"></a>F683 | 2026-12-17 | Delta at M 320 on 22 nodes: 2.0478793570137763 at D 3.00896875 (\|F\| 5.0e-28, from a build that keeps W60's chart and plan) and 2.0473639794398386 at D 3.0089375 (\|F\| 7.7e-27, from a build that keeps W61's chart and plan). The local exponent's lowest point is now 0.0721 at D 3.008953125, 6.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
