@@ -1108,8 +1108,9 @@ construction (at most 10⁻⁵⁰ of the size of their terms) are now measured a
 ### 8.3 The comparison with the certificate
 
 Opened after 357be28d: `b3_gevrey_certificate.py` (142 lines). The body of `b3_outer_m1.py` was not read at all; (C4)
-runs it as a program and reads its JSON. `compare.py` (7729bddc) transcribes the certificate's Φ (its lines 46–56) and
-its float bisection, for the comparison only. Its logs are `compare_*.log` in `I354-mac/`.
+runs it as a program and reads its JSON. `compare.py` (7729bddc; the t₀ line added in 5a3dd419) transcribes the
+certificate's Φ (its lines 46–56) and its float bisection, for the comparison only. Its logs and the certificate's
+reruns are in `I354-mac/` (2bcf5c0c).
 
 **The certificate's own commands**, from `solver/proof` at nice 10, take 0.6 s each. Their output is identical to the
 four committed logs, and they exit 0, 0, 0, and 1 under `--mutate=m0` (`cert_*.log`).
