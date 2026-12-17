@@ -615,7 +615,7 @@ x̂ = (2.718579189, 0.999228404, 0.149203574672, 0.014719052460, 0.008405346879,
 - Flat estimate at the same Z = 0.004489, which still lies in D's real reach R₊/√2 = 0.004525: Λ ≤ 0.4233 (plain) or
   0.2979 (diag).
 
-So at M = 5, G₀ shrinks to |u| > 402, and the 6b₁ annulus grows to 25 ≤ |u| ≤ 402 (§9).
+So at M = 5, G₀ shrinks to |u| > 402, and the 6b₁ annulus grows to 25 ≤ |u| ≤ 402 (§5.1).
 
 ## 4. Lemma 6a
 
