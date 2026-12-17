@@ -814,6 +814,15 @@ Smaller steps still narrow B. On the pilot leg, after the runs, order 16 at 10�
 #189's settings to 10⁻³⁰ scaled (exponents 1.5–2.1), that forecasts all 1482 inside, with D₅'s entry at 0.98 of I184's
 radius, in about 4.2 hours: a thin margin on a rough forecast.
 
+**Protocol of the finer run** (fixed before it, approved by the owner).
+
+- Run: `capd_m5 c1mp` at 128 bits, order 16, tol 10⁻³⁴, from the same start box along the same path, with a 6-hour cap
+  on wall time.
+- Acceptance: the same, all 1482 inside, by `compare.py a --expect=inside`. Only if it passes, #189's coefficient
+  mutation runs at the same settings (also capped at 6 hours) and must miss, by `--expect=miss`.
+- Forecast: about 4.2 hours, all 1482 inside, with B[D₅][C₀] at 0.98 of I184's radius.
+- This is the last setting tried; if it fails, the result stands at the better of the two runs.
+
 **Reproduce** from `solver/proof/review_189/`, with CAPD built with MPFR by `../capd_check/build.sh` and RAW a clone of
 the raw-data repository (`I426-mac/scripts/a_c1mp.sh` runs both and writes the logs into its folder):
 
