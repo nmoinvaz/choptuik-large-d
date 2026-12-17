@@ -11,7 +11,8 @@ Status words as in AGENTS.md: *proved* (by hand), *certified* (computer-assisted
 Braaksma's summability theorem for the existence of the lateral solutions y± and their asymptotics
 ([C_selection.md](C_selection.md) Lemma B4(M)). Lemma 6a(3) and the M = 3 assembly are reviewed independently in
 [A_M_review.md](A_M_review.md), and the lemma 6a and 6b₁ code at M = 5 by #39 (the summary below); the majorant code
-of lemmas S and 6b₀ was read in #189 and has no second implementation (§6.1).
+of lemmas S and 6b₀ was read in #189, and at M = 3 a second implementation confirms it
+([notes/P2_remaining.md](../notes/P2_remaining.md) §9, #354; §6.1).
 
 Contents
 
@@ -595,7 +596,9 @@ The contraction at fixed R₊ grows with M through the label terms, as §3.2 pre
 | 5 | 0.08² | 20 | x̂ ± 1e-6 | 0.7247 | 0.6493 | 0.004489 | 0.4233 / 0.2979 | yes |
 
 **Lemma S(3), lemma 6b₀(3) and the flat estimate at M = 3: certified** over X₆ = x̂ ± 10⁻⁶ (trusted code:
-`lemma6_sector_M.py`, `fixed_point_M.py` and `fixed_point.py`'s majorant helpers, python-flint).
+`lemma6_sector_M.py`, `fixed_point_M.py` and `fixed_point.py`'s majorant helpers, python-flint). Lemma S(3) and lemma
+6b₀(3) are confirmed by a second implementation in mpmath intervals that shares none of this code
+([notes/P2_remaining.md](../notes/P2_remaining.md) §9, #354); the flat estimate is not.
 
 - Lemma S: R₊ = 0.01, k = 20, a_eff = 0.2536, contraction ≤ 0.8252.
 - Old sector lemma: diag splitting, contraction ≤ 0.5408.
@@ -1193,8 +1196,10 @@ confirmed 6b₁(5) disc by disc with its own mpmath interval code (`review_39/ch
 from the code under review), and found the centre gap that #184 closed.
 The flows of 6b₁(5) (ray and all 18 rows) and of 6a(5): a second validated integrator, CAPD, in #189 and #208. The
 step-(i) contraction at the certificate's start sets and at 6b₁(5)'s start: a second implementation (§2.5). The code
-of lemma S and the flat estimate was read in #189 (`lipschitz_M` term by term against the system); it has no second
-implementation.
+of lemma S and the flat estimate was read in #189 (`lipschitz_M` term by term against the system). At M = 3, lemmas S
+and 6b₀ have a second implementation in mpmath intervals: it certifies both over X₆, and on the same series each of the
+certificate's Lipschitz entries equals or exceeds its own ([notes/P2_remaining.md](../notes/P2_remaining.md) §9, #354).
+The flat estimate and lemma S(5) have none.
 
 **Lemma 6b₁(5)'s start configuration, fixed only in code** (`lemma6b1_cover_M.py`, `CONF[5]`, `START_R0`; #189):
 
