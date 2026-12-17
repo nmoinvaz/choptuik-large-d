@@ -277,9 +277,9 @@ the formula, and that spread is the extrapolation's own uncertainty.
 The shorter forms of the formula for each range of D, and the earlier power series with its table, are in
 [notes/FORMULA_FORMS.md](notes/FORMULA_FORMS.md).
 
-**One formula for every D, and its integral form.** A single expression covers every computed point, from D = 3.02 to
-5×10⁴. It is a Chebyshev series in a variable ζ that maps the plane cut along [−16.2, 3] onto a disc, and equivalently
-a Cauchy integral over that cut:
+**One formula for every D, and its integral form.** A single expression fits the computed points from D = 3.031 to 5×10⁴
+and matches the six solves down to D = 3.02 that it was not fitted on. It is a Chebyshev series in a variable ζ that
+maps the plane cut along [−16.2, 3] onto a disc, and equivalently a Cauchy integral over that cut:
 
 ```math
 \Delta(D) \;=\; \sum_{k=0}^{56} c_k\,T_k(2\zeta - 1) \;=\; \Delta_\infty + \frac{1}{\pi}\int_{-16.2}^{3}\frac{\rho(D')\,dD'}{D' - D}
@@ -296,7 +296,9 @@ a Cauchy integral over that cut:
 - **Fit.** It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137. The cut's
   lower end, D = −16.2, is where the large-D series in 1/n puts Δ's nearest singularity (#1205).
 - **Accuracy.** With each of the 118 full solves from D = 74 to 215 left out in turn, the fit predicts it within
-  1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.62 of their errors.
+  1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.18 of their errors. Below D = 3.02 it
+  extrapolates: at the 58 walk points from D = 3.00915625 to 3.0109375 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the solves,
+  within its own fit uncertainty there but far outside the solves' errors (#1206).
 - **Its error bar.** The gap between the 49- and 57-term fits understates the leave-one-out error near D = 200, by 3.7
   in rms, so the formula failed its registered test (105 of 118 within three times that gap, against a 95% bar). It is
   used anyway, because the fit it replaced, made before most of those solves existed, misses them by far more than

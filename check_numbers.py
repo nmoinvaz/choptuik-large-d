@@ -858,12 +858,15 @@ def formula_cut():
         dinf = sum((-1) ** k * mp.mpf(c) for k, c in enumerate(J[56]["c"]))
         tail = float(dinf - mp.mpf("1.6438937451")), float(mp.mpf("1.6438937451253575137") - mp.mpf("1.6438937451"))
     loo = J[56]["loo_by_range"]
-    z = max(abs(r["z"]) for K in (48, 56) for r in J[K]["lowD"]["rows"])
+    z = max(abs(r["z"]) for r in J[56]["lowD"]["rows"])                            # the formula of record, not _K48_
+    walk = [r for r in csv.DictReader(open(os.path.join(ROOT, "hp/data/formula_cut_score.csv"))) if "/h22/" in r["source"]]
     t = lambda *x: [("README.md", y) for y in x]
     fit = t("It reproduces all 1411 points within 1.15 times their errors and gives Δ∞ = 1.6438937451253575137",
             "lower end, D = −16.2, is where")
     co = t("Its 57 coefficients are in", "The 49-term fit beside it")
-    acc = t("1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.62 of their errors.")
+    acc = t("1.5×10⁻²³. It matches the six newest solves below D = 3.031 within 0.18 of their errors.")
+    ext = t("at the 58 walk points from D = 3.00915625 to 3.0109375 it lies 3.2×10⁻⁵ to 8.9×10⁻⁵ below the solves",
+            "from D = 3.031 to 5×10⁴")
     bar = t("by 3.7\n  in rms", "105 of 118 within three times that gap")
     d3 = t("the two fits give 1.47 and 1.99 there")
     return [("rows of the fit", J[56]["rows"], 1411, 0.5, fit),
@@ -872,7 +875,13 @@ def formula_cut():
             ("the cut's lower end", J[56]["D_cut"][0], -16.2, 0.05, fit),
             ("coefficients", len(J[56]["c"]), 57, 0.5, co), ("coefficients of the comparison fit", len(J[48]["c"]), 49, 0.5, co),
             ("largest leave-one-out miss", loo["all"]["max_abs_miss"], 1.5e-23, 0.1e-23, acc),
-            ("largest |z| of the six low-D solves", z, 0.62, 0.01, acc), ("low-D solves scored", len(J[56]["lowD"]["rows"]), 6, 0.5, acc),
+            ("largest |z| of the six low-D solves", z, 0.18, 0.01, acc),
+            ("walk rows scored", len(walk), 58, 0.5, ext),
+            ("lowest walk D scored", min(float(r["D"]) for r in walk), 3.00915625, 1e-9, ext),
+            ("highest walk D scored", max(float(r["D"]) for r in walk), 3.0109375, 1e-9, ext),
+            ("smallest |P - Delta| at the walk", min(abs(float(r["miss"])) for r in walk), 3.2e-5, 0.1e-5, ext),
+            ("largest |P - Delta| at the walk", max(abs(float(r["miss"])) for r in walk), 8.9e-5, 0.1e-5, ext),
+            ("walk rows within the fit sd", sum(abs(float(r["miss"])) <= float(r["sd_fit"]) for r in walk), 58, 0.5, ext), ("low-D solves scored", len(J[56]["lowD"]["rows"]), 6, 0.5, acc),
             ("rms r at D 170-216", loo["170-216"]["rms_r"], 3.7, 0.1, bar),
             ("leave-one-out rows within 3", loo["all"]["frac_abs_r_le_3"] * loo["all"]["n"], 105, 0.5, bar),
             ("leave-one-out rows", loo["all"]["n"], 118, 0.5, bar),
