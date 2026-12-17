@@ -3,19 +3,21 @@
 <rect width="1000" height="858" fill="#fcfcfb"/>
 <text x="16.0" y="24.0" font-size="14" fill="#0b0b0b" text-anchor="start" font-weight="bold">Low D: the centre-slope spectrum toward D = 3</text>
 <text x="16.0" y="52.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">a. The first harmonic |F₁| of the centre slope</text>
-<text x="16.0" y="68.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Its growth slows as D falls: the local exponent −dln|F₁|/dln(D − 3) drops from 0.94 at D 3.6 to 0.24 at D 3.0110. A power law is a straight line here.</text>
+<text x="16.0" y="68.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">Its growth slows as D falls: the local exponent −dln|F₁|/dln(D − 3) drops from 0.94 at D 3.6 to 0.22 at D 3.0092. A power law is a straight line here.</text>
 <line x1="90.0" y1="98.0" x2="90.0" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="90.0" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
-<line x1="210.4" y1="98.0" x2="210.4" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="210.4" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
-<line x1="369.6" y1="98.0" x2="369.6" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="369.6" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
-<line x1="490.0" y1="98.0" x2="490.0" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="490.0" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
-<line x1="610.4" y1="98.0" x2="610.4" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="610.4" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
-<line x1="769.6" y1="98.0" x2="769.6" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="769.6" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
+<text x="90.0" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.005</text>
+<line x1="194.7" y1="98.0" x2="194.7" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="194.7" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.01</text>
+<line x1="299.3" y1="98.0" x2="299.3" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="299.3" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.02</text>
+<line x1="437.7" y1="98.0" x2="437.7" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="437.7" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.05</text>
+<line x1="542.3" y1="98.0" x2="542.3" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="542.3" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.1</text>
+<line x1="647.0" y1="98.0" x2="647.0" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="647.0" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.2</text>
+<line x1="785.3" y1="98.0" x2="785.3" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="785.3" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0.5</text>
 <line x1="890.0" y1="98.0" x2="890.0" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="890.0" y="393.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1</text>
 <line x1="90.0" y1="378.0" x2="890.0" y2="378.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -36,79 +38,84 @@
 <line x1="90.0" y1="98.0" x2="90.0" y2="378.0" stroke="#52514e" stroke-width="1"/>
 <text x="490.0" y="412.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">D − 3 (log scale)</text>
 <text x="46.5" y="238.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 46.5 238.0)">|F₁| (log scale)</text>
-<line x1="343.9" y1="98" x2="343.9" y2="378" stroke="#52514e" stroke-width="1" stroke-dasharray="3 3"/>
-<text x="348.9" y="282.8" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">sonic closing D* 3.04312</text>
-<polyline points="224.4,98.0 232.1,100.9 239.7,103.8 247.3,106.7 255.0,109.7 262.6,112.6 270.3,115.5 277.9,118.4 285.5,121.3 293.2,124.2 300.8,127.1 308.5,130.1 316.1,133.0 323.7,135.9 331.4,138.8 339.0,141.7 346.7,144.6 354.3,147.6 362.0,150.5 369.6,153.4 377.2,156.3 384.9,159.2 392.5,162.1 400.2,165.0 407.8,168.0 415.4,170.9 423.1,173.8 430.7,176.7 438.4,179.6 446.0,182.5 453.6,185.4 461.3,188.4 468.9,191.3 476.6,194.2 484.2,197.1 491.8,200.0 499.5,202.9 507.1,205.9 514.8,208.8 522.4,211.7 530.0,214.6 537.7,217.5 545.3,220.4 553.0,223.3 560.6,226.3 568.3,229.2 575.9,232.1 583.5,235.0 591.2,237.9 598.8,240.8 606.5,243.7 614.1,246.7 621.7,249.6 629.4,252.5 637.0,255.4 644.7,258.3 652.3,261.2 659.9,264.2 667.6,267.1 675.2,270.0 682.9,272.9 690.5,275.8 698.1,278.7 705.8,281.6 713.4,284.6 721.1,287.5 728.7,290.4 736.3,293.3 744.0,296.2 751.6,299.1 759.3,302.0 766.9,305.0 774.6,307.9 782.2,310.8 789.8,313.7 797.5,316.6 805.1,319.5 812.8,322.5 820.4,325.4 828.0,328.3" fill="none" stroke="#7a7668" stroke-width="1.5" stroke-dasharray="6 4"/>
-<polyline points="106.6,178.9 116.3,179.8 126.0,180.7 135.8,181.7 145.5,182.6 155.2,183.6 165.0,184.5 174.7,185.5 184.4,186.5 194.2,187.6 203.9,188.6 213.6,189.7 223.4,190.7 233.1,191.8 242.8,193.0 252.6,194.1 262.3,195.2 272.0,196.4 281.8,197.6 291.5,198.9 301.2,200.1 311.0,201.4 320.7,202.7 330.4,204.0 340.2,205.4 349.9,206.8 359.6,208.2 369.4,209.7 379.1,211.2 388.8,212.8 398.6,214.3 408.3,216.0 418.0,217.6 427.8,219.3 437.5,221.1 447.2,222.9 457.0,224.8 466.7,226.7 476.4,228.7 486.2,230.8 495.9,232.9 505.6,235.1 515.4,237.4 525.1,239.8 534.8,242.3 544.6,244.9 554.3,247.6 564.0,250.5 573.8,253.4 583.5,256.6 593.2,259.8 603.0,263.3 612.7,267.0 622.4,271.0 632.2,275.2 641.9,279.7 651.6,284.6 661.4,289.9 671.1,295.7 680.8,302.1" fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="2 3"/>
-<g><circle cx="106.6" cy="179.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011: |F1| 262.5216, beta 0.01724</title></g>
-<g><circle cx="110.5" cy="179.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01125: |F1| 261.1386, beta 0.01744</title></g>
-<g><circle cx="114.3" cy="180.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0115: |F1| 259.7797, beta 0.01765</title></g>
-<g><circle cx="121.7" cy="180.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.012: |F1| 257.1310, beta 0.01805</title></g>
-<g><circle cx="128.8" cy="181.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0125: |F1| 254.5692, beta 0.01844</title></g>
-<g><circle cx="135.6" cy="181.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.013: |F1| 252.0886, beta 0.01882</title></g>
-<g><circle cx="142.1" cy="182.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0135: |F1| 249.6841, beta 0.01918</title></g>
-<g><circle cx="154.5" cy="183.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0145: |F1| 245.0853, beta 0.01986</title></g>
-<g><circle cx="160.4" cy="184.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015: |F1| 242.8831, beta 0.02020</title></g>
-<g><circle cx="166.1" cy="184.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0155: |F1| 240.7407, beta 0.02053</title></g>
-<g><circle cx="171.6" cy="185.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.016: |F1| 238.6552, beta 0.02086</title></g>
-<g><circle cx="182.2" cy="186.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.017: |F1| 234.6427, beta 0.02150</title></g>
-<g><circle cx="192.1" cy="187.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.018: |F1| 230.8247, beta 0.02212</title></g>
-<g><circle cx="201.5" cy="188.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.019: |F1| 227.1834, beta 0.02272</title></g>
-<g><circle cx="210.4" cy="189.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02: |F1| 223.7031, beta 0.02329</title></g>
-<g><circle cx="242.1" cy="192.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024: |F1| 211.1475, beta 0.02546</title></g>
-<g><circle cx="256.0" cy="194.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026: |F1| 205.5543, beta 0.02648</title></g>
-<g><circle cx="268.9" cy="195.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028: |F1| 200.3380, beta 0.02745</title></g>
-<g><circle cx="280.8" cy="197.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03: |F1| 195.4532, beta 0.02839</title></g>
-<g><circle cx="286.5" cy="198.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.031: |F1| 193.1231, beta 0.02884</title></g>
-<g><circle cx="292.1" cy="198.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.032: |F1| 190.8622, beta 0.02929</title></g>
-<g><circle cx="294.8" cy="199.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0325: |F1| 189.7565, beta 0.02951</title></g>
-<g><circle cx="297.4" cy="199.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.033: |F1| 188.6668, beta 0.02973</title></g>
-<g><circle cx="307.6" cy="200.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035: |F1| 184.4590, beta 0.03059</title></g>
-<g><circle cx="312.5" cy="201.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.036: |F1| 182.4404, beta 0.03101</title></g>
-<g><circle cx="321.9" cy="202.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.038: |F1| 178.5604, beta 0.03183</title></g>
-<g><circle cx="325.3" cy="203.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03875: |F1| 177.1563, beta 0.03213</title></g>
-<g><circle cx="330.8" cy="204.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04: |F1| 174.8740, beta 0.03262</title></g>
-<g><circle cx="341.4" cy="205.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425: |F1| 170.5125, beta 0.03359</title></g>
-<g><circle cx="343.4" cy="205.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043: |F1| 169.6708, beta 0.03378</title></g>
-<g><circle cx="360.7" cy="208.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0475: |F1| 162.5084, beta 0.03543</title></g>
-<g><circle cx="369.6" cy="209.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05: |F1| 158.8207, beta 0.03631</title></g>
-<g><circle cx="390.0" cy="213.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05625: |F1| 150.3754, beta 0.03840</title></g>
-<g><circle cx="408.4" cy="216.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0625: |F1| 142.8647, beta 0.04037</title></g>
-<g><circle cx="424.9" cy="219.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.06875: |F1| 136.1229, beta 0.04223</title></g>
-<g><circle cx="440.0" cy="222.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.075: |F1| 130.0244, beta 0.04399</title></g>
-<g><circle cx="453.9" cy="224.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.08125: |F1| 124.4721, beta 0.04567</title></g>
-<g><circle cx="466.8" cy="227.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0875: |F1| 119.3889, beta 0.04728</title></g>
-<g><circle cx="490.0" cy="232.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.1: |F1| 110.3932, beta 0.05030</title></g>
-<g><circle cx="510.5" cy="236.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.1125: |F1| 102.6619, beta 0.05311</title></g>
-<g><circle cx="519.9" cy="238.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.11875: |F1| 99.1852, beta 0.05444</title></g>
-<g><circle cx="528.8" cy="240.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.125: |F1| 95.9325, beta 0.05573</title></g>
-<g><circle cx="560.4" cy="248.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.15: |F1| 84.7653, beta 0.06054</title></g>
-<g><circle cx="587.2" cy="254.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.175: |F1| 75.8575, beta 0.06489</title></g>
-<g><circle cx="610.4" cy="260.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.2: |F1| 68.5802, beta 0.06888</title></g>
-<g><circle cx="649.2" cy="271.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.25: |F1| 57.4061, beta 0.07607</title></g>
-<g><circle cx="680.8" cy="281.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3: |F1| 49.2445, beta 0.08251</title></g>
-<g><circle cx="707.6" cy="289.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.35: |F1| 43.0403, beta 0.08843</title></g>
-<g><circle cx="725.3" cy="294.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3875: |F1| 39.2926, beta 0.09264</title></g>
-<g><circle cx="730.8" cy="296.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4: |F1| 38.1796, beta 0.09400</title></g>
-<g><circle cx="741.4" cy="299.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.425: |F1| 36.1275, beta 0.09668</title></g>
-<g><circle cx="751.3" cy="303.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45: |F1| 34.2796, beta 0.09931</title></g>
-<g><circle cx="760.7" cy="306.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.475: |F1| 32.6078, beta 0.10188</title></g>
-<g><circle cx="769.6" cy="309.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5: |F1| 31.0891, beta 0.10442</title></g>
-<g><circle cx="786.1" cy="314.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.55: |F1| 28.4366, beta 0.10938</title></g>
-<g><circle cx="801.3" cy="319.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6: |F1| 26.2012, beta 0.11422</title></g>
-<g><circle cx="815.2" cy="324.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.65: |F1| 24.2951, beta 0.11897</title></g>
-<g><circle cx="828.0" cy="328.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7: |F1| 22.6532, beta 0.12363</title></g>
+<line x1="415.3" y1="98" x2="415.3" y2="378" stroke="#52514e" stroke-width="1" stroke-dasharray="3 3"/>
+<text x="420.3" y="282.8" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">sonic closing D* 3.04312</text>
+<polyline points="311.5,98.0 318.1,100.9 324.8,103.8 331.4,106.7 338.1,109.7 344.7,112.6 351.3,115.5 358.0,118.4 364.6,121.3 371.3,124.2 377.9,127.1 384.5,130.1 391.2,133.0 397.8,135.9 404.5,138.8 411.1,141.7 417.8,144.6 424.4,147.6 431.0,150.5 437.7,153.4 444.3,156.3 451.0,159.2 457.6,162.1 464.2,165.0 470.9,168.0 477.5,170.9 484.2,173.8 490.8,176.7 497.4,179.6 504.1,182.5 510.7,185.4 517.4,188.4 524.0,191.3 530.7,194.2 537.3,197.1 543.9,200.0 550.6,202.9 557.2,205.9 563.9,208.8 570.5,211.7 577.1,214.6 583.8,217.5 590.4,220.4 597.1,223.3 603.7,226.3 610.3,229.2 617.0,232.1 623.6,235.0 630.3,237.9 636.9,240.8 643.6,243.7 650.2,246.7 656.8,249.6 663.5,252.5 670.1,255.4 676.8,258.3 683.4,261.2 690.0,264.2 696.7,267.1 703.3,270.0 710.0,272.9 716.6,275.8 723.2,278.7 729.9,281.6 736.5,284.6 743.2,287.5 749.8,290.4 756.5,293.3 763.1,296.2 769.7,299.1 776.4,302.0 783.0,305.0 789.7,307.9 796.3,310.8 802.9,313.7 809.6,316.6 816.2,319.5 822.9,322.5 829.5,325.4 836.1,328.3" fill="none" stroke="#7a7668" stroke-width="1.5" stroke-dasharray="6 4"/>
+<polyline points="181.3,176.6 190.3,177.5 199.2,178.4 208.1,179.3 217.1,180.2 226.0,181.2 234.9,182.1 243.9,183.1 252.8,184.1 261.7,185.1 270.6,186.2 279.6,187.2 288.5,188.3 297.4,189.4 306.4,190.5 315.3,191.6 324.2,192.7 333.2,193.9 342.1,195.1 351.0,196.3 359.9,197.6 368.9,198.8 377.8,200.1 386.7,201.4 395.7,202.8 404.6,204.2 413.5,205.6 422.5,207.0 431.4,208.5 440.3,210.0 449.2,211.6 458.2,213.2 467.1,214.9 476.0,216.5 485.0,218.3 493.9,220.1 502.8,221.9 511.8,223.8 520.7,225.8 529.6,227.8 538.5,229.9 547.5,232.1 556.4,234.3 565.3,236.7 574.3,239.1 583.2,241.6 592.1,244.3 601.1,247.0 610.0,249.9 618.9,253.0 627.8,256.2 636.8,259.6 645.7,263.1 654.6,266.9 663.6,271.0 672.5,275.4 681.4,280.0 690.4,285.1 699.3,290.6 708.2,296.7" fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="2 3"/>
+<g><circle cx="181.3" cy="176.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00915625: |F1| 273.5653, beta 0.01571</title></g>
+<g><circle cx="184.4" cy="177.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00934375: |F1| 272.3671, beta 0.01588</title></g>
+<g><circle cx="187.4" cy="177.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00953125: |F1| 271.1873, beta 0.01605</title></g>
+<g><circle cx="190.8" cy="177.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00975: |F1| 269.8334, beta 0.01625</title></g>
+<g><circle cx="194.2" cy="177.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00996875: |F1| 268.5029, beta 0.01642</title></g>
+<g><circle cx="197.5" cy="178.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0101875: |F1| 267.1950, beta 0.01660</title></g>
+<g><circle cx="200.7" cy="178.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01040625: |F1| 265.9088, beta 0.01678</title></g>
+<g><circle cx="203.8" cy="178.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.010625: |F1| 264.6436, beta 0.01695</title></g>
+<g><circle cx="206.9" cy="179.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01084375: |F1| 263.3988, beta 0.01712</title></g>
+<g><circle cx="212.4" cy="179.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01125: |F1| 261.1386, beta 0.01744</title></g>
+<g><circle cx="215.8" cy="180.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0115: |F1| 259.7797, beta 0.01765</title></g>
+<g><circle cx="222.2" cy="180.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.012: |F1| 257.1310, beta 0.01805</title></g>
+<g><circle cx="228.4" cy="181.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0125: |F1| 254.5692, beta 0.01844</title></g>
+<g><circle cx="234.3" cy="181.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.013: |F1| 252.0886, beta 0.01882</title></g>
+<g><circle cx="240.0" cy="182.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0135: |F1| 249.6841, beta 0.01918</title></g>
+<g><circle cx="250.8" cy="183.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0145: |F1| 245.0853, beta 0.01986</title></g>
+<g><circle cx="255.9" cy="184.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015: |F1| 242.8831, beta 0.02020</title></g>
+<g><circle cx="260.8" cy="184.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0155: |F1| 240.7407, beta 0.02053</title></g>
+<g><circle cx="265.6" cy="185.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.016: |F1| 238.6552, beta 0.02086</title></g>
+<g><circle cx="274.8" cy="186.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.017: |F1| 234.6427, beta 0.02150</title></g>
+<g><circle cx="283.4" cy="187.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.018: |F1| 230.8247, beta 0.02212</title></g>
+<g><circle cx="291.6" cy="188.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.019: |F1| 227.1834, beta 0.02272</title></g>
+<g><circle cx="299.3" cy="189.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02: |F1| 223.7031, beta 0.02329</title></g>
+<g><circle cx="326.8" cy="192.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024: |F1| 211.1475, beta 0.02546</title></g>
+<g><circle cx="338.9" cy="194.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026: |F1| 205.5543, beta 0.02648</title></g>
+<g><circle cx="350.1" cy="195.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028: |F1| 200.3380, beta 0.02745</title></g>
+<g><circle cx="360.5" cy="197.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03: |F1| 195.4532, beta 0.02839</title></g>
+<g><circle cx="365.5" cy="198.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.031: |F1| 193.1231, beta 0.02884</title></g>
+<g><circle cx="370.3" cy="198.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.032: |F1| 190.8622, beta 0.02929</title></g>
+<g><circle cx="374.9" cy="199.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.033: |F1| 188.6668, beta 0.02973</title></g>
+<g><circle cx="383.8" cy="200.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035: |F1| 184.4590, beta 0.03059</title></g>
+<g><circle cx="388.1" cy="201.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.036: |F1| 182.4404, beta 0.03101</title></g>
+<g><circle cx="396.2" cy="202.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.038: |F1| 178.5604, beta 0.03183</title></g>
+<g><circle cx="404.0" cy="204.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04: |F1| 174.8740, beta 0.03262</title></g>
+<g><circle cx="413.1" cy="205.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425: |F1| 170.5125, beta 0.03359</title></g>
+<g><circle cx="429.9" cy="208.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0475: |F1| 162.5084, beta 0.03543</title></g>
+<g><circle cx="437.7" cy="209.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05: |F1| 158.8207, beta 0.03631</title></g>
+<g><circle cx="455.5" cy="213.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05625: |F1| 150.3754, beta 0.03840</title></g>
+<g><circle cx="471.4" cy="216.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0625: |F1| 142.8647, beta 0.04037</title></g>
+<g><circle cx="485.8" cy="219.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.06875: |F1| 136.1229, beta 0.04223</title></g>
+<g><circle cx="498.9" cy="222.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.075: |F1| 130.0244, beta 0.04399</title></g>
+<g><circle cx="511.0" cy="224.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.08125: |F1| 124.4721, beta 0.04567</title></g>
+<g><circle cx="522.2" cy="227.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0875: |F1| 119.3889, beta 0.04728</title></g>
+<g><circle cx="542.3" cy="232.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.1: |F1| 110.3932, beta 0.05030</title></g>
+<g><circle cx="560.1" cy="236.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.1125: |F1| 102.6619, beta 0.05311</title></g>
+<g><circle cx="568.3" cy="238.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.11875: |F1| 99.1852, beta 0.05444</title></g>
+<g><circle cx="576.0" cy="240.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.125: |F1| 95.9325, beta 0.05573</title></g>
+<g><circle cx="603.6" cy="248.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.15: |F1| 84.7653, beta 0.06054</title></g>
+<g><circle cx="626.8" cy="254.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.175: |F1| 75.8575, beta 0.06489</title></g>
+<g><circle cx="647.0" cy="260.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.2: |F1| 68.5802, beta 0.06888</title></g>
+<g><circle cx="680.7" cy="271.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.25: |F1| 57.4061, beta 0.07607</title></g>
+<g><circle cx="708.2" cy="281.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3: |F1| 49.2445, beta 0.08251</title></g>
+<g><circle cx="731.5" cy="289.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.35: |F1| 43.0403, beta 0.08843</title></g>
+<g><circle cx="746.9" cy="294.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.3875: |F1| 39.2926, beta 0.09264</title></g>
+<g><circle cx="751.6" cy="296.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.4: |F1| 38.1796, beta 0.09400</title></g>
+<g><circle cx="760.8" cy="299.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.425: |F1| 36.1275, beta 0.09668</title></g>
+<g><circle cx="769.4" cy="303.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.45: |F1| 34.2796, beta 0.09931</title></g>
+<g><circle cx="777.6" cy="306.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.475: |F1| 32.6078, beta 0.10188</title></g>
+<g><circle cx="785.3" cy="309.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.5: |F1| 31.0891, beta 0.10442</title></g>
+<g><circle cx="799.7" cy="314.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.55: |F1| 28.4366, beta 0.10938</title></g>
+<g><circle cx="812.9" cy="319.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.6: |F1| 26.2012, beta 0.11422</title></g>
+<g><circle cx="825.0" cy="324.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.65: |F1| 24.2951, beta 0.11897</title></g>
+<g><circle cx="836.1" cy="328.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7: |F1| 22.6532, beta 0.12363</title></g>
 <g><circle cx="890.0" cy="348.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4: |F1| 16.2345, beta 0.15039</title></g>
-<circle cx="106.6" cy="179.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="116.3" y1="176.9" x2="356.6" y2="117.3" stroke="#0b0b0b" stroke-width="1"/>
-<text x="360.6" y="121.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">stored states, highest M per D; lowest D 3.01100, |F₁| 262.5</text>
+<circle cx="181.3" cy="176.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="191.1" y1="174.4" x2="431.3" y2="114.8" stroke="#0b0b0b" stroke-width="1"/>
+<text x="435.3" y="118.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">stored states, highest M per D; lowest D 3.00915625, |F₁| 273.6</text>
 <text x="850.0" y="362.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">Ecker et al.'s (D − 3)^−1.09</text>
 <circle cx="661.4" cy="358.04793067704287" r="4.5" fill="#7a7668"/>
-<text x="645.4" y="362.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">69.4 ln(1/(D − 3)) − 48.7, on D ≤ 3.1</text>
+<text x="645.4" y="362.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">67.8 ln(1/(D − 3)) − 43.6, on D ≤ 3.1</text>
 <circle cx="399.3" cy="358.04793067704287" r="4.5" fill="#eb6834"/>
 <g opacity="0.35"><line x1="966.0" y1="378.0" x2="908.0" y2="378.0" stroke="#52514e" stroke-width="2"/><polygon points="902.0,378.0 911.0,374.0 911.0,382.0" fill="#52514e"/><text x="934.0" y="371.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 934.0 378.0)">toward D = 3</text></g>
 <text x="16.0" y="440.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The decay rate β of the harmonics, divided by √(D − 3)</text>
-<text x="16.0" y="456.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">β is the distance of the nearest singularity from the real τ axis. It closes like 0.168√(D − 3), with no change at D*.</text>
+<text x="16.0" y="456.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">β is the distance of the nearest singularity from the real τ axis. It closes like 0.166√(D − 3), with no change at D*.</text>
 <line x1="90.0" y1="486.0" x2="90.0" y2="766.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="90.0" y="781.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
 <line x1="250.0" y1="486.0" x2="250.0" y2="766.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -135,37 +142,27 @@
 <text x="40.1" y="626.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 626.0)">β / √(D − 3)</text>
 <line x1="256.1" y1="486" x2="256.1" y2="766" stroke="#52514e" stroke-width="1" stroke-dasharray="3 3"/>
 <text x="261.1" y="500.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">D*</text>
-<polyline points="90.0,541.8 343.0,606.5" fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="2 3"/>
-<g><circle cx="173.9" cy="571.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.011: beta/sqrt(D - 3) 0.16438</title></g>
+<polyline points="90.0,554.9 343.0,600.1" fill="none" stroke="#eb6834" stroke-width="1.5" stroke-dasharray="2 3"/>
+<g><circle cx="166.6" cy="573.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00915625: beta/sqrt(D - 3) 0.16413</title></g>
+<g><circle cx="168.4" cy="570.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00959375: beta/sqrt(D - 3) 0.16447</title></g>
+<g><circle cx="171.4" cy="570.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01034375: beta/sqrt(D - 3) 0.16445</title></g>
 <g><circle cx="174.9" cy="570.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01125: beta/sqrt(D - 3) 0.16444</title></g>
-<g><circle cx="175.8" cy="569.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0115: beta/sqrt(D - 3) 0.16454</title></g>
 <g><circle cx="177.6" cy="568.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.012: beta/sqrt(D - 3) 0.16475</title></g>
-<g><circle cx="179.4" cy="566.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0125: beta/sqrt(D - 3) 0.16493</title></g>
 <g><circle cx="181.2" cy="565.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.013: beta/sqrt(D - 3) 0.16504</title></g>
-<g><circle cx="183.0" cy="565.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0135: beta/sqrt(D - 3) 0.16506</title></g>
 <g><circle cx="186.3" cy="566.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0145: beta/sqrt(D - 3) 0.16496</title></g>
-<g><circle cx="188.0" cy="566.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.015: beta/sqrt(D - 3) 0.16492</title></g>
 <g><circle cx="189.6" cy="566.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0155: beta/sqrt(D - 3) 0.16491</title></g>
-<g><circle cx="191.2" cy="566.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.016: beta/sqrt(D - 3) 0.16490</title></g>
 <g><circle cx="194.3" cy="566.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.017: beta/sqrt(D - 3) 0.16491</title></g>
 <g><circle cx="197.3" cy="567.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.018: beta/sqrt(D - 3) 0.16487</title></g>
-<g><circle cx="200.3" cy="567.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.019: beta/sqrt(D - 3) 0.16481</title></g>
 <g><circle cx="203.1" cy="568.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.02: beta/sqrt(D - 3) 0.16471</title></g>
 <g><circle cx="213.9" cy="571.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.024: beta/sqrt(D - 3) 0.16434</title></g>
 <g><circle cx="219.0" cy="572.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.026: beta/sqrt(D - 3) 0.16420</title></g>
 <g><circle cx="223.9" cy="573.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028: beta/sqrt(D - 3) 0.16404</title></g>
 <g><circle cx="228.6" cy="574.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03: beta/sqrt(D - 3) 0.16390</title></g>
-<g><circle cx="230.9" cy="575.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.031: beta/sqrt(D - 3) 0.16382</title></g>
 <g><circle cx="233.1" cy="576.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.032: beta/sqrt(D - 3) 0.16373</title></g>
-<g><circle cx="234.2" cy="576.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0325: beta/sqrt(D - 3) 0.16370</title></g>
-<g><circle cx="235.3" cy="576.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.033: beta/sqrt(D - 3) 0.16365</title></g>
 <g><circle cx="239.7" cy="578.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.035: beta/sqrt(D - 3) 0.16351</title></g>
-<g><circle cx="241.8" cy="578.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.036: beta/sqrt(D - 3) 0.16343</title></g>
 <g><circle cx="245.9" cy="579.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.038: beta/sqrt(D - 3) 0.16327</title></g>
-<g><circle cx="247.5" cy="580.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.03875: beta/sqrt(D - 3) 0.16322</title></g>
 <g><circle cx="250.0" cy="581.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.04: beta/sqrt(D - 3) 0.16312</title></g>
 <g><circle cx="254.9" cy="582.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425: beta/sqrt(D - 3) 0.16293</title></g>
-<g><circle cx="255.9" cy="582.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043: beta/sqrt(D - 3) 0.16289</title></g>
 <g><circle cx="264.4" cy="585.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0475: beta/sqrt(D - 3) 0.16255</title></g>
 <g><circle cx="268.9" cy="587.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05: beta/sqrt(D - 3) 0.16237</title></g>
 <g><circle cx="279.7" cy="590.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.05625: beta/sqrt(D - 3) 0.16192</title></g>
@@ -195,15 +192,15 @@
 <g><circle cx="735.0" cy="705.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.65: beta/sqrt(D - 3) 0.14756</title></g>
 <g><circle cx="759.3" cy="703.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7: beta/sqrt(D - 3) 0.14777</title></g>
 <g><circle cx="890.0" cy="682.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4: beta/sqrt(D - 3) 0.15039</title></g>
-<circle cx="90.0" cy="541.8" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="98.9" y1="537.3" x2="130.0" y2="521.8" stroke="#0b0b0b" stroke-width="1"/>
-<text x="134.0" y="525.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">0.1680 at D = 3 (line on D ≤ 3.1)</text>
+<circle cx="90.0" cy="554.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="98.9" y1="550.4" x2="130.0" y2="534.9" stroke="#0b0b0b" stroke-width="1"/>
+<text x="134.0" y="538.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">0.1664 at D = 3 (line on D ≤ 3.1)</text>
 <text x="880.0" y="504.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">line fitted on D ≤ 3.1</text>
 <circle cx="729.6" cy="500" r="4.5" fill="#eb6834"/>
 <text x="713.6" y="504.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">stored states</text>
 <circle cx="620.7" cy="500" r="4.5" fill="#2a78d6"/>
 <g opacity="0.35"><line x1="966.0" y1="766.0" x2="908.0" y2="766.0" stroke="#52514e" stroke-width="2"/><polygon points="902.0,766.0 911.0,762.0 911.0,770.0" fill="#52514e"/><text x="934.0" y="759.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 934.0 766.0)">toward D = 3</text></g>
 <text x="16.0" y="846.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">states solved on the runners; spectra read on an Apple M5 Mac</text>
-<text x="16.0" y="832.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/f1_beta_lowD.csv at choptuik-large-d 76755ca16+ (solver/lowD_spectrum.py, k 21-63)</text>
+<text x="16.0" y="832.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/f1_beta_lowD.csv at choptuik-large-d d904eae80 (solver/lowD_spectrum.py, k 21-63; 117 rows, markers at least 3 px apart)</text>
 <a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="846" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>
