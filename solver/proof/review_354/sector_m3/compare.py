@@ -358,6 +358,23 @@ def main(argv):
     out["T6"] = dict(N=int(Sc["N"]), cert=float(Sc["lip"].upper()), mine=f(m6["lam"]), cert_ok=bool(Sc["ok"]),
                      mine_ok=bool(m6["ok"]))
 
+    # ---------------- (T7) the old sector lemma at k = 20, 30, 40 in both codes (the certificate runs it at k = 40,
+    # run_M's kcap, whatever lemma S's k)
+    t7 = []
+    for kk in (20, 30, 40):
+        FP.Maj.BOX = False
+        c0 = FPM.run_M(L6SM.xs_of(3), 3, "0.1", "3pi/8", "0.2", verbose=False, diag=True)
+        FP.Maj.BOX = True
+        ok_ = FPM.run_M(L6SM.xs_of(3, BOX), 3, "0.1", "3pi/8", "0.2", verbose=False, kmins_in=c0["kmins"],
+                        N_in=c0["N"], k_in=kk, diag=True)
+        FP.Maj.BOX = False
+        mk = mO if kk == int(O["k"]) else mj.prove(P, V, C, num, N, kk, R, mj.kern_ray("0.2"), "diag", w)
+        t7.append(dict(k=kk, cert=float(ok_["lip"].upper()), cert_ok=bool(ok_["ok"]), mine=f(mk["lam"]),
+                       mine_ok=bool(mk["ok"])))
+    print("\n== (T7) old sector lemma over the box, contraction certificate / mine: " + ", ".join(
+        f"k {t['k']} {t['cert']:.4f} ({t['cert_ok']}) / {t['mine']:.4f} ({t['mine_ok']})" for t in t7))
+    out["T7"] = t7
+
     # ---------------- (T3) the series over the box
     sa, Nc_, Pc, Qc, Cc, Rc = FPM.setup_M(L6SM.xs_of(3, BOX), 3, "0.1", N_in=N)
     print("\n== series over the box: |P_j| (upper) and half-width of Re P_j, harmonic +3, certificate / mine")
