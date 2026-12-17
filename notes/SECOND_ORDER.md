@@ -409,6 +409,155 @@ python3 nnlo_closed_form.py controls ../../../choptuik-large-d-raw/I126-mac/fiel
 Raw output: folder `AC42-mac/` of the raw-data repository, at its commit 443c504f (logs, JSON, the commands in `*.cmd`,
 exits in `exits.txt`).
 
+### 1.3 The closed form as a form-S seed (#1092)
+
+Issue #1092 asks whether §1.2's closed form can start hp's form-S solve at any D, in place of solves at lower D. It has
+two parts: the closed form's prediction past its fit range (B1), and its starting residual as a form-S seed (B2). The
+criteria, the planted tests and the controls were pushed before any run (raw `I1092-mac/README.md`, commit 11678a98).
+
+**Verdict.**
+
+- **B1 passes.** Refitted on the states with D ≤ 200 only, the closed form's R(Ω) at D 245.64 and 263.60 is 1.007 and
+  1.011 times §1.2's law L(D) = 2.81×10⁻⁴ (199/(D − 1))^3.02. The bar was a factor 2. R lies just under the
+  exact-profile floor at both D, so the error left is the NNLO's truncation, not the profile's. With K₂ dropped R/L is
+  3.05 and 3.25, so the control misses, as it must. *Numerical evidence.*
+- **Past D 300 it leaves the law.** R(Ω) against the converged form-S solves is 1.35×10⁻⁵ at D 1000 and 1.56×10⁻⁵
+  at 2000, 6.3 and 59 times L(D). The issue expected about 3×10⁻⁷ at D 2000. With each solve's own central profile the
+  NNLO still follows the law (2.3×10⁻⁶ and 2.9×10⁻⁷), so the closed form's profile sets R there. That profile is off
+  by 7.0×10⁻⁶ and 8.0×10⁻⁶ (relative rms), and twice that (Ω ∝ β̃²) is R to within 4%. The profile error falls from
+  1.5×10⁻⁵ at D 245.6 to 9.8×10⁻⁶ at 300 and 7.0×10⁻⁶ at 1000, and is 8.0×10⁻⁶ at 2000. With F fitted as well, R is
+  1.31×10⁻⁵ and 1.59×10⁻⁵. So F + K₁/2n + K₂/2n², fitted on D ≤ 200, is good to about 10⁻⁵ at large D with either F,
+  the size of the gap between the two (1.08×10⁻⁵ in amplitude, §1.2's cross-check). *Numerical evidence.*
+- **As a seed it beats a rescaled stored solve at every D tried,** the issue's comparison. Its starting max|F| falls
+  from 9.7×10⁻⁵ at D 250 to 5.1×10⁻⁸ at 2000. The D 263 solve rescaled to each D (degree 0 in 1/n) starts at
+  1.9×10⁻⁴ to 2.1×10⁻³, 2 to 2×10⁴ times higher, and 55 to 2200 times farther from the solution. *Numerical evidence.*
+- **It loses to a 1/n fit of stored solves up to D 1000.** A degree-3 fit in 1/n of four stored form-S full solves at
+  D 216–263 (`I1177-win2`, `I1087-mm5`) starts at 7.5×10⁻¹² at D 250 and 1.3×10⁻⁷ at 1000, in the same layouts. At
+  D 2000 the NNLO seed has the smaller max|F| (5.1×10⁻⁸ against 1.5×10⁻⁷) but the larger distance from the solution
+  (p1 7.9×10⁻⁶ against 4.8×10⁻⁷). *Numerical evidence.*
+- **Its distance stops falling too.** p1's distance is 7.3×10⁻⁶ at D 1000 and 7.9×10⁻⁶ at 2000, the profile error
+  above. With F fitted it is 1.1×10⁻⁵ and 1.4×10⁻⁵.
+- **The blocker is already gone.** `hp/data/delta_all.csv` holds 36 direct form-S solves from D 250 to 50000 (Track
+  A's ladder, #1098 and #1088). The five checked here were each started by `form_s.py jump` from a 1/n fit of solves
+  at other D, at max|F| 3.2×10⁻⁹ to 1.8×10⁻¹ in their own held layouts, and all converged. The NNLO seed's max|F| lies
+  in that range at every D tried, but no Newton solve was run from it here.
+
+B1 (`hp/data/nnlo_seed_b1.csv`, from raw `I1092-mac/b1/predict.json` and, for the rows past the test D,
+`I1092-mac/fields_info/predict_info.json`). R, the exact-profile floor and the profile error (the relative rms of the
+closed form's central profile against the solve's) are measured deviations between two computed fields, and L is an
+extrapolated law; none is a bound. Only the two "B1 test" rows carry the bar.
+
+![R(Ω) of the closed form against D](../hp/data/nnlo_seed_r.svg)
+
+| D | state | role | L | R | R/L | exact-profile floor | profile error | R/L, K₂ dropped |
+|---|---|---|---|---|---|---|---|---|
+| 245.637 | form S, full (`I1177-win2`) | B1 test | 1.51×10⁻⁴ | 1.517×10⁻⁴ | 1.007 | 1.540×10⁻⁴ | 1.49×10⁻⁵ | 3.05 |
+| 245.637 | form A, held chain (`I603-win2`) | information | 1.51×10⁻⁴ | 1.517×10⁻⁴ | 1.007 | 1.539×10⁻⁴ | 1.53×10⁻⁵ | 3.05 |
+| 250 | form S, full (ladder) | information | 1.43×10⁻⁴ | 1.439×10⁻⁴ | 1.008 | 1.461×10⁻⁴ | 1.43×10⁻⁵ | 3.1 |
+| 263 | form S, full (`I1087-mm5`) | information | 1.22×10⁻⁴ | 1.237×10⁻⁴ | 1.01 | 1.255×10⁻⁴ | 1.27×10⁻⁵ | 3.25 |
+| 263.599 | form A, held chain (`I1087-mm5`) | B1 test | 1.22×10⁻⁴ | 1.230×10⁻⁴ | 1.011 | 1.246×10⁻⁴ | 1.37×10⁻⁵ | 3.25 |
+| 300 | form S, full (ladder) | information | 8.22×10⁻⁵ | 8.364×10⁻⁵ | 1.018 | 8.458×10⁻⁵ | 9.80×10⁻⁶ | 3.67 |
+| 1000 | form S, full (ladder) | information | 2.15×10⁻⁶ | 1.350×10⁻⁵ | 6.278 | 2.292×10⁻⁶ | 6.97×10⁻⁶ | 7.31 |
+| 2000 | form S, full (ladder) | information | 2.65×10⁻⁷ | 1.558×10⁻⁵ | 58.87 | 2.868×10⁻⁷ | 8.04×10⁻⁶ | 35.3 |
+
+B2 (`hp/data/nnlo_seed_b2.csv`, from raw `I1092-mac/b2/`): hp's form-S residual (`residual_s`, double-double) in the
+converged state's layout at each D. D 400 has no state, so it uses D 432's layout with ks = 1.5n + 20 and Taylor steps
+planned from the NNLO seed. max|F| is a residual, not a distance. The distance is each group's largest |z_seed − z_sol|
+over its largest |z_sol|. The 1/n fit and the rescaled solve carry Track C's Δ. "Converged, float64" is the converged
+state rounded to float64, the floor of a float64 seed in that layout. Track A's guesses are in their own held layouts,
+read from the jump logs: D 250 from the solves at D 300 and 1000, D 300 to 1000 from 50 chain states at D 226–252, and
+D 2000 from the solves at D 400, 1000 and 1414.
+
+Starting max|F|:
+
+| D | NNLO | NNLO, K₂ dropped | NNLO, F fitted | 1/n fit, D 216–263 | D 263 rescaled | ladder's held solve | converged, float64 | Track A's guess, own layout |
+|---|---|---|---|---|---|---|---|---|
+| 250 | 9.7×10⁻⁵ | 4.8×10⁻³ | 1.3×10⁻² | 7.5×10⁻¹² | 1.9×10⁻⁴ | 4.7×10⁻²³ | 1.6×10⁻¹⁴ | 2.4×10⁻⁵ |
+| 300 | 4.7×10⁻⁵ | 1.4×10⁻⁴ | 3.3×10⁻⁴ | 9.4×10⁻¹⁰ | 4.2×10⁻⁴ | 1.4×10⁻²⁰ | 2.3×10⁻¹⁴ | 3.2×10⁻⁹ |
+| 400 | 1.7×10⁻⁵ | 2.8×10⁻⁵ | 6.1×10⁻⁵ | 1.4×10⁻⁸ | 1.0×10⁻³ | – | – | 4.3×10⁻⁸ |
+| 1000 | 4.5×10⁻⁷ | 5.7×10⁻⁷ | 7.3×10⁻⁷ | 1.3×10⁻⁷ | 2.1×10⁻³ | – | 2.8×10⁻¹⁵ | 3.1×10⁻⁶ |
+| 2000 | 5.1×10⁻⁸ | 4.5×10⁻⁸ | 4.3×10⁻⁸ | 1.5×10⁻⁷ | 1.1×10⁻³ | 4.1×10⁻²⁷ | 1.1×10⁻¹⁶ | 1.8×10⁻¹ |
+
+Distance from the converged state, p1 then p and m (no state at D 400):
+
+| D | NNLO | NNLO, K₂ dropped | NNLO, F fitted | 1/n fit, D 216–263 | D 263 rescaled | ladder's held solve |
+|---|---|---|---|---|---|---|
+| 250 | 1.9×10⁻⁵, 1.3×10⁻⁴ | 2.4×10⁻⁴, 2.4×10⁻⁴ | 1.9×10⁻⁵, 1.3×10⁻⁴ | 8.4×10⁻¹², 1.5×10⁻¹¹ | 1.0×10⁻³, 1.3×10⁻³ | 1.7×10⁻⁸, 9.7×10⁻⁹ |
+| 300 | 1.3×10⁻⁵, 7.8×10⁻⁵ | 1.7×10⁻⁴, 1.7×10⁻⁴ | 1.3×10⁻⁵, 7.8×10⁻⁵ | 1.2×10⁻⁹, 2.0×10⁻⁹ | 2.5×10⁻³, 3.1×10⁻³ | 1.2×10⁻⁸, 7.7×10⁻⁹ |
+| 1000 | 7.3×10⁻⁶, 7.9×10⁻⁶ | 9.8×10⁻⁶, 9.6×10⁻⁶ | 1.1×10⁻⁵, 1.1×10⁻⁵ | 2.7×10⁻⁷, 4.6×10⁻⁷ | 1.5×10⁻², 1.8×10⁻² | – |
+| 2000 | 7.9×10⁻⁶, 7.9×10⁻⁶ | 6.0×10⁻⁶, 6.0×10⁻⁶ | 1.4×10⁻⁵, 1.3×10⁻⁵ | 4.8×10⁻⁷, 8.3×10⁻⁷ | 1.8×10⁻², 2.2×10⁻² | 3.2×10⁻⁹, 3.0×10⁻⁹ |
+
+![Starting max|F| of the seeds against D](../hp/data/nnlo_seed_b2.svg)
+
+Three things in the table:
+
+- **The horizon block sets the NNLO seed's max|F|** at every D, 6–10 times the largest interior block.
+- **max|F| under-reports a distance.** The ladder's held solve at D 250 (`start.npz`, kfreeze 13) has max|F|
+  4.7×10⁻²³ at a distance of 1.7×10⁻⁸ in p1. At D 2000 the NNLO seed's max|F| is the smaller while its distance is
+  16 times the fit's.
+- **K₂'s share falls with D.** Dropping K₂ raises max|F| 49, 3.0, 1.6 and 1.3 times at D 250, 300, 400 and 1000, and
+  lowers it to 0.89 times at 2000.
+
+**The seed** (`hp/nnlo_seed.py seed`). β̃_D = √(2(1 + 1/n)) (F + K₁/2n + K₂/2n²), with F the tuned D = ∞ profile and
+K₁, K₂ refitted on the `I126-mac` states with D ≤ 200 (k_max 6, D ≥ 20) through `solver/proof/la.py`'s lstsq. Its
+condition number is 1.4×10⁴, its largest residual 1.7×10⁻⁶, and it agrees with `np.linalg.lstsq` to 1.0×10⁻¹¹. The
+corrected NNLO (`nnlo_vs_solution.model_fields`, order 3) gives f, Π, Ψ, and model.rs's map gives form S's unknowns:
+p = (xΠ + x²Ψ)/√2, m = (x²Ψ − xΠ)/√2, c = f, p1 = Π(τ, 0)/√2, c0 = f(τ, 0), m_h = (Ψ − Π)(τ, 1)/√2. The time origin is
+moved so that p1's fundamental is a multiple of cos θ with the stored states' sign (hp's phase row). Δ is Track C's
+(`hp/track_c.py`, equal to `hp/data/delta_series.csv` at 250, 300 and 400). B = 1/a² is not an unknown of form S:
+the kernel slaves it through the momentum constraint, so the seed holds no B of its own. c is an unknown, with its
+own x equation, so the seed's c is the NNLO's f.
+
+**Planted tests and controls** (raw `I1092-mac/p1`, `p2` and `r`; exits in each `exits.txt`):
+
+- **P1, the seed's path.** A converged state's own node fields, moved in time by 0.37 rad and scaled by
+  (1 + δ x cos θ), go through the same map and gauge. At D 250 and 1000, δ = 0 returns the state to 8.4×10⁻¹⁶ and
+  1.1×10⁻¹⁵, with max|F| 7.7 and 8.4 times the state's own rounded to float64. At δ = 10⁻⁶ the reported distance
+  equals the planted one to 1.7×10⁻⁹. The controls `--mutate=phase` (no time move) and `--mutate=pm` (p and m swapped)
+  fire.
+- **P2, the refit and the prediction.** On `nnlo_closed_form.planted_records` (a known profile with known K, plus the
+  known remainder) the same code recovers K₁ of ν = 1, 3 to 3.3×10⁻⁵ and K₂ to 1.2×10⁻³. The predicted R at the two
+  test D is within 0.61% of R with the true K (bar 5%).
+- **R, the moved node.** At D 2000, on nodes ending at x = 0.7, the horizon block is 1.6 to 8.7 for every seed
+  (raw `I1092-mac/b2_run1`), against 5.1×10⁻⁸ on the state's last node 0.703559. So the fit's states are moved to
+  0.703559 by their own horizon series. On the D 263.0 state the move in double-double gives max|F| 1.5×10⁻²⁷ on the
+  new nodes, against 1.9×10⁻²⁷ on its own nodes, and keeping the old node values gives 5.5×10⁻⁴. As first written,
+  with the move in float64, R failed its bar of 10⁻¹²: that state rounded to float64 has max|F| 1.6×10⁻⁸ on its own
+  nodes, in its horizon block (ks 810). The B2 layouts' own float64 floors are 1.1×10⁻¹⁶ to 2.3×10⁻¹⁴, far under
+  every seed (the table's float64 column).
+
+**What it shares.** The refit shares the `I126-mac` states and `nnlo_vs_solution.py`'s NNLO with §1.2; the test states
+at D 245.64 and 263.6 are not in it. The residual is hp's own, the one that converged the states it is compared with.
+The 1/n fit shares the stored solves at D 216–263 with Track A's ladder, and none of them with the closed form.
+
+**Discrepancies with the issue.**
+
+- The issue expects the closed form's error in Ω to keep falling, to about 3×10⁻⁷ at D 2000. It is 1.56×10⁻⁵ there,
+  set by the profile's error (Verdict, above).
+- Only B is slaved in form S. c is an unknown, so the seed's c is the NNLO's f.
+- D 263.6 exists only as a held form-A chain state (`I1087-mm5/inputs`), and D 400 has no state.
+- Form A's horizon series in u diverges at x = 0.7 at the test states (horizon continuity 7.9×10¹⁶⁰ and 2.1×10⁵⁷ for
+  the two form-A states). Their fields at x ≥ 0.7 come from form S's own Moebius series, with continuity 2.1×10⁻¹⁷ to
+  3.9×10⁻¹⁷, and 1.2×10⁻¹² for the held chain state at D 263.5987.
+- The issue's blocker, a start close enough at the target D, is already met without the closed form (Verdict, above).
+
+**Reproduction.** From `hp/`, with the raw-data repository cloned beside the checkout as RAW. Each folder of
+`RAW/I1092-mac/` holds its commands as run in `run.cmd` (the paths R and P at their top name this machine's raw clone
+and Python) and their exits in `exits.txt`; its README gives the criteria and what each folder holds. For example P1
+at D 250, R, and the tables and plots:
+
+```
+python3 nnlo_seed.py planted --state=RAW/I1098-mac-a/ladder_records/D250/release_ls_h31_D250.0000.npz  # P1, exit 0
+python3 nnlo_seed.py relayout --state=RAW/I1087-mm5/D263/tail/release_ls_h23_D263.0000.npz \
+    --x=0.7035589258590665 --dd=1                                                                     # R, exit 0
+python3 nnlo_seed.py table RAW && python3 nnlo_seed.py plot && python3 nnlo_seed.py plot_r
+```
+
+`extract` steps between nodes by the solver's plan. `nnlo_vs_solution.py`'s fixed step of 0.02 diverges past D 263
+(fields of 10¹² at D 300 and NaN at D 1000 and 2000), and `--steps=0.02` reproduces that as its control (exit 1). The
+test states' fields were made with the fixed step, which is sound there: made again with the planned steps, they move
+B1's R by at most 1.9×10⁻⁶ relative (raw `I1092-mac/fields_recheck/`).
+
 ## 2. The inner equations to second order
 
 In the inner variables the exact equations close with one slaved function, u = (n − 1)(b − 1)
