@@ -13,14 +13,20 @@ its two neighbours. The three forms (registered in raw I1153-mac-mwall/criteria.
                   a / beta(D) is kappa at that D, and B its amplitude
 
 Fits are Gauss-Newton steps whose linear solves are solver/proof/la.py's lstsq (multidouble's double-double), on ln|c|
-with equal weights. Subcommands (from hp/):
+with equal weights. Ladder Deltas are differenced in double-double. Subcommands (from hp/):
 
-    python3 i1153/m_wall.py forecast [--json PATH]   each form's Delta(384) - Delta(320) at W56 and its spread
-    python3 i1153/m_wall.py planted [--mutate=kappa|shape|drop]   planted changes at the real D and M must give back
-                                                     the planted parameters (exit 0); a --mutate run must fail (exit 1)
-    python3 i1153/m_wall.py fit                     the real fits, residuals and leave-out tests
-    python3 i1153/m_wall.py wall [--csv PATH]       M for 1e-9 and 5e-11 at D 3.008 .. 3.001 and the cost
-    python3 i1153/m_wall.py plot [--svg PATH]       the graph
+    python3 i1153/m_wall.py forecast [--json PATH] [--registered]
+        each form's Delta(384) - Delta(320) at W56 and its spread; --registered rounds each ladder Delta to a double
+        before differencing, as the forecast registered in raw I1153-mac-mwall (e0e2dda8) did
+    python3 i1153/m_wall.py planted [--mutate=drop|beta|kappa]
+        P1-P4 of criteria.md: planted changes at the real D and M must give back the planted parameters (exit 0);
+        each --mutate control must fail (exit 1)
+    python3 i1153/m_wall.py fit
+        the real fits, the out-of-range and leave-low-out tests, and the preference by criteria.md's rule
+    python3 i1153/m_wall.py wall [--csv data/m_wall_lowD.csv]
+        from F2, the M that holds Delta's M error at 1e-9 and 5e-11 at W56 and D 3.008 .. 3.001, and the hours of a
+        Newton call, a walk point and 0.001 in D at that M (cost_exponent and walk_calls say where the times come from)
+    python3 i1153/m_wall.py plot [--svg data/m_wall_lowD.svg]        the graph (i1153/m_wall_plot.py)
 """
 import csv
 import json
@@ -375,6 +381,32 @@ def show_forecast(o):
             print("   ", k, " ".join(f"{kk}={vv:.5g}" if isinstance(vv, float) else f"{kk}={vv}" for kk, vv in v.items()))
 
 
+def f2b_fit(pts, kap0=2.0, it=80):
+    """information, not registered: F2 with A(D) = A0 (beta / 0.02)^p, three parameters (ln A0, p, kappa)"""
+    bs = [beta(p["D"]) for p in pts]
+    y = np.array([math.log(abs(p["c"])) for p in pts])
+    th = np.array([float(np.mean(y + kap0 * np.array([b * p["M1"] for b, p in zip(bs, pts)]))), 0.0, kap0])
+    for _ in range(it):
+        J = np.zeros((len(pts), 3))
+        r = np.zeros(len(pts))
+        for i, (b, p) in enumerate(zip(bs, pts)):
+            m, ja, jk = f2_model(th[0], th[2], b, p["M1"], p["M2"])
+            lb = math.log(b / 0.02)
+            r[i] = y[i] - (m + th[1] * lb)
+            J[i] = (ja, lb, jk)
+        d = la.lstsq(J, r, cov=False).x
+        th += d
+        if np.max(np.abs(d)) < 1e-12:
+            break
+    res = r
+    return dict(A0=math.exp(th[0]), p=th[1], kappa=th[2], rms=float(np.sqrt(np.mean(res ** 2))))
+
+
+def f2b_at(fit, D, M1=M_LO, M2=M_HI):
+    b = beta_ext(D)
+    return fit["A0"] * (b / 0.02) ** fit["p"] * (math.exp(-fit["kappa"] * b * M2) - math.exp(-fit["kappa"] * b * M1))
+
+
 # ---- the tests of the forms ----
 
 def oor(form, fit, pts, factor=2.0):
@@ -507,6 +539,10 @@ def real_fit():
     for k in ("nine_pilot", "nine_pilot_dd384", "all256"):
         g = f2_fit(S[k])
         print(f"F2 on {k} ({len(S[k])}): A {g['A']:.5g} kappa {g['kappa']:.5g} +- {g['sd_kappa']:.2g}, rms {g['rms']:.3f}")
+    for k in ("nine", "nine_pilot", "nine_pilot_dd384", "all256"):
+        g = f2b_fit(S[k])
+        print(f"information, not registered: F2b, A ~ beta^p, on {k} ({len(S[k])}): A0 {g['A0']:.4g} p {g['p']:.3f} "
+              f"kappa {g['kappa']:.4f} rms {g['rms']:.3f}; at W56 {f2b_at(g, W56):.3e}")
     strong = [p2 and not p1, f2["rms"] <= 0.5 * f1["rms"]]
     weak1 = [p1 and not p2, f1["rms"] <= 0.5 * f2["rms"]]
     if all(strong):
@@ -532,14 +568,15 @@ STEP_D = 3.125e-5                                  # the walk's step in D (W55 -
 
 
 def cost_exponent():
-    """q of c(M) ~ M^q from raw I1033-win2/cost2.jsonl (tau_map_gain.py cost: win2, 8 threads, multishoot 1.2.1, the
-    untilted D 3.0475 states at M 256, 320, 384 on their own plans): the la.lstsq slope of ln c on ln M, and the
-    local slope 320 -> 384"""
-    c = {256: 0.17020937700706487, 320: 0.33152933909820875, 384: 0.5389617991373998}
-    x = np.array([math.log(m) for m in c])
-    y = np.array([math.log(v) for v in c.values()])
+    """q of a Newton call's time ~ M^q from raw I1033-win2/cost2.jsonl at 0bb04a7a (tau_map_gain.py cost: win2,
+    8 threads, multishoot 1.2.1, the untilted D 3.0475 states at M 256, 320, 384, each on its own plan of 1557, 1619
+    and 1623 steps; the slower of its two calls, as its c is): the la.lstsq slope of ln t on ln M, and the two local
+    slopes. The call time includes the plan's growth with M."""
+    t = {256: 265.016, 320: 536.746, 384: 874.735}
+    x = np.array([math.log(m) for m in t])
+    y = np.array([math.log(v) for v in t.values()])
     q = la.lstsq(np.column_stack([np.ones_like(x), x]), y, cov=False).x[1]
-    return float(q), math.log(c[384] / c[320]) / math.log(384 / 320), math.log(c[320] / c[256]) / math.log(320 / 256)
+    return float(q), math.log(t[384] / t[320]) / math.log(384 / 320), math.log(t[320] / t[256]) / math.log(320 / 256)
 
 
 def walk_calls():
@@ -559,9 +596,9 @@ def wall():
     S = sets(changes())
     fits = {k: f2_fit(S[k]) for k in ("nine", "nine_pilot", "nine_pilot_dd384", "all256")}
     q, q_loc, q_lo = cost_exponent()
-    qs = (q, min(q_loc, q_lo), max(q_loc, q_lo, 3.0))
+    qs = (q, min(q_loc, q_lo), max(q_loc, q_lo))
     call320, calls, steps, threads, npts = walk_calls()
-    print(f"cost: c(M) ~ M^q, q {q:.3f} (I1033-win2 fit over M 256-384; local {q_lo:.3f} for 256 -> 320, "
+    print(f"cost: a call ~ M^q, q {q:.3f} (I1033-win2 fit over M 256-384; local {q_lo:.3f} for 256 -> 320, "
           f"{q_loc:.3f} for 320 -> 384); W56's call {call320:.0f} s at M 320 ({threads} threads, {steps} plan steps); "
           f"{calls:g} calls per point (median of {npts} W points); {1e-3 / STEP_D:.0f} points per 0.001 in D")
     out = []
@@ -625,7 +662,7 @@ def main():
         return 0
     if cmd == "plot":
         import m_wall_plot
-        m_wall_plot.main(arg("--svg", os.path.join(DATA, "m_wall.svg")))
+        m_wall_plot.main(arg("--svg", os.path.join(DATA, "m_wall_lowD.svg")))
         return 0
     print("unknown command", cmd)
     return 2
