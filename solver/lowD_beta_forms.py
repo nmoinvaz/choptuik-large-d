@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Which law the decay rate beta of the centre slope's harmonics follows toward D = 3 (notes/LOW_D.md section 21): six
 candidate forms scored by a rule registered before any real row was fitted (raw I1273-mac-beta/criteria.md at
-844d3afc), with planted truth first.
+844d3afc, amended at 3dfd662f after planted runs only), with planted truth first.
 
-    python3 solver/lowD_beta_forms.py planted [--plants=S1,LG] [--cases=clean,B1,B2] [--seeds=20]
-        [--mutate=swap|design|sigma]
+    python3 solver/lowD_beta_forms.py planted [--plants=S1,LG] [--cases=clean,het,B1,B2] [--seeds=20]
+        [--readings=hi,all,m384] [--posthoc] [--mutate=swap|design|sigma]
     python3 solver/lowD_beta_forms.py fit [CSV] [--out=hp/data/beta_forms_lowD.csv]
 
 The fitted quantity is y = beta / sqrt(e), e = float(D) - 3 (the states were solved at the double), from the column
@@ -14,7 +14,8 @@ beta_over_sqrt_e of hp/data/f1_beta_lowD.csv. With s = sqrt(e) and L = ln(1/e) t
 each by weighted least squares (la.lstsq; p by a scan of 0.20-0.80 and golden-section search). The weights are the
 trapezoid widths in ln e over the reading's rows, so the walk's 58 rows 3.125e-5 apart weigh what their span in ln e
 does. sigma, the unit of every score, is the pseudo-residual estimate of the row scatter on 3.0135 <= D <= 3.2 (Gasser,
-Sroka and Jennen-Steinmetz, Biometrika 73, 625 (1986)). Readings: hi, the rows with D >= 3.0135; all, every row.
+Sroka and Jennen-Steinmetz, Biometrika 73, 625 (1986)); a row below D 3.0135 has the unit sqrt(sigma^2 + sigma_w^2),
+sigma_w the walk's rms about its own line in D. Readings: hi, the rows with D >= 3.0135; all, every row.
 Scores per form and reading: Q the weighted rms residual on e <= 0.1 in sigma; Z the runs test z of its residuals binned
 by 0.1 in ln e (Wald and Wolfowitz, Ann. Math. Stat. 11, 147 (1940)); H the held-out prediction toward D = 3 (fit on
 cut < e <= 0.1, predict e <= cut; cuts 0.02, 0.03, and 0.0135 in all); S the range of y(3.005) over the windows
@@ -23,11 +24,13 @@ the best H > 3; the forms within 1.5x the best H, less any that nests another of
 S <= 3) or a tie.
 
 planted: each form planted through published values of y at D 3.0135, 3.05 and 3.10, with the real sigma's iid noise on
-every row and the walk's correlated noise below D 3.0135; B1 and B2 add a bias doubling every 0.002 in D toward D = 3
-(3e-7 and 6.2e-5 at D 3.0155). Exits 1 unless every clean plant is picked in >= 90% of the seeds with another single
-pick in <= 5%. Controls, each must exit 1: --mutate=swap expects LG for planted S1 and S1 for LG, --mutate=design fits
-S1 with e in place of sqrt(e), --mutate=sigma scores with sigma / 10.
-fit: the real rows, both readings, the verdict, and the CSV.
+every row (het: each region's own) and the walk's correlated noise below D 3.0135; B1 and B2 add a bias doubling every
+0.002 in D toward D = 3 (3e-7 and 6.2e-5 at D 3.0155). Exits 1 unless every clean and het plant is picked in >= 90% of
+the seeds with another single pick in <= 5%. Controls, each must exit 1: --mutate=swap expects LG for planted S1 and S1
+for LG, --mutate=design fits S1 with e in place of sqrt(e), --mutate=sigma scores with sigma / 10.
+fit: the real rows in both readings, the verdict of the registered rule, and the CSV. Outside that rule it also scores
+the reading m384 (the rows of M >= 384 only) and the post-hoc form S1B, beta = b0 + c sqrt(e)(1 + a sqrt(e)) (--posthoc
+adds S1B to a planted run).
 """
 import csv
 import math
@@ -44,11 +47,15 @@ import la  # noqa: E402
 CSV = os.path.join(ROOT, "hp", "data", "f1_beta_lowD.csv")
 OUT = os.path.join(ROOT, "hp", "data", "beta_forms_lowD.csv")
 FORMS = ("S1", "S2", "LG", "PW", "PW1", "LS")
-NPAR = {"S1": 2, "S2": 3, "LG": 2, "PW": 2, "PW1": 3, "LS": 2}
-NESTS = {"S2": ("S1",), "PW1": ("S1", "PW")}       # a form and the forms it contains
+# S1B, beta = b0 + c sqrt(e)(1 + a sqrt(e)), a constant offset in beta such as the fixed k window's estimator bias, was
+# added after the registered rule had read the real rows (--posthoc): it is not a candidate of that rule
+POSTHOC = ("S1B",)
+ACTIVE = list(FORMS)
+NPAR = {"S1": 2, "S2": 3, "LG": 2, "PW": 2, "PW1": 3, "LS": 2, "S1B": 3}
+NESTS = {"S2": ("S1",), "PW1": ("S1", "PW"), "S1B": ("S1",)}       # a form and the forms it contains
 WINDOWS = (0.05, 0.1, 0.2)
 E_HI = 0.0135                                     # the walk's rows below D 3.0135 are uncertain
-CUTS = {"hi": (0.02, 0.03), "all": (0.0135, 0.02, 0.03)}
+CUTS = {"hi": (0.02, 0.03), "all": (0.0135, 0.02, 0.03), "m384": (0.02, 0.03)}
 SIGMA_ROWS = (0.0135, 0.2)                        # rows whose scatter defines sigma
 HET = ((0.0135, 0.03), (0.03, 0.05), (0.05, 0.2))   # regions of the het case's noise (amendment A3)
 WALK = (0.00915625, 0.0109375)                    # the 58 evenly spaced walk rows, for the walk's noise model
@@ -79,6 +86,8 @@ class Data:
         return self._pow[p][idx]
 
     def reading(self, name):
+        if name == "m384":                    # outside the registered rule: the rows of M >= 384 only
+            return np.flatnonzero(self.M >= 384)
         return np.flatnonzero(self.e >= E_HI - TOL) if name == "hi" else np.arange(len(self.e))
 
 
@@ -100,6 +109,8 @@ def basis(form, e, s, L, pw=None, mutate=None):
         return np.c_[one, 1 / L]
     if form == "LS":
         return np.c_[one, s * L]
+    if form == "S1B":
+        return np.c_[1 / s, one, s]
     if form == "PW":
         return np.c_[pw]
     return np.c_[pw, pw * s]
@@ -170,6 +181,8 @@ def pred_std(f, e):
 def coeffs(f):
     """c, a, b, p of the form as written in criteria.md"""
     x, form = f["x"], f["form"]
+    if form == "S1B":
+        return x[1], x[2] / x[1], float("nan"), float("nan")
     c = x[0]
     a = x[1] / c if len(x) > 1 else float("nan")
     b = x[2] / c if len(x) > 2 else float("nan")
@@ -212,7 +225,7 @@ def score(d, reading, sigma, sigma_w, mutate=None):
     w[rows] = weights(d.x[rows])
     d.unit = np.where(d.e < E_HI - TOL, math.hypot(sigma, sigma_w), sigma)
     out = {}
-    for form in FORMS:
+    for form in ACTIVE:
         fw = {}
         for emax in WINDOWS:
             fw[emax] = fit(d, form, rows[d.e[rows] <= emax + TOL], w, mutate)
@@ -239,9 +252,9 @@ def score(d, reading, sigma, sigma_w, mutate=None):
     return out
 
 
-def rule(sc):
-    """(outcome, forms): outcome pick, tie, none or unstable"""
-    ok = [f for f in FORMS if sc[f]["ok"]]
+def rule(sc, forms=None):
+    """(outcome, forms): outcome pick, tie, none or unstable, among forms (default ACTIVE)"""
+    ok = [f for f in (forms or ACTIVE) if sc[f]["ok"]]
     if not ok:
         return "none", []
     best = min(sc[f]["H"] for f in ok)
@@ -326,7 +339,7 @@ def smooth_noise(rng, D, ell):
     return k @ n
 
 
-def planted(seeds=20, plants=FORMS, cases=("clean", "het", "B1", "B2"), mutate=None):
+def planted(seeds=20, plants=FORMS, cases=("clean", "het", "B1", "B2"), mutate=None, readings=("hi", "all")):
     real = load()
     sigma = sigma_est(real)
     sw, ell, _ = walk_noise_model(real)
@@ -342,7 +355,7 @@ def planted(seeds=20, plants=FORMS, cases=("clean", "het", "B1", "B2"), mutate=N
     print("het noise: " + ", ".join(f"D {3 + lo:g}-{3 + hi:g} {sigma_est(real, (lo, hi)):.2e}" for lo, hi in HET) +
           f", walk {sigma_est(real, WALK):.2e} and its correlated noise")
     bias = np.array([la.fpow(2.0, (3.0155 - x) / 0.002) for x in D])
-    expect = {f: f for f in FORMS}
+    expect = {f: f for f in ACTIVE}
     if mutate == "swap":
         expect.update(S1="LG", LG="S1")
     ok = True
@@ -366,15 +379,15 @@ def planted(seeds=20, plants=FORMS, cases=("clean", "het", "B1", "B2"), mutate=N
                 cw = cw - A @ la.lstsq(A, cw, cov=False).x
                 y[walk] += cw * (sw / math.sqrt(float(np.mean(cw * cw))))
                 y = y + bias0[case] * bias
-                d = Data(real.e, y)
+                d = Data(real.e, y, real.M)
                 s_hat = sigma_est(d) / (10 if mutate == "sigma" else 1)
                 sw_hat = walk_noise_model(d)[0] / (10 if mutate == "sigma" else 1)
                 res = {}
-                for reading in ("hi", "all"):
+                for reading in readings:
                     res[reading] = rule(score(d, reading, s_hat, sw_hat, mutate))
                     key = (reading, describe(res[reading]))
                     tally[key] = tally.get(key, 0) + 1
-            for reading in ("hi", "all"):
+            for reading in readings:
                 got = {k[1]: v for k, v in tally.items() if k[0] == reading}
                 want = f"pick {expect[form]}"
                 hit = got.get(want, 0)
@@ -400,26 +413,33 @@ def real_fit(path=CSV, out=OUT):
     print(f"{len(d.e)} rows, D {3 + d.e.min():.8f}-{3 + d.e.max():.3f}; sigma {sigma:.3e}; walk sigma_w {sw:.3e}, "
           f"ell_w {ell:.3e}")
     results, rows = {}, []
-    for reading in ("hi", "all"):
+    if "S1B" not in ACTIVE:
+        ACTIVE.extend(POSTHOC)
+    for reading in ("hi", "all", "m384"):
         sc = score(d, reading, sigma, sw)
-        r = rule(sc)
+        r = rule(sc, FORMS)
+        rp = rule(sc, ACTIVE)
         results[reading] = r
         n = len(d.reading(reading))
-        print(f"\nreading {reading} ({n} rows): {describe(r)}")
+        print(f"\nreading {reading} ({n} rows): {describe(r)}" +
+              ("  [outside the registered rule: M >= 384 rows only]" if reading == "m384" else "") +
+              f"; with S1B (post hoc): {describe(rp)}")
         print("  form  Q      Z      H      h per cut            S      c(0.05, 0.1, 0.2)            y(3.005)        y(3.001)")
-        for form in FORMS:
+        for form in ACTIVE:
             v = sc[form]
             cs = [coeffs(v["fits"][m])[0] for m in WINDOWS]
             f1 = v["fits"][0.1]
             c, a, b, p = coeffs(f1)
-            role = ("pick" if r[0] == "pick" else r[0]) if form in r[1] else ""
+            role = (r[0] if form in r[1] else "") if form in FORMS else (f"post hoc {rp[0]}" if form in rp[1] else "")
             print(f"  {form:4s} {v['Q']:6.2f} {v['Z']:6.2f} {v['H']:6.2f}  {' '.join(f'{h:5.2f}' for h in v['h']):20s}"
                   f" {v['S']:6.2f}  {' '.join(f'{x:.5f}' for x in cs)}  "
                   f"{v['pred'][0.005]['y']:.5f}±{v['pred'][0.005]['std']:.1e}  {v['pred'][0.001]['y']:.5f}"
                   f"{'' if v['ok'] else '  inadmissible'}{'  EDGE' if v['edge'] else ''}  {role}")
-            rows.append(dict(reading=reading, form=form, n_rows=n, sigma=f"{sigma:.4e}", c=f"{c:.6f}",
+            rows.append(dict(reading=reading, form=form, registered=int(reading != "m384" and form in FORMS),
+                             n_rows=n, sigma=f"{sigma:.4e}", c=f"{c:.6f}",
                              a="" if math.isnan(a) else f"{a:.6f}", b="" if math.isnan(b) else f"{b:.6f}",
                              p="" if math.isnan(p) else f"{p:.6f}",
+                             beta0=f"{f1['x'][0]:.6e}" if form == "S1B" else "",
                              c_e005=f"{cs[0]:.6f}", c_e01=f"{cs[1]:.6f}", c_e02=f"{cs[2]:.6f}",
                              Q=f"{v['Q']:.3f}", Z=f"{v['Z']:.3f}", H=f"{v['H']:.3f}",
                              h_cuts=" ".join(f"{h:.3f}" for h in v["h"]), S=f"{v['S']:.3f}",
@@ -444,10 +464,13 @@ def main():
     a = [s for s in sys.argv[1:] if not s.startswith("--")]
     opts = dict(s[2:].split("=", 1) for s in sys.argv[1:] if s.startswith("--") and "=" in s)
     mutate = opts.get("mutate")
+    if "--posthoc" in sys.argv:
+        ACTIVE.extend(POSTHOC)
     if a and a[0] == "planted":
-        plants = tuple(opts["plants"].split(",")) if "plants" in opts else FORMS
+        plants = tuple(opts["plants"].split(",")) if "plants" in opts else tuple(ACTIVE)
         cases = tuple(opts["cases"].split(",")) if "cases" in opts else ("clean", "het", "B1", "B2")
-        sys.exit(planted(int(opts.get("seeds", 20)), plants, cases, mutate))
+        readings = tuple(opts["readings"].split(",")) if "readings" in opts else ("hi", "all")
+        sys.exit(planted(int(opts.get("seeds", 20)), plants, cases, mutate, readings))
     elif a and a[0] == "fit":
         sys.exit(real_fit(a[1] if len(a) > 1 else CSV, opts.get("out", OUT)))
     sys.exit(__doc__)
