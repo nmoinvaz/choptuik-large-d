@@ -198,6 +198,7 @@ EXEMPT.update({
         "printed to 4, 2, 1 and 3 digits. Against the same fit in 60 digits: relative 6e-16 at most (K 22, scan45J1250, three w/w_inf)",
     ("entire_cert.py", "zeros_and_margins", "np.linalg.svd"): "the singular values of the 2 x 2 Jacobian of (Re G, Im G), printed to 3 digits and scaled "
         "into a box radius's error budget; against mpmath's svd: relative 1.4e-16 (K 22, scan45J1250)",
+    ("b3_gevrey_certificate.py", "main", ".log"): _ball("the arb check of the two printed endpoints of |2 Phi(x)| < t1"),
     ("b3_gevrey_certificate.py", "main", "math.log"): "the line printed after the certified verdict: the interval where |2 Phi(x)| < "
         "t1, scanned in float64 steps of 1e-5 and printed to 5 digits; the certificate (Phi(t1, V) <= V, balls) has no site",
     ("b3_gevrey_certificate.py", "main", "importlib.util.module_from_spec"): "loads b3_outer_m1.py for the check against the "
@@ -355,6 +356,36 @@ def _pow(reason, files):
     for f, fns in files.items():
         _funcs(f, reason, {fn: [POWK] for fn in fns})
 
+
+# The independent checks of #354 are outside the certificate runs. Keep scanning each function for other calls.
+_funcs("review_354/compare.py", MPIV, {"endpoints_check": [".log"], "main": [".exp"]})
+_pow("mpmath powers of ten with integer exponents derived from mp.dps for the review's tolerances and step",
+     {"review_354/phi_prime.py": ["fixed_point", "jacobian", "perron"]})
+_funcs("review_354/discs_m3/cover_m3.py", MPIV, {
+    "g0_u1": [".sin"], "g2_in_disc": [".cos"], "cell_in_disc": [".cos"], "g5_glue": [".sin"]})
+_funcs("review_354/discs_m3/cover_m3.py", "float64 ranks candidate discs only. cell_in_disc proves coverage in intervals",
+       {"g4_cells": ["math.cos", "math.sin", "float ** x"]})
+_funcs("review_354/discs_m3/disc_m3.py", _ball("the independent disc centres"), {"centre": [".exp"]})
+_funcs("review_354/discs_m3/disc_m3.py", "integer powers of the radius from the series order and coefficient index",
+       {"lemma_d": [POWK]})
+_funcs("review_354/discs_m3/disc_m3.py", "a diagnostic root estimate, unused by the disc bound",
+       {"lemma_d": ["** with a float exponent"]})
+_funcs("review_354/sector_m3/audit.py", "float64 quadrature and sample checks of the groups, outside the proof", {
+    "_gl": ["np.polynomial.legendre.leggauss"], "state_at": ["np.polyval"], "__init__": ["np.exp", "** with a float exponent"],
+    "factor": [POWK], "audit": [POWK, "np.sum"], "group_check": [POWK, "np.abs"]})
+_funcs("review_354/sector_m3/compare.py", "diagnostic spectral radii for the comparison, outside the contraction bound",
+       {"main": ["np.linalg.eigvals"]})
+_pow("integer powers of the interval radius from series orders, monomial degrees and component weights",
+     {"review_354/sector_m3/compare.py": ["vec", "lipschitz_collapsed"],
+      "review_354/sector_m3/maj.py": ["inv_bound", "prove"]})
+_funcs("review_354/sector_m3/maj.py", WEIGHT, {"perron_weights": ["np.linalg.eig", "np.abs"]})
+_funcs("review_354/sector_m3/maj.py", MPIV, {"kern_ray": [".cos"]})
+_funcs("review_354/sector_m3/geom.py", MPIV, {"check": [".sin"]})
+_funcs("review_354/sector_m3/geom.py", "float64 sampling beside the interval geometry check",
+       {"check": ["np.random.default_rng", "np.sqrt", "np.exp", "np.sin"]})
+_funcs("review_354/sector_m3/review.py", REVIEW, {"main": ["np.exp", "np.sqrt", "np.sin"]})
+_funcs("review_354/sector_m3/series.py", REVIEW, {
+    "check_system": ["np.random.default_rng", "np.exp", "np.abs"], "check_series": ["np.exp", "np.abs"]})
 
 # implosion_r_enclose.py, the enclosure of r(3)(7/5): not independently reviewed, outside the closure of ENTRIES
 _pow("a ball to an int power: NT is the series order (an int option) and a, b are the int exponents of a monomial of the "
