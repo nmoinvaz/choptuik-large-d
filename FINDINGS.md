@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 364 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 365 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f697"></a>F697 | 2026-12-17 | A 128-bit CAPD C1 run of lemma 6a(5)'s backward flow at tol 1e-34 (2474 steps) overlaps I184's B in all 1482 components but lies inside only 1466, 4 fewer than at 1e-30: the smaller steps widen column C0's entries in rows D5, D-5, S5, S-5 by 5-9% (to 1.10 of I184's radius). The result stays at 1470 inside; #426's acceptance is not met. | certified | P2 certificate | [#426](https://github.com/nmoinvaz/choptuik-large-d/issues/426) |
 | <a id="f696"></a>F696 | 2026-12-17 | 2 MB pages (glibc.malloc.hugetlb=1) do not speed up form S's far-point residual on dh610: median change in time +1.6% on D 10000's state (4 pairs) and +4.6% on D 100000's (2 pairs), same bits, 80-94% fewer page faults. Kernel time is 0.1-1.2% of user time with 4 kB pages, so faults and the TLB do not limit it. | numerical evidence | large D | [#1299](https://github.com/nmoinvaz/choptuik-large-d/issues/1299) [#1098](https://github.com/nmoinvaz/choptuik-large-d/issues/1098) |
 | <a id="f695"></a>F695 | 2026-12-17 | W52 (D 3.00928125), the one kept walk row above the 1e-20 own-plan gate (4.96e-20): two Newton steps on its stored plan moved its Delta by -9.575e-23, to \|F\| 3.7e-28. The replans of W65 and W66 moved Delta by 6.1e-23 and 7.8e-22, so the row stays as stored. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) |
 | <a id="f694"></a>F694 | 2026-12-17 | gamma at D 3.00884375, M 320, on the 22-node walk state W66 (replanned valley) = 0.109676261874222813041966 (mode residual 1.1e-21, \|F\| 3.8e-28 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
