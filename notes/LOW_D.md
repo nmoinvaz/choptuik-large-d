@@ -871,7 +871,7 @@ at each D: 117 states from D 3.00915625 to 4, in `hp/data/f1_beta_lowD.csv`, who
 file. The four forms and the reading rule were fixed before the fits. Planted data of each form at the same D points,
 through the same code, return that form, and `lowD_endgame.py fit --mutate=plant_P` makes the first control fail.
 
-![|F₁| and β/√(D − 3) against D − 3](../hp/data/f1_beta_lowD.svg)
+![|F₁| and β/√(D − 3) against D − 3, and the walk's range row by row](../hp/data/f1_beta_lowD.svg)
 
 **Correction (#1273).** The table first took five rows from start states, not solutions: D 3.0145, 3.015, 3.0155, 3.018
 and 3.02, whose Δ differed from the converged solves' by 3×10⁻⁶ to 8×10⁻⁵. Three more came from D 3.01075, 3.010875 and
