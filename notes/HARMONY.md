@@ -103,6 +103,16 @@ data's spread only with about 3×10⁻¹² relative noise, while added noise of 
 sevenfold, so the real σ do not carry random error at that level. #213's J differences, about 10⁻¹⁴, are far below
 3×10⁻¹², so the excess spread comes from the data's structure, not from J truncation errors in the σ (#233).
 
+**Richer planted families (#434).** #434 planted four richer families (`solver/independent_second_zero/rich_family.py`):
+an arc density of degree 3, a cubic arc, two arcs, and a cubic arc with a density of degree 3, each fitted jointly to
+the three nodes. The two-arc family fits σ₁…σ₂₂ to 1.6×10⁻⁷ in log and, like the data, admits all 70 approximants
+without noise. Its approximants still spread 34–117 times less than the data's without noise, and 8–12 times less at
+10⁻¹⁴ noise, where up to 28 of the 70 are lost at a node. No family met the rule fixed before the runs (a spread within
+1/3–3 of the data's, with at least 66 admitted), so the crossing's uncertainty stays #203's spread over approximants.
+Moving the two-arc family's σ toward the data's (`blend.py`) shows that the data's spread comes from the last 1.6×10⁻⁷
+of its coefficients, about 10⁷ times their estimated error, so it is structure or a smooth error in the data, not
+random noise at the data's level (raw `I434-mac/`).
+
 **In the truncated inner problem (#1272).** The M-harmonic selection problem (`solver/inner_stokes/`) has a zero near
 this one, found by winding counts, not walks.
 - **M = 3.** An argument-principle count over A 3.45–3.90 × ω/ω∞ 1.04–1.20 finds one zero, and a full `hier.py` solve
