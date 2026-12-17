@@ -1,14 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="2166" viewBox="0 0 900 2166" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="900" height="2166" fill="#fcfcfb"/>
-<text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Seconds per Newton call, walk points W0 to W57 (D 3.01090625 down to 3.009125), M 320, 22 nodes</text>
+<text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Seconds per Newton call, walk points W0 to W58 (D 3.01090625 down to 3.00909375), M 320, 22 nodes</text>
 <text x="16.0" y="38.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">each call forms one f64 Jacobian; color is the lane's thread count</text>
-<line x1="234.7" y1="68.0" x2="234.7" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="234.7" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0095</text>
-<line x1="403.2" y1="68.0" x2="403.2" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="403.2" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0100</text>
-<line x1="571.6" y1="68.0" x2="571.6" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="571.6" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0105</text>
+<line x1="100.0" y1="68.0" x2="100.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="100.0" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0090</text>
+<line x1="260.0" y1="68.0" x2="260.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="260.0" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0095</text>
+<line x1="420.0" y1="68.0" x2="420.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="420.0" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0100</text>
+<line x1="580.0" y1="68.0" x2="580.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="580.0" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0105</text>
 <line x1="740.0" y1="68.0" x2="740.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="740.0" y="283.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0110</text>
 <line x1="100.0" y1="268.0" x2="740.0" y2="268.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -25,196 +27,205 @@
 <line x1="100.0" y1="68.0" x2="100.0" y2="268.0" stroke="#52514e" stroke-width="1"/>
 <text x="420.0" y="302.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="50.1" y="168.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 50.1 168.0)">seconds per call (lower is better)</text>
-<g><circle cx="708.4" cy="149.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 1: 2,185 s, 8 threads</title></g>
-<g><circle cx="708.4" cy="151.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 2: 2,168 s, 8 threads</title></g>
-<g><circle cx="708.4" cy="148.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 3: 2,195 s, 8 threads</title></g>
-<g><circle cx="708.4" cy="147.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 4: 2,204 s, 8 threads</title></g>
-<g><circle cx="697.9" cy="150.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 1: 2,176 s, 8 threads</title></g>
-<g><circle cx="697.9" cy="150.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 2: 2,175 s, 8 threads</title></g>
-<g><circle cx="697.9" cy="153.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 3: 2,149 s, 8 threads</title></g>
-<g><circle cx="697.9" cy="152.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 4: 2,153 s, 8 threads</title></g>
-<g><circle cx="697.9" cy="152.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 5: 2,153 s, 8 threads</title></g>
-<g><circle cx="687.4" cy="147.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 1: 2,204 s, 8 threads</title></g>
-<g><circle cx="687.4" cy="150.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 2: 2,172 s, 8 threads</title></g>
-<g><circle cx="687.4" cy="184.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 3: 1,834 s, 8 threads</title></g>
-<g><circle cx="687.4" cy="125.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 4: 2,429 s, 8 threads</title></g>
-<g><circle cx="687.4" cy="164.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 5: 2,035 s, 8 threads</title></g>
-<g><circle cx="676.8" cy="176.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 1: 1,915 s, 10 threads</title></g>
-<g><circle cx="676.8" cy="173.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 2: 1,943 s, 10 threads</title></g>
-<g><circle cx="676.8" cy="172.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 3: 1,956 s, 10 threads</title></g>
-<g><circle cx="676.8" cy="173.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 4: 1,946 s, 10 threads</title></g>
-<g><circle cx="676.8" cy="173.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 5: 1,949 s, 10 threads</title></g>
-<g><circle cx="666.3" cy="123.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 1: 2,441 s, 8 threads</title></g>
-<g><circle cx="666.3" cy="123.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 2: 2,449 s, 8 threads</title></g>
-<g><circle cx="666.3" cy="123.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 3: 2,447 s, 8 threads</title></g>
-<g><circle cx="666.3" cy="127.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 4: 2,404 s, 8 threads</title></g>
-<g><circle cx="666.3" cy="125.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 5: 2,428 s, 8 threads</title></g>
-<g><circle cx="655.8" cy="169.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 1: 1,985 s, 10 threads</title></g>
-<g><circle cx="655.8" cy="171.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 2: 1,962 s, 10 threads</title></g>
-<g><circle cx="655.8" cy="171.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 3: 1,963 s, 10 threads</title></g>
-<g><circle cx="655.8" cy="166.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 4: 2,018 s, 10 threads</title></g>
-<g><circle cx="655.8" cy="171.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 5: 1,969 s, 10 threads</title></g>
-<g><circle cx="645.3" cy="118.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 1: 2,491 s, 8 threads</title></g>
-<g><circle cx="645.3" cy="126.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 2: 2,418 s, 8 threads</title></g>
-<g><circle cx="645.3" cy="125.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 3: 2,424 s, 8 threads</title></g>
-<g><circle cx="645.3" cy="124.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 4: 2,435 s, 8 threads</title></g>
-<g><circle cx="645.3" cy="121.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 5: 2,470 s, 8 threads</title></g>
-<g><circle cx="634.7" cy="170.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 1: 1,974 s, 10 threads</title></g>
-<g><circle cx="634.7" cy="171.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 2: 1,961 s, 10 threads</title></g>
-<g><circle cx="634.7" cy="170.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 3: 1,971 s, 10 threads</title></g>
-<g><circle cx="634.7" cy="166.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 4: 2,015 s, 10 threads</title></g>
-<g><circle cx="634.7" cy="171.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 5: 1,964 s, 10 threads</title></g>
-<g><circle cx="624.2" cy="126.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 1: 2,412 s, 8 threads</title></g>
-<g><circle cx="624.2" cy="121.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 2: 2,461 s, 8 threads</title></g>
-<g><circle cx="624.2" cy="121.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 3: 2,462 s, 8 threads</title></g>
-<g><circle cx="624.2" cy="125.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 4: 2,422 s, 8 threads</title></g>
-<g><circle cx="624.2" cy="194.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 5: 1,738 s, 8 threads</title></g>
-<g><circle cx="613.7" cy="166.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625 call 1: 2,018 s, 10 threads</title></g>
-<g><circle cx="613.7" cy="170.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625 call 2: 1,979 s, 10 threads</title></g>
-<g><circle cx="613.7" cy="170.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625 call 3: 1,975 s, 10 threads</title></g>
-<g><circle cx="603.2" cy="145.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375 call 1: 2,227 s, 10 threads</title></g>
-<g><circle cx="603.2" cy="145.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375 call 2: 2,230 s, 10 threads</title></g>
-<g><circle cx="603.2" cy="143.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375 call 3: 2,243 s, 10 threads</title></g>
-<g><circle cx="592.6" cy="144.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625 call 1: 2,238 s, 10 threads</title></g>
-<g><circle cx="592.6" cy="145.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625 call 2: 2,229 s, 10 threads</title></g>
-<g><circle cx="592.6" cy="146.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625 call 3: 2,219 s, 10 threads</title></g>
-<g><circle cx="582.1" cy="153.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125 call 1: 2,147 s, 10 threads</title></g>
-<g><circle cx="582.1" cy="208.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125 call 2: 1,593 s, 10 threads</title></g>
-<g><circle cx="582.1" cy="169.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125 call 3: 1,984 s, 10 threads</title></g>
-<g><circle cx="571.6" cy="149.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W13 D 3.0105 call 1: 2,183 s, 10 threads</title></g>
-<g><circle cx="561.1" cy="158.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W14 D 3.01046875 call 1: 2,094 s, 10 threads</title></g>
-<g><circle cx="550.5" cy="159.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W15 D 3.0104375 call 1: 2,081 s, 10 threads</title></g>
-<g><circle cx="540.0" cy="146.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W16 D 3.01040625 call 1: 2,212 s, 10 threads</title></g>
-<g><circle cx="529.5" cy="144.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W17 D 3.010375 call 1: 2,234 s, 10 threads</title></g>
-<g><circle cx="518.9" cy="148.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W18 D 3.01034375 call 1: 2,200 s, 10 threads</title></g>
-<g><circle cx="508.4" cy="146.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W19 D 3.0103125 call 1: 2,214 s, 10 threads</title></g>
-<g><circle cx="497.9" cy="151.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W20 D 3.01028125 call 1: 2,161 s, 10 threads</title></g>
-<g><circle cx="487.4" cy="150.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W21 D 3.01025 call 1: 2,176 s, 10 threads</title></g>
-<g><circle cx="476.8" cy="151.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W22 D 3.01021875 call 1: 2,162 s, 10 threads</title></g>
-<g><circle cx="466.3" cy="152.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875 call 1: 2,154 s, 10 threads</title></g>
-<g><circle cx="466.3" cy="168.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875 call 2: 1,992 s, 10 threads</title></g>
-<g><circle cx="466.3" cy="233.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875 call 3: 1,346 s, 10 threads</title></g>
-<g><circle cx="455.8" cy="160.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625 call 1: 2,079 s, 10 threads</title></g>
-<g><circle cx="455.8" cy="169.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625 call 2: 1,982 s, 10 threads</title></g>
-<g><circle cx="455.8" cy="150.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625 call 3: 2,177 s, 10 threads</title></g>
-<g><circle cx="445.3" cy="145.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125 call 1: 2,225 s, 10 threads</title></g>
-<g><circle cx="445.3" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125 call 2: 2,207 s, 10 threads</title></g>
-<g><circle cx="445.3" cy="144.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125 call 3: 2,232 s, 10 threads</title></g>
-<g><circle cx="434.7" cy="145.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375 call 1: 2,228 s, 10 threads</title></g>
-<g><circle cx="434.7" cy="147.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375 call 2: 2,208 s, 10 threads</title></g>
-<g><circle cx="434.7" cy="143.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375 call 3: 2,245 s, 10 threads</title></g>
-<g><circle cx="424.2" cy="145.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625 call 1: 2,228 s, 10 threads</title></g>
-<g><circle cx="424.2" cy="147.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625 call 2: 2,209 s, 10 threads</title></g>
-<g><circle cx="424.2" cy="146.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625 call 3: 2,213 s, 10 threads</title></g>
-<g><circle cx="413.7" cy="144.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125 call 1: 2,237 s, 10 threads</title></g>
-<g><circle cx="413.7" cy="148.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125 call 2: 2,194 s, 10 threads</title></g>
-<g><circle cx="413.7" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125 call 3: 2,207 s, 10 threads</title></g>
-<g><circle cx="403.2" cy="144.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01 call 1: 2,231 s, 10 threads</title></g>
-<g><circle cx="403.2" cy="146.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01 call 2: 2,211 s, 10 threads</title></g>
-<g><circle cx="403.2" cy="143.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01 call 3: 2,249 s, 10 threads</title></g>
-<g><circle cx="392.6" cy="144.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875 call 1: 2,238 s, 10 threads</title></g>
-<g><circle cx="392.6" cy="148.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875 call 2: 2,197 s, 10 threads</title></g>
-<g><circle cx="392.6" cy="145.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875 call 3: 2,221 s, 10 threads</title></g>
-<g><circle cx="382.1" cy="145.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375 call 1: 2,220 s, 10 threads</title></g>
-<g><circle cx="382.1" cy="148.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375 call 2: 2,200 s, 10 threads</title></g>
-<g><circle cx="382.1" cy="145.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375 call 3: 2,223 s, 10 threads</title></g>
-<g><circle cx="371.6" cy="143.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625 call 1: 2,248 s, 10 threads</title></g>
-<g><circle cx="371.6" cy="148.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625 call 2: 2,200 s, 10 threads</title></g>
-<g><circle cx="371.6" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625 call 3: 2,207 s, 10 threads</title></g>
-<g><circle cx="361.1" cy="143.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875 call 1: 2,245 s, 10 threads</title></g>
-<g><circle cx="361.1" cy="145.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875 call 2: 2,230 s, 10 threads</title></g>
-<g><circle cx="361.1" cy="145.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875 call 3: 2,223 s, 10 threads</title></g>
-<g><circle cx="350.5" cy="142.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375 call 1: 2,252 s, 10 threads</title></g>
-<g><circle cx="350.5" cy="143.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375 call 2: 2,244 s, 10 threads</title></g>
-<g><circle cx="350.5" cy="144.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375 call 3: 2,236 s, 10 threads</title></g>
-<g><circle cx="340.0" cy="144.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125 call 1: 2,240 s, 10 threads</title></g>
-<g><circle cx="340.0" cy="144.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125 call 2: 2,232 s, 10 threads</title></g>
-<g><circle cx="340.0" cy="144.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125 call 3: 2,232 s, 10 threads</title></g>
-<g><circle cx="329.5" cy="143.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125 call 1: 2,244 s, 10 threads</title></g>
-<g><circle cx="329.5" cy="146.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125 call 2: 2,218 s, 10 threads</title></g>
-<g><circle cx="329.5" cy="142.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125 call 3: 2,260 s, 10 threads</title></g>
-<g><circle cx="318.9" cy="143.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975 call 1: 2,250 s, 10 threads</title></g>
-<g><circle cx="318.9" cy="144.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975 call 2: 2,231 s, 10 threads</title></g>
-<g><circle cx="318.9" cy="146.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975 call 3: 2,217 s, 10 threads</title></g>
-<g><circle cx="308.4" cy="142.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875 call 1: 2,252 s, 10 threads</title></g>
-<g><circle cx="308.4" cy="146.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875 call 2: 2,219 s, 10 threads</title></g>
-<g><circle cx="308.4" cy="145.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875 call 3: 2,221 s, 10 threads</title></g>
-<g><circle cx="297.9" cy="139.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875 call 1: 2,289 s, 10 threads</title></g>
-<g><circle cx="297.9" cy="146.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875 call 2: 2,216 s, 10 threads</title></g>
-<g><circle cx="297.9" cy="144.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875 call 3: 2,234 s, 10 threads</title></g>
-<g><circle cx="287.4" cy="138.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625 call 1: 2,291 s, 10 threads</title></g>
-<g><circle cx="287.4" cy="146.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625 call 2: 2,219 s, 10 threads</title></g>
-<g><circle cx="287.4" cy="145.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625 call 3: 2,223 s, 10 threads</title></g>
-<g><circle cx="276.8" cy="94.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625 call 1: 2,739 s, 10 threads</title></g>
-<g><circle cx="276.8" cy="100.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625 call 2: 2,678 s, 10 threads</title></g>
-<g><circle cx="276.8" cy="98.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625 call 3: 2,695 s, 10 threads</title></g>
-<g><circle cx="266.3" cy="96.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375 call 1: 2,720 s, 10 threads</title></g>
-<g><circle cx="266.3" cy="99.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375 call 2: 2,688 s, 10 threads</title></g>
-<g><circle cx="266.3" cy="98.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375 call 3: 2,692 s, 10 threads</title></g>
-<g><circle cx="255.8" cy="144.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625 call 1: 2,239 s, 10 threads</title></g>
-<g><circle cx="255.8" cy="149.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625 call 2: 2,190 s, 10 threads</title></g>
-<g><circle cx="255.8" cy="149.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625 call 3: 2,190 s, 10 threads</title></g>
-<g><circle cx="245.3" cy="144.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125 call 1: 2,236 s, 10 threads</title></g>
-<g><circle cx="245.3" cy="146.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125 call 2: 2,211 s, 10 threads</title></g>
-<g><circle cx="245.3" cy="152.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125 call 3: 2,159 s, 10 threads</title></g>
-<g><circle cx="234.7" cy="142.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095 call 1: 2,256 s, 10 threads</title></g>
-<g><circle cx="234.7" cy="147.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095 call 2: 2,204 s, 10 threads</title></g>
-<g><circle cx="234.7" cy="148.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095 call 3: 2,197 s, 10 threads</title></g>
-<g><circle cx="224.2" cy="141.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875 call 1: 2,266 s, 10 threads</title></g>
-<g><circle cx="224.2" cy="149.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875 call 2: 2,182 s, 10 threads</title></g>
-<g><circle cx="224.2" cy="148.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875 call 3: 2,198 s, 10 threads</title></g>
-<g><circle cx="213.7" cy="149.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375 call 1: 2,186 s, 10 threads</title></g>
-<g><circle cx="213.7" cy="153.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375 call 2: 2,147 s, 10 threads</title></g>
-<g><circle cx="213.7" cy="155.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375 call 3: 2,127 s, 10 threads</title></g>
-<g><circle cx="203.2" cy="147.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625 call 1: 2,209 s, 10 threads</title></g>
-<g><circle cx="203.2" cy="152.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625 call 2: 2,153 s, 10 threads</title></g>
-<g><circle cx="203.2" cy="155.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625 call 3: 2,130 s, 10 threads</title></g>
-<g><circle cx="192.6" cy="153.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375 call 1: 2,146 s, 10 threads</title></g>
-<g><circle cx="192.6" cy="150.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375 call 2: 2,173 s, 10 threads</title></g>
-<g><circle cx="192.6" cy="154.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375 call 3: 2,134 s, 10 threads</title></g>
-<g><circle cx="182.1" cy="149.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375 call 1: 2,186 s, 10 threads</title></g>
-<g><circle cx="182.1" cy="151.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375 call 2: 2,166 s, 10 threads</title></g>
-<g><circle cx="182.1" cy="155.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375 call 3: 2,129 s, 10 threads</title></g>
-<g><circle cx="171.6" cy="145.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125 call 1: 2,229 s, 10 threads</title></g>
-<g><circle cx="171.6" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125 call 2: 2,207 s, 10 threads</title></g>
-<g><circle cx="171.6" cy="148.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125 call 3: 2,197 s, 10 threads</title></g>
-<g><circle cx="161.1" cy="145.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125 call 1: 2,224 s, 10 threads</title></g>
-<g><circle cx="161.1" cy="145.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125 call 2: 2,227 s, 10 threads</title></g>
-<g><circle cx="161.1" cy="146.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125 call 3: 2,211 s, 10 threads</title></g>
-<g><circle cx="150.5" cy="125.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925 call 1: 2,423 s, 10 threads</title></g>
-<g><circle cx="150.5" cy="125.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925 call 2: 2,426 s, 10 threads</title></g>
-<g><circle cx="150.5" cy="119.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925 call 3: 2,481 s, 10 threads</title></g>
-<g><circle cx="140.0" cy="125.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875 call 1: 2,429 s, 10 threads</title></g>
-<g><circle cx="140.0" cy="123.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875 call 2: 2,443 s, 10 threads</title></g>
-<g><circle cx="140.0" cy="119.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875 call 3: 2,482 s, 10 threads</title></g>
-<g><circle cx="129.5" cy="126.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875 call 1: 2,420 s, 10 threads</title></g>
-<g><circle cx="129.5" cy="129.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875 call 2: 2,380 s, 10 threads</title></g>
-<g><circle cx="129.5" cy="130.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875 call 3: 2,373 s, 10 threads</title></g>
-<g><circle cx="118.9" cy="118.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 1: 2,500 s, 10 threads</title></g>
-<g><circle cx="118.9" cy="130.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 2: 2,373 s, 10 threads</title></g>
-<g><circle cx="118.9" cy="133.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 3: 2,349 s, 10 threads</title></g>
-<g><circle cx="118.9" cy="143.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 4: 2,247 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="141.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 1: 2,266 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="115.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 2: 2,526 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="91.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 3: 2,762 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="85.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 4: 2,821 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="74.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 5: 2,938 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="69.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 6: 2,987 s, 10 threads</title></g>
-<g><circle cx="108.4" cy="64.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 7: 3,036 s, 10 threads</title></g>
+<g><circle cx="710.0" cy="149.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 1: 2,185 s, 8 threads</title></g>
+<g><circle cx="710.0" cy="151.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 2: 2,168 s, 8 threads</title></g>
+<g><circle cx="710.0" cy="148.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 3: 2,195 s, 8 threads</title></g>
+<g><circle cx="710.0" cy="147.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625 call 4: 2,204 s, 8 threads</title></g>
+<g><circle cx="700.0" cy="150.4" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 1: 2,176 s, 8 threads</title></g>
+<g><circle cx="700.0" cy="150.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 2: 2,175 s, 8 threads</title></g>
+<g><circle cx="700.0" cy="153.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 3: 2,149 s, 8 threads</title></g>
+<g><circle cx="700.0" cy="152.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 4: 2,153 s, 8 threads</title></g>
+<g><circle cx="700.0" cy="152.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875 call 5: 2,153 s, 8 threads</title></g>
+<g><circle cx="690.0" cy="147.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 1: 2,204 s, 8 threads</title></g>
+<g><circle cx="690.0" cy="150.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 2: 2,172 s, 8 threads</title></g>
+<g><circle cx="690.0" cy="184.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 3: 1,834 s, 8 threads</title></g>
+<g><circle cx="690.0" cy="125.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 4: 2,429 s, 8 threads</title></g>
+<g><circle cx="690.0" cy="164.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375 call 5: 2,035 s, 8 threads</title></g>
+<g><circle cx="680.0" cy="176.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 1: 1,915 s, 10 threads</title></g>
+<g><circle cx="680.0" cy="173.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 2: 1,943 s, 10 threads</title></g>
+<g><circle cx="680.0" cy="172.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 3: 1,956 s, 10 threads</title></g>
+<g><circle cx="680.0" cy="173.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 4: 1,946 s, 10 threads</title></g>
+<g><circle cx="680.0" cy="173.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125 call 5: 1,949 s, 10 threads</title></g>
+<g><circle cx="670.0" cy="123.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 1: 2,441 s, 8 threads</title></g>
+<g><circle cx="670.0" cy="123.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 2: 2,449 s, 8 threads</title></g>
+<g><circle cx="670.0" cy="123.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 3: 2,447 s, 8 threads</title></g>
+<g><circle cx="670.0" cy="127.6" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 4: 2,404 s, 8 threads</title></g>
+<g><circle cx="670.0" cy="125.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125 call 5: 2,428 s, 8 threads</title></g>
+<g><circle cx="660.0" cy="169.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 1: 1,985 s, 10 threads</title></g>
+<g><circle cx="660.0" cy="171.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 2: 1,962 s, 10 threads</title></g>
+<g><circle cx="660.0" cy="171.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 3: 1,963 s, 10 threads</title></g>
+<g><circle cx="660.0" cy="166.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 4: 2,018 s, 10 threads</title></g>
+<g><circle cx="660.0" cy="171.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075 call 5: 1,969 s, 10 threads</title></g>
+<g><circle cx="650.0" cy="118.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 1: 2,491 s, 8 threads</title></g>
+<g><circle cx="650.0" cy="126.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 2: 2,418 s, 8 threads</title></g>
+<g><circle cx="650.0" cy="125.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 3: 2,424 s, 8 threads</title></g>
+<g><circle cx="650.0" cy="124.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 4: 2,435 s, 8 threads</title></g>
+<g><circle cx="650.0" cy="121.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875 call 5: 2,470 s, 8 threads</title></g>
+<g><circle cx="640.0" cy="170.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 1: 1,974 s, 10 threads</title></g>
+<g><circle cx="640.0" cy="171.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 2: 1,961 s, 10 threads</title></g>
+<g><circle cx="640.0" cy="170.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 3: 1,971 s, 10 threads</title></g>
+<g><circle cx="640.0" cy="166.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 4: 2,015 s, 10 threads</title></g>
+<g><circle cx="640.0" cy="171.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875 call 5: 1,964 s, 10 threads</title></g>
+<g><circle cx="630.0" cy="126.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 1: 2,412 s, 8 threads</title></g>
+<g><circle cx="630.0" cy="121.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 2: 2,461 s, 8 threads</title></g>
+<g><circle cx="630.0" cy="121.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 3: 2,462 s, 8 threads</title></g>
+<g><circle cx="630.0" cy="125.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 4: 2,422 s, 8 threads</title></g>
+<g><circle cx="630.0" cy="194.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625 call 5: 1,738 s, 8 threads</title></g>
+<g><circle cx="620.0" cy="166.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625 call 1: 2,018 s, 10 threads</title></g>
+<g><circle cx="620.0" cy="170.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625 call 2: 1,979 s, 10 threads</title></g>
+<g><circle cx="620.0" cy="170.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625 call 3: 1,975 s, 10 threads</title></g>
+<g><circle cx="610.0" cy="145.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375 call 1: 2,227 s, 10 threads</title></g>
+<g><circle cx="610.0" cy="145.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375 call 2: 2,230 s, 10 threads</title></g>
+<g><circle cx="610.0" cy="143.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375 call 3: 2,243 s, 10 threads</title></g>
+<g><circle cx="600.0" cy="144.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625 call 1: 2,238 s, 10 threads</title></g>
+<g><circle cx="600.0" cy="145.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625 call 2: 2,229 s, 10 threads</title></g>
+<g><circle cx="600.0" cy="146.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625 call 3: 2,219 s, 10 threads</title></g>
+<g><circle cx="590.0" cy="153.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125 call 1: 2,147 s, 10 threads</title></g>
+<g><circle cx="590.0" cy="208.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125 call 2: 1,593 s, 10 threads</title></g>
+<g><circle cx="590.0" cy="169.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125 call 3: 1,984 s, 10 threads</title></g>
+<g><circle cx="580.0" cy="149.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W13 D 3.0105 call 1: 2,183 s, 10 threads</title></g>
+<g><circle cx="570.0" cy="158.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W14 D 3.01046875 call 1: 2,094 s, 10 threads</title></g>
+<g><circle cx="560.0" cy="159.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W15 D 3.0104375 call 1: 2,081 s, 10 threads</title></g>
+<g><circle cx="550.0" cy="146.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W16 D 3.01040625 call 1: 2,212 s, 10 threads</title></g>
+<g><circle cx="540.0" cy="144.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W17 D 3.010375 call 1: 2,234 s, 10 threads</title></g>
+<g><circle cx="530.0" cy="148.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W18 D 3.01034375 call 1: 2,200 s, 10 threads</title></g>
+<g><circle cx="520.0" cy="146.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W19 D 3.0103125 call 1: 2,214 s, 10 threads</title></g>
+<g><circle cx="510.0" cy="151.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W20 D 3.01028125 call 1: 2,161 s, 10 threads</title></g>
+<g><circle cx="500.0" cy="150.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W21 D 3.01025 call 1: 2,176 s, 10 threads</title></g>
+<g><circle cx="490.0" cy="151.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W22 D 3.01021875 call 1: 2,162 s, 10 threads</title></g>
+<g><circle cx="480.0" cy="152.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875 call 1: 2,154 s, 10 threads</title></g>
+<g><circle cx="480.0" cy="168.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875 call 2: 1,992 s, 10 threads</title></g>
+<g><circle cx="480.0" cy="233.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875 call 3: 1,346 s, 10 threads</title></g>
+<g><circle cx="470.0" cy="160.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625 call 1: 2,079 s, 10 threads</title></g>
+<g><circle cx="470.0" cy="169.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625 call 2: 1,982 s, 10 threads</title></g>
+<g><circle cx="470.0" cy="150.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625 call 3: 2,177 s, 10 threads</title></g>
+<g><circle cx="460.0" cy="145.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125 call 1: 2,225 s, 10 threads</title></g>
+<g><circle cx="460.0" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125 call 2: 2,207 s, 10 threads</title></g>
+<g><circle cx="460.0" cy="144.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125 call 3: 2,232 s, 10 threads</title></g>
+<g><circle cx="450.0" cy="145.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375 call 1: 2,228 s, 10 threads</title></g>
+<g><circle cx="450.0" cy="147.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375 call 2: 2,208 s, 10 threads</title></g>
+<g><circle cx="450.0" cy="143.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375 call 3: 2,245 s, 10 threads</title></g>
+<g><circle cx="440.0" cy="145.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625 call 1: 2,228 s, 10 threads</title></g>
+<g><circle cx="440.0" cy="147.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625 call 2: 2,209 s, 10 threads</title></g>
+<g><circle cx="440.0" cy="146.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625 call 3: 2,213 s, 10 threads</title></g>
+<g><circle cx="430.0" cy="144.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125 call 1: 2,237 s, 10 threads</title></g>
+<g><circle cx="430.0" cy="148.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125 call 2: 2,194 s, 10 threads</title></g>
+<g><circle cx="430.0" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125 call 3: 2,207 s, 10 threads</title></g>
+<g><circle cx="420.0" cy="144.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01 call 1: 2,231 s, 10 threads</title></g>
+<g><circle cx="420.0" cy="146.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01 call 2: 2,211 s, 10 threads</title></g>
+<g><circle cx="420.0" cy="143.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01 call 3: 2,249 s, 10 threads</title></g>
+<g><circle cx="410.0" cy="144.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875 call 1: 2,238 s, 10 threads</title></g>
+<g><circle cx="410.0" cy="148.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875 call 2: 2,197 s, 10 threads</title></g>
+<g><circle cx="410.0" cy="145.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875 call 3: 2,221 s, 10 threads</title></g>
+<g><circle cx="400.0" cy="145.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375 call 1: 2,220 s, 10 threads</title></g>
+<g><circle cx="400.0" cy="148.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375 call 2: 2,200 s, 10 threads</title></g>
+<g><circle cx="400.0" cy="145.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375 call 3: 2,223 s, 10 threads</title></g>
+<g><circle cx="390.0" cy="143.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625 call 1: 2,248 s, 10 threads</title></g>
+<g><circle cx="390.0" cy="148.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625 call 2: 2,200 s, 10 threads</title></g>
+<g><circle cx="390.0" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625 call 3: 2,207 s, 10 threads</title></g>
+<g><circle cx="380.0" cy="143.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875 call 1: 2,245 s, 10 threads</title></g>
+<g><circle cx="380.0" cy="145.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875 call 2: 2,230 s, 10 threads</title></g>
+<g><circle cx="380.0" cy="145.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875 call 3: 2,223 s, 10 threads</title></g>
+<g><circle cx="370.0" cy="142.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375 call 1: 2,252 s, 10 threads</title></g>
+<g><circle cx="370.0" cy="143.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375 call 2: 2,244 s, 10 threads</title></g>
+<g><circle cx="370.0" cy="144.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375 call 3: 2,236 s, 10 threads</title></g>
+<g><circle cx="360.0" cy="144.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125 call 1: 2,240 s, 10 threads</title></g>
+<g><circle cx="360.0" cy="144.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125 call 2: 2,232 s, 10 threads</title></g>
+<g><circle cx="360.0" cy="144.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125 call 3: 2,232 s, 10 threads</title></g>
+<g><circle cx="350.0" cy="143.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125 call 1: 2,244 s, 10 threads</title></g>
+<g><circle cx="350.0" cy="146.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125 call 2: 2,218 s, 10 threads</title></g>
+<g><circle cx="350.0" cy="142.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125 call 3: 2,260 s, 10 threads</title></g>
+<g><circle cx="340.0" cy="143.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975 call 1: 2,250 s, 10 threads</title></g>
+<g><circle cx="340.0" cy="144.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975 call 2: 2,231 s, 10 threads</title></g>
+<g><circle cx="340.0" cy="146.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975 call 3: 2,217 s, 10 threads</title></g>
+<g><circle cx="330.0" cy="142.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875 call 1: 2,252 s, 10 threads</title></g>
+<g><circle cx="330.0" cy="146.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875 call 2: 2,219 s, 10 threads</title></g>
+<g><circle cx="330.0" cy="145.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875 call 3: 2,221 s, 10 threads</title></g>
+<g><circle cx="320.0" cy="139.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875 call 1: 2,289 s, 10 threads</title></g>
+<g><circle cx="320.0" cy="146.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875 call 2: 2,216 s, 10 threads</title></g>
+<g><circle cx="320.0" cy="144.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875 call 3: 2,234 s, 10 threads</title></g>
+<g><circle cx="310.0" cy="138.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625 call 1: 2,291 s, 10 threads</title></g>
+<g><circle cx="310.0" cy="146.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625 call 2: 2,219 s, 10 threads</title></g>
+<g><circle cx="310.0" cy="145.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625 call 3: 2,223 s, 10 threads</title></g>
+<g><circle cx="300.0" cy="94.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625 call 1: 2,739 s, 10 threads</title></g>
+<g><circle cx="300.0" cy="100.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625 call 2: 2,678 s, 10 threads</title></g>
+<g><circle cx="300.0" cy="98.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625 call 3: 2,695 s, 10 threads</title></g>
+<g><circle cx="290.0" cy="96.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375 call 1: 2,720 s, 10 threads</title></g>
+<g><circle cx="290.0" cy="99.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375 call 2: 2,688 s, 10 threads</title></g>
+<g><circle cx="290.0" cy="98.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375 call 3: 2,692 s, 10 threads</title></g>
+<g><circle cx="280.0" cy="144.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625 call 1: 2,239 s, 10 threads</title></g>
+<g><circle cx="280.0" cy="149.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625 call 2: 2,190 s, 10 threads</title></g>
+<g><circle cx="280.0" cy="149.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625 call 3: 2,190 s, 10 threads</title></g>
+<g><circle cx="270.0" cy="144.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125 call 1: 2,236 s, 10 threads</title></g>
+<g><circle cx="270.0" cy="146.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125 call 2: 2,211 s, 10 threads</title></g>
+<g><circle cx="270.0" cy="152.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125 call 3: 2,159 s, 10 threads</title></g>
+<g><circle cx="260.0" cy="142.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095 call 1: 2,256 s, 10 threads</title></g>
+<g><circle cx="260.0" cy="147.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095 call 2: 2,204 s, 10 threads</title></g>
+<g><circle cx="260.0" cy="148.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095 call 3: 2,197 s, 10 threads</title></g>
+<g><circle cx="250.0" cy="141.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875 call 1: 2,266 s, 10 threads</title></g>
+<g><circle cx="250.0" cy="149.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875 call 2: 2,182 s, 10 threads</title></g>
+<g><circle cx="250.0" cy="148.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875 call 3: 2,198 s, 10 threads</title></g>
+<g><circle cx="240.0" cy="149.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375 call 1: 2,186 s, 10 threads</title></g>
+<g><circle cx="240.0" cy="153.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375 call 2: 2,147 s, 10 threads</title></g>
+<g><circle cx="240.0" cy="155.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375 call 3: 2,127 s, 10 threads</title></g>
+<g><circle cx="230.0" cy="147.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625 call 1: 2,209 s, 10 threads</title></g>
+<g><circle cx="230.0" cy="152.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625 call 2: 2,153 s, 10 threads</title></g>
+<g><circle cx="230.0" cy="155.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625 call 3: 2,130 s, 10 threads</title></g>
+<g><circle cx="220.0" cy="153.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375 call 1: 2,146 s, 10 threads</title></g>
+<g><circle cx="220.0" cy="150.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375 call 2: 2,173 s, 10 threads</title></g>
+<g><circle cx="220.0" cy="154.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375 call 3: 2,134 s, 10 threads</title></g>
+<g><circle cx="210.0" cy="149.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375 call 1: 2,186 s, 10 threads</title></g>
+<g><circle cx="210.0" cy="151.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375 call 2: 2,166 s, 10 threads</title></g>
+<g><circle cx="210.0" cy="155.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375 call 3: 2,129 s, 10 threads</title></g>
+<g><circle cx="200.0" cy="145.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125 call 1: 2,229 s, 10 threads</title></g>
+<g><circle cx="200.0" cy="147.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125 call 2: 2,207 s, 10 threads</title></g>
+<g><circle cx="200.0" cy="148.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125 call 3: 2,197 s, 10 threads</title></g>
+<g><circle cx="190.0" cy="145.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125 call 1: 2,224 s, 10 threads</title></g>
+<g><circle cx="190.0" cy="145.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125 call 2: 2,227 s, 10 threads</title></g>
+<g><circle cx="190.0" cy="146.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125 call 3: 2,211 s, 10 threads</title></g>
+<g><circle cx="180.0" cy="125.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925 call 1: 2,423 s, 10 threads</title></g>
+<g><circle cx="180.0" cy="125.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925 call 2: 2,426 s, 10 threads</title></g>
+<g><circle cx="180.0" cy="119.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925 call 3: 2,481 s, 10 threads</title></g>
+<g><circle cx="170.0" cy="125.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875 call 1: 2,429 s, 10 threads</title></g>
+<g><circle cx="170.0" cy="123.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875 call 2: 2,443 s, 10 threads</title></g>
+<g><circle cx="170.0" cy="119.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875 call 3: 2,482 s, 10 threads</title></g>
+<g><circle cx="160.0" cy="126.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875 call 1: 2,420 s, 10 threads</title></g>
+<g><circle cx="160.0" cy="129.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875 call 2: 2,380 s, 10 threads</title></g>
+<g><circle cx="160.0" cy="130.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875 call 3: 2,373 s, 10 threads</title></g>
+<g><circle cx="150.0" cy="118.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 1: 2,500 s, 10 threads</title></g>
+<g><circle cx="150.0" cy="130.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 2: 2,373 s, 10 threads</title></g>
+<g><circle cx="150.0" cy="133.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 3: 2,349 s, 10 threads</title></g>
+<g><circle cx="150.0" cy="143.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625 call 4: 2,247 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="141.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 1: 2,266 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="115.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 2: 2,526 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="91.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 3: 2,762 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="85.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 4: 2,821 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="74.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 5: 2,938 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="69.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 6: 2,987 s, 10 threads</title></g>
+<g><circle cx="140.0" cy="64.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125 call 7: 3,036 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="86.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 1: 2,816 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="83.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 2: 2,845 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="89.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 3: 2,788 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="63.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 4: 3,042 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="63.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 5: 3,047 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="79.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 6: 2,885 s, 10 threads</title></g>
+<g><circle cx="130.0" cy="182.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375 call 7: 1,855 s, 10 threads</title></g>
 <text x="108.0" y="78.0" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">10 threads</text>
 <text x="732.0" y="253.0" font-size="11" fill="#eb6834" text-anchor="end" font-weight="normal">8 threads: W0-W2, W4, W6, W8</text>
-<circle cx="276.8" cy="94.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="286.5" y1="96.5" x2="316.8" y2="104.1" stroke="#0b0b0b" stroke-width="1"/>
-<text x="320.8" y="108.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">W41, W42 on main's build (venv-1294): +22.2% against W33-W40, W43-W52</text>
+<circle cx="300.0" cy="94.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="309.7" y1="96.5" x2="340.0" y2="104.1" stroke="#0b0b0b" stroke-width="1"/>
+<text x="344.0" y="108.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">W41, W42 on main's build (venv-1294): +22.2% against W33-W40, W43-W52</text>
 <g opacity="0.35"><line x1="758.0" y1="98.0" x2="758.0" y2="154.0" stroke="#52514e" stroke-width="2"/><polygon points="758.0,160.0 754.0,151.0 762.0,151.0" fill="#52514e"/><text x="758.0" y="122.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 758.0 129.0)">faster</text></g>
 <text x="16.0" y="332.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">The tilted valley segment: steps used against the converged state's own plan there</text>
 <text x="16.0" y="348.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">the walk keeps one plan, replanned from W53 on (raw R4); pilot.py's bar 5 fails once the own plan needs more steps than are used</text>
-<line x1="234.7" y1="378.0" x2="234.7" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="234.7" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0095</text>
-<line x1="403.2" y1="378.0" x2="403.2" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="403.2" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0100</text>
-<line x1="571.6" y1="378.0" x2="571.6" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="571.6" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0105</text>
+<line x1="100.0" y1="378.0" x2="100.0" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="100.0" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0090</text>
+<line x1="260.0" y1="378.0" x2="260.0" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="260.0" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0095</text>
+<line x1="420.0" y1="378.0" x2="420.0" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="420.0" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0100</text>
+<line x1="580.0" y1="378.0" x2="580.0" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="580.0" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0105</text>
 <line x1="740.0" y1="378.0" x2="740.0" y2="578.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="740.0" y="593.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.0110</text>
 <line x1="100.0" y1="530.9" x2="740.0" y2="530.9" stroke="#e7e6e2" stroke-width="1"/>
@@ -227,127 +238,129 @@
 <line x1="100.0" y1="378.0" x2="100.0" y2="578.0" stroke="#52514e" stroke-width="1"/>
 <text x="420.0" y="612.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">dimension D</text>
 <text x="50.1" y="478.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 50.1 478.0)">Taylor steps in the valley segment</text>
-<g><rect x="702.9" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625: 2431 steps used</title></g>
-<g><circle cx="708.4" cy="570.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625: own plan 1666, headroom 765</title></g>
-<g><rect x="692.4" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875: 2431 steps used</title></g>
-<g><circle cx="697.9" cy="571.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875: own plan 1656, headroom 775</title></g>
-<g><rect x="681.9" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375: 2431 steps used</title></g>
-<g><circle cx="687.4" cy="566.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375: own plan 1695, headroom 736</title></g>
-<g><rect x="671.3" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125: 2431 steps used</title></g>
-<g><circle cx="676.8" cy="565.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125: own plan 1708, headroom 723</title></g>
-<g><rect x="660.8" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125: 2431 steps used</title></g>
-<g><circle cx="666.3" cy="569.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125: own plan 1669, headroom 762</title></g>
-<g><rect x="650.3" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075: 2431 steps used</title></g>
-<g><circle cx="655.8" cy="561.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075: own plan 1741, headroom 690</title></g>
-<g><rect x="639.8" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875: 2431 steps used</title></g>
-<g><circle cx="645.3" cy="557.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875: own plan 1776, headroom 655</title></g>
-<g><rect x="629.2" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875: 2431 steps used</title></g>
-<g><circle cx="634.7" cy="556.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875: own plan 1782, headroom 649</title></g>
-<g><rect x="618.7" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625: 2431 steps used</title></g>
-<g><circle cx="624.2" cy="556.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625: own plan 1782, headroom 649</title></g>
-<g><rect x="608.2" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625: 2431 steps used</title></g>
-<g><circle cx="613.7" cy="556.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625: own plan 1783, headroom 648</title></g>
-<g><rect x="597.7" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375: 2431 steps used</title></g>
-<g><circle cx="603.2" cy="550.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375: own plan 1834, headroom 597</title></g>
-<g><rect x="587.1" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625: 2431 steps used</title></g>
-<g><circle cx="592.6" cy="547.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625: own plan 1859, headroom 572</title></g>
-<g><rect x="576.6" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125: 2431 steps used</title></g>
-<g><circle cx="582.1" cy="547.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125: own plan 1856, headroom 575</title></g>
-<g><rect x="566.1" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W13 D 3.0105: 2431 steps used</title></g>
-<g><circle cx="571.6" cy="550.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W13 D 3.0105: own plan 1831, headroom 600</title></g>
-<g><rect x="555.6" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W14 D 3.01046875: 2431 steps used</title></g>
-<g><circle cx="561.1" cy="545.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W14 D 3.01046875: own plan 1876, headroom 555</title></g>
-<g><rect x="545.0" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W15 D 3.0104375: 2431 steps used</title></g>
-<g><circle cx="550.5" cy="544.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W15 D 3.0104375: own plan 1886, headroom 545</title></g>
-<g><rect x="534.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W16 D 3.01040625: 2431 steps used</title></g>
-<g><circle cx="540.0" cy="541.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W16 D 3.01040625: own plan 1913, headroom 518</title></g>
-<g><rect x="524.0" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W17 D 3.010375: 2431 steps used</title></g>
-<g><circle cx="529.5" cy="542.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W17 D 3.010375: own plan 1903, headroom 528</title></g>
-<g><rect x="513.4" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W18 D 3.01034375: 2431 steps used</title></g>
-<g><circle cx="518.9" cy="538.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W18 D 3.01034375: own plan 1936, headroom 495</title></g>
-<g><rect x="502.9" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W19 D 3.0103125: 2431 steps used</title></g>
-<g><circle cx="508.4" cy="539.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W19 D 3.0103125: own plan 1926, headroom 505</title></g>
-<g><rect x="492.4" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W20 D 3.01028125: 2431 steps used</title></g>
-<g><circle cx="497.9" cy="535.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W20 D 3.01028125: own plan 1959, headroom 472</title></g>
-<g><rect x="481.9" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W21 D 3.01025: 2431 steps used</title></g>
-<g><circle cx="487.4" cy="533.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W21 D 3.01025: own plan 1976, headroom 455</title></g>
-<g><rect x="471.3" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W22 D 3.01021875: 2431 steps used</title></g>
-<g><circle cx="476.8" cy="536.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W22 D 3.01021875: own plan 1955, headroom 476</title></g>
-<g><rect x="460.8" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875: 2431 steps used</title></g>
-<g><circle cx="466.3" cy="532.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875: own plan 1985, headroom 446</title></g>
-<g><rect x="450.3" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625: 2431 steps used</title></g>
-<g><circle cx="455.8" cy="535.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625: own plan 1965, headroom 466</title></g>
-<g><rect x="439.8" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125: 2431 steps used</title></g>
-<g><circle cx="445.3" cy="529.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125: own plan 2012, headroom 419</title></g>
-<g><rect x="429.2" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375: 2431 steps used</title></g>
-<g><circle cx="434.7" cy="530.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375: own plan 2002, headroom 429</title></g>
-<g><rect x="418.7" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625: 2431 steps used</title></g>
-<g><circle cx="424.2" cy="531.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625: own plan 1994, headroom 437</title></g>
-<g><rect x="408.2" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125: 2431 steps used</title></g>
-<g><circle cx="413.7" cy="525.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125: own plan 2043, headroom 388</title></g>
-<g><rect x="397.7" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01: 2431 steps used</title></g>
-<g><circle cx="403.2" cy="524.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01: own plan 2057, headroom 374</title></g>
-<g><rect x="387.1" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875: 2431 steps used</title></g>
-<g><circle cx="392.6" cy="517.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875: own plan 2116, headroom 315</title></g>
-<g><rect x="376.6" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375: 2431 steps used</title></g>
-<g><circle cx="382.1" cy="511.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375: own plan 2162, headroom 269</title></g>
-<g><rect x="366.1" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625: 2431 steps used</title></g>
-<g><circle cx="371.6" cy="514.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625: own plan 2139, headroom 292</title></g>
-<g><rect x="355.6" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875: 2431 steps used</title></g>
-<g><circle cx="361.1" cy="508.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875: own plan 2192, headroom 239</title></g>
-<g><rect x="345.0" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375: 2431 steps used</title></g>
-<g><circle cx="350.5" cy="506.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375: own plan 2206, headroom 225</title></g>
-<g><rect x="334.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125: 2431 steps used</title></g>
-<g><circle cx="340.0" cy="504.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125: own plan 2224, headroom 207</title></g>
-<g><rect x="324.0" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125: 2431 steps used</title></g>
-<g><circle cx="329.5" cy="496.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125: own plan 2293, headroom 138</title></g>
-<g><rect x="313.4" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975: 2431 steps used</title></g>
-<g><circle cx="318.9" cy="496.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975: own plan 2289, headroom 142</title></g>
-<g><rect x="302.9" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875: 2431 steps used</title></g>
-<g><circle cx="308.4" cy="493.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875: own plan 2322, headroom 109</title></g>
-<g><rect x="292.4" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875: 2431 steps used</title></g>
-<g><circle cx="297.9" cy="485.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875: own plan 2385, headroom 46</title></g>
-<g><rect x="281.9" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625: 2431 steps used</title></g>
-<g><circle cx="287.4" cy="486.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625: own plan 2382, headroom 49</title></g>
-<g><rect x="271.3" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625: 2431 steps used</title></g>
-<g><circle cx="276.8" cy="485.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625: own plan 2385, headroom 46</title></g>
-<g><rect x="260.8" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375: 2431 steps used</title></g>
-<g><circle cx="266.3" cy="475.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375: own plan 2473, headroom -42</title></g>
-<g><rect x="250.3" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625: 2431 steps used</title></g>
-<g><circle cx="255.8" cy="466.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625: own plan 2545, headroom -114</title></g>
-<g><rect x="239.8" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125: 2431 steps used</title></g>
-<g><circle cx="245.3" cy="466.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125: own plan 2549, headroom -118</title></g>
-<g><rect x="229.2" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095: 2431 steps used</title></g>
-<g><circle cx="234.7" cy="468.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095: own plan 2531, headroom -100</title></g>
-<g><rect x="218.7" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875: 2431 steps used</title></g>
-<g><circle cx="224.2" cy="460.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875: own plan 2601, headroom -170</title></g>
-<g><rect x="208.2" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375: 2431 steps used</title></g>
-<g><circle cx="213.7" cy="460.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375: own plan 2601, headroom -170</title></g>
-<g><rect x="197.7" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625: 2431 steps used</title></g>
-<g><circle cx="203.2" cy="454.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625: own plan 2654, headroom -223</title></g>
-<g><rect x="187.1" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375: 2431 steps used</title></g>
-<g><circle cx="192.6" cy="444.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375: own plan 2735, headroom -304</title></g>
-<g><rect x="176.6" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375: 2431 steps used</title></g>
-<g><circle cx="182.1" cy="445.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375: own plan 2725, headroom -294</title></g>
-<g><rect x="166.1" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125: 2431 steps used</title></g>
-<g><circle cx="171.6" cy="440.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125: own plan 2771, headroom -340</title></g>
-<g><rect x="155.6" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125: 2431 steps used</title></g>
-<g><circle cx="161.1" cy="432.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125: own plan 2839, headroom -408</title></g>
-<g><rect x="145.0" y="434.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925: 2771 steps used</title></g>
-<g><circle cx="150.5" cy="431.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925: own plan 2844, headroom -73</title></g>
-<g><rect x="134.5" y="426.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875: 2839 steps used</title></g>
-<g><circle cx="140.0" cy="425.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875: own plan 2897, headroom -58</title></g>
-<g><rect x="124.0" y="434.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875: 2771 steps used</title></g>
-<g><circle cx="129.5" cy="418.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875: own plan 2952, headroom -181</title></g>
-<g><rect x="113.4" y="426.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625: 2839 steps used</title></g>
-<g><circle cx="118.9" cy="407.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625: own plan 3050, headroom -211</title></g>
-<g><rect x="102.9" y="434.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125: 2771 steps used</title></g>
-<g><circle cx="108.4" cy="398.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125: own plan 3122, headroom -351</title></g>
-<text x="708.4" y="468.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">steps used</text>
-<text x="550.5" y="524.4" font-size="11" fill="#2a78d6" text-anchor="middle" font-weight="normal">the state's own plan</text>
-<circle cx="108.4" cy="398.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="110.0" y1="408.8" x2="132.4" y2="548.9" stroke="#0b0b0b" stroke-width="1"/>
-<text x="136.4" y="552.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">W57: own plan 3122, 351 over the steps used</text>
+<g><rect x="704.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625: 2431 steps used</title></g>
+<g><circle cx="710.0" cy="570.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W0 D 3.01090625: own plan 1666, headroom 765</title></g>
+<g><rect x="694.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875: 2431 steps used</title></g>
+<g><circle cx="700.0" cy="571.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W1 D 3.010875: own plan 1656, headroom 775</title></g>
+<g><rect x="684.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375: 2431 steps used</title></g>
+<g><circle cx="690.0" cy="566.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W2 D 3.01084375: own plan 1695, headroom 736</title></g>
+<g><rect x="674.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125: 2431 steps used</title></g>
+<g><circle cx="680.0" cy="565.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W3 D 3.0108125: own plan 1708, headroom 723</title></g>
+<g><rect x="664.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125: 2431 steps used</title></g>
+<g><circle cx="670.0" cy="569.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W4 D 3.01078125: own plan 1669, headroom 762</title></g>
+<g><rect x="654.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075: 2431 steps used</title></g>
+<g><circle cx="660.0" cy="561.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W5 D 3.01075: own plan 1741, headroom 690</title></g>
+<g><rect x="644.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875: 2431 steps used</title></g>
+<g><circle cx="650.0" cy="557.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W6 D 3.01071875: own plan 1776, headroom 655</title></g>
+<g><rect x="634.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875: 2431 steps used</title></g>
+<g><circle cx="640.0" cy="556.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W7 D 3.0106875: own plan 1782, headroom 649</title></g>
+<g><rect x="624.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625: 2431 steps used</title></g>
+<g><circle cx="630.0" cy="556.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W8 D 3.01065625: own plan 1782, headroom 649</title></g>
+<g><rect x="614.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625: 2431 steps used</title></g>
+<g><circle cx="620.0" cy="556.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W9 D 3.010625: own plan 1783, headroom 648</title></g>
+<g><rect x="604.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375: 2431 steps used</title></g>
+<g><circle cx="610.0" cy="550.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W10 D 3.01059375: own plan 1834, headroom 597</title></g>
+<g><rect x="594.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625: 2431 steps used</title></g>
+<g><circle cx="600.0" cy="547.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W11 D 3.0105625: own plan 1859, headroom 572</title></g>
+<g><rect x="584.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125: 2431 steps used</title></g>
+<g><circle cx="590.0" cy="547.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W12 D 3.01053125: own plan 1856, headroom 575</title></g>
+<g><rect x="574.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W13 D 3.0105: 2431 steps used</title></g>
+<g><circle cx="580.0" cy="550.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W13 D 3.0105: own plan 1831, headroom 600</title></g>
+<g><rect x="564.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W14 D 3.01046875: 2431 steps used</title></g>
+<g><circle cx="570.0" cy="545.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W14 D 3.01046875: own plan 1876, headroom 555</title></g>
+<g><rect x="554.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W15 D 3.0104375: 2431 steps used</title></g>
+<g><circle cx="560.0" cy="544.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W15 D 3.0104375: own plan 1886, headroom 545</title></g>
+<g><rect x="544.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W16 D 3.01040625: 2431 steps used</title></g>
+<g><circle cx="550.0" cy="541.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W16 D 3.01040625: own plan 1913, headroom 518</title></g>
+<g><rect x="534.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W17 D 3.010375: 2431 steps used</title></g>
+<g><circle cx="540.0" cy="542.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W17 D 3.010375: own plan 1903, headroom 528</title></g>
+<g><rect x="524.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W18 D 3.01034375: 2431 steps used</title></g>
+<g><circle cx="530.0" cy="538.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W18 D 3.01034375: own plan 1936, headroom 495</title></g>
+<g><rect x="514.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W19 D 3.0103125: 2431 steps used</title></g>
+<g><circle cx="520.0" cy="539.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W19 D 3.0103125: own plan 1926, headroom 505</title></g>
+<g><rect x="504.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W20 D 3.01028125: 2431 steps used</title></g>
+<g><circle cx="510.0" cy="535.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W20 D 3.01028125: own plan 1959, headroom 472</title></g>
+<g><rect x="494.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W21 D 3.01025: 2431 steps used</title></g>
+<g><circle cx="500.0" cy="533.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W21 D 3.01025: own plan 1976, headroom 455</title></g>
+<g><rect x="484.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W22 D 3.01021875: 2431 steps used</title></g>
+<g><circle cx="490.0" cy="536.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W22 D 3.01021875: own plan 1955, headroom 476</title></g>
+<g><rect x="474.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875: 2431 steps used</title></g>
+<g><circle cx="480.0" cy="532.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W23 D 3.0101875: own plan 1985, headroom 446</title></g>
+<g><rect x="464.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625: 2431 steps used</title></g>
+<g><circle cx="470.0" cy="535.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W24 D 3.01015625: own plan 1965, headroom 466</title></g>
+<g><rect x="454.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125: 2431 steps used</title></g>
+<g><circle cx="460.0" cy="529.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W25 D 3.010125: own plan 2012, headroom 419</title></g>
+<g><rect x="444.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375: 2431 steps used</title></g>
+<g><circle cx="450.0" cy="530.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W26 D 3.01009375: own plan 2002, headroom 429</title></g>
+<g><rect x="434.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625: 2431 steps used</title></g>
+<g><circle cx="440.0" cy="531.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W27 D 3.0100625: own plan 1994, headroom 437</title></g>
+<g><rect x="424.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125: 2431 steps used</title></g>
+<g><circle cx="430.0" cy="525.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W28 D 3.01003125: own plan 2043, headroom 388</title></g>
+<g><rect x="414.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01: 2431 steps used</title></g>
+<g><circle cx="420.0" cy="524.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W29 D 3.01: own plan 2057, headroom 374</title></g>
+<g><rect x="404.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875: 2431 steps used</title></g>
+<g><circle cx="410.0" cy="517.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W30 D 3.00996875: own plan 2116, headroom 315</title></g>
+<g><rect x="394.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375: 2431 steps used</title></g>
+<g><circle cx="400.0" cy="511.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W31 D 3.0099375: own plan 2162, headroom 269</title></g>
+<g><rect x="384.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625: 2431 steps used</title></g>
+<g><circle cx="390.0" cy="514.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W32 D 3.00990625: own plan 2139, headroom 292</title></g>
+<g><rect x="374.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875: 2431 steps used</title></g>
+<g><circle cx="380.0" cy="508.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W33 D 3.009875: own plan 2192, headroom 239</title></g>
+<g><rect x="364.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375: 2431 steps used</title></g>
+<g><circle cx="370.0" cy="506.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W34 D 3.00984375: own plan 2206, headroom 225</title></g>
+<g><rect x="354.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125: 2431 steps used</title></g>
+<g><circle cx="360.0" cy="504.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W35 D 3.0098125: own plan 2224, headroom 207</title></g>
+<g><rect x="344.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125: 2431 steps used</title></g>
+<g><circle cx="350.0" cy="496.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W36 D 3.00978125: own plan 2293, headroom 138</title></g>
+<g><rect x="334.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975: 2431 steps used</title></g>
+<g><circle cx="340.0" cy="496.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W37 D 3.00975: own plan 2289, headroom 142</title></g>
+<g><rect x="324.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875: 2431 steps used</title></g>
+<g><circle cx="330.0" cy="493.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W38 D 3.00971875: own plan 2322, headroom 109</title></g>
+<g><rect x="314.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875: 2431 steps used</title></g>
+<g><circle cx="320.0" cy="485.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W39 D 3.0096875: own plan 2385, headroom 46</title></g>
+<g><rect x="304.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625: 2431 steps used</title></g>
+<g><circle cx="310.0" cy="486.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W40 D 3.00965625: own plan 2382, headroom 49</title></g>
+<g><rect x="294.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625: 2431 steps used</title></g>
+<g><circle cx="300.0" cy="485.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W41 D 3.009625: own plan 2385, headroom 46</title></g>
+<g><rect x="284.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375: 2431 steps used</title></g>
+<g><circle cx="290.0" cy="475.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W42 D 3.00959375: own plan 2473, headroom -42</title></g>
+<g><rect x="274.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625: 2431 steps used</title></g>
+<g><circle cx="280.0" cy="466.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W43 D 3.0095625: own plan 2545, headroom -114</title></g>
+<g><rect x="264.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125: 2431 steps used</title></g>
+<g><circle cx="270.0" cy="466.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W44 D 3.00953125: own plan 2549, headroom -118</title></g>
+<g><rect x="254.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095: 2431 steps used</title></g>
+<g><circle cx="260.0" cy="468.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W45 D 3.0095: own plan 2531, headroom -100</title></g>
+<g><rect x="244.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875: 2431 steps used</title></g>
+<g><circle cx="250.0" cy="460.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W46 D 3.00946875: own plan 2601, headroom -170</title></g>
+<g><rect x="234.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375: 2431 steps used</title></g>
+<g><circle cx="240.0" cy="460.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W47 D 3.0094375: own plan 2601, headroom -170</title></g>
+<g><rect x="224.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625: 2431 steps used</title></g>
+<g><circle cx="230.0" cy="454.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W48 D 3.00940625: own plan 2654, headroom -223</title></g>
+<g><rect x="214.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375: 2431 steps used</title></g>
+<g><circle cx="220.0" cy="444.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W49 D 3.009375: own plan 2735, headroom -304</title></g>
+<g><rect x="204.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375: 2431 steps used</title></g>
+<g><circle cx="210.0" cy="445.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W50 D 3.00934375: own plan 2725, headroom -294</title></g>
+<g><rect x="194.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125: 2431 steps used</title></g>
+<g><circle cx="200.0" cy="440.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W51 D 3.0093125: own plan 2771, headroom -340</title></g>
+<g><rect x="184.5" y="474.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125: 2431 steps used</title></g>
+<g><circle cx="190.0" cy="432.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W52 D 3.00928125: own plan 2839, headroom -408</title></g>
+<g><rect x="174.5" y="434.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925: 2771 steps used</title></g>
+<g><circle cx="180.0" cy="431.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W53 D 3.00925: own plan 2844, headroom -73</title></g>
+<g><rect x="164.5" y="426.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875: 2839 steps used</title></g>
+<g><circle cx="170.0" cy="425.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W54 D 3.00921875: own plan 2897, headroom -58</title></g>
+<g><rect x="154.5" y="434.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875: 2771 steps used</title></g>
+<g><circle cx="160.0" cy="418.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875: own plan 2952, headroom -181</title></g>
+<g><rect x="144.5" y="426.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625: 2839 steps used</title></g>
+<g><circle cx="150.0" cy="407.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625: own plan 3050, headroom -211</title></g>
+<g><rect x="134.5" y="434.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125: 2771 steps used</title></g>
+<g><circle cx="140.0" cy="398.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125: own plan 3122, headroom -351</title></g>
+<g><rect x="124.5" y="426.7" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375: 2839 steps used</title></g>
+<g><circle cx="130.0" cy="392.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375: own plan 3176, headroom -337</title></g>
+<text x="710.0" y="468.2" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal">steps used</text>
+<text x="550.0" y="521.2" font-size="11" fill="#2a78d6" text-anchor="middle" font-weight="normal">the state's own plan</text>
+<circle cx="130.0" cy="392.6" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="131.6" y1="402.5" x2="154.0" y2="542.6" stroke="#0b0b0b" stroke-width="1"/>
+<text x="158.0" y="546.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">W58: own plan 3176, 337 over the steps used</text>
 <g opacity="0.35"><line x1="758.0" y1="408.0" x2="758.0" y2="464.0" stroke="#52514e" stroke-width="2"/><polygon points="758.0,470.0 754.0,461.0 762.0,461.0" fill="#52514e"/><text x="758.0" y="432.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 758.0 439.0)">more room</text></g>
 <text x="16.0" y="642.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Seconds per walk point, by how its start was made</text>
 <text x="16.0" y="658.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">built: march_rn.py --build --keep_chart, gated by check B1; copy: an earlier point's state; two lanes run side by side; the build's own seconds are not counted</text>
@@ -431,10 +444,11 @@
 <g><circle cx="544.9" cy="775.1" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875: 7,906 s, copy start, 3 Newton calls</title></g>
 <g><circle cx="552.7" cy="739.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625: 10,416 s, copy start, 4 Newton calls</title></g>
 <g><circle cx="560.5" cy="597.8" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125: 20,317 s, copy start, 7 Newton calls</title></g>
-<line x1="295.1" y1="853.7" x2="560.5" y2="853.7" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="302.9" y="877.7" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">at the built rate: -68.5% of W23-W57's time, 50.7 lane hours fewer</text>
+<g><circle cx="568.3" cy="599.2" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375: 20,219 s, copy start, 7 Newton calls</title></g>
+<line x1="295.1" y1="853.7" x2="568.3" y2="853.7" stroke="#2a78d6" stroke-width="1.5" stroke-dasharray="5 4"/>
+<text x="302.9" y="877.7" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">at the built rate: -69.9% of W23-W58's time, 55.7 lane hours fewer</text>
 <text x="285.2" y="877.7" font-size="11" fill="#2a78d6" text-anchor="end" font-weight="normal">built: 1 call each</text>
-<text x="310.7" y="722.3" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">copy starts W23-W57: 3 calls (W56: 4, W57: 7)</text>
+<text x="310.7" y="722.3" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">copy starts W23-W58: 3 calls (W56: 4, W57-W58: 7)</text>
 <circle cx="115.6" cy="760.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="119.7" y1="769.2" x2="145.6" y2="826.6" stroke="#0b0b0b" stroke-width="1"/>
 <text x="149.6" y="830.6" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">W0: re-noded, 4 calls</text>
@@ -521,6 +535,7 @@
 <g><circle cx="544.9" cy="1068.0" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W55 D 3.0091875: 3 Newton calls, 19 chord steps, start max|F| 5.00e-02</title></g>
 <g><circle cx="552.7" cy="1044.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W56 D 3.00915625: 4 Newton calls, 23 chord steps, start max|F| 5.02e-02</title></g>
 <g><circle cx="560.5" cy="974.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W57 D 3.009125: 7 Newton calls, 4 chord steps, start max|F| 5.05e-02</title></g>
+<g><circle cx="568.3" cy="974.7" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>W58 D 3.00909375: 7 Newton calls, 4 chord steps, start max|F| 5.07e-02</title></g>
 <text x="190.0" y="1025.3" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">copy starts W1-W8: 5 calls, no chord steps (pilot dd3c394b)</text>
 <text x="310.7" y="1056.0" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">copy starts: 3 calls</text>
 <text x="217.1" y="1102.7" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">built starts: 1 call</text>
@@ -624,7 +639,7 @@
 <line x1="686.8" y1="1416.8" x2="670.8" y2="1428.8" stroke="#0b0b0b" stroke-width="1"/>
 <text x="666.8" y="1432.8" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">zero at W74.2 (D 3.00859); fit windows W74.15-W74.35</text>
 <g opacity="0.35"><line x1="758.0" y1="1340.0" x2="758.0" y2="1284.0" stroke="#52514e" stroke-width="2"/><polygon points="758.0,1278.0 762.0,1287.0 754.0,1287.0" fill="#52514e"/><text x="758.0" y="1302.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90.0 758.0 1309.0)">more room</text></g>
-<text x="16.0" y="1512.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Taylor steps per segment at W57 (D 3.009125): 6,031 in all</text>
+<text x="16.0" y="1512.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Taylor steps per segment at W58 (D 3.00909375): 6,099 in all</text>
 <text x="16.0" y="1528.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">segments in order outward from the centre; the Jacobian's time grows with each segment's steps</text>
 <line x1="237.1" y1="1558.0" x2="237.1" y2="1758.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="237.1" y="1773.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">5</text>
@@ -669,9 +684,9 @@
 <g><circle cx="176.2" cy="1689.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 3: 23 steps (0.4%)</title></g>
 <g><circle cx="206.7" cy="1672.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 4: 51 steps (0.8%)</title></g>
 <g><circle cx="237.1" cy="1653.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 5: 121 steps (2.0%)</title></g>
-<g><circle cx="267.6" cy="1626.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 6: 435 steps (7.2%)</title></g>
-<g><circle cx="298.1" cy="1585.9" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>segment 7: 2771 steps (45.9%)</title></g>
-<g><circle cx="328.6" cy="1660.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 8: 88 steps (1.5%)</title></g>
+<g><circle cx="267.6" cy="1626.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 6: 435 steps (7.1%)</title></g>
+<g><circle cx="298.1" cy="1585.3" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>segment 7: 2839 steps (46.5%)</title></g>
+<g><circle cx="328.6" cy="1660.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 8: 88 steps (1.4%)</title></g>
 <g><circle cx="359.0" cy="1663.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 9: 79 steps (1.3%)</title></g>
 <g><circle cx="389.5" cy="1666.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 10: 69 steps (1.1%)</title></g>
 <g><circle cx="420.0" cy="1664.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 11: 73 steps (1.2%)</title></g>
@@ -679,15 +694,15 @@
 <g><circle cx="481.0" cy="1656.3" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 13: 108 steps (1.8%)</title></g>
 <g><circle cx="511.4" cy="1654.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 14: 119 steps (2.0%)</title></g>
 <g><circle cx="541.9" cy="1650.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 15: 139 steps (2.3%)</title></g>
-<g><circle cx="572.4" cy="1646.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 16: 172 steps (2.9%)</title></g>
-<g><circle cx="602.9" cy="1639.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 17: 233 steps (3.9%)</title></g>
-<g><circle cx="633.3" cy="1628.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 18: 386 steps (6.4%)</title></g>
-<g><circle cx="663.8" cy="1629.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 19: 378 steps (6.3%)</title></g>
-<g><circle cx="694.3" cy="1629.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 20: 372 steps (6.2%)</title></g>
-<g><circle cx="724.8" cy="1632.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 21: 324 steps (5.4%)</title></g>
-<circle cx="298.1" cy="1585.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="307.0" y1="1581.4" x2="338.1" y2="1565.9" stroke="#0b0b0b" stroke-width="1"/>
-<text x="342.1" y="1569.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">the tilted valley: 2,771 (46%)</text>
+<g><circle cx="572.4" cy="1646.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 16: 172 steps (2.8%)</title></g>
+<g><circle cx="602.9" cy="1639.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 17: 233 steps (3.8%)</title></g>
+<g><circle cx="633.3" cy="1628.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 18: 386 steps (6.3%)</title></g>
+<g><circle cx="663.8" cy="1629.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 19: 378 steps (6.2%)</title></g>
+<g><circle cx="694.3" cy="1629.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 20: 372 steps (6.1%)</title></g>
+<g><circle cx="724.8" cy="1632.5" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>segment 21: 324 steps (5.3%)</title></g>
+<circle cx="298.1" cy="1585.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="307.0" y1="1580.9" x2="338.1" y2="1565.3" stroke="#0b0b0b" stroke-width="1"/>
+<text x="342.1" y="1569.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">the tilted valley: 2,839 (47%)</text>
 <g opacity="0.35"><line x1="758.0" y1="1588.0" x2="758.0" y2="1644.0" stroke="#52514e" stroke-width="2"/><polygon points="758.0,1650.0 754.0,1641.0 762.0,1641.0" fill="#52514e"/><text x="758.0" y="1612.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 758.0 1619.0)">cheaper</text></g>
 <text x="16.0" y="1822.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Where two profiled windows of the f64 Jacobian spent their time (innermost frame)</text>
 <text x="16.0" y="1838.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">macOS sample at 1 ms; each window is seconds long and shows the segment its threads were in, not the whole Jacobian; * a shorter part is less time there</text>
