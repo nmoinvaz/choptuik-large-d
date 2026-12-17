@@ -4,6 +4,7 @@
     python3 march_rn.py OUT Z1.npz Z2.npz Z3.npz D [D ...] [--threads 10] [--tag mq] [--eps0 5e-4] [--kmax 80]
                         [--feeder_tol 1e-12] [--k3 1.2e6] [--margin_min 3e-4] [--refs DIR] [--dry] [--allow_unraw]
     python3 march_rn.py --build OUT Z1.npz Z2.npz Z3.npz D [--tag mq] [--mutate sign|zero] ...
+    python3 march_rn.py --build OUT Z1.npz - - D1 --at_z1 [--keep_chart [--chart_from C.npz]] [--mutate sign|zero|keep] ...
 
 OUT is a task folder of the raw-data repository. Z1 is a converged state of the re-noded chart (renode.py, pilot.py: its meta
 holds valley, h, hp), the nearest D first; Z2 and Z3 are converged states of the same M at other D's, in the re-noded layout or
@@ -21,7 +22,10 @@ chart). Each D of the ladder, in order:
   before any kernel call on the new chart. A plan that is not finite or has under half or over twice the steps of Z1's is
   replaced by Z1's plan (logged). --keep_chart writes the state with Z1's own h, h' and plan, not designed again (the check
   KEEP: bit for bit Z1's), and B1 and B2 then test Z1's chart at the predicted state; --mutate sign and zero flip or zero Z1's
-  h there and must still fail B1, and --mutate keep moves Z1's h by one ulp and must fail KEEP;
+  h there and must still fail B1, and --mutate keep moves Z1's h by one ulp and must fail KEEP. --at_z1 builds at Z1's own
+  D from Z1 itself, with no prediction (Z2 and Z3 given as -, no --z4; Delta0 is Z1's): a converged state put on another
+  chart, whose node unknowns do not depend on h. --chart_from C.npz, with --keep_chart, takes the kept h, h' and plan from C
+  (a designed-chart state of Z1's M, nodes, valley and series orders) instead of Z1, and KEEP compares with C's;
 - the solve: pilot.py on that file under the M 320 track's stop rules (--start_max 0.4, at most 3 calls to |F| < 1e-3, each
   cutting |F| by 2x, the floor_cut rule), --tol --feeder_tol (1e-12) on every D but the last, the last to 1e-28 and replanned once
   (tag <tag>r);
@@ -106,6 +110,14 @@ def build(a):
     prev3 = in_layout(load(a.z4), nodes) if a.z4 else None  # the cubic through four states
     D = float(a.D[0])
     M = int(zs[0][2]["M"])
+    src = load(a.chart_from) if a.chart_from else None  # the kept chart's source (--chart_from), else Z1
+    if src is not None:
+        sm, zm = src[2], zs[0][2]
+        if ("h" not in sm or int(sm["M"]) != M or list(sm["nodes"]) != nodes or list(sm["valley"]) != list(zm["valley"])
+                or any(sm.get(k) != zm.get(k) for k in ("kt", "kc", "ks", "kfreeze", "match_node"))):
+            raise SystemExit("--chart_from is not a designed-chart state of Z1's M, nodes, valley and series orders")
+    if a.at_z1 and D != float(zs[0][2]["D"]):
+        raise SystemExit(f"--at_z1: D {a.D[0]} is not Z1's D {zs[0][2]['D']!r}")
     base = f"{a.tag}s{'_' + a.mutate if a.mutate else ''}_D{lowD_dd.dname(D)}_M{M}"
     logf = open(os.path.join(a.out, base + ".log"), "a")
 
@@ -128,12 +140,20 @@ def build(a):
     if series.returncode:
         raise SystemExit(f"series_at control failed at D {a.D[0]}:\n{series.stdout}{series.stderr}")
     Delta0 = next(ln.split()[5] for ln in series.stdout.splitlines() if ln.startswith("D "))
-    zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0], D, Delta0 if a.delta0 == "series" else None, prev[0], prev[1], prev3)
-    if a.delta0 == "quad":  # the parabola's own Delta, the series' logged beside it
+    if a.at_z1:  # Z1 itself, its unknowns and Delta untouched
+        zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0])
+        say(f"{base}: the start is Z1 itself at its own D (--at_z1), Delta {zh[-1] + zl[-1]!r}, the series' {Delta0}")
+        Delta0 = str(Decimal(zh[-1]) + Decimal(zl[-1]))
+    else:
+        zh, zl, meta, segs_t, _ = pilot.start_state(*zs[0], D, Delta0 if a.delta0 == "series" else None, prev[0], prev[1],
+                                                    prev3)
+    if a.delta0 == "quad" and not a.at_z1:  # the parabola's own Delta, the series' logged beside it
         say(f"{base}: the parabola's Delta0 {zh[-1] + zl[-1]!r}, the series' {Delta0}")
         Delta0 = str(Decimal(zh[-1]) + Decimal(zl[-1]))
-    say(f"{base}: D {a.D[0]}, Delta0 {Delta0} ({a.delta0}), from {[os.path.basename(p) for p in a.states]}, eps0 {a.eps0:g}, "
-        f"kmax {a.kmax}, mutate {a.mutate or 'none'}, rev {pilot.git_rev()}")
+    how = "z1" if a.at_z1 else a.delta0
+    say(f"{base}: D {a.D[0]}, Delta0 {Delta0} ({how}), from {[os.path.basename(p) for p in a.states]}, eps0 {a.eps0:g}, "
+        f"kmax {a.kmax}, mutate {a.mutate or 'none'}, rev {pilot.git_rev()}"
+        + (f", chart from {os.path.basename(a.chart_from)}" if src is not None else ""))
     hold = None
     if a.hold_k:  # --hold_k 0 is the plain parabola
         K = len(nodes)
@@ -146,7 +166,7 @@ def build(a):
               f"Delta0 bit for bit the plain parabola's {Decimal(plain[0][-1]) + Decimal(plain[1][-1])}; {len(changed)} unknowns "
               f"changed, all in m_h and a_h; max change {np.abs(corr).max():.3e}")
         hold = dict(k=a.hold_k, blocks=["m_h", "a_h"], max_change=float(np.abs(corr).max()))
-    quad = meta.pop("quad")
+    quad = meta.pop("quad", None)  # None only with --at_z1, which predicts nothing
     meta.pop("secant", None)
     ch0 = pilot.Chart(zh, zl, meta, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, segs_t, None, say)
     b, xa, xb = ch0.b, ch0.xa, ch0.xb
@@ -156,19 +176,23 @@ def build(a):
     omega = 2 * np.pi / float(zh[-1] + zl[-1])
     prof = renode.Profile(xi, X, C, xa, xb, omega)
     old = prof.evaluate(ch0.h, ch0.hp)
-    if a.keep_chart:  # Z1's h, h' and plan, so the start stays on the chart of the states it came from
+    if a.keep_chart and src is not None:  # C's h, h' and plan: the start goes onto C's chart
+        h, hp, f = np.asarray(src[2]["h"], dtype=float), np.asarray(src[2]["hp"], dtype=float), None
+        ev = prof.evaluate(h, hp)
+    elif a.keep_chart:  # Z1's h, h' and plan, so the start stays on the chart of the states it came from
         h, hp, f, ev = np.asarray(ch0.h, dtype=float), np.asarray(ch0.hp, dtype=float), None, old
     else:
         h, hp, f, ev = prof.designed(a.eps0, a.kmax)
     say(f"Z1's chart on the predicted state: model margin {old['margin']:.4e}, min(c - x) {old['gap']:.4e}, min x_xi "
         f"{old['min_xxi']:.3f}")
+    kept = "C" if src is not None else "Z1"
     if a.mutate == "sign":
         h, hp = -h, -hp
     elif a.mutate == "zero":
         h, hp = 0 * h, 0 * hp
     if a.mutate:
         ev = prof.evaluate(h, hp)
-    say(f"{'Z1' if a.keep_chart else 'design'} eps0 {a.eps0:g}: raise f {fm0(f)}, model margin {ev['margin']:.4e} ({ev['margin'] / a.eps0:.2f} eps0) at xi "
+    say(f"{kept if a.keep_chart else 'design'} eps0 {a.eps0:g}: raise f {fm0(f)}, model margin {ev['margin']:.4e} ({ev['margin'] / a.eps0:.2f} eps0) at xi "
         f"{ev['margin_xi']:.5f} theta index {ev['margin_theta_index']}, min(c - x) {ev['gap']:.4e}, min x_xi {ev['min_xxi']:.3f}, "
         f"max|h| {ev['h_max']:.3e}, omega max|h'| {ev['omega_hp_peak']:.3e}")
     check("B1", ev["margin"] >= 0.8 * a.eps0 and ev["min_xxi"] >= 0.2,
@@ -181,16 +205,17 @@ def build(a):
     n_old = len(ch0.segs[b]) - 1
     plan = "predicted state"
     t1 = time.time()
-    if a.keep_chart and a.mutate == "keep":  # the control of KEEP: one ulp off in Z1's h
+    if a.keep_chart and a.mutate == "keep":  # the control of KEEP: one ulp off in the kept h
         meta2["h"][0] = float(np.nextafter(meta2["h"][0], np.inf))
     if a.keep_chart:
-        ch = pilot.Chart(zh, zl, meta2, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, [list(g) for g in ch0.segs], None, say)
-        plan = "Z1 (kept)"
-        z1m = zs[0][2]  # Z1's own meta, as stored
+        segs_k = src[2]["segs"] if src is not None else ch0.segs
+        ch = pilot.Chart(zh, zl, meta2, a.threads, 0.0, 0.0, 0, a.tol_step, a.hmax, [list(g) for g in segs_k], None, say)
+        plan = f"{kept} (kept)"
+        z1m = src[2] if src is not None else zs[0][2]  # the kept chart's own meta, as stored
         check("KEEP", [float(v) for v in meta2["h"]] == [float(v) for v in z1m["h"]]
               and [float(v) for v in meta2["hp"]] == [float(v) for v in z1m["hp"]]
               and [[float(v) for v in g] for g in ch.segs] == [[float(v) for v in g] for g in z1m["segs"]],
-              "h, h' and the plan bit for bit Z1's stored ones")
+              f"h, h' and the plan bit for bit {kept}'s stored ones")
     try:
         if a.keep_chart:
             raise StopIteration
@@ -220,10 +245,11 @@ def build(a):
               f"kernel margin {pr['margin_min']:.4e} (bar {0.7 * a.eps0:.4e}), model {ev['margin']:.4e}, difference "
               f"{abs(pr['margin_min'] - ev['margin']):.2e} (bar {0.1 * a.eps0:.1e})")
     meta2["segs"] = ch.segs
+    cf = os.path.basename(a.chart_from) if src is not None else None
     meta2["design"] = dict(eps0=a.eps0, f=f, kmax=a.kmax, model=ev, source=[os.path.basename(p) for p in a.states], plan=plan,
-                           quad=quad, hold=hold)
-    rec = dict(D=D, M=M, Delta0=Delta0, delta0=a.delta0, eps0=a.eps0, kmax=a.kmax, f=f, model=ev, z1_chart=old, plan=plan,
-               plan_steps_z1=n_old,
+                           quad=quad, hold=hold, chart_from=cf)
+    rec = dict(D=D, M=M, Delta0=Delta0, delta0=how, eps0=a.eps0, kmax=a.kmax, f=f, model=ev, z1_chart=old, plan=plan,
+               plan_steps_z1=n_old, at_z1=a.at_z1, chart_from=cf,
                kernel=dict({k: v for k, v in pr.items() if k != "finite"}, F=F, steps=steps), unknowns=len(zh), quad=quad,
                hold=hold,
                mutate=a.mutate or "none", rev=pilot.git_rev(), wall_s=round(time.time() - t0, 1))
@@ -340,12 +366,21 @@ def main():
     ap.add_argument("--mutate", default="", choices=["", "sign", "zero", "keep"])
     # with --build: keep Z1's h, h' and plan instead of designing them again (B1 and B2 then test Z1's chart)
     ap.add_argument("--keep_chart", action="store_true")
+    # with --build: the start is Z1 itself at its own D, no prediction (Z2 and Z3 given as -)
+    ap.add_argument("--at_z1", action="store_true")
+    # with --build --keep_chart: the kept h, h' and plan are this state's instead of Z1's
+    ap.add_argument("--chart_from", default="")
     ap.add_argument("--refs", default=os.path.expanduser("~/Source/choptuik-large-d-raw-push"))
     ap.add_argument("--dry", action="store_true")
     ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
     a = ap.parse_args()
-    a.states = [os.path.abspath(p) for p in (a.z1, a.z2, a.z3)]
+    if a.at_z1 and not (a.build and a.z2 == "-" and a.z3 == "-" and not a.z4):
+        raise SystemExit("--at_z1 is for --build, with Z2 and Z3 given as - and no --z4: the start is Z1 itself")
+    if a.chart_from and not (a.build and a.keep_chart):
+        raise SystemExit("--chart_from is for --build --keep_chart")
+    a.states = [os.path.abspath(p) for p in ((a.z1,) if a.at_z1 else (a.z1, a.z2, a.z3))]
     a.z4 = os.path.abspath(a.z4) if a.z4 else ""
+    a.chart_from = os.path.abspath(a.chart_from) if a.chart_from else ""
     if a.z4 and not a.build:
         raise SystemExit("--z4 is for --build")
     a.refs = os.path.abspath(a.refs)
