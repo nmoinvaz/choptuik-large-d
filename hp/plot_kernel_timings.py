@@ -21,7 +21,7 @@ CSV = os.path.join(HERE, "data", "kernel_timings.csv")
 APPLE = ("mm5", "mac", "macm3")
 # a kernel line's color by its form; base lines take the neutral last slot
 FORM_SLOT = {"lanetilt": 0, "main": 1, "37da2258": 1, "lanetilt+fft": 2, "fused": 3, "fused2": 3, "fused-x86": 3,
-             "old": 4, "parent": 4, "lean": 5, "cs_w": 6, "fieldtilt": 7, "stored": 8}
+             "main-nosme": 2, "old": 4, "parent": 4, "lean": 5, "cs_w": 6, "fieldtilt": 7, "stored": 8}
 X0, PW, ROW, HEAD, GAP, LEFT = 320, 590, 17, 18, 8, 40
 XR = (-20, 45)
 # the points the reader should notice: (comparison, run, label, dx, dy); {p} is the run's change against its base
