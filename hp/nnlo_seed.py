@@ -429,16 +429,29 @@ def resample_s(z, M0, M, K):
     return np.concatenate(out + [z[-1:]])
 
 
-def extrap_b(paths, D, M, K, deg=3):
+def extrap_b(paths, D, M, K, deg=3, nodes=None):
     """alternative (b): form_s.py jump's guess, a degree-deg fit in 1/n of the scaled form-S states (form_s.scale_s),
-    by la.polyfit, resampled to M; returns (z, spread against degree deg - 1, the states' D)"""
+    by la.polyfit, resampled to M; returns (z, spread against degree deg - 1, the states' D). nodes: the target's nodes;
+    a last node beyond the states' own takes each state's p, m, c there from its horizon series (horizon_q_s), the
+    others must be the states' own"""
     import form_s as FS
     import la
     from octo_corrector import load_o
     rows = []
     for p in paths:
         z8, m = load_o(p)
-        rows.append((float(m["D"]), np.asarray(z8[0]) + np.asarray(z8[1]), int(m["M"])))
+        z = np.asarray(z8[0]) + np.asarray(z8[1])
+        old = list(m["nodes"])
+        if nodes is not None and old != list(nodes):
+            if old[:-1] != list(nodes[:-1]) or nodes[-1] < old[-1]:
+                raise SystemExit(f"{p}: nodes {old} cannot be moved to {nodes}")
+            H = horizon_q_s(z8, m, float(nodes[-1]))
+            Mm = int(m["M"])
+            b = 2 * Mm + 3 * Mm * (K - 1)
+            z = z.copy()
+            for j, k in ((0, 0), (1, 1), (2, 3)):
+                z[b + j * Mm:b + (j + 1) * Mm] = H[0, k] + H[1, k]
+        rows.append((float(m["D"]), z, int(m["M"])))
     rows.sort()
     M0 = rows[0][2]
     Y = np.array([FS.scale_s(z, d, M0, K) for d, z, _ in rows])
@@ -507,7 +520,7 @@ def cmd_seed(argv):
             seeds["(a) ladder start.npz (held solve)"] = (np.asarray(za[0]), np.asarray(za[1]))
         else:
             paths = sorted(set(q for g in path.split(";") for q in glob.glob(g)))
-            zb, spread, Ds = extrap_b(paths, D_str, M, K)
+            zb, spread, Ds = extrap_b(paths, D_str, M, K, nodes=nodes)
             tag = f"(b) deg-3 1/n fit of D {','.join(format(d, 'g') for d in Ds)}"
             seeds[tag + ", its Delta"] = (zb, np.zeros_like(zb))
             # with Track C's Delta, as form_s.py jump --delta series puts it
@@ -678,13 +691,15 @@ def cmd_plot(argv):
     from data_stamp import data_stamp
     src = os.path.join(HERE, "data", "nnlo_seed_b2.csv")
     rows = [r for r in csv.DictReader(open(src)) if r["layout"] != "its own (held, form_s.py jump)"]
-    spec = [("NNLO K1K2", "NNLO seed (F, K1, K2)"), ("NNLO K1 (K2 dropped)", "NNLO seed, K2 dropped (control)"),
-            ("(b)", "1/n fit of the form-S solves at D 216-263")]
+    spec = [("NNLO K1K2", "NNLO seed, tuned F"), ("NNLO K1K2, F fitted", "NNLO seed, F fitted"),
+            ("NNLO K1 (K2 dropped)", "NNLO seed, K2 dropped"),
+            ("(b)", "1/n fit of form-S solves, D 216-263")]
     pts = {}
     for key, _ in spec:
         best = {}
         for r in rows:
-            if r["seed"].startswith(key) and not (key == "NNLO K1K2" and "K1 (" in r["seed"]):
+            hit = (r["seed"].startswith("(b)") and r["seed"].endswith("Track C's Delta")) if key == "(b)" else r["seed"] == key
+            if hit:
                 D = float(r["D"])
                 # at D 2000 the NNLO seed is drawn in the state's layout, the fit in the 0.7 layout
                 if key == "(b)" or float(r["x_last"]) == max(float(q["x_last"]) for q in rows if float(q["D"]) == D):
