@@ -10,6 +10,13 @@ the tables, what the copy starts cost against the built-start rate, and the marg
 The fits go through solver/proof/la.py's double-double least squares, so the python needs multidouble 6.7 or later and
 python-flint (requirements-dd.txt).
     cd hp && python3 plot_walk_cost.py [-o walk_cost.svg]
+    cd hp && python3 plot_walk_cost.py --planted [--mutate=linear]
+
+--planted runs the margin fit on margins with a known zero before it is trusted on the logs': the quadratic PLANTED at
+the n of every build margin in data/walk_cost.csv, each rounded to the 5 digits the build logs print. Pass, written
+before the first run: the quadratic over all puts the zero within 0.05 of a point of the planted one, and the zeros
+over the fit windows bracket it. Exit 0 on a pass, 1 otherwise. --mutate=linear fits straight lines instead, the
+control: it must fail.
 """
 import csv
 import math
@@ -36,6 +43,8 @@ B1_BAR = 0.8 * EPS0
 H, D_TOP = 3.125e-5, 3.0109375  # the walk's step and the D above W0: point n is at D_TOP - (n + 1) H
 KIND = {"built": (0, 1), "copy": (1, 0), "re-noded": (-1, 3)}  # start kind: SERIES slot, SHAPES index
 MIN_WINDOW = 12  # the fewest margins a window of the quadratic fit holds
+PLANTED = (-6.4e-9, -7.15e-6, 5.65e-4)  # a n^2 + b n + c, near the logs' own margins
+DEG = 2  # the degree of the margin fits; --mutate=linear makes it 1
 
 
 def spans(points):
@@ -77,13 +86,13 @@ def margin_fits(ms):
     least MIN_WINDOW consecutive margins that starts at the first or ends at the last, as quadratics; the linear fit over
     all as the slope's mean. ms: [(n, margin)] in order"""
     x, y = [float(n) for n, _ in ms], [m for _, m in ms]
-    quad = la.polyfit(x, y, 2)
+    quad = la.polyfit(x, y, DEG)
     lin = la.polyfit(x, y, 1)
     wins = []
     for k in range(MIN_WINDOW, len(ms) + 1):
         for sl in {(0, k), (len(ms) - k, len(ms))}:
             sl = slice(*sl)
-            c = la.polyfit(x[sl], y[sl], 2)
+            c = la.polyfit(x[sl], y[sl], DEG)
             wins.append((ms[sl][0][0], ms[sl][-1][0], zero_of(c, x[-1]), max(abs(v - polyval(c, u))
                                                                               for u, v in zip(x[sl], y[sl]))))
     return dict(quad=quad, zero=zero_of(quad, x[-1]), lin=lin, lin_zero=zero_of(lin, x[-1]),
@@ -133,7 +142,24 @@ def b1_rule(svg, xm, y, h, first):
     svg.text(px + 5, y + 12, f"B1 fails from W{first} on", size=10, fill=INK_SOFT)
 
 
+def planted():
+    """the margin fit on the planted quadratic, rounded as the logs print: exit 0 if it finds the planted zero"""
+    ns = [int(r["point"][1:]) for r in load("walk_cost.csv") if r["model_margin"]]
+    ms = [(n, float(f"{polyval(PLANTED, n):.4e}")) for n in ns]
+    true = zero_of(PLANTED, ns[-1])
+    fit = margin_fits(ms)
+    zs = [w[2] for w in fit["wins"] if w[2] is not None]
+    ok = abs(fit["zero"] - true) <= 0.05 and min(zs) <= true <= max(zs)
+    print(f"planted zero W{true:.4f}; fit (degree {DEG}) over all W{fit['zero']:.4f}, windows W{min(zs):.4f} to "
+          f"W{max(zs):.4f}: {'pass' if ok else 'FAIL'} (bar 0.05 and a bracket)")
+    return 0 if ok else 1
+
+
 def main():
+    if "--planted" in sys.argv:
+        global DEG
+        DEG = 1 if "--mutate=linear" in sys.argv else 2
+        sys.exit(planted())
     out = sys.argv[sys.argv.index("-o") + 1] if "-o" in sys.argv else os.path.join(HERE, "walk_cost.svg")
     rows = load("walk_cost.csv")
     for r in rows:
