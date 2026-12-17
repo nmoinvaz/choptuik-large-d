@@ -1034,7 +1034,7 @@ def selftest():
         path = os.path.normpath(os.path.join(HERE, q))
         src = open(path, encoding="utf-8").read()
         mutated = dict(files)
-        mutated[path] = ast.parse(src + "\n\n\ndef planted(a, b):\n    return np.linalg.lstsq(a, b, rcond=None)\n")
+        mutated[path] = ast.parse(src + "\n\nimport numpy as np\n\n\ndef planted(a, b):\n    return np.linalg.lstsq(a, b, rcond=None)\n")
         check(f"control: a raw np.linalg.lstsq added to {os.path.basename(q)} is reported",
               path in files and any(b[0] == rel(path) for b in classify(scan(mutated))[0]))
         for what, plant in (("from numpy.linalg import lstsq as ls", "from numpy.linalg import lstsq as ls\n\n\ndef planted(a, b):\n    return ls(a, b)\n"),
@@ -1047,7 +1047,7 @@ def selftest():
             mutated[path] = ast.parse(src + "\n\n" + plant)
             check(f"control: `{what}` added to {os.path.basename(q)} is reported",
                   any(b[0] == rel(path) for b in classify(scan(mutated))[0]))
-        mutated[path] = ast.parse(src + "\n\n\ndef planted(a):\n    return np.abs(a) + np.median(a)\n")
+        mutated[path] = ast.parse(src + "\n\nimport numpy as np\n\n\ndef planted(a):\n    return np.abs(a) + np.median(a)\n")
         check(f"a np.abs and np.median added to {os.path.basename(q)} are not reported: only its fits are", not any(b[0] == rel(path) for b in classify(scan(mutated))[0]))
     # discovery (#1158): a float64 inverse in a file that no list names is found wherever the file is
     on_disk ={os.path.join(d, f) for d, _, fs in os.walk(HERE) for f in fs if f.endswith(".py") and "__pycache__" not in d}
