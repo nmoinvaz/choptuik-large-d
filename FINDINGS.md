@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 349 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 350 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f682"></a>F682 | 2026-12-17 | Lemma S(3) and lemma 6b0(3) are confirmed by a second implementation in mpmath intervals sharing no code with the certificate: over X6 it certifies both at the certificate's settings, and each of the certificate's 133 Lipschitz entries equals or exceeds its own on the same series. The real reach is now quoted as 0.0840, rounded down. | certified | P2 certificate | [#354](https://github.com/nmoinvaz/choptuik-large-d/issues/354) |
 | <a id="f681"></a>F681 | 2026-12-17 | gamma at D 3.125, M 256 (#1070): 0.21482076603238787 (lam 4.655043450730611), one sign change of det M(lam) in 8 determinants, \|F\| 9.4e-29 after the polish. No lower M was run at D 3.125, so there is no gamma dM; the drop of 0.01257 from gamma(3.15) at M 160 mixes D and M. | numerical evidence | low D | [#1070](https://github.com/nmoinvaz/choptuik-large-d/issues/1070) |
 | <a id="f680"></a>F680 | 2026-12-17 | Delta at M 320 on 22 nodes: 2.0494223764900221 at D 3.0090625, 2.0489085547765558 at D 3.00903125 and 2.0483942152055782 at D 3.009 (\|F\| at most 9.3e-27). Each started from a build keeping its nearest point's chart and plan and converged in one Newton call; the copy starts before them took 7. The local exponent's lowest point is now 0.0724 at D 3.009015625, 6.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f679"></a>F679 | 2026-12-17 | Lemma B3.7's Gevrey certificate (M = 1) is confirmed by an independent majorant checked in exact rationals at the certificate's t1 and V in all three configurations, and by a second outer recursion agreeing with b3_outer_m1.py to 4.4e-60; its \|2 Phi\| < t1 intervals are now rounded inward and checked in arb. | certified | P2 certificate | [#354](https://github.com/nmoinvaz/choptuik-large-d/issues/354) |
