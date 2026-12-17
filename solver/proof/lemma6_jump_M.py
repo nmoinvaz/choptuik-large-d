@@ -56,6 +56,7 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
                --mutate=partial only J_{D,1} = 0 assumed (psi_{D,+-3} free): G_slow is not square, must fail
                --mutate=coords  (1 - i mu w) in the change of variables at xi_a: at M = 1 not caught (second order,
                                 A_certify.md 11.6); reported
+               --mutate=Bscale  the S rows of B times 5 (#39): exit 0 if rho_6a >= 1 (caught), 3 if not
 """
 import json
 import os
@@ -490,6 +491,11 @@ def slow_fast(M, V, xia, w, mutate=None):
     for r in range(ne):
         T[2 * no + r, 2 * no + r] = acb(1)
     B = acb_mat([[V[i, j] for j in range(nd)] for i in range(nd)])
+    if mutate == "Bscale":
+        # the S rows of B (they enter only the fast rows v) times 5, as in #39's review (review_39/check_6a.py)
+        for i in range(no, 2 * no):
+            for j in range(nd):
+                B[i, j] = 5 * B[i, j]
     G = T * B
     ucols = list(range(no, nd))
     if mutate == "partial":
@@ -840,7 +846,7 @@ def main():
             out["x"] = list(FPM.ZEROS[M])
         with open(opts["json"], "w") as fh:
             json.dump(out, fh, indent=1)
-    if mutate == "swap":
+    if mutate in ("swap", "Bscale"):
         return 0 if not ok else 3
     return 0 if ok else 2
 
