@@ -47,7 +47,7 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
     python3 lemma6_jump_M.py --reload-check=b.json [--mutate=plain]   a stored B in its own format, then its exact
         copy: the inflation of the format, and exit 0 if the copy gives back every loaded ball (or the mutation caught)
     python3 lemma6_jump_M.py --compare-rho6a=a.json,b.json   exit 0 if b's rho_6a ball contains a's (a: the in-memory
-        run, b: the --load-B run), 1 if not
+        run, b: the --load-B run), 1 if not, 2 if a 10-digit string leaves it undecided
     mutations: --mutate=swap    y- = conj(y+) without the reflection mu -> -mu: must fail
                --mutate=partial only J_{D,1} = 0 assumed (psi_{D,+-3} free): G_slow is not square, must fail
                --mutate=coords  (1 - i mu w) in the change of variables at xi_a: at M = 1 not caught (second order,
@@ -440,18 +440,25 @@ def rho6a_ball(path):
 
 
 def compare_rho6a(a_path, b_path):
-    """does the rho_6a ball of b (a --load-B run) contain that of a (the in-memory run)? Exit 0 if it does, 1 if not"""
+    """does the rho_6a ball of b (a --load-B run) contain that of a (the in-memory run)? Exit 0 if it does, 1 if not.
+    A 10-digit "rho6a" string is a decimal ball around the ball, which decides only disjointness: exit 1 if the two are
+    disjoint, 2 if containment is not decided"""
     ctx.prec = POST_PREC
     (alo, ahi, aw), (blo, bhi, bw) = rho6a_ball(a_path), rho6a_ball(b_path)
-    inside = blo <= alo and ahi <= bhi
+    exact = "exact" in aw and "exact" in bw
+    inside, apart = blo <= alo and ahi <= bhi, bhi < alo or ahi < blo
     ra, rb = (ahi - alo) / 2, (bhi - blo) / 2
     print(f"   a: {a_path}: {aw}")
     print(f"   b: {b_path}: {bw}")
     print(f"   radius b / a - 1 = {float(rb / ra - 1) if ra else float('inf'):.3e}; midpoint b - a = "
           f"{float((blo + bhi - alo - ahi) / 2):.3e}; upper end b - a = {float(bhi - ahi):.3e} (b's bound is "
           f"{'not ' if bhi < ahi else ''}on the safe side); equal balls: {(alo, ahi) == (blo, bhi)}")
-    print(f"b's rho_6a ball contains a's: {inside}")
-    return 0 if inside else 1
+    if exact or apart:
+        print(f"b's rho_6a ball contains a's: {inside and not apart}"
+              + ("" if exact else " (the decimal balls are disjoint)"))
+        return 0 if inside and not apart else 1
+    print("b's rho_6a ball contains a's: not decided (decimal balls that overlap)")
+    return 2
 
 
 def slow_fast(M, V, xia, w, mutate=None):
