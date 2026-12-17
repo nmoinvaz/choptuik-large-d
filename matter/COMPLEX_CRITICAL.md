@@ -17,10 +17,10 @@ is.
   0.05 < Re λ < 5 and |Im λ| < Im λ_osc + 1.5, find these and λ = 1 and no other growth rate: the other zeros, on the
   jump method's resonance line Im λ = ω, all move when the circle radius changes (§2).
 - **The real DSS's imaginary sector has no unstable mode.** It is a free test field on the DSS metric (derived in
-  sympy from □ψ = 0). Winding counts of its determinant find only the exact λ = 0 phase rotation in −0.05 < Re λ < 6,
-  |Im λ| < 3ω/2, at D = 4, 10, 20 (new code, double precision) and D = 60 (hp/modecount_cx, double-double); the
-  repository's earlier counts with the crate found the same at D = 8.25–67. So the real DSS keeps the real scalar's
-  single unstable mode.
+  sympy from □ψ = 0), as Gundlach found at D = 4, where he states that all its modes are damped (§3). Winding counts
+  of its determinant find only the exact λ = 0 phase rotation in −0.05 < Re λ < 6, |Im λ| < 3ω/2, at D = 4, 10, 20
+  (new code, double precision) and D = 60 (hp/modecount_cx, double-double); the repository's earlier counts with the
+  crate found the same at D = 8.25–67. So the real DSS keeps the real scalar's single unstable mode.
 - **No count changes with D**, so there is no crossover dimension, and the complex scalar's critical exponent is the
   real scalar's, γ(D) = 1/λ_phys(D) → 1/2.
 - Each method's counts pass a planted zero, which is counted, and a mutated equation, which changes the count; HE95b's
@@ -195,7 +195,9 @@ equation, is rejected). Write the complex field as φ = φ_R + iεψ on the real
   $`(\partial_\tau + \lambda + (1 + c_1)(k + 1) - n/2)P_k = \ldots`$ and the m equation gives $`M_{k+1}`$ explicitly.
 
 This is the test-field problem of notes/GHOST_ADMIXTURE.md, where an ordinary or a ghost second scalar obeys the same
-equation.
+equation. At D = 4 the decoupling and the test-field equation are Gundlach's (PRD 55, 695 (1997), Sec. IV C), who
+states that "all these modes are damped", without growth rates or details (notes/LIT_REVIEW.md, addendum of issue
+#378).
 
 **The determinant** (`complex_imag.py`). Multiple shooting in the folded layout of hp (p, m odd in θ, M points on
 the half period). Unknowns: the centre datum P₁, the test field's (P, Q) at each node of the stored state, and Q at the
@@ -363,44 +365,19 @@ D ≤ 80.
 - **complex_imag.py at D = 60.** Not a disagreement but a limit: the independent double-precision determinant is
   rounding noise there (§3), so the D = 60 count rests on hp/modecount_cx alone.
 
-## 6. Proposed text for matter/CSS.md, matter/STRUCTURE.md and the README
+## 6. Text for matter/CSS.md, matter/STRUCTURE.md and the README
 
-For matter/CSS.md §11, replacing the bullet "**κ = 0 (free complex scalar)**":
+The text this section proposed for matter/CSS.md §4 and §11 and for matter/STRUCTURE.md §7 is merged there (#378).
 
-> - **κ = 0 (free complex scalar)**: ω(D) and |f(0)|(D) were computed to D = 80 and extrapolated (§7). Its second,
->   oscillatory unstable mode (λ = 0.2587 ± 3.5022i at D = 4, HE95b's σ = ±3.50224 − 0.25867i) was followed to D = 80
->   in [COMPLEX_CRITICAL.md](COMPLEX_CRITICAL.md): Re λ_osc rises to 0.522 (0.536 extrapolated), so the κ = 0 CSS has
->   three unstable directions at every D and is never critical; the real DSS is (its imaginary sector adds no unstable
->   mode).
+For the README, in "What is known about the selection, and what is open", one sentence (proposed, not applied): "For a
+free complex scalar the critical solution is the real DSS at every D checked (4–67): its imaginary sector, a free test
+field on the DSS metric, has no growing mode, as Gundlach found at D = 4[^3], while Hirschmann and Eardley's CSS keeps
+a second, oscillatory unstable mode[^24] to D = 80 (matter/COMPLEX_CRITICAL.md)."
 
-For matter/CSS.md §4, the row "κ = 0: λ (real)": "γ = 0.387106 [HE95b abstract on arXiv]; their text gives
-σ = −2.58324i ± 0.00002i, γ = 0.387111 ± 0.000003", and the row "κ = 0: oscillatory mode": "σ = ±(3.50224 ± 0.00001)
-− (0.25867 ± 0.00001)i [HE95b, Sec. VII], i.e. λ = 0.25867 ± 3.50224i".
+## 7. notes/LIT_REVIEW.md entries
 
-For matter/STRUCTURE.md §7, after "(conjecture; in D = 4 the free complex scalar's CSS solution has more than one
-unstable mode, so it is not critical for κ = 0, while it is for κ ≳ 0.075)": "The same holds at every D up to 80, where
-its oscillatory pair has Re λ = 0.52 (matter/COMPLEX_CRITICAL.md); the free complex scalar's critical solution is the
-real DSS, whose imaginary sector has no unstable mode."
-
-For the README, in "What is known about the selection, and what is open", one sentence: "For a free complex scalar the
-critical solution is the real DSS at every D checked (4–67): its imaginary sector, a free test field on the DSS
-metric, has no growing mode, while Hirschmann and Eardley's CSS keeps a second, oscillatory unstable mode to D = 80
-(matter/COMPLEX_CRITICAL.md)."
-
-## 7. Proposed notes/LIT_REVIEW.md entries
-
-- **[HE95b] E. W. Hirschmann, D. M. Eardley, "Critical exponents and stability at the black hole threshold for a
-  complex scalar field", PRD 52, 5850 (1995), arXiv:gr-qc/9506078** (read 2026-11-08: the arXiv listing, the ar5iv
-  rendering of v3, the v3 PDF's first page). Contains: the linear perturbations of their D = 4 CSS solution, five zeros
-  of det A in the lower half σ plane (σ = 0 and −i gauge, the black-hole mode σ = −2.58324i ± 0.00002i, the pair
-  σ = ±(3.50224 ± 0.00001) − (0.25867 ± 0.00001)i), γ = 0.387111 ± 0.000003, and the statement that the solution is
-  "unstable via a growing oscillatory mode", so not critical. The listing's abstract gives γ ≈ 0.387106 instead
-  (versions 1 and 2 were withdrawn). Does not contain: any dimension other than 4, κ ≠ 0 (that is HE97), or the real
-  DSS solution's perturbations as a complex field.
-- **Gundlach, PRD 55, 695 (1997), arXiv:gr-qc/9604019**, as quoted in notes/GHOST_ADMIXTURE.md through the review
-  arXiv:gr-qc/9712084: of the Choptuik solution's perturbations as a free complex scalar "only one of them, purely real,
-  has Re λ > 0". Not reread here; the body of the 1997 paper has still not been read in this repository, so the entry
-  should stay marked as read through the review only.
+The two entries this section proposed, for HE95b and for Gundlach 1997, are in notes/LIT_REVIEW.md's addendum of issue
+#378, after a reading of HE95b's v3 TeX source and of Gundlach 1997's Sec. IV C.
 
 ## 8. Scripts, data and how to reproduce
 

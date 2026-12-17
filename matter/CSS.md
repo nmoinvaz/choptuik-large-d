@@ -525,9 +525,12 @@ zeros of the inner jump found in STRUCTURE.md §7 was not checked.
   O(1/n) inner equations.
 - **The published D ≥ 5 solutions** [AGH12, AH20a]: the explanation offered in §3 (a horizon condition weaker than
   analyticity) is a likely reading, not verified against their codes.
-- **κ = 0 (free complex scalar)**: ω(D) and |f(0)|(D) were computed to D = 80 and extrapolated (§7). λ(D) and its
-  second, oscillatory unstable mode (λ = 0.2587 ± 3.5022i at D = 4) were not followed in D. So whether the κ = 0
-  solution becomes critical (one unstable mode) at large D is open.
+- **κ = 0 (free complex scalar)**: ω(D) and |f(0)|(D) were computed to D = 80 and extrapolated (§7). Its second,
+  oscillatory unstable mode (λ = 0.2587 ± 3.5022i at D = 4, HE95b's σ = ±3.50224 − 0.25867i) was followed to D = 80
+  in [COMPLEX_CRITICAL.md](COMPLEX_CRITICAL.md): Re λ_osc rises to 0.522 at D = 80 (0.536 extrapolated), so the κ = 0
+  CSS has three unstable directions at every D checked, 4 to 80, and is not critical there. The real DSS is the free
+  complex scalar's critical solution at every D checked, 4 to 67, since its imaginary sector adds no unstable mode
+  (numerical evidence: counts in finite boxes).
 - **Other κ.** The inner zero was followed for κ ∈ [0, 1]; finite-D runs were made only for κ = 1 and κ = 0. In
   solver units (G = 2nT) the HE field is F = √n φ, so a fixed HE κ means a curvature κn growing with D. At D = ∞
   the HE normalization is the natural one: F = O(1) there (§8).

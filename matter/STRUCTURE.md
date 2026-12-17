@@ -367,7 +367,9 @@ $`\partial_t(\phi_t/c) = c\,\phi_s`$, $`c_s = 2\lvert\phi_t\rvert^2/c`$, whose p
 Z, the shifts and the phase rotation (derived [`struct_symmetry.py`]). So λ = 2 is an exact growth rate of any D = ∞
 critical solution of these models, and **γ∞ = 1/2 is predicted** wherever that mode is the relevant one (conjecture; in D = 4
 the free complex scalar's CSS solution has more than one unstable mode, so it is not critical for κ = 0, while it is for
-κ ≳ 0.075).
+κ ≳ 0.075). For κ = 0 that holds at every D checked, 4 to 80; at D = 80 its oscillatory pair has Re λ = 0.52
+([COMPLEX_CRITICAL.md](COMPLEX_CRITICAL.md)). The free complex scalar's critical solution is the real DSS, whose
+imaginary sector has no unstable mode (numerical evidence, D = 4 to 67).
 
 **The phase-rotating CSS solution closes on one harmonic.** With y = p − m complex, the README's derivation of the inner
 problem applied to each component (η = n(b − 1) is then the sum of the components' p² + m²) gives (argued; it agrees

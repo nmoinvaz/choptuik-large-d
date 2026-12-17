@@ -2750,3 +2750,49 @@ has his 1966 note (Ukrain. Mat. Zh. 18 (6), 135–140) but no page for the 1967 
 AUTO's remeshing code, and the texts of Knoll–Keyes, Parks et al. and Deuflhard (1974). Not searched: methods that cut
 the cost of forming the Jacobian itself (column compression by structure, reuse across D). So this addendum gives
 candidates and their sources, not evidence that any of them works here.
+
+## Addendum (2026-12-17, issue #378): Hirschmann–Eardley 1995's γ, and Gundlach 1997 on the real DSS as a complex field
+
+**Question.** matter/COMPLEX_CRITICAL.md (#95) proposed two entries: Hirschmann and Eardley's 1995 perturbation paper,
+whose γ differs between its arXiv listing and its v3 text, and Gundlach 1997, quoted until now only through his 1998
+review. What do the two papers contain, and what does COMPLEX_CRITICAL.md §3's D = 4 result owe to Gundlach?
+
+**How read.** The arXiv e-print sources, fetched with curl on 2026-12-17 (hashes in [REF_CHECK.md](REF_CHECK.md),
+addendum of issue #378) and read as LaTeX; quotes are verbatim, with the math in Unicode.
+- HE95b: v3's `9506078.tex` (dated 21 Aug 1995), in full; the arXiv listing and its API record; INSPIRE's record.
+  Versions 1 and 2 are withdrawn, and their sources answer 404. #95 had read the ar5iv rendering of v3 and the v3 PDF's
+  first page (2026-11-08).
+- Gundlach 1997, gr-qc/9604019 v1 (`chop2.tex`, dated 8 April 1996): the abstract, Sec. IV C ("The free complex scalar
+  field model") and Sec. V C, in full; the rest searched for "complex". #619 had read Sec. IV A and Apps. B and E.
+- Gundlach's review, gr-qc/9712084 v3 (`critreview_atmp_rev.tex`): Sec. 4.2 ("CSS and DSS critical solutions").
+- Text addressed to an AI agent: none in the three sources.
+
+| Work | Bears on | What it contains | What it does not contain |
+|---|---|---|---|
+| **E. W. Hirschmann, D. M. Eardley**, *Critical exponents and stability at the black hole threshold for a complex scalar field*, PRD 52, 5850 (1995), gr-qc/9506078 v3, read in full | matter/COMPLEX_CRITICAL.md §2 and §5; matter/CSS.md §4 | **Modes** (Sec. III). Perturbations e^{−iστ} with τ = log(−t): "Eigenvalues in the lower half plane Im σ < 0 belong to unstable (growing) normal modes", and γ = −1/Im σ. **Results** (Sec. VII). Five simple zeros of det A in the lower half plane: the gauge modes σ = 0 and −i, the black-hole mode "σ = −2.58324i ± 0.00002i", which "corresponds [...] to a critical exponent of γ = 0.387111 ± 0.000003", and the pair "σ = ±(3.50224 ± 0.00001) − (0.25867 ± 0.00001)i". The same γ in the abstract ("γ ≈ 0.387111 ± 0.000003"), in Sec. I and in Sec. VIII. The determinant and its count are in the row of the addendum of issue #619. **Discussion** (Sec. VIII). The CSS "appears to be an attractor of codimension 3", and it is "highly plausible" that its oscillatory instability "would evolve nonlinearly toward the original real choptuon". | The value 0.387106 of the arXiv listing's abstract (and of INSPIRE's copy of it). Any dimension other than 4, the κ-model's coupling (that is HE97), and the real DSS solution's perturbations as a complex field. |
+| **C. Gundlach**, *Understanding critical collapse of a scalar field*, PRD 55, 695 (1997), gr-qc/9604019 v1, Secs. IV C and V C | matter/COMPLEX_CRITICAL.md §3; notes/GHOST_ADMIXTURE.md §4 | **Sec. IV C.** The free complex scalar's action is that of two real scalars, so the real DSS solves it, and "purely imaginary scalar field perturbations δψ of any purely real solution φ decouple from the purely real perturbations δφ", because the stress tensor is a sum of terms quadratic in each. "These obey the wave equation on the fixed background metric with source φ*, while the corresponding metric perturbations vanish to linear order. I have checked that all these modes are damped." "Details will be given elsewhere." The CSS solution's "not one but three unstable modes" are credited to HE95b, and the real DSS as the complex field's critical solution to Choptuik (private communication). **Sec. V C.** "Allowing for complex scalar field perturbations around the real Choptuik solution does not add any unstable modes." **Abstract.** "My results carry over to the free complex scalar field." | Growth rates of the imaginary sector, the region of λ searched, how the check was made, and any D ≠ 4. |
+| **C. Gundlach**, *Critical phenomena in gravitational collapse*, Adv. Theor. Math. Phys. 2, 1 (1998), gr-qc/9712084 v3, Sec. 4.2 | notes/GHOST_ADMIXTURE.md §4, which quotes it | HE95b's CSS "has three modes with Re λ > 0 [HE2] and is therefore not the critical solution". Gundlach 1997 "examined complex scalar field perturbations around Choptuik's real scalar field critical solution and found that only one of them, purely real, has Re λ > 0", which "had been seen already in collapse calculations" (Choptuik, private communication). | More than the 1997 paper's statement. |
+
+### Verdicts
+
+- **HE95b's γ.** The v3 text gives γ = 0.387111 ± 0.000003, the same in all five places. The listing's abstract gives
+  γ ≈ 0.387106, which the v3 text does not contain. Where that value comes from is not known: the withdrawn versions
+  are not served, and the published APS abstract was not opened (403). Ours, 0.3871055, lies within neither
+  (matter/COMPLEX_CRITICAL.md §5).
+- **The real DSS as a complex field at D = 4 is Gundlach's.** COMPLEX_CRITICAL.md §3's decoupling, its test-field
+  equation and its D = 4 conclusion, no growing mode in the imaginary sector, are in Gundlach 1997, Sec. IV C, stated
+  without numbers. COMPLEX_CRITICAL.md §1 and §3 credit him.
+- **GHOST_ADMIXTURE.md §4** says "the 1997 paper's body has not been read here, only its abstract and the review".
+  Sec. IV C is now read, and it says what the review says it does. Reported, not edited.
+
+### References checked
+
+In [REF_CHECK.md](REF_CHECK.md), addendum of issue #378. All three are OK.
+
+### Gap statement
+
+- **Not read.** The published APS texts of the two papers, the parts of Gundlach 1997 not named above (searched for
+  "complex" only) and the rest of the review.
+- **Not searched.** Later work on the real DSS's imaginary perturbations (Gundlach's "details elsewhere"), and on the
+  complex scalar's critical solution in D > 4.
+- **No novelty sentence** was added by this task. The proposed README sentence is in matter/COMPLEX_CRITICAL.md §6.
