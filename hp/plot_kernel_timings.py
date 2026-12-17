@@ -113,7 +113,7 @@ def panel(svg, y, title, sub, bls):
         lo, hi = (min(bl["base"]) / bl["mean"] - 1) * 100, (max(bl["base"]) / bl["mean"] - 1) * 100
         if hi > lo:
             svg.add(f'<rect x="{xm(lo):.1f}" y="{top:.1f}" width="{xm(hi) - xm(lo):.1f}" height="{bottom - top:.1f}" '
-                    f'fill="{GRID}"><title>{bl["comp"]}: base runs from {fmt_pct(lo)} to {fmt_pct(hi)}</title></rect>')
+                    f'fill="{GRID}"><title>{esc(bl["comp"])}: base runs from {fmt_pct(lo)} to {fmt_pct(hi)}</title></rect>')
         svg.line(xm(0), top, xm(0), bottom, INK_SOFT)
         for i, rs in enumerate(bl["lines"]):
             cy = top + i * ROW + ROW / 2
@@ -157,8 +157,10 @@ def main():
     a = ap.parse_args()
     rows = list(csv.DictReader(open(CSV, newline="")))
     bls = blocks(rows)
-    apple = [b for b in bls if b["rows"][0]["machine"] in APPLE]
-    x86 = [b for b in bls if b["rows"][0]["machine"] not in APPLE]
+    # a comparison with no test kernel yet (R4, the SME A/B's base) is in the printed table only
+    shown = [b for b in bls if len(b["lines"]) > 1]
+    apple = [b for b in shown if b["rows"][0]["machine"] in APPLE]
+    x86 = [b for b in shown if b["rows"][0]["machine"] not in APPLE]
     svg = Svg(1000)
     y = panel(svg, 22, "Apple cores: the seconds of hp's Newton call against an older kernel, run by run",
               "one mark per run, its mean Newton call: circles ran alone, squares beside a second process, ticks are "
