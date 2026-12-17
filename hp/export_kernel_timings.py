@@ -17,13 +17,14 @@ BUILDS the kernels they ran; MACHINES the CPUs. Readers:
                from the folder's driver log (`run <n> build <B> load ...`)
 Columns: machine, cpu, threads, procs (processes of this kind running at once), comparison (the set the run is timed
 in), role (base: the comparison's reference kernel; test otherwise), build (BUILDS key), venv, kernel_commit (hp's
-commit; empty where the record names none), multidouble, form, run, state, M, tilted, calls, call_s (each Newton call's
-seconds, as recorded), call_mean_s, jacobian_mean_s, factor_s, user_s, max_rss_mb, instructions, cycles, ipc
-(instructions / cycles, of the whole process: for rii runs that includes the factor), load_start (1-minute load average
-at the start), source, raw_commit (the last raw commit that changed the source at REV). An empty cell is a value the
-run did not record. macOS `time -l` counts instructions and cycles of the process it starts; where that is a wrapper
-(`nice timeout python ...`) the counts are the wrapper's, under 1e6 per user-CPU second against about 6e9 for a run,
-and are left out (WRAPPER).
+commit; empty where the record names none), multidouble, form, run, state, M, tilted, plan_steps (the steps of the plan
+the Newton calls ran, where the record gives it: a walk point's steps_tilted, step_timing's "plan steps"), calls, call_s
+(each Newton call's seconds, as recorded), call_mean_s, jacobian_mean_s, factor_s, user_s, max_rss_mb, instructions,
+cycles, ipc (instructions / cycles, of the whole process: for rii runs that includes the factor), load_start (1-minute
+load average at the start), source, raw_commit (the last raw commit that changed the source at REV). An empty cell is a
+value the run did not record. macOS `time -l` counts instructions and cycles of the process it starts; where that is a
+wrapper (`nice timeout python ...`) the counts are the wrapper's, under 1e6 per user-CPU second against about 6e9 for a
+run, and are left out (WRAPPER).
 
     cd hp && python3 export_kernel_timings.py [--raw CLONE] [--rev REV]            writes the table
     cd hp && python3 export_kernel_timings.py --verify [--raw CLONE] [--rev REV]   rebuilds it from the records and the
@@ -51,8 +52,8 @@ from raw_sources import GIT_LOCATION_VARS  # noqa: E402
 RAW = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 OUT = os.path.join(HERE, "data", "kernel_timings.csv")
 COLS = ["machine", "cpu", "threads", "procs", "comparison", "role", "build", "venv", "kernel_commit", "multidouble",
-        "form", "run", "state", "M", "tilted", "calls", "call_s", "call_mean_s", "jacobian_mean_s", "factor_s",
-        "user_s", "max_rss_mb", "instructions", "cycles", "ipc", "load_start", "source", "raw_commit"]
+        "form", "run", "state", "M", "tilted", "plan_steps", "calls", "call_s", "call_mean_s", "jacobian_mean_s",
+        "factor_s", "user_s", "max_rss_mb", "instructions", "cycles", "ipc", "load_start", "source", "raw_commit"]
 WRAPPER = 1e6
 
 # machine: (CPU, the raw file that names it)
@@ -98,6 +99,7 @@ KAB = "I1153-dh170/kernel_ab"
 SOURCES = [
     ("I1295-mm5/bench/{old_1,base_*,branch_1,branch_2,branch_fft}.json", "bench", "mm5: W37, one process", 1, "mm5-1274", {"old": "mm5-1274", "base": "mm5-1294", "branch": "mm5-1295", "branch_fft": "mm5-1295-fft"}),
     ("I1153-mm5/frontier/h22/W{33..52}", "walk", "mm5: the walk, two lanes", 2, "mm5-1274", {"": "mm5-1274", "venv-1274": "mm5-1274", "venv-1294": "mm5-1294"}),
+    ("I1153-mm5/frontier/h22/R4/W5{1,2}r", "walk", "mm5: W51r and W52r, two at once", 2, "mm5-1274", {"venv-1274": "mm5-1274"}),
     ("I1295-mac/kernel_ab/tilt_out/*.json", "bench", "mac: W37, one process", 1, "mac-1239s", {"old": "mac-1239s", "mid": "mac-mid", "main": "mac-fft"}, "I1295-mac/kernel_ab/run6.log"),
     ("I1295-mac/kernel_ab/m256/*.json", "bench", "mac: M 256 untilted, loaded", 1, "mac-1239s", {"old": "mac-1239s", "fft": "mac-fft"}, "I1295-mac/kernel_ab/run4.log"),
     ("I1274-macm3/{d3107500,d31084375,d30965625}_m320_h22/rii_m320_block.log", "rii", "macm3: gamma runs, one process", 1, "macm3-1274", {"venv-1274": "macm3-1274", "venv-1294": "macm3-1294"}),
@@ -256,7 +258,7 @@ def read_walk(raw, folder, extra):
     venv = ""
     if raw.has(vfile):
         venv = re.match(r"venv (\S+)", raw.show(vfile))[1].rsplit("/", 1)[1]
-    return dict(key=venv, venv=venv, run=point, state=m["state"], M=str(m["M"]), tilted=str(m["steps_tilted"] > 0),
+    return dict(key=venv, venv=venv, run=point, state=m["state"], M=str(m["M"]), tilted=str(m["steps_tilted"] > 0), steps=str(m["steps_tilted"] or ""),
                 threads=str(m["threads"]), calls=calls, jac=[], factor=None,
                 t=dict(user=None, rss_mb=m["peak_rss_mb"]), load=None, source=names[0])
 
@@ -285,18 +287,18 @@ def read_step_timing(raw, path, extra):
     run = path.rsplit("/", 1)[1][:-4]
     n, letter = re.fullmatch(r"time_(\d+)_(\w+)", run).groups()
     hk = re.search(r"^hpkernel (\S+) \(multidouble-([\d.]+),", text, re.M)
-    st = re.search(r"^(\S+\.npz): D \S+ M (\d+) .*?, (\d+) threads, (\d+) reps", text, re.M)
+    st = re.search(r"^(\S+\.npz): D \S+ M (\d+) .*?, (\d+) plan steps, (\d+) threads, (\d+) reps", text, re.M)
     block = [float(x) for x in re.findall(r"rep \d+ block: wall\s+([\d.]+) s", text)]
     dense = [float(x) for x in re.findall(r"rep \d+ dense: wall .*?entries \(residual, Jacobian, factorization, "
                                           r"solve\) \S+ ([\d.]+)", text)]
-    if not hk or not st or len(block) != int(st[4]) or len(dense) != int(st[4]):
+    if not hk or not st or len(block) != int(st[5]) or len(dense) != int(st[5]):
         sys.exit(f"export_kernel_timings: {path}: header or reps not as expected")
     load = None
     if extra:
         m = re.search(rf"^\S+ run {n} build {letter} load ([\d.]+)", raw.show(extra[0]), re.M)
         load = float(m[1]) if m else None
     return dict(key=letter, venv=hk[1].split("/Source/", 1)[1].split("/lib/", 1)[0], run=run, state=st[1], M=st[2],
-                tilted="", threads=st[3], calls=block, jac=dense, factor=None, t={}, load=load, md=hk[2])
+                tilted="", steps=st[3], threads=st[4], calls=block, jac=dense, factor=None, t={}, load=load, md=hk[2])
 
 
 READERS = {"bench": read_bench, "walk": read_walk, "rii": read_rii, "step_timing": read_step_timing}
@@ -330,7 +332,8 @@ def rows(raw, mutate="none"):
             out.append(dict(
                 machine=machine, cpu=MACHINES[machine][0], threads=r["threads"], procs=str(procs), comparison=comp,
                 role="base" if bkey == base else "test", build=bkey, venv=venv, kernel_commit=commit, multidouble=md,
-                form=form, run=r["run"], state=r["state"], M=r["M"], tilted=r["tilted"], calls=str(len(r["calls"])),
+                form=form, run=r["run"], state=r["state"], M=r["M"], tilted=r["tilted"], plan_steps=r.get("steps", ""),
+                calls=str(len(r["calls"])),
                 call_s=" ".join(num(c) for c in r["calls"]), call_mean_s=g6(mean(r["calls"])),
                 jacobian_mean_s=g6(mean(r["jac"])), factor_s=num(r["factor"]), user_s=num(t.get("user")),
                 max_rss_mb=g6(t.get("rss_mb")), **counters(t), load_start=num(r["load"]), source=src_path,
