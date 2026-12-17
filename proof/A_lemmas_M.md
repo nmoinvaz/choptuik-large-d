@@ -823,6 +823,28 @@ radius, in about 4.2 hours: a thin margin on a rough forecast.
 - Forecast: about 4.2 hours, all 1482 inside, with B[D₅][C₀] at 0.98 of I184's radius.
 - This is the last setting tried; if it fails, the result stands at the better of the two runs.
 
+**Results of the finer run.** It took 2474 steps (2450 forecast) in 22,654 s of wall time. The Mac was shared with
+other sessions' jobs, which slowed the run to as much as 18 s a step. Unloaded it took 6.1–6.5 s a step, as the 10⁻³⁰
+run did, or about 4.3 hours in all. One deviation: the 6 h cap was deferred by t5, 30 minutes before it would have
+fired, when the run was forecast to reach the cap 2–6 minutes short of its end, near s = 0.996. t5 stopped the timeout
+wrapper; capd_m5 itself was not touched, and its computation and settings are unchanged. The rc 124 in
+`exits.txt` comes from the deferred alarm, not from a stopped run, and the log reaches the end of the path. All 1482
+enclosures overlap I184's, and **1466 lie inside**, 4 fewer than at 10⁻³⁰. So the acceptance fails (`compare.py` exit
+3), and the mutation was not run.
+
+| run | steps | time | inside: all, X, B | B's largest radius | worst radius / I184's |
+|---|---|---|---|---|---|
+| `c1mp`, 128 bits, order 16, tol 10⁻³⁰ | 1440 | 9090 s | 1470, 38, 1432 | 8.78×10⁻⁶ | 1.05 |
+| `c1mp`, 128 bits, order 16, tol 10⁻³⁴ | 2474 | 22,654 s | 1466, 38, 1428 | 8.07×10⁻⁶ | 1.10 |
+
+The 16 not inside are the four real enclosures of each of the entries in rows D₅, D₋₅, S₅ and S₋₅ of column C₀. Each
+is wider than I184's by at most 9.9%, sticks out by at most 1.48×10⁻⁷ (0.099 of I184's radius), and has its midpoint
+within 2.8×10⁻¹⁰ of the summed radii. Entry by entry against the 10⁻³⁰ run, B's radii fall to 0.94 (median; 0.57–1.42),
+but in the worst block they grow to 1.06 (median; 0.97–1.09), and the four entries of column C₀ widen by 5–9%. X's
+radii do not change. So the pilot leg's narrowing of 3–4% did not carry over to the whole path, and the forecast missed:
+D₅'s entry is at 1.10 of I184's radius, not 0.98. Why the smaller steps widen column C₀ over the whole path was not
+studied. As registered, this was the last setting tried, so the result stands at the 10⁻³⁰ run's: 1470 of 1482 inside.
+
 **Reproduce** from `solver/proof/review_189/`, with CAPD built with MPFR by `../capd_check/build.sh` and RAW a clone of
 the raw-data repository (`I426-mac/scripts/a_c1mp.sh` runs both and writes the logs into its folder):
 
@@ -833,7 +855,8 @@ nice -n 10 build/capd_m5 c1mp $RAW/I426-mac/inputs/start6a_I184_phat.txt $RAW/I4
 python3 compare.py a a.log $RAW/I184-macm3/B_M5_sub1e-18_phat.json --expect=inside  # 1470/1482 inside, exit 3
 ```
 
-The mutation adds `--eps=1e-5` to the run (2.5 h) and compares with `--expect=miss` (1061/1482 overlap, exit 0).
+The mutation adds `--eps=1e-5` to the run (2.5 h) and compares with `--expect=miss` (1061/1482 overlap, exit 0). The
+finer run sets `--tol=1e-34` (about 4.3 h unloaded) and compares as the first (1466/1482 inside, exit 3).
 
 ## 5. Lemma 6b₁
 
