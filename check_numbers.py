@@ -352,11 +352,11 @@ def tilted_counts():
     """notes/LOWD_FIGURES.md 1: the rows, D values and resolved best rows of hp/data/delta_tilted_lowD.csv and their D range"""
     import csv
     tl = list(csv.DictReader(open(os.path.join(ROOT, "hp/data/delta_tilted_lowD.csv"))))
-    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.009125–3.043: 104 rows, 94 D values, 4 of them resolved")]
+    t = [("notes/LOWD_FIGURES.md", "tilted march, D 3.00909375–3.043: 105 rows, 95 D values, 4 of them resolved")]
     D = [float(r["D"]) for r in tl]
-    return [("tilted rows", len(tl), 104, 1, t), ("tilted D values", len(set(D)), 94, 1, t),
+    return [("tilted rows", len(tl), 105, 1, t), ("tilted D values", len(set(D)), 95, 1, t),
             ("tilted best rows that are resolved", sum(r["best"] == "1" and r["resolved"] == "1" for r in tl), 4, 1, t),
-            ("tilted lowest D", min(D), 3.009125, 1e-8, t), ("tilted highest D", max(D), 3.043, 1e-3, t)]
+            ("tilted lowest D", min(D), 3.00909375, 1e-8, t), ("tilted highest D", max(D), 3.043, 1e-3, t)]
 
 
 def mchange_floor():
@@ -1055,18 +1055,18 @@ def lowD_tilted(shift=0.0, tilted_L=True):
              "It lies 0.12 below our Δ(3.02), 5.0 of his error bars")
     ser = [("notes/LOWD_FIGURES.md", x) for x in ("gave 2.2033449 at D 3.02 and 2.3132683 at",
                                                   "the measured values are 4.0×10⁻⁵ and 5.6×10⁻⁷ below them")]
-    ex = t("falls to 0.073 at D = 3.009140625", "it rises to 0.163 near D = 3.1", "lower bound at every point from D = 3.049 down", "follows it to 6.5×10⁻³",
+    ex = t("falls to 0.073 at D = 3.009109375", "it rises to 0.163 near D = 3.1", "lower bound at every point from D = 3.049 down", "follows it to 6.6×10⁻³",
            "measured 0.1442 at D = 3.04275 and 0.1410 at 3.0394 are within 2×10⁻⁴ of the formula's 0.1443 and 0.1412")
     res = t("four are: D = 3.026, 3.028, 3.0425 and 3.043")
     return [("double-double points", N["double-double D values, D <= 4"], 42, 1, left),
             ("double-double points resolved", N["double-double D values resolved"], 42, 1, left),
-            ("tilted points", N["tilted D values"], 94, 1, t("Of the 94 points of the tilted march")),
+            ("tilted points", N["tilted D values"], 95, 1, t("Of the 95 points of the tilted march")),
             ("tilted points resolved", N["tilted D values resolved"], 4, 1, res),
             ("resolved tilted D, first", N["tilted resolved D #1"], 3.026, 1e-3, res),
             ("resolved tilted D, second", N["tilted resolved D #2"], 3.028, 1e-3, res),
             ("resolved tilted D, third", N["tilted resolved D #3"], 3.0425, 1e-4, res),
             ("resolved tilted D, fourth", N["tilted resolved D #4"], 3.043, 1e-3, res),
-            ("lowest D", N["lowest D"], 3.009125, 1e-8, t("D = 3.009125–3.043, four are")),
+            ("lowest D", N["lowest D"], 3.00909375, 1e-8, t("D = 3.00909375–3.043, four are")),
             ("formula - Delta at 3.043", -N["formula - Delta at 3.043"], 2.0e-5, 1e-6, gap),
             ("formula - Delta at 3.04", -N["formula - Delta at 3.04"], 4.1e-5, 1e-6, gap),
             ("Delta at 3.02", N["Delta at 3.02"], 2.2033, 1e-4, near),
@@ -1088,11 +1088,11 @@ def lowD_tilted(shift=0.0, tilted_L=True):
             ("the 3.02 difference is inside the tail estimate", float(N["series sum - Delta at 3.02"] <= N["series tail estimate at 3.02"]), 1, 0.1, ser),
             ("the 3.03 difference is inside the tail estimate", float(N["series sum - Delta at 3.03"] <= N["series tail estimate at 3.03"] * 1.001), 1, 0.1, ser),
             ("local exponent, lowest point", N["L at the lowest midpoint"], 0.073, 1e-3, ex),
-            ("D of the lowest point", N["D of the lowest midpoint"], 3.009140625, 1e-9, ex),
+            ("D of the lowest point", N["D of the lowest midpoint"], 3.009109375, 1e-9, ex),
             ("local exponent, peak", N["L peak"], 0.163, 1e-3, ex),
             ("D of the peak", N["D of the L peak"], 3.1, 0.1, ex),
             ("L stays below 0.15 up to", N["L falls below 0.15 at midpoints D <="], 3.049, 1e-3, ex),
-            ("largest |measured - formula|", N["largest |L - formula|"], 6.5e-3, 1e-4, ex),
+            ("largest |measured - formula|", N["largest |L - formula|"], 6.6e-3, 1e-4, ex),
             ("L at 3.04275", N["L at 3.04275"], 0.1442, 1e-4, ex),
             ("formula L at 3.04275", N["formula L at 3.04275"], 0.1443, 1e-4, ex),
             ("L at 3.039375", N["L at 3.039375"], 0.1410, 1e-4, ex),
