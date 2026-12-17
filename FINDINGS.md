@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 344 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 345 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f677"></a>F677 | 2026-12-17 | Lemma 6b1(5)'s A1 = {25 <= \|u\| <= 402} is asserted by the covering check C8 on the stored M = 5 covering (bands from b_0 = 419.40 to a_17 = 19.86, overlapping), reaching lemma 6b0(5)'s \|u\| >= 401.2; dropping row 0 fails C8 at b_1 = 392.76 < 402. | certified | P2 certificate | [#414](https://github.com/nmoinvaz/choptuik-large-d/issues/414) |
 | <a id="f676"></a>F676 | 2026-12-17 | Lemma 6a's stored certificates regenerated with the preconditioned G_slow inverse: rho_6a 0.03405363788 on the M = 3 certificate's box (was 0.04121, acb_mat.inv) and 0.07900219374 on the M = 5 sub-box (was 0.2105), each from a B equal in value to the stored one; every step 5 dependent exits as expected. | certified | P2 certificate | [#413](https://github.com/nmoinvaz/choptuik-large-d/issues/413) |
 | <a id="f675"></a>F675 | 2026-12-17 | gamma below D 3.5 at M 96 to 160 (#1070), 14 rows: gamma(3.15) = 0.22738714719098427 at M 160, 9.5e-8 below M 128; at M 160 gamma(3.3) = 0.28071219293576377, gamma(3.35) = 0.29330276761775004, gamma(3.4) = 0.30424681391063524. Changes from the next lower M: 5.2e-10 to 1.05e-6 (D 3.15, whose M 96 state is a lift). Table hp/data/gamma_highM_lowD.csv. | numerical evidence | low D | [#1070](https://github.com/nmoinvaz/choptuik-large-d/issues/1070) |
 | <a id="f674"></a>F674 | 2026-12-17 | Lemma 6a(5)'s B at p-hat and its rho_6a ball are bit-identical on x86-64 Windows (win2) and arm64 macOS (python-flint 0.9.0, FLINT 3.6.0): win2's fresh B, X and rho_6a ball equal the Mac's of #381, and the exact save and reload give back the in-memory ball on both. | certified | P2 certificate | [#382](https://github.com/nmoinvaz/choptuik-large-d/issues/382) [#381](https://github.com/nmoinvaz/choptuik-large-d/issues/381) [#1159](https://github.com/nmoinvaz/choptuik-large-d/issues/1159) |
