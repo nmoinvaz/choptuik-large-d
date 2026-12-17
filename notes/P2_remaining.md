@@ -1292,3 +1292,94 @@ Moinvaziri's direction, by the agent of §8, which had not worked on lemma S or 
   - **(K4)** `--mutate=sector`: the old sector lemma's half-angle 0.2 widened to 0.45. (P3) must fail.
   - **(K5)** `--mutate=series`: P₊₃'s coefficient of order 5 times 1 + 10⁻⁶ after the recursion. (P1) must fail.
 - **Output.** Logs to the raw-data repository, `I354-mac/sector_m3/`. The code and this section stay in the branch.
+
+**The bounds, derived here** (the docstrings of `common.py`, `series.py`, `maj.py` and `geom.py` give them in full).
+- *System.* From `inner_np.Inner.rhs` with z = ξ², D = ξP, S = zQ, V = Q − (1 + s)P: A_lemmas_M.md §1's equations,
+  with [CÊP] read as [[CÊ]P] (inner_np projects C·Ê onto |ν| ≤ 4 before it multiplies by D) and W = V + [C₁Q],
+  C₁ = C − 1.
+- *Recursion* (P₀ = 2F, V₀ = 0, C₀ = 1): C_n = [CÊ]_{n−1}/(2n); V_n = 2(n − 1)V_{n−1} − [C₁Q]_n − [C₁W]_n
+  + (2 + s)Q_{n−1} + (1 + s)W_{n−1} − [[CÊ]P]_{n−1}; P_n = (V_n + [C₁Q]_n)/(2n). Y_N keeps orders 0 … N − 1.
+- *Residual numerators*, full products of the truncated series: num_p = V + [C₁Q] − 2zP′, num_v = V + [C₁Q] + [C₁W]
+  + z(−(2 + s)Q − (1 + s)W + [[CÊ]P]) − 2z²V′, num_c = [CÊ] − 2C′; ρ_p = num_p/(2z), ρ_v = num_v/(2z²),
+  ρ_c = num_c/2. They vanish below orders N, N and N − 1 by the recursion.
+- *Groups* of the derivative of the non-principal right-hand side G at Y_N + η along d = (dp, dv, dc), each with its
+  integrand numerator over 2t^a, dQ = dv + (1 + s)dp:
+
+  | row | group | numerator | a |
+  |---|---|---|---|
+  | p | p_v | dv | 1 |
+  | p | p_cq | [dc Q] + [C₁ dQ] | 1 |
+  | c | c_lin | [dc Ê] + [C [P dp]] | 0 |
+  | v | v_A | [dc Q] + [C₁ dQ] | 2 |
+  | v | v_B | [dc W] + [C₁ (dv + [dc Q] + [C₁ dQ])] | 2 |
+  | v | v_lab (plain only) | −(3 + 2s) dv | 1 |
+  | v | v_lp | −(2 + s)(1 + s) dp | 1 |
+  | v | v_wq | −(1 + s)([dc Q] + [C₁ dQ]) | 1 |
+  | v | v_cep | [[dc Ê] P] + [[C [P dp]] P] + [[CÊ] dp] | 1 |
+
+- *Majorants.* Each function is bounded on the domain by Σ_j |X_j| r^j (C₁ without order 0) plus the ball's
+  (ρ/w_i) r^{k_i}; products and projected convolutions by the triangle inequality; scalars by their moduli. A unit
+  d η_j is bounded by r^{k_j}, k_j = k (p, v) or k + 1 (c).
+- *Inverse bounds*, per monomial c r^m of an integrand majorant: slow rows R^{m+1−k_i}/(m + 1) (m ≥ k_i − 1); lemma S's
+  fast rows R^{m+2−k}/a_eff (m ≥ k − 2), from A_certify.md §11.3's kernel inequality, which was checked by hand here
+  (c/|u| ≤ R₊/2 on U₀ + K: the disc where it fails touches the cone only at U₀); the old sector lemma's fast rows
+  min(R^{m+2−k}/a, R^{m+1−k}/(m + 1)) for m ≥ k − 1 and 1/a for m = k − 2, a the least −cos(arg z)/2 on the sector,
+  the diag kernel bounded by 1 on rays (real ω).
+- *Contraction.* L_ij = Σ_groups, norm max_i w_i‖η_i‖, w = 1/x with x the Perron vector of L at η = 0, made symmetric
+  under μ ↦ −μ. Λ = max_i Σ_j w_i L_ij/w_j, F = max_i w_i F_i, ρ = 2F/(1 − Λ₀), and L recomputed on that ball.
+- *Geometry.* 1/z ∈ U₀ + K with K = {Im w ≤ 0, Im w ≤ Re w} is D = {re^{iθ} : 0 ≤ θ < 3π/4, r ≤ R₊ sin(θ + π/4)}, a
+  disc of diameter R₊ through 0 cut by Im z ≥ 0. Its radius is at least R₊ sin 0.4 for θ ≤ 3π/4 − 0.4 (sin is concave,
+  and sin(π/4) > sin 0.4) and R₊/√2 on the real axis.
+
+### 9.2 Results (own numbers, committed before the comparison)
+
+Logs and JSON records are in the raw-data repository, `I354-mac/sector_m3/` (`run_sector_m3.sh`), run 2026-12-17
+08:42–08:45 UTC with the code at 265640aa, 50 s for the review with its point scan, 15–30 s per control.
+
+**Lemma S(3) and lemma 6b₀(3) are confirmed by this review's majorant over X₆ = x̂ ± 10⁻⁶: lemma S contracts at the
+certificate's settings, the old sector lemma contracts at k = 20, 30 and 40, and D together with the sector covers
+Ω₀ with the quoted radius 0.0624 and g₀ = 257.** Every check (P0)–(P5b) passes, exit 0.
+
+| lemma, over X₆ | settings | contraction Λ (at η = 0) | forcing F | ball ρ | F + Λρ | \|η\| at \|z\| = R |
+|---|---|---|---|---|---|---|
+| S(3), plain | R₊ = 0.01, k = 20, N = 53, a_eff = 0.253553 | 0.824320 (0.824315) | 4.41×10³⁵ | 5.02×10³⁶ | 4.58×10³⁶ | 5.0×10⁻⁴ |
+| old sector, diag | rays 3π/8 ± 0.2, r₀ = 0.1, a = 0.187964, k = 20 | 0.611321 (0.611320) | 2.15×10³⁵ | 1.11×10³⁶ | 8.92×10³⁵ | 1.1×10⁻⁴ |
+| old sector, diag | the same, k = 30 | 0.408645 | 2.15×10⁵⁵ | 7.27×10⁵⁵ | 5.12×10⁵⁵ | 7.3×10⁻⁵ |
+| old sector, diag | the same, k = 40 | 0.306909 | 2.15×10⁷⁵ | 6.21×10⁷⁵ | 4.06×10⁷⁵ | 6.2×10⁻⁵ |
+
+- *Lemma S at the point x̂* (`--scan`): Λ = 0.8263, 0.8243 and 0.9445 at k = 10, 20 and 30, and |η| ≤ 4.5×10⁻²⁷,
+  5.4×10⁻²⁷ and 2.1×10⁻²⁶ at |z| = R. The stored scan (`lemmaS_scan_M3.log`) prints 0.8285, 0.8252, 0.9453 and
+  9.2×10⁻²⁷, 1.1×10⁻²⁶, 4.3×10⁻²⁶.
+- *Largest unweighted entries* of lemma S's L: v±3 ← p±3 4.441, v±1 ← p±1 1.319, v±1 ← p±3 0.8319. The stored log
+  prints 4.44, 1.32 and 0.832.
+- *Weights* (scaled to w_{v±3} = 1): p 31.03, 81.94; v 1, 2.846; c 314.3, 229.6, 346.1 (ν = ±4, ±2, 0). The stored
+  ones, scaled the same way: 30.97, 81.27; 1, 2.840; 310.7, 226.6, 339.4.
+- *The forcing over the box is wide.* The interval recursion over X₆ inflates the series: |P₅₂| ≤ 1.5×10⁹⁷ over the
+  box against 5.2×10²⁸ at x̂. The factor R^{n−k} absorbs it at R₊ = 0.01: F over the box is 4.4×10³⁵ against
+  4.7×10¹² at x̂, and Λ moves by 6×10⁻⁶. The stored F over the box is 1.148×10³⁴, 38 times smaller.
+- *Geometry (P4).* (R₊ sin 0.4)^{1/2} = 0.0624033927 ≥ 0.0624; 1/(R₊ sin 0.4) = 256.7932 ≤ g₀ = 257; random points
+  agree with D's polar form. **The real reach (R₊/√2)^{1/2} = 0.0840896415 lies below the quoted 0.0841**
+  (A_lemmas_M.md §3.3, A_certify.md §11.4, by 1.0×10⁻⁵) and below the log's 0.08409 (by 3.6×10⁻⁷): both are rounded
+  to nearest, not down. Reported, not counted as a failure (§9.1).
+
+**Checks** (§9.1's criteria):
+
+| check | bar | result |
+|---|---|---|
+| (P0) system | 10⁻¹² | right-hand side against inner_np 6.8×10⁻¹⁶; series at ξ₀ = 0.1e^{3iπ/8} against `series_at` (truncation 53) 2.0×10⁻¹⁷: PASS |
+| (P1) identity | 10⁻⁴⁵ of scale at x̂ | worst 1.9×10⁻⁴⁸; first nonzero orders 53 (p), 53 (v), 52 (c); over the box every lower coefficient contains 0: PASS |
+| (P2) lemma S(3) | Λ < 1, F + Λρ < ρ | 0.824320; 4.58×10³⁶ < 5.02×10³⁶: PASS |
+| (P3) old sector lemma | one k | k = 20, 30, 40 all contract: PASS |
+| (P4) geometry | quoted radius and g₀ | PASS, with the real reach reported above |
+| (P5) term audit | ratio ≤ 1 + 10⁻⁹ | lemma S at 4 points of D: p_v 1.0000 (the equality 1/(2k) of C₀ = 1), p_cq 0.905, c_lin 0.855, v_lab 0.657, v_lp 0.657, v_wq 0.597, v_A 0.593, v_B 0.575, v_cep 0.412. Old sector lemma at 4 points: slow rows ≤ 0.9986 besides p_v's equality, v rows 0.32–0.57: PASS |
+| (P5b) groups | 10⁻⁶ | 1.2×10⁻⁹: PASS |
+
+**Controls** (all required to exit 1):
+
+| control | required | result |
+|---|---|---|
+| K1 `--mutate=coef` | (P0) fails | right-hand side 4.8×10⁻², series 3.0×10⁻³: exit 1. Lemma S of the mutated system still contracts (0.8519) |
+| K2 `--mutate=drop` | (P5) fails | v_cep's actual against a majorant of 0 at v±3 ← p±3: exit 1 |
+| K3 `--mutate=rp` | (P2) fails | Λ = 6.0×10⁶ at R₊ = 0.13²: exit 1. The label entry alone is 1.07 there; the inflated box series make the rest |
+| K4 `--mutate=sector` | (P3) fails | a = −0.057 on the widened sector, refused: exit 1. (P4) fails too: 2d = 0.9 > π/4, so D's radius at θ = 0, R₊/√2, falls below R₊ sin 2d |
+| K5 `--mutate=series` | (P1) fails | at x̂ 563 coefficients fail, first nonzero orders 5, 6, 5: exit 1. (P0) fails too (6.5×10⁻¹²). Over the box every coefficient still contains 0, so only the centre run catches it |
