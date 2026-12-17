@@ -250,6 +250,12 @@ def dname(D):
     return f"{D:.4f}" if abs(D * 1e4 - round(D * 1e4)) < 1e-6 else f"{D:.6f}"
 
 
+def last_step_taken(rec):
+    """whether a converged Newton record moved z after its LU was formed: the step taken at a point below tol
+    (driver._converged, "polished") or dd_last's exact step taken (exact_last without exact_last_rejected)"""
+    return bool(rec.get("polished") or (rec.get("exact_last") and not rec.get("exact_last_rejected")))
+
+
 def floor_stop(hist, accept, ratio):
     """the residual-floor rule: (F_before, F_now) when |F| is below accept and the last full step (with its chord phase)
     cut it by less than ratio, else None. A full step's record carries the |F| at its start, so without chords the rule
@@ -413,9 +419,12 @@ def solve_point(D, M, zh, zl, src, a, nodes, outdir, log, segs=None):
         log(f"D {D} M {M}: NOT converged, |F| {F:.1e} after {len(hist)} iterations ({dt:.0f}s); stopping")
         return False, zh, zl
     # the LU stored in s must be at the final z for the sensitivities: the solvers' last s.newton call is at the
-    # returned z when they stopped on tol (last record without a step taken); otherwise refresh it (one Jacobian)
+    # returned z when they stopped on tol (last record without a step taken); otherwise refresh it (one Jacobian).
+    # A converged record whose step was then taken (the driver's last step, "polished", or dd_last's exact step) has
+    # the LU of the point before that step (#947); lu_mutate "stale" skips its refresh (test_fresh_lu.py's control)
     last = hist[-1] if hist else {}
-    if "piv" in last and ("lam" not in last or last.get("accepted") or "failed" in last):
+    moved = last_step_taken(last) and getattr(a, "lu_mutate", "") != "stale"
+    if "piv" in last and not moved and ("lam" not in last or last.get("accepted") or "failed" in last):
         pmin, pmax = last["piv"]
     else:
         _, _, Fh, Fl, pmin, pmax = s.newton_mixed(zh, zl) if a.jac == "f64" else s.newton(zh, zl)
