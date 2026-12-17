@@ -501,6 +501,10 @@ def extrap_b(paths, D, M, K, deg=3, nodes=None):
     Y = np.array([FS.scale_s(z, d, M0, K) for d, z, _ in rows])
     t = np.array([1.0 / (d - 2.0) for d, _, _ in rows])
     tt = 1.0 / (float(D) - 2.0)
+    if deg == 0:
+        # one state rescaled: form_s.scale_s at its D, unscale_s at the target D
+        z = FS.unscale_s(Y.mean(axis=0), float(D), M0, K)
+        return resample_s(z, M0, M, K), float("nan"), [d for d, _, _ in rows]
     y = np.array([np.polyval(la.polyfit(t, Y[:, j], deg), tt) for j in range(Y.shape[1])])
     y1 = np.array([np.polyval(la.polyfit(t, Y[:, j], deg - 1), tt) for j in range(Y.shape[1])])
     z = FS.unscale_s(y, float(D), M0, K)
@@ -573,6 +577,13 @@ def cmd_seed(argv):
             zcl[-1] = float(mp.mpf(Dl) - mp.mpf(float(Dl)))
             seeds[tag + ", Track C's Delta"] = (zc, zcl)
             print(f"  (b): degree 2 differs from degree 3 by {spread:.2e} (unknowns, max)", flush=True)
+            # (c), information: the highest of those states rescaled to D (degree 0), with Track C's Delta
+            zr, _, Dr = extrap_b([max(paths, key=lambda q: load_o(q)[1]["D"])], D_str, M, K, deg=0, nodes=nodes)
+            zr = zr.copy()
+            zr[-1] = float(Dl)
+            zrl = np.zeros_like(zr)
+            zrl[-1] = float(mp.mpf(Dl) - mp.mpf(float(Dl)))
+            seeds[f"(c) D {Dr[0]:g} rescaled, Track C's Delta"] = (zr, zrl)
     if same_D:
         segs = meta["segs"]
         seeds["converged state"] = (np.asarray(z8[0]), np.asarray(z8[1]))
