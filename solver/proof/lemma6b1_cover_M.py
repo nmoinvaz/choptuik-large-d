@@ -21,6 +21,18 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
     python3 lemma6b1_cover_M.py check --M=3 [--h=1e-6] [--json=f.json] [--drop=j,k]
     python3 lemma6b1_cover_M.py mutate --M=3 [--j=J]          the fast term with the wrong sign in every disc of row j:
                                                               no disc may be certified
+    python3 lemma6b1_cover_M.py recheck --M=3 [--inputs=DIR] [--only=J1,J2] [--discs=K1,K2] [--procs=2] [--json=f.json]
+                                                              every disc certificate again from its stored inputs alone
+                                                              (no Lohner step, no QR), with the inputs' links to the
+                                                              design, X and the ray; then check with these verdicts in
+                                                              place of the stored ok flags (when every row is rechecked)
+    python3 lemma6b1_cover_M.py recheck --mutate=sign ...     the fast term with the wrong sign: no disc may be certified
+                                                              (exit 0 only then, as mutate)
+    python3 lemma6b1_cover_M.py recheck --mutate=drop:J,K | centre:J,K | w:J,K | box0:J | lam:J,K ...
+                                                              one stored input broken: disc (J, K)'s inputs left out,
+                                                              its centre ball the next disc's, its w ball its midpoint,
+                                                              disc (J, 0)'s box its midpoints, the stored Lam x 1.01;
+                                                              each must fail (exit 3)
     python3 lemma6b1_cover_M.py ray --c1 ...                 the C^1 (mean-value) ray run: centre trajectory plus the
                                                               parameter-derivative columns; the rows continue from its
                                                               saved Lohner states (use this mode at M >= 3)
@@ -30,7 +42,10 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
                                                               lie in them. The sets are inflated by c1_tol(h); --c1tol=T
                                                               replaces it (1e-11, the earlier fixed value, fails the
                                                               control at h <= 1e-11)
-Runs are saved in lemma6b1_runs_M<M><tag>/ (ray.json, row_JJ.json).
+Runs are saved in lemma6b1_runs_M<M><tag>/ (ray.json, row_JJ.json, and row_JJ_inputs.json: every disc's certify
+arguments, exactly, written before row_JJ.json since #415). `recheck --inputs=DIR` reads the inputs of rows saved
+before then from DIR (row_JJ_inputs.json or row_JJ.json, the files of review_39/dump_inputs.py: raw I39-mac/disc_inputs/
+for the M = 5 rows of I38-macm3).
 check also fails, exit 3, if G0's radius is not justified by lemma S (g0 >= 1/(R+ sin 0.4) at R+ = rp^2, and lemma S
 holding at rp over the centre +- 1e-6; --mutate=g0 takes 0.99 g0, --rp=0.3 another rp) or if the runs were made with
 different Lohner orders (ray.json and the rows record lohner_order). #1155.
@@ -58,7 +73,7 @@ import lemma6_usys_M as UM  # noqa: E402
 import lemma6b1_disc_M as LDM  # noqa: E402
 import lemma6_sector_M as L6SM  # noqa: E402
 import fixed_point_M as FPM  # noqa: E402
-from flint import arb, acb, acb_mat, ctx  # noqa: E402
+from flint import arb, arf, acb, acb_mat, ctx  # noqa: E402
 import la  # noqa: E402
 
 STORED_ZERO = {k: list(v) for k, v in FPM.ZEROS.items()}   # the centre when --x is not given
@@ -204,6 +219,68 @@ class patched_check:
 
     def __exit__(self, *exc):
         (LC.design, LC.RUNS, LC.U_IN, LC.U_OUT, LC.G0_RAD, LC.RHO0) = self.saved
+
+
+class verdicts_in_check:
+    """lemma6b1_cover.check over the stored rows with their discs' ok flags replaced by verdicts {(j, k): bool}
+    (recheck's; a disc with none counts as not certified)"""
+
+    def __init__(self, verdicts):
+        self.verdicts = verdicts
+
+    def __enter__(self):
+        self.saved = LC.load_runs
+
+        def load_runs(h):
+            rows, ray, runs = self.saved(h)
+            for rw, run in zip(rows, runs):
+                for d in (run or {}).get("discs", []):
+                    d["ok"] = bool(self.verdicts.get((rw["j"], d["k"]), False))
+            return rows, ray, runs
+        LC.load_runs = load_runs
+        return self
+
+    def __exit__(self, *exc):
+        LC.load_runs = self.saved
+
+
+def full_check(M, h, drop=None, g0=None, rp=None, verdicts=None):
+    """`check`: the centre, G0's radius and the Lohner orders, then lemma6b1_cover.check (C1-C8) over the run directory;
+    verdicts replace the stored rows' ok flags (recheck). Returns (exit status, lemma6b1_cover.check's record or None
+    when an earlier step fails)."""
+    with open(os.path.join(runs_dir(M), "ray.json")) as fh:
+        ray = json.load(fh)
+    why = ray_centre_problem(M, ray)
+    if why:
+        print(f"C1 centre: FAIL: {why}")
+        return 3, None
+    print(f"C1 centre: ray.json's centre is the centre in force ({','.join(FPM.ZEROS[M])})")
+    g0 = CONF[M]["g0"] if g0 is None else g0
+    why = g0_problem(M, h, g0=g0, rp=rp)
+    if why:
+        print(f"G0: FAIL: {why}")
+        return 3, None
+    print(f"G0: g0 = {g0} is at least 1 / (R+ sin {LC.G0_ANG}), R+ = {CONF[M]['rp']}^2, and lemma S holds at "
+          f"rp = {rp or CONF[M]['rp']} over the centre +- 1e-6, which contains the cover's box")
+    why = orders_problem(M, ray)
+    if why:
+        print(f"Lohner order: FAIL: {why}")
+        return 3, None
+    seen = run_orders(M, ray)
+    order = next(iter({ORDER if v is None else v for v in seen.values()}))
+    nrec = sum(v is not None for v in seen.values())
+    others = "" if nrec == len(seen) else f"; the others were made at ORDER = {ORDER}"
+    print(f"Lohner order: {order}, {nrec} of {len(seen)} runs record it{others}")
+    if verdicts is not None:
+        print(f"C1 discs: the verdicts of recheck ({sum(verdicts.values())} of {len(verdicts)} pass) in place of the "
+              f"stored ok flags")
+    with patched_check(M):
+        if verdicts is None:
+            res = LC.check(h, drop)
+        else:
+            with verdicts_in_check(verdicts):
+                res = LC.check(h, drop)
+    return (0 if res["ok"] else 3), res
 
 
 def maxrad(X, nd):
@@ -597,6 +674,8 @@ def row_run(M, j, h, mutate=None):
     leg = UM.UArc(str(rw["rho"]))
     out = {"M": M, "j": j, "h": h, "lohner_order": ORDER, "rho": rw["rho"], "r": rw["r"], "n": rw["n"], "discs": [],
            "mutate": mutate}
+    ins = {"M": M, "j": j, "h": h, "x": list(FPM.ZEROS[M]), "rho": rw["rho"], "r": rw["r"], "n": rw["n"], "t": rw["t"],
+           "disc_prec": DISC_PREC, "discs": []}
     hstep, steps = 1e-3, 0
     for k, tk in enumerate(rw["t"]):
         t0 = time.time()
@@ -606,6 +685,9 @@ def row_run(M, j, h, mutate=None):
         X = lo.box()
         ctx.prec = DISC_PREC
         c = leg.xi(acb(arb(tk)))
+        # the exact arguments of this certificate, for recheck
+        ins["discs"].append({"k": k, "c": mec(c), "Y0": [mec(z) for z in X[:nd]], "w": mec(X[nd]), "r": str(rw["r"]),
+                             "n": rw["n"]})
         res = LDM.certify(M, c, X[:nd], X[nd], str(rw["r"]), rw["n"], mutate=mutate)
         ctx.prec = VI.PREC
         d = {"k": k, "t": tk, "ok": res["ok"], "Lam": float(res["Lam"].upper()), "F0": float(res["F0"].upper()),
@@ -620,8 +702,213 @@ def row_run(M, j, h, mutate=None):
     out["ok"] = all(d["ok"] for d in out["discs"])
     out["sec"] = time.time() - t00
     if not mutate:
+        # the inputs first: `rows` skips a row whose row_JJ.json exists, so no row is saved without them
+        with open(inputs_file(M, j, new=True), "w") as fh:
+            json.dump(ins, fh)
         with open(os.path.join(runs_dir(M), f"row_{j:02d}.json"), "w") as fh:
             json.dump(out, fh, indent=1)
+    return out
+
+
+# ---------------------------------------------------------------- the disc inputs, stored exactly (#415)
+# A disc certificate is LDM.certify(M, c, Y0, w, r, n) at ctx.prec = DISC_PREC, with certify's default J = n + 8. Its
+# inputs: the centre ball c, the state box Y0 (nd balls, the Lohner box at c over X), the w ball (the box's w component),
+# the disc radius r (a decimal string) and the Taylor order n. Each ball is stored as the exact (mantissa, exponent)
+# pairs of its midpoint and radius, as review_39/dump_inputs.py stores them.
+
+LAM_TOL = 1e-9       # recheck: largest |Lam - stored Lam| / stored Lam; a stored Lam is the float of an upper bound
+
+
+def me(x):
+    """an arb as exact [[mid mantissa, mid exponent], [rad mantissa, rad exponent]]"""
+    m, r = x.mid().man_exp(), x.rad().man_exp()
+    return [[int(m[0]), int(m[1])], [int(r[0]), int(r[1])]]
+
+
+def mec(z):
+    return [me(z.real), me(z.imag)]
+
+
+def from_me(p):
+    """the ball that me stored: its midpoint exactly, its radius rounded up by FLINT (arf_get_mag adds one unit in the
+    30th bit, at most 2^-29 of the radius), so it contains the stored ball. ValueError if either is not so."""
+    (mm, mx), (rm, rx) = p
+    b = arb(arf((mm, mx)), arf((rm, rx)))
+    lo, hi = arb(arf((rm, rx))), arb(arf((rm * (2 ** 29 + 1), rx - 29)))
+    if b.mid().man_exp() != (mm, mx) or not (b.rad() >= lo and b.rad() <= hi):
+        raise ValueError(f"the ball {p} does not reload with its midpoint and at most 2^-29 more radius")
+    return b
+
+
+def from_mec(p):
+    return acb(from_me(p[0]), from_me(p[1]))
+
+
+def box_rad_of(Y0):
+    """maxrad of a stored box, from its exact radii: the float row_run records as box_rad"""
+    return max(max(math.ldexp(*z[0][1]), math.ldexp(*z[1][1])) for z in Y0)
+
+
+def inputs_file(M, j, inputs_dir=None, new=False):
+    """row j's inputs: row_JJ_inputs.json beside the row (row_run writes it), or in inputs_dir that name or row_JJ.json
+    (dump_inputs.py's); None if there is none. new: the path row_run writes."""
+    if new:
+        return os.path.join(runs_dir(M), f"row_{j:02d}_inputs.json")
+    for nm in [f"row_{j:02d}_inputs.json"] + ([f"row_{j:02d}.json"] if inputs_dir else []):
+        f = os.path.join(inputs_dir or runs_dir(M), nm)
+        if os.path.exists(f):
+            return f
+    return None
+
+
+def _recheck_job(args):
+    """one disc certificate from its stored inputs (also a worker process: nothing but the arguments)"""
+    M, j, k, d, prec, mutate = args
+    t0 = time.time()
+    ctx.prec = prec
+    res = LDM.certify(M, from_mec(d["c"]), [from_mec(z) for z in d["Y0"]], from_mec(d["w"]), d["r"], d["n"],
+                      mutate=mutate)
+    return dict(ok=bool(res["ok"]), Lam=float(res["Lam"].upper()), F0=float(res["F0"].upper()), low_ok=res.get("low_ok"),
+                why=res.get("why"), sec=time.time() - t0)
+
+
+RECHECK_MUTATIONS = ("sign", "drop", "centre", "w", "box0", "lam")
+
+
+def recheck(M, h, inputs_dir=None, only=None, discs=None, procs=1, mutate=None):
+    """lemma D again at every disc of the stored rows, from the stored inputs alone: no Lohner step and no QR. A disc
+    passes if its inputs reload (from_me), are for this disc (r and n of the design; the centre ball contains the exact
+    centre rho_j e^{i phi(t_k)}, enclosed at 512 bits) and over X (the w ball contains W0 (x^_1 +- h), as params makes
+    it; disc 0's box contains the box of the ray's stored set at rho_j, the set row_run starts from), and if certify on
+    them passes with Lam within LAM_TOL of the stored row's. The boxes of the discs k > 0 come from the arc's Lohner
+    run, which this does not repeat. Returns the record, with the covering check over these verdicts when every disc
+    of every row was rechecked without a mutation."""
+    import flint
+    t00 = time.time()
+    kind, _, arg = (mutate or "").partition(":")
+    if kind and kind not in RECHECK_MUTATIONS:
+        raise SystemExit(f"recheck: unknown mutation {mutate!r} (one of {', '.join(RECHECK_MUTATIONS)})")
+    at = tuple(int(v) for v in arg.split(",")) if arg else None
+    rows = design(M)
+    nd = UM.SysUM(M).nd
+    with open(os.path.join(runs_dir(M), "ray.json")) as fh:
+        ray = json.load(fh)
+    top = []
+    why = ray_centre_problem(M, ray)
+    if why:
+        top.append(f"C1 centre: {why}")
+    if ray["h"] != h:
+        top.append(f"ray.json's h {ray['h']} is not {h}")
+    _xb, wX = params(M, h)
+    recs, jobs = [], []
+    for rw in rows:
+        j = rw["j"]
+        if only is not None and j not in only:
+            continue
+        fr = os.path.join(runs_dir(M), f"row_{j:02d}.json")
+        run = json.load(open(fr)) if os.path.exists(fr) else None
+        fi = inputs_file(M, j, inputs_dir)
+        ins = json.load(open(fi)) if fi else None
+        head = [] if run is not None else ["no stored row"]
+        if ins is None:
+            head.append("no stored inputs")
+        elif not (ins.get("M", M) == M and ins["j"] == j and ins["rho"] == rw["rho"] and ins["r"] == rw["r"]
+                  and ins["n"] == rw["n"] and ins["t"] == rw["t"]):
+            head.append("inputs made with another design")
+        elif not (ins["h"] == h and ins["x"] == list(FPM.ZEROS[M])):
+            head.append("inputs made over another box (h or centre)")
+        ctx.prec = VI.PREC
+        if ray.get("c1"):
+            X0 = lohner_restore(M, ray["sets"][str(j)]).box()
+        else:
+            X0 = lohner_from_box(M, [LC.p_acb(p) for p in ray["starts"][str(j)]]).box()
+        for k, tk in enumerate(rw["t"]):
+            if discs is not None and k not in discs:
+                continue
+            rec = {"j": j, "k": k, "t": tk, "problems": list(head)}
+            recs.append(rec)
+            sd = run["discs"][k] if run is not None and k < len(run["discs"]) else None
+            if sd is not None:
+                rec.update(stored_ok=sd["ok"], Lam_stored=sd["Lam"] * (1.01 if kind == "lam" and (j, k) == at else 1),
+                           box_rad_stored=sd["box_rad"])
+            else:
+                rec["problems"].append("no stored verdict")
+            d = dict(ins["discs"][k]) if ins is not None and k < len(ins["discs"]) else None
+            if kind == "drop" and (j, k) == at:
+                d = None
+            if d is None:
+                rec["problems"].append("no inputs")
+                continue
+            d.pop("orig", None)
+            if kind == "centre" and (j, k) == at:
+                d["c"] = ins["discs"][k + 1 if k + 1 < len(ins["discs"]) else k - 1]["c"]
+            if kind == "w" and (j, k) == at:
+                d["w"] = [[q[0], [0, 0]] for q in d["w"]]
+            if kind == "box0" and k == 0 and j == at[0]:
+                d["Y0"] = [[[q[0], [0, 0]] for q in z] for z in d["Y0"]]
+            try:
+                c, Y0, w = from_mec(d["c"]), [from_mec(z) for z in d["Y0"]], from_mec(d["w"])
+            except ValueError as e:
+                rec["problems"].append(str(e))
+                continue
+            rec["box_rad"] = box_rad_of(d["Y0"])
+            if len(Y0) != nd or d["r"] != str(rw["r"]) or d["n"] != rw["n"] or d.get("k", k) != k:
+                rec["problems"].append("inputs not of this design's disc (nd, r, n or k)")
+                continue
+            ctx.prec = 512
+            ce = acb(arb(str(rw["rho"]))) * (acb(0, 1) * LC.phi_of(tk)).exp()
+            if not c.contains(ce):
+                rec["problems"].append("the centre ball does not contain the design's centre")
+            if not w.contains(acb(wX)):
+                rec["problems"].append("the w ball does not contain W0 (x^_1 +- h)")
+            if k == 0 and not (all(Y0[i].contains(X0[i]) for i in range(nd)) and w.contains(X0[nd])):
+                rec["problems"].append("disc 0's box does not contain the box of the ray's set at rho_j")
+            jobs.append((rec, (M, j, k, d, ins.get("disc_prec", DISC_PREC), "sign" if kind == "sign" else None)))
+    args = [a for _, a in jobs]
+    if procs > 1:
+        import multiprocessing as mp
+        pool = mp.get_context("spawn").Pool(procs)
+        outs = pool.imap(_recheck_job, args, chunksize=1)
+    else:
+        pool, outs = None, map(_recheck_job, args)
+    for (rec, _), res in zip(jobs, outs):
+        rec.update(res)
+        if not res["ok"]:
+            rec["problems"].append("not certified" + (f" ({res['why']})" if res.get("why") else ""))
+        ls = rec.get("Lam_stored")
+        if kind != "sign" and ls is not None and not abs(res["Lam"] - ls) <= LAM_TOL * ls:
+            rec["problems"].append(f"Lam {res['Lam']!r} is not the stored {ls!r}")
+        print(f"M = {M} row {rec['j']} disc {rec['k']}: certified {res['ok']}, Lam {res['Lam']:.6f} (stored "
+              f"{ls if ls is None else round(ls, 6)}), {res['sec']:.1f} s"
+              + ("" if not rec["problems"] else f"; FAIL: {'; '.join(rec['problems'])}"), flush=True)
+    if pool is not None:
+        pool.close()
+        pool.join()
+    for rec in recs:
+        rec["pass"] = not rec["problems"]
+        if not rec["pass"] and "Lam" not in rec:
+            print(f"M = {M} row {rec['j']} disc {rec['k']}: FAIL: {'; '.join(rec['problems'])}", flush=True)
+    rel = [abs(r["Lam"] - r["Lam_stored"]) / r["Lam_stored"] for r in recs if "Lam" in r and "Lam_stored" in r]
+    out = {"M": M, "h": h, "x": list(FPM.ZEROS[M]), "runs": runs_dir(M), "inputs": inputs_dir, "mutate": mutate,
+           "only": only, "discs_only": discs, "procs": procs, "python_flint": flint.__version__,
+           "flint": flint.__FLINT_VERSION__, "la": la.MODE, "problems": top, "n": len(recs),
+           "certified": sum(1 for r in recs if r.get("ok")), "passed": sum(1 for r in recs if r["pass"]),
+           "box_rad_equal": sum(1 for r in recs if "box_rad" in r and r["box_rad"] == r.get("box_rad_stored")),
+           "max_rel_dLam": max(rel) if rel else None, "discs": recs}
+    out["ok"] = not top and out["n"] > 0 and out["passed"] == out["n"]
+    print(f"RECHECK M = {M}: {out['passed']} of {out['n']} discs pass from the stored inputs ({out['certified']} "
+          f"certified), box radii equal to the stored rows' on {out['box_rad_equal']}, largest |Lam - stored|/stored "
+          f"{out['max_rel_dLam'] if rel else float('nan'):.1e}; python-flint {flint.__version__}, FLINT "
+          f"{flint.__FLINT_VERSION__}, la {la.MODE}" + (f"; FAIL: {'; '.join(top)}" if top else ""), flush=True)
+    if only is None and discs is None and not kind:
+        verdicts = {(r["j"], r["k"]): r["pass"] for r in recs}
+        status, res = full_check(M, h, verdicts=verdicts)
+        out["check"] = None if res is None else {key: res[key] for key in ("ok", "nfails", "fails", "tiles", "pieces",
+                                                                            "links")}
+        out["ok"] = out["ok"] and status == 0
+    out["sec"] = time.time() - t00
+    print(f"RECHECK: {'PASS' if out['ok'] else 'FAIL'}" + (f"   [MUTATION {mutate}]" if mutate else "")
+          + f" [{out['sec']:.0f} s]", flush=True)
     return out
 
 
@@ -699,35 +986,23 @@ def main():
             row_run(M, rw["j"], h)
     elif cmd == "check":
         drop = tuple(int(v) for v in opts["drop"].split(",")) if "drop" in opts else None
-        with open(os.path.join(runs_dir(M), "ray.json")) as fh:
-            why = ray_centre_problem(M, json.load(fh))
-        if why:
-            print(f"C1 centre: FAIL: {why}")
-            sys.exit(3)
-        print(f"C1 centre: ray.json's centre is the centre in force ({','.join(FPM.ZEROS[M])})")
-        g0 = str(float(CONF[M]["g0"]) * 0.99) if opts.get("mutate") == "g0" else CONF[M]["g0"]
-        why = g0_problem(M, h, g0=g0, rp=opts.get("rp"))
-        if why:
-            print(f"G0: FAIL: {why}")
-            sys.exit(3)
-        print(f"G0: g0 = {g0} is at least 1 / (R+ sin {LC.G0_ANG}), R+ = {CONF[M]['rp']}^2, and lemma S holds at "
-              f"rp = {opts.get('rp') or CONF[M]['rp']} over the centre +- 1e-6, which contains the cover's box")
-        with open(os.path.join(runs_dir(M), "ray.json")) as fh:
-            ray = json.load(fh)
-        why = orders_problem(M, ray)
-        if why:
-            print(f"Lohner order: FAIL: {why}")
-            sys.exit(3)
-        seen = run_orders(M, ray)
-        order = next(iter({ORDER if v is None else v for v in seen.values()}))
-        nrec = sum(v is not None for v in seen.values())
-        others = "" if nrec == len(seen) else f"; the others were made at ORDER = {ORDER}"
-        print(f"Lohner order: {order}, {nrec} of {len(seen)} runs record it{others}")
-        with patched_check(M):
-            res = LC.check(h, drop)
+        g0 = str(float(CONF[M]["g0"]) * 0.99) if opts.get("mutate") == "g0" else None
+        status, res = full_check(M, h, drop, g0=g0, rp=opts.get("rp"))
+        if "json" in opts and res is not None:
+            with open(opts["json"], "w") as fh:
+                json.dump(res, fh, indent=1)
+        sys.exit(status)
+    elif cmd == "recheck":
+        only = [int(v) for v in opts["only"].split(",")] if "only" in opts else None
+        discs = [int(v) for v in opts["discs"].split(",")] if "discs" in opts else None
+        res = recheck(M, h, opts.get("inputs"), only, discs, int(opts.get("procs", "1")), opts.get("mutate"))
         if "json" in opts:
             with open(opts["json"], "w") as fh:
                 json.dump(res, fh, indent=1)
+        if opts.get("mutate") == "sign":
+            print(f"MUTATION sign (V_u = +V/2 in the defect), M = {M}: {res['certified']} of {res['n']} discs "
+                  f"certified from the stored inputs (must be 0)")
+            sys.exit(0 if res["n"] > 0 and res["certified"] == 0 else 3)
         sys.exit(0 if res["ok"] else 3)
     elif cmd == "c1check":
         ok = c1check(M, h, mutate=opts.get("mutate"), tol=float(opts["c1tol"]) if "c1tol" in opts else None)
