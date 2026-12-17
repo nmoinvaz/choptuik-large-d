@@ -19,12 +19,16 @@ the NNLO's f, not slaved.
 
     python3 nnlo_seed.py extract OUTDIR STATE.npz ...     fields of form-S states (as form A, a slaved at 40 digits) and
                                                           form-A states -> OUTDIR/fields_D*.npz (nnlo_vs_solution)
-    python3 nnlo_seed.py predict FIELDS... --test=FIELDS,... [--dmax=200 --kmax=6 --dlo=20 --kout=K.json --json=F]
+    python3 nnlo_seed.py predict FIELDS... --test=FIELDS,... [--dmax=200 --kmax=6 --dlo=20 --free=0 --kout=K.json
+        --json=F]
                                                           B1 and C1: refit on D <= dmax, R(Omega) at the test states
     python3 nnlo_seed.py planted_fit FIELDS... --test=FIELDS,... [--json=F]     P2: the same on planted fields
-    python3 nnlo_seed.py seed --D=250 --layout=STATE.npz --K=K.json [--alt=a:START.npz,b:GLOB] [--threads=4]
-        [--nodes=state|0.7] [--json=F]                    B2: max|F| and dist of the NNLO seed (K1K2 and K1) and of the
-                                                          alternatives in the layout of STATE (its D overridden by --D)
+    python3 nnlo_seed.py seed --D=250 --layout=STATE.npz --K=K.json [--Kfit=K_Ffit.json] [--alt=a:START.npz,b:GLOB]
+        [--threads=4] [--nodes=state|0.7] [--json=F]      B2: max|F| and dist of the NNLO seed (K1K2, K1, F fitted) and
+                                                          of the alternatives in the layout of STATE (its D overridden
+                                                          by --D): (a) a stored start, (b) a degree-3 fit in 1/n of the
+                                                          states of GLOB (;-separated), (c) the highest of them
+                                                          rescaled
     python3 nnlo_seed.py planted --state=STATE.npz [--delta=1e-6] [--mutate=phase|pm] [--json=F]    P1
     python3 nnlo_seed.py relayout --state=STATE.npz --x=X [--dd=1] [--mutate=keep]    R: the last node moved by its
                                                           horizon series
@@ -750,19 +754,21 @@ def cmd_plot(argv):
     import csv
     from data_graphs import INK_SOFT, SERIES, SHAPES, Svg, axes, better_hint, caption, footnote, host_specs, marker
     from data_stamp import data_stamp
-    src = os.path.join(HERE, "data", "nnlo_seed_b2.csv")
+    src = arg(argv, "csv", os.path.join(HERE, "data", "nnlo_seed_b2.csv"))
     rows = [r for r in csv.DictReader(open(src)) if r["layout"] != "its own (held, form_s.py jump)"]
     spec = [("NNLO K1K2", "NNLO seed, tuned F"), ("NNLO K1K2, F fitted", "NNLO seed, F fitted"),
             ("NNLO K1 (K2 dropped)", "NNLO seed, K2 dropped"),
-            ("(b)", "1/n fit of form-S solves, D 216-263")]
+            ("(b)", "1/n fit of form-S solves, D 216-263"), ("(c)", "D 263 solve rescaled")]
     pts = {}
     for key, _ in spec:
         best = {}
         for r in rows:
-            hit = (r["seed"].startswith("(b)") and r["seed"].endswith("Track C's Delta")) if key == "(b)" else r["seed"] == key
+            hit = ((r["seed"].startswith("(b)") and r["seed"].endswith("Track C's Delta")) if key == "(b)" else
+                   r["seed"].startswith("(c)") if key == "(c)" else r["seed"] == key)
             if hit:
                 best[float(r["D"])] = float(r["maxF"])
         pts[key] = sorted(best.items())
+    spec = [(k, lab) for k, lab in spec if pts[k]]
     ys = [v for p in pts.values() for _, v in p]
     lo = 10.0 ** math.floor(math.log10(min(ys)))
     hi = 10.0 ** math.ceil(math.log10(max(ys)))
@@ -781,6 +787,7 @@ def cmd_plot(argv):
                       "starting max |F|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
     finally:
         dg.nice_log_ticks = orig
+    ends = []
     for i, (key, label) in enumerate(spec):
         p = pts[key]
         col = SERIES[i]
@@ -789,7 +796,16 @@ def cmd_plot(argv):
         for d, v in p:
             marker(svg, SHAPES[i], xm(d), ym(v), col, f"{label}: D {d:g}, max |F| {v:.2e}")
         d, v = p[-1]
-        svg.text(xm(d) + 12, ym(v) + 4, label, size=11, fill=col)
+        ends.append([ym(v), ym(v), xm(d), label, col])
+    # direct labels at the last point, pushed apart where they would overlap, with a leader where moved
+    ends.sort()
+    for j in range(1, len(ends)):
+        ends[j][1] = max(ends[j][1], ends[j - 1][1] + 14)
+    for y0, y, xd, label, col in ends:
+        if abs(y - y0) > 3:
+            svg.add(f'<path d="M{xd + 6:.1f},{y0:.1f} L{xd + 16:.1f},{y:.1f}" fill="none" stroke="{col}" '
+                    f'stroke-width="1"/>')
+        svg.text(xd + 20, y + 4, label, size=11, fill=col)
     better_hint(svg, x, top, w, h, "right", label="closer", reverse=True)
     stamp = data_stamp("data/nnlo_seed_b2.csv")
     fh = footnote(svg, [f"hp/data/nnlo_seed_b2.csv at {stamp}", "raw I1092-mac/b2"], "drawn on " + host_specs(), [],
