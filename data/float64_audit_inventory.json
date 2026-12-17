@@ -1962,6 +1962,24 @@
   "closure": 38
  },
  {
+  "check": "lemma6a_cert_rho",
+  "confidence": "strong",
+  "line": 5620,
+  "items": 6,
+  "kind": "S",
+  "producers": "solver/proof/lemma6_jump_M.py",
+  "imports": "",
+  "command": "step5_inventory.py jump_M3 and jump_M5 (lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --save-B=... --json=lemmas_M_runs/lemma6a_M3_cert.json, and --M=5 on data/A_M2_6a_M5_sub1e-18.json)",
+  "inputs": "repo",
+  "cost": "195 s (M = 3) and 668 s (M = 5) on the M5 MacBook Air (raw I413-mac/step5)",
+  "found_by": "the check",
+  "producer_found": "yes",
+  "reads": "solver/proof/lemmas_M_runs/lemma6a_M3_cert.json;solver/proof/lemmas_M_runs/lemma6a_M5_cert.json",
+  "census": "",
+  "note": "added after the audit runs (#413): not yet run under float64_audit.py",
+  "closure": ""
+ },
+ {
   "check": "eeg2026_delta_inf",
   "confidence": "strong",
   "line": 4307,

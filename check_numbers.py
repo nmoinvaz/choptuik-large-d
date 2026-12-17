@@ -5617,6 +5617,30 @@ def theorem_A5():
 
 
 @check
+def lemma6a_cert_rho():
+    """proof/A_lemmas_M.md, PROOF.md, proof/A_M.md and proof/A_certify.md: lemma 6a's rho_6a on the M = 3 certificate's
+    state box and on the M = 5 certificate's sub-box, with G_slow^-1 enclosed by preconditioning (#413), from
+    solver/proof/lemmas_M_runs/lemma6a_M3_cert.json and lemma6a_M5_cert.json (step 5's jump_M3 and jump_M5); the M = 3
+    run's bounds on |G_slow^-1| and |H| as well"""
+    A = "proof/A_lemmas_M.md"
+    runs = os.path.join(ROOT, "solver/proof/lemmas_M_runs")
+    m3, m5 = (json.load(open(os.path.join(runs, f"lemma6a_M{M}_cert.json"))) for M in (3, 5))
+    mid = lambda t: float(t.strip("[]").split("+/-")[0])  # noqa: E731
+    t3 = [(A, "at ξ₁ = 0.3: ρ₆ₐ = 0.034 (`lemmas_M_runs/lemma6a_M3_cert.*`)"), (A, "**ρ₆ₐ = 0.034 < 1**"),
+          (A, "| **certified**: ρ₆ₐ = 0.034 (below) |"), ("PROOF.md", "state box at ξ₁ = 0.3 (ρ₆ₐ = 0.034)."),
+          ("proof/A_M.md", "(ρ₆ₐ = 0.034) and the other lemmas"), ("proof/A_certify.md", "ξ₁ = 0.3 passes (ρ₆ₐ = 0.034)")]
+    t5 = [(A, "k = 20: ρ₆ₐ = 0.0790 (`lemmas_M_runs/lemma6a_M5_cert.json`, #413)"), (A, "| ρ₆ₐ < 1 (0.0790 at p̂;")]
+    tb = [(A, "gives ρ₆ₐ = 0.03405363788 and `lemma6a_M5_cert.json`"), (A, "gives 0.07900219374, each")]
+    tg = [(A, "|G_slow⁻¹| ≤ 1.59, |H| ≤ 11.2) and proves")]
+    return [("lemma 6a(3) rho_6a, M = 3 certificate's box", mid(m3["rho6a"]), 0.034, 1e-3, t3),
+            ("lemma 6a(3) rho_6a, ten digits", mid(m3["rho6a"]), 0.03405363788, 1e-11, tb),
+            ("lemma 6a(3) max |G_slow^-1|", m3["Gslow_inv_max"], 1.59, 1e-2, tg),
+            ("lemma 6a(3) max |H|", m3["H_max"], 11.2, 0.1, tg),
+            ("lemma 6a(5) rho_6a, M = 5 certificate's sub-box", mid(m5["rho6a"]), 0.0790, 1e-4, t5),
+            ("lemma 6a(5) rho_6a, ten digits", mid(m5["rho6a"]), 0.07900219374, 1e-11, tb)]
+
+
+@check
 def eeg2026_delta_inf():
     """notes/LIT_REVIEW.md and DINF_ANALYTIC.md on arXiv:2611.07007's Delta_inf (#346): 4 pi mu_0 for the paper's printed
     mu_0 = 0.130818 (its Eq. (7)), which the paper rounds to 1.6439 (Eq. (8)); the notes quote it as 1.643907"""

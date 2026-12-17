@@ -19,5 +19,6 @@
  "solver/rt/mu_check.py": "needs the D = 4 state STATE.npz of the raw-data repository; not attempted",
  "hp/fold_mirror.py": "run as raw_fold_mirror_planted",
  "hp/lowD_tilted_report.py": "added 2026-12-09 (#1234), after the audit runs; not yet run under float64_audit.py",
- "hp/formula_cut_refit.py": "the #1206 Amendment 10 fit (raw I1206-dh610/a10p), made 2026-12-09 after the audit runs; not yet run under float64_audit.py"
+ "hp/formula_cut_refit.py": "the #1206 Amendment 10 fit (raw I1206-dh610/a10p), made 2026-12-09 after the audit runs; not yet run under float64_audit.py",
+ "solver/proof/lemma6_jump_M.py": "lemma 6a's backward flow and rho_6a (ball arithmetic, #413's preconditioned G_slow^-1); the check was added after the audit runs; not yet run under float64_audit.py"
 }
