@@ -767,7 +767,7 @@ not depend on the precision.
 
 The worst block is the 80 real entries of the rows and columns above. At #189's settings the 128-bit run gives the
 double run's radii (median ratio 0.9998). Smaller steps, which only the multiprecision run can take at its tolerance,
-narrow B, and order 12 at 10⁻³⁰ (stopped at s = 0.3) gains only 8% more than order 16 at 4 times the cost.
+narrow B, and order 12 at 10⁻³⁰ (stopped at s = 0.3) gains only 8% more than order 16, at +290% time.
 
 **Protocol** (fixed before the full run).
 
@@ -809,7 +809,7 @@ chosen after I184's B and #189's comparison were known, from the pilot alone, an
 consistent (every component overlaps), and its enclosures now lie inside X and inside all of B but three entries of
 column C₀, which they pass by under 5% of the stored radius. The summary's "contains the stored enclosures' flows"
 holds for 6b₁(5)'s boxes, which #189 found to contain CAPD's; for B it is overlap, with 1470 of 1482 inside.
-Smaller steps still narrow B. On the pilot leg, after the runs, order 16 at 10⁻³⁴ takes 1.7 times the steps of
+Smaller steps still narrow B. On the pilot leg, after the runs, order 16 at 10⁻³⁴ takes +70% steps and time over
 10⁻³⁰ and narrows those 12 enclosures by 3–4% (`pilot_p128_o16_t1e-34`). Scaled from leg to path as the step from
 #189's settings to 10⁻³⁰ scaled (exponents 1.5–2.1), that forecasts all 1482 inside, with D₅'s entry at 0.98 of I184's
 radius, in about 4.2 hours: a thin margin on a rough forecast.
