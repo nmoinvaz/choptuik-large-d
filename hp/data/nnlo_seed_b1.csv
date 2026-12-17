@@ -1,5 +1,9 @@
-D,state,role,law,R_K1K2,R_K1,R_F,R_K2neg,R_exact_profile,R_K1K2_stateDelta,R_K1K2_Ffit,source
-245.6366178,fields_D245.6366_S.npz,B1 test,1.5063e-04,1.51662e-04,4.58864e-04,3.97754e-02,8.93123e-04,1.53988e-04,1.51708e-04,1.51491e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
-245.6366178,fields_D245.6366_A.npz,information,1.5063e-04,1.51680e-04,4.58771e-04,3.97754e-02,8.93023e-04,1.53929e-04,1.51726e-04,1.51383e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
-263,fields_D263.0000_S.npz,information,1.2245e-04,1.23693e-04,3.97548e-04,3.72500e-02,7.78424e-04,1.25483e-04,1.23724e-04,1.23502e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
-263.5987129,fields_D263.5987_A.npz,B1 test,1.2161e-04,1.22968e-04,3.94833e-04,3.71693e-02,7.74011e-04,1.24579e-04,1.22996e-04,1.22548e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
+D,state,role,law,R_K1K2,R_K1,R_F,R_K2neg,R_exact_profile,R_K1K2_stateDelta,R_K1K2_Ffit,profile_err,profile_err_Ffit,source
+245.6366178,fields_D245.6366_S.npz,B1 test,1.5063e-04,1.51662e-04,4.58864e-04,3.97754e-02,8.93123e-04,1.53988e-04,1.51708e-04,1.51491e-04,1.490e-05,1.261e-05,"I1092-mac/b1/predict.json, predict_Ffit.json"
+245.6366178,fields_D245.6366_A.npz,information,1.5063e-04,1.51680e-04,4.58771e-04,3.97754e-02,8.93023e-04,1.53929e-04,1.51726e-04,1.51383e-04,1.533e-05,1.194e-05,"I1092-mac/b1/predict.json, predict_Ffit.json"
+263,fields_D263.0000_S.npz,information,1.2245e-04,1.23693e-04,3.97548e-04,3.72500e-02,7.78424e-04,1.25483e-04,1.23724e-04,1.23502e-04,1.274e-05,1.058e-05,"I1092-mac/b1/predict.json, predict_Ffit.json"
+263.5987129,fields_D263.5987_A.npz,B1 test,1.2161e-04,1.22968e-04,3.94833e-04,3.71693e-02,7.74011e-04,1.24579e-04,1.22996e-04,1.22548e-04,1.372e-05,1.003e-05,"I1092-mac/b1/predict.json, predict_Ffit.json"
+250,fields_D250.0000_S.npz,information,1.4280e-04,1.43893e-04,4.42191e-04,3.91091e-02,8.62034e-04,1.46072e-04,1.43934e-04,1.43716e-04,1.429e-05,1.204e-05,"I1092-mac/fields_info/predict_info.json, predict_info_Ffit.json"
+300,fields_D300.0000_S.npz,information,8.2170e-05,8.36363e-05,3.01674e-04,3.28113e-02,5.97041e-04,8.45814e-05,8.36481e-05,8.34010e-05,9.801e-06,7.972e-06,"I1092-mac/fields_info/predict_info.json, predict_info_Ffit.json"
+1000,fields_D1000.0000_S.npz,information,2.1506e-06,1.35024e-05,1.57297e-05,1.00920e-02,4.28601e-05,2.29200e-06,1.35005e-05,1.30790e-05,6.966e-06,8.906e-06,"I1092-mac/fields_info/predict_info.json, predict_info_Ffit.json"
+2000,fields_D2000.0000_S.npz,information,2.6472e-07,1.55845e-05,9.33376e-06,5.08112e-03,5.24115e-06,2.86819e-07,1.55844e-05,1.58665e-05,8.037e-06,1.024e-05,"I1092-mac/fields_info/predict_info.json, predict_info_Ffit.json"

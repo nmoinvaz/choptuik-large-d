@@ -36,6 +36,7 @@ the NNLO's f, not slaved.
                                                           horizon series
     python3 nnlo_seed.py table RAWDIR [--out=data]        data/nnlo_seed_b1.csv, nnlo_seed_b2.csv from RAWDIR/I1092-mac
     python3 nnlo_seed.py plot [--o=data/nnlo_seed_b2.svg]  the starting max|F| of the seeds against D
+    python3 nnlo_seed.py plot_r [--o=data/nnlo_seed_r.svg]  R(Omega) of the closed form against D
 
 predict exits 1 when B1 or C1 fails, planted_fit when a P2 criterion fails, planted when a P1 criterion fails and
 relayout when R fails (with --mutate, 0 only when the check fails, i.e. the control fires).
@@ -745,21 +746,24 @@ def cmd_table(argv):
     with open(os.path.join(out, "nnlo_seed_b1.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["D", "state", "role", "law", "R_K1K2", "R_K1", "R_F", "R_K2neg", "R_exact_profile",
-                    "R_K1K2_stateDelta", "R_K1K2_Ffit", "source"])
+                    "R_K1K2_stateDelta", "R_K1K2_Ffit", "profile_err", "profile_err_Ffit", "source"])
+        sets = [(js["rows"], jf, "B1 test", "I1092-mac/b1/predict.json, predict_Ffit.json")]
         info = os.path.join(fold, "fields_info", "predict_info.json")
-        sets = [(js["rows"], "B1 test" , "I1092-mac/b1/predict.json, predict_Ffit.json")]
         if os.path.exists(info):
-            sets.append((json.load(open(info))["rows"], "information", "I1092-mac/fields_info/predict_info.json"))
-        for rows_, role, src in sets:
+            jif = {r["src"]: r for r in json.load(open(os.path.join(fold, "fields_info", "predict_info_Ffit.json")))["rows"]}
+            sets.append((json.load(open(info))["rows"], jif, "information",
+                         "I1092-mac/fields_info/predict_info.json, predict_info_Ffit.json"))
+        for rows_, fits, role, src in sets:
             for r in rows_:
                 role_r = role if role != "B1 test" or r["src"] in ("fields_D245.6366_S.npz", "fields_D263.5987_A.npz") \
                     else "information"
-                ff = jf.get(r["src"]) if role == "B1 test" else None
+                ff = fits.get(r["src"])
                 w.writerow([f"{r['D']:.10g}", r["src"], role_r, f"{r['law']:.4e}", f"{r['K1K2 (B1)|series']['Om']:.5e}",
                             f"{r['K1, K2 dropped (C1)|series']['Om']:.5e}", f"{r['F alone|series']['Om']:.5e}",
                             f"{r['K2 x -1|series']['Om']:.5e}", f"{r['floor']['Om']:.5e}",
                             f"{r['K1K2 (B1)|state']['Om']:.5e}",
-                            f"{ff['K1K2 (B1)|series']['Om']:.5e}" if ff else "", src])
+                            f"{ff['K1K2 (B1)|series']['Om']:.5e}" if ff else "", f"{r['profile_err']:.3e}",
+                            f"{ff['profile_err']:.3e}" if ff else "", src])
     rows = []
     for f in sorted(glob.glob(os.path.join(fold, "b2", "seed_D*.json"))):
         b = json.load(open(f))
@@ -857,9 +861,66 @@ def cmd_plot(argv):
     return 0
 
 
+def cmd_plot_r(argv):
+    """data/nnlo_seed_r.svg: R(Omega) of the closed form against D beside the exact-profile floor, twice the central
+    profile's error and the law L(D), from data/nnlo_seed_b1.csv (form-S full solves and the held chain at D 263.6)"""
+    import csv
+    from data_graphs import SERIES, SHAPES, Svg, axes, better_hint, caption, footnote, host_specs, marker
+    from data_stamp import data_stamp
+    src = arg(argv, "csv", os.path.join(HERE, "data", "nnlo_seed_b1.csv"))
+    rows = [r for r in csv.DictReader(open(src)) if r["state"] != "fields_D245.6366_A.npz"
+            and r["state"] != "fields_D263.0000_S.npz"]
+    rows.sort(key=lambda r: float(r["D"]))
+    spec = [("R_K1K2", "closed form (F tuned, K1, K2)", 1.0), ("R_exact_profile", "with each solve's own profile", 1.0),
+            ("profile_err", "2 x the closed form's profile error", 2.0)]
+    pts = {k: [(float(r["D"]), f * float(r[k])) for r in rows] for k, _, f in spec}
+    ys = [v for p in pts.values() for _, v in p]
+    lo, hi = 10.0 ** math.floor(math.log10(min(ys))), 10.0 ** math.ceil(math.log10(max(ys)))
+    W = 760
+    svg = Svg(W)
+    top = caption(svg, 16, 22, "The closed form's error in Omega against D",
+                  "R(Omega) = rms(Omega_sol - Omega_cf)/rms(Omega_sol), K1 and K2 fitted on D <= 200; dashed: the law "
+                  "2.81e-4 (199/(D - 1))^3.02")
+    x, w, h = 90, W - 90 - 270, 300
+    xm, ym = axes(svg, x, top, w, h, (200, 2100, "log"), (lo, hi, "log"), "spacetime dimension D", "R(Omega)",
+                  xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+    Ds = [200 * (2100 / 200) ** (i / 60) for i in range(61)]
+    law = [LAW[0] * (LAW[1] / (d - 1.0)) ** LAW[2] for d in Ds]
+    path = " ".join(f"{'M' if j == 0 else 'L'}{xm(d):.1f},{ym(max(v, lo)):.1f}" for j, (d, v) in enumerate(zip(Ds, law)))
+    svg.add(f'<path d="{path}" fill="none" stroke="{SERIES[3]}" stroke-width="1.5" stroke-dasharray="5 4"/>')
+    ends = []
+    for i, (key, label, _) in enumerate(spec):
+        p = pts[key]
+        col = SERIES[i]
+        path = " ".join(f"{'M' if j == 0 else 'L'}{xm(d):.1f},{ym(v):.1f}" for j, (d, v) in enumerate(p))
+        svg.add(f'<path d="{path}" fill="none" stroke="{col}" stroke-width="2"/>')
+        for d, v in p:
+            marker(svg, SHAPES[i], xm(d), ym(v), col, f"{label}: D {d:g}, {v:.3e}")
+        d, v = p[-1]
+        ends.append([ym(v), ym(v), xm(d), label, col])
+    ends.append([ym(max(law[-1], lo)), ym(max(law[-1], lo)), xm(Ds[-1]) - 7, "law L(D)", SERIES[3]])
+    ends.sort()
+    for j in range(1, len(ends)):
+        ends[j][1] = max(ends[j][1], ends[j - 1][1] + 14)
+    for y0, y, xd, label, col in ends:
+        xl = max(xd + 20, x + w + 40)
+        svg.add(f'<path d="M{xd + 7:.1f},{y0:.1f} L{xl - 4:.1f},{y:.1f}" fill="none" stroke="{col}" stroke-width="1"/>')
+        svg.text(xl, y + 4, label, size=11, fill=col)
+    better_hint(svg, x, top + h - 110, w, h, "right", reverse=True)
+    stamp = data_stamp("data/nnlo_seed_b1.csv")
+    fh = footnote(svg, [f"hp/data/nnlo_seed_b1.csv at {stamp}", "raw I1092-mac/b1, fields_info"],
+                  "drawn on " + host_specs(), [], top + h + 46, "https://github.com/nmoinvaz/choptuik-large-d")
+    out = arg(argv, "o", os.path.join(HERE, "data", "nnlo_seed_r.svg"))
+    open(out, "w").write(svg.finish(fh))
+    print(f"wrote {out}")
+    for key, label, f in spec:
+        print(f"  {label:40s} " + "  ".join(f"D {d:g}: {v:.3e}" for d, v in pts[key]))
+    return 0
+
+
 def main():
     if len(sys.argv) < 2 or sys.argv[1] not in ("extract", "predict", "planted_fit", "seed", "planted", "table", "plot",
-                                                  "relayout"):
+                                                  "plot_r", "relayout"):
         print(__doc__)
         return 2
     cmd, rest = sys.argv[1], sys.argv[2:]
@@ -877,6 +938,8 @@ def main():
         return cmd_plot(rest)
     if cmd == "relayout":
         return cmd_relayout(rest)
+    if cmd == "plot_r":
+        return cmd_plot_r(rest)
     return cmd_planted(rest)
 
 
