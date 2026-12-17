@@ -292,11 +292,11 @@
   "matches": true,
   "what": "control: planted balls saved by --save-B reload bit for bit, and the two older B formats load as enclosures",
   "tail": [
-   "   decimal (7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 5.586e-09, radii smaller 0",
-   "   arb strings (before 7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 4.307e+00, radii smaller 0",
+   "   decimal (7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 5.576e-09, radii smaller 0",
+   "   arb strings (before 7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 8.415e+00, radii smaller 0",
    "RELOAD ROUND TRIP EXACT; OLDER FORMATS LOAD"
   ],
-  "sec": 0.6
+  "sec": 0.9
  },
  {
   "name": "jump_reload_radbit",
@@ -309,7 +309,7 @@
    "exact format (760 real balls, 760 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 759, smaller 1; largest relative inflation 0.000e+00; all contained (arb's test): False",
    "RELOAD ROUND TRIP FAILS   [MUTATION radbit: failure expected]"
   ],
-  "sec": 0.5
+  "sec": 0.6
  },
  {
   "name": "jump_reload_midulp",
@@ -322,7 +322,7 @@
    "exact format (760 real balls, 760 radii unchanged by the loader): midpoints identical 759 of 760; radii identical 760, smaller 0; largest relative inflation 0.000e+00; all contained (arb's test): False",
    "RELOAD ROUND TRIP FAILS   [MUTATION midulp: failure expected]"
   ],
-  "sec": 0.7
+  "sec": 1.4
  },
  {
   "name": "jump_reload_plain",
@@ -332,10 +332,10 @@
   "matches": true,
   "what": "6a B round trip through the bare constructor, which rounds 30-bit radii up: contained, not identical",
   "tail": [
-   "exact format (760 real balls, 367 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 367, smaller 0; largest relative inflation 1.863e-09; all contained (arb's test): True",
+   "exact format (760 real balls, 384 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 384, smaller 0; largest relative inflation 1.863e-09; all contained (arb's test): True",
    "RELOAD ROUND TRIP FAILS   [MUTATION plain: failure expected]"
   ],
-  "sec": 1.3
+  "sec": 0.7
  },
  {
   "name": "jump_reload_decimal",
@@ -345,7 +345,7 @@
   "matches": true,
   "what": "6a B round trip: one radius of an exact file written as 25 digits, which load_B must refuse",
   "tail": [
-   "load_B refuses the file (an exact B holds a decimal that is not a dyadic: 2.570301879878448435084320e-58)",
+   "load_B refuses the file (an exact B holds a decimal that is not a dyadic: 9.440233556177825548496242e-59)",
    "RELOAD ROUND TRIP FAILS   [MUTATION decimal: failure expected]"
   ],
   "sec": 0.7
@@ -362,7 +362,7 @@
    "   its exact copy: midpoints identical 364 of 364, radii identical 364 (smaller 0, largest relative inflation 0.000e+00), all contained: True",
    "EXACT COPY REPRODUCES THE LOADED B"
   ],
-  "sec": 0.4
+  "sec": 0.7
  },
  {
   "name": "jump_reload_pilot_plain",
