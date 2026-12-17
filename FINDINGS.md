@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 332 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 333 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f665"></a>F665 | 2026-12-17 | The 22-node walk's kept chart loses model margin min(c - x + omega x_theta) at 7.6e-6 a point, steepening; a quadratic through its 44 build margins reaches zero at W74.2 (D 3.00859; fit windows W74.15-W74.35). From W23 (3.976e-4, under B1's 4e-4) every start was a copy, 3-4 Newton calls instead of 1: built starts would have taken -66.9% of W23-W56's 68.4 lane hours. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f664"></a>F664 | 2026-12-17 | gamma at D 3.009625, M 320, on the 22-node walk state W41 = 0.1113539992734541561537754 (mode residual 8.1e-29, \|F\| 1.0e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f663"></a>F663 | 2026-12-17 | gamma at D 3.00975, M 320, on the 22-node walk state W37 = 0.1116160959602622627765391 (mode residual 6.6e-24, \|F\| 1.2e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f662"></a>F662 | 2026-12-17 | Supersedes F578. 117 states to D 3.00915625 (#1153's walk), each the state the Delta tables cite: beta/sqrt(D-3) = 0.1664 - 0.0179 sqrt(D-3) on D <= 3.1 (sqrt law); \|F1\|'s local exponent is 0.22 at D 3.0096, still falling; the rule reads a logarithm. Outside the rule, -d\|F1\|/d ln(D-3) falls from 70.8 to 59.6 and the walk's beta lies 3 rms below the old line. | numerical evidence | low D | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |

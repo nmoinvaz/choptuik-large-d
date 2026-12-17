@@ -229,7 +229,26 @@ solution as analytic "from Γ through to somewhat to the future of C₀⁻" (LIT
    ⟨c − x⟩_θ stays at 0.027 or more.
 7. **Nothing below D* was computed.** The oval's size and the costs are estimates.
 
-## 8. Files
+## 8. The walk's kept chart runs out of margin
+
+The 22-node walk keeps one tilted chart and builds each start on it (`march_rn.py --build --keep_chart`). Check B1
+asks that the model margin min(c − x + ω x_θ) at the predicted state be at least 0.8 ε₀ = 4×10⁻⁴. The margin is the
+p equation's divisor: the kernel divides each Taylor coefficient of p by x(x − c − ω x_θ) = −x × margin
+(`taylor_coeffs_tilted`, hp/src/model.rs), so at zero margin the p equation is singular on that chart.
+
+- On the kept chart the margin falls 7.6×10⁻⁶ a point on average, from 7.31×10⁻⁶ at W13 to 7.88×10⁻⁶ at W58.
+- It went under the bar at W23 (3.9759×10⁻⁴). A quadratic through the 44 build margins reaches zero at W74.2,
+  D 3.00859 (W74.15–W74.35 over fit windows; numerical evidence; `--planted` recovers a planted zero).
+- From W23 on every build stopped at B1 and the lane copied its nearest input's converged state. A copy starts at
+  max|F| 4.3–5.0×10⁻² and a built start at 1.6–6.2×10⁻⁵, so a copy needed 3 Newton calls (W56: 4) where a build
+  needed 1: 5,821–10,416 s a point against 2,288–2,507 s.
+- At the built points' mean, W23–W56 would have taken −66.9% of their 68.4 lane hours (−65.4% to −68.4% over the
+  built points' range; F665).
+
+`hp/data/walk_cost.csv` and `hp/walk_cost.svg` (`hp/export_walk_cost.py`, `hp/plot_walk_cost.py`) hold every point's
+start, build and margin. A renewal moves the walk onto a fresh chart (raw `I1153-mac/renew_h22/`).
+
+## 9. Files
 
 Raw `I1153-mac/` of the raw-data repository at 0898e90a (the Mac, one process at nice 10, 2026-12-02 21:53–22:13 UTC):
 
