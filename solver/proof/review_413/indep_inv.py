@@ -33,6 +33,8 @@ Control (--mutate): a copy of inv_precond with one change, run on the same G_slo
     cd solver/proof && python3 review_413/indep_inv.py [--K=4] B.json [B2.json ..]
     python3 review_413/indep_inv.py --mutate=noeps --rbits=6 B.json
     python3 review_413/indep_inv.py --planted --mutate=noeps --rbits=24
+    python3 review_413/indep_inv.py --nan-row=B_M3.json --box=data/A_M_6a_M3_1e-10_in.json [--at=5,6]   a NaN in one S
+        row of B through lemma 6a (exit 0: the lemma fails, as it must; 1: rho_6a < 1 is reported)
 Exit 0: every check as expected (a mutation caught); 1: a clean check fails; 3: a mutation not caught.
 """
 import json
@@ -197,7 +199,10 @@ def mutant(G, which, rbits=None, steps=3):
     eye = acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])
     R = G.mid().solve(eye, algorithm="approx").mid()
     if rbits is not None:
-        rnd = lambda x: arb(x.mid().str(max(1, int(rbits * 0.30103)), radius=False)).mid()  # noqa: E731
+        def rnd(x):                                     # the midpoint's mantissa cut to rbits bits (toward 0)
+            m, e = (int(v) for v in x.mid().man_exp())
+            cut = max(0, abs(m).bit_length() - rbits)
+            return (arb((m >> cut) if m >= 0 else -((-m) >> cut)) * arb(2) ** (e + cut)).mid()
         R = acb_mat([[acb(rnd(R[i, j].real), rnd(R[i, j].imag)) for j in range(n)] for i in range(n)])
     E = eye - R * (G.mid() if which == "midG" else G)
     delta = max(sum((abs(E[i, j]).upper() for j in range(n)), arb(0)).upper() for i in range(n))
@@ -223,12 +228,57 @@ def vertices(G, K, seed):
     return out
 
 
+def adversarial(G, A, boxes):
+    """(5) for every entry (i, j), part (Re, Im) and sign: the vertex of G's ball that moves that part of G'^-1_ij
+    outward most to first order (the change is -(A Delta A)_ij = -sum_kl A_ik Delta_kl A_lj), its exact column j by
+    fmpq_mat.solve, and how far it reaches in each box of boxes (name -> n x n of (cr, ci, rr, ri)): the largest
+    |T - centre| / radius, and the number of entries outside (> 1). Exact"""
+    from flint import fmpq, fmpq_mat
+    n = len(G)
+    q = lambda x: fmpq(x.numerator, x.denominator)  # noqa: E731
+    reach = {k: Fraction(0) for k in boxes}
+    out = {k: 0 for k in boxes}
+    for i in range(n):
+        for j in range(n):
+            for part in (0, 1):
+                for sg in (1, -1):
+                    W = [[None] * (2 * n) for _ in range(2 * n)]
+                    for k in range(n):
+                        for l in range(n):
+                            a = A[i][k]
+                            b = A[l][j]
+                            c = (-(a[0] * b[0] - a[1] * b[1]), -(a[0] * b[1] + a[1] * b[0]))     # -A_ik A_lj
+                            # part of c (x + i y): Re = x c0 - y c1, Im = x c1 + y c0; take x, y at the corners
+                            cx, cy = (c[0], -c[1]) if part == 0 else (c[1], c[0])
+                            e = G[k][l]
+                            x = e[0] + (e[2] if sg * cx >= 0 else -e[2])
+                            y = e[1] + (e[3] if sg * cy >= 0 else -e[3])
+                            W[k][l], W[k][n + l], W[n + k][l], W[n + k][n + l] = q(x), q(-y), q(y), q(x)
+                    rhs = fmpq_mat(2 * n, 1, [1 if t == j else 0 for t in range(2 * n)])
+                    col = fmpq_mat(2 * n, 2 * n, [v for row in W for v in row]).solve(rhs)
+                    t = Fraction(int(col[i, 0].p), int(col[i, 0].q)), Fraction(int(col[n + i, 0].p), int(col[n + i, 0].q))
+                    for k, bx in boxes.items():
+                        b = bx[i][j]
+                        for pp in (0, 1):
+                            if b[2 + pp] == 0:
+                                rr = Fraction(10 ** 9)
+                            else:
+                                rr = abs(t[pp] - b[pp]) / b[2 + pp]
+                            reach[k] = max(reach[k], rr)
+                            out[k] += rr > 1
+    return reach, out
+
+
 def judge(name, X, A, r, truths):
     """intersection with the disc in every entry, and every truth inside X; (meets, contains, worst entry)"""
     n = len(A)
     bx = [[box_q(X[i, j]) for j in range(n)] for i in range(n)]
     meets = all(box_meets_disc(bx[i][j], A[i][j], r[i][j]) for i in range(n) for j in range(n))
     inside = {t: all(in_box(T[i][j], bx[i][j]) for i in range(n) for j in range(n)) for t, T in truths}
+    # how far out the truths reach: the largest |T - centre| / radius of a real or imaginary part (1 is the edge)
+    reach = max(float(abs(T[i][j][p] - bx[i][j][p]) / bx[i][j][2 + p]) if bx[i][j][2 + p] else float("inf")
+                for _, T in truths for i in range(n) for j in range(n) for p in (0, 1))
+    judge.reach = reach
     return meets, inside, max(max(float(b[2]), float(b[3])) for row in bx for b in row)
 
 
@@ -266,8 +316,11 @@ def run_file(path, K, mutate, rbits):
               f"the disc in every entry: {meets}; truths inside: "
               + ", ".join(f"{t} {v}" for t, v in inside.items())
               + f"; overlaps acb_mat.inv's in every entry (the code's own check): {meet_old}")
+        if mutate == "none":
+            print(f"   COPY UNCHANGED (R rounded to {rbits} bits): {'FAILS' if caught else 'PASSES'}")
+            return not caught
         print(f"   MUTATION {mutate}: {'CAUGHT' if caught else 'NOT CAUGHT'}")
-        return caught if mutate != "none" else not caught
+        return caught
     ok = True
     for name, X in (("inv_precond", Gsi), ("acb_mat.inv", Gso)):
         if X is None:
@@ -278,8 +331,18 @@ def run_file(path, K, mutate, rbits):
         ratio = xr / rmax
         print(f"   (2-4) {name}: largest radius {xr:.3e} (ratio to the disc {ratio:.3f}); meets the disc in every entry: "
               f"{meets}; truths inside: " + ", ".join(f"{t} {v}" for t, v in inside.items())
+              + f"; the truths reach {judge.reach:.3f} of the radius"
               + (f"; delta {float(delta):.3e}" if name == "inv_precond" else ""))
         ok &= meets and all(inside.values())
+    if "adv" in OPTS:
+        boxes = {nm: [[box_q(X[i, j]) for j in range(n)] for i in range(n)] for nm, X in (("inv_precond", Gsi),
+                                                                                     ("acb_mat.inv", Gso)) if X is not None}
+        boxes["disc (as its bounding box)"] = [[(A[i][j][0], A[i][j][1], r[i][j], r[i][j]) for j in range(n)] for i in range(n)]
+        reach, out = adversarial(G, A, boxes)
+        for nm in boxes:
+            print(f"   (5) adversarial vertices ({4 * n * n}, one per entry, part and sign) in {nm}: they reach "
+                  f"{float(reach[nm]):.4f} of the radius; parts outside: {out[nm]}")
+            ok &= out[nm] == 0
     ok &= sub and self_ok
     print(f"   {'ALL CHECKS PASS' if ok else 'A CHECK FAILS'}")
     return ok
@@ -311,11 +374,56 @@ def planted(mutate, rbits, n=13, seed=4130):
     return inside
 
 
+def nan_row(path, box, row, col):
+    """a copy of the [mid, rad] B file path with B[row][col]'s real midpoint set to "nan", run through lemma 6a
+    (lemma6_jump_M.py --load-B, M = 3 and its box file box); prints its verdict lines. A NaN in one S row of B reaches
+    one row of G_fast only, so one row of H; the lemma must then fail (rho_6a not below 1). Returns the run's exit"""
+    import subprocess
+    import tempfile
+    with open(path) as fh:
+        d = json.load(fh)
+    # the older arb-string format ("[mid +/- rad]"), which load_B reads without man_exp (the [mid, rad] decimal reader
+    # refuses a NaN: its inflation statistics call man_exp); the radii are rounded up, so the balls still contain B's
+    d["B"] = [[[f"[{m} +/- {r}]" for m, r in z] for z in row_] for row_ in d["B"]]
+    d["X"] = [[f"[{m} +/- {r}]" for m, r in z] for z in d["X"]]
+    d.pop("balls", None)
+    if row is not None:
+        d["B"][row][col][0] = "nan"
+    fd, tmp = tempfile.mkstemp(suffix=".json", prefix="nan_row_")
+    os.close(fd)
+    try:
+        with open(tmp, "w") as fh:
+            json.dump(d, fh)
+        p = subprocess.run([sys.executable, "-u", "lemma6_jump_M.py", f"--M={d['M']}", f"--box={box}", f"--load-B={tmp}"],
+                           cwd=PROOF, capture_output=True, text=True)
+    finally:
+        os.remove(tmp)
+    lines = [ln for ln in p.stdout.splitlines() if "rho_6a" in ln or "G_slow^-1" in ln or "|H|" in ln or "NOT" in ln]
+    print(f"B[{row}][{col}] real part = nan in {os.path.basename(path)} (arb-string copy):" if row is not None
+          else f"{os.path.basename(path)} as an arb-string copy, no NaN (the probe's control):")
+    for ln in lines:
+        print("   " + ln[:300])
+    print(f"   exit {p.returncode}" + (f"; stderr: {p.stderr.strip().splitlines()[-1][:200]}" if p.stderr.strip() else ""))
+    return p.returncode
+
+
+OPTS = {}
+
+
 def main():
     opts = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
+    OPTS.update(opts)
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
     mutate = opts.get("mutate")
     rbits = int(opts["rbits"]) if "rbits" in opts else None
+    if "nan-row" in opts:
+        r, c = (None, None) if opts.get("at") == "none" else (int(v) for v in opts.get("at", "5,6").split(","))
+        code = nan_row(opts["nan-row"], opts["box"], r, c)
+        if r is None:
+            print("ARB-STRING COPY " + ("PASSES" if code == 0 else "FAILS"))
+            return 0 if code == 0 else 1
+        print("NAN ROW " + ("REFUSED (the lemma fails)" if code != 0 else "ACCEPTED: rho_6a < 1 reported with a NaN in B"))
+        return 0 if code != 0 else 1
     if "planted" in opts:
         inside = planted(mutate, rbits)
         if inside is None:

@@ -1,42 +1,60 @@
-/Users/nathan/Source/raw-i413rv/I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M3_cert_B.json
+I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M3_cert_B.json
    M = 3: G_slow 9 x 9 (code: 9 x 9)
    (1) G_slow formed here from B (largest radius 1.350e-02) lies inside the code's: True
-   second enclosure: ||A Delta|| <= 8.092e-02; largest disc radius 2.996e-02; |A| <= 1.566e+00; the 4 vertex inverses inside its discs: True
-   (2-4) inv_precond: largest radius 2.023e-02 (ratio to the disc 0.675); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; delta 6.925e-02
-   (2-4) acb_mat.inv: largest radius 4.792e-02 (ratio to the disc 1.599); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True
+   second enclosure: ||A Delta|| <= 8.092e-02; largest disc radius 2.996e-02; |A| <= 1.566e+00; the 8 vertex inverses inside its discs: True
+   (2-4) inv_precond: largest radius 2.023e-02 (ratio to the disc 0.675); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.804 of the radius; delta 6.925e-02
+   (2-4) acb_mat.inv: largest radius 4.792e-02 (ratio to the disc 1.599); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.584 of the radius
+   (5) adversarial vertices (324, one per entry, part and sign) in inv_precond: they reach 0.9729 of the radius; parts outside: 0
+   (5) adversarial vertices (324, one per entry, part and sign) in acb_mat.inv: they reach 0.7305 of the radius; parts outside: 0
+   (5) adversarial vertices (324, one per entry, part and sign) in disc (as its bounding box): they reach 0.6491 of the radius; parts outside: 0
    ALL CHECKS PASS
-/Users/nathan/Source/raw-i413rv/I103-macm3/B_M5_sub1e-18.json
+I103-macm3/B_M5_sub1e-18.json
    M = 5: G_slow 13 x 13 (code: 13 x 13)
    (1) G_slow formed here from B (largest radius 7.755e-05) lies inside the code's: True
-   second enclosure: ||A Delta|| <= 5.827e-04; largest disc radius 1.556e-04; |A| <= 1.538e+00; the 4 vertex inverses inside its discs: True
-   (2-4) inv_precond: largest radius 1.097e-04 (ratio to the disc 0.705); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; delta 4.969e-04
-   (2-4) acb_mat.inv: largest radius 4.113e+00 (ratio to the disc 26435.253); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True
+   second enclosure: ||A Delta|| <= 5.827e-04; largest disc radius 1.556e-04; |A| <= 1.538e+00; the 8 vertex inverses inside its discs: True
+   (2-4) inv_precond: largest radius 1.097e-04 (ratio to the disc 0.705); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.938 of the radius; delta 4.969e-04
+   (2-4) acb_mat.inv: largest radius 4.113e+00 (ratio to the disc 26435.253); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.589 of the radius
+   (5) adversarial vertices (676, one per entry, part and sign) in inv_precond: they reach 0.9859 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in acb_mat.inv: they reach 0.6522 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in disc (as its bounding box): they reach 0.6766 of the radius; parts outside: 0
    ALL CHECKS PASS
-/Users/nathan/Source/raw-i413rv/I103-macm3/B_M5_sub1e-20w.json
+I103-macm3/B_M5_sub1e-20w.json
    M = 5: G_slow 13 x 13 (code: 13 x 13)
    (1) G_slow formed here from B (largest radius 9.887e-06) lies inside the code's: True
-   second enclosure: ||A Delta|| <= 7.324e-05; largest disc radius 1.948e-05; |A| <= 1.538e+00; the 4 vertex inverses inside its discs: True
-   (2-4) inv_precond: largest radius 1.379e-05 (ratio to the disc 0.708); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; delta 6.252e-05
-   (2-4) acb_mat.inv: largest radius 4.677e-01 (ratio to the disc 24011.044); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True
+   second enclosure: ||A Delta|| <= 7.324e-05; largest disc radius 1.948e-05; |A| <= 1.538e+00; the 8 vertex inverses inside its discs: True
+   (2-4) inv_precond: largest radius 1.379e-05 (ratio to the disc 0.708); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.936 of the radius; delta 6.252e-05
+   (2-4) acb_mat.inv: largest radius 4.677e-01 (ratio to the disc 24011.044); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.566 of the radius
+   (5) adversarial vertices (676, one per entry, part and sign) in inv_precond: they reach 0.9864 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in acb_mat.inv: they reach 0.6568 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in disc (as its bounding box): they reach 0.6762 of the radius; parts outside: 0
    ALL CHECKS PASS
-/Users/nathan/Source/raw-i413rv/I104-win2/B_M5_sub1e-18.json
+I104-win2/B_M5_sub1e-18.json
    M = 5: G_slow 13 x 13 (code: 13 x 13)
    (1) G_slow formed here from B (largest radius 8.369e-05) lies inside the code's: True
-   second enclosure: ||A Delta|| <= 6.195e-04; largest disc radius 1.668e-04; |A| <= 1.538e+00; the 4 vertex inverses inside its discs: True
-   (2-4) inv_precond: largest radius 1.180e-04 (ratio to the disc 0.707); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; delta 5.286e-04
-   (2-4) acb_mat.inv: largest radius 3.805e+00 (ratio to the disc 22811.417); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True
+   second enclosure: ||A Delta|| <= 6.195e-04; largest disc radius 1.668e-04; |A| <= 1.538e+00; the 8 vertex inverses inside its discs: True
+   (2-4) inv_precond: largest radius 1.180e-04 (ratio to the disc 0.707); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.936 of the radius; delta 5.286e-04
+   (2-4) acb_mat.inv: largest radius 3.805e+00 (ratio to the disc 22811.417); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.581 of the radius
+   (5) adversarial vertices (676, one per entry, part and sign) in inv_precond: they reach 0.9857 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in acb_mat.inv: they reach 0.6461 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in disc (as its bounding box): they reach 0.6767 of the radius; parts outside: 0
    ALL CHECKS PASS
-/Users/nathan/Source/raw-i413rv/I381-mac/B_M5_sub1e-18_phat.json
+I381-mac/B_M5_sub1e-18_phat.json
    M = 5: G_slow 13 x 13 (code: 13 x 13)
    (1) G_slow formed here from B (largest radius 8.167e-05) lies inside the code's: True
-   second enclosure: ||A Delta|| <= 6.133e-04; largest disc radius 1.651e-04; |A| <= 1.538e+00; the 4 vertex inverses inside its discs: True
-   (2-4) inv_precond: largest radius 1.163e-04 (ratio to the disc 0.705); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; delta 5.230e-04
-   (2-4) acb_mat.inv: largest radius 3.631e+00 (ratio to the disc 21991.040); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True
+   second enclosure: ||A Delta|| <= 6.133e-04; largest disc radius 1.651e-04; |A| <= 1.538e+00; the 8 vertex inverses inside its discs: True
+   (2-4) inv_precond: largest radius 1.163e-04 (ratio to the disc 0.705); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.939 of the radius; delta 5.230e-04
+   (2-4) acb_mat.inv: largest radius 3.631e+00 (ratio to the disc 21991.040); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.581 of the radius
+   (5) adversarial vertices (676, one per entry, part and sign) in inv_precond: they reach 0.9857 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in acb_mat.inv: they reach 0.6456 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in disc (as its bounding box): they reach 0.6754 of the radius; parts outside: 0
    ALL CHECKS PASS
-/Users/nathan/Source/raw-i413rv/I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M5_cert_B.json
+I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M5_cert_B.json
    M = 5: G_slow 13 x 13 (code: 13 x 13)
    (1) G_slow formed here from B (largest radius 8.167e-05) lies inside the code's: True
-   second enclosure: ||A Delta|| <= 6.133e-04; largest disc radius 1.651e-04; |A| <= 1.538e+00; the 4 vertex inverses inside its discs: True
-   (2-4) inv_precond: largest radius 1.163e-04 (ratio to the disc 0.705); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; delta 5.230e-04
-   (2-4) acb_mat.inv: largest radius 3.631e+00 (ratio to the disc 21991.040); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True
+   second enclosure: ||A Delta|| <= 6.133e-04; largest disc radius 1.651e-04; |A| <= 1.538e+00; the 8 vertex inverses inside its discs: True
+   (2-4) inv_precond: largest radius 1.163e-04 (ratio to the disc 0.705); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.939 of the radius; delta 5.230e-04
+   (2-4) acb_mat.inv: largest radius 3.631e+00 (ratio to the disc 21991.040); meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True, vertex 5 True, vertex 6 True, vertex 7 True, vertex 8 True; the truths reach 0.581 of the radius
+   (5) adversarial vertices (676, one per entry, part and sign) in inv_precond: they reach 0.9857 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in acb_mat.inv: they reach 0.6456 of the radius; parts outside: 0
+   (5) adversarial vertices (676, one per entry, part and sign) in disc (as its bounding box): they reach 0.6754 of the radius; parts outside: 0
    ALL CHECKS PASS

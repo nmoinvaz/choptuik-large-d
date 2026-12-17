@@ -1,0 +1,70 @@
+$ python3 review_413/indep_inv.py --planted --mutate=none
+planted 13 x 13 point matrix, copy none, R rounded to None bits: delta 4.341e-92; exact inverse inside: True (largest excess of |error| over the radius -8.774e-101)
+exit 0
+
+$ python3 review_413/indep_inv.py --planted --mutate=noeps
+planted 13 x 13 point matrix, copy noeps, R rounded to None bits: delta 4.341e-92; exact inverse inside: True (largest excess of |error| over the radius -8.774e-101)
+MUTATION noeps: NOT CAUGHT
+exit 3
+
+$ python3 review_413/indep_inv.py --planted --mutate=none --rbits=24
+planted 13 x 13 point matrix, copy none, R rounded to 24 bits: delta 9.193e-04; exact inverse inside: True (largest excess of |error| over the radius -1.199e-15)
+exit 0
+
+$ python3 review_413/indep_inv.py --planted --mutate=noeps --rbits=24
+planted 13 x 13 point matrix, copy noeps, R rounded to 24 bits: delta 9.193e-04; exact inverse inside: False (largest excess of |error| over the radius 7.151e-18)
+MUTATION noeps: CAUGHT
+exit 0
+
+$ python3 review_413/indep_inv.py --mutate=none --rbits=6 I103-macm3/B_M5_sub1e-20w.json
+   M = 5: G_slow 13 x 13 (code: 13 x 13)
+   mutant none (R rounded to 6 bits): delta 1.214e-01, largest radius 5.613e-04; meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; overlaps acb_mat.inv's in every entry (the code's own check): True
+   COPY UNCHANGED (R rounded to 6 bits): PASSES
+exit 0
+
+$ python3 review_413/indep_inv.py --mutate=noeps --rbits=6 I103-macm3/B_M5_sub1e-20w.json
+   M = 5: G_slow 13 x 13 (code: 13 x 13)
+   mutant noeps (R rounded to 6 bits): delta 1.214e-01, largest radius 1.458e-05; meets the disc in every entry: True; truths inside: Gc^-1 False, vertex 1 False, vertex 2 False, vertex 3 False, vertex 4 False; overlaps acb_mat.inv's in every entry (the code's own check): True
+   MUTATION noeps: CAUGHT
+exit 0
+
+$ python3 review_413/indep_inv.py --mutate=noeps --rbits=4 I103-macm3/B_M5_sub1e-20w.json
+   M = 5: G_slow 13 x 13 (code: 13 x 13)
+   mutant noeps (R rounded to 4 bits): delta 3.050e-01, largest radius 1.794e-05; meets the disc in every entry: False; truths inside: Gc^-1 False, vertex 1 False, vertex 2 False, vertex 3 False, vertex 4 False; overlaps acb_mat.inv's in every entry (the code's own check): False
+   MUTATION noeps: CAUGHT
+exit 0
+
+$ python3 review_413/indep_inv.py --mutate=noeps I103-macm3/B_M5_sub1e-20w.json
+   M = 5: G_slow 13 x 13 (code: 13 x 13)
+   mutant noeps (R rounded to None bits): delta 6.252e-05, largest radius 1.379e-05; meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; overlaps acb_mat.inv's in every entry (the code's own check): True
+   MUTATION noeps: NOT CAUGHT
+exit 3
+
+$ python3 review_413/indep_inv.py --mutate=noeps --rbits=4 I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M3_cert_B.json
+   M = 3: G_slow 9 x 9 (code: 9 x 9)
+   mutant noeps (R rounded to 4 bits): delta 2.565e-01, largest radius 2.346e-02; meets the disc in every entry: True; truths inside: Gc^-1 True, vertex 1 True, vertex 2 True, vertex 3 True, vertex 4 True; overlaps acb_mat.inv's in every entry (the code's own check): True
+   MUTATION noeps: NOT CAUGHT
+exit 3
+
+$ python3 review_413/indep_inv.py --mutate=midG I103-macm3/B_M5_sub1e-18.json
+   M = 5: G_slow 13 x 13 (code: 13 x 13)
+   mutant midG (R rounded to None bits): delta 2.424e-94, largest radius 3.804e-96; meets the disc in every entry: True; truths inside: Gc^-1 False, vertex 1 False, vertex 2 False, vertex 3 False, vertex 4 False; overlaps acb_mat.inv's in every entry (the code's own check): True
+   MUTATION midG: CAUGHT
+exit 0
+
+$ python3 review_413/indep_inv.py --nan-row=I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M3_cert_B.json --box=data/A_M_6a_M3_1e-10_in.json --at=none
+lemma6a_M3_cert_B.json as an arb-string copy, no NaN (the probe's control):
+   G_slow^-1 (precond): ||I - R G_slow||_inf <= 6.925e-02; largest radius 2.023e-02, against 4.792e-02 for acb_mat.inv; the two overlap in every entry: True
+   |H| = |G_fast G_slow^-1| entries <= 1.12e+01; G_slow^-1 entries <= 1.59e+00
+   rho_6a = 3.405e-02 < 1: True  => all J_D,mu(0.3) = 0 implies psi = 0 (whole jump): True
+   exit 0
+ARB-STRING COPY PASSES
+exit 0
+
+$ python3 review_413/indep_inv.py --nan-row=I1159-mm5/step5-MC/lemmas_M_runs/lemma6a_M3_cert_B.json --box=data/A_M_6a_M3_1e-10_in.json --at=5,6
+B[5][6] real part = nan in lemma6a_M3_cert_B.json (arb-string copy):
+   G_slow: invertibility not proved (||I - R G_slow||_inf <= inf, and acb_mat.inv fails); lemma 6a NOT established
+   exit 2
+NAN ROW REFUSED (the lemma fails)
+exit 0
+
