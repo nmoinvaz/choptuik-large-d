@@ -161,9 +161,9 @@
 <g><circle cx="492.5" cy="629.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d30990625_m320_h22: 7,865.5 s per call over 2 calls, -0.4% against the base mean</title></g>
 <g><circle cx="510.5" cy="629.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d31078125_m320_h22: 7,958.5 s per call over 2 calls, +0.8% against the base mean</title></g>
 <text x="258.0" y="650.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 55e8acb2</text>
-<text x="312.0" y="650.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+1.2%</text>
-<line x1="500.8" y1="646.5" x2="523.2" y2="646.5" stroke="#eb6834" stroke-width="2"/>
-<g><circle cx="523.2" cy="646.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d3009500_m320_h22: 8,085.0 s per call over 1 call, +2.4% against the base mean</title></g>
+<text x="312.0" y="650.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+0.7%</text>
+<line x1="500.8" y1="646.5" x2="514.9" y2="646.5" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="514.9" cy="646.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d3009500_m320_h22: 8,012.5 s per call over 2 calls, +1.5% against the base mean</title></g>
 <g><circle cx="500.8" cy="646.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d30959375_m320_h22: 7,890.0 s per call over 2 calls, -0.1% against the base mean</title></g>
 <line x1="40.0" y1="659.0" x2="910.0" y2="659.0" stroke="#e7e6e2" stroke-width="1"/>
 <rect x="319" y="661.0" width="302.6" height="18" fill="#fcfcfb"/>
