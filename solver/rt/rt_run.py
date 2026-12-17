@@ -48,11 +48,11 @@ the rows, orders 0..2 Kc - 1, in place of the collocated rows at the 2 Kc points
 Omega_1^+ / xi). The default 0 is the collocation. --mutate=nocentre runs the same command with the centre rows dropped
 (Kc = 0), the control that must bring back the collocation's miss. States and records carry `centre`.
 
-Issue #394 adds --prod: the products J u of the mp solver's inner solves, by default in double-double (rt_dd.Products,
-the central difference of rt_dd.RTdd's residual), or in arb with --prod arb (rt_mpsolve.jv_central, two arb residuals
-per product, as in the issues above). Newton's residual is the arb one either way. Records carry `prod`. The dd
+Issue #394 adds --prod: the products J u of the mp solver's inner solves, by default in arb (rt_mpsolve.jv_central, two
+arb residuals per product, as in the issues above), or in double-double with --prod dd (rt_dd.Products, the central
+difference of rt_dd.RTdd's residual). Newton's residual is the arb one either way. Records carry `prod`. The dd
 products make each Newton step inexact by about 2^-106 kappa: 1e-8 relative at D = 20.04 on 32 x 101 and 0.21 at
-D = 60.5, so use --prod arb past D of about 50 (notes/RT_FORMULATION.md section 16).
+D = 60.5, so use --prod dd only below D of about 50 (notes/RT_FORMULATION.md section 16).
 --mutate=prod_dropterm and prod_dxentry run the dd products with rt_dd's mutations (a term of Omega_1 dropped, one
 Chebyshev entry scaled by 1 + 1e-12), the residual unchanged.
 """
@@ -142,7 +142,7 @@ def main():
                     help="issue #424: Kc > 0 replaces the collocated rows at the 2 Kc points nearest xi = 0 by the "
                     "Taylor coefficients of orders 0..2 Kc - 1 at xi = 0 (rt_model.py); --mutate=nocentre drops them")
     ap.add_argument("--solver", default="f64", choices=["f64", "mp"])
-    ap.add_argument("--prod", default="dd", choices=["dd", "arb"],
+    ap.add_argument("--prod", default="arb", choices=["dd", "arb"],
                     help="mp solver: the inner solves' products J u in double-double (rt_dd.py) or in arb")
     ap.add_argument("--mp", type=int, default=0, help="bits of the arb residual (f64 solver: final solves only, 0: none;"
                     " mp solver: every solve, default 192)")

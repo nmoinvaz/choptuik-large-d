@@ -2167,8 +2167,8 @@ stops Newton converging, so the mutation fires.
 - Along a weak direction e of J, |Je| is far below |J||e|. A product good to 2⁻¹⁰⁶ of its terms is then off by about
   2⁻¹⁰⁶κ relative along e. Once the quadratic term is smaller, each Newton step contracts the error by about that
   factor instead of squaring it.
-- `rt_run.py --solver mp` uses the dd products by default, and `--prod arb` keeps the two arb residuals per product.
-  The runs of sections 9 to 15 used the arb products, and their commands quoted in this note now carry `--prod arb`.
+- `rt_run.py --solver mp` keeps the arb products by default, and `--prod dd` selects the dd products, for D below
+  about 50. The runs of sections 9 to 15 used the arb products, and their commands quoted in this note carry `--prod arb`.
 
 ### 16.2 Planted truth first
 
@@ -2266,9 +2266,6 @@ The verdicts on the acceptance of #394:
   about the inexactness of the last dd step, 10⁻⁸ of a step of 6.7×10⁻²³.
 - **The first `dxentry` mutation did not fire.** It scaled Dx[N, 0], at ξ = −1, where D⁺ multiplies the row by
   1 + ξ = 0. It now scales Dx[1, 0].
-- **The default changed.** `rt_run.py --solver mp` now uses the dd products. The commands quoted in this note carry
-  `--prod arb`, but prose that lists options (sections 11 to 13) does not, so a run rebuilt from that prose gets dd
-  products.
 - **The preconditioner rule.** #105's run of this step rebuilt the f64 Jacobian after every Newton step (commit
   a9cb86b, products 30, 31, 30, 30). The current rule (1090efb) rebuilds none here, so both runs above took 26, 30,
   30, 30 products, and they also skip #105's 45 s of rebuilds.
