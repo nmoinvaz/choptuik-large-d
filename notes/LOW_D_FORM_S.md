@@ -483,8 +483,9 @@ Fixed here, before any code of the form exists:
 
 - **The brief's |F₁| ∼ (D − 3)^{−1.09}** is LOW_D.md §2's and §6's law (between D 3.7 and 3.046), which §21
   already replaced. Here the fitted exponent is −0.32 (nine states) and −0.26 (five), still drifting.
-- **F578's β/√ε = 0.1680 − 0.0256 √ε** (LOW_D.md §21, findings.csv) reads β on k 21–63; its fit form was not
-  checked here. With the window k 41–161 and a k^γ term, β = 0.1588 √ε − 0.0001, 5% lower at D 3.011. The planted
+- **F662's β/√ε = 0.1664 − 0.0179 √ε** (LOW_D.md §21, findings.csv; F578's 0.1680 − 0.0256 √ε before the
+  walk) reads β on k 21–63; its fit form was not checked here. With the window k 41–161 and a k^γ term,
+  β = 0.1588 √ε − 0.0001, 4% lower at D 3.011. The planted
   (1 ± 3/k) case shows a bias of this size, so this is a spread over fit choices.
 - **"max |f0| ∼ (D − 3)^{−0.78}"** (the brief): −0.76 over all nine, −0.78 over the five closest. Agrees.
 - **The horizon radius ∝ √(D − 3)** (the coordinator's reading of his nine R) is the finite-M law R·K_top ≈ 76 √ε,
