@@ -656,16 +656,16 @@ Each command exits non-zero when its check fails.
 python3 solver/rt/rt_mpsolve.py --selftest                   # --mutate=f64apply and --mutate=lowprec must exit 1
 python3 solver/rt/rt_mpsolve.py --selftest --inner gcr --precond lu_f64        # a variant of 9.2 (exits 1)
 python3 solver/rt/rt_mpsolve.py --selftest_best              # newton_mp returns its best iterate; --mutate last exits 1
-python3 solver/rt/rt_run.py --start RAW/I91-mac/accept/accept_D10.0000_48x81.npz --grids 32x101 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I91-mac/accept/accept_D10.0000_48x81.npz --grids 32x101 --solver mp --prod arb \
     --tol 1e-10 --out OUT --tag d10                           # 9.3: D = 10 on 32x101
-python3 solver/rt/rt_run.py --start OUT/d10_D10.0000_32x101.npz --D_start 12 --grids 32x101 --solver mp \
+python3 solver/rt/rt_run.py --start OUT/d10_D10.0000_32x101.npz --D_start 12 --grids 32x101 --solver mp --prod arb \
     --tol 1e-10 --out OUT --tag pilot12                       # 9.3: the pilot
-python3 solver/rt/rt_run.py --start RAW/I91-mac/accept/accept_D10.0000_48x81.npz --grids 32x101 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I91-mac/accept/accept_D10.0000_48x81.npz --grids 32x101 --solver mp --prod arb \
     --D_to 30 --D_extra 20.043653,29.984746 --check_D 15,20.043653,29.984746 --tol 1e-10 --out OUT \
     --tag cont_32x101                                         # 9.4; with --grids 32x81 it exits 1
-python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x81_D15.0000_32x81.npz --grids 32x81 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x81_D15.0000_32x81.npz --grids 32x81 --solver mp --prod arb \
     --tol 1e-10 --mutate=coef --out OUT --tag coef            # must exit 1, Delta moved by 3.75e-4
-python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x101_D15.0000_32x101.npz --grids 32x121 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x101_D15.0000_32x101.npz --grids 32x121 --solver mp --prod arb \
     --tol 1e-10 --out OUT --tag res                           # 9.4 controls, also --grids 48x101
 python3 solver/rt/rt_grids.py RAW/I105-mac/cont/cont_32x81.jsonl RAW/I105-mac/cont/cont_32x101.jsonl --table \
     --extra RAW/I105-mac/controls/res_32x121_D15.0000.jsonl  # the tables of 9.4 (exits 1)
@@ -949,7 +949,7 @@ python3 solver/rt/rt_pred_check.py RAW/I105-mac/cont cont_32x101 --grid 32x101  
 RAW/I145-mac/run_cont.sh 101 RAW/I105-mac/cont/cont_32x101_D30.0000_32x101.npz \
     RAW/I105-mac/cont/cont_32x101_D28.0000_32x101.npz,RAW/I105-mac/cont/cont_32x101_D29.0000_32x101.npz cont_32x101
                                                      # the continuation's first leg (quadratic predictor)
-python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D40.0201_32x101.npz --grids 32x141 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D40.0201_32x101.npz --grids 32x141 --solver mp --prod arb \
     --tol 1e-12 --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 --out OUT --tag t
                                                      # one re-solve (10.2): Delta 1.65e-14 from hp, exit 0
 python3 solver/rt/rt_roots.py RAW/I145-mac/fol/fol_32x141_D40.0201_32x141.npz \
@@ -1180,7 +1180,7 @@ coefficient mutation), `run_extra.sh` and `run_extra_a.sh` (32 × 99 and the fur
 CODE line names the checkout.
 
 ```
-python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D60.0020_32x101.npz --grids 32x95 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D60.0020_32x101.npz --grids 32x95 --solver mp --prod arb \
     --tol 1e-12 --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 --newton_tol 1e-36 \
     --out OUT --tag a101_32x95                   # 11.2: Delta -6.38e-13 from hp, exit 0 (about 5 min)
 python3 solver/rt/rt_grids.py RAW/I164-mac/roots/a101_32x95.jsonl RAW/I164-mac/roots/b121_32x95.jsonl \
@@ -1517,13 +1517,13 @@ commands of the runs. `run_cont2.sh` is the continuation with its restarts, and 
 
 ```
 python3 solver/rt/rt_trunc_fit.py --planted                 # exit 0; --mutate=rate exits 1
-python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x101_D20.0437_32x101.npz --grids 40x79 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x101_D20.0437_32x101.npz --grids 40x79 --solver mp --prod arb \
     --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 \
     --newton_tol 1e-40 --tol 1e-4 --out OUT --tag b20      # 12.3: start B at D 20.04, delta -5.56e-10, exit 0
-python3 solver/rt/rt_run.py --start RAW/I106-mac/cont/cont_40x79_D20.0437_40x79.npz --grids 40x79 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I106-mac/cont/cont_40x79_D20.0437_40x79.npz --grids 40x79 --solver mp --prod arb \
     --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 \
     --newton_tol 1e-40 --tol 1e-4 --mutate=coef --out OUT --tag coef   # 12.7: Delta moves by -1.14e-4, exit 1
-python3 solver/rt/rt_run.py --start RAW/I145-mac/fol/fol_32x121_D60.0020_32x121.npz --grids 32x101 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I145-mac/fol/fol_32x121_D60.0020_32x121.npz --grids 32x101 --solver mp --prod arb \
     --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 \
     --newton_tol 1e-36 --tol 1e-9 --out OUT --tag c60      # 12.3: the control at D 60, -2.33e-12, exit 0
 python3 solver/rt/rt_trunc_fit.py RAW/I106-mac/cont/cont_40x79.jsonl --second \
@@ -1876,7 +1876,7 @@ exact commands: `run_one.sh` (one solve), `queue_A.txt` to `queue_D.txt` (the ma
 ```
 python3 solver/rt/rt_horizon.py symbolic RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz   # exit 0; --mutate=a4 exit 1
 python3 solver/rt/rt_horizon.py planted --raw RAW            # exit 0; --mutate=taylor exits 1
-python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz --grids 32x121 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz --grids 32x121 --solver mp --prod arb \
     --tol 1e-12 --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 --newton_tol 1e-40 \
     --horizon 7 --resample_mp --out OUT --tag a_32x121        # 13.5: -1.86e-12 from hp, exit 1 (about 7 min)
 python3 solver/rt/rt_grids.py RAW/I163-mac/acc/a_32x121.jsonl RAW/I163-mac/acc/b_32x121.jsonl --D 50.007491 \
@@ -2136,8 +2136,169 @@ From the repository root, RAW the raw-data repository and OUT the task's folder:
 ```
 python3 solver/rt/rt_centre.py symbolic RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz   # exit 0; --mutate=coef, omega4 exit 1
 python3 solver/rt/rt_centre.py planted --raw RAW --Kc 1      # exit 0, about 1 min; --mutate=taylor exits 1
-python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz --grids 32x121 --solver mp \
+python3 solver/rt/rt_run.py --start RAW/I145-mac/cont/cont_32x101_D50.0075_32x101.npz --grids 32x121 --solver mp --prod arb \
     --tol 1e-12 --max_products 250 --refresh_dz 1e-5 --patient --it_max 20 --full_below 1e-4 --newton_tol 1e-40 \
     --resample_mp --centre 1 --out OUT --tag a_32x121       # -2.875e-12 from hp, exit 1 (about 8 min)
 python3 solver/rt/rt_grids.py OUT/a_32x121.jsonl OUT/b_32x121.jsonl --D 50.007491 --tol 1e-14 --tol_ab 1e-18   # exit 1
+```
+
+## 16. Double-double products in the inner solves (#394)
+
+Issue #394. Subagent of the coordinator on the Mac (MacBook Air, Apple M5), 2026-12-17. Code in `solver/rt/`: the new
+`rt_dd.py`, `rt_run.py --prod` and `rt_mpsolve.py --selftest --prod dd`. python-flint 0.9.0 (FLINT 3.6.0), multidouble
+6.8.0's Python package, numpy 2.5.4, scipy 1.18.1. Two BLAS threads and the arb parts on one core, at nice 10, on a
+machine shared with other jobs (load average 5 to 167 during the runs). Raw output: `I394-mac/`.
+
+**Result.** With the products J u of the inner solves in double-double, a Newton step at D = 20.043653 on 32 × 101
+takes 72% less time than with the arb products, measured on one process with the two kinds alternated (median 18.8 s
+against 67.1 s). The solve from #105's predictor takes the same 4 Newton steps of 26 to 30 products. Its Δ differs from
+the arb run's by 1.1×10⁻²⁹, against the 10⁻²⁵ required. A dropped term in the product fails the product check and
+stops Newton converging, so the mutation fires.
+
+### 16.1 The method
+
+- `rt_dd.RTdd` is `rt_mp.RTmp.residual_m` in double-double, term by term, with the horizon and centre rows of sections
+  13 and 15. Every operation is multidouble's: elementwise `dd_op`, `dd_matmul` for the derivative matrices and
+  `dd_dot` for the phase row. RTmp's arb matrices are rounded to double-double once.
+- `rt_dd.Products` forms J(z)u = (F(z + su) − F(z − su))/(2s) from that residual. It is the same exact central
+  difference as `rt_mpsolve.jv_central`, with s a power of two so that the scalings are exact.
+- Newton's residual stays the arb one at 192 bits, and the flexible GMRES and the preconditioner are #105's. So Newton
+  still converges to the arb residual's root. An error in the products only makes each Newton step inexact.
+- Along a weak direction e of J, |Je| is far below |J||e|. A product good to 2⁻¹⁰⁶ of its terms is then off by about
+  2⁻¹⁰⁶κ relative along e. Once the quadratic term is smaller, each Newton step contracts the error by about that
+  factor instead of squaring it.
+- `rt_run.py --solver mp` uses the dd products by default, and `--prod arb` keeps the two arb residuals per product.
+  The runs of sections 9 to 15 used the arb products, and their commands quoted in this note now carry `--prod arb`.
+
+### 16.2 Planted truth first
+
+`rt_mpsolve.py --selftest --prod dd` solves the planted system of 9.2 (κ = 10²⁰ exactly, L = 1500) with the products in
+double-double: the reflections and the diagonal are applied in dd. The pass criteria are those of 9.2, unchanged, and
+the expected inexactness, 2⁻¹⁰⁶κ ≈ 1.2×10⁻¹², was written into the docstring before the run.
+
+| products | error | Newton steps | products per step | second step's max\|dz\| | verdict |
+|---|---|---|---|---|---|
+| arb | 6.7×10⁻⁴⁰ | 4 | 10–11 | 3.5×10⁻¹⁵ | pass, exit 0 |
+| dd | 1.2×10⁻³⁹ | 4 | 10–11 | 8.1×10⁻¹³ | pass, exit 0 |
+| dd, `--mutate=dd_drop` (the first reflection of U left out of the products) | 1.6×10¹⁷ | 4 | 11–12 | | fail, exit 1 |
+
+The second step's max|dz| is the error the first step left, which was 3.2 in size. With the dd products it is
+2.5×10⁻¹³ of the first step, the predicted order.
+
+### 16.3 The product against arb's
+
+`rt_dd.py --check` compares the dd residual at z + v, for three random v, and the dd product of five vectors with arb's
+(criteria in its docstring, written before the first run). On 32 × 101 the state is #105's root at D = 20.043653. The
+small grids resample it in f64 and add the horizon and centre rows.
+
+| grid, rows | residual | product | verdict |
+|---|---|---|---|
+| 32 × 101 | 1.2×10⁻³¹ | 4.1×10⁻²⁸ (along z; 1.3×10⁻³¹ for random u, 2.0×10⁻²⁹ along μ) | pass, exit 0 |
+| 8 × 21 / 8 × 21, K = 3 | 1.3×10⁻³² / 1.5×10⁻³² | 5.1×10⁻³⁰ / 1.2×10⁻²⁸ | pass, exit 0 |
+| 8 × 29, Kc = 2 / 8 × 29, K = 4 and Kc = 2 | 2.8×10⁻³² / 1.3×10⁻³² | 8.5×10⁻³⁰ / 1.1×10⁻²⁸ | pass, exit 0 |
+| 32 × 101, `--mutate=dropterm` (−4p₄² of Ω₁ dropped) | 3.9×10⁻⁴ | 1.7×10⁻¹ | fail, exit 1 |
+| 32 × 101, `--mutate=dxentry` (Dx[1, 0] scaled by 1 + 10⁻¹²) | 3.0×10⁻¹³ | 5.5×10⁻¹⁰ | fail, exit 1 |
+| 8 × 29, K = 4 and Kc = 2, `--mutate=dropterm` / `dxentry` | 5.5×10⁻⁷ / 8.3×10⁻¹⁷ | 7.0×10⁻² / 1.9×10⁻¹¹ | fail, exit 1 |
+
+Each number is the largest difference relative to the largest arb value, and the criterion is 10⁻²⁷ for both columns.
+The product along z passes with a margin of 2.4. J(z)z = B(z, z) − c is a sum that cancels, so its relative difference
+is the largest. One product took 0.036 s in dd and 1.75 s in arb (medians of five, same process), 98% less time.
+
+### 16.4 The acceptance at D = 20.043653
+
+Both runs repeat #105's step. They re-solve the D = 20 state of `I105-mac/cont/`, then take the linear predictor through
+D = 19.5 and 20, which starts at max|F| = 2.8×10⁻⁵ as in #105's log. hp's row is up2 (`hp/data/delta_all.csv`).
+
+| | arb products | dd products |
+|---|---|---|
+| Newton steps | 4 | 4 |
+| products per Newton step | 26, 30, 30, 30 | 26, 30, 30, 30 |
+| max\|F\| after each step | 7.6×10⁻¹⁰, 2.9×10⁻¹⁶, 1.6×10⁻²⁸, 2.7×10⁻⁵⁴ | 7.6×10⁻¹⁰, 2.9×10⁻¹⁶, 1.6×10⁻²⁸, 2.9×10⁻⁴⁴ |
+| max\|dz\| of the last step | 1.2×10⁻²⁷ | 6.7×10⁻²³ |
+| seconds per Newton step | 36.4, 46.8, 51.0, 47.9 | 19.3, 15.9, 15.7, 15.9 |
+| of which products / preconditioner | 27.4–37.8 / 6.2–8.7 | 1.1–1.5 / 9.8–11.4 |
+| Δ | 2.11114029261447935830758634413 | 2.11114029261447935830758634414 |
+| Δ_RT − Δ_hp, exit | −1.68×10⁻¹⁶, 0 | −1.68×10⁻¹⁶, 0 |
+
+`rt_roots.py` on the two saved states gives Δ_dd − Δ_arb = +1.08×10⁻²⁹ and max|z_dd − z_arb| = 1.04×10⁻³⁰, in μ. The
+arb run lands on #105's root (Δ the same to 30 digits).
+
+The seconds of the two runs come from different loads. `rt_dd.py --bench` takes one Newton step from the same
+predictor with each kind of product, alternated twice on one process: 72.3 and 61.8 s with arb products, 19.3 and 18.3
+s with dd, medians 67.1 and 18.8 s, so the dd step takes 72% less time. Its control, `--mutate=same` (arb in both arms,
+on 16 × 41), changes the time by 0.9% and exits 1.
+
+The verdicts on the acceptance of #394:
+
+- Δ equals the arb version's to 10⁻²⁵: met, with 1.1×10⁻²⁹.
+- The seconds per Newton step are at most half: met as a change on this machine, 72% less time. In absolute terms an
+  arb step took 36 to 72 s here against #105's 19 s, because of the load, and a dd step 15.7 to 19.3 s, which is not
+  below half of 19 s.
+- A mutation of the product fires: met. `--mutate=dropterm` fails the product check (exit 1). In Newton
+  (`rt_run.py --mutate=prod_dropterm --it_max 4`) every inner solve stops at the cap of 80 products, max|F| stays
+  at 1.9×10⁻⁶, Δ is 3.0×10⁻⁴ off, and the run exits 1.
+
+### 16.5 What the change leaves
+
+- A dd Newton step is now mostly the preconditioner, #105's double-double triangular solves, a Python loop of 2L calls
+  of `dd_dot`. In the bench it took 11.9 of 18.3 s, the products 1.45 s, and the rest (the arb Gram–Schmidt of the
+  flexible GMRES, the line search's arb residual and the conversions) 4.9 s. Those solves are the next cost to cut.
+- The dd products make each step inexact by about 10⁻⁸ here. The bench's two steps differ by 9.7×10⁻⁹ relative. In the
+  run, the last step was 6.7×10⁻²³ against arb's 1.2×10⁻²⁷, after a step of 1.1×10⁻¹⁴. On 16 × 41 the bench's two
+  steps differ by 1.4×10⁻¹⁴. So the inexactness grows with the grid, as κ does (section 4), and the dd products stop
+  converging once it nears 1.
+- At D = 60.5 the dd products are far less exact. The same bench from #145's 32 × 101 states at D = 59 and 60 (one
+  repetition, `--max_products 250`) gives 55 products per step either way. The dd step took 41.5 s against 122.9 s, 66%
+  less time, but it differs from the arb step by 21% relative (max|dz_dd − dz_arb|/max|dz_arb| = 0.21). After the step
+  max|F| is 2.6×10⁻⁷ against 1.7×10⁻⁷, so the difference lies along weak directions. Whether Newton with dd products
+  still reaches #145's targets there (10⁻³⁶ at D 57–60) was not tested: by #145's 8 to 12 arb steps there, such a
+  solve would take an estimated 10 to 20 steps of 40 s on this machine. Until it is run, `--prod arb` is the safe
+  choice past D ≈ 50 on 32 × 101 and on finer grids.
+
+### 16.6 Discrepancies (reported, not fixed)
+
+- **The absolute speed.** #394 asks for at most half of 19 s per Newton step, #105's figure. On this machine, under
+  the load of other jobs, an arb step took 36 to 72 s and a product 1.75 s, against #105's 0.48 s. A dd step took 15.7
+  to 19.3 s. The criterion is met as a change on one machine (72% less time), as the coordinator asked it to be
+  judged, and not in absolute seconds here.
+- **The dd root stops farther from the arb root.** Both runs end below Newton's 10⁻⁴⁰, the dd run at 2.9×10⁻⁴⁴ and the
+  arb run at 2.7×10⁻⁵⁴. The dd root lies 1.0×10⁻³⁰ from the arb root, in μ, which moves Δ by 1.1×10⁻²⁹. That is
+  about the inexactness of the last dd step, 10⁻⁸ of a step of 6.7×10⁻²³.
+- **The first `dxentry` mutation did not fire.** It scaled Dx[N, 0], at ξ = −1, where D⁺ multiplies the row by
+  1 + ξ = 0. It now scales Dx[1, 0].
+- **The default changed.** `rt_run.py --solver mp` now uses the dd products. The commands quoted in this note carry
+  `--prod arb`, but prose that lists options (sections 11 to 13) does not, so a run rebuilt from that prose gets dd
+  products.
+- **The preconditioner rule.** #105's run of this step rebuilt the f64 Jacobian after every Newton step (commit
+  a9cb86b, products 30, 31, 30, 30). The current rule (1090efb) rebuilds none here, so both runs above took 26, 30,
+  30, 30 products, and they also skip #105's 45 s of rebuilds.
+
+### 16.7 Proposed text for the README
+
+None. The README does not describe the RT prototype's solver, and the change moves no quoted number.
+
+### 16.8 Reproduction
+
+From the repository root, RAW the raw-data repository and OUT the task's folder. Each command exits non-zero when its
+check fails. The seconds depend on the machine and its load.
+
+```
+python3 solver/rt/rt_mpsolve.py --selftest --prod dd          # 16.2: error 1.16e-39, exit 0; --mutate=dd_drop exits 1
+python3 solver/rt/rt_dd.py --check RAW/I105-mac/cont/cont_32x101_D20.0437_32x101.npz
+                                                              # 16.3: product 4.12e-28, exit 0; --mutate=dropterm and
+                                                              # --mutate=dxentry exit 1
+python3 solver/rt/rt_dd.py --check RAW/I105-mac/cont/cont_32x101_D20.0437_32x101.npz --grid 8x29 --horizon 4 --centre 2
+                                                              # 16.3: product 1.08e-28, exit 0
+python3 solver/rt/rt_run.py --start RAW/I105-mac/cont/cont_32x101_D20.0000_32x101.npz \
+    --start_prev RAW/I105-mac/cont/cont_32x101_D19.5000_32x101.npz --grids 32x101 --solver mp --prod dd \
+    --D_to 20.043653 --check_D 20.043653 --tol 1e-10 --out OUT --tag dd_main     # 16.4: exit 0, about 2 min
+                    # the same with --prod arb --tag arb_main: exit 0, about 4 min;
+                    # with --mutate=prod_dropterm --it_max 4 --tag mut: exit 1
+python3 solver/rt/rt_roots.py OUT/arb_main_D20.0437_32x101.npz OUT/dd_main_D20.0437_32x101.npz
+                                                              # 16.4: Delta_2 - Delta_1 +1.079e-29, exit 0
+python3 solver/rt/rt_dd.py --bench RAW/I105-mac/cont/cont_32x101_D19.5000_32x101.npz,\
+RAW/I105-mac/cont/cont_32x101_D20.0000_32x101.npz --D 20.043653 --reps 2   # 16.4: -72.0% here, exit 0, about 5 min
+                    # with --grid 16x41 --mutate=same: exit 1
+python3 solver/rt/rt_dd.py --bench RAW/I145-mac/cont/cont_32x101_D59.0000_32x101.npz,\
+RAW/I145-mac/cont/cont_32x101_D60.0000_32x101.npz --D 60.5 --reps 1 --max_products 250   # 16.5: dz 2.12e-01
 ```
