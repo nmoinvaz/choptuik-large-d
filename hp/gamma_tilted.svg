@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="860" height="716" viewBox="0 0 860 716" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
 <rect width="860" height="716" fill="#fcfcfb"/>
-<text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">γ on the tilted states, D 3.043 down to 3.0095 so far</text>
+<text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">γ on the tilted states, D 3.043 down to 3.00884375 so far</text>
 <text x="16.0" y="38.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">γ = 1/λ of the growing mode (residual inverse iteration); below, how far each reading is resolved</text>
 <line x1="96.0" y1="78.0" x2="96.0" y2="308.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="96.0" y="323.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.010</text>
@@ -52,6 +52,7 @@
 <g><circle cx="88.7" cy="387.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0095625 M 320: γ 0.11122232115471945069, residual 1.7e-28</title></g>
 <g><circle cx="88.2" cy="387.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00953125 M 320: γ 0.11115632274288402971, residual 2.0e-29</title></g>
 <g><circle cx="87.7" cy="388.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0095 M 320: γ 0.11109021735280639481, residual 5.8e-27</title></g>
+<g><circle cx="76.7" cy="396.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00884375 M 320: γ 0.10967626187422281304, residual 1.1e-21</title></g>
 <g><rect x="640.5" y="120.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: γ 0.15657928722681258471, residual 5.8e-23</title></g>
 <g><rect x="632.2" y="123.8" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0425 M 384: γ 0.15608076462654084353, residual 4.9e-23</title></g>
 <g><rect x="390.5" y="216.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.028 M 384: γ 0.14001923990251065084, residual 3.1e-20</title></g>
@@ -65,9 +66,9 @@
 <circle cx="545.2" cy="66" r="4.5" fill="#eb6834"/>
 <text x="529.2" y="70.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">M 320</text>
 <circle cx="487.3" cy="66" r="4.5" fill="#2a78d6"/>
-<circle cx="87.7" cy="388.0" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="96.6" y1="383.5" x2="147.7" y2="358.0" stroke="#0b0b0b" stroke-width="1"/>
-<text x="151.7" y="362.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D 3.0095, M 320: γ 0.1110902173</text>
+<circle cx="76.7" cy="396.1" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="85.7" y1="391.6" x2="136.7" y2="366.1" stroke="#0b0b0b" stroke-width="1"/>
+<text x="140.7" y="370.1" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D 3.00884375, M 320: γ 0.1096762618</text>
 <line x1="96.0" y1="378.0" x2="96.0" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="96.0" y="623.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">3.010</text>
 <line x1="262.7" y1="378.0" x2="262.7" y2="608.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -196,6 +197,7 @@
 <g><polygon points="88.7,601.5 95.2,608.0 88.7,614.5 82.2,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0095625 M 320: iteration tail, estimated 7.35e-27</title></g>
 <g><polygon points="88.2,601.5 94.7,608.0 88.2,614.5 81.7,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00953125 M 320: iteration tail, estimated 1.38e-27</title></g>
 <g><polygon points="87.7,601.5 94.2,608.0 87.7,614.5 81.2,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.0095 M 320: iteration tail, estimated 4.14e-25</title></g>
+<g><polygon points="76.7,601.5 83.2,608.0 76.7,614.5 70.2,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00884375 M 320: iteration tail, estimated 2.56e-21</title></g>
 <text x="696.0" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">iteration tail, estimated</text>
 <circle cx="526.5" cy="366" r="4.5" fill="#1baf7a"/>
 <text x="510.5" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">second run, dense vs block</text>
