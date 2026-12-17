@@ -117,27 +117,27 @@ I1153-mm5/frontier/h22/W21,export_tilted_lowD,horizon-node,0,#1153,D 3.01025 wal
 I1274-macm3/d31084375_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.01084375 M 320 on the 22-node walk state W2 (raw c3fd29767)
 I1153-dh610/nh/h22/D3.0145f,export_mchange_floor,floor,0,#1153,D 3.0145 at M 384 on 22 nodes with --junk_sigma_floor 1e-12 to its floor; ended by SIGTERM after state 5 (raw 08936c652)
 I1153-mm5/frontier/h22/W22,export_tilted_lowD,horizon-node,0,#1153,D 3.01021875 walked on 22 nodes from a build that keeps W20's chart and plan (raw 21bf54ad5)
-I1153-mm5/frontier/h22/W24,export_tilted_lowD,horizon-node,0,#1153,D 3.01015625 walked on 22 nodes from a build that keeps W22's chart and plan (raw 21bf54ad5)
-I1153-mm5/frontier/h22/W23,export_tilted_lowD,horizon-node,0,#1153,D 3.0101875 walked on 22 nodes from a build that keeps W21's chart and plan (raw 5d7a1939f)
-I1153-mm5/frontier/h22/W25,export_tilted_lowD,horizon-node,0,#1153,D 3.010125 walked on 22 nodes from a build that keeps W23's chart and plan (raw 45678ae19)
-I1153-mm5/frontier/h22/W26,export_tilted_lowD,horizon-node,0,#1153,D 3.01009375 walked on 22 nodes from a build that keeps W24's chart and plan (raw 45678ae19)
-I1153-mm5/frontier/h22/W27,export_tilted_lowD,horizon-node,0,#1153,D 3.0100625 walked on 22 nodes from a build that keeps W25's chart and plan (raw 0aefa2b87)
-I1153-mm5/frontier/h22/W28,export_tilted_lowD,horizon-node,0,#1153,D 3.01003125 walked on 22 nodes from a build that keeps W26's chart and plan (raw 0aefa2b87)
-I1153-mm5/frontier/h22/W29,export_tilted_lowD,horizon-node,0,#1153,D 3.01 walked on 22 nodes from a build that keeps W27's chart and plan (raw a8f338569)
-I1153-mm5/frontier/h22/W30,export_tilted_lowD,horizon-node,0,#1153,D 3.00996875 walked on 22 nodes from a build that keeps W28's chart and plan (raw a8f338569)
-I1153-mm5/frontier/h22/W31,export_tilted_lowD,horizon-node,0,#1153,D 3.0099375 walked on 22 nodes from a build that keeps W29's chart and plan (raw 766d81b0e)
-I1153-mm5/frontier/h22/W32,export_tilted_lowD,horizon-node,0,#1153,D 3.00990625 walked on 22 nodes from a build that keeps W30's chart and plan (raw 766d81b0e)
+I1153-mm5/frontier/h22/W24,export_tilted_lowD,horizon-node,0,#1153,"D 3.01015625 walked on 22 nodes from a copy of W22's converged state, on its chart and plan (check B1 failed, no build ran) (raw 21bf54ad5)"
+I1153-mm5/frontier/h22/W23,export_tilted_lowD,horizon-node,0,#1153,"D 3.0101875 walked on 22 nodes from a copy of W21's converged state, on its chart and plan (check B1 failed, no build ran) (raw 5d7a1939f)"
+I1153-mm5/frontier/h22/W25,export_tilted_lowD,horizon-node,0,#1153,"D 3.010125 walked on 22 nodes from a copy of W23's converged state, on its chart and plan (check B1 failed, no build ran) (raw 45678ae19)"
+I1153-mm5/frontier/h22/W26,export_tilted_lowD,horizon-node,0,#1153,"D 3.01009375 walked on 22 nodes from a copy of W24's converged state, on its chart and plan (check B1 failed, no build ran) (raw 45678ae19)"
+I1153-mm5/frontier/h22/W27,export_tilted_lowD,horizon-node,0,#1153,"D 3.0100625 walked on 22 nodes from a copy of W25's converged state, on its chart and plan (check B1 failed, no build ran) (raw 0aefa2b87)"
+I1153-mm5/frontier/h22/W28,export_tilted_lowD,horizon-node,0,#1153,"D 3.01003125 walked on 22 nodes from a copy of W26's converged state, on its chart and plan (check B1 failed, no build ran) (raw 0aefa2b87)"
+I1153-mm5/frontier/h22/W29,export_tilted_lowD,horizon-node,0,#1153,"D 3.01 walked on 22 nodes from a copy of W27's converged state, on its chart and plan (check B1 failed, no build ran) (raw a8f338569)"
+I1153-mm5/frontier/h22/W30,export_tilted_lowD,horizon-node,0,#1153,"D 3.00996875 walked on 22 nodes from a copy of W28's converged state, on its chart and plan (check B1 failed, no build ran) (raw a8f338569)"
+I1153-mm5/frontier/h22/W31,export_tilted_lowD,horizon-node,0,#1153,"D 3.0099375 walked on 22 nodes from a copy of W29's converged state, on its chart and plan (check B1 failed, no build ran) (raw 766d81b0e)"
+I1153-mm5/frontier/h22/W32,export_tilted_lowD,horizon-node,0,#1153,"D 3.00990625 walked on 22 nodes from a copy of W30's converged state, on its chart and plan (check B1 failed, no build ran) (raw 766d81b0e)"
 I1274-dh370/d31078125_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.01078125 M 320 on the 22-node walk state W4 (raw ea59a1742)
 I1274-dh610/d3108125_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.0108125 M 320 on the 22-node walk state W3 (raw 28601013a)
-I1153-mm5/frontier/h22/W33,export_tilted_lowD,horizon-node,0,#1153,D 3.009875 walked on 22 nodes from a build that keeps W31's chart and plan (raw 24fe64a501)
-I1153-mm5/frontier/h22/W34,export_tilted_lowD,horizon-node,0,#1153,D 3.00984375 walked on 22 nodes from a build that keeps W32's chart and plan (raw 24fe64a501)
-I1153-mm5/frontier/h22/W35,export_tilted_lowD,horizon-node,0,#1153,D 3.0098125 walked on 22 nodes from a build that keeps W33's chart and plan (raw 9fed2b60b)
-I1153-mm5/frontier/h22/W36,export_tilted_lowD,horizon-node,0,#1153,D 3.00978125 walked on 22 nodes from a build that keeps W34's chart and plan (raw 9fed2b60b)
-I1153-mm5/frontier/h22/W37,export_tilted_lowD,horizon-node,0,#1153,D 3.00975 walked on 22 nodes from a build that keeps W35's chart and plan (raw 050dbb8f4)
-I1153-mm5/frontier/h22/W38,export_tilted_lowD,horizon-node,0,#1153,D 3.00971875 walked on 22 nodes from a build that keeps W36's chart and plan (raw 050dbb8f4)
+I1153-mm5/frontier/h22/W33,export_tilted_lowD,horizon-node,0,#1153,"D 3.009875 walked on 22 nodes from a copy of W31's converged state, on its chart and plan (check B1 failed, no build ran) (raw 24fe64a501)"
+I1153-mm5/frontier/h22/W34,export_tilted_lowD,horizon-node,0,#1153,"D 3.00984375 walked on 22 nodes from a copy of W32's converged state, on its chart and plan (check B1 failed, no build ran) (raw 24fe64a501)"
+I1153-mm5/frontier/h22/W35,export_tilted_lowD,horizon-node,0,#1153,"D 3.0098125 walked on 22 nodes from a copy of W33's converged state, on its chart and plan (check B1 failed, no build ran) (raw 9fed2b60b)"
+I1153-mm5/frontier/h22/W36,export_tilted_lowD,horizon-node,0,#1153,"D 3.00978125 walked on 22 nodes from a copy of W34's converged state, on its chart and plan (check B1 failed, no build ran) (raw 9fed2b60b)"
+I1153-mm5/frontier/h22/W37,export_tilted_lowD,horizon-node,0,#1153,"D 3.00975 walked on 22 nodes from a copy of W35's converged state, on its chart and plan (check B1 failed, no build ran) (raw 050dbb8f4)"
+I1153-mm5/frontier/h22/W38,export_tilted_lowD,horizon-node,0,#1153,"D 3.00971875 walked on 22 nodes from a copy of W36's converged state, on its chart and plan (check B1 failed, no build ran) (raw 050dbb8f4)"
 I1274-macm3/d3107500_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.01075 M 320 on the 22-node walk state W5 (raw b3b6dcb68)
-I1153-mm5/frontier/h22/W39,export_tilted_lowD,horizon-node,0,#1153,D 3.0096875 walked on 22 nodes from a build that keeps W37's chart and plan (raw b159d57c0)
-I1153-mm5/frontier/h22/W40,export_tilted_lowD,horizon-node,0,#1153,D 3.00965625 walked on 22 nodes from a build that keeps W38's chart and plan (raw b159d57c0)
+I1153-mm5/frontier/h22/W39,export_tilted_lowD,horizon-node,0,#1153,"D 3.0096875 walked on 22 nodes from a copy of W37's converged state, on its chart and plan (check B1 failed, no build ran) (raw b159d57c0)"
+I1153-mm5/frontier/h22/W40,export_tilted_lowD,horizon-node,0,#1153,"D 3.00965625 walked on 22 nodes from a copy of W38's converged state, on its chart and plan (check B1 failed, no build ran) (raw b159d57c0)"
 I1294-mac/fft/speed_m128.log,export_fft_checks,fft_log,0,#1294,"mac, 4 threads, loaded machine (raw fefb7d7f6)"
 I1294-mac/fft/rate_m128_strict.log,export_fft_checks,fft_log,0,#1294,"mac, 4 threads (raw fefb7d7f6)"
 I1294-mac/fft/jac_m96_strict.log,export_fft_checks,fft_log,0,#1294,"mac, 4 threads (raw fefb7d7f6)"
@@ -150,27 +150,27 @@ I1294-macm3/fft/speed_B.log,export_fft_checks,fft_log,0,#1294,"macm3, 4 threads 
 I1294-macm3/fft/rate_B.log,export_fft_checks,fft_log,0,#1294,"macm3, 4 threads (raw fefb7d7f6)"
 I1295-mac/profile/sample_jacobian_M192_dense.txt,export_walk_cost,profile,0,#1295,"M 192, small_D3.0140, pair 2's dense call, 4 threads (raw cd0f9aef7)"
 I1295-mac/profile/sample_jacobian_M320_fft.txt,export_walk_cost,profile,0,#1295,"M 320, W31, the FFT form's call, 8 threads; the valley segment only (raw cd0f9aef7)"
-I1153-mm5/frontier/h22/W41,export_tilted_lowD,horizon-node,0,#1153,D 3.009625 walked on 22 nodes from a build that keeps W39's chart and plan (raw ea172d8cb)
-I1153-mm5/frontier/h22/W42,export_tilted_lowD,horizon-node,0,#1153,D 3.00959375 walked on 22 nodes from a build that keeps W40's chart and plan (raw ea172d8cb)
+I1153-mm5/frontier/h22/W41,export_tilted_lowD,horizon-node,0,#1153,"D 3.009625 walked on 22 nodes from a copy of W39's converged state, on its chart and plan (check B1 failed, no build ran) (raw ea172d8cb)"
+I1153-mm5/frontier/h22/W42,export_tilted_lowD,horizon-node,0,#1153,"D 3.00959375 walked on 22 nodes from a copy of W40's converged state, on its chart and plan (check B1 failed, no build ran) (raw ea172d8cb)"
 I1274-dh370/d30990625_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00990625 M 320 on the 22-node walk state W32 (raw 0acfeafe4)
 I1274-dh610/d3105_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.0105 M 320 on the 22-node walk state W13 (raw f7e2d4938)
-I1153-mm5/frontier/h22/W43,export_tilted_lowD,horizon-node,0,#1153,D 3.0095625 walked on 22 nodes from a build that keeps W41's chart and plan (raw 0dd9924cfc)
-I1153-mm5/frontier/h22/W44,export_tilted_lowD,horizon-node,0,#1153,D 3.00953125 walked on 22 nodes from a build that keeps W42's chart and plan (raw 0dd9924cfc)
+I1153-mm5/frontier/h22/W43,export_tilted_lowD,horizon-node,0,#1153,"D 3.0095625 walked on 22 nodes from a copy of W41's converged state, on its chart and plan (check B1 failed, no build ran) (raw 0dd9924cfc)"
+I1153-mm5/frontier/h22/W44,export_tilted_lowD,horizon-node,0,#1153,"D 3.00953125 walked on 22 nodes from a copy of W42's converged state, on its chart and plan (check B1 failed, no build ran) (raw 0dd9924cfc)"
 I1274-dh610/d31025_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.01025 M 320 on the 22-node walk state W21 (raw c5d349cb7)
-I1153-mm5/frontier/h22/W45,export_tilted_lowD,horizon-node,0,#1153,D 3.0095 walked on 22 nodes from a build that keeps W43's chart and plan (raw a44acf558e)
-I1153-mm5/frontier/h22/W46,export_tilted_lowD,horizon-node,0,#1153,D 3.00946875 walked on 22 nodes from a build that keeps W44's chart and plan (raw a44acf558e)
-I1153-mm5/frontier/h22/W47,export_tilted_lowD,horizon-node,0,#1153,D 3.0094375 walked on 22 nodes from a build that keeps W45's chart and plan (raw 938ed9d624)
-I1153-mm5/frontier/h22/W48,export_tilted_lowD,horizon-node,0,#1153,D 3.00940625 walked on 22 nodes from a build that keeps W46's chart and plan (raw 938ed9d624)
+I1153-mm5/frontier/h22/W45,export_tilted_lowD,horizon-node,0,#1153,"D 3.0095 walked on 22 nodes from a copy of W43's converged state, on its chart and plan (check B1 failed, no build ran) (raw a44acf558e)"
+I1153-mm5/frontier/h22/W46,export_tilted_lowD,horizon-node,0,#1153,"D 3.00946875 walked on 22 nodes from a copy of W44's converged state, on its chart and plan (check B1 failed, no build ran) (raw a44acf558e)"
+I1153-mm5/frontier/h22/W47,export_tilted_lowD,horizon-node,0,#1153,"D 3.0094375 walked on 22 nodes from a copy of W45's converged state, on its chart and plan (check B1 failed, no build ran) (raw 938ed9d624)"
+I1153-mm5/frontier/h22/W48,export_tilted_lowD,horizon-node,0,#1153,"D 3.00940625 walked on 22 nodes from a copy of W46's converged state, on its chart and plan (check B1 failed, no build ran) (raw 938ed9d624)"
 I1274-dh170/d3100_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.01 M 320 on the 22-node walk state W29 (raw a1c6f7ab2)
-I1153-mm5/frontier/h22/W49,export_tilted_lowD,horizon-node,0,#1153,D 3.009375 walked on 22 nodes from a build that keeps W47's chart and plan (raw 8d2127ccdb)
-I1153-mm5/frontier/h22/W50,export_tilted_lowD,horizon-node,0,#1153,D 3.00934375 walked on 22 nodes from a build that keeps W48's chart and plan (raw 8d2127ccdb)
-I1153-mm5/frontier/h22/W51,export_tilted_lowD,horizon-node,0,#1153,D 3.0093125 walked on 22 nodes from a build that keeps W49's chart and plan (raw ed0f6eb818)
-I1153-mm5/frontier/h22/W52,export_tilted_lowD,horizon-node,0,#1153,D 3.00928125 walked on 22 nodes from a build that keeps W50's chart and plan (raw ed0f6eb818)
+I1153-mm5/frontier/h22/W49,export_tilted_lowD,horizon-node,0,#1153,"D 3.009375 walked on 22 nodes from a copy of W47's converged state, on its chart and plan (check B1 failed, no build ran) (raw 8d2127ccdb)"
+I1153-mm5/frontier/h22/W50,export_tilted_lowD,horizon-node,0,#1153,"D 3.00934375 walked on 22 nodes from a copy of W48's converged state, on its chart and plan (check B1 failed, no build ran) (raw 8d2127ccdb)"
+I1153-mm5/frontier/h22/W51,export_tilted_lowD,horizon-node,0,#1153,"D 3.0093125 walked on 22 nodes from a copy of W49's converged state, on its chart and plan (check B1 failed, no build ran) (raw ed0f6eb818)"
+I1153-mm5/frontier/h22/W52,export_tilted_lowD,horizon-node,0,#1153,"D 3.00928125 walked on 22 nodes from a copy of W50's converged state, on its chart and plan (check B1 failed, no build ran) (raw ed0f6eb818)"
 I1274-macm3/d30965625_m320_h22/rii_m320_block,export_gamma_tilted,rii_row,0,#1274,D 3.00965625 M 320 on the 22-node walk state W40 (raw 25f028d4)
-I1153-mm5/frontier/h22/W53,export_tilted_lowD,horizon-node,0,#1153,D 3.00925 walked on 22 nodes from a build that keeps W51's chart and plan (raw 0aa553cc4)
-I1153-mm5/frontier/h22/W54,export_tilted_lowD,horizon-node,0,#1153,D 3.00921875 walked on 22 nodes from a build that keeps W52's chart and plan (raw 0aa553cc4)
+I1153-mm5/frontier/h22/W53,export_tilted_lowD,horizon-node,0,#1153,"D 3.00925 walked on 22 nodes from a copy of W51r (W51 re-solved on the replanned valley), on its chart and plan (no build was tried) (raw 0aa553cc4)"
+I1153-mm5/frontier/h22/W54,export_tilted_lowD,horizon-node,0,#1153,"D 3.00921875 walked on 22 nodes from a copy of W52r (W52 re-solved on the replanned valley), on its chart and plan (no build was tried) (raw 0aa553cc4)"
 I1274-dh370/d30959375_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00959375 M 320 on the 22-node walk state W42 (raw 419795618)
-I1153-mm5/frontier/h22/W55,export_tilted_lowD,horizon-node,0,#1153,D 3.0091875 walked on 22 nodes from a build that keeps W53's chart and plan (raw 498ee1c62)
-I1153-mm5/frontier/h22/W56,export_tilted_lowD,horizon-node,0,#1153,D 3.00915625 walked on 22 nodes from a build that keeps W54's chart and plan (raw 498ee1c62)
+I1153-mm5/frontier/h22/W55,export_tilted_lowD,horizon-node,0,#1153,"D 3.0091875 walked on 22 nodes from a copy of W53's converged state, on its chart and plan (check B1 failed, no build ran) (raw 498ee1c62)"
+I1153-mm5/frontier/h22/W56,export_tilted_lowD,horizon-node,0,#1153,"D 3.00915625 walked on 22 nodes from a copy of W54's converged state, on its chart and plan (check B1 failed, no build ran) (raw 498ee1c62)"
 I1274-dh610/d300975_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00975 M 320 on the 22-node walk state W37 (raw 1a6c59fee)
 I1274-dh610/d3009625_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.009625 M 320 on the 22-node walk state W41 (raw 3260289d0)
