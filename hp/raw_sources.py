@@ -22,6 +22,8 @@ data/raw_sources.csv has one row per path of the raw-data repository (a folder, 
            export_fft_checks: role fft_log (one log of hp/fft_dmat_check.py, D's FFT form against the dense products)
            export_walk_cost: role profile (one macOS sample of the f64 Jacobian); it reads the walk points from
            export_tilted_lowD's rows
+           chart_offsets: role renewal (a folder of a chart renewal of the h22 walk, renew.sh's OUT, holding its
+           chart_map.txt; i1153/chart2_offsets.py)
   overlay  1 when hp/pinned_raw.sh checks the path out from origin/main over its pinned commit (pin= in that script),
            0 when the pinned commit holds it as read (export_lowD and pinned_raw) or update_delta.py does not read it
   issue, note  where the folder comes from (the issue, the raw commit the table was built from, what it holds)
@@ -62,14 +64,15 @@ ROLES = {"export_lowD": ("raw_tasks", "raw_files", "relayout", "lifts", "tilted"
          "export_gamma_tilted": ("rii_row", "rii_check"),
          "export_mchange_floor": ("floor",),
          "export_fft_checks": ("fft_log",),
-         "export_walk_cost": ("profile",)}
+         "export_walk_cost": ("profile",),
+         "chart_offsets": ("renewal",)}
 # the roles whose path is one file, which must be in the tree as named
 FILE_ROLES = ("raw_files", "rii_row", "rii_check", "fft_log", "profile")
 # what a path of a role must hold (a pattern under it), for add; raw_files names the file itself
 HOLDS = {"raw_tasks": "*points*.jsonl", "relayout": "m64_D*.npz", "lifts": "out/lift_D*_points.jsonl",
          "pilot": "*_D*_M*.json", "re-noded": "*_D*_M*.json", "half-node": "*_D*_M*.json",
          "horizon-node": "*_D*_M*.json", "floor": "*_D*_M*.json",
-         "tilted": "pilot_D*_M*.json"}
+         "tilted": "pilot_D*_M*.json", "renewal": "chart_map.txt"}
 # the folders a reader would take, found from the files in them: (reader, roles, the folder's prefix, the file pattern under it)
 # the readers that expand a path with * (export_lowD reads each path as written)
 PATTERN_READERS = ("export_tilted_lowD", "pinned_raw")
