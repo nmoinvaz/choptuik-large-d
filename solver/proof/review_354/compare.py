@@ -6,7 +6,8 @@ pieces of outer_rec.py, so that each of its terms can be evaluated beside Phi' a
 
 Checks (exit 1 if any fails):
     (T1) the certificate's own t1, replicated from its float bisection, and Phi(t1, V) <= V re-checked in exact
-         rationals for V built as the certificate builds it, and at the printed (t1, V);
+         rationals for V built as the certificate builds it, and at the printed (t1, V); also t0 of Phi' with the
+         certificate's 3 t b in place of 2 t b (reported, no bar);
     (T2) each term of Phi against its term(s) of Phi' at the certificate's (t1, V): equal, or the certificate's
          larger, except where listed as a difference of form;
     (T3) the term audit of review.py with the certificate's terms, k <= 40;
@@ -119,6 +120,23 @@ def cert_t1_and_V(gauge, rho_s, A="2.72", w="1.0"):
     return tmax, t1, V
 
 
+def t0_with_3tb(P):
+    """t0 of Phi' with its b row's 2 t b replaced by the certificate's 3 t b (to locate the difference in t0)."""
+    orig = pp.terms
+
+    def terms3(t, V, P):
+        T = orig(t, V, P)
+        T["b"] = [(n, 3 * t * V["b"] if n == "b.xB" else x) for n, x in T["b"]]
+        return T
+
+    pp.terms = terms3
+    try:
+        lo, _ = pp.float_t0(P, rel=1e-8)
+    finally:
+        pp.terms = orig
+    return lo
+
+
 def endpoints_check(t1, lo_s, hi_s, widen=0):
     """|log(x^2/(1-x^2))| < t1 at both printed endpoints, in mpmath intervals."""
     iv = mp.iv
@@ -153,6 +171,10 @@ def main(argv):
               f" t1 = {t1} = {float(t1):.10g} (printed {t1p}; printed {'above' if t1p > t1 else 'at or below'} the certified t1)")
         print(f"     V as replicated: " + ", ".join(f"{k} {float(Vc[k]):.7g}" for k in pp.VARS))
         print(f"     Phi(t1, V) <= V exactly: replicated (t1, V) {'PASS' if okc else 'FAIL'}; printed (t1, V) {'PASS' if okp else 'FAIL'}")
+        lo3 = t0_with_3tb(P)
+        lo2, _ = pp.float_t0(P, rel=1e-8)
+        print(f"     t0 of Phi' {lo2:.8f}; of Phi' with the certificate's 3 t b in the b row {lo3:.8f} "
+              f"(the certificate's t_max {tmax:.8f})")
         printed_phi = {}
         for line in open(os.path.join(rv.PROOF, logname)).read().splitlines():
             mm = re.match(r"\s+(.+?)\s+V = [0-9.eE+-]+\s+Phi\(t1, V\) <= ([0-9.eE+-]+)", line)

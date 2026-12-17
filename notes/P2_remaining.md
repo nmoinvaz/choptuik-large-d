@@ -1109,7 +1109,7 @@ construction (at most 10⁻⁵⁰ of the size of their terms) are now measured a
 
 Opened after 357be28d: `b3_gevrey_certificate.py` (142 lines). The body of `b3_outer_m1.py` was not read at all; (C4)
 runs it as a program and reads its JSON. `compare.py` (7729bddc) transcribes the certificate's Φ (its lines 46–56) and
-its float bisection, for the comparison only. Its logs are `compare_*.log` in `I354-mac/` (709eb779).
+its float bisection, for the comparison only. Its logs are `compare_*.log` in `I354-mac/`.
 
 **The certificate's own commands**, from `solver/proof` at nice 10, take 0.6 s each. Their output is identical to the
 four committed logs, and they exit 0, 0, 0, and 1 under `--mutate=m0` (`cert_*.log`).
@@ -1138,7 +1138,8 @@ centre ρ = 0.75):
 
 - *The β row.* The certificate bounds B_k and xB_k′ apart, 1/k ≤ 1 and (2k − 2)/k ≤ 2, which gives 3tβ. Φ′ bounds
   (1 − x∂)B_k at once by (2k − 3)/k < 2. Both are valid. The extra tβ is the whole difference between the two t₀: mine
-  are 0.95 %, 0.50 % and 0.43 % higher.
+  are 0.95 %, 0.50 % and 0.43 % higher, and Φ′ with 3tβ in its place has t₀ = 0.01583796, 0.00836965 and 0.00625349,
+  within 10⁻⁵ relative of the certificate's t_max (0.01583786, 0.00836959, 0.00625345).
 - *The s row's last term.* Both bound Σ_{i≥0} CB_iS_{k−1−i}. Φ′ uses the variable κ. Φ uses κ's row
   (1 + g)(1 + tβ) in its place, the bound that both systems share exactly. The two forms have the same minimal
   solution. At a point where V_κ lies above its row, as the certificate's V does (1.0978 against 1.0963), Φ's term is
