@@ -20,6 +20,8 @@ operation is multidouble's (elementwise dd_op, dd_matmul, dd_dot), so a product 
 its terms. Along a weak direction e of J, |J e| is far below |J| |e|, and the product of e carries a relative error of
 about 2^-106 kappa: Newton then contracts by about that factor per step instead of quadratically, and the inner solve
 fails once kappa nears 2^106. rt_mpsolve.py --selftest --prod dd tests the design on a planted system of kappa 1e20.
+On 32 x 101 a dd step differs from the arb step by 1e-8 relative at D = 20.04 and by 0.21 at D = 60.5 (--bench,
+notes/RT_FORMULATION.md section 16), so past D of about 50 the arb products (rt_run.py --prod arb) are the safe choice.
 
 --check (the product's test, criteria written before the first run): at the state, resampled in f64 to --grid when
 given, with RTmp at 192 bits, (1) the dd residual at z + v for three random v (entries uniform in [-0.1, 0.1]) equals

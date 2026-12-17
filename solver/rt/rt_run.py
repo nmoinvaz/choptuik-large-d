@@ -50,7 +50,9 @@ Omega_1^+ / xi). The default 0 is the collocation. --mutate=nocentre runs the sa
 
 Issue #394 adds --prod: the products J u of the mp solver's inner solves, by default in double-double (rt_dd.Products,
 the central difference of rt_dd.RTdd's residual), or in arb with --prod arb (rt_mpsolve.jv_central, two arb residuals
-per product, as in the issues above). Newton's residual is the arb one either way. Records carry `prod`.
+per product, as in the issues above). Newton's residual is the arb one either way. Records carry `prod`. The dd
+products make each Newton step inexact by about 2^-106 kappa: 1e-8 relative at D = 20.04 on 32 x 101 and 0.21 at
+D = 60.5, so use --prod arb past D of about 50 (notes/RT_FORMULATION.md section 16).
 --mutate=prod_dropterm and prod_dxentry run the dd products with rt_dd's mutations (a term of Omega_1 dropped, one
 Chebyshev entry scaled by 1 + 1e-12), the residual unchanged.
 """
