@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="442" viewBox="0 0 760 442" font-family="system-ui, sans-serif">
+<style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
+<rect width="760" height="442" fill="#fcfcfb"/>
+<text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Starting residual of a form-S seed against D</text>
+<text x="16.0" y="38.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">max |F| of hp's form-S residual (double-double) in the converged state's layout at each D; D 400 in D 432's</text>
+<line x1="90.0" y1="68.0" x2="90.0" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="90.0" y="383.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">200</text>
+<line x1="245.9" y1="68.0" x2="245.9" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="245.9" y="383.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">500</text>
+<line x1="363.8" y1="68.0" x2="363.8" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="363.8" y="383.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">1000</text>
+<line x1="481.7" y1="68.0" x2="481.7" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="481.7" y="383.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">2000</text>
+<line x1="90.0" y1="368.0" x2="490.0" y2="368.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="372.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-12</text>
+<line x1="90.0" y1="313.5" x2="490.0" y2="313.5" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="317.5" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-10</text>
+<line x1="90.0" y1="258.9" x2="490.0" y2="258.9" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="262.9" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-8</text>
+<line x1="90.0" y1="204.4" x2="490.0" y2="204.4" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="208.4" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-6</text>
+<line x1="90.0" y1="149.8" x2="490.0" y2="149.8" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="153.8" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-4</text>
+<line x1="90.0" y1="95.3" x2="490.0" y2="95.3" stroke="#e7e6e2" stroke-width="1"/>
+<text x="84.0" y="99.3" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">1e-2</text>
+<line x1="90.0" y1="368.0" x2="490.0" y2="368.0" stroke="#52514e" stroke-width="1"/>
+<line x1="90.0" y1="68.0" x2="90.0" y2="368.0" stroke="#52514e" stroke-width="1"/>
+<text x="290.0" y="402.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">spacetime dimension D</text>
+<text x="40.1" y="218.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 40.1 218.0)">starting max |F|</text>
+<path d="M128.0,150.2 L159.0,158.7 L207.9,170.6 L363.8,213.9 L481.7,239.6" fill="none" stroke="#2a78d6" stroke-width="2"/>
+<g><circle cx="128.0" cy="150.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, tuned F: D 250, max |F| 9.68e-05</title></g>
+<g><circle cx="159.0" cy="158.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, tuned F: D 300, max |F| 4.73e-05</title></g>
+<g><circle cx="207.9" cy="170.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, tuned F: D 400, max |F| 1.73e-05</title></g>
+<g><circle cx="363.8" cy="213.9" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, tuned F: D 1000, max |F| 4.48e-07</title></g>
+<g><circle cx="481.7" cy="239.6" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, tuned F: D 2000, max |F| 5.12e-08</title></g>
+<path d="M128.0,91.8 L159.0,135.5 L207.9,155.6 L363.8,208.0 L481.7,241.7" fill="none" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="122.5" y="86.3" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, F fitted: D 250, max |F| 1.35e-02</title></g>
+<g><rect x="153.5" y="130.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, F fitted: D 300, max |F| 3.34e-04</title></g>
+<g><rect x="202.4" y="150.1" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, F fitted: D 400, max |F| 6.14e-05</title></g>
+<g><rect x="358.3" y="202.5" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, F fitted: D 1000, max |F| 7.34e-07</title></g>
+<g><rect x="476.2" y="236.2" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, F fitted: D 2000, max |F| 4.29e-08</title></g>
+<path d="M128.0,104.0 L159.0,145.7 L207.9,164.7 L363.8,211.0 L481.7,241.0" fill="none" stroke="#1baf7a" stroke-width="2"/>
+<g><polygon points="128.0,97.5 134.5,104.0 128.0,110.5 121.5,104.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, K2 dropped: D 250, max |F| 4.78e-03</title></g>
+<g><polygon points="159.0,139.2 165.5,145.7 159.0,152.2 152.5,145.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, K2 dropped: D 300, max |F| 1.41e-04</title></g>
+<g><polygon points="207.9,158.2 214.4,164.7 207.9,171.2 201.4,164.7" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, K2 dropped: D 400, max |F| 2.85e-05</title></g>
+<g><polygon points="363.8,204.5 370.3,211.0 363.8,217.5 357.3,211.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, K2 dropped: D 1000, max |F| 5.72e-07</title></g>
+<g><polygon points="481.7,234.5 488.2,241.0 481.7,247.5 475.2,241.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>NNLO seed, K2 dropped: D 2000, max |F| 4.53e-08</title></g>
+<path d="M128.0,344.2 L159.0,286.9 L207.9,254.8 L363.8,228.4 L481.7,227.2" fill="none" stroke="#eda100" stroke-width="2"/>
+<g><polygon points="128.0,337.7 134.5,349.7 121.5,349.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>1/n fit of form-S solves, D 216-263: D 250, max |F| 7.46e-12</title></g>
+<g><polygon points="159.0,280.4 165.5,292.4 152.5,292.4" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>1/n fit of form-S solves, D 216-263: D 300, max |F| 9.42e-10</title></g>
+<g><polygon points="207.9,248.3 214.4,260.3 201.4,260.3" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>1/n fit of form-S solves, D 216-263: D 400, max |F| 1.41e-08</title></g>
+<g><polygon points="363.8,221.9 370.3,233.9 357.3,233.9" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>1/n fit of form-S solves, D 216-263: D 1000, max |F| 1.31e-07</title></g>
+<g><polygon points="481.7,220.7 488.2,232.7 475.2,232.7" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>1/n fit of form-S solves, D 216-263: D 2000, max |F| 1.45e-07</title></g>
+<path d="M128.0,142.1 L159.0,132.9 L207.9,122.6 L363.8,113.5 L481.7,120.9" fill="none" stroke="#e87ba4" stroke-width="2"/>
+<g><polygon points="125.8,135.6 130.2,135.6 130.2,139.9 134.5,139.9 134.5,144.3 130.2,144.3 130.2,148.6 125.8,148.6 125.8,144.3 121.5,144.3 121.5,139.9 125.8,139.9" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 263 solve rescaled: D 250, max |F| 1.93e-04</title></g>
+<g><polygon points="156.8,126.4 161.2,126.4 161.2,130.7 165.5,130.7 165.5,135.1 161.2,135.1 161.2,139.4 156.8,139.4 156.8,135.1 152.5,135.1 152.5,130.7 156.8,130.7" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 263 solve rescaled: D 300, max |F| 4.16e-04</title></g>
+<g><polygon points="205.7,116.1 210.1,116.1 210.1,120.4 214.4,120.4 214.4,124.8 210.1,124.8 210.1,129.1 205.7,129.1 205.7,124.8 201.4,124.8 201.4,120.4 205.7,120.4" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 263 solve rescaled: D 400, max |F| 9.99e-04</title></g>
+<g><polygon points="361.6,107.0 366.0,107.0 366.0,111.3 370.3,111.3 370.3,115.7 366.0,115.7 366.0,120.0 361.6,120.0 361.6,115.7 357.3,115.7 357.3,111.3 361.6,111.3" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 263 solve rescaled: D 1000, max |F| 2.15e-03</title></g>
+<g><polygon points="479.5,114.4 483.9,114.4 483.9,118.7 488.2,118.7 488.2,123.1 483.9,123.1 483.9,127.4 479.5,127.4 479.5,123.1 475.2,123.1 475.2,118.7 479.5,118.7" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>D 263 solve rescaled: D 2000, max |F| 1.15e-03</title></g>
+<path d="M488.7,120.9 L526.0,120.9" fill="none" stroke="#e87ba4" stroke-width="1"/>
+<text x="530.0" y="124.9" font-size="11" fill="#e87ba4" text-anchor="start" font-weight="normal">D 263 solve rescaled</text>
+<path d="M488.7,227.2 L526.0,227.2" fill="none" stroke="#eda100" stroke-width="1"/>
+<text x="530.0" y="231.2" font-size="11" fill="#eda100" text-anchor="start" font-weight="normal">1/n fit of form-S solves, D 216-263</text>
+<path d="M488.7,239.6 L526.0,241.2" fill="none" stroke="#2a78d6" stroke-width="1"/>
+<text x="530.0" y="245.2" font-size="11" fill="#2a78d6" text-anchor="start" font-weight="normal">NNLO seed, tuned F</text>
+<path d="M488.7,241.0 L526.0,255.2" fill="none" stroke="#1baf7a" stroke-width="1"/>
+<text x="530.0" y="259.2" font-size="11" fill="#1baf7a" text-anchor="start" font-weight="normal">NNLO seed, K2 dropped</text>
+<path d="M488.7,241.7 L526.0,269.2" fill="none" stroke="#eb6834" stroke-width="1"/>
+<text x="530.0" y="273.2" font-size="11" fill="#eb6834" text-anchor="start" font-weight="normal">NNLO seed, F fitted</text>
+<g opacity="0.35"><line x1="508.0" y1="288.0" x2="508.0" y2="344.0" stroke="#52514e" stroke-width="2"/><polygon points="508.0,350.0 504.0,341.0 512.0,341.0" fill="#52514e"/><text x="508.0" y="312.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(90.0 508.0 319.0)">better</text></g>
+<text x="16.0" y="430.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/nnlo_seed_b2.csv at 2e662e5bd  ·  raw I1092-mac/b2  ·  drawn on Apple M5, 32 GB, macOS 27.0.1</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="744" y="430" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+</svg>
