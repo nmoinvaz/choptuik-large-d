@@ -7,8 +7,9 @@ runs. Exit status 0 only if every verdict matches. Results: lemmas_M_runs/mutati
     python3 mutations_M.py --all         also those that need the saved runs (the 6b1 covering of M = 3 and the 6a
                                          pilot's saved backward enclosure)
     python3 mutations_M.py --only=name1,name2
-    python3 mutations_M.py --raw=DIR    also lemma 6a(5)'s run and mutations on #381's exact B at p^ (DIR: a clone of
-                                         choptuik-large-d-raw with I103-macm3/ and I381-mac/)
+    python3 mutations_M.py --raw=DIR    also lemma 6a(5)'s run and mutations on #381's exact B at p^, and lemma 6b1(5)'s
+                                         check and its row-0 drop on the stored covering (DIR: a clone of
+                                         choptuik-large-d-raw with I103-macm3/, I381-mac/ and I38-macm3/)
 """
 import json
 import os
@@ -82,6 +83,8 @@ SAVED = [
      "control: the 6b1 gluing and covering check C1-C8 on the M = 3 runs (C^1 mode, certificate's box): PASS"),
     ("cover_drop_M3", ["lemma6b1_cover_M.py", "check", "--drop=5,6"] + CERT, "fails",
      "6b1 gluing check with tile (5, 6) left out: must print FAIL"),
+    ("cover_droprow_M3", ["lemma6b1_cover_M.py", "check", "--mutate=droprow:0"] + CERT, "fails",
+     "6b1 check with every tile of row 0 left out: C8 must fail, the bands reach b_1 = 249.76 < 260"),
     ("cover_sign_M3", ["lemma6b1_cover_M.py", "mutate", "--j=11"] + CERT, "caught",
      "6b1: every disc of the innermost row with the fast term of the wrong sign: none may be certified"),
     ("c1_truth_M3", ["lemma6b1_cover_M.py", "c1check"] + CERT, "passes",
@@ -100,15 +103,24 @@ SAVED = [
 
 
 def raw_jobs(raw):
-    """lemma 6a(5) at the certificate's p^ on #381's exact B (raw I381-mac, made from #103's sub-box 1e-18, raw
-    I103-macm3), with --load-B; verdicts written before the runs of #413 (#39's review gives rho_6a 0.0790, coords 1.715
-    and Bscale 3.392 on I103's B with a preconditioned inverse)"""
+    """lemma 6b1(5)'s check and its row-0 drop on the stored covering (raw I38-macm3), and lemma 6a(5) at the
+    certificate's p^ on #381's exact B (raw I381-mac, made from #103's sub-box 1e-18, raw I103-macm3), with --load-B;
+    verdicts written before the runs of #413 (#39's review gives rho_6a 0.0790, coords 1.715 and Bscale 3.392 on I103's
+    B with a preconditioned inverse)"""
     box = os.path.join(raw, "I103-macm3", "A_M2_6a_M5_sub1e-18.json")
     B = os.path.join(raw, "I381-mac", "B_M5_sub1e-18_phat.json")
     with open(box) as fh:
         p = ",".join(json.load(fh)["p"])
     base = ["lemma6_jump_M.py", "--M=5", f"--box={box}", f"--x={p}", "--rp=0.08", "--k=20", f"--load-B={B}"]
+    # lemma 6b1(5)'s stored covering (raw I38-macm3), at the centre its ray.json records
+    runs5 = os.path.join(raw, "I38-macm3", "lemma6b1_runs_M5_cert")
+    with open(os.path.join(runs5, "ray.json")) as fh:
+        x5 = ",".join(json.load(fh)["x"])
+    cover = ["lemma6b1_cover_M.py", "check", "--M=5", "--h=1e-18", f"--x={x5}", f"--runsdir={runs5}"]
     return [
+        ("cover_check_M5", cover, "passes", "control: the 6b1(5) check C1-C8 on the stored runs, A1 up to g0 = 402"),
+        ("cover_droprow_M5", cover + ["--mutate=droprow:0"], "fails",
+         "6b1(5) check with every tile of row 0 left out: C8 must fail, the bands reach b_1 = 392.76 < g0 = 402"),
         ("jump_M5", base, "passes", "control: lemma 6a(5) on #381's B at p^, rho_6a < 1"),
         ("jump_M5_partial", base + ["--mutate=partial"], "caught",
          "6a(5): only J_D,1 = 0 assumed: G_slow is 13 x 17, not square"),

@@ -330,11 +330,11 @@
   "matches": true,
   "what": "control: the 6b1 gluing and covering check C1-C8 on the M = 3 runs (C^1 mode, certificate's box): PASS",
   "tail": [
-   "row 11 |u| =   26.98: 12 discs (r = 6, n = 50),  834 Lohner steps, max Lam 0.179, max box radius 3.4e-05, max sup|y - y(c)| 7.54, 106 s",
-   "ray: 903 steps, 212 s; tiles glued: 183 (meeting sets: 579 polar rectangles, 461 links)",
+   "ray: 903 steps, 102 s; tiles glued: 183 (meeting sets: 579 polar rectangles, 461 links)",
+   "C8: the bands of rows 0-11 run from b_0 = 276.40 to a_11 = 23.38, overlapping; A1 = {25 <= |u| <= 260}, u1 = max(u_out 260, g0 257): covered",
    "LEMMA 6b_1 CHECK: PASS"
   ],
-  "sec": 1.2
+  "sec": 0.4
  },
  {
   "name": "cover_drop_M3",
@@ -344,11 +344,11 @@
   "matches": true,
   "what": "6b1 gluing check with tile (5, 6) left out: must print FAIL",
   "tail": [
-   "row 11 |u| =   26.98: 12 discs (r = 6, n = 50),  834 Lohner steps, max Lam 0.179, max box radius 3.4e-05, max sup|y - y(c)| 7.54, 106 s",
-   "ray: 903 steps, 212 s; tiles glued: 182 (meeting sets: 572 polar rectangles, 452 links)",
+   "ray: 903 steps, 102 s; tiles glued: 182 (meeting sets: 572 polar rectangles, 452 links)",
+   "C8: the bands of rows 0-11 run from b_0 = 276.40 to a_11 = 23.38, overlapping; A1 = {25 <= |u| <= 260}, u1 = max(u_out 260, g0 257): covered",
    "LEMMA 6b_1 CHECK: FAIL (3 failures: ['tile (5, 7): agreement point not in the meeting set', 'tile (6, 5): meeting set not connected', 'point (|u| = 128.8, arg = phi_5,6) not covered without tile (5, 6)'])"
   ],
-  "sec": 1.3
+  "sec": 0.4
  },
  {
   "name": "cover_sign_M3",
@@ -433,5 +433,47 @@
    "rho_6a = 8.663e-01 < 1: True  => all J_D,mu(0.2) = 0 implies psi = 0 (whole jump): True   [MUTATION coords]   [PILOT: not rigorous]"
   ],
   "sec": 3.7
+ },
+ {
+  "name": "cover_droprow_M3",
+  "cmd": "lemma6b1_cover_M.py check --mutate=droprow:0 --M=3 --h=1.1e-9 --tag=_cert --x=2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,0.14441947847010155933389143095194965903793037966287,0.011087425888116783540971263261694760868044985018780",
+  "expected": "fails",
+  "exit": 3,
+  "matches": true,
+  "what": "6b1 check with every tile of row 0 left out: C8 must fail, the bands reach b_1 = 249.76 < 260",
+  "tail": [
+   "ray: 903 steps, 102 s; tiles glued: 158 (meeting sets: 475 polar rectangles, 375 links)",
+   "C8: the bands of rows 1-11 without row 0 run from b_1 = 249.76 to a_11 = 23.38, overlapping; A1 = {25 <= |u| <= 260}, u1 = max(u_out 260, g0 257): NOT covered",
+   "LEMMA 6b_1 CHECK: FAIL (3 failures: ['rows do not cover 25 <= |u| <= 260: the outermost band ends at b_1 = 249.76, not past 260', 'tile (1, 0): agreement point not in the meeting set', 'tile (1, 0): meeting set not connected'])"
+  ],
+  "sec": 0.4
+ },
+ {
+  "name": "cover_check_M5",
+  "cmd": "lemma6b1_cover_M.py check --M=5 --h=1e-18 --x=2.71857918921174241298383648012843280883,0.99922840320656778341382852244561290493,0.14920357491144750568385993252030607895,0.01471905249025135288037099322184756733,0.00840534690576166107173716067740959800,0.00147034518159157802673581431742815600 --runsdir=/Users/nathan/Source/raw-i414/I38-macm3/lemma6b1_runs_M5_cert",
+  "expected": "passes",
+  "exit": 0,
+  "matches": true,
+  "what": "control: the 6b1(5) check C1-C8 on the stored runs, A1 up to g0 = 402",
+  "tail": [
+   "ray: 2520 steps, 484 s; tiles glued: 366 (meeting sets: 1188 polar rectangles, 957 links)",
+   "C8: the bands of rows 0-17 run from b_0 = 419.40 to a_17 = 19.86, overlapping; A1 = {25 <= |u| <= 402}, u1 = max(u_out 260, g0 402): covered",
+   "LEMMA 6b_1 CHECK: PASS"
+  ],
+  "sec": 1.3
+ },
+ {
+  "name": "cover_droprow_M5",
+  "cmd": "lemma6b1_cover_M.py check --M=5 --h=1e-18 --x=2.71857918921174241298383648012843280883,0.99922840320656778341382852244561290493,0.14920357491144750568385993252030607895,0.01471905249025135288037099322184756733,0.00840534690576166107173716067740959800,0.00147034518159157802673581431742815600 --runsdir=/Users/nathan/Source/raw-i414/I38-macm3/lemma6b1_runs_M5_cert --mutate=droprow:0",
+  "expected": "fails",
+  "exit": 3,
+  "matches": true,
+  "what": "6b1(5) check with every tile of row 0 left out: C8 must fail, the bands reach b_1 = 392.76 < g0 = 402",
+  "tail": [
+   "ray: 2520 steps, 484 s; tiles glued: 328 (meeting sets: 1027 polar rectangles, 821 links)",
+   "C8: the bands of rows 1-17 without row 0 run from b_1 = 392.76 to a_17 = 19.86, overlapping; A1 = {25 <= |u| <= 402}, u1 = max(u_out 260, g0 402): NOT covered",
+   "LEMMA 6b_1 CHECK: FAIL (3 failures: ['rows do not cover 25 <= |u| <= 402: the outermost band ends at b_1 = 392.76, not past 402', 'tile (1, 0): agreement point not in the meeting set', 'tile (1, 0): meeting set not connected'])"
+  ],
+  "sec": 1.3
  }
 ]

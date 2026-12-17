@@ -381,6 +381,8 @@ step(3, "cover_M5_check", f"{{PY}} lemma6b1_cover_M.py check {C5} --json=lemmas_
      out=["lemmas_M_runs/lemma6b1_check_M5_cert.json"], doc=CV5)
 step(3, "cover_M5_drop", f"{{PY}} lemma6b1_cover_M.py check {C5} --drop=9,5", exp=3, after=rows5, est=0.1, doc=CV5 + " (3 expected)")
 step(3, "cover_M5_g0", f"{{PY}} lemma6b1_cover_M.py check {C5} --mutate=g0", exp=3, after=rows5, est=0.1, doc=CV5 + " (3 expected)")
+step(3, "cover_M5_droprow", f"{{PY}} lemma6b1_cover_M.py check {C5} --mutate=droprow:0", exp=3, after=rows5, est=0.1,
+     doc=CV5 + " (3 expected: C8, b_1 = 392.76 < g0 = 402)")
 step(3, "cover_M5_c1check", f"{{PY}} lemma6b1_cover_M.py c1check {C5}", after=rows5, est=10, doc=CV5)
 step(3, "cover_M5_c1check_nov", f"{{PY}} lemma6b1_cover_M.py c1check --mutate=nov {C5}", exp=3, after=rows5, est=10,
      doc=CV5 + " (3 expected at h = 1e-18: the planted points equal x^ in doubles)")
