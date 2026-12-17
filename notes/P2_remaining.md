@@ -958,3 +958,98 @@ brackets corrected. Times are on an M-series Mac at nice 10.
 
 **Not done.** This review's code has not itself been reviewed. (H8)'s conversion was item 3 (§5) and is not redone.
 The bootstrap was run only for M = 1, K = 4, κ = 0.3, κ₁ = 0.6, δ = 0.05 and x_F = 20.
+
+## 8. Lemma B3.7's Gevrey certificate, checked independently
+
+Issue #354, part 1. **Claim under review** ([proof/B3_borel.md](../proof/B3_borel.md) §2.7 and §6): for M = 1,
+F = 2.72 sin θ and ω = 2π/1.64389375, the vector V of `b3_gevrey_certificate.py` satisfies Φ(t₁, V) ≤ V at
+t₁ = 0.015363 (centre gauge, ρ = 0.75), 0.008119 (centre, ρ = 1.05) and 0.006066 (light cone, ρ = 1.05). Φ majorizes
+the normalized norms of the outer recursion, so ‖D_k‖ ≤ V_m k! t₁⁻ᵏ and ‖S_k‖ ≤ V_s k! t₁⁻ᵏ for every k. Written
+2026-12-17 by Claude (Anthropic) under Nathan Moinvaziri's direction, by a fresh agent that had not worked on B3 or
+read its derivation sessions. Not reviewed.
+
+### 8.1 Protocol, fixed before the run
+
+- **Independence.**
+  - **Read:** B3_borel.md §2.7 and §6, the docstring of `b3_outer_m1.py` (its four equations and the two gauges), the
+    four logs `b3_gevrey_certificate_{rho0.75,rho1.05,lc_rho1.05,mutate_m0}.log`, AGENTS.md and issue #354.
+  - **Run before the comparison:** `b3_outer_m1.py 3 --gauge=centre --xs=0.5`, to read its JSON layout. Its S₁(0.5)
+    has real part 0.68 × 3.8222, so its `--w` is ω/ω∞ with ω∞ = 2π/1.64389375, and D₁'s x³ coefficient
+    15.594 + 27.210i is A/2 (3ω + i(ω² + A² − 2)), as derived by hand from the equations below.
+  - **Not opened** until this review's Φ′ and recursion are committed: the body of `b3_gevrey_certificate.py` and
+    `b3_outer_m1.py` past its docstring.
+- **Method, own** (`solver/proof/review_354/`; mpmath 1.3.0, Python fractions).
+  - **Φ′** (`phi_prime.py`), derived below, as named terms whose sum is each row. The same code runs on exact
+    `Fraction`s (the certificate check) and on truncated power series in t with mpmath coefficients (the term audit).
+    A = 2.72, ρ and γ are exact decimals; ω is rounded up from a 41-digit upper bound of π. Every coefficient of Φ′ is
+    nonnegative, so these inputs give an upper bound of Φ′.
+  - **Recursion** (`outer_rec.py`): the four equations solved order by order in mpmath at 320 bits, the x-coefficients
+    of D_k, S_k (harmonic +1), G_k, B_k (harmonic 0) kept exactly as polynomials, each new coefficient built as the sum
+    of the named pieces of the table below.
+  - **Own t₁:** the fixed point V*(t) of V = Φ′(t, V) by iteration from 0 and Newton; the Perron vector w of
+    ∂Φ′/∂V at V*; candidates V = V* + δw rounded to rationals, checked exactly. Bisection on t.
+- **Pass criteria** (`review.py`, exit 1 if any fails).
+  - **(C1)** Φ′(t₁, V) ≤ V in exact rationals, at the certificate's t₁ and V as printed in its logs (7 digits), for
+    the three configurations.
+  - **(C2)** My largest certified t₁ and its V, reported with no bar, and checked as in (C1).
+  - **(C3) Term audit.** For k ≤ 40, the norm of every piece of the recursion, divided by k! (by (k−1)! for β and μ),
+    is at most the coefficient of tᵏ of its Φ′ term evaluated on the series of actual normalized norms (ratio
+    ≤ 1 + 10⁻⁶⁰). This checks each term against the size of what it bounds; a dropped or too small term fails it.
+  - **(C4) Agreement** with `b3_outer_m1.py`, run as a program with K = 40 and the same gauge: D_k, S_k, G_k and
+    B_{k+1} at x = 0.3, 0.75 and 1.05, the x³, x⁵, x⁷ coefficients of D_k, the x⁰, x², x⁴ coefficients of G_k, and
+    G_k(0), G_k(1). Bar: relative difference ≤ 10⁻³⁰.
+  - **(C5)** ‖D_k‖ ≤ k! V_m t₁⁻ᵏ and ‖S_k‖ ≤ k! V_s t₁⁻ᵏ for k ≤ 40, with the certificate's (t₁, V) and with mine.
+  - **(C6)**, after the comparison: each term of the certificate's Φ equals or dominates its term in Φ′. Every
+    mismatch is reported, not fixed.
+- **Controls**, each must fail with exit 1 and stays runnable:
+  - **(K1)** `--mutate=m0`: ‖D₀‖/10 in Φ′. (C3) must fail at k = 0, and (C5) must fail with my own t₁ and V.
+  - **(K2)** `--mutate=drop_mu_m`: the term ½(1 + t)μm dropped from Φ′. (C3) must fail.
+  - **(K3)** `--mutate=sign`: the sign of [UΔ]_k flipped in my D equation. (C4) must fail.
+- **Output.** Logs to the raw-data repository as `I354-mac/`. The code and this section stay in the branch.
+
+**The recursion** (from the four equations of `b3_outer_m1.py`'s docstring; order k ≥ 1). Write U = c(b − 1),
+CB = cb and Q = SS̄ + ΔΔ̄ (the bar conjugates the coefficients), with c₀ = b₀ = CB₀ = 1, c_i = −G_i, B₁ = 0, S₀ = 0 and
+D₀ = −iAx:
+- B_{k+1} = [bQ]_{k−1} + (1 − x∂)B_k + [(b − 1)²]_k − [(b − 1)²]_{k+1}, from the b equation at order k + 1;
+- x G_k′ = U_k − U_{k+1}, from the c equation at order k + 1, with G_k(0) = 0 (centre) or G_k(1) = 0 (light cone);
+- S_k = x²D′_{k−1} + iωxD_{k−1} − x[cS′]_{k−1} − Σ_{i≥1} CB_i S_{k−i} + Σ_{i≥0} CB_i S_{k−1−i};
+- D_k = xS_k + (x∂ − 1)⁻¹[iωxS_k − [UΔ]_{k+1} + [UΔ]_k + Σ_{i≥1} G_i (x∂ − 1)D_{k−i}], using
+  (x∂ − 1)⁻¹x²S′ = xS. Every piece in the bracket is O(x³) and odd, so (x∂ − 1)⁻¹ costs at most ½ on it.
+
+**The majorant Φ′.** Norms ‖f‖ = Σ|f_j|ρʲ of the harmonic +1 coefficient (D, S) or the harmonic 0 one (G, B, U, CB,
+Q), so m₀ = ‖D₀‖ = Aρ. Degrees: D_k 2k + 1, S_k and G_k 2k, B_k 2k − 2. Normalized x̂_k = x_k/k! for m, s, g, κ, q,
+and β̃_k = β_{k+1}/k!, μ̃_k = μ_{k+1}/k!. The factorial facts used are i!(k − i)! ≤ k! and
+(k − i)·i!(k − i)! ≤ k! for 1 ≤ i ≤ k − 1.
+
+| row | piece of the recursion | its norm is at most | term of Φ′ |
+|---|---|---|---|
+| m | D₀ | Aρ | m₀ |
+| m | xS_k | ρ s_k | ρ s |
+| m | (x∂ − 1)⁻¹ iωxS_k | ½ωρ s_k | ½ωρ s |
+| m | (x∂ − 1)⁻¹[UΔ]_{k+1} | ½ Σ μ_i m_{k+1−i} | ½ μm |
+| m | (x∂ − 1)⁻¹[UΔ]_k | ½ Σ μ_i m_{k−i} | ½ tμm |
+| m | (x∂ − 1)⁻¹ Σ G_i(x∂ − 1)D_{k−i} | Σ (k − i) g_i m_{k−i} | gm |
+| s | x²D′_{k−1} | (2k − 1)ρ m_{k−1} | 2ρ tm |
+| s | iωxD_{k−1} | ωρ m_{k−1} | ωρ tm |
+| s | xS′_{k−1} | 2(k − 1) s_{k−1} | 2ts |
+| s | Σ_{i≥1} xG_iS′_{k−1−i} | Σ 2(k − 1 − i) g_i s_{k−1−i} | 2tgs |
+| s | Σ_{i≥1} CB_iS_{k−i}, CB − 1 = −G + B − GB | Σ (g_i + β_i + Σ_j g_jβ_{i−j}) s_{k−i} | (g + tβ + tgβ)s |
+| s | Σ_{i≥0} CB_iS_{k−1−i} | Σ κ_i s_{k−1−i} | tκs |
+| β | Q_{k−1} | q_{k−1} | tq |
+| β | Σ_{i≥2} B_iQ_{k−1−i} | Σ β_i q_{k−1−i} | t²βq |
+| β | (1 − x∂)B_k | (2k − 3)β_k | 2tβ |
+| β | [(b − 1)²]_{k+1} | Σ β_iβ_{k+1−i} | tβ² |
+| β | [(b − 1)²]_k | Σ β_iβ_{k−i} | t²β² |
+| μ | B_{k+1} | β_{k+1} | β |
+| μ | Σ_{i≥1} G_iB_{k+1−i} | Σ g_iβ_{k+1−i} | gβ |
+| g | ∫U_{k+1}/x, with its gauge constant | γ μ_{k+1} | γμ |
+| g | ∫U_k/x, with its gauge constant | γ μ_k | γtμ |
+| κ | CB_k = δ_{k0} − G_k + B_k − Σ G_iB_{k−i} | δ_{k0} + g_k + β_k + Σ g_iβ_{k−i} | 1 + g + tβ + tgβ |
+| q | Σ S_iS̄_{k−i} | Σ s_is_{k−i} | s² |
+| q | Σ D_iD̄_{k−i} | Σ m_im_{k−i} | m² |
+
+γ = ½ in the centre gauge (∫ f/x costs ½ on O(x²)). In the light-cone gauge the constant −h(1) has |h(1)| ≤ ‖h‖ for
+ρ ≥ 1, so γ = 1. So Φ′ is B3_borel.md §2.7's Φ with two differences: the s row uses the variable κ where §2.7
+writes (1 + g)(1 + tβ) (equal at the fixed point, and V_κ ≥ Φ′_κ(V) in the check), and the β row has 2tβ where §2.7
+has 3tβ: on B_k's powers x² … x^{2k−2}, |1 − j| ≤ 2k − 3 and (2k − 3)/k < 2. At one order the dependence is acyclic,
+β̃ → μ̃ → g → κ → s → m → q, as in §2.7.
