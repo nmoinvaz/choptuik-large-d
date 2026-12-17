@@ -782,7 +782,7 @@ def recheck(M, h, inputs_dir=None, only=None, discs=None, procs=1, mutate=None):
     it; disc 0's box contains the box of the ray's stored set at rho_j, the set row_run starts from), and if certify on
     them passes with Lam within LAM_TOL of the stored row's. The boxes of the discs k > 0 come from the arc's Lohner
     run, which this does not repeat. Returns the record, with the covering check over these verdicts when every disc
-    of every row was rechecked without a mutation."""
+    of every row was rechecked (under a mutation too: with sign, every verdict is False and C1 must fail)."""
     import flint
     t00 = time.time()
     kind, _, arg = (mutate or "").partition(":")
@@ -900,7 +900,7 @@ def recheck(M, h, inputs_dir=None, only=None, discs=None, procs=1, mutate=None):
           f"certified), box radii equal to the stored rows' on {out['box_rad_equal']}, largest |Lam - stored|/stored "
           f"{out['max_rel_dLam'] if rel else float('nan'):.1e}; python-flint {flint.__version__}, FLINT "
           f"{flint.__FLINT_VERSION__}, la {la.MODE}" + (f"; FAIL: {'; '.join(top)}" if top else ""), flush=True)
-    if only is None and discs is None and not kind:
+    if only is None and discs is None:
         verdicts = {(r["j"], r["k"]): r["pass"] for r in recs}
         status, res = full_check(M, h, verdicts=verdicts)
         out["check"] = None if res is None else {key: res[key] for key in ("ok", "nfails", "fails", "tiles", "pieces",
