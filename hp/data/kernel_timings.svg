@@ -1,22 +1,22 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1287" viewBox="0 0 1000 1287" font-family="system-ui, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1347" viewBox="0 0 1000 1347" font-family="system-ui, sans-serif">
 <style>@media (prefers-color-scheme: dark){[fill="#fcfcfb"]{fill:#201f1d}[stroke="#fcfcfb"]{stroke:#201f1d}[fill="#0b0b0b"]{fill:#e8e6e3}[stroke="#0b0b0b"]{stroke:#e8e6e3}[fill="#52514e"]{fill:#a8a49d}[stroke="#52514e"]{stroke:#a8a49d}[fill="#e7e6e2"]{fill:#343230}[stroke="#e7e6e2"]{stroke:#343230}[fill="#c98500"]{fill:#d69a2d}[stroke="#c98500"]{stroke:#d69a2d}[fill="#eb6834"]{fill:#dd5c26}[stroke="#eb6834"]{stroke:#dd5c26}[fill="#eda100"]{fill:#c08800}[stroke="#eda100"]{stroke:#c08800}[fill="#e87ba4"]{fill:#d1678f}[stroke="#e87ba4"]{stroke:#d1678f}[fill="#4a3aa7"]{fill:#7263cf}[stroke="#4a3aa7"]{stroke:#7263cf}[fill="#a6339a"]{fill:#c257b5}[stroke="#a6339a"]{stroke:#c257b5}[fill="#7a7668"]{fill:#948e82}[stroke="#7a7668"]{stroke:#948e82}}</style>
-<rect width="1000" height="1287" fill="#fcfcfb"/>
+<rect width="1000" height="1347" fill="#fcfcfb"/>
 <text x="16.0" y="22.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">Apple cores: the seconds of hp's Newton call against an older kernel, run by run</text>
 <text x="16.0" y="38.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">one mark per run, its mean Newton call: circles ran alone, squares beside a second process, ticks are the walk's points; the band is the base runs' range, ± half of it</text>
-<line x1="320.0" y1="68.0" x2="320.0" y2="423.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="320.0" y="438.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-20%</text>
-<line x1="501.5" y1="68.0" x2="501.5" y2="423.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="501.5" y="438.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0%</text>
-<line x1="683.1" y1="68.0" x2="683.1" y2="423.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="683.1" y="438.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+20%</text>
-<line x1="864.6" y1="68.0" x2="864.6" y2="423.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="864.6" y="438.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+40%</text>
-<line x1="320.0" y1="423.0" x2="910.0" y2="423.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="314.0" y="427.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">                                             </text>
-<line x1="320.0" y1="423.0" x2="910.0" y2="423.0" stroke="#52514e" stroke-width="1"/>
-<line x1="320.0" y1="68.0" x2="320.0" y2="423.0" stroke="#52514e" stroke-width="1"/>
-<text x="615.0" y="457.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">time per Newton call against the base mean (%)</text>
-<text x="14.9" y="245.5" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 14.9 245.5)">kernel, by comparison</text>
+<line x1="320.0" y1="68.0" x2="320.0" y2="483.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="320.0" y="498.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-20%</text>
+<line x1="501.5" y1="68.0" x2="501.5" y2="483.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="501.5" y="498.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0%</text>
+<line x1="683.1" y1="68.0" x2="683.1" y2="483.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="683.1" y="498.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+20%</text>
+<line x1="864.6" y1="68.0" x2="864.6" y2="483.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="864.6" y="498.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+40%</text>
+<line x1="320.0" y1="483.0" x2="910.0" y2="483.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="314.0" y="487.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">                                             </text>
+<line x1="320.0" y1="483.0" x2="910.0" y2="483.0" stroke="#52514e" stroke-width="1"/>
+<line x1="320.0" y1="68.0" x2="320.0" y2="483.0" stroke="#52514e" stroke-width="1"/>
+<text x="615.0" y="517.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">time per Newton call against the base mean (%)</text>
+<text x="14.9" y="275.5" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 14.9 275.5)">kernel, by comparison</text>
 <text x="312.0" y="64.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">vs base</text>
 <rect x="319" y="68.0" width="283.4" height="18" fill="#fcfcfb"/>
 <text x="40.0" y="82.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">mm5: W37, one process · Apple M5 Pro, 6 threads, M 320, tilted · base 1,842.2 s per call</text>
@@ -112,196 +112,211 @@
 <text x="258.0" y="408.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 55e8acb2</text>
 <text x="312.0" y="408.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+24.3%</text>
 <g><circle cx="721.8" cy="404.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d30965625_m320_h22: 6,046.5 s per call over 2 calls, +24.3% against the base mean</title></g>
+<line x1="40.0" y1="417.0" x2="910.0" y2="417.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="419.0" width="423.8" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="433.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">macm3: 37da2258 against its parent, one process · Apple M3, 6 threads, M 320, tilted · base 5,544.7 s per call</text>
+<rect x="462.3" y="439.0" width="60.6" height="34.0" fill="#e7e6e2"><title>macm3: 37da2258 against its parent, one process: base runs from -4.3% to +2.4%</title></rect>
+<line x1="501.5" y1="439.0" x2="501.5" y2="473.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="451.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
+<text x="312.0" y="451.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±3.3%</text>
+<g><circle cx="462.3" cy="447.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>pre_1: 5,304.8 s per call over 1 call, -4.3% against the base mean</title></g>
+<g><circle cx="516.7" cy="447.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>pre_4: 5,654.3 s per call over 1 call, +2.0% against the base mean</title></g>
+<g><circle cx="525.7" cy="447.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>pre_5: 5,675.1 s per call over 1 call, +2.4% against the base mean</title></g>
+<text x="258.0" y="468.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">37da2258</text>
+<text x="312.0" y="468.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+9.0%</text>
+<line x1="552.0" y1="464.5" x2="614.7" y2="464.5" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="552.0" cy="464.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>post_2: 5,852.7 s per call over 1 call, +5.6% against the base mean</title></g>
+<g><circle cx="614.7" cy="464.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>post_3: 6,235.8 s per call over 1 call, +12.5% against the base mean</title></g>
 <circle cx="707.3" cy="207.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="717.3" y1="208.7" x2="741.3" y2="211.5" stroke="#0b0b0b" stroke-width="1"/>
 <text x="745.3" y="215.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">two lanes on main's kernel: +22.3%</text>
 <circle cx="609.9" cy="387.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="619.8" y1="388.6" x2="645.9" y2="391.5" stroke="#0b0b0b" stroke-width="1"/>
 <text x="649.9" y="395.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">one old kernel, two runs +27.1% apart</text>
-<g opacity="0.35"><line x1="986.0" y1="423.0" x2="928.0" y2="423.0" stroke="#52514e" stroke-width="2"/><polygon points="922.0,423.0 931.0,419.0 931.0,427.0" fill="#52514e"/><text x="954.0" y="416.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 954.0 423.0)">faster</text></g>
-<text x="16.0" y="495.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">x86 cores: the same on Intel machines</text>
-<text x="16.0" y="511.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">dh370 and dh610: Newton calls of gamma runs at M 320; dh170: step_timing_check.py's block calls at M 80, six per run, in sets with their own base</text>
-<line x1="320.0" y1="541.0" x2="320.0" y2="1187.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="320.0" y="1202.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-20%</text>
-<line x1="501.5" y1="541.0" x2="501.5" y2="1187.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="501.5" y="1202.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0%</text>
-<line x1="683.1" y1="541.0" x2="683.1" y2="1187.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="683.1" y="1202.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+20%</text>
-<line x1="864.6" y1="541.0" x2="864.6" y2="1187.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="864.6" y="1202.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+40%</text>
-<line x1="320.0" y1="1187.0" x2="910.0" y2="1187.0" stroke="#e7e6e2" stroke-width="1"/>
-<text x="314.0" y="1191.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">                                             </text>
-<line x1="320.0" y1="1187.0" x2="910.0" y2="1187.0" stroke="#52514e" stroke-width="1"/>
-<line x1="320.0" y1="541.0" x2="320.0" y2="1187.0" stroke="#52514e" stroke-width="1"/>
-<text x="615.0" y="1221.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">time per Newton call against the base mean (%)</text>
-<text x="14.9" y="864.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 14.9 864.0)">kernel, by comparison</text>
-<text x="312.0" y="537.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">vs base</text>
-<rect x="319" y="541.0" width="315.3" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="555.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh370: gamma runs, one process · i7-8700, 10 threads, M 320, tilted · base 7,896.7 s per call</text>
-<rect x="498.0" y="561.0" width="10.7" height="34.0" fill="#e7e6e2"><title>dh370: gamma runs, one process: base runs from -0.4% to +0.8%</title></rect>
-<line x1="501.5" y1="561.0" x2="501.5" y2="595.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="573.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 937cee01 (base)</text>
-<text x="312.0" y="573.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±0.6%</text>
-<g><circle cx="501.5" cy="569.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d3108750_m320_h22: 7,866.0 s per call over 2 calls, -0.4% against the base mean</title></g>
-<g><circle cx="492.5" cy="569.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d30990625_m320_h22: 7,865.5 s per call over 2 calls, -0.4% against the base mean</title></g>
-<g><circle cx="510.5" cy="569.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d31078125_m320_h22: 7,958.5 s per call over 2 calls, +0.8% against the base mean</title></g>
-<text x="258.0" y="590.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 55e8acb2</text>
-<text x="312.0" y="590.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+1.2%</text>
-<line x1="500.8" y1="586.5" x2="523.2" y2="586.5" stroke="#eb6834" stroke-width="2"/>
-<g><circle cx="523.2" cy="586.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d3009500_m320_h22: 8,085.0 s per call over 1 call, +2.4% against the base mean</title></g>
-<g><circle cx="500.8" cy="586.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d30959375_m320_h22: 7,890.0 s per call over 2 calls, -0.1% against the base mean</title></g>
-<line x1="40.0" y1="599.0" x2="910.0" y2="599.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="601.0" width="302.6" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="615.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh610: gamma runs, two jobs · i7-12700, 10 threads, M 320, tilted · base 7,972.0 s per call</text>
-<rect x="344.0" y="621.0" width="286.6" height="34.0" fill="#e7e6e2"><title>dh610: gamma runs, two jobs: base runs from -17.4% to +14.2%</title></rect>
+<g opacity="0.35"><line x1="986.0" y1="483.0" x2="928.0" y2="483.0" stroke="#52514e" stroke-width="2"/><polygon points="922.0,483.0 931.0,479.0 931.0,487.0" fill="#52514e"/><text x="954.0" y="476.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 954.0 483.0)">faster</text></g>
+<text x="16.0" y="555.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">x86 cores: the same on Intel machines</text>
+<text x="16.0" y="571.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">dh370 and dh610: Newton calls of gamma runs at M 320; dh170: step_timing_check.py's block calls at M 80, six per run, in sets with their own base</text>
+<line x1="320.0" y1="601.0" x2="320.0" y2="1247.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="320.0" y="1262.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">-20%</text>
+<line x1="501.5" y1="601.0" x2="501.5" y2="1247.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="501.5" y="1262.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0%</text>
+<line x1="683.1" y1="601.0" x2="683.1" y2="1247.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="683.1" y="1262.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+20%</text>
+<line x1="864.6" y1="601.0" x2="864.6" y2="1247.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="864.6" y="1262.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">+40%</text>
+<line x1="320.0" y1="1247.0" x2="910.0" y2="1247.0" stroke="#e7e6e2" stroke-width="1"/>
+<text x="314.0" y="1251.0" font-size="11" fill="#52514e" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">                                             </text>
+<line x1="320.0" y1="1247.0" x2="910.0" y2="1247.0" stroke="#52514e" stroke-width="1"/>
+<line x1="320.0" y1="601.0" x2="320.0" y2="1247.0" stroke="#52514e" stroke-width="1"/>
+<text x="615.0" y="1281.0" font-size="12" fill="#0b0b0b" text-anchor="middle" font-weight="normal">time per Newton call against the base mean (%)</text>
+<text x="14.9" y="924.0" font-size="12" fill="#0b0b0b" text-anchor="middle" transform="rotate(-90 14.9 924.0)">kernel, by comparison</text>
+<text x="312.0" y="597.0" font-size="10" fill="#52514e" text-anchor="end" font-weight="normal">vs base</text>
+<rect x="319" y="601.0" width="315.3" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="615.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh370: gamma runs, one process · i7-8700, 10 threads, M 320, tilted · base 7,896.7 s per call</text>
+<rect x="498.0" y="621.0" width="10.7" height="34.0" fill="#e7e6e2"><title>dh370: gamma runs, one process: base runs from -0.4% to +0.8%</title></rect>
 <line x1="501.5" y1="621.0" x2="501.5" y2="655.0" stroke="#52514e" stroke-width="1"/>
 <text x="258.0" y="633.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 937cee01 (base)</text>
-<text x="312.0" y="633.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±15.8%</text>
-<g><rect x="338.5" y="624.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d3105_m320_h22: 6,588.0 s per call over 2 calls, -17.4% against the base mean</title></g>
-<g><rect x="524.6" y="624.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d31025_m320_h22: 8,223.0 s per call over 2 calls, +3.1% against the base mean</title></g>
-<g><rect x="625.0" y="624.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d3108125_m320_h22: 9,105.0 s per call over 2 calls, +14.2% against the base mean</title></g>
+<text x="312.0" y="633.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±0.6%</text>
+<g><circle cx="501.5" cy="629.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d3108750_m320_h22: 7,866.0 s per call over 2 calls, -0.4% against the base mean</title></g>
+<g><circle cx="492.5" cy="629.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d30990625_m320_h22: 7,865.5 s per call over 2 calls, -0.4% against the base mean</title></g>
+<g><circle cx="510.5" cy="629.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d31078125_m320_h22: 7,958.5 s per call over 2 calls, +0.8% against the base mean</title></g>
 <text x="258.0" y="650.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 55e8acb2</text>
-<text x="312.0" y="650.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+9.8%</text>
-<line x1="553.3" y1="646.5" x2="628.4" y2="646.5" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="547.8" y="641.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d300975_m320_h22: 8,427.0 s per call over 2 calls, +5.7% against the base mean</title></g>
-<g><rect x="622.9" y="641.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d3009625_m320_h22: 9,086.5 s per call over 2 calls, +14.0% against the base mean</title></g>
+<text x="312.0" y="650.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+1.2%</text>
+<line x1="500.8" y1="646.5" x2="523.2" y2="646.5" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="523.2" cy="646.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d3009500_m320_h22: 8,085.0 s per call over 1 call, +2.4% against the base mean</title></g>
+<g><circle cx="500.8" cy="646.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d30959375_m320_h22: 7,890.0 s per call over 2 calls, -0.1% against the base mean</title></g>
 <line x1="40.0" y1="659.0" x2="910.0" y2="659.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="661.0" width="175.0" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="675.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 1-4, alone · i7-7700, 4 threads, M 80 · base 2.3 s per call</text>
-<rect x="484.3" y="681.0" width="34.4" height="34.0" fill="#e7e6e2"><title>dh170: runs 1-4, alone: base runs from -1.9% to +1.9%</title></rect>
+<rect x="319" y="661.0" width="302.6" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="675.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh610: gamma runs, two jobs · i7-12700, 10 threads, M 320, tilted · base 7,972.0 s per call</text>
+<rect x="344.0" y="681.0" width="286.6" height="34.0" fill="#e7e6e2"><title>dh610: gamma runs, two jobs: base runs from -17.4% to +14.2%</title></rect>
 <line x1="501.5" y1="681.0" x2="501.5" y2="715.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="693.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">old 8259d1c4 (base)</text>
-<text x="312.0" y="693.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±1.9%</text>
-<g><circle cx="484.3" cy="689.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_X: 2.3 s per call over 6 calls, -1.9% against the base mean</title></g>
-<g><circle cx="518.7" cy="689.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_3_X: 2.4 s per call over 6 calls, +1.9% against the base mean</title></g>
-<text x="258.0" y="710.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
-<text x="312.0" y="710.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+15.8%</text>
-<line x1="617.7" y1="706.5" x2="672.1" y2="706.5" stroke="#eb6834" stroke-width="2"/>
-<g><circle cx="617.7" cy="706.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_2_Z: 2.6 s per call over 6 calls, +12.8% against the base mean</title></g>
-<g><circle cx="672.1" cy="706.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_4_Z: 2.7 s per call over 6 calls, +18.8% against the base mean</title></g>
+<text x="258.0" y="693.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 937cee01 (base)</text>
+<text x="312.0" y="693.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±15.8%</text>
+<g><rect x="338.5" y="684.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d3105_m320_h22: 6,588.0 s per call over 2 calls, -17.4% against the base mean</title></g>
+<g><rect x="524.6" y="684.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d31025_m320_h22: 8,223.0 s per call over 2 calls, +3.1% against the base mean</title></g>
+<g><rect x="625.0" y="684.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>d3108125_m320_h22: 9,105.0 s per call over 2 calls, +14.2% against the base mean</title></g>
+<text x="258.0" y="710.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 55e8acb2</text>
+<text x="312.0" y="710.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+9.8%</text>
+<line x1="553.3" y1="706.5" x2="628.4" y2="706.5" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="547.8" y="701.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d300975_m320_h22: 8,427.0 s per call over 2 calls, +5.7% against the base mean</title></g>
+<g><rect x="622.9" y="701.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>d3009625_m320_h22: 9,086.5 s per call over 2 calls, +14.0% against the base mean</title></g>
 <line x1="40.0" y1="719.0" x2="910.0" y2="719.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="721.0" width="181.4" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="735.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 5-10, alone · i7-7700, 4 threads, M 80 · base 2.3 s per call</text>
-<rect x="474.5" y="741.0" width="54.1" height="51.0" fill="#e7e6e2"><title>dh170: runs 5-10, alone: base runs from -3.0% to +3.0%</title></rect>
-<line x1="501.5" y1="741.0" x2="501.5" y2="792.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="753.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
-<text x="312.0" y="753.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±3.0%</text>
-<g><circle cx="474.5" cy="749.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_6_Y: 2.3 s per call over 6 calls, -3.0% against the base mean</title></g>
-<g><circle cx="528.6" cy="749.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_9_Y: 2.4 s per call over 6 calls, +3.0% against the base mean</title></g>
-<text x="258.0" y="770.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">old 8259d1c4</text>
-<text x="312.0" y="770.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.9%</text>
-<line x1="466.6" y1="766.5" x2="519.7" y2="766.5" stroke="#e87ba4" stroke-width="2"/>
-<g><circle cx="466.6" cy="766.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_5_X: 2.3 s per call over 6 calls, -3.8% against the base mean</title></g>
-<g><circle cx="519.7" cy="766.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_8_X: 2.4 s per call over 6 calls, +2.0% against the base mean</title></g>
-<text x="258.0" y="787.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
-<text x="312.0" y="787.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+17.1%</text>
-<line x1="633.1" y1="783.5" x2="681.0" y2="783.5" stroke="#eb6834" stroke-width="2"/>
-<g><circle cx="633.1" cy="783.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_7_Z: 2.7 s per call over 6 calls, +14.5% against the base mean</title></g>
-<g><circle cx="681.0" cy="783.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_10_Z: 2.8 s per call over 6 calls, +19.8% against the base mean</title></g>
-<line x1="40.0" y1="796.0" x2="910.0" y2="796.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="798.0" width="232.4" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="812.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 11-16, beside a job · i7-7700, 4 threads, M 80 · base 6.9 s per call</text>
-<rect x="500.9" y="818.0" width="1.3" height="51.0" fill="#e7e6e2"><title>dh170: runs 11-16, beside a job: base runs from -0.1% to +0.1%</title></rect>
-<line x1="501.5" y1="818.0" x2="501.5" y2="869.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="830.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
-<text x="312.0" y="830.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±0.1%</text>
-<g><rect x="491.5" y="821.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_11_Y: 6.9 s per call over 6 calls, -0.1% against the base mean</title></g>
-<g><rect x="500.5" y="821.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_14_Y: 6.9 s per call over 6 calls, +0.1% against the base mean</title></g>
-<text x="258.0" y="847.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">37da2258</text>
-<text x="312.0" y="847.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+42.8%</text>
-<line x1="887.3" y1="843.5" x2="891.9" y2="843.5" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="879.6" y="838.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_12_W: 9.8 s per call over 6 calls, +42.5% against the base mean</title></g>
-<g><rect x="888.6" y="838.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_15_W: 9.8 s per call over 6 calls, +43.0% against the base mean</title></g>
-<text x="258.0" y="864.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
-<text x="312.0" y="864.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+40.7%</text>
-<line x1="870.6" y1="860.5" x2="871.7" y2="860.5" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="861.2" y="855.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_13_Z: 9.7 s per call over 6 calls, +40.7% against the base mean</title></g>
-<g><rect x="870.2" y="855.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_16_Z: 9.7 s per call over 6 calls, +40.8% against the base mean</title></g>
-<line x1="40.0" y1="873.0" x2="910.0" y2="873.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="875.0" width="232.4" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="889.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 17-22, beside a job · i7-7700, 4 threads, M 80 · base 5.7 s per call</text>
-<rect x="497.7" y="895.0" width="7.7" height="51.0" fill="#e7e6e2"><title>dh170: runs 17-22, beside a job: base runs from -0.4% to +0.4%</title></rect>
-<line x1="501.5" y1="895.0" x2="501.5" y2="946.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="907.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
-<text x="312.0" y="907.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±0.4%</text>
-<g><rect x="491.5" y="898.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_17_Y: 5.6 s per call over 6 calls, -0.4% against the base mean</title></g>
-<g><rect x="500.5" y="898.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_20_Y: 5.7 s per call over 6 calls, +0.4% against the base mean</title></g>
-<text x="258.0" y="924.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">cs_w 670adf0c</text>
-<text x="312.0" y="924.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+19.5%</text>
-<line x1="678.0" y1="920.5" x2="679.0" y2="920.5" stroke="#4a3aa7" stroke-width="2"/>
-<g><rect x="677.5" y="915.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>time_18_S: 6.8 s per call over 6 calls, +19.6% against the base mean</title></g>
-<g><rect x="668.5" y="915.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>time_21_S: 6.8 s per call over 6 calls, +19.4% against the base mean</title></g>
-<text x="258.0" y="941.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">37da2258</text>
-<text x="312.0" y="941.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+20.0%</text>
-<line x1="676.0" y1="937.5" x2="690.4" y2="937.5" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="670.5" y="932.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_19_W: 6.7 s per call over 6 calls, +19.2% against the base mean</title></g>
-<g><rect x="684.9" y="932.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_22_W: 6.8 s per call over 6 calls, +20.8% against the base mean</title></g>
-<line x1="40.0" y1="950.0" x2="910.0" y2="950.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="952.0" width="200.5" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="966.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: fused, beside a job · i7-7700, 4 threads, M 80 · base 5.6 s per call</text>
-<rect x="487.2" y="972.0" width="28.6" height="51.0" fill="#e7e6e2"><title>dh170: fused, beside a job: base runs from -1.6% to +1.6%</title></rect>
-<line x1="501.5" y1="972.0" x2="501.5" y2="1023.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="984.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
-<text x="312.0" y="984.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±1.6%</text>
-<g><rect x="510.4" y="975.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_Y: 5.7 s per call over 6 calls, +1.6% against the base mean</title></g>
-<g><rect x="481.7" y="975.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_4_Y: 5.5 s per call over 6 calls, -1.6% against the base mean</title></g>
-<text x="258.0" y="1001.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused 783d46c8</text>
-<text x="312.0" y="1001.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+5.9%</text>
-<line x1="551.7" y1="997.5" x2="558.3" y2="997.5" stroke="#eda100" stroke-width="2"/>
-<g><rect x="554.0" y="992.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_2_F: 5.9 s per call over 6 calls, +6.3% against the base mean</title></g>
-<g><rect x="545.0" y="992.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_5_F: 5.9 s per call over 6 calls, +5.5% against the base mean</title></g>
-<text x="258.0" y="1018.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
-<text x="312.0" y="1018.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+21.0%</text>
-<line x1="680.3" y1="1014.5" x2="703.9" y2="1014.5" stroke="#eb6834" stroke-width="2"/>
-<g><rect x="674.8" y="1009.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_3_Z: 6.7 s per call over 6 calls, +19.7% against the base mean</title></g>
-<g><rect x="698.4" y="1009.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_6_Z: 6.8 s per call over 6 calls, +22.3% against the base mean</title></g>
-<line x1="40.0" y1="1027.0" x2="910.0" y2="1027.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="1029.0" width="206.9" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="1043.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: fused2, beside a job · i7-7700, 4 threads, M 80 · base 5.6 s per call</text>
-<rect x="486.2" y="1049.0" width="30.6" height="68.0" fill="#e7e6e2"><title>dh170: fused2, beside a job: base runs from -1.7% to +1.7%</title></rect>
-<line x1="501.5" y1="1049.0" x2="501.5" y2="1117.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="1061.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
-<text x="312.0" y="1061.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±1.7%</text>
-<g><rect x="480.7" y="1052.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_Y: 5.5 s per call over 6 calls, -1.7% against the base mean</title></g>
-<g><rect x="511.3" y="1052.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_5_Y: 5.7 s per call over 6 calls, +1.7% against the base mean</title></g>
-<text x="258.0" y="1078.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused2 441d6f30</text>
-<text x="312.0" y="1078.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+9.9%</text>
-<line x1="566.2" y1="1074.5" x2="616.3" y2="1074.5" stroke="#eda100" stroke-width="2"/>
-<g><rect x="610.8" y="1069.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_2_F2: 6.3 s per call over 6 calls, +12.6% against the base mean</title></g>
-<g><rect x="560.7" y="1069.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_4_F2: 6.0 s per call over 6 calls, +7.1% against the base mean</title></g>
-<text x="258.0" y="1095.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused 783d46c8</text>
-<text x="312.0" y="1095.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+7.1%</text>
-<line x1="558.8" y1="1091.5" x2="573.3" y2="1091.5" stroke="#eda100" stroke-width="2"/>
-<g><rect x="553.3" y="1086.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_3_F: 5.9 s per call over 6 calls, +6.3% against the base mean</title></g>
-<g><rect x="567.8" y="1086.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_6_F: 6.0 s per call over 6 calls, +7.9% against the base mean</title></g>
-<text x="258.0" y="1112.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">old 8259d1c4</text>
-<text x="312.0" y="1112.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+0.4%</text>
-<line x1="475.9" y1="1108.5" x2="535.1" y2="1108.5" stroke="#e87ba4" stroke-width="2"/>
-<g><rect x="529.6" y="1103.0" width="11.0" height="11.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_7_X: 5.8 s per call over 6 calls, +3.7% against the base mean</title></g>
-<g><rect x="470.4" y="1103.0" width="11.0" height="11.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_8_X: 5.4 s per call over 6 calls, -2.8% against the base mean</title></g>
-<line x1="40.0" y1="1121.0" x2="910.0" y2="1121.0" stroke="#e7e6e2" stroke-width="1"/>
-<rect x="319" y="1123.0" width="226.0" height="18" fill="#fcfcfb"/>
-<text x="40.0" y="1137.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: fused_x86, beside a job · i7-7700, 4 threads, M 80 · base 6.8 s per call</text>
-<rect x="469.0" y="1143.0" width="51.5" height="34.0" fill="#e7e6e2"><title>dh170: fused_x86, beside a job: base runs from -3.6% to +2.1%</title></rect>
-<line x1="501.5" y1="1143.0" x2="501.5" y2="1177.0" stroke="#52514e" stroke-width="1"/>
-<text x="258.0" y="1155.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 9781a75f (base)</text>
-<text x="312.0" y="1155.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±2.8%</text>
-<g><rect x="463.5" y="1146.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_M9: 6.6 s per call over 6 calls, -3.6% against the base mean</title></g>
-<g><rect x="507.8" y="1146.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_3_M9: 6.9 s per call over 6 calls, +1.5% against the base mean</title></g>
-<g><rect x="516.8" y="1146.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_6_M9: 7.0 s per call over 6 calls, +2.1% against the base mean</title></g>
-<text x="258.0" y="1172.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused-x86 f57f415e</text>
-<text x="312.0" y="1172.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-9.7%</text>
-<line x1="408.6" y1="1168.5" x2="417.6" y2="1168.5" stroke="#eda100" stroke-width="2"/>
-<g><rect x="416.8" y="1163.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_2_G: 6.2 s per call over 6 calls, -9.2% against the base mean</title></g>
-<g><rect x="407.8" y="1163.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_4_G: 6.2 s per call over 6 calls, -9.7% against the base mean</title></g>
-<g><rect x="398.8" y="1163.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_5_G: 6.1 s per call over 6 calls, -10.2% against the base mean</title></g>
-<circle cx="885.1" cy="843.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="875.4" y1="840.8" x2="845.1" y2="832.5" stroke="#0b0b0b" stroke-width="1"/>
-<text x="841.1" y="836.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">37da2258 beside a job: +42.5%</text>
-<g opacity="0.35"><line x1="986.0" y1="1187.0" x2="928.0" y2="1187.0" stroke="#52514e" stroke-width="2"/><polygon points="922.0,1187.0 931.0,1183.0 931.0,1191.0" fill="#52514e"/><text x="954.0" y="1180.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 954.0 1187.0)">faster</text></g>
-<text x="16.0" y="1275.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mm5 Apple M5 Pro; mac Apple M5; macm3 Apple M3; dh370 i7-8700; dh610 i7-12700; dh170 i7-7700</text>
-<text x="16.0" y="1261.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/kernel_timings.csv (hp/export_kernel_timings.py; each row's raw commit in the table)</text>
-<text x="16.0" y="1245.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
-<text x="30.0" y="1245.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">load and heat differ between blocks: compare within one · mac's M 256 runs at load 31-126 · dh610's two jobs overlapped unevenly · 'beside a job': an 8-thread job on the same 4 cores</text>
-<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1275" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
+<rect x="319" y="721.0" width="175.0" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="735.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 1-4, alone · i7-7700, 4 threads, M 80 · base 2.3 s per call</text>
+<rect x="484.3" y="741.0" width="34.4" height="34.0" fill="#e7e6e2"><title>dh170: runs 1-4, alone: base runs from -1.9% to +1.9%</title></rect>
+<line x1="501.5" y1="741.0" x2="501.5" y2="775.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="753.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">old 8259d1c4 (base)</text>
+<text x="312.0" y="753.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±1.9%</text>
+<g><circle cx="484.3" cy="749.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_X: 2.3 s per call over 6 calls, -1.9% against the base mean</title></g>
+<g><circle cx="518.7" cy="749.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_3_X: 2.4 s per call over 6 calls, +1.9% against the base mean</title></g>
+<text x="258.0" y="770.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
+<text x="312.0" y="770.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+15.8%</text>
+<line x1="617.7" y1="766.5" x2="672.1" y2="766.5" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="617.7" cy="766.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_2_Z: 2.6 s per call over 6 calls, +12.8% against the base mean</title></g>
+<g><circle cx="672.1" cy="766.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_4_Z: 2.7 s per call over 6 calls, +18.8% against the base mean</title></g>
+<line x1="40.0" y1="779.0" x2="910.0" y2="779.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="781.0" width="181.4" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="795.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 5-10, alone · i7-7700, 4 threads, M 80 · base 2.3 s per call</text>
+<rect x="474.5" y="801.0" width="54.1" height="51.0" fill="#e7e6e2"><title>dh170: runs 5-10, alone: base runs from -3.0% to +3.0%</title></rect>
+<line x1="501.5" y1="801.0" x2="501.5" y2="852.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="813.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
+<text x="312.0" y="813.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±3.0%</text>
+<g><circle cx="474.5" cy="809.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_6_Y: 2.3 s per call over 6 calls, -3.0% against the base mean</title></g>
+<g><circle cx="528.6" cy="809.5" r="5.5" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_9_Y: 2.4 s per call over 6 calls, +3.0% against the base mean</title></g>
+<text x="258.0" y="830.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">old 8259d1c4</text>
+<text x="312.0" y="830.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-0.9%</text>
+<line x1="466.6" y1="826.5" x2="519.7" y2="826.5" stroke="#e87ba4" stroke-width="2"/>
+<g><circle cx="466.6" cy="826.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_5_X: 2.3 s per call over 6 calls, -3.8% against the base mean</title></g>
+<g><circle cx="519.7" cy="826.5" r="5.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_8_X: 2.4 s per call over 6 calls, +2.0% against the base mean</title></g>
+<text x="258.0" y="847.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
+<text x="312.0" y="847.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+17.1%</text>
+<line x1="633.1" y1="843.5" x2="681.0" y2="843.5" stroke="#eb6834" stroke-width="2"/>
+<g><circle cx="633.1" cy="843.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_7_Z: 2.7 s per call over 6 calls, +14.5% against the base mean</title></g>
+<g><circle cx="681.0" cy="843.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_10_Z: 2.8 s per call over 6 calls, +19.8% against the base mean</title></g>
+<line x1="40.0" y1="856.0" x2="910.0" y2="856.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="858.0" width="232.4" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="872.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 11-16, beside a job · i7-7700, 4 threads, M 80 · base 6.9 s per call</text>
+<rect x="500.9" y="878.0" width="1.3" height="51.0" fill="#e7e6e2"><title>dh170: runs 11-16, beside a job: base runs from -0.1% to +0.1%</title></rect>
+<line x1="501.5" y1="878.0" x2="501.5" y2="929.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="890.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
+<text x="312.0" y="890.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±0.1%</text>
+<g><rect x="491.5" y="881.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_11_Y: 6.9 s per call over 6 calls, -0.1% against the base mean</title></g>
+<g><rect x="500.5" y="881.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_14_Y: 6.9 s per call over 6 calls, +0.1% against the base mean</title></g>
+<text x="258.0" y="907.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">37da2258</text>
+<text x="312.0" y="907.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+42.8%</text>
+<line x1="887.3" y1="903.5" x2="891.9" y2="903.5" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="879.6" y="898.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_12_W: 9.8 s per call over 6 calls, +42.5% against the base mean</title></g>
+<g><rect x="888.6" y="898.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_15_W: 9.8 s per call over 6 calls, +43.0% against the base mean</title></g>
+<text x="258.0" y="924.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
+<text x="312.0" y="924.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+40.7%</text>
+<line x1="870.6" y1="920.5" x2="871.7" y2="920.5" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="861.2" y="915.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_13_Z: 9.7 s per call over 6 calls, +40.7% against the base mean</title></g>
+<g><rect x="870.2" y="915.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_16_Z: 9.7 s per call over 6 calls, +40.8% against the base mean</title></g>
+<line x1="40.0" y1="933.0" x2="910.0" y2="933.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="935.0" width="232.4" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="949.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: runs 17-22, beside a job · i7-7700, 4 threads, M 80 · base 5.7 s per call</text>
+<rect x="497.7" y="955.0" width="7.7" height="51.0" fill="#e7e6e2"><title>dh170: runs 17-22, beside a job: base runs from -0.4% to +0.4%</title></rect>
+<line x1="501.5" y1="955.0" x2="501.5" y2="1006.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="967.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
+<text x="312.0" y="967.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±0.4%</text>
+<g><rect x="491.5" y="958.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_17_Y: 5.6 s per call over 6 calls, -0.4% against the base mean</title></g>
+<g><rect x="500.5" y="958.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_20_Y: 5.7 s per call over 6 calls, +0.4% against the base mean</title></g>
+<text x="258.0" y="984.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">cs_w 670adf0c</text>
+<text x="312.0" y="984.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+19.5%</text>
+<line x1="678.0" y1="980.5" x2="679.0" y2="980.5" stroke="#4a3aa7" stroke-width="2"/>
+<g><rect x="677.5" y="975.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>time_18_S: 6.8 s per call over 6 calls, +19.6% against the base mean</title></g>
+<g><rect x="668.5" y="975.0" width="11.0" height="11.0" fill="#4a3aa7" stroke="#fcfcfb" stroke-width="2"/><title>time_21_S: 6.8 s per call over 6 calls, +19.4% against the base mean</title></g>
+<text x="258.0" y="1001.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">37da2258</text>
+<text x="312.0" y="1001.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+20.0%</text>
+<line x1="676.0" y1="997.5" x2="690.4" y2="997.5" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="670.5" y="992.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_19_W: 6.7 s per call over 6 calls, +19.2% against the base mean</title></g>
+<g><rect x="684.9" y="992.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_22_W: 6.8 s per call over 6 calls, +20.8% against the base mean</title></g>
+<line x1="40.0" y1="1010.0" x2="910.0" y2="1010.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="1012.0" width="200.5" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="1026.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: fused, beside a job · i7-7700, 4 threads, M 80 · base 5.6 s per call</text>
+<rect x="487.2" y="1032.0" width="28.6" height="51.0" fill="#e7e6e2"><title>dh170: fused, beside a job: base runs from -1.6% to +1.6%</title></rect>
+<line x1="501.5" y1="1032.0" x2="501.5" y2="1083.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="1044.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
+<text x="312.0" y="1044.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±1.6%</text>
+<g><rect x="510.4" y="1035.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_Y: 5.7 s per call over 6 calls, +1.6% against the base mean</title></g>
+<g><rect x="481.7" y="1035.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_4_Y: 5.5 s per call over 6 calls, -1.6% against the base mean</title></g>
+<text x="258.0" y="1061.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused 783d46c8</text>
+<text x="312.0" y="1061.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+5.9%</text>
+<line x1="551.7" y1="1057.5" x2="558.3" y2="1057.5" stroke="#eda100" stroke-width="2"/>
+<g><rect x="554.0" y="1052.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_2_F: 5.9 s per call over 6 calls, +6.3% against the base mean</title></g>
+<g><rect x="545.0" y="1052.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_5_F: 5.9 s per call over 6 calls, +5.5% against the base mean</title></g>
+<text x="258.0" y="1078.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main b9064340</text>
+<text x="312.0" y="1078.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+21.0%</text>
+<line x1="680.3" y1="1074.5" x2="703.9" y2="1074.5" stroke="#eb6834" stroke-width="2"/>
+<g><rect x="674.8" y="1069.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_3_Z: 6.7 s per call over 6 calls, +19.7% against the base mean</title></g>
+<g><rect x="698.4" y="1069.0" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>time_6_Z: 6.8 s per call over 6 calls, +22.3% against the base mean</title></g>
+<line x1="40.0" y1="1087.0" x2="910.0" y2="1087.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="1089.0" width="206.9" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="1103.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: fused2, beside a job · i7-7700, 4 threads, M 80 · base 5.6 s per call</text>
+<rect x="486.2" y="1109.0" width="30.6" height="68.0" fill="#e7e6e2"><title>dh170: fused2, beside a job: base runs from -1.7% to +1.7%</title></rect>
+<line x1="501.5" y1="1109.0" x2="501.5" y2="1177.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="1121.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">parent c898bc3b (base)</text>
+<text x="312.0" y="1121.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±1.7%</text>
+<g><rect x="480.7" y="1112.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_Y: 5.5 s per call over 6 calls, -1.7% against the base mean</title></g>
+<g><rect x="511.3" y="1112.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_5_Y: 5.7 s per call over 6 calls, +1.7% against the base mean</title></g>
+<text x="258.0" y="1138.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused2 441d6f30</text>
+<text x="312.0" y="1138.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+9.9%</text>
+<line x1="566.2" y1="1134.5" x2="616.3" y2="1134.5" stroke="#eda100" stroke-width="2"/>
+<g><rect x="610.8" y="1129.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_2_F2: 6.3 s per call over 6 calls, +12.6% against the base mean</title></g>
+<g><rect x="560.7" y="1129.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_4_F2: 6.0 s per call over 6 calls, +7.1% against the base mean</title></g>
+<text x="258.0" y="1155.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused 783d46c8</text>
+<text x="312.0" y="1155.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+7.1%</text>
+<line x1="558.8" y1="1151.5" x2="573.3" y2="1151.5" stroke="#eda100" stroke-width="2"/>
+<g><rect x="553.3" y="1146.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_3_F: 5.9 s per call over 6 calls, +6.3% against the base mean</title></g>
+<g><rect x="567.8" y="1146.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_6_F: 6.0 s per call over 6 calls, +7.9% against the base mean</title></g>
+<text x="258.0" y="1172.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">old 8259d1c4</text>
+<text x="312.0" y="1172.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">+0.4%</text>
+<line x1="475.9" y1="1168.5" x2="535.1" y2="1168.5" stroke="#e87ba4" stroke-width="2"/>
+<g><rect x="529.6" y="1163.0" width="11.0" height="11.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_7_X: 5.8 s per call over 6 calls, +3.7% against the base mean</title></g>
+<g><rect x="470.4" y="1163.0" width="11.0" height="11.0" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>time_8_X: 5.4 s per call over 6 calls, -2.8% against the base mean</title></g>
+<line x1="40.0" y1="1181.0" x2="910.0" y2="1181.0" stroke="#e7e6e2" stroke-width="1"/>
+<rect x="319" y="1183.0" width="226.0" height="18" fill="#fcfcfb"/>
+<text x="40.0" y="1197.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">dh170: fused_x86, beside a job · i7-7700, 4 threads, M 80 · base 6.8 s per call</text>
+<rect x="469.0" y="1203.0" width="51.5" height="34.0" fill="#e7e6e2"><title>dh170: fused_x86, beside a job: base runs from -3.6% to +2.1%</title></rect>
+<line x1="501.5" y1="1203.0" x2="501.5" y2="1237.0" stroke="#52514e" stroke-width="1"/>
+<text x="258.0" y="1215.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">main 9781a75f (base)</text>
+<text x="312.0" y="1215.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">±2.8%</text>
+<g><rect x="463.5" y="1206.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_1_M9: 6.6 s per call over 6 calls, -3.6% against the base mean</title></g>
+<g><rect x="507.8" y="1206.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_3_M9: 6.9 s per call over 6 calls, +1.5% against the base mean</title></g>
+<g><rect x="516.8" y="1206.0" width="11.0" height="11.0" fill="#7a7668" stroke="#fcfcfb" stroke-width="2"/><title>time_6_M9: 7.0 s per call over 6 calls, +2.1% against the base mean</title></g>
+<text x="258.0" y="1232.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">fused-x86 f57f415e</text>
+<text x="312.0" y="1232.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal" font-variant-numeric="tabular-nums">-9.7%</text>
+<line x1="408.6" y1="1228.5" x2="417.6" y2="1228.5" stroke="#eda100" stroke-width="2"/>
+<g><rect x="416.8" y="1223.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_2_G: 6.2 s per call over 6 calls, -9.2% against the base mean</title></g>
+<g><rect x="407.8" y="1223.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_4_G: 6.2 s per call over 6 calls, -9.7% against the base mean</title></g>
+<g><rect x="398.8" y="1223.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_5_G: 6.1 s per call over 6 calls, -10.2% against the base mean</title></g>
+<circle cx="885.1" cy="903.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="875.4" y1="900.8" x2="845.1" y2="892.5" stroke="#0b0b0b" stroke-width="1"/>
+<text x="841.1" y="896.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">37da2258 beside a job: +42.5%</text>
+<g opacity="0.35"><line x1="986.0" y1="1247.0" x2="928.0" y2="1247.0" stroke="#52514e" stroke-width="2"/><polygon points="922.0,1247.0 931.0,1243.0 931.0,1251.0" fill="#52514e"/><text x="954.0" y="1240.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 954.0 1247.0)">faster</text></g>
+<text x="16.0" y="1335.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mm5 Apple M5 Pro; mac Apple M5; macm3 Apple M3; dh370 i7-8700; dh610 i7-12700; dh170 i7-7700</text>
+<text x="16.0" y="1321.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/kernel_timings.csv (hp/export_kernel_timings.py; each row's raw commit in the table)</text>
+<text x="16.0" y="1305.0" font-size="10" fill="#c98500" text-anchor="start" font-weight="normal">⚠</text>
+<text x="30.0" y="1305.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">load and heat differ between blocks: compare within one · mac's M 256 runs at load 31-126 · dh610's two jobs overlapped unevenly · 'beside a job': an 8-thread job on the same 4 cores</text>
+<a href="https://github.com/nmoinvaz/choptuik-large-d"><text x="984" y="1335" font-size="10" fill="#52514e" text-anchor="end" text-decoration="underline">github.com/nmoinvaz/choptuik-large-d</text></a>
 </svg>

@@ -6,10 +6,12 @@ Each run is read from its record in the raw-data repository (git objects only, `
 fetch, never a checkout). SOURCES below lists the records, one line per folder (or per group of runs in one folder);
 BUILDS the kernels they ran; MACHINES the CPUs. Readers:
   bench        a `hp/i1295/bench_step.py step` record (<run>.json: t_call, t_jac, threads), with its `/usr/bin/time -l`
-               output in <run>.time or in a run log given by the source (the `=== <kernel> <n> HH:MM:SS load {..}`
-               blocks of I1295-mac/kernel_ab), which also give the 1-minute load at the start
-  walk         a point of #1153's walk (*_M320.json and .jsonl, as export_walk_cost.py reads them); its kernel is the venv
-               that h22/run_W<n>.out.venv names, or the source's default where that file is absent
+               output in <run>.time, in <run>.log, or in a run log given by the source (the `=== <kernel> <n> HH:MM:SS
+               load {..}` blocks of I1295-mac/kernel_ab, which also give the 1-minute load at the start); a
+               load_<run>.log beside it (a sample a minute) gives the load at the start and its median, and a
+               thermal_starts.log the Thermal Budget at the start
+  walk         a point of #1153's walk (*_M320.json and .jsonl, as export_walk_cost.py reads them); its kernel is the
+               venv that run_<point>.out.venv beside its folder names, or the map's "" where that file is absent
   rii          a `hp/i1274/rii.py run` log: the `newton k:` lines' seconds, the factor `M(sigma)` line's, and the
                `/usr/bin/time` output (GNU -v or macOS -l) after them
   step_timing  a `step_timing_check.py --reps 6` log of I1153-dh170/kernel_ab (time_<n>_<B>.log): the six block calls'
@@ -21,10 +23,12 @@ commit; empty where the record names none), multidouble, form, run, state, M, ti
 the Newton calls ran, where the record gives it: a walk point's steps_tilted, step_timing's "plan steps"), calls, call_s
 (each Newton call's seconds, as recorded), call_mean_s, jacobian_mean_s, factor_s, user_s, max_rss_mb, instructions,
 cycles, ipc (instructions / cycles, of the whole process: for rii runs that includes the factor), load_start (1-minute
-load average at the start), source, raw_commit (the last raw commit that changed the source at REV). An empty cell is a
-value the run did not record. macOS `time -l` counts instructions and cycles of the process it starts; where that is a
-wrapper (`nice timeout python ...`) the counts are the wrapper's, under 1e6 per user-CPU second against about 6e9 for a
-run, and are left out (WRAPPER).
+load average at the start), load_median (its median over the run's samples), thermal_budget_start (macOS's Thermal
+Budget at the start, as macm3's thermal_starts.log reads it from the unified log; 65000 where it logs 'cap'; unit not
+verified), source, raw_commit (the last raw commit that changed the source at REV). An empty cell is a value the run did
+not record. macOS `time -l` counts instructions and cycles of the process it starts; where that is a wrapper (`nice
+timeout python ...`) the counts are the wrapper's, under 1e6 per user-CPU second against about 6e9 for a run, and are
+left out (WRAPPER).
 
     cd hp && python3 export_kernel_timings.py [--raw CLONE] [--rev REV]            writes the table
     cd hp && python3 export_kernel_timings.py --verify [--raw CLONE] [--rev REV]   rebuilds it from the records and the
@@ -33,8 +37,9 @@ run, and are left out (WRAPPER).
       cell   one cell of the rebuilt table changed (the first row's call_mean_s, +0.1 s)
       build  one build's multidouble version changed (dh370's 55e8acb2 build to 10.2.0), which its citation lacks
 
-A new folder is one line in SOURCES (and one in BUILDS if it ran a kernel not listed there; a new form also needs a color
-in plot_kernel_timings.py's FORM_SLOT). --verify reads REV, so a table built before a source grew fails it at a later REV.
+A new folder is one line in SOURCES. A kernel not in BUILDS goes into that line's map as a tuple (key, venv, commit,
+multidouble, form, cite), on the base build's machine; a new form also needs a color in plot_kernel_timings.py's
+FORM_SLOT. --verify reads REV, so a table built before a source grew fails it at a later REV.
 """
 import argparse
 import csv
@@ -53,7 +58,7 @@ RAW = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 OUT = os.path.join(HERE, "data", "kernel_timings.csv")
 COLS = ["machine", "cpu", "threads", "procs", "comparison", "role", "build", "venv", "kernel_commit", "multidouble",
         "form", "run", "state", "M", "tilted", "plan_steps", "calls", "call_s", "call_mean_s", "jacobian_mean_s",
-        "factor_s", "user_s", "max_rss_mb", "instructions", "cycles", "ipc", "load_start", "source", "raw_commit"]
+        "factor_s", "user_s", "max_rss_mb", "instructions", "cycles", "ipc", "load_start", "load_median", "thermal_budget_start", "source", "raw_commit"]
 WRAPPER = 1e6
 
 # machine: (CPU, the raw file that names it)
@@ -76,6 +81,8 @@ BUILDS = {
     "mac-mid": ("mac", "bench-lowd/venv-base", "9781a75f", "9.0.0", "main", "I1295-mac/README.md"),
     "mac-fft": ("mac", "venv-fft", "", "10.2.0", "main", "I1295-mac/README.md"),
     "macm3-1274": ("macm3", "venv-1274", "65bdff00", "7.3.0", "old", "I1274-macm3/README.md"),
+    "macm3-pre": ("macm3", "venv-ab-pre", "c898bc3ba", "8.0.0", "parent", "I1295-macm3/ab_37da2258/README.md"),
+    "macm3-post": ("macm3", "venv-ab-post", "37da22587", "8.0.0", "37da2258", "I1295-macm3/ab_37da2258/README.md"),
     "macm3-1294": ("macm3", "venv-1294", "55e8acb2", "10.3.0", "main", "I1294-macm3/README.md"),
     "dh370-937": ("dh370", "venv-1274n", "937cee01c", "10.0.0", "main", "I1274-dh370/d30990625_m320_h22/README.md"),
     "dh370-55e8": ("dh370", "venv-55e8acb2", "55e8acb2", "10.3.0", "main", "I1274-dh370/d30959375_m320_h22/README.md"),
@@ -103,6 +110,7 @@ SOURCES = [
     ("I1295-mac/kernel_ab/tilt_out/*.json", "bench", "mac: W37, one process", 1, "mac-1239s", {"old": "mac-1239s", "mid": "mac-mid", "main": "mac-fft"}, "I1295-mac/kernel_ab/run6.log"),
     ("I1295-mac/kernel_ab/m256/*.json", "bench", "mac: M 256 untilted, loaded", 1, "mac-1239s", {"old": "mac-1239s", "fft": "mac-fft"}, "I1295-mac/kernel_ab/run4.log"),
     ("I1274-macm3/{d3107500,d31084375,d30965625}_m320_h22/rii_m320_block.log", "rii", "macm3: gamma runs, one process", 1, "macm3-1274", {"venv-1274": "macm3-1274", "venv-1294": "macm3-1294"}),
+    ("I1295-macm3/ab_37da2258/*.json", "bench", "macm3: 37da2258 against its parent, one process", 1, "macm3-pre", {"pre": "macm3-pre", "post": "macm3-post"}),
     ("I1274-dh370/{d3108750,d31078125,d30990625,d30959375,d3009500}_m320_h22/run.log", "rii", "dh370: gamma runs, one process", 1, "dh370-937", {"venv-1274n": "dh370-937", "venv-55e8acb2": "dh370-55e8"}),
     ("I1274-dh610/{d3108125,d3105,d31025,d300975,d3009625}_m320_h22/run.log", "rii", "dh610: gamma runs, two jobs", 2, "dh610-1284", {"venv-1284": "dh610-1284", "venv-1294": "dh610-1294"}),
     (f"{KAB}/time_{{1..4}}_*.log", "step_timing", "dh170: runs 1-4, alone", 1, "dh170-X", {"X": "dh170-X", "Z": "dh170-Z"}, f"{KAB}/time_driver.log"),
@@ -143,10 +151,13 @@ class Raw:
     def glob(self, pattern):
         """the files (or, for a pattern of folders, the folders) that pattern names, in natural order"""
         pats = expand(pattern)
-        hits = sorted({f for f in self.files for p in pats if fnmatch.fnmatchcase(f, p)}, key=natural)
+        def match(f, p):  # a * stays within one folder
+            return f.count("/") == p.count("/") and fnmatch.fnmatchcase(f, p)
+
+        hits = sorted({f for f in self.files for p in pats if match(f, p)}, key=natural)
         if not hits:
             dirs = {f.rsplit("/", 1)[0] for f in self.files}
-            hits = sorted({d for d in dirs for p in pats if fnmatch.fnmatchcase(d, p)}, key=natural)
+            hits = sorted({d for d in dirs for p in pats if match(d, p)}, key=natural)
         return hits
 
 
@@ -172,6 +183,11 @@ def num(x):
     if isinstance(x, float) and x.is_integer() and abs(x) < 1e15:
         return str(int(x))
     return repr(x)
+
+
+def median(xs):
+    xs = sorted(xs)
+    return (xs[len(xs) // 2] + xs[(len(xs) - 1) // 2]) / 2
 
 
 def mean(xs):
@@ -226,10 +242,12 @@ def venv_of(kernel_path):
 def read_bench(raw, path, extra):
     j = json.loads(raw.show(path))
     run = path.rsplit("/", 1)[1][:-5]
-    t, load = {}, None
-    tpath = path[:-5] + ".time"
+    t, load, load_med, budget = {}, None, None, None
+    tpath, lpath = path[:-5] + ".time", path[:-5] + ".log"
     if raw.has(tpath):
         t = time_l(raw.show(tpath))
+    elif raw.has(lpath) and "instructions retired" in raw.show(lpath):
+        t = time_l(raw.show(lpath))
     elif extra:
         name, n = re.fullmatch(r"(.+)_(\d+)", run).groups()
         blocks = re.split(r"^(?==== )", raw.show(extra[0]), flags=re.M)
@@ -238,9 +256,18 @@ def read_bench(raw, path, extra):
             sys.exit(f"export_kernel_timings: {extra[0]} has {len(hit)} blocks for {run}")
         load = float(re.match(r"=== \S+ \d+ \S+ load \{ ([\d.]+)", hit[0])[1])
         t = time_l(hit[0])
+    folder = path.rsplit("/", 1)[0]
+    if raw.has(f"{folder}/load_{run}.log"):
+        # one sample a minute, `HH:MM:SS { 1-min 5-min 15-min } ...`
+        ld = [float(x) for x in re.findall(r"^\S+ \{ ([\d.]+)", raw.show(f"{folder}/load_{run}.log"), re.M)]
+        load, load_med = ld[0], median(ld)
+    if raw.has(f"{folder}/thermal_starts.log"):
+        # the Thermal Budget at the run's start; 'cap' is the 65,000 the kernel stops logging at
+        m = re.search(rf"^{re.escape(run)}\s+\S+\s+(\S+)", raw.show(f"{folder}/thermal_starts.log"), re.M)
+        budget = (65000 if m[1] == "cap" else int(m[1].replace(",", ""))) if m else None
     return dict(key=re.sub(r"_\d+$", "", run), venv=venv_of(j["kernel"]), run=run, state=j["state"], M=str(j["M"]),
                 tilted=str(j["tilt"]), threads=str(j["threads"]), calls=[j["t_call"]], jac=[j["t_jac"]], factor=None,
-                t=t, load=load)
+                t=t, load=load, load_med=load_med, budget=budget)
 
 
 def read_walk(raw, folder, extra):
@@ -322,6 +349,11 @@ def rows(raw, mutate="none"):
             if r["key"] not in keymap:
                 sys.exit(f"export_kernel_timings: {path}: run key {r['key']!r} is not in its source's map")
             bkey = keymap[r["key"]]
+            if isinstance(bkey, tuple):  # a build given in the source line: (key, venv, commit, md, form, cite)
+                b = builds[base]
+                if builds.setdefault(bkey[0], (b[0], *bkey[1:])) != (b[0], *bkey[1:]):
+                    sys.exit(f"export_kernel_timings: build {bkey[0]} is defined twice")
+                bkey = bkey[0]
             machine, venv, commit, md, form, _ = builds[bkey]
             if r["venv"] and r["venv"] != venv:
                 sys.exit(f"export_kernel_timings: {path} ran {r['venv']}, its build {bkey} is {venv}")
@@ -336,7 +368,8 @@ def rows(raw, mutate="none"):
                 calls=str(len(r["calls"])),
                 call_s=" ".join(num(c) for c in r["calls"]), call_mean_s=g6(mean(r["calls"])),
                 jacobian_mean_s=g6(mean(r["jac"])), factor_s=num(r["factor"]), user_s=num(t.get("user")),
-                max_rss_mb=g6(t.get("rss_mb")), **counters(t), load_start=num(r["load"]), source=src_path,
+                max_rss_mb=g6(t.get("rss_mb")), **counters(t), load_start=num(r["load"]),
+                load_median=g6(r.get("load_med")), thermal_budget_start=num(r.get("budget")), source=src_path,
                 raw_commit=raw.commit(src_path)))
     if mutate == "cell":
         out[0]["call_mean_s"] = g6(float(out[0]["call_mean_s"]) + 0.1)
