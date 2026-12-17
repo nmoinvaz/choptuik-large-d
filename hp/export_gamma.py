@@ -9,6 +9,8 @@ Rows, from the files that hold them (no raw-data clone is needed):
   lowD   data/delta_dd_lowD.csv, the rows with a gamma: gamma at (D, M), M 48 to 128, D 3.5 to 8.2
   tau    data/gamma_tau_lowD.csv: the tau-mapped gamma at D 3.044375, M' 96, 128, 160
   tilted data/gamma_tilted_lowD.csv: gamma on the tilted states, D 3.011 to 3.043, M 320 and 384 (export_gamma_tilted.py)
+  highM  data/gamma_highM_lowD.csv: gamma at D 3.15 to 3.475, M 96, 128 and 160, from #1070's lowD_gamma.py records
+         (export_gamma_highM_lowD.py; its state_origin column marks the one state made by a lift)
   dd     data/gamma_dd.jsonl and data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D
          (the local file's where both have it, as check_numbers.py reads them), without the rows that have no gamma
 
@@ -20,16 +22,16 @@ term's class.
 
 The terms:
   gamma dM    |gamma(M) - gamma(next lower M)| at the same D (a cross-check: two resolutions of one problem): lowD rows with a lower M
-              at their D, tau rows with a lower M' (equal to the file's gamma_change_from_lower_Mp), tilted rows with a lower M
-              (equal to the file's gamma_change_from_lower_M), and dd rows whose record carries an
+              at their D, tau rows with a lower M' (equal to the file's gamma_change_from_lower_Mp), tilted and highM rows with a
+              lower M (equal to the file's gamma_change_from_lower_M), and dd rows whose record carries an
               M 48 re-solve (|1/lam48 - 1/lam|, gamma_dd.py --M48)
   gamma root  (xtol + rtol lam) / lam^2, brentq's tolerance on lam carried over to gamma = 1/lam (dd rows; the records do not store
               the tolerance, which is find_lam's default, xtol 1e-14 and rtol 1e-15): an estimator, since it bounds the root of the
               computed det M(lam), whose sign carries the Jacobian's rounding
 A row without gamma dM lists "missing:gamma dM" and keeps err empty: the root tolerance alone is not an error bar for gamma. No term
-for the node layout is registered: no stored data and no code forms one.
+for the node layout is registered: no code forms one (the highM pairs at D 3.35 and 3.4 change the nodes with M).
 
---verify rebuilds the table from the sources and exits 1 on any difference, and err_classes.py check --table data/gamma_all.csv
+--verify rebuilds the table from the sources and exits 1 on any difference, and err_classes.py check --table=data/gamma_all.csv
 applies C1 to C12 to it. --mutate=terms (the first term of the first row with an err ten times as large), missing (the missing entry
 of the first row that has one dropped), gamma (the first row's gamma one part in 1e9 away) and drop (the last row) are the controls:
 each must make --verify exit 1.
@@ -91,37 +93,36 @@ def lowd_rows():
     return out
 
 
-def tau_rows():
-    rows = err_classes.read(os.path.join(HERE, "data", "gamma_tau_lowD.csv"))
+def ladder_rows(name, kind, mcol, stored_col, rtol):
+    """the rows of a table that stores each gamma's change from the next lower M at its D: gamma dM where a lower M
+    exists, checked against the stored change to rtol"""
+    rows = err_classes.read(os.path.join(HERE, "data", name))
     out = []
     for r in rows:
-        lower = [int(x["Mp"]) for x in rows if x["D"] == r["D"] and int(x["Mp"]) < int(r["Mp"])]
+        lower = [int(x[mcol]) for x in rows if x["D"] == r["D"] and int(x[mcol]) < int(r[mcol])]
         terms, missing = {}, ["gamma dM"]
         if lower:
-            g0 = num(next(x["gamma"] for x in rows if x["D"] == r["D"] and int(x["Mp"]) == max(lower)))
+            g0 = num(next(x["gamma"] for x in rows if x["D"] == r["D"] and int(x[mcol]) == max(lower)))
             terms, missing = {"gamma dM": change(num(r["gamma"]), g0)}, []
-            stored = num(r["gamma_change_from_lower_Mp"])
-            if stored is None or abs(abs(stored) - terms["gamma dM"]) > 1e-9 * terms["gamma dM"]:
-                sys.exit(f"gamma_tau_lowD.csv D {r['D']} M' {r['Mp']}: change {terms['gamma dM']:.6e}, the file's {stored}")
-        out.append(make(r["D"], r["Mp"], r["gamma"], "tau", r["source"], terms, missing))
+            stored = num(r[stored_col])
+            if stored is None or abs(abs(stored) - terms["gamma dM"]) > rtol * terms["gamma dM"]:
+                sys.exit(f"{name} D {r['D']} {mcol} {r[mcol]}: change {terms['gamma dM']:.6e}, the file's {stored}")
+        out.append(make(r["D"], r[mcol], r["gamma"], kind, r["source"], terms, missing))
     return out
+
+
+def tau_rows():
+    return ladder_rows("gamma_tau_lowD.csv", "tau", "Mp", "gamma_change_from_lower_Mp", 1e-9)
 
 
 def tilted_rows():
-    rows = err_classes.read(os.path.join(HERE, "data", "gamma_tilted_lowD.csv"))
-    out = []
-    for r in rows:
-        lower = [int(x["M"]) for x in rows if x["D"] == r["D"] and int(x["M"]) < int(r["M"])]
-        terms, missing = {}, ["gamma dM"]
-        if lower:
-            g0 = num(next(x["gamma"] for x in rows if x["D"] == r["D"] and int(x["M"]) == max(lower)))
-            terms, missing = {"gamma dM": change(num(r["gamma"]), g0)}, []
-            stored = num(r["gamma_change_from_lower_M"])
-            # the file's change is the decimal difference; this one is of doubles, off by up to 1e-17 of 1e-10
-            if stored is None or abs(abs(stored) - terms["gamma dM"]) > 1e-6 * terms["gamma dM"]:
-                sys.exit(f"gamma_tilted_lowD.csv D {r['D']} M {r['M']}: change {terms['gamma dM']:.6e}, the file's {stored}")
-        out.append(make(r["D"], r["M"], r["gamma"], "tilted", r["source"], terms, missing))
-    return out
+    # the file's change is the decimal difference; this one is of doubles, off by up to 1e-17 of 1e-10
+    return ladder_rows("gamma_tilted_lowD.csv", "tilted", "M", "gamma_change_from_lower_M", 1e-6)
+
+
+def highm_rows():
+    # the file's change is the same doubles' difference, which is exact
+    return ladder_rows("gamma_highM_lowD.csv", "highM", "M", "gamma_change_from_lower_M", 1e-9)
 
 
 def dd_rows():
@@ -143,7 +144,7 @@ def dd_rows():
 
 
 def build():
-    return lowd_rows() + tau_rows() + tilted_rows() + dd_rows()
+    return lowd_rows() + highm_rows() + tau_rows() + tilted_rows() + dd_rows()
 
 
 def verify(mutate=""):
@@ -170,7 +171,7 @@ def verify(mutate=""):
         if any(h[c] != w[c] for c in COLS):
             bad += 1
             print(f"DIFFERS: {w['kind']} D {w['D']} M {w['M']}: " + "; ".join(f"{c} {h[c]!r} against {w[c]!r}" for c in COLS if h[c] != w[c])[:300])
-    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "tau", "tilted", "dd")}
+    n = {k: sum(r["kind"] == k for r in want) for k in ("lowD", "highM", "tau", "tilted", "dd")}
     print(f"verify: {len(want)} rows ({', '.join(f'{k} {v}' for k, v in n.items())}), {sum(bool(r['err']) for r in want)} with an err, "
           f"{bad} differences" + (f" (mutate={mutate})" if mutate else ""))
     return bad == 0
