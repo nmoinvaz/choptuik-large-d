@@ -59,6 +59,15 @@ IKAP = acb(1) / KAP
 P34 = 3 * arb.pi() / 4
 
 
+def bmax(xs):
+    """an upper bound of the largest of the balls xs: the largest upper end (exact points compare exactly; Python's max
+    on overlapping balls can return a smaller one)"""
+    out = None
+    for x in xs:
+        u = x.upper()
+        out = u if out is None or u > out else out
+    return out
+
 def pr(X, Y, targets, zero):
     out = {}
     for t in targets:
@@ -202,12 +211,12 @@ def lemma_d(c, Y0, wb, n, r):
         L = lipschitz(B, zb, wb)
         om = [1.0 / x for x in perron(L)]             # om_i = 1/v_i, v the right Perron vector of L
         oma = [arb(x) for x in om]
-        Lam = max(sum((oma[i] * L[i][j] / oma[j] for j in range(7)), arb(0)) for i in range(7)) * r / (n + 2)
-        Lam = Lam.upper()
+        rows = [sum((oma[i] * L[i][j] / oma[j] for j in range(7)), arb(0)) for i in range(7)]
+        Lam = (bmax(rows) * r / (n + 2)).upper()
         if not Lam < 1:
             return dict(ok=False, why=f"Lambda {float(Lam.mid()):.4g} >= 1", Lam=float(Lam.mid()), it=it,
                         sec=time.time() - t0)
-        F0 = max((oma[i] * D[i] for i in range(7)), key=lambda x: float(x.upper().mid())).upper() / (n + 1)
+        F0 = bmax([oma[i] * D[i] for i in range(7)]) / (n + 1)
         rho = (2 * F0 / (1 - Lam)).upper()
         need = [(rho * r ** (n + 1) / oma[j]).upper() for j in range(7)]
         if all(need[j] <= b[j] for j in range(7)):
