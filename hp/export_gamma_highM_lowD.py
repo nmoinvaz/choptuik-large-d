@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""gamma = 1/lam of the growing mode at D 3.125 to 3.475, M 96, 128, 160 and 256 (#1070), from hp/lowD_gamma.py's records,
+"""gamma = 1/lam of the growing mode at D 3.125 to 3.475, M 96, 128, 160, 256 and 320 (#1070), from hp/lowD_gamma.py's records,
 as data/gamma_highM_lowD.csv: one row per accepted record.
 
 Each record is read from the raw-data repository's git objects (`git show REV:path`, so the clone needs a fetch, never
@@ -38,7 +38,7 @@ nodes (13 from 0.005 at M 96, 15 from 0.0025 at M 160), so there the change mixe
             acceptance loosened to at least one)
 --verify also checks every row of the table against the acceptance, each state's blob against the raw file that names
 it, each state's meta D and M against its record, and gamma against 1/lam; it exits 1 on any difference. The committed
-table was built from raw 654cb233f.
+table was built from raw 36512b0b2.
 """
 import argparse
 import csv
@@ -63,6 +63,8 @@ T39 = "T39-win/hp/data/lowD_states"
 SOURCES = [
     ("I1070-win2/full_m256/D3.125_M256.jsonl", "I1231-dh170/inputs/lowDhm_x0.000625-0.95_D3.1250_M256.npz", "stored",
      "I1070-win2/full_m256/README.md"),
+    ("I1070-win2/full_m320/D3.125_M320.jsonl", "I1231-dh170/states/lift1231_D3.1250_M320.npz", "stored",
+     "I1070-win2/full_m320/README.md"),
     ("I1070-dh170/lowD_gamma_D3.15_M96.jsonl", "I1070-dh170/states/lowD1070_D3.1500_M96.npz", "lift",
      "I1070-dh170/README.md"),
     ("I1070-macm3/lowD_gamma_D3.15_M128.jsonl", "I927-mac/inputs/lowDhm_x0.000625-0.9_D3.1500_M128.npz", "stored",
