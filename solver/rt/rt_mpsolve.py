@@ -11,8 +11,8 @@ norm, and GMRES spends about one product on each weak direction.
     P = LUdd(J64)                             # J64: f64 Jacobian near z (rt_model.RT.jacobian)
     z, ok, info = newton_mp(rm, z, P)         # rm: rt_mp.RTmp; z: arb object array or f64
 
-    python3 solver/rt/rt_mpsolve.py --selftest [--inner fgmres|gcr] [--precond lu_dd|lu_f64|inv_dd]
-        [--mutate=f64apply|lowprec] [--out LOG.jsonl]
+    python3 solver/rt/rt_mpsolve.py --selftest [--inner fgmres|gcr] [--precond lu_dd|lu_f64|inv_dd] [--prod arb|dd]
+        [--mutate=f64apply|lowprec|dd_drop] [--out LOG.jsonl]
 
 The preconditioner must be one fixed operator applied in extended precision, as the selftest's variants show
 (I105-mac/planted_variants.log, planted.jsonl). At kappa = 1e20 the design takes 11 products per Newton step. The f64
@@ -46,6 +46,12 @@ written before the first run: (1) max|x - x*| / max|x*| < 1e-30 (the expected er
 (2) at most 8 Newton steps; (3) the f64 LU alone (refinement with the arb residual, rt_mp.newton_mixed's iteration)
 leaves an error above 1e-6 after 20 steps, so the system is beyond f64. --mutate=f64apply computes the products with A
 rounded to f64 and --mutate=lowprec runs everything at 64 bits; each must fail and exit 1.
+
+--prod dd (issue #394) forms the products in double-double instead (rt_dd's DD arithmetic: the reflections and the
+diagonal applied in dd), as rt_run.py --prod dd does for the RT residual. The criteria are the three above, unchanged.
+A product good to 2^-106 of its terms is off by about 2^-106 kappa = 1e-12 relative along the weak directions, so each
+Newton step should contract the error by about that much rather than to the floor at once. --prod dd
+--mutate=dd_drop leaves the first reflection of U out of the dd products and must fail and exit 1.
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -452,7 +458,7 @@ def apply_H64(Hs, V, rev=False):
     return V
 
 
-def selftest(mutate=None, out=None, L=1500, kappa_exp=20, inner="fgmres", precond="lu_dd"):
+def selftest(mutate=None, out=None, L=1500, kappa_exp=20, inner="fgmres", precond="lu_dd", prod="arb"):
     prec = 64 if mutate == "lowprec" else 192
     flint.ctx.prec = prec
     rng = np.random.default_rng(105)
@@ -475,6 +481,8 @@ def selftest(mutate=None, out=None, L=1500, kappa_exp=20, inner="fgmres", precon
     apply = None
     if mutate == "f64apply":
         apply = lambda x, u: obj(A64 @ to_f64(u))
+    elif prod == "dd":
+        apply = planted_dd_products(HU[1:] if mutate == "dd_drop" else HU, s, HV)
     t0 = time.time()
     x, ok, info = newton_mp(None, obj(np.zeros(L)), P, tol=1e-300, it_max=8, residual=residual, apply=apply,
                             inner=dict(fgmres=fgmres, gcr=gcr)[inner], log=print)
@@ -488,18 +496,37 @@ def selftest(mutate=None, out=None, L=1500, kappa_exp=20, inner="fgmres", precon
     err_f64 = amax(z - xs) / amax(xs)
     steps = len(info["res"]) - 1
     c1, c2, c3 = err < 1e-30, steps <= 8, err_f64 > 1e-6
-    rec = dict(test="planted", mutate=mutate, inner=inner, precond=precond, prec=prec, L=L, kappa=10.0 ** kappa_exp,
-               err=err, steps=steps, products=info["products"], res=info["res"], err_f64_lu_alone=err_f64,
-               t_precond=round(t_p, 2), t_solve=round(t_solve, 2), crit=[bool(c1), bool(c2), bool(c3)])
-    print(f"planted L {L} kappa 1e{kappa_exp} prec {prec} inner {inner} precond {precond} mutate {mutate}: error "
-          f"{err:.2e} (< 1e-30: {c1}), {steps} Newton steps (<= 8: {c2}), products {info['products']}, f64 LU alone "
-          f"{err_f64:.2e} (> 1e-6: {c3}); preconditioner {t_p:.1f} s, solve {t_solve:.1f} s")
+    rec = dict(test="planted", mutate=mutate, inner=inner, precond=precond, prod=prod, prec=prec, L=L,
+               kappa=10.0 ** kappa_exp, err=err, steps=steps, products=info["products"], res=info["res"],
+               err_f64_lu_alone=err_f64, t_precond=round(t_p, 2), t_solve=round(t_solve, 2),
+               crit=[bool(c1), bool(c2), bool(c3)])
+    print(f"planted L {L} kappa 1e{kappa_exp} prec {prec} inner {inner} precond {precond} prod {prod} mutate {mutate}: "
+          f"error {err:.2e} (< 1e-30: {c1}), {steps} Newton steps (<= 8: {c2}), products {info['products']}, f64 LU "
+          f"alone {err_f64:.2e} (> 1e-6: {c3}); preconditioner {t_p:.1f} s, solve {t_solve:.1f} s")
     if out:
         with open(out, "a") as f:
             f.write(json.dumps(rec) + "\n")
     passed = c1 and c2 and c3
     print("PASS" if passed else "FAIL")
     return passed
+
+
+def planted_dd_products(HU, s, HV):
+    """apply(x, u) = U diag(s) V^T u for the planted A, every operation in double-double (rt_dd.DD): each reflection
+    v - (2 (w.v) / (w.w)) w with w.v a dd_dot and w.w the dd rounding of its arb value."""
+    from rt_dd import DD, dd_of_arb
+    zero = np.zeros(len(s))
+
+    def refl(Hs, v, rev):
+        for wo, ww, w in (Hs if rev else Hs[::-1]):
+            c = 2 * DD(*md._md.dd_dot(w, zero, v.h, v.l)) / dd_of_arb(ww)
+            v = v - c * w
+        return v
+
+    def apply(x, u):
+        v = refl(HU, s * refl(HV, DD(*to_dd(u)), True), False)
+        return from_dd(v.h, v.l)
+    return apply
 
 
 def selftest_best(mutate=None, L=40):
@@ -537,14 +564,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--selftest_best", action="store_true")
-    ap.add_argument("--mutate", default=None, choices=["f64apply", "lowprec", "last"])
+    ap.add_argument("--mutate", default=None, choices=["f64apply", "lowprec", "last", "dd_drop"])
     ap.add_argument("--inner", default="fgmres", choices=["fgmres", "gcr"])
     ap.add_argument("--precond", default="lu_dd", choices=["lu_dd", "lu_f64", "inv_dd"])
+    ap.add_argument("--prod", default="arb", choices=["arb", "dd"], help="selftest: products in arb or double-double")
     ap.add_argument("--L", type=int, default=1500)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     if a.selftest:
-        sys.exit(0 if selftest(a.mutate, a.out, L=a.L, inner=a.inner, precond=a.precond) else 1)
+        sys.exit(0 if selftest(a.mutate, a.out, L=a.L, inner=a.inner, precond=a.precond, prod=a.prod) else 1)
     if a.selftest_best:
         sys.exit(0 if selftest_best(a.mutate) else 1)
     ap.print_help()

@@ -47,6 +47,12 @@ Issue #424 adds --centre Kc: the discretization with centre rows (rt_model.py), 
 the rows, orders 0..2 Kc - 1, in place of the collocated rows at the 2 Kc points nearest xi = 0 (Kc for (1 + P)
 Omega_1^+ / xi). The default 0 is the collocation. --mutate=nocentre runs the same command with the centre rows dropped
 (Kc = 0), the control that must bring back the collocation's miss. States and records carry `centre`.
+
+Issue #394 adds --prod: the products J u of the mp solver's inner solves, by default in double-double (rt_dd.Products,
+the central difference of rt_dd.RTdd's residual), or in arb with --prod arb (rt_mpsolve.jv_central, two arb residuals
+per product, as in the issues above). Newton's residual is the arb one either way. Records carry `prod`.
+--mutate=prod_dropterm and prod_dxentry run the dd products with rt_dd's mutations (a term of Omega_1 dropped, one
+Chebyshev entry scaled by 1 + 1e-12), the residual unchanged.
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -134,6 +140,8 @@ def main():
                     help="issue #424: Kc > 0 replaces the collocated rows at the 2 Kc points nearest xi = 0 by the "
                     "Taylor coefficients of orders 0..2 Kc - 1 at xi = 0 (rt_model.py); --mutate=nocentre drops them")
     ap.add_argument("--solver", default="f64", choices=["f64", "mp"])
+    ap.add_argument("--prod", default="dd", choices=["dd", "arb"],
+                    help="mp solver: the inner solves' products J u in double-double (rt_dd.py) or in arb")
     ap.add_argument("--mp", type=int, default=0, help="bits of the arb residual (f64 solver: final solves only, 0: none;"
                     " mp solver: every solve, default 192)")
     ap.add_argument("--max_products", type=int, default=80)
@@ -160,12 +168,15 @@ def main():
         a.mp = 192
     if a.start_prev and not a.start:
         ap.error("--start_prev needs --start")
+    if a.mutate in ("prod_dropterm", "prod_dxentry") and not (a.solver == "mp" and a.prod == "dd"):
+        ap.error(f"--mutate={a.mutate} changes the dd products: it needs --solver mp --prod dd")
     checks = [float(v) for v in a.check_D.split(",")] if a.check_D else None
     os.makedirs(a.out, exist_ok=True)
     coef = 1.0 + 1e-3 if a.mutate == "coef" else 1.0
     HK = 0 if a.mutate == "norows" else a.horizon          # --mutate=norows drops the horizon rows
     KC = 0 if a.mutate == "nocentre" else a.centre          # --mutate=nocentre drops the centre rows (issue #424)
-    tag = a.tag + (f"_mut{a.mutate}" if a.mutate in ("coef", "norows", "nocentre") else "")
+    tag = a.tag + (f"_mut{a.mutate}" if a.mutate in ("coef", "norows", "nocentre", "prod_dropterm", "prod_dxentry")
+                   else "")
     log = open(os.path.join(a.out, f"{tag}.log"), "a")
     rec = open(os.path.join(a.out, f"{tag}.jsonl"), "a")
 
@@ -200,9 +211,13 @@ def main():
         pivot_ratio, t_lu = held[0].pivot_ratio, held[0].secs
         make = lambda zz: mps.LUdd(rt.jacobian(mps.to_f64(zz)), overwrite=True)
         # newton_mp holds the only reference, so a rebuild frees the old factors first
+        apply = None
+        if a.prod == "dd":
+            from rt_dd import Products
+            apply = Products(rm, {"prod_dropterm": "dropterm", "prod_dxentry": "dxentry"}.get(a.mutate))
         zm, ok, info = mps.newton_mp(rm, z, held.pop(), tol=a.newton_tol, it_max=a.it_max, max_products=a.max_products,
                                      make_prec=make, refresh_dz=a.refresh_dz, refresh_ratio=a.refresh_ratio,
-                                     log=say, stall_any=not a.patient, full_below=a.full_below)
+                                     log=say, stall_any=not a.patient, full_below=a.full_below, apply=apply)
         d0, d1 = rm.delta_m(zm)
         parts = delta_hp_parts(D)
         diff = None
@@ -217,7 +232,7 @@ def main():
                  t_refresh=round(info["t_refresh"], 1), t_newton=round(sum(info["secs"]), 1),
                  secs=round(time.time() - t0, 1), label=label, mutate=a.mutate, step_secs=info["secs"],
                  t_prod=info["t_prod"], t_prec=info["t_prec"], pred_order=a.pred_order, rss_peak_gb=rss_peak_gb(),
-                 newton_tol=a.newton_tol, horizon=rt.K, centre=rt.Kc)
+                 newton_tol=a.newton_tol, horizon=rt.K, centre=rt.Kc, prod=a.prod)
         rec.write(json.dumps(r) + "\n")
         rec.flush()
         say(f"  {label} D {D:.6f} grid {rt.Nt}x{rt.N} L {rt.L}: {len(info['res']) - 1} Newton steps, max|F| "
@@ -276,7 +291,8 @@ def main():
         D0 = a.D_start if a.D_start is not None else Ds
         src = RT(Ds, Nts, Ns)
         say(f"== {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC  start {a.start} (D {Ds}, {Nts}x{Ns}) "
-            f"D_start {D0} grids {grids} solver {a.solver} prec {a.mp} mutate {a.mutate} horizon {HK} centre {KC}")
+            f"D_start {D0} grids {grids} solver {a.solver} prod {a.prod} prec {a.mp} mutate {a.mutate} horizon {HK} "
+            f"centre {KC}")
         rt = RT(D0, *grids[0], coef_mut=coef, horizon=HK, centre=KC)
         z = zh if (Nts, Ns) == grids[0] else src.resample_to(zh, rt)
         zlo = zl if (Nts, Ns) == grids[0] else src.resample_to(zl, rt)
