@@ -37,8 +37,8 @@ The steps, in order:
    add up to its err and carry each term's class (C10-C13: C13 pairs delta_all.csv with its companion), and its controls (err_classes.py controls: each --mutate must
    fail, on the check it targets).
 6b'. export_gamma.py --verify: data/gamma_all.csv (gamma with the terms its error is formed from, #1178 section 6b) is what its
-   sources give, its controls --mutate=terms, missing, gamma and drop must fail, and err_classes.py check --table
-   data/gamma_all.csv passes. It needs no raw-data clone.
+   sources give, its controls --mutate=terms, missing, gamma and drop must fail, and err_classes.py check
+   --table=data/gamma_all.csv passes. It needs no raw-data clone.
 6c. export_lowD.py --verify_picks: no low-D value rests on a record whose series tail is above TAIL_MAX (a node set too short
    for M, which the solve's |F| does not see; #1178 E2), and its control --mutate=pick (the smaller |F| whatever the node
    layout) must fail.

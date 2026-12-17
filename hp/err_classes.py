@@ -2,8 +2,8 @@
 """The class of every err_kind of data/delta_all.csv: a bound, an estimator or a cross-check (#1178), and the check that
 fails when an estimator is labelled as a bound.
 
-    cd hp && python3 err_classes.py check [--table data/delta_all.csv] [--companion data/delta_err_terms.csv]
-                                          [--registry data/err_kinds.csv] [--mutate=NAME]
+    cd hp && python3 err_classes.py check [--table=data/delta_all.csv] [--companion=data/delta_err_terms.csv]
+                                          [--registry=data/err_kinds.csv] [--mutate=NAME]
     cd hp && python3 err_classes.py selftest [--mutate=repoint]   columns() on a planted row, a planted bound label, and
                                                                    repoint on three planted files
     cd hp && python3 err_classes.py table --out=FILE     one line per err_kind: rows, D range, class, formation, misses
@@ -791,7 +791,9 @@ def main():
         return selftest()
     if args and args[0] == "repoint":
         return repoint(opt.get("registry", REGISTRY), "--write" in sys.argv[1:])
-    if not args or args[0] not in ("check", "table", "controls"):
+    if not args or args[0] not in ("check", "table", "controls") or len(args) > 1:
+        if len(args) > 1:   # "--table FILE" would check the default table: options take --name=value
+            print(f"err_classes: unexpected argument {args[1]!r}; options are written --name=value")
         print(__doc__)
         return 2
     rows, comp = load(opt.get("table", TABLE), opt.get("companion"))
