@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 358 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 359 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f691"></a>F691 | 2026-12-17 | A 128-bit CAPD C1 run of lemma 6a(5)'s backward flow (order 16, tol 1e-30; shares only the system and the start box with the certificate) overlaps I184's X and B at p-hat in all 1482 real components and lies inside 1470 (928 in double). The 12 left, B's rows D5, S5 and D-5 at column C0, are at most 4.8% wider than the stored radius. | certified | P2 certificate | [#426](https://github.com/nmoinvaz/choptuik-large-d/issues/426) |
 | <a id="f690"></a>F690 | 2026-12-17 | Step 5 of lemma 6a's certificates (M = 3 and 5) gives the same bits on x86-64 Linux, with nothing seeded, as on arm64 macOS (python-flint 0.9.0, FLINT 3.6.0): 31 of 31 steps exit as expected and step5_compare.py finds 0 differing leaves of 28,945 (stage 2) and 1,559 (stage 3). | certified | P2 certificate | [#413](https://github.com/nmoinvaz/choptuik-large-d/issues/413) |
 | <a id="f689"></a>F689 | 2026-12-17 | gamma at D 3.125 on M 320 (18 nodes, the lift1231 state; lowD_gamma.py, one sign change, F after the polish 8.2e-29): 0.21482076603254213 (lam 4.655043450727268). It is 1.5e-13 above the M 256 reading on the same nodes, so the growing mode at D 3.125 is resolved in M to about 1e-13. | numerical evidence | low D | [#1070](https://github.com/nmoinvaz/choptuik-large-d/issues/1070) |
 | <a id="f688"></a>F688 | 2026-12-17 | gamma at D 3.0095, M 320, on the 22-node walk state W45 = 0.1110902173528063948158734 (mode residual 5.8e-27, \|F\| 1.5e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
