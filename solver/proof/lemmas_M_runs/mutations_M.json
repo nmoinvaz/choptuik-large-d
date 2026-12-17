@@ -283,5 +283,99 @@
    "rho_6a = 8.711e-01 < 1: True  => all J_D,mu(0.2) = 0 implies psi = 0 (whole jump): True   [MUTATION coords]   [PILOT: not rigorous]"
   ],
   "sec": 4.8
+ },
+ {
+  "name": "jump_reload",
+  "cmd": "lemma6_jump_M.py --reload-selftest",
+  "expected": "passes",
+  "exit": 0,
+  "matches": true,
+  "what": "control: planted balls saved by --save-B reload bit for bit, and the two older B formats load as enclosures",
+  "tail": [
+   "   decimal (7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 5.586e-09, radii smaller 0",
+   "   arb strings (before 7a36683): 760 real balls reload, all contain the original: True; largest relative inflation 4.307e+00, radii smaller 0",
+   "RELOAD ROUND TRIP EXACT; OLDER FORMATS LOAD"
+  ],
+  "sec": 0.6
+ },
+ {
+  "name": "jump_reload_radbit",
+  "cmd": "lemma6_jump_M.py --reload-selftest --mutate=radbit",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a B round trip: one stored radius loses its lowest bit, so the reloaded ball no longer contains the original",
+  "tail": [
+   "exact format (760 real balls, 760 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 759, smaller 1; largest relative inflation 0.000e+00; all contained (arb's test): False",
+   "RELOAD ROUND TRIP FAILS   [MUTATION radbit: failure expected]"
+  ],
+  "sec": 0.5
+ },
+ {
+  "name": "jump_reload_midulp",
+  "cmd": "lemma6_jump_M.py --reload-selftest --mutate=midulp",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a B round trip: one stored midpoint moved by its lowest bit",
+  "tail": [
+   "exact format (760 real balls, 760 radii unchanged by the loader): midpoints identical 759 of 760; radii identical 760, smaller 0; largest relative inflation 0.000e+00; all contained (arb's test): False",
+   "RELOAD ROUND TRIP FAILS   [MUTATION midulp: failure expected]"
+  ],
+  "sec": 0.7
+ },
+ {
+  "name": "jump_reload_plain",
+  "cmd": "lemma6_jump_M.py --reload-selftest --mutate=plain",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a B round trip through the bare constructor, which rounds 30-bit radii up: contained, not identical",
+  "tail": [
+   "exact format (760 real balls, 367 radii unchanged by the loader): midpoints identical 760 of 760; radii identical 367, smaller 0; largest relative inflation 1.863e-09; all contained (arb's test): True",
+   "RELOAD ROUND TRIP FAILS   [MUTATION plain: failure expected]"
+  ],
+  "sec": 1.3
+ },
+ {
+  "name": "jump_reload_decimal",
+  "cmd": "lemma6_jump_M.py --reload-selftest --mutate=decimal",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "6a B round trip: one radius of an exact file written as 25 digits, which load_B must refuse",
+  "tail": [
+   "load_B refuses the file (an exact B holds a decimal that is not a dyadic: 2.570301879878448435084320e-58)",
+   "RELOAD ROUND TRIP FAILS   [MUTATION decimal: failure expected]"
+  ],
+  "sec": 0.7
+ },
+ {
+  "name": "jump_reload_pilot",
+  "cmd": "lemma6_jump_M.py --reload-check=lemmas_M_runs/lemma6a_pilot_M3_B.json",
+  "expected": "passes",
+  "exit": 0,
+  "matches": true,
+  "what": "control: the stored pilot B (25-digit radii) loads, and its exact copy gives back every loaded ball",
+  "tail": [
+   "lemmas_M_runs/lemma6a_pilot_M3_B.json: format decimal, 364 real balls, 0 radii as stored, the others up to 5.274e-09 larger (relative)",
+   "   its exact copy: midpoints identical 364 of 364, radii identical 364 (smaller 0, largest relative inflation 0.000e+00), all contained: True",
+   "EXACT COPY REPRODUCES THE LOADED B"
+  ],
+  "sec": 0.4
+ },
+ {
+  "name": "jump_reload_pilot_plain",
+  "cmd": "lemma6_jump_M.py --reload-check=lemmas_M_runs/lemma6a_pilot_M3_B.json --mutate=plain",
+  "expected": "caught",
+  "exit": 0,
+  "matches": true,
+  "what": "the same through the bare constructor: the copy's radii come back larger",
+  "tail": [
+   "lemmas_M_runs/lemma6a_pilot_M3_B.json: format decimal, 364 real balls, 0 radii as stored, the others up to 5.274e-09 larger (relative)",
+   "   its exact copy: midpoints identical 364 of 364, radii identical 193 (smaller 0, largest relative inflation 1.855e-09), all contained: True",
+   "EXACT COPY DOES NOT REPRODUCE THE LOADED B   [MUTATION plain: failure expected]"
+  ],
+  "sec": 0.4
  }
 ]
