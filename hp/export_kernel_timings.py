@@ -90,43 +90,26 @@ BUILDS = {
     "dh170-M9": ("dh170", "venv-kab-m9", "9781a75f4", "9.0.0", "main", "I1153-dh170/kernel_ab/fused_x86/README.md"),
     "dh170-G": ("dh170", "venv-kab-g", "f57f415e", "9.0.0", "fused-x86", "I1153-dh170/kernel_ab/fused_x86/README.md"),
 }
-# (path, with {a,b} and {m..n} braces and * wildcards; reader; comparison; processes at once; base build; run key ->
-# build). The key is the run's name without its trailing _<n> (bench), its build letter (step_timing), its venv (walk,
-# "" for the default) or "" (rii). A comparison's lines name the same base. Extra reader arguments follow the map.
-D37 = "{old_1,base_*,branch_1,branch_2,branch_fft}.json"
-X74 = "{d3108750,d31078125,d30990625}"
-X61 = "{d3108125,d3105,d31025}"
+# One line per source: (path, with {a,b} and {m..n} braces and * wildcards; reader; comparison; processes at once; base
+# build; run key -> build; extra reader arguments). The key is the run's name without its trailing _<n> (bench), its build
+# letter (step_timing), or its venv (walk and rii; "" for a walk point whose venv file is absent). The lines of one
+# comparison name the same base.
 KAB = "I1153-dh170/kernel_ab"
 SOURCES = [
-    (f"I1295-mm5/bench/{D37}", "bench", "mm5 1x6 W37", 1, "mm5-1274",
-     {"old": "mm5-1274", "base": "mm5-1294", "branch": "mm5-1295", "branch_fft": "mm5-1295-fft"}),
-    ("I1153-mm5/frontier/h22/W{33..52}", "walk", "mm5 2x10 walk", 2, "mm5-1274",
-     {"": "mm5-1274", "venv-1274": "mm5-1274", "venv-1294": "mm5-1294"}),
-    ("I1295-mac/kernel_ab/tilt_out/*.json", "bench", "mac 1x4 W37", 1, "mac-1239s",
-     {"old": "mac-1239s", "mid": "mac-mid", "main": "mac-fft"}, "I1295-mac/kernel_ab/run6.log"),
-    ("I1295-mac/kernel_ab/m256/*.json", "bench", "mac 1x4 M256 loaded", 1, "mac-1239s",
-     {"old": "mac-1239s", "fft": "mac-fft"}, "I1295-mac/kernel_ab/run4.log"),
-    ("I1274-macm3/{d3107500,d31084375}_m320_h22/rii_m320_block.log", "rii", "macm3 rii 1x6", 1, "macm3-1274",
-     {"": "macm3-1274"}),
-    ("I1274-macm3/d30965625_m320_h22/rii_m320_block.log", "rii", "macm3 rii 1x6", 1, "macm3-1274", {"": "macm3-1294"}),
-    (f"I1274-dh370/{X74}_m320_h22/run.log", "rii", "dh370 rii 1x10", 1, "dh370-937", {"": "dh370-937"}),
-    ("I1274-dh370/{d30959375,d3009500}_m320_h22/run.log", "rii", "dh370 rii 1x10", 1, "dh370-937", {"": "dh370-55e8"}),
-    (f"I1274-dh610/{X61}_m320_h22/run.log", "rii", "dh610 rii 2x10", 2, "dh610-1284", {"": "dh610-1284"}),
-    ("I1274-dh610/{d300975,d3009625}_m320_h22/run.log", "rii", "dh610 rii 2x10", 2, "dh610-1284", {"": "dh610-1294"}),
-    (f"{KAB}/time_{{1..4}}_*.log", "step_timing", "dh170 runs 1-4", 1, "dh170-X",
-     {"X": "dh170-X", "Z": "dh170-Z"}, f"{KAB}/time_driver.log"),
-    (f"{KAB}/time_{{5..10}}_*.log", "step_timing", "dh170 runs 5-10", 1, "dh170-Y",
-     {"X": "dh170-X", "Y": "dh170-Y", "Z": "dh170-Z"}, f"{KAB}/time_driver2.log"),
-    (f"{KAB}/time_{{11..16}}_*.log", "step_timing", "dh170 runs 11-16 loaded", 2, "dh170-Y",
-     {"Y": "dh170-Y", "W": "dh170-W", "Z": "dh170-Z"}, f"{KAB}/time_driver3.log"),
-    (f"{KAB}/time_{{17..22}}_*.log", "step_timing", "dh170 runs 17-22 loaded", 2, "dh170-Y",
-     {"Y": "dh170-Y", "S": "dh170-S", "W": "dh170-W"}, f"{KAB}/time_driver4.log"),
-    (f"{KAB}/fused/time_*.log", "step_timing", "dh170 fused loaded", 2, "dh170-Y",
-     {"Y": "dh170-Y", "F": "dh170-F", "Z": "dh170-Z"}, f"{KAB}/fused/driver_time.log"),
-    (f"{KAB}/fused2/time_*.log", "step_timing", "dh170 fused2 loaded", 2, "dh170-Y",
-     {"Y": "dh170-Y", "F2": "dh170-F2", "F": "dh170-F", "X": "dh170-X"}, f"{KAB}/fused2/driver.log"),
-    (f"{KAB}/fused_x86/time_*.log", "step_timing", "dh170 fused-x86 loaded", 2, "dh170-M9",
-     {"M9": "dh170-M9", "G": "dh170-G"}, f"{KAB}/fused_x86/driver.log"),
+    ("I1295-mm5/bench/{old_1,base_*,branch_1,branch_2,branch_fft}.json", "bench", "mm5: W37, one process", 1, "mm5-1274", {"old": "mm5-1274", "base": "mm5-1294", "branch": "mm5-1295", "branch_fft": "mm5-1295-fft"}),
+    ("I1153-mm5/frontier/h22/W{33..52}", "walk", "mm5: the walk, two lanes", 2, "mm5-1274", {"": "mm5-1274", "venv-1274": "mm5-1274", "venv-1294": "mm5-1294"}),
+    ("I1295-mac/kernel_ab/tilt_out/*.json", "bench", "mac: W37, one process", 1, "mac-1239s", {"old": "mac-1239s", "mid": "mac-mid", "main": "mac-fft"}, "I1295-mac/kernel_ab/run6.log"),
+    ("I1295-mac/kernel_ab/m256/*.json", "bench", "mac: M 256 untilted, loaded", 1, "mac-1239s", {"old": "mac-1239s", "fft": "mac-fft"}, "I1295-mac/kernel_ab/run4.log"),
+    ("I1274-macm3/{d3107500,d31084375,d30965625}_m320_h22/rii_m320_block.log", "rii", "macm3: gamma runs, one process", 1, "macm3-1274", {"venv-1274": "macm3-1274", "venv-1294": "macm3-1294"}),
+    ("I1274-dh370/{d3108750,d31078125,d30990625,d30959375,d3009500}_m320_h22/run.log", "rii", "dh370: gamma runs, one process", 1, "dh370-937", {"venv-1274n": "dh370-937", "venv-55e8acb2": "dh370-55e8"}),
+    ("I1274-dh610/{d3108125,d3105,d31025,d300975,d3009625}_m320_h22/run.log", "rii", "dh610: gamma runs, two jobs", 2, "dh610-1284", {"venv-1284": "dh610-1284", "venv-1294": "dh610-1294"}),
+    (f"{KAB}/time_{{1..4}}_*.log", "step_timing", "dh170: runs 1-4, alone", 1, "dh170-X", {"X": "dh170-X", "Z": "dh170-Z"}, f"{KAB}/time_driver.log"),
+    (f"{KAB}/time_{{5..10}}_*.log", "step_timing", "dh170: runs 5-10, alone", 1, "dh170-Y", {"X": "dh170-X", "Y": "dh170-Y", "Z": "dh170-Z"}, f"{KAB}/time_driver2.log"),
+    (f"{KAB}/time_{{11..16}}_*.log", "step_timing", "dh170: runs 11-16, beside a job", 2, "dh170-Y", {"Y": "dh170-Y", "W": "dh170-W", "Z": "dh170-Z"}, f"{KAB}/time_driver3.log"),
+    (f"{KAB}/time_{{17..22}}_*.log", "step_timing", "dh170: runs 17-22, beside a job", 2, "dh170-Y", {"Y": "dh170-Y", "S": "dh170-S", "W": "dh170-W"}, f"{KAB}/time_driver4.log"),
+    (f"{KAB}/fused/time_*.log", "step_timing", "dh170: fused, beside a job", 2, "dh170-Y", {"Y": "dh170-Y", "F": "dh170-F", "Z": "dh170-Z"}, f"{KAB}/fused/driver_time.log"),
+    (f"{KAB}/fused2/time_*.log", "step_timing", "dh170: fused2, beside a job", 2, "dh170-Y", {"Y": "dh170-Y", "F2": "dh170-F2", "F": "dh170-F", "X": "dh170-X"}, f"{KAB}/fused2/driver.log"),
+    (f"{KAB}/fused_x86/time_*.log", "step_timing", "dh170: fused_x86, beside a job", 2, "dh170-M9", {"M9": "dh170-M9", "G": "dh170-G"}, f"{KAB}/fused_x86/driver.log"),
 ]
 
 
@@ -288,12 +271,13 @@ def read_rii(raw, path, extra):
     # the run's chain.sh activates its venv and may set the threads (TH=6)
     chain = raw.show(path.rsplit("/", 1)[0] + "/chain.sh")
     venv = re.search(r"Source/([^/\s]+)/bin", chain)
-    th = re.search(r"--threads (\d+)", text) or re.search(r"^TH=(\d+)$", chain, re.M)
+    th = (re.search(r"--threads (\d+)", text) or re.search(r"--storage block .*?--threads (\d+)", chain)
+          or re.search(r"^TH=(\d+)$", chain, re.M))
     t = time_v(text) if "User time (seconds)" in text else time_l(text)
     run = path.split("/")[-2]
-    return dict(key="", venv=venv[1] if venv else "", run=run, state=head[1].rstrip(":"), M=head[2],
-                tilted=head[3], threads=th[1] if th else "", calls=calls, jac=[], factor=float(f[1]) if f else None,
-                t=t, load=None)
+    venv = venv[1] if venv else ""
+    return dict(key=venv, venv=venv, run=run, state=head[1].rstrip(":"), M=head[2], tilted=head[3],
+                threads=th[1] if th else "", calls=calls, jac=[], factor=float(f[1]) if f else None, t=t, load=None)
 
 
 def read_step_timing(raw, path, extra):
@@ -402,12 +386,12 @@ def summary(rows_):
     comps = {}
     for r in rows_:
         comps.setdefault(r["comparison"], []).append(r)
-    print(f"{'comparison':26} {'role':4} {'build':13} {'form':12} {'run':18} {'call (s)':>9} {'vs base':>8}")
+    print(f"{'comparison':33} {'role':4} {'build':13} {'form':12} {'run':18} {'call (s)':>9} {'vs base':>8}")
     for comp, rs in comps.items():
         base = mean([float(r["call_mean_s"]) for r in rs if r["role"] == "base"])
         for r in rs:
             d = (float(r["call_mean_s"]) / base - 1) * 100
-            print(f"{comp:26} {r['role']:4} {r['build']:13} {r['form']:12} {r['run']:18} {r['call_mean_s']:>9} "
+            print(f"{comp:33} {r['role']:4} {r['build']:13} {r['form']:12} {r['run']:18} {r['call_mean_s']:>9} "
                   f"{d:+7.1f}%")
 
 
