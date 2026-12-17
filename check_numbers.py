@@ -5577,7 +5577,8 @@ def theorem_A5():
     """proof/A_lemmas_M.md 6.1, Theorem A(M = 5) (#40): the zero's enclosure and the whole box's Krawczyk margins from
     solver/proof/logs/A_M2_krawczyk_M5_1e-10.log, lemma S's contraction and the flat estimate over x^ +- 1e-6 from
     lemmas_M_runs/lemma6_sector_M5_rp0.08_1e-6.json, and lemma 6b1(5)'s configuration fixed in code
-    (lemma6b1_cover_M.py: CONF[5], START_R0, ORDER, DISC_PREC; g0 against 1 / (R+ sin 0.4) for R+ = rp^2)"""
+    (lemma6b1_cover_M.py: CONF[5], START_R0, ORDER, DISC_PREC; g0 against 1 / (R+ sin 0.4) for R+ = rp^2, and A1's
+    outer radius max(u_out, g0))"""
     P = os.path.join(ROOT, "solver/proof")
     A = "proof/A_lemmas_M.md"
     log = open(os.path.join(P, "logs/A_M2_krawczyk_M5_1e-10.log"), encoding="utf-8").read()
@@ -5616,6 +5617,17 @@ def theorem_A5():
              [(A, "at r₀ = 0.07 on the rays |arg ξ − 3π/8| ≤ 0.2")]),
             ("lemma 6b1: Lohner order ORDER", order, 12, 0.5, [(A, "the Lohner order ORDER = 12 and the disc precision 128 bits")]),
             ("lemma 6b1: disc precision DISC_PREC", bits, 128, 0.5, [(A, "the disc precision 128 bits")])]
+    # A1 with g0 (section 5.1): its outer radius u1 = max(u_out, g0), g0 as 1 / (R+ sin 0.4) rounded up, and lemma 6b0(5)
+    u1 = max(float(conf.group(3)), g0)
+    out += [("lemma 6b1(5): A1's outer radius u1 = max(u_out, g0)", u1, 402, 1,
+             [(A, "At M = 5, g₀ = 402 and u₁ = 402"), (A, "the sector covered is 25 ≤ |u| ≤ 402")]),
+            ("lemma 6b1(5): 1 / (R+ sin 0.4) to two decimals", need, 401.24, 0.01,
+             [(A, "402 at M = 5 (R₊ = 0.0064, bound 401.24)")]),
+            ("lemma 6b1(5): g0 is 1 / (R+ sin 0.4) rounded up (1 = yes)", float(g0 == math.ceil(need)), 1, 0.5,
+             [(A, "g₀ is the bound 1/(R₊ sin 0.4) rounded up to an integer")]),
+            ("lemma 6b1(5): 1 / sqrt(u1)", 1 / math.sqrt(u1), 0.049875, 1e-6, [(A, "where 1/√402 = 0.049875 to six")]),
+            ("lemma 6b1(5): u1 reaches lemma 6b0(5)'s 1 / (R+ sin 0.4) (1 = yes)", float(u1 >= need), 1, 0.5,
+             [(A, "lemma 6b₀(5)'s region 0 < |ξ| ≤ 0.0499 (|u| ≥ 401.2, §3.3)")])]
     return out
 
 

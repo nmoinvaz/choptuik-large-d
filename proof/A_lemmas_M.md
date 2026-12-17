@@ -747,9 +747,14 @@ Code: `solver/proof/lemma6b1_cover_M.py` (design, runs, check), `lemma6b1_disc_M
 ### 5.1 Statement
 
 **Lemma 6b₁(M).** Suppose every run of the covering design of `lemma6b1_cover_M.py` for M and X succeeds (all discs
-certified) and the check passes (C1–C8 of §12.3). Then for every x ∈ X, y⁺ extends analytically to an open set
-G = G₀ ∪ ⋃ T_jk that contains the annular sector A₁ = {25 ≤ |u| ≤ 260, −3π/4 ≤ arg u ≤ 0}, i.e.
-0.062 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8. Here G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0}, where y⁺ is analytic by lemma 6b₀(M).
+certified) and the check passes (C1–C7 of §12.3, and C8 with g₀ of §5.2). Then for every x ∈ X, y⁺ extends analytically
+to an open set G = G₀ ∪ ⋃ T_jk that contains the annular sector A₁ = {25 ≤ |u| ≤ u₁, −3π/4 ≤ arg u ≤ 0}, where
+u₁ = max(260, g₀). Here G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0}, where y⁺ is analytic by lemma 6b₀(M).
+
+- At M = 1 and 3, g₀ = 257 and u₁ = 260, so A₁ is 0.062 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8.
+- At M = 5, g₀ = 402 and u₁ = 402, so A₁ is 1/√402 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8, where 1/√402 = 0.049875 to six
+  decimals. It meets lemma 6b₀(5)'s region 0 < |ξ| ≤ 0.0499 (|u| ≥ 401.2, §3.3), so the two lemmas cover
+  0 < |ξ| ≤ 0.2.
 
 ### 5.2 Proof
 
@@ -759,15 +764,21 @@ G = G₀ ∪ ⋃ T_jk that contains the annular sector A₁ = {25 ≤ |u| ≤ 26
   same computation with nd components; at M = 1 it reproduces `lemma6b1_disc.certify` exactly (§5.3).
 - **Lemma G, the gluing.** It needs only the identity theorem and uniqueness for a regular ODE.
 - **The geometric conditions C2–C8 and their check.** `lemma6b1_cover_M.py check` calls `lemma6b1_cover.check`
-  unchanged, with its design, run directory and G₀ pointed at the M versions.
+  unchanged, with its design, run directory and G₀ pointed at the M versions. C8's outer radius is u₁ (below).
 - **The agreement points** on the arcs, on the ray, and at s₀ ∈ G₀.
 
 **What changes.**
 
 - The system: `SysUM` with nd = 2(M + 1) + (M + 2) components.
 - The start box at s₀ = ρ₀e^{−3iπ/4}: the old sector lemma for M over X, with the diag splitting.
-- The radius g₀ of G₀, which comes from lemma S(M): g₀ = 1/(R₊ sin 0.4). This gives 257 at M = 1 and 3 (R₊ = 0.01)
-  and 402 at M = 5 (R₊ = 0.0064).
+- The radius g₀ of G₀, which comes from lemma S(M): g₀ is the bound 1/(R₊ sin 0.4) rounded up to an integer. This
+  gives 257 at M = 1 and 3 (R₊ = 0.01, bound 256.79) and 402 at M = 5 (R₊ = 0.0064, bound 401.24). The 0.4 is twice
+  the sector lemma's half-width 0.2 in arg ξ, and R₊ sin 0.4 is how far lemma S's domain reaches in the other
+  directions (A_certify.md §11.4).
+- C8, with g₀. A₁ must reach G₀, so its outer radius is u₁ = max(260, g₀), which is g₀ = 402 at M = 5. C8 asserts
+  that the bands of the rows run from b₀ > u₁ down to a_last < 25, each overlapping the next, so the tiles cover A₁.
+  At M = 1 and 3 this is §12.3's C8 (b₀ > 260). At M = 5 it is b₀ > 402. A C8 that stopped at 260 would leave
+  260 < |u| ≤ 402 covered by rows 0–5 but not asserted.
 - The disc radii and orders at the inner rows. At M = 3, y⁺ is larger near |ξ| = 0.2 (max |V| 8.6 against 4.5 at
   M = 1 on |u| = 25), and its nearest singularity is closer: the root-test estimate at 25e^{−3iπ/4} is 12.7, against
   15.0 at M = 1, where the branch point located in §12.1 is 15.8 away. So the rows with ρ < 32 use r = 6 and n = 50.
@@ -1032,6 +1043,37 @@ The M = 3 covering (`lemma6b1_runs_M3_cert/`) keeps no inputs, and `recheck` ref
 `I415-mac/m3_no_inputs.log`) until its rows are run again. Neither does M = 1's, made by `lemma6b1_cover.py`, which is
 unchanged.
 
+**C8 with g₀ on the stored coverings** (#414; raw `I414-mac/` ff60e568). C8 is checked as in §5.2: the bands of the rows
+must run from past u₁ = max(260, g₀) down to below 25, each overlapping the next. With python-flint 0.9.0 and
+FLINT 3.6.0, every stored covering passes:
+
+| covering | u₁ | outermost band ends at | innermost band starts at | check | log |
+|---|---|---|---|---|---|
+| M = 5 (`I38-macm3/lemma6b1_runs_M5_cert/`) | 402 | b₀ = 419.40 | a₁₇ = 19.86 | PASS, exit 0 | `check_M5.log` |
+| M = 5, verdicts from the stored inputs (`recheck`) | 402 | b₀ = 419.40 | a₁₇ = 19.86 | PASS, exit 0 | `recheck_M5.log` |
+| M = 3 (`lemma6b1_runs_M3_cert/`) | 260 | b₀ = 276.40 | a₁₁ = 23.38 | PASS, exit 0 | `check_M3.log` |
+| M = 1 (`lemma6b1_runs/`) | 260 | b₀ = 276.40 | a₁₁ = 18.94 | PASS, exit 0 | `check_M1.log` |
+
+The recheck again passes all 366 discs, with Λ within 4.5×10⁻¹² of the stored values, and its check glues 366 tiles
+with 1188 polar rectangles and 957 links (619 s of CPU on one process). Apart from the new C8 line, every line of these
+runs and of the earlier mutations matches #415's logs or the code before this change, times aside: `--drop=9,5` and
+`--mutate=g0` at M = 5, `--drop=5,6` at M = 3 and 1, recheck's `sign` (0 of 366 certified, 366 C1 failures, exit 0:
+caught) and its five input mutations (raw `I414-mac/`).
+
+`check --mutate=droprow:J` leaves out every tile of row J. Its verdicts were written down before the runs
+(`c8_runs.cmd`):
+
+| mutation | what is broken | expected | outcome |
+|---|---|---|---|
+| `droprow:0` at M = 5 | every tile of row 0 left out | C8 fails | fails, exit 3: the outermost band ends at b₁ = 392.76, not past 402; and tile (1, 0) fails to glue, since row 1's band (363.96, 392.76) does not meet G₀ |
+| `droprow:0` at M = 3 | the same | C8 fails | fails, exit 3: b₁ = 249.76, not past 260; and tile (1, 0) as above |
+| control: `droprow:0` at M = 5 with C8's outer radius set to u_out = 260 (`c8_old_bound.py`) | C8 without g₀ | C8 holds | C8 holds (b₁ = 392.76 > 260); only tile (1, 0) fails |
+
+So at M = 5 the row-0 drop fails C8 only through g₀: without row 0, the band 392.76 ≤ |u| ≤ 402 lies in no tile and
+not in G₀. Two more runs at M = 5, made after these to fire C8's other two parts, both fail (exit 3): `droprow:9`, at
+"the bands of rows 8 and 10 do not overlap" (and at tile (10, 0)), and `droprow:17`, at C8 alone, since the innermost
+band then starts at a₁₆ = 26.52, not below 25.
+
 ## 6. Theorem A(M), conditional on the point certificate
 
 Let x̂ be a centre: the double-precision zero (§2.4), or the centre p̂ of another certificate (the excited zeros of
@@ -1157,11 +1199,11 @@ implementation.
 **Lemma 6b₁(5)'s start configuration, fixed only in code** (`lemma6b1_cover_M.py`, `CONF[5]`, `START_R0`; #189):
 
 - the first row's radius ρ₀ = 405 (above g₀), so the start point is s₀ = 405 e^{−3iπ/4} in u = 1/ξ² (the ray
-  arg ξ = 3π/8), and the sector covered is 25 ≤ |u| ≤ 260 (u_in, u_out);
+  arg ξ = 3π/8), and the sector covered is 25 ≤ |u| ≤ 402 (u_in = 25 to u₁ = max(u_out, g₀), u_out = 260; §5.2);
 - the C¹ start data are the old sector lemma's (step (i), diag splitting) at r₀ = 0.07 on the rays |arg ξ − 3π/8| ≤ 0.2,
   with Cauchy radius 10⁻³, over p̂ ± h, h = 10⁻¹⁸ (the covering's centre is p̂ cut at 39 decimals);
 - G₀ = {|u| > g₀, −3π/4 − 0.4 < arg u < 0} with g₀ = 402, which is at least 1/(R₊ sin 0.4) = 401.2 for R₊ = rp² = 0.0064
-  (lemma S at rp = 0.08);
+  (lemma S at rp = 0.08), rounded up; the 0.4 is twice the sector lemma's half-width 0.2 in arg ξ (§5.2);
 - the Lohner order ORDER = 12 and the disc precision 128 bits.
 
 **Settings that change the numbers but not the validity.** Every enclosure is valid for any value of these; they change
@@ -1333,6 +1375,7 @@ column), and `mutations_M.py` compares it with the outcome; exit status 0 only i
 | `jump_coords_M3` | 6a: (1 - i mu w) in the change of variables at xi_a; at M = 1 not caught (second order); reported only | report | 0 | yes |
 | `cover_check_M3` | control: the 6b1 gluing and covering check C1-C8 on the M = 3 runs (C^1 mode, certificate's box): PASS | passes | 0 | yes |
 | `cover_drop_M3` | 6b1 gluing check with tile (5, 6) left out: must print FAIL | fails | 3 | yes |
+| `cover_droprow_M3` | 6b1 check with every tile of row 0 left out: C8 must fail, the bands reach b_1 = 249.76 < 260 | fails | 3 | yes |
 | `cover_sign_M3` | 6b1: every disc of the innermost row with the fast term of the wrong sign: none may be certified | caught | 0 | yes |
 | `c1_truth_M3` | control (double precision): y+ at x^ and x^ +- h e_i lies in the saved C^1 sets at rows 1, 6, 9, 11 | passes | 0 | yes |
 | `c1_nov_M3` | C^1 sets with the derivative columns dropped: the off-centre points must fall outside | caught | 0 | yes |
@@ -1341,6 +1384,9 @@ Every verdict matches (`python3 mutations_M.py --all`; the verdicts are in `lemm
 console output of the 21 entries is in three logs: `lemmas_M_runs/mutations_cheap.log` (the 13 cheap entries, the output
 of `python3 mutations_M.py`), `mutations_cover.log` (5) and `mutations_jump.log` (3). Notes:
 
+- `cover_droprow_M3`, and with `--raw` the M = 5 pair `cover_check_M5` (passes) and `cover_droprow_M5` (fails at C8,
+  b₁ = 392.76 < g₀ = 402), were added with C8's outer radius u₁ (§5.2) and run with `--only` (raw
+  `I414-mac/mutations_c8.log`; §5.3).
 - `fp_series_M3`, `fp_series_M5` and `fp_cdrop_M3` were first seen *not* to fire. Without the structural vanishing check, the harness lowered the weight
   exponent to fit the mutated polynomial and proved a weaker, true lemma about it. The check was added and the entry
   rerun (§2.2).
@@ -1473,6 +1519,9 @@ python3 lemma6b1_cover_M.py recheck --M=5 --h=1e-18 --x=$P5 --runsdir=$RAW/I38-m
                                                            # fails, exit 3; so do centre:0,10 (--only=0 --discs=10),
                                                            # w:17,3 and lam:17,3 (--only=17 --discs=3), box0:0 (--only=0
                                                            # --discs=0); §5.3
+python3 lemma6b1_cover_M.py check --M=5 --h=1e-18 --x=$P5 --runsdir=$RAW/I38-macm3/lemma6b1_runs_M5_cert --mutate=droprow:0
+                                                           # row 0's tiles left out: C8 fails, b_1 = 392.76 < g0 = 402,
+                                                           # exit 3; without --mutate: PASS, exit 0, seconds; §5.3
 python3 mutations_M.py [--all]                             # section 8; exit 0 only if every verdict matches
 python3 prec_chain_check.py --raw=../../../choptuik-large-d-raw --selftest    # no decimal read before the precision, 5 min
 python3 refine_zero_M.py --M=3 --A=2.726475886 --wf=1.015603095 --x=0.144419478,0.011087426   # the zero (double precision)
