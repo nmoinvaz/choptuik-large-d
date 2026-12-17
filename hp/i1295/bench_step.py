@@ -111,11 +111,14 @@ def compare(a):
         eq = same(d["dh"], steps[0]["dh"]) and same(d["dl"], steps[0]["dl"])
         if eq:
             print(f"OK   {o}: the same bits as {a.outs[0]}")
-        elif d["dh"].shape != steps[0]["dh"].shape:
-            print(f"FAIL {o}: {d['dh'].size} entries, {a.outs[0]} {steps[0]['dh'].size}")
         else:
-            nd = int(np.sum(d["dh"].view(np.uint64) != steps[0]["dh"].view(np.uint64)))
-            print(f"FAIL {o}: {nd} entries of dh differ from {a.outs[0]}")
+            for part in ("dh", "dl"):
+                x, y = d[part], steps[0][part]
+                if x.shape != y.shape:
+                    print(f"FAIL {o}: {part} has {x.size} entries, {a.outs[0]} {y.size}")
+                else:
+                    nd = int(np.sum(x.view(np.uint64) != y.view(np.uint64)))
+                    print(f"{'FAIL' if nd else 'OK  '} {o}: {nd} entries of {part} differ from {a.outs[0]}")
         ok &= eq
     # control: one ulp on the first step's largest entry
     dh = steps[0]["dh"].copy()
