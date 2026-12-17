@@ -140,14 +140,27 @@ tail without its geometric sum) must fail it.
 `hp/data/walk_cost.csv` and `hp/data/jacobian_profile.csv` (`hp/export_walk_cost.py`) hold what each point of the
 22-node walk cost, from its solve record in raw: its Newton calls and their seconds, its wall time, the plan's Taylor
 steps per segment, and the tilted valley segment's steps against the converged state's own plan there. The walk keeps
-one plan, 5,691 steps, of which the valley segment holds 2,431. The state's own plan in the valley rises as D falls;
-`valley_headroom` is the steps left before `pilot.py`'s bar 5 (own plan at most the steps used) fails and the valley
-needs more steps. The profiles (raw `I1295-mac/profile/`) are windows of seconds of one Jacobian each, so they show the
-segment the threads were in, not the whole Jacobian. `python3 hp/export_walk_cost.py --raw <raw clone> --rev ed0f6eb818
---verify` rebuilds both files and compares them cell by cell; `--mutate=idle` (the idle wait counted as busy) and
-`--mutate=calls` (each point's last Newton call dropped) must fail it.
+one plan, 5,691 steps, of which the valley segment holds 2,431, until W53, where the valley was replanned (raw `R4`).
+The state's own plan in the valley rises as D falls; `valley_headroom` is the steps left before `pilot.py`'s bar 5 (own
+plan at most the steps used) fails and the valley needs more steps. The profiles (raw `I1295-mac/profile/`) are windows
+of seconds of one Jacobian each, so they show the segment the threads were in, not the whole Jacobian.
 
-![what a walk point costs: Newton calls, the valley's plan, wall time, steps per segment, profiles](../hp/walk_cost.svg)
+The table runs from W0 (the folder `F`, D 3.01090625) to the newest point, W*n* at D = 3.0109375 − (*n* + 1)·3.125×10⁻⁵.
+Each row also says how the point's start was made (`start`: built by `march_rn.py --build --keep_chart`, or a copy of
+an earlier point's state), the start's and the last state's max|F|, the chord steps, and from the point's build log
+(`W<n>/build/`) the kept chart's model margin and min x_ξ, which check B1 tests, with the B1 and KEEP verdicts. Since
+W23 the build's keep control stops at B1, so the build never runs and the lane copies the start; the margin then comes
+from that control's log, which runs the same build up to B1. A point whose build log is pushed before its solve record
+has only those columns. The export checks each start against the lanes' log (`probe_stop.txt`) and each B1 number
+against the log's chart line, the keep control's and the gate line, and exits 1 on a disagreement.
+`python3 hp/export_walk_cost.py --raw <raw clone> --rev f2942cec --verify` rebuilds both files and compares them cell by
+cell; `--mutate=idle` (the idle wait counted as busy), `--mutate=calls` (each point's last Newton call dropped),
+`--mutate=control` (the build columns read from the sign control, whose B1 tests a flipped h) and `--mutate=kind` (a
+built start read as a copy) must fail it. `hp/plot_walk_cost.py` fits the margins with `solver/proof/la.py`, so it
+needs multidouble 6.7 or later (`requirements-dd.txt`); it prints what the copy starts cost against the built-start
+rate and the margin's zero over fit windows.
+
+![what a walk point costs: Newton calls, the valley's plan, seconds and calls by start, the kept chart's margin, steps per segment, profiles](../hp/walk_cost.svg)
 
 ## 2. Figures and their scripts
 
@@ -320,6 +333,6 @@ python3 plot_lowD_logslope.py && python3 plot_errors.py
 python3 lowD_tilted_report.py                            # every quoted number of section 3
 python3 export_gamma_tilted.py --raw ../../choptuik-large-d-raw --rev 3260289d0 --verify
 python3 plot_gamma_tilted.py                             # gamma_tilted.svg and its table
-python3 export_walk_cost.py --raw ../../choptuik-large-d-raw --rev ed0f6eb818 --verify
-python3 plot_walk_cost.py                                # walk_cost.svg and its tables
+python3 export_walk_cost.py --raw ../../choptuik-large-d-raw --rev f2942cec --verify
+python3 plot_walk_cost.py                                # walk_cost.svg and its tables (multidouble 6.7)
 ```
