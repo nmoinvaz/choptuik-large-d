@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Lemma 6b_1 for M harmonics (proof/A_lemmas_M.md section 5): y+ is analytic on the annular sector
-    A1 = { u_in <= |u| <= u_out, -3pi/4 <= arg u <= 0 }   (u = 1/xi^2; default 25 <= |u| <= 260, 0.062 <= |xi| <= 0.2)
+    A1 = { u_in <= |u| <= u1, -3pi/4 <= arg u <= 0 },  u1 = max(u_out, g0)   (u = 1/xi^2; 25 <= |u| <= 260 at M = 1
+    and 3, 0.062 <= |xi| <= 0.2; 25 <= |u| <= 402 at M = 5, where G0 starts at g0 = 402)
 for every x in the parameter box X, by the covering of proof/A_certify.md section 12 with validated Taylor discs.
 Rigorous (ball arithmetic) where the runs and the check pass.
 
@@ -19,6 +20,8 @@ the disc radii and orders, set by the distance to the singularities of y+ (lemma
     python3 lemma6b1_cover_M.py row --M=3 --j=J [--h=1e-6]    arc j: Lohner run and its disc certificates
     python3 lemma6b1_cover_M.py rows --M=3 [--from=J] [--only=J1,J2]   every row not yet saved
     python3 lemma6b1_cover_M.py check --M=3 [--h=1e-6] [--json=f.json] [--drop=j,k]
+    python3 lemma6b1_cover_M.py check --mutate=droprow:J ...  every tile of row J left out: must fail (exit 3). Row 0 at
+                                                              M = 5: C8 fails, the bands reach b_1 = 392.76 < g0 = 402
     python3 lemma6b1_cover_M.py mutate --M=3 [--j=J]          the fast term with the wrong sign in every disc of row j:
                                                               no disc may be certified
     python3 lemma6b1_cover_M.py recheck --M=3 [--inputs=DIR] [--only=J1,J2] [--discs=K1,K2] [--procs=2] [--json=f.json]
@@ -87,6 +90,8 @@ CONF = {
     3: dict(rho0=262, u_in=25, u_out=260, g0="257", rp="0.1"),     # lemma S at R+ = 0.01 holds at M = 3 (lemma6_sector_M.py)
     5: dict(rho0=405, u_in=25, u_out=260, g0="402", rp="0.08"),    # R+ = rp^2 = 0.0064 at M = 5 (g0 >= 401.2)
 }
+# g0 is 1/(R+ sin 0.4) rounded up to an integer (256.79 -> 257, 401.24 -> 402) at lemma S's rp (stored runs at M = 3, 5:
+# lemmas_M_runs/lemma6_sector_M<M>_rp<rp>_1e-6.json); g0_problem proves lemma S at rp again. A1 runs to max(u_out, g0).
 
 
 TAG = ""                            # --tag: a separate run directory (e.g. for the point certificate's own box)
@@ -244,10 +249,10 @@ class verdicts_in_check:
         LC.load_runs = self.saved
 
 
-def full_check(M, h, drop=None, g0=None, rp=None, verdicts=None):
+def full_check(M, h, drop=None, g0=None, rp=None, verdicts=None, drop_row=None):
     """`check`: the centre, G0's radius and the Lohner orders, then lemma6b1_cover.check (C1-C8) over the run directory;
-    verdicts replace the stored rows' ok flags (recheck). Returns (exit status, lemma6b1_cover.check's record or None
-    when an earlier step fails)."""
+    verdicts replace the stored rows' ok flags (recheck), drop_row leaves out every tile of that row (a mutation).
+    Returns (exit status, lemma6b1_cover.check's record or None when an earlier step fails)."""
     with open(os.path.join(runs_dir(M), "ray.json")) as fh:
         ray = json.load(fh)
     why = ray_centre_problem(M, ray)
@@ -276,10 +281,10 @@ def full_check(M, h, drop=None, g0=None, rp=None, verdicts=None):
               f"stored ok flags")
     with patched_check(M):
         if verdicts is None:
-            res = LC.check(h, drop)
+            res = LC.check(h, drop, drop_row=drop_row)
         else:
             with verdicts_in_check(verdicts):
-                res = LC.check(h, drop)
+                res = LC.check(h, drop, drop_row=drop_row)
     return (0 if res["ok"] else 3), res
 
 
@@ -773,6 +778,7 @@ def _recheck_job(args):
 
 
 RECHECK_MUTATIONS = ("sign", "drop", "centre", "w", "box0", "lam")
+CHECK_MUTATIONS = ("g0", "droprow")
 
 
 def recheck(M, h, inputs_dir=None, only=None, discs=None, procs=1, mutate=None):
@@ -986,8 +992,12 @@ def main():
             row_run(M, rw["j"], h)
     elif cmd == "check":
         drop = tuple(int(v) for v in opts["drop"].split(",")) if "drop" in opts else None
-        g0 = str(float(CONF[M]["g0"]) * 0.99) if opts.get("mutate") == "g0" else None
-        status, res = full_check(M, h, drop, g0=g0, rp=opts.get("rp"))
+        kind, _, arg = opts.get("mutate", "").partition(":")
+        if kind and kind not in CHECK_MUTATIONS:
+            raise SystemExit(f"check: unknown mutation {opts['mutate']!r} (one of {', '.join(CHECK_MUTATIONS)})")
+        g0 = str(float(CONF[M]["g0"]) * 0.99) if kind == "g0" else None
+        drop_row = int(arg or 0) if kind == "droprow" else None
+        status, res = full_check(M, h, drop, g0=g0, rp=opts.get("rp"), drop_row=drop_row)
         if "json" in opts and res is not None:
             with open(opts["json"], "w") as fh:
                 json.dump(res, fh, indent=1)

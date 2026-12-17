@@ -41,6 +41,7 @@ import math
 import os
 import sys
 import time
+from fractions import Fraction
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -58,9 +59,9 @@ AH, WH = "2.5421480475", "0.7769940136"
 ORDER = 12                          # Lohner Taylor order (as lemma6_sweep)
 RUNS = os.path.join(HERE, "lemma6b1_runs")
 RHO0 = 262                          # outermost row radius (> 257, inside G0 on the start ray)
-U_IN, U_OUT = 25, 260               # A1 in u
+U_IN, U_OUT = 25, 260               # A1 in u, up to a1_outer() = max(U_OUT, G0_RAD)
 G0_RAD = "257"                      # G0 = { |u| > 257, -3pi/4 - 0.4 < arg u < 0 }  (|xi| < 0.06238)
-G0_ANG = "0.4"
+G0_ANG = "0.4"                      # twice the sector lemma's 0.2 in arg xi; D reaches R+ sin 0.4 (A_certify.md 11.4)
 DISC_PREC = 128
 GRID = 2.0 ** -30                   # Lohner step grid in t
 
@@ -104,6 +105,12 @@ def design():
             rn = rn_new
         rho = round(rn, 3)
     return rows
+
+
+def a1_outer():
+    """A1's outer radius in u: the larger of U_OUT and G0's radius g0 (decimals, compared exactly), so that A1 reaches
+    G0 and lemma 6b_0's region |u| >= 1/(R+ sin 0.4), which starts below g0 (260 at M = 1 and 3, 402 at M = 5)"""
+    return max(str(U_OUT), str(G0_RAD), key=Fraction)
 
 
 def phi_of(t):
@@ -275,9 +282,10 @@ def load_runs(h):
     return rows, ray, runs
 
 
-def check(h="1e-9", drop=None, verbose=True):
+def check(h="1e-9", drop=None, verbose=True, drop_row=None):
     """the gluing and covering conditions of section 12.2, rigorous in arb, over the saved runs.
-    drop=(j, k): mutation test, the disc (j, k) is treated as missing (its tile is not added); the check must fail."""
+    drop=(j, k): mutation test, the disc (j, k) is treated as missing (its tile is not added); the check must fail.
+    drop_row=j: mutation test, every tile of row j left out (the gluing and C8 see the other rows only)."""
     ctx.prec = 256
     rows, ray, runs = load_runs(h)
     fails = []
@@ -333,8 +341,18 @@ def check(h="1e-9", drop=None, verbose=True):
             need(bool(R[j - 1] - rq < Rd[j - 1]) and bool(rq - R[j] < Rd[j]), f"ray segment between rows {j - 1}, {j}")
             need(bool(Ar[j] < rq) and bool(rq < Br[j]) and bool(Ar[j - 1] < rq) and bool(rq < Br[j - 1]),
                  f"ray point q between rows {j - 1}, {j}: not in both tile bands")
-    # covering of A1 (C8)
-    need(bool(Br[0] > U_OUT) and bool(Ar[-1] < U_IN), "rows do not cover 25 <= |u| <= 260")
+    # covering of A1 = { U_IN <= |u| <= u1 } (C8), u1 = max(U_OUT, g0): the bands of the rows in use run from past u1 to
+    # below U_IN, each overlapping the next, so A1 reaches G0
+    u1 = a1_outer()
+    used = [j for j in range(len(rows)) if j != drop_row]
+    j0, j1 = used[0], used[-1]
+    cover = f"rows do not cover {U_IN} <= |u| <= {u1}"
+    c8 = need(bool(Br[j0] > arb(u1)), f"{cover}: the outermost band ends at b_{j0} = {rows[j0]['b']:.2f}, not past {u1}")
+    c8 &= need(bool(Ar[j1] < U_IN), f"{cover}: the innermost band starts at a_{j1} = {rows[j1]['a']:.2f}, not below {U_IN}")
+    ov = True
+    for i, l in zip(used, used[1:]):
+        ov &= need(bool(Ar[i] < Br[l]), f"{cover}: the bands of rows {i} and {l} do not overlap")
+    c8 &= ov
     need(bool(R[0] > arb(G0_RAD)), "s_0 not in G0")
     # connectivity of each new tile's meeting set with the earlier union, and the agreement point in it (C7)
     G0 = PRect(arb(G0_RAD), None, -P34 - arb(G0_ANG), arb(0), "G0")
@@ -342,7 +360,7 @@ def check(h="1e-9", drop=None, verbose=True):
     nedges = npieces = 0
     for j, rw in enumerate(rows):
         for k, ph in enumerate(Phi[j]):
-            if drop is not None and (j, k) == tuple(drop):
+            if (drop is not None and (j, k) == tuple(drop)) or j == drop_row:
                 continue
             T = PRect(Ar[j], Br[j], ph - Al[j], ph + Al[j], f"T{j},{k}")
             pieces = []
@@ -388,8 +406,10 @@ def check(h="1e-9", drop=None, verbose=True):
         cov = any(X.contains(pt_r, pt_t) for X in done)
         need(cov, f"point (|u| = {rows[jj]['rho']}, arg = phi_{jj},{kk}) not covered without tile ({jj}, {kk})")
     ok = not fails
+    a1 = dict(u_in=U_IN, u_out=U_OUT, g0=G0_RAD, u1=u1, rows=used, b=rows[j0]["b"], a=rows[j1]["a"], ok=c8)
     out = dict(ok=ok, fails=fails[:200], nfails=len(fails), rows=stats, tiles=len(done) - 1, ray=ray["legs"],
-               ray_sec=ray["sec"], start_rad=ray["start_rad"], drop=drop, pieces=npieces, links=nedges)
+               ray_sec=ray["sec"], start_rad=ray["start_rad"], drop=drop, drop_row=drop_row, pieces=npieces,
+               links=nedges, a1=a1)
     if verbose:
         for s in stats:
             print(f"row {s['j']:2d} |u| = {s['rho']:7.2f}: {s['discs']:2d} discs (r = {s['r']}, n = {s['n']}), "
@@ -397,6 +417,10 @@ def check(h="1e-9", drop=None, verbose=True):
                   f"max sup|y - y(c)| {s['sup']:.3g}, {s['sec']:.0f} s")
         print(f"ray: {sum(l['steps'] for l in ray['legs'])} steps, {ray['sec']:.0f} s; tiles glued: {len(done) - 1} "
               f"(meeting sets: {npieces} polar rectangles, {nedges} links)")
+        print(f"C8: the bands of rows {j0}-{j1}" + (f" without row {drop_row}" if drop_row is not None else "")
+              + f" run from b_{j0} = {rows[j0]['b']:.2f} to a_{j1} = {rows[j1]['a']:.2f}, "
+              + ("overlapping" if ov else "NOT all overlapping") + f"; A1 = {{{U_IN} <= "
+              f"|u| <= {u1}}}, u1 = max(u_out {U_OUT}, g0 {G0_RAD}): {'covered' if c8 else 'NOT covered'}")
         print(f"LEMMA 6b_1 CHECK: {'PASS' if ok else 'FAIL'}" + ("" if ok else f" ({len(fails)} failures: {fails[:5]})"))
     return out
 
