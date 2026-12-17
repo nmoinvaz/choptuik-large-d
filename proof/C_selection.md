@@ -1000,7 +1000,7 @@ polydisc of radius 10⁻⁶ around every point of Theorem A's box.
 
 | Link | Status | Threshold in n |
 |---|---|---|
-| Theorem A(M = 1): the zero p* = (A*, ω*) of S₁, simple | **certified** (A_certify.md §12.6), assuming Braaksma's theorem; the Krawczyk certificate was reviewed independently (A_review.md) and re-implemented with CAPD; the disc covering of lemma 6b₁ has not been re-implemented independently | none (n-free) |
+| Theorem A(M = 1): the zero p* = (A*, ω*) of S₁, simple | **certified** (A_certify.md §12.6), assuming Braaksma's theorem; the Krawczyk certificate was reviewed independently (A_review.md) and re-implemented with CAPD; the disc covering of lemma 6b₁ has a second implementation (notes/P2_remaining.md §3–4, and §10 at M = 3), whose arc discs rest on the review's own non-rigorous arc values | none (n-free) |
 | B1(1): formal 1/n series | **proved** (Section 3.1; for this model Lemma F of B8_constants.md, checked) | none |
 | B2: slow–fast structure | **proved**, checked symbolically | none |
 | B3, formal half: the outer series is Gevrey-1 | **proved** (B3.7); not used by the links below, which need only fixed order | none |
@@ -1045,9 +1045,9 @@ statements are in B_chain.md §§6–7, and they are now certified for M = 1.
 1. *Independent review* of the certificate code: `b5_bounds.py`, `b5_formulas.py` (B5(1)); `b8_alg.py`,
    `b8m_formal.py`, `b8m_atoms.py`, `b8m_bounds.py` (including `--d0`), `b8m_h8.py` (B8 and (H8)); `b5_label.py`,
    `b5_jump.py`, `b7_adjoint.py`, `b7_ift.py`, `b8m_lc.py`, `b8m_lcj.py` (lemma L, B5(2), lemma P, B7, Lemma LC,
-   Lemma J; list and hand proofs to check in B_chain.md §10). Theorem A's disc covering (lemma 6b₁) has not been
-   re-implemented independently either. B3.7's `b3_gevrey_certificate.py`, not on the critical path, was reviewed in #354
-   (notes/P2_remaining.md §8).
+   Lemma J; list and hand proofs to check in B_chain.md §10). Theorem A's disc covering (lemma 6b₁) has a second
+   implementation at M = 1 and M = 3 (notes/P2_remaining.md §3–4 and §10). B3.7's `b3_gevrey_certificate.py`, not on
+   the critical path, was reviewed in #354 (notes/P2_remaining.md §8).
 2. *The coefficient of 1/n* (S^{(1)}) is not computed; it is not needed for the rate (B_chain.md §5), but it would
    lower n₀.
 3. *Assumed:* Braaksma's summability theorem, as in Theorem A(M = 1).
