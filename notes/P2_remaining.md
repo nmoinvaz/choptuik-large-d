@@ -359,6 +359,13 @@ python3 p2c_disc_compare.py $RAW/p2c_disc_all.jsonl $RAW/p2c_disc_all_infl2.json
 python3 p2c_disc_11_1_growth.py $RAW > $RAW/p2c_disc_11_1_growth.log
 ```
 
+Rerun on 2026-12-17 (python-flint 0.9.0, FLINT 3.6.0), after `p2c_disc.py` took its maxima of Λ and F₀ by their upper
+ends (Python's `max` on overlapping balls can return a smaller one; the M = 3 review found the pattern, §10.4 item 5):
+the verdicts are the stored ones (177 of 178, and 178 of 178 inflated). The code before and after that change gives the
+same numbers today. Both differ from the stored records of `I992-mac/` in Λ at 162 of 178 discs (160 inflated), by at
+most 7.4×10⁻⁷ relative, in both directions, so something else has changed since those records were made. That is not
+traced. Records and `compare.py`: raw `I354-mac/m1_rerun/` (8b1b53fef).
+
 ## 5. Item 3: (H8), B8's continuation turned into B5(1)'s data, checked independently
 
 Issue #1017. (H8)(ii) (B8_constants.md §8.2–8.3) bounds W = Y⁺_out − Z⁺_in on the inner arc |x| = n^γ in B5's
