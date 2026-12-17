@@ -134,6 +134,25 @@ def draw(stamp):
           f"{ecker(e[lo]):.1f}")
     print(f"logarithm on D <= 3.1: |F1| = {xl[0]:.2f} - {xl[1]:.3f} ln(D - 3); local exponent at the lowest D {q_lo:.3f}")
     print(f"beta/sqrt(D - 3) = {xb[0]:.4f} {xb[1]:+.4f} sqrt(D - 3) on D <= 3.1")
+    # how the line meets its own rows: its rms, its misses at the rows' two ends, and where the rows peak
+    mb = e <= 0.1
+    fb = lambda v: xb[0] + xb[1] * v  # noqa: E731
+    rms_b = float(np.sqrt(np.mean((bs[mb] - fb(s[mb])) ** 2)))
+    ihi = int(np.flatnonzero(mb)[np.argmax(e[mb])])
+    ipk = int(np.flatnonzero(mb)[np.argmax(bs[mb])])
+    miss_hi, miss_lo = bs[ihi] - fb(s[ihi]), bs[lo] - fb(s[lo])
+    print(f"its {mb.sum()} rows: rms {rms_b:.2e}; at D {3 + e[ihi]:.5f} {miss_hi:+.2e} ({miss_hi / rms_b:+.1f} rms), at "
+          f"D {3 + e[lo]:.8f} {miss_lo:+.2e} ({miss_lo / rms_b:+.1f} rms); rows peak at {bs[ipk]:.5f}, D {3 + e[ipk]:.6g}")
+    # beta's local exponent d ln beta / d ln e between rows at least 0.0009 apart in D (the |F1| rule's spacing)
+    loc = []
+    for i in range(len(e)):
+        j = np.flatnonzero(e - e[i] >= 0.0009 - 1e-12)
+        if len(j):
+            loc.append((math.sqrt(e[i] * e[j[0]]), math.log(beta[j[0]] / beta[i]) / math.log(e[j[0]] / e[i])))
+    near = lambda v: min(loc, key=lambda t: abs(t[0] - v))  # noqa: E731
+    walk_p = [p for v, p in loc if v < 0.0135]
+    print("beta's local exponent: " + ", ".join(f"{near(v)[1]:.3f} at D {3 + near(v)[0]:.4f}" for v in (0.19, 0.014))
+          + f"; in the walk's range (D < 3.0135) {min(walk_p):.3f} to {max(walk_p):.3f}")
     print(f"first table's rows (D 3.011-3.1): |F1| = {ol[0]:.2f} - {ol[1]:.3f} ln(D - 3), at the lowest D "
           f"{logf(ol, e[lo]):.3f} against {F[lo]:.3f}; beta/sqrt(D - 3) = {ob[0]:.4f} {ob[1]:+.4f} sqrt(D - 3), at the "
           f"lowest D {ob[0] + ob[1] * s[lo]:.5f} against {bs[lo]:.5f}")
@@ -174,8 +193,8 @@ def draw(stamp):
 
     # b. beta / sqrt(D - 3) against sqrt(D - 3); the line drawn over the markers
     y2 = caption(svg, 16, y + H + 62, "b. The decay rate β of the harmonics, divided by √(D − 3)",
-                 f"β is the distance of the nearest singularity from the real τ axis. It closes like "
-                 f"{xb[0]:.3f}√(D − 3), with no change at D*.")
+                 f"β is the distance of the nearest singularity from the real τ axis. β/√(D − 3) peaks near "
+                 f"D {3 + e[ipk]:.4f}, then falls; the line fitted on D ≤ 3.1 fits neither end.")
     xm2, ym2 = frame(svg, X, y2, W, H, (-0.02, 1.04), (0.144, 0.170), [0, 0.2, 0.4, 0.6, 0.8, 1.0],
                      [0.145, 0.150, 0.155, 0.160, 0.165, 0.170], "√(D − 3)", "β / √(D − 3)",
                      lambda v: f"{v:g}", lambda v: f"{v:.3f}")
@@ -183,12 +202,14 @@ def draw(stamp):
     keep2 = thinned([(xm2(v), ym2(b)) for v, b in zip(s, bs)])
     for i in keep2:
         marker(svg, "circle", xm2(s[i]), ym2(bs[i]), SERIES[0], f"D {3 + e[i]:.9g}: beta/sqrt(D - 3) {bs[i]:.5f}")
-    polyline(svg, [(xm2(v), ym2(xb[0] + xb[1] * v)) for v in (0.0, math.sqrt(0.1))], SERIES[1], 1.2)
-    x1, y1 = xm2(math.sqrt(0.1)), ym2(xb[0] + xb[1] * math.sqrt(0.1))
+    # the line over its rows only: its value at D = 3 lies past every row and is not drawn
+    polyline(svg, [(xm2(v), ym2(fb(v))) for v in (s[lo], s[ihi])], SERIES[1], 1.2)
+    x1, y1 = xm2(s[ihi]), ym2(fb(s[ihi]))
     svg.line(x1 + 3, y1 - 3, x1 + 40, y1 - 40, SERIES[1], 1)
-    svg.text(x1 + 44, y1 - 40, f"{xb[0]:.4f} {sign(xb[1])} {abs(xb[1]):.4f} √(D − 3), fitted on D ≤ 3.1", size=11,
-             fill=INK)
-    callout(svg, xm2(0.0), ym2(xb[0]), f"{xb[0]:.4f} at D = 3", dx=40, dy=-26)
+    svg.text(x1 + 44, y1 - 40, f"{xb[0]:.4f} {sign(xb[1])} {abs(xb[1]):.4f} √(D − 3), fitted on D ≤ 3.1 (rms "
+             f"{sci(rms_b)}); {sci(miss_hi)} at D {3 + e[ihi]:.4f}", size=11, fill=INK)
+    callout(svg, xm2(s[lo]), ym2(bs[lo]), f"D {3 + e[lo]:.4f}: {bs[lo]:.4f}, {sci(miss_lo)} off the line; peak "
+            f"{bs[ipk]:.4f} at D {3 + e[ipk]:.4f}", dx=40, dy=-58)
     key(svg, X + W - 300, y2 - 8, [(f"stored states, one per D ({len(keep2)} of {len(e)} marked)", "dot", SERIES[0])])
     better_hint(svg, X, y2, W, H, where="axis", label="toward D = 3", reverse=True)
 

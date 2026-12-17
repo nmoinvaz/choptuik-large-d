@@ -936,9 +936,15 @@ the table's D reads back as that double.
 | Its coefficient with a term in D − 3, and in (D − 3) ln(D − 3) too | 65.86, 49.73 | 63.27, 46.77 | not determined |
 | β/√(D − 3) on D ≤ 3.1 (√ law if its value at D = 3 is 0.15–0.17 and the slope small) | 0.1680 − 0.0256 √(D − 3), 38 states, rms 3.5×10⁻⁴ | 0.1664 − 0.0179 √(D − 3), 96 states, rms 4.2×10⁻⁴ | √ law |
 
-- **β closes like √(D − 3) down to D 3.00915625.** On D ≤ 3.1, β/√(D − 3) = 0.1664 − 0.0179 √(D − 3) (96 states,
-  rms 4.2×10⁻⁴), with no change at D*. Section 20's regularity now holds to a value of D − 3 4.7 times smaller than
-  D*'s. The line's value at D = 3 is not fixed to better than its move with the walk, 1.6×10⁻³. Numerical evidence.
+- **The rule reads a √ law, but its line fits neither end.** On D ≤ 3.1 the line is β/√(D − 3) = 0.1664 −
+  0.0179 √(D − 3) (96 states, rms 4.2×10⁻⁴), and it passes the rule's test (its value at D = 3 within 0.15–0.17, a
+  small slope). The rows do not lie on it: β/√(D − 3) peaks at 0.1651 near D 3.0135 and falls to 0.1641 at
+  D 3.00916, and the line misses its highest row, D 3.0875, by −1.27×10⁻³ (3.0 rms) and its lowest by −5.5×10⁻⁴
+  (1.3 rms). Its rms is small because 58 of its 96 rows lie within D 3.009–3.011. Its value at D = 3 lies past every
+  row, and no limit is read from it. β's local exponent d ln β / d ln(D − 3) climbs from 0.447 at D 3.19 to 0.492 at
+  D 3.014, toward ½, then scatters between 0.491 and 0.529 in the walk's range, where the M 320 truncation error is
+  largest; the M 384 solve at W56 (raw `I1153-dh610/m384/`) tests whether the fall is β's or the truncation's. β has
+  no change at D*. Numerical evidence.
 - **|F₁| grows more slowly than any power.** The local exponent −d ln|F₁| / d ln(D − 3) falls from 0.94 at D 3.6 to
   0.43 at D* and 0.22 at D 3.0096, and it is still falling. The rule picks the logarithm from the four forms (power
   law, finite limit F₀ − c(D − 3)^p, logarithm, and exp(s/√(D − 3))): |F₁| ≈ 67.8 ln(1/(D − 3)) − 43.6 on D ≤ 3.1, with

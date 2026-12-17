@@ -90,7 +90,7 @@
 <text x="604.0" y="90.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">stored states, one per D (38 of 117 marked)</text>
 <g opacity="0.35"><line x1="966.0" y1="378.0" x2="908.0" y2="378.0" stroke="#52514e" stroke-width="2"/><polygon points="902.0,378.0 911.0,374.0 911.0,382.0" fill="#52514e"/><text x="934.0" y="371.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 934.0 378.0)">toward D = 3</text></g>
 <text x="16.0" y="440.0" font-size="12" fill="#0b0b0b" text-anchor="start" font-weight="normal">b. The decay rate β of the harmonics, divided by √(D − 3)</text>
-<text x="16.0" y="456.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">β is the distance of the nearest singularity from the real τ axis. It closes like 0.166√(D − 3), with no change at D*.</text>
+<text x="16.0" y="456.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">β is the distance of the nearest singularity from the real τ axis. β/√(D − 3) peaks near D 3.0135, then falls; the line fitted on D ≤ 3.1 fits neither end.</text>
 <line x1="105.1" y1="486.0" x2="105.1" y2="766.0" stroke="#e7e6e2" stroke-width="1"/>
 <text x="105.1" y="781.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal" font-variant-numeric="tabular-nums">0</text>
 <line x1="256.0" y1="486.0" x2="256.0" y2="766.0" stroke="#e7e6e2" stroke-width="1"/>
@@ -152,12 +152,12 @@
 <g><circle cx="713.6" cy="727.7" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.65: beta/sqrt(D - 3) 0.14756</title></g>
 <g><circle cx="736.5" cy="725.4" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.7: beta/sqrt(D - 3) 0.14777</title></g>
 <g><circle cx="859.8" cy="697.2" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 4: beta/sqrt(D - 3) 0.15039</title></g>
-<polyline points="105.1,524.9 343.8,585.8" fill="none" stroke="#eb6834" stroke-width="1.2"/>
-<line x1="346.8" y1="582.8" x2="383.8" y2="545.8" stroke="#eb6834" stroke-width="1"/>
-<text x="387.8" y="545.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">0.1664 − 0.0179 √(D − 3), fitted on D ≤ 3.1</text>
-<circle cx="105.1" cy="524.9" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
-<line x1="113.5" y1="519.4" x2="145.1" y2="498.9" stroke="#0b0b0b" stroke-width="1"/>
-<text x="149.1" y="502.9" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">0.1664 at D = 3</text>
+<polyline points="177.3,543.3 328.3,581.8" fill="none" stroke="#eb6834" stroke-width="1.2"/>
+<line x1="331.3" y1="578.8" x2="368.3" y2="541.8" stroke="#eb6834" stroke-width="1"/>
+<text x="372.3" y="541.8" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">0.1664 − 0.0179 √(D − 3), fitted on D ≤ 3.1 (rms 4.2×10⁻⁴); -1.3×10⁻³ at D 3.0875</text>
+<circle cx="177.3" cy="549.3" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
+<line x1="183.0" y1="541.0" x2="217.3" y2="491.3" stroke="#0b0b0b" stroke-width="1"/>
+<text x="221.3" y="495.3" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">D 3.0092: 0.1641, -5.5×10⁻⁴ off the line; peak 0.1651 at D 3.0135</text>
 <circle cx="595.0" cy="474" r="4" fill="#2a78d6"/>
 <text x="604.0" y="478.0" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="normal">stored states, one per D (31 of 117 marked)</text>
 <g opacity="0.35"><line x1="966.0" y1="766.0" x2="908.0" y2="766.0" stroke="#52514e" stroke-width="2"/><polygon points="902.0,766.0 911.0,762.0 911.0,770.0" fill="#52514e"/><text x="934.0" y="759.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 934.0 766.0)">toward D = 3</text></g>
