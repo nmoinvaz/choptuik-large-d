@@ -14,8 +14,10 @@
     compare.py BB <a_B.json> <b_B.json> [--expect=...] [--json=f.json]
         two lemma 6a B files (lemma6_jump_M --save-B format, e.g. orig_mut.py a --save-B against I103's): X and B
 A comparison passes when every component overlaps. --expect=miss (a mutation) inverts the exit status: the run
-passes only if some component fails to overlap (or the CAPD run failed). Also reported: the largest ratio of the
-review's radius to the stored one, and the largest |mid difference| / (r_review + r_stored).
+passes only if some component fails to overlap (or the CAPD run failed). --expect=inside passes only if every one of
+the review's enclosures lies inside the stored one. Also reported: the largest ratio of the review's radius to the
+stored one, and the largest |mid difference| / (r_review + r_stored); for `a`, every enclosure not inside the stored
+one, with how far it sticks out.
 """
 import json
 import sys
@@ -41,6 +43,8 @@ def read_log(fn):
                 boxes.setdefault(p[1], {})[int(p[2])] = (hexfrac(p[3]), hexfrac(p[4]))
             elif p[0] == "JAC":
                 jac.setdefault(p[1], {})[(int(p[2]), int(p[3]))] = (hexfrac(p[4]), hexfrac(p[5]))
+            elif p[0] == "JACD":                # capd_m5 c1mp: decimal endpoints, rounded outward
+                jac.setdefault(p[1], {})[(int(p[2]), int(p[3]))] = (Fraction(p[4]), Fraction(p[5]))
             elif p[0] == "STOP":
                 stops.append(ln.strip())
             elif p[0] == "FAILED:":
@@ -53,11 +57,15 @@ class Tally:
         self.n, self.miss, self.ratio, self.sep = 0, [], 0.0, 0.0
         self.inside = 0
         self.rows = []
+        self.out = []                       # (name, how far past the stored enclosure, stored radius, review radius)
 
     def add(self, name, mine, ref):
         self.n += 1
         if ref[0] <= mine[0] and mine[1] <= ref[1]:
             self.inside += 1                # the review's enclosure lies inside the stored one
+        else:
+            self.out.append((name, float(max(ref[0] - mine[0], mine[1] - ref[1])), float(S.rad(ref)),
+                             float(S.rad(mine))))
         ok = S.overlaps(mine, ref)
         if not ok:
             self.miss.append(name)
@@ -158,6 +166,14 @@ def cmp_a(log, bfile, opts):
     tot.ratio, tot.sep = max(tx.ratio, tb.ratio), max(tx.sep, tb.sep)
     tot.inside = tx.inside + tb.inside
     print(f"inside the stored enclosure: X {tx.inside}/{tx.n}, B {tb.inside}/{tb.n}")
+    outside = sorted(tx.out + tb.out, key=lambda o: -o[1] / o[2] if o[2] > 0 else -float("inf"))
+    if outside:
+        print(f"not inside: {len(outside)}; the worst, by how far past the stored enclosure in units of its radius:")
+        for name, past, rs, rm in outside[:12]:
+            print(f"  {name:16s} past by {past:.3e} = {past / rs:.3e} stored radii; radius review {rm:.3e}, "
+                  f"stored {rs:.3e}")
+    out.append(dict(what="not inside", n=len(outside),
+                    entries=[dict(name=o[0], past=o[1], r_stored=o[2], r_review=o[3]) for o in outside]))
     return finish(out, not tot.miss and failed is None, tot, failed, stops, opts)
 
 
@@ -213,9 +229,14 @@ def finish(out, ok, tot, failed, stops, opts):
     print(f"ALL COMPONENTS OVERLAP: {ok} ({tot.n - len(tot.miss)}/{tot.n} overlap; {tot.inside}/{tot.n} of the review's "
           f"enclosures inside the stored ones; worst radius ratio review/stored {tot.ratio:.2e}; worst |mid diff|/(r+r) "
           f"{tot.sep:.2e})")
-    passed = ok if expect == "overlap" else not ok
-    print(f"VERDICT ({'clean run: every component must overlap' if expect == 'overlap' else 'mutation: some component must miss'}): "
-          f"{'PASS' if passed else 'FAIL'}")
+    if expect == "inside":
+        passed = ok and tot.n > 0 and tot.inside == tot.n
+        what = "clean run: every review enclosure must lie inside the stored one"
+    elif expect == "overlap":
+        passed, what = ok, "clean run: every component must overlap"
+    else:
+        passed, what = not ok, "mutation: some component must miss"
+    print(f"VERDICT ({what}): {'PASS' if passed else 'FAIL'}")
     if "json" in opts:
         with open(opts["json"], "w") as fh:
             json.dump(dict(ok=ok, expect=expect, passed=passed, n=tot.n, missed=len(tot.miss), inside=tot.inside,

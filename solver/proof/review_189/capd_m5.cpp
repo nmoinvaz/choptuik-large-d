@@ -28,6 +28,10 @@
 //   capd_m5 c1 <start.txt> <path.txt> [--order=N] [--tol=x] [--sign=-1] [--eps=x]
 //       double C^1 doubleton set (C1Rect2Set) from the box of start.txt; prints the hull and the monodromy matrix
 //       (D Phi over the box, "JAC tag i j lo hi", hex) at every stop
+//   capd_m5 c1mp <start.txt> <path.txt> [--prec=B] [--order=N] [--tol=x] [--sign=-1] [--eps=x]
+//       the same C^1 doubleton set in B-bit MPFR intervals (MpC1Rect2Set); the start box is read from its decimals at
+//       B bits, rounded outward, and the hull ("BOX") and monodromy ("JACD tag i j lo hi") are printed in decimal,
+//       rounded outward
 //   --sign=-1 flips the sign of [[C E] P] in Nv and --eps=e replaces the 2 in -(2 + s) Q by 2 (1 + e): the mutations.
 
 #include <chrono>
@@ -457,9 +461,78 @@ static int runC1(const Start& st, const std::vector<Leg>& legs, int order, doubl
   return 0;
 }
 
+// ---------------------------------------------------------------- C^1, multiprecision
+static double radJac(const capd::MpIMatrix& J) {
+  double r = 0;
+  for (int i = 0; i < 38; ++i)
+    for (int j = 0; j < 38; ++j) r = std::max(r, radMp(J[i][j]));
+  return r;
+}
+
+static int runC1mp(const Start& st, const std::vector<Leg>& legs, int prec, int order, double tol, double sgnv,
+                   double epsv) {
+  using namespace capd;
+  MpFloat::setDefaultPrecision(prec);
+  MpFloat::setDefaultRndMode(MpFloat::RoundNearest);
+  MpIVector x(DIM);
+  for (int i = 0; i < DIM; ++i) x[i] = mpI(st.xlo[i], st.xhi[i]);
+  MpC1Rect2Set set(x, MpInterval(0));
+  MpInterval sgn(sgnv), eps;
+  {
+    std::ostringstream o;
+    o << std::setprecision(17) << epsv;
+    eps = mpD(o.str());
+  }
+  MpIMap ray(rayVF, DIM, DIM, NPAR, 1), arc(arcVF, DIM, DIM, NPAR, 1), real(realVF, DIM, DIM, NPAR, 1);
+  auto t00 = std::chrono::steady_clock::now();
+  int total = 0;
+  auto report = [&](const std::string& tag) {
+    MpIVector v = (MpIVector)set;
+    MpIMatrix J = (MpIMatrix)set;
+    cout << "STOP " << tag << " steps " << total << " maxrad " << std::scientific << std::setprecision(3) << radAll(v)
+         << " jacrad " << radJac(J) << " sec " << std::fixed << std::setprecision(1)
+         << std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count() << endl;
+    for (int i = 0; i < DIM; ++i) cout << "BOX " << tag << " " << i << " " << decDown(v[i].leftBound()) << " "
+                                         << decUp(v[i].rightBound()) << "\n";
+    for (int i = 0; i < DIM; ++i)
+      for (int j = 0; j < DIM; ++j)
+        cout << "JACD " << tag << " " << i << " " << j << " " << decDown(J[i][j].leftBound()) << " "
+             << decUp(J[i][j].rightBound()) << "\n";
+    cout.flush();
+  };
+  report("start");
+  for (const Leg& L : legs) {
+    MpIMap& f = (L.kind == "ray") ? ray : (L.kind == "arc" ? arc : real);
+    setParams<MpInterval>(f, L, sgn, eps, mpD);
+    typedef dynsys::OdeSolver<MpIMap, dynsys::MpLastTermsStepControl> Solver;
+    Solver solver(f, order);
+    if (tol > 0) { solver.setAbsoluteTolerance(tol); solver.setRelativeTolerance(tol); }
+    poincare::TimeMap<Solver> tm(solver);
+    tm.stopAfterStep(true);
+    set.setCurrentTime(MpInterval(0));
+    std::vector<std::string> stops = L.stops, tags = L.stoptags;
+    if (L.kind != "arc") { stops = {"1"}; tags = {L.tag}; }
+    for (size_t k = 0; k < stops.size(); ++k) {
+      MpInterval T = mpD(stops[k]);
+      if (!(T.leftBound() > 0)) { report(tags[k]); continue; }
+      do {
+        tm(T, set);
+        ++total;
+        if (progress > 0 && total % progress == 0)
+          cerr << "  step " << total << " s = " << mid_of(set.getCurrentTime()) << " maxrad "
+               << radAll((MpIVector)set) << " jacrad " << radJac((MpIMatrix)set) << " "
+               << std::chrono::duration<double>(std::chrono::steady_clock::now() - t00).count() << " s" << endl;
+      } while (!tm.completed());
+      report(tags[k]);
+    }
+  }
+  return 0;
+}
+
 int main(int argc, char* argv[]) {
   if (argc < 4) {
-    std::cerr << "usage: capd_m5 c0|c1 start.txt path.txt [--prec=B] [--order=N] [--tol=x] [--sign=-1] [--eps=x]" << endl;
+    std::cerr << "usage: capd_m5 c0|c1|c1mp start.txt path.txt [--prec=B] [--order=N] [--tol=x] [--sign=-1] [--eps=x]"
+              << endl;
     return 2;
   }
   std::string mode = argv[1];
@@ -481,6 +554,7 @@ int main(int argc, char* argv[]) {
   try {
     if (mode == "c0") return runC0(st, legs, prec, order, tol, sgn, eps);
     if (mode == "c1") return runC1(st, legs, order, tol, sgn, eps);
+    if (mode == "c1mp") return runC1mp(st, legs, prec, order, tol, sgn, eps);
   } catch (std::exception& e) {
     cout << "FAILED: " << e.what() << endl;
     return 4;
