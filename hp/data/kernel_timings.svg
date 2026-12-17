@@ -129,7 +129,7 @@
 <g><circle cx="614.7" cy="464.5" r="5.5" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>post_3: 6,235.8 s per call over 1 call, +12.5% against the base mean</title></g>
 <circle cx="707.3" cy="207.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="717.3" y1="208.7" x2="741.3" y2="211.5" stroke="#0b0b0b" stroke-width="1"/>
-<text x="745.3" y="215.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">two lanes on main's kernel: +22.3%</text>
+<text x="745.3" y="215.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">two lanes on main's kernel: +22.2%</text>
 <circle cx="609.9" cy="387.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="619.8" y1="388.6" x2="645.9" y2="391.5" stroke="#0b0b0b" stroke-width="1"/>
 <text x="649.9" y="395.5" font-size="11" fill="#0b0b0b" text-anchor="start" font-weight="bold">one old kernel, two runs +27.1% apart</text>
@@ -312,7 +312,7 @@
 <g><rect x="398.8" y="1223.0" width="11.0" height="11.0" fill="#eda100" stroke="#fcfcfb" stroke-width="2"/><title>time_5_G: 6.1 s per call over 6 calls, -10.2% against the base mean</title></g>
 <circle cx="885.1" cy="903.5" r="10" fill="none" stroke="#0b0b0b" stroke-width="1.5"/>
 <line x1="875.4" y1="900.8" x2="845.1" y2="892.5" stroke="#0b0b0b" stroke-width="1"/>
-<text x="841.1" y="896.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">37da2258 beside a job: +42.5%</text>
+<text x="841.1" y="896.5" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="bold">37da2258 beside a job: +42.8%</text>
 <g opacity="0.35"><line x1="986.0" y1="1247.0" x2="928.0" y2="1247.0" stroke="#52514e" stroke-width="2"/><polygon points="922.0,1247.0 931.0,1243.0 931.0,1251.0" fill="#52514e"/><text x="954.0" y="1240.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(360.0 954.0 1247.0)">faster</text></g>
 <text x="16.0" y="1335.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">mm5 Apple M5 Pro; mac Apple M5; macm3 Apple M3; dh370 i7-8700; dh610 i7-12700; dh170 i7-7700</text>
 <text x="16.0" y="1321.0" font-size="10" fill="#52514e" text-anchor="start" font-weight="normal">hp/data/kernel_timings.csv (hp/export_kernel_timings.py; each row's raw commit in the table)</text>

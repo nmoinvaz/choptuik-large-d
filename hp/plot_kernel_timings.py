@@ -24,8 +24,8 @@ FORM_SLOT = {"lanetilt": 0, "main": 1, "37da2258": 1, "lanetilt+fft": 2, "fused"
              "main-nosme": 2, "old": 4, "parent": 4, "lean": 5, "cs_w": 6, "fieldtilt": 7, "stored": 8}
 X0, PW, ROW, HEAD, GAP, LEFT = 320, 590, 17, 18, 8, 40
 XR = (-20, 45)
-# the points the reader should notice: (comparison, run, label, dx, dy); {p} is the run's change against its base
-# mean, {spread} its block's slowest base run against its fastest
+# the points the reader should notice: (comparison, run, label, dx, dy); {p} is the mean change of the run's line
+# against its base mean, as the line's label gives it, {spread} its block's slowest base run against its fastest
 CALLOUTS = [("mm5: the walk, two lanes", "W41", "two lanes on main's kernel: {p}", 34, 4),
             ("macm3: gamma runs, one process", "d31084375_m320_h22", "one old kernel, two runs {spread} apart", 36, 4),
             ("dh170: runs 11-16, beside a job", "time_12_W", "37da2258 beside a job: {p}", -40, -11)]
@@ -139,7 +139,7 @@ def panel(svg, y, title, sub, bls):
                     x = xm(r["pct"])
                 else:
                     marker(svg, shape, x, cy, color, tip)
-                spots[(bl["comp"], r["run"])] = (x, cy, r["pct"])
+                spots[(bl["comp"], r["run"])] = (x, cy, sum(q["pct"] for q in rs) / len(rs))
         yy = bottom + GAP
     for comp, run, label, dx, dy in CALLOUTS:
         if (comp, run) in spots:
