@@ -656,9 +656,11 @@ The natural certificate for "no singularity in a neighbourhood of ℝ⁺" has tw
   closed for all k by monotonicity, with no induction by hand.
 - Trusted code: `b3_gevrey_certificate.py` (the system Φ and the check) and python-flint's arb.
 - Run time: seconds.
-- *Not yet independently reviewed.* A reviewer should rederive Φ term by term from the recursion of
-  `b3_outer_m1.py` (the derivation is in Lemma B3.7's proof and the script's docstring). The comparison with the actual
-  ‖D_k‖, ‖S_k‖ (k ≤ 40, ratios ≤ 0.38) is a consistency check, not a proof that Φ is a valid majorant.
+- *Independently reviewed* ([notes/P2_remaining.md](../notes/P2_remaining.md) §8, #354). A second majorant, derived
+  from the equations of `b3_outer_m1.py` and checked in exact rationals, certifies at the same t₁ and V in all three
+  rows, and a second recursion in mpmath agrees with `b3_outer_m1.py`. Two of the 2Φ intervals in §2.7's table are one
+  unit too wide in their fifth decimal (§8.4 there). The comparison with the actual ‖D_k‖, ‖S_k‖ (1 ≤ k ≤ 40, ratios
+  ≤ 0.38) is a consistency check, not a proof that Φ is a valid majorant.
 - *Improvement path, which costs only work.* The loss factor ≈ 100 against the true radius comes from the generating
   function treating interior convolutions as O(1). An induction on the plain majorant recursion keeps their O(1/k) size
   and would give about 0.146 at ρ = 0.75 (`b3_majorant_recursion.py`; floating point, not certified). It needs a
@@ -798,7 +800,7 @@ of Z⁺ and its asymptotics on the sector), as in A_certify.md.
 | B3.4 linear case: strip of width π/2 | | **proved** |
 | B3.5 convolution in star-shaped domains; 2Φ not on the principal sheet of a convolution fixed point | | **proved** |
 | B3.6 fast transport in the Borel plane; singular loci on Im ζ ∈ π(ℤ + ½) | scalar model | **proved** |
-| B3.7 outer formal series Gevrey-1 on every disc, every M, both gauges | | **proved**; constants **certified** for M = 1 (`b3_gevrey_certificate.py`; not yet independently reviewed) |
+| B3.7 outer formal series Gevrey-1 on every disc, every M, both gauges | | **proved**; constants **certified** for M = 1 (`b3_gevrey_certificate.py`; independently reviewed, [notes/P2_remaining.md](../notes/P2_remaining.md) §8) |
 | 2Φ absent near x = 1/√2 | | **proved** (every M, from B3.7); interval **certified** for M = 1 |
 | (H-σ), M = 1 | Borel transform analytic near [0, ∞) | **conjecture**; **numerical evidence** σ ≈ π/2; proof plan §4 with one open technical point (derivative loss) |
 | (H-σ), M ≥ 3 | | **conjecture**; numerical evidence that σ is set by an x-independent singularity near −1.2 (M = 3) |
