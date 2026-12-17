@@ -385,8 +385,8 @@ each for lemma S and the flat estimate), and the 6b₁ controls (about 5 minutes
 ```
 python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --json=review_a3/lemma6a_M3_cert_rerun.json --save-B=B.json
 python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json --mutate=partial   # exit 0 = caught
-python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json --mutate=coords    # rho_6a 1.058, exit 2
-python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json                    # rho_6a 0.04121, exit 0
+python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json --mutate=coords    # rho_6a 0.928, exit 0 (1.058, exit 2, before #413)
+python3 lemma6_jump_M.py --M=3 --box=data/A_M_6a_M3_1e-10_in.json --load-B=B.json                    # rho_6a 0.0341, exit 0 (0.04121 before #413)
 P=2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,0.14441947847010155933389143095194965903793037966287,0.011087425888116783540971263261694760868044985018780
 python3 lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --tag=_cert --x=$P                 # PASS, exit 0
 python3 lemma6b1_cover_M.py check --M=3 --h=1.1e-9 --tag=_cert --x=$P --drop=5,6      # FAIL, exit 3
