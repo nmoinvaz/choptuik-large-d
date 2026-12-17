@@ -1600,3 +1600,62 @@ which had not worked on lemma 6b₁ or read its code. Not reviewed.
   - **(K6)** `disc_m3.py --checkeq --mutate=coef`: (2 + s) in −(2 + s)Q times 1.1; (D0) must fail.
 - **Output.** Logs and JSON records to the raw-data repository, `I354-mac/discs_m3/`. Code and this section stay in the
   branch.
+
+### 10.2 Results (own numbers, committed before the comparison)
+
+Logs and records are in the raw-data repository, `I354-mac/discs_m3/` (26d22afb8; `run_discs_m3.sh`), run 2026-12-17
+09:28–09:38 UTC with the code at 2e21617c, python-flint 0.9.0 and FLINT 3.6.0, at nice 10 on a Mac (Mac17,3).
+
+**All 183 discs certify on the protocol's inputs. The covering check passes, on the stored flags and on this review's
+verdicts. All six controls fail, each with exit 1.**
+
+- **Pilot.** The 12 ray discs took 3 s, 0.1 to 0.3 s each. A reconstruction step took 0.098 s, which forecast 143 s for
+  the 1456 steps of the reconstruction and 170 s for its check at half the chord. That is far below 3 hours, so the
+  full set ran here: the reconstruction and its check in 338 s, the 183 discs in 51 s.
+
+| check | bar | result |
+|---|---|---|
+| (D0) system | 10⁻⁴⁰ | worst relative difference against `SysUM.rhs` 2.4×10⁻⁵⁸: PASS |
+| (D0) M = 1 | Λ to 10⁻⁶ | discs (0, 0) and (11, 0) of `lemma6b1_runs/` certify, Λ 0.1698887826 against `p2c_disc.py`'s 0.1698887853 (1.6×10⁻⁸, the Perron iteration's count) and 0.4396800336 against the same: PASS |
+| (D1) inputs | | 12 rows, 183 discs, h = 1.1e-9 and ρ_j equal in every file; the centre's w is 2.5×10⁻⁵⁷ from ω∞ p̂₂; every row's w ball contains ω∞(p̂₂ ± 1.1×10⁻⁹): PASS |
+| (D1) ray | inside ‖Q q‖_∞ | my values at s₁ … s₁₁ lie 2.9×10⁻²⁵ to 1.2×10⁻²³ from the stored centres c_j, whose set bounds are 3.7×10⁻¹⁵ to 4.2×10⁻¹², and inside every stored start box: PASS |
+| (D1) arcs | 10⁻³⁰ | half the chord at order 40 against order 48: 1.3×10⁻⁴⁵ on row 11, 1.5×10⁻⁴⁹ on row 10, at most 1.7×10⁻⁵⁵ on rows 0–9: PASS |
+| (D2) discs | all 183 | 183 of 183 certified; b closes in at most one raise; largest Λ 0.2539, at (10, 1): PASS |
+| (D3) covering, stored flags | G1–G6 | 1/(R₊ sin 0.4) = 256.793246, so g₀ = 257 and u₁ = 260; 183 tiles, smallest G2 margin r² − d² = 9.43, G4 8930 cells and none bisected, G5 579 pieces and 461 proven links (396 in spanning trees): PASS |
+| (D3) covering, own verdicts | G1–G6 | the same: PASS |
+
+Per row (`own_summary.txt`). The input radius of an arc disc is 2β_jk + 10⁻¹⁵; at k = 0 it is the stored start box's.
+
+| row | ρ_j | r, n | discs | max Λ (at k) | max M | largest input radius | disc time |
+|---|---|---|---|---|---|---|---|
+| 0 | 262 | 24, 70 | 25 | 0.1851 (10) | 0.151 | 3.6×10⁻⁹ | 8.4 s |
+| 1 | 235.36 | 24, 70 | 23 | 0.1877 (9) | 0.191 | 3.7×10⁻⁹ | 7.7 s |
+| 2 | 208.72 | 24, 70 | 20 | 0.1910 (8) | 0.248 | 4.3×10⁻⁹ | 6.7 s |
+| 3 | 182.08 | 24, 70 | 18 | 0.1955 (7) | 0.336 | 5.2×10⁻⁹ | 6.0 s |
+| 4 | 155.44 | 24, 70 | 16 | 0.2020 (7) | 0.481 | 6.5×10⁻⁹ | 5.3 s |
+| 5 | 128.80 | 24, 70 | 13 | 0.2124 (5) | 1.85 | 8.4×10⁻⁹ | 4.3 s |
+| 6 | 102.16 | 24, 70 | 11 | 0.2313 (5) | 15.9 | 1.2×10⁻⁸ | 3.6 s |
+| 7 | 79.60 | 16, 60 | 13 | 0.1906 (6) | 1.42 | 2.1×10⁻⁸ | 2.7 s |
+| 8 | 61.84 | 16, 60 | 10 | 0.2212 (2) | 5.52 | 4.3×10⁻⁸ | 2.1 s |
+| 9 | 47.14 | 10, 50 | 12 | 0.1816 (3) | 2.97 | 1.0×10⁻⁷ | 1.6 s |
+| 10 | 36.04 | 10, 50 | 10 | 0.2539 (1) | 19.3 | 3.0×10⁻⁷ | 1.3 s |
+| 11 | 26.98 | 6, 50 | 12 | 0.1799 (1) | 7.54 | 6.8×10⁻⁵ | 1.6 s |
+| all | | | 183 | 0.2539 | 19.3 | 6.8×10⁻⁵ | 51 s |
+
+**Controls** (all required to exit 1):
+
+| control | required | result |
+|---|---|---|
+| K1 disc (11, 0), radius 16 | not certified | Λ = 5.4×10²², exit 1. My root test on the order-50 coefficients there gives a radius of about 8.6 (numerical evidence) |
+| K2 sign of the fast term | 0 of 12 | 0 of 12: the V₋₃ defect does not vanish at order 0 on any ray disc, exit 1 |
+| K3 tile (5, 6) dropped | FAIL | G3: row 5's tiles 5 and 7 do not overlap; G4: 11772 cells near \|u\| = 133, arg u = −1.162 in no disc; G5: tile (5, 7) has no partner and tile (6, 5)'s meeting set is not shown connected. Exit 1 |
+| K4 row 3's α = 0.49 Δφ | FAIL | G3: every pair of consecutive tiles of row 3 fails to overlap; G5: 32 failures. Exit 1 |
+| K5 row 0 dropped | FAIL | C8: the outermost band ends at b₁ = 249.76, not past u₁ = 260; G5: tile (1, 0) has an empty meeting set; G4 hits its cell cap. Exit 1 |
+| K6 (2 + s) times 1.1 | (D0) fails | relative difference 0.20, exit 1 |
+
+- **K3 matches §3's M = 1 result** in place and kind: the same three failures at the same tile.
+- **The stored ray centres c_j are not the trajectory itself.** They lie about 10⁻²³ from my values, while the set's
+  bound ‖Q q‖_∞ allows 10⁻¹⁵ to 10⁻¹². Both agree with a Lohner set whose centre is a nearby point.
+- **What the arc certificates cover.** Lemma D on m_jk ± (2β_jk + 10⁻¹⁵), and through (i)–(iii) of §10.1 the
+  certificate's box. (iii) rests on (D1): my values agree with the certificate's ray centres to 10⁻²³ and with
+  themselves at two step sizes to 10⁻⁴⁵.
