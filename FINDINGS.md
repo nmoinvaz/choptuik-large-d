@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 347 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 348 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f680"></a>F680 | 2026-12-17 | Delta at M 320 on 22 nodes: 2.0494223764900221 at D 3.0090625, 2.0489085547765558 at D 3.00903125 and 2.0483942152055782 at D 3.009 (\|F\| at most 9.3e-27). Each started from a build keeping its nearest point's chart and plan and converged in one Newton call; the copy starts before them took 7. The local exponent's lowest point is now 0.0724 at D 3.009015625, 6.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f679"></a>F679 | 2026-12-17 | Lemma B3.7's Gevrey certificate (M = 1) is confirmed by an independent majorant checked in exact rationals at the certificate's t1 and V in all three configurations, and by a second outer recursion agreeing with b3_outer_m1.py to 4.4e-60; its \|2 Phi\| < t1 intervals are now rounded inward and checked in arb. | certified | P2 certificate | [#354](https://github.com/nmoinvaz/choptuik-large-d/issues/354) |
 | <a id="f678"></a>F678 | 2026-12-17 | No planted second-zero family of four richer arc families (#434) reaches the data's approximant spread: the best, two arcs fitted to 1.6e-7, spreads 34-117x less than the data without noise and 8-12x less at 1e-14 noise while losing up to 28 of 70 approximants; the crossing 1.09884 keeps #203's spread 1.09873-1.09894. | numerical evidence | P2 certificate | [#434](https://github.com/nmoinvaz/choptuik-large-d/issues/434) [#203](https://github.com/nmoinvaz/choptuik-large-d/issues/203) [#214](https://github.com/nmoinvaz/choptuik-large-d/issues/214) |
 | <a id="f677"></a>F677 | 2026-12-17 | Lemma 6b1(5)'s A1 = {25 <= \|u\| <= 402} is asserted by the covering check C8 on the stored M = 5 covering (bands from b_0 = 419.40 to a_17 = 19.86, overlapping), reaching lemma 6b0(5)'s \|u\| >= 401.2; dropping row 0 fails C8 at b_1 = 392.76 < 402. | certified | P2 certificate | [#414](https://github.com/nmoinvaz/choptuik-large-d/issues/414) |
