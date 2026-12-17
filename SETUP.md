@@ -51,10 +51,11 @@ hp/build.sh                                # hpkernel and multidouble's Python p
 ```
 
 The double-double fits of `solver/proof/la.py` (`la.lstsq`, `la.polyfit`, `la.dd_solve`, `la.dd_inv`, `la.eigh`) need multidouble's Python package from
-6.7.0 on, which [requirements-dd.txt](requirements-dd.txt) pins at 6.8.0. `hp/pyproject.toml` names the same commit, so `hp/build.sh`
+6.7.0 on, which [requirements-dd.txt](requirements-dd.txt) pins at its 7.2.0 tag. `hp/pyproject.toml` names the same commit, so `hp/build.sh`
 reinstalls the same package and one venv serves both. The package needs Rust, like hpkernel. These need only the package, with no
-hpkernel: `hp/gamma_compare.py`, `hp/values_table.py`, `hp/lowD_max.py`, `hp/dd_fits.py`, `solver/matter/css_fit.py`, `hp/near_amp.py`
-(with a raw-data clone) and `solver/inner_amp/pade_twin_peak.py`; they run as they are in the venv below.
+hpkernel: `check_numbers.py`, `hp/gamma_compare.py`, `hp/values_table.py`, `hp/lowD_max.py`, `hp/dd_fits.py`, `solver/matter/css_fit.py`,
+`hp/near_amp.py` (with a raw-data clone) and `solver/inner_amp/pade_twin_peak.py`; they run as they are in the venv below. Without the
+package `check_numbers.py` stops with an ImportError, since its fits go through `la.lstsq`.
 
 ```sh
 uv venv --seed --python 3.14 .venv-dd && source .venv-dd/bin/activate
@@ -87,7 +88,7 @@ The patch level does not matter: the runners use 3.14.3, 3.14.7 and 3.14.10, and
 ## Checking the setup
 
 ```sh
-python3 check_numbers.py --selftest   # every quoted number against its source; exit 0
+python3 check_numbers.py --selftest   # every quoted number against its source; exit 0 (needs requirements-dd.txt)
 ./reproduce.sh                        # the headline numbers, PASS / FAIL / SKIP per check
 ```
 
