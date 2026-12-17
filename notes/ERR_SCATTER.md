@@ -195,8 +195,8 @@ on a row in one file only, a repeated `D` or a different order (C13; its control
 
 ### The gamma table (#1178 section 6b)
 
-`hp/data/gamma_all.csv` (`hp/export_gamma.py`, which needs no raw data) is gamma in the same record format: 152 rows (32 low-D,
-16 at high M between D 3.125 and 3.475, 3 tau-mapped, 34 on the tilted states, 67 continuation D from `gamma_dd.jsonl` and
+`hp/data/gamma_all.csv` (`hp/export_gamma.py`, which needs no raw data) is gamma in the same record format: 153 rows (32 low-D,
+16 at high M between D 3.125 and 3.475, 3 tau-mapped, 35 on the tilted states, 67 continuation D from `gamma_dd.jsonl` and
 `local/gamma_dd.jsonl`, the local file's where both have a D), with the six columns of the companion table beside `err` and
 `err_kind`. The high-M rows are #1070's `lowD_gamma.py` records at M 96, 128, 160, 256 and 320, read from raw by
 `hp/export_gamma_highM_lowD.py` into `hp/data/gamma_highM_lowD.csv`. Two terms are registered. `gamma dM` is the difference of
@@ -205,6 +205,6 @@ two resolutions at one D, a cross-check: 6 low-D rows, 8 high-M rows, the 2 tau 
 20.04, 30.07, 40.02, 50.01). At D 3.35 and 3.4 the high-M pair's two states also differ in their nodes, so there `gamma dM`
 mixes M with the node layout. `gamma root` is brentq's tolerance carried to gamma, an estimator (the records do not store `xtol`;
 find_lam's default is used). A row without `gamma dM` lists it as `missing` and has no `err`, since the root tolerance alone,
-2.9e-15, is not an error bar for gamma: 127 of the 152 rows. No term for the node layout is
+2.9e-15, is not an error bar for gamma: 128 of the 153 rows. No term for the node layout is
 registered, because no code forms one. `make_all_values.py` takes the gamma rows' `err` and `err_kind` from this
 table and lists the continuation rows. The tau rows' err is now printed to two digits (2.9e-8 for 2.874399e-8).

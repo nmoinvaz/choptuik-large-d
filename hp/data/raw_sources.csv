@@ -188,3 +188,4 @@ I1153-mm5/frontier/h22/W65_r5,export_tilted_lowD,horizon-node,0,#1153,"D 3.00887
 I1153-mm5/frontier/h22/W66,export_tilted_lowD,horizon-node,0,#1153,D 3.00884375 walked on 22 nodes from a build that keeps W64's chart and plan (raw f02bedab16)
 I1153-mm5/frontier/h22/W66_r5,export_tilted_lowD,horizon-node,0,#1153,"D 3.00884375 re-solved on 22 nodes from W66's converged state on a replanned valley (2839 to 4236 steps; pilot.py --replan without --replan_all): the row in place of W66's solve, whose own plan's |F| failed the 1e-20 gate (raw f02bedab16)"
 I1274-dh370/d3009500_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.0095 M 320 on the 22-node walk state W45 (raw 31fd2eafc)
+I1274-dh610/d300953125_m320_h22/run,export_gamma_tilted,rii_row,0,#1274,D 3.00953125 M 320 on the 22-node walk state W44 (raw da2e98025)
