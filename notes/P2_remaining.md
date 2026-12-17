@@ -18,7 +18,7 @@ Sizes are line counts of the certificate scripts at main b081fbb2. Costs are est
 | 3 | (H8) | B8's continuation turned into B5(1)'s data on the inner arc \|x\| = n^γ, δ = (8.2×10⁻⁵, 79.03, 3.231, 6.463), and 122.31 for δ_Φ at d₀ = 10⁷. `b8m_h8.py`, B8_constants.md §8.1–8.3 | B5(1), so B5(2)'s C_E and B7, for n ≥ e^{73.89} (C_selection.md §13.1) | 339 | a reread of §8.2's three pieces by hand, then the conversion in mpmath intervals from B8's printed h. The input h is item 4's, so the check would share it; that is recorded, not avoided | 1–2 days |
 | 4 | B8 beyond `--d0` | Lemma B8(1): the bootstrap P(h) < h on 𝒟_n (K = 4, κ = 0.3, κ₁ = 0.6; §7.4 item 1), closing for ln n₀ ≥ 62 and with the normalization offset for ln n₀ ≥ 73.89. `b8_alg.py`, `b8m_bounds.py`, `b8m_scan.py`, B8_constants.md §§3–7 | B8(1), (H8), B5(1) and the gauge range of Lemma LC (C_selection.md §13.1) | 227 + 402 + 84 | a second bootstrap in other arithmetic. P2b's LC majorant covers B8's estimates on the same bands in the light-cone gauge (P2b_review.md §8), and P2 reproduced the formal series and atoms (P2_review.md §5). What remains is B8's own closure with c(0) = c^K(0) + d. P2b's bound algebra could serve, with the sharing recorded; **done** (§7, #1061): an independent second bootstrap closes it | 3–5 days |
 | 5 | B5(1) | The inner fixed point W = O(1/n) on the matching domain (κ = 0.3, Z = 0.0085), with the super-solutions x_Φ = (39861, 38849) that enter C_E. `b5_bounds.py`, `b5_formulas.py`, B5_inner.md §§3–5 | B5(1), and so B5(2) and B7. x_Φ is a factor of C_E, the dominant constant of n₀ (notes/P7_scope.md §4.1) | 692 + 288 | a reread of B5_inner.md §4's proof and a second super-solution certificate (b + Lx < x) in mpmath intervals. Its input is lemma S's enclosure over 𝒦 (A_certify.md §4.5), which would be shared | 4–7 days |
-| 6 | The M = 3 items | Lemma S(3) and lemma 6b₀(3), which share the majorant code of `lemma6_sector_M.py` and the helpers of `fixed_point.py`, and the 183 discs of lemma 6b₁(3), in `lemma6b1_disc_M.py`, `lemma6b1_cover_M.py` and `lemma6b1_estimate_M.py` (A_lemmas_M.md §§3, 5). A_M_review.md checked the gluing, not the discs | Theorem A(M = 3). It is not on Theorem B(1)'s path. It anchors the truncation sequence that P6 uses | 189 + 520 (helpers), 141 + 598 + 207 | a second majorant implementation for lemma S (the start-value lemma's second implementation, #427, does not cover it), and the disc work of item 2 at M = 3 | 3–5 days |
+| 6 | The M = 3 items | Lemma S(3) and lemma 6b₀(3), which share the majorant code of `lemma6_sector_M.py` and the helpers of `fixed_point.py`, and the 183 discs of lemma 6b₁(3), in `lemma6b1_disc_M.py`, `lemma6b1_cover_M.py` and `lemma6b1_estimate_M.py` (A_lemmas_M.md §§3, 5). A_M_review.md checked the gluing, not the discs | Theorem A(M = 3). It is not on Theorem B(1)'s path. It anchors the truncation sequence that P6 uses | 189 + 520 (helpers), 141 + 598 + 207 | a second majorant implementation for lemma S (the start-value lemma's second implementation, #427, does not cover it), and the disc work of item 2 at M = 3. **Lemma S(3) and lemma 6b₀(3) done** (§9, #354): a second implementation in mpmath intervals certifies both over x̂ ± 10⁻⁶, and on the same series each of the certificate's Lipschitz entries equals or exceeds its own. The 183 discs remain | 3–5 days (S(3) and 6b₀(3) done, §9) |
 
 **Order, by cost against the weight of the link.**
 1. Item 1. It is the cheapest, and it is on Theorem B(1)'s path (done in §2).
@@ -1383,3 +1383,141 @@ certificate's settings, the old sector lemma contracts at k = 20, 30 and 40, and
 | K3 `--mutate=rp` | (P2) fails | Λ = 6.0×10⁶ at R₊ = 0.13²: exit 1. The label entry alone is 1.07 there; the inflated box series make the rest |
 | K4 `--mutate=sector` | (P3) fails | a = −0.057 on the widened sector, refused: exit 1. (P4) fails too: 2d = 0.9 > π/4, so D's radius at θ = 0, R₊/√2, falls below R₊ sin 2d |
 | K5 `--mutate=series` | (P1) fails | at x̂ 563 coefficients fail, first nonzero orders 5, 6, 5: exit 1. (P0) fails too (6.5×10⁻¹²). Over the box every coefficient still contains 0, so only the centre run catches it |
+
+### 9.3 The comparison with the certificate
+
+After the own numbers were committed (3705c0e6), the certificate's code was read: `lemma6_sector_M.py`,
+`fixed_point_M.py` (`run_M`, `lipschitz_M`, `perron`, `wnorm`, `rate`, `a_rate`, `setup_M`), `lemma6_sector.py`'s
+`intbound_strict`, and `fixed_point.py`'s `Maj`, `MD`, `poly_maj`, `intbound`, `residual_numerators` and `tail_maj`.
+`compare.py` imports both codes and runs them at the certificate's settings over X₆ (code at 0c66f3b9, 75 s; raw
+`I354-mac/sector_m3/compare.{log,json}`, a5bb7802f). Its tests (T1)–(T7) are listed in its docstring.
+
+| quantity, over X₆ unless marked | certificate | this review | how they differ |
+|---|---|---|---|
+| lemma S contraction | 0.825221 | 0.824320 | +0.11 %: items 1, 2 and 5 below |
+| lemma S, my L on the certificate's series, ball and weights (T1d) | 0.825221 | 0.824804 | the certificate's entry ≥ mine at all 133 |
+| lemma S forcing F_i at x̂ (T2b) | | | certificate / mine 1.000000 to 1.003056 |
+| lemma S forcing over X₆, each code's own series | 7.655×10³³ (v±3) | 4.413×10³⁵ (v±3) | 58–85 times per component: item 3 |
+| lemma S forcing over X₆, the certificate's series (T1d) | | | certificate / mine 0.84 (p±3) to 1.006: item 4 |
+| ball ρ | 4F/(1 − Λ₀) = 2.628×10³⁵ | 2F/(1 − Λ₀) = 5.02×10³⁶ | the convention (item 6) and F |
+| \|η\| at \|z\| = R | 1.75×10⁻⁵ | 5.0×10⁻⁴ | 57.6 × ½, from F and ρ |
+| old sector lemma at k = 20 / 30 / 40 (T7) | 0.6432 / 0.5765 / 0.5408 | 0.6113 / 0.4086 / 0.3069 | the certificate runs k = 40; item 1 |
+| control R₊ = 0.13², k = 10, at x̂, N = 30 (T6) | 1.4590, fails | 1.4542, fails | |
+| lemma S at x̂, k = 10 / 20 / 30 (scan) | 0.8285 / 0.8252 / 0.9453 | 0.8263 / 0.8243 / 0.9445 | |
+
+**Term by term.**
+1. **The certificate's majorant has one monomial.** `fixed_point.Maj` is K|t|^q. `Maj.__add__` keeps the lower power
+   and folds the other term in as K R^{q − q_min}, and `poly_maj` puts a whole series at q = 0 with K = Σ|c_j|R^j,
+   also C₁ and V, whose order-0 terms vanish. So each Lipschitz entry is one monomial at its lowest power when the
+   kernel bound is applied. (T5) emulates this in this review's algebra on the certificate's series, ball and
+   weights. It reproduces the old sector lemma's 133 entries to 4.3×10⁻⁹ and lemma S's to 10⁻⁶, but for four
+   (item 2). The effects:
+   - Slow rows divide every monomial by (q_min + 1), not by its own (m + 1). In lemma S, 69 entries exceed mine by
+     more than 1 %, up to 8.4 % (c±4 ← p∓3), all in the p and c rows.
+   - Lemma S's fast-row bound R^{m+2−k}/a_eff is linear in the monomials, so the folding costs nothing there: the v ← p
+     entries agree to five digits (4.4413, 1.3190, 0.83193 against 0.83194).
+   - The old sector lemma's fast rows fold to power k − 2, where only 1/a is admissible, and lose the slow-type bound
+     R^{m+1−k}/(m + 1). At k = 40 that bound is the smaller one for every m ≥ k − 1 (1/40 < R/a = 0.0532). The v
+     rows come out 2.16–2.20 times mine, and the contraction 0.5408 against 0.3069. With my v rows restricted to
+     R^{m+2−k}/a (T1c), the certificate's are 0.47–1.00 of mine and the contraction is 0.5431 in its weights.
+2. **The plain label term.** The certificate's (2 + s)Q + (1 + s)W bounds its v-derivative by |2 + s| + |1 + s|, mine
+   (group v_lab) by |3 + 2s|. The ratio is 1.0063 at μ = ±1 and 1.0009 at μ = ±3. It makes the v±1 ← v±1 entries
+   0.31 % larger and the v±3 ← v±3 entries 0.065 % larger, the four entries (T5) does not reproduce to 10⁻⁶.
+3. **The series over X₆.** My interval recursion widens faster than arb's. At P₊₃ the half-widths are 1.5×10⁴
+   against 2.0×10³ at order 5, and |P₅₂| ≤ 1.5×10⁹⁷ against 2.1×10⁹⁵ (T3). The point series agree to 1.5×10⁻⁴⁸
+   relative, and mine at x̂ lies in the certificate's box series at every coefficient (T4). Through Q and W the wider
+   series make 48 of my lemma S entries (v ← c, v ← v) exceed the certificate's, by at most 0.034 % (0.009 % on the
+   certificate's ball, T1b). On the certificate's series none does (T1d, least ratio 1 + 9×10⁻¹⁰). The same widths
+   make my forcing 58–85 times the certificate's per component.
+4. **The forcing.** At x̂ the certificate's F_i are 1.000000–1.003056 of mine: the v rows are equal, and the p and c
+   rows are larger by item 1's folding. Over X₆, from the same series, the residual numerators of the two codes
+   intersect at every coefficient (T2c, none disjoint). The certificate's are 0.83–0.91 of mine in size on the p rows,
+   0.89–1.00 on the v rows and equal on the c rows: FLINT's polynomial products enclose the same polynomials more
+   tightly than my sums of interval products. The certificate's F_i are then 0.84 (p±3) to 1.006 of mine. Both enclose
+   the same polynomial, so the smaller is a tighter valid bound, not a missing term. Over X₆ the forcing is set by these
+   widths in both codes, about 10²¹ times its value at x̂, and the factor R^{n−k} absorbs them at R₊ = 0.01.
+5. **The weights.** Lemma S's agree to 0.2–2 % (the c rows differ most). Each code's contraction is within 10⁻⁵ of its
+   matrix's spectral radius (0.825211 and 0.824315), so both weightings are close to optimal. The certificate's matrix
+   in my weights gives 0.8354, and mine in its weights 0.8248. The old sector lemma's weights differ as its matrices
+   do.
+6. **The ball.** The certificate takes ρ = 4F/(1 − Λ₀), this review 2F/(1 − Λ₀). Each then checks F + Λρ < ρ with L
+   recomputed on its own ball.
+
+**What the two share.**
+- The statements and constants of A_lemmas_M.md §3 and A_certify.md §4.4 and §11.3–11.4: D, a_eff = √2/4 − kR₊/2, the
+  old sector lemma's rate and kernel bounds, the weighted max norm with Perron weights made symmetric, and the test
+  F + Λρ < ρ.
+- The inputs: x̂ (the certificate's `ZEROS[3]` holds the decimals of `zero_M3.json`), ω∞ = 2π/1.64389375, X₆,
+  R₊ = 0.01, k = 20, d = 0.2, r₀ = 0.1, and N = 53, which this review read from the log and the certificate picks by
+  optimal truncation.
+- The system, from two sources: this review derived it from `inner_np.py`, and the certificate's is in
+  `series_arb.py` and `fixed_point.py`. The two series agree to 1.5×10⁻⁴⁸ (T4).
+- Python 3.14.7 and numpy: each code's Perron vector is a float eigenvector. The weights are free parameters of the
+  norm, so an error in them cannot make a bound invalid.
+- Not shared: the arithmetic (mpmath `iv` against python-flint arb), the recursion, the residual products, the
+  majorant algebra and its representation, the kernel bounds' code and the geometry checks. `compare.py` imports both
+  codes by design and is part of neither check.
+
+**The certificate's own commands, rerun** from `solver/proof/` of this branch with python-flint 0.9.0 and FLINT 3.6.0
+(raw `I354-mac/sector_m3/cert_*`, 91acfd8fa; `cert_exit_codes.txt`):
+
+| command | exit | against the stored output |
+|---|---|---|
+| `lemma6_sector_M.py --M=3 --rp=0.1 --k=20 --box=1e-6 --Z=0.004489 --json=…` | 0 | JSON equal; log equal but for one line's wording (§9.4 item 4) |
+| `lemma6_sector_M.py --M=3 --scan --json=…` | 0 | log and JSON equal but for the timings |
+| `mutations_M.py`'s `S_series_M3` (`--M=3 --rp=0.1 --k=20 --mutate=series`) | 0: caught | as `mutations_cheap.log` |
+| `S_series_M3_box` (the same with `--box=1e-6`) | 0: caught | as `mutations_cheap.log` |
+| `S_control_rp` (`--M=3 --rp=0.13 --k=10`), the docstring's control | 2: fails | as `mutations_cheap.log`; contraction 1.4590 |
+
+### 9.4 Discrepancies and observations (reported, not fixed), and the verdict
+
+1. **The real reach 0.0841 is rounded up.** (R₊/√2)^{1/2} = 0.0840896415. A_lemmas_M.md §3.3 (lemma 6b₀(3)) and
+   A_certify.md §11.4 (lines 1238 and 1394) quote 0.0841, and the log prints 0.08409 (`.5f`, rounded to nearest).
+   The points 0.0840896 < ξ ≤ 0.0841 are not in D. Nothing downstream uses them: the flat estimate stops at
+   ξ_a = 0.067.
+2. **The old sector lemma runs at k = 40, not 20.** `sector_old_M` takes its k from `run_M`'s centre run, which caps
+   it at 40 (`kcap`). The log does not print it, and A_lemmas_M.md §3.3's table puts 0.5408 in the row whose k column
+   says 20. At k = 20 the certificate gives 0.6432 (T7). Every k of 20, 30 and 40 passes in both codes.
+3. **The one-monomial majorant is loose on the old sector lemma's fast rows**: 0.5408 where per-monomial bounds give
+   0.3069 (§9.3 item 1). It is valid, with margin.
+4. **The stored log's structural-order line predates #1155's exact-order check.** It reads "(structural, >= N - 1:
+   True)", and the code now prints "(structural, N for p and v and N - 1 for c: True)". Every number is equal.
+5. **§9.2's "38 times smaller"** compares weighted forcings whose weights are scaled differently (the certificate's
+   least weight is 1.5, mine 1). Per component the certificate's forcing over X₆ is 58–85 times smaller than mine
+   (§9.3 item 3).
+6. **Not covered here:** the flat estimate (lemma 6a's step 1), which `lemma6_sector_M.py` runs with the same
+   `lipschitz_M` and a third kernel bound, and lemma S(5). This review's code has not itself been reviewed.
+
+**Verdict. Lemma S(3) and lemma 6b₀(3) are confirmed by a second implementation over X₆ = x̂ ± 10⁻⁶.** Every
+acceptance item passes:
+- This review's majorant certifies both at the certificate's settings (§9.2).
+- On the same series, ball and weights, each of the certificate's 133 Lipschitz entries, in both lemmas, equals or
+  exceeds mine (T1d). Its forcing does at x̂ and is a tighter enclosure of the same polynomial over X₆ (§9.3 item 4).
+  Every difference over 1 % is explained in §9.3, and the emulation (T5) reproduces the certificate's matrices.
+- Five planted errors make this review fail, each with exit 1 (§9.2).
+- What the two share is listed in §9.3.
+
+**Edits made here.** A_lemmas_M.md's opening summary, §3.3's certified paragraph and its review summary (§6.1) now
+say that lemmas S(3) and 6b₀(3) have a second implementation, and that the flat estimate and lemma S(5) have none.
+PROOF_QUEUE.md's P2 row and its P2 plan mark them done. **Proposed text, not edited here:**
+- A_lemmas_M.md §3.3, lemma 6b₀(3): "on the real segment up to 0.0840" (or "(R₊/√2)^{1/2} = 0.08408…") for "up to
+  0.0841"; the same in A_certify.md §11.4 (lines 1238 and 1394) for M = 1; and `lemma6_sector_M.py`'s log line
+  rounded down.
+- A_lemmas_M.md §3.3's table: "old sector lemma (diag, k = 40)" in the column header, or a note under it.
+
+### 9.5 Reproduce
+
+From `solver/proof/review_354/sector_m3/`, with mpmath 1.3.0, and python-flint 0.9.0 for `compare.py`:
+
+```
+python3 review.py --scan                 # (P0)-(P5b) and lemma S at x^, exit 0 (about 50 s)
+python3 review.py --mutate=coef          # K1: (P0) fails, exit 1
+python3 review.py --mutate=drop          # K2: (P5) fails, exit 1
+python3 review.py --mutate=rp            # K3: (P2) fails, exit 1
+python3 review.py --mutate=sector        # K4: (P3) and (P4) fail, exit 1
+python3 review.py --mutate=series        # K5: (P1) and (P0) fail, exit 1
+python3 compare.py                       # (T1)-(T7) against the certificate, exit 0 (about 75 s)
+```
+
+`run_sector_m3.sh` in `I354-mac/sector_m3/` runs the review and its controls; that folder's README gives the
+certificate's commands as they were run. Times are on a Mac (Mac17,3) at nice 10.
