@@ -119,8 +119,9 @@ Conventions for the Claude sessions (cloud and local) that run computations here
   (`Fraction(Decimal(s))`, or mpmath or arb from the string), never `float(D)`, since at D 255 half an ulp of D moves Δ by
   up to 4×10⁻¹⁸, thousands of times the rows' err (#1218, #1219). The qd and kf21 rows (D 67.7–73.1) were solved at the
   double `float(D)`, and the dd rows at `round(D, 6)` as a double (`hp/scan_hp.py`), so those are read as doubles: at the
-  decimal they scatter by 10⁻¹⁷. The pinned rows' D is untested. `hp/i1087/band_check.py` checks the ladder band at the
-  decimal.
+  decimal they scatter by 10⁻¹⁷. The low-D tilted rows (`hp/data/delta_tilted_lowD.csv`, the walk of #1153) were solved
+  at the double too: `hp/i1153/pilot.py` passes `float(meta["D"])` to the solver. The pinned rows' D is untested.
+  `hp/i1087/band_check.py` checks the ladder band at the decimal.
 - **Stored Δ parts:** `delta_all.csv`, `delta_qd.csv` and `delta_series.csv` store each Δ part as the `repr` of an f64.
   Read one with `hp/dd_parts.py` (`part(text)`, `total(row, names)`), never with `mp.mpf(text)`: the decimal is up to
   1.1×10⁻¹⁶ from the double, and Track C's σ floor of 10⁻¹⁶ turns that into a change of Δ(250) and its E
