@@ -743,6 +743,43 @@ So the 6a computation works at M = 3 with a margin of about 20–30, as numerica
 plausible contributor, not separated out here: ω ranges over X₆ (10⁻⁶) in this pilot, against a 10⁻⁹ box at M = 1.
 The run itself is the cost to plan for: about 50 minutes at load 15–19.
 
+### 4.4 Lemma 6a(5)'s B in multiprecision CAPD (#426)
+
+#189's double-precision CAPD run of 6a(5)'s backward flow overlaps all 1482 real enclosures of I184's X and B at p̂
+(38 of X, four per complex entry of B by Cauchy–Riemann), but only 928 lie inside them. Code:
+`solver/proof/review_189/capd_m5.cpp`, mode `c1mp` (CAPD 6.1.0's `MpC1Rect2Set` in MPFR intervals), and `compare.py`.
+Raw: `I426-mac/`.
+
+**Why the double run is not inside.** Every one of its 554 misses is a radius, not a position: its midpoints are within
+9×10⁻⁴ stored radii of I184's, and its radius is up to 4.47 times the stored one (B entries of rows D±5, S±5
+against columns D±1, S±1, C₀). The radius comes from the step's Jacobian evaluated over the whole state set, which does
+not depend on the precision.
+
+**Pilot** (the leg ξ 0.3 → 0.29, 4% of the path, from the same start box; one process at nice 10 on an Apple M5):
+
+| run | steps | time | B's largest radius | radius / double's, worst block (median) |
+|---|---|---|---|---|
+| `c1`, double, order 20, tol 10⁻¹⁷ (#189's settings) | 3 | 5 s | 1.570×10⁻¹⁰ | 1 |
+| `c1mp`, 128 bits, order 20, tol 10⁻¹⁷ | 3 | 34 s | 1.578×10⁻¹⁰ | 1.00 |
+| `c1mp`, 128 bits, order 24, tol 10⁻³⁰ | 7 | 102 s | 8.50×10⁻¹¹ | 0.61 |
+| `c1mp`, 160 bits, order 24, tol 10⁻⁴⁰ | 16 | 210 s | 6.43×10⁻¹¹ | 0.49 |
+| `c1mp`, 128 bits, order 16, tol 10⁻³⁰ | 27 | 167 s | 5.97×10⁻¹¹ | 0.47 |
+
+The worst block is the 80 real entries of the rows and columns above. At #189's settings the 128-bit run gives the
+double run's radii (median ratio 0.9998). Smaller steps, which only the multiprecision run can take at its tolerance,
+narrow B, and order 12 at 10⁻³⁰ (stopped at s = 0.3) gains only 8% more than order 16 at 4 times the cost.
+
+**Protocol** (fixed before the full run).
+
+- Run: `capd_m5 c1mp` at 128 bits, order 16, tol 10⁻³⁰, from #189's start box (`I189-mac/inputs/start6a_I184_phat.txt`:
+  the hull of y and σ(y) at ξ₁ = 0.3 from I103's box file, w over p̂ ± 10⁻¹⁸) along the real axis to ξ_a = 0.067,
+  with a 4-hour cap on wall time.
+- Comparison: `compare.py a --expect=inside` against `I184-macm3/B_M5_sub1e-18_phat.json`, exactly, in rationals.
+- Acceptance (#426): all 1482 inside, and the coefficient mutation of #189 (`--eps=1e-5`: the 2 of −(2 + s)Q scaled by
+  1 + 10⁻⁵), run with the same settings, misses I184's X or B in some component (`compare.py a --expect=miss`, exit 0).
+- Forecast: 2.5 hours per run (about 1460 steps at 6.2 s). Scaling each entry of the double run's B by its pilot
+  ratio puts 1388 of 1482 inside (1368 with the median ratio 0.51), so the acceptance is expected to fail.
+
 ## 5. Lemma 6b₁
 
 Code: `solver/proof/lemma6b1_cover_M.py` (design, runs, check), `lemma6b1_disc_M.py` (lemma D) and
