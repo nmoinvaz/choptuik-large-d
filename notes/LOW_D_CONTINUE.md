@@ -228,6 +228,13 @@ solution as analytic "from Γ through to somewhat to the future of C₀⁻" (LIT
    to 23 grid points each side at 3.02. That note's inference, that no characteristic closes, still stands here, since
    ⟨c − x⟩_θ stays at 0.027 or more.
 7. **Nothing below D* was computed.** The oval's size and the costs are estimates.
+8. **W52 (D 3.00928125) is the one kept walk row above the own-plan gate.** The walk adopted the gate (|F| at most
+   10⁻²⁰ on the state's own plan) at W65, after W52's row was taken, and W52's own-plan residual is 4.96×10⁻²⁰ (raw
+   `I1153-mm5/frontier/h22/planchk/W52_pt_own.log`, ed0f6eb81). Its γ
+   run's two Newton steps on the stored plan moved Δ by −9.575×10⁻²³, to |F| 3.7×10⁻²⁸ (raw
+   `I1274-macm3/d300928125_m320_h22/delta_steps_gate.txt`, 2a7b7e8b3; its check of each step's recorded dΔ fires on a
+   10⁻²⁷ shift). The replans of W65 and W66 moved Δ by 6.1×10⁻²³ and 7.8×10⁻²², so W52's gate failure moves Δ by
+   about as much as theirs did. The row stays as stored.
 
 ## 8. The walk's kept chart runs out of margin
 
