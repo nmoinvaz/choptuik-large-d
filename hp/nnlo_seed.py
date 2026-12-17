@@ -713,14 +713,22 @@ def cmd_table(argv):
     jf = {r["src"]: r for r in json.load(open(os.path.join(fold, "b1", "predict_Ffit.json")))["rows"]}
     with open(os.path.join(out, "nnlo_seed_b1.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["D", "state", "law", "R_K1K2", "R_K1", "R_F", "R_K2neg", "R_exact_profile", "R_K1K2_stateDelta",
-                    "R_K1K2_Ffit", "source"])
-        for r in js["rows"]:
-            w.writerow([f"{r['D']:.10g}", r["src"], f"{r['law']:.4e}", f"{r['K1K2 (B1)|series']['Om']:.5e}",
-                        f"{r['K1, K2 dropped (C1)|series']['Om']:.5e}", f"{r['F alone|series']['Om']:.5e}",
-                        f"{r['K2 x -1|series']['Om']:.5e}", f"{r['floor']['Om']:.5e}",
-                        f"{r['K1K2 (B1)|state']['Om']:.5e}", f"{jf[r['src']]['K1K2 (B1)|series']['Om']:.5e}",
-                        "I1092-mac/b1/predict.json, predict_Ffit.json"])
+        w.writerow(["D", "state", "role", "law", "R_K1K2", "R_K1", "R_F", "R_K2neg", "R_exact_profile",
+                    "R_K1K2_stateDelta", "R_K1K2_Ffit", "source"])
+        info = os.path.join(fold, "fields_info", "predict_info.json")
+        sets = [(js["rows"], "B1 test" , "I1092-mac/b1/predict.json, predict_Ffit.json")]
+        if os.path.exists(info):
+            sets.append((json.load(open(info))["rows"], "information", "I1092-mac/fields_info/predict_info.json"))
+        for rows_, role, src in sets:
+            for r in rows_:
+                role_r = role if role != "B1 test" or r["src"] in ("fields_D245.6366_S.npz", "fields_D263.5987_A.npz") \
+                    else "information"
+                ff = jf.get(r["src"]) if role == "B1 test" else None
+                w.writerow([f"{r['D']:.10g}", r["src"], role_r, f"{r['law']:.4e}", f"{r['K1K2 (B1)|series']['Om']:.5e}",
+                            f"{r['K1, K2 dropped (C1)|series']['Om']:.5e}", f"{r['F alone|series']['Om']:.5e}",
+                            f"{r['K2 x -1|series']['Om']:.5e}", f"{r['floor']['Om']:.5e}",
+                            f"{r['K1K2 (B1)|state']['Om']:.5e}",
+                            f"{ff['K1K2 (B1)|series']['Om']:.5e}" if ff else "", src])
     rows = []
     for f in sorted(glob.glob(os.path.join(fold, "b2", "seed_D*.json"))):
         b = json.load(open(f))
@@ -745,7 +753,7 @@ def cmd_table(argv):
         w.writerow(["D", "layout", "M", "x_last", "ks", "hmob", "seed", "maxF", "maxF_interior", "maxF_horizon", "dist_p1",
                     "dist_c0", "dist_pm", "dist_c", "dist_mh", "dist_Delta", "source"])
         w.writerows(rows)
-    print(f"wrote {out}/nnlo_seed_b1.csv ({len(js['rows'])} rows) and nnlo_seed_b2.csv ({len(rows)} rows)")
+    print(f"wrote {out}/nnlo_seed_b1.csv and nnlo_seed_b2.csv ({len(rows)} rows)")
     return 0
 
 
