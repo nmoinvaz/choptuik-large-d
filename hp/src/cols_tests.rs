@@ -82,6 +82,20 @@ fn same(a: V8, b: V8) -> bool {
     a.to_array().iter().zip(b.to_array()).all(|(x, y)| x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()))
 }
 
+/// Read the scratch by field for comparison with the field-wide recursion.
+#[cfg(hp_lane_series)]
+pub(crate) fn unpack_scratch<T: Lane, const B: usize>(w: &mut Work<T, B>) {
+    for i in [6, 7, 9, 10, 11, 12, 13, 14] {
+        let packed = w.aux[i].clone();
+        for (k, field) in w.aux[i].iter_mut().enumerate() {
+            for b in 0..B {
+                let j = b * packed.len() + k;
+                field.0[b] = packed[j / B].0[j % B];
+            }
+        }
+    }
+}
+
 /// entries (lane vectors' values, hi and lo, and f64 tangents) of two works that differ, and the number compared
 fn work_diff<T: Lane, const B: usize>(a: &Work<T, B>, b: &Work<T, B>) -> (usize, usize) {
     let (mut nd, mut nt) = (0, 0);
@@ -132,6 +146,8 @@ fn coeffs_diff<T: Lane, const B: usize>(ctx: &Ctx<B>, seed: u64, kt: usize, edge
         let asked = FUSE_SD.with(|f| f.get()).unwrap_or_else(fuse_sd);
         assert_eq!(sd_untouched(ctx, x0, omega, &s, kt), asked, "the lane-vector form ran the other form of its sums");
     }
+    #[cfg(hp_lane_series)]
+    unpack_scratch(&mut wc);
     work_diff(&wf, &wc)
 }
 

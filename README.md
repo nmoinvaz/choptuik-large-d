@@ -1084,6 +1084,10 @@ No human expert has reviewed it. The results should be read with that in mind, a
 [METHODS.md](METHODS.md) covers how the points are computed and checked, and [LARGE_D.md](LARGE_D.md) the large-D
 theory.
 
+The [Taylor step benchmark](hp/src/fill_bench.rs) compares two ways to store scratch coefficients. The experimental
+layout groups each lane vector's orders together so that a Cauchy sum touches fewer memory pages, following Goto
+and van de Geijn.[^27] The spectral derivative still reads a full grid at each order.
+
 [^1]: M. W. Choptuik, PRL 70, 9 (1993).
 [^2]: T. Koike, T. Hara and S. Adachi, PRL 74, 5170 (1995), [gr-qc/9503007](https://arxiv.org/abs/gr-qc/9503007).
 
@@ -1116,3 +1120,6 @@ theory.
 [^25]: `dDelta_exact` comes from `hp/qdh_delta_check.py` (version 3) at the tag `archive/claude-qd-mac-on-main`,
     not on main; its record and how to run it are in [notes/QUAD_DOUBLE.md](notes/QUAD_DOUBLE.md) section 9.
 [^26]: E. W. Hirschmann and D. M. Eardley, PRD 56, 4696 (1997), [gr-qc/9511052](https://arxiv.org/abs/gr-qc/9511052).
+[^27]: K. Goto and R. van de Geijn, [On Reducing TLB Misses in Matrix
+    Multiplication](https://www.cs.utexas.edu/ftp/techreports/tr02-55.pdf), FLAME Working Note 9,
+    University of Texas at Austin (2002).

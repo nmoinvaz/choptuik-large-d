@@ -869,9 +869,9 @@ pub fn taylor_coeffs<T: Lane, const B: usize>(ctx: &Ctx<B>, x0: f64, omega: T, w
     }
     if (T::VAL_F64 || T::TAN_F64) && !by_fields() {
         if fuse_sd() {
-            taylor_coeffs_cols::<T, B, true>(ctx, x0, omega, w)
+            taylor_coeffs_cols::<T, B, true, { cfg!(hp_lane_series) }>(ctx, x0, omega, w)
         } else {
-            taylor_coeffs_cols::<T, B, false>(ctx, x0, omega, w)
+            taylor_coeffs_cols::<T, B, false, { cfg!(hp_lane_series) }>(ctx, x0, omega, w)
         }
     } else {
         taylor_coeffs_fields(ctx, x0, omega, w)
@@ -1150,6 +1150,30 @@ fn lane_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize, b: usize) -> T {
     s
 }
 
+// The scratch series used only in pairs can keep each vector's orders together.
+// The state and its derivatives stay contiguous across the grid.
+#[inline(always)]
+fn store_term<T: Lane, const B: usize, const PACK: bool>(x: &mut [Fl<T, B>], k: usize, b: usize, v: T) {
+    #[cfg(hp_lane_series)]
+    if PACK {
+        multidouble::field::LaneSeries::scratch(x)[b][k] = Fl([v]);
+        return;
+    }
+    x[k].0[b] = v;
+}
+
+#[inline(always)]
+fn scratch_sum<T: Lane, const B: usize, const PACK: bool>(
+    x: &mut [Fl<T, B>], y: &mut [Fl<T, B>], k: usize, lo: usize, hi: usize, b: usize,
+) -> T {
+    #[cfg(hp_lane_series)]
+    if PACK {
+        use multidouble::field::LaneSeries;
+        return lane_cs(&LaneSeries::scratch(x)[b], &LaneSeries::scratch(y)[b], k, lo, hi, 0);
+    }
+    lane_cs(x, y, k, lo, hi, b)
+}
+
 /// `taylor_coeffs_fields` one lane vector at a time, for the f64 lanes. At each order the tau derivatives come first
 /// (D couples the points, and reads only p_k and m_k); the rest of the order acts on each point alone, so it runs lane
 /// vector by lane vector: every Cauchy sum of the order and the four new coefficients for vector b, then b + 1. Each
@@ -1157,7 +1181,7 @@ fn lane_sq<T: Lane, const B: usize>(x: &[Fl<T, B>], k: usize, b: usize) -> T {
 /// and every other operation is the field operation's on that vector, so the coefficients are the field-wide form's
 /// bit for bit. A vector's terms of one order stay in cache across its sums, where the field-wide form streams each
 /// series through the cache once per sum (notes/MIXED_PRECISION.md, memory traffic).
-fn taylor_coeffs_cols<T: Lane, const B: usize, const FUSE: bool>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
+pub(crate) fn taylor_coeffs_cols<T: Lane, const B: usize, const FUSE: bool, const PACK: bool>(ctx: &Ctx<B>, x0: f64, omega: T, w: &mut Work<T, B>) {
     let kt = w.kt;
     let rate = w.rate;
     let [p, m, a, c] = &mut w.c[..] else { unreachable!("four fields") };
@@ -1199,11 +1223,11 @@ fn taylor_coeffs_cols<T: Lane, const B: usize, const FUSE: bool>(ctx: &Ctx<B>, x
             let (ss, sd) = if FUSE {
                 lane_cs_sd(g, c, p, m, n1, k, b)
             } else {
-                ps[k].0[b] = p[k].0[b] + m[k].0[b];
-                pd[k].0[b] = p[k].0[b] - m[k].0[b];
-                gs[k].0[b] = gk + c[k].0[b].mulp(n1);
-                gd[k].0[b] = gk - c[k].0[b];
-                (lane_cs(gs, ps, k, 0, k, b), lane_cs(gd, pd, k, 0, k, b))
+                store_term::<T, B, PACK>(ps, k, b, p[k].0[b] + m[k].0[b]);
+                store_term::<T, B, PACK>(pd, k, b, p[k].0[b] - m[k].0[b]);
+                store_term::<T, B, PACK>(gs, k, b, gk + c[k].0[b].mulp(n1));
+                store_term::<T, B, PACK>(gd, k, b, gk - c[k].0[b]);
+                (scratch_sum::<T, B, PACK>(gs, ps, k, 0, k, b), scratch_sum::<T, B, PACK>(gd, pd, k, 0, k, b))
             };
             let s = ss - (xp - xm);
             let d = sd - (xp + xm);
@@ -1217,21 +1241,21 @@ fn taylor_coeffs_cols<T: Lane, const B: usize, const FUSE: bool>(ctx: &Ctx<B>, x
                 xc = xc + c[k - 1].0[b];
             }
             let (wk, vk) = if k <= 2 { ((-xc).addc(x2[k]), xc.addc(x2[k])) } else { (-xc, xc) };
-            ww[k].0[b] = wk;
-            vv[k].0[b] = vk;
+            store_term::<T, B, PACK>(ww, k, b, wk);
+            store_term::<T, B, PACK>(vv, k, b, vk);
             if k == 0 {
                 iw0[b] = one / wk;
                 iv0[b] = one / vk;
             }
             let (sp, sm) = if k >= 1 {
-                (lane_cs(ww, jp, k + 1, 1, k, b), lane_cs(vv, jm, k + 1, 1, k, b))
+                (scratch_sum::<T, B, PACK>(ww, jp, k + 1, 1, k, b), scratch_sum::<T, B, PACK>(vv, jm, k + 1, 1, k, b))
             } else {
                 (T::zero(), T::zero())
             };
             let jpk = (rp - sp) * iw0[b];
             let jmk = (rm - sm) * iv0[b];
-            jp[k + 1].0[b] = jpk;
-            jm[k + 1].0[b] = jmk;
+            store_term::<T, B, PACK>(jp, k + 1, b, jpk);
+            store_term::<T, B, PACK>(jm, k + 1, b, jmk);
             p[k + 1].0[b] = jpk.mulc(ik1);
             m[k + 1].0[b] = jmk.mulc(ik1);
         }

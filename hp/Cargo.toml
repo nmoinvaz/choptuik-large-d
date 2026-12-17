@@ -8,6 +8,9 @@ description = "Double-double (~32 digit) DSS solver: Taylor stepping in x, collo
 name = "_hpkernel"
 crate-type = ["cdylib", "rlib"]
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(hp_lane_series)'] }
+
 [features]
 python = ["dep:pyo3", "dep:numpy"]
 # a counting global allocator and its report (src/memprof.rs, #1119); off in every build but the memory profile
