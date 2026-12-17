@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 351 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 352 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f684"></a>F684 | 2026-12-17 | gamma at D 3.0095625, M 320, on the 22-node walk state W43 = 0.1112223211547194506961181 (mode residual 1.7e-28, \|F\| 1.5e-27 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f683"></a>F683 | 2026-12-17 | Delta at M 320 on 22 nodes: 2.0478793570137763 at D 3.00896875 (\|F\| 5.0e-28, from a build that keeps W60's chart and plan) and 2.0473639794398386 at D 3.0089375 (\|F\| 7.7e-27, from a build that keeps W61's chart and plan). The local exponent's lowest point is now 0.0721 at D 3.008953125, 6.7e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f682"></a>F682 | 2026-12-17 | Lemma S(3) and lemma 6b0(3) are confirmed by a second implementation in mpmath intervals sharing no code with the certificate: over X6 it certifies both at the certificate's settings, and each of the certificate's 133 Lipschitz entries equals or exceeds its own on the same series. The real reach is now quoted as 0.0840, rounded down. | certified | P2 certificate | [#354](https://github.com/nmoinvaz/choptuik-large-d/issues/354) |
 | <a id="f681"></a>F681 | 2026-12-17 | gamma at D 3.125, M 256 (#1070): 0.21482076603238787 (lam 4.655043450730611), one sign change of det M(lam) in 8 determinants, \|F\| 9.4e-29 after the polish. No lower M was run at D 3.125, so there is no gamma dM; the drop of 0.01257 from gamma(3.15) at M 160 mixes D and M. | numerical evidence | low D | [#1070](https://github.com/nmoinvaz/choptuik-large-d/issues/1070) |
