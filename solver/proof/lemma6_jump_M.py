@@ -82,7 +82,7 @@ def dyadic_dec(m, e):
     expansion, so the string holds every digit"""
     if e >= 0:
         return str(m << e)
-    s = str(abs(m) * 5 ** -e)
+    s = str(abs(m) * 5 ** int(-e))
     return f"{'-' if m < 0 else ''}{s[0]}.{s[1:] or '0'}e{len(s) - 1 + e}"
 
 
@@ -100,6 +100,11 @@ def norm_me(m, e):
         return 0, 0
     z = (m & -m).bit_length() - 1
     return m >> z, e + z
+
+
+def frac(me):
+    """the exact value of a (man, exp) pair"""
+    return Fraction(me[0]) * Fraction(2) ** int(me[1])
 
 
 def ball_me(a):
@@ -150,7 +155,7 @@ def parse_exact(p, tally, plain=False):
             raise ValueError(f"an exact B holds a decimal that is not a dyadic: {mid_s if mid is None else rad_s}")
         a = exact_ball(mid, rad, plain)
         gm, gr = ball_me(a)
-        want, got = Fraction(rad[0]) * Fraction(2) ** rad[1], Fraction(gr[0]) * Fraction(2) ** gr[1]
+        want, got = frac(rad), frac(gr)
         if gm != mid or got < want:
             raise ValueError(f"a reloaded ball does not contain the stored one: mid {mid_s}, rad {rad_s}")
         tally[0] += 1
@@ -272,7 +277,7 @@ def load_B(path, stats=None, plain=False):
         zs = [parse(p) for p in cells]
         info = dict(format="decimal" if isinstance(cells[0][0], list) else "arb strings", balls=2 * len(cells))
         if info["format"] == "decimal":
-            infl = [Fraction(ball_me(a)[1][0]) * Fraction(2) ** ball_me(a)[1][1] / Fraction(q[1]) - 1
+            infl = [frac(ball_me(a)[1]) / Fraction(q[1]) - 1
                     for p, z in zip(cells, zs) for q, a in zip(p, (z.real, z.imag)) if Fraction(q[1]) > 0]
             info.update(radii_unchanged=sum(x == 0 for x in infl), max_rel_inflation=float(max(infl, default=0)))
     if stats is not None:
@@ -297,7 +302,7 @@ def same_balls(orig, back):
         for a, b in ((z.real, w.real), (z.imag, w.imag)):
             n += 1
             (am, ar), (bm, br) = ball_me(a), ball_me(b)
-            ra, rb = (Fraction(r[0]) * Fraction(2) ** r[1] for r in (ar, br))
+            ra, rb = frac(ar), frac(br)
             same_mid += am == bm
             same_rad += ar == br
             smaller += rb < ra
@@ -325,8 +330,8 @@ def reload_selftest(mutate=None):
 
     def draw():                 # a midpoint of VI.PREC bits; a radius from 1e-15 to 1e-3 of it, as in a real B
         x = arb(rng.randint(1, 10 ** 30)) / 10 ** 30
-        x = (x.sqrt() * arb(rng.random()) + arb(1) / 7).exp() * rng.choice([1, -1]) * arb(10) ** rng.randint(-60, 10)
-        return x + arb(0, abs(x).mid() * arb(10) ** -rng.randint(3, 15))
+        x = (x.sqrt() * arb(rng.random()) + arb(1) / 7) * rng.choice([1, -1]) * arb(10) ** int(rng.randint(-60, 10))
+        return x + arb(0, abs(x).mid() * arb(10) ** int(-rng.randint(3, 15)))
     V = acb_mat([[acb(draw(), draw()) for _ in range(nd)] for _ in range(nd)])
     edge = [arb(0), arb(-3), arb(0, 1), exact_ball((5, -3), (1, -100)), exact_ball((1, 0), (2 ** 29 + 1, -40)),
             exact_ball((1, 0), (2 ** 30 - 1, -40)), exact_ball((-7, 5), (3, 2000)), exact_ball((1, 0), (1, -5000))]
@@ -435,7 +440,7 @@ def rho6a_ball(path):
         m, r = (Fraction(s) for s in d["rho6a_ball"])
         return m - r, m + r, "rho6a_ball (exact)"
     (mm, me), (rm, re) = ball_me(arb(d["rho6a"]))
-    m, r = Fraction(mm) * Fraction(2) ** me, Fraction(rm) * Fraction(2) ** re
+    m, r = frac((mm, me)), frac((rm, re))
     return m - r, m + r, f"rho6a string {d['rho6a']} (outward)"
 
 
