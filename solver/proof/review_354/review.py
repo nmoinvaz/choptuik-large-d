@@ -171,12 +171,23 @@ def agreement(r, gauge, K):
     try:
         val = lambda e: mp.mpc(mp.mpf(e[0]), mp.mpf(e[1]))  # noqa: E731
         worst, where, count = mp.mpf(0), None, 0
+        vworst, vwhere, vcount = mp.mpf(0), None, 0
 
-        def cmp(mine, theirs, label):
-            nonlocal worst, where, count
-            count += 1
+        def cmp(mine, theirs, label, poly=None, x=None):
+            # relative difference; a value that vanishes by construction (a gauge condition such as G_k(1) = 0 in the
+            # light-cone gauge, |value| <= 1e-50 of the size of its terms) is measured against the size of its terms
+            nonlocal worst, where, count, vworst, vwhere, vcount
             d = abs(mine - theirs)
             s = max(abs(mine), abs(theirs))
+            if poly is not None:
+                size = sum((abs(c) * abs(x) ** j for j, c in enumerate(poly)), mp.mpf(0))
+                if s <= mp.mpf(10) ** -50 * size:
+                    vcount += 1
+                    rel = mp.mpf(0) if d == 0 else (d / size if size > 0 else mp.inf)
+                    if rel > vworst:
+                        vworst, vwhere = rel, label
+                    return
+            count += 1
             rel = mp.mpf(0) if d == 0 else (d / s if s > 0 else mp.inf)
             if rel > worst:
                 worst, where = rel, label
@@ -185,10 +196,10 @@ def agreement(r, gauge, K):
         for xkey, ser in js["series"].items():
             x = mp.mpf(xkey)
             for k in range(1, K + 1):
-                cmp(orec.peval(r["D"][k], x), val(ser["D"][k - 1]), f"D_{k}({mp.nstr(x, 3)})")
-                cmp(orec.peval(r["S"][k], x), val(ser["S"][k - 1]), f"S_{k}({mp.nstr(x, 3)})")
-                cmp(orec.peval(r["G"][k], x), val(ser["G"][k - 1]), f"G_{k}({mp.nstr(x, 3)})")
-                cmp(orec.peval(r["B"][k + 1], x), val(ser["B"][k - 1]), f"B_{k + 1}({mp.nstr(x, 3)})")
+                cmp(orec.peval(r["D"][k], x), val(ser["D"][k - 1]), f"D_{k}({mp.nstr(x, 3)})", r["D"][k], x)
+                cmp(orec.peval(r["S"][k], x), val(ser["S"][k - 1]), f"S_{k}({mp.nstr(x, 3)})", r["S"][k], x)
+                cmp(orec.peval(r["G"][k], x), val(ser["G"][k - 1]), f"G_{k}({mp.nstr(x, 3)})", r["G"][k], x)
+                cmp(orec.peval(r["B"][k + 1], x), val(ser["B"][k - 1]), f"B_{k + 1}({mp.nstr(x, 3)})", r["B"][k + 1], x)
         for j, lst in js["taylorD"].items():
             for k in range(1, K + 1):
                 p = r["D"][k]
@@ -200,9 +211,10 @@ def agreement(r, gauge, K):
                 c = p[int(j)] if int(j) < len(p) else mp.mpc(0)
                 cmp(c, val(lst[k - 1]), f"G_{k}[x^{j}]")
         for k in range(1, K + 1):
-            cmp(orec.peval(r["G"][k], 0), val(js["g0"][k - 1]), f"G_{k}(0)")
-            cmp(orec.peval(r["G"][k], 1), val(js["g1"][k - 1]), f"G_{k}(1)")
-        return worst <= AGREE_BAR, worst, where, count
+            cmp(orec.peval(r["G"][k], 0), val(js["g0"][k - 1]), f"G_{k}(0)", r["G"][k], mp.mpf(0))
+            cmp(orec.peval(r["G"][k], 1), val(js["g1"][k - 1]), f"G_{k}(1)", r["G"][k], mp.mpf(1))
+        ok = worst <= AGREE_BAR and vworst <= AGREE_BAR
+        return ok, worst, where, count, (vworst, vwhere, vcount)
     finally:
         mp.mp.prec = old
 
@@ -282,10 +294,12 @@ def run_config(name, K, mutate, do_t1, record):
         ok_all &= okB
 
     # (C4)
-    okC, worst, where, count = agreement(r, gauge, K)
+    okC, worst, where, count, (vw, vwh, vc) = agreement(r, gauge, K)
     print(f"(C4) agreement with b3_outer_m1.py over {count} numbers: largest relative difference "
-          f"{mp.nstr(worst, 3)} at {where}: {'PASS' if okC else 'FAIL'}")
-    rec["C4"] = {"ok": okC, "worst": str(worst), "where": where, "count": count}
+          f"{mp.nstr(worst, 3)} at {where}; {vc} values zero by construction, largest difference over the size of "
+          f"their terms {mp.nstr(vw, 3)} at {vwh}: {'PASS' if okC else 'FAIL'}")
+    rec["C4"] = {"ok": okC, "worst": str(worst), "where": where, "count": count,
+                 "vanishing": {"worst": str(vw), "where": vwh, "count": vc}}
     ok_all &= okC
 
     # norms for the record
