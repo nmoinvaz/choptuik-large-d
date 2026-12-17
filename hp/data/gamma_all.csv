@@ -31,6 +31,20 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 8.059375,48,0.44705184769515793,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
 8.1375,48,0.44748444778946544,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
 8.2,48,0.4478235731954508,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+3.15,96,0.22738618769170593,highM,I1070-dh170/lowD_gamma_D3.15_M96.jsonl,,,,,,sum,,missing:gamma dM
+3.15,128,0.22738724224291604,highM,I1070-macm3/lowD_gamma_D3.15_M128_r2.jsonl,1.1e-06,gamma dM,,,1.1e-06,sum,cross-check,gamma dM:cross-check:1.1e-06
+3.15,160,0.22738714719098427,highM,I1070-win2/r4_D3.15_M160.jsonl,9.5e-08,gamma dM,,,9.5e-08,sum,cross-check,gamma dM:cross-check:9.5e-08
+3.3,160,0.28071219293576377,highM,I1070-win2/r3_D3.3_M160.jsonl,,,,,,sum,,missing:gamma dM
+3.35,96,0.29330274206849105,highM,I1070-dh170/lowD_gamma_D3.35_M96.jsonl,,,,,,sum,,missing:gamma dM
+3.35,160,0.29330276761775004,highM,I1070-win2/r2_D3.35_M160.jsonl,2.6e-08,gamma dM,,,2.6e-08,sum,cross-check,gamma dM:cross-check:2.6e-08
+3.4,96,0.30424683442850586,highM,I1070-win2/r1a_D3.4_M96.jsonl,,,,,,sum,,missing:gamma dM
+3.4,160,0.30424681391063524,highM,I1070-win2/r1b_D3.4_M160.jsonl,2.1e-08,gamma dM,,,2.1e-08,sum,cross-check,gamma dM:cross-check:2.1e-08
+3.425,96,0.3092042954088694,highM,I1070-macm3/lowD_gamma_D3.425_M96.jsonl,,,,,,sum,,missing:gamma dM
+3.425,128,0.3092042855656502,highM,I1070-macm3/lowD_gamma_D3.425_M128_r2.jsonl,9.8e-09,gamma dM,,,9.8e-09,sum,cross-check,gamma dM:cross-check:9.8e-09
+3.45,96,0.3138622492236686,highM,I1070-dh170/lowD_gamma_D3.45_M96.jsonl,,,,,,sum,,missing:gamma dM
+3.45,128,0.3138622497447941,highM,I1070-dh170/lowD_gamma_D3.45_M128.jsonl,5.2e-10,gamma dM,,,5.2e-10,sum,cross-check,gamma dM:cross-check:5.2e-10
+3.475,96,0.31824803167618887,highM,I1070-dh170/lowD_gamma_D3.475_M96.jsonl,,,,,,sum,,missing:gamma dM
+3.475,128,0.3182480362494697,highM,I1070-dh170/lowD_gamma_D3.475_M128.jsonl,4.6e-09,gamma dM,,,4.6e-09,sum,cross-check,gamma dM:cross-check:4.6e-09
 3.044375,96,0.15793476925904296,tau,I1078-win2/4_root_m96_6.25_6.50.jsonl,,,,,,sum,,missing:gamma dM
 3.044375,128,0.1579347405150509,tau,I1078-win2/root_m128.jsonl,2.9e-08,gamma dM,,,2.9e-08,sum,cross-check,gamma dM:cross-check:2.9e-08
 3.044375,160,0.1579347401232502,tau,I1078-dh370/m160_root/root_M160.jsonl,3.9e-10,gamma dM,,,3.9e-10,sum,cross-check,gamma dM:cross-check:3.9e-10
