@@ -45,6 +45,7 @@
 <g><circle cx="100.2" cy="379.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01025 M 320: γ 0.11264827079311259541, residual 7.2e-25</title></g>
 <g><circle cx="96.0" cy="382.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01 M 320: γ 0.11213536602379899875, residual 9.1e-24</title></g>
 <g><circle cx="94.4" cy="383.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00990625 M 320: γ 0.11194139807373380215, residual 6.7e-27</title></g>
+<g><circle cx="91.8" cy="385.0" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00975 M 320: γ 0.11161609596026226277, residual 6.6e-24</title></g>
 <g><circle cx="90.3" cy="386.1" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00965625 M 320: γ 0.11141968008151886963, residual 2.7e-24</title></g>
 <g><circle cx="89.2" cy="386.8" r="5.5" fill="#2a78d6" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00959375 M 320: γ 0.11128821314704094489, residual 2.9e-25</title></g>
 <g><rect x="640.5" y="120.9" width="11.0" height="11.0" fill="#eb6834" stroke="#fcfcfb" stroke-width="2"/><title>D 3.043 M 384: γ 0.15657928722681258471, residual 5.8e-23</title></g>
@@ -184,6 +185,7 @@
 <g><polygon points="100.2,601.5 106.7,608.0 100.2,614.5 93.7,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01025 M 320: iteration tail, estimated 9.37e-23</title></g>
 <g><polygon points="96.0,601.5 102.5,608.0 96.0,614.5 89.5,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.01 M 320: iteration tail, estimated 2.94e-21</title></g>
 <g><polygon points="94.4,601.5 100.9,608.0 94.4,614.5 87.9,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00990625 M 320: iteration tail, estimated 2.17e-24</title></g>
+<g><polygon points="91.8,601.5 98.3,608.0 91.8,614.5 85.3,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00975 M 320: iteration tail, estimated 8.92e-22</title></g>
 <g><polygon points="90.3,601.5 96.8,608.0 90.3,614.5 83.8,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00965625 M 320: iteration tail, estimated 3.89e-22</title></g>
 <g><polygon points="89.2,601.5 95.7,608.0 89.2,614.5 82.7,608.0" fill="#1baf7a" stroke="#fcfcfb" stroke-width="2"/><title>D 3.00959375 M 320: iteration tail, estimated 2.46e-23</title></g>
 <text x="696.0" y="370.0" font-size="11" fill="#0b0b0b" text-anchor="end" font-weight="normal">iteration tail, estimated</text>
