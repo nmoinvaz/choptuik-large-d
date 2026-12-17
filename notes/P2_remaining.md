@@ -1659,3 +1659,155 @@ Per row (`own_summary.txt`). The input radius of an arc disc is 2β_jk + 10⁻¹
 - **What the arc certificates cover.** Lemma D on m_jk ± (2β_jk + 10⁻¹⁵), and through (i)–(iii) of §10.1 the
   certificate's box. (iii) rests on (D1): my values agree with the certificate's ray centres to 10⁻²³ and with
   themselves at two step sizes to 10⁻⁴⁵.
+
+### 10.3 The comparison with the certificate
+
+After the own numbers were committed (41acdb20), `compare_m3.py` set the stored rows beside this review's records
+(`compare_m3.log`, `compare_m3.json`). Then the certificate's code was read: `lemma6b1_disc_M.py`,
+`lemma6b1_cover_M.py`'s `row_run` and `maxrad`, `lemma6b1_disc.py`'s `perron_weights`, `box_add` and `up`,
+`validated_int.rad_of`, and the definitions of `lemma6b1_cover.py`'s tiles and G₀. `diag_m3.py` runs the diagnostics
+below, outside the protocol (raw `diag_*.log`, adac93a56).
+
+| quantity | certificate | this review |
+|---|---|---|
+| discs certified | 183 of 183 | 183 of 183, every verdict equal |
+| largest Λ | 0.2451, at (10, 1) | 0.2539, at (10, 1) |
+| Λ, this review's against the certificate's | | −1.9×10⁻⁴ to +3.6×10⁻² relative; within 1 % at 182 discs and within 0.1 % at 176 |
+| largest M | 7.54, at (11, 0) | 19.3, at (10, 1) |
+| M on rows 0–4, 7, 9 and 11 | | equal to 0.6 % (to four digits on rows 0–4, 7 and 9) |
+| covering (`lemma6b1_check_M3_cert.json`) | ok, 183 tiles, 579 pieces, 461 links | ok, 183 tiles, 579 pieces, 461 links |
+
+**Disc by disc.**
+1. **The certificate's Λ is slightly above the spectral bound, by its weights.** `perron_weights` takes
+   ω_i = 1/(v_i + 10⁻⁶ max v), and the Perron vector's least entry is 4×10⁻⁷ to 1.5×10⁻² of its largest here. On the
+   12 ray discs, my Lipschitz matrices with that rule give the stored Λ to at most 6×10⁻⁹ relative on rows 0–3 and
+   3×10⁻⁵ on rows 4–11, while my own weights give 2.6×10⁻⁵ to 9.7×10⁻⁵ less (`diag_weights.log`). That accounts for
+   the uniform offset of −1×10⁻⁴ on discs where the inputs agree. Any positive weights are valid, so this is a valid
+   bound, looser by at most 10⁻⁴.
+2. **The one disc past 1 %, (10, 1), is the input box.** Its stored box radius, 1.51×10⁻⁷, is the row's largest, and
+   my input is twice that in every component. Rerun outside the protocol (`diag_infl.log`):
+
+   | input of (10, 1) | radius | Λ | M |
+   |---|---|---|---|
+   | protocol, 2β + 10⁻¹⁵ | 3.0×10⁻⁷ | 0.2539 | 19.3 |
+   | β + 10⁻¹⁵ | 1.5×10⁻⁷ | 0.2490 | 10.1 |
+   | 10⁻¹⁵ | 10⁻¹⁵ | 0.2448 | 5.676 |
+   | the certificate | 1.51×10⁻⁷ | 0.2451 | 5.681 |
+
+   The six other discs past 0.1 % ((11, 1) +0.91 %, (10, 2) +0.27 %, (8, 1) +0.18 %, (11, 2) and (11, 11) +0.14 %,
+   (6, 1) +0.12 %) behave the same way. At the 10⁻¹⁵ input all seven lie below the stored Λ, by 6.7×10⁻⁵ to 1.2×10⁻³
+   relative.
+3. **M is larger here at 18 discs of rows 5, 6, 8 and 10, by up to 4.9 times**, at (6, 8). It is the input-size effect
+   seen at M = 1 (§4.2, §4.3). A ball Picard iteration multiplies an input radius by about exp(r‖|F_y|‖). From the
+   10⁻¹⁵ input to the protocol's, M grows by 4.5×10⁷ per unit of input radius at (10, 1) and 1.3×10⁹ at (6, 1)
+   (`diag_infl.log`). This review inflates all 13 components by 2β, while the certificate's
+   box has β only in its widest component (item 4). At the 10⁻¹⁵ input, M is equal to the stored one or below it
+   ((6, 1): 1.25 against 4.69, where the certificate's own box adds its share).
+4. **The stored box radii are the first-order spread of y⁺ over X, and no wider.** `diag_m3.py spread` carries the
+   four parameter derivatives along this review's ray and arcs, by finite differences (δ = 10⁻²⁰ at 192 bits) from the
+   stored derivative columns at s₀ (`sets['0']['cV']`), and forms Σᵢ |∂y/∂xᵢ| h per component and axis, h = 1.1×10⁻⁹
+   (`diag_spread.log`, 637 s).
+   - At all 183 discs the stored β_jk is 1.0091 to 1.0104 times the largest of these. The parameter radius of the
+     stored ray states is the string ±1.11×10⁻⁹ (`dx`): `lemma6b1_cover.s_acb` prints the ball 0 ± 1.1×10⁻⁹ with
+     its radius rounded up, and 1.11/1.10 = 1.00909. So the arcs restored from `ray.json` run over p̂ ± 1.11×10⁻⁹ ⊃ X,
+     and their boxes exceed the linear spread over that by at most 0.13 %.
+   - The stored start boxes, the hull at h = 1.1×10⁻⁹ before that rounding, exceed the spread in every component and
+     axis, by 1.8×10⁻⁵ (row 2) to 3.0×10⁻⁴ of it at their tightest.
+   - A box narrower than the spread could not contain y⁺(c; X), so this is a necessary condition, checked
+     independently of the Lohner arc runs. It is a first-order estimate, not a proof.
+   - On boxes shaped by the spread, m ± (spread + 10⁻¹⁵), my Λ is within 1.3×10⁻⁴ of the stored one at the six discs
+     tried and M within 0.9 % (`diag_shaped.log`; (10, 1): 0.24514 and 5.681 against 0.24515 and 5.681). At twice
+     the spread, Λ is within 1.2×10⁻³ and M up to 1.9 times the stored one. So the differences of items 2 and 3 come
+     from the size and shape of this review's boxes, not from lemma D.
+5. **The ray discs' inputs differ slightly.** The certificate's disc 0 takes the box of the ray's Lohner state after
+   `lohner_restore` (radius 1.765×10⁻⁹ at row 0), this review the stored `starts` (1.750×10⁻⁹): two enclosures of the
+   same set, the second over the rounded parameter radius of item 4. Λ agrees to 10⁻⁴. M agrees to four digits but at
+   (6, 0), 6.109 against 6.155: row 6 gains about 10⁹ of M per unit of input radius (item 3), and the restored box's
+   largest radius is 6×10⁻¹¹ wider there.
+6. **Assumption (i) holds by the code.** `box_rad` is `maxrad`, the largest of max(real radius, imaginary radius) over
+   the 13 states (`validated_int.rad_of`), so each axis radius of the certificate's box is at most β_jk.
+
+**The covering.** The certificate's check (`lemma6b1_cover.check` through `lemma6b1_cover_M.py`) uses the same tile
+formulas in binary floats (α_j = 0.6 Δφ_j, a_j = ρ_j − 0.6 r_j), G₀ with g₀ = "257" and the angle 0.4, and C8 with
+u₁ = max(260, g₀). Its counts equal this review's, from code that shares none of it. With tile (5, 6) dropped it
+fails with three failures ([A_M_review.md](../proof/A_M_review.md) §4), as K3 does here.
+
+**What the two share.**
+- The statements: lemma D and lemma G with C1–C8 (A_certify.md §12.2–12.3), the system of A_lemmas_M.md §1 in
+  u = 1/z, and §5.2's g₀ and u₁.
+- The inputs: `ray.json`'s start boxes (the 12 ray discs), its centre set at s₀ (the start of the reconstruction) and
+  derivative columns at s₀ (the spread diagnostic only), and the row files' ρ_j, r_j, n_j, t_jk and β_jk.
+- κ = 100 and the order of the state, read from `lemma6_usys_M.py`'s docstring, and `SysUM.rhs` as the reference
+  of (D0).
+- The ball arithmetic: python-flint 0.9.0 and FLINT 3.6.0 (acb, acb_series, acb_poly), in both implementations. A
+  fault in FLINT's series products would reach both.
+- The design of lemma D's computation as A_certify.md §12.2 states it (Picard on ball series, the defect's vanishing
+  orders, the z-ball, Perron weights), and the M = 1 review's code (`p2c_disc.py`, `p2c_cover.py`), which this one
+  extends.
+- Not shared: the code. This review clears denominators in the defect where the certificate expands z to order
+  J = n + 8 with a remainder ball, takes Lipschitz bounds by forward-mode series where it calls `SysUM.lin`, runs at
+  192 bits against 128, and fixes one coefficient per Picard round. Its covering check shares no code with
+  `lemma6b1_cover.check`.
+
+### 10.4 Discrepancies and observations (reported, not fixed), and the verdict
+
+1. **(10, 1)'s Λ is 3.6 % above the stored one** on the protocol's input, the only disc past 1 %. The cause is the
+   input box (§10.3 items 2 and 4): on the thin input and on the spread-shaped one it agrees to 0.12 % and 0.004 %.
+2. **M is larger here at 18 discs** of rows 5, 6, 8 and 10, up to 4.9 times. The same cause (§10.3 item 3).
+3. **The certificate's Λ carries a uniform +10⁻⁴**, from its weights' regularization u = v + 10⁻⁶ max v (§10.3
+   item 1). Valid.
+4. **The arc runs cover p̂ ± 1.11×10⁻⁹, not ± 1.1×10⁻⁹**: the parameter radius was rounded up when the ray states were
+   written (§10.3 item 4). This covers more than X; the claim is unchanged.
+5. **This review's own code took two maxima of balls with Python's max**, which may pick a ball whose upper end is
+   below another's by its radius (about 10⁻⁵⁰ here). Fixed during the comparison (`bmax`, the largest upper end); the
+   rerun of all 183 discs gives the same records field for field (`all_bmax.log`). The M = 1 review's `p2c_disc.py`
+   has the same pattern for Λ and is not changed here; its margins are far wider than such radii.
+6. **Not covered here:** the Lohner arc runs that make the certificate's boxes. The arc discs' claim rests on (i)–(iii)
+   of §10.1, and (iii) on this review's non-rigorous integration. Item 4's spread check is evidence for the boxes'
+   width, not a proof that they contain y⁺. CAPD checked such flows at M = 5 (#189, #208); I found no such check at
+   M = 3.
+
+**Verdict. Lemma 6b₁(3)'s 183 disc certificates and its covering are confirmed by a second implementation.** Every
+acceptance item passes:
+- All 183 discs certify in this implementation (§10.2). The 12 start-ray discs do so on the stored boxes, so they are
+  confirmed outright given the ray run. The 171 arc discs do so on boxes that contain the certificate's under (i)–(iii)
+  of §10.1, where (i) holds by the certificate's code (§10.3 item 6) and (iii) rests on the integration of (D1).
+- The covering check passes in this review's own code, with the stored flags and with its own verdicts, and its
+  counts are the certificate's (§10.2, §10.3).
+- Six planted errors make it fail, each with exit 1: a too-large disc, the sign of the fast term, a dropped tile, a
+  gap, a dropped row and a scaled coefficient (§10.2).
+- What the two share is listed in §10.3.
+
+**Edits made here.** A_lemmas_M.md's opening paragraph, its summary table, §5.3 (a paragraph after lemma 6b₁(3)) and
+§6.1's review summary now say that lemma 6b₁(3)'s discs and covering have a second implementation. PROOF_QUEUE.md's P2
+row and P2 plan mark it done. C_selection.md said that "the disc covering of lemma 6b₁ has not been re-implemented
+independently" (the Theorem A(M = 1) row of its §13.1 table and "Also not done" item 1). That was already out of date
+since §3–4 (#991, #992) at M = 1. Both places now name the second implementations of §3–4 and §10.
+
+### 10.5 Reproduce
+
+From `solver/proof/review_354/discs_m3/`, with python-flint 0.9.0 and FLINT 3.6.0 and the raw-data repository cloned
+beside this checkout; `OUT` is a task folder there (`I354-mac/discs_m3/` holds this review's):
+
+```
+python3 disc_m3.py --checkeq                               # (D0), exit 0
+python3 disc_m3.py --checkeq --mutate=coef                 # K6, exit 1
+python3 disc_m3.py --M=1 --checkm1 --out=$OUT              # (D0) at M = 1, exit 0
+python3 disc_m3.py --discs=ray --out=$OUT                  # the pilot, 12 of 12, exit 0 (3 s)
+python3 disc_m3.py --checkrecon --out=$OUT                 # (D1), writes recon_m3.json, exit 0 (about 340 s)
+python3 disc_m3.py --discs=all --out=$OUT                  # (D2), 183 of 183, exit 0 (about 55 s)
+python3 disc_m3.py --discs=11:0 --radius=16 --out=$OUT     # K1, exit 1
+python3 disc_m3.py --discs=ray --mutate=sign --out=$OUT    # K2, 0 of 12, exit 1
+python3 cover_m3.py --out=$OUT --tag=stored                # (D3), exit 0
+python3 cover_m3.py --out=$OUT --tag=own --verdicts=$OUT/disc_m3_all.jsonl   # (D3) on the own verdicts, exit 0
+python3 cover_m3.py --out=$OUT --plant=drop                # K3, exit 1
+python3 cover_m3.py --out=$OUT --plant=gap                 # K4, exit 1
+python3 cover_m3.py --out=$OUT --plant=droprow0            # K5, exit 1
+python3 compare_m3.py $OUT/disc_m3_all.jsonl --json=$OUT/compare_m3.json    # (D4)
+python3 diag_m3.py weights --out=$OUT                      # §10.3 item 1
+python3 diag_m3.py infl --discs=10:1,11:1,10:2,11:2,11:11,8:1,6:1,6:2,6:8,5:1,5:2 --out=$OUT   # items 2 and 3
+python3 diag_m3.py spread --out=$OUT                       # item 4, writes spread_m3.json (about 640 s)
+python3 diag_m3.py shaped --discs=10:1,11:1,8:1,6:1,6:8,5:1 --out=$OUT     # item 4
+```
+
+`run_discs_m3.sh` in `I354-mac/discs_m3/` runs the protocol's part. Times are on a Mac (Mac17,3) at nice 10.
