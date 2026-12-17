@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 361 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 362 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f694"></a>F694 | 2026-12-17 | gamma at D 3.00884375, M 320, on the 22-node walk state W66 (replanned valley) = 0.109676261874222813041966 (mode residual 1.1e-21, \|F\| 3.8e-28 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f693"></a>F693 | 2026-12-17 | gamma at D 3.00953125, M 320, on the 22-node walk state W44 = 0.1111563227428840297137296 (mode residual 2.0e-29, \|F\| 8.0e-29 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f692"></a>F692 | 2026-12-17 | The h22 walk's d6 noise (D 3.00884, M 320): at fixed z and plan, F(D) in the valley blocks n6.a, n6.c, n7.p, n7.m is deterministic and rough at D steps 1e-6 to 8e-6 (d6 9e-4); n6.a is smooth below 2^-28 (d2 falls as h^2 to one ulp, F'' 4e10, structure scale 2e-8 to 1.4e-7). Not D's rounding, constants, plan, kt 36 remainder (2e-27), dd rounding or a z-independent N(D). Open: 1/W0, 1/V0. | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f691"></a>F691 | 2026-12-17 | A 128-bit CAPD C1 run of lemma 6a(5)'s backward flow (order 16, tol 1e-30; shares only the system and the start box with the certificate) overlaps I184's X and B at p-hat in all 1482 real components and lies inside 1470 (928 in double). The 12 left, B's rows D5, S5 and D-5 at column C0, are at most 4.8% wider than the stored radius. | certified | P2 certificate | [#426](https://github.com/nmoinvaz/choptuik-large-d/issues/426) |
