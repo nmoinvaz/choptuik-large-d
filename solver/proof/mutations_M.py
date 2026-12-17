@@ -7,6 +7,8 @@ runs. Exit status 0 only if every verdict matches. Results: lemmas_M_runs/mutati
     python3 mutations_M.py --all         also those that need the saved runs (the 6b1 covering of M = 3 and the 6a
                                          pilot's saved backward enclosure)
     python3 mutations_M.py --only=name1,name2
+    python3 mutations_M.py --raw=DIR    also lemma 6a(5)'s run and mutations on #381's exact B at p^ (DIR: a clone of
+                                         choptuik-large-d-raw with I103-macm3/ and I381-mac/)
 """
 import json
 import os
@@ -61,6 +63,14 @@ CHEAP = [
     ("jump_reload_pilot_plain", ["lemma6_jump_M.py", "--reload-check=lemmas_M_runs/lemma6a_pilot_M3_B.json",
                                  "--mutate=plain"], "caught",
      "the same through the bare constructor: the copy's radii come back larger"),
+    ("jump_inv_planted", ["lemma6_jump_M.py", "--inv-selftest"], "passes",
+     "control: the preconditioned enclosure of G_slow^-1 contains the exact inverse of a planted 13 x 13 matrix (a point, "
+     "and a ball with four of its vertices) and overlaps acb_mat.inv's in every entry"),
+    ("jump_inv_dropE", ["lemma6_jump_M.py", "--inv-selftest", "--mutate=dropE"], "caught",
+     "6a G_slow^-1: the Neumann term dropped (the inverse taken as R): the planted inverses fall outside"),
+    ("jump_inv_perturbR", ["lemma6_jump_M.py", "--inv-selftest", "--mutate=perturbR"], "caught",
+     "6a G_slow^-1: one entry of R moved by 2^-20 of R's largest after ||I - R G|| is formed: the planted inverses fall "
+     "outside"),
 ]
 CERT = ["--M=3", "--h=1.1e-9", "--tag=_cert",
         "--x=2.7264758856311463335934955261561100705557331671411,1.0156030948577872100059533565790022881883333496973,"
@@ -87,6 +97,24 @@ SAVED = [
 ]
 
 
+def raw_jobs(raw):
+    """lemma 6a(5) at the certificate's p^ on #381's exact B (raw I381-mac, made from #103's sub-box 1e-18, raw
+    I103-macm3), with --load-B; verdicts written before the runs of #413 (#39's review gives rho_6a 0.0790, coords 1.715
+    and Bscale 3.392 on I103's B with a preconditioned inverse)"""
+    box = os.path.join(raw, "I103-macm3", "A_M2_6a_M5_sub1e-18.json")
+    B = os.path.join(raw, "I381-mac", "B_M5_sub1e-18_phat.json")
+    with open(box) as fh:
+        p = ",".join(json.load(fh)["p"])
+    base = ["lemma6_jump_M.py", "--M=5", f"--box={box}", f"--x={p}", "--rp=0.08", "--k=20", f"--load-B={B}"]
+    return [
+        ("jump_M5", base, "passes", "control: lemma 6a(5) on #381's B at p^, rho_6a < 1"),
+        ("jump_M5_partial", base + ["--mutate=partial"], "caught",
+         "6a(5): only J_D,1 = 0 assumed: G_slow is 13 x 17, not square"),
+        ("jump_M5_coords", base + ["--mutate=coords"], "fails", "6a(5): (1 - i mu w) at xi_a: rho_6a must reach 1"),
+        ("jump_M5_Bscale", base + ["--mutate=Bscale"], "caught", "6a(5): the S rows of B times 5: rho_6a must reach 1"),
+    ]
+
+
 def run(name, cmd, expect, what):
     t0 = time.time()
     p = subprocess.run([PY, "-u"] + cmd, cwd=HERE, capture_output=True, text=True)
@@ -110,10 +138,11 @@ def run(name, cmd, expect, what):
 
 def main():
     opts = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
-    todo = CHEAP + (SAVED if "all" in opts else [])
+    raw = raw_jobs(opts["raw"]) if "raw" in opts else []
+    todo = CHEAP + (SAVED if "all" in opts else []) + raw
     if "only" in opts:
         names = opts["only"].split(",")
-        todo = [t for t in CHEAP + SAVED if t[0] in names]
+        todo = [t for t in CHEAP + SAVED + raw if t[0] in names]
     path = os.path.join(HERE, "lemmas_M_runs", "mutations_M.json")
     old = {}
     if os.path.exists(path):
