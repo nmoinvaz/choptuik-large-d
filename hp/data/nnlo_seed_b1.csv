@@ -1,0 +1,5 @@
+D,state,role,law,R_K1K2,R_K1,R_F,R_K2neg,R_exact_profile,R_K1K2_stateDelta,R_K1K2_Ffit,source
+245.6366178,fields_D245.6366_S.npz,B1 test,1.5063e-04,1.51662e-04,4.58864e-04,3.97754e-02,8.93123e-04,1.53988e-04,1.51708e-04,1.51491e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
+245.6366178,fields_D245.6366_A.npz,information,1.5063e-04,1.51680e-04,4.58771e-04,3.97754e-02,8.93023e-04,1.53929e-04,1.51726e-04,1.51383e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
+263,fields_D263.0000_S.npz,information,1.2245e-04,1.23693e-04,3.97548e-04,3.72500e-02,7.78424e-04,1.25483e-04,1.23724e-04,1.23502e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
+263.5987129,fields_D263.5987_A.npz,B1 test,1.2161e-04,1.22968e-04,3.94833e-04,3.71693e-02,7.74011e-04,1.24579e-04,1.22996e-04,1.22548e-04,"I1092-mac/b1/predict.json, predict_Ffit.json"
