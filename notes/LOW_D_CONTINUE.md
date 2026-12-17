@@ -255,7 +255,37 @@ p equation's divisor: the kernel divides each Taylor coefficient of p by x(x −
 `hp/data/walk_cost.csv` and `hp/walk_cost.svg` (`hp/export_walk_cost.py`, `hp/plot_walk_cost.py`) hold every point's
 start, build and margin. A renewal moves the walk onto a fresh chart (raw `I1153-mac/renew_h22/`).
 
-## 9. Files
+## 9. The M wall
+
+The walk solves at M 320 and stores no M error. `hp/i1153/m_wall.py` fits three forms to every measured change
+Δ(M2) − Δ(M1) in main's tables. They were registered with their forecasts and scoring before the M 384 solve at W56
+(raw `I1153-mac-mwall/criteria.md`, e0e2dda8).
+
+- **F1** doubles per fixed step in D. **F2** is e(M, D) = −A exp(−κ β(D) M), with κ 2.026 from the nine tilted changes.
+  **F3** carries the dd ladders' rate in M to W56.
+- At W56 (D 3.00915625) they forecast Δ(384) − Δ(320) = −3.357×10⁻⁶ (F1), −7.069×10⁻⁶ (F2) and −7.058×10⁻⁶ (F3). The
+  M 384 kit's own forecast was −1.9 to −2.3×10⁻⁶.
+- **B384 measured −7.6037×10⁻⁶** (dh610, raw `I1153-dh610/m384/`). Its record did not pass the kit's bar B1: the solve
+  stopped on "line search" at max|F| 2.2×10⁻¹².
+- The cause: the kit's filter removes 10 weak directions (σ 2×10⁻⁷ to 2.6×10⁻⁶), and they hold all of the step and of
+  F's image. So the kept step cannot lower |F| (raw `m384/B384/c5_line/`, 47cf091f6).
+- The full step, formed once and evaluated with no Jacobian (state 5, raw d5ceb64f7), has max|F| 2.2×10⁻¹⁷ and moves
+  Δ by −1.5×10⁻¹⁴. B384 had converged, and only the filter stopped it.
+- **Registered verdict: not scored**, since the rule scores only a record that passed the kit's bars.
+- Read by the same rule on state 5, as a stated deviation, the change is **F2, clearly** (|c| ≥ 5.867×10⁻⁶). F2 is
+  inside its range (r 1.076), F3 inside (r 1.077), and F1 misses (r 2.26). These are in `hp/data/m_wall_score.csv`
+  (`python3 i1153/m_wall.py score --b384 REC --state5 S5 --csv data/m_wall_score.csv` from hp/, with the two JSON files
+  of `m384/B384/` at d5ceb64f7; `score --selftest` reads seven planted values, and `--mutate=widen` must fail).
+- If F2 holds, the walk's Δ at W56 carries an M error of about 8.1×10⁻⁶. Holding it to 5×10⁻¹¹ takes M 697 at W56,
+  943 at D 3.005 and 2110 at D 3.001, or about 20, 48 and 516 hours per walk point (`hp/data/m_wall_lowD.csv`;
+  numerical evidence, resting on the deviation reading).
+- At M 384 the filter's cut removed directions that carry the solution, so a solve past M 320 needs that cut checked
+  first.
+
+![Δ's M changes against D, the three forms' forecasts at W56, B384's measured change, and the M and hours F2 asks
+for below D 3.009](../hp/data/m_wall_lowD.svg)
+
+## 10. Files
 
 Raw `I1153-mac/` of the raw-data repository at 0898e90a (the Mac, one process at nice 10, 2026-12-02 21:53–22:13 UTC):
 
