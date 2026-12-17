@@ -1104,3 +1104,129 @@ of its bound. So the comparison with the actual ‖D_k‖, ‖S_k‖ alone does 
 prints 0 and mine was 10⁻⁹⁴, a relative difference of 1. G_k(1) = 0 is the light-cone gauge condition. Values zero by
 construction (at most 10⁻⁵⁰ of the size of their terms) are now measured against the size of their terms,
 Σ|p_j||x|ʲ. All other numbers keep the relative bar, and the first run's other results are unchanged.
+
+### 8.3 The comparison with the certificate
+
+Opened after 357be28d: `b3_gevrey_certificate.py` (142 lines). The body of `b3_outer_m1.py` was not read at all; (C4)
+runs it as a program and reads its JSON. `compare.py` (7729bddc) transcribes the certificate's Φ (its lines 46–56) and
+its float bisection, for the comparison only. Its logs are `compare_*.log` in `I354-mac/` (709eb779).
+
+**The certificate's own commands**, from `solver/proof` at nice 10, take 0.6 s each. Their output is identical to the
+four committed logs, and they exit 0, 0, 0, and 1 under `--mutate=m0` (`cert_*.log`).
+
+**Term by term** (compare.py's (T2), in exact rationals at the certificate's printed (t₁, V); the last column at
+centre ρ = 0.75):
+
+| row | Φ (certificate) | Φ′ (this review) | relation | Φ / Φ′ |
+|---|---|---|---|---|
+| m | m₀ | m₀ | equal | 1 |
+| m | ρ(1 + ω/2)s | ρs + ½ωρs | equal | 1 |
+| m | (1 + t)μm/2 | ½μm + ½tμm | equal | 1 |
+| m | gm | gm | equal | 1 |
+| s | (2ρ + ωρ)tm | 2ρtm + ωρtm | equal | 1 |
+| s | 2t(1 + g)s | 2ts + 2tgs | equal | 1 |
+| s | (g + tβ + tgβ)s | (g + tβ + tgβ)s | equal | 1 |
+| s | t(1 + g)(1 + tβ)s | tκs | Φ substitutes the κ row | 0.99867 (0.99866 at centre 1.05, 0.99823 at light cone) |
+| β | t(1 + tβ)q | tq + t²βq | equal | 1 |
+| β | 2tβ + tβ | 2tβ | Φ larger | 1.5 |
+| β | tβ² | tβ² | equal | 1 |
+| β | t²β² | t²β² | equal | 1 |
+| μ | (1 + g)β | β + gβ | equal | 1 |
+| g | (1 + t)μ·GF, GF = ½ or 1 | γμ + γtμ | equal | 1 |
+| κ | (1 + g)(1 + tβ) | 1 + g + tβ + tgβ | equal | 1 |
+| q | s² + m² | s² + m² | equal | 1 |
+
+- *The β row.* The certificate bounds B_k and xB_k′ apart, 1/k ≤ 1 and (2k − 2)/k ≤ 2, which gives 3tβ. Φ′ bounds
+  (1 − x∂)B_k at once by (2k − 3)/k < 2. Both are valid. The extra tβ is the whole difference between the two t₀: mine
+  are 0.95 %, 0.50 % and 0.43 % higher.
+- *The s row's last term.* Both bound Σ_{i≥0} CB_iS_{k−1−i}. Φ′ uses the variable κ. Φ uses κ's row
+  (1 + g)(1 + tβ) in its place, the bound that both systems share exactly. The two forms have the same minimal
+  solution. At a point where V_κ lies above its row, as the certificate's V does (1.0978 against 1.0963), Φ's term is
+  0.13–0.18 % below Φ′'s. So it does not dominate Φ′'s term pointwise; it equals Φ′'s term with Φ′'s κ row
+  substituted. (T3) audits Φ's term itself against the actual norms, and it passes.
+- *(T3)* The audit of §8.2 with the certificate's terms passes in all three configurations, largest ratio 1 at the
+  same equalities.
+
+**The certificate's t₁ and V, replicated (T1).** The transcribed bisection gives t_max to all six printed digits.
+t₁ = 0.97 t_max is the rational 5236298/340844313 = 0.01536272662 (centre, ρ = 0.75), 0.008118506146 (centre,
+ρ = 1.05) and 0.006065843154 (light cone). The V built as the certificate builds it, with exact rationals for its arb
+steps, matches the printed V in all seven digits. Φ at that point matches the printed upper values to 4.4×10⁻⁷, the
+printing. Φ(t₁, V) ≤ V holds in exact rationals both at the replicated (t₁, V) and at the printed one.
+
+**The printed 2Φ intervals (T4).** The certificate finds where |2Φ(x)| < t₁ near 1/√2 by float steps of 10⁻⁵ and
+prints the ends rounded to nearest. In mpmath intervals, |2Φ(x)| = |ln(x²/(1 − x²))| < t₁ holds exactly on
+(0.7043858, 0.7098173), (0.7056702, 0.7085405) and (0.7060337, 0.7081783). Rounded inward these are [0.70439, 0.70981],
+[0.70568, 0.70854] and [0.70604, 0.70817]. The printed upper ends 0.70982 (centre, ρ = 0.75) and 0.70818 (light cone)
+lie outside: |2Φ(0.70982)| = 0.015378 > t₁ = 0.0153627 and |2Φ(0.70818)| = 0.0060757 > 0.0060658. So compare.py exits 1.
+Its control, both ends moved out by 10⁻⁴ on the centre ρ = 1.05 row where (T4) passes, fails as it must.
+
+**What is shared.**
+- *Statements.* B3_borel.md §2.7: the norm rules, the normalization by k!, and the step from Φ(t₁, V) ≤ V to the
+  bound. The four equations, the gauges and D₀ of `b3_outer_m1.py`'s docstring. I read §2.7's displayed system before
+  deriving Φ′. The derivation was done from the equations and departs from the display in two places (2tβ, tκs), but it
+  was not blind to its target.
+- *Settings.* A = 2.72, ω∞ = 2π/1.64389375 with w = 1, ρ = 0.75 and 1.05, γ = ½ and 1, K = 40, and the margin 0.97
+  (in compare.py's replication only).
+- *Inputs.* The certificate's printed t₁ and V, for (C1). `b3_outer_m1.py` is both the certificate's source of the
+  actual norms and the program my recursion is compared with in (C4); its code was not read.
+- *Software.* Python 3.14.7. This review uses `fractions.Fraction` for Φ′ and every certificate check, and mpmath 1.3.0
+  for the recursion, the audit and the search for t₁. The certificate uses python-flint 0.9.0 (arb), and
+  `b3_outer_m1.py` acb. No code is shared, apart from compare.py's transcription of the certificate's Φ and bisection,
+  which serves the comparison only.
+
+### 8.4 Discrepancies and observations (reported, not fixed), and the verdict
+
+1. **The s row's last term differs in form** (§8.3): Φ has t(1 + g)(1 + tβ)s where Φ′ has tκs. Φ's term equals Φ′'s
+   with Φ′'s κ row substituted, and at the certificate's V it is 0.13–0.18 % smaller. Both are valid, with the same
+   minimal solution. So the acceptance item "each term of Φ equals or dominates its term in Φ′" holds for this term
+   only after that substitution.
+2. **The β row's 3tβ** against Φ′'s 2tβ: valid and looser. It costs the certificate about 1 % of t₀. B3_borel.md
+   §2.7 displays 3tβ, as the code has it.
+3. **Two printed 2Φ intervals are too wide at their upper end**, by one unit in the fifth decimal: [0.70439, 0.70982]
+   (centre, ρ = 0.75) should read [0.70439, 0.70981], and [0.70604, 0.70818] (light cone) should read
+   [0.70604, 0.70817]. The certificate computes them in floating point (`math.log`, steps of 10⁻⁵) and rounds the ends
+   to nearest, not inward. B3_borel.md §2.7's table quotes the printed intervals, and its §8 calls the interval
+   certified. The summary's [0.7044, 0.7098] (B3_borel.md, top) lies inside the exact interval and is correct.
+4. **The quoted t₁ are rounded to nearest**, so they lie above the certified rationals by 1.8×10⁻⁵, 6.1×10⁻⁵ and
+   2.6×10⁻⁵ relative. This is harmless: Φ(t₁, V) ≤ V holds at the printed (t₁, V) with Φ (T1) and with Φ′ (C1).
+5. **The "actual / bound" column starts at k = 1.** The certificate's comparison loops over 1 ≤ k ≤ 40, and its maxima
+   (0.368, 0.377, 0.384) are S₁'s. At k = 0, ‖D₀‖/V_m is 0.638, 0.635 and 0.669, also below 1. B3_borel.md's column
+   says "k ≤ 40".
+6. **Cross-references.** The certificate's docstring sends the term-by-term derivation to "B3_borel.md, Section 7";
+   it is §2.7. §2.7 says the terms are listed in the certificate's docstring; they are in the code and comments of
+   its `Phi`.
+7. **The comparison with the actual norms does not catch a dropped term.** With ½(1 + t)μm dropped from Φ′ (K2), (C5)
+   still passes: the margin of about 0.37 absorbs it. The certificate's "independent check (can fail)" has the same
+   blind spot; the term audit (C3) catches it. B3_borel.md §6 already calls that comparison a consistency check.
+
+**Verdict.** Lemma B3.7's certified constants for M = 1 are confirmed by an independent implementation, in all three
+configurations. Every acceptance item passes: Φ′ certifies at the certificate's t₁ and V; every term of Φ equals or
+dominates its term in Φ′, the s row's last term after the κ row is substituted (item 1); the second recursion agrees
+with `b3_outer_m1.py` to 4.4×10⁻⁶⁰ and stays under k! V t₁⁻ᵏ; and what the two share is listed above. The 2Φ
+intervals of B3_borel.md §2.7's table need the correction of item 3.
+
+**Proposed text for other files** (not edited here):
+- B3_borel.md §2.7's table: the 2Φ column as in item 3, or computed in intervals and rounded inward by the
+  certificate.
+- C_selection.md's "Also not done" list (item 1, near line 1048): drop "`b3_gevrey_certificate.py` (B3.7, not on the
+  critical path)", or add "(reviewed: notes/P2_remaining.md §8)".
+
+### 8.5 Reproduce
+
+From `solver/proof/review_354/`, with mpmath 1.3.0 and python-flint 0.9.0 (for `b3_outer_m1.py`):
+
+```
+python3 review.py                        # (C1)-(C5) on the three configurations, REVIEW PASS, exit 0 (about 40 s)
+python3 review.py --mutate=m0            # K1: (C3) ratio 10 at k = 0, (C5) fails with my own t1, exit 1
+python3 review.py --mutate=drop_mu_m     # K2: (C3) ratio inf at k = 1, exit 1
+python3 review.py --mutate=sign          # K3: (C4) relative difference 1.98, exit 1
+python3 compare.py                       # (T1)-(T4); exit 1, (T4) fails at two printed interval ends (about 18 s)
+python3 compare.py --config=centre1.05 --mutate=widen   # control of (T4), exit 1
+```
+
+`run_i354.sh` and `run_i354_compare.sh` in `I354-mac/` run all of these and the certificate's four commands. Times are
+on a MacBook Air (M5) at nice 10.
+
+**Not done.** This review's code has not itself been reviewed. Only M = 1 with A = 2.72, ω = ω∞ and the three
+configurations was checked. The general-M norms of §2.7's step 3 (m₀ = 2ρ‖F‖₁, q = (s² + m²)/2, ω_M = Mω) were not.
+The audit covers k ≤ 40 numerically; the derivation in §8.1 covers every k.
