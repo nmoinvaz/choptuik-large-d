@@ -18,9 +18,10 @@ Trusted code: this file (Phi and the check) and python-flint's arb.
 
 Independent check (can fail): the actual ||D_k||, ||S_k|| for k <= KCHK from b3_outer_m1.run() must obey the bounds.
 Mutation: --mutate=m0 uses one tenth of the true ||D_0|| in Phi (a wrong majorant); the comparison must then fail.
+--mutate=ends moves the printed upper end of the |2 Phi| < t1 interval out by 1e-4; its arb check must then fail.
 
     python3 b3_gevrey_certificate.py [--gauge=centre|lc] [--rho=0.75] [--A=2.72] [--w=1.0] [--margin=0.97] [--kchk=40]
-                                     [--mutate=m0]
+                                     [--mutate=m0|ends]
 In the light-cone gauge (--gauge=lc, rho >= 1) the constant of G_k is -g(1) with |g(1)| <= ||g||, so the G row of Phi
 becomes (1 + t) mu~ instead of (1 + t) mu~ / 2; nothing else changes (B3_borel.md, Lemma B3.7).
 """
@@ -96,7 +97,7 @@ def main():
     W = Phi(t1, V, rho, m0, om)
     names = ["m (D)", "s (S)", "b~ (B_k+1)", "mu~", "g (G)", "kappa", "q"]
     ok = True
-    print(f"gauge = {GAUGE}, rho = {RHO}, A = {A}, w/w_inf = {WF}{'  [MUTATED: m0/10]' if MUT else ''}")
+    print(f"gauge = {GAUGE}, rho = {RHO}, A = {A}, w/w_inf = {WF}{'  [MUTATED: m0/10]' if MUT == 'm0' else ''}")
     print(f"largest t with a finite fixed point (float bisection): {tmax:.6f};  certified t1 = {float(t1.mid()):.6f}")
     for nm, v, w in zip(names, V, W):
         good = w.upper() <= v.lower()
@@ -111,8 +112,16 @@ def main():
         hi_x += 1e-5
     while abs(2 * phi(lo_x - 1e-5)) < float(t1.lower()):
         lo_x -= 1e-5
+    # printed ends rounded inward, then checked in arb; 2 Phi increases on (0, 1), so the two ends decide the interval
+    lo_p, hi_p = f"{math.ceil(lo_x * 1e5) / 1e5:.5f}", f"{math.floor(hi_x * 1e5) / 1e5:.5f}"
+    if MUT == "ends":
+        hi_p = f"{float(hi_p) + 1e-4:.5f}"
+    two_phi = lambda s: 2 * arb(s).log() - (1 - arb(s) * arb(s)).log()  # noqa: E731
+    ends = all(bool(abs(two_phi(s)) < t1.lower()) for s in (lo_p, hi_p))
+    ok &= ends
     print(f"Borel transform analytic on |zeta| < {float(t1.lower()):.5f} for |x| <= {RHO}; |2 Phi(x)| < t1 on "
-          f"[{lo_x:.5f}, {hi_x:.5f}] (around 1/sqrt 2)")
+          f"[{lo_p}, {hi_p}] (around 1/sqrt 2; ends checked in arb: {'ok' if ends else 'FAIL'})"
+          + ("  [MUTATED: upper end + 1e-4]" if MUT == "ends" else ""))
     # independent check against the actual coefficients
     sys.argv = [sys.argv[0], str(KCHK), f"--gauge={GAUGE}", "--prec=256", f"--A={A}", f"--w={WF}"]
     import importlib.util, os

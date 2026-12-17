@@ -8,7 +8,7 @@ largest t with a finite fixed point (float bisection): 0.057788;  certified t1 =
   kappa        V = 1.024098e+00   Phi(t1, V) <= 1.023758e+00   ok
   q            V = 5.735435e-01   Phi(t1, V) <= 5.697227e-01   ok
 CERTIFIED: Phi(t1, V) <= V at t1 = 0.056054
-Borel transform analytic on |zeta| < 0.05605 for |x| <= 0.75; |2 Phi(x)| < t1 on [0.69714, 0.71694] (around 1/sqrt 2)
+Borel transform analytic on |zeta| < 0.05605 for |x| <= 0.75; |2 Phi(x)| < t1 on [0.69714, 0.71693] (around 1/sqrt 2; ends checked in arb: ok)
   k = 1: ||D_k|| exceeds the certified bound (ratio 1.03)
   k = 1: ||S_k|| exceeds the certified bound (ratio 1.53)
 actual ||D_k||, ||S_k|| (k <= 40) / certified bound: max 1.534e+00  (FAIL)

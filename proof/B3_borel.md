@@ -404,9 +404,9 @@ then ≤ V. For M = 1, F = 2.72 sin θ, ω = 2π/1.64389375:
 
 | gauge | ρ | certified t₁ | V_m (bound on Σ m̂_k t₁^k) | 2Φ(x) excluded on | actual ‖D_k‖, ‖S_k‖ / bound, k ≤ 40 |
 |---|---|---|---|---|---|
-| centre | 0.75 | 0.015363 | 3.196 | [0.70439, 0.70982] | ≤ 0.368 |
-| centre | 1.05 | 0.008119 | 4.496 | [0.70568, 0.70854] | ≤ 0.377 |
-| light cone | 1.05 | 0.006066 | 4.269 | [0.70604, 0.70818] | ≤ 0.384 |
+| centre | 0.75 | 0.015363 | 3.196 | [0.70439, 0.70981] | ≤ 0.368 |
+| centre | 1.05 | 0.008119 | 4.496 | [0.70568, 0.70853] | ≤ 0.377 |
+| light cone | 1.05 | 0.006066 | 4.269 | [0.70604, 0.70817] | ≤ 0.384 |
 
 The last column is an independent check that can fail. With the mutation `--mutate=m0` (a wrong majorant built with
 ‖D₀‖/10) it does fail: ratio 1.53 at k = 1 (`b3_gevrey_certificate_mutate_m0.log`).
@@ -658,9 +658,10 @@ The natural certificate for "no singularity in a neighbourhood of ℝ⁺" has tw
 - Run time: seconds.
 - *Independently reviewed* ([notes/P2_remaining.md](../notes/P2_remaining.md) §8, #354). A second majorant, derived
   from the equations of `b3_outer_m1.py` and checked in exact rationals, certifies at the same t₁ and V in all three
-  rows, and a second recursion in mpmath agrees with `b3_outer_m1.py`. Two of the 2Φ intervals in §2.7's table are one
-  unit too wide in their fifth decimal (§8.4 there). The comparison with the actual ‖D_k‖, ‖S_k‖ (1 ≤ k ≤ 40, ratios
-  ≤ 0.38) is a consistency check, not a proof that Φ is a valid majorant.
+  rows, and a second recursion in mpmath agrees with `b3_outer_m1.py`. The 2Φ intervals in §2.7's table were rounded to
+  nearest; the certificate now rounds them inward and checks both ends in arb (§8.4 there).
+  The comparison with the actual ‖D_k‖, ‖S_k‖ (1 ≤ k ≤ 40, ratios ≤ 0.38) is a consistency check, not a proof that Φ
+  is a valid majorant.
 - *Improvement path, which costs only work.* The loss factor ≈ 100 against the true radius comes from the generating
   function treating interior convolutions as O(1). An induction on the plain majorant recursion keeps their O(1/k) size
   and would give about 0.146 at ρ = 0.75 (`b3_majorant_recursion.py`; floating point, not certified). It needs a

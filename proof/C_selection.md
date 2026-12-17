@@ -1045,8 +1045,9 @@ statements are in B_chain.md §§6–7, and they are now certified for M = 1.
 1. *Independent review* of the certificate code: `b5_bounds.py`, `b5_formulas.py` (B5(1)); `b8_alg.py`,
    `b8m_formal.py`, `b8m_atoms.py`, `b8m_bounds.py` (including `--d0`), `b8m_h8.py` (B8 and (H8)); `b5_label.py`,
    `b5_jump.py`, `b7_adjoint.py`, `b7_ift.py`, `b8m_lc.py`, `b8m_lcj.py` (lemma L, B5(2), lemma P, B7, Lemma LC,
-   Lemma J; list and hand proofs to check in B_chain.md §10); `b3_gevrey_certificate.py` (B3.7, not on the critical path). Theorem A's disc covering (lemma 6b₁)
-   has not been re-implemented independently either.
+   Lemma J; list and hand proofs to check in B_chain.md §10). Theorem A's disc covering (lemma 6b₁) has not been
+   re-implemented independently either. B3.7's `b3_gevrey_certificate.py`, not on the critical path, was reviewed in #354
+   (notes/P2_remaining.md §8).
 2. *The coefficient of 1/n* (S^{(1)}) is not computed; it is not needed for the rate (B_chain.md §5), but it would
    lower n₀.
 3. *Assumed:* Braaksma's summability theorem, as in Theorem A(M = 1).

@@ -1189,6 +1189,10 @@ Its control, both ends moved out by 10⁻⁴ on the centre ρ = 1.05 row where (
    [0.70604, 0.70817]. The certificate computes them in floating point (`math.log`, steps of 10⁻⁵) and rounds the ends
    to nearest, not inward. B3_borel.md §2.7's table quotes the printed intervals, and its §8 calls the interval
    certified. The summary's [0.7044, 0.7098] (B3_borel.md, top) lies inside the exact interval and is correct.
+   Fixed after this review: the certificate now rounds both ends inward and checks them in arb (2Φ increases on
+   (0, 1), so the ends decide the interval), with a control `--mutate=ends` that moves the upper end out by 10⁻⁴
+   and must fail. That also takes the centre ρ = 1.05 interval's upper end from 0.70854 to 0.70853, and §2.7's
+   table quotes the new intervals.
 4. **The quoted t₁ are rounded to nearest**, so they lie above the certified rationals by 1.8×10⁻⁵, 6.1×10⁻⁵ and
    2.6×10⁻⁵ relative. This is harmless: Φ(t₁, V) ≤ V holds at the printed (t₁, V) with Φ (T1) and with Φ′ (C1).
 5. **The "actual / bound" column starts at k = 1.** The certificate's comparison loops over 1 ≤ k ≤ 40, and its maxima
