@@ -17,8 +17,9 @@ t → kt, and it is the same ω = 2π/Δ convention as the real scalar's (the fi
 - **Validation at D = 4.** The κ-model equations in D dimensions are checked in sympy against the Einstein tensor
   computed from the metric and against the published D = 4 forms. At D = 4 the axion–dilaton CSS solution reproduces
   Hamadé, Horne and Stewart to their quoted precision (ω = 1.1769527242, z₊ = 2.6090934730). Its unique growing mode
-  gives γ = 0.2641066000 (HHS: 0.2641066). The free complex scalar reproduces Hirschmann–Eardley (ω = 1.9154446899,
-  γ = 0.3871055, and their second, oscillatory unstable mode).
+  gives γ = 0.2641066000 (HHS: 0.2641066). The free complex scalar reproduces Hirschmann–Eardley's ω = 1.9154446899
+  and their second, oscillatory unstable mode. Its γ = 0.3871055 is 5×10⁻⁷ below the 0.387106 of their arXiv
+  listing's abstract and 1.8 of their stated errors below the 0.387111 ± 0.000003 of their v3 text (§4).
 - **Continuation in D.** The solution was followed to D = 80 by two independent methods: collocation, reliable to
   D ≈ 8, and complex-path shooting for the whole range. The latter imposes analyticity at the self-similarity
   horizon, which is what selects ω; the first-order regularity condition is automatic there. γ(D) rises monotonically,
@@ -232,12 +233,14 @@ one used below.
 | κ = 0: $`x_h`$ (z₂) | 5.0035382599 | 5.0035382522 | 5.0035380 ± 2×10⁻⁷ [HE95a] |
 | κ = 0: p(0)/√(4π) | 0.6721726675 | 0.672172667 | 0.67217263 ± 4×10⁻⁷ [HE95a] |
 | κ = 0: u(x_h) | 0.3970720442 | | 0.39707205 ± 3×10⁻⁸ [HE95a] |
-| κ = 0: λ (real) | 2.5832752 | | γ = 0.387106 [HE95b] (λ = 2.58327) |
-| κ = 0: oscillatory mode | 0.2586698 ± 3.5022488i | | "unstable via a growing oscillatory mode" [HE95b] |
+| κ = 0: λ (real) | 2.5832752 | | γ = 0.387106 [HE95b, the arXiv listing's abstract]; their v3 text gives σ = −2.58324i ± 0.00002i, γ = 0.387111 ± 0.000003 [HE95b, Sec. VII] |
+| κ = 0: oscillatory mode | 0.2586698 ± 3.5022488i | | σ = ±(3.50224 ± 0.00001) − (0.25867 ± 0.00001)i [HE95b, Sec. VII], i.e. λ = 0.25867 ± 3.50224i |
 
 [published_compare.csv](published_compare.csv) lists these published values, HE97's γ(κ) and §3's AGH12 values
 against ours, with each publication's stated uncertainty and whether ours lies within it
-(`solver/matter/compare_published_matter.py`, checked by `check_numbers.py`).
+(`solver/matter/compare_published_matter.py`, checked by `check_numbers.py`). HE95b's two values of γ disagree with each
+other, and ours lies within neither: [COMPLEX_CRITICAL.md](COMPLEX_CRITICAL.md) §5 gives the comparison, and
+notes/REF_CHECK.md (addendum of issue #378) what was read where.
 
 The symmetry modes come out exact. At D = 4, κ = 1 the collocation gives λ = 0.9999999999 (time translation),
 3×10⁻⁸ (phase) and 2×10⁻⁹ ± 1.1769527294i (target isometries), and the complex-path method gives the time-translation
@@ -563,8 +566,9 @@ used here was read from the arXiv pages in October 2026 (extractions, not byte-c
 
 - [HE95a] E. W. Hirschmann, D. M. Eardley, PRD 51, 4198 (1995), gr-qc/9412066: the complex-scalar CSS solution, eqs.
   (13)–(17), (24), ω = 1.9154446, z₂ = 5.0035380, P = 0.67217263, u(z₂) = 0.39707205.
-- [HE95b] E. W. Hirschmann, D. M. Eardley, PRD 52, 5850 (1995), gr-qc/9506078: γ ≈ 0.387106 and a growing
-  oscillatory mode (abstract).
+- [HE95b] E. W. Hirschmann, D. M. Eardley, PRD 52, 5850 (1995), gr-qc/9506078: γ ≈ 0.387106 in the arXiv listing's
+  abstract; γ = 0.387111 ± 0.000003 from σ = −2.58324i ± 0.00002i, and the oscillatory pair
+  σ = ±(3.50224 ± 0.00001) − (0.25867 ± 0.00001)i, in the v3 text (Sec. VII; its own abstract also gives 0.387111).
 - [HE97] E. W. Hirschmann, D. M. Eardley, PRD 56, 4696 (1997), gr-qc/9511052: the κ-model, eqs. (4), (8), (21)–(25);
   γ(κ) Table 1 (0.2641 at κ = 1); the gauge modes; the stability change at κ ≈ 0.0754.
 - [EHH95] D. M. Eardley, E. W. Hirschmann, J. H. Horne, PRD 52, R5397 (1995), gr-qc/9505041.

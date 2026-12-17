@@ -290,7 +290,8 @@ The model and its normalization are HE97's: the action is their eq. (4), and γ 
 γ = 0.3871055 (κ = 0; HE97 0.3871), 0.2641066 (κ = 1; 0.2641) and 0.1468992 (κ = 10, jump method at both radii and
 collocation; 0.1469). The background continued in κ from 0 to 1 at D = 4 lands on HHS96's axion–dilaton solution,
 ω = 1.1769527242 and |f(0)| = 0.8925554116 (matter/CSS.md §4). And the κ = 0 pair agrees with HE95b within their error
-bars (matter/COMPLEX_CRITICAL.md §2).
+bars (matter/COMPLEX_CRITICAL.md §2). HE95b's own γ at κ = 0 is 0.387106 in the arXiv listing's abstract and
+0.387111 ± 0.000003 in their v3 text, and ours lies within neither (matter/COMPLEX_CRITICAL.md §5).
 
 ### 2.3 κ_c(D)
 

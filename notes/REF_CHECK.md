@@ -363,3 +363,56 @@ read beyond its record. What was not verified is marked *(unverified)*.
 | de Prony (1795), the recurrence for sums of exponentials | none | *(unverified)*. Named only for the idea of method B in `taylor_discs.py`. |
 | Baldomá, Guardia, Pelinovsky, "On a countable sequence of homoclinic orbits arising near a saddle–center point", Commun. Math. Phys. 406, 215 (2025), arXiv:2412.01563 | arXiv abstract page; DOI 10.1007/s00220-025-05381-8 | Record verified. Read by the sprite that computed ε_n (their equation, Theorems 1.1 and 1.2); not reread by t5. |
 | Malomed, Wagenknecht, Champneys, Pearce, "Accumulation of embedded solitons in systems with quadratic nonlinearity", arXiv:nlin/0505012 (2005) | arXiv PDF | Record verified (four authors; the sprite's text named three, corrected). Read by the sprite (Eqs. 12, 28–38); not reread by t5. Journal version *(unverified)*. |
+
+## Addendum (2026-12-17, issue #378): Hirschmann–Eardley 1995's γ, the arXiv listing against the v3 text
+
+Checked on 2026-12-17 on the coordinator's Mac with curl, which reached arxiv.org, export.arxiv.org and inspirehep.net;
+journals.aps.org answered 403 (a browser check), so the published APS abstract was not seen. Fetched:
+
+- gr-qc/9506078: the arXiv abstract page and API record; the v3 source, `arxiv.org/src/gr-qc/9506078v3` (gzip tar,
+  sha256 `e7966a77afbf09495e68e6458cb98666d2535301f7bdfdee690928c74b8cf94f`; `9506078.tex`, dated 21 Aug 1995, and
+  `fig1.eps`); the v1 and v2 sources answer 404 (withdrawn); INSPIRE's record.
+- gr-qc/9604019 v1 source (sha256 `8911a769870911e47eb30f4490b8c0b5169794d2ecc47dc73ae161f9d24d62af`), gr-qc/9712084 v3
+  source (sha256 `53c87917699a32d7e3d970fee33d902e4f1486b167f7f8864d39c16a4d2dc6ed`), their arXiv abstract pages and
+  INSPIRE records.
+
+The content is recorded in [LIT_REVIEW.md](LIT_REVIEW.md), addendum of issue #378. No text in the three sources is
+addressed to an AI agent.
+
+**HE95b's γ, where each value is printed:**
+
+| Where | What it prints |
+|---|---|
+| arXiv listing, abstract field (abstract page and API) | "γ ≈ 0.387106" |
+| INSPIRE record, abstract | "γ ≈ 0.387106" (the arXiv abstract) |
+| v3 source, abstract | "γ ≈ 0.387111 ± 0.000003" |
+| v3 source, Sec. I (the outline of the results) | "γ ≈ 0.387111 ± 0.000003" |
+| v3 source, Sec. VII ("Results") | "σ = −2.58324i ± 0.00002i", "a critical exponent of γ = 0.387111 ± 0.000003", and the same γ in its last paragraph |
+| v3 source, Sec. VIII ("Discussion and Conclusion") | "γ = 0.387111 ± 0.000003", displayed |
+
+The string 387106 does not occur in the v3 source. Also confirmed there: the pair "σ = ±(3.50224 ± 0.00001) −
+(0.25867 ± 0.00001)i" (Sec. VII), γ = −1/Im σ and the sentence on the lower half plane (Sec. III), as
+matter/COMPLEX_CRITICAL.md §2 quotes them.
+
+**Entries:**
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| E. W. Hirschmann, D. M. Eardley, *Critical exponents and stability at the black hole threshold for a complex scalar field*, Phys. Rev. D 52, 5850–5856 (1995), arXiv:gr-qc/9506078, doi:10.1103/PhysRevD.52.5850 | INSPIRE (title, authors, PRD 52, 5850–5856, 1995, the DOI); arXiv (v1 29 Jun 1995 and v2 7 Jul 1995 withdrawn, v3 21 Aug 1995; journal-ref "Phys.Rev. D52 (1995) 5850-5856"); the v3 source (title, authors); doi.org (redirects to link.aps.org) | OK, as in the addendum of issue #619 |
+| C. Gundlach, *Understanding critical collapse of a scalar field*, Phys. Rev. D 55, 695–713 (1997), arXiv:gr-qc/9604019, doi:10.1103/PhysRevD.55.695 | INSPIRE (title, author, PRD 55, 695–713, 1997, the DOI); arXiv (v1 8 Apr 1996, the only version; journal-ref "Phys.Rev. D55 (1997) 695-713"); the source (title, dated 8 April 1996) | OK, as `Gundlach1997` in §1 |
+| C. Gundlach, *Critical phenomena in gravitational collapse*, Adv. Theor. Math. Phys. 2, 1–49 (1998), arXiv:gr-qc/9712084, doi:10.4310/ATMP.1998.v2.n1.a1 | INSPIRE (title, author, Adv. Theor. Math. Phys. 2, 1–49, 1998, the DOI); arXiv (v1 21 Dec 1997, v2 9 Jan 1998, v3 27 Jan 1998; journal-ref "Adv.Theor.Math.Phys.2:1-49,1998"); doi.org (redirects to link.intlpress.com) | OK |
+
+**Claim check of every quote of HE95b's γ:**
+
+| Sentence (location) | Source and locator | Verdict |
+|---|---|---|
+| matter/CSS.md §4, row "κ = 0: λ (real)": "γ = 0.387106 [HE95b] (λ = 2.58327)" | the listing's abstract only; the v3 text gives 0.387111 ± 0.000003 (Sec. VII) | **FIX (applied)**: both values, each with its source |
+| matter/CSS.md, "Result in brief": the free complex scalar "reproduces Hirschmann–Eardley (ω = 1.9154446899, γ = 0.3871055, …)" | ours lies within neither value (matter/published_compare.csv) | **FIX (applied)**: ω and the pair reproduced, γ given against both values |
+| matter/CSS.md §13, [HE95b]: "γ ≈ 0.387106 and a growing oscillatory mode (abstract)" | the listing's abstract | **FIX (applied)**: both values, and the pair from Sec. VII |
+| matter/LITERATURE.md §7.2: "[HE95b] find γ ≈ 0.387111" | v3, Sec. VII and abstract: 0.387111 ± 0.000003 | **FIX (applied)**: the error, σ and the listing's value |
+| matter/COMPLEX_CRITICAL.md §2: the quotes of σ, the pair and "γ = 0.387111 ± 0.000003" | v3, Secs. III and VII | SUPPORTED |
+| matter/COMPLEX_CRITICAL.md §5: ours "matches the listing" | ours is 5.1×10⁻⁷ below the listing's 0.387106, outside the half unit of its last digit, 5×10⁻⁷ (matter/published_compare.csv) | **FIX (applied)** |
+| matter/CSS_STABILITY.md §2.2: γ at κ = 0 against HE97's 0.3871 | — | HE95b's two values added |
+| matter/published_values.csv, the two HE95b rows | v3 text (0.387111, ± 3×10⁻⁶) and the listing's abstract (0.387106) | SUPPORTED: one row per value, each with its source |
+| LARGE_D.md (a part of the README for check_numbers.py), "ω = 1.9154447 and γ = 0.3871055 for the free complex scalar (Hirschmann and Eardley)", under "The D = 4 values are reproduced" | ours lies within neither value | **FIX (proposed only)**: the README's text, for its owner (#378) |
+| paper/physics/main.tex, §"Axion–dilaton and complex scalar": "our codes reproduce [...] γ = 0.3871055 for the free complex scalar" | the same | **FIX (proposed only)**: the paper's text, for its author (#378) |
