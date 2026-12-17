@@ -7,8 +7,9 @@
     python3 second_zero.py planted --family arc3 --wp 1.095 --seeds 1,...,10 --noise 1e-14 (or cubic, arc2)
 
 --family kummer (default) is planted.py's family (#203).  --family arc is arc_family.py's (#214), the arc integral fitted
-to the data to 1e-4 and planted by a shift in w.  --family arc3, cubic and arc2 are rich_family.py's (#434): an arc
-density of degree 3, a cubic arc and two arcs, fitted node by node and planted by the same shift.  --noise sets the
+to the data to 1e-4 and planted by a shift in w.  --family arc3, cubic, arc2 and cubic3 are rich_family.py's (#434):
+an arc density of degree 3, a cubic arc, two arcs and a cubic arc with a density of degree 3, fitted to the three
+nodes and planted by the same shift.  --noise sets the
 relative noise on each sigma_n (default 1e-12, the controls' level).  --mutate_wshift DW (arc and rich_family's kinds
 only) is a mutation control.  The family's zero then crosses at w_p + DW while the criteria still test w_p, so P1 must
 fail for |DW| > 0.005.
@@ -188,7 +189,7 @@ def main(argv):
             fam = arc_family.Family(mp.mpf(wp) + dw)
             log(f"planted family arc, w_p {wp}" + (f" MUTATED: zero planted at w_p + {mp.nstr(dw, 6)}" if dw else "")
                 + f": w_nat {mp.nstr(fam.wnat, 15)}, shift {mp.nstr(fam.shift, 12)}; noise {noise:g}")
-        elif family in ("arc3", "cubic", "arc2"):
+        elif family in ("arc3", "cubic", "arc2", "cubic3"):
             import rich_family
             dw = mp.mpf(opt.get("mutate_wshift", "0"))
             fam = rich_family.Family(mp.mpf(wp) + dw, family)

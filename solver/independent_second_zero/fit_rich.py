@@ -3,7 +3,7 @@
     python3 fit_rich.py KIND <dir with I82-win2's sigF_w1.09/1.10/1.11_K45_J1500_p1280.json> [--starts 40] [--seed 7]
         [--out rich_fit_KIND.json]
 
-KIND is arc3, cubic or arc2 (rich_family.KINDS).  The model is fit_arc.py's (#214) with more freedom: c_n = n! sigma_n
+KIND is arc3, cubic, arc2 or cubic3 (rich_family.KINDS).  The model is fit_arc.py's (#214) with more freedom: c_n = n! sigma_n
 is a sum over arcs of the moments of s^{al-1} (1-s)^{be-1} (e0 + ... + ed s^d) / B(al, be) along
 gamma(s) = za + s (zp - za) + kap s (1 - s) + mu s^2 (1 - s).
 Fit.  Variable projection (Golub & Pereyra, SIAM J. Numer. Anal. 10, 413 (1973)), as in fit_arc.py: the e's by

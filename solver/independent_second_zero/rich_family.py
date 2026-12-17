@@ -5,8 +5,9 @@
     rho_j(s)   = s^{al_j-1} (1 - s)^{be_j-1} (e0_j + e1_j s + ... + ed_j s^d).
 
 Kinds (KINDS): arc3, one arc with mu = 0 and d = 3 (an arc density of degree 3); cubic, one arc with mu free and d = 1
-(a cubic arc); arc2, two arcs with mu = 0 and d = 1.  #214's arc family (arc_family.py) is one arc with mu = 0 and
-d = 1.  fit_rich.py fits each kind at w = 1.09, 1.10 and 1.11 separately (rich_fit_<kind>.json), and every parameter
+(a cubic arc); arc2, two arcs with mu = 0 and d = 1; cubic3, one arc with mu free and d = 3 (the cubic arc with the
+density of degree 3, since cubic misses the fit bar of 1e-5).  #214's arc family (arc_family.py) is one arc with
+mu = 0 and d = 1.  fit_rich.py fits each kind at w = 1.09, 1.10 and 1.11 separately (rich_fit_<kind>.json), and every parameter
 here is the quadratic in w through its three node values, so the family equals the per-node fit at each node.
 The coefficients are the arcs' moments,
     c_n = n! sigma_n = sum_j sum_k [s^k] gamma_j(s)^n  sum_m e_{j,m} (al_j)_{k+m} / (al_j + be_j)_{k+m},
@@ -33,7 +34,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import arc_family  # noqa: E402
 
-KINDS = {"arc3": {"arcs": [(2, 3)]}, "cubic": {"arcs": [(3, 1)]}, "arc2": {"arcs": [(2, 1), (2, 1)]}}
+KINDS = {"arc3": {"arcs": [(2, 3)]}, "cubic": {"arcs": [(3, 1)]}, "arc2": {"arcs": [(2, 1), (2, 1)]},
+         "cubic3": {"arcs": [(3, 3)]}}
 WS = ["1.09", "1.10", "1.11"]
 FIT_BAR = 1e-5
 NSER = arc_family.NSER
