@@ -2,11 +2,15 @@
 """The D -> 3 behavior of the centre-slope spectrum (notes/LOW_D.md section 21): |F_1| and the decay rate beta of the
 highest-M stored state at each D, and which of four forms describes |F_1| as e = D - 3 -> 0.
 
-    python3 solver/lowD_endgame.py table OUT.csv SOURCES.csv SPECTRUM.jsonl [...]
+    python3 solver/lowD_endgame.py table OUT.csv SOURCES.csv SPECTRUM.jsonl [...] [--mutate=round6|unconverged]
     python3 solver/lowD_endgame.py fit [CSV] [--mutate=plant_P]
 
 table: one row per D (the highest M wins) from lowD_spectrum.py's --json output, with each state's source from
-SOURCES.csv (columns file, source). fit: the planted controls, then the forms on the real rows (default CSV
+SOURCES.csv (columns file, source, and optionally converged, from the record of each state's solve: a state whose
+entry is not True is refused). D is written with six decimals, or in full where the state's D has more digits
+(the 22-node walk, 3.125e-5 apart), and the table refuses to write a D that does not read back as its state's.
+--mutate=round6 writes every D with six decimals and --mutate=unconverged marks one state unconverged: both must fail.
+fit: the planted controls, then the forms on the real rows (default CSV
 hp/data/f1_beta_lowD.csv). Exits 1 if a control fails. --mutate=plant_P plants a power law where the first control
 expects the finite limit, and must fail.
 
@@ -32,25 +36,46 @@ CSV = os.path.join(ROOT, "hp", "data", "f1_beta_lowD.csv")
 WINDOWS = (0.05, 0.1, 0.2)
 
 
-def table(out, sources, spectra):
+def d_key(D, mutate=None):
+    """the D a row is keyed and written by: six decimals for the D of the first table, the state's own double for a D
+    with more digits (the 22-node walk's grid of 3.125e-5); --mutate=round6 rounds every D to six decimals"""
+    return round(D, 6) if mutate == "round6" or round(D, 6) == D else D
+
+
+def d_text(key):
+    return f"{key:.6f}".rstrip("0") if round(key, 6) == key else repr(key)
+
+
+def table(out, sources, spectra, mutate=None):
     with open(sources, newline="") as f:
-        src = {r["file"]: r["source"] for r in csv.DictReader(f)}
+        rows = list(csv.DictReader(f))
+    src = {r["file"]: r["source"] for r in rows}
+    # a converged entry (from the record each state's solve wrote) must be True; rows without one are #1273's
+    conv = {r["file"]: r["converged"] for r in rows if r.get("converged")}
+    if mutate == "unconverged" and conv:
+        conv[next(iter(conv))] = "False"
     best = {}
     for p in spectra:
         for line in open(p):
             r = json.loads(line)
             name = os.path.basename(r["file"])
-            key = round(r["D"], 6)
+            key = d_key(r["D"], mutate)
             if name not in src:
                 sys.exit(f"no source for {name}")
+            if conv.get(name, "True") != "True":
+                sys.exit(f"{name}: its record does not say converged ({conv[name]})")
             if key not in best or r["res"] > best[key]["res"]:
                 best[key] = dict(r, file=name)
+    # each written D must read back as the D its state was solved at
+    lost = [(r["file"], d_text(k), r["D"]) for k, r in best.items() if float(d_text(k)) != r["D"]]
+    if lost:
+        sys.exit(f"{len(lost)} rows would not keep their state's D, e.g. {lost[0][0]}: {lost[0][1]} for {lost[0][2]!r}")
     with open(out, "w", newline="") as f:
         w = csv.writer(f, lineterminator="\n")
         w.writerow(["D", "M", "Delta", "F1", "F3_F1", "beta", "beta_over_sqrt_e", "fit_k", "source"])
         for key in sorted(best):
             r = best[key]
-            w.writerow([f"{key:.6f}".rstrip("0"), r["res"], repr(r["Delta"]), repr(r["F1"]), f"{r['F3_F1']:.6f}",
+            w.writerow([d_text(key), r["res"], repr(r["Delta"]), repr(r["F1"]), f"{r['F3_F1']:.6f}",
                         f"{r['beta']:.6f}", f"{r['beta'] / math.sqrt(key - 3):.6f}", f"{r['fit'][0]}-{r['fit'][1]}",
                         src[r["file"]]])
     print(f"wrote {out}: {len(best)} rows, D {min(best)}-{max(best)}")
@@ -161,7 +186,7 @@ def main():
     a = [s for s in sys.argv[1:] if not s.startswith("--")]
     opts = dict(s[2:].split("=", 1) for s in sys.argv[1:] if s.startswith("--") and "=" in s)
     if a and a[0] == "table" and len(a) >= 4:
-        table(a[1], a[2], a[3:])
+        table(a[1], a[2], a[3:], opts.get("mutate"))
     elif a and a[0] == "fit":
         sys.exit(fit(a[1] if len(a) > 1 else CSV, opts.get("mutate")))
     else:

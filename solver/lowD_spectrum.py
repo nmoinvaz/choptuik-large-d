@@ -3,7 +3,7 @@
 F(tau) = sqrt(D - 2) dp/dx at x = 0, its decay rate per harmonic, and the largest harmonic-k amplitude over every field
 and node (the content the tau discretisation has to carry).
 
-    python3 lowD_spectrum.py STATE [STATE ...] [--fit=KLO:KHI] [--json=out.jsonl]
+    python3 lowD_spectrum.py STATE [STATE ...] [--fit=KLO:KHI] [--json=out.jsonl] [--mutate=layout]
 
 STATE: an f64 solution (solver/data/neB_kc{kc}_..._D{D}.npy: x_K = 0.6 layout; kc read from the name) or a
 double-double state (hp/data/lowD_states/*.npz, hp/data/states/*.npz). The decay rate beta is the slope of
@@ -12,6 +12,8 @@ the state's noise floor, 1e-15 for f64 and 1e-28 for double-double, relative to 
 |F_3|/|F_1|, beta, and |F_k| at k = 15, 23, 31, ...
 --selftest: the same code path on planted spectra (a pure exponential e^{-beta k} with noise, and a sum of two poles)
 must return the planted beta to 1%; it exits non-zero if not.
+A double-double state's length must be its layout's (centre, four fields per node, horizon, Delta) at its M and nodes;
+--mutate=layout reads it with one node fewer and must fail.
 """
 import glob
 import json
@@ -53,12 +55,15 @@ def f64_fields(path):
     return D, kc, float(z[-1]), out, 1e-15
 
 
-def dd_fields(path):
+def dd_fields(path, mutate=None):
     d = np.load(path)
     zh, zl, meta = d["zh"], d["zl"], json.loads(str(d["meta"]))
-    M, K = meta["M"], len(meta["nodes"])
+    M, K = meta["M"], len(meta["nodes"]) - (mutate == "layout")
     z = zh + zl
     pars = ["odd", "even"] + ["odd", "odd", "even", "even"] * K + ["odd", "even"]
+    # the centre's two fields, four per node, two at the horizon, then Delta (a tilted chart keeps this layout)
+    if len(z) != len(pars) * M + 1:
+        raise ValueError(f"{path}: length {len(z)} is not the layout of {K} nodes at M {M} ({len(pars) * M + 1})")
     out = []
     for j, p in enumerate(pars):
         f = z[j * M:(j + 1) * M]
@@ -118,7 +123,7 @@ def main():
         files += sorted(glob.glob(a)) or [a]
     recs = []
     for f in files:
-        D, res, Delta, fields, floor = (dd_fields if f.endswith(".npz") else f64_fields)(f)
+        D, res, Delta, fields, floor = (dd_fields(f, opts.get("mutate")) if f.endswith(".npz") else f64_fields(f))
         F = np.sqrt(D - 2) * fields[0][1]          # p1 = dp/dx at x = 0
         b, lo, hi = decay(F, floor, klo, khi)
         allmax = np.max([a[:len(F)] if len(a) >= len(F) else np.r_[a, np.zeros(len(F) - len(a))] for _, a in fields], axis=0)
