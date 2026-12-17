@@ -6,13 +6,23 @@ between resolutions (their self-convergence), next to our values in hp/data/lowD
     git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ecc
     python3 lowD_ecker.py ecc [--dmax=4.0]
     python3 lowD_ecker.py ecc --fields     (their exported fields: amplitude and harmonic decay at the centre)
+    python3 lowD_ecker.py ecc --highM=data/gamma_highM_lowD.csv   (our gamma at M 96 to 160 against their GammaList)
 
 Reads only their data files (FortranData/dim*/<N>/Delta.out, gam.out; DeltaList.dat, GammaList.dat).
+
+--highM: each row of the table (hp/export_gamma_highM_lowD.py) against GammaList: its own entry where the list has the
+row's D; otherwise every interpolating polynomial through 3 or 4 consecutive list entries that include the two entries
+on either side of D, evaluated at D in exact rational arithmetic from the list's decimal text, and quoted as their
+range (an interpolation spread, not a bound). Then gamma(D) / gamma(3.5) for each D's largest M, gamma(3.5) being
+data/delta_dd_lowD.csv's at its largest M (#628).
 """
+import csv
 import glob
 import json
 import os
 import sys
+from decimal import Decimal
+from fractions import Fraction
 
 import numpy as np
 
@@ -56,6 +66,61 @@ def fields(ecc):
               f"F_3/F_1 {c[3] / c[1]:.3f}, beta(9..31) {beta:.3f}")
 
 
+def lagrange(pts, x):
+    """the polynomial through pts [(x_i, y_i)], exact rationals, at x"""
+    total = Fraction(0)
+    for i, (xi, yi) in enumerate(pts):
+        w = Fraction(1)
+        for j, (xj, _) in enumerate(pts):
+            if j != i:
+                w *= (x - xj) / (xi - xj)
+        total += w * yi
+    return total
+
+
+def highm(ecc, path):
+    """our gamma at high M against their GammaList (the module docstring, --highM)"""
+    gl = []
+    for line in open(os.path.join(ecc, "complete_data", "GammaList.dat")):
+        if line.strip():
+            a, b = line.split()
+            gl.append((Fraction(Decimal(repr(round(float(a), 6)))), Fraction(Decimal(b)), b))
+    gl.sort()
+    keys = [k for k, _, _ in gl]
+    rows = list(csv.DictReader(open(path)))
+    print("ours (gamma_highM_lowD.csv) against Ecker et al.'s GammaList: = their entry at D; ~ the range of the "
+          "interpolations through 3 or 4 consecutive entries around D")
+    print("      D    M  gamma (ours)          theirs                                   ours - theirs")
+    for r in rows:
+        D, g = Fraction(Decimal(r["D"])), float(r["gamma"])
+        if D in keys:
+            t = gl[keys.index(D)]
+            print(f"  {r['D']:>6} {r['M']:>4}  {g:.16f}  = {t[2]:<38}  {g - float(t[1]):+.3e}")
+            continue
+        hi = next(i for i, k in enumerate(keys) if k > D)
+        vals = []
+        for n in (3, 4):
+            for start in range(hi - n + 1, hi):
+                if start >= 0 and start + n <= len(gl):
+                    vals.append(float(lagrange([(k, v) for k, v, _ in gl[start:start + n]], D)))
+        lo_, hi_ = min(vals), max(vals)
+        print(f"  {r['D']:>6} {r['M']:>4}  {g:.16f}  ~ {lo_:.10f} to {hi_:.10f} ({len(vals)})  "
+              f"{g - hi_:+.3e} to {g - lo_:+.3e}")
+        print(f"               nearest entries: D {float(keys[hi - 1])} {gl[hi - 1][2]}, D {float(keys[hi])} {gl[hi][2]}")
+    lowd = [x for x in csv.DictReader(open(os.path.join(HERE, "data", "delta_dd_lowD.csv")))
+            if x["D"] == "3.5" and x.get("gamma")]
+    ref = max(lowd, key=lambda x: int(x["M"]))
+    g35 = float(ref["gamma"])
+    print(f"\ngamma(D) / gamma(3.5), gamma(3.5) = {ref['gamma']} (M {ref['M']}, data/delta_dd_lowD.csv)")
+    top = {}
+    for r in rows:
+        if r["D"] not in top or int(r["M"]) > int(top[r["D"]]["M"]):
+            top[r["D"]] = r
+    for d, r in top.items():
+        print(f"  D {d:>6} M {r['M']:>4}: gamma {r['gamma']}, ratio {float(r['gamma']) / g35:.6f}, "
+              f"difference {float(r['gamma']) - g35:+.10f}")
+
+
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     opts = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
@@ -63,6 +128,9 @@ def main():
     if "--fields" in sys.argv:
         print("Ecker et al.'s exported fields at the smallest x:")
         fields(ecc)
+        return
+    if "highM" in opts:
+        highm(ecc, opts["highM"])
         return
     dmax = float(opts.get("dmax", 4.0))
     root = os.path.join(ecc, "complete_data", "FortranData")
