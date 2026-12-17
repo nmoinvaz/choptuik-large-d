@@ -13,7 +13,9 @@ psi(xi1) = (0, u), u = (psi_S, psi_C) in C^{(M+1) + (M+2)}.
    2M + 3 slow rows (p, c) and the M + 1 fast rows (v). G_slow is square, (2M+3) x (2M+3).
 3. The flat estimate (lemma6_sector_M.py, part R) at Z = xi_a^2: with beta = v_psi(Z),
        rho_6a = Lambda/(1 - Lambda) max_mu w_{v,mu} sum_j |H_{mu j}| Z^(k_j - k) / w_j,   H = G_fast G_slow^-1,
-   and rho_6a < 1 forces beta = 0, then psi = 0 on (0, Z], so y+ = y-.
+   and rho_6a < 1 forces beta = 0, then psi = 0 on (0, Z], so y+ = y-. G_slow^-1 is enclosed by preconditioning with
+   an approximate inverse and a Neumann bound (inv_precond, #413); acb_mat.inv's enclosure, which overestimates (radius
+   4.1 on entries of at most 1.54 on I103's B, #39), is kept as a check that the two overlap.
 What changes with M: only the dimensions. On the real axis the fast modes of every label decay alike, |xi^{-2 s_mu}| = 1.
 What does not carry over: the number of conditions. One complex D-component suffices at M = 1; at M harmonics all
 M + 1 complex D-components (the J_{D,mu}, mu > 0) are needed, because u must have as many entries as the slow rows
@@ -48,6 +50,8 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
         copy: the inflation of the format, and exit 0 if the copy gives back every loaded ball (or the mutation caught)
     python3 lemma6_jump_M.py --compare-rho6a=a.json,b.json   exit 0 if b's rho_6a ball contains a's (a: the in-memory
         run, b: the --load-B run), 1 if not, 2 if a 10-digit string leaves it undecided
+    python3 lemma6_jump_M.py --inv-selftest [--mutate=dropE|perturbR]   planted truth for the enclosure of G_slow^-1
+        (inv_selftest; exit 0: the exact inverses are inside, or the mutation caught)
     mutations: --mutate=swap    y- = conj(y+) without the reflection mu -> -mu: must fail
                --mutate=partial only J_{D,1} = 0 assumed (psi_{D,+-3} free): G_slow is not square, must fail
                --mutate=coords  (1 - i mu w) in the change of variables at xi_a: at M = 1 not caught (second order,
@@ -498,6 +502,129 @@ def slow_fast(M, V, xia, w, mutate=None):
     return Gs, Gf, ucols, slow_rows
 
 
+PRECOND_STEPS = 3       # the steps X <- I + E X of inv_precond
+
+
+def inv_precond(G, mutate=None):
+    """an enclosure of G'^-1 for every matrix G' in the square ball matrix G, preconditioned by an approximate inverse
+    and bounded by a Neumann series (Krawczyk, Computing 4 (1969) 187-201; Rump, Acta Numerica 19 (2010) 287-449, section
+    10, whose 10.1 shows why interval Gaussian elimination, the route of acb_mat.inv, overestimates):
+    R = FLINT's floating-point inverse of mid(G), taken as a point matrix (any R is allowed: nothing rests on its
+    accuracy), E = I - R G in ball arithmetic, and delta >= ||E||_inf from the upper bounds of E's row sums. If delta < 1,
+    every G' in G is invertible, and X' = (R G')^-1 = I + E' X' has ||X' - I||_inf <= delta/(1 - delta) = eps, so X'
+    lies in X_0 = I +- eps (each entry's real and imaginary parts) and in every X_(k+1) = I + E X_k. Then G'^-1 = X' R
+    lies in X_k R. At the current ctx.prec. Returns (the enclosure, delta), or (None, delta) if delta < 1 is not proved
+    (delta = +inf if FLINT finds mid(G) singular).
+    mutate, the controls of inv_selftest, which must fail on its planted inverse: dropE, the Neumann term dropped (G^-1
+    taken as R); perturbR, one entry of R moved by 2^-20 of R's largest entry after delta is formed"""
+    n = G.nrows()
+    eye = acb_mat([[1 if i == j else 0 for j in range(n)] for i in range(n)])
+    try:
+        R = G.mid().solve(eye, algorithm="approx").mid()
+    except ZeroDivisionError:
+        return None, arb(float("inf"))
+    E = eye - R * G
+    delta = max(sum((abs(E[i, j]).upper() for j in range(n)), arb(0)).upper() for i in range(n))
+    if not bool(delta < 1):
+        return None, delta
+    if mutate == "dropE":
+        return R, delta
+    if mutate == "perturbR":
+        big = max(max(abs(R[i, j].real).upper(), abs(R[i, j].imag).upper()) for i in range(n) for j in range(n))
+        R[n // 2, n // 3] += acb(big * arb((1, -20)))
+    eps = (delta / (1 - delta)).upper()
+    X = acb_mat([[(1 if i == j else 0) + acb(arb(0, eps), arb(0, eps)) for j in range(n)] for i in range(n)])
+    for _ in range(PRECOND_STEPS):
+        X = eye + E * X
+    return X * R, delta
+
+
+def max_rad(A):
+    """the largest radius of a ball matrix's entries (real or imaginary part)"""
+    return max(VI.rad_of(A[i, j]) for i in range(A.nrows()) for j in range(A.ncols()))
+
+
+def contains_exact(z, re, im):
+    """does the complex ball z contain re + i im (Fractions)? Decided exactly from z's midpoints and radii"""
+    for a, q in ((z.real, re), (z.imag, im)):
+        m, r = (frac(t) for t in ball_me(a))
+        if abs(q - m) > r:
+            return False
+    return True
+
+
+def inv_selftest(mutate=None):
+    """planted truth for inv_precond: a seeded 13 x 13 complex matrix A (G_slow's size at M = 5) with dyadic entries, so
+    that it is a point matrix exactly, its first six rows scaled by 16 (as T scales the p rows by 1/xi_a) and its last
+    row close to the one before (||A|| ||A^-1|| about 4e5). Its inverse is exact in rationals: fmpq_mat on the real form
+    [[Re A, -Im A], [Im A, Re A]], whose inverse is [[Re, -Im], [Im, Re]] of A^-1. Case 1: G = A; the enclosure must
+    contain A^-1. Case 2: G = A +- 2^-40 in every real and imaginary part; the enclosure must contain A^-1 and the exact
+    inverses of four seeded vertices A + 2^-40 S (S of entries +-1 +- i). In both, it must overlap acb_mat.inv's enclosure
+    in every entry (both are valid); both radii are printed. --mutate=dropE or perturbR (inv_precond's controls): some
+    true inverse must fall outside. Exit 0: as expected (a mutation caught); 1: the clean test fails; 3: a mutation is
+    not caught"""
+    import random
+    from flint import fmpq, fmpq_mat
+    rng = random.Random(413)
+    ctx.prec = POST_PREC
+    n = 13
+    S = 2 ** 10
+
+    def entry():
+        return Fraction(rng.randint(-S, S), S), Fraction(rng.randint(-S, S), S)
+    A = [[entry() for _ in range(n)] for _ in range(n)]
+    for i in range(6):
+        A[i] = [(16 * a, 16 * b) for a, b in A[i]]
+    A[n - 1] = [(a + Fraction(rng.randint(-S, S), S * S), b + Fraction(rng.randint(-S, S), S * S)) for a, b in A[n - 2]]
+
+    def exact_inv(P):
+        q = lambda x: fmpq(x.numerator, x.denominator)  # noqa: E731
+        big = [[None] * (2 * n) for _ in range(2 * n)]
+        for i in range(n):
+            for j in range(n):
+                a, b = P[i][j]
+                big[i][j], big[i][n + j], big[n + i][j], big[n + i][n + j] = q(a), q(-b), q(b), q(a)
+        W = fmpq_mat(2 * n, 2 * n, [x for row in big for x in row]).inv()
+        fr = lambda x: Fraction(int(x.p), int(x.q))  # noqa: E731
+        return [[(fr(W[i, j]), fr(W[n + i, j])) for j in range(n)] for i in range(n)]
+
+    def ball_mat(P, r):
+        rr = arb(0) if r is None else arb(0, r)
+        return acb_mat([[acb(arb(a.numerator) / a.denominator + rr, arb(b.numerator) / b.denominator + rr)
+                         for a, b in row] for row in P])
+    Ainv = exact_inv(A)
+    norm = lambda P: max(sum(abs(float(a)) + abs(float(b)) for a, b in row) for row in P)  # noqa: E731
+    print(f"   planted A: {n} x {n}, ||A|| ||A^-1|| (row sums of |Re| + |Im|) = {norm(A) * norm(Ainv):.3e}")
+    r = Fraction(1, 1 << 40)
+    signs = [[[(rng.choice((-1, 1)), rng.choice((-1, 1))) for _ in range(n)] for _ in range(n)] for _ in range(4)]
+    vertices = [[[(a + sa * r, b + sb * r) for (a, b), (sa, sb) in zip(row, srow)] for row, srow in zip(A, s)]
+                for s in signs]
+    cases = [("point A", ball_mat(A, None), [("A^-1", Ainv)]),
+             ("A +- 2^-40", ball_mat(A, arb((1, -40))),
+              [("A^-1", Ainv)] + [(f"vertex {k + 1}", exact_inv(V)) for k, V in enumerate(vertices)])]
+    ok = max_rad(cases[0][1]) == 0      # the point case is exact
+    for name, G, truths in cases:
+        X, delta = inv_precond(G, mutate)
+        if X is None:
+            print(f"   {name}: ||I - R G||_inf <= {float(delta):.3e} not below 1")
+            ok = False
+            continue
+        old = G.inv()
+        inside = {t: all(contains_exact(X[i, j], *Q[i][j]) for i in range(n) for j in range(n)) for t, Q in truths}
+        old_in = all(contains_exact(old[i, j], *Ainv[i][j]) for i in range(n) for j in range(n))
+        meet = all(bool(X[i, j].overlaps(old[i, j])) for i in range(n) for j in range(n))
+        print(f"   {name}: ||I - R G||_inf <= {float(delta):.3e}; largest radius: preconditioned {max_rad(X):.3e}, "
+              f"acb_mat.inv {max_rad(old):.3e}; the true inverses inside the preconditioned one: "
+              + ", ".join(f"{t} {v}" for t, v in inside.items())
+              + f"; A^-1 inside acb_mat.inv's: {old_in}; the two overlap in every entry: {meet}")
+        ok &= all(inside.values()) and meet
+    if mutate is None:
+        print("PLANTED INVERSE " + ("CONTAINED" if ok else "NOT CONTAINED"))
+        return 0 if ok else 1
+    print(f"PLANTED INVERSE {'CONTAINED' if ok else 'NOT CONTAINED'}   [MUTATION {mutate}: failure expected]")
+    return 0 if not ok else 3
+
+
 def pilot_start(M, xi1, rho):
     """NOT rigorous: y+(xi1) at the hier.py zero in double precision (lateral_np), as a list of complex.
     la flint mode (the default): det_ivp's DOP853 on Python floats, the same bits on every platform; numpy mode: scipy's, whose
@@ -533,6 +660,8 @@ def main():
         return 0 if centre_selftest() else 1
     if "reload-selftest" in opts:
         return reload_selftest(opts.get("mutate"))
+    if "inv-selftest" in opts:
+        return inv_selftest(opts.get("mutate"))
     if "compare-rho6a" in opts:
         return compare_rho6a(*opts["compare-rho6a"].split(","))
     if "reload-check" in opts:
@@ -651,11 +780,30 @@ def main():
         print(f"G_slow is {Gs.nrows()} x {Gs.ncols()}: not square, beta is not determined by the slow data; lemma 6a "
               f"NOT established" + (f"   [MUTATION {mutate}: failure expected]" if mutate else ""))
         return 0 if mutate == "partial" else 2
+    # G_slow^-1 by preconditioning (inv_precond). acb_mat.inv's enclosure, the one used before #413, stays as a check:
+    # both are valid, so they must overlap in every entry
+    Gsi, delta = inv_precond(Gs)
     try:
-        Gsi = Gs.inv()
+        Gso = Gs.inv()
     except ZeroDivisionError:
-        print("G_slow: invertibility not proved; lemma 6a NOT established")
+        Gso = None
+    if Gsi is None and Gso is None:
+        print(f"G_slow: invertibility not proved (||I - R G_slow||_inf <= {float(delta):.3e}, and acb_mat.inv fails); "
+              f"lemma 6a NOT established")
         return 2
+    how = "precond" if Gsi is not None else "acb_mat.inv"
+    if Gsi is None:
+        print(f"G_slow^-1: ||I - R G_slow||_inf <= {float(delta):.3e} is not below 1; acb_mat.inv's enclosure is used")
+        Gsi = Gso
+    meet = None if Gso is None else all(bool(Gsi[i, j].overlaps(Gso[i, j]))
+                                        for i in range(Gs.nrows()) for j in range(Gs.ncols()))
+    rad_new, rad_old = max_rad(Gsi), (max_rad(Gso) if Gso is not None else None)
+    print(f"G_slow^-1 ({how}): ||I - R G_slow||_inf <= {float(delta):.3e}; largest radius {rad_new:.3e}, against "
+          + (f"{rad_old:.3e} for acb_mat.inv; the two overlap in every entry: {meet}" if Gso is not None
+             else "acb_mat.inv: fails"))
+    if meet is False:
+        print("the two enclosures of G_slow^-1 are disjoint in an entry, so one of them is wrong: lemma 6a NOT established")
+        return 1
     Hm = Gf * Gsi
     # weight exponents of the slow rows: p -> k, c -> k + 1; weights of the flat estimate
     cidx = {cp: i for i, cp in enumerate(comps)}
@@ -682,7 +830,9 @@ def main():
     out = {"M": M, "xi1": xi1, "xia": xia, "Z": Z, "box": box, "pilot": opts.get("pilot"), "Lambda": lam.str(10),
            "x_box": list(xs), "lohner_order": border if "load-B" in opts else lohner_order(),
            "rho6a": rho6a.str(int(ctx.prec * 0.302) + 10, radius=True, more=True), "rho6a_ball": enc_arb(rho6a),
-           "ok": ok, "steps": steps, "sec": sec, "H_max": hmax, "Gslow_inv_max": gsi, "mutate": mutate}
+           "ok": ok, "steps": steps, "sec": sec, "H_max": hmax, "Gslow_inv_max": gsi, "Gslow_inv": how,
+           "precond_delta": float(delta), "Gslow_inv_rad": rad_new, "Gslow_inv_rad_acb_mat_inv": rad_old,
+           "Gslow_inv_overlap": meet, "mutate": mutate}
     if "load-B" in opts:
         out["B_reload"] = reload
     if "json" in opts:
