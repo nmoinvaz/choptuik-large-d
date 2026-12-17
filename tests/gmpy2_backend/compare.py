@@ -1,7 +1,8 @@
 """compare.py <dir> <tag a> <tag b>: diff two runs of run.sh, printed output and logged values, exit 1 on any difference.
 
-Compared: stdout (<tag>.out), the values log (<tag>.values), stderr (<tag>.err) without the lines of /usr/bin/time -l,
-and the exit status (<tag>.rc). Lines are compared as text, so a one-ulp change in a value's repr is a difference.
+Compared: stdout (<tag>.out) without check_numbers' line naming mpmath's backend, the values log (<tag>.values), stderr
+(<tag>.err) without the lines of /usr/bin/time -l, and the exit status (<tag>.rc). Lines are compared as text, so a
+one-ulp change in a value's repr is a difference.
 """
 import difflib
 import os
@@ -10,6 +11,7 @@ import sys
 
 d, a, b = sys.argv[1:4]
 TIME = re.compile(r"^\s*(\d+\.\d+ real\s|\d+\s{2,}\S.*$|\d+\s+\w[\w ()-]*$)")   # /usr/bin/time -l's summary lines
+BACKEND = re.compile(r"^mpmath \S+, backend \S+$")                              # check_numbers.main's first line
 
 
 def lines(tag, ext):
@@ -17,7 +19,8 @@ def lines(tag, ext):
     if not os.path.exists(p):
         return None
     out = open(p, encoding="utf-8", errors="replace").read().splitlines()
-    return [x for x in out if not TIME.match(x)] if ext == "err" else out
+    drop = TIME if ext == "err" else BACKEND if ext == "out" else None
+    return [x for x in out if not drop.match(x)] if drop else out
 
 
 n_diff = 0

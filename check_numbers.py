@@ -5868,6 +5868,8 @@ def main_tilted(selftest):
 
 
 def main():
+    import mpmath
+    print(f"mpmath {mpmath.__version__}, backend {mpmath.libmp.BACKEND}")    # gmpy when gmpy2 is importable (SETUP.md)
     selftest, full = "--selftest" in sys.argv, "--full" in sys.argv
     if "--lowD-tilted" in sys.argv:
         main_tilted(selftest)
