@@ -590,7 +590,7 @@ The contraction at fixed R₊ grows with M through the label terms, as §3.2 pre
 
 **Over the box X₆ = x̂ ± 10⁻⁶** (`lemma6_sector_M.py --box=1e-6`, exit status 0):
 
-| M | R₊ (r₊²) | k | parameters | lemma S contraction | old sector lemma (diag) | Z | flat estimate Λ plain / diag | all |
+| M | R₊ (r₊²) | k | parameters | lemma S contraction | old sector lemma (diag, k = 40) | Z | flat estimate Λ plain / diag | all |
 |---|---|---|---|---|---|---|---|---|
 | 3 | 0.1² | 20 | x̂ ± 1e-6 | 0.8252 | 0.5408 | 0.004489 | 0.2923 / 0.2199 | yes |
 | 5 | 0.08² | 20 | x̂ ± 1e-6 | 0.7247 | 0.6493 | 0.004489 | 0.4233 / 0.2979 | yes |
@@ -601,8 +601,8 @@ The contraction at fixed R₊ grows with M through the label terms, as §3.2 pre
 ([notes/P2_remaining.md](../notes/P2_remaining.md) §9, #354); the flat estimate is not.
 
 - Lemma S: R₊ = 0.01, k = 20, a_eff = 0.2536, contraction ≤ 0.8252.
-- Old sector lemma: diag splitting, contraction ≤ 0.5408.
-- Lemma 6b₀(3): y⁺ is analytic for 0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8, and on the real segment up to 0.0841, for every
+- Old sector lemma: diag splitting, k = 40, contraction ≤ 0.5408.
+- Lemma 6b₀(3): y⁺ is analytic for 0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8, and on the real segment up to 0.0840, for every
   x ∈ X₆. These radii are exactly those of M = 1.
 - Flat estimate at Z = 0.004489 (ξ_a = 0.067): Λ ≤ 0.2923 (plain) or 0.2199 (diag).
 

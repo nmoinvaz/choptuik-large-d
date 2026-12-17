@@ -1235,7 +1235,7 @@ continuation of y⁺ on the whole sector.
 lemma covers 3π/4 − 0.4 ≤ arg z ≤ 3π/4 up to |z| = 0.01. So:
 
 **Lemma 6b₀.** For every x ∈ X, y⁺ extends analytically to the interior of Ω₀ = {0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8},
-continuously up to its boundary, and to the real segment 0 < ξ ≤ 0.0841, where it is enclosed by lemma S.
+continuously up to its boundary, and to the real segment 0 < ξ ≤ 0.0840, where it is enclosed by lemma S.
 
 **What remains (lemma 6b₁).** Show that y⁺ extends analytically to the annular sector
 A₁ = {0.0624 ≤ |ξ| ≤ 0.2, 0 ≤ arg ξ ≤ 3π/8}, for every x ∈ X. Together with 6b₀ this gives analyticity on Ω, hence
@@ -1391,7 +1391,7 @@ the wrong sign) is in the script for when it does.
 1. J_D^path(0.3), the D-component of the jump along the lower path, has exactly one zero in X, and it is simple. It lies
    in A ∈ [2.54214804761338, 2.54214804761975], ω/ω∞ ∈ [0.776994013607438, 0.776994013612010].
 2. Lemma S and lemma 6b₀: y⁺ is analytic on {0 < |ξ| ≤ 0.0624, 0 ≤ arg ξ ≤ 3π/8} and enclosed there and on the real
-   segment up to 0.0841.
+   segment up to 0.0840.
 3. Lemma 6a in the form of 11.5.
 
 **Theorem (conditional on lemma 6b₁).** Assume that, for every x ∈ X, y⁺ is analytic on the annular sector

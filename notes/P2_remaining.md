@@ -1474,10 +1474,11 @@ After the own numbers were committed (3705c0e6), the certificate's code was read
 1. **The real reach 0.0841 is rounded up.** (R₊/√2)^{1/2} = 0.0840896415. A_lemmas_M.md §3.3 (lemma 6b₀(3)) and
    A_certify.md §11.4 (lines 1238 and 1394) quote 0.0841, and the log prints 0.08409 (`.5f`, rounded to nearest).
    The points 0.0840896 < ξ ≤ 0.0841 are not in D. Nothing downstream uses them: the flat estimate stops at
-   ξ_a = 0.067.
+   ξ_a = 0.067. Fixed after this review: the three places now quote 0.0840, rounded down. The log line is unchanged.
 2. **The old sector lemma runs at k = 40, not 20.** `sector_old_M` takes its k from `run_M`'s centre run, which caps
    it at 40 (`kcap`). The log does not print it, and A_lemmas_M.md §3.3's table puts 0.5408 in the row whose k column
-   says 20. At k = 20 the certificate gives 0.6432 (T7). Every k of 20, 30 and 40 passes in both codes.
+   says 20. At k = 20 the certificate gives 0.6432 (T7). Every k of 20, 30 and 40 passes in both codes. Fixed after
+   this review: the table's column and the summary line now say k = 40 (`fixed_point_M_table_M3.log` prints k 40).
 3. **The one-monomial majorant is loose on the old sector lemma's fast rows**: 0.5408 where per-monomial bounds give
    0.3069 (§9.3 item 1). It is valid, with margin.
 4. **The stored log's structural-order line predates #1155's exact-order check.** It reads "(structural, >= N - 1:
