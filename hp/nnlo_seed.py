@@ -184,6 +184,9 @@ def cmd_predict(argv, planted=False):
                            verdicts=ver, planted=planted), fh, indent=1,
                       default=lambda z: [z.real, z.imag] if isinstance(z, complex) else str(z))
         print(f"wrote {js}")
+    if not trecs:
+        print("\nno test states: the refit only")
+        return 0
     if planted:
         ok = all(v["ok"] for v in ver)
     else:
@@ -193,12 +196,53 @@ def cmd_predict(argv, planted=False):
 
 
 # ------------------------------------------------------------------ fields of stored states (B1's test states)
+def horizon_q_s(z8, meta, x, threads=4):
+    """nnlo_vs_solution.horizon_q for a form-S state: p, m, a, c at x >= the last node from form S's own horizon series
+    (the state's Moebius variable or u), as the horizon block of a two-node form-S solver whose last node is x and whose
+    node states are zero (the block is the series minus the node), in double-double; a = 1/sqrt(B) with B - 1 from the
+    slaving (omega D_e - (n - 1) - q) (B - 1) = q, q = ((x - c) p^2 + (x + c) m^2)/x, in float64, a - 1 kept apart.
+    Returns (4 parts, 4 fields, M) as horizon_q does."""
+    import form_s as FS
+    M, K = int(meta["M"]), len(meta["nodes"])
+    with mp.workdps(60):
+        D = mp.mpf(meta["D_str"])
+    x0 = x - 0.01
+    s = FS.make_solver_s(D, M, [x0, x], kt=int(meta.get("kt", 36)), kc=8, ks=int(meta["ks"]), threads=threads,
+                         kfreeze=None, segs=[[x0, x]], mob=float(meta.get("hmob") or 0.0))
+    L = 9 * M + 1
+    v = []
+    for q in z8[:2]:
+        q = np.asarray(q)
+        w = np.zeros(L)
+        w[:2 * M] = q[:2 * M]
+        o = 2 * M + 3 * M * K
+        w[8 * M:9 * M] = q[o:o + M]
+        w[-1] = q[-1]
+        v.append(np.ascontiguousarray(w))
+    F = s.residual_s(v)
+    blk = [np.asarray(F[i])[6 * M:9 * M].reshape(3, M) for i in range(2)]
+    p, m, c = (blk[0][j] + blk[1][j] for j in range(3))
+    q = ((x - c) * p * p + (x + c) * m * m) / x
+    n1 = float(D) - 3.0
+    om = 2 * np.pi / (float(np.asarray(z8[0])[-1]) + float(np.asarray(z8[1])[-1]))
+    X = np.linalg.solve(om * FS.dmat_even(M)[0] - np.diag(n1 + q), q)
+    am1 = -X / (np.sqrt(1 + X) * (1 + np.sqrt(1 + X)))
+    out = np.zeros((4, 4, M))
+    for j, k in ((0, 0), (1, 1), (3, 2)):
+        out[0, j], out[1, j] = blk[0][k], blk[1][k]
+    out[0, 2], out[1, 2] = 1.0, am1
+    return out
+
+
+HORIZON_Q_A = NV.horizon_q
+
+
 def cmd_extract(argv):
     from octo_corrector import load_o
     import form_s as FS
     out_dir = argv[0]
     os.makedirs(out_dir, exist_ok=True)
-    for p in argv[1:]:
+    for p in [a for a in argv[1:] if not a.startswith("--")]:
         z8, meta = load_o(p)
         src = p
         if meta.get("form") == "S":
@@ -208,6 +252,18 @@ def cmd_extract(argv):
             ma = {k: v for k, v in meta.items() if k not in ("segs", "form", "hmob")}
             src = os.path.join(out_dir, "formA_" + os.path.basename(p))
             np.savez(src, zh=zh, zl=zl, meta=json.dumps(ma))
+            # x >= the last node from form S's horizon series: form A's u series diverges there (overflow at D 245.6,
+            # ks 790, in the first run)
+            NV.horizon_q = lambda z, meta_, x, z8=z8, meta=meta: horizon_q_s(z8, meta, x)
+        elif arg(argv, "horizon", "s") == "s":
+            # a form-A state: x >= the last node from form S's Moebius series (a = 8, ks 1.5 n + 20) on the state with a
+            # and a_h dropped (form_s.a_to_s); form A's u series in quad-double diverges at the held chain states of
+            # D 245.6 and 263.6 (continuity 2e57 and 8e160 in the first run)
+            zs = FS.a_to_s(z8, int(meta["M"]), len(meta["nodes"]))
+            ms = dict(meta, hmob=8.0, ks=FS.ks_mob(meta["D"]), D_str=meta.get("D_str", repr(meta["D"])))
+            NV.horizon_q = lambda z, meta_, x, zs=zs, ms=ms: horizon_q_s(zs, ms, x)
+        else:
+            NV.horizon_q = HORIZON_Q_A
         t0 = time.time()
         r = NV.state_fields(src)
         name = os.path.join(out_dir, f"fields_D{r['D']:.4f}_{meta.get('form', 'A')}.npz")
@@ -430,7 +486,7 @@ def cmd_seed(argv):
             za, ma = load_o(path)
             if abs(float(ma["D"]) - float(D_str)) > 1e-9 or list(ma["nodes"]) != nodes or int(ma["M"]) != M:
                 raise SystemExit(f"{path}: not this D and layout")
-            seeds["(a) ladder start"] = (np.asarray(za[0]), np.asarray(za[1]))
+            seeds["(a) ladder start.npz (held solve)"] = (np.asarray(za[0]), np.asarray(za[1]))
         else:
             paths = sorted(set(q for g in path.split(";") for q in glob.glob(g)))
             zb, spread, Ds = extrap_b(paths, D_str, M, K)
