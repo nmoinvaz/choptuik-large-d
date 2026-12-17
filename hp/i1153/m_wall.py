@@ -633,7 +633,8 @@ def write_csv(rws, path):
         w = csv.writer(fh)
         w.writerow(WALL_COLS)
         for r in rws:
-            w.writerow([f"{r[k]:.6g}" if isinstance(r[k], float) else r[k] for k in WALL_COLS])
+            w.writerow([repr(r[k]) if k == "D" else f"{r[k]:.6g}" if isinstance(r[k], float) else r[k]
+                        for k in WALL_COLS])
 
 
 def main():
