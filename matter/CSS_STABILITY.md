@@ -373,7 +373,8 @@ with the same clause.
 For matter/STRUCTURE.md §7, replacing "while it is for κ ≳ 0.075)": "while it can be for κ > κ_c(D), where its
 oscillatory pair is stable: κ_c = 0.0757 at D = 4, rising to 0.114 at D = ∞ (matter/CSS_STABILITY.md))".
 
-For the README, in "What is known about the selection, and what is open", one sentence: "For the Hirschmann–Eardley
+For the README, in "What is known about the selection, and what is open", one sentence (applied with COMPLEX_CRITICAL.md
+§6's, as one bullet, #378): "For the Hirschmann–Eardley
 κ-model the phase-rotating CSS solution can be critical only above a coupling κ_c(D), where its oscillatory pair of
 modes turns stable [^HE97]: κ_c = 0.0757 at D = 4, rising to 0.110 at D = 40 and to 0.114 at D = ∞, where the free
 complex scalar's CSS keeps the pair, λ = 0.537 ± 7.932i (matter/CSS_STABILITY.md)." Machine-readable sources for

@@ -1049,7 +1049,8 @@ D = 8.544. Hollow marks (σ-model, D ≥ 10) are preliminary.
 continuously self-similar (CSS), so it solves ordinary differential equations.
 
 - The D = 4 values are reproduced: ω = 1.176952724 and γ = 0.2641066 for the axion–dilaton (Hamadé, Horne and Stewart),
-  and ω = 1.9154447 and γ = 0.3871055 for the free complex scalar (Hirschmann and Eardley).
+  and ω = 1.9154447 and the oscillatory pair 0.2586698 ± 3.5022488i for the free complex scalar's CSS (Hirschmann and
+  Eardley). Its γ = 0.3871055 is 5.5×10⁻⁶ below their 0.387111 ± 0.000003, 1.8 times their stated error.
 - Followed to D = 80, the axion–dilaton's γ rises from 0.264 to 0.490. Free fits put λ∞ − 2 at 10⁻⁵ and falling about
   threefold per added power of 1/n, and fits with λ∞ = 2 imposed fit better at every order. They give γ = 1/2 − 0.900/n
   + …, against 1/2 − 0.758/n for the real scalar.

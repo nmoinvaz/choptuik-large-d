@@ -978,6 +978,13 @@ What is known about the selection, and what is open:
   λ = 1/γ is also selected beyond all orders. In the inner problem λ = 0, 1 and 2 are exact, from symmetries, and the λ
   = 2 mode, from the r²-shift of the inner heat equation, explains γ∞ = 1/2. The 1/n coefficient 3.0324 is reproduced to
   0.3% by the five-harmonic O(1/n) inner problem. Open: that λ = 2 is the only unstable mode at D = ∞.
+- **For the free complex scalar the critical solution is the real DSS, not the CSS.** The real DSS is critical at every
+  D checked, 4 to 67: its imaginary sector, a free test field on the DSS metric, has no growing mode, as Gundlach found
+  at D = 4[^3]. Hirschmann and Eardley's CSS keeps a second, oscillatory pair of unstable modes[^24] at every D checked
+  up to 80, and at D = ∞, where it is λ = 0.537 ± 7.932i. In their κ-model the CSS can be critical only above a coupling
+  κ_c(D) where that pair turns stable[^26]: κ_c = 0.0757 at D = 4, 0.110 at D = 40 and 0.114 at D = ∞
+  ([matter/COMPLEX_CRITICAL.md](matter/COMPLEX_CRITICAL.md), [matter/CSS_STABILITY.md](matter/CSS_STABILITY.md),
+  [`matter/css_critical.csv`](matter/css_critical.csv)).
 - **Open:** the D = ∞ selection rule itself. Without gravity the multiplier is C(n,s) (Proposition 2), asymptotically a
   $`{}_2F_0`$ Stokes constant (the inner problem), and propagation inside the light cone cannot change whether it
   vanishes (Proposition 3). With gravity, their vanishing with three and five harmonics, and without truncation, selects
@@ -1108,3 +1115,4 @@ theory.
 [^24]: E. W. Hirschmann and D. M. Eardley, PRD 52, 5850 (1995), [gr-qc/9506078](https://arxiv.org/abs/gr-qc/9506078).
 [^25]: `dDelta_exact` comes from `hp/qdh_delta_check.py` (version 3) at the tag `archive/claude-qd-mac-on-main`,
     not on main; its record and how to run it are in [notes/QUAD_DOUBLE.md](notes/QUAD_DOUBLE.md) section 9.
+[^26]: E. W. Hirschmann and D. M. Eardley, PRD 56, 4696 (1997), [gr-qc/9511052](https://arxiv.org/abs/gr-qc/9511052).

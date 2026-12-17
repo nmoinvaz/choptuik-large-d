@@ -1,0 +1,26 @@
+kind,D,kappa,re,im,spread,winding,verdict,source
+kappa_c,4.0,,0.0757329315111,,5.43e-12,,2 runs,I377-mac/crit.jsonl
+kappa_c,6.0,,0.089507354437,,2.19e-11,,2 runs,I377-mac/crit.jsonl
+kappa_c,10.0,,0.099308115716,,1.12e-10,,2 runs,I377-mac/crit.jsonl
+kappa_c,20.0,,0.106551577365,,1.99e-11,,2 runs,I377-mac/crit.jsonl
+kappa_c,40.0,,0.110318390371,,5.81e-10,,2 runs,I377-mac/crit.jsonl
+kappa_c,inf,,0.114340566655,,8.67e-12,,2 runs,I377-mac/kcrit_inf.jsonl
+pair_inf,inf,0,0.536522342372,7.93202416973,3.56e-10,,5 runs,I376-mac/roots_k0.jsonl
+css_osc,4.0,0,0.2586698339,3.502248797,,1,unstable,I95-mac/css/boxes_k0.jsonl
+css_osc,5.0,0,0.3145639516,3.790117178,,1,unstable,I95-mac/css/boxes_k0.jsonl
+css_osc,6.0,0,0.3516833317,4.097897152,,1,unstable,I95-mac/css/boxes_k0.jsonl
+css_osc,8.0,0,0.3977189884,4.609207998,,1,unstable,I95-mac/css/boxes_k0.jsonl
+css_osc,10.0,0,0.4251465477,4.999345103,,1,unstable,I95-mac/css/boxes_k0.jsonl
+css_osc,20.0,0,0.4799616963,6.069109509,,1,unstable,I95-mac/css/boxes_k0.jsonl
+css_osc,40.0,0,0.5077924804,6.84527998,,1,unstable,I95-mac/css/boxes_k0.jsonl (secant short of tol)
+css_osc,80.0,0,0.5219990475,7.336894212,,1,unstable,I95-mac/css/boxes_k0.jsonl
+imag,4.0,0,,,,,stable,I95-mac/imag/counts.jsonl
+imag,4.0,0,,,,,not shown,hp/data/modecount_test_results.jsonl (test_D4.0000_M48)
+imag,8.25,0,,,,,stable,hp/data/modecount_test_results.jsonl (test_D8.2500_M32)
+imag,10.0,0,,,,,stable,I95-mac/imag/counts.jsonl
+imag,16.76,0,,,,,stable,hp/data/modecount_test_results.jsonl (test_D16.7600_M32)
+imag,20.04,0,,,,,stable,I95-mac/imag/counts.jsonl
+imag,30.07,0,,,,,stable,hp/data/modecount_test_results.jsonl (test_D30.0688_M32)
+imag,45.05,0,,,,,stable,hp/data/modecount_test_results.jsonl (test_D45.0507_M32)
+imag,60.0,0,,,,,stable,I95-mac/imag/crate (test_D60.0020_M32)
+imag,67.01,0,,,,,stable,hp/data/modecount_test_results.jsonl (test_D67.0115_M32)

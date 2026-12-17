@@ -731,6 +731,45 @@ def ratio_law_drift():
 
 
 @check
+def css_critical():
+    """README "What is known about the selection" (the free complex scalar's critical solution), LARGE_D.md's D = 4 line and
+    paper/physics/main.tex's complex scalar paragraphs (#378): kappa_c(D) and the kappa = 0 CSS's oscillatory pair from
+    matter/css_critical.csv (solver/matter/export_css_critical.py, raw I377-mac, I376-mac and I95-mac), the D range of the
+    imaginary-sector counts with no growing mode, and the gap of the CSS's gamma to HE95b's text (matter/published_compare.csv)"""
+    rows = list(csv.DictReader(open(os.path.join(ROOT, "matter/css_critical.csv"))))
+    kc = {r["D"]: float(r["re"]) for r in rows if r["kind"] == "kappa_c"}
+    inf = next(r for r in rows if r["kind"] == "pair_inf")
+    osc = [r for r in rows if r["kind"] == "css_osc"]
+    d4 = next(r for r in osc if r["D"] == "4.0")
+    stable = sorted({float(r["D"]) for r in rows if r["kind"] == "imag" and r["verdict"] == "stable"})
+    unshown = {float(r["D"]) for r in rows if r["kind"] == "imag"} - set(stable)
+    pc = next(r for r in csv.DictReader(open(os.path.join(ROOT, "matter/published_compare.csv")))
+              if r["model"] == "free complex scalar" and r["quantity"] == "gamma" and r["published"] == "0.387111")
+    R, P = "README.md", "paper/physics/main.tex"
+    kt = [(R, "κ_c = 0.0757 at D = 4, 0.110 at D = 40 and 0.114 at D = ∞"), (P, "$\\kappa_c = 0.0757$ at $D = 4$, rising"),
+          (P, "to $0.114$ at $D = \\infty$.")]
+    it = [(R, "D checked, 4 to 67: its imaginary sector"), (P, "checked from 4 to 67, as Gundlach found")]
+    ot = [(R, "up to 80, and at D = ∞, where it is λ = 0.537 ± 7.932i"), (P, "checked up to 80, and at $D = \\infty$, where it is $\\lambda = 0.537 \\pm 7.932i$")]
+    gt = [(R, "Its γ = 0.3871055 is 5.5×10⁻⁶ below their 0.387111 ± 0.000003, 1.8 times their stated error"),
+          (P, "whose $\\gamma = 0.3871055$ lies $5.5\\times10^{-6}$ below"), (P, "the published $0.387111 \\pm 0.000003$, 1.8 times its")]
+    d4t = [(R, "the oscillatory pair 0.2586698 ± 3.5022488i"), (P, "pair $\\lambda = 0.2586698 \\pm 3.5022488i$")]
+    return [("kappa_c(D = 4)", kc["4.0"], 0.0757, 1e-4, kt), ("kappa_c(D = 40)", kc["40.0"], 0.110, 1e-3, kt),
+            ("kappa_c(D = inf)", kc["inf"], 0.114, 1e-3, kt),
+            ("Re of the kappa = 0 pair at D = inf", float(inf["re"]), 0.537, 1e-3, ot),
+            ("Im of the kappa = 0 pair at D = inf", float(inf["im"]), 7.932, 1e-3, ot),
+            ("highest D of the CSS box counts", max(float(r["D"]) for r in osc), 80, 1, ot),
+            ("CSS box counts without the unstable pair", sum(r["verdict"] != "unstable" for r in osc), 0, 1, ot),
+            ("Re of the kappa = 0 pair at D = 4", float(d4["re"]), 0.2586698, 1e-7, d4t),
+            ("Im of the kappa = 0 pair at D = 4", float(d4["im"]), 3.5022488, 1e-7, d4t),
+            ("lowest D with no growing imaginary mode", stable[0], 4, 1, it),
+            ("highest D with no growing imaginary mode", stable[-1], 67, 1, it),
+            ("D counted with no count showing the imaginary sector stable", len(unshown), 0, 1, it),
+            ("gamma below HE95b's text", -float(pc["diff"]), 5.5e-6, 1e-7, gt),
+            ("that gap over HE95b's stated error", -float(pc["diff"]) / float(pc["unc_abs"]), 1.8, 0.1, gt),
+            ("HE95b's gamma", float(pc["published"]), 0.387111, 1e-6, gt), ("HE95b's stated error", float(pc["unc_abs"]), 3e-6, 1e-6, gt)]
+
+
+@check
 def other_matter_css():
     """README "Other matter at large D", the axion-dilaton and complex scalar paragraph, and matter/CSS.md (#350): the D = 4
     omega and gamma (solver/matter/data/css_gamma_k1.jsonl; css_bg_k0.jsonl for the free complex scalar's omega), gamma at
@@ -747,7 +786,7 @@ def other_matter_css():
     return [("axion-dilaton omega(D = 4)", k1[4.0]["omega"], 1.176952724, 1e-9, ad + [(C, "ω = 1.1769527242, z₊ = 2.6090934730")]),
             ("axion-dilaton gamma(D = 4)", k1[4.0]["gamma"], 0.2641066, 1e-7, ad + [(C, "gives γ = 0.2641066000 (HHS: 0.2641066)")]),
             ("free complex scalar omega(D = 4)", k0[4.0]["omega"], 1.9154447, 1e-7,
-             [(R, "ω = 1.9154447 and γ = 0.3871055 for the free complex scalar"), (C, "ω = 1.9154446899")]),
+             [(R, "ω = 1.9154447 and the oscillatory pair"), (C, "ω = 1.9154446899")]),
             ("axion-dilaton gamma(D = 80)", k1[80.0]["gamma"], 0.4896024, 1e-7, [(C, "γ = 0.4896024")]),
             ("axion-dilaton gamma(D = 80), README", k1[80.0]["gamma"], 0.490, 1e-3, [(R, "γ rises from 0.264 to 0.490")]),
             ("axion-dilaton gamma(D = 4), README", k1[4.0]["gamma"], 0.264, 1e-3, [(R, "γ rises from 0.264 to 0.490")]),

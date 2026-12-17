@@ -414,5 +414,20 @@ matter/COMPLEX_CRITICAL.md §2 quotes them.
 | matter/COMPLEX_CRITICAL.md §5: ours "matches the listing" | ours is 5.1×10⁻⁷ below the listing's 0.387106, outside the half unit of its last digit, 5×10⁻⁷ (matter/published_compare.csv) | **FIX (applied)** |
 | matter/CSS_STABILITY.md §2.2: γ at κ = 0 against HE97's 0.3871 | — | HE95b's two values added |
 | matter/published_values.csv, the two HE95b rows | v3 text (0.387111, ± 3×10⁻⁶) and the listing's abstract (0.387106) | SUPPORTED: one row per value, each with its source |
-| LARGE_D.md (a part of the README for check_numbers.py), "ω = 1.9154447 and γ = 0.3871055 for the free complex scalar (Hirschmann and Eardley)", under "The D = 4 values are reproduced" | ours lies within neither value | **FIX (proposed only)**: the README's text, for its owner (#378) |
-| paper/physics/main.tex, §"Axion–dilaton and complex scalar": "our codes reproduce [...] γ = 0.3871055 for the free complex scalar" | the same | **FIX (proposed only)**: the paper's text, for its author (#378) |
+| LARGE_D.md (a part of the README for check_numbers.py), "ω = 1.9154447 and γ = 0.3871055 for the free complex scalar (Hirschmann and Eardley)", under "The D = 4 values are reproduced" | ours lies within neither value | **FIX (applied)**: ω and the pair reproduced, γ against the text's value (#378) |
+| paper/physics/main.tex, §"Axion–dilaton and complex scalar": "our codes reproduce [...] γ = 0.3871055 for the free complex scalar" | the same | **FIX (applied)**: ω and the pair reproduced, γ against the text's value (#378) |
+
+## Addendum (2026-12-17, issue #378): Hirschmann–Eardley 1997 for the README
+
+Checked on 2026-12-17 by web search, which reached the APS abstract page
+(journals.aps.org/prd/abstract/10.1103/PhysRevD.56.4696), the DOI and the arXiv abstract page of gr-qc/9511052.
+
+| Entry | Checked against | Verdict |
+|---|---|---|
+| E. W. Hirschmann, D. M. Eardley, *Criticality and bifurcation in the gravitational collapse of a self-coupled scalar field*, Phys. Rev. D 56, 4696 (1997), arXiv:gr-qc/9511052, doi:10.1103/PhysRevD.56.4696 | APS abstract page (title, authors, PRD 56, 4696, 1997); arXiv (gr-qc/9511052, the same title and authors, submitted November 1995) | OK: README footnote [^26] and the physics paper's `HirschmannEardley1997` |
+
+**Claim check:** the README's "the CSS can be critical only above a coupling κ_c(D) where that pair turns stable[^26]"
+rests on the abstract, which says the self-similar solutions become unstable to perturbations away from
+self-similarity in a Hopf-type bifurcation, with the free complex scalar (κ = 0) on the unstable side and the
+axion–dilaton (κ = 1) on the stable side. Its D = 4 value, κ ≈ 0.0754, is quoted from Gundlach's review, not read in
+the paper's body. SUPPORTED for the sentence, which cites it for the bifurcation; the κ_c values are this repository's.

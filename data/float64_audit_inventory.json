@@ -1980,6 +1980,24 @@
   "closure": ""
  },
  {
+  "check": "css_critical",
+  "confidence": "strong",
+  "line": 734,
+  "items": 16,
+  "kind": "S",
+  "producers": "solver/matter/export_css_critical.py",
+  "imports": "",
+  "command": "python3 solver/matter/export_css_critical.py RAW (raw I377-mac, I376-mac, I95-mac; --check compares)",
+  "inputs": "raw",
+  "cost": "1 s",
+  "found_by": "the check",
+  "producer_found": "yes",
+  "reads": "matter/css_critical.csv;matter/published_compare.csv",
+  "census": "",
+  "note": "added after the audit runs (#378): not yet run under float64_audit.py",
+  "closure": ""
+ },
+ {
   "check": "eeg2026_delta_inf",
   "confidence": "strong",
   "line": 4307,

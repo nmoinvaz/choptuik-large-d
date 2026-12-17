@@ -369,10 +369,11 @@ D ≤ 80.
 
 The text this section proposed for matter/CSS.md §4 and §11 and for matter/STRUCTURE.md §7 is merged there (#378).
 
-For the README, in "What is known about the selection, and what is open", one sentence (proposed, not applied): "For a
-free complex scalar the critical solution is the real DSS at every D checked (4–67): its imaginary sector, a free test
-field on the DSS metric, has no growing mode, as Gundlach found at D = 4[^3], while Hirschmann and Eardley's CSS keeps
-a second, oscillatory unstable mode[^24] to D = 80 (matter/COMPLEX_CRITICAL.md)."
+For the README, in "What is known about the selection, and what is open", one sentence (applied with CSS_STABILITY.md
+§4's, as one bullet, with `matter/css_critical.csv` as its source, #378): "For a free complex scalar the critical
+solution is the real DSS at every D checked (4–67): its imaginary sector, a free test field on the DSS metric, has no
+growing mode, as Gundlach found at D = 4[^3], while Hirschmann and Eardley's CSS keeps a second, oscillatory unstable
+mode[^24] to D = 80 (matter/COMPLEX_CRITICAL.md)."
 
 ## 7. notes/LIT_REVIEW.md entries
 
