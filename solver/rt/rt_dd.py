@@ -1,16 +1,18 @@
 """The RT residual of rt_mp.RTmp in double-double, and from it the Jacobian products J(z) u of rt_mpsolve.newton_mp's
 inner solves (issue #394). The product is the same exact central difference as rt_mpsolve.jv_central, (F(z + s u) -
 F(z - s u)) / (2 s) for the quadratic residual, with F in double-double instead of arb and s a power of two. Newton's
-own residual stays in arb, so the root and its precision are unchanged: a product off by d e only slows the inner
-solve's convergence to the arb residual's root (GMRES-based iterative refinement, Carson and Higham, SIAM J. Sci.
-Comput. 39 (2017) A2834, doi:10.1137/17M1122918, with the matrix-vector products in the working precision).
+own residual stays in arb, so the root it converges to is the arb residual's: a small error in the products makes each
+Newton step inexact, which costs convergence speed, not accuracy (as in GMRES-based iterative refinement, Carson and
+Higham, SIAM J. Sci. Comput. 39 (2017) A2834, doi:10.1137/17M1122918, where the residual is the precise part).
 
     from rt_dd import Products
     apply = Products(rm)                       # rm: rt_mp.RTmp; apply(z, u) for newton_mp (z, u arb arrays)
     z, ok, info = rt_mpsolve.newton_mp(rm, z, P, apply=apply)
 
     python3 solver/rt/rt_dd.py --check STATE.npz [--D D] [--grid NtxN] [--horizon K] [--centre Kc]
-        [--mutate=dropterm|dxentry]
+        [--mutate=dropterm|dxentry] [--out LOG.jsonl]
+    python3 solver/rt/rt_dd.py --bench A.npz,B.npz --D D [--reps 2] [--max_products 80] [--grid NtxN]
+        [--mutate=same] [--out LOG.jsonl]
 
 The operators are rt_mp.RTmp's arb matrices rounded once to double-double (rt_mpsolve.to_dd's parts, renormalized):
 the Chebyshev and Fourier derivative matrices, the points, the phase weights, the Taylor rows and their scales. Every
@@ -28,6 +30,15 @@ It prints the seconds of one product each way and exits 1 when a criterion fails
 0) by 1 + 1e-12; each must fail the check (exit 1). Row N, at xi = -1, would not do: D^+ multiplies it by 1 + xi = 0.
 The same mutations are rt_run.py's --mutate=prod_dropterm and prod_dxentry, which change only the products of the inner
 solves.
+
+--bench (the speed test): from the linear prediction at D through two states A and B of one grid (increasing D, as
+rt_run.py's continuation predicts), with the f64 Jacobian and its LU built there once, one Newton step of newton_mp with
+arb products and one with dd products, alternated --reps times on one process, so that both see the same load. It
+prints each step's seconds (products, preconditioner, the rest), and the relative difference of the two steps,
+max|dz_dd - dz_arb| / max|dz_arb|, the inexactness the dd products add to the step. Exits 1 unless the median dd step
+takes at most half the median arb step's seconds (issue #394's criterion, taken as a change on one machine).
+--mutate=same runs arb products in both arms and must exit 1. --grid resamples the states in f64 first (for a quick
+run of the control on a small grid).
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -330,6 +341,65 @@ def check(state, D=None, grid=None, horizon=0, centre=0, mutate=None, prec=192, 
     return passed
 
 
+def bench(states, D, reps=2, prec=192, out=None, max_products=80, grid=None, mutate=None):
+    import flint
+    from rt_model import RT
+    from rt_mp import RTmp
+    from rt_run import load_state, predict
+    hist = []
+    for path in states:
+        zh, zl, Ds, Nt, N = load_state(path)
+        if grid is not None and tuple(grid) != (Nt, N):
+            src, dst = RT(Ds, Nt, N), RT(Ds, *grid)
+            zh, zl, (Nt, N) = src.resample_to(zh, dst), src.resample_to(zl, dst), tuple(grid)
+        hist.append((Ds, (zh, zl)))
+    flint.ctx.prec = prec
+    zs = [(Ds, mps.from_dd(zh, zl)) for Ds, (zh, zl) in hist]
+    z0 = mps.mids(predict(zs, D, 1))
+    rt = RT(D, Nt, N)
+    t = time.time()
+    J = rt.jacobian(mps.to_f64(z0))
+    t_jac = time.time() - t
+    P = mps.LUdd(J, overwrite=True)
+    del J
+    rm = RTmp(D, Nt, N, prec=prec)
+    t = time.time()
+    dd = Products(rm)
+    t_setup = time.time() - t
+    say = lambda m: print(m, flush=True)
+    say(f"bench D {D} grid {Nt}x{N} L {rm.L} from {[os.path.basename(p) for p in states]}: max|F(z0)| "
+        f"{mps.amax(rm.residual_m(z0)):.3e}, f64 Jacobian {t_jac:.1f} s, LU {P.secs:.1f} s, dd setup {t_setup:.2f} s")
+    runs, steps = [], {}
+    for r in range(reps):
+        for prod in ("arb", "dd"):
+            use_dd = prod == "dd" and mutate != "same"
+            z, ok, info = mps.newton_mp(rm, z0, P, it_max=1, max_products=max_products, apply=dd if use_dd else None,
+                                        log=say)
+            steps[prod] = z
+            sec, tp, tq = info["secs"][0], info["t_prod"][0], info["t_prec"][0]
+            runs.append(dict(rep=r, prod=prod, secs=sec, t_prod=tp, t_prec=tq, rest=round(sec - tp - tq, 2),
+                             products=info["products"][0], res=info["res"]))
+            say(f"  rep {r} {prod}: {sec:.2f} s (products {tp:.2f} s, preconditioner {tq:.2f} s, rest "
+                f"{sec - tp - tq:.2f} s), {info['products'][0]} products, max|F| {info['res'][0]:.3e} -> "
+                f"{info['res'][-1]:.3e}")
+    dz_a, dz_d = steps["arb"] - z0, steps["dd"] - z0
+    rel = mps.amax(dz_d - dz_a) / mps.amax(dz_a)
+    med = {p: float(np.median([x["secs"] for x in runs if x["prod"] == p])) for p in ("arb", "dd")}
+    change = 100.0 * (med["dd"] / med["arb"] - 1)
+    passed = med["dd"] <= 0.5 * med["arb"]
+    say(f"bench: median Newton step arb {med['arb']:.2f} s, dd {med['dd']:.2f} s ({change:+.1f}% of the time; "
+        f"<= -50%: {passed}); max|dz_dd - dz_arb| / max|dz_arb| = {rel:.2e}")
+    if out:
+        with open(out, "a") as fo:
+            fo.write(json.dumps(dict(test="rt_dd_bench", states=[os.path.basename(p) for p in states], D=D,
+                                     grid=[Nt, N], L=rm.L, prec=prec, mutate=mutate, t_jac=round(t_jac, 2),
+                                     t_lu=round(P.secs, 2),
+                                     runs=runs, median=med, change_pct=round(change, 1), dz_rel=rel,
+                                     passed=bool(passed))) + "\n")
+    print("PASS" if passed else "FAIL")
+    return passed
+
+
 def arb_h_l(h, l):
     import flint
     return flint.arb(float(h)) + flint.arb(float(l))
@@ -342,10 +412,21 @@ def main():
     ap.add_argument("--grid", default=None, help="resample the state to NtxN in f64 first")
     ap.add_argument("--horizon", type=int, default=0)
     ap.add_argument("--centre", type=int, default=0)
-    ap.add_argument("--mutate", default=None, choices=["dropterm", "dxentry"])
+    ap.add_argument("--mutate", default=None, choices=["dropterm", "dxentry", "same"])
+    ap.add_argument("--bench", default=None, help="two rt_run.py states A.npz,B.npz (increasing D) of one grid")
+    ap.add_argument("--reps", type=int, default=2)
+    ap.add_argument("--max_products", type=int, default=80, help="--bench: the inner solve's cap")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
+    if a.bench:
+        if a.D is None:
+            ap.error("--bench needs --D")
+        grid = tuple(int(v) for v in a.grid.split("x")) if a.grid else None
+        sys.exit(0 if bench(a.bench.split(","), a.D, a.reps, out=a.out, max_products=a.max_products, grid=grid,
+                            mutate=a.mutate) else 1)
     if a.check:
+        if a.mutate == "same":
+            ap.error("--mutate=same is --bench's control")
         grid = tuple(int(v) for v in a.grid.split("x")) if a.grid else None
         sys.exit(0 if check(a.check, a.D, grid, a.horizon, a.centre, a.mutate, out=a.out) else 1)
     ap.print_help()
