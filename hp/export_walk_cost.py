@@ -1,12 +1,26 @@
 #!/usr/bin/env python3
-"""What one point of #1153's tilted walk costs, and where its f64 Jacobian's time goes, as two tables:
+"""What one point of #1153's tilted walk costs, how its start was made, and where its f64 Jacobian's time goes, as two
+tables:
 
-data/walk_cost.csv, one row per walk point W<n> of I1153-mm5/frontier/h22 (the folders data/raw_sources.csv registers for
-export_tilted_lowD), from the point's solve record (*_M320.json) and its iterations (*_M320.jsonl): point, D, M, nodes,
-kt (the Taylor order), threads, plan_steps (the plan's Taylor steps over every segment), valley_steps (the tilted valley
-segment's), own_valley_steps (the converged state's own plan there, pilot.py's own_plan_steps), valley_headroom
-(valley_steps - own_valley_steps: pilot.py's bar 5 needs it at least 0), newton_calls, call_s (each Newton call's
-seconds, in order), wall_s, peak_rss_mb, seg_steps (each segment's steps, outward), source.
+data/walk_cost.csv, one row per walk point W<n> of I1153-mm5/frontier/h22, D = 3.0109375 - (n + 1) 3.125e-5 (W0 is the
+folder F, W1 the folder W). A point whose solve record the registry lists (data/raw_sources.csv, the rows of
+export_tilted_lowD) has every column; a point with only a build log so far has the build columns, point and D. From the
+solve record (*_M320.json) and its iterations (*_M320.jsonl): D, M, nodes, kt (the Taylor order), threads, plan_steps
+(the plan's Taylor steps over every segment), valley_steps (the tilted valley segment's), own_valley_steps (the
+converged state's own plan there, pilot.py's own_plan_steps), valley_headroom (valley_steps - own_valley_steps: pilot.py's
+bar 5 needs it at least 0), newton_calls, call_s (each Newton call's seconds, in order), wall_s, peak_rss_mb, seg_steps
+(each segment's steps, outward), start (built: the start march_rn.py --build --keep_chart made; copy: the state of an
+earlier point; re-noded: W0's node_half.py start), start_state (the start file's name), F_start (state 0's max|F|), F
+(the last state's), chord_rows (the iterations that ran chord steps), chord_steps (the chord steps taken), margin_min
+(the least kernel margin over the solve's states), source. From the build's transcript W<n>/build/build_start.out
+(build_start.sh KEEP=1) and its logs: build (yes, no, or empty where no build ran), build_s (the transcript's first time
+stamp to its last), model_margin and min_xxi (check B1's numbers: the kept chart's model margin min(c - x + omega x_theta)
+and least x_xi at the predicted state), b1 and keep (the B1 and KEEP verdicts), build_source (the log they come from:
+the build's own, <tag>_build.out, when it ran, else the keep control's, <tag>_keep_build.out, which is the same build with
+the kept h moved by one ulp after B1, so its B1 is the build's; since W23 that control stopped at B1 and the build never
+ran). The lane log probe_stop.txt says for each point from W13 on whether it ran from a built or a copy start; the
+export checks that against start, and the build's B1 numbers against the chart line of the same log, the keep
+control's and the gate line of build_start.out, and exits 1 on a disagreement.
 
 data/jacobian_profile.csv, one row per (profile, group) of the macOS samples that the registry lists for this reader
 (role profile), from their "Sort by top of stack" section: profile, M, form (the D products the call ran), group,
@@ -15,9 +29,11 @@ threads' idle wait, __psynch_cvwait). The section lists only functions with 5 sa
 
     cd hp && python3 export_walk_cost.py [--raw CLONE] [--rev REV]            writes both tables
     cd hp && python3 export_walk_cost.py --verify [--raw CLONE] [--rev REV]   rebuilds them, compares cell by cell
-    cd hp && python3 export_walk_cost.py --verify --mutate=idle|calls         the controls: each must fail --verify
-      idle   the idle wait counted as busy
-      calls  each point's last Newton call dropped
+    cd hp && python3 export_walk_cost.py --verify --mutate=NAME               the controls: each must fail --verify
+      idle     the idle wait counted as busy
+      calls    each point's last Newton call dropped
+      control  the build columns read from the sign control's log, whose B1 tests a flipped h
+      kind     a built start's file name not recognised, so every start reads as a copy
 """
 import argparse
 import csv
@@ -35,9 +51,16 @@ RAW = os.path.join(HERE, "..", "..", "choptuik-large-d-raw")
 WALK = os.path.join(HERE, "data", "walk_cost.csv")
 PROF = os.path.join(HERE, "data", "jacobian_profile.csv")
 WALK_COLS = ["point", "D", "M", "nodes", "kt", "threads", "plan_steps", "valley_steps", "own_valley_steps",
-             "valley_headroom", "newton_calls", "call_s", "wall_s", "peak_rss_mb", "seg_steps", "source"]
+             "valley_headroom", "newton_calls", "call_s", "wall_s", "peak_rss_mb", "seg_steps", "start", "start_state",
+             "F_start", "F", "chord_rows", "chord_steps", "margin_min", "build", "build_s", "model_margin", "min_xxi", "b1",
+             "keep", "source", "build_source"]
+RECORD_COLS = WALK_COLS[1:WALK_COLS.index("margin_min") + 1] + ["source"]
 PROF_COLS = ["profile", "M", "form", "group", "self_samples", "share"]
-POINT = re.compile(r"^I1153-mm5/frontier/h22/W\d+$")
+H22 = "I1153-mm5/frontier/h22"
+POINT = re.compile(r"^I1153-mm5/frontier/h22/(W\d*|F)$")
+NAMES = {"F": "W0", "W": "W1"}  # the walk's first two points have folders of their own names
+LANE = f"{H22}/probe_stop.txt"  # the lanes' log: one "W<n> build passed" or "did not pass" line per built-or-copied point
+BUILT = "h22wbs_D"  # march_rn.py --build's output: <tag>s_D<D>_M<M>.npz, with tag <point's tag>b
 IDLE = "__psynch_cvwait"
 # (group, the substrings of a function's name that put it there), first match wins
 GROUPS = [("series products (cs_range)", ("cs_range_into",)),
@@ -59,33 +82,135 @@ def git(raw, *args):
     return out.stdout
 
 
+def ls(raw, rev, path):
+    """the names in the tree path at rev, none if it is not there"""
+    env = {k: v for k, v in os.environ.items() if k not in GIT_LOCATION_VARS}
+    out = subprocess.run(["git", "-C", raw, "ls-tree", "--name-only", f"{rev}:{path}"], capture_output=True, text=True,
+                         env=env)
+    return out.stdout.split() if out.returncode == 0 else []
+
+
+def seconds(stamp):
+    h, m, s = map(int, stamp.split(":"))
+    return 3600 * h + 60 * m + s
+
+
+def start_kind(state, mutate):
+    if BUILT in state and mutate != "kind":
+        return "built"
+    return "re-noded" if state.startswith("start_D") else "copy"
+
+
+def record(raw, rev, path, mutate, bad):
+    """the record columns of one registered point"""
+    names = [n for n in ls(raw, rev, path) if n.endswith("_M320.json")]
+    if len(names) != 1:
+        sys.exit(f"export_walk_cost: {path} has {len(names)} *_M320.json files, not 1")
+    j = f"{path}/{names[0]}"
+    m = json.loads(git(raw, "show", f"{rev}:{j}"))
+    its = [json.loads(ln) for ln in git(raw, "show", f"{rev}:{j[:-5]}.jsonl").splitlines() if ln.strip()]
+    calls = [r["t"] for r in its if r.get("t")]
+    if len(calls) != m["newton_calls"]:
+        sys.exit(f"export_walk_cost: {j}: {len(calls)} timed iterations, {m['newton_calls']} Newton calls")
+    if mutate == "calls":
+        calls = calls[:-1]
+    chords = [r for r in its if "chords" in r]
+    if m.get("chord_rows") is not None and m["chord_rows"] != len(chords):
+        bad.append(f"{j}: chord_rows {m['chord_rows']}, {len(chords)} iterations with chord steps")
+    seg = m["seg_steps"]
+    return dict(D=repr(m["D"]), M=str(m["M"]), nodes=str(len(seg) + 1), kt=str(m["kt"]), threads=str(m["threads"]),
+                plan_steps=str(sum(seg)), valley_steps=str(m["steps_tilted"]), own_valley_steps=str(m["own_plan_steps"]),
+                valley_headroom=str(m["steps_tilted"] - m["own_plan_steps"]), newton_calls=str(m["newton_calls"]),
+                call_s=" ".join(repr(t) for t in calls), wall_s=repr(m["wall_s"]), peak_rss_mb=repr(m["peak_rss_mb"]),
+                seg_steps=" ".join(map(str, seg)), start=start_kind(m["state"], mutate), start_state=m["state"],
+                F_start=repr(m["F_start"]), F=repr(m["F"]), chord_rows=str(len(chords)),
+                chord_steps=str(sum(r["chords"] for r in chords)), margin_min=repr(m["margin_min"]), source=j)
+
+
+def chart_line(text, where, bad):
+    """the kept chart's model margin and min x_xi at the predicted state, as printed: march_rn.py prints the line before
+    any control changes h"""
+    got = re.findall(r"Z1's chart on the predicted state: model margin (\S+), min\(c - x\) \S+, min x_xi (\S+)$", text,
+                     re.M)
+    if len(got) != 1:
+        bad.append(f"{where}: {len(got)} chart lines, not 1")
+        return None, None
+    return got[0]
+
+
+def build(raw, rev, folder, mutate, bad):
+    """the build columns of one point, from its build_start.sh transcript and march_rn.py's logs"""
+    bdir = f"{folder}/build"
+    names = ls(raw, rev, bdir)
+    if "build_start.out" not in names:
+        return dict(build="", build_s="", model_margin="", min_xxi="", b1="", keep="", build_source=""), None
+    tr = git(raw, "show", f"{rev}:{bdir}/build_start.out")
+    head = re.findall(r"^(\d\d:\d\d:\d\d) build start D (\S+) tag (\S+) ", tr, re.M)
+    if len(head) != 1:
+        sys.exit(f"export_walk_cost: {bdir}/build_start.out has {len(head)} build start lines, not 1")
+    t0, D, tag = head[0]
+    stamps = re.findall(r"^(\d\d:\d\d:\d\d) ", tr, re.M)
+    verdict = tr.strip().splitlines()[-1]
+    if not verdict.startswith(("BUILD yes ", "BUILD no ")):
+        sys.exit(f"export_walk_cost: {bdir}/build_start.out ends without a BUILD line")
+    built = f"{tag}_build.out" in names
+    log = f"{bdir}/{tag}_sign_build.out" if mutate == "control" else f"{bdir}/{tag}_{'' if built else 'keep_'}build.out"
+    text = git(raw, "show", f"{rev}:{log}")
+    margin, xxi = chart_line(text, log, bad)
+    b1 = re.findall(r"^\S+ B1: (pass|FAIL): model margin (\S+) \(bar \S+\), min x_xi (\S+) \(bar", text, re.M)
+    if len(b1) != 1 or b1[0][1:] != (margin, xxi):
+        bad.append(f"{log}: B1 tests {b1}, not the kept chart's margin {margin} and min x_xi {xxi}")
+    keep = re.findall(r"^\S+ KEEP: (pass|FAIL): ", text, re.M) if built else []
+    if built:  # the keep control is the same build up to B1: its chart line must be the build's
+        kc = chart_line(git(raw, "show", f"{rev}:{bdir}/{tag}_keep_build.out"), f"{bdir}/{tag}_keep_build.out", bad)
+        if kc != (margin, xxi):
+            bad.append(f"{bdir}: the keep control's chart line {kc}, the build's {(margin, xxi)}")
+    yes = verdict.startswith("BUILD yes ")
+    gate = re.search(r" B1 (\S+) B2 ", verdict)
+    if yes != (built and b1[:1] == [("pass", margin, xxi)] and keep == ["pass"]) or (yes and gate[1] != margin):
+        bad.append(f"{bdir}: {verdict[:60]}..., but B1 {b1}, KEEP {keep}, the gate's B1 {gate and gate[1]}")
+    return dict(build="yes" if yes else "no", build_s=str((seconds(stamps[-1]) - seconds(t0)) % 86400),
+                model_margin=margin or "", min_xxi=xxi or "", b1=b1[0][0] if b1 else "", keep=keep[0] if keep else "",
+                build_source=log), D
+
+
+def lane_kinds(raw, rev):
+    """{point: built or copy}, from the last build line of each point in the lanes' log"""
+    kinds = {}
+    for n, how in re.findall(r"^\S+ lane \w+: (W\d+) build (passed|did not pass)", git(raw, "show", f"{rev}:{LANE}"),
+                             re.M):
+        kinds[n] = "built" if how == "passed" else "copy"
+    return kinds
+
+
 def walk(raw, rev, mutate):
-    rows = []
+    rows, bad, seen = [], [], set()
     for path, _ in pairs("export_tilted_lowD"):
-        if not POINT.match(path):
-            continue
-        names = [n for n in git(raw, "ls-tree", "--name-only", f"{rev}:{path}").split() if n.endswith("_M320.json")]
-        if len(names) != 1:
-            sys.exit(f"export_walk_cost: {path} has {len(names)} *_M320.json files, not 1")
-        j = f"{path}/{names[0]}"
-        m = json.loads(git(raw, "show", f"{rev}:{j}"))
-        its = [json.loads(ln) for ln in git(raw, "show", f"{rev}:{j[:-5]}.jsonl").splitlines() if ln.strip()]
-        calls = [r["t"] for r in its if r.get("t")]
-        if len(calls) != m["newton_calls"]:
-            sys.exit(f"export_walk_cost: {j}: {len(calls)} timed iterations, {m['newton_calls']} Newton calls")
-        if mutate == "calls":
-            calls = calls[:-1]
-        seg = m["seg_steps"]
-        rows.append(dict(point=path.rsplit("/", 1)[1], D=repr(m["D"]), M=str(m["M"]), nodes=str(len(seg) + 1),
-                         kt=str(m["kt"]), threads=str(m["threads"]), plan_steps=str(sum(seg)),
-                         valley_steps=str(m["steps_tilted"]), own_valley_steps=str(m["own_plan_steps"]),
-                         valley_headroom=str(m["steps_tilted"] - m["own_plan_steps"]),
-                         newton_calls=str(m["newton_calls"]), call_s=" ".join(repr(t) for t in calls),
-                         wall_s=repr(m["wall_s"]), peak_rss_mb=repr(m["peak_rss_mb"]),
-                         seg_steps=" ".join(map(str, seg)), source=j))
+        if POINT.match(path):
+            seen.add(path.rsplit("/", 1)[1])
+            rows.append(dict(point=NAMES.get(path.rsplit("/", 1)[1], path.rsplit("/", 1)[1]),
+                             **record(raw, rev, path, mutate, bad)))
     if not rows:
         sys.exit("export_walk_cost: no walk points registered")
-    return sorted(rows, key=lambda r: -float(r["D"]))
+    # points that have a build log but no registered record yet (their solve is running)
+    for f in ls(raw, rev, H22):
+        if re.fullmatch(r"W\d+", f) and f not in seen and "build" in ls(raw, rev, f"{H22}/{f}"):
+            rows.append(dict(point=f, **{c: "" for c in RECORD_COLS}))
+    lanes = lane_kinds(raw, rev)
+    for r in rows:
+        folder = f"{H22}/{dict((v, k) for k, v in NAMES.items()).get(r['point'], r['point'])}"
+        b, D = build(raw, rev, folder, mutate, bad)
+        r.update(b)
+        if D is not None and r["D"] and float(D) != float(r["D"]):
+            bad.append(f"{folder}: the build's D {D}, the record's {r['D']}")
+        r["D"] = r["D"] or repr(float(D))
+        if r["start"] and r["point"] in lanes and lanes[r["point"]] != r["start"]:
+            bad.append(f"{r['point']}: start {r['start']} ({r['start_state']}), the lane log says {lanes[r['point']]}")
+        if r["start"] == "built" and r["build"] != "yes":
+            bad.append(f"{r['point']}: a built start without a passed build")
+    for b in bad:
+        print("export_walk_cost: disagreement:", b)
+    return sorted(rows, key=lambda r: -float(r["D"])), not bad
 
 
 def profile(raw, rev, mutate):
@@ -134,19 +259,21 @@ def main():
     ap.add_argument("--raw", default=RAW)
     ap.add_argument("--rev", default="origin/main")
     ap.add_argument("--verify", action="store_true")
-    ap.add_argument("--mutate", default="none", choices=["none", "idle", "calls"])
+    ap.add_argument("--mutate", default="none", choices=["none", "idle", "calls", "control", "kind"])
     a = ap.parse_args()
-    w, p = walk(a.raw, a.rev, a.mutate), profile(a.raw, a.rev, a.mutate)
+    (w, agree), p = walk(a.raw, a.rev, a.mutate), profile(a.raw, a.rev, a.mutate)
     if not a.verify:
         if a.mutate != "none":
             sys.exit("export_walk_cost: a control is for --verify, not for writing the tables")
+        if not agree:
+            sys.exit("export_walk_cost: the sources disagree (above); nothing written")
         write(WALK, WALK_COLS, w)
         write(PROF, PROF_COLS, p)
         print(f"wrote {WALK}: {len(w)} walk points; {PROF}: {len(p)} rows")
         return 0
     ok = diff(WALK, WALK_COLS, w)
     ok &= diff(PROF, PROF_COLS, p)
-    return 0 if ok else 1
+    return 0 if ok and agree else 1
 
 
 if __name__ == "__main__":
