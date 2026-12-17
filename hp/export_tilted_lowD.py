@@ -23,6 +23,12 @@ names those in "replaces", and a pilot.py --replan --replan_all record names its
 (the same stem, D, chart and M) is then dropped, and so on back along the chain of start states. The change from the next lower M is taken within one chart only. `best` marks the row at the largest M of
 its D (the horizon-node chart first, then the half-node and the re-noded one, where charts share an M), `resolved` a best row whose change is at most 1e-8
 (export_lowD.RESOLVED); a single M has no change and is not resolved. D is the double each solve was made at.
+`walk_chart` numbers the charts of the 22-node walk (its points R1fin, F, W, W2, ... under I1153-mm5/frontier/h22; WALK):
+1 for the chart of the walk's highest D, then 2, 3, ... for each new chart met going down in D, empty off the walk. A row's chart is read from its
+state's npz beside the json, the fields of chart_same.py --no_segs (M, the nodes, the valley, kt, kc, ks, h and h', bit for
+bit; the plans may differ by lane). A chart renewal (raw I1153-mac/renew_h22) re-solves points on a new chart, and the
+walk's Delta moves by about 4.5e-9 between two charts, so a difference across two walk_chart values carries that offset
+(data/chart_offsets_lowD.csv, i1153/chart2_offsets.py).
 
     cd hp && python3 export_tilted_lowD.py [--raw ROOT]            writes data/delta_tilted_lowD.csv
     cd hp && python3 export_tilted_lowD.py --verify [--raw ROOT]   rebuilds it and compares cell by cell (exit 1 on a difference)
@@ -34,14 +40,20 @@ its D (the horizon-node chart first, then the half-node and the re-noded one, wh
       noreplace  the solves that a re-solved record replaces (its "replaces", or a replanned pilot's start) are kept; it
                  also compares the rows beneath the horizon-node rows with and without the replacement, since a
                  horizon-node row can hide every solve it acts on
+      walkchart  the lowest walk row's h[0] is moved by one ulp before its chart is read, so that row is on a chart of
+                 its own
 The raw commit read for the committed table is in notes/LOWD_FIGURES.md.
 """
+import ast
 import csv
 import glob
+import hashlib
 import json
+import math
 import os
 import re
 import sys
+import zipfile
 from collections import defaultdict
 from decimal import Decimal
 
@@ -58,9 +70,37 @@ D_TOP = 3.04315           # the dd table's lowest D
 FLOOR_F = 1e-25           # a solve at the floor needs no shift estimate
 NEWTON_MAX = 1e-13        # a feeder's shift of Delta: 1e-3 of the smallest M change measured (1.0e-10 at D 3.04315)
 CSV = os.path.join(HERE, "data", "delta_tilted_lowD.csv")
-COLS = ["D", "M", "chart", "Delta_hi", "Delta_lo", "F", "newton_shift", "change_from_lower_M", "best", "resolved", "status",
+COLS = ["D", "M", "chart", "walk_chart", "Delta_hi", "Delta_lo", "F", "newton_shift", "change_from_lower_M", "best", "resolved", "status",
         "spread", "source", "wall_s"]
 SKIP = re.compile(r"(probe|startonly)|_nochart_")
+# the walk's points (hp/i1153 lane_tools numbering: 0 R1fin, 1 F, 2 W, K >= 3 W<K-1>); C, the null test at D 3.016, is not one
+WALK = re.compile(r"^I1153-mm5/frontier/h22/(R1fin|F|W\d*)/")
+CHART_FIELDS = ("M", "nodes", "valley", "kt", "kc", "ks", "h", "hp")   # chart_same.py --no_segs
+
+
+def npz_meta(path):
+    """the json meta of a state npz, read with the standard library: its meta.npy is one 0-d unicode array"""
+    with zipfile.ZipFile(path) as z:
+        b = z.read("meta.npy")
+    if b[:6] != b"\x93NUMPY":
+        sys.exit(f"export_tilted_lowD: {path}: meta.npy is not an npy array")
+    n = 10 if b[6] == 1 else 12          # the header's length takes 2 bytes in format 1, 4 in formats 2 and 3
+    end = n + int.from_bytes(b[8:n], "little")
+    head = ast.literal_eval(b[n:end].decode("latin1"))
+    if not head["descr"].startswith("<U") or head["shape"] != ():
+        sys.exit(f"export_tilted_lowD: {path}: meta.npy is {head['descr']} of shape {head['shape']}, not one unicode string")
+    return json.loads(b[end:].decode("utf-32-le").rstrip("\x00"))
+
+
+def chart_id(path, nudge=False):
+    """chart_same.py's fingerprint of a state's chart without its plans; nudge moves h[0] by one ulp (the control)"""
+    meta = npz_meta(path)
+    if "h" not in meta:
+        sys.exit(f"export_tilted_lowD: {path}: not a state of a designed chart (no h in its meta)")
+    c = {k: meta.get(k) for k in CHART_FIELDS}
+    if nudge:
+        c["h"] = [math.nextafter(c["h"][0], math.inf)] + list(c["h"][1:])
+    return hashlib.sha256(json.dumps(c, sort_keys=True).encode()).hexdigest()[:16]
 
 
 def parts(text):
@@ -154,6 +194,17 @@ def build(raw, mutate=""):
             rows[k]["best"] = 0
         top = rows[keys[-1]]
         top["best"] = 1
+    # the walk's charts, numbered in the order met going down in D
+    walk = sorted((r for r in rows.values() if WALK.match(r["source"])), key=lambda r: (-r["D"], r["M"], r["chart"]))
+    ids = {}
+    for r in rows.values():
+        r["walk_chart"] = None
+    for r in walk:
+        npz = os.path.join(raw, r["source"][:-len(".json")] + ".npz")
+        if not os.path.exists(npz):
+            sys.exit(f"export_tilted_lowD: {npz} is missing: a walk row's chart is read from its state")
+        cid = chart_id(npz, nudge=mutate == "walkchart" and r is walk[-1])
+        r["walk_chart"] = ids.setdefault(cid, len(ids) + 1)
     for r in rows.values():
         ch = r["change_from_lower_M"]
         r["resolved"] = int(bool(r["best"] and ch is not None and abs(ch) <= RESOLVED))

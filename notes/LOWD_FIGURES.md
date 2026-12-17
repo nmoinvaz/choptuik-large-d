@@ -72,7 +72,10 @@ gate cases.
 `python3 hp/export_tilted_lowD.py --raw <raw clone> --verify` rebuilds the file and compares it with the stored one (raw
 commit 498ee1c62); `--mutate=accept` (a loosened acceptance cut), `--mutate=dtop` (a shifted D), `--mutate=nohalf` (the
 replaced re-noded rows kept), `--mutate=noreplace` (the solves a re-solve replaces kept) and `--mutate=nohorizon` (the
-half-node rows a horizon-node row replaces kept) must fail it.
+half-node rows a horizon-node row replaces kept) must fail it, and so must `--mutate=walkchart` (one walk row's h moved
+by one ulp). The column `walk_chart` numbers the charts of the 22-node walk (R1fin, F, W, W2, ...), read from each
+state's layout, h and h′ (the fields of `chart_same.py --no_segs`), in the order met going down in D; a row taken after a
+chart renewal is on chart 2.
 
 ### The half-node rows' integration steps
 
