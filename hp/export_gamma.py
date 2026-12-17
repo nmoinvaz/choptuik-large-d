@@ -9,7 +9,7 @@ Rows, from the files that hold them (no raw-data clone is needed):
   lowD   data/delta_dd_lowD.csv, the rows with a gamma: gamma at (D, M), M 48 to 128, D 3.5 to 8.2
   tau    data/gamma_tau_lowD.csv: the tau-mapped gamma at D 3.044375, M' 96, 128, 160
   tilted data/gamma_tilted_lowD.csv: gamma on the tilted states, D 3.011 to 3.043, M 320 and 384 (export_gamma_tilted.py)
-  highM  data/gamma_highM_lowD.csv: gamma at D 3.15 to 3.475, M 96, 128 and 160, from #1070's lowD_gamma.py records
+  highM  data/gamma_highM_lowD.csv: gamma at D 3.125 to 3.475, M 96 to 256, from #1070's lowD_gamma.py records
          (export_gamma_highM_lowD.py; its state_origin column marks the one state made by a lift)
   dd     data/gamma_dd.jsonl and data/local/gamma_dd.jsonl: gamma(D) from the double-double states, D 8.25 to 61.03, one row per D
          (the local file's where both have it, as check_numbers.py reads them), without the rows that have no gamma

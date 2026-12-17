@@ -31,6 +31,7 @@ D,M,gamma,kind,source,err,err_kind,err_bound,err_estimator,err_xcheck,err_rule,e
 8.059375,48,0.44705184769515793,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
 8.1375,48,0.44748444778946544,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
 8.2,48,0.4478235731954508,lowD,data/lowD_dd_t79.jsonl,,,,,,sum,,missing:gamma dM
+3.125,256,0.21482076603238787,highM,I1070-win2/full_m256/D3.125_M256.jsonl,,,,,,sum,,missing:gamma dM
 3.15,96,0.22738618769170593,highM,I1070-dh170/lowD_gamma_D3.15_M96.jsonl,,,,,,sum,,missing:gamma dM
 3.15,128,0.22738724224291604,highM,I1070-macm3/lowD_gamma_D3.15_M128_r2.jsonl,1.1e-06,gamma dM,,,1.1e-06,sum,cross-check,gamma dM:cross-check:1.1e-06
 3.15,160,0.22738714719098427,highM,I1070-win2/r4_D3.15_M160.jsonl,9.5e-08,gamma dM,,,9.5e-08,sum,cross-check,gamma dM:cross-check:9.5e-08
