@@ -11,7 +11,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
-from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, caption, footnote, marker  # noqa: E402
+from data_graphs import INK, INK_SOFT, SERIES, Svg, axes, callout, caption, footnote, marker  # noqa: E402
 import m_wall as W  # noqa: E402
 
 REPO = "https://github.com/nmoinvaz/choptuik-large-d"
@@ -87,6 +87,13 @@ def main(out):
     svg.text(fx - 22, ym(abs(F["F2"]["central"])) + 4, "F2", size=11, fill=C_F2, anchor="end")
     svg.text(fx + 22, ym(abs(F["F3"]["lo"])) + 2, "F3", size=11, fill=C_F3, anchor="start")
     svg.text(kx - 8, ym(1.9e-6) + 10, "M 384 kit", size=11, fill=C_GRAY, anchor="end")
+    # B384's measured change at W56 (m_wall.py score), when it has been scored
+    sp = os.path.join(W.DATA, "m_wall_score.csv")
+    if os.path.exists(sp):
+        b = next(r for r in W.rows("m_wall_score.csv") if r["record"].startswith("kit"))
+        bx, by = fx + 28, ym(abs(float(b["c_obs"])))
+        marker(svg, "square", bx, by, C_MEAS, f"B384, M 320 -> 384 at W56: {float(b['c_obs']):.4e} ({b['status']})")
+        callout(svg, bx, by, f"B384 measured {float(b['c_obs']):.2e}", dx=34, dy=-20)
     svg.text(fx, y0 + 10 + PH - 18, "W56", size=11, fill=INK_SOFT, anchor="middle")
     svg.line(fx, y0 + 10 + PH - 12, fx, y0 + 10 + PH, INK_SOFT)
 

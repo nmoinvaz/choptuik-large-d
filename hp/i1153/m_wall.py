@@ -27,6 +27,12 @@ with equal weights. Ladder Deltas are differenced in double-double. Subcommands 
         from F2, the M that holds Delta's M error at 1e-9 and 5e-11 at W56 and D 3.008 .. 3.001, and the hours of a
         Newton call, a walk point and 0.001 in D at that M (cost_exponent and walk_calls say where the times come from)
     python3 i1153/m_wall.py plot [--svg data/m_wall_lowD.svg]        the graph (i1153/m_wall_plot.py)
+    python3 i1153/m_wall.py score --b384 REC.json [--state5 S5.json] [--source TEXT] [--csv data/m_wall_score.csv]
+        B384 scored by criteria.md's rule against the registered forecast (forecast --registered): c_obs = Delta(B384)
+        - Delta(W56, M 320 row of delta_tilted_lowD.csv). The rule scores only a record that passed the kit's bars, so a
+        record that did not converge reads "not scored"; with --state5 (a state 4 + full step whose residual passed its
+        own bars) the same rule is also applied as a stated deviation. score --selftest [--mutate=widen]: planted c_obs at
+        every branch of the rule (exit 0); the control, rule 1 without its 1.25 widening, must fail (exit 1)
 """
 import csv
 import json
@@ -637,8 +643,114 @@ def write_csv(rws, path):
                         for k in WALL_COLS])
 
 
+def form_verdict(c, d):
+    """criteria.md rule 1: inside the range widened by 1.25 on each side, near within a factor 2 of the central
+    value, else miss (any c >= 0 misses)"""
+    if c >= 0:
+        return "miss", c / d["central"]
+    a = sorted((abs(d["lo"]), abs(d["hi"])))
+    r = c / d["central"]
+    w = 1.0 if MUTATE == "widen" else 1.25
+    if a[0] / w <= abs(c) <= a[1] * w:
+        return "inside", r
+    return ("near" if 0.5 <= r <= 2 else "miss"), r
+
+
+def preference(c, c1, c2, v1, v2):
+    """criteria.md rule 2: F1 against F2 at the quarter points (in ln) between their central values"""
+    if v1 == "miss" and v2 == "miss":
+        return "neither (both miss)"
+    lo, hi = sorted((abs(c1), abs(c2)))
+    q1, mid, q2 = lo ** 0.75 * hi ** 0.25, math.sqrt(lo * hi), lo ** 0.25 * hi ** 0.75
+    x = abs(c)
+    return ("F1, clearly" if x <= q1 else "F1, weakly" if x <= mid else "F2, weakly" if x < q2 else "F2, clearly")
+
+
+def score_c(c, o):
+    v = {F: form_verdict(c, o["forms"][F]) for F in ("F1", "F2", "F3")}
+    pref = preference(c, o["forms"]["F1"]["central"], o["forms"]["F2"]["central"], v["F1"][0], v["F2"][0])
+    return v, pref
+
+
+def w56_m320():
+    """Delta at W56, M 320, from delta_tilted_lowD.csv's row (parts read as doubles, hp/dd_parts.py)"""
+    from mpmath import mp
+    sys.path.insert(0, HP)
+    import dd_parts
+    for r in rows("delta_tilted_lowD.csv"):
+        if float(r["D"]) == W56 and int(r["M"]) == M_LO:
+            return dd_parts.part(r["Delta_hi"]) + dd_parts.part(r["Delta_lo"]), r
+    raise SystemExit("score: no M 320 row at W56 in delta_tilted_lowD.csv")
+
+
+SCORE_COLS = ["case", "record", "converged", "reason", "Delta_384", "Delta_320", "c_obs", "F1_r", "F1_verdict",
+              "F2_r", "F2_verdict", "F3_r", "F3_verdict", "preference", "status", "source"]
+
+
+def score():
+    from mpmath import mp
+    mp.dps = 50
+    o = forecast(dd=False)
+    d320, row = w56_m320()
+    rec = json.load(open(arg("--b384")))
+    out = []
+    cases = [("B384", "kit record (state 4)", rec["Delta_str"], bool(rec["converged"]), rec["reason"])]
+    s5 = arg("--state5")
+    if s5:
+        s = json.load(open(s5))
+        cases.append(("B384", "state 5 = state 4 + full step", s["Delta5"], bool(s["bars_met"]), "residual bars"))
+    for case, what, dstr, ok, reason in cases:
+        c = mp.mpf(dstr) - d320
+        v, pref = score_c(float(c), o)
+        if what.startswith("kit"):
+            status = "registered" if ok else "not scored: the record did not pass the kit's bars (B1)"
+        else:
+            status = ("deviation: the registered rule applied to a state whose residual passed its own bars"
+                      if ok else "not scored: state 5 failed its bars")
+        out.append(dict(case=case, record=what, converged=ok, reason=reason, Delta_384=dstr,
+                        Delta_320=mp.nstr(d320, 40), c_obs=f"{float(c):.10e}",
+                        F1_r=f"{v['F1'][1]:.4f}", F1_verdict=v["F1"][0], F2_r=f"{v['F2'][1]:.4f}",
+                        F2_verdict=v["F2"][0], F3_r=f"{v['F3'][1]:.4f}", F3_verdict=v["F3"][0], preference=pref,
+                        status=status, source=arg("--source", "")))
+    for r in out:
+        print(f"{r['record']}: c_obs {r['c_obs']}  F1 {r['F1_verdict']} (r {r['F1_r']})  F2 {r['F2_verdict']} "
+              f"(r {r['F2_r']})  F3 {r['F3_verdict']} (r {r['F3_r']})  {r['preference']}  [{r['status']}]")
+    p = arg("--csv")
+    if p:
+        with open(p, "w", newline="") as h:
+            w = csv.DictWriter(h, fieldnames=SCORE_COLS)
+            w.writeheader()
+            w.writerows(out)
+    return out
+
+
+def score_selftest():
+    """planted c_obs at each branch of rules 1 and 2, against the registered forecast;
+    --mutate=widen (rule 1's range not widened) must fail"""
+    o = forecast(dd=False)
+    plants = [(-3.0e-6, "F1", "inside", "F1, clearly"), (-4.5e-6, "F1", None, "F1, weakly"),
+              (-5.5e-6, "F2", "inside", "F2, weakly"), (-7.0e-6, "F2", "inside", "F2, clearly"),
+              (-1.6e-5, "F2", "miss", "neither (both miss)"), (-1.3e-5, "F2", "near", "F2, clearly"),
+              (2.0e-6, "F1", "miss", "neither (both miss)")]
+    bad = 0
+    for c, F, want_v, want_p in plants:
+        v, pref = score_c(c, o)
+        ok = pref == want_p and (want_v is None or v[F][0] == want_v)
+        bad += not ok
+        print(f"{'ok  ' if ok else 'FAIL'} c {c:+.2e}: {F} {v[F][0]} (want {want_v}), {pref} (want {want_p})")
+    print(f"score selftest: {len(plants) - bad} of {len(plants)} planted values read as planted")
+    return 1 if bad else 0
+
+
 def main():
+    global MUTATE
     cmd = sys.argv[1] if len(sys.argv) > 1 else "forecast"
+    if cmd == "score":
+        if "--selftest" in sys.argv:
+            MUTATE = arg("--mutate")
+            return score_selftest()
+        score()
+        return 0
     if cmd == "forecast":
         o = forecast(dd="--registered" not in sys.argv)
         show_forecast(o)
@@ -647,7 +759,6 @@ def main():
             json.dump(o, open(p, "w"), indent=1)
         return 0
     if cmd == "planted":
-        global MUTATE
         MUTATE = arg("--mutate")
         bad = planted()
         print(f"planted {'yes' if bad == 0 else 'no'}: {bad} failed" + (f" (control {MUTATE})" if MUTATE else ""))
