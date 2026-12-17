@@ -816,13 +816,13 @@ def cmd_plot(argv):
     top = caption(svg, 16, 22, "Starting residual of a form-S seed against D",
                   "max |F| of hp's form-S residual (double-double) in the converged state's layout at each D; "
                   "D 400 in D 432's")
-    x, w, h = 90, W - 90 - 230, 300
+    x, w, h = 90, W - 90 - 270, 300
     import data_graphs as dg
     orig = dg.nice_log_ticks
     dg.nice_log_ticks = lambda a, b: ([10.0 ** e for e in range(round(math.log10(lo)), round(math.log10(hi)) + 1, 2)]
                                       if (a, b) == (lo, hi) else orig(a, b))
     try:
-        xm, ym = axes(svg, x, top, w, h, (200, 2500, "log"), (lo, hi, "log"), "spacetime dimension D",
+        xm, ym = axes(svg, x, top, w, h, (200, 2100, "log"), (lo, hi, "log"), "spacetime dimension D",
                       "starting max |F|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
     finally:
         dg.nice_log_ticks = orig
@@ -841,11 +841,11 @@ def cmd_plot(argv):
     for j in range(1, len(ends)):
         ends[j][1] = max(ends[j][1], ends[j - 1][1] + 14)
     for y0, y, xd, label, col in ends:
-        if abs(y - y0) > 3:
-            svg.add(f'<path d="M{xd + 6:.1f},{y0:.1f} L{xd + 16:.1f},{y:.1f}" fill="none" stroke="{col}" '
-                    f'stroke-width="1"/>')
-        svg.text(xd + 20, y + 4, label, size=11, fill=col)
-    better_hint(svg, x, top, w, h, "right", label="closer", reverse=True)
+        xl = max(xd + 20, x + w + 40)
+        svg.add(f'<path d="M{xd + 7:.1f},{y0:.1f} L{xl - 4:.1f},{y:.1f}" fill="none" stroke="{col}" stroke-width="1"/>')
+        svg.text(xl, y + 4, label, size=11, fill=col)
+    # the arrow in the margin's lower part, below the series' labels
+    better_hint(svg, x, top + h - 110, w, h, "right", reverse=True)
     stamp = data_stamp("data/nnlo_seed_b2.csv")
     fh = footnote(svg, [f"hp/data/nnlo_seed_b2.csv at {stamp}", "raw I1092-mac/b2"], "drawn on " + host_specs(), [],
                   top + h + 46, "https://github.com/nmoinvaz/choptuik-large-d")
