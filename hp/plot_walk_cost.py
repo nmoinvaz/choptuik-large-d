@@ -254,7 +254,12 @@ def main():
              f"{(cost['tc'] - len(cost['copies']) * rt['mean']) / 3600:.1f} lane hours fewer", size=11, fill=SERIES[0])
     bl = [r["n"] for r in cost["built"]]
     svg.text(xm3(first - 0.5) - 6, ym3(rt["mean"]) + 24, "built: 1 call each", size=11, fill=SERIES[0], anchor="end")
-    svg.text(xm3(first + 2), ym3(11600), f"copy starts W{first}-W{newest['n']}: 3 calls ({spans([r['point'] for r in pts if r['n'] >= first and r['newton_calls'] != '3']) or 'none'}: 4)",
+    other = {}                                          # the copy starts that did not take 3 calls, by their count
+    for r in pts:
+        if r["n"] >= first and r["newton_calls"] != "3":
+            other.setdefault(int(r["newton_calls"]), []).append(r["point"])
+    other_s = ", ".join(f"{spans(v)}: {k}" for k, v in sorted(other.items())) or "none"
+    svg.text(xm3(first + 2), ym3(11600), f"copy starts W{first}-W{newest['n']}: 3 calls ({other_s})",
              size=11, fill=SERIES[1])
     w0 = min(pts, key=lambda r: r["n"])
     callout(svg, xm3(w0["n"]), ym3(w0["wall"]), f"W{w0['n']}: re-noded, {w0['newton_calls']} calls", dx=30,
