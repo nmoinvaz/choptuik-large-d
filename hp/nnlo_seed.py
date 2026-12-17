@@ -26,6 +26,8 @@ the NNLO's f, not slaved.
         [--nodes=state|0.7] [--json=F]                    B2: max|F| and dist of the NNLO seed (K1K2 and K1) and of the
                                                           alternatives in the layout of STATE (its D overridden by --D)
     python3 nnlo_seed.py planted --state=STATE.npz [--delta=1e-6] [--mutate=phase|pm] [--json=F]    P1
+    python3 nnlo_seed.py table RAWDIR [--out=data]        data/nnlo_seed_b1.csv, nnlo_seed_b2.csv from RAWDIR/I1092-mac
+    python3 nnlo_seed.py plot [--o=data/nnlo_seed_b2.svg]  the starting max|F| of the seeds against D
 
 predict exits 1 when B1 or C1 fails, planted_fit when a P2 criterion fails, planted when a P1 criterion fails (with
 --mutate, 0 only when P1 fails, i.e. the control fires).
@@ -587,8 +589,126 @@ def cmd_planted(argv):
     return 0 if ok else 1
 
 
+# ------------------------------------------------------------------ the tables in main
+JUMP_LOGS = {250: "I1098-mm5/ladder/D250/jump/jump.log", 300: "I1088-dh370/j300_held/jump.log",
+             400: "I1088-dh610/j400_held/jump.log", 1000: "I1088-dh370/j1000_held_mob/jump.log",
+             2000: "I1088-dh610/j2000_held_mob2/jump.log"}
+
+
+def jump_guess(path):
+    """Track A's guess of a jump (form_s.py jump's log): its source states, degree and max |F| (in that run's own
+    layout and held system, not the seeds' layout)"""
+    import re
+    txt = open(path).read()
+    g = re.search(r"guess at D (\S+) from (\d+) states, D (\S+) \.\. (\S+), degree (\d+)", txt)
+    f = re.search(r"the guess's max \|F\| per block ([0-9e.+\- ]+)", txt)
+    blocks = [float(v) for v in f.group(1).split()]
+    return dict(D=float(g.group(1)), states=int(g.group(2)), D_lo=float(g.group(3)), D_hi=float(g.group(4)),
+                deg=int(g.group(5)), maxF=max(blocks), blocks=blocks)
+
+
+def cmd_table(argv):
+    """hp/data/nnlo_seed_b1.csv and nnlo_seed_b2.csv from the raw folder's JSON (B1, B2) and Track A's jump logs"""
+    import csv
+    raw = argv[0]
+    out = arg(argv, "out", os.path.join(HERE, "data"))
+    fold = os.path.join(raw, "I1092-mac")
+    js = json.load(open(os.path.join(fold, "b1", "predict.json")))
+    with open(os.path.join(out, "nnlo_seed_b1.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["D", "state", "law", "R_K1K2", "R_K1", "R_F", "R_K2neg", "R_exact_profile", "R_K1K2_stateDelta",
+                    "source"])
+        for r in js["rows"]:
+            w.writerow([f"{r['D']:.10g}", r["src"], f"{r['law']:.4e}", f"{r['K1K2 (B1)|series']['Om']:.5e}",
+                        f"{r['K1, K2 dropped (C1)|series']['Om']:.5e}", f"{r['F alone|series']['Om']:.5e}",
+                        f"{r['K2 x -1|series']['Om']:.5e}", f"{r['floor']['Om']:.5e}",
+                        f"{r['K1K2 (B1)|state']['Om']:.5e}", "I1092-mac/b1/predict.json"])
+    rows = []
+    for f in sorted(glob.glob(os.path.join(fold, "b2", "seed_D*.json"))):
+        b = json.load(open(f))
+        for name, rec in b["seeds"].items():
+            d = rec.get("dist", {})
+            rows.append([b["D"], os.path.basename(b["layout"]), b["M"], f"{b['nodes'][-1]:.6g}", b["ks"], b["hmob"] or 0,
+                         name, f"{rec['maxF']:.4e}"] + [f"{d[k]:.3e}" if k in d else "" for k in
+                                                        ("p1", "c0", "pm", "c", "mh", "Delta")]
+                        + [os.path.relpath(f, raw)])
+    for D, p in JUMP_LOGS.items():
+        q = os.path.join(raw, p)
+        if os.path.exists(q):
+            g = jump_guess(q)
+            rows.append([f"{float(D)}", "its own (held, form_s.py jump)", "", "", "", "",
+                         f"Track A's jump guess: {g['states']} states D {g['D_lo']:g}-{g['D_hi']:g}, degree {g['deg']}",
+                         f"{g['maxF']:.4e}", "", "", "", "", "", "", p])
+    rows.sort(key=lambda r: float(r[0]))
+    with open(os.path.join(out, "nnlo_seed_b2.csv"), "w", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(["D", "layout", "M", "x_last", "ks", "hmob", "seed", "maxF", "dist_p1", "dist_c0", "dist_pm", "dist_c",
+                    "dist_mh", "dist_Delta", "source"])
+        w.writerows(rows)
+    print(f"wrote {out}/nnlo_seed_b1.csv ({len(js['rows'])} rows) and nnlo_seed_b2.csv ({len(rows)} rows)")
+    return 0
+
+
+def cmd_plot(argv):
+    """data/nnlo_seed_b2.svg: the starting max|F| of the seeds against D, from data/nnlo_seed_b2.csv (same-layout rows)"""
+    import csv
+    from data_graphs import INK_SOFT, SERIES, SHAPES, Svg, axes, better_hint, caption, footnote, host_specs, marker
+    from data_stamp import data_stamp
+    src = os.path.join(HERE, "data", "nnlo_seed_b2.csv")
+    rows = [r for r in csv.DictReader(open(src)) if r["layout"] != "its own (held, form_s.py jump)"]
+    spec = [("NNLO K1K2", "NNLO seed (F, K1, K2)"), ("NNLO K1 (K2 dropped)", "NNLO seed, K2 dropped (control)"),
+            ("(b)", "1/n fit of the form-S solves at D 216-263")]
+    pts = {}
+    for key, _ in spec:
+        best = {}
+        for r in rows:
+            if r["seed"].startswith(key) and not (key == "NNLO K1K2" and "K1 (" in r["seed"]):
+                D = float(r["D"])
+                # at D 2000 the NNLO seed is drawn in the state's layout, the fit in the 0.7 layout
+                if key == "(b)" or float(r["x_last"]) == max(float(q["x_last"]) for q in rows if float(q["D"]) == D):
+                    best[D] = float(r["maxF"])
+        pts[key] = sorted(best.items())
+    ys = [v for p in pts.values() for _, v in p]
+    lo = 10.0 ** math.floor(math.log10(min(ys)))
+    hi = 10.0 ** math.ceil(math.log10(max(ys)))
+    W = 760
+    svg = Svg(W)
+    top = caption(svg, 16, 22, "Starting residual of a form-S seed against D",
+                  "max |F| of hp's form-S residual (double-double) in the converged state's layout at each D; "
+                  "D 400 in D 432's")
+    x, w, h = 90, W - 90 - 230, 300
+    import data_graphs as dg
+    orig = dg.nice_log_ticks
+    dg.nice_log_ticks = lambda a, b: ([10.0 ** e for e in range(round(math.log10(lo)), round(math.log10(hi)) + 1, 2)]
+                                      if (a, b) == (lo, hi) else orig(a, b))
+    try:
+        xm, ym = axes(svg, x, top, w, h, (200, 2500, "log"), (lo, hi, "log"), "spacetime dimension D",
+                      "starting max |F|", xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+    finally:
+        dg.nice_log_ticks = orig
+    for i, (key, label) in enumerate(spec):
+        p = pts[key]
+        col = SERIES[i]
+        path = " ".join(f"{'M' if j == 0 else 'L'}{xm(d):.1f},{ym(v):.1f}" for j, (d, v) in enumerate(p))
+        svg.add(f'<path d="{path}" fill="none" stroke="{col}" stroke-width="2"/>')
+        for d, v in p:
+            marker(svg, SHAPES[i], xm(d), ym(v), col, f"{label}: D {d:g}, max |F| {v:.2e}")
+        d, v = p[-1]
+        svg.text(xm(d) + 12, ym(v) + 4, label, size=11, fill=col)
+    better_hint(svg, x, top, w, h, "right", label="closer", reverse=True)
+    stamp = data_stamp("data/nnlo_seed_b2.csv")
+    fh = footnote(svg, [f"hp/data/nnlo_seed_b2.csv at {stamp}", "raw I1092-mac/b2"], "drawn on " + host_specs(), [],
+                  top + h + 46, "https://github.com/nmoinvaz/choptuik-large-d")
+    out = arg(argv, "o", os.path.join(HERE, "data", "nnlo_seed_b2.svg"))
+    open(out, "w").write(svg.finish(fh))
+    print(f"wrote {out}")
+    for key, label in spec:
+        print(f"  {label:44s} " + "  ".join(f"D {d:g}: {v:.2e}" for d, v in pts[key]))
+    return 0
+
+
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("extract", "predict", "planted_fit", "seed", "planted"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("extract", "predict", "planted_fit", "seed", "planted", "table", "plot"):
         print(__doc__)
         return 2
     cmd, rest = sys.argv[1], sys.argv[2:]
@@ -600,6 +720,10 @@ def main():
         return cmd_predict(rest, planted=True)
     if cmd == "seed":
         return cmd_seed(rest)
+    if cmd == "table":
+        return cmd_table(rest)
+    if cmd == "plot":
+        return cmd_plot(rest)
     return cmd_planted(rest)
 
 
