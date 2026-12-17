@@ -32,7 +32,8 @@ SEEN = []                                       # (dps, v) of every planted resi
 
 def _noise(x, k):
     """a value in [-1, 1) from the bits of x and the row k"""
-    h = hashlib.sha256(repr((k, mp.mp.prec, tuple(mp.mpf(t)._mpf_ for t in x))).encode()).digest()
+    bits = tuple((s, int(m), e, bc) for s, m, e, bc in (mp.mpf(t)._mpf_ for t in x))   # int: gmpy2's mpz repr differs
+    h = hashlib.sha256(repr((k, mp.mp.prec, bits)).encode()).digest()
     return mp.mpf(int.from_bytes(h[:8], "big")) / 2 ** 63 - 1
 
 

@@ -159,7 +159,7 @@ def cexp(z):
 
 def frac(v):
     man, e = mp.mpf(v).man_exp
-    return Fraction(man) * Fraction(2) ** e
+    return Fraction(int(man)) * Fraction(2) ** e                  # int: gmpy2's mpz does not convert to Decimal
 
 
 def outward(x, n=12):
