@@ -11,8 +11,13 @@ weighted linear least squares (weights 1/|c_n|, row n = 0 weighted 1e4), the non
 Levenberg-Marquardt (scipy).  Starts at w = 1.10: #214's arc fit at 1.10 (arc_fit.json, its A) with each new parameter
 0, the same with random perturbations, and random starts drawn as in fit_arc.py (numpy seed --seed); for arc2 the
 second arc is drawn at random beside the first.  The best start by cost is then continued to 1.09 and 1.11 from the
-1.10 solution.  Double precision; rich_family.py evaluates the fitted family to any precision and is the authority on
-the fit error.  Writes the per-node parameters and the double-precision |log(c_model/c_data)| per n and node.
+1.10 solution.  Then, by default (--joint 1), one joint fit of the three nodes with every nonlinear parameter linear in
+w, p(w) = pA + pB (w - 1.10)/0.01, and the e's still projected out at each node: per-node fits of these families
+jump between nodes (their parameters are poorly determined), so a family built from them is not smooth in w (#434).
+Its starts are the 8 best 1.10 solutions, each with pB from the per-node continuation and with pB = 0; the best by
+cost is kept.  --joint 0 keeps the per-node fits.  Double precision; rich_family.py evaluates the fitted family to any
+precision and is the authority on the fit error.  Writes the per-node parameters and the double-precision
+|log(c_model/c_data)| per n and node.
 """
 import json
 import os
@@ -138,11 +143,20 @@ def log_ratio(th, arcs, c):
     return np.abs(np.log(A @ e / c)), e
 
 
-def fit(kind, D, nstart=40, seed=7, log=print):
+TS = {"1.09": -1.0, "1.10": 0.0, "1.11": 1.0}
+
+
+def joint_res(p, arcs, C):
+    """the three nodes' residuals, the nonlinear parameters linear in w (p = [pA, pB]), the e's per node"""
+    n = len(p) // 2
+    return np.concatenate([node_res(p[:n] + TS[w] * p[n:], arcs, C[w]) for w in WS])
+
+
+def fit(kind, D, nstart=40, seed=7, log=print, joint=True):
     arcs = rich_family.KINDS[kind]["arcs"]
     C = {w: fit_arc.load_c(D, w) for w in WS}
     rng = np.random.RandomState(seed)
-    best, tried = None, []
+    best, tried, good = None, [], []
     t0 = time.time()
     for name, ps in starts(kind, rng, nstart):
         try:
@@ -156,11 +170,31 @@ def fit(kind, D, nstart=40, seed=7, log=print):
             f"[{time.time() - t0:.0f}s]")
         if np.isfinite(r.cost) and (best is None or r.cost < best.cost):
             best = r
+        if np.isfinite(r.cost):
+            good.append(r)
     per = {"1.10": best.x}
     for w in ["1.09", "1.11"]:
         per[w] = lm(best.x, arcs, C[w]).x
     out = {"kind": kind, "model": rich_family.__doc__.split("\n\n")[1].strip(), "seed": seed, "nstart": nstart,
-           "nodes": {}, "max_abs_log_ratio_n1_22": {}, "starts_at_1.10": tried}
+           "joint": joint, "nodes": {}, "max_abs_log_ratio_n1_22": {}, "starts_at_1.10": tried}
+    if joint:
+        jbest, jtried = None, []
+        for i, r in enumerate(sorted(good, key=lambda r: r.cost)[:8]):
+            cont = [lm(r.x, arcs, C[w]).x for w in ["1.09", "1.11"]]
+            for name, pB in [("continuation", (cont[1] - cont[0]) / 2), ("zero", np.zeros_like(r.x))]:
+                j = least_squares(joint_res, np.concatenate([r.x, pB]), args=(arcs, C), method="lm", xtol=1e-15,
+                                  ftol=1e-15, max_nfev=20000)
+                n = len(r.x)
+                lrs = [log_ratio(j.x[:n] + TS[w] * j.x[n:], arcs, C[w])[0][1:].max() for w in WS]
+                jtried.append({"start": f"1.10 solution {i}, pB {name}", "cost": float(j.cost),
+                               "max_log_ratio": [float(x) for x in lrs]})
+                log(f"  joint start {i} pB {name}: cost {j.cost:.3e}, max |log ratio| per node "
+                    + " ".join(f"{x:.2e}" for x in lrs) + f" [{time.time() - t0:.0f}s]")
+                if np.isfinite(j.cost) and (jbest is None or j.cost < jbest.cost):
+                    jbest = j
+        n = len(jbest.x) // 2
+        per = {w: jbest.x[:n] + TS[w] * jbest.x[n:] for w in WS}
+        out["joint_starts"] = jtried
     for w in WS:
         lr, e = log_ratio(per[w], arcs, C[w])
         ps = unpack(per[w], arcs)
@@ -178,15 +212,15 @@ def fit(kind, D, nstart=40, seed=7, log=print):
 
 if __name__ == "__main__":
     argv = sys.argv[1:]
-    opt = {"starts": "40", "seed": "7"}
-    for key in ["starts", "seed", "out"]:
+    opt = {"starts": "40", "seed": "7", "joint": "1"}
+    for key in ["starts", "seed", "out", "joint"]:
         if f"--{key}" in argv:
             i = argv.index(f"--{key}")
             opt[key] = argv[i + 1]
             del argv[i:i + 2]
     kind, D = argv[0], argv[1]
     outp = opt.get("out", rich_family.fit_path(kind))
-    res = fit(kind, D, int(opt["starts"]), int(opt["seed"]))
+    res = fit(kind, D, int(opt["starts"]), int(opt["seed"]), joint=opt["joint"] == "1")
     for w in WS:
         lr = res["nodes"][w]["abs_log_ratio"]
         print(f"w {w}: max |log(c_model/c_data)|, n = 1..22: {res['max_abs_log_ratio_n1_22'][w]:.2e}; n = 0: "
