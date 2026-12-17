@@ -18,6 +18,7 @@ requires the point's state and its six references' states to be on one chart (ex
 lanes' two walk-check controls (a planted 6e-11 and point N-6 read from the old chart) each saying no.
 
     cd hp && python3 i1153/walk_refs.py H22 W59 [W60 ...] [--map PATH] [--mutate=nomap|nochart]
+    cd hp && python3 i1153/walk_refs.py --selftest_own [--mutate=copies]
 
 H22 is the walk's folder (<raw>/I1153-mm5/frontier/h22). --map defaults to H22/chart_map.txt when it exists; when
 H22/chart2/chart_map.txt exists too, the two must list the same records. Prints "refs yes ..." or "refs no ..." per point
@@ -58,11 +59,40 @@ def point_of(name):
 
 
 def own_record(h22, k):
-    """the json of point k in its own folder: exactly one *_M320.json"""
+    """the json of point k in its own folder: one *_M320.json, or several that are byte-identical copies (a point re-run
+    from its last state keeps the rerun's tagged record beside its copy under the lane's name; the first of them sorted)"""
     js = sorted(glob.glob(os.path.join(h22, folder(k), "*_M320.json")))
-    if len(js) != 1:
-        raise LookupError(f"{folder(k)} holds {len(js)} *_M320.json records, not 1")
+    if not js:
+        raise LookupError(f"{folder(k)} holds 0 *_M320.json records, not 1")
+    if len(js) > 1:
+        texts = {open(j, "rb").read() for j in js}
+        if len(texts) != 1 and MUTATE != "copies":
+            raise LookupError(f"{folder(k)} holds {len(js)} *_M320.json records that differ, not one record or copies")
     return js[0]
+
+
+def selftest_own():
+    """own_record on planted folders: one record and two identical copies are taken, two that differ are refused
+    (--mutate=copies takes them, so the selftest fails); exit 0 when every case is judged as planted"""
+    import tempfile
+    cases = [("one", [b"{}"], True), ("copies", [b'{"a": 1}', b'{"a": 1}'], True),
+             ("differ", [b'{"a": 1}', b'{"a": 2}'], False), ("none", [], False)]
+    bad = 0
+    with tempfile.TemporaryDirectory() as h22:
+        for i, (name, texts, want) in enumerate(cases):
+            k = 3 + i
+            os.makedirs(os.path.join(h22, folder(k)))
+            for j, t in enumerate(texts):
+                with open(os.path.join(h22, folder(k), f"nh{j}{'c' * j}_D3_M320.json"), "wb") as f:
+                    f.write(t)
+            try:
+                own_record(h22, k)
+                got = True
+            except LookupError:
+                got = False
+            print(f"selftest_own {name}: {'ok' if got == want else 'WRONG'} (taken {got}, planted {want})")
+            bad += got != want
+    sys.exit(1 if bad else 0)
 
 
 def read_map(path, h22):
@@ -184,6 +214,8 @@ def main():
     args = sys.argv[1:]
     MUTATE = next((a.split("=", 1)[1] for a in args if a.startswith("--mutate=")), "")
     args = [a for a in args if not a.startswith("--mutate=")]
+    if args == ["--selftest_own"]:
+        selftest_own()
     mp = None
     if "--map" in args:
         i = args.index("--map")
