@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 337 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 338 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f670"></a>F670 | 2026-12-17 | hp's Newton call is slower on kernels with 37da2258: against its parent +9.0% on macm3 alone (15.6% fewer instructions) and +20.0% and +42.8% on dh170 beside a job; main +22.2% on mm5's two walk lanes (same 2,431-step plan); within the base runs' range on the M5 Air (9781a75f +0.3%, ±3.8%, half the base range). Table hp/data/kernel_timings.csv. | numerical evidence | speed | [#1296](https://github.com/nmoinvaz/choptuik-large-d/issues/1296) [#1295](https://github.com/nmoinvaz/choptuik-large-d/issues/1295) |
 | <a id="f669"></a>F669 | 2026-12-17 | The corrected-NNLO closed form, K1 and K2 fitted on D <= 200, gives R(Omega) at D 245.64 and 263.6 of 1.007 and 1.011 times the (199/(D-1))^3.02 law, but leaves it past D 300: 1.35e-5 at D 1000 and 1.56e-5 at 2000, twice its profile error of 7-8e-6. As a form-S seed it beats a rescaled stored solve and starts 16 to 2e6 times farther than a 1/n fit of D 216-263 solves. | numerical evidence | large D | [#1092](https://github.com/nmoinvaz/choptuik-large-d/issues/1092) |
 | <a id="f668"></a>F668 | 2026-12-17 | Delta at M 320 on 22 nodes: 2.0504484693720084 at D 3.009125 (\|F\| 5.6e-28, from a copy of W55's converged state, on its chart and plan, then re-run once from its last state after its call cap). The local exponent's lowest point is now 0.0731 at D 3.009140625, 6.5e-3 under the sqrt(D - 3) formula's. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f667"></a>F667 | 2026-12-17 | Under a rule registered before any fit (raw I1273-mac-beta 844d3afc), none of six forms for beta toward D = 3 is picked (c sqrt(e)(1+a sqrt(e)), with b e, with a/ln(1/e); c e^p; c e^p(1+a sqrt(e)); with a sqrt(e) ln(1/e)): each misses the rows of D >= 3.0135 by over 2 sigma (1.7e-5) with structured residuals, and below D 3.02 the misses follow the states' M. | numerical evidence | low D | [#1273](https://github.com/nmoinvaz/choptuik-large-d/issues/1273) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
