@@ -10,7 +10,9 @@ solve record (*_M320.json) and its iterations (*_M320.jsonl): D, M, nodes, kt (t
 converged state's own plan there, pilot.py's own_plan_steps), valley_headroom (valley_steps - own_valley_steps: pilot.py's
 bar 5 needs it at least 0), newton_calls, call_s (each Newton call's seconds, in order), wall_s, peak_rss_mb, seg_steps
 (each segment's steps, outward), start (built: the start march_rn.py --build --keep_chart made; copy: the state of an
-earlier point; re-noded: W0's node_half.py start), start_state (the start file's name), F_start (state 0's max|F|), F
+earlier point; re-noded: W0's node_half.py start), start_state (the start file's name), rerun_state (for a point re-run from its last state after it stopped at its call
+cap, the rerun's start; the record under the lane's name is then the rerun's, *_first.json the first run's, and the
+point's calls, wall, chords and least margin are both runs'), F_start (state 0's max|F|), F
 (the last state's), chord_rows (the iterations that ran chord steps), chord_steps (the chord steps taken), margin_min
 (the least kernel margin over the solve's states), source. From the build's transcript W<n>/build/build_start.out
 (build_start.sh KEEP=1) and its logs: build (yes, no, or empty where no build ran), build_s (the transcript's first time
@@ -52,7 +54,7 @@ WALK = os.path.join(HERE, "data", "walk_cost.csv")
 PROF = os.path.join(HERE, "data", "jacobian_profile.csv")
 WALK_COLS = ["point", "D", "M", "nodes", "kt", "threads", "plan_steps", "valley_steps", "own_valley_steps",
              "valley_headroom", "newton_calls", "call_s", "wall_s", "peak_rss_mb", "seg_steps", "start", "start_state",
-             "F_start", "F", "chord_rows", "chord_steps", "margin_min", "build", "build_s", "model_margin", "min_xxi", "b1",
+             "rerun_state", "F_start", "F", "chord_rows", "chord_steps", "margin_min", "build", "build_s", "model_margin", "min_xxi", "b1",
              "keep", "source", "build_source"]
 RECORD_COLS = WALK_COLS[1:WALK_COLS.index("margin_min") + 1] + ["source"]
 PROF_COLS = ["profile", "M", "form", "group", "self_samples", "share"]
@@ -104,27 +106,41 @@ def start_kind(state, mutate):
 def record(raw, rev, path, mutate, bad):
     """the record columns of one registered point"""
     names = [n for n in ls(raw, rev, path) if n.endswith("_M320.json")]
+    if len(names) > 1:
+        # a point re-run from its last state keeps the rerun's tagged record beside its copy under the lane's name
+        if len({git(raw, "show", f"{rev}:{path}/{n}") for n in names}) != 1:
+            sys.exit(f"export_walk_cost: {path} has {len(names)} *_M320.json files that differ, not 1 or copies")
+        names = sorted(names)[:1]
     if len(names) != 1:
         sys.exit(f"export_walk_cost: {path} has {len(names)} *_M320.json files, not 1")
     j = f"{path}/{names[0]}"
-    m = json.loads(git(raw, "show", f"{rev}:{j}"))
-    its = [json.loads(ln) for ln in git(raw, "show", f"{rev}:{j[:-5]}.jsonl").splitlines() if ln.strip()]
-    calls = [r["t"] for r in its if r.get("t")]
-    if len(calls) != m["newton_calls"]:
-        sys.exit(f"export_walk_cost: {j}: {len(calls)} timed iterations, {m['newton_calls']} Newton calls")
+    runs = [j[:-5] + "_first.json", j] if j[:-5].split("/")[-1] + "_first.json" in ls(raw, rev, path) else [j]
+    ms, calls, chords = [], [], []
+    for jr in runs:                                     # the first run's, then the rerun's from its last state
+        m = json.loads(git(raw, "show", f"{rev}:{jr}"))
+        its = [json.loads(ln) for ln in git(raw, "show", f"{rev}:{jr[:-5]}.jsonl").splitlines() if ln.strip()]
+        c = [r["t"] for r in its if r.get("t")]
+        if len(c) != m["newton_calls"]:
+            sys.exit(f"export_walk_cost: {jr}: {len(c)} timed iterations, {m['newton_calls']} Newton calls")
+        ch = [r for r in its if "chords" in r]
+        if m.get("chord_rows") is not None and m["chord_rows"] != len(ch):
+            bad.append(f"{jr}: chord_rows {m['chord_rows']}, {len(ch)} iterations with chord steps")
+        if ms and m["seg_steps"] != ms[0]["seg_steps"]:
+            bad.append(f"{jr}: the rerun's plan differs from the first run's")
+        ms.append(m), calls.extend(c), chords.extend(ch)
     if mutate == "calls":
         calls = calls[:-1]
-    chords = [r for r in its if "chords" in r]
-    if m.get("chord_rows") is not None and m["chord_rows"] != len(chords):
-        bad.append(f"{j}: chord_rows {m['chord_rows']}, {len(chords)} iterations with chord steps")
+    m0, m = ms[0], ms[-1]
     seg = m["seg_steps"]
     return dict(D=repr(m["D"]), M=str(m["M"]), nodes=str(len(seg) + 1), kt=str(m["kt"]), threads=str(m["threads"]),
                 plan_steps=str(sum(seg)), valley_steps=str(m["steps_tilted"]), own_valley_steps=str(m["own_plan_steps"]),
-                valley_headroom=str(m["steps_tilted"] - m["own_plan_steps"]), newton_calls=str(m["newton_calls"]),
-                call_s=" ".join(repr(t) for t in calls), wall_s=repr(m["wall_s"]), peak_rss_mb=repr(m["peak_rss_mb"]),
-                seg_steps=" ".join(map(str, seg)), start=start_kind(m["state"], mutate), start_state=m["state"],
-                F_start=repr(m["F_start"]), F=repr(m["F"]), chord_rows=str(len(chords)),
-                chord_steps=str(sum(r["chords"] for r in chords)), margin_min=repr(m["margin_min"]), source=j)
+                valley_headroom=str(m["steps_tilted"] - m["own_plan_steps"]),
+                newton_calls=str(sum(r["newton_calls"] for r in ms)), call_s=" ".join(repr(t) for t in calls),
+                wall_s=repr(sum(r["wall_s"] for r in ms)), peak_rss_mb=repr(max(r["peak_rss_mb"] for r in ms)),
+                seg_steps=" ".join(map(str, seg)), start=start_kind(m0["state"], mutate), start_state=m0["state"],
+                rerun_state=m["state"] if len(ms) > 1 else "", F_start=repr(m0["F_start"]), F=repr(m["F"]),
+                chord_rows=str(len(chords)), chord_steps=str(sum(r["chords"] for r in chords)),
+                margin_min=repr(min(r["margin_min"] for r in ms)), source=j)
 
 
 def chart_line(text, where, bad):
