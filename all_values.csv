@@ -2611,6 +2611,7 @@ gamma,l0 scalar field,3.00975,"M=320, tilted chart",0.1116160959602622627765391,
 gamma,l0 scalar field,3.00965625,"M=320, tilted chart",0.1114196800815188696301813,,,,,numerical evidence,"tilted states, residual inverse iteration on the mode matrix",hp/data/gamma_tilted_lowD.csv (I1274-macm3/d30965625_m320_h22/rii_m320_block)
 gamma,l0 scalar field,3.009625,"M=320, tilted chart",0.1113539992734541561537754,,,,,numerical evidence,"tilted states, residual inverse iteration on the mode matrix",hp/data/gamma_tilted_lowD.csv (I1274-dh610/d3009625_m320_h22/run)
 gamma,l0 scalar field,3.00959375,"M=320, tilted chart",0.1112882131470409448978088,,,,,numerical evidence,"tilted states, residual inverse iteration on the mode matrix",hp/data/gamma_tilted_lowD.csv (I1274-dh370/d30959375_m320_h22/run)
+gamma,l0 scalar field,3.0095625,"M=320, tilted chart",0.1112223211547194506961181,,,,,numerical evidence,"tilted states, residual inverse iteration on the mode matrix",hp/data/gamma_tilted_lowD.csv (I1274-dh170/d30095625_m320_h22/rii_m320_block)
 gamma,l0 scalar field,8.25,M=48,0.4480905621766111,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D8.2500.npz
 gamma,l0 scalar field,9.0,M=48,0.45169317931902225,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D9.0000.npz
 gamma,l0 scalar field,10.0,M=48,0.4555879375038044,,,,,numerical evidence,"continuation states, brentq on det M",hp/data/local/gamma_dd.jsonl:up_D10.0000.npz
