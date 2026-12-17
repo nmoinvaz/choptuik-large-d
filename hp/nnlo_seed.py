@@ -1,0 +1,551 @@
+#!/usr/bin/env python3
+"""A form-S seed at any D from the corrected NNLO closed form (#1092; notes/SECOND_ORDER.md 1.2, criteria in the raw
+folder I1092-mac/README.md).
+
+    beta~_D(theta) = sqrt(2 (1 + 1/n)) (F + K1/(2n) + K2/(2n^2)),   n = D - 2,
+
+F the tuned D = infinity profile, K1 and K2 refitted on stored central profiles (solver/inner_pert/nnlo_closed_form.py's
+fit, here through solver/proof/la.py), goes into the corrected NNLO (nnlo_vs_solution.model_fields, order 3), which
+gives f, Pi, Psi at x = 0, at the nodes and at x = 1. Form S's unknowns follow from model.rs's map (Pi = (p - m)/(sqrt2
+x), Psi = (p + m)/(sqrt2 x^2), f = c):
+
+    p = (x Pi + x^2 Psi)/sqrt2,  m = (x^2 Psi - x Pi)/sqrt2,  c = f,  p1 = Pi(tau, 0)/sqrt2,  c0 = f(tau, 0),
+    m_h = (Psi - Pi)(tau, 1)/sqrt2,
+
+with the time origin moved so that p1's fundamental is a multiple of cos theta (hp's phase row, sum_j sin(theta_j)
+p1_j = 0) of a given sign. Delta is Track C's (hp/track_c.py). B = 1/a^2 is not an unknown of form S: the kernel slaves
+it (form_s.rs), so the seed violates neither constraint. c is an unknown of form S with its own x equation, so it is
+the NNLO's f, not slaved.
+
+    python3 nnlo_seed.py extract OUTDIR STATE.npz ...     fields of form-S states (as form A, a slaved at 40 digits) and
+                                                          form-A states -> OUTDIR/fields_D*.npz (nnlo_vs_solution)
+    python3 nnlo_seed.py predict FIELDS... --test=FIELDS,... [--dmax=200 --kmax=6 --dlo=20 --kout=K.json --json=F]
+                                                          B1 and C1: refit on D <= dmax, R(Omega) at the test states
+    python3 nnlo_seed.py planted_fit FIELDS... --test=FIELDS,... [--json=F]     P2: the same on planted fields
+    python3 nnlo_seed.py seed --D=250 --layout=STATE.npz --K=K.json [--alt=a:START.npz,b:GLOB] [--threads=4]
+        [--nodes=state|0.7] [--json=F]                    B2: max|F| and dist of the NNLO seed (K1K2 and K1) and of the
+                                                          alternatives in the layout of STATE (its D overridden by --D)
+    python3 nnlo_seed.py planted --state=STATE.npz [--delta=1e-6] [--mutate=phase|pm] [--json=F]    P1
+
+predict exits 1 when B1 or C1 fails, planted_fit when a P2 criterion fails, planted when a P1 criterion fails (with
+--mutate, 0 only when P1 fails, i.e. the control fires).
+"""
+import glob
+import json
+import math
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(REPO, "solver", "inner_pert"))
+sys.path.insert(0, os.path.join(REPO, "solver", "proof"))
+import mpmath as mp  # noqa: E402
+import numpy as np  # noqa: E402
+
+import nnlo_closed_form as CF  # noqa: E402
+import nnlo_vs_solution as NV  # noqa: E402
+
+R2 = math.sqrt(2.0)
+LAW = (2.81e-4, 199.0, 3.02)        # R(Omega) at D 200 and its exponent in eps (SECOND_ORDER 1.2; eeg_consistency.py)
+
+
+def arg(argv, name, default=None):
+    return CF.arg(argv, name, default)
+
+
+def law(D):
+    """the eps^3.02 law of R(Omega) from D 200 (an extrapolation of a measured law, not a bound)"""
+    r0, d0, p = LAW
+    return r0 * (d0 / (D - 1.0)) ** p
+
+
+# ------------------------------------------------------------------ the fit of K1, K2 through la.lstsq
+def refit(profs, F, kmax=6, dlo=20.0, dmax=200.0):
+    """a[k-1, nu] (k = 1..kmax): F_n,nu - F_nu = sum a_k n^-k over the profiles with dlo <= D <= dmax, harmonic by
+    harmonic and real and imaginary parts apart, by la.lstsq (columns scaled to unit max, as nnlo_closed_form.fit_K)"""
+    import la
+    use = [p for p in profs if dlo <= p["D"] <= dmax]
+    t = np.array([1.0 / p["n"] for p in use])
+    A = np.array([t ** k for k in range(1, kmax + 1)]).T
+    sc = np.abs(A).max(axis=0)
+    Y = np.array([p["chat"] for p in use]) - F[None, :]
+    a = np.zeros((kmax, Y.shape[1]), dtype=complex)
+    conds = []
+    for j in range(Y.shape[1]):
+        for part, unit in ((np.real, 1.0), (np.imag, 1j)):
+            r = la.lstsq(A / sc, part(Y[:, j]), cov=False)
+            a[:, j] += unit * np.asarray(r.x) / sc
+            conds.append(float(r.cond))
+    res = Y - A @ a
+    return dict(a=a, D=[p["D"] for p in use], kmax=kmax, dlo=dlo, dmax=dmax, n_states=len(use),
+                max_res=float(np.abs(res).max()), cond=max(conds))
+
+
+def save_K(path, F, a, info):
+    js = dict(what="the closed form's F and a_k (F_n = F + sum_k a_k n^-k, K_k = 2 a_k), refitted for #1092",
+              nus=[int(v) for v in CF.nus()], F=[[float(z.real), float(z.imag)] for z in F],
+              a=[[[float(z.real), float(z.imag)] for z in row] for row in a],
+              fit={k: v for k, v in info.items() if k != "a"})
+    with open(path, "w") as fh:
+        json.dump(js, fh, indent=1)
+
+
+def load_K(path):
+    js = json.load(open(path))
+    F = np.array([complex(*v) for v in js["F"]])
+    a = np.array([[complex(*v) for v in row] for row in js["a"]])
+    return F, a, js
+
+
+# ------------------------------------------------------------------ B1: the refit's prediction at the test states
+def variants():
+    return {"K1K2 (B1)": {1: 1, 2: 1}, "K1, K2 dropped (C1)": {1: 1}, "F alone": {},
+            "K2 x -1": {1: 1, 2: -1}}
+
+
+def cmd_predict(argv, planted=False):
+    files = [a for a in argv if not a.startswith("--")]
+    test = [t for t in arg(argv, "test", "").split(",") if t]
+    kmax, dlo, dmax = int(arg(argv, "kmax", 6)), float(arg(argv, "dlo", 20)), float(arg(argv, "dmax", 200))
+    F = CF.tuned_F()
+    recs, profs = CF.load(files)
+    trecs = sorted([NV.load_fields(f) for f in test], key=lambda r: r["D"])
+    a_true = None
+    if planted:
+        # P2: every state's fields (fit and test) replaced by the corrected NNLO of nnlo_closed_form's planted profile
+        # (known a_k, a series in 1/n that does not end), shifted by a known phase, plus its known remainder
+        recs = CF.planted_records(recs, F, 1.0)
+        trecs = CF.planted_records(trecs, F, 1.0)
+        profs = [CF.profile(r) for r in recs]
+        a_true = CF.plant_a(F)
+    tprofs = [CF.profile(r) for r in trecs]
+    fit = refit(profs, F, kmax, dlo, dmax)
+    # information: nnlo_closed_form's own fit (np.linalg.lstsq) on the same states
+    ref = CF.fit_K([p for p in profs if p["D"] <= dmax], F, kmax, dlo)
+    dfit = float(np.abs(ref["a"] - fit["a"]).max() / np.abs(fit["a"]).max())
+    print(f"refit: {fit['n_states']} states, D {fit['D'][0]:g} .. {fit['D'][-1]:g}, kmax {kmax}; max residual "
+          f"{fit['max_res']:.2e}, cond {fit['cond']:.2e}; against np.linalg.lstsq's fit max |da|/max|a| {dfit:.1e}",
+          flush=True)
+    K = CF.k_summary(fit["a"], "refit", F)
+    print(f"  A1 {K['A1']:.5f}  A2 {K['A2']:.4f}  K1_3 {CF.fmt_c(K['K1_3'])}  K2_3 {CF.fmt_c(K['K2_3'])}", flush=True)
+    rows = []
+    for r, pr in zip(trecs, tprofs):
+        row = dict(D=r["D"], law=law(r["D"]), src=os.path.basename(r["path"]))
+        for name, ks in variants().items():
+            for dl in ("series", "state"):
+                R = CF.rel_rms(r, CF.cf_fields(r, pr, F, fit["a"], ks, "full", dl))
+                row[f"{name}|{dl}"] = R
+            if a_true is not None:
+                row[f"{name}|true"] = CF.rel_rms(r, CF.cf_fields(r, pr, F, a_true, ks, "full", "series"))
+        row["floor"] = CF.rel_rms(r, NV.model_fields(*NV.beta_tilde(r), r["xs"], "corrected", 3))
+        row["profile_err"] = CF.profile_err(r, pr, F, fit["a"], {1: 1, 2: 1})
+        rows.append(row)
+    print("\n== R(Omega) = rms(Omega_sol - Omega_cf)/rms(Omega_sol), Delta(n) series (state Delta in brackets); "
+          "L = 2.81e-4 (199/(D - 1))^3.02")
+    for row in rows:
+        print(f"  D {row['D']:.4f} ({row['src']}): L {row['law']:.3e}; exact profile (floor) {row['floor']['Om']:.3e}; "
+              f"profile error {row['profile_err']:.2e}")
+        for name in variants():
+            Rs, Rt = row[f"{name}|series"]["Om"], row[f"{name}|state"]["Om"]
+            extra = f"  true K {row[f'{name}|true']['Om']:.4e}" if a_true is not None else ""
+            print(f"    {name:22s} R {Rs:.4e} ({Rt:.4e})  R/L {Rs / row['law']:6.3f}{extra}")
+    ver = []
+    if planted:
+        for k, tol in ((1, 1e-3), (2, 3e-2)):
+            for j, v in enumerate((1, 3)):
+                dev = float(abs(fit["a"][k - 1][j] - a_true[k - 1][j]) / abs(a_true[k - 1][j]))
+                ver.append(dict(c=f"P2 a_{k},{v} within {tol:g}", v=dev, ok=dev <= tol))
+        for row in rows:
+            rf, rt = row["K1K2 (B1)|series"]["Om"], row["K1K2 (B1)|true"]["Om"]
+            ver.append(dict(c=f"P2 D {row['D']:.4f}: R with fitted K within 5% of R with true K", v=abs(rf / rt - 1),
+                            ok=abs(rf / rt - 1) <= 0.05))
+    else:
+        for row in rows:
+            q = row["K1K2 (B1)|series"]["Om"] / row["law"]
+            ver.append(dict(c=f"B1 D {row['D']:.4f}: L/2 <= R <= 2L", v=q, ok=0.5 <= q <= 2.0))
+            ver.append(dict(c=f"B1-seed D {row['D']:.4f}: R <= 2L", v=q, ok=q <= 2.0))
+            q1 = row["K1, K2 dropped (C1)|series"]["Om"] / row["law"]
+            ver.append(dict(c=f"C1 D {row['D']:.4f}: K2 dropped misses, R > 2L", v=q1, ok=q1 > 2.0))
+    print("\n== verdicts")
+    for v in ver:
+        v["ok"] = bool(v["ok"])
+        print(f"   {v['c']:62s} {v['v']:10.4g}  {'PASS' if v['ok'] else 'FAIL'}")
+    kout = arg(argv, "kout")
+    if kout:
+        save_K(kout, F, fit["a"], fit)
+        print(f"wrote {kout}")
+    js = arg(argv, "json")
+    if js:
+        with open(js, "w") as fh:
+            json.dump(dict(fit={k: v for k, v in fit.items() if k != "a"}, K=K, np_fit_rel_diff=dfit, rows=rows,
+                           verdicts=ver, planted=planted), fh, indent=1,
+                      default=lambda z: [z.real, z.imag] if isinstance(z, complex) else str(z))
+        print(f"wrote {js}")
+    if planted:
+        ok = all(v["ok"] for v in ver)
+    else:
+        ok = all(v["ok"] for v in ver if v["c"].startswith(("B1 ", "C1")))
+    print("\n" + ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
+# ------------------------------------------------------------------ fields of stored states (B1's test states)
+def cmd_extract(argv):
+    from octo_corrector import load_o
+    import form_s as FS
+    out_dir = argv[0]
+    os.makedirs(out_dir, exist_ok=True)
+    for p in argv[1:]:
+        z8, meta = load_o(p)
+        src = p
+        if meta.get("form") == "S":
+            # form S as form A's vector (a slaved at 40 digits, form_s.form_a_dd) on the state's nodes, for
+            # nnlo_vs_solution.state_fields; the kernel's form-A horizon series in u then gives x >= the last node
+            zh, zl = FS.form_a_dd(z8, meta)
+            ma = {k: v for k, v in meta.items() if k not in ("segs", "form", "hmob")}
+            src = os.path.join(out_dir, "formA_" + os.path.basename(p))
+            np.savez(src, zh=zh, zl=zl, meta=json.dumps(ma))
+        t0 = time.time()
+        r = NV.state_fields(src)
+        name = os.path.join(out_dir, f"fields_D{r['D']:.4f}_{meta.get('form', 'A')}.npz")
+        np.savez(name, D=r["D"], Delta=r["Delta"], M=r["M"], xs=r["xs"], **r["fields"],
+                 info=json.dumps(dict(cont=r["cont"], low_coeffs=r["low_coeffs"], meta={k: v for k, v in r["meta"].items()
+                                                                                       if k != "segs"},
+                                      source=os.path.abspath(p), form=meta.get("form", "A"))))
+        print(f"{os.path.basename(p)}: D {r['D']:.6f} form {meta.get('form', 'A')} Delta {r['Delta']:.12f}  continuity "
+              f"centre {max(r['cont']['centre'].values()):.1e} horizon {max(r['cont']['horizon'].values()):.1e} "
+              f"(horizon block {r['cont']['horizon_block']:.1e})  low {r['low_coeffs']:.1e} -> {name} "
+              f"[{time.time() - t0:.1f} s]", flush=True)
+    return 0
+
+
+# ------------------------------------------------------------------ the seed
+def shift(b, phi, odd):
+    """b(theta + phi) of a half-grid field (antiperiodic if odd, else periodic), by its Fourier series"""
+    M = len(b)
+    full = np.r_[b, -b] if odd else np.r_[b, b]
+    c = np.fft.rfft(full)
+    k = np.arange(len(c))
+    return np.fft.irfft(c * np.exp(1j * k * phi), n=2 * M)[:M]
+
+
+def fundamental(b):
+    """the coefficient of e^{i theta} of an antiperiodic half-grid field (b = sum 2 Re(c_nu e^{i nu theta}))"""
+    M = len(b)
+    return (np.fft.rfft(np.r_[b, -b]) / (2 * M))[1]
+
+
+def fields_to_s(fl, nodes, Delta, sign=1.0, mutate="none"):
+    """form S's vector (float64, Delta's low part apart) from fields on x = 0, nodes..., 1 (rows of fl['Pi'], fl['Psi'],
+    fl['f'], each (K + 2, M)): the time origin moved so that p1's fundamental is sign x |c_1| cos theta, then the map
+    of the module docstring. mutate: 'phase' skips the move, 'pm' swaps p and m (P1's controls)"""
+    Pi, Psi, f = (np.asarray(fl[k], dtype=float) for k in ("Pi", "Psi", "f"))
+    c1 = fundamental(Pi[0])
+    phi = (0.0 if sign > 0 else math.pi) - math.atan2(c1.imag, c1.real)
+    if mutate != "phase":
+        Pi = np.array([shift(v, phi, True) for v in Pi])
+        Psi = np.array([shift(v, phi, True) for v in Psi])
+        f = np.array([shift(v, phi, False) for v in f])
+    pieces = [Pi[0] / R2, f[0]]
+    for i, x in enumerate(nodes):
+        p = (x * Pi[i + 1] + x * x * Psi[i + 1]) / R2
+        m = (x * x * Psi[i + 1] - x * Pi[i + 1]) / R2
+        pieces += [m, p, f[i + 1]] if mutate == "pm" else [p, m, f[i + 1]]
+    pieces += [(Psi[-1] - Pi[-1]) / R2]
+    z = np.concatenate(pieces + [np.array([float(Delta)])])
+    lo = np.zeros_like(z)
+    lo[-1] = float(mp.mpf(Delta) - mp.mpf(float(Delta)))
+    return z, lo, phi
+
+
+def nnlo_fields(D, M, nodes, F, a, kscale, Delta):
+    """the corrected NNLO's f, Omega, Pi, Psi at x = 0, nodes..., 1 on M tau points, with beta~_D of the closed form in
+    its own gauge (fundamental ~ sin theta) and omega = 2 pi/Delta"""
+    n = float(D) - 2.0
+    eps = 1.0 / (float(D) - 1.0)
+    c = CF.cf_coeffs(n, F, a, kscale)
+    b = np.sqrt(2 * (1 + 1 / n)) * CF.synth(c, M)
+    bt = NV.tau_derivs(b, float(Delta))
+    xs = np.array([0.0] + [float(x) for x in nodes] + [1.0])
+    return NV.model_fields(eps, bt, xs, "corrected", 3)
+
+
+def state_node_fields(z, meta):
+    """a form-S state's own fields at x = 0, nodes..., 1 in fields_to_s's convention (Pi, Psi from p, m; f = c;
+    at x = 0 Pi = sqrt2 p1, f = c0; at x = 1 Pi = 0, Psi = sqrt2 m_h so that (Psi - Pi)/sqrt2 = m_h)"""
+    M, nodes = int(meta["M"]), list(meta["nodes"])
+    K = len(nodes)
+    Pi, Psi, f = np.zeros((K + 2, M)), np.zeros((K + 2, M)), np.zeros((K + 2, M))
+    Pi[0], f[0] = R2 * z[:M], z[M:2 * M]
+    for i, x in enumerate(nodes):
+        b = 2 * M + 3 * M * i
+        p, m, c = z[b:b + M], z[b + M:b + 2 * M], z[b + 2 * M:b + 3 * M]
+        Pi[i + 1], Psi[i + 1], f[i + 1] = (p - m) / (R2 * x), (p + m) / (R2 * x * x), c
+    o = 2 * M + 3 * M * K
+    Psi[-1] = R2 * z[o:o + M]
+    f[-1] = 1.0
+    return dict(Pi=Pi, Psi=Psi, f=f)
+
+
+def groups(M, K):
+    import form_s as FS
+    return FS.groups_s(M, K)
+
+
+def dist(z, zref, M, K):
+    """per group max |z - zref| / max |zref|, and |Delta - Delta_ref|"""
+    out = {}
+    for g, sl in groups(M, K).items():
+        den = float(np.abs(zref[sl]).max())
+        out[g] = float(np.abs(z[sl] - zref[sl]).max() / den) if den > 0 else float(np.abs(z[sl]).max())
+    out["Delta"] = float(abs(z[-1] - zref[-1]))
+    out["max"] = max(v for k, v in out.items() if k != "Delta")
+    return out
+
+
+def summary_dist(d):
+    pm = max(v for k, v in d.items() if k[-1:] in "pm" and k.startswith("n"))
+    cc = max(v for k, v in d.items() if k[-1:] == "c" and k.startswith("n"))
+    return dict(p1=d["p1"], c0=d["c0"], pm=pm, c=cc, mh=d["mh"], Delta=d["Delta"], max=d["max"])
+
+
+def solver_for(meta, D_str, threads, ks=None, segs=None, nodes=None):
+    import form_s as FS
+    with mp.workdps(60):
+        D = mp.mpf(D_str)
+    M = int(meta["M"])
+    nodes = list(meta["nodes"]) if nodes is None else nodes
+    kf = meta.get("kfreeze")
+    s = FS.make_solver_s(D, M, nodes, kt=int(meta.get("kt", 36)), kc=int(meta.get("kc", 146)),
+                         ks=int(ks or meta["ks"]), threads=threads, kfreeze=None if kf in (None, "none") else int(kf),
+                         segs=segs if segs is not None else meta["segs"], mob=float(meta.get("hmob") or 0.0))
+    return s
+
+
+def max_F(s, zh, zl):
+    F = s.residual_s([np.ascontiguousarray(zh), np.ascontiguousarray(zl)])
+    v = np.asarray(F[0]) + np.asarray(F[1])
+    return float(np.abs(v).max()), v
+
+
+def track_c_delta(D, _cache={}):
+    """Track C's Delta at D (hp/track_c.py's estimate, as notes/LIT_GAPS_LARGED.md's lead 1 calls it): (mpf, E)"""
+    import track_c as T
+    if "fits" not in _cache:
+        real = T.load_real()
+        _cache["fits"] = T.all_fits(real)
+    e = T.estimate(_cache["fits"], float(D))
+    with mp.workdps(40):
+        v = mp.mpf(e["value"].mid().str(30, radius=False))
+    return v, float(e["E"])
+
+
+def state_sign(z, M):
+    return 1.0 if fundamental(z[:M]).real >= 0 else -1.0
+
+
+def resample_s(z, M0, M, K):
+    """a form-S vector (float64) from M0 to M tau points, group by group (p1, p, m, m_h odd; c0, c even)"""
+    import form_s as FS
+    if M0 == M:
+        return np.array(z)
+    from hpkernel.driver import resample
+    out = []
+    for g, sl in FS.groups_s(M0, K).items():
+        v = z[sl]
+        odd = g in ("p1", "mh") or g[-1] in "pm"
+        out.append(resample(np.r_[v, -v] if odd else np.r_[v, v], M))
+    return np.concatenate(out + [z[-1:]])
+
+
+def extrap_b(paths, D, M, K, deg=3):
+    """alternative (b): form_s.py jump's guess, a degree-deg fit in 1/n of the scaled form-S states (form_s.scale_s),
+    by la.polyfit, resampled to M; returns (z, spread against degree deg - 1, the states' D)"""
+    import form_s as FS
+    import la
+    from octo_corrector import load_o
+    rows = []
+    for p in paths:
+        z8, m = load_o(p)
+        rows.append((float(m["D"]), np.asarray(z8[0]) + np.asarray(z8[1]), int(m["M"])))
+    rows.sort()
+    M0 = rows[0][2]
+    Y = np.array([FS.scale_s(z, d, M0, K) for d, z, _ in rows])
+    t = np.array([1.0 / (d - 2.0) for d, _, _ in rows])
+    tt = 1.0 / (float(D) - 2.0)
+    y = np.array([np.polyval(la.polyfit(t, Y[:, j], deg), tt) for j in range(Y.shape[1])])
+    y1 = np.array([np.polyval(la.polyfit(t, Y[:, j], deg - 1), tt) for j in range(Y.shape[1])])
+    z = FS.unscale_s(y, float(D), M0, K)
+    z1 = FS.unscale_s(y1, float(D), M0, K)
+    return resample_s(z, M0, M, K), float(np.abs(z1 - z)[:-1].max()), [d for d, _, _ in rows]
+
+
+def plan_segs(zS, D_str, meta, nodes, ks, threads):
+    """Taylor steps planned from a float64 form-S vector, as form_s.py jump plans them (form A's plan on s_to_a)"""
+    import form_s as FS
+    from hpkernel.driver import make_solver
+    with mp.workdps(60):
+        D = mp.mpf(D_str)
+    M = int(meta["M"])
+    zA = FS.s_to_a(zS, float(D), M, len(nodes), nodes)
+    sa = make_solver(D, M, nodes=nodes, kt=int(meta.get("kt", 36)), kc=int(meta.get("kc", 146)), ks=ks,
+                     threads=threads)
+    segs = sa.plan(np.ascontiguousarray(zA), np.zeros(len(zA)), float(meta.get("plan_tol", 1e-40)), 0.05)
+    return [list(map(float, g)) for g in segs]
+
+
+def cmd_seed(argv):
+    from octo_corrector import load_o
+    import form_s as FS
+    D_str = arg(argv, "D")
+    threads = int(arg(argv, "threads", 4))
+    lay = arg(argv, "layout")
+    z8, meta = load_o(lay)
+    M, nodes = int(meta["M"]), list(meta["nodes"])
+    same_D = abs(float(meta["D"]) - float(D_str)) < 1e-9
+    if arg(argv, "nodes", "state") != "state":
+        nodes = [round(0.3 + 0.1 * i, 12) for i in range(4)] + [float(arg(argv, "nodes"))]
+        same_D = False
+    K = len(nodes)
+    ks = int(arg(argv, "ks", 0)) or (int(meta["ks"]) if abs(float(meta["D"]) - float(D_str)) < 1e-9 else FS.ks_mob(float(D_str)))
+    zsol = np.asarray(z8[0]) + np.asarray(z8[1])
+    sign = state_sign(zsol, M)
+    F, a, _ = load_K(arg(argv, "K"))
+    t0 = time.time()
+    Dl, E = track_c_delta(D_str)
+    print(f"D {D_str}: Track C's Delta {mp.nstr(Dl, 16)} +- {E:.1e} [{time.time() - t0:.0f} s]; layout of "
+          f"{os.path.basename(lay)} (D {meta['D']}, M {M}, nodes {nodes[0]}..{nodes[-1]}, ks {ks}, kc {meta.get('kc')}, "
+          f"kfreeze {meta.get('kfreeze')}, hmob {meta.get('hmob')}), sign {sign:+.0f}", flush=True)
+    seeds = {}
+    for name, ks_ in (("NNLO K1K2", {1: 1, 2: 1}), ("NNLO K1 (K2 dropped)", {1: 1})):
+        fl = nnlo_fields(D_str, M, nodes, F, a, ks_, Dl)
+        zh, zl, phi = fields_to_s(fl, nodes, Dl, sign)
+        seeds[name] = (zh, zl)
+    for spec in [s for s in arg(argv, "alt", "").split(",") if s]:
+        kind, path = spec.split(":", 1)
+        if kind == "a":
+            za, ma = load_o(path)
+            if abs(float(ma["D"]) - float(D_str)) > 1e-9 or list(ma["nodes"]) != nodes or int(ma["M"]) != M:
+                raise SystemExit(f"{path}: not this D and layout")
+            seeds["(a) ladder start"] = (np.asarray(za[0]), np.asarray(za[1]))
+        else:
+            paths = sorted(set(q for g in path.split(";") for q in glob.glob(g)))
+            zb, spread, Ds = extrap_b(paths, D_str, M, K)
+            seeds[f"(b) deg-3 1/n fit of D {','.join(format(d, 'g') for d in Ds)}"] = (zb, np.zeros_like(zb))
+            print(f"  (b): degree 2 differs from degree 3 by {spread:.2e} (unknowns, max)", flush=True)
+    if same_D:
+        segs = meta["segs"]
+        seeds["converged state"] = (np.asarray(z8[0]), np.asarray(z8[1]))
+    else:
+        segs = plan_segs(seeds["NNLO K1K2"][0], D_str, meta, nodes, ks, threads)
+        print(f"  Taylor steps planned from the NNLO seed: {sum(len(g) - 1 for g in segs)}", flush=True)
+    s = solver_for(dict(meta, ks=ks), D_str, threads, ks=ks, segs=segs, nodes=nodes)
+    out = dict(D=D_str, layout=lay, M=M, nodes=nodes, ks=ks, kc=meta.get("kc"), kfreeze=meta.get("kfreeze"),
+               hmob=meta.get("hmob"), TrackC=[mp.nstr(Dl, 20), E], seeds={})
+    for name, (zh, zl) in seeds.items():
+        t0 = time.time()
+        nF, v = max_F(s, zh, zl)
+        blk = FS.blocks_s([v, np.zeros_like(v)], M, K)
+        rec = dict(maxF=nF, blocks=blk, s=round(time.time() - t0, 1))
+        if same_D and name != "converged state":
+            rec["dist"] = summary_dist(dist(zh + zl, zsol, M, K))
+        out["seeds"][name] = rec
+        dd = rec.get("dist")
+        print(f"  {name:44s} max|F| {nF:.3e}  blocks " + " ".join(f"{b:.1e}" for b in blk)
+              + (f"  dist p1 {dd['p1']:.1e} c0 {dd['c0']:.1e} p,m {dd['pm']:.1e} c {dd['c']:.1e} m_h {dd['mh']:.1e}"
+                 f" Delta {dd['Delta']:.1e}" if dd else "") + f"  [{rec['s']} s]", flush=True)
+    js = arg(argv, "json")
+    if js:
+        with open(js, "w") as fh:
+            json.dump(out, fh, indent=1)
+        print(f"wrote {js}")
+    return 0
+
+
+# ------------------------------------------------------------------ P1: the seed's path on a known state
+def cmd_planted(argv):
+    from octo_corrector import load_o
+    path = arg(argv, "state")
+    delta = float(arg(argv, "delta", 1e-6))
+    mut = arg(argv, "mutate", "none")
+    threads = int(arg(argv, "threads", 4))
+    z8, meta = load_o(path)
+    M, nodes = int(meta["M"]), list(meta["nodes"])
+    K = len(nodes)
+    zh0, zl0 = np.asarray(z8[0]), np.asarray(z8[1])
+    z = zh0 + zl0
+    with mp.workdps(60):
+        Dl = mp.mpf(float(zh0[-1])) + mp.mpf(float(zl0[-1]))
+    sign = state_sign(z, M)
+    s = solver_for(meta, meta["D_str"], threads)
+    f64, _ = max_F(s, z, np.zeros_like(z))
+    fdd, _ = max_F(s, zh0, zl0)
+    print(f"{os.path.basename(path)}: D {meta['D']}, M {M}; the state's max|F| {fdd:.2e} (double-double), "
+          f"{f64:.2e} (rounded to float64)", flush=True)
+    th = np.pi * np.arange(M) / M
+    ver, recs = [], []
+    for d in (0.0, delta):
+        fl = state_node_fields(z, meta)
+        xs = [0.0] + nodes + [1.0]
+        g = np.array([x * np.cos(th) for x in xs])          # the planted factor 1 + d x cos(theta), in the state's frame
+        fl["Pi"], fl["Psi"] = fl["Pi"] * (1 + d * g), fl["Psi"] * (1 + d * g)
+        for k, odd in (("Pi", True), ("Psi", True), ("f", False)):          # a known move of the time origin
+            fl[k] = np.array([shift(v, 0.37, odd) for v in fl[k]])
+        zs, zls, phi = fields_to_s(fl, nodes, Dl, sign, mut)
+        dd = dist(zs + zls, z, M, K)
+        # the planted distance, from the state directly: p, m and m_h times d x cos(theta)
+        want = {}
+        for gname, sl in groups(M, K).items():
+            if gname.startswith("n") and gname[-1] in "pm":
+                x = nodes[int(gname[1:-1])]
+                want[gname] = float(np.abs(d * x * np.cos(th) * z[sl]).max() / np.abs(z[sl]).max())
+        want["mh"] = float(np.abs(d * np.cos(th) * z[groups(M, K)["mh"]]).max() / np.abs(z[groups(M, K)["mh"]]).max())
+        nF, _ = max_F(s, zs, zls)
+        rec = dict(delta=d, maxF=nF, dist=dd, want=want, phi=phi)
+        recs.append(rec)
+        print(f"  delta {d:g}: phase move {phi:+.6f} (planted -0.37); max|F| {nF:.3e}; dist max {dd['max']:.3e} "
+              f"(p1 {dd['p1']:.1e}, c0 {dd['c0']:.1e}, m_h {dd['mh']:.2e}), Delta {dd['Delta']:.1e}", flush=True)
+        if d == 0.0:
+            ver.append(dict(c="P1 delta 0: every group's dist <= 1e-12", v=dd["max"], ok=dd["max"] <= 1e-12))
+            ver.append(dict(c="P1 delta 0: max|F| <= 10 x the float64 state's", v=nF / f64, ok=nF <= 10 * f64))
+        else:
+            worst = max(abs(dd[k] / w - 1) for k, w in want.items())
+            ver.append(dict(c="P1 delta: p, m, m_h dist = planted within 2%", v=worst, ok=worst <= 0.02))
+            ver.append(dict(c="P1 delta: max|F| >= 100 x delta 0's", v=nF / recs[0]["maxF"], ok=nF >= 100 * recs[0]["maxF"]))
+    print("== P1 verdicts" + (f" (mutation {mut})" if mut != "none" else ""))
+    for v in ver:
+        v["ok"] = bool(v["ok"])
+        print(f"   {v['c']:52s} {v['v']:10.3e}  {'PASS' if v['ok'] else 'FAIL'}")
+    ok = all(v["ok"] for v in ver)
+    js = arg(argv, "json")
+    if js:
+        with open(js, "w") as fh:
+            json.dump(dict(state=path, mutate=mut, f64_state=f64, dd_state=fdd, recs=recs, verdicts=ver), fh, indent=1)
+    if mut != "none":
+        print(f"mutation {mut}: {'the control fires (exit 0)' if not ok else 'CONTROL FAILED (exit 1)'}")
+        return 0 if not ok else 1
+    print("PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("extract", "predict", "planted_fit", "seed", "planted"):
+        print(__doc__)
+        return 2
+    cmd, rest = sys.argv[1], sys.argv[2:]
+    if cmd == "extract":
+        return cmd_extract(rest)
+    if cmd == "predict":
+        return cmd_predict(rest)
+    if cmd == "planted_fit":
+        return cmd_predict(rest, planted=True)
+    if cmd == "seed":
+        return cmd_seed(rest)
+    return cmd_planted(rest)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

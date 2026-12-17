@@ -228,6 +228,27 @@ def ham_check(z8, meta, threads=2, dps=40, swap=False):
     largest |F| of the p, m, a and c rows of each segment block (blocks 1..K-1; the centre and horizon blocks use form
     A's own series and are not part of the check). swap: the control, q's (x - c) and (x + c) swapped in a's slaving
     (form_s.rs's FS_MUT_FLUX), whose a rows must be large."""
+    M, nodes = int(meta["M"]), list(meta["nodes"])
+    K = len(nodes)
+    zh, zl = form_a_dd(z8, meta, dps, swap)
+    with mp.workdps(dps + 20):
+        D = mp.mpf(meta["D_str"])
+    sa = make_solver(D, M, nodes=nodes, kt=int(meta.get("kt", 36)), kc=int(meta["kc"]), ks=int(meta["ks"]),
+                     threads=threads)
+    sa.set_segs(meta["segs"])
+    fh, fl = sa.residual(np.ascontiguousarray(zh), np.ascontiguousarray(zl))
+    Fv = np.asarray(fh) + np.asarray(fl)
+    res = {}
+    for b in range(1, K):
+        blk = Fv[b * 4 * M:(b + 1) * 4 * M]
+        res[b] = {f: float(np.abs(blk[j * M:(j + 1) * M]).max()) for j, f in enumerate("pmac")}
+    return res
+
+
+def form_a_dd(z8, meta, dps=40, swap=False):
+    """a form-S state (any number of parts) as form A's vector in double-double (hi, lo): a at each node and a_h from
+    B's slaving at `dps` digits (mpmath), (omega D_e - (n - 1) - q) (B - 1) = q, a = 1/sqrt(B); swap: q's (x - c) and
+    (x + c) swapped (ham_check's control)"""
     from hpkernel.driver import dd_from_mp
     M, nodes = int(meta["M"]), list(meta["nodes"])
     K = len(nodes)
@@ -261,16 +282,7 @@ def ham_check(z8, meta, threads=2, dps=40, swap=False):
         mh = v[o:o + M]
         out += mh + a_of([2 * t * t for t in mh]) + [v[-1]]
         zh, zl = dd_from_mp(out)
-    sa = make_solver(D, M, nodes=nodes, kt=int(meta.get("kt", 36)), kc=int(meta["kc"]), ks=int(meta["ks"]),
-                     threads=threads)
-    sa.set_segs(meta["segs"])
-    fh, fl = sa.residual(np.ascontiguousarray(zh), np.ascontiguousarray(zl))
-    Fv = np.asarray(fh) + np.asarray(fl)
-    res = {}
-    for b in range(1, K):
-        blk = Fv[b * 4 * M:(b + 1) * 4 * M]
-        res[b] = {f: float(np.abs(blk[j * M:(j + 1) * M]).max()) for j, f in enumerate("pmac")}
-    return res
+    return zh, zl
 
 
 def git_blob(path):
