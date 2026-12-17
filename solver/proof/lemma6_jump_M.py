@@ -37,7 +37,15 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
         --check-centre stops after the centre guard (exit 0: accepted, 1: refused)
     python3 lemma6_jump_M.py --M=3 --pilot=1e-10 [--xi1=0.2] [--rho=0.2] [--save-B=b.json | --load-B=b.json]
         --save-B stores the backward enclosure B (and the final state box) and the Lohner order; --load-B reuses it, for
-        the mutations that change only the post-processing (partial, coords), and refuses a B that records no order
+        the mutations that change only the post-processing (partial, coords), and refuses a B that records no order.
+        Since #381 every ball is stored exactly ("balls": "exact": the exact decimals of its midpoint and radius, both
+        dyadic) and reloads bit for bit, which --save-B checks at once and --load-B reports; older files ([mid, rad]
+        decimals with a 25-digit radius, or arb strings) still load, each radius rounded up (about 2e-9 relative, #110).
+        --json writes rho_6a with all its digits ("rho6a") and exactly ("rho6a_ball")
+    python3 lemma6_jump_M.py --reload-selftest [--mutate=radbit|midulp|plain|decimal]   the planted round trip (exit 0:
+        exact and the older formats load, or the mutation caught)
+    python3 lemma6_jump_M.py --compare-rho6a=a.json,b.json   exit 0 if b's rho_6a ball contains a's (a: the in-memory
+        run, b: the --load-B run), 1 if not
     mutations: --mutate=swap    y- = conj(y+) without the reflection mu -> -mu: must fail
                --mutate=partial only J_{D,1} = 0 assumed (psi_{D,+-3} free): G_slow is not square, must fail
                --mutate=coords  (1 - i mu w) in the change of variables at xi_a: at M = 1 not caught (second order,
@@ -47,6 +55,7 @@ import json
 import os
 import sys
 import time
+from fractions import Fraction
 
 import numpy as np
 
@@ -62,10 +71,59 @@ import fixed_point_M as FPM  # noqa: E402
 from flint import arb, acb, acb_mat, ctx  # noqa: E402
 
 
+MAG_BITS = 30           # the mantissa bits of an arb radius (FLINT's mag_t)
+EXACT = "exact"         # the "balls" key of a --save-B file whose midpoints and radii are written exactly (#381)
+
+
+def dyadic_dec(m, e):
+    """m 2^e (a midpoint or a radius) as the decimal string of its exact value: m 2^e = m 5^-e 10^e has a finite decimal
+    expansion, so the string holds every digit"""
+    if e >= 0:
+        return str(m << e)
+    s = str(abs(m) * 5 ** -e)
+    return f"{'-' if m < 0 else ''}{s[0]}.{s[1:] or '0'}e{len(s) - 1 + e}"
+
+
+def dec_dyadic(s):
+    """the (man, exp) of a decimal string whose value is a dyadic m 2^e, man odd (or 0, 0); None for any other value"""
+    q = Fraction(s)
+    d = q.denominator
+    if d & (d - 1):
+        return None
+    return norm_me(q.numerator, -(d.bit_length() - 1))
+
+
+def norm_me(m, e):
+    if m == 0:
+        return 0, 0
+    z = (m & -m).bit_length() - 1
+    return m >> z, e + z
+
+
+def ball_me(a):
+    """an arb's midpoint and radius as exact (man, exp) pairs, man odd"""
+    return norm_me(*(int(v) for v in a.mid().man_exp())), norm_me(*(int(v) for v in a.rad().man_exp()))
+
+
+def exact_ball(mid, rad, plain=False):
+    """the ball mid +- rad from exact (man, exp) pairs. The constructor rounds a radius up to a 30-bit mag, and it adds a
+    unit to one of exactly 30 bits although that is a mag already (python-flint 0.9.0, FLINT 3.6.0); a decimal radius is
+    rounded up too (#110). So with rad = R 2^E, R of exactly 30 bits, it gets rad - 2^(E-2): that needs 32 bits and lies
+    above the 30-bit number below rad, so its upward rounding is rad. A radius of more than 30 bits (not a mag), or plain
+    (the selftest's control), goes in as it is. The caller checks the result"""
+    if rad[0] == 0:
+        return arb(mid)
+    if plain or rad[0].bit_length() > MAG_BITS:
+        return arb(mid, rad)
+    s = MAG_BITS - rad[0].bit_length()
+    return arb(mid, (4 * (rad[0] << s) - 1, rad[1] - s - 2))
+
+
 def enc_arb(a):
-    """a ball as [midpoint, radius] strings that reload to the same midpoint and a radius larger by about 1e-9"""
-    n = int(ctx.prec * 0.302) + 10
-    return [a.mid().str(n, radius=False, more=True), a.rad().str(25, radius=False, more=True)]
+    """a ball as [midpoint, radius], the exact decimals of both (dyadic_dec): readers that take decimals get the ball
+    itself, and load_B rebuilds it bit for bit"""
+    mid, rad = ball_me(a)
+    return [dyadic_dec(*mid), dyadic_dec(*rad)]
 
 
 def enc(z):
@@ -77,6 +135,29 @@ def parse(p):
     if isinstance(p[0], list):
         return acb(arb(*p[0]), arb(*p[1]))
     return acb(arb(p[0]), arb(p[1]))
+
+
+def parse_exact(p, tally, plain=False):
+    """a complex ball of an exact file ([[mid, rad], [mid, rad]], exact decimals), rebuilt with the stored midpoint and
+    a radius at least the stored one; tally collects [balls, exact, largest relative inflation]. Refuses a decimal that
+    is not a dyadic, and a rebuilt ball that does not contain the stored one"""
+    parts = []
+    for mid_s, rad_s in p:
+        mid, rad = dec_dyadic(mid_s), dec_dyadic(rad_s)
+        if mid is None or rad is None:
+            raise ValueError(f"an exact B holds a decimal that is not a dyadic: {mid_s if mid is None else rad_s}")
+        a = exact_ball(mid, rad, plain)
+        gm, gr = ball_me(a)
+        want, got = Fraction(rad[0]) * Fraction(2) ** rad[1], Fraction(gr[0]) * Fraction(2) ** gr[1]
+        if gm != mid or got < want:
+            raise ValueError(f"a reloaded ball does not contain the stored one: mid {mid_s}, rad {rad_s}")
+        tally[0] += 1
+        if got == want:
+            tally[1] += 1
+        else:
+            tally[2] = max(tally[2], float(got / want - 1) if want else float("inf"))
+        parts.append(a)
+    return acb(parts[0], parts[1])
 
 
 def box_centre(d, x_opt):
@@ -170,14 +251,174 @@ def backward(M, H, xi1, xia, verbose=False):
 POST_PREC = 320     # the post-processing's precision (G = T_a B, G_slow^-1, H)
 
 
-def load_B(path):
-    """a stored backward enclosure (--save-B): (the file's dict, B as an acb_mat, the final state box), parsed at the
-    current ctx.prec (main loads it at VI.PREC)"""
+def load_B(path, stats=None, plain=False):
+    """a stored backward enclosure (--save-B): (the file's dict, B as an acb_mat, the final state box). A file with
+    "balls": "exact" (saved since #381) is rebuilt bit for bit (parse_exact; plain: through the bare constructor, the
+    selftest's control). An older one, [mid, rad] decimals (7a36683) or arb strings (before), is parsed at the current
+    ctx.prec (main loads it at VI.PREC), which rounds each radius up. stats, if a dict, gets the format, the number of
+    real balls, how many radii reloaded unchanged and the largest relative inflation (for decimals: against the stored
+    radius string)"""
     with open(path) as fh:
         sb = json.load(fh)
     nd = len(sb["B"])
-    V = acb_mat([[parse(sb["B"][i][j]) for j in range(nd)] for i in range(nd)])
-    return sb, V, [parse(p) for p in sb["X"]]
+    cells = [sb["B"][i][j] for i in range(nd) for j in range(nd)] + list(sb["X"])
+    if sb.get("balls") == EXACT:
+        t = [0, 0, 0.0]
+        zs = [parse_exact(p, t, plain) for p in cells]
+        info = dict(format=EXACT, balls=t[0], radii_unchanged=t[1], max_rel_inflation=t[2])
+    else:
+        zs = [parse(p) for p in cells]
+        info = dict(format="decimal" if isinstance(cells[0][0], list) else "arb strings", balls=2 * len(cells))
+        if info["format"] == "decimal":
+            infl = [Fraction(ball_me(a)[1][0]) * Fraction(2) ** ball_me(a)[1][1] / Fraction(q[1]) - 1
+                    for p, z in zip(cells, zs) for q, a in zip(p, (z.real, z.imag)) if Fraction(q[1]) > 0]
+            info.update(radii_unchanged=sum(x == 0 for x in infl), max_rel_inflation=float(max(infl, default=0)))
+    if stats is not None:
+        stats.update(info)
+    V = acb_mat([[zs[i * nd + j] for j in range(nd)] for i in range(nd)])
+    return sb, V, zs[nd * nd:]
+
+
+def save_B(path, head, X, V, nd):
+    """write B (V's leading nd x nd block) and the final state box X[:nd] exactly (enc), with the header dict head"""
+    with open(path, "w") as fh:
+        json.dump(dict(head, balls=EXACT, X=[enc(z) for z in X[:nd]],
+                       B=[[enc(V[i, j]) for j in range(nd)] for i in range(nd)]), fh)
+
+
+def same_balls(orig, back):
+    """compare complex balls orig with their reloads back: (real balls, midpoints identical, radii identical, radii
+    smaller, largest relative radius inflation, all contained by arb's own test)"""
+    n = same_mid = same_rad = smaller = 0
+    worst, contained = 0.0, True
+    for z, w in zip(orig, back):
+        for a, b in ((z.real, w.real), (z.imag, w.imag)):
+            n += 1
+            (am, ar), (bm, br) = ball_me(a), ball_me(b)
+            ra, rb = (Fraction(r[0]) * Fraction(2) ** r[1] for r in (ar, br))
+            same_mid += am == bm
+            same_rad += ar == br
+            smaller += rb < ra
+            if ra > 0 and rb > ra:
+                worst = max(worst, float(rb / ra - 1))
+            contained &= bool(b.contains(a))
+    return n, same_mid, same_rad, smaller, worst, contained
+
+
+def reload_selftest(mutate=None):
+    """planted round trip: B-shaped balls (seeded arithmetic at VI.PREC, and edge cases in X: radius 0, radii of 1 and
+    of 30 bits, midpoints 0 and of a few bits, exponents beyond a double's range) are saved with save_B and reloaded
+    with load_B. Passes if every midpoint and every radius is identical (so each ball contains the original, larger by
+    at most 1e-8 relative, which is #381's bound), and the two older formats, written from the same balls (every radius
+    > 0), reload to balls that contain them. Mutations, each of one stored ball, must be caught: radbit (the radius
+    loses its lowest bit, so it shrinks), midulp (the midpoint moves by its lowest bit), plain (the bare constructor,
+    whose rounding widens the radii: contained, not identical), decimal (the radius written as the 25 digits of
+    7a36683: load_B must refuse the file). Exit 0: as expected (a mutation caught); 1: the clean test fails; 3: a
+    mutation passes or fails for another reason"""
+    import random
+    import tempfile
+    rng = random.Random(381)
+    ctx.prec = VI.PREC
+    nd = 19
+
+    def draw():                 # a midpoint of VI.PREC bits; a radius from 1e-15 to 1e-3 of it, as in a real B
+        x = arb(rng.randint(1, 10 ** 30)) / 10 ** 30
+        x = (x.sqrt() * arb(rng.random()) + arb(1) / 7).exp() * rng.choice([1, -1]) * arb(10) ** rng.randint(-60, 10)
+        return x + arb(0, abs(x).mid() * arb(10) ** -rng.randint(3, 15))
+    V = acb_mat([[acb(draw(), draw()) for _ in range(nd)] for _ in range(nd)])
+    edge = [arb(0), arb(-3), arb(0, 1), exact_ball((5, -3), (1, -100)), exact_ball((1, 0), (2 ** 29 + 1, -40)),
+            exact_ball((1, 0), (2 ** 30 - 1, -40)), exact_ball((-7, 5), (3, 2000)), exact_ball((1, 0), (1, -5000))]
+    X = [acb(edge[i % len(edge)], draw()) for i in range(nd)]
+    orig = [V[i, j] for i in range(nd) for j in range(nd)] + X
+    head = {"M": 5, "xi1": "planted", "xia": "0.067", "lohner_order": lohner_order(), "steps": 0, "sec": 0.0}
+    fd, path = tempfile.mkstemp(suffix=".json", prefix="reload_selftest_")
+    os.close(fd)
+    try:
+        save_B(path, head, X, V, nd)
+        if mutate in ("radbit", "midulp", "decimal"):
+            with open(path) as fh:
+                d = json.load(fh)
+            ball = d["B"][7][11][0]              # the real part of one entry
+            (mm, me), (rm, re) = dec_dyadic(ball[0]), dec_dyadic(ball[1])
+            if mutate == "radbit":
+                ball[1] = dyadic_dec(rm - 1, re)  # rm is odd: its lowest bit
+            elif mutate == "midulp":
+                ball[0] = dyadic_dec(mm + 1, me)
+            else:
+                ball[1] = V[7, 11].real.rad().str(25, radius=False, more=True)
+            with open(path, "w") as fh:
+                json.dump(d, fh)
+        st = {}
+        try:
+            _, Vb, Xb = load_B(path, st, plain=(mutate == "plain"))
+        except ValueError as e:
+            print(f"   load_B refuses the file ({e})")
+            print("RELOAD ROUND TRIP FAILS" + (f"   [MUTATION {mutate}: failure expected]" if mutate else ""))
+            return 0 if mutate == "decimal" else (3 if mutate else 1)
+        n, sm, sr, smaller, worst, cont = same_balls(orig, [Vb[i, j] for i in range(nd) for j in range(nd)] + Xb)
+        print(f"   exact format ({st['balls']} real balls, {st['radii_unchanged']} radii unchanged by the loader): "
+              f"midpoints identical {sm} of {n}; radii identical {sr}, smaller {smaller}; largest relative inflation "
+              f"{worst:.3e}; all contained (arb's test): {cont}")
+        ok = sm == n and sr == n and smaller == 0 and worst <= 1e-8 and cont
+        old_ok = True
+        if mutate is None:
+            # the older formats, from V's balls (every radius > 0, as in a real B), with V's first row as X
+            ref = orig[:nd * nd] + orig[:nd]
+            n7 = int(ctx.prec * 0.302) + 10
+            fmts = {"decimal (7a36683)": lambda a: [a.mid().str(n7, radius=False, more=True),
+                                                   a.rad().str(25, radius=False, more=True)],
+                    "arb strings (before 7a36683)": lambda a: a.str(80, radius=True)}
+            for name, f in fmts.items():
+                cell = lambda z: [f(z.real), f(z.imag)]  # noqa: E731
+                d = dict(head, X=[cell(V[0, j]) for j in range(nd)],
+                         B=[[cell(V[i, j]) for j in range(nd)] for i in range(nd)])
+                with open(path, "w") as fh:
+                    json.dump(d, fh)
+                _, Vo, Xo = load_B(path)
+                back = [Vo[i, j] for i in range(nd) for j in range(nd)] + Xo
+                m2, _, _, smaller2, worst2, cont2 = same_balls(ref, back)
+                print(f"   {name}: {m2} real balls reload, all contain the original: {cont2}; largest relative "
+                      f"inflation {worst2:.3e}, radii smaller {smaller2}")
+                old_ok &= cont2 and m2 == 2 * len(ref)
+    finally:
+        os.remove(path)
+    if mutate is None:
+        good = ok and old_ok
+        print("RELOAD ROUND TRIP " + ("EXACT; OLDER FORMATS LOAD" if good else "FAILS"))
+        return 0 if good else 1
+    why = {"radbit": smaller > 0 and not cont, "midulp": sm < n and not cont, "decimal": False,
+           "plain": cont and smaller == 0 and sr < n and 0 < worst <= 1e-8}[mutate]
+    print(f"RELOAD ROUND TRIP {'PASSES' if ok else 'FAILS'}   [MUTATION {mutate}: failure expected"
+          + ("" if why or ok else ", but not this one") + "]")
+    return 0 if (not ok and why) else 3
+
+
+def rho6a_ball(path):
+    """a --json's rho_6a as an exact ball: its "rho6a_ball" (exact decimals, since #381), else its "rho6a" string
+    parsed by arb (an outward decimal ball of 10 digits in older files). Returns (lo, hi, which)"""
+    with open(path) as fh:
+        d = json.load(fh)
+    if "rho6a_ball" in d:
+        m, r = (Fraction(s) for s in d["rho6a_ball"])
+        return m - r, m + r, "rho6a_ball (exact)"
+    (mm, me), (rm, re) = ball_me(arb(d["rho6a"]))
+    m, r = Fraction(mm) * Fraction(2) ** me, Fraction(rm) * Fraction(2) ** re
+    return m - r, m + r, f"rho6a string {d['rho6a']} (outward)"
+
+
+def compare_rho6a(a_path, b_path):
+    """does the rho_6a ball of b (a --load-B run) contain that of a (the in-memory run)? Exit 0 if it does, 1 if not"""
+    ctx.prec = POST_PREC
+    (alo, ahi, aw), (blo, bhi, bw) = rho6a_ball(a_path), rho6a_ball(b_path)
+    inside = blo <= alo and ahi <= bhi
+    ra, rb = (ahi - alo) / 2, (bhi - blo) / 2
+    print(f"   a: {a_path}: {aw}")
+    print(f"   b: {b_path}: {bw}")
+    print(f"   radius b / a - 1 = {float(rb / ra - 1) if ra else float('inf'):.3e}; midpoint b - a = "
+          f"{float((blo + bhi - alo - ahi) / 2):.3e}; upper end b - a = {float(bhi - ahi):.3e} (b's bound is "
+          f"{'not ' if bhi < ahi else ''}on the safe side); equal balls: {(alo, ahi) == (blo, bhi)}")
+    print(f"b's rho_6a ball contains a's: {inside}")
+    return 0 if inside else 1
 
 
 def slow_fast(M, V, xia, w, mutate=None):
@@ -245,6 +486,10 @@ def main():
     opts = {a.split("=", 1)[0][2:]: (a.split("=", 1)[1] if "=" in a else "1") for a in sys.argv[1:] if a.startswith("--")}
     if "centre-selftest" in opts:
         return 0 if centre_selftest() else 1
+    if "reload-selftest" in opts:
+        return reload_selftest(opts.get("mutate"))
+    if "compare-rho6a" in opts:
+        return compare_rho6a(*opts["compare-rho6a"].split(","))
     M = int(opts.get("M", "3"))
     xia = opts.get("xia", "0.067")
     mutate = opts.get("mutate")
@@ -310,7 +555,8 @@ def main():
     try:
         if "load-B" in opts:
             # the saved enclosure of a clean run with the same start box (the post-processing mutations reuse it)
-            sb, V, X = load_B(opts["load-B"])
+            reload = {}
+            sb, V, X = load_B(opts["load-B"], reload)
             assert sb["M"] == M and sb["xi1"] == xi1 and sb["xia"] == xia and mutate != "swap" and V.nrows() == nd
             # files saved since #1155 carry the order that made B: without it the output would go unlabeled, and an
             # LOHNER_ORDER that differs from it would label the output with an order that did not make B
@@ -322,13 +568,23 @@ def main():
                 print(f"LOHNER_ORDER = {lohner_order()} differs from the order {border} that made the saved B: refused")
                 return 1
             steps, sec = sb["steps"], 0.0
+            print(f"loaded B ({reload['format']}): {reload['balls']} real balls"
+                  + (f", {reload['radii_unchanged']} radii as stored, the others up to "
+                     f"{reload['max_rel_inflation']:.2e} larger (relative)" if "radii_unchanged" in reload else ""))
         else:
             V, X, steps, sec = backward(M, H, xi1, xia, verbose="verbose" in opts)
             if "save-B" in opts:
-                with open(opts["save-B"], "w") as fh:
-                    json.dump({"M": M, "xi1": xi1, "xia": xia, "lohner_order": lohner_order(), "steps": steps, "sec": sec,
-                               "X": [enc(z) for z in X[:nd]],
-                               "B": [[enc(V[i, j]) for j in range(nd)] for i in range(nd)]}, fh)
+                save_B(opts["save-B"], {"M": M, "xi1": xi1, "xia": xia, "lohner_order": lohner_order(), "steps": steps,
+                                        "sec": sec}, X, V, nd)
+                _, Vb, Xb = load_B(opts["save-B"])
+                n, sm, sr, smaller, worst, cont = same_balls(
+                    [V[i, j] for i in range(nd) for j in range(nd)] + list(X[:nd]),
+                    [Vb[i, j] for i in range(nd) for j in range(nd)] + Xb)
+                print(f"saved B reloads: {n} real balls, midpoints identical {sm}, radii identical {sr} (smaller "
+                      f"{smaller}, largest relative inflation {worst:.2e}), all contain the computed ones: {cont}")
+                if not cont:
+                    print("the saved B does not reload to an enclosure of the computed one: refused")
+                    return 1
     except VI.LohnerGuardError as e:                # a guard, not the failure that --mutate=swap expects
         print(f"a Lohner guard fired ({e}): lemma 6a NOT established"
               + (f"   [MUTATION {mutate}: not its expected failure]" if mutate else ""))
@@ -374,10 +630,14 @@ def main():
     print(f"|H| = |G_fast G_slow^-1| entries <= {hmax:.2e}; G_slow^-1 entries <= {gsi:.2e}")
     print(f"rho_6a = {float(rho6a.upper()):.3e} < 1: {ok}  => all J_D,mu({xi1}) = 0 implies psi = 0 (whole jump): {ok}"
           + (f"   [MUTATION {mutate}]" if mutate else "") + ("   [PILOT: not rigorous]" if pilot else ""))
+    # rho_6a with all its digits (arb's outward decimal ball), and exactly (enc_arb), so that two runs' balls can be
+    # compared (--compare-rho6a)
     out = {"M": M, "xi1": xi1, "xia": xia, "Z": Z, "box": box, "pilot": opts.get("pilot"), "Lambda": lam.str(10),
            "x_box": list(xs), "lohner_order": border if "load-B" in opts else lohner_order(),
-           "rho6a": rho6a.str(10), "ok": ok, "steps": steps, "sec": sec, "H_max": hmax, "Gslow_inv_max": gsi,
-           "mutate": mutate}
+           "rho6a": rho6a.str(int(ctx.prec * 0.302) + 10, radius=True, more=True), "rho6a_ball": enc_arb(rho6a),
+           "ok": ok, "steps": steps, "sec": sec, "H_max": hmax, "Gslow_inv_max": gsi, "mutate": mutate}
+    if "load-B" in opts:
+        out["B_reload"] = reload
     if "json" in opts:
         if "x" in opts:                             # the centre of a run at another zero (review of #1079, finding 20)
             out["x"] = list(FPM.ZEROS[M])
