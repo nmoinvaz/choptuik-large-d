@@ -26,11 +26,13 @@ the NNLO's f, not slaved.
         [--nodes=state|0.7] [--json=F]                    B2: max|F| and dist of the NNLO seed (K1K2 and K1) and of the
                                                           alternatives in the layout of STATE (its D overridden by --D)
     python3 nnlo_seed.py planted --state=STATE.npz [--delta=1e-6] [--mutate=phase|pm] [--json=F]    P1
+    python3 nnlo_seed.py relayout --state=STATE.npz --x=X [--dd=1] [--mutate=keep]    R: the last node moved by its
+                                                          horizon series
     python3 nnlo_seed.py table RAWDIR [--out=data]        data/nnlo_seed_b1.csv, nnlo_seed_b2.csv from RAWDIR/I1092-mac
     python3 nnlo_seed.py plot [--o=data/nnlo_seed_b2.svg]  the starting max|F| of the seeds against D
 
-predict exits 1 when B1 or C1 fails, planted_fit when a P2 criterion fails, planted when a P1 criterion fails (with
---mutate, 0 only when P1 fails, i.e. the control fires).
+predict exits 1 when B1 or C1 fails, planted_fit when a P2 criterion fails, planted when a P1 criterion fails and
+relayout when R fails (with --mutate, 0 only when the check fails, i.e. the control fires).
 """
 import glob
 import json
@@ -429,6 +431,58 @@ def resample_s(z, M0, M, K):
     return np.concatenate(out + [z[-1:]])
 
 
+def move_last(z8, m, nodes, keep=False, dd=False):
+    """a form-S state on nodes whose last one lies beyond its own: p, m, c there from its horizon series
+    (horizon_q_s); the other nodes must be its own. keep: the old node values kept (relayout's control). Returns the
+    float64 sum, or with dd the two parts (zh, zl)"""
+    old = list(m["nodes"])
+    if old[:-1] != list(nodes[:-1]) or nodes[-1] < old[-1]:
+        raise SystemExit(f"nodes {old} cannot be moved to {nodes}")
+    zh, zl = np.array(z8[0]), np.array(z8[1])
+    if not keep:
+        H = horizon_q_s(z8, m, float(nodes[-1]))
+        M, K = int(m["M"]), len(old)
+        b = 2 * M + 3 * M * (K - 1)
+        for j, k in ((0, 0), (1, 1), (2, 3)):
+            zh[b + j * M:b + (j + 1) * M] = H[0, k]
+            zl[b + j * M:b + (j + 1) * M] = H[1, k]
+    return (zh, zl) if dd else zh + zl
+
+
+def cmd_relayout(argv):
+    """R: a state's last node moved by move_last, hp's residual at the state's D on the new nodes (Taylor steps planned
+    from the moved state), the moved state in float64 or with --dd=1 in double-double. Pass: max|F| <= 1e-12;
+    --mutate=keep must give max|F| >= 1e-6"""
+    from octo_corrector import load_o
+    z8, m = load_o(arg(argv, "state"))
+    x = float(arg(argv, "x"))
+    mut = arg(argv, "mutate", "")
+    nodes = list(m["nodes"])[:-1] + [x]
+    th = int(arg(argv, "threads", "4"))
+    dd = arg(argv, "dd", "0") == "1"
+    s0 = solver_for(m, m["D_str"], th)
+    f0, _ = max_F(s0, np.asarray(z8[0]), np.asarray(z8[1]))
+    f64, _ = max_F(s0, np.asarray(z8[0]) + np.asarray(z8[1]), np.zeros(len(z8[0])))
+    zh, zl = move_last(z8, m, nodes, keep=(mut == "keep"), dd=True)
+    if not dd:
+        zh, zl = zh + zl, np.zeros_like(zh)
+    segs = plan_segs(zh + zl, m["D_str"], m, nodes, int(m["ks"]), th)
+    s = solver_for(m, m["D_str"], th, segs=segs, nodes=nodes)
+    f, v = max_F(s, zh, zl)
+    M = int(m["M"])
+    K = len(nodes)
+    blocks = [float(np.abs(v[a:b]).max()) for a, b in
+              ((0, 2 * M), (2 * M, 2 * M + 3 * M * (K - 1)), (2 * M + 3 * M * (K - 1), 2 * M + 3 * M * K),
+               (len(v) - M - 1, len(v) - 1))]
+    print(f"D {m['D_str']}: last node {m['nodes'][-1]} -> {x}{' (old values kept)' if mut == 'keep' else ''}; "
+          f"{len(segs)} Taylor steps; max|F| own layout {f0:.3e} (rounded to float64 {f64:.3e}), moved "
+          f"{'in double-double' if dd else 'in float64'} {f:.3e} (p1/c0 {blocks[0]:.1e}, nodes but the last "
+          f"{blocks[1]:.1e}, last node {blocks[2]:.1e}, horizon {blocks[3]:.1e})")
+    ok = f >= 1e-6 if mut == "keep" else f <= 1e-12
+    print(("control fires" if ok else "CONTROL DOES NOT FIRE") if mut else ("PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
 def extrap_b(paths, D, M, K, deg=3, nodes=None):
     """alternative (b): form_s.py jump's guess, a degree-deg fit in 1/n of the scaled form-S states (form_s.scale_s),
     by la.polyfit, resampled to M; returns (z, spread against degree deg - 1, the states' D). nodes: the target's nodes;
@@ -441,16 +495,8 @@ def extrap_b(paths, D, M, K, deg=3, nodes=None):
     for p in paths:
         z8, m = load_o(p)
         z = np.asarray(z8[0]) + np.asarray(z8[1])
-        old = list(m["nodes"])
-        if nodes is not None and old != list(nodes):
-            if old[:-1] != list(nodes[:-1]) or nodes[-1] < old[-1]:
-                raise SystemExit(f"{p}: nodes {old} cannot be moved to {nodes}")
-            H = horizon_q_s(z8, m, float(nodes[-1]))
-            Mm = int(m["M"])
-            b = 2 * Mm + 3 * Mm * (K - 1)
-            z = z.copy()
-            for j, k in ((0, 0), (1, 1), (2, 3)):
-                z[b + j * Mm:b + (j + 1) * Mm] = H[0, k] + H[1, k]
+        if nodes is not None and list(m["nodes"]) != list(nodes):
+            z = move_last(z8, m, nodes)
         rows.append((float(m["D"]), z, int(m["M"])))
     rows.sort()
     M0 = rows[0][2]
@@ -532,6 +578,8 @@ def cmd_seed(argv):
     if same_D:
         segs = meta["segs"]
         seeds["converged state"] = (np.asarray(z8[0]), np.asarray(z8[1]))
+        # the floor of a float64 seed in this layout (every seed here but (a) is float64)
+        seeds["converged state, rounded to float64"] = (np.asarray(z8[0]) + np.asarray(z8[1]), np.zeros(len(z8[0])))
     else:
         segs = plan_segs(seeds["NNLO K1K2"][0], D_str, meta, nodes, ks, threads)
         print(f"  Taylor steps planned from the NNLO seed: {sum(len(g) - 1 for g in segs)}", flush=True)
@@ -543,7 +591,7 @@ def cmd_seed(argv):
         nF, v = max_F(s, zh, zl)
         blk = FS.blocks_s([v, np.zeros_like(v)], M, K)
         rec = dict(maxF=nF, blocks=blk, s=round(time.time() - t0, 1))
-        if same_D and name != "converged state":
+        if same_D and not name.startswith("converged state"):
             rec["dist"] = summary_dist(dist(zh + zl, zsol, M, K))
         out["seeds"][name] = rec
         dd = rec.get("dist")
@@ -649,15 +697,17 @@ def cmd_table(argv):
     out = arg(argv, "out", os.path.join(HERE, "data"))
     fold = os.path.join(raw, "I1092-mac")
     js = json.load(open(os.path.join(fold, "b1", "predict.json")))
+    jf = {r["src"]: r for r in json.load(open(os.path.join(fold, "b1", "predict_Ffit.json")))["rows"]}
     with open(os.path.join(out, "nnlo_seed_b1.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["D", "state", "law", "R_K1K2", "R_K1", "R_F", "R_K2neg", "R_exact_profile", "R_K1K2_stateDelta",
-                    "source"])
+                    "R_K1K2_Ffit", "source"])
         for r in js["rows"]:
             w.writerow([f"{r['D']:.10g}", r["src"], f"{r['law']:.4e}", f"{r['K1K2 (B1)|series']['Om']:.5e}",
                         f"{r['K1, K2 dropped (C1)|series']['Om']:.5e}", f"{r['F alone|series']['Om']:.5e}",
                         f"{r['K2 x -1|series']['Om']:.5e}", f"{r['floor']['Om']:.5e}",
-                        f"{r['K1K2 (B1)|state']['Om']:.5e}", "I1092-mac/b1/predict.json"])
+                        f"{r['K1K2 (B1)|state']['Om']:.5e}", f"{jf[r['src']]['K1K2 (B1)|series']['Om']:.5e}",
+                        "I1092-mac/b1/predict.json, predict_Ffit.json"])
     rows = []
     for f in sorted(glob.glob(os.path.join(fold, "b2", "seed_D*.json"))):
         b = json.load(open(f))
@@ -700,10 +750,7 @@ def cmd_plot(argv):
         for r in rows:
             hit = (r["seed"].startswith("(b)") and r["seed"].endswith("Track C's Delta")) if key == "(b)" else r["seed"] == key
             if hit:
-                D = float(r["D"])
-                # at D 2000 the NNLO seed is drawn in the state's layout, the fit in the 0.7 layout
-                if key == "(b)" or float(r["x_last"]) == max(float(q["x_last"]) for q in rows if float(q["D"]) == D):
-                    best[D] = float(r["maxF"])
+                best[float(r["D"])] = float(r["maxF"])
         pts[key] = sorted(best.items())
     ys = [v for p in pts.values() for _, v in p]
     lo = 10.0 ** math.floor(math.log10(min(ys)))
@@ -745,7 +792,8 @@ def cmd_plot(argv):
 
 
 def main():
-    if len(sys.argv) < 2 or sys.argv[1] not in ("extract", "predict", "planted_fit", "seed", "planted", "table", "plot"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("extract", "predict", "planted_fit", "seed", "planted", "table", "plot",
+                                                  "relayout"):
         print(__doc__)
         return 2
     cmd, rest = sys.argv[1], sys.argv[2:]
@@ -761,6 +809,8 @@ def main():
         return cmd_table(rest)
     if cmd == "plot":
         return cmd_plot(rest)
+    if cmd == "relayout":
+        return cmd_relayout(rest)
     return cmd_planted(rest)
 
 
