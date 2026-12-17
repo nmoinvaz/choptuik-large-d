@@ -882,14 +882,22 @@ def cmd_plot_r(argv):
                   "R(Omega) = rms(Omega_sol - Omega_cf)/rms(Omega_sol), K1 and K2 fitted on D <= 200; dashed: the law "
                   "2.81e-4 (199/(D - 1))^3.02")
     x, w, h = 90, W - 90 - 270, 300
-    xm, ym = axes(svg, x, top, w, h, (200, 2100, "log"), (lo, hi, "log"), "spacetime dimension D", "R(Omega)",
-                  xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+    import data_graphs as dg
+    orig = dg.nice_log_ticks
+    dg.nice_log_ticks = lambda a, b: ([10.0 ** e for e in range(round(math.log10(lo)), round(math.log10(hi)) + 1)]
+                                      if (a, b) == (lo, hi) else orig(a, b))
+    try:
+        xm, ym = axes(svg, x, top, w, h, (200, 2100, "log"), (lo, hi, "log"), "spacetime dimension D", "R(Omega)",
+                      xfmt=lambda v: f"{v:g}", yfmt=lambda v: f"1e{round(math.log10(v))}")
+    finally:
+        dg.nice_log_ticks = orig
     Ds = [200 * (2100 / 200) ** (i / 60) for i in range(61)]
     law = [LAW[0] * (LAW[1] / (d - 1.0)) ** LAW[2] for d in Ds]
     path = " ".join(f"{'M' if j == 0 else 'L'}{xm(d):.1f},{ym(max(v, lo)):.1f}" for j, (d, v) in enumerate(zip(Ds, law)))
     svg.add(f'<path d="{path}" fill="none" stroke="{SERIES[3]}" stroke-width="1.5" stroke-dasharray="5 4"/>')
     ends = []
-    for i, (key, label, _) in enumerate(spec):
+    # the closed form drawn last, over the exact-profile points it nearly meets below D 300
+    for i, (key, label, _) in sorted(enumerate(spec), key=lambda t: t[0] == 0):
         p = pts[key]
         col = SERIES[i]
         path = " ".join(f"{'M' if j == 0 else 'L'}{xm(d):.1f},{ym(v):.1f}" for j, (d, v) in enumerate(p))
@@ -906,9 +914,9 @@ def cmd_plot_r(argv):
         xl = max(xd + 20, x + w + 40)
         svg.add(f'<path d="M{xd + 7:.1f},{y0:.1f} L{xl - 4:.1f},{y:.1f}" fill="none" stroke="{col}" stroke-width="1"/>')
         svg.text(xl, y + 4, label, size=11, fill=col)
-    better_hint(svg, x, top + h - 110, w, h, "right", reverse=True)
+    better_hint(svg, x, top, w, h, "right", reverse=True)
     stamp = data_stamp("data/nnlo_seed_b1.csv")
-    fh = footnote(svg, [f"hp/data/nnlo_seed_b1.csv at {stamp}", "raw I1092-mac/b1, fields_info"],
+    fh = footnote(svg, [f"hp/data/nnlo_seed_b1.csv at {stamp}", "raw I1092-mac"],
                   "drawn on " + host_specs(), [], top + h + 46, "https://github.com/nmoinvaz/choptuik-large-d")
     out = arg(argv, "o", os.path.join(HERE, "data", "nnlo_seed_r.svg"))
     open(out, "w").write(svg.finish(fh))
