@@ -3,9 +3,18 @@
 Written after the review's own numbers were committed (3705c0e6). It imports the certificate's modules
 (lemma6_sector_M, fixed_point_M, fixed_point; python-flint) as a library and this review's (mpmath iv), runs both at
 the certificate's settings over x^ +- 1e-6, and compares:
-    (T1) the Lipschitz matrices entry by entry (unweighted): the certificate's entry must equal or dominate mine;
-    (T2) the forcing per component, the weights, the contraction constants, and each matrix in the other's weights;
-    (T3) the series over the box: the widths of P_j at a few orders, the source of the forcing's difference.
+    (T1) the Lipschitz matrices entry by entry (unweighted), each code on its own series and ball;
+    (T1b) mine on the certificate's ball and weights; (T1c) the old sector lemma's v rows with R^{m+2-k}/a only;
+    (T1d) mine on the certificate's own series, ball and weights: there the certificate's entries must equal or
+          exceed mine; with the forcing from the same series, and (T2c) the residual numerators of both codes;
+    (T2) the forcing per component, the weights, the contraction constants, each matrix in the other's weights;
+    (T2b) the forcing at the point x^;
+    (T3) the series over the box: the widths of P_j at a few orders, the source of the forcing's difference;
+    (T4) my point series against the certificate's point and box series;
+    (T5) the certificate's one-monomial majorants emulated in this review's algebra, against its matrices;
+    (T6) the certificate's control (R+ = 0.13^2, k = 10, at x^) in both codes;
+    (T7) the old sector lemma at k = 20, 30 and 40 in both codes.
+It prints the comparison and exits 0; the verdicts are read from its log (notes/P2_remaining.md 9.3).
 
     python3 compare.py [--json=out.json]
 """
