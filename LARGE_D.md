@@ -585,7 +585,7 @@ A ∈ [2.72647588563034, 2.72647588563142], ω/ω∞ ∈ [1.01560309485744, 1.01
 - Unlike the one-harmonic zero, which is 29% from the selected period, this one is 1.6% above ω∞, with the measured
   amplitude (2.70–2.72).
 - The same steps carry over. They are a point certificate with four real jump conditions, and lemmas S, 6a, 6b₀ and 6b₁
-  for M harmonics, certified on boxes containing it (6a with ρ₆ₐ = 0.041, 6b₁ by 183 discs).
+  for M harmonics, certified on boxes containing it (6a with ρ₆ₐ = 0.034, 6b₁ by 183 discs).
 - An independent review ([proof/A_M_review.md](proof/A_M_review.md)) re-derived the Krawczyk inclusion in exact rational
   intervals from the saved box, checked single Lohner steps and the start values against 60–75-digit references,
   confirmed hypotheses H1–H3 and reran lemma 6a. It found no error that changes a number or a verdict.

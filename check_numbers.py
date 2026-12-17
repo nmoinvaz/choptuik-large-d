@@ -5643,7 +5643,8 @@ def lemma6a_cert_rho():
     mid = lambda t: float(t.strip("[]").split("+/-")[0])  # noqa: E731
     t3 = [(A, "at ξ₁ = 0.3: ρ₆ₐ = 0.034 (`lemmas_M_runs/lemma6a_M3_cert.*`)"), (A, "**ρ₆ₐ = 0.034 < 1**"),
           (A, "| **certified**: ρ₆ₐ = 0.034 (below) |"), ("PROOF.md", "state box at ξ₁ = 0.3 (ρ₆ₐ = 0.034)."),
-          ("proof/A_M.md", "(ρ₆ₐ = 0.034) and the other lemmas"), ("proof/A_certify.md", "ξ₁ = 0.3 passes (ρ₆ₐ = 0.034)")]
+          ("proof/A_M.md", "(ρ₆ₐ = 0.034) and the other lemmas"), ("proof/A_certify.md", "ξ₁ = 0.3 passes (ρ₆ₐ = 0.034)"),
+          ("LARGE_D.md", "(6a with ρ₆ₐ = 0.034, 6b₁ by 183 discs)"), ("paper/math/main.tex", "(6a with $\\rho_{6a} = 0.034$, 6b$_1$")]
     t5 = [(A, "k = 20: ρ₆ₐ = 0.0790 (`lemmas_M_runs/lemma6a_M5_cert.json`, #413)"), (A, "| ρ₆ₐ < 1 (0.0790 at p̂;")]
     tb = [(A, "gives ρ₆ₐ = 0.03405363788 and `lemma6a_M5_cert.json`"), (A, "gives 0.07900219374, each")]
     tg = [(A, "|G_slow⁻¹| ≤ 1.59, |H| ≤ 11.2) and proves")]
