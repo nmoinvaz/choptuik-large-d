@@ -44,6 +44,8 @@ PILOT (NOT rigorous): --pilot=1e-10 builds B1 from a double-precision y+(xi1) at
         --json writes rho_6a with all its digits ("rho6a") and exactly ("rho6a_ball")
     python3 lemma6_jump_M.py --reload-selftest [--mutate=radbit|midulp|plain|decimal]   the planted round trip (exit 0:
         exact and the older formats load, or the mutation caught)
+    python3 lemma6_jump_M.py --reload-check=b.json [--mutate=plain]   a stored B in its own format, then its exact
+        copy: the inflation of the format, and exit 0 if the copy gives back every loaded ball (or the mutation caught)
     python3 lemma6_jump_M.py --compare-rho6a=a.json,b.json   exit 0 if b's rho_6a ball contains a's (a: the in-memory
         run, b: the --load-B run), 1 if not
     mutations: --mutate=swap    y- = conj(y+) without the reflection mu -> -mu: must fail
@@ -393,6 +395,37 @@ def reload_selftest(mutate=None):
     return 0 if (not ok and why) else 3
 
 
+def reload_check(path, mutate=None):
+    """a stored B, loaded in its own format, written with save_B and reloaded: prints the stored format's inflation
+    (against its radius strings, for decimals) and whether the exact copy gives back every loaded ball. Exit 0 if it
+    does; --mutate=plain (the bare constructor) must make it fail: exit 0 if it does, 3 if not"""
+    import tempfile
+    ctx.prec = VI.PREC
+    st = {}
+    sb, V, X = load_B(path, st)
+    nd = V.nrows()
+    print(f"   {path}: format {st['format']}, {st['balls']} real balls"
+          + (f", {st['radii_unchanged']} radii as stored, the others up to {st['max_rel_inflation']:.3e} larger "
+             f"(relative)" if "radii_unchanged" in st else ""))
+    fd, tmp = tempfile.mkstemp(suffix=".json", prefix="reload_check_")
+    os.close(fd)
+    try:
+        save_B(tmp, {k: v for k, v in sb.items() if k not in ("X", "B", "balls")}, X, V, nd)
+        _, Vb, Xb = load_B(tmp, plain=(mutate == "plain"))
+    finally:
+        os.remove(tmp)
+    n, sm, sr, smaller, worst, cont = same_balls([V[i, j] for i in range(nd) for j in range(nd)] + X,
+                                                 [Vb[i, j] for i in range(nd) for j in range(nd)] + Xb)
+    ok = sm == n and sr == n
+    print(f"   its exact copy: midpoints identical {sm} of {n}, radii identical {sr} (smaller {smaller}, largest "
+          f"relative inflation {worst:.3e}), all contained: {cont}")
+    print(f"EXACT COPY {'REPRODUCES' if ok else 'DOES NOT REPRODUCE'} THE LOADED B"
+          + (f"   [MUTATION {mutate}: failure expected]" if mutate else ""))
+    if mutate:
+        return 0 if (not ok and cont) else 3
+    return 0 if ok else 1
+
+
 def rho6a_ball(path):
     """a --json's rho_6a as an exact ball: its "rho6a_ball" (exact decimals, since #381), else its "rho6a" string
     parsed by arb (an outward decimal ball of 10 digits in older files). Returns (lo, hi, which)"""
@@ -490,6 +523,8 @@ def main():
         return reload_selftest(opts.get("mutate"))
     if "compare-rho6a" in opts:
         return compare_rho6a(*opts["compare-rho6a"].split(","))
+    if "reload-check" in opts:
+        return reload_check(opts["reload-check"], opts.get("mutate"))
     M = int(opts.get("M", "3"))
     xia = opts.get("xia", "0.067")
     mutate = opts.get("mutate")
