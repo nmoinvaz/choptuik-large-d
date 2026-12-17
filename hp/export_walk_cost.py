@@ -7,22 +7,25 @@ folder F, W1 the folder W). A point whose solve record the registry lists (data/
 export_tilted_lowD) has every column; a point with only a build log so far has the build columns, point and D. From the
 solve record (*_M320.json) and its iterations (*_M320.jsonl): D, M, nodes, kt (the Taylor order), threads, plan_steps
 (the plan's Taylor steps over every segment), valley_steps (the tilted valley segment's), own_valley_steps (the
-converged state's own plan there, pilot.py's own_plan_steps), valley_headroom (valley_steps - own_valley_steps: pilot.py's
-bar 5 needs it at least 0), newton_calls, call_s (each Newton call's seconds, in order), wall_s, peak_rss_mb, seg_steps
-(each segment's steps, outward), start (built: the start march_rn.py --build --keep_chart made; copy: the state of an
-earlier point; re-noded: W0's node_half.py start), start_state (the start file's name), rerun_state (for a point re-run from its last state after it stopped at its call
-cap, the rerun's start; the record under the lane's name is then the rerun's, *_first.json the first run's, and the
-point's calls, wall, chords and least margin are both runs'), F_start (state 0's max|F|), F
-(the last state's), chord_rows (the iterations that ran chord steps), chord_steps (the chord steps taken), margin_min
-(the least kernel margin over the solve's states), source. From the build's transcript W<n>/build/build_start.out
-(build_start.sh KEEP=1) and its logs: build (yes, no, or empty where no build ran), build_s (the transcript's first time
-stamp to its last), model_margin and min_xxi (check B1's numbers: the kept chart's model margin min(c - x + omega x_theta)
-and least x_xi at the predicted state), b1 and keep (the B1 and KEEP verdicts), build_source (the log they come from:
-the build's own, <tag>_build.out, when it ran, else the keep control's, <tag>_keep_build.out, which is the same build with
-the kept h moved by one ulp after B1, so its B1 is the build's; since W23 that control stopped at B1 and the build never
-ran). The lane log probe_stop.txt says for each point from W13 on whether it ran from a built or a copy start; the
-export checks that against start, and the build's B1 numbers against the chart line of the same log, the keep
-control's and the gate line of build_start.out, and exits 1 on a disagreement.
+converged state's own plan there, pilot.py's own_plan_steps), valley_headroom (valley_steps - own_valley_steps:
+pilot.py's bar 5 needs it at least 0), newton_calls, call_s (each Newton call's seconds, in order), wall_s, peak_rss_mb,
+seg_steps (each segment's steps, outward), start (built: the start march_rn.py --build --keep_chart made; copy: the
+state of an earlier point; re-noded: W0's node_half.py start), start_state (the start file's name), rerun_state (for a
+point re-run from its last state after it stopped at its call cap, the rerun's start; the record under the lane's name
+is then the rerun's, *_first.json the first run's, and the point's calls, wall, chords and least margin are both runs'),
+F_start (state 0's max|F|), F (the last state's), chord_rows (the iterations that ran chord steps), chord_steps (the
+chord steps taken), margin_min (the least kernel margin over the solve's states), source. From the build's transcript
+W<n>/build/build_start.out (build_start.sh KEEP=1) and its logs: build (yes, no, regated, or empty where no build ran;
+regated: the build's own gate said no only on B2's margin clause, and the lane ran it as a built start under the later
+gate, t5 m441: W59), build_s (the transcript's first time stamp to its last), model_margin and min_xxi (check B1's
+numbers: the kept chart's model margin min(c - x + omega x_theta) and least x_xi at the predicted state), b1 and keep
+(the B1 and KEEP verdicts; b1 reported from W59 on, where B1 is reported and not gated, and the gate is KEEP, state 0's
+max|F| and B2's consistency clause), build_source (the log they come from: the build's own, <tag>_build.out, when it
+ran, else the keep control's, <tag>_keep_build.out, which is the same build with the kept h moved by one ulp after B1,
+so its B1 is the build's; since W23 that control stopped at B1 and the build never ran). The lane log probe_stop.txt
+says for each point from W13 on whether it ran from a built or a copy start; the export checks that against start, and
+the build's B1 numbers against the chart line of the same log, the keep control's and the gate line of build_start.out,
+and exits 1 on a disagreement.
 
 data/jacobian_profile.csv, one row per (profile, group) of the macOS samples that the registry lists for this reader
 (role profile), from their "Sort by top of stack" section: profile, M, form (the D products the call ran), group,
@@ -174,6 +177,11 @@ def build(raw, rev, folder, mutate, bad):
     text = git(raw, "show", f"{rev}:{log}")
     margin, xxi = chart_line(text, log, bad)
     b1 = re.findall(r"^\S+ B1: (pass|FAIL): model margin (\S+) \(bar \S+\), min x_xi (\S+) \(bar", text, re.M)
+    b1 += [("reported",) + g for g in re.findall(r"^\S+ B1 \(reported, not gated\): (?:at or above|below) its bar: "
+                                                 r"model margin (\S+) \(bar \S+\), min x_xi (\S+) \(bar", text, re.M)]
+    # B2 from W59 on: both clauses gated (W59, m439) or the consistency clause only (m445); (verdict, only, diff, bar)
+    b2 = re.findall(r"^\S+ B2: (pass|FAIL): kernel margin \S+ (\(consistency clause only\), |\(bar \S+\), )model \S+, "
+                    r"difference (\S+) \(bar (\S+)\)", text, re.M)
     if len(b1) != 1 or b1[0][1:] != (margin, xxi):
         bad.append(f"{log}: B1 tests {b1}, not the kept chart's margin {margin} and min x_xi {xxi}")
     keep = re.findall(r"^\S+ KEEP: (pass|FAIL): ", text, re.M) if built else []
@@ -182,10 +190,16 @@ def build(raw, rev, folder, mutate, bad):
         if kc != (margin, xxi):
             bad.append(f"{bdir}: the keep control's chart line {kc}, the build's {(margin, xxi)}")
     yes = verdict.startswith("BUILD yes ")
-    gate = re.search(r" B1 (\S+) B2 ", verdict)
-    if yes != (built and b1[:1] == [("pass", margin, xxi)] and keep == ["pass"]) or (yes and gate[1] != margin):
-        bad.append(f"{bdir}: {verdict[:60]}..., but B1 {b1}, KEEP {keep}, the gate's B1 {gate and gate[1]}")
-    return dict(build="yes" if yes else "no", build_s=str((seconds(stamps[-1]) - seconds(t0)) % 86400),
+    gate = re.search(r" B1 (\S+) (?:\([^)]*\) )?B2 ", verdict)
+    reported = b1[:1] == [("reported", margin, xxi)]
+    passed = (b2[:1] == [("pass",) + b2[0][1:]] and len(b2) == 1) if reported else b1[:1] == [("pass", margin, xxi)]
+    if yes != (built and passed and keep == ["pass"]) or (yes and gate[1] != margin):
+        bad.append(f"{bdir}: {verdict[:60]}..., but B1 {b1}, B2 {b2}, KEEP {keep}, the gate's B1 {gate and gate[1]}")
+    # a build whose own gate failed only B2's margin clause (consistency within its bar) passes the later gate
+    regated = (not yes and built and reported and keep == ["pass"] and len(b2) == 1 and b2[0][1].startswith("(bar")
+               and float(b2[0][2]) <= float(b2[0][3]))
+    return dict(build="yes" if yes else "regated" if regated else "no",
+                build_s=str((seconds(stamps[-1]) - seconds(t0)) % 86400),
                 model_margin=margin or "", min_xxi=xxi or "", b1=b1[0][0] if b1 else "", keep=keep[0] if keep else "",
                 build_source=log), D
 
@@ -208,9 +222,15 @@ def walk(raw, rev, mutate):
                              **record(raw, rev, path, mutate, bad)))
     if not rows:
         sys.exit("export_walk_cost: no walk points registered")
-    # points that have a build log but no registered record yet (their solve is running)
+    # points that have a build log but no registered record yet (their solve is running); a build still running (its
+    # transcript has no BUILD line yet) is left out
     for f in ls(raw, rev, H22):
         if re.fullmatch(r"W\d+", f) and f not in seen and "build" in ls(raw, rev, f"{H22}/{f}"):
+            names = ls(raw, rev, f"{H22}/{f}/build")
+            tr = git(raw, "show", f"{rev}:{H22}/{f}/build/build_start.out") if "build_start.out" in names else ""
+            if tr and not re.search(r"^BUILD (yes|no) ", tr, re.M):
+                print(f"export_walk_cost: {f}'s build is still running, left out")
+                continue
             rows.append(dict(point=f, **{c: "" for c in RECORD_COLS}))
     lanes = lane_kinds(raw, rev)
     for r in rows:
@@ -222,7 +242,7 @@ def walk(raw, rev, mutate):
         r["D"] = r["D"] or repr(float(D))
         if r["start"] and r["point"] in lanes and lanes[r["point"]] != r["start"]:
             bad.append(f"{r['point']}: start {r['start']} ({r['start_state']}), the lane log says {lanes[r['point']]}")
-        if r["start"] == "built" and r["build"] != "yes":
+        if r["start"] == "built" and r["build"] not in ("yes", "regated"):
             bad.append(f"{r['point']}: a built start without a passed build")
     for b in bad:
         print("export_walk_cost: disagreement:", b)
