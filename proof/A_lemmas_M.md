@@ -780,6 +780,46 @@ narrow B, and order 12 at 10⁻³⁰ (stopped at s = 0.3) gains only 8% more tha
 - Forecast: 2.5 hours per run (about 1460 steps at 6.2 s). Scaling each entry of the double run's B by its pilot
   ratio puts 1388 of 1482 inside (1368 with the median ratio 0.51), so the acceptance is expected to fail.
 
+**Results.** The run took 1440 steps in 9090 s, as forecast. All 1482 enclosures overlap I184's, and **1470 lie
+inside**, against 928 for the double run:
+
+| run | steps | time | inside: all, X, B | B's largest radius | worst radius / I184's |
+|---|---|---|---|---|---|
+| #189's, double, order 20, tol 10⁻¹⁷ | 155 | 433 s | 928, 36, 892 | 2.14×10⁻⁵ | 4.47 |
+| `c1mp`, 128 bits, order 16, tol 10⁻³⁰ | 1440 | 9090 s | 1470, 38, 1432 | 8.78×10⁻⁶ | 1.05 |
+
+I184's B has largest radius 3.03×10⁻⁵. The 12 not inside are the four real enclosures of each of the entries in rows
+D₅, S₅ and D₋₅ of column C₀. Each is wider than I184's by at most 4.8%, sticks out by at most 7.1×10⁻⁸ (0.047 of
+I184's radius), and has its midpoint within 2.9×10⁻¹⁰ of the summed radii. Over the whole path B's radii fall to 0.30
+of the double run's (median; 0.23 in the worst block), more than on the pilot leg, so the forecast of 1368–1388 inside
+missed on the low side. Every entry of this B lies inside the double run's.
+
+MUTATION_PLACEHOLDER
+
+**What is shared with the certificate.** The start box (the hull at ξ₁ = 0.3 from I103's box file, from which I184's
+run also starts, with I184's range of w), the system as stated in §1, which #189 transcribed into `capd_m5.cpp`, and
+the path 0.3 → 0.067. Not shared: the arithmetic (MPFR intervals, not arb balls), the Taylor and Lohner code (CAPD, not
+`validated_int.py` and `lemma6_common.py`), the vector field's code (not `lemma6_usys_M.SysXiM`), and the readers
+(`compare.py` and `stored.py` read the stored balls exactly, in rationals, without python-flint). The settings were
+chosen after I184's B and #189's comparison were known, from the pilot alone, and fixed before the full run.
+
+**Verdict.** #426's acceptance is not met: 1470 of 1482 inside. The second integrator still confirms B as
+consistent (every component overlaps), and its enclosures now lie inside X and inside all of B but three entries of
+column C₀, which they pass by under 5% of the stored radius. The summary's "contains the stored enclosures' flows"
+holds for 6b₁(5)'s boxes, which #189 found to contain CAPD's; for B it is overlap, with 1470 of 1482 inside.
+Smaller steps than order 16 at 10⁻³⁰ still narrow B (the pilot's order 12 gained 8% at 4 times the cost); a finer run
+is longer than 3 hours.
+
+**Reproduce** from `solver/proof/review_189/`, with CAPD built with MPFR by `../capd_check/build.sh` and RAW a clone of
+the raw-data repository (`I426-mac/scripts/a_c1mp.sh` runs both and writes the logs into its folder):
+
+```
+./build.sh
+nice -n 10 build/capd_m5 c1mp $RAW/I426-mac/inputs/start6a_I184_phat.txt $RAW/I426-mac/inputs/path6a.txt \
+  --prec=128 --order=16 --tol=1e-30 > a.log                                         # 2.5 h on an Apple M5
+python3 compare.py a a.log $RAW/I184-macm3/B_M5_sub1e-18_phat.json --expect=inside  # 1470/1482 inside, exit 3
+```
+
 ## 5. Lemma 6b₁
 
 Code: `solver/proof/lemma6b1_cover_M.py` (design, runs, check), `lemma6b1_disc_M.py` (lemma D) and
