@@ -476,8 +476,10 @@ self-similar blowup of the Euler equations was not surveyed.
 
 that is, Δ = 3.2803. The metric functions depend on r/(−t) only.
 
-[HE95b] find γ ≈ 0.387111 from its real growing mode, but also a growing oscillatory mode, so for κ = 0 it is not the
-critical solution (Choptuik's DSS is). For κ > 0.0754 the same kind of solution is critical (§5.2).
+[HE95b] find γ = 0.387111 ± 0.000003 from its real growing mode, σ = −2.58324i ± 0.00002i (their v3 text, Sec. VII
+and abstract; the arXiv listing's abstract gives γ ≈ 0.387106 instead, [COMPLEX_CRITICAL.md](COMPLEX_CRITICAL.md) §5),
+but also a growing oscillatory mode, so for κ = 0 it is not the critical solution (Choptuik's DSS is). For κ > 0.0754
+the same kind of solution is critical (§5.2).
 
 *Remark.* The field is exactly one harmonic in θ = ωτ and the metric is exactly θ-independent. So, unlike the
 real-field DSS, this is an ODE eigenvalue problem for ω, and its D = ∞ inner problem should close exactly with one

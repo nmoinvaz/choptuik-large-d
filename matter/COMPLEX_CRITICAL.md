@@ -50,6 +50,8 @@ arXiv v3 and of the v3 PDF's first page, 2026-11-08): HE95b write perturbations 
 γ = −1/Im σ. Their Section VII ("Results"), eqs. (33)–(34): "The third solution also lies on the negative imaginary
 axis, at σ = −2.58324i ± 0.00002i", and "The fourth and fifth solutions form a conjugate pair lying at
 σ = ±(3.50224 ± 0.00001) − (0.25867 ± 0.00001)i", with "γ = 0.387111 ± 0.000003". Our τ is −log(−t), so λ = iσ.
+These quotes were checked again against the v3 TeX source on 2026-12-17 (notes/REF_CHECK.md, addendum of issue #378).
+The arXiv listing's abstract gives γ ≈ 0.387106 instead (§5).
 
 | mode | HE95b (λ = iσ) | here, `complex_css.py root 4` (R = 0.85 x_h; R = 0.6 x_h) | difference / their error |
 |---|---|---|---|
@@ -350,12 +352,14 @@ D ≤ 80.
 
 ## 5. Discrepancies
 
-- **HE95b's black-hole mode.** The v3 text gives σ = −2.58324i ± 0.00002i and γ = 0.387111 ± 0.000003; the arXiv
-  listing's abstract gives γ ≈ 0.387106. This page's λ_phys = 2.5832751746 (complex-path shooting, two radii
-  agreeing to 6×10⁻¹³) and matter/CSS.md's collocation 2.5832752 give γ = 0.3871055, which matches the listing and is
-  1.8 of HE95b's quoted errors from their text. matter/CSS.md §4 quotes "γ = 0.387106 [HE95b] (λ = 2.58327)", from the
-  listing, while matter/LITERATURE.md §7.2 quotes 0.387111, from the text: the repository quotes both. The oscillatory
-  pair, by contrast, agrees with the text within its errors (§2).
+- **HE95b's black-hole mode.** The v3 text gives σ = −2.58324i ± 0.00002i and γ = 0.387111 ± 0.000003, in its
+  abstract and in Secs. I, VII and VIII. The arXiv listing's abstract, and INSPIRE's copy of it, give γ ≈ 0.387106, a
+  value the v3 text does not contain; versions 1 and 2 are withdrawn and their text is not served (notes/REF_CHECK.md,
+  addendum of issue #378). This page's λ_phys = 2.5832751746 (complex-path shooting, two radii agreeing to 6×10⁻¹³)
+  and matter/CSS.md's collocation 2.5832752 give γ = 0.3871055. That is 5.1×10⁻⁷ below the listing's value, just
+  outside the half unit of its last digit (5×10⁻⁷), and 5.5×10⁻⁶ below the text's, 1.8 of their stated error
+  (matter/published_compare.csv, whose two rows for HE95b are both outside). The oscillatory pair, by contrast, agrees
+  with the text within its errors (§2).
 - **complex_imag.py at D = 60.** Not a disagreement but a limit: the independent double-precision determinant is
   rounding noise there (§3), so the D = 60 count rests on hp/modecount_cx alone.
 
