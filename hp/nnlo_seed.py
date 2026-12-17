@@ -469,15 +469,13 @@ def cmd_relayout(argv):
     segs = plan_segs(zh + zl, m["D_str"], m, nodes, int(m["ks"]), th)
     s = solver_for(m, m["D_str"], th, segs=segs, nodes=nodes)
     f, v = max_F(s, zh, zl)
-    M = int(m["M"])
-    K = len(nodes)
-    blocks = [float(np.abs(v[a:b]).max()) for a, b in
-              ((0, 2 * M), (2 * M, 2 * M + 3 * M * (K - 1)), (2 * M + 3 * M * (K - 1), 2 * M + 3 * M * K),
-               (len(v) - M - 1, len(v) - 1))]
+    import form_s as FS
+    blk = FS.blocks_s([v, np.zeros_like(v)], int(m["M"]), len(nodes))
+    blocks = [blk[0], max(blk[1:-3]), blk[-3], blk[-2]]
     print(f"D {m['D_str']}: last node {m['nodes'][-1]} -> {x}{' (old values kept)' if mut == 'keep' else ''}; "
           f"{len(segs)} Taylor steps; max|F| own layout {f0:.3e} (rounded to float64 {f64:.3e}), moved "
-          f"{'in double-double' if dd else 'in float64'} {f:.3e} (p1/c0 {blocks[0]:.1e}, nodes but the last "
-          f"{blocks[1]:.1e}, last node {blocks[2]:.1e}, horizon {blocks[3]:.1e})")
+          f"{'in double-double' if dd else 'in float64'} {f:.3e} (rows: centre {blocks[0]:.1e}, segments but the last "
+          f"{blocks[1]:.1e}, last segment {blocks[2]:.1e}, horizon {blocks[3]:.1e})")
     ok = f >= 1e-6 if mut == "keep" else f <= 1e-12
     print(("control fires" if ok else "CONTROL DOES NOT FIRE") if mut else ("PASS" if ok else "FAIL"))
     return 0 if ok else 1
@@ -713,9 +711,10 @@ def cmd_table(argv):
         b = json.load(open(f))
         for name, rec in b["seeds"].items():
             d = rec.get("dist", {})
+            blk = rec["blocks"]         # centre, segments, horizon, phase row (form_s.blocks_s)
             rows.append([b["D"], os.path.basename(b["layout"]), b["M"], f"{b['nodes'][-1]:.6g}", b["ks"], b["hmob"] or 0,
-                         name, f"{rec['maxF']:.4e}"] + [f"{d[k]:.3e}" if k in d else "" for k in
-                                                        ("p1", "c0", "pm", "c", "mh", "Delta")]
+                         name, f"{rec['maxF']:.4e}", f"{max(blk[:-2]):.4e}", f"{blk[-2]:.4e}"]
+                        + [f"{d[k]:.3e}" if k in d else "" for k in ("p1", "c0", "pm", "c", "mh", "Delta")]
                         + [os.path.relpath(f, raw)])
     for D, p in JUMP_LOGS.items():
         q = os.path.join(raw, p)
@@ -723,12 +722,13 @@ def cmd_table(argv):
             g = jump_guess(q)
             rows.append([f"{float(D)}", "its own (held, form_s.py jump)", "", "", "", "",
                          f"Track A's jump guess: {g['states']} states D {g['D_lo']:g}-{g['D_hi']:g}, degree {g['deg']}",
-                         f"{g['maxF']:.4e}", "", "", "", "", "", "", p])
+                         f"{g['maxF']:.4e}", f"{max(g['blocks'][:-2]):.4e}", f"{g['blocks'][-2]:.4e}",
+                         "", "", "", "", "", "", p])
     rows.sort(key=lambda r: float(r[0]))
     with open(os.path.join(out, "nnlo_seed_b2.csv"), "w", newline="") as fh:
         w = csv.writer(fh)
-        w.writerow(["D", "layout", "M", "x_last", "ks", "hmob", "seed", "maxF", "dist_p1", "dist_c0", "dist_pm", "dist_c",
-                    "dist_mh", "dist_Delta", "source"])
+        w.writerow(["D", "layout", "M", "x_last", "ks", "hmob", "seed", "maxF", "maxF_interior", "maxF_horizon", "dist_p1",
+                    "dist_c0", "dist_pm", "dist_c", "dist_mh", "dist_Delta", "source"])
         w.writerows(rows)
     print(f"wrote {out}/nnlo_seed_b1.csv ({len(js['rows'])} rows) and nnlo_seed_b2.csv ({len(rows)} rows)")
     return 0
