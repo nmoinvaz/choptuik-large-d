@@ -3,9 +3,9 @@
 //! before it reads it. The order-at-a-time form (`taylor_coeffs_at`) is not checked: multishoot's jet sessions, its
 //! only callers, make their own works. Each check runs the recursion on a new work and on one with NaN in every entry past order 0 (and with the
 //! tilted form's extra scratch series already added), and compares the coefficients 0..=kt bit for bit: the field
-//! form, the lane-vector form with its two sums fused and stored (`fuse_sd`), and the tilted chart, on double-double
-//! and f64-tangent lanes, and the field form on jet lanes. Its control leaves
-//! order 0 poisoned too, and the check must see it.
+//! form, the lane-vector form with its two sums fused and stored (`fuse_sd`), the in-place form (`taylor_coeffs_into`),
+//! and the tilted chart (on f64 lanes its in-place form, `taylor_coeffs_tilted_into`), on double-double and f64-tangent
+//! lanes, and the field form on jet lanes. Its control leaves order 0 poisoned too, and the check must see it.
 //!
 //! ```text
 //! cargo test --profile release-dev --lib reuse_
@@ -15,7 +15,7 @@ use crate::dd::DD;
 use crate::dv::DV;
 use crate::field::Fl;
 use crate::lane::{Dtn, Fu, Fun, Jet, Lane, OJet, QJet};
-use crate::model::{taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, FUSE_SD};
+use crate::model::{taylor_coeffs, work, Ctx, Tilt, BY_FIELDS, FUSE_SD, INTO_FORM};
 use crate::qd_residual::synth_b;
 use multishoot::Work;
 use std::f64::consts::PI;
@@ -101,15 +101,17 @@ fn poison_diff<T: Lane>(ctx: &Ctx<B>, seed: u64, x0: f64, kt: usize, fields: boo
 fn all_forms<T: Lane>(skip0: bool) -> usize {
     let (mut ctx, _, _) = synth_b::<B>();
     ctx.tilt = Some(tilted());
-    // (field form, fused sums); the fused form leaves ps, pd, gs and gd unwritten, and must not read them either
-    let forms: &[(bool, Option<bool>)] = if T::VAL_F64 || T::TAN_F64 {
-        &[(true, None), (false, Some(true)), (false, Some(false))]
+    // (field form, fused sums, in place); the fused form leaves ps, pd, gs and gd unwritten, and must not read them
+    // either
+    let forms: &[(bool, Option<bool>, Option<bool>)] = if T::VAL_F64 || T::TAN_F64 {
+        &[(true, None, None), (false, Some(true), None), (false, Some(false), None), (false, None, Some(true))]
     } else {
-        &[(true, None)]
+        &[(true, None, None)]
     };
     let mut nd = 0;
-    for &(fields, fuse) in forms {
+    for &(fields, fuse, into) in forms {
         FUSE_SD.with(|f| f.set(fuse));
+        INTO_FORM.with(|f| f.set(into));
         // 0.015 is in the tilted segment, 0.05 and 0.3 in plain ones
         for x0 in [0.015, 0.05, 0.3] {
             for kt in [1, 2, 5, 20, 36] {
@@ -122,6 +124,7 @@ fn all_forms<T: Lane>(skip0: bool) -> usize {
         }
     }
     FUSE_SD.with(|f| f.set(None));
+    INTO_FORM.with(|f| f.set(None));
     nd
 }
 
