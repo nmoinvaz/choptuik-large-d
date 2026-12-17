@@ -65,16 +65,17 @@ def law(D):
 
 
 # ------------------------------------------------------------------ the fit of K1, K2 through la.lstsq
-def refit(profs, F, kmax=6, dlo=20.0, dmax=200.0):
+def refit(profs, F, kmax=6, dlo=20.0, dmax=200.0, free=False):
     """a[k-1, nu] (k = 1..kmax): F_n,nu - F_nu = sum a_k n^-k over the profiles with dlo <= D <= dmax, harmonic by
-    harmonic and real and imaginary parts apart, by la.lstsq (columns scaled to unit max, as nnlo_closed_form.fit_K)"""
+    harmonic and real and imaginary parts apart, by la.lstsq (columns scaled to unit max, as nnlo_closed_form.fit_K);
+    free: the intercept F is fitted too (nnlo_closed_form's "F fitted too", no D = infinity input), returned as F_fit"""
     import la
     use = [p for p in profs if dlo <= p["D"] <= dmax]
     t = np.array([1.0 / p["n"] for p in use])
-    A = np.array([t ** k for k in range(1, kmax + 1)]).T
+    A = np.array(([np.ones_like(t)] if free else []) + [t ** k for k in range(1, kmax + 1)]).T
     sc = np.abs(A).max(axis=0)
-    Y = np.array([p["chat"] for p in use]) - F[None, :]
-    a = np.zeros((kmax, Y.shape[1]), dtype=complex)
+    Y = np.array([p["chat"] for p in use]) - (0 if free else F[None, :])
+    a = np.zeros((A.shape[1], Y.shape[1]), dtype=complex)
     conds = []
     for j in range(Y.shape[1]):
         for part, unit in ((np.real, 1.0), (np.imag, 1j)):
@@ -82,15 +83,18 @@ def refit(profs, F, kmax=6, dlo=20.0, dmax=200.0):
             a[:, j] += unit * np.asarray(r.x) / sc
             conds.append(float(r.cond))
     res = Y - A @ a
-    return dict(a=a, D=[p["D"] for p in use], kmax=kmax, dlo=dlo, dmax=dmax, n_states=len(use),
-                max_res=float(np.abs(res).max()), cond=max(conds))
+    out = dict(a=a[1:] if free else a, D=[p["D"] for p in use], kmax=kmax, dlo=dlo, dmax=dmax, n_states=len(use),
+               max_res=float(np.abs(res).max()), cond=max(conds), free=free)
+    if free:
+        out["F_fit"] = a[0]
+    return out
 
 
 def save_K(path, F, a, info):
     js = dict(what="the closed form's F and a_k (F_n = F + sum_k a_k n^-k, K_k = 2 a_k), refitted for #1092",
               nus=[int(v) for v in CF.nus()], F=[[float(z.real), float(z.imag)] for z in F],
               a=[[[float(z.real), float(z.imag)] for z in row] for row in a],
-              fit={k: v for k, v in info.items() if k != "a"})
+              fit={k: v for k, v in info.items() if k not in ("a", "F_fit")})
     with open(path, "w") as fh:
         json.dump(js, fh, indent=1)
 
@@ -124,9 +128,15 @@ def cmd_predict(argv, planted=False):
         profs = [CF.profile(r) for r in recs]
         a_true = CF.plant_a(F)
     tprofs = [CF.profile(r) for r in trecs]
-    fit = refit(profs, F, kmax, dlo, dmax)
+    free = arg(argv, "free", "0") == "1"
+    fit = refit(profs, F, kmax, dlo, dmax, free)
     # information: nnlo_closed_form's own fit (np.linalg.lstsq) on the same states
-    ref = CF.fit_K([p for p in profs if p["D"] <= dmax], F, kmax, dlo)
+    ref = CF.fit_K([p for p in profs if p["D"] <= dmax], F, kmax, dlo, free=free)
+    if free:
+        # F fitted as the intercept: the closed form then uses no D = infinity input
+        print(f"F fitted (free intercept): |F_1| ratio to the tuned profile's - 1 {abs(fit['F_fit'][0]) / abs(F[0]) - 1:+.3e}",
+              flush=True)
+        F = fit["F_fit"]
     dfit = float(np.abs(ref["a"] - fit["a"]).max() / np.abs(fit["a"]).max())
     print(f"refit: {fit['n_states']} states, D {fit['D'][0]:g} .. {fit['D'][-1]:g}, kmax {kmax}; max residual "
           f"{fit['max_res']:.2e}, cond {fit['cond']:.2e}; against np.linalg.lstsq's fit max |da|/max|a| {dfit:.1e}",
@@ -182,7 +192,7 @@ def cmd_predict(argv, planted=False):
     js = arg(argv, "json")
     if js:
         with open(js, "w") as fh:
-            json.dump(dict(fit={k: v for k, v in fit.items() if k != "a"}, K=K, np_fit_rel_diff=dfit, rows=rows,
+            json.dump(dict(fit={k: v for k, v in fit.items() if k not in ("a", "F_fit")}, K=K, np_fit_rel_diff=dfit, rows=rows,
                            verdicts=ver, planted=planted), fh, indent=1,
                       default=lambda z: [z.real, z.imag] if isinstance(z, complex) else str(z))
         print(f"wrote {js}")
@@ -472,6 +482,7 @@ def cmd_seed(argv):
     zsol = np.asarray(z8[0]) + np.asarray(z8[1])
     sign = state_sign(zsol, M)
     F, a, _ = load_K(arg(argv, "K"))
+    kfit = arg(argv, "Kfit")
     t0 = time.time()
     Dl, E = track_c_delta(D_str)
     print(f"D {D_str}: Track C's Delta {mp.nstr(Dl, 16)} +- {E:.1e} [{time.time() - t0:.0f} s]; layout of "
@@ -482,6 +493,11 @@ def cmd_seed(argv):
         fl = nnlo_fields(D_str, M, nodes, F, a, ks_, Dl)
         zh, zl, phi = fields_to_s(fl, nodes, Dl, sign)
         seeds[name] = (zh, zl)
+    if kfit:
+        # information: the closed form with F fitted as well (predict --free=1's K file)
+        F2, a2, _ = load_K(kfit)
+        zh, zl, _ = fields_to_s(nnlo_fields(D_str, M, nodes, F2, a2, {1: 1, 2: 1}, Dl), nodes, Dl, sign)
+        seeds["NNLO K1K2, F fitted"] = (zh, zl)
     for spec in [s for s in arg(argv, "alt", "").split(",") if s]:
         kind, path = spec.split(":", 1)
         if kind == "a":
@@ -492,7 +508,13 @@ def cmd_seed(argv):
         else:
             paths = sorted(set(q for g in path.split(";") for q in glob.glob(g)))
             zb, spread, Ds = extrap_b(paths, D_str, M, K)
-            seeds[f"(b) deg-3 1/n fit of D {','.join(format(d, 'g') for d in Ds)}"] = (zb, np.zeros_like(zb))
+            tag = f"(b) deg-3 1/n fit of D {','.join(format(d, 'g') for d in Ds)}"
+            seeds[tag + ", its Delta"] = (zb, np.zeros_like(zb))
+            # with Track C's Delta, as form_s.py jump --delta series puts it
+            zc, zcl = zb.copy(), np.zeros_like(zb)
+            zc[-1] = float(Dl)
+            zcl[-1] = float(mp.mpf(Dl) - mp.mpf(float(Dl)))
+            seeds[tag + ", Track C's Delta"] = (zc, zcl)
             print(f"  (b): degree 2 differs from degree 3 by {spread:.2e} (unknowns, max)", flush=True)
     if same_D:
         segs = meta["segs"]
