@@ -265,10 +265,11 @@ Braaksma's theorem, as Thm A does for $`M = 1`$. This answers reading 2 of §0. 
 - *Now:* $`M = 1`$ (Thm A), $`M = 3`$ (math paper Sec. A3) and $`M = 5`$ are certified, the last on a second-order
   chart with C² enclosures (proof/A_M2.md §6.4, given the start-value lemma). The first-order box runs at $`M = 5`$
   (proof/A_M.md §7, T33) had failed: two grew a derivative radius past one on the arc, and the run that finished fails
-  the Krawczyk test (`solver/proof/logs/A_M_krawczyk_M5_1e-13.log`). $`M = 7`$: the zero is refined in multiprecision to a full Newton step of
-  1.0×10⁻⁴³ on the certificate's own system (numerical evidence: `solver/proof/data/M7_zero_mp.json`, made by
-  `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8). The raw conditions at 256 bits sufficed, with no Schur
-  correction, and notes/P6_scope.md §8 scopes the C² certificate at $`M = 7`$.
+  the Krawczyk test (`solver/proof/logs/A_M_krawczyk_M5_1e-13.log`). $`M = 7`$: the zero is refined in multiprecision
+  to a full Newton step of 1.0×10⁻⁴³ on the certificate's own system (numerical evidence:
+  `solver/proof/data/M7_zero_mp.json`, made by `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8). The raw
+  conditions at 256 bits sufficed, with no Schur correction, and notes/P6_scope.md §8 scopes the C² certificate at
+  $`M = 7`$.
 - *The tail lemma* ($`|\omega_* - \omega_M| \le`$ explicit bound) is the open mathematics. proof/B_tail_M7.md §5 states
   it and proves its algebraic parts (Lemmas R, O, L, C, W), and its §8.4 names the one inequality (★) that needs a new
   idea: a bound on the linearized coupling uniform in the harmonic.

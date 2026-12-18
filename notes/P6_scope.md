@@ -652,6 +652,8 @@ Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360
   runs of 100 steps, the centre check and one point in 2 processes, expected to end near 08:12.
 - 2026-12-18 08:08: the pilot ended at 08:07 with 0 unexpected verdicts (below). The reruns of the stored M = 1, 3 and
   5 checks against their logs started.
+- 2026-12-18 08:10: done; raw output pushed (`I360-mac/step2/`, c31ea4c63). Step 2 stops here: the full run is the
+  kit on a Linux runner, `bash solver/proof/m7_c2_kit.sh <raw>/I360-<machine>` from this branch (all three stages).
 
 Written down before the runs:
 
@@ -667,7 +669,8 @@ Written down before the runs:
   - (a7) the multiprecision zero of the ρ = ξ₁ = 0.12 system (`data/M7_zero_mp.json`) lies in the certified zero
     enclosure p(K(X)) in every coordinate. It shares the equations, the jump functionals and the path's first leg with
     the certificate, not its start values (placeholder series against the start-value lemma) or its integrator (plain
-    Taylor against Lohner). Control `--mutate=mpzero`: that zero moved in A by 10 half-widths of the enclosure, must fail.
+    Taylor against Lohner). Control `--mutate=mpzero`: that zero moved in A by 10 half-widths of the enclosure, must
+    fail.
   - (b7) in (A, ω/ω∞) the certified enclosure lies within 3 standard errors of each hier.py zero in `HIER[7]` (#1002 at
     ξ₁ 0.15, 1.64×10⁻⁶; #1004 at ξ₁ 0.145, 6.34×10⁻⁶), as the Euclidean norm of the largest difference over the
     enclosure, the bar of `m7_zero_mp.py compare`. Control `--mutate=hier`: hier's zeros moved by 100 standard errors in
@@ -734,3 +737,16 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   on; a slower core than this Mac's stretches it in proportion. Memory: about 0.1 GB per process. Not known before the
   run: |Y g̃(0)| and the Lohner radii at the path's end against inner widths down to 10⁻³², which only the box run
   measures; the fallback box and the `--search` of the checks cover a main box that fails.
+- **The certificates of record are unchanged** (raw `I360-mac/step2/bitcheck/`). On the branch, `certify_M2.py
+  krawczyk` at M = 5 (`--shrink --hier`), M = 3 (`--reference=AM3`) and M = 1 (`--reference=thmA1`), `d2check` at M = 5
+  and its `--mutate=fd`, and `controls` at M = 5 print bit for bit their stored logs; `--hier --mutate=hier` at M = 5
+  differs only by the stored log's appended exit line. `chart 3` and `chart 5` write bit for bit the stored charts, and
+  `certify_M2_fd.py structure 5` prints the stored log. The C² self-test, its lin2 control and `certify_M_sys.py
+  selftest` print bit for bit what the branch's base fd40d983 prints.
+- **Discrepancies.** (1) `logs/A_M2_selftest.log` (2026-12-02) is older than main's self-test: main prints an M = 7
+  line and the rejected-step checks besides, and its H-series line reads 5.2×10⁻⁴⁹ against the stored 3.5×10⁻⁴⁹.
+  (2) `review_M2_d2mid.py` on this Mac (the original and the generalized script alike) gives a worst midpoint ratio of
+  0.013398 on M = 5's h = 10⁻¹⁰ box, against 0.015691 in `logs/A_M2_d2mid_M5_1e-10.log`, which proof/A_M2.md quotes;
+  its float64 product Y·D² rounds with the BLAS, and review scripts are outside the bit-identity claim.
+  (3) proof/A_M2.md gave 38 min for the M = 5 box runs, whose records say 1963 s (corrected, with the first runs' time
+  kept).
