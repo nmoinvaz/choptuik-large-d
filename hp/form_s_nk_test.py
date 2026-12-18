@@ -12,7 +12,7 @@ solves the wrong system and the true residual must exceed the bar.
     python3 form_s_nk_test.py [--n 40] [--cond 30] [--weak 4] [--drift 1e-8] [--bar 1e-24] [--max 25]
         [--mutate none|col]
 
-Exit 1 when the check fails (with --mutate col: when the control does not fire).
+Exit 1 when the check fails, with --mutate col too: there exit 1 means the control fires, as it must.
 """
 import os
 import sys
@@ -131,8 +131,8 @@ def main():
           f"{o['bar']}{' (control: one column of A u off by 1e-6)' if o['mutate'] != 'none' else ''}", flush=True)
     print("  GCR |r|/|b| by product: " + ", ".join(f"{x:.0e}" for x in info["res"]), flush=True)
     if o["mutate"] != "none":
-        print(f"control {'fires (PASS)' if not ok else 'did not fire (FAIL)'}", flush=True)
-        return 0 if not ok else 1
+        print(f"check FAIL: the control {'fires' if not ok else 'DOES NOT FIRE'}", flush=True)
+        return 1 if not ok else 0
     print(f"check {'PASS' if ok else 'FAIL'}", flush=True)
     return 0 if ok else 1
 
