@@ -392,8 +392,12 @@ the check fails (exit 1). On the h = 10⁻¹¹ box statement (a) fails for one s
 below 2×10⁻¹¹; (b) holds.
 **D2** passes on both runs (`logs/A_M2_d2check_M5_1e-10.log`, `_1e-11.log`; containment worst ratio 2.3×10⁻⁷ and
 7.05×10⁻⁷, midpoint ratio 1.62×10⁻² and 1.18×10⁻²). The independent assembly of `review_M2_d2mid.py`
-(`logs/A_M2_d2mid_M5_1e-10.log`) gives 1.5691×10⁻² on the first, 3% below d2check's: the two assemble Y ℓ W(X)
-separately, and both are far below 1. Its controls at M = 5 all exit 1, and the Krawczyk test passes on every mutated run:
+(`logs/A_M2_d2mid_M5_1e-10.log`) gives 1.6180×10⁻² on the first, far below 1 and equal to d2check's 1.62×10⁻² in
+every digit (raw `I1304-mac/`): the two assemble Y ℓ W(X) separately, and both form Y times the finite differences as
+the exact product of the float64 arrays, rounded once. The 1.5691×10⁻² this log held before came from a float64
+product through the BLAS, which rounds in its own order where the product's terms cancel: from the same inputs on an
+arm64 Mac, numpy gives 1.3398×10⁻² with Accelerate and 1.6547×10⁻² with OpenBLAS (#1304). Its controls at M = 5 all
+exit 1, and the Krawczyk test passes on every mutated run:
 
 | mutated run | Krawczyk test, smallest margin | D2 containment form | D2 midpoint form (`review_M2_d2mid.py`) |
 |---|---|---|---|
@@ -408,7 +412,8 @@ separately, and both are far below 1. Its controls at M = 5 all exit 1, and the 
 d90f4d91;
 the `_mut_w0` and `_mut_chart` logs were regenerated on 2026-12-04 at main 24430df0, #1158,
 `I1158-win2/long-regen/`: the Krawczyk margins and containment ratios of the two rows were 0.645, 0.15 and 0.417,
-0.19 in the first runs, and every verdict is the same.)
+0.19 in the first runs, and every verdict is the same. The two `d2mid` logs were made again from the same boxes with
+the exact product of #1304: ratios and exits as in the table.)
 So the containment form does not see the w0 and chart errors at M = 5: the mutations widen the shared frame
 of the W columns as much as they move the midpoints (A_M2_review.md issue 1 measured the radii of the inner rows'
 (outer, inner) entries growing from 8×10⁻³ to 2.5×10² and 4×10² times the entries). The midpoint form sees them, at
@@ -428,9 +433,9 @@ and the midpoint ratio |FD − mid| / (3 err + 10⁻¹⁰ |FD|), which must be b
 
 | rows \ pairs | (o, o) | (o, z3) | (o, z5) | (z3, z3) | (z3, z5) | (z5, z5) |
 |---|---|---|---|---|---|---|
-| outer | 7.3×10⁻⁷ | 5.9×10⁻³ | 1.6×10⁻² | 2.9×10⁻³ | 2.1×10⁻⁴ | 7.2×10⁻⁵ |
-| harmonic 3 | 2.9×10⁻⁷ | 9.3×10⁻⁴ | 9.5×10⁻⁴ | 4.1×10⁻⁵ | 2.5×10⁻⁵ | 3.3×10⁻⁵ |
-| harmonic 5 | 3.0×10⁻⁷ | 8.3×10⁻⁴ | 8.4×10⁻⁴ | 3.5×10⁻⁵ | 2.5×10⁻⁵ | 2.9×10⁻⁵ |
+| outer | 7.3×10⁻⁷ | 3.1×10⁻³ | 1.6×10⁻² | 2.4×10⁻³ | 1.9×10⁻⁴ | 8.8×10⁻⁵ |
+| harmonic 3 | 3.0×10⁻⁷ | 9.3×10⁻⁴ | 9.4×10⁻⁴ | 3.8×10⁻⁵ | 2.5×10⁻⁵ | 3.1×10⁻⁵ |
+| harmonic 5 | 3.0×10⁻⁷ | 8.3×10⁻⁴ | 8.4×10⁻⁴ | 3.5×10⁻⁵ | 2.5×10⁻⁵ | 3.1×10⁻⁵ |
 
 The containment form is sharp in the inner rows against every pair with an inner index (radius 5.2×10⁻⁴ to 8.5×10⁻³ of
 the entries, deviations below 10⁻¹³ of them) and in the outer rows against the (z3, z3), (z3, z5) and (z5, z5) pairs
