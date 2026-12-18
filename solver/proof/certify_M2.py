@@ -20,16 +20,18 @@ evaluated with Y l applied to the Lohner sets before any interval product (as ce
 gt has exactly one zero in X and every matrix in J(X), in particular Dgt(x), is non-singular (Krawczyk 1969; Moore
 1977; Neumaier 1990, as in certify_M.py): g has exactly one zero in p(X), and it is simple.
 
-    python3 certify_M2.py chart M --centre=refine.json [--use_out] --fd=data/A_M2_fd_M{M}.json [--out=f]
+    python3 certify_M2.py chart M --centre=refine.json [--use_out] --fd=data/A_M2_fd_M{M}.json [--out=f] [--mp=0|1]
         the chart (p^, C from the refinement record, Gamma from the finite differences) -> data/A_M2_chart_M{M}.json;
-        without --fd, Gamma = 0 (for a pilot)
+        without --fd, Gamma = 0 (for a pilot); --mp=1 (the default at M >= 7) solves for Gamma in arb
     python3 certify_M2.py box M --chart=chart.json --h=H --w=W3[,W5] --out=g.json --log=f.log [--pilot=steps]
                               [--mutate=w0|chart|lin2]
         the C^2 run over X = [-H, H]^2 x prod [-W, W]^2 (checkpointed: resumes from g.json.ckpt)
     python3 certify_M2.py krawczyk --box=g.json [--sub=h,w3[,w5]] [--best] [--search] [--shrink] [--hier]
-                              [--reference=thmA1|AM3] [--mutate=...|hier|ref]
+                              [--reference=thmA1|AM3] [--mutate=...|hier|ref|mpzero]
         the test (--best: largest outer sub-box; --search: a grid of sub-boxes; --reference: planted truth, the
-        enclosure must overlap the certified first-order one; --mutate=ref shifts that reference and must fail)
+        enclosure must overlap the certified first-order one; --mutate=ref shifts that reference and must fail;
+        --hier: hier.py's zeros, (a) and (b) at M <= 5, (a7) and (b7) at M >= 7, hier_check7; --mutate=hier, and at
+        M >= 7 --mutate=mpzero, must fail)
     python3 certify_M2.py controls --box=g.json [--sub=...]        C0-C8 of certify_M.py on the C^2 test
     python3 certify_M2.py d2check --box=g.json --fd=data/A_M2_fd_M{M}.json   control D2: l W(X) at xi1 must contain
                                                                   the independent finite-difference D^2 gt(0), and its
@@ -442,8 +444,54 @@ def shrink2(bx, sub=None, lo=1e-4, asm=None):
     return best, rbest
 
 
+HIER_K = 3.0          # (b7): the bar in standard errors of hier.py's zeros, that of m7_zero_mp.py compare
+MPZERO_SHIFT = 10     # --mutate=mpzero: the multiprecision zero moved in A by this many half-widths of the enclosure
+
+
+def hier_check7(res, M, mutate=None):
+    """the hier control at M >= 7 (notes/P6_scope.md 8.7, written down before the runs):
+      (a7) the multiprecision zero (CM.MP_ZERO[M], the rho = xi1 = 0.12 system) lies in the certified zero enclosure
+           p(K(X)) in every coordinate;
+      (b7) in (A, w/w_inf), the largest Euclidean distance from each hier.py zero of CM.HIER[M] to the enclosure is at
+           most HIER_K of its standard error (CM.HIER_SE[M]).
+    mutate 'hier': hier's zeros moved by 100 standard errors in A, (b7) must fail; 'mpzero': the multiprecision zero
+    moved in A by MPZERO_SHIFT half-widths of the enclosure, (a7) must fail."""
+    import math
+    ctx.prec = KPREC
+    m = M + 1
+    with open(CM.MP_ZERO[M]) as fh:
+        z = [arb(v) for v in json.load(fh)["zero"]]
+    ps = res["pstar"]
+    if mutate == "mpzero":
+        z[0] = z[0] + MPZERO_SHIFT * arb(ps[0].rad())
+    ins = [bool(ps[i].contains(z[i])) for i in range(m)]
+    ok_a = all(ins)
+    names = CM_names(M)
+    print(f"hier control M = {M}{' [mutated: ' + mutate + ']' if mutate else ''}: (a7) the multiprecision zero "
+          f"({os.path.basename(CM.MP_ZERO[M])}) inside the certified enclosure: {ok_a}")
+    for i, nm in enumerate(names):
+        print(f"   {nm:8s} enclosure half-width {float(ps[i].rad()):.2e}   |mp zero - midpoint| "
+              f"{float(abs(z[i] - ps[i].mid()).upper()):.2e}   inside {ins[i]}")
+    ok_b = True
+    for (hA, hw), se in zip(CM.HIER[M], CM.HIER_SE[M]):
+        a, w = arb(hA), arb(hw)
+        if mutate == "hier":
+            a = a + 100 * arb(se)
+        dA = float(abs(a - ps[0]).upper())
+        dw = float(abs(w - ps[1]).upper())
+        nrm = math.sqrt(dA * dA + dw * dw)
+        ok = nrm <= HIER_K * se
+        ok_b &= ok
+        print(f"   (b7) hier.py ({hA}, {hw}) +- {se:g} (standard error): |dA| <= {dA:.2e}, |dw| <= {dw:.2e}, norm "
+              f"{nrm:.2e} = {nrm / se:.2f} standard errors: {'within' if ok else 'OUTSIDE'} {HIER_K:g}")
+    print(f"hier control M = {M}: (a7) {ok_a}, (b7) {ok_b}")
+    return ok_a and ok_b
+
+
 def hier_check2(res, M, mutate=False):
-    """certify_M.hier_check with the hull of the curved parallelepiped p(X)"""
+    """certify_M.hier_check with the hull of the curved parallelepiped p(X) (M <= 5); M >= 7: hier_check7"""
+    if M >= 7:
+        return hier_check7(res, M, mutate if isinstance(mutate, str) else ("hier" if mutate else None))
     ctx.prec = KPREC
     pts = [[arb(v) for v in pt] for pt in CM.HIER[M]]
     m = M + 1
@@ -560,10 +608,24 @@ def d2check(bx, fdfile, verbose=True, mutate=None):
     if mutate == "fd":
         D2c = D2c * (1 + D2_MUTATE_FD)
     Yn = np.array([[float(A["Y"][i, j].mid()) for j in range(m)] for i in range(m)])
+    yfd_mp = None
+    if M >= 7:
+        # in arb at KPREC (certify_M2_fd.d2_arb, from D2_str): at M = 7 the chart term cancels D2's inner rows by up to
+        # 5e10, past what float64 keeps
+        import certify_M2_fd as CFD
+        ctx.prec = KPREC
+        D1a = arb_mat([[arb(A["LV0"][i, j].mid()) for j in range(m)] for i in range(m)])
+        Ga = [[arb(x) for x in r] for r in bx["Gamma"]]
+        D2a = CFD.chart_D2_arb(CFD.d2_arb(fd), D1a, Ga, M)
+        sc = arb(1) + arb(D2_MUTATE_FD) if mutate == "fd" else arb(1)
+        yfd_mp = {}
+        for (j, k) in C2.pair_list(m):
+            v = A["Y"] * arb_mat([[D2a[i][j][k] * sc] for i in range(m)])
+            yfd_mp[(j, k)] = np.array([float(v[i, 0].mid()) for i in range(m)])
     worst, worst_mid, worst_rel, ok_in, ok_mid = 0.0, 0.0, 0.0, True, True
     rows = []
     for p, (j, k) in enumerate(C2.pair_list(m)):
-        yfd = la.matmul(Yn, D2c[:, j, k])
+        yfd = la.matmul(Yn, D2c[:, j, k]) if yfd_mp is None else yfd_mp[(j, k)]
         yerr = la.matmul(np.fabs(Yn), err[:, j, k])
         for i in range(m):
             z = A["G2"][i][p]
@@ -590,10 +652,15 @@ def d2check(bx, fdfile, verbose=True, mutate=None):
 
 # ---------------------------------------------------------------- the chart from the finite differences
 
-def make_chart(M, centre, use_out, fdfile, out):
+def make_chart(M, centre, use_out, fdfile, out, mp=None):
     """p^ and C from the refinement record (or point run); Gamma_{i,jk} = -[(Dgt1_HH)^-1 D^2_jk gt1_H]_i from the
     finite differences (numerics; any Gamma is allowed). M = 1: no inner block, Gamma empty. No fdfile: Gamma = 0
-    (the first-order chart; for pilots, before the finite differences exist)."""
+    (the first-order chart; for pilots, before the finite differences exist). mp (the default at M >= 7): the solve in
+    arb at KPREC, from the centre record's decimals of Dg and the finite differences' D2_str, Gamma kept to 40 digits;
+    eliminating the higher harmonics cancels the inner blocks by up to 5e10 at M = 7, so float64 inputs would leave
+    Gamma's harmonic-3 rows near 5e-6 relative. Any Gamma is allowed, so this costs box width, not rigor."""
+    if mp is None:
+        mp = M >= 7
     ctx.prec = KPREC
     o = {"point": centre} if "_point_" in os.path.basename(centre) else {"centre": centre}
     if use_out:
@@ -603,6 +670,21 @@ def make_chart(M, centre, use_out, fdfile, out):
     G = []
     if M > 1 and not fdfile:
         G = [["0", "0", "0"] for _ in range(M - 1)]
+    elif M > 1 and mp:
+        import certify_M2_fd as CFD
+        fd = json.load(open(fdfile))
+        ctx.prec = KPREC
+        T = CM.T_matrix(Cm, M)
+        D1 = CFD.centre_D1(centre, T, M)
+        ctx.prec = KPREC
+        D2 = CFD.d2_arb(fd)
+        H = list(range(2, m))
+        DHH = arb_mat([[D1[i, j] for j in H] for i in H])
+        G = [[None, None, None] for _ in range(M - 1)]
+        for (j, k), slot in (((0, 0), 0), ((0, 1), 1), ((1, 1), 2)):
+            g = DHH.solve(arb_mat([[D2[i][j][k]] for i in H]))
+            for i in range(M - 1):
+                G[i][slot] = (-g[i, 0]).mid().str(40, radius=False)
     elif M > 1:
         fd = json.load(open(fdfile))
         D2 = np.array(fd["D2"])
@@ -624,6 +706,8 @@ def make_chart(M, centre, use_out, fdfile, out):
     d = {"M": M, "p": list(pstr), "C": [[x.str(60) for x in r] for r in Cm], "Gamma": G, "centre": centre,
          "fd": fdfile, "note": "chart p(x) = p^ + T x + (0, Gamma[x_o, x_o]/2); Gamma rows [g_00, g_01, g_11] "
                                "(numerics; any chart is allowed)"}
+    if mp and M > 1 and fdfile:
+        d["gamma"] = "arb at KPREC (certify_M2.make_chart, mp)"
     with open(out, "w") as fh:
         json.dump(d, fh, indent=1)
     print(f"chart M = {M}: Gamma = {G} -> {out}")
@@ -706,7 +790,9 @@ def main():
     os.makedirs(LOGS, exist_ok=True)
     if mode == "chart":
         M = int(pos[0])
-        make_chart(M, o["centre"], "use_out" in o, o.get("fd"), o.get("out", os.path.join(DATA, f"A_M2_chart_M{M}.json")))
+        mp = None if "mp" not in o else o["mp"] in ("1", True)
+        make_chart(M, o["centre"], "use_out" in o, o.get("fd"), o.get("out", os.path.join(DATA, f"A_M2_chart_M{M}.json")),
+                   mp=mp)
         return 0
     if mode == "box":
         M = int(pos[0])
@@ -742,7 +828,7 @@ def main():
             if sb is not None:
                 sub = sb
         mut = o.get("mutate")
-        mut = None if mut in (None, "hier", "ref") else mut
+        mut = None if mut in (None, "hier", "ref", "mpzero") else mut
         r = krawczyk2_test(bx, mut, theta=o.get("theta"), sub=sub, asm=asm)
         print(f"   start values: {bx['start']['start']}; run mutations: {bx.get('mutate')}")
         print(f"   gt(0): |Y g| per row / width " + ", ".join(f"{float(abs(r['Yg'][i]).upper()) / float(r['widths'][i].mid()):.1e}"
@@ -761,6 +847,8 @@ def main():
             # the zero lies in both enclosures (the test passes on both boxes): keep their intersection, as
             # certify_M.m1_reproduce does
             r = dict(r, pstar=[a.intersection(b) for a, b in zip(r["pstar"], rs["pstar"])])
+        if "hier" in o and r["ok"] and M >= 7:
+            return 0 if hier_check2(r, M, mutate=o.get("mutate") if o.get("mutate") in ("hier", "mpzero") else None) else 1
         if "hier" in o and r["ok"]:
             return 0 if hier_check2(r, M, mutate=(o.get("mutate") == "hier")) else 1
         if "reference" in o and r["ok"]:

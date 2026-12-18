@@ -76,6 +76,28 @@ HIER = {
         ["2.718579189212617", "0.9992284032109982", "0.14920357491042185", "0.014719052490104231",
          "0.00840534690564208", "0.0014703451815662712"]],
 }
+# M = 7: hier.py gives the zero in (A, w/w_inf) only, from an affine fit of fixed-(A, w) solves, with a standard error,
+# and its higher harmonics only at a fixed (A, w) 1.8e-5 away: #1002 at xi1 0.15 (raw I1002-rpi5,
+# analyze1002_rtol14.txt) and #1004 at xi1 0.145 (raw I1004-rpi5). HIER_SE: their standard errors. The control at
+# M >= 7 is certify_M2.hier_check2's (a7) and (b7) (notes/P6_scope.md 8.7), not hier_check's (a) and (b).
+HIER[7] = [["2.719236758", "1.000025616"], ["2.719237890", "1.000030668"]]
+HIER_SE = {7: [1.64e-6, 6.34e-6]}
+# the multiprecision zero (m7_zero_mp.py, the rho = xi1 = 0.12 system) for statement (a7)
+MP_ZERO = {7: os.path.join(DATA, "M7_zero_mp.json")}
+# the lemma's centre x^ for M = 7 (fixed_point_M.ZEROS has M = 1, 3, 5): the multiprecision zero to 15 digits. It
+# stays out of fixed_point_M.py, whose SHA-256 prefix every certificate run records and the M = 5 statement names;
+# fpm_zeros() adds it to the module's table at run time.
+FPM_ZEROS = {7: ["2.71923774123696", "1.00002556319904", "0.148980081765815", "0.0147709109019162",
+                 "0.00842441670924801", "0.00151122567855478", "0.000474221876922253", "0.000121684325435764"]}
+
+
+def fpm_zeros(FPM):
+    """fixed_point_M's table of centres with FPM_ZEROS added (in memory only)"""
+    for M, x in FPM_ZEROS.items():
+        FPM.ZEROS.setdefault(M, list(x))
+    return FPM.ZEROS
+
+
 # Theorem A(M = 1) (proof/A_certify.md 12.6): the certified zero enclosure on the lower path, h = 1e-9
 THM_A1 = {"A": ("2.54214804761338", "2.54214804761975"), "wf": ("0.776994013607438", "0.776994013612010")}
 
@@ -539,6 +561,8 @@ def hier_check(res, M, mutate=False, verbose=True):
       (b) in every coordinate they agree with the certified zero enclosure p^ + T K(X) to within 3x hier's spread.
     (Literal containment in P itself is not expected: P is thinner in the higher-harmonic directions than hier's own
     accuracy there.) mutate: hier's zeros moved by 100x the spread (at least 1e-9) in A: must fail."""
+    if M >= 7:
+        raise SystemExit("hier_check: M >= 7 has hier.py's (A, w/w_inf) only; its control is certify_M2.hier_check2")
     ctx.prec = KPREC
     pts = [[arb(v) for v in pt] for pt in HIER[M]]
     m = M + 1
