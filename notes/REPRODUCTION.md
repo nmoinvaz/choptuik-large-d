@@ -71,7 +71,7 @@ reads.
 
 | rows | cause | whose |
 |---|---|---|
-| `export_delta_all_verify` | the README's `--verify` reads the raw clone as it is now, where later states (I966's and I903's chains) move the chain_fit backbone, so `--verify` exits 1 and a rebuild changes 24 pinned numbers (`check_numbers.py` 2303 of 2327); this is #1097, and the committed tables are built from the raw tree of `hp/pinned_raw.sh`, a worktree at a4f16c63 with the later folders overlaid, against which `export_delta_all.py ../../raw-pinned --verify` exits 0 (2539 of 2539 rows equal their sources) and a rebuild into a scratch copy of `hp/data` equals `delta_all.csv`, `delta_fits.csv` and `delta_series.csv` byte for byte, so none of the 24 pins moves (2327 of 2327). | README: quote `pinned_raw.sh` until #1097 closes |
+| `export_delta_all_verify` | the README's `--verify` reads the raw clone as it is now, where later states (I966's and I903's chains) move the chain_fit backbone, so `--verify` exits 1 and a rebuild changes 24 pinned numbers (`check_numbers.py` 2303 of 2327); this is #1097, decided on 2026-12-18 for the pin (item 8 below), and the committed tables are built from the raw tree of `hp/pinned_raw.sh`, a worktree at a4f16c63 with the later folders overlaid, against which `export_delta_all.py ../../raw-pinned --verify` exits 0 (2539 of 2539 rows equal their sources) and a rebuild into a scratch copy of `hp/data` equals `delta_all.csv`, `delta_fits.csv` and `delta_series.csv` byte for byte, so none of the 24 pins moves (2327 of 2327). | README: quote `pinned_raw.sh` as the recipe (item 8) |
 | `cmp_ecker`, `lowD_formula` | the README quotes the commands without the clone of Ecker et al.'s data they read. With `git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ecc` (0.5 GB on disk) beside the checkout and its path as the argument, `cmp_ecker.py` and `lowD_formula.py` exit 0 and print every number the README quotes (cmp_ecker's -1.66e-4, 2.7e-7, 5e-4; all nine coefficients of Delta and seven of gamma) | README: the clone step |
 | `track_c`, `arg_crossing` | quoted without their subcommand or argument. `cd hp && python3 track_c.py real` and `cd solver/inner_amp && python3 arg_crossing.py scan13b` exit 0 and print the quoted numbers | README: the full command |
 | `singularity_type` | `planted` exits 1 by its registered criteria: its contaminated plants miss the 10% bar (its docstring records it). `planted --clean` exits 0 | README: quote `--clean` |
@@ -112,9 +112,14 @@ number quoted), `amp_flint` (the legacy basis, serial, hours), `states_module` (
    `krawczyk.py`, `validated_int.py` (solver/proof/); the folders `scan15phys/` to `scan25phys/` (six), `scan29J1000/`
    and `scan31J1000/` (solver/inner_amp/); `I200-mac/identity_check.py`, `I1087-mm5/` and `T76/` (the raw-data
    repository).
-8. **`export_delta_all.py --verify`** (line 526): until #1097 closes,
-   `bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned` (a 2.0 GB worktree, 14 s here) and then
-   `cd hp && python3 export_delta_all.py ../../raw-pinned --verify`.
+8. **`export_delta_all.py --verify`** (line 526): `bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned` (a 2.0
+   GB worktree, 14 s here) and then `cd hp && python3 export_delta_all.py ../../raw-pinned --verify`. The pinned tree is
+   the permanent recipe (#1097, the coordinator's decision of 2026-12-18): the chain_fit backbone stays on #603's run
+   below the fold, and the backbone that follows the ks chains is not built. No row of `delta_all.csv` is a chain_fit
+   row since f9710ef1, and the backbone still feeds `delta_replaced.csv` and the inputs of `delta_series.csv`. On
+   2026-12-18 the tree at raw origin/main 891c24e43 (46 overlays) gave `--verify` exit 0 (2545 of 2545 rows equal their
+   sources), its control `--mutate=direct` exit 1 (2543 of 2545), and `--lam_screen` exit 0 (344 of 344 backbone
+   states).
 
 ## Where each row was run
 
@@ -131,7 +136,7 @@ the committed copies by a few lines (stale figures or a last digit; none changed
 git clone https://github.com/nmoinvaz/choptuik-large-d && cd choptuik-large-d
 git clone https://github.com/nmoinvaz/choptuik-large-d-raw ../choptuik-large-d-raw                       # 9.1 GiB
 git clone --depth 1 https://github.com/EckerChristian/CriticalSpacetimeCrystal ../ecc                    # 0.5 GB, data only
-bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned                    # 2.0 GB, the raw tree the Delta tables are built from (#1097)
+bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned                    # 2.0 GB, the raw tree the Delta tables are built from (#1097, item 8)
 git clone . ../choptuik-run && touch ../choptuik-run/.i349_run_tree     # the throwaway tree each row runs in
 python3 reproduce_readme.py --list | head -3          # rows, stale spans, lost locators
 python3 reproduce_readme.py --links; python3 reproduce_readme.py --coverage
