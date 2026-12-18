@@ -2155,8 +2155,8 @@ system, so a Newton step cannot move along them.
   4×10⁻⁴⁴. The control now moves the start along its b-row, as `set --mutate=wrongdir` does. The RT runs hold all four
   deep directions and leave none free.
 
-**Four-hold results** (raw `I1023-mac/`). The checks exit as required: `set4` 0, `set4 --mutate=wrongdir` 1, `iso4` 0,
-`iso4 --mutate=delta0` 1, `iso4_2` 0. `iso4` meets Φ_pred = 4.640142×10⁻³⁵ to nine digits, and `iso4_2` scales by
+**Four-hold results** (raw `I1023-mac/`, e6dfabd9). The checks exit as required: `set4` 0,
+`set4 --mutate=wrongdir` 1, `iso4` 0, `iso4 --mutate=delta0` 1, `iso4_2` 0. `iso4` meets Φ_pred = 4.640142×10⁻³⁵ to nine digits, and `iso4_2` scales by
 100.0000. Each RT run took 1.4 to 3 min (57 products per step), and the bordered system's pivot ratio was 10¹⁵ to
 7×10¹⁵.
 
@@ -2231,6 +2231,7 @@ solved G to 3.8×10⁻⁵⁶ and 2.9×10⁻⁵⁶, with Φ = 1.775×10⁻⁵¹ a
 - 2026-12-18 13:52. Results written; the context runs H4₄ and H5₄ designed before they run.
 - 2026-12-18 13:56. H4₄ and H5₄ done (13:53 to 13:56).
 - 2026-12-18 13:58. rt_held_map.py, its planted test and control; the map's gains recorded.
+- 2026-12-18 13:59. Raw `I1023-mac/` pushed at e6dfabd9 (four-hold checks, H0₄ to H5₄, the map).
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
