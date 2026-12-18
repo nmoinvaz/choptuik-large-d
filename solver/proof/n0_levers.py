@@ -298,8 +298,11 @@ def b8_reading():
     rho = [r["rho_max"] for r in rows]
     a, b = la.polyfit(rho, [r["kernel"]["sstar"] for r in rows], 1)   # s_* = a rho + b
     fixed = [json.loads(s) for s in open(os.path.join(HERE, "b8m_scan_K4_fixedZ.log")) if s.startswith("{")]
-    return dict(close=close, fail=fail, rows=rows, s_slope=a, s_icpt=b, rho_s0=-b / a, fixed=fixed,
-                arc_lnn=max(ln(1 / close) / (1 - 2 * GAMMA0), ln(X_F) / GAMMA0))
+    lo, hi = ln(X_F) / GAMMA0, 100.0                              # arc mode: (1 + n^gamma0)^2 / n <= the closing radius
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if (1 + expf(GAMMA0 * mid)) ** 2 * expf(-mid) <= close else (mid, hi)
+    return dict(close=close, fail=fail, rows=rows, s_slope=a, s_icpt=b, rho_s0=-b / a, fixed=fixed, arc_lnn=hi)
 
 
 def levers(paths):
@@ -351,10 +354,12 @@ def levers(paths):
                 shift = la_ + ln(c["inm"] * c["Vn"] * Vinv * c["L"] / ((1 - R) * H_CAP / 2))
                 rec[f"b2_{tag}"], rec[f"bs_{tag}"] = max(d2, k2), shift
                 rec[f"b_{tag}"] = max(d2, k2, shift)
+                rec[f"Kgrow_{tag}"] = shift - max(d2, k2)     # ln of the factor K must grow by for the shift to stop binding
         rec["b5own"] = ln(10 * rows[u]["x2_sup_path"] / rows[u]["x1_sup_path"]) if "x2_sup_path" in rows[u] else None
         rec["b8"] = None if u <= b8["close"] else b8["arc_lnn"]
         out["rows"].append(rec)
-        bb = (f"{rec['b_1']:6.2f} {rec['b_f1']:6.2f} ({rec['b2_1']:.2f}, {rec['bs_1']:.2f})" if "b_1" in rec
+        bb = (f"{rec['b_1']:6.2f} {rec['b_f1']:6.2f} ({rec['b2_1']:.2f}, {rec['bs_1']:.2f}; f1: {rec['b2_f1']:.2f}, "
+              f"{rec['bs_f1']:.2f})" if "b_1" in rec
               else "   -      -")
         print(f"  {u:<7} {R:7.4f} | {rec['a_1']:6.2f} {rec['a_f1']:6.2f} {rec['b5own'] or 0:5.2f} | "
               f"{rec['c_1']:10.2f} {rec['c_f1']:6.2f} | {bb} | "
