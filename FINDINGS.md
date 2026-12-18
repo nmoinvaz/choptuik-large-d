@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 371 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 372 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f704"></a>F704 | 2026-12-18 | gamma at D 3.0094375, M 320, on the 22-node walk state W47 = 0.1109576833805102330088825 (mode residual 5.6e-26, \|F\| 6.5e-29 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f703"></a>F703 | 2026-12-18 | #360: the M = 7 inner zero by multiprecision Newton (m7_zero_mp.py): A = 2.719237741, ω/ω∞ = 1.000025563, full Newton step 1.0e-43 on the certificate's system, 0.6 standard errors from hier's #1002 zero. A C² pilot at M = 7 takes 1.22 s per step and 104 MB; the full certificate is 7–11 h of one process, so it goes to a Linux runner, after Γ moves to multiprecision. | numerical evidence | P2 certificate | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f702"></a>F702 | 2026-12-18 | gamma at D 3.00915625, M 320, on the 22-node walk state W56 = 0.1103558334622851535638584 (mode residual 5.3e-25, \|F\| 8.2e-28 after two Newton steps). | numerical evidence | low D | [#1274](https://github.com/nmoinvaz/choptuik-large-d/issues/1274) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f701"></a>F701 | 2026-12-18 | At W56 the walk's tilted chart (h' cut at harmonic 160 in theta) fails the kernel's h' check on an arctan grid centred on the pulse: 6.5e-3 and 3.5e-3 at M' 256 and 320, L 0.42 (bar 1e-10). Redesigned on W56's profile with a Gaussian taper q0 10, it passes at 7e-14 to 8e-14 with model margin 1.59 eps0 (old 0.29), and the valley's plan falls from 2839 to 1455 steps. | numerical evidence | low D | [#1302](https://github.com/nmoinvaz/choptuik-large-d/issues/1302) [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
