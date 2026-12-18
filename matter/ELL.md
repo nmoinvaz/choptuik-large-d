@@ -423,10 +423,10 @@ Some rows of `ell1_best.csv`:
 | 23.0625 | −0.0125 | 0.016 | k_c step 103 → 111 | 111 | 1.1762 |
 
 - **λ₁ falls through 2 between D 17 and 17.5.** All five λ₁ roots at D 17 lie above 2 (2.0257–2.0526, k_c 47–71, two
-  builds), and all three at D 17.5 lie below it (1.8832–1.9745, k_c 47–63; the k_c 55 one is not robust). The D 17.5
-  roots are float64 roots past D 17, where §6 finds the float64 sign unreliable. The hybrid determinant at k_c 55
-  changes sign between 1.925 and 1.93 there (§6), also below 2. By D 19, λ₁ is 1.5401 (k_c 95). λ₁ passes #994's
-  D = ∞ value ([F187](../FINDINGS.md#f187)) in the same interval.
+  builds), and all three at D 17.5 lie below it (1.8832–1.9745, k_c 47–63). The k_c 55 one is not robust: its scan
+  changed sign twice. The D 17.5 roots are float64 roots past D 17, where §6 finds the float64 sign unreliable. The
+  hybrid determinant at k_c 55 changes sign between 1.925 and 1.93 there (§6), also below 2. By D 19, λ₁ is 1.5401
+  (k_c 95). λ₁ passes #994's D = ∞ value ([F187](../FINDINGS.md#f187)) in the same interval.
 - **λ₁ reaches 0 near D 23 at κ = 0.7.** In `ell1_best.csv` λ₁ is 0.0393 at D 23 and −0.0125 at D 23.0625, both at
   k_c 111. The κ 0.7 zeros by k_c, up to k_c 143, are [F274](../FINDINGS.md#f274). Its rungs above k_c 111 reached
   the raw-data repository after a742d119b, so they are not in the CSVs, and `ell1_root_kinds.csv` has no ruling for
