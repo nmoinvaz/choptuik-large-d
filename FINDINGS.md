@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 389 result · 65 negative · 85 correction · 7 retraction · 40 superseded
+58 discovery · 390 result · 65 negative · 85 correction · 7 retraction · 40 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f728"></a>F728 | 2026-12-18 | #360: the M = 7 C2 Krawczyk test passes with the box runs at Taylor orders 28/16 (dh610): K(X) in int X on the main box (margins down to +0.909) and the fallback box (+0.991); hier control (a7), (b7) and every control as expected. A in [2.71923774123696, 2.71923774123697]. Certified once the M >= 7 code has its review; one platform. | numerical evidence | Krawczyk certificates | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
 | <a id="f727"></a>F727 | 2026-12-18 | #1071: release_ls's Newton-Krylov options, ported into main, reproduce run B of D 1291 h5 on a main build (dh370): released, \|Delta_B - Delta_A\| 1.08e-48 (bar 1e-40), target \|F\| 2.50e-50, 10 NK solves converged in 54 products. With the options off, runs equal main's bit for bit; the control with u's Delta entry dropped fails (a)-(c). | numerical evidence | far-D | [#1071](https://github.com/nmoinvaz/choptuik-large-d/issues/1071) |
 | <a id="f726"></a>F726 | 2026-12-18 | #1201: blind, the F fit stored at D 3.01125 (raw I1201-sprite2) predicts the 69 walk rows at D 3.00884375–3.011 within its spread over fit choices (\|F − row\|/spread 0.009–0.039) and low at all 69, by 2.4e-6 to 2.3e-5: A1 and A2 pass. The rows' M 320 error by form F2, 3.0e-6 to 9.7e-6, is 0.42–1.24 of that miss. The rule's verdict stays unvalidated (F538). | numerical evidence | lowD | [#1201](https://github.com/nmoinvaz/choptuik-large-d/issues/1201) |
 | <a id="f723"></a>F723 | 2026-12-18 | #1196: the nearest singularity of a Taylor disc about a real point at D 3.1-3.04 is a conjugate pair at x_a +- iR with R = 0.085-0.134 g/omega (median 0.110; g = min c - x, float64 estimators). At the valley R shrinks with the gap: 1.319e-4 (D 3.1), 1.534e-5 (3.05), 4.638e-6 (3.045). The verdict was undetermined; F467 (#1199) puts the pair in the x chart. | numerical evidence | lowD | [#1196](https://github.com/nmoinvaz/choptuik-large-d/issues/1196) |
