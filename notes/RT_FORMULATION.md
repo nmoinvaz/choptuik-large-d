@@ -2297,8 +2297,17 @@ about T = τ_N / τ_N′ at a step from N to N′.
 - Nt is 32 on all three grids, so the t-truncation is not varied. "In the continuum" means in ξ at Nt = 32. A gain that
   holds may still come from the t-truncation.
 
+**Context on a grid with d_N ≠ 4** (written 2026-12-18 14:26, after rt_xcount gave d₁₀₁ = 2 and before any four-hold run on 32 ×
+101). By the bars above, d₁₀₁ = 2 makes the reading across the grids UNDECIDED, and the runs with two holds go on as
+designed. As context, which changes no reading, the four-hold test is also run on every grid with d_N ≠ 4. Its P is
+rt_xcount's top four directions (`--save_P P4_N.npz --save_k 4`). H0 and four offsets at 10⁻¹⁷ follow, as in step 4,
+with the 4 × 4 map and the same noise ν_N, and the gains are compared by rank with 32 × 121's.
+
 **Progress** (UTC).
 - 2026-12-18 14:13. Design and bars written and committed before any run of this subsection.
+- 2026-12-18 14:17. U0_101 and U0_141 refined the roots to 1.8×10⁻⁴⁹ and 5.5×10⁻⁴⁸ (14:14 to 14:17).
+- 2026-12-18 14:24. rt_sigma on 32 × 101 done (12 starts in 7 min). rt_xcount: d₁₀₁ = 2.
+- 2026-12-18 14:26. The context with four holds designed before its runs.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
