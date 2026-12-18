@@ -2042,8 +2042,9 @@ reads 4×10⁻³¹ to 7×10⁻³¹ (§14), far above the floor.
 - An isolated root, first order. For a linear F the smallest residual on the hyperplane ⟨q̂, z − z_s⟩ = 0 is
   δ₂ / |J⁻ᵀq̂|₂, with δ₂ the 2-norm of the move. It equals δ₂ |J q̂|₂ only when q̂ is a right singular vector. For
   any deep right singular vector v_j with |v_j · q̂| ≥ ½ it is at most 2 δ₂ s_j. With δ₂ = 3×10⁻¹⁷ and the largest
-  deep gain estimate 5.8×10⁻³⁴ (`rt_xcount.py` on T1_c24, good to a factor of a few), that is about 4×10⁻⁵⁰, at the solver's floor. So the first
-  order cannot show at δ = 10⁻¹⁷, and #1022's 2×10⁻²⁶ is not an isolated root's held floor.
+  deep gain estimate 5.8×10⁻³⁴ (`rt_xcount.py` on T1_c24, good to a factor of a few), that is about 4×10⁻⁵⁰, at the
+  solver's floor. So the first order cannot show at δ = 10⁻¹⁷, and #1022's 2×10⁻²⁶ is not an isolated root's held
+  floor.
 - An isolated root, second order. B(u, u) = (F(c + u) + F(c − u)) / 2 − F(c) has max|B(u, u)| = 17.5 (q₀) and 17.8
   (q₁). On a root set the part of δ²B(u, u) outside the range of J restricted to q̂'s complement vanishes (a tangent's
   second-order condition). At an isolated root it is generically a fraction of (δ max|z|)² max|B(u, u)|, which is
