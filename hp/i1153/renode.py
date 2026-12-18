@@ -89,11 +89,15 @@ def integ(pt):
     return np.real(np.fft.ifft(f))
 
 
-def lowpass(pt, kmax):
+def lowpass(pt, kmax, taper=0.0):
+    """pt's harmonics above kmax dropped and, with taper q0 > 0, the rest weighted by exp(-(q / q0)^2) (a chart smooth
+    enough for a stretched tau grid, #1302)"""
     M = len(pt)
     q = np.fft.fftfreq(M, d=1.0 / M)
     G = np.fft.fft(pt)
     G[np.abs(q) > kmax] = 0
+    if taper:
+        G *= np.exp(-(q / taper) ** 2)
     out = np.real(np.fft.ifft(G))
     return out - out.mean()
 
@@ -120,8 +124,8 @@ class Profile:
                     m_margin=float(mm.min()), min_xxi=float(xx.min()), h_max=float(np.abs(h).max()),
                     omega_hp_peak=float(self.omega * np.abs(hp).max()))
 
-    def design(self, eps0, f=0.0, kmax=80, bfloor=0.2, comp=5.0):
-        """h and h' for the softplus threshold eps0 + f"""
+    def design(self, eps0, f=0.0, kmax=80, bfloor=0.2, comp=5.0, taper=0.0):
+        """h and h' for the softplus threshold eps0 + f (taper: lowpass's)"""
         gg = self.C - self.X
         g = gg.min(axis=0)
         ee = eps0 + f
@@ -133,14 +137,14 @@ class Profile:
         wgt = np.clip(g - comp * ee, 0, None)
         if wgt.sum() == 0:
             wgt = np.clip(g - g.min(), 0, None)
-        pt = lowpass(pos - pos.mean() * wgt / wgt.mean(), kmax)
+        pt = lowpass(pos - pos.mean() * wgt / wgt.mean(), kmax, taper)
         return integ(pt), pt
 
-    def designed(self, eps0, kmax=80, steps=12):
+    def designed(self, eps0, kmax=80, steps=12, taper=0.0):
         """the design raised by f until the model margin reaches 0.9 eps0 (at most `steps` raises)"""
         f = 0.0
         for _ in range(steps):
-            h, hp = self.design(eps0, f, kmax)
+            h, hp = self.design(eps0, f, kmax, taper=taper)
             ev = self.evaluate(h, hp)
             if ev["margin"] >= 0.9 * eps0:
                 break
