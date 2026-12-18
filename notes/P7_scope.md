@@ -420,6 +420,9 @@ the outside.
 - 2026-12-18 12:20 UTC. Lever runs done (raw `I366-mac/`). Results in 4.4.3–4.4.6: best estimate 26.5–32.7 at
   Z_b = 0.04 with (a) and (c); (b) gains 0.24, against the plan's prediction of about half, because the zero's O(1/n)
   shift must stay in 𝒦; (c) gains 5.8, not 6.9, because Krawczyk's Cauchy term binds.
+- 2026-12-18 12:23 UTC. Raw output pushed (raw-data commit 756b3ad98). `check_la_sites.py`: 0 left, 0 stale;
+  `check_numbers.py --selftest`: 3190 of 3190 checks pass. No certificate computed. B8's arc-mode scan is left for a
+  runner.
 
 ## 5. Staged plan
 
