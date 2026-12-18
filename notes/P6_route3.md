@@ -409,8 +409,9 @@ The split is proved in Lean for any inputs and j ≥ 2, and for the three inputs
 - **Tuned inputs keep the form: a conjecture.** It does not follow from the envelope (H1) and the cancellation (H2) as
   stated, since (H2) is qualitative and gives neither the j⁻² rate nor a ν-uniform constant (§10.4; the review
   [P6_route3_review.md](P6_route3_review.md), finding 2). On `amp_flint`'s real tuned sequences at the first tuned
-  orders of harmonics 5 and 7, the increments stay O(j⁻²) (numerical evidence, §10.4). The de-mixing control fails
-  there.
+  orders of harmonics 5 to 11, the increments stay O(j⁻²) (numerical evidence, §10.4 and §10.7). The de-mixing control
+  fails there, at ν = 11 only from J = 1600 on. §10.7 also finds X̄_μ = 2|f_μ^{(μ)}| and a whole-increment constant
+  that falls with ν.
 - **The large-parameter literature was not needed.** The bound uses only B1's elementary inequalities, two Γ identities
   (DLMF §5.4), the limit of a Γ ratio (DLMF §5.11) and ψ(x + 1) − ψ(x) = 1/x (DLMF §5.5), so Paris, Temme and Olde
   Daalhuis were not read for it.
@@ -530,8 +531,9 @@ This does not give the form C ν/j² for tuned inputs (the review, P6_route3_rev
 the interior bound over, with X̄_μ for |p|. The explicit part's j⁻² rate and its ν-uniform constant come from the
 input's exact Kummer form, and (H2) is qualitative, so it supplies neither. They would follow from a quantitative (H2′):
 the explicit part of the tuned increment is at most C₂ X̄_μ ν/j² for j ≥ j₀, with C₂ independent of ν. (H2′) is open,
-and so is X̄_μ's dependence on ν. The real first tuned order of harmonic ν ≥ 7 also has terms outside the one-step
-class (two non-background factors, nested lapse terms). So the form for tuned inputs is a *conjecture*.
+and so is X̄_μ's dependence on ν (§10.7 measures both up to ν = 11). The real first tuned order of harmonic ν ≥ 7 also
+has terms outside the one-step class (two non-background factors, nested lapse terms). So the form for tuned inputs is
+a *conjecture*.
 
 **The test** (`python3 route3_tuned.py 7 800`, about 10 s since §10.7). It takes `amp_flint.py`'s real expansion to
 order 7, with its tuning, and the exact normalised multiplier sequence R_j of `S_at` for every j ≥ 2, the sequence that
@@ -586,6 +588,25 @@ evidence*, not a proof. The raw logs are in folder I361-mac of the raw-data repo
 **The questions.** §10.4 tested at K = 7 whether tuned inputs keep the increments O(ν/j²). This section extends that
 test to orders 9 and 11, with the `--mutate=demix` control at each. It also measures the two open quantities of §10.4:
 the constant C₂ of (H2′) and the envelope X̄_μ of (H1), as functions of ν up to 11.
+
+**Result** (*numerical evidence*; the tables are in "The results" below).
+
+- **The form C ν/j² holds at orders 9 and 11**, at every target, with the phys fit at J = 800 and 1600 and with the
+  legacy fit at J = 800. The de-mixing control fails every target with the phys fit at J = 1600 and with the legacy fit
+  at J = 800. With the phys fit at J = 800 it does not fire at (11, 11), so that row needs J = 1600.
+- **(H1)'s envelope is the tuned amplitude.** For every tuned input μ = 3 to 9, the largest |X_l|/|T^μ_l| over
+  0 ≤ l ≤ 1600 is at l = 0. So X̄_μ = 2|f_μ^{(μ)}| and x_μ = 1, which the rule reads as bounded. X̄_μ itself falls by a
+  factor 8.55×10⁻³ to 8.56×10⁻³ per step of 2 in μ. Over [J/2, J] the ratio is at the level of the neighbour family
+  μ − 2, from 4.3×10⁻⁵ of X_0 at μ = 3 to 2.6×10⁻¹⁹ at μ = 9 (J = 800).
+- **The whole increment's constant Ĉ is bounded, and falls fast**: 1.3×10⁻⁷, 2.7×10⁻¹¹, 7.7×10⁻¹⁵ and 2.9×10⁻¹⁸ at
+  ν = 5, 7, 9 and 11, 3.4 to 3.7 decades per step. That is consistent with a C₂ independent of ν, but it does not
+  measure C₂, since Ĉ also contains the interior and the terms outside the one-step class.
+- **The late increments follow the inputs' late orders with a factor independent of ν.** Ĉ^late = 3.17, 3.46, 3.34 and
+  3.03 ×10⁻⁶ at ν = 5 to 11, within 14% of one another, and 2.03×10⁻⁶ at ν = 3, whose input is the background. The
+  value at ν = 11 was predicted from K = 9 and met its bars.
+- **The legacy fit is not accurate enough for this test past order 7.** It leaves 6.9×10⁻¹¹ of f_7^{(7)} and 2.6×10⁻⁶
+  of f_9^{(9)} untuned, and those rests set the late increments at ν = 9 and 11. The phys fit at 640 bits removes them
+  (its fit error is at most 5×10⁻²⁹ of f).
 
 **Speed.** The script now builds the expansion with `amp_flint_par.AmpPar`, the same algebra and legacy fit as
 `amp_flint.Amp`, which `--serial` keeps as the reference. The two differ only by the serial code's 50-digit rounding of
@@ -683,18 +704,153 @@ f's fit error, the spread of S over the number of fit terms. K = 9 runs first as
 `--mutate=demix` control. If the own-family rest is the tuning error, it falls with the phys fit to about that error,
 and a neighbour family takes over where it is larger. That is an expectation, not a bar.
 
+#### The results
+
+Raw I361-mac: `k11/` (legacy fit), `k9phys/` and `k11phys/` (phys fit, J = 800), `k11phys_J1600/`. The rows of
+orders 1 to 7 at K = 9 and 11 equal those at K = 7 digit for digit, on each fit.
+
+**Verdicts against the bars.**
+
+| bar | legacy fit, J = 800 | phys fit, J = 800 | phys fit, J = 1600 | verdict |
+|---|---|---|---|---|
+| 1. window rule at every first tuned order | holds | holds | holds | OK |
+| 1. window rule at the later orders | holds | holds | holds | OK |
+| de-mixing control fails every target | yes, 1.15 to 2.01 | not at (11, 11): 0.295, 0.929 | yes, max ratio ≥ 1.56 | OK at J = 1600 |
+| 3. X̄_μ converged, μ = 3 to 9; X̄_1 = 1 | yes | yes | yes | OK |
+| 5. x_μ over ν = 5 to 11 | bounded (x = 1) | bounded (x = 1) | bounded (x = 1) | OK |
+| 5. Ĉ over ν = 5 to 11 | bounded, s = −10.4, g = 0.0053 | bounded, s = −30.9, g = 2.2×10⁻¹¹ | bounded, the same | OK |
+| 6. precision guard, at most 10⁻⁶ | 2.6×10⁻²⁴ | 1.1×10⁻¹⁰⁷ | 1.5×10⁻⁹⁴ | OK |
+| 7. planted truth; its control | PASS; FAIL, exit 1 | | | OK |
+| added 3. Ĉ^late(11) in [1.3, 7.1]×10⁻⁶ | 3.11×10⁻⁶ | 3.03×10⁻⁶ | 2.60×10⁻⁶ | OK |
+| added 4. Ĉ^late over ν = 5 to 11 | bounded, s = −0.12 | bounded, s = −0.045 | bounded, s = −0.15 | OK |
+
+The legacy fit's rows at ν = 9 and 11 pass, but they test mostly the untuned rest, a Kummer input, which §10 already
+covers. The phys rows are the test of the tuned inputs.
+
+**The new targets** (g_j's window maxima and their ratios; the phys control's ratios at J = 1600 last):
+
+| target | fit, J | M1 | M2 | M3 | M2/M1 | M3/M2 | control M2/M1, M3/M2 |
+|---|---|---|---|---|---|---|---|
+| (9, 9) | legacy, 800 | 2.515×10⁻²² | 1.516×10⁻²² | 1.166×10⁻²² | 0.603 | 0.769 | 1.48, 1.72 |
+| (9, 9) | phys, 800 | 2.268×10⁻²⁵ | 6.272×10⁻²⁶ | 3.243×10⁻²⁶ | 0.277 | 0.517 | 0.64, 1.46 |
+| (9, 9) | phys, 1600 | 6.272×10⁻²⁶ | 3.243×10⁻²⁶ | 2.323×10⁻²⁶ | 0.517 | 0.716 | 1.46, 1.71 |
+| (11, 11) | legacy, 800 | 1.143×10⁻¹⁹ | 6.025×10⁻²⁰ | 4.320×10⁻²⁰ | 0.527 | 0.717 | 1.31, 1.66 |
+| (11, 11) | phys, 800 | 7.526×10⁻³² | 1.113×10⁻³² | 4.174×10⁻³³ | 0.148 | 0.375 | 0.295, 0.929 |
+| (11, 11) | phys, 1600 | 1.113×10⁻³² | 4.174×10⁻³³ | 2.542×10⁻³³ | 0.375 | 0.609 | 0.93, 1.56 |
+| (7, 9) | legacy, 800 | 4.120×10⁻¹⁷ | 4.222×10⁻¹⁷ | 4.267×10⁻¹⁷ | 1.02 | 1.01 | 1.15, 1.33 |
+| (7, 9) | phys, 800 | 6.503×10⁻¹⁹ | 2.961×10⁻¹⁹ | 1.998×10⁻¹⁹ | 0.455 | 0.675 | 1.28, 1.62 |
+| (9, 11) | legacy, 800 | 1.874×10⁻¹⁴ | 1.680×10⁻¹⁴ | 1.625×10⁻¹⁴ | 0.896 | 0.968 | 1.21, 1.54 |
+| (9, 11) | phys, 800 | 2.019×10⁻²⁵ | 5.504×10⁻²⁶ | 2.850×10⁻²⁶ | 0.273 | 0.518 | 0.627, 1.43 |
+
+The control's column is for the run of the same row. At J = 1600 the (7, 9) and (9, 11) controls give 1.62, 1.77 and
+1.43, 1.67. With the phys fit the window maxima of (9, 9) and (11, 11) still fall from window to window, as at ν = 5 and
+7, while the legacy rows of (7, 9) and (9, 11) are flat, as the Kummer rest makes them.
+
+**The envelope of the tuned inputs** (phys fit, J = 800; the late column at J = 1600 last):
+
+| μ | input of ν | \|X_0\| = 2\|f\| | max at l | x_μ | late / \|X_0\| | late ratio change | fit error of f / \|f\| | legacy: late / \|X_0\|, change | late / \|X_0\|, J = 1600 |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 3 | 1 | 0 | 1 | 1 | 10⁻¹⁹⁴ | — | 1, 2×10⁻⁹⁷ | 1 |
+| 3 | 5 | 8.576×10⁻³ | 0 | 1 | 4.311×10⁻⁵ | 0.96 | 4.9×10⁻²⁹ | the same | 4.167×10⁻⁵ |
+| 5 | 7 | 7.336×10⁻⁵ | 0 | 1 | 8.844×10⁻¹⁰ | 1.76 | 4.7×10⁻³⁵ | 8.724×10⁻¹⁰, 1.75 | 7.985×10⁻¹⁰ |
+| 7 | 9 | 6.280×10⁻⁷ | 0 | 1 | 1.548×10⁻¹⁴ | 2.22 | 5.3×10⁻⁴³ | 6.936×10⁻¹¹, 4.0×10⁻⁴ | 1.262×10⁻¹⁴ |
+| 9 | 11 | 5.377×10⁻⁹ | 0 | 1 | 2.561×10⁻¹⁹ | 2.23 | 7.1×10⁻⁵² | 2.582×10⁻⁶, 8.6×10⁻¹⁰ | 1.819×10⁻¹⁹ |
+
+X̄_μ = |X_0| in every run, at J = 800 and 1600, so (H1) holds on 0 ≤ l ≤ 1600 with the tuned amplitude itself as the
+envelope. Beyond l = J the ratio would have to climb back above X_0 for that to fail, while over [J/2, J] it sits 4 to
+19 decades below X_0 and still falls slowly.
+
+**The constants** (Ĉ is the same at J = 800 and 1600, its maximum being at j₀):
+
+| ν | X̄_{ν−2} | Ĉ(ν), phys (at j) | Ĉ(ν), legacy | Ĉ^late, phys, J = 800 | Ĉ^late, phys, J = 1600 | Ĉ^late, legacy, J = 800 |
+|---|---|---|---|---|---|---|
+| 3 | 1 | 2.685×10⁻⁵ (10) | 2.685×10⁻⁵ | 2.025×10⁻⁶ | 1.948×10⁻⁶ | 2.025×10⁻⁶ |
+| 5 | 8.576×10⁻³ | 1.309×10⁻⁷ (10) | 1.309×10⁻⁷ | 3.166×10⁻⁶ | 2.952×10⁻⁶ | 3.166×10⁻⁶ |
+| 7 | 7.336×10⁻⁵ | 2.731×10⁻¹¹ (14) | 2.731×10⁻¹¹ | 3.464×10⁻⁶ | 3.132×10⁻⁶ | 3.528×10⁻⁶ |
+| 9 | 6.280×10⁻⁷ | 7.693×10⁻¹⁵ (18) | 2.138×10⁻¹⁴ | 3.335×10⁻⁶ | 2.932×10⁻⁶ | 2.677×10⁻⁶ |
+| 11 | 5.377×10⁻⁹ | 2.913×10⁻¹⁸ (22) | 6.918×10⁻¹⁰ | 3.031×10⁻⁶ | 2.599×10⁻⁶ | 3.112×10⁻⁶ |
+
+The trend rule's slopes against ν (σ) are −4.09 for Ĉ and −0.008 for Ĉ^late (phys, J = 800), so neither uses any of
+the e^{0.736ν} that (★) allows.
+
+**What the numbers are.** Every value is one computed number: a maximum of an exact sequence (ball arithmetic, inside
+the precision guard) over a finite range, j₀ ≤ j < J or 0 ≤ l ≤ J. No ± is quoted. A supremum over all j or l is
+extrapolated from the falling window maxima and from the ratio's level over [J/2, J]. The change from J = 800 to 1600
+shows how much the late quantities depend on the window: Ĉ^late falls by 4% at ν = 3 and by 14% at ν = 11. The fit
+error of f is the spread of S over the number of fit terms, an estimator range and not an enclosure. s, g and σ
+describe four points and carry no error bar.
+
+**What it says about (H1) and (H2′).** (H1) holds at ν ≤ 11 with X̄_μ = 2|f_μ^{(μ)}|, so X̄_μ's dependence on ν is the
+tuned amplitude's. For (H2′), the whole increment at the first tuned order satisfies |ΔR_j/K_ν| ≤ Ĉ X̄_{ν−2} ν/j² for
+j₀ ≤ j < J with Ĉ ≤ 1.3×10⁻⁷ at every ν = 5 to 11, so the form of (H2′) holds for the whole increment with a constant
+far below §10's C_{ν−2} = 28.45. The explicit part alone is the whole increment minus the interior, which (H1) bounds by
+Cr X̄_{ν−2} ν/j² with Cr = 27.885 (§10.2), and minus the terms outside the one-step class, which are not separated here.
+So the data are consistent with a C₂ independent of ν but do not measure it. The sharper pattern is Ĉ^late's: the late
+increments are about 3×10⁻⁶ ν/j² times the input's late envelope, at every ν, whichever family carries the late orders
+(the neighbour family with the phys fit, the untuned own family with the legacy fit at μ = 7 and 9).
+
+#### Discrepancies
+
+1. **§10.4's table carries the legacy fit's tuning rest.** With the phys fit, the (7, 7) and (5, 7) rows move by up to
+   0.7% ((7, 7)'s M2 from 3.335×10⁻¹⁹ to 3.359×10⁻¹⁹, its M3/M2 from 0.677 to 0.669). The legacy f_5^{(5)} differs from
+   the phys one by 1.1×10⁻¹¹ of itself (`--fits`, raw `fits_K9_J800.log`). The verdicts do not change, and §10.4's
+   table stays as the record of the legacy fit.
+2. **"ΔR_j does not depend on the fit error" held only for the target's own f.** The script's docstring said so for
+   every tuning constant. The inputs' constants come from the same fit, and their errors enter ΔR_j as Kummer inputs.
+   With the legacy fit they set the late increments at ν = 9 and 11, whose M3 are 3.6×10³ and 1.0×10¹³ times the phys
+   values. The docstring now says so.
+3. **The legacy fit's tuning is off earlier than amp_flint_par's docstring says.** That docstring dates the bias of the
+   legacy basis from k = 11 (ν ≥ 7). Here the legacy f_3^{(3)}, f_5^{(5)}, f_7^{(7)} and f_9^{(9)} differ from the phys
+   ones by 1.1×10⁻¹², 1.1×10⁻¹¹, 7.6×10⁻¹¹ and 2.6×10⁻⁶ of f (`--fits`), while their fit residuals are 10⁻⁴¹ to 10⁻³⁴
+   (raw `amp_flint_par_legacy_K11_J800.log`) and the phys fit's own error is at most 5×10⁻²⁹ of f. In the d tables
+   the own-family rests of μ = 7 and 9 are 6.9×10⁻¹¹ and 2.6×10⁻⁶ of f. amp_flint_par.py is outside this task's files
+   and was not changed.
+4. **Rule 1's J = 800 is too short for the control at ν = 11 with the phys fit.** The control does not fire at
+   (11, 11) there and fires at J = 1600. At (9, 9) it fires at J = 800 only through M3/M2 = 1.46.
+5. **The added test was formed on data that turned out to be the tuning rest.** Its ν = 9 value, 2.68×10⁻⁶, was the
+   legacy rest's. The phys values (3.34×10⁻⁶ at ν = 9) lie inside the same bars.
+
+#### What is not covered
+
+- C₂ itself: Ĉ bounds the whole increment, and the explicit part is not separated from the interior and the terms
+  outside the one-step class.
+- ν > 11, j or l beyond 1600, and any ω but the physical one.
+- The head j < j₀ for tuned inputs (§11.5): Ĉ starts at j₀.
+- A reason for Ĉ^late's factor of about 3×10⁻⁶. It is close to |ρ^{ν−2}_∞| ≈ e^{−πω} = 6.1×10⁻⁶ times a number of
+  order one, which was not checked.
+
+#### Reproduce
+
+From `solver/proof/` with venv-314 (python-flint 0.9.0, mpmath 1.3.0). Times on an Apple M5 at nice 10.
+
+```
+python3 route3_tuned.py --planted                          # the planted truth: PASS, exit 0
+python3 route3_tuned.py --planted --mutate=nonu            # its control: FAIL, exit 1
+python3 route3_tuned.py 7 800                              # ~10 s: 10.4's table digit for digit; PASS
+python3 route3_tuned.py 7 800 --serial                     # ~2 min: the same table on amp_flint.Amp; PASS
+python3 route3_tuned.py 11 800                             # ~35 s, legacy fit; PASS
+python3 route3_tuned.py 11 800 --mutate=demix              # fails every target, exit 1
+python3 route3_tuned.py 11 800 --fit=phys                  # ~2 min, 0.7 GB; PASS
+python3 route3_tuned.py 11 800 --fit=phys --mutate=demix   # exit 1, but (11, 11) holds: no power there
+python3 route3_tuned.py 11 1600 --fit=phys                 # ~4.5 min, 1.5 GB; PASS
+python3 route3_tuned.py 11 1600 --fit=phys --mutate=demix  # fails every target, exit 1
+python3 route3_tuned.py 9 800 --fits                       # ~1 min: the legacy f against the phys f (discrepancy 3)
+```
+
 #### Progress
 
 - 2026-12-18 08:33 UTC: rules fixed, planted truth and the K = 7 reproduction done; the K = 9 pilot is next.
 - 2026-12-18 08:37 UTC: K = 9 and its control done; the test of Ĉ^late at ν = 11 fixed; K = 11 is next.
 - 2026-12-18 08:41 UTC: K = 11 and its control done (legacy fit); the own-family rest of μ = 7 and 9 found; the phys
   rerun, K = 9 first, is next.
-- 2026-12-18 08:53 UTC: K = 9 and K = 11 done with the phys fit (58 s and 104 s), all bars met. **The phys control does
-  not fire at (11, 11)**: with E × 3/2 its window ratios are 0.295 and 0.929 at J = 800, so the run's O(1/j) detection
+- 2026-12-18 08:53 UTC: K = 9 and K = 11 done with the phys fit (58 s and 104 s), all bars met. The phys control does
+  not fire at (11, 11): with E × 3/2 its window ratios are 0.295 and 0.929 at J = 800, so the run's O(1/j) detection
   has no demonstrated power there. At (9, 9) it fires only through M3/M2 = 1.46. As with §10.3's ψ control, the
   crossing point of the planted O(1/j) part moves out with ν, and with the phys fit the inputs' late orders, which carry
   it, are small. So K = 11 with the phys fit runs again at J = 1600, with its control, every bar unchanged. The J = 800
   results stand as recorded; the (11, 11) row at J = 800 is reported as untested by its control.
+- 2026-12-18 09:05 UTC: K = 11 at J = 1600 with the phys fit and its control done (255 s, 1.5 GB): every target holds,
+  and the control fails every target. Results, discrepancies and reproduction written up; done.
 
 ## 11. The head j < 2ν (#1015)
 
