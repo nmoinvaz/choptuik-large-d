@@ -2149,13 +2149,19 @@ system, so a Newton step cannot move along them.
   Φ_pred = max|Σ λᵢ rᵢ| with λ = −ρ⁻¹ f_t(t_s, 0) and ρⱼᵢ = (Uᵀrᵢ)ⱼ, j ≤ 4; pass as `iso`. `iso4_2` is `iso4` with
   σ₁ = 10⁻⁴⁰ and β = 1 at δ = 10⁻¹⁷ and 10⁻¹⁶; pass as `iso2`. Controls that must fail: `set4 --mutate=wrongdir`
   replaces the fourth tangent row by a b-direction, and `iso4 --mutate=delta0` as `iso --mutate=delta0`.
+- Amended 2026-12-18 13:50, after trial runs and before the recorded checks and any four-hold RT run. The first trial
+  of `set4 --mutate=wrongdir` moved the start along the first, tangent row. The b-row's f64 rounding has a part of
+  about 10⁻¹⁶ along the freed fourth tangent direction, so a 2×10⁻¹¹ move along it satisfied the hold, and Φ fell to
+  4×10⁻⁴⁴. The control now moves the start along its b-row, as `set --mutate=wrongdir` does. The RT runs hold all four
+  deep directions and leave none free.
 
 **Progress** (UTC).
 - 2026-12-18 13:05. Started. Inputs read: Q_c24 (sha256 54e91230), c (0c8f3de8), #1022's moved states.
 - 2026-12-18 13:21. Design and bars written and committed (d6af0d59), before any re-solve.
 - 2026-12-18 13:30. rt_held.py written. Trial runs of the planted cases led to the amendment above.
 - 2026-12-18 13:27. Recorded checks; U0 and H0 (controls pass), then H1 and H2 (13:30 to 13:32, UNDECIDED).
-- 2026-12-18 13:37. The four-hold variant written and committed before its runs.
+- 2026-12-18 13:38. The four-hold variant written and committed (3a162a9d) before its runs.
+- 2026-12-18 13:50. rt_held.py takes several holds. The single-hold checks print the same values as before.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
