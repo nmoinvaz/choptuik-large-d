@@ -133,8 +133,8 @@ Three remarks:
 
 ## 2. What the rigorous precedents do
 
-**Xie & Tanveer** (Saffman–Taylor fingers, ARMA 166 (2003) *(unverified)*); **Xie** (kinetic undercooling,
-arXiv:1610.00076). The architecture is:
+**Xie & Tanveer** (Saffman–Taylor fingers, ARMA 166 (2003) 219–286; Tanveer & Xie, CPAM 56 (2003) 353–402); **Xie**
+(kinetic undercooling, arXiv:1610.00076). The architecture is:
 
 1. Reformulate as an integro-differential problem on a complex domain. Drop the symmetry condition to get a
    **half problem**, which has a solution for every value of the selection parameter.
@@ -143,8 +143,11 @@ arXiv:1610.00076). The architecture is:
    the symmetry condition is asymptotically $`\tilde S(\alpha)\,e^{-\eta}`$, with $`\tilde S`$ the Stokes constant of the
    inner equation (Theorem 1.11 in arXiv:1610.00076).
 3. At a zero β₀ of $`\tilde S`$ with $`\tilde S'(\beta_0) \ne 0`$, the implicit function theorem gives an analytic branch β(ε^{2/3}) → β₀
-   on which the symmetry condition holds (Theorem 1.12). The full "exists iff S = 0" statement is proved at the level
-   of the inner equation. For the full problem, existence near each simple zero is what is proved.
+   on which the symmetry condition holds (Theorem 1.12). In Xie (arXiv:1610.00076) the full "exists iff S = 0"
+   statement is proved at the level of the inner equation, and for the full problem existence near each simple zero. In
+   Xie–Tanveer both directions are proved for the full problem within their function class, pointwise in a (ARMA
+   Theorem 1.11), and Tanveer–Xie show every classical solution near a Saffman–Taylor finger lies in that class (CPAM
+   Theorem 1.3). Neither proves that S̃ has zeros (notes/LIT_REVIEW.md §6.2).
 
 The map onto our problem:
 
@@ -498,7 +501,7 @@ the large-n form of C(n, s). This matches the double-double finding that Δ(D) i
 
 *Superseded in part by the second pass: see Section 13 for the current status.*
 
-**Open, and the main work: the global continuation (Xie–Tanveer's step 2).**
+**Open, and the main work: the global continuation (Xie–Tanveer's step (a), their §§2–3).**
 - Prove that the centre-regular solution of B3, continued through a complex domain $`\mathcal D_n`$, exists with uniform
   bounds on all of $`\mathcal D_n`$. The domain must:
   - contain the real segment [δ, 1 − δ];
@@ -507,7 +510,8 @@ the large-n form of C(n, s). This matches the double-double finding that Δ(D) i
   - extend to |x| ~ √n.
 - The method is a contraction in weighted spaces of functions analytic on $`\mathcal D_n`$. The weights must track the
   exponentially large fast mode $`e^{-n\Phi}`$ where Re Φ < 0, i.e. x < 1/√2 on the real axis. In Xie–Tanveer this is the
-  longest part of the proof.
+  longest part of the proof. Their norms carry algebraic weights only; the WKB exponentials are kept bounded by
+  integrating along paths on which Re P is monotone (ARMA Lemmas 2.37–2.38).
 - The M-harmonic system adds the N-fold fast block, which by B2 is λ_u times the identity at leading order. So the
   contraction can be set up harmonic by harmonic with order-1 coupling. That is harmless for fixed M; uniformity in M is
   gap (b).
@@ -790,7 +794,7 @@ estimate gives the C¹ statement. $`\square`$
 
 ## 11. New (second pass): Lemma B8, the global continuation
 
-This is the step Xie and Tanveer call the main estimate.
+This is the counterpart of Xie–Tanveer's §3, the contraction for their Weak Problem (ARMA Theorem 3.18).
 
 **Domain.** Fix δ ∈ (0, ¼), κ ∈ (0, π/4) and κ₁ > ½. Put α = π/4 + κ/2 and $`R_n = (\kappa_1 n/\ln n)^{1/2}`$. Define
 
@@ -1086,7 +1090,8 @@ block-diagonalization" and "the transport of the jump along the Stokes line" (no
   approximation with error bounds, including at singularities).
 - W. Balser, *Formal Power Series and Linear Systems of Meromorphic Ordinary Differential Equations*, Springer 2000.
 - X. Xie and S. Tanveer, *Rigorous results in steady finger selection in viscous fingering*, Arch. Ration. Mech. Anal.
-  166 (2003) 219–286 *(unverified)*; X. Xie, *Rigorous results in existence and selection of Saffman–Taylor fingers by
-  kinetic undercooling*, arXiv:1610.00076.
+  166 (2003) 219–286, doi:10.1007/s00205-002-0235-4; S. Tanveer and X. Xie, *Analyticity and nonexistence of classical
+  steady Hele-Shaw fingers*, Comm. Pure Appl. Math. 56 (2003) 353–402, doi:10.1002/cpa.3030; X. Xie, *Rigorous
+  results in existence and selection of Saffman–Taylor fingers by kinetic undercooling*, arXiv:1610.00076.
 - I. Baldomá, E. Fontich, M. Guardia and T. M. Seara, *Exponentially small splitting of separatrices beyond Melnikov
   analysis: rigorous results*, arXiv:1201.5152.

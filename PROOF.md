@@ -26,9 +26,11 @@ Contents
 - **The structure of the problem is a known one.** "A smooth solution exists only if an exponentially small Stokes
   multiplier of an inner equation vanishes, and the selected parameter is a zero of that multiplier" is exactly the
   structure of Saffman–Taylor finger selection and dendrite (needle crystal) selection. For those problems the selection
-  was derived formally in 1986–91 (Combescot et al., Hong–Langer, Tanveer, Kruskal–Segur) and *proved* about 15 years
-  later by Xie and Tanveer, by analytic continuation into the complex plane, contraction mappings in weighted spaces of
-  analytic functions, and the implicit function theorem at a simple zero of the multiplier. That is the template for
+  was derived formally in 1986–91 (Combescot et al., Hong–Langer, Tanveer, Kruskal–Segur). For Saffman–Taylor fingers
+  of width near ½ it was *proved* about 15 years later by Xie and Tanveer, given the numerically computed simple zeros
+  of the inner Stokes constant, by analytic continuation into the complex plane, contraction mappings in spaces of
+  analytic functions with algebraic weights, and the implicit function theorem at a simple zero of the constant
+  (notes/LIT_REVIEW.md §6.2); needle crystals followed in Xie's own paper (not read here). That is the template for
   layer B.
 - **Rigorous Stokes constants of inner equations are now computer-provable.** Baldomá, Capiński, Guardia and Seara
   (arXiv:2206.13840) give a computer-assisted proof of the value (and non-vanishing) of the Stokes constant of an inner
@@ -110,10 +112,10 @@ coefficient, is proved. The nonlinear steps are in §4 (layer A) and §5 (layer 
 | Work | What it proves | How it maps onto this problem |
 |---|---|---|
 | Kruskal & Segur, *Asymptotics beyond all orders in a model of crystal growth*, Stud. Appl. Math. 85 (1991) 129–181 | the formal selection mechanism: a solution exists only if an exponentially small term, the Stokes multiplier of an inner equation near a complex singularity, vanishes | the same mechanism; our inner problem plays the role of their inner equation, and our light cone that of their symmetry condition |
-| Combescot, Dombre, Hakim, Pomeau & Pumir, PRL 56 (1986) 2036; Hong & Langer, PRL 56 (1986) 2032; Tanveer, Phys. Fluids 30 (1987) 1589 *(Tanveer unverified)* | finger-width selection in Hele-Shaw flow by the zeros of an inner Stokes multiplier (formal) | a selected continuous parameter (finger width λ ↔ our ω) from the discrete zeros of S |
-| Xie & Tanveer, *Rigorous results in steady finger selection in viscous fingering*, Arch. Ration. Mech. Anal. 166 (2003) 219–286; Tanveer & Xie, *Analyticity and nonexistence of classical steady Hele-Shaw fingers*, Comm. Pure Appl. Math. 56 (2003) 353–402 | the rigorous version: a steady finger exists for small surface tension iff the inner Stokes multiplier vanishes; at a simple zero the implicit function theorem gives the selected width | the template for Theorem B: weighted spaces of functions analytic in a complex domain, contraction for a "half problem" without the symmetry condition, then the symmetry condition ⇔ S = 0, then the IFT |
+| Combescot, Dombre, Hakim, Pomeau & Pumir, PRL 56 (1986) 2036; Hong & Langer, PRL 56 (1986) 2032; Tanveer, Phys. Fluids 30 (1987) 1589–1605 | finger-width selection in Hele-Shaw flow by the zeros of an inner Stokes multiplier (formal) | a selected continuous parameter (finger width λ ↔ our ω) from the discrete zeros of S |
+| Xie & Tanveer, *Rigorous results in steady finger selection in viscous fingering*, Arch. Ration. Mech. Anal. 166 (2003) 219–286; Tanveer & Xie, *Analyticity and nonexistence of classical steady Hele-Shaw fingers*, Comm. Pure Appl. Math. 56 (2003) 353–402 | for widths λ ∈ [½, λ_m], λ_m − ½ small, in a class of functions analytic on a complex region with algebraic weights: at each simple zero of the Stokes constant S̃(a) of a scalar inner ODE a finger exists with (2λ−1)/(1−λ) = ε^{4/3}β(ε^{2/3}), and none exists for fixed a with S̃(a) ≠ 0 (ARMA Theorem 1.11); the zeros are taken from Combescot et al.'s numerics. Tanveer–Xie: every classical finger near a Saffman–Taylor one lies in that class, and none exists for fixed λ < ½ at small surface tension, given a numerically computed non-zero Stokes constant (CPAM Theorems 1.3, 1.8) | the template for Theorem B: weighted spaces of functions analytic in a complex domain, contraction for a "half problem" without the symmetry condition, then the symmetry condition ⇔ Im ψ = 0 at one inner point, whose limit is S̃(a), then the IFT; one unknown of one variable, so nothing on gap (b) (notes/P6_scope.md §9) |
 | Xie, *Rigorous results in existence and selection of Saffman–Taylor fingers by kinetic undercooling*, arXiv:1610.00076 | the same for a variant where the coefficients are non-analytic at the tip; Theorems 1.11–1.12 there give Im ψ₀ ~ S̃(α)e^(−η), and S̃(β₀) = 0, S̃′(β₀) ≠ 0 gives the selected branch by the IFT | the closest modern statement of "existence ⇔ S = 0 at a simple zero"; also how to handle Stokes lines meeting a non-analytic point (our light cone is a regular singular point, gap (c)) |
-| Xie, *Rigorous results in selection of steady needle crystals*, J. Differential Equations 197 (2004) 349–426 *(unverified)* | dendrite selection with anisotropic surface tension | a second instance of the same proof architecture |
+| Xie, *Rigorous results in selection of steady needle crystals*, J. Differential Equations 197 (2004) 349–426 (not read here) | dendrite selection with anisotropic surface tension | a second instance of the same proof architecture |
 | Costin, *On Borel summation and Stokes phenomena for rank-1 nonlinear systems of ordinary differential equations*, Duke Math. J. 93 (1998) 289–344, arXiv:math/0608408; Costin, *Asymptotics and Borel summability*, CRC 2008 | formal transseries solutions of analytic rank-one nonlinear ODE systems are Borel summable; resummed transseries are exactly the solutions decaying in sectors; the Stokes phenomenon as a change of transseries constant across a Stokes line | gap (a) for each fixed harmonic truncation: the inner problem at ξ → ∞ is (after t = 1/ξ) a rank-one irregular singular point; its fast mode $`e^{-1/(2\xi^2)}`$ is the exponential, and S is the Stokes constant in Costin's sense |
 | Costin & Tanveer, *Nonlinear evolution PDEs in R⁺ × C^d: existence and uniqueness of solutions, asymptotic and Borel summability properties*, Ann. IHP (C) 24 (2007) 795–823; *Borel summability of Navier–Stokes equation in R³ and small time existence*, arXiv:math/0612063 | Borel summability and existence for evolution PDEs; the Navier–Stokes paper works in strip-analytic weighted Fourier norms, the 2007 paper does not (notes/LIT_REVIEW.md §6.1) | the tool for gap (b): treat the θ-dependence in a space of functions analytic on a strip $`\lvert\mathrm{Im}\,\theta\rvert\lt\sigma`$ instead of harmonic by harmonic |
 | Chapman, King & Adams, *Exponential asymptotics and Stokes lines in nonlinear ordinary differential equations*, Proc. R. Soc. A 454 (1998) 2733–2755 | the late-order (Dingle) method for nonlinear ODEs: singulant, prefactor, Stokes switching | the formal backbone of Proposition 4 and the outer–inner matching; already used here |
@@ -328,8 +330,9 @@ The canonical status, link by link, is [proof/C_selection.md](proof/C_selection.
 | outer Borel plane | hypothesis (H-σ): proved in the linear case and near ζ = 0; not used by Theorem B(M) ([proof/B3_borel.md](proof/B3_borel.md)) |
 | **Theorem B(1)** | **certified, assuming Braaksma's theorem** (n ≥ e^{89.75}, \|p_n − p*\| ≤ e^{67.84}/n; [proof/B_chain.md](proof/B_chain.md) §15): B5(2) in label form (lemma L), Lemma P and B7 by a Krawczyk test; the light cone by Lemma LC (B8 in the exact light-cone gauge up to x = 1) and Lemma J; B6 and the transport factor are not needed. Two independent reviews ([proof/P2_review.md](proof/P2_review.md), [proof/P2b_review.md](proof/P2b_review.md)) confirm it; they re-implement B7, Lemma LC and Lemma J, and the seven corrections, now applied, change no constant |
 
-**Architecture (after Xie–Tanveer).** Work with the self-similar unknowns (p, m, b, c) as functions of (x, θ) analytic
-in θ on a strip and in x on a complex domain that reaches the inner region x ~ √n and the light cone x = 1.
+**Architecture (after Xie–Tanveer for the complex-domain continuation, the matching and the IFT; the θ-strip has no
+counterpart there).** Work with the self-similar unknowns (p, m, b, c) as functions of (x, θ) analytic in θ on a strip
+and in x on a complex domain that reaches the inner region x ~ √n and the light cone x = 1.
 
 - **B.1 Formal outer solution.** Proposition 1 (proved).
 - **B.2 Actual solutions near the formal one.** Borel summability of the 1/n expansion in sectors of the complex
@@ -356,10 +359,10 @@ in θ on a strip and in x on a complex domain that reaches the inner region x ~ 
   the λ = 1 mode). This is the output of Theorem A, plus the statement that the tuned higher harmonics depend smoothly
   on (A, ω) (the tuning conditions S_ν = 0, |ν| ≥ 3, have an invertible Jacobian; measured: condition about 2 for the
   outer 2×2 after elimination).
-- **B.7 Implicit function theorem.** As in Xie–Tanveer and Xie (2016, Theorem 1.11 and its corollary): the light-cone
-  obstruction is $`C_n(A, \omega) = \kappa_n\,[S(A,\omega) + O(n^{-1})]`$ with an explicit non-vanishing factor κ_n
-  (the half-monodromy and transport maps of B.4–B.5), so a simple zero of S continues to a zero of C_n for large n, with
-  ω_n − ω* = O(1/n).
+- **B.7 Implicit function theorem.** As in Xie–Tanveer (ARMA Theorem 4.22) and Xie (arXiv:1610.00076, Theorems
+  1.11–1.12): the light-cone obstruction is $`C_n(A, \omega) = \kappa_n\,[S(A,\omega) + O(n^{-1})]`$ with an explicit
+  non-vanishing factor κ_n (the half-monodromy and transport maps of B.4–B.5), so a simple zero of S continues to a
+  zero of C_n for large n, with ω_n − ω* = O(1/n).
 
 **Gap (b), harmonic uniformity: why it is not obviously fatal, and how to formulate it.**
 
@@ -460,13 +463,14 @@ against publisher, arXiv or catalogue records ([notes/REF_CHECK.md](notes/REF_CH
 - M. D. Kruskal, H. Segur, *Asymptotics beyond all orders in a model of crystal growth*, Stud. Appl. Math. 85 (1991)
   129–181.
 - R. Combescot, T. Dombre, V. Hakim, Y. Pomeau, A. Pumir, PRL 56 (1986) 2036; D. C. Hong, J. S. Langer, PRL 56 (1986)
-  2032; S. Tanveer, Phys. Fluids 30 (1987) 1589 *(unverified)*.
+  2032; S. Tanveer, *Analytic theory for the selection of a symmetric Saffman–Taylor finger in a Hele–Shaw cell*, Phys.
+  Fluids 30 (1987) 1589–1605, doi:10.1063/1.866225.
 - X. Xie, S. Tanveer, *Rigorous results in steady finger selection in viscous fingering*, Arch. Ration. Mech. Anal. 166
-  (2003) 219–286.
+  (2003) 219–286, doi:10.1007/s00205-002-0235-4.
 - S. Tanveer, X. Xie, *Analyticity and nonexistence of classical steady Hele-Shaw fingers*, Comm. Pure Appl. Math. 56
-  (2003) 353–402.
-- X. Xie, *Rigorous results in selection of steady needle crystals*, J. Differential Equations 197 (2004) 349–426
-  *(unverified)*.
+  (2003) 353–402, doi:10.1002/cpa.3030.
+- X. Xie, *Rigorous results in selection of steady needle crystals*, J. Differential Equations 197 (2004) 349–426,
+  doi:10.1016/S0022-0396(03)00184-0.
 - X. Xie, *Rigorous results in existence and selection of Saffman–Taylor fingers by kinetic undercooling*,
   Eur. J. Appl. Math. 30 (2019) 63–116, doi:10.1017/S0956792517000390, [arXiv:1610.00076](https://arxiv.org/abs/1610.00076).
 - S. J. Chapman, J. R. King, K. L. Adams, *Exponential asymptotics and Stokes lines in nonlinear ordinary differential
