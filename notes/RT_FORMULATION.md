@@ -2304,6 +2304,56 @@ with d_N ≠ 4. Its P is rt_xcount's top four directions (`--save_P P4_N.npz --s
 10⁻¹⁷ follow, as in step 4, with the 4 × 4 map and the same noise ν_N, and the gains are compared by rank with
 32 × 121's.
 
+**Results** (raw `I1023-mac/grids/`, 001507dc). `rt_held_grids.py RAW_ROOT` prints every reading and number below
+from the stored records and logs. The checks behave as required:
+- The fresh H0 on 32 × 121 gives Φ = 2.508373×10⁻⁵⁶, as H0₄ did.
+- `rt_xcount.py --save_P` on T1_c24 reproduces P_c24.npz bit for bit.
+- `rt_held_map.py --selftest` exits 0, and its control `--mutate=transpose` exits 1.
+- `rt_held_grids.py --mutate=noise` exits 1.
+- Every resampling run passes rt_resample_res's own-grid check.
+
+rt_sigma's 12 starts took 7 min on 32 × 101 and 16 min on 32 × 141. Each held run took 1 to 3.5 min.
+
+| grid | d_N (gap) | holds | floor φ_N | gains of the map | noise ν_N | scaling | reading by the bars |
+|---|---|---|---|---|---|---|---|
+| 32 × 101 | 2 (8.4×10⁻⁵) | 2 | 2.88×10⁻⁵⁶ | 5.95×10⁻³⁴, 1.73×10⁻³⁴ | 6.7×10⁻⁴⁰ | 10.0000 | ISOLATED |
+| 32 × 121 | 4 (1.9×10⁻⁴) | 4 | 2.52×10⁻⁵⁶ | 5.07×10⁻³², 1.54×10⁻³², 1.54×10⁻³⁷, 8.73×10⁻³⁸ | 8.6×10⁻⁴⁰ | 10.0000 | ISOLATED |
+| 32 × 141 | 6 (1.7×10⁻³, not clean) | 6 | 3.86×10⁻⁵⁶ | 3.77×10⁻³⁰, 4.64×10⁻³¹, 7.24×10⁻³⁵, 3.43×10⁻³⁵, 8.2×10⁻⁴⁰, 1.1×10⁻⁴⁰ | 4.1×10⁻³⁸ | 10.0000 | SET (2) |
+
+- On 32 × 121, q₀ and q₁ at 3×10⁻¹⁷ give Φ = 8.617543×10⁻⁵⁰ and 1.236330×10⁻⁴⁹. That is 3.4×10⁶ and 4.9×10⁶ times
+  the floor. Both scale by 10.0000000 to 3×10⁻¹⁶, and both meet the stored map's prediction to six digits.
+- The control of the unfolding passes. Seed 1024's gains are 3.12×10⁻³², 1.48×10⁻³², 1.93×10⁻³⁷ and 5.17×10⁻³⁸,
+  within factors of 1.04 to 1.69 of seed 1023's.
+- 32 × 141 reads SET (2) by the bar, but its two smallest gains are unresolved, not shown to be zero. They lie below
+  that grid's noise. The noise is 48 times 32 × 121's, because H0₁₄₁'s λ (2×10⁻⁵⁶) is 44 times H0₄'s.
+- **Across the grids the reading is UNDECIDED.** By the bars, d₁₀₁ = 2 and d₁₄₁ = 6 decide it before the gains do.
+  τ_N could not be read either. The 32 × 201 residual of each resampled root equals its own-grid residual, 6.35×10⁻³¹,
+  6.91×10⁻³¹ and 6.97×10⁻³¹, point by point down to 10⁻³⁴. That is the double-double rounding of the stored state, so
+  the ξ-truncation residual lies below it on all three grids, and T (0.92 and 0.99 as printed) is not measured.
+
+**What moves with N** (numerical evidence; no reading by the bars):
+- The deep count grows by two per 20 modes: d = 2, 4 and 6.
+- The directions just past each count weaken by about 10³ per 20 modes. rt_xcount's estimates for 32 × 101's third
+  and fourth directions are 4.4×10⁻³¹ and 7.3×10⁻³¹. 32 × 121's third and fourth are 2.7×10⁻³⁴ and 7.4×10⁻³⁴.
+  32 × 121's fifth is 3.9×10⁻³⁰, and 32 × 141's fifth and sixth are 4.8×10⁻³³ and 1.2×10⁻³².
+- With four holds on each grid, all four gains fall by rank from 32 × 101 to 32 × 121, by factors of 570 to 5500.
+  From 32 × 121 to 32 × 141 they fall by 63 and 235 at ranks 1 and 2. At ranks 3 and 4 they fall by at least 113
+  and 880, to that grid's noise of 1.6×10⁻³⁹.
+- rt_xcount's estimates do not move together. From 32 × 101 to 32 × 121 they fall by 980, 1600 and 73 for ranks 1, 2
+  and 4, and rise by 2.2 for rank 3. From 32 × 121 to 32 × 141 they fall by 3.1 to 14 for ranks 1 to 3, and rise by
+  25 for rank 4. The two measures differ on a grid too, as on 32 × 121 in 14.1 (map 1.5×10⁻³⁷ against the estimate
+  8.1×10⁻³⁵ at rank 3).
+- Neither picture of the question holds at these N. A root set of fixed dimension would give a count that settles. An
+  isolated continuum root would give gains that settle. Here the count grows and the gains of the newly weak
+  directions fall. It looks like weak directions made by the grid, whose number grows with N.
+- The K = 0 system leaves out the horizon's Taylor rows at ξ = −1, so a missing regularity condition there could
+  produce such directions. That is a hypothesis, not tested here.
+
+**Next steps, if wanted.**
+- Measure τ_N from the arb iterate at 192 bits, not the double-double state, so that T can be read.
+- Add a fourth grid, 32 × 161, to see whether d goes on growing. Its rt_sigma would take about 25 min on this Mac.
+- Repeat the count at K = 7, with the horizon rows, at N = 101, 121 and 141.
+
 **Progress** (UTC).
 - 2026-12-18 14:13. Design and bars written and committed before any run of this subsection.
 - 2026-12-18 14:17. U0_101 and U0_141 refined the roots to 1.8×10⁻⁴⁹ and 5.5×10⁻⁴⁸ (14:14 to 14:17).
@@ -2315,6 +2365,9 @@ with d_N ≠ 4. Its P is rt_xcount's top four directions (`--save_P P4_N.npz --s
 - 2026-12-18 14:41. 32 × 101's context with four holds done (14:35 to 14:41).
 - 2026-12-18 14:55. On 32 × 121 the fresh H0 and the q₀ runs are done, and q₁ and the seed-1024 control are
   running. On 32 × 141 three of its six offsets are done. rt_held_grids.py written to read the bars.
+- 2026-12-18 15:11. 32 × 121 done, with the seed-1024 control; τ_N done (15:11).
+- 2026-12-18 15:28. 32 × 141's six holds (15:06) and its context with four holds (15:28) done.
+- 2026-12-18 15:29. Readings by rt_held_grids.py; raw `I1023-mac/grids/` pushed at 001507dc. Results written.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
