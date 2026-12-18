@@ -15,7 +15,8 @@
 #           data/A_M2_fd_M7.json and data/A_M2_chart_M7.json (the boxes use the stored chart)
 #   checks  on the boxes: the Krawczyk test (--shrink --hier: hier control (a7), (b7)), its two hier mutations, C0-C8,
 #           D2 and its four controls, review_M2_d2mid.py, the mpmath recheck and its mutation, export6a; the corner
-#           check and its control; every verdict against the expected one in OUT/summary.txt
+#           check and its control; review_360/corner_d2.py on both boxes and its three controls (the outer pairs of
+#           Y D2 g, which D2 cannot resolve); every verdict against the expected one in OUT/summary.txt
 # Environment: PY (python3), JOBS (parallel processes; default the cores, at most 8: the five box runs start first, and
 # the short jobs share what is left, so 6 cores keep one slot for them), PILOT=N (box runs stop
 # after N steps, one finite-difference point, no checks: the pilot of notes/P6_scope.md 8.7), CAP_BOX (default 6h),
@@ -131,6 +132,11 @@ recheck_main_mutate|1|-|$CAP_CHECK|$PY certify_M_recheck.py ${B}_main.json --mut
 export6a_main|0|-|$CAP_CHECK|$PY certify_M2.py export6a --box=${B}_main.json --out=$OUT/data/A_M2_6a_M7.json
 corner|0|at all: True|$CAP_CHECK|$PY certify_M2_fd.py corner 7 --chart=$CHART --glob=$OUT/corner/M7_ --box=$H,$W
 corner_nochart|1|at all: False|$CAP_CHECK|$PY certify_M2_fd.py corner 7 --chart=$CHART --glob=$OUT/corner/M7_ --box=$H,$W --mutate=nochart
+corner_d2_main|0|: PASS|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_main.json $CHART $OUT/corner/M7_
+corner_d2_fallback|0|: PASS|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_fallback.json $CHART $OUT/corner/M7_
+corner_d2_w0|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_w0.json $CHART $OUT/corner/M7_
+corner_d2_chart|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_chart.json $CHART $OUT/corner/M7_
+corner_d2_lin2|1|: FAIL|$CAP_CHECK|$PY review_360/corner_d2.py ${B}_lin2.json $CHART $OUT/corner/M7_
 widths_rule|any|-|$CAP_CHECK|$PY certify_M2_fd.py widths 7 --centre=data/M7_zero_mp_check.json --fd=$FD --chart=$CHART --h=$H && $PY certify_M2_fd.py widths 7 --centre=data/M7_zero_mp_check.json --fd=$FD --chart=$CHART --box=$H,$W
 EOF
   pool "$L"
