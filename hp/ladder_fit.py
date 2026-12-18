@@ -59,7 +59,8 @@ systematic patterns covered, and the K* the rule picks there.
 Controls (each must fire): shift (D 1000 moved by +30 sigma: no quote, or D 1000 dropped), shift10 (D 1000 moved by
 +10 sigma: flagged by real's exit rule, flags_real, in every seed; #1095), tight (E / 10: coverage fails), lowdeg (KMAX
 3: no quote or outside E), var (x = (D-2)^-1.5, in which the truths are not analytic: the same). With --ladder=X the
-controls take the ladder's sigma profile (--rel).
+controls take the ladder's sigma profile (--rel). shift10 does not fire on ladder X (the record's D and sigma) or E20,
+so `controls` exits 1 there (notes/LADDER_BAND.md, #1095).
 `probe --term=sqrt|elog` (#1095, notes/LADDER_BAND.md): T1 + c e^(1/2) or T1 + c e ln e on a ladder with its sigma
 profile, c = 0 and 1e-27 to 1e-12 by decades, Gaussian seeds 21-40 and a noiseless run, each run judged by real's exit
 rule (flags_real: no quote, check 1, check 2). Exit 1 when a run that passes every check moves Delta_inf by more than
