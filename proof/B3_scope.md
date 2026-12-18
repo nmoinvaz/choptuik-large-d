@@ -4,7 +4,7 @@ This is a scoping note, not reviewed. It maps each piece of Theorem B(1)'s certi
 the scripts that make its constants, says where the number of harmonics M enters, and lists what exists and what is
 missing for M = 3. No M = 3 certificate was run for it, and no certificate code was written. Status words follow
 [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw output of the checks and of the two desk scripts of
-§4 is in the raw-data repository, folder `I364-mac/`.
+§4 is in the raw-data repository, folder `I364-mac/` (commit e6639b4e4).
 
 Contents
 
@@ -160,10 +160,10 @@ architecture ln n₀(M) grows like M². That is the reason to try the fixed-sect
 
 ## 5. Checks of the map: the M = 1 scripts rerun
 
-On 2026-12-18 from 11:01 to 11:08 UTC, on the Mac (arm64 macOS, Python 3.14 venv `venv-314`), under `nice -n 10`, at
-most two queues at once. Commands ran in `solver/proof/` at commit 5f1a6038, with every output path redirected to
-`I364-mac/checks/`, so no stored file was touched. Times are wall seconds. "Equal" means equal in every printed digit
-apart from timings.
+On 2026-12-18 from 11:01 to 11:08 UTC, on a MacBook Air (Apple M5, macOS 27.0.1; Python 3.14.7, python-flint 0.9.0,
+FLINT 3.6.0), under `nice -n 10`, at most two queues at once. Commands ran in `solver/proof/` at commit 5f1a6038, with
+every output path redirected to `I364-mac/checks/`, so no stored file was touched. Times are wall seconds. "Equal" means
+equal in every printed digit apart from timings.
 
 | command | time | result |
 |---|---|---|
@@ -225,3 +225,5 @@ B_chain.md §11's times (b7_adjoint.py box "~6 min") are of the shared 2-core ma
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
 - 2026-12-18 11:17 UTC. Map, dependency order, forecast (desk scripts `coeffs_t0.py`, `forecast_n0.py`), checks and
   discrepancies written.
+- 2026-12-18 11:19 UTC. Raw folder `I364-mac/` pushed (e6639b4e4). Hand-back checks: `check_numbers.py --selftest`, 3190
+  of 3190 checks pass; `wrap_prose.py`, 0 prose lines over 120.
