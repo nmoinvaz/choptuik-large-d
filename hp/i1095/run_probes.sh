@@ -4,6 +4,7 @@
 # RAW = a directory holding the raw-data repository's I1098-mac-a/ladder_records (a checkout, or
 # `git archive origin/main I1098-mac-a/ladder_records | tar -x -C RAW`); without it the real runs are skipped.
 # PY = a Python with python-flint, mpmath, numpy and scipy. One process at nice 10; the whole script takes minutes.
+# With RAW it ends with collate.py, which writes hp/i1095/probe_*.csv, shift_controls.csv and real_shift.csv.
 {
 PY=${PY:-python3}
 OUT=${1:?outdir}
@@ -61,6 +62,7 @@ if [ -n "$RAW" ]; then
     # shellcheck disable=SC2086
     run real_$m $PY "$HP/ladder_fit.py" real $DL --vars=e --F=$FX $MO --out="$OUT/real_$m.json"
   done
+  cd "$HP" && $PY i1095/collate.py "$OUT"      # the tables of record, beside this script
 fi
 exit
 }

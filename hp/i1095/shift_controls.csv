@@ -1,0 +1,18 @@
+ladder,sigma,F,case,seeds,fired,rule,by,passed_outside_E,err_over_E_max,res_max,loo_max,controls_exit
+X,1e-25,2.7154,unmutated,10,0,real,,,1.203,,3.741,1
+X,1e-25,2.7154,+30 sigma at D 1000,10,8,"old (no quote, leave-one-out alarm, D 1000 dropped)",,0,,,,1
+X,1e-25,2.7154,+30 sigma at D 1000,10,8,real,,,,,,1
+X,1e-25,2.7154,+10 sigma at D 1000,10,0,real,,0,0.6777,2.539,6.179,1
+X,1e-25,2.7154,tight (E / 10),10,5,coverage,,,,,,1
+A,1e-23,3.03,unmutated,10,3,real,,,0.4968,,4.767,0
+A,1e-23,3.03,+30 sigma at D 1000,10,10,"old (no quote, leave-one-out alarm, D 1000 dropped)",,0,,,,0
+A,1e-23,3.03,+30 sigma at D 1000,10,10,real,,,,,,0
+A,1e-23,3.03,+10 sigma at D 1000,10,10,real,none 10,0,,,,0
+A,1e-23,3.03,tight (E / 10),9,6,coverage,,,,,,0
+E20,1e-23,2.96,unmutated,10,0,real,,,0.5777,,3.176,1
+E20,1e-23,2.96,+30 sigma at D 1000,10,10,"old (no quote, leave-one-out alarm, D 1000 dropped)",,0,,,,1
+E20,1e-23,2.96,+30 sigma at D 1000,10,10,real,,,,,,1
+E20,1e-23,2.96,+10 sigma at D 1000,10,1,real,unrun 1,0,0.5998,1.693,8.353,1
+E20,1e-23,2.96,tight (E / 10),10,6,coverage,,,,,,1
+A,1e-23,3.03,mutate=lowdeg,10,10,no quote or outside F E,,,,,,0
+A,1e-23,3.03,mutate=var,10,10,no quote or outside F E,,,,,,0
