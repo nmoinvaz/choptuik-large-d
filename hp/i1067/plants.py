@@ -27,6 +27,16 @@ Verdict (real data): S3's range on a window, widened by the M sensitivity |D*(M 
 counts on a window only if its line's rms is at most 10 times M 512's there. O1 inside on every window; O2 below on 3..8 and 4..8;
 O3 below on some windows only; O4 above on some window.
 Exit 0 when every check passes; with --mutate, 0 when C1 fails as it must and 1 when it passes.
+
+    cd hp && python3 i1067/plants.py M512.npz M384.npz --scan       also the scan below (about a minute)
+
+--scan (added after the verdict, so not part of the plan): the S3 form, one singularity with theta 1, on a grid of D* 2.984..3.004
+(step 0.002), mu 0.05..2.95 (step 0.1) and c -4..4 (step 0.25), then a grid of steps 0.01 and 0.025 around the best point. For
+each D* it prints the (mu, c) whose four window readings lie closest to M 512's (the largest difference over the windows) and that
+plant's mu readings. The regular part and the amplitude change only orders 0 and 1, which no window reads.
+
+The verdict also prints the ratios r_k of orders 3..8 and the quotients q_k = (r_k - r_{k-1}) / (r_{k-1} - r_{k-2}), which the fit's
+line r_k = a + b/k fixes at (k - 2)/k.
 """
 import os
 import sys
@@ -134,6 +144,8 @@ def main(argv):
     print(f"C4 la.lstsq D* equals the float64 fit's to {TOL_LA:g}: max difference {c4:.2e}: {'PASS' if checks['C4'] else 'FAIL'}")
     if files:
         verdict(files, rows)
+        if "--scan" in argv:
+            scan(files[0])
     if mutate:
         return 0 if not checks["C1"] else 1
     return 0 if all(checks.values()) else 1
@@ -146,6 +158,12 @@ def verdict(files, rows):
         if D0r != D0:
             raise SystemExit(f"{path}: D0 {D0r}, not {D0}")
         real[name] = read(dk)
+    for name, path in zip(("M512", "M384"), files):
+        dk = SS.coeffs(path)[1]
+        r = dk[1:9] / dk[0:8]                            # r[k - 1] = r_k, k = 1..8
+        q = [(r[k - 1] - r[k - 2]) / (r[k - 2] - r[k - 3]) for k in range(5, 9)]
+        print(f"{name} ratios r_3..r_8: " + " ".join(f"{x:.4f}" for x in r[2:8]) + "; q_5..q_8: " + " ".join(f"{x:.3f}" for x in q)
+              + " (a + b/k: " + " ".join(f"{(k - 2) / k:.3f}" for k in range(5, 9)) + ")")
     s3 = [rd for fam, label, true, rd in rows if fam == "S3"]
     below, above = [], []
     print("real series against S3 (D* = 3), per window")
@@ -171,7 +189,7 @@ def verdict(files, rows):
     for fam, label, true, rd in rows:
         if fam == "G":
             print(f"  {label}: {max(abs(rd[w][0] - real['M512'][w][0]) for w in WINDOWS):.4f} "
-                  f"(reads " + ", ".join(f"{rd[w][0]:.4f}" for w in WINDOWS) + ")")
+                  f"(reads " + ", ".join(f"{rd[w][0]:.4f}" for w in WINDOWS) + f"; drift {rd[(4, 8)][0] - rd[(3, 6)][0]:+.4f})")
     t_low = any(rd[w][2] <= RMS_FACTOR * real["M512"][w][2] and rd[w][0] <= real["M512"][w][0]
                 for fam, label, true, rd in rows if fam == "T" for w in ((3, 8), (4, 8)))
     if above:
@@ -183,6 +201,32 @@ def verdict(files, rows):
     else:
         out = "O1: inside S3's range on every window"
     print("verdict: " + out)
+
+
+def scan(path):
+    _, dk = SS.coeffs(path)
+    real = [SS.fit(dk, k1, k2) for k1, k2 in WINDOWS]
+    print("scan (post hoc): per D*, the S3-form plant (theta 1) closest to M 512's four readings")
+    print("  M 512 reads D* " + ", ".join(f"{D0 + h:.4f}" for h, m, r in real) + "; mu " + ", ".join(f"{m:.3f}" for h, m, r in real))
+    def best_of(Ds, mus, cs, best=None):
+        for mu in mus:
+            for c in cs:
+                if abs(mu - round(mu)) < 1e-9:          # an integer mu with theta 1 is a polynomial, no singularity
+                    continue
+                dk_p = plant(float(Ds), float(mu), c=float(c))
+                got = [SS.fit(dk_p, k1, k2) for k1, k2 in WINDOWS]
+                miss = max(abs(g[0] - r[0]) for g, r in zip(got, real))
+                if best is None or miss < best[0]:
+                    best = (miss, mu, c, got)
+        return best
+
+    for Ds in np.round(np.arange(2.984, 3.0041, 0.002), 3):
+        best = best_of(Ds, np.round(np.arange(0.05, 2.96, 0.1), 2), np.round(np.arange(-4.0, 4.01, 0.25), 2))
+        mu0, c0 = best[1], best[2]                       # then a finer grid around it: mu step 0.01, c step 0.025
+        best = best_of(Ds, np.round(mu0 + np.arange(-0.1, 0.101, 0.01), 3), np.round(c0 + np.arange(-0.25, 0.251, 0.025), 3), best)
+        miss, mu, c, got = best
+        print(f"  D* {Ds:.3f}: closest mu {mu:.2f}, c {c:+.2f}: largest D* difference {miss:.1e}; reads D* "
+              + ", ".join(f"{D0 + g[0]:.4f}" for g in got) + "; mu " + ", ".join(f"{g[1]:.3f}" for g in got))
 
 
 if __name__ == "__main__":

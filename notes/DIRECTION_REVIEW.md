@@ -319,9 +319,9 @@ settles it. M 384, on a 4502-step plan, agrees with M 320 on orders 3–6 to 5.9
 `I1014-dh170/` 74bf7387), under the rule fixed before that run. So M 256's order 6 was the one not converged. The
 ratio fit over orders 3–6 gives D* 2.9941 at M 320 and at M 384 (2.9939 at M 256); at M 384 the windows 3–7 and 4–8
 give 2.9936 and 2.9923, a spread over fit windows (raw `I1014-mac/`). Numerical evidence. The plant at the same base
-and window reads a true 3.000 as 2.9948, so the reading is consistent with a branch point at D = 3 within the fit's
-bias there, and does not place D* below 3. The global fits of notes/QUADRATIC_FORMULA.md put a branch point at
-2.990–3.003.
+and window reads a true 3.000 as 2.9948, so on the window 3..6 the reading is consistent with a branch point at D = 3
+within the fit's bias. The windows that reach order 8 are read below, with M 512. The global fits of
+notes/QUADRATIC_FORMULA.md put a branch point at 2.990–3.003.
 
 **M 512 reading (#1067): the plan, fixed before the fit (2026-12-18).** dh610's M 512 series (raw
 `I1067-dh610/series_D3.0475_M512_N12.npz`, 3777dd75) agrees with M 384 (`I1067-dh610/ref/series_D3.0475_M384p_N12.npz`)
@@ -355,6 +355,39 @@ The readings, fixed now. S3's bias on a window is the range of its readings minu
 
 A drift from 3..6 to 4..8 of the opposite sign to every S3 plant's is reported as a structure S3 does not hold. Each ±
 or range here is a spread over planted structures or fit windows, or the difference of two M. None is an enclosure.
+
+**M 512 reading (#1067): the result (2026-12-18).** `cd hp && python3 i1067/plants.py M512.npz M384.npz`, with the two
+files above saved from raw 3777dd75. C1–C4 pass, and `--mutate` fails C1 as it must (the pole reads 3.0030).
+`series_singularity.py --planted` passes P1–P3 (P4, the documented limit, fails), and `--planted --mutate` fails P1 as
+it must. All four runs exit 0: with `--mutate`, 0 means that the mutated check failed, as both scripts document.
+
+| window | M 512: D*, μ, rms of the line | M sensitivity | S3's readings (bias) | S3 at μ 0.7 (P2's plant) | M 512 against S3 |
+|---|---|---|---|---|---|
+| 3..6 | 2.9941, 0.579, 2.6×10⁻² | 2.2×10⁻⁸ | 2.9902–3.0038 (−0.0098 to +0.0038) | 2.9948 | inside |
+| 3..7 | 2.9936, 0.561, 6.3×10⁻² | 1.8×10⁻⁷ | 2.9927–3.0028 (−0.0073 to +0.0028) | 2.9961 | inside |
+| 3..8 | 2.9930, 0.537, 1.1×10⁻¹ | 2.2×10⁻⁵ | 2.9942–3.0023 (−0.0058 to +0.0023) | 2.9969 | 0.0012 below |
+| 4..8 | 2.9923, 0.480, 9.7×10⁻² | 3.7×10⁻⁵ | 2.9970–3.0008 (−0.0030 to +0.0008) | 2.9995 | 0.0047 below |
+
+- By the plan this is (O2). The windows that reach order 8 move D* away from P2's plant's reading of a true 3.000, and
+  below every S3 plant's, by 50 times the M sensitivity or more. Neither T plant counts on any window: their lines' rms
+  is 4.3–5.7, against M 512's 0.026–0.11. M 384 reads the same four digits of D* on every window.
+- The plants do not name the place. Every G plant's reading rises from 3..6 to 4..8, by 0.0022–0.0041, while M 512's
+  falls by 0.0018. The closest G plant (D* 2.995) misses M 512 by 0.0022 on some window. The S3 plants that fall with
+  the window (c < 0, μ = 1.5 and the pole with a half-power term) all read above 3 on 3..6.
+- The series' ratios do not follow the fit's line. Their successive differences shrink by the factors q₅..q₈ = 0.619,
+  0.599, 0.611 and 0.569 (M 384: 0.589 at q₈), where the line r_k = a + b/k gives (k − 2)/k = 0.600, 0.667, 0.714 and
+  0.750. So the window spread of the real series is not the 1/k bias that S3 measures.
+- A scan of the S3 form, added after the verdict (`--scan`: D* 2.984–3.004, μ 0.05–2.95, c −4 to 4), comes closest to
+  M 512's four readings at D* 2.992 (μ 0.22, c −1.50, largest difference 2.6×10⁻⁴). That plant reads μ 0.30–0.38,
+  against M 512's 0.48–0.58. At D* 3.000 the closest plant misses by 2.1×10⁻³ and reads μ 2.1–2.4. This is post hoc
+  and not part of the verdict.
+
+What the windows support: on 3..6 and 3..7 the reading is consistent with a branch point at D = 3 within S3's bias. On
+3..8 and 4..8 it lies below that bias. By the plan that is numerical evidence that the nearest singularity seen from
+D 3.0475 lies below 3, within one family, and that family does not reproduce the series' ratios, so its bias is not
+shown to be the real series' bias. D* is not fixed. 2.9923–2.9941 is a spread over fit windows, S3's ranges are spreads
+over planted structures, and the M sensitivity is the difference of two M. None is an enclosure. #1196 and #1201 carry
+the D → 3 question.
 
 ### 2.7 Smaller items
 
