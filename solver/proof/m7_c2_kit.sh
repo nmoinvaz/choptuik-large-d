@@ -10,12 +10,12 @@
 #   setup   versions, commit, cores
 #   runs    in one pool: the five C^2 box runs (the main box, the fallback box with every width / 10, and the D2
 #           controls --mutate=w0 and chart on the main box and lin2 on the fallback box, as proof/A_M2.md 5 does at
-#           M = 5), the centre check (m7_zero_mp.py check, compared with data/M7_zero_mp_check.json) and the 32
-#           finite-difference points; then combine, the chart from them, both compared with data/A_M2_fd_M7.json
-#           and data/A_M2_chart_M7.json (the boxes use the stored chart)
+#           M = 5), the centre check (m7_zero_mp.py check, compared with data/M7_zero_mp_check.json), the 32
+#           finite-difference points and the 4 corner points; then combine, the chart from them, both compared with
+#           data/A_M2_fd_M7.json and data/A_M2_chart_M7.json (the boxes use the stored chart)
 #   checks  on the boxes: the Krawczyk test (--shrink --hier: hier control (a7), (b7)), its two hier mutations, C0-C8,
-#           D2 and its four controls, review_M2_d2mid.py, the mpmath recheck and its mutation, export6a; every
-#           verdict against the expected one in OUT/summary.txt
+#           D2 and its four controls, review_M2_d2mid.py, the mpmath recheck and its mutation, export6a; the corner
+#           check and its control; every verdict against the expected one in OUT/summary.txt
 # Environment: PY (python3), JOBS (parallel processes; default the cores, at most 8: the five box runs start first, and
 # the short jobs share what is left, so 6 cores keep one slot for them), PILOT=N (box runs stop
 # after N steps, one finite-difference point, no checks: the pilot of notes/P6_scope.md 8.7), CAP_BOX (default 6h),
@@ -36,13 +36,14 @@ CAP_BOX=${CAP_BOX:-6h}; CAP_FD=${CAP_FD:-40m}; CAP_CHECK=${CAP_CHECK:-2h}
 TO=$(command -v timeout || command -v gtimeout) || { echo "needs timeout (coreutils)"; exit 2; }
 export PY OUT TO HERE
 
-# the box (notes/P6_scope.md 8.7: h = 1e-10 as at M = 5, inner widths by certify_M2_fd.py widths, target 0.12)
+# the box: certify_M2_fd.py widths 7 (largest h on a grid of decades, then the inner widths of largest volume, with
+# max_i P_i <= 0.12; notes/P6_scope.md 8.7); the fallback box divides every width by 10
 CHART=data/A_M2_chart_M7.json
 FD=data/A_M2_fd_M7.json
-H=1e-10; W=1e-19,1e-21,1e-23
-HF=1e-11; WF=1e-20,1e-22,1e-24
-# the finite-difference steps (notes/P6_scope.md 8.7): outer 1e-10; harmonics 3, 5, 7: 1e-25, 1e-27, 1e-28
-delta() { case $1 in 0|1) echo 1e-10;; 2|3) echo 1e-25;; 4|5) echo 1e-27;; 6|7) echo 1e-28;; esac; }
+H=1e-14; W=1e-29,1e-31,1e-32
+HF=1e-15; WF=1e-30,1e-32,1e-33
+# the finite-difference steps (notes/P6_scope.md 8.7): outer 1e-12; harmonics 3, 5, 7: 1e-25, 1e-27, 1e-28
+delta() { case $1 in 0|1) echo 1e-12;; 2|3) echo 1e-25;; 4|5) echo 1e-27;; 6|7) echo 1e-28;; esac; }
 
 # one job: NAME, the expected exit status (any: not a verdict), a line its log must contain when it fires (- for
 # none), its time cap, the command. Writes OUT/logs/NAME.log and a line of OUT/summary.txt
@@ -92,6 +93,11 @@ runs)
     [ -s "$OUT/fd/M7_k${k}_s${s}.json" ] && continue
     echo "fd_k${k}_s${s}|0|-|$CAP_FD|$PY certify_M2_fd.py run 7 --centre=data/M7_zero_mp_check.json --k=$k --s=$s --delta=$(delta $k) --out=$OUT/fd/M7_k${k}_s${s}.json" >> "$L"
   done; done
+  # the corner points: x = +-h e_k (k = 0, 1) on the stored chart, for certify_M2_fd.py corner
+  [ -z "$PILOT" ] && for k in 0 1; do for s in 1 -1; do
+    [ -s "$OUT/corner/M7_k${k}_s${s}.json" ] && continue
+    echo "corner_k${k}_s${s}|0|-|$CAP_FD|mkdir -p $OUT/corner && $PY certify_M2_fd.py run 7 --chart=$CHART --k=$k --s=$s --delta=$H --out=$OUT/corner/M7_k${k}_s${s}.json" >> "$L"
+  done; done
   pool "$L"
   if [ -z "$PILOT" ]; then
     echo "fd_combine|0|-|$CAP_CHECK|$PY certify_M2_fd.py combine 7 --centre=data/M7_zero_mp_check.json --glob=$OUT/fd/M7_ --out=$OUT/data/A_M2_fd_M7.json > /dev/null && $PY certify_M2.py chart 7 --centre=data/M7_zero_mp_check.json --fd=$OUT/data/A_M2_fd_M7.json --out=$OUT/data/A_M2_chart_M7.json && $PY -c \"import json, sys; a, b = (json.load(open(f)) for f in sys.argv[1:3]); c, d = (json.load(open(f)) for f in sys.argv[3:5]); n = sum(x != y for p, q in zip(a['D2_str'], b['D2_str']) for r, t in zip(p, q) for x, y in zip(r, t)); g = sum(x != y for r, t in zip(c['Gamma'], d['Gamma']) for x, y in zip(r, t)); print(f'finite differences against the stored: {n} of 512 D2 entries differ; Gamma: {g} of 18 differ'); sys.exit(0 if n == 0 and g == 0 else 1)\" $OUT/data/A_M2_fd_M7.json $FD $OUT/data/A_M2_chart_M7.json $CHART" > "$L.2"
@@ -123,6 +129,8 @@ krawczyk_lin2|any|-|$CAP_CHECK|$PY certify_M2.py krawczyk --box=${B}_lin2.json
 recheck_main|0|-|$CAP_CHECK|$PY certify_M_recheck.py ${B}_main.json
 recheck_main_mutate|1|-|$CAP_CHECK|$PY certify_M_recheck.py ${B}_main.json --mutate
 export6a_main|0|-|$CAP_CHECK|$PY certify_M2.py export6a --box=${B}_main.json --out=$OUT/data/A_M2_6a_M7.json
+corner|0|at all: True|$CAP_CHECK|$PY certify_M2_fd.py corner 7 --chart=$CHART --glob=$OUT/corner/M7_ --box=$H,$W
+corner_nochart|1|at all: False|$CAP_CHECK|$PY certify_M2_fd.py corner 7 --chart=$CHART --glob=$OUT/corner/M7_ --box=$H,$W --mutate=nochart
 widths_rule|any|-|$CAP_CHECK|$PY certify_M2_fd.py widths 7 --centre=data/M7_zero_mp_check.json --fd=$FD --chart=$CHART --h=$H && $PY certify_M2_fd.py widths 7 --centre=data/M7_zero_mp_check.json --fd=$FD --chart=$CHART --box=$H,$W
 EOF
   pool "$L"
