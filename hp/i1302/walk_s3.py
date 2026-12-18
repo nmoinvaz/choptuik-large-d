@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""#1302 stage 3: the low-D walk below W66 on the stretched grid, two lanes of i1153/pilot.py solves.
+
+    python3 i1302/walk_s3.py --seed DIR --uniform W66.json,W65.json,W64.json --out DIR [--k_end 259] [--lanes 2]
+                             [--threads 9] [--cap_h 10] [--dry N] [--mutate p3] [--allow_unraw]
+    python3 i1302/walk_s3.py --selftest [--mutate delta0|order]
+
+Points are k = 282, 281, ... (D = 3 + k/32000, W = 349 - k; the seed is W66, k 283), all at M' 320 on the seed's map and
+chart. --seed DIR holds the seed's three solves (a256w66, a320w66, a384w66: i1302/seed_score.py's); a320w66 is point 283.
+Point k starts from point k+2's converged state with pilot.py's --D and --Delta0, and --prev k+3 and --prev2 k+4 where
+those points are solved on this grid (the secant or the parabola; with neither, a copy). Point 282 starts from 283.
+Delta0 is the parabola through the Delta of points k+2, k+3 and k+4 (6 y2 - 8 y3 + 3 y4; at 282, through 283, 284, 285:
+3 y1 - 3 y2 + y3). A point with no solve on this grid (284, 285) takes its uniform walk Delta (--uniform, in the order
+283, 284, 285) plus the offset Delta(stretched) - Delta(uniform) at 283.
+
+Each point's bars (raw I1302-dh610/stage3/README.md, written before the walk). A failure writes OUT/STOP, starts no new
+point, waits for the running ones and exits 1:
+  P1  converged, |F| <= 1e-20
+  P2  margin_min >= 4e-4 (rechart.py's R1 bar, 0.8 eps0)
+  P3  on parabola starts: |Delta - Delta0| <= 1e-7
+  P4  own_plan_steps > steps_tilted: the point is replanned at its own D (pilot.py --replan), and i1153/replan_check.py
+      NEW STORED must exit 0; the replanned state is the point's from then on
+A point whose record passes is not run again (a restart skips it; a killed pilot.py resumes from its checkpoint). Each
+point's row goes to OUT/points.csv, with the M' 320 error estimate: the seed's d2 / (1 - r), scaled by F2's law
+exp(-320 a (sqrt((D - 3) / (D_W66 - 3)) - 1)), an estimate resting on the exponential form (seed_score.py).
+
+--dry N prints the first N points' commands without running anything. --mutate p3 sets P3's bar to 1e-30 (a parabola
+start must then fail P3: the bar can fire on real data). --selftest checks the Delta0 rule against Lagrange's form through
+the three points' D, in 50 digits, on planted cubic data (exact for a quadratic, so the residual is the cubic term's), and
+the inputs of each point, and bars P1-P3 on planted records (a pass, each bar broken once, P3 skipped on a copy start);
+--mutate delta0 (coefficients 6, -8, 2), order (k+2 and k+3 swapped) and p3 must each make it fail.
+"""
+import argparse
+import csv
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+from decimal import Decimal, getcontext
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+HP = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+getcontext().prec = 50
+SEED_K = 283
+FLAGS = ["--tol", "1e-26", "--it_max", "8", "--chord_from", "1e-5", "--chord_max", "30", "--gate_calls", "3",
+         "--gate_F", "1e-3"]
+P2_BAR, P3_BAR = 4e-4, Decimal("1e-7")
+MUTATE = ""
+COLS = ["k", "W", "D", "start", "kind", "Delta0", "Delta", "minus_Delta0", "F", "margin_min", "steps_tilted", "own_plan",
+        "replanned", "newton_calls", "wall_s", "e320_estimate", "verdict", "record"]
+
+
+def d_dec(k):
+    return Decimal(3) + Decimal(k) / Decimal(32000)
+
+
+def w_of(k):
+    return 349 - k
+
+
+def inputs(k):
+    """(start, prev, prev2) point numbers of point k: points above the seed have no solve on this grid"""
+    if k == SEED_K - 1:
+        return SEED_K, None, None
+    s, p, q = k + 2, k + 3, k + 4
+    if MUTATE == "order":
+        s, p = p, s
+    return s, (p if p <= SEED_K else None), (q if q <= SEED_K else None)
+
+
+def delta0(k, y):
+    """Delta0 of point k from y (point -> Decimal Delta)"""
+    if k == SEED_K - 1:
+        return 3 * y[k + 1] - 3 * y[k + 2] + y[k + 3]
+    c = (6, -8, 2) if MUTATE == "delta0" else (6, -8, 3)
+    return c[0] * y[k + 2] + c[1] * y[k + 3] + c[2] * y[k + 4]
+
+
+def bars(rec, kind, d0):
+    """the failed bars P1-P3 of a pilot.py record (a list of strings; empty when the point passes)"""
+    dl = Decimal(rec["Delta_str"])
+    fails = []
+    if not (rec["converged"] and rec["F"] is not None and rec["F"] <= 1e-20):
+        fails.append(f"P1 converged {rec['converged']} |F| {rec['F']}")
+    if not (rec["margin_min"] is not None and rec["margin_min"] >= P2_BAR):
+        fails.append(f"P2 margin_min {rec['margin_min']} < {P2_BAR}")
+    if kind == "parabola" and abs(dl - d0) > P3_BAR:
+        fails.append(f"P3 |Delta - Delta0| {abs(dl - d0):.2e} > {P3_BAR}")
+    return fails
+
+
+def lagrange(xs, ys, x):
+    out = Decimal(0)
+    for i, (xi, yi) in enumerate(zip(xs, ys)):
+        t = yi
+        for j, xj in enumerate(xs):
+            if j != i:
+                t *= (x - xj) / (xi - xj)
+        out += t
+    return out
+
+
+def selftest():
+    ok = True
+
+    def f(k):  # planted cubic in D
+        x = d_dec(k) - Decimal("3.0088")
+        return Decimal("2.04") + 16 * x - Decimal("900") * x * x + Decimal("1e5") * x * x * x
+
+    y = {k: f(k) for k in range(250, 290)}
+    worst = Decimal(0)
+    for k in range(255, SEED_K):
+        ks = (k + 1, k + 2, k + 3) if k == SEED_K - 1 else (k + 2, k + 3, k + 4)
+        lag = lagrange([d_dec(j) for j in ks], [y[j] for j in ks], d_dec(k))
+        worst = max(worst, abs(delta0(k, y) - lag))
+    good = worst <= Decimal("1e-45")
+    ok &= good
+    print(f"{'ok  ' if good else 'FAIL'} Delta0 against Lagrange through the points' D: largest difference {worst:.2e} (bar 1e-45)")
+    want = {282: (283, None, None), 281: (283, None, None), 280: (282, 283, None), 279: (281, 282, 283),
+            278: (280, 281, 282)}
+    got = {k: inputs(k) for k in want}
+    good = got == want
+    ok &= good
+    print(f"{'ok  ' if good else 'FAIL'} inputs of points 282-278: {got}")
+    d0 = Decimal("2.0452992379481644819056561608996861715816172429596")
+    base = dict(converged=True, F=1e-27, margin_min=7.9e-4, Delta_str=str(d0 + Decimal("3e-9")))
+    cases = [("pass", base, "parabola", []), ("P1", dict(base, F=1e-19), "parabola", ["P1"]),
+             ("P2", dict(base, margin_min=3.9e-4), "parabola", ["P2"]),
+             ("P3", dict(base, Delta_str=str(d0 + Decimal("2e-7"))), "parabola", ["P3"]),
+             ("P3 on a copy", dict(base, Delta_str=str(d0 + Decimal("2e-7"))), "copy", [])]
+    for label, rec, kind, want_bars in cases:
+        got_bars = [f[:2] for f in bars(rec, kind, d0)]
+        good = got_bars == want_bars
+        ok &= good
+        print(f"{'ok  ' if good else 'FAIL'} planted record {label}: failed bars {got_bars} (want {want_bars})")
+    print("selftest", "passed" if ok else "FAILED", f"(mutate {MUTATE or 'none'})")
+    return 0 if ok else 1
+
+
+def seed_estimate(seed):
+    import seed_score
+    from mpmath import mp
+    recs = {m: json.load(open(os.path.join(seed, f"a{m}w66_D3.008844_M{m}.json"))) for m in (256, 320, 384)}
+    v, ok, _, est = seed_score.verdict(recs)
+    if not ok:
+        raise SystemExit(f"the seed's verdict is {v}: the walk does not start")
+    return v, float(est["e320"]), (float(est["a"]) if v == "PASS" else math.nan), recs[320]
+
+
+def e_at(k, e66, a):
+    if not math.isfinite(a):
+        return e66
+    s = math.sqrt(float(d_dec(k) - 3) / float(d_dec(SEED_K) - 3))
+    return e66 * math.exp(-320 * a * (s - 1))
+
+
+def main():
+    global MUTATE, P3_BAR
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--seed")
+    ap.add_argument("--uniform", default="")
+    ap.add_argument("--out")
+    ap.add_argument("--k_end", type=int, default=259)
+    ap.add_argument("--lanes", type=int, default=2)
+    ap.add_argument("--threads", type=int, default=9)
+    ap.add_argument("--cap_h", type=float, default=10)
+    ap.add_argument("--dry", type=int, default=0)
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--mutate", default="", choices=["", "p3", "delta0", "order"])
+    sys.path.insert(0, HP)
+    from raw_out import FLAG, HELP, require_raw
+    ap.add_argument(FLAG, dest="allow_unraw", action="store_true", help=HELP)
+    a = ap.parse_args()
+    MUTATE = a.mutate
+    if MUTATE == "p3":
+        P3_BAR = Decimal("1e-30")
+    if a.selftest:
+        return selftest()
+    py = sys.executable
+    import lowD_dd
+    out = os.path.abspath(a.out)
+    require_raw(out, allow=a.allow_unraw)
+    os.makedirs(out, exist_ok=True)
+    v, e66, rate, rec320 = seed_estimate(a.seed)
+    uni = [json.load(open(p)) for p in a.uniform.split(",")]
+    if [round(u["D"], 10) for u in uni] != [float(d_dec(k)) for k in (283, 284, 285)]:
+        raise SystemExit("--uniform must be W66, W65 and W64's records, in that order")
+    y = {k: Decimal(u["Delta_str"]) for k, u in zip((283, 284, 285), uni)}
+    off = Decimal(rec320["Delta_str"]) - y[283]
+    y[284] += off
+    y[285] += off
+    y[283] = Decimal(rec320["Delta_str"])
+    state = {SEED_K: os.path.join(a.seed, "a320w66_D3.008844_M320")}
+    solved = {SEED_K}
+    logf = open(os.path.join(out, "walk.log"), "a")
+
+    def log(msg):
+        line = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()) + " " + msg
+        print(line, flush=True)
+        logf.write(line + "\n")
+        logf.flush()
+
+    log(f"seed {v}: M' 320 error at W66 {e66:.3e}, rate a {rate:.4g}; offset stretched - uniform at W66 {float(off):+.4e}")
+    rows = {}
+    csvp = os.path.join(out, "points.csv")
+    if os.path.exists(csvp):
+        for r in csv.DictReader(open(csvp)):
+            rows[int(r["k"])] = r
+    ks = list(range(SEED_K - 1, a.k_end - 1, -1))
+    for k in ks:  # points done in an earlier run of this driver
+        r = rows.get(k)
+        if r and r["verdict"] == "PASS":
+            solved.add(k)
+            state[k] = r["record"][:-5]
+            y[k] = Decimal(r["Delta"])
+    if os.path.exists(os.path.join(out, "STOP")):
+        raise SystemExit("OUT/STOP exists: read it, and move it away to go on")
+
+    def name(k, tag=None):
+        return os.path.join(out, f"{tag or f'w{w_of(k)}s3'}_D{lowD_dd.dname(float(d_dec(k)))}_M320")
+
+    def command(k):
+        s, p, q = inputs(k)
+        kind = "parabola" if q else "secant" if p else "copy"
+        cmd = [py, "-u", os.path.join(HP, "i1153", "pilot.py"), state[s] + ".npz", out, "--D", str(float(d_dec(k))),
+               "--Delta0", str(delta0(k, y)), "--threads", str(a.threads), *FLAGS, "--tag", f"w{w_of(k)}s3"]
+        cmd += [FLAG] if a.allow_unraw else []
+        if p:
+            cmd += ["--prev", state[p] + ".npz"]
+        if q:
+            cmd += ["--prev2", state[q] + ".npz"]
+        return cmd, kind, s
+
+    def ready(k):
+        return all(j in solved for j in inputs(k) if j is not None)
+
+    if a.dry:
+        for k in ks[:a.dry]:
+            cmd, kind, s = command(k)
+            print(f"point {k} (W{w_of(k)}, D {d_dec(k)}): {kind} from {s}: {' '.join(cmd[2:])}")
+            solved.add(k)
+            state[k] = name(k)
+            y[k] = delta0(k, y)
+        return 0
+
+    def record(k):
+        return name(k) + ".json"
+
+    def judge(k, kind, d0):
+        rec = json.load(open(record(k)))
+        return rec, Decimal(rec["Delta_str"]), bars(rec, kind, d0)
+
+    def replan(k, rec):
+        tag = f"w{w_of(k)}s3r"
+        cmd = [py, "-u", os.path.join(HP, "i1153", "pilot.py"), record(k)[:-5] + ".npz", out, "--replan", "--tol_step",
+               "1e-30", "--hmax", "0.05", "--threads", str(a.threads), *FLAGS, "--tag", tag]
+        cmd += [FLAG] if a.allow_unraw else []
+        log(f"point {k}: own plan {rec['own_plan_steps']} > {rec['steps_tilted']} used: replan ({tag})")
+        with open(os.path.join(out, tag + ".out"), "w") as fo:
+            rc = subprocess.run(["nice", "-n", "10", "timeout", f"{a.cap_h}h", *cmd], stdout=fo, stderr=subprocess.STDOUT).returncode
+        new = name(k, tag) + ".json"
+        chk = subprocess.run([py, os.path.join(HP, "i1153", "replan_check.py"), new, record(k)], capture_output=True, text=True)
+        open(os.path.join(out, tag + "_check.txt"), "w").write(chk.stdout + chk.stderr)
+        log(f"point {k}: replan rc {rc}, replan_check rc {chk.returncode}")
+        return (new if rc == 0 and chk.returncode == 0 else None)
+
+    running = {}
+    stop = False
+    while True:
+        if not stop:
+            for k in ks:
+                if len(running) >= a.lanes:
+                    break
+                if k in solved or k in running or not ready(k):
+                    continue
+                cmd, kind, s = command(k)
+                d0 = delta0(k, y)
+                fo = open(os.path.join(out, f"w{w_of(k)}s3.out"), "a")
+                pr = subprocess.Popen(["nice", "-n", "10", "timeout", f"{a.cap_h}h", *cmd], stdout=fo, stderr=subprocess.STDOUT)
+                running[k] = (pr, kind, s, d0, time.time())
+                log(f"point {k} (W{w_of(k)}, D {d_dec(k)}): start, {kind} from {s}, Delta0 {d0}")
+        if not running:
+            break
+        pid, status = os.wait()
+        k = next(j for j, v in running.items() if v[0].pid == pid)
+        pr, kind, s, d0, t0 = running.pop(k)
+        rc = os.waitstatus_to_exitcode(status)
+        fails = [f"pilot.py rc {rc}"] if rc != 0 else []
+        rec, dl, replanned = None, None, ""
+        if not fails:
+            rec, dl, fails = judge(k, kind, d0)
+        if not fails and rec["own_plan_steps"] is not None and rec["own_plan_steps"] > rec["steps_tilted"]:
+            new = replan(k, rec)
+            if new is None:
+                fails.append("P4 replan or replan_check failed")
+            else:
+                replanned = os.path.basename(new)
+        verdict = "PASS" if not fails else "FAIL: " + "; ".join(fails)
+        rpath = record(k) if not replanned else os.path.join(out, replanned)
+        if rec is not None and replanned:
+            r2 = json.load(open(rpath))
+            dl = Decimal(r2["Delta_str"])
+        rows[k] = dict(k=k, W=w_of(k), D=str(d_dec(k)), start=s, kind=kind, Delta0=str(d0), Delta=str(dl) if dl is not None else "",
+                       minus_Delta0=(f"{float(dl - d0):.3e}" if dl is not None else ""), F=(repr(rec["F"]) if rec else ""),
+                       margin_min=(repr(rec["margin_min"]) if rec else ""), steps_tilted=(rec["steps_tilted"] if rec else ""),
+                       own_plan=(rec["own_plan_steps"] if rec else ""), replanned=replanned,
+                       newton_calls=(rec["newton_calls"] if rec else ""), wall_s=f"{time.time() - t0:.0f}",
+                       e320_estimate=f"{e_at(k, e66, rate):.3e}", verdict=verdict, record=rpath)
+        with open(csvp, "w", newline="") as f:
+            w = csv.DictWriter(f, COLS, lineterminator="\n")
+            w.writeheader()
+            for j in sorted(rows, reverse=True):
+                w.writerow(rows[j])
+        log(f"point {k} (W{w_of(k)}): {verdict}" + (f", Delta {dl}, Delta - Delta0 {float(dl - d0):+.2e}" if dl is not None else ""))
+        if fails:
+            stop = True
+            open(os.path.join(out, "STOP"), "w").write(f"point {k} (W{w_of(k)}): {verdict}\n")
+        else:
+            solved.add(k)
+            state[k] = rpath[:-5]
+            y[k] = dl
+    done = [k for k in ks if k in solved]
+    log(f"walk ends: {len(done)} of {len(ks)} points pass" + (", stopped (OUT/STOP)" if stop else ""))
+    return 1 if stop or len(done) < len(ks) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
