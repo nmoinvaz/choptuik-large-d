@@ -1999,6 +1999,107 @@ The medians behind R, over the same 48 right-hand sides:
   four-dimensional root set is therefore numerical evidence with that caveat. Raw `I1022-win/` (411505a7).
 - Open: (H4)'s four rows at k = ½ and 3/2, which should isolate the roots at D 40.02 (P7_scope.md §5, stage 2).
 
+### 14.1 The held-coordinate re-solve (#1023)
+
+#1022's caveat leaves two readings of the deep directions at D 40.02: a four-dimensional root set, or an isolated,
+ill-conditioned root with four weak directions. A re-solve from c + δq that may not move along q separates them, if
+the difference shows above the solver's floor. The design below was written and committed before any re-solve. Two
+exact evaluations at c went into it (J u and B(u, u), below); they involve no solve.
+
+**What is held, and how.** q̂ is row k of `I1018-win/Q_c24.npz` (the same file as `I1022-win/Q_c24.npz`, sha256
+54e91230): f64, unit 2-norm, row 0 is q₀ and row 1 is q₁, the two deep directions out of the samples' plane. The file
+holds no σ_q, and #1022's printed max|F| of the moved states is what the design calls σ_q δ. The start z_s is a stored
+state (double-double, exact in arb). The held quantity is ⟨q̂, z⟩, fixed at ⟨q̂, z_s⟩. For #1022's moves,
+z_s = c + δ max|z| q̂ / max|q̂| with max|z| = μ = 0.1291, this holds the q-coordinate of z − c at δ max|z| / max|q̂|:
+3.08×10⁻¹⁷ for q₀ and 2.96×10⁻¹⁷ for q₁ at δ = 10⁻¹⁷.
+
+Holding a coordinate removes one unknown, so the held system is a bordered square system in (z, λ):
+
+```math
+G(z, \lambda) = \bigl(F(z) + \lambda r,\ \langle \hat q, z - z_s\rangle\bigr),
+```
+
+with r a fixed rough vector (`default_rng(1023)` normal entries, max|r| = 1). G is exactly quadratic, so #105's
+central differences give its products exactly. On a root set G has solutions with λ = 0. At an isolated root its
+solution has F(z) = −λr. The reading is Φ = max|F(z)| = |λ| at the end, which measures how far the held system is
+from solvable. The rest is the existing machinery: `RTmp.residual_m` at 192 bits, `rt_mpsolve.fgmres` to 10⁻³⁰ with
+at most 250 products, preconditioned by `rt_mpsolve.LUdd` of the f64 bordered Jacobian [[J₆₄(z_s), r], [q̂ᵀ, 0]],
+whose J₆₄ block is `RT.jacobian`'s central differences of `RT.residual`, built once. The Newton loop is
+`solver/rt/rt_held.py`. It takes full steps below max|dz| 10⁻⁴ (#951's `--full_below`) and keeps the iterate of
+lowest max|G|. It stops by the floor rule of AGENTS.md (a step that cuts max|G| by less than 10 with max|dz| at most
+10⁻¹²), after 8 steps, or at a 45 min cap. Φ is read from the arb iterate in memory: a state rounded to double-double
+reads 4×10⁻³¹ to 7×10⁻³¹ (§14), far above the floor.
+
+**Expected floors, with their sources.**
+- The solver's floor. #951's own step at c went from 4.45×10⁻³¹ to 2.82×10⁻⁴⁹ in arb
+  (`I951-win/solves/k0c_D40_mutnorows.log`).
+- What #1022's σ_q δ is. One exact product at c gives max|J u| = 1.81×10⁻⁸ for q₁ and 4.13×10⁻¹⁰ for q₀, with
+  u = q̂ / max|q̂|. Times δ max|z| = 1.29×10⁻¹⁸ these are #1022's 2.34×10⁻²⁶ and 5.33×10⁻²⁸, the residual of the
+  start. The deep span comes from a double-precision SVD of T1's x's with s₄/s₁ = 1.5×10⁻⁴ (`I1006-win`), which
+  places it only to about 10⁻¹⁶ / 1.5×10⁻⁴ ≈ 7×10⁻¹³. J times that error e accounts for J q̂, which is 1.6×10⁻¹³ to
+  7×10⁻¹² of a random move's (#1022). e is orthogonal to q̂ to about 10⁻¹², so the held re-solve may remove δ J e in its
+  first step, at a root set and at an isolated root alike.
+- An isolated root, first order. For a linear F the smallest residual on the hyperplane ⟨q̂, z − z_s⟩ = 0 is
+  δ₂ / |J⁻ᵀq̂|₂, with δ₂ the 2-norm of the move. It equals δ₂ |J q̂|₂ only when q̂ is a right singular vector. For
+  any deep right singular vector v_j with |v_j · q̂| ≥ ½ it is at most 2 δ₂ s_j. With δ₂ = 3×10⁻¹⁷ and the largest
+  deep gain estimate 5.8×10⁻³⁴ (`rt_xcount.py` on T1_c24, good to a factor of a few), that is about 4×10⁻⁵⁰, at the solver's floor. So the first
+  order cannot show at δ = 10⁻¹⁷, and #1022's 2×10⁻²⁶ is not an isolated root's held floor.
+- An isolated root, second order. B(u, u) = (F(c + u) + F(c − u)) / 2 − F(c) has max|B(u, u)| = 17.5 (q₀) and 17.8
+  (q₁). On a root set the part of δ²B(u, u) outside the range of J restricted to q̂'s complement vanishes (a tangent's
+  second-order condition). At an isolated root it is generically a fraction of (δ max|z|)² max|B(u, u)|, which is
+  2.9×10⁻³⁵ at δ = 10⁻¹⁷ and grows 100 times per decade of δ.
+- So the test reads the second-order term. A root set gives Φ at the floor, an isolated root generically Φ up to about
+  3×10⁻³⁵ at δ = 10⁻¹⁷: 14 decades apart.
+
+**Runs** (32 × 121, D 40.020065, K 0, 192 bits, stored states):
+
+| run | start | hold | role |
+|---|---|---|---|
+| U0 | #145's 32 × 121 root (#951's start for c) | none | control: #951's step, 4.453×10⁻³¹ to the floor |
+| H0 | c (`k0c_D40_mutnorows`) | q₁ at δ = 0 | control: the bordered machinery alone |
+| H1 | `I1022-win/states/c_q1_d1e-17.npz` | q₁ | the test |
+| H2 | `I1022-win/states/c_q0_d1e-17.npz` | q₀ | the test |
+| H3 | c + 10⁻¹⁶ q₁ (`rt_perturb.py --dir Q_c24.npz --dir_k 1 --delta 1e-16`) | q₁ | the scaling |
+| U1 | `c_q1_d1e-17.npz` | none | context only |
+
+**Bars**, with Φ_floor the larger Φ of U0 and H0:
+1. Controls. U0 and H0 end with Φ ≤ 10⁻⁴⁰ and max|G| ≤ 10⁻⁴⁰. Otherwise the work stops before any reading.
+2. The hold held. At the end |⟨q̂, z − z_s⟩| is at most 10⁻⁶ of the held offset ⟨q̂, z_s − c⟩, or the run is void.
+3. G solved. The final max|G| is at most 10³ Φ_floor, or the run reads UNDECIDED.
+4. SET at that δ. G solved and Φ ≤ 10³ Φ_floor. The run then bounds the second-order term, quoted as
+   Φ / ((δ max|z|)² max|B(u, u)|).
+5. ISOLATED. G solved and Φ ≥ 10⁶ Φ_floor at δ = 10⁻¹⁷, and the same direction at δ = 10⁻¹⁶ gives a ratio
+   Φ(10⁻¹⁶) / Φ(10⁻¹⁷) in [30, 300] (second order) or [3, 30] (first order). The scaling run is made for each
+   direction above 10⁶ Φ_floor.
+6. UNDECIDED otherwise. "Root set at δ = 10⁻¹⁷" needs SET for both q₀ and q₁. ISOLATED for either says not a set.
+
+**Planted checks** (`rt_held.py --planted CASE`): the same loop, fgmres, LUdd and products, with the residual
+swapped. L = 400 at 192 bits, F(z) = U f(Vᵀ(z − z₀)) with U and V products of eight Householder reflections, f
+quadratic, r as above, and the start moved by δ = 10⁻¹⁷ of max|z| with `rt_perturb.move`.
+- `set`: w = (t ∈ ℝ⁴, a ∈ ℝ²⁰⁰, b), f = (C(b, b), S_a(a − K(t, t)), S_b b), S_a and S_b diagonal and log-uniform in
+  [10⁻³, 1], K and C random quadratic maps. The roots form the curved four-dimensional set a = K(t, t), b = 0, where
+  the Jacobian has corank 4. c is a point of the set rounded to double-double. q̂ is its unit tangent along a random
+  t-direction, rounded to f64, plus a planted error of 10⁻¹² along a b-direction, like q̂'s SVD error. Pass: Φ and
+  max|G| at most 10⁻⁴⁰, the hold held.
+- `iso`: w = (t ∈ ℝ⁴, s), f = (σ₁t₁ + βt₁², σ_j t_j + Q_j(w, w), S_s s + Q_s(w, w)) with σ = 10⁻²⁰, 10⁻²¹, 10⁻²²,
+  10⁻²³ and β = 1: an isolated root at z₀ with four weak gains. q̂ = V e₁ in f64. The first row of f depends on t₁
+  alone and the hold fixes t₁, so Φ_pred = |σ₁τ + βτ²| max|r| / |(Uᵀr)₁| with τ = (Vᵀ(z_s − z₀))₁. Pass:
+  |Φ / Φ_pred − 1| ≤ 10⁻³, max|G| ≤ 10⁻⁶ Φ, the hold held.
+- `iso_mix`: as `iso`, with q̂ = V(e₁ + 10⁻¹² e_s) normalized, e_s a strong direction. Its start's max|F|, the
+  analogue of #1022's σ_q δ, is about 10⁻¹² × gain × δ, eight orders above σ₁δ. Pass: `iso`'s bar with the same
+  Φ_pred, so the held floor is the weak gain's and not the start's residual.
+- `iso2`: σ₁ = 10⁻⁴⁰, so Φ_pred ≈ βτ² max|r| / |(Uᵀr)₁|, at δ = 10⁻¹⁷ and 10⁻¹⁶. Pass: both within 10⁻³ of
+  Φ_pred, and their ratio in [99, 101].
+- Controls that must fail (exit 1). `set --mutate=wrongdir` holds a strong direction V e_b, orthogonal to the set's
+  tangent space, and must miss Φ ≤ 10⁻⁴⁰. `iso --mutate=delta0` starts at c with the hold at c, keeps the
+  δ = 10⁻¹⁷ Φ_pred, and must miss it.
+- `--selftest_same`: on `rt_mpsolve`'s planted κ = 10²⁰ system the loop without a hold gives `newton_mp`'s iterates,
+  bit for bit, for two steps. rt_held.py is a new file, so the existing path is unchanged.
+
+**Progress** (UTC).
+- 2026-12-18 13:05. Started. Inputs read: Q_c24 (sha256 54e91230), c (0c8f3de8), #1022's moved states.
+- 2026-12-18 13:40. Design and bars written and committed, before any re-solve.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
