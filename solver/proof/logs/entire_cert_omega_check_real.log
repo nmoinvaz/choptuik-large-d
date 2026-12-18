@@ -1,11 +1,17 @@
-# entire_cert_omega_check.py real, 2026-11-28 19:49 UTC, on 07a47895 plus the stated control (uncommitted at run time)
+# entire_cert_omega_check.py real, 2026-12-18 22:14 UTC, on fa52ccb4 (wip/i687-half plus the strings' rounding), MacBook Air M5
 entire_cert_omega_check real; mpmath 1.3.0, iv.prec 320; python 3.14.7
 the rules, recomputed (floats, not rigorous)
   PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
   PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
   PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  PASS  W1: the rounding bound, 0.500003814697265625 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 0 exceed the bound
   PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
   PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93345e-15, 5.90219e-15 (2.46473e-15, 7.52389e-15; 0.784447, 0.784461; 0.998011606, 0.998011606); the whole delta 3.182e-8, 9.646e-8
+   wf 1.0: 1.93439e-15, 5.90505e-15 (2.46105e-15, 7.51279e-15; 0.786004, 0.786000; 0.998011606, 0.998011606); the whole delta 3.04e-8, 9.212e-8
+   wf 1.01: 1.90651e-15, 5.81953e-15 (2.41825e-15, 7.3812e-15; 0.788384, 0.788426; 0.998011606, 0.998011606); the whole delta 2.291e-8, 6.936e-8
 (H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
 (H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
    C1: h 1e-4: |G(y)| <= 1.49e-7; J(X) entries 0.045649 +- 0.0015; 0.086769 +- 0.016; -0.085468 +- 0.0028; 0.12859 +- 0.017; margins 6.83e-5, 8.08e-5: CERTIFIED
@@ -22,8 +28,14 @@ the rules, recomputed (floats, not rigorous)
   PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
   PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
   PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  PASS  W1: the rounding bound, 0.500003814697265625 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 0 exceed the bound
   PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
   PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93345e-15, 5.90219e-15 (2.46473e-15, 7.52389e-15; 0.784447, 0.784461; 0.998011606, 0.998011606); the whole delta 3.182e-8, 9.646e-8
+   wf 1.0: 1.93439e-15, 5.90505e-15 (2.46105e-15, 7.51279e-15; 0.786004, 0.786000; 0.998011606, 0.998011606); the whole delta 3.04e-8, 9.212e-8
+   wf 1.01: 1.90651e-15, 5.81953e-15 (2.41825e-15, 7.3812e-15; 0.788384, 0.788426; 0.998011606, 0.998011606); the whole delta 2.291e-8, 6.936e-8
 (H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
 (H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
    C1: h 1e-4: |G(y)| <= 5.23e-5; J(X) entries 0.045488 +- 0.002; 0.087303 +- 0.016; -0.085657 +- 0.0032; 0.12873 +- 0.017; margins 2.38e-6, -0.000258: NOT certified
@@ -37,8 +49,14 @@ the rules, recomputed (floats, not rigorous)
   PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
   PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
   PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  PASS  W1: the rounding bound, 0.500003814697265625 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 0 exceed the bound
   PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
   PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93345e-15, 5.90219e-15 (2.46473e-15, 7.52389e-15; 0.784447, 0.784461; 0.998011606, 0.998011606); the whole delta 3.182e-8, 9.646e-8
+   wf 1.0: 1.93439e-15, 5.90505e-15 (2.46105e-15, 7.51279e-15; 0.786004, 0.786000; 0.998011606, 0.998011606); the whole delta 3.04e-8, 9.212e-8
+   wf 1.01: 1.90651e-15, 5.81953e-15 (2.41825e-15, 7.3812e-15; 0.788384, 0.788426; 0.998011606, 0.998011606); the whole delta 2.291e-8, 6.936e-8
 (H_T) tail at x_c 0.00748, its x-derivative 0.0236
 (H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
    C1: h 1e-4: |G(y)| <= 0.0106; J(X) entries 0.046563 +- 0.13; 0.088495 +- 0.79; -0.087179 +- 0.13; 0.13115 +- 0.79; margins -0.12, -0.0732: NOT certified
@@ -52,8 +70,14 @@ the rules, recomputed (floats, not rigorous)
   PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
   PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
   PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  PASS  W1: the rounding bound, 0.500003814697265625 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 0 exceed the bound
   PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
   PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93345e-15, 5.90219e-15 (2.46473e-15, 7.52389e-15; 0.784447, 0.784461; 0.998011606, 0.998011606); the whole delta 3.182e-8, 9.646e-8
+   wf 1.0: 1.93439e-15, 5.90505e-15 (2.46105e-15, 7.51279e-15; 0.786004, 0.786000; 0.998011606, 0.998011606); the whole delta 3.04e-8, 9.212e-8
+   wf 1.01: 1.90651e-15, 5.81953e-15 (2.41825e-15, 7.3812e-15; 0.788384, 0.788426; 0.998011606, 0.998011606); the whole delta 2.291e-8, 6.936e-8
 (H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
 (H_omega) at the centre: |E| <= 9.87e-7, |dE/dw| <= 132.0
    C1: h 1e-4: |G(y)| <= 1.55e-6; J(X) entries 0.045651 +- 1.5; 0.086769 +- 1.4e+2; -0.085471 +- 1.5; 0.12859 +- 1.4e+2; margins -0.226, -0.137: NOT certified
@@ -67,8 +91,14 @@ the rules, recomputed (floats, not rigorous)
   PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
   PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
   PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  PASS  W1: the rounding bound, 0.500003814697265625 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 0 exceed the bound
   PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
   PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93345e-15, 5.90219e-15 (2.46473e-15, 7.52389e-15; 0.784447, 0.784461; 0.998011606, 0.998011606); the whole delta 1.216, 3.617
+   wf 1.0: 1.93439e-15, 5.90505e-15 (2.46105e-15, 7.51279e-15; 0.786004, 0.786000; 0.998011606, 0.998011606); the whole delta 1.184, 3.524
+   wf 1.01: 1.90651e-15, 5.81953e-15 (2.41825e-15, 7.3812e-15; 0.788384, 0.788426; 0.998011606, 0.998011606); the whole delta 1.154, 3.433
 (H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
 (H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
    C1: h 1e-4: |G(y)| <= 1.68; J(X) entries 0.046563 +- 20.0; 0.088495 +- 1.2e+2; -0.087179 +- 20.0; 0.13115 +- 1.2e+2; margins -19.0, -11.6: NOT certified
@@ -82,12 +112,40 @@ the rules, recomputed (floats, not rigorous)
   FAIL  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 1.0e-02 relative (largest 1.71e-11 of |s_m|)
   FAIL  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.891), b 4.79 (stated 4.80); the m = 5 Prony points are not recomputed here
   FAIL  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 47.6 (stated 46.9; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  PASS  W1: the rounding bound, 0.500003814697265625 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 0 exceed the bound
   FAIL  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325337, 0.9999999925260)
   FAIL  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.108)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93345e-15, 5.90219e-15 (2.46473e-15, 7.52389e-15; 0.784447, 0.784461; 0.998011606, 0.998011606); the whole delta 3.182e-8, 9.646e-8
+   wf 1.0: 1.93439e-15, 5.90505e-15 (2.46105e-15, 7.51279e-15; 0.786004, 0.786000; 0.998011606, 0.998011606); the whole delta 3.04e-8, 9.212e-8
+   wf 1.01: 1.90651e-15, 5.81953e-15 (2.41825e-15, 7.3812e-15; 0.788384, 0.788426; 0.998011606, 0.998011606); the whole delta 2.291e-8, 6.936e-8
 (H_T) tail at x_c 7.45e-8, its x-derivative 2.35e-7
 (H_omega) at the centre: |E| <= 9.97e-11, |dE/dw| <= 0.0133
    C1: h 1e-4: |G(y)| <= 1.48e-7; J(X) entries 0.045649 +- 0.0015; 0.086769 +- 0.016; -0.085468 +- 0.0028; 0.12859 +- 0.017; margins 6.81e-5, 8.07e-5: CERTIFIED
       K(X): A in [2.71917339310, 2.71923725755], w in [0.99998068592, 1.00001929913]
   PASS  C1: K(X) in the interior of X at h = 1e-4
 PASS (mutation stated: R1, R2, R3, R4, R5 expected to fail, they did)
+exit 0
+
+=== mutate: round
+entire_cert_omega_check real, mutate round; mpmath 1.3.0, iv.prec 320; python 3.14.7
+the rules, recomputed (floats, not rigorous)
+  PASS  R1: (H_sigma) radii / |s_m| equal the first code's radinfo to 2.0e-16 relative (largest 1.70e-11 of |s_m|)
+  PASS  R2: (H_T)'s r and b from the ratio fits (windows 6..21 and 12..21, three nodes): far end 1.4598+1.1113j, r 0.89 (stated 0.89), b 4.79 (stated 4.79); the m = 5 Prony points are not recomputed here
+  PASS  R3: (H_T)'s C = 2 max |g_k| Gamma(k + b) / r^k = 46.8 (stated 46.8; max at wf 0.99, k 4)
+the strings' rounding (amp_flint_par.py's writer; exact, in fractions)
+  FAIL  W1: the rounding bound, 0.5 units of the 20th digit, dominates the writer's |x - s| at 4234 midpoints (above 300, below 300, carry 184, random 3000, short 4, tie 145, worst 300, zero 1): largest |x - s| 0.5000018223 units, above half a unit at 600; 600 exceed the bound
+  PASS  R4: the zero of the midpoint model by Newton, A 2.7192053253267, w 0.999999992526002, rounds to the stated centre (2.719205325327, 0.9999999925260)
+  PASS  R5: (H_omega)'s M by the rule: 4 x 0.026513 = 0.107 (stated 0.107)
+(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; ratio; ratio with the parts' bounds added)
+   wf 0.99: 1.93344e-15, 5.90215e-15 (2.46473e-15, 7.52389e-15; 0.784441, 0.784455; 0.998003992, 0.998003992); the whole delta 3.182e-8, 9.646e-8
+   wf 1.0: 1.93438e-15, 5.90501e-15 (2.46105e-15, 7.51279e-15; 0.785998, 0.785994; 0.998003992, 0.998003992); the whole delta 3.04e-8, 9.212e-8
+   wf 1.01: 1.90649e-15, 5.81949e-15 (2.41825e-15, 7.3812e-15; 0.788378, 0.788420; 0.998003992, 0.998003992); the whole delta 2.291e-8, 6.936e-8
+(H_T) tail at x_c 7.48e-8, its x-derivative 2.36e-7
+(H_omega) at the centre: |E| <= 9.87e-11, |dE/dw| <= 0.0132
+   C1: h 1e-4: |G(y)| <= 1.49e-7; J(X) entries 0.045649 +- 0.0015; 0.086769 +- 0.016; -0.085468 +- 0.0028; 0.12859 +- 0.017; margins 6.83e-5, 8.08e-5: CERTIFIED
+      K(X): A in [2.71917359800, 2.71923705266], w in [0.99998081067, 1.00001917438]
+  PASS  C1: K(X) in the interior of X at h = 1e-4
+PASS (mutation round: W1 expected to fail, they did)
 exit 0
