@@ -117,7 +117,6 @@ fn step_split<T: Lane, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], b: 
             sink += a.0[0].tan64(0).to_array()[0] + c.0[0].tan64(0).to_array()[0];
         }
         best[1] = best[1].min(t0.elapsed().as_secs_f64());
-        #[cfg(hp_lane_series)]
         if !fields && crate::cols_tests::packs(crate::cols_tests::asked(), ctx.tilt.as_ref().is_some_and(|t| t.covers(xs[0]))) {
             crate::cols_tests::unpack_scratch(&mut w);
         }
@@ -426,10 +425,8 @@ fn bench_fill() {
 /// default) and the cols form.
 ///
 /// ```text
-/// RUSTFLAGS="-C target-cpu=native --cfg hp_lane_series" cargo test --profile release-dev --lib bench_packed \
-///   -- --ignored --nocapture
+/// RUSTFLAGS="-C target-cpu=native" cargo test --profile release-dev --lib bench_packed -- --ignored --nocapture
 /// ```
-#[cfg(hp_lane_series)]
 #[test]
 #[ignore]
 fn bench_packed() {

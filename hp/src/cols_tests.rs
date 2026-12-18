@@ -145,15 +145,13 @@ fn same(a: V8, b: V8) -> bool {
     a.to_array().iter().zip(b.to_array()).all(|(x, y)| x.to_bits() == y.to_bits() || (x.is_nan() && y.is_nan()))
 }
 
-/// whether the form f writes ww, vv, ps, pd, gs, gd, jp and jm by lane vector (`store_term`) in a build with
-/// `--cfg hp_lane_series`: every plain form, and the lean tilted one
-#[cfg(hp_lane_series)]
+/// whether the form f writes ww, vv, ps, pd, gs, gd, jp and jm by lane vector (`store_term`): every plain form, and
+/// the lean tilted one
 pub(crate) fn packs(f: Form, tilt: bool) -> bool {
     !tilt || f == Form::Lean
 }
 
 /// Read the scratch by field for comparison with the field-wide recursion.
-#[cfg(hp_lane_series)]
 pub(crate) fn unpack_scratch<T: Lane, const B: usize>(w: &mut Work<T, B>) {
     for i in [6, 7, 9, 10, 11, 12, 13, 14] {
         let packed = w.aux[i].clone();
@@ -219,7 +217,6 @@ fn coeffs_diff<T: Lane, const B: usize>(ctx: &Ctx<B>, seed: u64, kt: usize, edge
         let want = unwritten(asked(), ctx.tilt.is_some());
         assert_eq!(sd_untouched(ctx, x0, omega, &s, kt), want, "the lane-vector form ran another form of its sums");
     }
-    #[cfg(hp_lane_series)]
     if packs(asked(), ctx.tilt.is_some()) {
         unpack_scratch(&mut wc);
     }
