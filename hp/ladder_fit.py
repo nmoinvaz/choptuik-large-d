@@ -38,6 +38,7 @@ Planted truths (mpmath, 60 digits; limits exact), each a function of n = D - 2, 
   L  probe    T1 + c e^5 log e (not analytic at e = 0: outside the rule's hypothesis; `probe` scans c)
   S  probe    T1 + c e^(1/2), the n^(-1/2) term (#1095; `probe --term=sqrt`)
   EL probe    T1 + c e ln e, the log n / n term with the sign of -c (#1095; `probe --term=elog`)
+  E2 probe    T1 + c e^2, analytic: the probes' control, which must pass (#1095; `probe --term=e2`)
 Noise per point: Gaussian of sigma (seeds), and three systematic patterns of size sigma: all +sigma, all -sigma, and a
 ramp from -sigma to +sigma linear in 1/(D - 2).
 
@@ -47,7 +48,7 @@ ramp from -sigma to +sigma linear in 1/(D - 2).
     cd hp && python3 ladder_fit.py controls --ladder=A --F=x --sigma=1e-23   shift and tight (exit 1 if one does not fire)
     cd hp && python3 ladder_fit.py controls --mutate=lowdeg|var --ladder=A --F=x --sigma=1e-23   (exit 1 if not fired)
     cd hp && python3 ladder_fit.py probe --ladder=A --F=x          the log term's coefficient scan
-    cd hp && python3 ladder_fit.py probe --term=sqrt|elog $(cat i1108/ladder_X.args) --sigma=1e-25 --F=2.7154
+    cd hp && python3 ladder_fit.py probe --term=sqrt|elog|e2 $(cat i1108/ladder_X.args) --sigma=1e-25 --F=2.7154
                                    [--mutate=const] [--out=FILE] [--csv=FILE]   #1095's probes (exit 1 if one hides)
     cd hp && python3 ladder_fit.py real RAW/I1088-dh610 ... [--F=x] [--mutate=shift] [--out=FILE]
 
@@ -62,7 +63,8 @@ controls take the ladder's sigma profile (--rel).
 `probe --term=sqrt|elog` (#1095, notes/LADDER_BAND.md): T1 + c e^(1/2) or T1 + c e ln e on a ladder with its sigma
 profile, c = 0 and 1e-27 to 1e-12 by decades, Gaussian seeds 21-40 and a noiseless run, each run judged by real's exit
 rule (flags_real: no quote, check 1, check 2). Exit 1 when a run that passes every check moves Delta_inf by more than
-E = F max(h, s); --mutate=const plants the constant c instead, which no check can see, and must exit 1.
+E = F max(h, s); --mutate=const plants the constant c instead, which no check can see, and must exit 1; --term=e2
+plants the analytic c e^2 and must exit 0.
 `real`: the full-system records in direct_s.jsonl under the raw folders given (I1088-*), one per D (the lowest check
 residual; --dmax=D keeps those at D <= D), sigma = export_delta_all.direct_err's err (for a ladder record its err_sum; main's export_delta_all.py reads
 it, an older one took the residual bound). Its checks: the central fit's residuals |fit - data| / sigma <= 3.5, and the
@@ -212,6 +214,8 @@ def truth(kind, D, c_log=None):
         t += c_log * e * mp.log(e)
     elif kind == "C":                                  # #1095's control: a constant, which moves the limit by c
         t += c_log
+    elif kind == "E2":                                 # #1095's analytic control: c e^2, which the fits contain
+        t += c_log * e ** 2
     elif kind.startswith("B@"):                        # #1108: a branch point at e = -rt, T3's form, |e^4 coeff.| as T3's
         rt = mp.mpf(kind[2:])
         u = e / rt
@@ -815,7 +819,7 @@ def cmd_probe():
         json.dump(out, open(args["out"], "w"), indent=1)
 
 
-PROBE_TERMS = {"sqrt": ("S", "c e^(1/2)"), "elog": ("EL", "c e ln e")}
+PROBE_TERMS = {"sqrt": ("S", "c e^(1/2)"), "elog": ("EL", "c e ln e"), "e2": ("E2", "c e^2 (analytic: the control)")}
 
 
 def cmd_probe_term():
@@ -824,7 +828,8 @@ def cmd_probe_term():
     c = 0 and 1e-27 to 1e-12 by decades (--cs=c1,c2,... for others), Gaussian seeds 21-40 and a noiseless run. Each
     run is judged by real's exit rule (flags_real). Exit 1 when a run that passes every check moves Delta_inf by more
     than E = F max(h, s): a seed by its shift d(c) - d(0) on the same noise, the noiseless run by its error.
-    --mutate=const plants the constant c instead: no check can see it, it moves Delta_inf by c, and it must exit 1"""
+    --mutate=const plants the constant c instead: no check can see it, it moves Delta_inf by c, and it must exit 1.
+    --term=e2 plants c e^2, which every fit contains: the probe must pass (exit 0)"""
     term = args.get("term", "sqrt")
     kind, label = PROBE_TERMS[term]
     if MUT == "const":
