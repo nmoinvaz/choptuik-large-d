@@ -251,3 +251,46 @@ Held-out orders and nodes test the hypotheses. P5_cert.md has the numbers, the c
 
 Step 1 produces the deliverable of P5 as queued (the zero certified assuming an explicit type bound); steps 4 and 5
 are what would make it unconditional, and P6's uniformity question becomes moot on this route if they succeed.
+
+## 6. Item 4, the order-3 structure (#363)
+
+The first milestone of section 4, item 4: a scoping computation, not a proof. Started 2026-12-18 under
+[#363](https://github.com/nmoinvaz/choptuik-large-d/issues/363). Status words follow AGENTS.md: an identity is *checked
+symbolically* or checked numerically to the digits stated, the kernel bound and the comparison with σ₁…σ₂₄ are
+*numerical evidence*, and nothing here is *proved*. The script is `solver/proof/order3_borel.py`.
+
+### 6.1 The question, and the pass criterion fixed before M was computed
+
+Test 2 of D_entire.md 7.3 asks whether the order-(2k+1) multiplier is a k-fold convolution, over a simplex, of
+kernels bounded uniformly in k, which would give |σ_k| ≤ Mᵏ/(k − 1)!, and whether the exponent's values on the
+simplex fill the arc of D_entire.md 7.1. At order 3 the amplitude enters only through the order-2 lapse (6.2), so the
+candidate kernel is the lapse's Borel transform in z = 2ξ², channel by channel,
+
+```math
+\lambda_\nu(\tau)=\sum_{m\ge1}g^{[\nu]}_m\,\frac{\tau^{m-1}}{(m-1)!},\qquad \nu=0,\,2,
+```
+
+with $`g^{[\nu]}_m`$ the order-2 lapse coefficients of D_entire.md 6.1 (ν = 0 the θ-average, ν = 2 the second
+harmonic). The lapse enters the equation as $`C=e^{\Lambda}`$, and the k-th power of Λ is the k-fold convolution
+$`\lambda^{*k}`$, which a bound $`|\lambda|\le M`$ on [0, 1] bounds by $`M^k\tau^{k-1}/(k-1)!`$. So
+
+```math
+M=\sup_{0\le\tau\le1}\bigl(|\lambda_0(\tau)|+|\lambda_2(\tau)|\bigr)
+```
+
+is the M this structure predicts. **Criterion, fixed 2026-12-18 09:45 UTC, before M or any comparison was computed:**
+
+- **P1, consistency.** $`M^k/(k-1)!\ge|\sigma_k|`$ for k = 1…24 at ω∞
+  (`solver/inner_amp/scan49J1500/sigF_w1.0000_K49_J1500_p1280.json`) and for k = 1…22 at wf 0.99 and 1.01
+  (`solver/inner_amp/scan45J1250`), each node with its own M. One failure falsifies the bound for this kernel.
+- **P2, the type.** M predicts the type if 1.6 ≤ M ≤ 2.7: from |κ⋆| = 1.675 (D_entire.md 7.1) to the far end points
+  that #703's plants allow (|t| ≈ 2.5–2.7, D_entire.md 7.4); the last ratio-law estimate is |κ_est(23)| = 1.97 at ω∞.
+  M > 2.7 is a valid but loose bound that does not predict the type, and M < 1.6 cannot carry it.
+- **P3, a bounded kernel.** The order-3 multiplier must be an absolutely convergent integral of the kernel over the
+  closed simplex. If it needs a regularization at a vertex, the structure as stated fails at order 3 whatever P1 and
+  P2 give. D_entire.md 6.2 already implies the outcome (the O(1/j) cancellation); 6.2 below re-derives it in the
+  Borel plane.
+
+### 6.8 Progress
+
+- 2026-12-18 09:45 UTC: section opened; criterion P1–P3 fixed before M or the comparison was computed.
