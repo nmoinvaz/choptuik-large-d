@@ -2156,9 +2156,9 @@ system, so a Newton step cannot move along them.
   deep directions and leave none free.
 
 **Four-hold results** (raw `I1023-mac/`, e6dfabd9). The checks exit as required: `set4` 0,
-`set4 --mutate=wrongdir` 1, `iso4` 0, `iso4 --mutate=delta0` 1, `iso4_2` 0. `iso4` meets Φ_pred = 4.640142×10⁻³⁵ to nine digits, and `iso4_2` scales by
-100.0000. Each RT run took 1.4 to 3 min (57 products per step), and the bordered system's pivot ratio was 10¹⁵ to
-7×10¹⁵.
+`set4 --mutate=wrongdir` 1, `iso4` 0, `iso4 --mutate=delta0` 1, `iso4_2` 0. `iso4` meets Φ_pred = 4.640142×10⁻³⁵ to
+nine digits, and `iso4_2` scales by 100.0000. Each RT run took 1.4 to 3 min (57 products per step), and the bordered
+system's pivot ratio was 10¹⁵ to 7×10¹⁵.
 
 | run | start max\|F\| | end max\|G\| | Φ | max\|λ\| | Φ / δ₂ | stop | reading by the bars |
 |---|---|---|---|---|---|---|---|
