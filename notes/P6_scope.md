@@ -432,3 +432,12 @@ python3 trunc_seq_M7.py --c7=1.000024742,2.719234224,$X    # rtol 1e-14, win2 (#
 
 The remaining numbers derived here are arithmetic on quoted values, with the formula given where they appear: ½ ln g,
 e^{2 × 0.736}, the A ratios, 0.0485 × 6.9, ¼ × 6.9, the Δσ₈ estimate, and 0.736/(2ω∞) = 0.096 rad (5.5°).
+
+## 8. The M = 7 zero in multiprecision, and the C² certificate at M = 7 (#360)
+
+Progress (UTC; the first step of #360, set by the triage of 2026-12-17):
+
+- 2026-12-18 03:52: started on `wip/i360-m7`. Raw output in `I360-mac/` of the raw-data repository.
+- 2026-12-18 04:00: `certify_M.py` takes M = 7 (start ray 5π/16 from r₀ = 0.0545, inner_np's `r0_for`), and
+  `certify_M_sys.py selftest` compares the system with `inner_np` at M = 7 (1.3×10⁻¹⁵; `--mutate=coupling` fails by
+  2.4). `m7_zero_mp.py run` started: Newton at ξ₁ = ρ = 0.15 from #1002's zero.
