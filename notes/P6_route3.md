@@ -665,10 +665,30 @@ set before it. So it is tested on ν = 11 only, with these bars:
 whether the increments follow the inputs' late orders with a ν-independent factor. The C plants of the planted truth
 pass through it too, and read as planted.
 
+#### What the late orders of the inputs are, and a rerun with the phys fit
+
+The K = 11 run (34 s) passed the window rule at every target and met the four bars of the added test. But Ĉ rose from
+2.1×10⁻¹⁴ at ν = 9 to 6.9×10⁻¹⁰ at ν = 11, because the late envelope of the input μ = 9 is 2.6×10⁻⁶ of its X_0,
+against 6.9×10⁻¹¹ for μ = 7. A diagnostic then compared the complex ratio X_l/T^μ_l at l = J/2 and l = J:
+
+- for μ = 3 and 5 its phase turns by about 1 radian per doubling of l, as l^{−2iω} does. So the late orders are the
+  neighbour family μ − 2, which the tuning does not remove;
+- for μ = 7 it changes by 4×10⁻⁴ of itself, and for μ = 9 not at all. So the late orders are the input's own family,
+  the part of f^{(μ)}_μ that the legacy fit leaves untuned, at 6.9×10⁻¹¹ and 2.6×10⁻⁶ of f.
+
+So at ν = 9 and 11 the increments measure the legacy fit's tuning error, a Kummer input of §10's kind, more than the
+tuned input. AGENTS.md asks for the phys fit at 640 bits past σ₄, and order 9 is σ₄'s order. The rerun
+`route3_tuned.py K 800 --fit=phys` uses it, with every rule above and the added test unchanged, and prints each tuned
+f's fit error, the spread of S over the number of fit terms. K = 9 runs first as its pilot, then K = 11 and its
+`--mutate=demix` control. If the own-family rest is the tuning error, it falls with the phys fit to about that error,
+and a neighbour family takes over where it is larger. That is an expectation, not a bar.
+
 #### Progress
 
 - 2026-12-18 08:33 UTC: rules fixed, planted truth and the K = 7 reproduction done; the K = 9 pilot is next.
 - 2026-12-18 08:37 UTC: K = 9 and its control done; the test of Ĉ^late at ν = 11 fixed; K = 11 is next.
+- 2026-12-18 08:41 UTC: K = 11 and its control done (legacy fit); the own-family rest of μ = 7 and 9 found; the phys
+  rerun, K = 9 first, is next.
 
 ## 11. The head j < 2ν (#1015)
 
