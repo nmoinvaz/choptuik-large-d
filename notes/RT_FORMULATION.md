@@ -2149,11 +2149,52 @@ system, so a Newton step cannot move along them.
   Φ_pred = max|Σ λᵢ rᵢ| with λ = −ρ⁻¹ f_t(t_s, 0) and ρⱼᵢ = (Uᵀrᵢ)ⱼ, j ≤ 4; pass as `iso`. `iso4_2` is `iso4` with
   σ₁ = 10⁻⁴⁰ and β = 1 at δ = 10⁻¹⁷ and 10⁻¹⁶; pass as `iso2`. Controls that must fail: `set4 --mutate=wrongdir`
   replaces the fourth tangent row by a b-direction, and `iso4 --mutate=delta0` as `iso --mutate=delta0`.
-- Amended 2026-12-18 13:50, after trial runs and before the recorded checks and any four-hold RT run. The first trial
+- Amended 2026-12-18 13:42, after trial runs and before the recorded checks and any four-hold RT run. The first trial
   of `set4 --mutate=wrongdir` moved the start along the first, tangent row. The b-row's f64 rounding has a part of
   about 10⁻¹⁶ along the freed fourth tangent direction, so a 2×10⁻¹¹ move along it satisfied the hold, and Φ fell to
   4×10⁻⁴⁴. The control now moves the start along its b-row, as `set --mutate=wrongdir` does. The RT runs hold all four
   deep directions and leave none free.
+
+**Four-hold results** (raw `I1023-mac/`). The checks exit as required: `set4` 0, `set4 --mutate=wrongdir` 1, `iso4` 0,
+`iso4 --mutate=delta0` 1, `iso4_2` 0. `iso4` meets Φ_pred = 4.640142×10⁻³⁵ to nine digits, and `iso4_2` scales by
+100.0000. Each RT run took 1.4 to 3 min (57 products per step), and the bordered system's pivot ratio was 10¹⁵ to
+7×10¹⁵.
+
+| run | start max\|F\| | end max\|G\| | Φ | max\|λ\| | Φ / δ₂ | stop | reading by the bars |
+|---|---|---|---|---|---|---|---|
+| H0₄ | 6.912×10⁻³¹ | 2.521×10⁻⁵⁶ | 2.508×10⁻⁵⁶ | 4.5×10⁻⁵⁸ | | floor, step 2 | control passes |
+| H1₄, q₁ at 10⁻¹⁷ | 2.339×10⁻²⁶ | 2.531×10⁻⁵⁶ | 4.121100×10⁻⁵⁰ | 3.4×10⁻⁵⁰ | 1.392×10⁻³³ | floor, step 4 | SET |
+| H2₄, q₀ at 10⁻¹⁷ | 5.330×10⁻²⁸ | 2.088×10⁻⁵⁶ | 2.872514×10⁻⁵⁰ | 2.5×10⁻⁵⁰ | 9.34×10⁻³⁴ | floor, step 3 of 4 | SET |
+| H3₄, q₁ at 10⁻¹⁶ | 2.339×10⁻²⁵ | 2.718×10⁻⁵⁶ | 4.121100×10⁻⁴⁹ | 3.4×10⁻⁴⁹ | 1.392×10⁻³³ | floor, step 3 of 4 | ratio 10.000 |
+
+δ₂ is the 2-norm of the held offset P(z_s − c): 2.961×10⁻¹⁷ for q₁ at 10⁻¹⁷ and 3.076×10⁻¹⁷ for q₀. The holds ended
+at 1.5×10⁻⁴¹ of it.
+- By the bars as written, the reading is SET. Φ_floor = max(U0, H0₄) = 2.817×10⁻⁴⁹. Every run solved G (max|G| at
+  most 2.7×10⁻⁵⁶ ≤ 2.8×10⁻⁴⁶), and Φ ≤ 2.8×10⁻⁴⁶ for q₀ and for q₁. So bar 6 reads a root set.
+  Φ / ((δ max|z|)² max|B(u, u)|) = 1.39×10⁻¹⁵ for q₁ and 9.8×10⁻¹⁶ for q₀.
+- The δ-scaling contradicts that reading. The ratio Φ(10⁻¹⁶)/Φ(10⁻¹⁷) of bar 5 is 9.9999998, inside its first-order
+  window [3, 30]. Each of the four λᵢ scales by 10 to 1.7×10⁻⁸. A root set gives Φ at the floor whatever δ is, since
+  holding four coordinates of a four-dimensional set fixes a point of it, with λ = 0.
+- Against H0₄'s own floor, Φ is 1.6×10⁶ (q₁) and 1.1×10⁶ (q₀) times higher. This is the first-order term of an
+  isolated root, predicted above at "about 4×10⁻⁵⁰, at the solver's floor". It is there, at 4.1×10⁻⁵⁰ and 2.9×10⁻⁵⁰.
+  Holding all four deep coordinates lowered the floor from U0's 2.8×10⁻⁴⁹ to 2.5×10⁻⁵⁶, and that exposed the term.
+  The bars took Φ_floor from U0 as well, so their SET bar, 2.8×10⁻⁴⁶, sits above it. They are not changed here.
+- So q₀ and q₁ are not tangent to a root set through H0₄'s root, at a gain of about 10⁻³³ resolved to eight digits.
+  RTmp forms its coefficients in arb at the run's 192 bits (Chebyshev points and differentiation matrices; D is the
+  double 40.020065), so the gain is a property of F, not of rounded coefficients.
+- The second order is absent. An isolated root with a generic cokernel part of B(u, u) would add up to 2.9×10⁻³⁵ at
+  δ = 10⁻¹⁷. At δ = 10⁻¹⁶ the part of λ not linear in δ is at most 1.7×10⁻⁸ max|λ| = 6×10⁻⁵⁷. That is at the floor,
+  and at most 3×10⁻²⁴ of (δ max|z|)² max|B(u, u)|. The deep cokernel part of F is therefore linear in the held
+  coordinates on the held solutions. Where that comes from in the RT equations is not tested here.
+
+**Context runs: the full first-order map** (written 2026-12-18 13:52, before their runs). q₀ and q₁ have P-coordinates
+(0.000, 0.038, 0.640, −0.768) and (−0.032, −0.207, 0.756, 0.620), so they leave out most of P's rows 1 and 2. H4₄ and
+H5₄ hold all four coordinates from c + 10⁻¹⁷ times P's row 1 and row 2 (`rt_perturb.py --dir P_c24.npz --dir_k 0` and
+`1`). With H1₄ and H2₄ they give the 4 × 4 linear map A from the held offset o = P(z_s − c) to λ, A = Λ O⁻¹, from the
+runs' columns of λ and o. The gains are the singular values of Rᵀ A, the 2-norm of F per unit 2-norm of o, with R the
+rows rᵢ. A gain at the floor, below 10⁻³⁸ (H0₄'s Φ over δ₂ is 10⁻³⁹), marks a held direction that is tangent to a set
+of lower dimension at first order. All four gains well above it mark an isolated root at first order. These runs add
+context and leave the reading by the bars as it is.
 
 **Progress** (UTC).
 - 2026-12-18 13:05. Started. Inputs read: Q_c24 (sha256 54e91230), c (0c8f3de8), #1022's moved states.
@@ -2161,7 +2202,10 @@ system, so a Newton step cannot move along them.
 - 2026-12-18 13:30. rt_held.py written. Trial runs of the planted cases led to the amendment above.
 - 2026-12-18 13:27. Recorded checks; U0 and H0 (controls pass), then H1 and H2 (13:30 to 13:32, UNDECIDED).
 - 2026-12-18 13:38. The four-hold variant written and committed (3a162a9d) before its runs.
-- 2026-12-18 13:50. rt_held.py takes several holds. The single-hold checks print the same values as before.
+- 2026-12-18 13:42. rt_held.py takes several holds. The single-hold checks print the same values as before.
+- 2026-12-18 13:42. Recorded four-hold checks, then H0₄ to H3₄ (13:43 to 13:49), two at a time. The bars read SET,
+  and the δ-scaling reads first order.
+- 2026-12-18 13:52. Results written; the context runs H4₄ and H5₄ designed before they run.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
