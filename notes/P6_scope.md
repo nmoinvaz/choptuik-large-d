@@ -636,6 +636,9 @@ Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360
   corrected quotes of the old zero (item 5). At M = 3 and 5 the chart files and the structure log are bit for bit as
   stored. The width predictor reproduces M = 5's test: see below. The points run at 290 s each in 2 lanes, so the 32
   end near 07:25.
+- 2026-12-18 06:42: 11 of 32 points done. Other jobs on this Mac (8 processes at nice 0) raised the load average to
+  54, and a point now takes 440 s, so the 32 end near 08:00. The kit (`solver/proof/m7_c2_kit.sh`) is written; its
+  pilot waits for the points, since it needs the chart and the widths.
 
 Written down before the runs:
 
