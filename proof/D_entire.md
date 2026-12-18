@@ -490,8 +490,9 @@ chord.
   with the zero located no 20-term twin exists near it (l2 at least 1490 times √23). With the zero located again
   together with it, the far end at the ratio-law κ no longer lowers the misfit. So most of the misfit quoted above is the zero's offset, and what is left, a few hundred
   error units, needs an ingredient the chord class with P0 and κ⋆ lacks (notes/PADE_FAR_END.md §13–14). The bullets
-  above compare twins whose zero factor sits at x_ref. #672's and #684's conclusions survive in the chord class, but
-  #667's margin for a set near P0 + κ⋆ does not.
+  above compare twins whose zero factor sits at x_ref. #672's conclusion survives in all three classes with the zero
+  located in each or removed (#705: no stepped-arc or smooth-arc twin of 20 terms, l2 at 20 terms at least 1920 times
+  √23), and #684's in the chord class, but #667's margin for a set near P0 + κ⋆ does not (notes/PADE_FAR_END.md §14.7).
 - **With the zero in place, a set near P0 + κ⋆ gives two of the three features (#703).** #667's plants were rebuilt
   with their zero factor at the real series' located zero and judged against the real κ⋆ chord misfit there (402 at
   ω∞). 35 plants match both the approximants' scatter and that misfit, within a factor 10, at all three nodes. Each
