@@ -266,9 +266,10 @@ Braaksma's theorem, as Thm A does for $`M = 1`$. This answers reading 2 of §0. 
   $`|g| \le 2.5\times10^{-29}`$, and the four box runs of proof/A_M.md §7 were made on 2026-10-22 (T33) and failed. Two
   grew a derivative radius past one on the arc, and the run that finished fails the Krawczyk test (proof/A_M.md, its
   opening summary; `solver/proof/logs/A_M_krawczyk_M5_1e-13.log`). A box large enough needs a second-order chart and
-  C² enclosures (proof/A_M.md §2). $`M = 7`$: the zero is known to $`\pm2\times10^{-5}`$ only (proof/B_tail_M7.md),
-  and its conditioning (couplings $`10^{14}`$–$`10^{17}`$ already at $`M = 5`$) needs the Schur-corrected conditions in
-  multiprecision.
+  C² enclosures (proof/A_M.md §2). $`M = 7`$: the zero is refined in multiprecision to a full Newton step of
+  1.0×10⁻⁴³ on the certificate's own system (numerical evidence: `solver/proof/data/M7_zero_mp.json`, made by
+  `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8). The raw conditions at 256 bits sufficed, with no Schur
+  correction, and notes/P6_scope.md §8 scopes the C² certificate at $`M = 7`$.
 - *The tail lemma* ($`|\omega_* - \omega_M| \le`$ explicit bound) is the open mathematics. proof/B_tail_M7.md §5 states
   it and proves its algebraic parts (Lemmas R, O, L, C, W), and its §8.4 names the one inequality (★) that needs a new
   idea: a bound on the linearized coupling uniform in the harmonic.

@@ -20,8 +20,10 @@ Scripts (all new; nothing existing was changed):
 
 ## Summary
 
-- **The M = 7 zero: ω/ω∞ = 1.000022, A = 2.71922** (estimate ±2×10⁻⁵ in each, from the scatter of repeated solves;
-  numerical evidence, §2). It lies inside B_tail.md's prediction 0.99997–1.00017. The sequence 0.777, 1.0156, 0.999228,
+- **The M = 7 zero: ω/ω∞ = 1.000025563, A = 2.719237741** (multiprecision Newton to its floor; numerical evidence,
+  not certified: `solver/proof/data/M7_zero_mp.json`, made by `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8).
+  The double-precision solves of §2 gave 1.000022, 2.71922 (±2×10⁻⁵ in each, from their scatter), and the rest of this
+  item and §3 use those. It lies inside B_tail.md's prediction 0.99997–1.00017. The sequence 0.777, 1.0156, 0.999228,
   1.000022 alternates with ratios −0.069 and −0.049 per pair; the second is the profile decay of the added pair (0.0572)
   times a coupling of 0.85, inside B_tail.md's 0.78–1.0. The geometric limit is 0.999985 (±2×10⁻⁵), inside the
   untruncated bracket 0.99915–1.00011, and the M > 7 tail is about 4×10⁻⁵ in ω, 0.25 in r₁ against 3.9 needed for a
