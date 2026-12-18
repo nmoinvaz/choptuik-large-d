@@ -657,3 +657,16 @@ Written down before the runs:
     enclosure, the bar of `m7_zero_mp.py compare`. Control `--mutate=hier`: hier's zeros moved by 100 standard errors in
     A, must fail.
   - The control passes when (a7) and (b7) both hold.
+- **Γ in multiprecision.** At M = 7, cond(Dg) is 6.2×10²² and eliminating the higher harmonics cancels the
+  harmonic-3 block from 5.7×10¹⁷ to 1.1×10⁷, so a float64 Γ is off by about 5×10⁻⁶ relative. Γ is a chart: any Γ gives
+  a valid certificate, and a worse Γ only leaves a larger second-order term, so this costs box width, not rigor. At
+  M ≥ 7 `certify_M2.py chart` (and `certify_M2_fd.py structure`, `d2check`) solve in arb at 320 bits from the centre
+  record's 60-digit Dg and the finite differences' 45-digit D² (`D2_str`), and keep Γ to 40 digits. M ≤ 5 keeps the
+  float path; `--mp=1` takes the new one there (measured below).
+- **The widths.** P_i = Σ_jk |Y D²g̃|_{i,jk} w_j w_k / w_i is the second-order part of |K_i| / w_i if every enclosure
+  were exact (`certify_M2_fd.py widths`). On M = 5's certified box (h = 10⁻¹⁰; 10⁻¹⁸, 10⁻¹⁹) it gives 0.111, 0.111,
+  0.088, 0.088 on B3, C3, B5, C5 against margins 0.889, 0.889, 0.912, 0.911: the C² test's margin there is 1 − P_i to
+  three digits. Rule for M = 7: h = 10⁻¹⁰ as at M = 5; the inner widths of largest volume on a grid of decades, each
+  below h, with max_i P_i ≤ 0.12 (`widths 7 --h=1e-10`; at M = 5 the same command returns the certified box, and with
+  Y D²g̃ scaled by 10, `--mutate=x10`, it returns (10⁻¹⁹, 10⁻²⁰) instead). The fallback box divides every width by 10
+  (P_i / 10). P_i does not see |Y g̃(0)| or the Lohner radii; the pilot measures those.
