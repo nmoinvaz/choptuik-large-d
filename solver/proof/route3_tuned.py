@@ -27,6 +27,8 @@ The estimators of section 10.7 (fixed before the K = 9 and 11 runs):
   bounded or growing: over the tuned nu (at least 3 values), s = the least-squares slope of ln v against ln nu
       (la.polyfit) and g = v at the last nu over the largest v before it. Bounded if s <= 0.5 and g <= 1.5, else
       growing. sigma, the slope of ln v against nu, is printed beside them.
+  late (added after the K = 9 run, tested at nu = 11): the late envelope X-bar-late_mu = max over J/2 <= l <= J of
+      |X_l| / |T^mu_l|, and the late C-hat(nu) = M3 / X-bar-late_{nu-2}, with the same trend rule.
 A guard fails the run when the ball radii of the d tables used, carried through to R_j, exceed 1e-6 of any |DR_j|.
 
     python3 route3_tuned.py [K] [J]        defaults K = 7, J = 800 (orders 1..K, harmonics |mu| <= K)
@@ -153,9 +155,10 @@ def ratio_to_kummer(X, mu, w):
 
 
 def envelope_stats(r, J):
-    """(X-bar = max of r over 0..J, the l of the max, X-bar over the max on [0, J/2])"""
+    """(X-bar = max of r over 0..J, the l of the max, X-bar over the max on [0, J/2], the late envelope = max of r over
+    [J/2, J])"""
     lstar = max(range(J + 1), key=lambda l: r[l])
-    return r[lstar], lstar, r[lstar] / max(r[: J // 2 + 1])
+    return r[lstar], lstar, r[lstar] / max(r[: J // 2 + 1]), max(r[J // 2: J + 1])
 
 
 def scaled_increments(ys, invK, nu):
@@ -194,8 +197,8 @@ def trend_line(name, vals, var="nu"):
     if t is None:
         return f"{name}: {len(vals)} value(s), too few for the trend rule (3 needed)"
     s, g, sig, verdict = t
-    return (f"{name} over {var} = {', '.join(str(n) for n, _ in vals)}: s = {s:.3f} (ln v against ln {var}), "
-            f"g = {g:.3f} (last over the largest before), sigma = {sig:.3f} (ln v against {var}): {verdict}")
+    return (f"{name} over {var} = {', '.join(str(n) for n, _ in vals)}: s = {s:.4g} (ln v against ln {var}), "
+            f"g = {g:.4g} (last over the largest before), sigma = {sig:.4g} (ln v against {var}): {verdict}")
 
 
 # ---------- the planted truth (--planted)
@@ -217,25 +220,31 @@ def planted():
             R += q / invK
         return out
 
-    print("planted C nu / j^2 sequences, J = 800 (C-hat should read c times the max of 1 + 0.3 cos, in [c, 1.3 c]):")
+    print("planted C nu / j^2 sequences, J = 800 (C-hat and the late C-hat should read c times the max of 1 + 0.3 cos, "
+          "in [c, 1.3 c]):")
     for name, cfun, a, want in (("O(1/j) part", lambda nu: 2, mp.mpf("0.2"), "fails"),
                                 ("C fixed in nu", lambda nu: 2, 0, "bounded"),
                                 ("C growing with nu", lambda nu: mp.mpf("0.4") * nu, 0, "growing")):
-        vals, read = [], []
+        vals, lvals, read = [], [], []
         for nu in nus:
             g = scaled_increments(seq(nu, cfun(nu), a), invK, nu)
             M1, M2, M3, good = window_test(g, J)
             ch, jm = c_hat(g, nu, xbar[nu], J)
+            late = M3 / xbar[nu]                            # the plant's envelope is X-bar at every l
             if good:                                        # C-hat is defined only where the form holds
                 vals.append((nu, ch))
-            inside = cfun(nu) <= ch <= mp.mpf("1.3") * cfun(nu)
+                lvals.append((nu, late))
+            inside = all(cfun(nu) <= v <= mp.mpf("1.3") * cfun(nu) for v in (ch, late))
             read.append(not good if want == "fails" else good and inside)
             print(f"  {name}, nu {nu}: M2/M1 {mp.nstr(M2 / M1, 3)}, M3/M2 {mp.nstr(M3 / M2, 3)}, form "
                   f"{'holds' if good else 'fails'}; C-hat "
-                  f"{mp.nstr(ch, 5) + ' (planted c ' + mp.nstr(cfun(nu), 4) + ') at j ' + str(jm) if good else 'undefined'}")
-        t = trend(vals)
-        hit = all(read) and (t is None if want == "fails" else t is not None and t[3] == want)
-        print(f"  {trend_line('C-hat', vals)}; planted {want}: {'read as planted' if hit else 'MISREAD'}")
+                  f"{mp.nstr(ch, 5) + ' (planted c ' + mp.nstr(cfun(nu), 4) + ') at j ' + str(jm) if good else 'undefined'}"
+                  f"{', late C-hat ' + mp.nstr(late, 5) if good else ''}")
+        t, tl = trend(vals), trend(lvals)
+        hit = all(read) and (t is None and tl is None if want == "fails" else
+                             t is not None and t[3] == want and tl is not None and tl[3] == want)
+        print(f"  {trend_line('C-hat', vals)}")
+        print(f"  {trend_line('late C-hat', lvals)}; planted {want}: {'read as planted' if hit else 'MISREAD'}")
         ok &= hit
 
     print("planted envelopes |X_l| / |T^mu_l| = |p_mu| phi(l), J = 800:")
@@ -253,16 +262,17 @@ def planted():
             T = kummer(mu, w, J + 1)
             X = [acb(arb(mp.nstr((p * phi(mu, l)).real, 60)), arb(mp.nstr((p * phi(mu, l)).imag, 60))) * t
                  for l, t in enumerate(T)]
-            xb, lstar, conv = envelope_stats(ratio_to_kummer(X, mu, w), J)
+            xb, lstar, conv, late = envelope_stats(ratio_to_kummer(X, mu, w), J)
             x = xb / abs(p)
             vals.append((mu, x))
-            if grow:
-                hit &= conv > mp.mpf("1.01")
-            else:
+            if grow:                                        # phi increases: the late envelope is phi(J)
+                hit &= conv > mp.mpf("1.01") and abs(late / abs(p) / phi(mu, J) - 1) < mp.mpf("1e-40")
+            else:                                           # the bump falls beyond L: the late envelope is phi(J/2)
                 exact = phi(mu, L)
-                hit &= lstar == L and abs(x / exact - 1) < mp.mpf("1e-40") and conv <= mp.mpf("1.01")
+                hit &= (lstar == L and abs(x / exact - 1) < mp.mpf("1e-40") and conv <= mp.mpf("1.01")
+                        and abs(late / abs(p) / phi(mu, J // 2) - 1) < mp.mpf("1e-40"))
             print(f"  {name}, mu {mu}: x = X-bar / |X_0| {mp.nstr(x, 8)} at l {lstar}, max over [0, J] / over [0, J/2] "
-                  f"{mp.nstr(conv, 4)}")
+                  f"{mp.nstr(conv, 4)}, late envelope / |X_0| {mp.nstr(late / abs(p), 8)}")
         if want:
             t = trend(vals)
             hit &= t[3] == want
@@ -315,39 +325,49 @@ def main():
 
     print()
     print("Envelope (H1) of the inputs: X-bar_μ = max over 0 ≤ l ≤ J of |X_l| / |T^μ_l|, X = harmonic μ at order μ")
-    print("| μ | input of ν | \\|X_0\\| = 2\\|f\\| | X-bar_μ | at l | max [0, J] / max [0, J/2] | converged | x_μ = X-bar / \\|X_0\\| |")
-    print("|---|---|---|---|---|---|---|---|")
-    xbars = {}
+    print("| μ | input of ν | \\|X_0\\| = 2\\|f\\| | X-bar_μ | at l | max [0, J] / max [0, J/2] | converged | "
+          "x_μ = X-bar / \\|X_0\\| | late envelope, max [J/2, J] | late / \\|X_0\\| |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    xbars, lates = {}, {}
     for mu in range(1, K - 1, 2):
         r = A.envelope(mu)
-        xb, lstar, conv = envelope_stats(r, J)
+        xb, lstar, conv, late = envelope_stats(r, J)
         x0 = r[0]
-        xbars[mu] = xb
+        xbars[mu], lates[mu] = xb, late
         print(f"| {mu} | {mu + 2} | {mp.nstr(x0, 4)} | {mp.nstr(xb, 4)} | {lstar} | {mp.nstr(conv, 4)} | "
-              f"{'yes' if conv <= mp.mpf('1.01') else 'no'} | {mp.nstr(xb / x0, 4)} |", flush=True)
+              f"{'yes' if conv <= mp.mpf('1.01') else 'no'} | {mp.nstr(xb / x0, 4)} | {mp.nstr(late, 4)} | "
+              f"{mp.nstr(late / x0, 4)} |", flush=True)
         rec["envelope"][str(mu)] = {"X0": mp.nstr(x0, 12), "Xbar": mp.nstr(xb, 12), "lstar": lstar,
-                                    "conv": mp.nstr(conv, 8), "r": [mp.nstr(v, 10) for v in r]}
+                                    "conv": mp.nstr(conv, 8), "late": mp.nstr(late, 12), "r": [mp.nstr(v, 10) for v in r]}
     if abs(xbars[1] - 1) > mp.mpf("1e-30"):
         print(f"X-bar_1 = {mp.nstr(xbars[1], 20)} is not 1: the envelope code does not read the background")
         ok = False
 
     print()
     print("C-hat(ν) = max over j0 ≤ j < J of j² \\|ΔR_j/K_ν\\| / (ν X-bar_{ν−2}), j0 = max(2ν, 10), at (ν, ν)")
-    print("| ν | X-bar_{ν−2} | max j²\\|ΔR_j/K_ν\\|/ν (at j) | C-hat(ν) | form |")
-    print("|---|---|---|---|---|")
-    chs, xs = [], []
+    print("and the late C-hat(ν) = M3 / (late envelope of ν − 2), M3 the window maximum over [J/2, J]")
+    print("| ν | X-bar_{ν−2} | max j²\\|ΔR_j/K_ν\\|/ν (at j) | C-hat(ν) | M3 | late envelope_{ν−2} | late C-hat(ν) | form |")
+    print("|---|---|---|---|---|---|---|---|")
+    chs, lchs, xs = [], [], []
     for nu in range(3, K + 1, 2):
         g = gs[(nu, nu)]
         ch, jm = c_hat(g, nu, xbars[nu - 2], J)
+        M3 = window_test(g, J)[2]
+        lch = M3 / lates[nu - 2]
+        good = forms[(nu, nu)]
         print(f"| {nu} | {mp.nstr(xbars[nu - 2], 4)} | {mp.nstr(g[jm], 4)} ({jm}) | "
-              f"{mp.nstr(ch, 4) if forms[(nu, nu)] else 'undefined'} | {'holds' if forms[(nu, nu)] else 'does not hold'} |")
+              f"{mp.nstr(ch, 4) if good else 'undefined'} | {mp.nstr(M3, 4)} | {mp.nstr(lates[nu - 2], 4)} | "
+              f"{mp.nstr(lch, 4) if good else 'undefined'} | {'holds' if good else 'does not hold'} |")
         rec["targets"][f"{nu}_{nu}"]["C_hat"] = mp.nstr(ch, 12)
-        if nu >= 5 and forms[(nu, nu)]:
+        rec["targets"][f"{nu}_{nu}"]["C_hat_late"] = mp.nstr(lch, 12)
+        if nu >= 5 and good:
             chs.append((nu, ch))
+            lchs.append((nu, lch))
     for mu in range(3, K - 1, 2):
         r0 = mp.mpf(rec["envelope"][str(mu)]["X0"])
         xs.append((mu + 2, xbars[mu] / r0))
     print(trend_line("C-hat (tuned nu)", chs))
+    print(trend_line("late C-hat (tuned nu)", lchs))
     print(trend_line("x_{nu-2} (tuned inputs, by the target nu)", xs))
     print(f"[{time.time() - t0:.0f} s: expansion {t_run:.0f} s, sequences and estimators {time.time() - t0 - t_run:.0f} s]")
     if out:
