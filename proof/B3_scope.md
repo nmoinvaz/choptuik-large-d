@@ -1,10 +1,10 @@
 # Theorem B(3) with constants: the script map (#364)
 
-This is a scoping note, not reviewed. It maps each piece of Theorem B(1)'s certified chain ([B_chain.md](B_chain.md)) to
-the scripts that make its constants, says where the number of harmonics M enters, and lists what exists and what is
-missing for M = 3. No M = 3 certificate was run for it, and no certificate code was written. Status words follow
-[AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw output of the checks and of the two desk scripts of
-§4 is in the raw-data repository, folder `I364-mac/` (commit e6639b4e4).
+This is a scoping note that no second reader has checked. It maps each piece of Theorem B(1)'s certified chain
+([B_chain.md](B_chain.md)) to the scripts that make its constants, says where the number of harmonics M enters, and
+lists what exists and what is missing for M = 3. No M = 3 certificate was run for it, and no certificate code was
+written. Status words follow [AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw output of the checks and
+of the two desk scripts of §4 is in the raw-data repository, folder `I364-mac/` (commit e6639b4e4).
 
 Contents
 
