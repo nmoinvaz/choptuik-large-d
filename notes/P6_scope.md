@@ -631,6 +631,11 @@ Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360
   centre `data/M7_zero_mp_check.json` (p̂ = the multiprecision zero). The pilot point k = 0, s = +2 took 186 s (442
   steps, one more on the real leg than the centre's) with raw jumps up to 0.24 and a relative change of Dg of 5×10⁻⁵ to
   9×10⁻⁵ per row.
+- 2026-12-18 06:25: committed the multiprecision Γ (`certify_M2.py chart`, `certify_M2_fd.py structure`, `d2check`),
+  the width rule (`certify_M2_fd.py widths`), the hier control (a7), (b7), `review_M2_d2mid.py` for any M, and the
+  corrected quotes of the old zero (item 5). At M = 3 and 5 the chart files and the structure log are bit for bit as
+  stored. The width predictor reproduces M = 5's test: see below. The points run at 290 s each in 2 lanes, so the 32
+  end near 07:25.
 
 Written down before the runs:
 
