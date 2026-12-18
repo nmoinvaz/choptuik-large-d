@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 386 result · 62 negative · 85 correction · 7 retraction · 39 superseded
+58 discovery · 386 result · 63 negative · 85 correction · 7 retraction · 39 superseded
 
 ## Discovery
 
@@ -462,6 +462,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f721"></a>F721 | 2026-12-18 | #1095: on the 20-point ladder's D and sigma, planted c n^(-1/2) up to c = 1e-19 and -c ln n/n up to 1e-17 pass the ladder fit's residual and leave-one-out checks while moving Delta_inf by up to 3.7e-22 and 4.1e-22 (17.9 and 10.6 E; 1.7e-21 on a finer grid); a +10 sigma move of one point is not flagged (0 of 10 planted, real exit 0). Delta_inf stays conditional on analyticity in 1/n. | numerical evidence | Delta(D) large D | [#1095](https://github.com/nmoinvaz/choptuik-large-d/issues/1095) |
 | <a id="f647"></a>F647 | 2026-12-16 | D's FFT form (HP_FFT_DMAT=1) lowers the f64 Jacobian's error rate rho to 0.73-0.77 of the dense form's at M 128-320 but gives no clean speed gain past M 128: median calls 13.5 s against 14.4 s at M 128 (quiet M3, 5 of 5 pairs); at M 192 first pairs of -1.8% (M3) and +7.6% (M5, dense on SME), later pairs noisier than that. FFT stays off; dense stays the default. | numerical evidence | numerics method | [#1294](https://github.com/nmoinvaz/choptuik-large-d/issues/1294) |
 | <a id="f601"></a>F601 | 2026-12-14 | Low D has no exact analogue of form S. What grows as D -> 3 is a simple pole pair in the centre slope p1 that nears the real tau axis, beta = 0.1588 sqrt(D - 3) on D 3.011-3.043, with O(1) light-cone exponents. The optical-time map raises beta 2.2-2.4x. Beyond x 0.02 the M 320 top band is M-error, 4-8x M 384's at fixed k, and the horizon series' finite-M radius follows R K_top = 8.2-8.5. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
 | <a id="f599"></a>F599 | 2026-12-13 | At D 3.0109375, M 320, the first-order tangent start is worse than the copy for \|h\| above 5.8e-6 (\|F\| 1.1e8 h^2 against 636 \|h\|), though its dF/dD matches central differences to 3.4e-6. Against the D 3.011 state its error in centre f0 is 1% of the true change at k/M up to 0.1 and 8 to 14 times it above 0.8, where the tangent's spectrum stays flat. | numerical evidence | low D | [#1153](https://github.com/nmoinvaz/choptuik-large-d/issues/1153) |
