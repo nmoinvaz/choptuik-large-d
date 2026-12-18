@@ -3,8 +3,8 @@
 Status of everything here: numerical evidence. Nothing is rigorous. It bears on the type bounds of routes A3 and P5,
 which follow from the farthest singularity of the Borel transform (proof/D_entire.md sections 1 and 7). Sections 1–4
 are #547, sections 5–6 are #548, section 7 is #670, section 8 is #669, section 9 is #672, section 10 is #683,
-section 11 is #684, section 12 is #667, section 13 is #689, section 14 is #702, section 15 is #703, section 16
-is #718, section 17 is #746, section 18 is #747, and section 19 is #668.
+section 11 is #684, section 12 is #667, section 13 is #689, section 14 is #702 and #705 (§14.7), section
+15 is #703, section 16 is #718, section 17 is #746, section 18 is #747, and section 19 is #668.
 
 - **#547.** A calibrated estimator recovers the far end of smooth-density plants within 0.009, but it fails #547's
   acceptance. On the real series two controls fire, so no far end is quoted (§4).
@@ -39,6 +39,10 @@ is #718, section 17 is #746, section 18 is #747, and section 19 is #668.
   terms at every node. Its misfit at 22 terms falls 200–360 times, to 256–430 error units, and the located zero lies
   2×10⁻⁵ from the Padé zero. With the zero located the far end no longer helps, and #667's margin for a set near
   P0 + κ⋆ is gone (§14).
+- **#705.** With the zero located in each arc class as in the chord class, or removed, no stepped-arc or smooth-arc
+  twin of 20 terms exists either: every one needs all 23 terms at every node, with l2 at 20 terms at least 1920 times
+  √23. The arcs misfit 1.3–1.4 times more than the chord, and their located zeros lie within 10⁻⁵ of the chord's
+  (§14.7).
 - **#703.** With the plants' zero also at the real zero, a weak set ending 0.25 past P0 + κ⋆, holding 2–12% of σ₂₂,
   gives both the real DA2 scatter and the real twin misfit within a factor 10 at all three nodes (35 plants). None has
   #541's far poles, so none reproduces the real series. The low set now matches the misfit only at 10⁻⁵–10⁻⁴ of σ₂₂,
@@ -1797,7 +1801,7 @@ with the Padé zero is a consistency check, not a calibrated estimate. The ± he
   (#684). With the zero located it raises it by 5–10% (zfitratio against zfit), and with no zero factor by 8–20%.
 - **For the earlier sections.** These are comparisons of quoted numbers, not reruns. #703 reruns them.
   - §9 (#672): "no short twin in these classes" holds in the chord class with the zero moved, located or removed. Its
-    misfit size, 0.9–1.3×10⁵, was the zero's offset. The arc classes were not refitted here.
+    misfit size, 0.9–1.3×10⁵, was the zero's offset. The arc classes were not refitted here (§14.7 does).
   - §11 (#684): "the far end alone does not account for it" holds. A plant whose far end is 0.18 off misfits by
     7–9×10⁻⁴ at 22 terms, and the real series by 400 with its zero located. "Of the two, the far end matters far more"
     does not hold with the zero located.
@@ -1833,6 +1837,143 @@ In 7.4, replacing the bullet "The near end does not account for it, and the zero
 +  error units, needs an ingredient the chord class with P0 and κ⋆ lacks (notes/PADE_FAR_END.md §13–14). The bullets
 +  above compare twins whose zero factor sits at x_ref. #672's and #684's conclusions survive in the chord class, but
 +  #667's margin for a set near P0 + κ⋆ does not.
+```
+
+### 14.7 The arc classes with the zero located (#705)
+
+§14 refitted the chord class only. §15.3 quotes the stepped-arc and smooth-arc misfits at the chord's located zero,
+513–539 at 22 terms, but no arc twin had its zero located in its own class. Here zfit and nozero run in #684's
+stepped-arc and smooth-arc classes, with the zero located in each class as §14 located it in the chord class.
+
+**Method.** `solver/inner_amp/pade_twin_arcz.py`, which reuses the code of §13–§15 unchanged.
+
+- **The bases** are §11's: the stepped arc (w = 1, 2, 1, 2) and the smooth arc (w = 1) of FarArc from P0 to κ⋆, with
+  ex = β − 1 and exact moments, and the zero factor at a given zero or none (`pade_second_zero.zbasis`, §15.1).
+- **The locator** is §13.1's: Nelder–Mead on log l2 of the least-squares twin at M = 20, from x_ref and from the
+  [11/11] Padé zero, the lower l2 kept (`pade_twin_near.locate_complex`), now in each class's basis.
+- **The fits, sizes and C1** are §9's (`pade_twin_size.scan`): mpmath's QR at 150 digits, checked at 250. No fit here
+  goes through numpy.
+- **The plants** are §2.2's arcjump and arc, with the zero moved and c_m refitted to the real σ₀–σ₁₂
+  (`pade_second_zero.rezero`).
+- **The reference.** The chord class is located again, and must give §14's zero (R0).
+
+New in the script are only the locator's basis, a class's moments kept at 150 digits with the zero factor applied per
+call, and the stages. The selftest finds that basis equal to `zbasis` bit for bit in the chord, stepped-arc and
+smooth-arc classes, at ZLOC and with no zero, and equal to §14's chord locator basis at M = 20. `--mutate=basis`, one
+moment times 1 + 10⁻³⁰, fails all seven comparisons.
+
+The variants, per class and node, are zfit (the zero located in that class) and nozero (no zero factor), both judged.
+The context variants are kstar (the zero at x_ref, #672's twins), zchord (the zero at §14's chord-located zero ZLOC)
+and zpade (the [11/11] Padé zero), and the judged variants with the errors widened to the strings' rounding (§10.5).
+
+**Frozen criteria.** Written into the script's `FROZEN` (b470202d) and the raw-data folder's README (raw 64a18a94)
+before the control and real stages were first run.
+
+| check | criterion |
+|---|---|
+| Z1, planted | per class and node, the class's plant with its zero at x_ref + 0.003 + 0.002i: (a) χ ≤ 10⁻³⁰ in its own basis at its own M; (b) the locator, started as for zfit, returns that zero within 10⁻⁴ |
+| C0 | the class's plant of each non-located variant (nozero, kstar, zchord, zpade) has χ ≤ 10⁻³⁰ in that variant's basis. At the located zero, in the real stage, the same, or that class's zfit is not judged |
+| gate | a class's real stage runs only if its Z1 and every C0 pass at every node |
+| R0 | the chord locator returns §14's zero within 10⁻⁸, and the chord zfit and nozero χ at 22 terms are §14's within 10⁻⁶ relative, at every node. Otherwise the arc results are a discrepancy, not judged |
+| C1, C2 | C1 as amended in §9.1, on every scan; if it fires on real data the work stops. kstar reproduces #672 in each class (M_min = 23, 10⁻³ relative), and zchord §15.3's χ at ZLOC (10⁻⁶). A C2 failure is a discrepancy, reported |
+| mutations | `control --mutate=zero` (every basis' zero + 0.01): Z1(a) and every C0 with a zero factor must fail, the nozero C0 pass. `control --mutate=locate` (the locator returns x_ref): Z1(b) must fail everywhere. `real --mutate=c1dup` (§9.1) on every real scan, zfit at its located zero: C1 must fire on every scan with M_min = n and pass below n. `real --mutate=locate`: R0 must fail at every node. Each exits 1 |
+| fits | a variant fits in a class if M_min ≤ 20 at all three nodes |
+| verdict | per class: a short real twin with the zero located exists if zfit fits, and one without a zero factor if nozero fits. If neither fits, the class has no twin of 20 terms with the zero located or removed |
+
+Seen before the freeze, and disclosed: one timing check fitted the real series at ω∞ in the stepped-arc basis at ZLOC
+at M = 20, and gave l2 = 36318.46, §15.3's value. No zero was located in an arc class before the freeze.
+
+**Results: the controls.** All runs used at most two processes, each under `nice -n 10` and single-threaded,
+2026-12-18 19:58–20:50 UTC. The records are in the raw-data repository's `I705-mac/` (8f9ef442). The control and real
+stages ran at b470202d. The two real-stage mutations ran at a394083c, which changes no criterion: it takes the
+locator's distances at 60 digits, where `real.log`'s R0 line at ω/ω∞ = 0.99 had taken one at mpmath's default 15.
+
+| check | result | verdict |
+|---|---|---|
+| selftest | the locator's basis equals `zbasis` and §14's bit for bit; `--mutate=basis` fails all seven; exits 0 and 1 | OK, fires |
+| Z1(a), the moved-zero plant in its own basis | χ = 1.9×10⁻³⁷ to 1.5×10⁻³⁶ at M = 6, in both classes at every node | OK |
+| Z1(b), the locator on that plant | the plant's zero to 4.6×10⁻²⁸ to 1.7×10⁻²⁷, l2 at 20 terms e^(−40.7) to e^(−39.4); the two starts agree within 3.1×10⁻²⁷ | OK |
+| C0, 4 bases × 2 classes × 3 nodes | χ ≤ 2.5×10⁻³⁶ in all 24; every plant has M = 6 and fits σ₀–σ₁₂ within 2.8×10⁻⁴ | OK |
+| `control --mutate=zero` | Z1(a) (χ ≥ 5.1×10¹⁶) and the 18 C0 with a zero factor (χ ≥ 5.2×10¹⁶) fail, and the 6 nozero C0 pass; exit 1 | fires as frozen |
+| `control --mutate=locate` | Z1(b) is off by 3.6×10⁻³ in both classes at every node; exit 1 | fires as frozen |
+| gate | both classes pass | the real stage runs |
+
+Context: Z1's plant, whose zero is 3.6×10⁻³ off x_ref, needs 23 terms in its class's kstar basis, with χ = 6.6–7.7×10⁴
+at 22 terms. As in the chord class (§13.4), that offset alone makes a misfit of the order of the real series' there,
+1.1–1.3×10⁵.
+
+**Results: the real series.** `real`, 20:38–20:48 UTC.
+
+| check | result | verdict |
+|---|---|---|
+| R0, the chord locator on the real series | §14's zero at every node, 1.7–4.5×10⁻⁴⁰ apart at 60 digits (from `real.json`); the chord zfit and nozero χ at 22 terms equal §14's | OK |
+| C1, 36 scans and 12 with widened errors | below n, χ at 250 digits equals χ at 150; at M = n, χ ≤ 1.5×10⁻¹⁰⁷ at 150 digits and 2.9×10⁻²⁰⁷ at 250 | OK |
+| C2 | kstar: M_min = 23, and χ at 22 terms within 7.7×10⁻⁸ relative of #672's, in both classes; zchord within 2.2×10⁻¹⁶ of §15.3's | OK |
+| C0 at the located zero | χ = 2.1×10⁻³⁷ to 1.0×10⁻³⁶ | OK |
+| `real --mutate=c1dup` | the amended C1 fires on all 36 scans with M_min = n; no scan has M_min < n; exit 1 | fires |
+| `real --mutate=locate` | R0 is off by 5.1–6.7×10⁻³; exit 1 | fires |
+| widened errors | χ at 22 terms within 1.1×10⁻¹³ relative, and M_min = 23 everywhere, so no judged verdict changes | OK |
+
+**No variant fits. Every arc scan has M_min = M_lo = 23, at every node.** By the frozen verdict, neither the stepped
+arc nor the smooth arc has a twin of 20 terms with the zero located or removed.
+
+The least-squares twin at ω/ω∞ = 0.99, 1.00 and 1.01. M_min = 23 in every cell, and √23 = 4.8. The chord rows are
+§14's.
+
+| class | variant | χ at 22 terms | l2 at 20 terms | l2 at 20 terms / √23 |
+|---|---|---|---|---|
+| stepped arc | zfit | 563, 541, 560 | 9.53×10³, 9.41×10³, 1.17×10⁴ | 1990, 1960, 2430 |
+| | nozero | 375, 350, 343 | 1.37×10⁵, 1.21×10⁵, 1.75×10⁵ | 2.9, 2.5, 3.7 ×10⁴ |
+| | context: zchord | 529, 513, 537 | 4.28×10⁴, 3.63×10⁴, 4.74×10⁴ | 8920, 7570, 9890 |
+| | context: zpade | 750, 867, 921 | 1.42×10⁵, 1.04×10⁵, 1.03×10⁵ | |
+| | context: kstar | 1.24×10⁵, 1.15×10⁵, 1.06×10⁵ | 2.97×10⁷, 2.46×10⁷, 2.94×10⁷ | |
+| smooth arc | zfit | 555, 533, 551 | 9.34×10³, 9.21×10³, 1.14×10⁴ | 1950, 1920, 2380 |
+| | nozero | 365, 342, 335 | 1.34×10⁵, 1.19×10⁵, 1.71×10⁵ | 2.8, 2.5, 3.6 ×10⁴ |
+| | context: zchord | 529, 513, 539 | 4.19×10⁴, 3.56×10⁴, 4.64×10⁴ | 8730, 7420, 9680 |
+| | context: zpade | 758, 876, 929 | 1.42×10⁵, 1.05×10⁵, 1.07×10⁵ | |
+| | context: kstar | 1.27×10⁵, 1.18×10⁵, 1.08×10⁵ | 3.00×10⁷, 2.48×10⁷, 2.97×10⁷ | |
+| chord (§14) | zfit | 411, 402, 427 | 7.15×10³, 7.17×10³, 9.14×10³ | 1490, 1500, 1910 |
+| | nozero | 269, 256, 260 | 1.07×10⁵, 9.60×10⁴, 1.41×10⁵ | |
+
+At the located zero, χ at 20 and 21 terms is 5.5–7.5×10³ and 5.5–7.2×10³ in both arc classes.
+
+The located zeros. Both starts end within 1.8–4.4×10⁻¹¹ of each other in each arc class, so each is a local minimum,
+not a global one.
+
+| ω/ω∞ | stepped arc's zero | smooth arc's zero | from the chord's (§14), stepped, smooth | from the [11/11] Padé zero, stepped, smooth |
+|---|---|---|---|---|
+| 0.99 | 7.3527479 + 0.0765329i | 7.3527474 + 0.0765328i | 9.2×10⁻⁶, 9.0×10⁻⁶ | 3.1×10⁻⁵, 3.1×10⁻⁵ |
+| 1.00 | 7.3940909 − 0.0000089i | 7.3940905 − 0.0000087i | 8.3×10⁻⁶, 8.0×10⁻⁶ | 2.4×10⁻⁵, 2.5×10⁻⁵ |
+| 1.01 | 7.4343816 − 0.0772429i | 7.4343813 − 0.0772425i | 7.8×10⁻⁶, 7.5×10⁻⁶ | 1.7×10⁻⁵, 1.8×10⁻⁵ |
+
+The two arc classes' zeros lie 4.9–5.2×10⁻⁷ apart.
+
+**What this means.**
+
+- **No class gives a short twin with the zero located, by the frozen rule.** With the zero located in its own class or
+  removed, every stepped-arc and smooth-arc twin with P0, κ⋆ and β − 1 needs all 23 terms at every node. At the
+  located zero, l2 at 20 terms stays 1920–2430 times √23, so no 20-term twin exists for any zero near it. Together
+  with §14, #672's "no short twin in these classes" holds in all three classes with the zero located or removed.
+- **The arcs misfit more than the chord, as at x_ref.** With the zero located, χ at 22 terms is 1.29–1.37 times the
+  chord's and l2 at 20 terms 1.25–1.33 times. With no zero factor, χ at 22 terms is 1.29–1.40 times. The two arc
+  classes agree within 3% everywhere.
+- **The zero is located alike in all three classes.** The arc zeros lie 7.5–9.2×10⁻⁶ from the chord's and
+  5×10⁻⁷ from each other, against x_ref's offset of 5–7×10⁻³. As §14.4 says for the chord, each is the best zero of a
+  model that does not fit, so this is agreement between classes, not a calibrated estimate. The ± here are distances.
+- **Locating the zero in the class acts at 20 terms, not at 22.** Moved from the chord's zero to its own, an arc
+  twin's l2 at 20 terms falls 3.9–4.5 times, and its χ at 22 terms rises 2–7%. The locator minimises the first.
+- **Status.** Numerical evidence. The verdict is the frozen one. The located zeros rest on a local search from two
+  starts.
+
+**Proposed text for proof/D_entire.md.** In 7.4, the last sentence of the bullet "The near end does not account for it
+(#689), and the zero factor accounts for its size only (#702)":
+
+```diff
+-  above compare twins whose zero factor sits at x_ref. #672's and #684's conclusions survive in the chord class, but
+-  #667's margin for a set near P0 + κ⋆ does not.
++  above compare twins whose zero factor sits at x_ref. #672's conclusion survives in all three classes with the zero
++  located in each or removed (#705: no stepped-arc or smooth-arc twin of 20 terms, l2 at 20 terms at least 1920 times
++  √23), and #684's in the chord class, but #667's margin for a set near P0 + κ⋆ does not (notes/PADE_FAR_END.md §14.7).
 ```
 
 ## 15. #667's and #684's plants with the zero factor at the real zero (#703)
