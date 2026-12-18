@@ -2232,6 +2232,8 @@ solved G to 3.8×10⁻⁵⁶ and 2.9×10⁻⁵⁶, with Φ = 1.775×10⁻⁵¹ a
 - 2026-12-18 13:56. H4₄ and H5₄ done (13:53 to 13:56).
 - 2026-12-18 13:58. rt_held_map.py, its planted test and control; the map's gains recorded.
 - 2026-12-18 13:59. Raw `I1023-mac/` pushed at e6dfabd9 (four-hold checks, H0₄ to H5₄, the map).
+- 2026-12-18 14:02. Branch rebased on main (no change under solver/rt/). check_numbers --selftest 3190 of 3190,
+  proof_status_lint and check_links exit 0.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
