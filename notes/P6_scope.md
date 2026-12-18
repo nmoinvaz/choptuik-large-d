@@ -753,6 +753,27 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   #1304: the product is now exact and rounded once, 0.0161796516007906 on every BLAS, equal to d2check's.
   (3) proof/A_M2.md gave 38 min for the M = 5 box runs, whose records say 1963 s (corrected, with the first runs' time
   kept).
+- **The full run fails** (dh610, raw `I360-dh610/`, 107f211f5; F717). The kit ran from 08:19 to 12:13 UTC on 6 cores:
+  13,268 s per box run, with 3539, 1184 and 126 steps on the ray, the arc and the real leg. The C² test fails on the
+  main box (K(X) ⊄ int X; relative margins down to −527), on the fallback box (down to −1803), and in `--search`, which
+  finds no passing sub-box. The other unexpected verdicts are the checks that need the main test to pass.
+- **Why it fails.** `certify_M2.assemble` on the two stored boxes splits each inner row of |K_i| / w_i into its terms:
+  - |Y g̃(0)| / w_i is 18 to 150 on the main box and 10 times that on the fallback box. So |Y g̃(0)| does not depend
+    on the box: 1.8×10⁻²⁸, 1.5×10⁻²⁹ and 1.2×10⁻³⁰ on harmonics 3, 5 and 7.
+  - Its midpoint is at most 2.9×10⁻⁴⁹, so the centre is accurate and the radius is all of it. The centre set ends
+    with max|q| = 4.3×10⁻⁹, from a start whose value tail is 6.9×10⁻¹²⁰.
+  - The first-order term, 36 to 300, is the same on both boxes, so it is V0's radius (7.5×10¹¹ at the end).
+  - The second-order term is 9.8 to 78 on the main box and a tenth of that on the fallback box. P_i predicted 0.069 for
+    the main box with exact enclosures. W's radius at the end is nearly the same on the two boxes (4.1×10³⁴ and
+    3.7×10³⁴), as V0's is. At the end of the ray leg it was still in the boxes' ratio (0.41 and 0.042), so on the
+    later legs W's width follows V0's.
+- **The order test**, registered on #360 before its runs (raw `I360-dh610/order_pilot/`, 891c24e43): two pilots of the
+  main box, 400 steps each, at Taylor orders 20/12 and 28/16 (`CERTIFY_M_NTAY`, `CERTIFY_M_NJAC`). Both arms take the
+  same steps to ray t = 0.032888. At order 28/16 the centre's max|q| is 4.3×10⁻⁴⁷ against 8.7×10⁻³³, and V0's radius
+  1.0×10⁻²⁶ against 3.9×10⁻²⁰. W's radius is the same in both arms there, 5.1×10⁻¹², and a step takes 3.68 s against
+  2.64 s. By the bar (the 28/16 arm at most 10⁻² of the 20/12 arm), the step remainders set the width: REMAINDER.
+- **Next.** The kit with its five box runs at 28/16 (`I360-dh610/ord28/`; started 16:07 UTC, about 5 h). Its checks
+  run at the default orders on the new boxes, and it reuses the order 20 run's finite-difference and corner points.
 
 ## 9. Xie–Tanveer against gap (b) (#365)
 
