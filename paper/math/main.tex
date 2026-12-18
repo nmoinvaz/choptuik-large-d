@@ -2130,10 +2130,11 @@ The offset in $\omega$ thus goes $-22\%$, $+1.56\%$, $-0.077\%$ for $M = 1$, $3$
 twentyfold per added pair of harmonics, and Aitken's extrapolation~\cite{Aitken1927} of the three gives $\omega/\winf = 1.0003$ (three terms are a thin
 basis). With the ratio of $-0.045$ to $-0.057$ per pair of Section~\ref{sec:tail}, the prediction for $M = 7$ is
 $\omega/\winf = 0.99997$--$1.00017$. The seven-harmonic zero, computed with a compiled backend at matching radius
-$\xi_1 = 0.15$ (\repo{proof/B\_tail\_M7.md}), is $A = 2.71922$, $\omega/\winf = 1.000022$ ($\pm2\times10^{-5}$, from the
-scatter of repeated solves; at matching radii $0.14$ and $0.16$ the solves did not converge well enough to give a zero), inside the prediction. The last ratio, $-0.049$ per pair,
-is the decay of the added pair ($0.057$) times a coupling of $0.85$, and the geometric limit of the sequence is
-$\omega/\winf = 0.999985$.
+$\xi_1 = 0.15$ and refined by Newton's method in multiprecision (\repo{proof/B\_tail\_M7.md}), is $A = 2.719237741$,
+$\omega/\winf = 1.000025563$ (the compiled solves scattered by $\pm2\times10^{-5}$ and agree with it to $0.9$ of that; at
+matching radii $0.14$ and $0.16$ they did not converge well enough to give a zero), inside the prediction. The last
+ratio, $-0.049$ per pair, is the decay of the added pair ($0.057$) times a coupling of $0.85$, and the geometric limit
+of the sequence is $\omega/\winf = 0.999989$.
 
 \subsection{The shape of the echo}
 Tuning the higher harmonics in the amplitude expansion of Section~\ref{sec:amp}, at $A = 2.72$ and $\omega = \winf$, gives
@@ -2161,7 +2162,7 @@ so the zero is simple and the crossings from above are the asymptotically correc
 by a factor of about $0.4$--$0.6$ per order, and Aitken's extrapolations of consecutive triples scatter around $1$ at the
 $10^{-4}$ level. With twelve coefficients the five central Pad\'e approximants of $(\ln S_1)'$ put the real zero at
 $0.99987$--$0.99991$ (at $\winf$ they are real to $|\im A_0| \approx 1.4\times10^{-4}$, at $A_0 = 2.7195$--$2.7198$), and the factored series $G$
-of Section~\ref{sec:entire} gives $0.99988$ at $A_0 = 2.7194$. The truncations give $0.999228$ ($M = 5$) and $1.000022$ ($M = 7$).
+of Section~\ref{sec:entire} gives $0.99988$ at $A_0 = 2.7194$. The truncations give $0.999228$ ($M = 5$) and $1.000026$ ($M = 7$).
 
 \begin{table}[htb]
 \caption{Where the zero of $S_1$ becomes real, in $\omega/\winf$, order by order in the amplitude expansion.}
