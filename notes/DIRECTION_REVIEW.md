@@ -259,6 +259,12 @@ hier.py values' noise. Then they predict p₉ without hier.py.
 
 **Cost.** Amplitude runs of 𝔐₇ and 𝔐₉ to K of about 17–19: about a day on one runner. The analysis: 1 agent-day.
 
+**Result (#996, closed 2026-12-18): the cheaper route is closed.** `amp_trunc_hiermodel.py` ran at M = 3, 5, 7 and 9,
+with 180 digits checked against 120 (raw `I996-dh170` 82aee87b). hier's truncated models carry ln j terms in their late
+orders from σ_{M+1} on, which the full model lacks (F184; #1016, [P6_scope.md](P6_scope.md) §2.6). So Δσ_{M+1} depends
+on J without a log column, and on the log's convention with one, and the shifts cannot be compared with p₃ − 1, p₅ − 1
+and p₇ − 1. M = 9 itself is noise-limited (F193, #1028). The 10⁻⁵ tension stays open.
+
 **New?** Internal consistency, new here only.
 
 ### 2.6 Low D: the sonic closing is a coordinate wall, and D → 3 needs another route
