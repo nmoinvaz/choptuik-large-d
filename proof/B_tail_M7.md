@@ -22,12 +22,12 @@ Scripts (all new; nothing existing was changed):
 
 - **The M = 7 zero: ω/ω∞ = 1.000025563, A = 2.719237741** (multiprecision Newton to its floor; numerical evidence,
   not certified: `solver/proof/data/M7_zero_mp.json`, made by `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8).
-  The double-precision solves of §2 gave 1.000022, 2.71922 (±2×10⁻⁵ in each, from their scatter), and the rest of this
-  item and §3 use those. It lies inside B_tail.md's prediction 0.99997–1.00017. The sequence 0.777, 1.0156, 0.999228,
-  1.000022 alternates with ratios −0.069 and −0.049 per pair; the second is the profile decay of the added pair (0.0572)
-  times a coupling of 0.85, inside B_tail.md's 0.78–1.0. The geometric limit is 0.999985 (±2×10⁻⁵), inside the
-  untruncated bracket 0.99915–1.00011, and the M > 7 tail is about 4×10⁻⁵ in ω, 0.25 in r₁ against 3.9 needed for a
-  10⁻³ box (margin 16, as predicted). Getting there needed three things beyond `hier.py`: a compiled backend (15–20×
+  The double-precision solves of §2 gave 1.000022, 2.71922 (±2×10⁻⁵ in each, from their scatter); the multiprecision
+  zero lies inside that ±, and the rest of this item and §3 use it. It lies inside B_tail.md's prediction
+  0.99997–1.00017. The sequence 0.777, 1.0156, 0.999228, 1.0000256 alternates with ratios −0.069 and −0.049 per pair;
+  the second is the profile decay of the added pair (0.0572) times a coupling of 0.85, inside B_tail.md's 0.78–1.0. The
+  geometric limit is 0.999989, inside the untruncated bracket 0.99915–1.00011, and the M > 7 tail is about 4×10⁻⁵ in ω,
+  0.25 in r₁ against 3.9 needed for a 10⁻³ box (margin 16, as predicted). Getting there needed three things beyond `hier.py`: a compiled backend (15–20×
   faster, equal to scipy's to scipy's own noise), a residual that avoids a pathological arc while the top harmonic is
   untuned (lazy radii plus a right-hand-side cap; the first cold level-5 solve went from more than 5 hours to about a
   minute), and the matching radius ξ₁ = 0.15 instead of 0.2, at which the leakage of harmonics 5 and 7 into r₃ and r₁
@@ -179,7 +179,8 @@ A_7 = 2.71922, \qquad \omega_7/\omega_\infty = 1.000022 \qquad (\pm 2\times10^{-
 ```
 
 where the two solves at the fit point itself give r₁ = +0.17 + 0.02i and −0.02 + 0.04i, both zero within the scatter.
-The ± is a noise estimate, not an enclosure. The profile there: F₃/F₁ = 0.054787 + 0.005432i, F₅/F₁ = 0.003098 + 0.000556i,
+The ± is a noise estimate, not an enclosure. (The multiprecision zero that replaced this fit, (2.719237741, 1.000025563),
+lies 1.8×10⁻⁵ from it, 0.90 of its ± (`m7_zero_mp.py compare`; notes/P6_scope.md §8.1); §3 uses it.) The profile there: F₃/F₁ = 0.054787 + 0.005432i, F₅/F₁ = 0.003098 + 0.000556i,
 F₇/F₁ = 0.000174 + 0.000045i, |F₇/F₅| = 0.0572 (from the 9-decimal state of `fit3_repeat`). Total cost of the M = 7 zero
 in the cloud, at load 7–8: about 14 fixed-(A, ω) solves of 2–3 minutes each.
 
@@ -214,30 +215,32 @@ and gives no new sample, so the noise estimates below come from starts perturbed
 
 ## 3. The truncation sequence with M = 7
 
-`python3 trunc_seq_M7.py --c7=1.000022,2.719219,0.148977988,0.014770713,0.008424206,0.001511189,0.000474205,0.00012168`
-(the refined M = 3 and M = 5 zeros of `solver/inner_pert/logs/first_order_hier_M{3,5}.log`, and the M = 7 zero of §2 with
-the state of `fit3_repeat`):
+`python3 trunc_seq_M7.py --c7=$(jq -r '[.zero[1], .zero[0], .zero[2:][]] | join(",")' data/M7_zero_mp.json)` from
+`solver/proof` (the refined M = 3 and M = 5 zeros of `solver/inner_pert/logs/first_order_hier_M{3,5}.log`, and the
+multiprecision M = 7 zero of `solver/proof/data/M7_zero_mp.json`, notes/P6_scope.md §8.1; until 2026-12-18 this section
+used §2's double-precision fit, 1.000022 and 2.719219 with the state of `fit3_repeat`):
 
 | M | c_M = ω/ω∞ | A | \|F_M/F_{M−2}\| at the zero | d_M = c_M − c_{M−2} | κ_M = d_M/d_{M−2} | coupling g_M = \|κ_M\|/\|F_M/F_{M−2}\| |
 |---|---|---|---|---|---|---|
 | 1 | 0.7769940136 | 2.542148048 | | | | |
 | 3 | 1.0156030949 | 2.726475886 | 0.0531 | +0.23861 | | |
 | 5 | 0.9992284032 | 2.718579189 | 0.0569 | −0.016375 | −0.0686 | 1.21 |
-| 7 | 1.000022 | 2.719219 | 0.0572 | +7.94×10⁻⁴ | −0.0485 | 0.85 |
+| 7 | 1.0000255632 | 2.719237741 | 0.0572 | +7.972×10⁻⁴ | −0.0487 | 0.85 |
 
-What M = 7 says (*numerical evidence*; the ± on c₇ is the noise estimate of §2, ±2×10⁻⁵, which moves κ₇ by ±0.0013):
+What M = 7 says (*numerical evidence*; c₇ is the multiprecision zero, whose full Newton step is 10⁻⁴³, so the noise
+estimate of §2, ±2×10⁻⁵, and the ±0.0013 it put on κ₇ no longer apply):
 
-- **B_tail.md's prediction holds.** c₇ = 1.000022 lies in 0.99997–1.00017, near its lower end. The per-pair ratio
-  κ₇ = d₇/d₅ = −0.0485 lies in the range −0.045 to −0.057 that B_tail.md derived by requiring the limit to fall in the
+- **B_tail.md's prediction holds.** c₇ = 1.0000256 lies in 0.99997–1.00017, near its lower end. The per-pair ratio
+  κ₇ = d₇/d₅ = −0.0487 lies in the range −0.045 to −0.057 that B_tail.md derived by requiring the limit to fall in the
   untruncated bracket, and the alternation continues (−, +, −, +).
-- **The coupling settles below 1.** g₅ = 1.21 included the pre-asymptotic M = 1 step; g₇ = |κ₇|/|F₇/F₅| = 0.0485/0.0572
+- **The coupling settles below 1.** g₅ = 1.21 included the pre-asymptotic M = 1 step; g₇ = |κ₇|/|F₇/F₅| = 0.0487/0.0572
   = 0.85. So the M = 1 → 3 step was the pre-asymptotic one (B_tail.md's reading), and there is no tension between the
   truncated and the untruncated routes at the 10⁻⁴ level.
-- **The limit.** With κ₇ held for the rest of the sequence, L = c₇ + d₇ κ₇/(1 − κ₇) = 0.999985 (±2×10⁻⁵ from c₇ alone;
-  the planted test of `trunc_seq_M7.py --planted` bounds the estimator's own error by |c₇ − L|(|e| + 0.05)/(1 − |κ|) for a
-  ratio drifting by a fraction e per pair, i.e. 6×10⁻⁶ for e = 0.1, the largest planted). It lies inside the
-  untruncated bracket 0.99915–1.00011, 9.5×10⁻⁵ above the central Padé value 0.99989, and 1.5×10⁻⁵ below 1 (the
-  finite-D solutions' ω∞).
+- **The limit.** With κ₇ held for the rest of the sequence, L = c₇ + d₇ κ₇/(1 − κ₇) = 0.999989 (the planted test of
+  `trunc_seq_M7.py --planted` bounds the estimator's own error by |c₇ − L|(|e| + 0.05)/(1 − |κ|) for a ratio drifting
+  by a fraction e per pair, i.e. 6×10⁻⁶ for e = 0.1, the largest planted). It lies inside the untruncated bracket
+  0.99915–1.00011, 9.9×10⁻⁵ above the central Padé value 0.99989, and 1.1×10⁻⁵ below 1 (the finite-D solutions' ω∞).
+  With §2's double-precision c₇ it was 0.999985 ± 2×10⁻⁵.
 - **The tail above M = 7** is c₇ − L ≈ 3.7×10⁻⁵ in ω/ω∞, about 0.25 in r₁ at |∂r₁/∂(ω/ω∞)| = 6.7×10³ (ξ₁ = 0.2
   normalisation, PROOF.md A.4), against 3.9 needed for a 10⁻³ box: the margin of 16 that B_tail.md estimated (13). A
   proven per-pair ratio of ¼ would bound it by 1.8 in r₁, still inside 3.9.
@@ -488,8 +491,8 @@ Every constant of Lemma T, with what it is (all *numerical evidence* unless mark
 | \|q∞\| A² | leading tuning map, (T1) contraction | 0.0633; × e^{2σ}: 0.27 at σ = 0.736, 0.47 at σ = 1 | B_tail.md §2, §6 |
 | A-series term ratio of each f_ν | corrections to the leading tuning map | ≈ 0.25 per order at A* | B_tail.md §2 |
 | σ needed for κ ≤ ¼ | (★) | ≤ 0.736 (*arithmetic*) | §5.2 |
-| d_M = c_M − c_{M−2} | increments in ω/ω∞ | +0.23861 (M = 3), −0.016375 (M = 5), +7.94×10⁻⁴ ± 2×10⁻⁵ (M = 7) | `trunc_seq_M7.py` |
-| κ_M = d_M/d_{M−2} | ratio per pair, (R) | −0.0686 (M = 5; M = 1 is pre-asymptotic), −0.0485 ± 0.0013 (M = 7) | `trunc_seq_M7.py` |
+| d_M = c_M − c_{M−2} | increments in ω/ω∞ | +0.23861 (M = 3), −0.016375 (M = 5), +7.972×10⁻⁴ (M = 7) | `trunc_seq_M7.py` |
+| κ_M = d_M/d_{M−2} | ratio per pair, (R) | −0.0686 (M = 5; M = 1 is pre-asymptotic), −0.0487 (M = 7) | `trunc_seq_M7.py` |
 | g_M = \|κ_M\|/ρ_M² | coupling per pair, Λe^{2σ} in (T2) | 1.21 (M = 5), 0.85 (M = 7) | `trunc_seq_M7.py` |
 | \|∂r₁/∂(ω/ω∞)\|, σ_min(J₅) | converts ω to r₁; certification margin | 6.7×10³; 3.9×10³ | `feasibility.py` |
 | tail needed for a 10⁻³ box | | 3.9 in r₁ (*arithmetic*) | PROOF.md A.4 |
@@ -503,7 +506,7 @@ Every constant of Lemma T, with what it is (all *numerical evidence* unless mark
 Two measurements bear on (★), both *numerical evidence*:
 
 - **Size.** The increment ratios are the profile decay of the added pair times a coupling: κ₅ = −0.0686 = 0.0569 × 1.21
-  and κ₇ = −0.0485 = 0.0572 × 0.85. In the language of (T2), Λ e^{2σ} ≈ 1.2 and 0.85 per pair, i.e. an effective σ of
+  and κ₇ = −0.0487 = 0.0572 × 0.85. In the language of (T2), Λ e^{2σ} ≈ 1.2 and 0.85 per pair, i.e. an effective σ of
   ½ ln 1.21 ≈ 0.1 and ½ ln 0.85 < 0, far below the 0.736 that κ ≤ ¼ needs. The M = 1 → 3 step was pre-asymptotic.
 - **Structure.** Adding harmonic 7 at p₅ (§2) moves the re-tuned lower harmonics by |ΔF₅| ≈ 0.11 |F₇| and
   |ΔF₃| ≈ 0.28 |F₇| (from the converged ξ₁ = 0.15 solve at p₅: F₃/F₁ = 0.054841 + 0.005441i, ΔF₃/F₁ =
@@ -607,11 +610,12 @@ individual labels, and so meets e^{πνω/2} before the cancellation. Two candid
 | Lazy residual: every entry hier reads bit-identical (`hier_nb.py selftest`) | numerical check, with a mutation control |
 | Right-hand-side cap: a capped segment is NaN, the other radii bit-identical (`inner_nb.py capcheck`) | numerical check, with a mutation control |
 | M = 7 at p₅: F₅/F₁ = 0.003104 + 0.000557i, \|F₇/F₅\| = 0.0573 | numerical evidence (levels 3, 5, 7 at their floors, ξ₁ = 0.15) |
-| M = 7 zero (A, c₇) = (2.71922, 1.000022), ± 2×10⁻⁵ (noise estimate); at rtol 10⁻¹³–10⁻¹⁴ (2.71924, 1.000025) ± 1×10⁻⁵ | numerical evidence (six converged fixed-(A, ω) solves at ξ₁ = 0.15, affine fit; reproduced on aarch64 and x86 with perturbed starts, §2, #964–#977); radius independence at this accuracy not checked (ξ₁ 0.14's noise 1.2×10⁻³, 0.16 misses the bar) |
-| B_tail.md's prediction c₇ ∈ [0.99997, 1.00017]; κ₇ in −0.045 to −0.057 | confirmed (numerical evidence): c₇ = 1.000022, κ₇ = −0.0485 |
+| M = 7 zero (A, c₇) = (2.719237741, 1.000025563), full Newton step 10⁻⁴³ | numerical evidence, not certified (multiprecision Newton, `m7_zero_mp.py`; notes/P6_scope.md §8.1); 0.60 standard errors from hier.py's sampled zero (#1002) |
+| M = 7 zero by hier.py, (2.71922, 1.000022) ± 2×10⁻⁵ (noise estimate); at rtol 10⁻¹³–10⁻¹⁴ (2.71924, 1.000025) ± 1×10⁻⁵ | numerical evidence (six converged fixed-(A, ω) solves at ξ₁ = 0.15, affine fit; reproduced on aarch64 and x86 with perturbed starts, §2, #964–#977); the multiprecision zero lies inside both ± |
+| B_tail.md's prediction c₇ ∈ [0.99997, 1.00017]; κ₇ in −0.045 to −0.057 | confirmed (numerical evidence): c₇ = 1.0000256, κ₇ = −0.0487 |
 | hier's M-model expanded in A is exact through σ_M (M = 1, 3, 5) and changes σ_{M+1} by 14% (M = 1), 0.12% (M = 3), 7×10⁻⁶ (M = 5) | numerical evidence (fits); the exactness through σ_M is Lemma O, *proved* |
 | B_tail.md §4's Galerkin explosion comes from dropping the even harmonic M + 1 | numerical evidence (M = 3, 5) plus Lemma O (the fit bases also differ slightly: shifts up to 2M + 2 here, 2M there) |
-| Limit 0.999985 and tail above M = 7 ≈ 3.7×10⁻⁵ in ω/ω∞ (≈ 0.25 in r₁, against 3.9 for a 10⁻³ box) | numerical evidence, *conditional* on the per-pair ratio staying near κ₇ |
+| Limit 0.999989 and tail above M = 7 ≈ 3.7×10⁻⁵ in ω/ω∞ (≈ 0.25 in r₁, against 3.9 for a 10⁻³ box) | numerical evidence, *conditional* on the per-pair ratio staying near κ₇ |
 | `hier.py`'s level-1 Newton at M = 7 accepts no outer step (nested level-3 re-solves stop at \|r₃\| ~ 10⁻³) | observed (`logs/hier_nb_M7_full_xi015*.log`); worked around by `m7_outer.py` |
 | Lemma T, ratio form (R) with κ ≤ ¼ | *conjecture*; numerical evidence κ₅ = −0.069, κ₇ = −0.049, lowest-order 0.035 and 0.012 |
 | Lemma R (Schur-corrected residual ⇔ jump-conditioned multiplier; weights cancel in the Schur complement) | *conditional* on (H_6a^M) and T_HH invertible; proved by hand |
@@ -643,8 +647,10 @@ python -u hier_nb.py 7 2.719228 1.000028 --x=0.148978088,0.01477086,0.008424263,
 python3 m7_outer.py --fit logs/hier_nb_M7_fixA_h3_xi015_at_M5zero.log logs/hier_nb_M7_fixA_xi015_newton1.log logs/hier_nb_M7_fixA_xi015_newton2.log logs/hier_nb_M7_fixA_xi015_newton2_repeat_a.log logs/hier_nb_M7_fixA_xi015_newton2_repeat_b.log logs/hier_nb_M7_fixA_xi015_newton3.log logs/hier_nb_M7_fixA_xi015_local_dA.log logs/hier_nb_M7_fixA_xi015_local_dw.log logs/hier_nb_M7_fixA_xi015_fit3.log logs/hier_nb_M7_fixA_xi015_fit3_repeat.log
                                                   # zero A 2.719219, w/w_inf 1.000022 (six solves used)
 cd ../proof
+python3 trunc_seq_M7.py --c7=$(jq -r '[.zero[1], .zero[0], .zero[2:][]] | join(",")' data/M7_zero_mp.json)
+                                                  # the sequence table of §3: kappa_7 -0.0487, coupling 0.851, L 0.999989
 python3 trunc_seq_M7.py --c7=1.000022,2.719219,0.148977988,0.014770713,0.008424206,0.001511189,0.000474205,0.00012168
-                                                  # the sequence table of §3: kappa_7 -0.0485, coupling 0.847, L 0.999985
+                                                  # with §2's double-precision zero: -0.0485, 0.847, L 0.999985
 python3 trunc_seq_M7.py --planted                 # PASS (estimator on planted sequences)
 python3 trunc_seq_M7.py --planted --mutate=nocorr # FAIL (exit 1)
 python3 trunc_seq_M7.py --amp                     # Delta sigma_2, 4, 6 and the ratios 0.0347, 0.0116 (§4)
@@ -661,23 +667,24 @@ of reach: … so the truncation sequence stops at M = 5.") by
 > compiled backend (`inner_stokes/inner_nb.py`, the same series and DOP853 integrator, 15–20× faster), a residual that
 > skips a pathological arc while the top harmonic is untuned (`hier_nb.py`), and the matching radius ξ₁ = 0.15, at which
 > the leakage of harmonics 5 and 7 into the low conditions is small enough for level 3 to converge (at 0.2 it stalls at
-> |r₃| ≈ 10⁻²). The outer Newton runs over complete fixed-(A, ω) solves (`m7_outer.py`). The seven-harmonic zero is
-> **A = 2.71922, ω/ω∞ = 1.000022** (±2×10⁻⁵, from the scatter of repeated solves), with F₇/F₅ = 0.0572. The offset in ω
-> goes −22%, +1.56%, −0.077%, +0.0022% for M = 1, 3, 5, 7; the last ratio, −0.049 per pair, is the profile decay of the
-> added pair (0.057) times a coupling of 0.85. The geometric limit is ω/ω∞ = 0.999985, and the part above M = 7 is about
-> 4×10⁻⁵ in ω.
+> |r₃| ≈ 10⁻²). The outer Newton runs over complete fixed-(A, ω) solves (`m7_outer.py`). The seven-harmonic zero,
+> refined by multiprecision Newton (`proof/m7_zero_mp.py`), is **A = 2.719237741, ω/ω∞ = 1.000025563** (numerical
+> evidence; the double-precision solves gave 1.000022 ± 2×10⁻⁵), with F₇/F₅ = 0.0572. The offset in ω goes −22%,
+> +1.56%, −0.077%, +0.0026% for M = 1, 3, 5, 7; the last ratio, −0.049 per pair, is the profile decay of the added pair
+> (0.057) times a coupling of 0.85. The geometric limit is ω/ω∞ = 0.999989, and the part above M = 7 is about 4×10⁻⁵
+> in ω.
 
 and in *Where that leaves it*, replace "The five-harmonic truncation gives 0.999228 and its sequence alternates (0.777,
 1.0156, 0.999228; Aitken 1.0003)." by "The truncation sequence alternates and converges (0.777, 1.0156, 0.999228,
-1.000022; limit 0.999985, [proof/B_tail_M7.md](proof/B_tail_M7.md))." Further small README changes: in the same
+1.0000256; limit 0.999989, [proof/B_tail_M7.md](proof/B_tail_M7.md))." Further small README changes: in the same
 section, "or M = 7, which evaluates the multiplier at real amplitude with no series to resum (being fixed)" → "… (done:
-1.000022)"; in the conclusions, "What remains is to converge these further (M = 7; the amplitude series …" → "… further
+1.0000256)"; in the conclusions, "What remains is to converge these further (M = 7; the amplitude series …" → "… further
 (M = 9 and radius checks of M = 7; the amplitude series …"; the figure caption's "with the M = 7 prediction" would need
-the M = 7 point added to the bottom-left panel (c₇ = 1.000022, offset +2.2×10⁻⁵). The sentence "M = 7 and an untruncated
+the M = 7 point added to the bottom-left panel (c₇ = 1.0000256, offset +2.6×10⁻⁵). The sentence "M = 7 and an untruncated
 computation are not done" about the fitted ω₁, Δ₁, λ₁ stays true: those fits were not run at M = 7.
 
-**PROOF.md** §4 A.3, after "Prediction for M = 7: ω/ω∞ = 0.99997–1.00017.", add "M = 7 gives 1.000022 ± 2×10⁻⁵
-([proof/B_tail_M7.md](proof/B_tail_M7.md) §2), inside the prediction."
+**PROOF.md** §4 A.3, after "Prediction for M = 7: ω/ω∞ = 0.99997–1.00017.", add "M = 7 gives 1.0000256
+([proof/B_tail_M7.md](proof/B_tail_M7.md), the multiprecision zero), inside the prediction."
 
 **PROOF.md** §4, end of the A.3 *Status* paragraph, add:
 
@@ -686,8 +693,8 @@ computation are not done" about the fitted ω₁, Δ₁, λ₁ stays true: those
 > (the 10¹⁷ couplings cancel in its Schur complement), that the M-harmonic model is exact through σ_M in the amplitude
 > expansion, and that the weight e^{πνω/2} cancels exactly in every tuning step. A ratio of ¼ per pair needs the
 > linearized coupling bounded in X_σ* with σ ≤ 0.736, uniformly in the harmonic; that inequality is the open part.
-> M = 7 is computed: ω/ω∞ = 1.000022, inside the prediction, with a per-pair ratio −0.049 (coupling 0.85); the tail above
-> M = 7 is about 0.25 in r₁, against 3.9 needed for a 10⁻³ box.
+> M = 7 is computed: ω/ω∞ = 1.0000256, inside the prediction, with a per-pair ratio −0.049 (coupling 0.85); the tail
+> above M = 7 is about 0.25 in r₁, against 3.9 needed for a 10⁻³ box.
 
 **B_tail.md** §4, after "…not for a Galerkin projection of the equations.", add:
 
@@ -696,6 +703,6 @@ computation are not done" about the fitted ω₁, Δ₁, λ₁ stays true: those
 > exploding; see [B_tail_M7.md](B_tail_M7.md) §4.)
 
 **check_numbers.py**: checks with machine-readable sources, if the coordinator quotes these numbers: the M = 7 zero
-(A = 2.71922, ω/ω∞ = 1.000022: rerun `m7_outer.py --fit` on the ten logs of §10 and compare at the quoted digits), the
-M = 7 ratio −0.0485 and limit 0.999985 (`trunc_seq_M7.py --c7=…`), and Δσ₄ of hier's M = 3 model (|Δσ₄| = 3.74×10⁻⁵, from
+(A = 2.719237741, ω/ω∞ = 1.000025563: `solver/proof/data/M7_zero_mp.json`, compared at the quoted digits), the
+M = 7 ratio −0.0487 and limit 0.999989 (`trunc_seq_M7.py --c7=…` on that zero), and Δσ₄ of hier's M = 3 model (|Δσ₄| = 3.74×10⁻⁵, from
 `solver/proof/trunc_hier_M3_K9_J500_w1.0000.json` and the README's σ₄).

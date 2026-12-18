@@ -54,7 +54,7 @@ PADE = {7: (0.981, 0.991), 8: (0.987, 0.998), 9: (0.992, 0.998), 10: (0.9995, 1.
 # factored series G = exp(-kbar A^2) S_1 truncated at order K (solver/proof/entire_cert.py; k = 13-15: the same sections)
 ENTIRE = {9: 0.99767, 10: 1.00035, 11: 0.99987, 12: 0.99988, 13: 0.999995, 14: G14, 15: G15}
 # truncated route: zero of the M-harmonic selection (zero_M1.py, nested.py, hier.py --schur)
-TRUNC = {1: 0.776994, 3: 1.015603, 5: 0.999228, 7: 1.000022}  # M = 7: proof/B_tail_M7.md
+TRUNC = {1: 0.776994, 3: 1.015603, 5: 0.999228, 7: 1.000026}  # M = 7: the multiprecision zero (proof/B_tail_M7.md 3)
 M7_PRED = (0.99997, 1.00017)          # proof/B_tail.md, reconcile.py
 SCAN = os.path.join(HERE, "inner_amp", "scan31J1000")
 SCAN_FILES = "*_p960.json"

@@ -262,11 +262,10 @@ Braaksma's theorem, as Thm A does for $`M = 1`$. This answers reading 2 of §0. 
 
 ### 4.2 Route T: truncations plus a tail lemma
 
-- *Now:* $`M = 1`$ (Thm A) and $`M = 3`$ (math paper Sec. A3) are certified. $`M = 5`$: the centre is refined to
-  $`|g| \le 2.5\times10^{-29}`$, and the four box runs of proof/A_M.md §7 were made on 2026-10-22 (T33) and failed. Two
-  grew a derivative radius past one on the arc, and the run that finished fails the Krawczyk test (proof/A_M.md, its
-  opening summary; `solver/proof/logs/A_M_krawczyk_M5_1e-13.log`). A box large enough needs a second-order chart and
-  C² enclosures (proof/A_M.md §2). $`M = 7`$: the zero is refined in multiprecision to a full Newton step of
+- *Now:* $`M = 1`$ (Thm A), $`M = 3`$ (math paper Sec. A3) and $`M = 5`$ are certified, the last on a second-order
+  chart with C² enclosures (proof/A_M2.md §6.4, given the start-value lemma). The first-order box runs at $`M = 5`$
+  (proof/A_M.md §7, T33) had failed: two grew a derivative radius past one on the arc, and the run that finished fails
+  the Krawczyk test (`solver/proof/logs/A_M_krawczyk_M5_1e-13.log`). $`M = 7`$: the zero is refined in multiprecision to a full Newton step of
   1.0×10⁻⁴³ on the certificate's own system (numerical evidence: `solver/proof/data/M7_zero_mp.json`, made by
   `solver/proof/m7_zero_mp.py`; notes/P6_scope.md §8). The raw conditions at 256 bits sufficed, with no Schur
   correction, and notes/P6_scope.md §8 scopes the C² certificate at $`M = 7`$.
@@ -283,9 +282,9 @@ Braaksma's theorem, as Thm A does for $`M = 1`$. This answers reading 2 of §0. 
 | eq. (9), $`\pm0.00006`$ in $`\Delta`$ | $`3.6\times10^{-5}`$ | ≲ 0.15 | 9 |
 | eq. (4), $`\pm1.5\times10^{-8}`$ | $`9\times10^{-9}`$ | ≲ $`4\times10^{-5}`$ | 13–15 |
 
-- *Work:* $`M = 5`$ needs the second-order design of proof/A_M.md §2, new certificate code. $`M = 7`$ and $`M = 9`$ need
-  the existing machinery extended to 25–31 complex unknowns with multiprecision Lohner steps (weeks of runs and
-  engineering). The lemma needs (★): unknown effort, the hard part.
+- *Work:* the C² code of proof/A_M2.md is generic in $`M`$. At $`M = 7`$ (25 complex unknowns) the full certificate is
+  7–11 h of one process, run in parallel on a Linux runner (notes/P6_scope.md §8.3–8.4 and §8.7, which give its runner
+  kit). $`M = 9`$ (31 unknowns) is not scoped. The lemma needs (★): unknown effort, the hard part.
 
 ### 4.3 Route E: the amplitude series
 
