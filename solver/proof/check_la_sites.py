@@ -410,6 +410,40 @@ _pow("a float power whose result is rounded to an int sample point: (hi / lo) **
      {"route3_cancel.py": ["wmax"], "route3_growth.py": ["measure"]})
 _pow("the double-precision lateral solver of precond (its docstring: not rigorous, any matrix is allowed, libm and BLAS are not "
      "routed)", {"validated_int.py": ["G"]})
+# the M = 3 reviews of #354 (notes/P2_remaining.md 8-10): run by hand, no ENTRY or step 5 command runs them
+IVPOW = ("an mpmath.iv ball (pure Python, outward rounding: no FLINT, no libm) to a power whose exponent is an int built from "
+         "degrees and loop indices that the scanner cannot prove")
+EXEMPT.update({(f, None): MPIV for f in ("review_354/compare.py", "review_354/discs_m3/cover_m3.py")})
+_funcs("review_354/discs_m3/cover_m3.py", "a copy of review_p2c/p2c_cover.py's g4_cells: float64 cell centres only order the discs "
+       "tried first (the six nearest); each cell is then proved inside a disc in intervals (cell_in_disc), so a platform changes "
+       "at most the number of bisections", {"g4_cells": ["math.cos", "math.sin", "float ** x"]})
+EXEMPT.update({
+    ("review_354/discs_m3/disc_m3.py", "lemma_d"): "a second implementation of lemma D in balls: r ** k, r ** (k - n) and "
+        "r ** (n + 1) raise an arb to a Python int (k from range, n an int argument), which FLINT does by multiplication with no "
+        "transcendental; top ** (-1 / n) is the float root test, returned as root and printed, deciding nothing",
+    ("review_354/discs_m3/disc_m3.py", "centre"): "the disc centre rho e^{-3 pi i (1 - t) / 4} of a stored row, an acb exp in "
+        "FLINT; lemma D is then proved in balls around the centre as computed, so the verdict holds for those discs. Its "
+        "--checkeq mode imports lemma6_usys_M only to compare right-hand sides; the review's balls are NOT bit-checked",
+    ("review_354/sector_m3/audit.py", None): "(P5) the term audit and (P5b) group check in double precision, a test and not a "
+        "proof (its docstring): sampled values of each group's operator against its majorant entry, with a bar",
+    ("review_354/sector_m3/compare.py", "main", "np.linalg.eigvals"): "the spectral radii of the certificate's and this "
+        "review's Lipschitz matrices, printed and saved beside the weighted norms; no test reads them",
+    ("review_354/sector_m3/geom.py", "check"): "(P4): the radii and g0 in mpmath.iv (iv.sin; pure Python, no FLINT, no libm), "
+        "then a float64 test of the polar form against the definition at 20000 random points outside a 1e-12 margin, which can "
+        "only report a mismatch",
+    ("review_354/sector_m3/maj.py", "perron_weights"): WEIGHT,
+    ("review_354/sector_m3/maj.py", "kern_ray"): MPIV,
+    ("review_354/sector_m3/review.py", "main"): "the float64 sample points z of the (P5) audit and the (P5b) group check "
+        "(audit.py, double precision, a test)",
+})
+_funcs("review_354/sector_m3/series.py", "(P0) float64 cross-checks of this review's right-hand side and truncated series "
+       "against solver/inner_stokes/inner_np.py at random and fixed points: relative differences against a bar, a test and "
+       "not a proof", {"check_system": ["np.random.default_rng", "np.exp", "np.abs"], "check_series": ["np.exp", "np.abs"]})
+_pow(IVPOW, {"review_354/sector_m3/maj.py": ["inv_bound", "prove"],
+             "review_354/sector_m3/compare.py": ["vec", "lipschitz_collapsed"]})
+_pow("a stopping tolerance or difference step 10^-(dps - c) in mpmath's mp (pure Python; mp.dps is an int): it only decides "
+     "when the iteration that builds a candidate V or Perron vector stops; the certificate check runs on exact Fractions",
+     {"review_354/phi_prime.py": ["fixed_point", "jacobian", "perron"]})
 # What the scan reports. A numpy, math, cmath or scipy attribute outside the lists of exact operations is a site (the lists
 # fail closed: an operation not named is reported). The names below are operations whose result is the same on every
 # platform for every argument type: constants, shape and indexing operations, comparisons, rounding to an integer (round
