@@ -42,6 +42,6 @@ for D, want in sorted(stored.items()):
     print(f"{'ok  ' if good else 'FAIL'} control at D {D}: {got:.12f} vs {want:.12f} ({got - want:+.1e}, bar 1e-12)")
 for D in Ds:
     s, tail = tsum(D)
-    print(f"D {D:g}  h {D - D0:+.5f}  Delta {s:.12f}  tail_est {tail:.2e}")
+    print(f"D {D!r}  h {D - D0:+.5f}  Delta {s:.12f}  tail_est {tail:.2e}")
 print("series_at", "passed" if ok else "FAILED", f"(D0 {D0}, M {int(z['M'])}, kmax {kmax}, mutate {mutate})")
 sys.exit(0 if ok else 1)
