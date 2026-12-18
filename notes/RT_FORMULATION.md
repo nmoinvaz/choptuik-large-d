@@ -2105,10 +2105,57 @@ ones and any RT re-solve; the bars are unchanged).
   RT's c. The first trial of `delta0` started at the exact root, where F = 0 and Newton took no step.
 - `--selftest_same --mutate=halfstep` (every step at half length) is the control of `--selftest_same` and must fail.
 
+**Checks and the first runs** (raw `I1023-mac/`, acfa575c). The checks exit as required: `--selftest_same` 0 and its
+`halfstep` control 1; `set` 0, `set --mutate=wrongdir` 1, `iso` 0, `iso --mutate=delta0` 1, `iso_mix` 0, `iso2` 0.
+In `iso_mix` the start's max|F| is 6.7×10⁷ times the held floor, which meets Φ_pred to nine digits: holding q
+removes the residual that #1022 read as σ_q δ. `iso2` scales by 100.0000 from δ = 10⁻¹⁷ to 10⁻¹⁶. Each RT run took
+about 2 min (J₆₄ 11 s, LU 8 s, 65 to 68 products per step at about 47 s, peak memory 1.9 GB), so no runner is needed.
+
+| run | start max\|F\| | end max\|G\| | Φ | λ | stop | reading by the bars |
+|---|---|---|---|---|---|---|
+| U0 | 4.453×10⁻³¹ | 2.817×10⁻⁴⁹ | 2.817×10⁻⁴⁹ | | floor, step 2 | control passes |
+| H0 | 6.912×10⁻³¹ | 4.993×10⁻⁵⁰ | 4.993×10⁻⁵⁰ | −5.5×10⁻⁵⁸ | floor, step 2 | control passes |
+| H1, q₁ at 10⁻¹⁷ | 2.339×10⁻²⁶ | 5.328×10⁻³⁵ | 5.328×10⁻³⁵ | +4.4×10⁻⁵⁰ | floor, step 2 | UNDECIDED: G not solved |
+| H2, q₀ at 10⁻¹⁷ | 5.330×10⁻²⁸ | 4.555×10⁻³⁶ | 4.555×10⁻³⁶ | −6.6×10⁻⁵⁰ | floor, step 2 | UNDECIDED: G not solved |
+
+- U0 repeats #951's step to its printed digits, 4.453×10⁻³¹ to 2.817×10⁻⁴⁹ with 67 products, and ends 2.2×10⁻³⁰
+  from the stored c. So Φ_floor = 2.817×10⁻⁴⁹, and the bars read SET below 2.8×10⁻⁴⁶ and ISOLATED above 2.8×10⁻⁴³.
+- H1 and H2 did not solve G. Their first step cut max|G| by 4×10⁸ and 10⁸, to the quadratic term of the step's own
+  move along the three free deep directions (17.8 × (1.8×10⁻¹⁸)² = 5.8×10⁻³⁵ for H1). The second step moved
+  1.4×10⁻¹³ and 6.9×10⁻¹³ along those directions, so its quadratic term raised max|G| to 3.0×10⁻²⁵ and 7.8×10⁻²⁴. That
+  step was taken in full because max|dz| was below `--full_below`, and the floor rule then ended the runs at step 1's
+  iterate. U0 and H0 show the same kind of second step, 2.8×10⁻⁴⁹ to 10⁻⁴⁰, after reaching the floor in one.
+- The cause. With one hold, three deep directions stay free, and GMRES puts any part of the residual along their left
+  vectors into a move of that part divided by their gain, about 10⁻³⁵. A part of 10⁻⁴⁸ then gives a move of 10⁻¹³.
+  λ stayed at 4×10⁻⁵⁰ to 7×10⁻⁵⁰ in both runs, at the floor, but it is not the reading while G is unsolved.
+
+**Variant: all four deep coordinates held** (written 2026-12-18 13:37, after H1 and H2 and before any of its runs).
+The reason is the cause above. Holding all four deep coordinates removes the near-null directions from the bordered
+system, so a Newton step cannot move along them.
+- Held: P(z − z_s) = 0 with P the four rows of an orthonormal basis of the deep span, `rt_xcount.count` on T1_c24's
+  x's on this Mac (`I1023-mac/P_c24.npz`, sha256 bc0fe415). q₀ and q₁ lie in its span to 4.6×10⁻¹⁴ and 1.35×10⁻¹³.
+  G(z, λ) = (F(z) + Σᵢ λᵢ rᵢ, P(z − z_s)), with r₁ … r₄ the rows of `default_rng(1023)`'s 4 × L normal draws, each
+  scaled to max|rᵢ| = 1. The first row is the single hold's r. `rt_held.py --q P_c24.npz --q_k all`.
+- On a root set, holding all four coordinates of its tangent space fixes a point of the set, so G has a solution with
+  λ = 0. At an isolated root the held start's deep coordinates are δ along q and 0 along the other three, and the
+  other three can no longer cancel anything. Its obstruction is the whole cokernel part of δ J q_T + δ²B(u, u):
+  first order about δ₂ times q's gain, below 4×10⁻⁵⁰, and second order up to 2.9×10⁻³⁵ at δ = 10⁻¹⁷.
+- Runs: H0₄ (control, from c at δ = 0), H1₄ (q₁ at 10⁻¹⁷), H2₄ (q₀ at 10⁻¹⁷), H3₄ (q₁ at 10⁻¹⁶), from the same states
+  as H0 to H3. Bars 1 to 6 as above, with H0₄ in place of H0 in Φ_floor (U0 stays), Φ = max|F(z)| = max|Σ λᵢ rᵢ|, and
+  the hold held when every |Pᵢ(z − z_s)| is at most 10⁻⁶ of |⟨q̂, z_s − c⟩|.
+- Planted, the same code with four holds: `set4` holds an orthonormal basis of the set's tangent space at c, each
+  row rounded to f64 with a planted 10⁻¹² error along a b-direction, from c + δ times its first row; pass as `set`.
+  `iso4` holds V e₁ … V e₄ in f64 from c + δ V e₁; t is then fixed at the start's t_s, so
+  Φ_pred = max|Σ λᵢ rᵢ| with λ = −ρ⁻¹ f_t(t_s, 0) and ρⱼᵢ = (Uᵀrᵢ)ⱼ, j ≤ 4; pass as `iso`. `iso4_2` is `iso4` with
+  σ₁ = 10⁻⁴⁰ and β = 1 at δ = 10⁻¹⁷ and 10⁻¹⁶; pass as `iso2`. Controls that must fail: `set4 --mutate=wrongdir`
+  replaces the fourth tangent row by a b-direction, and `iso4 --mutate=delta0` as `iso --mutate=delta0`.
+
 **Progress** (UTC).
 - 2026-12-18 13:05. Started. Inputs read: Q_c24 (sha256 54e91230), c (0c8f3de8), #1022's moved states.
 - 2026-12-18 13:21. Design and bars written and committed (d6af0d59), before any re-solve.
 - 2026-12-18 13:30. rt_held.py written. Trial runs of the planted cases led to the amendment above.
+- 2026-12-18 13:27. Recorded checks; U0 and H0 (controls pass), then H1 and H2 (13:30 to 13:32, UNDECIDED).
+- 2026-12-18 13:37. The four-hold variant written and committed before its runs.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
