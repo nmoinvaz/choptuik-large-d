@@ -1,9 +1,9 @@
-"""The first-order map of the four-hold re-solve (issue #1023, notes/RT_FORMULATION.md section 14.1): from four runs of
-rt_held.py with all four deep coordinates held, each from c moved along a different direction, the 4 x 4 map A from
-the held offset o = P (z_s - c) to the unfolding unknowns lam, A = Lam O^-1, and its gains, the singular values of
-R^T A (the 2-norm of F = -R^T lam per unit 2-norm of o, R the rows r_i of the unfolding).
+"""The first-order map of the held re-solve (issue #1023, notes/RT_FORMULATION.md 14.1 and 14.1.1): from k runs of
+rt_held.py with all k rows of P held (k = 4 in 14.1), each from c moved along a different direction, the k x k map A
+from the held offset o = P (z_s - c) to the unfolding unknowns lam, A = Lam O^-1, and its gains, the singular values
+of R^T A (the 2-norm of F = -R^T lam per unit 2-norm of o, R the rows r_i of the unfolding).
 
-    python3 solver/rt/rt_held_map.py RAW_ROOT RUNS.jsonl P.npz TAG1,TAG2,TAG3,TAG4 [--floor TAG0]
+    python3 solver/rt/rt_held_map.py RAW_ROOT RUNS.jsonl P.npz TAG1,..,TAGk [--floor TAG0]
     python3 solver/rt/rt_held_map.py --selftest [--mutate=transpose]
 
 RAW_ROOT is the raw-data checkout the runs were started from (their start and ref paths are relative to it). o is
@@ -29,7 +29,7 @@ from rt_held import unfold_vector   # noqa: E402
 
 
 def gains(Lam, O, R, transpose=False):
-    """the singular values of R^T A, A = Lam O^-1, largest first; Lam and O are 4 x 4 (columns per run), R is k x L"""
+    """the singular values of R^T A, A = Lam O^-1, largest first; Lam and O are k x k (columns per run), R is k x L"""
     mp.mp.dps = 50
     k = len(R)
     Om = mp.matrix([[mp.mpf(float(v)) for v in row] for row in (O.T if transpose else O)])
@@ -89,7 +89,9 @@ def main():
         recs[r["tag"]] = r
     tags = a.tags.split(",")
     P = np.load(a.P)["q"]
-    O, Lam = np.zeros((4, 4)), np.zeros((4, 4))
+    k = len(P)
+    assert len(tags) == k, f"{len(tags)} runs for {k} held rows"
+    O, Lam = np.zeros((k, k)), np.zeros((k, k))
     for j, t in enumerate(tags):
         r = recs[t]
         d, c = np.load(os.path.join(a.raw_root, r["start"])), np.load(os.path.join(a.raw_root, r["ref"]))
@@ -100,7 +102,7 @@ def main():
               f"{np.linalg.norm(O[:, j]):.6e}, lam {np.array2string(Lam[:, j], precision=6)}, Phi {r['phi']:.6e}")
     L, seed = recs[tags[0]]["L"], recs[tags[0]].get("unfold_seed", 1023)
     assert all(recs[t].get("unfold_seed", 1023) == seed for t in tags), "the runs used different unfolding rows"
-    R = unfold_vector(L, seed=seed, k=4)
+    R = unfold_vector(L, seed=seed, k=k)
     g, A = gains(Lam, O, R)
     print("gains of R^T A (2-norm of F per unit 2-norm of the held offset): "
           + ", ".join(f"{float(v):.4e}" for v in g))
