@@ -10,6 +10,7 @@
     python3 pilot.py --selftest STATE.npz REF_DIR [--threads 1] [--mutate=idx|chart|rule]
     python3 pilot.py --selftest_reuse STATE.npz RESULT_DIR [--threads 1] [--mutate=noD|noDelta]
     python3 pilot.py --selftest_chart STATE.npz - [--mutate=noh]
+    python3 pilot.py --selftest_map STATE.npz - [--threads 4] [--mutate=mapL]
 
 STATE.npz is a converged state of the x-chart leg (I945-win2/leg/states). The valley's segment [0.01, 0.02] is tilted
 as in tilt_k2.py (the same h, set_tilt, plan and set_segs sequence, planned once from the start state; the other
@@ -69,6 +70,12 @@ An x-chart state saves the h and h' it was solved with (meta h_x, hp_x), and Cha
 chart's: numpy's exp, cos and FFT round differently between machines, and one ulp of h moves the tilted block's residual
 from about 1e-30 to 1e-16 (D 3.043, M 320: 5e-17 on another machine). States saved before carry no h_x and are read
 with the machine's own rounding. --selftest_chart checks the reading (--mutate=noh ignores the stored values).
+
+A state whose meta holds map = [s0, L] lives on tau_map.py's stretched grid (#1302): the solver is
+tau_map.make_solver_mapped, set_tilt gets g' at the grid points, and a fresh run plans every segment on the start after
+tau_map_gain.gate_plan's finiteness gate, since the stored plan is a uniform grid's. hp/i1302/map_start.py makes such a
+start. --selftest_map checks the path: the identity map gives the uniform residual bit for bit (--mutate=mapL: a map
+2^-40 from the identity, which must fail).
 """
 import argparse
 import json
@@ -292,6 +299,14 @@ def start_state(zh, zl, meta, D=None, Delta0=None, prev=None, prev2=None, prev3=
     return zh, zl, meta, [list(g) for g in meta["segs"]] if tilted else None, None if iv is None else int(iv)
 
 
+def map_gp(M, s0, L):
+    """g'(s_j) of tau_map's arctan map at s_j = pi j / M, from 40 digits (as i1274/tilt_det.angles)"""
+    import mpmath as mp
+    import tau_map
+    with mp.workdps(40):
+        return [float(tau_map.g_and_gp(mp.pi * j / M, mp.mpf(s0), mp.mpf(L))[1]) for j in range(M)]
+
+
 class Chart:
     """the tilted solver of one state: kernel solver, chart h and h', plan, and the profile of a state"""
 
@@ -331,9 +346,36 @@ class Chart:
                     raise SystemExit(f"the stored h_x, hp_x differ from this chart's by {dev:.3e} (A {A:g})")
                 self.h, self.hp = hx, hpx
         self.A, self.kappa, self.mutate = A, kappa, mutate
-        self.s = make_solver(self.D, M, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks, threads=threads,
-                             kfreeze=self.kfreeze, match_node=self.match_node)
+        # a stretched tau grid (meta map = [s0, L], tau_map.py's arctan map; #1302): its solver, and g' at the grid
+        # points for set_tilt, which checks h' against h's derivative in theta there
+        self.grid = meta.get("map")
+        if self.grid is None:
+            self.gp = None
+            self.s = make_solver(self.D, M, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks, threads=threads,
+                                 kfreeze=self.kfreeze, match_node=self.match_node)
+        else:
+            import tau_map
+            if self.kfreeze is not None:
+                raise SystemExit("a mapped grid has no kfreeze (tau_map.make_solver_mapped)")
+            s0, L = float(self.grid[0]), float(self.grid[1])
+            self.gp = map_gp(M, s0, L)
+            self.s = tau_map.make_solver_mapped(self.D, M, s0, L, nodes=self.nodes, kt=self.kt, kc=self.kc, ks=self.ks,
+                                                threads=threads, match_node=self.match_node)
         self.set(0)
+        if self.grid is not None and not meta.get("map_planned"):
+            # a start of map_start.py carries the uniform grid's plan, and a mapped grid's top harmonics are stiffer
+            # (an L 0.7 solve on the uniform plan overflowed, notes/LOW_D_SPEEDUP.md step 5): every segment is planned
+            # on the start, once its residual is finite on a gate plan (tau_map_gain.gate_plan); the states saved after
+            # carry map_planned and keep their plan
+            from tau_map_gain import gate_plan
+            t0 = time.time()
+            plan, gate = gate_plan(self.s, zh, zl, segs, M, self.nodes, tol_step, hmax)
+            if plan is None:
+                raise SystemExit(f"mapped grid {self.grid}: {gate}")
+            segs_t = [list(g) for g in plan]
+            log(f"mapped grid {self.grid}: every segment planned on the start after the gate ({gate}), "
+                f"{sum(len(g) - 1 for g in segs)} stored steps -> {sum(len(g) - 1 for g in segs_t)} "
+                f"({time.time() - t0:.0f} s)")
         if segs_t is None:
             self.s.set_segs(segs)
             t0 = time.time()
@@ -362,7 +404,10 @@ class Chart:
 
     def set(self, mutate):
         z0 = np.zeros_like(self.h)
-        self.s.set_tilt(self.xa, self.xb, list(self.h), list(z0), list(self.hp), list(z0), mutate)
+        if self.gp is None:
+            self.s.set_tilt(self.xa, self.xb, list(self.h), list(z0), list(self.hp), list(z0), mutate)
+        else:
+            self.s.set_tilt(self.xa, self.xb, list(self.h), list(z0), list(self.hp), list(z0), mutate, self.gp)
 
     def profile(self, zh, zl, mutate=""):
         return profile(self.s, zh, zl, self.segs, self.b, self.M, self.h, self.hp, chart=not self.mutate, mutate=mutate)
@@ -513,8 +558,11 @@ def solve(a):
     meta_c = dict(D=D, M=M, nodes=ch.nodes, kt=ch.kt, kc=ch.kc, ks=ch.ks, kfreeze=ch.kfreeze, match_node=ch.match_node,
                   segs=ch.segs, iv=ch.iv, A=a.A, kappa=a.kappa, mutate=a.mutate, start=fp, state=os.path.basename(state),
                   prev=os.path.basename(a.prev) if a.prev else None, prev2=os.path.basename(a.prev2) if a.prev2 else None)
+    if ch.grid is not None:
+        meta_c["map"] = [float(v) for v in ch.grid]
+        meta_c["map_planned"] = True
     if ch.designed:
-        meta_c.update({k: meta[k] for k in ("valley", "h", "hp", "design") if k in meta})
+        meta_c.update({k: meta[k] for k in ("valley", "h", "hp", "design", "map_start") if k in meta})
         meta_c.pop("iv")
     else:
         meta_c.update(h_x=[float(x) for x in ch.h], hp_x=[float(x) for x in ch.hp])
@@ -797,6 +845,30 @@ def selftest_chart(a):
     return 0 if ok else 1
 
 
+def selftest_map(a):
+    """the stretched-grid path (--selftest_map STATE.npz -, a designed-chart state, #1302): the state with meta map
+    [s0, 1], the identity map, gives the uniform solver's residual bit for bit (hi and lo words) on the state's stored
+    plan, through tau_map.make_solver_mapped and set_tilt with g' = 1. --mutate=mapL uses L = 1 - 2^-40 instead (its h' error,
+    about 4e-15, passes set_tilt's bar), and the comparison must then fail."""
+    zh, zl, meta = load(a.state)
+    if "h" not in meta or meta.get("map") is not None:
+        raise SystemExit("--selftest_map needs a designed-chart state on the uniform grid")
+    segs_t = [list(g) for g in meta["segs"]]
+    L = 1.0 - 2.0 ** -40 if a.mutate == "mapL" else 1.0
+    out = []
+    for m in (meta, dict(meta, map=[1.94, L])):
+        ch = Chart(zh, zl, m, a.threads, 0.0, 0.0, 0, 1e-30, 0.05, segs_t, None)
+        fh, fl = ch.s.residual(zh, zl)
+        out.append((np.asarray(fh), np.asarray(fl)))
+    same = bool(np.array_equal(out[0][0], out[1][0]) and np.array_equal(out[0][1], out[1][1]))
+    diff = float(np.abs((out[0][0] - out[1][0]) + (out[0][1] - out[1][1])).max())
+    F = float(np.abs(out[0][0] + out[0][1]).max())
+    print(f"{'ok  ' if same else 'FAIL'} map [1.94, {L!r}] against the uniform grid: residual bit for bit {same} "
+          f"(max difference {diff:.3e}, uniform max|F| {F:.3e}, {len(out[0][0])} rows)")
+    print("selftest_map", "passed" if same else "FAILED", f"(mutate {a.mutate or 'none'})")
+    return 0 if same else 1
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("state")
@@ -804,6 +876,7 @@ def main():
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--selftest_reuse", action="store_true")
     ap.add_argument("--selftest_chart", action="store_true")
+    ap.add_argument("--selftest_map", action="store_true")
     ap.add_argument("--D", type=float, help="the D to solve at, from the converged tilted state of the D above")
     ap.add_argument("--Delta0", help="Delta at the start, a decimal string")
     ap.add_argument("--prev", help="with --D: the converged state at the D above STATE's; the start is the secant predictor "
@@ -868,6 +941,10 @@ def main():
     if a.chord_from and (a.junk or a.damping != "armijo"):
         ap.error("--chord_from is not for --junk or --damping nleq")
     a.ref_dir = a.out_dir
+    if a.selftest_map:
+        if a.mutate not in ("", "mapL"):
+            ap.error("--selftest_map takes --mutate mapL")
+        sys.exit(selftest_map(a))
     if a.selftest_chart:
         if a.mutate not in ("", "noh"):
             ap.error("--selftest_chart takes --mutate noh")
