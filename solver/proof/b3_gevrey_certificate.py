@@ -30,6 +30,8 @@ import sys
 
 from flint import arb, acb, ctx, fmpq
 
+import la
+
 ARGS = dict(a[2:].split("=", 1) for a in sys.argv[1:] if a.startswith("--") and "=" in a)
 ctx.prec = 200
 RHO = ARGS.get("rho", "0.75")
@@ -116,7 +118,7 @@ def main():
     lo_p, hi_p = f"{math.ceil(lo_x * 1e5) / 1e5:.5f}", f"{math.floor(hi_x * 1e5) / 1e5:.5f}"
     if MUT == "ends":
         hi_p = f"{float(hi_p) + 1e-4:.5f}"
-    two_phi = lambda s: 2 * arb(s).log() - (1 - arb(s) * arb(s)).log()  # noqa: E731
+    two_phi = lambda s: 2 * la.log(arb(s)) - la.log(1 - arb(s) * arb(s))  # noqa: E731
     ends = all(bool(abs(two_phi(s)) < t1.lower()) for s in (lo_p, hi_p))
     ok &= ends
     print(f"Borel transform analytic on |zeta| < {float(t1.lower()):.5f} for |x| <= {RHO}; |2 Phi(x)| < t1 on "
