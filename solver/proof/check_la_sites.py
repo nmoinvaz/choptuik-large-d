@@ -15,7 +15,8 @@ key names one file or function, never a directory.
 
 The claim of #1159 (the same bits on every platform that runs the same FLINT) is for the certificates run by the ENTRIES, whose
 import closure `claim()` returns. The output counts the exempt sites inside and outside it. An exemption outside it that feeds a
-certificate output says so (NOT bit-identical, #1164).
+certificate output says so (NOT bit-identical, #1164). A file exempt as a whole by a reason that says no ENTRY or step 5
+command runs it (REVIEW, WEIGHT) must be run or imported by neither (#1304); `false_premise()` lists those that are.
 
 A `**` whose exponent is not proved an int (a literal, len, int(), a range or enumerate index, shape[i], sums of those) is a site:
 an arb ** arb or ** float calls exp and log (arb_pow) or libm pow, and looks like an int exponent. A parameter, a dict key and a
@@ -338,9 +339,15 @@ REVIEW = ("a review script, an independent implementation by design (AGENTS.md):
 EXEMPT.update({(f, None): REVIEW for f in (
     "review/rv_jump_xi1.py", "review/rv_krawczyk_recheck.py", "review/rv_residual_modp.py", "review_1079/perturb_box.py",
     "review_1079/sets_check.py", "review_189/stored.py", "review_39/b_float.py", "review_39/controls.py",
-    "review_39/lohner_float.py", "review_867/rv_system.py", "review_M2_d2mid.py", "review_M2_indep.py", "review_M2_misc.py",
-    "review_M2_remainder.py", "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
+    "review_39/lohner_float.py", "review_867/rv_system.py", "review_M2_misc.py", "review_M2_remainder.py",
+    "review_a3/rv3_lohner_step.py", "review_p2c/p2c_b5_compare.py",
     "review_p2c/p2c_b8_alg.py", "review_p2c/p2c_disc.py", "review_p2c/p2c_disc_11_1_growth.py", "review_p2c/p2c_h8.py")})
+# review_M2_d2mid.py, which step 5 runs for the M = 5 w0 and chart controls, imports review_M2_indep.py and calls its jump_rows,
+# lohner_apply and assemble. Those have no site, so this file is exempt by function, and a site added to them is reported
+_funcs("review_M2_indep.py", REVIEW.replace("no ENTRY or step 5 command runs it", "no ENTRY or step 5 command runs this function"),
+       {"leg_xi": [".exp"], "start": [".exp"], "integrate": ["float ** x", "** with a float exponent"],
+        "compare": ["** with an exponent not proved int"], "cn": ["** with an exponent not proved int"],
+        "main": ["** with an exponent not proved int"]})
 EXEMPT[("review_p2/p2_lc_fix.py", None)] = ("a P2 REVIEW COPY of b8m_lc.py, NOT an independent implementation (its docstring): "
     "contraction_check keeps the numpy eigenvalue and solve that b8m_lc.py had before #1158 routed them through la.py; run by "
     "hand for proof/P2_review.md, no ENTRY or step 5 command runs it")
@@ -536,6 +543,14 @@ def discover(root=HERE, cmds=None):
 def claim():
     """the files of the claim of #1159: the import closure of the ENTRIES"""
     return load([os.path.join(HERE, e) for e in ENTRIES])
+
+
+def false_premise(exempt=None):
+    """the files exempt as a whole by a reason that says no ENTRY or step 5 command runs them (REVIEW, WEIGHT) that the ENTRIES
+    or a step 5 command do run or import: there the blanket key hides sites whose output is checked or quoted"""
+    run = {rel(f) for f in claim()} | {rel(f) for f in load(step5_scripts())}
+    return sorted(k[0] for k, v in (EXEMPT if exempt is None else exempt).items()
+                  if k[1] is None and v in (REVIEW, WEIGHT) and k[0] in run)
 
 
 def aliases(tree):
@@ -790,12 +805,16 @@ def main():
         print("SITE LEFT: %s:%d in %s: %s  %s" % b)
     for k in sorted(stale, key=str):
         print(f"STALE EXEMPTION: {k} matches no site")
+    wrong = false_premise()
+    for f in wrong:
+        print(f"FALSE PREMISE: {f} is exempt as a whole as a script that no ENTRY or step 5 command runs, but one does")
     inside = {rel(f) for f in claim()}
     exempt_in = sum(1 for h in hits if h[0] in inside) - sum(1 for b in bad if b[0] in inside)
     print(f"check_la_sites: {len(files)} files ({len(files) - len(outside)} under solver/proof, {len(outside)} outside it), "
           f"{len(hits)} sites, {len(hits) - len(bad)} exempt ({exempt_in} in the {len(inside)} files of the claim of #1159, "
-          f"{len(hits) - len(bad) - exempt_in} outside it), {len(bad)} left, {len(stale)} stale exemptions")
-    return 1 if (bad or stale) else 0
+          f"{len(hits) - len(bad) - exempt_in} outside it), {len(bad)} left, {len(stale)} stale exemptions, "
+          f"{len(wrong)} false premises")
+    return 1 if (bad or stale or wrong) else 0
 
 
 # one planted violation per kind: (group, label, source). Every one must be found. The groups are those of the independent
@@ -912,6 +931,17 @@ def selftest():
     bad, used = classify(scan(files))
     check("the repository has no site left outside the exemptions", not bad)
     check("every exemption matches a real site", not (set(EXEMPT) - used))
+    # #1304: a whole-file review exemption hid the BLAS products of review_M2_d2mid.py, which step 5 runs
+    check("no file exempt as a whole as unrun by the ENTRIES and step 5 is run or imported by them", not false_premise())
+    check("control: review_M2_d2mid.py and review_M2_indep.py exempt as whole review files again are reported",
+          false_premise({**EXEMPT, ("review_M2_d2mid.py", None): REVIEW, ("review_M2_indep.py", None): REVIEW})
+          == ["review_M2_d2mid.py", "review_M2_indep.py"])
+    for fname, plant in (("review_M2_d2mid.py", "\ndef exact_matvec(A, x):\n    return A @ x\n"),
+                         ("review_M2_indep.py", "\ndef assemble(bx):\n    return bx.exp()\n")):
+        path, mutated = os.path.join(HERE, fname), dict(files)
+        mutated[path] = ast.parse(open(path, encoding="utf-8").read() + plant)
+        check(f"control: {plant.split('return ')[1].strip()} planted in {fname}'s step 5 path is reported",
+              any(b[0] == fname for b in classify(scan(mutated))[0]))
     p = os.path.join(HERE, "validated_int.py")
     for what, code in (("a ball exp", "z.exp()"), ("np.linalg.svd", "np.linalg.svd(z)"), ("a float power", "z ** 0.37"), ("getattr", "getattr(z, 'cos')()")):
         mutated = dict(files)
