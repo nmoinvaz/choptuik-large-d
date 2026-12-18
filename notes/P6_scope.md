@@ -445,3 +445,7 @@ Progress (UTC; the first step of #360, set by the triage of 2026-12-17):
   hier.py tuned the higher harmonics, the raw harmonic-7 jump at 0.15 is 22, in the nonlinear range, and the first
   Newton step moved B₃ by 4×10⁻⁴. Restarted at ρ = ξ₁ = 0.12, where the same raw jumps are 1.4×10⁶ times smaller
   (raw `I360-mac/README.md`, runs 1 and 2).
+- 2026-12-18 04:56: at 0.12 the Newton converges once full steps alternate with H steps (the higher harmonics
+  re-tuned at fixed (A, ω)): the outer Schur complement there is about 10⁻¹⁶ in raw units, and an inner residual
+  above about 10⁻¹⁷ corrupts it. Full steps 3.6×10⁻⁶, 2.3×10⁻⁶, 2.5×10⁻¹¹, 1.2×10⁻²⁰; max|g| 3.1×10⁻²⁵ after the
+  last H step. Next: the floor at 0.12, then the certificate's system (ρ 0.2, ξ₁ 0.3).
