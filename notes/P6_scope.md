@@ -772,8 +772,18 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   same steps to ray t = 0.032888. At order 28/16 the centre's max|q| is 4.3×10⁻⁴⁷ against 8.7×10⁻³³, and V0's radius
   1.0×10⁻²⁶ against 3.9×10⁻²⁰. W's radius is the same in both arms there, 5.1×10⁻¹², and a step takes 3.68 s against
   2.64 s. By the bar (the 28/16 arm at most 10⁻² of the 20/12 arm), the step remainders set the width: REMAINDER.
-- **Next.** The kit with its five box runs at 28/16 (`I360-dh610/ord28/`; started 16:07 UTC, about 5 h). Its checks
-  run at the default orders on the new boxes, and it reuses the order 20 run's finite-difference and corner points.
+- **The kit at 28/16 passes** (dh610, raw `I360-dh610/ord28/`, 2130d173a). Its five box runs took about 21,950 s each
+  on 6 cores, with the same 3539, 1184 and 126 steps as at order 20. Every verdict of `summary.txt` is the expected one:
+  - The C² test passes on the main box, with relative margins down to +0.909, and on the fallback box, down to +0.991.
+  - Hier control: (a7) the multiprecision zero lies in the certified enclosure, and (b7) the enclosure is within 0.60
+    and 0.81 standard errors of the two hier.py zeros.
+  - C0–C8, D2 with its four controls, the mpmath recheck, the corner check and their mutations fail or pass as
+    expected.
+  - The zero, endpoints rounded outward: A ∈ [2.71923774123696, 2.71923774123697], ω/ω∞ ∈ [1.00002556319903,
+    1.00002556319904].
+- **Status.** With this pass, Theorem A(7) is *certified* assuming Braaksma's theorem, as A(5) is, once the M ≥ 7
+  additions have an independent review: the chart in arb at 320 bits, the width rule, the corner check and the
+  hier control. Until then it is *numerical evidence*. The run is on one platform, x86-64 Linux.
 
 ## 9. Xie–Tanveer against gap (b) (#365)
 
