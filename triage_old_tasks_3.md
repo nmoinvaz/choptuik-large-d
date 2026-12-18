@@ -41,7 +41,7 @@ for mu in (0.5, 0.55, 0.7):
 | 1097 | MAC | every chain_fit row is gone from `hp/data/delta_all.csv` since f9710ef1 (2026-12-11; direct 74–50000, ladder_fit 217–5657); the pin `hp/pinned_raw.sh` (a4f16c63) and README:567 still wait on this issue | record the backbone decision, then close | 0.5 (or 3) |
 | 1098 | ONGOING | acceptance met: F287 (Δ∞ ± 5.9e-24 ≤ 1e-20), F288; D 10⁵ tail at h23 on win2 (raw `I1098-win2/ladder/D100000/tail_r2/rls.log`, ad0f90a7d, 2026-12-17); predictions posted first (comment 7443337741) | D 10⁵ record against the prediction; the floor fix waits on Nathan | — |
 | 1102 | DONE | `solver/matter/ellrs/` (8cbd3d94); bit for bit at k_c 31, 55, 87 (Mac), 127 (dh370); gates on macm3, winb, dh610 | nothing | 0 |
-| 1107 | OWNER | step 3 stopped by decision (b), comment 7371425459; notes/NEG_N.md (e1787f4e), F375 | march across e = 0 on dh610 (about 9 h) or close | 0 or 9 runner |
+| 1107 | OWNER | step 3 stopped by decision (b), comment 7371425459; notes/NEG_N.md (e1787f4e), F375 | march across e = 0 on dh610 or close | 0, or 9–86 runner |
 
 ## #1044: the ℓ = 1 multiplet at D = ∞ at M = 5 (OWNER)
 
@@ -143,9 +143,9 @@ scripts in solver/basics/ (main 73e118ad, de1592d1, a42fd6c8; raw `I1086-mac/` 0
 chain's Δ oscillates around the D ≤ 61 series from D 254) and F236 ("selected beyond all orders" holds at fixed
 x > 1/√2 only; at x* = 1/√2 the free field's grip falls algebraically in n). The ranked departures' tests T1–T5 went to
 #1087, closed 2026-12-02. The route recommended here, our formulation with truncations tied to D and the held harmonics
-released, is the one #1088 took, with form S, to D 5×10⁴ (F273, F451). The README and papers still state the selection
-beyond all orders without the qualifier of LARGE_D_BASICS.md's table (line 353); that wording is the coordinator's to
-propose.
+released, is the one #1088 took, with form S, to D 5×10⁴ (F273, F451). One wording item is left: LARGE_D_BASICS.md's
+table (line 353) still reads the papers' "selected beyond all orders" as partly contradicted, while the papers use it for
+the formal 1/n expansion and now give the free wave's algebraic |C|; one line should say which sense is meant.
 
 ## #1088: large-D quest (ONGOING)
 
@@ -172,8 +172,9 @@ which a D-uniform problem exists (F248), which #1090 then found not needed (F260
 solver/inner_large_d/, main 6d6db67d; raw `I1090-mac/`). GO for D-uniform precision with form S in the Möbius horizon
 variable t = (1 − z)/(1 + a z) with a = max(8, n/400) and exact z products; NO-GO for the inner problem at x ∼ √n as the
 place of the selection. The premise, a 0.06 n digit loss intrinsic to form S, failed: it was the affine variable's
-recurrence (F257). Once the series is summed stably the shadow's amplitude needs no unknown of its own. Checks 2–4 were
-met by hp's form S rather than by a new formulation: F250, F273, F385 (D 10⁴) and F451 (D 5×10⁴).
+recurrence (F257). Once the series is summed stably the shadow's amplitude needs no unknown of its own. Check 4 is F260's
+(rounding amplification 3.5–120 from D 1000 to 10⁴, cost linear in n). The Δ checks 2 and 3 were met by hp's form S
+rather than by a new formulation: F250, F273, F385 (D 10⁴) and F451 (D 5×10⁴).
 
 ## #1091: quest P0b, Newton's basin in the weak directions (DONE)
 
@@ -189,8 +190,8 @@ the unheld system's step moved harmonics 11 and 13 by about 100 times their size
 
 **Draft closing comment.** Closed as not planned: its condition did not occur. #1090 found a D-uniform route (F260). The
 0.06 n digit loss was the affine horizon variable's (F257), and the Möbius variable removes it. Form S then reached
-D 5×10⁴ in octo-double with no arbitrary-precision path (F451), and D 10⁵'s tail runs on the same arithmetic (raw
-`I1098-win2/ladder/D100000/`).
+D 5×10⁴ in octo-double with no arbitrary-precision path (F451), and D 10⁵'s tail runs in the same fixed precisions
+(raw `I1098-win2/ladder/D100000/`).
 
 ## #1095: Δ∞ from direct solves, the analyticity test (MAC)
 
@@ -274,9 +275,11 @@ reached no root from any seed. F375 names two candidate mechanisms (centre-serie
 `running` label is stale.
 
 **Options.** (a) The recorded next step: the mixed solver's fixed-e march from C3's D 100 roots across e = 0 into n < 0,
-as its own amendment with predictions and bars. About 20 min a point on dh610 at 2 processes (comment 7371425459); at
-amendment 15's spacing (Δe 2.5×10⁻³) from e 0.0102 (D 100) to −0.0545 that is about 26 points, 9 h (my count). Known
-risk: for |n| above about 75 the selection lies below the matching floor, so the march has only its predictor there.
+as its own amendment with predictions and bars (`hp/i1107/negn_qd.py setup`, then `negn_qd.py march OUT --src start
+--e_stop ... --de ...`). About 20 min a point on dh610 at 2 processes (comment 7371425459). From e 0.0102 (D 100) to
+−0.0545 that is about 26 points and 9 h at amendment 15's spacing Δe 2.5×10⁻³, or about 260 points and 86 h at the
+march's default `--de 2.5e-4` (my counts). Known risk: for |n| above about 75 the selection lies below the matching
+floor, so the march has only its predictor there.
 (b) Close as not planned, with the finding recorded (NEG_N.md, F375).
 
 **Recommendation: (b), unless the singularity's type is wanted for the paper.** The risk sits exactly where the march
@@ -287,8 +290,9 @@ must pass (|n| > 75 near e = 0), and the previous predictor-only march wandered.
 1. **#1044.** The trigger fired (λ₁ never turned back up to D 23), but F718 says the branch is not asymptotic, so an
    M = 5 inner target cannot be tied to it. Run the multiprecision port (days), close as not planned, or leave it
    blocked on a continuation past D 23? Recommended: close.
-2. **#1107.** March across e = 0 on dh610 (about 9 h, with the known risk at |n| > 75), or close with NEG_N.md as the
-   record? Recommended: close, unless the paper needs the singularity's type.
+2. **#1107.** March across e = 0 on dh610 (9 h at Δe 2.5×10⁻³, 86 h at the march's default step, with the known risk
+   at |n| > 75), or close with NEG_N.md as the record? Recommended: close, unless the paper needs the singularity's
+   type.
 3. **Far-point code into main (#1071, #1098).** `hp/form_s_nk.py` made the D 10⁴–5×10⁴ ladder records and runs D 10⁵, but
    lives only on `wip/i1117-nk-fastmul7` (16166226); the floor fix is on `wip/i1098-nk-floor` (1919358b). Bring it into
    main (with the fix, or as run), or record the branch as the code of record? Recommended: bring it in with the fix,
@@ -313,7 +317,7 @@ must pass (|n| > 75 near e = 0), and the previous predictor-only march wandered.
 
 | # | machine kind | command or outline | cost |
 |---|---|---|---|
-| 1107 | Linux, dh610 (2 processes), only if question 2 says march | the mixed solver's fixed-e march (`hp/i1107/negn_march.py`) from C3's D 100 roots across e = 0 to e ≈ −0.0545, after an amendment with predictions and bars; stop rule per point as amendment 15 (45 min a point, 3 h a leg) | about 26 points × 20 min ≈ 9 h |
+| 1107 | Linux, dh610 (2 processes), only if question 2 says march | from `hp/i1107/`: `negn_qd.py setup OUT --state <C3's D 100 roots>`, then `negn_qd.py march OUT --src start --e_stop -0.065 --de <step> --turn`, the mixed solver's fixed-e march across e = 0 to e ≈ −0.0545, after an amendment with predictions and bars; per-point caps as amendment 15 (45 min a point) | 26 points × 20 min ≈ 9 h at Δe 2.5e-3; ≈ 86 h at the default 2.5e-4 |
 | 1044 | none until a pilot, only if question 1 says run | the M = 5 ℓ = 1 inner solve at about 35 digits; code on the Mac first | days of code; runs unknown |
 
 ## Stale labels
@@ -338,12 +342,15 @@ must pass (|n| > 75 near e = 0), and the previous predictor-only march wandered.
    `I1098-mac-a/ladder_records/D32000/direct_s.jsonl`, 124a71962) and `delta_all.csv` carry 2.5×10⁻²⁵ (#1235), as F507
    says; F492's superseded_by is empty.
 3. **DIRECTION_REVIEW §2.6, lines 322–323**, "does not place D* below 3", rests on the 3..6 window. With M 512 the
-   windows 3..8 and 4..8 read 0.004 and 0.007 below planted D = 3 branch points (#1067 table), which the planted bias no
-   longer covers. Within one planted family; see #1067's plan.
-4. **"Selected beyond all orders."** notes/LARGE_D_BASICS.md:353 and F236 say it holds at fixed x > 1/√2 only, since at
-   x* = 1/√2 the free field's grip falls algebraically in n. README:978, LARGE_D.md:873, GAMMA.md:74 and
-   paper/math/main.tex:66, :121 and :363–369 state it without that qualifier (paper/physics/main.tex:39 places it at radii
-   of order √D). The coordinator promised README text in #1086 (comment 7145452299); none was found in later commits.
+   windows 3..8 and 4..8 read 0.004–0.006 and 0.007 below planted D = 3 branch points (#1067 table), which the planted
+   bias no longer covers. Within one planted family; see #1067's plan.
+4. **"Selected beyond all orders", two readings.** notes/LARGE_D_BASICS.md:353 (and F236) still reads the papers'
+   claim as partly contradicted: at x* = 1/√2 the free field's grip falls algebraically in n. The papers use the phrase
+   for the formal 1/n expansion (paper/math/main.tex:363–369, Prop. 1) and place the selection at radii of order √D
+   (paper/physics/main.tex:39, GAMMA.md:74); the physics paper's §allorders now gives the free wave's |C| as
+   0.0114–0.0405 for n = 18–1000, algebraic and never zero. README:978 and LARGE_D.md:873 say it of λ with no qualifier.
+   Not a contradiction of data, but the note and the papers disagree on what the phrase claims. The README text the
+   coordinator promised in #1086 (comment 7145452299) was not found in later commits.
 5. **Numbers quoted from code outside main.** The D 10⁴–5×10⁴ ladder rows and D 10⁵'s run come from `hp/form_s_nk.py`,
    which is only on `wip/i1117-nk-fastmul7` (notes/FAR_D_SCRIPTS.md:15–17), against AGENTS.md's rule that a quoted number
    has a script in the repository that produces it.
