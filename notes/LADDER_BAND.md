@@ -123,3 +123,60 @@ the same raw tree (the figures' SVG byte for byte); "none" means the output does
     python3 i1087/predict.py RAW/I1098-mac-a/ladder_records --targets=<the D of the file> --seeds=40 --out=PREFIX
     python3 i1087/ladder_band.py PREFIX.csv
     python3 export_delta_all.py RAW              # with the pinned raw tree of hp/pinned_raw.sh
+
+## Terms not analytic at 1/n = 0: the probes of #1095
+
+#1095's step 1 asks for planted truths with an n^(−1/2) term and a log n / n term, which the fit must flag by a residual
+or held-out test written down first, and for a control that moves one point by 10 times its error bar. The planted
+truths T1 to T5 above are analytic at e = 1/n = 0 (T3's branch point sits at e = −0.03), and `probe` scans c e⁵ log e
+only. This section was written and pushed before any of the runs below.
+
+### What runs
+
+From `hp`, one process at nice 10 each, with `i1108/ladder_X.args`: the 20 D of the fit of record
+(`hp/data/ladder_fit_real.json`) and their σ, rel × 10⁻²⁵, which are the records' err.
+
+- `ladder_fit.py probe --term=sqrt $X --sigma=1e-25 --F=2.7154` and the same with `--term=elog`. The truths are
+  T1 + c e^(1/2) and T1 + c e ln e, e = 1/(D − 2). Both terms vanish at e = 0, so the planted Δ∞ is T1's. The scan is
+  c = 0 and c = 10⁻²⁷ to 10⁻¹² by decades. Each c runs Gaussian seeds 21 to 40 (not the calibration seeds of F) and
+  one noiseless run. The variables are the record's (1/D, 1/(D − 1), 1/(D − 2)), and F = 2.7154 is the record's,
+  from `planted_X_s20` in `hp/i1108/wfit.csv`.
+- `ladder_fit.py probe --term=sqrt ... --mutate=const`: the planted term c g(e) becomes the constant c. No check can
+  see a constant, and it moves Δ∞ by c. The probe must fail (exit 1).
+- `ladder_fit.py controls $X --ladder=X --sigma=1e-25 --F=2.7154`, seeds 21 to 30: D 1000 moved by +10σ (new) and by
+  +30σ (as before). Then `controls` on ladders A and E20 at σ 10⁻²³ with their F, 3.03 and 2.96 (raw
+  `I1098-mac/controls2_A.log`, `controls2_E20.log`), and the `lowdeg` and `var` mutations, which must keep firing.
+- `ladder_fit.py real --mutate=shift10` on the 20 records (`I1098-mac-a/ladder_records` of the raw-data repository):
+  the middle point, D 1549, moved by +10σ. And `--mutate=shift` (+30σ) and the unmutated run beside it.
+
+### The flag criterion
+
+It is `real`'s exit rule, unchanged. A run is flagged when one of these holds:
+
+1. the rule quotes nothing (no D0);
+2. check 1 fails: the central fit's largest |fit − data| / σ exceeds 3.5;
+3. check 2 fails: the leave-one-out |z| exceeds 10 at a point with D ≥ D0, or a point from D0 up goes unchecked
+   because the rule run without it quotes nothing.
+
+The probes and the 10σ case read all three. The 30σ case keeps its older reading (1, the alarm of 3, or D 1000
+dropped), which is weaker. The χ² and |residual| ≤ 4 tests inside the rule choose the degree. A fit they refuse
+counts only through 1.
+
+A 10σ move cannot trip the leave-one-out bar of 10 by itself, since that test divides by a spread of at least the
+point's σ. Only check 1, the rule's refusal or the noise can flag it.
+
+### What is reported and what each outcome means
+
+Per term and c: how many of the 20 seeds are flagged, and by which test (a seed can trip more than one). For the seeds
+that pass, |quoted − planted Δ∞| / E, with E = F max(h, s) the quoted ±, and the term's own shift d(c) − d(0) on the
+same seed. The same for the noiseless run. c = 0 gives the false alarms on T1; a flag there is not a detection.
+
+- **Probe passes** for a term when, at every c, every seed that passes the checks has |d(c) − d(0)| ≤ E, and the
+  noiseless run, if it passes, has |quoted − planted| ≤ E. A term of that form is then either flagged or moves Δ∞ by
+  less than its ±, on this ladder and its σ. The largest c with an unflagged seed is reported, with its shift.
+- **Probe fails** (exit 1) when a passing seed's shift exceeds E. A term of that form and size could then hide in the
+  real data and move Δ∞ past its ±. The quote stays conditional on Δ analytic in 1/n, with no check behind that
+  hypothesis at that size, and the c and the shift are reported.
+- **The 10σ control fires** when all 10 seeds are flagged. Otherwise the checks cannot see a 10σ move of one point on
+  that ladder. That is reported, and no threshold changes.
+- **`real --mutate=shift10` fires** when it exits 1.
