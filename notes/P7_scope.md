@@ -216,7 +216,7 @@ Costs are estimates. Times on win are from #969's runs.
 | 3 | impose the missing condition | (H4): a horizon patch on [−1, −1 + δ] with Taylor unknowns to an order above λ₄, joined to the Chebyshev bulk in `rt_model.py`. (HC): Ω₅⁺ rows. Then #963's random move and #968's chord move on the new root at D 40.02 | design 1–2 weeks (cloud agent), runs of hours | both moves lift the bound: the system has an isolated root, so go to stage 4 on it. Still a set: the RT route stops for P7, and stage 4 uses hp |
 | 4 | a certificate plan at one D_c | a scoping note on a radii-polynomial test of stage 3's system with its τ and ξ tails (RT Secs. 1.3 and 5), or on hp's validated mode (SOLVER_SURVEY.md §4 item 1) at an unpinned state | 1–2 days of reading | which formulation to certify, and at which D_c (L4) |
 | 5 | lower n₀ for M = 1 | B5(1) on \|z\| ≤ 0.04 with the exact inner flow from lemma 6b₁'s discs (B5_inner.md §5.4) | weeks, cloud agent | the new ln n₀, and whether L3 can close through B(M) |
-| 6 | Theorem B beyond M = 1 | B(3) with constants, from the certified A(3) and B8's M-harmonic proof | months, after P6's scoping note | L2 |
+| 6 | Theorem B beyond M = 1 | B(3) with constants, from the certified A(3) and B8's M-harmonic proof | months, after P6's scoping note | L2. Script map, dependency order and a forecast ln n₀(3) ≈ 250–390 (*conjecture*): [proof/B3_scope.md](../proof/B3_scope.md) (#364) |
 | 7 | the identification statements | write L5's criterion (a computed state in the uniqueness class) and L6 (p_n continuous in n) | days, by hand | what stage 4's certificate must also prove |
 
 Stages 0 to 3 run in order, each gated by the last. Stages 5 and 7 are independent of them. Stage 6 waits on P6.
