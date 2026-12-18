@@ -2,10 +2,12 @@
 state z_s with the coordinate <q, z> held at its start value, to tell a root set (the held system is solvable, the
 residual reaches the solver's floor) from an isolated root (it is not, and the residual stays at the obstruction).
 
-    python3 solver/rt/rt_held.py START.npz --q Q.npz --q_k K [--ref C.npz] --out OUT.jsonl --tag TAG [--save S.npz]
+    python3 solver/rt/rt_held.py START.npz --q Q.npz --q_k K|K1,K2,..|all [--ref C.npz] --out OUT.jsonl --tag TAG
+        [--save S.npz]
         [--prec 192] [--it_max 8] [--max_products 250] [--time_cap 2700] [--compare STATE.npz]
     python3 solver/rt/rt_held.py START.npz --out OUT.jsonl --tag TAG [...]      (no hold: plain Newton, a control)
-    python3 solver/rt/rt_held.py --planted set|iso|iso_mix|iso2 [--mutate=wrongdir|delta0] [--out OUT.jsonl]
+    python3 solver/rt/rt_held.py --planted set|iso|iso_mix|iso2|set4|iso4|iso4_2 [--mutate=wrongdir|delta0]
+        [--out OUT.jsonl]
     python3 solver/rt/rt_held.py --selftest_same
 
 Holding a coordinate removes one unknown, so the held system is bordered with one unknown lam:
@@ -24,6 +26,11 @@ and the iterate of lowest max|G| is returned. The loop stops by the floor rule o
 less than 10 with max|dz| at most 1e-12), after --it_max steps, or once --time_cap seconds have passed (checked before
 each step). Without --q it is plain Newton on F with LUdd(J64), the control. The existing solvers are not changed.
 
+Several rows (--q_k a list, or all) hold each: G(z, lam) = (F(z) + sum_i lam_i r_i, q (z - z_s)), with r_i the rows of
+default_rng(1023)'s k x L normal draws, each scaled to max|r_i| = 1 (r_1 is the single hold's r). Holding all four
+coordinates of a four-dimensional root set's tangent space fixes a point of the set, and leaves the bordered system
+without near-null directions.
+
 --planted CASE runs the same loop, fgmres, LUdd and products on manufactured problems F(z) = U f(V^T (z - z0)), L = 400
 at 192 bits, U and V products of eight Householder reflections (rt_mpsolve.householders), f quadratic, the start moved
 by 1e-17 of max|z| with rt_perturb.move. The cases, their bars and controls are those of section 14.1, written before
@@ -41,14 +48,22 @@ the runs:
            1e-12 delta, eight orders above Phi_pred, which must still be met.
   iso2     iso with s_1 = 1e-40 and beta = 1, so Phi_pred is second order (beta tau^2), at delta = 1e-17 and 1e-16:
            both within 1e-3 of Phi_pred and their ratio in [99, 101].
-The hold held: |<q, z - z_s>| <= 1e-6 |<q, z_s - c>| at the end. Exit 0 on pass, 1 on fail.
+  set4, iso4, iso4_2  the same with four holds: set4 holds an orthonormal basis of the tangent space at c (each row
+           with a 1e-12 error along its own b-direction) from c + delta times its first row; iso4 holds V e_1 .. V e_4
+           from c + delta V e_1, so t stays at the start's t_s and Phi_pred = max|sum_i lam_i r_i| with
+           lam = -rho^-1 f_t(t_s, 0), rho_ji = (U^T r_i)_j; iso4_2 is iso4 with iso2's s_1 and beta at both deltas.
+           set4 --mutate=wrongdir holds a b-direction in place of the fourth tangent row and moves the start along
+           it; iso4 --mutate=delta0 as iso's. Bars as for set, iso and iso2.
+The hold held: |<q, z - z_s>| (each row) <= 1e-6 of the offset |<q, z_s - c>| (its 2-norm over the rows) at the end.
+Exit 0 on pass, 1 on fail.
 
 --selftest_same checks that the loop is the existing solver's step: on rt_mpsolve's planted kappa = 1e20 system (L 300)
 it gives newton_mp's iterates bit for bit for two steps without a hold, and the bordered Jacobian's J block equals
 RT.jacobian bit for bit on a small RT grid. Its control --mutate=halfstep takes every step at half length and must fail.
 
-Methods: bordering with an unfolding parameter (Keller, in Applications of Bifurcation Theory, Academic Press 1977,
-359-384); the inner solves and preconditioner are rt_mpsolve's (its docstring has the references).
+Methods: the extra row is that of the bordered system of pseudo-arclength continuation (H. B. Keller, in Applications
+of Bifurcation Theory, ed. P. H. Rabinowitz, Academic Press 1977, 359-384), with an unfolding unknown in place of the
+continuation parameter; the inner solves and preconditioner are rt_mpsolve's (its docstring has the references).
 """
 import os
 for _v in ("VECLIB_MAXIMUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
@@ -70,45 +85,67 @@ arb = flint.arb
 UNFOLD_SEED = 1023
 
 
-def unfold_vector(L, seed=UNFOLD_SEED):
-    r = np.random.default_rng(seed).normal(size=L)
-    return r / np.abs(r).max()
+def unfold_vector(L, seed=UNFOLD_SEED, k=None):
+    """r (k None) or k rows r_i: default_rng(seed)'s normal draws, each scaled to max|r_i| = 1; row 0 is r"""
+    if k is None:
+        r = np.random.default_rng(seed).normal(size=L)
+        return r / np.abs(r).max()
+    R = np.random.default_rng(seed).normal(size=(k, L))
+    return R / np.abs(R).max(axis=1)[:, None]
 
 
 class Held:
-    """G(y) for y = (z, lam): (F(z) + lam r, <q, z - z_s>); without q, G = F."""
+    """G(y) for y = (z, lam): (F(z) + lam r, <q, z - z_s>); without q, G = F. With q of k rows (a 2-d array), lam has
+    k entries and G = (F(z) + sum_i lam_i r_i, q (z - z_s))."""
 
     def __init__(self, F, L, q=None, z_s=None, r=None):
         self.F, self.L = F, L
-        self.q = None if q is None else mps.obj(q)
+        self.k = 0 if q is None else (1 if np.ndim(q) == 1 else len(q))
+        self.multi = q is not None and np.ndim(q) == 2
+        self.q = None if q is None else [mps.obj(v) for v in np.atleast_2d(q)]
         self.z_s = z_s
-        self.r = None if r is None else mps.obj(r)
+        self.r = None if r is None else [mps.obj(v) for v in np.atleast_2d(r)]
 
     def __call__(self, y):
         if self.q is None:
             return self.F(y)
-        z, lam = y[:self.L], y[self.L]
-        top = self.F(z) + lam * self.r
-        return np.concatenate([top, np.array([(self.q * (z - self.z_s)).sum().mid()], dtype=object)])
+        z, lam = y[:self.L], y[self.L:]
+        top = self.F(z)
+        for li, ri in zip(lam, self.r):
+            top = top + li * ri
+        return np.concatenate([top, np.array([(qi * (z - self.z_s)).sum().mid() for qi in self.q], dtype=object)])
 
     def start(self, z):
-        return z if self.q is None else np.concatenate([z, np.array([arb(0)], dtype=object)])
+        return z if self.q is None else np.concatenate([z, np.array([arb(0)] * self.k, dtype=object)])
 
     def z(self, y):
         return y if self.q is None else y[:self.L]
 
     def parts(self, y, Gy):
-        """(Phi = max|F(z)|, lam, <q, z - z_s>) from G(y)"""
+        """(Phi = max|F(z)|, lam, <q, z - z_s>) from G(y); lam and the holds are lists with several rows"""
         if self.q is None:
             return mps.amax(Gy), None, None
-        lam = y[self.L]
-        return mps.amax(mps.mids(Gy[:self.L] - lam * self.r)), float(lam.mid()), float(Gy[self.L].mid())
+        Fz = Gy[:self.L]
+        for li, ri in zip(y[self.L:], self.r):
+            Fz = Fz - li * ri
+        lam = [float(v.mid()) for v in y[self.L:]]
+        hold = [float(v.mid()) for v in Gy[self.L:]]
+        return mps.amax(mps.mids(Fz)), (lam if self.multi else lam[0]), (hold if self.multi else hold[0])
+
+
+def fv(v, spec):
+    """a float, or a list of them in brackets"""
+    return "[" + ", ".join(format(x, spec) for x in v) + "]" if isinstance(v, list) else format(v, spec)
+
+
+def amax_list(v):
+    return max(abs(x) for x in v) if isinstance(v, list) else abs(v)
 
 
 def jacobian64(res64, z64, L, r=None, q=None, batch=256):
-    """the f64 Jacobian of F at z64, RT.jacobian's central differences (the same batches, so the same bits), bordered with
-    the column r and the row q when q is given"""
-    n = L + (0 if q is None else 1)
+    """the f64 Jacobian of F at z64, RT.jacobian's central differences (the same batches, so the same bits), bordered
+    with the columns r and the rows q when q is given"""
+    n = L + (0 if q is None else (1 if np.ndim(q) == 1 else len(q)))
     M = np.zeros((n, n))
     for s in range(0, L, batch):
         idx = np.arange(s, min(L, s + batch))
@@ -116,8 +153,8 @@ def jacobian64(res64, z64, L, r=None, q=None, batch=256):
         E[np.arange(len(idx)), idx] = 1.0
         M[:L, idx] = ((res64(z64[None, :] + E) - res64(z64[None, :] - E)) / 2).T
     if q is not None:
-        M[:L, L] = r
-        M[L, :L] = q
+        M[:L, L:] = np.atleast_2d(r).T
+        M[L:, :L] = np.atleast_2d(q)
     return M
 
 
@@ -170,9 +207,10 @@ def newton(G, y, P, it_max=8, tol=0.0, inner_tol=1e-30, max_products=250, full_b
         prev, r = r, rn
         info["res"].append(r)
         ir = info["inner_res"][-1]
-        log(f"    step {it + 1}: max|G| {prev:.3e} -> {r:.3e}" +
-            (f", Phi {info['phi'][-1]:.3e}, lam {info['lam'][-1]:+.3e}, hold {info['hold'][-1]:+.1e}"
-             if info["lam"] and info["lam"][-1] is not None else (f", Phi {info['phi'][-1]:.3e}" if info["phi"] else ""))
+        held_part = (f", Phi {info['phi'][-1]:.3e}, lam {fv(info['lam'][-1], '+.3e')}, hold "
+                     f"{fv(info['hold'][-1], '+.1e')}" if info["lam"] and info["lam"][-1] is not None else
+                     (f", Phi {info['phi'][-1]:.3e}" if info["phi"] else ""))
+        log(f"    step {it + 1}: max|G| {prev:.3e} -> {r:.3e}" + held_part
             + f", {gi['products']} products to {ir if ir is not None else float('nan'):.1e}, step {step:g}, max|dz| "
             f"{info['dz'][-1]:.1e}, {info['secs'][-1]} s", flush=True)
         if r < best[0]:
@@ -193,7 +231,7 @@ def solve(F, res64, L, z_s, q=None, r=None, it_max=8, max_products=250, full_bel
     """the held (q given) or plain re-solve from z_s (arb): the bordered f64 Jacobian at z_s and its LUdd, then newton.
     Returns (G, y, info), info with the final Phi, lam, hold and max|G|."""
     if q is not None and r is None:
-        r = unfold_vector(L)
+        r = unfold_vector(L, k=len(q) if np.ndim(q) == 2 else None)
     G = Held(F, L, q, z_s, r)
     t = time.time()
     M = jacobian64(res64, mps.to_f64(z_s), L, r, q)
@@ -282,10 +320,18 @@ def dd_obj(hl):
 
 def planted(case, mutate=None, log=print, out=None):
     flint.ctx.prec = 192
-    s1, beta = (1e-40, 1.0) if case == "iso2" else (None, 0.0)
-    pb = Planted("set" if case == "set" else "iso", s1=s1, beta=beta)
+    four, second = case in ("set4", "iso4", "iso4_2"), case in ("iso2", "iso4_2")
+    kind = "set" if case.startswith("set") else "iso"
+    s1, beta = (1e-40, 1.0) if second else (None, 0.0)
+    pb = Planted(kind, s1=s1, beta=beta)
     L, rng = pb.L, np.random.default_rng(10230)
-    if case == "set":
+
+    def unit(j):
+        u = np.zeros(L)
+        u[j] = 1.0
+        return u
+
+    if kind == "set":
         t_c = 0.3 * rng.normal(size=4)
         w_c = mps.obj(np.r_[t_c, np.zeros(L - 4)])
         tta = np.array([w_c[k] * w_c[l] for k, l in pb.pairs], dtype=object)
@@ -299,13 +345,28 @@ def planted(case, mutate=None, log=print, out=None):
         jb = 4 + pb.m + int(np.argmax(pb.Sb))                 # the strongest b-direction
         eb = np.zeros(L)
         eb[jb] = 1.0
-        if mutate == "wrongdir":
+        if four:
+            # an orthonormal basis of the tangent space at c (f64), each row with a 1e-12 error along a b-direction
+            cols = []
+            for j in range(4):
+                ej = np.eye(4)[j]
+                Kj = np.array([sum(pb.Km[i, jj] * (ej[k] * t_c[l] + t_c[k] * ej[l]) for jj, (k, l) in
+                                   enumerate(pb.pairs)) for i in range(pb.m)])
+                cols.append(pb.V64(np.r_[ej, Kj, np.zeros(nb)]))
+            T = np.linalg.qr(np.array(cols).T)[0].T
+            jbs = 4 + pb.m + np.argsort(pb.Sb)[::-1][:4]          # the four strongest b-directions
+            q = np.array([T[i] + 1e-12 * pb.V64(unit(jbs[i])) for i in range(4)])
+            if mutate == "wrongdir":
+                q[3] = pb.V64(unit(jbs[0]))
+            q = q / np.linalg.norm(q, axis=1)[:, None]
+        elif mutate == "wrongdir":
             q = pb.V64(eb)
         else:
             tq = pb.V64(np.r_[e, Kp, np.zeros(nb)])
             tq /= np.linalg.norm(tq)
             q = tq + 1e-12 * pb.V64(eb)
-        q = q / np.linalg.norm(q)
+        if not four:
+            q = q / np.linalg.norm(q)
         deltas = [1e-17]
     else:
         # c: the root moved by 1e-30 in random directions and kept in double-double, a near-root like the RT's c
@@ -313,44 +374,62 @@ def planted(case, mutate=None, log=print, out=None):
         e1 = np.zeros(L)
         e1[0] = 1.0
         q = pb.V64(e1)
+        if four:
+            q = np.array([pb.V64(unit(j)) for j in range(4)])
+            q = q / np.linalg.norm(q, axis=1)[:, None]
         if case == "iso_mix":
             es = np.zeros(L)
             es[4 + int(np.argmax(pb.Ss))] = 1.0
             q = pb.V64(e1 + 1e-12 * es)
-        q = q / np.linalg.norm(q)
-        deltas = [1e-17, 1e-16] if case == "iso2" else [1e-17]
-    r = unfold_vector(L)
+        if not four:
+            q = q / np.linalg.norm(q)
+        deltas = [1e-17, 1e-16] if second else [1e-17]
+    # the move: along the first held row; set4's wrongdir moves along its wrong (b-direction) row, as set's does
+    qmove = (q[3] if mutate == "wrongdir" and kind == "set" else q[0]) if four else q
+    r = unfold_vector(L, k=4 if four else None)
     ca = dd_obj(c)
     ok_all, phis = True, []
     for delta in deltas:
-        zs = move(c[0], c[1], delta, 0, direction=q)
+        zs = move(c[0], c[1], delta, 0, direction=qmove)
         za = dd_obj(zs)
         start = ca if mutate == "delta0" else za
         F0 = mps.amax(pb.res_arb(start))
-        offset = float((mps.obj(q) * (za - ca)).sum().mid())
+        offsets = [float((mps.obj(v) * (za - ca)).sum().mid()) for v in np.atleast_2d(q)]
+        offset = float(np.linalg.norm(offsets)) if four else offsets[0]
         log(f"planted {case}{' --mutate=' + mutate if mutate else ''}, delta {delta:g}: max|z| "
             f"{np.abs(c[0]).max():.3f}, start max|F| {F0:.3e}, held offset <q, z_s - c> {offset:.3e}", flush=True)
         G, y, info = solve(pb.res_arb, pb.res64, L, start, q=q, r=r, log=log)
         phi, Gend, hold = info["phi_end"], info["G_end"], info["hold_end"]
-        held = abs(hold) <= 1e-6 * abs(offset)
+        held = amax_list(hold) <= 1e-6 * abs(offset)
         rec = dict(test="planted", case=case, mutate=mutate, delta=delta, L=L, start_res=F0, offset=offset, phi=phi,
                    lam=info["lam_end"], G=Gend, hold=hold, res=info["res"], phis=info["phi"], stop=info["stop"],
                    products=info["products"])
-        if case == "set":
+        if kind == "set":
             ok = phi <= 1e-40 and Gend <= 1e-40 and held
-            log(f"  Phi {phi:.3e} (<= 1e-40), max|G| {Gend:.3e} (<= 1e-40), hold {hold:+.1e} (|.| <= 1e-6 x offset: "
-                f"{held}): {'PASS' if ok else 'FAIL'}", flush=True)
+            log(f"  Phi {phi:.3e} (<= 1e-40), max|G| {Gend:.3e} (<= 1e-40), hold {fv(hold, '+.1e')} (|.| <= 1e-6 x "
+                f"offset: {held}): {'PASS' if ok else 'FAIL'}", flush=True)
         else:
             # the prediction: row 1 of f depends on t_1 alone, which the hold fixes; delta0 keeps delta's prediction
             tau = pb.Vt(za - pb.z0a)[0]
-            rho1 = mps.apply_H(pb.HU, mps.obj(r), rev=True)[0]
-            pred = float(abs(arb(pb.sig[0]) * tau + arb(pb.beta) * tau * tau).mid()) / abs(float(rho1.mid()))
+            if four:
+                # t is held at the start's t_s: f_t(t_s, s = 0) + rho lam = 0, rho_ji = (U^T r_i)_j, F = -sum lam_i r_i
+                ts = pb.Vt(za - pb.z0a)[:4]
+                ft = ([arb(pb.sig[0]) * ts[0] + arb(pb.beta) * ts[0] * ts[0]]
+                      + [arb(pb.sig[j]) * ts[j] for j in (1, 2, 3)])
+                rho = [mps.apply_H(pb.HU, mps.obj(ri), rev=True)[:4] for ri in r]
+                A = flint.arb_mat(4, 4, [rho[i][j] for j in range(4) for i in range(4)])
+                lam_p = A.solve(flint.arb_mat(4, 1, [-v for v in ft]))
+                Fp = sum((lam_p[i, 0] * mps.obj(r[i]) for i in range(4)), mps.obj(np.zeros(L)))
+                pred = mps.amax(mps.mids(Fp))
+            else:
+                rho1 = mps.apply_H(pb.HU, mps.obj(r), rev=True)[0]
+                pred = float(abs(arb(pb.sig[0]) * tau + arb(pb.beta) * tau * tau).mid()) / abs(float(rho1.mid()))
             ratio = phi / pred
             ok = abs(ratio - 1) <= 1e-3 and Gend <= 1e-6 * phi and held
-            log(f"  Phi {phi:.6e}, Phi_pred {pred:.6e} (sigma_1 tau {abs(pb.sig[0] * float(tau.mid())):.2e}, beta tau^2 "
-                f"{float((arb(pb.beta) * tau * tau).mid()):.2e}), ratio {ratio:.9f} (|ratio - 1| <= 1e-3), max|G| {Gend:.2e} "
-                f"(<= 1e-6 Phi), hold {hold:+.1e} (held: {held}); start max|F| / Phi {(F0 / phi if phi else float('inf')):.2e}: "
-                f"{'PASS' if ok else 'FAIL'}", flush=True)
+            log(f"  Phi {phi:.6e}, Phi_pred {pred:.6e} (sigma_1 tau {abs(pb.sig[0] * float(tau.mid())):.2e}, beta "
+                f"tau^2 {float((arb(pb.beta) * tau * tau).mid()):.2e}), ratio {ratio:.9f} (|ratio - 1| <= 1e-3), "
+                f"max|G| {Gend:.2e} (<= 1e-6 Phi), hold {fv(hold, '+.1e')} (held: {held}); start max|F| / Phi "
+                f"{(F0 / phi if phi else float('inf')):.2e}: {'PASS' if ok else 'FAIL'}", flush=True)
             rec.update(pred=pred, ratio=ratio, tau=float(tau.mid()))
         phis.append(phi)
         rec["ok"] = bool(ok)
@@ -358,7 +437,7 @@ def planted(case, mutate=None, log=print, out=None):
             with open(out, "a") as fh:
                 fh.write(json.dumps(rec) + "\n")
         ok_all = ok_all and ok
-    if case == "iso2" and len(phis) == 2:
+    if second and len(phis) == 2:
         sc = phis[1] / phis[0]
         oks = 99 <= sc <= 101
         log(f"  scaling Phi(1e-16) / Phi(1e-17) = {sc:.4f} (in [99, 101]): {'PASS' if oks else 'FAIL'}")
@@ -422,20 +501,28 @@ def run_rt(a):
     rm = RTmp(D, Nt, N, prec=a.prec, horizon=K)
     L = rt.L
     z_s = mps.from_dd(d["zh"], d["zl"])
-    q = np.load(a.q)["q"][a.q_k] if a.q else None
-    print(f"== {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC {a.tag}: start {a.start} (D {D}, {Nt}x{N}, K {K},"
-          f" sha256 {sha(a.start)[:16]}), hold {'none' if q is None else f'{a.q} row {a.q_k} (sha256 {sha(a.q)[:16]})'},"
+    q = None
+    if a.q:
+        Qf = np.load(a.q)["q"]
+        q = Qf if a.q_k == "all" else (Qf[[int(v) for v in a.q_k.split(",")]] if "," in a.q_k else Qf[int(a.q_k)])
+    hold = 'none' if q is None else f'{a.q} row {a.q_k} (sha256 {sha(a.q)[:16]})'
+    print(f"== {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC {a.tag}: start {a.start} (D {D}, {Nt}x{N}, "
+          f"K {K}, sha256 {sha(a.start)[:16]}), hold {hold},"
           f" prec {a.prec}, it_max {a.it_max}, max_products {a.max_products}, time cap {a.time_cap} s", flush=True)
     print(f"  start max|F| {mps.amax(rm.residual_m(z_s)):.3e}, max|z| {float(np.abs(d['zh']).max()):.6e}", flush=True)
     offset = None
     if q is not None and a.ref:
         c = np.load(a.ref)
-        offset = float((mps.obj(q) * (z_s - mps.from_dd(c["zh"], c["zl"]))).sum().mid())
-        print(f"  held offset <q, z_s - c> {offset:.6e} (c = {a.ref})", flush=True)
+        cz = mps.from_dd(c["zh"], c["zl"])
+        offs = [float((mps.obj(v) * (z_s - cz)).sum().mid()) for v in np.atleast_2d(q)]
+        offset = float(np.linalg.norm(offs)) if np.ndim(q) == 2 else offs[0]
+        print(f"  held offset <q, z_s - c> {fv(offs if np.ndim(q) == 2 else offset, '.6e')}"
+              + (f", 2-norm {offset:.6e}" if np.ndim(q) == 2 else "") + f" (c = {a.ref})", flush=True)
     G, y, info = solve(rm.residual_m, rt.residual, L, z_s, q=q, it_max=a.it_max, max_products=a.max_products,
                        full_below=a.full_below, time_cap=a.time_cap)
     z = G.z(y)
     rec = dict(tag=a.tag, start=a.start, start_sha256=sha(a.start), q=a.q, q_k=a.q_k if q is not None else None,
+               n_holds=0 if q is None else (len(q) if np.ndim(q) == 2 else 1),
                q_sha256=sha(a.q) if a.q else None, ref=a.ref, offset=offset, D=D, grid=[Nt, N], K=K, L=L, prec=a.prec,
                phi=info["phi_end"], lam=info["lam_end"], G=info["G_end"], hold=info["hold_end"],
                res=info["res"], phis=info["phi"], lams=info["lam"], holds=info["hold"], products=info["products"],
@@ -446,9 +533,9 @@ def run_rt(a):
     line = (f"  {a.tag}: {len(info['res']) - 1} steps (stop: {info['stop']}, returned step {info['best']}), max|G| "
             f"{info['res'][0]:.3e} -> {info['G_end']:.3e}, Phi = max|F(z)| {info['phi_end']:.3e}")
     if q is not None:
-        line += f", lam {info['lam_end']:+.3e}, hold {info['hold_end']:+.1e}"
+        line += f", lam {fv(info['lam_end'], '+.3e')}, hold {fv(info['hold_end'], '+.1e')}"
         if offset:
-            rec["hold_rel"] = abs(info["hold_end"]) / abs(offset)
+            rec["hold_rel"] = amax_list(info["hold_end"]) / abs(offset)
             line += f" ({rec['hold_rel']:.1e} of the offset)"
     if a.compare:
         cmp_ = np.load(a.compare)
@@ -458,7 +545,8 @@ def run_rt(a):
     print(line + f"; Newton {info['t_newton']} s, peak memory {rec['rss_peak_gb']} GB", flush=True)
     if a.save:
         zh, zl = mps.to_dd(z)
-        np.savez(a.save, z=zh, zh=zh, zl=zl, D=D, Nt=Nt, N=N, horizon=K, lam=info["lam_end"] or 0.0)
+        np.savez(a.save, z=zh, zh=zh, zl=zl, D=D, Nt=Nt, N=N, horizon=K,
+                 lam=np.atleast_1d(info["lam_end"] if info["lam_end"] is not None else 0.0))
         rec["save"] = a.save
     if a.out:
         with open(a.out, "a") as fh:
@@ -470,7 +558,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("start", nargs="?")
     ap.add_argument("--q", default=None, help="Q.npz (rt_angles.py --complement's q rows): hold <q_k, z>")
-    ap.add_argument("--q_k", type=int, default=0)
+    ap.add_argument("--q_k", default="0", help="a row of Q.npz's q, a comma list of rows, or all: hold each")
     ap.add_argument("--ref", default=None, help="C.npz: report the held offset <q, z_s - c>")
     ap.add_argument("--prec", type=int, default=192)
     ap.add_argument("--it_max", type=int, default=8)
@@ -481,7 +569,7 @@ def main():
     ap.add_argument("--tag", default="held")
     ap.add_argument("--save", default=None, help="the returned iterate, double-double, with lam")
     ap.add_argument("--compare", default=None, help="a stored state: print max|z - it|")
-    ap.add_argument("--planted", default=None, choices=["set", "iso", "iso_mix", "iso2"])
+    ap.add_argument("--planted", default=None, choices=["set", "iso", "iso_mix", "iso2", "set4", "iso4", "iso4_2"])
     ap.add_argument("--selftest_same", action="store_true")
     ap.add_argument("--mutate", default=None, choices=["wrongdir", "delta0", "halfstep"])
     a = ap.parse_args()
