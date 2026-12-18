@@ -596,6 +596,149 @@ which are then not meromorphic at u = 0, outside the hypotheses of Braaksma's an
 analytic in a strip, with weighted-Fourier-space norms", and P6_scope.md §3 repeats it. That holds for math/0612063.
 The 2007 paper works at large |x| in poly-sectors of ℂ^d, with algebraic decay and no strip or Fourier norm.
 
+### 6.2 Xie–Tanveer against the inner problem and Theorem B (issue #365)
+
+**X. Xie, S. Tanveer, *Rigorous results in steady finger selection in viscous fingering*, Arch. Ration. Mech. Anal.
+166 (3) (2003) 219–286**, DOI 10.1007/s00205-002-0235-4. Verified: Crossref and zbMATH (Zbl 1042.76020). Read in the
+authors' revised manuscript (the #365 entry of §6). Numbers below are the manuscript's.
+
+- *Problem* (§§1.1–1.2). A steady finger of relative width λ in a Hele-Shaw channel, with surface tension
+  ε² = π²λB/(4(1 − λ)²), in Tanveer's conformal-map formulation. The unknown is one function F(ξ), analytic in the
+  upper half ξ-plane: the deviation of the conformal map from the Saffman–Taylor map z₀ (Eqs. (1.13), (1.16)).
+  - On the real axis Re F = ε²/|F′ + H| · Im[(F″ + H′)/(F′ + H)], with H = (ξ + iγ)/(ξ² + 1) and γ = λ/(1 − λ)
+    (Eqs. (1.14)–(1.15)).
+  - F, ξF′ → 0 at ±∞ (1.18), and the symmetry condition Re F(−ξ) = Re F(ξ), Im F(−ξ) = −Im F(ξ) holds (1.19).
+- *Spaces* (Definitions 1.1–1.6).
+  - R is an open region of the ξ-plane (Fig. 1.3), bounded above by a broken line through iα and below by two rays
+    from −ib, 0 < b < min(1, γ). It contains the real axis and part of the lower half-plane, but not the turning point
+    −iγ.
+  - A_k holds the functions analytic in R and continuous on its closure, with ‖F‖_k = sup |(ξ − 2i)^{k+τ}F| < ∞ and
+    0 < τ < 1. The weights are algebraic at infinity. No norm carries an exponential weight.
+  - A_k⁻ is the same on R⁻ = R ∩ {Re ξ < 0}, the "half strip". The finger problem (p. 9) asks for F ∈ A_{0,δ} and
+    F′ ∈ A_{1,δ₁}, with δ and δ₁ small and independent of ε.
+- *Hypotheses.*
+  - λ in a compact subset of (0, 1) for §§2–3, and λ ∈ [½, λ_m] with λ_m − ½ small for §4 and Theorem 1.11.
+  - δ < K₃/2 and δ₁ < K₁/2 (Eq. (2.24)), and ε small.
+  - The zeros of the Stokes constant are not proved. The authors "will not compute the Stokes constants S̃(a), but
+    rely on Combescot et al 's numerical computation to assume that there exist a discrete set {a_n} so that
+    S̃(a_n) = 0, S̃′(a_n) ≠ 0" (p. 11).
+- *Results.*
+  - Theorems 2.20, 2.51 and 2.53 (§2). The finger problem is equivalent to Problem 1, ε²F″ + L(ξ)F = N₁ in
+    R ∩ {Im ξ < 0}, with L = −iH^{3/2}H̄^{1/2} (Eq. (2.11)) and N₁ nonlocal through a Cauchy integral over the real
+    axis (Eqs. (2.26)–(2.27)). Problem 1 is equivalent to Problem 2, the integral equation F = β̂g₁ + 𝒰Ñ₂ in R⁻
+    (Eq. (2.71)) with its contours moved off R. Here g₁,₂ = L^{−1/4}e^{∓P/ε} with P = i∫L^{1/2} is the WKB pair
+    (Eqs. (2.38)–(2.40)), and 𝒰 is the variation-of-parameters operator (Eq. (2.64)). The Weak Problem (Eq. (2.103))
+    adds β_w g₁, which makes Im F(iα) = 0 for every λ. A solution of the Weak Problem solves the finger problem if and
+    only if Im F = 0 on {Re ξ = 0} ∩ R (Theorem 2.53).
+  - Theorem 3.18 (§3). For ε small, the map O is a contraction on the ball ‖u‖₀⁻ ≤ Kε², ‖v‖₁⁻ ≤ Kε of A₀⁻ ⊕ A₁⁻,
+    normed by ‖u‖₀⁻ + ε‖v‖₁⁻. So the Weak Problem has a unique solution there for every λ in a compact subset of
+    (0, 1). The estimate behind it is that 𝒰 is bounded uniformly in ε (Lemmas 2.37–2.38). Its integrals run along
+    paths on which Re P is monotone (Properties 1–5, proved in Appendix A), so the WKB factors stay bounded without
+    exponential weights.
+  - §4.1. The turning point is ξ = −iγ, the zero of L, which meets L's double pole at −i as λ → ½. With
+    a = (γ − 1)ε^{−4/3} (Eq. (4.2)) and the inner variable η, ξ + i = O(ε^{4/3}η^{4/3}) (Eqs. (4.9)–(4.10)), the
+    problem becomes Eq. (4.7). Its limit ε = 0 is the inner equation (4.12), one scalar second-order ODE with one
+    parameter,
+
+    ψ″ − ψ′/(3η) − ψ = −4/(9η²) − 4ψ/(9η²) + 2^{2/3}a/(3^{4/3}η^{4/3}) − ½ Σ_{n≥2} (−1)ⁿ(n + 1)ψⁿ,
+
+    with ψ → 0 as |η| → ∞ for 0 ≤ arg η < 5π/8 (4.13). The ε terms, the integral terms among them, enter Eq. (4.7)
+    only as ε^{2/3}E₃, analytic in ε^{2/3}, ε^{2/3}η^{2/3}, ψ, ψ′ and η^{−2/3} (Eq. (4.8)). By Theorem 4.1 the weak
+    solution satisfies Eq. (4.7) on k₀/ε ≤ |η| ≤ k₁/ε.
+  - Theorem 4.2 (Theorem 1.9(1)). Eqs. (4.12)–(4.13) have a unique analytic solution ψ₀(η, a) on |η| ≥ ρ₀,
+    −π/8 < arg η < 5π/8. The proof is a contraction of the integral equation (4.17), built on ψ₁,₂ = η^{1/6}e^{∓η},
+    in the norm sup |η^{4/3}ψ| (Lemmas 4.3–4.8). The sector contains the Stokes line, the positive real axis. No Borel
+    summation is used.
+  - Theorem 4.9 (Theorem 1.9(2)). Im ψ₀ = S(a)η^{1/6}e^{−η}(1 + o(1)) on the real axis as η → ∞. Im ψ₀ satisfies a
+    real linear second-order equation (4.22), perturbed by O(η^{−4/3}). Olver's Theorem 6.2.1 gives its two solutions
+    with error bounds, and boundedness removes the growing one. So S(a) is defined from the actual solution on the
+    Stokes line. Theorem 1.9(3): Im ψ₀ = 0 for real η > ρ₀ if and only if S(a) = 0.
+  - Theorems 4.16 and 4.18. The full inner equation (4.7) has a unique solution on |η| ≥ ρ₀ (region R₂), by
+    contraction, with the weak solution's values at two points η₀, η₁ on Re η + Im η = k̃₀/ε as boundary data
+    (Eqs. (4.24)–(4.28)). It is analytic in ε^{2/3} (Hille, Theorem 3.8.5) and tends to ψ₀ as ε → 0 at each fixed η.
+    So the outer solution itself reaches the inner region, and no overlap of two expansions is used.
+  - Lemma 4.21. Im F on the imaginary axis, q(iν), satisfies a real linear equation ε²q″ − (L(iν) + L̃(ν))q = 0
+    (Eq. (4.42)), whose WKB solutions do not oscillate. The Weak Problem gives q(iα) = 0, so one more zero
+    q(iν₁) = 0, with −1 + ε^{4/3}ρ₀ ≤ ν₁ < −b, gives q ≡ 0: the symmetry condition.
+  - Theorem 4.22 and Theorem 1.11(1). If S(a_n) = 0 and S′(a_n) ≠ 0, then ∂_a Im ψ₀(ρ₀, a_n) ≠ 0 at a fixed large
+    ρ₀ (Eq. (4.43)). The implicit function theorem in the one real parameter a then gives an analytic a = β(ε^{2/3})
+    with Im ψ(ρ₀, ε, β) = 0, hence a symmetric finger with (2λ − 1)/(1 − λ) = ε^{4/3}β(ε^{2/3}).
+  - Theorem 1.11(2). For λ with S̃(a) ≠ 0, a = (2λ − 1)/(ε^{4/3}(1 − λ)), no solution in the class exists for small ε.
+    The proof is one sentence (p. 59), which refers to a "Part (3)" that the two-part statement does not have:
+    Im ψ(ρ₀, ε, a) → Im ψ₀(ρ₀, a) ≠ 0 (Theorems 4.9 and 4.18), so Lemma 4.21 rules out symmetry. It holds a fixed as
+    ε → 0. No statement uniform in a is made.
+
+**S. Tanveer, X. Xie, *Analyticity and nonexistence of classical steady Hele-Shaw fingers*, Comm. Pure Appl. Math. 56
+(3) (2003) 353–402**, DOI 10.1002/cpa.3030. Verified: Crossref and zbMATH (Zbl 1180.76020). Read in the author copy.
+
+- *Hypotheses* (Definition 1.7). A classical solution is analytic in ℂ⁺ and C² on its closure, satisfies the
+  pressure, decay and symmetry conditions, and satisfies Assumption 1, sup_ℝ |ξ − 2i|^τ |F| = δ < ∞, and Assumption 2,
+  that δ₁ and ε ln(1/ε) δ₂ are small, where δ₁ and δ₂ are the weighted sups of F′ and F″ on the real axis
+  (Eqs. (1.5)–(1.6)).
+- *Results.*
+  - Theorem 1.3. For ε small, every classical solution lies in ARMA's class: F ∈ A_{0,δ̂} and F′ ∈ A_{1,δ̂₁}, with
+    δ̂ = O(ε²) and δ̂₁ = O(ε). The method holds I and F̄ fixed as known functions of the classical solution, solves the
+    resulting ODE for an unknown f by contraction in part of the lower half-plane (Theorem 2.40), shows f = F on a real
+    segment by uniqueness (Lemma 2.41), and extends the continuation by boundary value problems on vertical segments
+    (Theorems 3.12, 3.13 and 3.18).
+  - Theorem 1.8. For each fixed λ ∈ (0, ½) there is ε₀ > 0 such that no classical solution exists for
+    ε ∈ (0, ε₀]. Near the turning point −iγ, which lies above −i when λ < ½, the rescaling (4.2)–(4.5) gives a
+    parameter-free inner equation (4.29), whose solution has Im φ₀ ~ Sη^{−5/14}e^{−η} on the real axis (4.30).
+    S ≠ 0 is taken from Combescot et al.'s Borel-summation computation of the Stokes constant of 2V₀″ = χ − V₀^{−2}
+    (Remark 4.23, Eqs. (4.33)–(4.34)), a numerical input. Remark 4.23 cites Costin (Duke Math. J. 93 (1998)) for the
+    solution with the given asymptotic expansion. Then Im F ≠ 0 on a segment of the imaginary axis (Lemma 4.24,
+    Corollary 4.25), against the symmetry condition.
+
+**The inner problem and Theorem B against them.** Here the unknowns (p, m, b, c) are functions of (x, θ), with θ
+periodic (proof/C_selection.md §1). Theorem B(M) truncates θ to the harmonics |μ| ≤ M, and gap (b) asks for the
+untruncated θ-dependence (P6_scope.md).
+
+| Item | Xie–Tanveer (ARMA) and Tanveer–Xie (CPAM) | Here | Fits? |
+|---|---|---|---|
+| the unknown | one function F(ξ) of one complex variable | (p, m, b, c)(x, θ): at fixed M a finite vector, untruncated a function of θ for each x | at fixed M, yes. Untruncated, no: there is no second variable |
+| the equation | a scalar second-order singular perturbation ε²F″ + LF = N₁, with a nonlocal term (a Cauchy integral over ℝ) that is O(ε²) | a first-order slow–fast system in x with small parameter 1/n, local in x, coupled in θ by ωx∂_θ and the products (B2) | at fixed M, in form. The nonlocal term has no counterpart here, and the θ-coupling none there |
+| the fast scale | one WKB pair e^{∓P/ε}. Properties 1–5 of the one phase P choose the integration paths | the fast eigenvalue −nΦ′, repeated on every odd harmonic and split at O(1) by the θ-transport (C_selection.md §3) | at fixed M, harmonic by harmonic (C_selection.md §7). Untruncated, no: the splitting iμω is unbounded in μ |
+| the turning point | ξ = −iγ, meeting L's double pole −i as λ → ½ (ARMA); −iγ alone for λ < ½ (CPAM) | x = ∞, where n/x³ falls to the slow scale at x ~ √n (B2) | yes, in role (C_selection.md §2) |
+| the inner equation | one scalar ODE with one parameter a (ARMA (4.12)); parameter-free (CPAM (4.29)) | the inner problem: a system in ξ coupled through θ, with parameters (F, ω) | at fixed M, a finite system. Untruncated, no |
+| the inner solution | a contraction on a sector \|η\| ≥ ρ₀, −π/8 < arg η < 5π/8, that contains the Stokes line. No Borel summation | Braaksma's theorem (B4) and lemma S at fixed M (B_chain.md §15); untruncated, open | at fixed M, unclear whether it can replace Braaksma's theorem. Untruncated, no: turning a sector moves the label θ₀ = θ − ω ln u by −iωφ (§6.1), which a scalar problem does not have |
+| the Stokes constant | one real number S(a), read from the real-axis linear equation of Im ψ₀ by Olver's Theorem 6.2.1 | a vector (S_μ) with weights e^{π\|μ\|ω/2}. For real F the jump is 2i Im y⁺ on the Stokes line (P6_scope.md §3, route 1) | at fixed M, in form for each μ. Untruncated, it needs an Olver-type theorem for an infinite system with a repeated fast eigenvalue, which neither paper gives |
+| the zeros of S | assumed from Combescot et al.'s numerics in both papers | Theorem A(M) certified for M = 1, 3, 5 (assuming Braaksma's theorem); A(∞) open (Lemma T, (★)) | here more is proved at fixed M |
+| global continuation | the contraction for the Weak Problem in A₀⁻ ⊕ A₁⁻ (algebraic weights) on R⁻, which stops at O(1) from the turning point (Theorem 3.18) | B8, proved for each fixed M and certified for M = 1 | at fixed M, B8 is this step. Untruncated, open |
+| matching | the outer solution's values at η₀, η₁ (\|η\| ~ k̃₀/ε) are boundary data for the full inner equation, solved by contraction; then ε → 0 at fixed η (Theorems 4.16, 4.18) | B5(1) and B5(2) (C_selection.md §10) | at fixed M, yes, with constants that depend on M |
+| the half problem | the Weak Problem, solvable for every λ (Theorems 2.53, 3.18) | the centre-regular solution for any (F, ω) (B3, B8) | yes (C_selection.md §2) |
+| carrying the condition | Lemma 4.21: one more zero of Im F on the imaginary axis gives Im F ≡ 0 there (real, non-oscillating WKB) | Lemma J: the jump vanishes with its label (B_chain.md §14) | in role. The mechanisms differ |
+| the implicit function theorem | in one real parameter a, for the one real equation Im ψ(ρ₀, ε, a) = 0 (Theorem 4.22) | 2N real unknowns at fixed M (B7). Untruncated, a map on X_σ × ℝ | at fixed M, the finite-dimensional theorem. Untruncated, no |
+| the converse | ARMA Theorem 1.11(2) at fixed a; CPAM Theorem 1.8 at fixed λ < ½, for every classical solution | Theorem B(M): a convergent sequence of solutions converges to a zero of S | yes, in role |
+| the a priori class | CPAM Theorem 1.3: every classical solution near a Saffman–Taylor finger lies in the analytic class | P7: the computed branch lies in Theorem B's class (P7_scope.md) | unclear. A template for P7, not checked against it |
+| uniformity | constants uniform for λ in a compact set, with a fixed | uniformity in M | not addressed there |
+
+So the two papers are the template for Theorem B(M) at fixed M that PROOF.md §5 and C_selection.md §2 take them for:
+a half problem solved by contraction in a complex domain, an inner equation reached by using the outer solution as
+data, a Stokes constant read on the Stokes line, and the implicit function theorem at a simple zero. They are silent
+on gap (b). The unknown is one function of one variable and the inner problem one scalar ODE, so nothing in them
+bounds a coupling between harmonics or the weights e^{π|μ|ω/2}. Their one infinite-dimensional ingredient, the
+nonlocal Cauchy integral, enters at order ε² and leaves the leading inner equation. The θ-coupling here is of order
+one in the inner problem. Two devices may carry over, and P6_scope.md §9 names them: a multiplier defined from the
+actual solution on the Stokes line (Theorem 4.9), which needs no Borel summation, and paths of monotone Re P in place
+of exponential weights (Lemmas 2.37–2.38).
+
+*Discrepancies (reported, not fixed).*
+1. C_selection.md §2 ends its account of the architecture with "For the full problem, existence near each simple zero
+   is what is proved." For Xie–Tanveer both directions are proved for the full problem in their class: ARMA Theorem
+   1.11(2) gives nonexistence at fixed a with S̃(a) ≠ 0, and CPAM Theorem 1.8 at fixed λ < ½ for every classical
+   solution. If the sentence means Xie (arXiv:1610.00076) alone, it should say so.
+2. C_selection.md §11 says B8 "is the step Xie and Tanveer call the main estimate". Neither copy uses the phrase (a
+   text search of both). C_selection.md §7 calls the global continuation "Xie–Tanveer's step 2". In ARMA's plan
+   (p. 12) it is step (a), §§2–3, and its norms carry algebraic weights only: the exponentials are controlled by the
+   choice of paths, not by weights that track them.
+3. PROOF.md's summary says the selection was "*proved* about 15 years later by Xie and Tanveer". The proof covers
+   widths with λ − ½ = O(ε^{4/3}), λ ≤ λ_m, and it is conditional on the numerically computed simple zeros of S̃
+   (ARMA p. 11). The nonexistence at λ < ½ (CPAM) rests on a numerically computed non-zero Stokes constant.
+4. PROOF.md §5's "Architecture (after Xie–Tanveer)" puts θ on a strip. Xie–Tanveer has no second variable, so that
+   part is not theirs.
+5. ARMA's proof of Theorem 1.11 (p. 59) refers to a "Part (3)" that its two-part statement does not have. zbMATH's
+   review gives the published theorem in two parts. The published text was not checked.
+
 ## 7. Citation chains
 
 - **Backward.**
