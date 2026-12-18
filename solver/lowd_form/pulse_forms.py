@@ -27,7 +27,7 @@ Exit 1 when a criterion fails.
 
     python3 solver/lowd_form/pulse_forms.py selftest [--mutate=prony|tmap|dmerr]
     python3 solver/lowd_form/pulse_forms.py prony STATE.npz [...]
-    python3 solver/lowd_form/pulse_forms.py tmap STATE.npz [...]
+    python3 solver/lowd_form/pulse_forms.py tmap STATE.npz [...] [--csv=PATH]
     python3 solver/lowd_form/pulse_forms.py dmerr LO.npz HI.npz [LO HI ...] --at STATE.npz [...]
 """
 import os
@@ -184,7 +184,9 @@ def main():
                 print("   log10|rem| ", np.log10(np.abs(rem[idx])))
         return 0
     if cmd == "tmap":
-        for path in sys.argv[2:]:
+        out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--csv=")), "")
+        rows = []
+        for path in [a for a in sys.argv[2:] if not a.startswith("--")]:
             meta, M, nodes, p1, c0, nd, mh, ah, Delta = unpack(path)
             g, b, th = pole_fit(p1)
             g0, b0, _, _ = mapped_fit(optical_resample(p1, c0, skip=True))
@@ -195,6 +197,15 @@ def main():
             idx = np.arange(0, M // 2, 10)
             print("   k      ", ks[idx])
             print("   mapped ", np.log10(F1[idx] / F1[0]))
+            rows.append([os.path.basename(path), meta.get("D", ""), M, f"{g0:.4f}", f"{b0:.6f}", f"{g1:.4f}",
+                         f"{b1:.6f}", f"{b1 / b0:.4f}", f"{st:.4f}", f"{th:.4f}"])
+        if out:
+            import csv
+            with open(out, "w", newline="") as h:
+                w = csv.writer(h)
+                w.writerow(["state", "D", "M", "gamma_uniform", "beta_uniform", "gamma_optical", "beta_optical",
+                            "ratio", "stretch", "theta_r"])
+                w.writerows(rows)
         return 0
     if cmd == "dmerr":
         args = [a for a in sys.argv[2:] if not a.startswith("--mutate")]

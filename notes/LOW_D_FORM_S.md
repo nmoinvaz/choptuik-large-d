@@ -374,6 +374,13 @@ planted pulse (β 0.06 in σ, under dσ/dθ = 1 + 0.5 cos 2θ) reads 0.06000, an
   D 3.04–3.05, with an arctan map of L 0.3–0.4. This map is one member of that τ-map family, with its shape fixed by
   the inner balance instead of fitted.
 - **It does not change β ∝ √ε**, so M ∝ ε^{−1/2} stays.
+- **On the 22-node walk states W2–W66** (D 3.0108–3.0088, #1302), `pulse_forms.py tmap ... --csv=hp/data/tmap_walk_lowD.csv`
+  reads a ratio of 2.45–2.69 against a stretch of 2.35–2.39. The mapped γ rises from 0.02 to 0.15, so below D 3.011
+  the mapped pulse is no longer a simple pole pair and the gain exceeds the stretch by up to 13%.
+- **This reads the centre pulse only.** The grid is shared by every node, and the outer nodes carry the pulse at
+  other θ (`tau_map_study.py`, W56: phase 1.65–3.07 and 0.20–1.89 from node 7 to 22). The uniform M 320 state needs
+  319–320 modes at every eps from 10⁻⁴ to 10⁻¹², so the stored states cannot show what a mapped grid saves for the
+  whole state. #1302's mapped solves at W56 measure that.
 
 ### 5.3 Factoring the pulse (Boyd's imbricate form)
 
