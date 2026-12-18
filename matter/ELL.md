@@ -480,8 +480,13 @@ Only D = 4 was reached, and only partly.
   - whether the equations pin λ₁ at all: #1109 ([F308](../FINDINGS.md#f308)). At k_c 127, D 23 converged states do
     not fix it ([F310](../FINDINGS.md#f310), [F325](../FINDINGS.md#f325); [ELL_EIG.md](ELL_EIG.md)).
     [F316](../FINDINGS.md#f316) (#1116) puts the cause there in the background's precision, and
-    [F371](../FINDINGS.md#f371) (#1147) in the formulation. The double-double solver `hp/` has only the ℓ = 0 fields
-    (F371).
+    [F371](../FINDINGS.md#f371) (#1147) argues for the formulation. Neither reading was tested: the test needs an ℓ = 1
+    background in double-double, and the double-double solver `hp/` has only the ℓ = 0 fields (F371). Which one
+    holds is open.
+
+  These issues and the D = ∞ port #1044 were closed as not planned on 2026-12-18 (Nathan): the ℓ = 1 work at D 23
+  stops, and this section is their record. Following the branch past D 23 would start with an ℓ = 1 background in
+  `hp/` (#1147's route).
 - **Growth-rate checks.** λ(D = 4) is converged in k_c at k_c = 47 (#811): γ(4) = 0.118904, against 0.118900 at
   k_c 23. The RK error of λ was not measured on its own. Complex growth rates were never searched for, and real ones
   only near the followed root for D ≥ 6.
