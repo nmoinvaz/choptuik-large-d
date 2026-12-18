@@ -749,7 +749,8 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   line and the rejected-step checks besides, and its H-series line reads 5.2×10⁻⁴⁹ against the stored 3.5×10⁻⁴⁹.
   (2) `review_M2_d2mid.py` on this Mac (the original and the generalized script alike) gives a worst midpoint ratio of
   0.013398 on M = 5's h = 10⁻¹⁰ box, against 0.015691 in `logs/A_M2_d2mid_M5_1e-10.log`, which proof/A_M2.md quotes;
-  its float64 product Y·D² rounds with the BLAS, and review scripts are outside the bit-identity claim.
+  its float64 product Y·D² rounds with the BLAS, and review scripts are outside the bit-identity claim. Resolved in
+  #1304: the product is now exact and rounded once, 0.0161796516007906 on every BLAS, equal to d2check's.
   (3) proof/A_M2.md gave 38 min for the M = 5 box runs, whose records say 1963 s (corrected, with the first runs' time
   kept).
 

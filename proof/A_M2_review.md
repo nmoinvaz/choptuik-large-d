@@ -135,9 +135,9 @@ Ranked by weight. None changes the verdict.
    0.468. The mutations widen the shared frame QW of the W columns more than they move the midpoints. The inner rows'
    (outer, outer) radii grow by 1.2×10⁴ to 2×10⁴, and the (outer, inner) radii from 8×10⁻³ of the entries to 2.5×10²
    (w0) and 4×10² (chart), so a containment test cannot see them. A midpoint form of D2, |FD − mid| ≤ 3·err + 10⁻¹⁰|FD|
-   with the radius left out (`review_M2_d2mid.py`), separates them: 0.010 on the clean run (0.0084 on the clean h =
-   10⁻¹¹ run), 2.4×10⁴ (w0), 2.5×10⁴ (chart) and 2.2×10¹¹ (lin2). The review's independent check separates them too: its
-   largest
+   with the radius left out (`review_M2_d2mid.py`), separates them: 0.016 on the clean run (0.012 on the clean h = 10⁻¹¹
+   run; values of the exact product, #1304), 2.4×10⁴ (w0), 2.5×10⁴ (chart) and 2.2×10¹¹ (lin2). The review's independent
+   check separates them too: its largest
    |here − midpoint| / radius is 7×10⁻¹² on the clean run and 0.16 and 0.21 on the two mutants (§4). Recommendation:
    add the midpoint criterion to `d2check`, record the w0 and chart controls at M = 5, and say in §6.4 that D2 in its
    present form is not a control of the start data or the chart at M = 5. `d2check` now applies the midpoint form, and
@@ -334,7 +334,7 @@ python3 review_M2_indep.py dir --steps=S/indep_centre.json --u=4,5 --out=S/indep
 python3 review_M2_indep.py compare --box=data/A_M2_box_M5_1e-10.json --centre=S/indep_centre.json S/indep_dir_*.json
 #   COMPARE ALL CONTAINED (exit 0); with --box=data/A_M2_box_M5_1e-11_mut_lin2.json: NOT ALL CONTAINED (exit 1)
 python3 review_M2_misc.py data/A_M2_box_M5_1e-10.json [--mutate]                # MISC OK [FAIL]
-python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json        # midpoint ratio 0.010 (exit 0)
+python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json        # midpoint ratio 0.0162 (exit 0)
 python3 review_M2_d2mid.py data/A_M2_box_M5_1e-11_mut_lin2.json data/A_M2_fd_M5.json   # 2.2e11 (exit 1)
 python3 certify_M2.py box 5 --chart=data/A_M2_chart_M5.json --h=1e-10 --w=1e-18,1e-19 --mutate=w0 --out=S/w0.json --log=S/w0.log
 python3 certify_M2.py krawczyk --box=S/w0.json                                   # passes (0.650): issue 1
