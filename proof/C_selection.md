@@ -75,7 +75,8 @@ Contents
   light-cone coefficient C_{n,μ}; B6 and the factor κ_{n,μ} are not needed. The light cone is handled by Lemma LC (B8
   continued into the light-cone disc in the exact gauge) and Lemma J (the jump vanishes with its label). Two
   independent reviews ([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md)) re-implement B7, Lemma LC and
-  Lemma J; the code of B5(1), of B8 beyond `--d0` and of (H8) is not yet reviewed (Section 13.1).
+  Lemma J, and [notes/P2_remaining.md](../notes/P2_remaining.md) §§5–7 confirms (H8), B5(1) and B8 beyond `--d0` by
+  independent computations (Section 13.1).
 
 | Step | Content | Status (details in Section 13) |
 |---|---|---|
@@ -870,7 +871,7 @@ variables of B8_constants.md §1.2; **certified** for M = 1 over B5(1)'s paramet
 1.7×10⁵) at n₀ = e^{73.89}). It gives B5(1)'s hypothesis (H8) for n ≥ e^{73.89} with δ = (8.3×10⁻⁵, 79.04, 3.232, 6.464)
 ≤ δ_ref. For every fixed M the same holds for n ≥ n₀(M) (**proved**, no numerical value). Trusted code: `b8_alg.py`,
 `b8m_formal.py`, `b8m_atoms.py`, `b8m_bounds.py`, `b8m_h8.py`; the formal series and atoms reproduced independently
-(P2), the rest not yet reviewed.
+(P2); B8's closure and (H8) confirmed by independent computations (notes/P2_remaining.md §§5, 7).
 
 Where B8_constants.md departs from the plan above (its §11):
 - the domain carries the factor 1/cos κ in R′_n = (κ₁n/(cos κ ln n))^{1/2}, which B5(1) needs; R_n above lacks it;
@@ -996,7 +997,8 @@ p_n = (A_n, ω_n/ω∞) in Theorem A's box X = x̂ ± 10⁻⁹ for which the lig
 centre-regular solution with c(1) = 1 whose remainder lies in 𝒦_h, a neighbourhood of the formal series) is analytic
 at the light cone, and |p_n − p*|_∞ ≤ e^{67.84}/n. B7, Lemma LC and Lemma J have independent second implementations in
 other arithmetic ([P2_review.md](P2_review.md), [P2b_review.md](P2b_review.md)), and the code of lemma L, B5(2) and
-Lemma P was audited there. The code of B5(1), of B8 beyond `--d0` and of (H8) has not been reviewed independently.
+Lemma P was audited there. (H8), B5(1) and B8 beyond `--d0` are confirmed by independent computations
+([notes/P2_remaining.md](../notes/P2_remaining.md) §§5–7; B8's closure by a second implementation).
 
 The model throughout is that of Section 1 with M = 1: p, m on the harmonics ±1, b and c on {0, ±2}. Theorem A(M = 1),
 B5(1) and B8 all use it. The parameters are (A, ω/ω∞) in the complex box 𝒦 of B5_inner.md §5.1, which contains a
@@ -1046,12 +1048,12 @@ statements are in B_chain.md §§6–7, and they are now certified for M = 1.
   - the norm is weighted by half the fast exponent.
 
 **Also not done.**
-1. *Independent review* of the certificate code: `b5_bounds.py`, `b5_formulas.py` (B5(1)); `b8_alg.py`,
-   `b8m_formal.py`, `b8m_atoms.py`, `b8m_bounds.py` (including `--d0`), `b8m_h8.py` (B8 and (H8)); `b5_label.py`,
-   `b5_jump.py`, `b7_adjoint.py`, `b7_ift.py`, `b8m_lc.py`, `b8m_lcj.py` (lemma L, B5(2), lemma P, B7, Lemma LC,
-   Lemma J; list and hand proofs to check in B_chain.md §10). Theorem A's disc covering (lemma 6b₁) has a second
-   implementation at M = 1 and M = 3 (notes/P2_remaining.md §3–4 and §10). B3.7's `b3_gevrey_certificate.py`, not on
-   the critical path, was reviewed in #354 (notes/P2_remaining.md §8).
+1. *An independent check of the hand proofs* listed in B_chain.md §10 (Lemma D′, lemma L, B5(2), (E), Lemma P, the B7
+   degree argument, Lemma LC, Lemma J). The certificate code of every link has an independent check: B7, Lemma LC and
+   Lemma J re-implemented and lemma L, B5(2) and Lemma P audited ([P2_review.md](P2_review.md),
+   [P2b_review.md](P2b_review.md)); (H8), B5(1) and B8 beyond `--d0` confirmed by independent computations
+   (notes/P2_remaining.md §§5–7); Theorem A's disc covering (lemma 6b₁) by a second implementation at M = 1 and M = 3
+   (§3–4 and §10). B3.7's `b3_gevrey_certificate.py`, not on the critical path, was reviewed in #354 (§8).
 2. *The coefficient of 1/n* (S^{(1)}) is not computed; it is not needed for the rate (B_chain.md §5), but it would
    lower n₀.
 3. *Assumed:* Braaksma's summability theorem, as in Theorem A(M = 1).

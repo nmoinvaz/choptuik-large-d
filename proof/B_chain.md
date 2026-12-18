@@ -527,7 +527,9 @@ annotations to B5_inner.md and `b5_threshold.py`:
 ## 10. What the independent review (P2) should check
 
 New certificate code and the claims it carries. P2 ([P2_review.md](P2_review.md)) and P2b ([P2b_review.md](P2b_review.md))
-re-implemented B7, Lemma LC and Lemma J and audited lemma L, B5(2) and Lemma P; the rest is not yet reviewed.
+re-implemented B7, Lemma LC and Lemma J and audited lemma L, B5(2) and Lemma P. (H8), B5(1) and B8 beyond `--d0` are
+confirmed by independent computations ([notes/P2_remaining.md](../notes/P2_remaining.md) §§5–7). The hand proofs below
+have not been checked independently.
 
 | file | claim | shares machinery with |
 |---|---|---|
