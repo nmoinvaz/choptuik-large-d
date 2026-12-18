@@ -204,6 +204,95 @@ n⁻¹𝓠₁ + n⁻²𝓠₂ (C_selection.md §9, B5.0, **proved**). So at fini
 1/n. A validated computation there over 1/n ∈ [0, 1/n_c], joined to B8 outside, might replace the asymptotic matching
 in the inner region. Whether it can is a scoping question for after stage 5.
 
+Section 4.4 estimates the combined threshold after each lever in double precision (#366).
+
+### 4.4 Lever estimates (#366)
+
+Everything in this section is *numerical evidence* or *conjecture*, in double precision. Nothing here is a bound, and
+no certificate was computed for it. Scripts: `solver/proof/n0_levers.py` (the reproduction and the lever table) and
+`solver/proof/n0_inner.py` (the inner numerics). Raw output: raw-data repository, folder `I366-mac/`.
+
+#### 4.4.1 The reproduction of 89.75 (step 1)
+
+`n0_levers.py` recomputes the competition of 4.1 in floats from the stored certificate outputs (`b5_jump_d0_1e7.json`,
+`b5_label.json`, `b5_bounds_k0.3_Z0.0085.json`, `b7_ift.json`, the Theorem A point and box runs, `b8m_scan_K4_box.log`).
+
+| term | value | source |
+|---|---|---|
+| 1/(2u*), u* = 0.0081 | 61.728 | B_chain.md §3.2 |
+| (1 − μ₊) ln u*, μ₊ = 1.73128 | 3.522 | lemma L |
+| ln ‖V⁻¹‖, ‖V⁻¹‖ = 1.48096 | 0.393 | lemma L |
+| ln(x_Φ,−1 + x_Φ,+1), x_Φ = (40884.6, 39848.3) | 11.299 | B5(1)'s super-solutions for the (H8) data of d₀ = 10⁷ |
+| ln C_E (sum of the four) | 76.942 | stored 76.9417 |
+| B7's degree margin, ln(‖V‖‖V⁻¹‖‖ℓ̃‖/((1 − ‖R‖) min_∂X \|J_D\|)) | 12.690 | ln(1/min_∂X \|k\|) = 11.426 plus ln(‖V‖/(1 − ‖R‖)) = 1.264, ‖R‖ = 0.649 |
+| B7's threshold: degree / Krawczyk, continuous | 89.632 / 88.864 | the degree condition binds |
+| B7's threshold on b7_ift.py's grid of 0.25 | 89.75 | stored 89.75 |
+| B5(1)'s domain condition κ₁/(Z cos κ) | 73.888 | B5_inner.md §5.3 |
+| B8 alone | closes at 62, fails at 58 | B8_constants.md §7.1 |
+
+So ln n₀ = max(89.75, 73.89, 62) = 89.75: the reproduction lands on the certified value. The grid step adds 0.118 to the
+continuous crossing 89.632, so B7's margin over ln C_E is 12.69, not the 12.81 that B3_scope.md §4 used. The controls
+each move one term and must make the check fail: `--mutate=xphi` (forcing super-solution dropped, 89.25),
+`--mutate=ustar` (u* = 0.0085, 86.75) and `--mutate=minbd` (min |J_D| doubled, 89.00). All three are caught.
+
+#### 4.4.2 Plan, written before the lever runs (step 2)
+
+**The competition.** ln n₀ = 1/(2u*) + (1 − μ₊) ln u* + ln ‖V⁻¹‖ + ln(x_Φ sum) + (B7's margin), maximized with the
+thresholds of B5(1) and B8. Each lever changes some of these terms, and the estimate recomputes all of them.
+
+**What is estimated for each lever, and how.**
+- (a) **B5(1) on a fixed sector |z| ≤ Z_b with the exact inner variational flow, the jump at u* = Z_b.** Values of Z_b:
+  0.0081 (a control that must give back the reproduction's first two terms), 0.02, 0.04 (lemma 6b₁'s annulus, |u| ≥ 25),
+  0.0528 (the outer edge of row 11's band, |ξ| < 0.2298) and 0.09 (ξ₁ = 0.3, reached by Theorem A only on the real
+  axis).
+  - 1/(2u*) and (1 − μ₊) ln u* at u* = Z_b; ‖V⁻¹‖ unchanged.
+  - x_Φ: the actual size n|W_Φ(u*)|/u*, with W ≈ Z^{(1)}/n. Z^{(1)} is the O(1/n) inner correction, integrated in double
+    precision along the ray arg z = π/2 + κ and then the arc |z| = u* down to the Stokes line, the lateral continuation
+    that `b5_path.py` uses. A validated bound exceeds the actual size by some factor f. The estimate is given at f = 1
+    and at f = f₁, the ratio of the certified x_Φ to the actual size at u* = 0.0081, the overestimate of today's
+    method. The cross-check is `b5_path.py`'s exact-model run at n = 10⁸.
+  - B7's margin: lemma L's Grönwall bound ε_L is replaced by the actual label distortion r(u*) of the fast-type
+    solutions (a double-precision integration of the linearized inner system along the Stokes line, as
+    `b5_label.py check` does).
+    ‖ℓ̃‖ is held at its value with r(0.0081) in place of ε_L, since J_D = ℓ̃ S̃ does not depend on u*. min |J_D| is
+    unchanged.
+  - B5(1)'s own threshold: κ₁ disappears. What replaces it is a polynomial condition (the ε-terms and the quadratic
+    terms against the linear flow), estimated by hand from the sizes above.
+  - Where the analyticity of (H8)(i) up to Z_b comes from: B8 (its closing radius, lever (d)) or B5(1)'s own
+    continuation, with B8 needed only up to the inner arc |x| = n^γ.
+  - Which Z_b the discs allow: read from A_certify.md §12 (rows, bands, the branch point z* = ξ*² = 0.1034e^{2.120i}).
+- (b) **S^{(1)}.** The error becomes O(e^{1/(2u*)}n⁻²), so 2 ln n₀ = 1/(2u*) + (1 − μ₊) ln u* + ln ‖V⁻¹‖ + ln(x^{(2)}
+  sum) + (B7's margin). x^{(2)} is the second-order coefficient. It is estimated as the forced part of the second-order
+  inner correction Z^{(2)}, integrated like Z^{(1)}, with the b-mode slaved to second order. Its start data at z → 0
+  are not known, so they are set to zero, and that is stated. If Z^{(2)} cannot be integrated in the time available,
+  q = x^{(2)}/x^{(1)} is bracketed by the growth of the formal series' coefficients (12–13 per order, B_chain.md §4),
+  within a factor 10 either way. Also: S + S^{(1)}/n must keep its zero inside X, which needs |S^{(1)}|/n below
+  min_∂X |S|. |S^{(1)}| is read from the jump of Z^{(1)} at u*.
+- (c) **A larger Theorem A box X = x̂ ± h.** min_∂X |J_D| from the linear model J_D(x̂) + J(X)(p − x̂) of the stored
+  runs, at h = 10⁻⁹ to 10⁻⁶. B7's margin drops by ln(min |J_D|(h)/min |J_D|(10⁻⁹)). The cap is h = 10⁻⁶: X plus a
+  Cauchy polydisc of 10⁻⁶ must fit in 𝒦 = x̂ ± 2×10⁻⁶ (+ i 10⁻⁶). Lemma P's complex box must grow with X, or the
+  Krawczyk term ‖ℓ̃‖|E|/r_P binds.
+- (d) **B8's γ_F.** From the stored scan: whether B8's threshold is a condition on n or on the outer radius ρ_max (the
+  records at ln n₀ = 73.89 and the fixed-radius record at 90 share ρ_max = 0.0085). Then B8's closing radius against
+  γ_F and the ray margin s_*, by a desk model fitted to the four stored rows.
+
+**The order in which the terms are expected to bind (prediction).**
+1. Now: B7 (89.63) above B5(1)'s domain (73.89) above B8 (58 to 62). 1/(2u*) = 61.7 is most of it.
+2. After (a) at Z_b = 0.04: 1/(2u*) = 12.5. x_Φ (ln 5 to 11) and B7's margin (about 12) become as large as it. Expected
+   ln n₀ ≈ 33–39. B5(1)'s domain condition is gone. B8 binds only if it must reach Z_b.
+3. After (c) at h = 10⁻⁶: 6.9 less, about 26–32. Then 1/(2u*) and x_Φ.
+4. After (b): about half, 15–19. Then B5(1)'s own polynomial threshold and B8 up to the inner arc may bind.
+5. (d) matters only where B8 must cover the working domain.
+
+**What is reported as a lever's ln n₀.** The value with the lever applied on top of the levers before it, in the
+order (a), (c), (b). (d) is reported as a condition on Z_b, not as a number in n. Each row gives the range from f = 1 to
+f = f₁, and the midpoint of that range in ln n.
+
+#### Progress (#366)
+
+- 2026-12-18 11:40 UTC. Read the notes; `n0_levers.py` reproduces 89.75 (89.632 continuous) and its three controls are
+  caught. Plan written before the lever runs.
+
 ## 5. Staged plan
 
 Costs are estimates. Times on win are from #969's runs.
