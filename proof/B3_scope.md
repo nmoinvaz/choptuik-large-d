@@ -1,10 +1,227 @@
 # Theorem B(3) with constants: the script map (#364)
 
-A scoping note, not reviewed. It maps each piece of Theorem B(1)'s certified chain to the scripts that make its
-constants, says where M enters, and lists what exists and what is missing at M = 3. No M = 3 certificate was run for it.
+This is a scoping note, not reviewed. It maps each piece of Theorem B(1)'s certified chain ([B_chain.md](B_chain.md)) to
+the scripts that make its constants, says where the number of harmonics M enters, and lists what exists and what is
+missing for M = 3. No M = 3 certificate was run for it, and no certificate code was written. Status words follow
+[AGENTS.md](../AGENTS.md). Scripts are in `solver/proof/`. The raw output of the checks and of the two desk scripts of
+§4 is in the raw-data repository, folder `I364-mac/`.
 
-Work in progress; sections follow.
+Contents
+
+- [1. Where the chain starts at M = 3](#1-where-the-chain-starts-at-m--3)
+- [2. The map](#2-the-map)
+- [3. Dependency order and the first runnable step](#3-dependency-order-and-the-first-runnable-step)
+- [4. A forecast of ln n₀(3) (conjecture)](#4-a-forecast-of-ln-n3-conjecture)
+- [5. Checks of the map: the M = 1 scripts rerun](#5-checks-of-the-map-the-m--1-scripts-rerun)
+- [6. Discrepancies](#6-discrepancies)
+- [Progress](#progress)
+
+## 1. Where the chain starts at M = 3
+
+- **Theorem B(1)** is *certified* for n ≥ e^{89.75}, assuming Braaksma's theorem, with |p_n − p*|_∞ ≤ e^{67.84}/n
+  (B_chain.md §15).
+- **Theorem B(M)** is *proved* for each fixed M given its lemmas, with no numerical n₀(M). B8(M) and (H8) are proved in
+  B8_constants.md §10, B5(1) given (H8) in B5_inner.md §4, and B5(2) given B5(1) (notes/P6_scope.md §9.3, item 5).
+- **Theorem A(3)** is *certified* on a tilted box around p̂ = (A, ω/ω∞, B₃, C₃) = (2.72647588563088004,
+  1.01560309485773330, 0.144419478470076894, 0.0110874258881167086). Its half-widths are 10⁻¹⁰ in the two outer
+  directions and 4×10⁻¹⁶ in the two inner ones (A_M.md §6.2).
+- **Lemmas S, 6a, 6b₀, 6b₁ and the start-value lemma** are *certified* at M = 3 (A_lemmas_M.md). Lemma S(3) holds over
+  the real box x̂ ± 10⁻⁶ at R₊ = 0.01, with contraction 0.8252 at k = 20 (§3.3 there).
+
+So the M = 3 chain starts from A(3) and its lemmas. Every link from B5(1) on needs an M-harmonic port of its M = 1
+script. The model is the one of B(1): p, m on the odd harmonics |μ| ≤ M, b and c on the even |ν| ≤ M + 1, every binary
+product projected (B8_constants.md §11, item 1).
+
+## 2. The map
+
+Notation as in B_chain.md: 𝒦 is B5(1)'s complex parameter box (B5_inner.md §5.1), u* the matching point, d₀ the bound
+on the gauge offset, |c(0) − c^K(0)|₁ ≤ d₀n⁻⁵. A *port* generalizes an M = 1 script to M harmonics. Costs are one
+agent's working time, review not included. Commands run in `solver/proof/`. "Rerun" marks the commands of §5.
+
+| Piece | What it proves | M = 1: command and stored constant | Where M enters | M = 3 today | Missing at M = 3; cost; new hypothesis? |
+|---|---|---|---|---|---|
+| A(M) | the zero p* of the inner multipliers, simple; the box X of B7 | A_certify.md §12.6 (not rerun); X = x̂ ± 10⁻⁹ | the whole model; 2 real parameters (A, ω/ω∞) become 4 (A, ω/ω∞, B₃, C₃) | *certified*, tilted box 10⁻¹⁰ / 4×10⁻¹⁶ (A_M.md §6.2) | nothing for A(3) itself; B7's box is a separate choice (B7 row). None; no new hypothesis |
+| B1, Lemma F | the formal 1/n series to order K | `b8m_formal.py 1 4 --check` (rerun): decay exponents 5 and 4; top-degree coefficients agree with `series_arb.py` to 3.7×10⁻⁷⁵ (B8_constants.md §2; the rerun prints 1.35×10⁻⁷⁴, §6) | every order's harmonics; `formal(K, F, om, M)` takes M | *proved* for every odd M (Lemma F). `b8m_formal.py 3 4 --check` passes, but at the M = 1 zero with F₃ = 0 (the default of `params()`) | A(3)'s zero in `params()`; the inner-series check `check_inner` at M = 3 (M = 1 only now). Hours; no |
+| B2 | the slow–fast structure | `fast_eigenvalues.py` (checked symbolically) | the fast eigenvalues per harmonic | *proved* (C_selection.md §13.1) | nothing specific to M = 3. P6_scope.md §9.3 item 2 leaves open whether the computation uses the truncation. No |
+| B4, B4.P | the multipliers exist and are analytic in p | *cited* (Braaksma); B4.P's contraction certified on a box (A_certify.md §4.5) | M + 1 labels | *cited* for every M; the start-value lemma is certified at M = 3 over complex ±10⁻³(1 + i) boxes (A_lemmas_M.md §2.4) | none; no |
+| B5.0, B5.1 | the inner limit and the n⁻¹𝓠₁ structure of the matching | `b5_system.py` (rerun; 6.42×10⁻⁶³, `b5_system.log`), `b5_formulas.py` (rerun) | `b5_system.py` sets `M = 1` at module level (its ODD and EVEN lists), and `b5_formulas.py` imports them | *proved* by hand for every M (B5_inner.md §8) | the symbolic checks at M = 3: M as a flag, then a rerun. Hours to a day (sympy with 2 + 3 more harmonics). No |
+| B8 (Lemmas W, K, D, B8.a, B8.b) | continuation of the centre-regular solution to 𝒟′_n, remainder bounds h | `b8m_scan.py 4 73.89,70,66,62,58 --rA=2e-6 --rW=2e-6 --log=…` (rerun): closes at ln n₀ = 73.89 down to 62, fails at 58; h = (2.415×10⁶, 6.27×10⁶, 6.165×10⁵, 1.666×10⁵) at 73.89 (`b8m_scan_K4_box.log`) | ‖Ω‖ = M\|ω\| (`b8m_bounds.py` has \|ω\|); the atoms of the series (`b8m_atoms.py` hard-codes the 2×2 determinant); the kernel cells; the (M + 1)-dimensional odd space (B8_constants.md §10) | *proved* for every M, no numerical n₀(M). `b8m_model.py` checks the reduced system at M = 3 (3.18×10⁻⁴⁹, rerun) | M-generic `b8m_atoms.py` and `b8m_bounds.py`, the kernel cells of Lemma K with ‖Ω‖ = 3\|ω\|, on a box around A(3)'s zero. Weeks. No new hypothesis. B8(3)'s own threshold is unknown: B8(1)'s is set by the far-region gain γ_F (B8_constants.md §7.3) |
+| Lemma R | the remainder equations, identities I1 to I4 | `b8m_identities.py` (rerun): ≤ 3×10⁻⁷⁷ (`b8m_identities.log`) | the products and their projections | *checked* at M = 3 with K = 2 (same script) | K = 4 at M = 3. Hours; no |
+| Lemma D′ | B8 and (H8) on the fixed outer radius Z_B = κ₁/(cos κ ln n₀) | *proved* (B_chain.md §1); Z_B = 0.0085 | none in the proof (monotonicity in n); Z_B must match B5(1)'s Z | *proved* for every M | none. Z_B(3) is set by B5(1)'s Z(3). No |
+| (H8) | B8's output on the inner arc in B5(1)'s form, with data δ | `b8m_h8.py 4 73.89 --log=b8m_scan_K4_box.log --rA=2e-6 --rW=2e-6` (rerun): δ = (8.3×10⁻⁵, 79.04, 3.232, 6.464) (B5_inner.md §8); at d₀ = 10⁷ δ = (8.23×10⁻⁵, 122.309, 3.2313, 6.4632) (`b8m_h8_K4_L73.89_d0_1e7.log`, rerun) | `SeriesArb` at M = 1; δ_Φ's leading part is the O(1/n) inner data, 76.56 (`b5_data.py`, rerun) | *proved* for every M (B8_constants.md §10) | port with B8(3); the M = 3 leading data from `solver/inner_pert/first_order_jet.py`, which is M-generic, against `b5_data.py` ported. Days after B8(3); no |
+| B8's normalization (`--d0`) | B8 and (H8) for every offset with d₀ ≤ 10⁷ | `b8m_scan.py 4 73.89 --d0=1e7 --rA=2e-6 --rW=2e-6 --log=…` (rerun): closes, h = (9.706×10⁷, 1.196×10⁸, 1.129×10⁷, 1.28×10⁷); d₀ = 10⁸ and 10⁹ do not close (B_chain.md §4) | through B8 | nothing | with B8(3). d₀(3) must exceed Lemma LC(3)'s offset. Days; no |
+| B5(1) | W = O(1/n) on the matching domain: a super-solution b + Lx < x on 𝒲⁺_n | `b5_bounds.py --kappa=0.3 --Z=0.0085 --json=…` (rerun): contraction 0.9664; lemma S over 𝒦 at R₊ = 0.14², contraction 0.9519 (`b5_bounds_k0.3_Z0.0085.log`) | the state on M + 1 odd and M + 2 even harmonics; lemma S over 𝒦; the fast-row coefficients, up to 5.8 times larger at μ = 3 (§4); the label terms 3 + 2s_μ | *proved* for every M given (H8) (B5_inner.md §4). Lemma S(3) is certified only over the real box x̂ ± 10⁻⁶ at R₊ = 0.01 | lemma S(3) over a complex 𝒦(3) (`lemma6_sector_M.xs_of` builds real boxes only); an M-generic `b5_bounds.py`; the working Z(3). Weeks. No new hypothesis, but Z(3) sets n₀(3) (§4) |
+| Lemma L | the inner jump is a fast-type solution; its label k(p) | `b5_label.py --json=b5_label.json` (rerun): ε_L ≤ 0.3527 at Z_L = 0.0081, flat estimate 0.1794, ‖V‖ ≤ 1.243, ‖V⁻¹‖ ≤ 1.481, δ ≤ 4.1×10⁻⁵ (`b5_label.log`) | the transport generator 𝒢 is (M + 1)×(M + 1); `eigen` is a closed form for 2×2; the spread δ of Re λ is 1.94×10⁻² at A(3)'s centre (§4) | the flat estimate at M = 3: Λ ≤ 0.2923 plain, 0.2199 diag, over x̂ ± 10⁻⁶ (A_lemmas_M.md §3.3) | the eigen-decomposition of the 4×4 𝒢 over 𝒦(3) in ball arithmetic; the flat estimate over 𝒦(3); the factor z^{−δ} is about 1.1 instead of 1. Days after lemma S over 𝒦(3); no |
+| B5(2) | the label of the outer jump: (I + R̃)V⁻¹k + Ẽ, ‖R̃‖ ≤ 0.3527, \|Ẽ\| ≤ C_E/n | `b5_jump.py --h8log=b8m_h8_K4_L73.89_d0_1e7.log --json=b5_jump_d0_1e7.json` (rerun): C_E = e^{76.942}; e^{76.916} at d₀ = 0 (`b5_jump.log`) | e^{1/(2u*)}, u*^{1−μ₊} with μ₊ = 2.237 at M = 3 against 1.7313; x_Φ for M + 1 Φ-components | *proved* for every M given B5(1) | port: the superposition of B5(1)'s super-solutions. Days after B5(1)(3); no |
+| Lemma P | Theorem A's Jacobian J_D equals ℓ̃·(multiplier), ℓ̃ holomorphic and bounded | `b7_adjoint.py box --hr=1.1e-8 --hi=1e-8 --out=b7_box.json`, then `b7_adjoint.py adjoint --box=b7_box.json --out=b7_adjoint.json` (rerun): χ of order 10²⁵, relative radius 1.95×10⁻⁴; ‖ℓ̃‖ ≤ 1.626×10⁻⁶ (B_chain.md §8.2) | the secant flow of M + 1 labels; A(3)'s matching, done in tilted coordinates | nothing | a port of `b7_adjoint.py` to the M = 3 secant flow and to A(3)'s matching data. Weeks; no |
+| B7 | exactly one zero of the outer selection condition in X, within C₇/n | `b7_ift.py --adj=b7_adjoint.json --jump=b5_jump_d0_1e7.json --json=b7_ift.json` (rerun): n₀ = e^{89.75}, C₇ = 2.8991×10²⁹ = e^{67.839}; ‖J(X)⁻¹‖ ≤ 44.4, min over ∂X of \|J_D\| ≥ 2.63×10⁻¹¹, ‖R‖ ≤ 0.649 (B_chain.md §8.3) | 4 real unknowns and 4 real equations (k₊₁, k₊₃) instead of 2 and 2; the shape of X | nothing | Krawczyk and the degree argument in ℝ⁴, on a box inside 𝒦(3). A(3)'s box has inner half-width 4×10⁻¹⁶, so X(3) is a new choice, and B7's margin depends on it. Days after Lemma P(3) and B5(2)(3); no |
+| (E) | analytic at x = 1 if and only if Ψ_out ≡ 0 on the Stokes segment | proof only (B_chain.md §6) | none: a removable-singularity argument | *proved* for every M given (H-LC) | none |
+| Lemma LC | the light-cone-gauge solution up to x = 1; gives (H-LC), (H-G) and the gauge offset | `b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --lip --log=b8m_lc_K4.log` (rerun): θ = 0.7355, d₀ = 3.59×10⁶, N_L ≈ 5.76×10³¹ (B_chain.md §13) | B8's bound algebra; the light-cone exponents of μ = ±3 (`lightcone_exponents.py`); the Lipschitz matrix (1600 entries at M = 1) | nothing; non-resonance is *numerical evidence* for every M tested (P6_scope.md §9.3 item 6) | a port after B8(3). Weeks. Possibly a new hypothesis: whether the μ = ±3 exponents need a certified non-resonance condition is not settled here |
+| Lemma J | the outer jump vanishes if its label does; gives (H-J) | `b8m_lcj.py --log=b8m_lc_K4.log --json=b8m_lcj.json` (rerun): θ = 0.17593, θ₀ = 5.8367×10⁻⁵ (`b8m_lcj.log`) | the norm weighted by half the fast exponent; M + 1 labels; lemma L's bounds near x* | nothing | a port after Lemma LC(3) and Lemma L(3). Days; no |
+
+B6 is not needed (B_chain.md §8.4). The sum of the costs is several months of work, which agrees with #364's estimate.
+
+## 3. Dependency order and the first runnable step
+
+Each line needs the lines indented under it.
+
+```
+Theorem B(3)
+├── B7(3): Krawczyk and degree in ℝ⁴ on a box X(3) inside 𝒦(3)
+│   ├── Lemma P(3): backward adjoint of the M = 3 secant flow; J_D(3) = ℓ̃·k
+│   │   └── A(3): certified (A_M.md §6.2)
+│   └── B5(2)(3): C_E(3) at u*(3)
+│       ├── Lemma L(3): 4×4 transport generator, ε_L at Z_L(3), flat estimate over 𝒦(3)
+│       │   └── lemma S(3) over a complex 𝒦(3)
+│       └── B5(1)(3): super-solution on 𝒲⁺_n; sets Z(3) and u*(3)
+│           ├── lemma S(3) over 𝒦(3)
+│           ├── B5.0 checks at M = 3 (b5_system.py, b5_formulas.py with M as a flag)
+│           └── (H8)(3)
+│               └── B8(3) with --d0
+│                   ├── Lemma F at A(3)'s zero (b8m_formal.py params)
+│                   ├── atoms and kernel cells at M = 3 (b8m_atoms.py, b8m_bounds.py)
+│                   └── Lemma R at K = 4, M = 3 (b8m_identities.py)
+├── (E): proved for every M given (H-LC)
+├── Lemma LC(3): gives (H-LC), (H-G) and d₀(3); needs B8(3)'s bound algebra
+│   └── light-cone exponents of μ = ±3
+└── Lemma J(3): needs Lemma LC(3) and Lemma L(3)
+```
+
+**First runnable step.** Measure Z_max(3), the largest radius on which B5(1)'s fixed point closes at M = 3. It decides
+n₀(3) (§4), and whether the M = 1 architecture is worth porting at all.
+- (a) Lemma S(3)'s largest R₊ runs with existing code: `lemma6_sector_M.py --M=3 --rp=0.105 --k=20` and its neighbours,
+  seconds each. It was not run here, since it is a certificate computation. Over a complex 𝒦(3) it needs a change to
+  `xs_of`.
+- (b) The fast-row limit needs code first: a double-precision port of `b5_numeric.py lip` (the sampled contraction of
+  B5(1)'s fixed point, 0.937 at Z = 0.0085 for M = 1; B5_inner.md §5.2) to M = 3 at A(3)'s centre, scanning Z. It rests
+  on `b5_system.py` with M as a flag. Days. Its result would be *numerical evidence*, not a certificate.
+
+If Z_max(3) comes out near the forecast of §4, the lever of notes/P7_scope.md §4.2 comes first: B5(1) on a fixed
+sector |z| ≤ Z_b with the exact inner variational flow. Lemma 6b₁(3)'s covering keeps M = 1's annulus (A_lemmas_M.md
+§3.3), so its reach does not shrink with M as Z_max does.
+
+## 4. A forecast of ln n₀(3) (conjecture)
+
+**Method.** The same competition as notes/P7_scope.md §4.1, term by term. At M = 1 (B_chain.md §§3.2, 8.3),
+
+```math
+\ln n_0 = \frac{1}{2u_*} + (1 - \mu_+)\ln u_* + \ln\big(\lVert V^{-1}\rVert\,(x_{\Phi,-1} + x_{\Phi,+1})\big) + (\text{B7's margin}),
+```
+
+with 1/(2u*) = 61.728, (1 − μ₊) ln u* = 3.522, ln(1.481 · 78710) = 11.666 and B7's margin 89.75 − 76.942 = 12.81. The
+sum is 89.72 against the certified 89.75 (`forecast_n0.log`). At M = 3, u* = Z cos κ is set by the smaller of two
+limits on Z, nearly equal at M = 1 (B5_inner.md §5.4).
+- (a) Lemma S's coverage, R₊ sin(π/4 − κ).
+- (b) The loops of the inner variational operator through the fast row. Their gain is linear in Z times the fast-row
+  coefficients, so Z_max scales as the inverse of those coefficients.
+
+**Desk inputs** (`I364-mac/desk/coeffs_t0.py`, double precision at A(1)'s zero and at A(3)'s centre p̂; numerical
+evidence, not certified). The script reproduces B_chain.md §2.1's eigenvalues 1.7313 ± 2.4918i and B5_inner.md §5.4's
+coefficient ≈ 14 at M = 1.
+
+| quantity at t = 0 | M = 1 | M = 3 | ratio |
+|---|---|---|---|
+| largest entry of \|∂(tG⁰)/∂P\| (the μ = M diagonal) | 13.840 | 79.911 | 5.774 |
+| Perron root of \|∂(tG⁰)/∂P\| | 18.687 | 80.469 | 4.306 |
+| largest \|3 + 2s_μ\|, lemma S's label term (A_lemmas_M.md §3.2) | 6.654 | 23.483 | 3.529 |
+| μ₊ = max Re λ(𝒢) | 1.73126 | 2.23701 | |
+| spread δ of Re λ(𝒢) | 2.2×10⁻¹⁶ | 1.94×10⁻² | |
+
+The μ = 3 diagonal grows through D₂D = (2 + s)(1 + s), s = 3iω, which is quadratic in μω.
+
+**Result** (`I364-mac/desk/forecast_n0.py`). The terms not known at M = 3, x_Φ, ‖V⁻¹‖ and B7's margin, are kept at
+their M = 1 values.
+
+| limit on u* | 1/(2u*) | ln n₀(3) |
+|---|---|---|
+| (a) lemma S(3)'s coverage at the certified R₊ = 0.01 | ≥ 112.2 | ≥ 143.3 |
+| (a) the same at R₊ = 0.1077², extrapolated to contraction 1 from the k = 20 scan | ≥ 96.6 | ≥ 127.6 |
+| (b) fast-row loop, scaled by \|3 + 2s_μ\| | ~217 | ~249 |
+| (b) fast-row loop, scaled by the Perron root | ~265 | ~297 |
+| (b) fast-row loop, scaled by the largest entry | ~356 | ~388 |
+
+**Forecast (*conjecture*).** In the architecture of B(1), ln n₀(3) is about 250 to 390. Limit (b) binds before (a),
+since it shrinks Z by a factor 3.5 to 5.8 against (a)'s 1.7 to 2.0. If the fast-row loop does not scale with these
+coefficients, (a) gives a floor of about 128 to 143. Each factor 10 in x_Φ or in B7's degree margin adds 2.3.
+
+**What it rests on.**
+- The competition of P7_scope.md §4.1 carrying over unchanged to M = 3.
+- Lemma S(3)'s certified scan over the real box. The coverage over a complex 𝒦(3) will be smaller.
+- Hand-chosen scalings of the fast-row limit: Z_max(3)/Z_max(1) is the inverse ratio of the coefficients, with Z/Z_max
+  as at M = 1. Which coefficient sets the loop is not known.
+- x_Φ, ‖V⁻¹‖ and B7's margin at their M = 1 values. x_Φ will grow with the fast-row coefficients.
+
+**What a real forecast needs.** The measurement of §3 (Z_max(3) in double precision). Then the M = 3 leading data δ(3)
+from `first_order_jet.py`, x_Φ(3) from a double-precision B5(1) super-solution, and J_D(3) and ℓ̃(3) in double precision
+for B7's margin. Those four give *numerical evidence* for n₀(3).
+
+A second reading of the same scaling, also a *conjecture*: the μ = M diagonal grows like M²ω²/2, so in this
+architecture ln n₀(M) grows like M². That is the reason to try the fixed-sector lever before M = 5.
+
+## 5. Checks of the map: the M = 1 scripts rerun
+
+On 2026-12-18 from 11:01 to 11:08 UTC, on the Mac (arm64 macOS, Python 3.14 venv `venv-314`), under `nice -n 10`, at
+most two queues at once. Commands ran in `solver/proof/` at commit 5f1a6038, with every output path redirected to
+`I364-mac/checks/`, so no stored file was touched. Times are wall seconds. "Equal" means equal in every printed digit
+apart from timings.
+
+| command | time | result |
+|---|---|---|
+| `b5_label.py --json=…` | 0 s | lemma S 0.9519, flat 0.1794, ε_L 0.35269, ‖V‖ 1.2426, ‖V⁻¹‖ 1.4810, δ ≤ 4.07×10⁻⁵; equal to `b5_label.log` |
+| `b5_label.py check` | 1 s | equal to `b5_label_check.log` |
+| `b5_bounds.py --kappa=0.3 --Z=0.0085 --json=…` | 1 s | contraction 0.9664, ln n₀ ≥ 73.89; equal to `b5_bounds_k0.3_Z0.0085.log` |
+| `b5_bounds.py check` | 0 s | equal to `b5_bounds_check.log` |
+| `b5_system.py` | 0 s | 6.42×10⁻⁶³; equal to `b5_system.log` |
+| `b5_formulas.py` | 0 s | equal to `b5_formulas.log` |
+| `b5_data.py` | 1 s | δ_Φ → 76.56, PASS; equal to `b5_data.log` |
+| `b5_jump.py --json=…` | 0 s | C_E = e^{76.9164} |
+| `b5_jump.py --h8log=b8m_h8_K4_L73.89_d0_1e7.log --json=…` | 0 s | C_E = e^{76.9417}, x_Φ = (40884.6, 39848.3) |
+| `b8m_model.py` | 0 s | M = 1, 3, 5: 1.32×10⁻⁴⁸, 3.18×10⁻⁴⁹, 3.17×10⁻⁴⁹ |
+| `b8m_formal.py 1 4 --check` | 0 s | exponents 5.000 and 4.000; top-degree agreement 1.35×10⁻⁷⁴ (§6); CHECKS OK |
+| `b8m_formal.py 3 4 --check` | 0 s | CHECKS OK, at the M = 1 zero with F₃ = 0: a probe, not an M = 3 result |
+| `b8m_atoms.py 4 0 0` | 0 s | equal to the centre half of `b8m_atoms_K4.log` |
+| `b8m_identities.py` | 1 s | equal to `b8m_identities.log`, M = 3, K = 2 included |
+| `b8m_scan.py 4 73.89 --rA=2e-6 --rW=2e-6 --log=…` | 2 s | record equal to the stored one in all 47 numbers; h = (2.415×10⁶, 6.27×10⁶, 6.165×10⁵, 1.666×10⁵) |
+| `b8m_scan.py 4 73.89,70,66,62,58 --rA=2e-6 --rW=2e-6 --log=…` | 37 s | the five records equal to `b8m_scan_K4_box.log`'s; 73.89 to 62 close, 58 fails on the c lower bound |
+| `b8m_scan.py 4 73.89 --d0=1e7 --rA=2e-6 --rW=2e-6 --log=…` | 8 s | record equal to the stored one; h = (9.706×10⁷, 1.196×10⁸, 1.129×10⁷, 1.28×10⁷) |
+| `b8m_h8.py 4 73.89 --log=b8m_scan_K4_box.log --rA=2e-6 --rW=2e-6` | 1 s | (H8)(ii) PROVED; equal to `b8m_h8_K4_L73.89.log` |
+| `b8m_h8.py 4 73.89 --log=…_d0_1e7.log --d0=1e7` | 1 s | δ = (8.23×10⁻⁵, 122.309, 3.2313, 6.4632); equal to `b8m_h8_K4_L73.89_d0_1e7.log` |
+| `b7_adjoint.py box --hr=1.1e-8 --hi=1e-8 --out=…` | 64 s | equal to `b7_box.log`; `b7_box.json` equal apart from its time field |
+| `b7_adjoint.py adjoint --box=b7_box.json --out=…` | 15 s | 196 steps, χ relative radius 1.95×10⁻⁴ |
+| `b7_adjoint.py adjoint` on the rerun's own box | 15 s | equal to `b7_adjoint.json` apart from its time and box-path fields |
+| `b7_ift.py --adj=b7_adjoint.json --jump=b5_jump_d0_1e7.json --json=…` | 0 s | n₀ = e^{89.75}, C₇ = 2.8991×10²⁹ = e^{67.839}; equal to `b7_ift.log` |
+| `b7_ift.py` on the rerun's own adjoint (both adjoints) | 0 s | n₀ = e^{89.75}, C₇ = 2.8991×10²⁹ |
+| `b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --log=…` | 24 s | record equal to the stored one in all 121 numbers: d₀ 3.586×10⁶, N_L 5.758×10³¹, η_L 6.166 |
+| `b8m_lc.py 4 73.89 --rA=2e-6 --rW=2e-6 --lip --lipout=… --log=…` | 56 s | θ = 0.7355 (Perron root 0.7051); Lipschitz matrix equal to `b8m_lc_lip.json` in all 1600 entries; record equal to `b8m_lc_K4.out` apart from two time fields |
+| `b8m_lc.py --lipcheck=b8m_lc_lip.json` | 0 s | spectral radius 0.7051, θ = 0.7355 |
+| `b8m_lc_liprep.py --out=…` | 179 s | LIPREP: PASS; 0 of 1600 entries differ by more than 10⁻⁹; θ = 0.7355 twice |
+| `b8m_lc_numcheck.py 1000 --log=b8m_lc_K4.log` | 53 s | equal to `b8m_lc_numcheck_n1e3.log` |
+| `b8m_lcj.py --log=b8m_lc_K4.log --json=…` | 1 s | θ = 0.17593, θ₀ = 5.8367×10⁻⁵; equal to `b8m_lcj.log` |
+
+All 31 runs exit 0 (the last `b7_ift.py` row is two runs), and every stored constant of the map is reproduced. Skipped:
+- `bash b8_chain_regen.sh`, which rewrites the stored files in place and takes about 20 minutes;
+- the mutation controls of B_chain.md §11, B5_inner.md §10 and B8_constants.md §13, since this note adds no check;
+- `b7_adjoint.py point` and its check (about 6 minutes each by B_chain.md §11; not needed for B7's constant);
+- the Theorem A(1) certificate runs (A_certify.md), which are outside the B chain.
+
+## 6. Discrepancies
+
+1. **C₇ in B_chain.md §11.** Lines 602 and 613 say that the aarch64 and Windows reruns (#882, #893, 2026-11-15)
+   reproduced C₇ = 2.8959×10²⁹, "the stored values". The stored `b7_ift.log` and `b7_ift.json`, and this rerun, give
+   2.8991×10²⁹. The stored value was 2.8959×10²⁹ from 2026-11-04 (8447a826) until the regenerations of 2026-12-03
+   (2cc3b919, d826ef2d, 1280a725). So the text was right when written and is stale now. §8.3's 2.90×10²⁹ = e^{67.84}
+   holds. Proposed fix: after "C₇ = 2.8959×10²⁹" add "(the stored value then; 2.8991×10²⁹ since the regeneration of
+   2026-12-03)".
+2. **Lemma F's agreement number in B8_constants.md §2 and §9.** The text says the top-degree coefficients agree with
+   `series_arb.py` to 3.7×10⁻⁷⁵. `b8m_formal.py 1 4 --check` now prints a worst relative difference of 1.35×10⁻⁷⁴. The
+   text dates from 2026-10-22 (42fd139f), and `b8m_formal.py` or `series_arb.py` changed on 2026-12-03 (#1159). No log
+   of this check is stored, and check_numbers.py does not pin it. The check's verdict is unchanged.
+
+Not discrepancies: B8_constants.md quotes h_β = 6.166×10⁵ for the stored 616547.4, rounded up as a bound should be.
+B_chain.md §11's times (b7_adjoint.py box "~6 min") are of the shared 2-core machine; it took 64 s here.
 
 ## Progress
 
 - 2026-12-18 11:07 UTC. Read the chain notes; reran the M = 1 scripts that take under 5 minutes (raw `I364-mac/`).
+- 2026-12-18 11:17 UTC. Map, dependency order, forecast (desk scripts `coeffs_t0.py`, `forecast_n0.py`), checks and
+  discrepancies written.
