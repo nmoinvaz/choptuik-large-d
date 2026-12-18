@@ -26,7 +26,8 @@ direction for issue #979; not reviewed. Status words as in AGENTS.md.
   explicitly, in place of the measured sup|δ₅|.
 - **Five candidate routes are named (§3). Only route 1's literature has been checked against its source.** The two
   Costin–Tanveer papers were read in full for #987 (LIT_REVIEW.md §6.1), and the inner problem is not in their class.
-  Xie–Tanveer was not reached, and Olde Daalhuis was read at metadata level only (LIT_REVIEW.md §6).
+  Xie–Tanveer was read in full for #365 (LIT_REVIEW.md §6.2; §9 here): it is silent on gap (b). Olde Daalhuis was read
+  at metadata level only (LIT_REVIEW.md §6).
 - **M = 9 is blocked at level 5.** Its first level-5 solve stalls at |r₅| ≈ 43 with the floor rule off and at rtol
   10⁻¹² alike (#974). Level 5's approach radius (0.095–0.125) moves the approach stage's |g| but not the polish stage's
   end, |r₅| ≈ 42.5 at polish radius 0.15 (#980). So the first test of (R) waits on the polish radius (#999, `hier.py
@@ -285,8 +286,9 @@ far that was read (LIT_REVIEW.md §6), and what the route would need.
      summability at large |x| in poly-sectors for evolution PDEs of order n > 1 under a cone condition. Their
      Navier–Stokes paper (arXiv:math/0612063) proves Borel summability in 1/t with data analytic in a strip, in
      weighted Fourier norms. Both were read in full for #987 (LIT_REVIEW.md §6.1). Xie–Tanveer (ARMA 166 (2003))
-     continues into complex domains with weighted spaces. It was not reached (a sign-in page, a 403 and a title-only
-     record).
+     continues into complex domains with weighted spaces. It was read in full for #365 (LIT_REVIEW.md §6.2, §9 here):
+     its weights are algebraic, and its scalar construction meets the arc to the anti-Stokes line that route 1 must
+     avoid.
    - *Reading (#987).* The inner problem is not in either paper's class. It fits the Navier–Stokes paper in three
      respects: it is Gevrey-1 in the small variable (u = ξ² in place of t), the periodic variable carries strip
      weights, and the nonlinearity has no θ-derivative. Two hypotheses fail.
@@ -750,3 +752,153 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   its float64 product Y·D² rounds with the BLAS, and review scripts are outside the bit-identity claim.
   (3) proof/A_M2.md gave 38 min for the M = 5 box runs, whose records say 1963 s (corrected, with the first runs' time
   kept).
+
+## 9. Xie–Tanveer against gap (b) (#365)
+
+Written 2026-12-18 for issue #365, a draft for review. Status words as in AGENTS.md, and nothing in this section is
+*proved*. The reading is LIT_REVIEW.md §6.2: Xie–Tanveer, ARMA 166 (2003) 219–286, and Tanveer–Xie, CPAM 56 (2003)
+353–402, read in full from the authors' copies. Equation and theorem numbers are those of the manuscripts.
+
+### 9.1 What their method says about infinitely many coupled harmonics
+
+Nothing directly. Their reduced problem is one scalar ODE, and nothing in it resembles a coupling between harmonics.
+
+- **One unknown, one parameter.** The unknown is one function F(ξ) of one complex variable. The selection reduces to
+  one scalar inner ODE with one parameter a (ARMA Eq. (4.12)), or none (CPAM Eq. (4.29)). There is one real Stokes
+  constant S(a), one real condition and one real unknown.
+- **The one infinite-dimensional term is small.** It is the nonlocal Cauchy integral over the real axis. It is O(ε²)
+  in their weighted norm (ARMA Lemmas 2.33–2.36), and it reaches the inner problem only through ε^{2/3}E₃, which
+  vanishes in the limit (ARMA Eq. (4.7), Theorem 4.18). It perturbs the leading problem and carries no exponentially
+  small terms of its own. Here the θ-coupling of the inner problem is of order one: the exponents 1 + iμω, the
+  transport ωξ∂_θ and the products.
+- **Their sectors turn freely.** Nothing in their estimates depends on a quantity like the label. Here a sector of
+  half-angle β in ξ moves the label θ₀ = θ − 2ω ln ξ by −2iωβ (LIT_REVIEW.md §6.1). F's singularities reach the label
+  at β = ±0.187, and (★)'s bar allows β ≤ 0.096 (§3, route 1).
+
+**Their construction meets the weights where `inner_np.py` does.** Both places where ARMA fixes a solution lie past
+the anti-Stokes direction.
+- The inner solution ψ₀ is unique on −π/8 < arg η < 5π/8 because that sector contains arg η > π/2, where the
+  recessive solution η^{1/6}e^{−η} grows (Lemma 4.8).
+- The full inner problem takes its boundary data at η₁ with arg η₁ = 5π/8 (Eq. (4.24), Theorem 4.16).
+
+This is not special to their problem. On a sector about the Stokes line that stops short of the anti-Stokes line, the
+recessive exponential is invisible in the asymptotics. A solution is then fixed either by its asymptotics on a sector
+that reaches the anti-Stokes line, or by data at finite points, which moves the question to how those data are known.
+For Xie–Tanveer the data come from the outer solution on R⁻, whose image is 0 < arg η < 5π/8 (Theorem 4.1). In the
+inner problem here the anti-Stokes line is β = π/4, and the arc from the Stokes line to it moves the label by
+πω/2 ≈ 6.0: the weight e^{π|μ|ω/2} of gap (b). So their method does not avoid the weights. It never meets them only
+because a scalar problem has no label to move.
+
+### 9.2 What may carry over
+
+1. **The multiplier read on the Stokes line** (ARMA Theorems 4.2 and 4.9). S(a) is the coefficient of the recessive
+   solution of the real linear equation that Im ψ₀ satisfies on the real axis, read from the actual solution with
+   Olver's Theorem 6.2.1. This is route 1's reality form (§3) in a proved scalar case: for real F the jump is
+   2i Im y⁺ on the Stokes line. It would need two things here, and neither paper has them.
+   - A lateral solution y⁺ fixed without the arc to β = π/4 (§9.1). The Borel-plane form of route 1, a lateral Laplace
+     integral along arg p = 0⁺ (LIT_REVIEW.md §6.1), is the candidate. Xie–Tanveer's actual-solution form is not.
+   - An Olver-type theorem with error bounds for the real linear system of Im y⁺ on the Stokes line, uniform in μ,
+     with a fast eigenvalue repeated on every harmonic.
+
+   Status: open.
+2. **Paths instead of exponential weights** (ARMA Lemmas 2.37–2.38, Properties 1–5). Their inverse of ε²∂² + L is
+   bounded uniformly in ε in algebraically weighted norms, because every integral runs along a path on which Re P is
+   monotone. At leading order the fast phase here is the same on every harmonic (B2), so one family of paths could
+   serve all of them. The paths do not control the label's motion along them. Status: unclear whether this would
+   simplify B8's weights; not tried.
+3. **No Borel summation at fixed M.** Theorem B(1) rests on Braaksma's theorem through Theorem A(M = 1) and lemma S
+   (B_chain.md §15). ARMA's inner analysis uses no Borel summation: the solution comes from a contraction on a sector,
+   and S from Olver's theorem. Status: unclear whether Theorem B(M) could drop the assumption this way. The multiplier
+   of Theorem A(M) and an actual-solution definition would have to be shown to be the same number, and this note did
+   not check what lemma S needs.
+4. **The a priori class** (CPAM Theorem 1.3). Every classical solution near a Saffman–Taylor finger lies in the
+   analytic class where uniqueness holds. That is the question of P7 (notes/P7_scope.md). Status: a template, not
+   checked against P7.
+
+### 9.3 Draft reduction of Theorem B in the strip-analytic setting
+
+**Target** (*conjecture*). There are σ ∈ (0, σ_F) and n₀ such that for n ≥ n₀ the following holds for the untruncated
+large-D self-similar equations, with the θ-dependence in X_σ. A solution that is regular at the centre, analytic at
+the light cone and near the formal 1/n solution exists exactly when the multiplier sequence S(F, ω) vanishes. A zero
+whose derivative, modulo the phase, is an isomorphism between X_σ × ℝ and the weighted multiplier space continues to a
+unique branch with (F_n, ω_n) − (F*, ω*) = O(1/n).
+
+The lemmas it would need, in the order of Theorem B(M)'s chain (C_selection.md, Summary table):
+
+1. **The formal outer solution in a θ-strip** (B1, B3's formal half). The first K orders of the 1/n expansion in
+   X_{σ′}, σ′ < σ, with bounds uniform in the harmonics.
+   - Published: none read. Xie–Tanveer never use an outer expansion; their contraction runs on the exact equation.
+   - Here: Proposition 1, and Lemma B3.7 (Gevrey-1 on every disc) for every M, with constants certified for
+     M = 1. B3_borel.md §3 doubts that the outer Borel sector (H-σ) stays open uniformly in M, but
+     Theorem B(M) uses only fixed orders.
+   - Status: not written for the untruncated model. Whether each order costs strip width, through θ-derivatives of
+     the lower orders, was not checked.
+2. **The slow–fast structure** (B2).
+   - Published: Xie–Tanveer's single phase P and its Properties 1–5 (ARMA Appendix A).
+   - Here: Lemma B2, *checked symbolically* (`fast_eigenvalues.py`).
+   - Status: unclear whether B2's computation uses the truncation. Not checked for this note.
+3. **The untruncated inner problem and its multipliers** (B4). For (F, ω) ∈ X_σ × ℝ near the zero, a lateral
+   solution y⁺ with values in a θ-strip, and S = (S_μ) as an analytic map into the weighted dual space of §1.1.
+   - Published: Xie–Tanveer Theorems 4.2 and 4.9, for one scalar ODE. Costin (Duke Math. J. 93 (1998)) and
+     Braaksma's theorem for finite systems, and Costin's stated hypotheses already fail here at fixed M
+     (C_selection.md §4.1). Costin–Tanveer's Navier–Stokes paper has strip spaces but no Stokes phenomenon
+     (LIT_REVIEW.md §6.1).
+   - Here: at fixed M, *cited* (Braaksma). Untruncated, nothing.
+   - Status: **open**. This is the X_σ-valued form of a rank-1 Stokes analysis: Costin's Borel-plane form, or Xie–
+     Tanveer's actual-solution form with an Olver-type theorem uniform in μ. By §9.1 the second meets the arc to
+     β = π/4.
+4. **The global continuation** (B8). The centre-regular solution continued through the complex domain Σ_n, with
+   values in a θ-strip and bounds uniform in the harmonics.
+   - Published: ARMA §3 (Theorem 3.18) and CPAM §§2–3, scalar.
+   - Here: B8 *proved* for each fixed M without a numerical n₀(M), and *certified* for M = 1 (B8_constants.md).
+   - Status: **open**. Σ_n reaches arg x = α = π/4 + κ/2, past the anti-Stokes direction. Along the way the label
+     moves by an imaginary amount that reaches πω/2, as in item 3. So the domain, the strip or both must change.
+5. **The inner–outer matching** (B5).
+   - Published: ARMA Theorems 4.16 and 4.18, scalar, with data at η₀ and at η₁ past the anti-Stokes direction.
+   - Here: B5.0 is *proved* for the exact equations (C_selection.md §9, an algebraic identity in the fields). B5(1)
+     is *proved* for each fixed M given (H8), and B5(2) given B5(1). Both are *certified* for M = 1. Their n₀ depends
+     on M.
+   - Status: open uniformly in M.
+6. **The light cone** (B6, or Lemma LC and Lemma J). For every odd μ, the Frobenius branch at x = 1 with exponent Λ_μ,
+   with bounds uniform in μ.
+   - Published: none read. Xie–Tanveer carry their condition along the imaginary axis by a scalar non-oscillation
+     argument (ARMA Lemma 4.21).
+   - Here: B6 *proved* for each fixed M up to a routine block-diagonalization (C_selection.md §12). Lemma LC and Lemma
+     J *certified* for M = 1 (B_chain.md §§13–14). Non-resonance is *numerical evidence* for every M tested: exponent
+     differences at least 6.89 apart in imaginary part.
+   - Status: open untruncated.
+7. **The implicit function theorem** (B7). The derivative of S at the zero, modulo the phase, an isomorphism from
+   X_σ × ℝ to the weighted multiplier space, with the 1/n correction small in operator norm.
+   - Published: ARMA Theorem 4.22, in one real parameter.
+   - Here: B7 *proved* for each fixed M given B3–B6, and *certified* for M = 1 with Lemma P. Lemma R (§1.1): the
+     Schur-corrected residual has exactly the zeros of s_M. The tuning Jacobian (H_T^M) is assumed for each M.
+   - Status: **open**. In content it is Lemma T's (T1), with its contraction for the tuning map in X_σ, and (★)
+     (§1.2).
+8. **The input: a simple zero of the untruncated S** (Theorem A(∞)). This is layer A, not part of Theorem B, but
+   Theorem B's conclusion needs it.
+   - Published: both papers take theirs from Combescot et al.'s numerics.
+   - Here: Theorem A(M) *certified* for M = 1, 3 and 5, assuming Braaksma's theorem. A(∞) through Lemma T (§1) or P5's
+     amplitude-series route (§3, route 4).
+   - Status: *conjecture*, with *numerical evidence*.
+9. **The a priori class**, for layer C. Every DSS solution near the formal one lies in Theorem B's class.
+   - Published: CPAM Theorem 1.3, scalar.
+   - Here: notes/P7_scope.md.
+   - Status: open. Not part of Theorem B itself.
+
+The named open problems are items 3, 4 and 7, with the M-uniform forms of items 1, 5 and 6. Items 3 and 4 share one
+obstacle: a solution is fixed only past the anti-Stokes direction, and getting there moves the label by πω/2 (§9.1).
+Item 7 is (★) under another name. No published argument read so far covers any of the three. Xie–Tanveer's scalar
+arguments are templates for the fixed-M forms of items 2–7 and 9, and none of them addresses uniformity in M.
+
+### 9.4 Discrepancies
+
+LIT_REVIEW.md §6.2 lists five, in PROOF.md and C_selection.md, with corrections proposed to the coordinator. None
+changes §§1–8 of this note.
+
+### 9.5 Progress
+
+- 2026-12-18 10:29: started; read PROOF.md §5, this note, LIT_REVIEW.md §6.1 and C_selection.md §§2 and 7.
+- 2026-12-18 10:31: found the authors' copies of both papers on Tanveer's Ohio State page and downloaded them.
+- 2026-12-18 10:36: read ARMA §§1–4 and CPAM §§1 and 4; records checked on Crossref and zbMATH.
+- 2026-12-18 10:42: raw read log pushed (`I365-mac`, caff84f8b); LIT_REVIEW.md read log and §6.2 committed.
+- 2026-12-18 10:44: this section drafted.
