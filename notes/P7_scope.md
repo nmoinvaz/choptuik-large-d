@@ -292,6 +292,9 @@ f = f₁, and the midpoint of that range in ln n.
 
 - 2026-12-18 11:40 UTC. Read the notes; `n0_levers.py` reproduces 89.75 (89.632 continuous) and its three controls are
   caught. Plan written before the lever runs.
+- 2026-12-18 12:04 UTC. `n0_inner.py` (Y_in, Z^{(1)}, Z^{(2)}'s forced part and r(u*) along the lateral path) passes its
+  four checks, and its control `--mutate=sign` is caught. The lever run over Z_b is going; `n0_levers.py levers` is
+  written.
 
 ## 5. Staged plan
 
