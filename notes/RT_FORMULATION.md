@@ -2309,6 +2309,9 @@ with d_N ≠ 4. Its P is rt_xcount's top four directions (`--save_P P4_N.npz --s
 - 2026-12-18 14:17. U0_101 and U0_141 refined the roots to 1.8×10⁻⁴⁹ and 5.5×10⁻⁴⁸ (14:14 to 14:17).
 - 2026-12-18 14:24. rt_sigma on 32 × 101 done (12 starts in 7 min). rt_xcount: d₁₀₁ = 2.
 - 2026-12-18 14:26. The context with four holds designed before its runs.
+- 2026-12-18 14:32. 32 × 101 with two holds done (14:25 to 14:32).
+- 2026-12-18 14:35. rt_sigma on 32 × 141 done (12 starts in 16 min). rt_xcount: d₁₄₁ = 6, with gap 1.7×10⁻³ (not
+  clean). Its six holds and the context with four holds follow.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
