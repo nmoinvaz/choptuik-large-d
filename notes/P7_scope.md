@@ -204,7 +204,9 @@ n⁻¹𝓠₁ + n⁻²𝓠₂ (C_selection.md §9, B5.0, **proved**). So at fini
 1/n. A validated computation there over 1/n ∈ [0, 1/n_c], joined to B8 outside, might replace the asymptotic matching
 in the inner region. Whether it can is a scoping question for after stage 5.
 
-Section 4.4 estimates the combined threshold after each lever in double precision (#366).
+Section 4.4 estimates the combined threshold after each lever in double precision (#366): ln n₀ ≈ 26.5–32.7 after
+the exact inner flow to |z| = 0.04 and a box of 10⁻⁶, if B8 closes in arc mode (*numerical evidence* and
+*conjecture*).
 
 ### 4.4 Lever estimates (#366)
 
@@ -288,6 +290,126 @@ thresholds of B5(1) and B8. Each lever changes some of these terms, and the esti
 order (a), (c), (b). (d) is reported as a condition on Z_b, not as a number in n. Each row gives the range from f = 1 to
 f = f₁, and the midpoint of that range in ln n.
 
+#### 4.4.3 The inner numerics (step 3)
+
+`n0_inner.py` integrates, in double precision along the lateral path of `b5_path.py` (the ray arg z = π/2 + κ from
+|z| = 10⁻³, then the arc |z| = u* down to the Stokes line), the inner solution Y_in, the O(1/n) correction Z^{(1)}
+(the derivative in 1/n of `b5_system.Model` along Y_in), and the forced part of the O(1/n²) correction Z^{(2)} (the
+second derivative, with the b-mode slaved to second order and zero start data). It also integrates the fast-type
+solutions of the linearized system along the Stokes line, which gives the actual label distortion r(u*) in place of
+lemma L's Grönwall bound. Its checks (`n0_inner.py check`, raw `n0_inner_check.log`) all pass:
+
+| check | result | bar |
+|---|---|---|
+| Y_in by the path against the formal series at z = 0.004 and 0.0081 | 1.7×10⁻¹⁴, 1.3×10⁻¹⁴ | 10⁻⁹ |
+| Z^{(1)} against n(Y_out − Y_in) of the exact model at n = 10⁸, same path and start | 1.05×10⁻⁵ | 10⁻³ |
+| r(0.0081) against `b5_label_check.log` | 0.0541 against 0.0541 | 15 % |
+| Y_in on the real axis, integrated back from 0.02, against the series at z = 0.006 and 0.008 | 2.9×10⁻¹⁴, 3.2×10⁻¹⁴ | 10⁻⁸ |
+
+The control `--mutate=sign` (the 1/n forcing with the wrong sign) fails the second check (2.4×10⁻¹), as it must. The
+second check shares the model and the start data with Z^{(1)}, not its linearization. Z^{(1)}'s sup on the path at u* =
+0.0081 is 127.1, against 126.3 from `b5_path.py`'s exact-model run at n = 10⁸ (`b5_path_n1e8.log`). Moving the start
+from |z| = 10⁻³ to 2×10⁻³ changes x_Φ by at most 0.6 % (raw `inner_z0.log`) and x^{(2)} by at most 0.7 % at u* = 0.0081
+and 0.04 (raw `inner_z0_z2.log`).
+
+Results (raw `inner_numeric.log`, `inner_numeric_b.log`, `inner_label.log`). x_Φ is |Z^{(1)}_Φ|/u* summed over the two
+harmonics, the actual counterpart of the certified x_Φ sum (80 730 at u* = 0.0081). x^{(2)} is the same for Z^{(2)}'s
+forced part.
+
+| u* | x_Φ sum | x^{(2)} sum | r(u*) | direct label / chain form |
+|---|---|---|---|---|
+| 0.0081 | 165.8 | 1020 | 0.054 | 0.28 |
+| 0.0101 | 169.8 | 1057 | 0.066 | 0.27 |
+| 0.02 | 184.7 | 1225 | 0.116 | 0.30 |
+| 0.03 | 186.6 | 1317 | 0.156 | 0.35 |
+| 0.04 | 178.0 | 1296 | 0.190 | 0.40 |
+| 0.0528 | 162.9 | 1112 | 0.232 | 0.45 |
+| 0.09 | 376.4 | 7293 | 0.364 | 0.55 |
+
+So the certified x_Φ is f₁ = 487 times the actual size at u* = 0.0081 (ln f₁ = 6.19). The actual size hardly changes
+with u* up to 0.0528. At 0.09 the path passes 0.027 from the branch point z* and x_Φ triples. The last column is the
+label of Z^{(1)} computed directly, e^{1/(2u*)} V⁻¹ u*^{−𝒢} Z^{(1)}_Φ, against the chain's bound of it
+(e^{1/(2u*)} u*^{−μ₊} ‖V⁻¹‖ |Z^{(1)}_Φ|₁). It is not used in the table below. A computation of the label itself would
+gain a further 0.6 to 1.3 in ln n₀. μ₊ from the closed-form eigenvalues is 1.731258, against the stored 1.731279.
+
+#### 4.4.4 The levers (step 3)
+
+`n0_levers.py levers` recomputes the competition of 4.4.1 with each lever's terms replaced (raw `levers.log`,
+`levers.json`). Its control, u* = 0.0081 at f = f₁ with the certified ‖R‖ and box, gives back the reproduction's
+crossings (89.632 and 88.864). `--mutate=lever_ustar` (u* 5 % high) fails it.
+
+At Z_b = 0.04, the radius of lemma 6b₁'s discs, the levers in the order of the plan. Each entry is the range from
+f = 1 to f = f₁ and its midpoint.
+
+| lever | what changes | ln n₀ | what binds next |
+|---|---|---|---|
+| none | the reproduction | 89.75 (89.63 continuous) | B7: 1/(2u*) = 61.7 of it |
+| (a) exact inner flow on \|z\| ≤ 0.04, jump at u* = 0.04 | 1/(2u*) 61.7 → 12.5; x_Φ sum 8.1×10⁴ → 178 f; ‖R‖ 0.649 → 0.190; B5(1)'s κ₁ condition gone | 32.3–38.5 (35.4) | B7's margin (11.9) beside 1/(2u*) + ln x_Φ. B8 must reach Z_b: only in arc mode, (d) |
+| (c) box h = 10⁻⁹ → 10⁻⁶ | min_∂X \|J_D\| × 1137; Lemma P's box grown with X | 26.5–32.7 (29.6) | Krawczyk's term ‖ℓ̃‖\|E\|/r_C with the jump's Cauchy radius r_C = 10⁻⁶ (the degree test alone: 25.3) |
+| (b) S^{(1)} known | error O(n⁻²): its crossing 14.5–17.5. But the zero moves by J⁻¹S^{(1)}/n, which must stay in 𝒦 | 26.2–32.4 (29.3) | the shift: 𝒦 would have to grow by e^{11.8} before the n⁻² term binds |
+| (d) B8's γ_F | B8's radius condition Z_b ≤ ρ_max, not a condition on n | Z_b ≤ 0.0101 as certified; < 0.021 at best with a smaller γ_F; arc mode ln n ≥ 11.6 | the arc-mode scan, never run |
+
+By Z_b, with (a), then (a) and (c), then all three:
+
+| Z_b | 1/(2u*) | (a) | (a)+(c) | (a)+(c)+(b) | B8's condition |
+|---|---|---|---|---|---|
+| 0.0081 | 61.73 | 82.45–88.64 | 76.67–82.86 | 76.39–82.58 | met (certified radius) |
+| 0.0101 | 49.50 | 70.10–76.29 | 64.32–70.51 | 64.04–70.23 | met (certified radius) |
+| 0.02 | 25.00 | 45.24–51.43 | 39.44–45.63 | 39.18–45.36 | (d) or arc mode |
+| 0.03 | 16.67 | 36.67–42.85 | 30.85–37.04 | 30.60–36.79 | arc mode |
+| 0.04 | 12.50 | 32.28–38.47 | 26.46–32.65 | 26.22–32.41 | arc mode |
+| 0.0528 | 9.47 | 29.01–35.20 | 23.17–29.36 | 22.95–29.14 | arc mode |
+| 0.09 | 5.56 | 25.74–31.92 | 19.83–26.02 | 19.67–25.86 | arc mode |
+
+What the table rests on, lever by lever:
+- (a): B5(1)'s own condition with the exact flow, estimated as n ≥ 10 sup|Z^{(2)}_Φ|/sup|Z^{(1)}_Φ| on the path, is
+  ln n ≥ 4.3 to 6.3. It never binds. Lemma L must also use the exact flow. Its Grönwall bound ε_L = exp(∫g) − 1 is
+  0.353 at 0.0081. If ∫g grows in proportion to Z_b, 1 − ‖V‖‖V⁻¹‖ε_L turns negative near Z_b = 0.012. r(u*) stands in
+  for both ‖R‖ and ε_L, at f = 1 in both columns. ‖ℓ̃‖ and min |J_D| are held. The discs: lemma 6b₁ covers
+  0.00385 ≤ |z| ≤ 0.04 for 0 ≤ arg z ≤ 3π/4, and row 11's band reaches |z| < 0.0528 (A_certify.md §12.4). Z_b = 0.09
+  needs new discs within 0.027 of z*.
+- (c): min |J_D| from the linear model with the stored J(X) (its radius held), Lemma P's complex box X ± h. The degree
+  test keeps falling with h (25.25 at 10⁻⁶), but Krawczyk's derivative term does not, and it binds from h = 10⁻⁸ on
+  (30.53 against 29.86; the scan in h is in `levers.log`). The curvature of J_D across a box of 10⁻⁶ is not
+  estimated.
+- (b): with S^{(1)} computed, the box is centered at x̂ − J⁻¹S^{(1)}/n, and center plus h plus r_C must stay in
+  𝒦 = x̂ ± 2×10⁻⁶. With h = 5×10⁻⁷ the shift may use the other 5×10⁻⁷, which needs ln n ≥ ln C_E +
+  ln(‖J⁻¹‖ ‖V‖ ‖V⁻¹‖ ‖ℓ̃‖ / ((1 − ‖R‖) 5×10⁻⁷)): 26.22 at f = 1, just under (c)'s 26.46. The n⁻² crossing itself
+  is 14.45 at f = 1 (x^{(2)} forced part, zero start data; a factor 10 either way moves it by 1.15). At f = f₁ an
+  enclosure of S^{(1)} as wide as today's x_Φ puts the shift back at (c)'s value. So (b) gains nothing until 𝒦 grows,
+  and every e-fold of 𝒦 lowers (b) and (c) alike.
+- (d): B8's kernel constants depend on ρ_max only. The fixed-radius record at ln n = 90 and the record at 73.89 share
+  ρ_max = 0.0085 and their b_V agree to 3×10⁻⁵ (`b8m_scan_K4_fixedZ.log`). So "B8 closes at 62, fails at 58" means ρ_max
+  ≤ 0.01013 closes and 0.01083 fails. The ray margin s_* falls linearly, s_* = 0.3135 − 14.81 ρ over the five stored
+  rows (the slope between neighbors steepens from −14.40 to −15.17), so no γ_F can take B8 past ρ = 0.0212. In arc mode
+  (`b8m_bounds.py --outer=arc`, B8 only out to |x| = n^0.3) B8 needs n^0.3 > x_F = 20 and (1 + n^0.3)²/n within the
+  closing radius: ln n ≥ 11.63, if the closing radius is the same there (*conjecture*; no arc-mode run is stored).
+
+**Best estimate.** Levers (a) and (c) at Z_b = 0.04, with B8 in arc mode: ln n₀ ≈ 26.5–32.7, midpoint 29.6
+(*numerical evidence* for the terms, *conjecture* for the levers' feasibility). With row 11's band, Z_b = 0.0528:
+23.2–29.4. With B8 as certified (Z_b ≤ 0.0101): 64.3–70.5. B8's own threshold takes over only below ln n ≈ 11.6, in
+arc mode, which no row reaches. The terms that bind after (a) and (c) at 0.04: 1/(2u*) = 12.5, ln x_Φ = 5.2 (to 11.4
+at f₁), Krawczyk's margin 6.0, (1 − μ₊) ln u* = 2.4.
+
+#### 4.4.5 The gap to finite D (step 4)
+
+The computed solutions reach D = 5×10⁴, ln n = ln(D − 2) = 10.82 (README, *numerical evidence*). There is no
+certified finite-D solution of the full equations (L4), and the certificate routes of §2 aim at D 40–60
+(ln n 3.6–4.1). The best estimate, 29.6, is 18.8 above ln(5×10⁴ − 2), a factor e^{18.8} ≈ 1.5×10⁸ in D. The most
+optimistic row, Z_b = 0.09 with all three levers at f = 1, is 19.67, still 8.85 above. So no lever examined here brings
+n₀ within the computed range of D. Closing the gap needs both a smaller e^{1/(2u*)} (a jump further out, u* ≥ 0.09)
+and a 𝒦 many e-folds larger, or a route that does not pass through the inner jump (the next paragraph).
+
+#### 4.4.6 The untested route of 4.3 (step 5)
+
+A validated inner computation polynomial in 1/n would compute Z^{(1)}, Z^{(2)} and the remainder in one run and could
+replace both (a) and (b). In `b5_system.py`'s form the b-mode's equation is 2εz Θ′ = h with ε = 1/n on the derivative,
+so the dependence on 1/n is polynomial but singular at 1/n = 0. A note on that route would need: the slow manifold of
+the b-mode with a validated remainder over 1/n ∈ [0, 1/n_c] (B5(1) bounds the b-mode, the v part of its super-solutions,
+only on its own domain); the start data on the inner arc as polynomials in 1/n from (H8); a parameter region 𝒦 large
+enough to hold the zero's O(1/n) shift, which 4.4.4(b) shows is what limits the matching route; and B8 in arc mode on
+the outside.
+
 #### Progress (#366)
 
 - 2026-12-18 11:40 UTC. Read the notes; `n0_levers.py` reproduces 89.75 (89.632 continuous) and its three controls are
@@ -295,6 +417,9 @@ f = f₁, and the midpoint of that range in ln n.
 - 2026-12-18 12:04 UTC. `n0_inner.py` (Y_in, Z^{(1)}, Z^{(2)}'s forced part and r(u*) along the lateral path) passes its
   four checks, and its control `--mutate=sign` is caught. The lever run over Z_b is going; `n0_levers.py levers` is
   written.
+- 2026-12-18 12:20 UTC. Lever runs done (raw `I366-mac/`). Results in 4.4.3–4.4.6: best estimate 26.5–32.7 at
+  Z_b = 0.04 with (a) and (c); (b) gains 0.24, against the plan's prediction of about half, because the zero's O(1/n)
+  shift must stay in 𝒦; (c) gains 5.8, not 6.9, because Krawczyk's Cauchy term binds.
 
 ## 5. Staged plan
 

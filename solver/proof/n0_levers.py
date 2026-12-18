@@ -364,6 +364,14 @@ def levers(paths):
         print(f"  {u:<7} {R:7.4f} | {rec['a_1']:6.2f} {rec['a_f1']:6.2f} {rec['b5own'] or 0:5.2f} | "
               f"{rec['c_1']:10.2f} {rec['c_f1']:6.2f} | {bb} | "
               + ("certified radius" if rec["b8"] is None else f"arc {rec['b8']:.2f}"))
+    if 0.04 in rows:                                            # lever (c): the box size, at Z_b = 0.04 and f = 1
+        la_ = lnCE(0.04, x1[0.04], 1.0)
+        for h in (1e-9, 1e-8, 1e-7, 3e-7, 1e-6):
+            d, k, m = crossings(c, la_, 1, rows[0.04]["r"], h, max(h, rP0))
+            print(f"  (c) at Z_b = 0.04, f = 1: h = {h:.0e}: degree {d:.2f}, Krawczyk {k:.2f}, min|J_D| {m:.4e}")
+    rs = sorted(b8["rows"], key=lambda r: r["rho_max"])
+    sl = [(q["kernel"]["sstar"] - p["kernel"]["sstar"]) / (q["rho_max"] - p["rho_max"]) for p, q in zip(rs, rs[1:])]
+    print("  B8's s_* between stored rows: slopes " + ", ".join(f"{x:.2f}" for x in sl))
     for name, D, src in FINITE_D:
         print(f"  finite D: D = {name}: ln n = ln(D - 2) = {ln(D - 2):.2f}   ({src})")
     out.update(b8={k: v for k, v in b8.items() if k not in ("rows", "fixed")})
