@@ -7,11 +7,13 @@ Why a smaller arc radius first. The start is a double-precision hier.py state. I
 hier.py's de-mixed conditions at its outer point, to about 1e-7 relative, and the raw jumps grow with the radius as
 e^{1/(2 r^2)} r^{-2<F^2>}. At the matching radius 0.15 of hier.py's M = 7 solves the raw harmonic-7 jump of the start
 is about 22, far outside the range where the jumps are linear in the unknowns (hier.py takes raw jumps up to about
-1e-4 as linear): the first Newton step there moved B3 by 4e-4 (raw I360-mac, run 1). At 0.12 the same jumps are 1.4e6
-times smaller. So the Newton runs on the system at --rho = --xi1 = 0.12 (ray to 0.12, arc at 0.12, every condition at
-its end), and the zero is then refined and checked on the certificate's own system (--rho=0.2 --xi1=0.3 --mixed: the
+1e-4 as linear): the first Newton step there moved B3 by 4e-4 (raw I360-mac, run 1). At 0.12 the same start's largest
+raw jump is 3.8e-6 (run 2). So the Newton runs on the system at --rho = --xi1 = 0.12 (ray to 0.12, arc at 0.12, every
+condition at its end), and the zero is then checked on the certificate's own system (--rho=0.2 --xi1=0.3 --mixed: the
 outer conditions at 0.3, the inner ones at 0.2). Both systems vanish at the same point if the vanishing jumps at one
-radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); the second stage measures that.
+radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); the check measures that. At 0.12 the
+outer Schur complement is about 1e-16 in raw units, so an inner residual spoils the outer step: full steps alternate
+with steps of the higher harmonics alone (--modes=H,full,full,full,H,full,H,full,...; notes/P6_scope.md 8.1).
 
     python3 m7_zero_mp.py run [--rho=0.12] [--xi1=RHO] [--mixed] [--p=A,wf,B3,C3,B5,C5,B7,C7] [--modes=H,full]
                               [--max_iters=8] [--resume] --out=data/M7_zero_mp.json --log=RAW/m7_zero_mp.log
@@ -41,6 +43,7 @@ radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); 
 import json
 import math
 import os
+from decimal import Decimal
 import subprocess
 import sys
 import time
@@ -259,7 +262,8 @@ def compare(o):
         z = json.load(fh)
     A, wf = float(z["zero"][0]), float(z["zero"][1])
     print(f"multiprecision M = 7 zero ({o['zero']}, it {z['zero_it']}, rho {z['path'][2]}, xi1 {z['path'][3]}):\n"
-          f"   A = {z['zero'][0][:22]}, w/w_inf = {z['zero'][1][:22]}; max|g| {z['zero_g_max']:.2e}, full Newton step "
+          f"   A = {Decimal(z['zero'][0]):.20f}, w/w_inf = {Decimal(z['zero'][1]):.20f} (rounded); max|g| "
+          f"{z['zero_g_max']:.2e}, full Newton step "
           f"outer {z['zero_full_step_outer']:.1e}, inner {z['zero_full_step_inner']:.1e}")
     ok = True
     for k, (name, rA, rw, pm, kind) in enumerate(REFS):
