@@ -873,7 +873,9 @@ fits. On the 20 solves from D = 250 to 8000, if Δ is analytic in 1/D
 - **The bar** is the larger of the candidates' half range and the central fit's propagated data error, times a factor
   F = 2.7 calibrated on planted truths: rational ones, a nearer complex pole pair, a branch point and exponentially
   small terms (run planted_X_s20 of [`hp/i1108/wfit.csv`](hp/i1108/wfit.csv)). It is an estimator, not a bound. The
-  value lies inside the bar of the D ≤ 67.77 fits.
+  value lies inside the bar of the D ≤ 67.77 fits. The fit's residual and leave-one-out checks do not test analyticity
+  at the level of the bar: planted c n^(−1/2) and c ln n / n terms that move Δ∞ by up to 1.7×10⁻²¹ pass them
+  ([notes/LADDER_BAND.md](notes/LADDER_BAND.md), #1095).
 - **The far points.** The solves at D = 10⁴, Δ = 1.644930989750304408592326 (error sum 4.4×10⁻²⁶), and at
   D = 2×10⁴, Δ = 1.644412438391850587614423 (1.8×10⁻²⁵), came after that fit. In the fit of all 22 solves
   ([`hp/data/ladder_fit_real22.json`](hp/data/ladder_fit_real22.json)) each is compared with the prediction of the

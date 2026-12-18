@@ -4311,7 +4311,11 @@ def full_solves():
             ("their smallest error sum", min(low), 9.9e-25, 0.1e-25, t_low),
             ("their largest error sum", max(low), 9.9e-20, 0.1e-20, t_low),
             ("chain_fit rows left", len(cf), 0, 1, t_cf),
-            ("full solves at M 64 below D 216", sum(1 for r in full if float(r["D"]) < 216 and r["M"] == "64"), 6, 1, t_cf)]
+            ("full solves at M 64 below D 216", sum(1 for r in full if float(r["D"]) < 216 and r["M"] == "64"), 6, 1, t_cf),
+            ("largest Delta_inf shift that a planted c n^(-1/2) term hides from the checks (#1095)",
+             max(float(r["shift_max"]) for r in csv.DictReader(open(os.path.join(ROOT, "hp/i1095/probe_sqrt_fine.csv")))
+                 if r["shift_max"]), 1.7e-21, 0.1e-21,
+             [(R, "terms that move Δ∞ by up to 1.7×10⁻²¹ pass them")])]
 
 
 @check
