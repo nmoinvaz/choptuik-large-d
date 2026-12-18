@@ -260,7 +260,8 @@ def run_control(outdir, mut=None):
                 f"{'OK' if r['pass'] else 'BAD'}")
             if mut in (None, "locate"):
                 loc = locate_zero(wf, cls, sig, rel, mut, log)
-                dz = float(abs(mp.mpc(loc["value"]) - zt))
+                with mp.workdps(pg.DPS_PLANT):
+                    dz = float(abs(mp.mpc(loc["value"]) - zt))
                 out.update({"locator": {k: loc[k] for k in ("value_str", "log_l2", "start", "spread")}, "dev": dz,
                             "b_pass": dz <= Z1_TOL})
                 log(f"Z1(b) {cls} wf {wf}: located zero {mp.nstr(loc['value'], 15)} (from {loc['start']}), off the "
@@ -310,7 +311,8 @@ def r0(wf, sig, rel, log, mut=None):
     """the reference: the locator in the chord class on the real series against #702's zfit zero and chi"""
     t0 = time.time()
     loc = locate_zero(wf, "chord", sig, rel, mut, log)
-    dz = float(abs(mp.mpc(loc["value"]) - sz.zloc(wf)))
+    with mp.workdps(pg.DPS_PLANT):      # not at the global precision, which is 15 digits before the first plant
+        dz = float(abs(mp.mpc(loc["value"]) - sz.zloc(wf)))
     out = {"located": {k: loc[k] for k in ("value_str", "log_l2", "start", "spread")} | {"parts": parts(loc["value"])},
            "dev": dz}
     log(f"R0 wf {wf}: the chord locator on the real series: {mp.nstr(loc['value'], 20)} (from {loc['start']}), off "
