@@ -533,10 +533,10 @@ the explicit part of the tuned increment is at most C₂ X̄_μ ν/j² for j ≥
 and so is X̄_μ's dependence on ν. The real first tuned order of harmonic ν ≥ 7 also has terms outside the one-step
 class (two non-background factors, nested lapse terms). So the form for tuned inputs is a *conjecture*.
 
-**The test** (`python3 route3_tuned.py 7 800`, about 5 min). It takes `amp_flint.py`'s real expansion to order 7, with
-its tuning, and the exact normalised multiplier sequence R_j of `S_at` for every j ≥ 2, the sequence that `S_at` fits.
-It reports j²|ΔR_j/K_ν|/ν. Fixed before the run: the form holds if the window maxima over [J/8, J/4], [J/4, J/2] and
-[J/2, J] grow by at most 1.25 per window. An O(1/j) part would give about 2.
+**The test** (`python3 route3_tuned.py 7 800`, about 10 s since §10.7). It takes `amp_flint.py`'s real expansion to
+order 7, with its tuning, and the exact normalised multiplier sequence R_j of `S_at` for every j ≥ 2, the sequence that
+`S_at` fits. It reports j²|ΔR_j/K_ν|/ν. Fixed before the run: the form holds if the window maxima over [J/8, J/4],
+[J/4, J/2] and [J/2, J] grow by at most 1.25 per window. An O(1/j) part would give about 2.
 
 | ν | order | first tuned order | M1 | M2 | M3 | M2/M1 | M3/M2 | form |
 |---|---|---|---|---|---|---|---|---|
@@ -574,9 +574,79 @@ python3 route3_bound.py --constants               # 10.2 (~2.5 min); --J0=100 fo
 python3 route3_bound.py --check                   # 10.3 (~7.5 min, 512 bits); PASS, exit 0
 python3 route3_bound.py --check --mutate=plant    # planted violation: FAIL, exit 1
 python3 route3_bound.py --check --mutate=psi      # h2 x 3/2: fails at nu = 3, 5, 7, exit 1
-python3 route3_tuned.py 7 800                     # 10.4 (~5 min): the form holds on amp_flint's tuned sequences; PASS
+python3 route3_tuned.py 7 800                     # 10.4 (~10 s; --serial ~2 min): the form holds on amp_flint's tuned sequences; PASS
 python3 route3_tuned.py 7 800 --mutate=demix      # control: FAIL, exit 1
 ```
+
+### 10.7 Orders 9 and 11, and the ν dependence of C₂ and X̄_μ (#361)
+
+Script `solver/proof/route3_tuned.py`, extended. Written 2026-12-18 for issue #361. Everything here is *numerical
+evidence*, not a proof. The raw logs are in folder I361-mac of the raw-data repository.
+
+**The questions.** §10.4 tested at K = 7 whether tuned inputs keep the increments O(ν/j²). This section extends that
+test to orders 9 and 11, with the `--mutate=demix` control at each. It also measures the two open quantities of §10.4:
+the constant C₂ of (H2′) and the envelope X̄_μ of (H1), as functions of ν up to 11.
+
+**Speed.** The script now builds the expansion with `amp_flint_par.AmpPar`, the same algebra and legacy fit as
+`amp_flint.Amp`, which `--serial` keeps as the reference. The two differ only by the serial code's 50-digit rounding of
+each tuned f. The sequence R_j and the de-mixing control are the same code on both. At K = 7, J = 800 the expansion
+takes 3 s on AmpPar against 107 s on the serial code. Both print §10.4's table digit for digit, and `--mutate=demix`
+still fails every target with ratios 1.29 to 2.01 and exits 1.
+
+#### The rules, fixed before the K = 9 and K = 11 runs
+
+The rules below were written into the script's docstring before any run on real data (commit 424a25f9). The K = 7 run
+of the speed check then printed X̄_μ and Ĉ for ν ≤ 7, two tuned values, too few for the trend rule. No rule was changed
+after it.
+
+1. **The window rule, unchanged.** For each target (ν, k), g_j = j²|ΔR_j/K_ν|/ν, and M1, M2, M3 are its maxima over
+   [J/8, J/4], [J/4, J/2] and [J/2, J]. The form C ν/j² holds if M2/M1 ≤ 1.25 and M3/M2 ≤ 1.25. The run passes if it
+   holds at every first tuned order (ν, ν). J = 800 at every K.
+2. **The targets.** The first tuned orders (ν, ν) for ν = 3 to K, the later orders (1, 3), (1, 5) and (3, 5) of §10.4,
+   and (ν − 2, ν) for ν = 7 to K. At K = 7 this is §10.4's list.
+3. **The envelope X̄_μ (H1).** The input of label ν − 2 of the target (ν, ν) is harmonic μ = ν − 2 at its own first
+   tuned order μ, the table d^{(μ)}_l[μ] as the products use it. With T^μ_l = (a_μ)_l (b_μ)_l / l!, the Kummer sequence
+   of label μ with T^μ_0 = 1, the estimate is X̄_μ = max over 0 ≤ l ≤ J of |X_l|/|T^μ_l|.
+   - It is *converged* if that maximum is at most 1.01 times the maximum over [0, J/2]. Otherwise the ratio still grows
+     at l = J, and X̄_μ is only a lower bound of the supremum (H1) needs.
+   - x_μ = X̄_μ/|X_0| compares the envelope with the input's own amplitude, X_0 = 2f_μ^{(μ)}, the tuned constant. The
+     absolute X̄_μ falls with μ because the tuned amplitudes do, so x_μ is the quantity whose ν dependence matters.
+   - The order-1 background, μ = 1, must give X̄_1 = 1 exactly, a check of the code. The input of the target ν = 3.
+4. **The constant Ĉ(ν) (H2′).** At the first tuned order (ν, ν),
+   Ĉ(ν) = max over j₀ ≤ j < J of j²|ΔR_j/K_ν| / (ν X̄_{ν−2}), with j₀ = max(2ν, 10) as in §10. It is defined only where
+   the window rule holds for that target.
+   - Ĉ measures the whole increment: the explicit part, the interior and the terms outside the one-step class (§10.4).
+     (H2′) concerns the explicit part alone. Under (H1) the interior of the one-step class is at most Cr X̄_μ ν/j², with
+     Cr = 27.885 for μ = ν − 2 (§10.2). So for that class C₂(ν) ≤ Ĉ(ν) + Cr, and a bounded Ĉ is evidence for a bounded
+     C₂. A growing Ĉ would not show that C₂ grows, since the interior or the other terms could be what grows.
+   - Ĉ(3), with the untuned background as input, is printed beside the tuned values but is not in the trend rule.
+5. **Bounded or growing.** Over the tuned ν (ν = 5 to K for Ĉ, and the targets ν = 5 to K for x_{ν−2}; at least three
+   values), s is the least-squares slope of ln v against ln ν (`la.polyfit`), and g is the value at the last ν over the
+   largest value before it. The values are *bounded* if s ≤ 0.5 and g ≤ 1.5, and *growing* otherwise. The slope σ of
+   ln v against ν is printed beside them, for comparison with (★)'s e^{0.736ν}. With three or four values the rule can
+   tell a trend from a constant, not a bounded sequence from one that grows slowly beyond ν = 11.
+6. **Precision guard.** The ball radii of the d tables used, carried through to R_j with the same weights, must stay
+   below 10⁻⁶ of every |ΔR_j|, or the run fails.
+7. **Planted truth** (`--planted`, through the same functions). Synthetic R_j at ν = 5, 7, 9 and 11, J = 800, with
+   ΔR_j/K_ν = X̄ (c ν (1 + 0.3 cos(2ω ln j))/j² + a/j) e^{iνω ln j}:
+   - an O(1/j) part (c = 2, a = 0.2) must fail the window rule at every ν, leaving Ĉ undefined;
+   - C fixed in ν (c = 2, a = 0) must pass, with Ĉ in [c, 1.3c] at every ν, and read *bounded*;
+   - C growing with ν (c = 0.4ν) must pass, with Ĉ in [c, 1.3c], and read *growing*.
+   Synthetic inputs X_l = p_μ φ(l) T^μ_l at μ = 3, 5, 7, 9:
+   - φ = 1 + 0.05 l e^{−l/40} must give x_μ = 1 + 2/e at l = 40 to 10⁻⁴⁰, converged, and read *bounded*;
+   - the same bump times e^{μ/2} must read *growing*;
+   - φ = 1 + ln(1 + l) must be flagged as not converged.
+   The control `--planted --mutate=nonu` drops the 1/ν from g, and must misread the fixed-C plant and exit 1.
+8. **Pilot.** K = 9 runs first, and its time gives the forecast for K = 11. If K = 11 needs more than 3 h of one
+   process on this Mac, it goes to a Linux runner instead.
+
+**The planted truth passes** (raw I361-mac, `planted.log`): every plant reads as planted, the fixed-C plant gives
+Ĉ = 2.600 at every ν, the growing one s = 1.000, and the bump x_μ = 1.7357589 at l = 40. The control misreads both C
+plants (s = 1.000 and 2.000) and exits 1 (`planted_mutate_nonu.log`).
+
+#### Progress
+
+- 2026-12-18 08:33 UTC: rules fixed, planted truth and the K = 7 reproduction done; the K = 9 pilot is next.
 
 ## 11. The head j < 2ν (#1015)
 
