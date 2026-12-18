@@ -267,13 +267,14 @@ def box2_run(M, chart_file, h, ws, out, log=None, max_steps=None, verbose=False)
         steps = C2.integrate2(lo, path, verbose=verbose, log=log, ckpt=ckpt, key=key)
     except CL.PilotStop as e:
         rs, rv, rw, rvx = lo.radii()
+        rc = max(float(abs(x).upper()) for x in lo.q)   # the centre set's Lohner box, which sets |Y gt(0)|'s radius
         res = {"kind": "pilot2", "M": M, "h": h, "w": list(ws), "stopped_at": str(e), "steps": lo.total_steps,
                "sec": time.time() - t0, "sec_per_step": (time.time() - t0) / lo.total_steps, "state_rad": rs,
-               "V0_rad": rv, "W_rad": rw, "VX_rad": rvx}
+               "V0_rad": rv, "W_rad": rw, "VX_rad": rvx, "centre_q": rc, "orders": [NT, NJ], "prec": PREC}
         with open(out, "w") as fh:
             json.dump(res, fh, indent=1)
         print(f"pilot stopped after {res['steps']} steps at {res['stopped_at']}: {res['sec_per_step']:.2f} s/step; "
-              f"radii: state (box) {rs:.2e}, V0 {rv:.2e}, W {rw:.2e}, V(X) {rvx:.2e}")
+              f"radii: state (box) {rs:.2e}, V0 {rv:.2e}, W {rw:.2e}, V(X) {rvx:.2e}, centre max|q| {rc:.2e}")
         return res
     if ckpt and os.path.exists(ckpt):
         os.replace(ckpt, ckpt + ".done")
