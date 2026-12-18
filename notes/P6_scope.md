@@ -902,3 +902,4 @@ changes §§1–8 of this note.
 - 2026-12-18 10:36: read ARMA §§1–4 and CPAM §§1 and 4; records checked on Crossref and zbMATH.
 - 2026-12-18 10:42: raw read log pushed (`I365-mac`, caff84f8b); LIT_REVIEW.md read log and §6.2 committed.
 - 2026-12-18 10:44: this section drafted.
+- 2026-12-18 10:49: checks run (`check_numbers.py --selftest`: 3190 of 3190 pass; `wrap_prose.py`: no new long lines); handed back.
