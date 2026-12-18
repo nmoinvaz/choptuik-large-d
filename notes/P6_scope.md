@@ -449,3 +449,175 @@ Progress (UTC; the first step of #360, set by the triage of 2026-12-17):
   re-tuned at fixed (A, ω)): the outer Schur complement there is about 10⁻¹⁶ in raw units, and an inner residual
   above about 10⁻¹⁷ corrupts it. Full steps 3.6×10⁻⁶, 2.3×10⁻⁶, 2.5×10⁻¹¹, 1.2×10⁻²⁰; max|g| 3.1×10⁻²⁵ after the
   last H step. Next: the floor at 0.12, then the certificate's system (ρ 0.2, ξ₁ 0.3).
+- 2026-12-18 05:16: the run at 0.12 stopped at the floor rule (iteration 12). On the certificate's system the zero's
+  full Newton step is 1.0×10⁻⁴³ (PASS), and the shift control fails as required.
+- 2026-12-18 05:38: the C² pilot at M = 7 ran its 150 steps (start data 145 s, then 1.22 s per step, 104 MB).
+- 2026-12-18 05:50: section written. Stopped here, as #360's first step asks: no certificate run was started.
+
+### 8.1 The zero
+
+The M = 7 zero, by Newton steps on the D-jumps g of `certify_M.py` (proof/A_M.md §1) at 256 bits
+(`solver/proof/m7_zero_mp.py`; the zero and every iteration are in `solver/proof/data/M7_zero_mp.json`):
+
+| quantity | value | from |
+|---|---|---|
+| A | 2.71923774123696315458 | `M7_zero_mp.json` (`m7_zero_mp.py compare` prints it) |
+| ω/ω∞ | 1.00002556319903343257 | the same |
+| run's system (ρ = ξ₁ = 0.12): max\|g\|; full Newton step | 3.1×10⁻⁶⁰; 3.8×10⁻⁶⁰ | `M7_zero_mp.json`, iteration 11 |
+| certificate's system (ρ 0.2, ξ₁ 0.3, mixed): max\|g\|; full step | 3.5×10⁻³⁸; 1.0×10⁻⁴³ (outer), 1.8×10⁻⁴⁴ (inner) | `M7_zero_mp_check.json` (`check`) |
+| every condition at ξ₁ 0.3: max\|g\|; full step | 1.4×10⁻³⁵; 2.2×10⁻⁵⁰ | the same |
+
+What the ± is. Numerical evidence, not a certificate. The zero is the iterate with the smallest max|g|, and its ± is the
+full Newton step: the distance to the zero of g's linearization, with g as the integrator computes it
+(`certify_M.numerics_point`: order 30, local tolerance 10⁻³², from the optimally truncated series). The integrator's
+own error is not in that number. The two systems end at different radii on different step grids (222, 172 steps
+against 292, 111, 38), and the zero of one is the zero of the other to 1.0×10⁻⁴³. They share the start series, the
+equations (`certify_M_sys.SysM`), the integrator and the ray up to 0.12. g is in raw jump units, with no
+normalization, so max|g| is not comparable between the two systems.
+
+Against hier.py's double-precision zeros (`m7_zero_mp.py compare`; the bar, set before the run, is 3 standard errors
+of #1002's zero):
+
+| reference | (A, ω/ω∞) | its ± | distance | in units of its ± |
+|---|---|---|---|---|
+| #1002, ξ₁ 0.15 | (2.719236758, 1.000025616) | 1.64×10⁻⁶, standard error | 9.8×10⁻⁷ | 0.60 |
+| #1004, ξ₁ 0.145 | (2.719237890, 1.000030668) | 6.34×10⁻⁶, standard error | 5.1×10⁻⁶ | 0.81 |
+| B_tail_M7.md §2, revised | (2.71924, 1.000025) | 10⁻⁵, noise estimate | 2.3×10⁻⁶ | 0.23 |
+| B_tail_M7.md §2, affine fit | (2.71922, 1.000022) | 2×10⁻⁵, noise estimate | 1.8×10⁻⁵ | 0.90 |
+
+The checks and their controls: `check` passes (largest full step 1.0×10⁻⁴³ against 10⁻²⁰), and `--mutate=shift` (the
+zero moved by 10⁻¹⁸ in A, with the higher harmonics along the tilt) returns a step of 1.00×10⁻¹⁸ and fails. `compare`
+passes, and `--mutate=ref` (#1002's zero moved by 10⁻⁴ in A) fails.
+
+How it was made. The start is #1002's (A, ω) with the higher harmonics hier.py tuned at its zero (`certify_M.START[7]`).
+At hier's matching radius 0.15 the start's raw harmonic-7 jump was 22, outside the linear range, and the first Newton
+step moved B₃ by 4×10⁻⁴ (raw `I360-mac`, run 1). At 0.12 the same start's largest raw jump was 3.8×10⁻⁶ (run 2), and
+Newton converged once full steps alternated with steps of the higher harmonics alone at fixed (A, ω). The outer Schur
+complement at 0.12 is only 3.4×10⁻¹⁶ and 1.2×10⁻¹⁶ in raw units (`m7_zero_mp.py structure`), so an inner residual of
+1.6×10⁻¹⁴ already spoiled the outer step: it moved A by 3.3×10⁻⁶ where the zero was 9.8×10⁻⁷ away. After the
+alternation the full steps fell as 2.5×10⁻¹¹, 1.2×10⁻²⁰, 1.5×10⁻³⁹ and 3.8×10⁻⁶⁰, and iteration 12 stopped at the
+floor rule: the last full step cut max|g| by 0.23.
+
+The conditioning on the certificate's system (`m7_zero_mp.py structure`, raw units):
+
+| | M = 5 (`data/A_M_refine_M5_d.json`) | M = 7 (`data/M7_zero_mp_check.json`) |
+|---|---|---|
+| cond(Dg) | 1.6×10¹⁵ | 6.2×10²² |
+| harmonic 3 block, then with the higher harmonics eliminated | 5.6×10¹², then 1.1×10⁷ | 5.7×10¹⁷, then 1.1×10⁷ |
+| harmonic 5 block, then eliminated | 3.2×10¹⁴ | 1.8×10²⁰, then 4.1×10¹⁴ |
+| harmonic 7 block | | 1.2×10²² |
+| outer Schur complement | 0.383, 0.204 | 0.384, 0.205 |
+
+The raw conditions at 256 bits carry this, with the Newton steps formed at 768 bits (`certify_M.KPREC`). The
+Schur-corrected conditions of DINF_ANALYTIC.md 4.2 were not needed: they fix a double-precision floor.
+
+### 8.2 What the C² certificate needs at M = 7
+
+The state has 25 complex unknowns (3M + 4) at M = 7, against 19 at M = 5. The C² sets carry 8 first-order columns and
+36 second-order pairs, against 6 and 21. What each piece does at M = 7:
+
+| piece | in M | at M = 7 |
+|---|---|---|
+| `certify_M_sys.SysM` | generic | selftest against inner_np 1.3×10⁻¹⁵ (`--mutate=coupling` fails by 2.4) |
+| `certify_M.py` path, numerics, Newton steps | generic, given START, R0 and ARG for M = 7 (added) | ran here |
+| `fixed_point_M.start_data_M` | generic | ran in the pilot: N = 171, consistent with the series jets |
+| `certify_M2_lohner` (LohnerM2, secondvar) | generic | selftest 2.7×10⁻⁴⁵ (`--mutate=lin2` fails by 0.41) |
+| `certify_M2.py box` | generic | the pilot below |
+| `certify_M2.py chart` | Γ from float64 Dg and D2 | needs multiprecision (1); Γ = 0 for pilots (added) |
+| `certify_M2_fd.py run` | generic | 32 numerics points; not run |
+| `certify_M2_fd.py combine`, `structure` | float64 D2, `la.inv` of D1 | need multiprecision (1) |
+| `certify_M2.py krawczyk`, `controls` (C0–C8, C6b), `d2check`, `export6a` | generic | not run |
+| `certify_M2.py krawczyk --hier` | needs `certify_M.HIER[7]` | its statement (a) cannot hold (3) |
+| `certify_M_recheck.py` (main2) | generic | not run |
+| `start_cover_M2.py` | needs `fixed_point_M.ZEROS[7]` | (3) |
+| `review_M2_d2mid.py` | asserts M = 5 | to generalize (4) |
+
+The changes still needed, none started:
+
+1. **Γ in multiprecision.** The chart and the finite differences' scale analysis read Dg and D² as float64. Eliminating
+   the higher harmonics cancels the harmonic-3 block from 5.7×10¹⁷ to 1.1×10⁷ at M = 7, against 5.6×10¹² at M = 5. So
+   float64 inputs (1.1×10⁻¹⁶) leave Γ's harmonic-3 rows with relative errors near 5×10⁻⁶, against 5×10⁻¹¹ at M = 5.
+   Any Γ is allowed, so this costs margin, not rigor, but the chart is what makes a large enough box pass. Fix:
+   `combine` stores D² as decimal strings, and `chart` and `structure` solve with arb from the centre record's Dg,
+   which `m7_zero_mp.py check --out` keeps to 60 digits. A small change.
+2. **The widths.** h, w₃, w₅ and w₇ come from the scale analysis of `certify_M2_fd.py structure` (proof/A_M2.md §6 at
+   M = 5), which must add the harmonic-7 rows and pairs. They are not known before the finite differences. The cost per
+   step does not depend on them: M = 5 took 2118, 863, 101 steps at every width it tried.
+3. **The hier control.** Statement (a) of `certify_M.hier_check` asks hier.py's zeros to lie in the box's hull. At
+   M = 7 hier's best zero is 9.8×10⁻⁷ from the multiprecision zero in A. The M = 5 box's outer half-width is 10⁻¹⁰,
+   and its cap a few 10⁻⁷ (proof/A_M2.md §6), so (a) cannot hold for a box like it. Keep (b) alone, at hier's
+   standard error, or compare with `M7_zero_mp.json`, which is numerics too. `HIER[7]` and `ZEROS[7]` must be added
+   either way.
+4. `review_M2_d2mid.py` asserts M = 5.
+
+### 8.3 The pilot and the cost
+
+The pilot is the hardest piece, the C² box run, stopped after 150 steps: `certify_M2.py box 7` on a Γ = 0 chart at the
+zero, h = 10⁻¹⁰ and w = 10⁻¹⁸, 10⁻¹⁹, 10⁻²¹, under `/usr/bin/time -l`, at a load average near 3 (raw
+`I360-mac/logs/A_M2_pilot_M7.log` and `.stdout`).
+
+| | M = 5 pilot (`solver/proof/logs/A_M2_pilot_M5_1e-9.log`) | M = 7 pilot |
+|---|---|---|
+| start data | | N = 171 terms, 145 s |
+| step size, steps 25 to 150 | 1.03×10⁻⁴ to 1.22×10⁻⁴ | 1.03×10⁻⁴, then 5.35×10⁻⁵ to 6.11×10⁻⁵ |
+| ray t after 150 steps | 0.0227 | 0.0116 |
+| clock at steps 25 and 150 | 97 s, 191 s: 0.75 s per step | 177 s, 329 s: 1.22 s per step |
+| memory | | 104 MB resident at most |
+
+The steps of a full run, estimated two ways. M = 5's run took 2118, 863, 101 steps against 192, 86, 29 for its numerics
+on the same path (proof/A_M.md), and M = 7's numerics take 292, 111, 38 (`check`); scaling each leg gives about 4470
+steps. Scaling every leg instead by the pilot's start, 1.96 times more steps per unit t than M = 5, gives about 6040.
+The M = 5 run averaged 0.62 s per step over the whole path ((1963 − 48) s for 3082 steps,
+`data/A_M2_box_M5_1e-10.json`), 0.83 times its pilot's rate; at M = 7 that is 1.0 s per step, and 1.22 s at the
+pilot's own rate.
+
+| piece | count | one process, at load average 3 |
+|---|---|---|
+| C² box run | 1 | 4500–6000 steps × 1.0–1.22 s, plus 2 × 145 s of start data: 1.3–2.1 h |
+| finite differences for Γ and the widths | 32 points | 190–250 s each (`check`): 1.7–2.2 h |
+| control boxes (`--mutate=w0`, `chart`, `lin2`; proof/A_M2.md §7) | 3 | 3.9–6.3 h |
+| Krawczyk test, controls C0–C8, d2check, the mpmath recheck | | not measured |
+| total | | 7–11 h, plus the checks |
+
+Load matters: at the load average of 22 seen at the start of this task, one numerics evaluation at 0.12 took 442 s
+(iteration 0), against 176–191 s later at load 3 (iterations 7–10).
+
+### 8.4 Verdict
+
+One C² box run fits this Mac's bound of 3 h of one process only when the machine is quiet: 1.3–2.1 h at load 3, and
+about 2.4 times that at load 22. The whole certificate is 7–11 h of single-process work, so it goes to a Linux runner.
+There it runs in parallel: the 32 finite-difference points in 4 processes (about 0.5 h), then the run and the three
+control boxes at once (about 2 h). Memory is not a constraint (about 0.1 GB per process). Changes 1, 3 and 4 of §8.2
+come first, and the widths (change 2) come from the finite differences before the box runs.
+
+### 8.5 Discrepancies
+
+1. proof/A_M2.md's table gives 38 min for the M = 5 boxes at h = 10⁻¹¹ and 10⁻¹⁰; their records
+   (`data/A_M2_box_M5_1e-11.json`, `_1e-10.json`) give 1963 s, 33 min.
+2. The double-precision c₇ = 1.000022 and A = 2.71922 remain throughout proof/B_tail_M7.md as the zero's value, with
+   what is derived from them: the rest of the summary (lines 27–28, the ratio and the limit 0.999985), §2 (line 178),
+   §3's table and bullets (lines 226–236), the status table (lines 610–614) and the proposed texts (lines 665–700).
+   They also remain in `solver/plot_selection.py` (`TRUNC[7]`) and `solver/inner_pert/ainf_from_states.py`
+   (`A7_QUOTED`, `W7_QUOTED`). The new zero lies inside the old ±2×10⁻⁵ in both A and ω. `solver/proof/trunc_seq_M7.py`
+   takes c₇ from the hier_nb logs, or from `--c7=`, so d₇, κ₇ and the limit can be redone from `M7_zero_mp.json`.
+3. notes/DINF_ANALYTIC.md lines 265–268 still say the M = 5 box runs failed and leave M = 5 uncertified, but
+   proof/A_M2.md certifies M = 5 with the C² chart. Its lines 286–287 ("M = 7 and M = 9 need ... weeks of runs and
+   engineering") predate this section.
+
+### 8.6 Reproduce
+
+From `solver/proof` (about 70 min for the run at load 3, 4 min for each check; S is a scratch folder):
+
+```
+python3 m7_zero_mp.py run --rho=0.12 --modes=H,full,full,full,H,full,H,full,H,full,H,full,H,full --max_iters=14 --out=S/zero.json
+python3 m7_zero_mp.py check --zero=data/M7_zero_mp.json --rho=0.2 --xi1=0.3 --mixed --out=S/check.json      # PASS, exit 0
+python3 m7_zero_mp.py check --zero=data/M7_zero_mp.json --rho=0.2 --xi1=0.3 --mixed --mutate=shift --tilt=data/M7_zero_mp_check.json   # FAIL, exit 1
+python3 m7_zero_mp.py compare --zero=data/M7_zero_mp.json                    # PASS; --mutate=ref: FAIL, exit 1
+python3 m7_zero_mp.py structure --rec=data/M7_zero_mp_check.json
+python3 certify_M2_lohner.py selftest                                         # SELFTEST2 PASS; --mutate=lin2: FAIL
+python3 certify_M2.py chart 7 --centre=data/M7_zero_mp_check.json --out=S/chart.json
+python3 certify_M2.py box 7 --chart=S/chart.json --h=1e-10 --w=1e-18,1e-19,1e-21 --pilot=150 --out=S/pilot.json --log=S/pilot.log
+```
+
+The run is the one made here in three parts (raw `I360-mac/README.md`): each iteration depends only on the previous
+one's 60-digit point, so one command gives the same iterations.
