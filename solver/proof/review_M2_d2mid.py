@@ -12,6 +12,9 @@ bits), not certify_M2's, so its worst ratio is a second computation of d2check's
     python3 review_M2_d2mid.py data/A_M2_box_M5_1e-10.json data/A_M2_fd_M5.json        (any M >= 3)
 Exit status 1 if the midpoint ratio exceeds 1 anywhere. At M >= 7 the chart conversion and Y FD are formed in arb at
 768 bits from the finite differences' decimals (D2_str): the chart term cancels D2's inner rows past what float64 keeps.
+Below M = 7 Y FD, and at every M |Y| err, are the exact products of the float64 arrays, rounded once to float64 (in arb,
+exact_matvec), as d2check's la.matmul: a BLAS product rounds in its own order, and Y FD cancels its terms so far that the worst ratio
+at M = 5 depended on the BLAS (0.013398 or 0.015691 from the same inputs, #1304).
 """
 import json
 import os
@@ -54,6 +57,15 @@ def assemble_M(bx):
     return Y, G1, G2, ell, LV0
 
 
+def exact_matvec(A, x):
+    """A x for a float64 matrix and vector, each entry the exact sum rounded once to float64 (the same bits on every machine)"""
+    ctx.prec = 768
+    v = arb_mat([[arb(a) for a in r] for r in A]) * arb_mat([[arb(b)] for b in x])
+    if any(v[i, 0].rad() != 0 for i in range(len(A))):
+        raise SystemExit("exact_matvec: a sum does not fit in 768 bits, so it is not exact")
+    return np.array([float(v[i, 0].mid()) for i in range(len(A))])
+
+
 bx = json.load(open(sys.argv[1]))
 M = bx["M"]
 m = M + 1
@@ -87,8 +99,8 @@ if M >= 7:
         YFD[(j, k)] = np.array([float(v[i, 0].mid()) for i in range(m)])
 rows = {}
 for p, (j, k) in enumerate(pairs):
-    yfd = Yn @ D2c[:, j, k] if YFD is None else YFD[(j, k)]
-    yerr = np.abs(Yn) @ err[:, j, k]
+    yfd = exact_matvec(Yn, D2c[:, j, k]) if YFD is None else YFD[(j, k)]
+    yerr = exact_matvec(np.fabs(Yn), err[:, j, k])
     for i in range(m):
         z = G2[i][p]
         mid, rad = float(z.mid()), float(z.rad())
