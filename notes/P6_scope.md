@@ -636,9 +636,17 @@ Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360
   corrected quotes of the old zero (item 5). At M = 3 and 5 the chart files and the structure log are bit for bit as
   stored. The width predictor reproduces M = 5's test: see below. The points run at 290 s each in 2 lanes, so the 32
   end near 07:25.
-- 2026-12-18 06:42: 11 of 32 points done. Other jobs on this Mac (8 processes at nice 0) raised the load average to
+- 2026-12-18 06:40: 11 of 32 points done. Other jobs on this Mac (8 processes at nice 0) raised the load average to
   54, and a point now takes 440 s, so the 32 end near 08:00. The kit (`solver/proof/m7_c2_kit.sh`) is written; its
   pilot waits for the points, since it needs the chart and the widths.
+- 2026-12-18 07:08: 23 of 32 points done (the load fell to 4, 170 s a point). The outer columns fail the δ rule:
+  Richardson error 4.6×10⁻⁵ (k = 0) and 3.6×10⁻⁴ (k = 1) of the column maximum at δ = 10⁻¹⁰ (harmonic 3: 1.0×10⁻¹⁸).
+  The cause is the first-order chart: an outer step of 10⁻¹⁰ leaves the inner jumps at up to 0.45 (k = 1, s = ±1) and
+  1.8 (s = ±2), past their linear range, and Dg̃ moves quadratically in s by up to 7.5% (Dg̃₀₀). The cubic term that
+  the error estimate measures scales as δ², so k = 0, 1 are redone at δ = 10⁻¹² (expected 5×10⁻⁹ and 4×10⁻⁸). Also
+  added `certify_M2_fd.py corner`: Y Dg̃'s variation over the box along the outer axes at points of the second-order
+  chart, a necessary condition for the test (V_i ≥ 1 fails it) that P_i, from the centre alone, cannot show. On the
+  first-order chart's points it is 10³ to 2×10⁸ at h = 10⁻¹⁰.
 
 Written down before the runs:
 
