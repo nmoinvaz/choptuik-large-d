@@ -323,6 +323,39 @@ and window reads a true 3.000 as 2.9948, so the reading is consistent with a bra
 bias there, and does not place D* below 3. The global fits of notes/QUADRATIC_FORMULA.md put a branch point at
 2.990–3.003.
 
+**M 512 reading (#1067): the plan, fixed before the fit (2026-12-18).** dh610's M 512 series (raw
+`I1067-dh610/series_D3.0475_M512_N12.npz`, 3777dd75) agrees with M 384 (`I1067-dh610/ref/series_D3.0475_M384p_N12.npz`)
+to 10⁻³ through order 8 (7.4×10⁻⁴ at order 8, `compare4_M512.log`), so orders up to 8 are read.
+`hp/i1067/plants.py` runs `series_singularity.fit` on the windows 3..6, 3..7, 3..8 and 4..8 of both series and of the
+plants below. Each plant is a Taylor series at D₀ 3.0475 of 12 orders, made at 40 digits and rounded to float64, as the
+real series is read.
+
+- S3, one singularity at D = 3: f = 1.6 + 0.3 (D − 3) + 0.9 (D − 3)^μ (1 + c (D − 3)), which is
+  `series_singularity.planted_series` at c = 0.8. μ 0.15, 0.3, 0.5, 0.55, 0.7 and 1.5 at c = 0.8; c −2, −0.8 and 2 at
+  μ = 0.55; a pole (μ = −1, c = 0.8); and a pole with a half-power term, 0.9 (D − 3)⁻¹ (1 + 0.8 (D − 3)^½).
+- G, the S3 form at D* 2.985, 2.990 and 2.995, with μ 0.5 and 0.55 (c = 0.8).
+- T, two singularities: S3's μ 0.55 term plus a second branch point of exponent 0.5 and amplitude 0.3, either at
+  D 3.1075 on the far side (h = +0.06) or as a complex pair at 3.0431 ± 0.06i (the sonic closing's real part).
+
+Checks, each exiting non-zero when it fails: the pole at c = 0.8 reads D* = 3 to 10⁻⁹ on every window, since its ratios
+are constant from order 2; P2 of `series_singularity.py` (μ 0.7, window 3..6) reads within 0.01 of 3; the script's plant
+reproduces `planted_series` bit for bit; and la.lstsq gives the float64 fit's D* to 10⁻⁹. The control `--mutate` plants
+the pole at 3.003 while the checks expect 3.000, and the first check must fail.
+
+The readings, fixed now. S3's bias on a window is the range of its readings minus 3, and the M sensitivity is
+|D*(M 512) − D*(M 384)|. A T plant counts on a window only if its line's rms is at most 10 times M 512's there.
+
+- (O1) M 512's D* lies inside S3's range, widened by the M sensitivity, on every window: the series is consistent with
+  D* = 3 on all four windows, and the sentence above stands.
+- (O2) It lies below that range on 3..8 and 4..8: numerical evidence, within S3, that the nearest singularity seen from
+  D 3.0475 lies below 3. G then names the D* that reads alike. If a counted T plant at D = 3 reads as low, no such claim
+  is made.
+- (O3) It lies below on some windows only: the sentence above holds on the windows inside.
+- (O4) It lies above the range: the singularity reads farther from D₀ than any D = 3 plant.
+
+A drift from 3..6 to 4..8 of the opposite sign to every S3 plant's is reported as a structure S3 does not hold. Each ±
+or range here is a spread over planted structures or fit windows, or the difference of two M. None is an enclosure.
+
 ### 2.7 Smaller items
 
 - **The 1199 double-double states already hold the τ-periodic profiles.** The ℓ = 2 perturbations (§2.1), a test field
