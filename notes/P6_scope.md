@@ -706,10 +706,11 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   --mp=0` refuses the solve (`la.solve`: 1-norm condition 2.6×10¹⁵, good to about 0.29 relative). At M = 5 the arb Γ
   differs from the stored float64 one by 5×10⁻¹¹ to 4×10⁻⁸ relative, and the (z, oo) block of Y D²g̃ after the chart
   falls from 1.4×10⁻¹⁰ to 5.9×10⁻¹⁴ (B3 rows); the certificate of record keeps its float64 chart.
-- **What is left after the chart.** In the second-order chart the (z, oo) block of Y D²g̃ is 5.5×10⁻⁵ (harmonic 3),
-  4.3×10⁻⁶ (5) and 3.3×10⁻⁷ (7) (`structure_M7.log`), all from the pair (1, 0), whose D² comes from the other
-  direction's points than Γ's pair (0, 1). It is the finite differences' error carried into Γ, and the width rule
-  counts it.
+- **What is left after the chart.** In the second-order chart the (z, oo) block of Y D²g̃ on the B rows is, by the
+  certificate's enclosures and the corner points (`review_360/corner_d2.py`, 3.5×10⁻¹⁰ relative), 5.6×10⁻⁵, 4.4×10⁻⁶
+  and 3.4×10⁻⁷ in the pair (0, 1) and −1.5×10⁻⁴, −1.2×10⁻⁵ and −9.2×10⁻⁷ in the pair (1, 1) (harmonics 3, 5, 7). It
+  is the finite differences' error carried into Γ. The width rule counts the (0, 1) part; it does not count the
+  (1, 1) part, where the finite differences show about 0, so P_i (0.069 on B5) is below the margin used (0.091).
 - **The box.** At h = 10⁻¹⁰, as the rule written above asked, no inner widths on the grid give max_i P_i ≤ 0.12, nor at
   10⁻¹² (`widths_M7.log`). This departs from that rule: the box is the largest h on the grid that admits one, the
   command's default, h = 10⁻¹⁴ with w = 10⁻²⁹, 10⁻³¹, 10⁻³² (max P_i 0.069, on B5). Two terms set it: the inner-inner
@@ -781,9 +782,25 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
     expected.
   - The zero, endpoints rounded outward: A ∈ [2.71923774123696, 2.71923774123697], ω/ω∞ ∈ [1.00002556319903,
     1.00002556319904].
-- **Status.** With this pass, Theorem A(7) is *certified* assuming Braaksma's theorem, as A(5) is, once the M ≥ 7
-  additions have an independent review: the chart in arb at 320 bits, the width rule, the corner check and the
-  hier control. Until then it is *numerical evidence*. The run is on one platform, x86-64 Linux.
+- **The independent review** (#360; `solver/proof/review_360/`, raw `I360-mac/review_360/`, 50201bde3) found no rigor defect in
+  the trusted path: the box run, the assembly, the Krawczyk test and the Lohner step are generic in M and unchanged
+  since the M = 5 review, and a pass at M = 7 adds only the M = 7 start tables, which agree with §6's path
+  conditions. The Taylor orders reach only the box run, whose remainders hold at any order. Its other findings:
+  - D2 and d2mid cannot resolve the pairs with an outer index, which carry about 28% of the margin used on B5.
+    `review_360/corner_d2.py` compares those columns of Y l W(X) with the corner points: all 128 entries inside on
+    both boxes, and its w0, chart and lin2 controls fail. The kit runs it.
+  - A second implementation of the C² start data (`fixed_point_M_b_check.py cert2`) agrees on the ord28 main box, and
+    its control `--mutate=w0` fails.
+  - The order 20/12 and 28/16 boxes overlap in every entry of Y g̃(0), Y Dg̃(0) and Y D²g̃ (`review_360/cross_order.py`,
+    largest separation 2.3×10⁻¹⁰); the lin2 box is separated.
+  - On arm64 macOS the kit's checks stage, the export, the centre check and a 400-step pilot of the main box at 28/16
+    reproduce dh610's outputs bit for bit.
+  - `certify_M.fpm_zeros()` is never called, and the §6 scripts read `FPM.ZEROS[M]`, which has no M = 7 entry.
+- **Status.** The M = 7 point certificate is *certified*, assuming Braaksma's theorem (through lemma FP(7)): g has
+  exactly one zero in p(X), and Dg is non-singular there. The chart, the width rule, the corner check and the hier
+  control are not part of the proof. The full box runs ran on x86-64 Linux only. Theorem A(7) is *numerical
+  evidence*: it also needs (H1) lemma S(7) and 6b₀(7), (H2) a 6b₁(7) covering and (H3) lemma 6a(7) on the exported
+  state box ([A_lemmas_M.md](../proof/A_lemmas_M.md) §6), none of which has run.
 
 ## 9. Xie–Tanveer against gap (b) (#365)
 
