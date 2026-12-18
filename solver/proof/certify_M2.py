@@ -21,7 +21,8 @@ gt has exactly one zero in X and every matrix in J(X), in particular Dgt(x), is 
 1977; Neumaier 1990, as in certify_M.py): g has exactly one zero in p(X), and it is simple.
 
     python3 certify_M2.py chart M --centre=refine.json [--use_out] --fd=data/A_M2_fd_M{M}.json [--out=f]
-        the chart (p^, C from the refinement record, Gamma from the finite differences) -> data/A_M2_chart_M{M}.json
+        the chart (p^, C from the refinement record, Gamma from the finite differences) -> data/A_M2_chart_M{M}.json;
+        without --fd, Gamma = 0 (for a pilot)
     python3 certify_M2.py box M --chart=chart.json --h=H --w=W3[,W5] --out=g.json --log=f.log [--pilot=steps]
                               [--mutate=w0|chart|lin2]
         the C^2 run over X = [-H, H]^2 x prod [-W, W]^2 (checkpointed: resumes from g.json.ckpt)
@@ -591,7 +592,8 @@ def d2check(bx, fdfile, verbose=True, mutate=None):
 
 def make_chart(M, centre, use_out, fdfile, out):
     """p^ and C from the refinement record (or point run); Gamma_{i,jk} = -[(Dgt1_HH)^-1 D^2_jk gt1_H]_i from the
-    finite differences (numerics; any Gamma is allowed). M = 1: no inner block, Gamma empty."""
+    finite differences (numerics; any Gamma is allowed). M = 1: no inner block, Gamma empty. No fdfile: Gamma = 0
+    (the first-order chart; for pilots, before the finite differences exist)."""
     ctx.prec = KPREC
     o = {"point": centre} if "_point_" in os.path.basename(centre) else {"centre": centre}
     if use_out:
@@ -599,7 +601,9 @@ def make_chart(M, centre, use_out, fdfile, out):
     pstr, Cm = CM.centre_and_tilt(o, M)
     m = M + 1
     G = []
-    if M > 1:
+    if M > 1 and not fdfile:
+        G = [["0", "0", "0"] for _ in range(M - 1)]
+    elif M > 1:
         fd = json.load(open(fdfile))
         D2 = np.array(fd["D2"])
         # Dgt1 at 0 from the FD record's centre estimate if present, else from the refinement's Dg times T

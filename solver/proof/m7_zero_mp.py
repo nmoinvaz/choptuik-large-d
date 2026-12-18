@@ -18,11 +18,13 @@ radius force the whole jump to vanish (lemma 6a(M), Lemma R of B_tail_M7.md 6); 
         Newton iterations; modes per iteration, the last one repeated. Stops at the floor (AGENTS.md, Runs): a full
         step that cuts max|g| by less than 10x while its max|dz| <= 1e-12 ends the run. Writes --out after every
         iteration. --resume continues from --out's last p_out and history.
-    python3 m7_zero_mp.py check --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed] [--mutate=shift]
-                                [--out=f.json] --log=...
+    python3 m7_zero_mp.py check --zero=data/M7_zero_mp.json [--rho=0.2 --xi1=0.3 --mixed]
+                                [--mutate=shift [--tilt=f.json]] [--out=f.json] --log=...
         g and the full Newton step at the stored zero on the given system. PASS iff the full Newton step (of the
         system used for the steps, and of the xi1 system) is at most 1e-20 in every coordinate. --mutate=shift moves
-        the zero by 1e-15 in A: must FAIL. One integration (tens of minutes). --out writes certify_M.refine's record
+        the zero by 1e-18 in A, with the higher harmonics moved along the tilt C of --tilt (a record of --out), so
+        that the jumps at xi1 stay linear (A alone by 1e-15 puts the raw harmonic-7 jump at 0.3 near 1e7, and the
+        real leg runs into a singularity): must FAIL. One integration (minutes). --out writes certify_M.refine's record
         of one full step there (p_in, p_out, the tilt C, the xi1 system's Dg): a centre for certify_M2_fd.py, the
         chart and the box runs (--centre=f.json [--use_out]).
     python3 m7_zero_mp.py compare --zero=data/M7_zero_mp.json [--mutate=ref]
@@ -46,7 +48,7 @@ import certify_M as CM  # noqa: E402
 M = 7
 FLOOR_CUT, FLOOR_DZ = 10.0, 1e-12      # AGENTS.md "Runs": the floor rule
 CHECK_STEP = 1e-20                      # check: largest full Newton step accepted at the stored zero
-SHIFT = "1e-15"                         # check --mutate=shift: the zero moved by this in A
+SHIFT = "1e-18"                         # check --mutate=shift: the zero moved by this in A (along the tilt)
 # hier.py's M = 7 zeros (double precision; (A, w/w_inf), the quoted +- and what it is)
 REFS = [
     ("#1002 xi1 0.15 (raw I1002-rpi5, rtol 1e-14, 8+8+8 solves)", 2.719236758, 1.000025616, 1.64e-6,
@@ -198,10 +200,18 @@ def check(o):
     mixed = "mixed" in o
     log = o.get("log")
     pstr = list(z["zero"])
+    tag = ""
     if o.get("mutate") == "shift":
         ctx.prec = CM.KPREC
-        pstr[0] = (CM.exact_p([pstr[0]])[0] + arb(SHIFT)).mid().str(60, radius=False)
-    logline(log, f"m7_zero_mp check{' [mutated: A + ' + SHIFT + ']' if o.get('mutate') == 'shift' else ''}: zero "
+        p = CM.exact_p(pstr)
+        ctx.prec = CM.KPREC
+        d = [arb(1), arb(0)] + [arb(0)] * (M - 1)
+        if "tilt" in o:
+            with open(o["tilt"]) as fh:
+                d[2:] = [arb(r[0]) for r in json.load(fh)["C"]]     # T e_0: A with the tilt of the harmonics
+        pstr = [(p[i] + arb(SHIFT) * d[i]).mid().str(60, radius=False) for i in range(M + 1)]
+        tag = f" [mutated: A + {SHIFT}" + (f", along the tilt of {o['tilt']}]" if "tilt" in o else "]")
+    logline(log, f"m7_zero_mp check{tag}: zero "
                  f"of {o['zero']} (it {z['zero_it']}, path rho {z['path'][2]}, xi1 {z['path'][3]}) on path rho "
                  f"{path[2]}, xi1 {path[3]}, mixed {mixed}; {time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} UTC")
     e = evaluate(pstr, log, mixed)
@@ -210,11 +220,10 @@ def check(o):
          "xi1_full_step_inner": amax(e["sFx"], 2), "steps": e["steps"], "sec": e["sec"]}
     worst = max(r["full_step_outer"], r["full_step_inner"], r["xi1_full_step_outer"], r["xi1_full_step_inner"])
     ok = worst <= CHECK_STEP
+    xi1 = (f"; xi1 system: |g| {r['xi1_g_max']:.3e}, full step outer {r['xi1_full_step_outer']:.2e}, inner "
+           f"{r['xi1_full_step_inner']:.2e}") if mixed else ""
     logline(log, f"   |g| {r['g_max']:.3e}; full step outer {r['full_step_outer']:.2e}, inner "
-                 f"{r['full_step_inner']:.2e}" + (f"; xi1 system: |g| {r['xi1_g_max']:.3e}, full step outer "
-                                                  f"{r['xi1_full_step_outer']:.2e}, inner {r['xi1_full_step_inner']:.2e}"
-                                                  if mixed else "") +
-                 f"; steps {e['steps']}, {e['sec']:.0f} s")
+                 f"{r['full_step_inner']:.2e}{xi1}; steps {e['steps']}, {e['sec']:.0f} s")
     logline(log, f"CHECK {'PASS' if ok else 'FAIL'}: largest full Newton step {worst:.2e} against {CHECK_STEP:g}")
     if "out" in o:
         # the record of certify_M.refine (one 'full' iteration at the stored zero: p_in, p_out = p_in + the full
@@ -226,7 +235,7 @@ def check(o):
         pout = [(p[i] + e["sF"][i]).mid().str(60, radius=False) for i in range(M + 1)]
         Cm = CM.tilt_from(e["Dgx"], M)
         rec = {"it": 0, "p_in": list(pstr), "mode": "full", "p_out": pout,
-               "g": [x.str(20) for x in e["gx"]], "Dg": [[x.str(20) for x in row] for row in e["Dgx"]],
+               "g": [x.str(20) for x in e["gx"]], "Dg": [[x.str(60) for x in row] for row in e["Dgx"]],
                "mixed": mixed, "g_mixed": [x.str(20) for x in e["g"]],
                "full_step_xi1": [x.str(10) for x in e["sFx"]], "full_step": [x.str(10) for x in e["sF"]],
                "H_step": [x.str(10) for x in e["sH"]], "steps": e["steps"], "sec": e["sec"]}
