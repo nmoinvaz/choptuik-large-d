@@ -50,7 +50,9 @@ started with 'spawn', so this runs the same way on Windows; keep calls under an 
    The 'fit resid' printed in legacy mode is now computed on midpoints; before, it was dominated by the radii of y,
    which |G| ~ 1e29 amplifies, and printed values > 1 that did not mean the fit had failed.
 For K >= 13 use --fit phys with prec 640 (see the docstring of fit_phys); the legacy basis is reliable only to k = 11
-(sigma_5, to ~1e-9 at J = 1000; sigma_1..4 are biased by ~3e-10 at J = 500).
+(sigma_5, to ~1e-9 at J = 1000; sigma_1..4 are biased by ~3e-10 at J = 500). Its tuned f_mu^(mu) are biased from k = 3
+on: against the phys fit at J = 800 by 1.1e-12 of f at mu = 3 and 2.6e-6 at mu = 9 (solver/proof/route3_tuned.py
+--fits; notes/P6_route3.md 10.7).
 
 5. --trunc M: hier.py's M-harmonic model (inner_np's truncation; #1016, solver/proof/amp_trunc_hiermodel.py): odd
    harmonics |mu| <= M (y, sigma, F) and even harmonics |mu| <= M + 1 (c, E) in every product, in the e^{-P} and <F^2>
