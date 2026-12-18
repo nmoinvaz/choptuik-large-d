@@ -5,7 +5,7 @@ an independent reviewer subagent of t5, under Nathan Moinvaziri's direction. The
 reasoning, only its code, note, logs and issue comments. Python 3.14.7, python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0.
 
 ```
-cd solver/proof && python3 entire_cert_omega_check.py real      # exit 0; --mutate=box|tail|homega|coef|stated
+cd solver/proof && python3 entire_cert_omega_check.py real      # exit 0; --mutate=box|tail|homega|coef|stated|round
 cd solver/proof && python3 entire_cert_omega_check.py planted   # exit 0, about 20 s; --mutate=box|tail|homega|coef|hermite
 cd solver/proof && python3 entire_cert_omega_probe.py           # exit 0
 ```
@@ -229,6 +229,36 @@ r 0.516838, b 1). Its M = 16.73 is a rigorous arc bound computed here.
 - D1: the Hermite bounds dominate the exact remainder, at ratios up to 0.0799.
 - D2 and D3: the node and box enclosures contain the exact values.
 - C1 passes, and P1 puts the planted zero inside K(X).
+
+### 4.1 The strings' rounding (#687)
+
+The (H_σ) radii of both codes include the rounding of the node files' 20-digit strings. Each code derives its own
+bound, and the second code's derivation was written before its author read the first code's.
+
+**How a part is written.** `amp_flint_par.py` writes `sigma_str` from `[to_mp(z) for z in sig]` by mpmath's
+`nstr(·, 20)`.
+- `to_mp` (`amp_flint.py`, at 60 digits) rounds the ball's midpoint to 203 bits, to nearest, so the value T it writes
+  is within 2⁻²⁰³|T| of the midpoint x.
+- `nstr` calls `to_str(T, 20)`, which takes 23 digits from `to_digits_exp`. That floors |T| twice, in `to_fixed` and
+  `bin_to_radix`, at 86 bits, so the decimal V it rounds satisfies V ≤ |T| < V + 10⁻ᵈ + 2⁻ᶠ, with f = 86 − exp − bc.
+- `to_str` rounds up when the 21st digit is 5 to 9 and truncates otherwise. A carry only raises the exponent. Fixed
+  notation is used for exponents −5 to 19, `d.ddde±N` otherwise, and trailing zeros are dropped (`1.0` is kept).
+
+**The bound** (*proved* by hand): with E the string's exponent and u = 10^(E−19), each part is within
+(½ + 2⁻¹⁸) u of the midpoint, and `0.0` is exact. Truncation can exceed u/2 by up to 2⁻ᶠ < 2.6×10⁻⁶ u when T lies
+just above a half point, so half a unit alone is not a bound. It holds for exponents below 3500 bits in size, and the
+data's are below 400 decimals. mpmath 1.1.0–1.3.0 have the same `to_str`, `to_digits_exp` and `to_fixed`; 1.4's
+rounding stays within the bound.
+
+**The two codes.**
+- First code: `half_units`, (½ + 10⁻³) u per part, the parts summed; T0 on 73 planted values, two of them just above
+  half points (mutations `nohalf`, `half`).
+- Second code: `round_bound` / `round_rad`, (½ + 2⁻¹⁸) u per part, combined in quadrature; W1 runs the writer's path
+  on 4234 midpoints, ties, carries and values above half points among them, and compares in exact fractions (largest
+  |x − s| 0.5000018 u; mutation `round`, exactly ½ u, fails it).
+- Their δ from the rounding differs by the factor 0.78–0.81, from the constant and the quadrature alone. Both read the
+  exponent with `Decimal.adjusted()` and make their test strings with the installed mpmath, so neither can detect a
+  writer that behaved differently from mpmath 1.3.0's source.
 
 ## 5. Proposed text (not applied)
 

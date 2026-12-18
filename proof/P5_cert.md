@@ -20,7 +20,7 @@ python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0, 300-bit arb balls.
 ```
 cd solver/proof && python3 entire_cert_omega.py planted     # exit 0
 cd solver/proof && python3 entire_cert_omega.py planted --mutate=box   # also tail homega holdout node node10 holdT coef hermite node11
-cd solver/proof && python3 entire_cert_omega.py real        # exit 0; --mutate=box tail homega holdout node node10 holdT coef nohalf each exit 0 when its check fires
+cd solver/proof && python3 entire_cert_omega.py real        # exit 0; --mutate=box tail homega holdout node node10 holdT coef nohalf half each exit 0 when its check fires
 ```
 
 ## 1. What the code proves
@@ -90,11 +90,15 @@ view. None sits at the edge of passing: ρ_t ≥ 6 passes, and so do C × 32 and
     w = 0.99 and 1.01 there is no J 1500 file for m = 22, so its J spread is ω∞'s relative spread times |s₂₂|.
   - The rounding is (½ + 10⁻³) of a unit in the 20th significant digit of each of s_m's real and imaginary parts,
     summed (`half_units`). It bounds |s_m − the run's value|, so (H_σ) holds when the run's value is within
-    10 × (fit error + J spread) of σ_m. The strings are mpmath's `nstr` at 20 digits, which drops trailing zeros
-    (σ₀ = 1 is written `1.0`), so the digit count is the most digits of any string in the file. The thousandth of a
-    unit covers `nstr`'s rounding of a value it first truncates at 23 digits and 10 more bits.
-  - At m ≤ 7 the rounding is the larger term at every node. Without it, (H_σ) could not hold there for the run's own
-    σ_m. The rounding is at most 5.5×10⁻²⁰ of |s_m|.
+    10 × (fit error + J spread) of σ_m.
+  - The bound is *proved* by hand from mpmath's source (P5_cert_review.md §4.1). The run reads its ball's midpoint at
+    203 bits (`to_mp`, under 10⁻⁴⁰ of a unit), and `nstr(·, 20)` rounds a decimal it first floors at 23 digits and
+    10 more bits (`to_str`, `to_digits_exp`). So |x − s| < (½ + 3×10⁻⁶) of a unit per part. The unit is read from the
+    string's exponent, since `nstr` drops trailing zeros (σ₀ = 1 is written `1.0`); a string of more than 20 digits
+    is refused. It assumes the files were written by mpmath 1.1.0–1.4.1: `to_str` is the same in 1.1.0–1.3.0, and
+    1.4's stays within the bound. T0 tests it.
+  - At m ≤ 7 the rounding is the larger term at every node. Without it, (H_σ) asked the strings to be exact well below
+    their last digit at m = 1–6. The rounding is at most 5.5×10⁻²⁰ of |s_m|.
   - The largest radius is 1.4–1.7×10⁻¹¹ of |s_m|, at m = 22.
   - Source files: `scan45J1250`, at 0.99, 1.00 and 1.01. The held-out nodes 0.995 and 1.005 carry the rounding too.
     The five-node set's radii are never read: the K = 19 rule, T3, T4 and the printed quartic use its midpoints only.
@@ -142,7 +146,7 @@ and Q2, which run in the planted stage only, on the real data. T0 runs in the re
 
 | check | what it tests | real data | its mutation |
 |---|---|---|---|
-| T0 | (H_σ)'s rounding term: 71 values known to 300 bits (the planted σ₀–σ₂₂ at the three nodes, and two that are written with dropped zeros) are written as `amp_flint_par.py` writes `sigma_str`. Each real and imaginary part must lie within its term of its string, and at a radius of 10⁻²⁵\|v\| without the term some part must miss | real stage only: 142 of 142 parts inside, largest \|v − s\|/term 0.995; 141 of 142 miss without it: pass | `nohalf` (no rounding term anywhere in the run) fails T0, and reproduces the run as it was before the term, apart from the two new lines |
+| T0 | (H_σ)'s rounding term: 73 values known to 300 bits (the planted σ₀–σ₂₂ at the three nodes, two that are written with dropped zeros, and two just above half points, which `nstr` leaves more than half a unit away) are written as `amp_flint_par.py` writes `sigma_str`. Each real and imaginary part must lie within its term of its string, and at a radius of 10⁻²⁵\|v\| without the term some part must miss | real stage only: 146 of 146 parts inside, largest \|v − s\|/term 0.998; 145 of 146 miss without it: pass | `nohalf` (no rounding term anywhere in the run) fails T0, and reproduces the run as it was before the term, apart from the two new lines; `half` (exactly half a unit) fails T0 at the two values above half points |
 | C1 | K(X) ⊂ int X at h = 10⁻⁴ | margins 6.8×10⁻⁵ and 8.1×10⁻⁵ of 10⁻⁴: pass | `box` (centre moved 3h in w), `tail` (C × 10⁵), `homega` (M × 10⁴), `coef` (rad₂₂ = \|σ₂₂\|): each fails C1 |
 | T1 | (H_T) at K = 22 on the held-out g₂₃, g₂₄ at ω∞ (the K 49 files, J 1250 and J 1500) | 0.044–0.089 of the bound from the midpoints: pass. Under the (H_σ) radii, g₂₃ and g₂₄ are uncertain by 1.2 and 6.6 times the bound, so T1 is evidence at the J-spread level (J 1250 and J 1500 agree to 0.010 and 0.003 of the bound) | `holdT` (σ₂₃ × (1 + 10⁻⁶)) fails T1 |
 | T1b | the same rule at K = 19, calibrated on the five nodes, on the held-out g₂₀–g₂₂ (three nodes) and g₂₃, g₂₄ (ω∞) | at most 0.106 of the bound: pass | `node10` (σ₁₀ at 1.01 × (1 + 10⁻⁷)) fails T1b |
@@ -205,7 +209,13 @@ After the review (#1114, 2026-12-03), its findings 3, 6 and 7:
 
 After the triage of 2026-12-18 (#687):
 - The (H_σ) radii include the rounding of the 20-digit strings. At m ≤ 7 the rule's radius had been below it, so
-  (H_σ) as stated could not hold for the run's own σ_m. T0 tests the term, with the mutation `nohalf`.
+  (H_σ) asked the strings to be exact well below their last digit at m = 1–6. T0 tests the term, with the mutations
+  `nohalf` and `half`.
+- The second implementation adds its own bound of the rounding, (½ + 2⁻¹⁸) of a unit per part combined in quadrature,
+  with the check W1 and the mutation `round` (P5_cert_review.md §4.1). Its δ from the rounding is 0.78–0.81 of the
+  first code's, from those two choices alone; its log's other lines are unchanged.
+- `entire_cert_rig.py`'s fixed-w step reads the strings as balls of radius `sigma_err` with no rounding term, so its
+  (H_σ) has the same gap. It is not fixed here.
 - The real stage and its eight earlier mutations reproduce their log line for line, apart from two new lines each:
   the rounding's summary and T0. δ at x_c grows by 2.4–2.5×10⁻¹⁵ at the three nodes and 4.9–5.3×10⁻¹⁵ at the held-out
   nodes (`delta_round`). The Krawczyk margins of the JSON's scan shrink by 2.5–3.9×10⁻¹⁴ at h = 10⁻⁶ and 10⁻⁵ and
