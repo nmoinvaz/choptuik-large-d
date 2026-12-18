@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 382 result · 62 negative · 85 correction · 7 retraction · 37 superseded
+58 discovery · 383 result · 62 negative · 85 correction · 7 retraction · 37 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f715"></a>F715 | 2026-12-18 | #1023 three grids at D 40.02 (K 0, Nt 32): deep count d = 2, 4, 6 at N = 101, 121, 141. Per grid ISOLATED, ISOLATED, SET (2, at the noise); across grids UNDECIDED by the registered bars (d != 4; tau at the dd floor). With four holds every first-order gain falls by rank, by 570-5500 (101 to 121) and 63-880 (121 to 141): weak directions that grow with the grid. | numerical evidence | numerics method | [#1023](https://github.com/nmoinvaz/choptuik-large-d/issues/1023) |
 | <a id="f714"></a>F714 | 2026-12-18 | #1023 held re-solve, RT system at D 40.02 (32x121): holding all four deep coordinates solves it to 2.5e-56. The registered bars read SET (their floor came from the unheld run, 2.8e-49). Seen after the runs: Phi is linear in the offset, 1.6e6 above the four-hold floor, first-order gains 8.7e-38 to 5.1e-32, which reads isolated at this grid. New bars and a second grid needed. | numerical evidence | numerics method | [#1023](https://github.com/nmoinvaz/choptuik-large-d/issues/1023) |
 | <a id="f713"></a>F713 | 2026-12-18 | #1291 merged (main ac1daaaa): hp takes its dense and staircase solves, derivative-matrix borrows, Horner jet coefficients and Mobius product step from multidouble 10.4.0 and multishoot 10.2.0, -125 lines in hp/src. End-to-end on arm64 (mm5, set 3): +0.9% of time against main, bits equal; hp_bits ref/scaled/jets/lu pass on Ubuntu, Windows and macOS. | numerical evidence | numerics method | [#1301](https://github.com/nmoinvaz/choptuik-large-d/issues/1301) [#1291](https://github.com/nmoinvaz/choptuik-large-d/issues/1291) |
 | <a id="f712"></a>F712 | 2026-12-18 | #1304: review_M2_d2mid.py's M = 5 midpoint ratio depended on the BLAS (Accelerate 0.013398, OpenBLAS 0.016547, stored log 0.015691): Y times D2 cancels terms of 1.7e15 to 5.4e11. Formed exactly in arb and rounded once, it is 0.0161796516007906 with either BLAS, equal to d2check's in every digit; verdict unchanged. check_la_sites now fails a whole-file review exemption of a step 5 script. | numerical evidence | P2 certificate | [#1304](https://github.com/nmoinvaz/choptuik-large-d/issues/1304) |
