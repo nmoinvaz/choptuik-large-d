@@ -344,10 +344,11 @@ caps the outer half-width at a few 10⁻⁷ (the inner rows' (outer, inner) pair
 | run | box (h; w₃, w₅) | steps | time | the test | margins |
 |---|---|---|---|---|---|
 | T33 (C¹, A_M.md §6.3, for comparison) | 10⁻¹³; 10⁻¹⁹, 10⁻²³ | 2118, 863, 101 | | fails | −13.8, −12.3, +0.36, +0.37, −487, −483 |
-| `data/A_M2_box_M5_1e-11.json` | 10⁻¹¹; 10⁻¹⁹, 10⁻²⁰ | 2118, 863, 101 | 38 min | passes | 1.000, 1.000, 0.989, 0.989, 0.991, 0.991 |
-| `data/A_M2_box_M5_1e-10.json` | 10⁻¹⁰; 10⁻¹⁸, 10⁻¹⁹ | 2118, 863, 101 | 38 min | passes | 0.996, 0.998, 0.889, 0.889, 0.912, 0.911 |
+| `data/A_M2_box_M5_1e-11.json` | 10⁻¹¹; 10⁻¹⁹, 10⁻²⁰ | 2118, 863, 101 | 33 min | passes | 1.000, 1.000, 0.989, 0.989, 0.991, 0.991 |
+| `data/A_M2_box_M5_1e-10.json` | 10⁻¹⁰; 10⁻¹⁸, 10⁻¹⁹ | 2118, 863, 101 | 33 min | passes | 0.996, 0.998, 0.889, 0.889, 0.912, 0.911 |
 
-(`logs/A_M2_krawczyk_M5_1e-11.log`, `logs/A_M2_krawczyk_M5_1e-10.log`; the h = 10⁻⁹ run is in §6.5.) On the
+(`logs/A_M2_krawczyk_M5_1e-11.log`, `logs/A_M2_krawczyk_M5_1e-10.log`; the h = 10⁻⁹ run is in §6.5. The times are
+the records' `sec`, 1963 s each, from the regeneration of #1159 on another Mac; the first runs took 38 min.) On the
 h = 10⁻¹⁰ box the contributions are at most 6.8×10⁻¹⁰ (|Y g̃(0)|), 2.5×10⁻⁷ (first order) and 2.2×10⁻² per pair
 (second order); the largest are the inner-inner pairs of the inner rows, the intrinsic terms that set the inner
 widths, while the (outer, outer) pairs that the chart removes contribute at most 2.15×10⁻⁶ there. In the outer rows the
@@ -447,7 +448,7 @@ with V the x-derivatives in the second-order chart), max radius 4.3×10⁻⁴; a
 
 ### 6.5 M = 5 on a ten times larger outer box
 
-The run at h = 10⁻⁹, w = (10⁻¹⁷, 10⁻¹⁸) (`data/A_M2_box_M5_1e-9.json`, 2118, 863, 101 steps, 37 min) fails on its own
+The run at h = 10⁻⁹, w = (10⁻¹⁷, 10⁻¹⁸) (`data/A_M2_box_M5_1e-9.json`, 2118, 863, 101 steps, 32 min) fails on its own
 box in the harmonic-3 rows (margins 0.961, 0.981, −0.118, −0.120, 0.109, 0.108; `logs/A_M2_krawczyk_M5_1e-9.log`).
 The failing terms are the inner-inner pairs, ten times those of the h = 10⁻¹⁰ run because the inner widths are ten
 times larger: the intrinsic limit of §6.4, not the enclosure. On its sub-box h = 10⁻⁹, w = (10⁻¹⁷, 5×10⁻¹⁹) (found by

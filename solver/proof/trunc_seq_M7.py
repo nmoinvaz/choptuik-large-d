@@ -14,6 +14,9 @@ Estimators (planted-truth tested below before use, pass criteria fixed in advanc
   Aitken on the last three zeros (the same thing written differently; kept as a cross-check of the arithmetic)
 
     python3 trunc_seq_M7.py [--c7=w,A,B3,C3,B5,C5,B7,C7] [--planted [--mutate=nocorr]] [--pilot] [--amp]
+
+The M = 7 zero of record is the multiprecision one (data/M7_zero_mp.json, m7_zero_mp.py; notes/P6_scope.md 8.1):
+    python3 trunc_seq_M7.py --c7=$(jq -r '[.zero[1], .zero[0], .zero[2:][]] | join(",")' data/M7_zero_mp.json)
 """
 import glob
 import os
@@ -197,7 +200,8 @@ def main():
         ait = c7 - (c7 - c5) ** 2 / ((c7 - c5) - (c5 - c3))
         print(f"ratio per pair d_7/d_5 = {r:+.4f} (d_5/d_3 = {d5 / rows[1][2]:+.4f});  geometric limit L = {L:.6f}, "
               f"Aitken {ait:.6f}")
-        print(f"untruncated bracket {BRACKET[0]}-{BRACKET[1]} (Pade {PADE}): L {'inside' if BRACKET[0] <= L <= BRACKET[1] else 'outside'}")
+        print(f"untruncated bracket {BRACKET[0]}-{BRACKET[1]} (Pade {PADE}): L {'inside' if BRACKET[0] <= L <= BRACKET[1] else 'outside'}"
+              f"; L - Pade {L - PADE:+.2e}, 1 - L {1 - L:+.2e}")
         tail = L - c7
         print(f"M > 7 tail in omega/omega_inf: {tail:+.2e}  ~ |r_1| {abs(tail) * DR_DW:.3f} (at |dr_1/dw| = {DR_DW:.1e});"
               f" needed below ~3.9 for a 1e-3 box: margin {3.9 / max(abs(tail) * DR_DW, 1e-30):.0f}")

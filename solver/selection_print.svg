@@ -129,15 +129,15 @@
 <line x1="60.0" y1="534.0" x2="210.0" y2="534.0" stroke="#52514e" stroke-width="1"/>
 <text x="135.0" y="568.0" font-size="11" fill="#52514e" text-anchor="middle" font-weight="normal">harmonics kept</text>
 <text x="12.0" y="449.0" font-size="11" fill="#52514e" text-anchor="middle" transform="rotate(-90 12.0 449.0)">|ω*/ω∞ − 1|</text>
-<path d="M78.8,386.2 L116.2,425.4 L153.8,469.8 L191.2,522.4" fill="none" stroke="#e87ba4" stroke-width="2" stroke-opacity="0.85" stroke-linejoin="round"/>
+<path d="M78.8,386.2 L116.2,425.4 L153.8,469.8 L191.2,519.9" fill="none" stroke="#e87ba4" stroke-width="2" stroke-opacity="0.85" stroke-linejoin="round"/>
 <g><circle cx="78.8" cy="386.2" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>M = 1: ω/ω∞ = 0.776994 (-22.301%)</title></g>
 <text x="87.8" y="380.2" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">−22.3%</text>
 <g><circle cx="116.2" cy="425.4" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>M = 3: ω/ω∞ = 1.015603 (+1.560%)</title></g>
 <text x="125.2" y="419.4" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">+1.56%</text>
 <g><circle cx="153.8" cy="469.8" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>M = 5: ω/ω∞ = 0.999228 (-0.077%)</title></g>
 <text x="162.8" y="463.8" font-size="10" fill="#0b0b0b" text-anchor="start" font-weight="normal">−0.0772%</text>
-<g><circle cx="191.2" cy="522.4" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>M = 7: ω/ω∞ = 1.000022 (+0.002%)</title></g>
-<text x="182.2" y="526.4" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">+0.0022%</text>
+<g><circle cx="191.2" cy="519.9" r="4.5" fill="#e87ba4" stroke="#fcfcfb" stroke-width="2"/><title>M = 7: ω/ω∞ = 1.000026 (+0.003%)</title></g>
+<text x="182.2" y="523.9" font-size="10" fill="#0b0b0b" text-anchor="end" font-weight="normal">+0.0026%</text>
 <line x1="191.2" y1="534.0" x2="191.2" y2="492.2" stroke="#e87ba4" stroke-width="2" stroke-dasharray="3 3"/>
 <g><circle cx="191.2" cy="492.2" r="4.5" fill="#fcfcfb" stroke="#e87ba4" stroke-width="1.6"/><title>M = 7 predicted from M ≤ 5: 0.99997–1.00017</title></g>
 <text x="191.2" y="483.2" font-size="10" fill="#0b0b0b" text-anchor="middle" font-weight="normal">predicted</text>

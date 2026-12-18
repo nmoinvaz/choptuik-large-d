@@ -9,7 +9,11 @@ choices). The central value is the median over G, and s = max_G |A_inf - median|
 error bar. The reference choice for sensitivities and diagnostics is kmax 8, dlo 20, all states.
 
 Selection (conditional on Conjecture 1). A_7 is the affine-fit zero of the ten M = 7 logs (m7_outer.py --fit,
-proof/B_tail_M7.md 2 and 10), with noise +-2e-5 (the scatter of repeated solves, not an enclosure). Its truncation tail
+proof/B_tail_M7.md 2 and 10), with noise +-2e-5 (the scatter of repeated solves, not an enclosure). That fit is
+superseded by the multiprecision zero (solver/proof/data/M7_zero_mp.json, m7_zero_mp.py; notes/P6_scope.md 8.1),
+which lies inside its noise: --zero=mp takes A_7 and w_7 from it (its full Newton step is 1e-43, so the noise term is
+0), checks R2 against its omega limit (B_tail_M7.md 3), and still reproduces the fit as R1. The default stays the fit,
+the input of notes/EEG_PROFILE.md 3.5.1's numbers. Its truncation tail
 is trunc_seq_M7.py's geometric estimator on the A sequence M = 3, 5, 7, L_A = A_7 + d_7 k/(1 - k) with k = d_7/d_5, and
 that estimator's planted error formula |A_7 - L_A| (|e| + 0.05)/(1 - |k|), with e = k/k_5 - 1 the drift of the ratio.
 The limit under five scenarios for the ratios past M = 7 is given too, since the measured drift is far outside the
@@ -25,6 +29,7 @@ truth), C (the 1e-5 shift), the mutations slope and step, R1 and R2 (the selecti
                                          [--summary=F]
     python3 ainf_from_states.py controls FIELDS... [--json=F] [--summary=F]   # C, slope, step and Pm together
     python3 ainf_from_states.py selection [--json=F]               # A_7, its tail, R1, R2 (no fields needed)
+    --zero=mp (states, selection): the multiprecision M = 7 zero in place of the fit
 
 --summary=F merges the command's few numbers into F, keeping the other commands' keys (data/ainf_from_states.json is
 the notes' copy).
@@ -79,8 +84,12 @@ M7_LOGS = ["hier_nb_M7_fixA_h3_xi015_at_M5zero.log", "hier_nb_M7_fixA_xi015_newt
            "hier_nb_M7_fixA_xi015_newton2_repeat_b.log", "hier_nb_M7_fixA_xi015_newton3.log",
            "hier_nb_M7_fixA_xi015_local_dA.log", "hier_nb_M7_fixA_xi015_local_dw.log",
            "hier_nb_M7_fixA_xi015_fit3.log", "hier_nb_M7_fixA_xi015_fit3_repeat.log"]
-A7_QUOTED, W7_QUOTED, LW_QUOTED = 2.719219, 1.000022, 0.999985
+A7_QUOTED, W7_QUOTED, LW_QUOTED = 2.719219, 1.000022, 0.999985    # the fit's zero and its omega limit
 A7_NOISE = 2e-5
+# --zero=mp: the multiprecision zero (notes/P6_scope.md 8.1) and its omega limit (B_tail_M7.md 3, trunc_seq_M7.py)
+MP_ZERO_FILE = os.path.join(REPO, "solver", "proof", "data", "M7_zero_mp.json")
+LW_QUOTED_MP = 0.999989
+ZERO = "mp" if "--zero=mp" in sys.argv else "fit"
 R1_TOL, R2_TOL = 1e-6, 2e-6
 R1_SCATTER = 0.1                         # the repeats' scatter in r_1 (B_tail_M7.md 2)
 
@@ -285,25 +294,33 @@ def selection(verbose=True):
     J = C[1:].T
     A7, w7 = pref - np.linalg.solve(J, C[0])
     noise_row = float(R1_SCATTER * np.linalg.norm(np.linalg.inv(J)[0]))
+    r1 = bool(abs(A7 - A7_QUOTED) <= R1_TOL and abs(w7 - W7_QUOTED) <= R1_TOL)
+    A7f, w7f, noise, lw = A7, w7, A7_NOISE, LW_QUOTED
+    if ZERO == "mp":
+        with open(MP_ZERO_FILE) as fh:
+            z = json.load(fh)["zero"]
+        A7, w7, noise, lw = float(z[0]), float(z[1]), 0.0, LW_QUOTED_MP
     gA = geometric([TS.M1["A"], TS.M3["A"], TS.M5["A"], A7])
     gW = geometric([TS.M1["c"], TS.M3["c"], TS.M5["c"], w7])
     est = estimator_scenarios(gA, gW["k"])
-    r1 = bool(abs(A7 - A7_QUOTED) <= R1_TOL and abs(w7 - W7_QUOTED) <= R1_TOL)
-    r2 = bool(abs(gW["L"] - LW_QUOTED) <= R2_TOL)
-    out = dict(A7=float(A7), w7=float(w7), n_solves=len(use), noise=A7_NOISE, noise_A_row=noise_row, A_seq=gA,
-               w_seq=gW, scenarios=est, R1=r1, R2=r2)
+    r2 = bool(abs(gW["L"] - lw) <= R2_TOL)
+    out = dict(A7=float(A7), w7=float(w7), n_solves=len(use), noise=noise, noise_A_row=noise_row, A_seq=gA,
+               w_seq=gW, scenarios=est, R1=r1, R2=r2, zero=ZERO)
     if verbose:
         print("\n== the selection's A (conditional on Conjecture 1): the M = 7 zero and the truncation sequence")
-        print(f"   M = 7 affine-fit zero ({len(use)} solves with |r_3| < 1e-6): A_7 = {A7:.9f}, w/w_inf = {w7:.9f}")
+        print(f"   M = 7 affine-fit zero ({len(use)} solves with |r_3| < 1e-6): A_7 = {A7f:.9f}, w/w_inf = {w7f:.9f}")
         print(f"   R1: B_tail_M7.md's 2.719219, 1.000022 within {R1_TOL:g}: {'PASS' if r1 else 'FAIL'}")
-        print(f"   noise: +-{A7_NOISE:g} (B_tail_M7.md 2); the A row of J^-1 times the scatter {R1_SCATTER}: "
+        if ZERO == "mp":
+            print(f"   --zero=mp: A_7 = {A7:.9f}, w/w_inf = {w7:.9f} from {os.path.relpath(MP_ZERO_FILE, REPO)} "
+                  f"(noise term 0) in place of the fit")
+        print(f"   noise: +-{noise:g} ({'B_tail_M7.md 2' if ZERO == 'fit' else 'the multiprecision zero'}); the A row of J^-1 times the scatter {R1_SCATTER}: "
               f"{noise_row:.2e} (information)")
         for name, g in (("A", gA), ("w/w_inf", gW)):
             print(f"   {name:8s} M = 1, 3, 5, 7: " + ", ".join(f"{v:.9f}" for v in g["seq"])
                   + f";  d_3, d_5, d_7 = " + ", ".join(f"{v:+.4e}" for v in g["d"]))
             print(f"            ratio d_5/d_3 {g['k5']:+.4f}, d_7/d_5 {g['k']:+.4f} (drift e {g['e']:+.3f});  "
                   f"geometric limit L {g['L']:.9f}, tail L - c_7 {g['tail']:+.2e}, estimator formula {g['bound']:.1e}")
-        print(f"   R2: the omega limit {gW['L']:.6f} against B_tail_M7.md's {LW_QUOTED} within {R2_TOL:g}: "
+        print(f"   R2: the omega limit {gW['L']:.6f} against B_tail_M7.md's {lw} within {R2_TOL:g}: "
               f"{'PASS' if r2 else 'FAIL'}")
         print("   A's limit under scenarios for the ratios past M = 7 (information), against L and its formula:")
         for x in est:
