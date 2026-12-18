@@ -98,8 +98,9 @@ def main():
         Lam[:, j] = r["lam"]
         print(f"  {t}: start {r['start']}, o {np.array2string(O[:, j], precision=6)}, |o|_2 "
               f"{np.linalg.norm(O[:, j]):.6e}, lam {np.array2string(Lam[:, j], precision=6)}, Phi {r['phi']:.6e}")
-    L = recs[tags[0]]["L"]
-    R = unfold_vector(L, k=4)
+    L, seed = recs[tags[0]]["L"], recs[tags[0]].get("unfold_seed", 1023)
+    assert all(recs[t].get("unfold_seed", 1023) == seed for t in tags), "the runs used different unfolding rows"
+    R = unfold_vector(L, seed=seed, k=4)
     g, A = gains(Lam, O, R)
     print("gains of R^T A (2-norm of F per unit 2-norm of the held offset): "
           + ", ".join(f"{float(v):.4e}" for v in g))
@@ -108,6 +109,7 @@ def main():
     print("singular values of A (lam per unit offset): " + ", ".join(f"{float(v):.4e}" for v in sA))
     if a.floor:
         r0 = recs[a.floor]
+        assert r0.get("unfold_seed", 1023) == seed, "the floor run used different unfolding rows"
         noise = max(abs(v) for v in r0["lam"]) * max(np.linalg.norm(R, axis=1)) / min(np.linalg.norm(O, axis=0))
         print(f"noise of the gains from {a.floor}: max|lam| {max(abs(v) for v in r0['lam']):.2e} x max|r_i|_2 "
               f"{max(np.linalg.norm(R, axis=1)):.1f} / min|o|_2 {min(np.linalg.norm(O, axis=0)):.3e} = {noise:.1e}")

@@ -4,7 +4,7 @@ residual reaches the solver's floor) from an isolated root (it is not, and the r
 
     python3 solver/rt/rt_held.py START.npz --q Q.npz --q_k K|K1,K2,..|all [--ref C.npz] --out OUT.jsonl --tag TAG
         [--save S.npz]
-        [--prec 192] [--it_max 8] [--max_products 250] [--time_cap 2700] [--compare STATE.npz]
+        [--prec 192] [--it_max 8] [--max_products 250] [--time_cap 2700] [--compare STATE.npz] [--unfold_seed 1023]
     python3 solver/rt/rt_held.py START.npz --out OUT.jsonl --tag TAG [...]      (no hold: plain Newton, a control)
     python3 solver/rt/rt_held.py --planted set|iso|iso_mix|iso2|set4|iso4|iso4_2 [--mutate=wrongdir|delta0]
         [--out OUT.jsonl]
@@ -27,7 +27,8 @@ less than 10 with max|dz| at most 1e-12), after --it_max steps, or once --time_c
 each step). Without --q it is plain Newton on F with LUdd(J64), the control. The existing solvers are not changed.
 
 Several rows (--q_k a list, or all) hold each: G(z, lam) = (F(z) + sum_i lam_i r_i, q (z - z_s)), with r_i the rows of
-default_rng(1023)'s k x L normal draws, each scaled to max|r_i| = 1 (r_1 is the single hold's r). Holding all four
+default_rng(1023)'s k x L normal draws, each scaled to max|r_i| = 1 (r_1 is the single hold's r; --unfold_seed draws
+them from another seed). Holding all four
 coordinates of a four-dimensional root set's tangent space fixes a point of the set, and leaves the bordered system
 without near-null directions.
 
@@ -518,7 +519,8 @@ def run_rt(a):
         offset = float(np.linalg.norm(offs)) if np.ndim(q) == 2 else offs[0]
         print(f"  held offset <q, z_s - c> {fv(offs if np.ndim(q) == 2 else offset, '.6e')}"
               + (f", 2-norm {offset:.6e}" if np.ndim(q) == 2 else "") + f" (c = {a.ref})", flush=True)
-    G, y, info = solve(rm.residual_m, rt.residual, L, z_s, q=q, it_max=a.it_max, max_products=a.max_products,
+    r = None if q is None else unfold_vector(L, seed=a.unfold_seed, k=len(q) if np.ndim(q) == 2 else None)
+    G, y, info = solve(rm.residual_m, rt.residual, L, z_s, q=q, r=r, it_max=a.it_max, max_products=a.max_products,
                        full_below=a.full_below, time_cap=a.time_cap)
     z = G.z(y)
     rec = dict(tag=a.tag, start=a.start, start_sha256=sha(a.start), q=a.q, q_k=a.q_k if q is not None else None,
@@ -528,7 +530,7 @@ def run_rt(a):
                res=info["res"], phis=info["phi"], lams=info["lam"], holds=info["hold"], products=info["products"],
                inner_res=info["inner_res"], step=info["step"], dz=info["dz"], secs=info["secs"], stop=info["stop"],
                best=info["best"], t_jac=info["t_jac"], t_lu=info["t_lu"], t_newton=info["t_newton"],
-               pivot_ratio=info["pivot_ratio"], rss_peak_gb=rss_peak_gb(), unfold_seed=UNFOLD_SEED,
+               pivot_ratio=info["pivot_ratio"], rss_peak_gb=rss_peak_gb(), unfold_seed=a.unfold_seed,
                versions=dict(python=sys.version.split()[0], numpy=np.__version__, flint=flint.__version__))
     line = (f"  {a.tag}: {len(info['res']) - 1} steps (stop: {info['stop']}, returned step {info['best']}), max|G| "
             f"{info['res'][0]:.3e} -> {info['G_end']:.3e}, Phi = max|F(z)| {info['phi_end']:.3e}")
@@ -565,6 +567,7 @@ def main():
     ap.add_argument("--max_products", type=int, default=250)
     ap.add_argument("--full_below", type=float, default=1e-4)
     ap.add_argument("--time_cap", type=float, default=2700.0, help="seconds; checked before each Newton step")
+    ap.add_argument("--unfold_seed", type=int, default=UNFOLD_SEED, help="the seed of the unfolding rows r_i")
     ap.add_argument("--out", default=None, help="JSONL record (appended)")
     ap.add_argument("--tag", default="held")
     ap.add_argument("--save", default=None, help="the returned iterate, double-double, with lam")

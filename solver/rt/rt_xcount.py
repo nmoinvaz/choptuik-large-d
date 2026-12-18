@@ -1,6 +1,7 @@
 """Count the deep directions of the RT Jacobian from rt_sigma.py's saved rough solutions (issue #983, P7 stage 1, T1).
 
     python3 solver/rt/rt_xcount.py X.npz [--root ROOT.npz --chords Y1.npz,Y2.npz] [--expect K] [--out OUT.json]
+        [--first n] [--save_P P.npz]
     python3 solver/rt/rt_xcount.py --selftest [--mutate=transpose]
 
 X.npz is written by `rt_sigma.py STATE --rough --starts n --save_x X.npz`: each start's x / max|x| and its v (max|v| = 1)
@@ -17,7 +18,8 @@ stored x: rounding x to double-double changes J x by about 1e-32 sigma_max max|x
 1e-35. So each direction's gain is printed only as the estimate |V|_F / (sqrt(L) s_j), the size of U_j^T V for
 random v. It is good to a factor of a few, and the exact gains are rt_sigma.py's own bounds.
 With --root and --chords, each chord Y - ROOT (rt_perturb.diff, double-double) is given its 2-norm share in the span of
-p_1 .. p_d. --expect K exits 1 unless d = K with a clean gap (for planted files).
+p_1 .. p_d. --expect K exits 1 unless d = K with a clean gap (for planted files). --first n uses the first n starts
+only. --save_P P.npz writes q = p_1 .. p_d as rows (the deep basis held by rt_held.py --q P.npz --q_k all).
 
 --selftest plants a non-normal operator J = U diag(sigma) W^T (L = 400, U and W random orthogonal) with d = 2 and then
 d = 4 deep singular values (1e-35 to 1e-34), a pair at 1e-18 below them and the rest in [1e-3, 1], solves x_i =
@@ -133,10 +135,14 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--mutate", default=None, choices=["transpose"])
+    ap.add_argument("--first", type=int, default=None, help="use the first n starts only")
+    ap.add_argument("--save_P", default=None, help="P.npz: the deep basis p_1 .. p_d as the rows of q")
     a = ap.parse_args()
     if a.selftest:
         return 0 if selftest(a.mutate) else 1
     X, V, bounds, meta = read_x(a.x)
+    if a.first:
+        X, V, bounds = X[:, :a.first], V[:, :a.first], bounds[:a.first]
     n = X.shape[1]
     print(f"rt_xcount: {a.x}: L {X.shape[0]}, {n} starts; bounds from {bounds.min():.3e} to {bounds.max():.3e}; "
           + ", ".join(f"{k} {v}" for k, v in meta.items()))
@@ -160,6 +166,9 @@ def main():
         out["file"] = a.x
         with open(a.out, "w") as fh:
             json.dump(out, fh, indent=1)
+    if a.save_P:
+        np.savez(a.save_P, q=res["P"][:, :res["d"]].T.copy(), x=a.x,
+                 how=f"rt_xcount.py {a.x} --save_P" + (f" --first {a.first}" if a.first else ""))
     print(f"exit {0 if ok else 1}")
     return 0 if ok else 1
 
