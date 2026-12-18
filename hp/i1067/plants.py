@@ -26,7 +26,7 @@ plant and window.
 Verdict (real data): S3's range on a window, widened by the M sensitivity |D*(M 512) - D*(M 384)|, against M 512's D*; a T plant
 counts on a window only if its line's rms is at most 10 times M 512's there. O1 inside on every window; O2 below on 3..8 and 4..8;
 O3 below on some windows only; O4 above on some window.
-Exit 0 when every check passes; with --mutate, 0 when C1 fails as it must and 1 when it passes.
+Exit 0 when every check passes and 1 when one fails; --mutate must make C1 fail, and so exit 1.
 
     cd hp && python3 i1067/plants.py M512.npz M384.npz --scan       also the scan below (about a minute)
 
@@ -146,8 +146,6 @@ def main(argv):
         verdict(files, rows)
         if "--scan" in argv:
             scan(files[0])
-    if mutate:
-        return 0 if not checks["C1"] else 1
     return 0 if all(checks.values()) else 1
 
 

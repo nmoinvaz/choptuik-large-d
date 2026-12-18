@@ -359,7 +359,8 @@ or range here is a spread over planted structures or fit windows, or the differe
 **M 512 reading (#1067): the result (2026-12-18).** `cd hp && python3 i1067/plants.py M512.npz M384.npz`, with the two
 files above saved from raw 3777dd75. C1–C4 pass, and `--mutate` fails C1 as it must (the pole reads 3.0030).
 `series_singularity.py --planted` passes P1–P3 (P4, the documented limit, fails), and `--planted --mutate` fails P1 as
-it must. All four runs exit 0: with `--mutate`, 0 means that the mutated check failed, as both scripts document.
+it must. `plants.py` exits 0 and its `--mutate` run 1. Both `series_singularity.py` runs exit 0: that script's
+`--mutate` exits 0 when the mutated check fails.
 
 | window | M 512: D*, μ, rms of the line | M sensitivity | S3's readings (bias) | S3 at μ 0.7 (P2's plant) | M 512 against S3 |
 |---|---|---|---|---|---|
