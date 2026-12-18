@@ -650,6 +650,8 @@ Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360
 - 2026-12-18 07:49: redone columns, chart, structure, width rule and corner check done (results below). The kit's
   pilot started: `PILOT=100 JOBS=2 bash solver/proof/m7_c2_kit.sh <raw>/I360-mac/step2/kit_pilot setup runs`, five box
   runs of 100 steps, the centre check and one point in 2 processes, expected to end near 08:12.
+- 2026-12-18 08:08: the pilot ended at 08:07 with 0 unexpected verdicts (below). The reruns of the stored M = 1, 3 and
+  5 checks against their logs started.
 
 Written down before the runs:
 
@@ -714,3 +716,21 @@ Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
   |Y g̃(x) − x| / w_i at most 5.9×10⁻³: pass. `--mutate=narrow` fails (190), and so does the first-order chart's
   Jacobian at the same points (`--mutate=nochart`, 213; at M = 5 it passes at 0.018, since Γ hardly matters there). On
   the first-order chart at h = 10⁻¹⁰ the variation was 10³ to 2×10⁸.
+- **The hier control on this box.** The chart's centre p̂ is the multiprecision zero, so (a7) holds whenever the test
+  passes with |Y g̃(0)| below the box's second-order radius: it adds little to the test. Its independent part is (b7),
+  hier.py's zeros, whose standard errors (1.6×10⁻⁶, 6.3×10⁻⁶) are 10⁸ times the box. This was not seen when (a7) was
+  written down.
+- **The kit's pilot** (`solver/proof/m7_c2_kit.sh`; raw `I360-mac/step2/kit_pilot/`, `summary.txt`, `time.log`).
+  `PILOT=100 JOBS=2`: the five box runs stopped after 100 steps, the centre check, one finite-difference point. Wall
+  1117 s, 2091 s of CPU, at most 108 MB resident per process; 0 unexpected verdicts. The centre check passes and its
+  record's C, p_out and Dg are bit for bit the stored ones; the point k = 7, s = +2 is bit for bit the stored one. Each
+  box run: start data 169–201 s, then 100 steps in about 136 s (1.36 s per step, ray t = 0.0076), radii after 100
+  steps: state over the box 4.9×10⁻¹⁶, V0 2.0×10⁻²¹, W 3.0×10⁻¹³, V(X) 5.4×10⁻¹⁵ (the fallback box's are 10 times
+  smaller, V0's the same).
+- **The full run, estimated.** One box: 4500–6000 steps (§8.3) at 1.36 s per step plus 200 s of start data, 1.8–2.3 h
+  of one core of this Mac. The kit runs the five boxes at once and the 37 short jobs (32 points, 4 corner points, the
+  centre check, 200–240 s each) beside them: 6 cores leave one slot for those (about 2.1 h, inside the boxes' time), 8
+  cores leave three. So about 2–2.5 h of wall time on 6–8 cores, plus the checks, which have no M = 7 box to be timed
+  on; a slower core than this Mac's stretches it in proportion. Memory: about 0.1 GB per process. Not known before the
+  run: |Y g̃(0)| and the Lohner radii at the path's end against inner widths down to 10⁻³², which only the box run
+  measures; the fallback box and the `--search` of the checks cover a main box that fails.
