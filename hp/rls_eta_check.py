@@ -1,7 +1,7 @@
 """The predicted end that form_s.py release_ls prints at each outer's start (release_ls_eta, release_ls_eta_note),
 replayed over stored release_ls logs.
 
-    python3 rls_eta_check.py RAW [--mutate=old|flip] [--verbose]
+    python3 rls_eta_check.py RAW [--mutate=old|flip|eager] [--verbose]
 
 RAW is a clone of the raw-data repository (git clone https://github.com/nmoinvaz/choptuik-large-d-raw) with the folders
 of the two logs below. Each log is read as the run printed it: an outer starts at its "starts" line, its target step ends
@@ -18,10 +18,14 @@ Pass, fixed before the first run (--tol is the run's own):
     h13 outer 1, which follows an outer that left |F| 4.63e-43, above --tol: rule "above", within 10% of the 2005 s it
     took; h13 outer 2 and h15 outer 1, which follow outers within --tol and were released after their target steps:
     rule "target", within 10% of the 647 s and 648 s they took;
-  - the printed line of each of these four has the end to the minute, the seconds, and the rule's words.
+  - the printed line of each of these four has the end to the minute, the seconds, and the rule's words;
+  - at every outer with no previous residual (a harmonic's first) that has a price, the line forms and names the first
+    outer of the harmonic (the note once formed every rule's text and failed there on a later harmonic).
 Controls, each of which must fail those criteria: --mutate=old prices every outer as the last full step (the rule the logs
 were printed with), --mutate=flip takes the other rule where the previous residual is within --tol and where it is above.
-The run with no option runs the check and both controls, and exits 1 unless the check passes and each control fires."""
+--mutate=eager forms every rule's text before choosing one, as the note did before (must fail at a later harmonic's
+first outer). The run with no option runs the check and the three controls, and exits 1 unless the check passes and
+each control fires."""
 import os
 import re
 import sys
@@ -72,8 +76,26 @@ def run(raw, mutate=None, verbose=False):
     def flip(prev_F, tol, tgt_s, full_s):
         return real(prev_F, tol if prev_F is None else 0.0 if prev_F <= tol else float("inf"), tgt_s, full_s)
 
+    real_note = form_s.release_ls_eta_note
+
+    def eager(t0, jac, prev_F, tol, tgt_s, full_s):  # the note as it was before: every rule's text formed first
+        est, rule = form_s.release_ls_eta(prev_F, tol, tgt_s, full_s)
+        if not est:
+            return ""
+
+        def end(sec):
+            return time.strftime("%H:%M", time.gmtime(t0 + sec))
+
+        why = {"first": f"the last {jac} full step; first outer of the harmonic",
+               "above": f"the last {jac} full step; the last outer left |F| {prev_F:.2e}, above --tol {tol:g}",
+               "untimed": f"the last {jac} full step; no {jac} target step timed yet",
+               "target": f"the last {jac} target step; the last outer left |F| {prev_F:.2e}, within --tol {tol:g}"
+                         + (f"; {end(full_s)} UTC if the full step runs" if full_s else "")}[rule]
+        return f", predicted end {end(est)} UTC ({est:.0f} s, {why})"
+
     fails = []
     form_s.release_ls_eta = {"old": old, "flip": flip}.get(mutate, real)
+    form_s.release_ls_eta_note = eager if mutate == "eager" else real_note
     try:
         for log, tol in TOL.items():
             outs = replay(os.path.join(raw, log, "rls.log"))
@@ -81,6 +103,15 @@ def run(raw, mutate=None, verbose=False):
                       for r in outs if r["logged"] is not None and round(r["full_s"]) != r["logged"]]
             for r in outs:
                 case = next((c for c in CASES if c[:3] == (log, r["k"], r["o"])), None)
+                if r["prev_F"] is None:
+                    est, rule = form_s.release_ls_eta(None, tol, r["tgt_s"], r["full_s"])
+                    if est:
+                        try:
+                            txt = form_s.release_ls_eta_note(r["t0"], r["jac"], None, tol, r["tgt_s"], r["full_s"])
+                        except Exception as e:  # noqa: BLE001
+                            txt = f"raised {type(e).__name__}: {e}"
+                        if "first outer of the harmonic" not in txt:
+                            fails.append(f"{log} h{r['k']} o{r['o']}: first outer's line: {txt}")
                 if r["prev_F"] is None or r["T"] is None:
                     continue
                 took = r["S"] if r["S"] is not None else r["T"]
@@ -102,6 +133,7 @@ def run(raw, mutate=None, verbose=False):
                     print(f"    {txt}")
     finally:
         form_s.release_ls_eta = real
+        form_s.release_ls_eta_note = real_note
     return fails
 
 
@@ -116,7 +148,7 @@ def main(argv):
         return 1 if fails else 0
     fails = run(raw, None, verbose)
     print(*(f"FAIL {f}" for f in fails), sep="\n")
-    ctl = {m: run(raw, m) for m in ("old", "flip")}
+    ctl = {m: run(raw, m) for m in ("old", "flip", "eager")}
     for m, fl in ctl.items():
         print(f"control --mutate={m}: {'fires' if fl else 'DOES NOT FIRE'} ({len(fl)} failed criteria)")
     ok = not fails and all(ctl.values())

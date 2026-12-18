@@ -1303,11 +1303,12 @@ def release_ls_eta_note(t0, jac, prev_F, tol, tgt_s, full_s):
     def end(sec):
         return time.strftime("%H:%M", time.gmtime(t0 + sec))
 
-    why = {"first": f"the last {jac} full step; first outer of the harmonic",
-           "above": f"the last {jac} full step; the last outer left |F| {prev_F:.2e}, above --tol {tol:g}",
-           "untimed": f"the last {jac} full step; no {jac} target step timed yet",
-           "target": f"the last {jac} target step; the last outer left |F| {prev_F:.2e}, within --tol {tol:g}"
-                     + (f"; {end(full_s)} UTC if the full step runs" if full_s else "")}[rule]
+    # only the chosen rule's text is formed: prev_F is None at a harmonic's first outer
+    why = {"first": lambda: f"the last {jac} full step; first outer of the harmonic",
+           "above": lambda: f"the last {jac} full step; the last outer left |F| {prev_F:.2e}, above --tol {tol:g}",
+           "untimed": lambda: f"the last {jac} full step; no {jac} target step timed yet",
+           "target": lambda: f"the last {jac} target step; the last outer left |F| {prev_F:.2e}, within --tol {tol:g}"
+                             + (f"; {end(full_s)} UTC if the full step runs" if full_s else "")}[rule]()
     return f", predicted end {end(est)} UTC ({est:.0f} s, {why})"
 
 
