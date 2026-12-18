@@ -18,6 +18,10 @@ The planted check: the recomputation must land on the certified 89.75 (b7_ift.js
     python3 n0_levers.py --mutate=ustar           u* = 0.0085 in place of 0.0081 (1/(2u*) -2.91)
     python3 n0_levers.py --mutate=minbd           min |J_D| on the boundary of X doubled (B7's margin -0.69)
                                                    each mutation must make the check fail: exit 0 when it does (caught)
+    python3 n0_levers.py levers --inner=a.json[,b.json] [--out=levers.json]
+                                                  the lever table of P7_scope.md 4.4.3 from n0_inner.py's outputs. Its
+                                                  control: u* = 0.0081 at f = f1 (the certified x_Phi) must give back the
+                                                  reproduction's crossings; --mutate=lever_ustar (u* 5 % high) must fail it
 """
 import json
 import math
@@ -254,5 +258,120 @@ def main_repro():
     return 0 if ok else 1
 
 
+# ----------------------------------------------------------------------------------------------------------------------
+# the lever estimates (P7_scope.md 4.4.3), from n0_inner.py's double-precision inner numerics
+# ----------------------------------------------------------------------------------------------------------------------
+H_CAP = 1e-6          # the largest box half-width: X plus the jump's Cauchy radius 1e-6 inside K = x^ +- 2e-6
+GAMMA0, X_F = 0.3, 20.0   # b8m_bounds' outer="arc": B8 up to |x| = n^gamma0, which needs n^gamma0 > x_F
+FINITE_D = [("5e4", 5e4, "README: full solves to D = 5x10^4 (far points; numerical evidence)"),
+            ("4000", 4000.0, "README: the double-double ladder D 250-4000 (numerical evidence)"),
+            ("73", 73.0, "README: double-double solves D 3.02-73 (numerical evidence)")]
+
+
+def crossings(c, lnCE, order, Rh, h, rP):
+    """continuous ln n where B7's degree and Krawczyk tests start to pass, for a jump error C_E / n^order"""
+    L, Vn, Vinv, rC = c["L"], c["Vn"], c["Vinv"], 1e-6
+    epsL = Rh / (Vn * Vinv)                                     # the label distortion, as lemma L's eps_L
+    mbd = min_bd_JD(c["JD"], c["JX"], h)
+    deg = (lnCE + ln(Vn * Vinv * L / ((1 - Rh) * mbd))) / order
+    dL = L / rP
+
+    def kraw_ok(lnn):
+        En = expf(lnCE - order * lnn)
+        Qb = L * En / (1 - epsL)
+        dQ = dL * En / (1 - epsL) + L * (epsL / rC * En / (1 - epsL) ** 2 + En / rC / (1 - epsL))
+        Fhat = [c["JD"][0] + I(0, Qb), c["JD"][1] + I(0, Qb)]
+        JF = [[c["JX"][i][j] + I(0, dQ) for j in range(2)] for i in range(2)]
+        return krawczyk(Fhat, JF, h)[0]
+    lo, hi = 0.0, 300.0
+    for _ in range(60):
+        mid = (lo + hi) / 2
+        lo, hi = (lo, mid) if kraw_ok(mid) else (mid, hi)
+    return deg, hi, mbd
+
+
+def b8_reading():
+    """B8's closing radius and its kernel's ray margin s_* and gamma_F against rho_max (b8m_scan_K4_box.log)"""
+    rows = [json.loads(s) for s in open(os.path.join(HERE, "b8m_scan_K4_box.log")) if s.startswith("{")]
+    close = max(r["rho_max"] for r in rows if r.get("closes"))
+    fail = min(r["rho_max"] for r in rows if not r.get("closes"))
+    rho = [r["rho_max"] for r in rows]
+    a, b = la.polyfit(rho, [r["kernel"]["sstar"] for r in rows], 1)   # s_* = a rho + b
+    fixed = [json.loads(s) for s in open(os.path.join(HERE, "b8m_scan_K4_fixedZ.log")) if s.startswith("{")]
+    return dict(close=close, fail=fail, rows=rows, s_slope=a, s_icpt=b, rho_s0=-b / a, fixed=fixed,
+                arc_lnn=max(ln(1 / close) / (1 - 2 * GAMMA0), ln(X_F) / GAMMA0))
+
+
+def levers(paths):
+    c = chain()
+    rows = {}
+    for p in paths:
+        for r in json.load(open(p))["rows"]:
+            rows[r["ustar"]] = r
+    us = sorted(rows)
+    if MUT == "lever_ustar":
+        rows = {u: rows[u] for u in us}
+        for u in us:
+            rows[u] = dict(rows[u], ustar=u * 1.05)
+    mu, Vinv, rP0 = c["mu"], c["Vinv"], 1e-8
+    xcert = c["xphi"][-1] + c["xphi"][1]
+    x1 = {u: sum(rows[u]["x1_mu"]) for u in us}
+    x2 = {u: sum(rows[u]["x2_mu"]) for u in us if "x2_mu" in rows[u]}
+    f1 = xcert / x1[0.0081]
+    b8 = b8_reading()
+
+    def lnCE(u, x, f):
+        uu = rows[u]["ustar"]
+        return 1 / (2 * uu) + (1 - mu) * ln(uu) + ln(Vinv) + ln(f * x)
+    print("Lever estimates for Theorem B(1)'s ln n0 (double precision; numerical evidence and conjecture, not bounds)")
+    print(f"  f1 = certified x_Phi sum / actual at u* = 0.0081 = {xcert:.4g} / {x1[0.0081]:.4g} = {f1:.1f} "
+          f"(ln f1 = {ln(f1):.2f})")
+    # the control: u* = 0.0081 at f = f1 with the certified ||R|| and box must give back the reproduction
+    d0, k0, _ = crossings(c, lnCE(0.0081, x1[0.0081], f1), 1, c["Rh"], c["h"], rP0)
+    ok = math.fabs(d0 - c["deg"]) < 0.01 and math.fabs(k0 - c["kraw"]) < 0.01
+    print(f"  control (u* = 0.0081, f = f1, ||R|| = {c['Rh']:.3f}, h = 1e-9): degree {d0:.3f}, Krawczyk {k0:.3f}; "
+          f"reproduction {c['deg']:.3f}, {c['kraw']:.3f}: {'PASS' if ok else 'FAIL'}"
+          + (f"   [MUTATION {MUT}]" if MUT else ""))
+    out = dict(f1=f1, control_ok=ok, rows=[])
+    print(f"  B8: closes to rho_max = {b8['close']:.5f}, fails at {b8['fail']:.5f}; s_* = {b8['s_icpt']:.4f} "
+          f"{b8['s_slope']:+.2f} rho, zero at rho = {b8['rho_s0']:.4f}; arc mode (gamma0 = {GAMMA0}): "
+          f"ln n >= {b8['arc_lnn']:.2f} (desk)")
+    print("   Z_b      r(u*) | (a) f=1   f=f1  B5own | (a)+(c) f=1  f=f1 | (a)+(c)+(b) f=1  f=f1 (2nd order, shift)"
+          " | B8")
+    for u in us:
+        R = rows[u]["r"]
+        rec = dict(ustar=u, r=R)
+        for tag, f in (("1", 1.0), ("f1", f1)):
+            la_ = lnCE(u, x1[u], f)
+            da, ka, _ = crossings(c, la_, 1, R, c["h"], rP0)
+            dc, kc, mbd_c = crossings(c, la_, 1, R, H_CAP, H_CAP)
+            rec[f"a_{tag}"], rec[f"c_{tag}"] = max(da, ka), max(dc, kc)
+            if u in x2:
+                d2, k2, mbd2 = crossings(c, lnCE(u, x2[u], f), 2, R, H_CAP / 2, H_CAP / 2)
+                shift = la_ + ln(c["inm"] * c["Vn"] * Vinv * c["L"] / ((1 - R) * H_CAP / 2))
+                rec[f"b2_{tag}"], rec[f"bs_{tag}"] = max(d2, k2), shift
+                rec[f"b_{tag}"] = max(d2, k2, shift)
+        rec["b5own"] = ln(10 * rows[u]["x2_sup_path"] / rows[u]["x1_sup_path"]) if "x2_sup_path" in rows[u] else None
+        rec["b8"] = None if u <= b8["close"] else b8["arc_lnn"]
+        out["rows"].append(rec)
+        bb = (f"{rec['b_1']:6.2f} {rec['b_f1']:6.2f} ({rec['b2_1']:.2f}, {rec['bs_1']:.2f})" if "b_1" in rec
+              else "   -      -")
+        print(f"  {u:<7} {R:7.4f} | {rec['a_1']:6.2f} {rec['a_f1']:6.2f} {rec['b5own'] or 0:5.2f} | "
+              f"{rec['c_1']:10.2f} {rec['c_f1']:6.2f} | {bb} | "
+              + ("certified radius" if rec["b8"] is None else f"arc {rec['b8']:.2f}"))
+    for name, D, src in FINITE_D:
+        print(f"  finite D: D = {name}: ln n = ln(D - 2) = {ln(D - 2):.2f}   ({src})")
+    out.update(b8={k: v for k, v in b8.items() if k not in ("rows", "fixed")})
+    if "out" in OPTS:
+        with open(OPTS["out"], "w") as fh:
+            json.dump(out, fh, indent=1)
+    if MUT:
+        print(f"MUTATION {MUT}: the control must FAIL: {'caught' if not ok else 'NOT caught'}")
+        return 0 if not ok else 3
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
+    if POS and POS[0] == "levers":
+        sys.exit(levers(OPTS["inner"].split(",")))
     sys.exit(main_repro())
