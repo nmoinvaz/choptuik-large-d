@@ -2235,6 +2235,71 @@ solved G to 3.8×10⁻⁵⁶ and 2.9×10⁻⁵⁶, with Φ = 1.775×10⁻⁵¹ a
 - 2026-12-18 14:02. Branch rebased on main (no change under solver/rt/). check_numbers --selftest 3190 of 3190,
   proof_status_lint and check_links exit 0.
 
+#### 14.1.1 The held re-solve on three grids (#1023)
+
+Every run of 14.1 is on one grid, 32 × 121. A root set of the continuum equations can show up in a truncated system as
+an isolated root whose weak gains come from the truncation (#1023, comment 7842767642). Gains of 10⁻³⁷ to 10⁻³² could
+be of that kind. Such gains fall as the truncation error falls with N, while the gains of an isolated continuum root
+settle to a limit. This subsection repeats the four-hold test at N = 101, 121 and 141 (Nt 32, D 40.020065, K 0). The
+design and bars below were written and committed before any of its runs (raw `I1023-mac/grids/`).
+
+**Per grid N.**
+1. The root c_N. For 101 and 141 it is #145's root on that grid (`I145-mac/cont/cont_32x101_D40.0201_32x101.npz`,
+   `I145-mac/fol/fol_32x141_D40.0201_32x141.npz`), refined by one unheld run (U0_N, `rt_held.py START --save`), whose
+   saved state is c_N. c_121 is c, as in 14.1.
+2. The deep basis P_N: `rt_sigma.py c_N --rough --starts 12 --save_x X_N.npz`, then `rt_xcount.py X_N.npz --save_P
+   P_N.npz`, the way #1006 and 14.1 made P_c24 (`--save_P` is a new option, off by default). On 32 × 121 P_c24 is
+   kept, and rt_xcount's gain estimates come from T1_c24's first 12 starts (`--first 12`, new, off by default), the
+   same right-hand sides as a 12-start run. Q_c24's rows q₀ and q₁ are the deep span's complement of the chords a − c
+   and b − c. Those chords exist only on 32 × 121, so on 101 and 141 the offsets go along P_N's rows. The map's gains
+   do not depend on the basis. If rt_sigma's 12 starts on a grid pass 60 min of one process, that grid stops there,
+   and a runner command is handed back instead.
+3. The truncation scale τ_N: max|F| on the grid 32 × 201 of c_N, resampled exactly in ξ (`rt_resample_res.py c_N 201`).
+   It is how far c_N is from a root of the continuum equations, in the residual's units.
+4. Runs, every one with all d_N deep rows held (`--q P_N.npz --q_k all`): H0_N from c_N, then c_N moved by
+   δ = 10⁻¹⁷ along each row of P_N, then along row 0 again at δ = 10⁻¹⁶ (the scaling run). The map is
+   `rt_held_map.py` on the d_N runs at 10⁻¹⁷. On 32 × 121 the map is 14.1's (H4₄, H5₄, H1₄, H2₄). The new runs there
+   are a fresh H0, then q₀ and q₁ at 3×10⁻¹⁷ and 3×10⁻¹⁶ (`rt_perturb.py --dir Q_c24.npz`).
+5. Control of the unfolding. On 32 × 121, H0 and the four map runs are repeated with the unfolding rows drawn from
+   seed 1024 (`--unfold_seed 1024`, new, default 1023).
+
+**Bars per grid.**
+- B1. The floor φ_N is the larger of Φ and max|G| in H0_N. If φ_N > 10⁻⁵⁰ the grid is UNDECIDED.
+- B2. Every offset run must solve G (max|G| ≤ 10³ φ_N), and its holds must end within 10⁻⁶ of the offset's 2-norm.
+  Otherwise the run is void and the grid UNDECIDED.
+- B3. The gains' noise ν_N is H0_N's max|λ| times max|rᵢ|₂, over the smallest |o|₂ (`rt_held_map.py --floor`).
+- ISOLATED on the grid: every gain is at least 100 ν_N, and the scaling run's Φ(10⁻¹⁶)/Φ(10⁻¹⁷) is in [9, 11].
+- SET on the grid: some gain is at most 10 ν_N. The number of such gains is the dimension of the set in the held span.
+- UNDECIDED otherwise.
+- On 32 × 121 also: for q₀ and for q₁, G solved, Φ(3×10⁻¹⁶)/Φ(3×10⁻¹⁷) in [9, 11], Φ(3×10⁻¹⁷) ≥ 10⁴ φ₁₂₁, and
+  Φ within 2% of the stored map's prediction max|Rᵀ A o|. All met: ISOLATED again. Φ(3×10⁻¹⁷) ≤ 10² φ₁₂₁ for q₀ or
+  q₁: SET. Anything else: UNDECIDED.
+- The fresh H0 on 32 × 121 runs the same code on the same inputs as H0₄, so it must give Φ = 2.508373×10⁻⁵⁶ to seven
+  digits. Otherwise the work stops until the cause is known.
+- The control of the unfolding: each of the four gains of seed 1024 must lie within a factor 10 of seed 1023's.
+  Otherwise the map's gains carry more unfolding noise than the rule below allows, and the reading across grids is
+  UNDECIDED.
+
+**Bars across the grids.** The gains are sorted, g₁ ≥ g₂ ≥ g₃ ≥ g₄ on each grid, and compared by rank at the two
+steps 101 → 121 and 121 → 141. Two measures are compared: the map's gains, and rt_xcount's gain estimates, which do
+not involve the unfolding (statistical, good to a factor of a few). Anything made by the ξ-truncation should fall by
+about T = τ_N / τ_N′ at a step from N to N′.
+- A gain falls at a step if both measures fall by at least max(30, √T).
+- A gain holds at a step if both measures change by less than a factor 10 either way.
+- ISOLATED IN THE CONTINUUM: all three grids are ISOLATED, every gain holds at both steps, and T ≥ 10³ at both steps.
+  If T < 10³ at a step, a gain that holds there would also be expected to move little under truncation, and the
+  reading is UNDECIDED.
+- SET IN THE CONTINUUM, BROKEN BY TRUNCATION: every grid is ISOLATED or SET, and every gain either falls at both steps
+  or meets the SET bar on the finer grids. If exactly k of the four do so and the others hold, the reading is a set of
+  dimension k, broken by truncation, around directions that hold.
+- UNDECIDED: anything else. That includes a gain that moves by a factor between 10 and max(30, √T), the two measures
+  disagreeing, a grid with d_N ≠ 4 (rt_xcount's count with #1006's cutoff), or any grid UNDECIDED.
+- Nt is 32 on all three grids, so the t-truncation is not varied. "In the continuum" means in ξ at Nt = 32. A gain that
+  holds may still come from the t-truncation.
+
+**Progress** (UTC).
+- 2026-12-18 14:13. Design and bars written and committed before any run of this subsection.
+
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
 Issue #424. Task agent of t5 on a Fly sprite (x86-64), 2026-12-03. Code in `solver/rt/`: the new `rt_centre.py`, the
