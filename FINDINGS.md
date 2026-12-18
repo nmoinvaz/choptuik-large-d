@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 387 result · 64 negative · 85 correction · 7 retraction · 40 superseded
+58 discovery · 387 result · 65 negative · 85 correction · 7 retraction · 40 superseded
 
 ## Discovery
 
@@ -463,6 +463,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f725"></a>F725 | 2026-12-18 | #705: with the real zero located in each class by l2 at 20 terms, or removed, no stepped-arc or smooth-arc twin (P0, κ⋆, β − 1) reproduces σ₀–σ₂₂ with 20 terms or fewer at any node (M_min = 23; χ at 22 terms 533–563 located, 335–375 removed; l2 at 20 terms at least 1920 √23), as in the chord class (#702). | numerical evidence | Stokes | [#705](https://github.com/nmoinvaz/choptuik-large-d/issues/705) |
 | <a id="f724"></a>F724 | 2026-12-18 | #1162: the h13 tail at D 20000 from the extrapolated start P (16166226 kernel) took outer 0's target step (\|F\| 7.97e-12, harmonic-13 step 6.84e-12), then its inner solve stalled at \|F\| 1.33e-22 -> 1.29e-22 at lam 0.03125, the floor that --nk_floor_stop ends, until the 24 h cap (rc 124). Whether the h13 outer steps shrink from P is not measured. | numerical evidence | numerics method | [#1162](https://github.com/nmoinvaz/choptuik-large-d/issues/1162) |
 | <a id="f721"></a>F721 | 2026-12-18 | #1095: on the 20-point ladder's D and sigma, planted c n^(-1/2) up to c = 1e-19 and -c ln n/n up to 1e-17 pass the ladder fit's residual and leave-one-out checks while moving Delta_inf by up to 3.7e-22 and 4.1e-22 (17.9 and 10.6 E; 1.7e-21 on a finer grid); a +10 sigma move of one point is not flagged (0 of 10 planted, real exit 0). Delta_inf stays conditional on analyticity in 1/n. | numerical evidence | Delta(D) large D | [#1095](https://github.com/nmoinvaz/choptuik-large-d/issues/1095) |
 | <a id="f647"></a>F647 | 2026-12-16 | D's FFT form (HP_FFT_DMAT=1) lowers the f64 Jacobian's error rate rho to 0.73-0.77 of the dense form's at M 128-320 but gives no clean speed gain past M 128: median calls 13.5 s against 14.4 s at M 128 (quiet M3, 5 of 5 pairs); at M 192 first pairs of -1.8% (M3) and +7.6% (M5, dense on SME), later pairs noisier than that. FFT stays off; dense stays the default. | numerical evidence | numerics method | [#1294](https://github.com/nmoinvaz/choptuik-large-d/issues/1294) |
