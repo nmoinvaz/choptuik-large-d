@@ -2,7 +2,7 @@
 
 What the project established, measured or refuted, one sentence each, newest first. This file is generated from [findings.csv](findings.csv) by `python3 make_findings.py write`; edit the CSV, not this file. Status words as in [AGENTS.md](AGENTS.md). Numbers live in the files of the issues named.
 
-58 discovery · 386 result · 63 negative · 85 correction · 7 retraction · 39 superseded
+58 discovery · 387 result · 63 negative · 85 correction · 7 retraction · 39 superseded
 
 ## Discovery
 
@@ -71,6 +71,7 @@ What the project established, measured or refuted, one sentence each, newest fir
 
 | id | date | finding | status | topic | issues |
 |---|---|---|---|---|---|
+| <a id="f722"></a>F722 | 2026-12-18 | #366: B8 in arc mode (b8m_scan.py --outer=arc, K 4) closes for ln n0 >= 14 and fails from 13.75 down, each time on the c lower bound that stops full mode at 58: arc mode's closing radius is below rho 0.0042, not full mode's 0.0101. The conjecture of ln n >= 11.63 fails (verdict HIGHER). B8's own threshold stays below the 26.5-32.7 estimate. The arc path is unreviewed. | certified | selection rule | [#366](https://github.com/nmoinvaz/choptuik-large-d/issues/366) |
 | <a id="f719"></a>F719 | 2026-12-18 | #1067: at D 3.0475 the M 512 series' ratio fit reads D* 2.9930 on orders 3..8 and 2.9923 on 4..8, 0.0012 and 0.0047 below every plant of a one-singularity family at D = 3 (M 512 - M 384 <= 3.7e-5), while 3..6 and 3..7 lie inside it. The family does not reproduce the series' ratios, so D* < 3 is not established (DIRECTION_REVIEW 2.6). | numerical evidence | low D | [#1067](https://github.com/nmoinvaz/choptuik-large-d/issues/1067) |
 | <a id="f718"></a>F718 | 2026-12-18 | #1025 closed: on the stored kappa 0.7 roots, lambda_1 of the l = 1 multiplet falls at every D from 10.5 to 23.06, through 2 between D 17 and 17.5 and to 0 near D 23. It heads to neither 1.997 (F187) nor the D 5-9 bracket 2.09-2.31, which ELL.md 7 now withdraws. The branch is not in an asymptotic regime by D 23, so lambda_inf(l = 1) stays open. | numerical evidence | l = 1 multiplet | [#1025](https://github.com/nmoinvaz/choptuik-large-d/issues/1025) |
 | <a id="f717"></a>F717 | 2026-12-18 | #360 M = 7 C2 kit on dh610: the Krawczyk test fails on the main box (margins to -527), the fallback box (to -1803) and the search. \|Y g(0)\| is the radius of the centre trajectory enclosure (1.8e-28, 1.5e-29, 1.2e-30 on harmonics 3, 5, 7; midpoint <= 2.9e-49), the same on both boxes, so no smaller box passes. That enclosure must shrink by about 1e3. | numerical evidence | P2 certificate | [#360](https://github.com/nmoinvaz/choptuik-large-d/issues/360) |
