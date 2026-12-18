@@ -205,8 +205,8 @@ n⁻¹𝓠₁ + n⁻²𝓠₂ (C_selection.md §9, B5.0, **proved**). So at fini
 in the inner region. Whether it can is a scoping question for after stage 5.
 
 Section 4.4 estimates the combined threshold after each lever in double precision (#366): ln n₀ ≈ 26.5–32.7 after
-the exact inner flow to |z| = 0.04 and a box of 10⁻⁶, if B8 closes in arc mode (*numerical evidence* and
-*conjecture*).
+the exact inner flow to |z| = 0.04 and a box of 10⁻⁶, with B8 in arc mode, which closes for ln n₀ ≥ 14 (4.4.7)
+(*numerical evidence* and *conjecture* for the levers).
 
 ### 4.4 Lever estimates (#366)
 
@@ -347,7 +347,7 @@ f = 1 to f = f₁ and its midpoint.
 | (a) exact inner flow on \|z\| ≤ 0.04, jump at u* = 0.04 | 1/(2u*) 61.7 → 12.5; x_Φ sum 8.1×10⁴ → 178 f; ‖R‖ 0.649 → 0.190; B5(1)'s κ₁ condition gone | 32.3–38.5 (35.4) | B7's margin (11.9) beside 1/(2u*) + ln x_Φ. B8 must reach Z_b: only in arc mode, (d) |
 | (c) box h = 10⁻⁹ → 10⁻⁶ | min_∂X \|J_D\| × 1137; Lemma P's box grown with X | 26.5–32.7 (29.6) | Krawczyk's term ‖ℓ̃‖\|E\|/r_C with the jump's Cauchy radius r_C = 10⁻⁶ (the degree test alone: 25.3) |
 | (b) S^{(1)} known | error O(n⁻²): its crossing 14.5–17.5. But the zero moves by J⁻¹S^{(1)}/n, which must stay in 𝒦 | 26.2–32.4 (29.3) | the shift: 𝒦 would have to grow by e^{11.8} before the n⁻² term binds |
-| (d) B8's γ_F | B8's radius condition Z_b ≤ ρ_max, not a condition on n | Z_b ≤ 0.0101 as certified; < 0.021 at best with a smaller γ_F; arc mode ln n ≥ 11.6 | the arc-mode scan, never run |
+| (d) B8's γ_F | B8's radius condition Z_b ≤ ρ_max, not a condition on n | Z_b ≤ 0.0101 as certified; < 0.021 at best with a smaller γ_F; arc mode closes for ln n ≥ 14 (4.4.7) | arc mode run, unreviewed |
 
 By Z_b, with (a), then (a) and (c), then all three:
 
@@ -383,13 +383,14 @@ What the table rests on, lever by lever:
   ≤ 0.01013 closes and 0.01083 fails. The ray margin s_* falls linearly, s_* = 0.3135 − 14.81 ρ over the five stored
   rows (the slope between neighbors steepens from −14.40 to −15.17), so no γ_F can take B8 past ρ = 0.0212. In arc mode
   (`b8m_bounds.py --outer=arc`, B8 only out to |x| = n^0.3) B8 needs n^0.3 > x_F = 20 and (1 + n^0.3)²/n within the
-  closing radius: ln n ≥ 11.63, if the closing radius is the same there (*conjecture*; no arc-mode run is stored).
+  closing radius. With full mode's closing radius that would be ln n ≥ 11.63, but the scan of 4.4.7 closes only from
+  ln n ≥ 14: in arc mode the closing radius is below 0.0042.
 
 **Best estimate.** Levers (a) and (c) at Z_b = 0.04, with B8 in arc mode: ln n₀ ≈ 26.5–32.7, midpoint 29.6
 (*numerical evidence* for the terms, *conjecture* for the levers' feasibility). With row 11's band, Z_b = 0.0528:
-23.2–29.4. With B8 as certified (Z_b ≤ 0.0101): 64.3–70.5. B8's own threshold takes over only below ln n ≈ 11.6, in
-arc mode, which no row reaches. The terms that bind after (a) and (c) at 0.04: 1/(2u*) = 12.5, ln x_Φ = 5.2 (to 11.4
-at f₁), Krawczyk's margin 6.0, (1 − μ₊) ln u* = 2.4.
+23.2–29.4. With B8 as certified (Z_b ≤ 0.0101): 64.3–70.5. B8's own threshold takes over only below ln n ≈ 14, in
+arc mode (4.4.7), which no row reaches. The terms that bind after (a) and (c) at 0.04: 1/(2u*) = 12.5, ln x_Φ = 5.2
+(to 11.4 at f₁), Krawczyk's margin 6.0, (1 − μ₊) ln u* = 2.4.
 
 #### 4.4.5 The gap to finite D (step 4)
 
@@ -410,6 +411,31 @@ only on its own domain); the start data on the inner arc as polynomials in 1/n f
 enough to hold the zero's O(1/n) shift, which 4.4.4(b) shows is what limits the matching route; and B8 in arc mode on
 the outside.
 
+#### 4.4.7 B8 in arc mode (the scan)
+
+`b8m_scan.py 4 L0,... --outer=arc --rA=2e-6 --rW=2e-6` ran over ln n₀ from 73.89 down to 11, with its reading
+registered before the runs (raw `I366-mac/arc_scan/PLAN.md`, 792d652a1). Before this run, `--outer` crashed the scan
+before it wrote a record, since the record passed the key `outer` twice. That is why no arc-mode run was stored. After
+the fix, the five rows of `b8m_scan_K4_box.log` rerun to the same kernel, ρ_max and verdict.
+
+| ln n₀ | ρ_max | B8 in arc mode |
+|---|---|---|
+| 73.89, 62, 58, 50, 40, 30, 25, 20, 16 | at most 0.00169 | closes |
+| 14 | 0.00381 | closes |
+| 13.75, 13.5, 13.25 | 0.00422, 0.00468, 0.00518 | fails (c lower bound) |
+| 13, 12, 11.7, 11.63, 11.5, 11 | 0.00574 to 0.01320 | fails (c lower bound) |
+
+- **Verdict: HIGHER.** The registered rule reads PREDICTED only if the lowest closing row is 11.63 or 11.7. The scan
+  closes from ln n₀ = 14 up and fails from 13.75 down, so the threshold lies in (13.75, 14]. The rows 13.25 to 13.75
+  were added after the registered runs.
+- **Why.** Every failing row fails on the c lower bound, the condition that stops full mode at ln n₀ = 58. In arc mode
+  that condition fires below ρ_max = 0.0042, while full mode closes up to ρ_max = 0.0101. The conjecture of 4.4.4(d)
+  assumed the same closing radius for both.
+- **Controls.** `--outer=full` at 73.89 closes and at 58 fails, as stored.
+- **Status.** B8 in arc mode at ln n₀ ≥ 14 is *certified* by `b8m_scan.py` with `b8m_bounds.py`'s arc hypotheses
+  (B8 only out to |x| = n^0.3). The arc path has no independent review yet (P2).
+- **What it changes.** B8's own threshold, about 14, stays below the best estimate 26.5–32.7, so it does not bind it.
+
 #### Progress (#366)
 
 - 2026-12-18 11:40 UTC. Read the notes; `n0_levers.py` reproduces 89.75 (89.632 continuous) and its three controls are
@@ -423,6 +449,9 @@ the outside.
 - 2026-12-18 12:23 UTC. Raw output pushed (raw-data commit 756b3ad98). `check_la_sites.py`: 0 left, 0 stale;
   `check_numbers.py --selftest`: 3190 of 3190 checks pass. No certificate computed. B8's arc-mode scan is left for a
   runner.
+- 2026-12-18 19:20 UTC. B8's arc-mode scan run on the Mac (raw `I366-mac/arc_scan/`): it closes for ln n₀ ≥ 14 and
+  fails from 13.75 down (4.4.7). `b8m_scan.py --outer` had crashed before writing a record. It is fixed, and the
+  full-mode records are unchanged.
 
 ## 5. Staged plan
 
