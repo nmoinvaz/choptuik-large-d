@@ -276,14 +276,13 @@ row("lowD_max", "cd hp && python3 lowD_max.py", py("lowD_max.py"), cwd="hp", fil
     q=[Q("maximum", rx=r"python3 lowD_max\.py`\) \| ([\d.]+) \| ([\d.]+) \|")])
 row("export_lowD", "hp/export_lowD.py", py("hp/export_lowD.py"), est=2)
 row("export_dd", "hp/export_dd.py", py("hp/export_dd.py"), est=2)
-row("export_delta_all", "cd hp && python3 export_delta_all.py ../../choptuik-large-d-raw",
-    py("export_delta_all.py", "../../choptuik-large-d-raw"), cwd="hp", est=3, files=["hp/data/delta_all.csv"],
-    regen=["hp/data/delta_all.csv"], alias=["hp/export_delta_all.py"])
-row("export_delta_all_verify", "--verify", py("export_delta_all.py", "../../choptuik-large-d-raw", "--verify"), cwd="hp", est=3,
-    note="README: --verify checks every row against its source",
-    before=py("export_delta_all.py", "../../choptuik-large-d-raw"),
-    fix=dict(argv=py("export_delta_all.py", "{PINNED}", "--verify"), cwd="hp", needs="raw-pinned",
-             note="the pinned raw tree of hp/pinned_raw.sh (#1097), which the committed table is built from, beside the checkout"))
+row("export_delta_all", "cd hp && python3 export_delta_all.py ../../raw-pinned",
+    py("export_delta_all.py", "../../raw-pinned"), cwd="hp", est=3, files=["hp/data/delta_all.csv"],
+    regen=["hp/data/delta_all.csv"], alias=["hp/export_delta_all.py"],
+    note="the pinned raw tree of hp/pinned_raw.sh (#1097), beside the checkout")
+row("export_delta_all_verify", "--verify", py("export_delta_all.py", "../../raw-pinned", "--verify"), cwd="hp", est=3,
+    note="README: --verify checks every row against its source, on the pinned raw tree",
+    before=py("export_delta_all.py", "../../raw-pinned"))
 row("plot_lowD_values", "hp/plot_lowD_values.py", py("hp/plot_lowD_values.py"), est=2, files=["hp/lowD_values.svg"], regen=["hp/lowD_values.svg"])
 row("lowD_formula", "hp/lowD_formula.py", py("hp/lowD_formula.py"), est=2,
     q=[Q("delta poly", rx=r"\\Delta \\approx ([\d.]+) \+ ([\d.]+)\\,s \+ ([\d.]+)\\,s\^2 - ([\d.]+)\\,s\^3 \+ ([\d.]+)\\,s\^4 - ([\d.]+)\\,s\^5 \+ ([\d.]+)\\,s\^6 - ([\d.]+)\\,s\^7 \+ ([\d.]+)\\,s\^8",

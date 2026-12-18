@@ -563,10 +563,10 @@ The kinds of computation are:
   `hp/data/delta_replaced.csv` keeps them.
 
 How the held harmonics' bias was found, removed and measured is in [notes/BIAS.md](notes/BIAS.md).
-`cd hp && python3 export_delta_all.py ../../choptuik-large-d-raw` rebuilds the file, and `--verify` checks every row
-against its source. Until #1097 is settled the file is built from a pinned raw tree, which
-`bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned` makes (2.0 GB); then
-`cd hp && python3 export_delta_all.py ../../raw-pinned --verify`.
+The file is built from a pinned raw tree: the raw-data repository at a4f16c63 with the later folders the exports read
+laid over it, which `bash hp/pinned_raw.sh ../choptuik-large-d-raw ../raw-pinned` makes (2.0 GB).
+`cd hp && python3 export_delta_all.py ../../raw-pinned` rebuilds the file, and `--verify` checks every row against
+its source.
 
 Where the values in the table come from:
 
