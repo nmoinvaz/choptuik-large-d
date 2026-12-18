@@ -647,6 +647,9 @@ Progress (UTC; the second step of #360, on `wip/i360-step2`; raw output in `I360
   added `certify_M2_fd.py corner`: Y Dg̃'s variation over the box along the outer axes at points of the second-order
   chart, a necessary condition for the test (V_i ≥ 1 fails it) that P_i, from the centre alone, cannot show. On the
   first-order chart's points it is 10³ to 2×10⁸ at h = 10⁻¹⁰.
+- 2026-12-18 07:49: redone columns, chart, structure, width rule and corner check done (results below). The kit's
+  pilot started: `PILOT=100 JOBS=2 bash solver/proof/m7_c2_kit.sh <raw>/I360-mac/step2/kit_pilot setup runs`, five box
+  runs of 100 steps, the centre check and one point in 2 processes, expected to end near 08:12.
 
 Written down before the runs:
 
@@ -681,3 +684,33 @@ Written down before the runs:
   below h, with max_i P_i ≤ 0.12 (`widths 7 --h=1e-10`; at M = 5 the same command returns the certified box, and with
   Y D²g̃ scaled by 10, `--mutate=x10`, it returns (10⁻¹⁹, 10⁻²⁰) instead). The fallback box divides every width by 10
   (P_i / 10). P_i does not see |Y g̃(0)| or the Lohner radii; the pilot measures those.
+
+Results (logs in raw `I360-mac/step2/logs/`, data in `solver/proof/data/`):
+
+- **The finite differences** (`data/A_M2_fd_M7.json`; `fd_criterion_M7.log`). The inner columns pass the δ rule at
+  their first δ: Richardson error 1.0×10⁻¹⁸ (harmonic 3), 1.5×10⁻¹⁹ (5) and 4.0×10⁻¹⁹ (7) of the column maximum. The
+  outer columns failed at 10⁻¹⁰ (4.6×10⁻⁵, 3.6×10⁻⁴; `fd_criterion_M7_d10.log`) and pass at 10⁻¹² (4.6×10⁻⁹,
+  3.6×10⁻⁸), as the δ² scaling predicted. The reason is in the progress entry of 07:08. The two estimates of the mixed
+  derivative D²g̃[·, 0, 1] (from the k = 0 and the k = 1 points) differ by 4×10⁻⁸ to 10⁻⁶ relative at 10⁻¹⁰ and by
+  4×10⁻¹⁶ to 10⁻¹⁴ at 10⁻¹², so the Richardson value's error falls as δ⁴.
+- **Γ** (`data/A_M2_chart_M7.json`; `gamma_mp_vs_float.log`). The δ = 10⁻¹⁰ data gave a Γ wrong by orders of
+  magnitude (harmonic-3 row −35, 5558, −15167, against 0.0857, −0.237, 0.649 from δ = 10⁻¹²): Γ = −Dg̃_HH⁻¹ D²g̃_H,oo
+  multiplies the error of D² by the inverse of the ill-conditioned inner block. In float64 `certify_M2.py chart 7
+  --mp=0` refuses the solve (`la.solve`: 1-norm condition 2.6×10¹⁵, good to about 0.29 relative). At M = 5 the arb Γ
+  differs from the stored float64 one by 5×10⁻¹¹ to 4×10⁻⁸ relative, and the (z, oo) block of Y D²g̃ after the chart
+  falls from 1.4×10⁻¹⁰ to 5.9×10⁻¹⁴ (B3 rows); the certificate of record keeps its float64 chart.
+- **What is left after the chart.** In the second-order chart the (z, oo) block of Y D²g̃ is 5.5×10⁻⁵ (harmonic 3),
+  4.3×10⁻⁶ (5) and 3.3×10⁻⁷ (7) (`structure_M7.log`), all from the pair (1, 0), whose D² comes from the other
+  direction's points than Γ's pair (0, 1). It is the finite differences' error carried into Γ, and the width rule
+  counts it.
+- **The box.** At h = 10⁻¹⁰, as the rule written above asked, no inner widths on the grid give max_i P_i ≤ 0.12, nor at
+  10⁻¹² (`widths_M7.log`). This departs from that rule: the box is the largest h on the grid that admits one, the
+  command's default, h = 10⁻¹⁴ with w = 10⁻²⁹, 10⁻³¹, 10⁻³² (max P_i 0.069, on B5). Two terms set it: the inner-inner
+  curvature (1/|Y D²g̃|_(z, z3z3) = 1.5×10⁻²⁶, and 1.1×10⁻²⁹, 4.1×10⁻³² for harmonics 5, 7) and the (z7, oo) residual,
+  3.3×10⁻⁷ h²/w₇. The width rule's grid now reaches h = 10⁻¹⁸ and w = 10⁻⁴⁰ (M = 5's choice is unchanged).
+- **The corner check** (`corner_M5.log`, `corner_M7.log`). Planted truth first: on M = 5's certified box the variation
+  of Y Dg̃ along the outer axes is at most 2.5×10⁻⁴ (pass), and with the inner rows' widths divided by 10⁴
+  (`--mutate=narrow`) 2.5 (fail, exit 1). At M = 7 on the box above it is at most 0.019 (B5, x = ±10⁻¹⁴ e₁), and
+  |Y g̃(x) − x| / w_i at most 5.9×10⁻³: pass. `--mutate=narrow` fails (190), and so does the first-order chart's
+  Jacobian at the same points (`--mutate=nochart`, 213; at M = 5 it passes at 0.018, since Γ hardly matters there). On
+  the first-order chart at h = 10⁻¹⁰ the variation was 10³ to 2×10⁸.
