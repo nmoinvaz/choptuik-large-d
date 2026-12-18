@@ -689,6 +689,12 @@ and a neighbour family takes over where it is larger. That is an expectation, no
 - 2026-12-18 08:37 UTC: K = 9 and its control done; the test of Ĉ^late at ν = 11 fixed; K = 11 is next.
 - 2026-12-18 08:41 UTC: K = 11 and its control done (legacy fit); the own-family rest of μ = 7 and 9 found; the phys
   rerun, K = 9 first, is next.
+- 2026-12-18 08:53 UTC: K = 9 and K = 11 done with the phys fit (58 s and 104 s), all bars met. **The phys control does
+  not fire at (11, 11)**: with E × 3/2 its window ratios are 0.295 and 0.929 at J = 800, so the run's O(1/j) detection
+  has no demonstrated power there. At (9, 9) it fires only through M3/M2 = 1.46. As with §10.3's ψ control, the
+  crossing point of the planted O(1/j) part moves out with ν, and with the phys fit the inputs' late orders, which carry
+  it, are small. So K = 11 with the phys fit runs again at J = 1600, with its control, every bar unchanged. The J = 800
+  results stand as recorded; the (11, 11) row at J = 800 is reported as untested by its control.
 
 ## 11. The head j < 2ν (#1015)
 
