@@ -180,3 +180,98 @@ same seed. The same for the noiseless run. c = 0 gives the false alarms on T1; a
 - **The 10σ control fires** when all 10 seeds are flagged. Otherwise the checks cannot see a 10σ move of one point on
   that ladder. That is reported, and no threshold changes.
 - **`real --mutate=shift10` fires** when it exits 1.
+
+### Result (2026-12-18)
+
+The runs are `hp/i1095/run_probes.sh OUT RAW`. Raw `I1095-mac-probes/` (67ff7e87a, `regress/` f810a49bb) holds every
+log and JSON, and `hp/i1095/collate.py OUT` writes the tables `hp/i1095/probe_*.csv`, `shift_controls.csv` and
+`real_shift.csv`. Every finding below is numerical evidence: planted truths on the ladder's D and σ, 20 seeds. The code
+check is named where it is one.
+
+**Both probes fail (exit 1).** Their mutation fails too (`--mutate=const`: exit 1, since a constant of 10⁻²³
+passes every check and moves Δ∞ by up to 2.2 E). Their analytic control passes (`--term=e2`: exit 0, shift 0 at every
+c). Each term passes all three checks at sizes that move Δ∞ by many E:
+
+| c | c e^(1/2): seeds flagged (test) | largest shift of a passing seed (in E) | c e ln e: seeds flagged (test) | largest shift of a passing seed (in E) |
+|---|---|---|---|---|
+| 0 | 1 (no quote) | 0 | 1 (no quote) | 0 |
+| 10⁻²⁷ to 10⁻²³ | 1 (no quote) | 4.1×10⁻²⁶ at most (0.009) | 1 (no quote) | 5.7×10⁻²⁸ at most (0.0001) |
+| 10⁻²² | 1 (no quote) | 4.1×10⁻²⁵ (0.09) | 1 (no quote) | 5.7×10⁻²⁷ (0.001) |
+| 10⁻²¹ | 1 (no quote) | 4.1×10⁻²⁴ (1.01) | 1 (no quote) | 5.7×10⁻²⁶ (0.013) |
+| 10⁻²⁰ | 1 (check 1, unchecked) | 3.9×10⁻²³ (5.8) | 1 (no quote) | 5.7×10⁻²⁵ (0.13) |
+| 10⁻¹⁹ | 1 (no quote) | 3.7×10⁻²² (17.9) | 1 (no quote) | 5.7×10⁻²⁴ (1.13) |
+| 10⁻¹⁸ | 20 (unchecked 19, no quote 1) | none passes | 1 (no quote) | 5.1×10⁻²³ (8.6) |
+| 10⁻¹⁷ | 20 (no quote) | none passes | 3 (unchecked 2, no quote 1) | 4.1×10⁻²² (10.6) |
+| 10⁻¹⁶ | 20 (no quote) | none passes | 20 (no quote 11, unchecked 9) | none passes |
+| 10⁻¹⁵ to 10⁻¹² | 20 (no quote) | none passes | 20 (no quote) | none passes |
+
+The shift is d(c) − d(0) on the same noise, and "in E" divides it by that run's E. At c = 0 (T1 alone) one seed is not
+quoted and one of the 19 quoted lies outside E (|err|/E 1.20), as the rule's 90% coverage allows. The noiseless run
+passes every check up to c = 10⁻¹⁹ for e^(1/2) and 10⁻¹⁷ for e ln e, where it misses Δ∞ by 7.6 E and 3.3 E.
+
+- **The largest c the rule fails to flag** on the decade grid is 10⁻¹⁹ for c e^(1/2). There 19 of 20 seeds pass, and
+  the quote moves by up to 3.7×10⁻²², 17.9 times its E. For c e ln e it is 10⁻¹⁷: 17 seeds pass, and the quote moves
+  by up to 4.1×10⁻²², 10.6 E. The shift first exceeds E at c = 10⁻²¹ and 10⁻¹⁹.
+- **What flags the large terms** is the rule's refusal, mostly inside check 2: a point whose run without it quotes
+  nothing. In the registered runs check 1 fires in at most one seed per c (largest central residual 3.56), and the
+  leave-one-out alarm never fires (largest |z| 8.51). On the finer grid and the 22-point ladder below, each fires in
+  at most one seed per c.
+- **Why.** As the degree rises, the fits reproduce e^(1/2) on the ladder ever more closely, but their value at e = 0
+  does not approach 0. For 1/(D − 2) at the lowest level, the largest |residual| / rel falls from 5.5×10⁻⁵ c at K = 8 to
+  7.5×10⁻⁸ c at K = 16. Over the same degrees the value at e = 0 only goes from 5.0×10⁻³ c to 3.1×10⁻³ c. At
+  c = 10⁻¹⁹ and σ₀ = 10⁻²⁵, K = 14 leaves residuals of 0.65 σ and misses Δ∞ by 3.5×10⁻²² (raw `xcheck_sqrt.log`).
+
+**The second code.** `hp/i1095/probe_crosscheck.py` is mpmath at 100 digits with a monomial basis and QR. It shares the
+D list, the weights and the term's formula with `ladder_fit.py`, and nothing else. For every variable and K = 8 to 16
+at the lowest level it gives the same value at e = 0 and the same largest residual as `ladder_fit.ops`: to 4.1×10⁻³⁰
+relative for e^(1/2) and 3.2×10⁻²⁹ for e ln e, against a bar of 10⁻²⁰. Its `--mutate=power` (e^0.55 on its side)
+exits 1. It checks how the term passes through each fit, not the rule's choice among the fits.
+
+**Added after the registered runs.** These runs are not part of the criterion. They use the same rule and exit code.
+
+- A 1-2-5 grid inside the decades where the terms go from hidden to flagged (`probe_*_fine.csv`). c e^(1/2) passes in
+  10 of 20 seeds at c = 5×10⁻¹⁹ with a shift of 1.7×10⁻²¹ (39 E), and is flagged in all 20 at 10⁻¹⁸. c e ln e passes
+  in 16 at 2×10⁻¹⁷ with 7.1×10⁻²² (5.5 E), and is flagged in all 20 at 5×10⁻¹⁷. These are grid values, not bounds: a
+  finer grid could find a larger hidden shift below the flagged c.
+- The 22-point ladder, with D 10⁴ and 2×10⁴ added and F 3.21474 (`probe_*_X22.csv`). The largest passing c stays
+  10⁻¹⁹ and 10⁻¹⁷, with shifts of 2.7×10⁻²² (27.9 E) and 2.2×10⁻²² (13.9 E). The two far points catch neither term.
+
+**The 10σ control does not fire on the record's ladder** (`shift_controls.csv`, `real_shift.csv`).
+
+- Planted, ladder X, D 1000 moved by +10σ: 0 of 10 seeds flagged (largest central residual 2.54, largest
+  leave-one-out |z| 6.18). No passing seed lies outside E (largest |err|/E 0.68). `controls` exits 1 on that case.
+- Real, `real --mutate=shift10`, D 1549 moved by +10σ: exit 0, with check 1 at 0.56 and check 2 at 5.62. The rule
+  answers through its bar instead. Δ∞ moves from 1.643893745125357513722869 to 1.643893745125357513722928, by
+  5.9×10⁻²³, ten times the record's E. E grows from 5.9×10⁻²⁴ to 1.60×10⁻²² (h from 1.8×10⁻²⁴ to 5.9×10⁻²³, K from 12
+  to 15), so the shifted quote still covers the unshifted value.
+- The +30σ case on ladder X fires in 8 of 10 seeds, by its old reading and by real's rule alike (raw
+  `controls_X.log`). The eight read |z| 10.9 to 16.2 at D 1000. In the two it misses, the largest |z| is 9.8 (at
+  D 1000) and 5.8 (at D 1291). No passing seed lies outside E. The docstring's "a +30 sigma shift at D 1000 reads
+  17-22" comes from a ladder of uniform σ (raw `I1098-mac/controls2_E20.log`: 17.5 to 22.1). On the real records,
+  `--mutate=shift` exits 1: check 2 reads 16.9 at D 1549, and 8 points go unchecked.
+- On ladders A and E20 (σ 10⁻²³, uniform) the +30σ case fires in 10 of 10 as before. The 10σ case fires in 10 of 10
+  on A (all by no quote) and in 1 of 10 on E20 (unchecked). So `controls` now exits 1 on X and E20 and 0 on A. tight,
+  lowdeg and var fire as before (6 of 9 quoted, 10 of 10 and 10 of 10 on A).
+- Each output line that existed before is unchanged bit for bit against main (1ef08df8). That covers `controls` on A
+  and E20, lowdeg, var, `planted`, `loocheck` and the e⁵ log e probe (raw `regress/`). Main's `controls` on A
+  reproduces raw `I1098-mac/controls2_A.log`.
+
+**What it means.**
+
+- #1095's step 1 asked that the fit flag both terms by a test written down first, and it does not. c n^(−1/2) up to
+  c = 10⁻¹⁹ and −c ln n / n up to c = 10⁻¹⁷ pass `real`'s own checks. They move Δ∞ by up to 3.7×10⁻²² and
+  4.1×10⁻²², 17.9 and 10.6 times the E those runs quote, and by 1.7×10⁻²¹ on the finer grid. Step 4 asked that a 10σ
+  move of one point fire. On the record's ladder it does not (0 of 10 planted, exit 0 on the real records), though the
+  bar grows to cover the move.
+- The checks do flag either term once it is large enough: in all 20 seeds from c = 10⁻¹⁸ for e^(1/2) and from
+  5×10⁻¹⁷ for e ln e. The real fit passes every check (largest residual 0.23, largest |z| 0.24). A term of either form
+  that large would have been flagged in every planted seed, and the real data show no flag. That is numerical evidence
+  that no such term is present. A smaller one that moves Δ∞ by up to 1.7×10⁻²¹ is not excluded.
+- The quote Δ∞ = 1.643893745125357513722869 ± 5.9×10⁻²⁴ (F287) therefore stays conditional on Δ analytic in 1/n. For
+  terms of these two forms, its digits past the 20th decimal rest on that hypothesis alone, since the checks do not
+  test it at the level of E. Other forms (other powers, e² ln e) were not probed.
+- No threshold was changed.
+
+What each number is. E = F max(h, s) is a spread over fit choices times a factor calibrated on planted truths: an
+estimator, not a bound. Each shift and |err|/E is the largest over one run's passing seeds: a single run, not an error
+bar. The thresholds in c are values on a grid, not bounds.
