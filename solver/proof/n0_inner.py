@@ -473,7 +473,6 @@ if __name__ == "__main__":
         print(f"checks: {'PASS' if good else 'FAIL'}")
         if MUT:
             print(f"MUTATION {MUT}: a check must FAIL: {'caught' if not good else 'NOT caught'}")
-            sys.exit(0 if not good else 3)
         sys.exit(0 if good else 1)
     us = [float(x) for x in OPTS.get("ustar", "0.0081,0.02,0.04,0.0528,0.09").split(",")]
     res = run(us, float(OPTS.get("z0", "2e-3")), "z2" in OPTS)

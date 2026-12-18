@@ -17,7 +17,7 @@ The planted check: the recomputation must land on the certified 89.75 (b7_ift.js
     python3 n0_levers.py --mutate=xphi            the forcing super-solution dropped from x_Phi (ln C_E -0.47)
     python3 n0_levers.py --mutate=ustar           u* = 0.0085 in place of 0.0081 (1/(2u*) -2.91)
     python3 n0_levers.py --mutate=minbd           min |J_D| on the boundary of X doubled (B7's margin -0.69)
-                                                   each mutation must make the check fail: exit 0 when it does (caught)
+                                                   each mutation must make the check fail: exit 1 when it does (caught)
     python3 n0_levers.py levers --inner=a.json[,b.json] [--out=levers.json]
                                                   the lever table of P7_scope.md 4.4.3 from n0_inner.py's outputs. Its
                                                   control: u* = 0.0081 at f = f1 (the certified x_Phi) must give back the
@@ -254,7 +254,6 @@ def main_repro():
           + (f"   [MUTATION {MUT}]" if MUT else ""))
     if MUT:
         print(f"MUTATION {MUT}: the check must FAIL: {'caught' if not ok else 'NOT caught'}")
-        return 0 if not ok else 3
     return 0 if ok else 1
 
 
@@ -380,7 +379,6 @@ def levers(paths):
             json.dump(out, fh, indent=1)
     if MUT:
         print(f"MUTATION {MUT}: the control must FAIL: {'caught' if not ok else 'NOT caught'}")
-        return 0 if not ok else 3
     return 0 if ok else 1
 
 
