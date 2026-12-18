@@ -117,6 +117,10 @@ fn step_split<T: Lane, const B: usize>(ctx: &Ctx<B>, zh: &[f64], zl: &[f64], b: 
             sink += a.0[0].tan64(0).to_array()[0] + c.0[0].tan64(0).to_array()[0];
         }
         best[1] = best[1].min(t0.elapsed().as_secs_f64());
+        #[cfg(hp_lane_series)]
+        if !fields && crate::cols_tests::packs(crate::cols_tests::asked(), ctx.tilt.as_ref().is_some_and(|t| t.covers(xs[0]))) {
+            crate::cols_tests::unpack_scratch(&mut w);
+        }
         // the Cauchy sums alone, on the step's coefficients
         let t0 = Instant::now();
         let [p, m, a, c] = &w.c[..] else { unreachable!() };
@@ -415,5 +419,79 @@ fn bench_fill() {
         40 => profile::<40>(&v),
         48 => profile::<48>(&v),
         b => panic!("B = {b} not built into the bench"),
+    }
+}
+
+/// Alternate the two scratch layouts with the same equations, derivative and fusion policy, in the lean form (the
+/// default) and the cols form.
+///
+/// ```text
+/// RUSTFLAGS="-C target-cpu=native --cfg hp_lane_series" cargo test --profile release-dev --lib bench_packed \
+///   -- --ignored --nocapture
+/// ```
+#[cfg(hp_lane_series)]
+#[test]
+#[ignore]
+fn bench_packed() {
+    fn one<const B: usize>(lean: bool) {
+        use crate::model::{taylor_coeffs_cols, taylor_coeffs_lean};
+        const FUSE: bool = cfg!(target_arch = "x86_64");
+        let (mut ctx, zh, zl) = crate::qd_residual::synth_b::<B>();
+        ctx.kt = 36;
+        let input = node_state::<Fun<4>, B>(&ctx, &zh, &zl, 0);
+        let x = ctx.nodes[0];
+        let omega = <Fun<4> as crate::lane::BaseLane>::splat(DD::TWO_PI / delta_of(&zh, &zl));
+        let mut w = work::<Fun<4>, B>(ctx.kt);
+        for (c, a) in w.c.iter_mut().zip(input) {
+            c[0] = a;
+        }
+        // PACK_MUT_ULP moves p_1 in the packed pass alone. The bit check must fail.
+        let mutation = if std::env::var_os("PACK_MUT_ULP").is_some() { crate::model::COLS_MUT_ULP } else { 0 };
+        let mut run = |packed: bool, check: bool| {
+            ctx.mutate = if packed { mutation } else { 0 };
+            let t = Instant::now();
+            match (lean, packed) {
+                (true, true) => taylor_coeffs_lean::<_, B, true>(&ctx, x, omega, &mut w),
+                (true, false) => taylor_coeffs_lean::<_, B, false>(&ctx, x, omega, &mut w),
+                (false, true) => taylor_coeffs_cols::<_, B, FUSE, true>(&ctx, x, omega, &mut w),
+                (false, false) => taylor_coeffs_cols::<_, B, FUSE, false>(&ctx, x, omega, &mut w),
+            }
+            for f in &w.c {
+                std::hint::black_box(horner(&f[..=ctx.kt], DD::from_f64(0.001)));
+            }
+            let elapsed = t.elapsed().as_secs_f64();
+            let mut bits = Vec::new();
+            if check {
+                for lane in w.c.iter().flatten().flat_map(|f| &f.0) {
+                    for v in std::iter::once(lane.v).chain(lane.d) {
+                        bits.extend(v.to_array().map(f64::to_bits));
+                    }
+                }
+            }
+            (elapsed, bits)
+        };
+        let form = if lean { "lean" } else { "cols" };
+        let reference = run(false, true).1;
+        let result = run(true, true).1;
+        assert!(reference.iter().all(|&v| f64::from_bits(v).is_finite()));
+        assert!(reference == result, "packed and strided Taylor coefficients differ");
+        println!("M={} {form} checked {} entries", B * 8, result.len());
+        let mut times = [Vec::new(), Vec::new()];
+        let rounds = env_usize("ROUNDS", 41).max(1);
+        for i in 0..rounds {
+            for p in [i % 2, 1 - i % 2] {
+                times[p].push(run(p == 1, false).0 * 1e6);
+            }
+        }
+        for t in &mut times {
+            t.sort_by(f64::total_cmp);
+        }
+        println!("M={} {form} median us: strided {} packed {}", 8 * B, times[0][rounds / 2], times[1][rounds / 2]);
+    }
+    for lean in [true, false] {
+        one::<10>(lean);
+        one::<24>(lean);
+        one::<40>(lean);
+        one::<48>(lean);
     }
 }
