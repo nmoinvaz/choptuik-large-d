@@ -12,9 +12,11 @@ equation) at points p^ + s delta_k T_k of the first-order chart. Used for three 
         one numerics point at p^ + S D T_K (K = 0..M; S = +1, -1, +2, -2): g and Dg in raw p-coordinates
     python3 certify_M2_fd.py run M --chart=chart.json --k=K --s=S --delta=D --out=f.json
         the same at p(x) of the second-order chart, x = S D e_K (for corner)
-    python3 certify_M2_fd.py corner M --chart=chart.json --glob=PREFIX --box=h,w3,.. [--target=0.12] [--mutate=nochart]
+    python3 certify_M2_fd.py corner M --chart=chart.json --glob=PREFIX --box=h,w3,.. [--target=0.12]
+                              [--mutate=narrow|nochart]
         the variation of Y Dgt over the box along the outer axes, from run --chart points at x = +-h e_0, +-h e_1:
-        V_i = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i (corner's docstring); exit 1 if some V_i > target
+        V_i = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i (corner's docstring); exit 1 if some V_i > target;
+        --mutate=narrow must fail
     python3 certify_M2_fd.py combine M --centre=refine.json --use_out --glob=PREFIX [--out=f.json]
         the central differences D2[i][j][k] = d^2 gt_i / dx_j dx_k at 0 (first-order chart), from the +-delta points
         (second order) and the +-2 delta points (Richardson); the error estimate is |D2(delta) - D2(2 delta)| / 3.
@@ -26,7 +28,8 @@ equation) at points p^ + s delta_k T_k of the first-order chart. Used for three 
                               [--box=h,w3,..]
         the box from the structure: the second-order part of |K_i| / w_i if the enclosures were exact,
         P_i = sum_jk |Y D^2 gt|_{i,jk} w_j w_k / w_i, for --box; or, for the largest h (of --h, else decades 1e-6 to
-        1e-14) that admits one, the inner widths on a grid of decades with the largest volume and max_i P_i <= T;
+        1e-18) that admits one, the inner widths on a grid of decades (1e-10 to 1e-40) with the largest volume and
+        max_i P_i <= T;
         --mutate=x10 scales Y D^2 gt by 10 (at M = 5, --h=1e-10 must then miss the certified box (1e-18, 1e-19))
 """
 import glob as globmod
@@ -285,8 +288,8 @@ def choose_widths(M, YD2, target, hs=None, wexp=None):
     volume (product), ties to the smaller max P, with max_i P_i <= target and every inner width below h. Returns
     (h, ws, P) or None. At M = 5, h = 1e-10 and target 0.12 give the certified box (1e-18, 1e-19), whose largest P_i,
     0.111, matches its test (proof/A_M2.md 6.4)"""
-    hs = hs or [float(f"1e-{e}") for e in range(6, 15)]
-    wexp = wexp or list(range(10, 36))
+    hs = hs or [float(f"1e-{e}") for e in range(6, 19)]
+    wexp = wexp or list(range(10, 41))
     nz = (M - 1) // 2
     import itertools
     for h in hs:
@@ -309,10 +312,13 @@ def choose_widths(M, YD2, target, hs=None, wexp=None):
 def corner(M, chart_file, prefix, box, target, mutate=None):
     """the variation of Y Dgt over the box along the outer axes, measured at the points of run --chart (x = s delta
     e_k, k = 0, 1; delta = h for the box's corners): V_i(x) = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i and
-    |Y gt(x)|_i / w_i, with Dgt(x) = Dg(p(x)) Dp(x), Dp(x) = T + (0, Gamma[x_o, .]) and Y = Dgt(0)^-1 (the centre
-    record's Dg). Numerics, not rigorous: they show whether the box can pass before the C^2 run, which P_i (the second
-    derivative at the centre only) cannot. Pass: max V_i <= target at every point. --mutate=nochart drops Gamma from
-    Dp(x) (the chart the run would not use): must fail"""
+    |Y gt(x) - x|_i / w_i, with Dgt(x) = Dg(p(x)) Dp(x), Dp(x) = T + (0, Gamma[x_o, .]) and Y = Dgt(0)^-1 (the centre
+    record's Dg). Numerics, not rigorous. If V_i(x) >= 1 for an x in the box the test fails (the interval product
+    (I - Y J(X)) X has radius at least V_i w_i in row i), so this is a necessary condition, measured along the outer
+    axes, to all orders; P_i gives the second-order part from the centre alone. Pass: max V_i <= target at every
+    point. Controls: --mutate=narrow divides the inner rows' widths by 1e4 (V_i of those rows times 1e4), must fail;
+    --mutate=nochart drops Gamma from Dp(x), the first-order chart's Jacobian at the same points (it fails when the
+    chart matters at this box: at M = 7, not at M = 5's box)"""
     ctx.prec = CM.KPREC
     m = M + 1
     with open(chart_file) as fh:
@@ -325,7 +331,7 @@ def corner(M, chart_file, prefix, box, target, mutate=None):
     names = ["A", "w/w_inf"] + [f"{b}{nu}" for nu in range(3, M + 1, 2) for b in ("B", "C")]
     print(f"corner M = {M}{' [mutated: ' + mutate + ']' if mutate else ''}: chart {chart_file}, box h = {box[0]:g}, "
           f"w = {', '.join(f'{x:g}' for x in box[1:])}; V_i = sum_j |Y (Dgt(x) - Dgt(0))|_ij w_j / w_i, "
-          f"then |Y gt(x)|_i / w_i")
+          f"then |Y gt(x) - x|_i / w_i")
     ok, n = True, 0
     for f in sorted(globmod.glob(prefix + "*.json")):
         with open(f) as fh:
@@ -346,10 +352,13 @@ def corner(M, chart_file, prefix, box, target, mutate=None):
         YD = Y * (Dg * Dp - D1)
         gv = arb_mat([[arb(arb(v).mid())] for v in d["g"]])
         Yg = Y * gv
+        Yg[d["k"], 0] = Yg[d["k"], 0] - x          # Y gt(x) - x: the part of gt beyond its linear term
         V = [sum(abs(float(YD[i, j].mid())) * wd[j] for j in range(m)) / wd[i] for i in range(m)]
+        if mutate == "narrow":
+            V = [v * (1e4 if i >= 2 else 1) for i, v in enumerate(V)]
         R = [abs(float(Yg[i, 0].mid())) / wd[i] for i in range(m)]
         ok &= max(V) <= target
-        print(f"   x = {float(x.mid()):+.0e} e_{d['k']}: V " + " ".join(f"{v:.1e}" for v in V) + "  |Yg|/w "
+        print(f"   x = {float(x.mid()):+.0e} e_{d['k']}: V " + " ".join(f"{v:.1e}" for v in V) + "  |Yg - x|/w "
               + " ".join(f"{r:.1e}" for r in R) + f"   max V {max(V):.2e} ({names[V.index(max(V))]})")
     ok &= n > 0
     print(f"corner M = {M}: {n} points, max V_i <= {target:g} at all: {ok}")
