@@ -33,6 +33,8 @@ A guard fails the run when the ball radii of the d tables used, carried through 
 
     python3 route3_tuned.py [K] [J]        defaults K = 7, J = 800 (orders 1..K, harmonics |mu| <= K)
     python3 route3_tuned.py ... --serial   amp_flint.Amp (the serial reference) for the expansion
+    python3 route3_tuned.py ... --fit=phys amp_flint_par's phys fit at 640 bits for the tuning (AGENTS.md: past sigma_4),
+                                           which also prints each tuned f's fit error
     python3 route3_tuned.py ... --out=F    also writes the sequences and tables as JSON, in a raw-data task folder
     python3 route3_tuned.py --mutate=demix  the de-mixing E x 3/2 in every target: the first tuned orders must fail
                                             (an O(1/j) part). --mutate=psi (h2 x 3/2) changes nothing at a first tuned
@@ -58,6 +60,7 @@ import la                                               # noqa: E402
 
 MUT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--mutate=")), "")
 BASE = AF.Amp if "--serial" in sys.argv else AFP.AmpPar
+FIT = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--fit=")), "legacy")
 OMEGA = 2 * mp.pi / mp.mpf("1.64389375")
 RAD_BAR = mp.mpf("1e-6")
 
@@ -133,8 +136,22 @@ class Seq(BASE):
         return ys, mp.gamma(a) * mp.gamma(b), errs
 
     def envelope(self, mu):
-        """r_l = |X_l| / |T^mu_l|, l = 0..J, for X = the d table of harmonic mu at its first tuned order mu"""
-        return ratio_to_kummer([row[self.H + mu] for row in self.d[mu]], mu, self.w)
+        """r_l = |X_l| / |T^mu_l|, l = 0..J, for X = the d table of harmonic mu at its first tuned order mu, and the
+        change of the complex ratio X_l / T^mu_l from l = J/2 to J relative to its size at J (near 0 when the late orders
+        are the own family, an untuned rest of the tuning; of order 1 when a neighbour family, whose phase turns)"""
+        X = [row[self.H + mu] for row in self.d[mu]]
+        T = kummer(mu, self.w, len(X))
+        qa, qb = AF.to_mp(X[self.J // 2] / T[self.J // 2]), AF.to_mp(X[self.J] / T[self.J])
+        return ratio_to_kummer(X, mu, self.w), abs(qb - qa) / abs(qb)
+
+    def tuning_error(self, mu):
+        """with --fit=phys: the fit's error estimate of f_mu at order mu over |f| (the spread of S over Mf), else None"""
+        info = getattr(self, "fit_info", {}).get(f"{mu}_{mu}")
+        if FIT != "phys" or info is None or f"{mu}_{mu}" not in self.f_acb:      # mu = 1 is not tuned
+            return None
+        a, b = (1 + 1j * mu * self.wmp) / 2, (2 + 1j * mu * self.wmp) / 2
+        f = AF.to_mp(self.f_acb[f"{mu}_{mu}"])
+        return mp.mpf(info[1]) / (2 * abs(mp.rgamma(a) * mp.rgamma(b)) * abs(f))
 
 
 # ---------- the estimators (also run on the planted sequences, --planted)
@@ -294,14 +311,17 @@ def main():
     K = int(args[0]) if args else 7
     J = int(args[1]) if len(args) > 1 else 800
     t0 = time.time()
-    A = Seq(1.0, K, J, prec=320)
+    if FIT == "phys" and BASE is AF.Amp:
+        raise SystemExit("--fit=phys needs amp_flint_par (drop --serial)")
+    prec = 640 if FIT == "phys" else 320
+    A = Seq(1.0, K, J, prec=prec, **({"fit": "phys"} if FIT == "phys" else {}))
     A.run(verbose=False)
     print(f"amp_flint to order {K}, J = {J}, tuned [{time.time() - t0:.0f} s]", flush=True)
     t_run = time.time() - t0
     targets = ([(nu, nu) for nu in range(3, K + 1, 2)] + [(1, 3), (1, 5), (3, 5)]
                + [(nu - 2, nu) for nu in range(7, K + 1, 2)])
     ok = True
-    rec = {"K": K, "J": J, "prec": 320, "base": BASE.__name__, "mutate": MUT, "targets": {}, "envelope": {}}
+    rec = {"K": K, "J": J, "prec": prec, "fit": FIT, "base": BASE.__name__, "mutate": MUT, "targets": {}, "envelope": {}}
     gs, forms, worst = {}, {}, mp.mpf(0)
     print("| ν | order | first tuned order | M1 [J/8, J/4] | M2 [J/4, J/2] | M3 [J/2, J] | M2/M1 | M3/M2 | form C ν/j² |")
     print("|---|---|---|---|---|---|---|---|---|")
@@ -326,19 +346,22 @@ def main():
     print()
     print("Envelope (H1) of the inputs: X-bar_μ = max over 0 ≤ l ≤ J of |X_l| / |T^μ_l|, X = harmonic μ at order μ")
     print("| μ | input of ν | \\|X_0\\| = 2\\|f\\| | X-bar_μ | at l | max [0, J] / max [0, J/2] | converged | "
-          "x_μ = X-bar / \\|X_0\\| | late envelope, max [J/2, J] | late / \\|X_0\\| |")
-    print("|---|---|---|---|---|---|---|---|---|---|")
+          "x_μ = X-bar / \\|X_0\\| | late envelope, max [J/2, J] | late / \\|X_0\\| | late ratio change [J/2, J] | "
+          "fit error of f / \\|f\\| |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
     xbars, lates = {}, {}
     for mu in range(1, K - 1, 2):
-        r = A.envelope(mu)
+        r, turn = A.envelope(mu)
         xb, lstar, conv, late = envelope_stats(r, J)
+        te = A.tuning_error(mu)
         x0 = r[0]
         xbars[mu], lates[mu] = xb, late
         print(f"| {mu} | {mu + 2} | {mp.nstr(x0, 4)} | {mp.nstr(xb, 4)} | {lstar} | {mp.nstr(conv, 4)} | "
               f"{'yes' if conv <= mp.mpf('1.01') else 'no'} | {mp.nstr(xb / x0, 4)} | {mp.nstr(late, 4)} | "
-              f"{mp.nstr(late / x0, 4)} |", flush=True)
+              f"{mp.nstr(late / x0, 4)} | {mp.nstr(turn, 3)} | {'—' if te is None else mp.nstr(te, 3)} |", flush=True)
         rec["envelope"][str(mu)] = {"X0": mp.nstr(x0, 12), "Xbar": mp.nstr(xb, 12), "lstar": lstar,
-                                    "conv": mp.nstr(conv, 8), "late": mp.nstr(late, 12), "r": [mp.nstr(v, 10) for v in r]}
+                                    "conv": mp.nstr(conv, 8), "late": mp.nstr(late, 12), "turn": mp.nstr(turn, 8),
+                                    "fit_err_rel": None if te is None else mp.nstr(te, 8), "r": [mp.nstr(v, 10) for v in r]}
     if abs(xbars[1] - 1) > mp.mpf("1e-30"):
         print(f"X-bar_1 = {mp.nstr(xbars[1], 20)} is not 1: the envelope code does not read the background")
         ok = False
