@@ -7,23 +7,29 @@ real intervals.
 Shared with entire_cert_omega.py: the input files (the sigma strings and fit_info of the node files), the stated
 constants of the hypotheses (kbar, C, r, b, M, RHO_X, RHO_T) and the stated box (centre and h), all copied from
 proof/P5_cert.md, and the mathematics (Hermite's remainder formula, Cauchy's estimate, Krawczyk's operator). The
-(H_sigma) radii are recomputed from the files by the rule of entire_cert_omega.py's docstring, with code written here.
+(H_sigma) radii are recomputed from the files by the rule of entire_cert_omega.py's docstring, with code written here,
+and each radius adds the strings' own rounding, round_rad(): a bound derived here from mpmath's source (round_bound),
+not taken from the first code.
 
 Written differently from it:
   - the (H_T) tail is bounded by its first term times a geometric series (ratio r R / (K + 1 + b)), with Gamma(y)
     bounded below by DLMF 5.6.1, Gamma(y) > sqrt(2 pi) y^(y - 1/2) e^(-y) for y > 0; no Gamma function is evaluated;
   - x = A^2 enters as u = (A - A_c)(A + A_c) around x_c = A_c^2, and every polynomial in x (G_K at a node, and each
     delta weight x^m E_(K-m)(kbar x)) is re-expanded at x_c in interval arithmetic before it is evaluated on the box;
-  - the delta weights are evaluated on the box as polynomials, not as products of interval factors.
+  - the delta weights are evaluated on the box as polynomials, not as products of interval factors;
+  - the strings' rounding is (1/2 + 2^-18) units of the 20th digit per part (round_bound), the two parts combined in
+    quadrature.
 
-    python3 entire_cert_omega_check.py real [--mutate=box|tail|homega|coef|stated]
+    python3 entire_cert_omega_check.py real [--mutate=box|tail|homega|coef|stated|round]
     python3 entire_cert_omega_check.py planted [--mutate=box|tail|homega|coef|hermite]
 Exit 0: no mutation and every check passes, or a mutation and its check fires (C1 for box, tail, homega, coef; D1 for
-hermite, R1-R5 for stated: each stated constant one unit off in its last digit and the radii 1% off). Exit 1
-otherwise.
+hermite, R1-R5 for stated: each stated constant one unit off in its last digit and the radii 1% off; W1 for round:
+the rounding bound without its allowance, exactly half a unit). Exit 1 otherwise.
 
 Checks. C1: K(X) in the interior of X at h = 1e-4 (and the scan h = 1e-5). R1-R5 (real): the rule's constants
-recomputed from the files (non-rigorous floats; they say whether the rules were applied as written). P1 (planted): the
+recomputed from the files (non-rigorous floats; they say whether the rules were applied as written). W1 (real): the
+rounding bound dominates the writer's error, exactly (in fractions), on midpoints that include the worst cases (a node
+string the bound does not cover stops the run). P1 (planted): the
 planted zero lies in X and in K(X). D1 (planted): Hermite's bounds |E|, |dE/dt|, |dE/dx| dominate the exact remainder
 of f(x, t) = e^(x - x_c) / (15 - t) at 24 points (mutation hermite: the three bounds / 30). D2, D3 (planted): the node
 enclosures and the model's enclosures of G, dG/dA, dG/dw contain the planted function's exact values.
@@ -31,6 +37,7 @@ enclosures and the model's enclosures of G, dG/dA, dG/dw contain the planted fun
 import json
 import math
 import os
+import random
 import sys
 import decimal
 from decimal import ROUND_CEILING, ROUND_FLOOR, Decimal
@@ -389,6 +396,119 @@ def mpc_of(p):
     return mp.mpc(mp.mpf(p[0]), mp.mpf(p[1]))
 
 
+# ------------------------------------------------------------------------------------ the strings' rounding
+
+WRITER_DPS, WRITER_DIGITS = 60, 20            # amp_flint.Amp's mp.mp.dps, and the digits of sigma_str's mp.nstr
+ROUND_UNITS = Decimal("0.500003814697265625")  # 1/2 + 2^-18, exact
+HALF_UNIT = Decimal("0.5")
+
+
+def round_bound(p, units=ROUND_UNITS):
+    """an upper bound of |x - p| for a part p = mp.nstr(T, 20) of sigma_str, x the arb midpoint that amp_flint.to_mp
+    turned into T at mp.dps 60: `units` units of the 20th significant digit of p, 0 for p = "0.0".
+
+    The writer (mpmath 1.3.0): to_mp's mp.mpf(int(m)) rounds the midpoint to nearest at 203 bits (from_int, then
+    mpf_pos at mp.prec = dps_to_prec(60)); ldexp and mpc() add no rounding, so |x - T| <= 2^-203 |T|. nstr calls
+    libmpf.to_str(T, 20): to_digits_exp(T, 23) floors T twice, to the fixed-point grid 2^-f (to_fixed, f = 86 - exp -
+    bc) and then to 10^-fixdps (bin_to_radix), so the digit string V has V <= |T| < V + 10^-fixdps + 2^-f; to_str
+    rounds V's 20 leading digits up when the 21st is 5-9 (carrying 9s into the exponent) and truncates otherwise, then
+    strips trailing zeros. Rounding up leaves | |T| - |p| | <= u/2, u = 10^(E - 19) and E the leading digit's exponent
+    of p (a carry only raises E); truncating leaves 0 <= |T| - |p| < u/2 + 2^-f, more than u/2 when T lies within 2^-f
+    above a half point (the 21st digit then reads 4). 2^-f <= 2^-85 |T| < 2^-85 10^20 u < 2.6e-6 u, and 2^-203 |T| <
+    1e-41 u, so |x - p| < (1/2 + 2^-18) u. Valid for 2^-3500 < |T| < 2^3500 (to_digits_exp divides by a power of 10
+    outside it): p with |E| < 1000 and at most 20 significant digits, else ValueError."""
+    d = Decimal(p)
+    if d == 0:
+        return Decimal(0)
+    if len(d.normalize().as_tuple().digits) > WRITER_DIGITS or not abs(d.adjusted()) < 1000:
+        raise ValueError(f"{p} is not a 20-digit nstr string the rounding bound covers")
+    return units.scaleb(d.adjusted() - WRITER_DIGITS + 1)
+
+
+def round_rad(pair, units=ROUND_UNITS):
+    """an upper bound (an interval's upper end) of |x - s| for the complex s = (re, im) of sigma_str: the bounds of the
+    two parts combined as sqrt(re^2 + im^2)"""
+    a, b = (iv.mpf(str(round_bound(q, units))) for q in pair)
+    return iv.mpf(hi(iv.sqrt(a * a + b * b)))
+
+
+def writer(m, e):
+    """amp_flint_par.py's sigma_str part of the midpoint m 2^e: amp_flint.to_mp at mp.dps 60, then mp.nstr(., 20)"""
+    with mp.workdps(WRITER_DPS):
+        T = mp.ldexp(mp.mpf(int(m)), int(e))
+        return mp.nstr(mp.mpc(T, 0).real, WRITER_DIGITS)
+
+
+def _dyadic(q, bits, up):
+    """the dyadic m 2^e with at most `bits` bits nearest to the positive fraction q from above (up) or below"""
+    e = q.numerator.bit_length() - q.denominator.bit_length() - bits
+    while True:
+        num, den = (q.numerator << -e, q.denominator) if e <= 0 else (q.numerator, q.denominator << e)
+        m = -(-num // den) if up else num // den
+        if m.bit_length() <= bits:
+            return m, e
+        e += 1
+
+
+def writer_values(rng, n_random=3000, n_half=300):
+    """midpoints m 2^e: random 960- and 1280-bit ones at the data's magnitudes, and the hard cases: the worst case just
+    below the first point of the 2^-f grid above a half point Q (a 21-digit decimal ending in 5), the next 203-bit float
+    above and below Q, exact ties (j / 2^(20 - E), j odd), carries to a power of ten, and short values"""
+    out = []
+    for _ in range(n_random):
+        bits = rng.choice((960, 1280))
+        m = rng.getrandbits(bits) | (1 << (bits - 1))
+        out.append(("random", m if rng.random() < 0.5 else -m, int(rng.uniform(-400, 3) / 0.30103) - bits))
+    for _ in range(n_half):
+        E = rng.randint(-400, 3)
+        Q = Fraction(rng.randrange(10 ** 19, 10 ** 20) * 10 + 5) * Fraction(10) ** (E - 20)
+        p = Q.numerator.bit_length() - Q.denominator.bit_length()
+        p = p + 1 if Fraction(2) ** p <= Q else p             # floor(log2 Q) + 1 = exp + bc of T near Q
+        g = Fraction(math.ceil(Q * Fraction(2) ** (86 - p))) / Fraction(2) ** (86 - p)
+        m, e = _dyadic(g, 203, False)
+        if Fraction(m) * Fraction(2) ** e == g:
+            m -= 1
+        out.append(("worst", m, e))
+        out += [("above", *_dyadic(Q, 203, True)), ("below", *_dyadic(Q, 203, False))]
+    for E in range(-9, 20):                                   # below 1e-9 no such j exists
+        b = 20 - E
+        lo_, hi_ = math.ceil(Fraction(10) ** E * 2 ** b), math.floor(Fraction(10) ** (E + 1) * 2 ** b)
+        out += [("tie", rng.randrange(lo_, hi_) | 1, -b) for _ in range(5)]
+    for k in range(-20, 3):
+        for d in ("-0.6", "-0.4", "0.4", "0.6"):
+            q = Fraction(10) ** k * (1 + Fraction(d) * Fraction(10) ** -20)
+            out += [("carry", *_dyadic(q, 1280, True)), ("carry", *_dyadic(q, 1280, False))]
+    out += [("short", v, -3) for v in (1, 8, 1000)] + [("short", 1, 0), ("zero", 0, 0)]
+    return out
+
+
+def writer_check(units):
+    """W1: |x - s| <= round_bound(s) exactly, in fractions, for the writer's s of every midpoint of writer_values (a
+    node string that round_bound does not cover stops the run in real_nodes)"""
+    rng = random.Random(687)
+    vals = writer_values(rng)
+    worst, n_over_half, bad = Fraction(0), 0, []
+    for kind, m, e in vals:
+        s = writer(m, e)
+        err = abs(Fraction(m) * Fraction(2) ** e - Fraction(Decimal(s)))
+        if Decimal(s) == 0:
+            if err:
+                bad.append((kind, s))
+            continue
+        u = Fraction(Decimal(1).scaleb(Decimal(s).adjusted() - WRITER_DIGITS + 1))
+        worst = max(worst, err / u)
+        n_over_half += err > u / 2
+        if not err <= Fraction(round_bound(s, units)):
+            bad.append((kind, s))
+    kinds = sorted({k for k, _, _ in vals})
+    check("W1", not bad,
+          f"the rounding bound, {units} units of the 20th digit, dominates the writer's |x - s| at {len(vals)} "
+          f"midpoints ({', '.join(f'{k} {sum(1 for v in vals if v[0] == k)}' for k in kinds)}): largest |x - s| "
+          f"{mp.nstr(mp.mpf(worst.numerator) / worst.denominator, 10)} units, above half a unit at {n_over_half}; "
+          f"{len(bad)} exceed the bound")
+    return worst
+
+
 def hsigma_radii():
     """the (H_sigma) rule of entire_cert_omega.py, rewritten: rad_m = up3(10 (fit error + J spread)); fit error =
     S1_err[2m+1] / a1 + |s_m| e1 / a1 (e1 := 0, plus |s_m| 2.3e-274 / a1, when family 1_1 has err inf and residual 0),
@@ -429,17 +549,49 @@ def hsigma_radii():
     return out, info
 
 
-def real_nodes(rad_mut=None):
+def real_nodes(rad_mut=None, units=ROUND_UNITS):
+    """the three nodes; each (H_sigma) radius is the rule's plus the bound of its string's rounding"""
     rads, info = hsigma_radii()
     nodes = []
     for w in NODES:
         ss = strs(F1250[w])
         s = [CI(iv.mpf(a), iv.mpf(b)) for a, b in ss[:K + 1]]
-        rad = [iv.mpf(x) for x in rads[w]]
+        try:
+            rnd = [round_rad(p, units) for p in ss[:K + 1]]
+        except ValueError as err:
+            raise SystemExit(f"wf {w}: {err}")
+        rad = [iv.mpf(x) + rnd[m] for m, x in enumerate(rads[w])]
         if rad_mut:
             rad = rad_mut(s, rad)
-        nodes.append({"wf": w, "t": (iv.mpf(w) - 1) * 100, "s": s, "rad": rad, "s_str": ss})
+        nodes.append({"wf": w, "t": (iv.mpf(w) - 1) * 100, "s": s, "rad": rad, "s_str": ss, "rnd": rnd})
     return nodes, rads, info
+
+
+def delta_at(model, nd, key):
+    """upper bounds of sum_m nd[key][m] |q_m(x_c)| and sum_m nd[key][m] |q_m'(x_c)|: delta and delta' at x_c"""
+    d = dp = iv.mpf(0)
+    for m in range(K + 1):
+        d = d + nd[key][m] * iv.mpf(horner(nd["wc"][m], iv.mpf(0)).absup())
+        dp = dp + nd[key][m] * iv.mpf(dhorner(nd["wc"][m], iv.mpf(0)).absup())
+    return hi(d), hi(dp)
+
+
+def round_report(model, units):
+    """delta at x_c of the rounding radii alone, per node, beside entire_cert_omega.py's delta_round (when its log
+    has one); and the same with the two parts' bounds added instead of combined in quadrature"""
+    ref = json.load(open(os.path.join(HERE, "logs", "entire_cert_omega_real.json"))).get("delta_round", {})
+    print("(H_sigma) rounding: delta and delta' at x_c of the rounding radii alone (the first code's delta_round; "
+          "ratio; ratio with the parts' bounds added)")
+    for nd in model.nodes:
+        nd["rnd_sum"] = [iv.mpf(str(round_bound(a, units))) + iv.mpf(str(round_bound(b, units)))
+                         for a, b in nd["s_str"][:K + 1]]
+        d, dp = delta_at(model, nd, "rnd")
+        ds, dps = delta_at(model, nd, "rnd_sum")
+        dr, rule = ref.get(str(nd["wf"])), delta_at(model, nd, "rad")
+        print(f"   wf {nd['wf']}: {mp.nstr(d, 6)}, {mp.nstr(dp, 6)}" + (
+              f" ({dr[0]:.6g}, {dr[1]:.6g}; {float(d) / dr[0]:.6f}, {float(dp) / dr[1]:.6f}; "
+              f"{float(ds) / dr[0]:.9f}, {float(dps) / dr[1]:.9f})" if dr else "") +
+              f"; the whole delta {mp.nstr(rule[0], 4)}, {mp.nstr(rule[1], 4)}")
 
 
 def rules_check(nodes, rads, info, kb):
@@ -684,10 +836,11 @@ def main():
     stage = args[0]
     global HT, M_STATED, A_C
     want = {"box": ("C1",), "tail": ("C1",), "homega": ("C1",), "coef": ("C1",), "hermite": ("D1",),
-            "stated": ("R1", "R2", "R3", "R4", "R5")}
+            "stated": ("R1", "R2", "R3", "R4", "R5"), "round": ("W1",)}
     if mutate is not None and (mutate not in want or (mutate == "hermite" and stage == "real")
-                               or (mutate == "stated" and stage == "planted")):
-        raise SystemExit(f"mutations: {', '.join(want)} (hermite: planted only; stated: real only)")
+                               or (mutate in ("stated", "round") and stage == "planted")):
+        raise SystemExit(f"mutations: {', '.join(want)} (hermite: planted only; stated, round: real only)")
+    units = HALF_UNIT if mutate == "round" else ROUND_UNITS  # round: exactly half a unit, no allowance
     if mutate == "stated":                                  # each stated constant one unit off in its last digit
         HT, M_STATED, A_C = {"C": "46.9", "r": "0.891", "b": "4.80"}, "0.108", "2.719205325337"
     print(f"entire_cert_omega_check {stage}" + (f", mutate {mutate}" if mutate else "")
@@ -697,10 +850,12 @@ def main():
     if stage == "real":
         kb = CI(iv.mpf(KBAR[0]), iv.mpf(KBAR[1]))
         coef = (lambda s, rad: rad[:K] + [iv.mpf(s[K].absup())]) if mutate == "coef" else None
-        nodes, rads, info = real_nodes(coef)
+        nodes, rads, info = real_nodes(coef, units)
         if mutate == "stated":
             info = {w: [v * 1.01 for v in vals] for w, vals in info.items()}
         rules_check(nodes, rads, info, kb)
+        print("the strings' rounding (amp_flint_par.py's writer; exact, in fractions)")
+        writer_check(units)
         Ac, wc = A_C, W_C
         An, wn = newton_centre(nodes, kb)
         check("R4", abs(An - mp.mpf(Ac)) < mp.mpf("1e-12") and abs(wn - mp.mpf(wc)) < mp.mpf("1e-12"),
@@ -733,6 +888,8 @@ def main():
     xc = model.xc
     if stage == "planted":
         truth_inside(P, kb_mp, model, Ac, wc)
+    else:
+        round_report(model, units)
     T0, T0p = tail(ht, xc)
     print(f"(H_T) tail at x_c {mp.nstr(T0, 3)}, its x-derivative {mp.nstr(T0p, 3)}")
     E0 = hermite(M, model.ts, (I(wc) - 1) * 100, iv.mpf(0))
