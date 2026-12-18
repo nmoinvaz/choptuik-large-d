@@ -2097,9 +2097,18 @@ quadratic, r as above, and the start moved by δ = 10⁻¹⁷ of max|z| with `rt
 - `--selftest_same`: on `rt_mpsolve`'s planted κ = 10²⁰ system the loop without a hold gives `newton_mp`'s iterates,
   bit for bit, for two steps. rt_held.py is a new file, so the existing path is unchanged.
 
+**Amendment to the planted cases** (2026-12-18 13:30, after trial runs of the planted cases and before the recorded
+ones and any RT re-solve; the bars are unchanged).
+- `iso` and `iso_mix` now have β = 0. The first trial of `iso` at β = 1 had βτ² = 1.3×10⁻³³ above σ₁τ = 3.6×10⁻³⁷,
+  so it tested the second-order term rather than σδ, which is `iso2`'s job. `iso2` keeps β = 1.
+- The iso cases' c is the root moved by 10⁻³⁰ in random directions and kept in double-double, a near-root like the
+  RT's c. The first trial of `delta0` started at the exact root, where F = 0 and Newton took no step.
+- `--selftest_same --mutate=halfstep` (every step at half length) is the control of `--selftest_same` and must fail.
+
 **Progress** (UTC).
 - 2026-12-18 13:05. Started. Inputs read: Q_c24 (sha256 54e91230), c (0c8f3de8), #1022's moved states.
-- 2026-12-18 13:40. Design and bars written and committed, before any re-solve.
+- 2026-12-18 13:21. Design and bars written and committed (d6af0d59), before any re-solve.
+- 2026-12-18 13:30. rt_held.py written. Trial runs of the planted cases led to the amendment above.
 
 ## 15. The centre ξ = 0: its exponents, and Taylor rows there (#424)
 
