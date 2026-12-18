@@ -48,9 +48,9 @@ Desk checks only, each under a minute, on files of main, raw (read by `git show 
 - The onset is at D ≈ 11 in both k_c families that reach it: first |dΔ| above 1e-6 at D 11.0 for k_c 31 and 47 (F302).
 - At k_c 127, D 23, λ₁ moves +0.785 per unit Δ along R0's weak vector (w01 0.787, w10 0.784; comment 7236068437). The
   nonlinear elimination stopped at outer 1 (|U_w^T F| fell 1.003×), and its iterate's λ₁ moved −5.27e-3, 2.75 times
-  the linear estimate (comment 7236705763). F159 and F308 record it.
+  the linear estimate (comment 7236705763). F159 records the linear step (ΔΔ −0.020), F308 the D 16 reading.
 
-**Stage 2 (a formulation that pins the pair) was never started.** What the cluster tried instead, all at k_c 127, D 23:
+**Stage 2 (a formulation that pins the pair) was never started.** What the cluster tried instead, mostly at k_c 127, D 23:
 - #1111's near-solution drop works at k_c 55 (F304) and has no gap at k_c 127 (F305).
 - #1115's double-double refinement leaves the roots ≥ 5.3e-3 apart (F318). The weak (9.9e-7) and null (2.3e-7)
   coordinates carry it (F319), and λ₁ moves 1e7 to 1e11 times a state change below 1e-12 (F325).
@@ -73,8 +73,9 @@ findings above as the record. (c) Leave both open, labelled blocked.
 
 **Draft closing comment.** Closed as done. Stage 1 (mm5, raw `I1111-mm5/`): the double-double determinant at k_c 55,
 D 16 gives ln|det M(2.238)| −1591.07158 for K35 and −1591.88364 for chord-all, 0.812 apart for states 2e-10 apart, with a
-spread of 3e-12 over the five LU variants; the hionly control fired. So the sensitivity is the discrete operator's, not
-float64's (F311, which also covers k_c 127 on macm3, raw `I1111-macm3/`). Stage 2 (raw `I1111-mac-s2/`, code
+spread of 3e-12 over the five LU variants; the hionly control fired (comment 7231937181). So the sensitivity is the
+discrete operator's, not float64's; at k_c 127 on macm3 the full double-double determinant agrees with the hybrid to
+0.26% (raw `I1111-macm3/`, F311). Stage 2 (raw `I1111-mac-s2/`, code
 `solver/matter/ell_orth.py`, note `matter/ELL_ORTH.md`, both in main since f5cc0f47): removing the 44 near-solutions gives
 λ₁ 2.2449455100 and 2.2449455094 at k_c 55, D 16, 6.6e-10 apart (bar 1e-5; det M ≥ 3.4e-3), and the planted control
 moved λ₁ by −5.9e-11 (bar 1e-6) (F304). At k_c 127, D 23 the near-solutions have no gap: ρ_next/ρ_at_cut 4.9–6.0 against
@@ -95,9 +96,9 @@ a bar of 100 (macm3, raw `I1111-macm3-s2/`; dh170, raw `I1111-dh170-s2/`, 1.56�
 | (v) | R1 on R2's 8351 steps | no sign change in [0.08, 0.17] |
 
 A chord step of 8.1e-13, all in the strong band, moved λ₁ by 5.3e-4 (i); with a map change, 2.1e-9 moved it by 0.07
-(iii) (matter/ELL_EIG.md, its table of #1112's cases). The scatter's size is 3e-4 to 1e-2 (F310). Its source was settled by #1115: after double-double refinement the
-strong band no longer differs and the roots stay ≥ 5.3e-3 apart, so the free weak and null coordinates carry it (F318,
-F319, F325). The machine labels are stale.
+(iii) (matter/ELL_EIG.md, its table of #1112's cases). The scatter's size is 3e-4 to 1e-2 (F310). Its source was
+settled by #1115: after double-double refinement the strong band no longer differs and the roots stay ≥ 5.3e-3 apart,
+so the free weak and null coordinates carry it (F318, F319, F325). The machine labels are stale.
 
 ## #1121: the 32-bit NTT in relaxed series products (DONE)
 
@@ -112,9 +113,9 @@ laptop. Raw `I1121-laptop/` holds runs at 818a29e, 17bd785 and 51c752a only, bef
 CI job 154759833031 ran the full test suite on an avx512f runner, NTT tests included (Runs).
 
 **Draft closing comment.** Closed as done. The NTT for relaxed products longer than 2^13 terms is in multidouble since
-5.3.0 and 6.3.0 (PRs #216, #217, 2026-11-30), on Nathan's decision of comment 7266091049. At D 100000's gated state it
-took −13.6% of the tiled path's wall time (C/A 0.864 at ks 100600 on dh370) at 1.057× its peak memory, with bits equal to
-the first NTT build (0 of 577 entries differ). The bars of checks 4 and 5 were missed as written (0.97 and 0.84 against
+5.3.0 and 6.3.0 (PRs #216, #217, 2026-11-30), on Nathan's decision of comment 7266091049. At D 100000's gated state its
+wall time was −13.6% against the tiled path's (C/A 0.864 at ks 100600 on dh370), at 1.057× the peak memory, with bits
+equal to the first NTT build (0 of 577 entries differ). The bars of checks 4 and 5 were missed as written (0.97 and 0.84 against
 0.50 and 0.70; 1.057 against 1.05) and are not changed. Exactness against a big-integer convolution and the three
 controls passed on NEON, portable, SSE2, AVX2 and AVX-512 (raw `I1121-laptop/`, `I1121-win2/`, `I1121-mac/`), and a
 later tree's tests pass on an AVX-512 CI runner (multidouble job 154759833031, 2026-12-18). D 50000 was not restarted on
@@ -142,7 +143,8 @@ No action now.
 **Paused by the owner:** "Paused (Nathan, via t5), 2026-12-03 15:24 UTC" (comment 7383071889).
 
 **The issue's scope is done.** proof/FORMAL.md marks rows 5 (Proposition 2's connection formula), 6 (Proposition 1 and
-Lemma B1(M)) and 21 (route 3's tail and head) "done (#1135)", and rows 7–9, 12–16 too. Findings F344, F346–F356, F358–F362 and F390.
+Lemma B1(M)) and 21 (route 3's tail and head) "done (#1135)", and rows 7–9, 12–16 too.
+Findings F344, F346–F356, F358–F362 and F390.
 
 **The pause comment's "Nothing merged" is out of date.** Its three commits are in main: 87bc1387 and 326a0674 as
 5126efc9 (the four breaks now fail in their proofs; the coverage sentence at proof/FORMAL.md:179–180), 984c9926 as
@@ -154,8 +156,8 @@ independent check and the paper text. The file is not imported by `DSS.lean`, so
 paused, pointing at `lean/wip/Proposition3Bdd.lean`. (b) Keep #1135 open and paused as it is.
 
 **Recommendation: (a)** (question 2). Draft closing comment: Closed as done. Rows 5, 6 and 21 of proof/FORMAL.md, the
-issue's scope, are proved in Lean, with rows 7–9 and 12–16 besides (F346–F353, F355, F359, F361, F362, F390); the corrections found on the way are
-F344, F354, F356, F358 and F360. The ci_review coverage rule (every theorem printed and broken, or listed) is in main
+issue's scope, are proved in Lean, with rows 7–9 and 12–16 besides (F346–F353, F355, F359, F361, F362,
+F390); the corrections found on the way are F344, F354, F356, F358 and F360. The ci_review coverage rule (every theorem printed and broken, or listed) is in main
 (2b4a4457, 5126efc9), and Lean CI passed on b736fadb. Proposition 3 with tails that vary with n is in
 `lean/wip/Proposition3Bdd.lean`, unbuilt and paused since 2026-12-03, and moves to #<new>.
 
@@ -178,10 +180,10 @@ its 16166226 kernel, and no later far point is planned. A new far point would me
 **Held by its own terms:** "Not scheduled: speed work is paused" (body, 2026-12-01).
 
 **The three items today.**
-- The horizon block first in the residual's task order: no multishoot PR among the merged ones names it (titles
+- The horizon block first in the residual's task order: none of multishoot's last 200 merged PRs names it (titles
   searched for order, first, horizon, schedule).
 - Work repeated between calls: in part. multishoot PR #116 keeps each thread's Taylor work between evaluations; its
-  measurement is at 320 harmonics on AVX2 (block Newton 0.937 of the time), not at a far point.
+  measurement is −6.3% of a block Newton call's time at 320 harmonics on AVX2, not at a far point.
 - `HP_TEAM=1` as the default: still opt-in (`hp/src/form_s.rs:186–190`). #1124's timings predate the rebase onto #1137,
   and D 100000's qd rows were never run (comment 7302727782).
 
@@ -194,8 +196,8 @@ its 16166226 kernel, and no later far point is planned. A new far point would me
 README sections by date). The `running` label is stale: the last comment is 2026-12-05 02:26 UTC.
 
 **Draft closing comment.** Closed as done. The rule and its controls are in raw `I1146-mac/` (live_0203 to live_0303c).
-Verdicts: D 10000 and 20000 stop after h17; D 50000 stopped after h21 by rules (a)–(c) (F410), after h19's shift of 4.1e-26
-had failed rule (b) (F408). h23 then rose 6.38 times h21 (comment 7388290368), and a hindcast across D is no safe rule
+Verdicts: D 10000 and 20000 stop after h17; D 50000 stopped after h21 by rules (a)–(c) (F410), after h19's shift of
+4.1e-26 had failed rule (b) (F408). h23 then rose 6.38 times h21 (comment 7388290368), and a hindcast across D is no safe rule
 either (F479, #1223). The pending −4.11e-26 that the rule carried in Δ was h19's true step: taken by the h19 fix
 (raw `I1146-mm5/h19fix2/`, next step 1.1e-38), while h21 and h23 made the state worse. The D 50000 record uses that h19
 state: Δ 1.644101239472611795919200 with err_sum 2.2e-25 (`hp/data/delta_all.csv`, F451). The far points were not cut
@@ -261,7 +263,7 @@ singularity of the family (F467). The family is smooth through the closing (F465
 
 ## #1201: which law Δ follows as D → 3 (MAC)
 
-**State.** Three readings by the registered rule, all "finite" by the rule and none validated:
+**State.** Three readings by the registered rule; none validated:
 
 | rows to D | verdict | power-law control | Δ(3), F family | finding |
 |---|---|---|---|---|
@@ -269,8 +271,8 @@ singularity of the family (F467). The family is smooth through the closing (F465
 | 3.020 | finite (15 of 15 cells) | power in 1 of 3 seeds (bar 3 of 3) | 1.862–1.919 | F497, F498 |
 | 3.01125 | finite (15 of 15) | power in 0 of 3 seeds | 1.862–1.956; 1.82–2.13 over families | F538 |
 
-The ε^0.15 law (3.878 ε^0.15) is excluded at every reading (F466: χ² 5.6×10⁴ against 16.9). The control fails for one
-reason each time: P and Q tie at window 0.2. F538 adds that window 0.05 identifies F, P and Q at 90% or more at every cut
+The ε^0.15 law (3.878 ε^0.15) is excluded at every reading (F466: χ² 5.6×10⁴ against 16.9). The power-law control,
+run at the two later readings, failed both times for one reason: P and Q tie at window 0.2. F538 adds that window 0.05 identifies F, P and Q at 90% or more at every cut
 from D 3.014 down, so a lower D buys Δ(3), not the verdict.
 
 **The issue's open point is passed.** It stayed open for "the next decisive D, about 3.010" (comment 7441652028, then
@@ -282,8 +284,8 @@ raw `I1201-sprite2` 671832dab saw none of them, so the rows are a blind test of 
 **Plan (Mac, about 1 h, one process at nice 10).** From `solver/lowd_law/`:
 1. Write the criteria first in a raw folder `I1201-mac/`: the bar is the stored F fit's spread over fit choices at each
    new D, as in A1/A2 of `I1201-sprite2/CRITERIA.md`; the σ_R of M 320-only rows is the 1e-10 floor, as before.
-2. `build_table.py --mode added` (its `--tilted hp/data/delta_tilted_lowD.csv`) on the rows to 3.00884375, then `blind_check.py --fits <I1201-sprite2/R4/added>
-   --table <that table>`. Its control `--mutate shift` must raise the largest |z|.
+2. `build_table.py --mode added` with the inputs of raw `I1201-sprite2/scripts` and today's
+   `--tilted hp/data/delta_tilted_lowD.csv`, then `blind_check.py --fits <I1201-sprite2/R4/added> --table <that table>`. Its control `--mutate shift` must raise the largest |z|.
 3. Post the result with the table, add a findings row, and close with F466, F497, F498, F538 as the record.
 
 Checks that can fail: the blind check itself (F's misses beyond its spread), and `--mutate shift`. Do not rerun the full
@@ -368,11 +370,12 @@ a new issue would extend the measurement there.
 3. **F316 and F371 name different causes** for the unpinned λ₁ at k_c 127, D 23: the background's precision (F316) and
    the formulation (F371: "more precision in dss_ell will not pin lambda_1"). matter/ELL.md §9 (lines 480–484) cites both
    with no verdict. F371's sentence goes beyond #1147's comment, which checked a premise and cited #1115's refined states
-   (F319). Not a contradiction of data, but the two rows cannot both be the cause.
+   (F319). Not a contradiction of data, but the note does not say which reading holds.
 4. **F466**, "a point at D 3.010 to 1e-6 would decide", has no `superseded_by`. F538 found that rows to 3.01125 do not
    validate the verdict and that a lower D buys Δ(3), not the verdict.
-5. **#1196's own result has no findings row**, and no note cites it except DIRECTION_REVIEW.md:390 ("#1196 and #1201
-   carry the D → 3 question"), which no longer fits: #1196 was about the sonic closing, settled by F467.
+5. **#1196's own result has no findings row.** The only note that cites #1196 is DIRECTION_REVIEW.md:390 ("#1196 and
+   #1201 carry the D → 3 question", f32ba8c9, today), which reads as if #1196 were still open; its question was settled
+   by F467 (#1199) on 2026-12-05.
 6. **Numbers from scripts outside main.** F408 and F410 come from `stop_rule.py`, which exists only in raw `I1146-mac/live_*`
    folders, against AGENTS.md's rule that a quoted number has a script in the repository. They are quoted in
    findings only, not in the README. The same class as batch 3's item 5 (`hp/form_s_nk.py`).
@@ -383,3 +386,4 @@ a new issue would extend the measurement there.
 
 - 2026-12-18 17:40 UTC: issues and comments downloaded; raw fetched (f810a49bb).
 - 2026-12-18 17:51 UTC: all fifteen read against main, raw and the crates; desk checks in Runs.
+- 2026-12-18 17:56 UTC: file checked line by line against its sources; committed and backed up.
