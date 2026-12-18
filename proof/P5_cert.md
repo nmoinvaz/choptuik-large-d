@@ -7,9 +7,11 @@ real zero of S₁. Written 2026-11-28 by Claude (Anthropic) under Nathan Moinvaz
 intervals, no code shared) that certifies the same box at h = 10⁻⁴ and 10⁻⁵.
 
 Code: `solver/proof/entire_cert_omega.py`. Logs: `solver/proof/logs/entire_cert_omega_{planted,real}.{log,json}`, with
-copies and the reruns in the raw-data repository's `I353-mac/`. The planted log is the rerun of #1114 (2026-12-03, on
-Linux), which added the checks Q1 and Q2. The real stage of that rerun reproduced the real log line for line, as did
-its review's (Linux, same day). The real log and JSON are the rerun of #687 (2026-12-18, Mac), which added the strings'
+copies and the reruns in the raw-data repository's `I353-mac/`. The checks Q1 and Q2 came with the rerun of #1114
+(2026-12-03, on Linux). Its real stage reproduced the real log line for line, as did its review's (Linux, same day).
+The planted log is the rerun of 2026-12-18 (Mac). Since c9bdf83e took the ball exp from `la`, P3's torus bound is
+45.49, not the 45.37 of #1114's planted log, and the P4 and Q2 lines that use it change with it; every other line and
+every verdict are as before. The real log and JSON are the rerun of #687 (2026-12-18, Mac), which added the strings'
 rounding to the (H_σ) radii and the check T0 (§4). The JSON files hold doubles that differ between machines in the last
 digit (`far`, `r_raw`, `b_raw`, `Mraw`): the planted JSON is the Linux rerun's and the real JSON the Mac's, and no
 printed number differs. Both stages' reruns of #1114, with every control, are in `I1114-sprite/`. Python 3.14,
@@ -159,8 +161,8 @@ which is real only at t* = 0.0003. So the true zero is (A, w) = (√7.4, 1.00000
 - Every check passes, and the true zero lies in X and in K(X) (P1).
 - The rule's (H_T) bound dominates the exact |g_k|, for k = 23–82 at the three nodes and k = 20–79 at the held-out
   nodes: the largest ratio is 0.0034 (P2).
-- The rule's M = 121 exceeds an arb bound of |G| on the torus, 45.4 (P3).
-- With the exact constants (C 79.7, r 0.683, b 1, M 45.4) the certificate also passes and contains the zero (P4). That
+- The rule's M = 121 exceeds an arb bound of |G| on the torus, 45.5 (P3).
+- With the exact constants (C 79.7, r 0.683, b 1, M 45.5) the certificate also passes and contains the zero (P4). That
   run is a certificate of the planted zero with no hypotheses beyond the planted data's (H_σ), which holds by
   construction.
 - The enclosures contain exact values (Q1, Q2). P1 and P4 test only that the zero lies in K(X), so they would pass a
