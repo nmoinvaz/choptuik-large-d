@@ -5,7 +5,7 @@ fresh one (raw I1302-dh610/diag_c), so the step plan is not the cause. This scor
 the offset truncation error of the uniform grid, which depends on the chart and shrinks with M, or does the chart change
 the solution?
 
-    python3 i1302/chart_offset_score.py --u320 U320.json --u384 U384.json [--a320 A320.json]
+    python3 i1302/chart_offset_score.py --u320 U320.json --u384 U384.json [--a320 A320.json] [--csv OUT.csv]
     python3 i1302/chart_offset_score.py --selftest [--mutate=rule]
 
 U384 is U320's converged state put on M 384 by i1153/resample_tilted.py (same chart, gates R1-R4) and solved by
@@ -21,6 +21,7 @@ information: it assumes A320 is the limit of both charts. --selftest scores plan
 verdicts; --mutate=rule swaps the TRUNCATION and CHART tests, and the selftest must then fail.
 """
 import argparse
+import csv
 import json
 import os
 import sys
@@ -80,6 +81,7 @@ def main():
     ap.add_argument("--u320")
     ap.add_argument("--u384")
     ap.add_argument("--a320", default="")
+    ap.add_argument("--csv", default="", help="write each record's offset from its chart's reference and the verdict")
     ap.add_argument("--selftest", action="store_true")
     ap.add_argument("--mutate", default="", choices=["", "rule"])
     a = ap.parse_args()
@@ -103,6 +105,15 @@ def main():
     for n, ok, detail in bars:
         print(f"{'ok  ' if ok else 'no  '} {n}: {detail}")
     print("verdict", v)
+    if a.csv:
+        with open(a.csv, "w", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(["case", "M", "converged", "F", "Delta", "reference", "offset", "record", "verdict"])
+            for name, ref, rv in (("U320", "W56 (walk chart, M 320)", w56), ("U384", "B384 state 5 (walk chart, M 384)", b384)):
+                r = recs[name]
+                d = mp.mpf(r["Delta_str"])
+                w.writerow([name, r["M"], r["converged"], f"{r['F']:.3e}", mp.nstr(d, 30), ref, mp.nstr(d - rv, 6),
+                            os.path.basename(a.u320 if name == "U320" else a.u384), v])
     sys.exit(0 if v in ("TRUNCATION", "CHART", "BETWEEN") else 1)
 
 
