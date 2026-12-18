@@ -9,15 +9,16 @@ intervals, no code shared) that certifies the same box at h = 10⁻⁴ and 10⁻
 Code: `solver/proof/entire_cert_omega.py`. Logs: `solver/proof/logs/entire_cert_omega_{planted,real}.{log,json}`, with
 copies and the reruns in the raw-data repository's `I353-mac/`. The planted log is the rerun of #1114 (2026-12-03, on
 Linux), which added the checks Q1 and Q2. The real stage of that rerun reproduced the real log line for line, as did
-its review's (Linux, same day). The JSON files hold doubles that differ between machines in the last digit (`far`,
-`r_raw`, `b_raw`, `Mraw`): the planted JSON is the Linux rerun's and the real JSON the Mac's, and no printed
-number differs. Both stages' reruns, with every control, are in `I1114-sprite/`. Python 3.14, python-flint 0.9.0,
-FLINT 3.6.0, 300-bit arb balls.
+its review's (Linux, same day). The real log and JSON are the rerun of #687 (2026-12-18, Mac), which added the strings'
+rounding to the (H_σ) radii and the check T0 (§4). The JSON files hold doubles that differ between machines in the last
+digit (`far`, `r_raw`, `b_raw`, `Mraw`): the planted JSON is the Linux rerun's and the real JSON the Mac's, and no
+printed number differs. Both stages' reruns of #1114, with every control, are in `I1114-sprite/`. Python 3.14,
+python-flint 0.9.0, FLINT 3.6.0, mpmath 1.3.0, 300-bit arb balls.
 
 ```
 cd solver/proof && python3 entire_cert_omega.py planted     # exit 0
 cd solver/proof && python3 entire_cert_omega.py planted --mutate=box   # also tail homega holdout node node10 holdT coef hermite node11
-cd solver/proof && python3 entire_cert_omega.py real        # exit 0; --mutate=box tail homega holdout node node10 holdT coef each exit 0 when its check fires
+cd solver/proof && python3 entire_cert_omega.py real        # exit 0; --mutate=box tail homega holdout node node10 holdT coef nohalf each exit 0 when its check fires
 ```
 
 ## 1. What the code proves
@@ -81,12 +82,20 @@ view. None sits at the edge of passing: ρ_t ≥ 6 passes, and so do C × 32 and
   it ("S₁(·, ω) is entire of exponential type").
 
 - **(H_σ), the coefficients.** At each node and for every m ≤ 22, |σ_m − s_m| ≤ rad_m. Here s_m is the file's 20-digit
-  value and rad_m = 10 × (fit error + J spread).
+  value and rad_m = 10 × (fit error + J spread) + the rounding of s_m.
   - The fit error comes from `sigma_err_fit.recompute`, with a1 taken from `scan39J1000` at the same w.
   - The J spread is |s(J 1250) − s(J 1500)|: `scan43J1500` for m ≤ 21, and `scan45J1500` at w = 1 for m = 22. At
     w = 0.99 and 1.01 there is no J 1500 file for m = 22, so its J spread is ω∞'s relative spread times |s₂₂|.
+  - The rounding is (½ + 10⁻³) of a unit in the 20th significant digit of each of s_m's real and imaginary parts,
+    summed (`half_units`). It bounds |s_m − the run's value|, so (H_σ) holds when the run's value is within
+    10 × (fit error + J spread) of σ_m. The strings are mpmath's `nstr` at 20 digits, which drops trailing zeros
+    (σ₀ = 1 is written `1.0`), so the digit count is the most digits of any string in the file. The thousandth of a
+    unit covers `nstr`'s rounding of a value it first truncates at 23 digits and 10 more bits.
+  - At m ≤ 7 the rounding is the larger term at every node. Without it, (H_σ) could not hold there for the run's own
+    σ_m. The rounding is at most 5.5×10⁻²⁰ of |s_m|.
   - The largest radius is 1.4–1.7×10⁻¹¹ of |s_m|, at m = 22.
-  - Source files: `scan45J1250`, at 0.99, 1.00 and 1.01.
+  - Source files: `scan45J1250`, at 0.99, 1.00 and 1.01. The held-out nodes 0.995 and 1.005 carry the rounding too.
+    The five-node set's radii are never read: the K = 19 rule, T3, T4 and the printed quartic use its midpoints only.
 - **(H_T), the type bound, at the three real nodes only.** For every k > 22, |g_k(tᵢ)| ≤ C r^k/Γ(k + b).
   - κ̄ is `best_kbar` at K = 22, rounded to 6 digits.
   - r = 0.8900 is the largest |κ − κ̄| over the ratio-law far ends and the m = 5 Prony points. The far end 1.4598 +
@@ -107,7 +116,7 @@ Budget at the centre:
 
 | term | value | from |
 |---|---|---|
-| δ (H_σ) at the three nodes | 2.3–3.2×10⁻⁸ | the coefficient radii weighted by \|x^m E_{K−m}(κ̄x)\| |
+| δ (H_σ) at the three nodes | 2.3–3.2×10⁻⁸ | the coefficient radii weighted by \|x^m E_{K−m}(κ̄x)\|; of which the strings' rounding is 2.4–2.5×10⁻¹⁵ (`delta_round` in the real JSON) |
 | tail (H_T) | 7.44×10⁻⁸ | Σ_{k>22} C (r x)^k/Γ(k + b) |
 | \|E\| at the centre (H_ω) | 9.9×10⁻¹¹ | the centre sits 7.5×10⁻⁷ from the node t = 0 |
 | \|∂E/∂w\| (H_ω) | 1.32×10⁻² | the largest term in the Jacobian's width, against entries 0.087 and 0.129 |
@@ -127,10 +136,11 @@ Sensitivity, computed after the run and not pre-registered, with C or M recalibr
 ## 3. The checks
 
 Each check can fail. Each has a mutation that was seen to make it fire, on the planted function and, except for Q1
-and Q2, which run in the planted stage only, on the real data.
+and Q2, which run in the planted stage only, on the real data. T0 runs in the real stage only.
 
 | check | what it tests | real data | its mutation |
 |---|---|---|---|
+| T0 | (H_σ)'s rounding term: 71 values known to 300 bits (the planted σ₀–σ₂₂ at the three nodes, and two that are written with dropped zeros) are written as `amp_flint_par.py` writes `sigma_str`. Each real and imaginary part must lie within its term of its string, and at a radius of 10⁻²⁵\|v\| without the term some part must miss | real stage only: 142 of 142 parts inside, largest \|v − s\|/term 0.995; 141 of 142 miss without it: pass | `nohalf` (no rounding term anywhere in the run) fails T0, and reproduces the run as it was before the term, apart from the two new lines |
 | C1 | K(X) ⊂ int X at h = 10⁻⁴ | margins 6.8×10⁻⁵ and 8.1×10⁻⁵ of 10⁻⁴: pass | `box` (centre moved 3h in w), `tail` (C × 10⁵), `homega` (M × 10⁴), `coef` (rad₂₂ = \|σ₂₂\|): each fails C1 |
 | T1 | (H_T) at K = 22 on the held-out g₂₃, g₂₄ at ω∞ (the K 49 files, J 1250 and J 1500) | 0.044–0.089 of the bound from the midpoints: pass. Under the (H_σ) radii, g₂₃ and g₂₄ are uncertain by 1.2 and 6.6 times the bound, so T1 is evidence at the J-spread level (J 1250 and J 1500 agree to 0.010 and 0.003 of the bound) | `holdT` (σ₂₃ × (1 + 10⁻⁶)) fails T1 |
 | T1b | the same rule at K = 19, calibrated on the five nodes, on the held-out g₂₀–g₂₂ (three nodes) and g₂₃, g₂₄ (ω∞) | at most 0.106 of the bound: pass | `node10` (σ₁₀ at 1.01 × (1 + 10⁻⁷)) fails T1b |
@@ -181,7 +191,8 @@ After the review (#1114, 2026-12-03), its findings 3, 6 and 7:
 - The probes Q1 and Q2 of `entire_cert_omega_probe.py` are now checks of the planted stage, with the mutations
   `hermite` and `node11`. They give the probe's numbers. The probe keeps its measurements Q3 and Q4, and its stored
   log `logs/entire_cert_omega_probe.log` is the review's run, which still prints Q1 and Q2 (its Q3 and Q4 lines are
-  what the probe prints now).
+  what the probe prints now, except at k ≤ 11, where the probe reads the (H_σ) radii that now include the rounding;
+  its summary lines are unchanged).
 - ρ_x is the decimal 0.05 as a 300-bit ball, not the double 0.05 + 2.8×10⁻¹⁸, so the Cauchy circle of ∂E/∂x stays
   inside the polydisc of (H_ω).
 - `tail()` caches its bound on the exact radius, C, r and b, not on 30 or 20 digits of them, so a larger radius can no
@@ -189,6 +200,15 @@ After the review (#1114, 2026-12-03), its findings 3, 6 and 7:
 - The reruns of both stages and of every control reproduce the C1 margins and the K(X) endpoints to the printed digits.
   The real log is reproduced line for line, and the planted log apart from the new checks' lines. Under `node10` the
   planted stage now also fails Q2.
+
+After the triage of 2026-12-18 (#687):
+- The (H_σ) radii include the rounding of the 20-digit strings. At m ≤ 7 the rule's radius had been below it, so
+  (H_σ) as stated could not hold for the run's own σ_m. T0 tests the term, with the mutation `nohalf`.
+- The real stage and its eight earlier mutations reproduce their log line for line, apart from two new lines each:
+  the rounding's summary and T0. δ at x_c grows by 2.4–2.5×10⁻¹⁵ at the three nodes and 4.9–5.3×10⁻¹⁵ at the held-out
+  nodes (`delta_round`). The Krawczyk margins of the JSON's scan shrink by 2.5–3.9×10⁻¹⁴ at h = 10⁻⁶ and 10⁻⁵ and
+  in w at 10⁻⁴; the others are unchanged. No printed number changes, and no verdict.
+- The planted stage has no strings and is unchanged.
 
 `entire_cert_rig.py` changed too. Its tail remainder used the ratio rR/(N + 1 + b) where the next ratio is rR/(N + b),
 so the remainder bound was not an upper bound. The dropped part is below 10⁻³⁰⁰. Fixed in 1dee2215; its planted log, the
@@ -227,8 +247,9 @@ real zero is within 2.4×10⁻⁶ of ω∞, conditionally.
      recursion (P5_scope.md §4.2).
 3. **(H_σ) is the fitted coefficients** (#362). Only σ₁ is enclosed rigorously (D_entire.md §6), and C1 tolerates radii
    128 times the rule's.
-   - (H_σ) has no precision term. At ω∞ and J 1250, going from 960 to 1280 bits moves σ₁₉ by 1.53 times the rule's
-     radius and σ₁₆ by 0.050 (P5_cert_review.md, probe Q3). Nothing compares 1280 bits with a higher precision.
+   - (H_σ) has no precision term: it covers the rounding of the stored strings (§2), not the run's own precision. At
+     ω∞ and J 1250, going from 960 to 1280 bits moves σ₁₉ by 1.53 times the rule's radius and σ₁₆ by 0.050
+     (P5_cert_review.md, probe Q3). Nothing compares 1280 bits with a higher precision.
    - At w = 0.99, k = 15 and w = 1.00, k = 16, the J 1250 → 1500 change exceeds the J 1000 → 1250 change, so there the
      J spread measures fit noise. Over k = 5–19 it is at most 0.050 of the radius, and the fit step sets the radii.
 4. **The box.** The mean-value form certifies h = 10⁻⁵ and 10⁻⁴. It fails at 10⁻⁶, where |G(y)|'s radius 1.05×10⁻⁷ over
