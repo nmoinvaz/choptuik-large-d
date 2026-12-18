@@ -41,6 +41,7 @@ A guard fails the run when the ball radii of the d tables used, carried through 
     python3 route3_tuned.py --mutate=demix  the de-mixing E x 3/2 in every target: the first tuned orders must fail
                                             (an O(1/j) part). --mutate=psi (h2 x 3/2) changes nothing at a first tuned
                                             order, which has no lower-order sequence of its own harmonic to normalise
+    python3 route3_tuned.py [K] [J] --fits  the tuned constants f_mu^(mu) of the legacy fit against the phys fit
     python3 route3_tuned.py --planted       the window test, C-hat, X-bar and the trend rule on synthetic sequences with
                                             known answers (an O(1/j) part, C fixed in nu, C growing with nu; an envelope
                                             with a known max, one growing in mu, one growing in l): PASS, exit 0
@@ -301,9 +302,31 @@ def planted():
     return ok
 
 
+def compare_fits(K, J):
+    """the tuned constants f_mu^(mu) of the legacy fit (320 bits) against the phys fit (640 bits), mu = 3..K"""
+    L = AFP.AmpPar(1.0, K, J, prec=320)
+    L.run(verbose=False)
+    F = AFP.AmpPar(1.0, K, J, prec=640, fit="phys")
+    F.run(verbose=False)
+    mp.mp.dps = 60
+    print(f"tuned constants f_mu^(mu), legacy fit against phys fit, K = {K}, J = {J}")
+    print("| μ | \\|f\\| (phys) | \\|f_legacy − f_phys\\| / \\|f\\| | phys fit error / \\|f\\| |")
+    print("|---|---|---|---|")
+    for mu in range(3, K + 1, 2):
+        key = f"{mu}_{mu}"
+        fl, fp = AF.to_mp(L.f_acb[key]), AF.to_mp(F.f_acb[key])
+        a, b = (1 + 1j * mu * F.wmp) / 2, (2 + 1j * mu * F.wmp) / 2
+        err = mp.mpf(F.fit_info[key][1]) / (2 * abs(mp.rgamma(a) * mp.rgamma(b)) * abs(fp))
+        print(f"| {mu} | {mp.nstr(abs(fp), 6)} | {mp.nstr(abs(fl - fp) / abs(fp), 4)} | {mp.nstr(err, 3)} |", flush=True)
+    return True
+
+
 def main():
     if "--planted" in sys.argv:
         return planted()
+    if "--fits" in sys.argv:
+        a = [x for x in sys.argv[1:] if not x.startswith("--")]
+        return compare_fits(int(a[0]) if a else 9, int(a[1]) if len(a) > 1 else 800)
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--out=")), None)
     if out:
